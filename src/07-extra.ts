@@ -69,6 +69,7 @@ const Timer = (() => {
     if (t.fase !== 'studio' || minuti < 1) return;
     const i = new Date(t.inizio);
     Stato.salva({ id: 'ses-' + uid(), type: 'sessione', updatedAt: 0, data: ymd(i), inizio: dtStr(i), minuti: Math.round(minuti), m: t.m, k: t.k, schedaId: t.schedaId, titolo: t.titolo } as Sessione);
+    if (/~/.test(t.k || '') && !t.sessioneOra) void PianiAI.adatta(A => A.dopoTimer(t.k!, Math.round(minuti)));   // 03/12: minuti reali → piano
   }
   function avvia(o: { m?: string; k?: string; schedaId?: string; titolo?: string; durata?: number; sessioneOra?: string }): void {
     const t = leggi(); if (t) registra(t, trascorsi(t) / 60);

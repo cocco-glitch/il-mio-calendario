@@ -124,11 +124,14 @@ const PianiAI = (() => {
     };
     /** v0.56: vincoli + intensità dopo i guard-rail, profilo e pesi (Blocco A + B); ore/giorno mai oltre il livello. */
     const vincoliBP5 = (): VincoliPianoAI => {
-      const v = vincoli(), p = profilo(), g = Pianificatore.applicaGuardRailBiologici(+intensita.value, p);
+      const v = vincoli(), p = profilo();
+      let l = +intensita.value; while (l < 3 && v.maxOreGiorno > Pianificatore.configLivello(l).oreRealiMax) l++;   // 03/12: le ore chieste alzano il livello
+      const g = Pianificatore.applicaGuardRailBiologici(l, p), cap = Pianificatore.configLivello(g.livello).oreRealiMax;
+      if (v.maxOreGiorno > cap) avviso('🛡 Ore/giorno ridotte a ' + cap + ' h: tetto del livello ' + g.livello + '. ' + g.avvisi.join(' '), 8000);
       salvaProfilo(p);
       v.livelloIntensita = g.livello; v.profiloBio = p;
       v.pesi = Pianificatore.applicaRisposte(Pianificatore.pesiIniziali(p), domandeB, scelteB.map(s => s.value === '' ? null : +s.value));
-      v.maxOreGiorno = Math.min(v.maxOreGiorno, Pianificatore.configLivello(v.livelloIntensita).oreRealiMax);
+      v.maxOreGiorno = Math.min(v.maxOreGiorno, cap);
       return v;
     };
     const mostraRimedi = (f: FattibilitaAI) => {
@@ -173,10 +176,7 @@ const PianiAI = (() => {
           catch (e) { console.warn('Copertura non calcolata:', e); }
         }
         salvaPiano(r.piano);
-        const pg = r.piano.programma;
-        const testoProg = pg ? ' · 📋 ' + (pg.applicato ? pg.escluse.length + ' unità fuori programma' : pg.motivo) : '';
-        avviso('🧠 Piano creato (' + r.piano.statoFattibilita + (r.piano.nota ? ' · ⚠ ' + r.piano.nota.slice(0, 200) : '') + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + (r.chiamate > 1 ? ' chiamate' : ' chiamata') : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non disponibile: ' + r.errore : '')
-          + ' · L' + (r.piano.livelloIntensita || '?') + (r.piano.avvisiBio ? ' · 🛡 ' + r.piano.avvisiBio.join(' ') : '') + testoProg, 9000);
+        void adatta(A => A.annuncia(r));
         sh.chiudi(); if (typeof disegna === 'function') disegna();
       } catch (e: any) { esito.textContent = 'Errore: ' + (e && e.message || e); }
       finally { inCorso = false; }
@@ -237,32 +237,22 @@ const PianiAI = (() => {
   }
 
   // ---------- azioni sul piano ----------
+  /** 03/12: ore/livello, ricalcolo e timer → piano stanno nel chunk piano-adatta.js. */
+  const adatta = (f: (A: typeof AdattaPiano) => void) => caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined').then(() => f(AdattaPiano), e => avviso(String(e)));
   function bottoni(p?: PkPiano): HTMLElement | null {
     if (!eAI(p)) return null;   // v0.57: si crea da «＋ Crea piano» (scegliPiano), qui solo le azioni del piano
     const nas = Studio.nascosto(p.id);
     const dl = p.deload && p.deload.attivo ? p.deload : null;
     return h('span', null,
       p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : ' L' + p.livelloIntensita + ' ') : null,
-      p.avvisiCopertura && p.avvisiCopertura.length ? h('button.btn.neutro', { 'aria-label': 'Avvisi di copertura del piano', onclick: () => { chiedi('Copertura del piano', [{ testo: 'Ho capito', valore: 'ok' }], p.avvisiCopertura!.join('\n')); } }, '🕳 ' + p.avvisiCopertura.length + ' avvisi') : null,
-      p.programma && p.programma.applicato ? h('button.btn.neutro', { 'aria-label': 'Programma d’esame del piano', onclick: () => { const g = p.programma!;
-        chiedi('Programma d’esame', [{ testo: 'Ho capito', valore: 'ok' }], 'In programma: ' + g.tenute.length + ' unità.'
-          + (g.escluse.length ? '\nFuori programma (non pianificate): ' + g.escluse.join(' · ') : '')
-          + (g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : '')); } }, '📋 Programma') : null,
+      p.avvisiCopertura && p.avvisiCopertura.length ? h('button.btn.neutro', { 'aria-label': 'Avvisi di copertura del piano', onclick: () => adatta(A => A.copertura(p)) }, '🕳 ' + p.avvisiCopertura.length + ' avvisi') : null,
+      p.programma && p.programma.applicato ? h('button.btn.neutro', { 'aria-label': 'Programma d’esame del piano', onclick: () => adatta(A => A.programma(p)) }, '📋 Programma') : null,
       h('button.btn.neutro', { 'aria-label': 'Genera i quiz delle unità del piano', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id })) }, '🧩 Quiz del piano'),
       h('button.btn.neutro', { onclick: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } }, nas ? '▶ Riprendi' : '⏸ Pausa'),
-      h('button.btn.neutro', { onclick: async () => {
-        const v = p.vincoliAI.livelloIntensita ? { ...p.vincoliAI, livelloIntensita: Pianificatore.livelloEffettivo(p, ymd(new Date())) } : p.vincoliAI;
-        const r = await Pianificatore.creaPiano(v, dipendenze({ usaAI: false, unita: p.unita, pid: p.id, titolo: p.titolo }));
-        if (r.piano && p.deload) { r.piano.deload = p.deload; r.piano.vincoliAI = p.vincoliAI; }
-        if (r.piano && p.avvisiCopertura) r.piano.avvisiCopertura = p.avvisiCopertura;
-        if (r.piano && p.programma) r.piano.programma = p.programma;
-        if (!r.piano) { avviso('⛔ Da oggi il piano è critico: ' + r.fatt.rimedi.map(x => x.testo).join(' · '), 9000); return; }
-        salvaPiano(r.piano); avviso('Piano ricalcolato da oggi (0 token).'); disegna();
-      } }, '↻ Ricalcola da oggi'),
-      h('button.btn.neutro', { onclick: async () => {
-        if (await chiedi('Eliminare «' + p.titolo + '»?', [{ testo: 'Elimina il piano', valore: 'si', pericolo: true }], 'Le schede fatte e i punteggi restano: sparisce solo questo piano intelligente.') === 'si') { Stato.elimina('pk-' + p.id); disegna(); }
-      } }, '🗑 Elimina'));
+      h('button.btn.neutro', { onclick: () => adatta(A => A.modifica(p)) }, '⚙ Ore e livello'),
+      h('button.btn.neutro', { onclick: () => adatta(A => void A.ricalcola(p)) }, '↻ Ricalcola da oggi'),
+      h('button.btn.neutro', { onclick: () => adatta(A => void A.elimina(p)) }, '🗑 Elimina'));
   }
 
-  return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI };
+  return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta };
 })();

@@ -487,7 +487,8 @@ function rigaStudio(x: VoceGiorno): HTMLElement {
       h('span.voce-sotto', null, (x.v as any).ora ? (x.v as any).ora + ' · ' + (x.v as any).min + ' min · ' : '', x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.step(x.v.k), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
   return x.v.speciale ? riga : h('div', { onclick: (e: Event) => { if (e.target === e.currentTarget) riga.click(); } }, riga,
     t ? h('button.btn-testo', { onclick: () => conFontiStudio(() => FontiStudioUI.daVoce(x.v)), 'aria-label': 'Studia ' + x.v.t }, 'Inizia a studiare') : null,
-    h('button.btn-testo', { onclick: () => CreaQuiz.dalPiano(x.p, x.v), 'aria-label': 'Quiz su ' + x.v.t }, 'Quiz'));
+    h('button.btn-testo', { onclick: () => CreaQuiz.dalPiano(x.p, x.v), 'aria-label': 'Quiz su ' + x.v.t }, 'Quiz'),
+    x.v.min && x.p.vincoliAI ? h('button.btn-testo', { onclick: () => Timer.avvia({ m: x.p.vincoliAI!.materiaCodice, k: x.v.k, titolo: x.v.t, durata: x.v.min }), 'aria-label': 'Timer su ' + x.v.t }, '▶ Timer') : null);
 }
 /** "3/9 prioritarie · 19 pag." (teoria) oppure "1 · priorità ... 2 · raffina ..." (raffinamento). */
 /** v0.20.2: flashcard collegate al sotto-step, da aggiungere al sottotitolo delle voci del piano. */

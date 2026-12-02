@@ -91,6 +91,8 @@ interface PkPianoAI extends PkPiano {
   livelloIntensita?: IntensitaPiano; avvisiBio?: string[]; deload?: StatoDeload;
   /** Blocco 7 (facoltativo): avvisi di Copertura (doppioni, argomenti mancanti, ripetizioni) calcolati alla creazione, 0 token. */
   avvisiCopertura?: string[];
+  /** 03/12 (facoltativi): numero di ricalcoli (rinnova le chiavi delle parti) e ritmo misurato dal timer (reali ÷ previsti). */
+  rev?: number; ritmo?: number;
   /** A3 (facoltativo): esito del programma d'esame (unità escluse, argomenti senza voce nell'indice). */
   programma?: EsitoProgramma;
 }
@@ -115,6 +117,9 @@ interface DipPianificatore {
   testoIndice?: string;
   pid?: string;
   titolo?: string;
+  /** Ricalcolo: lavoro già fatto per «uid~Ll» (quota 0–1 dei minuti) e ripassi «uid~Rn» fatti; rev rinnova le chiavi delle parti. */
+  fatti?: Record<string, { data: string; quota: number }>;
+  rev?: number;
 }
 
 const Pianificatore = (() => {
@@ -336,7 +341,7 @@ const Pianificatore = (() => {
   interface Compito { u: UnitaAI; liv: 1 | 2 | 3 | 4; parte: number; parti: number; min: number; ordine: number; }
   const pezzi = (min: number) => { const n = Math.max(1, Math.round(min / 45)); const m = Math.max(30, Math.min(50, Math.round(min / n))); return { n, m }; };
 
-  function compilaTimelineNeuro(unita0: UnitaAI[], v: VincoliPianoAI, f: FattibilitaAI, seg: SegnaliIper | null, o: { oggi: string; pid: string; titolo?: string; ritenzione?: number; intervallo?: (s: number, r: number) => number }): PkPianoAI {
+  function compilaTimelineNeuro(unita0: UnitaAI[], v: VincoliPianoAI, f: FattibilitaAI, seg: SegnaliIper | null, o: { oggi: string; pid: string; titolo?: string; ritenzione?: number; intervallo?: (s: number, r: number) => number; fatti?: DipPianificatore['fatti']; rev?: number }): PkPianoAI {
     const unita = sanitizzaPrereq(unita0 || []);
     const ob = clamp(v.livelloObiettivo || 4, 1, 4), molt = (MOLT[v.livelloPartenza] || 1) * (seg && seg.attiva ? 1.2 : 1);
     const cod = String(v.materiaCodice || 'X').toUpperCase().replace(/[^A-Z]/g, '') || 'X', pidC = o.pid.replace(/^ai-/, '');
@@ -358,6 +363,27 @@ const Pianificatore = (() => {
     const dataL1 = new Map<string, string>(), fattiLiv = new Map<string, number>();   // uid → ultimo livello completato
     const ripassi: { data: string; voce: VocePianoAI }[] = [];
     const ultimo = giorni.length ? giorni[giorni.length - 1].data : piu(v.dataTarget, -1);
+    const fatti = o.fatti || {};
+    /** Compito chiuso (L1 completo → data dei ripassi FSRS, saltando quelli già fatti). */
+    function chiudi(c: Compito, d: string): void {
+      fattiLiv.set(c.u.uid + '#' + c.liv, c.parte);
+      if (c.parte < c.parti) return;
+      fattiLiv.set(c.u.uid, c.liv);
+      if (c.liv > 1) return;
+      dataL1.set(c.u.uid, d);
+      const min = Math.max(15, Math.round(c.u.minutiBase * molt * QUOTE[0] * QUOTA_RIPASSO / INTERVALLI.length / 5) * 5);
+      intervalliFsrs(s0(v.archetipo, c.u.densita, errori || !!c.u.priorita), o.ritenzione, o.intervallo).forEach((gg, i) => {
+        const d0r = piu(d, gg), dr = (giorni.find(x => x.data >= d0r) || { data: '' }).data; if (!dr || dr > ultimo || fatti[c.u.uid + '~R' + (i + 1)]) return;
+        ripassi.push({ data: dr, voce: { k: cod + '~' + pidC + '~' + c.u.uid + '~R' + (i + 1), t: '🔁 Ripasso ' + (i + 1) + ' · ' + c.u.titolo, uid: c.u.uid, livelloCognitivo: 1, isRipassoFSRS: true, min, sorgenteRef: ref(c.u) } });
+      });
+    }
+    // B (ricalcolo): le parti già studiate escono dalla coda; quella a metà resta con i soli minuti mancanti
+    for (const c of coda.slice()) {
+      const f0 = fatti[c.u.uid + '~L' + c.liv]; if (!f0) continue;
+      const q = clamp(f0.quota, 0, 1) * c.parti;
+      if (c.parte <= Math.floor(q + 1e-9)) { coda.splice(coda.indexOf(c), 1); chiudi(c, f0.data); }
+      else if (c.parte === Math.floor(q) + 1 && q % 1 > 0.05) c.min = Math.max(15, Math.round(c.min * (1 - q % 1) / 5) * 5);
+    }
     /** Trova un orario libero di `min` minuti nelle finestre del giorno (in sequenza). */
     function posto(g: GiornoCapacita, min: number, dip = false): number | null {
       const c = cursore.get(g.data) || 0;
@@ -406,20 +432,11 @@ const Pianificatore = (() => {
         if (bio && coda.some(c => eAnal(c.liv) && pronto(c, g.data) && (anal.get(g.data) || 0) + c.min > capAnal)) capRaggiunto = true;
         if (!pronti.length) break;
         const pref = pronti.find(c => (c.liv >= 3) === profondo) || pronti[0];
-        const k = cod + '~' + pidC + '~' + pref.u.uid + '~L' + pref.liv + (pref.parti > 1 ? '-' + pref.parte : '');
+        const k = cod + '~' + pidC + '~' + pref.u.uid + '~L' + pref.liv + (pref.parti > 1 ? '-' + pref.parte : '') + (o.rev ? '.r' + o.rev : '');
         const vo: VocePianoAI = { k, t: pref.u.titolo + ' · L' + pref.liv + ' ' + NOMI_LIV[pref.liv] + (pref.parti > 1 ? ' (' + pref.parte + '/' + pref.parti + ')' : ''), uid: pref.u.uid, livelloCognitivo: pref.liv, sorgenteRef: ref(pref.u) };
         if (!metti(g, vo, pref.min)) { coda.splice(coda.indexOf(pref), 1); coda.push(pref); break; }
         coda.splice(coda.indexOf(pref), 1); profondo = !profondo;
-        fattiLiv.set(pref.u.uid + '#' + pref.liv, pref.parte);
-        if (pref.parte === pref.parti) fattiLiv.set(pref.u.uid, pref.liv);
-        if (pref.liv === 1 && pref.parte === pref.parti) {
-          dataL1.set(pref.u.uid, g.data);
-          const min = Math.max(15, Math.round(pref.u.minutiBase * molt * QUOTE[0] * QUOTA_RIPASSO / INTERVALLI.length / 5) * 5);
-          intervalliFsrs(s0(v.archetipo, pref.u.densita, errori || !!pref.u.priorita), o.ritenzione, o.intervallo).forEach((gg, i) => {
-            const d0r = piu(g.data, gg), d = (giorni.find(x => x.data >= d0r) || { data: '' }).data; if (!d || d > ultimo) return;
-            ripassi.push({ data: d, voce: { k: cod + '~' + pidC + '~' + pref.u.uid + '~R' + (i + 1), t: '🔁 Ripasso ' + (i + 1) + ' · ' + pref.u.titolo, uid: pref.u.uid, livelloCognitivo: 1, isRipassoFSRS: true, min, sorgenteRef: ref(pref.u) } });
-          });
-        }
+        chiudi(pref, g.data);
       }
       // 2a) blocco 6: settimana finale — simulazione a D−6 e D−3 (revisione degli errori il giorno dopo), altrimenti ripasso cumulativo
       const restoFin = Math.floor(g.minuti * (1 - f.bufferPct)) - (usato.get(g.data) || 0);
@@ -792,19 +809,20 @@ const Pianificatore = (() => {
     const tutte = dip.unita || unitaDaStruttura(struttura);
     let prog = conProgramma ? ProgrammaPiano.abbinaProgramma(conProgramma, tutte) : undefined;
     const taglia = (u: UnitaAI[], e?: EsitoProgramma) => e && e.applicato ? u.filter(x => e.tenute.includes(x.uid)) : u;
-    const stima = taglia(tutte, prog);
+    const stima = taglia(tutte, prog), qf = (u: UnitaAI) => { let t = 0; for (let l = 1; l <= 4; l++) { const x = dip.fatti && dip.fatti[u.uid + '~L' + l]; if (x) t += QUOTE[l - 1] * clamp(x.quota, 0, 1); } return t; };
+    const resta = (u: UnitaAI[]) => dip.fatti ? u.map(x => ({ ...x, minutiBase: x.minutiBase * (1 - qf(x)) })) : u;   // B: si misura solo il lavoro che manca
     const ctx = { oggi: dip.oggi, adesso: dip.adesso, occupato: occ, minutiAltriPiani: dip.minutiAltriPiani, segnali: seg };
-    let fatt = calcolaFattibilita(v, stima, ctx);
+    let fatt = calcolaFattibilita(v, resta(stima), ctx);
     if (fatt.stato === 'critico' || !stima.length) return { piano: null, fatt, segnali: seg, fonte: 'toc', chiamate: 0, tokenStimati: 0, struttura };
     const m = dip.unita ? { unita: dip.unita, fonte: 'toc' as const, chiamate: 0, tokenStimati: 0 } : await M!.mappaCurriculumAI(struttura, v, seg, dip.ia);
     // l'AI annota le stesse unità (concetti in più per l'abbinamento); se le ha create lei, si riabbina sulle sue
     if (prog && prog.applicato && m.fonte === 'ai') { const p2 = ProgrammaPiano.abbinaProgramma(conProgramma, m.unita); if (p2.applicato) prog = p2; m.unita = taglia(m.unita, p2.applicato ? p2 : prog); }
     else if (prog && prog.applicato) m.unita = taglia(m.unita, prog);
-    if (m.fonte === 'ai') fatt = calcolaFattibilita(v, m.unita, ctx);
+    if (m.fonte === 'ai') fatt = calcolaFattibilita(v, resta(m.unita), ctx);
     if (fatt.stato === 'critico') return { piano: null, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura };
     const pid = dip.pid || 'ai-' + Date.now().toString(36);
     const rMin = v.livelloIntensita ? MATRICE_LIVELLI[livelloValido(v.livelloIntensita) - 1].ritenzioneTargetFSRS : 0;
-    const piano = compilaTimelineNeuro(m.unita, v, fatt, seg, { oggi: dip.oggi, pid, titolo: dip.titolo, ritenzione: dip.ritenzione ? dip.ritenzione(rMin) : undefined, intervallo: dip.intervallo });
+    const piano = compilaTimelineNeuro(m.unita, v, fatt, seg, { oggi: dip.oggi, pid, titolo: dip.titolo, ritenzione: dip.ritenzione ? dip.ritenzione(rMin) : undefined, intervallo: dip.intervallo, fatti: dip.fatti, rev: dip.rev });
     piano.fonteMappa = m.fonte;
     if (prog) piano.programma = { ...prog, tenute: prog.tenute.slice(0, 500), escluse: prog.escluse.slice(0, 200), nonTrovati: prog.nonTrovati.slice(0, 50) };
     return { piano, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, errore: (m as any).errore };

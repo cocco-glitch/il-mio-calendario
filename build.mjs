@@ -41,7 +41,8 @@ const FONTI = ['07-mappapagine.js', '07-fontistudio.js', '07-fontistudioui.js'];
 const fonti = unisci(FONTI);
 const FONTIINDICE=['07-fontiindiceui.js'];
 const MAPPAPIANO=['07-mappapiano.js'];
-const PROGRAMMAPIANO=['07-programmapiano.js'];   // A3 (02/12): programma d'esame → indice, solo se il campo è compilato   // 02/12: struttura e mappatura del piano AI (indice come mappa), al primo «Crea Piano»
+const PROGRAMMAPIANO=['07-programmapiano.js'];
+const ADATTAPIANO=['07-adattapiano.js'];   // 03/12: ore e livello del piano, ricalcolo e timer → piano, al primo uso   // A3 (02/12): programma d'esame → indice, solo se il campo è compilato   // 02/12: struttura e mappatura del piano AI (indice come mappa), al primo «Crea Piano»
 const fontiIndice=unisci(FONTIINDICE);
 const FONTIDRIVE=['07-fontistudiodrive.js'];
 const fontiDrive=unisci(FONTIDRIVE);
@@ -53,7 +54,7 @@ const sessione = unisci(suRichiesta.filter(f => SESSIONE.includes(f)));
 const AUDIO = ['07-audio.js'];   // 27/11: lezione audio, caricata al primo uso (lezioneAudio)
 const audio = unisci(suRichiesta.filter(f => AUDIO.includes(f)));   // codice tolto dall'interfaccia: controllato da tsc, mai pubblicato   // redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio
 const aiuti = unisci(suRichiesta.filter(f => AIUTI.includes(f)));
-const extra = unisci(suRichiesta.filter(f => !MOTORE.includes(f) && !AIUTI.includes(f) && !CONSERVATI.includes(f) && !PREPARAZIONE.includes(f) && !AUDIO.includes(f) && !SESSIONE.includes(f) && !RIPASSOCARTE.includes(f) && !FONTI.includes(f) && !FONTIINDICE.includes(f) && !MAPPAPIANO.includes(f) && !PROGRAMMAPIANO.includes(f) && !FONTIDRIVE.includes(f) && !VERIFICASTUDIO.includes(f) && !SESSIONESTUDIOUI.includes(f) && !CONFIGURAQUIZ.includes(f)));
+const extra = unisci(suRichiesta.filter(f => !MOTORE.includes(f) && !AIUTI.includes(f) && !CONSERVATI.includes(f) && !PREPARAZIONE.includes(f) && !AUDIO.includes(f) && !SESSIONE.includes(f) && !RIPASSOCARTE.includes(f) && !FONTI.includes(f) && !FONTIINDICE.includes(f) && !MAPPAPIANO.includes(f) && !PROGRAMMAPIANO.includes(f) && !ADATTAPIANO.includes(f) && !FONTIDRIVE.includes(f) && !VERIFICASTUDIO.includes(f) && !SESSIONESTUDIOUI.includes(f) && !CONFIGURAQUIZ.includes(f)));
 
 mkdirSync('dist');
 cpSync('public', 'dist', { recursive: true });
@@ -70,6 +71,7 @@ writeFileSync('dist/fonti-drive.js', fontiDrive);
 writeFileSync('dist/fonti-indice.js', fontiIndice);
 writeFileSync('dist/piano-mappa.js', unisci(MAPPAPIANO));
 writeFileSync('dist/piano-programma.js', unisci(PROGRAMMAPIANO));
+writeFileSync('dist/piano-adatta.js', unisci(ADATTAPIANO));
 writeFileSync('dist/studio-verifica.js', verificaStudio);
 writeFileSync('dist/sessione-studio.js', sessioneStudioUI);
 writeFileSync('dist/preparazione.js', preparazione);

@@ -672,7 +672,8 @@ await t('testIsolamentoPianiEsistenti: opt-in ai_neuro, altri piani intatti, buf
   const rp = leggi('07-ripianifica.ts'), ui = leggi('07-pianiai.ts'), gen = leggi('07-generatore.ts');
   vero(rp.includes('Pianificatore.riassorbi') && rp.includes('Pianificatore.consumaBuffer') && rp.includes('isRipassoFSRS'), 'Ripianifica usa buffer e salta FSRS');
   vero(gen.includes('PianiAI.bottoni(p)') && gen.includes('PianiAI.apri()') && ui.includes('✨ Crea Piano Intelligente'), 'pulsante opt-in (da «＋ Crea piano»)');
-  vero(ui.includes("Stato.elimina('pk-' + p.id)") && !/Stato\.elimina\((?!'pk-' \+ p\.id)/.test(ui), 'Elimina tocca solo pk-<id>');
+  const uiA = ui + leggi('su-richiesta/07-adattapiano.ts');   // 03/12: la conferma di Elimina sta nel chunk piano-adatta.js
+  vero(uiA.includes("Stato.elimina('pk-' + p.id)") && !/Stato\.elimina\((?!'pk-' \+ p\.id)/.test(uiA), 'Elimina tocca solo pk-<id>');
   vero(ui.includes("IA.testo(m as any, 'genera'") && ui.includes('Dominio.senzaAI()'), 'router «genera» e modalità senza AI');
 });
 await t('testGuardRailBP4: prereq in ciclo sanificati prima di Kahn, data obiettivo ≤ domani → critico senza AI', async () => {
@@ -1404,6 +1405,44 @@ t('B1: vista giorno/settimana — le sessioni con orario stanno nella griglia or
   const v = leggi('08-viste.ts');
   vero(/vociDelGiorno\(g\)\.filter\(x => !\(x\.v as any\)\.ora\)/.test(v), 'fascia solo senza orario');
   vero(/if \(!v\.ora\) continue;[\s\S]{0,200}top: s \/ 60 \* ORA_PX/.test(v), 'griglia al loro orario');
+});
+
+console.log('\n== 03/12: ore e livello modificabili, timer → ripianificazione ==');
+await t('Ricalcolo: L1 fatto esce dalla coda, i ripassi FSRS partono dalla data reale e saltano quelli fatti', async () => {
+  const base = await P.creaPiano(V(), { oggi: OGGI, unita: UNITA, pid: 'ai-rc0' });
+  vero(tutteVoci(base.piano).some(v => /~U1~L1/.test(v.k)), 'base: U1 L1 pianificato');
+  const r = await P.creaPiano(V(), { oggi: OGGI, unita: UNITA, pid: 'ai-rc1', fatti: { 'U1~L1': { data: '2026-11-16', quota: 1 }, 'U1~R1': { data: '2026-11-17', quota: 1 } } });
+  const vv = tutteVoci(r.piano);
+  vero(!vv.some(v => /~U1~L1/.test(v.k)), 'U1 L1 non più in calendario');
+  vero(!vv.some(v => /~U1~R1$/.test(v.k)), 'ripasso 1 già fatto saltato');
+  vero(vv.some(v => /~U1~R\d$/.test(v.k)), 'restano gli altri ripassi di U1');
+  vero(vv.some(v => /~U2~L1/.test(v.k)), 'U2 (prereq U1) pianificabile');
+});
+await t('Ricalcolo: parte studiata a metà → restano solo i minuti mancanti', async () => {
+  const min = p => tutteVoci(p).filter(v => /~U3~L1(-1)?$/.test(v.k)).map(v => v.min)[0];
+  const a = await P.creaPiano(V(), { oggi: OGGI, unita: UNITA, pid: 'ai-rc2' });
+  const b = await P.creaPiano(V(), { oggi: OGGI, unita: UNITA, pid: 'ai-rc3', fatti: { 'U3~L1': { data: OGGI, quota: 0.5 } } });
+  vero(min(a.piano) > 0 && min(b.piano) < min(a.piano), 'minuti ' + min(a.piano) + ' → ' + min(b.piano));
+});
+await t('Ricalcolo: rev rinnova le chiavi delle parti; la fattibilità conta solo il lavoro che manca', async () => {
+  const r = await P.creaPiano(V(), { oggi: OGGI, unita: UNITA, pid: 'ai-rc4', rev: 2 });
+  vero(tutteVoci(r.piano).filter(v => /~L\d/.test(v.k)).every(v => /\.r2$/.test(v.k)), 'chiavi .r2');
+  const tutti = Object.fromEntries(UNITA.flatMap(u => [1, 2].map(l => [u.uid + '~L' + l, { data: OGGI, quota: 1 }])));
+  const a = await P.creaPiano(V(), { oggi: OGGI, unita: UNITA, pid: 'ai-rc5' });
+  const b = await P.creaPiano(V(), { oggi: OGGI, unita: UNITA, pid: 'ai-rc6', fatti: tutti });
+  vero(b.fatt.oreNecessarie < a.fatt.oreNecessarie, 'ore necessarie ' + a.fatt.oreNecessarie + ' → ' + b.fatt.oreNecessarie);
+});
+t('Ore e livello: il wizard alza il livello per le ore chieste e avvisa se le taglia; «⚙ Ore e livello» sul piano', () => {
+  const ui = leggi('07-pianiai.ts');
+  vero(/while \(l < 3 && v\.maxOreGiorno > Pianificatore\.configLivello\(l\)\.oreRealiMax\) l\+\+/.test(ui), 'livello alzato dalle ore');
+  vero(/Ore\/giorno ridotte a/.test(ui) && /A\.modifica\(p\)/.test(ui) && /A\.ricalcola\(p\)/.test(ui), 'avviso + bottoni nel chunk');
+  const ad = leggi('su-richiesta/07-adattapiano.ts');
+  vero(/function livelloPerOre/.test(ad) && /function modifica/.test(ad) && /function dopoTimer/.test(ad), 'AdattaPiano completo');
+});
+t('Timer → piano: minuti reali al foglio «Fine sessione»; ▶ Timer sulle voci del piano; chunk in build e sw', () => {
+  vero(/PianiAI\.adatta\(A => A\.dopoTimer\(t\.k!, Math\.round\(minuti\)\)\)/.test(leggi('07-extra.ts')), 'hook in Timer.registra');
+  vero(/Timer\.avvia\(\{ m: x\.p\.vincoliAI!\.materiaCodice, k: x\.v\.k/.test(leggi('07-studio.ts')), 'bottone Timer');
+  vero(/'piano-adatta\.js'/.test(fs.readFileSync(path.join(RADICE, 'public', 'sw.js'), 'utf8')) && /ADATTAPIANO/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')), 'sw + build');
 });
 
 fs.rmSync(TMP, { recursive: true, force: true });
