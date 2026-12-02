@@ -96,6 +96,8 @@ interface PkPianoAI extends PkPiano {
 }
 interface DipPianificatore {
   oggi: string;
+  /** B1: ora attuale 'HH:MM': oggi si pianifica solo dopo quest'ora. */
+  adesso?: string;
   /** Occupato da Google Calendar `primary` (già filtrato con occupatoDaEventi). */
   occupato?: (da: string, a: string) => Promise<IntervalloOcc[]>;
   /** Minuti già impegnati da altri piani in quel giorno. */
@@ -210,7 +212,8 @@ const Pianificatore = (() => {
   }
   const giorniFin = (v: VincoliPianoAI) => v.giorniFinale == null ? 7 : v.giorniFinale;
   /** Capacità giorno per giorno da oggi a target−1 (target−1 = giorno leggero, massimo 60 minuti). */
-  function capacita(v: VincoliPianoAI, oggi: string, occ: IntervalloOcc[], altri?: (d: string) => number): GiornoCapacita[] {
+  function capacita(v: VincoliPianoAI, oggi: string, occ: IntervalloOcc[], altri?: (d: string) => number, adesso?: string): GiornoCapacita[] {
+    if (adesso) occ = occ.concat({ inizio: oggi + 'T00:00', fine: oggi + 'T' + adesso });   // B1: oggi, niente finestre già passate
     const out: GiornoCapacita[] = [], fine = piu(v.dataTarget, -1), tetto = Math.max(0.5, +v.maxOreGiorno || 2) * 60;
     for (let d = oggi; d <= fine; d = piu(d, 1)) {
       const fin = finestreLibere(v, d, occ), lib = fin.reduce((s, x) => s + x[1] - x[0], 0);
@@ -227,8 +230,8 @@ const Pianificatore = (() => {
   }
 
   // ---------- Stadio 1: fattibilità (0 token) ----------
-  function calcolaFattibilita(v: VincoliPianoAI, unita: UnitaAI[], ctx: { oggi: string; occupato?: IntervalloOcc[]; minutiAltriPiani?: (d: string) => number; segnali?: SegnaliIper | null }): FattibilitaAI {
-    const giorni = capacita(v, ctx.oggi, ctx.occupato || [], ctx.minutiAltriPiani), fin = finestraFinale(v.dataTarget, giorniFin(v));
+  function calcolaFattibilita(v: VincoliPianoAI, unita: UnitaAI[], ctx: { oggi: string; adesso?: string; occupato?: IntervalloOcc[]; minutiAltriPiani?: (d: string) => number; segnali?: SegnaliIper | null }): FattibilitaAI {
+    const giorni = capacita(v, ctx.oggi, ctx.occupato || [], ctx.minutiAltriPiani, ctx.adesso), fin = finestraFinale(v.dataTarget, giorniFin(v));
     // blocco 6: il tempo per gli argomenti si conta solo fino a fineNuovi (la settimana finale è per ripasso e simulazioni)
     const disp = arr1(giorni.filter(g => g.data <= fin.fineNuovi).reduce((s, g) => s + g.minuti, 0) / 60 * BUFFER_DISP), nec = oreNecessarie(unita, v, ctx.segnali);
     const rapporto = arr1(nec / Math.max(0.5, disp));
@@ -447,7 +450,7 @@ const Pianificatore = (() => {
     return {
       formato: 'pacchetto-studio', tipo: 'piano', id: o.pid, titolo: o.titolo || '✨ Piano intelligente ' + v.materiaCodice, aggiornato: new Date().toISOString(),
       giorniTeoria: gg.length, giorni: gg, origine: 'ai_neuro', proprio: true, vincoliAI: v,
-      statoFattibilita: avanzi && f.stato === 'ottimale' ? 'serrato' : f.stato,
+      statoFattibilita: coda.some(c => c.liv === 1) ? 'critico' : avanzi && f.stato === 'ottimale' ? 'serrato' : f.stato,   // B1: unità mai iniziate = critico
       capienza: Math.max(3, ...gg.map(x => x.voci.length)) + 1, unita, fonteMappa: 'toc', iper: errori || undefined,
       livelloIntensita: bio ? bio.livello : undefined, avvisiBio: bio && bio.avvisi.length ? bio.avvisi : undefined,
       nota: avanzi ? 'Piano parziale. Attività fuori calendario (' + avanzi + '): ' + [...new Set(esclusi)].join(', ') + '.' : undefined,
@@ -790,7 +793,7 @@ const Pianificatore = (() => {
     let prog = conProgramma ? ProgrammaPiano.abbinaProgramma(conProgramma, tutte) : undefined;
     const taglia = (u: UnitaAI[], e?: EsitoProgramma) => e && e.applicato ? u.filter(x => e.tenute.includes(x.uid)) : u;
     const stima = taglia(tutte, prog);
-    const ctx = { oggi: dip.oggi, occupato: occ, minutiAltriPiani: dip.minutiAltriPiani, segnali: seg };
+    const ctx = { oggi: dip.oggi, adesso: dip.adesso, occupato: occ, minutiAltriPiani: dip.minutiAltriPiani, segnali: seg };
     let fatt = calcolaFattibilita(v, stima, ctx);
     if (fatt.stato === 'critico' || !stima.length) return { piano: null, fatt, segnali: seg, fonte: 'toc', chiamate: 0, tokenStimati: 0, struttura };
     const m = dip.unita ? { unita: dip.unita, fonte: 'toc' as const, chiamate: 0, tokenStimati: 0 } : await M!.mappaCurriculumAI(struttura, v, seg, dip.ia);

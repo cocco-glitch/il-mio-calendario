@@ -35,28 +35,13 @@ const PianiAI = (() => {
     }
     return tot;
   }
-  /** Pagine di un PDF su Drive per trovarne l'indice: le prime 15 (oltre, finché l'indice prosegue, fino a 40) e le ultime 10. */
-  async function leggiFonte(id: string): Promise<FonteTesto | null> {
-    const blob = await Drive.scaricaBlob(id);
-    const pagine: string[] = [], coda: string[] = []; let numPagine = 0, codaDa = 0;
-    await TestoPdf.con(blob, async pdf => {
-      const N = numPagine = pdf.numPages;   // lotti da 4; «righe»: una voce d'indice per riga (con «spazi» la pagina era una riga sola)
-      const lotto = (a: number) => Promise.all(Array.from({ length: Math.min(4, N - a + 1) }, (_, i) => TestoPdf.pagina(pdf, a + i, 'righe')));
-      for (let a = 1; a <= Math.min(N, 40); a += 4) {
-        const l = await lotto(a); pagine.push(...l);
-        if (a + 3 >= 15 && Pianificatore.righeIndice(l.join('\n')).filter(v => v.pagina != null).length < 3) break;
-      }
-      if (N > pagine.length + 4) for (let a = codaDa = Math.max(pagine.length + 1, N - 9); a <= N; a += 4) coda.push(...await lotto(a));
-    });
-    return { fileId: id, nome: (blob as any).name || id, pagine, numPagine, coda, codaDa };
-  }
   const idDaLink = (s: string) => { const m = /[-\w]{25,}/.exec(s); return m ? m[0] : ''; };
 
   function dipendenze(o: { usaAI: boolean; testoIndice?: string; unita?: UnitaAI[]; pid?: string; titolo?: string }): DipPianificatore {
     return {
-      oggi: ymd(new Date()),
+      oggi: ymd(new Date()), adesso: new Date().toTimeString().slice(0, 5),
       occupato: (da, a) => GCal.occupatoPrimary(da, a),
-      minutiAltriPiani, statq: statqConMateria, leggiFonte,
+      minutiAltriPiani, statq: statqConMateria, leggiFonte: id => MappaPiano.leggiFonte(id),   // B1: nel chunk, caricato prima di creaPiano
       ia: o.usaAI && !Dominio.senzaAI() ? (m, x) => IA.testo(m as any, 'genera', { maxOut: x.maxOut, archetipo: x.archetipo } as any).then(r => r.testo) : undefined,
       testoIndice: o.testoIndice, unita: o.unita, pid: o.pid, titolo: o.titolo,
       ritenzione: min => Ripassi.ritenzione(ymd(new Date()), min), intervallo: Ripassi.intervallo,   // v0.57 (A16): unica fonte
@@ -115,7 +100,7 @@ const PianiAI = (() => {
       try {
         let testo = indice.value;
         const ids = fonti.value.split(/[,\s]+/).map(idDaLink).filter(Boolean);
-        if (!testo.trim() && ids.length) { try { const f = await leggiFonte(ids[0]); if (f) testo = f.pagine.join('\n'); } catch (_) { /* fonte illeggibile */ } }
+        if (!testo.trim() && ids.length) { try { await caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined'); const f = await MappaPiano.leggiFonte(ids[0]); if (f) testo = f.pagine.join('\n'); } catch (_) { /* fonte illeggibile */ } }
         const seg = Pianificatore.segnaliIper(statqConMateria(), m);
         const r = await Pianificatore.generaDomandeCalibrazione({ materia: nomeMateria(m), archetipo: Dominio.archetipoMateria(m), keyword: Pianificatore.paroleChiaveBM25(testo, 8), errori: seg.topErrori.slice(0, 3) }, usaAI.checked ? iaCalibrazione() : undefined);
         domandeB = r.domande; svuota(boxB);
@@ -190,7 +175,7 @@ const PianiAI = (() => {
         salvaPiano(r.piano);
         const pg = r.piano.programma;
         const testoProg = pg ? ' · 📋 ' + (pg.applicato ? pg.escluse.length + ' unità fuori programma' : pg.motivo) : '';
-        avviso('🧠 Piano creato (' + r.fatt.stato + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + (r.chiamate > 1 ? ' chiamate' : ' chiamata') : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non disponibile: ' + r.errore : '')
+        avviso('🧠 Piano creato (' + r.piano.statoFattibilita + (r.piano.nota ? ' · ⚠ ' + r.piano.nota.slice(0, 200) : '') + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + (r.chiamate > 1 ? ' chiamate' : ' chiamata') : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non disponibile: ' + r.errore : '')
           + ' · L' + (r.piano.livelloIntensita || '?') + (r.piano.avvisiBio ? ' · 🛡 ' + r.piano.avvisiBio.join(' ') : '') + testoProg, 9000);
         sh.chiudi(); if (typeof disegna === 'function') disegna();
       } catch (e: any) { esito.textContent = 'Errore: ' + (e && e.message || e); }

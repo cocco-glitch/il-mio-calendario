@@ -321,7 +321,7 @@ function vistaGriglia(nGiorni: number): HTMLElement {
   const fascia = h('div.gr-fascia', { style: col }, h('span.gr-fascia-eti', null, 'giorno'), giorni.map(g => {
     const occ = (mappa.get(ymd(g)) || []).filter(lungo);
     return h('div.gr-fascia-col', null,
-      Studio.vociDelGiorno(g).map(x => h('button.mese-chip.studio', { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) }, onclick: () => rigaStudio(x).click() }, x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + (nGiorni === 1 ? ' · ' + x.v.t : ''))),
+      Studio.vociDelGiorno(g).filter(x => !(x.v as any).ora).map(x => h('button.mese-chip.studio', { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) }, onclick: () => rigaStudio(x).click() }, x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + (nGiorni === 1 ? ' · ' + x.v.t : ''))),
       occ.map(o => h('button.mese-chip', { style: { '--c': coloreEvento(o.ev) }, onclick: () => apriEvento(o.ev, o) }, o.ev.titolo)),
       taskDelGiorno(g).map(t => h('button.mese-chip.task', { style: { '--c': coloreEvento(t) }, onclick: () => apriTask(t) }, '○ ' + t.titolo)));
   }));
@@ -343,6 +343,14 @@ function vistaGriglia(nGiorni: number): HTMLElement {
         style: { top: (v.s / 60) * ORA_PX + 'px', height: Math.max(20, ((v.e - v.s) / 60) * ORA_PX - 2) + 'px', left: (v.col / v.ncol) * 100 + '%', width: 'calc(' + 100 / v.ncol + '% - 2px)', '--c': coloreEvento(v.o.ev) },
         onclick: (e: Event) => { e.stopPropagation(); apriEvento(v.o.ev, v.o); },
       }, h('span.gr-ev-tit', null, v.o.ev.titolo), breve ? null : h('span.gr-ev-ora', null, hm(v.o.inizio) + (nGiorni === 1 ? ' – ' + hm(v.o.fine) : ''), v.o.ev.luogo && nGiorni === 1 ? ' · ' + v.o.ev.luogo : null), h('span.gr-maniglia', { 'aria-hidden': 'true' })), v.o, nGiorni));
+    }
+    for (const x of Studio.vociDelGiorno(g)) {   // B1: sessioni del piano AI al loro orario
+      const v: any = x.v; if (!v.ora) continue;
+      const s = +v.ora.slice(0, 2) * 60 + +v.ora.slice(3, 5), breve = v.min < 45;
+      colonna.appendChild(h('button.gr-ev' + (breve ? '.breve' : ''), {
+        style: { top: s / 60 * ORA_PX + 'px', height: Math.max(20, v.min / 60 * ORA_PX - 2) + 'px', left: 0, width: 'calc(100% - 2px)', '--c': v.speciale ? '#7c8597' : coloreChiave(v.k) },
+        onclick: (e: Event) => { e.stopPropagation(); rigaStudio(x).click(); },
+      }, h('span.gr-ev-tit', null, (breve ? v.ora + ' ' : '') + (v.speciale ? v.t : Studio.etichetta(v.k) + (nGiorni === 1 ? ' · ' + v.t : ''))), breve ? null : h('span.gr-ev-ora', null, v.ora + ' · ' + v.min + ' min')));
     }
     if (stessoGiorno(g, oggi())) {
       const ora = new Date();

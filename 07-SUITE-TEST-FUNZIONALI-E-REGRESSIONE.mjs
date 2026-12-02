@@ -162,7 +162,7 @@ await t('TestoPdf.con chiude il documento anche se la lettura fallisce; ogni pag
 });
 t('i chiamanti passano da TestoPdf (Centro, coda quiz, master prompt, piani AI, appunti, wizard, Creaquiz, visore)', () => {
   const usi = { 'su-richiesta/07-centroui.ts': /TestoPdf\.con\(/, 'su-richiesta/07-codaquizrunner.ts': /TestoPdf\.con\(/, 'su-richiesta/07-strumentiquiz.ts': /TestoPdf\.con\(dati/,
-    '07-pianiai.ts': /TestoPdf\.con\(blob/, '07-mano.ts': /TestoPdf\.con\(f,/, '07-dominio.ts': /TestoPdf\.righe\(await TestoPdf\.elementi/, '07-creaquiz.ts': /TestoPdf\.con\(await Drive\.scaricaBlob/, '07-studio.ts': /TestoPdf\.apri\(dati\)/ };
+    'su-richiesta/07-mappapiano.ts': /TestoPdf\.con\(blob/, '07-mano.ts': /TestoPdf\.con\(f,/, '07-dominio.ts': /TestoPdf\.righe\(await TestoPdf\.elementi/, '07-creaquiz.ts': /TestoPdf\.con\(await Drive\.scaricaBlob/, '07-studio.ts': /TestoPdf\.apri\(dati\)/ };
   for (const [f, re] of Object.entries(usi)) vero(re.test(leggi(f)), f);
   vero(/TestoPdf\.chiudi\(doc\)/.test(leggi('07-creaquiz.ts')) && /TestoPdf\.chiudi\(doc\)/.test(leggi('su-richiesta/07-strumentiquiz.ts')), 'chiusura uniforme');
   vero(!/declare const pdfjsLib/.test(leggi('07-studio.ts')), 'visore senza seconda copia del caricatore');
@@ -1375,6 +1375,35 @@ await t('A3: creaPiano con programma pianifica solo le unità in programma e ne 
   vero(r.piano.programma.applicato && r.piano.programma.escluse.includes('Moli'), 'esito salvato nel piano');
   const n = await P.creaPiano({ ...VM(), programma: 'Storia dell’arte; pittura fiamminga' }, { oggi: OGGI, testoIndice: INDICE_A2, pid: 'ai-a3b' });
   eq(n.piano.unita.length, pieno.piano.unita.length, 'programma non abbinabile: piano completo'); vero(!n.piano.programma.applicato, 'esito non applicato');
+});
+
+t('B1: oggi si pianifica solo dopo l\'ora attuale (finestre già passate escluse)', () => {
+  const f = o => P.calcolaFattibilita(V(), UNITA, { oggi: OGGI, ...o }).giorni[0].minuti;
+  eq([f({}), f({ adesso: '17:00' }), f({ adesso: '23:00' })], [180, 120, 0], 'minuti di oggi: intera finestra, dalle 17, sera passata');
+  eq(P.calcolaFattibilita(V(), UNITA, { oggi: OGGI, adesso: '23:00' }).giorni[1].minuti, 180, 'domani intatto');
+});
+await t('B1: creaPiano con adesso — nessuna voce oggi prima dell\'ora attuale', async () => {
+  const r = await P.creaPiano(V(), { oggi: OGGI, adesso: '17:20', unita: UNITA, pid: 'ai-b1a' });
+  const oggi = tutteVoci(r.piano).filter(v => v.data === OGGI && v.ora);
+  vero(oggi.every(v => minHM(v.ora) >= 17 * 60 + 20), 'voci di oggi dopo le 17:20: ' + oggi.map(v => v.ora).join(','));
+});
+t('B1: unità mai iniziate per mancanza di spazio → piano «critico» e nota con le unità', () => {
+  const f = P.calcolaFattibilita(V(), UNITA, { oggi: OGGI });
+  const f2 = { ...f, stato: 'ottimale', giorni: f.giorni.map((g, i) => g.leggero ? g : { ...g, minuti: i ? 0 : 60 }) };
+  const p = P.compilaTimelineNeuro(UNITA, V(), f2, null, { oggi: OGGI, pid: 'ai-b1b' });
+  eq(p.statoFattibilita, 'critico', 'stato'); vero(/Reazioni · /.test(p.nota || ''), 'nota: ' + p.nota);
+  const pieno = P.compilaTimelineNeuro(UNITA, V(), { ...f, stato: 'ottimale' }, null, { oggi: OGGI, pid: 'ai-b1c' });
+  vero(pieno.statoFattibilita !== 'critico', 'con spazio non è critico: ' + pieno.statoFattibilita);
+});
+
+t('B1: nel calendario la riga dello studio mostra orario e durata della sessione', () => {
+  vero(/voce-sotto', null, \(x\.v as any\)\.ora \? \(x\.v as any\)\.ora \+ ' · ' \+ \(x\.v as any\)\.min \+ ' min/.test(leggi('07-studio.ts')), 'rigaStudio con ora · min');
+});
+
+t('B1: vista giorno/settimana — le sessioni con orario stanno nella griglia oraria, non nella fascia «giorno»', () => {
+  const v = leggi('08-viste.ts');
+  vero(/vociDelGiorno\(g\)\.filter\(x => !\(x\.v as any\)\.ora\)/.test(v), 'fascia solo senza orario');
+  vero(/if \(!v\.ora\) continue;[\s\S]{0,200}top: s \/ 60 \* ORA_PX/.test(v), 'griglia al loro orario');
 });
 
 fs.rmSync(TMP, { recursive: true, force: true });

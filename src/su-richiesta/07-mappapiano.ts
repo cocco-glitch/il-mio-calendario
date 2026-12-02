@@ -101,6 +101,21 @@ const MappaPiano = (() => {
     return righe.join('\n');
   }
   /** Legge le prime pagine di ogni sorgente (la lettura PDF/Drive è iniettata) e restituisce la struttura. */
+  /** B1 (da PianiAI, fuori da app.js): pagine di un PDF su Drive per trovarne l'indice: le prime 15 (oltre, finché l'indice prosegue, fino a 40) e le ultime 10. */
+  async function leggiFonte(id: string): Promise<FonteTesto | null> {
+    const blob = await Drive.scaricaBlob(id);
+    const pagine: string[] = [], coda: string[] = []; let numPagine = 0, codaDa = 0;
+    await TestoPdf.con(blob, async pdf => {
+      const N = numPagine = pdf.numPages;   // lotti da 4; «righe»: una voce d'indice per riga (con «spazi» la pagina era una riga sola)
+      const lotto = (a: number) => Promise.all(Array.from({ length: Math.min(4, N - a + 1) }, (_, i) => TestoPdf.pagina(pdf, a + i, 'righe')));
+      for (let a = 1; a <= Math.min(N, 40); a += 4) {
+        const l = await lotto(a); pagine.push(...l);
+        if (a + 3 >= 15 && Pianificatore.righeIndice(l.join('\n')).filter(v => v.pagina != null).length < 3) break;
+      }
+      if (N > pagine.length + 4) for (let a = codaDa = Math.max(pagine.length + 1, N - 9); a <= N; a += 4) coda.push(...await lotto(a));
+    });
+    return { fileId: id, nome: (blob as any).name || id, pagine, numPagine, coda, codaDa };
+  }
   async function estraiStrutturaFonti(fileIds: string[], leggi?: (id: string) => Promise<FonteTesto | null>, testoIndice?: string, profondita?: number): Promise<string> {
     const fonti: FonteTesto[] = [];
     if (testoIndice && testoIndice.trim()) fonti.push({ fileId: 'indice', nome: 'Indice incollato', pagine: [testoIndice] });
@@ -239,6 +254,6 @@ const MappaPiano = (() => {
     } catch (e) { return { unita: toc, fonte: 'toc', chiamate: 1, tokenStimati: 0, errore: msgErr(e) }; }
   }
 
-  return { MAX_BLOCCO, MAX_PASSATE, sembraIndice, intervalli, scartoPagine, strutturaDaFonti, estraiStrutturaFonti, recuperaArrayParziale, leggiRisposta,
+  return { leggiFonte, MAX_BLOCCO, MAX_PASSATE, sembraIndice, intervalli, scartoPagine, strutturaDaFonti, estraiStrutturaFonti, recuperaArrayParziale, leggiRisposta,
     normalizzaUnita, qualita, promptMappa, promptAnnota, stimaToken, mappaCurriculumAI };
 })();
