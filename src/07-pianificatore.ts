@@ -24,7 +24,11 @@ interface VincoliPianoAI {
   giorniFinale?: number;
   /** A2: livelli dell'indice da usare come unità (1 = capitoli, 2 = paragrafi, 3 = sottoparagrafi); assente = tutte le foglie. */
   profonditaIndice?: 1 | 2 | 3;
+  /** A3: programma d'esame o syllabus in qualsiasi forma (testo libero, ≤ 20.000 caratteri): taglia le unità fuori programma. */
+  programma?: string;
 }
+/** A3: esito dell'abbinamento programma → indice. */
+interface EsitoProgramma { applicato: boolean; argomenti: number; tenute: string[]; escluse: string[]; nonTrovati: string[]; motivo?: string; }
 // ---------- v0.56 (BP5): 5 livelli di intensità, questionario 6+3, Burnout Circuit Breaker ----------
 type IntensitaPiano = 1 | 2 | 3;
 interface ConfigLivelloIntensita {
@@ -55,7 +59,9 @@ interface EsitoFatica { trigger: boolean; condA: boolean; condB: boolean; tasso2
 interface SorgenteRef { fileId: string; nomeFile: string; pagine: number[]; chunkIds?: string[]; }
 interface UnitaAI { uid: string; titolo: string; prereq: string[]; densita: number; minutiBase: number; fileId?: string; nomeFile?: string; pagine?: [number, number]; concettiChiave: string[]; priorita?: boolean;
   /** A2: esempi svolti, esercizi o casi applicativi stimati (titolo dell'unità e annotazione AI); pesano sulla quantità di quiz. */
-  applicazioni?: number; }
+  applicazioni?: number;
+  /** A3 (facoltativi): numero della voce d'indice e titoli dei capitoli che la contengono. */
+  num?: string; sezione?: string; }
 /** Intervallo occupato in ora locale: 'YYYY-MM-DDTHH:MM'. */
 interface IntervalloOcc { inizio: string; fine: string; }
 interface EventoGCal {
@@ -85,6 +91,8 @@ interface PkPianoAI extends PkPiano {
   livelloIntensita?: IntensitaPiano; avvisiBio?: string[]; deload?: StatoDeload;
   /** Blocco 7 (facoltativo): avvisi di Copertura (doppioni, argomenti mancanti, ripetizioni) calcolati alla creazione, 0 token. */
   avvisiCopertura?: string[];
+  /** A3 (facoltativo): esito del programma d'esame (unità escluse, argomenti senza voce nell'indice). */
+  programma?: EsitoProgramma;
 }
 interface DipPianificatore {
   oggi: string;
@@ -278,7 +286,8 @@ const Pianificatore = (() => {
       const m = /^(\d+)-(\d+)$/.exec(p[2]), a = m ? +m[1] : 1, b = m ? Math.max(+m[1], +m[2]) : a;
       const uid = 'U' + (out.length + 1), app = applicazioniDaTitolo(p[3], m ? b - a + 1 : undefined);
       out.push({ uid, titolo: p[3].slice(0, 60), prereq: out.length ? [out[out.length - 1].uid] : [], densita: 3,
-        minutiBase: clamp((b - a + 1) * 8, 30, 240), fileId: p[0], nomeFile: p[1], pagine: m ? [a, b] : undefined, concettiChiave: [], ...(app ? { applicazioni: app } : {}) });
+        minutiBase: clamp((b - a + 1) * 8, 30, 240), fileId: p[0], nomeFile: p[1], pagine: m ? [a, b] : undefined, concettiChiave: [], ...(app ? { applicazioni: app } : {}),
+        ...(p[4] ? { num: p[4] } : {}), ...(p[5] ? { sezione: p[5] } : {}) });
     }
     return out;
   }
@@ -775,17 +784,26 @@ const Pianificatore = (() => {
     if (dip.occupato) { try { occ = await dip.occupato(dip.oggi, v.dataTarget); } catch (_) { occ = []; } }
     const M = dip.unita ? null : MappaPiano;   // chunk piano-mappa.js, caricato da PianiAI
     const struttura = M ? await M.estraiStrutturaFonti(v.sorgentiDriveIds, dip.leggiFonte, dip.testoIndice, v.profonditaIndice) : '';
-    const stima = dip.unita || unitaDaStruttura(struttura);
+    // A3: programma d'esame → solo le unità in programma (0 token); con abbinamento non credibile il piano resta completo
+    const conProgramma = !dip.unita && M && typeof ProgrammaPiano !== 'undefined' && v.programma && v.programma.trim() ? v.programma : '';
+    const tutte = dip.unita || unitaDaStruttura(struttura);
+    let prog = conProgramma ? ProgrammaPiano.abbinaProgramma(conProgramma, tutte) : undefined;
+    const taglia = (u: UnitaAI[], e?: EsitoProgramma) => e && e.applicato ? u.filter(x => e.tenute.includes(x.uid)) : u;
+    const stima = taglia(tutte, prog);
     const ctx = { oggi: dip.oggi, occupato: occ, minutiAltriPiani: dip.minutiAltriPiani, segnali: seg };
     let fatt = calcolaFattibilita(v, stima, ctx);
     if (fatt.stato === 'critico' || !stima.length) return { piano: null, fatt, segnali: seg, fonte: 'toc', chiamate: 0, tokenStimati: 0, struttura };
     const m = dip.unita ? { unita: dip.unita, fonte: 'toc' as const, chiamate: 0, tokenStimati: 0 } : await M!.mappaCurriculumAI(struttura, v, seg, dip.ia);
+    // l'AI annota le stesse unità (concetti in più per l'abbinamento); se le ha create lei, si riabbina sulle sue
+    if (prog && prog.applicato && m.fonte === 'ai') { const p2 = ProgrammaPiano.abbinaProgramma(conProgramma, m.unita); if (p2.applicato) prog = p2; m.unita = taglia(m.unita, p2.applicato ? p2 : prog); }
+    else if (prog && prog.applicato) m.unita = taglia(m.unita, prog);
     if (m.fonte === 'ai') fatt = calcolaFattibilita(v, m.unita, ctx);
     if (fatt.stato === 'critico') return { piano: null, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura };
     const pid = dip.pid || 'ai-' + Date.now().toString(36);
     const rMin = v.livelloIntensita ? MATRICE_LIVELLI[livelloValido(v.livelloIntensita) - 1].ritenzioneTargetFSRS : 0;
     const piano = compilaTimelineNeuro(m.unita, v, fatt, seg, { oggi: dip.oggi, pid, titolo: dip.titolo, ritenzione: dip.ritenzione ? dip.ritenzione(rMin) : undefined, intervallo: dip.intervallo });
     piano.fonteMappa = m.fonte;
+    if (prog) piano.programma = { ...prog, tenute: prog.tenute.slice(0, 500), escluse: prog.escluse.slice(0, 200), nonTrovati: prog.nonTrovati.slice(0, 50) };
     return { piano, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, errore: (m as any).errore };
   }
 

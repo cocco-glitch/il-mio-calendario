@@ -22,15 +22,17 @@ const MappaPiano = (() => {
   /** G3: intervalli delle foglie dalle voci di ogni livello. Una foglia finisce prima della voce successiva di qualsiasi livello;
    *  le pagine di un capitolo prima del suo primo paragrafo vanno al paragrafo (1 pagina) o a un'unità «introduzione» (≥2 pagine);
    *  l'ultima voce senza successore dura la mediana delle altre, entro il numero di pagine del file se noto. */
-  function intervalli(voci: Voce[], maxPag?: number): { titolo: string; a?: number; b?: number }[] {
-    const out: { titolo: string; a?: number; b?: number }[] = [], lung: number[] = [];
+  function intervalli(voci: Voce[], maxPag?: number): { titolo: string; a?: number; b?: number; num?: string; sezione?: string }[] {
+    const out: { titolo: string; a?: number; b?: number; num?: string; sezione?: string }[] = [], lung: number[] = [];
+    // A3: numero della voce e titoli dei suoi antenati («2 Legami» per «2.1 Ionico»): servono ad abbinare il programma
+    const sez = (c: Voce, se = false) => voci.filter(x => (se && x === c) || (/^\d/.test(c.num) && c.num.startsWith(x.num + '.'))).map(x => x.titolo).join(' > ') || undefined;
     let anticipo: number | undefined;
     voci.forEach((c, i) => {
       const f = voci[i + 1], foglia = !(f && f.num.startsWith(c.num + '.'));
-      if (c.pagina == null) { if (foglia) { out.push({ titolo: c.titolo }); anticipo = undefined; } return; }
+      if (c.pagina == null) { if (foglia) { out.push({ titolo: c.titolo, num: c.num, sezione: sez(c) }); anticipo = undefined; } return; }
       if (!foglia) {
         if (f.pagina == null || f.pagina <= c.pagina) { if (anticipo == null) anticipo = c.pagina; return; }
-        if (f.pagina - c.pagina >= 2) out.push({ titolo: c.titolo + ' (introduzione)', a: anticipo ?? c.pagina, b: f.pagina - 1 }), anticipo = undefined;
+        if (f.pagina - c.pagina >= 2) out.push({ titolo: c.titolo + ' (introduzione)', a: anticipo ?? c.pagina, b: f.pagina - 1, num: c.num, sezione: sez(c) }), anticipo = undefined;
         else if (anticipo == null) anticipo = c.pagina;
         return;
       }
@@ -38,7 +40,7 @@ const MappaPiano = (() => {
       const succ = voci.slice(i + 1).find(x => x.pagina != null);
       const b = succ && succ.pagina! >= c.pagina ? Math.max(c.pagina, succ.pagina! - 1) : undefined;
       if (b != null) lung.push(b - a + 1);
-      out.push({ titolo: c.titolo, a, b });
+      out.push({ titolo: c.titolo, a, b, num: c.num, sezione: sez(c) });
     });
     const m = mediana(lung);
     for (const u of out) if (u.a != null && u.b == null) u.b = maxPag && maxPag >= u.a ? Math.min(maxPag, u.a + m - 1) : u.a + m - 1;
@@ -91,7 +93,9 @@ const MappaPiano = (() => {
       for (const u of intervalli(voci, indice || !f.numPagine ? undefined : f.numPagine - sc)) {
         let pg = '—';
         if (u.a != null && u.b != null) { const a = u.a + sc, b = u.b + sc; if (b >= 1 && (!f.numPagine || a <= f.numPagine)) pg = Math.max(1, a) + '-' + (f.numPagine ? Math.min(f.numPagine, b) : b); }
-        righe.push([pulisci(f.fileId), pulisci(f.nome), pg, pulisci(u.titolo).slice(0, 80)].join(' | '));
+        // A3: 5ª e 6ª colonna facoltative (numero della voce, capitolo che la contiene); chi legge 4 colonne le ignora
+        const extra = u.num || u.sezione ? [pulisci(u.num || ''), pulisci(u.sezione || '').slice(0, 80)] : [];
+        righe.push([pulisci(f.fileId), pulisci(f.nome), pg, pulisci(u.titolo).slice(0, 80), ...extra].join(' | '));
       }
     }
     return righe.join('\n');
@@ -161,7 +165,7 @@ const MappaPiano = (() => {
         + '{"unita":[{"uid":"U1","titolo":"max 60 caratteri","prereq":["uid"],"densita":1-5,"minutiBase":numero,"fileId":"FILE_ID della struttura","pagine":[inizio,fine],"concettiChiave":["3 concetti"],"applicazioni":numero,"priorita":true|false}]}. '
         + 'applicazioni = esempi svolti, esercizi o casi applicativi che l’unità richiede (0 se è solo teoria). '
         + 'Usa solo FILE_ID e pagine presenti nella struttura; niente testo fuori dal JSON.' },
-      { role: 'user', content: contesto(v, seg) + 'STRUTTURA (FILE_ID | NOME | PAGINE | TITOLO):\n' + String(struttura || '').slice(0, MAX_BLOCCO) },
+      { role: 'user', content: contesto(v, seg) + 'STRUTTURA (FILE_ID | NOME | PAGINE | TITOLO [| NUMERO | CAPITOLO]):\n' + String(struttura || '').slice(0, MAX_BLOCCO) },
     ];
   }
   /** Indice come mappa: l'AI non crea né sposta unità, ne stima solo densità e concetti chiave. */

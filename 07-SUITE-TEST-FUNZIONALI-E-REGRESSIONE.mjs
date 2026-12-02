@@ -36,11 +36,12 @@ fs.copyFileSync(path.join(SRC, '07-testopdf.ts'), path.join(TMP, 'testopdf.ts'))
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-indicepagine.ts'), path.join(TMP, 'indicepagine.ts'));   // blocco 2: indice BM25 per pagina   // blocco 1: punto unico di lettura dei PDF   // blocco 3: nucleo FSRS unico usato da Neuro
 fs.copyFileSync(path.join(SRC, '07-neuro.ts'), path.join(TMP, 'neuro.ts'));
 fs.copyFileSync(path.join(SRC, '07-pianificatore.ts'), path.join(TMP, 'pianificatore.ts'));
-fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-mappapiano.ts'), path.join(TMP, 'mappapiano.ts'));   // 02/12: chunk piano-mappa.js
+fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-mappapiano.ts'), path.join(TMP, 'mappapiano.ts'));
+fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-programmapiano.ts'), path.join(TMP, 'programmapiano.ts'));   // A3: chunk piano-programma.js   // 02/12: chunk piano-mappa.js
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-revisionepagine.ts'), path.join(TMP, 'revisionepagine.ts'));   // 02/12: blocco 6
 try {
   execFileSync(process.execPath, [path.join(RADICE, 'node_modules', 'typescript', 'bin', 'tsc'), '--target', 'es2020', '--lib', 'es2020', '--strict',
-    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'pianificatore.ts', 'mappapiano.ts', 'revisionepagine.ts'], { cwd: TMP, stdio: 'pipe' });
+    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'pianificatore.ts', 'mappapiano.ts', 'programmapiano.ts', 'revisionepagine.ts'], { cwd: TMP, stdio: 'pipe' });
 } catch (e) { console.log('⚠️ tsc sui moduli puri:\n' + String(e.stdout || e.message).slice(0, 2000)); }
 const JS_JSON = fs.readFileSync(path.join(TMP, 'out', 'json.js'), 'utf8');
 const JS_FSRS = fs.readFileSync(path.join(TMP, 'out', 'fsrs.js'), 'utf8');
@@ -50,6 +51,7 @@ const JS = fs.readFileSync(path.join(TMP, 'out', 'neuro.js'), 'utf8');
 const JS_PIAN = fs.readFileSync(path.join(TMP, 'out', 'pianificatore.js'), 'utf8');
 const JS_MAPPA = fs.readFileSync(path.join(TMP, 'out', 'mappapiano.js'), 'utf8');
 const JS_REV = fs.readFileSync(path.join(TMP, 'out', 'revisionepagine.js'), 'utf8');
+const JS_PROG = fs.readFileSync(path.join(TMP, 'out', 'programmapiano.js'), 'utf8');
 let chiamateRete = 0;
 const sandbox = { console, fetch: async () => { chiamateRete++; throw new Error('rete vietata nei test'); }, Math, Date, JSON, Promise, Set, Map };
 vm.createContext(sandbox);
@@ -61,6 +63,7 @@ vm.runInContext(JS + '\n;this.Neuro = Neuro;', sandbox);
 vm.runInContext(JS_PIAN + '\n;this.Pianificatore = Pianificatore;', sandbox);
 vm.runInContext(JS_MAPPA + '\n;this.MappaPiano = MappaPiano;', sandbox);
 vm.runInContext(JS_REV + '\n;this.RevisionePagine = RevisionePagine;', sandbox);
+vm.runInContext(JS_PROG + '\n;this.ProgrammaPiano = ProgrammaPiano;', sandbox);
 const N = sandbox.Neuro, P = sandbox.Pianificatore, M = sandbox.MappaPiano, FS = sandbox.Fsrs, TP = sandbox.TestoPdf, IP = sandbox.IndicePagine;
 const OGGI = '2026-11-18';
 
@@ -1340,6 +1343,38 @@ await t('Divisione del chunk: motore-studio.js non usa la creazione, strumenti-q
     vero(re.test(s), f + ': percorso di studio senza la creazione');
     if (f === '07-cattura.ts') vero(!/conStrumentiQuiz\(|caricaStrumentiQuiz\(|caricaChunk\('strumenti-quiz\.js'/.test(s), f + ': nessun caricamento della creazione');
   }
+});
+
+t('A3: programma in qualsiasi forma → argomenti e capitoli; sezioni non di contenuto saltate', () => {
+  const testo = ['Corso di Chimica generale', 'Obiettivi formativi', 'Comprendere la struttura della materia', 'Programma', '- Modulo 1: Legami ionici; legame covalente', '2. Le moli e la stechiometria', 'Capitoli 1-2 e cap. 5 del libro', 'Testi consigliati', 'Atkins, Chimica generale'].join('\n');
+  const r = sandbox.ProgrammaPiano.argomentiProgramma(testo);
+  eq(r.capitoli, [1, 2, 5], 'capitoli citati');
+  for (const a of ['Legami ionici', 'legame covalente', 'Le moli e la stechiometria']) vero(r.argomenti.includes(a), 'argomento ' + a + ' in ' + JSON.stringify(r.argomenti));
+  vero(!r.argomenti.some(a => /Comprendere|Atkins|Capitoli|Modulo/.test(a)), 'obiettivi, testi, riferimenti e etichette esclusi: ' + JSON.stringify(r.argomenti));
+  eq(sandbox.ProgrammaPiano.argomentiProgramma('Topics\n* Chapters 2 and 4\n* Thermodynamics, entropy').argomenti, ['Thermodynamics', 'entropy'], 'inglese');
+  eq(sandbox.ProgrammaPiano.argomentiProgramma('Topics\n* Chapters 2 and 4').capitoli, [2, 4], 'chapters and');
+});
+t('A3: abbinamento programma → indice — taglia fuori programma, capitoli interi, abbinamento debole = piano completo', () => {
+  vero(/\| 2\.1 \| Legami/.test(strA2(2)), 'struttura con numero e capitolo: ' + strA2(2).split('\n')[2]);
+  const u = P.unitaDaStruttura(strA2(2));
+  eq(u.find(x => x.titolo === 'Ionico').sezione, 'Legami', 'sezione letta dalla struttura'); eq(u.find(x => x.titolo === 'Ionico').num, '2.1', 'numero letto');
+  const e = sandbox.ProgrammaPiano.abbinaProgramma('Legame ionico; legame covalente', u);
+  vero(e.applicato, 'applicato'); eq(e.tenute.map(id => u.find(x => x.uid === id).titolo), ['Ionico', 'Covalente', 'Esercizi sui legami'], 'tenute');
+  eq(e.escluse, ['Atomo (introduzione)', 'Nucleo', 'Elettroni', 'Moli'], 'escluse'); eq(e.nonTrovati, [], 'tutti trovati');
+  const c = sandbox.ProgrammaPiano.abbinaProgramma('Capitolo 1', u);
+  vero(c.applicato, 'capitolo applicato'); eq(c.tenute.map(id => u.find(x => x.uid === id).titolo), ['Atomo (introduzione)', 'Nucleo', 'Elettroni'], 'capitolo 1 intero');
+  const d = sandbox.ProgrammaPiano.abbinaProgramma('Storia dell’arte rinascimentale; pittura fiamminga; architettura gotica', u);
+  vero(!d.applicato && d.tenute.length === u.length && /non abbinato/.test(d.motivo), 'abbinamento non credibile: tutto tenuto');
+  eq(sandbox.ProgrammaPiano.abbinaProgramma('   ', u).applicato, false, 'programma vuoto');
+});
+await t('A3: creaPiano con programma pianifica solo le unità in programma e ne registra l\'esito', async () => {
+  const pieno = await P.creaPiano(VM(), { oggi: OGGI, testoIndice: INDICE_A2, pid: 'ai-a3a' });
+  const r = await P.creaPiano({ ...VM(), programma: 'Legami: ionico, covalente' }, { oggi: OGGI, testoIndice: INDICE_A2, pid: 'ai-a3' });
+  eq(r.piano.unita.map(x => x.titolo), ['Ionico', 'Covalente', 'Esercizi sui legami'], 'unità in programma');
+  vero(pieno.piano.unita.length > r.piano.unita.length && !pieno.piano.programma, 'senza programma: piano completo');
+  vero(r.piano.programma.applicato && r.piano.programma.escluse.includes('Moli'), 'esito salvato nel piano');
+  const n = await P.creaPiano({ ...VM(), programma: 'Storia dell’arte; pittura fiamminga' }, { oggi: OGGI, testoIndice: INDICE_A2, pid: 'ai-a3b' });
+  eq(n.piano.unita.length, pieno.piano.unita.length, 'programma non abbinabile: piano completo'); vero(!n.piano.programma.applicato, 'esito non applicato');
 });
 
 fs.rmSync(TMP, { recursive: true, force: true });
