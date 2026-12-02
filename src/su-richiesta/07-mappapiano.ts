@@ -63,7 +63,16 @@ const MappaPiano = (() => {
 
   /** «FILE_ID | NOME | PAG_START-PAG_END | TITOLO»: tutte le foglie (G1: nessun tetto di caratteri). L'indice si cerca nelle prime
    *  pagine e, se lì non c'è, nelle ultime (molti libri lo mettono in fondo); gli intervalli passano alle pagine del PDF. */
-  function strutturaDaFonti(fonti: FonteTesto[]): string {
+  /** A2: livello di una voce («1» = 1, «1.2» = 2, romani e voci senza numero = 1). Profondità p → si tengono i livelli fino a
+   *  (livello più alto presente) + p − 1: un indice che parte dai paragrafi («1.1», «1.2») con p = 1 resta ai paragrafi.
+   *  Le voci tolte non spariscono: le loro pagine restano dentro la voce che le contiene (gli intervalli si chiudono sulla successiva). */
+  const livello = (num: string) => /^\d/.test(num) ? num.split('.').length : 1;
+  function taglia(voci: Voce[], profondita?: number): Voce[] {
+    const p = Math.floor(Number(profondita)); if (!(p >= 1 && p <= 4) || !voci.length) return voci;
+    const min = Math.min(...voci.map(v => livello(v.num)));
+    return voci.filter(v => livello(v.num) <= min + p - 1);
+  }
+  function strutturaDaFonti(fonti: FonteTesto[], profondita?: number): string {
     const righe: string[] = [];
     for (const f of fonti || []) {
       if (!f) continue;
@@ -76,6 +85,7 @@ const MappaPiano = (() => {
       if (!voci.length || (!indice && !sembraIndice(voci))) {
         righe.push([pulisci(f.fileId), pulisci(f.nome), '1-' + tot, pulisci(f.nome)].join(' | ')); continue;
       }
+      voci = taglia(voci, profondita);
       const sc = indice ? 0 : scartoPagine((f.pagine || []).map((testo, i) => ({ n: i + 1, testo }))
         .concat((f.coda || []).map((testo, i) => ({ n: (f.codaDa || 1) + i, testo })))) || 0;
       for (const u of intervalli(voci, indice || !f.numPagine ? undefined : f.numPagine - sc)) {
@@ -87,11 +97,11 @@ const MappaPiano = (() => {
     return righe.join('\n');
   }
   /** Legge le prime pagine di ogni sorgente (la lettura PDF/Drive è iniettata) e restituisce la struttura. */
-  async function estraiStrutturaFonti(fileIds: string[], leggi?: (id: string) => Promise<FonteTesto | null>, testoIndice?: string): Promise<string> {
+  async function estraiStrutturaFonti(fileIds: string[], leggi?: (id: string) => Promise<FonteTesto | null>, testoIndice?: string, profondita?: number): Promise<string> {
     const fonti: FonteTesto[] = [];
     if (testoIndice && testoIndice.trim()) fonti.push({ fileId: 'indice', nome: 'Indice incollato', pagine: [testoIndice] });
     for (const id of fileIds || []) { try { const f = leggi ? await leggi(id) : null; if (f) fonti.push(f); } catch (_) { /* fonte illeggibile: si salta */ } }
-    return strutturaDaFonti(fonti);
+    return strutturaDaFonti(fonti, profondita);
   }
 
   /** v0.57 (A15): parsing delegato all'unico parser (01-json.ts). */
@@ -119,11 +129,15 @@ const MappaPiano = (() => {
         densita: clamp(Math.round(+x.densita || 3), 1, 5), minutiBase: clamp(Math.round(+x.minutiBase || 60), 20, 300),
         fileId, nomeFile: fileId ? noti.get(fileId) : undefined, pagine,
         concettiChiave: concetti(x.concettiChiave), priorita: x.priorita === true || undefined });
+      const app = Math.max(applicazioniAI(x.applicazioni), Pianificatore.applicazioniDaTitolo(out[out.length - 1].titolo, pagine ? pagine[1] - pagine[0] + 1 : undefined));
+      if (app) out[out.length - 1].applicazioni = app;
     }
     for (const u of out) u.prereq = u.prereq.filter((p, i, a) => p !== u.uid && uids.has(p) && a.indexOf(p) === i);
     return out;
   }
 
+  /** A2: applicazioni dichiarate dall'AI: intero 0–20, altro = 0. */
+  const applicazioniAI = (x: unknown) => { const n = Math.round(Number(x)); return Number.isFinite(n) ? clamp(n, 0, 20) : 0; };
   // ---------- G4: controllo qualità (modelli locali o gratuiti poco potenti) ----------
   /** Concetti copiati dallo schema del prompt («3 concetti», «...», «concetto 1») o senza lettere: scartati. */
   const SEGNAPOSTO = /^(\d+\s*concett|concett[oi]\s*\d|max\s*\d|uid|titolo|densit)/i;
@@ -144,7 +158,8 @@ const MappaPiano = (() => {
   function promptMappa(struttura: string, v: VincoliPianoAI, seg: SegnaliIper | null): { role: string; content: string }[] {
     return [
       { role: 'system', content: 'Sei un progettista didattico. Dalla STRUTTURA delle fonti ricava le unità di studio. Rispondi SOLO con JSON: '
-        + '{"unita":[{"uid":"U1","titolo":"max 60 caratteri","prereq":["uid"],"densita":1-5,"minutiBase":numero,"fileId":"FILE_ID della struttura","pagine":[inizio,fine],"concettiChiave":["3 concetti"],"priorita":true|false}]}. '
+        + '{"unita":[{"uid":"U1","titolo":"max 60 caratteri","prereq":["uid"],"densita":1-5,"minutiBase":numero,"fileId":"FILE_ID della struttura","pagine":[inizio,fine],"concettiChiave":["3 concetti"],"applicazioni":numero,"priorita":true|false}]}. '
+        + 'applicazioni = esempi svolti, esercizi o casi applicativi che l’unità richiede (0 se è solo teoria). '
         + 'Usa solo FILE_ID e pagine presenti nella struttura; niente testo fuori dal JSON.' },
       { role: 'user', content: contesto(v, seg) + 'STRUTTURA (FILE_ID | NOME | PAGINE | TITOLO):\n' + String(struttura || '').slice(0, MAX_BLOCCO) },
     ];
@@ -153,8 +168,9 @@ const MappaPiano = (() => {
   function promptAnnota(righe: string[], v: VincoliPianoAI, seg: SegnaliIper | null): { role: string; content: string }[] {
     return [
       { role: 'system', content: 'Sei un progettista didattico. Le UNITÀ vengono dall\'indice del libro: non cambiarle e non aggiungerne. '
-        + 'Per ciascuna stima la densità (1 leggera … 5 molto densa) e fino a 3 concetti chiave specifici del suo argomento. '
-        + 'Rispondi SOLO con JSON: {"unita":[{"uid":"U1","densita":3,"concettiChiave":["concetto 1","concetto 2"],"priorita":false}]}; priorita true solo se l\'unità tocca gli errori ricorrenti.' },
+        + 'Per ciascuna stima la densità (1 leggera … 5 molto densa), fino a 3 concetti chiave specifici del suo argomento '
+        + 'e le applicazioni (esempi svolti, esercizi o casi da saper risolvere; 0 se è solo teoria). '
+        + 'Rispondi SOLO con JSON: {"unita":[{"uid":"U1","densita":3,"concettiChiave":["concetto 1","concetto 2"],"applicazioni":0,"priorita":false}]}; priorita true solo se l\'unità tocca gli errori ricorrenti.' },
       { role: 'user', content: contesto(v, seg) + 'UNITÀ (UID | PAGINE | TITOLO):\n' + righe.join('\n') },
     ];
   }
@@ -200,6 +216,7 @@ const MappaPiano = (() => {
       const d = Math.round(+x.densita), c = concetti(x.concettiChiave), dv = densOk && d >= 1 && d <= 5;
       if (dv) { u.densita = d; u.minutiBase = clamp(Math.round(u.minutiBase * (1 + (d - 3) * 0.15)), 20, 300); }
       u.concettiChiave = c; if (x.priorita === true) u.priorita = true;
+      const app = applicazioniAI(x.applicazioni); if (app > (u.applicazioni || 0)) u.applicazioni = app;
       if (dv || c.length) valide++;
     }
     if (!valide) return { unita: toc, fonte: 'toc', chiamate, tokenStimati: 0, errore: errore || 'annotazioni AI scartate (qualità insufficiente)' };

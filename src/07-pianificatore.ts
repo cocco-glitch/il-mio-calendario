@@ -22,6 +22,8 @@ interface VincoliPianoAI {
   livelloIntensita?: IntensitaPiano; profiloBio?: ProfiloBiopsicologico; pesi?: PesiAdattiviAlgoritmo;
   /** blocco 6: giorni della settimana finale (calendario, D−N…D−1): 7 predefinito, 3 = emergenza solo su conferma, 0 = nessuna. */
   giorniFinale?: number;
+  /** A2: livelli dell'indice da usare come unità (1 = capitoli, 2 = paragrafi, 3 = sottoparagrafi); assente = tutte le foglie. */
+  profonditaIndice?: 1 | 2 | 3;
 }
 // ---------- v0.56 (BP5): 5 livelli di intensità, questionario 6+3, Burnout Circuit Breaker ----------
 type IntensitaPiano = 1 | 2 | 3;
@@ -51,7 +53,9 @@ interface GuardRailBio { livello: IntensitaPiano; richiesto: IntensitaPiano; avv
 interface StatoDeload { attivo: boolean; da: string; fino: string; livelloTarget: IntensitaPiano; livelloRidotto: IntensitaPiano; motivo: string; }
 interface EsitoFatica { trigger: boolean; condA: boolean; condB: boolean; tasso2g: number; mediaStorica: number; risposte2g: number; iper48: number; iperPrima: number; }
 interface SorgenteRef { fileId: string; nomeFile: string; pagine: number[]; chunkIds?: string[]; }
-interface UnitaAI { uid: string; titolo: string; prereq: string[]; densita: number; minutiBase: number; fileId?: string; nomeFile?: string; pagine?: [number, number]; concettiChiave: string[]; priorita?: boolean; }
+interface UnitaAI { uid: string; titolo: string; prereq: string[]; densita: number; minutiBase: number; fileId?: string; nomeFile?: string; pagine?: [number, number]; concettiChiave: string[]; priorita?: boolean;
+  /** A2: esempi svolti, esercizi o casi applicativi stimati (titolo dell'unità e annotazione AI); pesano sulla quantità di quiz. */
+  applicazioni?: number; }
 /** Intervallo occupato in ora locale: 'YYYY-MM-DDTHH:MM'. */
 interface IntervalloOcc { inizio: string; fine: string; }
 interface EventoGCal {
@@ -272,11 +276,18 @@ const Pianificatore = (() => {
     for (const r of String(struttura || '').split('\n')) {
       const p = r.split('|').map(x => x.trim()); if (p.length < 4 || !p[3]) continue;
       const m = /^(\d+)-(\d+)$/.exec(p[2]), a = m ? +m[1] : 1, b = m ? Math.max(+m[1], +m[2]) : a;
-      const uid = 'U' + (out.length + 1);
+      const uid = 'U' + (out.length + 1), app = applicazioniDaTitolo(p[3], m ? b - a + 1 : undefined);
       out.push({ uid, titolo: p[3].slice(0, 60), prereq: out.length ? [out[out.length - 1].uid] : [], densita: 3,
-        minutiBase: clamp((b - a + 1) * 8, 30, 240), fileId: p[0], nomeFile: p[1], pagine: m ? [a, b] : undefined, concettiChiave: [] });
+        minutiBase: clamp((b - a + 1) * 8, 30, 240), fileId: p[0], nomeFile: p[1], pagine: m ? [a, b] : undefined, concettiChiave: [], ...(app ? { applicazioni: app } : {}) });
     }
     return out;
+  }
+  /** A2: titolo da sezione applicativa (esercizi, esempi, casi, problemi, laboratorio; anche in inglese) → applicazioni stimate:
+   *  una ogni 3 pagine (da 1 a 10), 2 se le pagine non sono note. Altrimenti 0: la teoria non riceve applicazioni inventate. */
+  const RE_APPLICAZIONI = /(^|[^\p{L}])(applicazion|eserciz|esercitazion|esempi|casi\s|caso\s|problemi|laborator|exercis|application|case stud|examples?\b|worked|problems\b|practice)/iu;
+  function applicazioniDaTitolo(titolo: string, pagine?: number): number {
+    if (!RE_APPLICAZIONI.test(' ' + String(titolo || '') + ' ')) return 0;
+    return pagine && pagine > 0 ? clamp(Math.ceil(pagine / 3), 1, 10) : 2;
   }
 
   // ---------- Stadio 3: mapping del curriculum → chunk piano-mappa.js (MappaPiano) ----------
@@ -763,7 +774,7 @@ const Pianificatore = (() => {
     let occ: IntervalloOcc[] = [];
     if (dip.occupato) { try { occ = await dip.occupato(dip.oggi, v.dataTarget); } catch (_) { occ = []; } }
     const M = dip.unita ? null : MappaPiano;   // chunk piano-mappa.js, caricato da PianiAI
-    const struttura = M ? await M.estraiStrutturaFonti(v.sorgentiDriveIds, dip.leggiFonte, dip.testoIndice) : '';
+    const struttura = M ? await M.estraiStrutturaFonti(v.sorgentiDriveIds, dip.leggiFonte, dip.testoIndice, v.profonditaIndice) : '';
     const stima = dip.unita || unitaDaStruttura(struttura);
     const ctx = { oggi: dip.oggi, occupato: occ, minutiAltriPiani: dip.minutiAltriPiani, segnali: seg };
     let fatt = calcolaFattibilita(v, stima, ctx);
@@ -779,7 +790,7 @@ const Pianificatore = (() => {
   }
 
   return { finestraFinale, segnaliIper, materiaSk, occupatoDaEventi, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
-    unitaDaStruttura, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
+    unitaDaStruttura, applicazioniDaTitolo, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
     compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, LIMITE_SERA, MAX_TOKEN_MAPPA,
     // v0.56 (BP5)
     MATRICE_LIVELLI, HARD_CAP_ANALITICO, DIP, MAX_TOKEN_CALIBRAZIONE, BUDGET_CALIBRAZIONE, DOMANDE_UNIVERSALI, configLivello, sessioniQuiz, normalizzaProfilo, applicaGuardRailBiologici,

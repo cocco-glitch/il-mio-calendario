@@ -87,6 +87,9 @@ const PianiAI = (() => {
     const primary = h('input', { type: 'checkbox', checked: !!imp().gcalLeggiPrimary }) as HTMLInputElement;
     const indice = h('textarea', { rows: 6, placeholder: 'Indice del libro (una riga per capitolo):\n1 Introduzione ..... 1\n2 La cellula ..... 15' }) as HTMLTextAreaElement;
     const fonti = h('input', { type: 'text', placeholder: 'Id o link dei PDF su Drive, separati da virgola' }) as HTMLInputElement;
+    // A2: quanto scendere nell'indice per fare le unità (predefinito: tutte le voci più fini)
+    const profondita = selettore([['', 'Tutte le voci (più fini)'], ['1', 'Solo capitoli'], ['2', 'Capitoli e paragrafi'], ['3', 'Fino ai sottoparagrafi']], '');
+    profondita.setAttribute('aria-label', 'Profondità dell’indice');
     const senza = Dominio.senzaAI();
     const usaAI = h('input', { type: 'checkbox', checked: !senza, disabled: senza }) as HTMLInputElement;
     const esito = h('div.tenue.piccolo');
@@ -128,6 +131,7 @@ const PianiAI = (() => {
         dataTarget: data.value, livelloPartenza: partenza.value as LivelloPartenzaAI, livelloObiettivo: (+obiettivo.value || 4) as 1 | 2 | 3 | 4,
         finestreSettimanali: giorni.filter(c => c.checked).map(c => ({ giornoSettimana: (c as any)._g, oraInizio: oraDa.value || '15:00', oraFine: oraA.value || '19:00' })),
         maxOreGiorno: parseFloat(oreMax.value) || 3, ...(giorniFinale != null ? { giorniFinale } : {}),
+        ...(profondita.value ? { profonditaIndice: +profondita.value as 1 | 2 | 3 } : {}),
       };
     };
     /** v0.56: vincoli + intensità dopo i guard-rail, profilo e pesi (Blocco A + B); ore/giorno mai oltre il livello. */
@@ -198,7 +202,7 @@ const PianiAI = (() => {
             riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))),
           h('div.gruppo', null, h('div.tenue.piccolo', null, 'Questionario facoltativo: affina intensità e pesi.'), ...campiBio.map(x => riga(x.d.testo, x.s))),
           h('div.gruppo', null, calibra, boxB),
-          indice, h('div.bottoni', null, fonti, h('button.btn.neutro', { type: 'button', onclick: async () => { if (serveGoogle()) return; const sc = await scegliFileDrive({ mime: 'application/pdf', multi: true, titolo: 'PDF delle fonti (anche più file)' }); if (sc.length) fonti.value = [fonti.value.trim(), ...sc.map(x => x.id)].filter(Boolean).join(', '); } }, 'Scegli da Drive')),   // regola utente 27/11
+          indice, riga('Unità dall’indice', profondita), h('div.bottoni', null, fonti, h('button.btn.neutro', { type: 'button', onclick: async () => { if (serveGoogle()) return; const sc = await scegliFileDrive({ mime: 'application/pdf', multi: true, titolo: 'PDF delle fonti (anche più file)' }); if (sc.length) fonti.value = [fonti.value.trim(), ...sc.map(x => x.id)].filter(Boolean).join(', '); } }, 'Scegli da Drive')),   // regola utente 27/11
           h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima),
         esito,
         h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo 3 rimedi e non spendo token.')),

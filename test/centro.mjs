@@ -143,6 +143,13 @@ t('A1 quantità: le pagine pesano davvero e la densità scala il contenuto (intr
   const b = q([{ id: 'leggero', pagine: 12, concetti: 4, densita: 1 }, { id: 'denso', pagine: 12, concetti: 4, densita: 5 }]);
   vero(b.denso >= 2 * b.leggero - 4, 'densità come fattore: ' + JSON.stringify(b));
 });
+t('A2 applicazioni: quelle stimate sull\'unità del piano arrivano alla quantità; il segnale esplicito dell\'adapter resta prioritario', () => {
+  const base = { titolo: 'Esercizi', prereq: [], densita: 3, minutiBase: 60, pagine: [10, 15], concettiChiave: [] };
+  const [con, senza, esplicito] = PQ.daUnitaAI([{ ...base, uid: 'E', applicazioni: 3 }, { ...base, uid: 'T' }, { ...base, uid: 'X', applicazioni: 3 }], { applicazioni: { X: 1 } });
+  eq([con.applicazioni, senza.applicazioni, esplicito.applicazioni], [3, undefined, 1], 'segnali');
+  const q = Object.fromEntries(PQ.calcola({ modalita: 'auto', massimoTotale: 200, intensita: 2, microstep: [con, senza] }).perMicrostep.map(x => [x.id, x.quantita]));
+  vero(q.E >= q.T + 6, 'le applicazioni pesano: ' + JSON.stringify(q));
+});
 const sorgentePQ = leggi('su-richiesta/07-pianificazionequiz.ts');
 t('adapter quantità: nessuna dipendenza da batch provider, micro-quiz o formato storico da 18', () => {
   vero(!/perRisposta|itemPerMicroQuiz|PROFILO_STANDARD|perScheda/.test(sorgentePQ), 'concetti numerici mescolati nel modulo');

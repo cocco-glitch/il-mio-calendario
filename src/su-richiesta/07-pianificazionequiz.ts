@@ -34,7 +34,7 @@ const PianificazioneQuiz = (() => {
       id,
       pagine: segnale(s.pagine, id) ?? pagineUnita,
       concetti: u && Array.isArray(u.concettiChiave) ? u.concettiChiave.length : undefined,
-      applicazioni: segnale(s.applicazioni, id),
+      applicazioni: segnale(s.applicazioni, id) ?? (u && u.applicazioni ? u.applicazioni : undefined),
       densita: u ? u.densita : undefined,
       livelliRichiesti: segnale(s.livelliRichiesti, id),
       minutiDisponibili: segnale(s.minutiDisponibili, id),

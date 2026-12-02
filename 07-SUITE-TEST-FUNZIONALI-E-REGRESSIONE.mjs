@@ -491,6 +491,36 @@ t('G4 senza indice: unità create dall\'AI con prerequisiti quasi assenti → ca
   eq(u.map(x => x.prereq), [[], ['A1'], ['A1'], ['A3'], ['A4']], 'catena'); eq(u.map(x => x.densita), [3, 3, 3, 3, 3], 'densità'); eq(u[0].concettiChiave, ['entalpia'], 'segnaposto scartati');
 });
 
+const INDICE_A2 = ['1 Atomo 1', '1.1 Nucleo 3', '1.1.1 Protoni 3', '1.1.2 Neutroni 6', '1.2 Elettroni 12', '2 Legami 25', '2.1 Ionico 26', '2.2 Covalente 34', '2.3 Esercizi sui legami 47', '3 Moli 52'].join('\n');
+const strA2 = (p) => M.strutturaDaFonti([{ fileId: 'indice', nome: 'Indice incollato', pagine: [INDICE_A2] }], p);
+t('A2: profondità dell\'indice su richiesta — capitoli, paragrafi o tutte le foglie, intervalli senza buchi', () => {
+  const u = (p) => P.unitaDaStruttura(strA2(p)).map(x => [x.titolo, x.pagine]);
+  eq(u(1), [['Atomo', [1, 24]], ['Legami', [25, 51]], ['Moli', [52, 75]]], 'solo capitoli (ultima voce = mediana)');
+  eq(u(2).map(x => x[0]), ['Atomo (introduzione)', 'Nucleo', 'Elettroni', 'Ionico', 'Covalente', 'Esercizi sui legami', 'Moli'], 'capitoli e paragrafi');
+  eq(u(2)[1][1], [3, 11], 'il paragrafo assorbe i suoi sottoparagrafi');
+  eq(u(undefined).length, u(3).length, 'predefinito = tutte le foglie'); eq(u(undefined)[2][0], 'Neutroni', 'foglie fini');
+  const soloParagrafi = ['4.1 Gas 100', '4.2 Liquidi 110', '4.3 Solidi 120'].join('\n');
+  eq(P.unitaDaStruttura(M.strutturaDaFonti([{ fileId: 'indice', nome: 'I', pagine: [soloParagrafi] }], 1)).length, 3, 'indice che parte dai paragrafi: p=1 resta ai paragrafi');
+  const tot = (p) => P.unitaDaStruttura(strA2(p)).reduce((a, x) => a + x.pagine[1] - x.pagine[0] + 1, 0);
+  vero(tot(1) >= tot(undefined) - 2, 'nessuna pagina persa tagliando (' + tot(1) + ' vs ' + tot(undefined) + ')');
+});
+await t('A2: profonditaIndice passa dal vincolo a creaPiano', async () => {
+  const r = await P.creaPiano({ ...VM(), profonditaIndice: 1 }, { oggi: OGGI, testoIndice: INDICE_A2, pid: 'ai-a2' });
+  eq(r.piano.unita.map(u => u.titolo), ['Atomo', 'Legami', 'Moli'], 'unità = capitoli');
+});
+await t('A2: applicazioni — dal titolo (esercizi/esempi/casi, anche inglese) e dall\'annotazione AI, mai inventate per la teoria', async () => {
+  eq([P.applicazioniDaTitolo('Esercizi sui legami', 5), P.applicazioniDaTitolo('Worked examples', 9), P.applicazioniDaTitolo('Casi clinici'), P.applicazioniDaTitolo('Problemi', 40)], [2, 3, 2, 10], 'titoli applicativi');
+  eq([P.applicazioniDaTitolo('Teoria degli insiemi', 10), P.applicazioniDaTitolo('Problematiche sociali'), P.applicazioniDaTitolo('Semplificazione dei radicali')], [0, 0, 0], 'teoria: 0');
+  const toc = P.unitaDaStruttura(strA2(2));
+  eq(toc.map(u => u.applicazioni || 0), [0, 0, 0, 0, 0, 2, 0], 'euristica sul titolo');
+  const ia = async (msgs) => { vero(/applicazioni/.test(msgs[0].content), 'il prompt chiede le applicazioni');
+    return { unita: [{ uid: 'U5', densita: 4, concettiChiave: ['legame covalente'], applicazioni: 3 }, { uid: 'U6', densita: 3, applicazioni: 1 }, { uid: 'U2', densita: 3, applicazioni: 'tante' }] }; };
+  const r = await M.mappaCurriculumAI(strA2(2), VM(), null, ia);
+  eq(r.fonte, 'ai'); eq(r.unita.map(u => u.applicazioni || 0), [0, 0, 0, 0, 3, 2, 0], 'AI e titolo: vale il massimo, valori non numerici ignorati');
+  const n = M.normalizzaUnita([{ uid: 'A1', titolo: 'Esercitazioni', pagine: [1, 9], applicazioni: 1 }, { uid: 'A2', titolo: 'Concetti', applicazioni: 99 }], 'f | F.pdf | 1-40 | F.pdf');
+  eq(n.map(u => u.applicazioni || 0), [3, 20], 'unità create dall\'AI: titolo e tetto 20');
+});
+
 t('Indice universale: inglese (Chapter/Unit/Section), «p. 45»/«pg.», 4 livelli, romani, titoli a capo', () => {
   const r = (x) => P.righeIndice(x, false, true).map(v => [v.num, v.titolo, v.pagina ?? null]);
   eq(r('Chapter 1 Foundations\n1.1 Units and measures p. 3\nUnit 2 Motion pg. 21\nSection 2.1 Velocity ..... 22'),
