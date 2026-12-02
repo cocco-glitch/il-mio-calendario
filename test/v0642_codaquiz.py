@@ -128,6 +128,19 @@ with sync_playwright() as p:
     }""", ACC_B)
     ok(ripresa == ['completato', 7, 7, 2, 'completato'], 'reload e ripresa completano senza ID duplicati (%s)' % ripresa)
 
+    # G5 (02/12): AI debole che restituisce una domanda in meno del richiesto -> la coda chiede il resto finché il totale è raggiunto.
+    debole = a.evaluate("""async acc => {
+      const testo = 'La membrana cellulare contiene un doppio strato di fosfolipidi.\\n\\nLa mitosi comprende profase, metafase, anafase e telofase.';
+      await CodaQuizRunner.creaDaTesto(acc, testo, { quantita: 5, materia: 'Biologia', argomento: 'membrana debole', step: '3.4', maxPerBatch: 5 });
+      const chieste = []; let c = 0;
+      const chiama = async (m, o) => { const n = Number(/esattamente (\\d+)/.exec(m[1].content)[1]); chieste.push(n); c++;
+        return { prov:'mock-debole', modello:'mock-3', j:{ formato:'quiz-v4', quiz:Array.from({length:Math.max(1, n - 1)}, (_,i) => ({ tipo:'mcq', livello:3, domanda:'Che funzione svolge il doppio strato di fosfolipidi nel caso'+c+'x'+i+'?', opzioni:['Separa interno ed esterno','Produce glicogeno','Crea il nucleo','Consuma cromosomi'], spiegazione:'La membrana cellulare contiene un doppio strato di fosfolipidi. [[Fonte, p. 1]]', spiegazioneDistrattori:['Il glicogeno è una riserva e non struttura la membrana.','Il nucleo è un organulo distinto dal doppio strato lipidico.','I cromosomi partecipano alla mitosi, non formano la membrana.'], distractorTypes:['confusione_termine','misconception','plausibile_generico'], erroreTipico:'Confondere strutture e processi cellulari', fonte:'Pagina 1' })) } }; };
+      let r; for (let k = 0; k < 4; k++) { r = await CodaQuizRunner.avanza(acc, 'runner-a', { chiama }); if (r.esito === 'completato' || r.esito === 'vuoto') break; }
+      return [r.esito, r.lavoro && r.lavoro.risultati.length, r.lavoro && new Set(r.lavoro.risultati.map(q => q.id)).size, chieste];
+    }""", ACC_B)
+    ok(debole[0] == 'completato' and debole[1] == 5 and debole[2] == 5 and debole[3][0] == 5 and debole[3][1] == 1,
+       'G5: AI debole (n−1 domande) → la coda chiede solo il resto e completa 5/5 senza doppioni (%s)' % debole)
+
     # P0.65: una singola pagina PDF enorme non deve oltrepassare il budget del prompt Groq.
     pagina_lunga = a.evaluate("""async acc => {
       const testo = ('La membrana regola il trasporto selettivo di soluti e acqua. ').repeat(900);

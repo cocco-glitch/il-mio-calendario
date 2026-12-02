@@ -34,7 +34,8 @@ const CONSERVATI = ['07-conservati.js'];
 const AUDIO = ['07-audio.js'];   // 27/11: lezione audio, caricata al primo uso (lezioneAudio)
 const audio = unisci(suRichiesta.filter(f => AUDIO.includes(f)));   // codice tolto dall'interfaccia: controllato da tsc, mai pubblicato   // redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio
 const aiuti = unisci(suRichiesta.filter(f => AIUTI.includes(f)));
-const extra = unisci(suRichiesta.filter(f => !MOTORE.includes(f) && !AIUTI.includes(f) && !CONSERVATI.includes(f) && !AUDIO.includes(f)));
+const MAPPAPIANO=['07-mappapiano.js'];   // 02/12: struttura e mappatura del piano AI (indice come mappa), al primo «Crea Piano»
+const extra = unisci(suRichiesta.filter(f => !MOTORE.includes(f) && !AIUTI.includes(f) && !CONSERVATI.includes(f) && !AUDIO.includes(f) && !MAPPAPIANO.includes(f)));
 
 mkdirSync('dist');
 cpSync('public', 'dist', { recursive: true });
@@ -43,6 +44,7 @@ writeFileSync('dist/motore-studio.js', motore);
 writeFileSync('dist/strumenti-quiz.js', extra);
 writeFileSync('dist/aiuti.js', aiuti);
 writeFileSync('dist/lezioni-audio.js', audio);
+writeFileSync('dist/piano-mappa.js', unisci(MAPPAPIANO));
 const versione = Date.now().toString(36);
 writeFileSync('dist/sw.js', readFileSync('public/sw.js', 'utf8').replaceAll('__VERSIONE__', versione));   // v0.56.2: tutte le occorrenze (prima restava il segnaposto)
 writeFileSync('dist/.nojekyll', '');

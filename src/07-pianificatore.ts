@@ -6,7 +6,7 @@
 // Invarianti:
 //  - opt-in puro: un piano nasce solo dal pulsante «✨ Crea Piano Intelligente»; è un PkPiano isolato
 //    (id 'ai-…', origine 'ai_neuro', proprio) e gli altri piani/pacchetti non vengono mai toccati;
-//  - al massimo UNA chiamata AI JSON (uscita ≤1800 token, struttura ≤8000 caratteri); se manca o fallisce
+//  - mappatura in MappaPiano (piano-mappa.js): l'indice è la mappa, l'AI annota a blocchi ≤8000 caratteri, ≤3 chiamate; se manca o fallisce
 //    si usa l'indice locale (TOC) a 0 token;
 //  - Google Calendar: si legge solo `primary`; gli eventi dello specchio non contano come occupato (anti-loop);
 //  - ipercorrezioni lette sia da statq.neuro (tag/ultimoCaso/daConsolidare + confidenceLog) sia dai campi legacy.
@@ -66,7 +66,8 @@ interface FattibilitaAI {
   stato: StatoFattibilita; rapporto: number; oreNecessarie: number; oreDisponibili: number; bufferPct: number;
   extraIper: boolean; giorni: GiornoCapacita[]; rimedi: RimedioAI[];
 }
-interface FonteTesto { fileId: string; nome: string; pagine: string[]; }
+/** pagine = prime pagine del PDF (da 1); coda = ultime pagine, la prima è la pagina codaDa (indice in fondo). */
+interface FonteTesto { fileId: string; nome: string; pagine: string[]; numPagine?: number; coda?: string[]; codaDa?: number; }
 interface VocePianoAI extends VocePiano {
   ora?: string; min?: number; uid?: string; livelloCognitivo?: 1 | 2 | 3 | 4; sorgenteRef?: SorgenteRef; isRipassoFSRS?: boolean; isBuffer?: boolean;
   /** v0.56: attività di offloading multi-modale / segnaposto del de-load. */
@@ -105,7 +106,6 @@ interface DipPianificatore {
 const Pianificatore = (() => {
   const LIMITE_SERA = 21 * 60 + 30;
   const BUFFER_DISP = 0.85;
-  const MAX_CHARS_STRUTTURA = 8000;
   const MAX_TOKEN_MAPPA = 1800;
   const MOLT: Record<LivelloPartenzaAI, number> = { da_zero: 1, ripasso: 0.55, raffinamento: 0.35 };
   const QUOTE = [0.40, 0.25, 0.20, 0.15];      // L1 comprensione, L2 elaborazione, L3 applicazione, L4 transfer
@@ -240,43 +240,32 @@ const Pianificatore = (() => {
   }
 
   // ---------- Stadio 2: struttura delle fonti (indice locale, 0 token) ----------
-  /** Righe d'indice «1.2 Titolo ..... 34», «Capitolo 3 – Titolo 51», «Titolo 12». */
-  function righeIndice(testo: string, elencoLibero = false): { num: string; titolo: string; pagina?: number }[] {
+  /** Righe d'indice «1.2 Titolo ..... 34», «Capitolo 3 – Titolo 51», «Unit 2 Title p. 12», «Titolo 12»; titolo a capo su più righe. */
+  function righeIndice(testo: string, elencoLibero = false, tutte = false): { num: string; titolo: string; pagina?: number }[] {
     const out: { num: string; titolo: string; pagina?: number }[] = [];
+    const fine = (t: string) => t.replace(/[\s.·…_-]+$/, '').trim();
+    const reNum = /^(?:(?:cap(?:itolo)?|chapter|unit[àa]?|modul[eo]|lezione|lesson|parte?|sezione|section|tema|topic)\.?\s*)?(\d{1,2}(?:\.\d{1,2}){0,3}|[IVXLC]{1,6})[.)]?\s*[-–—:]?\s+(.+?)(?:(?:\s*\.{2,}\s*|\s+)(?:p(?:ag|g)?\.\s*)?(\d{1,4}))?$/i;
+    const rePag = /^([A-Za-zÀ-ÿ][^\d]{2,}?)(?:\s*\.{2,}\s*|\s+)(?:p(?:ag|g)?\.\s*)?(\d{1,4})$/, reCoda = /^(.*?)(?:\s*\.{2,}\s*|\s+)(?:p(?:ag|g)?\.\s*)?(\d{1,4})$/;
+    let prima = '';   // riga precedente, se era una voce senza pagina (per i titoli che vanno a capo)
     for (const r0 of String(testo || '').split(/\r?\n/)) {
       const r = r0.replace(/\s+/g, ' ').trim(); if (r.length < 3 || r.length > 160 || /^(indice|sommario|contents|index)$/i.test(r)) continue;
-      const m = /^(?:(?:cap(?:itolo)?|chapter|unit[àa]|modulo|lezione|parte)\.?\s*)?(\d{1,2}(?:\.\d{1,2}){0,2}|[IVXLC]{1,6})[.)]?\s*[-–—:]?\s+(.+?)(?:\s*\.{2,}\s*|\s+)?(\d{1,4})?$/i.exec(r);
-      if (m && m[2] && /[a-zà-ü]/i.test(m[2])) { out.push({ num: m[1], titolo: m[2].replace(/[\s.·…_-]+$/, '').trim(), pagina: m[3] ? parseInt(m[3], 10) : undefined }); continue; }
-      const p = /^([A-Za-zÀ-ÿ][^\d]{2,}?)(?:\s*\.{2,}\s*|\s+)(\d{1,4})$/.exec(r);
-      if (p) out.push({ num: String(out.length + 1), titolo: p[1].replace(/[\s.·…_-]+$/, '').trim(), pagina: parseInt(p[2], 10) });
-      else if (elencoLibero && /[\p{L}]/u.test(r)) out.push({ num: String(out.length + 1), titolo: r.replace(/^[-•*]\s+/, '') });
+      const ult = out[out.length - 1];
+      // continuazione: comincia in minuscolo dopo una voce senza pagina («1.2 Le reazioni di ossido-» / «riduzione ..... 45»)
+      if (prima && ult && ult.pagina == null && /^[a-zà-ÿ(]/.test(r) && (!elencoLibero || /-$/.test(prima) || reCoda.test(r))) {
+        const q = reCoda.exec(r), pezzo = q ? q[1] : r;
+        ult.titolo = fine(/-$/.test(prima) ? ult.titolo + pezzo : ult.titolo + ' ' + pezzo); if (q) ult.pagina = parseInt(q[2], 10);
+        prima = q ? '' : r; continue;
+      }
+      prima = '';
+      const m = reNum.exec(r);
+      if (m && m[2] && /[a-zà-ü]/i.test(m[2])) { out.push({ num: m[1], titolo: fine(m[2]), pagina: m[3] ? parseInt(m[3], 10) : undefined }); if (!m[3]) prima = r; continue; }
+      const p = rePag.exec(r);
+      if (p) out.push({ num: String(out.length + 1), titolo: fine(p[1]), pagina: parseInt(p[2], 10) });
+      else if (elencoLibero && /[\p{L}]/u.test(r)) { out.push({ num: String(out.length + 1), titolo: r.replace(/^[-•*]\s+/, '') }); prima = r; }
     }
-    return out.filter((c, i) => !(out[i + 1] && out[i + 1].num.startsWith(c.num + '.')));   // solo le foglie
+    return tutte ? out : out.filter((c, i) => !(out[i + 1] && out[i + 1].num.startsWith(c.num + '.')));   // solo le foglie (tutte: anche i capitoli, per gli intervalli di MappaPiano)
   }
   const pulisci = (s: string) => String(s || '').replace(/[|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
-  /** «FILE_ID | NOME | PAG_START-PAG_END | TITOLO», al massimo 8000 caratteri. */
-  function strutturaDaFonti(fonti: FonteTesto[]): string {
-    const righe: string[] = [];
-    for (const f of fonti || []) {
-      if (!f) continue;
-      const voci = righeIndice((f.pagine || []).join('\n'), f.fileId === 'indice'), n = Math.max(1, (f.pagine || []).length);
-      if (!voci.length) { righe.push([pulisci(f.fileId), pulisci(f.nome), '1-' + n, pulisci(f.nome)].join(' | ')); continue; }
-      voci.forEach((c, i) => {
-        const a = c.pagina || 1, succ = voci.slice(i + 1).find(x => x.pagina != null), b = succ && succ.pagina! > a ? succ.pagina! - 1 : a + 9;
-        const pagine = f.fileId === 'indice' && c.pagina == null ? '—' : a + '-' + b;
-        righe.push([pulisci(f.fileId), pulisci(f.nome), pagine, pulisci(c.titolo).slice(0, 80)].join(' | '));
-      });
-    }
-    let out = ''; for (const r of righe) { if (out.length + r.length + 1 > MAX_CHARS_STRUTTURA) break; out += (out ? '\n' : '') + r; }
-    return out;
-  }
-  /** Legge le prime pagine di ogni sorgente (la lettura PDF/Drive è iniettata) e restituisce la struttura. */
-  async function estraiStrutturaFonti(fileIds: string[], leggi?: (id: string) => Promise<FonteTesto | null>, testoIndice?: string): Promise<string> {
-    const fonti: FonteTesto[] = [];
-    if (testoIndice && testoIndice.trim()) fonti.push({ fileId: 'indice', nome: 'Indice incollato', pagine: [testoIndice] });
-    for (const id of fileIds || []) { try { const f = leggi ? await leggi(id) : null; if (f) fonti.push(f); } catch (_) { /* fonte illeggibile: si salta */ } }
-    return strutturaDaFonti(fonti);
-  }
   /** Fallback offline: una unità per riga della struttura, catena lineare di prerequisiti. */
   function unitaDaStruttura(struttura: string): UnitaAI[] {
     const out: UnitaAI[] = [];
@@ -290,59 +279,7 @@ const Pianificatore = (() => {
     return out;
   }
 
-  // ---------- Stadio 3: mapping del curriculum (1 chiamata AI JSON, fallback TOC) ----------
-  /** v0.57 (A15): parsing delegato all'unico parser (01-json.ts). */
-  const recuperaArrayParziale = (raw: string) => JsonAI.recuperaArrayParziale(raw, 'unita');
-  function leggiRisposta(r: any): any[] {
-    const j = JsonAI.leggi(r);
-    if (j) { const l = Array.isArray(j) ? j : Array.isArray(j.unita) ? j.unita : null; if (l) return l; }
-    return typeof r === 'string' ? recuperaArrayParziale(r) : [];
-  }
-  /** Validazione e grounding: fileId solo tra le sorgenti note, prerequisiti solo tra uid esistenti, valori nei limiti. */
-  function normalizzaUnita(lista: any[], struttura: string): UnitaAI[] {
-    const noti = new Map<string, string>();
-    for (const r of String(struttura || '').split('\n')) { const p = r.split('|').map(x => x.trim()); if (p.length >= 4) noti.set(p[0], p[1]); }
-    const solo = noti.size === 1 ? Array.from(noti.keys())[0] : undefined;
-    const out: UnitaAI[] = [], uids = new Set<string>();
-    for (const x of lista || []) {
-      if (!x || typeof x !== 'object' || !String(x.titolo || '').trim()) continue;
-      let uid = /^[A-Za-z0-9_-]{1,12}$/.test(String(x.uid || '')) ? String(x.uid) : 'U' + (out.length + 1);
-      while (uids.has(uid)) uid += 'b'; uids.add(uid);
-      const fileId = noti.has(String(x.fileId)) ? String(x.fileId) : solo;
-      const pg = Array.isArray(x.pagine) && x.pagine.length ? x.pagine.map((n: any) => Math.max(1, Math.round(+n) || 1)) : null;
-      out.push({ uid, titolo: pulisci(x.titolo).slice(0, 60), prereq: Array.isArray(x.prereq) ? x.prereq.map(String) : [],
-        densita: clamp(Math.round(+x.densita || 3), 1, 5), minutiBase: clamp(Math.round(+x.minutiBase || 60), 20, 300),
-        fileId, nomeFile: fileId ? noti.get(fileId) : undefined, pagine: pg ? [Math.min(pg[0], pg[pg.length - 1]), Math.max(pg[0], pg[pg.length - 1])] : undefined,
-        concettiChiave: (Array.isArray(x.concettiChiave) ? x.concettiChiave : []).map((c: any) => pulisci(c).slice(0, 40)).filter(Boolean).slice(0, 3),
-        priorita: x.priorita === true || undefined });
-    }
-    for (const u of out) u.prereq = u.prereq.filter((p, i, a) => p !== u.uid && uids.has(p) && a.indexOf(p) === i);
-    return out;
-  }
-  function promptMappa(struttura: string, v: VincoliPianoAI, seg: SegnaliIper | null): { role: string; content: string }[] {
-    return [
-      { role: 'system', content: 'Sei un progettista didattico. Dalla STRUTTURA delle fonti ricava le unità di studio. Rispondi SOLO con JSON: '
-        + '{"unita":[{"uid":"U1","titolo":"max 60 caratteri","prereq":["uid"],"densita":1-5,"minutiBase":numero,"fileId":"FILE_ID della struttura","pagine":[inizio,fine],"concettiChiave":["3 concetti"],"priorita":true|false}]}. '
-        + 'Usa solo FILE_ID e pagine presenti nella struttura; niente testo fuori dal JSON.' },
-      { role: 'user', content: 'Materia: ' + v.materiaCodice + ' (archetipo ' + v.archetipo + '). Partenza: ' + v.livelloPartenza + '. Obiettivo: livello ' + v.livelloObiettivo + ' di 4. Data: ' + v.dataTarget + '.\n'
-        + (seg && seg.attiva ? 'Errori ricorrenti (priorità alta): ' + seg.topErrori.join(', ') + '. Illusioni di competenza: ' + seg.illusioni + ', risposte fortunate: ' + seg.lucky + '.\n' : '')
-        + 'STRUTTURA (FILE_ID | NOME | PAGINE | TITOLO):\n' + String(struttura || '').slice(0, MAX_CHARS_STRUTTURA) },
-    ];
-  }
-  /** Una sola chiamata JSON al router (≤1800 token di uscita). Qualsiasi errore (429 su tutta la catena, offline,
-   *  JSON vuoto) → unità dall'indice locale, 0 token. */
-  async function mappaCurriculumAI(struttura: string, v: VincoliPianoAI, seg: SegnaliIper | null, ia?: DipPianificatore['ia']): Promise<{ unita: UnitaAI[]; fonte: 'ai' | 'toc'; chiamate: number; tokenStimati: number; errore?: string }> {
-    const toc = unitaDaStruttura(struttura);
-    if (!ia || !String(struttura || '').trim()) return { unita: toc, fonte: 'toc', chiamate: 0, tokenStimati: 0 };
-    const msgs = promptMappa(struttura, v, seg);
-    try {
-      const u = normalizzaUnita(leggiRisposta(await ia(msgs, { maxOut: MAX_TOKEN_MAPPA, archetipo: v.archetipo })), struttura);
-      if (u.length) return { unita: u, fonte: 'ai', chiamate: 1, tokenStimati: stimaToken(struttura) };
-      return { unita: toc, fonte: 'toc', chiamate: 1, tokenStimati: 0, errore: 'risposta AI senza unità' };
-    } catch (e: any) { return { unita: toc, fonte: 'toc', chiamate: 1, tokenStimati: 0, errore: String(e && e.message || e).slice(0, 120) }; }
-  }
-  /** Stima mostrata nel wizard: ingresso (prompt + struttura) + uscita massima. */
-  const stimaToken = (struttura: string) => Math.round((700 + Math.min(MAX_CHARS_STRUTTURA, String(struttura || '').length)) / 3.5) + MAX_TOKEN_MAPPA;
+  // ---------- Stadio 3: mapping del curriculum → chunk piano-mappa.js (MappaPiano) ----------
 
   // ---------- Stadio 4: timeline (Kahn + livelli L1–L4 + FSRS) ----------
   /** Ordine topologico: tra le unità pronte prima le prioritarie (errori), poi la densità più alta. */
@@ -821,12 +758,13 @@ const Pianificatore = (() => {
     const seg = segnaliIper(dip.statq ? dip.statq() : [], v.materiaCodice);
     let occ: IntervalloOcc[] = [];
     if (dip.occupato) { try { occ = await dip.occupato(dip.oggi, v.dataTarget); } catch (_) { occ = []; } }
-    const struttura = dip.unita ? '' : await estraiStrutturaFonti(v.sorgentiDriveIds, dip.leggiFonte, dip.testoIndice);
+    const M = dip.unita ? null : MappaPiano;   // chunk piano-mappa.js, caricato da PianiAI
+    const struttura = M ? await M.estraiStrutturaFonti(v.sorgentiDriveIds, dip.leggiFonte, dip.testoIndice) : '';
     const stima = dip.unita || unitaDaStruttura(struttura);
     const ctx = { oggi: dip.oggi, occupato: occ, minutiAltriPiani: dip.minutiAltriPiani, segnali: seg };
     let fatt = calcolaFattibilita(v, stima, ctx);
     if (fatt.stato === 'critico' || !stima.length) return { piano: null, fatt, segnali: seg, fonte: 'toc', chiamate: 0, tokenStimati: 0, struttura };
-    const m = dip.unita ? { unita: dip.unita, fonte: 'toc' as const, chiamate: 0, tokenStimati: 0 } : await mappaCurriculumAI(struttura, v, seg, dip.ia);
+    const m = dip.unita ? { unita: dip.unita, fonte: 'toc' as const, chiamate: 0, tokenStimati: 0 } : await M!.mappaCurriculumAI(struttura, v, seg, dip.ia);
     if (m.fonte === 'ai') fatt = calcolaFattibilita(v, m.unita, ctx);
     if (fatt.stato === 'critico') return { piano: null, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura };
     const pid = dip.pid || 'ai-' + Date.now().toString(36);
@@ -836,9 +774,9 @@ const Pianificatore = (() => {
     return { piano, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, errore: (m as any).errore };
   }
 
-  return { finestraFinale, segnaliIper, materiaSk, occupatoDaEventi, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice, strutturaDaFonti, estraiStrutturaFonti,
-    unitaDaStruttura, recuperaArrayParziale, normalizzaUnita, promptMappa, mappaCurriculumAI, stimaToken, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
-    compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, LIMITE_SERA, MAX_TOKEN_MAPPA, MAX_CHARS_STRUTTURA,
+  return { finestraFinale, segnaliIper, materiaSk, occupatoDaEventi, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
+    unitaDaStruttura, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
+    compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, LIMITE_SERA, MAX_TOKEN_MAPPA,
     // v0.56 (BP5)
     MATRICE_LIVELLI, HARD_CAP_ANALITICO, DIP, MAX_TOKEN_CALIBRAZIONE, BUDGET_CALIBRAZIONE, DOMANDE_UNIVERSALI, configLivello, sessioniQuiz, normalizzaProfilo, applicaGuardRailBiologici,
     picchiCircadiani, modalitaOffloading, allocaGiornata, pesiIniziali, applicaRisposte, paroleChiaveBM25, domandeCalibrazioneDefault, promptCalibrazione,

@@ -36,9 +36,11 @@ fs.copyFileSync(path.join(SRC, '07-testopdf.ts'), path.join(TMP, 'testopdf.ts'))
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-indicepagine.ts'), path.join(TMP, 'indicepagine.ts'));   // blocco 2: indice BM25 per pagina   // blocco 1: punto unico di lettura dei PDF   // blocco 3: nucleo FSRS unico usato da Neuro
 fs.copyFileSync(path.join(SRC, '07-neuro.ts'), path.join(TMP, 'neuro.ts'));
 fs.copyFileSync(path.join(SRC, '07-pianificatore.ts'), path.join(TMP, 'pianificatore.ts'));
+fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-mappapiano.ts'), path.join(TMP, 'mappapiano.ts'));   // 02/12: chunk piano-mappa.js
+fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-revisionepagine.ts'), path.join(TMP, 'revisionepagine.ts'));   // 02/12: blocco 6
 try {
   execFileSync(process.execPath, [path.join(RADICE, 'node_modules', 'typescript', 'bin', 'tsc'), '--target', 'es2020', '--lib', 'es2020', '--strict',
-    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'pianificatore.ts'], { cwd: TMP, stdio: 'pipe' });
+    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'pianificatore.ts', 'mappapiano.ts', 'revisionepagine.ts'], { cwd: TMP, stdio: 'pipe' });
 } catch (e) { console.log('⚠️ tsc sui moduli puri:\n' + String(e.stdout || e.message).slice(0, 2000)); }
 const JS_JSON = fs.readFileSync(path.join(TMP, 'out', 'json.js'), 'utf8');
 const JS_FSRS = fs.readFileSync(path.join(TMP, 'out', 'fsrs.js'), 'utf8');
@@ -46,6 +48,8 @@ const JS_TPDF = fs.readFileSync(path.join(TMP, 'out', 'testopdf.js'), 'utf8');
 const JS_IDX = fs.readFileSync(path.join(TMP, 'out', 'indicepagine.js'), 'utf8');
 const JS = fs.readFileSync(path.join(TMP, 'out', 'neuro.js'), 'utf8');
 const JS_PIAN = fs.readFileSync(path.join(TMP, 'out', 'pianificatore.js'), 'utf8');
+const JS_MAPPA = fs.readFileSync(path.join(TMP, 'out', 'mappapiano.js'), 'utf8');
+const JS_REV = fs.readFileSync(path.join(TMP, 'out', 'revisionepagine.js'), 'utf8');
 let chiamateRete = 0;
 const sandbox = { console, fetch: async () => { chiamateRete++; throw new Error('rete vietata nei test'); }, Math, Date, JSON, Promise, Set, Map };
 vm.createContext(sandbox);
@@ -55,7 +59,9 @@ vm.runInContext(JS_TPDF + '\n;this.TestoPdf = TestoPdf;', sandbox);
 vm.runInContext(JS_IDX + '\n;this.IndicePagine = IndicePagine;', sandbox);
 vm.runInContext(JS + '\n;this.Neuro = Neuro;', sandbox);
 vm.runInContext(JS_PIAN + '\n;this.Pianificatore = Pianificatore;', sandbox);
-const N = sandbox.Neuro, P = sandbox.Pianificatore, FS = sandbox.Fsrs, TP = sandbox.TestoPdf, IP = sandbox.IndicePagine;
+vm.runInContext(JS_MAPPA + '\n;this.MappaPiano = MappaPiano;', sandbox);
+vm.runInContext(JS_REV + '\n;this.RevisionePagine = RevisionePagine;', sandbox);
+const N = sandbox.Neuro, P = sandbox.Pianificatore, M = sandbox.MappaPiano, FS = sandbox.Fsrs, TP = sandbox.TestoPdf, IP = sandbox.IndicePagine;
 const OGGI = '2026-11-18';
 
 console.log('\n== BP3 §1.2 Matrice certezza × correttezza ==');
@@ -421,6 +427,120 @@ await t('testFattibilitaCritica: 40 unità in ~4 h → critico, 3 rimedi, 0 chia
   eq(ia, 0, 'chiamate AI'); eq(r.chiamate, 0, 'chiamate dichiarate'); eq(r.tokenStimati, 0, 'token'); eq(chiamateRete - rete0, 0, 'rete');
 });
 
+console.log('\n== Mappa del piano: indice come mappa (G1–G4, 02/12) ==');
+const VM = () => V();
+t('G1: nessun taglio della struttura (400 foglie restano 400 unità)', () => {
+  const indice = Array.from({ length: 400 }, (_, i) => (Math.floor(i / 20) + 1) + '.' + (i % 20 + 1) + ' Paragrafo con un titolo abbastanza lungo numero ' + (i + 1) + ' ..... ' + (1 + i * 3)).join('\n');
+  const st = M.strutturaDaFonti([{ fileId: 'indice', nome: 'Indice incollato', pagine: [indice] }]);
+  vero(st.length > 8000, 'oltre il vecchio tetto (' + st.length + ')');
+  const u = P.unitaDaStruttura(st); eq(u.length, 400, 'unità'); eq(u[399].titolo.slice(-3), '400', 'ultima voce presente');
+});
+t('G3: capitoli usati per chiudere gli intervalli, pagina d\'apertura al primo paragrafo, introduzione ≥2 pagine, ultima voce = mediana', () => {
+  const indice = ['8 Equilibrio chimico 203', '8.1 Costante di equilibrio 204', '8.2 Quoziente di reazione 210', '8.3 Le Châtelier 220',
+    '9 Acidi e basi 232', '9.1 Definizioni 235', '9.2 Scala del pH 240'].join('\n');
+  const st = M.strutturaDaFonti([{ fileId: 'indice', nome: 'Indice incollato', pagine: [indice] }]);
+  eq(P.unitaDaStruttura(st).map(u => [u.titolo, u.pagine]), [
+    ['Costante di equilibrio', [203, 209]], ['Quoziente di reazione', [210, 219]], ['Le Châtelier', [220, 231]],
+    ['Acidi e basi (introduzione)', [232, 234]], ['Definizioni', [235, 239]], ['Scala del pH', [240, 246]]
+  ], 'intervalli');
+  const pdf = M.strutturaDaFonti([{ fileId: 'f1', nome: 'Libro.pdf', numPagine: 243, pagine: [indice] }]);
+  eq(P.unitaDaStruttura(pdf).pop().pagine, [240, 243], 'ultima voce entro le pagine del PDF');
+  eq(P.righeIndice(indice).length, 5, 'righeIndice senza «tutte» resta a sole foglie (Centro)');
+});
+t('G2: righe delle prime pagine senza aspetto d\'indice → una riga per file con tutte le pagine', () => {
+  const testo = ['Prefazione alla terza edizione 12', 'Ringraziamenti agli autori 3', 'Nota per il docente 1'].join('\n');
+  vero(!M.sembraIndice(P.righeIndice(testo, false, true)), 'pagine in disordine');
+  eq(M.strutturaDaFonti([{ fileId: 'f1', nome: 'Libro.pdf', numPagine: 420, pagine: [testo] }]), 'f1 | Libro.pdf | 1-420 | Libro.pdf');
+  vero(M.sembraIndice(P.righeIndice('1 Atomo 1\n2 Legami 12\n3 Moli 25', false, true)), 'indice vero');
+});
+const INDICE_G4 = ['8.1 Costante di equilibrio 203', '8.2 Quoziente di reazione 210', '8.3 Solubilità 215', '8.4 Le Châtelier 222', '8.5 Equilibri eterogenei 228'].join('\n');
+const ST_G4 = M.strutturaDaFonti([{ fileId: 'indice', nome: 'Indice incollato', pagine: [INDICE_G4] }]);
+await t('G4: AI debole (concetti segnaposto, densità a rampa 1→5, niente prerequisiti) → scartata, ordine del libro', async () => {
+  const debole = async () => JSON.stringify({ unita: [5, 3, 1, 2, 4].map((k, i) => ({ uid: 'U' + k, titolo: 'x', prereq: [], densita: k, concettiChiave: ['1 concetto', '...'] })) });
+  const r = await M.mappaCurriculumAI(ST_G4, VM(), null, debole);
+  eq(r.fonte, 'toc', 'fonte'); eq(r.chiamate, 1, 'chiamate'); eq(r.tokenStimati, 0, 'token'); vero(/qualità/.test(r.errore), 'motivo: ' + r.errore);
+  eq(r.unita.map(u => u.titolo), ['Costante di equilibrio', 'Quoziente di reazione', 'Solubilità', 'Le Châtelier', 'Equilibri eterogenei'], 'ordine del libro');
+  eq(r.unita.map(u => u.prereq), [[], ['U1'], ['U2'], ['U3'], ['U4']], 'catena dell\'indice');
+});
+await t('G4: AI che annota bene → unità e intervalli dall\'indice, densità e concetti dall\'AI, catena del libro conservata', async () => {
+  let viste = 0;
+  const buona = async (msgs) => { viste++; vero(/UID \| PAGINE \| TITOLO/.test(msgs[1].content), 'prompt di annotazione');
+    return { unita: [{ uid: 'U3', titolo: 'Solubilità', densita: 4, concettiChiave: ['Kps', 'ione comune'], prereq: [] }, { uid: 'U1', densita: 2, concettiChiave: ['K'] }, { uid: 'U9', titolo: 'Inventata', densita: 5 }] }; };
+  const r = await M.mappaCurriculumAI(ST_G4, VM(), null, buona);
+  eq(viste, 1); eq(r.fonte, 'ai'); eq(r.unita.length, 5, 'nessuna unità inventata');
+  eq(r.unita.map(u => [u.densita, u.concettiChiave.length]), [[2, 1], [3, 0], [4, 2], [3, 0], [3, 0]], 'annotazioni');
+  eq(r.unita[2].pagine, [215, 221], 'intervallo dall\'indice'); eq(r.unita[4].prereq, ['U4'], 'catena');
+  const pr = await P.creaPiano(VM(), { oggi: OGGI, testoIndice: INDICE_G4, pid: 'ai-g4', ia: buona });
+  eq(pr.piano.unita.map(u => u.uid), ['U1', 'U2', 'U3', 'U4', 'U5'], 'timeline nell\'ordine del libro');
+});
+await t('G1: indice lungo → blocchi ≤8000 caratteri, al massimo 3 chiamate, stop al primo errore', async () => {
+  const indice = Array.from({ length: 900 }, (_, i) => (Math.floor(i / 30) + 1) + '.' + (i % 30 + 1) + ' Paragrafo con un titolo abbastanza lungo numero ' + (i + 1) + ' ..... ' + (1 + i * 2)).join('\n');
+  const st = M.strutturaDaFonti([{ fileId: 'indice', nome: 'Indice incollato', pagine: [indice] }]);
+  let n = 0, maxLen = 0;
+  const r = await M.mappaCurriculumAI(st, VM(), null, async (msgs) => { n++; maxLen = Math.max(maxLen, msgs[1].content.length); return { unita: [{ uid: 'U' + (n * 7), densita: 2, concettiChiave: ['termine'] }] }; });
+  eq(n, 3, 'chiamate'); eq(r.chiamate, 3); vero(maxLen < 8000 + 600, 'blocco ' + maxLen); eq(r.fonte, 'ai'); eq(r.unita.length, 900, 'tutte le unità');
+  let m = 0;
+  const e = await M.mappaCurriculumAI(st, VM(), null, async () => { if (++m === 2) throw new Error('429 Too Many Requests'); return { unita: [{ uid: 'U1', densita: 2 }] }; });
+  eq(m, 2, 'stop al primo errore'); eq(e.fonte, 'ai', 'annotazioni del primo blocco conservate'); vero(/429/.test(e.errore), 'errore riportato');
+  vero(M.stimaToken(st) > M.stimaToken(ST_G4), 'stima proporzionale ai blocchi');
+});
+t('G4 senza indice: unità create dall\'AI con prerequisiti quasi assenti → catena nell\'ordine dato; rampa di densità neutralizzata', () => {
+  const u = M.qualita(M.normalizzaUnita([1, 2, 3, 4, 5].map(k => ({ uid: 'A' + k, titolo: 'Argomento ' + k, densita: k, prereq: k === 3 ? ['A1'] : [], concettiChiave: ['3 concetti', 'entalpia'] })), 'f | F.pdf | 1-40 | F.pdf'));
+  eq(u.map(x => x.prereq), [[], ['A1'], ['A1'], ['A3'], ['A4']], 'catena'); eq(u.map(x => x.densita), [3, 3, 3, 3, 3], 'densità'); eq(u[0].concettiChiave, ['entalpia'], 'segnaposto scartati');
+});
+
+t('Indice universale: inglese (Chapter/Unit/Section), «p. 45»/«pg.», 4 livelli, romani, titoli a capo', () => {
+  const r = (x) => P.righeIndice(x, false, true).map(v => [v.num, v.titolo, v.pagina ?? null]);
+  eq(r('Chapter 1 Foundations\n1.1 Units and measures p. 3\nUnit 2 Motion pg. 21\nSection 2.1 Velocity ..... 22'),
+    [['1', 'Foundations', null], ['1.1', 'Units and measures', 3], ['2', 'Motion', 21], ['2.1', 'Velocity', 22]], 'inglese');
+  eq(r('3.2.1.4 Dettaglio fine 88\nIV Termodinamica 120'), [['3.2.1.4', 'Dettaglio fine', 88], ['IV', 'Termodinamica', 120]], '4 livelli e romani');
+  eq(r('4.3 Le reazioni di ossido-\nriduzione ..... 45\n4.4 Equilibri in soluzione\nacquosa e solubilità 51\n4.5 Titolazioni 57'),
+    [['4.3', 'Le reazioni di ossidoriduzione', 45], ['4.4', 'Equilibri in soluzione acquosa e solubilità', 51], ['4.5', 'Titolazioni', 57]], 'a capo');
+  eq(P.righeIndice('acidi e basi\nsali\nbuffer', true).length, 3, 'elenco libero incollato: righe minuscole restano voci');
+});
+t('Indice in fondo al PDF e scarto pagina stampata → pagina del PDF', () => {
+  const testo = (n, p) => 'Capitolo qualcosa testo della pagina ' + n + '\n' + p;   // numero stampato in fondo
+  const f = { fileId: 'f', nome: 'Libro.pdf', numPagine: 300, pagine: Array.from({ length: 15 }, () => 'Premessa e frontespizio'),
+    coda: ['1 Atomi 1\n1.1 Nucleo 1\n1.2 Elettroni 9\n2 Legami 20\n2.1 Ionico 20\n2.2 Covalente 31', ...Array.from({ length: 9 }, (_, i) => testo(292 + i, 280 + i))], codaDa: 291 };
+  eq(M.scartoPagine(f.coda.slice(1).map((t, i) => ({ n: 292 + i, testo: t }))), 12, 'scarto 12 (copertina e indice romano)');
+  eq(M.strutturaDaFonti([f]).split('\n').map(x => x.split(' | ')[2]), ['13-20', '21-31', '32-42', '43-53'], 'intervalli nel PDF');
+  eq(M.scartoPagine([{ n: 1, testo: 'testo senza numeri' }, { n: 2, testo: '3.1 sezione 5' }]), undefined, 'non stimabile → numeri stampati');
+  const estratto = Array.from({ length: 6 }, (_, i) => ({ n: i + 1, testo: (203 + i) + ' Capitolo 8 Equilibrio' }));
+  eq(M.scartoPagine(estratto), -202, 'estratto di un capitolo: pagina 1 del PDF = pagina 203 stampata');
+});
+const RV = sandbox.RevisionePagine;
+const ris = (n, classe, punteggio, o = {}) => ({ n, classe, punteggio, occorrenze: 2, inTitolo: false, segnali: { intervallo: false, bm25: true, verificata: false }, estratto: '', motivo: 'bm25', ...o });
+const COP6 = { stato: 'coperto', tau: 2, incertezze: [], tratti: [], riscontri: [ris(10, 'trattazione', 9), ris(11, 'trattazione', 5), ris(12, 'trattazione', 4), ris(40, 'applicazione', 3), ris(41, 'trattazione', 2.5), ris(70, 'trattazione', 2.2), ris(90, 'presenza', 1)] };
+const testoDi6 = n => 'Pagina ' + n + ' del manuale con l\'entalpia di reazione';
+await t('Blocco 6: dubbie = forti non certe, dalla più debole; ≤ 2 chiamate; voto 0 → presenza, tratti ricalcolati', async () => {
+  const d = RV.dubbie(COP6, testoDi6, ['entalpia'], { incluse: [11] });
+  eq(d.map(x => x.n), [70, 41, 40, 12], 'top (10) e inclusa (11) restano fuori');
+  let chiamate = 0;
+  const ia = async (m) => { chiamate++; vero(/ARGOMENTO: Entalpia/.test(m[1].content), 'argomento nel prompt'); return JSON.stringify({ pagine: [{ n: 70, voto: 0 }, { n: 41, voto: 1 }, { n: 40, voto: 2 }, { n: 12, voto: 3 }] }); };
+  const e = await RV.rivedi(COP6, 'Entalpia', ['entalpia'], testoDi6, ia, { incluse: [11] });
+  eq([chiamate, e.declassate, e.scartate], [1, [70], 0], 'solo il voto 0 scende');
+  eq(e.copertura.riscontri.find(r => r.n === 70).classe, 'presenza', 'declassata ma tra i riscontri');
+  eq(e.copertura.tratti.map(x => [x.da, x.a, x.classe]), [[10, 12, 'approfondimento'], [40, 41, 'trattazione']], 'tratti');
+  const molte = { ...COP6, riscontri: Array.from({ length: 20 }, (_, i) => ris(100 + i * 3, 'trattazione', 20 - i)) };
+  let k = 0; await RV.rivedi(molte, 'X', ['x'], testoDi6, async () => { k++; return '{"pagine":[]}'; });
+  eq(k, RV.MAX_CHIAMATE, 'tetto di chiamate');
+});
+await t('Blocco 6: risposte copiate o incomplete scartate, errore = copertura invariata, mai zero pagine forti', async () => {
+  const tutteZero = async (m) => JSON.stringify({ pagine: [70, 41, 40, 12, 11].map(n => ({ n, voto: 0 })) });
+  const a = await RV.rivedi(COP6, 'E', ['entalpia'], testoDi6, tutteZero);
+  eq([a.scartate, a.declassate.length], [1, 0], 'tutte a 0 su ≥ 4 pagine = scartata');
+  const b = await RV.rivedi(COP6, 'E', ['entalpia'], testoDi6, async () => '{"pagine":[{"n":70,"voto":0}]}');
+  eq([b.scartate, b.declassate.length], [1, 0], 'meno di metà giudicate = scartata');
+  const c = await RV.rivedi(COP6, 'E', ['entalpia'], testoDi6, async () => { throw new Error('429'); });
+  vero(c.copertura === COP6 && c.errore === '429', 'errore dichiarato, copertura identica');
+  const due = { ...COP6, riscontri: [ris(10, 'trattazione', 9), ris(30, 'trattazione', 3), ris(31, 'trattazione', 3)] };
+  const z = await RV.rivedi(due, 'E', ['entalpia'], testoDi6, async () => '{"pagine":[{"n":30,"voto":0},{"n":31,"voto":0}]}');
+  eq(z.declassate, [30, 31], 'due pagine a 0 (sotto la soglia di copia) scendono');
+  vero(z.copertura.riscontri.some(r => r.classe === 'trattazione'), 'resta almeno la pagina più forte');
+  const nessuna = await RV.rivedi(COP6, 'E', ['entalpia'], testoDi6, undefined);
+  vero(nessuna.copertura === COP6 && nessuna.chiamate === 0, 'senza AI: niente chiamate');
+});
+
 await t('testAntiLoopGCal: specchio/app/trasparenti/cancellati non sono occupato; primary letto solo in GET', async () => {
   const ev = (o) => ({ start: { dateTime: '2026-11-19T16:00:00' }, end: { dateTime: '2026-11-19T17:00:00' }, ...o });
   const occ = P.occupatoDaEventi([
@@ -449,8 +569,17 @@ await t('testFallbackOfflineZeroAI: AI con 429 → indice locale (TOC), piano va
   eq(r.fonte, 'toc', 'fonte'); eq(r.tokenStimati, 0, 'token'); vero(r.piano && r.piano.giorni.length > 0, 'piano valido');
   eq(r.piano.fonteMappa, 'toc'); eq(r.piano.unita.length, 4, 'unità dall\'indice'); eq(r.piano.unita[1].prereq, ['U1'], 'prerequisiti lineari');
   // risposta AI troncata: si recuperano gli oggetti completi (grounding sulla struttura)
-  const parz = P.recuperaArrayParziale('[{"uid":"U1","titolo":"Atomo","prereq":[],"densita":2,"minutiBase":60,"concettiChiave":["protone"]},{"uid":"U2","tit');
+  const parz = M.recuperaArrayParziale('[{"uid":"U1","titolo":"Atomo","prereq":[],"densita":2,"minutiBase":60,"concettiChiave":["protone"]},{"uid":"U2","tit');
   eq(parz.length, 1, 'JSON parziale');
+  const struttura = 'pdf | Chimica.pdf | 4-8 | Atomo\npdf | Chimica.pdf | 12-16 | Legami';
+  const unita = M.normalizzaUnita([
+    { uid: 'A', titolo: 'Atomo', fileId: 'pdf', pagine: [7, 5], prereq: ['A', 'X'] },
+    { uid: 'B', titolo: 'Legami', fileId: 'pdf', pagine: [8, 13], prereq: ['A', 'A'] },
+    { uid: 'C', titolo: 'Reazioni', fileId: 'sconosciuto', pagine: [6, 7], prereq: ['B'] }
+  ], struttura);
+  eq(unita.map(u => [u.uid, u.fileId, u.pagine, u.prereq]), [
+    ['A', 'pdf', [5, 7], []], ['B', 'pdf', undefined, ['A']], ['C', undefined, undefined, ['B']]
+  ], 'fase 4: codice, fonte, pagine e prerequisiti con riscontro lungo tutta la catena');
 });
 
 await t('testAllocazioneFSRS4Livelli: ordine topologico, L1→L4, ripassi FSRS, fine ≤ 21:30, target−1 leggero ≤ 60 min', async () => {
@@ -736,7 +865,7 @@ t('A15 JsonAI.leggiFile (.imcpack) tollera BOM e rifiuta il non-JSON', () => {
 });
 t('A15 recuperaArrayParziale: risposta AI troncata → elementi completi', () => {
   const r = J.recuperaArrayParziale('{"unita": [{"t": "a"}, {"t": "b"}, {"t": "c', 'unita'); eq(r.map(x => x.t).join(','), 'a,b');
-  eq(P.recuperaArrayParziale, J.recuperaArrayParziale, 'il pianificatore usa lo stesso parser');
+  eq(M.recuperaArrayParziale, J.recuperaArrayParziale, 'il pianificatore usa lo stesso parser');
 });
 t('A16 intervalliFsrs: ritenzione 0,9 invariata, più alta → intervalli più brevi', () => {
   const iv = (s, r) => s * 9 * (1 / r - 1);   // stessa forma di Ripassi.intervallo

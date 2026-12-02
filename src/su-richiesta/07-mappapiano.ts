@@ -1,0 +1,223 @@
+// Mappa del piano (chunk piano-mappa.js, caricato da PianiAI prima di creaPiano): struttura delle fonti e mappatura del curricolo.
+// Regole generali, per qualsiasi libro e materia:
+// - l'indice è la mappa: con almeno 2 voci con pagina le unità SONO le voci (titoli, intervalli, ordine del libro); l'AI annota soltanto;
+// - nessun taglio della struttura: l'AI lavora a blocchi, al massimo MAX_PASSATE chiamate, e si ferma al primo errore (429, rete);
+// - controllo qualità delle risposte di modelli deboli: concetti segnaposto, densità a rampa, prerequisiti assenti.
+const MappaPiano = (() => {
+  const MAX_BLOCCO = 8000, MAX_PASSATE = 3;
+  const tokMax = () => Pianificatore.MAX_TOKEN_MAPPA;
+  const pulisci = (s: unknown) => String(s == null ? '' : s).replace(/[|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+  const mediana = (a: number[]) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[(s.length - 1) >> 1] : 10; };
+  type Voce = { num: string; titolo: string; pagina?: number };
+
+  /** G2: le righe lette dalle prime pagine di un PDF valgono come indice solo se ne hanno l'aspetto (≥3 pagine, ≥80% in ordine). */
+  function sembraIndice(voci: Voce[]): boolean {
+    const p = voci.map(x => x.pagina).filter((x): x is number => x != null);
+    if (p.length < 3) return false;
+    let ok = 0; for (let i = 1; i < p.length; i++) if (p[i] >= p[i - 1]) ok++;
+    return ok / (p.length - 1) >= 0.8;
+  }
+
+  /** G3: intervalli delle foglie dalle voci di ogni livello. Una foglia finisce prima della voce successiva di qualsiasi livello;
+   *  le pagine di un capitolo prima del suo primo paragrafo vanno al paragrafo (1 pagina) o a un'unità «introduzione» (≥2 pagine);
+   *  l'ultima voce senza successore dura la mediana delle altre, entro il numero di pagine del file se noto. */
+  function intervalli(voci: Voce[], maxPag?: number): { titolo: string; a?: number; b?: number }[] {
+    const out: { titolo: string; a?: number; b?: number }[] = [], lung: number[] = [];
+    let anticipo: number | undefined;
+    voci.forEach((c, i) => {
+      const f = voci[i + 1], foglia = !(f && f.num.startsWith(c.num + '.'));
+      if (c.pagina == null) { if (foglia) { out.push({ titolo: c.titolo }); anticipo = undefined; } return; }
+      if (!foglia) {
+        if (f.pagina == null || f.pagina <= c.pagina) { if (anticipo == null) anticipo = c.pagina; return; }
+        if (f.pagina - c.pagina >= 2) out.push({ titolo: c.titolo + ' (introduzione)', a: anticipo ?? c.pagina, b: f.pagina - 1 }), anticipo = undefined;
+        else if (anticipo == null) anticipo = c.pagina;
+        return;
+      }
+      const a = anticipo != null && anticipo < c.pagina ? anticipo : c.pagina; anticipo = undefined;
+      const succ = voci.slice(i + 1).find(x => x.pagina != null);
+      const b = succ && succ.pagina! >= c.pagina ? Math.max(c.pagina, succ.pagina! - 1) : undefined;
+      if (b != null) lung.push(b - a + 1);
+      out.push({ titolo: c.titolo, a, b });
+    });
+    const m = mediana(lung);
+    for (const u of out) if (u.a != null && u.b == null) u.b = maxPag && maxPag >= u.a ? Math.min(maxPag, u.a + m - 1) : u.a + m - 1;
+    return out;
+  }
+
+  /** «FILE_ID | NOME | PAG_START-PAG_END | TITOLO»: tutte le foglie (G1: nessun tetto di caratteri). */
+  /** Scarto tra pagina stampata e pagina del PDF (copertine, estratti di un capitolo): numero a inizio o fine pagina,
+   *  stesso scarto su ≥ 3 pagine e su almeno metà di quelle numerate. undefined = non stimabile (si usano i numeri stampati). */
+  function scartoPagine(pagine: { n: number; testo: string }[]): number | undefined {
+    const voti = new Map<number, number>(); let numerate = 0;
+    for (const { n, testo } of pagine) {
+      const t = String(testo || '').replace(/\s+/g, ' ').trim(), c = new Set<number>();
+      const x = /^(\d{1,4})\b/.exec(t), y = /\b(\d{1,4})$/.exec(t);
+      if (x) c.add(n - +x[1]); if (y) c.add(n - +y[1]);
+      if (c.size) numerate++;
+      c.forEach(d => voti.set(d, (voti.get(d) || 0) + 1));
+    }
+    let best: number | undefined, nb = 0; voti.forEach((v, d) => { if (v > nb) { nb = v; best = d; } });
+    return nb >= 3 && nb * 2 >= numerate ? best : undefined;
+  }
+
+  /** «FILE_ID | NOME | PAG_START-PAG_END | TITOLO»: tutte le foglie (G1: nessun tetto di caratteri). L'indice si cerca nelle prime
+   *  pagine e, se lì non c'è, nelle ultime (molti libri lo mettono in fondo); gli intervalli passano alle pagine del PDF. */
+  function strutturaDaFonti(fonti: FonteTesto[]): string {
+    const righe: string[] = [];
+    for (const f of fonti || []) {
+      if (!f) continue;
+      const indice = f.fileId === 'indice', leggi = (t: string[]) => Pianificatore.righeIndice((t || []).join('\n'), indice, true);
+      // da un PDF contano solo le pagine con ≥ 3 voci con pagina: intestazioni e piè di pagina numerati non sono un indice
+      const diIndice = (t?: string[]) => indice ? t || [] : (t || []).filter(p => leggi([p]).filter(v => v.pagina != null).length >= 3);
+      let voci = leggi(diIndice(f.pagine));
+      if (!indice && !sembraIndice(voci) && f.coda && f.coda.length) { const v2 = leggi(diIndice(f.coda)); if (sembraIndice(v2)) voci = v2; }
+      const tot = Math.max(1, f.numPagine || (f.pagine || []).length);
+      if (!voci.length || (!indice && !sembraIndice(voci))) {
+        righe.push([pulisci(f.fileId), pulisci(f.nome), '1-' + tot, pulisci(f.nome)].join(' | ')); continue;
+      }
+      const sc = indice ? 0 : scartoPagine((f.pagine || []).map((testo, i) => ({ n: i + 1, testo }))
+        .concat((f.coda || []).map((testo, i) => ({ n: (f.codaDa || 1) + i, testo })))) || 0;
+      for (const u of intervalli(voci, indice || !f.numPagine ? undefined : f.numPagine - sc)) {
+        let pg = '—';
+        if (u.a != null && u.b != null) { const a = u.a + sc, b = u.b + sc; if (b >= 1 && (!f.numPagine || a <= f.numPagine)) pg = Math.max(1, a) + '-' + (f.numPagine ? Math.min(f.numPagine, b) : b); }
+        righe.push([pulisci(f.fileId), pulisci(f.nome), pg, pulisci(u.titolo).slice(0, 80)].join(' | '));
+      }
+    }
+    return righe.join('\n');
+  }
+  /** Legge le prime pagine di ogni sorgente (la lettura PDF/Drive è iniettata) e restituisce la struttura. */
+  async function estraiStrutturaFonti(fileIds: string[], leggi?: (id: string) => Promise<FonteTesto | null>, testoIndice?: string): Promise<string> {
+    const fonti: FonteTesto[] = [];
+    if (testoIndice && testoIndice.trim()) fonti.push({ fileId: 'indice', nome: 'Indice incollato', pagine: [testoIndice] });
+    for (const id of fileIds || []) { try { const f = leggi ? await leggi(id) : null; if (f) fonti.push(f); } catch (_) { /* fonte illeggibile: si salta */ } }
+    return strutturaDaFonti(fonti);
+  }
+
+  /** v0.57 (A15): parsing delegato all'unico parser (01-json.ts). */
+  const recuperaArrayParziale = (raw: string) => JsonAI.recuperaArrayParziale(raw, 'unita');
+  function leggiRisposta(r: any): any[] {
+    const j = JsonAI.leggi(r);
+    if (j) { const l = Array.isArray(j) ? j : Array.isArray(j.unita) ? j.unita : null; if (l) return l; }
+    return typeof r === 'string' ? recuperaArrayParziale(r) : [];
+  }
+  /** Validazione e grounding: fileId solo tra le sorgenti note, prerequisiti solo tra uid esistenti, valori nei limiti. */
+  function normalizzaUnita(lista: any[], struttura: string): UnitaAI[] {
+    const fonti = Pianificatore.unitaDaStruttura(struttura);
+    const noti = new Map(fonti.filter(f => f.fileId).map(f => [f.fileId!, f.nomeFile]));
+    const solo = noti.size === 1 ? Array.from(noti.keys())[0] : undefined;
+    const out: UnitaAI[] = [], uids = new Set<string>();
+    for (const x of lista || []) {
+      if (!x || typeof x !== 'object' || !String(x.titolo || '').trim()) continue;
+      let uid = /^[A-Za-z0-9_-]{1,12}$/.test(String(x.uid || '')) ? String(x.uid) : 'U' + (out.length + 1);
+      while (uids.has(uid)) uid += 'b'; uids.add(uid);
+      const fileId = x.fileId ? (noti.has(String(x.fileId)) ? String(x.fileId) : undefined) : solo;
+      const pg = Array.isArray(x.pagine) && x.pagine.length === 2 ? x.pagine.map(Number).sort((a: number, b: number) => a - b) : [];
+      const pagine = pg.length && pg.every(Number.isSafeInteger) && fonti.some(f => f.fileId === fileId && f.pagine && pg[0] >= f.pagine[0] && pg[1] <= f.pagine[1])
+        ? [pg[0], pg[1]] as [number, number] : undefined;
+      out.push({ uid, titolo: pulisci(x.titolo).slice(0, 60), prereq: Array.isArray(x.prereq) ? x.prereq.map(String) : [],
+        densita: clamp(Math.round(+x.densita || 3), 1, 5), minutiBase: clamp(Math.round(+x.minutiBase || 60), 20, 300),
+        fileId, nomeFile: fileId ? noti.get(fileId) : undefined, pagine,
+        concettiChiave: concetti(x.concettiChiave), priorita: x.priorita === true || undefined });
+    }
+    for (const u of out) u.prereq = u.prereq.filter((p, i, a) => p !== u.uid && uids.has(p) && a.indexOf(p) === i);
+    return out;
+  }
+
+  // ---------- G4: controllo qualità (modelli locali o gratuiti poco potenti) ----------
+  /** Concetti copiati dallo schema del prompt («3 concetti», «...», «concetto 1») o senza lettere: scartati. */
+  const SEGNAPOSTO = /^(\d+\s*concett|concett[oi]\s*\d|max\s*\d|uid|titolo|densit)/i;
+  const concetti = (l: unknown): string[] => (Array.isArray(l) ? l : []).map(c => pulisci(c).slice(0, 40)).filter(c => /\p{L}/u.test(c) && !SEGNAPOSTO.test(c)).slice(0, 3);
+  /** Densità a rampa da 1 a 5 lungo l'ordine = schema «1-5» copiato, non una stima. */
+  const rampa = (d: number[]) => d.length >= 4 && Math.min(...d) === 1 && Math.max(...d) === 5 && (d.every((x, i) => !i || x >= d[i - 1]) || d.every((x, i) => !i || x <= d[i - 1]));
+  /** Unità create dall'AI (senza indice): densità a rampa → 3; prerequisiti assenti per più di metà delle unità → catena nell'ordine dato. */
+  function qualita(u: UnitaAI[]): UnitaAI[] {
+    if (rampa(u.map(x => x.densita))) for (const x of u) x.densita = 3;
+    if (u.length > 1 && u.slice(1).filter(x => x.prereq.length).length < (u.length - 1) / 2)
+      u.forEach((x, i) => { if (i && !x.prereq.length) x.prereq = [u[i - 1].uid]; });
+    return u;
+  }
+
+  // ---------- prompt ----------
+  const contesto = (v: VincoliPianoAI, seg: SegnaliIper | null) => 'Materia: ' + v.materiaCodice + ' (archetipo ' + v.archetipo + '). Partenza: ' + v.livelloPartenza + '. Obiettivo: livello ' + v.livelloObiettivo + ' di 4. Data: ' + v.dataTarget + '.\n'
+    + (seg && seg.attiva ? 'Errori ricorrenti (priorità alta): ' + seg.topErrori.join(', ') + '. Illusioni di competenza: ' + seg.illusioni + ', risposte fortunate: ' + seg.lucky + '.\n' : '');
+  function promptMappa(struttura: string, v: VincoliPianoAI, seg: SegnaliIper | null): { role: string; content: string }[] {
+    return [
+      { role: 'system', content: 'Sei un progettista didattico. Dalla STRUTTURA delle fonti ricava le unità di studio. Rispondi SOLO con JSON: '
+        + '{"unita":[{"uid":"U1","titolo":"max 60 caratteri","prereq":["uid"],"densita":1-5,"minutiBase":numero,"fileId":"FILE_ID della struttura","pagine":[inizio,fine],"concettiChiave":["3 concetti"],"priorita":true|false}]}. '
+        + 'Usa solo FILE_ID e pagine presenti nella struttura; niente testo fuori dal JSON.' },
+      { role: 'user', content: contesto(v, seg) + 'STRUTTURA (FILE_ID | NOME | PAGINE | TITOLO):\n' + String(struttura || '').slice(0, MAX_BLOCCO) },
+    ];
+  }
+  /** Indice come mappa: l'AI non crea né sposta unità, ne stima solo densità e concetti chiave. */
+  function promptAnnota(righe: string[], v: VincoliPianoAI, seg: SegnaliIper | null): { role: string; content: string }[] {
+    return [
+      { role: 'system', content: 'Sei un progettista didattico. Le UNITÀ vengono dall\'indice del libro: non cambiarle e non aggiungerne. '
+        + 'Per ciascuna stima la densità (1 leggera … 5 molto densa) e fino a 3 concetti chiave specifici del suo argomento. '
+        + 'Rispondi SOLO con JSON: {"unita":[{"uid":"U1","densita":3,"concettiChiave":["concetto 1","concetto 2"],"priorita":false}]}; priorita true solo se l\'unità tocca gli errori ricorrenti.' },
+      { role: 'user', content: contesto(v, seg) + 'UNITÀ (UID | PAGINE | TITOLO):\n' + righe.join('\n') },
+    ];
+  }
+  /** Stima mostrata nel wizard: per blocco ingresso (prompt + righe) + uscita massima; al massimo MAX_PASSATE blocchi. */
+  function stimaToken(struttura: string): number {
+    const n = String(struttura || '').length, b = clamp(Math.ceil(n / MAX_BLOCCO), 1, MAX_PASSATE);
+    return Math.round((700 * b + Math.min(n, b * MAX_BLOCCO)) / 3.5) + b * tokMax();
+  }
+
+  // ---------- mappatura ----------
+  type Esito = { unita: UnitaAI[]; fonte: 'ai' | 'toc'; chiamate: number; tokenStimati: number; errore?: string };
+  const msgErr = (e: any) => String(e && e.message || e).slice(0, 120);
+  const chiaveT = (s: unknown) => pulisci(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  /** Indice come mappa: blocchi di righe ≤ MAX_BLOCCO caratteri, una chiamata per blocco, stop al primo errore. */
+  async function annotaIndice(toc: UnitaAI[], v: VincoliPianoAI, seg: SegnaliIper | null, ia: NonNullable<DipPianificatore['ia']>): Promise<Esito> {
+    const blocchi: string[][] = []; let cur: string[] = [], len = 0;
+    for (const u of toc) {
+      const r = u.uid + ' | ' + (u.pagine ? u.pagine.join('-') : '—') + ' | ' + u.titolo;
+      if (cur.length && len + r.length + 1 > MAX_BLOCCO) { blocchi.push(cur); cur = []; len = 0; }
+      cur.push(r); len += r.length + 1;
+    }
+    if (cur.length) blocchi.push(cur);
+    const perUid = new Map(toc.map(u => [u.uid, u])), perTitolo = new Map(toc.map(u => [chiaveT(u.titolo), u]));
+    const note = new Map<string, any>(); let chiamate = 0, token = 0, errore: string | undefined;
+    for (const b of blocchi.slice(0, MAX_PASSATE)) {
+      chiamate++;
+      try {
+        const lista = leggiRisposta(await ia(promptAnnota(b, v, seg), { maxOut: tokMax(), archetipo: v.archetipo }));
+        token += Math.round((700 + b.join('\n').length) / 3.5) + tokMax();
+        for (const x of lista) {
+          if (!x || typeof x !== 'object') continue;
+          const u = perUid.get(String(x.uid)) || perTitolo.get(chiaveT(x.titolo));
+          if (u && !note.has(u.uid)) note.set(u.uid, x);
+        }
+      } catch (e) { errore = msgErr(e); break; }
+    }
+    const annotate = toc.filter(u => note.has(u.uid));
+    const dens = annotate.map(u => Math.round(+note.get(u.uid).densita)), densOk = !rampa(dens.filter(d => d >= 1 && d <= 5));
+    const out = toc.map(u => ({ ...u, concettiChiave: [] as string[] }));
+    let valide = 0;
+    for (const u of out) {
+      const x = note.get(u.uid); if (!x) continue;
+      const d = Math.round(+x.densita), c = concetti(x.concettiChiave), dv = densOk && d >= 1 && d <= 5;
+      if (dv) { u.densita = d; u.minutiBase = clamp(Math.round(u.minutiBase * (1 + (d - 3) * 0.15)), 20, 300); }
+      u.concettiChiave = c; if (x.priorita === true) u.priorita = true;
+      if (dv || c.length) valide++;
+    }
+    if (!valide) return { unita: toc, fonte: 'toc', chiamate, tokenStimati: 0, errore: errore || 'annotazioni AI scartate (qualità insufficiente)' };
+    return { unita: out, fonte: 'ai', chiamate, tokenStimati: token, errore };
+  }
+  /** Una chiamata JSON al router per indice (≤ MAX_PASSATE blocchi). Qualsiasi errore → unità dall'indice locale, 0 token.
+   *  Con l'indice (≥2 voci con pagina) le unità restano quelle dell'indice; senza, le crea l'AI e passano il controllo qualità. */
+  async function mappaCurriculumAI(struttura: string, v: VincoliPianoAI, seg: SegnaliIper | null, ia?: DipPianificatore['ia']): Promise<Esito> {
+    const toc = Pianificatore.unitaDaStruttura(struttura);
+    if (!ia || !String(struttura || '').trim()) return { unita: toc, fonte: 'toc', chiamate: 0, tokenStimati: 0 };
+    if (toc.filter(u => u.pagine).length >= 2) return annotaIndice(toc, v, seg, ia);
+    try {
+      const u = qualita(normalizzaUnita(leggiRisposta(await ia(promptMappa(struttura, v, seg), { maxOut: tokMax(), archetipo: v.archetipo })), struttura));
+      if (u.length) return { unita: u, fonte: 'ai', chiamate: 1, tokenStimati: stimaToken(struttura) };
+      return { unita: toc, fonte: 'toc', chiamate: 1, tokenStimati: 0, errore: 'risposta AI senza unità' };
+    } catch (e) { return { unita: toc, fonte: 'toc', chiamate: 1, tokenStimati: 0, errore: msgErr(e) }; }
+  }
+
+  return { MAX_BLOCCO, MAX_PASSATE, sembraIndice, intervalli, scartoPagine, strutturaDaFonti, estraiStrutturaFonti, recuperaArrayParziale, leggiRisposta,
+    normalizzaUnita, qualita, promptMappa, promptAnnota, stimaToken, mappaCurriculumAI };
+})();
