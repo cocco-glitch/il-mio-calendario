@@ -89,6 +89,22 @@ t('testo spezzato e pagine pertinenti scelte entro il budget', () => {
     { pagine: [{ n: 1, testo: 'membrana cellulare ' + 'x'.repeat(1980) }, { n: 2, testo: 'mitosi profase metafase' }], pagineVuote: 0 });
   eq(CQR.selezionaPagine(l, 0).map(x => x.n), [2]);
 });
+t('A1: ogni lavoro del piano usa solo le pagine della sua unità (PDF singolo e libro virtuale); intervallo estraneo = tutte le pagine', () => {
+  const piano = { totale: 6, avvisi: [], perMicrostep: [
+    { id: 'U1', quantita: 3, motivi: [], argomento: 'Atomo', pagine0: [2, 3], fileId: 'F1' },
+    { id: 'U2', quantita: 3, motivi: [], argomento: 'Legami', pagine0: [4, 4], fileId: 'F1' } ] };
+  const pagine = [1, 2, 3, 4, 5].map(n => ({ n, testo: 'pagina ' + n + ' atomo legami' }));
+  const [a, b] = CQ.lavoriDaPiano('a@example.it', { tipo: 'pdf', id: 'F1', versione: 'sha256:x' }, { materia: 'Chimica', maxCaratteriFonte: 20000 }, piano, 1, { pagine, pagineVuote: 0 });
+  eq([a.specifica.argomento, a.specifica.pagineDa, a.specifica.pagineA, b.specifica.argomento], ['Atomo', 2, 3, 'Legami']);
+  eq(CQR.selezionaPagine(a, 0).map(x => x.n), [2, 3]);
+  eq(CQR.selezionaPagine(b, 0).map(x => x.n), [4]);
+  const libro = { pagine: [{ n: 1, testo: 'a', fileId: 'F0', paginaFile: 2 }, { n: 2, testo: 'b', fileId: 'F1', paginaFile: 1 }, { n: 3, testo: 'c', fileId: 'F1', paginaFile: 2 }, { n: 4, testo: 'd', fileId: 'F1', paginaFile: 3 }],
+    pagineVuote: 0, fonti: [{ id: 'F0' }, { id: 'F1' }] };
+  const [c] = CQ.lavoriDaPiano('a@example.it', { tipo: 'libro_pdf', id: 'L', versione: 'sha256:y' }, { maxCaratteriFonte: 20000 }, { totale: 3, avvisi: [], perMicrostep: [piano.perMicrostep[0]] }, 1, libro);
+  eq(CQR.pagineDelLavoro(c).map(x => x.n), [3, 4], 'stesso file e pagina originale, non la pagina 2 di F0');
+  const [d] = CQ.lavoriDaPiano('a@example.it', { tipo: 'pdf', id: 'ALTRO', versione: 'sha256:z' }, {}, { totale: 3, avvisi: [], perMicrostep: [piano.perMicrostep[0]] }, 1, { pagine, pagineVuote: 0 });
+  eq(CQR.pagineDelLavoro(d).length, 5, 'PDF diverso dalla fonte dell’unità: tutte le pagine');
+});
 t('risposta del router passa dal Contratto e riceve ID deterministici dall’app', () => {
   const l = CQ.nuovo('a@example.it', SRC_CQ, { quantita: 2, step: '3.3' }, 1, { pagine: [{ n: 1, testo: 'x' }], pagineVuote: 0 });
   const qs = CQR.domandeDa({ formato: 'quiz-v4', quiz: [{ tipo: 'mcq', livello: 2, domanda: 'Quale affermazione è corretta?', opzioni: ['A', 'B', 'C', 'D'], spiegazione: 'Spiegazione', erroreTipico: 'Errore', fonte: 'Pagina 1' }] }, l, 1);

@@ -97,7 +97,8 @@ t('adapter UnitaAI: traduce solo segnali di copertura e lascia il tempo disponib
     pagine: [41, 44], concettiChiave: ['diffusione', 'osmosi', 'canali', 'pompe'], priorita: true }];
   const prima = JSON.stringify(unita);
   const micro = PQ.daUnitaAI(unita, { applicazioni: { '3.3.1': 2 }, livelliRichiesti: { '3.3.1': 4 }, minutiDisponibili: { '3.3.1': 20 } });
-  eq(micro, [{ id: '3.3.1', pagine: 4, concetti: 4, applicazioni: 2, densita: 3, livelliRichiesti: 4, minutiDisponibili: 20, priorita: true }]);
+  eq(micro, [{ id: '3.3.1', pagine: 4, concetti: 4, applicazioni: 2, densita: 3, livelliRichiesti: 4, minutiDisponibili: 20, priorita: true,
+    argomento: 'Membrane · diffusione · osmosi · canali · pompe', pagine0: [41, 44] }]);
   eq(JSON.stringify(unita), prima, 'UnitaAI immutate');
   const r = PQ.calcola({ modalita: 'auto', massimoTotale: 200, intensita: 2, microstep: micro });
   eq(r.perMicrostep[0].quantita, 10, '20 minuti disponibili limitano a 10, non minutiBase=120');
@@ -110,10 +111,37 @@ t('adapter PianoV1: deduplica i microstep e non trasforma le schede storiche in 
   ] }] });
   const a = PQ.daPianoV1(piano([1]), unita, { applicazioni: { '3.3.2': 1 } });
   const b = PQ.daPianoV1(piano(Array.from({ length: 18 }, (_, i) => i + 1)), unita, { applicazioni: { '3.3.2': 1 } });
-  eq(a, [{ id: '3.3.1', pagine: 3, concetti: 2, densita: 4, priorita: false }, { id: '3.3.2', applicazioni: 1 }]);
+  eq(a, [{ id: '3.3.1', pagine: 3, concetti: 2, densita: 4, priorita: false, argomento: 'Membrane · a · b', pagine0: [10, 12] }, { id: '3.3.2', applicazioni: 1 }]);
   eq(b, a, '1 o 18 schede storiche non cambiano la copertura richiesta');
   const calcola = microstep => PQ.calcola({ modalita: 'auto', massimoTotale: 200, intensita: 2, microstep });
   eq(calcola(a), calcola(b), 'stesso PianoV1 logico → stessa quantità totale');
+});
+t('A1 piano AI → coda: unità in ordine di calendario con minuti reali, livello massimo e pagine; ripassi e buffer esclusi', () => {
+  const u = (uid, titolo, pagine, densita, extra = {}) => ({ uid, titolo, prereq: [], densita, minutiBase: 999, fileId: 'F1', nomeFile: 'libro.pdf', pagine, concettiChiave: ['k1', 'k2', 'k3', 'k4', 'k5', 'k6'], ...extra });
+  const piano = { unita: [u('U1', 'Atomo', [10, 19], 2), u('U2', 'Legami', [20, 39], 4, { priorita: true }), u('U3', 'Appendice', [40, 41], 1)],
+    giorni: [
+      { data: '2026-12-05', voci: [{ k: 'a', t: '', uid: 'U2', min: 50, livelloCognitivo: 1 }, { k: 'b', t: '', uid: 'U1', min: 40, livelloCognitivo: 3, isRipassoFSRS: true }] },
+      { data: '2026-12-03', voci: [{ k: 'c', t: '', uid: 'U1', min: 30, livelloCognitivo: 2 }, { k: 'd', t: '', uid: 'U2', min: 0, isBuffer: true }] },
+      { data: '2026-12-07', voci: [{ k: 'e', t: '', uid: 'U2', min: 40, livelloCognitivo: 3 }] },
+    ] };
+  const prima = JSON.stringify(piano), lista = PQ.daPianoAI(piano);
+  eq(JSON.stringify(piano), prima, 'piano immutato');
+  eq(lista.map(x => [x.micro.id, x.primaData, x.micro.minutiDisponibili, x.micro.livelliRichiesti]),
+    [['U1', '2026-12-03', 30, 2], ['U2', '2026-12-05', 90, 3], ['U3', '', undefined, undefined]], 'ripasso (40 min, L3) e buffer esclusi; unità senza sessioni in fondo');
+  eq([lista[1].micro.pagine, lista[1].micro.pagine0, lista[1].micro.fileId, lista[1].micro.priorita, lista[1].micro.argomento], [20, [20, 39], 'F1', true, 'Legami · k1 · k2 · k3 · k4']);
+  const r = PQ.calcola({ modalita: 'auto', massimoTotale: 200, intensita: 2, microstep: lista.map(x => x.micro) });
+  const q = Object.fromEntries(r.perMicrostep.map(x => [x.id, x]));
+  vero(q.U2.quantita > q.U1.quantita && q.U1.quantita > 4, 'pagine/densità/concetti contano: ' + JSON.stringify(r.perMicrostep.map(x => [x.id, x.quantita])));
+  eq([q.U2.pagine0, q.U2.fileId, q.U2.nomeFile], [[20, 39], 'F1', 'libro.pdf'], 'la quota porta le pagine dell’unità alla coda');
+  const m = PQ.calcola({ modalita: 'manuale', totaleManuale: 9, massimoTotale: 200, intensita: 2, microstep: lista.map(x => x.micro) });
+  eq(m.perMicrostep.map(x => x.pagine0), [[10, 19], [20, 39], [40, 41]], 'anche il totale manuale conserva le pagine');
+});
+t('A1 quantità: le pagine pesano davvero e la densità scala il contenuto (introduzione di 2 pagine < capitolo di 13; denso > leggero)', () => {
+  const q = microstep => Object.fromEntries(PQ.calcola({ modalita: 'auto', massimoTotale: 200, intensita: 2, microstep }).perMicrostep.map(x => [x.id, x.quantita]));
+  const a = q([{ id: 'intro', pagine: 2, densita: 3, livelliRichiesti: 3 }, { id: 'cap', pagine: 13, densita: 3, livelliRichiesti: 3 }]);
+  vero(a.cap - a.intro >= 5, 'pagine: ' + JSON.stringify(a));
+  const b = q([{ id: 'leggero', pagine: 12, concetti: 4, densita: 1 }, { id: 'denso', pagine: 12, concetti: 4, densita: 5 }]);
+  vero(b.denso >= 2 * b.leggero - 4, 'densità come fattore: ' + JSON.stringify(b));
 });
 const sorgentePQ = leggi('su-richiesta/07-pianificazionequiz.ts');
 t('adapter quantità: nessuna dipendenza da batch provider, micro-quiz o formato storico da 18', () => {

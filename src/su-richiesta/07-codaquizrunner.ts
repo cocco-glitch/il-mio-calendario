@@ -14,6 +14,8 @@ interface SpecificaGenerazioneQuiz {
   archetipo?: string;
   maxPerBatch?: number;
   maxCaratteriFonte?: number;
+  /** A1 (facoltativi): pagine dell'unità del piano (numerazione del file) e file d'origine; le scrive CodaQuiz.lavoriDaPiano. */
+  pagineDa?: number; pagineA?: number; fileId?: string; fileNome?: string;
 }
 interface DocumentoPdfQuiz { id: string; nome?: string; versione: string; pagine: PaginaSorgenteQuiz[]; }
 interface EsitoPassoCodaQuiz { esito: 'occupato' | 'vuoto' | 'checkpoint' | 'completato' | 'rimandato' | 'pausa_incerta'; lavoro?: LavoroQuiz; prossimoTentativoIl?: number; errore?: string; }
@@ -96,13 +98,13 @@ const CodaQuizRunner = (() => {
     const pronto = preparaLibroPdf(documenti);
     return CodaQuiz.aggiungiPiano(account, pronto.sorgente, specifica(o) as unknown as Record<string, unknown>, piano, Date.now(), pronto.input);
   }
-  async function estraiPdf(file: File): Promise<DocumentoPdfQuiz> {
+  async function estraiPdf(file: File, id?: string): Promise<DocumentoPdfQuiz> {
     if (!file || !/\.pdf$/i.test(file.name || '')) throw new Error('scegli un PDF');
     const pagine: PaginaSorgenteQuiz[] = [];
     await TestoPdf.con(file, async doc => {
       for (let n = 1; n <= doc.numPages; n++) pagine.push({ n, testo: await TestoPdf.pagina(doc, n, 'spazi') });   // formato invariato: entra nell'hash `versione`
     });
-    return { id: file.name, nome: file.name, versione: 'sha256:' + sha256Hex(pagine.map(p => p.testo).join('\n')), pagine };
+    return { id: id || file.name, nome: file.name, versione: 'sha256:' + sha256Hex(pagine.map(p => p.testo).join('\n')), pagine };
   }
   async function creaDaPdf(account: string, file: File, o: SpecificaGenerazioneQuiz): Promise<LavoroQuiz> {
     const d = await estraiPdf(file);
@@ -123,6 +125,15 @@ const CodaQuizRunner = (() => {
     const documenti: DocumentoPdfQuiz[] = [];
     for (const file of files) documenti.push(await estraiPdf(file));
     return creaPianoDaLibroPdf(account, documenti, o, piano);
+  }
+
+  /** A1: PDF già noti (es. le fonti Drive di un piano AI) con il loro id stabile: le unità li ritrovano per fileId. */
+  async function creaPianoDaFileConId(account: string, voci: Array<{ file: File; id: string }>, o: SpecificaGenerazioneQuiz, piano: PianoQuantitaQuiz): Promise<LavoroQuiz[]> {
+    if (!voci || !voci.length) throw new Error('nessun PDF delle fonti del piano');
+    const documenti: DocumentoPdfQuiz[] = [];
+    for (const v of voci) documenti.push(await estraiPdf(v.file, v.id));
+    return documenti.length > 1 ? creaPianoDaLibroPdf(account, documenti, o, piano)
+      : creaPianoDaPaginePdf(account, documenti[0].id, documenti[0].versione, documenti[0].pagine, o, piano);
   }
 
   const maxOutPer = (n: number) => Math.min(4096, Math.max(900, n * 650));
@@ -146,10 +157,25 @@ const CodaQuizRunner = (() => {
     for (const originale of pagine) { const p = finestra(originale); if (out.length && caratteri + p.testo.length > max) continue; out.push(p); caratteri += p.testo.length; if (caratteri >= max) break; }
     return out;
   }
+  /** A1: pagine dell'unità quando il lavoro ne ha l'intervallo; nel libro virtuale contano file e pagina originale.
+   *  Intervallo fuori dalla fonte (altro file, PDF diverso) = tutte le pagine, come prima: la coda non resta mai senza fonte. */
+  function pagineDelLavoro(l: LavoroQuiz): PaginaSorgenteQuiz[] {
+    const tutte = (l.input && l.input.pagine) || [], s = l.specifica as unknown as SpecificaGenerazioneQuiz;
+    const da = Math.floor(Number(s.pagineDa)) || 0, a = Math.floor(Number(s.pagineA)) || 0;
+    if (da < 1 || a < da) return tutte;
+    const f = String(s.fileId || ''), nome = String(s.fileNome || ''), libro = !!(l.input && (l.input.fonti || []).length);
+    if (!libro && f && l.sorgente.id !== f && l.sorgente.id !== nome) return tutte;
+    const dentro = tutte.filter(p => {
+      const num = libro ? (p.paginaFile || p.n) : p.n;
+      const stesso = !libro || (!f && !nome) || p.fileId === f || (!!nome && p.fileNome === nome);
+      return stesso && num >= da && num <= a;
+    });
+    return dentro.length ? dentro : tutte;
+  }
   function selezionaPagine(l: LavoroQuiz, batch: number, n = grandezzaBatch(l), budgetCaratteri?: number): PaginaSorgenteQuiz[] {
     const input = l.input, max = limiteFonte(l, n, budgetCaratteri); if (!input) return [];
     const chiavi = [...new Set<string>(parole(String(l.specifica.materia || '') + ' ' + String(l.specifica.argomento || '')))];
-    const righe = input.pagine.map(p => ({ p, punti: chiavi.reduce((n, k) => n + (parole(p.testo).includes(k) ? 1 : 0), 0) }))
+    const righe = pagineDelLavoro(l).map(p => ({ p, punti: chiavi.reduce((n, k) => n + (parole(p.testo).includes(k) ? 1 : 0), 0) }))
       .sort((a, b) => b.punti - a.punti || a.p.n - b.p.n);
     if (!righe.length) return [];
     const ruotate = righe.slice(batch % righe.length).concat(righe.slice(0, batch % righe.length));
@@ -255,5 +281,5 @@ const CodaQuizRunner = (() => {
   }
 
   return { specifica, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
-    creaDaPdf, creaPianoDaPdf, creaDaPdfs, creaPianoDaPdfs, selezionaPagine, grandezzaBatch, prompt, domandeDa, avanza };
+    creaDaPdf, creaPianoDaPdf, creaDaPdfs, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, prompt, domandeDa, avanza };
 })();

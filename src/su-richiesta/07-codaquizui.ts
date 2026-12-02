@@ -9,7 +9,7 @@ const CodaQuizUI = (() => {
     const a = document.createElement('a'), blob = new Blob([JSON.stringify({ formato: 'quiz-v2', quiz: l.risultati || [] }, null, 2)], { type: 'application/json' });
     a.href = URL.createObjectURL(blob); a.download = 'quiz-generato-' + l.id + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
-  function apri(): void {
+  function apri(o: { pianoId?: string } = {}): void {
     const account = CodaQuiz.accountAttuale(), materia = h('input', { type: 'text', placeholder: 'Materia', 'aria-label': 'Materia del quiz' }) as HTMLInputElement;
     const argomento = h('input', { type: 'text', placeholder: 'Argomento', 'aria-label': 'Argomento del quiz' }) as HTMLInputElement;
     const step = h('input', { type: 'text', placeholder: 'Step (es. 3.3)', 'aria-label': 'Step di destinazione del quiz' }) as HTMLInputElement;
@@ -26,12 +26,44 @@ const CodaQuizUI = (() => {
     let chiudiFoglio = () => { /* assegnata dopo la costruzione del foglio */ };
     let pianoQuantita: PianoQuantitaQuiz | null = null;
     const idsMicrostep = () => [...new Set(microstep.value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))];
+    // A1: le unità di un piano AI diventano i microstep, con pagine, concetti, densità, livelli e minuti del calendario
+    const pianiAI = (): PkPianoAI[] => Studio.pkPiani().filter(p => (p as PkPiano).origine === 'ai_neuro') as unknown as PkPianoAI[];
+    let unitaPiano = new Map<string, UnitaPianoCoda>(), pianoScelto: PkPianoAI | null = null;
+    const sceltaPiano = h('select', { 'aria-label': 'Piano AI da cui prendere i microstep' }, h('option', { value: '' }, 'Microstep scritti a mano'),
+      ...pianiAI().map(p => h('option', { value: p.id }, '✨ ' + p.titolo))) as HTMLSelectElement;
+    const elencoUnita = h('div.coda-unita', { 'data-unita-piano': '' }) as HTMLElement;
+    const LIMITE_UNITA = 8;
+    function sincronizzaUnita(): void {
+      const scelte = Array.from(elencoUnita.querySelectorAll<HTMLInputElement>('input[type=checkbox]:checked')).map(c => c.value);
+      microstep.value = scelte.join(', '); calcolaProposta();
+    }
+    function mostraPiano(id: string): void {
+      pianoScelto = pianiAI().find(p => p.id === id) || null; elencoUnita.textContent = ''; unitaPiano = new Map();
+      if (!pianoScelto) return;
+      const lista = PianificazioneQuiz.daPianoAI(pianoScelto, (v, g) => Studio.dataVoce(v, g, pianoScelto!.id));
+      unitaPiano = new Map(lista.map(x => [x.micro.id, x]));
+      if (!materia.value) materia.value = nomeMateria(pianoScelto.vincoliAI.materiaCodice) || pianoScelto.vincoliAI.materiaCodice;
+      // preselezione: le prossime unità in calendario da oggi (≤ 8), così i quiz arrivano prima delle sessioni che li usano
+      const oggi = ymd(new Date()), prossime = lista.filter(x => !x.primaData || x.primaData >= oggi).slice(0, LIMITE_UNITA).map(x => x.micro.id);
+      const pre = new Set(prossime.length ? prossime : lista.slice(0, LIMITE_UNITA).map(x => x.micro.id));
+      const data = (d: string) => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : 'non in calendario';
+      elencoUnita.append(h('p.piccolo.tenue', null, lista.length + ' unità nel piano, in ordine di calendario. Ogni unità diventa un lavoro che usa solo le sue pagine.'),
+        h('div.chips', null,
+          h('button.chip', { type: 'button', onclick: () => { elencoUnita.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach(c => { c.checked = true; }); sincronizzaUnita(); } }, 'Tutte'),
+          h('button.chip', { type: 'button', onclick: () => { elencoUnita.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach(c => { c.checked = false; }); sincronizzaUnita(); } }, 'Nessuna')),
+        h('div', { style: 'max-height:14em;overflow:auto' }, ...lista.map(x => h('label.piccolo', { style: 'display:block' },
+          h('input', { type: 'checkbox', value: x.micro.id, checked: pre.has(x.micro.id), onchange: sincronizzaUnita }),
+          ' ' + x.titolo + (x.micro.pagine0 ? ' · pag. ' + x.micro.pagine0[0] + '–' + x.micro.pagine0[1] : '') + ' · ' + data(x.primaData)))));
+      sincronizzaUnita();
+    }
+    sceltaPiano.addEventListener('change', () => mostraPiano(sceltaPiano.value));
     function calcolaProposta(): PianoQuantitaQuiz | null {
       const ids = idsMicrostep();
       if (!ids.length) { pianoQuantita = null; proposta.textContent = 'Indica uno o più microstep per calcolare la copertura.'; return null; }
       pianoQuantita = PianificazioneQuiz.calcola({ modalita: modalita.value === 'manuale' ? 'manuale' : 'auto', totaleManuale: Number(quantita.value), massimoTotale: 200,
-        intensita: Number(intensita.value) as 1 | 2 | 3, microstep: ids.map(id => ({ id })) });
-      proposta.textContent = 'Proposta: ' + pianoQuantita.totale + ' domande totali · ' + pianoQuantita.perMicrostep.map(x => x.id + ': ' + x.quantita).join(' · ') +
+        intensita: Number(intensita.value) as 1 | 2 | 3, microstep: ids.map(id => unitaPiano.get(id)?.micro || { id }) });
+      const nome = (id: string) => unitaPiano.get(id)?.titolo || id;
+      proposta.textContent = 'Proposta: ' + pianoQuantita.totale + ' domande totali · ' + pianoQuantita.perMicrostep.map(x => nome(x.id) + ': ' + x.quantita).join(' · ') +
         (pianoQuantita.avvisi.length ? ' · ' + pianoQuantita.avvisi.join(' ') : '');
       return pianoQuantita;
     }
@@ -123,17 +155,32 @@ const CodaQuizUI = (() => {
         stato.textContent = files.length > 1 ? 'Costruisco il libro virtuale dai PDF (senza OCR)…' : files.length ? 'Estraggo il testo del PDF (senza OCR)…' : 'Preparo il testo…';
         const piano = calcolaProposta();
         if (!piano) throw new Error('indica almeno un microstep prima di creare la coda');
+        if (!files.length && !testo.value.trim() && pianoScelto) {
+          // A1: nessun file scelto = le fonti Drive del piano, con il loro id: ogni unità ritrova le sue pagine
+          const ids = Array.from(new Set(pianoScelto.vincoliAI.sorgentiDriveIds || []));
+          if (!ids.length) throw new Error('il piano non ha fonti Drive: scegli i PDF o incolla il testo');
+          stato.textContent = 'Scarico da Drive i PDF del piano (' + ids.length + ')…';
+          const voci: Array<{ file: File; id: string }> = [];
+          for (const id of ids) {
+            const nomeF = (pianoScelto.unita.find(u => u.fileId === id)?.nomeFile || 'fonte-' + id).replace(/\.pdf$/i, '') + '.pdf';
+            voci.push({ id, file: new File([await Drive.scaricaBlob(id)], nomeF, { type: 'application/pdf' }) });
+          }
+          const lavoriD = await CodaQuizRunner.creaPianoDaFileConId(account, voci, opzioni(), piano);
+          await disegna(); await esegui(lavoriD[0]); return;
+        }
         const lavori = files.length > 1 ? await CodaQuizRunner.creaPianoDaPdfs(account, files, opzioni(), piano)
           : files.length ? await CodaQuizRunner.creaPianoDaPdf(account, files[0], opzioni(), piano) : await CodaQuizRunner.creaPianoDaTesto(account, testo.value, opzioni(), piano);
         await disegna(); await esegui(lavori[0]);
       } catch (e) { stato.textContent = String(e instanceof Error ? e.message : e); }
     };
     const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. Puoi scegliere più PDF: diventano un solo libro virtuale con checkpoint condivisi. OCR e richieste parallele non sono inclusi.'),
+      h('div.chips', null, sceltaPiano), elencoUnita,
       h('div.chips', null, materia, argomento, step, microstep),
       h('div.chips', null, modalita, quantita, intensita, calcolaBtn), proposta,
       h('p.piccolo.tenue', null, 'La proposta è la copertura totale. Ogni microstep avrà un lavoro distinto; i batch del provider non cambiano queste quantità.'), testo, h('p.piccolo', null, 'oppure'), pdf,
       h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), quote, stato, h('h3', null, 'Coda locale'), elenco);
     const fg = foglio({ titolo: 'Genera quiz in app', corpo }); chiudiFoglio = fg.chiudi;
+    if (o.pianoId && pianiAI().some(p => p.id === o.pianoId)) { sceltaPiano.value = o.pianoId; mostraPiano(o.pianoId); }
     CodaQuiz.recuperaInterrotti(account).then(disegna).catch(e => { stato.textContent = String(e); });
   }
   return { apri };

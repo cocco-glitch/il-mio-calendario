@@ -7,12 +7,16 @@ type ModalitaQuantitaQuiz = 'auto' | 'manuale';
 interface MicrostepDaCoprire {
   id: string; pagine?: number; concetti?: number; applicazioni?: number; densita?: number;
   livelliRichiesti?: number; minutiDisponibili?: number; priorita?: boolean;
+  /** A1 (facoltativi): ciò che il lavoro della coda deve coprire — titolo dell'unità, intervallo di pagine e file d'origine. */
+  argomento?: string; pagine0?: [number, number]; fileId?: string; nomeFile?: string;
 }
 interface RichiestaPianoQuiz {
   modalita: ModalitaQuantitaQuiz; totaleManuale?: number; massimoTotale: number;
   intensita: 1 | 2 | 3; microstep: MicrostepDaCoprire[];
 }
-interface QuotaMicrostepQuiz { id: string; quantita: number; motivi: string[]; }
+interface QuotaMicrostepQuiz { id: string; quantita: number; motivi: string[]; argomento?: string; pagine0?: [number, number]; fileId?: string; nomeFile?: string; }
+/** A1: unità di un piano AI pronte per la coda, in ordine di calendario. */
+interface UnitaPianoCoda { micro: MicrostepDaCoprire; titolo: string; primaData: string; }
 interface PianoQuantitaQuiz { totale: number; perMicrostep: QuotaMicrostepQuiz[]; avvisi: string[]; }
 interface SegnaliAdapterQuiz {
   pagine?: Record<string, number>; applicazioni?: Record<string, number>; livelliRichiesti?: Record<string, number>;
@@ -35,7 +39,26 @@ const PianificazioneQuiz = (() => {
       livelliRichiesti: segnale(s.livelliRichiesti, id),
       minutiDisponibili: segnale(s.minutiDisponibili, id),
       priorita: u ? !!u.priorita : undefined,
+      argomento: u ? [u.titolo].concat((u.concettiChiave || []).slice(0, 4)).filter(Boolean).join(' · ') : undefined,
+      pagine0: u && pagineUnita ? [Math.floor(u.pagine![0]), Math.floor(u.pagine![1])] : undefined,
+      fileId: u && u.fileId || undefined, nomeFile: u && u.nomeFile || undefined,
     };
+  }
+  /** A1: piano AI → unità con i segnali del calendario. Minuti = somma delle sessioni di studio dell'unità (ripassi, buffer e
+   *  offloading esclusi): è il tempo reale che il piano le dà. Livelli = il livello cognitivo più alto che il piano le chiede.
+   *  Ordine = prima data in calendario, poi ordine del libro; unità senza sessioni in fondo. */
+  function daPianoAI(p: PkPianoAI, dataDi: (v: VocePianoAI, g: GiornoPianoAI) => string = (_v, g) => g.data): UnitaPianoCoda[] {
+    const minuti: Record<string, number> = {}, livelli: Record<string, number> = {}, prima = new Map<string, string>();
+    for (const g of (p && p.giorni) || []) for (const v of g.voci || []) {
+      const uid = v.uid; if (!uid || v.isRipassoFSRS || v.isBuffer || v.isOffloading || v.isDeload) continue;
+      minuti[uid] = (minuti[uid] || 0) + (Number(v.min) || 0);
+      livelli[uid] = Math.max(livelli[uid] || 0, Number(v.livelloCognitivo) || 0);
+      const d = dataDi(v, g); if (d && (!prima.has(uid) || d < prima.get(uid)!)) prima.set(uid, d);
+    }
+    for (const k of Object.keys(minuti)) if (!minuti[k]) delete minuti[k];
+    const segnali: SegnaliAdapterQuiz = { minutiDisponibili: minuti, livelliRichiesti: livelli };
+    return ((p && p.unita) || []).map((u, i) => ({ u, i })).map(({ u, i }) => ({ i, x: { micro: daUnita(u, String(u.uid), segnali), titolo: u.titolo, primaData: prima.get(u.uid) || '' } }))
+      .sort((a, b) => (a.x.primaData || '9999') < (b.x.primaData || '9999') ? -1 : (a.x.primaData || '9999') > (b.x.primaData || '9999') ? 1 : a.i - b.i).map(r => r.x);
   }
   /** Unità del pianificatore → segnali di copertura. `minutiBase` non è tempo disponibile e non viene copiato. */
   function daUnitaAI(unita: UnitaAI[], segnali: SegnaliAdapterQuiz = {}): MicrostepDaCoprire[] {
@@ -60,11 +83,15 @@ const PianificazioneQuiz = (() => {
     return q.map(x => ({ ...x, quantita: perId.get(x.id) || 1, motivi: x.motivi.concat('Ridotta dal massimo globale.') }));
   }
   function automatica(x: MicrostepDaCoprire, intensita: 1 | 2 | 3): QuotaMicrostepQuiz {
-    let quantita = 4; const motivi = ['Base minima di copertura.'];
-    const pagine = numero(x.pagine, 1000); if (pagine) { quantita += Math.ceil(pagine / 5); motivi.push(pagine + ' pagine.'); }
-    const concetti = numero(x.concetti, 200); if (concetti) { quantita += Math.ceil(concetti / 2); motivi.push(concetti + ' concetti.'); }
-    const applicazioni = numero(x.applicazioni, 50); if (applicazioni) { quantita += applicazioni * 2; motivi.push(applicazioni + ' applicazioni.'); }
-    const densita = numero(x.densita, 5); if (densita > 1) { quantita += (densita - 1) * 2; motivi.push('Densità ' + densita + '/5.'); }
+    // A1: il contenuto (pagine, concetti, applicazioni) è la parte principale e la densità lo scala (3/5 = neutra):
+    // un'introduzione di 2 pagine non riceve quanto un capitolo denso di 13.
+    let contenuto = 0; const motivi = ['Base minima di copertura.'];
+    const pagine = numero(x.pagine, 1000); if (pagine) { contenuto += Math.ceil(pagine / 2); motivi.push(pagine + ' pagine.'); }
+    const concetti = numero(x.concetti, 200); if (concetti) { contenuto += Math.ceil(concetti / 2); motivi.push(concetti + ' concetti.'); }
+    const applicazioni = numero(x.applicazioni, 50); if (applicazioni) { contenuto += applicazioni * 2; motivi.push(applicazioni + ' applicazioni.'); }
+    const densita = numero(x.densita, 5);
+    if (densita) { if (densita !== 3) motivi.push('Densità ' + densita + '/5.'); contenuto = contenuto ? Math.ceil(contenuto * densita / 3) : Math.max(0, densita - 1) * 2; }
+    let quantita = 4 + contenuto;
     const livelli = numero(x.livelliRichiesti, 4); if (livelli > 1) { quantita += (livelli - 1) * 2; motivi.push(livelli + ' livelli cognitivi.'); }
     if (x.priorita) { quantita = Math.ceil(quantita * 1.2); motivi.push('Priorità nel piano.'); }
     quantita = Math.max(1, Math.round(quantita * ([0.8, 1, 1.2][intensita - 1] || 1)));
@@ -73,7 +100,15 @@ const PianificazioneQuiz = (() => {
       const capTempo = Math.max(1, Math.floor(minuti / 2));
       if (capTempo < quantita) { quantita = capTempo; motivi.push('Copertura ridotta dal tempo disponibile: ' + minuti + ' minuti.'); }
     }
-    return { id: String(x.id), quantita, motivi };
+    return { id: String(x.id), quantita, motivi, ...bersaglio(x) };
+  }
+  /** Campi di copertura copiati nella quota: decidono le pagine del lavoro, non la quantità. */
+  function bersaglio(x: MicrostepDaCoprire): Partial<QuotaMicrostepQuiz> {
+    const o: Partial<QuotaMicrostepQuiz> = {};
+    if (x.argomento) o.argomento = String(x.argomento);
+    if (x.pagine0 && x.pagine0[0] >= 1 && x.pagine0[1] >= x.pagine0[0]) o.pagine0 = [x.pagine0[0], x.pagine0[1]];
+    if (x.fileId) o.fileId = String(x.fileId); if (x.nomeFile) o.nomeFile = String(x.nomeFile);
+    return o;
   }
   function calcola(r: RichiestaPianoQuiz): PianoQuantitaQuiz {
     const micro = (r.microstep || []).map(x => ({ ...x })), n = micro.length;
@@ -95,9 +130,9 @@ const PianificazioneQuiz = (() => {
       : richiesto < n ? ['Totale aumentato a ' + n + ': serve almeno una domanda per microstep.'] : [];
     return {
       totale,
-      perMicrostep: micro.map(x => ({ id: String(x.id), quantita: base + (extra.has(String(x.id)) ? 1 : 0), motivi: ['Distribuzione del totale scelto.'] })),
+      perMicrostep: micro.map(x => ({ id: String(x.id), quantita: base + (extra.has(String(x.id)) ? 1 : 0), motivi: ['Distribuzione del totale scelto.'], ...bersaglio(x) })),
       avvisi,
     };
   }
-  return { calcola, daUnitaAI, daPianoV1 };
+  return { calcola, daUnitaAI, daPianoV1, daPianoAI };
 })();

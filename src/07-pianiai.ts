@@ -249,6 +249,7 @@ const PianiAI = (() => {
     return h('span', null,
       p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : ' L' + p.livelloIntensita + ' ') : null,
       p.avvisiCopertura && p.avvisiCopertura.length ? h('button.btn.neutro', { 'aria-label': 'Avvisi di copertura del piano', onclick: () => { chiedi('Copertura del piano', [{ testo: 'Ho capito', valore: 'ok' }], p.avvisiCopertura!.join('\n')); } }, '🕳 ' + p.avvisiCopertura.length + ' avvisi') : null,
+      h('button.btn.neutro', { 'aria-label': 'Genera i quiz delle unità del piano', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id })) }, '🧩 Quiz del piano'),
       h('button.btn.neutro', { onclick: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } }, nas ? '▶ Riprendi' : '⏸ Pausa'),
       h('button.btn.neutro', { onclick: async () => {
         const v = p.vincoliAI.livelloIntensita ? { ...p.vincoliAI, livelloIntensita: Pianificatore.livelloEffettivo(p, ymd(new Date())) } : p.vincoliAI;

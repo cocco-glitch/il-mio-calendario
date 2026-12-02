@@ -113,7 +113,12 @@ const CodaQuiz = (() => {
       const id = String(q.id || '').trim(), quantita = Math.floor(Number(q.quantita) || 0);
       if (!id || visti.has(id) || quantita < 1 || quantita > 200) throw new Error('quota microstep della coda non valida');
       visti.add(id);
-      return nuovo(account, sorgente, { ...(base || {}), microstep: id, quantita }, ora, input);
+      // A1: un'unità del piano porta con sé argomento, intervallo di pagine e file: ogni lavoro studia le sue pagine, non tutto il libro
+      const mirato: Record<string, unknown> = {};
+      if (q.argomento) mirato.argomento = String(q.argomento).slice(0, 300);
+      if (q.pagine0 && q.pagine0[0] >= 1 && q.pagine0[1] >= q.pagine0[0]) { mirato.pagineDa = Math.floor(q.pagine0[0]); mirato.pagineA = Math.floor(q.pagine0[1]); }
+      if (q.fileId) mirato.fileId = String(q.fileId); if (q.nomeFile) mirato.fileNome = String(q.nomeFile);
+      return nuovo(account, sorgente, { ...(base || {}), ...mirato, microstep: id, quantita }, ora, input);
     });
   }
   function cambia(l: LavoroQuiz, stato: StatoLavoroQuiz, ora = Date.now()): LavoroQuiz {
