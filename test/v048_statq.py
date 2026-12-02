@@ -16,7 +16,7 @@ def ok(c, m):
 
 with sync_playwright() as p:
     pg = p.chromium.launch().new_page(bypass_csp=True, viewport={'width': 390, 'height': 844}); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
-    pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','esame') } catch (e) {}")   # v0.54: quiz senza passo di certezza (default neuro)
+    pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")   # Blocco 3: correzione immediata nel percorso Allenamento; certezza scelta prima della risposta.
     pg.goto(URL); pg.wait_for_selector('.tabbar')
 
     # --- S2: base 3 (2 giuste), poi offline A +2, B +3, C +1 annullata → 8, non 6 ---
@@ -52,6 +52,7 @@ with sync_playwright() as p:
     pg.wait_for_function("Studio.pkStep().length >= 3")   # v0.58: come gli altri test, si aspetta il caricamento degli step
     pg.evaluate("() => { const t = trovaScheda('C-3.1.1-1'); QuizApp.apri(t.pk, t.m, t.micro, t.s); }")
     pg.wait_for_selector('.qz-domanda', timeout=8000)
+    pg.click('[data-cert="2"]')
     pg.locator('.qz-opz-b').first.click()
     r = pg.evaluate("() => { const s = Stato.tutti('statq').find(x => x.sk === 'C-3.1.1-1'); const d = Privacy.idDispositivo(); return { n: s.n, c: s.c, d, id: s.id }; }")
     ok(r['n'] == 1 and list(r['c'].keys()) == [r['d']] and r['c'][r['d']]['n'] == 1, 'risposta nel contatore di questo dispositivo %s' % r['c'])
@@ -61,6 +62,7 @@ with sync_playwright() as p:
     s = pg.evaluate("id => Stato.prendi(id)", r['id'])
     ok(s['n'] == 0 and s['c'][r['d']]['xn'] == 1 and not s.get('scelte'), 'annullata: n=0, xn=1, scelta tolta (%s)' % s['c'])
     ok(pg.locator('.qz-opz-b:not([disabled])').count() >= 2, 'la domanda si può rispondere di nuovo')
+    pg.click('[data-cert="2"]')
     pg.locator('.qz-opz-b').first.click()
     ok(pg.locator('#avvisi .avviso', has_text='tocca per annullare').count() == 1, 'un solo avviso di annulla alla volta')
     s = pg.evaluate("id => Stato.prendi(id)", r['id'])

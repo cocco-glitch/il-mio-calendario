@@ -15,11 +15,11 @@ type ClassePagina = 'presenza' | 'trattazione' | 'approfondimento' | 'applicazio
 type StatoCoperturaPagine = 'coperto' | 'da_verificare' | 'lacuna';
 interface PaginaTestoIdx { n: number; testo: string; }
 interface LinguaIndice { radice(w: string): string; espandi(parole: string[]): string[]; }
-interface PaginaIdx { n: number; tf: Map<string, number>; len: number; titoli: Set<string>; testo: string; dup?: number; esercizio: boolean; }
+interface PaginaIdx { n: number; tf: Map<string, number>; len: number; titoli: Set<string>; testo: string; dup?: number; esercizio: boolean; indiceAnalitico: boolean; }
 interface IndiceLibro { libro: string; N: number; avgdl: number; df: Map<string, number>; pagine: PaginaIdx[]; per: Map<number, PaginaIdx>; lingua: LinguaIndice; }
 interface RiscontroPagina {
   n: number; classe: ClassePagina; punteggio: number; occorrenze: number; inTitolo: boolean;
-  segnali: { intervallo: boolean; bm25: boolean; verificata: boolean }; estratto: string; motivo: string; duplicati?: number[];
+  segnali: { intervallo: boolean; bm25: boolean; verificata: boolean }; estratto: string; motivo: string; duplicati?: number[]; raccoltaEsercizi?: boolean;
 }
 interface TrattoIdx { da: number; a: number; classe: ClassePagina; }
 interface CoperturaPagine { stato: StatoCoperturaPagine; tau: number; riscontri: RiscontroPagina[]; tratti: TrattoIdx[]; incertezze: string[]; }
@@ -57,7 +57,9 @@ const IndicePagine = (() => {
   /** Radice di un token: i simboli («§…») restano interi, altrimenti ΔG e ΔH finirebbero entrambi in «delta». */
   const rad = (l: LinguaIndice, w: string) => w.charAt(0) === '§' ? w : l.radice(w);
   const RE_ESERCIZIO = /\b(esempio|esercizio|esercizi|problema|problemi|esercitazione|soluzione)\b/i;
+  const RE_RACCOLTA = /^\s*(?:\d+(?:\.\d+)*[.)]?\s+)?(?:esercizi|problemi|esercitazione|soluzioni)\b/i;
   const RE_FORMULA = /\d+(?:[.,]\d+)?\s*(?:[=×x·*/+−-]\s*\d|(?:m|s|kg|mol|j|n|pa|k|l|g|v|a|w)\b)/i;
+  const RE_INDICE_ANALITICO = /^\s*(?:(?:[a-z]+[- ]?)?\d+\s+)?indice\s+(?:analitico|dei nomi|delle materie)(?:[ \t]{2,}|\r?\n|\s*$)/i;
 
   /** Titoli probabili di una pagina: righe brevi, senza punto finale, numerate o in maiuscolo iniziale. */
   function titoliDa(testo: string): string[] {
@@ -75,7 +77,8 @@ const IndicePagine = (() => {
       for (const w of parole(p.testo)) { const r = rad(lingua, w); tf.set(r, (tf.get(r) || 0) + 1); }
       for (const t of titoliDa(p.testo)) for (const w of parole(t)) titoli.add(rad(lingua, w));
       const len = Array.from(tf.values()).reduce((a, b) => a + b, 0);
-      const pi: PaginaIdx = { n: p.n, tf, len, titoli, testo: p.testo, esercizio: RE_ESERCIZIO.test(p.testo) || RE_FORMULA.test(p.testo) };
+      const pi: PaginaIdx = { n: p.n, tf, len, titoli, testo: p.testo, esercizio: RE_ESERCIZIO.test(p.testo) || RE_FORMULA.test(p.testo),
+        indiceAnalitico: RE_INDICE_ANALITICO.test(p.testo) };
       if (prima !== undefined) pi.dup = prima;                                   // stessa pagina in due PDF: indicizzata una volta
       else { if (f) visti.set(f, p.n); for (const r of tf.keys()) df.set(r, (df.get(r) || 0) + 1); somma += len; }
       out.push(pi); per.set(p.n, pi);
@@ -119,7 +122,7 @@ const IndicePagine = (() => {
     const ver = new Set(o.verificate || []), inc = new Set(o.incluse || []), esc = new Set(o.escluse || []), iv = o.intervallo;
     const dentro = (n: number) => !!iv && n >= iv[0] && n <= iv[1];
     const calc = ind.pagine.filter(p => p.dup === undefined).map(p => ({ p, ...bm25(ind, p, q) }));
-    const tau = o.tau != null ? o.tau : soglia(calc.map(x => x.s));
+    const tau = o.tau != null ? o.tau : soglia(calc.filter(x => !x.p.indiceAnalitico).map(x => x.s));
     const incertezze: string[] = [];
     if (!radiciTermini.length) incertezze.push('nessun termine utile nella richiesta');
     if (!iv) incertezze.push("manca l'intervallo dell'indice: un segnale su tre non è disponibile");
@@ -128,6 +131,10 @@ const IndicePagine = (() => {
     for (const x of calc) {
       const manuale = inc.has(x.p.n);
       if (esc.has(x.p.n)) continue;
+      if (x.p.indiceAnalitico && !manuale && !ver.has(x.p.n)) {
+        if (x.occ) riscontri.push(riscontro(x, 'richiamo', 0, dentro, ver, 'voce dell’indice analitico', dup.get(x.p.n)));
+        continue;
+      }
       if (!x.occ && !manuale) { if (dentro(x.p.n)) riscontri.push(riscontro(x, 'fuori_programma', tau, dentro, ver, 'nell\'intervallo ma senza i termini del microstep (da controllare, non cancellata)')); continue; }
       const tratta = manuale || (tau > 0 && x.s >= tau && (x.inTitolo || x.occ >= 3));
       const classe: ClassePagina = !tratta ? (iv && !dentro(x.p.n) ? 'richiamo' : 'presenza') : x.p.esercizio ? 'applicazione' : 'trattazione';
@@ -139,7 +146,7 @@ const IndicePagine = (() => {
     const fortiDi = () => new Set(riscontri.filter(r => r.classe === 'trattazione' || r.classe === 'applicazione').map(r => r.n));
     for (let giro = 0; giro < VICINI; giro++) {
       const f = fortiDi();
-      riscontri = riscontri.map(r => (r.classe === 'presenza' || (r.classe === 'richiamo' && !iv)) && (f.has(r.n - 1) || f.has(r.n + 1))
+      riscontri = riscontri.map(r => (r.classe === 'presenza' || (r.classe === 'richiamo' && !iv && !ind.per.get(r.n)?.indiceAnalitico)) && (f.has(r.n - 1) || f.has(r.n + 1))
         ? { ...r, classe: (ind.per.get(r.n)!.esercizio ? 'applicazione' : 'trattazione') as ClassePagina, motivo: r.motivo + '; accanto a una trattazione' } : r);
     }
     // tratti: pagine contigue di trattazione/applicazione; ≥ 3 pagine → approfondimento
@@ -162,6 +169,7 @@ const IndicePagine = (() => {
       const r: RiscontroPagina = { n: x.p.n, classe, punteggio: x.s, occorrenze: x.occ, inTitolo: x.inTitolo,
         segnali: { intervallo: inIv(x.p.n), bm25: t > 0 && x.s >= t, verificata: v.has(x.p.n) }, estratto: estratto(x.p.testo, radiciTermini), motivo };
       if (duplicati && duplicati.length) r.duplicati = duplicati;
+      if (!inc.has(r.n) && !v.has(r.n) && RE_RACCOLTA.test(x.p.testo)) r.raccoltaEsercizi = true;
       return r;
     }
   }

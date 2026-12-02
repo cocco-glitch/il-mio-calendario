@@ -27,9 +27,21 @@ function caricaChunk(file: string, pronto: () => boolean): Promise<void> {
   }));
 }
 function caricaMotoreStudio(): Promise<void> { return caricaChunk('motore-studio.js', () => typeof StudiaOraUI !== 'undefined'); }
+function caricaFontiStudio(): Promise<void> { return caricaChunk('fonti-studio.js', () => typeof FontiStudioUI !== 'undefined'); }
+/** A108: apre la pagina citata da una domanda (un solo libro corrispondente, stessa versione) senza che il motore usi la creazione. */
+async function apriPaginaCitata(pk: Parameters<typeof FontiStudioUI.apri>[0], m: Parameters<typeof FontiStudioUI.apri>[1], micro: Parameters<typeof FontiStudioUI.apri>[2], sc: Parameters<typeof FontiStudioUI.apri>[3], r: SourceRefN): Promise<void> {
+  await caricaFontiStudio();
+  const l = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (l.id === r.libro || l.nome.trim().toLowerCase() === r.libro?.trim().toLowerCase()));
+  if (l.length !== 1) throw Error('Identifica un solo libro corrispondente alla citazione.');
+  FontiStudio.paginaCitata(l[0], r); FontiStudioUI.apri(pk, m, micro, sc, { libro: l[0].id, citazione: r });
+}
+function caricaFontiDrive():Promise<void>{return caricaChunk('fonti-drive.js',()=>typeof FontiStudioDrive!=='undefined');}
+function caricaStudioVerifica():Promise<void>{return caricaChunk('studio-verifica.js',()=>typeof StudioVerificaUI!=='undefined');}
+function caricaControlliSessione(): Promise<void> { return caricaChunk('sessione-studio.js', () => typeof SessioneStudioUI !== 'undefined'); }
+function conFontiStudio(fn: () => void): void { caricaFontiStudio().then(fn, (e: Error) => avviso('Fonti non disponibili: ' + e.message, 6000)); }
 /** v0.61: attendibile (ImportaDrive.apri usa il Validatore unico che sta lì). Carica prima il motore (IndicePagine). */
 function caricaStrumentiQuiz(): Promise<void> {
-  return caricaMotoreStudio().then(() => caricaChunk('strumenti-quiz.js', () => typeof StrumentiQuiz !== 'undefined'));
+  return Promise.all([caricaMotoreStudio(), caricaFontiStudio()]).then(() => caricaChunk('strumenti-quiz.js', () => typeof StrumentiQuiz !== 'undefined'));
 }
 function conStrumentiQuiz(fn: () => void): void {
   caricaStrumentiQuiz().then(fn, (e: Error) => avviso('⚠️ Strumenti quiz non disponibili: ' + e.message, 6000));

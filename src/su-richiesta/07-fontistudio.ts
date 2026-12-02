@@ -1,0 +1,108 @@
+// Percorso delle fonti: risoluzione spiegabile, separata dalla conferma delle pagine e dalla padronanza.
+interface RichiestaFonteStudio { chiave: string; titolo: string; sinonimi?: string[]; }
+interface IntervalloFonteStudio { file: string; da: number; a: number; }
+interface LetturaFonteStudio { firma: string; ultima: { file: string; pagina: number }; lette: string[]; segnalibri: string[]; chiave?: string; quando?: number; }
+interface PaginaRecenteStudio { chiave: string; titolo: string; file: string; pagina: number; quando: number; }
+interface RisoluzioneFonteStudio {
+  stato: 'da_confermare' | 'confermato' | 'conflitto' | 'mancante';
+  voci: number[]; intervalli: IntervalloFonteStudio[]; motivi: string[];
+}
+const FontiStudio = (() => {
+  const slugLibro = (x: string) => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const idLibro = (materia: string, nome: string) => 'lib-' + slugLibro(materia) + '-' + slugLibro(nome);
+  function intervalli(testo: string, file: string): IntervalloFonteStudio[] {
+    const out = testo.split(/[,;\n]+/).filter(x => x.trim()).map(x => {
+      const m = /^\s*(\d+)\s*(?:[-–]\s*(\d+))?\s*$/.exec(x);
+      if (!m) throw new Error('Usa pagine PDF come 5-8, 12-14.');
+      const da = Number(m[1]), a = Number(m[2] || m[1]);
+      if (!Number.isSafeInteger(da) || !Number.isSafeInteger(a) || da < 1 || a < da) throw new Error('Controlla l’ordine delle pagine.');
+      return {file,da,a};
+    }).sort((a,b) => a.da-b.da);
+    const uniti: IntervalloFonteStudio[] = [];
+    for (const x of out) { const p = uniti[uniti.length-1]; if (p && x.da <= p.a+1) p.a = Math.max(p.a,x.a); else uniti.push({...x}); }
+    return uniti;
+  }
+  const titolo = (s: string) => s.replace(/^\s*\d+(?:\.\d+)*\s*[.:–-]?\s*/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  function firma(l: LibroRec, intervalli: IntervalloFonteStudio[]): string {
+    return JSON.stringify(intervalli.map(v => {
+      const p = l.pdf.find(p => p.nome === v.file);
+      return [v.file, p?.id || '', p?.versione || '', v.da, v.a];
+    }));
+  }
+  function validaIntervalli(l: LibroRec, intervalli: IntervalloFonteStudio[]): void {
+    if (!intervalli.length) throw new Error('Indica almeno un intervallo.');
+    for (const v of intervalli) {
+      const fs = l.pdf.filter(f => f.nome === v.file), p = fs[0];
+      if (fs.length !== 1 || !p.versione) throw new Error('Identifica il PDF e la sua versione prima di confermare le pagine.');
+      if (!Number.isInteger(v.da) || !Number.isInteger(v.a) || v.da < 1 || v.a < v.da || p.pagine && v.a > p.pagine) throw new Error('Intervallo fuori dalle pagine del PDF.');
+    }
+  }
+  function conferma(l: LibroRec, chiave: string, intervalli: IntervalloFonteStudio[], quando: number): LibroRec {
+    validaIntervalli(l, intervalli);
+    const copia = normalizza(intervalli);
+    return {...l, risoluzioniStudio: {...l.risoluzioniStudio, [chiave]: {intervalli: copia, firma: firma(l,copia), quando}}};
+  }
+  function normalizza(lista:IntervalloFonteStudio[]):IntervalloFonteStudio[] {
+    const per=new Map<string,IntervalloFonteStudio[]>();
+    for(const v of lista)per.set(v.file,[...per.get(v.file) || [],v]);
+    return Array.from(per,([file,voci])=>intervalli(voci.map(v=>v.da+'-'+v.a).join(','),file)).flat();
+  }
+  function risolvi(l: LibroRec, r: RichiestaFonteStudio): RisoluzioneFonteStudio {
+    const mano = l.risoluzioniStudio?.[r.chiave];
+    if (mano) {
+      let valida = mano.firma === firma(l, mano.intervalli);
+      try { validaIntervalli(l, mano.intervalli); } catch (_) { valida = false; }
+      return {stato:valida ? 'confermato' : 'conflitto',voci:[],intervalli:mano.intervalli.map(v => ({...v})),
+        motivi:[valida ? 'pagine confermate da te per questa versione del PDF' : 'PDF cambiato o non disponibile: riconferma le pagine; la correzione precedente è conservata']};
+    }
+    const nomi = [r.titolo, ...r.sinonimi || []].map(titolo).filter(Boolean);
+    const voci = (l.indice || []).flatMap((v, i) => nomi.includes(titolo(v.capitolo)) ? [i] : []);
+    const out: RisoluzioneFonteStudio = { stato: 'mancante', voci, intervalli: [], motivi: [] };
+    if (!voci.length) { out.motivi.push('nessun titolo corrispondente nell’indice: scegli il capitolo o indica le pagine'); return out; }
+    if (voci.length !== 1) { out.stato = 'conflitto'; out.motivi.push('più voci dell’indice hanno lo stesso titolo: scegli quella corretta'); return out; }
+    return daIndice(l,voci[0]);
+  }
+  function daIndice(l:LibroRec,i:number):RisoluzioneFonteStudio {
+    const voce=l.indice?.[i];
+    const out:RisoluzioneFonteStudio={stato:voce?'da_confermare':'mancante',voci:voce?[i]:[],intervalli:[],motivi:[]};
+    if(!voce){out.motivi.push('Voce dell’indice non disponibile.');return out;}
+    out.motivi.push('titolo esatto nell’indice');
+    const codice = (/^\s*(\d+(?:\.\d+)*)/.exec(voce.capitolo) || ['', ''])[1];
+    const p = MappaPagine.dallIndice(l.indice!, l.mappa, codice);
+    if (!p || p.pdfDa === null || p.pdfA === null) { out.motivi.push('confini PDF incompleti: conferma la mappa e la fine del capitolo'); return out; }
+    const seg = l.pdf.map(f => ({...f, base:(f.segmentoDa || 1)-1})).sort((a,b) => a.base-b.base);
+    seg.forEach((f,i) => {
+      const da = Math.max(p.pdfDa!,f.base+1), a = Math.min(p.pdfA!,seg[i+1]?.base ?? p.pdfA!);
+      if (da <= a) out.intervalli.push({file:f.nome,da:da-f.base,a:a-f.base});
+    });
+    if (!out.intervalli.length) out.motivi.push('nessun segmento PDF per l’intervallo');
+    return out;
+  }
+  function paginaCitata(l:LibroRec,r:SourceRefN):{file:string;pagina:number} {
+    if(!r.libro || (r.libro!==l.id && slugLibro(r.libro)!==slugLibro(l.nome)))throw Error('Il libro citato non corrisponde al manuale selezionato.');
+    const fs=l.pdf.filter(f=>!r.file || f.nome===r.file),f=fs[0];
+    if(fs.length!==1 || !f.id || !f.versione)throw Error('Identifica il file PDF della citazione.');
+    if(!r.versione)throw Error('Citazione senza versione: verifica l’edizione e le pagine nel libro; nessun salto automatico.');
+    if(r.versione!==f.versione)throw Error('La citazione appartiene a un’altra versione del PDF.');
+    const t=(r.pagina || '').trim();
+    if(!/^(?:[1-9]\d*|[ivxlcdm]+)$/i.test(t))throw Error('La citazione non indica una singola pagina precisa.');
+    if(r.numerazione!=='pdf' && l.mappa?.affidabilita!=='esatta')throw Error('Conferma la mappa delle pagine stampate prima del salto.');
+    const assoluta=r.numerazione==='pdf'?Number(t):MappaPagine.aPdf(l.mappa,t);
+    const pagina=assoluta===null?NaN:assoluta-(r.numerazione==='pdf'?0:(f.segmentoDa || 1)-1);
+    if(!Number.isSafeInteger(pagina) || pagina<1 || !f.pagine || pagina>f.pagine)throw Error('La pagina citata è fuori dal PDF identificato.');
+    return {file:f.nome,pagina};
+  }
+  /** A104: domande che citano ogni pagina PDF; «verificate» solo con attestazione manuale sulla stessa pagina. */
+  function copertura(l:LibroRec,domande:DomB[]):Record<string,{citate:number;verificate:number}> {
+    const out:Record<string,{citate:number;verificate:number}>={};
+    for(const q of domande){
+      let p:{file:string;pagina:number};if(!q.sourceRef)continue;try{p=paginaCitata(l,q.sourceRef);}catch(_){continue;}
+      const x=out[p.file+'#'+p.pagina]||={citate:0,verificate:0},f=q.verificaStudio?.fonte;x.citate++;
+      if(f?.file===p.file && f.versione===l.pdf.find(y=>y.nome===p.file)?.versione && f.pagina===p.pagina)x.verificate++;
+    }
+    return out;
+  }
+  /** A106: ultime pagine aperte nel libro, una voce per pagina, più recente prima. */
+  const recenti=(l:LibroRec,v:PaginaRecenteStudio,max=6):PaginaRecenteStudio[]=>[v,...(l.pagineRecenti || []).filter((x:PaginaRecenteStudio)=>x.file!==v.file || x.pagina!==v.pagina)].slice(0,max);
+  return { risolvi, daIndice, conferma, firma, idLibro, intervalli, normalizza, paginaCitata, copertura, recenti };
+})();

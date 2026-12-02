@@ -135,6 +135,7 @@ function vistaOggi(): HTMLElement {
   const vuotoTotale = senzaCorsi && !Studio.pkPiani().length && !CodaRipasso.conta()
     && !['evento', 'task', 'nota', 'appunto', 'mazzo'].some(t => Stato.tutti<Rec>(t).some(r => !r.deleted));
   if (vuotoTotale) return h('div.pagina', null,
+    quizDaRiprendere(),
     h('div.oggi-testa', null, maiuscola(fmt(g, { weekday: 'long', day: 'numeric', month: 'long' }))),
     campoRapido(),
     iniziaIn3Passi(),
@@ -143,6 +144,7 @@ function vistaOggi(): HTMLElement {
     occDomani.length ? scheda('Domani', occDomani.map(o => rigaOcc(o, domani))) : null);
 
   return h('div.pagina', null,
+    quizDaRiprendere(),
     h('div.oggi-testa', null, maiuscola(fmt(g, { weekday: 'long', day: 'numeric', month: 'long' }))),
     rigaEsami(),   // redesign blocco 4: al posto del banner «Modalità esame» e dei riquadri degli esami (bannerModoEsame e widgetEsami sono in su-richiesta/07-conservati.ts)
     campoRapido(),
@@ -429,13 +431,14 @@ function vistaCerca(): HTMLElement {
   function aggiorna(): void {
     svuota(ris);
     const q = norm(UI.q.trim());
-    if (q.length < 2) { ris.appendChild(vuoto('Scrivi almeno 2 lettere: cerco in eventi, promemoria, note e impostazioni.')); return; }
+    if (q.length < 2) { ris.appendChild(vuoto('Scrivi almeno 2 lettere: cerco in eventi, promemoria, note, impostazioni, step, appunti, concetti e domande.')); return; }
     const ev = Stato.tutti<Evento>('evento').filter(e => norm(e.titolo + ' ' + (e.luogo || '') + ' ' + (e.note || '')).includes(q)).sort((a, b) => a.inizio < b.inizio ? 1 : -1);
     const tk = Stato.tutti<Task>('task').filter(t => norm(t.titolo + ' ' + (t.note || '')).includes(q));
     const nt = Stato.tutti<Nota>('nota').filter(n => norm(n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q));
     if (ev.length) ris.appendChild(scheda('Eventi · ' + ev.length, ev.slice(0, 50).map(e => h('button.voce-lista', { onclick: () => apriEvento(e) },
       h('span.barra', { style: { background: coloreEvento(e) } }),
       h('span.voce-corpo', null, h('span.voce-titolo', null, e.titolo), h('span.voce-sotto', null, fmt(daDt(e.inizio), { day: 'numeric', month: 'short', year: 'numeric' }), e.rrule ? ' · ' + testoRicorrenza(e.rrule) : ''))))));
+    void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => { const x = Preparazione.cerca(q); if (x && ris.isConnected && norm(UI.q.trim()) === q) ris.prepend(x); });
     if (tk.length) ris.appendChild(scheda('Promemoria · ' + tk.length, tk.slice(0, 50).map(rigaTask)));
     if (nt.length) ris.appendChild(scheda('Note · ' + nt.length, nt.slice(0, 50).map(n => h('button.voce-lista', { onclick: () => apriNota(n) },
       h('span.voce-corpo', null, h('span.voce-titolo', null, n.titolo || '(senza titolo)'), h('span.voce-sotto', null, n.testo.slice(0, 80)))))));

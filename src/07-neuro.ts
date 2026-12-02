@@ -20,7 +20,7 @@ type BloomN = 1 | 2 | 3 | 4;
 type TipoDistr = 'misconception' | 'inversione_causa' | 'confusione_termine' | 'caso_limite' | 'plausibile_generico';
 type Certezza = 1 | 2 | 3;
 interface TentativoN { ts: string; corretto: boolean; livelloCertezza: Certezza; tempoRispostaMs: number; }
-interface SourceRefN { libro?: string; capitolo?: string; pagina?: string; stepId?: string; }
+interface SourceRefN { libro?: string; capitolo?: string; pagina?: string; stepId?: string; file?: string; versione?: string; numerazione?: 'stampata' | 'pdf'; }
 /** Stato di ripasso della singola domanda (dentro il record 'statq', campo facoltativo `neuro`). */
 interface SrsN { iv: number; ease: number; due: string; reps: number; tag?: string[]; daConsolidare?: boolean; ultimoCaso?: CasoN;
   d?: number; s?: number; ultimo?: string; }   // blocco 3: stato FSRS (facoltativo: i record SM-2 si migrano alla prima risposta)
@@ -61,7 +61,9 @@ const Neuro = (() => {
     } else delete o.distractorTypes;
     if (o.confidenceLog !== undefined) { const l = pulisciLog(o.confidenceLog); if (l.length) o.confidenceLog = l; else delete o.confidenceLog; }
     if (o.sourceRef && typeof o.sourceRef === 'object') {
-      const s: SourceRefN = {}; for (const k of ['libro', 'capitolo', 'pagina', 'stepId'] as const) if (str(o.sourceRef[k])) s[k] = str(o.sourceRef[k]);
+      const s: SourceRefN = {}; for (const k of ['libro', 'capitolo', 'pagina', 'stepId', 'file', 'versione'] as const) if (str(o.sourceRef[k])) s[k] = str(o.sourceRef[k]);
+      const n = o.sourceRef.numerazione;
+      if (n === 'pdf' || n === 'stampata') s.numerazione = n;
       if (Object.keys(s).length) o.sourceRef = s; else delete o.sourceRef;
     } else delete o.sourceRef;
     for (const k of ['subtopic', 'stepId', 'spiegazione']) if (o[k] !== undefined && !str(o[k])) delete o[k];

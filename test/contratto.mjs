@@ -117,6 +117,22 @@ t('validazione per domanda: formato, fonte e didattica producono pronta; il dupl
   const a = CQQ.validaDomande([prontaQ()], PAG_Q), b = CQQ.validaDomande([{ ...prontaQ('nuova'), domanda: '  QUALE componente forma il doppio strato della membrana cellulare?  ' }], PAG_Q, [prontaQ()]);
   vero(a[0].stato === 'pronta' && JSON.stringify(a[0].pagine) === '[7]', JSON.stringify(a[0].motivi)); eq(b[0].stato, 'da_correggere'); vero(b[0].motivi.some(x => /Deduplica/.test(x)), b[0].motivi.join('; '));
 });
+t('percorso lettura: validazione locale non promuove la revisione scientifica né avvia correzioni inutili',()=>{
+  const esiti=CQQ.validaDomande([prontaQ()],PAG_Q),prima=JSON.stringify(esiti);
+  const stretti=CQQ.perStudio(esiti,true);eq(stretti[0].stato,'da_rivedere');eq(stretti[0].tentativi,0);
+  vero(stretti[0].motivi.some(m=>/scientifica/.test(m)));eq(JSON.stringify(esiti),prima);
+  eq(CQQ.perStudio(esiti,false)[0].stato,'pronta');
+});
+
+t('opzioni numeriche distinte: 2 non è contenuto semanticamente in 42',()=>{
+  for(const opzioni of [['2','4','40','42'],['-2','-42','4','40'],['2.5','12.5','4','40'],['2,5','12,5','4','40']]){
+    const q={...prontaQ(),opzioni};
+    vero(!V.valida([q]).qualita.some(p=>p.sev==='err' && /contenuto in un distrattore/.test(p.msg)),JSON.stringify(opzioni));
+  }
+  const q={...prontaQ(),opzioni:['Fosfolipidi','Fosfolipidi e proteine','DNA','Cellulosa']};
+  vero(V.valida([q]).qualita.some(p=>p.sev==='err' && /contenuto in un distrattore/.test(p.msg)),'inclusione testuale ancora bloccata');
+  vero(V.valida([{...prontaQ(),opzioni:['2','2','4','42']}]).qualita.some(p=>p.sev==='err' && /duplicate/.test(p.msg)),'duplicati numerici ancora bloccati');
+});
 t('validazione del pacchetto resta separata e solo le pronte contano nella copertura', () => {
   const r = CQQ.rapporto([prontaQ()], [{ id: 'x', domanda: { ...prontaQ('x'), fonte: '' }, stato: 'da_rivedere', tentativi: 3, motivi: ['Fonte'], pagine: [] }], 99);
   eq([r.pronte, r.daCorreggere, r.daRivedere, r.aggiornatoIl], [1, 0, 1, 99]); vero(!r.problemiPacchetto.some(x => /domande invece di 18/.test(x)), r.problemiPacchetto.join('; '));
@@ -127,6 +143,14 @@ t('correzione fonte reale: alias explanation e solo sourceRef aggiornano la copp
   const risposta = [{ id: q.id, sourceRef: 'Pagina 7', explanation: prontaQ().spiegazione }];
   const e = CQQ.applicaCorrezioni([rev], risposta, PAG_Q, []);
   eq([e[0].domanda.fonte, e[0].domanda.sourceRef, e[0].stato], ['Pagina 7', 'Pagina 7', 'pronta']);
+});
+
+t('correzioni del percorso lettura: nessun riallineamento implicito della fonte',()=>{
+  const q={...prontaQ('fonte-stretta'),fonte:'Pagina 999',sourceRef:'Pagina 999',spiegazione:prontaQ().spiegazione.replace('p. 7','p. 999')};
+  const rev={id:q.id,domanda:q,stato:'da_correggere',tentativi:0,motivi:['Fonte: manca una pagina presente nel micro-batch'],pagine:[7]};
+  const e=CQQ.applicaCorrezioni([rev],[],PAG_Q,[],false)[0];
+  eq([e.domanda.fonte,e.domanda.sourceRef,e.stato],['Pagina 999','Pagina 999','da_correggere']);
+  vero(e.motivi.some(m=>/Fonte: manca/.test(m)));
 });
 t('fonte locale: pagina inesistente riallineata dal testo e bias singolo non consuma correzioni AI', () => {
   const q = { ...prontaQ('fonte-locale'), fonte: 'Pagina 999', sourceRef: 'Pagina 999',

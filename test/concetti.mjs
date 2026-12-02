@@ -179,6 +179,9 @@ t('microstep = concetto più debole; un concetto non verificato impedisce «cons
     const sl = C.matrice('C-1', 'R', 'reazione chimica, trasformazione fisica', [D('s1', 'reazione chimica', 'Slide UD3.1, slide 3'), D('s2', 'reazione chimica 2', 'Slide UD3.1, slide 5')], [], '2026-11-21', L);
     eq(sl[0].pagine, ['Slide UD3.1 slide 3, 5']);
   });
+  t('A108: ogni riga della matrice conserva le domande assegnate, per aprire la pagina da cui derivano', () => {
+    eq(M.map(x => x.ids), [['g1', 'g2', 'g3'], ['k1'], [], [], ['f1'], ['x1']]);
+  });
   t('matrice: buco più urgente — senza domande, poche (< 3 = MIN_AFFIDABILE), debole, non verificato; il ripiego non è un buco', () => {
     eq(M.map(x => x.buco), ['debole', 'poche_domande', 'senza_domande', 'senza_domande', 'poche_domande', null]);
     eq(r('glicolisi').p.stato, 'da_consolidare', 'verificato in un solo giorno');
@@ -186,6 +189,19 @@ t('microstep = concetto più debole; un concetto non verificato impedisce «cons
     eq(tre.map(x => [x.etichetta, x.buco]), [['ciclo di Krebs', 'debole'], ['glicolisi', 'non_verificato']]);
   });
 }
+
+t('ricerca contestuale: le voci dell’indice analitico restano rinvii anche accanto a una trattazione', () => {
+  const I = sb.IndicePagine;
+  const i = I.costruisci('BIO', [
+    { n: 9, testo: 'Il potenziale elettrico varia lungo la membrana; il potenziale cambia quando varia la conduttanza. Il potenziale a riposo è misurabile.' },
+    { n: 10, testo: 'I-16  Indice analitico\nPotenziale elettrico, 9; potenziale di membrana, 18; potenziale di riposo, 21.' },
+  ], L);
+  const ricerca = I.copertura(i, ['potenziale elettrico']);
+  eq(ricerca.riscontri.find(p => p.n === 9).classe, 'trattazione');
+  const indice = ricerca.riscontri.find(p => p.n === 10);
+  eq(indice.classe, 'richiamo'); eq(indice.segnali.bm25, false);
+  eq(I.copertura(i, ['potenziale'], { incluse: [10] }).riscontri.find(p => p.n === 10).classe, 'trattazione');
+});
 
 // ---------- banca reale (pilota): copertura dell'assegnazione ----------
 t('pilota: sulla banca BIO/CHI/FIS almeno il 60% delle domande riceve un concetto (soglia di utilità dell\'audit)', () => {
@@ -297,7 +313,7 @@ t('S9 agganci: coda «concetti» (app.js), voce «concetti» in Studia ora, sett
   vero(/m\.due <= g && m\.ultimo/.test(co) && /!m\.ripiego/.test(co), 'solo scaduti e mai il ripiego');
   vero(/if \(v\.tipo === 'concetti' && v\.id\) \{ VerificaConcetti\.avvia\(v\.id, v\.con \|\| \[\]\)/.test(so), 'eseguiVoce');
   vero(/\/\^FINALE-\|~FIN~\/\.test\(x\.v\.k\)/.test(so) && /d >= 1 && d <= 7/.test(so) && /VerificaConcetti\.perFinale\(/.test(so), 'settimana finale: voce del piano o esame tra 1 e 7 giorni');
-  vero(/if \(gen && !prova && info && info\.verifica\) \{ r\.verifica = true;/.test(qa) && /if \(d\.verifica\) \{/.test(ca), 'QuizApp → Cattura con verifica');
+  vero(/const diagnostica=prova \|\| !!info\?\.diagnostica;/.test(qa) && /if \(gen && !diagnostica && info && info\.verifica\) \{ r\.verifica = true;/.test(qa) && /if \(d\.verifica\) \{/.test(ca), 'QuizApp → Cattura con verifica; prove e diagnostiche escluse');
   vero(/'07-verificaconcetti\.js'\]/.test(fs.readFileSync(path.join(SRC, '..', 'build.mjs'), 'utf8')), 'nel chunk del motore');
 });
 
@@ -339,7 +355,7 @@ t('fase 9 dividi: il risultato misto si divide per scheda (punteggio, sbagliate,
 t('fase 9/12 agganci: QuizApp passa il risultato a `fine` (non a Cattura), `ferma` chiude a tempo, Cattura muta, niente «Consolida» nel misto, ingresso dalla padronanza, voci SIM/REV, chunk', () => {
   const qa = leggi('07-quizapp.ts'), ca = leggi('07-cattura.ts'), fu = leggi('su-richiesta/07-finequizui.ts'), pu = leggi('su-richiesta/07-padronanzaui.ts'), st = leggi('07-studio.ts'), cq = leggi('su-richiesta/07-componiquiz.ts');
   vero(/if \(info\.fine\) info\.fine\(r\); else Cattura\.salva\(s\.id, r\);/.test(qa), 'fine al posto di Cattura.salva');
-  vero(/if \(info && info\.ferma\) info\.ferma\(\(\) => \{ if \(!finito\) \{ finito = true; disegnaQ\(\); \} \}\);/.test(qa), 'ferma');
+  vero(/if \(info && info\.ferma\) info\.ferma\(\(\) => \{ if \(!finito\) consegna\(\); \}\);/.test(qa), 'ferma valuta le risposte differite prima del risultato');
   vero(/Editor\.apri\(x\.d, x\.d\.sk \|\| s\.id,/.test(qa), 'l\'editor modifica la domanda nella SUA scheda');
   vero(/muto\?: boolean\): \(\) => void \{/.test(ca) && /if \(!muto\) avviso\(testo/.test(ca), 'Cattura muta: un solo avviso per tutte le schede');
   vero(/r\.dettagli && !r\.misto \? document\.querySelector\('\.qz-carta'\)/.test(fu), 'niente riquadro di una sola scheda nel misto');

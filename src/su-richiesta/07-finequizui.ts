@@ -7,8 +7,9 @@
 // memoria per concetto, annullabile col toast) e l'unione delle carte per concetto (aggiornamenti annullabili anche loro).
 
 const FineQuizUI = (() => {
-  function pref(): PrefFine {
-    const p = StudiaOra.prefGlobali();
+  function pref(tentativo?: string): PrefFine {
+    const sessione = tentativo && Stato.tutti<SessioneRec>('sessioneora').find(s => s.voci.some(v => v.quizSessione === tentativo));
+    const p = sessione && sessione.pref || StudiaOra.prefGlobali();
     return { carte: p.carte, appunti: p.appunti, suggerisci: (imp() as Impostazioni).suggerisciAppunti !== false, carteAuto: StudiaOra.carteAuto() };
   }
   const mazzoDi = (id: string) => Carte.mazzoErrori(id);
@@ -34,7 +35,7 @@ const FineQuizUI = (() => {
   /** Padronanza: un passo FSRS per concetto toccato (lettura e appunti non passano mai di qui). Restituisce l'annulla e gli stati. */
   function padronanza(id: string, det: EsitoQ[], nEt = 0): { annulla: () => void; stati: PadronanzaCon[] } {
     const giorno = ymd(new Date()), per = new Map<string, { con: NonNullable<EsitoQ['con']>; es: EsitoCon[] }>();
-    for (const e of det) { if (!e.con) continue; const g = per.get(e.con.chiave) || { con: e.con, es: [] }; g.es.push({ ok: e.ok, caso: e.caso }); per.set(e.con.chiave, g); }
+    for (const e of det) { if (!e.con || e.consultataFonte) continue; const g = per.get(e.con.chiave) || { con: e.con, es: [] }; g.es.push({ ok: e.ok, caso: e.caso }); per.set(e.con.chiave, g); }
     const prima: [string, MemoriaCon | undefined][] = [], stati: PadronanzaCon[] = [];
     for (const [ch, g] of per) {
       const idM = 'mem-con-' + Carte.hash(ch), m0 = Stato.prendi<MemoriaCon>(idM), vivo = m0 && !m0.deleted ? m0 : undefined;
@@ -50,7 +51,7 @@ const FineQuizUI = (() => {
     for (const c of p.candidati) {
       if (!c.chiave) continue;
       const x = cartaDi(idM, c.q, c); if (!x) continue;
-      const nuova = FineQuiz.unisci(x, c, Carte.hash); if (!nuova) continue;
+      const nuova = FineQuiz.unisci(x, c, Carte.hash, id); if (!nuova) continue;
       prima.push(JSON.parse(JSON.stringify(x))); Stato.salva(nuova, true);
     }
     return () => { for (const c of prima) Stato.salva(c, true); };
@@ -63,12 +64,13 @@ const FineQuizUI = (() => {
     return h('p.tenue.piccolo.qz-concetti', null, '🧩 Concetti verificati (' + veri.length + '): ' + ord.filter(s => n.get(s)).map(s => n.get(s) + ' ' + Concetti.NOMI[s]).join(' · ')
       + (senza ? ' · ' + senza + (senza === 1 ? ' domanda senza concetto distinto' : ' domande senza concetto distinto') : ''));
   }
-  function apriNota(id: string, r: RisultatoQuiz): void {
-    const t = trovaScheda(id), giorno = ymd(new Date()), idA = 'ap-q-' + Carte.hash(id + '|' + giorno);
+  // fase 8: un appunto per modello (Cornell mantiene l'id storico); se esiste si riapre, mai riscritto
+  function apriNota(id: string, r: RisultatoQuiz, m: keyof typeof FineQuiz.MODELLI_NOTA = 'cornell'): void {
+    const t = trovaScheda(id), giorno = ymd(new Date()), idA = 'ap-q-' + Carte.hash(id + '|' + giorno + (m === 'cornell' ? '' : '|' + m));
     let a = Stato.prendi<Appunto>(idA);
     if (!a || a.deleted) {
-      a = Appunti.nuovo({ id: idA, titolo: 'Dopo il quiz · ' + (t ? Studio.etichetta(t.k) + ' ' + t.micro + ' · ' + t.s.titolo : 'quiz'), testo: FineQuiz.cornell(dettagliDi(r, id)),
-        origine: { tipo: 'quiz', scheda: id, concetti: [...new Set(dettagliDi(r, id).filter(e => e.con && !e.con.ripiego && (!e.ok || e.caso === 'lucky_guess')).map(e => e.con!.etichetta))] }, ...(t ? { sub: t.k, micro: t.micro, subMano: 1 as const } : {}) });
+      a = Appunti.nuovo({ id: idA, titolo: 'Dopo il quiz' + (m === 'cornell' ? '' : ' (' + FineQuiz.MODELLI_NOTA[m] + ')') + ' · ' + (t ? Studio.etichetta(t.k) + ' ' + t.micro + ' · ' + t.s.titolo : 'quiz'), testo: FineQuiz.nota(m, dettagliDi(r, id)),
+        origine: { tipo: 'quiz', scheda: id, ...(m === 'cornell' ? {} : { modello: m }), concetti: [...new Set(dettagliDi(r, id).filter(e => e.con && !e.con.ripiego && (!e.ok || e.caso === 'lucky_guess')).map(e => e.con!.etichetta))] }, ...(t ? { sub: t.k, micro: t.micro, subMano: 1 as const } : {}) });
       Appunti.salva(a);
       a = Stato.prendi<Appunto>(idA) || a;
     }
@@ -90,7 +92,9 @@ const FineQuizUI = (() => {
     el.append(h('div', null, h('b', null, '✓ ' + (n ? n + (n === 1 ? ' carta creata' : ' carte create') : s === 'nota' ? 'Blocco note pronto' : 'Carte già presenti'))),
       h('div.bottoni', null,
         s !== 'nota' ? h('button.btn', { type: 'button', onclick: () => avviaCarteDi(id) }, '🃏 Ripassale ora') : null,
-        s !== 'carte' ? h('button.btn' + (s === 'nota' ? '' : '.neutro'), { type: 'button', onclick: () => apriNota(id, r) }, '📝 Apri il blocco note') : null));
+        s !== 'carte' ? h('button.btn' + (s === 'nota' ? '' : '.neutro'), { type: 'button', onclick: () => apriNota(id, r) }, '📝 Apri il blocco note') : null),
+      h('p.piccolo.finequiz-modelli', null, 'Altri appunti: ', (Object.keys(FineQuiz.MODELLI_NOTA) as (keyof typeof FineQuiz.MODELLI_NOTA)[]).filter(m => m !== 'cornell')
+        .map(m => h('button.chip', { type: 'button', 'data-modello': m, onclick: () => apriNota(id, r, m) }, FineQuiz.MODELLI_NOTA[m]))));
     if (s !== 'carte') apriNota(id, r);
   }
   /** Riga «Tutto solido» sotto il risultato del quiz nell'app, con la data del prossimo ripasso dello step. */
@@ -104,8 +108,24 @@ const FineQuizUI = (() => {
     inserisci(box, el); if (riga) el.after(riga);
   }
 
-  function dopo(id: string, r: RisultatoQuiz, aggiungiAnnulla: (f: () => void) => void): void {
-    const pr = pref(), det = dettagliDi(r, id), p = FineQuiz.proposta(det, r.pct, pr, esiste(id));
+  function dopo(id: string, r: RisultatoQuiz, aggiungiAnnulla: (f: () => void) => void, soloDati = false): Promise<void> | void {
+    if (r.tentativo) {
+      const chiave = 'qfine-' + r.tentativo + '-' + id;
+      if (Stato.prendi<Rec>(chiave)) return;
+      const senza = { ...r, tentativo: undefined };
+      const scrittura = Stato.atomico(() => {
+        if(r.completo && !r.errori)for(const s of Stato.tutti<SessioneRec>('sessioneora')) {
+          if(!s.voci.some(v=>v.quizSessione===r.tentativo && !v.esclusa && (!v.fatto || v.esitoQuiz===r.tentativo)))continue;
+          Stato.salva(SessioneStudio.completaQuiz(s,r.tentativo!,true,Date.now()),true);
+          aggiungiAnnulla(()=>{const adesso=Stato.prendi<SessioneRec>(s.id);if(adesso?.voci.some(v=>v.esitoQuiz===r.tentativo))Stato.salva(SessioneStudio.annullaQuiz(adesso,r.tentativo!),true);});
+        }
+        dopo(id, senza, aggiungiAnnulla, soloDati);
+        Stato.salva({ id: chiave, type: 'quizesito', updatedAt: 0 }, true);
+      });
+      aggiungiAnnulla(() => Stato.elimina(chiave));
+      return scrittura;
+    }
+    const pr = pref(r.tentativo), det = dettagliDi(r, id), p = FineQuiz.proposta(det, r.pct, pr, esiste(id));
     let stati: PadronanzaCon[] = [];
     if (r.dettagli && !r.errori) { const pd = padronanza(id, det, Concetti.etichette(r.focus || '').length); stati = pd.stati; aggiungiAnnulla(pd.annulla); }
     if (pr.carte && pr.carteAuto !== 'mai') aggiungiAnnulla(aggiornaCarte(id, p));
@@ -114,12 +134,15 @@ const FineQuizUI = (() => {
       if (ids.length) {
         aggiungiAnnulla(() => { for (const x of ids) Stato.elimina(x); });
         // niente toast nuovo: la zona avvisi ne tiene 2 e spingerebbe fuori «Salvato … tocca per annullare»; lo si arricchisce
-        const t = Array.from(document.querySelectorAll<HTMLElement>('#avvisi .avviso')).reverse().find(x => /^✅ Salvato .*tocca per annullare$/.test(x.dataset.testo || ''));
+        const t = soloDati ? null : Array.from(document.querySelectorAll<HTMLElement>('#avvisi .avviso')).reverse().find(x => /^✅ Salvato .*tocca per annullare$/.test(x.dataset.testo || ''));
         if (t) t.insertBefore(h('span', null, ' · 🃏 ' + ids.length + (ids.length === 1 ? ' carta creata' : ' carte create')), t.firstChild ? t.firstChild.nextSibling : null);
       }
     }
+    if (soloDati) return;
     const box = r.dettagli && !r.misto ? document.querySelector('.qz-carta') : null;   // quiz misto: una riga sola, la scrive ComponiQuiz
     if (!box || box.querySelector('.finequiz')) return;   // quiz HTML: niente riquadro (decisione utente 26/11)
+    if (det.some(e => e.consultataFonte) && !box.querySelector('.qz-consultazione')) inserisci(box, h('p.qz-consultazione', null,
+      'Con consultazione del libro: ' + det.filter(e => e.consultataFonte).length + ' risposte. Riprovaci senza consultarlo per verificare la padronanza autonoma.'));
     const riga = rigaConcetti(stati, det.filter(e => e.con && e.con.ripiego).length);
     if (p.solido) { solido(id, box, riga); return; }
     if (!p.mostra) { if (riga) inserisci(box, riga); return; }

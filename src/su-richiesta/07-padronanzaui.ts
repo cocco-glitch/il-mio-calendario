@@ -33,6 +33,11 @@ const PadronanzaUI = (() => {
     try { b = await Banca.scheda(t.pk, t.m, t.micro, t.s); } catch (e) { console.warn('Padronanza: banca', e); stato.textContent = 'Domande non disponibili: resta l\'elenco dei concetti verificati.'; return; }
     const righe = Concetti.matrice(t.s.id, t.s.titolo, b.focus || '', b.domande.map(d => ({ id: d.id, q: d.q, giusta: d.t === 'mcq' && d.o ? d.o[0] : String(d.show || ''),
       spieg: Array.isArray(d.e) ? d.e.join(' ') : String(d.e || ''), concetto: (d as DomB & { concetto?: string }).concetto, cit: d.cit })), Stato.tutti<MemoriaCon>('memoria'), giorno, Locale);
+    // A108: concetto → pagina citata da una sua domanda (stesso controllo di libro, file e versione del quiz)
+    const rif = (x: RigaMatrice) => b.domande.find(d => x.ids.includes(d.id) && d.sourceRef)?.sourceRef;
+    async function pagina(r: SourceRefN): Promise<void> {
+      try { await apriPaginaCitata(t.pk, t.m, t.micro, t.s, r); } catch (e) { avviso(e instanceof Error ? e.message : String(e)); }
+    }
     const buchi = righe.filter(x => x.buco && x.buco !== 'senza_pagine').length, ai = !t.pk.proprio && !Dominio.senzaAI();
     stato.textContent = buchi ? '⚠️ ' + buchi + (buchi === 1 ? ' concetto da sistemare' : ' concetti da sistemare') + ' su ' + righe.filter(x => !x.ripiego).length : '✔ Ogni concetto ha domande sufficienti ed è verificato';
     // poche domande: prima crearne altre (AI, se c'è) ma la verifica resta possibile con quelle che ci sono; nessun buco senza azione se ci sono domande
@@ -44,6 +49,7 @@ const PadronanzaUI = (() => {
       h(x.ripiego ? 'span.tenue' : 'strong', null, x.etichetta),
       h('div.tenue.piccolo', null, 'Pagine: ' + (x.pagine.length ? x.pagine.join(' · ') : 'nessuna') + ' · Domande: ' + x.domande
         + ' · ' + Concetti.NOMI[x.p.stato] + (x.p.stato !== 'non_verificato' ? ' (' + x.p.motivo + ')' : '')),
+      ((r) => r ? h('button.btn-testo', { type: 'button', 'aria-label': 'Apri la pagina del libro per ' + x.etichetta, onclick: () => void pagina(r) }, '📖 Apri pagina ' + r.pagina) : null)(rif(x)),
       x.buco ? h('div.riga-tra.piccolo', null, h('span', null, '⚠️ ' + BUCO[x.buco]), azione(x)) : null))));
   }
   /** Riempie la sezione (il guscio lo crea vistaStatistiche nel bundle principale). */

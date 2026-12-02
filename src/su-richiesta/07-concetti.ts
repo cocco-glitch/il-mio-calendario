@@ -23,7 +23,7 @@ interface MemoriaCon extends Memoria {
 }
 /** Fase 5 (27/11): una riga della matrice obiettivo → concetto → pagine → domande → risultato. buco = cosa manca, nell'ordine in cui va risolto. */
 type BucoCon = 'senza_domande' | 'poche_domande' | 'debole' | 'non_verificato' | 'senza_pagine';
-interface RigaMatrice { etichetta: string; ripiego: boolean; domande: number; pagine: string[]; p: PadronanzaCon; buco: BucoCon | null; }
+interface RigaMatrice { etichetta: string; ripiego: boolean; domande: number; ids: string[]; pagine: string[]; p: PadronanzaCon; buco: BucoCon | null; }
 interface PadronanzaCon { stato: StatoConcetto; giorni: number; ultimaAcc: number | null; r: number | null; s: number; ripiego: boolean; motivo: string; }
 
 const Concetti = (() => {
@@ -178,7 +178,7 @@ const Concetti = (() => {
       const p = stato(memo.get(k), giorno), n = x.ids.length;
       const buco: BucoCon | null = x.ripiego ? null : !n ? 'senza_domande' : n < MIN_AFFIDABILE ? 'poche_domande' : p.stato === 'da_studiare' || p.stato === 'da_consolidare' ? 'debole'
         : p.stato === 'non_verificato' ? 'non_verificato' : !pagine.length ? 'senza_pagine' : null;
-      return { etichetta: x.etichetta, ripiego: x.ripiego, domande: n, pagine, p, buco };
+      return { etichetta: x.etichetta, ripiego: x.ripiego, domande: n, ids: x.ids.map(d => d.id), pagine, p, buco };
     });
   }
   return { etichette, assegna, aggiorna, stato, insieme, riepilogo, voto, chiave, slug, matrice, paginaDa, NOMI, ORDINE, MARGINE, MIN_AFFIDABILE };

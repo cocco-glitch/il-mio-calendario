@@ -82,6 +82,38 @@ try:
         ok(pg.evaluate("Appunti.sezioni(Stato.tutti('appunto').find(a => a.origine)).some(s => s.spunti.length >= 1)"), 'la sezione degli errori ha spunti per «Copri e ricorda»')
         pg.locator('.visore button', has_text='Chiudi').last.click(); pg.wait_for_timeout(300)
         ok(pg.locator('.appunto-titolo').count() == 0 and re.search(r'cart[ae] creat', pg.inner_text('.finequiz')) is not None and pg.locator('.finequiz button', has_text='Ripassale ora').count() == 1, 'il riquadro mostra l\'esito e «Ripassale ora»')
+        # fase 8: altri modelli dal riquadro, ognuno un appunto collegato; l'appunto personale non viene mai riscritto
+        pg.evaluate("(() => { const a = Stato.tutti('appunto').find(a => a.origine && !a.origine.modello); Appunti.salva({ ...a, testo: a.testo + '\\nMia nota personale' }); })()")
+        ok(pg.locator('.finequiz-modelli [data-modello]').count() == 5, 'cinque modelli oltre al Cornell nel riquadro')
+        for m, sez in [('errori', '## Errori e correzioni'), ('guidato', '## Domande di richiamo'), ('concetti', '## Concetti affrontati'), ('formule', '## Formule e passaggi'), ('libero', '## Con parole mie')]:
+            pg.click('.finequiz-modelli [data-modello=%s]' % m); pg.wait_for_timeout(300)
+            ap = pg.evaluate("m => Stato.tutti('appunto').filter(a => a.origine && a.origine.modello === m && !a.deleted)", m)
+            ok(len(ap) == 1 and ap[0]['origine']['scheda'] == 'C-3.1.1-1' and ap[0]['sub'] == 'C3.1' and ap[0].get('micro') and sez in ap[0]['testo'] and pg.locator('.appunto-titolo').count() == 1, 'modello %s: appunto collegato a step e micro-step, editor aperto' % m)
+            pg.locator('.visore button', has_text='Chiudi').last.click(); pg.wait_for_timeout(200)
+        pg.click('.finequiz-modelli [data-modello=errori]'); pg.wait_for_timeout(300); pg.locator('.visore button', has_text='Chiudi').last.click(); pg.wait_for_timeout(200)
+        tutti = pg.evaluate("Stato.tutti('appunto').filter(a => a.origine && a.origine.tipo === 'quiz' && !a.deleted)")
+        ok(len(tutti) == 6 and any('Mia nota personale' in a['testo'] for a in tutti if not a['origine'].get('modello')), 'un appunto per modello, nessun doppione, nota personale intatta')
+        ok(pg.evaluate("Stato.tutti('appunto').filter(a => a.sub === 'C3.1' && a.origine && !a.deleted).length") == 6, 'appunti ritrovabili dallo step per i ripassi')
+        ok(carte[0]['origine']['scheda'] == tutti[0]['origine']['scheda'], 'fase 15: carta e appunto puntano alla stessa scheda del quiz')
+        prima = pg.evaluate("""() => JSON.stringify([Studio.pkPiani(), Stato.tutti('memoria').filter(m => m.er.startsWith('con:'))])""")
+        pg.locator('.finequiz button', has_text='Ripassale ora').click()
+        pg.get_by_role('button', name='Mostra risposta', exact=True).click()
+        pg.get_by_role('button', name='Bene', exact=False).click()
+        pg.locator('.carte-fine').get_by_role('button', name='Fine', exact=True).click()
+        pg.evaluate("""() => {
+          const a = Stato.tutti('appunto').find(x => x.origine?.modello === 'errori');
+          Stato.salva({...a, creato:'2026-01-01'}, true);
+          apriCornell(Stato.prendi(a.id), true);
+        }""")
+        pg.get_by_role('button', name='Scopri', exact=True).first.click()
+        pg.get_by_role('button', name='Bene', exact=True).click()
+        pg.locator('.visore button', has_text='Chiudi').last.click()
+        ok(pg.evaluate("JSON.stringify([Studio.pkPiani(), Stato.tutti('memoria').filter(m => m.er.startsWith('con:'))])") == prima,
+           'fase 13: ripassare la carta e l’appunto lascia intatti piano e padronanza del quiz')
+        leggi_ripassi = "Stato.tutti('memoria').filter(m => /^(carta|appunto):/.test(m.er)).sort((a,b) => a.id.localeCompare(b.id)).map(m => [m.id,m.n,m.due,m.log])"
+        mem_ripassi = pg.evaluate(leggi_ripassi)
+        ok(len(mem_ripassi) == 2 and all(n == 1 and due and log for _, n, due, log in mem_ripassi),
+           'fase 13: ciascun ripasso ha data, conteggio e storico propri')
         # secondo giro: tutto giusto → niente riquadro, «Tutto solido»
         pg.click('[data-az=tutto]'); pg.wait_for_selector('.qz-domanda')
         giro(pg, 0)
@@ -100,6 +132,9 @@ try:
         mq = pg.evaluate("id => Stato.prendi('mq-' + id)", d0['id'])
         ok(mq and mq['campi'].get('concetto') == scelta, 'editor: concetto scelto a mano salvato nella modifica (%s)' % scelta)
         pg.wait_for_timeout(800); pg.reload(); pg.wait_for_timeout(1500)
+        mem_salvata = pg.evaluate(leggi_ripassi)
+        ok(mem_salvata == mem_ripassi, 'fasi 13 e 15: scadenze e storico distinti persistono alla riapertura'
+           + ('' if mem_salvata == mem_ripassi else ' (%r → %r)' % (mem_ripassi, mem_salvata)))
         pg.evaluate("UI.studioVista = 'statistiche'; vai('studio')")
         pg.wait_for_selector('.pad-materia', timeout=8000)
         tp = pg.inner_text('.pad-sezione')

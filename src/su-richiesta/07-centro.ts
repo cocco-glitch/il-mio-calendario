@@ -12,7 +12,7 @@ type CategoriaScheda = 'prioritaria' | 'raffinamento';
 interface SchedaCentro { n: number; micro: string[]; categoria: CategoriaScheda; blocco: string; fonte?: string; }
 /** Il piano di uno step dopo la lettura e le correzioni dell'app (modificabile in anteprima). nuovi = codici creati da «Dividi»;
  *  azzera = piano riletto o schede tolte (i numeri non corrispondono più alle schede già arrivate). */
-interface PianoCentro { step: string; schede: SchedaCentro[]; blocchi: string[]; avvisi: string[]; nuovi?: string[]; azzera?: boolean; }
+interface PianoCentro { step: string; schede: SchedaCentro[]; blocchi: string[]; avvisi: string[]; nuovi?: string[]; azzera?: boolean; programma?: ProgrammaPianoV1; }
 interface GruppoMicro { micro: string; schede: SchedaCentro[]; }
 /** Fase 14: proposta «Unisci?» o «Dividi?» con il perché; mai applicata da sola. */
 interface PropostaMicro { tipo: 'unisci' | 'dividi'; micro: string; con?: string; dopo?: number; motivo: string; }
@@ -33,13 +33,18 @@ interface VoceIndice { capitolo: string; pagina: PaginaStampata; }
 /** Le pagine di un microstep: stampate dall'indice, PDF dalla mappa (null se non note); stampA null = fino a fine libro. */
 /** Record `libro` (v0.63.1): fonte delle pagine scelta per il libro; solo nomi dei PDF e misure, mai il PDF né il testo. */
 interface LibroRec extends Rec {
-  type: 'libro'; nome: string; materia: string; pdf: Array<{ nome: string; segmentoDa?: number }>;
+  type: 'libro'; nome: string; materia: string; pdf: Array<{ nome: string; segmentoDa?: number; id?: string; versione?: string; pagine?: number; driveModificato?: string }>;
   fonte: 'auto' | 'mano' | 'indice' | 'nessuna'; mappa: MappaPag | null; lettura?: LetturaPdfMP;
   ancore?: Array<{ stampata: PaginaStampata; pdf: number }>; indice?: VoceIndice[]; prova?: { quando: string; ok: number; tot: number };
   /** Ultima misura automatica (fonte A), tenuta anche quando lo studente sceglie B/C/D: ci si torna con «A». */
   misurata?: MappaPag | null;
   /** Blocco 2: correzioni a mano di IndicePagine per microstep (pagine PDF assolute); vincono sempre sul calcolo. */
   pagineMano?: Record<string, { incluse?: number[]; escluse?: number[] }>;
+  /** Risoluzioni confermate nel percorso di lettura, legate alle versioni dei soli PDF utilizzati. */
+  risoluzioniStudio?: Record<string, { intervalli: IntervalloFonteStudio[]; firma: string; quando: number }>;
+  lettureStudio?: Record<string, LetturaFonteStudio>;
+    verificheStudio?:Record<string,{firmaFonte:string;lavori:string[];quando:number}>;
+  lettureStudioArchivio?: Record<string, LetturaFonteStudio>;
 }
 interface PagineMicro { stampDa: PaginaStampata; stampA: PaginaStampata | null; pdfDa: number | null; pdfA: number | null; affidabilita: MappaPag['affidabilita']; }
 /** Blocco 2: pagine del microstep trovate nel testo del libro (IndicePagine), con la copertura spiegata. pagine null = lacuna. */
@@ -81,7 +86,14 @@ const Centro = (() => {
       schede.forEach((x, i) => { x.n = i + 1; });
     }
     if (!schede.length) avvisi.push('Nessuna scheda per lo step ' + step);
-    return { step, schede, blocchi, avvisi };
+    const inclusi = new Set(schede.flatMap(x => x.micro));
+    const programma = p.programma && {
+      step: { ...p.programma.step, prerequisiti: p.programma.step.prerequisiti?.filter(k => k !== step && !nelloStep(k, step)) },
+      microstep: Object.fromEntries(Object.entries(p.programma.microstep).filter(([k]) => inclusi.has(k)).map(([k, v]) => [k, {
+        ...v, prerequisiti: v.prerequisiti?.filter(n => n !== k && n !== step && (!nelloStep(n, step) || inclusi.has(n))),
+      }])),
+    };
+    return { step, schede, blocchi, avvisi, ...(programma && { programma }) };
   }
 
   /** Le schede come le vedrà l'app: sigla per l'AI (S01), id dell'app <COD>-<microstep>-<n> (stabile: dipende solo dal piano). */
@@ -191,10 +203,16 @@ const Centro = (() => {
     for (const x of p.schede) { const l = perMicro.get(x.micro[0]) || []; l.push(x); perMicro.set(x.micro[0], l); }
     const nBlocchi = Math.max(1, p.blocchi.length), durata = nBlocchi * minB;
     const voci = [...perMicro.entries()], minuti = ripartisci(durata, voci.map(([, l]) => l.length));
-    const sottoSchede = voci.map(([micro, l], i) => ({
-      codice: micro, titolo: l[0].blocco || micro, microstep: [...new Set(l.flatMap(x => x.micro))], durataMin: minuti[i], wakefulRestMin: 12,
-      schedePrioritarie: l.filter(x => x.categoria === 'prioritaria').map(x => sigla(x.n)), schedeRaffinamento: l.filter(x => x.categoria === 'raffinamento').map(x => sigla(x.n)),
-    }));
+    const sottoSchede = voci.map(([micro, l], i) => {
+      const didattica = p.programma?.microstep[micro];
+      return {
+        codice: micro, titolo: didattica?.titolo || l[0].blocco || micro,
+        microstep: [...new Set(l.flatMap(x => x.micro))], durataMin: minuti[i], wakefulRestMin: 12,
+        schedePrioritarie: l.filter(x => x.categoria === 'prioritaria').map(x => sigla(x.n)),
+        schedeRaffinamento: l.filter(x => x.categoria === 'raffinamento').map(x => sigla(x.n)),
+        ...(didattica && { didattica: { ...didattica, verificaMin: didattica.verificaMin === undefined ? undefined : Math.min(didattica.verificaMin, minuti[i]) } }),
+      };
+    });
     const prio = p.schede.filter(x => x.categoria === 'prioritaria').map(x => sigla(x.n)), raff = p.schede.filter(x => x.categoria === 'raffinamento').map(x => sigla(x.n));
     const tutte = p.schede.map(x => sigla(x.n)), base = prio.length ? prio : tutte;
     const titolo = s(o.titolo) || p.blocchi[0] || step, data = dataBreve(o.data || '');
@@ -202,6 +220,7 @@ const Centro = (() => {
     if (data) programma.formatoGeneraMjs = [cod + '|' + (s(o.unita) || 'UD' + step.split('.')[0]) + '|' + titolo + '|' + p.schede.length + '|' + step + '|' + data];
     programma.pianoStrutturato = {
       materiaCodice: cod, step, origine: 'ai_neuro', durataTotaleMin: durata, blocchiBRAC: nBlocchi, sottoSchede,
+      ...(p.programma && { didattica: p.programma.step }),
       ancoraggiRipassoFSRS: [{ intervallo: '+1g', target: base }, { intervallo: '+3g', target: base }, { intervallo: '+7g', target: raff.length ? raff : tutte }],
     };
     const meta: Record<string, unknown> = { schemaVersion: 2, origine: 'centro', materia: s(o.materia), codiceMateria: cod, unita: s(o.unita) || 'UD' + step.split('.')[0], stepId: pref, sottoStep: step, titolo,
@@ -286,15 +305,9 @@ const Centro = (() => {
 
   // ---------- pagine per microstep (indice del libro + mappa PDF) ----------
   const codiceVoce = (v: VoceIndice) => (/^\s*(\d+(?:\.\d+)*)/.exec(s(v.capitolo)) || ['', ''])[1];
-  /** Intervallo di pagine stampate del microstep dall'indice (fino alla pagina prima della voce dopo); PDF dalla mappa. */
+  /** I figli appartengono al capitolo: il confine è la prossima voce di livello uguale o superiore. */
   function pagineMicrostep(indice: VoceIndice[], mappa: MappaPag | null, ms: string): PagineMicro | null {
-    const voci = (indice || []).filter(v => v && codiceVoce(v)), i = voci.findIndex(v => codiceVoce(v) === s(ms));
-    if (i < 0 || (mappa && mappa.fonte === 'nessuna')) return null;   // fonte D: si cita per capitolo/paragrafo
-    const da = Number(voci[i].pagina), dopo = voci[i + 1] ? Number(voci[i + 1].pagina) : NaN;
-    const a = dopo > da ? dopo - 1 : null;
-    const m = mappa && mappa.tratti.length ? mappa : null;
-    return { stampDa: da, stampA: a, pdfDa: m ? MappaPagine.aPdf(m, da) : null, pdfA: m && a !== null ? MappaPagine.aPdf(m, a) : null,
-      affidabilita: m ? m.affidabilita : 'nessuna' };
+    return MappaPagine.dallIndice(indice || [], mappa, s(ms));
   }
 
   // ---------- libri: fonte A automatica ----------
@@ -313,9 +326,8 @@ const Centro = (() => {
     return '🟡 pagine stimate dai numeri stampati' + (n > 1 ? ' (' + n + ' tratti)' : '') + ': controllale con la prova';
   }
 
-  const slugLibro = (x: string) => String(x || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   /** «lib-biologia-campbell-biologia-2a-ed»: un record per libro e materia. */
-  const idLibro = (materia: string, nome: string) => 'lib-' + slugLibro(materia) + '-' + slugLibro(nome);
+  const idLibro = (materia: string, nome: string) => FontiStudio.idLibro(materia, nome);
 
   /**
    * Libro trovato/scelto (e magari appena misurato) → record `libro`. Solo nomi e misure: mai PDF né testo.
@@ -324,7 +336,8 @@ const Centro = (() => {
   function libroDa(materia: string, l: LibroMP, prec?: LibroRec | null): LibroRec {
     const base: LibroRec = prec && !prec.deleted ? { ...prec } : { id: idLibro(materia, l.nome), type: 'libro', updatedAt: 0, nome: l.nome, materia, pdf: [], fonte: 'auto', mappa: null };
     base.nome = l.nome; base.materia = materia;
-    base.pdf = l.pdf.map(nome => { const sd = l.segmenti ? MasterPrompt.segmentoDa(nome) : null; return sd ? { nome, segmentoDa: sd } : { nome }; });
+    base.pdf = l.pdf.map(nome => { const sd = l.segmenti ? MasterPrompt.segmentoDa(nome) : null, noto = base.pdf.find(p => p.nome === nome);
+      return { ...noto, nome, ...(sd ? { segmentoDa: sd } : {}) }; });
     if (l.lettura) base.lettura = l.lettura;
     // Una mappa «mano»/«nessuna» è la scelta dello studente tornata dal blocco Fonti, non una misura.
     const misuraNuova = l.mappa && l.mappa.fonte !== 'mano' && l.mappa.fonte !== 'nessuna' ? l.mappa : null;
@@ -439,6 +452,12 @@ const Centro = (() => {
       const L = sx >= 0 && da - tr[sx].a <= 3 && a - tr[sx].da + 1 <= MAX_PAGINE ? tr[sx] : null, R = dx < tr.length && tr[dx].da - a <= 3 && tr[dx].a - da + 1 <= MAX_PAGINE ? tr[dx] : null;
       if (L) { da = L.da; sx--; } else if (R) { a = R.a; dx++; } else break;
     }
+    // Gli esercizi di un'appendice restano tra i riscontri. Se c'è una trattazione, non estendono i suoi confini.
+    if (c.riscontri.some(r => r.n >= da && r.n <= a && (r.classe === 'trattazione' || r.classe === 'approfondimento'))) {
+      const esercizi = new Set(c.riscontri.filter(r => r.raccoltaEsercizi).map(r => r.n));
+      while (esercizi.has(da)) da++;
+      while (esercizi.has(a)) a--;
+    }
     return [da, Math.min(a, da + MAX_PAGINE - 1)];
   }
   /**
@@ -449,10 +468,10 @@ const Centro = (() => {
   function pagineTrovate(l: LibroRec, testi: PaginaTestoIdx[], ms: string, termini: string[], lingua: LinguaIndice, verificate: number[] = []): PagineTrovate {
     const m = l.mappa && l.mappa.tratti.length && l.mappa.fonte !== 'nessuna' ? l.mappa : null;
     const daIndice = l.indice && l.indice.length ? pagineMicrostep(l.indice, l.mappa, ms) : null;
-    const iv: [number, number] | undefined = daIndice && daIndice.pdfDa !== null ? [daIndice.pdfDa, daIndice.pdfA !== null ? daIndice.pdfA : daIndice.pdfDa + 19] : undefined;
+    const iv: [number, number] | undefined = daIndice && daIndice.pdfDa !== null && daIndice.pdfA !== null ? [daIndice.pdfDa, daIndice.pdfA] : undefined;
     const corr = (l.pagineMano || {})[s(ms)] || {};
     const copertura = IndicePagine.copertura(IndicePagine.costruisci(l.nome, testi, lingua), termini, { intervallo: iv, verificate, incluse: corr.incluse, escluse: corr.escluse });
-    if (iv && daIndice) return { pagine: daIndice, copertura, fonte: 'indice' };
+    if (daIndice && daIndice.pdfDa !== null) return { pagine: daIndice, copertura, fonte: 'indice' };
     const t = trattoMigliore(copertura);
     if (!t) return { pagine: null, copertura, fonte: 'testo' };
     const st = (n: number): PaginaStampata => { const x = m ? MappaPagine.aStampata(m, n) : null; return x !== null ? x : n; };
@@ -462,7 +481,7 @@ const Centro = (() => {
   function descriviTrovate(x: PagineTrovate): string {
     const st = x.copertura.stato === 'coperto' ? '🟢 trattato' : x.copertura.stato === 'da_verificare' ? '🟡 da verificare' : '🔴 non trovato';
     if (!x.pagine) return st + ' nel libro: nessuna pagina tratta il microstep (controlla il programma o indica le pagine a mano)';
-    const p = x.pagine, pdf = p.pdfDa === p.pdfA ? 'PDF ' + p.pdfDa : 'PDF ' + p.pdfDa + '–' + p.pdfA;
+    const p = x.pagine, pdf = p.pdfDa === null ? 'PDF da individuare' : p.pdfA === null ? 'PDF ' + p.pdfDa + ', fine da confermare' : p.pdfDa === p.pdfA ? 'PDF ' + p.pdfDa : 'PDF ' + p.pdfDa + '–' + p.pdfA;
     return st + ' · ' + (x.fonte === 'indice' ? 'pagine dall’indice' : 'pagine trovate nel testo') + ': p. ' + p.stampDa + (p.stampA !== null && p.stampA !== p.stampDa ? '–' + p.stampA : '') + ' (' + pdf + ')'
       + (x.copertura.stato === 'da_verificare' ? ' — un solo segnale: verifica le citazioni dopo l’import' : '');
   }
@@ -520,6 +539,20 @@ const Centro = (() => {
     return out;
   }
 
+  /** A109: tutte le citazioni da controllare a mano, da ogni pacchetto con una verifica (una verifica superata dalla fonte va ripetuta). */
+  interface CitazioneDubbia { rec: string; titolo: string; domanda: string; tipo: 'non_verificabile' | 'pagina_errata' | 'da_ripetere'; motivo: string; }
+  function citazioniDubbie(recs: Array<Rec & { nomeMateria: string; step: string; citazioni?: { dubbi: string[]; problemi: Array<{ id: string; msg: string }> } }>, valida: (r: any) => boolean): CitazioneDubbia[] {
+    const out: CitazioneDubbia[] = [];
+    for (const r of recs) {
+      const c = r.citazioni, titolo = r.nomeMateria + ' · step ' + r.step;
+      if (r.deleted || !c) continue;
+      if (!valida(r)) { out.push({ rec: r.id, titolo, domanda: '*', tipo: 'da_ripetere', motivo: 'fonte o domande cambiate dopo la verifica: ripetila' }); continue; }
+      for (const id of c.dubbi) out.push({ rec: r.id, titolo, domanda: id, tipo: 'non_verificabile', motivo: 'pagina senza testo leggibile o citazione senza numero' });
+      for (const p of c.problemi) out.push({ rec: r.id, titolo, domanda: p.id, tipo: 'pagina_errata', motivo: p.msg });
+    }
+    return out;
+  }
+
   // ---------- v0.64 T6: parti k/N di una scheda ----------
   /** Posizione di una domanda nella scheda, dal suffisso dell'ID assegnato dall'app (…-S01-07 → 7); 0 se non c'è. */
   const posizione = (q: DomAI) => { const m = /-(\d+)$/.exec(String(q.id || '')); return m ? Number(m[1]) : 0; };
@@ -535,6 +568,6 @@ const Centro = (() => {
     return parti.map(p => { for (let k = p.da; k <= p.a; k++) if (!ci.has(k)) return false; return true; });
   }
 
-  return { prefisso, nomeParte, unisciDomande, partiIncollate, daPiano, schede, chiusura, passoDi, prossimaScheda, albero, filtra, pagineMicrostep, mappaAuto, descriviMappa, idLibro, libroDa, unisciSegmenti, indiceDa, conAncore, conFonte, conProva, descriviLibro, paginePer, paroleChiave, pagineDaLeggere, verificaCitazioni, terminiMicro, pagineTrovate, descriviTrovate,
+  return { citazioniDubbie, prefisso, nomeParte, unisciDomande, partiIncollate, daPiano, schede, chiusura, passoDi, prossimaScheda, albero, filtra, pagineMicrostep, mappaAuto, descriviMappa, idLibro, libroDa, unisciSegmenti, indiceDa, conAncore, conFonte, conProva, descriviLibro, paginePer, paroleChiave, pagineDaLeggere, verificaCitazioni, terminiMicro, pagineTrovate, descriviTrovate,
     fonte, gruppi, unisci, dividi, nuovoCodice, minutiMicro, proposte, riallinea, MAX_CONCETTI };
 })();

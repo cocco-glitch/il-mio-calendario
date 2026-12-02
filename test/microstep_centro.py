@@ -23,7 +23,11 @@ CRE = {'id': 'cre-biologia-3.3', 'type': 'creazione', 'updatedAt': 0, 'materia':
        'schede': [{'n': 1, 'stato': 'arrivata', 'parteId': 'prq-biologia-3.3-s1'}, {'n': 2, 'stato': 'da-fare'}, {'n': 3, 'stato': 'da-fare'}, {'n': 4, 'stato': 'da-fare'}],
        'esiti': {}, 'fonti': {'libri': [], 'slide': [], 'guide': [], 'indici': [], 'quiz': [], 'vietati': []}}
 PARTE = {'id': 'prq-biologia-3.3-s1', 'type': 'parteq', 'updatedAt': 0, 'quiz': [{'scheda': 'S01', 'domanda': 'D%d?' % k, 'concetto': 'osmosi'} for k in range(18)]}
-RISPOSTA = '```json\n' + json.dumps({'formato': 'piano-v1', 'blocchi': [{'codice': '3.3', 'titolo': 'Membrane', 'copre': [{'schede': ['S1', 'S2'], 'micro': ['3.3.1']}]}]}) + '\n```'
+RISPOSTA = '```json\n' + json.dumps({
+    'formato': 'piano-v1', 'blocchi': [{'codice': '3.3', 'titolo': 'Membrane', 'copre': [{'schede': ['S1', 'S2'], 'micro': ['3.3.1']}]}],
+    'programma': {'step': {'obiettivo': 'Spiegare il trasporto', 'prerequisiti': ['3.2']}, 'microstep': {
+        '3.3.1': {'titolo': 'Osmosi', 'obiettivi': ['Motivare il flusso'], 'metodi': ['fonte', 'quiz'], 'verificaMin': 8, 'difficolta': 3}}},
+}) + '\n```'
 
 with sync_playwright() as p:
     ctx = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 375, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome')
@@ -87,9 +91,16 @@ with sync_playwright() as p:
     pg.screenshot(path='test/microstep_centro.png', full_page=True)
 
     pg.locator('textarea[aria-label^="Risposta dell"]').fill(RISPOSTA)
+    ok('«programma»' in pg.get_by_label(re.compile('Prompt del piano da copiare')).input_value(),
+       'fase 4: il prompt del Centro richiede i dettagli didattici senza modificare il formato delle schede')
     pg.get_by_role('button', name='Leggi il piano').click()
+    pg.get_by_text('Osmosi',exact=True).click()
+    ok('Spiegare il trasporto' in zona().inner_text() and 'Motivare il flusso' in zona().inner_text()
+       and 'Verifica ~8 min' in zona().inner_text() and 'Pagine da verificare' in zona().inner_text(),
+       'fase 4: step, obiettivi, stima di verifica e lacuna documentale visibili in anteprima')
     pg.get_by_role('button', name='Approva il piano').click(); pg.wait_for_timeout(300)
     ok([x['stato'] for x in rec()['schede']] == ['da-fare', 'da-fare'], 'piano riletto dall\'AI → le schede ripartono da fare')
+    ok(rec()['piano']['programma']['microstep']['3.3.1']['metodi']==['fonte','quiz'], 'fase 4: metodi salvati sul microstep approvato')
     ok(not rete_ai, 'zero chiamate AI (%s)' % rete_ai)
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))

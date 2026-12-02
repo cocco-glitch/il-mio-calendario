@@ -352,6 +352,9 @@ const Pianificatore = (() => {
       return true;
     }
     const fin = finestraFinale(v.dataTarget, giorniFin(v));
+    // fase 12: ogni step ha il suo set finale (note, flashcard prioritarie, richiamo dei micro-step deboli) in un giorno cumulativo
+    const cum = lavoro.filter(g => g.data >= fin.inizio && ![2, 3, 5, 6].includes(diff(g.data, v.dataTarget)));
+    let finali: UnitaAI[] = [];
     const pronto = (c: Compito, d: string) => {
       if (c.liv <= 2 && d > fin.fineNuovi) return false;   // blocco 6: nella settimana finale niente argomenti nuovi
       if ((fattiLiv.get(c.u.uid) || 0) < c.liv - 1) return false;
@@ -398,11 +401,12 @@ const Pianificatore = (() => {
       // 2a) blocco 6: settimana finale — simulazione a D−6 e D−3 (revisione degli errori il giorno dopo), altrimenti ripasso cumulativo
       const restoFin = Math.floor(g.minuti * (1 - f.bufferPct)) - (usato.get(g.data) || 0);
       if (g.data >= fin.inizio && restoFin >= 30) {
-        const dm = diff(g.data, v.dataTarget), sim = dm === 6 || dm === 3, dopoSim = dm === 5 || dm === 2;
-        metti(g, { k: cod + '~' + pidC + '~FIN~' + g.data.replace(/-/g, ''), speciale: true,
+        const dm = diff(g.data, v.dataTarget), sim = dm === 6 || dm === 3, dopoSim = dm === 5 || dm === 2, i = cum.indexOf(g);
+        const set = i < 0 ? [] : finali.concat(unita.filter((_, j) => j % cum.length === i));
+        if (metti(g, { k: cod + '~' + pidC + '~FIN~' + g.data.replace(/-/g, ''), speciale: true,
           t: sim ? '📝 Simulazione d\'esame (D−' + dm + ')' : dopoSim ? '🔍 Revisione degli errori della simulazione' : '📚 Settimana finale: quiz cumulativo + ripassi',
-          d: sim ? 'Tempo reale, senza fonti. Domani si rivedono gli errori.' : 'Ripassi in scadenza, concetti da consolidare, un quiz cumulativo per step a rotazione; niente argomenti nuovi.' }, Math.min(restoFin, sim ? 120 : 90));
-      }
+          d: sim ? 'Tempo reale, senza fonti. Domani si rivedono gli errori.' : (set.length ? 'Set finale di ' + set.map(u => u.titolo).join(', ') + ': note, flashcard prioritarie, richiamo attivo dei micro-step deboli e quiz cumulativo. ' : '') + 'Ripassi in scadenza e lacune; niente argomenti nuovi.' }, Math.min(restoFin, sim ? 120 : 90))) finali = []; else if (i >= 0) finali = set;
+      } else if (cum.includes(g)) finali = finali.concat(unita.filter((_, j) => j % cum.length === cum.indexOf(g)));
       // 2b) BP5 §1.1: oltre l'hard cap analitico → Offloading Attivo Multi-Modale
       const restoOff = Math.floor(g.minuti * (1 - f.bufferPct)) - (usato.get(g.data) || 0);
       if (bio && capRaggiunto && restoOff >= 30) metti(g, { k: cod + '~' + pidC + '~OFF~' + g.data.replace(/-/g, ''), t: '🃏 Offloading attivo: ' + modalitaOffloading(MATRICE_LIVELLI[bio.livello - 1], v.profiloBio).join(' · '), speciale: true, isOffloading: true }, Math.min(restoOff, 90));
@@ -417,7 +421,7 @@ const Pianificatore = (() => {
       voci.get(leg.data)!.push({ k: cod + '~' + pidC + '~RIPOSO', t: '🌿 Riposo attivo (Wakeful Rest): niente studio nuovo', speciale: true, d: 'Giorno prima dell\'obiettivo: al massimo 60 minuti di ripasso leggero.' });
     }
     const esclusi = coda.map(c => c.u.titolo + ' · ' + NOMI_LIV[c.liv])
-      .concat(ripassi.filter(r => r.data && r.data < v.dataTarget).map(r => r.voce.t));
+      .concat(ripassi.filter(r => r.data && r.data < v.dataTarget).map(r => r.voce.t), finali.map(u => 'Set finale · ' + u.titolo));
     const avanzi = esclusi.length;
     const gg: GiornoPianoAI[] = giorni.filter(g => voci.get(g.data)!.length).map((g, i) => ({ data: g.data, n: i + 1, voci: voci.get(g.data)! }));
     return {

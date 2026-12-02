@@ -34,6 +34,7 @@ interface LavoroQuiz {
   aggiornatoIl: number;
   prossimoTentativoIl: number | null;
   ultimoErrore: string | null;
+  richiestaInCorso?: boolean;
   input?: InputLavoroQuiz;
   risultati?: DomAI[];
   revisioni?: RevisioneDomandaQuiz[];
@@ -118,7 +119,7 @@ const CodaQuiz = (() => {
   function cambia(l: LavoroQuiz, stato: StatoLavoroQuiz, ora = Date.now()): LavoroQuiz {
     if (l.stato === stato) return { ...l };
     if (!PASSI[l.stato].includes(stato)) throw new Error('transizione non valida: ' + l.stato + ' -> ' + stato);
-    return { ...l, stato, aggiornatoIl: ora };
+    return { ...l, stato, aggiornatoIl: ora, richiestaInCorso: undefined };
   }
   function proprietarioTab(): string {
     if (tab) return tab;
@@ -192,6 +193,7 @@ const CodaQuiz = (() => {
   const riprendi = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'in_coda', ora));
   const annulla = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => TERMINALI.has(l.stato) ? { ...l } : cambia(l, 'annullato', ora));
   const completa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'completato', ora));
+  const segnaRichiesta = (account: string,id: string) => aggiorna(account,id,l => l.stato==='in_esecuzione' ? { ...l, richiestaInCorso: true } : { ...l });
   function rimanda(account: string, id: string, errore: string, prossimoTentativoIl: number, ora = Date.now()): Promise<LavoroQuiz> {
     return aggiorna(account, id, l => l.stato !== 'in_esecuzione' ? { ...l } : ({ ...cambia(l, 'in_coda', ora), tentativi: l.tentativi + 1,
       ultimoErrore: String(errore || 'errore sconosciuto'), prossimoTentativoIl }));
@@ -228,7 +230,7 @@ const CodaQuiz = (() => {
       const risultati = (l.risultati || []).slice(), revisioni = (l.revisioni || []).slice();
       const ids = new Set(esiti.map(e => e.id));
       if (sostituisci) for (let i = revisioni.length - 1; i >= 0; i--) if (ids.has(revisioni[i].id)) revisioni.splice(i, 1);
-      for (const e of esiti) {
+      for (const e of CodaQuizQualita.perStudio(esiti,!!l.specifica.studioVerifica)) {
         if (e.stato === 'pronta') {
           if (!risultati.some(q => String(q.id || '') === e.id)) risultati.push(e.domanda);
         } else {
@@ -270,7 +272,7 @@ const CodaQuiz = (() => {
       if (!l.input) throw new Error('testo delle pagine non disponibile nella coda');
       const risultati = (l.risultati || []).slice(), revisioni: RevisioneDomandaQuiz[] = [], gia = risultati.slice();
       for (const r of l.revisioni || []) {
-        const e = CodaQuizQualita.validaDomande([r.domanda], l.input.pagine, gia, r.tentativi)[0];
+        const e = CodaQuizQualita.perStudio(CodaQuizQualita.validaDomande([r.domanda], l.input.pagine, gia, r.tentativi,!l.specifica.studioVerifica),!!l.specifica.studioVerifica)[0];
         if (e.stato === 'pronta') { if (!risultati.some(q => String(q.id || '') === e.id)) risultati.push(e.domanda); gia.push(e.domanda); }
         else revisioni.push({ id: e.id, domanda: e.domanda, stato: e.stato, tentativi: e.tentativi,
           motivi: e.motivi, pagine: e.pagine, cronologia: r.cronologia?.slice() });
@@ -313,7 +315,7 @@ const CodaQuiz = (() => {
     });
   }
   /** Prende e marca in_esecuzione il prossimo lavoro dovuto, nella stessa transazione del controllo lease. */
-  async function prossimo(account: string, proprietario = proprietarioTab(), ora = Date.now()): Promise<LavoroQuiz | null> {
+  async function prossimo(account: string, proprietario = proprietarioTab(), ora = Date.now(),soloLavori?:string[]): Promise<LavoroQuiz | null> {
     const acc = accountPulito(account), d = await db();
     return new Promise((ok, ko) => {
       const tx = d.transaction([STORE_LEASE, STORE_LAVORI], 'readwrite'), sl = tx.objectStore(STORE_LEASE), sj = tx.objectStore(STORE_LAVORI); let out: LavoroQuiz | null = null;
@@ -322,7 +324,7 @@ const CodaQuiz = (() => {
         const lease = lr.result as LeaseCodaQuiz | undefined;
         if (!lease || lease.proprietario !== proprietario || lease.scadeIl <= ora) return;
         tuttiDaStore(sj, xs => {
-          const candidati = xs.filter(x => x.account === acc && x.stato === 'in_coda' && (x.prossimoTentativoIl === null || x.prossimoTentativoIl <= ora))
+          const candidati = xs.filter(x => x.account === acc && (!soloLavori || soloLavori.includes(x.id)) && x.stato === 'in_coda' && (x.prossimoTentativoIl === null || x.prossimoTentativoIl <= ora))
             .sort((a, b) => a.creatoIl - b.creatoIl || a.id.localeCompare(b.id));
           if (candidati[0]) { out = cambia(candidati[0], 'in_esecuzione', ora); sj.put(out); }
         }, e => { console.warn('CodaQuiz: lettura prossimo fallita', e); tx.abort(); });
@@ -330,7 +332,7 @@ const CodaQuiz = (() => {
       tx.oncomplete = () => ok(out); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error || new Error('presa del lavoro annullata'));
     });
   }
-  /** Alla riapertura/visibilità: un'esecuzione senza lease vivo torna in coda, senza duplicarsi. */
+  /** Dopo la perdita del lease, un invio senza checkpoint richiede una scelta esplicita. */
   async function recuperaInterrotti(account: string, ora = Date.now()): Promise<number> {
     const acc = accountPulito(account), d = await db();
     return new Promise((ok, ko) => {
@@ -338,7 +340,13 @@ const CodaQuiz = (() => {
       const lr = sl.get(acc);
       lr.onsuccess = () => {
         const lease = lr.result as LeaseCodaQuiz | undefined; if (lease && lease.scadeIl > ora) return; if (lease) sl.delete(acc);
-        tuttiDaStore(sj, xs => { for (const l of xs) if (l.account === acc && l.stato === 'in_esecuzione') { sj.put({ ...cambia(l, 'in_coda', ora), ultimoErrore: l.ultimoErrore || 'esecuzione interrotta: ripresa automatica' }); n++; } }, e => { console.warn('CodaQuiz: recupero fallito', e); tx.abort(); });
+        tuttiDaStore(sj, xs => {
+          for (const l of xs) if (l.account === acc && l.stato === 'in_esecuzione') {
+            const incerta = l.richiestaInCorso;
+            const ultimoErrore = incerta ? 'Esito incerto dopo l’invio. Riprendi soltanto se vuoi inviare una nuova richiesta.' : l.ultimoErrore || 'esecuzione interrotta: ripresa automatica';
+            sj.put({ ...cambia(l, incerta ? 'in_pausa' : 'in_coda', ora), ultimoErrore }); n++;
+          }
+        }, e => { console.warn('CodaQuiz: recupero fallito', e); tx.abort(); });
       };
       tx.oncomplete = () => ok(n); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error || new Error('recupero della coda annullato'));
     });
@@ -367,5 +375,5 @@ const CodaQuiz = (() => {
   }
 
   return { NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaCheckpoint, salvaBatchQualita, salvaCorrezioni, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
-    acquisisciLease, rinnovaLease, rilasciaLease, prossimo, recuperaInterrotti, svuotaAccount, svuotaTutto, proprietarioTab, accountAttuale };
+    acquisisciLease, rinnovaLease, rilasciaLease, prossimo, segnaRichiesta, recuperaInterrotti, svuotaAccount, svuotaTutto, proprietarioTab, accountAttuale };
 })();

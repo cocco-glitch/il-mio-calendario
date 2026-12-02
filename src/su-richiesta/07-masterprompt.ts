@@ -273,7 +273,7 @@ const MasterPrompt = (() => {
 
   // ---------- v0.63 Centro di creazione: due prompt, l'AI scrive solo contenuto ----------
   /** Passo 2 «Piano»: Fase 0 + Fase 1. L'AI decide microstep e schede; numerazione, durata, ripassi e file finale li fa l'app. */
-  function costruisciPiano(o: OpzMP): string {
+  function costruisciPiano(o: OpzMP, programmaDidattico = false): string {
     const { mat, step, arch } = base(o), [smin, smax] = RANGE_SCHEDE[o.intensita || 'standard'];
     const blocchi = smax <= 14 ? '2–3' : '3–4';
     const S: string[] = [];
@@ -300,6 +300,10 @@ const MasterPrompt = (() => {
     S.push('JSON (preferito):',
       '{ "formato": "piano-v1", "blocchi": [ { "codice": "' + step + '", "titolo": "<argomento del blocco>", "copre": [ { "schede": ["S1", "S2"], "micro": ["' + step + '.1"] }, { "schede": ["S3"], "micro": ["' + step + '.2", "' + step + '.3"] } ] },',
       '  { "codice": "' + step + '", "titolo": "Raffinamento – <argomento>", "copre": [ { "schede": ["S9"], "micro": ["' + step + '.1"] } ] } ] }',
+      ...(programmaDidattico ? [
+        'Nel JSON aggiungi «programma»: { "step": { "obiettivo": "…", "prerequisiti": [] }, "microstep": { "' + step + '.1": { "titolo": "…", "descrizione": "…", "obiettivi": [], "concetti": [], "esclusi": [], "prerequisiti": [], "difficolta": 3, "verificaMin": 5, "metodi": ["fonte", "quiz"], "completamento": "…" } } }.',
+        'Usa solo codici del piano o prerequisiti documentati. Difficoltà da 1 a 5, verificaMin è una stima. I metodi ammessi sono fonte, quiz, carte, appunto, richiamo, errori e diagnostico. Ometti dati che non puoi motivare con le fonti.',
+      ] : []),
       'Oppure a righe (una riga @B per blocco, una COPRE per gruppo di schede):',
       '@B ' + step + ' | <argomento del blocco>',
       'COPRE S1 S2 | ' + step + '.1',

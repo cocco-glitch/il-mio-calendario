@@ -2,21 +2,33 @@
 // Blocco 4 (motore unificato): composizione (MotoreStudio, livelli 1–6), fogli e preferenze stanno nel chunk
 // strumenti-quiz.js (07-motorestudio.ts, 07-studiaoraui.ts). La sessione è un record 'sessioneora' sincronizzato ('sessione' è del Timer).
 
-interface VoceSessione { tipo: 'ripasso' | 'carte' | 'quiz' | 'appunto' | 'piano' | 'freddo' | 'scheda' | 'errore' | 'pausa' | 'richiamo' | 'concetti'; /** F1/F2: concetti della mini-verifica */ con?: string[]; titolo: string; sotto: string; min: number; k?: string; id?: string; fatto?: boolean;
-  /** blocco 4: metodo, livello e motivo reale; avviata (ms) e secondi impiegati per imparare le durate */ metodo?: MetodoS; livello?: number; motivo?: string; avviata?: number; sec?: number; }
-interface SessioneRec extends Rec { type: 'sessioneora'; inizio: number; minuti: number; obiettivo: string; voci: VoceSessione[]; esclusi?: { titolo: string; perche: string }[]; pref?: PrefMetodi; chiusa?: number; }
+interface AmbitoSessione { materia: string; step?: string; micro?: string; concetto?: string; }
+interface VoceSessione { tipo: 'ripasso' | 'carte' | 'quiz' | 'appunto' | 'piano' | 'freddo' | 'scheda' | 'errore' | 'pausa' | 'richiamo' | 'concetti';
+  con?: string[]; ids?: string[]; titolo: string; sotto: string; min: number; k?: string; id?: string; fatto?: boolean;
+  /** blocco 4: metodo, livello e motivo reale; avviata (ms) e secondi impiegati per imparare le durate */ metodo?: MetodoS; livello?: number; motivo?: string; avviata?: number; sec?: number;
+  scelta?: string; esclusa?: string; minPrevisti?: number; quizSessione?: string; esitoQuiz?: string; richiamo?: string; budgetVoce?: number; secondiIniziali?: number; }
+interface SessioneRec extends Rec { type: 'sessioneora'; inizio: number; minuti: number; obiettivo: string; voci: VoceSessione[]; esclusi?: { titolo: string; perche: string }[]; pref?: PrefMetodi; chiusa?: number;
+  pausaDal?: number; attiva?: number; minutiRimanenti?: number; differite?: VoceSessione[]; ambito?: AmbitoSessione; }
 /** Sessione aperta (la più recente non chiusa). */
 function sessioneAperta(): SessioneRec | undefined { return Stato.tutti<SessioneRec>('sessioneora').filter(s => !s.chiusa).sort((a, b) => b.inizio - a.inizio)[0]; }
+function voceDaRiprendere(s:SessioneRec):number {const i=s.attiva,v=i===undefined?undefined:s.voci[i];return v && !v.fatto && !v.esclusa?i!:s.voci.findIndex(v=>!v.fatto && !v.esclusa);}
 function apriStudiaOra(): void { conMotoreStudio(() => StudiaOraUI.scegli()); }
 function apriSessione(): void { conMotoreStudio(() => StudiaOraUI.sessione()); }
+function apriPreparazione(p?: PkPiano): void {
+  conMotoreStudio(() => { void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.apri(p)).catch(e => avviso(String(e))); });
+}
+function statoOggi(el: HTMLElement): HTMLElement {
+  void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.riempiOggi(el)).catch(e => console.warn('Preparazione', e)); return el;
+}
 
 /** Riquadro in cima a Oggi. */
 function widgetStudiaOra(): HTMLElement {
   const s = sessioneAperta();
   if (s) {
-    const prossima = s.voci.find(v => !v.fatto), fatte = s.voci.filter(v => v.fatto).length;
-    return h('section.card', null, h('button.btn.studia-ora', { onclick: apriSessione }, '▶ Sessione in corso · ' + fatte + '/' + s.voci.length),
-      prossima ? h('div.tenue.piccolo', { style: { marginTop: '6px' } }, 'Prossima: ' + prossima.titolo) : null);
+    const prossima = s.voci[voceDaRiprendere(s)], fatte = s.voci.filter(v => v.fatto && !v.esclusa).length;
+    return statoOggi(h('section.card', null, h('button.btn.studia-ora', { onclick: apriSessione }, '▶ Sessione in '+(s.pausaDal!==undefined?'pausa':'corso')+' · ' + fatte + '/' + s.voci.filter(v=>!v.esclusa).length),
+      prossima ? h('div.tenue.piccolo', { style: { marginTop: '6px' } }, 'Prossima: ' + prossima.titolo) : null,
+      h('button.btn-testo', { onclick: () => apriPreparazione() }, 'Preparazione')));
   }
   // v0.58: card «Adesso» — cosa fare ora in una riga, durata stimata e [Inizia] che avvia subito la sessione (2 tocchi da app chiusa)
   // Il riassunto (2 composizioni della sessione) si calcola dopo il disegno: Oggi resta nel budget dei tempi (prestazioni.py).
@@ -28,7 +40,7 @@ function widgetStudiaOra(): HTMLElement {
     const a = StudiaOraUI.adesso(); riassunto.textContent = a.riassunto;
     durata.textContent = a.minuti ? ' · ' + a.minuti + ' min' : ''; if (!a.minuti) btn.textContent = '▶ Studio libero';   // redesign blocco 4: su una riga a 375 px (il timer parte comunque)
   }, 0), (e: Error) => { riassunto.textContent = '⚠️ ' + e.message; });
-  return h('section.card.adesso', null,
+  return statoOggi(h('section.card.adesso', null,
     h('div.adesso-testa', null, h('b', null, 'Adesso'), durata),   // redesign blocco 4: esame e ritardo stanno sotto la data e in «Studio di oggi»
     riassunto,
     h('div.bottoni', null, lungo(btn, () => [
@@ -37,7 +49,8 @@ function widgetStudiaOra(): HTMLElement {
       { t: 'Rivedi gli errori', ic: 'avvertenza', f: () => { UI.studioVista = 'errori'; UI.studioSub = null; vai('studio'); } },
       { t: 'Studio libero con timer', ic: 'cronometro', f: () => Timer.avvia({ titolo: 'Studio libero' }) },
       { t: 'Simulazione d\'esame', ic: 'quiz', f: () => apriSimulazioni() }], 'Studia ora'),
-      h('button.btn-testo', { onclick: apriStudiaOra }, 'Altra durata')));
+      h('button.btn-testo', { onclick: apriStudiaOra }, 'Altra durata')),
+    h('button.btn-testo', { onclick: () => apriPreparazione() }, 'Preparazione')));
 }
 
 /** v0.58: esame più vicino (oggi compreso) e stato rispetto al piano. */

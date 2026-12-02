@@ -29,6 +29,7 @@ const Domande = (() => {
     const mie = tutte().filter(x => x.schedaId === schedaId);
     const prima = mie.map(x => JSON.parse(JSON.stringify(x)) as Domanda), nuove: string[] = [];
     const svolte = d.domandeSvolte && new Set(d.domandeSvolte.map(norm));
+    const assistite = new Set((d.dettagli || []).filter(e => e.consultataFonte).map(e => norm(e.q)));
     const sbagliateId = new Set<string>();
     for (const [q, giusta, spieg] of sb) {
       if (!q) continue;
@@ -40,7 +41,7 @@ const Domande = (() => {
     // Le domande note che stavolta non sono tra le sbagliate: giuste (nel ripasso errori, solo quelle aperte)
     // (solo se il quiz ha mostrato «Da rivedere» o è tutto giusto: un formato diverso non deve «risolvere» nulla)
     if (sb.length || d.pct === 100) for (const r of mie) {
-      if ((svolte && !svolte.has(norm(r.q))) || sbagliateId.has(r.id) || (d.errori && r.esito !== 'sbagliata')) continue;
+      if (assistite.has(norm(r.q)) || (svolte && !svolte.has(norm(r.q))) || sbagliateId.has(r.id) || (d.errori && r.esito !== 'sbagliata')) continue;
       Stato.salva(Object.assign(r, { giuste: r.giuste + 1, ultima: oggiK, esito: 'giusta' }), true);
     }
     // blocco 5: niente più carte da TUTTI gli errori aperti; le propone il foglio «Fine quiz» secondo `carteAuto`

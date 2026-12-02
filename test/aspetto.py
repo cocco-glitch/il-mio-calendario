@@ -60,7 +60,9 @@ with sync_playwright() as p:
     b = pg.locator('.btn').first; b.scroll_into_view_if_needed(); bb = b.bounding_box()
     pg.mouse.move(bb['x'] + 10, bb['y'] + 8); pg.mouse.down()
     ok(b.evaluate("e => e.classList.contains('onda') && e.style.getPropertyValue('--ox') === '10px'"), 'onda al tocco dal punto premuto')
-    pg.mouse.up()
+    # La prova riguarda pointerdown: rilasciare fuori evita di avviare anche l'azione
+    # del primo pulsante, che dipende dai pacchetti già caricati (es. aggiorna Drive).
+    pg.mouse.move(0, 0); pg.mouse.up()
     pg.emulate_media(reduced_motion='reduce'); pg.evaluate("vai('oggi')")
     pg.locator('.tabbar button', has_text='Studio').click(); pg.wait_for_timeout(300)
     ok(pg.evaluate("window._vt") == 2, 'riduci movimento: nessuna transizione')
@@ -68,7 +70,12 @@ with sync_playwright() as p:
     pg.emulate_media(reduced_motion='no-preference'); pg.evaluate("vai('oggi')"); pg.wait_for_timeout(100)
     R = "document.documentElement"
     ok(pg.evaluate(R + ".dataset.sfondo") == 'vivo' and 'radial-gradient' in pg.evaluate("getComputedStyle(document.body, '::before').backgroundImage"), 'Oggi: sfondo a puntini vivo')
-    vuoto = pg.locator('main .pagina').first.bounding_box()
+    # Lettura e controllo della geometria insieme: un ridisegno/una transizione
+    # può rendere temporaneamente priva di box la pagina appena selezionata.
+    vuoto = pg.wait_for_function("""() => {
+      const r = document.querySelector('main .pagina')?.getBoundingClientRect();
+      return UI.scheda === 'oggi' && r?.width > 0 && r.height > 0 ? {x:r.x, y:r.y} : null;
+    }""").json_value()
     pg.evaluate(R + ".classList.remove('tocco')"); pg.mouse.click(4, vuoto['y'] + 200)
     ok(pg.evaluate(R + ".classList.contains('tocco')") and pg.evaluate("getComputedStyle(document.body, '::after').animationName") == 'sboccia'
        and pg.evaluate(R + ".style.getPropertyValue('--sx')") == '4px', 'tocco su uno spazio vuoto: i puntini si accendono dal punto toccato')

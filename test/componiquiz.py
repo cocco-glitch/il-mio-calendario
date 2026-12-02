@@ -97,6 +97,14 @@ try:
         ok('Revisione degli errori' in pg.text_content('.qz-occhiello') and pg.locator('.qz-metro span').count() == 3 and pg.locator('.qz-cert').count() == 1, 'revisione: le 3 sbagliate, con la certezza (Allenamento)')
         pg.click('.visore-testa button:has-text("Chiudi")')
 
+        pg.evaluate("UI.studioVista='esami';UI.studioSub=null;vai('studio')")
+        pg.get_by_role('button', name='Andamento e domande da rifare', exact=True).click()
+        ok(pg.get_by_role('meter', name='Simulazione 1', exact=False).get_attribute('value') == '0', 'A141: storico visualizza anche lo zero senza confonderlo con un punteggio mancante')
+        pg.get_by_role('button', name='Simulazione 1 · 3 da rifare', exact=False).click()
+        pg.wait_for_selector('.qz-domanda')
+        ok(pg.locator('.qz-metro span').count() == 3, 'A141: dallo storico si riaprono le tre domande da rifare della simulazione scelta')
+        pg.click('.visore-testa button:has-text("Chiudi")')
+
         # 4) voce SIM di un piano generato → foglio della simulazione (domande e minuti a mano, materie del piano)
         pg.evaluate("ComponiQuiz.daVoce({ id: 'gen-prova', generato: { argomenti: ['C1.1', 'B1.1'] } }, { k: 'SIM-2', t: '⏱ Simulazione 2 (D−3)', speciale: true })")
         pg.wait_for_selector('.foglio')

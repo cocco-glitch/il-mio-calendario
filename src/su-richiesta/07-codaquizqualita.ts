@@ -58,11 +58,11 @@ const CodaQuizQualita = (() => {
     }
     return { motivi: [...new Set(out)], pagine: valide };
   }
-  function validaDomande(qs: DomAI[], pagine: PaginaSorgenteQuiz[], esistenti: DomAI[] = [], tentativi = 0): EsitoValidazioneDomandaQuiz[] {
+  function validaDomande(qs: DomAI[], pagine: PaginaSorgenteQuiz[], esistenti: DomAI[] = [], tentativi = 0,riallinea=true): EsitoValidazioneDomandaQuiz[] {
     const firme = new Set(esistenti.map(firma).filter(Boolean)), ids = new Set(esistenti.map(q => testo(q.id)).filter(Boolean)), out: EsitoValidazioneDomandaQuiz[] = [];
     for (const q0 of qs) {
       const base: DomAI = { sottoStep: '', categoria: 'prioritaria', tipoItem: '', coppiaGemellaId: '', ...q0 };
-      const riparata = (Validatore.ripara([base]).qs[0] || base) as DomAI, q = allineaFonteLocale(riparata, pagine);
+      const riparata = (Validatore.ripara([base]).qs[0] || base) as DomAI, q = riallinea?allineaFonteLocale(riparata, pagine):riparata;
       const id = testo(q.id) || 'senza-id-' + (out.length + 1), r = motivi(q, pagine, firme, ids);
       const stato: EsitoValidazioneDomandaQuiz['stato'] = r.motivi.length ? (tentativi >= 3 ? 'da_rivedere' : 'da_correggere') : 'pronta';
       out.push({ id, domanda: q, stato, tentativi, motivi: r.motivi, pagine: r.pagine.length ? r.pagine : pagine.map(p => p.n) });
@@ -78,6 +78,12 @@ const CodaQuizQualita = (() => {
       // non per questo rapporto. Gli altri controlli globali restano visibili.
       problemiPacchetto: v.insieme.filter(p => !/ha \d+ domande invece di \d+/.test(p.msg)).map(p => p.msg), aggiornatoIl: ora };
   }
+  /** Il controllo locale produce candidati; nel percorso da lettura non certifica la scienza. */
+  function perStudio(esiti:EsitoValidazioneDomandaQuiz[],richiesta:boolean):EsitoValidazioneDomandaQuiz[]{
+    if(!richiesta)return esiti;
+    return esiti.map(e=>e.stato==='pronta'?{...e,stato:'da_rivedere',motivi:[...e.motivi,
+      'Formato controllato. Verifica fonte, risposta e spiegazione nella revisione scientifica prima di misurare la padronanza.']}:e);
+  }
   function promptCorrezione(rs: RevisioneDomandaQuiz[], pagine: PaginaSorgenteQuiz[]): Array<{ role: string; content: string }> {
     const qs = rs.map(r => r.domanda), v = Validatore.valida(qs), problemi = [...v.qualita.filter(p => p.sev === 'err')];
     for (const r of rs) for (const m of r.motivi) problemi.push({ sev: 'err', id: r.id, msg: m } as ProblemaQ);
@@ -85,14 +91,14 @@ const CodaQuizQualita = (() => {
     return [{ role: 'system', content: 'Correggi solo le domande elencate. Restituisci esclusivamente un array JSON di patch con id e soli campi modificati. Non riscrivere domande pronte, non contare e non fare riepiloghi.' },
       { role: 'user', content: base + '\n\nOgni fonte/sourceRef deve essere "Pagina N" e la spiegazione deve citare [[Fonte, p. N]], usando solo le pagine seguenti.' + fonte }];
   }
-  function applicaCorrezioni(rs: RevisioneDomandaQuiz[], risposta: unknown, pagine: PaginaSorgenteQuiz[], esistenti: DomAI[]): EsitoValidazioneDomandaQuiz[] {
+  function applicaCorrezioni(rs: RevisioneDomandaQuiz[], risposta: unknown, pagine: PaginaSorgenteQuiz[], esistenti: DomAI[], riallinea = true): EsitoValidazioneDomandaQuiz[] {
     const qs = rs.map(r => r.domanda), v = Validatore.valida(qs), problemi = [...v.qualita.filter(p => p.sev === 'err')];
     for (const r of rs) for (const m of r.motivi) problemi.push({ sev: 'err', id: r.id, msg: m } as ProblemaQ);
     const piano = DiagnosiQuiz.pianoPatch(qs, problemi), letto = DiagnosiQuiz.leggiPatch(JSON.stringify(risposta)), patch = 'patch' in letto ? letto.patch : [];
     const ap = DiagnosiQuiz.applicaPatch(qs, patch, piano), applicate = ap.qs as DomAI[], idsPatch = new Set(patch.map(p => testo(p.id)).filter(Boolean));
     const out: EsitoValidazioneDomandaQuiz[] = [], gia = esistenti.slice();
     rs.forEach((r, i) => {
-      const tentativi = r.tentativi + 1, e = validaDomande([applicate[i] || r.domanda], pagine, gia, tentativi)[0];
+      const tentativi = r.tentativi + 1, e = validaDomande([applicate[i] || r.domanda], pagine, gia, tentativi, riallinea)[0];
       const rifiuto = ap.rifiutate.find(x => x.startsWith(r.id + ':'));
       if ((!idsPatch.has(r.id) || rifiuto) && e.stato !== 'pronta') e.motivi = [...new Set([rifiuto ? 'Correzione: ' + rifiuto : 'Correzione: nessuna patch ricevuta per questa domanda', ...e.motivi])];
       e.cronologia = [...(r.cronologia || []), { tentativo: tentativi, motivi: e.motivi.slice(), campi: piano[r.id] || [], esito: e.stato }];
@@ -124,5 +130,5 @@ const CodaQuizQualita = (() => {
     const p = pacchetto(l), t = ImportaDrive.traduci(p), d = ImportaDrive.proponi(t), sc = { corso: d.corsi[0].id, piano: d.piani[0].id, data: d.piani[0].data || ymd(oggi()) };
     return ImportaDrive.salva(t, sc, 'coda:' + l.id, { accumula: true, rapporto: Validatore.rapporto(p, { completo: true }) });
   }
-  return { firma, pagineCitate, allineaFonteLocale, validaDomande, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta };
+  return { firma, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta };
 })();

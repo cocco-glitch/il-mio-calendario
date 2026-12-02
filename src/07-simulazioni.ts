@@ -100,7 +100,11 @@ async function avviaSimulazione(fileId: string, nome: string, limite = Simulazio
 function sezioneSimulazioni(): HTMLElement {
   const s = Simulazioni.tutte();
   return h('section.card', null, h('h2.card-titolo', null, 'Simulazioni a tempo'),
-    h('div.bottoni', null, h('button.btn', { onclick: apriSimulazioni }, '▶ Nuova simulazione (' + Simulazioni.minutiPredefiniti() + ' min)')),
+    h('div.bottoni', null, h('button.btn', { onclick: apriSimulazioni }, '▶ Nuova simulazione (' + Simulazioni.minutiPredefiniti() + ' min)'),
+      s.length ? h('button.btn.neutro', { onclick: () => {
+        void caricaChunk('quiz-configura.js', () => typeof apriStoricoSimulazioni !== 'undefined').then(() => apriStoricoSimulazioni())
+          .catch(e => { console.warn('Storico delle simulazioni',e); avviso('Storico delle simulazioni non disponibile.'); });
+      } }, 'Andamento e domande da rifare') : null),
     s.length ? s.slice(0, 12).map(x => h('div.widget-riga', null,
       h('span.nome', null, x.nome, h('div.tenue.piccolo', null, x.data.slice(8) + '/' + x.data.slice(5, 7) + ' · ' + x.minuti + '/' + x.limite + ' min' + (x.debole ? ' · debole: ' + x.debole : ''))),
       h('b', { style: { fontVariantNumeric: 'tabular-nums' } }, x.pct != null ? x.pct + '%' : '—'))) : h('div.tenue.piccolo', null, 'Nessuna simulazione ancora. La prossima del piano: Simulazione 3, domenica 22/11.'));

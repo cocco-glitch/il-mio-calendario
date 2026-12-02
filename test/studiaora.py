@@ -38,6 +38,7 @@ with sync_playwright() as p:
     t = pg.evaluate("JSON.parse(localStorage.getItem('imc-timer') || 'null')")
     ok(t and t['durata'] == 25, 'timer avviato per 25 minuti')
     ok('0 di' in pg.inner_text('.foglio'), 'sessione: 0 fatte')
+    pg.get_by_text('Mostra attività', exact=False).click()
     pg.locator('.foglio .spunta').first.click(); pg.wait_for_timeout(100)
     ok('1 di' in pg.inner_text('.foglio'), 'spunto la prima voce')
     pg.locator('.foglio .voce-corpo', has_text='Prova a freddo').first.click(); pg.wait_for_timeout(200)
@@ -49,6 +50,85 @@ with sync_playwright() as p:
     ok('Inizia' in pg.inner_text('.card.adesso'), 'sessione chiusa')
     pg.click('.card.adesso button:has-text("Inizia")'); pg.wait_for_selector('.foglio >> text=Sessione in corso', timeout=3000)
     ok(pg.evaluate("!!StudiaOra.leggi()"), 'Inizia: sessione avviata in 1 tocco')
+
+    pg.evaluate("async () => { await StudiaOra.chiudi(); document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove()); disegna(); }")
+    globali = pg.evaluate('StudiaOra.prefGlobali()')
+    pg.get_by_role('button', name='Altra durata', exact=True).click()
+    foglio = pg.get_by_role('dialog', name='▶ Studia ora', exact=True)
+    foglio.get_by_role('button', name='Scegli metodi', exact=True).click()
+    for nome in ('Quiz','Flashcard','Appunti'):
+        bottone = foglio.get_by_role('button', name=nome, exact=True)
+        if (bottone.get_attribute('aria-pressed') == 'true') != (nome == 'Quiz'):
+            bottone.click()
+    foglio.get_by_role('spinbutton', name='Durata in minuti').fill('27')
+    foglio.get_by_role('spinbutton', name='Durata in minuti').press('Tab')
+    for w in (360,768,1280):
+        pg.set_viewport_size({'width':w,'height':800})
+        ok(foglio.get_by_role('spinbutton').input_value()=='27' and pg.evaluate('document.documentElement.scrollWidth<=innerWidth'),
+           'scelta manuale e durata personalizzata utilizzabili a %d px' % w)
+    foglio.get_by_role('button', name='Inizia', exact=True).click()
+    pg.get_by_role('dialog', name='Sessione in corso', exact=True).wait_for()
+    pg.evaluate('() => Stato.scritto()'); pg.reload(); pg.wait_for_selector('.tabbar')
+    pg.evaluate('caricaMotoreStudio()')
+    s = pg.evaluate('StudiaOra.leggi()')
+    ok(s and s['minuti']==27 and s['pref']=={'quiz':True,'carte':False,'appunti':False,'solo':True}
+       and s['voci'] and all(v['metodo'] in ('quiz','errori','diagnostico') for v in s['voci']),
+       'fase 1: la scelta solo quiz sopravvive al reload e contiene soltanto attività quiz')
+    ok(pg.evaluate('StudiaOra.prefGlobali()')==globali,'fase 6: la scelta per una sessione conserva le preferenze globali')
+    pg.evaluate('StudiaOraUI.preferenze()')
+    impostazioni = pg.get_by_role('dialog', name='Metodi di studio', exact=True)
+    impostazioni.get_by_label('Metodo preferito a parità di priorità').select_option('carte')
+    impostazioni.get_by_role('button', name='Salva', exact=True).click()
+    pg.evaluate('() => Stato.scritto()'); pg.reload(); pg.wait_for_selector('.tabbar')
+    pg.evaluate('async () => { await caricaMotoreStudio(); StudiaOraUI.preferenze(); }')
+    ok(impostazioni.get_by_label('Metodo preferito a parità di priorità').input_value()=='carte',
+       'fase 6: lo spareggio configurato resta nelle impostazioni alla riapertura')
+
+    pg.keyboard.press('Escape')
+    campione = pg.evaluate("""async () => {
+      await StudiaOra.chiudi(); await caricaControlliSessione();
+      const oggiK = ymd(oggi()), ids = [], domande = new Map(), originale = Banca.scheda;
+      for (const k of ['C2.1', 'F2.1']) {
+        const s = Studio.schedeDi(Studio.trovaSotto(k).sub).find(x => x.tipo === 'P');
+        const d = {id:'ambito-domanda-' + k,sk:s.id,t:'mcq',q:'Domanda ' + k,o:['A','B']};
+        domande.set(s.id,{domande:[d],immagini:{}});
+        const mazzo = 'ambito-mazzo-' + k;
+        Stato.salva({id:mazzo,type:'mazzo',sub:k,micro:trovaScheda(s.id).micro,nome:k,updatedAt:0},true);
+        Stato.salva({id:'ambito-carta-' + k,type:'carta',mazzo,tipo:'base',f:'Fronte '+k,r:'Retro',concetto:'Bersaglio',updatedAt:0},true);
+        const q = 'sq-' + d.id;
+        ids.push(q);
+        Stato.salva({id:q,type:'statq',sk:s.id,n:1,ok:0,ultima:oggiK,esito:false,neuro:{due:oggiK},updatedAt:0},true);
+      }
+      Banca.scheda=(pk,m,micro,s,...resto)=>domande.has(s.id)?Promise.resolve(domande.get(s.id)):originale(pk,m,micro,s,...resto);
+      await Stato.scritto(); return ids;
+    }""")
+    ambito = pg.evaluate("""async () => {
+      const candidati = StudiaOra.istantanea(oggi());
+      const scegli = a => SessioneStudioUI.filtraAmbito(candidati, a, ymd(oggi()));
+      const step = scegli({materia:'C',step:'C2.1'}), concetto = scegli({materia:'C',step:'C2.1',concetto:'Bersaglio'});
+      const quiz = step.find(c => c.voce.tipo==='quiz').voce.ids;
+      const r = await QuizRifare.domande(QuizRifare.MAX,new Set(quiz));
+      return {quiz, effettive:r.domande.map(d=>'sq-'+d.id), carte:step.find(c=>c.voce.tipo==='carte').voce.ids,
+        concetto:concetto.flatMap(c=>c.voce.ids || [])};
+    }""")
+    ok(ambito=={'quiz':[campione[0]],'effettive':[campione[0]],'carte':['ambito-carta-C2.1'],'concetto':['ambito-carta-C2.1']},
+       'fase 6: il piano e il quiz effettivo filtrano lo step; il concetto usa collegamenti espliciti')
+    pg.evaluate('StudiaOraUI.scegli()')
+    foglio.get_by_label('Materia della sessione').select_option('C')
+    foglio.get_by_label('Step della sessione',exact=True).select_option('C2.1')
+    micro = pg.evaluate("Stato.prendi('ambito-mazzo-C2.1').micro")
+    foglio.get_by_label('Micro-step della sessione').select_option(micro)
+    foglio.get_by_label('Concetto della sessione').fill('Bersaglio')
+    foglio.get_by_label('Concetto della sessione').press('Tab')
+    foglio.get_by_role('button', name='Inizia', exact=True).click()
+    pg.get_by_role('dialog', name='Sessione in corso', exact=True).wait_for()
+    pg.evaluate('() => Stato.scritto()'); pg.reload(); pg.wait_for_selector('.tabbar')
+    pg.evaluate('async () => { await caricaMotoreStudio(); await caricaControlliSessione(); }')
+    ok(pg.evaluate("""() => {
+      const s=StudiaOra.leggi(), carte=s.voci.find(v=>v.tipo==='carte');
+      return s.ambito.step==='C2.1' && s.ambito.micro===Stato.prendi('ambito-mazzo-C2.1').micro && s.ambito.concetto==='Bersaglio' && carte.ids.join()==='ambito-carta-C2.1'
+        && StudiaOra.candidati().every(c=>c.voce.ids?.join()==='ambito-carta-C2.1');
+    }"""), 'fase 6: riapertura e ricomposizione mantengono l’ambito della sessione')
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

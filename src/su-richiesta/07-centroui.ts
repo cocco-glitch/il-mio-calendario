@@ -96,9 +96,7 @@ const CentroUI = (() => {
     return c.problemi.map(({ sev, id, msg }) => ({ sev, id, msg }));
   }
   async function pdfDrive(nome: string): Promise<VersionePdfDrive> {
-    const f = (await Drive.cerca(nome.replace(/\.pdf$/i, ''), 'application/pdf')).find(x => x.name === nome);
-    if (!f) throw new Error('«' + nome + '» non trovato su Drive');
-    return { nome, id: f.id, modificato: f.modifiedTime };
+    await caricaFontiDrive();return FontiStudioDrive.trova(nome);
   }
   /** Un PDF del libro: scelto dal dispositivo, se no da Drive per nome (cache «imc-pdf»: scaricato una volta sola). */
   async function datiPdf(l: LibroRec, nome: string, versioni?: Map<string, VersionePdfDrive>): Promise<Uint8Array> {
@@ -208,11 +206,12 @@ const CentroUI = (() => {
     }
     return null;
   }
-  /** Testo del PDF per un microstep (pagine PDF da..a, al massimo 40), con le pagine senza testo segnate; null se non c'è. */
+  /** Testo dell'intero intervallo noto. Il budget del prompt si applica dopo e dichiara le pagine escluse. */
   async function materialeDi(r: CreazioneRec, ms: string): Promise<PaginaTesto[] | null> {
     const x = libroPer(r, ms);
     if (x && x.p.pdfDa !== null) {
-      const da = x.p.pdfDa, a = Math.min(x.p.pdfA !== null ? x.p.pdfA : da + 19, da + 39);
+      if (x.p.pdfA === null) return null;   // nessuna estensione arbitraria: confermare il confine nel libro
+      const da = x.p.pdfDa, a = x.p.pdfA;
       const testi = await testiPagine(x.libro, Array.from({ length: a - da + 1 }, (_, i) => da + i), () => { /* stato mostrato dal passo */ });
       return ProfiliAI.pagine(testi, da, a);
     }
@@ -272,6 +271,7 @@ const CentroUI = (() => {
         return;
       }
       passo = Math.max(1, Math.min(7, n));
+      svuota(dubbie); const pd = pannelloDubbie(); if (pd) dubbie.appendChild(pd);
       indicatore.textContent = 'Passo ' + passo + ' di 7 · ' + PASSI[passo - 1] + (rec ? ' — ' + rec.nomeMateria + ' · step ' + rec.step : '');
       indietro.disabled = passo === 1;
       svuota(zona);
@@ -397,7 +397,7 @@ const CentroUI = (() => {
     function passoPiano(): HTMLElement {
       const r = rec!;
       const { opz, dos } = opzioniMP(r);
-      const testoPrompt = MasterPrompt.costruisciPiano(opz);
+      const testoPrompt = MasterPrompt.costruisciPiano(opz, true);
       const out = h('textarea', { rows: 6, readonly: true, 'aria-label': 'Prompt del piano da copiare nell\'AI' }) as HTMLTextAreaElement;
       out.value = testoPrompt;
       const copia = h('button.btn', { type: 'button', onclick: () => { StrumentiQuiz.copia(testoPrompt, out); } }, '📋 Copia il prompt del piano');
@@ -425,6 +425,8 @@ const CentroUI = (() => {
         const rinumera = () => p.schede.forEach((x, i) => { x.n = i + 1; });
         if (p.avvisi.length) anteprima.appendChild(h('ul.piccolo.centro-avvisi', { 'aria-label': 'Avvisi sul piano' }, ...p.avvisi.map(a => h('li', null, '⚠️ ' + a))));
         anteprima.appendChild(h('p.piccolo', null, h('b', null, p.schede.length + ' schede'), ' · ' + p.blocchi.length + ' blocchi: correggi microstep e categoria se serve.'));
+        if (p.programma) anteprima.appendChild(h('p.piccolo', null, [p.programma.step.obiettivo,
+          p.programma.step.prerequisiti?.length ? 'Prerequisiti ' + p.programma.step.prerequisiti.join(', ') : ''].filter(Boolean).join(' · ') || 'Obiettivo dello step da precisare.'));
         // fase 14: proposte «Unisci?/Dividi?» col perché (mai applicate da sole) e gruppi per microstep con i due pulsanti
         const cambia = (q: PianoCentro | null) => { if (!q) return; piano = q; disegna(); };
         const conc: Record<string, string[]> = {}, pag: Record<string, [number, number]> = {};
@@ -443,6 +445,18 @@ const CentroUI = (() => {
           const dopo = gg[gi + 1];
           lista.appendChild(h('li.riga-tra.centro-gruppo', null, h('span.piccolo', null, h('b', null, 'Microstep ' + g.micro), ' · ' + g.schede.length + (g.schede.length === 1 ? ' scheda' : ' schede') + ' · ~' + min[g.micro] + ' min'),
             dopo ? h('button.chip', { type: 'button', 'aria-label': 'Unisci il microstep ' + dopo.micro + ' a ' + g.micro, onclick: () => cambia(Centro.unisci(p, g.micro, dopo.micro)) }, '⤵ Unisci al successivo') : null));
+          const d = p.programma?.microstep[g.micro];
+          if (d) {
+            const riga = (nome: string, valori?: string[]) => valori?.length ? nome + ' ' + valori.join(', ') : '';
+            const pagine = [...new Set(g.schede.map(x => pag[Centro.fonte(x)]?.join('–')).filter(Boolean))];
+            const voci = [d.descrizione, d.obiettivo, riga('Da verificare', d.obiettivi), riga('Concetti', d.concetti),
+              riga('Esclusi', d.esclusi), riga('Prerequisiti', d.prerequisiti), riga('Metodi', d.metodi),
+              d.difficolta ? 'Difficoltà ' + d.difficolta + '/5' : '', d.verificaMin ? 'Verifica ~' + Math.min(d.verificaMin, min[g.micro]) + ' min' : '',
+              pagine.length ? 'Pagine PDF ' + pagine.join(', ') : 'Pagine da verificare',
+              g.schede.length * PER() + ' domande previste', d.completamento ? 'Completamento ' + d.completamento : ''];
+            lista.appendChild(h('li.piccolo', null, h('details', null, h('summary', null, d.titolo || 'Dettaglio didattico ' + g.micro),
+              h('ul', null, voci.filter(Boolean).map(t => h('li', null, t))))));
+          } else if (p.programma) lista.appendChild(h('li.piccolo.tenue', null, 'Obiettivi e criteri da precisare per ' + g.micro));
           g.schede.forEach((x, k) => {
             const i = p.schede.indexOf(x);
             const micro = h('input', { type: 'text', value: x.micro.join(', '), 'aria-label': 'Microstep della scheda S' + x.n, size: 8 }) as HTMLInputElement;
@@ -577,6 +591,9 @@ const CentroUI = (() => {
           cas.addEventListener('change', () => { conTesto = cas.checked; vai(3); });
           const tv = trovatePer.get(r.id + '|' + (lst.length ? Centro.fonte(lst[0]) : ''));
           if (tv) zonaTrovate = h('p.piccolo', { role: 'status' }, Centro.descriviTrovate(tv));
+          const aperto = libroPer(r, lst.length ? Centro.fonte(lst[0]) : '');
+          if (aperto && aperto.p.pdfA === null) zonaTrovate = h('p.piccolo', { role: 'status' },
+            'Inizio a p. ' + aperto.p.stampDa + ' (PDF ' + aperto.p.pdfDa + '), fine da confermare nell’indice del libro: nessun intervallo presunto incluso nel prompt.');
           rigaTesto = h('label.riga-tra.piccolo', null,
             ci ? 'Includo ' + mt!.pagine.length + (mt!.pagine.length === 1 ? ' pagina, ' : ' pagine, ') + numero(mt!.caratteri) + ' caratteri del tuo PDF' + (mt!.escluse ? ' (tagliato: ' + mt!.escluse + ' pagine fuori)' : '')
               : disponibile ? 'Testo del PDF tolto dal prompt' : 'Testo del PDF non disponibile: il prompt dice «materiale non incluso»', cas);
@@ -856,7 +873,19 @@ const CentroUI = (() => {
         stato));
     }
 
-    const corpo = h('div.centro', null, h('div.riga-tra', null, indicatore, indietro), zona, impostazioni());
+    /** A109: pannello unico delle citazioni dubbie di tutti i pacchetti; «Apri» porta al passo Controllo di quel pacchetto. */
+    const dubbie = h('div');
+    function pannelloDubbie(): HTMLElement | null {
+      const tutti = Stato.tutti<CreazioneRec>('creazione'), voci = Centro.citazioniDubbie(tutti, (r: CreazioneRec) => {
+        const l = libriVerificabili(r)[0]; return !!l && r.citazioni?.firma === firmaCitazioni(l, domande(r).qs); });
+      if (!voci.length) return null;
+      return h('details.centro-dubbie', null, h('summary', null, 'Citazioni da verificare (' + voci.length + ')'),
+        h('p.piccolo.tenue', null, 'Riferimenti che l’app non ha potuto confermare sul libro: controllali tu prima di usare le domande per la padronanza.'),
+        h('ul.piccolo.centro-avvisi', { 'aria-label': 'Citazioni da verificare' }, ...voci.map(x => h('li', null,
+          (x.tipo === 'pagina_errata' ? '✗ ' : x.tipo === 'da_ripetere' ? '↻ ' : '❓ ') + x.titolo + ' · ' + (x.domanda === '*' ? 'tutte le domande' : x.domanda) + ': ' + x.motivo + ' ',
+          h('button.btn-testo', { type: 'button', onclick: () => { const r = tutti.find(y => y.id === x.rec); if (r) { rec = r; vai(4); } } }, 'Apri')))));
+    }
+    const corpo = h('div.centro', null, h('div.riga-tra', null, indicatore, indietro), dubbie, zona, impostazioni());
     let fg: { chiudi: () => void } = { chiudi: () => undefined };
     const apriFoglio = () => { fg = foglio({ titolo: '🏗️ Centro di creazione', corpo }); };
     apriFoglio();

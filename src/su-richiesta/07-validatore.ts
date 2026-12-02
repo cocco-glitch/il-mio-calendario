@@ -150,7 +150,9 @@ const Validatore = (() => {
           es[e]++;
           const med = altre.map(x => x.length).sort((a, b) => a - b)[1] || 1, rapporto = c.length / Math.max(1, med);
           if (c.length >= Math.max(...altre.map(x => x.length))) { lunga++; add(rapporto >= (P.biasRapporto || 1.65) && c.length - med >= (P.biasDifferenza || 22) ? 'err' : 'info', id, rapporto >= (P.biasRapporto || 1.65) && c.length - med >= (P.biasDifferenza || 22) ? 'la risposta corretta è marcatamente più lunga dei distrattori' : 'la risposta corretta è la più lunga'); }
-          if (altre.some(x => x.toLowerCase().includes(c.toLowerCase()))) add('err', id, 'il testo della corretta è contenuto in un distrattore');
+          // Numeri distinti non sono risposte sovrapposte solo perché condividono cifre (2 e 42).
+          const numero = (s: string) => /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(s.trim()) ? Number(s.trim().replace(',', '.')) : NaN;
+          if (altre.some(x => !(Number.isFinite(numero(c)) && Number.isFinite(numero(x)) && numero(c) !== numero(x)) && x.toLowerCase().includes(c.toLowerCase()))) add('err', id, 'il testo della corretta è contenuto in un distrattore');
           if (c.length < 0.45 * Math.min(...altre.map(x => x.length))) add('warn', id, 'la corretta è molto più corta delle altre: si nota');
           const dich = letteraDichiarata(testo(q.spiegazione));
           if (dich !== null && dich !== e) add('err', id, 'la spiegazione dice «RISPOSTA ESATTA: ' + LETTERE[dich] + ')» ma esatta = ' + e + ' (' + LETTERE[e] + ')');
@@ -178,7 +180,7 @@ const Validatore = (() => {
       if (!fonte) add('err', id, 'fonte mancante');
       else {
         if (/verificar/i.test(fonte + ' ' + sp)) add('err', id, 'pagina «da verificare»: vietata');
-        if (q.sourceRef !== q.fonte) add('warn', id, 'sourceRef diverso da fonte');
+        if (!oggetto(q.sourceRef) && q.sourceRef !== q.fonte) add('warn', id, 'sourceRef diverso da fonte');
       }
       if (lOk) {
         const d = normSem(q.domanda), recupero = /^(qual e|quale e|come si definisce|indica|riconosci|che cosa e)\b/.test(d), alto = /(caso|scenario|situazione|dati|risultati|confront|analizz|valut|relazione|conseguenza|applic)/.test(d);
@@ -271,7 +273,10 @@ const Validatore = (() => {
       if (typeof lc === 'number' && [1, 2, 3, 4].includes(lc) && q.livello !== 'L' + lc) { log.push(id + ': livello allineato a livelloCognitivo (' + (q.livello === undefined ? 'mancante' : String(q.livello)) + ' → L' + lc + ')'); q.livello = 'L' + lc; }
       const f = fonteNorm(q.fonte), sr = fonteNorm(q.sourceRef);
       if (f && q.fonte !== f) { q.fonte = f; log.push(id + ': formato fonte normalizzato'); }
-      if (f && sr !== f) { log.push(id + ': sourceRef reso uguale a fonte'); q.sourceRef = f; } else if (f && q.sourceRef !== f) { q.sourceRef = f; log.push(id + ': formato sourceRef normalizzato'); }
+      if (f && !oggetto(q.sourceRef) && q.sourceRef !== f) {
+        log.push(id + (sr !== f ? ': sourceRef reso uguale a fonte' : ': formato sourceRef normalizzato'));
+        q.sourceRef = f;
+      }
       return q;
     });
     return { qs: out, log };

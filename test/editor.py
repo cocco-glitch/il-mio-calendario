@@ -11,7 +11,7 @@ errori = []
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844})
-        pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','esame') } catch (e) {}")   # v0.54: quiz senza passo di certezza (default neuro)
+        pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")   # Blocco 3: correzione immediata nel percorso Allenamento; certezza scelta prima della risposta.
         pg.on('pageerror', lambda e: errori.append(str(e)))
         pg.goto('http://localhost:8767/index.html'); pg.wait_for_timeout(1500)
         apri = "() => { const t = trovaScheda('C-3.1.1-1'); QuizApp.apri(t.pk, t.m, t.micro, t.s); }"
@@ -24,6 +24,7 @@ try:
         pg.click('.foglio .btn-testo.forte'); pg.wait_for_timeout(300)
         assert pg.inner_text('.qz-domanda') == 'Domanda modificata da me?'
         assert 'modificata' in pg.inner_text('.qz-carta').lower()
+        pg.click('[data-cert="2"]')
         pg.evaluate("""() => { const b=[...document.querySelectorAll('.qz-opz-b')].find(x=>x.textContent.includes('Corretta nuova')); b.click(); }""")
         assert 'Corretto.' in pg.inner_text('#qz-why')
         r = pg.evaluate("Stato.tutti('modq')")

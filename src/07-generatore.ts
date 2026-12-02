@@ -45,7 +45,7 @@ const Generatore = (() => {
     for (const pk of Studio.pkStep()) for (const ma of pk.materie) for (const s of ma.sottostep) out.push({ k: s.k, t: s.titolo, m: ma.m, w: debolezza(s.k), dati: haDati(s.k) });
     return out;
   }
-  const capienza = (o: OpzGen) => Math.max(1, Math.min(4, Math.floor(o.ore * 60 / o.minArg)));
+  const capienza = (o: OpzGen) => o.minArg > 0 ? Math.max(0, Math.min(4, Math.floor(o.ore * 60 / o.minArg))) : 0;
 
   /** Ordine degli argomenti: alternati tra materie; nel raffinamento (o se chiesto) prima i più deboli. */
   function ordina(o: OpzGen): { k: string; t: string; m: string; w: number; dati: boolean }[] {
@@ -100,7 +100,12 @@ const Generatore = (() => {
     }
     // 5) posti per gli argomenti: revisione della simulazione il giorno utile dopo (occupa 1 posto)
     const posti = new Map<string, number>(liberi.map(d => [d, cap]));
-    sim.forEach((s, i) => { const d = liberi.find(x => x > s); if (d) { metti(d, { k: 'REV-' + (i + 1), t: '🔎 Revisione simulazione ' + (i + 1), d: 'Rifai le domande sbagliate, annota l\'errore.', speciale: true }); posti.set(d, posti.get(d)! - 1); } });
+    sim.forEach((s, i) => {
+      const d = liberi.find(x => x > s && posti.get(x)! > 0);
+      if (!d) { avvisi.push('Revisione della simulazione ' + (i + 1) + ' senza un posto nel calendario.'); return; }
+      metti(d, { k: 'REV-' + (i + 1), t: '🔎 Revisione simulazione ' + (i + 1), d: 'Rifai le domande sbagliate, annota l\'errore.', min: o.minArg, speciale: true });
+      posti.set(d, posti.get(d)! - 1);
+    });
     // 6) primo giro (fase «basi»): distribuito in modo uniforme sul primo ~65% dei giorni utili, così
     //    restano giorni per il secondo giro e le simulazioni; se non basta, usa tutti i giorni a pieno carico.
     const ord = ordina(o), fuori: string[] = [], quando = new Map<string, string>();
@@ -112,7 +117,7 @@ const Generatore = (() => {
       while (gi < liberi.length && limite.get(liberi[gi])! <= 0) gi++;
       if (gi >= liberi.length) { gi = 0; for (const d of liberi) limite.set(d, posti.get(d)!); while (gi < liberi.length && limite.get(liberi[gi])! <= 0) gi++; }
       if (gi >= liberi.length) { fuori.push(x.k); continue; }
-      metti(liberi[gi], { k: x.k, t: x.t, ...(x.m === 'TXT' ? { speciale: true, d: 'Argomento' } : {}) }); quando.set(x.k, liberi[gi]); posti.set(liberi[gi], posti.get(liberi[gi])! - 1); limite.set(liberi[gi], limite.get(liberi[gi])! - 1);
+      metti(liberi[gi], { k: x.k, t: x.t, min: o.minArg, ...(x.m === 'TXT' ? { speciale: true, d: 'Argomento' } : {}) }); quando.set(x.k, liberi[gi]); posti.set(liberi[gi], posti.get(liberi[gi])! - 1); limite.set(liberi[gi], limite.get(liberi[gi])! - 1);
     }
     // 7) secondo giro sui deboli, distanziato di almeno 7 giorni (o 3 se manca spazio)
     if (o.secondoGiro) {
@@ -122,7 +127,7 @@ const Generatore = (() => {
         const primo = quando.get(x.k)!;
         const d = liberi.find(g => tra(primo, g) >= 7 && posti.get(g)! > 0) || liberi.find(g => tra(primo, g) >= 3 && posti.get(g)! > 0);
         if (!d) { saltati++; continue; }
-        metti(d, { k: 'G2-' + x.k, t: '🔁 Secondo giro · ' + Studio.etichetta(x.k), d: 'Rifai le schede sbagliate di ' + x.t + ' (' + Math.round(x.w * 100) + '% debole).', speciale: true }); posti.set(d, posti.get(d)! - 1);
+        metti(d, { k: 'G2-' + x.k, t: '🔁 Secondo giro · ' + Studio.etichetta(x.k), d: 'Rifai le schede sbagliate di ' + x.t + ' (' + Math.round(x.w * 100) + '% debole).', min: o.minArg, speciale: true }); posti.set(d, posti.get(d)! - 1);
       }
       if (saltati) avvisi.push(saltati + ' secondi giri non entrano: aggiungi ore o giorni.');
     }
@@ -145,7 +150,11 @@ const Generatore = (() => {
 })();
 
 // ---------- Procedura guidata ----------
-function apriGeneratore(base?: Partial<OpzGen>, sostituisci?: string): void {
+function apriGeneratore(base?: Partial<OpzGen>, sostituisci?: string, avviato = false): void {
+  if (!avviato) {
+    void caricaMotoreStudio().then(caricaControlliSessione).catch(e => console.warn('Metodi del piano', e)).then(() => apriGeneratore(base, sostituisci, true));
+    return;
+  }
   const oggiK = ymd(new Date()), esami = Stato.tutti<Esame>('esame').filter(e => e.data > oggiK).sort((a, b) => a.data < b.data ? -1 : 1);
   const cat = Generatore.catalogo();
   // Proposta iniziale: con due appelli futuri → raffinamento tra il primo e il secondo, prima i deboli.
@@ -193,7 +202,7 @@ function apriGeneratore(base?: Partial<OpzGen>, sostituisci?: string): void {
           h('button.btn.neutro', { onclick: () => { o.argomenti = cat.filter(x => x.dati ? x.w >= .4 : true).map(x => x.k); disegnaPasso(); } }, 'Deboli + mai provati'),
           h('button.btn.neutro', { onclick: () => { o.argomenti = []; disegnaPasso(); } }, 'Nessuno')),
           h('label.widget-riga', null, h('span.nome', null, 'Prima i più deboli', h('div.tenue.piccolo', null, 'Dentro ogni materia; le materie si alternano ogni giorno.')), interr(o.deboliPrima, b => o.deboliPrima = b)),
-          h('div.tenue.piccolo', null, o.argomenti.length + ' scelti. La barra è quanto è debole (punteggi, schede da rifare, ricordo stimato); n.d. = ancora nessun punteggio. Il secondo giro va solo ai deboli misurati.'));
+          h('div.tenue.piccolo', null, o.argomenti.length + ' scelti. La barra stima la debolezza. Il secondo giro richiede verifiche precedenti.'));
         const mats = Array.from(new Set(cat.map(x => x.m)));
         for (const m of mats) corpo.appendChild(h('section.card', null, h('h2.card-titolo', { style: { color: coloreMateria(m) } }, formaMateria(m) + ' ' + nomeMateria(m)),
           cat.filter(x => x.m === m).map(x => h('label.gen-arg', null,
@@ -226,6 +235,7 @@ function apriGeneratore(base?: Partial<OpzGen>, sostituisci?: string): void {
     if (passo === 4) {
       if (incolla) { const righe = testoIncollato.split('\n').map(s => s.trim()).filter(Boolean); o.argomenti = righe.map((_r, i) => 'TXT-' + (i + 1)); o.testi = Object.fromEntries(righe.map((r, i) => ['TXT-' + (i + 1), r])); }
       const r = Generatore.genera(o), p = r.piano;
+      if (typeof SessioneStudioUI !== 'undefined') SessioneStudioUI.metodiPiano(p);
       const nArg = p.giorni.reduce((a, g) => a + g.voci.filter(x => !x.speciale).length, 0);
       corpo.append(
         h('section.card', null, h('h2.card-titolo', null, p.titolo),
@@ -234,7 +244,8 @@ function apriGeneratore(base?: Partial<OpzGen>, sostituisci?: string): void {
         r.avvisi.length ? h('div.gen-avvisi', null, r.avvisi.map(a => h('div', null, '⚠️ ' + a))) : h('span'),
         h('section.card.gen-anteprima', null, p.giorni.map(g => h('div.gen-giorno-riga', null,
           h('span.gen-data', null, giornoBreve(g.data)),
-          h('span.gen-voci', null, g.voci.map(x => h('span.gen-voce' + (x.speciale ? '.speciale' : ''), { style: x.speciale ? {} : { '--c': coloreChiave(x.k) } as any }, x.speciale ? x.t : formaChiave(x.k) + ' ' + Studio.etichetta(x.k))))))));
+          h('span.gen-voci', null, g.voci.map(x => h('span.gen-voce' + (x.speciale ? '.speciale' : ''), { style: x.speciale ? {} : { '--c': coloreChiave(x.k) } as any },
+            x.speciale ? x.t : formaChiave(x.k) + ' ' + Studio.etichetta(x.k), x.metodi?.length ? ' · ' + x.d : '')))))));
       (corpo as any)._r = r;
     }
     piede.append(

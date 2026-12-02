@@ -21,7 +21,7 @@
 interface Mazzo extends Rec { type: 'mazzo'; nome: string; padre?: string; sub?: string; micro?: string; fonte?: { id: string; tipo: 'file' | 'cartella'; agg?: string }; }
 interface Carta extends Rec { type: 'carta'; mazzo: string; f: string; r: string; tipo: 'base' | 'cloze'; inversa?: boolean; tag?: string; ctx?: string;
   /** blocco 5–6: concetto, domande del quiz da cui è nata e impronta del testo generato (diversa = modificata dall'utente). */
-  concetto?: string; origine?: { domande: string[] }; gen?: string; }
+  concetto?: string; origine?: { domande: string[]; scheda?: string }; gen?: string; }
 type ModoCarte = 'gira' | 'scelta' | 'scrivi';
 
 const Carte = (() => {
@@ -227,7 +227,7 @@ const Carte = (() => {
       if (Stato.prendi<Carta>(id) && !Stato.prendi<Carta>(id)!.deleted) continue;
       const f = d.f || d.q, r = d.r || d.giusta + (d.spieg ? '\n\n' + d.spieg : ''), dom = d.qids && d.qids.length ? d.qids : d.qid ? [d.qid] : [];
       Stato.salva({ id, type: 'carta', updatedAt: 0, mazzo: idM, f, r, tipo: 'base', tag: d.tag || 'errore', gen: hash(f + '\n' + r),
-        ...(d.concetto ? { concetto: d.concetto } : {}), ...(dom.length ? { origine: { domande: dom } } : {}) } as Carta, true);
+        ...(d.concetto ? { concetto: d.concetto } : {}), origine: { domande: dom, scheda: d.schedaId } } as Carta, true);
       nuove.push(id);
     }
     if (nuove.length) Stato.notifica();
@@ -244,8 +244,8 @@ function htmlCarta(s: string, cloze: 'nascondi' | 'mostra' | 'no' = 'no'): strin
     const sorg = src.startsWith('drive:') ? (immaginiDrive.get(src.slice(6)) || '') : /^https:\/\//.test(src) ? src : '';
     return '<img class="carta-img" alt="' + alt + '"' + (src.startsWith('drive:') ? ' data-drive="' + esc(src.slice(6)) + '"' : '') + (sorg ? ' src="' + esc(sorg) + '"' : '') + '>';
   });
-  if (cloze !== 'no') x = x.replace(/\{\{([^}]+)\}\}/g, (_t, c) => cloze === 'nascondi' ? '<span class="cloze-buco">[ … ]</span>' : '<span class="cloze-vista">' + c + '</span>');
-  return x;
+  if (cloze !== 'no') x = x.replace(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g, (_t, c) => cloze === 'nascondi' ? '<span class="cloze-buco">[ … ]</span>' : '<span class="cloze-vista">' + c + '</span>');
+  return x.replace(/_\{([^}]*)\}/g, '<sub>$1</sub>').replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>');
 }
 /** Carica le immagini Drive mancanti dentro un elemento. */
 function caricaImmagini(el: HTMLElement): void {
@@ -254,14 +254,16 @@ function caricaImmagini(el: HTMLElement): void {
     try { if (!immaginiDrive.has(id)) immaginiDrive.set(id, URL.createObjectURL(await Drive.scaricaBlob(id))); img.src = immaginiDrive.get(id)!; } catch (_) { img.alt = '🖼 immagine non disponibile offline'; }
   });
 }
-const rispostaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? (c.f.match(/\{\{([^}]+)\}\}/g) || []).map(x => x.slice(2, -2)).join(' · ') : rev ? c.f : c.r;
+const rispostaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? (c.f.match(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g) || []).map(x => x.slice(2, -2)).join(' · ') : rev ? c.f : c.r;
 const domandaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? htmlCarta(c.f, 'nascondi') : htmlCarta(rev ? c.r : c.f);
 const testoPiano = (s: string) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
 const normRisp = (s: string) => norm(testoPiano(s)).replace(/[.;:!?]+$/, '').replace(/,/g, '.').replace(/\s+/g, ' ').trim();
 
 // ---------- Sessione di ripasso ----------
-function avviaCarte(ids?: string[], titolo = 'Flashcard'): void {
-  const coda = Carte.coda(ids);
+type VoceCarta = ReturnType<typeof Carte.coda>[number];
+/** A130–A133: `opz` dal ripasso su misura (carte-ripasso.js): coda pronta, carte libere che non spostano le date, fine a tempo. */
+function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCarta[]; libere?: Set<VoceCarta>; fine?: number } = {}): void {
+  const coda = opz.coda || Carte.coda(ids);
   if (!coda.length) { avviso('Nessuna carta da ripassare oggi. 🎉'); return; }
   let modo: ModoCarte = ((imp() as any).modoCarte as ModoCarte) || 'gira';
   let i = 0, giuste = 0, fatte = 0, girata = false, t0 = Date.now(), ripetute = new Map<string, number>();
@@ -274,17 +276,19 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard'): void {
   v.corpo.append(h('div.carte-testa', null, sceltaModo), area);
 
   const avanti = (g: number) => {
-    const x = coda[i]; Carte.valuta(x, g, Math.round((Date.now() - t0) / 1000));
+    const x = coda[i]; if (!opz.libere?.has(x)) Carte.valuta(x, g, Math.round((Date.now() - t0) / 1000));
     fatte++; if (g >= 3) giuste++;
     if (g === 1) { const n = (ripetute.get(x.c.id) || 0) + 1; ripetute.set(x.c.id, n); if (n <= 2) coda.splice(Math.min(coda.length, i + 4), 0, x); }
     i++; mostra();
   };
   function mostra(): void {
     svuota(area); girata = false; t0 = Date.now();
+    if (opz.fine && Date.now() > opz.fine) coda.length = i;
     contatore.textContent = Math.min(i + 1, coda.length) + '/' + coda.length;
     if (i >= coda.length) {
       area.append(h('div.carte-fine', null, h('div.carte-fine-num', null, giuste + '/' + fatte), h('div', null, 'carte ricordate al primo colpo o dopo il ripasso'),
         h('div.tenue.piccolo', null, 'Le sbagliate torneranno domani: la fatica di ricordare è ciò che le fissa.'),
+        opz.libere?.size ? h('div.tenue.piccolo', null, 'Ripasso libero: le carte fuori scadenza non hanno spostato le date.') : null,
         h('div.bottoni', null, h('button.btn', { onclick: v.chiudi }, 'Fine'))));
       if (giuste === fatte && fatte >= 5) festa();
       return;
@@ -377,9 +381,8 @@ function editorCarta(idMazzo: string, c?: Carta): void {
 async function importaCarte(padre?: string): Promise<void> {
   const fileLocale = h('input', { type: 'file', multiple: true, accept: '.txt,.csv,.tsv,.md,.markdown,.json,text/*,application/json', style: { display: 'none' }, onchange: async () => {
     const fl = (fileLocale as HTMLInputElement).files; if (!fl || !fl.length) return;
-    let n = 0;
-    for (const file of Array.from(fl)) { const d = Carte.leggi(file.name, await file.text()); const m = Carte.nuovoMazzo(d.nome || file.name.replace(/\.[^.]+$/, ''), padre, d.micro ? Carte.collega(d.micro) : {}); n += Carte.riempi(m.id, d.carte); }
-    fs.chiudi(); avviso('Importate ' + n + ' carte.'); disegna();
+    const x = await Promise.all(Array.from(fl).map(async f => ({ name: f.name, testo: await f.text() }))); fs.chiudi();
+    await caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined'); RipassoCarte.anteprimaImport(x, padre, disegna);
   } }) as HTMLInputElement;
   const fs = foglio({ titolo: 'Importa flashcard', corpo: h('div.modulo', null,
     h('div.tenue.piccolo', null, 'Formati: testo/CSV «fronte TAB retro» (export di Quizlet o di Anki «Note in testo semplice»), Markdown («---» tra fronte e retro, «===» tra le carte, oppure «domanda :: risposta»), JSON. Il file .apkg di Anki non si legge: da Anki esporta come testo.'),
@@ -394,12 +397,6 @@ async function importaCarte(padre?: string): Promise<void> {
     fileLocale) });
 }
 
-function esportaMazzo(m: Mazzo): void {
-  const righe = ['#separator:tab', '#html:false', '#columns:Fronte\tRetro'].concat(Carte.carteDi(m.id).map(c => [c.f, c.r].map(x => x.replace(/[\t\r\n]+/g, ' ')).join('\t')));
-  const a = h('a', { href: URL.createObjectURL(new Blob([righe.join('\n')], { type: 'text/plain' })), download: m.nome + '.txt' }) as HTMLAnchorElement;
-  a.click();
-}
-
 function opzioniMazzo(m: Mazzo): void {
   chiedi(m.nome, [
     { testo: '➕ Aggiungi carta', valore: 'carta' }, { testo: '📂 Sotto-mazzo', valore: 'sotto' },
@@ -410,7 +407,7 @@ function opzioniMazzo(m: Mazzo): void {
     if (r === 'sotto') { const n = prompt('Nome del sotto-mazzo'); if (n) { Carte.nuovoMazzo(n, m.id); disegna(); } }
     if (r === 'agg') { if (serveGoogle()) return; avviso('Aggiorno…'); try { const n = await Carte.aggiornaDaDrive(m); avviso(n ? n + ' carte nuove o modificate.' : 'Già aggiornato.'); } catch (e: any) { avviso(String(e.message || e)); } }
     if (r === 'nome') { const n = prompt('Nuovo nome', m.nome); if (n) { m.nome = n; Object.assign(m, Carte.collega(n)); Stato.salva(m); } }
-    if (r === 'esp') esportaMazzo(m);
+    if (r === 'esp') void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.esporta(m));
     if (r === 'del') { for (const id of Carte.albero(m.id)) { for (const c of Carte.carte().filter(c => c.mazzo === id)) Stato.elimina(c.id); Stato.elimina(id); } }
   });
 }
@@ -431,7 +428,8 @@ function vistaCarte(): HTMLElement {
     h('section.card', null,
       h('button.btn.studia-ora', { disabled: !(tot.nuove + tot.ripasso), onclick: () => avviaCarte(undefined, 'Tutti i mazzi') }, tot.nuove + tot.ripasso ? '▶ Ripassa ' + (tot.nuove + tot.ripasso) + ' carte' : '✓ Nessuna carta per oggi'),
       h('div.tenue.piccolo', { style: { marginTop: '6px' } }, tot.ripasso + ' da ripassare + ' + tot.nuove + ' nuove (massimo ' + ((imp() as any).carteNuove || 20) + ' nuove al giorno, come Anki). Si alternano mazzi diversi.'),
-      h('div.bottoni', null, h('button.btn.neutro', { onclick: () => { const n = prompt('Nome del mazzo (es. «2.2.4 Calore latente» per collegarlo allo step)'); if (n) { const m = Carte.nuovoMazzo(n); disegna(); editorCarta(m.id); } } }, '＋ Nuovo mazzo'), h('button.btn.neutro', { onclick: () => importaCarte() }, '⤓ Importa'))),
+      h('div.bottoni', null, h('button.btn.neutro', { onclick: () => { const n = prompt('Nome del mazzo (es. «2.2.4 Calore latente» per collegarlo allo step)'); if (n) { const m = Carte.nuovoMazzo(n); disegna(); editorCarta(m.id); } } }, '＋ Nuovo mazzo'), h('button.btn.neutro', { onclick: () => importaCarte() }, '⤓ Importa'),
+        h('button.btn.neutro', { onclick: () => caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri(), (e: Error) => avviso('⚠️ Ripasso su misura non disponibile: ' + e.message)) }, '🎯 Ripasso su misura'))),
     h('section.card', null, h('h2.card-titolo', null, 'Mazzi'),
       radici.length ? radici.flatMap(m => riga(m, 0)) : h('div.vuoto', null, 'Nessun mazzo. Creane uno o importa da Drive (file o cartelle), da Anki o da Quizlet.')));
 }

@@ -17,7 +17,7 @@ def groq(route):
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844})
-        pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','esame') } catch (e) {}")   # v0.54: quiz senza passo di certezza (default neuro)
+        pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")   # Blocco 3: correzione immediata nel percorso Allenamento; certezza scelta prima della risposta.
         pg.on('pageerror', lambda e: errori.append(str(e)))
         pg.route('https://api.groq.com/**', groq)
         pg.goto('http://localhost:8765/index.html'); pg.wait_for_timeout(1500)
@@ -32,6 +32,7 @@ try:
         pg.click('[data-az=aiuto]'); assert pg.locator('.qz-opz-b.escluso').count() == 1
         # rispondo sbagliato di proposito: trovo l'opzione non corretta tramite i dati
         giusta = pg.evaluate("""async () => { const B = await Banca.carica(3); return B.domande.filter(d => d.sk==='C-3.1.1-1')[0].o[0]; }""")
+        pg.click('[data-cert="2"]')
         bott = pg.locator('.qz-opz-b:not(.escluso)')
         for i in range(bott.count()):
             if giusta not in bott.nth(i).inner_text(): bott.nth(i).click(); break
@@ -53,6 +54,7 @@ try:
         # rispondo bene a tutte le altre
         for k in range(1, 18):
             pg.click('[data-az=avanti]')
+            pg.click('[data-cert="2"]')
             # v0.54: l'ordine è interleaved → riconosco la domanda mostrata dal testo, non dall'indice
             d = pg.evaluate("""async () => { const B = await Banca.carica(3); const N = s => String(s).replace(/<[^>]+>/g, ' ').replace(/[^A-Za-z0-9àèéìòù]+/g, '').toLowerCase();
                 const vis = N(document.querySelector('.qz-domanda').textContent);

@@ -244,6 +244,8 @@ t('cache del testo PDF svuotata al cambio account (isolamento) e indice nel chun
 t('metadati non validi scartati, validi conservati', () => {
   const d = N.normalizza({ ...vecchia, bloomLevel: 7, distractorTypes: { 1: 'misconception', 2: 'boh' }, confidenceLog: 'x', sourceRef: { libro: 'Zan', stepId: 'C-1' } });
   vero(d.bloomLevel === undefined && d.confidenceLog === undefined); eq(d.distractorTypes, { 1: 'misconception' }); eq(d.sourceRef, { libro: 'Zan', stepId: 'C-1' });
+  const rif = { libro: 'Manuale', pagina: '6', file: 'Parte2.pdf', versione: 'impronta-fixture', numerazione: 'pdf' };
+  eq(N.normalizza({ ...vecchia, sourceRef: rif }).sourceRef, rif, 'il normalizzatore conserva la citazione di un PDF identificato');
 });
 t('confidenceLog limitato agli ultimi 10 tentativi', () => {
   let l = []; for (let i = 0; i < 14; i++) l = N.aggiungiTentativo(l, { ts: String(i), corretto: true, livelloCertezza: 2, tempoRispostaMs: 1000 }); eq(l.length, 10); eq(l[0].ts, '4');
@@ -371,7 +373,7 @@ t('QuizApp usa matrice, interleaving, imbuto e fatica', () => { const q = leggi(
 t('Simulazione Esame senza certezza, Allenamento Neuro predefinito', () => { const q = leggi('07-quizapp.ts'); vero(q.includes("'imc-quiz-modo'") && /esame/.test(q) && /neuro/.test(q)); });
 t('Creaquiz Leggero esposto e collegato a deduplica/importa/breaker', () => { const c = leggi('07-creaquiz.ts'); for (const k of ['function leggero', 'leggero }', 'Neuro.deduplica', 'Neuro.importa', 'Neuro.serveBreaker', 'Copia Prompt Ottimizzato per Gemini', 'Neuro.copertura']) vero(c.includes(k), 'manca ' + k); });
 t('Neuro concatenato prima dei moduli che lo usano', () => { const f = fs.readdirSync(SRC).filter(x => x.endsWith('.ts')).sort(); vero(f.indexOf('07-neuro.ts') >= 0 && f.indexOf('07-neuro.ts') < f.indexOf('07-quizapp.ts')); });
-t('versione app 0.69.0 (redesign dell\'interfaccia, blocchi 1–6)', () => vero(/const VERSIONE = '0.69.0'/.test(leggi('09-main.ts'))));
+t('versione app 0.71.0 (quiz riprendibile, note rapide, calcolo e contrassegni)', () => vero(/const VERSIONE = '0.71.0'/.test(leggi('09-main.ts'))));
 t('regola utente 27/11: ogni selettore di file è multiplo (eccezioni elencate col motivo)', () => {
   // unica eccezione decisa dall'utente (27/11): la lezione audio (una revisione per registrazione)
   const ECCEZIONI = { 'su-richiesta/07-audio.ts': 1 };
@@ -1023,6 +1025,9 @@ await t('v0.58.3: quiz a PARTI — classifica, raggruppa, unisci (ordine qualsia
   const d = a.banche[0].domande[0];
   eq([d.o.length, d.o[0], d.bloomLevel, d.subtopic, d.spiegazione, JSON.stringify(d.spiegazioneDistrattori), JSON.stringify(d.distractorTypes), d.sourceRef.capitolo, d.sourceRef.pagina, 'campoIgnoto' in d],
     [4, 'giusta 1', 1, '3.3.1', 'perché', '{"1":"no 1","2":"no 2","3":"no 3"}', '{"1":"misconception","2":"caso_limite"}', '7', '140', false], 'formato ampliato → campi neuro (chiavi ignote saltate)');
+  const rif = { libro: 'Manuale', pagina: '6', file: 'Parte2.pdf', versione: 'impronta-fixture', numerazione: 'pdf' };
+  const importa = ID.traduci({ meta: { stepId: 'biologia-3.3' }, quiz: [domanda(1, 1, { sourceRef: rif })] }, '2026-11-19').banche[0].domande[0];
+  eq([importa.sourceRef.file, importa.sourceRef.versione, importa.sourceRef.numerazione], ['Parte2.pdf', 'impronta-fixture', 'pdf'], 'importazione con PDF identificato conserva la provenienza');
   for (const [lv, atteso] of [['L3', 3], [3, 3], ['3', 3], ['L9', undefined]]) eq(ID.traduci({ meta: { stepId: 'biologia-3.3' }, quiz: [domanda(1, 1, { livello: undefined, livelloCognitivo: lv })] }, '2026-11-19').banche[0].domande[0].bloomLevel, atteso, 'livelloCognitivo ' + JSON.stringify(lv));
   // duplicati: tra parti vince la più recente; nella stessa parte è bloccante
   const P1b = file('p1b', { parte: 'biologia-3.3-s1-2', quiz: [domanda(1, 1, { domanda: 'NUOVA' })] }, '2026-11-19T12:00:00Z');
@@ -1188,8 +1193,8 @@ t('Pianificatore e interfaccia concatenati prima del quiz (uso solo a runtime)',
 
 t('v0.63: modalità prova del quiz in app senza statq né sessione (senza flag come prima)', () => {
   const q = leggi('07-quizapp.ts'), c = leggi('su-richiesta/07-centroui.ts');
-  vero(/const annulla = prova \? null : registraStat\(x\)/.test(q), 'prova salta registraStat (statq, carte, piani)');
-  vero(/if \(!gen && !prova\) Cattura\.salva\(/.test(q), 'prova salta Cattura.salva (sessione e progresso)');
+  vero(/const diagnostica=prova \|\| !!info\?\.diagnostica/.test(q) && /const annulla = diagnostica \? null : registraStat\(x\)/.test(q), 'prova e diagnostica saltano registraStat (statq, carte, piani)');
+  vero(/if \(!gen && !diagnostica\) Cattura\.salva\(/.test(q), 'prova e diagnostica saltano Cattura.salva (sessione e progresso)');
   vero(/const prova = !!\(info && info\.prova\)/.test(q), 'flag facoltativo: senza info.prova tutto come prima');
   vero(/prova: true/.test(c), 'il Centro apre il quiz in prova');
 });
@@ -1270,6 +1275,18 @@ await t('settimana finale: simulazioni a D−6 e D−3, revisione il giorno dopo
   vero(a.oreDisponibili < b.oreDisponibili, 'con la finestra meno ore per gli argomenti: ' + a.oreDisponibili + ' vs ' + b.oreDisponibili);
   eq(chiamateRete - rete0, 0, 'nessuna chiamata di rete');
 });
+await t('fase 12: ogni step ha un set finale (note, flashcard, richiamo dei micro-step deboli) nei giorni cumulativi; se non c\'è posto il piano lo dice', async () => {
+  const r = await P.creaPiano(V({ dataTarget: '2026-12-20', finestreSettimanali: finestre('15:00', '19:00', [0, 1, 2, 3, 4, 5, 6]) }), { oggi: OGGI, unita: UNITA, pid: 'ai-fin12' });
+  const cum = tutteVoci(r.piano).filter(v => /~FIN~/.test(v.k) && /Set finale di/.test(v.d || ''));
+  vero(cum.length >= 1 && cum.every(v => /note, flashcard prioritarie, richiamo attivo dei micro-step deboli/.test(v.d)), 'set finale con note, carte e richiamo');
+  for (const u of UNITA) vero(cum.some(v => v.d.includes(u.titolo)), 'step nel set finale: ' + u.titolo);
+  const ritagli = await P.creaPiano(V({ dataTarget: '2026-12-20', maxOreGiorno: 0.5 }), { oggi: OGGI, unita: UNITA, pid: 'ai-fin12b' });
+  if (ritagli.piano) {
+    const messi = new Set(tutteVoci(ritagli.piano).filter(v => /Set finale di/.test(v.d || '')).flatMap(v => UNITA.filter(u => v.d.includes(u.titolo)).map(u => u.titolo)));
+    const fuori = UNITA.filter(u => !messi.has(u.titolo));
+    vero(!fuori.length || (ritagli.piano.statoFattibilita !== 'ottimale' && fuori.every(u => ritagli.piano.nota.includes('Set finale · ' + u.titolo))), 'step senza set finale dichiarati, piano mai «ottimale»');
+  }
+});
 
 await t('Divisione del chunk: motore-studio.js non usa la creazione, strumenti-quiz.js lo carica prima, il percorso di studio chiama solo il motore', () => {
   const bm = fs.readFileSync(path.join(SRC, '..', 'build.mjs'), 'utf8'), sp = leggi('07-sezionispiegazione.ts');
@@ -1277,11 +1294,22 @@ await t('Divisione del chunk: motore-studio.js non usa la creazione, strumenti-q
   const tutti = fs.readdirSync(path.join(SRC, 'su-richiesta')).filter(f => f.endsWith('.ts'));
   vero(MOT.length >= 8 && MOT.every(f => tutti.includes(f)), 'lista del motore allineata ai file');
   const nomi = f => [...leggi('su-richiesta/' + f).matchAll(/^(?:const|let|function|class)\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
-  const creazione = tutti.filter(f => !MOT.includes(f)).flatMap(nomi);
+  const sessioneUI = JSON.parse(bm.match(/const SESSIONESTUDIOUI = (\[[^\]]*\])/)[1].replace(/'/g, '"')).map(f => f.replace(/\.js$/, '.ts'));
+  const checkpoint = JSON.parse(bm.match(/const SESSIONE = (\[[^\]]*\])/)[1].replace(/'/g, '"')).map(f => f.replace(/\.js$/, '.ts'));
+  const configurazione = JSON.parse(bm.match(/const CONFIGURAQUIZ = (\[[^\]]*\])/)[1].replace(/'/g, '"')).map(f => f.replace(/\.js$/, '.ts'));
+  const creazione = tutti.filter(f => !MOT.includes(f) && !sessioneUI.includes(f) && !checkpoint.includes(f) && !configurazione.includes(f)).flatMap(nomi);
   for (const f of MOT) { const s = leggi('su-richiesta/' + f).replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ''); const usati = creazione.filter(n => new RegExp('\\b' + n + '\\b').test(s)); vero(!usati.length, f + ' usa la creazione: ' + usati.join(', ')); }
-  vero(/caricaMotoreStudio\(\)\.then\(\(\) => caricaChunk\('strumenti-quiz\.js'/.test(sp), 'strumenti-quiz.js dopo il motore (IndicePagine)');
-  for (const [f, re] of [['07-studiaora.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.scegli\(\)\)/], ['07-cattura.ts', /caricaMotoreStudio\(\)\.then\(\(\) => FineQuizUI\.dopo/], ['07-extra.ts', /caricaMotoreStudio\(\)\.then\(\(\) => \{ if \(el\.isConnected/], ['07-pianiai.ts', /await caricaMotoreStudio\(\); const c = Copertura/], ['07-quizapp.ts', /if \(focus\) caricaMotoreStudio\(\)/], ['08-viste.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.preferenze/], ['09-main.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.studia\(true\)\)/]])
-    vero(re.test(leggi(f)), f + ': percorso di studio senza la creazione');
+  vero(/Promise\.all\(\[caricaMotoreStudio\(\), caricaFontiStudio\(\)\]\)\.then\(\(\) => caricaChunk\('strumenti-quiz\.js'/.test(sp), 'strumenti-quiz.js dopo motore (IndicePagine) e fonti (MappaPagine)');
+  vero(/const FONTI = \['07-mappapagine\.js', '07-fontistudio\.js', '07-fontistudioui\.js'\]/.test(bm) && /!FONTI\.includes\(f\)/.test(bm), 'fonti in un solo chunk su richiesta, senza duplicare MappaPagine');
+  vero(/caricaControlliSessione\(\)\.then\(\(\)=>SessioneStudioUI\.apri\(\)/.test(leggi('su-richiesta/07-studiaoraui.ts')), 'controlli della sessione caricati soltanto all’apertura, senza creazione');
+  vero(/caricaChunk\('quiz-sessione\.js',\(\)=>typeof SessioneQuiz/.test(leggi('su-richiesta/07-studiaoraui.ts')), 'ripresa del quiz su richiesta tramite il checkpoint esistente');
+  vero(/caricaChunk\('quiz-configura\.js', \(\) => typeof configuraQuizComposto/.test(leggi('su-richiesta/07-componiquiz.ts'))
+    && /!CONFIGURAQUIZ\.includes\(f\)/.test(bm), 'configurazione del quiz caricata dal proprio chunk quando si apre il foglio');
+  for (const [f, re] of [['07-studiaora.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.scegli\(\)\)/], ['07-cattura.ts', /caricaMotoreStudio\(\)\.then\(\(\) => (?:\{\s*if \(ancoraValido\(\)\) return )?FineQuizUI\.dopo/], ['07-extra.ts', /caricaMotoreStudio\(\)\.then\(\(\) => \{ if \(el\.isConnected/], ['07-pianiai.ts', /await caricaMotoreStudio\(\); const c = Copertura/], ['07-quizapp.ts', /if \(focus\) caricaMotoreStudio\(\)/], ['08-viste.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.preferenze/], ['09-main.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.studia\(true\)\)/]]) {
+    const s = leggi(f);
+    vero(re.test(s), f + ': percorso di studio senza la creazione');
+    if (f === '07-cattura.ts') vero(!/conStrumentiQuiz\(|caricaStrumentiQuiz\(|caricaChunk\('strumenti-quiz\.js'/.test(s), f + ': nessun caricamento della creazione');
+  }
 });
 
 fs.rmSync(TMP, { recursive: true, force: true });

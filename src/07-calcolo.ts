@@ -82,12 +82,12 @@ const Calcolo = (() => {
 })();
 
 /** Aggancia i calcoli dopo «=» a una textarea: suggerimento sopra il campo, Invio o tocco per inserirlo. */
-function calcoliInTesto(campo: HTMLTextAreaElement, dopo: () => void): HTMLElement {
+function calcoliInTesto(campo: HTMLTextAreaElement, dopo: () => void, sugg = Calcolo.suggerisci): HTMLElement {
   const bolla = h('button.calcolo-bolla', { hidden: true, type: 'button', 'aria-label': 'Inserisci il risultato' });
   let ris: string | null = null;
   const metti = () => { if (!ris) return; const c = campo.selectionStart; campo.setRangeText(' ' + ris, c, c, 'end'); ris = null; bolla.hidden = true; try { Tocco.clic(.6); } catch (_) { /* */ } dopo(); };
   const aggiorna = () => {
-    ris = campo.selectionStart === campo.selectionEnd ? Calcolo.suggerisci(campo.value, campo.selectionStart) : null;
+    ris = campo.selectionStart === campo.selectionEnd ? sugg(campo.value, campo.selectionStart) : null;
     bolla.hidden = !ris; if (ris) bolla.textContent = '= ' + ris + '   ↵';
   };
   campo.addEventListener('input', aggiorna);

@@ -10,7 +10,11 @@
 //   'righe' → righe ricostruite dalla coordinata y (indice del programma nel wizard)
 
 type ModoTestoPdf = 'spazi' | 'eol' | 'righe';
-interface ElementoTestoPdf { str?: string; hasEOL?: boolean; transform?: number[]; }
+interface ElementoTestoPdf { str?: string; hasEOL?: boolean; transform?: number[]; type?: string; id?: string; }
+interface PaginaTestoPdf {
+  getTextContent(opzioni?: { includeMarkedContent: true }): Promise<{ items: ElementoTestoPdf[] }>;
+  cleanup?: () => unknown;
+}
 
 const TestoPdf = (() => {
   /** Righe di una pagina: un elemento va a capo quando la sua y differisce di oltre 2 punti dalla precedente. */
@@ -45,13 +49,21 @@ const TestoPdf = (() => {
     try { return await fn(doc); } finally { await chiudi(doc); }
   }
   /** Elementi di testo della pagina n (1…numPages); libera subito le risorse della pagina. */
-  async function elementi(doc: { getPage(n: number): Promise<{ getTextContent(): Promise<{ items: ElementoTestoPdf[] }>; cleanup?: () => void }> }, n: number): Promise<ElementoTestoPdf[]> {
+  const contenuto = async (p: PaginaTestoPdf, o?: { includeMarkedContent: true }) => (await p.getTextContent(o)).items;
+  async function elementi(doc: { getPage(n: number): Promise<PaginaTestoPdf> }, n: number): Promise<ElementoTestoPdf[]> {
     const p = await doc.getPage(n);
-    try { return (await p.getTextContent()).items; }
+    try { return await contenuto(p); }
     finally { try { if (typeof p.cleanup === 'function') p.cleanup(); } catch (e) { console.warn('[TestoPdf] pulizia pagina ' + n, e); } }
   }
-  async function pagina(doc: Parameters<typeof elementi>[0], n: number, modo: ModoTestoPdf = 'spazi'): Promise<string> {
-    return formatta(await elementi(doc, n), modo);
+  async function pagina(doc: Parameters<typeof elementi>[0], n: number, modo: ModoTestoPdf = 'spazi', idVersione?: string): Promise<string> {
+    if (!idVersione) return formatta(await elementi(doc, n), modo);
+    const account = localStorage.getItem('imc-email');
+    const chiave = 'pagina:' + sha256Hex(JSON.stringify([account, idVersione, n]));
+    const contenuto = await daCache(chiave, modo);
+    if (contenuto?.length && account === localStorage.getItem('imc-email')) return contenuto[0];
+    const testo = formatta(await elementi(doc, n), modo);
+    await inCache(chiave, modo, [testo], account);
+    return testo;
   }
   // ---------- Blocco 2: cache locale del testo (Cache API, solo questo dispositivo, svuotata al cambio account) ----------
   const CACHE = 'imc-testo-pdf';
@@ -60,8 +72,12 @@ const TestoPdf = (() => {
     try { const r = await (await caches.open(CACHE)).match(url(chiave, modo)); return r ? await r.json() as string[] : null; }
     catch (e) { console.warn('[TestoPdf] cache non leggibile', e); return null; }
   }
-  async function inCache(chiave: string, modo: ModoTestoPdf, pagine: string[]): Promise<void> {
-    try { await (await caches.open(CACHE)).put(url(chiave, modo), new Response(JSON.stringify(pagine), { headers: { 'content-type': 'application/json' } })); }
+  async function inCache(chiave: string, modo: ModoTestoPdf, pagine: string[], account?: string | null): Promise<void> {
+    try {
+      const cache = await caches.open(CACHE);
+      if (account !== undefined && account !== localStorage.getItem('imc-email')) return;
+      await cache.put(url(chiave, modo), new Response(JSON.stringify(pagine), { headers: { 'content-type': 'application/json' } }));
+    }
     catch (e) { console.warn('[TestoPdf] cache non scritta (spazio?)', e); }
   }
   /** Testo di TUTTE le pagine; con una chiave (id@versione o sha256 del file) la seconda volta non riapre il PDF. */
@@ -75,5 +91,5 @@ const TestoPdf = (() => {
     if (chiave) await inCache(chiave, modo, pagine);
     return pagine;
   }
-  return { apri, chiudi, con, elementi, pagina, formatta, righe, tutte, CACHE };
+  return { apri, chiudi, con, elementi, contenuto, pagina, formatta, righe, tutte, CACHE };
 })();

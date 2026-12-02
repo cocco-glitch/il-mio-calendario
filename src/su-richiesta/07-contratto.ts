@@ -19,7 +19,8 @@ interface LetturaAI { formato: FormatoAI; dati: unknown; blocchi: BloccoAI[]; ri
 interface CtxQuiz { step?: string; sottoStep?: string; scheda?: number | string; categoria?: string; seme?: number; /** v0.64: posizione della prima domanda (parte k/N) */ da?: number; }
 interface CoperturaPiano { schede: number[]; micro: string[]; }
 interface BloccoPiano { codice: string; titolo: string; copre: CoperturaPiano[]; }
-interface PianoV1 { blocchi: BloccoPiano[]; avvisi: string[]; }
+interface ProgrammaPianoV1 { step: ObiettivoPianoDidattico; microstep: Record<string, MicroPianoDidattico>; }
+interface PianoV1 { blocchi: BloccoPiano[]; avvisi: string[]; programma?: ProgrammaPianoV1; }
 
 /** Chiavi del modello interno di una domanda (ordine canonico): le usano Validatore, DiagnosiQuiz e il master prompt. */
 const CHIAVI_QUIZ = ['id', 'stepId', 'sottoStep', 'scheda', 'categoria', 'livelloCognitivo', 'livello', 'tipoItem', 'coppiaGemellaId', 'erroreTipico',
@@ -229,6 +230,25 @@ const Contratto = (() => {
     }
     return fatte;
   }
+  function programmaPiano(dati: unknown): ProgrammaPianoV1 | undefined {
+    if (!ogg(dati)) return;
+    const testo = (v: unknown) => typeof v === 'string' ? v.trim().slice(0, 350) || undefined : undefined;
+    const elenco = (v: unknown) => Array.isArray(v) ? [...new Set(v.map(testo).filter((t): t is string => !!t))].slice(0, 15) : [];
+    const codice = /^\d+(?:\.\d+)*$/;
+    const base = (v: DomAI) => ({ obiettivo: testo(v.obiettivo), prerequisiti: elenco(v.prerequisiti).filter(c => codice.test(c)) });
+    const metodi: MetodoS[] = ['fonte', 'quiz', 'carte', 'appunto', 'richiamo', 'errori', 'diagnostico'];
+    const microstep: ProgrammaPianoV1['microstep'] = {};
+    for (const [n, v] of Object.entries(ogg(dati.microstep) ? dati.microstep : {})) {
+      if (!codice.test(n) || !ogg(v)) continue;
+      const difficolta = ([1, 2, 3, 4, 5] as const).find(livello => v.difficolta === livello);
+      const verificaMin = typeof v.verificaMin === 'number' && Number.isSafeInteger(v.verificaMin) && v.verificaMin > 0 ? Math.min(180, v.verificaMin) : undefined;
+      microstep[n] = { ...base(v), titolo: testo(v.titolo), descrizione: testo(v.descrizione), obiettivi: elenco(v.obiettivi),
+        concetti: elenco(v.concetti), esclusi: elenco(v.esclusi), difficolta, verificaMin,
+        metodi: elenco(v.metodi).filter((m): m is MetodoS => metodi.some(x => x === m)), completamento: testo(v.completamento) };
+    }
+    return { step: base(ogg(dati.step) ? dati.step : {}), microstep };
+  }
+
   /** Piano: JSON piano-v1 o righe «@B 3.3 | titolo» + «COPRE S1 S2 | 3.3.1 3.3.2». */
   function aPiano(l: LetturaAI): PianoV1 {
     const avvisi: string[] = [], blocchi: BloccoPiano[] = [];
@@ -255,7 +275,8 @@ const Contratto = (() => {
         blocchi.push({ codice, titolo: str(b.titolo) || codice, copre });
       }
     } else avvisi.push('Non è un piano (formato ' + l.formato + ')');
-    return { blocchi, avvisi };
+    const programma = l.formato === 'piano-v1' && ogg(l.dati) ? programmaPiano(l.dati.programma) : undefined;
+    return { blocchi, avvisi, ...(programma && { programma }) };
   }
 
   // ---------- continua da qui ----------

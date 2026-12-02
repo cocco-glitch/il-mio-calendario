@@ -31,6 +31,15 @@ with sync_playwright() as p:
     ok(inp.get_attribute('multiple') is not None, 'flashcard: il selettore accetta più file')
     inp.set_input_files([{'name': 'Cap 1.txt', 'mimeType': 'text/plain', 'buffer': 'osmosi\tpassaggio di acqua\ndiffusione\tsecondo gradiente\n'.encode()},
                          {'name': 'Cap 2.txt', 'mimeType': 'text/plain', 'buffer': 'pompa Na/K\t3 Na fuori, 2 K dentro\n'.encode()}])
+    # A136: anteprima prima di creare mazzi e carte
+    pg.wait_for_selector('[data-anteprima]')
+    t = pg.inner_text('.foglio')
+    ok(pg.locator('[data-anteprima]').count() == 2 and 'Cap 1 · 2 carte' in t and 'pompa Na/K' in t and pg.evaluate("Stato.tutti('mazzo').length") == prima,
+       'A136: anteprima dei 2 file, nessun mazzo creato prima della conferma')
+    for w, hgt in ((768, 1024), (1280, 800), (360, 800)):
+        pg.set_viewport_size({'width': w, 'height': hgt}); pg.wait_for_timeout(80)
+        ok(not pg.evaluate('document.documentElement.scrollWidth > innerWidth + 1'), 'A136: anteprima senza overflow a %d px' % w)
+    pg.get_by_role('button', name='Importa 3 carte').click()
     pg.wait_for_function("Stato.tutti('mazzo').length >= %d" % (prima + 2), timeout=5000)
     nomi = sorted(pg.evaluate("Stato.tutti('mazzo').map(m => m.nome)"))[-2:]
     ok(pg.evaluate("Stato.tutti('mazzo').length") == prima + 2 and nomi == ['Cap 1', 'Cap 2'], 'flashcard da 2 file = 2 mazzi %s' % nomi)

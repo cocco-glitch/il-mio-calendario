@@ -23,11 +23,12 @@ const QuizRifare = (() => {
   const minuti = (n = conta()) => Math.min(MAX, n);
 
   /** Ricostruisce le domande (al massimo MAX) con le immagini delle schede del proprietario. */
-  async function domande(max = MAX): Promise<{ domande: DomB[]; immagini: Record<string, string>; materia: string }> {
+  async function domande(max = MAX, ids?: ReadonlySet<string>): Promise<{ domande: DomB[]; immagini: Record<string, string>; materia: string }> {
     const out: DomB[] = [], imm: Record<string, string> = {}, cache = new Map<string, DomB[]>();
     let materia = '';
     for (const s of dovute()) {
       if (out.length >= max) break;
+      if (ids && !ids.has(s.id)) continue;
       let lista = cache.get(s.sk);
       if (!lista) {
         const qc = qcreato(s.sk), imc = Dominio.domandeDi(s.sk), t = !qc && !imc ? trovaScheda(s.sk) : null;
@@ -43,8 +44,8 @@ const QuizRifare = (() => {
     return { domande: out, immagini: imm, materia };
   }
 
-  async function avvia(chiudi?: () => void): Promise<void> {
-    const r = await domande();
+  async function avvia(chiudi?: () => void, ids?: readonly string[]): Promise<void> {
+    const r = await domande(MAX, ids && new Set(ids));
     if (!r.domande.length) { avviso('Nessun quiz da rifare oggi. 🎉'); return; }
     const pk = { tipo: 'step', id: 'qr', step: 0, titolo: '', aggiornato: '', risorse: { libri: {}, quiz: {} }, materie: [] } as unknown as PkStep;
     const s = { id: 'qr-' + ymd(new Date()), k: 1, n: 1, titolo: 'Quiz da rifare', tipo: 'P', problemi: false, pagine: '', quizFile: '' } as SchedaS;

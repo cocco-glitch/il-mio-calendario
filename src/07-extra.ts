@@ -56,7 +56,7 @@ function widgetErrori(): HTMLElement | null {
 }
 
 // ---------- Timer di studio (Pomodoro) ----------
-interface StatoTimer { inizio: number; durata: number; fase: 'studio' | 'pausa'; pausaDa?: number; m?: string; k?: string; schedaId?: string; titolo?: string; }
+interface StatoTimer { inizio: number; durata: number; fase: 'studio' | 'pausa'; pausaDa?: number; m?: string; k?: string; schedaId?: string; titolo?: string; sessioneOra?: string; }
 const Timer = (() => {
   const CH = 'imc-timer';
   let tick = 0;
@@ -70,7 +70,7 @@ const Timer = (() => {
     const i = new Date(t.inizio);
     Stato.salva({ id: 'ses-' + uid(), type: 'sessione', updatedAt: 0, data: ymd(i), inizio: dtStr(i), minuti: Math.round(minuti), m: t.m, k: t.k, schedaId: t.schedaId, titolo: t.titolo } as Sessione);
   }
-  function avvia(o: { m?: string; k?: string; schedaId?: string; titolo?: string; durata?: number }): void {
+  function avvia(o: { m?: string; k?: string; schedaId?: string; titolo?: string; durata?: number; sessioneOra?: string }): void {
     const t = leggi(); if (t) registra(t, trascorsi(t) / 60);
     scrivi({ inizio: Date.now(), fase: 'studio', ...o, durata: o.durata || durate().studio }); // v0.15: durata scelta da «Studia ora»
     avviso('▶ Timer avviato: ' + durate().studio + ' minuti' + (o.titolo ? ' · ' + o.titolo : ''));
@@ -80,7 +80,20 @@ const Timer = (() => {
     const t = leggi(); if (!t) return;
     if (t.pausaDa) { t.inizio += Date.now() - t.pausaDa; delete t.pausaDa; } else t.pausaDa = Date.now();
     scrivi(t); aggiorna();
+    if(t.sessioneOra)conMotoreStudio(()=>{void StudiaOra.daTimer(t.sessioneOra!,!!t.pausaDa,t.fase);});
   }
+  function avviaPausa(id:string,minuti:number):void {
+    const t=leggi();if(t)registra(t,trascorsi(t)/60);
+    scrivi({inizio:Date.now(),fase:'pausa',durata:minuti,sessioneOra:id,titolo:'Pausa programmata'});aggiorna();disegna();
+  }
+  const inPausa=()=>{const t=leggi();return !!t && (!!t.pausaDa || t.fase==='pausa');};
+  function impostaPausa(pausa: boolean, id: string): void {
+    const t=leggi();if(t?.sessioneOra!==id || inPausa()===pausa)return;
+    if(!pausa && t.fase==='pausa'){avvia({titolo:t.titolo,m:t.m,k:t.k,sessioneOra:id,durata:durate().studio});return;}
+    pausaRiprendi();
+  }
+  function riduciSessione(id: string, minuti: number): void {const t=leggi();if(t?.sessioneOra===id && t.fase==='studio'){t.durata=trascorsi(t)/60+minuti;scrivi(t);aggiorna();}}
+  function fermaSessione(id: string): void {if(leggi()?.sessioneOra===id)ferma();}
   function ferma(): void {
     const t = leggi(); if (!t) return;
     registra(t, trascorsi(t) / 60);
@@ -96,9 +109,11 @@ const Timer = (() => {
         try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (_) { /* niente */ }
         avviso('⏰ Fine sessione: ' + t.durata + ' minuti di studio registrati. Pausa di ' + durate().pausa + ' minuti.', 12000);
         scrivi({ ...t, inizio: t.inizio + t.durata * 60000, durata: durate().pausa, fase: 'pausa' });
+        if(t.sessioneOra)conMotoreStudio(()=>{void StudiaOra.daTimer(t.sessioneOra!,true);});
         Stato.notifica();
       } else {
         avviso('⏰ Pausa finita: tocca ▶ per un\'altra sessione.', 12000);
+        if(t.sessioneOra)conMotoreStudio(()=>{void StudiaOra.finePausaTimer(t.sessioneOra!);});
         scrivi(null); if (bar) bar.remove(); return;
       }
       return aggiorna();
@@ -116,7 +131,7 @@ const Timer = (() => {
     (bar.querySelectorAll('.timer-btn')[0] as HTMLElement).textContent = t.pausaDa ? '▶' : '❚❚';
   }
   function parti(): void { clearInterval(tick); tick = window.setInterval(aggiorna, 1000); aggiorna(); }
-  return { avvia, ferma, pausaRiprendi, aggiorna, parti, attivo: () => !!leggi(), durate };
+  return { avvia, ferma, pausaRiprendi, aggiorna, parti, attivo: () => !!leggi(), durate, inPausa, impostaPausa, riduciSessione, fermaSessione, avviaPausa };
 })();
 
 function minutiStudio(da: Date, a: Date, m?: string): number {

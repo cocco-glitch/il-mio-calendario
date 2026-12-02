@@ -20,10 +20,12 @@ interface QuizDrive { id?: string; livelloCognitivo?: number | string; livello?:
   spiegazioneDistrattori?: string[] | Record<string, string>; distractorTypes?: string[] | Record<string, string>; sourceRef?: string | SourceRefN;
   // v0.64 quiz-v4 (solo tipi: nessun peso in app.js)
   tipo?: string; risposte?: string[]; elementi?: string[]; rubrica?: string[]; rispostaModello?: string; linguaggio?: string; }
-interface SottoSchedaDrive { codice?: string; sottoStep?: string; titolo?: string; durataMin?: number; durataBracMin?: number; schedePrioritarie?: string[]; schedeRaffinamento?: string[]; rangeId?: string[]; fonte?: string; }
+interface SottoSchedaDrive { codice?: string; sottoStep?: string; titolo?: string; durataMin?: number; durataBracMin?: number;
+  schedePrioritarie?: string[]; schedeRaffinamento?: string[]; rangeId?: string[]; fonte?: string; didattica?: MicroPianoDidattico; }
 interface PacchettoDrive {
   meta?: { materia?: string; codiceMateria?: string; unitaDidattica?: string; unita?: string; sottoStep?: string; stepId?: string; titolo?: string; domandeTotali?: number; ripartizioneSchede?: { totale?: number } };
-  programmaCalendario?: { formatoGeneraMjs?: string[]; pianoStrutturato?: { durataTotaleMin?: number; sottoSchede?: SottoSchedaDrive[]; ancoraggiRipassoFSRS?: { intervallo?: string; target?: string[] }[] } };
+  programmaCalendario?: { formatoGeneraMjs?: string[]; pianoStrutturato?: { durataTotaleMin?: number; sottoSchede?: SottoSchedaDrive[];
+    didattica?: ObiettivoPianoDidattico; ancoraggiRipassoFSRS?: { intervallo?: string; target?: string[] }[] } };
   sottoSchede?: SottoSchedaDrive[];
   quiz?: QuizDrive[];
   parte?: string;
@@ -74,7 +76,13 @@ const ImportaDrive = (() => {
   const livello = (x: unknown) => { const n = Number(s(x).replace(/^L/i, '')); return n >= 1 && n <= 4 ? n : 0; };
   /** «Campbell, cap. 5, p. 112» → { libro, capitolo, pagina }. */
   function rifFonte(x: unknown, k: string): SourceRefN | undefined {
-    if (x && typeof x === 'object') { const o = x as Record<string, unknown>, r: SourceRefN = {}; for (const c of ['libro', 'capitolo', 'pagina'] as const) if (s(o[c])) r[c] = s(o[c]); return Object.keys(r).length ? { ...r, stepId: s(o.stepId) || k } : undefined; }
+    if (x && typeof x === 'object') {
+      const o = x as Record<string, unknown>, r: SourceRefN = {};
+      for (const c of ['libro', 'capitolo', 'pagina', 'file', 'versione'] as const) if (s(o[c])) r[c] = s(o[c]);
+      if (!Object.keys(r).length) return undefined;
+      if (o.numerazione === 'pdf' || o.numerazione === 'stampata') r.numerazione = o.numerazione;
+      return { ...r, stepId: s(o.stepId) || k };
+    }
     const t = s(x); if (!t) return undefined;
     const cap = /cap(?:itolo)?\.?\s*([\w.]+)/i.exec(t), pag = /(?:^|[^a-z])pp?\.\s*(\d+(?:\s*[-–]\s*\d+)?)/i.exec(t);
     const libro = s(t.split(/[,;]|\bcap/i)[0]);
@@ -154,11 +162,20 @@ const ImportaDrive = (() => {
     const cod = codGrezzo.toUpperCase().replace(/[^A-Z]/g, '') || 'X', k = cod + sotto;
     const nome = (mat.length > 4 ? mat.charAt(0).toUpperCase() + mat.slice(1) : '') || nomeDi(cod);
     const titolo = s(meta.titolo) || gc[2] || sotto;
+    const programma = (micro: MicroS[]): SottoS => {
+      for (const m of micro) {
+        const d = sez0.find(x => s(x.codice || x.sottoStep) === m.n)?.didattica;
+        if (d && typeof d === 'object' && !Array.isArray(d)) m.didattica = d;
+      }
+      const didattica = ps.didattica;
+      return { k, n: sotto, titolo, posizione: '', microstep: micro, innesto: true,
+        ...(didattica && typeof didattica === 'object' && !Array.isArray(didattica) && { didattica }) };
+    };
     const quiz = j.quiz.filter(q => q && typeof q === 'object');
     if (quiz.some(q => ImportaParti.numScheda(q.scheda))) {   // v0.58.3: formato ampliato, una scheda Gemini = una scheda dell'app
       const r = perSchede(quiz, sez0, cod, k, sotto, titolo, Number(meta.ripartizioneSchede && meta.ripartizioneSchede.totale) || 0);
       return { k, cod, nome, sotto, ud: s(meta.unitaDidattica || meta.unita) || gc[1] || '', titolo, min: Number(ps.durataTotaleMin) || r.min, dataPacchetto: gc.length ? dataDa(gc[gc.length - 1], oggiK) : '',
-        sub: { k, n: sotto, titolo, posizione: '', microstep: r.micro, innesto: true }, banche: r.banche, ripassi: ripassiDi(ps, r.mappa), domande: r.banche.reduce((a, b) => a + b.domande.length, 0), scartate: r.scartate };
+        sub: programma(r.micro), banche: r.banche, ripassi: ripassiDi(ps, r.mappa), domande: r.banche.reduce((a, b) => a + b.domande.length, 0), scartate: r.scartate };
     }
     const perId = new Map(quiz.map((q, i) => [s(q.id) || '#' + i, q] as [string, QuizDrive]));
     const usate = new Set<string>(), banche: { sk: string; domande: DomB[] }[] = [];
@@ -195,7 +212,7 @@ const ImportaDrive = (() => {
     }
     const piene = banche.filter(b => b.domande.length);
     const ripassi = ripassiDi(ps, new Map());
-    const sub: SottoS = { k, n: sotto, titolo, posizione: '', microstep: micro, innesto: true };
+    const sub = programma(micro);
     return { k, cod, nome, sotto, ud: s(meta.unitaDidattica || meta.unita) || gc[1] || '', titolo, min: Number(ps.durataTotaleMin) || min, dataPacchetto: gc.length ? dataDa(gc[gc.length - 1], oggiK) : '',
       sub, banche: piene, ripassi, domande: piene.reduce((a, b) => a + b.domande.length, 0), scartate: scart };
   }
@@ -311,9 +328,16 @@ const ImportaDrive = (() => {
       if (mi < 0) { pk.materie.push({ m: x.cod, nome: x.nome, libro: '', sottostep: [] }); mi = pk.materie.length - 1; }
       const mat = pk.materie[mi] = { ...pk.materie[mi], sottostep: pk.materie[mi].sottostep.slice() };
       const j = mat.sottostep.findIndex(z => z.k === x.k);
-      if (j >= 0) {   // il sotto-step c'è già: aggiungo solo i microstep che mancano (le domande vanno comunque sulle schede per id)
+      if (j >= 0) {   // le domande vanno sulle schede per id; si aggiungono microstep o dettagli didattici mancanti
         const es = mat.sottostep[j], nuovi = x.sub.microstep.filter(m => !es.microstep.some(e => e.n === m.n));
-        if (nuovi.length) mat.sottostep[j] = { ...es, microstep: [...es.microstep, ...nuovi.map(m => ({ ...m, innesto: true }))] };
+        const microstep = es.microstep.map(m => {
+          const didattica = x.sub.microstep.find(d => d.n === m.n)?.didattica;
+          return didattica && !m.didattica ? { ...m, didattica } : m;
+        });
+        const didattica = es.didattica || x.sub.didattica;
+        if (nuovi.length || didattica !== es.didattica || microstep.some((m, i) => m !== es.microstep[i])) {
+          mat.sottostep[j] = { ...es, ...(didattica && { didattica }), microstep: [...microstep, ...nuovi.map(m => ({ ...m, innesto: true }))] };
+        }
       } else {
         const dopo = mat.sottostep.findIndex(z => cmpNum(z.n, x.sub.n) > 0);
         mat.sottostep.splice(dopo < 0 ? mat.sottostep.length : dopo, 0, { ...x.sub, innesto: true });

@@ -143,7 +143,7 @@ with sync_playwright() as p:
 
     # T8 runner: domanda di codice in monospazio; voto della rubrica confermato dall'utente → statq (auto solo se cambiato)
     pg.set_viewport_size({'width': 360, 'height': 800}); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-    pg.evaluate("""() => { localStorage.setItem('imc-quiz-modo', 'esame');
+    pg.evaluate("""() => { localStorage.setItem('imc-quiz-modo', 'neuro');
       for (const id of ['sq-t8-cod', 'sq-t8-ap']) if (Stato.prendi(id)) Stato.elimina(id);
       const dom = [
         { id: 't8-cod', sk: 'bio-3.3-S01', t: 'risposta_aperta_rubrica', lv: 'Applicativo', q: 'Scrivi una funzione somma(a, b).', e: 'Usa return.', linguaCodice: 'python',
@@ -155,6 +155,7 @@ with sync_playwright() as p:
     ta = pg.locator('#qz-ans')
     att = ta.evaluate("t => [t.classList.contains('qz-codice'), t.getAttribute('spellcheck'), t.getAttribute('autocapitalize'), getComputedStyle(t).fontFamily]")
     ok(att[0] and att[1] == 'false' and att[2] == 'off' and 'monospace' in att[3], 'codice: textarea in monospazio, spellcheck e maiuscole spenti (%s)' % att)
+    pg.click('[data-cert="2"]')
     ta.fill('def somma(a, b):\n    return a + b'); pg.get_by_role('button', name='Verifica').click(); pg.wait_for_selector('.qz-voto')
     v = pg.locator('.qz-voto').inner_text()
     ok('Coperti ' in v and '/2 punti chiave' in v, 'proposta della rubrica «coperti k/n» (%s)' % v.splitlines()[0])
@@ -166,6 +167,7 @@ with sync_playwright() as p:
     ok('Voto deciso da te' in pg.locator('#qz-why').inner_text(), 'la correzione dice che il voto l\'hai deciso tu')
     pg.locator('[data-az=avanti]').click(); pg.wait_for_selector('.qz-domanda')
     ok(not pg.locator('#qz-ans').evaluate("t => t.classList.contains('qz-codice')"), 'risposta aperta senza codice: testo normale')
+    pg.click('[data-cert="2"]')
     pg.locator('#qz-ans').fill('Produce due molecole di piruvato con un guadagno netto di due ATP.'); pg.get_by_role('button', name='Verifica').click(); pg.wait_for_selector('.qz-voto')
     ok(pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), 'conferma del voto: nessuno sforamento a 360 px')
     pg.locator('.qz-voto .chip.on').click(); pg.wait_for_selector('#qz-why')

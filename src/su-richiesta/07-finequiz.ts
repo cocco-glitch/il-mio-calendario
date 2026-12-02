@@ -99,7 +99,7 @@ const FineQuiz = (() => {
     else if (carteOk) { consiglio = 'carte'; perche = 'pochi errori puntuali: ' + nuove.length + (nuove.length === 1 ? ' carta mirata basta' : ' carte mirate bastano') + '.'; }
     else if (notaSugg) { consiglio = 'nota'; perche = 'le carte di queste domande ci sono già: fissa la correzione in un appunto.'; }
     const mc = Math.max(1, Math.ceil(nuove.length * MIN_CARTA));
-    return { solido: cand.length === 0, mostra: cand.length > 0 && opzioni.length > 0, lacuna, candidati: cand, nuove, gia: cand.length - nuove.length,
+    return { solido: cand.length === 0 && !det.some(e => e.consultataFonte), mostra: cand.length > 0 && opzioni.length > 0, lacuna, candidati: cand, nuove, gia: cand.length - nuove.length,
       opzioni, consiglio, perche, min: { carte: mc, nota: MIN_NOTA, entrambi: mc + MIN_NOTA }, conta };
   }
   /**
@@ -107,12 +107,13 @@ const FineQuiz = (() => {
    * la carta diventa comparativa, ma solo se il testo è ancora quello generato (`gen` = impronta): mai sovrascrivere l'utente.
    * Restituisce la carta aggiornata, o null se non cambia nulla. `impronta` = la stessa funzione hash di Carte.
    */
-  function unisci(c: Carta, cand: CandCartaQ, impronta: (s: string) => string): Carta | null {
+  function unisci(c: Carta, cand: CandCartaQ, impronta: (s: string) => string, scheda?: string): Carta | null {
     const prima = (c.origine && c.origine.domande) || [], dom = prima.concat(cand.qids.filter(q => q && !prima.includes(q)));
     const intatta = !!c.gen && c.gen === impronta(c.f + '\n' + c.r);   // senza impronta (carta vecchia): mai toccare il testo
     const comparativa = cand.tipo === 'illusione' && c.tag !== 'illusione' && intatta && cand.f !== c.f;
-    if (dom.length === prima.length && !comparativa) return null;
-    const out: Carta = { ...c, origine: { domande: dom.slice(-30) } };
+    const origine = c.origine?.scheda || scheda;
+    if (dom.length === prima.length && !comparativa && origine === c.origine?.scheda) return null;
+    const out: Carta = { ...c, origine: { ...c.origine, domande: dom.slice(-30), ...(origine ? { scheda: origine } : {}) } };
     if (cand.concetto && !c.concetto) out.concetto = cand.concetto;
     if (comparativa) { out.f = cand.f; out.r = cand.r; out.tag = 'illusione'; out.gen = impronta(cand.f + '\n' + cand.r); }
     return out;
@@ -145,5 +146,37 @@ const FineQuiz = (() => {
     riga.push('', '## Con parole mie', '');
     return pul(riga.join('\n'));
   }
-  return { candidati, perDomanda, proposta, unisci, automatiche, cornell, taglia, AUTO_MAX };
+  /**
+   * Fase 8: modelli del blocco note dopo il quiz, tutti proposte modificabili (0 token). 'cornell' resta il predefinito;
+   * gli altri: appunti liberi, guidati con domande di richiamo, riepilogo dei concetti, errori e correzioni, formule e passaggi.
+   */
+  const MODELLI_NOTA = { cornell: 'Cornell', libero: 'Liberi', guidato: 'Guidati', concetti: 'Concetti', errori: 'Errori e correzioni', formule: 'Formule e passaggi' };
+  type ModelloNota = keyof typeof MODELLI_NOTA;
+  function nota(m: ModelloNota, det: EsitoQ[]): string {
+    if (m === 'cornell') return cornell(det);
+    const pul = (x: string) => x.replace(/::/g, ':').replace(/\{\{|\}\}/g, ''), cand = perDomanda(det);
+    const err = cand.filter(c => c.tipo !== 'fortunata'), es = (c: CandCartaQ) => det.find(x => una(x.q) === una(c.q))!;
+    const r: string[] = [];
+    if (m === 'guidato') {
+      r.push('## Domande di richiamo', '_Rispondi senza guardare, poi controlla._');
+      for (const c of cand) r.push('- ' + taglia(c.q, 160).replace(/\?*\s*$/, '?'), '  La mia risposta: ');
+    } else if (m === 'concetti') {
+      const per = new Map<string, { ok: number; n: number }>();
+      for (const e of det) { const k = e.con && !e.con.ripiego ? e.con.etichetta : 'Senza concetto distinto', v = per.get(k) || { ok: 0, n: 0 }; v.n++; if (e.ok && e.caso !== 'lucky_guess') v.ok++; per.set(k, v); }
+      r.push('## Concetti affrontati');
+      for (const [k, v] of per) r.push('- ' + k + ': ' + v.ok + ' di ' + v.n + ' sicure' + (v.ok < v.n ? ' — da rivedere' : ''));
+    } else if (m === 'errori') {
+      r.push('## Errori e correzioni');
+      if (!err.length) r.push('_Nessun errore in questo quiz._');
+      for (const c of err) { const e = es(c); r.push('- ' + taglia(c.q, 160), '  Corretta: ' + taglia(e.giusta, 200) + (e.spieg ? '. ' + taglia(e.spieg, 240) : '')); }
+    } else if (m === 'formule') {
+      const f = det.flatMap(e => [e.giusta, e.spieg || '']).flatMap(s => s.split(/(?<=[.;])\s+/)).filter(s => /[=×÷√∑^]|\d\s*[\/*·]\s*\d/.test(s));
+      r.push('## Formule e passaggi');
+      if (!f.length) r.push('_Nessuna formula riconosciuta nelle risposte: scrivi qui i passaggi importanti._');
+      for (const s of [...new Set(f.map(s => taglia(s, 200)))]) r.push('- ' + s);
+    }
+    r.push('', '## Con parole mie', '');
+    return pul(r.join('\n'));
+  }
+  return { candidati, perDomanda, proposta, unisci, automatiche, cornell, nota, MODELLI_NOTA, taglia, AUTO_MAX };
 })();

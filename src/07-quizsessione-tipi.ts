@@ -1,0 +1,31 @@
+// Contratti cancellati da tsc: implementazione e pannelli in quiz-sessione.js.
+interface StrumentiQ { note: boolean; calcolo: boolean; fonti?: boolean; }
+interface VoceQuiz { d: DomB; ord: number[]; picked: number | string | null; ok: boolean | null; hid: number[]; avv?: string; sel?: number[];
+  voto?: { coperti: string[]; mancanti: string[] }; ai?: { l: string; testo?: string; errore?: string; attesa?: boolean; modello?: string };
+  t0?: number; ms?: number; cert?: Certezza | null; caso?: CasoN; srs?: SrsN & { contrastivo: boolean; rimando: boolean };
+  daConf?: boolean; prop?: boolean; auto?: boolean; bozza?: string; abb?: string[]; segnata?: boolean; nota?: string; appunto?: string; indice?: number; consultataFonte?: boolean;
+  risposta?: number | string; evidenze?: { da: number; a: number }[]; problema?: { tipo: string; testo: string }; causa?: string; svolgimento?: string; }
+interface StatoQuiz { P: VoceQuiz[]; cur: number; ripasso: boolean; apertaX: boolean; finito: boolean; registrato: boolean;
+  mq: 'neuro' | 'esame'; storia: { ms: number; ok: boolean }[]; faticaOn: boolean; faticaZitta: number; consegnato?: boolean; }
+type FormatoEsameQ = 'quiz' | 'orale' | 'scritta';
+interface ContestoMistoQ { occh: string; titolo: string; esame: boolean; minuti: number; piano?: string; voce?: string; focus?: [string, string][];
+  penalita?: number; formato?: FormatoEsameQ; combinazione?: Pick<OpzComposto, 'tipo' | 'materie' | 'n' | 'step' | 'micro'>; }
+interface InfoQuiz { occh: string; titolo: string; chiudi?: () => void; immagini?: Record<string, string>; modo?: 'neuro' | 'esame'; diagnostica?:boolean;
+  prova?: boolean; verifica?: boolean; focus?: string; fine?: (r: RisultatoQuiz) => void; ferma?: (f: () => void) => void;
+  sessione?: string; strumenti?: StrumentiQ; misto?: ContestoMistoQ; limite?: number; fontiStudio?: Record<string,{libro:string;chiave:string}>; }
+interface SessioneQuizRec extends Rec { type: 'quizsessione'; versione: 1; dispositivo: string; pk: PkStep; m: string; micro: string; scheda: SchedaS;
+  dati: { domande: DomB[]; immagini: Record<string, string>; fonte: string; focus?: string }; generato: boolean;
+  info?: { occh: string; titolo: string; modo?: 'neuro' | 'esame'; verifica?: boolean; diagnostica?:boolean; focus?: string; misto?: ContestoMistoQ; fontiStudio?: Record<string,{libro:string;chiave:string}> };
+  stato: StatoQuiz; strumenti: StrumentiQ; inizio: number; limite?: number; calcolo: string; libroAperto?: boolean;
+  citazioneAperta?: { domanda: string; libro: string; fonte: SourceRefN }; pulito?: boolean; timerChiuso?: boolean; }
+
+/** Ingresso leggero: non carica pannelli o creazione finché lo studente non riprende. */
+function quizDaRiprendere(): HTMLElement | null {
+  const lista = Stato.tutti<SessioneQuizRec>('quizsessione').filter(r => r.versione === 1 && r.dispositivo === Privacy.idDispositivo());
+  const r = lista.filter(r => !r.stato.finito).sort((a, b) => b.updatedAt - a.updatedAt)[0]
+    || lista.filter(r => r.stato.P.some(x => x.nota?.trim() || x.segnata || x.problema || x.causa || x.evidenze?.length)).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  if (!r) return null;
+  return h('button.btn.neutro', { type: 'button', onclick: () => {
+    caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined').then(() => SessioneQuiz.riprendi(r.id), e => avviso('Ripresa non disponibile: ' + e.message));
+  } }, (r.stato.finito ? r.stato.P.some(x => x.nota?.trim()) ? 'Note dell’ultimo quiz · ' : 'Rivedi ultimo quiz · ' : 'Riprendi quiz · ') + (r.info?.titolo || r.scheda.titolo));
+}

@@ -13,15 +13,21 @@ interface FileS { id?: string; nome: string; mime?: string; url?: string; }
 interface SchedaS { id: string; k: number; n: number; titolo: string; tipo: 'P' | 'R'; problemi: boolean; pagine: string; slide?: string; quizFile: string; quizFileId?: string; file?: FileS; /** regola utente 27/11: file collegati oltre al primo */ altri?: FileS[];
   /** v0.55 (BP4): facoltativi, solo nei contenuti del pianificatore neuro-AI. */
   livelloCognitivo?: 1 | 2 | 3 | 4; sorgenteRef?: SorgenteRef; isRipassoFSRS?: boolean; isBuffer?: boolean; }
-interface MicroS { n: string; schede: SchedaS[]; innesto?: boolean; }
+interface ObiettivoPianoDidattico { obiettivo?: string; prerequisiti?: string[]; }
+interface MicroPianoDidattico extends ObiettivoPianoDidattico {
+  titolo?: string; descrizione?: string; obiettivi?: string[]; concetti?: string[]; esclusi?: string[];
+  difficolta?: 1 | 2 | 3 | 4 | 5; verificaMin?: number; metodi?: MetodoS[]; completamento?: string;
+}
+interface MicroS { n: string; schede: SchedaS[]; innesto?: boolean; didattica?: MicroPianoDidattico; }
 interface SottoS { k: string; n: string; titolo: string; posizione: string; ripasso?: string; svolto?: boolean; data?: string; microstep: MicroS[];
   /** v0.58.2: sotto-step innestato da un pacchetto quiz di Drive (applicato in lettura, mai salvato nel corso). */
-  innesto?: boolean;
+  innesto?: boolean; didattica?: ObiettivoPianoDidattico;
   livelloCognitivo?: 1 | 2 | 3 | 4; sorgenteRef?: SorgenteRef; isRipassoFSRS?: boolean; isBuffer?: boolean; }
 interface MateriaS { m: string; nome: string; libro: string; sottostep: SottoS[]; }
 interface LibroS { nome: string; offset: number; blocco: number; cartella: string; file: Record<string, string>; }
 interface PkStep { tipo: 'step'; id: string; step: number; titolo: string; aggiornato: string; proprio?: boolean; descrizione?: string; risorse: { libri: Record<string, LibroS>; quiz: Record<string, string> }; materie: MateriaS[]; }
 interface VocePiano { k: string; t: string; d?: string; speciale?: boolean;
+  metodi?: { metodo: MetodoS; min: number }[];
   /** v0.55 (BP4, piani 'ai_neuro'): ora d'inizio, durata, unità, livello L1–L4, fonte, ripasso FSRS, buffer. */
   ora?: string; min?: number; uid?: string; livelloCognitivo?: 1 | 2 | 3 | 4; sorgenteRef?: SorgenteRef; isRipassoFSRS?: boolean; isBuffer?: boolean;
   /** v0.58.2: voce aggiunta da un innesto Drive. */
@@ -169,12 +175,12 @@ const Studio = (() => {
 
   function prog(id: string): Progresso | undefined { return Stato.prendi<Progresso>('prog-' + id); }
   function fatta(id: string): boolean { const p = prog(id); return !!(p && p.fatta); }
-  function segna(id: string, mod: Partial<Progresso>): void {
+  function segna(id: string, mod: Partial<Progresso>, registraRipasso = true): void {
     const p: Progresso = prog(id) || { id: 'prog-' + id, type: 'progresso', updatedAt: 0, fatta: false };
     Object.assign(p, mod);
     if (p.fatta && !p.data) p.data = ymd(new Date());
     Stato.salva(p);
-    if (!id.startsWith('step-') && typeof Ripassi !== 'undefined') Ripassi.registra(id, p); // v0.7: ripasso FSRS
+    if (registraRipasso && !id.startsWith('step-') && typeof Ripassi !== 'undefined') Ripassi.registra(id, p); // v0.7: ripasso FSRS
   }
 
   /** Pagine del libro: '141-144,146' o appendice 'A1-A4'. Restituisce stringhe ('141', 'A2'). */
@@ -338,10 +344,20 @@ const PdfCache = (() => {
   const segna = (u: Record<string, number>) => { try { localStorage.setItem(CH, JSON.stringify(u)); } catch (_) { /* niente */ } };
   async function cache(): Promise<Cache | null> { try { return await caches.open(NOME); } catch (_) { return null; } }
   async function presente(id: string): Promise<boolean> { const c = await cache(); return !!(c && await c.match(url(id))); }
-  async function prendi(id: string, avanz?: (fatti: number, tot: number) => void, versione?: string): Promise<Uint8Array> {
+  /** PDF scelto dal dispositivo: stessa cache versionata dei download, riprendibile senza account Google. */
+  async function conserva(id: string, dati: Uint8Array, versione: string): Promise<boolean> {
+    const c = await cache(); if (!c) return false;
+    const k = chiave(id, versione), u = uso();
+    await c.put(url(k), new Response(dati.slice(0), { headers: { 'content-type': 'application/pdf' } }));
+    u[k] = Date.now();
+    for (const vecchio of Object.keys(u).sort((a,b) => u[b]-u[a]).slice(MAX)) { await c.delete(url(vecchio)); delete u[vecchio]; }
+    segna(u); return true;
+  }
+  async function prendi(id: string, avanz?: (fatti: number, tot: number) => void, versione?: string, soloLocale=false): Promise<Uint8Array> {
     const c = await cache(), u = uso(), k = chiave(id, versione);
     const vecchia = c && await c.match(url(k));
     if (vecchia) { u[k] = Date.now(); segna(u); return new Uint8Array(await vecchia.arrayBuffer()); }
+    if (soloLocale || id.startsWith('locale-')) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
     const token = await Drive.tokenValido(false);
     if (!token) throw new Error('Accedi a Google per scaricare il PDF.');
     const r = await fetch('https://www.googleapis.com/drive/v3/files/' + id + '?alt=media', { headers: { Authorization: 'Bearer ' + token } });
@@ -360,7 +376,7 @@ const PdfCache = (() => {
     }
     return tutto;
   }
-  return { prendi, presente };
+  return { prendi, presente, conserva };
 })();
 
 /** Visualizzatore PDF integrato (pdf.js), alla pagina indicata. */
@@ -413,6 +429,7 @@ function apriScheda(pk: PkStep, m: string, micro: string, s: SchedaS, ripasso = 
       h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, s.titolo),
         h('div.chips', { style: { marginTop: '8px' } }, h('span.etichetta.' + (s.tipo === 'P' ? 'prior' : 'raff'), null, s.tipo === 'P' ? 'PRIORITARIA' : 'RAFFINAMENTO'), s.problemi ? h('span.etichetta', null, 'Problemi da risolvere') : null)),
       h('div.bottoni', null,
+        h('button.btn', { onclick: () => { salva(); f.chiudi(); conFontiStudio(() => FontiStudioUI.apri(pk, m, micro, s)); } }, 'Inizia a studiare'),
         h('button.btn', { onclick: () => { salva(); f.chiudi(); apriQuiz(pk, m, micro, s); } }, pk.proprio ? (s.file ? 'Apri il file' : 'Nessun file') : 'Apri il quiz'),
         pk.proprio && !Dominio.haDomande(s.id) ? null : h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); QuizApp.apri(pk, m, micro, s); } }, '🧩 Quiz nell\'app'),   // v0.52: anche corsi propri con domande .imcpack
         Generatori.per(m, micro).length ? h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); QuizApp.apri(pk, m, micro, s, () => Generatori.serie(m, micro)); } }, '🎲 Esercizi nuovi') : null,
@@ -468,7 +485,9 @@ function rigaStudio(x: VoceGiorno): HTMLElement {
     h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }),
     h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + (x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + ' · ' + x.v.t)),
       h('span.voce-sotto', null, x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.step(x.v.k), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
-  return x.v.speciale ? riga : h('div', { onclick: (e: Event) => { if (e.target === e.currentTarget) riga.click(); } }, riga, h('button.btn-testo', { onclick: () => CreaQuiz.dalPiano(x.p, x.v), 'aria-label': 'Quiz su ' + x.v.t }, 'Quiz'));
+  return x.v.speciale ? riga : h('div', { onclick: (e: Event) => { if (e.target === e.currentTarget) riga.click(); } }, riga,
+    t ? h('button.btn-testo', { onclick: () => conFontiStudio(() => FontiStudioUI.daVoce(x.v)), 'aria-label': 'Studia ' + x.v.t }, 'Inizia a studiare') : null,
+    h('button.btn-testo', { onclick: () => CreaQuiz.dalPiano(x.p, x.v), 'aria-label': 'Quiz su ' + x.v.t }, 'Quiz'));
 }
 /** "3/9 prioritarie · 19 pag." (teoria) oppure "1 · priorità ... 2 · raffina ..." (raffinamento). */
 /** v0.20.2: flashcard collegate al sotto-step, da aggiungere al sottotitolo delle voci del piano. */
@@ -651,6 +670,7 @@ function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
 
 function vistaPiano(piano: PkPiano): HTMLElement {
   const oggiK = ymd(oggi()), lista = h('div.agenda');
+  lista.appendChild(h('button.btn.neutro', { onclick: () => apriPreparazione(piano) }, 'Preparazione del piano'));
   // raggruppo per data effettiva (tenendo conto degli spostamenti)
   const perData = new Map<string, { v: VocePiano; g: GiornoPiano }[]>();
   for (const g of piano.giorni) { if (!perData.has(g.data)) perData.set(g.data, []); for (const v of g.voci) { const d = Studio.dataVoce(v, g, piano.id); if (!perData.has(d)) perData.set(d, []); perData.get(d)!.push({ v, g }); } }
@@ -666,7 +686,9 @@ function vistaPiano(piano: PkPiano): HTMLElement {
               : h('button.spunta' + (fatto ? '.on' : ''), { style: { '--c': coloreChiave(v.k) }, 'aria-label': 'Step completato', onclick: () => { if (t) { UI.studioSub = v.k; disegna(); } else Studio.segnaStepAMano(v.k, piano, !fatto); } }, fatto ? '✓' : ''),
             h('button.voce-corpo', { onclick: () => { if (t) { UI.studioSub = v.k; disegna(); } } },
               h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.speciale ? v.t : Studio.etichetta(v.k) + ' · ' + v.t),
-              h('span.voce-sotto' + (tardi ? '.scaduto' : ''), { style: { whiteSpace: 'normal' } }, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano), tardi ? ' · in ritardo' : '', go.data !== d ? ' · spostato dal ' + fmt(daYmd(go.data), { day: 'numeric', month: 'short' }) : '')),
+              h('span.voce-sotto' + (tardi ? '.scaduto' : ''), { style: { whiteSpace: 'normal' } }, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano),
+                !v.speciale && v.metodi?.length ? ' · ' + v.d : '', tardi ? ' · in ritardo' : '', go.data !== d ? ' · spostato dal ' + fmt(daYmd(go.data), { day: 'numeric', month: 'short' }) : '')),
+            t && !v.speciale ? h('button.btn-testo', { onclick: () => conFontiStudio(() => FontiStudioUI.daVoce(v)), 'aria-label': 'Studia ' + v.t }, 'Studia') : null,
             v.speciale ? null : h('button.btn-testo', { onclick: () => CreaQuiz.dalPiano(piano, v), 'aria-label': 'Quiz su ' + v.t }, 'Quiz'),
             v.speciale ? null : h('button.btn-testo', { onclick: () => apriSposta(v, go, piano) }, 'Sposta'));
         }),

@@ -37,8 +37,11 @@ t('livelli lessicografici: 1 prima di 2 … prima di 6, qualunque sia l\'ordine 
   eq(ids(p), ['L1', 'L2', 'L3', 'L4', 'L5', 'L6']);
 });
 t('dentro il livello: indicatore decrescente, poi durata minore, poi id', () => {
-  const p = M.componi('ordinaria', 90, TUTTI, [c(2, 'quiz', 10, { id: 'b', ind: 0.5 }), c(2, 'carte', 5, { id: 'z', ind: 0.5 }), c(2, 'appunto', 10, { id: 'a', ind: 0.5 }), c(2, 'quiz', 10, { id: 'top', ind: 0.9 })]);
+  const candidati = [c(2, 'quiz', 10, { id: 'b', ind: 0.5 }), c(2, 'carte', 5, { id: 'z', ind: 0.5 }), c(2, 'appunto', 10, { id: 'a', ind: 0.5 }), c(2, 'quiz', 10, { id: 'top', ind: 0.9 })];
+  const p = M.componi('ordinaria', 90, TUTTI, candidati);
   eq(ids(p), ['top', 'z', 'a', 'b']);
+  eq(ids(M.componi('ordinaria', 90, { ...TUTTI, precedenza: 'quiz' }, candidati)), ['top', 'b', 'z', 'a']);
+  eq(ids(M.componi('ordinaria', 90, { ...TUTTI, precedenza: 'appunti' }, candidati)), ['top', 'a', 'z', 'b']);
 });
 t('ordine deterministico: stessi candidati in ordine diverso → stessa sessione', () => {
   const l = [c(2, 'quiz', 10, { id: 'x', ind: 0.3 }), c(5, 'fonte', 10, { id: 'y' }), c(2, 'carte', 7, { id: 'w', ind: 0.3 }), c(4, 'errori', 10, { id: 'v' })];
@@ -51,6 +54,21 @@ t('duplicati per id: resta il livello più urgente', () => {
 t('ogni voce porta metodo, livello e motivo reale', () => {
   const v = M.componi('ordinaria', 25, TUTTI, [c(2, 'carte', 5, { motivo: '12 da ripassare' })]).voci[0];
   eq([v.metodo, v.livello, v.motivo], ['carte', 2, '12 da ripassare']);
+});
+t('fase 1: tutte le combinazioni manuali e consigliate condividono i candidati canonici', () => {
+  const candidati = ['quiz', 'errori', 'diagnostico', 'carte', 'appunto', 'fonte'].map(m => c(2, m, 2, { id: m }));
+  for (const quiz of [false, true]) for (const carte of [false, true]) for (const appunti of [false, true]) {
+    const preferenze = { quiz, carte, appunti };
+    const attesi = [...(quiz ? ['quiz', 'errori', 'diagnostico'] : []), ...(carte ? ['carte'] : []), ...(appunti ? ['appunto'] : []), 'fonte'];
+    const manuale = M.componi('ordinaria', 25, preferenze, candidati);
+    const consigliata = M.componi('auto', 25, preferenze, candidati);
+    eq(manuale, consigliata);
+    eq(manuale.voci.flatMap(v => v.scelta ? [v.scelta] : []).sort(), attesi.sort());
+    eq(manuale.esclusi.length, candidati.length - attesi.length);
+    vero(manuale.esclusi.every(x => x.perche === 'metodo disattivato'));
+    const solo = M.componi('auto', 25, { ...preferenze, solo: true }, candidati);
+    eq(solo.voci.map(v => v.scelta).sort(), attesi.filter(x => x !== 'fonte'));
+  }
 });
 
 // ---------- tempo ----------
@@ -179,12 +197,15 @@ t('app.js tiene solo gli agganci: composizione e fogli nel chunk su richiesta', 
   vero(/conMotoreStudio\(\(\) => StudiaOraUI\.scegli\(\)\)/.test(so) && /conMotoreStudio\(\(\) => StudiaOraUI\.sessione\(\)\)/.test(so), 'agganci (motore-studio.js, divisione del chunk)');
   vero(/const StudiaOra = /.test(ui) && /MotoreStudio\.componi\(/.test(ui) && /CodaRipasso\.dovuti/.test(ui), 'StudiaOra nel chunk usa MotoreStudio e la coda unica');
 });
-t('sessione = record \'sessioneora\' sincronizzato, distinto da \'sessione\' del Timer; localStorage solo per la migrazione', () => {
+t('sessione = record \'sessioneora\' sincronizzato, distinto da \'sessione\' del Timer; localStorage solo per identità e migrazione', () => {
   const ui = leggi('su-richiesta/07-studiaoraui.ts'), so = leggi('07-studiaora.ts');
   vero(/type: 'sessioneora'/.test(ui) && /type: 'sessioneora'/.test(so) && /Stato\.salva\(s\)/.test(ui), 'record sessioneora');
   vero(!/'sessione'\)/.test(ui + so) && !/type: 'sessione'[,;]/.test(ui + so), 'nessuna lettura/scrittura dei record del Timer');
   vero(/type: 'sessione'/.test(leggi('07-extra.ts')), 'il Timer usa ancora \'sessione\'');
-  eq((ui.match(/localStorage\./g) || []).length, 2, 'solo getItem + removeItem della migrazione');
+  const controlli = leggi('su-richiesta/07-sessionestudioui.ts');
+  const mem = (ui + controlli).replace(/localStorage\.getItem\('imc-email'\)/g, '');
+  eq((mem.match(/localStorage\./g) || []).length, 2, 'oltre alla sola lettura dell’identità, restano solo getItem + removeItem della migrazione');
+  vero(!/localStorage\.(setItem|clear)/.test(ui + controlli), 'nessuna seconda persistenza della sessione nei controlli');
 });
 t('preferenze N5 in Impostazioni e migrazione carteDaErrori → carteAuto', () => {
   vero(/metodi\?: PrefMetodi; carteAuto\?: 'mai' \| 'proponi' \| 'auto'; suggerisciAppunti\?: boolean/.test(leggi('03-modello.ts')));

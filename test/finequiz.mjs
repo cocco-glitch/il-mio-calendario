@@ -31,6 +31,10 @@ const err = (n, extra = {}) => ({ id: 'q' + n, q: 'Domanda ' + n + '?', giusta: 
 const fort = (n, extra = {}) => ({ id: 'q' + n, q: 'Domanda ' + n + '?', giusta: 'Giusta ' + n, spieg: 'Spiegazione ' + n, ok: true, caso: 'lucky_guess', ...extra });
 const giusta = n => ({ id: 'q' + n, q: 'Domanda ' + n + '?', giusta: 'Giusta ' + n, ok: true, caso: 'padronanza' });
 
+t('risposta giusta con libro: non dichiara tutto solido', () => {
+  vero(!F.proposta([{...giusta(1),consultataFonte:true}],100,PROPONI).solido);
+});
+
 // ---------- candidati ----------
 t('le risposte giuste e sicure non generano nulla; solo giuste → solido, nessun foglio', () => {
   const p = F.proposta([giusta(1), giusta(2)], 100, PROPONI);
@@ -159,8 +163,8 @@ t('QuizApp: dettagli anche dai quiz creati (qcreato), esclusi solo gli esercizi 
   vero(/scelta: x\.d\.o!\[oi\], perche: ewDi\(x\.d\)\[oi - 1\]/.test(s));
 });
 t('Appunto.origine e Carta.origine/concetto: campi solo facoltativi (schemaVersion retrocompatibile)', () => {
-  vero(/origine\?: \{ tipo: 'quiz'; scheda: string; concetti: string\[\] \}/.test(leggi('07-appunti.ts')));
-  vero(/concetto\?: string; origine\?: \{ domande: string\[\] \}/.test(leggi('07-carte.ts')));
+  vero(/origine\?: \{ tipo: 'quiz'; scheda: string; concetti: string\[\]; modello\?: string \}/.test(leggi('07-appunti.ts')));
+  vero(/concetto\?: string; origine\?: \{ domande: string\[\]; scheda\?: string \}/.test(leggi('07-carte.ts')));
 });
 t('il foglio vive nel chunk su richiesta, non in app.js', () => {
   vero(fs.existsSync(path.join(SRC, 'su-richiesta/07-finequizui.ts')) && !fs.readdirSync(SRC).some(f => /finequiz/i.test(f)));
@@ -193,6 +197,14 @@ t('unisci: domande nuove in origine; nulla da cambiare → null', () => {
   eq([u.origine.domande, u.f, u.concetto], [['q1', 'q5'], 'Domanda 1?', 'Concetto a']);
   eq(F.unisci(u, c, imp), null);
 });
+t('la carta storica acquisisce la scheda al riuso senza cambiare chiave, storico o testo', () => {
+  const [cand] = F.candidati([err(1, { con: con('a') })]);
+  const prima = { ...carta0, r: 'Risposta personale' };
+  const dopo = F.unisci(prima, cand, imp, 'B-1');
+  eq([dopo.id, dopo.r, dopo.origine.scheda, dopo.origine.domande], [prima.id, prima.r, 'B-1', ['q1']]);
+  eq(F.unisci(dopo, cand, imp, 'B-1'), null);
+  eq(prima.origine.scheda, undefined);
+});
 t('unisci: dopo un\'illusione la carta intatta diventa comparativa; testo modificato dall\'utente o carta senza impronta: mai toccato', () => {
   const [c] = F.candidati([ill(2, { con: con('a') })]);
   const u = F.unisci({ ...carta0, gen: imp('Domanda 1?\nGiusta 1') }, c, imp);
@@ -209,6 +221,38 @@ t('Carte.daErrori: id dal concetto quando c\'è la chiave, impronta del testo ge
   const s = leggi('07-carte.ts');
   vero(/const idErrore = \(idM: string, q: string, chiave\?: string\) => 'cr-' \+ hash\(idM \+ '\|' \+ \(chiave \? 'con\|' \+ chiave : norm\(q\)\)\)/.test(s));
   vero(/gen: hash\(f \+ '\\n' \+ r\)/.test(s), 'impronta');
+});
+
+t('fase 7, trasversale: mai/proponi/auto sullo stesso quiz; chiave stabile tra ripetizioni, cronologia in origine idempotente', () => {
+  const quiz = () => [ill(1, { con: con('a') }), err(2, { con: con('a') }), err(3, { con: con('b') }), fort(4, { con: con('c') }), giusta(5)];
+  const modo = m => ({ ...PROPONI, carteAuto: m });
+  const [mai, pro, aut] = ['mai', 'proponi', 'auto'].map(m => F.proposta(quiz(), 40, modo(m)));
+  vero(!mai.opzioni.includes('carte') && !aut.opzioni.includes('carte') && pro.opzioni.includes('carte'), 'carte proposte solo in «proponi»');
+  vero(F.automatiche(aut).length <= 5 && F.automatiche(aut).length === aut.nuove.length, 'in «auto» al massimo 5 carte create dall’app');
+  const chiavi = p => p.nuove.map(c => c.chiave + '=' + c.qids.join(','));
+  eq(chiavi(F.proposta(quiz(), 40, modo('proponi'))), chiavi(pro), 'stessa provenienza a ogni ripetizione');
+  eq(chiavi(aut), chiavi(pro), 'stessa provenienza per ogni modalità');
+  const cA = pro.nuove.find(c => c.chiave === 'B-1|a');
+  const salvata = { ...carta0, f: cA.f, r: cA.r, tag: cA.tipo, concetto: cA.concetto, origine: { domande: cA.qids }, gen: imp(cA.f + '\n' + cA.r) };
+  const dopo = F.proposta([err(7, { con: con('a') })], 0, modo('auto'), (q, c) => c.chiave === 'B-1|a');
+  eq([dopo.nuove.length, dopo.gia], [0, 1], 'secondo quiz: la carta del concetto esiste, niente doppione');
+  const u = F.unisci(salvata, F.candidati([err(7, { con: con('a') })])[0], imp);
+  eq(u.origine.domande, ['q1', 'q2', 'q7'], 'cronologia delle domande di origine');
+  eq(F.unisci(u, F.candidati([err(7, { con: con('a') })])[0], imp), null, 'ripetere lo stesso esito non cambia nulla');
+});
+
+t('fase 8: tutti i modelli del blocco note dopo il quiz, proposte modificabili senza carte implicite', () => {
+  const det = [err(1, { con: con('a'), giusta: 'v = s / t', spieg: 'La velocità è v = s / t. Poi si sostituisce.' }), ill(2, { con: con('b') }), fort(3, { con: con('a') }), giusta(4)];
+  eq(Object.keys(F.MODELLI_NOTA), ['cornell', 'libero', 'guidato', 'concetti', 'errori', 'formule']);
+  for (const m of Object.keys(F.MODELLI_NOTA)) { const s = F.nota(m, det); vero(s.includes('## Con parole mie') && !s.includes('::') && !/\{\{/.test(s), m); }
+  eq(F.nota('cornell', det), F.cornell(det), 'Cornell invariato');
+  vero(/^## Con parole mie/.test(F.nota('libero', det).trim()), 'liberi: solo lo spazio dello studente');
+  const g = F.nota('guidato', det); vero(/Domanda 1\?/.test(g) && /Domanda 3\?/.test(g) && (g.match(/La mia risposta:/g) || []).length === 3, g);
+  const c = F.nota('concetti', det); vero(/Concetto a: 0 di 2 sicure — da rivedere/.test(c) && /Concetto b: 0 di 1/.test(c) && /Senza concetto distinto: 1 di 1 sicure/.test(c), c);
+  const e = F.nota('errori', det); vero(/Domanda 1/.test(e) && /Domanda 2/.test(e) && !/Domanda 3/.test(e) && /Corretta: v = s \/ t/.test(e), e);
+  vero(/Nessun errore/.test(F.nota('errori', [giusta(9)])), 'errori: dichiara quando non ce ne sono');
+  const f = F.nota('formule', det); vero(/- v = s \/ t/.test(f) && /La velocità è v = s \/ t\./.test(f) && !/Poi si sostituisce/.test(f), f);
+  vero(/Nessuna formula riconosciuta/.test(F.nota('formule', [err(5)])), 'formule: niente invenzioni');
 });
 
 console.log('\nFineQuiz ' + ok + '/' + (ok + ko));

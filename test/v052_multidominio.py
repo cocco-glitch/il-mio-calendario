@@ -34,7 +34,7 @@ PACK = {
 
 with sync_playwright() as p:
     pg = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 420, 'height': 900}, locale='it-IT').new_page()
-    pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','esame') } catch (e) {}")   # v0.54: quiz senza passo di certezza (default neuro)
+    pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")   # Blocco 3: correzione immediata nel percorso Allenamento; certezza scelta prima della risposta.
     pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
 
@@ -117,6 +117,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('.qz-carta')
     tipi = []
     for _ in range(4):
+        pg.click('[data-cert="2"]')
         t = pg.inner_text('.qz-qtesta').lower(); tipi.append(t)
         if 'risposta multipla' in t:
             pg.locator('.qz-opz-b').filter(has_text='1820').click()

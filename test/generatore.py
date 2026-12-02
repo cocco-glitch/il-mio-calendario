@@ -22,6 +22,9 @@ with sync_playwright() as p:
     pg.evaluate("""() => {
       for (const s of Studio.schedeDi(Studio.trovaSotto('C2.2').sub).filter(s => s.tipo === 'P')) Studio.segna(s.id, { fatta: true, punteggio: 35 });
       for (const s of Studio.schedeDi(Studio.trovaSotto('B1.1').sub).filter(s => s.tipo === 'P')) Studio.segna(s.id, { fatta: true, punteggio: 95 });
+      Stato.salva({id:'mazzo-generatore',type:'mazzo',nome:'Ripasso',sub:'C2.2',updatedAt:0},true);
+      Stato.salva({id:'carta-generatore',type:'carta',mazzo:'mazzo-generatore',f:'Fronte',r:'Retro',tipo:'base',updatedAt:0},true);
+      Stato.salva({id:'nota-generatore',type:'appunto',titolo:'Nota',testo:'Testo',sub:'C2.2',updatedAt:0},true);
     }""")
     w = pg.evaluate("[Generatore.debolezza('C2.2'), Generatore.debolezza('B1.1'), Generatore.debolezza('F1.1')]")
     ok(w[0] > .6 and w[1] < .1 and abs(w[2] - .6) < .01, 'debolezza: Chi 2.2 alta, Bio 1.1 bassa, mai fatto = 0.6 (%s)' % w)
@@ -40,6 +43,8 @@ with sync_playwright() as p:
     ok('= 3 argomenti al giorno' in pg.inner_text('.gen-resa'), 'tempo: 6 h / 100 min = 3 al giorno')
     pg.click('.gen-piede button:has-text("Avanti")'); pg.click('.gen-piede button:has-text("Avanti")'); pg.wait_for_selector('.gen-anteprima')
     pg.screenshot(path='test/gen-anteprima.png', full_page=True)
+    ok('Flashcard' in pg.locator('.gen-anteprima').inner_text() and 'Richiamo attivo' in pg.locator('.gen-anteprima').inner_text(),
+       'fase 10: i metodi con durata sono visibili nei giorni dell’anteprima')
     r = pg.evaluate("Generatore.genera(Object.assign({}, %s))" % json.dumps({'titolo': 'x', 'esame': '2027-01-10', 'inizio': '2026-12-11', 'modo': 'raffinamento', 'argomenti': [], 'deboliPrima': True, 'giorniSett': [0,1,2,3,4,5,6], 'ore': 6, 'minArg': 100, 'riservaOgni': 7, 'simulazioni': 3, 'finale': 2, 'riposo': True, 'secondoGiro': True}))
     ok(r['piano']['giorni'][-1]['voci'][0]['k'] == 'RIPOSO' and r['piano']['giorni'][-1]['data'] == '2027-01-09', 'vigilia di riposo 09/01')
     # fase 12 (27/11): le ultime 2 simulazioni a D−6 e D−3 nella settimana finale, revisione il giorno dopo; le altre prima
@@ -78,6 +83,27 @@ with sync_playwright() as p:
     import datetime as dt
     ok(d2 and (dt.date.fromisoformat(d2) - dt.date.fromisoformat(d1)).days >= 7, 'secondo giro di Chi 2.2 dopo ≥7 giorni (%s → %s)' % (d1, d2))
     ok(all(len([v for v in g['voci'] if not v.get('speciale')]) <= 3 for g in piano['giorni']), 'massimo 3 argomenti al giorno')
+    ok(all(v['min'] == piano['generato']['minArg'] for g in piano['giorni'] for v in g['voci'] if not v.get('speciale')),
+       'fase 10: il carico previsto di ciascun argomento conserva il tempo scelto nel piano')
+    voci_piano = {v['k']: v for g in piano['giorni'] for v in g['voci']}
+    debole = {x['metodo']: x['min'] for x in voci_piano['C2.2']['metodi']}
+    solido = {x['metodo']: x['min'] for x in voci_piano['B1.1']['metodi']}
+    secondo = {x['metodo']: x['min'] for x in voci_piano['G2-C2.2']['metodi']}
+    ok(debole.get('errori',0)>solido.get('quiz',0) and {'carte','appunto','richiamo'}.issubset(secondo) and 'fonte' not in secondo,
+       'fase 10: debolezza e metodi disponibili cambiano la distribuzione fra primo e secondo giro')
+    ok(all(sum(x['min'] for x in v['metodi']) <= v['min'] for v in voci_piano.values() if v.get('metodi')),
+       'fase 10: le durate dei metodi restano entro il budget delle voci e dei giorni')
+    limitati = pg.evaluate("""o => {
+      const i=imp(), copia={...i};
+      Stato.salva({...i,metodi:{quiz:false,carte:false,appunti:false}},true);
+      const {piano}=Generatore.genera({...o,argomenti:['C2.2']});
+      SessioneStudioUI.metodiPiano(piano); Stato.salva(copia,true);
+      return piano.giorni.flatMap(g=>g.voci.flatMap(v=>(v.metodi||[]).map(v=>v.metodo)));
+    }""", piano['generato'])
+    ok(limitati and set(limitati)<= {'fonte','richiamo'}, 'fase 10: il generatore rispetta le preferenze globali sui metodi')
+    poco = pg.evaluate('(o) => Generatore.genera({ ...o, ore:0.5, argomenti:["C2.2"], simulazioni:0, secondoGiro:false })', piano['generato'])
+    ok(poco['piano']['capienza']==0 and poco['fuori']==['C2.2'] and not any(v['k']=='C2.2' for g in poco['piano']['giorni'] for v in g['voci']),
+       'fase 10: una giornata da 30 minuti non riceve un argomento da 100 minuti')
     ok(pg.evaluate("Studio.pkPiano().id") == 'piano', 'il piano principale resta quello di prima')
     ok(pg.locator('.chip.attivo', has_text='Raffinamento verso Secondo appello').count() == 1, 'il nuovo piano è selezionato nella vista Piano')
 

@@ -7,7 +7,11 @@ const StudiaOra = (() => {
   const MIN = 10, VECCHIA = 'imc-studia-ora';
   const g8 = (d: Date) => ymd(d);
 
-  function prefGlobali(): PrefMetodi { const m = (imp() || {} as Impostazioni).metodi; return { quiz: !m || m.quiz !== false, carte: !m || m.carte !== false, appunti: !m || m.appunti !== false }; }
+  function prefGlobali(): PrefMetodi {
+    const m = (imp() || {} as Impostazioni).metodi;
+    return { quiz: m?.quiz !== false, carte: m?.carte !== false, appunti: m?.appunti !== false,
+      ...(m?.precedenza ? { precedenza: m.precedenza } : {}) };
+  }
   /** Migrazione: carteDaErrori === false → 'mai'; altrimenti 'proponi' (decisione utente 26/11). */
   function carteAuto(): 'mai' | 'proponi' | 'auto' { const i = (imp() || {}) as Impostazioni & { carteDaErrori?: boolean }; return i.carteAuto || (i.carteDaErrori === false ? 'mai' : 'proponi'); }
 
@@ -30,7 +34,17 @@ const StudiaOra = (() => {
       out.push({ id: e.voce.id && e.sorgente !== 'concetti' ? 'scheda:' + e.voce.id : e.id, livello: ill ? 1 : 2, ind: e.priorita, metodo: metodoCoda(e.sorgente), min: e.voce.min, voce: e.voce,
         motivo: ill ? 'eri certo ma era sbagliato' : motivoCoda(e), gruppo: e.sorgente === 'step' ? 'step' : e.sorgente === 'appunti' ? 'appunti' : undefined });
     }
-    const vg = Studio.vociDelGiorno(giorno).filter(x => !x.v.speciale && x.p.modo !== 'raffinamento' && !x.v.isRipassoFSRS);
+    const vg: VoceGiorno[] = [];
+    for (const p of [...Studio.pianiAttivi(), ...Studio.pianiVirtuali()]) for (const gp of p.giorni) for (const v of gp.voci) {
+      const d = Studio.dataVoce(v, gp, p.id);
+      if (d <= g && !v.speciale && p.modo !== 'raffinamento' && !v.isRipassoFSRS && !Studio.stepFatto(v.k, p))
+        vg.push({ v, g: gp, p, spostata: d !== gp.data });
+    }
+    // Il lavoro confermato per oggi non viene espulso da un arretrato lungo; poi si recupera dal più vecchio.
+    vg.sort((a, b) => {
+      const da = Studio.dataVoce(a.v, a.g, a.p.id), db = Studio.dataVoce(b.v, b.g, b.p.id);
+      return Number(db === g) - Number(da === g) || da.localeCompare(db);
+    });
     // 3: prerequisiti non fatti delle unità di oggi (piani AI con `unita`)
     const dip = new Map<string, { p: PkPiano; n: number }>();
     for (const x of vg) {
@@ -51,11 +65,12 @@ const StudiaOra = (() => {
     let ord = 1000;
     for (const x of vg) {
       const t = Studio.trovaSotto(x.v.k); if (!t) continue;
+      const data = Studio.dataVoce(x.v, x.g, x.p.id), motivo = data < g ? 'arretrato dal ' + data : 'previsto oggi dal piano';
       if (Freddo.possibile(x.v.k) && !Freddo.rec(x.v.k))
-        out.push({ id: 'freddo:' + x.v.k, livello: 5, ind: ord--, metodo: 'diagnostico', min: MIN, motivo: 'previsto oggi dal piano · prima di leggere',
+        out.push({ id: 'freddo:' + x.v.k, livello: 5, ind: ord--, metodo: 'diagnostico', min: MIN, motivo: motivo + ' · prima di leggere',
           voce: { tipo: 'freddo', titolo: '🧊 Prova a freddo ' + Studio.etichetta(x.v.k), sotto: 'Prima di leggere: d\'istinto, non conta', min: MIN, k: x.v.k } });
       for (const s of Studio.schedeDi(t.sub).filter(z => z.tipo === 'P' && !Studio.fatta(z.id)))
-        out.push({ id: 'scheda:' + s.id, livello: 5, ind: ord--, metodo: 'fonte', min: MIN, motivo: 'previsto oggi dal piano',
+        out.push({ id: 'scheda:' + s.id, livello: 5, ind: ord--, metodo: 'fonte', min: MIN, motivo,
           voce: { tipo: 'scheda', titolo: '📖 ' + Studio.etichetta(x.v.k) + ' · scheda ' + s.k + '/' + s.n, sotto: s.titolo + ' · pp. ' + Studio.intervalli(Studio.pagineSet(s.pagine)), min: MIN, k: x.v.k, id: s.id } });
     }
     // 6: consolidamento — sotto-step verificati in ≥ 2 giorni, stabilità < 21 g, non ancora scaduti
@@ -98,11 +113,16 @@ const StudiaOra = (() => {
   function osservazioni(): OsservazioneS[] {
     const out: OsservazioneS[] = [];
     for (const s of Stato.tutti<SessioneRec>('sessioneora').filter(x => x.chiusa).sort((a, b) => a.inizio - b.inizio).slice(-30))
-      for (const v of s.voci) if (v.metodo && v.sec) out.push({ metodo: v.metodo, min: v.min, sec: v.sec });
+      for (const v of s.voci) if (v.metodo && v.sec && v.fatto && !v.esclusa) out.push({ metodo: v.metodo, min: v.minPrevisti || v.min, sec: v.sec });
     return out;
   }
-  function proposta(minuti: number, giorno = oggi(), o: ObiettivoS = 'auto', pref = prefGlobali()): PropostaS {
-    return MotoreStudio.componi(o, minuti, pref, istantanea(giorno), MotoreStudio.fattori(osservazioni()));
+  const fattori = () => MotoreStudio.fattori(osservazioni());
+  function perAmbito(giorno: Date, ambito?: AmbitoSessione): CandidatoS[] {
+    const candidati = istantanea(giorno);
+    return ambito ? SessioneStudioUI.filtraAmbito(candidati, ambito, g8(giorno)) : candidati;
+  }
+  function proposta(minuti: number, giorno = oggi(), o: ObiettivoS = 'auto', pref = prefGlobali(), ambito?: AmbitoSessione): PropostaS {
+    return MotoreStudio.componi(o, minuti, pref, perAmbito(giorno, ambito), fattori());
   }
   /** Compatibilità: le voci della sessione (stessa firma di prima del blocco 4). */
   function componi(minuti: number, giorno = oggi(), o: ObiettivoS = 'auto', pref = prefGlobali()): VoceSessione[] { return proposta(minuti, giorno, o, pref).voci; }
@@ -113,29 +133,58 @@ const StudiaOra = (() => {
     if (v && Array.isArray(v.voci) && !sessioneAperta()) Stato.salva({ id: 'sor-' + v.inizio, type: 'sessioneora', updatedAt: Date.now(), inizio: v.inizio, minuti: v.minuti, obiettivo: 'auto', voci: v.voci } as SessioneRec);
   }
   function leggi(): SessioneRec | null { migra(); return sessioneAperta() || null; }
-  function avvia(minuti: number, o: ObiettivoS = 'auto', pref = prefGlobali()): SessioneRec {
-    const p = proposta(minuti, oggi(), o, pref), t = Date.now();
-    const s: SessioneRec = { id: 'sor-' + t, type: 'sessioneora', updatedAt: t, inizio: t, minuti, obiettivo: p.obiettivo, voci: p.voci, esclusi: p.esclusi.slice(0, 20), pref };
+  function avvia(minuti: number, o: ObiettivoS = 'auto', pref = prefGlobali(), ambito?: AmbitoSessione): SessioneRec {
+    const p = proposta(minuti, oggi(), o, pref, ambito), t = Date.now();
+    const s: SessioneRec = { id: 'sor-' + t, type: 'sessioneora', updatedAt: t, inizio: t, minuti, obiettivo: p.obiettivo, voci: p.voci, esclusi: p.esclusi.slice(0, 20), pref, ambito };
     Stato.salva(s);
     const prima = s.voci.find(v => v.k);
-    Timer.avvia({ m: prima && prima.k ? materiaDi(prima.k) : undefined, k: prima && prima.k, titolo: 'Studia ora · ' + minuti + ' min', durata: minuti });
+    Timer.avvia({ m: prima && prima.k ? materiaDi(prima.k) : undefined, k: prima && prima.k, titolo: 'Studia ora · ' + minuti + ' min', durata: minuti, sessioneOra:s.id });
     return s;
   }
-  function cambia(f: (s: SessioneRec) => void): void { const s = sessioneAperta(); if (!s) return; const c: SessioneRec = JSON.parse(JSON.stringify(s)); f(c); c.updatedAt = Date.now(); Stato.salva(c); }
-  /** Spunta: con l'ora d'inizio registra i secondi (tetto 3× la durata prevista, per non imparare dalle pause dimenticate). */
-  function segnaFatto(i: number): void {
-    cambia(s => { const v = s.voci[i]; if (!v) return; v.fatto = !v.fatto; if (v.fatto && v.avviata) v.sec = Math.min(Math.round((Date.now() - v.avviata) / 1000), v.min * 180); });
+  let pendente:{id:string;account:string}|undefined, revisione=0;
+  const account=()=>localStorage.getItem('imc-email') || '';
+  function cambia(f: (s: SessioneRec) => SessioneRec): Promise<void> {
+    const s=sessioneAperta();if(!s)return Promise.resolve();
+    const c=f(s);if(JSON.stringify(c)===JSON.stringify(s))return Promise.resolve();
+    const n=++revisione,acc=account();
+    return Stato.atomico(()=>{Stato.salva(c,true);}).then(()=>{if(n===revisione)pendente=undefined;},e=>{if(n===revisione){pendente={id:c.id,account:acc};Stato.notifica();}throw e;});
   }
-  function inizia(i: number): void { cambia(s => { const v = s.voci[i]; if (v && !v.fatto && !v.avviata) v.avviata = Date.now(); }); }
-  function chiudi(): void { cambia(s => { s.chiusa = Date.now(); }); }
-  return { componi, proposta, istantanea, avvia, leggi, segnaFatto, inizia, chiudi, prefGlobali, carteAuto };
+  function riprova(): Promise<void> {
+    if(!pendente)return Promise.resolve();if(pendente.account!==account())return Promise.reject(Error('Account cambiato: riapri la sessione.'));
+    const r=Stato.prendi<SessioneRec>(pendente.id);if(!r)return Promise.reject(Error('Sessione non disponibile.'));
+    const n=++revisione;
+    return Stato.atomico(()=>{Stato.salva({...r},true);}).then(()=>{if(n===revisione)pendente=undefined;});
+  }
+  const candidati=()=>{const f=fattori();return perAmbito(oggi(), leggi()?.ambito).map(c=>({...c,min:Math.max(1,Math.round(c.min*(f[c.metodo] || 1)))}));};
+  const segnaFatto=(i:number)=>cambia(s=>SessioneStudio.fatto(s,i,Date.now()));
+  function inizia(i:number):Promise<void>{const s=leggi();if(s){if(!Timer.attivo())Timer.avvia({titolo:'Studia ora',sessioneOra:s.id,durata:Math.min(Timer.durate().studio,s.voci.filter(v=>!v.fatto&&!v.esclusa&&v.tipo!=='pausa').reduce((n,v)=>n+v.min,0)||1)});Timer.impostaPausa(false,s.id);}return cambia(s=>SessioneStudio.inizia(s,i,Date.now()));}
+  function pausa():Promise<void>{const s=leggi();if(s)Timer.impostaPausa(true,s.id);return cambia(s=>SessioneStudio.pausa(s,Date.now()));}
+  function riprendi():Promise<void>{const s=leggi();if(s){if(!Timer.attivo())Timer.avvia({titolo:'Studia ora',sessioneOra:s.id});Timer.impostaPausa(false,s.id);}return cambia(s=>SessioneStudio.riprendi(s,Date.now()));}
+  function daTimer(id:string,pausa:boolean,fase?:'studio'|'pausa'):Promise<void>{const s=leggi();if(s?.id!==id)return Promise.resolve();const p=pausa || fase==='pausa'&&s.voci[s.attiva ?? -1]?.tipo!=='pausa';return cambia(s=>p?SessioneStudio.pausa(s,Date.now()):SessioneStudio.riprendi(s,Date.now())).catch(e=>console.warn('Pausa sessione non salvata',e));}
+  function finePausaTimer(id:string):Promise<void>{const s=leggi();if(s?.id!==id || s.attiva===undefined || s.voci[s.attiva]?.tipo!=='pausa')return Promise.resolve();return segnaFatto(s.attiva).catch(e=>console.warn('Fine pausa non salvata',e));}
+  function annotaRichiamo(id:string,chiave:string,testo:string):Promise<void>{const s=leggi();if(s?.id!==id || !s.voci.some(v=>v.tipo==='richiamo'&&SessioneStudio.chiave(v)===chiave&&!v.fatto))return Promise.reject(Error('Attività cambiata: riapri il richiamo.'));return cambia(s=>({...s,voci:s.voci.map(v=>SessioneStudio.chiave(v)===chiave?{...v,richiamo:testo}:v)}));}
+  function chiudi():Promise<void>{const s=leggi(),p=cambia(s=>SessioneStudio.chiudi(s,Date.now()));if(s)Timer.fermaSessione(s.id);return p;}
+  function riduci(min:number,cand=candidati(),pref?:PrefMetodi):Promise<void>{const s=leggi(),p=cambia(s=>SessioneStudio.riduci(pref ? {...s,pref} : s,min,cand,Date.now()));if(s){Timer.impostaPausa(true,s.id);Timer.riduciSessione(s.id,min);}return p;}
+  const escludi=(i:number,motivo:string)=>cambia(s=>SessioneStudio.escludi(s,i,motivo,Date.now()));
+  const sostituisci=(i:number,c:CandidatoS)=>cambia(s=>SessioneStudio.sostituisci(s,i,c,Date.now()));
+  return { componi, proposta, istantanea, avvia, leggi, segnaFatto, inizia, chiudi, prefGlobali, carteAuto, pausa, riprendi, daTimer, finePausaTimer,
+    annotaRichiamo, riduci, escludi, sostituisci, candidati, fattori, riprova, daRitentare:()=>!!pendente && pendente.account===account() };
 })();
 
 /** Esegue una voce: apre il quiz giusto (ripasso, scheda, errore) o la prova a freddo. */
 function eseguiVoce(v: VoceSessione): void {
+  if(v.tipo==='pausa'){const s=sessioneAperta();if(s)Timer.avviaPausa(s.id,v.min);avviso(v.sotto);return;}
+  if(v.tipo==='richiamo'){void caricaControlliSessione().then(()=>SessioneStudioUI.richiamo(v)).catch(e=>avviso(String(e)));return;}
+  const qs=v.quizSessione?Stato.prendi<SessioneQuizRec>(v.quizSessione):undefined;
+  if(qs && !qs.stato.finito && qs.scheda.id===v.id && qs.dispositivo===Privacy.idDispositivo()) {
+    void caricaChunk('quiz-sessione.js',()=>typeof SessioneQuiz!=='undefined').then(()=>SessioneQuiz.riprendi(qs.id)).catch(e=>avviso('Ripresa non disponibile: '+String(e)));return;
+  }
   if (v.tipo === 'freddo' && v.k) { avviaProvaAFreddo(v.k); return; }
-  if (v.tipo === 'carte') { avviaCarte(undefined, 'Flashcard'); return; }
-  if (v.tipo === 'quiz') { QuizRifare.avvia(); return; }
+  if (v.tipo === 'carte') {
+    const ids = v.ids && new Set(v.ids), coda = ids && Carte.coda().filter(x => ids.has(x.c.id));
+    avviaCarte(undefined, 'Flashcard', { coda, fine: Date.now() + v.min * 60000 }); return;
+  }
+  if (v.tipo === 'quiz') { QuizRifare.avvia(undefined, v.ids); return; }
   if (v.tipo === 'concetti' && v.id) { VerificaConcetti.avvia(v.id, v.con || []); return; }
   if (v.tipo === 'piano' && v.id) { apriPianoDi(v.id); return; }
   if (v.tipo === 'appunto' && v.id) { const a = Stato.prendi<Appunto>(v.id); if (a) { apriCornell(a, true); return; } }
@@ -144,10 +193,6 @@ function eseguiVoce(v: VoceSessione): void {
 }
 
 const StudiaOraUI = (() => {
-  const OB: [ObiettivoS, string][] = [['auto', 'Automatico'], ['breve', 'Breve'], ['consolidamento', 'Solo consolidare']];
-  const MET: [keyof PrefMetodi, string][] = [['quiz', 'Quiz'], ['carte', 'Flashcard'], ['appunti', 'Appunti']];
-  const chip = (on: boolean, t: string, f: () => void) => h('button.chip' + (on ? '.attivo' : ''), { 'aria-pressed': String(on), onclick: f }, t);
-
   /** La sessione consigliata adesso: la durata più corta (25/50/90) che contiene tutto il dovuto, e una riga di riassunto. */
   function adesso(giorno = oggi()): { minuti: number; riassunto: string } {
     const lavoro = (vv: VoceSessione[]) => vv.filter(v => v.tipo !== 'pausa' && v.tipo !== 'richiamo');
@@ -165,7 +210,8 @@ const StudiaOraUI = (() => {
     const st = voci.find(v => (v.tipo === 'scheda' || v.tipo === 'freddo') && v.k);
     if (st && st.k) pezzi.push(Studio.etichetta(st.k));
     if (n('errore')) pezzi.push(n('errore') + ' errori');
-    return { minuti, riassunto: (pezzi.join(' + ') || voci[0].titolo) };
+    const prima = voci[0], argomento = prima.k ? Studio.trovaSotto(prima.k)?.sub.titolo : undefined;
+    return { minuti, riassunto: prima.titolo + (argomento ? ' · ' + argomento : '') + ' · ' + (prima.motivo || 'attività prevista') + (pezzi.length ? '. Poi: ' + pezzi.join(' + ') : '') };
   }
   /** «Inizia» di Oggi: riprende la sessione aperta o avvia quella consigliata. */
   function studia(sceltaSeVuoto = false): void {
@@ -174,68 +220,9 @@ const StudiaOraUI = (() => {
     StudiaOra.avvia(a.minuti); setTimeout(sessione, 50);
   }
 
-  function scegli(): void {
-    if (StudiaOra.leggi()) { sessione(); return; }
-    let minuti = 50, ob: ObiettivoS = 'auto'; const pref = StudiaOra.prefGlobali();
-    const corpo = h('div.modulo');
-    const disegna = () => {
-      svuota(corpo);
-      const p = StudiaOra.proposta(minuti, oggi(), ob, pref);
-      [
-        h('div.gruppo-titolo', null, 'Quanto tempo hai?'),
-        h('div.chips', null, [10, 25, 50, 90].map(m => chip(m === minuti, m + ' min', () => { minuti = m; disegna(); }))),
-        h('div.gruppo-titolo', null, 'Obiettivo'),
-        h('div.chips', null, OB.map(([o, t]) => chip(o === ob, t, () => { ob = o; disegna(); }))),
-        h('div.gruppo-titolo', null, 'Metodi di questa sessione'),
-        h('div.chips', null, MET.map(([k, t]) => chip(pref[k], t, () => { pref[k] = !pref[k]; disegna(); }))),
-        h('div.gruppo-titolo', null, 'La tua sessione'),
-        h('div.gruppo', null, p.voci.map(v => h('div.widget-riga', null, h('span.nome', null, v.titolo, h('div.tenue.piccolo', null, v.motivo ? v.motivo : v.sotto)), h('span.tenue.piccolo', null, v.min + "'")))),
-        p.esclusi.length ? h('details', null, h('summary.tenue.piccolo', null, 'Non entrano (' + p.esclusi.length + ')'),
-          h('div.gruppo', null, p.esclusi.slice(0, 12).map(x => h('div.tenue.piccolo', null, x.titolo + ' — ' + x.perche)))) : null,
-        h('div.tenue.piccolo', null, 'Ordine: illusioni di competenza, ripassi in scadenza, prerequisiti, errori, contenuto nuovo, consolidamento. Almeno il 10% del tempo resta per pause e richiamo finale; ciò che non entra è elencato con il motivo.'),
-      ].forEach(el => el && corpo.appendChild(el));
-    };
-    disegna();
-    foglio({ titolo: '▶ Studia ora', corpo, etichettaSalva: 'Inizia', salva: () => { StudiaOra.avvia(minuti, ob, pref); setTimeout(sessione, 50); } });
-  }
+  function scegli(): void { caricaControlliSessione().then(()=>SessioneStudioUI.scegli(),e=>avviso('Sessione non disponibile: '+String(e))); }
+  function preferenze(): void { caricaControlliSessione().then(()=>SessioneStudioUI.preferenze(),e=>avviso('Preferenze non disponibili: '+String(e))); }
+  function sessione(): void { caricaControlliSessione().then(()=>SessioneStudioUI.apri(),e=>avviso('Sessione non disponibile: '+String(e))); }
 
-  function sessione(): void {
-    const corpo = h('div.modulo');
-    const disegna = () => {
-      const s = StudiaOra.leggi(); svuota(corpo); if (!s) return;
-      const prossima = s.voci.findIndex(v => !v.fatto), fatte = s.voci.filter(v => v.fatto).length;
-      const esegui = (i: number) => { StudiaOra.inizia(i); eseguiVoce(s.voci[i]); };
-      [
-        h('div.tenue.piccolo', null, fatte + ' di ' + s.voci.length + ' fatte · ' + s.minuti + ' minuti · iniziata alle ' + hm(new Date(s.inizio))),
-        barra(fatte, s.voci.length),
-        h('div.gruppo', null, s.voci.map((v, i) => h('div.voce-lista.task' + (v.fatto ? '.fatto' : '') + (i === prossima ? '.sessione-ora' : ''), null,
-          h('button.spunta' + (v.fatto ? '.on' : ''), { 'aria-label': v.fatto ? 'Da fare' : 'Fatto', onclick: () => { StudiaOra.segnaFatto(i); disegna(); } }, v.fatto ? '✓' : ''),
-          h('button.voce-corpo', { onclick: () => esegui(i) }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.titolo), h('span.voce-sotto', null, (v.motivo || v.sotto) + ' · ' + v.min + "'"))))),
-        prossima >= 0 ? h('div.bottoni', null, h('button.btn', { onclick: () => esegui(prossima) }, '▶ ' + s.voci[prossima].titolo.replace(/^\S+\s/, ''))) : h('div.vuoto', null, '🎉 Sessione completata. Ora 5 minuti di pausa tranquilla, senza schermo.'),
-      ].forEach(el => corpo.appendChild(el));
-    };
-    disegna();
-    foglio({ titolo: 'Sessione in corso', corpo, etichettaSalva: 'Termina', salva: () => { StudiaOra.chiudi(); avviso('Sessione chiusa.'); } });
-  }
-
-  /** Impostazioni → Studio → Metodi di studio (preferenze globali N5). */
-  function preferenze(): void {
-    const i = imp(), pref = StudiaOra.prefGlobali(); let ca = StudiaOra.carteAuto(), sa = i.suggerisciAppunti !== false;
-    const corpo = h('div.modulo');
-    const disegna = () => {
-      svuota(corpo);
-      [
-        h('div.gruppo-titolo', null, 'Metodi che l\'app può proporti'),
-        h('div.chips', null, MET.map(([k, t]) => chip(pref[k], t, () => { pref[k] = !pref[k]; disegna(); }))),
-        h('div.tenue.piccolo', null, 'Un metodo spento non compare mai in Studia ora; nella singola sessione puoi riaccenderlo solo per quella volta. Lettura e richiamo restano sempre.'),
-        h('div.gruppo-titolo', null, 'Flashcard dagli errori dei quiz'),
-        h('div.chips', null, ([['mai', 'Mai'], ['proponi', 'Proponi'], ['auto', 'Automatiche']] as ['mai' | 'proponi' | 'auto', string][]).map(([v, t]) => chip(ca === v, t, () => { ca = v; disegna(); }))),
-        h('div.gruppo-titolo', null, 'Appunti dopo il quiz'),
-        h('div.chips', null, chip(sa, 'Suggeriscili', () => { sa = !sa; disegna(); })),
-      ].forEach(el => corpo.appendChild(el));
-    };
-    disegna();
-    foglio({ titolo: 'Metodi di studio', corpo, etichettaSalva: 'Salva', salva: () => { Stato.salva({ ...i, metodi: { ...pref }, carteAuto: ca, suggerisciAppunti: sa, updatedAt: Date.now() }); avviso('Preferenze salvate.'); } });
-  }
   return { adesso, studia, scegli, sessione, preferenze };
 })();

@@ -129,6 +129,30 @@ t('daPiano: piano-v1 → schede numerate con microstep e categoria; avvisi del l
   eq(p.schede.map(s => [s.n, s.micro, s.categoria]), [[1, ['3.3.1'], 'prioritaria'], [2, ['3.3.1'], 'prioritaria'], [3, ['3.3.2', '3.3.3'], 'prioritaria']]);
   eq(p.schede[0].blocco, 'Membrane e trasporto', 'titolo del blocco');
 });
+t('fase 4: metadati didattici passando da piano, chiusura e traduzione, con ID e minuti dall’app', () => {
+  const dati = {
+    formato: 'piano-v1',
+    blocchi: [{ codice: '3.3', titolo: 'Trasporto', copre: [{ schede: ['S1'], micro: ['3.3.1'] }] }],
+    programma: {
+      step: { obiettivo: 'Spiegare il trasporto', prerequisiti: ['3.3', '3.2', '3.2', 'errore'] },
+      microstep: { '3.3.1': { titolo: 'Osmosi', descrizione: 'Scambi di acqua', obiettivi: ['Prevedere il verso'],
+        concetti: ['Tonicità'], esclusi: ['Trasporto attivo'], prerequisiti: ['3.3.1', '3.3.7', '3.2.1'],
+        difficolta: 3, verificaMin: 80, metodi: ['fonte', 'quiz', 'ignoto'], completamento: 'Due casi motivati' },
+      '3.3.7': { titolo: 'Non in piano' } },
+    },
+  };
+  const p = CE.daPiano(C.aPiano(C.leggi(JSON.stringify(dati))), '3.3');
+  eq(p.programma.step.prerequisiti, ['3.2']);
+  eq(Object.keys(p.programma.microstep), ['3.3.1']);
+  eq(p.programma.microstep['3.3.1'].prerequisiti, ['3.2.1']);
+  const chiusura = CE.chiusura(p, OPZ);
+  const q = { scheda: 'S01', domanda: 'Quale soluzione?', opzioni: ['A', 'B', 'C', 'D'], esatta: 0, spiegazione: 'A' };
+  const t = ID.traduci({ ...chiusura, quiz: [q] }, '2026-11-25');
+  eq(t.sub.didattica.obiettivo, 'Spiegare il trasporto');
+  eq(t.sub.microstep[0].didattica.metodi, ['fonte', 'quiz']);
+  eq(t.sub.microstep[0].didattica.verificaMin, t.min);
+  eq(t.sub.microstep[0].schede[0].id, CE.schede(p, OPZ)[0].id);
+});
 t('daPiano: a righe con blocchi di più step → tiene solo lo step chiesto e lo dice', () => {
   const p = CE.daPiano(pianoRighe(), '3.3');
   eq(p.schede.map(s => s.n), [1, 2, 3]);
@@ -293,9 +317,25 @@ t('pagineMicrostep: senza mappa → solo l\'intervallo stampato, fino alla pagin
 });
 /** Due tratti: stampate 1–41 = PDF 10–50, poi 2 tavole fuori testo (PDF 51–52), stampate 42… = PDF 53… */
 const TRATTI = { fonte: 'auto-stampati', affidabilita: 'stimata', tratti: [{ pdfDa: 10, pdfA: 50, stampDa: 1 }, { pdfDa: 53, pdfA: 300, stampDa: 42 }] };
+t('pagineMicrostep: un capitolo comprende i figli e termina prima del fratello o del capitolo superiore', () => {
+  const indice = [{ capitolo: '3 Membrane', pagina: 40 }, { capitolo: '3.1 Struttura', pagina: 42 },
+    { capitolo: '3.1.1 Lipidi', pagina: 43 }, { capitolo: '3.2 Trasporto', pagina: 46 }, { capitolo: '4 Metabolismo', pagina: 52 }];
+  eq(CE.pagineMicrostep(indice, TRATTI, '3'), { stampDa: 40, stampA: 51, pdfDa: 49, pdfA: 62, affidabilita: 'stimata' });
+  eq(CE.pagineMicrostep(indice, TRATTI, '3.1'), { stampDa: 42, stampA: 45, pdfDa: 53, pdfA: 56, affidabilita: 'stimata' });
+  eq(CE.pagineMicrostep(indice, TRATTI, '3.2'), { stampDa: 46, stampA: 51, pdfDa: 57, pdfA: 62, affidabilita: 'stimata' });
+});
 t('pagineMicrostep: mappa a tratti → PDF di inizio e fine anche a cavallo di due tratti, con l\'affidabilità della mappa', () => {
   eq(CE.pagineMicrostep(INDICE, TRATTI, '3.3.1'), { stampDa: 40, stampA: 45, pdfDa: 49, pdfA: 56, affidabilita: 'stimata' });
   eq(CE.pagineMicrostep(INDICE, TRATTI, '3.3.2'), { stampDa: 46, stampA: 51, pdfDa: 57, pdfA: 62, affidabilita: 'stimata' });
+});
+t('pagineMicrostep: premesse romane, pagine invalide e numeri di capitolo ambigui non diventano intervalli inventati', () => {
+  const m = { fonte: 'auto-etichette', affidabilita: 'esatta', tratti: [{ pdfDa: 1, pdfA: 12, stampDa: 'i' }] };
+  eq(CE.pagineMicrostep([{ capitolo: '1 Premessa', pagina: 'iv' }, { capitolo: '2 Introduzione', pagina: 'ix' }], m, '1'),
+    { stampDa: 'iv', stampA: 'viii', pdfDa: 4, pdfA: 8, affidabilita: 'esatta' });
+  eq(CE.pagineMicrostep([{ capitolo: '1 Premessa', pagina: '?' }], m, '1'), null);
+  eq(CE.pagineMicrostep([{ capitolo: '1 Premessa', pagina: 3 }, { capitolo: '1 Altro indice', pagina: 20 }], m, '1'), null);
+  eq(CE.pagineMicrostep([{ capitolo: '1 Premessa', pagina: 3 }, { capitolo: '2 Introduzione', pagina: 3 }], null, '1').stampA, null,
+    'due capitoli sulla stessa pagina richiedono conferma, senza sottrarre una pagina al contenuto');
 });
 t('pagineMicrostep: fonte D (nessuna) → nessuna pagina; microstep fuori dall\'indice → null; ultima voce aperta', () => {
   eq(CE.pagineMicrostep(INDICE, { fonte: 'nessuna', tratti: [], affidabilita: 'nessuna' }, '3.3.1'), null, 'fonte D');
@@ -304,6 +344,12 @@ t('pagineMicrostep: fonte D (nessuna) → nessuna pagina; microstep fuori dall\'
 });
 
 console.log('\n== Libri e misura a tratti ==');
+t('libroDa conserva identificativo/versione e pagine del PDF già scelto durante il riuso del libro', () => {
+  const prec = { id: 'lib-biologia-manuale', type: 'libro', updatedAt: 1, nome: 'Manuale', materia: 'Biologia', fonte: 'auto', mappa: null,
+    pdf: [{nome:'Manuale.pdf',id:'drive-id',versione:'v1',pagine:120}], risoluzioniStudio:{ B3:{intervalli:[{file:'Manuale.pdf',da:14,a:23}],firma:'conservata',quando:1} } };
+  const x = CE.libroDa('Biologia',{nome:'Manuale',pdf:['Manuale.pdf']},prec);
+  eq(x.pdf,prec.pdf); eq(x.risoluzioniStudio,prec.risoluzioniStudio);
+});
 /** Numeri ai bordi di ogni pagina: 4 pagine di premessa senza numero, poi stampata = PDF − 4 fino a PDF 20, 2 tavole, poi stampata = PDF − 6. */
 const NUMERI = Array.from({ length: 40 }, (_, i) => { const pdf = i + 1; return pdf <= 4 || pdf === 21 || pdf === 22 ? [] : pdf <= 20 ? [pdf - 4] : [pdf - 6, 2024]; });
 t('mappaAuto: etichette del PDF → esatta (vincono sui numeri stampati)', () => {
@@ -545,6 +591,14 @@ console.log('== Parti incollate e unione per ID (v0.64 T6) ==');
     const x = CE.pagineTrovate(conIndice, TESTI, '3.3.3', CE.terminiMicro(conIndice.indice, '3.3.3', []), LIN);
     eq(x.fonte, 'indice'); eq([x.pagine.pdfDa, x.pagine.pdfA], [20, 22]); eq(x.copertura.stato, 'coperto');
   });
+  t('pagineTrovate: senza confine successivo conserva la fine ignota e non inventa venti pagine di indice', () => {
+    const conIndice = { ...LIB, indice: [{ capitolo: '3.3.3 Trasporto attivo', pagina: 16 }] };
+    const x = CE.pagineTrovate(conIndice, TESTI, '3.3.3', ['trasporto attivo'], LIN);
+    eq([x.fonte, x.pagine.pdfDa, x.pagine.pdfA, x.copertura.stato], ['indice', 20, null, 'da_verificare']);
+    vero(x.copertura.riscontri.every(r => !r.segnali.intervallo), 'nessuna pagina dichiarata nell’intervallo ignoto');
+    vero(/fine da confermare/.test(CE.descriviTrovate(x)), CE.descriviTrovate(x));
+    vero(!/null|undefined/.test(CE.descriviTrovate(x)), 'nessun valore tecnico mostrato allo studente');
+  });
   t('pagineTrovate: correzioni a mano del libro vincono; nessun termine nel libro → lacuna senza pagine', () => {
     const mano = { ...LIB, pagineMano: { '3.3.3': { escluse: [20, 21, 22], incluse: [8] } } };
     const x = CE.pagineTrovate(mano, TESTI, '3.3.3', ['trasporto attivo'], LIN);
@@ -640,6 +694,13 @@ console.log('\n== Fase 14: unire e dividere i micro-step (nel piano, prima dell\
     eq(ID.traduci(ud.pacchetto, '2026-11-20').sub.microstep.map(m => [m.n, m.schede.map(s => s.id)]), [['3.3.1', ['B-3.3.1-1', 'B-3.3.1-2']], ['3.3.2', ['B-3.3.2-3']], ['3.3.3', ['B-3.3.3-4']]]);
   });
 }
+t('A109: citazioni dubbie di tutti i pacchetti in un elenco unico, escluse le verifiche da ripetere e i pacchetti eliminati', () => {
+  const rec = (id, step, c, extra = {}) => ({ id, type: 'creazione', updatedAt: 1, nomeMateria: 'Biologia', step, citazioni: c, ...extra });
+  const c1 = { quando: '2026-11-28', libro: 'Manuale', ok: 3, dubbi: ['q2'], registro: [], problemi: [{ sev: 'err', id: 'q5', msg: 'citazione p. 9: la pagina non contiene i concetti della domanda', fonte: 'x' }] };
+  const out = CE.citazioniDubbie([rec('a', '3.3', c1), rec('b', '3.4', { ...c1, dubbi: ['z'] }, { deleted: true }), rec('c', '3.5', undefined), rec('d', '3.6', { ...c1, dubbi: ['w'], problemi: [] })], r => r.id !== 'd');
+  eq(out.map(x => [x.rec, x.domanda, x.tipo]), [['a', 'q2', 'non_verificabile'], ['a', 'q5', 'pagina_errata'], ['d', '*', 'da_ripetere']]);
+  vero(out[1].motivo.includes('p. 9') && out[0].titolo === 'Biologia · step 3.3');
+});
 // =====================================================================
 console.log('\nCentro ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

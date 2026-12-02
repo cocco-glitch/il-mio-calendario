@@ -14,6 +14,7 @@
 // il punteggio si scrive a mano come prima.
 
 interface RisultatoQuiz { domandeSvolte?: string[]; imc: 'quiz-risultato'; pct: number; giuste: number | null; totale: number | null; livelli: [string, number, number][]; debole: string | null; errori: boolean;
+  tentativo?: string; completo?: boolean;
   sbagliate?: [string, string, string][];   // v0.16: [domanda, risposta corretta, spiegazione] dalla sezione «Da rivedere»
   /** blocco 5: solo dal quiz nell'app — con caso della matrice e distrattore scelto. Blocco 6: TUTTE le risposte (padronanza per concetto). */
   dettagli?: EsitoQ[];
@@ -24,7 +25,7 @@ interface RisultatoQuiz { domandeSvolte?: string[]; imc: 'quiz-risultato'; pct: 
   /** fase 9 (27/11): una parte del quiz misto di ComponiQuiz (il riquadro «Consolida» non si mostra: le schede sono più d'una). */
   misto?: boolean;
 }
-interface EsitoQ { id: string; q: string; giusta: string; spieg?: string; ok: boolean; caso?: CasoN; scelta?: string; perche?: string;
+interface EsitoQ { id: string; q: string; giusta: string; spieg?: string; ok: boolean; caso?: CasoN; scelta?: string; perche?: string; consultataFonte?: boolean;
   /** blocco 6: concetto scelto dall'AI (DomB.concetto) e concetto assegnato nel chunk (Concetti.assegna). */
   concetto?: string; con?: { chiave: string; etichetta: string; ripiego: boolean }; }
 
@@ -63,6 +64,13 @@ const Cattura = (() => {
   /** Salva il risultato; restituisce la funzione per annullare. */
   /** muto (fase 9): niente avviso, lo dà il chiamante (quiz misto: uno solo per tutte le schede). */
   function salva(id: string, d: RisultatoQuiz, ritiraRisposte?: () => void, muto?: boolean): () => void {
+    const chiave = d.tentativo ? 'qes-' + d.tentativo + '-' + id : '';
+    if (chiave && Stato.prendi<Rec>(chiave)) return () => { console.info('Esito quiz già registrato'); };
+    const consolida = d.verifica ? !!d.dettagli : !d.errori && !!(d.dettagli || (imp().carteAuto === 'auto' && d.sbagliate?.length));
+    if (chiave) Stato.salva({ id: chiave, type: 'quizesito', updatedAt: 0,
+      ...(consolida ? { scheda: id, risultato: JSON.parse(JSON.stringify(d)), dispositivo: Privacy.idDispositivo() } : {}) }, true);
+    const account = localStorage.getItem('imc-email');
+    const ancoraValido = () => account === localStorage.getItem('imc-email') && (!chiave || !!Stato.prendi<Rec>(chiave));
     const oggiK = ymd(new Date());
     const p0 = Studio.prog(id), primaProg = p0 ? JSON.parse(JSON.stringify(p0)) : null;
     const t = trovaScheda(id), idMem = t ? 'mem-sub-' + t.k : '';
@@ -71,10 +79,16 @@ const Cattura = (() => {
     const annullaDom = typeof Domande !== 'undefined' ? Domande.registra(id, t ? Studio.etichetta(t.k) + ' ' + t.micro + ' · ' + t.s.titolo : id, d) : () => { /* niente */ }; // v0.16
     const dopo: (() => void)[] = [];   // blocco 5: annulli aggiunti dal foglio «Fine quiz» (carte create in automatico)
     let testo: string;
-    if (d.verifica) {
+    const assistite = d.dettagli?.some(e => e.consultataFonte);
+    if (assistite) {
+      const riga = 'Esercizio con consultazione del libro ' + oggiK + ': ' + quanto + '. Il punteggio della scheda non cambia.';
+      Studio.segna(id, { ...(d.verifica || d.errori ? {} : { fatta: true, data: oggiK }), nota: (p0?.nota ? p0.nota + '\n' : '') + riga }, false);
+      if (d.dettagli) caricaMotoreStudio().then(() => { if (ancoraValido()) return FineQuizUI.dopo(id, d, f => { dopo.push(f); }); }).catch(e => console.warn('esercizio assistito', e));
+      testo = riga;
+    } else if (d.verifica) {
       const riga = 'Verifica concetti ' + oggiK.slice(8, 10) + '/' + oggiK.slice(5, 7) + ': ' + quanto;
       Studio.segna(id, { nota: ((p0 && p0.nota) ? p0.nota + '\n' : '') + riga });
-      if (d.dettagli) caricaMotoreStudio().then(() => FineQuizUI.dopo(id, d, f => { dopo.push(f); }), e => console.warn('verifica concetti', e));
+      if (d.dettagli) caricaMotoreStudio().then(() => { if (ancoraValido()) return FineQuizUI.dopo(id, d, f => { dopo.push(f); }); }).catch(e => console.warn('verifica concetti', e));
       testo = '🧩 ' + riga + ' (padronanza aggiornata, il punteggio della scheda non cambia)';
     } else if (d.errori) {
       const riga = 'Errori rifatti ' + oggiK.slice(8, 10) + '/' + oggiK.slice(5, 7) + ': ' + quanto;
@@ -82,13 +96,16 @@ const Cattura = (() => {
       testo = '📝 ' + riga + ' (annotato, il punteggio non cambia)';
     } else {
       Studio.segna(id, { fatta: true, data: oggiK, punteggio: d.pct, deboli: d.livelli && d.livelli.length ? d.livelli : undefined } as Partial<Progresso>);
-      if (d.dettagli || (imp().carteAuto === 'auto' && d.sbagliate && d.sbagliate.length)) caricaMotoreStudio().then(() => FineQuizUI.dopo(id, d, f => { dopo.push(f); }), e => console.warn('fine quiz', e));
+      if (d.dettagli || (imp().carteAuto === 'auto' && d.sbagliate && d.sbagliate.length)) caricaMotoreStudio().then(() => {
+        if (ancoraValido()) return FineQuizUI.dopo(id, d, f => { dopo.push(f); });
+      }).catch(e => console.warn('fine quiz', e));
       testo = '✅ Salvato ' + d.pct + '% (' + quanto + ')' + (typeof Freddo !== 'undefined' ? Freddo.confronto(id, d.pct) : '') + (d.debole ? ' · punto debole: ' + d.debole : '');
     }
     let ritirato = false;
     const annulla = () => {
       if (ritirato) return;
       ritirato = true;
+      if (chiave) Stato.elimina(chiave);
       ritiraRisposte?.();
       annullaDom();
       for (const f of dopo) f();
@@ -100,5 +117,25 @@ const Cattura = (() => {
     return annulla;
   }
 
-  return { inietta, osserva, salva, SPIA };
+  /** Il risultato porta il lavoro pendente nella stessa transazione del checkpoint. */
+  interface EsitoPendente extends Rec { risultato: RisultatoQuiz; scheda: string; dispositivo: string; }
+  const pendenti = () => Stato.tutti<EsitoPendente>('quizesito').filter(r => r.risultato && r.dispositivo === Privacy.idDispositivo()
+    && !Stato.prendi<Rec>('qfine-' + r.risultato.tentativo + '-' + r.scheda));
+  async function riprendiConsolidamenti(): Promise<void> {
+    if (!pendenti().length || !navigator.locks) return;
+    const account = localStorage.getItem('imc-email') || '';
+    try {
+      await navigator.locks.request('imc-quiz-attivo-' + account, { ifAvailable: true }, async lock => {
+        if (!lock) return;
+        // Un'altra finestra può aver concluso il lavoro dopo il caricamento di Stato.
+        const dati = await DB.apri();
+        if ((localStorage.getItem('imc-email') || '') !== account) return;
+        Stato.unisci(dati);
+        await caricaMotoreStudio();
+        if ((localStorage.getItem('imc-email') || '') !== account) return;
+        for (const r of pendenti()) await FineQuizUI.dopo(r.scheda, JSON.parse(JSON.stringify(r.risultato)), () => { /* recupero senza toast di annullo */ }, true);
+      });
+    } catch (e) { console.warn('Consolidamento quiz rimandato', e); }
+  }
+  return { inietta, osserva, salva, riprendiConsolidamenti, SPIA };
 })();

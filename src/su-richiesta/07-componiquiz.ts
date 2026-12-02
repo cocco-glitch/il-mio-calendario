@@ -10,7 +10,8 @@
 
 type TipoComposto = 'deboli' | 'cumulativo';
 interface CandidatoQuiz { sk: string; etichette: string[]; materia: string; r: number; peggiore: StatoConcetto; }
-interface OpzComposto { tipo: TipoComposto; materie: string[]; n: number; esame: boolean; minuti: number; titolo?: string; piano?: string; voce?: string; }
+interface OpzComposto { tipo: TipoComposto; materie: string[]; n: number; esame: boolean; minuti: number; titolo?: string; piano?: string; voce?: string;
+  strumenti?: StrumentiQ; penalita?: number; formato?: FormatoEsameQ; step?: string; micro?: string; }
 interface SimulazioneApp extends Simulazione { piano?: string; voce?: string; errate?: [string, string][]; }
 
 const ComponiQuiz = (() => {
@@ -63,6 +64,7 @@ const ComponiQuiz = (() => {
     per.forEach((det, sk) => {
       const giuste = det.filter(e => e.ok).length, sb = det.filter(e => !e.ok);
       out.set(sk, { imc: 'quiz-risultato', pct: Math.round(giuste * 100 / det.length), giuste, totale: det.length, livelli: [], debole: null, errori: false,
+        tentativo: r.tentativo,
         domandeSvolte: det.map(e => e.q), sbagliate: sb.map(e => [e.q, e.giusta, e.spieg || ''] as [string, string, string]), dettagli: det, verifica: true, misto: true });
     });
     return out;
@@ -72,7 +74,8 @@ const ComponiQuiz = (() => {
   const fatte = () => Stato.tutti<Progresso>('progresso').filter(p => !p.deleted && p.fatta && trovaScheda(p.id.slice(5))).map(p => p.id.slice(5));
 
   /** Carica le domande dei candidati (una banca per step, in cache) finché bastano per n. */
-  async function domande(cand: CandidatoQuiz[], n: number, per: number): Promise<{ gruppi: DomB[][]; immagini: Record<string, string>; focus: Map<string, string> }> {
+  async function domande(cand: CandidatoQuiz[], n: number, per: number, formato: FormatoEsameQ, precedenti: ReadonlySet<string>, sceltaEsplicita: boolean):
+    Promise<{ gruppi: DomB[][]; immagini: Record<string, string>; focus: Map<string, string> }> {
     const gruppi: DomB[][] = [], immagini: Record<string, string> = {}, focus = new Map<string, string>();
     const viste = new Map(Stato.tutti<StatQ>('statq').filter(s => !s.deleted).map(s => [s.id, s.ultima || ''] as [string, string]));
     let tot = 0;
@@ -81,26 +84,38 @@ const ComponiQuiz = (() => {
       const t = trovaScheda(c.sk); if (!t) continue;
       let b: Awaited<ReturnType<typeof Banca.scheda>>;
       try { b = await Banca.scheda(t.pk, t.m, t.micro, t.s); } catch (e) { console.warn('ComponiQuiz: banca ' + c.sk, e); continue; }
-      const lista = Concetti.etichette(b.focus || ''), doms = b.domande.map(d => ({ ...d, sk: c.sk }));
+      const lista = Concetti.etichette(b.focus || ''), doms = b.domande.filter(d => {
+        if (formato === 'orale') return d.t === 'risposta_aperta_rubrica' && !d.linguaCodice && !!d.rubricaPunti?.length;
+        if (formato === 'scritta') return d.lv === 'Problema' || d.t === 'fill' || !!d.linguaCodice;
+        return true;
+      }).map(d => ({ ...d, sk: c.sk }));
       if (!doms.length) continue;
-      const ass = Concetti.assegna(c.sk, t.s.titolo, doms.map(d => ({ id: d.id, q: d.q, giusta: d.t === 'mcq' && d.o ? d.o[0] : String(d.show || ''),
-        spieg: Array.isArray(d.e) ? d.e.join(' ') : String(d.e || ''), concetto: d.concetto })), lista, Locale);
-      const et = c.etichette.length ? c.etichette : lista.slice(0, VerificaConcetti.MAX_CON);
-      let sel = VerificaConcetti.scegli(doms, ass, et, id => viste.get('sq-' + id) || '');
-      if (per < VerificaConcetti.PER * et.length) sel = sel.slice(0, per);   // cumulativo: la prima domanda di ogni concetto
+      const ordine = (id: string) => (precedenti.has(id) ? '1' : '0') + (viste.get('sq-' + id) || '');
+      let sel: DomB[];
+      if (sceltaEsplicita) {
+        sel = doms.sort((a, b) => ordine(a.id).localeCompare(ordine(b.id)) || a.id.localeCompare(b.id)).slice(0, n);
+      } else {
+        const ass = Concetti.assegna(c.sk, t.s.titolo, doms.map(d => ({ id: d.id, q: d.q, giusta: d.t === 'mcq' && d.o ? d.o[0] : String(d.show || ''),
+          spieg: Array.isArray(d.e) ? d.e.join(' ') : String(d.e || ''), concetto: d.concetto })), lista, Locale);
+        const et = c.etichette.length ? c.etichette : lista.slice(0, VerificaConcetti.MAX_CON);
+        sel = VerificaConcetti.scegli(doms, ass, et, ordine).slice(0, per);
+      }
       if (!sel.length) continue;
-      gruppi.push(sel); tot += sel.length; Object.assign(immagini, b.immagini); if (b.focus) focus.set(c.sk, b.focus);
+      gruppi.push(sel); tot += sel.filter(d => !precedenti.has(d.id)).length;
+      Object.assign(immagini, b.immagini); if (b.focus) focus.set(c.sk, b.focus);
     }
     return { gruppi, immagini, focus };
   }
 
   /** Apre il quiz misto. `fatto` riceve le sbagliate [sk, id] (per la simulazione). */
-  function apriMisto(lista: DomB[], immagini: Record<string, string>, focus: Map<string, string>, o: { occh: string; titolo: string; esame: boolean; minuti: number },
-    fatto?: (r: RisultatoQuiz, errate: [string, string][], minuti: number) => void): void {
+  async function apriMisto(lista: DomB[], immagini: Record<string, string>, focus: Map<string, string>, o: ContestoMistoQ,
+    ripresa?: SessioneQuizRec, strumenti?: StrumentiQ): Promise<void> {
     const t0 = trovaScheda(lista[0].sk); if (!t0) return;
-    const skDi = new Map(lista.map(d => [d.id, d.sk] as [string, string])), inizio = Date.now();
+    const skDi = new Map(lista.map(d => [d.id, d.sk] as [string, string])), inizio = ripresa?.inizio || Date.now();
+    const fineT = ripresa?.limite || (o.esame && o.minuti ? inizio + o.minuti * 60000 : undefined);
     let ferma: (() => void) | null = null, tick = 0, salvata = false;
-    QuizApp.apri(t0.pk, t0.m, t0.micro, t0.s, () => lista, { occh: o.occh, titolo: o.titolo, immagini, modo: o.esame ? 'esame' : 'neuro', verifica: true,
+    await QuizApp.apri(t0.pk, t0.m, t0.micro, t0.s, () => lista, { occh: o.occh, titolo: o.titolo, immagini, modo: o.esame ? 'esame' : 'neuro', verifica: true,
+      misto: { ...o, focus: Array.from(focus) }, limite: fineT, sessione: ripresa?.id, strumenti: ripresa?.strumenti || strumenti,
       ferma: f => { ferma = f; },
       fine: r => {
         clearInterval(tick);
@@ -112,48 +127,52 @@ const ComponiQuiz = (() => {
         const box = document.querySelector('.qz-carta');
         if (box) box.appendChild(h('p.tenue.piccolo.misto-riga', null, '🧩 Padronanza aggiornata su ' + parti.size + (parti.size === 1 ? ' scheda' : ' schede') + ' · il punteggio delle schede non cambia'
           + (sb ? ' · ' + sb + (sb === 1 ? ' sbagliata torna' : ' sbagliate tornano') + ' in «Quiz da rifare»' : '')));
-        if (fatto && !salvata) { salvata = true; fatto(r, errate, Math.round((Date.now() - inizio) / 60000)); }   // «Rifai» non crea una seconda simulazione
+        if (o.esame && !salvata) {
+          salvata = true;
+          const ad = new Date(), id = 'sim-' + (r.tentativo || inizio);
+          Stato.salva({ id, type: 'simulazione', updatedAt: 0, data: ymd(ad), ora: hm(ad), fileId: 'app', nome: o.titolo,
+            pct: r.pct, giuste: r.giuste, totale: r.totale, deboli: r.livelli, debole: r.debole,
+            minuti: Math.round((Date.now() - inizio) / 60000), limite: o.minuti, piano: o.piano, voce: o.voce, errate } as SimulazioneApp);
+        }
         avviso('🧩 Quiz salvato: ' + r.giuste + '/' + r.totale + ' su ' + parti.size + (parti.size === 1 ? ' scheda' : ' schede') + ' · tocca per annullare', 8000,
           () => { annulli.forEach(f => f()); avviso('Annullato: risultato non salvato.'); });
       } });
-    if (!o.esame || !o.minuti) return;
-    // limite di tempo (modo Esame): conto alla rovescia nella barra del visore, avvisi a 10 e 1 minuto, poi il quiz si chiude
-    const fineT = inizio + o.minuti * 60000, el = h('span.misto-tempo', { role: 'timer', 'aria-live': 'off' });
-    const vis = Array.from(document.querySelectorAll('.visore')).pop(); vis?.querySelector('.visore-strumenti')?.appendChild(el);
-    const avvisati = new Set<number>();
-    const aggiorna = () => {
-      if (!el.isConnected || document.querySelector('.qz-punti')) { clearInterval(tick); return; }   // .qz-carta è anche la carta della domanda
-      const s = Math.max(0, Math.round((fineT - Date.now()) / 1000)), m = Math.floor(s / 60);
-      el.textContent = '⏱ ' + m + ':' + String(s % 60).padStart(2, '0');
-      for (const k of [10, 1]) if (m < k && o.minuti > k && !avvisati.has(k)) { avvisati.add(k); avviso('⏱ ' + (k === 1 ? 'Manca 1 minuto' : 'Mancano ' + k + ' minuti')); }
-      if (s <= 0) { clearInterval(tick); avviso('⏰ Tempo scaduto: le domande senza risposta contano come sbagliate e tornano nella revisione.', 6000); if (ferma) ferma(); }
-    };
-    tick = window.setInterval(aggiorna, 1000); aggiorna();
+    // Il checkpoint possiede limite, timer e consegna anche dopo reload.
   }
 
-  async function avvia(o: OpzComposto): Promise<void> {
-    const cand = candidati(o.tipo, Stato.tutti<MemoriaCon>('memoria'), ymd(new Date()), matSk, fatte(), o.materie);
+  async function avvia(o: OpzComposto, precedenti: ReadonlySet<string> = new Set()): Promise<void> {
+    const perimetro = o.step ? tutteLeSchede().filter(x => x.sub.k === o.step && (!o.micro || x.mi.n === o.micro)) : [];
+    const candidatiBase = candidati(o.tipo, Stato.tutti<MemoriaCon>('memoria'), ymd(new Date()), matSk, fatte(), o.materie);
+    const cand: CandidatoQuiz[] = !o.step ? candidatiBase : o.tipo === 'deboli' ? candidatiBase.filter(c => perimetro.some(x => x.s.id === c.sk))
+      : perimetro.map(x => ({ sk: x.s.id, etichette: [], materia: x.mat.m, r: 0, peggiore: 'non_verificato' }));
     if (!cand.length) { avviso(o.tipo === 'deboli' ? 'Nessun concetto debole o scaduto: per ora sei in pari.' : 'Nessuna scheda studiata in queste materie.', 6000); return; }
     avviso('Preparo le domande…', 2500);
-    const { gruppi, immagini, focus } = await domande(cand, o.n, perScheda(o.tipo));
-    const lista = intreccia(gruppi, o.n);
-    if (!lista.length) { avviso('⚠️ Domande non disponibili (serve la connessione la prima volta).', 6000); return; }
+    const formato = o.esame ? o.formato || 'quiz' : 'quiz';
+    // Nel cumulativo di replica si riapre il focus della scheda: le sole risposte del tentativo appena chiuso non riducono l'ambito.
+    const ambito = precedenti.size && o.tipo === 'cumulativo' ? cand.map(c => ({ ...c, etichette: [] })) : cand;
+    const { gruppi, immagini, focus } = await domande(ambito, o.n, perScheda(o.tipo), formato, precedenti, !!o.step && o.tipo === 'cumulativo');
+    const lista = intreccia(gruppi.map(g => g.filter(d => !precedenti.has(d.id))), o.n);
+    lista.push(...intreccia(gruppi.map(g => g.filter(d => precedenti.has(d.id))), o.n - lista.length));
+    if (!lista.length) { avviso(formato === 'quiz' ? '⚠️ Domande non disponibili (serve la connessione la prima volta).' : 'Nessuna domanda disponibile per questo tipo di prova.', 6000); return; }
+    if (precedenti.size && lista.every(d => precedenti.has(d.id))) { avviso('Per una nuova combinazione servono altre domande in questo ambito.'); return; }
+    if (lista.length < o.n) avviso('Disponibili ' + lista.length + ' domande su ' + o.n + '. Puoi aggiungerne da Studio con «Genera quiz in app».', 8000);
     const sim = !!o.piano;
     apriMisto(lista, immagini, focus, { occh: (sim ? '📝 Simulazione d\'esame' : o.tipo === 'deboli' ? '🎯 Quiz sui punti deboli' : '📚 Quiz cumulativo') + ' · ' + lista.length + ' domande · '
       + gruppi.length + (gruppi.length === 1 ? ' scheda' : ' schede') + (o.esame ? ' · correzione alla fine' + (o.minuti ? ' · ' + o.minuti + ' min' : '') : ''),
-      titolo: o.titolo || (o.materie.length ? o.materie.map(nomeMateria).join(' · ') : 'Tutte le materie'), esame: o.esame, minuti: o.esame ? o.minuti : 0 },
-      sim ? (r, errate, minuti) => {
-        const ad = new Date(), rec: SimulazioneApp = { id: 'sim-' + ad.getTime(), type: 'simulazione', updatedAt: 0, data: ymd(ad), ora: hm(ad), fileId: 'app', nome: o.titolo || 'Simulazione in app',
-          pct: r.pct, giuste: r.giuste, totale: r.totale, deboli: r.livelli, debole: r.debole, minuti, limite: o.minuti, piano: o.piano, voce: o.voce, errate };
-        Stato.salva(rec);
-      } : undefined);
+      titolo: o.titolo || (o.materie.length ? o.materie.map(nomeMateria).join(' · ') : 'Tutte le materie'), esame: o.esame, minuti: o.esame ? o.minuti : 0,
+      piano: o.piano, voce: o.voce, penalita: o.esame ? o.penalita : undefined, formato,
+      combinazione: o.esame ? { tipo: o.tipo, materie: o.materie, n: o.n, step: o.step, micro: o.micro } : undefined }, undefined, o.strumenti);
   }
 
   /** Revisione degli errori dell'ultima simulazione del piano (correzione ritardata): solo le sbagliate, in Allenamento. */
   async function revisione(piano: string): Promise<void> {
     const s = Stato.tutti<SimulazioneApp>('simulazione').filter(x => !x.deleted && x.piano === piano && x.errate).sort((a, b) => a.data + a.ora < b.data + b.ora ? 1 : -1)[0];
     if (!s) { avviso('Nessuna simulazione in app per questo piano: fai prima la simulazione, poi qui rivedi gli errori.', 6000); return; }
-    if (!s.errate!.length) { avviso('🎉 Nessun errore nella simulazione del ' + s.data.slice(8) + '/' + s.data.slice(5, 7) + ': ripassa le carte di oggi.', 6000); return; }
+    await rivediSimulazione(s);
+  }
+
+  async function rivediSimulazione(s: SimulazioneApp): Promise<void> {
+    if (!s.errate?.length) { avviso('🎉 Nessun errore nella simulazione del ' + s.data.slice(8) + '/' + s.data.slice(5, 7) + ': ripassa le carte di oggi.', 6000); return; }
     const per = new Map<string, string[]>(); for (const [sk, id] of s.errate!) { const l = per.get(sk) || []; l.push(id); per.set(sk, l); }
     const gruppi: DomB[][] = [], immagini: Record<string, string> = {}, focus = new Map<string, string>();
     for (const [sk, ids] of per) {
@@ -168,49 +187,12 @@ const ComponiQuiz = (() => {
 
   /** Foglio «Componi un quiz» (anche per la simulazione: modo Esame, tutte le materie del piano, domande e minuti a scelta). */
   function apri(pre?: Partial<OpzComposto>): void {
-    const o: OpzComposto = { tipo: 'deboli', materie: [], n: 18, esame: false, minuti: Simulazioni.minutiPredefiniti(), ...pre };
-    const sim = !!o.piano, presenti = Array.from(new Set(Stato.tutti<MemoriaCon>('memoria').filter(m => !m.deleted && String(m.er || '').startsWith('con:') && m.sk).map(m => matSk(m.sk))
-      .concat(fatte().map(matSk)))).filter(m => m !== '?').sort();
-    const corpo = h('div.modulo');
-    // simulazione: i file della cartella Drive nello stesso foglio (decisione utente 27/11), con i minuti scelti qui; senza Google, un pulsante
-    const drive = h('div.gruppo.misto-drive');
-    if (sim && Drive.pronto) {
-      drive.appendChild(h('div.tenue.piccolo', null, 'Cerco le simulazioni su Drive…'));
-      Simulazioni.file().then(lista => {
-        svuota(drive); if (!lista.length) return;
-        const fatte = Simulazioni.tutte();
-        drive.append(h('div.tenue.piccolo', null, 'Oppure una simulazione da Drive (stessi minuti):'), ...lista.map(x => {
-          const nome = x.name.replace(/\.html?$/i, ''), prec = fatte.filter(z => z.fileId === x.id);
-          return h('button.voce-lista', { type: 'button', onclick: () => { f.chiudi(); void avviaSimulazione(x.id, nome, o.minuti || Simulazioni.minutiPredefiniti()); } },
-            h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, nome),
-              h('span.voce-sotto', null, prec.length ? 'Fatta ' + prec.length + (prec.length === 1 ? ' volta' : ' volte') + (prec[0].pct != null ? ' · ultima ' + prec[0].pct + '%' : '') : 'Mai fatta')));
-        }));
-      }, e => { svuota(drive); console.warn('ComponiQuiz: simulazioni Drive', e); });
-    } else if (sim) drive.appendChild(h('button.btn.neutro', { type: 'button', onclick: () => { f.chiudi(); void apriSimulazioni(); } }, 'Accedi a Google per le simulazioni su Drive'));
-    const seg = <T>(voci: [T, string][], val: T, set: (v: T) => void) => h('div.segmenti', null, voci.map(([v, t]) => h('button' + (v === val ? '.attivo' : ''), { type: 'button', onclick: () => { set(v); disegna(); } }, t)));
-    const num = (v: number, min: number, max: number, set: (n: number) => void, et: string) => {
-      const i = h('input', { type: 'number', min: String(min), max: String(max), value: String(v), 'aria-label': et, inputmode: 'numeric' }) as HTMLInputElement;
-      i.onchange = () => { const n = Math.round(+i.value); set(n >= min && n <= max ? n : v); i.value = String(n >= min && n <= max ? n : v); }; return i;
-    };
-    function disegna(): void {
-      svuota(corpo);
-      const parti: (HTMLElement | null)[] = [
-        sim ? h('p.tenue.piccolo', null, 'Domande di tutte le schede studiate, alternate tra le materie. Correzione alla fine; domani la revisione riapre solo le sbagliate.')
-          : riga('Cosa', seg<TipoComposto>([['deboli', '🎯 Punti deboli'], ['cumulativo', '📚 Cumulativo']], o.tipo, v => { o.tipo = v; })),
-        !sim ? h('p.tenue.piccolo', null, o.tipo === 'deboli' ? 'Concetti da studiare, da consolidare o con la verifica scaduta: 3 domande per concetto, dal più debole.'
-          : 'Una domanda per concetto da tutte le schede studiate, dal ricordo più basso, alternate tra le materie.') : null,
-        presenti.length > 1 ? riga('Materie', h('div.chips', null, h('button.chip' + (o.materie.length ? '' : '.on'), { type: 'button', onclick: () => { o.materie = []; disegna(); } }, 'Tutte'),
-          presenti.map(m => h('button.chip' + (o.materie.includes(m) ? '.on' : ''), { type: 'button', onclick: () => { o.materie = o.materie.includes(m) ? o.materie.filter(x => x !== m) : o.materie.concat(m); disegna(); } }, nomeMateria(m))))) : null,
-        riga('Domande', h('div.chips', null, [9, 18, 27, 36].map(n => h('button.chip' + (o.n === n ? '.on' : ''), { type: 'button', onclick: () => { o.n = n; disegna(); } }, String(n))),
-          num(o.n, 3, 120, n => { o.n = n; }, 'Numero di domande'))),
-        sim ? null : riga('Modo', seg<boolean>([[false, '🧠 Allenamento'], [true, '📝 Esame']], o.esame, v => { o.esame = v; })),
-        o.esame ? riga('Minuti', h('div.chips', null, num(o.minuti, 0, 300, n => { o.minuti = n; }, 'Minuti a disposizione'), h('span.tenue.piccolo', null, '0 = senza limite'))) : null,
-        h('button.btn', { type: 'button', onclick: () => { f.chiudi(); void avvia(o); } }, sim ? '▶ Inizia la simulazione' : '▶ Inizia il quiz'),
-        sim ? drive : null];
-      for (const el of parti) if (el) corpo.appendChild(el);
-    }
-    const f = foglio({ titolo: sim ? '📝 Simulazione d\'esame' : '🧩 Componi un quiz', corpo });
-    disegna();
+    void caricaChunk('quiz-configura.js', () => typeof configuraQuizComposto !== 'undefined').then(() => {
+      const presenti = new Set(Stato.tutti<MemoriaCon>('memoria').filter(m => !m.deleted && m.er?.startsWith('con:') && m.sk)
+        .map(m => matSk(m.sk)).concat(fatte().map(matSk)));
+      presenti.delete('?');
+      configuraQuizComposto(pre, [...presenti].sort());
+    }).catch(e => { console.warn('ComponiQuiz: configurazione', e); avviso('Configurazione del quiz non disponibile.'); });
   }
 
   /** Voce speciale del piano: SIM → simulazione in app (o da Drive), REV/revisione → errori della simulazione, VERIFICA → Drive. */
@@ -221,5 +203,9 @@ const ComponiQuiz = (() => {
     apri({ tipo: 'cumulativo', esame: true, n: 27, materie, piano: p.id, voce: v.k, titolo: v.t.replace(/^\S+\s/, '') });
   }
 
-  return { candidati, intreccia, dividi, apri, avvia, revisione, daVoce, perScheda };
+  function riprendi(r: SessioneQuizRec): void {
+    const focus = new Map<string, string>(r.info?.misto?.focus || []);
+    void apriMisto(r.dati.domande, r.dati.immagini, focus, r.info!.misto!, r);
+  }
+  return { candidati, intreccia, dividi, apri, avvia, revisione, rivediSimulazione, daVoce, perScheda, riprendi };
 })();

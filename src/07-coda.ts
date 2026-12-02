@@ -37,7 +37,7 @@ const CodaRipasso = (() => {
   function carte(g: string): ElemCoda[] {
     if (!Carte.mazzi().length) return [];
     const nc = Carte.conta(), n = nc.ripasso + nc.nuove; if (!n) return [];
-    const min = Math.min(15, Math.max(5, Math.round(n * 0.2))), sotto = nc.ripasso + ' da ripassare + ' + nc.nuove + ' nuove';
+    const min = Math.min(15, Math.max(3, Math.round(n * 0.2))), sotto = nc.ripasso + ' da ripassare + ' + nc.nuove + ' nuove';
     return [{ sorgente: 'carte', id: 'carte', n, min, rischio: nc.ripasso ? 1 - Ripassi.ritenzione(g) : 0.05, priorita: 0,
       titolo: '🃏 Flashcard (' + n + ')', sotto, voce: { tipo: 'carte', titolo: '🃏 Flashcard', sotto, min }, apri: () => avviaCarte(undefined, 'Flashcard') }];
   }

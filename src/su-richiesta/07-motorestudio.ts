@@ -11,21 +11,25 @@
 
 type ObiettivoS = 'breve' | 'ordinaria' | 'consolidamento' | 'auto';
 type MetodoS = 'fonte' | 'quiz' | 'carte' | 'appunto' | 'richiamo' | 'errori' | 'diagnostico';
-interface PrefMetodi { quiz: boolean; carte: boolean; appunti: boolean; }
+type MetodoSelezionabile = 'quiz' | 'carte' | 'appunti';
+interface PrefMetodi extends Record<MetodoSelezionabile, boolean> { solo?: boolean; precedenza?: MetodoSelezionabile; }
 interface CandidatoS { id: string; livello: 1 | 2 | 3 | 4 | 5 | 6; ind: number; metodo: MetodoS; min: number; motivo: string; voce: VoceSessione;
+  minTotale?: number;
   /** tetti di prima: ripassi dei sotto-step ≤ ~40% del tempo, appunti al massimo 3 */ gruppo?: 'step' | 'appunti'; }
 interface PropostaS { obiettivo: Exclude<ObiettivoS, 'auto'>; minuti: number; voci: VoceSessione[]; esclusi: { titolo: string; perche: string }[]; margine: number; }
 interface OsservazioneS { metodo: MetodoS; min: number; sec: number; }
 
 const MotoreStudio = (() => {
-  const PREF: Record<MetodoS, keyof PrefMetodi | null> = { fonte: null, richiamo: null, quiz: 'quiz', errori: 'quiz', diagnostico: 'quiz', carte: 'carte', appunto: 'appunti' };
+  const PREF: Record<MetodoS, MetodoSelezionabile | null> = { fonte: null, richiamo: null, quiz: 'quiz', errori: 'quiz', diagnostico: 'quiz', carte: 'carte', appunto: 'appunti' };
   const CONSOLIDA = [1, 2, 4, 6], FINALE = 5, PAUSA = 5, BLOCCO = 25, MIN_PASSO = 10;
   const tra = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
   function obiettivo(o: ObiettivoS, minuti: number): PropostaS['obiettivo'] { return o !== 'auto' ? o : minuti < 15 ? 'breve' : 'ordinaria'; }
-  const attivo = (m: MetodoS, p: PrefMetodi) => { const k = PREF[m]; return !k || p[k] !== false; };
-  function ordina(c: CandidatoS[]): CandidatoS[] {
-    return c.slice().sort((a, b) => a.livello - b.livello || b.ind - a.ind || a.min - b.min || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const attivo = (m: MetodoS, p: PrefMetodi) => { const k = PREF[m]; return k ? p[k] !== false : !p.solo; };
+  function ordina(c: CandidatoS[], precedenza?: MetodoSelezionabile): CandidatoS[] {
+    // A parità di livello e indicatore, peso 1 al metodo preferito e 0 agli altri. Senza scelta resta lo spareggio storico.
+    const peso = (x: CandidatoS) => Number(PREF[x.metodo] === precedenza);
+    return c.slice().sort((a, b) => a.livello - b.livello || b.ind - a.ind || peso(b) - peso(a) || a.min - b.min || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }
   /** Fattore di durata per metodo: media mobile esponenziale (α 0,3) di secondi osservati / minuti previsti, in [0,5; 2]. */
   function fattori(oss: OsservazioneS[]): Partial<Record<MetodoS, number>> {
@@ -49,12 +53,12 @@ const MotoreStudio = (() => {
   }
 
   function componi(o: ObiettivoS, minuti: number, pref: PrefMetodi, cand: CandidatoS[], fatt: Partial<Record<MetodoS, number>> = {}): PropostaS {
-    const ob = obiettivo(o, minuti), finale = minuti >= 15 ? FINALE : 0;
+    const ob = obiettivo(o, minuti), finale = minuti >= 15 && !pref.solo ? FINALE : 0;
     const pause = minuti >= 50 ? PAUSA * Math.floor((minuti - finale) / 30) : 0;   // al più una ogni 25 min di lavoro, mai in coda
-    const budget = finale ? Math.max(0, minuti - Math.max(finale + pause, Math.ceil(minuti * 0.1))) : Math.floor(minuti * 0.9);
+    const budget = Math.max(0, minuti - Math.max(finale + pause, Math.ceil(minuti * 0.1)));
     const esclusi: PropostaS['esclusi'] = [], dentro: CandidatoS[] = [], visti = new Set<string>();
     let resto = budget, tettoStep = Math.max(MIN_PASSO, Math.round(minuti * 0.4)), nAp = 0;
-    for (const c0 of ordina(cand)) {
+    for (const c0 of ordina(cand, pref.precedenza)) {
       if (visti.has(c0.id)) continue; visti.add(c0.id);
       const c = { ...c0, min: Math.max(1, Math.round(c0.min * (fatt[c0.metodo] || 1))) }, no = (perche: string) => esclusi.push({ titolo: c.voce.titolo, perche });
       if (!attivo(c.metodo, pref)) { no('metodo disattivato'); continue; }
@@ -69,7 +73,7 @@ const MotoreStudio = (() => {
     }
     const voci: VoceSessione[] = []; let acc = 0;
     varia(dentro).forEach((c, i, a) => {
-      voci.push({ ...c.voce, min: c.min, metodo: c.metodo, livello: c.livello, motivo: c.motivo });
+      voci.push({ ...c.voce, scelta: c.id, min: c.min, metodo: c.metodo, livello: c.livello, motivo: c.motivo });
       acc += c.min;
       if (acc >= BLOCCO && i < a.length - 1 && minuti >= 50) { voci.push({ tipo: 'pausa', titolo: '☕ Pausa', sotto: 'Alzati, bevi, niente social: il cervello consolida', min: PAUSA }); acc = 0; }
     });

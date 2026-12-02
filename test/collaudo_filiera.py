@@ -98,7 +98,8 @@ with sync_playwright() as p:
       const l = { id: 'libro-x', nome: 'Manuale di psichiatria', indice: [], mappa: null, pdf: [{ nome: 'psichiatria.pdf' }] };
       const out = {};
       for (const q of query) { const t = Centro.pagineTrovate(l, testi, q, [q], { radice: Locale.radice, espandi: Locale.espandi });
-        out[q] = { pagine: t.pagine && [t.pagine.pdfDa, t.pagine.pdfA], stato: t.copertura.stato, riscontri: t.copertura.riscontri.map(r => r.n), riga: Centro.descriviTrovate(t) }; }
+        out[q] = { pagine: t.pagine && [t.pagine.pdfDa, t.pagine.pdfA], stato: t.copertura.stato, riscontri: t.copertura.riscontri.map(r => r.n),
+          esercizi: t.copertura.riscontri.filter(r => r.raccoltaEsercizi && r.classe === 'applicazione').map(r => r.n), riga: Centro.descriviTrovate(t) }; }
       return { n: testi.length, vuote: testi.filter(t => !t.testo.trim()).length, accenti: testi[7].testo.includes("d'ansia"), out };
     }""", [b, list(VERE)])
     ok(res['n'] == len(LIBRO) and res['vuote'] == 0 and res['accenti'], 'testo estratto da tutte le %d pagine (vuote %d, apostrofi intatti %s)' % (res['n'], res['vuote'], res['accenti']))
@@ -107,12 +108,14 @@ with sync_playwright() as p:
         ric = len(trov & vere) / len(vere); prec = len(trov & vere) / len(trov) if trov else 0
         ok(ric == 1, '«%s»: richiamo %d%% (pagine %s, vere %s)' % (q, ric * 100, sorted(trov), sorted(vere)))
         print('        precisione %d%% · stato %s · riscontri %s · «%s»' % (prec * 100, o['stato'], o['riscontri'], o['riga']))
-        if prec < 0.8: falla('«%s»: precisione %d%% < 80%% (pagine in più: %s)' % (q, prec * 100, sorted(trov - vere)))
+        ok(prec >= 0.8, '«%s»: precisione del tratto di studio ≥ 80%% (pagine in più: %s)' % (q, sorted(trov - vere)))
+    ok(res['out']["Disturbi d'ansia"]['esercizi'] == [11], 'fase 3: la raccolta di esercizi rimane reperibile come applicazione')
     pg.close()
 
     # ---------- 2. piano dal Generatore: esame tra 10 giorni, settimana finale 7 ----------
     print('— 2. Piano: esame 22/11, inizio 13/11, settimana finale 7 giorni di calendario')
     pg = pagina(ctx, '2026-11-12T09:00:00+01:00')
+    pg.evaluate("Studio.segna('C-3.1.1-1', { fatta: true, punteggio: 0, data: '2026-11-11' })")
     pg.evaluate("UI.studioVista = 'piano'; vai('studio')"); pg.wait_for_timeout(200)
     pg.click('text=＋ Crea piano'); pg.click('.dialogo button:has-text("Uso le schede")'); pg.wait_for_selector('.gen-passi')
     for i, d in ((0, '2026-11-22'), (1, '2026-11-13')):
@@ -158,6 +161,16 @@ with sync_playwright() as p:
     piano_oggi = pg.evaluate("Studio.vociDelGiorno(new Date('2026-11-13T12:00')).filter(x => /^gen-/.test(x.p.id)).map(x => x.v.k)")
     p50 = pg.evaluate("StudiaOra.proposta(50).voci.map(v => v.k || '')")
     ok(any(k in p50 for k in piano_oggi), 'Studia ora 50 min contiene un argomento del piano di oggi (%s → %s)' % (piano_oggi, [k for k in p50 if k]))
+    pg.get_by_role('button', name='Preparazione', exact=True).click()
+    preparazione = pg.get_by_role('dialog', name='Preparazione e programma', exact=True)
+    preparazione.locator('[data-prep=programma]').wait_for()
+    ok(preparazione.locator('[data-prep=materiali]').is_visible(), 'fase 14: programma e materiali visibili nello stesso profilo che ha generato il piano')
+    preparazione.get_by_role('button', name='Chiudi', exact=True).last.click()
+    pg.locator('.card.adesso').get_by_role('button', name='Altra durata', exact=True).click()
+    proposta = pg.get_by_role('dialog', name='▶ Studia ora', exact=True)
+    ok(proposta.get_by_role('button', name='Consigliati', exact=True).get_attribute('aria-pressed')=='true'
+       and 'previsto oggi dal piano' in proposta.inner_text(), 'fase 14: i metodi consigliati del profilo espongono la priorità corrente del piano')
+    pg.keyboard.press('Escape')
     pg.close()
 
     # ---------- 4. quiz con errori → «Consolida» ----------
@@ -167,7 +180,8 @@ with sync_playwright() as p:
     sk = pg.evaluate("""async (ks) => { for (const k of ks) { const t = Studio.trovaSotto(k); if (!t) continue;
         for (const s of Studio.schedeDi(t.sub).filter(x => x.tipo === 'P')) { const st = +s.id.split('-')[1].split('.')[0]; const B = await Banca.carica(st, s.id[0]);
           if (B && B.domande.filter(d => d.sk === s.id).length >= 5) return s.id; } } return null; }""", piano_oggi)
-    if not sk: falla('nessuna scheda del piano di oggi ha ≥ 5 domande in banca: uso C-3.1.1-1'); sk = 'C-3.1.1-1'
+    ok(sk is not None, 'fase 14: il quiz parte da una scheda del piano dello stesso profilo')
+    if not sk: sk = 'C-3.1.1-1'
     print('        scheda: ' + sk)
     TROVA = """async (sk) => { const B = await Banca.carica(+sk.split('-')[1].split('.')[0], sk[0]); const N = s => String(s).replace(/<[^>]+>/g, ' ').replace(/[^A-Za-z0-9àèéìòù]+/g, '').toLowerCase();
         const vis = N(document.querySelector('.qz-domanda').textContent);
@@ -284,10 +298,12 @@ with sync_playwright() as p:
       for (let i = 0; i < 50 && !navigator.serviceWorker.controller; i++) await new Promise(r => setTimeout(r, 100)); }"""); pg.wait_for_timeout(1500)
     pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_timeout(500)
     cache = pg.evaluate("caches.keys().then(ks => Promise.all(ks.filter(k => /^imc-/.test(k)).map(k => caches.open(k).then(c => c.keys()).then(r => r.map(x => new URL(x.url).pathname))))).then(a => a.flat())")
-    ok(any(x.endswith('/motore-studio.js') for x in cache) and any(x.endswith('/strumenti-quiz.js') for x in cache), 'in cache offline: motore-studio.js e strumenti-quiz.js')
+    ok(all(any(x.endswith('/'+nome) for x in cache) for nome in ('motore-studio.js','sessione-studio.js','strumenti-quiz.js')),
+       'in cache offline: motore, controlli di sessione e strumenti quiz')
     c2.set_offline(True); pg.reload(); pg.wait_for_selector('.tabbar', timeout=15000)
-    pg.evaluate("conMotoreStudio(() => StudiaOraUI.scegli())"); pg.wait_for_timeout(1500)
-    ok(pg.evaluate("typeof StudiaOraUI") == 'object', 'offline: Studia ora si apre (motore dal service worker)')
+    pg.evaluate("conMotoreStudio(() => StudiaOraUI.scegli())")
+    pg.get_by_role('dialog', name='▶ Studia ora', exact=True).wait_for()
+    ok(pg.get_by_role('button', name='Scegli metodi', exact=True).is_visible(), 'offline: Studia ora apre i controlli dal service worker')
     pg.evaluate("document.querySelectorAll('.foglio-sfondo, dialog').forEach(e => e.remove()); conStrumentiQuiz(() => CentroUI.apri())"); pg.wait_for_timeout(1500)
     ok(pg.evaluate("typeof CentroUI") == 'object', 'offline: il Centro si apre (strumenti dal service worker)')
     c2.close()

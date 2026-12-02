@@ -24,18 +24,35 @@ const app = '"use strict";\n' + js.replace(/^"use strict";\n/gm, '');
 // v0.59.2: src/su-richiesta/*.ts → strumenti-quiz.js, caricato solo al primo uso (conStrumentiQuiz); stessi controlli di tipo
 // Motore unificato (divisione del chunk): il percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura)
 // va in motore-studio.js e non usa nulla della creazione; strumenti-quiz.js (Centro, coda, prompt, validatore) lo richiede caricato prima.
-const MOTORE = ['07-componiquiz.js', '07-concetti.js', '07-copertura.js', '07-finequiz.js', '07-finequizui.js', '07-indicepagine.js', '07-motorestudio.js', '07-padronanzaui.js', '07-studiaoraui.js', '07-verificaconcetti.js'];
+const MOTORE = ['07-componiquiz.js', '07-concetti.js', '07-copertura.js', '07-finequiz.js', '07-finequizui.js', '07-indicepagine.js', '07-motorestudio.js', '07-padronanzaui.js', '07-sessionestudio.js', '07-studiaoraui.js', '07-verificaconcetti.js'];
 const unisci = fs => '"use strict";\n' + fs.map(f => lf(readFileSync('build-tmp/su-richiesta/' + f, 'utf8'))).join('\n').replace(/^"use strict";\n/gm, '');
 const suRichiesta = readdirSync('build-tmp/su-richiesta').filter(f => f.endsWith('.js')).sort();
 for (const f of MOTORE) if (!suRichiesta.includes(f)) throw new Error('build: modulo del motore mancante ' + f);
 const motore = unisci(suRichiesta.filter(f => MOTORE.includes(f)));
 const AIUTI = ['07-aiuti.js'];
 const CONSERVATI = ['07-conservati.js'];
+const PREPARAZIONE = ['07-preparazione.js'];
+const preparazione = unisci(PREPARAZIONE);
+const SESSIONE = ['07-quizsessione.js', '07-risultatoquiz.js', '07-unita.js'];
+const CONFIGURAQUIZ = ['07-configuraquiz.js'];
+const configuraQuiz = unisci(CONFIGURAQUIZ);
+const RIPASSOCARTE = ['07-ripassocarte.js'];   // 28/11: ripasso su misura delle flashcard (A129–A133, A140), al primo uso
+const FONTI = ['07-mappapagine.js', '07-fontistudio.js', '07-fontistudioui.js'];
+const fonti = unisci(FONTI);
+const FONTIINDICE=['07-fontiindiceui.js'];
+const MAPPAPIANO=['07-mappapiano.js'];   // 02/12: struttura e mappatura del piano AI (indice come mappa), al primo «Crea Piano»
+const fontiIndice=unisci(FONTIINDICE);
+const FONTIDRIVE=['07-fontistudiodrive.js'];
+const fontiDrive=unisci(FONTIDRIVE);
+const VERIFICASTUDIO=['07-qualitafontestudio.js','07-studioverificaui.js'];
+const verificaStudio=unisci(VERIFICASTUDIO);
+const SESSIONESTUDIOUI = ['07-sessionestudioui.js'];
+const sessioneStudioUI = unisci(SESSIONESTUDIOUI);
+const sessione = unisci(suRichiesta.filter(f => SESSIONE.includes(f)));
 const AUDIO = ['07-audio.js'];   // 27/11: lezione audio, caricata al primo uso (lezioneAudio)
 const audio = unisci(suRichiesta.filter(f => AUDIO.includes(f)));   // codice tolto dall'interfaccia: controllato da tsc, mai pubblicato   // redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio
 const aiuti = unisci(suRichiesta.filter(f => AIUTI.includes(f)));
-const MAPPAPIANO=['07-mappapiano.js'];   // 02/12: struttura e mappatura del piano AI (indice come mappa), al primo «Crea Piano»
-const extra = unisci(suRichiesta.filter(f => !MOTORE.includes(f) && !AIUTI.includes(f) && !CONSERVATI.includes(f) && !AUDIO.includes(f) && !MAPPAPIANO.includes(f)));
+const extra = unisci(suRichiesta.filter(f => !MOTORE.includes(f) && !AIUTI.includes(f) && !CONSERVATI.includes(f) && !PREPARAZIONE.includes(f) && !AUDIO.includes(f) && !SESSIONE.includes(f) && !RIPASSOCARTE.includes(f) && !FONTI.includes(f) && !FONTIINDICE.includes(f) && !MAPPAPIANO.includes(f) && !FONTIDRIVE.includes(f) && !VERIFICASTUDIO.includes(f) && !SESSIONESTUDIOUI.includes(f) && !CONFIGURAQUIZ.includes(f)));
 
 mkdirSync('dist');
 cpSync('public', 'dist', { recursive: true });
@@ -44,7 +61,16 @@ writeFileSync('dist/motore-studio.js', motore);
 writeFileSync('dist/strumenti-quiz.js', extra);
 writeFileSync('dist/aiuti.js', aiuti);
 writeFileSync('dist/lezioni-audio.js', audio);
+writeFileSync('dist/quiz-sessione.js', sessione);
+writeFileSync('dist/quiz-configura.js', configuraQuiz);
+writeFileSync('dist/carte-ripasso.js', unisci(suRichiesta.filter(f => RIPASSOCARTE.includes(f))));
+writeFileSync('dist/fonti-studio.js', fonti);
+writeFileSync('dist/fonti-drive.js', fontiDrive);
+writeFileSync('dist/fonti-indice.js', fontiIndice);
 writeFileSync('dist/piano-mappa.js', unisci(MAPPAPIANO));
+writeFileSync('dist/studio-verifica.js', verificaStudio);
+writeFileSync('dist/sessione-studio.js', sessioneStudioUI);
+writeFileSync('dist/preparazione.js', preparazione);
 const versione = Date.now().toString(36);
 writeFileSync('dist/sw.js', readFileSync('public/sw.js', 'utf8').replaceAll('__VERSIONE__', versione));   // v0.56.2: tutte le occorrenze (prima restava il segnaposto)
 writeFileSync('dist/.nojekyll', '');
@@ -67,8 +93,8 @@ for (const f of readdirSync('studio/banca').filter(f => /^banca-step-\d+\.json$/
 // Anteprima in un solo file: niente manifest/service worker.
 const html = readFileSync('public/index.html', 'utf8')
   .replace(/<!--PWA-->[\s\S]*?<!--\/PWA-->\n/, '')
-  .replace('<link rel="stylesheet" href="style.css">', () => '<style>\n' + readFileSync('public/style.css', 'utf8') + '</style>')
-  .replace('<script src="app.js"></script>', () => '<script>\n' + (app + '\n' + motore + '\n' + extra + '\n' + aiuti + '\n' + audio).replace(/<\/script/g, '<\\/script') + '</script>');
+  .replace('<link rel="stylesheet" href="style.css">', () => '<style data-quiz-sessione>\n' + readFileSync('public/style.css', 'utf8') + '\n' + readFileSync('public/quiz-sessione.css', 'utf8') + '</style>')
+  .replace('<script src="app.js"></script>', () => '<script>\n' + (app + '\n' + motore + '\n' + extra + '\n' + aiuti + '\n' + audio + '\n' + sessione + '\n' + configuraQuiz + '\n' + fonti + '\n' + fontiDrive + '\n' + sessioneStudioUI + '\n' + verificaStudio + '\n' + preparazione + '\n' + fontiIndice).replace(/<\/script/g, '<\\/script') + '</script>');
 writeFileSync('dist/anteprima.html', html);
 rmSync('build-tmp', { recursive: true, force: true });
 console.log('OK: dist/ pronta (cache ' + versione + ', app.js ' + Math.round(app.length / 1024) + ' kB)');

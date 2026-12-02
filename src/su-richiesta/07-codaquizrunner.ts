@@ -18,6 +18,7 @@ interface SpecificaGenerazioneQuiz {
 interface DocumentoPdfQuiz { id: string; nome?: string; versione: string; pagine: PaginaSorgenteQuiz[]; }
 interface EsitoPassoCodaQuiz { esito: 'occupato' | 'vuoto' | 'checkpoint' | 'completato' | 'rimandato' | 'pausa_incerta'; lavoro?: LavoroQuiz; prossimoTentativoIl?: number; errore?: string; }
 interface DipendenzeRunnerQuiz {
+  soloLavori?:string[];
   chiama?: (messaggi: Array<{ role: string; content: string }>, opzioni: { maxOut: number; tronca: false; archetipo?: string }) => Promise<{ j: unknown; prov: string; modello: string }>;
   ora?: () => number;
 }
@@ -166,7 +167,8 @@ const CodaQuizRunner = (() => {
       '3 spiegazioneDistrattori di almeno 30 caratteri, 3 distractorTypes, erroreTipico e fonte "Pagina N". Non scrivere id, esatta, markdown o testo fuori dal JSON.';
     return [
       { role: 'system', content: regole },
-      { role: 'user', content: 'TARGET: ' + target + '\nCrea esattamente ' + n + ' domande nuove, autonome e non ripetitive.' + fonte },
+      { role: 'user', content: 'TARGET: ' + target + '\nCrea esattamente ' + n + ' domande nuove, autonome e non ripetitive.'
+        + (l.specifica.studioVerifica?'\nNon ripetere queste domande già presenti: '+JSON.stringify(l.specifica.domandeEsistenti || []):'') + fonte },
     ];
   }
   /** Rifila sul prompt realmente inviato: oltre al testo conta intestazioni di pagina, file e citazioni. */
@@ -197,7 +199,7 @@ const CodaQuizRunner = (() => {
     if (!await CodaQuiz.acquisisciLease(account, proprietario, t0, 120000)) return { esito: 'occupato' };
     let l: LavoroQuiz | null = null;
     try {
-      l = await CodaQuiz.prossimo(account, proprietario, t0);
+      l = await CodaQuiz.prossimo(account, proprietario, t0,d.soloLavori);
       if (!l) return { esito: 'vuoto' };
       let n = grandezzaBatch(l); const totale = intero(l.specifica.quantita, 1, 200, 30), batch = (l.checkpoint || []).length;
       const pendenti = (l.revisioni || []).filter(x => x.stato === 'da_correggere').slice(0, 1);
@@ -216,25 +218,28 @@ const CodaQuizRunner = (() => {
         ? ritagliaPagine(l.input.pagine.filter(p => numeri.has(p.n)), batch, limiteCorrezione(l, pendenti, piano?.caratteri)) : selezionaPagine(l, batch, n, piano?.caratteri);
       pagine = adattaPagineAlBudget(pagine, piano?.caratteri, ps => pendenti.length
         ? CodaQuizQualita.promptCorrezione(pendenti, ps) : prompt(l as LavoroQuiz, n, ps));
+      if (!pendenti.length && (!n || !pagine.length)) throw new Error('la sorgente non contiene testo utilizzabile');
+      const pronto = await CodaQuiz.segnaRichiesta(account,l.id);
+      if (!pronto.richiestaInCorso) return { esito: 'vuoto', lavoro: pronto };
       if (pendenti.length) {
         const chiama = d.chiama || ((m, o) => IA.chiedi(m as any, 'genera', o)), opzioni = { maxOut, tronca: false as const, prudente: true,
           archetipo: l.specifica.archetipo ? String(l.specifica.archetipo) : undefined };
         const battito = setInterval(() => { CodaQuiz.rinnovaLease(account, proprietario, Date.now(), 120000).catch(e => console.warn('CodaQuizRunner: rinnovo lease fallito', e)); }, 30000);
         let r: { j: unknown; prov: string; modello: string };
         try { r = await chiama(CodaQuizQualita.promptCorrezione(pendenti, pagine), opzioni); } finally { clearInterval(battito); }
-        const esiti = CodaQuizQualita.applicaCorrezioni(pendenti, r.j, pagine, l.risultati || []), tentativo = Math.max(...esiti.map(e => e.tentativi));
+        const esiti = CodaQuizQualita.perStudio(CodaQuizQualita.applicaCorrezioni(pendenti, r.j, pagine, l.risultati || [], !l.specifica.studioVerifica),!!l.specifica.studioVerifica);
+        const tentativo = Math.max(...esiti.map(e => e.tentativi));
         const salvato = await CodaQuiz.salvaCorrezioni(account, l.id, { id: 'fix-' + pendenti.map(x => x.id).join('-') + '-' + tentativo,
           da: 0, richieste: pendenti.length, ottenute: esiti.filter(e => e.stato === 'pronta').length, provider: r.prov, modello: r.modello, salvatoIl: ora() }, esiti, totale, ora());
         return { esito: salvato.stato === 'completato' ? 'completato' : 'checkpoint', lavoro: salvato };
       }
-      if (!n || !pagine.length) throw new Error('la sorgente non contiene testo utilizzabile');
       const opzioni = { maxOut, tronca: false as const, prudente: true, archetipo: l.specifica.archetipo ? String(l.specifica.archetipo) : undefined };
       const chiama = d.chiama || ((m, o) => IA.chiedi(m as any, 'genera', o));
       const battito = setInterval(() => { CodaQuiz.rinnovaLease(account, proprietario, Date.now(), 120000).catch(e => console.warn('CodaQuizRunner: rinnovo lease fallito', e)); }, 30000);
       let r: { j: unknown; prov: string; modello: string };
       try { r = await chiama(prompt(l, n, pagine), opzioni); } finally { clearInterval(battito); }
       const qs = domandeDa(r.j, l, n), da = (l.risultati || []).length + (l.revisioni || []).length + 1;
-      const esiti = CodaQuizQualita.validaDomande(qs, pagine, [...(l.risultati || []), ...(l.revisioni || []).map(x => x.domanda), ...(l.revisioniStoriche || []).map(x => x.domanda)]);
+      const esiti = CodaQuizQualita.perStudio(CodaQuizQualita.validaDomande(qs, pagine, [...(l.risultati || []), ...(l.revisioni || []).map(x => x.domanda), ...(l.revisioniStoriche || []).map(x => x.domanda)],0,!l.specifica.studioVerifica),!!l.specifica.studioVerifica);
       const salvato = await CodaQuiz.salvaBatchQualita(account, l.id, { id: 'mb-' + da + '-' + n + '-r' + (l.rigenerazioni || 0), da, richieste: n, ottenute: qs.length,
         provider: r.prov, modello: r.modello, salvatoIl: ora() }, esiti, totale, ora());
       if (salvato.stato === 'in_pausa' || salvato.stato === 'annullato') return { esito: 'vuoto', lavoro: salvato };

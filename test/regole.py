@@ -11,9 +11,10 @@ errori = []
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844})
-        pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','esame') } catch (e) {}")   # v0.54: quiz senza passo di certezza (default neuro)
+        pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")   # Blocco 3: correzione immediata nel percorso Allenamento; certezza scelta prima della risposta.
         pg.on('pageerror', lambda e: errori.append(str(e)))
         pg.goto('http://localhost:8769/index.html'); pg.wait_for_timeout(1500)
+        pg.wait_for_function("() => !!trovaScheda('C-2.3.7-1')")
         # ogni chiave di errore dei modelli ha una categoria
         senza = pg.evaluate("Generatori.MODELLI.flatMap(m => m.d.map(x => x[0]).filter(k => Regole.categoriaDi(k) === 'altro').map(k => m.id + ':' + k))")
         assert not senza, senza
@@ -21,6 +22,7 @@ try:
         apri = "() => { const t = trovaScheda('C-2.3.7-1'); QuizApp.apri(t.pk, t.m, t.micro, t.s, () => [Generatori.genera(Generatori.MODELLI.find(m => m.id==='c-osmotica')), Generatori.genera(Generatori.MODELLI.find(m => m.id==='c-osmotica'))]); }"
         pg.evaluate(apri); pg.wait_for_selector('.qz-domanda')
         def sbaglia_celsius():
+            pg.click('[data-cert="2"]')
             pg.evaluate("""() => { const v = [...document.querySelectorAll('.qz-opz-b')]; const q = document.querySelector('.qz-domanda').textContent; 
                const m = q.match(/soluzione ([\\d,]+) M di (\\S+) a (\\d+)/); const M = +m[1].replace(',', '.'), i = {glucosio:1, NaCl:2, 'CaCl₂':3}[m[2]], t = +m[3];
                const s = Generatori.fN(i*M*0.0821*t) + ' atm'; const b = v.find(x => x.textContent.endsWith(s)); b.click(); }""")
@@ -41,10 +43,12 @@ try:
         pg.evaluate("""async () => { const B = await Banca.carica(3); const d = B.domande.filter(x => x.sk === 'C-3.1.1-1')[5];
               Stato.salva({ id: 'sq-' + d.id, type: 'statq', updatedAt: 0, sk: d.sk, n: 2, ok: 0, ultima: '', esito: false }, true); window.__d5 = d.q; }""")
         pg.evaluate("Regole.sezioneAltro()")  # si costruisce senza errori
+        pg.keyboard.press('Escape')  # chiude il foglio creato dal controllo prima dei clic reali nel quiz
         pg.evaluate("() => { const r = Regole.get(); Stato.salva({ id: 'regole-quiz', type: 'regole', updatedAt: 0, json: JSON.stringify({ ...r, ordineQuiz: 'deboli-prima' }) }, true); }")
         pg.evaluate("() => { const t = trovaScheda('C-3.1.1-1'); QuizApp.apri(t.pk, t.m, t.micro, t.s); }"); pg.wait_for_selector('.qz-domanda')
         assert pg.inner_text('.qz-domanda') == pg.evaluate("window.__d5"), 'la domanda sbagliata doveva venire prima'
         giusta = pg.evaluate("async () => { const B = await Banca.carica(3); return B.domande.filter(x => x.sk === 'C-3.1.1-1')[5].o[0]; }")
+        pg.click('[data-cert="2"]')
         pg.evaluate("g => { const b = [...document.querySelectorAll('.qz-opz-b')].find(x => !x.textContent.includes(g)); b.click(); }", giusta)
         assert 'sbagliato questa domanda 3 volte' in pg.inner_text('.qz-avviso')
         # sezione Errori tipici

@@ -34,7 +34,7 @@ RISPOSTA = 'Ecco le schede:\n```json\n' + json.dumps({'formato': 'quiz-v3', 'ste
 CRE['fonti'] = {'libri': [{'nome': 'Manuale', 'pdf': ['Manuale.pdf']}], 'slide': [], 'guide': [], 'indici': [], 'quiz': [], 'vietati': []}
 MAPPA = {'fonte': 'auto-etichette', 'tratti': [{'pdfDa': 5, 'pdfA': 99999, 'stampDa': 1}], 'affidabilita': 'esatta'}
 
-def pdf_libro(path):
+def pdf_libro(path, sostituzioni=None):
     """PDF minimo di 24 pagine (i–iv, poi 1…20): ogni pagina parla di glicolisi tranne la 2 stampata (PDF 6)."""
     objs = []
     def add(s): objs.append(s); return len(objs)
@@ -43,6 +43,7 @@ def pdf_libro(path):
     for i in range(1, 25):
         righe = ['Premessa'] if i <= 4 else (['Capitolo sulla membrana plasmatica e i suoi trasportatori.'] if i == 6
                  else ['Capitolo: la glicolisi e il bilancio energetico.', 'Domanda di ripasso.'])
+        righe = (sostituzioni or {}).get(i, righe)
         stream = '\n'.join('BT /F1 11 Tf 60 %d Td (%s) Tj ET' % (760 - 18 * k, r) for k, r in enumerate(righe))
         cid = add('<< /Length %d >>\nstream\n%s\nendstream' % (len(stream.encode('latin-1')), stream))
         kids.append(add(str(cid)))

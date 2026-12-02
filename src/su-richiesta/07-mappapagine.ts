@@ -37,6 +37,22 @@ const MappaPagine = (() => {
     return r ? { romano: true, n: r, maiuscolo: t === t.toUpperCase() } : null;
   }
   const scrivi = (romano: boolean, n: number, maiuscolo: boolean): PaginaStampata => romano ? aRomano(n, maiuscolo) : n;
+  /** Confini stampati dell'indice: sistemi diversi o confine non crescente lasciano la fine ignota. */
+  function intervallo(da: PaginaStampata, dopo?: PaginaStampata): { da: PaginaStampata; a: PaginaStampata | null } | null {
+    const x = leggiNumero(da), y = dopo === undefined ? null : leggiNumero(dopo);
+    if (!x) return null;
+    return { da: scrivi(x.romano, x.n, x.maiuscolo), a: y && x.romano === y.romano && y.n > x.n ? scrivi(x.romano, y.n - 1, x.maiuscolo) : null };
+  }
+  function dallIndice(indice: VoceIndice[], mappa: MappaPag | null, codice: string): PagineMicro | null {
+    const numero = (v: VoceIndice) => (/^\s*(\d+(?:\.\d+)*)/.exec(v.capitolo) || ['', ''])[1];
+    const voci = indice.filter(v => v && numero(v)), i = voci.findIndex(v => numero(v) === codice);
+    if (i < 0 || voci.filter(v => numero(v) === codice).length !== 1 || mappa?.fonte === 'nessuna') return null;
+    const livello = numero(voci[i]).split('.').length, prossima = voci.slice(i + 1).find(v => numero(v).split('.').length <= livello);
+    const limiti = intervallo(voci[i].pagina, prossima?.pagina);
+    if (!limiti) return null;
+    const { da, a } = limiti, m = mappa?.tratti.length ? mappa : null;
+    return { stampDa: da, stampA: a, pdfDa: m ? aPdf(m, da) : null, pdfA: m && a !== null ? aPdf(m, a) : null, affidabilita: m ? m.affidabilita : 'nessuna' };
+  }
 
   /** Etichette pdf.js (indice 0 = pagina PDF 1): tratti consecutivi dello stesso sistema che salgono di 1. */
   function daEtichette(etichette: Array<string | null>): MappaPag | null {
@@ -123,5 +139,5 @@ const MappaPagine = (() => {
     return pagine.slice(0, k).sort((a, b) => a - b).map(pdf => ({ pdf, stampata: aStampata(m, pdf)! }));
   }
 
-  return { APERTO, aRomano, daRomano, daEtichette, daStampati, daMano, aPdf, aStampata, verifica, campioneProva };
+  return { APERTO, aRomano, daRomano, intervallo, dallIndice, daEtichette, daStampati, daMano, aPdf, aStampata, verifica, campioneProva };
 })();

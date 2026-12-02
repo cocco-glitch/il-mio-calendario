@@ -132,6 +132,8 @@ function predefiniti(): Rec[] {
 }
 const Stato = (() => {
   const rec = new Map<string, Rec>();
+  let gruppo: Map<string, Rec> | null = null;
+  const daRitentare = new Map<string, Rec>();
   const TIPI_SERVIZIO = new Set(['notifica']);       // v0.17: lapidi ripulibili dopo 7 giorni
   const lapideScaduta = (r: Rec) => TIPI_SERVIZIO.has(r.type) && (r.updatedAt || 0) < Date.now() - 7 * 86400000;
   const inCorso = new Set<Promise<void>>();         // v0.56.1: scritture IndexedDB non ancora confermate
@@ -144,13 +146,41 @@ const Stato = (() => {
   function notifica(): void {
     if (inAttesa) return;
     inAttesa = true;
-    Promise.resolve().then(() => { inAttesa = false; ascoltatori.forEach(f => f()); });
+    Promise.resolve().then(() => { inAttesa = false; [...ascoltatori].forEach(f => f()); });
+  }
+
+  /** Anche una scrittura ordinaria può sostituire una copia in attesa di riprova. */
+  function scrivi(lista: Rec[]): Promise<void> {
+    const sostituiti = lista.filter(r => daRitentare.has(r.id)).map(r => JSON.parse(JSON.stringify(r)) as Rec);
+    for (const r of sostituiti) daRitentare.set(r.id, r);
+    return DB.salva(lista).then(() => {
+      for (const r of sostituiti) if (daRitentare.get(r.id) === r) daRitentare.delete(r.id);
+    });
   }
 
   return {
     rec,
-    ascolta(f: () => void) { ascoltatori.push(f); },
+    ascolta(f: () => void) { ascoltatori.push(f);return()=>{const i=ascoltatori.indexOf(f);if(i>=0)ascoltatori.splice(i,1);}; },
     notifica,
+
+    /** Checkpoint e conseguenze sincrone del quiz in un'unica transazione IndexedDB.
+     * Le scritture fallite restano da ritentare, senza rieseguire gli effetti in memoria. */
+    atomico(fai: () => void): Promise<void> {
+      if (gruppo) { fai(); return Promise.resolve(); }
+      gruppo = new Map();
+      try { fai(); } catch (e) { console.warn('Transazione quiz interrotta', e); gruppo = null; return Promise.reject(e); }
+      for (const [id, r] of gruppo) daRitentare.set(id, r);
+      gruppo = null;
+      const lista = Array.from(daRitentare.values());
+      if (DB.modo === 'mem') return Promise.reject(new Error('archivio persistente non disponibile'));
+      const p = DB.salva(lista).then(() => {
+        for (const r of lista) if (daRitentare.get(r.id) === r) daRitentare.delete(r.id);
+        notifica();
+        if (typeof Drive !== 'undefined') Drive.programma();
+      });
+      traccia(p);
+      return p;
+    },
 
     async carica(): Promise<void> {
       for (const r of await DB.apri()) rec.set(r.id, r);
@@ -180,7 +210,7 @@ const Stato = (() => {
     pulisci(): number {
       const via: string[] = [];
       rec.forEach(r => { if (r.deleted && lapideScaduta(r)) via.push(r.id); });
-      for (const id of via) rec.delete(id);
+      for (const id of via) { rec.delete(id); daRitentare.delete(id); }
       if (via.length) { ver++; DB.rimuovi(via); if (typeof Drive !== 'undefined') Drive.programma(); }
       return via.length;
     },
@@ -198,7 +228,8 @@ const Stato = (() => {
       // v0.44 privacy: ogni dato porta l'account a cui appartiene (serve a non mescolare mai gli account)
       try { const em = JSON.parse(localStorage.getItem('imc-email') || '""'); if (em) (r as any).acc = String(em).toLowerCase(); } catch (_) { /* */ }
       rec.set(r.id, r); ver++;
-      const p = traccia(DB.salva([r]));   // v0.56.1: promise risolta solo a transazione IndexedDB completata (oncomplete)
+      if (gruppo) { gruppo.set(r.id, JSON.parse(JSON.stringify(r))); return Promise.resolve(); }
+      const p = traccia(scrivi([r]));   // v0.56.1: promise risolta solo a transazione IndexedDB completata (oncomplete)
       if (!silenzioso) notifica(); // silenzioso: non ridisegna (es. mentre scrivi la nota del giorno)
       if (typeof Drive !== 'undefined') Drive.programma();
       if (typeof GCal !== 'undefined' && (r.type === 'evento' || r.type === 'task')) GCal.programma();
@@ -225,14 +256,19 @@ const Stato = (() => {
         if (m) { if (!StatQC.uguali(m, mio!)) { rec.set(e.id, m); cambiati.push(m); ver++; } continue; }
         if (!mio || (e.updatedAt || 0) > (mio.updatedAt || 0)) { rec.set(e.id, e); cambiati.push(e); ver++; }
       }
-      if (cambiati.length) { traccia(DB.salva(cambiati)); notifica(); }
+      if (cambiati.length) { traccia(scrivi(cambiati)); notifica(); }
       return cambiati.length;
     },
     esporta(): Rec[] { return Array.from(rec.values()); },
     /** v0.44: cancella TUTTI i dati locali di questo dispositivo (quelli su Drive restano dove sono). */
-    async svuotaLocale(): Promise<void> { const ids = Array.from(rec.keys()); rec.clear(); const p = predefiniti(); for (const r of p) rec.set(r.id, r); ver++; await DB.rimuovi(ids); await DB.salva(p); notifica(); },
+    async svuotaLocale(): Promise<void> {
+      daRitentare.clear();
+      const ids = Array.from(rec.keys()); rec.clear(); const p = predefiniti();
+      for (const r of p) rec.set(r.id, r);
+      ver++; await DB.rimuovi(ids); await DB.salva(p); notifica();
+    },
     /** v0.44: rimuove davvero dal dispositivo (senza lapide) i record indicati. */
-    async togliLocale(ids: string[]): Promise<void> { for (const id of ids) rec.delete(id); ver++; await DB.rimuovi(ids); notifica(); },
+    async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); } ver++; await DB.rimuovi(ids); notifica(); },
   };
 })();
 

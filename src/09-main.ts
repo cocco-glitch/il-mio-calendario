@@ -2,7 +2,7 @@
 // 07-main.ts — Avvio, struttura della pagina, tema, avvisi in-app.
 // ============================================================
 
-const VERSIONE = '0.69.0';
+const VERSIONE = '0.71.0';
 
 // ACCENTO-TESTO-INIZIO (la suite Node estrae questa funzione)
 /** v0.56.2: colore del testo in accento: schiarito (scuro) o scurito (chiaro) a passi del 5 % finché il contrasto
@@ -265,7 +265,7 @@ async function avvia(): Promise<void> {
   avvisoNovita();
   Drive.precarica();
   Timer.parti();
-  Studio.caricaDalSito();
+  Studio.caricaDalSito().then(() => Cattura.riprendiConsolidamenti()).catch(e => console.warn('Recupero quiz rimandato', e));
   Studio.migraMaterieBase();
   if (Drive.collegato && navigator.onLine) Drive.sincronizza(false);
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applicaTema);
@@ -279,6 +279,7 @@ async function avvia(): Promise<void> {
     if (document.hidden) return;
     controllaAvvisi();
     Timer.aggiorna();
+    void Cattura.riprendiConsolidamenti();
     if (Drive.collegato) Drive.sincronizza(false);
     Notifiche.programma();
     if (giornoMostrato !== ymd(new Date())) { giornoMostrato = ymd(new Date()); UI.data = oggi(); }

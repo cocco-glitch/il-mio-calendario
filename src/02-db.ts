@@ -32,7 +32,7 @@ const DB = (() => {
   }
 
   function scriviLs(): void {
-    try { localStorage.setItem(CHIAVE_LS, JSON.stringify(Object.values(mem))); } catch (_) { /* pieno o vietato */ }
+    localStorage.setItem(CHIAVE_LS, JSON.stringify(Object.values(mem)));
   }
 
   return {
@@ -72,7 +72,7 @@ const DB = (() => {
         });
       }
       for (const r of recs) mem[r.id] = r;
-      if (modo === 'ls') scriviLs();
+      if (modo === 'ls') { try { scriviLs(); } catch (e) { console.warn('Archivio locale non salvato', e); return Promise.reject(e); } }
       return Promise.resolve();
     },
 
