@@ -38,7 +38,9 @@ interface PdfLibro { nome: string; segmentoDa?: number; id?: string; versione?: 
 interface LibroRec extends Rec {
   type: 'libro'; nome: string; materia: string; pdf: Array<PdfLibro>;
   /** Biblioteca (P0): PDF del libro messi nel cestino uno per uno (ripristinabili); `via` = quando. */
-  pdfCestino?: Array<PdfLibro & { via: number }>;
+  pdfCestino?: Array<PdfLibro & { via: number; pos?: number }>;
+  /** Scheda Biblioteca: libro tra i Preferiti. */
+  preferito?: boolean;
   fonte: 'auto' | 'mano' | 'indice' | 'nessuna'; cartella?: string; mappa: MappaPag | null; lettura?: LetturaPdfMP;
   ancore?: Array<{ stampata: PaginaStampata; pdf: number }>; indice?: VoceIndice[]; prova?: { quando: string; ok: number; tot: number };
   /** Ultima misura automatica (fonte A), tenuta anche quando lo studente sceglie B/C/D: ci si torna con «A». */

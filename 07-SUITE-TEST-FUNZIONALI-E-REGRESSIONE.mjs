@@ -652,6 +652,25 @@ await t('P0 Biblioteca: cestino del singolo PDF, ripristino, eliminazione protet
   vero(/!citato\(resto, id\)\) await liberaCache\(id\)/.test(srcBibUI) && /if \(!id\.startsWith\('locale-'\)\) return;/.test(srcBibUI), 'cache liberata solo per file locali non più citati; Drive mai toccato');
   vero(/if \(usi\.length \|\| piani\)/.test(srcBibUI) && /'↶ Annulla'/.test(srcBibUI) && /spazio del dispositivo esaurito/.test(srcBibUI), 'blocco se in uso, Annulla, quota');
   vero(/BIBLIOTECAUI=\['07-bibliotecaui\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && /'biblioteca-ui\.js'/.test(fs.readFileSync(path.join(RADICE, 'public', 'sw.js'), 'utf8')) && /caricaChunk\('biblioteca-ui\.js'/.test(srcBib), 'chunk biblioteca-ui.js: build, sw, caricato da Biblioteca.apri');
+  const lib3 = L('lib-bio-p', 'Parti', [{ nome: 'p1.pdf', id: 'P1' }, { nome: 'p2.pdf', id: 'P2' }, { nome: 'p3.pdf', id: 'P3' }]);
+  let x = BUI.cestinaPdf(lib3, new Set(['P1', 'P2']), 9); x = BUI.ripristinaPdf(BUI.ripristinaPdf(x, 'P1'), 'P2');
+  eq(x.pdf.map(p => p.id), ['P1', 'P2', 'P3'], 'Annulla rimette le parti nel loro ordine');
+});
+// v0.73: scheda Biblioteca (chunk biblioteca-pagina.js): viste e ricerca per libro, ambito dichiarato delle azioni.
+const srcBibPag = leggi('su-richiesta/07-bibliotecapagina.ts');
+await t('Biblioteca come scheda: viste, cartelle, ricerca per libro, ambito libro/file', async () => {
+  const L = (id, nome, pdf, o = {}) => ({ id, type: 'libro', nome, materia: 'BIO', pdf, fonte: 'auto', mappa: null, ...o });
+  const libs = [L('a', 'Anatomia', [{ nome: 'an.pdf', id: 'locale-abc', versione: 'abc' }, { nome: 'an2.pdf', id: 'D2' }], { preferito: true, updatedAt: 5 }),
+    L('b', 'Botanica', [{ nome: 'bot.pdf', id: 'D3' }], { cartella: 'Esame 1', updatedAt: 9 }), L('c', 'Vuoto', [], { pdfCestino: [{ nome: 'v.pdf', id: 'D4', via: 1 }] })];
+  const BP = vm.runInContext(crB3(import.meta.url)('typescript').transpileModule(srcBibPag, { compilerOptions: { target: 7 } }).outputText + '\n;BibliotecaPagina',
+    vm.createContext({ Map, Array, String, Set, Biblioteca: { libri: () => libs }, nomeMateria: m => 'Biologia ' + m, Stato: { rec: new Map() } }));
+  const vista = (v, c = '') => { BP.stato.vista = v; BP.stato.cerca = c; return BP.filtra().map(l => l.id); };
+  eq([vista('tutti'), vista('preferiti'), vista('dispositivo'), vista('drive'), vista('recenti')], [['a', 'b'], ['a'], ['a'], ['a', 'b'], ['b', 'a']], 'viste: libri senza PDF attivi nascosti, recenti per data');
+  eq([vista('c:Esame 1'), vista('c:Biologia BIO'), vista('tutti', 'biolog an2'), vista('tutti', 'BOT')], [['b'], ['a'], ['a'], ['b']], 'cartella (o materia) e ricerca su titolo, materia, cartella e file');
+  vero(/'Seleziona il libro '/.test(srcBibPag) && /'PDF ' \+ p\.nome/.test(srcBibPag) && /libri selezionati/.test(srcBibPag) && /file selezionati/.test(srcBibPag), 'ambito dichiarato: libri interi nella lista, file nel dettaglio');
+  vero(/'↶ Annulla'/.test(srcBibPag) && /BibliotecaUI\.eliminaPerSempre/.test(srcBibPag), 'cestino reversibile ed eliminazione protetta condivisa con il foglio');
+  const main = leggi('09-main.ts'), viste = leggi('08-viste.ts');
+  vero(/\['biblioteca', 'Biblioteca', 'libri'\]/.test(main) && /Biblioteca\.pagina\(d\)/.test(viste) && /BIBLIOTECAPAGINA=\['07-bibliotecapagina\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && /'biblioteca-pagina\.js'/.test(fs.readFileSync(path.join(RADICE, 'public', 'sw.js'), 'utf8')), 'scheda in barra, chunk in build e sw');
 });
 const RV = sandbox.RevisionePagine;
 const ris = (n, classe, punteggio, o = {}) => ({ n, classe, punteggio, occorrenze: 2, inTitolo: false, segnali: { intervallo: false, bm25: true, verificata: false }, estratto: '', motivo: 'bm25', ...o });

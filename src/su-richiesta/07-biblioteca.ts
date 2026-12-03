@@ -78,5 +78,12 @@ const Biblioteca = (() => {
     BibliotecaUI.apri(campo, materia);
   }
 
-  return { idLibro, elenco, unisci, libri, pdfDi, file, leggiFonte, apri };
+  /** Scheda «Biblioteca» della barra: la pagina intera (chunk biblioteca-pagina.js) si monta in `el`. */
+  async function pagina(el: HTMLElement): Promise<void> {
+    await caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined');
+    await caricaChunk('biblioteca-pagina.js', () => typeof BibliotecaPagina !== 'undefined');
+    BibliotecaPagina.monta(el);
+  }
+
+  return { idLibro, elenco, unisci, libri, pdfDi, file, leggiFonte, apri, pagina };
 })();

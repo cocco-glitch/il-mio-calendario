@@ -9,12 +9,13 @@ const BibliotecaUI = (() => {
   /** Granularità P0: solo i PDF scelti vanno nel cestino del libro; gli altri PDF dello stesso libro restano. */
   function cestinaPdf(l: LibroRec, ids: Set<string>, quando: number): LibroRec {
     const via = l.pdf.filter(p => p.id && ids.has(p.id));
-    return via.length ? { ...l, pdf: l.pdf.filter(p => !via.includes(p)), pdfCestino: [...(l.pdfCestino || []), ...via.map(p => ({ ...p, via: quando }))] } : l;
+    return via.length ? { ...l, pdf: l.pdf.filter(p => !via.includes(p)), pdfCestino: [...(l.pdfCestino || []), ...via.map(p => ({ ...p, via: quando, pos: l.pdf.indexOf(p) }))] } : l;
   }
   function ripristinaPdf(l: LibroRec, id: string): LibroRec {
     const c = (l.pdfCestino || []).find(p => p.id === id); if (!c) return l;
-    const { via: _via, ...p } = c;
-    return { ...l, pdf: [...l.pdf.filter(x => x.nome !== p.nome), p], pdfCestino: (l.pdfCestino || []).filter(x => x !== c) };
+    const { via: _via, pos, ...p } = c, resto = l.pdf.filter(x => x.nome !== p.nome);   // torna al suo posto: l'ordine delle parti conta
+    resto.splice(Math.min(pos ?? resto.length, resto.length), 0, p);
+    return { ...l, pdf: resto, pdfCestino: (l.pdfCestino || []).filter(x => x !== c) };
   }
   /** Dove il libro usa ancora il file `nome` (pagine confermate, letture del percorso): chiavi degli step. */
   function usiPdf(l: LibroRec, nome: string): string[] {
@@ -101,6 +102,20 @@ const BibliotecaUI = (() => {
     } catch (_) { /* cache non disponibile: niente da liberare */ }
   }
 
+  /** Elementi salvati (piani, quiz, appunti…) che citano l'id del file. */
+  const citatoDa = (id: string) => Array.from(Stato.rec.values()).filter(r => !r.deleted && r.type !== 'libro' && JSON.stringify(r).includes('"' + id + '"'));
+  /** Eliminazione definitiva: bloccata se il PDF serve ancora (pagine confermate, letture, piani salvati). Vero se eliminato. */
+  async function eliminaPerSempre(l: LibroRec, p: PdfLibro, msg: (t: string) => void): Promise<boolean> {
+    const usi = l.pdf.some(x => x.nome === p.nome) ? [] : usiPdf(l, p.nome), piani = citatoDa(p.id!).length;
+    if (usi.length || piani) { msg('«' + p.nome + '» serve ancora a ' + [usi.length ? usi.length + (usi.length > 1 ? ' passi' : ' passo') + ' del percorso di studio' : '', piani ? piani + (piani > 1 ? ' piani o elementi salvati' : ' piano o elemento salvato') : ''].filter(Boolean).join(' e ') + ': ripristinalo, oppure sostituiscilo con una nuova versione.'); return false; }
+    if (!confirm('Eliminare per sempre «' + p.nome + '»? Non si può annullare.' + (p.id!.startsWith('locale-') ? ' La copia sul dispositivo viene cancellata.' : ' Il file su Drive resta dov’è.'))) return false;
+    const dopo = eliminaPdf(l, p.id!);
+    await Stato.salva(dopo);
+    const resto = libri().map(x => x.id === l.id ? dopo : x);
+    for (const id of [p.id!, ...(p.precedenti || []).map(v => v.id!).filter(Boolean)]) if (!citato(resto, id)) await liberaCache(id);
+    msg('«' + p.nome + '» eliminato per sempre.'); return true;
+  }
+
   /** Foglio «📚 Biblioteca»: con `campo` (fonti di «Crea piano») la selezione multipla diventa la lista dei PDF del piano. */
   function apri(campo?: HTMLInputElement, materia = ''): void {
     const scelti = new Set((campo ? campo.value : '').split(/[,\s]+/).filter(Boolean));
@@ -148,17 +163,8 @@ const BibliotecaUI = (() => {
           h('button.btn.neutro', { type: 'button', 'aria-label': 'Ripristina ' + p.nome, onclick: () => { void Stato.salva(ripristinaPdf(l, p.id!)); disegna(); } }, 'Ripristina'), ' ',
           h('button.btn.neutro', { type: 'button', 'aria-label': 'Elimina per sempre ' + p.nome, onclick: () => void prova(() => perSempre(l, p)) }, 'Elimina per sempre')))));
     }
-    /** Eliminazione definitiva: bloccata se il PDF serve ancora (pagine confermate, letture, piani salvati). */
     async function perSempre(l: LibroRec, p: PdfLibro): Promise<void> {
-      const usi = l.pdf.some(x => x.nome === p.nome) ? [] : usiPdf(l, p.nome);
-      const piani = Array.from(Stato.rec.values()).filter(r => !r.deleted && r.type !== 'libro' && JSON.stringify(r).includes('"' + p.id + '"')).length;
-      if (usi.length || piani) { stato.textContent = '«' + p.nome + '» serve ancora a ' + [usi.length ? usi.length + (usi.length > 1 ? ' passi' : ' passo') + ' del percorso di studio' : '', piani ? piani + (piani > 1 ? ' piani o elementi salvati' : ' piano o elemento salvato') : ''].filter(Boolean).join(' e ') + ': ripristinalo, oppure sostituiscilo con una nuova versione.'; return; }
-      if (!confirm('Eliminare per sempre «' + p.nome + '»? Non si può annullare.' + (p.id!.startsWith('locale-') ? ' La copia sul dispositivo viene cancellata.' : ' Il file su Drive resta dov’è.'))) return;
-      const dopo = eliminaPdf(l, p.id!);
-      await Stato.salva(dopo);
-      const resto = libri().map(x => x.id === l.id ? dopo : x);
-      for (const id of [p.id!, ...(p.precedenti || []).map(v => v.id!).filter(Boolean)]) if (!citato(resto, id)) await liberaCache(id);
-      scelti.delete(p.id!); stato.textContent = '«' + p.nome + '» eliminato per sempre.'; disegna();
+      if (await eliminaPerSempre(l, p, t => { stato.textContent = t; })) { scelti.delete(p.id!); disegna(); }
     }
     const sposta = () => { const { interi, parziali } = spostabili(libri(), scelti);
       if (parziali.length) { stato.textContent = 'La cartella vale per il libro intero: seleziona tutti i PDF di ' + parziali.map(n => '«' + n + '»').join(', ') + ' (casella «tutto il libro»).'; return; }
@@ -188,5 +194,5 @@ const BibliotecaUI = (() => {
     void sh; disegna();
   }
 
-  return { cestinaPdf, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, apri };
+  return { cestinaPdf, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, eliminaPerSempre, apri };
 })();
