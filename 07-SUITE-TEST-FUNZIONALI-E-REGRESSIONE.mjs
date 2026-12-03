@@ -1445,6 +1445,46 @@ t('Timer → piano: minuti reali al foglio «Fine sessione»; ▶ Timer sulle vo
   vero(/'piano-adatta\.js'/.test(fs.readFileSync(path.join(RADICE, 'public', 'sw.js'), 'utf8')) && /ADATTAPIANO/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')), 'sw + build');
 });
 
+console.log('\n== B2 (03/12): simulazione dal vivo — giorni corti e apparati del libro ==');
+await t('B2: giorni con 45 minuti liberi → blocchi entro il tempo utile, piano completo e fattibilità coerente', async () => {
+  const r = await P.creaPiano(V({ finestreSettimanali: finestre('15:00', '15:45', [0, 1, 2, 3, 4, 5, 6]), dataTarget: '2027-01-20', livelloObiettivo: 2 }), { oggi: OGGI, unita: UNITA, pid: 'ai-b2c' });
+  vero(r.piano, 'piano creato (' + r.fatt.stato + ')');
+  const lunghe = tutteVoci(r.piano).filter(v => /~L\d/.test(v.k) && (v.min || 0) > 40);
+  eq(lunghe.length, 0, 'blocchi oltre i 40 minuti utili'); vero(!/parziale/i.test(r.piano.nota || ''), 'nota: ' + r.piano.nota);
+  const corti = await P.creaPiano(V({ finestreSettimanali: finestre('15:00', '15:25', [0, 1, 2, 3, 4, 5, 6]) }), { oggi: OGGI, unita: UNITA, pid: 'ai-b2d' });
+  eq(corti.fatt.oreDisponibili, 0, 'giorni sotto i 30 minuti utili non contano');
+});
+t('B2: bibliografia, indici analitici, crediti e appendici di tavole non diventano unità; l\'unità prima chiude alla loro pagina', () => {
+  const ind = ['1 Statistica descrittiva 1', '1.1 Indici 2', '1.2 Index numbers 10', '2 Fisco 20', '2.1 Crediti d\'imposta 21', 'Appendice A Tavole 40', 'Bibliografia 45', 'Indice analitico 50'].join('\n');
+  const u = P.unitaDaStruttura(M.strutturaDaFonti([{ fileId: 'indice', nome: 'I', pagine: [ind] }]));
+  eq(u.map(x => x.titolo), ['Indici', 'Index numbers', 'Crediti d\'imposta'], 'titoli');
+  eq(u[2].pagine, [20, 39], 'chiude prima delle tavole');
+  vero(M.apparato('Bibliografia ragionata') && M.apparato('References') && M.apparato('Indice dei nomi') && !M.apparato('Indici di posizione') && !M.apparato('Crediti d\'imposta'), 'riconoscimento');
+  eq(M.normalizzaUnita([{ uid: 'A', titolo: 'Bibliografia', densita: 2 }, { uid: 'B', titolo: 'Moda e mediana', densita: 2 }], 'f | F.pdf | 1-40 | F.pdf').map(x => x.titolo), ['Moda e mediana'], 'anche dall\'AI');
+});
+await t('B2: i ripassi FSRS valgono la loro quota (non 15 min fissi), si fanno di seguito e contano nelle ore necessarie', async () => {
+  const U = Array.from({ length: 12 }, (_, i) => ({ uid: 'R' + i, titolo: 'Unità ' + i, prereq: i ? ['R' + (i - 1)] : [], densita: 3, minutiBase: 70, concettiChiave: [] }));
+  const r = await P.creaPiano(V({ finestreSettimanali: finestre('15:00', '16:00', [0, 1, 2, 3, 4, 5, 6]), dataTarget: '2027-02-28', livelloObiettivo: 2, livelloIntensita: 2 }), { oggi: OGGI, unita: U, pid: 'ai-b2r' });
+  vero(r.piano, 'piano creato (' + r.fatt.stato + ')');
+  const rip = tutteVoci(r.piano).filter(v => v.isRipassoFSRS);
+  vero(rip.length && rip.every(v => v.min < 15), 'ripassi brevi: ' + [...new Set(rip.map(v => v.min))].join(','));
+  vero(!/parziale/i.test(r.piano.nota || ''), 'nota: ' + r.piano.nota);
+  const base = U.reduce((s, u) => s + u.minutiBase, 0) / 60, nec = r.fatt.oreNecessarie;
+  vero(nec > base * 0.65 && nec < base * 0.65 + 12 * 4 * 14 / 60, 'ore necessarie con i ripassi: ' + nec);
+  const g = r.piano.giorni.find(x => x.voci.filter(v => v.isRipassoFSRS).length >= 2);
+  if (g) { const rr = g.voci.filter(v => v.isRipassoFSRS); const m = s => +s.slice(0, 2) * 60 + +s.slice(3); eq(m(rr[1].ora), m(rr[0].ora) + rr[0].min, 'ripassi di seguito il ' + g.data); }
+});
+await t('B2: in un giorno corto i ripassi lasciano posto a un blocco di studio; quelli in più slittano al giorno di lavoro dopo, senza perdersi', async () => {
+  const U = Array.from({ length: 14 }, (_, i) => ({ uid: 'S' + i, titolo: 'Unità ' + i, prereq: i ? ['S' + (i - 1)] : [], densita: 3, minutiBase: 160, concettiChiave: [] }));
+  const r = await P.creaPiano(V({ finestreSettimanali: finestre('15:00', '15:55', [1, 2, 3, 4, 5]), dataTarget: '2027-03-31', livelloObiettivo: 1 }), { oggi: OGGI, unita: U, pid: 'ai-b2s' });
+  vero(r.piano, 'piano creato (' + r.fatt.stato + ')');
+  const studio = g => g.voci.some(v => /~L\d/.test(v.k)), ultimo = r.piano.giorni.filter(studio).pop().data;
+  const soloRipassi = r.piano.giorni.filter(g => g.data < ultimo && !studio(g));
+  eq(soloRipassi.map(g => g.data), [], 'giorni con soli ripassi mentre c\'è ancora studio: ' + soloRipassi.slice(0, 3).map(g => g.voci.map(v => v.min).join('+')).join(' | '));
+  vero(r.piano.giorni.some(g => studio(g) && g.voci.some(v => v.isRipassoFSRS)), 'ripassi e studio nello stesso giorno');
+  vero(!/· L1|Ripasso/.test(r.piano.nota || ''), 'nessuna L1 né ripasso fuori calendario: ' + r.piano.nota);
+  vero(tutteVoci(r.piano).filter(v => v.isRipassoFSRS).every(v => v.data < r.piano.vincoliAI.dataTarget), 'ripassi prima della data obiettivo');
+});
 fs.rmSync(TMP, { recursive: true, force: true });
 const tot = ok + ko;
 console.log('\n' + (ko ? '✗' : '✓') + ' Superati ' + ok + '/' + tot + ' (' + Math.round(ok / tot * 100) + '%)' + (ko ? ' — falliti: ' + fallite.join('; ') : ''));

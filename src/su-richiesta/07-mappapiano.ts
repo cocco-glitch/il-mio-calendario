@@ -10,6 +10,10 @@ const MappaPiano = (() => {
   const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
   const mediana = (a: number[]) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[(s.length - 1) >> 1] : 10; };
   type Voce = { num: string; titolo: string; pagina?: number };
+  /** B2: apparati del libro (bibliografia, indici analitici, tavole, ringraziamenti): non sono unità di studio, ma la loro pagina
+   *  chiude la voce precedente. Glossari, soluzioni e appendici di contenuto restano unità. */
+  const APPARATO = /^(bibliografi[ae]( essenziale| ragionata| generale)?|riferimenti bibliografici|sitografia|bibliography|references|works cited|indice (analitico|dei nomi|degli autori|generale|delle (figure|tabelle|tavole))|(subject |name )?index|ringraziamenti|acknowledge?ments?|crediti( fotografici)?|credits|tavole( statistiche| numeriche)?|appendice\b.*\btavole( statistiche| numeriche)?)$/i;
+  const apparato = (titolo: string) => APPARATO.test(String(titolo || '').trim());
 
   /** G2: le righe lette dalle prime pagine di un PDF valgono come indice solo se ne hanno l'aspetto (≥3 pagine, ≥80% in ordine). */
   function sembraIndice(voci: Voce[]): boolean {
@@ -29,6 +33,7 @@ const MappaPiano = (() => {
     let anticipo: number | undefined;
     voci.forEach((c, i) => {
       const f = voci[i + 1], foglia = !(f && f.num.startsWith(c.num + '.'));
+      if (foglia && apparato(c.titolo)) { anticipo = undefined; return; }
       if (c.pagina == null) { if (foglia) { out.push({ titolo: c.titolo, num: c.num, sezione: sez(c) }); anticipo = undefined; } return; }
       if (!foglia) {
         if (f.pagina == null || f.pagina <= c.pagina) { if (anticipo == null) anticipo = c.pagina; return; }
@@ -137,7 +142,7 @@ const MappaPiano = (() => {
     const solo = noti.size === 1 ? Array.from(noti.keys())[0] : undefined;
     const out: UnitaAI[] = [], uids = new Set<string>();
     for (const x of lista || []) {
-      if (!x || typeof x !== 'object' || !String(x.titolo || '').trim()) continue;
+      if (!x || typeof x !== 'object' || !String(x.titolo || '').trim() || apparato(pulisci(x.titolo))) continue;
       let uid = /^[A-Za-z0-9_-]{1,12}$/.test(String(x.uid || '')) ? String(x.uid) : 'U' + (out.length + 1);
       while (uids.has(uid)) uid += 'b'; uids.add(uid);
       const fileId = x.fileId ? (noti.has(String(x.fileId)) ? String(x.fileId) : undefined) : solo;
@@ -254,6 +259,6 @@ const MappaPiano = (() => {
     } catch (e) { return { unita: toc, fonte: 'toc', chiamate: 1, tokenStimati: 0, errore: msgErr(e) }; }
   }
 
-  return { leggiFonte, MAX_BLOCCO, MAX_PASSATE, sembraIndice, intervalli, scartoPagine, strutturaDaFonti, estraiStrutturaFonti, recuperaArrayParziale, leggiRisposta,
+  return { apparato, leggiFonte, MAX_BLOCCO, MAX_PASSATE, sembraIndice, intervalli, scartoPagine, strutturaDaFonti, estraiStrutturaFonti, recuperaArrayParziale, leggiRisposta,
     normalizzaUnita, qualita, promptMappa, promptAnnota, stimaToken, mappaCurriculumAI };
 })();

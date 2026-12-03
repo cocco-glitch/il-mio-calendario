@@ -228,17 +228,22 @@ const Pianificatore = (() => {
     return out;
   }
 
-  const frazioneLivelli = (ob: number) => QUOTE.slice(0, clamp(ob || 4, 1, 4)).reduce((s, x) => s + x, 0) + QUOTE[0] * QUOTA_RIPASSO;
+  const frazioneLivelli = (ob: number) => QUOTE.slice(0, clamp(ob || 4, 1, 4)).reduce((s, x) => s + x, 0);   // B2: ripassi a parte (minRipasso)
+  /** B2: minuti di UN ripasso FSRS = quota ripasso di L1 divisa sugli intervalli, minimo 5 (prima 15: 4 ripassi × 15 min per unità
+   *  valevano quasi quanto lo studio nuovo e riempivano i giorni corti). */
+  const minRipasso = (u: UnitaAI, molt: number) => Math.max(5, Math.round((u.minutiBase || 0) * molt * QUOTE[0] * QUOTA_RIPASSO / 20) * 5);
   function oreNecessarie(unita: UnitaAI[], v: VincoliPianoAI, seg?: SegnaliIper | null, obiettivo?: number): number {
-    const base = (unita || []).reduce((s, u) => s + Math.max(0, +u.minutiBase || 0), 0) / 60;
-    return arr1(base * (MOLT[v.livelloPartenza] || 1) * frazioneLivelli(obiettivo || v.livelloObiettivo) * (seg && seg.attiva ? 1.2 : 1));
+    const molt = MOLT[v.livelloPartenza] || 1, fr = frazioneLivelli(obiettivo || v.livelloObiettivo);
+    // B2: i ripassi si contano con i minuti reali che avranno nel calendario (minimo 5 ciascuno, 4 per unità), non con la sola quota teorica
+    return arr1((unita || []).reduce((s, u) => s + Math.max(0, +u.minutiBase || 0) * molt * fr + minRipasso(u, molt) * 4, 0) / 60 * (seg && seg.attiva ? 1.2 : 1));
   }
 
   // ---------- Stadio 1: fattibilità (0 token) ----------
   function calcolaFattibilita(v: VincoliPianoAI, unita: UnitaAI[], ctx: { oggi: string; adesso?: string; occupato?: IntervalloOcc[]; minutiAltriPiani?: (d: string) => number; segnali?: SegnaliIper | null }): FattibilitaAI {
     const giorni = capacita(v, ctx.oggi, ctx.occupato || [], ctx.minutiAltriPiani, ctx.adesso), fin = finestraFinale(v.dataTarget, giorniFin(v));
     // blocco 6: il tempo per gli argomenti si conta solo fino a fineNuovi (la settimana finale è per ripasso e simulazioni)
-    const disp = arr1(giorni.filter(g => g.data <= fin.fineNuovi).reduce((s, g) => s + g.minuti, 0) / 60 * BUFFER_DISP), nec = oreNecessarie(unita, v, ctx.segnali);
+    // B2: un giorno con meno di 30 minuti utili non ospita nessun blocco → non conta come disponibile
+    const disp = arr1(giorni.filter(g => g.data <= fin.fineNuovi && utile(g.minuti, 0.1)).reduce((s, g) => s + g.minuti, 0) / 60 * BUFFER_DISP), nec = oreNecessarie(unita, v, ctx.segnali);
     const rapporto = arr1(nec / Math.max(0.5, disp));
     // v0.55.1: data obiettivo oggi, domani o già passata → non c'è nessun giorno di studio nuovo (target−1 è leggero)
     const vicina = v.dataTarget <= piu(ctx.oggi, 1) || fin.fineNuovi < ctx.oggi;   // blocco 6: esame entro la finestra = niente giorni per argomenti nuovi
@@ -339,7 +344,12 @@ const Pianificatore = (() => {
     return out;
   }
   interface Compito { u: UnitaAI; liv: 1 | 2 | 3 | 4; parte: number; parti: number; min: number; ordine: number; }
-  const pezzi = (min: number) => { const n = Math.max(1, Math.round(min / 45)); const m = Math.max(30, Math.min(50, Math.round(min / n))); return { n, m }; };
+  /** Blocchi da 30–max minuti (max 50; meno se i giorni del piano hanno poco tempo utile: un blocco più lungo non entrerebbe mai). */
+  const pezzi = (min: number, max = 50) => { const n = Math.max(1, Math.round(min / (max - 5))), m = Math.max(30, Math.min(max, Math.round(min / n))); return { n, m }; };
+  /** B2: tempo utile di un giorno (al netto del buffer); sotto i 30 minuti non ci sta nessun blocco e non conta. */
+  const utile = (min: number, buffer: number) => (min = Math.floor(min * (1 - buffer))) < 30 ? 0 : min;
+  /** B2: blocco massimo = 25° percentile del tempo utile dei giorni di lavoro meno 10 minuti per i ripassi, tra 30 e 50 minuti. */
+  const bloccoMax = (giorni: GiornoCapacita[], buffer: number, u = giorni.filter(g => !g.leggero).map(g => utile(g.minuti, buffer)).filter(x => x).sort((a, b) => a - b)) => clamp(u[(u.length - 1) >> 2] - 10 || 50, 30, 50);
 
   function compilaTimelineNeuro(unita0: UnitaAI[], v: VincoliPianoAI, f: FattibilitaAI, seg: SegnaliIper | null, o: { oggi: string; pid: string; titolo?: string; ritenzione?: number; intervallo?: (s: number, r: number) => number; fatti?: DipPianificatore['fatti']; rev?: number }): PkPianoAI {
     const unita = sanitizzaPrereq(unita0 || []);
@@ -352,9 +362,9 @@ const Pianificatore = (() => {
     const anal = new Map<string, number>(), eAnal = (l: number) => l === 1 || l === 3;
     const ref = (u: UnitaAI): SorgenteRef | undefined => u.fileId ? { fileId: u.fileId, nomeFile: u.nomeFile || '', pagine: u.pagine ? [u.pagine[0], u.pagine[1]] : [] } : undefined;
     // coda dei compiti: L1→L2 subito, L3 almeno 2 giorni dopo L1, L4 almeno 4 (interleaving con le unità successive)
-    const coda: Compito[] = []; let ord = 0;
+    const coda: Compito[] = []; const fin = finestraFinale(v.dataTarget, giorniFin(v)); let ord = 0, maxB = bloccoMax(f.giorni.filter(g => g.data <= fin.fineNuovi), f.bufferPct);
     for (const u of ordine) for (let l = 1; l <= ob; l++) {
-      const { n, m } = pezzi(u.minutiBase * molt * QUOTE[l - 1]);
+      const { n, m } = pezzi(u.minutiBase * molt * QUOTE[l - 1], maxB);
       for (let p = 1; p <= n; p++) coda.push({ u, liv: l as 1 | 2 | 3 | 4, parte: p, parti: n, min: m, ordine: ord++ });
     }
     const giorni = f.giorni.filter(g => g.minuti > 0 || g.leggero), lavoro = giorni.filter(g => !g.leggero);
@@ -371,7 +381,7 @@ const Pianificatore = (() => {
       fattiLiv.set(c.u.uid, c.liv);
       if (c.liv > 1) return;
       dataL1.set(c.u.uid, d);
-      const min = Math.max(15, Math.round(c.u.minutiBase * molt * QUOTE[0] * QUOTA_RIPASSO / INTERVALLI.length / 5) * 5);
+      const min = minRipasso(c.u, molt);
       intervalliFsrs(s0(v.archetipo, c.u.densita, errori || !!c.u.priorita), o.ritenzione, o.intervallo).forEach((gg, i) => {
         const d0r = piu(d, gg), dr = (giorni.find(x => x.data >= d0r) || { data: '' }).data; if (!dr || dr > ultimo || fatti[c.u.uid + '~R' + (i + 1)]) return;
         ripassi.push({ data: dr, voce: { k: cod + '~' + pidC + '~' + c.u.uid + '~R' + (i + 1), t: '🔁 Ripasso ' + (i + 1) + ' · ' + c.u.titolo, uid: c.u.uid, livelloCognitivo: 1, isRipassoFSRS: true, min, sorgenteRef: ref(c.u) } });
@@ -396,11 +406,11 @@ const Pianificatore = (() => {
     }
     function metti(g: GiornoCapacita, vo: VocePianoAI, min: number, dip = false): boolean {
       const ini = posto(g, min, dip); if (ini == null) return false;
-      vo.ora = hhmm(ini); vo.min = min; cursore.set(g.data, ini + min + pausaBio); usato.set(g.data, (usato.get(g.data) || 0) + min); voci.get(g.data)!.push(vo);
+      // B2: i ripassi FSRS brevi si fanno di seguito, senza pausa BRAC dopo ciascuno (la pausa resta dopo i blocchi di studio)
+      vo.ora = hhmm(ini); vo.min = min; cursore.set(g.data, ini + min + (vo.isRipassoFSRS ? 0 : pausaBio)); usato.set(g.data, (usato.get(g.data) || 0) + min); voci.get(g.data)!.push(vo);
       if (vo.livelloCognitivo && !vo.isRipassoFSRS && eAnal(vo.livelloCognitivo)) anal.set(g.data, (anal.get(g.data) || 0) + min);
       return true;
     }
-    const fin = finestraFinale(v.dataTarget, giorniFin(v));
     // fase 12: ogni step ha il suo set finale (note, flashcard prioritarie, richiamo dei micro-step deboli) in un giorno cumulativo
     const cum = lavoro.filter(g => g.data >= fin.inizio && ![2, 3, 5, 6].includes(diff(g.data, v.dataTarget)));
     let finali: UnitaAI[] = [];
@@ -416,7 +426,8 @@ const Pianificatore = (() => {
     for (const g of lavoro) {
       const tetto = Math.floor(g.minuti * (1 - f.bufferPct));
       // 1) ancoraggi FSRS del giorno (brevi, prima di tutto)
-      for (const r of ripassi.filter(x => x.data === g.data)) { if (metti(g, r.voce, r.voce.min!)) r.data = ''; else r.data = piu(g.data, 1); }
+      // B2: finché c'è studio in coda i ripassi lasciano posto a un blocco intero; quelli in più (o in un giorno senza studio) slittano al giorno dopo
+      for (const r of ripassi.filter(x => x.data && x.data <= g.data)) r.data = r.voce.min! <= tetto - (usato.get(g.data) || 0) - (coda.length ? maxB : 0) && metti(g, r.voce, r.voce.min!) ? '' : piu(g.data, 1);
       // 2) compiti: alterna «nuovo» (L1–L2) e «profondo» (L3–L4)
       let profondo = false, capRaggiunto = false, nDip = 0;
       for (let giri = 0; giri < 200; giri++) {
@@ -439,7 +450,7 @@ const Pianificatore = (() => {
         chiudi(pref, g.data);
       }
       // 2a) blocco 6: settimana finale — simulazione a D−6 e D−3 (revisione degli errori il giorno dopo), altrimenti ripasso cumulativo
-      const restoFin = Math.floor(g.minuti * (1 - f.bufferPct)) - (usato.get(g.data) || 0);
+      let restoFin = tetto - (usato.get(g.data) || 0);
       if (g.data >= fin.inizio && restoFin >= 30) {
         const dm = diff(g.data, v.dataTarget), sim = dm === 6 || dm === 3, dopoSim = dm === 5 || dm === 2, i = cum.indexOf(g);
         const set = i < 0 ? [] : finali.concat(unita.filter((_, j) => j % cum.length === i));
@@ -448,8 +459,8 @@ const Pianificatore = (() => {
           d: sim ? 'Tempo reale, senza fonti. Domani si rivedono gli errori.' : (set.length ? 'Set finale di ' + set.map(u => u.titolo).join(', ') + ': note, flashcard prioritarie, richiamo attivo dei micro-step deboli e quiz cumulativo. ' : '') + 'Ripassi in scadenza e lacune; niente argomenti nuovi.' }, Math.min(restoFin, sim ? 120 : 90))) finali = []; else if (i >= 0) finali = set;
       } else if (cum.includes(g)) finali = finali.concat(unita.filter((_, j) => j % cum.length === cum.indexOf(g)));
       // 2b) BP5 §1.1: oltre l'hard cap analitico → Offloading Attivo Multi-Modale
-      const restoOff = Math.floor(g.minuti * (1 - f.bufferPct)) - (usato.get(g.data) || 0);
-      if (bio && capRaggiunto && restoOff >= 30) metti(g, { k: cod + '~' + pidC + '~OFF~' + g.data.replace(/-/g, ''), t: '🃏 Offloading attivo: ' + modalitaOffloading(MATRICE_LIVELLI[bio.livello - 1], v.profiloBio).join(' · '), speciale: true, isOffloading: true }, Math.min(restoOff, 90));
+      restoFin = tetto - (usato.get(g.data) || 0);
+      if (bio && capRaggiunto && restoFin >= 30) metti(g, { k: cod + '~' + pidC + '~OFF~' + g.data.replace(/-/g, ''), t: '🃏 Offloading attivo: ' + modalitaOffloading(MATRICE_LIVELLI[bio.livello - 1], v.profiloBio).join(' · '), speciale: true, isOffloading: true }, Math.min(restoFin, 90));
       // 3) buffer per imprevisti (consumati da Ripianifica e dall'hook post-quiz)
       const buf = Math.min(Math.round(g.minuti * f.bufferPct / 5) * 5, g.minuti - (usato.get(g.data) || 0));
       if (f.bufferPct > 0 && buf >= 20) metti(g, { k: cod + '~' + pidC + '~BUF~' + g.data.replace(/-/g, ''), t: '🧩 Buffer (recupero o anticipo)', isBuffer: true, speciale: true }, buf);
@@ -457,7 +468,7 @@ const Pianificatore = (() => {
     // giorno leggero (target−1): solo ripassi e riposo attivo, massimo 60 minuti
     const leg = giorni.find(g => g.leggero);
     if (leg) {
-      for (const r of ripassi.filter(x => x.data && x.data <= leg.data)) { if ((usato.get(leg.data) || 0) + r.voce.min! <= 60 && metti(leg, r.voce, r.voce.min!)) r.data = ''; }
+      for (const r of ripassi.filter(x => x.data && x.data <= leg.data)) if (r.voce.min! <= 60 - (usato.get(leg.data) || 0) && metti(leg, r.voce, r.voce.min!)) r.data = '';
       voci.get(leg.data)!.push({ k: cod + '~' + pidC + '~RIPOSO', t: '🌿 Riposo attivo (Wakeful Rest): niente studio nuovo', speciale: true, d: 'Giorno prima dell\'obiettivo: al massimo 60 minuti di ripasso leggero.' });
     }
     const esclusi = coda.map(c => c.u.titolo + ' · ' + NOMI_LIV[c.liv])

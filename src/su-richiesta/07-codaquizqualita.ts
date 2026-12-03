@@ -18,7 +18,33 @@ const CodaQuizQualita = (() => {
   const testo = (v: unknown) => typeof v === 'string' ? v.trim() : '';
   const nomeNorm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const parole = (s: string) => (String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{4,}/g) || []).filter(x => !STOP.has(x));
-  const firma = (q: DomAI) => parole(testo(q.domanda)).join(' ');
+  const numeri = (s: string) => (s.toLowerCase().match(/[a-z0-9]*\d[a-z0-9]*/g) || []).map(x => '#' + x);
+  /** Firma esatta: parole e numeri (B2: con dati diversi lo stesso esercizio non è un doppione). */
+  const firma = (q: DomAI) => [...parole(testo(q.domanda)), ...numeri(testo(q.domanda))].join(' ');
+  /** B2: radici (6 lettere) di domanda + risposta corretta. Due domande con Jaccard ≥ 0,5 chiedono la stessa cosa con parole
+   *  diverse (es. «Perché la mediana è robusta?» / «Quale indice è robusto perché non risente degli estremi?» → mediana).
+   *  Numeri e sigle con cifre restano interi ('#…'): stesso esercizio con dati diversi (o caso 1 / caso 2) non è un doppione;
+   *  serve anche la stessa risposta (radici in comune): due domande sugli stessi dati con risposte diverse chiedono cose diverse. */
+  const SOGLIA_QUASI = 0.5;
+  type Radici = { t: Set<string>; r: Set<string> };
+  const radiciDi = (s: string) => [...parole(s).filter(x => !/\d/.test(x)).map(x => x.slice(0, 6)), ...numeri(s)];
+  function radici(q: DomAI): Radici {
+    const op = Array.isArray(q.opzioni) ? q.opzioni : [], e = Number(q.esatta), ris = Number.isInteger(e) && op[e] != null ? String(op[e]) : '';
+    return { t: new Set(radiciDi(testo(q.domanda) + ' ' + ris)), r: new Set(radiciDi(ris)) };
+  }
+  const comuni = (a: Set<string>, b: Set<string>) => { let n = 0; a.forEach(x => { if (b.has(x)) n++; }); return n; };
+  function quasiUguale(a: Radici, b: Radici): boolean {
+    const dati = (s: Set<string>) => [...s].filter(x => x[0] === '#').sort().join(' ');
+    if (a.t.size < 3 || b.t.size < 3 || dati(a.t) !== dati(b.t)) return false;
+    if (a.r.size && b.r.size && comuni(a.r, b.r) * 2 < Math.min(a.r.size, b.r.size)) return false;
+    // stessa risposta articolata (≥ 4 radici quasi identiche) = stesso fatto chiesto con un'altra domanda
+    const nr = comuni(a.r, b.r);
+    if (a.r.size >= 4 && b.r.size >= 4 && nr / (a.r.size + b.r.size - nr) >= 0.6) return true;
+    const n = comuni(a.t, b.t);
+    // stessa risposta esatta e la domanda più corta quasi tutta contenuta nell'altra (riformulazione più lunga)
+    if (a.r.size && nr === a.r.size && nr === b.r.size && n >= 0.6 * Math.min(a.t.size, b.t.size)) return true;
+    return n / (a.t.size + b.t.size - n) >= SOGLIA_QUASI;
+  }
   function pagineCitate(q: DomAI): number[] {
     const out = new Set<number>(), s = [q.fonte, q.sourceRef, q.spiegazione].map(testo).join(' '), re = /(?:pagina|p\.?)[\s:]*(\d+)/gi;
     let m: RegExpExecArray | null; while ((m = re.exec(s))) out.add(Number(m[1]));
@@ -41,13 +67,13 @@ const CodaQuizQualita = (() => {
     q.spiegazione = sp ? (sp.includes('[[') ? sp.replace(/\[\[[^\]]+\]\]/g, citazione) : sp + ' ' + citazione) : citazione;
     return q;
   }
-  function motivi(q: DomAI, pagine: PaginaSorgenteQuiz[], firme: Set<string>, ids: Set<string>): { motivi: string[]; pagine: number[] } {
+  function motivi(q: DomAI, pagine: PaginaSorgenteQuiz[], firme: Set<string>, ids: Set<string>, simili: Radici[] = []): { motivi: string[]; pagine: number[] } {
     const id = testo(q.id) || '(senza id)', out: string[] = [], v = Validatore.valida([q]);
     for (const x of v.bloccanti.get(id) || []) out.push('Formato: ' + x);
     // Nella coda a quantità libera il bias di lunghezza si decide sull'insieme, non boccia da solo una domanda.
     for (const p of v.qualita.filter(p => p.sev === 'err' && p.msg !== 'la risposta corretta è marcatamente più lunga dei distrattori')) out.push('Didattica: ' + p.msg);
-    const f = firma(q);
-    if (!f || firme.has(f)) out.push('Deduplica: domanda uguale o quasi uguale a una già presente');
+    const f = firma(q), r = radici(q);
+    if (!f || firme.has(f) || simili.some(s => quasiUguale(r, s))) out.push('Deduplica: domanda uguale o quasi uguale a una già presente');
     if (ids.has(id)) out.push('Deduplica: ID già presente');
     const cit = pagineCitate(q), disponibili = new Map(pagine.map(p => [p.n, p.testo])), valide = cit.filter(n => disponibili.has(n));
     if (!valide.length) out.push('Fonte: manca una pagina presente nel micro-batch');
@@ -60,13 +86,14 @@ const CodaQuizQualita = (() => {
   }
   function validaDomande(qs: DomAI[], pagine: PaginaSorgenteQuiz[], esistenti: DomAI[] = [], tentativi = 0,riallinea=true): EsitoValidazioneDomandaQuiz[] {
     const firme = new Set(esistenti.map(firma).filter(Boolean)), ids = new Set(esistenti.map(q => testo(q.id)).filter(Boolean)), out: EsitoValidazioneDomandaQuiz[] = [];
+    const simili = esistenti.map(radici);
     for (const q0 of qs) {
       const base: DomAI = { sottoStep: '', categoria: 'prioritaria', tipoItem: '', coppiaGemellaId: '', ...q0 };
       const riparata = (Validatore.ripara([base]).qs[0] || base) as DomAI, q = riallinea?allineaFonteLocale(riparata, pagine):riparata;
-      const id = testo(q.id) || 'senza-id-' + (out.length + 1), r = motivi(q, pagine, firme, ids);
+      const id = testo(q.id) || 'senza-id-' + (out.length + 1), r = motivi(q, pagine, firme, ids, simili);
       const stato: EsitoValidazioneDomandaQuiz['stato'] = r.motivi.length ? (tentativi >= 3 ? 'da_rivedere' : 'da_correggere') : 'pronta';
       out.push({ id, domanda: q, stato, tentativi, motivi: r.motivi, pagine: r.pagine.length ? r.pagine : pagine.map(p => p.n) });
-      firme.add(firma(q)); ids.add(id);
+      firme.add(firma(q)); ids.add(id); simili.push(radici(q));
     }
     return out;
   }

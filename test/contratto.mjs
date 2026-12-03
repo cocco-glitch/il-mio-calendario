@@ -133,6 +133,26 @@ t('validazione per domanda: formato, fonte e didattica producono pronta; il dupl
   const a = CQQ.validaDomande([prontaQ()], PAG_Q), b = CQQ.validaDomande([{ ...prontaQ('nuova'), domanda: '  QUALE componente forma il doppio strato della membrana cellulare?  ' }], PAG_Q, [prontaQ()]);
   vero(a[0].stato === 'pronta' && JSON.stringify(a[0].pagine) === '[7]', JSON.stringify(a[0].motivi)); eq(b[0].stato, 'da_correggere'); vero(b[0].motivi.some(x => /Deduplica/.test(x)), b[0].motivi.join('; '));
 });
+t('B2: domande quasi uguali (stessa domanda riformulata, stessa risposta) vanno in correzione; domande diverse sullo stesso brano no', () => {
+  const quasi = { ...prontaQ('q2'), domanda: 'Quale componente costituisce il doppio strato della membrana cellulare?' };
+  eq(CQQ.validaDomande([quasi], PAG_Q, [prontaQ()])[0].stato, 'da_correggere', 'riformulata');
+  const diversa = { ...prontaQ('q3'), domanda: 'Che funzione hanno le proteine di trasporto nella membrana?', opzioni: ['Trasporto selettivo', 'Riserva energetica', 'Sintesi del DNA', 'Sostegno rigido'],
+    spiegazione: 'Le proteine di trasporto regolano il passaggio selettivo attraverso la membrana. [[Fonte, p. 7]]' };
+  const e = CQQ.validaDomande([diversa], PAG_Q, [prontaQ()])[0];
+  vero(!e.motivi.some(x => /Deduplica/.test(x)), e.motivi.join('; '));
+  const es = (id, d, r) => ({ ...prontaQ(id), domanda: 'Qual è la media aritmetica dei valori ' + d + '?', opzioni: [r, '1', '2', '3'] });
+  vero(!CQQ.validaDomande([es('e2', '3, 5, 7', '5')], PAG_Q, [es('e1', '2, 4, 6', '4')])[0].motivi.some(x => /Deduplica/.test(x)), 'stesso esercizio con dati diversi');
+  const ad = (id, d, r) => ({ ...prontaQ(id), domanda: d, opzioni: [r, '1', '3', '42'] });
+  vero(!CQQ.validaDomande([ad('a2', 'Nella somma 40 + 2 = 42 quale addendo manca accanto a 2?', '40')], PAG_Q, [ad('a1', 'Nella somma 40 + 2 = 42 quale addendo manca accanto a 40?', '2')])[0].motivi.some(x => /Deduplica/.test(x)), 'stessi dati, risposte diverse');
+  const cv = (id, d, r) => ({ ...prontaQ(id), domanda: d, opzioni: [r, 'Per misurare la tendenza centrale', 'Per ordinare i dati', 'Per contare le osservazioni'] });
+  eq(CQQ.validaDomande([cv('c2', 'Per quale motivo il coefficiente di variazione è utile per l’analisi?', 'Permette di confrontare la variabilità di fenomeni espressi in unità di misura diverse')], PAG_Q,
+    [cv('c1', 'Perché si usa il coefficiente di variazione al posto dello scarto quadratico medio?', 'Per confrontare la variabilità di fenomeni espressi in unità di misura diverse')])[0].stato, 'da_correggere', 'stessa risposta articolata');
+  const me = (id, d) => ({ ...prontaQ(id), domanda: d, opzioni: ['La media aritmetica', 'La mediana', 'La moda', 'Il campo di variazione'] });
+  eq(CQQ.validaDomande([me('m2', 'Quale tra i seguenti indici di posizione risulta particolarmente sensibile alla presenza di valori estremi molto grandi o molto piccoli?')], PAG_Q,
+    [me('m1', 'Quale indice di posizione è fortemente sensibile ai valori estremi della distribuzione?')])[0].stato, 'da_correggere', 'stessa risposta breve, domanda allungata');
+  vero(!CQQ.validaDomande([me('m4', 'Quale indice si ottiene sommando i valori e dividendo per il loro numero?')], PAG_Q,
+    [me('m3', 'Quale indice di posizione è fortemente sensibile ai valori estremi della distribuzione?')])[0].motivi.some(x => /Deduplica/.test(x)), 'stessa risposta, fatto diverso');
+});
 t('percorso lettura: validazione locale non promuove la revisione scientifica né avvia correzioni inutili',()=>{
   const esiti=CQQ.validaDomande([prontaQ()],PAG_Q),prima=JSON.stringify(esiti);
   const stretti=CQQ.perStudio(esiti,true);eq(stretti[0].stato,'da_rivedere');eq(stretti[0].tentativi,0);
