@@ -125,10 +125,9 @@ const ComponiQuiz = (() => {
             return;
         const skDi = new Map(lista.map(d => [d.id, d.sk])), inizio = ripresa?.inizio || Date.now();
         const fineT = ripresa?.limite || (o.esame && o.minuti ? inizio + o.minuti * 60000 : undefined);
-        let ferma = null, tick = 0, salvata = false;
+        let tick = 0, salvata = false;
         await QuizApp.apri(t0.pk, t0.m, t0.micro, t0.s, () => lista, { occh: o.occh, titolo: o.titolo, immagini, modo: o.esame ? 'esame' : 'neuro', verifica: true,
             misto: { ...o, focus: Array.from(focus) }, limite: fineT, sessione: ripresa?.id, strumenti: ripresa?.strumenti || strumenti,
-            ferma: f => { ferma = f; },
             fine: r => {
                 clearInterval(tick);
                 const parti = dividi(r, skDi), annulli = [];
@@ -1490,7 +1489,7 @@ const StudiaOra = (() => {
             const t = Studio.trovaSotto(x.v.k);
             if (!t)
                 continue;
-            const data = Studio.dataVoce(x.v, x.g, x.p.id), motivo = data < g ? 'arretrato dal ' + data : 'previsto oggi dal piano';
+            const data = Studio.dataVoce(x.v, x.g, x.p.id), motivo = data < g ? 'arretrato dal ' + dataBreve(daYmd(data)) : 'previsto oggi dal piano';
             if (Freddo.possibile(x.v.k) && !Freddo.rec(x.v.k))
                 out.push({ id: 'freddo:' + x.v.k, livello: 5, ind: ord--, metodo: 'diagnostico', min: MIN, motivo: motivo + ' · prima di leggere',
                     voce: { tipo: 'freddo', titolo: '🧊 Prova a freddo ' + Studio.etichetta(x.v.k), sotto: 'Prima di leggere: d\'istinto, non conta', min: MIN, k: x.v.k } });

@@ -1,0 +1,217 @@
+"use strict";
+const BibliotecaPagina = (() => {
+    const S = { vista: 'tutti', cerca: '', libro: '', tab: 'panoramica', scelti: new Set(), file: new Set(),
+        msg: null };
+    let radice = null;
+    const norm = (s) => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const locale = (p) => !!p.id && p.id.startsWith('locale-');
+    const attivi = () => Biblioteca.libri().filter(l => !l.deleted && (l.pdf || []).length > 0);
+    const cartellaDi = (l) => String(l.cartella || '').trim() || nomeMateria(l.materia);
+    const pagine = (l) => l.pdf.reduce((s, p) => s + (p.pagine || 0), 0);
+    const plur = (n, uno, piu) => n + ' ' + (n === 1 ? uno : piu);
+    function dove(l) {
+        const loc = l.pdf.some(locale), drv = l.pdf.some(p => p.id && !locale(p));
+        return loc && drv ? 'Su questo dispositivo + Drive' : loc ? 'Su questo dispositivo' : drv ? 'Su Drive' : 'Solo metadati';
+    }
+    const sotto = (l) => [plur(l.pdf.length, 'PDF', 'PDF'), pagine(l) ? pagine(l) + ' pagine' : '', dove(l)].filter(Boolean).join(' · ');
+    const conCestino = () => Biblioteca.libri().filter(l => !l.deleted && (l.pdfCestino || []).length > 0);
+    const vecchi = () => Array.from(Stato.rec.values()).filter(r => r.type === 'libro' && r.deleted);
+    const TIPI = { pacchetto: 'Piano', qcreato: 'Quiz', carta: 'Flashcard', mazzo: 'Mazzo', appunto: 'Appunto', esame: 'Esame' };
+    function voci() {
+        const a = attivi(), cart = Array.from(new Set(a.map(cartellaDi))).sort((x, y) => x.localeCompare(y, 'it'));
+        const n = conCestino().reduce((s, l) => s + l.pdfCestino.length, 0) + vecchi().length;
+        return [['tutti', 'Tutti i materiali', a.length], ['recenti', 'Recenti', null], ['preferiti', 'Preferiti', a.filter(l => l.preferito).length],
+            ['dispositivo', 'Su questo dispositivo', a.filter(l => l.pdf.some(locale)).length], ['drive', 'Su Drive', a.filter(l => l.pdf.some(p => p.id && !locale(p))).length],
+            ...(cart.length ? ['Cartelle'] : []), ...cart.map(c => ['c:' + c, c, a.filter(l => cartellaDi(l) === c).length]),
+            ['cestino', 'Nel cestino', n]];
+    }
+    const titoloVista = () => { const v = voci().find(x => typeof x !== 'string' && x[0] === S.vista); return v ? v[1] : 'Tutti i materiali'; };
+    function filtra() {
+        const v = S.vista, parole = norm(S.cerca).split(/\s+/).filter(Boolean);
+        let ls = attivi().filter(l => parole.every(w => norm([l.nome, cartellaDi(l), nomeMateria(l.materia), l.materia, ...l.pdf.map(p => p.nome)].join(' ')).includes(w)));
+        if (v === 'preferiti')
+            ls = ls.filter(l => l.preferito);
+        else if (v === 'dispositivo')
+            ls = ls.filter(l => l.pdf.some(locale));
+        else if (v === 'drive')
+            ls = ls.filter(l => l.pdf.some(p => p.id && !locale(p)));
+        else if (v.startsWith('c:'))
+            ls = ls.filter(l => cartellaDi(l) === v.slice(2));
+        if (v === 'recenti')
+            return ls.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 12);
+        return ls.sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+    }
+    const ridisegna = () => { if (radice && radice.isConnected)
+        disegna(); };
+    const avvisa = (t, annulla) => { S.msg = { t, annulla }; ridisegna(); };
+    async function cestina(perLibro, descr) {
+        for (const [lid, ids] of perLibro) {
+            const l = Stato.prendi(lid);
+            if (l)
+                await Stato.salva(BibliotecaUI.cestinaPdf(l, ids, Date.now()));
+        }
+        avvisa(descr + ' nel cestino. Si possono ripristinare; i file su Drive non si toccano.', async () => {
+            for (const [lid, ids] of perLibro) {
+                let l = Stato.prendi(lid);
+                if (!l)
+                    continue;
+                ids.forEach(id => { l = BibliotecaUI.ripristinaPdf(l, id); });
+                await Stato.salva(l);
+            }
+            avvisa('Ripristinati.');
+        });
+    }
+    async function cestinaLibri() {
+        const m = new Map();
+        let n = 0;
+        for (const id of S.scelti) {
+            const l = Stato.prendi(id);
+            if (l) {
+                const f = l.pdf.filter(p => p.id).map(p => p.id);
+                n += f.length;
+                m.set(id, new Set(f));
+            }
+        }
+        S.scelti.clear();
+        await cestina(m, plur(m.size, 'libro', 'libri') + ' (' + plur(n, 'PDF', 'PDF') + ')');
+    }
+    async function spostaLibri() {
+        const ids = Array.from(S.scelti), dove = await chiedi('Cartella per ' + plur(ids.length, 'libro', 'libri'), [{ testo: 'Sposta', valore: '' }], 'Vuoto = cartella della materia.', S.vista.startsWith('c:') ? S.vista.slice(2) : '');
+        if (dove === null)
+            return;
+        for (const id of ids) {
+            const l = Stato.prendi(id);
+            if (!l)
+                continue;
+            const n = { ...l };
+            if (dove.trim())
+                n.cartella = dove.trim();
+            else
+                delete n.cartella;
+            await Stato.salva(n);
+        }
+        S.scelti.clear();
+        avvisa(plur(ids.length, 'libro spostato', 'libri spostati') + (dove.trim() ? ' in «' + dove.trim() + '»' : ' nella cartella della materia') + '.');
+    }
+    const btn = (t, fn, eti) => h('button.btn.neutro', { type: 'button', 'aria-label': eti || null, onclick: () => { Promise.resolve(fn()).catch((e) => avvisa('Errore: ' + (e && e.message || e))); } }, t);
+    function aggiungi() {
+        const mats = Array.from(new Set([...Stato.tutti('materia').map(m => m.codice), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m))])).filter(Boolean);
+        const mat = selettore(mats.map(c => [c, nomeMateria(c)]), mats[0] || '');
+        mat.setAttribute('aria-label', 'Materia dei PDF aggiunti');
+        const cart = h('input', { type: 'text', placeholder: 'Cartella (facoltativa)', 'aria-label': 'Cartella', value: S.vista.startsWith('c:') ? S.vista.slice(2) : '' });
+        const stato = h('div.tenue.piccolo', { 'aria-live': 'polite' }, mats.length ? 'I PDF restano sul dispositivo o su Drive.' : 'Prima aggiungi una materia in Studio.');
+        const fatto = (a, da) => { const n = a.ids.length - a.note.length; stato.textContent = [n ? plur(n, 'PDF aggiunto', 'PDF aggiunti') + ' ' + da + '.' : '', ...a.note.map(x => x + '.')].filter(Boolean).join(' '); };
+        const prova = (f) => f().catch((e) => { stato.textContent = 'Errore: ' + (e && e.message || e); });
+        const file = h('input', { type: 'file', accept: 'application/pdf', multiple: true, hidden: true, onchange: () => prova(async () => {
+                const fs = Array.from(file.files || []);
+                file.value = '';
+                if (!fs.length || !mat.value)
+                    return;
+                stato.textContent = 'Leggo ' + plur(fs.length, 'PDF', 'PDF') + '…';
+                fatto(await BibliotecaUI.daDispositivo(fs, mat.value, cart.value.trim()), 'dal dispositivo');
+            }) });
+        foglio({ titolo: 'Aggiungi materiali', etichettaSalva: 'Fatto', salva: () => undefined,
+            corpo: h('div.modulo', null, h('div.gruppo', null, riga('Materia', mat), riga('Cartella', cart)), h('div.bottoni', null, file, h('button.btn', { type: 'button', disabled: !mats.length, onclick: () => file.click() }, '📱 Dal dispositivo'), h('button.btn.neutro', { type: 'button', disabled: !mats.length, onclick: () => prova(async () => fatto(await BibliotecaUI.daDrive(mat.value, cart.value.trim()), 'da Drive')) }, '☁️ Da Drive')), stato) });
+    }
+    function rigaLibro(l) {
+        const c = h('input', { type: 'checkbox', 'aria-label': 'Seleziona il libro ' + l.nome, checked: S.scelti.has(l.id),
+            onchange: () => { if (c.checked)
+                S.scelti.add(l.id);
+            else
+                S.scelti.delete(l.id); ridisegna(); } });
+        return h('div.bib-riga' + (S.libro === l.id ? '.attivo' : ''), null, c, h('button.bib-apri', { type: 'button', onclick: () => { S.libro = l.id; S.tab = 'panoramica'; S.file.clear(); S.msg = null; ridisegna(); } }, h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'), h('span.bib-testo', null, h('span.bib-tit', null, (l.preferito ? '★ ' : '') + l.nome), h('span.bib-sotto', null, cartellaDi(l) + ' · ' + sotto(l)))));
+    }
+    const scegli = (k) => { S.vista = k; S.libro = ''; S.scelti.clear(); S.msg = null; ridisegna(); };
+    function menuViste() {
+        const b = tendina(titoloVista() + ' ▾', () => voci().filter(v => typeof v !== 'string').map(v => {
+            const [k, t, n] = v;
+            return { testo: (k.startsWith('c:') ? '📁 ' : '') + t + (n != null ? ' · ' + n : ''), attiva: S.vista === k, azione: () => scegli(k) };
+        }), 'Vista: ' + titoloVista() + '. Cambia vista');
+        b.classList.add('bv-viste');
+        return b;
+    }
+    function centro() {
+        if (S.vista === 'cestino')
+            return cestino();
+        const ls = filtra(), n = S.scelti.size;
+        const sel = n ? h('div.bib-sel', { role: 'region', 'aria-label': 'Libri selezionati' }, h('b', null, plur(n, 'libro selezionato', 'libri selezionati')), btn('📁 Sposta ' + plur(n, 'libro', 'libri'), spostaLibri), btn('🗑 Nel cestino', cestinaLibri, 'Metti nel cestino ' + plur(n, 'libro', 'libri')), btn('Deseleziona', () => { S.scelti.clear(); ridisegna(); })) : null;
+        return h('section.bib-centro', { 'aria-label': titoloVista() }, h('div.bib-intesta', null, pilotaOn() ? h('h2', null, menuViste()) : h('h2', null, titoloVista()), h('span.tenue.piccolo', null, plur(ls.length, 'libro', 'libri'))), ls.length ? h('div.bib-lista', null, ls.map(rigaLibro)) : h('div.vuoto', null, S.cerca ? 'Nessun materiale trovato per «' + S.cerca + '».' : attivi().length ? 'Nessun libro in questa vista.' : 'Biblioteca vuota: tocca «＋ Aggiungi» per i PDF dal dispositivo o da Drive.'), sel);
+    }
+    function cestino() {
+        const v = vecchi(), cl = conCestino();
+        const elimina = (l, p) => BibliotecaUI.eliminaPerSempre(l, p, t => { S.msg = { t }; }).then(() => ridisegna());
+        return h('section.bib-centro', { 'aria-label': 'Nel cestino' }, h('div.bib-intesta', null, h('h2', null, 'Nel cestino')), h('p.tenue.piccolo', null, 'Ripristina rimette il file nel suo libro. «Elimina per sempre» è bloccato finché il file serve a un passo, a un piano o a un quiz.'), !v.length && !cl.length ? h('div.vuoto', null, 'Il cestino è vuoto.') : null, v.map(l => h('div.bib-file', null, h('span.bib-testo', null, h('span.bib-tit', null, '📚 ' + l.nome), h('span.bib-sotto', null, 'Libro intero')), btn('Ripristina', async () => { const n = { ...l }; delete n.deleted; await Stato.salva(n); }, 'Ripristina il libro ' + l.nome))), cl.map(l => h('div.bib-gruppo-file', null, h('div.bib-intesta', null, h('b', null, l.nome), l.pdfCestino.length > 1 ? btn('Ripristina tutto', async () => { let x = l; for (const p of l.pdfCestino)
+            x = BibliotecaUI.ripristinaPdf(x, p.id); await Stato.salva(x); }, 'Ripristina tutto ' + l.nome) : null), l.pdfCestino.map(p => h('div.bib-file', null, h('span.bib-testo', null, h('span.bib-tit', null, '📄 ' + p.nome), h('span.bib-sotto', null, 'Nel cestino dal ' + new Date(p.via).toLocaleDateString('it-IT') + ' · ' + (locale(p) ? 'su questo dispositivo' : 'su Drive'))), btn('Ripristina', () => Stato.salva(BibliotecaUI.ripristinaPdf(l, p.id)), 'Ripristina ' + p.nome), btn('Elimina per sempre', () => elimina(l, p), 'Elimina per sempre ' + p.nome))))));
+    }
+    function usi(l) {
+        const passi = Array.from(new Set([...Object.keys(l.risoluzioniStudio || {}), ...Object.keys(l.lettureStudio || {})])), el = new Map();
+        for (const p of [...l.pdf, ...(l.pdfCestino || [])])
+            if (p.id)
+                BibliotecaUI.citatoDa(p.id).forEach(r => el.set(r.id, r));
+        return { passi, elementi: Array.from(el.values()) };
+    }
+    const etichettaPasso = (k) => { try {
+        return Studio.etichetta(k);
+    }
+    catch (_) {
+        return k;
+    } };
+    const scheda = (t, ...c) => h('div.bib-scheda', null, h('b', null, t), ...c);
+    function panoramica(l) {
+        const u = usi(l), prec = l.pdf.reduce((s, p) => s + (p.precedenti || []).length, 0);
+        return h('div.bib-schede', null, scheda('Identità', h('span', null, l.nome), h('span.bib-sotto', null, nomeMateria(l.materia) + ' · cartella «' + cartellaDi(l) + '»'), h('code.bib-sotto', null, l.id)), scheda('Disponibilità', h('span', null, dove(l)), h('span.bib-sotto', null, plur(l.pdf.filter(locale).length, 'file', 'file') + ' sul dispositivo · ' + plur(l.pdf.filter(p => !locale(p)).length, 'file', 'file') + ' su Drive')), scheda('Versione', ...l.pdf.map(p => h('span.bib-sotto', null, p.nome + ': ' + (locale(p) ? 'impronta ' + (p.versione || '').slice(0, 8) : p.driveModificato ? 'Drive del ' + new Date(p.driveModificato).toLocaleDateString('it-IT') : 'Drive'))), prec ? h('span.bib-sotto', null, plur(prec, 'versione precedente conservata', 'versioni precedenti conservate')) : null), scheda('Usato da', h('span', null, u.passi.length || u.elementi.length ? [u.passi.length ? plur(u.passi.length, 'passo', 'passi') + ' del percorso' : '', u.elementi.length ? plur(u.elementi.length, 'elemento salvato', 'elementi salvati') : ''].filter(Boolean).join(' · ') : 'Ancora nessuno strumento'), u.passi.length || u.elementi.length ? h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'collegamenti'; ridisegna(); } }, 'Vedi i collegamenti') : null));
+    }
+    function fileParti(l) {
+        const n = Array.from(S.file).filter(id => l.pdf.some(p => p.id === id)).length;
+        return h('div.bib-lista', null, h('p.tenue.piccolo', null, 'Qui le azioni valgono per i singoli file: gli altri PDF del libro restano dove sono.'), l.pdf.map((p, i) => {
+            const c = h('input', { type: 'checkbox', 'aria-label': 'PDF ' + p.nome, disabled: !p.id, checked: !!p.id && S.file.has(p.id),
+                onchange: () => { if (c.checked)
+                    S.file.add(p.id);
+                else
+                    S.file.delete(p.id); ridisegna(); } });
+            const stato = h('span.bib-sotto', null, [p.pagine ? p.pagine + ' pagine' : '', p.segmentoDa ? 'parte ' + (i + 1) + ' dal p. ' + p.segmentoDa : '', locale(p) ? 'Su questo dispositivo · impronta ' + (p.versione || '').slice(0, 8) : 'Su Drive', (p.precedenti || []).length ? plur(p.precedenti.length, 'versione precedente', 'versioni precedenti') : ''].filter(Boolean).join(' · '));
+            if (locale(p))
+                void PdfCache.presente(p.id + '@' + p.versione).then(ok => { if (!ok)
+                    stato.textContent += ' · ⚠ non più in cache: aggiungilo di nuovo'; });
+            return h('label.bib-file', null, c, h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'), h('span.bib-testo', null, h('span.bib-tit', null, p.nome), stato));
+        }), n ? h('div.bib-sel', { role: 'region', 'aria-label': 'File selezionati' }, h('b', null, plur(n, 'file selezionato', 'file selezionati')), btn('🗑 Nel cestino', async () => { const ids = new Set(Array.from(S.file).filter(id => l.pdf.some(p => p.id === id))); S.file.clear(); await cestina(new Map([[l.id, ids]]), plur(ids.size, 'file', 'file') + ' di «' + l.nome + '»'); }, 'Metti nel cestino ' + plur(n, 'file', 'file'))) : null, (l.pdfCestino || []).length ? h('p.tenue.piccolo', null, plur(l.pdfCestino.length, 'file di questo libro è', 'file di questo libro sono') + ' nel cestino.', ' ', h('button.btn-testo', { type: 'button', onclick: () => { S.vista = 'cestino'; S.libro = ''; ridisegna(); } }, 'Apri il cestino')) : null);
+    }
+    function indice(l) {
+        const v = l.indice || [], fonti = { auto: 'calcolata in automatico', mano: 'scritta a mano', indice: 'dall’indice del libro', nessuna: 'nessuna' };
+        return h('div.bib-lista', null, h('p.tenue.piccolo', null, 'Mappa delle pagine: ' + (l.mappa ? fonti[l.fonte] || l.fonte : 'non ancora calcolata (si crea al primo piano o percorso di studio)') + (l.ancore && l.ancore.length ? ' · ' + plur(l.ancore.length, 'pagina di riferimento', 'pagine di riferimento') : '') + '.'), v.length ? h('ol.bib-indice', null, v.slice(0, 80).map(x => h('li', null, h('span', null, x.capitolo), h('span.tenue', null, 'p. ' + x.pagina)))) : h('div.vuoto', null, 'Indice non ancora letto: si legge quando il libro serve a un piano.'), v.length > 80 ? h('p.tenue.piccolo', null, 'Altre ' + (v.length - 80) + ' voci.') : null);
+    }
+    function collegamenti(l) {
+        const u = usi(l);
+        return h('div.bib-lista', null, h('h3', null, 'Passi del percorso di studio'), u.passi.length ? h('ul', null, u.passi.map(k => h('li', null, etichettaPasso(k)))) : h('p.tenue.piccolo', null, 'Nessun passo usa ancora questo libro.'), h('h3', null, 'Elementi salvati'), u.elementi.length ? h('ul', null, u.elementi.map(r => h('li', null, (TIPI[r.type] || 'Elemento') + ' · ' + String(r.titolo || r.nome || r.id)))) : h('p.tenue.piccolo', null, 'Nessun piano, quiz o appunto cita i suoi file.'));
+    }
+    function dettaglio(l) {
+        const tabs = [['panoramica', 'Panoramica'], ['file', pilotaOn() ? 'File' : 'File e parti'], ['indice', 'Indice'], ['collegamenti', pilotaOn() ? 'Usato da' : 'Collegamenti']];
+        return h('section.bib-dettaglio', { 'aria-label': 'Dettaglio di ' + l.nome }, h('button.btn-testo.bib-indietro', { type: 'button', onclick: () => { S.libro = ''; ridisegna(); } }, '← ' + titoloVista()), h('div.bib-testa', null, h('span.bib-badge', null, 'Libro'), h('div', null, h('h2', null, l.nome), h('span.bib-sotto', null, [nomeMateria(l.materia), plur(l.pdf.length, 'file', 'file'), pagine(l) ? pagine(l) + ' pagine' : ''].filter(Boolean).join(' · '))), h('button.btn-ico', { type: 'button', 'aria-label': l.preferito ? 'Togli dai preferiti' : 'Aggiungi ai preferiti', 'aria-pressed': String(!!l.preferito), onclick: () => void Stato.salva({ ...l, preferito: !l.preferito }) }, l.preferito ? '★' : '☆')), h('div.segmenti' + (pilotaOn() ? '' : '.scorre'), { role: 'tablist', 'aria-label': 'Sezioni del libro' }, tabs.map(([k, t]) => h('button' + (S.tab === k ? '.attivo' : ''), { type: 'button', role: 'tab', 'aria-selected': String(S.tab === k), onclick: () => { S.tab = k; ridisegna(); } }, t))), S.tab === 'file' ? fileParti(l) : S.tab === 'indice' ? indice(l) : S.tab === 'collegamenti' ? collegamenti(l) : panoramica(l));
+    }
+    function disegna() {
+        const el = radice, l = S.libro ? Stato.prendi(S.libro) : undefined;
+        if (l && (l.deleted || !l.pdf.length))
+            S.libro = '';
+        for (const id of Array.from(S.scelti))
+            if (!attivi().some(x => x.id === id))
+                S.scelti.delete(id);
+        svuota(el);
+        el.classList.add('bib');
+        el.classList.toggle('con-dettaglio', !!S.libro);
+        const pil = pilotaOn();
+        el.classList.toggle('bv', pil);
+        const lati = pil ? '' : h('nav.bib-lati', { 'aria-label': 'Viste della Biblioteca' }, voci().map(v => typeof v === 'string' ? h('div.bib-gruppo', null, v)
+            : h('button.bib-voce' + (S.vista === v[0] ? '.attivo' : ''), { type: 'button', 'aria-current': S.vista === v[0] ? 'page' : null, onclick: () => scegli(v[0]) }, h('span', null, v[1]), v[2] != null ? h('span.bib-n', null, String(v[2])) : null)));
+        const cerca = h('input.bib-cerca', { type: 'search', value: S.cerca, placeholder: 'Cerca titolo, materia, cartella o file', 'aria-label': 'Cerca nella Biblioteca',
+            oninput: () => { S.cerca = cerca.value; const c = el.querySelector('.bib-centro'); if (c)
+                c.replaceWith(centro()); } });
+        const msg = S.msg ? h('div.bib-msg', { role: 'status' }, h('span', null, S.msg.t), S.msg.annulla ? btn('↶ Annulla', S.msg.annulla) : null, h('button.btn-testo', { type: 'button', 'aria-label': 'Chiudi il messaggio', onclick: () => { S.msg = null; ridisegna(); } }, '✕')) : null;
+        const libro = S.libro ? Stato.prendi(S.libro) : undefined;
+        const d = libro ? dettaglio(libro) : null;
+        if (d && msg)
+            d.insertBefore(msg, d.children[1]);
+        el.append(lati, h('div.bib-colonna', null, h('div.bib-barra', null, cerca, h('button.btn', { type: 'button', onclick: aggiungi }, '＋ Aggiungi')), d ? null : msg, centro()), d || '');
+    }
+    function monta(el) { radice = el; disegna(); }
+    return { monta, filtra, stato: S };
+})();

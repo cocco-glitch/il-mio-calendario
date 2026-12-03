@@ -151,6 +151,10 @@ const JsonAI = (() => {
     } }
     return { pulisci, riparaLatex, parseSicuro: parseJsonSicuro, riparaJson, parseTollerante, recuperaArrayParziale, leggi, leggiFile };
 })();
+const REGOLA_ARGOMENTO = 'Le domande riguardano l\'ARGOMENTO e devono stare in piedi da sole, come in un esame vero: MAI «secondo il testo», «nel testo», «il brano», «l\'autore», «la fonte», «il documento», «il passo citato». La fonte serve solo a garantire che la risposta sia corretta e si cita nella correzione.';
+const RIF_TESTO_PRE = /(?:secondo|in base|stando|come (?:dice|afferma|indica|riporta|(?:è |viene )?(?:descritto|spiegato|detto|indicato|riportato)))\s+(?:(?:il|la|lo|al|alla|allo|nel|nella|dal|dalla)\s+|(?:l|all|nell|dall)['’]\s*)?(?:testo|brano|autore|fonte|documento|passo|paragrafo|capitolo|manuale|libro|materiale)(?:\s+(?:citat|fornit|propost|riportat|indicat)[oa]|\s+di riferimento)?/.source;
+const RIF_TESTO_INIZIO = new RegExp('^\\s*' + RIF_TESTO_PRE + '\\s*[,:]\\s*', 'i');
+const RIF_TESTO = new RegExp('(?:^|[^\\p{L}])(?:' + RIF_TESTO_PRE + '|(?:il|nel|dal|del) (?:testo|brano|passo) (?:citat|fornit|propost|riportat)o|(?:il|nel|dal|del) testo di riferimento)(?![\\p{L}])', 'iu');
 
 function h(tag, attrs, ...figli) {
     const parti = tag.split('.');
@@ -828,6 +832,7 @@ function icona(nome, dim = 22) {
 }
 function foglio(opz) {
     let chiuso = false;
+    Tocco.suono('nav');
     const chiudi = () => { if (chiuso)
         return; chiuso = true; sfondo.remove(); document.removeEventListener('keydown', tasto); if (opz.allaChiusura)
         opz.allaChiusura(); };
@@ -842,7 +847,7 @@ function foglio(opz) {
     document.addEventListener('keydown', tasto);
     return { chiudi };
 }
-function chiedi(titolo, scelte, testo) {
+function chiedi(titolo, scelte, testo, campo) {
     return new Promise(ok => {
         const prima = document.activeElement;
         let finito = false;
@@ -863,8 +868,10 @@ function chiedi(titolo, scelte, testo) {
                 prima.focus();
         };
         const idT = 'dlg-' + Math.random().toString(36).slice(2, 8);
+        const inp = campo == null ? null : h('input', { type: 'text', value: campo, onkeydown: (e) => { if (e.key === 'Enter')
+                fine(inp.value); } });
         const d = h('dialog.dialogo-sfondo', { 'aria-labelledby': idT, onclick: (e) => { if (e.target === d)
-                fine(null); } }, h('div.dialogo', { role: 'document' }, h('div.dialogo-titolo', { id: idT }, titolo), testo ? h('div.dialogo-testo', null, testo) : null, scelte.map(s => h('button.btn' + (s.pericolo ? '.pericolo' : ''), { type: 'button', onclick: () => fine(s.valore) }, s.testo)), h('button.btn.neutro', { type: 'button', onclick: () => fine(null) }, 'Annulla')));
+                fine(null); } }, h('div.dialogo', { role: 'document' }, h('div.dialogo-titolo', { id: idT }, titolo), testo ? h('div.dialogo-testo', null, testo) : null, inp, scelte.map(s => h('button.btn' + (s.pericolo ? '.pericolo' : ''), { type: 'button', onclick: () => fine(inp ? inp.value : s.valore) }, s.testo)), h('button.btn.neutro', { type: 'button', onclick: () => fine(null) }, 'Annulla')));
         d.addEventListener('cancel', e => { e.preventDefault(); fine(null); });
         document.body.appendChild(d);
         try {
@@ -874,7 +881,7 @@ function chiedi(titolo, scelte, testo) {
             console.warn('chiedi: showModal non disponibile', e);
             d.setAttribute('open', '');
         }
-        const primo = d.querySelector('.dialogo button');
+        const primo = inp || d.querySelector('.dialogo button');
         if (primo)
             primo.focus();
     });
@@ -1192,6 +1199,11 @@ const Tocco = (() => {
         }
         catch (_) { }
     }
+    const conSuoni = (fn) => typeof Suoni !== 'undefined' ? fn() : caricaChunk('suoni.js', () => typeof Suoni !== 'undefined').then(fn, () => { });
+    function suono(cat) {
+        if (attivo())
+            conSuoni(() => Suoni.suona(cat));
+    }
     const TOCCABILI = 'button, a[href], .chip, select, summary, label.interruttore, input[type=checkbox], input[type=radio], [role=button], [role=tab]';
     function attiva() {
         document.addEventListener('pointerdown', e => {
@@ -1234,7 +1246,7 @@ const Tocco = (() => {
             requestAnimationFrame(passo);
         });
     }
-    return { clic, attiva, conta };
+    return { clic, attiva, conta, suono, attivo, conSuoni, contesto: prepara };
 })();
 
 const PROMEMORIA_OPZ = [
@@ -1554,8 +1566,6 @@ function apriNuovo(giorno) {
 }
 
 const G_CLIENT_ID = '1032464441107-ccv99btse1o2497kckfia1ps074n1h0c.apps.googleusercontent.com';
-const G_API_KEY = 'AIzaSyD3-PbIu4U4jmAIru6C8wwGIboFcGKY4tk';
-const G_APP_ID = '1032464441107';
 const G_SCOPE = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly openid email';
 const HASH_PROPRIETARIO = 'aa6b55d11a786b1b08a4606d7b72587a231c199a5f5ef22f1dc231635fca545e';
 const HASH_AMMESSI = [HASH_PROPRIETARIO, 'fce4085ef1d95714e8c92ca2a8fe1ec0080ebcdb6538af6c4fac8e0d06138a1d'];
@@ -2019,42 +2029,12 @@ const Drive = (() => {
         const id = await carica(file.name, parent || idCartella('allegati'), file, file.type || 'application/octet-stream');
         return { id: uid(), nome: file.name, driveId: id, mime: file.type, url: 'https://drive.google.com/file/d/' + id + '/view' };
     }
-    async function scegliConPicker(opz = {}) {
-        const t = await tokenValido(true);
-        if (!t)
-            throw new Error('Accedi a Google prima.');
-        await script('https://apis.google.com/js/api.js');
-        await new Promise(ok => gapi.load('picker', () => ok()));
-        return new Promise(ok => {
-            const vista = new google.picker.DocsView(opz.cartelle ? google.picker.ViewId.FOLDERS : google.picker.ViewId.DOCS)
-                .setIncludeFolders(true).setParent('root');
-            if (opz.cartelle)
-                vista.setSelectFolderEnabled(true).setMimeTypes('application/vnd.google-apps.folder');
-            if (opz.mime)
-                vista.setMimeTypes(opz.mime);
-            let b = new google.picker.PickerBuilder()
-                .setOAuthToken(t).setDeveloperKey(G_API_KEY).setAppId(G_APP_ID)
-                .setLocale('it').setTitle(opz.cartelle ? 'Scegli una cartella' : 'Scegli un file')
-                .addView(vista)
-                .setCallback((d) => {
-                if (d.action === google.picker.Action.PICKED)
-                    ok((d.docs || []).map((x) => ({ id: x.id, name: x.name, mimeType: x.mimeType, url: x.url })));
-                else if (d.action === google.picker.Action.CANCEL)
-                    ok([]);
-            });
-            if (opz.multi)
-                b = b.enableFeature(google.picker.Feature.MULTISELECT_ENABLED);
-            if (!opz.cartelle)
-                b = b.enableFeature(google.picker.Feature.NAV_HIDDEN);
-            b.build().setVisible(true);
-        });
-    }
     window.addEventListener('online', () => { if (stato.email)
         sincronizza(false); });
     return {
         stato, ascolta(f) { ascoltatori.push(f); },
         sincronizza, programma, login, logout, precarica, ampliaPermessi,
-        caricaAllegato, scegliConPicker, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, tokenValido,
+        caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, tokenValido,
         elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api,
         get collegato() { return !!stato.email; },
         eProprietario() { return stato.email ? hashEmail(stato.email) === HASH_PROPRIETARIO : (['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:'); },
@@ -2131,11 +2111,10 @@ function scegliFileDrive(opz = {}) {
     });
 }
 
-const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.app.created';
 const GCAL_SCOPE_LETTURA = 'https://www.googleapis.com/auth/calendar.events.readonly';
 const GCAL_NOME = 'Il mio calendario – app';
 const GCal = (() => {
-    let inCorso = false, timer = 0;
+    let timer = 0;
     const LSK = 'imc-gcal-inviati';
     const inviati = () => { try {
         return JSON.parse(localStorage.getItem(LSK) || '{}');
@@ -2258,7 +2237,6 @@ const GCal = (() => {
     async function allineaOra(tutto) {
         if (!attivo() || !navigator.onLine)
             return 0;
-        inCorso = true;
         try {
             const cal = encodeURIComponent(await calendario()), giaInviati = tutto ? {} : inviati(), nuovi = { ...giaInviati };
             let n = 0;
@@ -2358,9 +2336,7 @@ const GCal = (() => {
             salvaInviati(nuovi);
             return n;
         }
-        finally {
-            inCorso = false;
-        }
+        finally { }
     }
     const gcalMirrorCalendarId = () => imp().gcalId || '';
     async function occupatoPrimary(da, a) {
@@ -2867,7 +2843,7 @@ const Privacy = (() => {
     function sezione() {
         const mio = idDispositivo();
         const lista = Stato.tutti('dispositivo').sort((a, b) => b.ultimo < a.ultimo ? -1 : 1);
-        return scheda('Dispositivi riconosciuti', h('div.tenue.piccolo', null, 'Solo i dispositivi in cui hai fatto l\'accesso con il tuo account Google vedono i tuoi dati. Se ne scolleghi uno, alla prossima apertura cancellerà i dati e uscirà dall\'account.'), ...lista.map(d => h('div.cq-fonte', null, h('span', null, d.id === mio ? '📍' : d.revocato ? '⛔' : '📱'), h('span', null, h('b', null, d.nome + (d.id === mio ? ' (questo)' : '')), h('span.tenue.piccolo', null, ' · ultimo accesso ' + new Date(d.ultimo).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (d.revocato ? ' · scollegato' : '')), d.id !== mio && !d.revocato ? h('div', null, h('button.btn-testo', { onclick: async () => { if (await chiedi('Scollegare «' + d.nome + '»?', [{ testo: 'Scollega', valore: 'si', pericolo: true }], 'Alla prossima apertura cancellerà i tuoi dati ed uscirà dall\'account.') === 'si') {
+        return scheda('Dispositivi riconosciuti', h('div.tenue.piccolo', null, 'Vedono i tuoi dati solo i dispositivi con il tuo account Google. Uno scollegato, alla prossima apertura, cancella i dati ed esce.'), ...lista.map(d => h('div.cq-fonte', null, h('span', null, d.id === mio ? '📍' : d.revocato ? '⛔' : '📱'), h('span', null, h('b', null, d.nome + (d.id === mio ? ' (questo)' : '')), h('span.tenue.piccolo', null, ' · ultimo accesso ' + new Date(d.ultimo).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (d.revocato ? ' · scollegato' : '')), d.id !== mio && !d.revocato ? h('div', null, h('button.btn-testo', { onclick: async () => { if (await chiedi('Scollegare «' + d.nome + '»?', [{ testo: 'Scollega', valore: 'si', pericolo: true }], 'Alla prossima apertura cancellerà i tuoi dati ed uscirà dall\'account.') === 'si') {
                 d.revocato = true;
                 Stato.salva(d);
                 disegna();
@@ -3100,6 +3076,8 @@ const AIGen = (() => {
     function controlla(d, esistenti) {
         if (!d || typeof d.q !== 'string' || d.q.trim().length < 15)
             return 'testo mancante';
+        if (RIF_TESTO.test(d.q.replace(RIF_TESTO_INIZIO, '')))
+            return 'parla del «testo» invece che dell\'argomento';
         if (!Array.isArray(d.o) || d.o.length !== 5 || d.o.some((x) => typeof x !== 'string' || !x.trim()))
             return 'servono 5 opzioni';
         if (new Set(d.o.map((x) => x.trim().toLowerCase())).size < 5)
@@ -3115,7 +3093,7 @@ const AIGen = (() => {
     function promptGenera(titolo, mat, cit, gia, cat, n) {
         const sys = 'Sei un docente che scrive quiz di ' + mat + ' per il semestre filtro di Medicina (stile dei test di ammissione italiani). '
             + 'Scrivi in italiano corretto. Usa SOLO le informazioni del TESTO DI RIFERIMENTO: non inventare dati, numeri o fatti che non ci sono. '
-            + 'Rispondi solo con JSON valido.';
+            + REGOLA_ARGOMENTO + ' Rispondi solo con JSON valido.';
         const u = 'Scheda: ' + titolo + '\n\nTESTO DI RIFERIMENTO (citazioni dal libro del corso):\n' + cit
             + '\n\nDomande già presenti (NON ripeterle né riformularle):\n- ' + gia.slice(0, 40).join('\n- ')
             + '\n\nTipi di errore tipici degli studenti (usali per costruire i distrattori):\n' + cat
@@ -5144,7 +5122,7 @@ async function importaCarte(padre) {
             await caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined');
             RipassoCarte.anteprimaImport(x, padre, disegna);
         } });
-    const fs = foglio({ titolo: 'Importa flashcard', corpo: h('div.modulo', null, h('div.tenue.piccolo', null, 'Formati: testo/CSV «fronte TAB retro» (export di Quizlet o di Anki «Note in testo semplice»), Markdown («---» tra fronte e retro, «===» tra le carte, oppure «domanda :: risposta»), JSON. Il file .apkg di Anki non si legge: da Anki esporta come testo.'), h('div.gruppo', null, h('button.voce-lista', { onclick: () => fileLocale.click() }, h('span.voce-corpo', null, h('span.voce-titolo', null, '📱 File dal telefono o dal PC'), h('span.voce-sotto', null, 'uno o più file: ogni file diventa un mazzo'))), h('button.voce-lista', { onclick: async () => {
+    const fs = foglio({ titolo: 'Importa flashcard', corpo: h('div.modulo', null, h('div.tenue.piccolo', null, 'Formati: testo/CSV «fronte TAB retro» (Quizlet, Anki come testo), Markdown («domanda :: risposta» o «---»/«===»), JSON. No .apkg.'), h('div.gruppo', null, h('button.voce-lista', { onclick: () => fileLocale.click() }, h('span.voce-corpo', null, h('span.voce-titolo', null, '📱 File dal telefono o dal PC'), h('span.voce-sotto', null, 'uno o più file: ogni file diventa un mazzo'))), h('button.voce-lista', { onclick: async () => {
                 if (serveGoogle())
                     return;
                 const sc = await scegliFileDrive({ titolo: 'File di flashcard su Drive', multi: true });
@@ -5190,7 +5168,7 @@ function opzioniMazzo(m) {
         if (r === 'carta')
             editorCarta(m.id);
         if (r === 'sotto') {
-            const n = prompt('Nome del sotto-mazzo');
+            const n = await chiedi('Nome del sotto-mazzo', [{ testo: 'Crea', valore: '' }], '', '');
             if (n) {
                 Carte.nuovoMazzo(n, m.id);
                 disegna();
@@ -5209,7 +5187,7 @@ function opzioniMazzo(m) {
             }
         }
         if (r === 'nome') {
-            const n = prompt('Nuovo nome', m.nome);
+            const n = await chiedi('Nuovo nome', [{ testo: 'Rinomina', valore: '' }], '', m.nome);
             if (n) {
                 m.nome = n;
                 Object.assign(m, Carte.collega(n));
@@ -5236,7 +5214,7 @@ function vistaCarte() {
         const n = Carte.conta([m.id]);
         return [h('div.voce-lista.mazzo-riga', { style: { paddingLeft: (8 + liv * 16) + 'px' } }, h('button.voce-corpo', { onclick: () => { UI.mazzoAperto = m.id; disegna(); } }, h('span.voce-titolo', null, (liv ? '└ ' : '') + m.nome, m.sub ? h('span.chip-mini', null, Studio.etichetta(m.sub) + (m.micro ? ' ' + m.micro : '')) : null), h('span.voce-sotto', null, h('b.c-nuove', null, n.nuove + ' nuove'), ' · ', h('b.c-rip', null, n.ripasso + ' da ripassare'), ' · ' + n.totale + ' carte', m.fonte ? ' · ☁︎ Drive' : '')), h('button.icona-btn', { 'aria-label': 'Opzioni', onclick: () => opzioniMazzo(m) }, '⋯'))].concat(...Carte.figli(m.id).map(f => riga(f, liv + 1)));
     };
-    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, h('section.card', null, h('button.btn.studia-ora', { disabled: !(tot.nuove + tot.ripasso), onclick: () => avviaCarte(undefined, 'Tutti i mazzi') }, tot.nuove + tot.ripasso ? '▶ Ripassa ' + (tot.nuove + tot.ripasso) + ' carte' : '✓ Nessuna carta per oggi'), h('div.tenue.piccolo', { style: { marginTop: '6px' } }, tot.ripasso + ' da ripassare + ' + tot.nuove + ' nuove (massimo ' + (imp().carteNuove || 20) + ' nuove al giorno, come Anki). Si alternano mazzi diversi.'), h('div.bottoni', null, h('button.btn.neutro', { onclick: () => { const n = prompt('Nome del mazzo (es. «2.2.4 Calore latente» per collegarlo allo step)'); if (n) {
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, h('section.card', null, h('button.btn.studia-ora', { disabled: !(tot.nuove + tot.ripasso), onclick: () => avviaCarte(undefined, 'Tutti i mazzi') }, tot.nuove + tot.ripasso ? '▶ Ripassa ' + (tot.nuove + tot.ripasso) + ' carte' : '✓ Nessuna carta per oggi'), h('div.tenue.piccolo', { style: { marginTop: '6px' } }, tot.ripasso + ' da ripassare + ' + tot.nuove + ' nuove (massimo ' + (imp().carteNuove || 20) + ' nuove al giorno, come Anki). Si alternano mazzi diversi.'), h('div.bottoni', null, h('button.btn.neutro', { onclick: async () => { const n = await chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], 'Es. «2.2.4 Calore latente» per collegarlo allo step.', ''); if (n) {
             const m = Carte.nuovoMazzo(n);
             disegna();
             editorCarta(m.id);
@@ -5681,6 +5659,7 @@ const CreaQuiz = (() => {
     const REGOLE = [
         'Adatta il linguaggio, gli esempi e le applicazioni alla materia e alle fonti indicate. Italiano corretto e frasi chiare.',
         'Usa SOLO le informazioni delle FONTI: niente dati, numeri o fatti che non ci sono. Se un calcolo serve, i dati devono essere nel testo della domanda.',
+        REGOLA_ARGOMENTO,
         'Multiple (t:"mcq"): 5 opzioni in "o", la CORRETTA È SEMPRE LA PRIMA (verranno mescolate). La corretta NON deve essere la più lunga né la più dettagliata: scrivila breve e simile ai distrattori; allunga i distrattori se serve. Ogni distrattore nasce da un errore tipico preciso (formula invertita, unità non convertita, fattore 2, concetti simili confusi, lettura affrettata).',
         'Completamenti (t:"fill", lv:"Completamento"): testo con «……» al posto della risposta; "a" = risposte accettate DIGITABILI da tastiera iPhone (numeri semplici, parole; niente apici, pedici, ², ⁻, ·, Δ, π, →); varianti utili (sinonimi, singolare/plurale, con/senza unità); "show" = risposta da mostrare.',
         'Tipi "lv": Sbarramento (teoria), Applicativo, Trabocchetto, Problema (calcoli), Completamento. Mix adeguato a quanto richiesto.',
@@ -6296,12 +6275,21 @@ const CreaQuiz = (() => {
                         return false;
                     }
                     pianoSchede = righe.map(([micro, priorita, copertura]) => ({ micro, priorita, copertura, multiple: nM, completamenti: nF }));
-                    if (!window.confirm('Confermi ' + righe.length + ' schede e ' + righe.length * (nM + nF) + ' domande?\n' + piano.value))
-                        return false;
                 }
-                const modello = Stato.prendi(riferimento.value);
-                const stile = modello?.domande.slice(0, 2).map(d => JSON.stringify({ q: d.q, lv: d.lv, opzioni: d.o, spiegazione: d.e })).join('\n');
-                avvia({ minuti: minuti.valueAsNumber, pianoId: pre.pianoId, voceId: pre.voceId, argomento: arg.value.trim(), materia: mat.value || 'Studio', cosa: { misto: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', teoria: 'soprattutto teoria e definizioni (Sbarramento), qualche applicativa', problemi: 'soprattutto problemi con calcoli (Problema), con passaggi numerici completi', trabocchetti: 'soprattutto trabocchetti sugli errori tipici' }[cosa], extra: [extra.value.trim(), stile && 'Esempi solo di stile, verifica il contenuto sulle fonti: ' + stile.slice(0, 3000), difficolta.value && 'Difficoltà ' + difficolta.value].filter(Boolean).join(' · '), testoIncollato: testo.value.trim(), fonti: scelte, pianoSchede, nMcq: nM * (pianoSchede?.length || 1), nFill: nF * (pianoSchede?.length || 1) });
+                const parti = () => {
+                    const modello = Stato.prendi(riferimento.value);
+                    const stile = modello?.domande.slice(0, 2).map(d => JSON.stringify({ q: d.q, lv: d.lv, opzioni: d.o, spiegazione: d.e })).join('\n');
+                    avvia({ minuti: minuti.valueAsNumber, pianoId: pre.pianoId, voceId: pre.voceId, argomento: arg.value.trim(), materia: mat.value || 'Studio', cosa: { misto: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', teoria: 'soprattutto teoria e definizioni (Sbarramento), qualche applicativa', problemi: 'soprattutto problemi con calcoli (Problema), con passaggi numerici completi', trabocchetti: 'soprattutto trabocchetti sugli errori tipici' }[cosa], extra: [extra.value.trim(), stile && 'Esempi solo di stile, verifica il contenuto sulle fonti: ' + stile.slice(0, 3000), difficolta.value && 'Difficoltà ' + difficolta.value].filter(Boolean).join(' · '), testoIncollato: testo.value.trim(), fonti: scelte, pianoSchede, nMcq: nM * (pianoSchede?.length || 1), nFill: nF * (pianoSchede?.length || 1) });
+                };
+                if (pianoSchede) {
+                    const n = pianoSchede.length;
+                    void chiedi('Confermi ' + n + ' schede e ' + n * (nM + nF) + ' domande?', [{ testo: 'Genera', valore: 's' }], piano.value).then(r => { if (r) {
+                        fs.chiudi();
+                        parti();
+                    } });
+                    return false;
+                }
+                parti();
             } });
         void fs;
     }
@@ -7237,7 +7225,7 @@ function vistaErrori() {
             i.sogliaErrori = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 70));
             Stato.salva(i);
         } });
-    return h('div.vista-errori', null, sezioneDomande(), Regole.sezioneTipici(), AIGen.sezione(), h('section.card', null, h('div.tenue.piccolo', null, 'Qui finiscono le schede con punteggio sotto la soglia o segnate "da rifare". Rifalle e inserisci il nuovo punteggio: escono da sole. Compaiono anche nei giorni del piano di raffinamento.'), riga('Soglia', soglia, h('span.dopo', null, '%'))), lista.length ? null : vuoto('Nessuna scheda da rifare. 🎉'), Array.from(perMat.entries()).map(([m, xs]) => h('section.card', null, h('h2.card-titolo', { style: { color: coloreMateria(m) } }, nomeMateria(m) + ' · ' + xs.length), xs.sort((a, b) => (Studio.prog(a.s.id).punteggio ?? 101) - (Studio.prog(b.s.id).punteggio ?? 101)).map(x => {
+    return h('div.vista-errori', null, sezioneDomande(), Regole.sezioneTipici(), AIGen.sezione(), h('section.card', null, h('div.tenue.piccolo', null, 'Qui ci sono le schede sotto la soglia o segnate «da rifare». Rifalle e inserisci il nuovo punteggio: escono da sole.'), riga('Soglia', soglia, h('span.dopo', null, '%'))), lista.length ? null : vuoto('Nessuna scheda da rifare. 🎉'), Array.from(perMat.entries()).map(([m, xs]) => h('section.card', null, h('h2.card-titolo', { style: { color: coloreMateria(m) } }, nomeMateria(m) + ' · ' + xs.length), xs.sort((a, b) => (Studio.prog(a.s.id).punteggio ?? 101) - (Studio.prog(b.s.id).punteggio ?? 101)).map(x => {
         const p = Studio.prog(x.s.id);
         return h('button.voce-lista', { onclick: () => apriScheda(x.pk, x.mat.m, x.mi.n, x.s) }, h('span.barra', { style: { background: coloreMateria(m) } }), h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, x.mi.n + ' · ' + x.s.titolo), h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, (p.punteggio != null ? p.punteggio + '%' : 'segnata a mano') + (p.data ? ' · ' + fmt(daYmd(p.data), { day: 'numeric', month: 'short' }) : '') + (p.nota ? ' · ' + p.nota.slice(0, 60) : ''))));
     }))));
@@ -7534,7 +7522,7 @@ function editorCorso(pk0) {
             nuovaMat.value = '';
             disegnaMat();
         } });
-    const f = foglio({ titolo: pk0 ? 'Corso' : 'Nuovo corso di studio', corpo: h('div.modulo', null, titolo, h('div.gruppo', null, h('div.gruppo-titolo', null, 'Materie del corso'), zonaMat, nuovaMat, h('div.tenue.piccolo', { style: { padding: '6px 0 10px' } }, 'Ogni materia ha il suo colore. Dopo potrai aggiungere argomenti (con data) e schede/attività con file del Drive.')), h('div.gruppo', null, h('div.gruppo-titolo', null, 'Descrizione'), descr)),
+    const f = foglio({ titolo: pk0 ? 'Corso' : 'Nuovo corso di studio', corpo: h('div.modulo', null, titolo, h('div.gruppo', null, h('div.gruppo-titolo', null, 'Materie del corso'), zonaMat, nuovaMat, h('div.tenue.piccolo', { style: { padding: '6px 0 10px' } }, 'Ogni materia ha il suo colore. Poi aggiungi argomenti e schede.')), h('div.gruppo', null, h('div.gruppo-titolo', null, 'Descrizione'), descr)),
         salva: () => {
             if (!titolo.value.trim()) {
                 avviso('Dai un nome al corso');
@@ -7665,7 +7653,7 @@ async function avviaProvaAFreddo(k) {
     if (!t || !s)
         return;
     const micro = (t.sub.microstep.find(m => m.schede.some(x => x.id === s.id)) || { n: '' }).n;
-    const ok = await chiedi('Prova a freddo · ' + Studio.etichetta(k), [{ testo: 'Inizia la prova', valore: 'si' }], 'Fai la scheda «' + s.titolo + '» SENZA aver studiato: rispondi d\'istinto, anche a caso. Il risultato non conta e non cambia i tuoi punteggi. Serve a preparare il cervello: dopo, studiando, le risposte giuste si fissano meglio.');
+    const ok = await chiedi('Prova a freddo · ' + Studio.etichetta(k), [{ testo: 'Inizia la prova', valore: 'si' }], 'Fai la scheda «' + s.titolo + '» SENZA aver studiato: rispondi d\'istinto. Non cambia i punteggi: serve a fissare meglio le risposte quando poi studi.');
     if (!ok)
         return;
     apriQuiz(t.pk, t.mat.m, micro, s, d => {
@@ -9019,7 +9007,7 @@ const IA = (() => {
         return out;
     }
     function snapshotQuote() {
-        const out = {}, ora = Date.now(), base = stato(), usi = tuttoUso();
+        const out = {}, base = stato(), usi = tuttoUso();
         for (const p of PROVS) {
             const d = diag[p], idUso = Object.keys(usi).find(k => k === p || k.startsWith(p + ':')), m = d.modello || (idUso && idUso.includes(':') ? idUso.slice(p.length + 1) : null);
             let statoQ = !chiave(p) ? 'senza_chiave'
@@ -10074,7 +10062,6 @@ const ImportaDrive = (() => {
         return { t, rapporto };
     }
     const proponi = (t) => riconosci(t, Studio.pkStep(), Studio.pianiAttivi());
-    async function importaFile(f) { const t = await leggiFile(f), d = proponi(t); return salva(t, { corso: d.corsi[0].id, piano: d.piani[0].id, data: d.piani[0].data || ymd(oggi()) }, f.name); }
     const nomeCorso = (x) => { const p = x.corso && Studio.pkStep().find(c => c.id === x.corso); return p ? p.titolo : 'Step ' + udDi(numeroK(x.k)) + ' · da Drive'; };
     const nomePiano = (x) => { const p = x.piano && Studio.pkPiani().find(c => c.id === x.piano); return p ? p.titolo : '📥 Importati da Drive'; };
     const dove = (x) => nomeCorso(x) + ' · ' + nomePiano(x) + ', ' + (x.data === ymd(oggi()) ? 'oggi' : breve(x.data));
@@ -10253,7 +10240,7 @@ const ImportaDrive = (() => {
             stato.textContent = m === 'NOLOGIN' ? 'Accedi a Google (Altro → Drive) e riprova.' : /^Strumenti quiz/.test(m) ? '⚠️ ' + m : 'Errore Drive: ' + m;
         });
     }
-    return { traduci, domanda, riconosci, applicaCorsi, applicaPiani, salva, sposta, rimuovi, migraVecchi, elenca, leggiTutti, daTesto, leggiFile, preparaGruppo, importaFile, proponi, pannelloScelta, apri, gestisci, eNomeQuiz, cmpNum };
+    return { traduci, domanda, riconosci, applicaCorsi, applicaPiani, salva, sposta, rimuovi, migraVecchi, elenca, leggiTutti, daTesto, leggiFile, preparaGruppo, proponi, pannelloScelta, apri, gestisci, eNomeQuiz, cmpNum };
 })();
 
 const Locale = (() => {
@@ -10599,20 +10586,6 @@ const Locale = (() => {
             return '✍️ Quasi esatto (distanza ' + k + (k === 1 ? ' carattere' : ' caratteri') + '): controlla la desinenza/accento.';
         return null;
     }
-    function pronuncia(testo, lingua = 'it-IT') {
-        try {
-            if (!('speechSynthesis' in window))
-                return false;
-            const u = new SpeechSynthesisUtterance(testo);
-            u.lang = lingua;
-            speechSynthesis.cancel();
-            speechSynthesis.speak(u);
-            return true;
-        }
-        catch (_) {
-            return false;
-        }
-    }
     function rigaSbilanciata(t) {
         const pila = [], ap = { ')': '(', ']': '[', '}': '{' };
         let riga = 1, str = null;
@@ -10707,7 +10680,7 @@ const Locale = (() => {
         return { punteggio: punti.length ? coperti.length / punti.length : 0, coperti, mancanti };
     }
     return { radice, espandi, pulisciPagine, frasiChiave, accorciaCorretta, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, carteDaTesto, spiegazioneBreve, concettiMancanti, capisci, distanza,
-        formula, damerau, pronuncia, diagnosticaPerArchetipo, rubrica, PLUGIN };
+        formula, damerau, diagnosticaPerArchetipo, rubrica, PLUGIN };
 })();
 
 const LARG = 1000, PAGINA = 1414;
@@ -12072,9 +12045,6 @@ const MediaStore = (() => {
             s.chiudi();
         }
     }
-    function aDataUrl(b) {
-        return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ko(r.error); r.readAsDataURL(b); });
-    }
     function byteDataUrl(u) {
         const i = u.indexOf(';base64,');
         if (i < 0)
@@ -12087,7 +12057,7 @@ const MediaStore = (() => {
         if (n > LIMITE_VISIONE)
             throw new Error('Immagine troppo grande per la lettura AI (' + (n / 1048576).toFixed(1) + ' MB, massimo 20 MB): riducila e riprova.');
     }
-    return { comprimiImmagine, aDataUrl, byteDataUrl, controllaVisione, LIMITE_VISIONE };
+    return { comprimiImmagine, byteDataUrl, controllaVisione, LIMITE_VISIONE };
 })();
 
 const Ripassi = (() => {
@@ -12707,7 +12677,6 @@ const Neuro = (() => {
         } });
         return { testo: t, v };
     }
-    const haTemplate = (s) => /\{\{\s*[a-zA-Z_]\w*\s*:/.test(String(s || ''));
     function varianti(d, n, rnd = Math.random) {
         const out = [], visti = new Set();
         for (let t = 0; out.length < n && t < n * 6; t++) {
@@ -12949,7 +12918,7 @@ const Neuro = (() => {
     return { TIPI_DISTR, MAX_LOG, BREAKER, MAX_PAROLE_MICRO, MAX_TOKEN_MICRO, TESTO_FATICA, NOMI_DISTR,
         bloom, normalizza, aggiungiTentativo, stepDi, argomentoDi, tipoDistrattore, caso, votoCaso, pianifica, piuGiorni,
         interleave, filaMax, fatica, prontaL1, imbuto, promptMicro, parole, serveBreaker, promptGemini,
-        calcola, espandiTemplate, haTemplate, varianti, cloze, riparaJson, parseTollerante, daAlias, importa,
+        calcola, espandiTemplate, varianti, cloze, riparaJson, parseTollerante, daAlias, importa,
         normTesto, hashTesto, deduplica, daEsportare, compatto, pacchetto, statoPipe, copertura, prossimoStato };
 })();
 
@@ -14927,6 +14896,8 @@ const QuizApp = (() => {
             if (annulla)
                 annulli.set(x, annulla);
             storia.push({ ms: x.ms || 0, ok: !!x.ok });
+            if (mostra)
+                Tocco.suono(x.ok ? 'giusta' : 'sbagliata');
             if (faticaZitta > 0)
                 faticaZitta--;
             else if (Neuro.fatica(storia.map(z => z.ms), storia.map(z => z.ok)).allarme) {
@@ -15009,8 +14980,13 @@ const QuizApp = (() => {
             if (P[cur] === x)
                 disegnaQ();
         }
+        let festeggiato = false;
         function risultato() {
             toastAnnulla?.remove();
+            if (!festeggiato) {
+                festeggiato = true;
+                Tocco.suono('traguardo');
+            }
             const { tot, ok, pct, liv, deb, sb } = disegnaRisultatoQuiz(app, P, mq === 'esame', !!gen, !!gen && !prova && !info?.sessione && !info?.verifica, gen ? 0 : Banca.nascoste(s.id).length, fmt, esc, passi, rec);
             v.corpo.scrollTop = 0;
             const r = { domandeSvolte: P.map(x => x.d.q), imc: 'quiz-risultato', pct, giuste: ok, totale: tot, livelli: liv, debole: deb ? deb[0] : null, errori: ripasso,
@@ -16072,7 +16048,7 @@ async function apriSimulazioni() {
 }
 async function avviaSimulazione(fileId, nome, limite = Simulazioni.minutiPredefiniti()) {
     const inizio = Date.now(), fine = inizio + limite * 60000;
-    let lock = null, tick = 0, salvata = false, avvisato10 = false, scaduto = false;
+    let lock = null, tick = 0, avvisato10 = false, scaduto = false;
     const orologio = h('span.sim-orologio', { 'aria-live': 'off' }, limite + ':00');
     const barra = h('div.sim-barra', null, h('div.sim-riempi'));
     const v = visore('⏱ ' + nome, () => { clearInterval(tick); try {
@@ -16119,7 +16095,6 @@ async function avviaSimulazione(fileId, nome, limite = Simulazioni.minutiPredefi
             const rec = { id: 'sim-' + inizio, type: 'simulazione', updatedAt: 0, data: ymd(adesso), ora: hm(new Date(inizio)), fileId, nome,
                 pct: d.pct, giuste: d.giuste, totale: d.totale, deboli: d.livelli, debole: d.debole, minuti, limite };
             Stato.salva(rec);
-            salvata = true;
             Domande.registra('sim:' + fileId, '🧪 ' + nome, d);
             clearInterval(tick);
             avviso('✅ Simulazione salvata: ' + d.pct + '%' + (d.giuste != null ? ' (' + d.giuste + '/' + d.totale + ')' : '') + ' in ' + minuti + ' min' + (minuti > limite ? ' · fuori tempo di ' + (minuti - limite) + ' min' : '') + ' · tocca per annullare', 9000, () => { Stato.elimina(rec.id); avviso('Simulazione non salvata.'); });
@@ -16402,9 +16377,9 @@ const Spiega = (() => {
                 avviso(String(e.message || e), 8000);
             }
         };
-        return scheda('Spiegazioni AI', h('div.tenue.piccolo', null, 'Nei quiz aperti dall\'app, sotto la correzione compare «✨ Spiegazione AI» (breve, media o dettagliata). Usa Groq (e Gemini, se aggiungi la chiave), gratuiti; i modelli migliori disponibili sono scelti da soli. La chiave resta solo su questo dispositivo; le spiegazioni generate si salvano con i tuoi dati su Drive e non si rigenerano.'), h('div.gruppo', null, riga('Chiave Groq', inp)), h('div.bottoni', null, h('button.btn', { onclick: incolla }, '📋 Incolla chiave'), h('button.btn.neutro', { onclick: salvaChiave }, 'Salva'), h('button.btn.neutro', { onclick: prova }, 'Prova')), h('div.tenue.piccolo', null, n ? 'Spiegazioni salvate: ' + n + '.' : 'Nessuna spiegazione salvata finora.'), IA.campoGemini(), IA.campoAltri(), MemoriaIA.sezione());
+        return scheda('Spiegazioni AI', h('div.tenue.piccolo', null, 'Nei quiz, sotto la correzione c\'è «✨ Spiegazione AI» (breve, media o dettagliata), con Groq o Gemini, gratuiti. La chiave resta su questo dispositivo; le spiegazioni si salvano su Drive.'), h('div.gruppo', null, riga('Chiave Groq', inp)), h('div.bottoni', null, h('button.btn', { onclick: incolla }, '📋 Incolla chiave'), h('button.btn.neutro', { onclick: salvaChiave }, 'Salva'), h('button.btn.neutro', { onclick: prova }, 'Prova')), h('div.tenue.piccolo', null, n ? 'Spiegazioni salvate: ' + n + '.' : 'Nessuna spiegazione salvata finora.'), IA.campoGemini(), IA.campoAltri(), MemoriaIA.sezione());
     }
-    return { vede, inietta, sezione, genera, idDi, chat, materia, pronta, chiaveAI: () => chiave(), recuperaDaDrive, salvaSuDrive, get attiva() { return !!chiave(); } };
+    return { vede, inietta, sezione, genera, idDi, chat, materia, pronta, recuperaDaDrive, salvaSuDrive, get attiva() { return !!chiave(); } };
 })();
 
 function sessioneAperta() { return Stato.tutti('sessioneora').filter(s => !s.chiusa).sort((a, b) => b.inizio - a.inizio)[0]; }
@@ -17111,6 +17086,8 @@ function selettoreStep(pks, pk) {
     b.classList.add('chip', 'selettore-step');
     return b;
 }
+function conCrea(f) { caricaChunk('crea.js', () => typeof Crea !== 'undefined').then(f, () => avviso('Crea non disponibile: controlla la connessione.')); }
+function apriCrea(cosa) { conCrea(() => Crea.apri(cosa)); }
 function vistaStudio() {
     const pks = Studio.pkStep(), piano = Studio.pkPiano();
     if (UI.studioSub) {
@@ -17123,11 +17100,8 @@ function vistaStudio() {
     const gruppi = [['Ripassa', ['carte'], ['Flashcard']], ['Piano', ['piano'], ['Piano']], ['Corsi', ['schede', 'syllabus', 'tabelle', 'esami'], ['Schede', 'Syllabus', 'Tabelle', 'Esami']], ['Progressi', ['statistiche', 'errori'], ['Statistiche', 'Errori']]];
     const vai = (v) => { UI.studioVista = v; UI.pianoScorso = false; disegna(); };
     const gr = gruppi.find(([, vv]) => vv.includes(UI.studioVista)) || gruppi[2];
-    const seg = h('div', null, h('div.segmenti.scorre', { role: 'tablist', 'aria-label': 'Sezioni di Studio' }, gruppi.map(g => h('button' + (g === gr ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(g === gr), onclick: () => vai(g[1][0]) }, g[0])), h('button.cq-studio', { onclick: () => CreaQuiz.elenco(), title: 'Quiz creati in app e Creaquiz Leggero' }, icona('ai', 16), 'Quiz'), h('button.cq-studio', { onclick: () => conStrumentiQuiz(() => CentroUI.apri()), title: 'Crea i quiz di uno step con l’AI, passo per passo' }, icona('tassello', 16), 'Centro di creazione'), h('button.cq-studio', { onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri()), title: 'Genera quiz in micro-batch persistenti con il router AI' }, icona('ingranaggio', 16), 'Genera quiz in app'), h('button.cq-studio', { onclick: () => ImportaDrive.apri(), title: 'Importa i quiz *_quiz_e_calendario.json dalle cartelle «… quiz» di Drive' }, icona('carica', 16), 'Importa quiz da Drive'), tendina('⋯', () => [{ testo: '✨ Quiz creati in app', azione: () => CreaQuiz.elenco() }, { testo: '📥 Importa quiz da Drive', azione: () => ImportaDrive.apri() },
-        { testo: '🧭 Sposta quiz importati', azione: () => ImportaDrive.gestisci() },
-        { testo: '🏗️ Centro di creazione', azione: () => conStrumentiQuiz(() => CentroUI.apri()) },
-        { testo: '⚙️ Genera quiz in app', azione: () => conStrumentiQuiz(() => CodaQuizUI.apri()) },
-        { testo: '🧠 Prompt quiz per Gemini', azione: () => conStrumentiQuiz(() => StrumentiQuiz.prompt()) }, { testo: '🩺 Diagnostica quiz', azione: () => conStrumentiQuiz(() => StrumentiQuiz.diagnostica()) }], 'Strumenti dei quiz')), gr[1].length > 1 ? h('div.chips.sotto-viste', { role: 'tablist', 'aria-label': 'Viste di ' + gr[0] }, gr[1].map((v, k) => h('button.chip' + (UI.studioVista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.studioVista === v), onclick: () => vai(v) }, gr[2][k]))) : null);
+    const seg = h('div', null, h('div.segmenti.scorre', { role: 'tablist', 'aria-label': 'Sezioni di Studio' }, gruppi.map(g => h('button' + (g === gr ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(g === gr), onclick: () => vai(g[1][0]) }, g[0])), h('button.cq-studio.crea-btn', { onclick: () => apriCrea(), title: 'Crea quiz, flashcard o appunti da un piano, un libro o un argomento' }, icona('piu', 16), 'Crea'), tendina('⋯', () => [{ testo: '✨ Quiz creati in app', azione: () => CreaQuiz.elenco() }, { testo: '📥 Importa quiz da Drive', azione: () => ImportaDrive.apri() },
+        { testo: '🧭 Sposta quiz importati', azione: () => ImportaDrive.gestisci() }, { testo: '🛠 Strumenti avanzati', azione: () => conCrea(() => Crea.avanzati()) }], 'Altre azioni dei quiz')), gr[1].length > 1 ? h('div.chips.sotto-viste', { role: 'tablist', 'aria-label': 'Viste di ' + gr[0] }, gr[1].map((v, k) => h('button.chip' + (UI.studioVista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.studioVista === v), onclick: () => vai(v) }, gr[2][k]))) : null);
     if (UI.studioVista === 'carte')
         return h('div.pagina', null, seg, vistaCarte());
     if (UI.studioVista === 'tabelle')
@@ -17162,15 +17136,15 @@ function vistaStudio() {
         const N = Studio.numeri(m.sottostep.flatMap(Studio.schedeDi));
         return h('section.card', null, h('h2.card-titolo', { style: { color: coloreMateria(m.m) } }, formaMateria(m.m) + ' ' + m.nome + (m.libro ? ' · ' + m.libro : '')), m.sottostep.map(s => {
             const n = Studio.numeri(Studio.schedeDi(s));
-            return h('button.voce-lista.sotto', { onclick: () => { UI.studioSub = s.k; disegna(); } }, h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, s.n + ' · ' + s.titolo, chipRicordo(s.k)), h('span.voce-sotto', null, 'Prior. ' + n.Pf + '/' + n.P + ' · Raff. ' + n.Rf + '/' + n.R + ' · pag. ' + n.pagP.size + ' / ' + n.pagR.size + ' / ' + n.pagT.size), h('span.voce-sotto', null, s.posizione), barra(n.Pf, n.P, coloreMateria(m.m))), icona('dx', 18));
-        }), h('div.totale-riga', null, 'Totale ' + m.nome + ': ' + N.P + ' prior. · ' + N.R + ' raff. · pag. ' + N.pagP.size + ' / ' + N.pagR.size + ' / ' + N.pagT.size));
-    }), h('div.tenue.piccolo', null, 'pag. = prioritarie / raffinamento / totali (unione, non somma). Aggiornato: ' + pk.aggiornato + '.'), bottoneDrive());
+            return h('button.voce-lista.sotto', { onclick: () => { UI.studioSub = s.k; disegna(); } }, h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, s.n + ' · ' + s.titolo, chipRicordo(s.k)), h('span.voce-sotto', null, n.Pf + '/' + n.P + ' prioritarie · ' + n.Rf + '/' + n.R + ' raffinamento · pag. ' + n.pagP.size + ' / ' + n.pagR.size + ' / ' + n.pagT.size), h('span.voce-sotto', null, s.posizione), barra(n.Pf, n.P, coloreMateria(m.m))), icona('dx', 18));
+        }), h('div.totale-riga', null, 'Totale ' + m.nome + ': ' + N.P + ' prioritarie · ' + N.R + ' raffinamento · pag. ' + N.pagP.size + ' / ' + N.pagR.size + ' / ' + N.pagT.size));
+    }), h('div.tenue.piccolo', null, 'pag. = prioritarie / raffinamento / totali (unione, non somma). Aggiornato: ' + (/^\d{4}-/.test(pk.aggiornato) ? dataBreve(daYmd(pk.aggiornato)) : pk.aggiornato) + '.'), bottoneDrive());
 }
 function numero(v, eti) { return h('div.numero', null, h('strong', null, v), h('span', null, eti)); }
 function primiPassi() {
     const passo = (n, titolo, testo, azione) => h('li.primo-passo', null, h('strong', null, n + ' ' + titolo), h('div.tenue.piccolo', null, testo), azione);
     return h('section.scheda.primi-passi', { 'aria-label': 'Primi passi nello Studio' }, h('h2', null, '👋 Primi passi'), h('ol', null, passo('1.', 'Crea un corso', 'Qualsiasi materia o esame: capitoli, schede e domande stanno nel corso.', h('button.btn', { onclick: () => editorCorso() }, '+ Nuovo corso di studio')), passo('2.', 'Crea un piano', 'Dalla data d’esame, dall’indice del libro o dalle tue schede: la materia si crea anche lì.', h('button.btn.neutro', { onclick: () => scegliPiano() }, '＋ Crea piano')), passo('3.', 'Studia con quiz e schede', 'Ogni giorno Oggi ti propone le schede del piano e i ripassi in scadenza.', null)), Drive.collegato ? bottoneDrive()
-        : h('div', null, h('div.tenue.piccolo', null, '🔒 Senza accesso i dati restano solo su questo dispositivo. Collega Google Drive per il backup e gli altri dispositivi (anche da Altro → Google Drive).'), h('div.bottoni', null, h('button.btn.neutro', { onclick: () => Drive.login() }, 'Collega Google Drive'))));
+        : h('div', null, h('div.tenue.piccolo', null, '🔒 Senza accesso i dati restano solo su questo dispositivo. Collega Drive per il backup.'), h('div.bottoni', null, h('button.btn.neutro', { onclick: () => Drive.login() }, 'Collega Google Drive'))));
 }
 function bottoneDrive() {
     return h('button.btn.neutro', { onclick: async () => {
@@ -18208,6 +18182,7 @@ function vistaCerca() {
         campo.focus(); }, 50);
     return h('div.pagina', null, campo, ris);
 }
+const vistaBiblioteca = () => { const d = h('div.pagina'); caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.pagina(d)).catch(e => { d.textContent = e.message; }); return d; };
 function vistaAltro() {
     const i = imp();
     const salvaImp = (mod) => { Object.assign(i, mod); Stato.salva(i); applicaTema(); };
@@ -18267,7 +18242,7 @@ function vistaAltro() {
     const sezDati = scheda('I miei dati', h('div.tenue.piccolo', null, 'Salvataggio: ' + memoria + '.'), anteprima ? h('div.tenue.piccolo', null, 'Questa è l\'anteprima di prova: i dati restano solo in questo browser e possono andare persi.') : null, h('div.bottoni', null, h('button.btn', { onclick: esporta }, 'Esporta backup'), h('button.btn.neutro', { onclick: () => fileImport.click() }, 'Importa backup'), fileImport));
     const versione = h('div.tenue.piccolo.centro', null, 'Il mio calendario · v' + VERSIONE);
     switch (UI.altroSez) {
-        case 'aspetto': return h('div.pagina.sotto', null, sezionePreset(salvaImp), h('details.personalizza', null, h('summary', null, 'Personalizza'), sezioneAspetto(salvaImp), sezioneSuoni(salvaImp), sezioneLayout(salvaImp), sezionePresetMiei(salvaImp)));
+        case 'aspetto': return h('div.pagina.sotto', null, sezionePreset(salvaImp), sezioneSuoni(salvaImp), h('details.personalizza', null, h('summary', null, 'Personalizza'), sezioneAspetto(salvaImp), sezioneLayout(salvaImp), sezionePresetMiei(salvaImp)));
         case 'studio': return h('div.pagina.sotto', null, Dominio.sezione(), sezioneStudio(salvaImp), Spiega.sezione(), h('details.personalizza', null, h('summary', null, 'Avanzate'), Regole.sezioneAltro()));
         case 'calendario': return h('div.pagina.sotto', null, scheda('Categorie', cats, nuovaCat), sezioneNotifiche(salvaImp), sezioneCalendari(salvaImp));
         case 'dati': return h('div.pagina.sotto', null, sezDrive, sezDati, versione);
@@ -18284,17 +18259,22 @@ const GRUPPI_ALTRO = [
     ['dati', 'Dati e backup', 'Google Drive, esporta, importa', 'nuvola', '#64748B'],
 ];
 const PAROLE_ALTRO = {
-    aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset suono suoni tap clic animazioni movimento',
+    aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset suono suoni tap clic animazioni movimento grafica vivace stile',
     studio: 'studio piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz',
     calendario: 'categorie categoria notifiche notifica avvisi promemoria google calendar ics calendari esterni',
     dati: 'drive google sincronizza sincronizzazione backup esporta importa dati account scollega',
 };
 function sezioneSuoni(salva) {
     const i = imp();
-    return scheda('Suoni e animazioni', riga('Suono di tap', selettore([['si', 'Attivo'], ['no', 'Spento']], i.suono === 'no' || i.suono === false ? 'no' : 'si', function () { salva({ suono: this.value }); if (this.value === 'si')
-        Tocco.clic(); })), riga('Volume', h('input', { type: 'range', min: '0.05', max: '1', step: '0.05', value: String(typeof i.volumeTap === 'number' ? i.volumeTap : 0.35), 'aria-label': 'Volume del tap',
-        onchange: (e) => { salva({ volumeTap: +e.target.value }); Tocco.clic(); } })), riga('Animazioni', selettore([['si', 'Attive'], ['no', 'Ridotte']], i.animazioni === 'no' ? 'no' : 'si', function () { salva({ animazioni: this.value }); })), h('div.tenue.piccolo', null, 'Su iPhone il suono parte dopo il primo tocco. Con «Riduci movimento» attivo nelle impostazioni dell\'iPhone le animazioni si spengono da sole.'));
+    return scheda('Suoni e animazioni', riga('Suoni', selettore([['si', 'Attivi'], ['no', 'Spenti']], Tocco.attivo() ? 'si' : 'no', function () { salva({ suono: this.value }); if (this.value === 'si')
+        Tocco.clic(); })), riga('Volume', h('button.btn.neutro.piccolo', { type: 'button', onclick: () => Tocco.conSuoni(() => Suoni.foglioVolumi(salva)) }, 'Volume e prova')), riga('Animazioni', selettore([['si', 'Attive'], ['no', 'Ridotte']], i.animazioni === 'no' ? 'no' : 'si', function () { salva({ animazioni: this.value }); })), riga('Nuovo aspetto (prova)', selettore([['si', 'Sì'], ['no', 'No']], pilotaOn() ? 'si' : 'no', function () {
+        const p = JSON.parse(localStorage.getItem(PREF_Q) || '{}');
+        p.pilota = this.value === 'si';
+        localStorage.setItem(PREF_Q, JSON.stringify(p));
+    })), h('div.tenue.piccolo', null, 'Su iPhone il suono parte al primo tocco; «Riduci movimento» spegne le animazioni.'));
 }
+const PREF_Q = 'imc-quiz-preferenze';
+const pilotaOn = () => /"pilota":true/.test(localStorage.getItem(PREF_Q) || '');
 const ACCENTI = ['#0f6e78', '#2f6bea', '#2fbf8f', '#e9a23b', '#f0708a', '#a78bfa', '#38bdf8', '#f97316', '#64748b'];
 const CAMPI_ASPETTO = ['tema', 'accento', 'sfondo', 'font', 'scala', 'densita', 'raggio', 'widget', 'widgetNascosti', 'tabNascoste', 'nav', 'vistaIniziale'];
 function sezioneAspetto(salva) {
@@ -18307,7 +18287,7 @@ function sezioneLayout(salva) {
             (w === 'ripassi' || w === 'chiusura' || w === 'studiaora') ? o.unshift(w) : o.push(w); return o; })();
     const nasc = new Set(i.widgetNascosti || []), tabN = new Set(i.tabNascoste || []);
     const sposta = (idx, d) => { const o = ord.slice(); const [x] = o.splice(idx, 1); o.splice(idx + d, 0, x); salva({ widget: o, preset: '' }); };
-    return scheda('Layout', riga('Vista iniziale', selettore([['oggi', 'Oggi'], ['giorno', 'Giorno'], ['settimana', 'Settimana'], ['mese', 'Mese'], ['agenda', 'Agenda']], i.vistaIniziale, function () { salva({ vistaIniziale: this.value, preset: '' }); })), riga('Barra delle sezioni su PC', selettore([['auto', 'Laterale'], ['basso', 'In basso']], i.nav || 'auto', function () { salva({ nav: this.value, preset: '' }); })), h('div.gruppo-titolo', null, 'Riquadri di Oggi (ordine e visibilità)'), ord.map((w, idx) => h('div.widget-riga', null, h('span.nome', null, (WIDGET.find(x => x[0] === w) || [w, w])[1]), h('button.btn-ico', { 'aria-label': 'Su', disabled: idx === 0, onclick: () => sposta(idx, -1) }, '↑'), h('button.btn-ico', { 'aria-label': 'Giù', disabled: idx === ord.length - 1, onclick: () => sposta(idx, 1) }, '↓'), h('label.interruttore', { title: 'Mostra' }, h('input', { type: 'checkbox', checked: !nasc.has(w), onchange: (e) => { e.target.checked ? nasc.delete(w) : nasc.add(w); salva({ widgetNascosti: Array.from(nasc), preset: '' }); } }), h('span')))), h('div.gruppo-titolo', null, 'Sezioni nella barra'), [['cal', 'Calendario'], ['studio', 'Studio'], ['appunti', 'Appunti'], ['task', 'Promemoria'], ['note', 'Note']].map(([s, t]) => h('div.widget-riga', null, h('span.nome', null, t), h('label.interruttore', null, h('input', { type: 'checkbox', checked: !tabN.has(s), onchange: (e) => { e.target.checked ? tabN.delete(s) : tabN.add(s); salva({ tabNascoste: Array.from(tabN), preset: '' }); } }), h('span')))));
+    return scheda('Layout', riga('Vista iniziale', selettore([['oggi', 'Oggi'], ['giorno', 'Giorno'], ['settimana', 'Settimana'], ['mese', 'Mese'], ['agenda', 'Agenda']], i.vistaIniziale, function () { salva({ vistaIniziale: this.value, preset: '' }); })), riga('Barra delle sezioni su PC', selettore([['auto', 'Laterale'], ['basso', 'In basso']], i.nav || 'auto', function () { salva({ nav: this.value, preset: '' }); })), h('div.gruppo-titolo', null, 'Riquadri di Oggi (ordine e visibilità)'), ord.map((w, idx) => h('div.widget-riga', null, h('span.nome', null, (WIDGET.find(x => x[0] === w) || [w, w])[1]), h('button.btn-ico', { 'aria-label': 'Su', disabled: idx === 0, onclick: () => sposta(idx, -1) }, '↑'), h('button.btn-ico', { 'aria-label': 'Giù', disabled: idx === ord.length - 1, onclick: () => sposta(idx, 1) }, '↓'), h('label.interruttore', { title: 'Mostra' }, h('input', { type: 'checkbox', checked: !nasc.has(w), onchange: (e) => { e.target.checked ? nasc.delete(w) : nasc.add(w); salva({ widgetNascosti: Array.from(nasc), preset: '' }); } }), h('span')))), h('div.gruppo-titolo', null, 'Sezioni nella barra'), [['cal', 'Calendario'], ['studio', 'Studio'], ['biblioteca', 'Biblioteca'], ['appunti', 'Appunti'], ['task', 'Promemoria'], ['note', 'Note']].map(([s, t]) => h('div.widget-riga', null, h('span.nome', null, t), h('label.interruttore', null, h('input', { type: 'checkbox', checked: !tabN.has(s), onchange: (e) => { e.target.checked ? tabN.delete(s) : tabN.add(s); salva({ tabNascoste: Array.from(tabN), preset: '' }); } }), h('span')))));
 }
 const PRESET_BASE = [
     { nome: 'Predefinito', valori: { tema: 'auto', accento: '#6c8cff', sfondo: '', font: 'sistema', scala: 1, densita: 'comoda', raggio: 14, widget: [], widgetNascosti: ['nota', 'tabelle', 'chiusura'], tabNascoste: [], nav: 'auto', vistaIniziale: 'oggi' } },
@@ -18318,7 +18298,7 @@ const DESC_PRESET = { 'Predefinito': 'Tema automatico, riquadri essenziali', 'St
 const applicaPreset = (salva, nome, v) => { salva({ ...JSON.parse(JSON.stringify(v)), preset: nome }); Stato.scritto().then(() => avviso('Preset «' + nome + '» applicato')); };
 function sezionePreset(salva) {
     const i = imp();
-    return scheda('Stile', h('div.preset-schede', { role: 'radiogroup', 'aria-label': 'Preset' }, PRESET_BASE.map(p => h('button.preset-scheda.chip' + (i.preset === p.nome ? '.attivo' : ''), { role: 'radio', 'aria-checked': String(i.preset === p.nome), onclick: () => applicaPreset(salva, p.nome, p.valori) }, h('span.preset-nome', null, p.nome), h('span.tenue.piccolo', null, DESC_PRESET[p.nome] || '')))), riga('Modalità esame', selettore([['auto', 'Automatica (≤ 21 giorni)'], ['no', 'Spenta']], i.modoEsame === 'no' ? 'no' : 'auto', function () { salva({ modoEsame: this.value }); })));
+    return scheda('Stile', h('div.preset-schede', { role: 'radiogroup', 'aria-label': 'Preset' }, PRESET_BASE.map(p => h('button.preset-scheda.chip' + (i.preset === p.nome ? '.attivo' : ''), { role: 'radio', 'aria-checked': String(i.preset === p.nome), onclick: () => applicaPreset(salva, p.nome, p.valori) }, h('span.preset-nome', null, p.nome), h('span.tenue.piccolo', null, DESC_PRESET[p.nome] || '')))), riga('Grafica', selettore([['', 'Attuale'], ['vivace', 'Vivace (in prova)']], i.stile || '', function () { salva({ stile: this.value }); })), riga('Modalità esame', selettore([['auto', 'Automatica (≤ 21 giorni)'], ['no', 'Spenta']], i.modoEsame === 'no' ? 'no' : 'auto', function () { salva({ modoEsame: this.value }); })));
 }
 function sezionePresetMiei(salva) {
     const i = imp(), miei = Stato.tutti('preset').sort((a, b) => a.nome.localeCompare(b.nome));
@@ -18434,7 +18414,7 @@ function sezioneNotifiche(salva) {
 function sezioneStudio(salva) {
     const i = imp();
     const num = (k, def, min, max) => h('input', { type: 'number', min: String(min), max: String(max), inputMode: 'numeric', value: String(i[k] || def), onchange: (e) => salva({ [k]: Math.max(min, Math.min(max, parseInt(e.target.value, 10) || def)) }) });
-    return scheda('Studio', riga('Sessione di studio', num('pomodoro', 25, 5, 180), h('span.dopo', null, 'min')), riga('Pausa', num('pausa', 5, 1, 60), h('span.dopo', null, 'min')), riga('Soglia "da rifare"', num('sogliaErrori', 70, 0, 100), h('span.dopo', null, '%')), riga('Ripassi al giorno', num('ripassoMinuti', 30, 10, 240), h('span.dopo', null, 'min')), riga('Metodi di studio', h('button.btn-testo', { onclick: () => conMotoreStudio(() => StudiaOraUI.preferenze()) }, 'Scegli')), h('div.tenue.piccolo', null, 'I ripassi (Oggi → Ripassa) riprogrammano le schede fatte con la ripetizione spaziata (FSRS): tornano quando stai per dimenticarle, prima se il punteggio era basso. Circa ' + Ripassi.MIN_SCHEDA + ' min a scheda.'));
+    return scheda('Studio', riga('Sessione di studio', num('pomodoro', 25, 5, 180), h('span.dopo', null, 'min')), riga('Pausa', num('pausa', 5, 1, 60), h('span.dopo', null, 'min')), riga('Soglia "da rifare"', num('sogliaErrori', 70, 0, 100), h('span.dopo', null, '%')), riga('Ripassi al giorno', num('ripassoMinuti', 30, 10, 240), h('span.dopo', null, 'min')), riga('Metodi di studio', h('button.btn-testo', { onclick: () => conMotoreStudio(() => StudiaOraUI.preferenze()) }, 'Scegli')), h('div.tenue.piccolo', null, 'Le schede fatte tornano nei ripassi (FSRS) quando stai per dimenticarle. Circa ' + Ripassi.MIN_SCHEDA + ' min a scheda.'));
 }
 const PASSO = 15;
 function trascinabile(el, o, nGiorni) {
@@ -18544,13 +18524,13 @@ function suAccento(hex) {
     const L = 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
     return 1.05 / (L + 0.05) >= (L + 0.05) / 0.0599 ? '#fff' : '#18191c';
 }
-function accentoTesto(hex, scuro) {
+function accentoTesto(hex, scuro, vivace = false) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
         return hex;
     const rgb = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16));
     const lum = (c) => { const v = c.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
-    const fondo = lum(scuro ? [0x24, 0x26, 0x2a] : [0xed, 0xed, 0xeb]), verso = scuro ? 255 : 0;
+    const fondo = lum(vivace ? (scuro ? [0x27, 0x21, 0x50] : [0xe7, 0xe2, 0xfb]) : scuro ? [0x24, 0x26, 0x2a] : [0xed, 0xed, 0xeb]), verso = scuro ? 255 : 0;
     const contrasto = (c) => { const a = lum(c); return (Math.max(a, fondo) + 0.05) / (Math.min(a, fondo) + 0.05); };
     let c = rgb;
     for (let p = 0.05; contrasto(c) < 4.5 && p <= 1.0001; p += 0.05)
@@ -18562,10 +18542,12 @@ function applicaTema() {
     const scuro = i.tema === 'scuro' || (i.tema === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.dataset.tema = scuro ? 'scuro' : 'chiaro';
     const r = document.documentElement, st = r.style;
-    const accento = !i.accento || i.accento === '#6c8cff' || i.accento === '#2f6bea' ? '#0f6e78' : i.accento;
+    const vivace = i.stile === 'vivace';
+    r.dataset.stile = vivace ? 'vivace' : '';
+    const accento = !i.accento || i.accento === '#6c8cff' || i.accento === '#2f6bea' || i.accento === '#0f6e78' && vivace ? (vivace ? '#5b3df5' : '#0f6e78') : i.accento;
     st.setProperty('--accento', accento);
     st.setProperty('--su-accento', suAccento(accento));
-    st.setProperty('--accento-testo', accentoTesto(accento, scuro));
+    st.setProperty('--accento-testo', accentoTesto(accento, scuro, vivace));
     r.dataset.animazioni = i.animazioni === 'no' ? 'no' : 'si';
     if (i.sfondo)
         st.setProperty('--bg', i.sfondo);
@@ -18583,11 +18565,11 @@ function applicaTema() {
     r.dataset.vetro = i.vetro === false || i.vetro === 'no' ? 'no' : 'si';
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta)
-        meta.setAttribute('content', i.sfondo || (scuro ? '#111214' : '#f5f5f4'));
+        meta.setAttribute('content', i.sfondo || (vivace ? (scuro ? '#120e26' : '#f3f0ff') : scuro ? '#111214' : '#f5f5f4'));
 }
 function transizione(verso, fai) {
     const d = document, r = document.documentElement;
-    const ordine = ['oggi', 'cal', 'studio', 'appunti', 'altro'];
+    const ordine = ['oggi', 'cal', 'studio', 'biblioteca', 'appunti', 'altro'];
     if (!d.startViewTransition || r.dataset.animazioni === 'no' || matchMedia('(prefers-reduced-motion: reduce)').matches || verso === UI.scheda) {
         fai();
         return;
@@ -18630,11 +18612,11 @@ function disegna() {
     const vecchioMain = app.querySelector('main');
     const scrollMain = vecchioMain ? vecchioMain.scrollTop : 0;
     const stessaScheda = vecchioMain && vecchioMain.dataset.scheda === UI.scheda + (UI.scheda === 'cal' ? UI.vista : '');
-    const titoli = { oggi: 'Oggi', cal: 'Calendario', studio: 'Studio', appunti: 'Appunti', task: 'Promemoria', note: 'Note', altro: UI.altroSez ? (GRUPPI_ALTRO.find(g => g[0] === UI.altroSez) || ['', 'Altro'])[1] : 'Altro', cerca: 'Cerca' };
-    const vista = UI.scheda === 'oggi' ? vistaOggi() : UI.scheda === 'cal' ? vistaCalendario() : UI.scheda === 'studio' ? vistaStudio() : UI.scheda === 'task' ? vistaTask()
+    const titoli = { oggi: 'Oggi', cal: 'Calendario', studio: 'Studio', biblioteca: 'Biblioteca', appunti: 'Appunti', task: 'Promemoria', note: 'Note', altro: UI.altroSez ? (GRUPPI_ALTRO.find(g => g[0] === UI.altroSez) || ['', 'Altro'])[1] : 'Altro', cerca: 'Cerca' };
+    const vista = UI.scheda === 'oggi' ? vistaOggi() : UI.scheda === 'cal' ? vistaCalendario() : UI.scheda === 'studio' ? vistaStudio() : UI.scheda === 'biblioteca' ? vistaBiblioteca() : UI.scheda === 'task' ? vistaTask()
         : UI.scheda === 'note' ? vistaNote() : UI.scheda === 'appunti' ? vistaAppunti() : UI.scheda === 'cerca' ? vistaCerca() : vistaAltro();
     const daFare = Stato.tutti('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length;
-    const schede = [['oggi', 'Oggi', 'oggi'], ['cal', 'Calendario', 'cal'], ['studio', 'Studio', 'studio'], ['appunti', 'Appunti', 'appunti'], ['altro', 'Altro', 'altro']];
+    const schede = [['oggi', 'Oggi', 'oggi'], ['cal', 'Calendario', 'cal'], ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri'], ['appunti', 'Appunti', 'appunti'], ['altro', 'Altro', 'altro']];
     const nascoste = imp().tabNascoste || [];
     const inAltro = UI.scheda === 'task' || UI.scheda === 'note';
     const nav = h('nav.tabbar', { 'aria-label': 'Sezioni' }, schede.filter(([s]) => s === 'oggi' || s === 'altro' || !nascoste.includes(s)).map(([s, t, ic]) => {
@@ -18643,14 +18625,14 @@ function disegna() {
                 UI.studioSub = null; if (s === 'altro')
                 UI.altroSez = null; vai(s); }), 'aria-current': att ? 'page' : null, 'aria-label': s === 'altro' && Aggiornamento.pronto() ? 'Altro · aggiornamento pronto' : null }, h('span.tab-ico', null, icona(ic), s === 'altro' && daFare ? h('span.badge', null, String(daFare)) : s === 'altro' && Aggiornamento.pronto() ? h('span.punto-agg', { title: 'Aggiornamento pronto' }) : null), h('span.tab-eti', null, t)), () => MenuLungo.sezione(s), t);
     }));
-    const ordine = ['oggi', 'cal', 'studio', 'appunti', 'altro', 'task', 'note', 'cerca'];
+    const ordine = ['oggi', 'cal', 'studio', 'biblioteca', 'appunti', 'altro', 'task', 'note', 'cerca'];
     const prima = vecchioMain ? ordine.indexOf((vecchioMain.dataset.scheda || '').replace(/(giorno|settimana|mese|agenda)$/, '')) : -1;
     const dir = prima < 0 ? '' : ordine.indexOf(UI.scheda) >= prima ? '.da-dx' : '.da-sx';
     const indietro = inAltro || (UI.scheda === 'altro' && UI.altroSez)
         ? h('button.indietro', { onclick: () => { if (UI.scheda === 'altro')
                 UI.altroSez = null; vai('altro'); } }, icona('sx', 20), 'Altro') : null;
     const giornoNuovo = UI.scheda === 'cal' ? UI.data : undefined;
-    const nuovo = () => UI.scheda === 'task' ? apriTask() : UI.scheda === 'note' ? apriNota() : UI.scheda === 'appunti' ? apriAppunto() : apriNuovo(giornoNuovo);
+    const nuovo = () => UI.scheda === 'task' ? apriTask() : UI.scheda === 'note' ? apriNota() : UI.scheda === 'appunti' ? apriAppunto() : UI.scheda === 'studio' ? apriCrea() : apriNuovo(giornoNuovo);
     const main = h('main' + (stessaScheda ? '' : '.entra' + dir), { 'data-scheda': UI.scheda + (UI.scheda === 'cal' ? UI.vista : '') }, vista);
     svuota(app);
     aggiungi(app, [
@@ -18659,7 +18641,7 @@ function disegna() {
             else
                 vai('altro'); } }, h('span.sync-pallino.' + descrSync().cls)), UI.scheda === 'oggi' || UI.scheda === 'studio' ? h('button.btn-ico.aiuti-btn', { 'aria-label': 'Suggerimenti di questa schermata', onclick: () => conAiuti(() => Aiuti.mostra()) }, '?') : null, h('button.btn-ico', { 'aria-label': 'Cerca', onclick: () => vai('cerca') }, icona('cerca')), h('button.btn-ico' + (UI.scheda === 'oggi' ? '.piu-testa' : '.solo-pc'), { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu')))),
         nav, main,
-        UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' ? null : h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)),
+        UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' || UI.scheda === 'biblioteca' ? null : h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)),
     ]);
     const griglia = app.querySelector('.gr-scroll');
     if (griglia) {
@@ -18676,6 +18658,8 @@ function disegna() {
         const s = UI.scheda, nuova = !stessaScheda;
         setTimeout(() => conAiuti(() => Aiuti.dopo(s, nuova), true), 400);
     }
+    if (pilotaOn())
+        caricaChunk('oggi-pilota.js', () => typeof OggiPilota < 'u').then(() => OggiPilota.disegna(main));
     if (inAltro || (UI.scheda === 'altro' && UI.altroSez))
         attivaIndietroSwipe(main);
     else
@@ -18778,7 +18762,7 @@ function avvisoNovita() {
     catch (_) {
         return;
     }
-    chiedi('Nuova grafica', [{ testo: 'Ho capito', valore: 'ok' }], '• Scorri col dito a destra o sinistra per passare da una sezione all\'altra.\n• Tieni premuto un pulsante della barra, un esame o una voce del piano: compaiono le scorciatoie collegate.\n• Promemoria e Note ora sono nella sezione Altro della barra e restano nei riquadri di Oggi.\n• Nelle pagine a mano: due dita per ingrandire.')
+    chiedi('Nuova grafica', [{ testo: 'Ho capito', valore: 'ok' }], '• Scorri a destra o sinistra per cambiare sezione.\n• Tieni premuto un pulsante della barra, un esame o un piano: compaiono le scorciatoie.\n• Promemoria e Note sono in Altro e nei riquadri di Oggi.\n• Pagine a mano: due dita per ingrandire.')
         .then(() => { try {
         localStorage.setItem('imc-novita-035', '1');
     }

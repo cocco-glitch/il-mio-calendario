@@ -58,9 +58,9 @@ function configuraQuizComposto(pre, presenti) {
             o.esame && o.formato === 'scritta' ? h('p.tenue.piccolo', null, 'Svolgi gli esercizi nello spazio dedicato e inserisci la risposta da consegnare.') : null,
             o.esame ? riga('Penalità per risposta errata', h('select', { 'aria-label': 'Penalità per risposta errata',
                 onchange: (e) => { o.penalita = Number(e.target.value); } }, [0, .25, .33, .5, 1].map(n => h('option', { value: n, selected: n === (o.penalita || 0) }, n ? '−' + n.toLocaleString('it-IT') + ' punti' : 'Nessuna')))) : null,
-            o.esame ? riga('Strumenti consentiti', h('div.chips', null, ...['note', 'calcolo', 'fonti'].map(k => {
+            o.esame ? riga('Strumenti consentiti', h('div.chips', null, ...['fonti'].map(k => {
                 const i = h('input', { type: 'checkbox', checked: !!o.strumenti?.[k], onchange: () => { o.strumenti = { note: false, calcolo: false, ...o.strumenti, [k]: i.checked }; } });
-                return h('label', null, i, k === 'note' ? ' Note rapide' : k === 'calcolo' ? ' Calcolo' : ' Libro');
+                return h('label', null, i, ' Libro');
             }))) : null,
             h('button.btn', { type: 'button', onclick: () => { f.chiudi(); void ComponiQuiz.avvia(o); } }, sim ? '▶ Inizia la simulazione' : '▶ Inizia il quiz'),
             sim ? drive : null

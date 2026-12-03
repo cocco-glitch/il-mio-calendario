@@ -2,11 +2,22 @@
 const Aiuti = (() => {
     const ELENCO = [
         { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per le altre scelte: flashcard, errori, simulazione.' },
+        { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» gli altri riquadri sono chiusi: tocca un titolo per aprirlo. Le tessere in alto aprono esami, ripassi e studio.' },
+        { id: 'pianoazioni', dove: ['studio'], sel: '.cl-azioni', testo: 'Studia, Quiz e Sposta di ogni step sono in questo menu. Tocca il titolo per aprire lo step, il cerchio per segnarlo fatto.' },
+        { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'In alto i giorni di fila, i minuti degli ultimi 7 giorni e le schede fatte. Gli approfondimenti sono chiusi: tocca un titolo per aprirlo.' },
+        { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
+        { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu. Nella scrittura a mano: il cerchio colorato apre i colori, la penna toccata di nuovo sceglie tipo e spessore.' },
+        { id: 'setpiega', dove: [], sel: '.set-piega > summary', testo: 'Le impostazioni che si cambiano di rado sono chiuse qui: tocca il titolo per aprirle.' },
+        { id: 'setcat', dove: [], sel: '.cat-voce', testo: 'Tocca una categoria per cambiarne nome, colore o visibilità, oppure per eliminarla.' },
         { id: 'barra', dove: ['oggi'], sel: '.tabbar button[aria-current="page"]', testo: 'Tieni premuta una sezione della barra per aprire le sue scorciatoie.' },
         { id: 'modoesame', dove: ['oggi'], sel: '.oggi-modo .btn-testo', testo: '«Mostra tutto» spegne la Modalità esame e riporta in Oggi tutti i riquadri. La riaccendi da Altro › Aspetto.' },
         { id: 'ripianifica', dove: ['oggi', 'studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi del piano.' },
+        { id: 'ritorno', dove: ['studio'], sel: '.testata .indietro', testo: 'In alto a sinistra trovi sempre dove sei e la strada per tornare. Funziona anche il tasto Indietro del telefono.' },
         { id: 'step', dove: ['studio'], sel: '.selettore-step', testo: 'Qui cambi step o crei un nuovo corso.' },
-        { id: 'centro', dove: ['studio'], sel: '.segmenti .cq-studio[title^="Crea i quiz"]', testo: 'Il Centro di creazione prepara i quiz di uno step con l’AI, passo per passo.', scorri: true },
+        { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: 'Il pulsante con i tre puntini, «Strumenti», apre e chiude gli altri comandi del quiz: segna la domanda, rivedi i dubbi, evidenzia, libro, lettura e schermo pulito. Resta aperto o chiuso come lo lasci.' },
+        { id: 'crea', dove: ['studio'], sel: '.crea-btn', testo: 'Con «Crea» fai quiz, flashcard e appunti: scegli cosa e da dove (piano, libro o argomento), al resto penso io.', scorri: true },
+        { id: 'studioaltro', dove: ['studio'], sel: '.st-riga > .tendina-btn', testo: 'Quiz creati in app, importazione da Drive e Strumenti avanzati sono in questo menu.' },
+        { id: 'altreopzioni', dove: [], sel: '.centro-altre > summary, .cq-quantita > summary', testo: 'Le opzioni usate meno spesso sono piegate qui, con i valori di sempre. Tocca la riga per aprirle.' },
     ];
     let giaMostrato = false;
     const visti = () => imp().aiutiVisti || [];
@@ -65,6 +76,15 @@ const Aiuti = (() => {
                         return;
                     }
                 }
+        },
+        uno(id, sempre = false) {
+            const a = ELENCO.find(x => x.id === id), el = a && ancora(a);
+            if (!a || document.querySelector('.aiuto') || (!sempre && visti().includes(id)))
+                return;
+            if (el)
+                apri([[a, el]], 0);
+            else if (sempre)
+                avviso(a.testo, 8000);
         },
         mostra() {
             const lista = ELENCO.filter(a => a.dove.includes(UI.scheda)).map(a => [a, ancora(a)]).filter((x) => !!x[1]);

@@ -24,7 +24,7 @@ const SessioneQuiz = (() => {
     async function blocca(el) {
         if (!navigator.locks) {
             avviso('La ripresa sicura richiede un browser aggiornato.');
-            return Promise.resolve(false);
+            return false;
         }
         if (termina) {
             attivo?.remove();
@@ -50,6 +50,7 @@ const SessioneQuiz = (() => {
     }
     function collega(r, ctx) {
         const stato = h('span.tenue.piccolo', { role: 'status', 'aria-live': 'polite' }), barra = h('div.qz-strumenti.chips');
+        const altri = h('div.qz-strumenti.qz-altri.chips', { id: 'qz-altri' });
         const proprietario = account();
         if (!document.querySelector('[data-quiz-sessione]'))
             document.head.appendChild(h('link', { rel: 'stylesheet', href: 'quiz-sessione.css', 'data-quiz-sessione': '1' }));
@@ -108,7 +109,7 @@ const SessioneQuiz = (() => {
             const d = h('dialog.qz-pannello', { 'aria-label': titolo });
             d.append(h('div.qz-pannello-testa', null, h('h2', null, titolo), bottone('Chiudi pannello', () => d.close())));
             riempi(d);
-            d.addEventListener('close', () => { barra.appendChild(stato); d.remove(); salva(); if (prima?.isConnected)
+            d.addEventListener('close', () => { altri.insertBefore(stato, guida); d.remove(); salva(); if (prima?.isConnected)
                 prima.focus(); }, { once: true });
             d.addEventListener('click', e => { if (e.target === d) {
                 const b = d.getBoundingClientRect();
@@ -122,9 +123,21 @@ const SessioneQuiz = (() => {
             pannello('Note rapide', d => {
                 const campo = h('textarea', { rows: 8, 'aria-label': 'Nota della domanda', value: x.nota || '',
                     oninput: () => { x.nota = campo.value; salva(); } });
+                const penna = h('div.qz-nota-penna');
+                let pagina = null;
+                const modi = schede('Modo della nota', [['testo', 'Tastiera'], ['penna', 'Penna']], 'imc-nota-modo', k => {
+                    campo.style.display = k === 'testo' ? '' : 'none';
+                    penna.style.display = k === 'penna' ? '' : 'none';
+                    if (k === 'penna' && !pagina)
+                        pagina = paginaMano(penna, x.notaMano, () => { if (pagina) {
+                            x.notaMano = pagina.dati();
+                            salva();
+                        } }, 'quadretti');
+                });
+                const vuota = () => !campo.value.trim() && (!x.notaMano || manoVuota(x.notaMano));
                 const promuovi = bottone('Salva come appunto', () => {
-                    if (!campo.value.trim()) {
-                        avviso('Scrivi una nota prima di salvarla come appunto.');
+                    if (vuota()) {
+                        avviso('Scrivi prima la nota.');
                         return;
                     }
                     if (x.appunto && Stato.prendi(x.appunto)) {
@@ -134,17 +147,31 @@ const SessioneQuiz = (() => {
                     const t = trovaScheda(x.d.sk), id = 'ap-' + r.id + '-' + indice;
                     salva(() => {
                         const a = Appunti.nuovo({ id, titolo: 'Dal quiz · ' + (t ? t.s.titolo : r.scheda.titolo), testo: campo.value,
-                            ...(t ? { sub: t.k, micro: t.micro, subMano: 1 } : {}),
+                            ...(x.notaMano && !manoVuota(x.notaMano) ? { mano: x.notaMano } : {}), ...(t ? { sub: t.k, micro: t.micro, subMano: 1 } : {}),
                             origine: { tipo: 'quiz', scheda: x.d.sk, concetti: x.d.concetto ? [x.d.concetto] : [] } });
                         Stato.salva(a, true);
                         x.appunto = id;
                     });
                     promuovi.textContent = 'Appunto creato';
                 });
-                d.append(h('p.tenue.piccolo', null, 'Autosalvata nel quiz. Diventa un appunto solo con “Salva come appunto”.'), campo, promuovi, stato);
+                d.append(h('p.tenue.piccolo', null, 'Si salva da sola. Diventa un appunto solo se lo chiedi.'), modi.barra, campo, penna, promuovi, stato);
+                modi.avvia();
             });
         }
-        const note = bottone('Note rapide', () => mostraNota(corrente(), ctx.leggi().cur));
+        function schede(nome, voci, chiave, mostra) {
+            const barra = h('div.qz-schede', { role: 'tablist', 'aria-label': nome });
+            const bt = voci.map(([k, t]) => h('button', { type: 'button', role: 'tab', onclick: () => scegli(k) }, t));
+            function scegli(k) {
+                localStorage.setItem(chiave, k);
+                voci.forEach(([v], i) => bt[i].setAttribute('aria-selected', String(v === k)));
+                mostra(k);
+            }
+            barra.append(...bt);
+            return { barra, avvia: () => { const k = localStorage.getItem(chiave); scegli(voci.some(v => v[0] === k) ? k : voci[0][0]); } };
+        }
+        const conNota = (x) => !!x.nota?.trim() || !!(x.notaMano && !manoVuota(x.notaMano));
+        const icona = (simbolo, nome, fai) => h('button.chip.qz-icona', { type: 'button', 'aria-label': nome, title: nome, onclick: fai }, simbolo);
+        const note = icona('📝', 'Note rapide', () => mostraNota(corrente(), ctx.leggi().cur));
         const svolgimento = bottone('Svolgimento', () => pannello('Svolgimento dell’esercizio', d => {
             const x = corrente();
             if (!x || ctx.leggi().consegnato) {
@@ -160,17 +187,29 @@ const SessioneQuiz = (() => {
                     x.svolgimento = campo.value;
                     salva();
                 } });
-            d.append(h('p.tenue.piccolo', null, 'Scrivi qui i passaggi. Inserisci la risposta da consegnare sotto la domanda.'), campo, stato);
+            d.append(h('p.tenue.piccolo', null, 'Qui i passaggi; la risposta da consegnare va sotto la domanda.'), campo, stato);
         }));
         const istruzioneOrale = h('p.tenue.piccolo.qz-essenziale', null, 'Rispondi a voce e annota i punti esposti. Rubrica alla consegna.');
-        const calcolo = bottone('Calcolo', () => pannello('Calcolo', d => {
+        const statoTasti = { espr: '', sopra: '', fatto: false, sci: false };
+        const calcolo = icona('🧮', 'Calcolo', () => pannello('Calcolo', d => {
+            const tasti = h('div'), formule = h('div');
+            const modi = schede('Modo di calcolo', [['tasti', 'Tasti'], ['formule', 'Formule']], 'imc-calcolo-modo', k => {
+                tasti.hidden = k !== 'tasti';
+                formule.hidden = k !== 'formule';
+                if (k === 'tasti' && !tasti.childElementCount)
+                    caricaChunk('quiz-calcolatrice.js', () => typeof Calcolatrice !== 'undefined')
+                        .then(() => Calcolatrice.monta(tasti, statoTasti), (e) => { tasti.textContent = 'Calcolatrice non disponibile: ' + e.message; });
+            });
+            d.append(modi.barra, tasti, formule, stato);
+            modi.avvia();
+            d = formule;
             const campo = h('textarea', { rows: 7, 'aria-label': 'Espressioni di calcolo', value: r.calcolo,
                 placeholder: 'm = 2\nm*9,81 =', oninput: () => { r.calcolo = campo.value; salva(); } });
             const esito = h('p.tenue.piccolo.calcolo-unita', { role: 'status', 'aria-live': 'polite' });
             const unita = () => { const x = campo.selectionStart === campo.selectionEnd ? Unita.diagnosi(campo.value, campo.selectionStart) : null; esito.textContent = x?.errore ? 'Conversione non eseguita: ' + x.errore + '.' : ''; };
             campo.addEventListener('input', unita);
             campo.addEventListener('click', unita);
-            d.append(h('p.tenue.piccolo', null, 'Calcolo locale. Scrivi un’espressione seguita da = e premi Invio. Trigonometria in gradi. Unità: «72 km/h in m/s =».'), campo, calcoliInTesto(campo, () => { r.calcolo = campo.value; salva(); }, Unita.suggerisci), esito, stato);
+            d.append(h('p.tenue.piccolo', null, 'Scrivi un’espressione con = e premi Invio. Gradi; unità: «72 km/h in m/s =».'), campo, calcoliInTesto(campo, () => { r.calcolo = campo.value; salva(); }, Unita.suggerisci), esito);
         }));
         const root = ctx.barra.closest('.visore'), corpo = root?.querySelector(':scope > .visore-corpo');
         const risposta = (x) => x.risposta !== undefined || (x.picked !== null && !x.daConf);
@@ -212,7 +251,7 @@ const SessioneQuiz = (() => {
                     .map(t => h('option', { value: t }, t)));
                 const testo = h('textarea', { rows: 4, 'aria-label': 'Dettagli del problema', value: x.problema?.testo || '' });
                 tipo.value = x.problema?.tipo || 'Domanda ambigua';
-                d.append(h('p', null, 'La segnalazione resta salvata in questo tentativo. Nessun invio esterno e nessuna correzione automatica della banca.'), tipo, testo, bottone('Salva segnalazione', () => { x.problema = { tipo: tipo.value, testo: testo.value.trim() }; salva(); d.close(); aggiorna(); }), bottone('Rimuovi segnalazione', () => { delete x.problema; salva(); d.close(); aggiorna(); }));
+                d.append(h('p', null, 'Resta salvata in questo tentativo, solo su questo dispositivo.'), tipo, testo, bottone('Salva segnalazione', () => { x.problema = { tipo: tipo.value, testo: testo.value.trim() }; salva(); d.close(); aggiorna(); }), bottone('Rimuovi segnalazione', () => { delete x.problema; salva(); d.close(); aggiorna(); }));
             });
         });
         const evidenzia = bottone('Evidenzia selezione', () => {
@@ -223,7 +262,7 @@ const SessioneQuiz = (() => {
             }
             const range = sel.getRangeAt(0);
             if (!p.contains(range.startContainer) || !p.contains(range.endContainer)) {
-                avviso('Seleziona soltanto il testo della domanda.');
+                avviso('Seleziona solo il testo della domanda.');
                 return;
             }
             const prima = document.createRange();
@@ -255,7 +294,7 @@ const SessioneQuiz = (() => {
             if (!s.P.length || account() !== proprietario)
                 return;
             const secondi = Math.max(0, Math.ceil(((r.limite || Date.now()) - (r.limite ? Date.now() : r.inizio)) / 1000));
-            tempo.textContent = r.timerChiuso ? 'Mostra tempo' : (r.limite ? 'Resta ' : 'Tempo ') + Math.floor(secondi / 60) + ':' + String(secondi % 60).padStart(2, '0');
+            tempo.textContent = r.timerChiuso ? 'Mostra tempo' : (r.limite ? 'Resta ' : '') + Math.floor(secondi / 60) + ':' + String(secondi % 60).padStart(2, '0');
             tempo.setAttribute('aria-expanded', String(!r.timerChiuso));
             if (r.limite && !s.finito && !s.consegnato)
                 for (const k of [10, 1]) {
@@ -414,12 +453,10 @@ const SessioneQuiz = (() => {
         } });
         fineVista.observe(document.body, { childList: true });
         const riprova = bottone('Riprova salvataggio', () => salva());
-        const leggiPref = () => { try {
-            return { testo: 0, senzaStat: false, calmo: false, vibra: true, ...JSON.parse(localStorage.getItem('imc-quiz-preferenze') || '{}') };
+        const leggiPref = () => { let p = {}; try {
+            p = JSON.parse(localStorage.getItem('imc-quiz-preferenze') || '{}');
         }
-        catch (_) {
-            return { testo: 0, senzaStat: false, calmo: false, vibra: true };
-        } };
+        catch (_) { } return { testo: 0, senzaStat: false, calmo: false, vibra: true, ...p }; };
         let pref = leggiPref(), risposte = -1;
         const applica = () => {
             if (!root)
@@ -433,17 +470,26 @@ const SessioneQuiz = (() => {
             const cambia = (nuove) => { pref = { ...pref, ...nuove }; localStorage.setItem('imc-quiz-preferenze', JSON.stringify(pref)); applica(); };
             const testo = h('select', { 'aria-label': 'Dimensione del testo del quiz', onchange: () => cambia({ testo: +testo.value }) }, ...['Normale', 'Grande', 'Molto grande'].map((t, i) => h('option', { value: String(i), selected: pref.testo === i }, t)));
             const scelta = (t, k) => { const c = h('input', { type: 'checkbox', checked: pref[k], onchange: () => cambia({ [k]: c.checked }) }); return h('label.qz-scelta', null, c, ' ' + t); };
-            d.append(h('p.tenue.piccolo', null, 'Valgono su questo dispositivo e non cambiano punteggio o padronanza.'), testo, scelta('Nascondi punteggio e tempo medio durante lo studio', 'senzaStat'), scelta('Riduci le animazioni', 'calmo'), scelta('Vibrazione leggera alla conferma della risposta', 'vibra'));
+            d.append(h('p.tenue.piccolo', null, 'Solo su questo dispositivo; punteggio e padronanza non cambiano.'), testo, scelta('Nascondi punteggio e tempo medio durante lo studio', 'senzaStat'), scelta('Riduci le animazioni', 'calmo'), scelta('Vibrazione leggera alla conferma della risposta', 'vibra'), scelta('Nuovo aspetto (prova)', 'pilota'));
         }));
-        lettura.classList.add('qz-essenziale');
-        for (const el of [naviga, dubbi, pulito, tempo, stato, riprova, segna, note, calcolo, libro, citazione, svolgimento])
+        const apriAltri = (si) => { altri.hidden = !si; menu.setAttribute('aria-expanded', '' + si); localStorage.setItem('imc-quiz-strumenti', si ? '1' : ''); };
+        const menu = icona('⋯', 'Strumenti', () => apriAltri(altri.hidden));
+        menu.classList.add('qz-menu');
+        menu.setAttribute('aria-controls', 'qz-altri');
+        const guida = bottone('Come si usa', () => conAiuti(() => Aiuti.uno('quizstrumenti', true)));
+        apriAltri(!!localStorage.getItem('imc-quiz-strumenti'));
+        for (const el of [naviga, dubbi, pulito, tempo, stato, riprova, segna, note, calcolo, libro, citazione, svolgimento, menu, guida, lettura])
             el.classList.add('qz-essenziale');
         riprova.hidden = true;
-        ctx.barra.appendChild(barra);
+        ctx.barra.append(barra, altri);
+        if (!navigator.webdriver || window.__aiutiAuto)
+            setTimeout(() => conAiuti(() => Aiuti.uno('quizstrumenti'), true), 700);
         function aggiorna() {
             const s = ctx.leggi(), n = s.P.filter(x => x.segnata).length;
             const fatte = s.P.filter(risposta).length;
             applica();
+            if (pref.pilota && root)
+                caricaChunk('quiz-pilota.js', () => typeof QuizPilota < 'u').then(() => QuizPilota.disegna(root, ctx.leggi()));
             if (risposte >= 0 && fatte > risposte && pref.vibra && !s.finito)
                 try {
                     navigator.vibrate?.(12);
@@ -454,8 +500,6 @@ const SessioneQuiz = (() => {
             segna.setAttribute('aria-pressed', String(!!corrente()?.segnata));
             revisa.textContent = 'Contrassegnate (' + n + ')';
             revisa.disabled = !n;
-            note.hidden = !r.strumenti.note;
-            calcolo.hidden = !r.strumenti.calcolo;
             const ammesso = s.finito || (r.strumenti.fonti ?? s.mq !== 'esame');
             libro.hidden = !ammesso;
             citazione.hidden = !ammesso || !corrente()?.d.sourceRef?.pagina;
@@ -472,7 +516,7 @@ const SessioneQuiz = (() => {
             root?.classList.toggle('qz-pulito', pulitoAttivo);
             pulito.textContent = pulitoAttivo ? 'Mostra strumenti' : 'Schermo pulito';
             pulito.setAttribute('aria-pressed', String(pulitoAttivo));
-            naviga.textContent = 'Domande · ' + s.P.filter(x => !risposta(x)).length + ' da completare';
+            naviga.textContent = 'Domande · ' + s.P.filter(x => !risposta(x)).length;
             const nd = s.P.filter(x => x.segnata || x.cert === 1 || x.cert === 2 || x.problema).length;
             dubbi.textContent = 'Rivedi dubbi (' + nd + ')';
             dubbi.disabled = !nd;
@@ -483,12 +527,13 @@ const SessioneQuiz = (() => {
             istruzioneOrale.hidden = s.finito || !!s.consegnato || r.info?.misto?.formato !== 'orale';
             for (const el of [evidenzia, cancellaEvidenze, segnala])
                 el.hidden = s.finito;
-            barra.replaceChildren(tempo, naviga, ...(s.finito ? [] : [segna]), pulito, lettura, dubbi, media, revisa, evidenzia, cancellaEvidenze, segnala, svolgimento, note, calcolo, libro, citazione, aiutoFonte, istruzioneOrale, stato, riprova);
-            if (s.finito && s.P.some(x => x.nota?.trim()))
-                barra.appendChild(bottone('Rivedi note', () => pannello('Note del quiz', d => {
-                    s.P.forEach((x, i) => { if (x.nota?.trim())
+            barra.replaceChildren(calcolo, note, tempo, naviga, svolgimento, riprova, menu, istruzioneOrale);
+            altri.replaceChildren(...(s.finito ? [] : [segna]), dubbi, revisa, evidenzia, cancellaEvidenze, segnala, libro, citazione, aiutoFonte, pulito, lettura, media, stato, guida);
+            if (s.finito && s.P.some(x => conNota(x)))
+                altri.insertBefore(bottone('Rivedi note', () => pannello('Note del quiz', d => {
+                    s.P.forEach((x, i) => { if (conNota(x))
                         d.appendChild(bottone('Domanda ' + (i + 1), () => { d.close(); mostraNota(x, i); })); });
-                })));
+                })), altri.firstChild);
         }
         aggiorna();
         return { salva, aggiorna, disegna, nuova: () => {

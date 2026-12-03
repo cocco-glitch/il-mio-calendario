@@ -888,7 +888,10 @@ const CentroUI = (() => {
                     intensita: intens.value, fonti: fv });
                 vai(Math.max(2, Centro.passoDi(rec)));
             }
-            return h('div.centro-passo-corpo', null, h('p.piccolo.tenue', null, 'Scegli la materia e lo step: l\'app prepara il prompt del piano, poi quello di ogni scheda.'), riprendi, nuovo, h('label.piccolo', null, 'Materia'), cm.el, h('div.chips', null, step, data), titolo, intens, h('label.piccolo', null, 'Tipo di materia'), arch, campoAI(), h('h3.centro-sotto', null, 'Fonti'), fonti.el, h('button.btn', { type: 'button', onclick: avanti }, 'Avanti →'));
+            if (pilotaOn() && (!navigator.webdriver || window.__aiutiAuto))
+                setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
+            return h('div.centro-passo-corpo', null, h('p.piccolo.tenue', null, 'Scegli la materia e lo step: l\'app prepara il prompt del piano, poi quello di ogni scheda.'), riprendi, nuovo, h('label.piccolo', null, 'Materia'), cm.el, ...(pilotaOn() ? [step, h('details.centro-altre', null, h('summary', null, 'Altre opzioni: data, titolo, quantità di schede, tipo di materia, AI'), data, titolo, intens, h('label.piccolo', null, 'Tipo di materia'), arch, campoAI())]
+                : [h('div.chips', null, step, data), titolo, intens, h('label.piccolo', null, 'Tipo di materia'), arch, campoAI()]), h('h3.centro-sotto', null, 'Fonti'), fonti.el, h('button.btn', { type: 'button', onclick: avanti }, 'Avanti →'));
         }
         function opzioniMP(r) {
             const fv = r.fonti || { libri: [], slide: [], guide: [], indici: [], quiz: [], vietati: [] };
@@ -1620,30 +1623,6 @@ const CodaQuiz = (() => {
     }
     const fermaIncerto = (account, id, errore, ora = Date.now()) => aggiorna(account, id, l => l.stato !== 'in_esecuzione' ? { ...l }
         : ({ ...cambia(l, 'in_pausa', ora), tentativi: l.tentativi + 1, ultimoErrore: String(errore), prossimoTentativoIl: null }));
-    function salvaCheckpoint(account, id, cp, domande, totale, ora = Date.now()) {
-        return aggiorna(account, id, l => {
-            if (l.stato !== 'in_esecuzione')
-                return { ...l };
-            const cps = l.checkpoint || [];
-            if (cps.some(x => x.id === cp.id)) {
-                const stato = (l.risultati || []).length >= Math.max(1, totale) ? 'completato' : 'in_coda';
-                return { ...cambia(l, stato, ora) };
-            }
-            const risultati = (l.risultati || []).slice(), pos = new Map(risultati.map((q, i) => [String(q.id || ''), i]));
-            for (const q0 of domande) {
-                const q = { ...q0 }, qid = String(q.id || '');
-                if (!qid || pos.has(qid))
-                    continue;
-                pos.set(qid, risultati.length);
-                risultati.push(q);
-            }
-            if (risultati.length === (l.risultati || []).length)
-                throw new Error('il micro-batch non contiene nuove domande');
-            const fine = risultati.length >= Math.max(1, totale), stato = fine ? 'completato' : 'in_coda';
-            return { ...cambia(l, stato, ora), risultati: risultati.slice(0, totale), checkpoint: [...cps, { ...cp, salvatoIl: ora }],
-                prossimoTentativoIl: null, ultimoErrore: null };
-        });
-    }
     function salvaQualita(account, id, cp, esiti, totale, sostituisci, ora = Date.now()) {
         return aggiorna(account, id, l => {
             if (l.stato !== 'in_esecuzione')
@@ -1824,21 +1803,6 @@ const CodaQuiz = (() => {
             tx.onabort = () => ko(tx.error || new Error('recupero della coda annullato'));
         });
     }
-    async function svuotaAccount(account) {
-        const acc = accountPulito(account), d = await db();
-        return new Promise((ok, ko) => {
-            const tx = d.transaction([STORE_LAVORI, STORE_LEASE], 'readwrite'), sj = tx.objectStore(STORE_LAVORI), sl = tx.objectStore(STORE_LEASE);
-            let n = 0;
-            tuttiDaStore(sj, xs => { for (const l of xs)
-                if (l.account === acc) {
-                    sj.delete([acc, l.id]);
-                    n++;
-                } sl.delete(acc); }, e => { console.warn('CodaQuiz: svuotamento account fallito', e); tx.abort(); });
-            tx.oncomplete = () => ok(n);
-            tx.onerror = () => ko(tx.error);
-            tx.onabort = () => ko(tx.error || new Error('svuotamento account annullato'));
-        });
-    }
     async function svuotaTutto() {
         const d = await db();
         await new Promise((ok, ko) => {
@@ -1856,8 +1820,8 @@ const CodaQuiz = (() => {
         document.addEventListener('visibilitychange', riattiva);
         riattiva();
     }
-    return { NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaCheckpoint, salvaBatchQualita, salvaCorrezioni, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
-        acquisisciLease, rinnovaLease, rilasciaLease, prossimo, segnaRichiesta, recuperaInterrotti, svuotaAccount, svuotaTutto, proprietarioTab, accountAttuale };
+    return { NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaBatchQualita, salvaCorrezioni, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
+        acquisisciLease, rinnovaLease, rilasciaLease, prossimo, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();
 
 const CodaQuizQualita = (() => {
@@ -2138,14 +2102,6 @@ const CodaQuizRunner = (() => {
         const d = await estraiPdf(file);
         return creaPianoDaPaginePdf(account, d.id, d.versione, d.pagine, o, piano);
     }
-    async function creaDaPdfs(account, files, o) {
-        if (!files || files.length < 2)
-            throw new Error('scegli almeno due PDF per creare un libro virtuale');
-        const documenti = [];
-        for (const file of files)
-            documenti.push(await estraiPdf(file));
-        return creaDaLibroPdf(account, documenti, o);
-    }
     async function creaPianoDaPdfs(account, files, o, piano) {
         if (!files || files.length < 2)
             throw new Error('scegli almeno due PDF per creare un libro virtuale');
@@ -2228,7 +2184,7 @@ const CodaQuizRunner = (() => {
     function prompt(l, n, pagine) {
         const fonte = pagine.map(p => '\n--- PAGINA ' + p.n + (p.fileNome ? ' · ' + p.fileNome + ' · pagina originale ' + p.paginaFile : '') + ' ---\n' + p.testo).join('');
         const target = [l.specifica.materia, l.specifica.argomento].filter(Boolean).join(' · ') || 'contenuto fornito';
-        const regole = 'Genera quiz usando solo la fonte. Rispondi con un solo oggetto JSON {"formato":"quiz-v4","quiz":[...]}. ' +
+        const regole = 'Genera quiz usando solo la fonte. ' + REGOLA_ARGOMENTO + ' Rispondi con un solo oggetto JSON {"formato":"quiz-v4","quiz":[...]}. ' +
             'Ogni domanda deve avere tipo "mcq", livello 1..4, domanda, 4 opzioni con la corretta in posizione 0, spiegazione con citazione [[Fonte, p. N]], ' +
             '3 spiegazioneDistrattori di almeno 30 caratteri, 3 distractorTypes, erroreTipico e fonte "Pagina N". Non scrivere id, esatta, markdown o testo fuori dal JSON.';
         return [
@@ -2354,7 +2310,7 @@ const CodaQuizRunner = (() => {
         }
     }
     return { specifica, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
-        creaDaPdf, creaPianoDaPdf, creaDaPdfs, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, prompt, domandeDa, avanza };
+        creaDaPdf, creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, prompt, domandeDa, avanza };
 })();
 
 const CodaQuizUI = (() => {
@@ -2576,9 +2532,16 @@ const CodaQuizUI = (() => {
                 stato.textContent = String(e instanceof Error ? e.message : e);
             }
         };
-        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. Puoi scegliere più PDF: diventano un solo libro virtuale con checkpoint condivisi. OCR e richieste parallele non sono inclusi.'), h('div.chips', null, sceltaPiano), elencoUnita, h('div.chips', null, materia, argomento, step, microstep), h('div.chips', null, modalita, quantita, intensita, calcolaBtn), proposta, h('p.piccolo.tenue', null, 'La proposta è la copertura totale. Ogni microstep avrà un lavoro distinto; i batch del provider non cambiano queste quantità.'), testo, h('p.piccolo', null, 'oppure'), pdf, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), quote, stato, h('h3', null, 'Coda locale'), elenco);
+        const qta = [h('div.chips', null, modalita, quantita, intensita, calcolaBtn),
+            h('p.piccolo.tenue', null, 'La proposta è la copertura totale. Ogni microstep avrà un lavoro distinto; i batch del provider non cambiano queste quantità.')];
+        const riassunto = h('summary'), testoQta = () => { riassunto.textContent = 'Quantità: ' + (modalita.value === 'manuale' ? quantita.value + ' domande' : 'automatica') + ', ' + intensita.selectedOptions[0].text.toLowerCase(); };
+        [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta));
+        testoQta();
+        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. Puoi scegliere più PDF: diventano un solo libro virtuale con checkpoint condivisi. OCR e richieste parallele non sono inclusi.'), h('div.chips', null, sceltaPiano), elencoUnita, h('div.chips', null, materia, argomento, step, microstep), ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]), testo, h('p.piccolo', null, 'oppure'), pdf, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), quote, stato, h('h3', null, 'Coda locale'), elenco);
         const fg = foglio({ titolo: 'Genera quiz in app', corpo });
         chiudiFoglio = fg.chiudi;
+        if (pilotaOn() && (!navigator.webdriver || window.__aiutiAuto))
+            setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
         if (o.pianoId && pianiAI().some(p => p.id === o.pianoId)) {
             sceltaPiano.value = o.pianoId;
             mostraPiano(o.pianoId);
@@ -3022,8 +2985,6 @@ const Contratto = (() => {
 const DiagnosiQuiz = (() => {
     const CHIAVI = CHIAVI_QUIZ;
     const PER_SCHEDA = 18;
-    const LV_TARGET = [25, 35, 25, 15];
-    const RANGE_SCHEDA = [[4, 5], [6, 7], [4, 5], [2, 3]];
     const LETTERE = 'ABCD';
     const oggetto = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
     const testo = (v) => typeof v === 'string' ? v : '';
@@ -4233,7 +4194,7 @@ const QuoteUI = (() => {
             el.append(h('details', null, h('summary.piccolo', null, 'Failover recenti · ' + s.failover.length), h('ul.piccolo', null, ...s.failover.slice(-5).reverse().map(x => h('li', null, ora(x.quando) + ' · ' + x.da + ' → ' + x.a + ' · ' + x.motivo)))));
     }
     function pannello() {
-        const corpo = h('div', { 'data-quote-ai': '1' }), box = h('details.card', { open: true }, h('summary', null, 'Quote Free LLM API'), corpo);
+        const corpo = h('div', { 'data-quote-ai': '1' }), box = h('details.card', null, h('summary', null, 'Dettagli tecnici: quote dei provider AI'), corpo);
         const ascolta = () => { if (box.isConnected)
             aggiorna(corpo);
         else
@@ -5236,6 +5197,8 @@ const Validatore = (() => {
             const o = q.opzioni;
             if (testo(q.domanda).trim().length < 10)
                 add('err', id, 'domanda mancante o troppo breve');
+            if (RIF_TESTO.test(testo(q.domanda)))
+                add('err', id, 'la domanda cita «il testo/la fonte»: riscrivila sull\'argomento, autonoma come in un esame');
             if (!mcq) {
                 if (!testo(q.fonte).trim())
                     add('err', id, 'fonte mancante');
@@ -5406,6 +5369,13 @@ const Validatore = (() => {
                     log.push(id + ': rimossa la chiave in più «' + k + '»');
                     delete q[k];
                 }
+            if (typeof q.domanda === 'string' && RIF_TESTO_INIZIO.test(q.domanda)) {
+                const d = q.domanda.replace(RIF_TESTO_INIZIO, '');
+                if (d.length >= 10) {
+                    q.domanda = d.charAt(0).toUpperCase() + d.slice(1);
+                    log.push(id + ': tolto «secondo il testo» all\'inizio della domanda');
+                }
+            }
             if (q.tipo === 'completamento' && typeof q.domanda === 'string') {
                 const d = q.domanda.replace(BUCHI, '___');
                 if (d !== q.domanda) {

@@ -1,16 +1,20 @@
 /* Strumenti contestuali: caricati al primo quiz. Colori e testo dai token esistenti. */
-.qz-strumenti { flex-wrap: nowrap; padding: 8px; max-width: 100%; overflow-x: auto; scrollbar-width: thin; }
-.qz-strumenti .chip { min-height: 44px; }
+.qz-strumenti { flex-wrap: wrap; gap: 4px; padding: 8px 4px; max-width: 100%; }
+.qz-strumenti .chip { min-height: 44px; padding-inline: 10px; }
 .qz-strumenti > * { flex-shrink: 0; }
 .qz-strumenti .chip { white-space: normal; overflow-wrap: anywhere; max-width: min(80vw, 320px); }
 .qz-strumenti > p { max-width: min(70vw, 30rem); white-space: normal; margin: 0; }
 .qz-pulito .qz-testa, .qz-pulito .qz-strumenti > :not(.qz-essenziale) { display: none; }
+/* ⭐ Regola menu + tutorial: pannello «Strumenti» sotto la barra, a capo e mai a scorrimento orizzontale. */
+.qz-altri { flex: 1 1 100%; padding-top: 0; }
+.qz-altri[hidden] { display: none; }
+.qz-strumenti .qz-menu[aria-expanded="true"] { background: var(--accento); color: var(--su-accento); border-color: transparent; }
 .qz-domanda mark { background: var(--testo); color: var(--sup); border-radius: var(--r-s); }
 .qz-pannello select { width: 100%; min-height: 44px; margin-block: 8px; }
 .qz-pannello details { margin-block: 12px; overflow-wrap: anywhere; }
 .qz-pannello summary { cursor: pointer; }
 .visore:has(.qz-app) .visore-testa { flex-wrap: wrap; }
-.visore:has(.qz-app) .visore-strumenti { max-width: 100%; min-width: 0; flex: 1 1 100%; }
+.visore:has(.qz-app) .visore-strumenti { max-width: 100%; min-width: 0; flex: 1 1 100%; flex-wrap: wrap; }
 .qz-pannello {
   width: 100%; max-width: 100%; max-height: 75dvh; margin: auto 0 0;
   padding: 16px; border: 1px solid var(--linea); border-radius: var(--r-l) var(--r-l) 0 0;
@@ -47,3 +51,51 @@
 .qz-senza-stat .qz-punteggio, .qz-senza-stat .qz-media { display: none; }
 .qz-calmo *, .qz-calmo *::before, .qz-calmo *::after { animation: none !important; transition: none !important; }
 .qz-scelta { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+/* v0.72: Calcolo e Note sempre a portata (icone), calcolatrice a tasti tipo iPhone, note anche a penna. */
+.qz-strumenti .qz-icona { min-width: 44px; min-height: 44px; padding: 8px 10px; font-size: 20px; line-height: 1; border-radius: 999px; }
+.qz-schede { display: flex; gap: 4px; margin-block: 12px 4px; padding: 3px; border-radius: 999px; background: var(--sup2); }
+.qz-schede button { flex: 1; min-height: 40px; border: 0; border-radius: 999px; background: none; color: var(--testo); font: inherit; display: flex; align-items: center; justify-content: center; text-align: center; }
+.qz-schede button[aria-selected="true"] { background: var(--sup); box-shadow: 0 1px 3px rgb(0 0 0 / .2); font-weight: 700; }
+.calc { background: #000; color: #fff; border-radius: 24px; padding: 14px 12px 12px; margin-top: 8px; max-width: 380px; margin-inline: auto; }
+.calc-sopra { min-height: 1.3em; text-align: right; color: #a5a5a5; font-size: 15px; overflow-wrap: anywhere; padding-inline: 8px; }
+.calc-schermo { display: block; text-align: right; font-size: 2.8rem; font-weight: 300; line-height: 1.15; padding: 0 8px 10px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.calc-tasti { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.calc-sci { grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 10px; }
+.calc-sci[hidden] { display: none; }
+.calc-tasto { aspect-ratio: 1; min-height: 44px; border: 0; border-radius: 999px; background: #333; color: #fff; font: inherit; font-size: 1.6rem; cursor: pointer; display: grid; place-items: center; justify-content: center; padding: 0; text-align: center; touch-action: manipulation; }
+.calc-sci .calc-tasto { aspect-ratio: auto; min-height: 44px; font-size: 1rem; }
+.calc-fn { background: #a5a5a5; color: #000; }
+.calc-sci .calc-fn { background: #262626; color: #fff; }
+.calc-op { background: var(--accento); color: var(--su-accento); font-size: 1.9rem; }
+.calc-tasto:active { filter: brightness(1.35); }
+.calc-tasto[aria-pressed="true"] { background: #fff; color: #000; }
+.calc-tasto:focus-visible { outline: 3px solid var(--accento); outline-offset: 2px; }
+.qz-nota-penna { margin-top: 12px; border: 1px solid var(--linea); border-radius: var(--r-s); overflow: hidden; touch-action: none; }
+/* D3 (03/12/2026) pilota del quiz «Vivace» con le luci di C, dietro «Nuovo aspetto del quiz (prova)» in Lettura. Solo aspetto: nessun punteggio né XP. */
+.qz-pilota.qz-entra { animation: qzp-entra var(--mv-medio) var(--curva) both; }
+@keyframes qzp-entra { from { opacity: 0; transform: translateY(10px); } }
+.qz-pilota .qz-opz { gap: 10px; }
+.qz-pilota .qz-opz-b { min-height: 60px; padding: 14px; font-size: 17px; align-items: center; border-radius: var(--r-l); border-width: 2px; transition: transform var(--mv-istante) var(--curva), box-shadow var(--mv-breve) var(--curva); }
+.qz-pilota .qz-opz-b .qz-lett { width: 32px; height: 32px; border-radius: var(--r-m); font-size: 15px; }
+.qz-pilota .qz-opz-b:not(:disabled):active { transform: scale(.97); }
+.qz-pilota.qz-entra .qz-opz-b { animation: qzp-entra var(--mv-medio) var(--curva) both; }
+.qz-pilota.qz-entra .qz-opz-b:nth-child(2) { animation-delay: 40ms; } .qz-pilota.qz-entra .qz-opz-b:nth-child(3) { animation-delay: 80ms; } .qz-pilota.qz-entra .qz-opz-b:nth-child(n+4) { animation-delay: 120ms; }
+.qz-pilota .qz-opz-b.ok { box-shadow: var(--neon-ok); animation: qzp-rimbalzo var(--mv-festa) var(--curva-molla); }
+@keyframes qzp-rimbalzo { 30% { transform: scale(1.04); } 60% { transform: scale(.99); } }
+.qz-pilota .qz-opz-b.ko { animation: none; }
+.qz-pilota .qz-cert .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.qz-pilota .qz-cert .chip { min-height: 48px; justify-content: center; text-align: center; white-space: normal; border-radius: var(--r-m); }
+.qz-pilota .qz-cert .chip.on { background: var(--accento); color: var(--su-accento); border-color: var(--accento); box-shadow: var(--neon-tasto); }
+.qz-memoria { margin-left: auto; padding: 2px 10px; border-radius: var(--r-pillola); background: var(--sup2); color: var(--tenue); font-size: 13px; font-weight: 600; }
+.qz-premio { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; margin: 12px 0; padding: 14px 16px; border-radius: var(--r-l); border: 2px solid var(--ok); background: color-mix(in srgb, var(--ok) 12%, var(--sup)); box-shadow: var(--neon-ok); }
+.qz-premio-giorni { font-size: 26px; line-height: 1.1; color: var(--ok); font-variant-numeric: tabular-nums; }
+.qz-premio > span:not(.pillola-serie) { grid-column: 1; color: var(--tenue); font-size: 14px; }
+.qz-premio > .pillola-serie { grid-column: 2; grid-row: 1 / span 2; }
+.qz-premio.qz-nuovo { animation: qzp-premio var(--mv-festa) var(--curva-molla) both; }
+@keyframes qzp-premio { from { opacity: 0; transform: scale(.85); } }
+.qz-traguardi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.qz-traguardo { display: grid; gap: 2px; padding: 12px 8px; border-radius: var(--r-m); background: var(--sup2); text-align: center; box-shadow: var(--neon-carta); animation: qzp-entra var(--mv-medio) var(--curva) both; }
+.qz-traguardo:nth-child(2) { animation-delay: 80ms; } .qz-traguardo:nth-child(3) { animation-delay: 160ms; }
+.qz-traguardo b { font-size: 22px; font-variant-numeric: tabular-nums; } .qz-traguardo span { font-size: 12px; color: var(--tenue); line-height: 1.25; }
+:root[data-animazioni="no"] .qz-pilota, :root[data-animazioni="no"] .qz-pilota * { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .qz-pilota, .qz-pilota * { animation: none !important; transition: none !important; } }
