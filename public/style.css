@@ -1246,3 +1246,12 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 .cl-pilota .cl-piu { background: var(--sup2); color: var(--tenue); border-left-color: transparent; text-align: center; font-weight: 700; }
 /* D5.8 (03/12) U3: cursori e titoli piegabili toccabili (almeno 24 px) */
 summary, input[type=range] { min-height: 24px; }
+/* 03/12 tappa 2: lettore della Biblioteca */
+.visore-corpo.lettore { display: flex; padding: 0; overflow: hidden; }
+.lettore-area { flex: 1; min-width: 0; overflow: auto; padding: 4px; text-align: center; }
+.lettore-lato { width: min(320px, 85vw); flex-shrink: 0; overflow: auto; background: var(--bg); text-align: left; padding: 8px 12px; border-right: 1px solid var(--linea); }
+.lettore-lato-testa { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.lettore-voci { padding-left: 18px; margin: 6px 0; } .lettore-voci li { margin: 4px 0; } .lettore-voci .btn-testo { text-align: left; white-space: normal; }
+.lettore-testo { white-space: pre-wrap; font-size: 14px; }
+.bib-leggi { margin-left: auto; flex-shrink: 0; }
+@media (max-width: 600px) { .lettore-lato { position: absolute; inset: 0 auto 0 0; z-index: 2; box-shadow: var(--elev-2); } .visore-corpo.lettore { position: relative; } }

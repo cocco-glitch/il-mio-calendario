@@ -141,6 +141,7 @@ const BibliotecaPagina = (() => {
       scheda('Usato da', h('span', null, u.passi.length || u.elementi.length ? [u.passi.length ? plur(u.passi.length, 'passo', 'passi') + ' del percorso' : '', u.elementi.length ? plur(u.elementi.length, 'elemento salvato', 'elementi salvati') : ''].filter(Boolean).join(' · ') : 'Ancora nessuno strumento'),
         u.passi.length || u.elementi.length ? h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'collegamenti'; ridisegna(); } }, 'Vedi i collegamenti') : null));
   }
+  const leggi = (l: LibroRec, p: PdfLibro) => void caricaFontiStudio().then(() => caricaChunk('lettore.js', () => typeof Lettore !== 'undefined')).then(() => Lettore.apri(l, p), () => avviso('Lettore non disponibile: controlla la connessione.'));
   function fileParti(l: LibroRec): HTMLElement {
     const n = Array.from(S.file).filter(id => l.pdf.some(p => p.id === id)).length;
     return h('div.bib-lista', null,
@@ -150,7 +151,8 @@ const BibliotecaPagina = (() => {
           onchange: () => { if (c.checked) S.file.add(p.id!); else S.file.delete(p.id!); ridisegna(); } }) as HTMLInputElement;
         const stato = h('span.bib-sotto', null, [p.pagine ? p.pagine + ' pagine' : '', p.segmentoDa ? 'parte ' + (i + 1) + ' dal p. ' + p.segmentoDa : '', locale(p) ? 'Su questo dispositivo · impronta ' + (p.versione || '').slice(0, 8) : 'Su Drive', (p.precedenti || []).length ? plur(p.precedenti!.length, 'versione precedente', 'versioni precedenti') : ''].filter(Boolean).join(' · '));
         if (locale(p)) void PdfCache.presente(p.id + '@' + p.versione).then(ok => { if (!ok) stato.textContent += ' · ⚠ non più in cache: aggiungilo di nuovo'; });
-        return h('label.bib-file', null, c, h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'), h('span.bib-testo', null, h('span.bib-tit', null, p.nome), stato));
+        return h('label.bib-file', null, c, h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'), h('span.bib-testo', null, h('span.bib-tit', null, p.nome), stato),
+          p.id ? h('button.btn.neutro.bib-leggi', { type: 'button', 'aria-label': 'Leggi ' + p.nome, onclick: (e: Event) => { e.preventDefault(); leggi(l, p); } }, 'Leggi') : null);
       }),
       n ? h('div.bib-sel', { role: 'region', 'aria-label': 'File selezionati' }, h('b', null, plur(n, 'file selezionato', 'file selezionati')),
         btn('🗑 Nel cestino', async () => { const ids = new Set(Array.from(S.file).filter(id => l.pdf.some(p => p.id === id))); S.file.clear(); await cestina(new Map([[l.id, ids]]), plur(ids.size, 'file', 'file') + ' di «' + l.nome + '»'); }, 'Metti nel cestino ' + plur(n, 'file', 'file'))) : null,

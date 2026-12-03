@@ -54,7 +54,7 @@ const _CREA_NOTA=0;   // 03/12 (fase C): foglio unico «＋ Crea» (quiz, flashc
 const MAPPAPIANO=['07-mappapiano.js'];
 const PROGRAMMAPIANO=['07-programmapiano.js'];
 const ADATTAPIANO=['07-adattapiano.js'];
-const OCRPDF=['07-ocrpdf.js'], BIBLIOTECA=['07-biblioteca.js'], BIBLIOTECAUI=['07-bibliotecaui.js'], BIBLIOTECAPAGINA=['07-bibliotecapagina.js'];   // v0.73: foglio e gestione file della Biblioteca, all'apertura del foglio   // 03/12 (C1): Biblioteca local-first, da «Crea piano»   // 03/12 (B3): OCR ita+eng dei PDF scansionati, solo se un PDF non ha testo   // 03/12: ore e livello del piano, ricalcolo e timer → piano, al primo uso   // A3 (02/12): programma d'esame → indice, solo se il campo è compilato   // 02/12: struttura e mappatura del piano AI (indice come mappa), al primo «Crea Piano»
+const OCRPDF=['07-ocrpdf.js'], BIBLIOTECA=['07-biblioteca.js'], BIBLIOTECAUI=['07-bibliotecaui.js'], BIBLIOTECAPAGINA=['07-bibliotecapagina.js'], LETTORE=['07-lettore.js'];   // 03/12 tappa 2: lettore dei PDF della Biblioteca   // v0.73: foglio e gestione file della Biblioteca, all'apertura del foglio   // 03/12 (C1): Biblioteca local-first, da «Crea piano»   // 03/12 (B3): OCR ita+eng dei PDF scansionati, solo se un PDF non ha testo   // 03/12: ore e livello del piano, ricalcolo e timer → piano, al primo uso   // A3 (02/12): programma d'esame → indice, solo se il campo è compilato   // 02/12: struttura e mappatura del piano AI (indice come mappa), al primo «Crea Piano»
 const fontiIndice=unisci(FONTIINDICE);
 const FONTIDRIVE=['07-fontistudiodrive.js'];
 const fontiDrive=unisci(FONTIDRIVE);
@@ -66,7 +66,7 @@ const sessione = unisci(suRichiesta.filter(f => SESSIONE.includes(f)));
 const AUDIO = ['07-audio.js'];   // 27/11: lezione audio, caricata al primo uso (lezioneAudio)
 const audio = unisci(suRichiesta.filter(f => AUDIO.includes(f)));   // codice tolto dall'interfaccia: controllato da tsc, mai pubblicato   // redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio
 const aiuti = unisci(suRichiesta.filter(f => AIUTI.includes(f)));
-const extra = unisci(suRichiesta.filter(f => !MOTORE.includes(f) && !AIUTI.includes(f) && !SUONI.includes(f) && !CONSERVATI.includes(f) && !PREPARAZIONE.includes(f) && !AUDIO.includes(f) && !SESSIONE.includes(f) && !RIPASSOCARTE.includes(f) && !FONTI.includes(f) && !FONTIINDICE.includes(f) && !MAPPAPIANO.includes(f) && !PROGRAMMAPIANO.includes(f) && !ADATTAPIANO.includes(f) && !OCRPDF.includes(f) && !BIBLIOTECA.includes(f) && !BIBLIOTECAUI.includes(f) && !BIBLIOTECAPAGINA.includes(f) && !FONTIDRIVE.includes(f) && !VERIFICASTUDIO.includes(f) && !SESSIONESTUDIOUI.includes(f) && !CONFIGURAQUIZ.includes(f) && !CALCOLATRICE.includes(f) && !CREA.includes(f) && !QUIZPIANO.includes(f) && !PILOTA.includes(f) && !OGGIPILOTA.includes(f) && !CARTEPILOTA.includes(f) && !CALPILOTA.includes(f) && !APPUNTIPILOTA.includes(f) && !PROGPILOTA.includes(f) && !SETPILOTA.includes(f)));
+const extra = unisci(suRichiesta.filter(f => !MOTORE.includes(f) && !AIUTI.includes(f) && !SUONI.includes(f) && !CONSERVATI.includes(f) && !PREPARAZIONE.includes(f) && !AUDIO.includes(f) && !SESSIONE.includes(f) && !RIPASSOCARTE.includes(f) && !FONTI.includes(f) && !FONTIINDICE.includes(f) && !MAPPAPIANO.includes(f) && !PROGRAMMAPIANO.includes(f) && !ADATTAPIANO.includes(f) && !OCRPDF.includes(f) && !BIBLIOTECA.includes(f) && !BIBLIOTECAUI.includes(f) && !BIBLIOTECAPAGINA.includes(f) && !LETTORE.includes(f) && !FONTIDRIVE.includes(f) && !VERIFICASTUDIO.includes(f) && !SESSIONESTUDIOUI.includes(f) && !CONFIGURAQUIZ.includes(f) && !CALCOLATRICE.includes(f) && !CREA.includes(f) && !QUIZPIANO.includes(f) && !PILOTA.includes(f) && !OGGIPILOTA.includes(f) && !CARTEPILOTA.includes(f) && !CALPILOTA.includes(f) && !APPUNTIPILOTA.includes(f) && !PROGPILOTA.includes(f) && !SETPILOTA.includes(f)));
 
 mkdirSync('dist');
 cpSync('public', 'dist', { recursive: true });
@@ -97,6 +97,7 @@ writeFileSync('dist/ocr-pdf.js', unisci(OCRPDF));
 writeFileSync('dist/biblioteca.js', unisci(BIBLIOTECA));
 writeFileSync('dist/biblioteca-ui.js', unisci(BIBLIOTECAUI));
 writeFileSync('dist/biblioteca-pagina.js', unisci(BIBLIOTECAPAGINA));
+writeFileSync('dist/lettore.js', unisci(LETTORE));
 writeFileSync('dist/crea.js', unisci(CREA));
 writeFileSync('dist/quiz-piano.js', unisci(QUIZPIANO));
 writeFileSync('dist/studio-verifica.js', verificaStudio);

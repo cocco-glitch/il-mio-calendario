@@ -379,35 +379,15 @@ const PdfCache = (() => {
   return { prendi, presente, conserva };
 })();
 
-/** Visualizzatore PDF integrato (pdf.js), alla pagina indicata. */
+/** 03/12 T7: i PDF (schede, file dello studio, Studia ora) si aprono nel lettore della Biblioteca (chunk lettore.js). */
 async function apriPdf(fileId: string, pagina: number, titolo: string): Promise<void> {
-  if (serveGoogle()) return;
-  const v = visore(titolo);
-  const stato = h('div.vuoto.centro', null, 'Apro il PDF…'); v.corpo.appendChild(stato);
+  if (!fileId.startsWith('locale-') && serveGoogle()) return;
+  const l = Stato.tutti<LibroRec>('libro').find(x => !x.deleted && (x.pdf || []).some(q => q.id === fileId));
   try {
-    await caricaPdfJs();   // blocco 1: stesso caricatore di tutta l'app (prima una seconda copia qui)
-    const dati = await PdfCache.prendi(fileId, (f, t) => { stato.textContent = 'Scarico il PDF… ' + (t ? Math.round(f / t * 100) + '%' : Math.round(f / 1048576) + ' MB') + ' (solo la prima volta)'; });
-    stato.textContent = 'Apro il PDF…';
-    const doc = await TestoPdf.apri(dati);   // v0.56.2: CVE-2024-4367 (pdf.js 3.11) → senza eval, in 07-testopdf.ts
-    let p = Math.min(Math.max(1, pagina), doc.numPages), zoom = 1, giro = 0;
-    const tela = h('canvas.pdf-tela') as HTMLCanvasElement, num = h('span.pdf-num');
-    async function mostra(): Promise<void> {
-      const mio = ++giro; num.textContent = p + ' / ' + doc.numPages;
-      const pag = await doc.getPage(p); if (mio !== giro) return;
-      const larg = v.corpo.clientWidth - 8, base = pag.getViewport({ scale: 1 });
-      const dpr = Math.min(window.devicePixelRatio || 1, 2), scala = (larg / base.width) * zoom;
-      const vp = pag.getViewport({ scale: scala * dpr });
-      tela.width = vp.width; tela.height = vp.height; tela.style.width = vp.width / dpr + 'px';
-      await pag.render({ canvasContext: tela.getContext('2d'), viewport: vp }).promise;
-    }
-    svuota(v.corpo); v.corpo.classList.add('pdf'); v.corpo.appendChild(tela);
-    aggiungi(v.barra, [
-      h('button.btn-ico', { 'aria-label': 'Pagina precedente', onclick: () => { if (p > 1) { p--; v.corpo.scrollTop = 0; mostra(); } } }, icona('sx')), num,
-      h('button.btn-ico', { 'aria-label': 'Pagina successiva', onclick: () => { if (p < doc.numPages) { p++; v.corpo.scrollTop = 0; mostra(); } } }, icona('dx')),
-      h('button.btn-ico', { 'aria-label': 'Ingrandisci', onclick: () => { zoom = zoom >= 2.5 ? 1 : zoom + 0.5; mostra(); } }, icona('cerca')),
-    ]);
-    await mostra();
-  } catch (e: any) { stato.textContent = 'Non riesco ad aprire il PDF: ' + String(e.message || e); if (!stato.isConnected) { svuota(v.corpo); v.corpo.appendChild(stato); } }
+    if (l) await caricaFontiStudio();
+    await caricaChunk('lettore.js', () => typeof Lettore !== 'undefined');
+    await Lettore.apri(l || null, l && l.pdf.find(q => q.id === fileId) || { nome: titolo, id: fileId }, pagina);
+  } catch (e: any) { avviso('Lettore non disponibile: ' + String(e.message || e)); }
 }
 
 /** Foglio di una scheda: fatta, data, punteggio, nota errori, quiz, pagine del libro. */
