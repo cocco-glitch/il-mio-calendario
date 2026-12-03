@@ -532,6 +532,10 @@ function selettoreStep(pks: PkStep[], pk: PkStep): HTMLElement {
   b.classList.add('chip', 'selettore-step'); return b;
 }
 
+/** Fase C (03/12): il foglio unico «＋ Crea» e gli «Strumenti avanzati» stanno nel chunk crea.js (al primo tocco). */
+function conCrea(f: () => void): void { caricaChunk('crea.js', () => typeof Crea !== 'undefined').then(f, () => avviso('Crea non disponibile: controlla la connessione.')); }
+function apriCrea(cosa?: CosaCrea): void { conCrea(() => Crea.apri(cosa)); }
+
 // ---------- Vista STUDIO ----------
 function vistaStudio(): HTMLElement {
   const pks = Studio.pkStep(), piano = Studio.pkPiano();
@@ -543,15 +547,9 @@ function vistaStudio(): HTMLElement {
   const vai = (v: VS) => { UI.studioVista = v; UI.pianoScorso = false; disegna(); };
   const gr = gruppi.find(([, vv]) => vv.includes(UI.studioVista)) || gruppi[2];
   const seg = h('div', null, h('div.segmenti.scorre', { role: 'tablist', 'aria-label': 'Sezioni di Studio' }, gruppi.map(g => h('button' + (g === gr ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(g === gr), onclick: () => vai(g[1][0]) }, g[0])),
-    h('button.cq-studio', { onclick: () => CreaQuiz.elenco(), title: 'Quiz creati in app e Creaquiz Leggero' }, icona('ai', 16), 'Quiz'),   // v0.58 (Q5)
-    h('button.cq-studio', { onclick: () => conStrumentiQuiz(() => CentroUI.apri()), title: 'Crea i quiz di uno step con l’AI, passo per passo' }, icona('tassello', 16), 'Centro di creazione'),   // v0.63
-    h('button.cq-studio', { onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri()), title: 'Genera quiz in micro-batch persistenti con il router AI' }, icona('ingranaggio', 16), 'Genera quiz in app'),
-    h('button.cq-studio', { onclick: () => ImportaDrive.apri(), title: 'Importa i quiz *_quiz_e_calendario.json dalle cartelle «… quiz» di Drive' }, icona('carica', 16), 'Importa quiz da Drive'),   // v0.58.1
+    h('button.cq-studio.crea-btn', { onclick: () => apriCrea(), title: 'Crea quiz, flashcard o appunti da un piano, un libro o un argomento' }, icona('piu', 16), 'Crea'),   // fase C (03/12): un solo percorso
     tendina('⋯', () => [{ testo: '✨ Quiz creati in app', azione: () => CreaQuiz.elenco() }, { testo: '📥 Importa quiz da Drive', azione: () => ImportaDrive.apri() },
-      { testo: '🧭 Sposta quiz importati', azione: () => ImportaDrive.gestisci() },
-      { testo: '🏗️ Centro di creazione', azione: () => conStrumentiQuiz(() => CentroUI.apri()) },
-      { testo: '⚙️ Genera quiz in app', azione: () => conStrumentiQuiz(() => CodaQuizUI.apri()) },
-      { testo: '🧠 Prompt quiz per Gemini', azione: () => conStrumentiQuiz(() => StrumentiQuiz.prompt()) }, { testo: '🩺 Diagnostica quiz', azione: () => conStrumentiQuiz(() => StrumentiQuiz.diagnostica()) }] as VoceTendina[], 'Strumenti dei quiz')),   // v0.59.2
+      { testo: '🧭 Sposta quiz importati', azione: () => ImportaDrive.gestisci() }, { testo: '🛠 Strumenti avanzati', azione: () => conCrea(() => Crea.avanzati()) }] as VoceTendina[], 'Altre azioni dei quiz')),
     gr[1].length > 1 ? h('div.chips.sotto-viste', { role: 'tablist', 'aria-label': 'Viste di ' + gr[0] }, gr[1].map((v, k) => h('button.chip' + (UI.studioVista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.studioVista === v), onclick: () => vai(v) }, gr[2][k]))) : null);
   if (UI.studioVista === 'carte') return h('div.pagina', null, seg, vistaCarte());
   if (UI.studioVista === 'tabelle') return h('div.pagina', null, seg, vistaTabelle());

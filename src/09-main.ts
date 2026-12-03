@@ -114,7 +114,7 @@ function disegna(): void {
   const indietro = inAltro || (UI.scheda === 'altro' && UI.altroSez)
     ? h('button.indietro', { onclick: () => { if (UI.scheda === 'altro') UI.altroSez = null; vai('altro'); } }, icona('sx', 20), 'Altro') : null;
   const giornoNuovo = UI.scheda === 'cal' ? UI.data : undefined;
-  const nuovo = () => UI.scheda === 'task' ? apriTask() : UI.scheda === 'note' ? apriNota() : UI.scheda === 'appunti' ? apriAppunto() : apriNuovo(giornoNuovo);
+  const nuovo = () => UI.scheda === 'task' ? apriTask() : UI.scheda === 'note' ? apriNota() : UI.scheda === 'appunti' ? apriAppunto() : UI.scheda === 'studio' ? apriCrea() : apriNuovo(giornoNuovo);
 
   const main = h('main' + (stessaScheda ? '' : '.entra' + dir), { 'data-scheda': UI.scheda + (UI.scheda === 'cal' ? UI.vista : '') }, vista);
   svuota(app);

@@ -54,7 +54,7 @@ with sync_playwright() as p:
     sec = pg.locator('.aiuto').get_attribute('data-aiuto')
     pg.locator('.selettore-step' if sec == 'step' else '.ripianifica').first.dispatch_event('pointerdown')
     ok(sec in pg.evaluate("imp().aiutiVisti") and pg.locator('.aiuto').count() == 0, 'toccare il pulsante indicato chiude il fumetto (%s)' % sec)
-    # 5) «?»: tutti gli aiuti della schermata, anche visti, con «Avanti»; il Centro (fuori schermo nella fila) viene mostrato
+    # 5) «?»: tutti gli aiuti della schermata, anche visti, con «Avanti»; «Crea» (nella fila che scorre) viene mostrato
     pg.evaluate("vai('oggi')"); pg.wait_for_timeout(100); pg.evaluate("vai('studio')"); pg.wait_for_timeout(600)
     if pg.locator('.aiuto').count(): pg.keyboard.press('Escape')
     pg.locator('.aiuti-btn').click(); pg.wait_for_selector('.aiuto')
@@ -63,12 +63,12 @@ with sync_playwright() as p:
         vist.append(pg.locator('.aiuto').get_attribute('data-aiuto')); b = pg.locator('.aiuto .btn')
         if b.inner_text() == 'Ho capito': b.click(); break
         b.click(); pg.wait_for_selector('.aiuto')
-    ok(set(vist) == {'ripianifica', 'step', 'centro'} and pg.locator('.aiuto').count() == 0, '«?» in Studio: %s, l\'ultimo dice «Ho capito»' % vist)
-    c = pg.locator('.segmenti .cq-studio[title^="Crea i quiz"]').bounding_box()
-    ok(c['x'] + c['width'] <= 375, 'la fila scorre fino a mostrare il Centro di creazione')
+    ok(set(vist) == {'ripianifica', 'step', 'crea'} and pg.locator('.aiuto').count() == 0, '«?» in Studio: %s, l\'ultimo dice «Ho capito»' % vist)
+    c = pg.locator('.segmenti .crea-btn').bounding_box()
+    ok(c['x'] + c['width'] <= 375, 'la fila scorre fino a mostrare «Crea»')
     # 6) sincronizzazione: i visti stanno nel record impostazioni, che riparte con l'app
     pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_timeout(900)
-    ok(set(pg.evaluate("imp().aiutiVisti")) >= {'adesso', 'ripianifica', 'step', 'centro'}, 'dopo il riavvio i visti restano: %s' % pg.evaluate("imp().aiutiVisti"))
+    ok(set(pg.evaluate("imp().aiutiVisti")) >= {'adesso', 'ripianifica', 'step', 'crea'}, 'dopo il riavvio i visti restano: %s' % pg.evaluate("imp().aiutiVisti"))
     ok(pg.locator('.aiuto').get_attribute('data-aiuto') == 'barra' if pg.locator('.aiuto').count() else False, 'Oggi riparte dal successivo non visto («barra»)')
     # 7) nessun «?» né fumetto fuori da Oggi e Studio; nessun avviso a vuoto
     pg.keyboard.press('Escape'); pg.evaluate("vai('cal')"); pg.wait_for_timeout(600)

@@ -672,6 +672,20 @@ await t('Biblioteca come scheda: viste, cartelle, ricerca per libro, ambito libr
   const main = leggi('09-main.ts'), viste = leggi('08-viste.ts');
   vero(/\['biblioteca', 'Biblioteca', 'libri'\]/.test(main) && /Biblioteca\.pagina\(d\)/.test(viste) && /BIBLIOTECAPAGINA=\['07-bibliotecapagina\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && /'biblioteca-pagina\.js'/.test(fs.readFileSync(path.join(RADICE, 'public', 'sw.js'), 'utf8')), 'scheda in barra, chunk in build e sw');
 });
+await t('Fase C: un solo «Crea» per quiz, flashcard e appunti; strumenti tecnici in «Strumenti avanzati»', async () => {
+  const src = leggi('su-richiesta/07-crea.ts'), studio = leggi('07-studio.ts');
+  const C = vm.runInContext(crB3(import.meta.url)('typescript').transpileModule(src, { compilerOptions: { target: 7 } }).outputText + '\n;Crea', vm.createContext({ Array }));
+  const d = { piani: [{ id: 'p1', titolo: 'Chimica gen.' }], libri: [{ id: 'l1', nome: 'Anatomia', materia: 'Biologia' }], appunti: [{ id: 'a1', titolo: 'Cellula' }] };
+  eq(C.COSE.map(c => c[0]), ['quiz', 'carte', 'appunti'], 'tre cose da creare');
+  eq(C.fonti('quiz', d).map(f => f.k + (f.id ? ':' + f.id : '')), ['piano:p1', 'libro:l1', 'argomento', 'importa'], 'quiz: piano, libro, argomento, poi i quiz già pronti');
+  eq(C.fonti('carte', d).map(f => f.k), ['appunto', 'mazzo', 'importa'], 'flashcard: da un appunto, a mano o da file');
+  eq(C.fonti('appunti', d).map(f => f.k + ':' + f.sotto), ['vuoto:Vuota o da un modello', 'libro:Appunti sul libro · Biologia'], 'appunti: pagina nuova o sul libro');
+  eq(C.fonti('quiz', { piani: [], libri: [], appunti: [] }).map(f => f.k), ['argomento', 'importa'], 'senza piani né libri resta l’argomento');
+  vero(/CodaQuizUI\.apri\(\{ pianoId: f\.id \}\)/.test(src) && /CreaQuiz\.nuovo\(\{ argomento: libro\.nome/.test(src) && /aiDomande\(ap,/.test(src), 'ogni fonte avvia il flusso che genera da solo');
+  vero(/crea-btn/.test(studio) && !/'Centro di creazione'\),\s*\/\/ v0\.63/.test(studio) && !/>\s*'Genera quiz in app'\)/.test(studio) && /'🛠 Strumenti avanzati', azione: \(\) => conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(studio) && /CentroUI\.apri\(\)\], \['⚙️ Genera quiz in app'/.test(src) && !/CentroUI\.apri\(\)\]/.test(studio), 'Studio: un pulsante «Crea»; Centro, coda, prompt e diagnostica solo in «Strumenti avanzati»');
+  vero(/UI\.scheda === 'studio' \? apriCrea\(\)/.test(leggi('09-main.ts')) && /CREA=\['07-crea\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && /'crea\.js'/.test(fs.readFileSync(path.join(RADICE, 'public/sw.js'), 'utf8')), '«＋» dell’intestazione in Studio apre Crea; chunk nel build e nel service worker');
+  vero(/h\('details\.card', null, h\('summary', null, 'Dettagli tecnici/.test(leggi('su-richiesta/07-quoteui.ts')), 'quote dei provider chiuse di default');
+});
 const RV = sandbox.RevisionePagine;
 const ris = (n, classe, punteggio, o = {}) => ({ n, classe, punteggio, occorrenze: 2, inTitolo: false, segnali: { intervallo: false, bm25: true, verificata: false }, estratto: '', motivo: 'bm25', ...o });
 const COP6 = { stato: 'coperto', tau: 2, incertezze: [], tratti: [], riscontri: [ris(10, 'trattazione', 9), ris(11, 'trattazione', 5), ris(12, 'trattazione', 4), ris(40, 'applicazione', 3), ris(41, 'trattazione', 2.5), ris(70, 'trattazione', 2.2), ris(90, 'presenza', 1)] };
@@ -1358,7 +1372,7 @@ await t('v0.59.2: quiz in app — confutazioni da spiegazioneDistrattori, sezion
   vero(/ew = ewDi\(d\)/.test(qa) && /spiegazioneDistrattori/.test(qa), 'correzione usa le confutazioni dei quiz da Drive');
   vero(/sezioniSpiegazione\(d\.e\)/.test(qa) && /function sezioniSpiegazione/.test(sp) && /RISPOSTA ESATTA\|PERCH/.test(qa), 'spiegazione a sezioni, lettere originali omesse');
   vero(/d\.erroreTipico/.test(qa) && /d\.erroreTipico = s\(x\.erroreTipico\)/.test(id), 'erroreTipico importato e mostrato');
-  vero(/conStrumentiQuiz\(\(\) => StrumentiQuiz\.prompt\(\)\)/.test(st) && /conStrumentiQuiz\(\(\) => StrumentiQuiz\.diagnostica\(\)\)/.test(st), 'voci in Studio «⋯», caricate su richiesta');
+  const cr = leggi('su-richiesta/07-crea.ts'); vero(/conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(st) && /fg\.chiudi\(\); conStrumentiQuiz\(f\)/.test(cr) && /\(\) => StrumentiQuiz\.prompt\(\)\]/.test(cr) && /\(\) => StrumentiQuiz\.diagnostica\(\)\]/.test(cr), 'voci in Studio «⋯ → Strumenti avanzati» (chunk crea.js), caricate su richiesta (fase C)');
   vero(/dist\/strumenti-quiz\.js/.test(bm) && /dist\/motore-studio\.js/.test(bm) && /app \+ '\\n' \+ motore \+ '\\n' \+ extra/.test(bm) && /'motore-studio\.js', 'strumenti-quiz\.js'/.test(sw), 'strumenti-quiz.js e motore-studio.js costruiti, nell\'anteprima e in cache offline');
   vero(!fs.readdirSync(SRC).some(f => /diagnosiquiz|masterprompt|strumentiquiz/.test(f)), 'strumenti quiz fuori dal pacchetto principale');
   vero(/TestoPdf\.(con|apri)\(/.test(sq) && !/getDocument\(/.test(sq) && !/innerHTML/.test(sq), 'pdf.js solo via TestoPdf (senza eval, U5), niente innerHTML');
@@ -1398,7 +1412,7 @@ t('v0.64.3 P0-B: ingresso UI alla coda, nessun OCR o racing, risultati scaricabi
   const ui = leggi('su-richiesta/07-codaquizui.ts'), runner = leggi('su-richiesta/07-codaquizrunner.ts'), studio = leggi('07-studio.ts');
   vero(/CodaQuizRunner\.creaPianoDaPdf/.test(ui) && /CodaQuizRunner\.creaPianoDaTesto/.test(ui) && /CodaQuizRunner\.avanza/.test(ui), 'testo/PDF → piano quantità → runner');
   vero(/Pausa/.test(ui) && /Riprendi/.test(ui) && /Annulla/.test(ui) && /Scarica JSON/.test(ui), 'controlli della coda');
-  vero(/CodaQuizUI\.apri\(\)/.test(studio), 'ingresso da Studio');
+  vero(/conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(studio) && /CodaQuizUI\.apri\(\)/.test(leggi('su-richiesta/07-crea.ts')), 'ingresso da Studio (⋯ → Strumenti avanzati, chunk crea.js)');
   vero(/IA\.chiedi\(m as any, 'genera'/.test(runner) && !/Promise\.(?:all|race|any)\s*\(/.test(runner), 'router esistente e sequenziale');
 });
 

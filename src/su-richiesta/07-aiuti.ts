@@ -14,7 +14,7 @@ const Aiuti = (() => {
     { id: 'modoesame', dove: ['oggi'], sel: '.oggi-modo .btn-testo', testo: '«Mostra tutto» spegne la Modalità esame e riporta in Oggi tutti i riquadri. La riaccendi da Altro › Aspetto.' },
     { id: 'ripianifica', dove: ['oggi', 'studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi del piano.' },
     { id: 'step', dove: ['studio'], sel: '.selettore-step', testo: 'Qui cambi step o crei un nuovo corso.' },
-    { id: 'centro', dove: ['studio'], sel: '.segmenti .cq-studio[title^="Crea i quiz"]', testo: 'Il Centro di creazione prepara i quiz di uno step con l’AI, passo per passo.', scorri: true },
+    { id: 'crea', dove: ['studio'], sel: '.segmenti .crea-btn', testo: 'Con «Crea» fai quiz, flashcard e appunti: scegli cosa e da dove (piano, libro o argomento), al resto penso io.', scorri: true },
   ];
   let giaMostrato = false;
 
