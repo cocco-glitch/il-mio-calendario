@@ -1,7 +1,9 @@
 // 07-biblioteca.ts — 03/12 (C1): Biblioteca local-first (chunk biblioteca.js, al primo uso da «Crea piano»).
 // Un materiale è il record `libro` che l'app già usa (LibroRec): id stabile per materia + nome, e per ogni PDF id
 // (Drive, o «locale-<sha256>» se scelto dal dispositivo), versione (hash o data di Drive) e pagine. In più: cartella
-// facoltativa, ricerca, selezione multipla per il piano, cestino ripristinabile. Il PDF resta sul dispositivo
+// facoltativa, ricerca, selezione multipla per il piano. P0 (v0.73): cestino per singolo PDF con Annulla, eliminazione
+// definitiva protetta (mai se il PDF serve ancora; byte locali liberati solo se nessun libro lo cita), niente doppioni,
+// versioni sostituite tenute in `precedenti`. Il PDF resta sul dispositivo
 // (PdfCache) o su Drive; all'AI arriva solo la struttura dell'indice, come dato (mai come istruzione).
 
 interface VoceBiblioteca { libro: string; titolo: string; materia: string; cartella: string; pdf: string; id: string; versione?: string; pagine?: number; }
@@ -26,13 +28,20 @@ const Biblioteca = (() => {
     const ord = (a: string, b: string) => a.localeCompare(b, 'it');
     return Array.from(gruppi, ([cartella, voci]) => ({ cartella, voci: voci.sort((a, b) => ord(a.titolo + ' ' + a.pdf, b.titolo + ' ' + b.pdf)) })).sort((a, b) => ord(a.cartella, b.cartella));
   }
-  /** Nuovo libro o PDF aggiornato (stesso nome di file = nuova versione); i dati del percorso delle fonti restano. */
-  function unisci(prec: LibroRec | undefined, id: string, materia: string, nome: string, cartella: string, pdf: LibroRec['pdf'][number]): LibroRec {
+  /**
+   * Nuovo libro o PDF aggiornato (stesso nome di file = nuova versione); i dati del percorso delle fonti restano.
+   * La versione sostituita resta in `precedenti` (max 5): le pagine confermate legate a lei (firma con la versione)
+   * risultano da ricontrollare, quelle degli altri PDF del libro no.
+   */
+  function unisci(prec: LibroRec | undefined, id: string, materia: string, nome: string, cartella: string, pdf: PdfLibro, quando = 0): LibroRec {
     const lista = (prec ? prec.pdf : []).slice(), i = lista.findIndex(p => p.nome === pdf.nome);
-    if (i < 0) lista.push(pdf); else lista[i] = { ...lista[i], ...pdf };
+    if (i < 0) lista.push(pdf);
+    else {
+      const v = lista[i], cambia = (v.id || v.versione) && (v.id !== pdf.id || v.versione !== pdf.versione);
+      lista[i] = { ...v, ...pdf, ...(cambia ? { precedenti: [{ id: v.id, versione: v.versione, pagine: v.pagine, quando }, ...(v.precedenti || [])].slice(0, 5) } : {}) };
+    }
     return { ...prec, id, type: 'libro', updatedAt: 0, nome, materia, pdf: lista, fonte: prec ? prec.fonte : 'auto', mappa: prec ? prec.mappa : null, ...(cartella ? { cartella } : {}) } as LibroRec;
   }
-
   const libri = () => Stato.tutti<LibroRec>('libro');
   const pdfDi = (id: string) => { for (const l of libri()) for (const p of l.pdf || []) if (p.id === id) return p; return undefined; };
   /** Il PDF di un materiale: dalla cache del dispositivo («locale-…») o da Drive. */
@@ -63,82 +72,11 @@ const Biblioteca = (() => {
     return { fileId: id, nome, pagine, numPagine, coda, codaDa, ocr };
   }
 
-  async function daDispositivo(files: File[], materia: string, cartella: string): Promise<string[]> {
-    const ids: string[] = [];
-    for (const f of files) {
-      const dati = new Uint8Array(await f.arrayBuffer());
-      const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', dati)), x => x.toString(16).padStart(2, '0')).join(''), id = 'locale-' + hash;
-      const pagine = await TestoPdf.con(dati.slice(), async d => d.numPages as number);
-      if (!await PdfCache.conserva(id, dati, hash)) throw new Error('PDF non salvato: spazio locale non disponibile.');
-      const nome = f.name.replace(/\.pdf$/i, ''), lid = idLibro(materia, nome);
-      await Stato.salva(unisci(Stato.prendi<LibroRec>(lid), lid, materia, nome, cartella, { nome: f.name, id, versione: hash, pagine }));
-      ids.push(id);
-    }
-    return ids;
-  }
-  async function daDrive(materia: string, cartella: string): Promise<string[]> {
-    if (serveGoogle()) return [];
-    const sc = await scegliFileDrive({ mime: 'application/pdf', multi: true, titolo: 'PDF da Drive per la Biblioteca' });
-    for (const f of sc) { const nome = f.name.replace(/\.pdf$/i, ''), lid = idLibro(materia, nome); await Stato.salva(unisci(Stato.prendi<LibroRec>(lid), lid, materia, nome, cartella, { nome: f.name, id: f.id })); }
-    return sc.map(f => f.id);
+  /** Il foglio e la gestione (cestino, doppioni, versioni) sono nel chunk biblioteca-ui.js, caricato qui al primo uso. */
+  async function apri(campo?: HTMLInputElement, materia = ''): Promise<void> {
+    await caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined');
+    BibliotecaUI.apri(campo, materia);
   }
 
-  /** Foglio «📚 Biblioteca»: con `campo` (fonti di «Crea piano») la selezione multipla diventa la lista dei PDF del piano. */
-  function apri(campo?: HTMLInputElement, materia = ''): void {
-    const scelti = new Set((campo ? campo.value : '').split(/[,\s]+/).filter(Boolean));
-    const mats = Array.from(new Set<string>([...Stato.tutti<MateriaRec>('materia').map(m => m.codice), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), materia])).filter(Boolean);
-    const mat = selettore(mats.map(c => [c, nomeMateria(c)] as [string, string]), mats.includes(materia) ? materia : mats[0] || '');
-    mat.setAttribute('aria-label', 'Materia dei PDF aggiunti');
-    const cartella = h('input', { type: 'text', placeholder: 'Cartella (facoltativa)', 'aria-label': 'Cartella' }) as HTMLInputElement;
-    const cerca = h('input', { type: 'search', placeholder: 'Cerca per titolo, file, cartella o materia…', 'aria-label': 'Cerca nella Biblioteca', oninput: () => disegna() }) as HTMLInputElement;
-    const lista = h('div.lista-file'), stato = h('div.tenue.piccolo', { 'aria-live': 'polite' }), cestino = h('div');
-    const aggiunti = (ids: string[], dove: string) => { ids.forEach(id => scelti.add(id)); stato.textContent = ids.length ? ids.length + ' PDF aggiunti ' + dove + '.' : ''; disegna(); };
-    const prova = async (fai: () => Promise<void>) => { try { await fai(); } catch (e: any) { stato.textContent = 'Errore: ' + (e && e.message || e); } };
-    const file = h('input', { type: 'file', accept: 'application/pdf', multiple: true, hidden: true, onchange: () => prova(async () => {
-      const fs = Array.from(file.files || []); file.value = ''; if (!fs.length || !mat.value) return;
-      stato.textContent = 'Leggo ' + fs.length + ' PDF…'; aggiunti(await daDispositivo(fs, mat.value, cartella.value.trim()), 'dal dispositivo');
-    }) }) as HTMLInputElement;
-    const libriScelti = () => new Set(libri().filter(l => (l.pdf || []).some(p => p.id && scelti.has(p.id))).map(l => l.id));
-    function disegna(): void {
-      svuota(lista);
-      const gruppi = elenco(libri(), cerca.value, nomeMateria);
-      if (!gruppi.length) lista.append(h('div.tenue.piccolo', null, cerca.value ? 'Nessun materiale trovato.' : 'Biblioteca vuota: aggiungi PDF dal dispositivo o da Drive.'));
-      for (const g of gruppi) {
-        lista.append(h('div.piccolo', null, h('b', null, '📁 ' + g.cartella)));
-        for (const v of g.voci) {
-          const c = h('input', { type: 'checkbox', checked: scelti.has(v.id), onchange: () => { if (c.checked) scelti.add(v.id); else scelti.delete(v.id); } }) as HTMLInputElement;
-          const dove = h('span.tenue', null, v.id.startsWith('locale-') ? ' · 📱 dispositivo, versione ' + (v.versione || '').slice(0, 8) : ' · ☁️ Drive');
-          if (v.id.startsWith('locale-')) void PdfCache.presente(v.id + '@' + v.versione).then(ok => { if (!ok) dove.textContent += ' · ⚠ non più in cache: aggiungilo di nuovo'; });
-          lista.append(h('label', { style: { display: 'block' } }, c, ' 📄 ' + v.titolo + (v.pdf.replace(/\.pdf$/i, '') !== v.titolo ? ' (' + v.pdf + ')' : '') + (v.pagine ? ' · ' + v.pagine + ' pag.' : ''), dove));
-        }
-      }
-      svuota(cestino);
-      const via = Array.from(Stato.rec.values()).filter(r => r.type === 'libro' && r.deleted) as LibroRec[];
-      if (via.length) cestino.append(h('details', null, h('summary', null, '🗑 Cestino (' + via.length + ')'),
-        ...via.map(l => h('div.piccolo', null, l.nome + ' ', h('button.btn.neutro', { type: 'button', onclick: () => { delete l.deleted; void Stato.salva(l); disegna(); } }, 'Ripristina')))));
-    }
-    const sposta = () => { const ids = libriScelti(); if (!ids.size) { stato.textContent = 'Seleziona almeno un PDF.'; return; }
-      const dove = (prompt('Cartella per ' + ids.size + ' materiali (vuoto = cartella della materia):', cartella.value) || '').trim();
-      for (const id of ids) { const l = Stato.prendi<LibroRec>(id); if (l) { const n = { ...l, cartella: dove || undefined }; if (!dove) delete n.cartella; void Stato.salva(n); } }
-      disegna(); };
-    const butta = () => { const ids = libriScelti(); if (!ids.size) { stato.textContent = 'Seleziona almeno un PDF.'; return; }
-      for (const id of ids) Stato.elimina(id);
-      stato.textContent = ids.size + ' materiali nel cestino (ripristinabili). I file su Drive non si toccano.'; disegna(); };
-    const sh = foglio({ titolo: '📚 Biblioteca', etichettaSalva: campo ? 'Usa nel piano' : 'Chiudi',
-      corpo: h('div.modulo', null, cerca, lista, h('div.bottoni', null,
-        h('button.btn.neutro', { type: 'button', onclick: sposta }, '📁 Sposta in cartella'), h('button.btn.neutro', { type: 'button', onclick: butta }, '🗑 Nel cestino')),
-        h('div.gruppo', null, riga('Materia', mat), riga('Cartella', cartella), h('div.bottoni', null, file,
-          h('button.btn.neutro', { type: 'button', onclick: () => file.click() }, '📱 Aggiungi dal dispositivo'),
-          h('button.btn.neutro', { type: 'button', onclick: () => prova(async () => aggiunti(await daDrive(mat.value, cartella.value.trim()), 'da Drive')) }, '☁️ Aggiungi da Drive'))),
-        stato, cestino, h('div.tenue.piccolo', null, 'I PDF restano sul dispositivo o su Drive; al piano serve solo l’indice.')),
-      salva: () => {
-        if (!campo) return;
-        const ids = Array.from(scelti).filter(id => pdfDi(id) || !id.startsWith('locale-'));
-        campo.value = ids.join(', '); campo.dispatchEvent(new Event('input'));
-        avviso('📚 ' + ids.length + ' PDF nel piano.');
-      } });
-    void sh; disegna();
-  }
-
-  return { idLibro, elenco, unisci, file, leggiFonte, daDispositivo, daDrive, apri };
+  return { idLibro, elenco, unisci, libri, pdfDi, file, leggiFonte, apri };
 })();

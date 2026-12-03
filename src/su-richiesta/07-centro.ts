@@ -31,9 +31,14 @@ interface AlberoCartella { cartella: string; steps: AlberoStep[]; }
 /** Una riga dell'indice del libro (record `libro`): «3.3.1 Membrane» → pagina stampata 40. */
 interface VoceIndice { capitolo: string; pagina: PaginaStampata; }
 /** Le pagine di un microstep: stampate dall'indice, PDF dalla mappa (null se non note); stampA null = fino a fine libro. */
+/** Un PDF del libro; `precedenti` = versioni sostituite (Biblioteca), le più recenti prima. */
+interface PdfLibro { nome: string; segmentoDa?: number; id?: string; versione?: string; pagine?: number; driveModificato?: string;
+  precedenti?: Array<{ id?: string; versione?: string; pagine?: number; quando: number }>; }
 /** Record `libro` (v0.63.1): fonte delle pagine scelta per il libro; solo nomi dei PDF e misure, mai il PDF né il testo. */
 interface LibroRec extends Rec {
-  type: 'libro'; nome: string; materia: string; pdf: Array<{ nome: string; segmentoDa?: number; id?: string; versione?: string; pagine?: number; driveModificato?: string }>;
+  type: 'libro'; nome: string; materia: string; pdf: Array<PdfLibro>;
+  /** Biblioteca (P0): PDF del libro messi nel cestino uno per uno (ripristinabili); `via` = quando. */
+  pdfCestino?: Array<PdfLibro & { via: number }>;
   fonte: 'auto' | 'mano' | 'indice' | 'nessuna'; cartella?: string; mappa: MappaPag | null; lettura?: LetturaPdfMP;
   ancore?: Array<{ stampata: PaginaStampata; pdf: number }>; indice?: VoceIndice[]; prova?: { quando: string; ok: number; tot: number };
   /** Ultima misura automatica (fonte A), tenuta anche quando lo studente sceglie B/C/D: ci si torna con «A». */

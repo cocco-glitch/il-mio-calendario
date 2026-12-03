@@ -626,6 +626,33 @@ await t('C1 Biblioteca: id come FontiStudio, cartelle, ricerca, cestino, nuova v
   vero(/leggiFonte: id => Biblioteca\.leggiFonte\(id\)/.test(pa) && /Biblioteca\.apri\(fonti, materia\.value\)/.test(pa) && !/MappaPiano\.leggiFonte/.test(pa), 'Crea piano usa la Biblioteca');
   vero(/BIBLIOTECA=\['07-biblioteca\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && /'biblioteca\.js'/.test(fs.readFileSync(path.join(RADICE, 'public', 'sw.js'), 'utf8')), 'build + sw');
 });
+const srcBibUI = leggi('su-richiesta/07-bibliotecaui.ts');
+const BUI = vm.runInContext(crB3(import.meta.url)('typescript').transpileModule(srcBibUI, { compilerOptions: { target: 7 } }).outputText + '\n;BibliotecaUI', vm.createContext({ Map, Array, String, Set, Biblioteca: BIB }));
+await t('P0 Biblioteca: cestino del singolo PDF, ripristino, eliminazione protetta, doppioni e versioni', async () => {
+  const L = (id, nome, pdf, o = {}) => ({ id, type: 'libro', nome, materia: 'BIO', pdf, fonte: 'auto', mappa: null, ...o });
+  const lib = L('lib-bio-a', 'Anatomia', [{ nome: 'a 1-300.pdf', id: 'D1', versione: 'v1' }, { nome: 'a 301-600.pdf', id: 'D2', versione: 'v1' }],
+    { risoluzioniStudio: { 'BIO-3.3': { intervalli: [{ file: 'a 301-600.pdf', da: 1, a: 9 }], firma: 'x', quando: 1 } } });
+  const c = BUI.cestinaPdf(lib, new Set(['D2']), 50);
+  eq([c.pdf.map(p => p.id), c.pdfCestino.map(p => [p.id, p.via])], [['D1'], [['D2', 50]]], 'un PDF di un libro a più file: gli altri restano');
+  eq(BIB.elenco([c], '').flatMap(g => g.voci.map(v => v.id)), ['D1'], 'il PDF nel cestino sparisce dall’elenco');
+  eq(BUI.cestinaPdf(lib, new Set(['X']), 1), lib, 'nessun PDF scelto: libro invariato');
+  const r = BUI.ripristinaPdf(c, 'D2');
+  eq([r.pdf.map(p => p.id).sort(), r.pdfCestino.length, 'via' in r.pdf.find(p => p.id === 'D2')], [['D1', 'D2'], 0, false], 'ripristino');
+  eq(BUI.usiPdf(c, 'a 301-600.pdf'), ['BIO-3.3'], 'pagine confermate sul file: eliminazione bloccata');
+  eq(BUI.usiPdf(c, 'a 1-300.pdf'), [], 'file non usato');
+  const e = BUI.eliminaPdf(c, 'D2');
+  eq([e.pdf.length, e.pdfCestino.length], [1, 0], 'eliminazione definitiva solo dal cestino');
+  eq([BUI.citato([e], 'D2'), BUI.citato([c], 'D2'), BUI.citato([e, L('x', 'X', [{ nome: 'y.pdf', id: 'Z', precedenti: [{ id: 'D2', quando: 1 }] }])], 'D2')], [false, true, true], 'byte liberati solo se nessun libro (cestino e versioni precedenti compresi) cita l’id');
+  eq([BUI.giaPresente([lib], 'D1')?.cestino, BUI.giaPresente([c], 'D2')?.cestino, BUI.giaPresente([c], 'NO')], [false, true, null], 'doppione attivo / nel cestino / nuovo');
+  eq(BUI.spostabili([lib, L('b', 'Botanica', [{ nome: 'b.pdf', id: 'B1' }])], new Set(['D1', 'B1'])), { interi: ['b'], parziali: ['Anatomia'] }, 'cartella solo per libri interi: selezione parziale rifiutata');
+  eq(BUI.nomeLibero(id => id === 'lib-bio-anatomia-2', 'BIO', 'Anatomia'), 'Anatomia (3)', 'libro separato con lo stesso titolo: id libero, nessuna sovrascrittura');
+  const v2 = BIB.unisci(lib, lib.id, 'BIO', 'Anatomia', '', { nome: 'a 301-600.pdf', id: 'D9', versione: 'v2' }, 77);
+  eq([v2.pdf[1].id, v2.pdf[1].precedenti, v2.pdf[0].precedenti, v2.risoluzioniStudio === lib.risoluzioniStudio], [['D9'][0], [{ id: 'D2', versione: 'v1', pagine: undefined, quando: 77 }], undefined, true], 'nuova versione: storico della sola versione sostituita, percorso conservato');
+  eq(BIB.unisci(lib, lib.id, 'BIO', 'Anatomia', '', { nome: 'a 1-300.pdf', id: 'D1', versione: 'v1', pagine: 300 }).pdf[0].precedenti, undefined, 'stesso file: nessuna versione nuova');
+  vero(/!citato\(resto, id\)\) await liberaCache\(id\)/.test(srcBibUI) && /if \(!id\.startsWith\('locale-'\)\) return;/.test(srcBibUI), 'cache liberata solo per file locali non più citati; Drive mai toccato');
+  vero(/if \(usi\.length \|\| piani\)/.test(srcBibUI) && /'↶ Annulla'/.test(srcBibUI) && /spazio del dispositivo esaurito/.test(srcBibUI), 'blocco se in uso, Annulla, quota');
+  vero(/BIBLIOTECAUI=\['07-bibliotecaui\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && /'biblioteca-ui\.js'/.test(fs.readFileSync(path.join(RADICE, 'public', 'sw.js'), 'utf8')) && /caricaChunk\('biblioteca-ui\.js'/.test(srcBib), 'chunk biblioteca-ui.js: build, sw, caricato da Biblioteca.apri');
+});
 const RV = sandbox.RevisionePagine;
 const ris = (n, classe, punteggio, o = {}) => ({ n, classe, punteggio, occorrenze: 2, inTitolo: false, segnali: { intervallo: false, bm25: true, verificata: false }, estratto: '', motivo: 'bm25', ...o });
 const COP6 = { stato: 'coperto', tau: 2, incertezze: [], tratti: [], riscontri: [ris(10, 'trattazione', 9), ris(11, 'trattazione', 5), ris(12, 'trattazione', 4), ris(40, 'applicazione', 3), ris(41, 'trattazione', 2.5), ris(70, 'trattazione', 2.2), ris(90, 'presenza', 1)] };
