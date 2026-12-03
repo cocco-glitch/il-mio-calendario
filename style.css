@@ -393,6 +393,7 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .cloze-buco { background: color-mix(in srgb, var(--accento) 18%, var(--sup)); color: var(--accento-testo); border-radius: 6px; padding: 0 6px; font-weight: 700; }
 .cloze-vista { background: color-mix(in srgb, #2f9e44 20%, var(--sup)); border-radius: 6px; padding: 0 6px; font-weight: 700; }
 .carte-sotto { display: flex; flex-direction: column; }
+.carte-mostra { min-height: 56px; font-size: 18px; }   /* A127: Mostra risposta grande, a tutta larghezza */
 .carte-voti { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .voto { border-radius: 12px; padding: 8px 2px; min-height: 52px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; color: #fff; }
 .voto small { opacity: .85; font-size: 12px; }
@@ -1018,3 +1019,20 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 .ritardo-quali[open] { order: 3; flex-basis: 100%; }
 .ritardo-quali summary, .indicatore-riga .ripianifica, .oggi-modo .btn-testo { min-height: 44px; }
 .cq-studio .ico { vertical-align: -3px; margin-right: 4px; }
+.fonti-prepara { max-width: 760px; margin: auto; padding: 12px; }
+.fonti-prepara input, .fonti-prepara select { max-width: 100%; }
+.studio-verifica .bottoni .btn { flex: 1 1 280px; min-width: 0; overflow-wrap: anywhere; }
+.fonti-lettura { display: grid; grid-template-columns: minmax(240px, 30%) minmax(0, 1fr); gap: 16px; padding: 12px; }
+.fonti-contesto, .fonti-documento { min-width: 0; overflow-wrap: anywhere; }
+.fonti-contesto { display: flex; flex-direction: column; gap: 12px; }
+.fonti-contesto label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.fonti-documento { overflow: auto; }
+.fonti-documento canvas { display: block; max-width: 100%; height: auto; }
+.fonti-estratto { white-space: pre-wrap; }
+.sessione-segmenti { display: flex; gap: 4px; }
+.sessione-segmenti span { flex: 1; min-width: 0; overflow: hidden; text-align: center; border: 1px solid var(--linea); border-radius: var(--r-s); }
+.sessione-segmenti .segmento-pausa { border-style: dashed; }
+.sessione-segmenti .segmento-richiamo { border-width: 2px; }
+.sessione-segmenti .completato { color: var(--accento-testo); font-weight: bold; }
+.sessione-controlli { display: grid; gap: 12px; }
+@media (max-width: 767px) { .fonti-lettura { grid-template-columns: minmax(0, 1fr); } }

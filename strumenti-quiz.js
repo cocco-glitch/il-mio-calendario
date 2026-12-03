@@ -35,7 +35,14 @@ const Centro = (() => {
         }
         if (!schede.length)
             avvisi.push('Nessuna scheda per lo step ' + step);
-        return { step, schede, blocchi, avvisi };
+        const inclusi = new Set(schede.flatMap(x => x.micro));
+        const programma = p.programma && {
+            step: { ...p.programma.step, prerequisiti: p.programma.step.prerequisiti?.filter(k => k !== step && !nelloStep(k, step)) },
+            microstep: Object.fromEntries(Object.entries(p.programma.microstep).filter(([k]) => inclusi.has(k)).map(([k, v]) => [k, {
+                    ...v, prerequisiti: v.prerequisiti?.filter(n => n !== k && n !== step && (!nelloStep(n, step) || inclusi.has(n))),
+                }])),
+        };
+        return { step, schede, blocchi, avvisi, ...(programma && { programma }) };
     }
     function schede(p, o) {
         const cod = codiceDi(o);
@@ -145,10 +152,16 @@ const Centro = (() => {
         }
         const nBlocchi = Math.max(1, p.blocchi.length), durata = nBlocchi * minB;
         const voci = [...perMicro.entries()], minuti = ripartisci(durata, voci.map(([, l]) => l.length));
-        const sottoSchede = voci.map(([micro, l], i) => ({
-            codice: micro, titolo: l[0].blocco || micro, microstep: [...new Set(l.flatMap(x => x.micro))], durataMin: minuti[i], wakefulRestMin: 12,
-            schedePrioritarie: l.filter(x => x.categoria === 'prioritaria').map(x => sigla(x.n)), schedeRaffinamento: l.filter(x => x.categoria === 'raffinamento').map(x => sigla(x.n)),
-        }));
+        const sottoSchede = voci.map(([micro, l], i) => {
+            const didattica = p.programma?.microstep[micro];
+            return {
+                codice: micro, titolo: didattica?.titolo || l[0].blocco || micro,
+                microstep: [...new Set(l.flatMap(x => x.micro))], durataMin: minuti[i], wakefulRestMin: 12,
+                schedePrioritarie: l.filter(x => x.categoria === 'prioritaria').map(x => sigla(x.n)),
+                schedeRaffinamento: l.filter(x => x.categoria === 'raffinamento').map(x => sigla(x.n)),
+                ...(didattica && { didattica: { ...didattica, verificaMin: didattica.verificaMin === undefined ? undefined : Math.min(didattica.verificaMin, minuti[i]) } }),
+            };
+        });
         const prio = p.schede.filter(x => x.categoria === 'prioritaria').map(x => sigla(x.n)), raff = p.schede.filter(x => x.categoria === 'raffinamento').map(x => sigla(x.n));
         const tutte = p.schede.map(x => sigla(x.n)), base = prio.length ? prio : tutte;
         const titolo = s(o.titolo) || p.blocchi[0] || step, data = dataBreve(o.data || '');
@@ -157,6 +170,7 @@ const Centro = (() => {
             programma.formatoGeneraMjs = [cod + '|' + (s(o.unita) || 'UD' + step.split('.')[0]) + '|' + titolo + '|' + p.schede.length + '|' + step + '|' + data];
         programma.pianoStrutturato = {
             materiaCodice: cod, step, origine: 'ai_neuro', durataTotaleMin: durata, blocchiBRAC: nBlocchi, sottoSchede,
+            ...(p.programma && { didattica: p.programma.step }),
             ancoraggiRipassoFSRS: [{ intervallo: '+1g', target: base }, { intervallo: '+3g', target: base }, { intervallo: '+7g', target: raff.length ? raff : tutte }],
         };
         const meta = { schemaVersion: 2, origine: 'centro', materia: s(o.materia), codiceMateria: cod, unita: s(o.unita) || 'UD' + step.split('.')[0], stepId: pref, sottoStep: step, titolo,
@@ -250,14 +264,7 @@ const Centro = (() => {
     }
     const codiceVoce = (v) => (/^\s*(\d+(?:\.\d+)*)/.exec(s(v.capitolo)) || ['', ''])[1];
     function pagineMicrostep(indice, mappa, ms) {
-        const voci = (indice || []).filter(v => v && codiceVoce(v)), i = voci.findIndex(v => codiceVoce(v) === s(ms));
-        if (i < 0 || (mappa && mappa.fonte === 'nessuna'))
-            return null;
-        const da = Number(voci[i].pagina), dopo = voci[i + 1] ? Number(voci[i + 1].pagina) : NaN;
-        const a = dopo > da ? dopo - 1 : null;
-        const m = mappa && mappa.tratti.length ? mappa : null;
-        return { stampDa: da, stampA: a, pdfDa: m ? MappaPagine.aPdf(m, da) : null, pdfA: m && a !== null ? MappaPagine.aPdf(m, a) : null,
-            affidabilita: m ? m.affidabilita : 'nessuna' };
+        return MappaPagine.dallIndice(indice || [], mappa, s(ms));
     }
     function mappaAuto(etichette, numeriPerPagina) {
         return (etichette && MappaPagine.daEtichette(etichette)) || MappaPagine.daStampati(numeriPerPagina || []);
@@ -274,13 +281,15 @@ const Centro = (() => {
             return '🟢 pagine esatte (etichette del PDF' + tratti + ')';
         return '🟡 pagine stimate dai numeri stampati' + (n > 1 ? ' (' + n + ' tratti)' : '') + ': controllale con la prova';
     }
-    const slugLibro = (x) => String(x || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-    const idLibro = (materia, nome) => 'lib-' + slugLibro(materia) + '-' + slugLibro(nome);
+    const idLibro = (materia, nome) => FontiStudio.idLibro(materia, nome);
     function libroDa(materia, l, prec) {
         const base = prec && !prec.deleted ? { ...prec } : { id: idLibro(materia, l.nome), type: 'libro', updatedAt: 0, nome: l.nome, materia, pdf: [], fonte: 'auto', mappa: null };
         base.nome = l.nome;
         base.materia = materia;
-        base.pdf = l.pdf.map(nome => { const sd = l.segmenti ? MasterPrompt.segmentoDa(nome) : null; return sd ? { nome, segmentoDa: sd } : { nome }; });
+        base.pdf = l.pdf.map(nome => {
+            const sd = l.segmenti ? MasterPrompt.segmentoDa(nome) : null, noto = base.pdf.find(p => p.nome === nome);
+            return { ...noto, nome, ...(sd ? { segmentoDa: sd } : {}) };
+        });
         if (l.lettura)
             base.lettura = l.lettura;
         const misuraNuova = l.mappa && l.mappa.fonte !== 'mano' && l.mappa.fonte !== 'nessuna' ? l.mappa : null;
@@ -399,15 +408,22 @@ const Centro = (() => {
             else
                 break;
         }
+        if (c.riscontri.some(r => r.n >= da && r.n <= a && (r.classe === 'trattazione' || r.classe === 'approfondimento'))) {
+            const esercizi = new Set(c.riscontri.filter(r => r.raccoltaEsercizi).map(r => r.n));
+            while (esercizi.has(da))
+                da++;
+            while (esercizi.has(a))
+                a--;
+        }
         return [da, Math.min(a, da + MAX_PAGINE - 1)];
     }
     function pagineTrovate(l, testi, ms, termini, lingua, verificate = []) {
         const m = l.mappa && l.mappa.tratti.length && l.mappa.fonte !== 'nessuna' ? l.mappa : null;
         const daIndice = l.indice && l.indice.length ? pagineMicrostep(l.indice, l.mappa, ms) : null;
-        const iv = daIndice && daIndice.pdfDa !== null ? [daIndice.pdfDa, daIndice.pdfA !== null ? daIndice.pdfA : daIndice.pdfDa + 19] : undefined;
+        const iv = daIndice && daIndice.pdfDa !== null && daIndice.pdfA !== null ? [daIndice.pdfDa, daIndice.pdfA] : undefined;
         const corr = (l.pagineMano || {})[s(ms)] || {};
         const copertura = IndicePagine.copertura(IndicePagine.costruisci(l.nome, testi, lingua), termini, { intervallo: iv, verificate, incluse: corr.incluse, escluse: corr.escluse });
-        if (iv && daIndice)
+        if (daIndice && daIndice.pdfDa !== null)
             return { pagine: daIndice, copertura, fonte: 'indice' };
         const t = trattoMigliore(copertura);
         if (!t)
@@ -419,7 +435,7 @@ const Centro = (() => {
         const st = x.copertura.stato === 'coperto' ? '🟢 trattato' : x.copertura.stato === 'da_verificare' ? '🟡 da verificare' : '🔴 non trovato';
         if (!x.pagine)
             return st + ' nel libro: nessuna pagina tratta il microstep (controlla il programma o indica le pagine a mano)';
-        const p = x.pagine, pdf = p.pdfDa === p.pdfA ? 'PDF ' + p.pdfDa : 'PDF ' + p.pdfDa + '–' + p.pdfA;
+        const p = x.pagine, pdf = p.pdfDa === null ? 'PDF da individuare' : p.pdfA === null ? 'PDF ' + p.pdfDa + ', fine da confermare' : p.pdfDa === p.pdfA ? 'PDF ' + p.pdfDa : 'PDF ' + p.pdfDa + '–' + p.pdfA;
         return st + ' · ' + (x.fonte === 'indice' ? 'pagine dall’indice' : 'pagine trovate nel testo') + ': p. ' + p.stampDa + (p.stampA !== null && p.stampA !== p.stampDa ? '–' + p.stampA : '') + ' (' + pdf + ')'
             + (x.copertura.stato === 'da_verificare' ? ' — un solo segnale: verifica le citazioni dopo l’import' : '');
     }
@@ -484,6 +500,23 @@ const Centro = (() => {
         out.verificate.sort((a, b) => a - b);
         return out;
     }
+    function citazioniDubbie(recs, valida) {
+        const out = [];
+        for (const r of recs) {
+            const c = r.citazioni, titolo = r.nomeMateria + ' · step ' + r.step;
+            if (r.deleted || !c)
+                continue;
+            if (!valida(r)) {
+                out.push({ rec: r.id, titolo, domanda: '*', tipo: 'da_ripetere', motivo: 'fonte o domande cambiate dopo la verifica: ripetila' });
+                continue;
+            }
+            for (const id of c.dubbi)
+                out.push({ rec: r.id, titolo, domanda: id, tipo: 'non_verificabile', motivo: 'pagina senza testo leggibile o citazione senza numero' });
+            for (const p of c.problemi)
+                out.push({ rec: r.id, titolo, domanda: p.id, tipo: 'pagina_errata', motivo: p.msg });
+        }
+        return out;
+    }
     const posizione = (q) => { const m = /-(\d+)$/.exec(String(q.id || '')); return m ? Number(m[1]) : 0; };
     function unisciDomande(gia, nuove) {
         const per = new Map();
@@ -497,7 +530,7 @@ const Centro = (() => {
             if (!ci.has(k))
                 return false; return true; });
     }
-    return { prefisso, nomeParte, unisciDomande, partiIncollate, daPiano, schede, chiusura, passoDi, prossimaScheda, albero, filtra, pagineMicrostep, mappaAuto, descriviMappa, idLibro, libroDa, unisciSegmenti, indiceDa, conAncore, conFonte, conProva, descriviLibro, paginePer, paroleChiave, pagineDaLeggere, verificaCitazioni, terminiMicro, pagineTrovate, descriviTrovate,
+    return { citazioniDubbie, prefisso, nomeParte, unisciDomande, partiIncollate, daPiano, schede, chiusura, passoDi, prossimaScheda, albero, filtra, pagineMicrostep, mappaAuto, descriviMappa, idLibro, libroDa, unisciSegmenti, indiceDa, conAncore, conFonte, conProva, descriviLibro, paginePer, paroleChiave, pagineDaLeggere, verificaCitazioni, terminiMicro, pagineTrovate, descriviTrovate,
         fonte, gruppi, unisci, dividi, nuovoCodice, minutiMicro, proposte, riallinea, MAX_CONCETTI };
 })();
 
@@ -589,10 +622,8 @@ const CentroUI = (() => {
         return c.problemi.map(({ sev, id, msg }) => ({ sev, id, msg }));
     }
     async function pdfDrive(nome) {
-        const f = (await Drive.cerca(nome.replace(/\.pdf$/i, ''), 'application/pdf')).find(x => x.name === nome);
-        if (!f)
-            throw new Error('«' + nome + '» non trovato su Drive');
-        return { nome, id: f.id, modificato: f.modifiedTime };
+        await caricaFontiDrive();
+        return FontiStudioDrive.trova(nome);
     }
     async function datiPdf(l, nome, versioni) {
         const loc = pdfScelti.get(chiavePdf(l, nome));
@@ -713,7 +744,9 @@ const CentroUI = (() => {
     async function materialeDi(r, ms) {
         const x = libroPer(r, ms);
         if (x && x.p.pdfDa !== null) {
-            const da = x.p.pdfDa, a = Math.min(x.p.pdfA !== null ? x.p.pdfA : da + 19, da + 39);
+            if (x.p.pdfA === null)
+                return null;
+            const da = x.p.pdfDa, a = x.p.pdfA;
             const testi = await testiPagine(x.libro, Array.from({ length: a - da + 1 }, (_, i) => da + i), () => { });
             return ProfiliAI.pagine(testi, da, a);
         }
@@ -778,6 +811,10 @@ const CentroUI = (() => {
                 return;
             }
             passo = Math.max(1, Math.min(7, n));
+            svuota(dubbie);
+            const pd = pannelloDubbie();
+            if (pd)
+                dubbie.appendChild(pd);
             indicatore.textContent = 'Passo ' + passo + ' di 7 · ' + PASSI[passo - 1] + (rec ? ' — ' + rec.nomeMateria + ' · step ' + rec.step : '');
             indietro.disabled = passo === 1;
             svuota(zona);
@@ -893,7 +930,7 @@ const CentroUI = (() => {
         function passoPiano() {
             const r = rec;
             const { opz, dos } = opzioniMP(r);
-            const testoPrompt = MasterPrompt.costruisciPiano(opz);
+            const testoPrompt = MasterPrompt.costruisciPiano(opz, true);
             const out = h('textarea', { rows: 6, readonly: true, 'aria-label': 'Prompt del piano da copiare nell\'AI' });
             out.value = testoPrompt;
             const copia = h('button.btn', { type: 'button', onclick: () => { StrumentiQuiz.copia(testoPrompt, out); } }, '📋 Copia il prompt del piano');
@@ -925,6 +962,9 @@ const CentroUI = (() => {
                 if (p.avvisi.length)
                     anteprima.appendChild(h('ul.piccolo.centro-avvisi', { 'aria-label': 'Avvisi sul piano' }, ...p.avvisi.map(a => h('li', null, '⚠️ ' + a))));
                 anteprima.appendChild(h('p.piccolo', null, h('b', null, p.schede.length + ' schede'), ' · ' + p.blocchi.length + ' blocchi: correggi microstep e categoria se serve.'));
+                if (p.programma)
+                    anteprima.appendChild(h('p.piccolo', null, [p.programma.step.obiettivo,
+                        p.programma.step.prerequisiti?.length ? 'Prerequisiti ' + p.programma.step.prerequisiti.join(', ') : ''].filter(Boolean).join(' · ') || 'Obiettivo dello step da precisare.'));
                 const cambia = (q) => { if (!q)
                     return; piano = q; disegna(); };
                 const conc = {}, pag = {};
@@ -943,6 +983,19 @@ const CentroUI = (() => {
                 gg.forEach((g, gi) => {
                     const dopo = gg[gi + 1];
                     lista.appendChild(h('li.riga-tra.centro-gruppo', null, h('span.piccolo', null, h('b', null, 'Microstep ' + g.micro), ' · ' + g.schede.length + (g.schede.length === 1 ? ' scheda' : ' schede') + ' · ~' + min[g.micro] + ' min'), dopo ? h('button.chip', { type: 'button', 'aria-label': 'Unisci il microstep ' + dopo.micro + ' a ' + g.micro, onclick: () => cambia(Centro.unisci(p, g.micro, dopo.micro)) }, '⤵ Unisci al successivo') : null));
+                    const d = p.programma?.microstep[g.micro];
+                    if (d) {
+                        const riga = (nome, valori) => valori?.length ? nome + ' ' + valori.join(', ') : '';
+                        const pagine = [...new Set(g.schede.map(x => pag[Centro.fonte(x)]?.join('–')).filter(Boolean))];
+                        const voci = [d.descrizione, d.obiettivo, riga('Da verificare', d.obiettivi), riga('Concetti', d.concetti),
+                            riga('Esclusi', d.esclusi), riga('Prerequisiti', d.prerequisiti), riga('Metodi', d.metodi),
+                            d.difficolta ? 'Difficoltà ' + d.difficolta + '/5' : '', d.verificaMin ? 'Verifica ~' + Math.min(d.verificaMin, min[g.micro]) + ' min' : '',
+                            pagine.length ? 'Pagine PDF ' + pagine.join(', ') : 'Pagine da verificare',
+                            g.schede.length * PER() + ' domande previste', d.completamento ? 'Completamento ' + d.completamento : ''];
+                        lista.appendChild(h('li.piccolo', null, h('details', null, h('summary', null, d.titolo || 'Dettaglio didattico ' + g.micro), h('ul', null, voci.filter(Boolean).map(t => h('li', null, t))))));
+                    }
+                    else if (p.programma)
+                        lista.appendChild(h('li.piccolo.tenue', null, 'Obiettivi e criteri da precisare per ' + g.micro));
                     g.schede.forEach((x, k) => {
                         const i = p.schede.indexOf(x);
                         const micro = h('input', { type: 'text', value: x.micro.join(', '), 'aria-label': 'Microstep della scheda S' + x.n, size: 8 });
@@ -1085,6 +1138,9 @@ const CentroUI = (() => {
                     const tv = trovatePer.get(r.id + '|' + (lst.length ? Centro.fonte(lst[0]) : ''));
                     if (tv)
                         zonaTrovate = h('p.piccolo', { role: 'status' }, Centro.descriviTrovate(tv));
+                    const aperto = libroPer(r, lst.length ? Centro.fonte(lst[0]) : '');
+                    if (aperto && aperto.p.pdfA === null)
+                        zonaTrovate = h('p.piccolo', { role: 'status' }, 'Inizio a p. ' + aperto.p.stampDa + ' (PDF ' + aperto.p.pdfDa + '), fine da confermare nell’indice del libro: nessun intervallo presunto incluso nel prompt.');
                     rigaTesto = h('label.riga-tra.piccolo', null, ci ? 'Includo ' + mt.pagine.length + (mt.pagine.length === 1 ? ' pagina, ' : ' pagine, ') + numero(mt.caratteri) + ' caratteri del tuo PDF' + (mt.escluse ? ' (tagliato: ' + mt.escluse + ' pagine fuori)' : '')
                         : disponibile ? 'Testo del PDF tolto dal prompt' : 'Testo del PDF non disponibile: il prompt dice «materiale non incluso»', cas);
                 }
@@ -1342,7 +1398,20 @@ const CentroUI = (() => {
             carica();
             return h('div', null, QuoteUI.pannello(), h('details.centro-impostazioni', null, h('summary.piccolo', null, '⚙️ Impostazioni del Centro'), h('p.piccolo.tenue', null, 'Fonti escluse (eserciziari commerciali): l\'AI non deve usarle e i file con questi nomi non entrano tra le fonti. Una per riga.'), ta, h('div.chips', null, h('button.chip', { type: 'button', onclick: () => { StrumentiQuiz.salvaEsclusi(ta.value.split('\n')); carica(); stato.textContent = '✓ Lista salvata (' + StrumentiQuiz.esclusi().length + ').'; } }, '💾 Salva lista'), h('button.chip', { type: 'button', onclick: () => { StrumentiQuiz.salvaEsclusi(null); carica(); stato.textContent = 'Ripristinata la lista predefinita.'; } }, '↺ Predefiniti')), stato));
         }
-        const corpo = h('div.centro', null, h('div.riga-tra', null, indicatore, indietro), zona, impostazioni());
+        const dubbie = h('div');
+        function pannelloDubbie() {
+            const tutti = Stato.tutti('creazione'), voci = Centro.citazioniDubbie(tutti, (r) => {
+                const l = libriVerificabili(r)[0];
+                return !!l && r.citazioni?.firma === firmaCitazioni(l, domande(r).qs);
+            });
+            if (!voci.length)
+                return null;
+            return h('details.centro-dubbie', null, h('summary', null, 'Citazioni da verificare (' + voci.length + ')'), h('p.piccolo.tenue', null, 'Riferimenti che l’app non ha potuto confermare sul libro: controllali tu prima di usare le domande per la padronanza.'), h('ul.piccolo.centro-avvisi', { 'aria-label': 'Citazioni da verificare' }, ...voci.map(x => h('li', null, (x.tipo === 'pagina_errata' ? '✗ ' : x.tipo === 'da_ripetere' ? '↻ ' : '❓ ') + x.titolo + ' · ' + (x.domanda === '*' ? 'tutte le domande' : x.domanda) + ': ' + x.motivo + ' ', h('button.btn-testo', { type: 'button', onclick: () => { const r = tutti.find(y => y.id === x.rec); if (r) {
+                    rec = r;
+                    vai(4);
+                } } }, 'Apri')))));
+        }
+        const corpo = h('div.centro', null, h('div.riga-tra', null, indicatore, indietro), dubbie, zona, impostazioni());
         let fg = { chiudi: () => undefined };
         const apriFoglio = () => { fg = foglio({ titolo: '🏗️ Centro di creazione', corpo }); };
         apriFoglio();
@@ -1424,7 +1493,18 @@ const CodaQuiz = (() => {
             if (!id || visti.has(id) || quantita < 1 || quantita > 200)
                 throw new Error('quota microstep della coda non valida');
             visti.add(id);
-            return nuovo(account, sorgente, { ...(base || {}), microstep: id, quantita }, ora, input);
+            const mirato = {};
+            if (q.argomento)
+                mirato.argomento = String(q.argomento).slice(0, 300);
+            if (q.pagine0 && q.pagine0[0] >= 1 && q.pagine0[1] >= q.pagine0[0]) {
+                mirato.pagineDa = Math.floor(q.pagine0[0]);
+                mirato.pagineA = Math.floor(q.pagine0[1]);
+            }
+            if (q.fileId)
+                mirato.fileId = String(q.fileId);
+            if (q.nomeFile)
+                mirato.fileNome = String(q.nomeFile);
+            return nuovo(account, sorgente, { ...(base || {}), ...mirato, microstep: id, quantita }, ora, input);
         });
     }
     function cambia(l, stato, ora = Date.now()) {
@@ -1432,7 +1512,7 @@ const CodaQuiz = (() => {
             return { ...l };
         if (!PASSI[l.stato].includes(stato))
             throw new Error('transizione non valida: ' + l.stato + ' -> ' + stato);
-        return { ...l, stato, aggiornatoIl: ora };
+        return { ...l, stato, aggiornatoIl: ora, richiestaInCorso: undefined };
     }
     function proprietarioTab() {
         if (tab)
@@ -1533,6 +1613,7 @@ const CodaQuiz = (() => {
     const riprendi = (account, id, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'in_coda', ora));
     const annulla = (account, id, ora = Date.now()) => aggiorna(account, id, l => TERMINALI.has(l.stato) ? { ...l } : cambia(l, 'annullato', ora));
     const completa = (account, id, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'completato', ora));
+    const segnaRichiesta = (account, id) => aggiorna(account, id, l => l.stato === 'in_esecuzione' ? { ...l, richiestaInCorso: true } : { ...l });
     function rimanda(account, id, errore, prossimoTentativoIl, ora = Date.now()) {
         return aggiorna(account, id, l => l.stato !== 'in_esecuzione' ? { ...l } : ({ ...cambia(l, 'in_coda', ora), tentativi: l.tentativi + 1,
             ultimoErrore: String(errore || 'errore sconosciuto'), prossimoTentativoIl }));
@@ -1576,7 +1657,7 @@ const CodaQuiz = (() => {
                 for (let i = revisioni.length - 1; i >= 0; i--)
                     if (ids.has(revisioni[i].id))
                         revisioni.splice(i, 1);
-            for (const e of esiti) {
+            for (const e of CodaQuizQualita.perStudio(esiti, !!l.specifica.studioVerifica)) {
                 if (e.stato === 'pronta') {
                     if (!risultati.some(q => String(q.id || '') === e.id))
                         risultati.push(e.domanda);
@@ -1624,7 +1705,7 @@ const CodaQuiz = (() => {
                 throw new Error('testo delle pagine non disponibile nella coda');
             const risultati = (l.risultati || []).slice(), revisioni = [], gia = risultati.slice();
             for (const r of l.revisioni || []) {
-                const e = CodaQuizQualita.validaDomande([r.domanda], l.input.pagine, gia, r.tentativi)[0];
+                const e = CodaQuizQualita.perStudio(CodaQuizQualita.validaDomande([r.domanda], l.input.pagine, gia, r.tentativi, !l.specifica.studioVerifica), !!l.specifica.studioVerifica)[0];
                 if (e.stato === 'pronta') {
                     if (!risultati.some(q => String(q.id || '') === e.id))
                         risultati.push(e.domanda);
@@ -1692,7 +1773,7 @@ const CodaQuiz = (() => {
             tx.onabort = () => ko(tx.error || new Error('rilascio lease annullato'));
         });
     }
-    async function prossimo(account, proprietario = proprietarioTab(), ora = Date.now()) {
+    async function prossimo(account, proprietario = proprietarioTab(), ora = Date.now(), soloLavori) {
         const acc = accountPulito(account), d = await db();
         return new Promise((ok, ko) => {
             const tx = d.transaction([STORE_LEASE, STORE_LAVORI], 'readwrite'), sl = tx.objectStore(STORE_LEASE), sj = tx.objectStore(STORE_LAVORI);
@@ -1703,7 +1784,7 @@ const CodaQuiz = (() => {
                 if (!lease || lease.proprietario !== proprietario || lease.scadeIl <= ora)
                     return;
                 tuttiDaStore(sj, xs => {
-                    const candidati = xs.filter(x => x.account === acc && x.stato === 'in_coda' && (x.prossimoTentativoIl === null || x.prossimoTentativoIl <= ora))
+                    const candidati = xs.filter(x => x.account === acc && (!soloLavori || soloLavori.includes(x.id)) && x.stato === 'in_coda' && (x.prossimoTentativoIl === null || x.prossimoTentativoIl <= ora))
                         .sort((a, b) => a.creatoIl - b.creatoIl || a.id.localeCompare(b.id));
                     if (candidati[0]) {
                         out = cambia(candidati[0], 'in_esecuzione', ora);
@@ -1728,11 +1809,15 @@ const CodaQuiz = (() => {
                     return;
                 if (lease)
                     sl.delete(acc);
-                tuttiDaStore(sj, xs => { for (const l of xs)
-                    if (l.account === acc && l.stato === 'in_esecuzione') {
-                        sj.put({ ...cambia(l, 'in_coda', ora), ultimoErrore: l.ultimoErrore || 'esecuzione interrotta: ripresa automatica' });
-                        n++;
-                    } }, e => { console.warn('CodaQuiz: recupero fallito', e); tx.abort(); });
+                tuttiDaStore(sj, xs => {
+                    for (const l of xs)
+                        if (l.account === acc && l.stato === 'in_esecuzione') {
+                            const incerta = l.richiestaInCorso;
+                            const ultimoErrore = incerta ? 'Esito incerto dopo l’invio. Riprendi soltanto se vuoi inviare una nuova richiesta.' : l.ultimoErrore || 'esecuzione interrotta: ripresa automatica';
+                            sj.put({ ...cambia(l, incerta ? 'in_pausa' : 'in_coda', ora), ultimoErrore });
+                            n++;
+                        }
+                }, e => { console.warn('CodaQuiz: recupero fallito', e); tx.abort(); });
             };
             tx.oncomplete = () => ok(n);
             tx.onerror = () => ko(tx.error);
@@ -1772,7 +1857,7 @@ const CodaQuiz = (() => {
         riattiva();
     }
     return { NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaCheckpoint, salvaBatchQualita, salvaCorrezioni, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
-        acquisisciLease, rinnovaLease, rilasciaLease, prossimo, recuperaInterrotti, svuotaAccount, svuotaTutto, proprietarioTab, accountAttuale };
+        acquisisciLease, rinnovaLease, rilasciaLease, prossimo, segnaRichiesta, recuperaInterrotti, svuotaAccount, svuotaTutto, proprietarioTab, accountAttuale };
 })();
 
 const CodaQuizQualita = (() => {
@@ -1780,7 +1865,30 @@ const CodaQuizQualita = (() => {
     const testo = (v) => typeof v === 'string' ? v.trim() : '';
     const nomeNorm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
     const parole = (s) => (String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{4,}/g) || []).filter(x => !STOP.has(x));
-    const firma = (q) => parole(testo(q.domanda)).join(' ');
+    const numeri = (s) => (s.toLowerCase().match(/[a-z0-9]*\d[a-z0-9]*/g) || []).map(x => '#' + x);
+    const firma = (q) => [...parole(testo(q.domanda)), ...numeri(testo(q.domanda))].join(' ');
+    const SOGLIA_QUASI = 0.5;
+    const radiciDi = (s) => [...parole(s).filter(x => !/\d/.test(x)).map(x => x.slice(0, 6)), ...numeri(s)];
+    function radici(q) {
+        const op = Array.isArray(q.opzioni) ? q.opzioni : [], e = Number(q.esatta), ris = Number.isInteger(e) && op[e] != null ? String(op[e]) : '';
+        return { t: new Set(radiciDi(testo(q.domanda) + ' ' + ris)), r: new Set(radiciDi(ris)) };
+    }
+    const comuni = (a, b) => { let n = 0; a.forEach(x => { if (b.has(x))
+        n++; }); return n; };
+    function quasiUguale(a, b) {
+        const dati = (s) => [...s].filter(x => x[0] === '#').sort().join(' ');
+        if (a.t.size < 3 || b.t.size < 3 || dati(a.t) !== dati(b.t))
+            return false;
+        if (a.r.size && b.r.size && comuni(a.r, b.r) * 2 < Math.min(a.r.size, b.r.size))
+            return false;
+        const nr = comuni(a.r, b.r);
+        if (a.r.size >= 4 && b.r.size >= 4 && nr / (a.r.size + b.r.size - nr) >= 0.6)
+            return true;
+        const n = comuni(a.t, b.t);
+        if (a.r.size && nr === a.r.size && nr === b.r.size && n >= 0.6 * Math.min(a.t.size, b.t.size))
+            return true;
+        return n / (a.t.size + b.t.size - n) >= SOGLIA_QUASI;
+    }
     function pagineCitate(q) {
         const out = new Set(), s = [q.fonte, q.sourceRef, q.spiegazione].map(testo).join(' '), re = /(?:pagina|p\.?)[\s:]*(\d+)/gi;
         let m;
@@ -1812,14 +1920,14 @@ const CodaQuizQualita = (() => {
         q.spiegazione = sp ? (sp.includes('[[') ? sp.replace(/\[\[[^\]]+\]\]/g, citazione) : sp + ' ' + citazione) : citazione;
         return q;
     }
-    function motivi(q, pagine, firme, ids) {
+    function motivi(q, pagine, firme, ids, simili = []) {
         const id = testo(q.id) || '(senza id)', out = [], v = Validatore.valida([q]);
         for (const x of v.bloccanti.get(id) || [])
             out.push('Formato: ' + x);
         for (const p of v.qualita.filter(p => p.sev === 'err' && p.msg !== 'la risposta corretta è marcatamente più lunga dei distrattori'))
             out.push('Didattica: ' + p.msg);
-        const f = firma(q);
-        if (!f || firme.has(f))
+        const f = firma(q), r = radici(q);
+        if (!f || firme.has(f) || simili.some(s => quasiUguale(r, s)))
             out.push('Deduplica: domanda uguale o quasi uguale a una già presente');
         if (ids.has(id))
             out.push('Deduplica: ID già presente');
@@ -1836,16 +1944,18 @@ const CodaQuizQualita = (() => {
         }
         return { motivi: [...new Set(out)], pagine: valide };
     }
-    function validaDomande(qs, pagine, esistenti = [], tentativi = 0) {
+    function validaDomande(qs, pagine, esistenti = [], tentativi = 0, riallinea = true) {
         const firme = new Set(esistenti.map(firma).filter(Boolean)), ids = new Set(esistenti.map(q => testo(q.id)).filter(Boolean)), out = [];
+        const simili = esistenti.map(radici);
         for (const q0 of qs) {
             const base = { sottoStep: '', categoria: 'prioritaria', tipoItem: '', coppiaGemellaId: '', ...q0 };
-            const riparata = (Validatore.ripara([base]).qs[0] || base), q = allineaFonteLocale(riparata, pagine);
-            const id = testo(q.id) || 'senza-id-' + (out.length + 1), r = motivi(q, pagine, firme, ids);
+            const riparata = (Validatore.ripara([base]).qs[0] || base), q = riallinea ? allineaFonteLocale(riparata, pagine) : riparata;
+            const id = testo(q.id) || 'senza-id-' + (out.length + 1), r = motivi(q, pagine, firme, ids, simili);
             const stato = r.motivi.length ? (tentativi >= 3 ? 'da_rivedere' : 'da_correggere') : 'pronta';
             out.push({ id, domanda: q, stato, tentativi, motivi: r.motivi, pagine: r.pagine.length ? r.pagine : pagine.map(p => p.n) });
             firme.add(firma(q));
             ids.add(id);
+            simili.push(radici(q));
         }
         return out;
     }
@@ -1854,6 +1964,12 @@ const CodaQuizQualita = (() => {
         return { pronte: pronte.length, daCorreggere: revisioni.filter(r => r.stato === 'da_correggere').length,
             daRivedere: revisioni.filter(r => r.stato === 'da_rivedere').length,
             problemiPacchetto: v.insieme.filter(p => !/ha \d+ domande invece di \d+/.test(p.msg)).map(p => p.msg), aggiornatoIl: ora };
+    }
+    function perStudio(esiti, richiesta) {
+        if (!richiesta)
+            return esiti;
+        return esiti.map(e => e.stato === 'pronta' ? { ...e, stato: 'da_rivedere', motivi: [...e.motivi,
+                'Formato controllato. Verifica fonte, risposta e spiegazione nella revisione scientifica prima di misurare la padronanza.'] } : e);
     }
     function promptCorrezione(rs, pagine) {
         const qs = rs.map(r => r.domanda), v = Validatore.valida(qs), problemi = [...v.qualita.filter(p => p.sev === 'err')];
@@ -1864,7 +1980,7 @@ const CodaQuizQualita = (() => {
         return [{ role: 'system', content: 'Correggi solo le domande elencate. Restituisci esclusivamente un array JSON di patch con id e soli campi modificati. Non riscrivere domande pronte, non contare e non fare riepiloghi.' },
             { role: 'user', content: base + '\n\nOgni fonte/sourceRef deve essere "Pagina N" e la spiegazione deve citare [[Fonte, p. N]], usando solo le pagine seguenti.' + fonte }];
     }
-    function applicaCorrezioni(rs, risposta, pagine, esistenti) {
+    function applicaCorrezioni(rs, risposta, pagine, esistenti, riallinea = true) {
         const qs = rs.map(r => r.domanda), v = Validatore.valida(qs), problemi = [...v.qualita.filter(p => p.sev === 'err')];
         for (const r of rs)
             for (const m of r.motivi)
@@ -1873,7 +1989,7 @@ const CodaQuizQualita = (() => {
         const ap = DiagnosiQuiz.applicaPatch(qs, patch, piano), applicate = ap.qs, idsPatch = new Set(patch.map(p => testo(p.id)).filter(Boolean));
         const out = [], gia = esistenti.slice();
         rs.forEach((r, i) => {
-            const tentativi = r.tentativi + 1, e = validaDomande([applicate[i] || r.domanda], pagine, gia, tentativi)[0];
+            const tentativi = r.tentativi + 1, e = validaDomande([applicate[i] || r.domanda], pagine, gia, tentativi, riallinea)[0];
             const rifiuto = ap.rifiutate.find(x => x.startsWith(r.id + ':'));
             if ((!idsPatch.has(r.id) || rifiuto) && e.stato !== 'pronta')
                 e.motivi = [...new Set([rifiuto ? 'Correzione: ' + rifiuto : 'Correzione: nessuna patch ricevuta per questa domanda', ...e.motivi])];
@@ -1911,7 +2027,7 @@ const CodaQuizQualita = (() => {
         const p = pacchetto(l), t = ImportaDrive.traduci(p), d = ImportaDrive.proponi(t), sc = { corso: d.corsi[0].id, piano: d.piani[0].id, data: d.piani[0].data || ymd(oggi()) };
         return ImportaDrive.salva(t, sc, 'coda:' + l.id, { accumula: true, rapporto: Validatore.rapporto(p, { completo: true }) });
     }
-    return { firma, pagineCitate, allineaFonteLocale, validaDomande, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta };
+    return { firma, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta };
 })();
 
 const CodaQuizRunner = (() => {
@@ -2004,7 +2120,7 @@ const CodaQuizRunner = (() => {
         const pronto = preparaLibroPdf(documenti);
         return CodaQuiz.aggiungiPiano(account, pronto.sorgente, specifica(o), piano, Date.now(), pronto.input);
     }
-    async function estraiPdf(file) {
+    async function estraiPdf(file, id) {
         if (!file || !/\.pdf$/i.test(file.name || ''))
             throw new Error('scegli un PDF');
         const pagine = [];
@@ -2012,7 +2128,7 @@ const CodaQuizRunner = (() => {
             for (let n = 1; n <= doc.numPages; n++)
                 pagine.push({ n, testo: await TestoPdf.pagina(doc, n, 'spazi') });
         });
-        return { id: file.name, nome: file.name, versione: 'sha256:' + sha256Hex(pagine.map(p => p.testo).join('\n')), pagine };
+        return { id: id || file.name, nome: file.name, versione: 'sha256:' + sha256Hex(pagine.map(p => p.testo).join('\n')), pagine };
     }
     async function creaDaPdf(account, file, o) {
         const d = await estraiPdf(file);
@@ -2037,6 +2153,15 @@ const CodaQuizRunner = (() => {
         for (const file of files)
             documenti.push(await estraiPdf(file));
         return creaPianoDaLibroPdf(account, documenti, o, piano);
+    }
+    async function creaPianoDaFileConId(account, voci, o, piano) {
+        if (!voci || !voci.length)
+            throw new Error('nessun PDF delle fonti del piano');
+        const documenti = [];
+        for (const v of voci)
+            documenti.push(await estraiPdf(v.file, v.id));
+        return documenti.length > 1 ? creaPianoDaLibroPdf(account, documenti, o, piano)
+            : creaPianoDaPaginePdf(account, documenti[0].id, documenti[0].versione, documenti[0].pagine, o, piano);
     }
     const maxOutPer = (n) => Math.min(4096, Math.max(900, n * 650));
     function limiteDaMessaggi(l, messaggi, budgetCaratteri) {
@@ -2069,12 +2194,27 @@ const CodaQuizRunner = (() => {
         }
         return out;
     }
+    function pagineDelLavoro(l) {
+        const tutte = (l.input && l.input.pagine) || [], s = l.specifica;
+        const da = Math.floor(Number(s.pagineDa)) || 0, a = Math.floor(Number(s.pagineA)) || 0;
+        if (da < 1 || a < da)
+            return tutte;
+        const f = String(s.fileId || ''), nome = String(s.fileNome || ''), libro = !!(l.input && (l.input.fonti || []).length);
+        if (!libro && f && l.sorgente.id !== f && l.sorgente.id !== nome)
+            return tutte;
+        const dentro = tutte.filter(p => {
+            const num = libro ? (p.paginaFile || p.n) : p.n;
+            const stesso = !libro || (!f && !nome) || p.fileId === f || (!!nome && p.fileNome === nome);
+            return stesso && num >= da && num <= a;
+        });
+        return dentro.length ? dentro : tutte;
+    }
     function selezionaPagine(l, batch, n = grandezzaBatch(l), budgetCaratteri) {
         const input = l.input, max = limiteFonte(l, n, budgetCaratteri);
         if (!input)
             return [];
         const chiavi = [...new Set(parole(String(l.specifica.materia || '') + ' ' + String(l.specifica.argomento || '')))];
-        const righe = input.pagine.map(p => ({ p, punti: chiavi.reduce((n, k) => n + (parole(p.testo).includes(k) ? 1 : 0), 0) }))
+        const righe = pagineDelLavoro(l).map(p => ({ p, punti: chiavi.reduce((n, k) => n + (parole(p.testo).includes(k) ? 1 : 0), 0) }))
             .sort((a, b) => b.punti - a.punti || a.p.n - b.p.n);
         if (!righe.length)
             return [];
@@ -2093,7 +2233,8 @@ const CodaQuizRunner = (() => {
             '3 spiegazioneDistrattori di almeno 30 caratteri, 3 distractorTypes, erroreTipico e fonte "Pagina N". Non scrivere id, esatta, markdown o testo fuori dal JSON.';
         return [
             { role: 'system', content: regole },
-            { role: 'user', content: 'TARGET: ' + target + '\nCrea esattamente ' + n + ' domande nuove, autonome e non ripetitive.' + fonte },
+            { role: 'user', content: 'TARGET: ' + target + '\nCrea esattamente ' + n + ' domande nuove, autonome e non ripetitive.'
+                    + (l.specifica.studioVerifica ? '\nNon ripetere queste domande già presenti: ' + JSON.stringify(l.specifica.domandeEsistenti || []) : '') + fonte },
         ];
     }
     function adattaPagineAlBudget(pagine, budgetCaratteri, creaMessaggi) {
@@ -2128,7 +2269,7 @@ const CodaQuizRunner = (() => {
             return { esito: 'occupato' };
         let l = null;
         try {
-            l = await CodaQuiz.prossimo(account, proprietario, t0);
+            l = await CodaQuiz.prossimo(account, proprietario, t0, d.soloLavori);
             if (!l)
                 return { esito: 'vuoto' };
             let n = grandezzaBatch(l);
@@ -2156,6 +2297,11 @@ const CodaQuizRunner = (() => {
                 ? ritagliaPagine(l.input.pagine.filter(p => numeri.has(p.n)), batch, limiteCorrezione(l, pendenti, piano?.caratteri)) : selezionaPagine(l, batch, n, piano?.caratteri);
             pagine = adattaPagineAlBudget(pagine, piano?.caratteri, ps => pendenti.length
                 ? CodaQuizQualita.promptCorrezione(pendenti, ps) : prompt(l, n, ps));
+            if (!pendenti.length && (!n || !pagine.length))
+                throw new Error('la sorgente non contiene testo utilizzabile');
+            const pronto = await CodaQuiz.segnaRichiesta(account, l.id);
+            if (!pronto.richiestaInCorso)
+                return { esito: 'vuoto', lavoro: pronto };
             if (pendenti.length) {
                 const chiama = d.chiama || ((m, o) => IA.chiedi(m, 'genera', o)), opzioni = { maxOut, tronca: false, prudente: true,
                     archetipo: l.specifica.archetipo ? String(l.specifica.archetipo) : undefined };
@@ -2167,13 +2313,12 @@ const CodaQuizRunner = (() => {
                 finally {
                     clearInterval(battito);
                 }
-                const esiti = CodaQuizQualita.applicaCorrezioni(pendenti, r.j, pagine, l.risultati || []), tentativo = Math.max(...esiti.map(e => e.tentativi));
+                const esiti = CodaQuizQualita.perStudio(CodaQuizQualita.applicaCorrezioni(pendenti, r.j, pagine, l.risultati || [], !l.specifica.studioVerifica), !!l.specifica.studioVerifica);
+                const tentativo = Math.max(...esiti.map(e => e.tentativi));
                 const salvato = await CodaQuiz.salvaCorrezioni(account, l.id, { id: 'fix-' + pendenti.map(x => x.id).join('-') + '-' + tentativo,
                     da: 0, richieste: pendenti.length, ottenute: esiti.filter(e => e.stato === 'pronta').length, provider: r.prov, modello: r.modello, salvatoIl: ora() }, esiti, totale, ora());
                 return { esito: salvato.stato === 'completato' ? 'completato' : 'checkpoint', lavoro: salvato };
             }
-            if (!n || !pagine.length)
-                throw new Error('la sorgente non contiene testo utilizzabile');
             const opzioni = { maxOut, tronca: false, prudente: true, archetipo: l.specifica.archetipo ? String(l.specifica.archetipo) : undefined };
             const chiama = d.chiama || ((m, o) => IA.chiedi(m, 'genera', o));
             const battito = setInterval(() => { CodaQuiz.rinnovaLease(account, proprietario, Date.now(), 120000).catch(e => console.warn('CodaQuizRunner: rinnovo lease fallito', e)); }, 30000);
@@ -2185,7 +2330,7 @@ const CodaQuizRunner = (() => {
                 clearInterval(battito);
             }
             const qs = domandeDa(r.j, l, n), da = (l.risultati || []).length + (l.revisioni || []).length + 1;
-            const esiti = CodaQuizQualita.validaDomande(qs, pagine, [...(l.risultati || []), ...(l.revisioni || []).map(x => x.domanda), ...(l.revisioniStoriche || []).map(x => x.domanda)]);
+            const esiti = CodaQuizQualita.perStudio(CodaQuizQualita.validaDomande(qs, pagine, [...(l.risultati || []), ...(l.revisioni || []).map(x => x.domanda), ...(l.revisioniStoriche || []).map(x => x.domanda)], 0, !l.specifica.studioVerifica), !!l.specifica.studioVerifica);
             const salvato = await CodaQuiz.salvaBatchQualita(account, l.id, { id: 'mb-' + da + '-' + n + '-r' + (l.rigenerazioni || 0), da, richieste: n, ottenute: qs.length,
                 provider: r.prov, modello: r.modello, salvatoIl: ora() }, esiti, totale, ora());
             if (salvato.stato === 'in_pausa' || salvato.stato === 'annullato')
@@ -2209,7 +2354,7 @@ const CodaQuizRunner = (() => {
         }
     }
     return { specifica, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
-        creaDaPdf, creaPianoDaPdf, creaDaPdfs, creaPianoDaPdfs, selezionaPagine, grandezzaBatch, prompt, domandeDa, avanza };
+        creaDaPdf, creaPianoDaPdf, creaDaPdfs, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, prompt, domandeDa, avanza };
 })();
 
 const CodaQuizUI = (() => {
@@ -2222,7 +2367,7 @@ const CodaQuizUI = (() => {
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
-    function apri() {
+    function apri(o = {}) {
         const account = CodaQuiz.accountAttuale(), materia = h('input', { type: 'text', placeholder: 'Materia', 'aria-label': 'Materia del quiz' });
         const argomento = h('input', { type: 'text', placeholder: 'Argomento', 'aria-label': 'Argomento del quiz' });
         const step = h('input', { type: 'text', placeholder: 'Step (es. 3.3)', 'aria-label': 'Step di destinazione del quiz' });
@@ -2240,6 +2385,33 @@ const CodaQuizUI = (() => {
         let chiudiFoglio = () => { };
         let pianoQuantita = null;
         const idsMicrostep = () => [...new Set(microstep.value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))];
+        const pianiAI = () => Studio.pkPiani().filter(p => p.origine === 'ai_neuro');
+        let unitaPiano = new Map(), pianoScelto = null;
+        const sceltaPiano = h('select', { 'aria-label': 'Piano AI da cui prendere i microstep' }, h('option', { value: '' }, 'Microstep scritti a mano'), ...pianiAI().map(p => h('option', { value: p.id }, '✨ ' + p.titolo)));
+        const elencoUnita = h('div.coda-unita', { 'data-unita-piano': '' });
+        const LIMITE_UNITA = 8;
+        function sincronizzaUnita() {
+            const scelte = Array.from(elencoUnita.querySelectorAll('input[type=checkbox]:checked')).map(c => c.value);
+            microstep.value = scelte.join(', ');
+            calcolaProposta();
+        }
+        function mostraPiano(id) {
+            pianoScelto = pianiAI().find(p => p.id === id) || null;
+            elencoUnita.textContent = '';
+            unitaPiano = new Map();
+            if (!pianoScelto)
+                return;
+            const lista = PianificazioneQuiz.daPianoAI(pianoScelto, (v, g) => Studio.dataVoce(v, g, pianoScelto.id));
+            unitaPiano = new Map(lista.map(x => [x.micro.id, x]));
+            if (!materia.value)
+                materia.value = nomeMateria(pianoScelto.vincoliAI.materiaCodice) || pianoScelto.vincoliAI.materiaCodice;
+            const oggi = ymd(new Date()), prossime = lista.filter(x => !x.primaData || x.primaData >= oggi).slice(0, LIMITE_UNITA).map(x => x.micro.id);
+            const pre = new Set(prossime.length ? prossime : lista.slice(0, LIMITE_UNITA).map(x => x.micro.id));
+            const data = (d) => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : 'non in calendario';
+            elencoUnita.append(h('p.piccolo.tenue', null, lista.length + ' unità nel piano, in ordine di calendario. Ogni unità diventa un lavoro che usa solo le sue pagine.'), h('div.chips', null, h('button.chip', { type: 'button', onclick: () => { elencoUnita.querySelectorAll('input[type=checkbox]').forEach(c => { c.checked = true; }); sincronizzaUnita(); } }, 'Tutte'), h('button.chip', { type: 'button', onclick: () => { elencoUnita.querySelectorAll('input[type=checkbox]').forEach(c => { c.checked = false; }); sincronizzaUnita(); } }, 'Nessuna')), h('div', { style: 'max-height:14em;overflow:auto' }, ...lista.map(x => h('label.piccolo', { style: 'display:block' }, h('input', { type: 'checkbox', value: x.micro.id, checked: pre.has(x.micro.id), onchange: sincronizzaUnita }), ' ' + x.titolo + (x.micro.pagine0 ? ' · pag. ' + x.micro.pagine0[0] + '–' + x.micro.pagine0[1] : '') + ' · ' + data(x.primaData)))));
+            sincronizzaUnita();
+        }
+        sceltaPiano.addEventListener('change', () => mostraPiano(sceltaPiano.value));
         function calcolaProposta() {
             const ids = idsMicrostep();
             if (!ids.length) {
@@ -2248,8 +2420,9 @@ const CodaQuizUI = (() => {
                 return null;
             }
             pianoQuantita = PianificazioneQuiz.calcola({ modalita: modalita.value === 'manuale' ? 'manuale' : 'auto', totaleManuale: Number(quantita.value), massimoTotale: 200,
-                intensita: Number(intensita.value), microstep: ids.map(id => ({ id })) });
-            proposta.textContent = 'Proposta: ' + pianoQuantita.totale + ' domande totali · ' + pianoQuantita.perMicrostep.map(x => x.id + ': ' + x.quantita).join(' · ') +
+                intensita: Number(intensita.value), microstep: ids.map(id => unitaPiano.get(id)?.micro || { id }) });
+            const nome = (id) => unitaPiano.get(id)?.titolo || id;
+            proposta.textContent = 'Proposta: ' + pianoQuantita.totale + ' domande totali · ' + pianoQuantita.perMicrostep.map(x => nome(x.id) + ': ' + x.quantita).join(' · ') +
                 (pianoQuantita.avvisi.length ? ' · ' + pianoQuantita.avvisi.join(' ') : '');
             return pianoQuantita;
         }
@@ -2379,6 +2552,21 @@ const CodaQuizUI = (() => {
                 const piano = calcolaProposta();
                 if (!piano)
                     throw new Error('indica almeno un microstep prima di creare la coda');
+                if (!files.length && !testo.value.trim() && pianoScelto) {
+                    const ids = Array.from(new Set(pianoScelto.vincoliAI.sorgentiDriveIds || []));
+                    if (!ids.length)
+                        throw new Error('il piano non ha fonti Drive: scegli i PDF o incolla il testo');
+                    stato.textContent = 'Scarico da Drive i PDF del piano (' + ids.length + ')…';
+                    const voci = [];
+                    for (const id of ids) {
+                        const nomeF = (pianoScelto.unita.find(u => u.fileId === id)?.nomeFile || 'fonte-' + id).replace(/\.pdf$/i, '') + '.pdf';
+                        voci.push({ id, file: new File([await Drive.scaricaBlob(id)], nomeF, { type: 'application/pdf' }) });
+                    }
+                    const lavoriD = await CodaQuizRunner.creaPianoDaFileConId(account, voci, opzioni(), piano);
+                    await disegna();
+                    await esegui(lavoriD[0]);
+                    return;
+                }
                 const lavori = files.length > 1 ? await CodaQuizRunner.creaPianoDaPdfs(account, files, opzioni(), piano)
                     : files.length ? await CodaQuizRunner.creaPianoDaPdf(account, files[0], opzioni(), piano) : await CodaQuizRunner.creaPianoDaTesto(account, testo.value, opzioni(), piano);
                 await disegna();
@@ -2388,9 +2576,13 @@ const CodaQuizUI = (() => {
                 stato.textContent = String(e instanceof Error ? e.message : e);
             }
         };
-        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. Puoi scegliere più PDF: diventano un solo libro virtuale con checkpoint condivisi. OCR e richieste parallele non sono inclusi.'), h('div.chips', null, materia, argomento, step, microstep), h('div.chips', null, modalita, quantita, intensita, calcolaBtn), proposta, h('p.piccolo.tenue', null, 'La proposta è la copertura totale. Ogni microstep avrà un lavoro distinto; i batch del provider non cambiano queste quantità.'), testo, h('p.piccolo', null, 'oppure'), pdf, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), quote, stato, h('h3', null, 'Coda locale'), elenco);
+        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. Puoi scegliere più PDF: diventano un solo libro virtuale con checkpoint condivisi. OCR e richieste parallele non sono inclusi.'), h('div.chips', null, sceltaPiano), elencoUnita, h('div.chips', null, materia, argomento, step, microstep), h('div.chips', null, modalita, quantita, intensita, calcolaBtn), proposta, h('p.piccolo.tenue', null, 'La proposta è la copertura totale. Ogni microstep avrà un lavoro distinto; i batch del provider non cambiano queste quantità.'), testo, h('p.piccolo', null, 'oppure'), pdf, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), quote, stato, h('h3', null, 'Coda locale'), elenco);
         const fg = foglio({ titolo: 'Genera quiz in app', corpo });
         chiudiFoglio = fg.chiudi;
+        if (o.pianoId && pianiAI().some(p => p.id === o.pianoId)) {
+            sceltaPiano.value = o.pianoId;
+            mostraPiano(o.pianoId);
+        }
         CodaQuiz.recuperaInterrotti(account).then(disegna).catch(e => { stato.textContent = String(e); });
     }
     return { apri };
@@ -2718,6 +2910,26 @@ const Contratto = (() => {
         }
         return fatte;
     }
+    function programmaPiano(dati) {
+        if (!ogg(dati))
+            return;
+        const testo = (v) => typeof v === 'string' ? v.trim().slice(0, 350) || undefined : undefined;
+        const elenco = (v) => Array.isArray(v) ? [...new Set(v.map(testo).filter((t) => !!t))].slice(0, 15) : [];
+        const codice = /^\d+(?:\.\d+)*$/;
+        const base = (v) => ({ obiettivo: testo(v.obiettivo), prerequisiti: elenco(v.prerequisiti).filter(c => codice.test(c)) });
+        const metodi = ['fonte', 'quiz', 'carte', 'appunto', 'richiamo', 'errori', 'diagnostico'];
+        const microstep = {};
+        for (const [n, v] of Object.entries(ogg(dati.microstep) ? dati.microstep : {})) {
+            if (!codice.test(n) || !ogg(v))
+                continue;
+            const difficolta = [1, 2, 3, 4, 5].find(livello => v.difficolta === livello);
+            const verificaMin = typeof v.verificaMin === 'number' && Number.isSafeInteger(v.verificaMin) && v.verificaMin > 0 ? Math.min(180, v.verificaMin) : undefined;
+            microstep[n] = { ...base(v), titolo: testo(v.titolo), descrizione: testo(v.descrizione), obiettivi: elenco(v.obiettivi),
+                concetti: elenco(v.concetti), esclusi: elenco(v.esclusi), difficolta, verificaMin,
+                metodi: elenco(v.metodi).filter((m) => metodi.some(x => x === m)), completamento: testo(v.completamento) };
+        }
+        return { step: base(ogg(dati.step) ? dati.step : {}), microstep };
+    }
     function aPiano(l) {
         const avvisi = [], blocchi = [];
         const schedeDi = (xs) => xs.map(numScheda).filter(n => n > 0);
@@ -2762,7 +2974,8 @@ const Contratto = (() => {
         }
         else
             avvisi.push('Non è un piano (formato ' + l.formato + ')');
-        return { blocchi, avvisi };
+        const programma = l.formato === 'piano-v1' && ogg(l.dati) ? programmaPiano(l.dati.programma) : undefined;
+        return { blocchi, avvisi, ...(programma && { programma }) };
     }
     function continua(l, o = {}) {
         const per = o.perScheda || 18, d = ogg(l.dati) ? l.dati : {}, n = Array.isArray(d.quiz) ? d.quiz.length : 0;
@@ -3370,147 +3583,6 @@ const Dossier = (() => {
     return { argomentoDaSk, nelloStep, calcola, regole, testo, controllaPrivacy };
 })();
 
-const MappaPagine = (() => {
-    const APERTO = 99999;
-    const ROMANI = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
-    function aRomano(n, maiuscolo = false) {
-        let out = '';
-        for (const [v, r] of ROMANI)
-            while (n >= v) {
-                out += r;
-                n -= v;
-            }
-        return maiuscolo ? out.toUpperCase() : out;
-    }
-    function daRomano(t) {
-        const s = t.toLowerCase();
-        if (!/^[ivxlcdm]+$/.test(s))
-            return null;
-        let n = 0, i = 0;
-        for (const [v, r] of ROMANI)
-            while (s.startsWith(r, i)) {
-                n += v;
-                i += r.length;
-            }
-        return i === s.length && n > 0 && aRomano(n) === s ? n : null;
-    }
-    function leggiNumero(x) {
-        if (typeof x === 'number')
-            return Number.isInteger(x) && x > 0 ? { romano: false, n: x, maiuscolo: false } : null;
-        const t = String(x == null ? '' : x).trim();
-        if (/^\d{1,5}$/.test(t))
-            return Number(t) > 0 ? { romano: false, n: Number(t), maiuscolo: false } : null;
-        const r = daRomano(t);
-        return r ? { romano: true, n: r, maiuscolo: t === t.toUpperCase() } : null;
-    }
-    const scrivi = (romano, n, maiuscolo) => romano ? aRomano(n, maiuscolo) : n;
-    function daEtichette(etichette) {
-        const tratti = [];
-        let prec = null;
-        etichette.forEach((e, i) => {
-            const x = e == null ? null : leggiNumero(e), ultimo = tratti[tratti.length - 1];
-            if (x && prec && ultimo && ultimo.pdfA === i && x.romano === prec.romano && x.n === prec.n + 1)
-                ultimo.pdfA = i + 1;
-            else if (x)
-                tratti.push({ pdfDa: i + 1, pdfA: i + 1, stampDa: scrivi(x.romano, x.n, x.maiuscolo) });
-            prec = x;
-        });
-        return tratti.length ? { fonte: 'auto-etichette', tratti, affidabilita: 'esatta' } : null;
-    }
-    function daStampati(numeriPerPagina) {
-        const cand = numeriPerPagina.map((ns, i) => new Set((ns || []).map(n => i + 1 - n).filter(d => d >= 0)));
-        const scost = cand.map((c, i) => {
-            let best = null, nb = 0;
-            c.forEach(d => {
-                let v = 0;
-                for (let j = Math.max(0, i - 3); j <= Math.min(cand.length - 1, i + 3); j++)
-                    if (cand[j].has(d))
-                        v++;
-                if (v > nb || (v === nb && best !== null && d < best)) {
-                    best = d;
-                    nb = v;
-                }
-            });
-            return nb >= 3 ? best : null;
-        });
-        const tratti = [];
-        scost.forEach((d, i) => {
-            if (d === null)
-                return;
-            const ultimo = tratti[tratti.length - 1];
-            if (ultimo && ultimo.d === d) {
-                ultimo.pdfA = i + 1;
-                ultimo.voti++;
-            }
-            else
-                tratti.push({ pdfDa: i + 1, pdfA: i + 1, stampDa: i + 1 - d, d, voti: 1 });
-        });
-        const buoni = tratti.filter(t => t.voti >= 3).map(({ pdfDa, pdfA, stampDa }) => ({ pdfDa, pdfA, stampDa }));
-        return buoni.length ? { fonte: 'auto-stampati', tratti: buoni, affidabilita: 'stimata' } : null;
-    }
-    function daMano(righe) {
-        const ok = righe.map(r => ({ x: leggiNumero(r.stampata), pdf: Math.round(Number(r.pdf)) })).filter(r => r.x && r.pdf > 0).sort((a, b) => a.pdf - b.pdf);
-        const tratti = ok.map((r, i) => ({ pdfDa: r.pdf, pdfA: i + 1 < ok.length ? ok[i + 1].pdf - 1 : APERTO, stampDa: scrivi(r.x.romano, r.x.n, r.x.maiuscolo) }));
-        return { fonte: 'mano', tratti, affidabilita: tratti.length ? 'esatta' : 'nessuna' };
-    }
-    function aPdf(m, stampata) {
-        const x = leggiNumero(stampata);
-        if (!m || !x)
-            return null;
-        for (const t of m.tratti) {
-            const s = leggiNumero(t.stampDa);
-            if (!s || s.romano !== x.romano)
-                continue;
-            const k = x.n - s.n;
-            if (k >= 0 && k <= t.pdfA - t.pdfDa)
-                return t.pdfDa + k;
-        }
-        return null;
-    }
-    function aStampata(m, pdf) {
-        const t = m ? m.tratti.find(x => pdf >= x.pdfDa && pdf <= x.pdfA) : undefined, s = t ? leggiNumero(t.stampDa) : null;
-        return t && s ? scrivi(s.romano, s.n + pdf - t.pdfDa, s.maiuscolo) : null;
-    }
-    const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-    function verifica(m, citazione, testoPagina, parole) {
-        const c = /\bpp?\.\s*(\d{1,5}|[ivxlcdm]+)\b/i.exec(String(citazione || '')), x = c ? leggiNumero(c[1]) : null;
-        const pagina = x ? scrivi(x.romano, x.n, x.maiuscolo) : null, pdf = x ? aPdf(m, pagina) : null, pv = parole.map(norm).filter(Boolean);
-        if (pdf === null || !pv.length)
-            return { esito: '❓', pagina };
-        const quota = (p) => { const t = norm(testoPagina(p) || ''); return t ? pv.filter(w => t.includes(w)).length / pv.length : -1; };
-        const qui = quota(pdf);
-        if (qui >= 0.5)
-            return { esito: '✅', pagina };
-        const vicine = [pdf + 1, pdf - 1].map(p => ({ p, q: quota(p) })).filter(v => v.q >= 0.5).sort((a, b) => b.q - a.q);
-        if (vicine.length) {
-            const s = aStampata(m, vicine[0].p);
-            if (s !== null)
-                return { esito: '↔', pagina: s };
-        }
-        if (qui > 0)
-            return { esito: '⚠', pagina };
-        return { esito: qui < 0 && quota(pdf - 1) < 0 && quota(pdf + 1) < 0 ? '❓' : '✗', pagina };
-    }
-    function campioneProva(m, k = 3, seme = 1, totale) {
-        if (!m)
-            return [];
-        const pagine = [];
-        for (const t of m.tratti) {
-            const fine = Math.min(t.pdfA, totale || (t.pdfA === APERTO ? t.pdfDa + 49 : t.pdfA));
-            for (let p = t.pdfDa; p <= fine; p++)
-                pagine.push(p);
-        }
-        let x = (seme >>> 0) || 1;
-        const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
-        for (let i = pagine.length - 1; i > 0; i--) {
-            const j = Math.floor(rnd() * (i + 1));
-            [pagine[i], pagine[j]] = [pagine[j], pagine[i]];
-        }
-        return pagine.slice(0, k).sort((a, b) => a - b).map(pdf => ({ pdf, stampata: aStampata(m, pdf) }));
-    }
-    return { APERTO, aRomano, daRomano, daEtichette, daStampati, daMano, aPdf, aStampata, verifica, campioneProva };
-})();
-
 const MasterPrompt = (() => {
     function paginaLeggibile(t) {
         const s = String(t || '').replace(/\s+/g, ' ').trim();
@@ -3752,7 +3824,7 @@ const MasterPrompt = (() => {
         S.push(...AUTOVERIFICA, 'Non contare e non riepilogare: i conteggi e i controlli li fa l\'app. Parti ora dalla FASE 0.');
         return S.join('\n');
     }
-    function costruisciPiano(o) {
+    function costruisciPiano(o, programmaDidattico = false) {
         const { mat, step, arch } = base(o), [smin, smax] = RANGE_SCHEDE[o.intensita || 'standard'];
         const blocchi = smax <= 14 ? '2–3' : '3–4';
         const S = [];
@@ -3769,7 +3841,10 @@ const MasterPrompt = (() => {
             S.push(' P4. Dove compare una formula, un rapporto o un calcolo: schede dedicate «Problemi su …» OLTRE a quelle teoriche.');
         S.push(' P5. Verifica la copertura di ogni microstep e riempi i buchi.', ' P6. Circa il 70% delle schede sono PRIORITARIE, il 30% di RAFFINAMENTO: metti quelle di raffinamento in un blocco a parte il cui titolo inizia con «Raffinamento».', ' P7. Raggruppa le schede in ' + blocchi + ' BLOCCHI da 45–50 min; numera le schede S1, S2, … nell\'ordine di studio (l\'app controlla e sistema la numerazione).');
         sezione(S, 'FORMATO DEL PIANO');
-        S.push('JSON (preferito):', '{ "formato": "piano-v1", "blocchi": [ { "codice": "' + step + '", "titolo": "<argomento del blocco>", "copre": [ { "schede": ["S1", "S2"], "micro": ["' + step + '.1"] }, { "schede": ["S3"], "micro": ["' + step + '.2", "' + step + '.3"] } ] },', '  { "codice": "' + step + '", "titolo": "Raffinamento – <argomento>", "copre": [ { "schede": ["S9"], "micro": ["' + step + '.1"] } ] } ] }', 'Oppure a righe (una riga @B per blocco, una COPRE per gruppo di schede):', '@B ' + step + ' | <argomento del blocco>', 'COPRE S1 S2 | ' + step + '.1', 'COPRE S3 | ' + step + '.2 ' + step + '.3', ' - Ogni scheda copre un solo microstep principale (il primo elencato) e compare una sola volta.', ' - Durata, ripassi, date e file finale li calcola l\'app dal piano: non scriverli.');
+        S.push('JSON (preferito):', '{ "formato": "piano-v1", "blocchi": [ { "codice": "' + step + '", "titolo": "<argomento del blocco>", "copre": [ { "schede": ["S1", "S2"], "micro": ["' + step + '.1"] }, { "schede": ["S3"], "micro": ["' + step + '.2", "' + step + '.3"] } ] },', '  { "codice": "' + step + '", "titolo": "Raffinamento – <argomento>", "copre": [ { "schede": ["S9"], "micro": ["' + step + '.1"] } ] } ] }', ...(programmaDidattico ? [
+            'Nel JSON aggiungi «programma»: { "step": { "obiettivo": "…", "prerequisiti": [] }, "microstep": { "' + step + '.1": { "titolo": "…", "descrizione": "…", "obiettivi": [], "concetti": [], "esclusi": [], "prerequisiti": [], "difficolta": 3, "verificaMin": 5, "metodi": ["fonte", "quiz"], "completamento": "…" } } }.',
+            'Usa solo codici del piano o prerequisiti documentati. Difficoltà da 1 a 5, verificaMin è una stima. I metodi ammessi sono fonte, quiz, carte, appunto, richiamo, errori e diagnostico. Ometti dati che non puoi motivare con le fonti.',
+        ] : []), 'Oppure a righe (una riga @B per blocco, una COPRE per gruppo di schede):', '@B ' + step + ' | <argomento del blocco>', 'COPRE S1 S2 | ' + step + '.1', 'COPRE S3 | ' + step + '.2 ' + step + '.3', ' - Ogni scheda copre un solo microstep principale (il primo elencato) e compare una sola volta.', ' - Durata, ripassi, date e file finale li calcola l\'app dal piano: non scriverli.');
         return S.join('\n');
     }
     const TIPO_NOME = { mcq: 'risposta multipla', completamento: 'completamento', ordinamento: 'ordinamento', aperta: 'aperta', codice: 'codice' };
@@ -3921,12 +3996,35 @@ const PianificazioneQuiz = (() => {
             id,
             pagine: segnale(s.pagine, id) ?? pagineUnita,
             concetti: u && Array.isArray(u.concettiChiave) ? u.concettiChiave.length : undefined,
-            applicazioni: segnale(s.applicazioni, id),
+            applicazioni: segnale(s.applicazioni, id) ?? (u && u.applicazioni ? u.applicazioni : undefined),
             densita: u ? u.densita : undefined,
             livelliRichiesti: segnale(s.livelliRichiesti, id),
             minutiDisponibili: segnale(s.minutiDisponibili, id),
             priorita: u ? !!u.priorita : undefined,
+            argomento: u ? [u.titolo].concat((u.concettiChiave || []).slice(0, 4)).filter(Boolean).join(' · ') : undefined,
+            pagine0: u && pagineUnita ? [Math.floor(u.pagine[0]), Math.floor(u.pagine[1])] : undefined,
+            fileId: u && u.fileId || undefined, nomeFile: u && u.nomeFile || undefined,
         };
+    }
+    function daPianoAI(p, dataDi = (_v, g) => g.data) {
+        const minuti = {}, livelli = {}, prima = new Map();
+        for (const g of (p && p.giorni) || [])
+            for (const v of g.voci || []) {
+                const uid = v.uid;
+                if (!uid || v.isRipassoFSRS || v.isBuffer || v.isOffloading || v.isDeload)
+                    continue;
+                minuti[uid] = (minuti[uid] || 0) + (Number(v.min) || 0);
+                livelli[uid] = Math.max(livelli[uid] || 0, Number(v.livelloCognitivo) || 0);
+                const d = dataDi(v, g);
+                if (d && (!prima.has(uid) || d < prima.get(uid)))
+                    prima.set(uid, d);
+            }
+        for (const k of Object.keys(minuti))
+            if (!minuti[k])
+                delete minuti[k];
+        const segnali = { minutiDisponibili: minuti, livelliRichiesti: livelli };
+        return ((p && p.unita) || []).map((u, i) => ({ u, i })).map(({ u, i }) => ({ i, x: { micro: daUnita(u, String(u.uid), segnali), titolo: u.titolo, primaData: prima.get(u.uid) || '' } }))
+            .sort((a, b) => (a.x.primaData || '9999') < (b.x.primaData || '9999') ? -1 : (a.x.primaData || '9999') > (b.x.primaData || '9999') ? 1 : a.i - b.i).map(r => r.x);
     }
     function daUnitaAI(unita, segnali = {}) {
         return (unita || []).map(u => daUnita(u, String(u.uid), segnali));
@@ -3955,28 +4053,30 @@ const PianificazioneQuiz = (() => {
         return q.map(x => ({ ...x, quantita: perId.get(x.id) || 1, motivi: x.motivi.concat('Ridotta dal massimo globale.') }));
     }
     function automatica(x, intensita) {
-        let quantita = 4;
+        let contenuto = 0;
         const motivi = ['Base minima di copertura.'];
         const pagine = numero(x.pagine, 1000);
         if (pagine) {
-            quantita += Math.ceil(pagine / 5);
+            contenuto += Math.ceil(pagine / 2);
             motivi.push(pagine + ' pagine.');
         }
         const concetti = numero(x.concetti, 200);
         if (concetti) {
-            quantita += Math.ceil(concetti / 2);
+            contenuto += Math.ceil(concetti / 2);
             motivi.push(concetti + ' concetti.');
         }
         const applicazioni = numero(x.applicazioni, 50);
         if (applicazioni) {
-            quantita += applicazioni * 2;
+            contenuto += applicazioni * 2;
             motivi.push(applicazioni + ' applicazioni.');
         }
         const densita = numero(x.densita, 5);
-        if (densita > 1) {
-            quantita += (densita - 1) * 2;
-            motivi.push('Densità ' + densita + '/5.');
+        if (densita) {
+            if (densita !== 3)
+                motivi.push('Densità ' + densita + '/5.');
+            contenuto = contenuto ? Math.ceil(contenuto * densita / 3) : Math.max(0, densita - 1) * 2;
         }
+        let quantita = 4 + contenuto;
         const livelli = numero(x.livelliRichiesti, 4);
         if (livelli > 1) {
             quantita += (livelli - 1) * 2;
@@ -3995,7 +4095,19 @@ const PianificazioneQuiz = (() => {
                 motivi.push('Copertura ridotta dal tempo disponibile: ' + minuti + ' minuti.');
             }
         }
-        return { id: String(x.id), quantita, motivi };
+        return { id: String(x.id), quantita, motivi, ...bersaglio(x) };
+    }
+    function bersaglio(x) {
+        const o = {};
+        if (x.argomento)
+            o.argomento = String(x.argomento);
+        if (x.pagine0 && x.pagine0[0] >= 1 && x.pagine0[1] >= x.pagine0[0])
+            o.pagine0 = [x.pagine0[0], x.pagine0[1]];
+        if (x.fileId)
+            o.fileId = String(x.fileId);
+        if (x.nomeFile)
+            o.nomeFile = String(x.nomeFile);
+        return o;
     }
     function calcola(r) {
         const micro = (r.microstep || []).map(x => ({ ...x })), n = micro.length;
@@ -4019,11 +4131,11 @@ const PianificazioneQuiz = (() => {
             : richiesto < n ? ['Totale aumentato a ' + n + ': serve almeno una domanda per microstep.'] : [];
         return {
             totale,
-            perMicrostep: micro.map(x => ({ id: String(x.id), quantita: base + (extra.has(String(x.id)) ? 1 : 0), motivi: ['Distribuzione del totale scelto.'] })),
+            perMicrostep: micro.map(x => ({ id: String(x.id), quantita: base + (extra.has(String(x.id)) ? 1 : 0), motivi: ['Distribuzione del totale scelto.'], ...bersaglio(x) })),
             avvisi,
         };
     }
-    return { calcola, daUnitaAI, daPianoV1 };
+    return { calcola, daUnitaAI, daPianoV1, daPianoAI };
 })();
 
 const ProfiliAI = (() => {
@@ -4131,6 +4243,115 @@ const QuoteUI = (() => {
         return box;
     }
     return { pannello, aggiorna };
+})();
+
+const RevisionePagine = (() => {
+    const MAX_CHIAMATE = 2, PER_CHIAMATA = 6, CAR = 700, TESTA = 160, MARGINE_TITOLO = 1.5;
+    const FORTI = new Set(['trattazione', 'approfondimento', 'applicazione']);
+    const n2 = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    function estrattoLungo(testo, termini) {
+        const t = String(testo || '').replace(/\s+/g, ' ').trim(), low = n2(t);
+        const parole = termini.flatMap(x => n2(x).split(/[^a-z0-9]+/)).filter(w => w.length >= 4).map(w => w.slice(0, Math.max(4, w.length - 2)));
+        let i = -1;
+        for (const w of parole) {
+            const k = low.indexOf(w);
+            if (k >= 0 && (i < 0 || k < i))
+                i = k;
+        }
+        if (t.length <= CAR)
+            return t;
+        const testa = t.slice(0, TESTA), da = Math.max(TESTA, (i < 0 ? TESTA : i) - 120);
+        return testa + ' … ' + t.slice(da, da + CAR - TESTA).trim() + '…';
+    }
+    function dubbie(c, testoDi, termini, o = {}) {
+        const inc = new Set(o.incluse || []), ver = new Set(o.verificate || []);
+        const forti = c.riscontri.filter(r => FORTI.has(r.classe));
+        if (forti.length < 2)
+            return [];
+        const top = forti.reduce((a, b) => b.punteggio > a.punteggio ? b : a);
+        const certa = (r) => r === top || inc.has(r.n) || ver.has(r.n) || r.segnali.verificata || (r.inTitolo && c.tau > 0 && r.punteggio >= MARGINE_TITOLO * c.tau);
+        return forti.filter(r => !certa(r)).sort((a, b) => a.punteggio - b.punteggio || a.n - b.n).slice(0, MAX_CHIAMATE * PER_CHIAMATA)
+            .map(r => ({ n: r.n, punteggio: r.punteggio, estratto: estrattoLungo(testoDi(r.n), termini) }));
+    }
+    function prompt(argomento, pagine) {
+        return [
+            { role: 'system', content: 'Valuti pagine di un manuale per uno studente che deve studiare un ARGOMENTO. Dai a ogni pagina un voto: '
+                    + '3 = lo spiega o lo definisce; 2 = ne tratta una parte o lo applica in un esempio; 1 = lo nomina soltanto (cenno, rimando, elenco); '
+                    + '0 = parla d\'altro. Rispondi SOLO con JSON: {"pagine":[{"n":<numero della pagina>,"voto":<0-3>}]}, una voce per ogni pagina.' },
+            { role: 'user', content: 'ARGOMENTO: ' + argomento + '\n\n' + pagine.map(p => 'PAGINA ' + p.n + ':\n' + p.estratto).join('\n\n') },
+        ];
+    }
+    function verdetti(raw, pagine) {
+        const d = JsonAI.leggi(raw);
+        const lista = Array.isArray(d) ? d : d && Array.isArray(d.pagine) ? d.pagine : JsonAI.recuperaArrayParziale(String(raw || ''), 'pagine');
+        const attese = new Set(pagine.map(p => p.n)), out = new Map();
+        for (const x of lista) {
+            const n = Number(x && (x.n ?? x.pagina)), voto = Number(x && x.voto), t = x && x.tratta;
+            const v = Number.isInteger(voto) && voto >= 0 && voto <= 3 ? voto >= 1 : typeof t === 'boolean' ? t : null;
+            if (attese.has(n) && v !== null && !out.has(n))
+                out.set(n, v);
+        }
+        if (out.size * 2 < pagine.length)
+            return null;
+        if (out.size >= 4 && Array.from(out.values()).every(v => !v))
+            return null;
+        return out;
+    }
+    function ricalcola(c, giu) {
+        let riscontri = c.riscontri.map(r => giu.has(r.n) ? { ...r, classe: 'presenza', motivo: r.motivo + "; AI: parla d'altro" }
+            : r.classe === 'approfondimento' ? { ...r, classe: 'trattazione' } : r);
+        const forti = riscontri.filter(r => FORTI.has(r.classe)).map(r => r.n).sort((a, b) => a - b);
+        const tratti = [];
+        for (const n of forti) {
+            const t = tratti[tratti.length - 1];
+            if (t && n === t.a + 1)
+                t.a = n;
+            else
+                tratti.push({ da: n, a: n, classe: 'trattazione' });
+        }
+        for (const t of tratti)
+            if (t.a - t.da + 1 >= 3) {
+                t.classe = 'approfondimento';
+                riscontri = riscontri.map(r => r.n >= t.da && r.n <= t.a && r.classe === 'trattazione' ? { ...r, classe: 'approfondimento' } : r);
+            }
+        return { ...c, riscontri, tratti };
+    }
+    async function rivedi(c, argomento, termini, testoDi, ia, o = {}) {
+        const d = ia ? dubbie(c, testoDi, termini, o) : [];
+        const esito = { copertura: c, chiamate: 0, rivedute: [], declassate: [], scartate: 0 };
+        if (!d.length || !ia)
+            return esito;
+        const giu = new Set();
+        for (let i = 0; i < d.length && esito.chiamate < MAX_CHIAMATE; i += PER_CHIAMATA) {
+            const lotto = d.slice(i, i + PER_CHIAMATA);
+            let raw = '';
+            try {
+                esito.chiamate++;
+                raw = await ia(prompt(argomento, lotto), { maxOut: 40 + 25 * lotto.length, json: true });
+            }
+            catch (e) {
+                esito.errore = String(e?.message || e);
+                break;
+            }
+            const v = verdetti(raw, lotto);
+            if (!v) {
+                esito.scartate++;
+                continue;
+            }
+            for (const [n, tratta] of v) {
+                esito.rivedute.push(n);
+                if (!tratta)
+                    giu.add(n);
+            }
+        }
+        const restano = c.riscontri.filter(r => FORTI.has(r.classe) && !giu.has(r.n)).length;
+        if (!giu.size || !restano)
+            return esito;
+        esito.declassate = Array.from(giu).sort((a, b) => a - b);
+        esito.copertura = ricalcola(c, giu);
+        return esito;
+    }
+    return { MAX_CHIAMATE, PER_CHIAMATA, dubbie, prompt, verdetti, ricalcola, rivedi, estrattoLungo };
 })();
 
 const StrumentiQuiz = (() => {
@@ -5046,7 +5267,8 @@ const Validatore = (() => {
                         lunga++;
                         add(rapporto >= (P.biasRapporto || 1.65) && c.length - med >= (P.biasDifferenza || 22) ? 'err' : 'info', id, rapporto >= (P.biasRapporto || 1.65) && c.length - med >= (P.biasDifferenza || 22) ? 'la risposta corretta è marcatamente più lunga dei distrattori' : 'la risposta corretta è la più lunga');
                     }
-                    if (altre.some(x => x.toLowerCase().includes(c.toLowerCase())))
+                    const numero = (s) => /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(s.trim()) ? Number(s.trim().replace(',', '.')) : NaN;
+                    if (altre.some(x => !(Number.isFinite(numero(c)) && Number.isFinite(numero(x)) && numero(c) !== numero(x)) && x.toLowerCase().includes(c.toLowerCase())))
                         add('err', id, 'il testo della corretta è contenuto in un distrattore');
                     if (c.length < 0.45 * Math.min(...altre.map(x => x.length)))
                         add('warn', id, 'la corretta è molto più corta delle altre: si nota');
@@ -5089,7 +5311,7 @@ const Validatore = (() => {
             else {
                 if (/verificar/i.test(fonte + ' ' + sp))
                     add('err', id, 'pagina «da verificare»: vietata');
-                if (q.sourceRef !== q.fonte)
+                if (!oggetto(q.sourceRef) && q.sourceRef !== q.fonte)
                     add('warn', id, 'sourceRef diverso da fonte');
             }
             if (lOk) {
@@ -5241,13 +5463,9 @@ const Validatore = (() => {
                 q.fonte = f;
                 log.push(id + ': formato fonte normalizzato');
             }
-            if (f && sr !== f) {
-                log.push(id + ': sourceRef reso uguale a fonte');
+            if (f && !oggetto(q.sourceRef) && q.sourceRef !== f) {
+                log.push(id + (sr !== f ? ': sourceRef reso uguale a fonte' : ': formato sourceRef normalizzato'));
                 q.sourceRef = f;
-            }
-            else if (f && q.sourceRef !== f) {
-                q.sourceRef = f;
-                log.push(id + ': formato sourceRef normalizzato');
             }
             return q;
         });

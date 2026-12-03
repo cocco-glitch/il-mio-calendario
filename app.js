@@ -338,10 +338,7 @@ const DB = (() => {
         });
     }
     function scriviLs() {
-        try {
-            localStorage.setItem(CHIAVE_LS, JSON.stringify(Object.values(mem)));
-        }
-        catch (_) { }
+        localStorage.setItem(CHIAVE_LS, JSON.stringify(Object.values(mem)));
     }
     return {
         get modo() { return modo; },
@@ -384,8 +381,15 @@ const DB = (() => {
             }
             for (const r of recs)
                 mem[r.id] = r;
-            if (modo === 'ls')
-                scriviLs();
+            if (modo === 'ls') {
+                try {
+                    scriviLs();
+                }
+                catch (e) {
+                    console.warn('Archivio locale non salvato', e);
+                    return Promise.reject(e);
+                }
+            }
             return Promise.resolve();
         },
         rimuovi(ids) {
@@ -421,6 +425,8 @@ function predefiniti() {
 }
 const Stato = (() => {
     const rec = new Map();
+    let gruppo = null;
+    const daRitentare = new Map();
     const TIPI_SERVIZIO = new Set(['notifica']);
     const lapideScaduta = (r) => TIPI_SERVIZIO.has(r.type) && (r.updatedAt || 0) < Date.now() - 7 * 86400000;
     const inCorso = new Set();
@@ -433,12 +439,54 @@ const Stato = (() => {
         if (inAttesa)
             return;
         inAttesa = true;
-        Promise.resolve().then(() => { inAttesa = false; ascoltatori.forEach(f => f()); });
+        Promise.resolve().then(() => { inAttesa = false; [...ascoltatori].forEach(f => f()); });
+    }
+    function scrivi(lista) {
+        const sostituiti = lista.filter(r => daRitentare.has(r.id)).map(r => JSON.parse(JSON.stringify(r)));
+        for (const r of sostituiti)
+            daRitentare.set(r.id, r);
+        return DB.salva(lista).then(() => {
+            for (const r of sostituiti)
+                if (daRitentare.get(r.id) === r)
+                    daRitentare.delete(r.id);
+        });
     }
     return {
         rec,
-        ascolta(f) { ascoltatori.push(f); },
+        ascolta(f) { ascoltatori.push(f); return () => { const i = ascoltatori.indexOf(f); if (i >= 0)
+            ascoltatori.splice(i, 1); }; },
         notifica,
+        atomico(fai) {
+            if (gruppo) {
+                fai();
+                return Promise.resolve();
+            }
+            gruppo = new Map();
+            try {
+                fai();
+            }
+            catch (e) {
+                console.warn('Transazione quiz interrotta', e);
+                gruppo = null;
+                return Promise.reject(e);
+            }
+            for (const [id, r] of gruppo)
+                daRitentare.set(id, r);
+            gruppo = null;
+            const lista = Array.from(daRitentare.values());
+            if (DB.modo === 'mem')
+                return Promise.reject(new Error('archivio persistente non disponibile'));
+            const p = DB.salva(lista).then(() => {
+                for (const r of lista)
+                    if (daRitentare.get(r.id) === r)
+                        daRitentare.delete(r.id);
+                notifica();
+                if (typeof Drive !== 'undefined')
+                    Drive.programma();
+            });
+            traccia(p);
+            return p;
+        },
         async carica() {
             for (const r of await DB.apri())
                 rec.set(r.id, r);
@@ -470,8 +518,10 @@ const Stato = (() => {
             const via = [];
             rec.forEach(r => { if (r.deleted && lapideScaduta(r))
                 via.push(r.id); });
-            for (const id of via)
+            for (const id of via) {
                 rec.delete(id);
+                daRitentare.delete(id);
+            }
             if (via.length) {
                 ver++;
                 DB.rimuovi(via);
@@ -496,7 +546,11 @@ const Stato = (() => {
             catch (_) { }
             rec.set(r.id, r);
             ver++;
-            const p = traccia(DB.salva([r]));
+            if (gruppo) {
+                gruppo.set(r.id, JSON.parse(JSON.stringify(r)));
+                return Promise.resolve();
+            }
+            const p = traccia(scrivi([r]));
             if (!silenzioso)
                 notifica();
             if (typeof Drive !== 'undefined')
@@ -537,16 +591,28 @@ const Stato = (() => {
                 }
             }
             if (cambiati.length) {
-                traccia(DB.salva(cambiati));
+                traccia(scrivi(cambiati));
                 notifica();
             }
             return cambiati.length;
         },
         esporta() { return Array.from(rec.values()); },
-        async svuotaLocale() { const ids = Array.from(rec.keys()); rec.clear(); const p = predefiniti(); for (const r of p)
-            rec.set(r.id, r); ver++; await DB.rimuovi(ids); await DB.salva(p); notifica(); },
-        async togliLocale(ids) { for (const id of ids)
-            rec.delete(id); ver++; await DB.rimuovi(ids); notifica(); },
+        async svuotaLocale() {
+            daRitentare.clear();
+            const ids = Array.from(rec.keys());
+            rec.clear();
+            const p = predefiniti();
+            for (const r of p)
+                rec.set(r.id, r);
+            ver++;
+            await DB.rimuovi(ids);
+            await DB.salva(p);
+            notifica();
+        },
+        async togliLocale(ids) { for (const id of ids) {
+            rec.delete(id);
+            daRitentare.delete(id);
+        } ver++; await DB.rimuovi(ids); notifica(); },
     };
 })();
 const StatQC = {
@@ -4002,7 +4068,7 @@ function vistaAppunti() {
             c.setSelectionRange(c.value.length, c.value.length);
         } }, 250); } });
     const nCarte = Carte.conta(['mz-appunti']);
-    return h('div.pagina', null, h('section.card', null, campo, h('div.bottoni', null, h('button.btn', { onclick: () => apriAppunto() }, '＋ Nuovo appunto'), h('button.btn.neutro', { onclick: () => importaAppunti() }, '⤓ Importa'), Appunti.appuntiDaRipassare().length ? h('button.btn.neutro', { onclick: () => { const l = Appunti.appuntiDaRipassare(); apriCornell(l[0], true); } }, '🧠 Ripassa appunti (' + Appunti.appuntiDaRipassare().length + ')') : null, nCarte.nuove + nCarte.ripasso ? h('button.btn.neutro', { onclick: () => avviaCarte(['mz-appunti'], 'Carte dagli appunti') }, '🃏 Ripassa ' + (nCarte.nuove + nCarte.ripasso)) : null), h('div.tenue.piccolo', null, 'Scrivi «domanda :: risposta» o {{parola}} dentro un appunto: diventa una flashcard. Un titolo con il numero dello step lo collega al piano.')), tutti.length ? [h('div.note-testa', null, h('span.tenue.piccolo', null, tutti.length + (tutti.length === 1 ? ' appunto' : ' appunti')), cambiaVista),
+    return h('div.pagina', null, h('section.card', null, campo, h('div.bottoni', null, h('button.btn', { onclick: () => apriAppunto() }, '＋ Nuovo appunto'), h('button.btn.neutro', { onclick: () => importaAppunti() }, '⤓ Importa'), h('button.btn.neutro', { onclick: () => caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.appunti()) }, '☑ Seleziona'), Appunti.appuntiDaRipassare().length ? h('button.btn.neutro', { onclick: () => { const l = Appunti.appuntiDaRipassare(); apriCornell(l[0], true); } }, '🧠 Ripassa appunti (' + Appunti.appuntiDaRipassare().length + ')') : null, nCarte.nuove + nCarte.ripasso ? h('button.btn.neutro', { onclick: () => avviaCarte(['mz-appunti'], 'Carte dagli appunti') }, '🃏 Ripassa ' + (nCarte.nuove + nCarte.ripasso)) : null), h('div.tenue.piccolo', null, 'Scrivi «domanda :: risposta» o {{parola}} dentro un appunto: diventa una flashcard. Un titolo con il numero dello step lo collega al piano.')), tutti.length ? [h('div.note-testa', null, h('span.tenue.piccolo', null, tutti.length + (tutti.length === 1 ? ' appunto' : ' appunti')), cambiaVista),
         ...Array.from(gruppi.entries()).map(([g, l]) => griglia
             ? h('section.note-cartella', null, h('h2.gruppo-titolo.fuori', null, g + ' · ' + l.length), h('div.note-griglia', null, l.sort((x, y) => y.updatedAt - x.updatedAt).map(voce)))
             : h('section.card', null, h('h2.card-titolo', null, g + ' · ' + l.length), l.map(voce)))]
@@ -4570,7 +4636,7 @@ const Calcolo = (() => {
     }
     return { valuta, variabili, formatta, suggerisci };
 })();
-function calcoliInTesto(campo, dopo) {
+function calcoliInTesto(campo, dopo, sugg = Calcolo.suggerisci) {
     const bolla = h('button.calcolo-bolla', { hidden: true, type: 'button', 'aria-label': 'Inserisci il risultato' });
     let ris = null;
     const metti = () => { if (!ris)
@@ -4579,7 +4645,7 @@ function calcoliInTesto(campo, dopo) {
     }
     catch (_) { } dopo(); };
     const aggiorna = () => {
-        ris = campo.selectionStart === campo.selectionEnd ? Calcolo.suggerisci(campo.value, campo.selectionStart) : null;
+        ris = campo.selectionStart === campo.selectionEnd ? sugg(campo.value, campo.selectionStart) : null;
         bolla.hidden = !ris;
         if (ris)
             bolla.textContent = '= ' + ris + '   ↵';
@@ -4870,7 +4936,7 @@ const Carte = (() => {
                 continue;
             const f = d.f || d.q, r = d.r || d.giusta + (d.spieg ? '\n\n' + d.spieg : ''), dom = d.qids && d.qids.length ? d.qids : d.qid ? [d.qid] : [];
             Stato.salva({ id, type: 'carta', updatedAt: 0, mazzo: idM, f, r, tipo: 'base', tag: d.tag || 'errore', gen: hash(f + '\n' + r),
-                ...(d.concetto ? { concetto: d.concetto } : {}), ...(dom.length ? { origine: { domande: dom } } : {}) }, true);
+                ...(d.concetto ? { concetto: d.concetto } : {}), origine: { domande: dom, scheda: d.schedaId } }, true);
             nuove.push(id);
         }
         if (nuove.length)
@@ -4887,8 +4953,8 @@ function htmlCarta(s, cloze = 'no') {
         return '<img class="carta-img" alt="' + alt + '"' + (src.startsWith('drive:') ? ' data-drive="' + esc(src.slice(6)) + '"' : '') + (sorg ? ' src="' + esc(sorg) + '"' : '') + '>';
     });
     if (cloze !== 'no')
-        x = x.replace(/\{\{([^}]+)\}\}/g, (_t, c) => cloze === 'nascondi' ? '<span class="cloze-buco">[ … ]</span>' : '<span class="cloze-vista">' + c + '</span>');
-    return x;
+        x = x.replace(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g, (_t, c) => cloze === 'nascondi' ? '<span class="cloze-buco">[ … ]</span>' : '<span class="cloze-vista">' + c + '</span>');
+    return x.replace(/_\{([^}]*)\}/g, '<sub>$1</sub>').replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>');
 }
 function caricaImmagini(el) {
     el.querySelectorAll('img[data-drive]:not([src])').forEach(async (img) => {
@@ -4903,12 +4969,12 @@ function caricaImmagini(el) {
         }
     });
 }
-const rispostaDi = (c, rev) => c.tipo === 'cloze' ? (c.f.match(/\{\{([^}]+)\}\}/g) || []).map(x => x.slice(2, -2)).join(' · ') : rev ? c.f : c.r;
+const rispostaDi = (c, rev) => c.tipo === 'cloze' ? (c.f.match(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g) || []).map(x => x.slice(2, -2)).join(' · ') : rev ? c.f : c.r;
 const domandaDi = (c, rev) => c.tipo === 'cloze' ? htmlCarta(c.f, 'nascondi') : htmlCarta(rev ? c.r : c.f);
 const testoPiano = (s) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
 const normRisp = (s) => norm(testoPiano(s)).replace(/[.;:!?]+$/, '').replace(/,/g, '.').replace(/\s+/g, ' ').trim();
-function avviaCarte(ids, titolo = 'Flashcard') {
-    const coda = Carte.coda(ids);
+function avviaCarte(ids, titolo = 'Flashcard', opz = {}) {
+    const coda = opz.coda || Carte.coda(ids);
     if (!coda.length) {
         avviso('Nessuna carta da ripassare oggi. 🎉');
         return;
@@ -4923,7 +4989,8 @@ function avviaCarte(ids, titolo = 'Flashcard') {
     v.corpo.append(h('div.carte-testa', null, sceltaModo), area);
     const avanti = (g) => {
         const x = coda[i];
-        Carte.valuta(x, g, Math.round((Date.now() - t0) / 1000));
+        if (!opz.libere?.has(x))
+            Carte.valuta(x, g, Math.round((Date.now() - t0) / 1000));
         fatte++;
         if (g >= 3)
             giuste++;
@@ -4940,9 +5007,11 @@ function avviaCarte(ids, titolo = 'Flashcard') {
         svuota(area);
         girata = false;
         t0 = Date.now();
+        if (opz.fine && Date.now() > opz.fine)
+            coda.length = i;
         contatore.textContent = Math.min(i + 1, coda.length) + '/' + coda.length;
         if (i >= coda.length) {
-            area.append(h('div.carte-fine', null, h('div.carte-fine-num', null, giuste + '/' + fatte), h('div', null, 'carte ricordate al primo colpo o dopo il ripasso'), h('div.tenue.piccolo', null, 'Le sbagliate torneranno domani: la fatica di ricordare è ciò che le fissa.'), h('div.bottoni', null, h('button.btn', { onclick: v.chiudi }, 'Fine'))));
+            area.append(h('div.carte-fine', null, h('div.carte-fine-num', null, giuste + '/' + fatte), h('div', null, 'carte ricordate al primo colpo o dopo il ripasso'), h('div.tenue.piccolo', null, 'Le sbagliate torneranno domani: la fatica di ricordare è ciò che le fissa.'), opz.libere?.size ? h('div.tenue.piccolo', null, 'Ripasso libero: le carte fuori scadenza non hanno spostato le date.') : null, h('div.bottoni', null, h('button.btn', { onclick: v.chiudi }, 'Fine'))));
             if (giuste === fatte && fatte >= 5)
                 festa();
             return;
@@ -5070,15 +5139,10 @@ async function importaCarte(padre) {
             const fl = fileLocale.files;
             if (!fl || !fl.length)
                 return;
-            let n = 0;
-            for (const file of Array.from(fl)) {
-                const d = Carte.leggi(file.name, await file.text());
-                const m = Carte.nuovoMazzo(d.nome || file.name.replace(/\.[^.]+$/, ''), padre, d.micro ? Carte.collega(d.micro) : {});
-                n += Carte.riempi(m.id, d.carte);
-            }
+            const x = await Promise.all(Array.from(fl).map(async (f) => ({ name: f.name, testo: await f.text() })));
             fs.chiudi();
-            avviso('Importate ' + n + ' carte.');
-            disegna();
+            await caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined');
+            RipassoCarte.anteprimaImport(x, padre, disegna);
         } });
     const fs = foglio({ titolo: 'Importa flashcard', corpo: h('div.modulo', null, h('div.tenue.piccolo', null, 'Formati: testo/CSV «fronte TAB retro» (export di Quizlet o di Anki «Note in testo semplice»), Markdown («---» tra fronte e retro, «===» tra le carte, oppure «domanda :: risposta»), JSON. Il file .apkg di Anki non si legge: da Anki esporta come testo.'), h('div.gruppo', null, h('button.voce-lista', { onclick: () => fileLocale.click() }, h('span.voce-corpo', null, h('span.voce-titolo', null, '📱 File dal telefono o dal PC'), h('span.voce-sotto', null, 'uno o più file: ogni file diventa un mazzo'))), h('button.voce-lista', { onclick: async () => {
                 if (serveGoogle())
@@ -5115,11 +5179,6 @@ async function importaCarte(padre) {
                 }
                 disegna();
             } }, h('span.voce-corpo', null, h('span.voce-titolo', null, '📁 Cartella su Drive'), h('span.voce-sotto', null, 'cartella = mazzo, sottocartelle = sotto-mazzi; le immagini della cartella si usano con ![](nome.png)')))), fileLocale) });
-}
-function esportaMazzo(m) {
-    const righe = ['#separator:tab', '#html:false', '#columns:Fronte\tRetro'].concat(Carte.carteDi(m.id).map(c => [c.f, c.r].map(x => x.replace(/[\t\r\n]+/g, ' ')).join('\t')));
-    const a = h('a', { href: URL.createObjectURL(new Blob([righe.join('\n')], { type: 'text/plain' })), download: m.nome + '.txt' });
-    a.click();
 }
 function opzioniMazzo(m) {
     chiedi(m.nome, [
@@ -5158,7 +5217,7 @@ function opzioniMazzo(m) {
             }
         }
         if (r === 'esp')
-            esportaMazzo(m);
+            void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.esporta(m));
         if (r === 'del') {
             for (const id of Carte.albero(m.id)) {
                 for (const c of Carte.carte().filter(c => c.mazzo === id))
@@ -5181,7 +5240,7 @@ function vistaCarte() {
             const m = Carte.nuovoMazzo(n);
             disegna();
             editorCarta(m.id);
-        } } }, '＋ Nuovo mazzo'), h('button.btn.neutro', { onclick: () => importaCarte() }, '⤓ Importa'))), h('section.card', null, h('h2.card-titolo', null, 'Mazzi'), radici.length ? radici.flatMap(m => riga(m, 0)) : h('div.vuoto', null, 'Nessun mazzo. Creane uno o importa da Drive (file o cartelle), da Anki o da Quizlet.')));
+        } } }, '＋ Nuovo mazzo'), h('button.btn.neutro', { onclick: () => importaCarte() }, '⤓ Importa'), h('button.btn.neutro', { onclick: () => caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri(), (e) => avviso('⚠️ Ripasso su misura non disponibile: ' + e.message)) }, '🎯 Ripasso su misura'))), h('section.card', null, h('h2.card-titolo', null, 'Mazzi'), radici.length ? radici.flatMap(m => riga(m, 0)) : h('div.vuoto', null, 'Nessun mazzo. Creane uno o importa da Drive (file o cartelle), da Anki o da Quizlet.')));
 }
 function vistaMazzo(m) {
     const n = Carte.conta([m.id]), cc = Carte.carteDi(m.id);
@@ -5237,6 +5296,15 @@ const Cattura = (() => {
             salva(ctx.schedaId, d);
     }
     function salva(id, d, ritiraRisposte, muto) {
+        const chiave = d.tentativo ? 'qes-' + d.tentativo + '-' + id : '';
+        if (chiave && Stato.prendi(chiave))
+            return () => { console.info('Esito quiz già registrato'); };
+        const consolida = d.verifica ? !!d.dettagli : !d.errori && !!(d.dettagli || (imp().carteAuto === 'auto' && d.sbagliate?.length));
+        if (chiave)
+            Stato.salva({ id: chiave, type: 'quizesito', updatedAt: 0,
+                ...(consolida ? { scheda: id, risultato: JSON.parse(JSON.stringify(d)), dispositivo: Privacy.idDispositivo() } : {}) }, true);
+        const account = localStorage.getItem('imc-email');
+        const ancoraValido = () => account === localStorage.getItem('imc-email') && (!chiave || !!Stato.prendi(chiave));
         const oggiK = ymd(new Date());
         const p0 = Studio.prog(id), primaProg = p0 ? JSON.parse(JSON.stringify(p0)) : null;
         const t = trovaScheda(id), idMem = t ? 'mem-sub-' + t.k : '';
@@ -5245,11 +5313,21 @@ const Cattura = (() => {
         const annullaDom = typeof Domande !== 'undefined' ? Domande.registra(id, t ? Studio.etichetta(t.k) + ' ' + t.micro + ' · ' + t.s.titolo : id, d) : () => { };
         const dopo = [];
         let testo;
-        if (d.verifica) {
+        const assistite = d.dettagli?.some(e => e.consultataFonte);
+        if (assistite) {
+            const riga = 'Esercizio con consultazione del libro ' + oggiK + ': ' + quanto + '. Il punteggio della scheda non cambia.';
+            Studio.segna(id, { ...(d.verifica || d.errori ? {} : { fatta: true, data: oggiK }), nota: (p0?.nota ? p0.nota + '\n' : '') + riga }, false);
+            if (d.dettagli)
+                caricaMotoreStudio().then(() => { if (ancoraValido())
+                    return FineQuizUI.dopo(id, d, f => { dopo.push(f); }); }).catch(e => console.warn('esercizio assistito', e));
+            testo = riga;
+        }
+        else if (d.verifica) {
             const riga = 'Verifica concetti ' + oggiK.slice(8, 10) + '/' + oggiK.slice(5, 7) + ': ' + quanto;
             Studio.segna(id, { nota: ((p0 && p0.nota) ? p0.nota + '\n' : '') + riga });
             if (d.dettagli)
-                caricaMotoreStudio().then(() => FineQuizUI.dopo(id, d, f => { dopo.push(f); }), e => console.warn('verifica concetti', e));
+                caricaMotoreStudio().then(() => { if (ancoraValido())
+                    return FineQuizUI.dopo(id, d, f => { dopo.push(f); }); }).catch(e => console.warn('verifica concetti', e));
             testo = '🧩 ' + riga + ' (padronanza aggiornata, il punteggio della scheda non cambia)';
         }
         else if (d.errori) {
@@ -5260,7 +5338,10 @@ const Cattura = (() => {
         else {
             Studio.segna(id, { fatta: true, data: oggiK, punteggio: d.pct, deboli: d.livelli && d.livelli.length ? d.livelli : undefined });
             if (d.dettagli || (imp().carteAuto === 'auto' && d.sbagliate && d.sbagliate.length))
-                caricaMotoreStudio().then(() => FineQuizUI.dopo(id, d, f => { dopo.push(f); }), e => console.warn('fine quiz', e));
+                caricaMotoreStudio().then(() => {
+                    if (ancoraValido())
+                        return FineQuizUI.dopo(id, d, f => { dopo.push(f); });
+                }).catch(e => console.warn('fine quiz', e));
             testo = '✅ Salvato ' + d.pct + '% (' + quanto + ')' + (typeof Freddo !== 'undefined' ? Freddo.confronto(id, d.pct) : '') + (d.debole ? ' · punto debole: ' + d.debole : '');
         }
         let ritirato = false;
@@ -5268,6 +5349,8 @@ const Cattura = (() => {
             if (ritirato)
                 return;
             ritirato = true;
+            if (chiave)
+                Stato.elimina(chiave);
             ritiraRisposte?.();
             annullaDom();
             for (const f of dopo)
@@ -5289,7 +5372,32 @@ const Cattura = (() => {
             avviso(testo + ' · tocca per annullare', 8000, annulla);
         return annulla;
     }
-    return { inietta, osserva, salva, SPIA };
+    const pendenti = () => Stato.tutti('quizesito').filter(r => r.risultato && r.dispositivo === Privacy.idDispositivo()
+        && !Stato.prendi('qfine-' + r.risultato.tentativo + '-' + r.scheda));
+    async function riprendiConsolidamenti() {
+        if (!pendenti().length || !navigator.locks)
+            return;
+        const account = localStorage.getItem('imc-email') || '';
+        try {
+            await navigator.locks.request('imc-quiz-attivo-' + account, { ifAvailable: true }, async (lock) => {
+                if (!lock)
+                    return;
+                const dati = await DB.apri();
+                if ((localStorage.getItem('imc-email') || '') !== account)
+                    return;
+                Stato.unisci(dati);
+                await caricaMotoreStudio();
+                if ((localStorage.getItem('imc-email') || '') !== account)
+                    return;
+                for (const r of pendenti())
+                    await FineQuizUI.dopo(r.scheda, JSON.parse(JSON.stringify(r.risultato)), () => { }, true);
+            });
+        }
+        catch (e) {
+            console.warn('Consolidamento quiz rimandato', e);
+        }
+    }
+    return { inietta, osserva, salva, riprendiConsolidamenti, SPIA };
 })();
 
 const Giornata = {
@@ -5383,7 +5491,7 @@ const CodaRipasso = (() => {
         const nc = Carte.conta(), n = nc.ripasso + nc.nuove;
         if (!n)
             return [];
-        const min = Math.min(15, Math.max(5, Math.round(n * 0.2))), sotto = nc.ripasso + ' da ripassare + ' + nc.nuove + ' nuove';
+        const min = Math.min(15, Math.max(3, Math.round(n * 0.2))), sotto = nc.ripasso + ' da ripassare + ' + nc.nuove + ' nuove';
         return [{ sorgente: 'carte', id: 'carte', n, min, rischio: nc.ripasso ? 1 - Ripassi.ritenzione(g) : 0.05, priorita: 0,
                 titolo: '🃏 Flashcard (' + n + ')', sotto, voce: { tipo: 'carte', titolo: '🃏 Flashcard', sotto, min }, apri: () => avviaCarte(undefined, 'Flashcard') }];
     }
@@ -6478,6 +6586,7 @@ const Domande = (() => {
         const mie = tutte().filter(x => x.schedaId === schedaId);
         const prima = mie.map(x => JSON.parse(JSON.stringify(x))), nuove = [];
         const svolte = d.domandeSvolte && new Set(d.domandeSvolte.map(norm));
+        const assistite = new Set((d.dettagli || []).filter(e => e.consultataFonte).map(e => norm(e.q)));
         const sbagliateId = new Set();
         for (const [q, giusta, spieg] of sb) {
             if (!q)
@@ -6494,7 +6603,7 @@ const Domande = (() => {
         }
         if (sb.length || d.pct === 100)
             for (const r of mie) {
-                if ((svolte && !svolte.has(norm(r.q))) || sbagliateId.has(r.id) || (d.errori && r.esito !== 'sbagliata'))
+                if (assistite.has(norm(r.q)) || (svolte && !svolte.has(norm(r.q))) || sbagliateId.has(r.id) || (d.errori && r.esito !== 'sbagliata'))
                     continue;
                 Stato.salva(Object.assign(r, { giuste: r.giuste + 1, ultima: oggiK, esito: 'giusta' }), true);
             }
@@ -7163,6 +7272,8 @@ const Timer = (() => {
             return;
         const i = new Date(t.inizio);
         Stato.salva({ id: 'ses-' + uid(), type: 'sessione', updatedAt: 0, data: ymd(i), inizio: dtStr(i), minuti: Math.round(minuti), m: t.m, k: t.k, schedaId: t.schedaId, titolo: t.titolo });
+        if (/~/.test(t.k || '') && !t.sessioneOra)
+            void PianiAI.adatta(A => A.dopoTimer(t.k, Math.round(minuti)));
     }
     function avvia(o) {
         const t = leggi();
@@ -7185,7 +7296,35 @@ const Timer = (() => {
             t.pausaDa = Date.now();
         scrivi(t);
         aggiorna();
+        if (t.sessioneOra)
+            conMotoreStudio(() => { void StudiaOra.daTimer(t.sessioneOra, !!t.pausaDa, t.fase); });
     }
+    function avviaPausa(id, minuti) {
+        const t = leggi();
+        if (t)
+            registra(t, trascorsi(t) / 60);
+        scrivi({ inizio: Date.now(), fase: 'pausa', durata: minuti, sessioneOra: id, titolo: 'Pausa programmata' });
+        aggiorna();
+        disegna();
+    }
+    const inPausa = () => { const t = leggi(); return !!t && (!!t.pausaDa || t.fase === 'pausa'); };
+    function impostaPausa(pausa, id) {
+        const t = leggi();
+        if (t?.sessioneOra !== id || inPausa() === pausa)
+            return;
+        if (!pausa && t.fase === 'pausa') {
+            avvia({ titolo: t.titolo, m: t.m, k: t.k, sessioneOra: id, durata: durate().studio });
+            return;
+        }
+        pausaRiprendi();
+    }
+    function riduciSessione(id, minuti) { const t = leggi(); if (t?.sessioneOra === id && t.fase === 'studio') {
+        t.durata = trascorsi(t) / 60 + minuti;
+        scrivi(t);
+        aggiorna();
+    } }
+    function fermaSessione(id) { if (leggi()?.sessioneOra === id)
+        ferma(); }
     function ferma() {
         const t = leggi();
         if (!t)
@@ -7212,10 +7351,14 @@ const Timer = (() => {
                 catch (_) { }
                 avviso('⏰ Fine sessione: ' + t.durata + ' minuti di studio registrati. Pausa di ' + durate().pausa + ' minuti.', 12000);
                 scrivi({ ...t, inizio: t.inizio + t.durata * 60000, durata: durate().pausa, fase: 'pausa' });
+                if (t.sessioneOra)
+                    conMotoreStudio(() => { void StudiaOra.daTimer(t.sessioneOra, true); });
                 Stato.notifica();
             }
             else {
                 avviso('⏰ Pausa finita: tocca ▶ per un\'altra sessione.', 12000);
+                if (t.sessioneOra)
+                    conMotoreStudio(() => { void StudiaOra.finePausaTimer(t.sessioneOra); });
                 scrivi(null);
                 if (bar)
                     bar.remove();
@@ -7234,7 +7377,7 @@ const Timer = (() => {
         bar.querySelectorAll('.timer-btn')[0].textContent = t.pausaDa ? '▶' : '❚❚';
     }
     function parti() { clearInterval(tick); tick = window.setInterval(aggiorna, 1000); aggiorna(); }
-    return { avvia, ferma, pausaRiprendi, aggiorna, parti, attivo: () => !!leggi(), durate };
+    return { avvia, ferma, pausaRiprendi, aggiorna, parti, attivo: () => !!leggi(), durate, inPausa, impostaPausa, riduciSessione, fermaSessione, avviaPausa };
 })();
 function minutiStudio(da, a, m) {
     const x = ymd(da), y = ymd(a);
@@ -7610,7 +7753,7 @@ const Generatore = (() => {
                     out.push({ k: s.k, t: s.titolo, m: ma.m, w: debolezza(s.k), dati: haDati(s.k) });
         return out;
     }
-    const capienza = (o) => Math.max(1, Math.min(4, Math.floor(o.ore * 60 / o.minArg)));
+    const capienza = (o) => o.minArg > 0 ? Math.max(0, Math.min(4, Math.floor(o.ore * 60 / o.minArg))) : 0;
     function ordina(o) {
         const cat = new Map(catalogo().map(x => [x.k, x]));
         const lista = o.argomenti.map((k, i) => { const c = cat.get(k); return { k, t: c ? c.t : (o.testi || {})[k] || k, m: c ? c.m : 'TXT', w: c ? c.w : .5, dati: c ? c.dati : false, i }; });
@@ -7673,10 +7816,15 @@ const Generatore = (() => {
             liberi = liberi.filter(d => !ris.includes(d));
         }
         const posti = new Map(liberi.map(d => [d, cap]));
-        sim.forEach((s, i) => { const d = liberi.find(x => x > s); if (d) {
-            metti(d, { k: 'REV-' + (i + 1), t: '🔎 Revisione simulazione ' + (i + 1), d: 'Rifai le domande sbagliate, annota l\'errore.', speciale: true });
+        sim.forEach((s, i) => {
+            const d = liberi.find(x => x > s && posti.get(x) > 0);
+            if (!d) {
+                avvisi.push('Revisione della simulazione ' + (i + 1) + ' senza un posto nel calendario.');
+                return;
+            }
+            metti(d, { k: 'REV-' + (i + 1), t: '🔎 Revisione simulazione ' + (i + 1), d: 'Rifai le domande sbagliate, annota l\'errore.', min: o.minArg, speciale: true });
             posti.set(d, posti.get(d) - 1);
-        } });
+        });
         const ord = ordina(o), fuori = [], quando = new Map();
         const nBasi = Math.max(1, Math.ceil(liberi.length * (o.secondoGiro || o.simulazioni ? .65 : 1)));
         const carico = Math.min(cap, Math.ceil(ord.length / nBasi));
@@ -7696,7 +7844,7 @@ const Generatore = (() => {
                 fuori.push(x.k);
                 continue;
             }
-            metti(liberi[gi], { k: x.k, t: x.t, ...(x.m === 'TXT' ? { speciale: true, d: 'Argomento' } : {}) });
+            metti(liberi[gi], { k: x.k, t: x.t, min: o.minArg, ...(x.m === 'TXT' ? { speciale: true, d: 'Argomento' } : {}) });
             quando.set(x.k, liberi[gi]);
             posti.set(liberi[gi], posti.get(liberi[gi]) - 1);
             limite.set(liberi[gi], limite.get(liberi[gi]) - 1);
@@ -7711,7 +7859,7 @@ const Generatore = (() => {
                     saltati++;
                     continue;
                 }
-                metti(d, { k: 'G2-' + x.k, t: '🔁 Secondo giro · ' + Studio.etichetta(x.k), d: 'Rifai le schede sbagliate di ' + x.t + ' (' + Math.round(x.w * 100) + '% debole).', speciale: true });
+                metti(d, { k: 'G2-' + x.k, t: '🔁 Secondo giro · ' + Studio.etichetta(x.k), d: 'Rifai le schede sbagliate di ' + x.t + ' (' + Math.round(x.w * 100) + '% debole).', min: o.minArg, speciale: true });
                 posti.set(d, posti.get(d) - 1);
             }
             if (saltati)
@@ -7735,7 +7883,11 @@ const Generatore = (() => {
     function elimina(id) { Stato.elimina('pk-' + id); }
     return { debolezza, catalogo, capienza, ordina, genera, salva, elimina };
 })();
-function apriGeneratore(base, sostituisci) {
+function apriGeneratore(base, sostituisci, avviato = false) {
+    if (!avviato) {
+        void caricaMotoreStudio().then(caricaControlliSessione).catch(e => console.warn('Metodi del piano', e)).then(() => apriGeneratore(base, sostituisci, true));
+        return;
+    }
     const oggiK = ymd(new Date()), esami = Stato.tutti('esame').filter(e => e.data > oggiK).sort((a, b) => a.data < b.data ? -1 : 1);
     const cat = Generatore.catalogo();
     const due = esami.length >= 2;
@@ -7777,7 +7929,7 @@ function apriGeneratore(base, sostituisci) {
             }
             else {
                 const scelti = new Set(o.argomenti);
-                corpo.append(h('div.bottoni', null, h('button.btn.neutro', { onclick: () => { o.argomenti = cat.map(x => x.k); disegnaPasso(); } }, 'Tutti'), h('button.btn.neutro', { onclick: () => { o.argomenti = cat.filter(x => x.dati ? x.w >= .4 : true).map(x => x.k); disegnaPasso(); } }, 'Deboli + mai provati'), h('button.btn.neutro', { onclick: () => { o.argomenti = []; disegnaPasso(); } }, 'Nessuno')), h('label.widget-riga', null, h('span.nome', null, 'Prima i più deboli', h('div.tenue.piccolo', null, 'Dentro ogni materia; le materie si alternano ogni giorno.')), interr(o.deboliPrima, b => o.deboliPrima = b)), h('div.tenue.piccolo', null, o.argomenti.length + ' scelti. La barra è quanto è debole (punteggi, schede da rifare, ricordo stimato); n.d. = ancora nessun punteggio. Il secondo giro va solo ai deboli misurati.'));
+                corpo.append(h('div.bottoni', null, h('button.btn.neutro', { onclick: () => { o.argomenti = cat.map(x => x.k); disegnaPasso(); } }, 'Tutti'), h('button.btn.neutro', { onclick: () => { o.argomenti = cat.filter(x => x.dati ? x.w >= .4 : true).map(x => x.k); disegnaPasso(); } }, 'Deboli + mai provati'), h('button.btn.neutro', { onclick: () => { o.argomenti = []; disegnaPasso(); } }, 'Nessuno')), h('label.widget-riga', null, h('span.nome', null, 'Prima i più deboli', h('div.tenue.piccolo', null, 'Dentro ogni materia; le materie si alternano ogni giorno.')), interr(o.deboliPrima, b => o.deboliPrima = b)), h('div.tenue.piccolo', null, o.argomenti.length + ' scelti. La barra stima la debolezza. Il secondo giro richiede verifiche precedenti.'));
                 const mats = Array.from(new Set(cat.map(x => x.m)));
                 for (const m of mats)
                     corpo.appendChild(h('section.card', null, h('h2.card-titolo', { style: { color: coloreMateria(m) } }, formaMateria(m) + ' ' + nomeMateria(m)), cat.filter(x => x.m === m).map(x => h('label.gen-arg', null, h('input', { type: 'checkbox', checked: scelti.has(x.k), onchange: (e) => { const on = e.target.checked; o.argomenti = on ? o.argomenti.concat(x.k) : o.argomenti.filter(y => y !== x.k); } }), h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, Studio.etichetta(x.k) + ' · ' + x.t), h('span.gen-debole', null, h('i', { style: { width: Math.round(x.w * 100) + '%', background: coloreRicordo(1 - x.w) } }))), x.dati ? h('b.piccolo', { style: { color: coloreRicordo(1 - x.w) } }, Math.round(x.w * 100) + '%') : h('span.tenue.piccolo', { title: 'Nessun punteggio ancora: stima neutra' }, 'n.d.')))));
@@ -7803,8 +7955,10 @@ function apriGeneratore(base, sostituisci) {
                 o.testi = Object.fromEntries(righe.map((r, i) => ['TXT-' + (i + 1), r]));
             }
             const r = Generatore.genera(o), p = r.piano;
+            if (typeof SessioneStudioUI !== 'undefined')
+                SessioneStudioUI.metodiPiano(p);
             const nArg = p.giorni.reduce((a, g) => a + g.voci.filter(x => !x.speciale).length, 0);
-            corpo.append(h('section.card', null, h('h2.card-titolo', null, p.titolo), h('div.numeri', null, numero(String(p.giorni.length), 'giorni'), numero(String(nArg), 'argomenti'), numero(String(p.giorni.filter(g => g.voci.some(x => /^SIM/.test(x.k))).length), 'simulazioni')), h('div.tenue.piccolo', null, giornoBreve(o.inizio) + ' → esame ' + giornoBreve(o.esame) + ' · ' + p.nota)), r.avvisi.length ? h('div.gen-avvisi', null, r.avvisi.map(a => h('div', null, '⚠️ ' + a))) : h('span'), h('section.card.gen-anteprima', null, p.giorni.map(g => h('div.gen-giorno-riga', null, h('span.gen-data', null, giornoBreve(g.data)), h('span.gen-voci', null, g.voci.map(x => h('span.gen-voce' + (x.speciale ? '.speciale' : ''), { style: x.speciale ? {} : { '--c': coloreChiave(x.k) } }, x.speciale ? x.t : formaChiave(x.k) + ' ' + Studio.etichetta(x.k))))))));
+            corpo.append(h('section.card', null, h('h2.card-titolo', null, p.titolo), h('div.numeri', null, numero(String(p.giorni.length), 'giorni'), numero(String(nArg), 'argomenti'), numero(String(p.giorni.filter(g => g.voci.some(x => /^SIM/.test(x.k))).length), 'simulazioni')), h('div.tenue.piccolo', null, giornoBreve(o.inizio) + ' → esame ' + giornoBreve(o.esame) + ' · ' + p.nota)), r.avvisi.length ? h('div.gen-avvisi', null, r.avvisi.map(a => h('div', null, '⚠️ ' + a))) : h('span'), h('section.card.gen-anteprima', null, p.giorni.map(g => h('div.gen-giorno-riga', null, h('span.gen-data', null, giornoBreve(g.data)), h('span.gen-voci', null, g.voci.map(x => h('span.gen-voce' + (x.speciale ? '.speciale' : ''), { style: x.speciale ? {} : { '--c': coloreChiave(x.k) } }, x.speciale ? x.t : formaChiave(x.k) + ' ' + Studio.etichetta(x.k), x.metodi?.length ? ' · ' + x.d : '')))))));
             corpo._r = r;
         }
         piede.append(passo ? h('button.btn.neutro', { onclick: () => { passo--; disegnaPasso(); } }, '‹ Indietro') : h('span'), passo < PASSI.length - 1
@@ -9304,10 +9458,14 @@ const ImportaDrive = (() => {
     function rifFonte(x, k) {
         if (x && typeof x === 'object') {
             const o = x, r = {};
-            for (const c of ['libro', 'capitolo', 'pagina'])
+            for (const c of ['libro', 'capitolo', 'pagina', 'file', 'versione'])
                 if (s(o[c]))
                     r[c] = s(o[c]);
-            return Object.keys(r).length ? { ...r, stepId: s(o.stepId) || k } : undefined;
+            if (!Object.keys(r).length)
+                return undefined;
+            if (o.numerazione === 'pdf' || o.numerazione === 'stampata')
+                r.numerazione = o.numerazione;
+            return { ...r, stepId: s(o.stepId) || k };
         }
         const t = s(x);
         if (!t)
@@ -9439,11 +9597,21 @@ const ImportaDrive = (() => {
         const cod = codGrezzo.toUpperCase().replace(/[^A-Z]/g, '') || 'X', k = cod + sotto;
         const nome = (mat.length > 4 ? mat.charAt(0).toUpperCase() + mat.slice(1) : '') || nomeDi(cod);
         const titolo = s(meta.titolo) || gc[2] || sotto;
+        const programma = (micro) => {
+            for (const m of micro) {
+                const d = sez0.find(x => s(x.codice || x.sottoStep) === m.n)?.didattica;
+                if (d && typeof d === 'object' && !Array.isArray(d))
+                    m.didattica = d;
+            }
+            const didattica = ps.didattica;
+            return { k, n: sotto, titolo, posizione: '', microstep: micro, innesto: true,
+                ...(didattica && typeof didattica === 'object' && !Array.isArray(didattica) && { didattica }) };
+        };
         const quiz = j.quiz.filter(q => q && typeof q === 'object');
         if (quiz.some(q => ImportaParti.numScheda(q.scheda))) {
             const r = perSchede(quiz, sez0, cod, k, sotto, titolo, Number(meta.ripartizioneSchede && meta.ripartizioneSchede.totale) || 0);
             return { k, cod, nome, sotto, ud: s(meta.unitaDidattica || meta.unita) || gc[1] || '', titolo, min: Number(ps.durataTotaleMin) || r.min, dataPacchetto: gc.length ? dataDa(gc[gc.length - 1], oggiK) : '',
-                sub: { k, n: sotto, titolo, posizione: '', microstep: r.micro, innesto: true }, banche: r.banche, ripassi: ripassiDi(ps, r.mappa), domande: r.banche.reduce((a, b) => a + b.domande.length, 0), scartate: r.scartate };
+                sub: programma(r.micro), banche: r.banche, ripassi: ripassiDi(ps, r.mappa), domande: r.banche.reduce((a, b) => a + b.domande.length, 0), scartate: r.scartate };
         }
         const perId = new Map(quiz.map((q, i) => [s(q.id) || '#' + i, q]));
         const usate = new Set(), banche = [];
@@ -9500,7 +9668,7 @@ const ImportaDrive = (() => {
         }
         const piene = banche.filter(b => b.domande.length);
         const ripassi = ripassiDi(ps, new Map());
-        const sub = { k, n: sotto, titolo, posizione: '', microstep: micro, innesto: true };
+        const sub = programma(micro);
         return { k, cod, nome, sotto, ud: s(meta.unitaDidattica || meta.unita) || gc[1] || '', titolo, min: Number(ps.durataTotaleMin) || min, dataPacchetto: gc.length ? dataDa(gc[gc.length - 1], oggiK) : '',
             sub, banche: piene, ripassi, domande: piene.reduce((a, b) => a + b.domande.length, 0), scartate: scart };
     }
@@ -9672,8 +9840,14 @@ const ImportaDrive = (() => {
             const j = mat.sottostep.findIndex(z => z.k === x.k);
             if (j >= 0) {
                 const es = mat.sottostep[j], nuovi = x.sub.microstep.filter(m => !es.microstep.some(e => e.n === m.n));
-                if (nuovi.length)
-                    mat.sottostep[j] = { ...es, microstep: [...es.microstep, ...nuovi.map(m => ({ ...m, innesto: true }))] };
+                const microstep = es.microstep.map(m => {
+                    const didattica = x.sub.microstep.find(d => d.n === m.n)?.didattica;
+                    return didattica && !m.didattica ? { ...m, didattica } : m;
+                });
+                const didattica = es.didattica || x.sub.didattica;
+                if (nuovi.length || didattica !== es.didattica || microstep.some((m, i) => m !== es.microstep[i])) {
+                    mat.sottostep[j] = { ...es, ...(didattica && { didattica }), microstep: [...microstep, ...nuovi.map(m => ({ ...m, innesto: true }))] };
+                }
             }
             else {
                 const dopo = mat.sottostep.findIndex(z => cmpNum(z.n, x.sub.n) > 0);
@@ -12259,9 +12433,12 @@ const Neuro = (() => {
         }
         if (o.sourceRef && typeof o.sourceRef === 'object') {
             const s = {};
-            for (const k of ['libro', 'capitolo', 'pagina', 'stepId'])
+            for (const k of ['libro', 'capitolo', 'pagina', 'stepId', 'file', 'versione'])
                 if (str(o.sourceRef[k]))
                     s[k] = str(o.sourceRef[k]);
+            const n = o.sourceRef.numerazione;
+            if (n === 'pdf' || n === 'stampata')
+                s.numerazione = n;
             if (Object.keys(s).length)
                 o.sourceRef = s;
             else
@@ -12808,22 +12985,12 @@ const PianiAI = (() => {
         }
         return tot;
     }
-    async function leggiFonte(id) {
-        const blob = await Drive.scaricaBlob(id);
-        const pagine = [];
-        await TestoPdf.con(blob, async (pdf) => {
-            const n = Math.min(15, pdf.numPages);
-            for (let a = 1; a <= n; a += 4)
-                pagine.push(...await Promise.all(Array.from({ length: Math.min(4, n - a + 1) }, (_, i) => TestoPdf.pagina(pdf, a + i, 'spazi'))));
-        });
-        return { fileId: id, nome: blob.name || id, pagine };
-    }
     const idDaLink = (s) => { const m = /[-\w]{25,}/.exec(s); return m ? m[0] : ''; };
     function dipendenze(o) {
         return {
-            oggi: ymd(new Date()),
+            oggi: ymd(new Date()), adesso: new Date().toTimeString().slice(0, 5),
             occupato: (da, a) => GCal.occupatoPrimary(da, a),
-            minutiAltriPiani, statq: statqConMateria, leggiFonte,
+            minutiAltriPiani, statq: statqConMateria, leggiFonte: id => Biblioteca.leggiFonte(id),
             ia: o.usaAI && !Dominio.senzaAI() ? (m, x) => IA.testo(m, 'genera', { maxOut: x.maxOut, archetipo: x.archetipo }).then(r => r.testo) : undefined,
             testoIndice: o.testoIndice, unita: o.unita, pid: o.pid, titolo: o.titolo,
             ritenzione: min => Ripassi.ritenzione(ymd(new Date()), min), intervallo: Ripassi.intervallo,
@@ -12856,7 +13023,10 @@ const PianiAI = (() => {
         const oreMax = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: '3', inputMode: 'decimal' });
         const primary = h('input', { type: 'checkbox', checked: !!imp().gcalLeggiPrimary });
         const indice = h('textarea', { rows: 6, placeholder: 'Indice del libro (una riga per capitolo):\n1 Introduzione ..... 1\n2 La cellula ..... 15' });
-        const fonti = h('input', { type: 'text', placeholder: 'Id o link dei PDF su Drive, separati da virgola' });
+        const fonti = h('input', { type: 'text', placeholder: 'PDF dalla Biblioteca, o id/link Drive separati da virgola' });
+        const profondita = selettore([['', 'Tutte le voci (più fini)'], ['1', 'Solo capitoli'], ['2', 'Capitoli e paragrafi'], ['3', 'Fino ai sottoparagrafi']], '');
+        profondita.setAttribute('aria-label', 'Profondità dell’indice');
+        const programma = h('textarea', { rows: 4, 'aria-label': 'Programma d’esame o syllabus', placeholder: 'Programma d’esame o syllabus (facoltativo)' });
         const senza = Dominio.senzaAI();
         const usaAI = h('input', { type: 'checkbox', checked: !senza, disabled: senza });
         const esito = h('div.tenue.piccolo');
@@ -12887,7 +13057,8 @@ const PianiAI = (() => {
                     const ids = fonti.value.split(/[,\s]+/).map(idDaLink).filter(Boolean);
                     if (!testo.trim() && ids.length) {
                         try {
-                            const f = await leggiFonte(ids[0]);
+                            await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+                            const f = await Biblioteca.leggiFonte(ids[0]);
                             if (f)
                                 testo = f.pagine.join('\n');
                         }
@@ -12913,15 +13084,23 @@ const PianiAI = (() => {
                 dataTarget: data.value, livelloPartenza: partenza.value, livelloObiettivo: (+obiettivo.value || 4),
                 finestreSettimanali: giorni.filter(c => c.checked).map(c => ({ giornoSettimana: c._g, oraInizio: oraDa.value || '15:00', oraFine: oraA.value || '19:00' })),
                 maxOreGiorno: parseFloat(oreMax.value) || 3, ...(giorniFinale != null ? { giorniFinale } : {}),
+                ...(profondita.value ? { profonditaIndice: +profondita.value } : {}),
+                ...(programma.value.trim() ? { programma: programma.value.trim().slice(0, 20000) } : {}),
             };
         };
         const vincoliBP5 = () => {
-            const v = vincoli(), p = profilo(), g = Pianificatore.applicaGuardRailBiologici(+intensita.value, p);
+            const v = vincoli(), p = profilo();
+            let l = +intensita.value;
+            while (l < 3 && v.maxOreGiorno > Pianificatore.configLivello(l).oreRealiMax)
+                l++;
+            const g = Pianificatore.applicaGuardRailBiologici(l, p), cap = Pianificatore.configLivello(g.livello).oreRealiMax;
+            if (v.maxOreGiorno > cap)
+                avviso('🛡 Ore/giorno ridotte a ' + cap + ' h: tetto del livello ' + g.livello + '. ' + g.avvisi.join(' '), 8000);
             salvaProfilo(p);
             v.livelloIntensita = g.livello;
             v.profiloBio = p;
             v.pesi = Pianificatore.applicaRisposte(Pianificatore.pesiIniziali(p), domandeB, scelteB.map(s => s.value === '' ? null : +s.value));
-            v.maxOreGiorno = Math.min(v.maxOreGiorno, Pianificatore.configLivello(v.livelloIntensita).oreRealiMax);
+            v.maxOreGiorno = Math.min(v.maxOreGiorno, cap);
             return v;
         };
         const mostraRimedi = (f) => {
@@ -12963,6 +13142,10 @@ const PianiAI = (() => {
                     }
                 }
                 esito.textContent = 'Calcolo la fattibilità (0 token)…';
+                await caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined');
+                await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+                if (v.programma)
+                    await caricaChunk('piano-programma.js', () => typeof ProgrammaPiano !== 'undefined');
                 const r = await Pianificatore.creaPiano(v, dipendenze({ usaAI: usaAI.checked, testoIndice: indice.value, titolo: '🧠 ' + nomeMateria(v.materiaCodice) + ' entro ' + v.dataTarget }));
                 if (!r.piano) {
                     if (r.fatt.stato === 'critico')
@@ -12989,8 +13172,7 @@ const PianiAI = (() => {
                     }
                 }
                 salvaPiano(r.piano);
-                avviso('🧠 Piano creato (' + r.fatt.stato + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + ' chiamata' : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non disponibile: ' + r.errore : '')
-                    + ' · L' + (r.piano.livelloIntensita || '?') + (r.piano.avvisiBio ? ' · 🛡 ' + r.piano.avvisiBio.join(' ') : ''), 8000);
+                void adatta(A => A.annuncia(r));
                 sh.chiudi();
                 if (typeof disegna === 'function')
                     disegna();
@@ -13002,11 +13184,9 @@ const PianiAI = (() => {
                 inCorso = false;
             }
         };
-        const stima = h('div.tenue.piccolo', null, senza ? 'Modalità 100% senza AI: mappa dall\'indice locale, 0 token.' : 'Con l\'AI: ~3.200 tok · 1 chiamata (catena genera). Se fallisce: indice locale, 0 token.');
+        const stima = h('div.tenue.piccolo', null, senza ? 'Modalità 100% senza AI: mappa dall\'indice locale, 0 token.' : 'Con l\'AI: ~3.200 tok per blocco · 1–3 chiamate (catena genera). L\'indice resta la mappa; se l\'AI fallisce: indice locale, 0 token.');
         const sh = foglio({ titolo: '✨ Crea Piano Intelligente', etichettaSalva: 'Crea',
-            corpo: h('div.modulo', null, h('div.gruppo', null, riga('Materia', materia.el), riga('Data obiettivo', data), riga('Ore max/giorno', oreMax), riga('Intensità', intensita), boxAvvisi), h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'), h('div.gruppo', null, riga('Partenza', partenza), riga('Obiettivo', obiettivo)), h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[c._g])))), riga('Dalle', oraDa), riga('Alle', oraA), riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))), h('div.gruppo', null, h('div.tenue.piccolo', null, 'Questionario facoltativo: affina intensità e pesi.'), ...campiBio.map(x => riga(x.d.testo, x.s))), h('div.gruppo', null, calibra, boxB), indice, h('div.bottoni', null, fonti, h('button.btn.neutro', { type: 'button', onclick: async () => { if (serveGoogle())
-                    return; const sc = await scegliFileDrive({ mime: 'application/pdf', multi: true, titolo: 'PDF delle fonti (anche più file)' }); if (sc.length)
-                    fonti.value = [fonti.value.trim(), ...sc.map(x => x.id)].filter(Boolean).join(', '); } }, 'Scegli da Drive')), h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima), esito, h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo 3 rimedi e non spendo token.')),
+            corpo: h('div.modulo', null, h('div.gruppo', null, riga('Materia', materia.el), riga('Data obiettivo', data), riga('Ore max/giorno', oreMax), riga('Intensità', intensita), boxAvvisi), h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'), h('div.gruppo', null, riga('Partenza', partenza), riga('Obiettivo', obiettivo)), h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[c._g])))), riga('Dalle', oraDa), riga('Alle', oraA), riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))), h('div.gruppo', null, h('div.tenue.piccolo', null, 'Questionario facoltativo: affina intensità e pesi.'), ...campiBio.map(x => riga(x.d.testo, x.s))), h('div.gruppo', null, calibra, boxB), indice, riga('Unità dall’indice', profondita), programma, h('div.bottoni', null, fonti, h('button.btn.neutro', { type: 'button', onclick: async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); Biblioteca.apri(fonti, materia.value); } }, '📚 Biblioteca')), h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima), esito, h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo 3 rimedi e non spendo token.')),
             salva: () => { crea(sh); return false; } });
         avvisiBio();
     }
@@ -13055,41 +13235,20 @@ const PianiAI = (() => {
         }
         return () => { prima.forEach(p => salvaPiano(p)); };
     }
+    const adatta = (f) => caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined').then(() => f(AdattaPiano), e => avviso(String(e)));
     function bottoni(p) {
         if (!eAI(p))
             return null;
         const nas = Studio.nascosto(p.id);
         const dl = p.deload && p.deload.attivo ? p.deload : null;
-        return h('span', null, p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : ' L' + p.livelloIntensita + ' ') : null, p.avvisiCopertura && p.avvisiCopertura.length ? h('button.btn.neutro', { 'aria-label': 'Avvisi di copertura del piano', onclick: () => { chiedi('Copertura del piano', [{ testo: 'Ho capito', valore: 'ok' }], p.avvisiCopertura.join('\n')); } }, '🕳 ' + p.avvisiCopertura.length + ' avvisi') : null, h('button.btn.neutro', { onclick: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } }, nas ? '▶ Riprendi' : '⏸ Pausa'), h('button.btn.neutro', { onclick: async () => {
-                const v = p.vincoliAI.livelloIntensita ? { ...p.vincoliAI, livelloIntensita: Pianificatore.livelloEffettivo(p, ymd(new Date())) } : p.vincoliAI;
-                const r = await Pianificatore.creaPiano(v, dipendenze({ usaAI: false, unita: p.unita, pid: p.id, titolo: p.titolo }));
-                if (r.piano && p.deload) {
-                    r.piano.deload = p.deload;
-                    r.piano.vincoliAI = p.vincoliAI;
-                }
-                if (r.piano && p.avvisiCopertura)
-                    r.piano.avvisiCopertura = p.avvisiCopertura;
-                if (!r.piano) {
-                    avviso('⛔ Da oggi il piano è critico: ' + r.fatt.rimedi.map(x => x.testo).join(' · '), 9000);
-                    return;
-                }
-                salvaPiano(r.piano);
-                avviso('Piano ricalcolato da oggi (0 token).');
-                disegna();
-            } }, '↻ Ricalcola da oggi'), h('button.btn.neutro', { onclick: async () => {
-                if (await chiedi('Eliminare «' + p.titolo + '»?', [{ testo: 'Elimina il piano', valore: 'si', pericolo: true }], 'Le schede fatte e i punteggi restano: sparisce solo questo piano intelligente.') === 'si') {
-                    Stato.elimina('pk-' + p.id);
-                    disegna();
-                }
-            } }, '🗑 Elimina'));
+        return h('span', null, p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : ' L' + p.livelloIntensita + ' ') : null, p.avvisiCopertura && p.avvisiCopertura.length ? h('button.btn.neutro', { 'aria-label': 'Avvisi di copertura del piano', onclick: () => adatta(A => A.copertura(p)) }, '🕳 ' + p.avvisiCopertura.length + ' avvisi') : null, p.programma && p.programma.applicato ? h('button.btn.neutro', { 'aria-label': 'Programma d’esame del piano', onclick: () => adatta(A => A.programma(p)) }, '📋 Programma') : null, h('button.btn.neutro', { 'aria-label': 'Genera i quiz delle unità del piano', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id })) }, '🧩 Quiz del piano'), h('button.btn.neutro', { onclick: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } }, nas ? '▶ Riprendi' : '⏸ Pausa'), h('button.btn.neutro', { onclick: () => adatta(A => A.modifica(p)) }, '⚙ Ore e livello'), h('button.btn.neutro', { onclick: () => adatta(A => void A.ricalcola(p)) }, '↻ Ricalcola da oggi'), h('button.btn.neutro', { onclick: () => adatta(A => void A.elimina(p)) }, '🗑 Elimina'));
     }
-    return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI };
+    return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta };
 })();
 
 const Pianificatore = (() => {
     const LIMITE_SERA = 21 * 60 + 30;
     const BUFFER_DISP = 0.85;
-    const MAX_CHARS_STRUTTURA = 8000;
     const MAX_TOKEN_MAPPA = 1800;
     const MOLT = { da_zero: 1, ripasso: 0.55, raffinamento: 0.35 };
     const QUOTE = [0.40, 0.25, 0.20, 0.15];
@@ -13192,7 +13351,9 @@ const Pianificatore = (() => {
         return { inizio, fineNuovi: piu(inizio, -1) };
     }
     const giorniFin = (v) => v.giorniFinale == null ? 7 : v.giorniFinale;
-    function capacita(v, oggi, occ, altri) {
+    function capacita(v, oggi, occ, altri, adesso) {
+        if (adesso)
+            occ = occ.concat({ inizio: oggi + 'T00:00', fine: oggi + 'T' + adesso });
         const out = [], fine = piu(v.dataTarget, -1), tetto = Math.max(0.5, +v.maxOreGiorno || 2) * 60;
         for (let d = oggi; d <= fine; d = piu(d, 1)) {
             const fin = finestreLibere(v, d, occ), lib = fin.reduce((s, x) => s + x[1] - x[0], 0);
@@ -13201,14 +13362,15 @@ const Pianificatore = (() => {
         }
         return out;
     }
-    const frazioneLivelli = (ob) => QUOTE.slice(0, clamp(ob || 4, 1, 4)).reduce((s, x) => s + x, 0) + QUOTE[0] * QUOTA_RIPASSO;
+    const frazioneLivelli = (ob) => QUOTE.slice(0, clamp(ob || 4, 1, 4)).reduce((s, x) => s + x, 0);
+    const minRipasso = (u, molt) => Math.max(5, Math.round((u.minutiBase || 0) * molt * QUOTE[0] * QUOTA_RIPASSO / 20) * 5);
     function oreNecessarie(unita, v, seg, obiettivo) {
-        const base = (unita || []).reduce((s, u) => s + Math.max(0, +u.minutiBase || 0), 0) / 60;
-        return arr1(base * (MOLT[v.livelloPartenza] || 1) * frazioneLivelli(obiettivo || v.livelloObiettivo) * (seg && seg.attiva ? 1.2 : 1));
+        const molt = MOLT[v.livelloPartenza] || 1, fr = frazioneLivelli(obiettivo || v.livelloObiettivo);
+        return arr1((unita || []).reduce((s, u) => s + Math.max(0, +u.minutiBase || 0) * molt * fr + minRipasso(u, molt) * 4, 0) / 60 * (seg && seg.attiva ? 1.2 : 1));
     }
     function calcolaFattibilita(v, unita, ctx) {
-        const giorni = capacita(v, ctx.oggi, ctx.occupato || [], ctx.minutiAltriPiani), fin = finestraFinale(v.dataTarget, giorniFin(v));
-        const disp = arr1(giorni.filter(g => g.data <= fin.fineNuovi).reduce((s, g) => s + g.minuti, 0) / 60 * BUFFER_DISP), nec = oreNecessarie(unita, v, ctx.segnali);
+        const giorni = capacita(v, ctx.oggi, ctx.occupato || [], ctx.minutiAltriPiani, ctx.adesso), fin = finestraFinale(v.dataTarget, giorniFin(v));
+        const disp = arr1(giorni.filter(g => g.data <= fin.fineNuovi && utile(g.minuti, 0.1)).reduce((s, g) => s + g.minuti, 0) / 60 * BUFFER_DISP), nec = oreNecessarie(unita, v, ctx.segnali);
         const rapporto = arr1(nec / Math.max(0.5, disp));
         const vicina = v.dataTarget <= piu(ctx.oggi, 1) || fin.fineNuovi < ctx.oggi;
         const stato = vicina ? 'critico' : rapporto <= 0.90 ? 'ottimale' : rapporto <= 1.15 ? 'serrato' : 'critico';
@@ -13227,64 +13389,44 @@ const Pianificatore = (() => {
         }
         return { stato, rapporto, oreNecessarie: nec, oreDisponibili: disp, bufferPct: stato === 'serrato' ? 0.08 : stato === 'ottimale' ? 0.10 : 0, extraIper: !!(ctx.segnali && ctx.segnali.attiva), giorni, rimedi };
     }
-    function righeIndice(testo, elencoLibero = false) {
+    function righeIndice(testo, elencoLibero = false, tutte = false) {
         const out = [];
+        const fine = (t) => t.replace(/[\s.·…_-]+$/, '').trim();
+        const reNum = /^(?:(?:cap(?:itolo)?|chapter|unit[àa]?|modul[eo]|lezione|lesson|parte?|sezione|section|tema|topic)\.?\s*)?(\d{1,2}(?:\.\d{1,2}){0,3}|[IVXLC]{1,6})[.)]?\s*[-–—:]?\s+(.+?)(?:(?:\s*\.{2,}\s*|\s+)(?:p(?:ag|g)?\.\s*)?(\d{1,4}))?$/i;
+        const rePag = /^([A-Za-zÀ-ÿ][^\d]{2,}?)(?:\s*\.{2,}\s*|\s+)(?:p(?:ag|g)?\.\s*)?(\d{1,4})$/, reCoda = /^(.*?)(?:\s*\.{2,}\s*|\s+)(?:p(?:ag|g)?\.\s*)?(\d{1,4})$/;
+        let prima = '';
         for (const r0 of String(testo || '').split(/\r?\n/)) {
             const r = r0.replace(/\s+/g, ' ').trim();
             if (r.length < 3 || r.length > 160 || /^(indice|sommario|contents|index)$/i.test(r))
                 continue;
-            const m = /^(?:(?:cap(?:itolo)?|chapter|unit[àa]|modulo|lezione|parte)\.?\s*)?(\d{1,2}(?:\.\d{1,2}){0,2}|[IVXLC]{1,6})[.)]?\s*[-–—:]?\s+(.+?)(?:\s*\.{2,}\s*|\s+)?(\d{1,4})?$/i.exec(r);
-            if (m && m[2] && /[a-zà-ü]/i.test(m[2])) {
-                out.push({ num: m[1], titolo: m[2].replace(/[\s.·…_-]+$/, '').trim(), pagina: m[3] ? parseInt(m[3], 10) : undefined });
+            const ult = out[out.length - 1];
+            if (prima && ult && ult.pagina == null && /^[a-zà-ÿ(]/.test(r) && (!elencoLibero || /-$/.test(prima) || reCoda.test(r))) {
+                const q = reCoda.exec(r), pezzo = q ? q[1] : r;
+                ult.titolo = fine(/-$/.test(prima) ? ult.titolo + pezzo : ult.titolo + ' ' + pezzo);
+                if (q)
+                    ult.pagina = parseInt(q[2], 10);
+                prima = q ? '' : r;
                 continue;
             }
-            const p = /^([A-Za-zÀ-ÿ][^\d]{2,}?)(?:\s*\.{2,}\s*|\s+)(\d{1,4})$/.exec(r);
+            prima = '';
+            const m = reNum.exec(r);
+            if (m && m[2] && /[a-zà-ü]/i.test(m[2])) {
+                out.push({ num: m[1], titolo: fine(m[2]), pagina: m[3] ? parseInt(m[3], 10) : undefined });
+                if (!m[3])
+                    prima = r;
+                continue;
+            }
+            const p = rePag.exec(r);
             if (p)
-                out.push({ num: String(out.length + 1), titolo: p[1].replace(/[\s.·…_-]+$/, '').trim(), pagina: parseInt(p[2], 10) });
-            else if (elencoLibero && /[\p{L}]/u.test(r))
+                out.push({ num: String(out.length + 1), titolo: fine(p[1]), pagina: parseInt(p[2], 10) });
+            else if (elencoLibero && /[\p{L}]/u.test(r)) {
                 out.push({ num: String(out.length + 1), titolo: r.replace(/^[-•*]\s+/, '') });
+                prima = r;
+            }
         }
-        return out.filter((c, i) => !(out[i + 1] && out[i + 1].num.startsWith(c.num + '.')));
+        return tutte ? out : out.filter((c, i) => !(out[i + 1] && out[i + 1].num.startsWith(c.num + '.')));
     }
     const pulisci = (s) => String(s || '').replace(/[|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
-    function strutturaDaFonti(fonti) {
-        const righe = [];
-        for (const f of fonti || []) {
-            if (!f)
-                continue;
-            const voci = righeIndice((f.pagine || []).join('\n'), f.fileId === 'indice'), n = Math.max(1, (f.pagine || []).length);
-            if (!voci.length) {
-                righe.push([pulisci(f.fileId), pulisci(f.nome), '1-' + n, pulisci(f.nome)].join(' | '));
-                continue;
-            }
-            voci.forEach((c, i) => {
-                const a = c.pagina || 1, succ = voci.slice(i + 1).find(x => x.pagina != null), b = succ && succ.pagina > a ? succ.pagina - 1 : a + 9;
-                const pagine = f.fileId === 'indice' && c.pagina == null ? '—' : a + '-' + b;
-                righe.push([pulisci(f.fileId), pulisci(f.nome), pagine, pulisci(c.titolo).slice(0, 80)].join(' | '));
-            });
-        }
-        let out = '';
-        for (const r of righe) {
-            if (out.length + r.length + 1 > MAX_CHARS_STRUTTURA)
-                break;
-            out += (out ? '\n' : '') + r;
-        }
-        return out;
-    }
-    async function estraiStrutturaFonti(fileIds, leggi, testoIndice) {
-        const fonti = [];
-        if (testoIndice && testoIndice.trim())
-            fonti.push({ fileId: 'indice', nome: 'Indice incollato', pagine: [testoIndice] });
-        for (const id of fileIds || []) {
-            try {
-                const f = leggi ? await leggi(id) : null;
-                if (f)
-                    fonti.push(f);
-            }
-            catch (_) { }
-        }
-        return strutturaDaFonti(fonti);
-    }
     function unitaDaStruttura(struttura) {
         const out = [];
         for (const r of String(struttura || '').split('\n')) {
@@ -13292,76 +13434,19 @@ const Pianificatore = (() => {
             if (p.length < 4 || !p[3])
                 continue;
             const m = /^(\d+)-(\d+)$/.exec(p[2]), a = m ? +m[1] : 1, b = m ? Math.max(+m[1], +m[2]) : a;
-            const uid = 'U' + (out.length + 1);
+            const uid = 'U' + (out.length + 1), app = applicazioniDaTitolo(p[3], m ? b - a + 1 : undefined);
             out.push({ uid, titolo: p[3].slice(0, 60), prereq: out.length ? [out[out.length - 1].uid] : [], densita: 3,
-                minutiBase: clamp((b - a + 1) * 8, 30, 240), fileId: p[0], nomeFile: p[1], pagine: m ? [a, b] : undefined, concettiChiave: [] });
+                minutiBase: clamp((b - a + 1) * 8, 30, 240), fileId: p[0], nomeFile: p[1], pagine: m ? [a, b] : undefined, concettiChiave: [], ...(app ? { applicazioni: app } : {}),
+                ...(p[4] ? { num: p[4] } : {}), ...(p[5] ? { sezione: p[5] } : {}) });
         }
         return out;
     }
-    const recuperaArrayParziale = (raw) => JsonAI.recuperaArrayParziale(raw, 'unita');
-    function leggiRisposta(r) {
-        const j = JsonAI.leggi(r);
-        if (j) {
-            const l = Array.isArray(j) ? j : Array.isArray(j.unita) ? j.unita : null;
-            if (l)
-                return l;
-        }
-        return typeof r === 'string' ? recuperaArrayParziale(r) : [];
+    const RE_APPLICAZIONI = /(^|[^\p{L}])(applicazion|eserciz|esercitazion|esempi|casi\s|caso\s|problemi|laborator|exercis|application|case stud|examples?\b|worked|problems\b|practice)/iu;
+    function applicazioniDaTitolo(titolo, pagine) {
+        if (!RE_APPLICAZIONI.test(' ' + String(titolo || '') + ' '))
+            return 0;
+        return pagine && pagine > 0 ? clamp(Math.ceil(pagine / 3), 1, 10) : 2;
     }
-    function normalizzaUnita(lista, struttura) {
-        const noti = new Map();
-        for (const r of String(struttura || '').split('\n')) {
-            const p = r.split('|').map(x => x.trim());
-            if (p.length >= 4)
-                noti.set(p[0], p[1]);
-        }
-        const solo = noti.size === 1 ? Array.from(noti.keys())[0] : undefined;
-        const out = [], uids = new Set();
-        for (const x of lista || []) {
-            if (!x || typeof x !== 'object' || !String(x.titolo || '').trim())
-                continue;
-            let uid = /^[A-Za-z0-9_-]{1,12}$/.test(String(x.uid || '')) ? String(x.uid) : 'U' + (out.length + 1);
-            while (uids.has(uid))
-                uid += 'b';
-            uids.add(uid);
-            const fileId = noti.has(String(x.fileId)) ? String(x.fileId) : solo;
-            const pg = Array.isArray(x.pagine) && x.pagine.length ? x.pagine.map((n) => Math.max(1, Math.round(+n) || 1)) : null;
-            out.push({ uid, titolo: pulisci(x.titolo).slice(0, 60), prereq: Array.isArray(x.prereq) ? x.prereq.map(String) : [],
-                densita: clamp(Math.round(+x.densita || 3), 1, 5), minutiBase: clamp(Math.round(+x.minutiBase || 60), 20, 300),
-                fileId, nomeFile: fileId ? noti.get(fileId) : undefined, pagine: pg ? [Math.min(pg[0], pg[pg.length - 1]), Math.max(pg[0], pg[pg.length - 1])] : undefined,
-                concettiChiave: (Array.isArray(x.concettiChiave) ? x.concettiChiave : []).map((c) => pulisci(c).slice(0, 40)).filter(Boolean).slice(0, 3),
-                priorita: x.priorita === true || undefined });
-        }
-        for (const u of out)
-            u.prereq = u.prereq.filter((p, i, a) => p !== u.uid && uids.has(p) && a.indexOf(p) === i);
-        return out;
-    }
-    function promptMappa(struttura, v, seg) {
-        return [
-            { role: 'system', content: 'Sei un progettista didattico. Dalla STRUTTURA delle fonti ricava le unità di studio. Rispondi SOLO con JSON: '
-                    + '{"unita":[{"uid":"U1","titolo":"max 60 caratteri","prereq":["uid"],"densita":1-5,"minutiBase":numero,"fileId":"FILE_ID della struttura","pagine":[inizio,fine],"concettiChiave":["3 concetti"],"priorita":true|false}]}. '
-                    + 'Usa solo FILE_ID e pagine presenti nella struttura; niente testo fuori dal JSON.' },
-            { role: 'user', content: 'Materia: ' + v.materiaCodice + ' (archetipo ' + v.archetipo + '). Partenza: ' + v.livelloPartenza + '. Obiettivo: livello ' + v.livelloObiettivo + ' di 4. Data: ' + v.dataTarget + '.\n'
-                    + (seg && seg.attiva ? 'Errori ricorrenti (priorità alta): ' + seg.topErrori.join(', ') + '. Illusioni di competenza: ' + seg.illusioni + ', risposte fortunate: ' + seg.lucky + '.\n' : '')
-                    + 'STRUTTURA (FILE_ID | NOME | PAGINE | TITOLO):\n' + String(struttura || '').slice(0, MAX_CHARS_STRUTTURA) },
-        ];
-    }
-    async function mappaCurriculumAI(struttura, v, seg, ia) {
-        const toc = unitaDaStruttura(struttura);
-        if (!ia || !String(struttura || '').trim())
-            return { unita: toc, fonte: 'toc', chiamate: 0, tokenStimati: 0 };
-        const msgs = promptMappa(struttura, v, seg);
-        try {
-            const u = normalizzaUnita(leggiRisposta(await ia(msgs, { maxOut: MAX_TOKEN_MAPPA, archetipo: v.archetipo })), struttura);
-            if (u.length)
-                return { unita: u, fonte: 'ai', chiamate: 1, tokenStimati: stimaToken(struttura) };
-            return { unita: toc, fonte: 'toc', chiamate: 1, tokenStimati: 0, errore: 'risposta AI senza unità' };
-        }
-        catch (e) {
-            return { unita: toc, fonte: 'toc', chiamate: 1, tokenStimati: 0, errore: String(e && e.message || e).slice(0, 120) };
-        }
-    }
-    const stimaToken = (struttura) => Math.round((700 + Math.min(MAX_CHARS_STRUTTURA, String(struttura || '').length)) / 3.5) + MAX_TOKEN_MAPPA;
     function ordineTopologico(unita) {
         const per = new Map(unita.map(u => [u.uid, u])), grado = new Map(unita.map(u => [u.uid, u.prereq.filter(p => per.has(p)).length]));
         const fatti = new Set(), out = [];
@@ -13389,7 +13474,9 @@ const Pianificatore = (() => {
             out.push(Math.max(out.length ? out[out.length - 1] + 1 : 1, Math.round(g * f)));
         return out;
     }
-    const pezzi = (min) => { const n = Math.max(1, Math.round(min / 45)); const m = Math.max(30, Math.min(50, Math.round(min / n))); return { n, m }; };
+    const pezzi = (min, max = 50) => { const n = Math.max(1, Math.round(min / (max - 5))), m = Math.max(30, Math.min(max, Math.round(min / n))); return { n, m }; };
+    const utile = (min, buffer) => (min = Math.floor(min * (1 - buffer))) < 30 ? 0 : min;
+    const bloccoMax = (giorni, buffer, u = giorni.filter(g => !g.leggero).map(g => utile(g.minuti, buffer)).filter(x => x).sort((a, b) => a - b)) => clamp(u[(u.length - 1) >> 2] - 10 || 50, 30, 50);
     function compilaTimelineNeuro(unita0, v, f, seg, o) {
         const unita = sanitizzaPrereq(unita0 || []);
         const ob = clamp(v.livelloObiettivo || 4, 1, 4), molt = (MOLT[v.livelloPartenza] || 1) * (seg && seg.attiva ? 1.2 : 1);
@@ -13400,10 +13487,11 @@ const Pianificatore = (() => {
         const anal = new Map(), eAnal = (l) => l === 1 || l === 3;
         const ref = (u) => u.fileId ? { fileId: u.fileId, nomeFile: u.nomeFile || '', pagine: u.pagine ? [u.pagine[0], u.pagine[1]] : [] } : undefined;
         const coda = [];
-        let ord = 0;
+        const fin = finestraFinale(v.dataTarget, giorniFin(v));
+        let ord = 0, maxB = bloccoMax(f.giorni.filter(g => g.data <= fin.fineNuovi), f.bufferPct);
         for (const u of ordine)
             for (let l = 1; l <= ob; l++) {
-                const { n, m } = pezzi(u.minutiBase * molt * QUOTE[l - 1]);
+                const { n, m } = pezzi(u.minutiBase * molt * QUOTE[l - 1], maxB);
                 for (let p = 1; p <= n; p++)
                     coda.push({ u, liv: l, parte: p, parti: n, min: m, ordine: ord++ });
             }
@@ -13413,6 +13501,35 @@ const Pianificatore = (() => {
         const dataL1 = new Map(), fattiLiv = new Map();
         const ripassi = [];
         const ultimo = giorni.length ? giorni[giorni.length - 1].data : piu(v.dataTarget, -1);
+        const fatti = o.fatti || {};
+        function chiudi(c, d) {
+            fattiLiv.set(c.u.uid + '#' + c.liv, c.parte);
+            if (c.parte < c.parti)
+                return;
+            fattiLiv.set(c.u.uid, c.liv);
+            if (c.liv > 1)
+                return;
+            dataL1.set(c.u.uid, d);
+            const min = minRipasso(c.u, molt);
+            intervalliFsrs(s0(v.archetipo, c.u.densita, errori || !!c.u.priorita), o.ritenzione, o.intervallo).forEach((gg, i) => {
+                const d0r = piu(d, gg), dr = (giorni.find(x => x.data >= d0r) || { data: '' }).data;
+                if (!dr || dr > ultimo || fatti[c.u.uid + '~R' + (i + 1)])
+                    return;
+                ripassi.push({ data: dr, voce: { k: cod + '~' + pidC + '~' + c.u.uid + '~R' + (i + 1), t: '🔁 Ripasso ' + (i + 1) + ' · ' + c.u.titolo, uid: c.u.uid, livelloCognitivo: 1, isRipassoFSRS: true, min, sorgenteRef: ref(c.u) } });
+            });
+        }
+        for (const c of coda.slice()) {
+            const f0 = fatti[c.u.uid + '~L' + c.liv];
+            if (!f0)
+                continue;
+            const q = clamp(f0.quota, 0, 1) * c.parti;
+            if (c.parte <= Math.floor(q + 1e-9)) {
+                coda.splice(coda.indexOf(c), 1);
+                chiudi(c, f0.data);
+            }
+            else if (c.parte === Math.floor(q) + 1 && q % 1 > 0.05)
+                c.min = Math.max(15, Math.round(c.min * (1 - q % 1) / 5) * 5);
+        }
         function posto(g, min, dip = false) {
             const c = cursore.get(g.data) || 0;
             for (const [a, b] of g.finestre) {
@@ -13430,14 +13547,15 @@ const Pianificatore = (() => {
                 return false;
             vo.ora = hhmm(ini);
             vo.min = min;
-            cursore.set(g.data, ini + min + pausaBio);
+            cursore.set(g.data, ini + min + (vo.isRipassoFSRS ? 0 : pausaBio));
             usato.set(g.data, (usato.get(g.data) || 0) + min);
             voci.get(g.data).push(vo);
             if (vo.livelloCognitivo && !vo.isRipassoFSRS && eAnal(vo.livelloCognitivo))
                 anal.set(g.data, (anal.get(g.data) || 0) + min);
             return true;
         }
-        const fin = finestraFinale(v.dataTarget, giorniFin(v));
+        const cum = lavoro.filter(g => g.data >= fin.inizio && ![2, 3, 5, 6].includes(diff(g.data, v.dataTarget)));
+        let finali = [];
         const pronto = (c, d) => {
             if (c.liv <= 2 && d > fin.fineNuovi)
                 return false;
@@ -13455,12 +13573,8 @@ const Pianificatore = (() => {
         };
         for (const g of lavoro) {
             const tetto = Math.floor(g.minuti * (1 - f.bufferPct));
-            for (const r of ripassi.filter(x => x.data === g.data)) {
-                if (metti(g, r.voce, r.voce.min))
-                    r.data = '';
-                else
-                    r.data = piu(g.data, 1);
-            }
+            for (const r of ripassi.filter(x => x.data && x.data <= g.data))
+                r.data = r.voce.min <= tetto - (usato.get(g.data) || 0) - (coda.length ? maxB : 0) && metti(g, r.voce, r.voce.min) ? '' : piu(g.data, 1);
             let profondo = false, capRaggiunto = false, nDip = 0;
             for (let giri = 0; giri < 200; giri++) {
                 const resto = tetto - (usato.get(g.data) || 0);
@@ -13482,7 +13596,7 @@ const Pianificatore = (() => {
                 if (!pronti.length)
                     break;
                 const pref = pronti.find(c => (c.liv >= 3) === profondo) || pronti[0];
-                const k = cod + '~' + pidC + '~' + pref.u.uid + '~L' + pref.liv + (pref.parti > 1 ? '-' + pref.parte : '');
+                const k = cod + '~' + pidC + '~' + pref.u.uid + '~L' + pref.liv + (pref.parti > 1 ? '-' + pref.parte : '') + (o.rev ? '.r' + o.rev : '');
                 const vo = { k, t: pref.u.titolo + ' · L' + pref.liv + ' ' + NOMI_LIV[pref.liv] + (pref.parti > 1 ? ' (' + pref.parte + '/' + pref.parti + ')' : ''), uid: pref.u.uid, livelloCognitivo: pref.liv, sorgenteRef: ref(pref.u) };
                 if (!metti(g, vo, pref.min)) {
                     coda.splice(coda.indexOf(pref), 1);
@@ -13491,50 +13605,43 @@ const Pianificatore = (() => {
                 }
                 coda.splice(coda.indexOf(pref), 1);
                 profondo = !profondo;
-                fattiLiv.set(pref.u.uid + '#' + pref.liv, pref.parte);
-                if (pref.parte === pref.parti)
-                    fattiLiv.set(pref.u.uid, pref.liv);
-                if (pref.liv === 1 && pref.parte === pref.parti) {
-                    dataL1.set(pref.u.uid, g.data);
-                    const min = Math.max(15, Math.round(pref.u.minutiBase * molt * QUOTE[0] * QUOTA_RIPASSO / INTERVALLI.length / 5) * 5);
-                    intervalliFsrs(s0(v.archetipo, pref.u.densita, errori || !!pref.u.priorita), o.ritenzione, o.intervallo).forEach((gg, i) => {
-                        const d0r = piu(g.data, gg), d = (giorni.find(x => x.data >= d0r) || { data: '' }).data;
-                        if (!d || d > ultimo)
-                            return;
-                        ripassi.push({ data: d, voce: { k: cod + '~' + pidC + '~' + pref.u.uid + '~R' + (i + 1), t: '🔁 Ripasso ' + (i + 1) + ' · ' + pref.u.titolo, uid: pref.u.uid, livelloCognitivo: 1, isRipassoFSRS: true, min, sorgenteRef: ref(pref.u) } });
-                    });
-                }
+                chiudi(pref, g.data);
             }
-            const restoFin = Math.floor(g.minuti * (1 - f.bufferPct)) - (usato.get(g.data) || 0);
+            let restoFin = tetto - (usato.get(g.data) || 0);
             if (g.data >= fin.inizio && restoFin >= 30) {
-                const dm = diff(g.data, v.dataTarget), sim = dm === 6 || dm === 3, dopoSim = dm === 5 || dm === 2;
-                metti(g, { k: cod + '~' + pidC + '~FIN~' + g.data.replace(/-/g, ''), speciale: true,
+                const dm = diff(g.data, v.dataTarget), sim = dm === 6 || dm === 3, dopoSim = dm === 5 || dm === 2, i = cum.indexOf(g);
+                const set = i < 0 ? [] : finali.concat(unita.filter((_, j) => j % cum.length === i));
+                if (metti(g, { k: cod + '~' + pidC + '~FIN~' + g.data.replace(/-/g, ''), speciale: true,
                     t: sim ? '📝 Simulazione d\'esame (D−' + dm + ')' : dopoSim ? '🔍 Revisione degli errori della simulazione' : '📚 Settimana finale: quiz cumulativo + ripassi',
-                    d: sim ? 'Tempo reale, senza fonti. Domani si rivedono gli errori.' : 'Ripassi in scadenza, concetti da consolidare, un quiz cumulativo per step a rotazione; niente argomenti nuovi.' }, Math.min(restoFin, sim ? 120 : 90));
+                    d: sim ? 'Tempo reale, senza fonti. Domani si rivedono gli errori.' : (set.length ? 'Set finale di ' + set.map(u => u.titolo).join(', ') + ': note, flashcard prioritarie, richiamo attivo dei micro-step deboli e quiz cumulativo. ' : '') + 'Ripassi in scadenza e lacune; niente argomenti nuovi.' }, Math.min(restoFin, sim ? 120 : 90)))
+                    finali = [];
+                else if (i >= 0)
+                    finali = set;
             }
-            const restoOff = Math.floor(g.minuti * (1 - f.bufferPct)) - (usato.get(g.data) || 0);
-            if (bio && capRaggiunto && restoOff >= 30)
-                metti(g, { k: cod + '~' + pidC + '~OFF~' + g.data.replace(/-/g, ''), t: '🃏 Offloading attivo: ' + modalitaOffloading(MATRICE_LIVELLI[bio.livello - 1], v.profiloBio).join(' · '), speciale: true, isOffloading: true }, Math.min(restoOff, 90));
+            else if (cum.includes(g))
+                finali = finali.concat(unita.filter((_, j) => j % cum.length === cum.indexOf(g)));
+            restoFin = tetto - (usato.get(g.data) || 0);
+            if (bio && capRaggiunto && restoFin >= 30)
+                metti(g, { k: cod + '~' + pidC + '~OFF~' + g.data.replace(/-/g, ''), t: '🃏 Offloading attivo: ' + modalitaOffloading(MATRICE_LIVELLI[bio.livello - 1], v.profiloBio).join(' · '), speciale: true, isOffloading: true }, Math.min(restoFin, 90));
             const buf = Math.min(Math.round(g.minuti * f.bufferPct / 5) * 5, g.minuti - (usato.get(g.data) || 0));
             if (f.bufferPct > 0 && buf >= 20)
                 metti(g, { k: cod + '~' + pidC + '~BUF~' + g.data.replace(/-/g, ''), t: '🧩 Buffer (recupero o anticipo)', isBuffer: true, speciale: true }, buf);
         }
         const leg = giorni.find(g => g.leggero);
         if (leg) {
-            for (const r of ripassi.filter(x => x.data && x.data <= leg.data)) {
-                if ((usato.get(leg.data) || 0) + r.voce.min <= 60 && metti(leg, r.voce, r.voce.min))
+            for (const r of ripassi.filter(x => x.data && x.data <= leg.data))
+                if (r.voce.min <= 60 - (usato.get(leg.data) || 0) && metti(leg, r.voce, r.voce.min))
                     r.data = '';
-            }
             voci.get(leg.data).push({ k: cod + '~' + pidC + '~RIPOSO', t: '🌿 Riposo attivo (Wakeful Rest): niente studio nuovo', speciale: true, d: 'Giorno prima dell\'obiettivo: al massimo 60 minuti di ripasso leggero.' });
         }
         const esclusi = coda.map(c => c.u.titolo + ' · ' + NOMI_LIV[c.liv])
-            .concat(ripassi.filter(r => r.data && r.data < v.dataTarget).map(r => r.voce.t));
+            .concat(ripassi.filter(r => r.data && r.data < v.dataTarget).map(r => r.voce.t), finali.map(u => 'Set finale · ' + u.titolo));
         const avanzi = esclusi.length;
         const gg = giorni.filter(g => voci.get(g.data).length).map((g, i) => ({ data: g.data, n: i + 1, voci: voci.get(g.data) }));
         return {
             formato: 'pacchetto-studio', tipo: 'piano', id: o.pid, titolo: o.titolo || '✨ Piano intelligente ' + v.materiaCodice, aggiornato: new Date().toISOString(),
             giorniTeoria: gg.length, giorni: gg, origine: 'ai_neuro', proprio: true, vincoliAI: v,
-            statoFattibilita: avanzi && f.stato === 'ottimale' ? 'serrato' : f.stato,
+            statoFattibilita: coda.some(c => c.liv === 1) ? 'critico' : avanzi && f.stato === 'ottimale' ? 'serrato' : f.stato,
             capienza: Math.max(3, ...gg.map(x => x.voci.length)) + 1, unita, fonteMappa: 'toc', iper: errori || undefined,
             livelloIntensita: bio ? bio.livello : undefined, avvisiBio: bio && bio.avvisi.length ? bio.avvisi : undefined,
             nota: avanzi ? 'Piano parziale. Attività fuori calendario (' + avanzi + '): ' + [...new Set(esclusi)].join(', ') + '.' : undefined,
@@ -13972,26 +14079,46 @@ const Pianificatore = (() => {
                 occ = [];
             }
         }
-        const struttura = dip.unita ? '' : await estraiStrutturaFonti(v.sorgentiDriveIds, dip.leggiFonte, dip.testoIndice);
-        const stima = dip.unita || unitaDaStruttura(struttura);
-        const ctx = { oggi: dip.oggi, occupato: occ, minutiAltriPiani: dip.minutiAltriPiani, segnali: seg };
-        let fatt = calcolaFattibilita(v, stima, ctx);
+        const M = dip.unita ? null : MappaPiano;
+        const struttura = M ? await M.estraiStrutturaFonti(v.sorgentiDriveIds, dip.leggiFonte, dip.testoIndice, v.profonditaIndice) : '';
+        const conProgramma = !dip.unita && M && typeof ProgrammaPiano !== 'undefined' && v.programma && v.programma.trim() ? v.programma : '';
+        const tutte = dip.unita || unitaDaStruttura(struttura);
+        let prog = conProgramma ? ProgrammaPiano.abbinaProgramma(conProgramma, tutte) : undefined;
+        const taglia = (u, e) => e && e.applicato ? u.filter(x => e.tenute.includes(x.uid)) : u;
+        const stima = taglia(tutte, prog), qf = (u) => { let t = 0; for (let l = 1; l <= 4; l++) {
+            const x = dip.fatti && dip.fatti[u.uid + '~L' + l];
+            if (x)
+                t += QUOTE[l - 1] * clamp(x.quota, 0, 1);
+        } return t; };
+        const resta = (u) => dip.fatti ? u.map(x => ({ ...x, minutiBase: x.minutiBase * (1 - qf(x)) })) : u;
+        const ctx = { oggi: dip.oggi, adesso: dip.adesso, occupato: occ, minutiAltriPiani: dip.minutiAltriPiani, segnali: seg };
+        let fatt = calcolaFattibilita(v, resta(stima), ctx);
         if (fatt.stato === 'critico' || !stima.length)
             return { piano: null, fatt, segnali: seg, fonte: 'toc', chiamate: 0, tokenStimati: 0, struttura };
-        const m = dip.unita ? { unita: dip.unita, fonte: 'toc', chiamate: 0, tokenStimati: 0 } : await mappaCurriculumAI(struttura, v, seg, dip.ia);
+        const m = dip.unita ? { unita: dip.unita, fonte: 'toc', chiamate: 0, tokenStimati: 0 } : await M.mappaCurriculumAI(struttura, v, seg, dip.ia);
+        if (prog && prog.applicato && m.fonte === 'ai') {
+            const p2 = ProgrammaPiano.abbinaProgramma(conProgramma, m.unita);
+            if (p2.applicato)
+                prog = p2;
+            m.unita = taglia(m.unita, p2.applicato ? p2 : prog);
+        }
+        else if (prog && prog.applicato)
+            m.unita = taglia(m.unita, prog);
         if (m.fonte === 'ai')
-            fatt = calcolaFattibilita(v, m.unita, ctx);
+            fatt = calcolaFattibilita(v, resta(m.unita), ctx);
         if (fatt.stato === 'critico')
             return { piano: null, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura };
         const pid = dip.pid || 'ai-' + Date.now().toString(36);
         const rMin = v.livelloIntensita ? MATRICE_LIVELLI[livelloValido(v.livelloIntensita) - 1].ritenzioneTargetFSRS : 0;
-        const piano = compilaTimelineNeuro(m.unita, v, fatt, seg, { oggi: dip.oggi, pid, titolo: dip.titolo, ritenzione: dip.ritenzione ? dip.ritenzione(rMin) : undefined, intervallo: dip.intervallo });
+        const piano = compilaTimelineNeuro(m.unita, v, fatt, seg, { oggi: dip.oggi, pid, titolo: dip.titolo, ritenzione: dip.ritenzione ? dip.ritenzione(rMin) : undefined, intervallo: dip.intervallo, fatti: dip.fatti, rev: dip.rev });
         piano.fonteMappa = m.fonte;
+        if (prog)
+            piano.programma = { ...prog, tenute: prog.tenute.slice(0, 500), escluse: prog.escluse.slice(0, 200), nonTrovati: prog.nonTrovati.slice(0, 50) };
         return { piano, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, errore: m.errore };
     }
-    return { finestraFinale, segnaliIper, materiaSk, occupatoDaEventi, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice, strutturaDaFonti, estraiStrutturaFonti,
-        unitaDaStruttura, recuperaArrayParziale, normalizzaUnita, promptMappa, mappaCurriculumAI, stimaToken, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
-        compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, LIMITE_SERA, MAX_TOKEN_MAPPA, MAX_CHARS_STRUTTURA,
+    return { finestraFinale, segnaliIper, materiaSk, occupatoDaEventi, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
+        unitaDaStruttura, applicazioniDaTitolo, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
+        compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, LIMITE_SERA, MAX_TOKEN_MAPPA,
         MATRICE_LIVELLI, HARD_CAP_ANALITICO, DIP, MAX_TOKEN_CALIBRAZIONE, BUDGET_CALIBRAZIONE, DOMANDE_UNIVERSALI, configLivello, sessioniQuiz, normalizzaProfilo, applicaGuardRailBiologici,
         picchiCircadiani, modalitaOffloading, allocaGiornata, pesiIniziali, applicaRisposte, paroleChiaveBM25, domandeCalibrazioneDefault, promptCalibrazione,
         leggiDomandeCalibrazione, generaDomandeCalibrazione, monitoraAffaticamento, attivaDeload, livelloEffettivo, aggiornaDeload };
@@ -14196,7 +14323,7 @@ const Banca = (() => {
             }
         }
     }
-    async function scheda(pk, m, micro, s) {
+    async function scheda(pk, m, micro, s, soloLocale = false) {
         const imc = Dominio.domandeDi(s.id);
         if (imc)
             return { domande: applica(imc.map(d => ({ ...d })), s.id), immagini: {}, fonte: 'imcpack' };
@@ -14215,6 +14342,8 @@ const Banca = (() => {
         catch (e) {
             console.warn('Banca: copia locale illeggibile', e);
         }
+        if (soloLocale)
+            throw new Error('Banca non disponibile localmente.');
         if (!Drive.pronto)
             throw new Error('Questa scheda non è ancora nella banca: accedi a Google per estrarla dal quiz.');
         const html = await Drive.scaricaTesto(await Studio.idQuiz(pk, m, micro, s));
@@ -14225,7 +14354,7 @@ const Banca = (() => {
     return { carica, scheda, estraiDaHtml, applica, nascoste, potaCopie, salvaCopia };
 })();
 const QuizApp = (() => {
-    const L = ['A', 'B', 'C', 'D', 'E'], LIVELLI = ['Sbarramento', 'Applicativo', 'Trabocchetto', 'Problema', 'Completamento'];
+    const L = ['A', 'B', 'C', 'D', 'E'];
     const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     const fmt = (s) => esc(s).replace(/_\{([^}]*)\}/g, '<sub>$1</sub>').replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>');
     const fmtQ = (s) => fmt(s).replace(/(…+|\.\.\.\.+)/g, '<span class="qz-buco">________</span>');
@@ -14246,6 +14375,8 @@ const QuizApp = (() => {
         [a[i], a[j]] = [a[j], a[i]];
     } return a; };
     function registraStat(v) {
+        if (v.consultataFonte)
+            return () => { };
         const id = 'sq-' + v.d.id, p = Stato.prendi(id), dev = Privacy.idDispositivo(), giusta = !!v.ok;
         const r = p && !p.deleted ? p : { id, type: 'statq', updatedAt: 0, sk: v.d.sk, n: 0, ok: 0, ultima: '', esito: false, c: {} };
         const esitoPrima = r.esito, ultimaPrima = r.ultima;
@@ -14395,12 +14526,22 @@ const QuizApp = (() => {
     }
     async function apri(pk, m, micro, s, gen, info) {
         const prova = !!(info && info.prova);
+        const diagnostica = prova || !!info?.diagnostica;
+        try {
+            await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined');
+        }
+        catch (e) {
+            console.warn('Sessione quiz non disponibile', e);
+            avviso('Quiz non disponibile: serve la connessione la prima volta.');
+            return;
+        }
+        const ripresa = info?.sessione ? SessioneQuiz.leggi(info.sessione) : undefined;
         const v = info ? visore('✨ ' + info.titolo, info.chiudi || (() => { })) : visore((gen ? '🎲 ' : '🧩 ') + micro + (gen ? ' · esercizi nuovi' : ' · scheda ' + s.k + '/' + s.n), () => apriScheda(pk, m, micro, s));
         v.corpo.classList.add('qz');
         v.corpo.appendChild(h('div.vuoto.centro', null, 'Preparo le domande…'));
         let dati;
         try {
-            dati = gen ? { domande: gen(), immagini: (info && info.immagini) || {}, fonte: 'gen' } : await Banca.scheda(pk, m, micro, s);
+            dati = ripresa ? ripresa.dati : gen ? { domande: gen(), immagini: (info && info.immagini) || {}, fonte: 'gen' } : await Banca.scheda(pk, m, micro, s);
         }
         catch (e) {
             svuota(v.corpo);
@@ -14419,8 +14560,26 @@ const QuizApp = (() => {
         else
             v.corpo.appendChild(h('div.qz-testa', null, h('div.qz-occhiello', null, (mat0(pk, m).nome || m) + ' · ' + micro + (gen ? ' · esercizi generati' : ' · scheda ' + s.k + ' di ' + s.n)), h('h1.qz-h1', null, gen ? 'Esercizi nuovi: ' + (Generatori.titoloMicro(pk, m, micro) || s.titolo) : s.titolo)));
         v.corpo.appendChild(app);
-        let P = [], cur = 0, ripasso = false, apertaX = false, finito = false;
+        let P = [], cur = 0, ripasso = false, apertaX = false, finito = false, consegnato = false;
         let mq = info?.modo || modo(), storia = [], faticaOn = false, faticaZitta = 0;
+        const rec = ripresa || { id: 'qs-' + uid(), type: 'quizsessione', updatedAt: 0, versione: 1,
+            dispositivo: Privacy.idDispositivo(), pk, m, micro, scheda: s, dati, generato: !!gen, inizio: Date.now(), limite: info?.limite, calcolo: '',
+            strumenti: info?.strumenti || { note: mq !== 'esame', calcolo: mq !== 'esame' }, stato: {},
+            ...(info ? { info: { occh: info.occh, titolo: info.titolo, modo: info.modo, verifica: info.verifica, diagnostica: info.diagnostica, focus: info.focus, misto: info.misto, fontiStudio: info.fontiStudio } } : {}) };
+        if (!prova && !await SessioneQuiz.blocca(v.corpo.parentElement)) {
+            v.chiudi();
+            avviso('Un quiz è già aperto in un’altra finestra. Chiudilo prima di riprendere.');
+            return;
+        }
+        let strumenti;
+        const leggi = () => {
+            P.forEach(x => { x.indice = dati.domande.indexOf(x.d); });
+            return { P, cur, ripasso, apertaX, finito, registrato, mq, storia, faticaOn, faticaZitta, consegnato };
+        };
+        const salva = (fai) => { if (!prova && strumenti)
+            strumenti.salva(fai);
+        else if (fai)
+            fai(); };
         const archM = Dominio.archetipoMateria(m);
         const NOMI_TIPO = { mcq: 'Risposta multipla', fill: 'A completamento', sequenza: 'Metti in ordine', abbinamento: 'Abbinamento', risposta_aperta_rubrica: 'Risposta aperta' };
         const codice = (d) => d.t === 'risposta_aperta_rubrica' && !!d.linguaCodice;
@@ -14476,11 +14635,11 @@ const QuizApp = (() => {
         const annulli = new Map();
         let registrato = false;
         if (info && info.ferma)
-            info.ferma(() => { if (!finito) {
-                finito = true;
-                disegnaQ();
-            } });
+            info.ferma(() => { if (!finito)
+                consegna(); });
         const nuovo = (idx, rip) => {
+            if (P.length)
+                strumenti?.nuova();
             P = idx.map(i => { const d = dati.domande[i]; return { d, ord: ordineIniziale(d), picked: null, ok: null, hid: [], sel: [], cert: null }; });
             annulli.clear();
             registrato = false;
@@ -14491,10 +14650,51 @@ const QuizApp = (() => {
             ripasso = rip;
             apertaX = false;
             finito = false;
+            consegnato = false;
             disegnaQ();
             v.corpo.scrollTop = 0;
         };
         const fatta = (x) => x.picked !== null && !x.daConf;
+        const differita = () => mq === 'esame' && !consegnato;
+        function sposta(n) {
+            const x = P[cur];
+            if (!fatta(x) && x.t0) {
+                x.ms = (x.ms || 0) + Date.now() - x.t0;
+                delete x.t0;
+            }
+            cur = n;
+            apertaX = false;
+            disegnaQ();
+            v.corpo.scrollTop = 0;
+        }
+        function consegna() {
+            if (finito)
+                return;
+            salva(() => {
+                if (differita()) {
+                    const attuale = P[cur];
+                    if (attuale.t0) {
+                        attuale.ms = (attuale.ms || 0) + Date.now() - attuale.t0;
+                        delete attuale.t0;
+                    }
+                    consegnato = true;
+                    for (const x of P)
+                        if (x.risposta !== undefined && x.picked === null) {
+                            valuta(x, x.risposta);
+                            if (x.picked !== null && !x.daConf)
+                                chiudiOra(x, false);
+                        }
+                }
+                const rubrica = P.findIndex(x => x.daConf);
+                if (rubrica >= 0) {
+                    cur = rubrica;
+                    avviso('Conferma il voto delle risposte aperte prima del risultato.');
+                }
+                else
+                    finito = true;
+                disegnaQ();
+            });
+        }
         const punti = () => P.filter(x => x.ok).length;
         const corretta = (x) => x.ord.indexOf(0);
         const passi = (e) => '<ol class="qz-passi">' + (Array.isArray(e) ? e : [e]).map(t => { const m2 = String(t).match(/^([^:]{2,80}):\s([\s\S]*)$/); return '<li>' + (m2 ? '<b>' + fmt(m2[1]) + ':</b> ' + fmt(m2[2]) : fmt(t)) + '</li>'; }).join('') + '</ol>';
@@ -14567,6 +14767,8 @@ const QuizApp = (() => {
             return '<div class="qz-box qz-ai"><span class="qz-etich">✨ Spiegazione AI</span><div class="chips">' + (!x.ok && x.picked !== null ? b('perche', '🎯 Perché ho sbagliato') : '') + b('breve', 'Breve') + (nessunaAI ? '' : b('media', 'Media') + b('dettagliata', 'Dettagliata')) + '</div>' + (nessunaAI ? o.replace(/<button[^>]*data-forza[^>]*>[^<]*<\/button>/, '') : o) + '</div>';
         }
         function disegnaQ() {
+            strumenti?.aggiorna();
+            salva();
             if (finito) {
                 risultato();
                 return;
@@ -14574,21 +14776,22 @@ const QuizApp = (() => {
             const x = P[cur], d = x.d, a = fatta(x), mc = d.t === 'mcq';
             if (!a && !x.t0)
                 x.t0 = Date.now();
-            const neuroQ = mq === 'neuro';
+            const neuroQ = mq === 'neuro', esame = differita();
             let s2 = (faticaOn ? '<div class="qz-neuro qz-fatica" role="status">😮‍💨 ' + esc(Neuro.TESTO_FATICA) + '<div class="chips"><button type="button" class="chip" data-az="pausa">⏸ Pausa 3 minuti</button><button type="button" class="chip" data-az="continua">Continua</button><button type="button" class="chip" data-az="chiudisess">Chiudi la sessione</button></div></div>' : '')
-                + '<div class="qz-metro" style="--n:' + P.length + '">' + P.map((y, k) => '<span class="' + (y.ok === null ? (k === cur ? 'ora' : '') : y.ok ? 'ok' : 'ko') + '"></span>').join('') + '</div>'
-                + '<div class="qz-stat"><span>Domanda <b>' + (cur + 1) + '</b> di ' + P.length + (ripasso ? ' · ripasso errori' : '') + '</span><span><button type="button" class="chip piccolo" data-az="modo" title="Cambia modalità">' + (neuroQ ? '🧠 Allenamento neuro' : '📝 Simulazione esame') + '</button> Punteggio <b>' + punti() + '</b></span></div>'
+                + '<div class="qz-metro" style="--n:' + P.length + '">' + P.map((y, k) => '<span class="' + (esame ? (k === cur ? 'ora' : '') : y.ok === null ? (k === cur ? 'ora' : '') : y.ok ? 'ok' : 'ko') + '"></span>').join('') + '</div>'
+                + '<div class="qz-stat"><span>Domanda <b>' + (cur + 1) + '</b> di ' + P.length + (ripasso ? ' · ripasso errori' : '') + '</span><span><button type="button" class="chip piccolo" data-az="modo" title="Cambia modalità">' + (neuroQ ? '🧠 Allenamento neuro' : '📝 Simulazione esame') + '</button>' + (esame ? ' · Correzione alla consegna' : '<span class="qz-punteggio"> Punteggio <b>' + punti() + '</b></span>') + '</span></div>'
                 + '<section class="qz-carta"><div class="qz-qtesta"><span class="qz-liv lv-' + esc(d.lv) + '">' + esc(d.lv) + '</span><span>' + (NOMI_TIPO[d.t] || NOMI_TIPO.fill) + '</span></div>';
             for (const g of d.img || [])
                 if (dati.immagini[g.i])
                     s2 += '<figure class="qz-fig"><button type="button" class="qz-zoom-b" data-zoom="' + esc(g.i) + '" aria-label="Ingrandisci immagine">' + svgSicuro(dati.immagini[g.i]) + '</button><figcaption>' + esc(g.cap) + (g.f ? ' · ' + esc(g.f) : '') + '</figcaption></figure>';
-            s2 += '<p class="qz-domanda">' + (d.t === 'fill' ? fmtQ(d.q) : fmt(d.q)) + '</p><div class="chips">';
-            if (mc) {
+            s2 += '<p class="qz-domanda">' + (d.t === 'fill' ? fmtQ(d.q) : fmt(d.q)) + '</p>' + (esame ? '' : '<div class="chips">');
+            if (mc && !esame) {
                 const rest = 2 - x.hid.length;
                 s2 += '<button type="button" class="chip" data-az="aiuto"' + (a || rest <= 0 ? ' disabled' : '') + '>💡 Suggerimento (' + rest + ')</button>';
             }
-            s2 += '<button type="button" class="chip' + (apertaX ? ' on' : '') + '" data-az="fonti">📖 Spiegazione</button>' + (d.gen || nuovoTipo(d) ? '' : '<button type="button" class="chip" data-az="modifica">✏️ Modifica</button>') + (d.mod ? '<span class="qz-mod">modificata</span>' : '') + '</div>';
-            if (apertaX)
+            if (!esame)
+                s2 += '<button type="button" class="chip' + (apertaX ? ' on' : '') + '" data-az="fonti">📖 Spiegazione</button>' + (d.gen || nuovoTipo(d) ? '' : '<button type="button" class="chip" data-az="modifica">✏️ Modifica</button>') + (d.mod ? '<span class="qz-mod">modificata</span>' : '') + '</div>';
+            if (apertaX && !esame)
                 s2 += spiegFonti(d);
             if (neuroQ && !a)
                 s2 += '<div class="qz-cert" role="group" aria-label="Quanto sei sicuro?"><span class="tenue piccolo">Quanto sei sicuro? (tasti 1–3)</span><div class="chips">'
@@ -14609,6 +14812,10 @@ const QuizApp = (() => {
                         else
                             c += ' spento';
                     }
+                    if (esame && x.risposta === k) {
+                        c += ' on';
+                        tag = '<span class="qz-tag">Scelta salvata</span>';
+                    }
                     if (off && !(a && oi === 0))
                         c += ' escluso';
                     return '<button type="button" class="' + c + '" data-k="' + k + '"' + (a || off ? ' disabled' : '') + '><span class="qz-lett">' + L[k] + '</span><span>' + fmt(d.o[oi]) + tag + '</span></button>';
@@ -14620,9 +14827,16 @@ const QuizApp = (() => {
                 s2 += '<form class="qz-fill" autocomplete="off"><input id="qz-ans" type="text" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="La tua risposta"' + (a ? ' disabled class="' + (x.ok ? 'ok' : 'ko') + '" value="' + esc(x.picked) + '"' : '') + '>' + (a ? '' : '<button type="submit" class="btn">Verifica</button><p class="tenue piccolo">Maiuscole e accenti non contano.</p>') + '</form>';
             if (a)
                 s2 += correzione(x) + riquadroAI(x);
+            if (esame)
+                s2 = s2.replace(/>Verifica<\/button>/g, '>Salva risposta</button>');
             const ultima = cur === P.length - 1;
             s2 += '<div class="qz-nav"><button type="button" class="btn neutro" data-az="prec"' + (cur === 0 ? ' disabled' : '') + '>◀ Indietro</button><button type="button" class="btn' + (a ? '' : ' neutro') + '" data-az="avanti">' + (ultima ? 'Vedi il risultato' : a ? 'Avanti ▶' : 'Salta ▶') + '</button></div></section>';
             app.innerHTML = s2;
+            strumenti?.disegna();
+            const bozza = app.querySelector('#qz-ans');
+            if (bozza && !a && !x.daConf)
+                bozza.value = x.bozza || '';
+            app.querySelectorAll('select[data-abb]').forEach((el, i) => { el.value = x.abb?.[i] || ''; });
             if (!a && d.t === 'fill') {
                 const i = app.querySelector('#qz-ans');
                 if (i && matchMedia('(hover:hover)').matches)
@@ -14631,8 +14845,19 @@ const QuizApp = (() => {
         }
         function rispondi(val) {
             const x = P[cur];
-            if (fatta(x) || x.daConf)
+            if (finito || consegnato || fatta(x) || x.daConf)
                 return;
+            if (differita()) {
+                if (typeof val === 'string' && !normR(val)) {
+                    avviso('Scrivi una risposta.');
+                    return;
+                }
+                x.risposta = val;
+                x.ms = (x.ms || 0) + (x.t0 ? Date.now() - x.t0 : 0);
+                x.t0 = Date.now();
+                disegnaQ();
+                return;
+            }
             if (mq === 'neuro' && !x.cert) {
                 avviso('Prima dimmi quanto sei sicuro (1, 2 o 3).');
                 const c = app.querySelector('.qz-cert');
@@ -14642,7 +14867,17 @@ const QuizApp = (() => {
             }
             if (mq !== 'neuro')
                 x.cert = null;
-            x.ms = x.t0 ? Date.now() - x.t0 : 0;
+            x.ms = (x.ms || 0) + (x.t0 ? Date.now() - x.t0 : 0);
+            valuta(x, val);
+            if (x.picked === null)
+                return;
+            if (x.daConf) {
+                disegnaQ();
+                return;
+            }
+            chiudi(x);
+        }
+        function valuta(x, val) {
             if (typeof val === 'number') {
                 x.picked = val;
                 x.ok = x.ord[val] === 0;
@@ -14668,13 +14903,11 @@ const QuizApp = (() => {
                     x.prop = r.punteggio >= 0.6;
                     x.daConf = true;
                     x.ok = null;
-                    disegnaQ();
                     return;
                 }
                 else
                     x.ok = giusta(val, d.a || []);
             }
-            chiudi(x);
         }
         function confermaVoto(x, ok) {
             if (!x.daConf)
@@ -14683,9 +14916,14 @@ const QuizApp = (() => {
             x.ok = ok;
             x.auto = ok !== x.prop;
             chiudi(x);
+            if (consegnato)
+                consegna();
         }
         function chiudi(x) {
-            const annulla = prova ? null : registraStat(x);
+            salva(() => chiudiOra(x));
+        }
+        function chiudiOra(x, mostra = true) {
+            const annulla = diagnostica ? null : registraStat(x);
             if (annulla)
                 annulli.set(x, annulla);
             storia.push({ ms: x.ms || 0, ok: !!x.ok });
@@ -14697,9 +14935,9 @@ const QuizApp = (() => {
             }
             if (toastAnnulla)
                 toastAnnulla.remove();
-            if (annulla)
+            if (annulla && !consegnato)
                 avviso('Risposta registrata · tocca per annullare', 8000, () => { if (finito || !annulli.delete(x))
-                    return; annulla(); x.picked = null; x.ok = null; x.avv = undefined; x.sel = []; x.voto = undefined; x.daConf = false; x.prop = undefined; x.auto = undefined; x.caso = undefined; x.srs = undefined; x.t0 = Date.now(); storia.pop(); disegnaQ(); avviso('Risposta annullata: puoi rispondere di nuovo.'); });
+                    return; salva(() => { annulla(); x.picked = null; x.ok = null; x.avv = undefined; x.sel = []; x.voto = undefined; x.daConf = false; x.prop = undefined; x.auto = undefined; x.caso = undefined; x.srs = undefined; x.t0 = Date.now(); storia.pop(); disegnaQ(); }); avviso('Risposta annullata: puoi rispondere di nuovo.'); });
             toastAnnulla = document.querySelector('#avvisi .avviso:last-child');
             if (!x.ok) {
                 const dk = x.d.dk && typeof x.picked === 'number' && x.ord[x.picked] > 0 ? x.d.dk[x.ord[x.picked] - 1] : null;
@@ -14711,6 +14949,8 @@ const QuizApp = (() => {
                         x.avv = x.avv ? x.avv + ' · ' + dg : dg;
                 }
             }
+            if (!mostra)
+                return;
             disegnaQ();
             const w = app.querySelector('#qz-why');
             if (w)
@@ -14770,29 +15010,8 @@ const QuizApp = (() => {
                 disegnaQ();
         }
         function risultato() {
-            const tot = P.length, ok = punti(), pct = Math.round(ok * 100 / tot);
-            const liv = LIVELLI.map(lv => { const q2 = P.filter(x => x.d.lv === lv); return [lv, q2.filter(x => x.ok).length, q2.length]; }).filter(z => z[2]);
-            let deb = null;
-            for (const z of liv) {
-                const err = z[2] - z[1];
-                if (err && (!deb || err / z[2] > (deb[2] - deb[1]) / deb[2]))
-                    deb = z;
-            }
-            const sb = P.filter(x => !x.ok);
-            let s2 = '<section class="qz-carta"><div class="qz-punti">' + ok + '<small> / ' + tot + '</small></div><div class="tenue">' + pct + '% di risposte corrette</div>'
-                + '<div class="qz-livelli">' + liv.map(z => '<div class="qz-lvriga"><span>' + z[0] + '</span><span class="qz-barra"><span style="width:' + Math.round(z[1] * 100 / z[2]) + '%"></span></span><span>' + z[1] + '/' + z[2] + '</span></div>').join('') + '</div>'
-                + (deb ? '<p><b>Punto debole:</b> ' + deb[0] + '</p>' : '<p><b>Nessun punto debole.</b></p>');
-            const ill = P.filter(x => x.caso === 'illusione_competenza'), fort = P.filter(x => x.caso === 'lucky_guess').length;
-            if (ill.length)
-                s2 += '<div class="qz-neuro ko"><b>⚠️ Illusioni di competenza: ' + ill.length + '</b> — eri certo ma era sbagliato. Tornano già oggi in cima al ripasso.<ul>' + ill.map(x => '<li>' + fmt(testoPiano(x.d.q).slice(0, 140)) + '</li>').join('') + '</ul></div>';
-            if (fort)
-                s2 += '<p class="tenue piccolo">🍀 ' + fort + (fort === 1 ? ' risposta fortunata' : ' risposte fortunate') + ': da consolidare entro domani.</p>';
-            if (sb.length)
-                s2 += '<h3>Da rivedere (' + sb.length + ')</h3>' + sb.map(x => '<details class="qz-altre"><summary>' + fmt(x.d.q) + '</summary><p><b>Risposta corretta:</b> ' + fmt(x.d.t === 'mcq' ? x.d.o[0] : x.d.show) + '</p>' + passi(x.d.e) + (x.d.r ? '<p class="tenue piccolo">Ripassa: ' + esc(x.d.r) + '</p>' : '') + '</details>').join('');
-            s2 += '<div class="chips qz-export"><span class="tenue piccolo">Esporta (appunti + .imcpack):</span><button type="button" class="chip" data-exp="errori">Errori</button><button type="button" class="chip" data-exp="illusione">Illusioni</button><button type="button" class="chip" data-exp="bloom3">Bloom ≥ 3</button></div>';
-            s2 += '<div class="qz-nav">' + (sb.length ? '<button type="button" class="btn" data-az="errori">Rifai solo gli errori</button>' : '') + '<button type="button" class="btn neutro" data-az="tutto">' + (gen && !prova && !(info && info.verifica) ? '🎲 Numeri nuovi' : 'Rifai tutto') + '</button></div>'
-                + (gen ? '' : '<div class="chips"><button type="button" class="chip" data-az="nuova">➕ Aggiungi una domanda</button>' + (Banca.nascoste(s.id).length ? '<button type="button" class="chip" data-az="ripristina">↩︎ Ripristina le domande nascoste (' + Banca.nascoste(s.id).length + ')</button>' : '') + '</div>') + '</section>';
-            app.innerHTML = s2;
+            toastAnnulla?.remove();
+            const { tot, ok, pct, liv, deb, sb } = disegnaRisultatoQuiz(app, P, mq === 'esame', !!gen, !!gen && !prova && !info?.sessione && !info?.verifica, gen ? 0 : Banca.nascoste(s.id).length, fmt, esc, passi, rec);
             v.corpo.scrollTop = 0;
             const r = { domandeSvolte: P.map(x => x.d.q), imc: 'quiz-risultato', pct, giuste: ok, totale: tot, livelli: liv, debole: deb ? deb[0] : null, errori: ripasso,
                 sbagliate: sb.map(x => [x.d.q, x.d.t === 'mcq' ? x.d.o[0] : String(x.d.show || ''), (Array.isArray(x.d.e) ? x.d.e.join(' ') : x.d.e)]) };
@@ -14802,15 +15021,20 @@ const QuizApp = (() => {
             r.dettagli = P.filter(x => !x.d.gen && x.ok != null).map(x => {
                 const oi = !x.ok && x.d.t === 'mcq' && typeof x.picked === 'number' ? x.ord[x.picked] : 0;
                 return { id: x.d.id, q: x.d.q, giusta: x.d.t === 'mcq' ? x.d.o[0] : String(x.d.show || ''), spieg: Array.isArray(x.d.e) ? x.d.e.join(' ') : x.d.e, ok: !!x.ok, caso: x.caso,
-                    ...(x.d.concetto ? { concetto: x.d.concetto } : {}),
+                    ...(x.d.concetto ? { concetto: x.d.concetto } : {}), ...(x.consultataFonte ? { consultataFonte: true } : {}),
                     ...(oi ? { scelta: x.d.o[oi], perche: ewDi(x.d)[oi - 1] || undefined } : {}) };
             });
             if (registrato)
                 return;
+            salva(() => registraRisultato(r));
+        }
+        function registraRisultato(r) {
             registrato = true;
-            if (!gen && !prova)
+            r.tentativo = rec.id;
+            r.completo = P.every(fatta);
+            if (!gen && !diagnostica)
                 Cattura.salva(s.id, r);
-            if (gen && !prova && info && info.verifica) {
+            if (gen && !diagnostica && info && info.verifica) {
                 r.verifica = true;
                 if (info.focus)
                     r.focus = info.focus;
@@ -14819,12 +15043,28 @@ const QuizApp = (() => {
                 else
                     Cattura.salva(s.id, r);
             }
-            if (gen && !prova && Stato.prendi(s.id)?.type === 'qcreato') {
+            if (gen && !diagnostica && Stato.prendi(s.id)?.type === 'qcreato') {
                 toastAnnulla?.remove();
                 const ritira = Array.from(annulli.values()).reverse();
                 Cattura.salva(s.id, r, () => ritira.forEach(fn => fn()));
             }
         }
+        app.addEventListener('input', () => {
+            if (finito)
+                return;
+            const campo = app.querySelector('#qz-ans');
+            if (campo)
+                P[cur].bozza = campo.value;
+            P[cur].abb = Array.from(app.querySelectorAll('select[data-abb]')).map(el => el.value);
+            if (differita()) {
+                const x = P[cur], val = campo ? campo.value : x.abb?.length && x.abb.every(Boolean) ? JSON.stringify(x.abb) : '';
+                if (val.trim())
+                    x.risposta = val;
+                else
+                    delete x.risposta;
+            }
+            salva();
+        });
         app.addEventListener('click', ev => {
             const b = ev.target.closest('button');
             if (!b || b.disabled)
@@ -14880,7 +15120,12 @@ const QuizApp = (() => {
                 disegnaQ();
             }
             else if (az === 'modo') {
+                if (consegnato || P.some(y => y.picked !== null || y.risposta !== undefined || y.hid.length) || info?.misto?.esame) {
+                    avviso('La modalità della simulazione resta Esame.');
+                    return;
+                }
                 mq = mq === 'neuro' ? 'esame' : 'neuro';
+                rec.strumenti = { note: mq !== 'esame', calcolo: mq !== 'esame' };
                 impostaModo(mq);
                 avviso(mq === 'neuro' ? '🧠 Allenamento neuro: prima di rispondere dici quanto sei sicuro.' : '📝 Simulazione esame: niente certezza, come all\'esame.');
                 disegnaQ();
@@ -14901,34 +15146,23 @@ const QuizApp = (() => {
             }
             else if (az === 'seqreset') {
                 x.sel = [];
+                delete x.risposta;
                 disegnaQ();
             }
             else if (az === 'prec') {
-                if (cur > 0) {
-                    cur--;
-                    apertaX = false;
-                    disegnaQ();
-                    v.corpo.scrollTop = 0;
-                }
+                if (cur > 0)
+                    sposta(cur - 1);
             }
             else if (az === 'avanti') {
-                if (cur < P.length - 1) {
-                    cur++;
-                    apertaX = false;
-                    disegnaQ();
-                    v.corpo.scrollTop = 0;
-                }
+                if (cur < P.length - 1)
+                    sposta(cur + 1);
                 else {
-                    const senza = P.filter(y => !fatta(y)).length;
-                    if (senza)
-                        chiedi('Vedere il risultato?', [{ testo: 'Vedi il risultato', valore: 'si' }, { testo: 'Torna al quiz', valore: 'no' }], senza + (senza === 1 ? ' domanda senza risposta: conta come errata.' : ' domande senza risposta: contano come errate.')).then(si => { if (si === 'si') {
-                            finito = true;
-                            disegnaQ();
-                        } });
-                    else {
-                        finito = true;
-                        disegnaQ();
-                    }
+                    const senza = P.filter(y => differita() ? y.risposta === undefined : !fatta(y)).length;
+                    if (senza && !consegnato)
+                        chiedi('Vedere il risultato?', [{ testo: 'Vedi il risultato', valore: 'si' }, { testo: 'Torna al quiz', valore: 'no' }], senza + ' domande senza risposta: contano come errate.').then(si => { if (si === 'si' && v.corpo.isConnected)
+                            consegna(); });
+                    else
+                        consegna();
                 }
             }
             else if (az === 'errori')
@@ -14996,6 +15230,8 @@ const QuizApp = (() => {
                 document.removeEventListener('keydown', tasti);
                 return;
             }
+            if (document.querySelector('dialog[open]'))
+                return;
             if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || finito)
                 return;
             const x = P[cur];
@@ -15021,7 +15257,19 @@ const QuizApp = (() => {
                 app.querySelector('[data-az=prec]').click();
         };
         document.addEventListener('keydown', tasti);
-        nuovo(gen ? dati.domande.map((_, k) => k) : Neuro.interleave(dati.domande, Regole.ordina(dati.domande), { alterna: Dominio.profilo().modalita !== 'medie_biennio' }), false);
+        if (!prova)
+            strumenti = SessioneQuiz.collega(rec, { leggi, vai: sposta, barra: v.barra, consegna });
+        if (ripresa) {
+            ({ P, cur, ripasso, apertaX, finito, registrato, mq, storia, faticaOn, faticaZitta } = ripresa.stato);
+            consegnato = !!ripresa.stato.consegnato;
+            P.forEach(x => { if (x.indice != null && x.indice >= 0 && x.indice < dati.domande.length)
+                dati.domande[x.indice] = x.d; });
+            if (P[cur] && !fatta(P[cur]))
+                P[cur].t0 = Date.now();
+            disegnaQ();
+        }
+        else
+            nuovo(gen ? dati.domande.map((_, k) => k) : Neuro.interleave(dati.domande, Regole.ordina(dati.domande), { alterna: Dominio.profilo().modalita !== 'medie_biennio' }), false);
     }
     function stat(sk) { return Stato.tutti('statq').filter(r => !sk || r.sk === sk); }
     return { apri, stat, esporta, modo };
@@ -15183,12 +15431,14 @@ const QuizRifare = (() => {
     }
     const conta = (giorno) => dovute(giorno).length;
     const minuti = (n = conta()) => Math.min(MAX, n);
-    async function domande(max = MAX) {
+    async function domande(max = MAX, ids) {
         const out = [], imm = {}, cache = new Map();
         let materia = '';
         for (const s of dovute()) {
             if (out.length >= max)
                 break;
+            if (ids && !ids.has(s.id))
+                continue;
             let lista = cache.get(s.sk);
             if (!lista) {
                 const qc = qcreato(s.sk), imc = Dominio.domandeDi(s.sk), t = !qc && !imc ? trovaScheda(s.sk) : null;
@@ -15222,8 +15472,8 @@ const QuizRifare = (() => {
         }
         return { domande: out, immagini: imm, materia };
     }
-    async function avvia(chiudi) {
-        const r = await domande();
+    async function avvia(chiudi, ids) {
+        const r = await domande(MAX, ids && new Set(ids));
         if (!r.domande.length) {
             avviso('Nessun quiz da rifare oggi. 🎉');
             return;
@@ -15235,6 +15485,17 @@ const QuizRifare = (() => {
     }
     return { dovute, conta, minuti, domande, avvia, MAX };
 })();
+
+function quizDaRiprendere() {
+    const lista = Stato.tutti('quizsessione').filter(r => r.versione === 1 && r.dispositivo === Privacy.idDispositivo());
+    const r = lista.filter(r => !r.stato.finito).sort((a, b) => b.updatedAt - a.updatedAt)[0]
+        || lista.filter(r => r.stato.P.some(x => x.nota?.trim() || x.segnata || x.problema || x.causa || x.evidenze?.length)).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+    if (!r)
+        return null;
+    return h('button.btn.neutro', { type: 'button', onclick: () => {
+            caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined').then(() => SessioneQuiz.riprendi(r.id), e => avviso('Ripresa non disponibile: ' + e.message));
+        } }, (r.stato.finito ? r.stato.P.some(x => x.nota?.trim()) ? 'Note dell’ultimo quiz · ' : 'Rivedi ultimo quiz · ' : 'Riprendi quiz · ') + (r.info?.titolo || r.scheda.titolo));
+}
 
 const GIORNI_IT = { lun: 0, lunedi: 0, mar: 1, martedi: 1, mer: 2, mercoledi: 2, gio: 3, giovedi: 3, ven: 4, venerdi: 4, sab: 5, sabato: 5, dom: 6, domenica: 6 };
 const MESI_IT = { gen: 0, gennaio: 0, feb: 1, febbraio: 1, mar: 2, marzo: 2, apr: 3, aprile: 3, mag: 4, maggio: 4, giu: 5, giugno: 5, lug: 6, luglio: 6, ago: 7, agosto: 7, set: 8, settembre: 8, ott: 9, ottobre: 9, nov: 10, novembre: 10, dic: 11, dicembre: 11 };
@@ -15729,8 +15990,21 @@ function caricaChunk(file, pronto) {
     }));
 }
 function caricaMotoreStudio() { return caricaChunk('motore-studio.js', () => typeof StudiaOraUI !== 'undefined'); }
+function caricaFontiStudio() { return caricaChunk('fonti-studio.js', () => typeof FontiStudioUI !== 'undefined'); }
+async function apriPaginaCitata(pk, m, micro, sc, r) {
+    await caricaFontiStudio();
+    const l = Stato.tutti('libro').filter(l => !l.deleted && (l.id === r.libro || l.nome.trim().toLowerCase() === r.libro?.trim().toLowerCase()));
+    if (l.length !== 1)
+        throw Error('Identifica un solo libro corrispondente alla citazione.');
+    FontiStudio.paginaCitata(l[0], r);
+    FontiStudioUI.apri(pk, m, micro, sc, { libro: l[0].id, citazione: r });
+}
+function caricaFontiDrive() { return caricaChunk('fonti-drive.js', () => typeof FontiStudioDrive !== 'undefined'); }
+function caricaStudioVerifica() { return caricaChunk('studio-verifica.js', () => typeof StudioVerificaUI !== 'undefined'); }
+function caricaControlliSessione() { return caricaChunk('sessione-studio.js', () => typeof SessioneStudioUI !== 'undefined'); }
+function conFontiStudio(fn) { caricaFontiStudio().then(fn, (e) => avviso('Fonti non disponibili: ' + e.message, 6000)); }
 function caricaStrumentiQuiz() {
-    return caricaMotoreStudio().then(() => caricaChunk('strumenti-quiz.js', () => typeof StrumentiQuiz !== 'undefined'));
+    return Promise.all([caricaMotoreStudio(), caricaFontiStudio()]).then(() => caricaChunk('strumenti-quiz.js', () => typeof StrumentiQuiz !== 'undefined'));
 }
 function conStrumentiQuiz(fn) {
     caricaStrumentiQuiz().then(fn, (e) => avviso('⚠️ Strumenti quiz non disponibili: ' + e.message, 6000));
@@ -15858,7 +16132,10 @@ async function avviaSimulazione(fileId, nome, limite = Simulazioni.minutiPredefi
 }
 function sezioneSimulazioni() {
     const s = Simulazioni.tutte();
-    return h('section.card', null, h('h2.card-titolo', null, 'Simulazioni a tempo'), h('div.bottoni', null, h('button.btn', { onclick: apriSimulazioni }, '▶ Nuova simulazione (' + Simulazioni.minutiPredefiniti() + ' min)')), s.length ? s.slice(0, 12).map(x => h('div.widget-riga', null, h('span.nome', null, x.nome, h('div.tenue.piccolo', null, x.data.slice(8) + '/' + x.data.slice(5, 7) + ' · ' + x.minuti + '/' + x.limite + ' min' + (x.debole ? ' · debole: ' + x.debole : ''))), h('b', { style: { fontVariantNumeric: 'tabular-nums' } }, x.pct != null ? x.pct + '%' : '—'))) : h('div.tenue.piccolo', null, 'Nessuna simulazione ancora. La prossima del piano: Simulazione 3, domenica 22/11.'));
+    return h('section.card', null, h('h2.card-titolo', null, 'Simulazioni a tempo'), h('div.bottoni', null, h('button.btn', { onclick: apriSimulazioni }, '▶ Nuova simulazione (' + Simulazioni.minutiPredefiniti() + ' min)'), s.length ? h('button.btn.neutro', { onclick: () => {
+            void caricaChunk('quiz-configura.js', () => typeof apriStoricoSimulazioni !== 'undefined').then(() => apriStoricoSimulazioni())
+                .catch(e => { console.warn('Storico delle simulazioni', e); avviso('Storico delle simulazioni non disponibile.'); });
+        } }, 'Andamento e domande da rifare') : null), s.length ? s.slice(0, 12).map(x => h('div.widget-riga', null, h('span.nome', null, x.nome, h('div.tenue.piccolo', null, x.data.slice(8) + '/' + x.data.slice(5, 7) + ' · ' + x.minuti + '/' + x.limite + ' min' + (x.debole ? ' · debole: ' + x.debole : ''))), h('b', { style: { fontVariantNumeric: 'tabular-nums' } }, x.pct != null ? x.pct + '%' : '—'))) : h('div.tenue.piccolo', null, 'Nessuna simulazione ancora. La prossima del piano: Simulazione 3, domenica 22/11.'));
 }
 
 const Spiega = (() => {
@@ -16131,13 +16408,21 @@ const Spiega = (() => {
 })();
 
 function sessioneAperta() { return Stato.tutti('sessioneora').filter(s => !s.chiusa).sort((a, b) => b.inizio - a.inizio)[0]; }
+function voceDaRiprendere(s) { const i = s.attiva, v = i === undefined ? undefined : s.voci[i]; return v && !v.fatto && !v.esclusa ? i : s.voci.findIndex(v => !v.fatto && !v.esclusa); }
 function apriStudiaOra() { conMotoreStudio(() => StudiaOraUI.scegli()); }
 function apriSessione() { conMotoreStudio(() => StudiaOraUI.sessione()); }
+function apriPreparazione(p) {
+    conMotoreStudio(() => { void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.apri(p)).catch(e => avviso(String(e))); });
+}
+function statoOggi(el) {
+    void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.riempiOggi(el)).catch(e => console.warn('Preparazione', e));
+    return el;
+}
 function widgetStudiaOra() {
     const s = sessioneAperta();
     if (s) {
-        const prossima = s.voci.find(v => !v.fatto), fatte = s.voci.filter(v => v.fatto).length;
-        return h('section.card', null, h('button.btn.studia-ora', { onclick: apriSessione }, '▶ Sessione in corso · ' + fatte + '/' + s.voci.length), prossima ? h('div.tenue.piccolo', { style: { marginTop: '6px' } }, 'Prossima: ' + prossima.titolo) : null);
+        const prossima = s.voci[voceDaRiprendere(s)], fatte = s.voci.filter(v => v.fatto && !v.esclusa).length;
+        return statoOggi(h('section.card', null, h('button.btn.studia-ora', { onclick: apriSessione }, '▶ Sessione in ' + (s.pausaDal !== undefined ? 'pausa' : 'corso') + ' · ' + fatte + '/' + s.voci.filter(v => !v.esclusa).length), prossima ? h('div.tenue.piccolo', { style: { marginTop: '6px' } }, 'Prossima: ' + prossima.titolo) : null, h('button.btn-testo', { onclick: () => apriPreparazione() }, 'Preparazione')));
     }
     const durata = h('span'), riassunto = h('div.tenue.piccolo', { style: { margin: '2px 0 8px' } }, '…');
     const inizia = () => conMotoreStudio(() => StudiaOraUI.studia());
@@ -16151,13 +16436,13 @@ function widgetStudiaOra() {
         if (!a.minuti)
             btn.textContent = '▶ Studio libero';
     }, 0), (e) => { riassunto.textContent = '⚠️ ' + e.message; });
-    return h('section.card.adesso', null, h('div.adesso-testa', null, h('b', null, 'Adesso'), durata), riassunto, h('div.bottoni', null, lungo(btn, () => [
+    return statoOggi(h('section.card.adesso', null, h('div.adesso-testa', null, h('b', null, 'Adesso'), durata), riassunto, h('div.bottoni', null, lungo(btn, () => [
         { t: 'Scegli quanto tempo hai', ic: 'cronometro', f: () => apriStudiaOra() },
         { t: 'Ripassa le flashcard', ic: 'carte', f: () => { UI.studioVista = 'carte'; UI.studioSub = null; vai('studio'); } },
         { t: 'Rivedi gli errori', ic: 'avvertenza', f: () => { UI.studioVista = 'errori'; UI.studioSub = null; vai('studio'); } },
         { t: 'Studio libero con timer', ic: 'cronometro', f: () => Timer.avvia({ titolo: 'Studio libero' }) },
         { t: 'Simulazione d\'esame', ic: 'quiz', f: () => apriSimulazioni() }
-    ], 'Studia ora'), h('button.btn-testo', { onclick: apriStudiaOra }, 'Altra durata')));
+    ], 'Studia ora'), h('button.btn-testo', { onclick: apriStudiaOra }, 'Altra durata')), h('button.btn-testo', { onclick: () => apriPreparazione() }, 'Preparazione')));
 }
 function esamiNoti() {
     const es = Stato.tutti('esame').filter(x => !x.deleted).map(x => ({ nome: x.nome, data: x.data, materie: x.materie }));
@@ -16359,13 +16644,13 @@ const Studio = (() => {
     const trovati = () => ultimiTrovati;
     function prog(id) { return Stato.prendi('prog-' + id); }
     function fatta(id) { const p = prog(id); return !!(p && p.fatta); }
-    function segna(id, mod) {
+    function segna(id, mod, registraRipasso = true) {
         const p = prog(id) || { id: 'prog-' + id, type: 'progresso', updatedAt: 0, fatta: false };
         Object.assign(p, mod);
         if (p.fatta && !p.data)
             p.data = ymd(new Date());
         Stato.salva(p);
-        if (!id.startsWith('step-') && typeof Ripassi !== 'undefined')
+        if (registraRipasso && !id.startsWith('step-') && typeof Ripassi !== 'undefined')
             Ripassi.registra(id, p);
     }
     const cachePagine = new Map();
@@ -16595,7 +16880,21 @@ const PdfCache = (() => {
         return null;
     } }
     async function presente(id) { const c = await cache(); return !!(c && await c.match(url(id))); }
-    async function prendi(id, avanz, versione) {
+    async function conserva(id, dati, versione) {
+        const c = await cache();
+        if (!c)
+            return false;
+        const k = chiave(id, versione), u = uso();
+        await c.put(url(k), new Response(dati.slice(0), { headers: { 'content-type': 'application/pdf' } }));
+        u[k] = Date.now();
+        for (const vecchio of Object.keys(u).sort((a, b) => u[b] - u[a]).slice(MAX)) {
+            await c.delete(url(vecchio));
+            delete u[vecchio];
+        }
+        segna(u);
+        return true;
+    }
+    async function prendi(id, avanz, versione, soloLocale = false) {
         const c = await cache(), u = uso(), k = chiave(id, versione);
         const vecchia = c && await c.match(url(k));
         if (vecchia) {
@@ -16603,6 +16902,8 @@ const PdfCache = (() => {
             segna(u);
             return new Uint8Array(await vecchia.arrayBuffer());
         }
+        if (soloLocale || id.startsWith('locale-'))
+            throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
         const token = await Drive.tokenValido(false);
         if (!token)
             throw new Error('Accedi a Google per scaricare il PDF.');
@@ -16640,7 +16941,7 @@ const PdfCache = (() => {
         }
         return tutto;
     }
-    return { prendi, presente };
+    return { prendi, presente, conserva };
 })();
 async function apriPdf(fileId, pagina, titolo) {
     if (serveGoogle())
@@ -16709,7 +17010,7 @@ function apriScheda(pk, m, micro, s, ripasso = false) {
     const apribili = pk.risorse.libri[m] ? blocchi.filter(b => /^\d/.test(b)) : [];
     const f = foglio({
         titolo: (ripasso ? '🧠 Ripasso · ' : '') + micro + ' · scheda ' + s.k + '/' + s.n,
-        corpo: h('div.modulo', null, h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, s.titolo), h('div.chips', { style: { marginTop: '8px' } }, h('span.etichetta.' + (s.tipo === 'P' ? 'prior' : 'raff'), null, s.tipo === 'P' ? 'PRIORITARIA' : 'RAFFINAMENTO'), s.problemi ? h('span.etichetta', null, 'Problemi da risolvere') : null)), h('div.bottoni', null, h('button.btn', { onclick: () => { salva(); f.chiudi(); apriQuiz(pk, m, micro, s); } }, pk.proprio ? (s.file ? 'Apri il file' : 'Nessun file') : 'Apri il quiz'), pk.proprio && !Dominio.haDomande(s.id) ? null : h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); QuizApp.apri(pk, m, micro, s); } }, '🧩 Quiz nell\'app'), Generatori.per(m, micro).length ? h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); QuizApp.apri(pk, m, micro, s, () => Generatori.serie(m, micro)); } }, '🎲 Esercizi nuovi') : null, pk.proprio || Dominio.senzaAI() ? null : h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); AIGen.avvia(pk, m, micro, s); } }, '🤖 Domande AI'), h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); Timer.avvia({ m, k: m + micro.split('.').slice(0, 2).join('.'), schedaId: s.id, titolo: s.titolo }); } }, '▶ Timer')), pk.proprio ? h('button.btn-testo', { onclick: () => { f.chiudi(); editorSchedaPropria(pk, mat0(pk, m), mat0(pk, m).sottostep.find(ss => ss.microstep.some(mm => mm.schede.some(x => x.id === s.id))), s); } }, 'Modifica scheda') : null, h('div.gruppo', null, riga('Fatta', fatta), riga('Data', data), riga('Punteggio %', punti), riga('Da rifare', rifare)), ripasso ? h('div.tenue.piccolo', null, 'Rifai il quiz senza guardare gli appunti, poi scrivi il nuovo punteggio: l\'app calcola il prossimo ripasso.') : h('div.tenue.piccolo', null, 'Con un punteggio sotto il ' + sogliaErrori() + '% la scheda va da sola in Studio → Errori.'), h('div.gruppo', null, h('div.gruppo-titolo', null, 'Nota errori'), nota), h('div.gruppo', null, h('div.gruppo-titolo', null, blocchi.length ? 'Libro (' + L.nome + ') — pp. ' + blocchi.join(', ') : 'Nessuna pagina del libro'), h('div.chips', { style: { margin: '4px 0 10px' } }, apribili.map(b => {
+        corpo: h('div.modulo', null, h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, s.titolo), h('div.chips', { style: { marginTop: '8px' } }, h('span.etichetta.' + (s.tipo === 'P' ? 'prior' : 'raff'), null, s.tipo === 'P' ? 'PRIORITARIA' : 'RAFFINAMENTO'), s.problemi ? h('span.etichetta', null, 'Problemi da risolvere') : null)), h('div.bottoni', null, h('button.btn', { onclick: () => { salva(); f.chiudi(); conFontiStudio(() => FontiStudioUI.apri(pk, m, micro, s)); } }, 'Inizia a studiare'), h('button.btn', { onclick: () => { salva(); f.chiudi(); apriQuiz(pk, m, micro, s); } }, pk.proprio ? (s.file ? 'Apri il file' : 'Nessun file') : 'Apri il quiz'), pk.proprio && !Dominio.haDomande(s.id) ? null : h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); QuizApp.apri(pk, m, micro, s); } }, '🧩 Quiz nell\'app'), Generatori.per(m, micro).length ? h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); QuizApp.apri(pk, m, micro, s, () => Generatori.serie(m, micro)); } }, '🎲 Esercizi nuovi') : null, pk.proprio || Dominio.senzaAI() ? null : h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); AIGen.avvia(pk, m, micro, s); } }, '🤖 Domande AI'), h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); Timer.avvia({ m, k: m + micro.split('.').slice(0, 2).join('.'), schedaId: s.id, titolo: s.titolo }); } }, '▶ Timer')), pk.proprio ? h('button.btn-testo', { onclick: () => { f.chiudi(); editorSchedaPropria(pk, mat0(pk, m), mat0(pk, m).sottostep.find(ss => ss.microstep.some(mm => mm.schede.some(x => x.id === s.id))), s); } }, 'Modifica scheda') : null, h('div.gruppo', null, riga('Fatta', fatta), riga('Data', data), riga('Punteggio %', punti), riga('Da rifare', rifare)), ripasso ? h('div.tenue.piccolo', null, 'Rifai il quiz senza guardare gli appunti, poi scrivi il nuovo punteggio: l\'app calcola il prossimo ripasso.') : h('div.tenue.piccolo', null, 'Con un punteggio sotto il ' + sogliaErrori() + '% la scheda va da sola in Studio → Errori.'), h('div.gruppo', null, h('div.gruppo-titolo', null, 'Nota errori'), nota), h('div.gruppo', null, h('div.gruppo-titolo', null, blocchi.length ? 'Libro (' + L.nome + ') — pp. ' + blocchi.join(', ') : 'Nessuna pagina del libro'), h('div.chips', { style: { margin: '4px 0 10px' } }, apribili.map(b => {
             const pag = parseInt(b, 10);
             return h('button.chip', { onclick: async () => {
                     if (serveGoogle())
@@ -16765,9 +17066,9 @@ function rigaStudio(x) {
             UI.studioVista = 'piano';
             UI.studioPiano = x.p.id;
             vai('studio');
-        } } }, h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + (x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + ' · ' + x.v.t)), h('span.voce-sotto', null, x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.step(x.v.k), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
+        } } }, h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + (x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + ' · ' + x.v.t)), h('span.voce-sotto', null, x.v.ora ? x.v.ora + ' · ' + x.v.min + ' min · ' : '', x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.step(x.v.k), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
     return x.v.speciale ? riga : h('div', { onclick: (e) => { if (e.target === e.currentTarget)
-            riga.click(); } }, riga, h('button.btn-testo', { onclick: () => CreaQuiz.dalPiano(x.p, x.v), 'aria-label': 'Quiz su ' + x.v.t }, 'Quiz'));
+            riga.click(); } }, riga, t ? h('button.btn-testo', { onclick: () => conFontiStudio(() => FontiStudioUI.daVoce(x.v)), 'aria-label': 'Studia ' + x.v.t }, 'Inizia a studiare') : null, h('button.btn-testo', { onclick: () => CreaQuiz.dalPiano(x.p, x.v), 'aria-label': 'Quiz su ' + x.v.t }, 'Quiz'), x.v.min && x.p.vincoliAI ? h('button.btn-testo', { onclick: () => Timer.avvia({ m: x.p.vincoliAI.materiaCodice, k: x.v.k, titolo: x.v.t, durata: x.v.min }), 'aria-label': 'Timer su ' + x.v.t }, '▶ Timer') : null);
 }
 function testoCarte(k) {
     const mz = Carte.mazzi().filter(m => m.sub === k);
@@ -16925,6 +17226,7 @@ function vistaSottostep(pk, mat, sub) {
 }
 function vistaPiano(piano) {
     const oggiK = ymd(oggi()), lista = h('div.agenda');
+    lista.appendChild(h('button.btn.neutro', { onclick: () => apriPreparazione(piano) }, 'Preparazione del piano'));
     const perData = new Map();
     for (const g of piano.giorni) {
         if (!perData.has(g.data))
@@ -16949,7 +17251,7 @@ function vistaPiano(piano) {
                         Studio.segnaStepAMano(v.k, piano, !fatto); } }, fatto ? '✓' : ''), h('button.voce-corpo', { onclick: () => { if (t) {
                     UI.studioSub = v.k;
                     disegna();
-                } } }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.speciale ? v.t : Studio.etichetta(v.k) + ' · ' + v.t), h('span.voce-sotto' + (tardi ? '.scaduto' : ''), { style: { whiteSpace: 'normal' } }, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano), tardi ? ' · in ritardo' : '', go.data !== d ? ' · spostato dal ' + fmt(daYmd(go.data), { day: 'numeric', month: 'short' }) : '')), v.speciale ? null : h('button.btn-testo', { onclick: () => CreaQuiz.dalPiano(piano, v), 'aria-label': 'Quiz su ' + v.t }, 'Quiz'), v.speciale ? null : h('button.btn-testo', { onclick: () => apriSposta(v, go, piano) }, 'Sposta'));
+                } } }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.speciale ? v.t : Studio.etichetta(v.k) + ' · ' + v.t), h('span.voce-sotto' + (tardi ? '.scaduto' : ''), { style: { whiteSpace: 'normal' } }, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano), !v.speciale && v.metodi?.length ? ' · ' + v.d : '', tardi ? ' · in ritardo' : '', go.data !== d ? ' · spostato dal ' + fmt(daYmd(go.data), { day: 'numeric', month: 'short' }) : '')), t && !v.speciale ? h('button.btn-testo', { onclick: () => conFontiStudio(() => FontiStudioUI.daVoce(v)), 'aria-label': 'Studia ' + v.t }, 'Studia') : null, v.speciale ? null : h('button.btn-testo', { onclick: () => CreaQuiz.dalPiano(piano, v), 'aria-label': 'Quiz su ' + v.t }, 'Quiz'), v.speciale ? null : h('button.btn-testo', { onclick: () => apriSposta(v, go, piano) }, 'Sposta'));
         }), !voci.length ? h('div.tenue.piccolo', { style: { padding: '8px 0' } }, 'Step spostati altrove.') : null, gp && gp.nota ? h('div.tenue.piccolo', { style: { padding: '4px 0' } }, gp.nota) : null)));
     }
     setTimeout(() => { const el = document.getElementById('piano-oggi'); if (el && !UI.pianoScorso) {
@@ -17317,10 +17619,11 @@ const TestoPdf = (() => {
             await chiudi(doc);
         }
     }
+    const contenuto = async (p, o) => (await p.getTextContent(o)).items;
     async function elementi(doc, n) {
         const p = await doc.getPage(n);
         try {
-            return (await p.getTextContent()).items;
+            return await contenuto(p);
         }
         finally {
             try {
@@ -17332,8 +17635,17 @@ const TestoPdf = (() => {
             }
         }
     }
-    async function pagina(doc, n, modo = 'spazi') {
-        return formatta(await elementi(doc, n), modo);
+    async function pagina(doc, n, modo = 'spazi', idVersione) {
+        if (!idVersione)
+            return formatta(await elementi(doc, n), modo);
+        const account = localStorage.getItem('imc-email');
+        const chiave = 'pagina:' + sha256Hex(JSON.stringify([account, idVersione, n]));
+        const contenuto = await daCache(chiave, modo);
+        if (contenuto?.length && account === localStorage.getItem('imc-email'))
+            return contenuto[0];
+        const testo = formatta(await elementi(doc, n), modo);
+        await inCache(chiave, modo, [testo], account);
+        return testo;
     }
     const CACHE = 'imc-testo-pdf';
     const url = (chiave, modo) => location.origin + '/__testo-pdf/' + encodeURIComponent(chiave) + '/' + modo;
@@ -17347,9 +17659,12 @@ const TestoPdf = (() => {
             return null;
         }
     }
-    async function inCache(chiave, modo, pagine) {
+    async function inCache(chiave, modo, pagine, account) {
         try {
-            await (await caches.open(CACHE)).put(url(chiave, modo), new Response(JSON.stringify(pagine), { headers: { 'content-type': 'application/json' } }));
+            const cache = await caches.open(CACHE);
+            if (account !== undefined && account !== localStorage.getItem('imc-email'))
+                return;
+            await cache.put(url(chiave, modo), new Response(JSON.stringify(pagine), { headers: { 'content-type': 'application/json' } }));
         }
         catch (e) {
             console.warn('[TestoPdf] cache non scritta (spazio?)', e);
@@ -17374,7 +17689,7 @@ const TestoPdf = (() => {
             await inCache(chiave, modo, pagine);
         return pagine;
     }
-    return { apri, chiudi, con, elementi, pagina, formatta, righe, tutte, CACHE };
+    return { apri, chiudi, con, elementi, contenuto, pagina, formatta, righe, tutte, CACHE };
 })();
 
 let lungoAppena = -1e9;
@@ -17594,8 +17909,8 @@ function vistaOggi() {
     const vuotoTotale = senzaCorsi && !Studio.pkPiani().length && !CodaRipasso.conta()
         && !['evento', 'task', 'nota', 'appunto', 'mazzo'].some(t => Stato.tutti(t).some(r => !r.deleted));
     if (vuotoTotale)
-        return h('div.pagina', null, h('div.oggi-testa', null, maiuscola(fmt(g, { weekday: 'long', day: 'numeric', month: 'long' }))), campoRapido(), iniziaIn3Passi(), occ.length ? scheda('Impegni di oggi', occ.map(o => rigaOcc(o, g))) : null, tasks.length ? scheda('Promemoria', tasks.map(rigaTask)) : null, occDomani.length ? scheda('Domani', occDomani.map(o => rigaOcc(o, domani))) : null);
-    return h('div.pagina', null, h('div.oggi-testa', null, maiuscola(fmt(g, { weekday: 'long', day: 'numeric', month: 'long' }))), rigaEsami(), campoRapido(), senzaCorsi && !guidaNascosta() ? iniziaIn3Passi(true) : null, ordineWidget().map(w => {
+        return h('div.pagina', null, quizDaRiprendere(), h('div.oggi-testa', null, maiuscola(fmt(g, { weekday: 'long', day: 'numeric', month: 'long' }))), campoRapido(), iniziaIn3Passi(), occ.length ? scheda('Impegni di oggi', occ.map(o => rigaOcc(o, g))) : null, tasks.length ? scheda('Promemoria', tasks.map(rigaTask)) : null, occDomani.length ? scheda('Domani', occDomani.map(o => rigaOcc(o, domani))) : null);
+    return h('div.pagina', null, quizDaRiprendere(), h('div.oggi-testa', null, maiuscola(fmt(g, { weekday: 'long', day: 'numeric', month: 'long' }))), rigaEsami(), campoRapido(), senzaCorsi && !guidaNascosta() ? iniziaIn3Passi(true) : null, ordineWidget().map(w => {
         switch (w) {
             case 'impegni': return scheda('Impegni di oggi', occ.length ? occ.map(o => rigaOcc(o, g)) : vuoto('Nessun impegno. Scrivi sopra o tocca +.'));
             case 'promemoria': return scheda('Promemoria', tasks.length ? tasks.map(rigaTask) : vuoto('Niente in scadenza.'), rapido);
@@ -17752,7 +18067,7 @@ function vistaGriglia(nGiorni) {
     const lungo = (o) => o.ev.tuttoIlGiorno || o.fine.getTime() - o.inizio.getTime() >= 86400000;
     const fascia = h('div.gr-fascia', { style: col }, h('span.gr-fascia-eti', null, 'giorno'), giorni.map(g => {
         const occ = (mappa.get(ymd(g)) || []).filter(lungo);
-        return h('div.gr-fascia-col', null, Studio.vociDelGiorno(g).map(x => h('button.mese-chip.studio', { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) }, onclick: () => rigaStudio(x).click() }, x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + (nGiorni === 1 ? ' · ' + x.v.t : ''))), occ.map(o => h('button.mese-chip', { style: { '--c': coloreEvento(o.ev) }, onclick: () => apriEvento(o.ev, o) }, o.ev.titolo)), taskDelGiorno(g).map(t => h('button.mese-chip.task', { style: { '--c': coloreEvento(t) }, onclick: () => apriTask(t) }, '○ ' + t.titolo)));
+        return h('div.gr-fascia-col', null, Studio.vociDelGiorno(g).filter(x => !x.v.ora).map(x => h('button.mese-chip.studio', { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) }, onclick: () => rigaStudio(x).click() }, x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + (nGiorni === 1 ? ' · ' + x.v.t : ''))), occ.map(o => h('button.mese-chip', { style: { '--c': coloreEvento(o.ev) }, onclick: () => apriEvento(o.ev, o) }, o.ev.titolo)), taskDelGiorno(g).map(t => h('button.mese-chip.task', { style: { '--c': coloreEvento(t) }, onclick: () => apriTask(t) }, '○ ' + t.titolo)));
     }));
     const ore = h('div.gr-ore');
     for (let i = 1; i < 24; i++)
@@ -17774,6 +18089,16 @@ function vistaGriglia(nGiorni) {
                 style: { top: (v.s / 60) * ORA_PX + 'px', height: Math.max(20, ((v.e - v.s) / 60) * ORA_PX - 2) + 'px', left: (v.col / v.ncol) * 100 + '%', width: 'calc(' + 100 / v.ncol + '% - 2px)', '--c': coloreEvento(v.o.ev) },
                 onclick: (e) => { e.stopPropagation(); apriEvento(v.o.ev, v.o); },
             }, h('span.gr-ev-tit', null, v.o.ev.titolo), breve ? null : h('span.gr-ev-ora', null, hm(v.o.inizio) + (nGiorni === 1 ? ' – ' + hm(v.o.fine) : ''), v.o.ev.luogo && nGiorni === 1 ? ' · ' + v.o.ev.luogo : null), h('span.gr-maniglia', { 'aria-hidden': 'true' })), v.o, nGiorni));
+        }
+        for (const x of Studio.vociDelGiorno(g)) {
+            const v = x.v;
+            if (!v.ora)
+                continue;
+            const s = +v.ora.slice(0, 2) * 60 + +v.ora.slice(3, 5), breve = v.min < 45;
+            colonna.appendChild(h('button.gr-ev' + (breve ? '.breve' : ''), {
+                style: { top: s / 60 * ORA_PX + 'px', height: Math.max(20, v.min / 60 * ORA_PX - 2) + 'px', left: 0, width: 'calc(100% - 2px)', '--c': v.speciale ? '#7c8597' : coloreChiave(v.k) },
+                onclick: (e) => { e.stopPropagation(); rigaStudio(x).click(); },
+            }, h('span.gr-ev-tit', null, (breve ? v.ora + ' ' : '') + (v.speciale ? v.t : Studio.etichetta(v.k) + (nGiorni === 1 ? ' · ' + v.t : ''))), breve ? null : h('span.gr-ev-ora', null, v.ora + ' · ' + v.min + ' min')));
         }
         if (stessoGiorno(g, oggi())) {
             const ora = new Date();
@@ -17857,7 +18182,7 @@ function vistaCerca() {
         svuota(ris);
         const q = norm(UI.q.trim());
         if (q.length < 2) {
-            ris.appendChild(vuoto('Scrivi almeno 2 lettere: cerco in eventi, promemoria, note e impostazioni.'));
+            ris.appendChild(vuoto('Scrivi almeno 2 lettere: cerco in eventi, promemoria, note, impostazioni, step, appunti, concetti e domande.'));
             return;
         }
         const ev = Stato.tutti('evento').filter(e => norm(e.titolo + ' ' + (e.luogo || '') + ' ' + (e.note || '')).includes(q)).sort((a, b) => a.inizio < b.inizio ? 1 : -1);
@@ -17865,6 +18190,8 @@ function vistaCerca() {
         const nt = Stato.tutti('nota').filter(n => norm(n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q));
         if (ev.length)
             ris.appendChild(scheda('Eventi · ' + ev.length, ev.slice(0, 50).map(e => h('button.voce-lista', { onclick: () => apriEvento(e) }, h('span.barra', { style: { background: coloreEvento(e) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, e.titolo), h('span.voce-sotto', null, fmt(daDt(e.inizio), { day: 'numeric', month: 'short', year: 'numeric' }), e.rrule ? ' · ' + testoRicorrenza(e.rrule) : ''))))));
+        void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => { const x = Preparazione.cerca(q); if (x && ris.isConnected && norm(UI.q.trim()) === q)
+            ris.prepend(x); });
         if (tk.length)
             ris.appendChild(scheda('Promemoria · ' + tk.length, tk.slice(0, 50).map(rigaTask)));
         if (nt.length)
@@ -18208,7 +18535,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.70.0';
+const VERSIONE = '0.71.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
@@ -18551,7 +18878,7 @@ async function avvia() {
     avvisoNovita();
     Drive.precarica();
     Timer.parti();
-    Studio.caricaDalSito();
+    Studio.caricaDalSito().then(() => Cattura.riprendiConsolidamenti()).catch(e => console.warn('Recupero quiz rimandato', e));
     Studio.migraMaterieBase();
     if (Drive.collegato && navigator.onLine)
         Drive.sincronizza(false);
@@ -18565,6 +18892,7 @@ async function avvia() {
             return;
         controllaAvvisi();
         Timer.aggiorna();
+        void Cattura.riprendiConsolidamenti();
         if (Drive.collegato)
             Drive.sincronizza(false);
         Notifiche.programma();

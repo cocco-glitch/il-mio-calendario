@@ -64,13 +64,14 @@ const ComponiQuiz = (() => {
         per.forEach((det, sk) => {
             const giuste = det.filter(e => e.ok).length, sb = det.filter(e => !e.ok);
             out.set(sk, { imc: 'quiz-risultato', pct: Math.round(giuste * 100 / det.length), giuste, totale: det.length, livelli: [], debole: null, errori: false,
+                tentativo: r.tentativo,
                 domandeSvolte: det.map(e => e.q), sbagliate: sb.map(e => [e.q, e.giusta, e.spieg || '']), dettagli: det, verifica: true, misto: true });
         });
         return out;
     }
     const matSk = (sk) => { const t = trovaScheda(sk); return t ? t.m : '?'; };
     const fatte = () => Stato.tutti('progresso').filter(p => !p.deleted && p.fatta && trovaScheda(p.id.slice(5))).map(p => p.id.slice(5));
-    async function domande(cand, n, per) {
+    async function domande(cand, n, per, formato, precedenti, sceltaEsplicita) {
         const gruppi = [], immagini = {}, focus = new Map();
         const viste = new Map(Stato.tutti('statq').filter(s => !s.deleted).map(s => [s.id, s.ultima || '']));
         let tot = 0;
@@ -88,32 +89,45 @@ const ComponiQuiz = (() => {
                 console.warn('ComponiQuiz: banca ' + c.sk, e);
                 continue;
             }
-            const lista = Concetti.etichette(b.focus || ''), doms = b.domande.map(d => ({ ...d, sk: c.sk }));
+            const lista = Concetti.etichette(b.focus || ''), doms = b.domande.filter(d => {
+                if (formato === 'orale')
+                    return d.t === 'risposta_aperta_rubrica' && !d.linguaCodice && !!d.rubricaPunti?.length;
+                if (formato === 'scritta')
+                    return d.lv === 'Problema' || d.t === 'fill' || !!d.linguaCodice;
+                return true;
+            }).map(d => ({ ...d, sk: c.sk }));
             if (!doms.length)
                 continue;
-            const ass = Concetti.assegna(c.sk, t.s.titolo, doms.map(d => ({ id: d.id, q: d.q, giusta: d.t === 'mcq' && d.o ? d.o[0] : String(d.show || ''),
-                spieg: Array.isArray(d.e) ? d.e.join(' ') : String(d.e || ''), concetto: d.concetto })), lista, Locale);
-            const et = c.etichette.length ? c.etichette : lista.slice(0, VerificaConcetti.MAX_CON);
-            let sel = VerificaConcetti.scegli(doms, ass, et, id => viste.get('sq-' + id) || '');
-            if (per < VerificaConcetti.PER * et.length)
-                sel = sel.slice(0, per);
+            const ordine = (id) => (precedenti.has(id) ? '1' : '0') + (viste.get('sq-' + id) || '');
+            let sel;
+            if (sceltaEsplicita) {
+                sel = doms.sort((a, b) => ordine(a.id).localeCompare(ordine(b.id)) || a.id.localeCompare(b.id)).slice(0, n);
+            }
+            else {
+                const ass = Concetti.assegna(c.sk, t.s.titolo, doms.map(d => ({ id: d.id, q: d.q, giusta: d.t === 'mcq' && d.o ? d.o[0] : String(d.show || ''),
+                    spieg: Array.isArray(d.e) ? d.e.join(' ') : String(d.e || ''), concetto: d.concetto })), lista, Locale);
+                const et = c.etichette.length ? c.etichette : lista.slice(0, VerificaConcetti.MAX_CON);
+                sel = VerificaConcetti.scegli(doms, ass, et, ordine).slice(0, per);
+            }
             if (!sel.length)
                 continue;
             gruppi.push(sel);
-            tot += sel.length;
+            tot += sel.filter(d => !precedenti.has(d.id)).length;
             Object.assign(immagini, b.immagini);
             if (b.focus)
                 focus.set(c.sk, b.focus);
         }
         return { gruppi, immagini, focus };
     }
-    function apriMisto(lista, immagini, focus, o, fatto) {
+    async function apriMisto(lista, immagini, focus, o, ripresa, strumenti) {
         const t0 = trovaScheda(lista[0].sk);
         if (!t0)
             return;
-        const skDi = new Map(lista.map(d => [d.id, d.sk])), inizio = Date.now();
+        const skDi = new Map(lista.map(d => [d.id, d.sk])), inizio = ripresa?.inizio || Date.now();
+        const fineT = ripresa?.limite || (o.esame && o.minuti ? inizio + o.minuti * 60000 : undefined);
         let ferma = null, tick = 0, salvata = false;
-        QuizApp.apri(t0.pk, t0.m, t0.micro, t0.s, () => lista, { occh: o.occh, titolo: o.titolo, immagini, modo: o.esame ? 'esame' : 'neuro', verifica: true,
+        await QuizApp.apri(t0.pk, t0.m, t0.micro, t0.s, () => lista, { occh: o.occh, titolo: o.titolo, immagini, modo: o.esame ? 'esame' : 'neuro', verifica: true,
+            misto: { ...o, focus: Array.from(focus) }, limite: fineT, sessione: ripresa?.id, strumenti: ripresa?.strumenti || strumenti,
             ferma: f => { ferma = f; },
             fine: r => {
                 clearInterval(tick);
@@ -125,61 +139,47 @@ const ComponiQuiz = (() => {
                 if (box)
                     box.appendChild(h('p.tenue.piccolo.misto-riga', null, '🧩 Padronanza aggiornata su ' + parti.size + (parti.size === 1 ? ' scheda' : ' schede') + ' · il punteggio delle schede non cambia'
                         + (sb ? ' · ' + sb + (sb === 1 ? ' sbagliata torna' : ' sbagliate tornano') + ' in «Quiz da rifare»' : '')));
-                if (fatto && !salvata) {
+                if (o.esame && !salvata) {
                     salvata = true;
-                    fatto(r, errate, Math.round((Date.now() - inizio) / 60000));
+                    const ad = new Date(), id = 'sim-' + (r.tentativo || inizio);
+                    Stato.salva({ id, type: 'simulazione', updatedAt: 0, data: ymd(ad), ora: hm(ad), fileId: 'app', nome: o.titolo,
+                        pct: r.pct, giuste: r.giuste, totale: r.totale, deboli: r.livelli, debole: r.debole,
+                        minuti: Math.round((Date.now() - inizio) / 60000), limite: o.minuti, piano: o.piano, voce: o.voce, errate });
                 }
                 avviso('🧩 Quiz salvato: ' + r.giuste + '/' + r.totale + ' su ' + parti.size + (parti.size === 1 ? ' scheda' : ' schede') + ' · tocca per annullare', 8000, () => { annulli.forEach(f => f()); avviso('Annullato: risultato non salvato.'); });
             } });
-        if (!o.esame || !o.minuti)
-            return;
-        const fineT = inizio + o.minuti * 60000, el = h('span.misto-tempo', { role: 'timer', 'aria-live': 'off' });
-        const vis = Array.from(document.querySelectorAll('.visore')).pop();
-        vis?.querySelector('.visore-strumenti')?.appendChild(el);
-        const avvisati = new Set();
-        const aggiorna = () => {
-            if (!el.isConnected || document.querySelector('.qz-punti')) {
-                clearInterval(tick);
-                return;
-            }
-            const s = Math.max(0, Math.round((fineT - Date.now()) / 1000)), m = Math.floor(s / 60);
-            el.textContent = '⏱ ' + m + ':' + String(s % 60).padStart(2, '0');
-            for (const k of [10, 1])
-                if (m < k && o.minuti > k && !avvisati.has(k)) {
-                    avvisati.add(k);
-                    avviso('⏱ ' + (k === 1 ? 'Manca 1 minuto' : 'Mancano ' + k + ' minuti'));
-                }
-            if (s <= 0) {
-                clearInterval(tick);
-                avviso('⏰ Tempo scaduto: le domande senza risposta contano come sbagliate e tornano nella revisione.', 6000);
-                if (ferma)
-                    ferma();
-            }
-        };
-        tick = window.setInterval(aggiorna, 1000);
-        aggiorna();
     }
-    async function avvia(o) {
-        const cand = candidati(o.tipo, Stato.tutti('memoria'), ymd(new Date()), matSk, fatte(), o.materie);
+    async function avvia(o, precedenti = new Set()) {
+        const perimetro = o.step ? tutteLeSchede().filter(x => x.sub.k === o.step && (!o.micro || x.mi.n === o.micro)) : [];
+        const candidatiBase = candidati(o.tipo, Stato.tutti('memoria'), ymd(new Date()), matSk, fatte(), o.materie);
+        const cand = !o.step ? candidatiBase : o.tipo === 'deboli' ? candidatiBase.filter(c => perimetro.some(x => x.s.id === c.sk))
+            : perimetro.map(x => ({ sk: x.s.id, etichette: [], materia: x.mat.m, r: 0, peggiore: 'non_verificato' }));
         if (!cand.length) {
             avviso(o.tipo === 'deboli' ? 'Nessun concetto debole o scaduto: per ora sei in pari.' : 'Nessuna scheda studiata in queste materie.', 6000);
             return;
         }
         avviso('Preparo le domande…', 2500);
-        const { gruppi, immagini, focus } = await domande(cand, o.n, perScheda(o.tipo));
-        const lista = intreccia(gruppi, o.n);
+        const formato = o.esame ? o.formato || 'quiz' : 'quiz';
+        const ambito = precedenti.size && o.tipo === 'cumulativo' ? cand.map(c => ({ ...c, etichette: [] })) : cand;
+        const { gruppi, immagini, focus } = await domande(ambito, o.n, perScheda(o.tipo), formato, precedenti, !!o.step && o.tipo === 'cumulativo');
+        const lista = intreccia(gruppi.map(g => g.filter(d => !precedenti.has(d.id))), o.n);
+        lista.push(...intreccia(gruppi.map(g => g.filter(d => precedenti.has(d.id))), o.n - lista.length));
         if (!lista.length) {
-            avviso('⚠️ Domande non disponibili (serve la connessione la prima volta).', 6000);
+            avviso(formato === 'quiz' ? '⚠️ Domande non disponibili (serve la connessione la prima volta).' : 'Nessuna domanda disponibile per questo tipo di prova.', 6000);
             return;
         }
+        if (precedenti.size && lista.every(d => precedenti.has(d.id))) {
+            avviso('Per una nuova combinazione servono altre domande in questo ambito.');
+            return;
+        }
+        if (lista.length < o.n)
+            avviso('Disponibili ' + lista.length + ' domande su ' + o.n + '. Puoi aggiungerne da Studio con «Genera quiz in app».', 8000);
         const sim = !!o.piano;
         apriMisto(lista, immagini, focus, { occh: (sim ? '📝 Simulazione d\'esame' : o.tipo === 'deboli' ? '🎯 Quiz sui punti deboli' : '📚 Quiz cumulativo') + ' · ' + lista.length + ' domande · '
                 + gruppi.length + (gruppi.length === 1 ? ' scheda' : ' schede') + (o.esame ? ' · correzione alla fine' + (o.minuti ? ' · ' + o.minuti + ' min' : '') : ''),
-            titolo: o.titolo || (o.materie.length ? o.materie.map(nomeMateria).join(' · ') : 'Tutte le materie'), esame: o.esame, minuti: o.esame ? o.minuti : 0 }, sim ? (r, errate, minuti) => {
-            const ad = new Date(), rec = { id: 'sim-' + ad.getTime(), type: 'simulazione', updatedAt: 0, data: ymd(ad), ora: hm(ad), fileId: 'app', nome: o.titolo || 'Simulazione in app',
-                pct: r.pct, giuste: r.giuste, totale: r.totale, deboli: r.livelli, debole: r.debole, minuti, limite: o.minuti, piano: o.piano, voce: o.voce, errate };
-            Stato.salva(rec);
-        } : undefined);
+            titolo: o.titolo || (o.materie.length ? o.materie.map(nomeMateria).join(' · ') : 'Tutte le materie'), esame: o.esame, minuti: o.esame ? o.minuti : 0,
+            piano: o.piano, voce: o.voce, penalita: o.esame ? o.penalita : undefined, formato,
+            combinazione: o.esame ? { tipo: o.tipo, materie: o.materie, n: o.n, step: o.step, micro: o.micro } : undefined }, undefined, o.strumenti);
     }
     async function revisione(piano) {
         const s = Stato.tutti('simulazione').filter(x => !x.deleted && x.piano === piano && x.errate).sort((a, b) => a.data + a.ora < b.data + b.ora ? 1 : -1)[0];
@@ -187,7 +187,10 @@ const ComponiQuiz = (() => {
             avviso('Nessuna simulazione in app per questo piano: fai prima la simulazione, poi qui rivedi gli errori.', 6000);
             return;
         }
-        if (!s.errate.length) {
+        await rivediSimulazione(s);
+    }
+    async function rivediSimulazione(s) {
+        if (!s.errate?.length) {
             avviso('🎉 Nessun errore nella simulazione del ' + s.data.slice(8) + '/' + s.data.slice(5, 7) + ': ripassa le carte di oggi.', 6000);
             return;
         }
@@ -224,52 +227,12 @@ const ComponiQuiz = (() => {
         apriMisto(lista, immagini, focus, { occh: '🔍 Revisione degli errori · simulazione del ' + s.data.slice(8) + '/' + s.data.slice(5, 7) + ' · ' + lista.length + ' domande', titolo: s.nome, esame: false, minuti: 0 });
     }
     function apri(pre) {
-        const o = { tipo: 'deboli', materie: [], n: 18, esame: false, minuti: Simulazioni.minutiPredefiniti(), ...pre };
-        const sim = !!o.piano, presenti = Array.from(new Set(Stato.tutti('memoria').filter(m => !m.deleted && String(m.er || '').startsWith('con:') && m.sk).map(m => matSk(m.sk))
-            .concat(fatte().map(matSk)))).filter(m => m !== '?').sort();
-        const corpo = h('div.modulo');
-        const drive = h('div.gruppo.misto-drive');
-        if (sim && Drive.pronto) {
-            drive.appendChild(h('div.tenue.piccolo', null, 'Cerco le simulazioni su Drive…'));
-            Simulazioni.file().then(lista => {
-                svuota(drive);
-                if (!lista.length)
-                    return;
-                const fatte = Simulazioni.tutte();
-                drive.append(h('div.tenue.piccolo', null, 'Oppure una simulazione da Drive (stessi minuti):'), ...lista.map(x => {
-                    const nome = x.name.replace(/\.html?$/i, ''), prec = fatte.filter(z => z.fileId === x.id);
-                    return h('button.voce-lista', { type: 'button', onclick: () => { f.chiudi(); void avviaSimulazione(x.id, nome, o.minuti || Simulazioni.minutiPredefiniti()); } }, h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, nome), h('span.voce-sotto', null, prec.length ? 'Fatta ' + prec.length + (prec.length === 1 ? ' volta' : ' volte') + (prec[0].pct != null ? ' · ultima ' + prec[0].pct + '%' : '') : 'Mai fatta')));
-                }));
-            }, e => { svuota(drive); console.warn('ComponiQuiz: simulazioni Drive', e); });
-        }
-        else if (sim)
-            drive.appendChild(h('button.btn.neutro', { type: 'button', onclick: () => { f.chiudi(); void apriSimulazioni(); } }, 'Accedi a Google per le simulazioni su Drive'));
-        const seg = (voci, val, set) => h('div.segmenti', null, voci.map(([v, t]) => h('button' + (v === val ? '.attivo' : ''), { type: 'button', onclick: () => { set(v); disegna(); } }, t)));
-        const num = (v, min, max, set, et) => {
-            const i = h('input', { type: 'number', min: String(min), max: String(max), value: String(v), 'aria-label': et, inputmode: 'numeric' });
-            i.onchange = () => { const n = Math.round(+i.value); set(n >= min && n <= max ? n : v); i.value = String(n >= min && n <= max ? n : v); };
-            return i;
-        };
-        function disegna() {
-            svuota(corpo);
-            const parti = [
-                sim ? h('p.tenue.piccolo', null, 'Domande di tutte le schede studiate, alternate tra le materie. Correzione alla fine; domani la revisione riapre solo le sbagliate.')
-                    : riga('Cosa', seg([['deboli', '🎯 Punti deboli'], ['cumulativo', '📚 Cumulativo']], o.tipo, v => { o.tipo = v; })),
-                !sim ? h('p.tenue.piccolo', null, o.tipo === 'deboli' ? 'Concetti da studiare, da consolidare o con la verifica scaduta: 3 domande per concetto, dal più debole.'
-                    : 'Una domanda per concetto da tutte le schede studiate, dal ricordo più basso, alternate tra le materie.') : null,
-                presenti.length > 1 ? riga('Materie', h('div.chips', null, h('button.chip' + (o.materie.length ? '' : '.on'), { type: 'button', onclick: () => { o.materie = []; disegna(); } }, 'Tutte'), presenti.map(m => h('button.chip' + (o.materie.includes(m) ? '.on' : ''), { type: 'button', onclick: () => { o.materie = o.materie.includes(m) ? o.materie.filter(x => x !== m) : o.materie.concat(m); disegna(); } }, nomeMateria(m))))) : null,
-                riga('Domande', h('div.chips', null, [9, 18, 27, 36].map(n => h('button.chip' + (o.n === n ? '.on' : ''), { type: 'button', onclick: () => { o.n = n; disegna(); } }, String(n))), num(o.n, 3, 120, n => { o.n = n; }, 'Numero di domande'))),
-                sim ? null : riga('Modo', seg([[false, '🧠 Allenamento'], [true, '📝 Esame']], o.esame, v => { o.esame = v; })),
-                o.esame ? riga('Minuti', h('div.chips', null, num(o.minuti, 0, 300, n => { o.minuti = n; }, 'Minuti a disposizione'), h('span.tenue.piccolo', null, '0 = senza limite'))) : null,
-                h('button.btn', { type: 'button', onclick: () => { f.chiudi(); void avvia(o); } }, sim ? '▶ Inizia la simulazione' : '▶ Inizia il quiz'),
-                sim ? drive : null
-            ];
-            for (const el of parti)
-                if (el)
-                    corpo.appendChild(el);
-        }
-        const f = foglio({ titolo: sim ? '📝 Simulazione d\'esame' : '🧩 Componi un quiz', corpo });
-        disegna();
+        void caricaChunk('quiz-configura.js', () => typeof configuraQuizComposto !== 'undefined').then(() => {
+            const presenti = new Set(Stato.tutti('memoria').filter(m => !m.deleted && m.er?.startsWith('con:') && m.sk)
+                .map(m => matSk(m.sk)).concat(fatte().map(matSk)));
+            presenti.delete('?');
+            configuraQuizComposto(pre, [...presenti].sort());
+        }).catch(e => { console.warn('ComponiQuiz: configurazione', e); avviso('Configurazione del quiz non disponibile.'); });
     }
     function daVoce(p, v) {
         if (/^VERIFICA/.test(v.k)) {
@@ -283,7 +246,11 @@ const ComponiQuiz = (() => {
         const g = p.generato, materie = g && g.argomenti ? Array.from(new Set(g.argomenti.map(k => materiaDi(k)))).filter(Boolean) : [];
         apri({ tipo: 'cumulativo', esame: true, n: 27, materie, piano: p.id, voce: v.k, titolo: v.t.replace(/^\S+\s/, '') });
     }
-    return { candidati, intreccia, dividi, apri, avvia, revisione, daVoce, perScheda };
+    function riprendi(r) {
+        const focus = new Map(r.info?.misto?.focus || []);
+        void apriMisto(r.dati.domande, r.dati.immagini, focus, r.info.misto, r);
+    }
+    return { candidati, intreccia, dividi, apri, avvia, revisione, rivediSimulazione, daVoce, perScheda, riprendi };
 })();
 
 const Concetti = (() => {
@@ -463,7 +430,7 @@ const Concetti = (() => {
             const p = stato(memo.get(k), giorno), n = x.ids.length;
             const buco = x.ripiego ? null : !n ? 'senza_domande' : n < MIN_AFFIDABILE ? 'poche_domande' : p.stato === 'da_studiare' || p.stato === 'da_consolidare' ? 'debole'
                 : p.stato === 'non_verificato' ? 'non_verificato' : !pagine.length ? 'senza_pagine' : null;
-            return { etichetta: x.etichetta, ripiego: x.ripiego, domande: n, pagine, p, buco };
+            return { etichetta: x.etichetta, ripiego: x.ripiego, domande: n, ids: x.ids.map(d => d.id), pagine, p, buco };
         });
     }
     return { etichette, assegna, aggiorna, stato, insieme, riepilogo, voto, chiave, slug, matrice, paginaDa, NOMI, ORDINE, MARGINE, MIN_AFFIDABILE };
@@ -650,16 +617,17 @@ const FineQuiz = (() => {
             perche = 'le carte di queste domande ci sono già: fissa la correzione in un appunto.';
         }
         const mc = Math.max(1, Math.ceil(nuove.length * MIN_CARTA));
-        return { solido: cand.length === 0, mostra: cand.length > 0 && opzioni.length > 0, lacuna, candidati: cand, nuove, gia: cand.length - nuove.length,
+        return { solido: cand.length === 0 && !det.some(e => e.consultataFonte), mostra: cand.length > 0 && opzioni.length > 0, lacuna, candidati: cand, nuove, gia: cand.length - nuove.length,
             opzioni, consiglio, perche, min: { carte: mc, nota: MIN_NOTA, entrambi: mc + MIN_NOTA }, conta };
     }
-    function unisci(c, cand, impronta) {
+    function unisci(c, cand, impronta, scheda) {
         const prima = (c.origine && c.origine.domande) || [], dom = prima.concat(cand.qids.filter(q => q && !prima.includes(q)));
         const intatta = !!c.gen && c.gen === impronta(c.f + '\n' + c.r);
         const comparativa = cand.tipo === 'illusione' && c.tag !== 'illusione' && intatta && cand.f !== c.f;
-        if (dom.length === prima.length && !comparativa)
+        const origine = c.origine?.scheda || scheda;
+        if (dom.length === prima.length && !comparativa && origine === c.origine?.scheda)
             return null;
-        const out = { ...c, origine: { domande: dom.slice(-30) } };
+        const out = { ...c, origine: { ...c.origine, domande: dom.slice(-30), ...(origine ? { scheda: origine } : {}) } };
         if (cand.concetto && !c.concetto)
             out.concetto = cand.concetto;
         if (comparativa) {
@@ -698,12 +666,58 @@ const FineQuiz = (() => {
         riga.push('', '## Con parole mie', '');
         return pul(riga.join('\n'));
     }
-    return { candidati, perDomanda, proposta, unisci, automatiche, cornell, taglia, AUTO_MAX };
+    const MODELLI_NOTA = { cornell: 'Cornell', libero: 'Liberi', guidato: 'Guidati', concetti: 'Concetti', errori: 'Errori e correzioni', formule: 'Formule e passaggi' };
+    function nota(m, det) {
+        if (m === 'cornell')
+            return cornell(det);
+        const pul = (x) => x.replace(/::/g, ':').replace(/\{\{|\}\}/g, ''), cand = perDomanda(det);
+        const err = cand.filter(c => c.tipo !== 'fortunata'), es = (c) => det.find(x => una(x.q) === una(c.q));
+        const r = [];
+        if (m === 'guidato') {
+            r.push('## Domande di richiamo', '_Rispondi senza guardare, poi controlla._');
+            for (const c of cand)
+                r.push('- ' + taglia(c.q, 160).replace(/\?*\s*$/, '?'), '  La mia risposta: ');
+        }
+        else if (m === 'concetti') {
+            const per = new Map();
+            for (const e of det) {
+                const k = e.con && !e.con.ripiego ? e.con.etichetta : 'Senza concetto distinto', v = per.get(k) || { ok: 0, n: 0 };
+                v.n++;
+                if (e.ok && e.caso !== 'lucky_guess')
+                    v.ok++;
+                per.set(k, v);
+            }
+            r.push('## Concetti affrontati');
+            for (const [k, v] of per)
+                r.push('- ' + k + ': ' + v.ok + ' di ' + v.n + ' sicure' + (v.ok < v.n ? ' — da rivedere' : ''));
+        }
+        else if (m === 'errori') {
+            r.push('## Errori e correzioni');
+            if (!err.length)
+                r.push('_Nessun errore in questo quiz._');
+            for (const c of err) {
+                const e = es(c);
+                r.push('- ' + taglia(c.q, 160), '  Corretta: ' + taglia(e.giusta, 200) + (e.spieg ? '. ' + taglia(e.spieg, 240) : ''));
+            }
+        }
+        else if (m === 'formule') {
+            const f = det.flatMap(e => [e.giusta, e.spieg || '']).flatMap(s => s.split(/(?<=[.;])\s+/)).filter(s => /[=×÷√∑^]|\d\s*[\/*·]\s*\d/.test(s));
+            r.push('## Formule e passaggi');
+            if (!f.length)
+                r.push('_Nessuna formula riconosciuta nelle risposte: scrivi qui i passaggi importanti._');
+            for (const s of [...new Set(f.map(s => taglia(s, 200)))])
+                r.push('- ' + s);
+        }
+        r.push('', '## Con parole mie', '');
+        return pul(r.join('\n'));
+    }
+    return { candidati, perDomanda, proposta, unisci, automatiche, cornell, nota, MODELLI_NOTA, taglia, AUTO_MAX };
 })();
 
 const FineQuizUI = (() => {
-    function pref() {
-        const p = StudiaOra.prefGlobali();
+    function pref(tentativo) {
+        const sessione = tentativo && Stato.tutti('sessioneora').find(s => s.voci.some(v => v.quizSessione === tentativo));
+        const p = sessione && sessione.pref || StudiaOra.prefGlobali();
         return { carte: p.carte, appunti: p.appunti, suggerisci: imp().suggerisciAppunti !== false, carteAuto: StudiaOra.carteAuto() };
     }
     const mazzoDi = (id) => Carte.mazzoErrori(id);
@@ -727,7 +741,7 @@ const FineQuizUI = (() => {
     function padronanza(id, det, nEt = 0) {
         const giorno = ymd(new Date()), per = new Map();
         for (const e of det) {
-            if (!e.con)
+            if (!e.con || e.consultataFonte)
                 continue;
             const g = per.get(e.con.chiave) || { con: e.con, es: [] };
             g.es.push({ ok: e.ok, caso: e.caso });
@@ -756,7 +770,7 @@ const FineQuizUI = (() => {
             const x = cartaDi(idM, c.q, c);
             if (!x)
                 continue;
-            const nuova = FineQuiz.unisci(x, c, Carte.hash);
+            const nuova = FineQuiz.unisci(x, c, Carte.hash, id);
             if (!nuova)
                 continue;
             prima.push(JSON.parse(JSON.stringify(x)));
@@ -776,12 +790,12 @@ const FineQuizUI = (() => {
         return h('p.tenue.piccolo.qz-concetti', null, '🧩 Concetti verificati (' + veri.length + '): ' + ord.filter(s => n.get(s)).map(s => n.get(s) + ' ' + Concetti.NOMI[s]).join(' · ')
             + (senza ? ' · ' + senza + (senza === 1 ? ' domanda senza concetto distinto' : ' domande senza concetto distinto') : ''));
     }
-    function apriNota(id, r) {
-        const t = trovaScheda(id), giorno = ymd(new Date()), idA = 'ap-q-' + Carte.hash(id + '|' + giorno);
+    function apriNota(id, r, m = 'cornell') {
+        const t = trovaScheda(id), giorno = ymd(new Date()), idA = 'ap-q-' + Carte.hash(id + '|' + giorno + (m === 'cornell' ? '' : '|' + m));
         let a = Stato.prendi(idA);
         if (!a || a.deleted) {
-            a = Appunti.nuovo({ id: idA, titolo: 'Dopo il quiz · ' + (t ? Studio.etichetta(t.k) + ' ' + t.micro + ' · ' + t.s.titolo : 'quiz'), testo: FineQuiz.cornell(dettagliDi(r, id)),
-                origine: { tipo: 'quiz', scheda: id, concetti: [...new Set(dettagliDi(r, id).filter(e => e.con && !e.con.ripiego && (!e.ok || e.caso === 'lucky_guess')).map(e => e.con.etichetta))] }, ...(t ? { sub: t.k, micro: t.micro, subMano: 1 } : {}) });
+            a = Appunti.nuovo({ id: idA, titolo: 'Dopo il quiz' + (m === 'cornell' ? '' : ' (' + FineQuiz.MODELLI_NOTA[m] + ')') + ' · ' + (t ? Studio.etichetta(t.k) + ' ' + t.micro + ' · ' + t.s.titolo : 'quiz'), testo: FineQuiz.nota(m, dettagliDi(r, id)),
+                origine: { tipo: 'quiz', scheda: id, ...(m === 'cornell' ? {} : { modello: m }), concetti: [...new Set(dettagliDi(r, id).filter(e => e.con && !e.con.ripiego && (!e.ok || e.caso === 'lucky_guess')).map(e => e.con.etichetta))] }, ...(t ? { sub: t.k, micro: t.micro, subMano: 1 } : {}) });
             Appunti.salva(a);
             a = Stato.prendi(idA) || a;
         }
@@ -805,7 +819,8 @@ const FineQuizUI = (() => {
         if (s === 'carte' || s === 'entrambi')
             n = crea(id, p.nuove).length;
         svuota(el);
-        el.append(h('div', null, h('b', null, '✓ ' + (n ? n + (n === 1 ? ' carta creata' : ' carte create') : s === 'nota' ? 'Blocco note pronto' : 'Carte già presenti'))), h('div.bottoni', null, s !== 'nota' ? h('button.btn', { type: 'button', onclick: () => avviaCarteDi(id) }, '🃏 Ripassale ora') : null, s !== 'carte' ? h('button.btn' + (s === 'nota' ? '' : '.neutro'), { type: 'button', onclick: () => apriNota(id, r) }, '📝 Apri il blocco note') : null));
+        el.append(h('div', null, h('b', null, '✓ ' + (n ? n + (n === 1 ? ' carta creata' : ' carte create') : s === 'nota' ? 'Blocco note pronto' : 'Carte già presenti'))), h('div.bottoni', null, s !== 'nota' ? h('button.btn', { type: 'button', onclick: () => avviaCarteDi(id) }, '🃏 Ripassale ora') : null, s !== 'carte' ? h('button.btn' + (s === 'nota' ? '' : '.neutro'), { type: 'button', onclick: () => apriNota(id, r) }, '📝 Apri il blocco note') : null), h('p.piccolo.finequiz-modelli', null, 'Altri appunti: ', Object.keys(FineQuiz.MODELLI_NOTA).filter(m => m !== 'cornell')
+            .map(m => h('button.chip', { type: 'button', 'data-modello': m, onclick: () => apriNota(id, r, m) }, FineQuiz.MODELLI_NOTA[m]))));
         if (s !== 'carte')
             apriNota(id, r);
     }
@@ -820,8 +835,28 @@ const FineQuizUI = (() => {
         if (riga)
             el.after(riga);
     }
-    function dopo(id, r, aggiungiAnnulla) {
-        const pr = pref(), det = dettagliDi(r, id), p = FineQuiz.proposta(det, r.pct, pr, esiste(id));
+    function dopo(id, r, aggiungiAnnulla, soloDati = false) {
+        if (r.tentativo) {
+            const chiave = 'qfine-' + r.tentativo + '-' + id;
+            if (Stato.prendi(chiave))
+                return;
+            const senza = { ...r, tentativo: undefined };
+            const scrittura = Stato.atomico(() => {
+                if (r.completo && !r.errori)
+                    for (const s of Stato.tutti('sessioneora')) {
+                        if (!s.voci.some(v => v.quizSessione === r.tentativo && !v.esclusa && (!v.fatto || v.esitoQuiz === r.tentativo)))
+                            continue;
+                        Stato.salva(SessioneStudio.completaQuiz(s, r.tentativo, true, Date.now()), true);
+                        aggiungiAnnulla(() => { const adesso = Stato.prendi(s.id); if (adesso?.voci.some(v => v.esitoQuiz === r.tentativo))
+                            Stato.salva(SessioneStudio.annullaQuiz(adesso, r.tentativo), true); });
+                    }
+                dopo(id, senza, aggiungiAnnulla, soloDati);
+                Stato.salva({ id: chiave, type: 'quizesito', updatedAt: 0 }, true);
+            });
+            aggiungiAnnulla(() => Stato.elimina(chiave));
+            return scrittura;
+        }
+        const pr = pref(r.tentativo), det = dettagliDi(r, id), p = FineQuiz.proposta(det, r.pct, pr, esiste(id));
         let stati = [];
         if (r.dettagli && !r.errori) {
             const pd = padronanza(id, det, Concetti.etichette(r.focus || '').length);
@@ -835,14 +870,18 @@ const FineQuizUI = (() => {
             if (ids.length) {
                 aggiungiAnnulla(() => { for (const x of ids)
                     Stato.elimina(x); });
-                const t = Array.from(document.querySelectorAll('#avvisi .avviso')).reverse().find(x => /^✅ Salvato .*tocca per annullare$/.test(x.dataset.testo || ''));
+                const t = soloDati ? null : Array.from(document.querySelectorAll('#avvisi .avviso')).reverse().find(x => /^✅ Salvato .*tocca per annullare$/.test(x.dataset.testo || ''));
                 if (t)
                     t.insertBefore(h('span', null, ' · 🃏 ' + ids.length + (ids.length === 1 ? ' carta creata' : ' carte create')), t.firstChild ? t.firstChild.nextSibling : null);
             }
         }
+        if (soloDati)
+            return;
         const box = r.dettagli && !r.misto ? document.querySelector('.qz-carta') : null;
         if (!box || box.querySelector('.finequiz'))
             return;
+        if (det.some(e => e.consultataFonte) && !box.querySelector('.qz-consultazione'))
+            inserisci(box, h('p.qz-consultazione', null, 'Con consultazione del libro: ' + det.filter(e => e.consultataFonte).length + ' risposte. Riprovaci senza consultarlo per verificare la padronanza autonoma.'));
         const riga = rigaConcetti(stati, det.filter(e => e.con && e.con.ripiego).length);
         if (p.solido) {
             solido(id, box, riga);
@@ -892,7 +931,9 @@ const IndicePagine = (() => {
     const parole = (s) => n2(apici(s).replace(/[Δ∆δαβγλμµπρσωΩθενηφτ]/g, ' ')).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !STOP.has(w)).concat(simboli(forma(s)));
     const rad = (l, w) => w.charAt(0) === '§' ? w : l.radice(w);
     const RE_ESERCIZIO = /\b(esempio|esercizio|esercizi|problema|problemi|esercitazione|soluzione)\b/i;
+    const RE_RACCOLTA = /^\s*(?:\d+(?:\.\d+)*[.)]?\s+)?(?:esercizi|problemi|esercitazione|soluzioni)\b/i;
     const RE_FORMULA = /\d+(?:[.,]\d+)?\s*(?:[=×x·*/+−-]\s*\d|(?:m|s|kg|mol|j|n|pa|k|l|g|v|a|w)\b)/i;
+    const RE_INDICE_ANALITICO = /^\s*(?:(?:[a-z]+[- ]?)?\d+\s+)?indice\s+(?:analitico|dei nomi|delle materie)(?:[ \t]{2,}|\r?\n|\s*$)/i;
     function titoliDa(testo) {
         return testo.split('\n').map(r => r.trim()).filter(r => r.length >= 4 && r.length <= 80 && !/[.;,:]$/.test(r)
             && (/^(\d+(\.\d+)*|capitolo|cap\.|paragrafo|unit[aà])\s/i.test(r) || (/^[A-ZÀ-Ù]/.test(r) && r.split(/\s+/).length <= 8)));
@@ -912,7 +953,8 @@ const IndicePagine = (() => {
                 for (const w of parole(t))
                     titoli.add(rad(lingua, w));
             const len = Array.from(tf.values()).reduce((a, b) => a + b, 0);
-            const pi = { n: p.n, tf, len, titoli, testo: p.testo, esercizio: RE_ESERCIZIO.test(p.testo) || RE_FORMULA.test(p.testo) };
+            const pi = { n: p.n, tf, len, titoli, testo: p.testo, esercizio: RE_ESERCIZIO.test(p.testo) || RE_FORMULA.test(p.testo),
+                indiceAnalitico: RE_INDICE_ANALITICO.test(p.testo) };
             if (prima !== undefined)
                 pi.dup = prima;
             else {
@@ -975,7 +1017,7 @@ const IndicePagine = (() => {
         const ver = new Set(o.verificate || []), inc = new Set(o.incluse || []), esc = new Set(o.escluse || []), iv = o.intervallo;
         const dentro = (n) => !!iv && n >= iv[0] && n <= iv[1];
         const calc = ind.pagine.filter(p => p.dup === undefined).map(p => ({ p, ...bm25(ind, p, q) }));
-        const tau = o.tau != null ? o.tau : soglia(calc.map(x => x.s));
+        const tau = o.tau != null ? o.tau : soglia(calc.filter(x => !x.p.indiceAnalitico).map(x => x.s));
         const incertezze = [];
         if (!radiciTermini.length)
             incertezze.push('nessun termine utile nella richiesta');
@@ -990,6 +1032,11 @@ const IndicePagine = (() => {
             const manuale = inc.has(x.p.n);
             if (esc.has(x.p.n))
                 continue;
+            if (x.p.indiceAnalitico && !manuale && !ver.has(x.p.n)) {
+                if (x.occ)
+                    riscontri.push(riscontro(x, 'richiamo', 0, dentro, ver, 'voce dell’indice analitico', dup.get(x.p.n)));
+                continue;
+            }
             if (!x.occ && !manuale) {
                 if (dentro(x.p.n))
                     riscontri.push(riscontro(x, 'fuori_programma', tau, dentro, ver, 'nell\'intervallo ma senza i termini del microstep (da controllare, non cancellata)'));
@@ -1004,7 +1051,7 @@ const IndicePagine = (() => {
         const fortiDi = () => new Set(riscontri.filter(r => r.classe === 'trattazione' || r.classe === 'applicazione').map(r => r.n));
         for (let giro = 0; giro < VICINI; giro++) {
             const f = fortiDi();
-            riscontri = riscontri.map(r => (r.classe === 'presenza' || (r.classe === 'richiamo' && !iv)) && (f.has(r.n - 1) || f.has(r.n + 1))
+            riscontri = riscontri.map(r => (r.classe === 'presenza' || (r.classe === 'richiamo' && !iv && !ind.per.get(r.n)?.indiceAnalitico)) && (f.has(r.n - 1) || f.has(r.n + 1))
                 ? { ...r, classe: (ind.per.get(r.n).esercizio ? 'applicazione' : 'trattazione'), motivo: r.motivo + '; accanto a una trattazione' } : r);
         }
         const forti = riscontri.filter(r => r.classe === 'trattazione' || r.classe === 'applicazione').map(r => r.n).sort((a, b) => a - b);
@@ -1033,6 +1080,8 @@ const IndicePagine = (() => {
                 segnali: { intervallo: inIv(x.p.n), bm25: t > 0 && x.s >= t, verificata: v.has(x.p.n) }, estratto: estratto(x.p.testo, radiciTermini), motivo };
             if (duplicati && duplicati.length)
                 r.duplicati = duplicati;
+            if (!inc.has(r.n) && !v.has(r.n) && RE_RACCOLTA.test(x.p.testo))
+                r.raccoltaEsercizi = true;
             return r;
         }
     }
@@ -1044,9 +1093,10 @@ const MotoreStudio = (() => {
     const CONSOLIDA = [1, 2, 4, 6], FINALE = 5, PAUSA = 5, BLOCCO = 25, MIN_PASSO = 10;
     const tra = (x, a, b) => Math.max(a, Math.min(b, x));
     function obiettivo(o, minuti) { return o !== 'auto' ? o : minuti < 15 ? 'breve' : 'ordinaria'; }
-    const attivo = (m, p) => { const k = PREF[m]; return !k || p[k] !== false; };
-    function ordina(c) {
-        return c.slice().sort((a, b) => a.livello - b.livello || b.ind - a.ind || a.min - b.min || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const attivo = (m, p) => { const k = PREF[m]; return k ? p[k] !== false : !p.solo; };
+    function ordina(c, precedenza) {
+        const peso = (x) => Number(PREF[x.metodo] === precedenza);
+        return c.slice().sort((a, b) => a.livello - b.livello || b.ind - a.ind || peso(b) - peso(a) || a.min - b.min || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     }
     function fattori(oss) {
         const f = {};
@@ -1073,12 +1123,12 @@ const MotoreStudio = (() => {
         return out;
     }
     function componi(o, minuti, pref, cand, fatt = {}) {
-        const ob = obiettivo(o, minuti), finale = minuti >= 15 ? FINALE : 0;
+        const ob = obiettivo(o, minuti), finale = minuti >= 15 && !pref.solo ? FINALE : 0;
         const pause = minuti >= 50 ? PAUSA * Math.floor((minuti - finale) / 30) : 0;
-        const budget = finale ? Math.max(0, minuti - Math.max(finale + pause, Math.ceil(minuti * 0.1))) : Math.floor(minuti * 0.9);
+        const budget = Math.max(0, minuti - Math.max(finale + pause, Math.ceil(minuti * 0.1)));
         const esclusi = [], dentro = [], visti = new Set();
         let resto = budget, tettoStep = Math.max(MIN_PASSO, Math.round(minuti * 0.4)), nAp = 0;
-        for (const c0 of ordina(cand)) {
+        for (const c0 of ordina(cand, pref.precedenza)) {
             if (visti.has(c0.id))
                 continue;
             visti.add(c0.id);
@@ -1117,7 +1167,7 @@ const MotoreStudio = (() => {
         const voci = [];
         let acc = 0;
         varia(dentro).forEach((c, i, a) => {
-            voci.push({ ...c.voce, min: c.min, metodo: c.metodo, livello: c.livello, motivo: c.motivo });
+            voci.push({ ...c.voce, scelta: c.id, min: c.min, metodo: c.metodo, livello: c.livello, motivo: c.motivo });
             acc += c.min;
             if (acc >= BLOCCO && i < a.length - 1 && minuti >= 50) {
                 voci.push({ tipo: 'pausa', titolo: '☕ Pausa', sotto: 'Alzati, bevi, niente social: il cervello consolida', min: PAUSA });
@@ -1170,11 +1220,20 @@ const PadronanzaUI = (() => {
         }
         const righe = Concetti.matrice(t.s.id, t.s.titolo, b.focus || '', b.domande.map(d => ({ id: d.id, q: d.q, giusta: d.t === 'mcq' && d.o ? d.o[0] : String(d.show || ''),
             spieg: Array.isArray(d.e) ? d.e.join(' ') : String(d.e || ''), concetto: d.concetto, cit: d.cit })), Stato.tutti('memoria'), giorno, Locale);
+        const rif = (x) => b.domande.find(d => x.ids.includes(d.id) && d.sourceRef)?.sourceRef;
+        async function pagina(r) {
+            try {
+                await apriPaginaCitata(t.pk, t.m, t.micro, t.s, r);
+            }
+            catch (e) {
+                avviso(e instanceof Error ? e.message : String(e));
+            }
+        }
         const buchi = righe.filter(x => x.buco && x.buco !== 'senza_pagine').length, ai = !t.pk.proprio && !Dominio.senzaAI();
         stato.textContent = buchi ? '⚠️ ' + buchi + (buchi === 1 ? ' concetto da sistemare' : ' concetti da sistemare') + ' su ' + righe.filter(x => !x.ripiego).length : '✔ Ogni concetto ha domande sufficienti ed è verificato';
         const azione = (x) => h('span.chips', null, (x.buco === 'senza_domande' || x.buco === 'poche_domande') && ai ? h('button.btn.neutro', { 'aria-label': 'Domande AI per ' + x.etichetta, onclick: () => AIGen.avvia(t.pk, t.m, t.micro, t.s) }, '🤖 Domande AI') : null, x.domande && x.buco !== 'senza_pagine' && x.p.stato !== 'consolidato' ? h('button.btn.neutro', { 'aria-label': 'Verifica ' + x.etichetta, onclick: () => void VerificaConcetti.avvia(t.s.id, [x.etichetta]) }, '🧩 Verifica') : null);
         ul.replaceWith(h('ul.pad-concetti.pad-matrice', { 'aria-label': 'Matrice dei concetti di ' + t.s.titolo }, righe.map(x => h('li', null, h('span', { style: { color: x.p.stato === 'non_verificato' ? 'var(--tenue)' : COL[x.p.stato] }, 'aria-hidden': 'true' }, ICO[x.p.stato] + ' '), h(x.ripiego ? 'span.tenue' : 'strong', null, x.etichetta), h('div.tenue.piccolo', null, 'Pagine: ' + (x.pagine.length ? x.pagine.join(' · ') : 'nessuna') + ' · Domande: ' + x.domande
-            + ' · ' + Concetti.NOMI[x.p.stato] + (x.p.stato !== 'non_verificato' ? ' (' + x.p.motivo + ')' : '')), x.buco ? h('div.riga-tra.piccolo', null, h('span', null, '⚠️ ' + BUCO[x.buco]), azione(x)) : null))));
+            + ' · ' + Concetti.NOMI[x.p.stato] + (x.p.stato !== 'non_verificato' ? ' (' + x.p.motivo + ')' : '')), ((r) => r ? h('button.btn-testo', { type: 'button', 'aria-label': 'Apri la pagina del libro per ' + x.etichetta, onclick: () => void pagina(r) }, '📖 Apri pagina ' + r.pagina) : null)(rif(x)), x.buco ? h('div.riga-tra.piccolo', null, h('span', null, '⚠️ ' + BUCO[x.buco]), azione(x)) : null))));
     }
     function riempi(el) {
         const g = ymd(new Date()), righe = Concetti.riepilogo(Stato.tutti('memoria'), g);
@@ -1219,10 +1278,156 @@ const PadronanzaUI = (() => {
     return { riempi };
 })();
 
+const SessioneStudio = (() => {
+    const copia = (s) => JSON.parse(JSON.stringify(s));
+    const chiave = (v) => v.scelta || v.tipo + ':' + (v.id || v.k || v.titolo);
+    function ferma(s, ora, solo) {
+        s.voci.forEach((v, i) => {
+            if (v.avviata !== undefined && (solo === undefined || solo === i)) {
+                v.sec = Math.min((v.sec || 0) + Math.max(0, Math.round((ora - v.avviata) / 1000)), (v.minPrevisti || v.min) * 180);
+                delete v.avviata;
+            }
+        });
+    }
+    function inizia(s, i, ora) {
+        const c = copia(s), v = c.voci[i];
+        if (!v || v.fatto || v.esclusa || c.chiusa)
+            return c;
+        if (c.attiva === i && v.avviata !== undefined && c.pausaDal === undefined)
+            return c;
+        ferma(c, ora);
+        c.attiva = i;
+        delete c.pausaDal;
+        v.avviata = ora;
+        return c;
+    }
+    function pausa(s, ora) {
+        const c = copia(s);
+        if (c.chiusa || c.pausaDal !== undefined)
+            return c;
+        ferma(c, ora);
+        c.pausaDal = ora;
+        return c;
+    }
+    function riprendi(s, ora) {
+        const c = copia(s);
+        if (c.chiusa)
+            return c;
+        if (c.attiva !== undefined)
+            return inizia(c, c.attiva, ora);
+        delete c.pausaDal;
+        return c;
+    }
+    function fatto(s, i, ora) {
+        const c = copia(s), v = c.voci[i];
+        if (!v || v.esclusa || c.chiusa)
+            return c;
+        ferma(c, ora, i);
+        v.fatto = !v.fatto;
+        delete v.esitoQuiz;
+        if (c.attiva === i)
+            delete c.attiva;
+        return c;
+    }
+    function escludi(s, i, motivo, ora) {
+        if (!motivo.trim())
+            throw Error('Indica perché escludi l’attività.');
+        const c = copia(s), v = c.voci[i];
+        if (!v || v.fatto || c.chiusa || v.esclusa === motivo.trim())
+            return c;
+        ferma(c, ora, i);
+        v.esclusa = motivo.trim();
+        if (c.attiva === i)
+            delete c.attiva;
+        c.esclusi = [...c.esclusi || [], { titolo: v.titolo, perche: v.esclusa }];
+        return c;
+    }
+    function riduci(s, minuti, candidati, ora, fattori = {}) {
+        if (s.chiusa)
+            return copia(s);
+        if (!Number.isInteger(minuti) || minuti < 0 || minuti > s.minuti)
+            throw Error('Scegli un tempo rimanente entro la durata della sessione.');
+        const c = pausa(s, ora), tutte = [...c.differite || [], ...c.voci], fisse = c.voci.filter(v => v.fatto || v.esclusa);
+        const fatte = new Set(fisse.map(chiave)), precedenti = new Map(tutte.map(v => [chiave(v), v]));
+        const pool = candidati.filter(x => !fatte.has(x.id) && !fatte.has(chiave(x.voce))).map(x => {
+            const prec = precedenti.get(x.id) || precedenti.get(chiave(x.voce));
+            const min = Math.max(1, Math.round(x.min * (fattori[x.metodo] || 1)) - Math.floor((prec?.sec || 0) / 60));
+            return { ...x, min };
+        });
+        const p = MotoreStudio.componi(c.obiettivo, minuti, c.pref || { quiz: true, carte: true, appunti: true }, pool);
+        const nuove = p.voci.filter(v => !fatte.has(chiave(v))).map(v => {
+            const prec = precedenti.get(chiave(v));
+            return { ...prec, ...v, budgetVoce: v.min, secondiIniziali: prec?.sec || 0, ...(prec?.sec ? { sec: prec.sec, minPrevisti: prec.minPrevisti || prec.min } : {}) };
+        });
+        const scelte = new Set([...fisse, ...nuove].map(chiave));
+        c.differite = [...precedenti.values()].filter(v => !scelte.has(chiave(v)) && v.tipo !== 'pausa' && v.tipo !== 'richiamo');
+        c.voci = [...fisse, ...nuove];
+        c.minutiRimanenti = minuti;
+        c.esclusi = [...fisse.filter(v => v.esclusa).map(v => ({ titolo: v.titolo, perche: v.esclusa })), ...p.esclusi];
+        delete c.attiva;
+        return c;
+    }
+    function alternative(s, i, candidati, ora) {
+        const c = ora === undefined ? copia(s) : pausa(s, ora), v = c.voci[i];
+        if (c.chiusa || !v || v.fatto || v.esclusa || v.tipo === 'pausa' || v.tipo === 'richiamo')
+            return [];
+        const resto = budget(v), dentro = new Set(c.voci.map(chiave));
+        const pool = candidati.map(x => {
+            const prec = c.differite?.find(v => chiave(v) === x.id || chiave(v) === chiave(x.voce)), tot = x.minTotale ?? x.min;
+            return { ...x, minTotale: tot, min: Math.max(1, tot - Math.floor((prec?.sec || 0) / 60)), voce: { ...prec, ...x.voce, minPrevisti: tot } };
+        });
+        return MotoreStudio.ordina(pool.filter(x => x.min <= resto && !dentro.has(x.id) && !dentro.has(chiave(x.voce)) && MotoreStudio.attivo(x.metodo, c.pref || { quiz: true, carte: true, appunti: true })), c.pref?.precedenza);
+    }
+    function budget(v) { return Math.max(0, (v.budgetVoce ?? v.minPrevisti ?? v.min) - Math.floor(Math.max(0, (v.sec || 0) - (v.secondiIniziali || 0)) / 60)); }
+    function sostituisci(s, i, scelta, ora) {
+        if (s.chiusa)
+            return copia(s);
+        const c = pausa(s, ora), v = c.voci[i];
+        const alternativa = alternative(c, i, [scelta])[0];
+        if (!alternativa)
+            throw Error('L’alternativa non entra nel tempo residuo o è già nella sessione.');
+        c.differite = [...(c.differite || []).filter(v => chiave(v) !== alternativa.id && chiave(v) !== chiave(alternativa.voce) && chiave(v) !== chiave(c.voci[i])), v];
+        c.voci[i] = { ...alternativa.voce, scelta: alternativa.id, metodo: alternativa.metodo, livello: alternativa.livello, min: alternativa.min,
+            budgetVoce: budget(v), secondiIniziali: alternativa.voce.sec || 0, motivo: 'Scelta da te · ' + alternativa.motivo };
+        c.esclusi = [...c.esclusi || [], { titolo: v.titolo, perche: 'sostituita con ' + scelta.voce.titolo }];
+        if (c.attiva === i)
+            delete c.attiva;
+        return c;
+    }
+    function chiudi(s, ora) { const c = copia(s); if (!c.chiusa) {
+        ferma(c, ora);
+        c.chiusa = ora;
+        delete c.attiva;
+    } return c; }
+    function completaQuiz(s, tentativo, completo, ora) {
+        const c = copia(s);
+        if (!completo)
+            return c;
+        c.voci.forEach((v, i) => { if (v.quizSessione === tentativo && !v.fatto && !v.esclusa) {
+            ferma(c, Math.min(ora, c.chiusa || ora), i);
+            v.fatto = true;
+            v.esitoQuiz = tentativo;
+            if (c.attiva === i)
+                delete c.attiva;
+        } });
+        return c;
+    }
+    function annullaQuiz(s, tentativo) { const c = copia(s); for (const v of c.voci)
+        if (v.esitoQuiz === tentativo) {
+            v.fatto = false;
+            delete v.esitoQuiz;
+        } return c; }
+    return { chiave, inizia, pausa, riprendi, fatto, escludi, riduci, alternative, sostituisci, chiudi, completaQuiz, annullaQuiz };
+})();
+
 const StudiaOra = (() => {
     const MIN = 10, VECCHIA = 'imc-studia-ora';
     const g8 = (d) => ymd(d);
-    function prefGlobali() { const m = (imp() || {}).metodi; return { quiz: !m || m.quiz !== false, carte: !m || m.carte !== false, appunti: !m || m.appunti !== false }; }
+    function prefGlobali() {
+        const m = (imp() || {}).metodi;
+        return { quiz: m?.quiz !== false, carte: m?.carte !== false, appunti: m?.appunti !== false,
+            ...(m?.precedenza ? { precedenza: m.precedenza } : {}) };
+    }
     function carteAuto() { const i = (imp() || {}); return i.carteAuto || (i.carteDaErrori === false ? 'mai' : 'proponi'); }
     function metodoCoda(s) { return s === 'carte' ? 'carte' : s === 'appunti' ? 'appunto' : s === 'piano' ? 'richiamo' : 'quiz'; }
     function motivoCoda(e) {
@@ -1245,7 +1450,18 @@ const StudiaOra = (() => {
             out.push({ id: e.voce.id && e.sorgente !== 'concetti' ? 'scheda:' + e.voce.id : e.id, livello: ill ? 1 : 2, ind: e.priorita, metodo: metodoCoda(e.sorgente), min: e.voce.min, voce: e.voce,
                 motivo: ill ? 'eri certo ma era sbagliato' : motivoCoda(e), gruppo: e.sorgente === 'step' ? 'step' : e.sorgente === 'appunti' ? 'appunti' : undefined });
         }
-        const vg = Studio.vociDelGiorno(giorno).filter(x => !x.v.speciale && x.p.modo !== 'raffinamento' && !x.v.isRipassoFSRS);
+        const vg = [];
+        for (const p of [...Studio.pianiAttivi(), ...Studio.pianiVirtuali()])
+            for (const gp of p.giorni)
+                for (const v of gp.voci) {
+                    const d = Studio.dataVoce(v, gp, p.id);
+                    if (d <= g && !v.speciale && p.modo !== 'raffinamento' && !v.isRipassoFSRS && !Studio.stepFatto(v.k, p))
+                        vg.push({ v, g: gp, p, spostata: d !== gp.data });
+                }
+        vg.sort((a, b) => {
+            const da = Studio.dataVoce(a.v, a.g, a.p.id), db = Studio.dataVoce(b.v, b.g, b.p.id);
+            return Number(db === g) - Number(da === g) || da.localeCompare(db);
+        });
         const dip = new Map();
         for (const x of vg) {
             const u = (x.p.unita || []).find(z => z.uid === x.v.uid);
@@ -1274,11 +1490,12 @@ const StudiaOra = (() => {
             const t = Studio.trovaSotto(x.v.k);
             if (!t)
                 continue;
+            const data = Studio.dataVoce(x.v, x.g, x.p.id), motivo = data < g ? 'arretrato dal ' + data : 'previsto oggi dal piano';
             if (Freddo.possibile(x.v.k) && !Freddo.rec(x.v.k))
-                out.push({ id: 'freddo:' + x.v.k, livello: 5, ind: ord--, metodo: 'diagnostico', min: MIN, motivo: 'previsto oggi dal piano · prima di leggere',
+                out.push({ id: 'freddo:' + x.v.k, livello: 5, ind: ord--, metodo: 'diagnostico', min: MIN, motivo: motivo + ' · prima di leggere',
                     voce: { tipo: 'freddo', titolo: '🧊 Prova a freddo ' + Studio.etichetta(x.v.k), sotto: 'Prima di leggere: d\'istinto, non conta', min: MIN, k: x.v.k } });
             for (const s of Studio.schedeDi(t.sub).filter(z => z.tipo === 'P' && !Studio.fatta(z.id)))
-                out.push({ id: 'scheda:' + s.id, livello: 5, ind: ord--, metodo: 'fonte', min: MIN, motivo: 'previsto oggi dal piano',
+                out.push({ id: 'scheda:' + s.id, livello: 5, ind: ord--, metodo: 'fonte', min: MIN, motivo,
                     voce: { tipo: 'scheda', titolo: '📖 ' + Studio.etichetta(x.v.k) + ' · scheda ' + s.k + '/' + s.n, sotto: s.titolo + ' · pp. ' + Studio.intervalli(Studio.pagineSet(s.pagine)), min: MIN, k: x.v.k, id: s.id } });
         }
         for (const m of Stato.tutti('memoria')) {
@@ -1334,12 +1551,17 @@ const StudiaOra = (() => {
         const out = [];
         for (const s of Stato.tutti('sessioneora').filter(x => x.chiusa).sort((a, b) => a.inizio - b.inizio).slice(-30))
             for (const v of s.voci)
-                if (v.metodo && v.sec)
-                    out.push({ metodo: v.metodo, min: v.min, sec: v.sec });
+                if (v.metodo && v.sec && v.fatto && !v.esclusa)
+                    out.push({ metodo: v.metodo, min: v.minPrevisti || v.min, sec: v.sec });
         return out;
     }
-    function proposta(minuti, giorno = oggi(), o = 'auto', pref = prefGlobali()) {
-        return MotoreStudio.componi(o, minuti, pref, istantanea(giorno), MotoreStudio.fattori(osservazioni()));
+    const fattori = () => MotoreStudio.fattori(osservazioni());
+    function perAmbito(giorno, ambito) {
+        const candidati = istantanea(giorno);
+        return ambito ? SessioneStudioUI.filtraAmbito(candidati, ambito, g8(giorno)) : candidati;
+    }
+    function proposta(minuti, giorno = oggi(), o = 'auto', pref = prefGlobali(), ambito) {
+        return MotoreStudio.componi(o, minuti, pref, perAmbito(giorno, ambito), fattori());
     }
     function componi(minuti, giorno = oggi(), o = 'auto', pref = prefGlobali()) { return proposta(minuti, giorno, o, pref).voci; }
     function migra() {
@@ -1355,37 +1577,101 @@ const StudiaOra = (() => {
             Stato.salva({ id: 'sor-' + v.inizio, type: 'sessioneora', updatedAt: Date.now(), inizio: v.inizio, minuti: v.minuti, obiettivo: 'auto', voci: v.voci });
     }
     function leggi() { migra(); return sessioneAperta() || null; }
-    function avvia(minuti, o = 'auto', pref = prefGlobali()) {
-        const p = proposta(minuti, oggi(), o, pref), t = Date.now();
-        const s = { id: 'sor-' + t, type: 'sessioneora', updatedAt: t, inizio: t, minuti, obiettivo: p.obiettivo, voci: p.voci, esclusi: p.esclusi.slice(0, 20), pref };
+    function avvia(minuti, o = 'auto', pref = prefGlobali(), ambito) {
+        const p = proposta(minuti, oggi(), o, pref, ambito), t = Date.now();
+        const s = { id: 'sor-' + t, type: 'sessioneora', updatedAt: t, inizio: t, minuti, obiettivo: p.obiettivo, voci: p.voci, esclusi: p.esclusi.slice(0, 20), pref, ambito };
         Stato.salva(s);
         const prima = s.voci.find(v => v.k);
-        Timer.avvia({ m: prima && prima.k ? materiaDi(prima.k) : undefined, k: prima && prima.k, titolo: 'Studia ora · ' + minuti + ' min', durata: minuti });
+        Timer.avvia({ m: prima && prima.k ? materiaDi(prima.k) : undefined, k: prima && prima.k, titolo: 'Studia ora · ' + minuti + ' min', durata: minuti, sessioneOra: s.id });
         return s;
     }
-    function cambia(f) { const s = sessioneAperta(); if (!s)
-        return; const c = JSON.parse(JSON.stringify(s)); f(c); c.updatedAt = Date.now(); Stato.salva(c); }
-    function segnaFatto(i) {
-        cambia(s => { const v = s.voci[i]; if (!v)
-            return; v.fatto = !v.fatto; if (v.fatto && v.avviata)
-            v.sec = Math.min(Math.round((Date.now() - v.avviata) / 1000), v.min * 180); });
+    let pendente, revisione = 0;
+    const account = () => localStorage.getItem('imc-email') || '';
+    function cambia(f) {
+        const s = sessioneAperta();
+        if (!s)
+            return Promise.resolve();
+        const c = f(s);
+        if (JSON.stringify(c) === JSON.stringify(s))
+            return Promise.resolve();
+        const n = ++revisione, acc = account();
+        return Stato.atomico(() => { Stato.salva(c, true); }).then(() => { if (n === revisione)
+            pendente = undefined; }, e => { if (n === revisione) {
+            pendente = { id: c.id, account: acc };
+            Stato.notifica();
+        } throw e; });
     }
-    function inizia(i) { cambia(s => { const v = s.voci[i]; if (v && !v.fatto && !v.avviata)
-        v.avviata = Date.now(); }); }
-    function chiudi() { cambia(s => { s.chiusa = Date.now(); }); }
-    return { componi, proposta, istantanea, avvia, leggi, segnaFatto, inizia, chiudi, prefGlobali, carteAuto };
+    function riprova() {
+        if (!pendente)
+            return Promise.resolve();
+        if (pendente.account !== account())
+            return Promise.reject(Error('Account cambiato: riapri la sessione.'));
+        const r = Stato.prendi(pendente.id);
+        if (!r)
+            return Promise.reject(Error('Sessione non disponibile.'));
+        const n = ++revisione;
+        return Stato.atomico(() => { Stato.salva({ ...r }, true); }).then(() => { if (n === revisione)
+            pendente = undefined; });
+    }
+    const candidati = () => { const f = fattori(); return perAmbito(oggi(), leggi()?.ambito).map(c => ({ ...c, min: Math.max(1, Math.round(c.min * (f[c.metodo] || 1))) })); };
+    const segnaFatto = (i) => cambia(s => SessioneStudio.fatto(s, i, Date.now()));
+    function inizia(i) { const s = leggi(); if (s) {
+        if (!Timer.attivo())
+            Timer.avvia({ titolo: 'Studia ora', sessioneOra: s.id, durata: Math.min(Timer.durate().studio, s.voci.filter(v => !v.fatto && !v.esclusa && v.tipo !== 'pausa').reduce((n, v) => n + v.min, 0) || 1) });
+        Timer.impostaPausa(false, s.id);
+    } return cambia(s => SessioneStudio.inizia(s, i, Date.now())); }
+    function pausa() { const s = leggi(); if (s)
+        Timer.impostaPausa(true, s.id); return cambia(s => SessioneStudio.pausa(s, Date.now())); }
+    function riprendi() { const s = leggi(); if (s) {
+        if (!Timer.attivo())
+            Timer.avvia({ titolo: 'Studia ora', sessioneOra: s.id });
+        Timer.impostaPausa(false, s.id);
+    } return cambia(s => SessioneStudio.riprendi(s, Date.now())); }
+    function daTimer(id, pausa, fase) { const s = leggi(); if (s?.id !== id)
+        return Promise.resolve(); const p = pausa || fase === 'pausa' && s.voci[s.attiva ?? -1]?.tipo !== 'pausa'; return cambia(s => p ? SessioneStudio.pausa(s, Date.now()) : SessioneStudio.riprendi(s, Date.now())).catch(e => console.warn('Pausa sessione non salvata', e)); }
+    function finePausaTimer(id) { const s = leggi(); if (s?.id !== id || s.attiva === undefined || s.voci[s.attiva]?.tipo !== 'pausa')
+        return Promise.resolve(); return segnaFatto(s.attiva).catch(e => console.warn('Fine pausa non salvata', e)); }
+    function annotaRichiamo(id, chiave, testo) { const s = leggi(); if (s?.id !== id || !s.voci.some(v => v.tipo === 'richiamo' && SessioneStudio.chiave(v) === chiave && !v.fatto))
+        return Promise.reject(Error('Attività cambiata: riapri il richiamo.')); return cambia(s => ({ ...s, voci: s.voci.map(v => SessioneStudio.chiave(v) === chiave ? { ...v, richiamo: testo } : v) })); }
+    function chiudi() { const s = leggi(), p = cambia(s => SessioneStudio.chiudi(s, Date.now())); if (s)
+        Timer.fermaSessione(s.id); return p; }
+    function riduci(min, cand = candidati(), pref) { const s = leggi(), p = cambia(s => SessioneStudio.riduci(pref ? { ...s, pref } : s, min, cand, Date.now())); if (s) {
+        Timer.impostaPausa(true, s.id);
+        Timer.riduciSessione(s.id, min);
+    } return p; }
+    const escludi = (i, motivo) => cambia(s => SessioneStudio.escludi(s, i, motivo, Date.now()));
+    const sostituisci = (i, c) => cambia(s => SessioneStudio.sostituisci(s, i, c, Date.now()));
+    return { componi, proposta, istantanea, avvia, leggi, segnaFatto, inizia, chiudi, prefGlobali, carteAuto, pausa, riprendi, daTimer, finePausaTimer,
+        annotaRichiamo, riduci, escludi, sostituisci, candidati, fattori, riprova, daRitentare: () => !!pendente && pendente.account === account() };
 })();
 function eseguiVoce(v) {
+    if (v.tipo === 'pausa') {
+        const s = sessioneAperta();
+        if (s)
+            Timer.avviaPausa(s.id, v.min);
+        avviso(v.sotto);
+        return;
+    }
+    if (v.tipo === 'richiamo') {
+        void caricaControlliSessione().then(() => SessioneStudioUI.richiamo(v)).catch(e => avviso(String(e)));
+        return;
+    }
+    const qs = v.quizSessione ? Stato.prendi(v.quizSessione) : undefined;
+    if (qs && !qs.stato.finito && qs.scheda.id === v.id && qs.dispositivo === Privacy.idDispositivo()) {
+        void caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined').then(() => SessioneQuiz.riprendi(qs.id)).catch(e => avviso('Ripresa non disponibile: ' + String(e)));
+        return;
+    }
     if (v.tipo === 'freddo' && v.k) {
         avviaProvaAFreddo(v.k);
         return;
     }
     if (v.tipo === 'carte') {
-        avviaCarte(undefined, 'Flashcard');
+        const ids = v.ids && new Set(v.ids), coda = ids && Carte.coda().filter(x => ids.has(x.c.id));
+        avviaCarte(undefined, 'Flashcard', { coda, fine: Date.now() + v.min * 60000 });
         return;
     }
     if (v.tipo === 'quiz') {
-        QuizRifare.avvia();
+        QuizRifare.avvia(undefined, v.ids);
         return;
     }
     if (v.tipo === 'concetti' && v.id) {
@@ -1413,9 +1699,6 @@ function eseguiVoce(v) {
     avviso(v.sotto, 8000);
 }
 const StudiaOraUI = (() => {
-    const OB = [['auto', 'Automatico'], ['breve', 'Breve'], ['consolidamento', 'Solo consolidare']];
-    const MET = [['quiz', 'Quiz'], ['carte', 'Flashcard'], ['appunti', 'Appunti']];
-    const chip = (on, t, f) => h('button.chip' + (on ? '.attivo' : ''), { 'aria-pressed': String(on), onclick: f }, t);
     function adesso(giorno = oggi()) {
         const lavoro = (vv) => vv.filter(v => v.tipo !== 'pausa' && v.tipo !== 'richiamo');
         const tutto = lavoro(StudiaOra.componi(90, giorno)), serve = tutto.reduce((s, v) => s + v.min, 0);
@@ -1441,7 +1724,8 @@ const StudiaOraUI = (() => {
             pezzi.push(Studio.etichetta(st.k));
         if (n('errore'))
             pezzi.push(n('errore') + ' errori');
-        return { minuti, riassunto: (pezzi.join(' + ') || voci[0].titolo) };
+        const prima = voci[0], argomento = prima.k ? Studio.trovaSotto(prima.k)?.sub.titolo : undefined;
+        return { minuti, riassunto: prima.titolo + (argomento ? ' · ' + argomento : '') + ' · ' + (prima.motivo || 'attività prevista') + (pezzi.length ? '. Poi: ' + pezzi.join(' + ') : '') };
     }
     function studia(sceltaSeVuoto = false) {
         if (StudiaOra.leggi()) {
@@ -1459,71 +1743,9 @@ const StudiaOraUI = (() => {
         StudiaOra.avvia(a.minuti);
         setTimeout(sessione, 50);
     }
-    function scegli() {
-        if (StudiaOra.leggi()) {
-            sessione();
-            return;
-        }
-        let minuti = 50, ob = 'auto';
-        const pref = StudiaOra.prefGlobali();
-        const corpo = h('div.modulo');
-        const disegna = () => {
-            svuota(corpo);
-            const p = StudiaOra.proposta(minuti, oggi(), ob, pref);
-            [
-                h('div.gruppo-titolo', null, 'Quanto tempo hai?'),
-                h('div.chips', null, [10, 25, 50, 90].map(m => chip(m === minuti, m + ' min', () => { minuti = m; disegna(); }))),
-                h('div.gruppo-titolo', null, 'Obiettivo'),
-                h('div.chips', null, OB.map(([o, t]) => chip(o === ob, t, () => { ob = o; disegna(); }))),
-                h('div.gruppo-titolo', null, 'Metodi di questa sessione'),
-                h('div.chips', null, MET.map(([k, t]) => chip(pref[k], t, () => { pref[k] = !pref[k]; disegna(); }))),
-                h('div.gruppo-titolo', null, 'La tua sessione'),
-                h('div.gruppo', null, p.voci.map(v => h('div.widget-riga', null, h('span.nome', null, v.titolo, h('div.tenue.piccolo', null, v.motivo ? v.motivo : v.sotto)), h('span.tenue.piccolo', null, v.min + "'")))),
-                p.esclusi.length ? h('details', null, h('summary.tenue.piccolo', null, 'Non entrano (' + p.esclusi.length + ')'), h('div.gruppo', null, p.esclusi.slice(0, 12).map(x => h('div.tenue.piccolo', null, x.titolo + ' — ' + x.perche)))) : null,
-                h('div.tenue.piccolo', null, 'Ordine: illusioni di competenza, ripassi in scadenza, prerequisiti, errori, contenuto nuovo, consolidamento. Almeno il 10% del tempo resta per pause e richiamo finale; ciò che non entra è elencato con il motivo.'),
-            ].forEach(el => el && corpo.appendChild(el));
-        };
-        disegna();
-        foglio({ titolo: '▶ Studia ora', corpo, etichettaSalva: 'Inizia', salva: () => { StudiaOra.avvia(minuti, ob, pref); setTimeout(sessione, 50); } });
-    }
-    function sessione() {
-        const corpo = h('div.modulo');
-        const disegna = () => {
-            const s = StudiaOra.leggi();
-            svuota(corpo);
-            if (!s)
-                return;
-            const prossima = s.voci.findIndex(v => !v.fatto), fatte = s.voci.filter(v => v.fatto).length;
-            const esegui = (i) => { StudiaOra.inizia(i); eseguiVoce(s.voci[i]); };
-            [
-                h('div.tenue.piccolo', null, fatte + ' di ' + s.voci.length + ' fatte · ' + s.minuti + ' minuti · iniziata alle ' + hm(new Date(s.inizio))),
-                barra(fatte, s.voci.length),
-                h('div.gruppo', null, s.voci.map((v, i) => h('div.voce-lista.task' + (v.fatto ? '.fatto' : '') + (i === prossima ? '.sessione-ora' : ''), null, h('button.spunta' + (v.fatto ? '.on' : ''), { 'aria-label': v.fatto ? 'Da fare' : 'Fatto', onclick: () => { StudiaOra.segnaFatto(i); disegna(); } }, v.fatto ? '✓' : ''), h('button.voce-corpo', { onclick: () => esegui(i) }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.titolo), h('span.voce-sotto', null, (v.motivo || v.sotto) + ' · ' + v.min + "'"))))),
-                prossima >= 0 ? h('div.bottoni', null, h('button.btn', { onclick: () => esegui(prossima) }, '▶ ' + s.voci[prossima].titolo.replace(/^\S+\s/, ''))) : h('div.vuoto', null, '🎉 Sessione completata. Ora 5 minuti di pausa tranquilla, senza schermo.'),
-            ].forEach(el => corpo.appendChild(el));
-        };
-        disegna();
-        foglio({ titolo: 'Sessione in corso', corpo, etichettaSalva: 'Termina', salva: () => { StudiaOra.chiudi(); avviso('Sessione chiusa.'); } });
-    }
-    function preferenze() {
-        const i = imp(), pref = StudiaOra.prefGlobali();
-        let ca = StudiaOra.carteAuto(), sa = i.suggerisciAppunti !== false;
-        const corpo = h('div.modulo');
-        const disegna = () => {
-            svuota(corpo);
-            [
-                h('div.gruppo-titolo', null, 'Metodi che l\'app può proporti'),
-                h('div.chips', null, MET.map(([k, t]) => chip(pref[k], t, () => { pref[k] = !pref[k]; disegna(); }))),
-                h('div.tenue.piccolo', null, 'Un metodo spento non compare mai in Studia ora; nella singola sessione puoi riaccenderlo solo per quella volta. Lettura e richiamo restano sempre.'),
-                h('div.gruppo-titolo', null, 'Flashcard dagli errori dei quiz'),
-                h('div.chips', null, [['mai', 'Mai'], ['proponi', 'Proponi'], ['auto', 'Automatiche']].map(([v, t]) => chip(ca === v, t, () => { ca = v; disegna(); }))),
-                h('div.gruppo-titolo', null, 'Appunti dopo il quiz'),
-                h('div.chips', null, chip(sa, 'Suggeriscili', () => { sa = !sa; disegna(); })),
-            ].forEach(el => corpo.appendChild(el));
-        };
-        disegna();
-        foglio({ titolo: 'Metodi di studio', corpo, etichettaSalva: 'Salva', salva: () => { Stato.salva({ ...i, metodi: { ...pref }, carteAuto: ca, suggerisciAppunti: sa, updatedAt: Date.now() }); avviso('Preferenze salvate.'); } });
-    }
+    function scegli() { caricaControlliSessione().then(() => SessioneStudioUI.scegli(), e => avviso('Sessione non disponibile: ' + String(e))); }
+    function preferenze() { caricaControlliSessione().then(() => SessioneStudioUI.preferenze(), e => avviso('Preferenze non disponibili: ' + String(e))); }
+    function sessione() { caricaControlliSessione().then(() => SessioneStudioUI.apri(), e => avviso('Sessione non disponibile: ' + String(e))); }
     return { adesso, studia, scegli, sessione, preferenze };
 })();
 
