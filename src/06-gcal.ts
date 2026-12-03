@@ -12,13 +12,12 @@
 // - Si invia solo ciò che è cambiato (mappa id → updatedAt in localStorage).
 // ============================================================
 
-const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.app.created';
 /** v0.55 (BP4): sola lettura degli eventi, usata SOLO su `primary` dal pianificatore (opt-in imp().gcalLeggiPrimary). */
 const GCAL_SCOPE_LETTURA = 'https://www.googleapis.com/auth/calendar.events.readonly';
 const GCAL_NOME = 'Il mio calendario – app';
 
 const GCal = (() => {
-  let inCorso = false, timer = 0;
+  let timer = 0;
   const LSK = 'imc-gcal-inviati';
   const inviati = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(LSK) || '{}'); } catch (_) { return {}; } };
   const salvaInviati = (m: Record<string, number>) => { try { localStorage.setItem(LSK, JSON.stringify(m)); } catch (_) { /* niente */ } };
@@ -93,7 +92,6 @@ const GCal = (() => {
   }
   async function allineaOra(tutto: boolean): Promise<number> {
     if (!attivo() || !navigator.onLine) return 0;
-    inCorso = true;
     try {
       const cal = encodeURIComponent(await calendario()), giaInviati = tutto ? {} : inviati(), nuovi = { ...giaInviati };
       let n = 0;
@@ -136,7 +134,7 @@ const GCal = (() => {
       }
       salvaInviati(nuovi);
       return n;
-    } finally { inCorso = false; }
+    } finally { /* niente */ }
   }
   /** Id del calendario specchio (nei blueprint: gcalMirrorCalendarId). Le scritture vanno solo lì. */
   const gcalMirrorCalendarId = (): string => imp().gcalId || '';

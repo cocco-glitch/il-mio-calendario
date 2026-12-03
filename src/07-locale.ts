@@ -256,10 +256,6 @@ const Locale = (() => {
     if (k <= 2 && Math.max(s.length, g.length) >= 3) return '✍️ Quasi esatto (distanza ' + k + (k === 1 ? ' carattere' : ' caratteri') + '): controlla la desinenza/accento.';
     return null;
   }
-  /** Pronuncia (sintesi vocale del browser, offline): utile nelle lingue straniere. */
-  function pronuncia(testo: string, lingua = 'it-IT'): boolean {
-    try { if (!('speechSynthesis' in window)) return false; const u = new SpeechSynthesisUtterance(testo); u.lang = lingua; speechSynthesis.cancel(); speechSynthesis.speak(u); return true; } catch (_) { return false; }
-  }
   /** Prima riga dove le parentesi/virgolette si sbilanciano (0 = bilanciato). */
   function rigaSbilanciata(t: string): number {
     const pila: [string, number][] = [], ap: Record<string, string> = { ')': '(', ']': '[', '}': '{' }; let riga = 1, str: string | null = null;
@@ -314,5 +310,5 @@ const Locale = (() => {
   }
 
   return { radice, espandi, pulisciPagine, frasiChiave, accorciaCorretta, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, carteDaTesto, spiegazioneBreve, concettiMancanti, capisci, distanza,
-    formula, damerau, pronuncia, diagnosticaPerArchetipo, rubrica, PLUGIN };
+    formula, damerau, diagnosticaPerArchetipo, rubrica, PLUGIN };
 })();

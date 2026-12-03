@@ -113,10 +113,9 @@ const ComponiQuiz = (() => {
     const t0 = trovaScheda(lista[0].sk); if (!t0) return;
     const skDi = new Map(lista.map(d => [d.id, d.sk] as [string, string])), inizio = ripresa?.inizio || Date.now();
     const fineT = ripresa?.limite || (o.esame && o.minuti ? inizio + o.minuti * 60000 : undefined);
-    let ferma: (() => void) | null = null, tick = 0, salvata = false;
+    let tick = 0, salvata = false;
     await QuizApp.apri(t0.pk, t0.m, t0.micro, t0.s, () => lista, { occh: o.occh, titolo: o.titolo, immagini, modo: o.esame ? 'esame' : 'neuro', verifica: true,
       misto: { ...o, focus: Array.from(focus) }, limite: fineT, sessione: ripresa?.id, strumenti: ripresa?.strumenti || strumenti,
-      ferma: f => { ferma = f; },
       fine: r => {
         clearInterval(tick);
         const parti = dividi(r, skDi), annulli: (() => void)[] = [];

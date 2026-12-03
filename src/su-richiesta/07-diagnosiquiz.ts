@@ -21,8 +21,6 @@ interface PianoRigaQ { lv: number; es: number; }
 const DiagnosiQuiz = (() => {
   const CHIAVI = CHIAVI_QUIZ;
   const PER_SCHEDA = 18;
-  const LV_TARGET = [25, 35, 25, 15];
-  const RANGE_SCHEDA: Array<[number, number]> = [[4, 5], [6, 7], [4, 5], [2, 3]];
   const LETTERE = 'ABCD';
   const oggetto = (v: unknown): v is DomQ => !!v && typeof v === 'object' && !Array.isArray(v);
   const testo = (v: unknown) => typeof v === 'string' ? v : '';

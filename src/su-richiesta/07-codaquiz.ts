@@ -205,27 +205,6 @@ const CodaQuiz = (() => {
   }
   const fermaIncerto = (account: string, id: string, errore: string, ora = Date.now()) => aggiorna(account, id, l => l.stato !== 'in_esecuzione' ? { ...l }
     : ({ ...cambia(l, 'in_pausa', ora), tentativi: l.tentativi + 1, ultimoErrore: String(errore), prossimoTentativoIl: null }));
-  /** Checkpoint atomico e idempotente: risultati e avanzamento si salvano nella stessa transazione. */
-  function salvaCheckpoint(account: string, id: string, cp: CheckpointLavoroQuiz, domande: DomAI[], totale: number, ora = Date.now()): Promise<LavoroQuiz> {
-    return aggiorna(account, id, l => {
-      if (l.stato !== 'in_esecuzione') return { ...l };   // pausa/annulla durante la richiesta: non reinserire il risultato
-      const cps = l.checkpoint || [];
-      if (cps.some(x => x.id === cp.id)) {
-        const stato: StatoLavoroQuiz = (l.risultati || []).length >= Math.max(1, totale) ? 'completato' : 'in_coda';
-        return { ...cambia(l, stato, ora) };
-      }
-      const risultati = (l.risultati || []).slice(), pos = new Map(risultati.map((q, i) => [String(q.id || ''), i]));
-      for (const q0 of domande) {
-        const q = { ...q0 }, qid = String(q.id || '');
-        if (!qid || pos.has(qid)) continue;
-        pos.set(qid, risultati.length); risultati.push(q);
-      }
-      if (risultati.length === (l.risultati || []).length) throw new Error('il micro-batch non contiene nuove domande');
-      const fine = risultati.length >= Math.max(1, totale), stato: StatoLavoroQuiz = fine ? 'completato' : 'in_coda';
-      return { ...cambia(l, stato, ora), risultati: risultati.slice(0, totale), checkpoint: [...cps, { ...cp, salvatoIl: ora }],
-        prossimoTentativoIl: null, ultimoErrore: null };
-    });
-  }
   /** Salva nello stesso checkpoint domande pronte e sole domande da correggere/rivedere. */
   function salvaQualita(account: string, id: string, cp: CheckpointLavoroQuiz, esiti: EsitoValidazioneDomandaQuiz[], totale: number, sostituisci: boolean, ora = Date.now()): Promise<LavoroQuiz> {
     return aggiorna(account, id, l => {
@@ -356,14 +335,6 @@ const CodaQuiz = (() => {
       tx.oncomplete = () => ok(n); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error || new Error('recupero della coda annullato'));
     });
   }
-  async function svuotaAccount(account: string): Promise<number> {
-    const acc = accountPulito(account), d = await db();
-    return new Promise((ok, ko) => {
-      const tx = d.transaction([STORE_LAVORI, STORE_LEASE], 'readwrite'), sj = tx.objectStore(STORE_LAVORI), sl = tx.objectStore(STORE_LEASE); let n = 0;
-      tuttiDaStore(sj, xs => { for (const l of xs) if (l.account === acc) { sj.delete([acc, l.id]); n++; } sl.delete(acc); }, e => { console.warn('CodaQuiz: svuotamento account fallito', e); tx.abort(); });
-      tx.oncomplete = () => ok(n); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error || new Error('svuotamento account annullato'));
-    });
-  }
   async function svuotaTutto(): Promise<void> {
     const d = await db();
     await new Promise<void>((ok, ko) => {
@@ -379,6 +350,6 @@ const CodaQuiz = (() => {
     riattiva();
   }
 
-  return { NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaCheckpoint, salvaBatchQualita, salvaCorrezioni, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
-    acquisisciLease, rinnovaLease, rilasciaLease, prossimo, segnaRichiesta, recuperaInterrotti, svuotaAccount, svuotaTutto, proprietarioTab, accountAttuale };
+  return { NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaBatchQualita, salvaCorrezioni, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
+    acquisisciLease, rinnovaLease, rilasciaLease, prossimo, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();

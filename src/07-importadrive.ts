@@ -499,8 +499,6 @@ const ImportaDrive = (() => {
   }
   /** Destinazioni proposte per un pacchetto, sui corsi e piani attuali. */
   const proponi = (t: { k: string; cod: string; nome: string; sotto: string; ud: string; dataPacchetto: string }) => riconosci(t, Studio.pkStep(), Studio.pianiAttivi());
-  /** Importa con la destinazione riconosciuta (la migliore), senza chiedere: per test e automatismi. */
-  async function importaFile(f: FileDrive): Promise<InnestoRec> { const t = await leggiFile(f), d = proponi(t); return salva(t, { corso: d.corsi[0].id, piano: d.piani[0].id, data: d.piani[0].data || ymd(oggi()) }, f.name); }
 
   // ---------- Interfaccia ----------
   const nomeCorso = (x: InnestoRec) => { const p = x.corso && Studio.pkStep().find(c => c.id === x.corso); return p ? p.titolo : 'Step ' + udDi(numeroK(x.k)) + ' · da Drive'; };
@@ -646,5 +644,5 @@ const ImportaDrive = (() => {
     });
   }
 
-  return { traduci, domanda, riconosci, applicaCorsi, applicaPiani, salva, sposta, rimuovi, migraVecchi, elenca, leggiTutti, daTesto, leggiFile, preparaGruppo, importaFile, proponi, pannelloScelta, apri, gestisci, eNomeQuiz, cmpNum };
+  return { traduci, domanda, riconosci, applicaCorsi, applicaPiani, salva, sposta, rimuovi, migraVecchi, elenca, leggiTutti, daTesto, leggiFile, preparaGruppo, proponi, pannelloScelta, apri, gestisci, eNomeQuiz, cmpNum };
 })();

@@ -429,7 +429,7 @@ const IA = (() => {
 
   /** Snapshot pubblico: le quote locali restano esplicitamente stime; solo gli header del provider sono misure. */
   function snapshotQuote(): { provider: Record<Prov, any>; attivo: Prov | null; failover: Passaggio[] } {
-    const out = {} as Record<Prov, any>, ora = Date.now(), base = stato(), usi = tuttoUso();
+    const out = {} as Record<Prov, any>, base = stato(), usi = tuttoUso();
     for (const p of PROVS) {
       const d = diag[p], idUso = Object.keys(usi).find(k => k === p || k.startsWith(p + ':')), m = d.modello || (idUso && idUso.includes(':') ? idUso.slice(p.length + 1) : null);
       let statoQ: 'configurato' | 'disponibile' | 'guardia_85' | 'cooldown' | 'non_raggiungibile' | 'esaurito' | 'senza_chiave' | 'autenticazione_fallita' | 'errore_temporaneo' = !chiave(p) ? 'senza_chiave'

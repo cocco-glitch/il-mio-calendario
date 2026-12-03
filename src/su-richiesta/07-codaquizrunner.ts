@@ -114,12 +114,6 @@ const CodaQuizRunner = (() => {
     const d = await estraiPdf(file);
     return creaPianoDaPaginePdf(account, d.id, d.versione, d.pagine, o, piano);
   }
-  async function creaDaPdfs(account: string, files: File[], o: SpecificaGenerazioneQuiz): Promise<LavoroQuiz> {
-    if (!files || files.length < 2) throw new Error('scegli almeno due PDF per creare un libro virtuale');
-    const documenti: DocumentoPdfQuiz[] = [];
-    for (const file of files) documenti.push(await estraiPdf(file));
-    return creaDaLibroPdf(account, documenti, o);
-  }
   async function creaPianoDaPdfs(account: string, files: File[], o: SpecificaGenerazioneQuiz, piano: PianoQuantitaQuiz): Promise<LavoroQuiz[]> {
     if (!files || files.length < 2) throw new Error('scegli almeno due PDF per creare un libro virtuale');
     const documenti: DocumentoPdfQuiz[] = [];
@@ -281,5 +275,5 @@ const CodaQuizRunner = (() => {
   }
 
   return { specifica, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
-    creaDaPdf, creaPianoDaPdf, creaDaPdfs, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, prompt, domandeDa, avanza };
+    creaDaPdf, creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, prompt, domandeDa, avanza };
 })();

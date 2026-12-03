@@ -16,8 +16,6 @@
 // ============================================================
 
 const G_CLIENT_ID = '1032464441107-ccv99btse1o2497kckfia1ps074n1h0c.apps.googleusercontent.com';
-const G_API_KEY = 'AIzaSyD3-PbIu4U4jmAIru6C8wwGIboFcGKY4tk';
-const G_APP_ID = '1032464441107';
 // drive.file: scrive solo i file creati dall'app. drive.readonly: LEGGE le cartelle di studio (quiz HTML, PDF dei libri,
 // pacchetti creati da Claude). L'app non può modificare né eliminare nulla fuori dalla sua cartella.
 const G_SCOPE = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly openid email';
@@ -67,7 +65,6 @@ const SOTTOCARTELLE = ['dati', 'allegati', 'backup', 'studio', '_cestino app'] a
 type NomeSotto = typeof SOTTOCARTELLE[number];
 
 declare const google: any;
-declare const gapi: any;
 
 type StatoSync = 'spento' | 'ok' | 'attesa' | 'incorso' | 'errore' | 'offline';
 
@@ -388,37 +385,13 @@ const Drive = (() => {
     const id = await carica(file.name, parent || idCartella('allegati'), file, file.type || 'application/octet-stream');
     return { id: uid(), nome: file.name, driveId: id, mime: file.type, url: 'https://drive.google.com/file/d/' + id + '/view' };
   }
-  /** Google Picker per scegliere un file esistente (lo rende accessibile all'app). */
-  async function scegliConPicker(opz: { cartelle?: boolean; multi?: boolean; mime?: string } = {}): Promise<{ id: string; name: string; mimeType: string; url: string }[]> {
-    const t = await tokenValido(true);
-    if (!t) throw new Error('Accedi a Google prima.');
-    await script('https://apis.google.com/js/api.js');
-    await new Promise<void>(ok => gapi.load('picker', () => ok()));
-    return new Promise(ok => {
-      const vista = new google.picker.DocsView(opz.cartelle ? google.picker.ViewId.FOLDERS : google.picker.ViewId.DOCS)
-        .setIncludeFolders(true).setParent('root');
-      if (opz.cartelle) vista.setSelectFolderEnabled(true).setMimeTypes('application/vnd.google-apps.folder');
-      if (opz.mime) vista.setMimeTypes(opz.mime);
-      let b = new google.picker.PickerBuilder()
-        .setOAuthToken(t).setDeveloperKey(G_API_KEY).setAppId(G_APP_ID)
-        .setLocale('it').setTitle(opz.cartelle ? 'Scegli una cartella' : 'Scegli un file')
-        .addView(vista)
-        .setCallback((d: any) => {
-          if (d.action === google.picker.Action.PICKED) ok((d.docs || []).map((x: any) => ({ id: x.id, name: x.name, mimeType: x.mimeType, url: x.url })));
-          else if (d.action === google.picker.Action.CANCEL) ok([]);
-        });
-      if (opz.multi) b = b.enableFeature(google.picker.Feature.MULTISELECT_ENABLED);
-      if (!opz.cartelle) b = b.enableFeature(google.picker.Feature.NAV_HIDDEN);
-      b.build().setVisible(true);
-    });
-  }
 
   window.addEventListener('online', () => { if (stato.email) sincronizza(false); });
 
   return {
     stato, ascolta(f: () => void) { ascoltatori.push(f); },
     sincronizza, programma, login, logout, precarica, ampliaPermessi,
-    caricaAllegato, scegliConPicker, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, tokenValido,
+    caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, tokenValido,
     elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api,
     get collegato() { return !!stato.email; },
     /** v0.26: proprietario dell'app, o nessun account ancora collegato (anteprima, primo avvio). */

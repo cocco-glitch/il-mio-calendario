@@ -59,7 +59,7 @@ async function apriSimulazioni(): Promise<void> {
 /** Esegue una simulazione a tempo. */
 async function avviaSimulazione(fileId: string, nome: string, limite = Simulazioni.minutiPredefiniti()): Promise<void> {
   const inizio = Date.now(), fine = inizio + limite * 60000;
-  let lock: any = null, tick = 0, salvata = false, avvisato10 = false, scaduto = false;
+  let lock: any = null, tick = 0, avvisato10 = false, scaduto = false;
   const orologio = h('span.sim-orologio', { 'aria-live': 'off' }, limite + ':00');
   const barra = h('div.sim-barra', null, h('div.sim-riempi'));
   const v = visore('⏱ ' + nome, () => { clearInterval(tick); try { lock && lock.release(); } catch (_) { /* niente */ } });
@@ -88,7 +88,7 @@ async function avviaSimulazione(fileId: string, nome: string, limite = Simulazio
       const adesso = new Date(), minuti = Math.round((Date.now() - inizio) / 60000);
       const rec: Simulazione = { id: 'sim-' + inizio, type: 'simulazione', updatedAt: 0, data: ymd(adesso), ora: hm(new Date(inizio)), fileId, nome,
         pct: d.pct, giuste: d.giuste, totale: d.totale, deboli: d.livelli, debole: d.debole, minuti, limite };
-      Stato.salva(rec); salvata = true;
+      Stato.salva(rec);
       Domande.registra('sim:' + fileId, '🧪 ' + nome, d); // v0.16: domande sbagliate della simulazione
       clearInterval(tick);
       avviso('✅ Simulazione salvata: ' + d.pct + '%' + (d.giuste != null ? ' (' + d.giuste + '/' + d.totale + ')' : '') + ' in ' + minuti + ' min' + (minuti > limite ? ' · fuori tempo di ' + (minuti - limite) + ' min' : '') + ' · tocca per annullare', 9000, () => { Stato.elimina(rec.id); avviso('Simulazione non salvata.'); });

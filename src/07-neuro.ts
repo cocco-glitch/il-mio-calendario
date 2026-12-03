@@ -240,7 +240,6 @@ const Neuro = (() => {
     t = t.replace(/\{\{=\s*([^}]+)\}\}/g, (m0, e) => { try { return String(arrot(calcola(e, v))).replace('.', ','); } catch (_) { return m0; } });
     return { testo: t, v };
   }
-  const haTemplate = (s: string) => /\{\{\s*[a-zA-Z_]\w*\s*:/.test(String(s || ''));
   /** n varianti numeriche di una domanda-modello (zero token). */
   function varianti(d: any, n: number, rnd: () => number = Math.random): any[] {
     const out: any[] = [], visti = new Set<string>();
@@ -397,6 +396,6 @@ const Neuro = (() => {
   return { TIPI_DISTR, MAX_LOG, BREAKER, MAX_PAROLE_MICRO, MAX_TOKEN_MICRO, TESTO_FATICA, NOMI_DISTR,
     bloom, normalizza, aggiungiTentativo, stepDi, argomentoDi, tipoDistrattore, caso, votoCaso, pianifica, piuGiorni,
     interleave, filaMax, fatica, prontaL1, imbuto, promptMicro, parole, serveBreaker, promptGemini,
-    calcola, espandiTemplate, haTemplate, varianti, cloze, riparaJson, parseTollerante, daAlias, importa,
+    calcola, espandiTemplate, varianti, cloze, riparaJson, parseTollerante, daAlias, importa,
     normTesto, hashTesto, deduplica, daEsportare, compatto, pacchetto, statoPipe, copertura, prossimoStato };
 })();

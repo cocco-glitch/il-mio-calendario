@@ -38,10 +38,6 @@ const MediaStore = (() => {
     } finally { s.chiudi(); }
   }
 
-  function aDataUrl(b: Blob): Promise<string> {
-    return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ko(r.error); r.readAsDataURL(b); });
-  }
-
   /** Byte reali di un data URL base64 (o di un URL qualsiasi: lunghezza). */
   function byteDataUrl(u: string): number {
     const i = u.indexOf(';base64,');
@@ -56,5 +52,5 @@ const MediaStore = (() => {
     if (n > LIMITE_VISIONE) throw new Error('Immagine troppo grande per la lettura AI (' + (n / 1048576).toFixed(1) + ' MB, massimo 20 MB): riducila e riprova.');
   }
 
-  return { comprimiImmagine, aDataUrl, byteDataUrl, controllaVisione, LIMITE_VISIONE };
+  return { comprimiImmagine, byteDataUrl, controllaVisione, LIMITE_VISIONE };
 })();
