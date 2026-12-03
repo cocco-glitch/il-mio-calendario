@@ -173,13 +173,19 @@ const CodaQuizUI = (() => {
         await disegna(); await esegui(lavori[0]);
       } catch (e) { stato.textContent = String(e instanceof Error ? e.message : e); }
     };
+    // D5.5 (pilota): 10 impostazioni visibili → quantità (modalità, numero, intensità) in una sezione piegata, la proposta resta in vista
+    const qta = [h('div.chips', null, modalita, quantita, intensita, calcolaBtn),
+      h('p.piccolo.tenue', null, 'La proposta è la copertura totale. Ogni microstep avrà un lavoro distinto; i batch del provider non cambiano queste quantità.')];
+    const riassunto = h('summary'), testoQta = () => { riassunto.textContent = 'Quantità: ' + (modalita.value === 'manuale' ? quantita.value + ' domande' : 'automatica') + ', ' + intensita.selectedOptions[0].text.toLowerCase(); };
+    [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta)); testoQta();
     const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. Puoi scegliere più PDF: diventano un solo libro virtuale con checkpoint condivisi. OCR e richieste parallele non sono inclusi.'),
       h('div.chips', null, sceltaPiano), elencoUnita,
       h('div.chips', null, materia, argomento, step, microstep),
-      h('div.chips', null, modalita, quantita, intensita, calcolaBtn), proposta,
-      h('p.piccolo.tenue', null, 'La proposta è la copertura totale. Ogni microstep avrà un lavoro distinto; i batch del provider non cambiano queste quantità.'), testo, h('p.piccolo', null, 'oppure'), pdf,
+      ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]),
+      testo, h('p.piccolo', null, 'oppure'), pdf,
       h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), quote, stato, h('h3', null, 'Coda locale'), elenco);
     const fg = foglio({ titolo: 'Genera quiz in app', corpo }); chiudiFoglio = fg.chiudi;
+    if (pilotaOn() && (!navigator.webdriver || (window as any).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
     if (o.pianoId && pianiAI().some(p => p.id === o.pianoId)) { sceltaPiano.value = o.pianoId; mostraPiano(o.pianoId); }
     CodaQuiz.recuperaInterrotti(account).then(disegna).catch(e => { stato.textContent = String(e); });
   }

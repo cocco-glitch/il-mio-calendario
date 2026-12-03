@@ -1,0 +1,36 @@
+/* D1 · Direzione C «Notte di studio» — blu inchiostro profondo (non nero), ciano elettrico, serie color lampada.
+   Elemento memorabile: la luce — la barra e la ricompensa si accendono, il fondo ha poche stelle fisse. Nel tema chiaro diventa «alba». */
+:root[data-d1="c"] {
+  --d-bg:#E9EFF8; --d-sup:#FFFFFF; --d-sup2:#DCE5F2; --d-linea:#CBD6E6; --d-testo:#0E1726; --d-tenue:#4E5D75;
+  --d-acc:#0A7C91; --d-su-acc:#FFFFFF; --d-acc-testo:#08697B;
+  --d-ok:#0E8F6A; --d-ok-bg:#DDF3EC; --d-su-ok:#FFFFFF;
+  --d-serie:#D98A00; --d-serie-bg:#FBEBCB; --d-serie-testo:#7A4C00;
+  --d-premio-bg:#0E1726; --d-premio-testo:#E7EEFA; --d-adesso-bg:#0E1726; --d-adesso-testo:#E7EEFA;
+  --d-adesso-btn:#4FD1E8; --d-adesso-btn-testo:#0E1726; --d-r:16px; --d-ombra:0 1px 3px rgb(14 23 38 / .08); --d-luce:rgb(10 124 145 / .35); --d-stella:rgb(14 23 38 / .10);
+  --d-breve:180ms; --d-medio:320ms; --d-festa:600ms; --d-curva:cubic-bezier(.2,.8,.2,1);
+}
+:root[data-d1="c"][data-tema="scuro"] {
+  --d-bg:#0E1726; --d-sup:#16213A; --d-sup2:#1F2D4D; --d-linea:#2A3A5E; --d-testo:#E7EEFA; --d-tenue:#9DAAC4;
+  --d-acc:#4FD1E8; --d-su-acc:#0E1726; --d-acc-testo:#6FDCEF;
+  --d-ok:#5BE3A8; --d-ok-bg:#123A35; --d-su-ok:#08261A;
+  --d-serie:#FFC857; --d-serie-bg:#3A2F14; --d-serie-testo:#FFD780;
+  --d-premio-bg:#16213A; --d-premio-testo:#E7EEFA; --d-adesso-bg:#16213A; --d-adesso-testo:#E7EEFA;
+  --d-ombra:none; --d-luce:rgb(79 209 232 / .55); --d-stella:rgb(231 238 250 / .38);
+}
+:root[data-d1="c"] .d1-quiz, :root[data-d1="c"] body {
+  background-image: radial-gradient(1.6px 1.6px at 12% 18%, var(--d-stella) 99%, transparent), radial-gradient(1px 1px at 78% 9%, var(--d-stella) 99%, transparent),
+    radial-gradient(2px 2px at 63% 41%, var(--d-stella) 99%, transparent), radial-gradient(1px 1px at 29% 66%, var(--d-stella) 99%, transparent),
+    radial-gradient(1.6px 1.6px at 88% 77%, var(--d-stella) 99%, transparent), radial-gradient(1px 1px at 46% 93%, var(--d-stella) 99%, transparent) !important;
+  background-attachment: fixed;
+}
+:root[data-d1="c"] .d1-quiz .visore-testa { background: transparent; }
+:root[data-d1="c"] .d1-prog { height: 6px; overflow: visible; }
+:root[data-d1="c"] .d1-prog-riemp { min-width: 6px; box-shadow: 0 0 10px 1px var(--d-luce); }
+:root[data-d1="c"] .d1-quiz .qz-opz-b.ok { box-shadow: 0 0 0 1px var(--d-ok), 0 0 18px -2px var(--d-ok); }
+:root[data-d1="c"] .d1-seg button.d1-scelto { box-shadow: inset 0 -2px 0 var(--d-acc); }
+:root[data-d1="c"] .d1-premio { border-top: 1px solid var(--d-linea); box-shadow: 0 -1px 0 var(--d-luce), 0 -14px 40px -10px var(--d-luce); }
+:root[data-d1="c"] .d1-premio-giorni { box-shadow: 0 0 22px -2px var(--d-ok); animation-name: d1c-accendi; }
+:root[data-d1="c"] .d1-fiamma { box-shadow: 0 0 8px var(--d-serie); }
+:root[data-d1="c"] main .card.adesso { border: 1px solid var(--d-linea); box-shadow: inset 0 1px 0 var(--d-luce); }
+:root[data-d1="c"][data-tema="scuro"] .adesso .studia-ora { background: var(--d-acc); color: var(--d-su-acc); box-shadow: 0 0 18px -4px var(--d-luce); }
+@keyframes d1c-accendi { 0% { opacity: 0; box-shadow: 0 0 0 0 var(--d-ok); } 50% { opacity: 1; box-shadow: 0 0 34px 4px var(--d-ok); } 100% { box-shadow: 0 0 22px -2px var(--d-ok); } }

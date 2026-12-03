@@ -47,6 +47,12 @@ const Tocco = (() => {
     } catch (_) { /* niente */ }
   }
 
+  /** D2: suoni di navigazione, quiz e traguardi nel chunk suoni.js, caricato al primo uso. */
+  const conSuoni = (fn: () => void): unknown => typeof Suoni !== 'undefined' ? fn() : caricaChunk('suoni.js', () => typeof Suoni !== 'undefined').then(fn, () => { /* senza rete */ });
+  function suono(cat: 'nav' | 'giusta' | 'sbagliata' | 'traguardo'): void {
+    if (attivo()) conSuoni(() => Suoni.suona(cat));
+  }
+
   const TOCCABILI = 'button, a[href], .chip, select, summary, label.interruttore, input[type=checkbox], input[type=radio], [role=button], [role=tab]';
   function attiva(): void {
     document.addEventListener('pointerdown', e => {
@@ -82,5 +88,5 @@ const Tocco = (() => {
     });
   }
 
-  return { clic, attiva, conta };
+  return { clic, attiva, conta, suono, attivo, conSuoni, contesto: prepara };
 })();

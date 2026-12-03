@@ -201,7 +201,7 @@ const Spiega = (() => {
       catch (e: any) { avviso(String(e.message || e), 8000); }
     };
     return scheda('Spiegazioni AI',
-      h('div.tenue.piccolo', null, 'Nei quiz aperti dall\'app, sotto la correzione compare «✨ Spiegazione AI» (breve, media o dettagliata). Usa Groq (e Gemini, se aggiungi la chiave), gratuiti; i modelli migliori disponibili sono scelti da soli. La chiave resta solo su questo dispositivo; le spiegazioni generate si salvano con i tuoi dati su Drive e non si rigenerano.'),
+      h('div.tenue.piccolo', null, 'Nei quiz, sotto la correzione c\'è «✨ Spiegazione AI» (breve, media o dettagliata), con Groq o Gemini, gratuiti. La chiave resta su questo dispositivo; le spiegazioni si salvano su Drive.'),
       h('div.gruppo', null, riga('Chiave Groq', inp)),
       h('div.bottoni', null,
         h('button.btn', { onclick: incolla }, '📋 Incolla chiave'),

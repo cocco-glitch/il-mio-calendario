@@ -479,6 +479,7 @@ const QuizApp = (() => {
       if (annulla) annulli.set(x, annulla);
       // v0.54 (BP3 §1.3): fatica attentiva — banner non bloccante, al massimo una volta ogni 5 risposte
       storia.push({ ms: x.ms || 0, ok: !!x.ok });
+      if (mostra) Tocco.suono(x.ok ? 'giusta' : 'sbagliata');   // D2: in Esame (risultato a fine prova) nessun suono rivela l'esito
       if (faticaZitta > 0) faticaZitta--;
       else if (Neuro.fatica(storia.map(z => z.ms), storia.map(z => z.ok)).allarme) { faticaOn = true; faticaZitta = 5; }
       // v0.48: annulla la risposta (tocco sbagliato) per 8 s; un solo avviso alla volta
@@ -537,8 +538,10 @@ const QuizApp = (() => {
       } catch (e: any) { x.ai = { l, errore: String(e.message || e) }; }
       if (P[cur] === x) disegnaQ();
     }
+    let festeggiato = false;   // D2: il suono di fine quiz una volta sola, anche se il risultato si ridisegna
     function risultato(): void {
       toastAnnulla?.remove();
+      if (!festeggiato) { festeggiato = true; Tocco.suono('traguardo'); }
       const { tot, ok, pct, liv, deb, sb } = disegnaRisultatoQuiz(app, P, mq === 'esame', !!gen,
         !!gen && !prova && !info?.sessione && !info?.verifica, gen ? 0 : Banca.nascoste(s.id).length, fmt, esc, passi, rec);
       v.corpo.scrollTop = 0;

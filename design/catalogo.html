@@ -1,0 +1,87 @@
+<!doctype html>
+<!-- D2 (03/12/2026): catalogo vivo dei componenti, solo sviluppo (non va in dist/).
+     Usa il vero public/style.css: aprilo da file o con playwright-cli e cambia tema e stile dalla barra in alto. -->
+<html lang="it" data-tema="chiaro" data-stile="vivace">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalogo componenti · Il mio calendario</title>
+<link rel="stylesheet" href="../public/style.css">
+<style>
+  body { padding: 16px; max-width: 760px; margin: auto; }
+  .cat-barra { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 0; background: var(--bg); }
+  .cat-sez { margin: 22px 0; }
+  .cat-sez > h2 { font-size: var(--t-3); margin: 0 0 10px; }
+  .cat-riga { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+  .cat-eti { width: 100%; color: var(--tenue); font-size: var(--t-1); }
+  .forza-focus { outline: 2px solid var(--accento); outline-offset: 2px; }
+  .forza-premuto { transform: scale(.955); }
+  .cat-statico { position: static !important; display: block; }
+  #avvisi.cat-statico { position: static; }
+  .foglio.cat-statico { height: auto; border-radius: var(--r-l); animation: none; }
+  .cat-riga .fab { position: static; }
+</style>
+</head>
+<body>
+<div class="cat-barra">
+  <button class="chip" data-tema="chiaro">Chiaro</button>
+  <button class="chip" data-tema="scuro">Scuro</button>
+  <button class="chip" data-stile="">Attuale</button>
+  <button class="chip" data-stile="vivace">Vivace</button>
+</div>
+
+<section class="cat-sez"><h2>Pulsanti</h2>
+  <div class="cat-riga"><span class="cat-eti">Primario: riposo, focus, premuto, caricamento, disattivo, fatto, errore</span>
+    <button class="btn">Inizia</button><button class="btn forza-focus">Inizia</button><button class="btn forza-premuto">Inizia</button>
+    <button class="btn" aria-busy="true">Inizia</button><button class="btn" disabled>Inizia</button>
+    <button class="btn fatto">Fatto</button><button class="btn errore">Riprova</button></div>
+  <div class="cat-riga"><span class="cat-eti">Secondario, testo, pericolo, icona</span>
+    <button class="btn neutro">Più tardi</button><button class="btn neutro" aria-busy="true">Più tardi</button>
+    <button class="btn-testo">Annulla</button><button class="btn pericolo">Elimina</button>
+    <button class="btn-ico" aria-label="Aiuto">?</button><button class="fab" aria-label="Nuovo">+</button></div>
+</section>
+
+<section class="cat-sez"><h2>Barra di progresso e pillola della serie</h2>
+  <div class="qz-barra"><span style="width:62%"></span></div>
+  <div class="cat-riga"><span class="pillola-serie"><span class="pillola-serie-fiamma"></span>7 giorni</span>
+    <span class="pillola-serie"><span class="pillola-serie-fiamma"></span>+1 giorno</span></div>
+</section>
+
+<section class="cat-sez"><h2>Carta in evidenza (ricompensa)</h2>
+  <section class="card adesso"><b>Adesso: Chimica 3.1</b><p class="tenue">Quiz diagnostico · 10 min</p><button class="btn studia-ora">Studia ora</button></section>
+</section>
+
+<section class="cat-sez"><h2>Avviso (toast)</h2>
+  <div id="avvisi" class="cat-statico"><div class="avviso">Risposta registrata · tocca per annullare</div></div>
+</section>
+
+<section class="cat-sez"><h2>Tendina e foglio</h2>
+  <div class="tendina-menu cat-statico" role="menu"><button>Rinomina</button><button class="attiva">Sposta</button><button class="pericolo">Elimina</button></div>
+  <div class="foglio cat-statico" role="dialog" aria-label="Esempio" style="margin-top:12px">
+    <div class="foglio-testa"><button class="btn-testo">Annulla</button><div class="foglio-titolo">Volume e prova</div><button class="btn-testo forte">Salva</button></div>
+    <div class="foglio-corpo"><label class="riga"><span class="riga-eti">Suoni</span><span class="riga-campo"><select><option>Attivi</option><option>Spenti</option></select></span></label></div>
+  </div>
+</section>
+
+<section class="cat-sez"><h2>Caricamento</h2>
+  <section class="card"><span class="scheletro titolo"></span><span class="scheletro"></span><span class="scheletro corto"></span><span class="scheletro blocco"></span></section>
+</section>
+
+<section class="cat-sez"><h2>Stato vuoto ed errore (posto per la mascotte, D6)</h2>
+  <div class="cat-riga">
+    <section class="card stato-vuoto"><span class="mascotte-posto"></span><strong>Nessun quiz per oggi</strong><span>Crea un quiz dal piano o da un argomento.</span><button class="btn">Crea un quiz</button></section>
+    <section class="card stato-vuoto errore"><span class="mascotte-posto"></span><strong>Il file non si apre</strong><span>Controlla la connessione e riprova.</span><button class="btn neutro">Riprova</button></section>
+  </div>
+</section>
+
+<script>
+  document.querySelector('.cat-barra').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const r = document.documentElement;
+    if ('tema' in b.dataset) r.dataset.tema = b.dataset.tema;
+    if ('stile' in b.dataset) { if (b.dataset.stile) r.dataset.stile = b.dataset.stile; else delete r.dataset.stile; }
+    r.style.setProperty('--accento', r.dataset.stile === 'vivace' ? '#5b3df5' : '#0f6e78');
+  });
+  document.documentElement.style.setProperty('--accento', '#5b3df5');
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+/* D1 · Direzione A «Studio calmo» — evoluzione dell'app di oggi: carta fredda, inchiostro ardesia, petrolio.
+   Elemento memorabile: la barra di progresso come un righello, una tacca per domanda. Ricompensa sobria. */
+:root[data-d1="a"] {
+  --d-bg:#EDF1F2; --d-sup:#FFFFFF; --d-sup2:#E1E7E9; --d-linea:#D3DCDF; --d-testo:#16232A; --d-tenue:#55646B;
+  --d-acc:#0F6E78; --d-su-acc:#FFFFFF; --d-acc-testo:#0F6E78;
+  --d-ok:#1E7F55; --d-ok-bg:#E3F3EB; --d-su-ok:#FFFFFF;
+  --d-serie:#C2700F; --d-serie-bg:#F8EBD9; --d-serie-testo:#7A4508;
+  --d-premio-bg:#FFFFFF; --d-premio-testo:#16232A; --d-adesso-bg:#0F6E78; --d-adesso-testo:#FFFFFF;
+  --d-adesso-btn:#FFFFFF; --d-adesso-btn-testo:#0F6E78; --d-r:14px; --d-ombra:0 1px 2px rgb(22 35 42 / .06);
+  --d-breve:160ms; --d-medio:260ms; --d-festa:420ms; --d-curva:cubic-bezier(.2,.7,.2,1);
+}
+:root[data-d1="a"][data-tema="scuro"] {
+  --d-adesso-btn:#4FB3BD; --d-adesso-btn-testo:#0E1618;
+  --d-bg:#0E1618; --d-sup:#162125; --d-sup2:#1F2C31; --d-linea:#2A383D; --d-testo:#E4ECEE; --d-tenue:#9AAAB0;
+  --d-acc:#4FB3BD; --d-su-acc:#0E1618; --d-acc-testo:#6CC6CF;
+  --d-ok:#3DBB84; --d-ok-bg:#13302A; --d-su-ok:#0E1618;
+  --d-serie:#F0A23C; --d-serie-bg:#33260F; --d-serie-testo:#F6C27A;
+  --d-premio-bg:#162125; --d-premio-testo:#E4ECEE; --d-adesso-bg:#12464C; --d-adesso-testo:#E4ECEE;
+}
+/* righello: 12 tacche, una per domanda */
+:root[data-d1="a"] .d1-prog { height: 8px; border-radius: 2px; }
+:root[data-d1="a"] .d1-prog::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 12 - 2px), var(--d-bg) calc(100% / 12 - 2px) calc(100% / 12)); }
+:root[data-d1="a"] .d1-prog-riemp { border-radius: 0; }
+:root[data-d1="a"] .d1-premio { border-top: 4px solid var(--d-ok); border-radius: 18px 18px 0 0; }
+:root[data-d1="a"] .d1-premio-giorni { border-radius: 14px; }

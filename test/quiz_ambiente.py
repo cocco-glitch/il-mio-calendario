@@ -35,6 +35,17 @@ with sync_playwright() as p:
     assert pg.locator('[data-az="aiuto"], [data-az="fonti"], [data-az="modifica"]').count() == 0
     assert pg.get_by_role('button', name='Note rapide', exact=True).is_visible(), 'v0.72: note sempre visibili, anche in esame'
     assert pg.get_by_role('button', name='Calcolo', exact=True).is_visible(), 'v0.72: calcolo sempre visibile, anche in esame'
+    # ⭐ Regola menu + tutorial: a 360 px la barra non scorre; gli strumenti secondari stanno nel menu «Strumenti», chiuso di base.
+    barra = pg.locator('.qz-strumenti').first
+    assert barra.evaluate('e => e.scrollWidth <= e.clientWidth + 1'), 'la barra del quiz non scorre in orizzontale a 360 px'
+    assert pg.locator('.qz-strumenti:not(.qz-altri) > :is(button, a):not([hidden])').count() <= 5, 'al massimo 5 comandi nella barra'
+    assert barra.evaluate("e => new Set([...e.children].filter(c => c.offsetParent).map(c => Math.round(c.getBoundingClientRect().top))).size") == 1, 'a 360 px i comandi principali stanno su una riga sola'
+    assert not pg.get_by_role('button', name='Segna', exact=True).is_visible(), 'Segna è nel menu, chiuso di base'
+    menu = pg.get_by_role('button', name='Strumenti', exact=True)
+    assert menu.get_attribute('aria-expanded') == 'false'
+    menu.click()
+    assert menu.get_attribute('aria-expanded') == 'true' and pg.get_by_role('button', name='Segna', exact=True).is_visible()
+    assert pg.get_by_role('button', name='Come si usa', exact=True).is_visible(), 'il tutorial del menu si rivede dal menu'
     # Modifica, evidenze e segnalazione sopravvivono al reload; nessuna riscrittura della banca.
     pg.get_by_role('button', name='Segna', exact=True).click()
     pg.evaluate('''() => {const p=document.querySelector('.qz-domanda'),r=document.createRange();
@@ -54,6 +65,7 @@ with sync_playwright() as p:
     pg.reload()
     pg.get_by_role('button', name='Riprendi quiz · Ambiente quiz', exact=True).click()
     pg.wait_for_selector('.qz-domanda mark')
+    assert pg.get_by_role('button', name='Strumenti', exact=True).get_attribute('aria-expanded') == 'true', 'il menu resta aperto come lasciato'
     assert pg.evaluate('(id)=>Stato.prendi(id).stato.P[0].risposta', sid) == draft
     assert pg.evaluate("Stato.tutti('statq').length") == 0
     assert pg.evaluate('(id)=>Stato.prendi(id).stato.P[0].problema.testo', sid) == '<b>Chiarire il contesto</b>'
@@ -63,7 +75,7 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Comprimi o espandi il timer').click()
     assert pg.get_by_role('button', name='Comprimi o espandi il timer').inner_text() == 'Mostra tempo'
     # Navigazione esplicita, segnalazione di incompletezza e annullamento della consegna.
-    pg.get_by_role('button', name='Domande · 1 da completare', exact=True).click()
+    pg.get_by_role('button', name='Domande · 1', exact=True).click()
     pg.get_by_role('button', name='2 · Da completare', exact=True).click()
     pg.click('[data-az="avanti"]')
     pg.get_by_role('button', name='Torna al quiz', exact=True).click()

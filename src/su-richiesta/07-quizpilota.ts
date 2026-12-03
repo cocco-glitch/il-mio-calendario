@@ -1,0 +1,60 @@
+// D3 (03/12/2026) pilota del quiz, direzione B «Vivace» con le luci di C. Dietro l'interruttore «Nuovo aspetto del quiz» (Lettura).
+// Solo UI: legge lo stato del quiz e lo decora dopo ogni disegno; mai logica di quiz, correzione, FSRS o salvataggio.
+// §5: niente punti né XP, solo la serie «sicuro e giusto» e i «+N giorni» del ripasso. In Esame (prima della consegna) nessun esito.
+const QuizPilota = (() => {
+  const festeggiate = new WeakSet<VoceQuiz>(), aperte = new WeakSet<VoceQuiz>(), memoria = new WeakMap<VoceQuiz, string>();
+  const fatta = (x: VoceQuiz) => x.picked !== null && !x.daConf;
+  /** Etichetta di memoria della domanda com'era all'inizio della visita (dopo la risposta FSRS la cambia). */
+  function etichetta(x: VoceQuiz): string {
+    let e = memoria.get(x);
+    if (!e) {
+      const s = Stato.prendi<StatQ>('sq-' + x.d.id), n = s && !s.deleted ? s.neuro : undefined;
+      e = !s || s.deleted || !s.n ? 'Nuova' : !n ? 'Già vista' : n.due <= ymd(new Date()) ? 'Da ripassare' : n.iv >= 21 ? 'Consolidata' : 'In apprendimento';
+      memoria.set(x, e);
+    }
+    return e;
+  }
+  /** Serie attuale e migliore di risposte date con certezza 3 e giuste, nell'ordine del quiz. */
+  function serie(P: VoceQuiz[]): [number, number] {
+    let ora = 0, max = 0;
+    for (const x of P) if (fatta(x)) { ora = x.cert === 3 && x.ok ? ora + 1 : 0; max = Math.max(max, ora); }
+    return [ora, max];
+  }
+  const pillola = (n: number, nome: string) => h('span.pillola-serie', { 'data-pilota': '1', role: 'img', 'aria-label': nome + ': ' + n },
+    h('span.pillola-serie-fiamma'), String(n));
+  function disegna(root: HTMLElement, s: StatoQuiz): void {
+    const app = root.querySelector<HTMLElement>('.qz-app'); if (!app) return;
+    app.querySelectorAll('[data-pilota]').forEach(e => e.remove());
+    const nascondi = s.mq === 'esame' && !s.consegnato, [ora, max] = serie(s.P);
+    if (s.finito) {
+      if (nascondi) return;
+      const padr = s.P.filter(x => x.caso === 'padronanza').length, giorni = s.P.map(x => x.srs?.iv || 0).filter(Boolean);
+      const voci = [['Serie sicura migliore', max], ['Padronanze', padr], ['Giorni al ripasso più lontano', giorni.length ? '+' + Math.round(Math.max(...giorni)) : '—']];
+      const c = app.querySelector('.qz-carta'); c?.classList.add('qz-pilota'); c?.prepend(h('div.qz-traguardi', { 'data-pilota': '1', role: 'group', 'aria-label': 'Traguardi del quiz' },
+        ...voci.map(([t, v]) => h('div.qz-traguardo', null, h('b', null, String(v)), h('span', null, String(t))))));
+      return;
+    }
+    const x = s.P[s.cur]; if (!x) return;
+    const carta = app.querySelector<HTMLElement>('.qz-carta'); carta?.classList.add('qz-pilota');
+    if (carta && root.dataset.pilotaCur !== String(s.cur)) { root.dataset.pilotaCur = String(s.cur); carta.classList.add('qz-entra'); }
+    if (s.mq === 'neuro' && !nascondi) app.querySelector('.qz-stat > span')?.append(' ', pillola(ora, 'Serie di risposte sicure e giuste'));
+    app.querySelector('.qz-qtesta')?.append(h('span.qz-memoria', { 'data-pilota': '1' }, etichetta(x)));
+    if (!fatta(x) || nascondi) return;
+    if (x.ok) {
+      const iv = x.srs ? Math.max(1, Math.round(x.srs.iv)) : 0, nuova = !festeggiate.has(x); festeggiate.add(x);
+      const premio = h('div.qz-premio' + (nuova ? '.qz-nuovo' : ''), { 'data-pilota': '1', role: 'status' },
+        h('b.qz-premio-giorni', null, iv ? '+' + iv + (iv === 1 ? ' giorno' : ' giorni') : 'Giusta'),
+        h('span', null, iv ? 'Prossimo ripasso tra ' + iv + (iv === 1 ? ' giorno' : ' giorni') : 'Senza certezza dichiarata il ripasso non cambia'),
+        ...(x.cert === 3 && ora > 1 ? [pillola(ora, 'Serie sicura')] : []));
+      app.querySelector('.qz-opz, .qz-fill, .qz-seq, .qz-abb')?.after(premio);
+      return;
+    }
+    // Errore: feedback sobrio, spiegazione dalle fonti aperta subito (una volta: poi la chiudi tu)
+    if (!aperte.has(x)) {
+      aperte.add(x);
+      const b = app.querySelector<HTMLElement>('[data-az="fonti"]:not(.on)');
+      if (b && (x.d.cit?.length || x.d.cl)) queueMicrotask(() => b.isConnected && b.click());
+    }
+  }
+  return { disegna };
+})();

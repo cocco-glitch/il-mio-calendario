@@ -30,9 +30,17 @@ const suRichiesta = readdirSync('build-tmp/su-richiesta').filter(f => f.endsWith
 for (const f of MOTORE) if (!suRichiesta.includes(f)) throw new Error('build: modulo del motore mancante ' + f);
 const motore = unisci(suRichiesta.filter(f => MOTORE.includes(f)));
 const AIUTI = ['07-aiuti.js'];
+const SUONI = ['07-suoni.js'];   // D2 (03/12): suoni di pannelli, quiz e traguardi, al primo suono
 const CONSERVATI = ['07-conservati.js'];
 const PREPARAZIONE = ['07-preparazione.js'];
 const preparazione = unisci(PREPARAZIONE);
+const PILOTA = ['07-quizpilota.js'];   // D3 (03/12): pilota del quiz, dietro «Nuovo aspetto (prova)»
+const OGGIPILOTA = ['07-oggipilota.js'];   // D4 (03/12): pilota di Oggi, stesso interruttore
+const CARTEPILOTA = ['07-cartepilota.js'];   // D5.1 (03/12): pilota delle Flashcard, caricato da oggi-pilota al primo ripasso
+const CALPILOTA = ['07-calpilota.js'];   // D5.2 (03/12): pilota di Piani e Calendario, caricato da oggi-pilota
+const APPUNTIPILOTA = ['07-appuntipilota.js'];   // D5.4 (03/12): pilota degli Appunti, caricato da oggi-pilota all'apertura di un appunto
+const PROGPILOTA = ['07-progpilota.js'];   // D5.6 (03/12): pilota di Statistiche, caricato da oggi-pilota
+const SETPILOTA = ['07-setpilota.js'];   // D5.7 (03/12): pilota delle Impostazioni, caricato da oggi-pilota
 const SESSIONE = ['07-quizsessione.js', '07-risultatoquiz.js', '07-unita.js'];
 const CONFIGURAQUIZ = ['07-configuraquiz.js'];
 const CALCOLATRICE = ['07-calcolatrice.js'];   // v0.72: calcolatrice a tasti del quiz, al primo «Calcolo»
@@ -57,7 +65,7 @@ const sessione = unisci(suRichiesta.filter(f => SESSIONE.includes(f)));
 const AUDIO = ['07-audio.js'];   // 27/11: lezione audio, caricata al primo uso (lezioneAudio)
 const audio = unisci(suRichiesta.filter(f => AUDIO.includes(f)));   // codice tolto dall'interfaccia: controllato da tsc, mai pubblicato   // redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio
 const aiuti = unisci(suRichiesta.filter(f => AIUTI.includes(f)));
-const extra = unisci(suRichiesta.filter(f => !MOTORE.includes(f) && !AIUTI.includes(f) && !CONSERVATI.includes(f) && !PREPARAZIONE.includes(f) && !AUDIO.includes(f) && !SESSIONE.includes(f) && !RIPASSOCARTE.includes(f) && !FONTI.includes(f) && !FONTIINDICE.includes(f) && !MAPPAPIANO.includes(f) && !PROGRAMMAPIANO.includes(f) && !ADATTAPIANO.includes(f) && !OCRPDF.includes(f) && !BIBLIOTECA.includes(f) && !BIBLIOTECAUI.includes(f) && !BIBLIOTECAPAGINA.includes(f) && !FONTIDRIVE.includes(f) && !VERIFICASTUDIO.includes(f) && !SESSIONESTUDIOUI.includes(f) && !CONFIGURAQUIZ.includes(f) && !CALCOLATRICE.includes(f) && !CREA.includes(f)));
+const extra = unisci(suRichiesta.filter(f => !MOTORE.includes(f) && !AIUTI.includes(f) && !SUONI.includes(f) && !CONSERVATI.includes(f) && !PREPARAZIONE.includes(f) && !AUDIO.includes(f) && !SESSIONE.includes(f) && !RIPASSOCARTE.includes(f) && !FONTI.includes(f) && !FONTIINDICE.includes(f) && !MAPPAPIANO.includes(f) && !PROGRAMMAPIANO.includes(f) && !ADATTAPIANO.includes(f) && !OCRPDF.includes(f) && !BIBLIOTECA.includes(f) && !BIBLIOTECAUI.includes(f) && !BIBLIOTECAPAGINA.includes(f) && !FONTIDRIVE.includes(f) && !VERIFICASTUDIO.includes(f) && !SESSIONESTUDIOUI.includes(f) && !CONFIGURAQUIZ.includes(f) && !CALCOLATRICE.includes(f) && !CREA.includes(f) && !PILOTA.includes(f) && !OGGIPILOTA.includes(f) && !CARTEPILOTA.includes(f) && !CALPILOTA.includes(f) && !APPUNTIPILOTA.includes(f) && !PROGPILOTA.includes(f) && !SETPILOTA.includes(f)));
 
 mkdirSync('dist');
 cpSync('public', 'dist', { recursive: true });
@@ -65,10 +73,18 @@ writeFileSync('dist/app.js', app);
 writeFileSync('dist/motore-studio.js', motore);
 writeFileSync('dist/strumenti-quiz.js', extra);
 writeFileSync('dist/aiuti.js', aiuti);
+writeFileSync('dist/suoni.js', unisci(SUONI));
 writeFileSync('dist/lezioni-audio.js', audio);
 writeFileSync('dist/quiz-sessione.js', sessione);
 writeFileSync('dist/quiz-configura.js', configuraQuiz);
 writeFileSync('dist/quiz-calcolatrice.js', unisci(CALCOLATRICE));
+writeFileSync('dist/quiz-pilota.js', unisci(PILOTA));
+writeFileSync('dist/oggi-pilota.js', unisci(OGGIPILOTA));
+writeFileSync('dist/carte-pilota.js', unisci(CARTEPILOTA));
+writeFileSync('dist/cal-pilota.js', unisci(CALPILOTA));
+writeFileSync('dist/appunti-pilota.js', unisci(APPUNTIPILOTA));
+writeFileSync('dist/prog-pilota.js', unisci(PROGPILOTA));
+writeFileSync('dist/set-pilota.js', unisci(SETPILOTA));
 writeFileSync('dist/carte-ripasso.js', unisci(suRichiesta.filter(f => RIPASSOCARTE.includes(f))));
 writeFileSync('dist/fonti-studio.js', fonti);
 writeFileSync('dist/fonti-drive.js', fontiDrive);
@@ -107,7 +123,7 @@ for (const f of readdirSync('studio/banca').filter(f => /^banca-step-\d+\.json$/
 const html = readFileSync('public/index.html', 'utf8')
   .replace(/<!--PWA-->[\s\S]*?<!--\/PWA-->\n/, '')
   .replace('<link rel="stylesheet" href="style.css">', () => '<style data-quiz-sessione>\n' + readFileSync('public/style.css', 'utf8') + '\n' + readFileSync('public/quiz-sessione.css', 'utf8') + '</style>')
-  .replace('<script src="app.js"></script>', () => '<script>\n' + (app + '\n' + motore + '\n' + extra + '\n' + aiuti + '\n' + audio + '\n' + sessione + '\n' + configuraQuiz + '\n' + fonti + '\n' + fontiDrive + '\n' + sessioneStudioUI + '\n' + verificaStudio + '\n' + preparazione + '\n' + fontiIndice).replace(/<\/script/g, '<\\/script') + '</script>');
+  .replace('<script src="app.js"></script>', () => '<script>\n' + (app + '\n' + motore + '\n' + extra + '\n' + aiuti + '\n' + unisci(SUONI) + '\n' + audio + '\n' + sessione + '\n' + configuraQuiz + '\n' + fonti + '\n' + fontiDrive + '\n' + sessioneStudioUI + '\n' + verificaStudio + '\n' + preparazione + '\n' + fontiIndice).replace(/<\/script/g, '<\\/script') + '</script>');
 writeFileSync('dist/anteprima.html', html);
 rmSync('build-tmp', { recursive: true, force: true });
 console.log('OK: dist/ pronta (cache ' + versione + ', app.js ' + Math.round(app.length / 1024) + ' kB)');

@@ -332,13 +332,15 @@ const CentroUI = (() => {
           intensita: intens.value as OpzMP['intensita'], fonti: fv });
         vai(Math.max(2, Centro.passoDi(rec!)));
       }
+      if (pilotaOn() && (!navigator.webdriver || (window as any).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
       return h('div.centro-passo-corpo', null,
         h('p.piccolo.tenue', null, 'Scegli la materia e lo step: l\'app prepara il prompt del piano, poi quello di ogni scheda.'),
         riprendi, nuovo,
         h('label.piccolo', null, 'Materia'), cm.el,
-        h('div.chips', null, step, data), titolo, intens,
-        h('label.piccolo', null, 'Tipo di materia'), arch,
-        campoAI(),
+        // D5.5 (pilota): 11 campi visibili → in vista materia, step e fonti; il resto (con i valori di sempre) in «Altre opzioni»
+        ...(pilotaOn() ? [step, h('details.centro-altre', null, h('summary', null, 'Altre opzioni: data, titolo, quantità di schede, tipo di materia, AI'),
+          data, titolo, intens, h('label.piccolo', null, 'Tipo di materia'), arch, campoAI())]
+          : [h('div.chips', null, step, data), titolo, intens, h('label.piccolo', null, 'Tipo di materia'), arch, campoAI()]),
         h('h3.centro-sotto', null, 'Fonti'), fonti.el,
         h('button.btn', { type: 'button', onclick: avanti }, 'Avanti →'));
     }

@@ -54,7 +54,7 @@ const BibliotecaUI = (() => {
    * Un file nella Biblioteca senza doppioni: stesso id → «già presente» (o ripristinato dal cestino); stesso titolo con
    * un file diverso → `nuovaVersione(titolo)` decide tra nuova versione e libro separato «Titolo (2)».
    */
-  async function aggiungi(out: Aggiunta, materia: string, cartella: string, pdf: PdfLibro, nuovaVersione: (titolo: string) => boolean): Promise<void> {
+  async function aggiungi(out: Aggiunta, materia: string, cartella: string, pdf: PdfLibro, nuovaVersione: (titolo: string) => boolean | Promise<boolean>): Promise<void> {
     const c = giaPresente(libri(), pdf.id!);
     if (c) {
       if (c.cestino) { await Stato.salva(ripristinaPdf(c.libro, pdf.id!)); out.note.push(pdf.nome + ': era nel cestino, ripristinato'); }
@@ -63,12 +63,13 @@ const BibliotecaUI = (() => {
     }
     let nome = pdf.nome.replace(/\.pdf$/i, ''), lid = idLibro(materia, nome);
     const prec = Stato.prendi<LibroRec>(lid);
-    if (prec && prec.pdf.some(p => p.nome === pdf.nome && p.id) && !nuovaVersione(nome)) { nome = nomeLibero(id => !!Stato.prendi(id), materia, nome); lid = idLibro(materia, nome); }
+    if (prec && prec.pdf.some(p => p.nome === pdf.nome && p.id) && !(await nuovaVersione(nome))) { nome = nomeLibero(id => !!Stato.prendi(id), materia, nome); lid = idLibro(materia, nome); }
     await Stato.salva(unisci(Stato.prendi<LibroRec>(lid), lid, materia, nome, cartella, pdf, Date.now()));
     out.ids.push(pdf.id!);
   }
-  const chiedi = (titolo: string) => confirm('«' + titolo + '» è già nella Biblioteca con un altro file.\n\nOK = è una nuova versione (le pagine già confermate di questo file andranno ricontrollate).\nAnnulla = è un libro diverso, lo tengo separato.');
-  async function daDispositivo(files: File[], materia: string, cartella: string, nuovaVersione = chiedi): Promise<Aggiunta> {
+  // D5.8: dialogo dell'app al posto di confirm; Annulla = libro diverso, tenuto separato (come prima)
+  const versione = async (titolo: string) => await chiedi('«' + titolo + '» è già nella Biblioteca con un altro file', [{ testo: 'È una nuova versione', valore: 's' }, { testo: 'È un libro diverso', valore: '' }], 'Con una nuova versione le pagine già confermate di questo file andranno ricontrollate.') === 's';
+  async function daDispositivo(files: File[], materia: string, cartella: string, nuovaVersione: (t: string) => boolean | Promise<boolean> = versione): Promise<Aggiunta> {
     const out: Aggiunta = { ids: [], note: [] };
     for (const f of files) {
       const dati = new Uint8Array(await f.arrayBuffer());
@@ -87,7 +88,7 @@ const BibliotecaUI = (() => {
     const out: Aggiunta = { ids: [], note: [] };
     if (serveGoogle()) return out;
     const sc = await scegliFileDrive({ mime: 'application/pdf', multi: true, titolo: 'PDF da Drive per la Biblioteca' });
-    for (const f of sc) await aggiungi(out, materia, cartella, { nome: f.name, id: f.id }, chiedi);
+    for (const f of sc) await aggiungi(out, materia, cartella, { nome: f.name, id: f.id }, versione);
     return out;
   }
   /** Byte locali di un PDF eliminato per sempre: tutte le versioni in cache (stessa cache e registro d'uso di PdfCache). */
@@ -108,7 +109,7 @@ const BibliotecaUI = (() => {
   async function eliminaPerSempre(l: LibroRec, p: PdfLibro, msg: (t: string) => void): Promise<boolean> {
     const usi = l.pdf.some(x => x.nome === p.nome) ? [] : usiPdf(l, p.nome), piani = citatoDa(p.id!).length;
     if (usi.length || piani) { msg('«' + p.nome + '» serve ancora a ' + [usi.length ? usi.length + (usi.length > 1 ? ' passi' : ' passo') + ' del percorso di studio' : '', piani ? piani + (piani > 1 ? ' piani o elementi salvati' : ' piano o elemento salvato') : ''].filter(Boolean).join(' e ') + ': ripristinalo, oppure sostituiscilo con una nuova versione.'); return false; }
-    if (!confirm('Eliminare per sempre «' + p.nome + '»? Non si può annullare.' + (p.id!.startsWith('locale-') ? ' La copia sul dispositivo viene cancellata.' : ' Il file su Drive resta dov’è.'))) return false;
+    if (await chiedi('Eliminare per sempre «' + p.nome + '»?', [{ testo: 'Elimina', valore: 's', pericolo: true }], 'Non si può annullare.' + (p.id!.startsWith('locale-') ? ' La copia sul dispositivo viene cancellata.' : ' Il file su Drive resta dov’è.')) !== 's') return false;
     const dopo = eliminaPdf(l, p.id!);
     await Stato.salva(dopo);
     const resto = libri().map(x => x.id === l.id ? dopo : x);
@@ -166,10 +167,10 @@ const BibliotecaUI = (() => {
     async function perSempre(l: LibroRec, p: PdfLibro): Promise<void> {
       if (await eliminaPerSempre(l, p, t => { stato.textContent = t; })) { scelti.delete(p.id!); disegna(); }
     }
-    const sposta = () => { const { interi, parziali } = spostabili(libri(), scelti);
+    const sposta = async () => { const { interi, parziali } = spostabili(libri(), scelti);
       if (parziali.length) { stato.textContent = 'La cartella vale per il libro intero: seleziona tutti i PDF di ' + parziali.map(n => '«' + n + '»').join(', ') + ' (casella «tutto il libro»).'; return; }
       if (!interi.length) { stato.textContent = 'Seleziona almeno un PDF.'; return; }
-      const dove = prompt('Cartella per ' + interi.length + ' materiali (vuoto = cartella della materia):', cartella.value); if (dove === null) return;
+      const dove = await chiedi('Cartella per ' + interi.length + ' materiali', [{ testo: 'Sposta', valore: '' }], 'Vuoto = cartella della materia.', cartella.value); if (dove === null) return;
       for (const id of interi) { const l = Stato.prendi<LibroRec>(id); if (l) { const n = { ...l, cartella: dove.trim() || undefined }; if (!dove.trim()) delete n.cartella; void Stato.salva(n); } }
       disegna(); };
     const butta = () => { const ids = new Set(Array.from(scelti).filter(id => pdfDi(id))); if (!ids.size) { stato.textContent = 'Seleziona almeno un PDF.'; return; }

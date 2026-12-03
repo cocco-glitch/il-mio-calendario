@@ -14,6 +14,8 @@ url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 with sync_playwright() as p:
     browser = p.chromium.launch()
     ctx = browser.new_context(viewport={'width': 390, 'height': 844}, locale='it-IT', service_workers='block', bypass_csp=True)
+    # ⭐ menu «Strumenti» (03/12): il pannello degli strumenti secondari parte aperto, come dopo averlo aperto una volta
+    ctx.add_init_script("localStorage.setItem('imc-quiz-strumenti','1')")
     page = ctx.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))

@@ -31,7 +31,7 @@ async function avviaProvaAFreddo(k: string): Promise<void> {
   if (!t || !s) return;
   const micro = (t.sub.microstep.find(m => m.schede.some(x => x.id === s.id)) || { n: '' }).n;
   const ok = await chiedi('Prova a freddo · ' + Studio.etichetta(k), [{ testo: 'Inizia la prova', valore: 'si' }],
-    'Fai la scheda «' + s.titolo + '» SENZA aver studiato: rispondi d\'istinto, anche a caso. Il risultato non conta e non cambia i tuoi punteggi. Serve a preparare il cervello: dopo, studiando, le risposte giuste si fissano meglio.');
+    'Fai la scheda «' + s.titolo + '» SENZA aver studiato: rispondi d\'istinto. Non cambia i punteggi: serve a fissare meglio le risposte quando poi studi.');
   if (!ok) return;
   apriQuiz(t.pk, t.mat.m, micro, s, d => {
     if (d.errori) return;

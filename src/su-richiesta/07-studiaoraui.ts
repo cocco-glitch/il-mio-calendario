@@ -65,7 +65,7 @@ const StudiaOra = (() => {
     let ord = 1000;
     for (const x of vg) {
       const t = Studio.trovaSotto(x.v.k); if (!t) continue;
-      const data = Studio.dataVoce(x.v, x.g, x.p.id), motivo = data < g ? 'arretrato dal ' + data : 'previsto oggi dal piano';
+      const data = Studio.dataVoce(x.v, x.g, x.p.id), motivo = data < g ? 'arretrato dal ' + dataBreve(daYmd(data)) : 'previsto oggi dal piano';
       if (Freddo.possibile(x.v.k) && !Freddo.rec(x.v.k))
         out.push({ id: 'freddo:' + x.v.k, livello: 5, ind: ord--, metodo: 'diagnostico', min: MIN, motivo: motivo + ' · prima di leggere',
           voce: { tipo: 'freddo', titolo: '🧊 Prova a freddo ' + Studio.etichetta(x.v.k), sotto: 'Prima di leggere: d\'istinto, non conta', min: MIN, k: x.v.k } });

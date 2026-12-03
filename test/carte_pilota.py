@@ -1,0 +1,62 @@
+"""D5.1 pilota delle Flashcard: spento = com'era; acceso = barra, carta che entra, premio «+N giorni», serie, traguardi. Solo UI: voti e FSRS invariati."""
+import functools, http.server, os, threading
+from playwright.sync_api import sync_playwright
+
+root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
+srv.RequestHandlerClass.log_message = lambda *a: None
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+err = []
+def ok(c, m):
+    print(('ok  ' if c else 'KO  ') + m)
+    if not c: err.append(m)
+APRI = """() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove());
+  let m = Carte.mazzi().find(m => m.nome === 'Prova pilota');
+  if (!m) { m = Carte.nuovoMazzo('Prova pilota'); Carte.riempi(m.id, [['Molarità', 'mol/L'], ['Avogadro', '6,022e23'], ['pH neutro', '7'], ['Legame ionico', 'tra ioni'], ['Entalpia', 'calore a p costante']].map(([f, r]) => ({ f, r }))); }
+  window.__valuta = 0; if (!window.__orig) { window.__orig = Carte.valuta; Carte.valuta = (...a) => { window.__valuta++; return window.__orig(...a); }; }
+  const i = imp(); i.modoCarte = 'gira'; Stato.salva(i, true);
+  avviaCarte([m.id], 'Prova pilota'); }"""
+def voto(pg, g):
+    pg.locator('.carte-mostra').click(); pg.locator('.voto-%d' % g).click(); pg.wait_for_timeout(120)
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block')
+    pg = ctx.new_page()
+    errors = []
+    pg.on('pageerror', lambda e: errors.append(str(e)))
+    url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+    pg.goto(url); pg.wait_for_function("() => typeof Carte !== 'undefined' && !!document.querySelector('main')")
+    pg.evaluate(APRI); pg.wait_for_selector('.carte-area .carta'); pg.wait_for_timeout(300)
+    ok(pg.locator('.cp-pilota, .cp-barra').count() == 0, 'senza interruttore il ripasso resta com\'era')
+    pg.evaluate("localStorage.setItem('imc-quiz-preferenze', JSON.stringify({ pilota: true }))")
+    pg.goto(url); pg.wait_for_function("() => typeof OggiPilota !== 'undefined'")
+    pg.evaluate(APRI); pg.wait_for_selector('.cp-pilota .cp-barra', state='attached')
+    ok(pg.locator('.carta.cp-entra').count() == 1, 'la carta entra con il movimento')
+    ok(pg.evaluate("getComputedStyle(document.querySelector('.cp-barra')).width") == '0px', 'barra vuota alla prima carta')
+    voto(pg, 3)
+    ok(pg.locator('.cp-premio').count() == 1 and '+' in pg.locator('.cp-premio b').inner_text(), 'dopo «Bene» il premio «+N» (%s)' % pg.locator('.cp-premio').inner_text().replace('\n', ' '))
+    ok(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.cp-barra')).width) > 0"), 'la barra avanza')
+    ok(pg.evaluate("document.querySelector('.cp-serie').hidden"), 'serie nascosta sotto 2')
+    voto(pg, 4)
+    ok(pg.evaluate("!document.querySelector('.cp-serie').hidden && document.querySelector('.cp-serie').textContent") == '2', 'serie di 2 carte ricordate')
+    voto(pg, 1)
+    ok(pg.evaluate("document.querySelector('.cp-serie').hidden") and pg.locator('.cp-premio').count() == 0, '«Di nuovo»: serie azzerata, nessun premio')
+    # Modo Scelta: l'esito si vede subito, premio accanto ad «Avanti»
+    pg.locator('.carte-modi button', has_text='Scelta').click(); pg.wait_for_timeout(150)
+    if pg.locator('.carte-opzioni').count():
+        giusta = pg.evaluate("(() => { const r = document.querySelector('.carta-faccia.retro').textContent.trim(); return [...document.querySelectorAll('.carte-opzioni .opzione')].findIndex(b => b.textContent.endsWith(r)); })()")
+        pg.locator('.carte-opzioni .opzione').nth(max(giusta, 0)).click()
+        ok(pg.locator('.cp-premio').count() == (1 if giusta >= 0 else 0), 'Scelta: premio subito dopo la risposta giusta')
+        pg.locator('.carte-area > .bottoni button').first.click(); pg.wait_for_timeout(120)
+    pg.locator('.carte-modi button', has_text='Gira').click(); pg.wait_for_timeout(120)
+    while not pg.locator('.carte-fine').count():
+        voto(pg, 3)
+    ok(pg.locator('.cp-traguardo').count() == 2, 'alla fine 2 traguardi (%s)' % pg.locator('.cp-traguardi').inner_text().replace('\n', ' '))
+    ok(pg.evaluate("document.querySelector('.cp-barra').style.getPropertyValue('--cp')") == '100%', 'barra piena alla fine')
+    fatte = pg.evaluate("document.querySelector('.carte-fine-num').textContent.split('/')[1]")
+    ok(pg.evaluate("window.__valuta") == int(fatte), 'voti salvati una sola volta per carta (%s/%s)' % (pg.evaluate("window.__valuta"), fatte))
+    pg.locator('.carte-fine button', has_text='Fine').click()
+    ok(not errors, 'nessun errore di pagina: %s' % (errors or 'nessuno'))
+    b.close()
+srv.shutdown()
+print('TUTTO OK' if not err else '%d FALLITI' % len(err))

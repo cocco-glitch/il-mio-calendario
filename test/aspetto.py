@@ -20,7 +20,8 @@ CONTRASTO = """(coppie) => { const v = n => getComputedStyle(document.documentEl
   const lum = c => { const l = rgb(c).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * l[0] + .7152 * l[1] + .0722 * l[2]; };
   return coppie.map(([a, b]) => { const A = lum(v(a)), B = lum(v(b)); return [a + '/' + b, Math.round((Math.max(A, B) + .05) / (Math.min(A, B) + .05) * 100) / 100]; }); }"""
 COPPIE = [['--testo', '--bg'], ['--testo', '--sup'], ['--testo', '--sup2'], ['--tenue', '--bg'], ['--tenue', '--sup'], ['--tenue', '--sup2'],
-          ['--accento-testo', '--sup'], ['--accento-testo', '--sup2'], ['--su-accento', '--accento'], ['--rosso', '--sup']]
+          ['--accento-testo', '--sup'], ['--accento-testo', '--sup2'], ['--su-accento', '--accento'], ['--rosso', '--sup'],
+          ['--serie-testo', '--serie-bg'], ['--su-ok', '--ok'], ['--testo', '--ok-bg']]   # D2: ruoli del gioco
 
 with sync_playwright() as p:
     ctx = p.chromium.launch().new_context(viewport={'width': 375, 'height': 760})
@@ -28,13 +29,19 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     accenti = pg.evaluate("ACCENTI")
     ok(accenti[0] == '#0f6e78', 'accento predefinito: verde petrolio (%s)' % accenti[0])
-    for tema in ['chiaro', 'scuro']:
+    for stile in ['', 'vivace']:   # D2 (03/12): anche lo stile «Vivace» in prova
+      for tema in ['chiaro', 'scuro']:
         peggiori = []
-        for a in accenti:
-            pg.evaluate("([t, a]) => { const i = imp(); i.tema = t; i.accento = a; applicaTema(); }", [tema, a])
+        for a in accenti + ['#5b3df5']:
+            pg.evaluate("([t, a, s]) => { const i = imp(); i.tema = t; i.accento = a; i.stile = s; applicaTema(); }", [tema, a, stile])
             for nome, c in pg.evaluate(CONTRASTO, COPPIE):
                 if c < 4.5: peggiori.append('%s %s %.2f' % (a, nome, c))
-        ok(not peggiori, 'tema %s: tutte le coppie ≥ 4,5:1 con i %d accenti %s' % (tema, len(accenti), peggiori[:4]))
+        ok(not peggiori, 'stile %s, tema %s: tutte le coppie ≥ 4,5:1 con i %d accenti %s' % (stile or 'attuale', tema, len(accenti) + 1, peggiori[:4]))
+    pg.evaluate("() => { const i = imp(); i.stile = 'vivace'; delete i.accento; applicaTema(); }")
+    ok(pg.evaluate("[document.documentElement.dataset.stile, getComputedStyle(document.documentElement).getPropertyValue('--accento').trim()]") == ['vivace', '#5b3df5'], 'Vivace senza accento scelto: viola #5b3df5')
+    pg.evaluate("() => { const i = imp(); i.accento = '#e9a23b'; applicaTema(); }")
+    ok(pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accento').trim()") == '#e9a23b', "Vivace: l'accento scelto dall'utente resta")
+    pg.evaluate("() => { const i = imp(); i.stile = ''; applicaTema(); }")
     pg.evaluate("() => { const i = imp(); delete i.accento; i.tema = 'chiaro'; applicaTema(); }")
     ok(pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accento').trim()") == '#0f6e78', 'senza scelta (o col vecchio blu predefinito) l\'accento è il nuovo')
     pg.evaluate("() => { imp().accento = '#2f6bea'; applicaTema(); }")

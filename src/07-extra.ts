@@ -35,7 +35,7 @@ function vistaErrori(): HTMLElement {
     sezioneDomande(),
     Regole.sezioneTipici(),
     AIGen.sezione(),
-    h('section.card', null, h('div.tenue.piccolo', null, 'Qui finiscono le schede con punteggio sotto la soglia o segnate "da rifare". Rifalle e inserisci il nuovo punteggio: escono da sole. Compaiono anche nei giorni del piano di raffinamento.'),
+    h('section.card', null, h('div.tenue.piccolo', null, 'Qui ci sono le schede sotto la soglia o segnate «da rifare». Rifalle e inserisci il nuovo punteggio: escono da sole.'),
       riga('Soglia', soglia, h('span.dopo', null, '%'))),
     lista.length ? null : vuoto('Nessuna scheda da rifare. 🎉'),
     Array.from(perMat.entries()).map(([m, xs]) => h('section.card', null,
@@ -300,7 +300,7 @@ function editorCorso(pk0?: PkStep): void {
     nuovaMat.value = ''; disegnaMat();
   } }) as HTMLInputElement;
   const f = foglio({ titolo: pk0 ? 'Corso' : 'Nuovo corso di studio', corpo: h('div.modulo', null, titolo,
-      h('div.gruppo', null, h('div.gruppo-titolo', null, 'Materie del corso'), zonaMat, nuovaMat, h('div.tenue.piccolo', { style: { padding: '6px 0 10px' } }, 'Ogni materia ha il suo colore. Dopo potrai aggiungere argomenti (con data) e schede/attività con file del Drive.')),
+      h('div.gruppo', null, h('div.gruppo-titolo', null, 'Materie del corso'), zonaMat, nuovaMat, h('div.tenue.piccolo', { style: { padding: '6px 0 10px' } }, 'Ogni materia ha il suo colore. Poi aggiungi argomenti e schede.')),
       h('div.gruppo', null, h('div.gruppo-titolo', null, 'Descrizione'), descr)),
     salva: () => {
       if (!titolo.value.trim()) { avviso('Dai un nome al corso'); return false; }

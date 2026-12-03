@@ -138,7 +138,7 @@ with sync_playwright() as p:
     ok(pg.locator('[data-prep=tempo-oggi]').inner_text() == tempo_pausa, 'tempo di Oggi fermo durante due minuti di pausa')
     pg.get_by_role('button', name='Preparazione', exact=True).click()
     pg.locator('[data-prep=padronanza]').wait_for()
-    ok(pg.evaluate("prepCand[0].voce.k==='F99.1' && prepCand.some(c=>c.voce.k==='C99.1' && c.motivo.includes('arretrato dal 2026-11-27'))"), 'oggi non viene espulso dagli arretrati: recupero conservato nello stesso livello, con motivo datato')
+    ok(pg.evaluate("prepCand[0].voce.k==='F99.1' && prepCand.some(c=>c.voce.k==='C99.1' && c.motivo.includes('arretrato dal ' + dataBreve(daYmd('2026-11-27'))))"), 'oggi non viene espulso dagli arretrati: recupero conservato nello stesso livello, con motivo datato')
     ok('concetti deboli: 1; mai verificati: 1' in pg.locator('[data-prep=rischio]').inner_text(), 'rischio descritto con lacune osservate e non probabilità inventate')
     ok('Legami' in pg.locator('.preparazione ol > li').first.inner_text(), 'prima lacuna: debolezza osservata')
     ok('4 min attivi' in pg.locator('[data-prep=tempo]').inner_text(), 'tempo della sessione: studio e richiamo, pause escluse')

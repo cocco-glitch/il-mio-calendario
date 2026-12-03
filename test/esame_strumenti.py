@@ -31,6 +31,8 @@ def visibile(pg, nome):
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, locale='it-IT', service_workers='block', bypass_csp=True)
+    # ⭐ menu «Strumenti» (03/12): il pannello degli strumenti secondari parte aperto, come dopo averlo aperto una volta
+    ctx.add_init_script("localStorage.setItem('imc-quiz-strumenti','1')")
     pg = ctx.new_page()
     pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     ai = []

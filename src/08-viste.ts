@@ -523,7 +523,7 @@ function vistaAltro(): HTMLElement {
 
   // v0.34: Altro = scorciatoie in vista + 4 gruppi di impostazioni (sotto-pagine)
   switch (UI.altroSez) {
-    case 'aspetto': return h('div.pagina.sotto', null, sezionePreset(salvaImp), h('details.personalizza', null, h('summary', null, 'Personalizza'), sezioneAspetto(salvaImp), sezioneSuoni(salvaImp), sezioneLayout(salvaImp), sezionePresetMiei(salvaImp)));   // v0.60 (U8)
+    case 'aspetto': return h('div.pagina.sotto', null, sezionePreset(salvaImp), sezioneSuoni(salvaImp), h('details.personalizza', null, h('summary', null, 'Personalizza'), sezioneAspetto(salvaImp), sezioneLayout(salvaImp), sezionePresetMiei(salvaImp)));   // v0.60 (U8)
     case 'studio': return h('div.pagina.sotto', null, Dominio.sezione(), sezioneStudio(salvaImp), Spiega.sezione(), h('details.personalizza', null, h('summary', null, 'Avanzate'), Regole.sezioneAltro()));   // v0.60: il raro in «Avanzate»   // v0.52: profilo e materie
     case 'calendario': return h('div.pagina.sotto', null, scheda('Categorie', cats, nuovaCat), sezioneNotifiche(salvaImp), sezioneCalendari(salvaImp));
     case 'dati': return h('div.pagina.sotto', null, sezDrive, sezDati, versione);
@@ -557,21 +557,25 @@ const GRUPPI_ALTRO: [string, string, string, string, string][] = [
 ];
 /** Parole che portano a ciascun gruppo dalla ricerca. */
 const PAROLE_ALTRO: Record<string, string> = {
-  aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset suono suoni tap clic animazioni movimento',
+  aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset suono suoni tap clic animazioni movimento grafica vivace stile',
   studio: 'studio piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz',
   calendario: 'categorie categoria notifiche notifica avvisi promemoria google calendar ics calendari esterni',
   dati: 'drive google sincronizza sincronizzazione backup esporta importa dati account scollega',
 };
 
 function sezioneSuoni(salva: SalvaImp): HTMLElement {
+  // D2: interruttore unico in vista (acceso di predefinito); volumi per tipo e prova nel chunk suoni.js
   const i = imp() as any;
   return scheda('Suoni e animazioni',
-    riga('Suono di tap', selettore([['si', 'Attivo'], ['no', 'Spento']], i.suono === 'no' || i.suono === false ? 'no' : 'si', function (this: HTMLSelectElement) { salva({ suono: this.value } as any); if (this.value === 'si') Tocco.clic(); })),
-    riga('Volume', h('input', { type: 'range', min: '0.05', max: '1', step: '0.05', value: String(typeof i.volumeTap === 'number' ? i.volumeTap : 0.35), 'aria-label': 'Volume del tap',
-      onchange: (e: Event) => { salva({ volumeTap: +(e.target as HTMLInputElement).value } as any); Tocco.clic(); } })),
+    riga('Suoni', selettore([['si', 'Attivi'], ['no', 'Spenti']], Tocco.attivo() ? 'si' : 'no', function (this: HTMLSelectElement) { salva({ suono: this.value } as any); if (this.value === 'si') Tocco.clic(); })),
+    riga('Volume', h('button.btn.neutro.piccolo', { type: 'button', onclick: () => Tocco.conSuoni(() => Suoni.foglioVolumi(salva)) }, 'Volume e prova')),
     riga('Animazioni', selettore([['si', 'Attive'], ['no', 'Ridotte']], i.animazioni === 'no' ? 'no' : 'si', function (this: HTMLSelectElement) { salva({ animazioni: this.value } as any); })),
-    h('div.tenue.piccolo', null, 'Su iPhone il suono parte dopo il primo tocco. Con «Riduci movimento» attivo nelle impostazioni dell\'iPhone le animazioni si spengono da sole.'));
+    riga('Nuovo aspetto (prova)', selettore([['si', 'Sì'], ['no', 'No']], pilotaOn() ? 'si' : 'no', function (this: HTMLSelectElement) {   // D4: stessa preferenza del quiz (solo dispositivo)
+      const p = JSON.parse(localStorage.getItem(PREF_Q) || '{}'); p.pilota = this.value === 'si'; localStorage.setItem(PREF_Q, JSON.stringify(p)); })),
+    h('div.tenue.piccolo', null, 'Su iPhone il suono parte al primo tocco; «Riduci movimento» spegne le animazioni.'));
 }
+const PREF_Q = 'imc-quiz-preferenze';
+const pilotaOn = () => /"pilota":true/.test(localStorage.getItem(PREF_Q) || '');
 
 // ---------- Impostazioni: aspetto, layout, preset, calendari esterni ----------
 type SalvaImp = (mod: Partial<Impostazioni>) => void;
@@ -625,6 +629,7 @@ function sezionePreset(salva: SalvaImp): HTMLElement {
     h('div.preset-schede', { role: 'radiogroup', 'aria-label': 'Preset' },
       PRESET_BASE.map(p => h('button.preset-scheda.chip' + (i.preset === p.nome ? '.attivo' : ''), { role: 'radio', 'aria-checked': String(i.preset === p.nome), onclick: () => applicaPreset(salva, p.nome, p.valori) },
         h('span.preset-nome', null, p.nome), h('span.tenue.piccolo', null, DESC_PRESET[p.nome] || '')))),
+    riga('Grafica', selettore([['', 'Attuale'], ['vivace', 'Vivace (in prova)']], (i as any).stile || '', function (this: HTMLSelectElement) { salva({ stile: this.value } as any); })),
     riga('Modalità esame', selettore([['auto', 'Automatica (≤ 21 giorni)'], ['no', 'Spenta']], i.modoEsame === 'no' ? 'no' : 'auto', function (this: HTMLSelectElement) { salva({ modoEsame: this.value as Impostazioni['modoEsame'] }); })));
 }
 function sezionePresetMiei(salva: SalvaImp): HTMLElement {
@@ -734,7 +739,7 @@ function sezioneStudio(salva: SalvaImp): HTMLElement {
     riga('Soglia "da rifare"', num('sogliaErrori', 70, 0, 100), h('span.dopo', null, '%')),
     riga('Ripassi al giorno', num('ripassoMinuti', 30, 10, 240), h('span.dopo', null, 'min')),
     riga('Metodi di studio', h('button.btn-testo', { onclick: () => conMotoreStudio(() => StudiaOraUI.preferenze()) }, 'Scegli')),
-    h('div.tenue.piccolo', null, 'I ripassi (Oggi → Ripassa) riprogrammano le schede fatte con la ripetizione spaziata (FSRS): tornano quando stai per dimenticarle, prima se il punteggio era basso. Circa ' + Ripassi.MIN_SCHEDA + ' min a scheda.'));
+    h('div.tenue.piccolo', null, 'Le schede fatte tornano nei ripassi (FSRS) quando stai per dimenticarle. Circa ' + Ripassi.MIN_SCHEDA + ' min a scheda.'));
 }
 
 // ---------- Trascinamento degli eventi (vista Giorno/Settimana) ----------

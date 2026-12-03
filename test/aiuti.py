@@ -64,7 +64,7 @@ with sync_playwright() as p:
         if b.inner_text() == 'Ho capito': b.click(); break
         b.click(); pg.wait_for_selector('.aiuto')
     ok(set(vist) == {'ripianifica', 'step', 'crea'} and pg.locator('.aiuto').count() == 0, '«?» in Studio: %s, l\'ultimo dice «Ho capito»' % vist)
-    c = pg.locator('.segmenti .crea-btn').bounding_box()
+    c = pg.locator('.crea-btn').first.bounding_box()
     ok(c['x'] + c['width'] <= 375, 'la fila scorre fino a mostrare «Crea»')
     # 6) sincronizzazione: i visti stanno nel record impostazioni, che riparte con l'app
     pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_timeout(900)
@@ -81,6 +81,21 @@ with sync_playwright() as p:
     ok(cr >= 4.5, 'tema scuro: testo del fumetto %.1f:1' % cr)
     pg.wait_for_timeout(400); pg.screenshot(path='test/aiuti.png')
     pg.keyboard.press('Escape'); pg.evaluate("() => { imp().tema = 'chiaro'; applicaTema(); }"); pg.locator('.aiuti-btn').click(); pg.wait_for_selector('.aiuto'); pg.wait_for_timeout(400); pg.screenshot(path='test/aiuti-chiaro.png')
+    # 9) ⭐ regola menu + tutorial: nel quiz il fumetto «Strumenti» al primo uso, sopra il visore, e si rivede da «Come si usa»
+    pg.keyboard.press('Escape'); pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    apri_quiz = """async()=>{Banca.scheda=async()=>({domande:[{id:'aq',sk:'C-3.1.1-1',t:'fill',lv:'Completamento',q:'40 + 2?',a:['42'],show:'42',e:'42.'}],immagini:{},fonte:'banca',focus:''});const t=trovaScheda('C-3.1.1-1');await QuizApp.apri(t.pk,t.m,t.micro,t.s);}"""
+    pg.evaluate(apri_quiz); pg.wait_for_selector('.aiuto[data-aiuto="quizstrumenti"]', timeout=5000)
+    ab, mb = pg.locator('.aiuto').bounding_box(), pg.locator('.qz-menu').bounding_box()
+    sopra = pg.evaluate("() => { const r = document.querySelector('.aiuto').getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.aiuto'); }")
+    ok(sopra and abs((ab['y'] - 12) - (mb['y'] + mb['height'])) < 3, 'quiz: fumetto «Strumenti» ancorato al menu e sopra il visore')
+    pg.locator('.qz-menu').dispatch_event('pointerdown'); pg.locator('.qz-menu').click()
+    ok('quizstrumenti' in pg.evaluate("imp().aiutiVisti") and pg.locator('.aiuto').count() == 0 and pg.locator('.qz-altri').is_visible(), 'usare il menu chiude il fumetto, lo segna e apre gli strumenti')
+    pg.get_by_role('button', name='Come si usa', exact=True).click(); pg.wait_for_selector('.aiuto[data-aiuto="quizstrumenti"]')
+    ok(True, '«Come si usa» mostra di nuovo il tutorial del menu')
+    pg.keyboard.press('Escape'); pg.locator('.visore .btn-testo').first.click()
+    pg.evaluate(apri_quiz); pg.wait_for_selector('.qz-menu'); pg.wait_for_timeout(1200)
+    ok(pg.locator('.aiuto').count() == 0, 'riaperto il quiz, il fumetto già visto non torna')
+    pg.screenshot(path='test/aiuti-quiz.png')
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

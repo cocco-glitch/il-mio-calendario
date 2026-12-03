@@ -42,6 +42,7 @@ function foglio(opz: {
   allaChiusura?: () => void;          // v0.41: chiamata comunque si chiuda (Annulla, sfondo, Esc, salva)
 }): { chiudi: () => void } {
   let chiuso = false;
+  Tocco.suono('nav');
   const chiudi = () => { if (chiuso) return; chiuso = true; sfondo.remove(); document.removeEventListener('keydown', tasto); if (opz.allaChiusura) opz.allaChiusura(); };
   // Esc chiude solo il foglio in cima (un foglio aperto da un altro non chiude anche quello sotto)
   const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape' && sfondo === Array.from(document.querySelectorAll('.foglio-sfondo')).pop()) chiudi(); };
@@ -66,7 +67,7 @@ function foglio(opz: {
 
 /** Dialogo di scelta (al posto di confirm/alert, che su iOS in PWA danno problemi).
  *  v0.57 (A11): <dialog>.showModal() → focus intrappolato, Esc = Annulla, sfondo inerte; il focus torna dov'era. */
-function chiedi(titolo: string, scelte: { testo: string; valore: string; pericolo?: boolean }[], testo?: string): Promise<string | null> {
+function chiedi(titolo: string, scelte: { testo: string; valore: string; pericolo?: boolean }[], testo?: string, campo?: string): Promise<string | null> {
   return new Promise(ok => {
     const prima = document.activeElement as HTMLElement | null;
     let finito = false;
@@ -77,18 +78,20 @@ function chiedi(titolo: string, scelte: { testo: string; valore: string; pericol
       if (prima && typeof prima.focus === 'function' && document.contains(prima)) prima.focus();
     };
     const idT = 'dlg-' + Math.random().toString(36).slice(2, 8);
+    // D5.8: con `campo` il dialogo chiede un testo (al posto di prompt); ogni scelta restituisce il testo scritto
+    const inp = campo == null ? null : h('input', { type: 'text', value: campo, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') fine(inp!.value); } }) as HTMLInputElement;
     const d = h('dialog.dialogo-sfondo', { 'aria-labelledby': idT, onclick: (e: Event) => { if (e.target === d) fine(null); } },
       h('div.dialogo', { role: 'document' },
         h('div.dialogo-titolo', { id: idT }, titolo),
-        testo ? h('div.dialogo-testo', null, testo) : null,
-        scelte.map(s => h('button.btn' + (s.pericolo ? '.pericolo' : ''), { type: 'button', onclick: () => fine(s.valore) }, s.testo)),
+        testo ? h('div.dialogo-testo', null, testo) : null, inp,
+        scelte.map(s => h('button.btn' + (s.pericolo ? '.pericolo' : ''), { type: 'button', onclick: () => fine(inp ? inp.value : s.valore) }, s.testo)),
         h('button.btn.neutro', { type: 'button', onclick: () => fine(null) }, 'Annulla'),
       ),
     ) as HTMLDialogElement;
     d.addEventListener('cancel', e => { e.preventDefault(); fine(null); });   // Esc
     document.body.appendChild(d);
     try { d.showModal(); } catch (e) { console.warn('chiedi: showModal non disponibile', e); d.setAttribute('open', ''); }
-    const primo = d.querySelector<HTMLButtonElement>('.dialogo button'); if (primo) primo.focus();
+    const primo = inp || d.querySelector<HTMLButtonElement>('.dialogo button'); if (primo) primo.focus();
   });
 }
 

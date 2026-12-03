@@ -15,7 +15,7 @@ def ok(c,m):
     print(('  ok  ' if c else ' FAIL ')+m)
     if not c:err.append(m)
 with sync_playwright() as p:
-    b=p.chromium.launch();ctx=b.new_context(bypass_csp=True,viewport={'width':1280,'height':900});pg=ctx.new_page()
+    b=p.chromium.launch();ctx=b.new_context(bypass_csp=True,viewport={'width':1280,'height':900});ctx.add_init_script("localStorage.setItem('imc-quiz-strumenti','1')");pg=ctx.new_page()  # menu «Strumenti» aperto
     pg.on('pageerror',lambda e:err.append(str(e)));pg.goto(URL);pg.wait_for_selector('.tabbar');pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
     pg.evaluate("""()=>{localStorage.setItem('imc-quiz-modo','neuro');Banca.scheda=async()=>({domande:[Neuro.normalizza({...ImportaDrive.domanda(
       {id:'lib-q',tipo:'completamento',livello:2,domanda:'Quanto vale 40 + 2? ___',risposte:['42'],spiegazione:'42.',
@@ -68,7 +68,7 @@ with sync_playwright() as p:
     ok(pg.locator('.qz-consultazione').count()==1 and pg.locator('.qz-solido').count()==0,'riepilogo distingue la consultazione e non dichiara tutto solido')
     ok(pg.evaluate("Stato.tutti('quizesito')[0].risultato?.dettagli[0].consultataFonte===true"),'esito conserva la consultazione per distinguere la prova assistita')
     ok(pg.evaluate("Stato.prendi('dom-book').esito==='sbagliata' && Stato.prendi('dom-book').giuste===0"),'risposta con libro non risolve un errore precedente')
-    pulito=b.new_context(bypass_csp=True);pn=pulito.new_page();pn.goto(URL);pn.wait_for_selector('.tabbar');pn.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pulito=b.new_context(bypass_csp=True);pulito.add_init_script("localStorage.setItem('imc-quiz-strumenti','1')");pn=pulito.new_page();pn.goto(URL);pn.wait_for_selector('.tabbar');pn.wait_for_function("!!trovaScheda('C-3.1.1-1')")
     pn.evaluate("""async()=>{Banca.scheda=async()=>({domande:[{id:'no-book',sk:'C-3.1.1-1',t:'fill',lv:'Completamento',q:'40 + 2?',a:['42'],show:'42',e:'42.',concetto:'Somma'}],immagini:{},fonte:'banca',focus:'Somma'});const t=trovaScheda('C-3.1.1-1');await QuizApp.apri(t.pk,t.m,t.micro,t.s);}""")
     pn.get_by_role('button',name='Libro',exact=True).click();pn.get_by_label('Scegli il PDF da studiare').wait_for()
     ok(pn.evaluate("!Stato.tutti('quizsessione')[0].stato.P[0].consultataFonte"),'aprire il selettore senza visualizzare un PDF non segna una consultazione')

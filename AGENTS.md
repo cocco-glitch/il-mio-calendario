@@ -6,3 +6,10 @@
 3. Controlla lo stato Git e la voce del task prima di modificare file condivisi. Consegna con riferimenti a diff o commit, verifiche eseguite e prossimo passo. Aggiorna la voce nell'handoff quando autorizzato a scrivere su Drive.
 
 4. Alla fine di ogni fix verifica e simula il funzionamento nell’app con Chromium. Indica percorso provato, risultato e servizi simulati, come da MEMORIA-CODEX-CALENDARIO.md.
+
+⭐ Regola di design prioritaria dell'utente (03/12/2026), vale sempre: se in una schermata le impostazioni o i pulsanti sono troppi, vanno automaticamente in un menu a tendina, con un tutorial su come usarlo. «Troppi» significa una di queste tre cose:
+- più di 5 azioni dello stesso livello;
+- una barra che scorre in orizzontale o taglia il testo a 360 px;
+- più di 7 impostazioni visibili insieme.
+
+Il menu si fa con `tendina()` o `foglio()`. Il tutorial è una voce in `ELENCO` di `src/su-richiesta/07-aiuti.ts`. Dettagli in `CLAUDE.md`.

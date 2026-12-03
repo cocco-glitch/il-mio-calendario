@@ -1,0 +1,90 @@
+/* Fase D1 — SOLO ANTEPRIMA. Struttura bersaglio comune alle 3 direzioni (audit §4).
+   Ogni direzione (a.css, b.css, c.css) imposta i token --d-* e il suo unico elemento memorabile. */
+:root[data-d1] {
+  --bg: var(--d-bg); --sup: var(--d-sup); --sup2: var(--d-sup2); --linea: var(--d-linea);
+  --testo: var(--d-testo); --tenue: var(--d-tenue);
+  --accento: var(--d-acc); --su-accento: var(--d-su-acc); --accento-testo: var(--d-acc-testo);
+  --raggio: var(--d-r);
+}
+:root[data-d1] body { background: var(--d-bg); color: var(--d-testo); }
+.d1-via { display: none !important; }
+
+/* ── Testata compatta del quiz */
+.d1-quiz { background: var(--d-bg) !important; }
+.d1-quiz .visore-testa { display: block !important; background: var(--d-bg) !important; padding: 10px 12px 6px; background: var(--d-bg); border: 0; box-shadow: none; }
+.d1-testa-riga { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.d1-x { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; color: var(--d-tenue); font-size: 18px; flex: none; }
+.d1-prog { flex: 1; height: 10px; border-radius: 99px; background: var(--d-sup2); overflow: hidden; position: relative; }
+.d1-prog-riemp { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--d-acc); border-radius: inherit; transition: width var(--d-medio) var(--d-curva); }
+.d1-n { font-size: 14px; font-weight: 700; color: var(--d-tenue); font-variant-numeric: tabular-nums; }
+.d1-serie { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px; border-radius: 99px; background: var(--d-serie-bg); color: var(--d-serie-testo); font-size: 14px; }
+.d1-fiamma { width: 10px; height: 13px; flex: none; background: var(--d-serie); border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%; transform: rotate(8deg); }
+.d1-quiz .visore-testa .qz-icona, .d1-altro { width: 40px; height: 40px; min-width: 40px; padding: 0; display: grid; place-items: center; border-radius: 12px; background: transparent; border: 0; color: var(--d-testo); flex: none; }
+.d1-altro { font-size: 22px; line-height: 1; background: var(--d-sup2); }
+
+/* ── Corpo: livello, domanda e risposte nella prima schermata */
+.d1-quiz .visore-corpo { padding: 4px 16px 140px; }
+.d1-quiz .qz-carta { background: transparent; border: 0; box-shadow: none; padding: 0; }
+.d1-quiz .qz-qtesta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; font-size: 13px; color: var(--d-tenue); }
+.d1-quiz .qz-liv { font-weight: 700; color: var(--d-acc-testo); background: transparent; padding: 0; }
+.d1-aiuti { display: flex !important; flex-wrap: nowrap !important; gap: 8px; margin: -6px 0 16px; overflow: visible !important; }
+.d1-aiuti button.chip { height: 32px; padding: 0 10px; gap: 5px; font-size: 13px; border-radius: 99px; background: var(--d-sup); border: 1px solid var(--d-linea); color: var(--d-testo); }
+.d1-quiz .qz-domanda { font-size: 22px; line-height: 1.3; font-weight: 700; margin: 0 0 16px; color: var(--d-testo); letter-spacing: -0.01em; }
+.d1-cert { margin: 0 0 12px; }
+.d1-cert > span.tenue { display: block; font-size: 13px; margin-bottom: 6px; color: var(--d-tenue); }
+.d1-seg { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 3px; border-radius: 12px; background: var(--d-sup2); flex-wrap: nowrap !important; overflow: visible !important; }
+.d1-seg button.chip { box-shadow: none; flex: none; min-width: 0; display: flex; align-items: center; height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--d-tenue); font-size: 14px; justify-content: center; gap: 5px; margin: 0; }
+.d1-seg button.chip.d1-scelto { background: var(--d-sup); color: var(--d-testo); font-weight: 700; box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+.d1-k { font-size: 11px; opacity: .6; font-weight: 700; margin-right: 4px; }
+.d1-quiz .qz-opz { display: grid; gap: 8px; }
+.d1-quiz .qz-opz-b { min-height: 52px; border-radius: var(--d-r); background: var(--d-sup); border: 1.5px solid var(--d-linea); color: var(--d-testo); font-size: 17px; padding: 8px 14px; gap: 12px; }
+.d1-quiz .qz-lett { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--d-sup2); color: var(--d-tenue); flex: none; }
+.d1-quiz .qz-opz-b.ok { background: var(--d-ok-bg); border-color: var(--d-ok); color: var(--d-testo); }
+.d1-quiz .qz-opz-b.ok .qz-lett { background: var(--d-ok); color: var(--d-su-ok); }
+.d1-quiz .qz-opz-b.spento { opacity: .45; }
+.d1-quiz .qz-tag { display: none; }
+.d1-quiz .qz-nav .btn { background: transparent; border: 0; box-shadow: none; color: var(--d-tenue); }
+.d1-quiz:has(.d1-premio) .visore-corpo { padding-bottom: 280px; }
+.d1-quiz .qz-box { margin-top: 14px; background: var(--d-sup); border: 1px solid var(--d-linea); border-radius: var(--d-r); }
+
+/* ── Carta-ricompensa: sale dal basso, contiene «Avanti» (il toast «annulla» diventa un link nella carta) */
+.d1-premio { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: 18px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--d-premio-bg); color: var(--d-premio-testo); border-radius: 22px 22px 0 0; box-shadow: 0 -8px 30px rgb(0 0 0 / .14); animation: d1-sale var(--d-medio) var(--d-curva) both; }
+.d1-premio-riga { display: flex; align-items: center; gap: 12px; }
+.d1-premio-testo { flex: 1; display: grid; gap: 2px; }
+.d1-premio-tit { font-size: 22px; }
+.d1-premio-sotto { font-size: 15px; opacity: .85; }
+.d1-premio-giorni { display: grid; place-items: center; min-width: 64px; height: 64px; border-radius: 18px; background: var(--d-ok); color: var(--d-su-ok); line-height: 1; animation: d1-salta var(--d-festa) var(--d-curva) both; animation-delay: 120ms; }
+.d1-premio-giorni b { font-size: 24px; }
+.d1-premio-giorni span { font-size: 12px; font-weight: 700; }
+.d1-premio-serie { display: flex; align-items: center; gap: 8px; margin: 10px 0 14px; font-size: 14px; }
+.d1-avanti { display: grid; place-items: center; width: 100%; height: 52px; border: 0; border-radius: 14px; font-size: 17px; font-weight: 700; background: var(--d-ok); color: var(--d-su-ok); }
+.d1-annulla { display: block; margin: 8px auto 0; height: 36px; background: none; border: 0; color: inherit; opacity: .75; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+@keyframes d1-sale { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes d1-salta { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+
+/* ── Menu «⋯» con il fumetto del tutorial (regola prioritaria del 03/12) */
+.d1-menu { position: fixed; top: 58px; right: 10px; z-index: 60; width: 236px; padding: 6px; border-radius: 16px; background: var(--d-sup); border: 1px solid var(--d-linea); box-shadow: 0 12px 32px rgb(0 0 0 / .18); display: grid; animation: d1-apri var(--d-breve) var(--d-curva) both; transform-origin: top right; }
+.d1-voce { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--d-testo); font-size: 15px; text-align: left; }
+.d1-voce-d { color: var(--d-tenue); font-size: 13px; font-variant-numeric: tabular-nums; }
+.d1-fumetto { position: fixed; right: 10px; width: 236px; box-sizing: border-box; top: 524px; z-index: 61; min-width: 0; padding: 12px; border-radius: 14px; background: var(--d-acc); color: var(--d-su-acc); font-size: 14px; box-shadow: 0 8px 24px rgb(0 0 0 / .2); }
+.d1-fumetto::before { content: ''; position: absolute; top: -7px; right: 24px; width: 14px; height: 14px; background: inherit; transform: rotate(45deg); border-radius: 3px; }
+.d1-fumetto p { margin: 6px 0 10px; font-size: 13px; line-height: 1.35; }
+.d1-ok { height: 32px; padding: 0 10px; border: 0; border-radius: 99px; background: var(--d-su-acc); color: var(--d-acc); font-weight: 700; font-size: 13px; }
+@keyframes d1-apri { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ── Oggi */
+.d1-oggi-riga { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; }
+.d1-meta { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--d-tenue); }
+.d1-meta-barra { width: 64px; height: 8px; border-radius: 99px; background: linear-gradient(90deg, var(--d-acc) 66%, var(--d-sup2) 66%); }
+:root[data-d1] main .card { background: var(--d-sup); border: 1px solid var(--d-linea); border-radius: var(--d-r); box-shadow: var(--d-ombra); }
+:root[data-d1] main .card.adesso { background: var(--d-adesso-bg); color: var(--d-adesso-testo); border-color: transparent; }
+:root[data-d1] .adesso .studia-ora { width: 100%; height: 52px; font-size: 17px; border-radius: 14px; background: var(--d-adesso-btn); color: var(--d-adesso-btn-testo); border: 0; }
+:root[data-d1] .adesso .tenue { color: inherit !important; opacity: .82; }
+.d1-sec { display: flex; gap: 18px; margin: 8px 0 2px; }
+.d1-sec .btn-testo { color: inherit; opacity: .85; padding: 0; min-height: 36px; }
+main.d1-spazio-tabbar { padding-bottom: calc(var(--tab-h) + 40px) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .d1-premio, .d1-premio-giorni, .d1-menu { animation: none !important; }
+}
+:root[data-animazioni="no"] .d1-premio, :root[data-animazioni="no"] .d1-premio-giorni, :root[data-animazioni="no"] .d1-menu { animation: none !important; }

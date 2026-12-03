@@ -385,7 +385,7 @@ async function importaCarte(padre?: string): Promise<void> {
     await caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined'); RipassoCarte.anteprimaImport(x, padre, disegna);
   } }) as HTMLInputElement;
   const fs = foglio({ titolo: 'Importa flashcard', corpo: h('div.modulo', null,
-    h('div.tenue.piccolo', null, 'Formati: testo/CSV «fronte TAB retro» (export di Quizlet o di Anki «Note in testo semplice»), Markdown («---» tra fronte e retro, «===» tra le carte, oppure «domanda :: risposta»), JSON. Il file .apkg di Anki non si legge: da Anki esporta come testo.'),
+    h('div.tenue.piccolo', null, 'Formati: testo/CSV «fronte TAB retro» (Quizlet, Anki come testo), Markdown («domanda :: risposta» o «---»/«===»), JSON. No .apkg.'),
     h('div.gruppo', null,
       h('button.voce-lista', { onclick: () => fileLocale.click() }, h('span.voce-corpo', null, h('span.voce-titolo', null, '📱 File dal telefono o dal PC'), h('span.voce-sotto', null, 'uno o più file: ogni file diventa un mazzo'))),
       h('button.voce-lista', { onclick: async () => { if (serveGoogle()) return; const sc = await scegliFileDrive({ titolo: 'File di flashcard su Drive', multi: true }); if (!sc.length) return; fs.chiudi(); avviso('Importo…');
@@ -404,9 +404,9 @@ function opzioniMazzo(m: Mazzo): void {
     { testo: '✏️ Rinomina', valore: 'nome' }, { testo: '📤 Esporta (Anki/Quizlet)', valore: 'esp' },
     { testo: '🗑 Elimina mazzo e carte', valore: 'del', pericolo: true }]).then(async r => {
     if (r === 'carta') editorCarta(m.id);
-    if (r === 'sotto') { const n = prompt('Nome del sotto-mazzo'); if (n) { Carte.nuovoMazzo(n, m.id); disegna(); } }
+    if (r === 'sotto') { const n = await chiedi('Nome del sotto-mazzo', [{ testo: 'Crea', valore: '' }], '', ''); if (n) { Carte.nuovoMazzo(n, m.id); disegna(); } }
     if (r === 'agg') { if (serveGoogle()) return; avviso('Aggiorno…'); try { const n = await Carte.aggiornaDaDrive(m); avviso(n ? n + ' carte nuove o modificate.' : 'Già aggiornato.'); } catch (e: any) { avviso(String(e.message || e)); } }
-    if (r === 'nome') { const n = prompt('Nuovo nome', m.nome); if (n) { m.nome = n; Object.assign(m, Carte.collega(n)); Stato.salva(m); } }
+    if (r === 'nome') { const n = await chiedi('Nuovo nome', [{ testo: 'Rinomina', valore: '' }], '', m.nome); if (n) { m.nome = n; Object.assign(m, Carte.collega(n)); Stato.salva(m); } }
     if (r === 'esp') void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.esporta(m));
     if (r === 'del') { for (const id of Carte.albero(m.id)) { for (const c of Carte.carte().filter(c => c.mazzo === id)) Stato.elimina(c.id); Stato.elimina(id); } }
   });
@@ -428,7 +428,7 @@ function vistaCarte(): HTMLElement {
     h('section.card', null,
       h('button.btn.studia-ora', { disabled: !(tot.nuove + tot.ripasso), onclick: () => avviaCarte(undefined, 'Tutti i mazzi') }, tot.nuove + tot.ripasso ? '▶ Ripassa ' + (tot.nuove + tot.ripasso) + ' carte' : '✓ Nessuna carta per oggi'),
       h('div.tenue.piccolo', { style: { marginTop: '6px' } }, tot.ripasso + ' da ripassare + ' + tot.nuove + ' nuove (massimo ' + ((imp() as any).carteNuove || 20) + ' nuove al giorno, come Anki). Si alternano mazzi diversi.'),
-      h('div.bottoni', null, h('button.btn.neutro', { onclick: () => { const n = prompt('Nome del mazzo (es. «2.2.4 Calore latente» per collegarlo allo step)'); if (n) { const m = Carte.nuovoMazzo(n); disegna(); editorCarta(m.id); } } }, '＋ Nuovo mazzo'), h('button.btn.neutro', { onclick: () => importaCarte() }, '⤓ Importa'),
+      h('div.bottoni', null, h('button.btn.neutro', { onclick: async () => { const n = await chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], 'Es. «2.2.4 Calore latente» per collegarlo allo step.', ''); if (n) { const m = Carte.nuovoMazzo(n); disegna(); editorCarta(m.id); } } }, '＋ Nuovo mazzo'), h('button.btn.neutro', { onclick: () => importaCarte() }, '⤓ Importa'),
         h('button.btn.neutro', { onclick: () => caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri(), (e: Error) => avviso('⚠️ Ripasso su misura non disponibile: ' + e.message)) }, '🎯 Ripasso su misura'))),
     h('section.card', null, h('h2.card-titolo', null, 'Mazzi'),
       radici.length ? radici.flatMap(m => riga(m, 0)) : h('div.vuoto', null, 'Nessun mazzo. Creane uno o importa da Drive (file o cartelle), da Anki o da Quizlet.')));

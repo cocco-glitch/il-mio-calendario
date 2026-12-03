@@ -1,0 +1,36 @@
+/* D1 · Direzione B «Vivace» — tono da gioco, stile nostro: il viola dell'indicatore che vira al verde quando hai ragione.
+   Elemento memorabile: risposte come tasti fisici, con lo spessore sotto, che si abbassano al tocco. */
+:root[data-d1="b"] {
+  --d-bg:#F3F0FF; --d-sup:#FFFFFF; --d-sup2:#E7E2FB; --d-linea:#D9D2F5; --d-testo:#1C1440; --d-tenue:#5E5785;
+  --d-acc:#5B3DF5; --d-su-acc:#FFFFFF; --d-acc-testo:#4A2CE0;
+  --d-ok:#3DDC84; --d-ok-bg:#DDF8E9; --d-su-ok:#0B2E1C; --d-ok-scuro:#1FA65C;
+  --d-serie:#FF4D8D; --d-serie-bg:#FFE1EC; --d-serie-testo:#B0124E;
+  --d-premio-bg:#5B3DF5; --d-premio-testo:#FFFFFF; --d-adesso-bg:#5B3DF5; --d-adesso-testo:#FFFFFF;
+  --d-adesso-btn:#3DDC84; --d-adesso-btn-testo:#0B2E1C; --d-r:18px; --d-ombra:none; --d-spessore:#CFC6F2;
+  --d-breve:180ms; --d-medio:340ms; --d-festa:700ms; --d-curva:cubic-bezier(.34,1.56,.64,1);
+}
+:root[data-d1="b"][data-tema="scuro"] {
+  --d-bg:#120E26; --d-sup:#1C1738; --d-sup2:#272150; --d-linea:#342C66; --d-testo:#F1EEFF; --d-tenue:#ABA4D6;
+  --d-acc:#8F7BFF; --d-su-acc:#120E26; --d-acc-testo:#A898FF;
+  --d-ok-bg:#123826; --d-ok-scuro:#1C8A4D;
+  --d-serie:#FF6FA3; --d-serie-bg:#3D1428; --d-serie-testo:#FF9EC1;
+  --d-premio-bg:#3A27B8; --d-adesso-bg:#3A27B8; --d-spessore:#0A0718;
+}
+/* tasti fisici */
+:root[data-d1="b"] .d1-quiz .qz-opz-b { border: 2px solid var(--d-linea); border-bottom-width: 5px; border-bottom-color: var(--d-spessore); font-weight: 700; transition: transform 90ms ease-out, border-bottom-width 90ms ease-out; }
+:root[data-d1="b"] .d1-quiz .qz-opz-b:active { transform: translateY(3px); border-bottom-width: 2px; }
+:root[data-d1="b"] .d1-quiz .qz-opz-b.ok { border-color: var(--d-ok); border-bottom-color: var(--d-ok-scuro); animation: d1b-pop 420ms var(--d-curva) both; }
+:root[data-d1="b"] .d1-quiz .qz-lett { border-radius: 10px; background: var(--d-sup2); color: var(--d-acc-testo); }
+:root[data-d1="b"] .d1-avanti, :root[data-d1="b"] .adesso .studia-ora { box-shadow: 0 5px 0 var(--d-ok-scuro); text-transform: none; }
+:root[data-d1="b"] .adesso .studia-ora { background: var(--d-ok); color: var(--d-su-ok); }
+:root[data-d1="b"] .d1-avanti:active, :root[data-d1="b"] .adesso .studia-ora:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--d-ok-scuro); }
+:root[data-d1="b"] .d1-prog { height: 14px; }
+:root[data-d1="b"] .d1-prog-riemp { background: var(--d-ok); box-shadow: inset 0 -4px 0 rgb(0 0 0 / .12); }
+:root[data-d1="b"] .d1-seg button.d1-scelto { background: var(--d-acc); color: var(--d-su-acc); }
+:root[data-d1="b"] .d1-premio { border-radius: 26px 26px 0 0; }
+:root[data-d1="b"] .d1-premio-giorni { transform-origin: center; border-radius: 20px; box-shadow: 0 4px 0 var(--d-ok-scuro); }
+:root[data-d1="b"] .d1-serie { font-weight: 700; }
+:root[data-d1="b"] .d1-quiz .qz-opz-b.ok .qz-lett { background: var(--d-ok); color: var(--d-su-ok); }
+:root[data-d1="b"] .d1-seg button.chip.d1-scelto { background: var(--d-acc); color: var(--d-su-acc); }
+@keyframes d1b-pop { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { :root[data-d1="b"] .d1-quiz .qz-opz-b.ok { animation: none; } }
