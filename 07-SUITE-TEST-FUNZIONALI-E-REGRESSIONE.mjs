@@ -539,9 +539,38 @@ t('Indice in fondo al PDF e scarto pagina stampata → pagina del PDF', () => {
     coda: ['1 Atomi 1\n1.1 Nucleo 1\n1.2 Elettroni 9\n2 Legami 20\n2.1 Ionico 20\n2.2 Covalente 31', ...Array.from({ length: 9 }, (_, i) => testo(292 + i, 280 + i))], codaDa: 291 };
   eq(M.scartoPagine(f.coda.slice(1).map((t, i) => ({ n: 292 + i, testo: t }))), 12, 'scarto 12 (copertina e indice romano)');
   eq(M.strutturaDaFonti([f]).split('\n').map(x => x.split(' | ')[2]), ['13-20', '21-31', '32-42', '43-53'], 'intervalli nel PDF');
+  const l0 = M.letture()[0];
+  eq([l0.esito, l0.pagine, l0.scarto, l0.fine], ['fine', [291], 12, undefined], 'indice in fondo, ma dopo prosegue il testo numerato: non chiude il contenuto');
   eq(M.scartoPagine([{ n: 1, testo: 'testo senza numeri' }, { n: 2, testo: '3.1 sezione 5' }]), undefined, 'non stimabile → numeri stampati');
   const estratto = Array.from({ length: 6 }, (_, i) => ({ n: i + 1, testo: (203 + i) + ' Capitolo 8 Equilibrio' }));
   eq(M.scartoPagine(estratto), -202, 'estratto di un capitolo: pagina 1 del PDF = pagina 203 stampata');
+});
+// B3: il testo dell'avviso sta nel chunk piano-adatta.js (UI): la funzione pura si estrae dal sorgente e si compila qui
+const { createRequire: crB3 } = await import('node:module');
+const srcB3 = leggi('su-richiesta/07-adattapiano.ts'), iB3 = srcB3.indexOf('  function descriviLetture(');
+const descriviLetture = vm.runInContext('(' + crB3(import.meta.url)('typescript').transpileModule(srcB3.slice(iB3, srcB3.indexOf('\n  }\n', iB3) + 4), { compilerOptions: { target: 7 } }).outputText + ')', vm.createContext({}));
+t('B3: «indice a pag. X, scarto +N»; l\'ultima voce finisce alla Bibliografia o prima dell\'indice in fondo; scansione e indice assente detti', () => {
+  const testo = (n, p) => 'Capitolo qualcosa testo della pagina ' + n + '\n' + p;
+  const idx = '1 Atomi 1\n1.1 Nucleo 1\n1.2 Elettroni 9\n2 Legami 20\n2.1 Ionico 20\n2.2 Covalente 31';
+  // indice all'inizio (pag. 3), Bibliografia a pag. 55 del PDF: l'ultima voce (pag. 31 stampata = 43 del PDF) arriva a 54
+  const a = { fileId: 'a', nome: 'Libro.pdf', numPagine: 60, pagine: Array.from({ length: 15 }, (_, i) => i === 2 ? idx : 'Premessa e frontespizio'),
+    coda: [...[51, 52, 53, 54].map(n => testo(n, n - 12)), 'Bibliografia\nAutore A., Titolo, 2001\n43', ...[56, 57, 58, 59, 60].map(n => 'Autore B., Opera citata')], codaDa: 51 };
+  eq(M.strutturaDaFonti([a]).split('\n').map(x => x.split(' | ')[2]).pop(), '43-54', 'ultima voce fino alla pagina prima della Bibliografia (con la mediana sarebbe 43-53)');
+  const la = M.letture()[0];
+  eq([la.esito, la.pagine, la.scarto, la.voci, la.fine, la.apparato], ['inizio', [3], 12, 6, 54, 'Bibliografia'], 'lettura');
+  eq(descriviLetture(M.letture()), '📖 Libro.pdf: indice a pag. 3 del PDF, scarto +12, 6 voci; il contenuto finisce a pag. 54 (Bibliografia)', 'testo per l\'avviso');
+  // indice in fondo (pag. 291) seguito solo dal colophon: il contenuto finisce a 290
+  const b = { fileId: 'b', nome: 'Altro.pdf', numPagine: 293, pagine: Array.from({ length: 15 }, (_, i) => i >= 12 ? testo(i + 1, i - 11) : 'Premessa'),
+    coda: ['1 Atomi 1\n1.1 Nucleo 1\n2 Legami 100\n2.1 Ionico 100\n3 Gas 200\n3.1 Ideali 250', 'Finito di stampare nel 2020', 'Colophon'], codaDa: 291 };
+  eq(M.strutturaDaFonti([b]).split('\n').map(x => x.split(' | ')[2]).pop(), '262-290', 'ultima voce fino alla pagina prima dell\'indice');
+  vero(/indice in fondo, a pag\. 291 del PDF, scarto \+12, 6 voci; il contenuto finisce a pag\. 290 \(poi l’indice\)/.test(descriviLetture(M.letture())), descriviLetture(M.letture()));
+  // scansione (pagine senza testo) e PDF con testo ma senza indice: una riga sull'intero file e il rimedio
+  M.strutturaDaFonti([{ fileId: 's', nome: 'Scansione.pdf', numPagine: 40, pagine: ['', ' ', '\n'], coda: [''], codaDa: 40 },
+    { fileId: 'n', nome: 'Saggio.pdf', numPagine: 40, pagine: ['Questo saggio racconta la storia della chimica moderna.'] }]);
+  eq(M.letture().map(l => l.esito), ['scansione', 'assente'], 'esiti');
+  vero(/Scansione\.pdf: PDF senza testo \(scansione, OCR non incluso\): incolla l’indice in «Avanzate».* · 📖 Saggio\.pdf: indice non trovato, piano sull’intero file/.test(descriviLetture(M.letture())), descriviLetture(M.letture()));
+  M.strutturaDaFonti([{ fileId: 'indice', nome: 'Indice incollato', pagine: [idx] }]);
+  eq(descriviLetture(M.letture()), '', 'indice incollato: nessuna lettura da descrivere');
 });
 const RV = sandbox.RevisionePagine;
 const ris = (n, classe, punteggio, o = {}) => ({ n, classe, punteggio, occorrenze: 2, inTitolo: false, segnali: { intervallo: false, bm25: true, verificata: false }, estratto: '', motivo: 'bm25', ...o });

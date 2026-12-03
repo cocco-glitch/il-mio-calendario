@@ -25,8 +25,9 @@ const MappaPiano = (() => {
 
   /** G3: intervalli delle foglie dalle voci di ogni livello. Una foglia finisce prima della voce successiva di qualsiasi livello;
    *  le pagine di un capitolo prima del suo primo paragrafo vanno al paragrafo (1 pagina) o a un'unità «introduzione» (≥2 pagine);
-   *  l'ultima voce senza successore dura la mediana delle altre, entro il numero di pagine del file se noto. */
-  function intervalli(voci: Voce[], maxPag?: number): { titolo: string; a?: number; b?: number; num?: string; sezione?: string }[] {
+   *  l'ultima voce senza successore finisce prima dell'apparato finale se noto (B3), altrimenti dura la mediana delle altre,
+   *  entro il numero di pagine del file se noto. */
+  function intervalli(voci: Voce[], maxPag?: number, fine?: number): { titolo: string; a?: number; b?: number; num?: string; sezione?: string }[] {
     const out: { titolo: string; a?: number; b?: number; num?: string; sezione?: string }[] = [], lung: number[] = [];
     // A3: numero della voce e titoli dei suoi antenati («2 Legami» per «2.1 Ionico»): servono ad abbinare il programma
     const sez = (c: Voce, se = false) => voci.filter(x => (se && x === c) || (/^\d/.test(c.num) && c.num.startsWith(x.num + '.'))).map(x => x.titolo).join(' > ') || undefined;
@@ -48,7 +49,8 @@ const MappaPiano = (() => {
       out.push({ titolo: c.titolo, a, b, num: c.num, sezione: sez(c) });
     });
     const m = mediana(lung);
-    for (const u of out) if (u.a != null && u.b == null) u.b = maxPag && maxPag >= u.a ? Math.min(maxPag, u.a + m - 1) : u.a + m - 1;
+    // B3: se si sa dove comincia l'apparato finale (Bibliografia, Indice analitico…), l'ultima voce finisce lì
+    for (const u of out) if (u.a != null && u.b == null) u.b = fine != null && fine >= u.a ? fine : maxPag && maxPag >= u.a ? Math.min(maxPag, u.a + m - 1) : u.a + m - 1;
     return out;
   }
 
@@ -79,23 +81,44 @@ const MappaPiano = (() => {
     const min = Math.min(...voci.map(v => livello(v.num)));
     return voci.filter(v => livello(v.num) <= min + p - 1);
   }
+  /** B3: esito della lettura di ogni PDF nell'ultima strutturaDaFonti (per l'avviso «Piano creato»). */
+  type Lettura = { nome: string; esito: 'inizio' | 'fine' | 'assente' | 'scansione'; pagine?: number[]; scarto?: number; voci?: number; fine?: number; apparato?: string };
+  let letture: Lettura[] = [];
+  /** B3: prima pagina che si apre (prime 2 righe, numeri di pagina a parte) con un apparato: lì finisce il contenuto. */
+  function inizioApparato(pagine: { n: number; testo: string }[]): { n: number; titolo: string } | undefined {
+    for (const { n, testo } of pagine) {
+      const t = String(testo || '').split('\n').map(r => r.replace(/^\s*\d{1,4}\s+|\s+\d{1,4}\s*$/g, '').replace(/\s+/g, ' ').trim())
+        .filter(r => r && !/^\d+$/.test(r)).slice(0, 2).find(apparato);
+      if (t) return { n, titolo: t };
+    }
+    return undefined;
+  }
   function strutturaDaFonti(fonti: FonteTesto[], profondita?: number): string {
-    const righe: string[] = [];
+    const righe: string[] = []; letture = [];
     for (const f of fonti || []) {
       if (!f) continue;
       const indice = f.fileId === 'indice', leggi = (t: string[]) => Pianificatore.righeIndice((t || []).join('\n'), indice, true);
+      const testa = (f.pagine || []).map((testo, i) => ({ n: i + 1, testo })), coda = (f.coda || []).map((testo, i) => ({ n: (f.codaDa || 1) + i, testo }));
       // da un PDF contano solo le pagine con ≥ 3 voci con pagina: intestazioni e piè di pagina numerati non sono un indice
-      const diIndice = (t?: string[]) => indice ? t || [] : (t || []).filter(p => leggi([p]).filter(v => v.pagina != null).length >= 3);
-      let voci = leggi(diIndice(f.pagine));
-      if (!indice && !sembraIndice(voci) && f.coda && f.coda.length) { const v2 = leggi(diIndice(f.coda)); if (sembraIndice(v2)) voci = v2; }
+      const diIndice = (t: { n: number; testo: string }[]) => indice ? t : t.filter(p => leggi([p.testo]).filter(v => v.pagina != null).length >= 3);
+      let pi = diIndice(testa), voci = leggi(pi.map(p => p.testo)), dove: Lettura['esito'] = 'inizio';
+      if (!indice && !sembraIndice(voci) && coda.length) { const p2 = diIndice(coda), v2 = leggi(p2.map(p => p.testo)); if (sembraIndice(v2)) { voci = v2; pi = p2; dove = 'fine'; } }
       const tot = Math.max(1, f.numPagine || (f.pagine || []).length);
       if (!voci.length || (!indice && !sembraIndice(voci))) {
+        // B3: un PDF senza testo (scansione) non ha indice leggibile: lo si dice, con il rimedio (incollare l'indice)
+        if (!indice) letture.push({ nome: f.nome, esito: testa.concat(coda).some(p => String(p.testo || '').replace(/\s/g, '').length >= 20) ? 'assente' : 'scansione' });
         righe.push([pulisci(f.fileId), pulisci(f.nome), '1-' + tot, pulisci(f.nome)].join(' | ')); continue;
       }
       voci = taglia(voci, profondita);
-      const sc = indice ? 0 : scartoPagine((f.pagine || []).map((testo, i) => ({ n: i + 1, testo }))
-        .concat((f.coda || []).map((testo, i) => ({ n: (f.codaDa || 1) + i, testo })))) || 0;
-      for (const u of intervalli(voci, indice || !f.numPagine ? undefined : f.numPagine - sc)) {
+      const sc0 = indice ? 0 : scartoPagine(testa.concat(coda)), sc = sc0 || 0;
+      // B3: fine del contenuto = pagina prima dell'apparato finale (o dell'indice, se sta in fondo), dopo l'inizio delle voci
+      const primo = Math.min(...voci.map(v => v.pagina ?? Infinity)) + sc, ultimaIdx = pi.length ? pi[pi.length - 1].n : 0;
+      const app = indice ? undefined : inizioApparato(testa.concat(coda).filter(p => p.n > primo && p.n > ultimaIdx && !pi.includes(p)));
+      // l'indice in fondo chiude il contenuto solo se dopo di lui non proseguono pagine con la stessa numerazione del testo
+      const dopo = testa.concat(coda).filter(p => p.n > ultimaIdx), prosegue = sc0 != null && dopo.length >= 3 && scartoPagine(dopo) === sc0;
+      const fineN = Math.min(app ? app.n : Infinity, dove === 'fine' && pi[0].n > primo && !prosegue ? pi[0].n : Infinity);
+      if (!indice) letture.push({ nome: f.nome, esito: dove, pagine: pi.map(p => p.n), scarto: sc0, voci: voci.length, fine: isFinite(fineN) ? fineN - 1 : undefined, apparato: app && app.n === fineN ? app.titolo : isFinite(fineN) ? 'indice' : undefined });
+      for (const u of intervalli(voci, indice || !f.numPagine ? undefined : f.numPagine - sc, isFinite(fineN) ? fineN - 1 - sc : undefined)) {
         let pg = '—';
         if (u.a != null && u.b != null) { const a = u.a + sc, b = u.b + sc; if (b >= 1 && (!f.numPagine || a <= f.numPagine)) pg = Math.max(1, a) + '-' + (f.numPagine ? Math.min(f.numPagine, b) : b); }
         // A3: 5ª e 6ª colonna facoltative (numero della voce, capitolo che la contiene); chi legge 4 colonne le ignora
@@ -127,6 +150,7 @@ const MappaPiano = (() => {
     for (const id of fileIds || []) { try { const f = leggi ? await leggi(id) : null; if (f) fonti.push(f); } catch (_) { /* fonte illeggibile: si salta */ } }
     return strutturaDaFonti(fonti, profondita);
   }
+
 
   /** v0.57 (A15): parsing delegato all'unico parser (01-json.ts). */
   const recuperaArrayParziale = (raw: string) => JsonAI.recuperaArrayParziale(raw, 'unita');
@@ -259,6 +283,6 @@ const MappaPiano = (() => {
     } catch (e) { return { unita: toc, fonte: 'toc', chiamate: 1, tokenStimati: 0, errore: msgErr(e) }; }
   }
 
-  return { apparato, leggiFonte, MAX_BLOCCO, MAX_PASSATE, sembraIndice, intervalli, scartoPagine, strutturaDaFonti, estraiStrutturaFonti, recuperaArrayParziale, leggiRisposta,
+  return { apparato, letture: (): Lettura[] => letture, inizioApparato, leggiFonte, MAX_BLOCCO, MAX_PASSATE, sembraIndice, intervalli, scartoPagine, strutturaDaFonti, estraiStrutturaFonti, recuperaArrayParziale, leggiRisposta,
     normalizzaUnita, qualita, promptMappa, promptAnnota, stimaToken, mappaCurriculumAI };
 })();
