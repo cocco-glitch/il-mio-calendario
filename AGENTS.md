@@ -13,3 +13,10 @@
 - più di 7 impostazioni visibili insieme.
 
 Il menu si fa con `tendina()` o `foglio()`. Il tutorial è una voce in `ELENCO` di `src/su-richiesta/07-aiuti.ts`. Dettagli in `CLAUDE.md`.
+
+⭐ Regola di allineamento dell'utente (03/12/2026), vale sempre: ogni volta che nell'app nasce qualcosa di nuovo (strumento, archivio, selettore, interfaccia), prima del commit si analizza come sono messi gli strumenti vecchi rispetto al nuovo e si propone di aggiornarli, perché comunichino sempre tra loro. Ogni strumento si valuta su tre assi:
+- collegamento ai dati nuovi (per esempio la Biblioteca);
+- flusso;
+- interfaccia.
+
+All'utente va una tabella ✅/🟡/❌ con `file:riga` e la lista degli interventi in ordine; l'utente conferma ciascun intervento. Niente doppioni: un solo archivio, un solo selettore, una sola interfaccia per la stessa cosa. Dettagli in `CLAUDE.md`.

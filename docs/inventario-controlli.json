@@ -32,7 +32,6 @@
   "button | #.# · Replicazione del DNA (+ cromosomi, telomeri, genoma umano, trasferimento g",
   "button | #.# · Statica dei fluidi: pressione, Stevino, Pascal, Archimede #/# prioritarie",
   "button | #.# · Termodinamica (entalpia, entropia, Gibbs) e cinetica (Arrhenius, catalisi)",
-  "button | Aggiorna pacchetti da Drive",
   "button | Altre azioni dei quiz",
   "button | Cambia step o corso, ora Step # (UD#)",
   "button | Cerca",
@@ -51,8 +50,7 @@
   "tab | Tabelle"
  ],
  "360 · studio › ⋯ Altre azioni dei quiz": [
-  "menuitem | Quiz creati in app",
-  "menuitem | 📥 Importa quiz da Drive",
+  "menuitem | I miei quiz",
   "menuitem | 🛠 Strumenti avanzati",
   "menuitem | 🧭 Sposta quiz importati"
  ],
@@ -437,7 +435,6 @@
   "button | #.# · Replicazione del DNA (+ cromosomi, telomeri, genoma umano, trasferimento g",
   "button | #.# · Statica dei fluidi: pressione, Stevino, Pascal, Archimede #/# prioritarie",
   "button | #.# · Termodinamica (entalpia, entropia, Gibbs) e cinetica (Arrhenius, catalisi)",
-  "button | Aggiorna pacchetti da Drive",
   "button | Altre azioni dei quiz",
   "button | Cambia step o corso, ora Step # (UD#)",
   "button | Cerca",

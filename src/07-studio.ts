@@ -548,7 +548,7 @@ function vistaStudio(): HTMLElement {
   const gr = gruppi.find(([, vv]) => vv.includes(UI.studioVista)) || gruppi[2];
   const seg = h('div', null, h('div.segmenti.scorre', { role: 'tablist', 'aria-label': 'Sezioni di Studio' }, gruppi.map(g => h('button' + (g === gr ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(g === gr), onclick: () => vai(g[1][0]) }, g[0])),
     h('button.cq-studio.crea-btn', { onclick: () => apriCrea(), title: 'Crea quiz, flashcard o appunti da un piano, un libro o un argomento' }, icona('piu', 16), 'Crea'),   // fase C (03/12): un solo percorso
-    tendina('⋯', () => [{ testo: '✨ Quiz creati in app', azione: () => CreaQuiz.elenco() }, { testo: '📥 Importa quiz da Drive', azione: () => ImportaDrive.apri() },
+    tendina('⋯', () => [{ testo: 'I miei quiz', azione: () => CreaQuiz.elenco() },   // 03/12: «Importa quiz da Drive» solo in Crea
       { testo: '🧭 Sposta quiz importati', azione: () => ImportaDrive.gestisci() }, { testo: '🛠 Strumenti avanzati', azione: () => conCrea(() => Crea.avanzati()) }] as VoceTendina[], 'Altre azioni dei quiz')),
     gr[1].length > 1 ? h('div.chips.sotto-viste', { role: 'tablist', 'aria-label': 'Viste di ' + gr[0] }, gr[1].map((v, k) => h('button.chip' + (UI.studioVista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.studioVista === v), onclick: () => vai(v) }, gr[2][k]))) : null);
   if (UI.studioVista === 'carte') return h('div.pagina', null, seg, vistaCarte());
@@ -595,7 +595,7 @@ function vistaStudio(): HTMLElement {
         h('div.totale-riga', null, 'Totale ' + m.nome + ': ' + N.P + ' prioritarie · ' + N.R + ' raffinamento · pag. ' + N.pagP.size + ' / ' + N.pagR.size + ' / ' + N.pagT.size));
     }),
     h('div.tenue.piccolo', null, 'pag. = prioritarie / raffinamento / totali (unione, non somma). Aggiornato: ' + (/^\d{4}-/.test(pk.aggiornato) ? dataBreve(daYmd(pk.aggiornato)) : pk.aggiornato) + '.'),
-    bottoneDrive());
+    null);   // 03/12: «Aggiorna pacchetti da Drive» tolto, i pacchetti si caricano da soli
 }
 function numero(v: string, eti: string): HTMLElement { return h('div.numero', null, h('strong', null, v), h('span', null, eti)); }
 /** v0.57 (BP6 · T7-1): onboarding minimo senza corsi (anche senza login / ospite): Corso → Piano → Quiz/Schede. */
@@ -608,25 +608,12 @@ function primiPassi(): HTMLElement {
       passo('1.', 'Crea un corso', 'Qualsiasi materia o esame: capitoli, schede e domande stanno nel corso.', h('button.btn', { onclick: () => editorCorso() }, '+ Nuovo corso di studio')),
       passo('2.', 'Crea un piano', 'Dalla data d’esame, dall’indice del libro o dalle tue schede: la materia si crea anche lì.', h('button.btn.neutro', { onclick: () => scegliPiano() }, '＋ Crea piano')),
       passo('3.', 'Studia con quiz e schede', 'Ogni giorno Oggi ti propone le schede del piano e i ripassi in scadenza.', null)),
-    Drive.collegato ? bottoneDrive()
+    Drive.collegato ? null
       // v0.58.6 (U3): il pulsante Drive non è «in alto» ma in Altro: qui un pulsante diretto (login dal tocco, niente await prima)
       : h('div', null, h('div.tenue.piccolo', null, '🔒 Senza accesso i dati restano solo su questo dispositivo. Collega Drive per il backup.'),
           h('div.bottoni', null, h('button.btn.neutro', { onclick: () => Drive.login() }, 'Collega Google Drive'))));
 }
 
-function bottoneDrive(): HTMLElement {
-  return h('button.btn.neutro', { onclick: async () => {
-    if (serveGoogle()) return;
-    const stato = h('div.tenue.piccolo', null, 'Collego il Drive…'), fs = foglio({ titolo: '☁︎ Pacchetti dal Drive', etichettaSalva: 'Fatto', salva: () => { disegna(); }, corpo: h('div.modulo', null, stato) });
-    try { const n = await Studio.caricaDaDrive(t => { stato.textContent = t; }); const tr = Studio.trovati();
-      svuota(stato); stato.append(h('div', null, n ? '✓ Aggiornati ' + n + ' pacchetti.' : (tr.length ? '✓ Pacchetti già aggiornati.' : 'Nessun pacchetto trovato nel tuo Drive.')),
-        ...tr.map(x => h('div.piccolo', null, (x.tipo === 'piano' ? '📅 ' : '📘 ') + x.titolo + ' — ' + x.nome + (x.cartella ? ' (in «' + x.cartella + '»)' : ''))),
-        ...(tr.length ? [] : [h('div.piccolo', null, 'Suggerimento: carica i file .json in una cartella qualsiasi del Drive; l\'app li riconosce dal contenuto, non dal nome.')]));
-      disegna();
-    } catch (e: any) { stato.textContent = String(e.message || e) === 'NOLOGIN' ? 'Accedi a Google (Altro → Drive) e riprova.' : String(e.message || e); }
-    void fs;
-  } }, 'Aggiorna pacchetti da Drive');
-}
 
 function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
   const sch = Studio.schedeDi(sub), n = Studio.numeri(sch), col = coloreMateria(mat.m);

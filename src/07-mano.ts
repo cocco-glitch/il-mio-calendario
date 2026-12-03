@@ -738,11 +738,11 @@ function caricaPdfJs(): Promise<any> {
   });
   return pdfjsPronto;
 }
-async function pdfInImmagini(f: File, max = 20): Promise<{ pagine: { s: string; w: number; h: number }[]; testo: string }> {
+async function pdfInImmagini(f: Blob, max = 20, da = 1): Promise<{ pagine: { s: string; w: number; h: number }[]; testo: string }> {
   const pagine: { s: string; w: number; h: number }[] = [], testi: string[] = [];
   const tot = await TestoPdf.con(f, async doc => {
-    const n = Math.min(doc.numPages, max);
-    for (let i = 1; i <= n; i++) {
+    const n = Math.min(doc.numPages, da + max - 1);   // 03/12 T12: `da` per poche pagine di un libro della Biblioteca
+    for (let i = Math.max(1, da); i <= n; i++) {
       const p = await doc.getPage(i), v0 = p.getViewport({ scale: 1 }), sc = 1000 / v0.width, v = p.getViewport({ scale: sc });
       const c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
       const cx = c.getContext('2d')!; cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
@@ -752,7 +752,7 @@ async function pdfInImmagini(f: File, max = 20): Promise<{ pagine: { s: string; 
     }
     return doc.numPages as number;
   });
-  if (tot > max) avviso('Inserite le prime ' + max + ' pagine su ' + tot + ' (per non appesantire l\'appunto).', 6000);
+  if (da === 1 && tot > max) avviso('Inserite le prime ' + max + ' pagine su ' + tot + ' (per non appesantire l\'appunto).', 6000);
   return { pagine, testo: testi.join('\n\n') };
 }
 function fotoInImmagine(f: File): Promise<{ s: string; w: number; h: number }> {

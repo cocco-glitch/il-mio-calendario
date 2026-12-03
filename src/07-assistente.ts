@@ -66,13 +66,13 @@ const Assistente = (() => {
         return creaDaRapido(r);
       }
       case 'appunto': { const i = imp() as any; if (a.modo) { i.modoAppunti = a.modo; Stato.salva(i, true); } vai('appunti'); setTimeout(() => apriAppunto(undefined, { titolo: a.titolo, testo: a.testo || '' } as any), 150); return null; }
-      case 'quiz': CreaQuiz.nuovo({ argomento: a.argomento, materia: a.materia, cosa: a.cosa, extra: a.parole }); return null;
+      case 'quiz': CreaQuiz.perArgomento(a.argomento || '', a.materia); return null;
       case 'carte': UI.studioVista = 'carte'; vai('studio'); return null;
       case 'cerca': UI.q = a.testo; vai('cerca'); return null;
       case 'apri': (VISTE[norm(a.vista).split(' ')[0]] || VISTE.oggi)(); return null;
       case 'studia_ora': apriStudiaOra(); return null;
       case 'lezione_audio': vai('appunti'); setTimeout(() => apriAppunto(undefined, { titolo: a.titolo || 'Lezione ' + new Date().toLocaleDateString('it-IT') } as any), 150); setTimeout(() => (document.querySelector('.appunto-barra button[aria-label="Lezione audio"]') as HTMLElement | null)?.click(), 700); return null;
-      case 'pacchetti': UI.studioVista = 'schede'; vai('studio'); setTimeout(() => (Array.from(document.querySelectorAll('button')).find(b => /Aggiorna pacchetti da Drive/.test(b.textContent || '')) as HTMLElement | undefined)?.click(), 300); return null;
+      case 'pacchetti': UI.studioVista = 'schede'; vai('studio'); Studio.caricaDaDrive().then(n => avviso(n ? '☁︎ Trovati ' + n + ' pacchetti di studio.' : 'Pacchetti già aggiornati.'), () => avviso('Accedi a Google per leggere i pacchetti.')); return null;   // 03/12: il bottone manuale non c'è più
       case 'quiz_creati': CreaQuiz.elenco(); return null;
       case 'risposta': return null;
     }

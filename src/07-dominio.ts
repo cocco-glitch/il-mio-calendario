@@ -395,6 +395,13 @@ const Dominio = (() => {
     const anteprima = h('div.tenue.piccolo');
     const aggiorna = () => { const c = estraiCapitoli(indice.value); anteprima.textContent = c.length ? c.length + ' argomenti trovati · circa ' + c.reduce((s, x) => s + x.ore, 0) + ' h di studio' : 'Nessun capitolo riconosciuto per ora.'; };
     indice.addEventListener('input', aggiorna);
+    // 03/12 (allineamento T4): prima strada l'indice già letto dal libro della Biblioteca; PDF, foto e incolla restano come ripiego
+    const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (l.indice || []).length).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const dalLibro = (id: string) => { const l = libri.find(x => x.id === id); if (!l) return;
+      indice.value = l.indice!.map(x => x.capitolo + (/^\d+$/.test(String(x.pagina)) ? ' ..... ' + x.pagina : '')).join('\n');
+      if (!nome.value.trim()) nome.value = nomeMateria(l.materia) || l.nome; aggiorna(); };
+    const libro = libri.length ? selettore([['', 'Nessuno'] as [string, string]].concat(libri.map(l => [l.id, l.nome] as [string, string])), libri[0].id, function () { dalLibro(this.value); }) : null;
+    if (libro) dalLibro(libro.value);
     const daPdf = h('button.btn.neutro', { onclick: async () => {
       const fs = await scegliFile('application/pdf'), parti: string[] = [];   // regola utente 27/11: l'indice sta su più file
       for (const f of fs) try { parti.push(await testoDaPdf(f)); } catch (e: any) { avviso('PDF «' + f.name + '»: ' + (e.message || e), 6000); }
@@ -409,9 +416,10 @@ const Dominio = (() => {
       }
       if (parti.length) { indice.value = parti.join('\n'); aggiorna(); }
     } }, '📷 Indice da foto (AI, anche più foto)');
-    foglio({ titolo: '🗓 Crea piano dal libro', etichettaSalva: 'Crea',
+    foglio({ titolo: 'Crea piano dal libro', etichettaSalva: 'Crea',
       corpo: h('div.modulo', null,
-        h('div.gruppo', null, riga('Materia', nome), riga('Tipo', arch), riga('Data esame', esame), riga('Ore al giorno', ore)),
+        h('div.gruppo', null, libro ? riga('Libro', libro) : null, riga('Materia', nome), riga('Tipo', arch), riga('Data esame', esame), riga('Ore al giorno', ore)),
+        h('div.tenue.piccolo', null, libro ? 'Indice preso dal libro: correggilo qui sotto se serve.' : 'Nessun libro con l’indice letto: leggilo da PDF o foto, o incollalo.'),
         h('div.bottoni', null, daPdf, daFoto), indice, anteprima,
         h('div.tenue.piccolo', null, 'Gli argomenti vengono distribuiti fino al giorno prima dell\'esame (gli ultimi giorni restano per il ripasso), senza superare le ore al giorno né 4 argomenti al giorno.')),
       salva: () => {

@@ -281,7 +281,16 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     const files = Array.from(fileIns.files || []); fileIns.value = '';
     for (const f of files) await allegaFile(f);
   } }) as HTMLInputElement;
-  async function allegaFile(f: File): Promise<void> {
+  /** 03/12 T12: il 📎 propone anche i libri della Biblioteca (poche pagine scelte), oltre ai file del dispositivo. */
+  async function daBiblioteca(): Promise<void> {
+    if (!Stato.tutti<LibroRec>('libro').some(l => !l.deleted && (l.pdf || []).some(x => x.id))) { fileIns.click(); return; }
+    try {
+      await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+      const r = await Biblioteca.perAppunti();
+      if (r === 'dev') fileIns.click(); else if (r) await allegaFile(r.f, r.da, r.max);
+    } catch (e: any) { avviso('Non riesco a prendere il libro: ' + (e && e.message || e), 8000); }
+  }
+  async function allegaFile(f: File, da = 1, max = 20): Promise<void> {
     const nome = f.name.replace(/\.[^.]+$/, '');
     if (/\.(txt|md)$/i.test(f.name) || f.type.startsWith('text/')) {
       const t = await f.text(); testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + '## ' + nome + '\n' + t.trim() + '\n'; modifica(); salvaOra(); avviso('✓ Testo di «' + nome + '» aggiunto all\'appunto'); return;
@@ -290,7 +299,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     if (!pagina) return;
     try {
       avviso('📎 Preparo «' + nome + '»…', 20000);
-      const r = /\.pdf$/i.test(f.name) || f.type === 'application/pdf' ? await pdfInImmagini(f) : { pagine: [await fotoInImmagine(f)], testo: '' };
+      const r = /\.pdf$/i.test(f.name) || f.type === 'application/pdf' ? await pdfInImmagini(f, max, da) : { pagine: [await fotoInImmagine(f)], testo: '' };
       pagina.inserisci(r.pagine);
       if (r.testo.trim()) { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + '## Dal file: ' + nome + '\n' + r.testo.trim() + '\n'; }
       modifica(); salvaOra();
@@ -301,7 +310,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   const opzMano: OpzioniMano = { allaCarta: aggiungiCarta, extra: () => [
     h('span.mano-sep'),
     h('button', { title: 'Leggi la mia scrittura (AI)', 'aria-label': 'Leggi la mia scrittura con l\'AI', onclick: leggiOra }, '✨'),
-    h('button', { title: 'Inserisci PDF, slide, foto o testo', 'aria-label': 'Inserisci PDF, slide, foto o testo', onclick: () => fileIns.click() }, '📎'),
+    h('button', { title: 'Inserisci PDF, slide, foto o testo', 'aria-label': 'Inserisci PDF, slide, foto o testo', onclick: () => void daBiblioteca() }, '📎'),
     h('button', { title: 'Lezione audio', 'aria-label': 'Lezione audio', onclick: () => audioOra() }, '🎙'),
     pieno ? h('button' + (testoAperto ? '.attivo' : ''), { title: 'Testo e strumenti di scrittura', 'aria-label': 'Mostra il testo', onclick: () => apriTesto(!testoAperto) }, 'Aa') : null,
     h('button', { title: pieno ? 'Esci dal tutto schermo' : 'Tutto schermo', 'aria-label': pieno ? 'Esci dal tutto schermo' : 'Tutto schermo', onclick: () => { if (pieno) history.back(); else mettiPieno(true); } }, pieno ? '⤡' : '⤢')] };

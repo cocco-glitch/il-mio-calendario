@@ -781,21 +781,16 @@ const CreaQuiz = (() => {
       occh: 'Sessione breve · ' + sessione.domande.length + '/' + sessione.richieste + ' pronte · banca ' + sessione.disponibili, titolo, modo: 'neuro',
     });
   }
+  /** 03/12: il «Quiz» del piano è il foglio nuovo (chunk quiz-piano.js): domande pronte, poi i modi per crearne. */
   function dalPiano(p: PkPiano, v: VocePiano): void {
-    const sessioni = sessioniDalPiano(p, v).filter(x => x.domande.length);
-    if (sessioni.length === 1) { apriSessioneDalPiano(p, v, sessioni[0]); return; }
-    if (sessioni.length > 1) {
-      let f: { chiudi: () => void };
-      const corpo = h('div.modulo', null,
-        h('p.piccolo.tenue', null, 'Scegli il microstep. La sessione usa solo domande già pronte e non cambia la copertura totale della banca.'),
-        ...sessioni.map(x => h('button.btn.neutro', { type: 'button', 'aria-label': 'Avvia sessione ' + x.microstep + ' con ' + x.domande.length + ' di ' + x.richieste + ' domande pronte; banca ' + x.disponibili, onclick: () => { f.chiudi(); apriSessioneDalPiano(p, v, x); } },
-          x.microstep + ' · ' + x.domande.length + '/' + x.richieste + ' pronte · banca ' + x.disponibili)));
-      f = foglio({ titolo: 'Sessione quiz breve', corpo });
-      return;
-    }
-    const esistente = tutti().find(r => r.pianoId === p.id && r.voceId === v.k);
-    if (esistente) apri(esistente);
-    else nuovo({ pianoId: p.id, voceId: v.k, argomento: v.t, materia: nomeMateria(p.vincoliAI?.materiaCodice || materiaDi(v.k)) });
+    qp(() => QuizPiano.apri(p, v));
   }
-  return { sessioniDalPiano, dalPiano, nuovo, elenco, apri, tutti, controlla, crea, leggero };
+  /** 03/12 (S1): da Crea e dall'assistente si entra nello stesso foglio del piano, non più nel vecchio «Crea un quiz». */
+  const qp = (f: () => void) => conFontiStudio(() => caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(f, () => avviso('Quiz non disponibile: controlla la connessione.')));
+  function perLibro(l: LibroRec): void { qp(() => QuizPiano.daLibro(l)); }
+  function perArgomento(t: string, materia?: string): void {
+    if (t) { qp(() => QuizPiano.perArgomento(t, materia)); return; }
+    void chiedi('Su che argomento?', [{ testo: 'Avanti', valore: '' }], 'Es. «Membrane cellulari» o il titolo di un capitolo.', '').then(x => { if (x && x.trim()) perArgomento(x.trim(), materia); });
+  }
+  return { sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, nuovo, avvia, elenco, apri, tutti, controlla, crea, leggero };
 })();

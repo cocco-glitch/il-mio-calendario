@@ -183,5 +183,28 @@ with sync_playwright() as p:
     pg.wait_for_function("document.querySelector('.centro-zona').innerText.includes('Verifica precedente da ripetere')")
     ok('Verificate il' not in zona().inner_text(), 'modifica del PDF Drive: il riepilogo precedente non vale più')
 
+    # T6 (03/12): libro della Biblioteca salvato sul dispositivo → la verifica legge da lì, senza scegliere il PDF né usare Drive
+    pg.goto(URL); pg.wait_for_selector('.tabbar')
+    pg.evaluate("""([bytes, mappa]) => {
+      window._pdfCalls = []; Drive.cerca = async () => { throw new Error('Drive non deve servire'); };
+      PdfCache.prendi = async (id, avanz, versione) => { window._pdfCalls.push([id, versione]); return new Uint8Array(bytes); };
+      const r = Stato.prendi('cre-biologia-3.3');
+      Stato.salva({ ...r, citazioni: undefined, esiti: { controllato: true, daCorreggere: 0 } }, true);
+      conStrumentiQuiz(() => {
+        const l = Stato.prendi(Centro.idLibro('Biologia', 'Manuale'));
+        Stato.salva({ ...l, mappa, pdf: [{ nome: 'Manuale.pdf', id: 'locale-abc', versione: 'v1' }] }, true);
+        CentroUI.apri();
+      });
+    }""", [pdf_bytes, MAPPA])
+    pg.wait_for_selector('.centro-zona')
+    while 'Passo 4 di 7' not in passo() and pg.get_by_role('button', name='Torna al passo precedente').count():
+        pg.get_by_role('button', name='Torna al passo precedente').click()
+    ok('Il PDF viene dalla Biblioteca (salvato su questo dispositivo)' in zona().inner_text(), 'T6: il Centro dice da dove prende il PDF')
+    pg.get_by_role('button', name='Verifica le citazioni sul PDF di Manuale').click()
+    pg.wait_for_function("(Stato.prendi('cre-biologia-3.3').citazioni || {}).firma", timeout=15000)
+    c = pg.evaluate("Stato.prendi('cre-biologia-3.3').citazioni"); chiamate = pg.evaluate("window._pdfCalls")
+    ok(c['drive'] == [] and chiamate and all(x[0] == 'locale-abc' for x in chiamate),
+       'T6: citazioni verificate sul PDF della Biblioteca, senza sceglierlo e senza Drive (%s · ok %s)' % (chiamate, c.get('ok')))
+
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

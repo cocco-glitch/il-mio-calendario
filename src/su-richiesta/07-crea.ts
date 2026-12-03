@@ -1,6 +1,6 @@
 // 07-crea.ts — 03/12 (fase C): un solo percorso «＋ Crea» per quiz, flashcard e appunti (chunk crea.js, al primo tocco).
 // Passo 1: cosa creare. Passo 2: da quale fonte (piano AI, libro della Biblioteca, appunto, argomento). Poi parte il flusso
-// che già esiste e lavora da solo. Gli strumenti tecnici (Centro di creazione, coda, prompt per Gemini, diagnostica, quote)
+// che già esiste e lavora da solo. Gli strumenti tecnici (Centro di creazione, coda, quote)
 // non sono qui: restano in Studio → «⋯» → «Strumenti avanzati».
 
 type CosaCrea = 'quiz' | 'carte' | 'appunti';
@@ -18,7 +18,7 @@ const Crea = (() => {
     const piani = d.piani.map(p => ({ k: 'piano' as const, id: p.id, titolo: p.titolo, sotto: 'Tutte le unità, con pagine e livelli' }));
     const libri = d.libri.map(l => ({ k: 'libro' as const, id: l.id, titolo: l.nome, sotto: 'Libro della Biblioteca · ' + l.materia }));
     const appunti = d.appunti.map(a => ({ k: 'appunto' as const, id: a.id, titolo: a.titolo || 'Appunto senza titolo', sotto: 'Dal testo del tuo appunto' }));
-    if (cosa === 'quiz') return [...piani, ...libri, { k: 'argomento', titolo: 'Un argomento', sotto: 'Le fonti le cerco io nel tuo Drive' }, { k: 'importa', titolo: 'Quiz già pronti su Drive', sotto: 'File «… quiz» fatti fuori dall’app' }];
+    if (cosa === 'quiz') return [...piani, ...libri, { k: 'argomento', titolo: 'Un argomento', sotto: 'Dall’indice, dalle pagine o dal tuo Drive' }, { k: 'importa', titolo: 'Quiz già pronti su Drive', sotto: 'File «… quiz» fatti fuori dall’app' }];
     if (cosa === 'carte') return [...appunti, { k: 'mazzo', titolo: 'Le scrivo io', sotto: 'Un mazzo nuovo, carta per carta' }, { k: 'importa', titolo: 'Da file', sotto: 'Anki, Quizlet, Markdown o JSON' }];
     return [{ k: 'vuoto', titolo: 'Pagina nuova', sotto: 'Vuota o da un modello' }, ...libri.map(l => ({ ...l, sotto: 'Appunti sul libro · ' + l.sotto.split(' · ')[1] }))];
   }
@@ -34,9 +34,9 @@ const Crea = (() => {
     const libro = f.id ? Stato.prendi<LibroRec>(f.id) : undefined, ap = f.id ? Stato.prendi<Appunto>(f.id) : undefined;
     if (cosa === 'quiz') {
       if (f.k === 'piano') conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: f.id }));
-      else if (f.k === 'libro' && libro) void CreaQuiz.nuovo({ argomento: libro.nome, materia: nomeMateria(libro.materia), extra: libro.nome });
+      else if (f.k === 'libro' && libro) CreaQuiz.perLibro(libro);
       else if (f.k === 'importa') ImportaDrive.apri();
-      else void CreaQuiz.nuovo();
+      else CreaQuiz.perArgomento('');
     } else if (cosa === 'carte') {
       if (f.k === 'appunto' && ap) void aiDomande(ap, righe => { const a = Stato.prendi<Appunto>(ap.id) || ap; a.testo = a.testo.replace(/\s*$/, '') + '\n\n## Domande\n' + righe.join('\n') + '\n'; const r = Appunti.salva(a); avviso('🃏 ' + (r[0] || righe.length) + ' flashcard create da «' + (a.titolo || 'appunto') + '».'); disegna(); });
       else if (f.k === 'mazzo') void chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], 'Es. «2.2.4 Calore latente» per collegarlo allo step.', '').then(n => { if (n) { const m = Carte.nuovoMazzo(n); disegna(); editorCarta(m.id); } });
@@ -61,8 +61,7 @@ const Crea = (() => {
   function avanzati(): void {
     const via = (f: () => void) => () => { fg.chiudi(); conStrumentiQuiz(f); };
     const fg = foglio({ titolo: 'Strumenti avanzati', corpo: h('div.modulo', null, h('div.tenue.piccolo', null, 'Per chi vuole controllare ogni passo. Per creare e basta usa «Crea».'), h('div.gruppo', null,
-      ([['🏗️ Centro di creazione', 'I quiz di uno step con l’AI, passo per passo', () => CentroUI.apri()], ['⚙️ Genera quiz in app', 'Coda di generazione, quote e provider AI', () => CodaQuizUI.apri()],
-        ['🧠 Prompt quiz per Gemini', 'Prompt da usare fuori dall’app', () => StrumentiQuiz.prompt()], ['🩺 Diagnostica quiz', 'Controlla e ripara un JSON di quiz', () => StrumentiQuiz.diagnostica()]] as [string, string, () => void][])
+      ([['🏗️ Centro di creazione', 'I quiz di uno step con l’AI, passo per passo', () => CentroUI.apri()], ['⚙️ Genera quiz in app', 'Coda di generazione, quote e provider AI', () => CodaQuizUI.apri()]] as [string, string, () => void][])
         .map(([t, s, f]) => h('button.voce-lista', { type: 'button', onclick: via(f) }, h('span.voce-corpo', null, h('span.voce-titolo', null, t), h('span.voce-sotto', null, s)))))) });
   }
   return { COSE, fonti, apri, avanzati };

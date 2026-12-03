@@ -39,16 +39,7 @@ with sync_playwright() as p:
     ok(r['sp'] is not None, 'spiegazioni: se il modello fisso fallisce passa ai modelli disponibili (%s)' % r['sp'])
     pg.evaluate("localStorage.setItem('imc-gemini-chiave', '')")
     pg.locator('.tabbar button', has_text='Altro').click(); pg.wait_for_timeout(300)
-    # finestra pacchetti: deve avere «Fatto» e chiudersi
-    pg.evaluate('''() => { window.serveGoogle = () => false; Drive.preparaCartelle = async () => {}; Drive.idCartella = () => 'a'; Drive.elencaTutti = async () => []; Drive.api = async () => ({ files: [] }); }''')
-    pg.evaluate("vai('studio')"); pg.wait_for_timeout(300)
-    b = pg.locator('button', has_text='Aggiorna pacchetti da Drive')
-    if b.count() == 0:
-        pg.evaluate("UI.studioVista = 'schede'; disegna()"); pg.wait_for_timeout(300)
-    pg.locator('button', has_text='Aggiorna pacchetti da Drive').first.click()
-    pg.wait_for_selector('.foglio:has-text("Pacchetti dal Drive")'); pg.wait_for_timeout(500)
-    ok(pg.locator('.foglio button', has_text='Fatto').count() == 1, 'finestra pacchetti: c\'è il tasto «Fatto»')
-    pg.locator('.foglio button', has_text='Fatto').click(); pg.wait_for_timeout(400)
-    ok(pg.locator('.foglio:has-text("Pacchetti dal Drive")').count() == 0, 'con «Fatto» la finestra si chiude')
+    pg.evaluate("vai('studio')"); pg.wait_for_timeout(300)   # 03/12: «Aggiorna pacchetti da Drive» tolto (si caricano da soli)
+    ok(pg.locator('button', has_text='Aggiorna pacchetti da Drive').count() == 0, 'niente bottone manuale dei pacchetti')
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err) + '\n' + '\n'.join(err)))
 raise SystemExit(1 if err else 0)

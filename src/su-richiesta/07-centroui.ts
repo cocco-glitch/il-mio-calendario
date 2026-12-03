@@ -98,10 +98,14 @@ const CentroUI = (() => {
   async function pdfDrive(nome: string): Promise<VersionePdfDrive> {
     await caricaFontiDrive();return FontiStudioDrive.trova(nome);
   }
-  /** Un PDF del libro: scelto dal dispositivo, se no da Drive per nome (cache «imc-pdf»: scaricato una volta sola). */
+  /** 03/12 (allineamento T6): un PDF della Biblioteca salvato sul dispositivo si legge da lì, senza sceglierlo di nuovo. */
+  const pdfBiblioteca = (l: LibroRec, nome: string) => { const p = l.pdf.find(f => f.nome === nome); return p && p.id && p.id.startsWith('locale-') ? p.id : ''; };
+  const bloboBiblioteca = async (id: string) => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); return (await Biblioteca.file(id)).blob; };
+  /** Un PDF del libro: scelto dal dispositivo, poi dalla Biblioteca, se no da Drive per nome (cache «imc-pdf»: scaricato una volta sola). */
   async function datiPdf(l: LibroRec, nome: string, versioni?: Map<string, VersionePdfDrive>): Promise<Uint8Array> {
-    const loc = pdfScelti.get(chiavePdf(l, nome));
+    const loc = pdfScelti.get(chiavePdf(l, nome)), bib = pdfBiblioteca(l, nome);
     if (loc) return new Uint8Array(await loc.file.arrayBuffer());
+    if (bib) return new Uint8Array(await (await bloboBiblioteca(bib)).arrayBuffer());
     const f = await pdfDrive(nome);
     if (versioni) versioni.set(nome, f);
     return PdfCache.prendi(f.id, undefined, f.modificato);
@@ -179,9 +183,10 @@ const CentroUI = (() => {
     const out: PaginaTestoIdx[] = [];
     const seg = l.pdf.map(f => ({ nome: f.nome, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).sort((a, b) => a.base - b.base);
     for (const sg of seg) {
-      const loc = pdfScelti.get(chiavePdf(l, sg.nome));
+      const loc = pdfScelti.get(chiavePdf(l, sg.nome)), bib = pdfBiblioteca(l, sg.nome);
       let chiave: string, dati: () => Promise<Blob>;
       if (loc) { chiave = 'loc:' + l.id + ':' + sg.nome + ':' + loc.versione; dati = async () => loc.file; }
+      else if (bib) { chiave = 'bib:' + bib; dati = () => bloboBiblioteca(bib); }
       else {
         const f = await pdfDrive(sg.nome);
         chiave = 'drv:' + f.id + '@' + f.modificato; dati = async () => new Blob([await PdfCache.prendi(f.id, undefined, f.modificato) as unknown as BlobPart]);   // cast: tsc recenti tipizzano Uint8Array<ArrayBufferLike>
@@ -690,6 +695,7 @@ const CentroUI = (() => {
         h('p.piccolo.tenue', null, 'Nessun libro con la mappa delle pagine: le citazioni non si possono verificare sul PDF (Obiettivo → Fonti → ⚙️ Pagine).'));
       const stato = h('span.piccolo', { role: 'status' }), btn = h('button.chip', { type: 'button', 'aria-label': 'Verifica le citazioni sul PDF di ' + l.nome }, '🔎 Verifica le citazioni sul PDF') as HTMLButtonElement;
       const scegli = h('input', { type: 'file', accept: 'application/pdf', multiple: true, 'aria-label': 'Scegli dal dispositivo il PDF di ' + l.nome }) as HTMLInputElement;
+      const altro = h('details', null, h('summary.piccolo', null, 'Usa un altro PDF dal dispositivo'), scegli) as HTMLDetailsElement;
       scegli.addEventListener('change', () => { for (const f of Array.from(scegli.files || [])) pdfScelti.set(chiavePdf(l, f.name), { file: f, versione: f.size + ':' + f.lastModified });
         testiPer.clear(); trovatePer.clear();   // il PDF scelto può avere lo stesso nome ma contenuto diverso
         nota = notaDi([(scegli.files || []).length + ' PDF scelti: ora verifica.']);
@@ -712,7 +718,7 @@ const CentroUI = (() => {
           vai(4);
         } catch (e) {
           console.warn('[centro] verifica citazioni', e);
-          stato.textContent = '⛔ ' + (e instanceof Error ? e.message : String(e)) + ': scegli il PDF dal dispositivo e riprova.';
+          stato.textContent = '⛔ ' + (e instanceof Error ? e.message : String(e)) + ': scegli il PDF dal dispositivo e riprova.'; altro.open = true;
           btn.disabled = false;
         }
       });
@@ -725,7 +731,8 @@ const CentroUI = (() => {
       })() : [c ? h('p.piccolo', null, 'Verifica precedente da ripetere: la fonte è cambiata o deve essere riconfermata.')
         : h('p.piccolo.tenue', null, 'Controlla che ogni «fonte» citi la pagina giusta di «' + l.nome + '»: l\'app legge la pagina (e quelle accanto) e cerca le parole chiave della domanda.' + (libri.length > 1 ? ' Si usa il primo libro con la mappa.' : ''))];
       return h('div', null, h('h3.centro-sotto', null, '📖 Citazioni sul libro'), ...fatto,
-        h('div.chips', null, btn, h('label.piccolo', null, 'PDF dal dispositivo: ', scegli)), stato);
+        h('p.piccolo.tenue', null, 'Il PDF viene dalla Biblioteca' + (l.pdf.every(f => pdfBiblioteca(l, f.nome)) ? ' (salvato su questo dispositivo).' : ' o dal tuo Drive.')),
+        h('div.chips', null, btn), altro, stato);
     }
 
     // ---------- Passo 5: Correggi ----------

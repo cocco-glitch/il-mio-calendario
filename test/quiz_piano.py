@@ -1,0 +1,131 @@
+"""03/12: «Quiz» su una voce del piano nel nuovo aspetto (chunk quiz-piano.js).
+Pronti in cima, 5 modi per crearne di nuovi; PDF dal dispositivo (più file) nella Biblioteca; indice del libro e pagine scelte
+finiscono nello stesso passo «Conferma»; il libro su più file si divide nelle pagine giuste di ciascun file."""
+import functools, http.server, os, tempfile, threading
+from playwright.sync_api import sync_playwright
+
+QUI = os.path.dirname(os.path.abspath(__file__))
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=os.path.join(QUI, '..', 'dist')))
+srv.RequestHandlerClass.log_message = lambda *a: None
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+src = open(os.path.join(QUI, 'v063_centro.py'), encoding='utf8').read(); ns = {}
+exec(src[src.index('def pdf_libro'):src.index('PDF = os.path')], ns)
+cartella = tempfile.mkdtemp(); files = [os.path.join(cartella, n) for n in ('Parte1.pdf', 'Parte2.pdf')]
+ns['pdf_libro'](files[0]); ns['pdf_libro'](files[1], {7: ['Seconda parte: il ciclo di Krebs.']})   # file diversi: lo stesso file sarebbe «già presente»
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+PIANO = """() => { const voce = {k:'B3.3', t:'Membrane'}, piano = {formato:'pacchetto-studio', tipo:'piano', id:'qp-piano', titolo:'Piano QP',
+  aggiornato:'2026-12-03', giorniTeoria:1, giorni:[{data:'2026-12-03', voci:[voce]}]};
+  window._qp = {piano, voce}; Studio.importa(piano); }"""
+APRI = "() => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); CreaQuiz.dalPiano(_qp.piano, _qp.voce); }"
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}).new_page()
+    pg.on('pageerror', lambda e: err.append(str(e)))
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.evaluate(PIANO)
+    pg.evaluate(APRI); pg.wait_for_selector('.qp .voce-lista')
+    modi = pg.evaluate("[...document.querySelectorAll('.qp .voce-lista .voce-titolo')].map(e => e.textContent)")   # textContent: il foglio entra con un'animazione
+    ok(modi == ['Automatica', 'Dall’indice del libro', 'Scelgo io le pagine', 'Aggiungi PDF', 'Quiz già pronti su Drive'], 'cinque modi, niente più modulo a 12 campi: %s' % modi)
+    ok(pg.locator('.qp input, .qp select').count() == 0, 'la prima schermata non chiede niente: solo scelte')
+    ok(pg.evaluate("document.querySelector('.foglio').scrollWidth <= 360"), '360 px: niente scorrimento orizzontale')
+    # nessun libro con indice → messaggio, resta sulla scelta
+    pg.locator('.qp .voce-lista', has_text='Dall’indice del libro').click()
+    ok('Nessun libro con l’indice' in pg.locator('.qp [role=status]').inner_text(), 'indice senza libri: spiega cosa fare')
+    # «Scelgo io» senza libri porta ad «Aggiungi PDF»; due file dal dispositivo vanno nella Biblioteca
+    pg.locator('.qp .voce-lista', has_text='Scelgo io le pagine').click()
+    pg.get_by_role('button', name='Dal dispositivo', exact=True).wait_for()
+    pg.locator('.qp input[type=file]').set_input_files(files)
+    pg.get_by_label('Dalla pagina', exact=True).wait_for(timeout=20000)
+    libro = pg.evaluate("Stato.tutti('libro').filter(l => !l.deleted).map(l => ({id: l.id, n: l.pdf.filter(f => f.id).length, mat: l.materia}))")
+    ok(len(libro) == 2 and all(l['n'] == 1 and l['mat'] == 'B' for l in libro), 'i due PDF sono nella Biblioteca, materia del piano: %s' % libro)
+    ok(pg.locator('.qp select option').count() == 2, 'e si scelgono nel campo «Libro»')
+    # pagine scelte → conferma
+    pg.wait_for_function("document.querySelector('.qp').textContent.includes('Pagine stampate sul libro')", timeout=20000)
+    ok(True, 'PDF appena aggiunto: le etichette di pagina danno subito i numeri stampati')
+    pg.get_by_label('Dalla pagina', exact=True).fill('2'); pg.get_by_label('Alla pagina', exact=True).fill('3')
+    pg.get_by_role('button', name='Avanti', exact=True).click()
+    pg.get_by_role('button', name='Genera il quiz', exact=True).wait_for()
+    ok(pg.get_by_label('Quante domande').input_value() != '' and 'pag.' in pg.locator('.qp').inner_text(), 'conferma: pagine e quante domande')
+    # «Le scrivo io» legge davvero le pagine del PDF e apre il quiz leggero col testo
+    pg.get_by_role('button', name='Le scrivo io', exact=True).click()
+    pg.wait_for_function("!document.querySelector('.qp')", timeout=20000)
+    testo = pg.evaluate("[...document.querySelectorAll('textarea')].map(t => t.value).join(' ')")
+    ok('glicolisi' in testo and '[p. 6]' in testo, '«Le scrivo io» apre il quiz leggero col testo delle pagine stampate 2–3 (PDF 6–7): %s' % testo[:80])
+    # tratti: libro in due file da 24 pagine → pagine giuste di ciascun file
+    t = pg.evaluate("""() => QuizPiano.tratti({pdf:[{nome:'A.pdf', id:'a', pagine:24}, {nome:'B.pdf', id:'b', pagine:24}]}, 20, 30)""")
+    ok(t == [{'id': 'a', 'nome': 'A.pdf', 'da': 20, 'a': 24}, {'id': 'b', 'nome': 'B.pdf', 'da': 1, 'a': 6}], 'libro su due file: 20–30 → A 20–24 + B 1–6 (%s)' % t)
+    # indice del libro: voce trovata, conferma con le pagine del capitolo
+    pg.evaluate("""() => { const l = Stato.tutti('libro').find(x => !x.deleted && x.pdf.some(f => f.id));
+      Stato.salva({...l, indice:[{capitolo:'1 La glicolisi', pagina:1}, {capitolo:'2 Membrane', pagina:2}, {capitolo:'3 Altro', pagina:4}],
+        mappa:{fonte:'auto-etichette', tratti:[{pdfDa:5, pdfA:24, stampDa:1}]}, fonte:'indice'}); }""")
+    pg.evaluate(APRI); pg.wait_for_selector('.qp .voce-lista')
+    au = pg.evaluate("[...document.querySelectorAll('.qp .voce-lista')].filter(b => b.textContent.startsWith('Automatica')).pop().textContent")
+    ok('Cerco' not in au and 'Parte1.pdf p. 6–7' in au, 'automatica: trova da sola il capitolo «Membrane» nell’indice (%s)' % au.replace('\n', ' '))
+    pg.locator('.qp .voce-lista', has_text='Dall’indice del libro').click()
+    pg.get_by_label('Cerca nell’indice del libro').fill('glicol')
+    ok(pg.locator('.qp-indice .voce-lista').count() == 1, 'la ricerca nell’indice filtra i capitoli')
+    pg.locator('.qp-indice .voce-lista').first.click()
+    pg.get_by_role('button', name='Genera il quiz', exact=True).wait_for()
+    ok('La glicolisi' in pg.locator('.qp').inner_text(), 'capitolo dell’indice → conferma con le sue pagine')
+    # pronti in cima
+    pg.evaluate("""() => Stato.salva({id:'cq-qp', type:'qcreato', creato:'2026-12-03', titolo:'Membrane pronte', pianoId:'qp-piano', voceId:'B3.3', domande:[{q:'Una?', o:['a','b'], c:0}]})""")
+    pg.evaluate(APRI); pg.wait_for_selector('.qp .voce-lista')
+    ok('Pronti' in pg.locator('.qp').inner_text() and pg.locator('.qp .voce-lista', has_text='Membrane pronte').count() == 1, 'il quiz già creato per questa voce è in cima, in «Pronti»')
+    # S1 (03/12): da «Crea» un libro della Biblioteca apre lo stesso foglio, col libro già scelto e senza il vecchio modulo
+    pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); conCrea(() => Crea.apri('quiz')); }")
+    lib = pg.evaluate("Stato.tutti('libro').find(x => !x.deleted && x.indice).nome")
+    pg.locator('.voce-lista', has_text=lib).first.click(); pg.wait_for_selector('.qp .voce-lista')
+    modi = pg.evaluate("[...document.querySelectorAll('.qp .voce-lista .voce-titolo')].map(e => e.textContent)")
+    ok(modi == ['Dall’indice del libro', 'Scelgo io le pagine', 'Aggiungi PDF'], 'Crea → libro: foglio nuovo, solo i modi sul libro (%s)' % modi)
+    ok(pg.locator('.foglio', has_text='Crea un quiz').count() == 0, 'Crea → libro: niente più «Crea un quiz» a 12 campi')
+    pg.locator('.qp .voce-lista', has_text='Scelgo io le pagine').click()
+    ok(pg.evaluate("document.querySelector('.qp select').selectedOptions[0].textContent") == lib, 'il libro scelto in Crea è già selezionato')
+    # «Un argomento» chiede il titolo e apre lo stesso foglio, con la ricerca automatica nell'indice
+    pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); CreaQuiz.perArgomento('Membrane'); }")
+    pg.wait_for_selector('.qp .voce-lista')
+    au = pg.evaluate("[...document.querySelectorAll('.qp .voce-lista')].filter(b => b.textContent.startsWith('Automatica')).pop().textContent")
+    ok('Parte1.pdf p. 6–7' in au and pg.locator('.qp .voce-lista', has_text='Quiz già pronti').count() == 0, 'Crea → argomento: trova il capitolo nell’indice (%s)' % au)
+    for w in (768, 1280):
+        pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(150)
+        bb = pg.locator('.foglio').bounding_box()
+        ok(bb is not None and bb['x'] >= 0 and bb['x'] + bb['width'] <= w, '%d px: il foglio sta nello schermo' % w)
+    # T4: «Crea piano dal libro» prende l'indice dal libro della Biblioteca
+    pg.set_viewport_size({'width': 360, 'height': 800})
+    pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); Dominio.wizardPiano(); }")
+    pg.wait_for_selector('.foglio textarea')
+    ok(pg.evaluate("document.querySelector('.foglio select').selectedOptions[0].textContent") == lib, 'piano dal libro: il libro con l’indice è già scelto')
+    ind = pg.locator('.foglio textarea').input_value()
+    ok('1 La glicolisi ..... 1' in ind and '2 Membrane ..... 2' in ind, 'piano dal libro: indice preso dalla Biblioteca, senza incollarlo (%s)' % ind.replace('\n', ' | '))
+    ok('3 argomenti trovati' in pg.locator('.foglio').inner_text(), 'piano dal libro: l’anteprima conta i capitoli')
+    ok(pg.evaluate("document.querySelector('.foglio').scrollWidth <= 360"), 'piano dal libro a 360 px: niente scorrimento orizzontale')
+    # T5: «Genera quiz in app» prende i PDF dal libro della Biblioteca, senza sceglierli di nuovo
+    pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); conStrumentiQuiz(async () => { await CodaQuiz.svuotaTutto(); CodaQuizUI.apri(); }); }")
+    sel = pg.locator('select[aria-label="Libro della Biblioteca da cui generare il quiz"]'); sel.wait_for()
+    ok(sel.evaluate("s => s.selectedOptions[0].textContent") == lib, 'coda: il libro della Biblioteca è già scelto come fonte')
+    ok(not pg.locator('details.cq-senza').evaluate('d => d.open'), 'coda: testo e PDF dal dispositivo piegati in «Senza libro»')
+    pg.evaluate("CodaQuizRunner.avanza = async () => ({ esito: 'vuoto' })")
+    pg.locator('input[aria-label="Microstep di destinazione del quiz"]').fill('3.3.1')
+    pg.get_by_role('button', name='Genera nella coda').click()
+    pg.locator('section.card[data-coda-id]').first.wait_for(timeout=30000)
+    r = pg.evaluate("""async () => { const l = Stato.tutti('libro').find(x => !x.deleted && x.indice), ls = await CodaQuiz.lista(CodaQuiz.accountAttuale());
+      return { attesi: l.pdf.map(x => x.id), presi: ls.map(x => x.sorgente.id), pagine: ls.map(x => x.input.pagine.length) }; }""")
+    ok(len(r['presi']) == 1 and r['presi'] == r['attesi'] and r['pagine'][0] > 0, 'coda: il lavoro legge il PDF del libro dalla Biblioteca (%s)' % r)
+    pg.wait_for_timeout(600); pg.screenshot(path=os.path.join(os.path.dirname(__file__), '..', '..', 'scratchpad', 't4-piano-dal-libro-360.png'))
+    # T12: il 📎 degli Appunti propone i libri della Biblioteca e inserisce solo le pagine scelte
+    pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove()); apriAppunto(undefined, {titolo: 'Appunto T12'}); }")
+    pg.get_by_role('button', name='A mano').first.click()
+    pg.locator('button[aria-label="Inserisci PDF, slide, foto o testo"]').first.click()
+    pg.locator('dialog .dialogo button', has_text=lib).first.click()
+    pg.locator('dialog .dialogo input').fill('6-7'); pg.get_by_role('button', name='Inserisci', exact=True).click()
+    pg.wait_for_function("[...document.querySelectorAll('textarea')].some(t => t.value.includes('### Pagina 7'))", timeout=30000)
+    tx = pg.evaluate("[...document.querySelectorAll('textarea')].map(t => t.value).join(' ')")
+    ok('### Pagina 6' in tx and '### Pagina 5' not in tx and 'glicolisi' in tx, 'Appunti → libro della Biblioteca: solo le pagine 6–7 del PDF')
+    # T9: il foglio d'importazione ha lo stesso nome della voce in «Crea»
+    pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove()); ImportaDrive.apri(); }")
+    ok(pg.locator('.foglio', has_text='Quiz già pronti su Drive').count() == 1, 'Importa: titolo «Quiz già pronti su Drive», senza emoji')
+    b.close()
+srv.shutdown()
+if err: print('\n'.join('FAIL ' + e for e in err)); raise SystemExit(1)
+print('TUTTO OK')

@@ -64,7 +64,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("document.documentElement.dataset.verso") == 'indietro', 'verso sinistra tornando a Oggi')
     pg.evaluate("vai('studio')")
     ok(pg.evaluate("UI.scheda") == 'studio' and pg.evaluate("window._vt") == 2, 'vai() dal codice resta sincrono (nessuna transizione)')
-    b = pg.locator('.btn').first; b.scroll_into_view_if_needed(); bb = b.bounding_box()
+    b = pg.locator('.btn:visible, .chip:visible, .btn-testo:visible').first; b.scroll_into_view_if_needed(); bb = b.bounding_box()   # 03/12: il vecchio primo .btn (pacchetti da Drive) non c'è più
     pg.mouse.move(bb['x'] + 10, bb['y'] + 8); pg.mouse.down()
     ok(b.evaluate("e => e.classList.contains('onda') && e.style.getPropertyValue('--ox') === '10px'"), 'onda al tocco dal punto premuto')
     # La prova riguarda pointerdown: rilasciare fuori evita di avviare anche l'azione

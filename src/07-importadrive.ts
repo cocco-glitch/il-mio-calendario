@@ -546,7 +546,7 @@ const ImportaDrive = (() => {
   function gestisci(): void {
     migraVecchi();
     const cont = h('div');
-    foglio({ titolo: '🧭 Percorsi dei quiz importati', corpo: cont });
+    foglio({ titolo: 'Percorsi dei quiz importati', corpo: cont });
     listaInnesti(cont);
     if (!cont.firstChild) cont.appendChild(h('p.tenue', null, 'Nessun quiz importato da Drive. Usa «📥 Importa quiz da Drive».'));
   }
@@ -619,8 +619,8 @@ const ImportaDrive = (() => {
       onchange: async () => { const fs = Array.from(scegli.files || []); scegli.value = ''; leggiTesti(await Promise.all(fs.map(async x => ({ testo: await x.text(), name: x.name, cartella: 'file' })))); } }) as HTMLInputElement;
     return h('div.drv-manuale', null,
       h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
-        h('button.btn.neutro', { type: 'button', 'aria-label': 'Incolla testo', onclick: () => { zonaTesto.hidden = !zonaTesto.hidden; if (!zonaTesto.hidden) area.focus(); } }, '📋 Incolla testo'),
-        h('button.btn.neutro', { type: 'button', 'aria-label': 'Scegli file', onclick: () => scegli.click() }, '📁 Scegli file'), scegli),
+        h('button.btn.neutro', { type: 'button', 'aria-label': 'Incolla testo', onclick: () => { zonaTesto.hidden = !zonaTesto.hidden; if (!zonaTesto.hidden) area.focus(); } }, 'Incolla testo'),
+        h('button.btn.neutro', { type: 'button', 'aria-label': 'Scegli file', onclick: () => scegli.click() }, 'Scegli file'), scegli),
       zonaTesto, stato, lista);
   }
   /** Il foglio: import manuale sempre; con Drive collegato, anche le voci delle cartelle «… quiz». */
@@ -630,7 +630,7 @@ const ImportaDrive = (() => {
     const gia = h('div'), lista = h('div.lista-drv');
     const pronti = caricaStrumentiQuiz().catch((e: Error) => { throw new Error('Strumenti quiz non disponibili: ' + e.message); });   // v0.61: lettore e controllo qualità stanno in strumenti-quiz.js
     const corpo = h('div', null, stato, lista, gia);
-    const f = foglio({ titolo: '📥 Importa quiz', corpo });
+    const f = foglio({ titolo: 'Quiz già pronti su Drive', corpo });   // 03/12 T9: stesso nome della voce in «Crea»
     corpo.insertBefore(manuale(pronti, gia, f), stato);
     listaInnesti(gia);
     if (!Drive.pronto) { svuota(stato); stato.append('Senza Drive collegato: incolla la risposta di Gemini o scegli i file .json. ', h('button.btn.neutro', { type: 'button', onclick: () => { f.chiudi(); serveGoogle(); } }, 'Collega Drive')); return; }

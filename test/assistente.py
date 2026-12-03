@@ -187,6 +187,7 @@ with sync_playwright() as p:
       Stato.salva({id:'app-leve',type:'appunto',titolo:'Appunto sulle leve',testo:_F});
     }""")
     pg.get_by_role('button', name='Quiz su Leve e momenti', exact=True).click()
+    pg.locator('.qp .voce-lista', has_text='Automatica').click()   # 03/12: senza pagine note, «Automatica» cerca nel Drive col modulo completo
     pg.get_by_label('Aggiungi un appunto').select_option('app-leve')
     pg.get_by_label('Risposte multiple').fill('200')
     pg.get_by_label('Completamenti', exact=True).fill('0')
@@ -205,6 +206,7 @@ with sync_playwright() as p:
     pg.evaluate("""() => { document.querySelectorAll('.visore').forEach(v => v.remove());
       const i = imp(); i.widget = ['studio']; i.widgetNascosti = []; Stato.salva(i); vai('oggi'); }""")
     pg.get_by_role('button', name='Quiz su Leve e momenti').click()
+    pg.locator('.qp .voce-lista', has_text='Domande: 200').click()   # 03/12: il quiz già fatto è in cima, in «Pronti»
     pg.get_by_role('button', name='Inizia con 200 domande pronte').wait_for()
     # 4) assistente: due azioni da confermare
     pg.goto(URL); pg.wait_for_selector('.tabbar')

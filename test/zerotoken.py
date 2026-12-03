@@ -36,8 +36,8 @@ with sync_playwright() as p:
       const out = []; for (const f of forme) { window.fetch = async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(f) } }] })); out.push((await Assistente.capisci('frase strana ' + Math.random())).map(a => a.tipo).join(',')); } return out; }''')
     ok(norm == ['quiz', 'cerca', 'apri', 'promemoria'], 'risposte AI in formati diversi riconosciute: %s' % norm)
     pg.evaluate("window._ai = 0; window.fetch = async (u) => { if (String(u).includes('completions')) _ai++; return new Response(JSON.stringify({ choices: [{ message: { content: '{\"azioni\":[]}' } }] })); }")
-    pg.fill('.rapido-box input.rapido', 'crea un quiz sulle leve'); pg.click('.rapido-ai'); pg.wait_for_selector('.foglio:has-text("Crea un quiz")', timeout=5000)
-    ok(pg.evaluate('_ai') == 0 and pg.input_value('.foglio input.campo') == 'leve', 'home: «crea un quiz sulle leve» apre subito la creazione, senza AI (%d chiamate)' % pg.evaluate('_ai'))
+    pg.fill('.rapido-box input.rapido', 'crea un quiz sulle leve'); pg.click('.rapido-ai'); pg.wait_for_selector('.qp .voce-lista', timeout=5000)   # 03/12 S1: il foglio nuovo del Quiz
+    ok(pg.evaluate('_ai') == 0 and 'Quiz · leve' in pg.locator('.foglio').inner_text(), 'home: «crea un quiz sulle leve» apre subito la creazione, senza AI (%d chiamate)' % pg.evaluate('_ai'))
     pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove())")
     pg.fill('.rapido-box input.rapido', 'blablabla qualcosa di incomprensibile'); pg.click('.rapido-ai'); pg.wait_for_selector('.dialogo, [role=dialog]', timeout=5000)
     ok(pg.locator('text=Crea un quiz su').count() >= 1, 'se nessuno capisce, propone le scelte (niente più «riscrivi»)')

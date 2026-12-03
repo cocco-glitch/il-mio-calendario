@@ -30,7 +30,15 @@ const CodaQuizUI = (() => {
     const pianiAI = (): PkPianoAI[] => Studio.pkPiani().filter(p => (p as PkPiano).origine === 'ai_neuro') as unknown as PkPianoAI[];
     let unitaPiano = new Map<string, UnitaPianoCoda>(), pianoScelto: PkPianoAI | null = null;
     const sceltaPiano = h('select', { 'aria-label': 'Piano AI da cui prendere i microstep' }, h('option', { value: '' }, 'Microstep scritti a mano'),
-      ...pianiAI().map(p => h('option', { value: p.id }, '✨ ' + p.titolo))) as HTMLSelectElement;
+      ...pianiAI().map(p => h('option', { value: p.id }, p.titolo))) as HTMLSelectElement;
+    // 03/12 (allineamento T5): la fonte è un libro della Biblioteca; step e microstep arrivano dal piano, a mano solo senza piano
+    const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (l.pdf || []).length).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const nessunLibro = h('option', { value: '' }, 'Nessun libro: testo o PDF qui sotto') as HTMLOptionElement;
+    const libro = h('select', { 'aria-label': 'Libro della Biblioteca da cui generare il quiz' }, nessunLibro, ...libri.map(l => h('option', { value: l.id }, l.nome))) as HTMLSelectElement;
+    libro.hidden = !libri.length;   // regola ≤ 7 impostazioni: il libro solo se c'è da scegliere, testo e PDF piegati quando c'è
+    const senza = h('details.cq-senza', { open: !libri.length }, h('summary', null, 'Senza libro: incolla il testo o scegli un PDF'), testo, pdf) as HTMLDetailsElement;
+    libro.addEventListener('change', () => { if (!libro.value && !pianoScelto) senza.open = true; });
+    const aMano = h('div.chips', null, step, microstep), dalPiano = h('p.piccolo.tenue', { hidden: true }, 'Step e microstep vengono dal piano: scegli le unità qui sopra.');
     const elencoUnita = h('div.coda-unita', { 'data-unita-piano': '' }) as HTMLElement;
     const LIMITE_UNITA = 8;
     function sincronizzaUnita(): void {
@@ -39,7 +47,10 @@ const CodaQuizUI = (() => {
     }
     function mostraPiano(id: string): void {
       pianoScelto = pianiAI().find(p => p.id === id) || null; elencoUnita.textContent = ''; unitaPiano = new Map();
-      if (!pianoScelto) return;
+      aMano.hidden = !!pianoScelto; dalPiano.hidden = !pianoScelto; nessunLibro.textContent = pianoScelto ? 'Le fonti del piano' : 'Nessun libro: testo o PDF qui sotto';
+      if (!pianoScelto) { microstep.value = ''; calcolaProposta(); return; }
+      const fontiPiano = new Set(pianoScelto.vincoliAI.sorgentiDriveIds || []), suo = libri.find(l => l.pdf.some(x => x.id && fontiPiano.has(x.id)));
+      libro.value = suo ? suo.id : '';
       const lista = PianificazioneQuiz.daPianoAI(pianoScelto, (v, g) => Studio.dataVoce(v, g, pianoScelto!.id));
       unitaPiano = new Map(lista.map(x => [x.micro.id, x]));
       if (!materia.value) materia.value = nomeMateria(pianoScelto.vincoliAI.materiaCodice) || pianoScelto.vincoliAI.materiaCodice;
@@ -151,6 +162,15 @@ const CodaQuizUI = (() => {
     const avvia = async () => {
       if (occupato) return;
       try {
+        const l = libri.find(x => x.id === libro.value);
+        if (l) {   // T5: i PDF del libro della Biblioteca, con il loro id (le unità del piano li ritrovano per fileId)
+          const piano = calcolaProposta(); if (!piano) throw new Error('indica almeno un microstep prima di creare la coda');
+          await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+          const voci: Array<{ file: File; id: string }> = [];
+          for (const x of l.pdf) { stato.textContent = 'Leggo «' + x.nome + '» dalla Biblioteca…'; const id = x.id || x.nome; voci.push({ id, file: new File([(await Biblioteca.file(id)).blob], x.nome.replace(/\.pdf$/i, '') + '.pdf', { type: 'application/pdf' }) }); }
+          const lavoriB = await CodaQuizRunner.creaPianoDaFileConId(account, voci, { ...opzioni(), materia: opzioni().materia || nomeMateria(l.materia) }, piano);
+          await disegna(); await esegui(lavoriB[0]); return;
+        }
         const files = Array.from(pdf.files || []);
         stato.textContent = files.length > 1 ? 'Costruisco il libro virtuale dai PDF (senza OCR)…' : files.length ? 'Estraggo il testo del PDF (senza OCR)…' : 'Preparo il testo…';
         const piano = calcolaProposta();
@@ -178,15 +198,16 @@ const CodaQuizUI = (() => {
       h('p.piccolo.tenue', null, 'La proposta è la copertura totale. Ogni microstep avrà un lavoro distinto; i batch del provider non cambiano queste quantità.')];
     const riassunto = h('summary'), testoQta = () => { riassunto.textContent = 'Quantità: ' + (modalita.value === 'manuale' ? quantita.value + ' domande' : 'automatica') + ', ' + intensita.selectedOptions[0].text.toLowerCase(); };
     [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta)); testoQta();
-    const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. Puoi scegliere più PDF: diventano un solo libro virtuale con checkpoint condivisi. OCR e richieste parallele non sono inclusi.'),
-      h('div.chips', null, sceltaPiano), elencoUnita,
-      h('div.chips', null, materia, argomento, step, microstep),
+    const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. OCR e richieste parallele non sono inclusi.'),
+      h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano,
+      h('div.chips', null, materia, argomento), aMano,
       ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]),
-      testo, h('p.piccolo', null, 'oppure'), pdf,
+      senza,
       h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), quote, stato, h('h3', null, 'Coda locale'), elenco);
     const fg = foglio({ titolo: 'Genera quiz in app', corpo }); chiudiFoglio = fg.chiudi;
     if (pilotaOn() && (!navigator.webdriver || (window as any).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
-    if (o.pianoId && pianiAI().some(p => p.id === o.pianoId)) { sceltaPiano.value = o.pianoId; mostraPiano(o.pianoId); }
+    const pre = o.pianoId && pianiAI().some(p => p.id === o.pianoId) ? o.pianoId : (pianiAI()[0] || { id: '' }).id;
+    if (pre) { sceltaPiano.value = pre; mostraPiano(pre); } else if (libri[0]) libro.value = libri[0].id;
     CodaQuiz.recuperaInterrotti(account).then(disegna).catch(e => { stato.textContent = String(e); });
   }
   return { apri };

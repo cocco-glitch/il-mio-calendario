@@ -1,6 +1,6 @@
 # Test v0.62 «Dossier studente»: ospite con statistiche finte di Biologia.
-# «🧠 Prompt quiz» → «👁 Vedi dossier» mostra le voci (sotto-step debole, idea sbagliata) → il prompt contiene le regole;
-# togliere una voce la toglie dal prompt (e resta tolta riaprendo); un'email nel testo di un distrattore blocca «Copia».
+# 03/12: tolto il foglio «Prompt quiz per Gemini»; il dossier resta nel Centro di creazione (StrumentiQuiz.regoleDossier).
+# Regole con sotto-step debole e idea sbagliata; l'email in un distrattore è segnalata dal controllo privacy.
 import os, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
@@ -29,41 +29,12 @@ with sync_playwright() as p:
     pg.evaluate("(() => { localStorage.removeItem('imc-dossier-escluse'); if (!Stato.tutti('materia').some(m => m.codice === 'B')) Stato.salva({ id: 'mat-B', type: 'materia', updatedAt: 0, codice: 'B', nome: 'Biologia' }); })()")
     pg.evaluate('(xs => xs.forEach(r => Stato.salva(r)))(%s)' % json.dumps(STAT, ensure_ascii=False))
 
-    def apri():
-        pg.evaluate("document.querySelectorAll('.foglio-sfondo, .visore, dialog').forEach(e => e.remove()); conStrumentiQuiz(() => StrumentiQuiz.prompt())")
-        pg.get_by_label('Materia', exact=True).wait_for(timeout=10000)
-        pg.get_by_label('Materia', exact=True).select_option('B')
-        pg.get_by_label('Step (es. 3.3)').fill('2.2')
-    apri()
-    ok(pg.get_by_label('Vedi dossier').count() == 1 and pg.get_by_text('Usa il mio dossier').count() == 1, 'foglio: «Usa il mio dossier» e «👁 Vedi dossier»')
-    pg.get_by_label('Vedi dossier').click()
-    box = pg.get_by_role('region', name='Dossier studente')
-    box.wait_for(timeout=5000)
-    t = box.inner_text()
-    ok('Sotto-step 2.2.1 debole' in t and '30 %' in t and '10 tentativi' in t, 'voce debole con il motivo numerico')
+    R = lambda: pg.evaluate("() => new Promise(ok => conStrumentiQuiz(() => ok(StrumentiQuiz.regoleDossier('Biologia', 'B', '2.2', []))))")
+    r = R(); t = ' | '.join(r['regole'])
+    ok('Sotto-step 2.2.1: aggiungi' in t, 'regola sul sotto-step debole')
     ok('La glicolisi avviene nel mitocondrio' in t, 'idea sbagliata ricorrente citata')
-    ok('Controllo privacy' in t and 'email' in t, 'controllo privacy segnala l’email nel distrattore')
-    pg.screenshot(path='test/v062_dossier.png', full_page=True)
-    pg.get_by_role('button', name='Genera il prompt').click()
-    out = pg.get_by_label('Master prompt da copiare in Gemini').input_value()
-    ok('Dossier dello studente' in out and 'Sotto-step 2.2.1: aggiungi' in out, 'il prompt contiene le regole del dossier')
-    ok('Punti deboli misurati' not in out, 'il dossier sostituisce la vecchia riga dei punti deboli')
-    copia = pg.get_by_role('button', name='Copia prompt')
-    ok(copia.is_disabled(), '«Copia prompt» disabilitato con un’email nel dossier')
-    # togli la voce con l'email → Copia di nuovo attivo
-    pg.get_by_label(lambda_name := 'Manda all\'AI: Idea sbagliata ricorrente (sotto-step 2.2.1)').first.wait_for(timeout=3000)
-    for c in pg.get_by_label(lambda_name).all():
-        if 'mario' in c.locator('xpath=..').inner_text(): c.uncheck(); break
-    pg.wait_for_timeout(200)
-    out = pg.get_by_label('Master prompt da copiare in Gemini').input_value()
-    ok('mario.rossi' not in out and copia.is_enabled(), 'voce con l’email tolta: non è nel prompt e «Copia» torna attivo')
-    # togli la voce debole → sparisce dal prompt e resta tolta riaprendo il foglio
-    pg.get_by_label('Manda all\'AI: Sotto-step 2.2.1 debole').uncheck(); pg.wait_for_timeout(200)
-    out = pg.get_by_label('Master prompt da copiare in Gemini').input_value()
-    ok('Sotto-step 2.2.1: aggiungi' not in out, 'voce debole tolta → non è più nel prompt')
-    apri(); pg.get_by_label('Vedi dossier').click()
-    ok(not pg.get_by_label('Manda all\'AI: Sotto-step 2.2.1 debole').is_checked(), 'le voci tolte sono ricordate (imc-dossier-escluse)')
-    ok('imc-dossier-escluse' in pg.evaluate('Object.keys(localStorage).join(",")'), 'chiave locale con prefisso imc- (cancellata al cambio account)')
+    ok(any('email' in x for x in r['problemi']), 'controllo privacy segnala la email nel distrattore: %s' % r['problemi'])
+    ok(pg.evaluate('typeof StrumentiQuiz.prompt') == 'undefined', 'il vecchio foglio del prompt non esiste piu')
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)
