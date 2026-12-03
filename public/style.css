@@ -1255,3 +1255,5 @@ summary, input[type=range] { min-height: 24px; }
 .lettore-testo { white-space: pre-wrap; font-size: 14px; }
 .bib-leggi { margin-left: auto; flex-shrink: 0; }
 @media (max-width: 600px) { .lettore-lato { position: absolute; inset: 0 auto 0 0; z-index: 2; box-shadow: var(--elev-2); } .visore-corpo.lettore { position: relative; } }
+.seg-azioni { display: flex; flex: none; align-items: center; margin-left: auto; }
+@media (max-width: 400px) { .segmenti.scorre button { padding: 7px 9px; } .seg-azioni .seg-testo { display: none; } .seg-azioni .cq-studio .ico { margin-right: 0; } .segmenti .seg-azioni .tendina-btn { padding: 0 8px; } }

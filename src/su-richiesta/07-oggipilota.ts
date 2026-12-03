@@ -45,7 +45,7 @@ const OggiPilota = (() => {
     const seg = main.querySelector<HTMLElement>('.segmenti.scorre'), crea = seg?.querySelector('.crea-btn'), piu = document.querySelector('.testata-azioni .solo-pc');
     if (!seg || !crea || !piu) return;
     const riga = h('div.st-riga'); seg.before(riga);
-    riga.append(seg, ...Array.from(seg.querySelectorAll(':scope > .tendina-btn')));
+    riga.append(seg, ...Array.from(seg.querySelectorAll(':scope > .tendina-btn, .seg-azioni > .tendina-btn'))); seg.querySelector('.seg-azioni')?.remove();
     seg.classList.remove('scorre'); piu.replaceWith(crea);
   }
   let ascolta = true;   // l'ascoltatore si aggancia al primo disegno (i test Node caricano il chunk senza finestra)

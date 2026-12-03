@@ -527,9 +527,9 @@ function vistaStudio(): HTMLElement {
   const vai = (v: VS) => { UI.studioVista = v; UI.pianoScorso = false; disegna(); };
   const gr = gruppi.find(([, vv]) => vv.includes(UI.studioVista)) || gruppi[2];
   const seg = h('div', null, h('div.segmenti.scorre', { role: 'tablist', 'aria-label': 'Sezioni di Studio' }, gruppi.map(g => h('button' + (g === gr ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(g === gr), onclick: () => vai(g[1][0]) }, g[0])),
-    h('button.cq-studio.crea-btn', { onclick: () => apriCrea(), title: 'Crea quiz, flashcard o appunti da un piano, un libro o un argomento' }, icona('piu', 16), 'Crea'),   // fase C (03/12): un solo percorso
+    h('div.seg-azioni', null, h('button.cq-studio.crea-btn', { onclick: () => apriCrea(), 'aria-label': 'Crea', title: 'Crea quiz, flashcard o appunti da un piano, un libro o un argomento' }, icona('piu', 16), h('span.seg-testo', null, 'Crea')),   // fase C (03/12): un solo percorso
     tendina('⋯', () => [{ testo: 'I miei quiz', azione: () => CreaQuiz.elenco() },   // 03/12: «Importa quiz da Drive» solo in Crea
-      { testo: '🧭 Sposta quiz importati', azione: () => ImportaDrive.gestisci() }, { testo: '🛠 Strumenti avanzati', azione: () => conCrea(() => Crea.avanzati()) }] as VoceTendina[], 'Altre azioni dei quiz')),
+      { testo: '🧭 Sposta quiz importati', azione: () => ImportaDrive.gestisci() }, { testo: '🛠 Strumenti avanzati', azione: () => conCrea(() => Crea.avanzati()) }] as VoceTendina[], 'Altre azioni dei quiz'))),   // regola menu: 4 sezioni + gruppo azioni (prima 6 sorelle a 360 px)
     gr[1].length > 1 ? h('div.chips.sotto-viste', { role: 'tablist', 'aria-label': 'Viste di ' + gr[0] }, gr[1].map((v, k) => h('button.chip' + (UI.studioVista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.studioVista === v), onclick: () => vai(v) }, gr[2][k]))) : null);
   if (UI.studioVista === 'carte') return h('div.pagina', null, seg, vistaCarte());
   if (UI.studioVista === 'tabelle') return h('div.pagina', null, seg, vistaTabelle());
