@@ -24,6 +24,7 @@ const AIGen = (() => {
   /** Controlli automatici: null se va bene, altrimenti il motivo dello scarto. */
   function controlla(d: any, esistenti: string[]): string | null {
     if (!d || typeof d.q !== 'string' || d.q.trim().length < 15) return 'testo mancante';
+    if (RIF_TESTO.test(d.q.replace(RIF_TESTO_INIZIO, ''))) return 'parla del «testo» invece che dell\'argomento';
     if (!Array.isArray(d.o) || d.o.length !== 5 || d.o.some((x: any) => typeof x !== 'string' || !x.trim())) return 'servono 5 opzioni';
     if (new Set(d.o.map((x: string) => x.trim().toLowerCase())).size < 5) return 'opzioni uguali';
     if (!Array.isArray(d.ew) || d.ew.length !== 4 || d.ew.some((x: any) => typeof x !== 'string' || !x.trim())) return 'manca un «perché è sbagliata»';
@@ -35,7 +36,7 @@ const AIGen = (() => {
   function promptGenera(titolo: string, mat: string, cit: string, gia: string[], cat: string, n: number) {
     const sys = 'Sei un docente che scrive quiz di ' + mat + ' per il semestre filtro di Medicina (stile dei test di ammissione italiani). '
       + 'Scrivi in italiano corretto. Usa SOLO le informazioni del TESTO DI RIFERIMENTO: non inventare dati, numeri o fatti che non ci sono. '
-      + 'Rispondi solo con JSON valido.';
+      + REGOLA_ARGOMENTO + ' Rispondi solo con JSON valido.';
     const u = 'Scheda: ' + titolo + '\n\nTESTO DI RIFERIMENTO (citazioni dal libro del corso):\n' + cit
       + '\n\nDomande già presenti (NON ripeterle né riformularle):\n- ' + gia.slice(0, 40).join('\n- ')
       + '\n\nTipi di errore tipici degli studenti (usali per costruire i distrattori):\n' + cat

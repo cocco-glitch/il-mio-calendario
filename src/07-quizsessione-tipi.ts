@@ -3,7 +3,7 @@ interface StrumentiQ { note: boolean; calcolo: boolean; fonti?: boolean; }
 interface VoceQuiz { d: DomB; ord: number[]; picked: number | string | null; ok: boolean | null; hid: number[]; avv?: string; sel?: number[];
   voto?: { coperti: string[]; mancanti: string[] }; ai?: { l: string; testo?: string; errore?: string; attesa?: boolean; modello?: string };
   t0?: number; ms?: number; cert?: Certezza | null; caso?: CasoN; srs?: SrsN & { contrastivo: boolean; rimando: boolean };
-  daConf?: boolean; prop?: boolean; auto?: boolean; bozza?: string; abb?: string[]; segnata?: boolean; nota?: string; appunto?: string; indice?: number; consultataFonte?: boolean;
+  daConf?: boolean; prop?: boolean; auto?: boolean; bozza?: string; abb?: string[]; segnata?: boolean; nota?: string; notaMano?: Mano; appunto?: string; indice?: number; consultataFonte?: boolean;
   risposta?: number | string; evidenze?: { da: number; a: number }[]; problema?: { tipo: string; testo: string }; causa?: string; svolgimento?: string; }
 interface StatoQuiz { P: VoceQuiz[]; cur: number; ripasso: boolean; apertaX: boolean; finito: boolean; registrato: boolean;
   mq: 'neuro' | 'esame'; storia: { ms: number; ok: boolean }[]; faticaOn: boolean; faticaZitta: number; consegnato?: boolean; }

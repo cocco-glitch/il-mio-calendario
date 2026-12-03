@@ -47,3 +47,23 @@
 .qz-senza-stat .qz-punteggio, .qz-senza-stat .qz-media { display: none; }
 .qz-calmo *, .qz-calmo *::before, .qz-calmo *::after { animation: none !important; transition: none !important; }
 .qz-scelta { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+/* v0.72: Calcolo e Note sempre a portata (icone), calcolatrice a tasti tipo iPhone, note anche a penna. */
+.qz-strumenti .qz-icona { min-width: 44px; min-height: 44px; padding: 8px 10px; font-size: 20px; line-height: 1; border-radius: 999px; }
+.qz-schede { display: flex; gap: 4px; margin-block: 12px 4px; padding: 3px; border-radius: 999px; background: var(--sup2); }
+.qz-schede button { flex: 1; min-height: 40px; border: 0; border-radius: 999px; background: none; color: var(--testo); font: inherit; display: flex; align-items: center; justify-content: center; text-align: center; }
+.qz-schede button[aria-selected="true"] { background: var(--sup); box-shadow: 0 1px 3px rgb(0 0 0 / .2); font-weight: 700; }
+.calc { background: #000; color: #fff; border-radius: 24px; padding: 14px 12px 12px; margin-top: 8px; max-width: 380px; margin-inline: auto; }
+.calc-sopra { min-height: 1.3em; text-align: right; color: #a5a5a5; font-size: 15px; overflow-wrap: anywhere; padding-inline: 8px; }
+.calc-schermo { display: block; text-align: right; font-size: 2.8rem; font-weight: 300; line-height: 1.15; padding: 0 8px 10px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.calc-tasti { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.calc-sci { grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 10px; }
+.calc-sci[hidden] { display: none; }
+.calc-tasto { aspect-ratio: 1; min-height: 44px; border: 0; border-radius: 999px; background: #333; color: #fff; font: inherit; font-size: 1.6rem; cursor: pointer; display: grid; place-items: center; justify-content: center; padding: 0; text-align: center; touch-action: manipulation; }
+.calc-sci .calc-tasto { aspect-ratio: auto; min-height: 44px; font-size: 1rem; }
+.calc-fn { background: #a5a5a5; color: #000; }
+.calc-sci .calc-fn { background: #262626; color: #fff; }
+.calc-op { background: var(--accento); color: var(--su-accento); font-size: 1.9rem; }
+.calc-tasto:active { filter: brightness(1.35); }
+.calc-tasto[aria-pressed="true"] { background: #fff; color: #000; }
+.calc-tasto:focus-visible { outline: 3px solid var(--accento); outline-offset: 2px; }
+.qz-nota-penna { margin-top: 12px; border: 1px solid var(--linea); border-radius: var(--r-s); overflow: hidden; touch-action: none; }

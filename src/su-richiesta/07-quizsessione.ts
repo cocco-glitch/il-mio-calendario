@@ -80,22 +80,44 @@ const SessioneQuiz = (() => {
     function mostraNota(x: VoceQuiz, indice: number): void { pannello('Note rapide', d => {
       const campo = h('textarea', { rows: 8, 'aria-label': 'Nota della domanda', value: x.nota || '',
         oninput: () => { x.nota = campo.value; salva(); } }) as HTMLTextAreaElement;
+      // v0.72: nota anche a penna (stessa pagina degli appunti a mano), modo ricordato sul dispositivo
+      const penna = h('div.qz-nota-penna'); let pagina: ReturnType<typeof paginaMano> | null = null;
+      const modi = schede('Modo della nota', [['testo', 'Tastiera'], ['penna', 'Penna']], 'imc-nota-modo', k => {
+        campo.style.display = k === 'testo' ? '' : 'none'; penna.style.display = k === 'penna' ? '' : 'none';   // display: le regole dei pannelli battono [hidden]
+        if (k === 'penna' && !pagina) pagina = paginaMano(penna, x.notaMano, () => { if (pagina) { x.notaMano = pagina.dati(); salva(); } }, 'quadretti');
+      });
+      const vuota = () => !campo.value.trim() && (!x.notaMano || manoVuota(x.notaMano));
       const promuovi = bottone('Salva come appunto', () => {
-        if (!campo.value.trim()) { avviso('Scrivi una nota prima di salvarla come appunto.'); return; }
+        if (vuota()) { avviso('Scrivi una nota prima di salvarla come appunto.'); return; }
         if (x.appunto && Stato.prendi<Appunto>(x.appunto)) { avviso('Appunto già creato: le modifiche alla nota rapida non lo sovrascrivono.'); return; }
         const t = trovaScheda(x.d.sk), id = 'ap-' + r.id + '-' + indice;
         salva(() => {
           const a = Appunti.nuovo({ id, titolo: 'Dal quiz · ' + (t ? t.s.titolo : r.scheda.titolo), testo: campo.value,
-            ...(t ? { sub: t.k, micro: t.micro, subMano: 1 as const } : {}),
+            ...(x.notaMano && !manoVuota(x.notaMano) ? { mano: x.notaMano } : {}), ...(t ? { sub: t.k, micro: t.micro, subMano: 1 as const } : {}),
             origine: { tipo: 'quiz', scheda: x.d.sk, concetti: x.d.concetto ? [x.d.concetto] : [] } });
           // Scelta esplicita dell'appunto; nessuna carta implicita dal testo della nota.
           Stato.salva(a, true); x.appunto = id;
         });
         promuovi.textContent = 'Appunto creato';
       });
-      d.append(h('p.tenue.piccolo', null, 'Autosalvata nel quiz. Diventa un appunto solo con “Salva come appunto”.'), campo, promuovi, stato);
+      d.append(h('p.tenue.piccolo', null, 'Autosalvata nel quiz. Diventa un appunto solo con “Salva come appunto”.'), modi.barra, campo, penna, promuovi, stato);
+      modi.avvia();
     }); }
-    const note = bottone('Note rapide', () => mostraNota(corrente(), ctx.leggi().cur));
+    /** Schede a pillola (Tastiera/Penna, Tasti/Formule): l'ultima scelta resta su questo dispositivo. */
+    function schede(nome: string, voci: [string, string][], chiave: string, mostra: (k: string) => void): { barra: HTMLElement; avvia: () => void } {
+      const barra = h('div.qz-schede', { role: 'tablist', 'aria-label': nome });
+      const bt = voci.map(([k, t]) => h('button', { type: 'button', role: 'tab', onclick: () => scegli(k) }, t) as HTMLButtonElement);
+      function scegli(k: string): void {
+        localStorage.setItem(chiave, k);
+        voci.forEach(([v], i) => bt[i].setAttribute('aria-selected', String(v === k)));
+        mostra(k);
+      }
+      barra.append(...bt);
+      return { barra, avvia: () => { const k = localStorage.getItem(chiave); scegli(voci.some(v => v[0] === k) ? k! : voci[0][0]); } };
+    }
+    const conNota = (x: VoceQuiz) => !!x.nota?.trim() || !!(x.notaMano && !manoVuota(x.notaMano));
+    const icona = (simbolo: string, nome: string, fai: () => void) => h('button.chip.qz-icona', { type: 'button', 'aria-label': nome, title: nome, onclick: fai }, simbolo) as HTMLButtonElement;
+    const note = icona('📝', 'Note rapide', () => mostraNota(corrente(), ctx.leggi().cur));
     const svolgimento = bottone('Svolgimento', () => pannello('Svolgimento dell’esercizio', d => {
       const x = corrente(); if (!x || ctx.leggi().consegnato) { d.close(); return; }
       const campo = h('textarea', { rows: 10, 'aria-label': 'Passaggi dello svolgimento', value: x.svolgimento || '', oninput: () => {
@@ -105,14 +127,24 @@ const SessioneQuiz = (() => {
       d.append(h('p.tenue.piccolo', null, 'Scrivi qui i passaggi. Inserisci la risposta da consegnare sotto la domanda.'), campo, stato);
     }));
     const istruzioneOrale = h('p.tenue.piccolo.qz-essenziale', null, 'Rispondi a voce e annota i punti esposti. Rubrica alla consegna.');
-    const calcolo = bottone('Calcolo', () => pannello('Calcolo', d => {
+    const statoTasti: StatoCalcolatrice = { espr: '', sopra: '', fatto: false, sci: false };
+    const calcolo = icona('🧮', 'Calcolo', () => pannello('Calcolo', d => {
+      // v0.72: di base la calcolatrice a tasti (tipo iPhone); «Formule» = righe con variabili e unità
+      const tasti = h('div'), formule = h('div');
+      const modi = schede('Modo di calcolo', [['tasti', 'Tasti'], ['formule', 'Formule']], 'imc-calcolo-modo', k => {
+        tasti.hidden = k !== 'tasti'; formule.hidden = k !== 'formule';
+        if (k === 'tasti' && !tasti.childElementCount) caricaChunk('quiz-calcolatrice.js', () => typeof Calcolatrice !== 'undefined')
+          .then(() => Calcolatrice.monta(tasti, statoTasti), (e: Error) => { tasti.textContent = 'Calcolatrice non disponibile: ' + e.message; });
+      });
+      d.append(modi.barra, tasti, formule, stato); modi.avvia();
+      d = formule as HTMLDialogElement;
       const campo = h('textarea', { rows: 7, 'aria-label': 'Espressioni di calcolo', value: r.calcolo,
         placeholder: 'm = 2\nm*9,81 =', oninput: () => { r.calcolo = campo.value; salva(); } }) as HTMLTextAreaElement;
       const esito = h('p.tenue.piccolo.calcolo-unita', { role: 'status', 'aria-live': 'polite' });
       const unita = () => { const x = campo.selectionStart === campo.selectionEnd ? Unita.diagnosi(campo.value, campo.selectionStart) : null; esito.textContent = x?.errore ? 'Conversione non eseguita: ' + x.errore + '.' : ''; };
       campo.addEventListener('input', unita); campo.addEventListener('click', unita);
       d.append(h('p.tenue.piccolo', null, 'Calcolo locale. Scrivi un’espressione seguita da = e premi Invio. Trigonometria in gradi. Unità: «72 km/h in m/s =».'),
-        campo, calcoliInTesto(campo, () => { r.calcolo = campo.value; salva(); }, Unita.suggerisci), esito, stato);
+        campo, calcoliInTesto(campo, () => { r.calcolo = campo.value; salva(); }, Unita.suggerisci), esito);
     }));
     const root=ctx.barra.closest<HTMLElement>('.visore'),corpo=root?.querySelector<HTMLElement>(':scope > .visore-corpo');
     const risposta = (x: VoceQuiz) => x.risposta !== undefined || (x.picked !== null && !x.daConf);
@@ -285,7 +317,7 @@ const SessioneQuiz = (() => {
       segna.textContent = corrente()?.segnata ? 'Togli contrassegno' : 'Segna';
       segna.setAttribute('aria-pressed', String(!!corrente()?.segnata));
       revisa.textContent = 'Contrassegnate (' + n + ')'; revisa.disabled = !n;
-      note.hidden = !r.strumenti.note; calcolo.hidden = !r.strumenti.calcolo;
+      // v0.72 (decisione utente 03/12): Calcolo e Note sempre visibili, anche in esame
       const ammesso=s.finito || (r.strumenti.fonti ?? s.mq!=='esame');libro.hidden=!ammesso;
       citazione.hidden=!ammesso || !corrente()?.d.sourceRef?.pagina;
       if(r.citazioneAperta && corrente() && r.citazioneAperta.domanda!==corrente().d.id){delete r.citazioneAperta;chiudiLibro(false);}
@@ -304,10 +336,10 @@ const SessioneQuiz = (() => {
       svolgimento.hidden = s.finito || !!s.consegnato || r.info?.misto?.formato !== 'scritta';
       istruzioneOrale.hidden = s.finito || !!s.consegnato || r.info?.misto?.formato !== 'orale';
       for (const el of [evidenzia, cancellaEvidenze, segnala]) el.hidden = s.finito;
-      barra.replaceChildren(tempo, naviga, ...(s.finito ? [] : [segna]), pulito, lettura, dubbi, media, revisa,
-        evidenzia, cancellaEvidenze, segnala, svolgimento, note, calcolo, libro, citazione, aiutoFonte, istruzioneOrale, stato, riprova);
-      if (s.finito && s.P.some(x => x.nota?.trim())) barra.appendChild(bottone('Rivedi note', () => pannello('Note del quiz', d => {
-        s.P.forEach((x, i) => { if (x.nota?.trim()) d.appendChild(bottone('Domanda ' + (i + 1), () => { d.close(); mostraNota(x, i); })); });
+      barra.replaceChildren(calcolo, note, tempo, naviga, ...(s.finito ? [] : [segna]), pulito, lettura, dubbi, media, revisa,
+        evidenzia, cancellaEvidenze, segnala, svolgimento, libro, citazione, aiutoFonte, istruzioneOrale, stato, riprova);
+      if (s.finito && s.P.some(x => conNota(x))) barra.appendChild(bottone('Rivedi note', () => pannello('Note del quiz', d => {
+        s.P.forEach((x, i) => { if (conNota(x)) d.appendChild(bottone('Domanda ' + (i + 1), () => { d.close(); mostraNota(x, i); })); });
       })));
     }
     aggiorna();

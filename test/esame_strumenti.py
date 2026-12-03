@@ -42,7 +42,7 @@ with sync_playwright() as p:
     pg.evaluate("ComponiQuiz.apri({ tipo: 'cumulativo' })"); pg.wait_for_selector('.foglio')
     pg.click('.foglio button:has-text("Esame")')
     lab = [t.strip() for t in pg.locator('.foglio label:has(input[type=checkbox])').all_text_contents()]
-    ok(all(x in lab for x in ['Note rapide', 'Calcolo', 'Libro']), 'A166: compositore con note, calcolo e libro (%s)' % lab)
+    ok('Libro' in lab and not any('Note' in x or 'Calcolo' in x for x in lab), 'v0.72: nel compositore si sceglie solo il libro; calcolo e note sono sempre disponibili (%s)' % lab)
     ok(pg.get_by_label('Penalità per risposta errata').input_value() == '0', 'A162: il compositore parte senza penalità')
     ok(not pg.get_by_label('Libro', exact=True).is_checked(), 'libro spento di base in esame')
     pg.evaluate("document.querySelectorAll('.foglio-sfondo, .foglio').forEach(e => e.remove())")
@@ -53,8 +53,9 @@ with sync_playwright() as p:
     if pg.locator('.qz-cert [data-cert="2"]').count(): pg.click('.qz-cert [data-cert="2"]')
     pg.locator('.qz-opz-b').first.click(); pg.wait_for_timeout(300)
     ok(pg.locator('#qz-why').count() == 0 and pg.locator('.qz-ai').count() == 0, 'A51: dopo la risposta niente spiegazione né AI prima della consegna')
-    ok(visibile(pg, 'Note rapide'), 'note consentite visibili')
-    ok(not visibile(pg, 'Calcolo'), 'calcolo non consentito nascosto')
+    ok(visibile(pg, 'Note rapide'), 'note visibili in esame')
+    ok(visibile(pg, 'Calcolo'), 'v0.72: calcolo sempre visibile anche in esame (decisione utente 03/12)')
+    prima_icona = pg.locator('.qz-strumenti > button').first.get_attribute('aria-label'); ok(prima_icona == 'Calcolo', 'v0.72: Calcolo è la prima icona della barra (%s)' % prima_icona)
     ok(not visibile(pg, 'Libro'), 'A166: libro non consentito nascosto')
     ok(visibile(pg, 'Mostra strumenti') and not visibile(pg, 'Segnala un problema'), 'A154: una simulazione si apre in modalità essenziale')
     pg.get_by_role('button', name='Mostra strumenti', exact=True).click()
@@ -62,7 +63,7 @@ with sync_playwright() as p:
     # Esame con calcolo e libro, senza note.
     pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
     apri(pg, {'note': False, 'calcolo': True, 'fonti': True})
-    ok(not visibile(pg, 'Note rapide') and visibile(pg, 'Calcolo') and visibile(pg, 'Libro'), 'A166: calcolo e libro solo se scelti')
+    ok(visibile(pg, 'Note rapide') and visibile(pg, 'Calcolo') and visibile(pg, 'Libro'), 'A166: libro se scelto; v0.72: note e calcolo sempre')
     # A156: dopo la consegna le risposte restano quelle date.
     for k, testo in enumerate(['A1', 'B2']):
         if pg.locator('.qz-cert [data-cert="2"]').count(): pg.click('.qz-cert [data-cert="2"]')

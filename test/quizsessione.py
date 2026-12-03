@@ -37,9 +37,23 @@ with sync_playwright() as p:
     page.wait_for_function("Stato.tutti('quizsessione').some(r=>r.stato.P[0].nota?.includes('temporanea'))")
     assert page.evaluate("Stato.tutti('appunto').length") == 0
     assert page.evaluate("Stato.tutti('carta').length") == 0
+    # v0.72: nota anche a penna (pagina a mano), poi di nuovo tastiera
+    page.get_by_role('tab', name='Penna').click()
+    assert page.locator('.qz-nota-penna canvas').first.is_visible() and not note.is_visible(), 'penna: pagina a mano al posto del testo'
+    page.get_by_role('tab', name='Tastiera').click()
+    assert note.input_value().startswith('La mia nota temporanea')
     page.keyboard.press('Escape')
     assert page.get_by_role('button', name='Note rapide', exact=True).evaluate('(el)=>el===document.activeElement')
     page.get_by_role('button', name='Calcolo', exact=True).click()
+    # v0.72: di base calcolatrice a tasti (tipo iPhone), con precedenza degli operatori
+    page.get_by_role('group', name='Tasti della calcolatrice').wait_for()
+    for k in ['2', 'Più', '3', 'Per', '4', 'Uguale']: page.get_by_role('button', name=k, exact=True).click()
+    assert page.get_by_label('Risultato', exact=True).inner_text() == '14', page.get_by_label('Risultato', exact=True).inner_text()
+    for k in ['Diviso', '8', 'Uguale']: page.get_by_role('button', name=k, exact=True).click()
+    assert page.get_by_label('Risultato', exact=True).inner_text() == '1,75', page.get_by_label('Risultato', exact=True).inner_text()
+    page.get_by_role('button', name='Azzera', exact=True).click()
+    assert page.get_by_label('Risultato', exact=True).inner_text() == '0'
+    page.get_by_role('tab', name='Formule').click()
     page.get_by_role('textbox', name='Espressioni di calcolo').fill('m = 2\nm*9,81 =')
     page.get_by_role('textbox', name='Espressioni di calcolo').press('End')
     page.get_by_role('textbox', name='Espressioni di calcolo').press('Enter')
@@ -146,7 +160,7 @@ with sync_playwright() as p:
     }''')
     page.wait_for_selector('.misto-tempo')
     assert page.get_by_role('button', name='Note rapide', exact=True).is_visible()
-    assert not page.get_by_role('button', name='Calcolo', exact=True).is_visible()
+    assert page.get_by_role('button', name='Calcolo', exact=True).is_visible(), 'v0.72: calcolo sempre visibile anche in esame (decisione utente 03/12)'
     limit = page.evaluate("Stato.tutti('quizsessione').find(r=>r.info?.misto?.piano==='prova-ripresa').limite")
     page.evaluate('Stato.scritto()')
     page.reload()

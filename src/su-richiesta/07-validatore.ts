@@ -131,6 +131,7 @@ const Validatore = (() => {
       else { lv[(L as number) - 1]++; if (q.livello !== 'L' + L) add('err', id, 'livello (' + String(q.livello) + ') non coincide con livelloCognitivo (' + L + ')'); }
       const o = q.opzioni;
       if (testo(q.domanda).trim().length < 10) add('err', id, 'domanda mancante o troppo breve');
+      if (RIF_TESTO.test(testo(q.domanda))) add('err', id, 'la domanda cita «il testo/la fonte»: riscrivila sull\'argomento, autonoma come in un esame');
       if (!mcq) {   // v0.64: i campi propri del tipo li controlla bloccanti(); qui solo ciò che vale per ogni domanda
         if (!testo(q.fonte).trim()) add('err', id, 'fonte mancante');
         else if (/verificar/i.test(testo(q.fonte) + ' ' + testo(q.spiegazione))) add('err', id, 'pagina «da verificare»: vietata');
@@ -253,6 +254,10 @@ const Validatore = (() => {
       if (!oggetto(q0)) return q0;
       const q: DomQ = { ...q0 }, id = testo(q.id) || '?';
       for (const k of Object.keys(q)) if (!CHIAVI_QUIZ.includes(k) && !CHIAVI_V4.includes(k) && !FACOLTATIVE.includes(k)) { log.push(id + ': rimossa la chiave in più «' + k + '»'); delete q[k]; }
+      if (typeof q.domanda === 'string' && RIF_TESTO_INIZIO.test(q.domanda)) {
+        const d = q.domanda.replace(RIF_TESTO_INIZIO, '');
+        if (d.length >= 10) { q.domanda = d.charAt(0).toUpperCase() + d.slice(1); log.push(id + ': tolto «secondo il testo» all\'inizio della domanda'); }
+      }
       if (q.tipo === 'completamento' && typeof q.domanda === 'string') { const d = q.domanda.replace(BUCHI, '___'); if (d !== q.domanda) { log.push(id + ': segnaposto del buco reso «___»'); q.domanda = d; } }
       if (q.tipo === 'ordinamento' && Array.isArray(q.elementi) && q.elementi.some(e => typeof e === 'string' && PREFISSO.test(e))) { log.push(id + ': tolti i prefissi di numerazione dagli elementi'); q.elementi = q.elementi.map(e => typeof e === 'string' ? e.replace(PREFISSO, '') : e); }
       for (const k of ['domanda', 'spiegazione', 'fonte', 'erroreTipico']) { const v = q[k]; if (typeof v === 'string' && v !== v.trim()) { log.push(id + ': tolti spazi superflui in «' + k + '»'); q[k] = v.trim(); } }

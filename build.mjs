@@ -35,6 +35,7 @@ const PREPARAZIONE = ['07-preparazione.js'];
 const preparazione = unisci(PREPARAZIONE);
 const SESSIONE = ['07-quizsessione.js', '07-risultatoquiz.js', '07-unita.js'];
 const CONFIGURAQUIZ = ['07-configuraquiz.js'];
+const CALCOLATRICE = ['07-calcolatrice.js'];   // v0.72: calcolatrice a tasti del quiz, al primo «Calcolo»
 const configuraQuiz = unisci(CONFIGURAQUIZ);
 const RIPASSOCARTE = ['07-ripassocarte.js'];   // 28/11: ripasso su misura delle flashcard (A129–A133, A140), al primo uso
 const FONTI = ['07-mappapagine.js', '07-fontistudio.js', '07-fontistudioui.js'];
@@ -55,7 +56,7 @@ const sessione = unisci(suRichiesta.filter(f => SESSIONE.includes(f)));
 const AUDIO = ['07-audio.js'];   // 27/11: lezione audio, caricata al primo uso (lezioneAudio)
 const audio = unisci(suRichiesta.filter(f => AUDIO.includes(f)));   // codice tolto dall'interfaccia: controllato da tsc, mai pubblicato   // redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio
 const aiuti = unisci(suRichiesta.filter(f => AIUTI.includes(f)));
-const extra = unisci(suRichiesta.filter(f => !MOTORE.includes(f) && !AIUTI.includes(f) && !CONSERVATI.includes(f) && !PREPARAZIONE.includes(f) && !AUDIO.includes(f) && !SESSIONE.includes(f) && !RIPASSOCARTE.includes(f) && !FONTI.includes(f) && !FONTIINDICE.includes(f) && !MAPPAPIANO.includes(f) && !PROGRAMMAPIANO.includes(f) && !ADATTAPIANO.includes(f) && !OCRPDF.includes(f) && !BIBLIOTECA.includes(f) && !FONTIDRIVE.includes(f) && !VERIFICASTUDIO.includes(f) && !SESSIONESTUDIOUI.includes(f) && !CONFIGURAQUIZ.includes(f)));
+const extra = unisci(suRichiesta.filter(f => !MOTORE.includes(f) && !AIUTI.includes(f) && !CONSERVATI.includes(f) && !PREPARAZIONE.includes(f) && !AUDIO.includes(f) && !SESSIONE.includes(f) && !RIPASSOCARTE.includes(f) && !FONTI.includes(f) && !FONTIINDICE.includes(f) && !MAPPAPIANO.includes(f) && !PROGRAMMAPIANO.includes(f) && !ADATTAPIANO.includes(f) && !OCRPDF.includes(f) && !BIBLIOTECA.includes(f) && !FONTIDRIVE.includes(f) && !VERIFICASTUDIO.includes(f) && !SESSIONESTUDIOUI.includes(f) && !CONFIGURAQUIZ.includes(f) && !CALCOLATRICE.includes(f)));
 
 mkdirSync('dist');
 cpSync('public', 'dist', { recursive: true });
@@ -66,6 +67,7 @@ writeFileSync('dist/aiuti.js', aiuti);
 writeFileSync('dist/lezioni-audio.js', audio);
 writeFileSync('dist/quiz-sessione.js', sessione);
 writeFileSync('dist/quiz-configura.js', configuraQuiz);
+writeFileSync('dist/quiz-calcolatrice.js', unisci(CALCOLATRICE));
 writeFileSync('dist/carte-ripasso.js', unisci(suRichiesta.filter(f => RIPASSOCARTE.includes(f))));
 writeFileSync('dist/fonti-studio.js', fonti);
 writeFileSync('dist/fonti-drive.js', fontiDrive);

@@ -1284,6 +1284,19 @@ await t('v0.61: strumenti-quiz.js espone Contratto, Validatore e MappaPagine; l\
   vero(l.formato === 'quiz-v3' && qs.length === 1 && /^risposta corretta/.test(qs[0].opzioni[qs[0].esatta]) && qs[0].id === 'biologia-3.3-S01-01', 'esempio → id dall\'app, giusta tracciata dopo il mescolamento');
 });
 
+await t('v0.72: domande sull\'argomento — regola in tutti i prompt, «secondo il testo» tolto o segnalato a 0 token', () => {
+  const sb = globalThis.__DQ_SANDBOX, V = vm.runInContext('Validatore', sb), rif = vm.runInContext('RIF_TESTO', sb);
+  for (const f of ['07-aigen.ts', '07-creaquiz.ts', 'su-richiesta/07-codaquizrunner.ts']) vero(/REGOLA_ARGOMENTO/.test(leggi(f)), 'regola nel prompt: ' + f);
+  vero(!/REGOLA_ARGOMENTO/.test(leggi('su-richiesta/07-masterprompt.ts')), 'master prompt Medicina identico al byte: lì vale il Validatore');
+  const casi = [['Secondo il testo, quale ione entra nella cellula?', 'Quale ione entra nella cellula?'], ['In base al brano citato: che cosa fa la pompa Na/K?', 'Che cosa fa la pompa Na/K?'], ["Secondo l'autore, perché l'ATP serve?", "Perché l'ATP serve?"], ['Come descritto nel testo, cosa trasporta l\'emoglobina?', "Cosa trasporta l'emoglobina?"]];
+  for (const [a, b] of casi) { const r = V.ripara([{ id: 'x', domanda: a }]); eq(r.qs[0].domanda, b, 'ripara: ' + a); vero(r.log.some(l => /secondo il testo/.test(l)), 'log'); }
+  vero(rif.test('Quale ione, secondo la fonte, entra nella cellula?') && rif.test('Che cosa afferma il passo citato sulla pompa?') && rif.test('In base al documento di riferimento, cosa…'), 'riferimenti in mezzo: segnalati');
+  vero(!rif.test('Quale testo di legge regola la privacy?') && !rif.test('Secondo Mendel, i caratteri si ereditano?') && !rif.test('Il libro mastro in contabilità registra…') && !rif.test('Secondo la legge di Ohm, V = R·I?'), 'domande lecite: nessun falso allarme');
+  const p = V.analizza([{ id: 'x', domanda: 'Quale ione, secondo il testo, entra nella cellula?' }]).problemi;
+  vero(p.some(x => x.sev === 'err' && /il testo\/la fonte/.test(x.msg)), 'analizza: errore che va in correzione mirata');
+  vero(!V.analizza([{ id: 'x', domanda: 'Quale ione entra nella cellula?' }]).problemi.some(x => /il testo\/la fonte/.test(x.msg)), 'domanda pulita: nessun errore');
+});
+
 await t('v0.62: Dossier studente — modulo puro su richiesta, privacy prima di copiare, voci tolte in localStorage imc-', () => {
   const ds = leggi('su-richiesta/07-dossier.ts'), sq = leggi('su-richiesta/07-strumentiquiz.ts'), mp = leggi('su-richiesta/07-masterprompt.ts');
   vero(!/\bStato\.|\bdocument\.|localStorage|fetch\(|innerHTML/.test(ds), 'dossier puro: niente Stato, DOM, rete o storage');

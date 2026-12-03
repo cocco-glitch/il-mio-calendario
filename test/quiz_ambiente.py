@@ -33,8 +33,8 @@ with sync_playwright() as p:
     assert pg.evaluate("Stato.tutti('statq').length") == 0, 'nessun effetto prima della consegna'
     assert 'Punteggio' not in pg.inner_text('.qz-stat')
     assert pg.locator('[data-az="aiuto"], [data-az="fonti"], [data-az="modifica"]').count() == 0
-    assert not pg.get_by_role('button', name='Note rapide', exact=True).is_visible()
-    assert not pg.get_by_role('button', name='Calcolo', exact=True).is_visible()
+    assert pg.get_by_role('button', name='Note rapide', exact=True).is_visible(), 'v0.72: note sempre visibili, anche in esame'
+    assert pg.get_by_role('button', name='Calcolo', exact=True).is_visible(), 'v0.72: calcolo sempre visibile, anche in esame'
     # Modifica, evidenze e segnalazione sopravvivono al reload; nessuna riscrittura della banca.
     pg.get_by_role('button', name='Segna', exact=True).click()
     pg.evaluate('''() => {const p=document.querySelector('.qz-domanda'),r=document.createRange();

@@ -85,3 +85,12 @@ const JsonAI = (() => {
 
   return { pulisci, riparaLatex, parseSicuro: parseJsonSicuro, riparaJson, parseTollerante, recuperaArrayParziale, leggi, leggiFile };
 })();
+
+// v0.72: regole condivise dai quiz (prompt e controlli zero token) — domande sull'argomento, mai sul «testo».
+/** Regola condivisa da tutti i prompt dei quiz: domande sull'argomento, mai sul «testo». */
+const REGOLA_ARGOMENTO = 'Le domande riguardano l\'ARGOMENTO e devono stare in piedi da sole, come in un esame vero: MAI «secondo il testo», «nel testo», «il brano», «l\'autore», «la fonte», «il documento», «il passo citato». La fonte serve solo a garantire che la risposta sia corretta e si cita nella correzione.';
+
+/** Riferimenti al «testo» nella domanda (vietati): RIF_TESTO_INIZIO si toglie senza perdita, RIF_TESTO segnala il resto. */
+const RIF_TESTO_PRE = /(?:secondo|in base|stando|come (?:dice|afferma|indica|riporta|(?:è |viene )?(?:descritto|spiegato|detto|indicato|riportato)))\s+(?:(?:il|la|lo|al|alla|allo|nel|nella|dal|dalla)\s+|(?:l|all|nell|dall)['’]\s*)?(?:testo|brano|autore|fonte|documento|passo|paragrafo|capitolo|manuale|libro|materiale)(?:\s+(?:citat|fornit|propost|riportat|indicat)[oa]|\s+di riferimento)?/.source;
+const RIF_TESTO_INIZIO = new RegExp('^\\s*' + RIF_TESTO_PRE + '\\s*[,:]\\s*', 'i');
+const RIF_TESTO = new RegExp('(?:^|[^\\p{L}])(?:' + RIF_TESTO_PRE + '|(?:il|nel|dal|del) (?:testo|brano|passo) (?:citat|fornit|propost|riportat)o|(?:il|nel|dal|del) testo di riferimento)(?![\\p{L}])', 'iu');
