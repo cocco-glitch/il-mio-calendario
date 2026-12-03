@@ -568,9 +568,33 @@ t('B3: «indice a pag. X, scarto +N»; l\'ultima voce finisce alla Bibliografia 
   M.strutturaDaFonti([{ fileId: 's', nome: 'Scansione.pdf', numPagine: 40, pagine: ['', ' ', '\n'], coda: [''], codaDa: 40 },
     { fileId: 'n', nome: 'Saggio.pdf', numPagine: 40, pagine: ['Questo saggio racconta la storia della chimica moderna.'] }]);
   eq(M.letture().map(l => l.esito), ['scansione', 'assente'], 'esiti');
-  vero(/Scansione\.pdf: PDF senza testo \(scansione, OCR non incluso\): incolla l’indice in «Avanzate».* · 📖 Saggio\.pdf: indice non trovato, piano sull’intero file/.test(descriviLetture(M.letture())), descriviLetture(M.letture()));
+  vero(/Scansione\.pdf: PDF senza testo \(scansione, OCR non riuscito: serve la connessione la prima volta\): incolla l’indice in «Avanzate».* · 📖 Saggio\.pdf: indice non trovato, piano sull’intero file/.test(descriviLetture(M.letture())), descriviLetture(M.letture()));
   M.strutturaDaFonti([{ fileId: 'indice', nome: 'Indice incollato', pagine: [idx] }]);
   eq(descriviLetture(M.letture()), '', 'indice incollato: nessuna lettura da descrivere');
+});
+// B3 OCR: il chunk ocr-pdf.js si compila intero (Tesseract, document e avviso servono solo a leggiIndice, mai chiamata qui)
+const srcOcr = leggi('su-richiesta/07-ocrpdf.ts');
+const OCR = vm.runInContext(crB3(import.meta.url)('typescript').transpileModule(srcOcr, { compilerOptions: { target: 7 } }).outputText + '\n;OcrPdf', vm.createContext({ Math, Array, Promise }));
+await t('B3 OCR: si leggono solo le pagine utili all\'indice (prime 15, poi le ultime 10 dal fondo), stop 4 pagine dopo la fine; esito «[OCR ita+eng]»', async () => {
+  const prova = async (N, idx) => { const lette = []; const r = await OCR.indice(N, async n => { lette.push(n); return 'p' + n; }, t => idx.includes(+t.slice(1))); return { lette, ...r }; };
+  const a = await prova(200, [4, 5]);
+  eq([a.lette, a.coda, a.codaDa], [[1, 2, 3, 4, 5, 6, 7, 8, 9], [], 0], 'indice all\'inizio: 4 pagine dopo e basta');
+  const b = await prova(300, [296, 297]);
+  eq(b.lette, [...Array.from({ length: 15 }, (_, i) => i + 1), 300, 299, 298, 297, 296, 295, 294, 293, 292], 'indice in fondo: dal fondo all\'indietro');
+  eq([b.coda[0], b.coda[b.coda.length - 1], b.coda.length, b.codaDa], ['p292', 'p300', 9, 292], 'coda in ordine di pagina');
+  const c = await prova(8, []);
+  eq([c.lette.length, c.coda], [8, []], 'PDF corto senza indice: nessuna pagina riletta');
+  const d = await prova(40, []);
+  eq(d.lette, [...Array.from({ length: 15 }, (_, i) => i + 1), 40, 39, 38, 37, 36, 35, 34, 33, 32, 31], 'nessun indice: 15 + 10 pagine al massimo');
+  // testo dell'OCR → stessa lettura dell'indice; l'avviso dice che è passato dall'OCR
+  M.strutturaDaFonti([{ fileId: 'o', nome: 'Scan.pdf', numPagine: 60, ocr: true, pagine: ['Frontespizio', 'Indice\n1 Atomi 1\n1.1 Nucleo 1\n1.2 Elettroni 9\n2 Legami 20\n2.1 Ionico 20'] },
+    { fileId: 'v', nome: 'Vuoto.pdf', numPagine: 10, ocr: true, pagine: ['', ''] }]);
+  const dl = descriviLetture(M.letture());
+  vero(/^📖 Scan\.pdf: \[OCR ita\+eng\] indice a pag\. 2 del PDF/.test(dl) && /Vuoto\.pdf: \[OCR ita\+eng\] PDF senza testo \(scansione, nulla di leggibile con l’OCR\)/.test(dl), dl);
+  const mp = leggi('su-richiesta/07-mappapiano.ts');
+  vero(/if \(!pagine\.concat\(coda\)\.some\(piena\)\) try \{\s*await caricaChunk\('ocr-pdf\.js'/.test(mp), 'OCR solo se nessuna pagina ha testo, chunk su richiesta');
+  vero(/OCRPDF=\['07-ocrpdf\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && /'ocr-pdf\.js'/.test(fs.readFileSync(path.join(RADICE, 'public', 'sw.js'), 'utf8')), 'build + sw');
+  vero(/createWorker\(LINGUE, 1\)/.test(srcOcr) && /LINGUE = 'ita\+eng'/.test(srcOcr) && /terminate\(\)/.test(srcOcr) && /Promise\.race\(\[Tesseract\.createWorker/.test(srcOcr), 'ita+eng, worker chiuso a fine lettura, avvio con limite di tempo');
 });
 const RV = sandbox.RevisionePagine;
 const ris = (n, classe, punteggio, o = {}) => ({ n, classe, punteggio, occorrenze: 2, inTitolo: false, segnali: { intervallo: false, bm25: true, verificata: false }, estratto: '', motivo: 'bm25', ...o });

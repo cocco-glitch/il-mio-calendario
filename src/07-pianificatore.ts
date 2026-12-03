@@ -77,7 +77,7 @@ interface FattibilitaAI {
   extraIper: boolean; giorni: GiornoCapacita[]; rimedi: RimedioAI[];
 }
 /** pagine = prime pagine del PDF (da 1); coda = ultime pagine, la prima è la pagina codaDa (indice in fondo). */
-interface FonteTesto { fileId: string; nome: string; pagine: string[]; numPagine?: number; coda?: string[]; codaDa?: number; }
+interface FonteTesto { fileId: string; nome: string; pagine: string[]; numPagine?: number; coda?: string[]; codaDa?: number; ocr?: boolean; }
 interface VocePianoAI extends VocePiano {
   ora?: string; min?: number; uid?: string; livelloCognitivo?: 1 | 2 | 3 | 4; sorgenteRef?: SorgenteRef; isRipassoFSRS?: boolean; isBuffer?: boolean;
   /** v0.56: attività di offloading multi-modale / segnaposto del de-load. */

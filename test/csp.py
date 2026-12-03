@@ -35,6 +35,10 @@ for g in ('https://www.googleapis.com', 'https://accounts.google.com'):
     ok(g in csp.get('connect-src', []), 'Google in connect-src: ' + g)
 for g in ('https://accounts.google.com', 'https://apis.google.com', 'https://cdnjs.cloudflare.com'):
     ok(g in csp.get('script-src', []), 'GIS / Google API / pdf.js in script-src: ' + g)
+# 03/12 (B3): OCR dei PDF scansionati (tesseract.js da jsdelivr: script, worker, wasm e lingue); niente 'unsafe-eval'
+for d in ('script-src', 'connect-src', 'worker-src'):
+    ok('https://cdn.jsdelivr.net' in csp.get(d, []), 'OCR: cdn.jsdelivr.net in ' + d)
+ok("'wasm-unsafe-eval'" in csp.get('script-src', []), "OCR: 'wasm-unsafe-eval' (solo WebAssembly) in script-src")
 
 # --- dinamico: l'app gira con la CSP attiva ---
 with sync_playwright() as p:
