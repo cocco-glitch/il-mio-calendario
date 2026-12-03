@@ -41,7 +41,7 @@ const PianiAI = (() => {
     return {
       oggi: ymd(new Date()), adesso: new Date().toTimeString().slice(0, 5),
       occupato: (da, a) => GCal.occupatoPrimary(da, a),
-      minutiAltriPiani, statq: statqConMateria, leggiFonte: id => MappaPiano.leggiFonte(id),   // B1: nel chunk, caricato prima di creaPiano
+      minutiAltriPiani, statq: statqConMateria, leggiFonte: id => Biblioteca.leggiFonte(id),   // C1: chunk biblioteca.js, caricato prima di creaPiano
       ia: o.usaAI && !Dominio.senzaAI() ? (m, x) => IA.testo(m as any, 'genera', { maxOut: x.maxOut, archetipo: x.archetipo } as any).then(r => r.testo) : undefined,
       testoIndice: o.testoIndice, unita: o.unita, pid: o.pid, titolo: o.titolo,
       ritenzione: min => Ripassi.ritenzione(ymd(new Date()), min), intervallo: Ripassi.intervallo,   // v0.57 (A16): unica fonte
@@ -71,7 +71,7 @@ const PianiAI = (() => {
     const oreMax = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: '3', inputMode: 'decimal' }) as HTMLInputElement;
     const primary = h('input', { type: 'checkbox', checked: !!imp().gcalLeggiPrimary }) as HTMLInputElement;
     const indice = h('textarea', { rows: 6, placeholder: 'Indice del libro (una riga per capitolo):\n1 Introduzione ..... 1\n2 La cellula ..... 15' }) as HTMLTextAreaElement;
-    const fonti = h('input', { type: 'text', placeholder: 'Id o link dei PDF su Drive, separati da virgola' }) as HTMLInputElement;
+    const fonti = h('input', { type: 'text', placeholder: 'PDF dalla Biblioteca, o id/link Drive separati da virgola' }) as HTMLInputElement;
     // A2: quanto scendere nell'indice per fare le unità (predefinito: tutte le voci più fini)
     const profondita = selettore([['', 'Tutte le voci (più fini)'], ['1', 'Solo capitoli'], ['2', 'Capitoli e paragrafi'], ['3', 'Fino ai sottoparagrafi']], '');
     profondita.setAttribute('aria-label', 'Profondità dell’indice');
@@ -100,7 +100,7 @@ const PianiAI = (() => {
       try {
         let testo = indice.value;
         const ids = fonti.value.split(/[,\s]+/).map(idDaLink).filter(Boolean);
-        if (!testo.trim() && ids.length) { try { await caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined'); const f = await MappaPiano.leggiFonte(ids[0]); if (f) testo = f.pagine.join('\n'); } catch (_) { /* fonte illeggibile */ } }
+        if (!testo.trim() && ids.length) { try { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); const f = await Biblioteca.leggiFonte(ids[0]); if (f) testo = f.pagine.join('\n'); } catch (_) { /* fonte illeggibile */ } }
         const seg = Pianificatore.segnaliIper(statqConMateria(), m);
         const r = await Pianificatore.generaDomandeCalibrazione({ materia: nomeMateria(m), archetipo: Dominio.archetipoMateria(m), keyword: Pianificatore.paroleChiaveBM25(testo, 8), errori: seg.topErrori.slice(0, 3) }, usaAI.checked ? iaCalibrazione() : undefined);
         domandeB = r.domande; svuota(boxB);
@@ -161,7 +161,7 @@ const PianiAI = (() => {
           }
         }
         esito.textContent = 'Calcolo la fattibilità (0 token)…';
-        await caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined');
+        await caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined'); await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
         if (v.programma) await caricaChunk('piano-programma.js', () => typeof ProgrammaPiano !== 'undefined');
         const r = await Pianificatore.creaPiano(v, dipendenze({ usaAI: usaAI.checked, testoIndice: indice.value, titolo: '🧠 ' + nomeMateria(v.materiaCodice) + ' entro ' + v.dataTarget }));
         if (!r.piano) { if (r.fatt.stato === 'critico') mostraRimedi(r.fatt); else {
@@ -193,7 +193,7 @@ const PianiAI = (() => {
             riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))),
           h('div.gruppo', null, h('div.tenue.piccolo', null, 'Questionario facoltativo: affina intensità e pesi.'), ...campiBio.map(x => riga(x.d.testo, x.s))),
           h('div.gruppo', null, calibra, boxB),
-          indice, riga('Unità dall’indice', profondita), programma, h('div.bottoni', null, fonti, h('button.btn.neutro', { type: 'button', onclick: async () => { if (serveGoogle()) return; const sc = await scegliFileDrive({ mime: 'application/pdf', multi: true, titolo: 'PDF delle fonti (anche più file)' }); if (sc.length) fonti.value = [fonti.value.trim(), ...sc.map(x => x.id)].filter(Boolean).join(', '); } }, 'Scegli da Drive')),   // regola utente 27/11
+          indice, riga('Unità dall’indice', profondita), programma, h('div.bottoni', null, fonti, h('button.btn.neutro', { type: 'button', onclick: async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); Biblioteca.apri(fonti, materia.value); } }, '📚 Biblioteca')),   // regola utente 27/11
           h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima),
         esito,
         h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo 3 rimedi e non spendo token.')),

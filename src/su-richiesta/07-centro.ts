@@ -34,7 +34,7 @@ interface VoceIndice { capitolo: string; pagina: PaginaStampata; }
 /** Record `libro` (v0.63.1): fonte delle pagine scelta per il libro; solo nomi dei PDF e misure, mai il PDF né il testo. */
 interface LibroRec extends Rec {
   type: 'libro'; nome: string; materia: string; pdf: Array<{ nome: string; segmentoDa?: number; id?: string; versione?: string; pagine?: number; driveModificato?: string }>;
-  fonte: 'auto' | 'mano' | 'indice' | 'nessuna'; mappa: MappaPag | null; lettura?: LetturaPdfMP;
+  fonte: 'auto' | 'mano' | 'indice' | 'nessuna'; cartella?: string; mappa: MappaPag | null; lettura?: LetturaPdfMP;
   ancore?: Array<{ stampata: PaginaStampata; pdf: number }>; indice?: VoceIndice[]; prova?: { quando: string; ok: number; tot: number };
   /** Ultima misura automatica (fonte A), tenuta anche quando lo studente sceglie B/C/D: ci si torna con «A». */
   misurata?: MappaPag | null;
