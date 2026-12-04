@@ -452,7 +452,7 @@ const CreaQuiz = (() => {
             const pronte = r.domande.filter(d => d.applicazione === nome);
             const sospese = (r.daRivedere || []).filter(x => x.domanda.applicazione === nome);
             return h('details', null, h('summary', null, nome + ' · ' + (pronte.length ? 'Coperta' : 'Scoperta')),
-              h('p', null, pronte.length + ' pronte · ' + sospese.length + ' da rivedere'),
+              h('p', null, pronte.length + ' pronte · ' + sospese.length + ' in coda'),
               pronte.length ? null : h('button.btn', { onclick: () => generaDomanda(nome) }, 'Aggiungi una domanda su questa applicazione'),
               ...pronte.map(d => h('p', null, d.q)), ...sospese.map(x => h('p', null, x.domanda.q + ' · ' + x.motivo)));
           })) : null,

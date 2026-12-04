@@ -99,9 +99,9 @@ with sync_playwright() as p:
     }""")
     ok(risultato == [9, 1, 'Esito del revisore mancante.'], 'nove esiti su dieci: %s' % risultato)
     for nome, stato, conteggio in [
-        ('Individuare il fulcro', 'Coperta', '9 pronte · 0 da rivedere'),
-        ('Calcolare il guadagno', 'Scoperta', '0 pronte · 1 da rivedere'),
-        ('Confrontare i bracci', 'Scoperta', '0 pronte · 0 da rivedere'),
+        ('Individuare il fulcro', 'Coperta', '9 pronte · 0 in coda'),
+        ('Calcolare il guadagno', 'Scoperta', '0 pronte · 1 in coda'),
+        ('Confrontare i bracci', 'Scoperta', '0 pronte · 0 in coda'),
     ]:
         voce = pg.locator('section details').filter(has_text=nome)
         ok(stato in voce.locator('summary').inner_text() and conteggio in voce.text_content(), nome + ' · ' + stato)
