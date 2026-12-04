@@ -27,6 +27,7 @@ function configuraQuizComposto(pre: Partial<OpzComposto> | undefined, presenti: 
     const i = h('input', { type: 'number', min: String(min), max: String(max), value: String(v), 'aria-label': et, inputmode: 'numeric' }) as HTMLInputElement;
     i.onchange = () => { const n = Math.round(+i.value); set(n >= min && n <= max ? n : v); i.value = String(n >= min && n <= max ? n : v); }; return i;
   };
+  let av = false;
   function disegna(): void {
     svuota(corpo);
     const parti: (HTMLElement | null)[] = [
@@ -53,13 +54,14 @@ function configuraQuizComposto(pre: Partial<OpzComposto> | undefined, presenti: 
       o.esame ? riga('Tipo di prova', seg<FormatoEsameQ>([['quiz', 'Quiz'], ['orale', 'Orale'], ['scritta', 'Scritta']], o.formato || 'quiz', v => { o.formato = v; })) : null,
       o.esame && o.formato === 'orale' ? h('p.tenue.piccolo', null, 'Rispondi a voce e scrivi i punti che hai esposto. Alla consegna confrontali con la rubrica e conferma la valutazione.') : null,
       o.esame && o.formato === 'scritta' ? h('p.tenue.piccolo', null, 'Svolgi gli esercizi nello spazio dedicato e inserisci la risposta da consegnare.') : null,
-      o.esame ? riga('Penalità per risposta errata', h('select', { 'aria-label': 'Penalità per risposta errata',
+      // 04/12 (Q2): penalità e libro consentito in «Avanzate» (chiuso; resta aperto tra un ridisegno e l'altro)
+      o.esame ? h('details.cq-avanzate', { open: av, ontoggle: (e: Event) => { av = (e.target as HTMLDetailsElement).open; } }, h('summary', null, 'Avanzate (facoltative)'), riga('Penalità per risposta errata', h('select', { 'aria-label': 'Penalità per risposta errata',
         onchange: (e: Event) => { o.penalita = Number((e.target as HTMLSelectElement).value); } },
-        [0, .25, .33, .5, 1].map(n => h('option', { value: n, selected: n === (o.penalita || 0) }, n ? '−' + n.toLocaleString('it-IT') + ' punti' : 'Nessuna')))) : null,
-      o.esame ? riga('Strumenti consentiti', h('div.chips', null, ...(['fonti'] as const).map(k => {   // v0.72: Calcolo e Note sono sempre a disposizione
+        [0, .25, .33, .5, 1].map(n => h('option', { value: n, selected: n === (o.penalita || 0) }, n ? '−' + n.toLocaleString('it-IT') + ' punti' : 'Nessuna')))),
+      riga('Strumenti consentiti', h('div.chips', null, ...(['fonti'] as const).map(k => {   // v0.72: Calcolo e Note sono sempre a disposizione
         const i = h('input', { type: 'checkbox', checked: !!o.strumenti?.[k], onchange: () => { o.strumenti = { note: false, calcolo: false, ...o.strumenti, [k]: i.checked }; } }) as HTMLInputElement;
         return h('label', null, i, ' Libro');   // A166: libro solo se scelto
-      }))) : null,
+      })))) : null,
       h('button.btn', { type: 'button', onclick: () => { f.chiudi(); void ComponiQuiz.avvia(o); } }, sim ? '▶ Inizia la simulazione' : '▶ Inizia il quiz'),
       sim ? drive : null];
     for (const el of parti) if (el) corpo.appendChild(el);

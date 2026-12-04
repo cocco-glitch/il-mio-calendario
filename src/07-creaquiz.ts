@@ -522,26 +522,27 @@ const CreaQuiz = (() => {
     const minuti = h('input.campo', { type:'number', min:1, max:480, value: pre.minuti || 20 }) as HTMLInputElement;
     const riferimento = selettore([['','Nessuno'], ...tutti().filter(r => r.domande.length).map(r => [r.id, r.titolo] as [string,string])], '');
     const difficolta = selettore([['', 'Adatta al materiale'], ['base', 'Base'], ['intermedia', 'Intermedia'], ['avanzata', 'Avanzata']], '');
-    const appunti = selettore([['', 'Scegli un appunto'], ...Appunti.tutti().map(a => [a.id, a.titolo] as [string,string])], '');
     const libri = new Map<string,string>();
     for (const corso of Studio.pkStep()) for (const libro of Object.values(corso.risorse?.libri || {})) {
       for (const [parte,id] of Object.entries(libro.file || {})) libri.set(id, corso.titolo + ' · ' + libro.nome + ' · ' + parte);
     }
-    const libroCorso = selettore([['','Scegli un file del corso'], ...libri.entries()], '');
-    const domandeFonte = selettore([['', 'Scegli un quiz'], ...tutti().filter(q => q.domande.length).map(q => [q.id,q.titolo] as [string,string])], '');
-    domandeFonte.onchange = () => {
-      const q = Stato.prendi<QCreato>(domandeFonte.value);
-      if (q) testo.value = [testo.value, '[[' + q.titolo + ']]', ...q.domande.map(d =>
-        [d.q, d.o?.[0] || d.show || d.a?.join(' / '), Array.isArray(d.e) ? d.e.join(' ') : d.e].filter(Boolean).join('\n'))].filter(Boolean).join('\n\n');
-      domandeFonte.value = '';
-    };
-    appunti.onchange = () => {
-      const a = Stato.prendi<Appunto>(appunti.value);
-      if (a) { testo.value = [testo.value, '[[' + a.titolo + ']]\n' + a.testo].filter(Boolean).join('\n\n'); if (!arg.value) arg.value = a.titolo; }
-      appunti.value = '';
-    };
+    // 04/12 (Q1): un solo selettore «Fonte» al posto di tre (appunto, file del corso, domande di un quiz): ognuna aggiunge al testo
+    const gruppo = (eti: string, pre: string, v: [string, string][]) => v.length ? h('optgroup', { label: eti }, ...v.map(([id, t]) => h('option', { value: pre + id }, t))) : null;
+    const fonte = h('select.campo', { 'aria-label': 'Fonte', onchange: async () => {
+      const [k, id] = [fonte.value.slice(0, 2), fonte.value.slice(2)]; fonte.value = '';
+      if (k === 'q:') { const q = Stato.prendi<QCreato>(id); if (q) testo.value = [testo.value, '[[' + q.titolo + ']]', ...q.domande.map(d =>
+        [d.q, d.o?.[0] || d.show || d.a?.join(' / '), Array.isArray(d.e) ? d.e.join(' ') : d.e].filter(Boolean).join('\n'))].filter(Boolean).join('\n\n'); }
+      if (k === 'a:') { const a = Stato.prendi<Appunto>(id); if (a) { testo.value = [testo.value, '[[' + a.titolo + ']]\n' + a.testo].filter(Boolean).join('\n\n'); if (!arg.value) arg.value = a.titolo; } }
+      if (k === 'c:') { vedi(); await lettore.drive(id, libri.get(id)!); }
+    } }, h('option', { value: '' }, 'Testo qui sotto (incolla o scrivi)'),
+      gruppo('Appunti', 'a:', Appunti.tutti().map(a => [a.id, a.titolo] as [string, string])),
+      gruppo('Materiale del corso (estrae le pagine)', 'c:', [...libri.entries()]),
+      gruppo('Domande di un quiz', 'q:', tutti().filter(q => q.domande.length).map(q => [q.id, q.titolo] as [string, string]))) as HTMLSelectElement;
+    // «Quante domande»: 2/3 risposte multiple e 1/3 completamenti; le due quantità si regolano a parte in «Avanzate»
+    const quante = h('input.campo', { type: 'number', min: 1, max: 200, value: (pre.nMcq ?? 12) + (pre.nFill ?? 6), 'aria-label': 'Quante domande', oninput: () => {
+      const n = Math.max(0, Math.min(200, quante.valueAsNumber || 0)); multiple.value = String(Math.round(n * 2 / 3)); completamenti.value = String(n - Math.round(n * 2 / 3)); } }) as HTMLInputElement;
     const testo = h('textarea.campo', { rows: 5, value: pre.testoIncollato || '' }) as HTMLTextAreaElement;
-    const lettore = paginePdf(testo);
+    const lettore = paginePdf(testo), vedi = () => { const d = lettore.el.closest('details'); if (d) d.open = true; };   // stato della lettura PDF
     const box = h('div.cq-fonti'), stato = h('div.tenue.piccolo');
     let fonti: (Trovato & { usa: boolean })[] = [];
     const cercaFonti = async () => {
@@ -551,22 +552,23 @@ const CreaQuiz = (() => {
       catch (e: any) { stato.textContent = String(e.message) === 'NOLOGIN' ? 'Accedi a Google (Altro → Drive) per cercare le fonti.' : String(e.message || e); return; }
       stato.textContent = fonti.length ? 'Fonti trovate (le prime 3 sono già scelte; tocca per cambiare):' : 'Nessuna fonte trovata: prova con altre parole chiave (sinonimi, nome del capitolo o del libro).';
       box.append(...fonti.map(f => h('label.cq-fonte', null, h('input', { type: 'checkbox', checked: f.usa, onchange: (e: Event) => f.usa = (e.target as HTMLInputElement).checked }),
-        h('span', null, h('b', null, f.name), h('span.tenue.piccolo', null, ' · ' + (f.cartella ? '«' + f.cartella + '» · ' : '') + f.perche.slice(0, 3).join(', '))), f.mimeType === 'application/pdf' ? h('button.chip', { type: 'button', onclick: async (e: Event) => { e.preventDefault(); const input = (e.currentTarget as HTMLElement).closest('label')?.querySelector('input'); if (await lettore.drive(f.id, f.name)) { f.usa = false; if (input) input.checked = false; } } }, 'Estrai pagine') : null)));
+        h('span', null, h('b', null, f.name), h('span.tenue.piccolo', null, ' · ' + (f.cartella ? '«' + f.cartella + '» · ' : '') + f.perche.slice(0, 3).join(', '))), f.mimeType === 'application/pdf' ? h('button.chip', { type: 'button', onclick: async (e: Event) => { e.preventDefault(); const input = (e.currentTarget as HTMLElement).closest('label')?.querySelector('input'); vedi(); if (await lettore.drive(f.id, f.name)) { f.usa = false; if (input) input.checked = false; } } }, 'Estrai pagine') : null)));
     };
     const fs = foglio({ titolo: '✨ Crea un quiz', etichettaSalva: 'Crea', corpo: h('div.modulo', null,
-      h('label', null, 'Argomento', arg), h('label', null, 'Materia', mat.el), h('div', null, h('div.piccolo', null, 'Cosa vuoi'), chips), h('label', null, 'Aiuta la ricerca (facoltativo)', extra),
-      h('div.tenue.piccolo', null, '💡 Più l\'argomento è preciso, migliori sono le fonti e le domande: nomina il capitolo o la lezione, aggiungi sinonimi e il nome del libro o del docente.'),
-      h('label', null, 'Modello dello step', preset), campiPiano, h('label', null, 'Risposte multiple', multiple), h('label', null, 'Completamenti', completamenti), h('label', null, 'Difficoltà', difficolta),
-      h('label', null, 'Durata indicativa della sessione (minuti)', minuti), h('label', null, 'Quiz di riferimento per lo stile', riferimento),
-      libri.size ? h('div', null, h('label', null, 'Materiale del corso', libroCorso), h('button.chip', { onclick: async () => { const id = libroCorso.value; if (id && await lettore.drive(id, libri.get(id)!)) libroCorso.value = ''; } }, 'Estrai pagine del libro')) : null,
-      domandeFonte.options.length > 1 ? h('label', null, 'Usa domande esistenti come fonte', domandeFonte) : null,
-      h('label', null, 'Aggiungi un appunto', appunti), lettore.el,
-      h('label', null, 'Testo o appunti da usare come fonte', testo),
+      // 04/12 (Q1): in vista argomento, materia, fonte, quante domande; il resto in «Avanzate», chiuso, senza togliere nulla
+      h('label', null, 'Argomento', arg), h('label', null, 'Materia', mat.el), h('label', null, 'Fonte', fonte),
+      h('label', null, 'Testo o appunti da usare come fonte', testo), h('label', null, 'Quante domande', quante),
+      h('button.btn.neutro', { type: 'button', onclick: cercaFonti }, '🔎 Cerca le fonti nel Drive'), stato, box,
       h('button.chip', { onclick: () => { fs.chiudi(); leggero({ titolo: arg.value, materia: mat.value, testo: testo.value, pianoId: pre.pianoId, voceId: pre.voceId }); } }, 'Scrivi o importa domande'),
-      h('button.btn.neutro', { type: 'button', onclick: cercaFonti }, '🔎 Cerca le fonti nel Drive'), stato, box),
+      h('details.cq-avanzate', null, h('summary', null, 'Avanzate (facoltative)'),
+        h('div', null, h('div.piccolo', null, 'Cosa vuoi'), chips), h('label', null, 'Aiuta la ricerca (facoltativo)', extra),
+        h('div.tenue.piccolo', null, '💡 Più l\'argomento è preciso, migliori sono le fonti e le domande: nomina il capitolo o la lezione, aggiungi sinonimi e il nome del libro o del docente.'),
+        h('label', null, 'Risposte multiple', multiple), h('label', null, 'Completamenti', completamenti), h('label', null, 'Difficoltà', difficolta),
+        h('label', null, 'Durata indicativa della sessione (minuti)', minuti), h('label', null, 'Quiz di riferimento per lo stile', riferimento),
+        h('label', null, 'Modello dello step', preset), campiPiano, lettore.el)),
       salva: () => {
         const scelte: Trovato[] = fonti.filter(f => f.usa);
-        if (libroCorso.value || scelte.some(f => f.mimeType === 'application/pdf')) { avviso('Estrai prima le pagine dei PDF selezionati.'); return false; }
+        if (scelte.some(f => f.mimeType === 'application/pdf')) { avviso('Estrai prima le pagine dei PDF selezionati.'); return false; }
         if (!arg.value.trim()) { avviso('Scrivi l’argomento del quiz.'); return false; }
         if (!scelte.length && !testo.value.trim()) { avviso('Incolla un testo o scegli una fonte da Drive.'); return false; }
         const limite = limiteTesto(scelte.length + 1);

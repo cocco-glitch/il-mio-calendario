@@ -43,6 +43,8 @@ with sync_playwright() as p:
     # A166: il compositore offre anche il libro tra gli strumenti consentiti, spento di base.
     pg.evaluate("ComponiQuiz.apri({ tipo: 'cumulativo' })"); pg.wait_for_selector('.foglio')
     pg.click('.foglio button:has-text("Esame")')
+    ok(pg.locator('.foglio details.cq-avanzate').evaluate('d => !d.open'), 'Q2 (04/12): penalità e libro in «Avanzate», chiuso')
+    pg.click('.foglio details.cq-avanzate summary')
     lab = [t.strip() for t in pg.locator('.foglio label:has(input[type=checkbox])').all_text_contents()]
     ok('Libro' in lab and not any('Note' in x or 'Calcolo' in x for x in lab), 'v0.72: nel compositore si sceglie solo il libro; calcolo e note sono sempre disponibili (%s)' % lab)
     ok(pg.get_by_label('Penalità per risposta errata').input_value() == '0', 'A162: il compositore parte senza penalità')
