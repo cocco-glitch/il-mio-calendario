@@ -44,7 +44,19 @@ const Biblioteca = (() => {
     async function leggiFonte(id, dalPdf = false) {
         const p = pdfDi(id), mio = (x) => x.indicePdf ? x.indicePdf === id : x.pdf.length === 1 && x.pdf[0].id === id;
         const pronto = () => dalPdf || !p || p.segmentoDa ? undefined : libri().find(x => !x.deleted && (x.indice || []).length >= 3 && x.mappa && x.mappa.tratti.length && mio(x));
-        const sintetico = async (l) => { await caricaFontiStudio(); return { fileId: id, nome: p.nome, numPagine: p.pagine, pagine: [l.indice.map(v => v.capitolo + ' ..... ' + (MappaPagine.aPdf(l.mappa, v.pagina) ?? '')).join('\n')] }; };
+        const sintetico = async (l) => {
+            await caricaFontiStudio();
+            const righe = [], visti = new Set();
+            for (const v of l.indice) {
+                const pg = ' ..... ' + (MappaPagine.aPdf(l.mappa, v.pagina) ?? ''), c = (/^\s*(\d+)\.\d/.exec(v.capitolo) || [])[1];
+                if (c && !visti.has(c)) {
+                    visti.add(c);
+                    righe.push(c + ' Capitolo ' + c + pg);
+                }
+                righe.push(v.capitolo + pg);
+            }
+            return { fileId: id, nome: p.nome, numPagine: p.pagine, pagine: [righe.join('\n')] };
+        };
         const l0 = pronto();
         if (l0)
             return sintetico(l0);
