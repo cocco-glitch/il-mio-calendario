@@ -31,7 +31,7 @@ const js = FILE.map(f => ts.transpileModule(leggi(f), { compilerOptions: { targe
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const sb = { console, ymd, oggi: () => new Date(), materiaDi: k => { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; } };
 vm.createContext(sb);
-const ESPORTA = ['ImportaParti', 'ImportaDrive', 'Contratto', 'Centro', 'DiagnosiQuiz', 'MasterPrompt', 'ProfiliAI', 'PianificazioneQuiz'];
+const ESPORTA = ['IndiceArgomenti', 'ImportaParti', 'ImportaDrive', 'Contratto', 'Centro', 'DiagnosiQuiz', 'MasterPrompt', 'ProfiliAI', 'PianificazioneQuiz'];
 vm.runInContext(js + '\n;' + ESPORTA.map(n => 'this.' + n + ' = typeof ' + n + " !== 'undefined' ? " + n + ' : undefined;').join(' '), sb);
 const { Contratto: C, ImportaParti: IP, ImportaDrive: ID } = sb;
 const CE = sb.Centro || new Proxy({}, { get: (_, k) => () => { throw new Error('Centro.' + String(k) + ' non esiste ancora'); } });
@@ -440,11 +440,25 @@ t('unisciSegmenti: PDF a segmenti → tratti in pagine PDF assolute; basta un se
 });
 
 // ---------- T11: fonte delle pagine B/C/D e prova a 3 pagine ----------
-t('indiceDa: testo dell\'indice → voci capitolo/pagina (solo righe con pagina), pronte per pagineMicrostep', () => {
-  const v = CE.indiceDa('Indice\n3 Membrane\n3.3.1 Diffusione ........ 40\n3.3.2 Osmosi 46\n3.3.3 Trasporto attivo .... 52\nAppendice senza pagina');
+t('IndiceArgomenti.daTesto: indice incollato → argomenti con pagina (capitolo e righe senza pagina fuori), pronti per pagineMicrostep', () => {
+  const v = sb.IndiceArgomenti.daTesto('Indice\n3 Membrane 39\n3.3.1 Diffusione ........ 40\n3.3.2 Osmosi 46\n3.3.3 Trasporto attivo .... 52\nAppendice senza pagina');
   eq(v, [{ capitolo: '3.3.1 Diffusione', pagina: 40 }, { capitolo: '3.3.2 Osmosi', pagina: 46 }, { capitolo: '3.3.3 Trasporto attivo', pagina: 52 }]);
   eq(CE.pagineMicrostep(v, null, '3.3.2').stampA, 51);
-  eq(CE.indiceDa(''), []);
+  eq(CE.pagineMicrostep(v, null, '3').stampDa, 40, 'capitolo ricavato dai suoi argomenti');
+  eq(CE.pagineMicrostep(v, null, '3.3').stampA, null, 'dopo l’ultimo argomento la fine resta aperta');
+  eq(sb.IndiceArgomenti.daTesto(''), []);
+});
+t('IndiceArgomenti: righe difficili (Capitolo N, §, numero attaccato, numeri nel titolo), capitolo dai suoi argomenti, ⚠ e 300+ voci', () => {
+  const T = 'Indice\nCapitolo 1 Introduzione 1\n1.1 Cosa è la fisica ..... 3\n1.2 Le 3 leggi di Newton 7\n§ 1.3 Forze 12\n1.4Moto rettilineo 15\nCapitolo 2 Energia 20\n2.1 Lavoro 21\n2.2 Potenza 25\n3 Conclusioni 30';
+  const v = sb.IndiceArgomenti.daTesto(T);
+  eq(v.map(x => x.capitolo + '|' + x.pagina), ['1.1 Cosa è la fisica|3', '1.2 Le 3 leggi di Newton|7', '1.3 Forze|12', '1.4 Moto rettilineo|15', '2.1 Lavoro|21', '2.2 Potenza|25', '3 Conclusioni|30'], 'capitoli con sottovoci fuori, capitolo senza sottovoci resta');
+  eq([sb.IndiceArgomenti.fine(v, 1), sb.IndiceArgomenti.fine(v, 6)], [11, 30], 'ogni argomento finisce la pagina prima del successivo');
+  const c2 = CE.pagineMicrostep(v, null, '2'); eq([c2.stampDa, c2.stampA], [21, 29], 'capitolo 2 = dal 2.1 alla fine del 2.2');
+  eq([sb.IndiceArgomenti.vecchio(v), sb.IndiceArgomenti.vecchio([{ capitolo: '1 A', pagina: 1 }, { capitolo: '1.1 B', pagina: 2 }])], [false, true]);
+  const k = sb.IndiceArgomenti.controlla([{ capitolo: '1.1 A', pagina: 3 }, { capitolo: '1.2 B', pagina: 90 }, { capitolo: '1.3 C', pagina: 9 }, { capitolo: '1.5 D', pagina: 12 }]);
+  eq([Array.from(k.dubbie), k.mancanti], [[1], ['1.4']], 'pagina che torna indietro e numero saltato');
+  let big = 'Indice\n'; for (let c = 1; c <= 20; c++) { big += 'Capitolo ' + c + ' Tema ' + c + ' ' + c * 30 + '\n'; for (let s = 1; s <= 16; s++) big += c + '.' + s + ' Argomento ' + s + ' ' + (c * 30 + s) + '\n'; }
+  const b = sb.IndiceArgomenti.daTesto(big); eq([b.length, sb.IndiceArgomenti.controlla(b).dubbie.size], [320, 0], 'indice lungo intero e in fila');
 });
 const STIM = { fonte: 'auto-stampati', tratti: [{ pdfDa: 5, pdfA: 20, stampDa: 1 }, { pdfDa: 23, pdfA: 40, stampDa: 17 }], affidabilita: 'stimata' };
 const LIB1 = { nome: 'Chimica Stampati', pdf: ['Chimica Stampati.pdf'] };

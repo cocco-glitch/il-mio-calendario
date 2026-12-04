@@ -45,10 +45,11 @@ const MappaPagine = (() => {
   }
   function dallIndice(indice: VoceIndice[], mappa: MappaPag | null, codice: string): PagineMicro | null {
     const numero = (v: VoceIndice) => (/^\s*(\d+(?:\.\d+)*)/.exec(v.capitolo) || ['', ''])[1];
-    const voci = indice.filter(v => v && numero(v)), i = voci.findIndex(v => numero(v) === codice);
-    if (i < 0 || voci.filter(v => numero(v) === codice).length !== 1 || mappa?.fonte === 'nessuna') return null;
-    const livello = numero(voci[i]).split('.').length, prossima = voci.slice(i + 1).find(v => numero(v).split('.').length <= livello);
-    const limiti = intervallo(voci[i].pagina, prossima?.pagina);
+    // 04/12: un capitolo senza voce propria (indice ad argomenti) va dal suo primo argomento alla fine dell'ultimo
+    const voci = indice.filter(v => v && numero(v)), dentro = (v?: VoceIndice) => !!v && (numero(v) + '.').startsWith(codice + '.'), i = voci.findIndex(dentro);
+    if (i < 0 || voci.filter(v => numero(v) === codice).length > 1 || mappa?.fonte === 'nessuna') return null;
+    let j = i; while (dentro(voci[j + 1])) j++;
+    const limiti = intervallo(voci[i].pagina, voci[j + 1]?.pagina);
     if (!limiti) return null;
     const { da, a } = limiti, m = mappa?.tratti.length ? mappa : null;
     return { stampDa: da, stampA: a, pdfDa: m ? aPdf(m, da) : null, pdfA: m && a !== null ? aPdf(m, a) : null, affidabilita: m ? m.affidabilita : 'nessuna' };

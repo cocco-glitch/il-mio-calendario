@@ -42,7 +42,7 @@ interface LibroRec extends Rec {
   /** Scheda Biblioteca: libro tra i Preferiti. */
   preferito?: boolean;
   fonte: 'auto' | 'mano' | 'indice' | 'nessuna'; cartella?: string; mappa: MappaPag | null; lettura?: LetturaPdfMP;
-  ancore?: Array<{ stampata: PaginaStampata; pdf: number }>; indice?: VoceIndice[]; prova?: { quando: string; ok: number; tot: number };
+  ancore?: Array<{ stampata: PaginaStampata; pdf: number }>; indice?: VoceIndice[]; indicePdf?: string; prova?: { quando: string; ok: number; tot: number };
   /** Ultima misura automatica (fonte A), tenuta anche quando lo studente sceglie B/C/D: ci si torna con «A». */
   misurata?: MappaPag | null;
   /** Blocco 2: correzioni a mano di IndicePagine per microstep (pagine PDF assolute); vincono sempre sul calcolo. */
@@ -363,10 +363,6 @@ const Centro = (() => {
     return { fonte: con.every(x => x.mappa.fonte === 'auto-etichette') ? 'auto-etichette' : 'auto-stampati', tratti, affidabilita: stimata ? 'stimata' : 'esatta' };
   }
 
-  /** Fonte C: testo dell'indice del libro → voci «capitolo → pagina stampata» (lettore dell'indice del pianificatore, 0 token). */
-  function indiceDa(testo: string): VoceIndice[] {
-    return Pianificatore.righeIndice(testo).filter(v => v.pagina != null).map(v => ({ capitolo: v.num + ' ' + v.titolo, pagina: v.pagina! }));
-  }
 
   /** Misura automatica del record; i record del T10 non la hanno a parte: era la mappa, se la fonte era A. */
   const misurataDi = (r: LibroRec): MappaPag | null => r.misurata !== undefined ? r.misurata : r.fonte === 'auto' ? r.mappa : null;
@@ -575,6 +571,6 @@ const Centro = (() => {
     return parti.map(p => { for (let k = p.da; k <= p.a; k++) if (!ci.has(k)) return false; return true; });
   }
 
-  return { citazioniDubbie, prefisso, nomeParte, unisciDomande, partiIncollate, daPiano, schede, chiusura, passoDi, prossimaScheda, albero, filtra, pagineMicrostep, mappaAuto, descriviMappa, idLibro, libroDa, unisciSegmenti, indiceDa, conAncore, conFonte, conProva, descriviLibro, paginePer, paroleChiave, pagineDaLeggere, verificaCitazioni, terminiMicro, pagineTrovate, descriviTrovate,
+  return { citazioniDubbie, prefisso, nomeParte, unisciDomande, partiIncollate, daPiano, schede, chiusura, passoDi, prossimaScheda, albero, filtra, pagineMicrostep, mappaAuto, descriviMappa, idLibro, libroDa, unisciSegmenti, conAncore, conFonte, conProva, descriviLibro, paginePer, paroleChiave, pagineDaLeggere, verificaCitazioni, terminiMicro, pagineTrovate, descriviTrovate,
     fonte, gruppi, unisci, dividi, nuovoCodice, minutiMicro, proposte, riallinea, MAX_CONCETTI };
 })();

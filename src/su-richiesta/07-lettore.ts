@@ -36,9 +36,11 @@ const Lettore = (() => {
       const testo = async (n: number) => { if (!testi.has(n)) testi.set(n, await TestoPdf.pagina(doc, n, 'eol')); return testi.get(n)!; };
       const pannello = (titolo: string, ...corpo: Figlio[]) => { svuota(lato); lato.hidden = false; aggiungi(lato, [h('div.lettore-lato-testa', null, h('b', null, titolo), h('button.btn-ico', { type: 'button', 'aria-label': 'Chiudi il pannello', onclick: () => { lato.hidden = true; void mostra(); } }, '✕')), ...corpo]); void mostra(); };
       function indice(): void {
-        const voci = (l && l.indice || []).map(x => ({ x, n: l!.mappa ? MappaPagine.aPdf(l!.mappa, x.pagina) : null })).map(o => ({ ...o, n: o.n != null ? o.n - offset : null }));
-        pannello('Indice', voci.length ? h('ol.lettore-voci', null, voci.map(o => h('li', null, h('button.btn-testo', { type: 'button', disabled: o.n == null || o.n < 1 || o.n > N, onclick: () => salta(o.n!) }, o.x.capitolo, h('span.tenue', null, ' p. ' + o.x.pagina)))))
-          : h('p.tenue.piccolo', null, 'Indice non ancora letto: si legge quando il libro serve a un piano.'));
+        // 04/12: gli argomenti della Biblioteca con l'intervallo (fino alla pagina prima del successivo, come IndiceArgomenti.fine)
+        const v = l && l.indice || [], fine = (i: number) => { const a = +v[i].pagina, b = v[i + 1] ? +v[i + 1].pagina : NaN; return a > 0 && b > a + 1 ? '–' + (b - 1) : ''; };
+        const voci = v.map((x, i) => ({ x, r: fine(i), n: l!.mappa ? MappaPagine.aPdf(l!.mappa, x.pagina) : null })).map(o => ({ ...o, n: o.n != null ? o.n - offset : null }));
+        pannello('Indice', voci.length ? h('ol.lettore-voci', null, voci.map(o => h('li', null, h('button.btn-testo', { type: 'button', disabled: o.n == null || o.n < 1 || o.n > N, onclick: () => salta(o.n!) }, o.x.capitolo, h('span.tenue', null, (o.r ? ' pp. ' : ' p. ') + o.x.pagina + o.r)))))
+          : h('p.tenue.piccolo', null, 'Indice non ancora estratto: Biblioteca → libro → Indice → «Estrai indice».'));
       }
       function cerca(): void {
         const q = h('input', { type: 'search', placeholder: 'Parola da cercare', 'aria-label': 'Cerca nel PDF' }) as HTMLInputElement, ris = h('ol.lettore-voci');
