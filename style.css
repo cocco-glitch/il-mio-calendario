@@ -1122,6 +1122,11 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 .bib-arg span + span { flex: none; white-space: nowrap; }
 .bib-indice-cerca { width: 100%; margin: 4px 0; }
 .bib-dubbio { border-left: 3px solid var(--warn, var(--chi)); padding-left: 6px; }
+.bib-errori { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dx-lista { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.dx-lista label, .dx-lista li > div { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 6px 0; border-bottom: 1px solid var(--linea); }
+.dx-lista label > span, .dx-lista li > div > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.dx-lista input { margin-top: 3px; flex: none; }
 .pagina.bib.con-dettaglio > .bib-colonna { display: none; }
 @media (min-width: 900px) {
   .bib-sel { bottom: 12px; }

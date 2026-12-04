@@ -195,8 +195,8 @@ const BibliotecaPagina = (() => {
         catch (e) {
             console.warn('[biblioteca] indice', e);
         }
-        const c = v.length ? IndiceArgomenti.controlla(v) : null, dubbi = c ? c.dubbie.size + c.mancanti.length : 0;
-        S.msg = v.length ? { t: 'Indice estratto: ' + plur(v.length, 'argomento', 'argomenti') + ' salvati sul libro.' + (dubbi ? ' Controlla le voci segnate con ⚠: lì i quiz prenderebbero le pagine sbagliate.' : ''), annulla: prima && prima.length ? async () => { const r = Stato.prendi(l.id); if (r)
+        const c = v.length ? IndiceArgomenti.controlla(v) : null, dubbi = c ? c.dubbie.size + c.doppie.size + c.mancanti.length : 0;
+        S.msg = v.length ? { t: 'Indice estratto: ' + plur(v.length, 'argomento', 'argomenti') + ' salvati sul libro.' + (dubbi ? ' Restano voci con ⚠: tocca «Ripara errori» per sistemarle.' : ''), annulla: prima && prima.length ? async () => { const r = Stato.prendi(l.id); if (r)
                 await Stato.salva({ ...r, indice: prima }); S.msg = null; ridisegna(); } : undefined }
             : { t: 'Non ho trovato un indice con i numeri di pagina nelle prime e nelle ultime pagine del PDF.' };
         ridisegna();
@@ -215,37 +215,39 @@ const BibliotecaPagina = (() => {
         avvisa('«' + x.capitolo + '» ora comincia a p. ' + t + '.', async () => { const q = Stato.prendi(l.id); if (q)
             await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); });
     }
+    const ripara = (l) => void caricaChunk('diagnosi-indice.js', () => typeof DiagnosiIndice !== 'undefined').then(() => DiagnosiIndice.apri(l, (prima, n) => avvisa('Indice riparato: ' + plur(n, 'correzione applicata', 'correzioni applicate') + '.', async () => { const q = Stato.prendi(l.id); if (q)
+        await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); })), () => avviso('Riparazione non disponibile: controlla la connessione.'));
     const IX = { l: '', cerca: '', solo: false, corr: false };
     function indice(l) {
         const v = l.indice || [], c = IndiceArgomenti.controlla(v), fonti = { auto: 'calcolata in automatico', mano: 'scritta a mano', indice: 'dall’indice del libro', nessuna: 'nessuna' };
-        const pdf = l.pdf.some(p => p.id), vecchio = IndiceArgomenti.vecchio(v), dubbi = c.dubbie.size;
+        const pdf = l.pdf.some(p => p.id), vecchio = IndiceArgomenti.vecchio(v), dubbi = c.dubbie.size + c.doppie.size, errori = dubbi + c.mancanti.length;
         if (IX.l !== l.id)
             Object.assign(IX, { l: l.id, cerca: '', solo: false, corr: false });
         if (!dubbi)
             IX.solo = false;
         const pp = (i) => { const a = IndiceArgomenti.fine(v, i); return String(a) === String(v[i].pagina) ? 'p. ' + a : 'pp. ' + v[i].pagina + '–' + a; };
         const lista = () => {
-            const parole = norm(IX.cerca).split(/\s+/).filter(Boolean), righe = v.map((x, i) => i).filter(i => (!IX.solo || c.dubbie.has(i)) && parole.every(w => norm(v[i].capitolo).includes(w)));
+            const parole = norm(IX.cerca).split(/\s+/).filter(Boolean), righe = v.map((x, i) => i).filter(i => (!IX.solo || c.dubbie.has(i) || c.doppie.has(i)) && parole.every(w => norm(v[i].capitolo).includes(w)));
             return righe.length ? h('ol.bib-indice', null, righe.map(i => {
-                const d = c.dubbie.has(i);
+                const d = c.dubbie.has(i) || c.doppie.has(i);
                 return h('li' + (d ? '.bib-dubbio' : ''), null, h('button.bib-arg', { type: 'button', title: d ? 'Pagina fuori ordine: tocca per correggerla' : IX.corr ? 'Correggi la pagina' : 'Apri nel lettore',
                     onclick: () => { if (d || IX.corr) {
                         IX.corr = false;
                         void correggi(l, i);
                     }
                     else
-                        apriA(l, v[i].pagina); } }, h('span', null, v[i].capitolo), h('span.tenue', null, pp(i) + (d ? ' ⚠ fuori ordine' : ''))));
+                        apriA(l, v[i].pagina); } }, h('span', null, v[i].capitolo), h('span.tenue', null, pp(i) + (d ? c.doppie.has(i) ? ' ⚠ ripetuto' : ' ⚠ fuori ordine' : ''))));
             })) : h('div.vuoto', null, 'Nessun argomento trovato.');
         };
         let el = lista();
         const menu = tendina('⋯', () => [
-            pdf ? { testo: 'Estrai di nuovo', azione: () => { const b = menu; void estrai(l, b); } } : null,
             dubbi ? { testo: IX.solo ? 'Mostra tutti gli argomenti' : 'Solo da controllare (' + dubbi + ')', attiva: IX.solo, azione: () => { IX.solo = !IX.solo; ridisegna(); } } : null,
-            { testo: 'Correggi una pagina', attiva: IX.corr, azione: () => { IX.corr = !IX.corr; avviso(IX.corr ? 'Tocca l’argomento da correggere.' : 'Correzione annullata.'); } }
+            { testo: 'Correggi una pagina', attiva: IX.corr, azione: () => { IX.corr = !IX.corr; avviso(IX.corr ? 'Tocca l’argomento da correggere.' : 'Correzione annullata.'); } },
+            pdf ? { testo: 'Estrai di nuovo', azione: () => { const b = menu; void estrai(l, b); } } : null
         ], 'Azioni dell’indice');
         menu.classList.add('bib-indice-menu');
         const cerca = v.length > 20 ? h('input.bib-cerca.bib-indice-cerca', { type: 'search', value: IX.cerca, placeholder: 'Cerca argomento', 'aria-label': 'Cerca argomento', oninput: () => { IX.cerca = cerca.value; const n = lista(); el.replaceWith(n); el = n; } }) : null;
-        return h('div.bib-lista', null, h('p.tenue.piccolo', null, 'Mappa delle pagine: ' + (l.mappa ? fonti[l.fonte] || l.fonte : 'non ancora calcolata (si crea all’estrazione, se il PDF ha i numeri di pagina, o al primo piano)') + (l.ancore && l.ancore.length ? ' · ' + plur(l.ancore.length, 'pagina di riferimento', 'pagine di riferimento') : '') + '.'), h('div.bib-intesta', null, h('span.tenue.piccolo', null, v.length ? plur(v.length, 'argomento', 'argomenti') + ': tocca per aprirlo nel lettore.' : 'Estrai l’indice una volta: poi quiz, piani e lettore lo usano senza ricaricare il PDF.'), v.length ? menu : h('button.btn.bib-estrai', { type: 'button', disabled: !pdf || undefined, onclick: (e) => void estrai(l, e.currentTarget) }, 'Estrai indice')), vecchio && pdf ? h('p.bib-dubbio.piccolo', null, '⚠ Questo indice ha ancora le voci dei capitoli. ', h('button.btn-testo', { type: 'button', onclick: (e) => void estrai(l, e.currentTarget) }, 'Estrai di nuovo'), ' per tenere solo gli argomenti.') : null, c.mancanti.length ? h('p.bib-dubbio.piccolo', null, '⚠ Mancano ' + c.mancanti.join(', ') + ': le loro pagine finiscono nell’argomento precedente.') : null, cerca, v.length ? el : h('div.vuoto', null, 'Indice non ancora estratto.'));
+        return h('div.bib-lista', null, h('p.tenue.piccolo', null, 'Mappa delle pagine: ' + (l.mappa ? fonti[l.fonte] || l.fonte : 'non ancora calcolata (si crea all’estrazione, se il PDF ha i numeri di pagina, o al primo piano)') + (l.ancore && l.ancore.length ? ' · ' + plur(l.ancore.length, 'pagina di riferimento', 'pagine di riferimento') : '') + '.'), h('div.bib-intesta', null, h('span.tenue.piccolo', null, v.length ? plur(v.length, 'argomento', 'argomenti') + ': tocca per aprirlo nel lettore.' : 'Estrai l’indice una volta: poi quiz, piani e lettore lo usano senza ricaricare il PDF.'), v.length ? menu : h('button.btn.bib-estrai', { type: 'button', disabled: !pdf || undefined, onclick: (e) => void estrai(l, e.currentTarget) }, 'Estrai indice')), vecchio && pdf ? h('p.bib-dubbio.piccolo', null, '⚠ Questo indice ha ancora le voci dei capitoli. ', h('button.btn-testo', { type: 'button', onclick: (e) => void estrai(l, e.currentTarget) }, 'Estrai di nuovo'), ' per tenere solo gli argomenti.') : null, errori ? h('div.bib-dubbio.bib-errori', null, h('span.piccolo', null, '⚠ ' + plur(errori, 'errore', 'errori') + ' nell’indice' + (c.mancanti.length ? ' (manca ' + c.mancanti.slice(0, 3).join(', ') + (c.mancanti.length > 3 ? '…' : '') + ')' : '') + '.'), pdf ? h('button.btn.bib-ripara', { type: 'button', onclick: () => ripara(l) }, 'Ripara errori') : null) : null, cerca, v.length ? el : h('div.vuoto', null, 'Indice non ancora estratto.'));
     }
     function collegamenti(l) {
         const u = usi(l);

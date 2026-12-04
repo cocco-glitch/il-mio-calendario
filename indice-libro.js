@@ -67,7 +67,7 @@ const IndiceArgomenti = (() => {
                     lun[i] = lun[j] + 1;
                     da[i] = j;
                 }
-            if (ult < 0 || lun[i] > lun[ult])
+            if (ult < 0 || lun[i] > lun[ult] || lun[i] === lun[ult] && pag[i] < pag[ult])
                 ult = i;
         }
         const buone = new Set();
@@ -87,7 +87,22 @@ const IndiceArgomenti = (() => {
                 ultimo[padre] = Math.max(prima ?? 0, k);
             });
         }
-        return { dubbie, mancanti };
+        const doppie = new Set(), primo = {};
+        indice.forEach((v, i) => {
+            const k = numero(v) || v.capitolo.trim().toLowerCase() + '|' + v.pagina, j = primo[k];
+            if (j == null) {
+                primo[k] = i;
+                return;
+            }
+            if (dubbie.has(j) && !dubbie.has(i)) {
+                doppie.add(j);
+                primo[k] = i;
+            }
+            else
+                doppie.add(i);
+        });
+        doppie.forEach(i => dubbie.delete(i));
+        return { dubbie, mancanti, doppie };
     }
     return { scegli, daTesto, fine, vecchio, controlla };
 })();

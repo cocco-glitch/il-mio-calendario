@@ -67,5 +67,6 @@ const OcrPdf = (() => {
         return leggi(pdf, n);
     }, t => Pianificatore.righeIndice(t).filter(v => v.pagina != null).length >= 3));
     const pagina = (pdf, n) => conMotore(leggi => leggi(pdf, n));
-    return { indice, leggiIndice, pagina, LINGUE };
+    const con = (fn) => conMotore(fn);
+    return { indice, leggiIndice, pagina, con, LINGUE };
 })();
