@@ -927,6 +927,8 @@ body.mano-pieno .tabbar, body.mano-pieno .fab { display: none !important; }
 .audio-pillola button { min-width: 36px; height: 36px; border-radius: var(--r-pillola); background: var(--sup2); color: var(--testo); display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 10px; transition: transform var(--mv-istante); }
 .audio-pillola button:active { transform: scale(.92); }
 .audio-pillola .audio-fine { background: var(--accento); color: #fff; font-weight: 600; }
+/* 04/12 (A3, simulazione studente): con un quiz aperto la pillola dei quiz in preparazione/pronti non copre le risposte; ricompare alla chiusura */
+body:has(.qz-testa) .audio-pillola.lavora, body:has(.qz-testa) .audio-pillola.pronta { display: none; }
 .audio-pillola.lavora { padding-right: 14px; font-size: 14px; }
 .audio-stato { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70vw; }
 .audio-giro { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accento); border-top-color: transparent; animation: audioGiro .8s linear infinite; }
