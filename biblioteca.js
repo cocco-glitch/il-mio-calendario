@@ -41,7 +41,9 @@ const Biblioteca = (() => {
         const blob = await Drive.scaricaBlob(id);
         return { blob, nome: p ? p.nome : blob.name || id };
     }
-    async function leggiFonte(id, dalPdf = false) {
+    const ferma = (c) => { if (c && c.fermo())
+        throw new Error('Interrotto.'); };
+    async function leggiFonte(id, dalPdf = false, ctl) {
         const p = pdfDi(id), mio = (x) => x.indicePdf ? x.indicePdf === id : x.pdf.length === 1 && x.pdf[0].id === id;
         const pronto = () => dalPdf || !p || p.segmentoDa ? undefined : libri().find(x => !x.deleted && (x.indice || []).length >= 3 && x.mappa && x.mappa.tratti.length && mio(x));
         const sintetico = async (l) => {
@@ -68,7 +70,8 @@ const Biblioteca = (() => {
             }
             catch (_) { }
             const N = numPagine = pdf.numPages;
-            const lotto = (a) => Promise.all(Array.from({ length: Math.min(4, N - a + 1) }, (_, i) => TestoPdf.pagina(pdf, a + i, 'righe')));
+            const lotto = (a) => { ferma(ctl); if (ctl)
+                ctl.passo('pagina ' + a + ' di ' + N); return Promise.all(Array.from({ length: Math.min(4, N - a + 1) }, (_, i) => TestoPdf.pagina(pdf, a + i, 'righe'))); };
             for (let a = 1; a <= Math.min(N, 40); a += 4) {
                 const l = await lotto(a);
                 pagine.push(...l);
@@ -81,10 +84,11 @@ const Biblioteca = (() => {
             if (!pagine.concat(coda).some(piena))
                 try {
                     await caricaChunk('ocr-pdf.js', () => typeof OcrPdf !== 'undefined');
-                    ({ pagine, coda, codaDa } = await OcrPdf.leggiIndice(pdf));
+                    ({ pagine, coda, codaDa } = await OcrPdf.leggiIndice(pdf, ctl));
                     ocr = true;
                 }
                 catch (e) {
+                    ferma(ctl);
                     console.warn('[OCR] indice non letto', e);
                 }
         });
@@ -111,11 +115,13 @@ const Biblioteca = (() => {
         await Stato.salva({ ...r, indice: out, indicePdf: id, ...(m ? { mappa: m, misurata: m, fonte: 'auto' } : {}) });
         return out;
     }
-    async function estraiIndice(l) {
+    async function estraiIndice(l, ctl) {
         for (const p of l.pdf || []) {
             if (!p.id)
                 continue;
-            const f = await leggiFonte(p.id, true), out = f ? await salvaIndice(l, p.id, f) : [];
+            const f = await leggiFonte(p.id, true, ctl);
+            ferma(ctl);
+            const out = f ? await salvaIndice(l, p.id, f) : [];
             if (out.length)
                 return out;
         }

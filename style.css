@@ -820,7 +820,7 @@ main { view-transition-name: pagina; }
 .ha-lungo { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .ha-lungo.premendo { transform: scale(.94) !important; transition: transform var(--mv-medio) var(--curva) !important; }
 .lungo-sfondo { position: fixed; inset: 0; z-index: var(--z-lungo); background: rgba(10, 14, 24, .22); -webkit-backdrop-filter: blur(6px) saturate(1.1); backdrop-filter: blur(6px) saturate(1.1); animation: appare var(--mv-breve) ease-out; }
-.lungo-sfondo.esce { opacity: 0; transition: opacity var(--mv-breve); }
+.lungo-sfondo.esce { opacity: 0; transition: opacity var(--mv-breve); pointer-events: none; }
 .lungo-menu { position: fixed; background: color-mix(in srgb, var(--sup) 92%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: var(--r-l); box-shadow: 0 16px 48px rgba(10, 14, 24, .28), 0 0 0 1px color-mix(in srgb, var(--linea) 70%, transparent); overflow: hidden; animation: lungo-apre var(--mv-medio) var(--curva-molla); }
 @keyframes lungo-apre { from { transform: scale(.7); opacity: 0; } }
 .lungo-tit { font-size: var(--fs-m); font-weight: 700; color: var(--tenue); padding: 10px 14px 6px; }

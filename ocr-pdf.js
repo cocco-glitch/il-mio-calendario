@@ -62,8 +62,14 @@ const OcrPdf = (() => {
             await w.terminate().catch(() => undefined);
         }
     }
-    const leggiIndice = (pdf) => conMotore(leggi => indice(pdf.numPages, n => {
-        avviso('🔍 PDF scansionato: OCR (' + LINGUE + ') della pagina ' + n + ' per trovare l’indice…', 20000);
+    const leggiIndice = (pdf, ctl) => conMotore(leggi => indice(pdf.numPages, n => {
+        if (ctl && ctl.fermo())
+            throw new Error('Interrotto.');
+        const t = 'OCR della pagina ' + n + ' per trovare l’indice…';
+        if (ctl)
+            ctl.passo(t);
+        else
+            avviso('🔍 PDF scansionato: ' + t, 20000);
         return leggi(pdf, n);
     }, t => Pianificatore.righeIndice(t).filter(v => v.pagina != null).length >= 3));
     const pagina = (pdf, n) => conMotore(leggi => leggi(pdf, n));

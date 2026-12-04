@@ -99,5 +99,17 @@ const Aiuti = (() => {
             else
                 avviso('Su questa schermata non ci sono suggerimenti.');
         },
+        async segnala() {
+            const t = 'v' + VERSIONE + ' ' + navigator.userAgent + '\n' + Registro.leggi().join('\n');
+            if (navigator.share)
+                try {
+                    return await navigator.share({ text: t });
+                }
+                catch (e) {
+                    if (e.name === 'AbortError')
+                        return;
+                }
+            navigator.clipboard.writeText(t).then(() => avviso('Registro copiato: incollalo nel messaggio.'), () => avviso('Non riesco a copiarlo.'));
+        },
     };
 })();

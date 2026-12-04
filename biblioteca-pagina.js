@@ -183,17 +183,38 @@ const BibliotecaPagina = (() => {
             return h('label.bib-file', null, c, h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'), h('span.bib-testo', null, h('span.bib-tit', null, p.nome), stato), p.id ? h('button.btn.neutro.bib-leggi', { type: 'button', 'aria-label': 'Leggi ' + p.nome, onclick: (e) => { e.preventDefault(); leggi(l, p); } }, 'Leggi') : null);
         }), n ? h('div.bib-sel', { role: 'region', 'aria-label': 'File selezionati' }, h('b', null, plur(n, 'file selezionato', 'file selezionati')), btn('🗑 Nel cestino', async () => { const ids = new Set(Array.from(S.file).filter(id => l.pdf.some(p => p.id === id))); S.file.clear(); await cestina(new Map([[l.id, ids]]), plur(ids.size, 'file', 'file') + ' di «' + l.nome + '»'); }, 'Metti nel cestino ' + plur(n, 'file', 'file'))) : null, (l.pdfCestino || []).length ? h('p.tenue.piccolo', null, plur(l.pdfCestino.length, 'file di questo libro è', 'file di questo libro sono') + ' nel cestino.', ' ', h('button.btn-testo', { type: 'button', onclick: () => { S.vista = 'cestino'; S.libro = ''; ridisegna(); } }, 'Apri il cestino')) : null);
     }
+    let estraendo = false;
     async function estrai(l, b) {
+        if (estraendo) {
+            avviso('Sto già estraendo un indice: aspetta o tocca «Interrompi».');
+            return;
+        }
         const prima = l.indice;
+        estraendo = true;
         b.disabled = true;
         b.setAttribute('aria-busy', 'true');
         b.textContent = 'Estraggo…';
-        let v = [];
+        let v = [], fermo = false;
+        const testo = (t) => 'Estraggo l’indice di «' + l.nome + '»: ' + t;
+        S.msg = { t: testo('apro il PDF…'), ferma: () => { fermo = true; const m = document.querySelector('.bib-msg span'); if (m)
+                m.textContent = 'Mi fermo dopo questa pagina…'; } };
+        ridisegna();
+        const ctl = { fermo: () => fermo, passo: (t) => { const m = document.querySelector('.bib-msg span'); if (m && !fermo)
+                m.textContent = testo(t); } };
         try {
-            v = await Biblioteca.estraiIndice(l);
+            v = await Biblioteca.estraiIndice(l, ctl);
         }
         catch (e) {
-            console.warn('[biblioteca] indice', e);
+            if (!fermo)
+                console.warn('[biblioteca] indice', e);
+        }
+        finally {
+            estraendo = false;
+        }
+        if (fermo) {
+            S.msg = { t: 'Estrazione interrotta: l’indice di prima non è cambiato.' };
+            ridisegna();
+            return;
         }
         const c = v.length ? IndiceArgomenti.controlla(v) : null, dubbi = c ? c.dubbie.size + c.doppie.size + c.mancanti.length : 0;
         S.msg = v.length ? { t: 'Indice estratto: ' + plur(v.length, 'argomento', 'argomenti') + ' salvati sul libro.' + (dubbi ? ' Restano voci con ⚠: tocca «Ripara errori» per sistemarle.' : ''), annulla: prima && prima.length ? async () => { const r = Stato.prendi(l.id); if (r)
@@ -271,7 +292,7 @@ const BibliotecaPagina = (() => {
         const cerca = h('input.bib-cerca', { type: 'search', value: S.cerca, placeholder: 'Cerca titolo, materia, cartella o file', 'aria-label': 'Cerca nella Biblioteca',
             oninput: () => { S.cerca = cerca.value; const c = el.querySelector('.bib-centro'); if (c)
                 c.replaceWith(centro()); } });
-        const msg = S.msg ? h('div.bib-msg', { role: 'status' }, h('span', null, S.msg.t), S.msg.annulla ? btn('↶ Annulla', S.msg.annulla) : null, h('button.btn-testo', { type: 'button', 'aria-label': 'Chiudi il messaggio', onclick: () => { S.msg = null; ridisegna(); } }, '✕')) : null;
+        const msg = S.msg ? h('div.bib-msg', { role: 'status' }, h('span', null, S.msg.t), S.msg.annulla ? btn('↶ Annulla', S.msg.annulla) : null, S.msg.ferma ? h('button.btn.neutro', { type: 'button', onclick: S.msg.ferma }, 'Interrompi') : null, h('button.btn-testo', { type: 'button', 'aria-label': 'Chiudi il messaggio', onclick: () => { S.msg = null; ridisegna(); } }, '✕')) : null;
         const libro = S.libro ? Stato.prendi(S.libro) : undefined;
         const d = libro ? dettaglio(libro) : null;
         if (d && msg)
