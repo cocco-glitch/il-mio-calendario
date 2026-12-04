@@ -1346,7 +1346,7 @@ await t('v0.61: strumenti-quiz.js espone Contratto, Validatore e MappaPagine; l\
 
 await t('v0.72: domande sull\'argomento — regola in tutti i prompt, «secondo il testo» tolto o segnalato a 0 token', () => {
   const sb = globalThis.__DQ_SANDBOX, V = vm.runInContext('Validatore', sb), rif = vm.runInContext('RIF_TESTO', sb);
-  for (const f of ['07-aigen.ts', '07-creaquiz.ts', 'su-richiesta/07-codaquizrunner.ts']) vero(/REGOLA_ARGOMENTO/.test(leggi(f)), 'regola nel prompt: ' + f);
+  for (const f of ['07-aigen.ts', 'su-richiesta/07-cervelloquiz.ts', 'su-richiesta/07-codaquizrunner.ts']) vero(/REGOLA_ARGOMENTO/.test(leggi(f)), 'regola nel prompt: ' + f);
   vero(!/REGOLA_ARGOMENTO/.test(leggi('su-richiesta/07-masterprompt.ts')), 'master prompt Medicina identico al byte: lì vale il Validatore');
   const casi = [['Secondo il testo, quale ione entra nella cellula?', 'Quale ione entra nella cellula?'], ['In base al brano citato: che cosa fa la pompa Na/K?', 'Che cosa fa la pompa Na/K?'], ["Secondo l'autore, perché l'ATP serve?", "Perché l'ATP serve?"], ['Come descritto nel testo, cosa trasporta l\'emoglobina?', "Cosa trasporta l'emoglobina?"]];
   for (const [a, b] of casi) { const r = V.ripara([{ id: 'x', domanda: a }]); eq(r.qs[0].domanda, b, 'ripara: ' + a); vero(r.log.some(l => /secondo il testo/.test(l)), 'log'); }
