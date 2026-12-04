@@ -96,22 +96,21 @@ const BibliotecaPagina = (() => {
     const btn = (t, fn, eti) => h('button.btn.neutro', { type: 'button', 'aria-label': eti || null, onclick: () => { Promise.resolve(fn()).catch((e) => avvisa('Errore: ' + (e && e.message || e))); } }, t);
     function aggiungi() {
         const mats = Array.from(new Set([...Stato.tutti('materia').map(m => m.codice), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m))])).filter(Boolean);
-        const mat = selettore(mats.map(c => [c, nomeMateria(c)]), mats[0] || '');
-        mat.setAttribute('aria-label', 'Materia dei PDF aggiunti');
+        const mat = campoMateria(mats.map(c => [c, nomeMateria(c)]), mats[0] || '', materiaPerNome);
         const cart = h('input', { type: 'text', placeholder: 'Cartella (facoltativa)', 'aria-label': 'Cartella', value: S.vista.startsWith('c:') ? S.vista.slice(2) : '' });
-        const stato = h('div.tenue.piccolo', { 'aria-live': 'polite' }, mats.length ? 'I PDF restano sul dispositivo o su Drive.' : 'Prima aggiungi una materia in Studio.');
+        const stato = h('div.tenue.piccolo', { 'aria-live': 'polite' }, mats.length ? 'I PDF restano sul dispositivo o su Drive.' : 'Scrivi la materia del libro, poi scegli il PDF.');
         const fatto = (a, da) => { const n = a.ids.length - a.note.length; stato.textContent = [n ? plur(n, 'PDF aggiunto', 'PDF aggiunti') + ' ' + da + '.' : '', ...a.note.map(x => x + '.')].filter(Boolean).join(' '); };
         const prova = (f) => f().catch((e) => { stato.textContent = 'Errore: ' + (e && e.message || e); });
         const file = h('input', { type: 'file', accept: 'application/pdf', multiple: true, hidden: true, onchange: () => prova(async () => {
-                const fs = Array.from(file.files || []);
+                const fs = Array.from(file.files || []), m = mat.value;
                 file.value = '';
-                if (!fs.length || !mat.value)
-                    return;
+                if (!fs.length || !m)
+                    return void (stato.textContent = 'Scrivi prima la materia.');
                 stato.textContent = 'Leggo ' + plur(fs.length, 'PDF', 'PDF') + '…';
-                fatto(await BibliotecaUI.daDispositivo(fs, mat.value, cart.value.trim()), 'dal dispositivo');
+                fatto(await BibliotecaUI.daDispositivo(fs, m, cart.value.trim()), 'dal dispositivo');
             }) });
         foglio({ titolo: 'Aggiungi materiali', etichettaSalva: 'Fatto', salva: () => undefined,
-            corpo: h('div.modulo', null, h('div.gruppo', null, riga('Materia', mat), riga('Cartella', cart)), h('div.bottoni', null, file, h('button.btn', { type: 'button', disabled: !mats.length, onclick: () => file.click() }, '📱 Dal dispositivo'), h('button.btn.neutro', { type: 'button', disabled: !mats.length, onclick: () => prova(async () => fatto(await BibliotecaUI.daDrive(mat.value, cart.value.trim()), 'da Drive')) }, '☁️ Da Drive')), stato) });
+            corpo: h('div.modulo', null, h('div.gruppo', null, riga('Materia', mat.el), riga('Cartella', cart)), h('div.bottoni', null, file, h('button.btn', { type: 'button', onclick: () => file.click() }, '📱 Dal dispositivo'), h('button.btn.neutro', { type: 'button', onclick: () => prova(async () => !mat.value ? void (stato.textContent = 'Scrivi prima la materia.') : fatto(await BibliotecaUI.daDrive(mat.value, cart.value.trim()), 'da Drive')) }, '☁️ Da Drive')), stato) });
     }
     function rigaLibro(l) {
         const c = h('input', { type: 'checkbox', 'aria-label': 'Seleziona il libro ' + l.nome, checked: S.scelti.has(l.id),

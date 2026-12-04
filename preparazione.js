@@ -82,12 +82,18 @@ const Preparazione = (() => {
                 return;
             }
             if (ver !== Stato.ver) {
+                if (leggo && rifai < 3) {
+                    rifai++;
+                    rileggi();
+                    return;
+                }
                 ver = Stato.ver;
                 giro++;
                 dati.replaceChildren();
                 stato.textContent = 'Dati cambiati: aggiorna il riepilogo.';
             }
         });
+        let leggo = false, rifai = 0;
         const attuale = (n) => n === giro && account() === acc && corpo.isConnected;
         async function aggiorna() {
             const n = ++giro;
@@ -98,6 +104,7 @@ const Preparazione = (() => {
             }
             dati.replaceChildren();
             stato.textContent = 'Leggo le domande disponibili…';
+            leggo = true;
             const piani = pianiAttuali(), voci = vociPiano(piani);
             const chiavi = new Set(voci.map(x => x.v.k));
             const schede = tutteLeSchede().filter(x => (!sel.value || x.mat.m === sel.value) && (!piano || chiavi.has(x.sub.k)));
@@ -127,9 +134,16 @@ const Preparazione = (() => {
             if (!attuale(n))
                 return;
             if (ver !== Stato.ver) {
+                if (rifai++ < 3) {
+                    rileggi();
+                    return;
+                }
+                leggo = false;
                 stato.textContent = 'Le verifiche sono cambiate: aggiorna il riepilogo.';
                 return;
             }
+            leggo = false;
+            rifai = 0;
             const tot = righe.length, consolidati = righe.filter(r => r.concetto.p.stato === 'consolidato').length;
             const mai = righe.filter(r => r.concetto.p.stato === 'non_verificato').length;
             const deboli = righe.filter(r => ['da_studiare', 'da_consolidare'].includes(r.concetto.p.stato)).length;

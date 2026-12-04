@@ -6082,8 +6082,8 @@ const CreaQuiz = (() => {
     }
     function paginePdf(testo) {
         const intervalli = h('input.campo', { value: '1', placeholder: '2-4, 8' });
-        const offset = h('input.campo', { type: 'number', value: 0 });
-        const file = h('input', { type: 'file', multiple: true, accept: '.pdf,application/pdf' });
+        const file = h('input', { type: 'file', multiple: true, accept: '.pdf,application/pdf', hidden: true, onchange: () => { const fs = Array.from(file.files || []); if (fs.length)
+                void tanti(fs.map(f => ({ n: f.name, b: async () => f }))); file.value = ''; } });
         const stato = h('p.piccolo', { role: 'status' }), stima = h('p.piccolo');
         const aggiorna = () => { stima.textContent = testo.value.length + ' caratteri · circa ' + Math.ceil(testo.value.length / 4) + ' token di fonte'; };
         testo.addEventListener('input', aggiorna);
@@ -6105,8 +6105,6 @@ const CreaQuiz = (() => {
                         for (let i = a; i <= b; i++)
                             pagine.add(i);
                     }
-                    if (!Number.isSafeInteger(offset.valueAsNumber))
-                        throw new Error('Indica uno scarto intero per le pagine del libro.');
                     const brani = [], lacune = [];
                     for (const i of pagine) {
                         stato.textContent = 'Lettura pagina ' + i;
@@ -6136,7 +6134,7 @@ const CreaQuiz = (() => {
                             if (t.replace(/\s/g, '').length < 25)
                                 lacune.push(i);
                         }
-                        brani.push('[[' + nome + ', p. ' + i + (offset.valueAsNumber ? ', libro p. ' + (i + offset.valueAsNumber) : '') + ']]\n' + t);
+                        brani.push('[[' + nome + ', p. ' + i + ']]\n' + t);
                     }
                     testo.value = [testo.value, ...brani].filter(Boolean).join('\n\n');
                     aggiorna();
@@ -6160,15 +6158,19 @@ const CreaQuiz = (() => {
             if (await estrai(f.n, f.b))
                 ok++; if (fs.length > 1)
             stato.textContent = 'PDF letti: ' + ok + ' di ' + fs.length + (ok < fs.length ? ' (gli altri: pagine fuori dal file o illeggibili)' : ''); };
-        const el = h('fieldset', null, h('legend', null, 'Estratti PDF'), h('label', null, 'Pagine PDF da leggere (per ogni PDF; «tutte» = l’intero file)', intervalli), h('label', null, 'Scarto pagina libro meno pagina PDF', offset), h('label', null, 'Aggiungi uno o più PDF locali', file), h('button.chip', { onclick: () => { const fs = Array.from(file.files || []); if (fs.length)
-                void tanti(fs.map(f => ({ n: f.name, b: async () => f })));
-            else
-                avviso('Scegli prima uno o più PDF.'); } }, 'Estrai pagine locali'), h('button.chip', { onclick: async () => { try {
-                await tanti((await scegliFileDrive({ mime: 'application/pdf', multi: true, titolo: 'PDF da cui estrarre le pagine' })).map(f => ({ n: f.name, b: () => Drive.scaricaBlob(f.id) })));
+        const daLibro = async () => {
+            await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+            const r = await Biblioteca.perAppunti();
+            if (!r)
+                return;
+            if (r === 'dev') {
+                file.click();
+                return;
             }
-            catch {
-                stato.textContent = 'Impossibile aprire Drive.';
-            } } }, 'Estrai pagine da Drive'), stato, stima);
+            intervalli.value = r.da + (r.max > 1 ? '-' + (r.da + r.max - 1) : '');
+            await estrai(r.f.name, async () => r.f);
+        };
+        const el = h('fieldset', null, h('legend', null, 'Estratti PDF'), h('label', null, 'Pagine PDF da leggere (per i PDF del Drive; «tutte» = l’intero file)', intervalli), h('button.chip', { type: 'button', onclick: () => void daLibro() }, '📚 Pagine da un libro o dal dispositivo'), file, stato, stima);
         return { el, drive, occupato: () => occupato };
     }
     async function nuovo(pre = {}) {
@@ -6194,32 +6196,41 @@ const CreaQuiz = (() => {
         const minuti = h('input.campo', { type: 'number', min: 1, max: 480, value: pre.minuti || 20 });
         const riferimento = selettore([['', 'Nessuno'], ...tutti().filter(r => r.domande.length).map(r => [r.id, r.titolo])], '');
         const difficolta = selettore([['', 'Adatta al materiale'], ['base', 'Base'], ['intermedia', 'Intermedia'], ['avanzata', 'Avanzata']], '');
-        const appunti = selettore([['', 'Scegli un appunto'], ...Appunti.tutti().map(a => [a.id, a.titolo])], '');
-        const libri = new Map();
-        for (const corso of Studio.pkStep())
-            for (const libro of Object.values(corso.risorse?.libri || {})) {
-                for (const [parte, id] of Object.entries(libro.file || {}))
-                    libri.set(id, corso.titolo + ' · ' + libro.nome + ' · ' + parte);
-            }
-        const libroCorso = selettore([['', 'Scegli un file del corso'], ...libri.entries()], '');
-        const domandeFonte = selettore([['', 'Scegli un quiz'], ...tutti().filter(q => q.domande.length).map(q => [q.id, q.titolo])], '');
-        domandeFonte.onchange = () => {
-            const q = Stato.prendi(domandeFonte.value);
-            if (q)
-                testo.value = [testo.value, '[[' + q.titolo + ']]', ...q.domande.map(d => [d.q, d.o?.[0] || d.show || d.a?.join(' / '), Array.isArray(d.e) ? d.e.join(' ') : d.e].filter(Boolean).join('\n'))].filter(Boolean).join('\n\n');
-            domandeFonte.value = '';
-        };
-        appunti.onchange = () => {
-            const a = Stato.prendi(appunti.value);
-            if (a) {
-                testo.value = [testo.value, '[[' + a.titolo + ']]\n' + a.testo].filter(Boolean).join('\n\n');
-                if (!arg.value)
-                    arg.value = a.titolo;
-            }
-            appunti.value = '';
-        };
+        const libri = Stato.tutti('libro').filter(l => !l.deleted && (l.pdf || []).some(p => p.id));
+        const gruppo = (eti, pre, v) => v.length ? h('optgroup', { label: eti }, ...v.map(([id, t]) => h('option', { value: pre + id }, t))) : null;
+        const fonte = h('select.campo', { 'aria-label': 'Fonte', onchange: async () => {
+                const [k, id] = [fonte.value.slice(0, 2), fonte.value.slice(2)];
+                fonte.value = '';
+                if (k === 'q:') {
+                    const q = Stato.prendi(id);
+                    if (q)
+                        testo.value = [testo.value, '[[' + q.titolo + ']]', ...q.domande.map(d => [d.q, d.o?.[0] || d.show || d.a?.join(' / '), Array.isArray(d.e) ? d.e.join(' ') : d.e].filter(Boolean).join('\n'))].filter(Boolean).join('\n\n');
+                }
+                if (k === 'a:') {
+                    const a = Stato.prendi(id);
+                    if (a) {
+                        testo.value = [testo.value, '[[' + a.titolo + ']]\n' + a.testo].filter(Boolean).join('\n\n');
+                        if (!arg.value)
+                            arg.value = a.titolo;
+                    }
+                }
+                if (k === 'b:') {
+                    const l = Stato.prendi(id);
+                    if (l) {
+                        fs.chiudi();
+                        await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined');
+                        QuizPiano.daLibro(l, arg.value.trim());
+                    }
+                }
+            } }, h('option', { value: '' }, 'Testo qui sotto (incolla o scrivi)'), gruppo('Appunti', 'a:', Appunti.tutti().map(a => [a.id, a.titolo])), gruppo('Libri della Biblioteca (indice e pagine)', 'b:', libri.map(l => [l.id, l.nome])), gruppo('Domande di un quiz', 'q:', tutti().filter(q => q.domande.length).map(q => [q.id, q.titolo])));
+        const quante = h('input.campo', { type: 'number', min: 1, max: 200, value: (pre.nMcq ?? 12) + (pre.nFill ?? 6), 'aria-label': 'Quante domande', oninput: () => {
+                const n = Math.max(0, Math.min(200, quante.valueAsNumber || 0));
+                multiple.value = String(Math.round(n * 2 / 3));
+                completamenti.value = String(n - Math.round(n * 2 / 3));
+            } });
         const testo = h('textarea.campo', { rows: 5, value: pre.testoIncollato || '' });
-        const lettore = paginePdf(testo);
+        const lettore = paginePdf(testo), vedi = () => { const d = lettore.el.closest('details'); if (d)
+            d.open = true; };
         const box = h('div.cq-fonti'), stato = h('div.tenue.piccolo');
         let fonti = [];
         const cercaFonti = async () => {
@@ -6237,17 +6248,16 @@ const CreaQuiz = (() => {
                 return;
             }
             stato.textContent = fonti.length ? 'Fonti trovate (le prime 3 sono già scelte; tocca per cambiare):' : 'Nessuna fonte trovata: prova con altre parole chiave (sinonimi, nome del capitolo o del libro).';
-            box.append(...fonti.map(f => h('label.cq-fonte', null, h('input', { type: 'checkbox', checked: f.usa, onchange: (e) => f.usa = e.target.checked }), h('span', null, h('b', null, f.name), h('span.tenue.piccolo', null, ' · ' + (f.cartella ? '«' + f.cartella + '» · ' : '') + f.perche.slice(0, 3).join(', '))), f.mimeType === 'application/pdf' ? h('button.chip', { type: 'button', onclick: async (e) => { e.preventDefault(); const input = e.currentTarget.closest('label')?.querySelector('input'); if (await lettore.drive(f.id, f.name)) {
+            box.append(...fonti.map(f => h('label.cq-fonte', null, h('input', { type: 'checkbox', checked: f.usa, onchange: (e) => f.usa = e.target.checked }), h('span', null, h('b', null, f.name), h('span.tenue.piccolo', null, ' · ' + (f.cartella ? '«' + f.cartella + '» · ' : '') + f.perche.slice(0, 3).join(', '))), f.mimeType === 'application/pdf' ? h('button.chip', { type: 'button', onclick: async (e) => { e.preventDefault(); const input = e.currentTarget.closest('label')?.querySelector('input'); vedi(); if (await lettore.drive(f.id, f.name)) {
                     f.usa = false;
                     if (input)
                         input.checked = false;
                 } } }, 'Estrai pagine') : null)));
         };
-        const fs = foglio({ titolo: '✨ Crea un quiz', etichettaSalva: 'Crea', corpo: h('div.modulo', null, h('label', null, 'Argomento', arg), h('label', null, 'Materia', mat.el), h('div', null, h('div.piccolo', null, 'Cosa vuoi'), chips), h('label', null, 'Aiuta la ricerca (facoltativo)', extra), h('div.tenue.piccolo', null, '💡 Più l\'argomento è preciso, migliori sono le fonti e le domande: nomina il capitolo o la lezione, aggiungi sinonimi e il nome del libro o del docente.'), h('label', null, 'Modello dello step', preset), campiPiano, h('label', null, 'Risposte multiple', multiple), h('label', null, 'Completamenti', completamenti), h('label', null, 'Difficoltà', difficolta), h('label', null, 'Durata indicativa della sessione (minuti)', minuti), h('label', null, 'Quiz di riferimento per lo stile', riferimento), libri.size ? h('div', null, h('label', null, 'Materiale del corso', libroCorso), h('button.chip', { onclick: async () => { const id = libroCorso.value; if (id && await lettore.drive(id, libri.get(id)))
-                    libroCorso.value = ''; } }, 'Estrai pagine del libro')) : null, domandeFonte.options.length > 1 ? h('label', null, 'Usa domande esistenti come fonte', domandeFonte) : null, h('label', null, 'Aggiungi un appunto', appunti), lettore.el, h('label', null, 'Testo o appunti da usare come fonte', testo), h('button.chip', { onclick: () => { fs.chiudi(); leggero({ titolo: arg.value, materia: mat.value, testo: testo.value, pianoId: pre.pianoId, voceId: pre.voceId }); } }, 'Scrivi o importa domande'), h('button.btn.neutro', { type: 'button', onclick: cercaFonti }, '🔎 Cerca le fonti nel Drive'), stato, box),
+        const fs = foglio({ titolo: '✨ Crea un quiz', etichettaSalva: 'Crea', corpo: h('div.modulo', null, h('label', null, 'Argomento', arg), h('label', null, 'Materia', mat.el), h('label', null, 'Fonte', fonte), h('label', null, 'Testo o appunti da usare come fonte', testo), h('label', null, 'Quante domande', quante), h('button.btn.neutro', { type: 'button', onclick: cercaFonti }, '🔎 Cerca le fonti nel Drive'), stato, box, h('button.chip', { onclick: () => { fs.chiudi(); leggero({ titolo: arg.value, materia: mat.value, testo: testo.value, pianoId: pre.pianoId, voceId: pre.voceId }); } }, 'Scrivi o importa domande'), h('details.cq-avanzate', null, h('summary', null, 'Avanzate (facoltative)'), h('div', null, h('div.piccolo', null, 'Cosa vuoi'), chips), h('label', null, 'Aiuta la ricerca (facoltativo)', extra), h('div.tenue.piccolo', null, '💡 Più l\'argomento è preciso, migliori sono le fonti e le domande: nomina il capitolo o la lezione, aggiungi sinonimi e il nome del libro o del docente.'), h('label', null, 'Risposte multiple', multiple), h('label', null, 'Completamenti', completamenti), h('label', null, 'Difficoltà', difficolta), h('label', null, 'Durata indicativa della sessione (minuti)', minuti), h('label', null, 'Quiz di riferimento per lo stile', riferimento), h('label', null, 'Modello dello step', preset), campiPiano, lettore.el)),
             salva: () => {
                 const scelte = fonti.filter(f => f.usa);
-                if (libroCorso.value || scelte.some(f => f.mimeType === 'application/pdf')) {
+                if (scelte.some(f => f.mimeType === 'application/pdf')) {
                     avviso('Estrai prima le pagine dei PDF selezionati.');
                     return false;
                 }
@@ -6952,89 +6962,6 @@ const Dominio = (() => {
         a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     }
-    function estraiCapitoli(testo) {
-        const out = [];
-        for (const r0 of String(testo || '').split(/\r?\n/)) {
-            const r = r0.replace(/\s+/g, ' ').trim();
-            if (r.length < 3 || r.length > 160)
-                continue;
-            if (/^(indice|sommario|contents|index)$/i.test(r))
-                continue;
-            const m = /^(?:(?:cap(?:itolo)?|chapter|unit[àa]|modulo|lezione|parte)\.?\s*)?(\d{1,2}(?:\.\d{1,2}){0,2}|[IVXLC]{1,6})[.)]?\s*[-–—:]?\s+(.+?)(?:\s*\.{2,}\s*|\s+)?(\d{1,4})?$/i.exec(r);
-            if (m && m[2] && /[a-zà-ü]/i.test(m[2])) {
-                out.push({ num: m[1], titolo: m[2].replace(/[\s.·…_-]+$/, '').trim(), pagina: m[3] ? parseInt(m[3], 10) : undefined, ore: 0 });
-                continue;
-            }
-            const p = /^([A-Za-zÀ-ÿ][^\d]{2,}?)(?:\s*\.{2,}\s*|\s+)(\d{1,4})$/.exec(r);
-            if (p)
-                out.push({ num: String(out.length + 1), titolo: p[1].replace(/[\s.·…_-]+$/, '').trim(), pagina: parseInt(p[2], 10), ore: 0 });
-        }
-        const foglie = out.filter((c, i) => !(out[i + 1] && out[i + 1].num.startsWith(c.num + '.')));
-        foglie.forEach((c, i) => {
-            const succ = foglie.slice(i + 1).find(x => x.pagina != null), pp = c.pagina != null && succ && succ.pagina > c.pagina ? succ.pagina - c.pagina : 0;
-            c.ore = pp ? Math.max(0.5, Math.min(6, Math.round(pp / 8 * 2) / 2)) : 1.5;
-        });
-        return foglie;
-    }
-    function distribuisci(cap, inizio, esame, oreGiorno, maxArg = 4) {
-        const avvisi = [];
-        const g0 = daYmd(inizio), gE = daYmd(esame);
-        const giorni = Math.round((gE.getTime() - g0.getTime()) / 864e5);
-        if (giorni < 1)
-            return { capitoli: cap, avvisi: ['La data dell\'esame deve essere dopo oggi.'] };
-        const ripasso = giorni >= 7 ? Math.max(1, Math.floor(giorni * 0.15)) : 0, utili = Math.max(1, giorni - ripasso);
-        const tot = cap.reduce((s, c) => s + c.ore, 0), capienza = utili * oreGiorno;
-        const fatt = tot > capienza ? capienza / tot : 1;
-        if (fatt < 1)
-            avvisi.push('Il programma (' + Math.round(tot) + ' h) supera il tempo disponibile (' + Math.round(capienza) + ' h): ritmo compresso, valuta più ore al giorno.');
-        let g = 0, usate = 0, n = 0;
-        for (const c of cap) {
-            const o = c.ore * fatt;
-            if (n && (usate + o > oreGiorno + 1e-9 || n >= maxArg) && g < utili - 1) {
-                g++;
-                usate = 0;
-                n = 0;
-            }
-            c.data = ymd(piuGiorni(g0, g));
-            usate += o;
-            n++;
-            if (usate >= oreGiorno - 1e-9 && g < utili - 1) {
-                g++;
-                usate = 0;
-                n = 0;
-            }
-        }
-        if (ripasso)
-            avvisi.push('Ultimi ' + ripasso + (ripasso === 1 ? ' giorno lasciato' : ' giorni lasciati') + ' al ripasso.');
-        return { capitoli: cap, avvisi };
-    }
-    function creaPiano(o) {
-        const cap = estraiCapitoli(o.testo);
-        if (!cap.length)
-            throw new Error('Non trovo capitoli nell\'indice: una riga per capitolo, es. «1.2 Titolo .... 34».');
-        const d = distribuisci(cap, o.inizio || ymd(new Date()), o.esame, Math.max(0.5, o.oreGiorno || 2));
-        const nome = o.nome.trim() || 'Nuova materia';
-        const esiste = Studio.pkStep().find(p => p.proprio && p.titolo.trim().toLowerCase() === nome.toLowerCase() && p.materie.length === 1);
-        const codice = esiste ? esiste.materie[0].m : nuovoCodice(nome);
-        const arch = o.archetipo || indovinaArchetipo(nome) || 'scienze_sperimentali';
-        Stato.salva({ id: 'mat-' + codice, type: 'materia', updatedAt: 0, codice, nome, colore: coloreMateria(codice), archetipo: arch }, true);
-        const mat = { m: codice, nome, libro: '', sottostep: d.capitoli.map((c, i) => {
-                const n = '1.' + (i + 1);
-                return { k: codice + n, n, titolo: c.titolo, posizione: c.pagina != null ? 'p. ' + c.pagina : '', data: c.data, microstep: [{ n: n + '.1', schede: [] }] };
-            }) };
-        const pk = { tipo: 'step', id: esiste ? esiste.id : 'corso-' + uid().slice(0, 8), step: esiste ? esiste.step : 1000 + Studio.pkStep().filter(p => p.proprio).length, titolo: nome, aggiornato: ymd(new Date()), proprio: true,
-            descrizione: 'Piano creato dall\'indice del libro (' + d.capitoli.length + ' argomenti, esame il ' + o.esame + ').', risorse: { libri: {}, quiz: {} }, materie: [mat] };
-        pk.imc = { archetipo: arch };
-        salvaPacchetto(pk);
-        const esameVecchio = Stato.tutti('esame').find(e => e.nome === 'Esame di ' + nome);
-        if (esameVecchio) {
-            esameVecchio.data = o.esame;
-            Stato.salva(esameVecchio);
-        }
-        else
-            Stato.salva({ id: 'esame-' + uid().slice(0, 8), type: 'esame', updatedAt: 0, nome: 'Esame di ' + nome, data: o.esame });
-        return { pk, capitoli: d.capitoli, avvisi: d.avvisi };
-    }
     let wizardAperto = false;
     const CHIAVE_ONBOARDING_SALTATO = 'imc-onboarding-saltato';
     const onboardingSaltato = () => { try {
@@ -7146,7 +7073,7 @@ const Dominio = (() => {
     }
     return { ruolo, profilo, impostaModalita, ritenzioneProfilo, indovinaArchetipo, archetipoMateria, impostaArchetipo, catenaPreferita, promptTutor, senzaAI,
         normalizzaDomanda, valida, importa, esporta, universale, domandeDi, haDomande, importaDaFile, scaricaPacchetto,
-        estraiCapitoli, distribuisci, creaPiano, serveBenvenuto, benvenuto, sezione, NOMI_MODALITA };
+        serveBenvenuto, benvenuto, sezione, NOMI_MODALITA };
 })();
 
 function sogliaErrori() { const v = imp().sogliaErrori; return typeof v === 'number' ? v : 70; }
@@ -12911,7 +12838,7 @@ const PianiAI = (() => {
         return {
             oggi: ymd(new Date()), adesso: new Date().toTimeString().slice(0, 5),
             occupato: (da, a) => GCal.occupatoPrimary(da, a),
-            minutiAltriPiani, statq: statqConMateria, leggiFonte: id => Biblioteca.leggiFonte(id),
+            minutiAltriPiani, statq: statqConMateria, leggiFonte: id => Biblioteca.leggiFonte(id, false, undefined, undefined, o.materia),
             ia: o.usaAI && !Dominio.senzaAI() ? (m, x) => IA.testo(m, 'genera', { maxOut: x.maxOut, archetipo: x.archetipo }).then(r => r.testo) : undefined,
             testoIndice: o.testoIndice, unita: o.unita, pid: o.pid, titolo: o.titolo,
             ritenzione: min => Ripassi.ritenzione(ymd(new Date()), min), intervallo: Ripassi.intervallo,
@@ -12951,10 +12878,20 @@ const PianiAI = (() => {
         const obiettivo = selettore([['1', '1 · Comprensione'], ['2', '2 · Elaborazione'], ['3', '3 · Applicazione'], ['4', '4 · Transfer']], '4');
         const giorni = [1, 2, 3, 4, 5, 6, 0].map(g => { const c = h('input', { type: 'checkbox', checked: g !== 0 }); c._g = g; return c; });
         const oraDa = h('input', { type: 'time', value: '15:00' }), oraA = h('input', { type: 'time', value: '19:00' });
-        const oreMax = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: '3', inputMode: 'decimal' });
+        const oreMax = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: '3', inputMode: 'decimal', 'aria-label': 'Ore al giorno', oninput: () => {
+                const o = parseFloat(oreMax.value) || 3, l = Pianificatore.MATRICE_LIVELLI.find(c => o <= c.oreRealiMax);
+                intensita.value = String(l ? l.livello : 3);
+                avvisiBio();
+            } });
         const primary = h('input', { type: 'checkbox', checked: !!imp().gcalLeggiPrimary });
         const indice = h('textarea', { rows: 6, placeholder: 'Indice del libro (una riga per capitolo):\n1 Introduzione ..... 1\n2 La cellula ..... 15' });
-        const fonti = h('input', { type: 'text', placeholder: 'PDF dalla Biblioteca, o id/link Drive separati da virgola' });
+        const fonti = h('input', { type: 'hidden', placeholder: 'PDF dalla Biblioteca, o id/link Drive separati da virgola', oninput: () => {
+                const ids = fonti.value.split(/[,\s]+/).filter(Boolean), dei = Stato.tutti('libro').filter(l => !l.deleted && l.pdf.some(p => ids.includes(p.id)));
+                if (libro && dei.length === 1 && libri.some(l => l.id === dei[0].id))
+                    libro.value = dei[0].id;
+                esito.textContent = ids.length ? 'Fonti del piano: ' + (dei.map(l => l.nome).join(', ') || ids.length + ' PDF') + '.' : '';
+            } });
+        const scegliLibri = h('button.btn.neutro', { type: 'button', 'aria-label': 'Apri la Biblioteca per scegliere o aggiungere libri', onclick: async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); Biblioteca.apri(fonti, materia.value); } }, '📚');
         const usaLibro = (id) => {
             const l = libri.find(x => x.id === id);
             fonti.value = indice.value = '';
@@ -12973,7 +12910,7 @@ const PianiAI = (() => {
             usaLibro(l0.id);
         const profondita = selettore([['', 'Tutte le voci (più fini)'], ['1', 'Solo capitoli'], ['2', 'Capitoli e paragrafi'], ['3', 'Fino ai sottoparagrafi']], '');
         profondita.setAttribute('aria-label', 'Profondità dell’indice');
-        const programma = h('textarea', { rows: 4, 'aria-label': 'Programma d’esame o syllabus', placeholder: 'Programma d’esame o syllabus (facoltativo)' });
+        const programma = h('textarea', { rows: 2, 'aria-label': 'Programma d’esame o syllabus', placeholder: 'Programma d’esame o syllabus (facoltativo): incollalo qui' });
         const senza = Dominio.senzaAI();
         const usaAI = h('input', { type: 'checkbox', checked: !senza, disabled: senza });
         const esito = h('div.tenue.piccolo');
@@ -13093,7 +13030,7 @@ const PianiAI = (() => {
                 await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
                 if (v.programma)
                     await caricaChunk('piano-programma.js', () => typeof ProgrammaPiano !== 'undefined');
-                const r = await Pianificatore.creaPiano(v, dipendenze({ usaAI: usaAI.checked, testoIndice: indice.value, titolo: '🧠 ' + nomeMateria(v.materiaCodice) + ' entro ' + v.dataTarget }));
+                const r = await Pianificatore.creaPiano(v, dipendenze({ usaAI: usaAI.checked, testoIndice: indice.value, materia: nomeMateria(v.materiaCodice), titolo: '🧠 ' + nomeMateria(v.materiaCodice) + ' entro ' + v.dataTarget }));
                 if (!r.piano) {
                     if (r.fatt.stato === 'critico')
                         mostraRimedi(r.fatt);
@@ -13121,8 +13058,9 @@ const PianiAI = (() => {
                 salvaPiano(r.piano);
                 void adatta(A => A.annuncia(r));
                 sh.chiudi();
-                if (typeof disegna === 'function')
-                    disegna();
+                UI.studioVista = 'piano';
+                UI.studioPiano = r.piano.id;
+                vai('studio');
             }
             catch (e) {
                 esito.textContent = 'Errore: ' + (e && e.message || e);
@@ -13133,7 +13071,7 @@ const PianiAI = (() => {
         };
         const stima = h('div.tenue.piccolo', null, senza ? 'Modalità 100% senza AI: mappa dall\'indice locale, 0 token.' : 'Con l\'AI: ~3.200 tok per blocco · 1–3 chiamate (catena genera). L\'indice resta la mappa; se l\'AI fallisce: indice locale, 0 token.');
         const sh = foglio({ titolo: '✨ Crea Piano Intelligente', etichettaSalva: 'Crea',
-            corpo: h('div.modulo', null, h('div.gruppo', null, libro ? riga('Libro', libro) : null, riga('Materia', materia.el), riga('Data obiettivo', data), riga('Ore max/giorno', oreMax), riga('Intensità', intensita), boxAvvisi), h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'), h('div.gruppo', null, riga('Partenza', partenza), riga('Obiettivo', obiettivo)), h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[c._g])))), riga('Dalle', oraDa), riga('Alle', oraA), riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))), h('div.gruppo', null, h('div.tenue.piccolo', null, 'Questionario facoltativo: affina intensità e pesi.'), ...campiBio.map(x => riga(x.d.testo, x.s))), h('div.gruppo', null, calibra, boxB), indice, riga('Unità dall’indice', profondita), programma, h('div.bottoni', null, fonti, h('button.btn.neutro', { type: 'button', onclick: async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); Biblioteca.apri(fonti, materia.value); } }, '📚 Biblioteca')), h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima), esito, h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo 3 rimedi e non spendo token.')),
+            corpo: h('div.modulo', null, h('div.gruppo.pai-base', null, libro ? riga('Libro', h('span', { style: { display: 'flex', gap: '6px' } }, libro, scegliLibri)) : h('div', null, indice, h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => scegliLibri.click() }, '📚 Aggiungi un libro'))), programma, riga('Materia', materia.el), riga('Data esame', data), riga('Ore al giorno', oreMax), riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[c._g])))), boxAvvisi), h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'), h('div.gruppo', null, riga('Intensità', intensita), riga('Partenza', partenza), riga('Obiettivo', obiettivo)), h('div.gruppo', null, riga('Dalle', oraDa), riga('Alle', oraA), riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))), h('div.gruppo', null, h('div.tenue.piccolo', null, 'Questionario facoltativo: affina intensità e pesi.'), ...campiBio.map(x => riga(x.d.testo, x.s))), h('div.gruppo', null, calibra, boxB), libro ? indice : null, fonti, riga('Unità dall’indice', profondita), h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima), esito, h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo 3 rimedi e non spendo token.')),
             salva: () => { crea(sh); return false; } });
         if (dalLibro && !l0) {
             const av = indice.closest('details');
@@ -13388,7 +13326,7 @@ const Pianificatore = (() => {
                 continue;
             const m = /^(\d+)-(\d+)$/.exec(p[2]), a = m ? +m[1] : 1, b = m ? Math.max(+m[1], +m[2]) : a;
             const uid = 'U' + (out.length + 1), app = applicazioniDaTitolo(p[3], m ? b - a + 1 : undefined);
-            out.push({ uid, titolo: p[3].slice(0, 60), prereq: out.length ? [out[out.length - 1].uid] : [], densita: 3,
+            out.push({ uid, titolo: p[3].slice(0, 120), prereq: out.length ? [out[out.length - 1].uid] : [], densita: 3,
                 minutiBase: clamp((b - a + 1) * 8, 30, 240), fileId: p[0], nomeFile: p[1], pagine: m ? [a, b] : undefined, concettiChiave: [], ...(app ? { applicazioni: app } : {}),
                 ...(p[4] ? { num: p[4] } : {}), ...(p[5] ? { sezione: p[5] } : {}) });
         }
@@ -16453,6 +16391,7 @@ function formaMateria(code) { if (FORME_BASE[code])
     x = (x * 31 + ch.charCodeAt(0)) >>> 0; return FORME[x % FORME.length]; }
 const formaChiave = (k) => materiaDi(k) ? formaMateria(materiaDi(k)) : '';
 function segnoMateria(k) { const f = formaChiave(k); return f ? h('span.forma-mat', { style: { color: coloreChiave(k) }, 'aria-hidden': 'true' }, f) : null; }
+const pagTesto = (a, b) => b === undefined || String(a) === String(b) ? (/[–,-]/.test(String(a)) ? 'pp. ' : 'p. ') + a : 'pp. ' + a + '–' + b;
 const Studio = (() => {
     function migraMaterieBase() {
         const email = String(Drive.stato.email || '').trim().toLowerCase();
@@ -16932,7 +16871,7 @@ function apriScheda(pk, m, micro, s, ripasso = false) {
     const apribili = pk.risorse.libri[m] ? blocchi.filter(b => /^\d/.test(b)) : [];
     const f = foglio({
         titolo: (ripasso ? '🧠 Ripasso · ' : '') + micro + ' · scheda ' + s.k + '/' + s.n,
-        corpo: h('div.modulo', null, h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, s.titolo), h('div.chips', { style: { marginTop: '8px' } }, h('span.etichetta.' + (s.tipo === 'P' ? 'prior' : 'raff'), null, s.tipo === 'P' ? 'PRIORITARIA' : 'RAFFINAMENTO'), s.problemi ? h('span.etichetta', null, 'Problemi da risolvere') : null)), h('div.bottoni', null, h('button.btn', { onclick: () => { salva(); f.chiudi(); conFontiStudio(() => FontiStudioUI.apri(pk, m, micro, s)); } }, 'Inizia a studiare'), h('button.btn', { onclick: () => { salva(); f.chiudi(); apriQuiz(pk, m, micro, s); } }, pk.proprio ? (s.file ? 'Apri il file' : 'Nessun file') : 'Apri il quiz'), pk.proprio && !Dominio.haDomande(s.id) ? null : h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); QuizApp.apri(pk, m, micro, s); } }, '🧩 Quiz nell\'app'), Generatori.per(m, micro).length ? h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); QuizApp.apri(pk, m, micro, s, () => Generatori.serie(m, micro)); } }, '🎲 Esercizi nuovi') : null, pk.proprio || Dominio.senzaAI() ? null : h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); AIGen.avvia(pk, m, micro, s); } }, '🤖 Domande AI'), h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); Timer.avvia({ m, k: m + micro.split('.').slice(0, 2).join('.'), schedaId: s.id, titolo: s.titolo }); } }, '▶ Timer')), pk.proprio ? h('button.btn-testo', { onclick: () => { f.chiudi(); editorSchedaPropria(pk, mat0(pk, m), mat0(pk, m).sottostep.find(ss => ss.microstep.some(mm => mm.schede.some(x => x.id === s.id))), s); } }, 'Modifica scheda') : null, h('div.gruppo', null, riga('Fatta', fatta), riga('Data', data), riga('Punteggio %', punti), riga('Da rifare', rifare)), ripasso ? h('div.tenue.piccolo', null, 'Rifai il quiz senza guardare gli appunti, poi scrivi il nuovo punteggio: l\'app calcola il prossimo ripasso.') : h('div.tenue.piccolo', null, 'Con un punteggio sotto il ' + sogliaErrori() + '% la scheda va da sola in Studio → Errori.'), h('div.gruppo', null, h('div.gruppo-titolo', null, 'Nota errori'), nota), h('div.gruppo', null, h('div.gruppo-titolo', null, blocchi.length ? 'Libro (' + L.nome + ') — pp. ' + blocchi.join(', ') : 'Nessuna pagina del libro'), h('div.chips', { style: { margin: '4px 0 10px' } }, apribili.map(b => {
+        corpo: h('div.modulo', null, h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, s.titolo), h('div.chips', { style: { marginTop: '8px' } }, h('span.etichetta.' + (s.tipo === 'P' ? 'prior' : 'raff'), null, s.tipo === 'P' ? 'PRIORITARIA' : 'RAFFINAMENTO'), s.problemi ? h('span.etichetta', null, 'Problemi da risolvere') : null)), h('div.bottoni', null, h('button.btn', { onclick: () => { salva(); f.chiudi(); conFontiStudio(() => FontiStudioUI.apri(pk, m, micro, s)); } }, 'Inizia a studiare'), h('button.btn', { onclick: () => { salva(); f.chiudi(); apriQuiz(pk, m, micro, s); } }, pk.proprio ? (s.file ? 'Apri il file' : 'Nessun file') : 'Apri il quiz'), pk.proprio && !Dominio.haDomande(s.id) ? null : h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); QuizApp.apri(pk, m, micro, s); } }, '🧩 Quiz nell\'app'), Generatori.per(m, micro).length ? h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); QuizApp.apri(pk, m, micro, s, () => Generatori.serie(m, micro)); } }, '🎲 Esercizi nuovi') : null, pk.proprio || Dominio.senzaAI() ? null : h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); AIGen.avvia(pk, m, micro, s); } }, '🤖 Domande AI'), h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); Timer.avvia({ m, k: m + micro.split('.').slice(0, 2).join('.'), schedaId: s.id, titolo: s.titolo }); } }, '▶ Timer')), pk.proprio ? h('button.btn-testo', { onclick: () => { f.chiudi(); editorSchedaPropria(pk, mat0(pk, m), mat0(pk, m).sottostep.find(ss => ss.microstep.some(mm => mm.schede.some(x => x.id === s.id))), s); } }, 'Modifica scheda') : null, h('div.gruppo', null, riga('Fatta', fatta), riga('Data', data), riga('Punteggio %', punti), riga('Da rifare', rifare)), ripasso ? h('div.tenue.piccolo', null, 'Rifai il quiz senza guardare gli appunti, poi scrivi il nuovo punteggio: l\'app calcola il prossimo ripasso.') : h('div.tenue.piccolo', null, 'Con un punteggio sotto il ' + sogliaErrori() + '% la scheda va da sola in Studio → Errori.'), h('div.gruppo', null, h('div.gruppo-titolo', null, 'Nota errori'), nota), h('div.gruppo', null, h('div.gruppo-titolo', null, blocchi.length ? 'Libro (' + L.nome + ') — ' + pagTesto(blocchi.join(', ')) : 'Nessuna pagina del libro'), h('div.chips', { style: { margin: '4px 0 10px' } }, apribili.map(b => {
             const pag = parseInt(b, 10);
             return h('button.chip', { onclick: async () => {
                     if (serveGoogle())
@@ -17005,7 +16944,7 @@ function testoAvanzamento0(k, p) {
     if (p.origine === 'ai_neuro') {
         const v = p.giorni.reduce((r, g) => r || g.voci.find(x => x.k === k), undefined);
         if (v)
-            return [v.ora ? v.ora + (v.min ? '–' + hm2(v.ora, v.min) : '') : '', v.min ? v.min + ' min' : '', v.sorgenteRef && v.sorgenteRef.pagine.length ? (v.sorgenteRef.nomeFile || 'fonte') + ' pp. ' + v.sorgenteRef.pagine.join('–') : '', v.isRipassoFSRS ? 'ancoraggio FSRS' : ''].filter(Boolean).join(' · ');
+            return [v.ora ? v.ora + (v.min ? '–' + hm2(v.ora, v.min) : '') : '', v.min ? v.min + ' min' : '', v.sorgenteRef && v.sorgenteRef.pagine.length ? (v.sorgenteRef.nomeFile || 'fonte') + ' ' + pagTesto(v.sorgenteRef.pagine[0], v.sorgenteRef.pagine[v.sorgenteRef.pagine.length - 1]) : '', v.isRipassoFSRS ? 'ancoraggio FSRS' : ''].filter(Boolean).join(' · ');
     }
     const t = Studio.trovaSotto(k);
     if (!t)
@@ -17095,7 +17034,7 @@ function primiPassi() {
 }
 function vistaSottostep(pk, mat, sub) {
     const sch = Studio.schedeDi(sub), n = Studio.numeri(sch), col = coloreMateria(mat.m);
-    const blocco = (eti, cls, k, f, pag) => h('div.blocco.' + cls, null, h('strong', null, eti), h('span', null, f + '/' + k + ' schede · ' + pag.size + ' pag.'), h('span.tenue.piccolo', null, pag.size ? (mat.libro ? mat.libro + ': ' : '') + 'pp. ' + Studio.intervalli(pag) : '—'));
+    const blocco = (eti, cls, k, f, pag) => h('div.blocco.' + cls, null, h('strong', null, eti), h('span', null, f + '/' + k + ' schede · ' + pag.size + ' pag.'), h('span.tenue.piccolo', null, pag.size ? (mat.libro ? mat.libro + ': ' : '') + pagTesto(Studio.intervalli(pag)) : '—'));
     return h('div.pagina', null, h('button.btn-testo.indietro', { onclick: () => { UI.studioSub = null; disegna(); } }, '‹ ' + pk.titolo), h('section.card', null, h('h2.sub-titolo', { style: { color: col } }, mat.nome + ' ' + sub.n, chipRicordo(sub.k)), h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, sub.titolo), h('div.tenue.piccolo', null, sub.posizione), sub.ripasso ? h('div.tenue.piccolo', null, 'Ripasso: ' + sub.ripasso) : null, barra(n.Pf, n.P, col), h('div.blocchi', null, blocco('PRIORITARIE', 'prior', n.P, n.Pf, n.pagP), blocco('RAFFINAMENTO', 'raff', n.R, n.Rf, n.pagR), blocco('TOTALE', 'tot', n.P + n.R, n.Pf + n.Rf, n.pagT)), h('div.tenue.piccolo', null, 'Pagine lette: ' + n.pagLette.size + ' di ' + n.pagT.size), rigaFreddo(sub.k), rigaCarte(sub.k), rigaAppunti(sub.k)), h('div.bottoni', null, h('button.btn', { onclick: () => Timer.avvia({ m: mat.m, k: sub.k, titolo: mat.nome + ' ' + sub.n + ' · ' + sub.titolo }) }, '▶ Avvia timer di studio'), pk.proprio ? h('button.btn.neutro', { onclick: () => editorSottostep(pk, mat, sub) }, 'Modifica') : null), pk.proprio ? h('button.btn.neutro', { onclick: () => editorSchedaPropria(pk, mat, sub) }, '+ Aggiungi scheda') : null, !pk.risorse.libri[mat.m] ? null : (h('button.btn.neutro', { onclick: async (e) => {
             if (serveGoogle())
                 return;
@@ -17123,7 +17062,7 @@ function vistaSottostep(pk, mat, sub) {
         const mn = Studio.numeri(mi.schede);
         return h('section.card', null, h('h2.card-titolo.riga-tra', null, h('span', null, 'Microstep ' + mi.n), h('span.tenue.piccolo', null, (mn.Pf + mn.Rf) + '/' + mi.schede.length + ' · ' + mn.pagT.size + ' pag.')), barra(mn.Pf + mn.Rf, mi.schede.length, col), lista.map(s => {
             const p = Studio.prog(s.id), ok = !!(p && p.fatta);
-            return h('div.voce-lista.task' + (ok ? '.fatto' : ''), null, h('button.spunta' + (ok ? '.on' : ''), { 'aria-label': ok ? 'Segna da fare' : 'Segna fatta', style: { '--c': col }, onclick: () => Studio.segna(s.id, { fatta: !ok }) }, ok ? '✓' : ''), h('button.voce-corpo', { onclick: () => apriScheda(pk, mat.m, mi.n, s) }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, s.titolo, h('span.tenue', null, ' (' + s.k + '/' + s.n + ')')), h('span.voce-sotto', null, h('span.etichetta.' + (s.tipo === 'P' ? 'prior' : 'raff'), null, s.tipo === 'P' ? 'PRIOR.' : 'RAFF.'), s.problemi ? ' problemi ·' : '', ' pp. ' + Studio.intervalli(Studio.pagineSet(s.pagine)), p && p.punteggio != null ? ' · ' + p.punteggio + '%' : '', p && p.nota ? ' · 📝' : '')));
+            return h('div.voce-lista.task' + (ok ? '.fatto' : ''), null, h('button.spunta' + (ok ? '.on' : ''), { 'aria-label': ok ? 'Segna da fare' : 'Segna fatta', style: { '--c': col }, onclick: () => Studio.segna(s.id, { fatta: !ok }) }, ok ? '✓' : ''), h('button.voce-corpo', { onclick: () => apriScheda(pk, mat.m, mi.n, s) }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, s.titolo, h('span.tenue', null, ' (' + s.k + '/' + s.n + ')')), h('span.voce-sotto', null, h('span.etichetta.' + (s.tipo === 'P' ? 'prior' : 'raff'), null, s.tipo === 'P' ? 'PRIOR.' : 'RAFF.'), s.problemi ? ' problemi ·' : '', ' ' + pagTesto(Studio.intervalli(Studio.pagineSet(s.pagine))), p && p.punteggio != null ? ' · ' + p.punteggio + '%' : '', p && p.nota ? ' · 📝' : '')));
         }));
     }));
 }
@@ -18442,7 +18381,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.71.0';
+const VERSIONE = '0.72.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
