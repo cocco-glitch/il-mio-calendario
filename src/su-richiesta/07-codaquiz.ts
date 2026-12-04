@@ -6,7 +6,7 @@
 
 type StatoLavoroQuiz = 'in_coda' | 'in_esecuzione' | 'in_pausa' | 'completato' | 'annullato';
 type StatoQualitaDomandaQuiz = 'da_correggere' | 'da_rivedere';
-type TipoSorgenteLavoroQuiz = 'testo' | 'pdf' | 'libro_pdf';
+type TipoSorgenteLavoroQuiz = 'testo' | 'pdf' | 'libro_pdf' | 'qcreato';
 interface SorgenteLavoroQuiz { tipo: TipoSorgenteLavoroQuiz; id: string; versione: string; }
 interface PaginaSorgenteQuiz { n: number; testo: string; fileId?: string; fileNome?: string; paginaFile?: number; }
 interface FonteLibroQuiz {
@@ -80,7 +80,7 @@ const CodaQuiz = (() => {
     return a;
   }
   function sorgentePulita(s: SorgenteLavoroQuiz): SorgenteLavoroQuiz {
-    if (!s || !['testo', 'pdf', 'libro_pdf'].includes(s.tipo) || !String(s.id || '').trim() || !String(s.versione || '').trim()) throw new Error('sorgente della coda non valida');
+    if (!s || !['testo', 'pdf', 'libro_pdf', 'qcreato'].includes(s.tipo) || !String(s.id || '').trim() || !String(s.versione || '').trim()) throw new Error('sorgente della coda non valida');
     return { tipo: s.tipo, id: String(s.id).trim(), versione: String(s.versione).trim() };
   }
   function idDeterministico(account: string, sorgente: SorgenteLavoroQuiz, specifica: Record<string, unknown>): string {
@@ -195,7 +195,8 @@ const CodaQuiz = (() => {
     });
   }
   const pausa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'in_pausa', ora));
-  const riprendi = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'in_coda', ora));
+  /** subito: ripresa chiesta a mano da Crea quiz, senza l'attesa lasciata dall'errore precedente. */
+  const riprendi = (account: string, id: string, ora = Date.now(), subito = false) => aggiorna(account, id, l => subito ? { ...cambia(l, 'in_coda', ora), prossimoTentativoIl: null } : cambia(l, 'in_coda', ora));
   const annulla = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => TERMINALI.has(l.stato) ? { ...l } : cambia(l, 'annullato', ora));
   const completa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'completato', ora));
   const segnaRichiesta = (account: string,id: string) => aggiorna(account,id,l => l.stato==='in_esecuzione' ? { ...l, richiestaInCorso: true } : { ...l });
@@ -230,6 +231,10 @@ const CodaQuiz = (() => {
   }
   const salvaBatchQualita = (account: string, id: string, cp: CheckpointLavoroQuiz, esiti: EsitoValidazioneDomandaQuiz[], totale: number, ora = Date.now()) => salvaQualita(account, id, cp, esiti, totale, false, ora);
   const salvaCorrezioni = (account: string, id: string, cp: CheckpointLavoroQuiz, esiti: EsitoValidazioneDomandaQuiz[], totale: number, ora = Date.now()) => salvaQualita(account, id, cp, esiti, totale, true, ora);
+  /** 04/12 motore unico B2: passo di un lavoro «Crea quiz» (le domande vivono nel quiz, la coda tiene stato, lease e ripresa). */
+  const passoEsterno = (account: string, id: string, fine: boolean, ora = Date.now()) => aggiorna(account, id, l => l.stato !== 'in_esecuzione' ? { ...l }
+    : ({ ...cambia(l, fine ? 'completato' : 'in_coda', ora), richiestaInCorso: false, tentativi: 0, prossimoTentativoIl: null, ultimoErrore: null,
+      checkpoint: [...(l.checkpoint || []), { id: 'lotto-' + ((l.checkpoint || []).length + 1), da: 0, richieste: 0, ottenute: 0, provider: '', modello: '', salvatoIl: ora }] }));
   const segnaInnesto = (account: string, id: string, innestoId: string, ora = Date.now()) => aggiorna(account, id, l => ({ ...l, innestoId, aggiornatoIl: ora }));
   /** Rigenerazione esplicita di una sola domanda: archivia il fallimento e riapre un solo posto nel totale. */
   function rigeneraDomanda(account: string, id: string, domandaId: string, ora = Date.now()): Promise<LavoroQuiz> {
@@ -326,7 +331,8 @@ const CodaQuiz = (() => {
         const lease = lr.result as LeaseCodaQuiz | undefined; if (lease && lease.scadeIl > ora) return; if (lease) sl.delete(acc);
         tuttiDaStore(sj, xs => {
           for (const l of xs) if (l.account === acc && l.stato === 'in_esecuzione') {
-            const incerta = l.richiestaInCorso;
+            // un lotto di Crea quiz rifatto non duplica nulla (il quiz si salva solo a lotto finito): riparte da solo
+            const incerta = l.richiestaInCorso && l.sorgente.tipo !== 'qcreato';
             const ultimoErrore = incerta ? 'Esito incerto dopo l’invio. Riprendi soltanto se vuoi inviare una nuova richiesta.' : l.ultimoErrore || 'esecuzione interrotta: ripresa automatica';
             sj.put({ ...cambia(l, incerta ? 'in_pausa' : 'in_coda', ora), ultimoErrore }); n++;
           }
@@ -350,6 +356,6 @@ const CodaQuiz = (() => {
     riattiva();
   }
 
-  return { NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaBatchQualita, salvaCorrezioni, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
+  return { NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaBatchQualita, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
     acquisisciLease, rinnovaLease, rilasciaLease, prossimo, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();

@@ -283,6 +283,7 @@ async function avvia(): Promise<void> {
   setTimeout(() => { try { Appunti.migraNoteGiorno(); } catch (e) { console.warn('Appunti: migrazione note del giorno rimandata', e); } }, 1200);   // v0.60 (N1)
   setTimeout(() => { Allegati.migra().catch(e => console.warn('Allegati: migrazione rimandata', e)); }, 1500);   // v0.57 (A14)
   avvisoNovita();
+  setTimeout(() => { CreaQuiz.riprendiInterrotte().catch(e => console.warn('Quiz: ripresa rimandata', e)); }, 2500);   // 04/12 motore unico B2
   Drive.precarica();
   Timer.parti();
   Studio.caricaDalSito().then(() => Cattura.riprendiConsolidamenti()).catch(e => console.warn('Recupero quiz rimandato', e));

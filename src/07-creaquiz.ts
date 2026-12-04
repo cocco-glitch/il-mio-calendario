@@ -667,6 +667,57 @@ const CreaQuiz = (() => {
 
   }
   const lavori = new Set<string>();
+  /** Un lotto (≤ 6 domande) del quiz in generazione: lo esegue la coda persistente (CodaQuizRunner, lavoro «qcreato»). */
+  async function lotto(r: QCreato, passo: (t: string) => void): Promise<QCreato> {
+    const o = r.ripresa!, tutte = r.domande;
+    // 04/12: contano solo le pronte; le sospese restano in coda e il lotto successivo le rimpiazza
+    const scheda = o.pianoSchede?.findIndex((s, i) => tutte.filter(d => d.schedaQuiz === i).length < s.multiple + s.completamenti);
+    const target = scheda === undefined ? undefined : o.pianoSchede?.[scheda];
+    const presenti = target ? tutte.filter(d => d.schedaQuiz === scheda) : tutte;
+    const nMcq = Math.min(6, Math.max(0, (target?.multiple ?? o.nMcq) - presenti.filter(d => d.t === 'mcq').length));
+    const nFill = Math.min(6 - nMcq, Math.max(0, (target?.completamenti ?? o.nFill) - presenti.filter(d => d.t === 'fill').length));
+    return crea({ ...o, scheda, nMcq, nFill }, passo, { quiz: r, lotto: true });
+  }
+  const dorme = (ms: number) => new Promise(ok => setTimeout(ok, ms));
+  const TRANSITORIO = /429|limite|quota|pausa|rete|network|fetch|timeout|tempo|5\d\d/i;
+  /** 04/12 motore unico B2: la generazione passa dalla coda persistente: lease tra schede, ripresa dopo un limite e alla riapertura. */
+  async function generaInCoda(o: RichiestaQuiz, r: QCreato, stato: HTMLElement): Promise<QCreato> {
+    await caricaStrumentiQuiz();
+    const acc = CodaQuiz.accountAttuale(), src = { tipo: 'qcreato' as const, id: r.id, versione: 'v1' }, spec = { quantita: o.nMcq + o.nFill }, tot = o.nMcq + o.nFill;
+    let l = await CodaQuiz.aggiungi(acc, src, spec);
+    if (l.stato === 'completato' || l.stato === 'annullato') { await CodaQuiz.elimina(acc, l.id); l = await CodaQuiz.aggiungi(acc, src, spec); }
+    if (l.stato === 'in_pausa') l = await CodaQuiz.riprendi(acc, l.id, Date.now(), true);
+    const maxLotti = Math.ceil(tot / 6) + 3;
+    for (let lotti = 1; ; lotti++) {
+      const x = Stato.prendi<QCreato>(r.id) || r;
+      if (lotti > maxLotti && x.ripresa) { const y = { ...x }; delete y.ripresa; await Stato.salva(y); }
+      const fatti = x.domande.length;
+      const e = await CodaQuizRunner.avanza(acc, undefined, { soloLavori: [l.id], passo: t => { stato.textContent = fatti + '/' + tot + ' · ' + t; } });
+      if (e.esito === 'completato') break;
+      if (e.esito === 'checkpoint') continue;
+      if (e.esito === 'occupato') { stato.textContent = 'Un’altra scheda sta generando questo quiz…'; await dorme(5000); continue; }
+      if (e.esito === 'pausa_incerta') throw new Error(e.errore || 'Esito incerto: riprendi dal quiz.');
+      const ll = e.lavoro || (await CodaQuiz.lista(acc)).find(y => y.id === l.id);
+      if (!ll || ll.stato === 'completato') break;
+      if (ll.stato === 'in_pausa' || ll.stato === 'annullato') throw new Error(ll.ultimoErrore || 'Generazione in pausa.');
+      if (ll.stato === 'in_esecuzione') { stato.textContent = 'Riprendo la generazione interrotta…'; await dorme(5000); await CodaQuiz.recuperaInterrotti(acc); lotti--; continue; }   // app chiusa a metà: si aspetta il lease
+      if (e.esito === 'rimandato' && !TRANSITORIO.test(e.errore || '')) { await CodaQuiz.pausa(acc, l.id); throw new Error(e.errore || 'Generazione interrotta.'); }
+      const attesa = Math.max(1000, (ll.prossimoTentativoIl || 0) - Date.now());
+      stato.textContent = (e.esito === 'rimandato' ? 'Limite del provider' : 'In attesa') + ': riprendo da solo alle ' + new Date(Date.now() + attesa).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+      lotti--; await dorme(attesa);
+    }
+    return Stato.prendi<QCreato>(r.id) || r;
+  }
+  /** All'apertura dell'app riprende da solo i quiz la cui generazione era in coda (non quelli fermati da un errore). */
+  async function riprendiInterrotte(): Promise<void> {
+    const aperti = tutti().filter(r => r.ripresa && !lavori.has(r.id));
+    if (!aperti.length || !(Object.values(IA.snapshotQuote().provider) as any[]).some(x => x.stato !== 'senza_chiave')) return;
+    await caricaStrumentiQuiz();
+    const acc = CodaQuiz.accountAttuale();
+    await CodaQuiz.recuperaInterrotti(acc);
+    const vivi = new Set((await CodaQuiz.lista(acc)).filter(l => l.sorgente.tipo === 'qcreato' && (l.stato === 'in_coda' || l.stato === 'in_esecuzione')).map(l => l.sorgente.id));
+    for (const r of aperti) if (vivi.has(r.id)) void avvia(r.ripresa!, r);
+  }
   async function avvia(o: RichiestaQuiz, bozza?: QCreato): Promise<void> {
     let r: QCreato = bozza || { id: 'qc-' + uid(), type: 'qcreato', updatedAt: 0, titolo: o.argomento, argomento: o.argomento, materia: o.materia,
       pianoSchede: o.pianoSchede, applicazioni: o.pianoSchede?.map(s => s.copertura), cosa: o.cosa, creato: new Date().toISOString(), minuti: o.minuti, pianoId: o.pianoId, voceId: o.voceId, ripresa: o, testoIncollato: o.testoIncollato,
@@ -678,20 +729,7 @@ const CreaQuiz = (() => {
     const stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), stato);
     document.body.appendChild(pill);
     try {
-      let lotti = 0;
-      const maxLotti = Math.ceil((o.nMcq + o.nFill) / 6) + 3;
-      while (r.ripresa) {
-        // 04/12: contano solo le pronte; le sospese restano in coda e il lotto successivo le rimpiazza
-        if (++lotti > maxLotti) { r = { ...r }; delete r.ripresa; await Stato.salva(r); break; }
-        const tutte = r.domande;
-        const scheda = o.pianoSchede?.findIndex((s, i) => tutte.filter(d => d.schedaQuiz === i).length < s.multiple + s.completamenti);
-        const target = scheda === undefined ? undefined : o.pianoSchede?.[scheda];
-        const presenti = target ? tutte.filter(d => d.schedaQuiz === scheda) : tutte;
-        const nMcq = Math.min(6, Math.max(0, (target?.multiple ?? o.nMcq) - presenti.filter(d => d.t === 'mcq').length));
-        const nFill = Math.min(6 - nMcq, Math.max(0, (target?.completamenti ?? o.nFill) - presenti.filter(d => d.t === 'fill').length));
-        const indice = tutte.length;
-        r = await crea({ ...o, scheda, nMcq, nFill }, t => { stato.textContent = indice + '/' + (o.nMcq + o.nFill) + ' · ' + t; }, { quiz: r, lotto: true });
-      }
+      r = await generaInCoda(o, r, stato);
       // in coda restano solo le sospese che mancano al numero richiesto (per scheda e tipo)
       const quante = new Map<string, number>(), serve = (x: DomB) => { const s = x.schedaQuiz === undefined ? undefined : o.pianoSchede?.[x.schedaQuiz];
         return x.t === 'mcq' ? s?.multiple ?? o.nMcq : s?.completamenti ?? o.nFill; };
@@ -876,5 +914,5 @@ const CreaQuiz = (() => {
     if (t) { qp(() => QuizPiano.perArgomento(t, materia)); return; }
     void chiedi('Su che argomento?', [{ testo: 'Avanti', valore: '' }], 'Es. «Membrane cellulari» o il titolo di un capitolo.', '').then(x => { if (x && x.trim()) perArgomento(x.trim(), materia); });
   }
-  return { sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, nuovo, avvia, elenco, apri, tutti, controlla, crea, leggero };
+  return { sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, nuovo, avvia, elenco, apri, tutti, controlla, crea, lotto, riprendiInterrotte, leggero };
 })();

@@ -16,7 +16,8 @@ def ok(c, m):
 FONTE = "Una leva è una macchina semplice costituita da un'asta rigida che può ruotare attorno a un punto fisso detto fulcro."
 MCQ = '      const mcq = i => ({ lv: [\'Sbarramento\',\'Applicativo\',\'Trabocchetto\',\'Problema\'][i % 4], q: [\'Fulcro\',\'Bicipite\',\'Avambraccio\',\'Testa\',\'Colonna\',\'Braccio\',\'Resistenza\',\'Motrice\',\'Asta\',\'Guadagno\',\'Rotazione\',\'Equilibrio\',\'Momento\',\'Forbici\',\'Carriola\',\'Pinzette\',\'Piede\',\'Caviglia\',\'Gomito\',\'Ginocchio\',\'Mandibola\',\'Remo\',\'Altalena\',\'Martello\'][i % 24] + \' \' + [\'alfa\',\'beta\',\'gamma\',\'delta\',\'epsilon\',\'zeta\',\'eta\',\'theta\',\'iota\',\'kappa\',\'lambda\',\'mu\',\'nu\',\'xi\',\'omicron\',\'pi\',\'rho\',\'sigma\',\'tau\',\'upsilon\',\'phi\',\'chi\',\'psi\',\'omega\'][(i * 7) % 24] + \' \' + i + \' w\' + i + \'a w\' + i + \'b w\' + i + \'c w\' + i + \'d: quale affermazione è corretta?\', o: [\'Giusta \' + i, \'Sbagliata A\' + i + \' più lunga\', \'Sbagliata B\' + i + \' più lunga\', \'Sbagliata C\' + i + \' più lunga\', \'Sbagliata D\' + i + \' più lunga\'],\n        e: [\'Cosa chiede: x\', \'Il concetto: y\', \'Passaggio 1: z\', \'In sintesi: w\'], ew: [\'a\',\'b\',\'c\',\'d\'], r: \'Leve, p. 3\', cit: [{ t: "Una leva è una macchina semplice costituita da un\'asta rigida che può ruotare attorno a un punto fisso detto fulcro", f: \'Leve, p. 3\' }] });\n'
 with sync_playwright() as p:
-    pg = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT').new_page()
+    browser = p.chromium.launch()
+    pg = browser.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT').new_page()
     pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.evaluate("localStorage.setItem('imc-groq-chiave', 'gsk_test')")
@@ -94,5 +95,33 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Continua').first.click()
     pg.wait_for_function("() => _avanza >= 2", timeout=8000)
     ok(pg.evaluate("_avanza") == 2, 'dopo il limite del provider la coda riparte da sola (2 passi, 1 solo tocco)')
+    # 4) motore unico B2: la generazione passa dalla coda persistente. App chiusa a metà → riaperta → riprende da sola fino a 12/12.
+    pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, .foglio, .audio-pillola').forEach(v => v.remove())")
+    ok(pg.evaluate("""async () => { const r = CreaQuiz.tutti().find(r => r.argomento === 'fulcro della leva' && r.domande.length === 20);
+      const ls = await CodaQuiz.lista(CodaQuiz.accountAttuale()); return ls.some(l => l.sorgente.tipo === 'qcreato' && l.sorgente.id === r.id && l.stato === 'completato'); }"""),
+      'Crea quiz è un lavoro della coda persistente (qcreato, completato)')
+    MOCK_RIPRESA = """(() => { let k = 1000 + 100 * +(localStorage.getItem('_mockGiri') || 0); localStorage.setItem('_mockGiri', String(+(localStorage.getItem('_mockGiri') || 0) + 1)); window._gen = 0;
+%s      window.fetch = async (u, o) => { const b = JSON.parse(o.body), sys = b.messages[0].content, us = b.messages[1].content; let out;
+        if (sys.includes('revisore delle correzioni')) out = { correzioni: JSON.parse(us.split('\\n')[1]).map(d => ({ i: d.i, problema: '' })) };
+        else if (sys.includes('revisore')) { const bl = us.split('DOMANDE:')[1].split('FONTI:')[0].trim().split(/\\n\\n(?=\\d+\\))/);
+          out = { esiti: bl.map(x => { const m = x.match(/\\n\\s+([A-E])\\) Giusta/); return { i: +x.match(/^(\\d+)\\)/)[1], risposta: m ? m[1] : 'A', ambigua: false, errori_contenuto: '', errori_italiano: '' }; }) }; }
+        else { window._gen++; if (window._blocca && window._gen >= 2) return new Promise(() => {}); const nm = +((us.match(/Scrivi (\\d+) domande a risposta multipla/) || [])[1] || 0); out = { domande: Array.from({ length: nm }, () => mcq(k++)) }; }
+        return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(out) } }] }), { status: 200 }); }; })()""" % MCQ
+    c2 = browser.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT')
+    c2.add_init_script(MOCK_RIPRESA)
+    p2 = c2.new_page(); p2.on('pageerror', lambda e: err.append('pageerror ripresa: ' + str(e)))
+    p2.goto(URL); p2.wait_for_selector('.tabbar')
+    p2.evaluate("localStorage.setItem('imc-groq-chiave', 'gsk_test'); window._blocca = true")
+    p2.evaluate("() => { void CreaQuiz.avvia({ argomento: 'fulcro della leva', materia: 'Fisica', cosa: 'mcq', extra: 'fulcro', nMcq: 12, nFill: 0, fonti: [], testoIncollato: %r }); }" % FONTE)
+    p2.wait_for_function("() => window._gen >= 2 && CreaQuiz.tutti().some(r => r.domande.length === 6 && r.ripresa)", timeout=20000)
+    p2.reload(); p2.wait_for_selector('.tabbar')   # «chiusura» a metà del secondo lotto
+    p2.set_default_timeout(20000)
+    lease = p2.evaluate("""() => new Promise(ok => { const rq = indexedDB.open('imc-coda-quiz'); rq.onerror = () => ok('errore apertura');
+      rq.onsuccess = () => { try { const db = rq.result, tx = db.transaction('lease', 'readwrite'); tx.objectStore('lease').clear(); tx.oncomplete = () => { db.close(); ok('ok'); }; tx.onerror = () => ok('errore tx'); } catch (e) { ok('eccezione ' + e); } }; setTimeout(() => ok('tempo scaduto'), 10000); })""")   # = lease scaduto (> 2 min)
+    ok(lease == 'ok', 'lease della scheda chiusa azzerato (%s)' % lease)
+    p2.wait_for_function("() => CreaQuiz.tutti().some(r => r.domande.length === 12 && !r.ripresa)", timeout=60000)
+    p2.locator('.audio-fine').wait_for(timeout=10000)
+    ok(p2.text_content('.audio-fine').startswith('12/12 pronte'), 'riaperta l’app, la generazione riprende da sola: «%s»' % p2.text_content('.audio-fine'))
+    c2.close()
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err))
 for e in err: print('  ' + e)

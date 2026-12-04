@@ -23,6 +23,8 @@ interface DipendenzeRunnerQuiz {
   soloLavori?:string[];
   chiama?: (messaggi: Array<{ role: string; content: string }>, opzioni: { maxOut: number; tronca: false; archetipo?: string }) => Promise<{ j: unknown; prov: string; modello: string }>;
   ora?: () => number;
+  /** testo di avanzamento per i lavori «Crea quiz» */
+  passo?: (t: string) => void;
 }
 
 const CodaQuizRunner = (() => {
@@ -221,6 +223,13 @@ const CodaQuizRunner = (() => {
     try {
       l = await CodaQuiz.prossimo(account, proprietario, t0,d.soloLavori);
       if (!l) return { esito: 'vuoto' };
+      if (l.sorgente.tipo === 'qcreato') {   // 04/12 motore unico B2: un lotto del cervello di Crea quiz
+        const r = Stato.prendi<QCreato>(l.sorgente.id);
+        if (!r || r.deleted) { await CodaQuiz.annulla(account, l.id, ora()); return { esito: 'vuoto' }; }
+        if (r.ripresa) { await CodaQuiz.segnaRichiesta(account, l.id); await CreaQuiz.lotto(r, d.passo || (() => undefined)); }
+        const fatto = !Stato.prendi<QCreato>(r.id)?.ripresa, salvato = await CodaQuiz.passoEsterno(account, l.id, fatto, ora());
+        return { esito: fatto ? 'completato' : 'checkpoint', lavoro: salvato };
+      }
       let n = grandezzaBatch(l); const totale = intero(l.specifica.quantita, 1, 200, 30), batch = (l.checkpoint || []).length;
       const pendenti = (l.revisioni || []).filter(x => x.stato === 'da_correggere').slice(0, 1);
       // I test/iniettori non dichiarano un provider: per loro resta il profilo Groq conservativo; il percorso reale pianifica sul candidato effettivo.

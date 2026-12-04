@@ -145,7 +145,7 @@ const CodaQuizUI = (() => {
       finally { occupato = false; await disegna(); }
     }
     async function disegna(): Promise<void> {
-      const lavori = await CodaQuiz.lista(account); elenco.textContent = '';
+      const lavori = (await CodaQuiz.lista(account)).filter(l => l.sorgente.tipo !== 'qcreato'); elenco.textContent = '';
       if (!lavori.length) { elenco.appendChild(h('p.piccolo.tenue', null, 'Nessun lavoro in coda su questo account.')); return; }
       for (const l of lavori.slice().reverse()) {
         const n = (l.risultati || []).length, tot = Number(l.specifica.quantita) || 0, q = l.rapportoQualita;
