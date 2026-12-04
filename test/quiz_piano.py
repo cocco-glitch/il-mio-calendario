@@ -101,6 +101,15 @@ with sync_playwright() as p:
     fonti = pg.locator('.foglio input[placeholder^="PDF dalla Biblioteca"]').input_value()
     ok(fonti == pg.evaluate("Stato.tutti('libro').find(x => !x.deleted && x.indice).pdf[0].id"), 'piano dal libro: il PDF del libro è già nelle fonti (%s)' % fonti)
     ok(pg.evaluate("document.querySelector('.foglio').scrollWidth <= 360"), 'piano dal libro a 360 px: niente scorrimento orizzontale')
+    # P1 (04/12): 6 campi in vista (libro, programma, materia, data, ore, giorni); il resto in «Avanzate», chiuso, senza perdere nulla
+    vis = pg.evaluate("[...document.querySelector('.pai-base').children].filter(e => e.querySelector('input,select,textarea') || /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)).length")
+    ok(vis == 6 and pg.locator('.pai-base textarea[aria-label="Programma d’esame o syllabus"]').is_visible(), 'Crea piano: 6 campi in vista, programma/syllabus tra questi (%d)' % vis)
+    av = pg.evaluate("(() => { const d = document.querySelector('details.pai-avanzate'); return { chiuso: !d.open, testo: d.textContent }; })()")
+    ok(av['chiuso'] and all(x in av['testo'] for x in ('Intensità', 'Partenza', 'Obiettivo', 'Dalle', 'Google Calendar', 'Unità dall’indice', 'Mappa gli argomenti')), 'Crea piano: Intensità, Partenza, Obiettivo, orari, Calendar, profondità e AI in «Avanzate» chiuso')
+    liv = []
+    for o in ('5', '2', '3'):
+        pg.get_by_label('Ore al giorno').fill(o); liv.append(pg.evaluate("document.querySelector('details.pai-avanzate select').value"))
+    ok(liv == ['3', '1', '2'], 'Crea piano: l’intensità segue le ore al giorno (5 h → 3, 2 h → 1, 3 h → 2: %s)' % liv)
     pg.evaluate("() => { const c = [...document.querySelectorAll('.foglio label')].find(l => /Mappa gli argomenti/.test(l.textContent)); if (c) c.querySelector('input').checked = false; }")
     pg.locator('.foglio button', has_text='Crea').last.click()
     pg.wait_for_function("(n) => Studio.pkPiani().length > n", arg=len(prima['piani']), timeout=30000)
