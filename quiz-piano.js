@@ -59,6 +59,7 @@ const QuizPiano = (() => {
     const voce = (titolo, sotto, via, eti) => h('button.voce-lista', { type: 'button', onclick: via, 'aria-label': eti || null }, h('span.voce-corpo', null, h('span.voce-titolo', null, titolo), h('span.voce-sotto', null, sotto)));
     const apri = (p, v) => con({ t: v.t, mat: p.vincoliAI?.materiaCodice || materiaDi(v.k), p, v });
     const daLibro = (l, t) => con({ t: t || l.nome, mat: l.materia, libro: l.id });
+    const daVoce = (l, i) => con({ t: l.indice[i].capitolo, mat: l.materia, libro: l.id, voce: i });
     const perArgomento = (t, nome) => con({ t, mat: '', nome });
     function con(c) {
         const { p, v, mat } = c, corpo = h('div.modulo.crea.qp');
@@ -188,7 +189,14 @@ const QuizPiano = (() => {
             corpo.append(indietro(), h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, f.titolo), h('div.tenue.piccolo', null, pagine(f) + (pag > MAX_PAGINE ? ' · leggo le prime ' + MAX_PAGINE : ''))), h('div.gruppo', null, riga('Domande', n)), h('div.bottoni', null, h('button.btn', { type: 'button', onclick: via(false) }, 'Genera il quiz'), h('button.btn.neutro', { type: 'button', onclick: via(true) }, 'Le scrivo io')), stato);
         }
         const fg = foglio({ titolo: 'Quiz · ' + (v ? Studio.etichetta(v.k) : c.t), corpo });
-        inizio();
+        const lv = c.voce != null ? Stato.prendi(c.libro || '') : undefined;
+        if (lv)
+            prova(async () => { const f = await conMappa(lv, c.voce); if (f)
+                conferma(f);
+            else
+                inizio(); });
+        else
+            inizio();
     }
-    return { tratti, automatica, apri, daLibro, perArgomento };
+    return { tratti, automatica, apri, daLibro, daVoce, perArgomento };
 })();

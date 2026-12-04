@@ -5877,7 +5877,8 @@ const CreaQuiz = (() => {
         };
         const sospese = new Map();
         let candidate = await genera(o.nMcq, o.nFill), giro = 0;
-        while (giro < 3) {
+        const giri = destinazione?.lotto ? 1 : 3;
+        while (giro < giri) {
             giro++;
             passo('Controlli automatici (giro ' + giro + ')…');
             const problemi = new Map();
@@ -5910,19 +5911,14 @@ const CreaQuiz = (() => {
             buone = buone.concat(sane.filter(d => !sospese.has(d)));
             problemi.forEach(p => impara(p, o.materia));
             const ko = candidate.filter(d => problemi.has(d));
-            const mancanti = Array.from(sospese.keys()).filter(d => !problemi.has(d));
-            const riservate = buone.concat(mancanti);
-            const mancaM = o.nMcq - riservate.filter(d => d.t === 'mcq').length, mancaF = o.nFill - riservate.filter(d => d.t === 'fill').length;
-            if (!ko.length || (mancaM <= 0 && mancaF <= 0)) {
+            const mancaM = o.nMcq - buone.filter(d => d.t === 'mcq').length, mancaF = o.nFill - buone.filter(d => d.t === 'fill').length;
+            if ((mancaM <= 0 && mancaF <= 0) || giro === giri) {
                 scartate += ko.filter(d => !sospese.has(d)).length;
                 break;
             }
-            if (giro === 3) {
-                scartate += ko.filter(d => !sospese.has(d)).length;
-                break;
-            }
-            passo('Rigenero ' + ko.length + ' domande con i problemi trovati…');
-            const fb = ko.slice(0, 8).map(d => '- «' + String(d.q).slice(0, 90) + '»: ' + problemi.get(d).join('; ')).join('\n');
+            const difetti = candidate.filter(d => problemi.has(d) || sospese.has(d));
+            passo('Rigenero ' + (Math.max(0, mancaM) + Math.max(0, mancaF)) + ' domande con i problemi trovati…');
+            const fb = difetti.slice(0, 8).map(d => '- «' + String(d.q).slice(0, 90) + '»: ' + (problemi.get(d) || [sospese.get(d)]).join('; ')).join('\n');
             scartate += ko.filter(d => !sospese.has(d)).length;
             candidate = await genera(Math.max(0, mancaM), Math.max(0, mancaF), fb);
         }
@@ -5954,6 +5950,14 @@ const CreaQuiz = (() => {
                     throw new Error('Sostituzione non approvata. La domanda originale resta da rivedere. ' + (daRivedere[0]?.motivo || ''));
                 pendenti = pendenti.filter(x => x.domanda.id !== destinazione.sostituisci);
             }
+            else if (destinazione.rigenera) {
+                const via = new Set();
+                for (const tipo of ['mcq', 'fill']) {
+                    const n = domande.filter(d => d.t === tipo).length;
+                    pendenti.filter(x => x.domanda.t === tipo && destinazione.rigenera.includes(x.domanda.id)).slice(0, n).forEach(x => via.add(x.domanda.id));
+                }
+                pendenti = pendenti.filter(x => !via.has(x.domanda.id)).map(x => destinazione.rigenera.includes(x.domanda.id) ? { ...x, tentativi: (x.tentativi || 0) + 1 } : x);
+            }
             else {
                 pendenti = pendenti.concat(daRivedere);
             }
@@ -5965,7 +5969,7 @@ const CreaQuiz = (() => {
             if (destinazione.lotto && attuale.ripresa) {
                 aggiornato.fonti = fonti.map(f => ({ nome: f.nome, id: f.id, pagine: f.pagine, mimeType: o.fonti.find(x => x.id === f.id)?.mimeType }));
                 aggiornato.applicazioni = Array.from(new Set([...(attuale.applicazioni || []), ...applicazioni]));
-                const tutte = aggiornato.domande.concat(pendenti.map(x => x.domanda));
+                const tutte = aggiornato.domande;
                 const mancanoM = tutte.filter(d => d.t === 'mcq').length < attuale.ripresa.nMcq;
                 const mancanoF = tutte.filter(d => d.t === 'fill').length < attuale.ripresa.nFill;
                 if (!mancanoM && !mancanoF)
@@ -5998,10 +6002,28 @@ const CreaQuiz = (() => {
         const p = /p\.\s*(\d+)/.exec(f);
         return 'https://drive.google.com/file/d/' + x.id + '/view' + (p ? '#page=' + p[1] : '');
     }
+    const fontiDi = (r) => Promise.all(r.fonti.filter(f => f.id !== 'testo-incollato').map(async (f) => {
+        const mimeType = f.mimeType || (await Drive.api('files/' + encodeURIComponent(f.id), { query: { fields: 'mimeType' } })).mimeType;
+        return { id: f.id, name: f.nome, mimeType, modifiedTime: '', punti: 0, perche: [] };
+    }));
+    const MAX_TENTATIVI = 3;
+    async function rigeneraTutte(r, passo) {
+        const fonti = await fontiDi(r);
+        const gruppi = new Map();
+        for (const x of r.daRivedere || [])
+            if ((x.tentativi || 0) < MAX_TENTATIVI)
+                gruppi.set(x.domanda.schedaQuiz, [...(gruppi.get(x.domanda.schedaQuiz) || []), x]);
+        for (const [scheda, coda] of gruppi) {
+            const nMcq = coda.filter(x => x.domanda.t === 'mcq').length;
+            const extra = 'Riscrivi queste domande correggendo il problema indicato:\n' + coda.slice(0, 12).map(x => '- «' + x.domanda.q.slice(0, 120) + '»' + (x.domanda.applicazione ? ' (applicazione: ' + x.domanda.applicazione + ')' : '') + ': ' + x.motivo).join('\n');
+            r = await crea({ ...r, scheda, fonti, extra, nMcq, nFill: coda.length - nMcq }, passo, { quiz: Stato.prendi(r.id) || r, rigenera: coda.map(x => x.domanda.id) });
+        }
+        return r;
+    }
     function apri(r) {
         if (r.ripresa) {
             const v = visore(r.titolo);
-            v.corpo.append(h('p', null, r.domande.length + ' pronte · ' + (r.daRivedere?.length || 0) + ' da rivedere'), h('button.btn', { onclick: () => { v.chiudi(); avvia(r.ripresa, r); } }, 'Riprendi generazione'));
+            v.corpo.append(h('p', null, r.domande.length + ' pronte · ' + (r.daRivedere?.length || 0) + ' in coda'), h('button.btn', { onclick: () => { v.chiudi(); avvia(r.ripresa, r); } }, 'Riprendi generazione'));
             return;
         }
         if (r.minuti || r.applicazioni?.length || r.daRivedere?.length) {
@@ -6014,10 +6036,7 @@ const CreaQuiz = (() => {
                 occupato = true;
                 stato.textContent = 'Leggo le fonti…';
                 try {
-                    const fonti = await Promise.all(r.fonti.filter(f => f.id !== 'testo-incollato').map(async (f) => {
-                        const mimeType = f.mimeType || (await Drive.api('files/' + encodeURIComponent(f.id), { query: { fields: 'mimeType' } })).mimeType;
-                        return { id: f.id, name: f.nome, mimeType, modifiedTime: '', punti: 0, perche: [] };
-                    }));
+                    const fonti = await fontiDi(r);
                     const completamento = originale?.domanda.t === 'fill';
                     const extra = originale ? [nome, 'Riscrivi questa domanda: ' + originale.domanda.q, 'Problema da correggere: ' + originale.motivo].filter(Boolean).join('\n') : nome || '';
                     const aggiornato = await crea({ ...r, scheda: originale?.domanda.schedaQuiz ?? (nome && r.pianoSchede ? r.pianoSchede.findIndex(s => s.copertura === nome) : undefined), fonti, extra, nMcq: completamento ? 0 : 1, nFill: completamento ? 1 : 0 }, t => { stato.textContent = t; }, { quiz: r, applicazione: nome, sostituisci: originale?.domanda.id });
@@ -6032,6 +6051,50 @@ const CreaQuiz = (() => {
                 finally {
                     occupato = false;
                 }
+            };
+            const codaRivedere = () => {
+                const tutte = r.daRivedere || [];
+                if (!tutte.length)
+                    return [];
+                const coda = tutte.filter(x => (x.tentativi || 0) < MAX_TENTATIVI), mano = tutte.filter(x => (x.tentativi || 0) >= MAX_TENTATIVI);
+                const salva = (via, nuova) => {
+                    const attuale = Stato.prendi(r.id);
+                    if (!attuale || attuale.updatedAt !== r.updatedAt) {
+                        avviso('Riapri il quiz aggiornato.');
+                        return;
+                    }
+                    const aggiornato = { ...attuale, domande: nuova ? attuale.domande.concat(nuova) : attuale.domande, daRivedere: (attuale.daRivedere || []).filter(x => x.domanda.id !== via) };
+                    Stato.salva(aggiornato);
+                    v.chiudi();
+                    apri(aggiornato);
+                };
+                const rigenera = async (b) => {
+                    if (occupato)
+                        return;
+                    occupato = true;
+                    b.disabled = true;
+                    try {
+                        const nuovo = await rigeneraTutte(r, t => { stato.textContent = t; });
+                        if (v.corpo.isConnected) {
+                            v.chiudi();
+                            apri(nuovo);
+                        }
+                    }
+                    catch (e) {
+                        stato.textContent = e instanceof Error ? e.message : 'Rigenerazione interrotta. Riprova.';
+                    }
+                    finally {
+                        occupato = false;
+                        b.disabled = false;
+                    }
+                };
+                return [
+                    h('p.cq-coda', null, r.domande.length + '/' + (r.domande.length + tutte.length) + ' pronte' + (coda.length ? ' · ' + coda.length + ' in coda' : '') + (mano.length ? ' · ' + mano.length + ' da scrivere a mano' : '')),
+                    coda.length ? h('button.btn', { onclick: (e) => void rigenera(e.currentTarget) }, 'Rigenera tutte (' + coda.length + ')') : null,
+                    coda.length ? h('details', null, h('summary.piccolo', null, 'Perché sono in coda'), ...coda.map(x => h('p.piccolo', null, x.domanda.q + ' — ' + x.motivo + (x.tentativi ? ' · tentativo ' + x.tentativi + '/' + MAX_TENTATIVI : '')))) : null,
+                    ...mano.map(x => h('div.gruppo', null, h('p', null, x.domanda.q), h('p.piccolo.tenue', null, 'Dopo ' + MAX_TENTATIVI + ' tentativi: ' + x.motivo), h('div.bottoni', null, h('button.chip', { onclick: () => Editor.apri(x.domanda, r.id, nuova => { if (nuova)
+                            salva(x.domanda.id, nuova); }, true) }, 'Scrivila tu'), h('button.chip', { onclick: () => salva(x.domanda.id) }, 'Elimina')))),
+                ];
             };
             const modalita = selettore([['neuro', 'Allenamento'], ['esame', 'Simulazione esame']], 'neuro');
             const sessioni = [['0', 'Quiz intero']];
@@ -6056,8 +6119,8 @@ const CreaQuiz = (() => {
             v.corpo.append(h('div.pagina', null, stato, r.misure?.length ? h('details', null, h('summary', null, 'Richieste AI · ' + r.misure.reduce((n, m) => n + m.caratteri, 0) + ' caratteri totali · circa ' + r.misure.reduce((n, m) => n + Math.ceil(m.caratteri / 4), 0) + ' token'), ...r.misure.map((m, i) => h('p', null, (i + 1) + '. ' + m.fase + ' · ' + m.caratteri + ' caratteri · circa ' + Math.ceil(m.caratteri / 4) + ' token'))) : null, r.pianoSchede?.length ? h('section', null, h('h3', null, 'Piano confermato'), ...r.pianoSchede.map((s, i) => h('p', null, s.micro + ' · ' + s.priorita + ' · ' + s.copertura + ' · ' + r.domande.filter(d => d.schedaQuiz === i).length + '/' + (s.multiple + s.completamenti) + ' pronte'))) : null, r.applicazioni?.length ? h('section', null, h('h3', null, 'Mappa delle applicazioni'), ...r.applicazioni.map(nome => {
                 const pronte = r.domande.filter(d => d.applicazione === nome);
                 const sospese = (r.daRivedere || []).filter(x => x.domanda.applicazione === nome);
-                return h('details', null, h('summary', null, nome + ' · ' + (pronte.length ? 'Coperta' : 'Scoperta')), h('p', null, pronte.length + ' pronte · ' + sospese.length + ' da rivedere'), pronte.length ? null : h('button.btn', { onclick: () => generaDomanda(nome) }, 'Aggiungi una domanda su questa applicazione'), ...pronte.map(d => h('p', null, d.q)), ...sospese.map(x => h('p', null, x.domanda.q + ' · ' + x.motivo)));
-            })) : null, r.daRivedere?.length ? h('h3', null, r.daRivedere.length + ' domande da rivedere') : null, ...(r.daRivedere || []).map(x => h('details', null, h('summary', null, x.domanda.q), h('p', null, x.motivo), h('p', null, (x.domanda.o || x.domanda.a || []).join(' · ')), h('p', null, Array.isArray(x.domanda.e) ? x.domanda.e.join(' ') : x.domanda.e), h('p', null, x.domanda.r), h('button.btn', { onclick: () => generaDomanda(x.domanda.applicazione, x) }, 'Rigenera questa domanda'))), r.domande.length ? h('details', null, h('summary', null, 'Anteprima e banca delle domande'), ...r.domande.map(d => h('details', null, h('summary', null, d.q), h('p', null, (d.o || d.a || []).join(' · ')), h('p', null, Array.isArray(d.e) ? d.e.join(' ') : d.e), h('p', null, d.r), h('button.chip', { onclick: () => modifica(d) }, 'Modifica domanda'), h('button.chip', { onclick: () => generaDomanda(d.applicazione, { domanda: d, motivo: 'Genera una variante dello stesso livello.' }) }, 'Rigenera domanda pronta'))), h('button.chip', { onclick: () => QuizApp.esporta(r.domande, 'tutti', r.titolo, Dominio.archetipoMateria(r.materia)) }, 'Esporta quiz')) : null, r.domande.length ? h('label', null, 'Modalità', modalita) : null, sessioni.length > 1 ? h('label', null, 'Sessione', sessione) : null, r.domande.length ? h('button.btn', { onclick: () => {
+                return h('details', null, h('summary', null, nome + ' · ' + (pronte.length ? 'Coperta' : 'Scoperta')), h('p', null, pronte.length + ' pronte · ' + sospese.length + ' in coda'), pronte.length ? null : h('button.btn', { onclick: () => generaDomanda(nome) }, 'Aggiungi una domanda su questa applicazione'), ...pronte.map(d => h('p', null, d.q)), ...sospese.map(x => h('p', null, x.domanda.q + ' · ' + x.motivo)));
+            })) : null, ...codaRivedere(), r.domande.length ? h('details', null, h('summary', null, 'Anteprima e banca delle domande'), ...r.domande.map(d => h('details', null, h('summary', null, d.q), h('p', null, (d.o || d.a || []).join(' · ')), h('p', null, Array.isArray(d.e) ? d.e.join(' ') : d.e), h('p', null, d.r), h('button.chip', { onclick: () => modifica(d) }, 'Modifica domanda'), h('button.chip', { onclick: () => generaDomanda(d.applicazione, { domanda: d, motivo: 'Genera una variante dello stesso livello.' }) }, 'Rigenera domanda pronta'))), h('button.chip', { onclick: () => QuizApp.esporta(r.domande, 'tutti', r.titolo, Dominio.archetipoMateria(r.materia)) }, 'Esporta quiz')) : null, r.domande.length ? h('label', null, 'Modalità', modalita) : null, sessioni.length > 1 ? h('label', null, 'Sessione', sessione) : null, r.domande.length ? h('button.btn', { onclick: () => {
                     v.chiudi();
                     const inizio = Number(sessione.value);
                     avviaTentativo(r, inizio ? r.domande.slice(inizio - 1, inizio - 1 + perSessione) : r.domande, modalita.value === 'esame' ? 'esame' : 'neuro');
@@ -6077,7 +6140,7 @@ const CreaQuiz = (() => {
         v.corpo.append(h('div.pagina', null, h('div.bottoni', null, h('button.btn', { onclick: () => { v.chiudi(); nuovo(); } }, '＋ Crea un quiz')), lista.length ? h('div.chips', null, h('span.piccolo', null, 'Esporta:'), ...[['errori', 'Errori'], ['illusione', 'Illusioni'], ['bloom3', 'Bloom ≥ 3']].map(([fx, n]) => h('button.chip', { onclick: () => QuizApp.esporta(lista.flatMap(r => r.domande), fx, 'Quiz creati in app', Dominio.archetipoMateria(lista[0] ? lista[0].materia : '')) }, n))) : null, lista.length ? h('div.lista', null, ...lista.map(r => {
             const st = QuizApp.stat(r.id);
             const ultima = st.length ? st[0] : null;
-            return h('button.voce-lista', { onclick: () => { v.chiudi(); apri(r); } }, h('span.voce-corpo', null, h('span.voce-titolo', null, '✨ ' + r.titolo), h('span.voce-sotto', null, r.materia + (r.ripresa ? ' · Generazione da riprendere' : '') + ' · ' + r.domande.length + ' domande' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' da rivedere' : '') + ' · ' + new Date(r.creato).toLocaleDateString('it-IT') + (ultima ? ' · ultima: ' + ultima.ok + '/' + ultima.n : '') + ' · fonti: ' + r.fonti.map(f => f.nome + (f.pagine ? ' p. ' + f.pagine.split(',').slice(0, 4).join(',') + (f.pagine.split(',').length > 4 ? '…' : '') : '')).join('; '))));
+            return h('button.voce-lista', { onclick: () => { v.chiudi(); apri(r); } }, h('span.voce-corpo', null, h('span.voce-titolo', null, '✨ ' + r.titolo), h('span.voce-sotto', null, r.materia + (r.ripresa ? ' · Generazione da riprendere' : '') + ' · ' + r.domande.length + ' domande' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' : '') + ' · ' + new Date(r.creato).toLocaleDateString('it-IT') + (ultima ? ' · ultima: ' + ultima.ok + '/' + ultima.n : '') + ' · fonti: ' + r.fonti.map(f => f.nome + (f.pagine ? ' p. ' + f.pagine.split(',').slice(0, 4).join(',') + (f.pagine.split(',').length > 4 ? '…' : '') : '')).join('; '))));
         })) : vuoto('Nessun quiz creato in app per ora.')));
     }
     function paginePdf(testo) {
@@ -6227,8 +6290,16 @@ const CreaQuiz = (() => {
                 const n = Math.max(0, Math.min(200, quante.valueAsNumber || 0));
                 multiple.value = String(Math.round(n * 2 / 3));
                 completamenti.value = String(n - Math.round(n * 2 / 3));
+                stimaCosto();
             } });
-        const testo = h('textarea.campo', { rows: 5, value: pre.testoIncollato || '' });
+        const testo = h('textarea.campo', { rows: 5, value: pre.testoIncollato || '', oninput: () => stimaCosto() });
+        const costo = h('p.piccolo.tenue', { 'data-stima-ai': '' });
+        const stimaCosto = () => {
+            const n = Math.max(0, quante.valueAsNumber || 0), lotti = Math.ceil(n / 6), giri = lotti + Math.ceil(lotti / 3), richieste = giri * 3;
+            const tok = richieste * (Math.ceil((testo.value.trim().length || limiteTesto(1)) / 4) + 1500);
+            costo.textContent = n ? 'Stima: fino a ' + richieste + ' richieste AI · circa ' + (tok >= 1000 ? Math.round(tok / 1000) + ' mila' : tok) + ' token' : '';
+        };
+        stimaCosto();
         const lettore = paginePdf(testo), vedi = () => { const d = lettore.el.closest('details'); if (d)
             d.open = true; };
         const box = h('div.cq-fonti'), stato = h('div.tenue.piccolo');
@@ -6254,7 +6325,7 @@ const CreaQuiz = (() => {
                         input.checked = false;
                 } } }, 'Estrai pagine') : null)));
         };
-        const fs = foglio({ titolo: '✨ Crea un quiz', etichettaSalva: 'Crea', corpo: h('div.modulo', null, h('label', null, 'Argomento', arg), h('label', null, 'Materia', mat.el), h('label', null, 'Fonte', fonte), h('label', null, 'Testo o appunti da usare come fonte', testo), h('label', null, 'Quante domande', quante), h('button.btn.neutro', { type: 'button', onclick: cercaFonti }, '🔎 Cerca le fonti nel Drive'), stato, box, h('button.chip', { onclick: () => { fs.chiudi(); leggero({ titolo: arg.value, materia: mat.value, testo: testo.value, pianoId: pre.pianoId, voceId: pre.voceId }); } }, 'Scrivi o importa domande'), h('details.cq-avanzate', null, h('summary', null, 'Avanzate (facoltative)'), h('div', null, h('div.piccolo', null, 'Cosa vuoi'), chips), h('label', null, 'Aiuta la ricerca (facoltativo)', extra), h('div.tenue.piccolo', null, '💡 Più l\'argomento è preciso, migliori sono le fonti e le domande: nomina il capitolo o la lezione, aggiungi sinonimi e il nome del libro o del docente.'), h('label', null, 'Risposte multiple', multiple), h('label', null, 'Completamenti', completamenti), h('label', null, 'Difficoltà', difficolta), h('label', null, 'Durata indicativa della sessione (minuti)', minuti), h('label', null, 'Quiz di riferimento per lo stile', riferimento), h('label', null, 'Modello dello step', preset), campiPiano, lettore.el)),
+        const fs = foglio({ titolo: '✨ Crea un quiz', etichettaSalva: 'Crea', corpo: h('div.modulo', null, h('label', null, 'Argomento', arg), h('label', null, 'Materia', mat.el), h('label', null, 'Fonte', fonte), h('label', null, 'Testo o appunti da usare come fonte', testo), h('label', null, 'Quante domande', quante), costo, h('button.btn.neutro', { type: 'button', onclick: cercaFonti }, '🔎 Cerca le fonti nel Drive'), stato, box, h('button.chip', { onclick: () => { fs.chiudi(); leggero({ titolo: arg.value, materia: mat.value, testo: testo.value, pianoId: pre.pianoId, voceId: pre.voceId }); } }, 'Scrivi o importa domande'), h('details.cq-avanzate', null, h('summary', null, 'Avanzate (facoltative)'), h('div', null, h('div.piccolo', null, 'Cosa vuoi'), chips), h('label', null, 'Aiuta la ricerca (facoltativo)', extra), h('div.tenue.piccolo', null, '💡 Più l\'argomento è preciso, migliori sono le fonti e le domande: nomina il capitolo o la lezione, aggiungi sinonimi e il nome del libro o del docente.'), h('label', null, 'Risposte multiple', multiple), h('label', null, 'Completamenti', completamenti), h('label', null, 'Difficoltà', difficolta), h('label', null, 'Durata indicativa della sessione (minuti)', minuti), h('label', null, 'Quiz di riferimento per lo stile', riferimento), h('label', null, 'Modello dello step', preset), campiPiano, lettore.el)),
             salva: () => {
                 const scelte = fonti.filter(f => f.usa);
                 if (scelte.some(f => f.mimeType === 'application/pdf')) {
@@ -6337,8 +6408,16 @@ const CreaQuiz = (() => {
         const stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), stato);
         document.body.appendChild(pill);
         try {
+            let lotti = 0;
+            const maxLotti = Math.ceil((o.nMcq + o.nFill) / 6) + 3;
             while (r.ripresa) {
-                const tutte = r.domande.concat((r.daRivedere || []).map(x => x.domanda));
+                if (++lotti > maxLotti) {
+                    r = { ...r };
+                    delete r.ripresa;
+                    await Stato.salva(r);
+                    break;
+                }
+                const tutte = r.domande;
                 const scheda = o.pianoSchede?.findIndex((s, i) => tutte.filter(d => d.schedaQuiz === i).length < s.multiple + s.completamenti);
                 const target = scheda === undefined ? undefined : o.pianoSchede?.[scheda];
                 const presenti = target ? tutte.filter(d => d.schedaQuiz === scheda) : tutte;
@@ -6347,10 +6426,30 @@ const CreaQuiz = (() => {
                 const indice = tutte.length;
                 r = await crea({ ...o, scheda, nMcq, nFill }, t => { stato.textContent = indice + '/' + (o.nMcq + o.nFill) + ' · ' + t; }, { quiz: r, lotto: true });
             }
+            const quante = new Map(), serve = (x) => {
+                const s = x.schedaQuiz === undefined ? undefined : o.pianoSchede?.[x.schedaQuiz];
+                return x.t === 'mcq' ? s?.multiple ?? o.nMcq : s?.completamenti ?? o.nFill;
+            };
+            r.domande.forEach(d => { const c = d.schedaQuiz + d.t; quante.set(c, (quante.get(c) || 0) + 1); });
+            const coda = (r.daRivedere || []).filter(x => { const c = x.domanda.schedaQuiz + x.domanda.t, n = quante.get(c) || 0; if (n >= serve(x.domanda))
+                return false; quante.set(c, n + 1); return true; });
+            if (coda.length !== (r.daRivedere || []).length) {
+                r = { ...r, daRivedere: coda };
+                await Stato.salva(r);
+                r = Stato.prendi(r.id) || r;
+            }
+            const inCoda = (r.daRivedere || []).length;
+            if (inCoda)
+                try {
+                    r = await rigeneraTutte(r, t => { stato.textContent = 'Rigenero le ' + inCoda + ' in coda · ' + t; });
+                }
+                catch (_) {
+                    r = Stato.prendi(r.id) || r;
+                }
             svuota(pill);
             pill.classList.remove('lavora');
             pill.classList.add('pronta');
-            pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); apri(r); } }, r.domande.length + ' pronte' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' da rivedere' : '') + (r.scartate ? ' (' + r.scartate + ' scartate dai controlli)' : '') + ' — Apri'));
+            pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); apri(r); } }, r.domande.length + '/' + (r.domande.length + (r.daRivedere?.length || 0)) + ' pronte' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' : '') + ' — Apri'));
             try {
                 Tocco.clic(1);
             }
@@ -17028,8 +17127,7 @@ function vistaStudio() {
 }
 function numero(v, eti) { return h('div.numero', null, h('strong', null, v), h('span', null, eti)); }
 function primiPassi() {
-    const passo = (n, titolo, testo, azione) => h('li.primo-passo', null, h('strong', null, n + ' ' + titolo), h('div.tenue.piccolo', null, testo), azione);
-    return h('section.scheda.primi-passi', { 'aria-label': 'Primi passi nello Studio' }, h('h2', null, '👋 Primi passi'), h('ol', null, passo('1.', 'Crea un corso', 'Qualsiasi materia o esame: capitoli, schede e domande stanno nel corso.', h('button.btn', { onclick: () => editorCorso() }, '+ Nuovo corso di studio')), passo('2.', 'Crea un piano', 'Dalla data d’esame, dall’indice del libro o dalle tue schede: la materia si crea anche lì.', h('button.btn.neutro', { onclick: () => scegliPiano() }, '＋ Crea piano')), passo('3.', 'Studia con quiz e schede', 'Ogni giorno Oggi ti propone le schede del piano e i ripassi in scadenza.', null)), Drive.collegato ? null
+    return iniziaIn3Passi(false, Drive.collegato ? null
         : h('div', null, h('div.tenue.piccolo', null, '🔒 Senza accesso i dati restano solo su questo dispositivo. Collega Drive per il backup.'), h('div.bottoni', null, h('button.btn.neutro', { onclick: () => Drive.login() }, 'Collega Google Drive'))));
 }
 function vistaSottostep(pk, mat, sub) {
@@ -17750,7 +17848,7 @@ function vistaOggi() {
         && !['evento', 'task', 'nota', 'appunto', 'mazzo'].some(t => Stato.tutti(t).some(r => !r.deleted));
     if (vuotoTotale)
         return h('div.pagina', null, quizDaRiprendere(), h('div.oggi-testa', null, maiuscola(fmt(g, { weekday: 'long', day: 'numeric', month: 'long' }))), campoRapido(), iniziaIn3Passi(), occ.length ? scheda('Impegni di oggi', occ.map(o => rigaOcc(o, g))) : null, tasks.length ? scheda('Promemoria', tasks.map(rigaTask)) : null, occDomani.length ? scheda('Domani', occDomani.map(o => rigaOcc(o, domani))) : null);
-    return h('div.pagina', null, quizDaRiprendere(), h('div.oggi-testa', null, maiuscola(fmt(g, { weekday: 'long', day: 'numeric', month: 'long' }))), rigaEsami(), campoRapido(), senzaCorsi && !guidaNascosta() ? iniziaIn3Passi(true) : null, ordineWidget().map(w => {
+    return h('div.pagina', null, quizDaRiprendere(), h('div.oggi-testa', null, maiuscola(fmt(g, { weekday: 'long', day: 'numeric', month: 'long' }))), rigaEsami(), campoRapido(), senzaCorsi && !guidaNascosta() && !(Studio.pkPiani().length && Stato.tutti('libro').some(l => !l.deleted)) ? iniziaIn3Passi(true) : null, ordineWidget().map(w => {
         switch (w) {
             case 'impegni': return scheda('Impegni di oggi', occ.length ? occ.map(o => rigaOcc(o, g)) : vuoto('Nessun impegno. Scrivi sopra o tocca +.'));
             case 'promemoria': return scheda('Promemoria', tasks.length ? tasks.map(rigaTask) : vuoto('Niente in scadenza.'), rapido);
@@ -17780,16 +17878,17 @@ function guidaNascosta() { try {
 catch (_) {
     return false;
 } }
-function iniziaIn3Passi(nascondibile = false) {
+function iniziaIn3Passi(nascondibile = false, extra = null) {
     const conPiano = Studio.pkPiani().length > 0;
+    const conLibro = Stato.tutti('libro').some(l => !l.deleted && (l.pdf || []).length);
     const passo = (n, titolo, testo, fatto, azione) => h('li.primo-passo' + (fatto ? '.fatto' : ''), null, h('strong', null, (fatto ? '✓ ' : n + ' ') + titolo), h('div.tenue.piccolo', null, testo), fatto ? null : azione);
-    return h('section.scheda.primi-passi.inizia-3', { 'aria-label': 'Inizia in 3 passi' }, h('h2', null, '👋 Inizia in 3 passi'), h('ol', null, passo('1.', 'Crea un corso', 'Una materia o un esame: lì metti capitoli, schede e domande.', false, h('button.btn', { onclick: () => editorCorso() }, '+ Nuovo corso')), passo('2.', 'Crea un piano', 'Dalla data d’esame o dall’indice del libro: la materia si crea anche lì.', conPiano, h('button.btn.neutro', { onclick: () => scegliPiano() }, '＋ Crea piano')), passo('3.', 'Fai la prima sessione', 'Da domani qui trovi «Studia ora» con le schede del giorno e i ripassi.', false, null)), nascondibile ? h('div.bottoni', null, h('button.btn.neutro', { onclick: () => {
+    return h('section.scheda.primi-passi.inizia-3', { 'aria-label': 'Inizia in 3 passi' }, h('h2', null, '👋 Inizia in 3 passi'), h('ol', null, passo('1.', 'Aggiungi il libro', 'Il PDF del manuale nella Biblioteca: l’indice e le pagine li leggo io.', conLibro, h('button.btn', { onclick: () => vai('biblioteca') }, '📚 Apri la Biblioteca')), passo('2.', 'Crea il piano', 'Dal libro e dal programma d’esame: scegli data e ore, il resto lo calcolo io.', conPiano, h('button.btn' + (conLibro ? '' : '.neutro'), { onclick: () => scegliPiano() }, '＋ Crea piano')), passo('3.', 'Studia ogni giorno', 'Qui in Oggi trovi la sessione del piano con quiz e ripassi.', false, null)), h('div.bottoni', null, h('button.btn-testo', { onclick: () => editorCorso() }, 'Preferisci i corsi? + Nuovo corso'), nascondibile ? h('button.btn.neutro', { onclick: () => {
             try {
                 localStorage.setItem('imc-guida-3passi', 'no');
             }
             catch (_) { }
             disegna();
-        } }, 'Nascondi')) : null);
+        } }, 'Nascondi') : null), extra);
 }
 function titoloCal() {
     const d = UI.data;

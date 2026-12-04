@@ -927,6 +927,8 @@ body.mano-pieno .tabbar, body.mano-pieno .fab { display: none !important; }
 .audio-pillola button { min-width: 36px; height: 36px; border-radius: var(--r-pillola); background: var(--sup2); color: var(--testo); display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 10px; transition: transform var(--mv-istante); }
 .audio-pillola button:active { transform: scale(.92); }
 .audio-pillola .audio-fine { background: var(--accento); color: #fff; font-weight: 600; }
+/* 04/12 (A3, simulazione studente): con un quiz aperto la pillola dei quiz in preparazione/pronti non copre le risposte; ricompare alla chiusura */
+body:has(.qz-testa) .audio-pillola.lavora, body:has(.qz-testa) .audio-pillola.pronta { display: none; }
 .audio-pillola.lavora { padding-right: 14px; font-size: 14px; }
 .audio-stato { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70vw; }
 .audio-giro { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accento); border-top-color: transparent; animation: audioGiro .8s linear infinite; }
@@ -1120,6 +1122,8 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 .bib-indice li span + span { margin-left: 8px; }
 .bib-arg { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; width: 100%; min-height: 44px; padding: 6px 4px; border: 0; border-bottom: 1px solid var(--linea); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .bib-arg span + span { flex: none; white-space: nowrap; }
+.bib-indice li { display: flex; align-items: stretch; }
+.bib-quiz { flex: none; min-width: 52px; border-bottom: 1px solid var(--linea); }   /* 04/12 A2: quiz dalla voce */
 .bib-indice-cerca { width: 100%; margin: 4px 0; }
 .bib-dubbio { border-left: 3px solid var(--warn, var(--chi)); padding-left: 6px; }
 .bib-errori { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

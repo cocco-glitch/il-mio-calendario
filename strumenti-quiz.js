@@ -2344,7 +2344,19 @@ const CodaQuizUI = (() => {
         const pdf = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, 'aria-label': 'Uno o più PDF testuali da cui generare il quiz' });
         const stato = h('p.piccolo', { role: 'status', 'aria-live': 'polite' }, 'La coda riprende quando riapri l’app. Non lavora a browser o dispositivo chiusi.');
         const elenco = h('div'), quote = QuoteUI.pannello();
-        let occupato = false;
+        let occupato = false, ripresa = 0;
+        const aiRiga = h('p.piccolo', { 'data-ai-riga': '' });
+        const statoAI = () => {
+            const ps = Object.values(IA.snapshotQuote().provider);
+            const pronti = ps.some(x => ['configurato', 'disponibile', 'guardia_85'].includes(x.stato)), quando = ps.map(x => x.ripristinoIl).filter(Boolean);
+            aiRiga.textContent = pronti ? '🟢 AI pronta' : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: aggiungila nelle impostazioni dell’AI';
+        };
+        statoAI();
+        const ascoltaAI = () => { if (aiRiga.isConnected)
+            statoAI();
+        else if (!occupato)
+            window.removeEventListener('imc-ai-diagnostica', ascoltaAI); };
+        window.addEventListener('imc-ai-diagnostica', ascoltaAI);
         let chiudiFoglio = () => { };
         let pianoQuantita = null;
         const idsMicrostep = () => [...new Set(microstep.value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))];
@@ -2459,8 +2471,14 @@ const CodaQuizUI = (() => {
                         const q = r.lavoro?.rapportoQualita;
                         stato.textContent = 'Completato: ' + ((r.lavoro?.risultati || []).length) + ' pronte' + (q && q.daRivedere ? ' · ' + q.daRivedere + ' da rivedere' : '') + '. Solo le pronte contano nella copertura.';
                     }
-                    else if (r.esito === 'rimandato')
-                        stato.textContent = 'Coda conservata. Riprovo non prima delle ' + dataOra(r.prossimoTentativoIl || null) + ' · ' + (r.errore || 'provider non disponibile');
+                    else if (r.esito === 'rimandato') {
+                        const attesa = Math.max(1000, (r.prossimoTentativoIl || Date.now() + 65000) - Date.now());
+                        stato.textContent = 'Limite del provider raggiunto. Riprendo da solo alle ' + dataOra(Date.now() + attesa) + '.';
+                        clearTimeout(ripresa);
+                        ripresa = window.setTimeout(async () => { if (!elenco.isConnected)
+                            return; const x = (await CodaQuiz.lista(account)).find(y => y.id === l.id); if (x)
+                            void esegui(x); }, attesa);
+                    }
                     else if (r.esito === 'pausa_incerta')
                         stato.textContent = 'Coda in pausa: il provider potrebbe avere elaborato la richiesta. Controlla la diagnostica prima di riprendere, per evitare doppio consumo. · ' + (r.errore || 'esito incerto');
                     else if (r.esito === 'occupato')
@@ -2577,7 +2595,7 @@ const CodaQuizUI = (() => {
         const riassunto = h('summary'), testoQta = () => { riassunto.textContent = 'Quantità: ' + (modalita.value === 'manuale' ? quantita.value + ' domande' : 'automatica') + ', ' + intensita.selectedOptions[0].text.toLowerCase(); };
         [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta));
         testoQta();
-        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. OCR e richieste parallele non sono inclusi.'), h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano, h('div.chips', null, materia, argomento), aMano, ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]), senza, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), quote, stato, h('h3', null, 'Coda locale'), elenco);
+        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. OCR e richieste parallele non sono inclusi.'), h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano, h('div.chips', null, materia, argomento), aMano, ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]), senza, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), aiRiga, stato, h('h3', null, 'Coda locale'), elenco, quote);
         const fg = foglio({ titolo: 'Genera quiz in app', corpo });
         chiudiFoglio = fg.chiudi;
         if (pilotaOn() && (!navigator.webdriver || window.__aiutiAuto))
