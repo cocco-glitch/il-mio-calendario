@@ -56,7 +56,17 @@ const Biblioteca = (() => {
     // 04/12: indice già estratto e mappa delle pagine → i piani lo usano così (pagine del PDF), senza riaprire il file
     const p = pdfDi(id), mio = (x: LibroRec) => x.indicePdf ? x.indicePdf === id : x.pdf.length === 1 && x.pdf[0].id === id;
     const pronto = () => dalPdf || !p || p.segmentoDa ? undefined : libri().find(x => !x.deleted && (x.indice || []).length >= 3 && x.mappa && x.mappa.tratti.length && mio(x));
-    const sintetico = async (l: LibroRec): Promise<FonteTesto> => { await caricaFontiStudio(); return { fileId: id, nome: p!.nome, numPagine: p!.pagine, pagine: [l.indice!.map(v => v.capitolo + ' ..... ' + (MappaPagine.aPdf(l.mappa!, v.pagina) ?? '')).join('\n')] }; };
+    // l'indice salvato ha solo argomenti (2.1, 2.2): il capitolo «2» si rimette in testa ai suoi, per «Solo capitoli» dei piani
+    const sintetico = async (l: LibroRec): Promise<FonteTesto> => {
+      await caricaFontiStudio();
+      const righe: string[] = [], visti = new Set<string>();
+      for (const v of l.indice!) {
+        const pg = ' ..... ' + (MappaPagine.aPdf(l.mappa!, v.pagina) ?? ''), c = (/^\s*(\d+)\.\d/.exec(v.capitolo) || [])[1];
+        if (c && !visti.has(c)) { visti.add(c); righe.push(c + ' Capitolo ' + c + pg); }
+        righe.push(v.capitolo + pg);
+      }
+      return { fileId: id, nome: p!.nome, numPagine: p!.pagine, pagine: [righe.join('\n')] };
+    };
     const l0 = pronto(); if (l0) return sintetico(l0);
     const { blob, nome } = await file(id);
     let pagine: string[] = [], coda: string[] = [], numPagine = 0, codaDa = 0, ocr = false, etichette: Array<string | null> | null = null;

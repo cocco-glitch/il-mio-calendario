@@ -70,6 +70,11 @@ with sync_playwright() as p:
     ok(len(righe) == 4 and 'Indice estratto: 4 argomenti' in pg.locator('.bib-dettaglio').inner_text(), 'la scheda mostra gli argomenti e il messaggio')
     ok(pg.locator(MENU).count() == 1 and pg.locator('.bib-estrai').count() == 0, 'dopo l’estrazione le azioni stanno nel menu ⋯')
     ok(pg.evaluate("async () => { await caricaFontiStudio(); const l = Stato.prendi('bi1'), r = MappaPagine.dallIndice(l.indice, l.mappa, '1'); return r && r.stampDa === 2 && r.stampA === 3; }"), 'capitolo 1 ricavato dagli argomenti: pp. 2–3')
+    piani = pg.evaluate("""async () => { await caricaFontiStudio(); await caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined');
+      const l = Stato.prendi('bi1'); await Stato.salva({ ...l, mappa: MappaPagine.daEtichette(['i', '1', '2', '3', '4', '5']) });
+      const f = await Biblioteca.leggiFonte('locale-bi1'), u = p => Pianificatore.unitaDaStruttura(MappaPiano.strutturaDaFonti([f], p)).map(x => x.titolo + ' ' + x.pagine.join('-'));
+      await Stato.salva({ ...Stato.prendi('bi1'), mappa: l.mappa }); return [u(1), u(undefined)]; }""")
+    ok(piani[0] == ['Capitolo 1 3-4', 'Capitolo 2 5-6'] and len(piani[1]) == 4, 'piano dall’indice salvato: «Solo capitoli» = capitoli, predefinito = argomenti (%s)' % piani)
     sw = "(() => { const e = document.querySelector('.pagina.bib'); return e.scrollWidth > e.clientWidth + 1; })()"
     ok(not pg.evaluate(sw), 'a 360 px la scheda non scorre di lato')
     pg.screenshot(path='test/artifacts/bib-indice-360.png')
