@@ -118,9 +118,10 @@ with sync_playwright() as p:
     ok(q[2] and not q[2]['titolo'].lower().startswith('che '), 'ricorda che… senza «Che» (%s)' % (q[2] and q[2]['titolo']))
 
     # --- corso non duplicato in «Crea piano dal libro» ---
+    pg.evaluate("caricaChunk('piano-classico.js', () => typeof PianoClassico !== 'undefined')")   # 04/12: vecchio motore fuori da app.js
     c = pg.evaluate("""(() => {
       const o = { nome: 'Storia moderna', testo: '1 Rinascimento .... 1\\n2 Riforma .... 20\\n3 Assolutismo .... 40', esame: ymd(piuGiorni(new Date(), 40)), oreGiorno: 2 };
-      const a = Dominio.creaPiano(o), b = Dominio.creaPiano(o);
+      const a = PianoClassico.creaPiano(o), b = PianoClassico.creaPiano(o);
       return { stesso: a.pk.id === b.pk.id, corsi: Studio.pkStep().filter(p => p.titolo === a.pk.titolo).length,
         esami: Stato.tutti('esame').filter(e => e.nome === 'Esame di Storia moderna').length };
     })()""")

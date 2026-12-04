@@ -52,7 +52,7 @@ function testoCountdown(d: number): string { return d === 0 ? 'oggi!' : d === 1 
 function scadenzaTask(t: Task): Date | null { return t.scadenza ? daDt(t.scadenza) : null; }
 
 // da 07-dominio.ts (04/12): «Crea piano dal libro» creava un CORSO con le sole pagine d'inizio; ora «Parto dall'indice del libro»
-// apre PianiAI.apri(true) (piano vero, pagine da–a). Dominio.creaPiano/estraiCapitoli/distribuisci restano in app.js (test).
+// apre PianiAI.apri(true) (piano vero, pagine da–a). PianoClassico (chunk piano-classico.js) tiene creaPiano/estraiCapitoli/distribuisci.
 async function testoIndiceDaPdf(f: File): Promise<string> {
   const righe: string[] = [];
   await TestoPdf.con(f, async doc => {   // blocco 1: stesso raggruppamento per y di prima, ora con chiusura del documento
@@ -69,7 +69,7 @@ function wizardPiano(nomeIniziale = ''): void {
   const ore = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: '2', inputMode: 'decimal' }) as HTMLInputElement;
   const indice = h('textarea', { rows: 8, placeholder: 'Incolla l\'indice del libro, una riga per capitolo:\n1 Introduzione ..... 1\n2 La cellula ..... 15\n2.1 Membrane ..... 18' }) as HTMLTextAreaElement;
   const anteprima = h('div.tenue.piccolo');
-  const aggiorna = () => { const c = Dominio.estraiCapitoli(indice.value); anteprima.textContent = c.length ? c.length + ' argomenti trovati · circa ' + c.reduce((s, x) => s + x.ore, 0) + ' h di studio' : 'Nessun capitolo riconosciuto per ora.'; };
+  const aggiorna = () => { const c = PianoClassico.estraiCapitoli(indice.value); anteprima.textContent = c.length ? c.length + ' argomenti trovati · circa ' + c.reduce((s, x) => s + x.ore, 0) + ' h di studio' : 'Nessun capitolo riconosciuto per ora.'; };
   indice.addEventListener('input', aggiorna);
   // 03/12 (allineamento T4): prima strada l'indice già letto dal libro della Biblioteca; PDF, foto e incolla restano come ripiego
   const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (l.indice || []).length).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -100,7 +100,7 @@ function wizardPiano(nomeIniziale = ''): void {
       h('div.tenue.piccolo', null, 'Gli argomenti vengono distribuiti fino al giorno prima dell\'esame (gli ultimi giorni restano per il ripasso), senza superare le ore al giorno né 4 argomenti al giorno.')),
     salva: () => {
       try {
-        const r = Dominio.creaPiano({ nome: nome.value, testo: indice.value, esame: esame.value, oreGiorno: parseFloat(ore.value) || 2, archetipo: eArchetipo(arch.value) ? arch.value : undefined });
+        const r = PianoClassico.creaPiano({ nome: nome.value, testo: indice.value, esame: esame.value, oreGiorno: parseFloat(ore.value) || 2, archetipo: eArchetipo(arch.value) ? arch.value : undefined });
         avviso('🗓 Piano «' + r.pk.titolo + '» creato: ' + r.capitoli.length + ' argomenti fino al ' + dataLunga(daYmd(esame.value)) + '. ' + r.avvisi.join(' '), 8000);
       } catch (e: any) { avviso(String(e.message || e), 6000); return false; }
     } });

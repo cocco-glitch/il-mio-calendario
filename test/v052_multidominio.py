@@ -141,17 +141,18 @@ with sync_playwright() as p:
 
     # §5 Piano dall'indice del libro
     INDICE = "Indice\n1 Introduzione ..... 1\n2 La cellula ..... 9\n2.1 Membrane ..... 9\n2.2 Organuli ..... 25\n3 Genetica ..... 41\n4 Evoluzione 73\n5 Ecologia 90"
-    c = pg.evaluate("(t) => Dominio.estraiCapitoli(t)", INDICE)
+    pg.evaluate("caricaChunk('piano-classico.js', () => typeof PianoClassico !== 'undefined')")   # 04/12: vecchio motore fuori da app.js
+    c = pg.evaluate("(t) => PianoClassico.estraiCapitoli(t)", INDICE)
     ok([x['titolo'] for x in c] == ['Introduzione', 'Membrane', 'Organuli', 'Genetica', 'Evoluzione', 'Ecologia'], 'indice: capitoli e paragrafi (solo il livello più fine): %s' % [x['titolo'] for x in c])
     ok(c[0]['ore'] == 1 and c[2]['ore'] == 2 and c[3]['ore'] == 4 and c[-1]['ore'] == 1.5, 'ore stimate dalle pagine (8 pag/h, ultimo senza fine → 1,5 h): %s' % [x['ore'] for x in c])
-    d = pg.evaluate("(t) => Dominio.distribuisci(Dominio.estraiCapitoli(t), '2030-03-01', '2030-03-21', 2)", INDICE)
+    d = pg.evaluate("(t) => PianoClassico.distribuisci(PianoClassico.estraiCapitoli(t), '2030-03-01', '2030-03-21', 2)", INDICE)
     date = [x['data'] for x in d['capitoli']]
     ore = {}
     for x in d['capitoli']: ore[x['data']] = ore.get(x['data'], 0) + x['ore']
     ok(date == sorted(date) and date[0] == '2030-03-01' and date[-1] < '2030-03-18' and max(ore.values()) <= 4.01, 'piano: date in ordine, ultimi giorni liberi per il ripasso, carico giornaliero contenuto: %s' % date)
-    d = pg.evaluate("(t) => Dominio.distribuisci(Dominio.estraiCapitoli(t), '2030-03-01', '2030-03-04', 1)", INDICE)
+    d = pg.evaluate("(t) => PianoClassico.distribuisci(PianoClassico.estraiCapitoli(t), '2030-03-01', '2030-03-04', 1)", INDICE)
     ok(all(x['data'] < '2030-03-04' for x in d['capitoli']) and any('supera' in a for a in d['avvisi']), 'piano troppo stretto: ritmo compresso e avviso, mai oltre l\'esame')
-    r = pg.evaluate("""(t) => { const n0 = Stato.tutti('esame').length; const r = Dominio.creaPiano({ nome: 'Biologia generale', testo: t, esame: '2099-06-30', oreGiorno: 2 });
+    r = pg.evaluate("""(t) => { const n0 = Stato.tutti('esame').length; const r = PianoClassico.creaPiano({ nome: 'Biologia generale', testo: t, esame: '2099-06-30', oreGiorno: 2 });
       const pv = Studio.pianiVirtuali ? Studio.pianiVirtuali() : []; return [r.pk.proprio, r.pk.materie[0].sottostep.every(s => !!s.data), Stato.tutti('esame').length - n0, Dominio.archetipoMateria(r.pk.materie[0].m)]; }""", INDICE)
     ok(r[0] and r[1] and r[2] == 1 and r[3] == 'scienze_sperimentali', 'creaPiano: corso proprio con sotto-step datati, esame creato, archetipo dedotto: %s' % r)
 
