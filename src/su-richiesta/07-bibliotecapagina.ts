@@ -66,22 +66,10 @@ const BibliotecaPagina = (() => {
   }
   const btn = (t: string, fn: () => unknown, eti?: string) => h('button.btn.neutro', { type: 'button', 'aria-label': eti || null, onclick: () => { Promise.resolve(fn()).catch((e: any) => avvisa('Errore: ' + (e && e.message || e))); } }, t);
 
+  /** 04/12 (A5): il modulo sta in BibliotecaUI, unico per pagina e foglio «📚 Biblioteca». */
   function aggiungi(): void {
-    const mats = Array.from(new Set<string>([...Stato.tutti<MateriaRec>('materia').map(m => m.codice), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m))])).filter(Boolean);
-    // 04/12 (simulazione studente): app vuota → la materia si scrive qui, niente rimando a Studio
-    const mat = campoMateria(mats.map(c => [c, nomeMateria(c)] as [string, string]), mats[0] || '', materiaPerNome);
-    const cart = h('input', { type: 'text', placeholder: 'Cartella (facoltativa)', 'aria-label': 'Cartella', value: S.vista.startsWith('c:') ? S.vista.slice(2) : '' }) as HTMLInputElement;
-    const stato = h('div.tenue.piccolo', { 'aria-live': 'polite' }, mats.length ? 'I PDF restano sul dispositivo o su Drive.' : 'Scrivi la materia del libro, poi scegli il PDF.');
-    const fatto = (a: { ids: string[]; note: string[] }, da: string) => { const n = a.ids.length - a.note.length; stato.textContent = [n ? plur(n, 'PDF aggiunto', 'PDF aggiunti') + ' ' + da + '.' : '', ...a.note.map(x => x + '.')].filter(Boolean).join(' '); };
-    const prova = (f: () => Promise<void>) => f().catch((e: any) => { stato.textContent = 'Errore: ' + (e && e.message || e); });
-    const file = h('input', { type: 'file', accept: 'application/pdf', multiple: true, hidden: true, onchange: () => prova(async () => {
-      const fs = Array.from(file.files || []), m = mat.value; file.value = ''; if (!fs.length || !m) return void (stato.textContent = 'Scrivi prima la materia.');
-      stato.textContent = 'Leggo ' + plur(fs.length, 'PDF', 'PDF') + '…'; fatto(await BibliotecaUI.daDispositivo(fs, m, cart.value.trim()), 'dal dispositivo');
-    }) }) as HTMLInputElement;
-    foglio({ titolo: 'Aggiungi materiali', etichettaSalva: 'Fatto', salva: () => undefined,
-      corpo: h('div.modulo', null, h('div.gruppo', null, riga('Materia', mat.el), riga('Cartella', cart)), h('div.bottoni', null, file,
-        h('button.btn', { type: 'button', onclick: () => file.click() }, '📱 Dal dispositivo'),
-        h('button.btn.neutro', { type: 'button', onclick: () => prova(async () => !mat.value ? void (stato.textContent = 'Scrivi prima la materia.') : fatto(await BibliotecaUI.daDrive(mat.value, cart.value.trim()), 'da Drive')) }, '☁️ Da Drive')), stato) });
+    const m = BibliotecaUI.moduloAggiungi('', S.vista.startsWith('c:') ? S.vista.slice(2) : '', (_, t) => { m.stato.textContent = t; });
+    foglio({ titolo: 'Aggiungi materiali', etichettaSalva: 'Fatto', salva: () => undefined, corpo: h('div.modulo', null, m.el) });
   }
 
   function rigaLibro(l: LibroRec): HTMLElement {
@@ -207,7 +195,9 @@ const BibliotecaPagina = (() => {
         const d = c.dubbie.has(i) || c.doppie.has(i), lg = c.lunghe.has(i);
         return h('li' + (d || lg ? '.bib-dubbio' : ''), null, h('button.bib-arg', { type: 'button', title: d ? 'Pagina fuori ordine: tocca per correggerla' : IX.corr ? 'Correggi la pagina' : lg ? 'Argomento molto lungo: controlla che nell’indice non manchi la voce dopo' : 'Apri nel lettore',
           onclick: () => { if (d || IX.corr) { IX.corr = false; void correggi(l, i); } else apriA(l, v[i].pagina); } },
-          h('span', null, v[i].capitolo), h('span.tenue', null, pp(i) + (d ? c.doppie.has(i) ? ' ⚠ ripetuto' : ' ⚠ fuori ordine' : lg ? ' ⚠ ' + c.quante[i] + ' pagine' : ''))));
+          h('span', null, v[i].capitolo), h('span.tenue', null, pp(i) + (d ? c.doppie.has(i) ? ' ⚠ ripetuto' : ' ⚠ fuori ordine' : lg ? ' ⚠ ' + c.quante[i] + ' pagine' : ''))),
+          // 04/12 (A2): quiz sull'argomento in 2 tocchi
+          h('button.btn-testo.bib-quiz', { type: 'button', 'aria-label': 'Quiz su ' + v[i].capitolo, onclick: () => void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.daVoce(l, i)) }, 'Quiz'));
       })) : h('div.vuoto', null, 'Nessun argomento trovato.');
     };
     let el = lista();

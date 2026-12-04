@@ -6,7 +6,7 @@
 interface TrattoQuiz { id: string; nome: string; da: number; a: number; }
 interface FonteQuizPiano { titolo: string; tratti: TrattoQuiz[]; }
 /** Da dove si apre: una voce del piano, un libro della Biblioteca (Crea) o un argomento (Crea, assistente). */
-interface CtxQuizPiano { t: string; mat: string; nome?: string; p?: PkPiano; v?: VocePiano; libro?: string; }
+interface CtxQuizPiano { t: string; mat: string; nome?: string; p?: PkPiano; v?: VocePiano; libro?: string; voce?: number; }
 
 const QuizPiano = (() => {
   const MAX_PAGINE = 40, misure = new Map<string, MappaPag | null>();
@@ -64,6 +64,7 @@ const QuizPiano = (() => {
   const apri = (p: PkPiano, v: VocePiano) => con({ t: v.t, mat: p.vincoliAI?.materiaCodice || materiaDi(v.k), p, v });
   /** Fuori dal piano (Crea, assistente): stesso foglio, senza le domande già pronte del piano. */
   const daLibro = (l: LibroRec, t?: string) => con({ t: t || l.nome, mat: l.materia, libro: l.id });
+  const daVoce = (l: LibroRec, i: number) => con({ t: l.indice![i].capitolo, mat: l.materia, libro: l.id, voce: i });
   const perArgomento = (t: string, nome?: string) => con({ t, mat: '', nome });
   function con(c: CtxQuizPiano): void {
     const { p, v, mat } = c, corpo = h('div.modulo.crea.qp');
@@ -174,7 +175,9 @@ const QuizPiano = (() => {
         h('div.bottoni', null, h('button.btn', { type: 'button', onclick: via(false) }, 'Genera il quiz'), h('button.btn.neutro', { type: 'button', onclick: via(true) }, 'Le scrivo io')), stato);
     }
     const fg = foglio({ titolo: 'Quiz · ' + (v ? Studio.etichetta(v.k) : c.t), corpo });
-    inizio();
+    // 04/12 (A2): dalla voce dell'indice della Biblioteca si va diretti alla conferma (pagine dalla mappa del libro)
+    const lv = c.voce != null ? Stato.prendi<LibroRec>(c.libro || '') : undefined;
+    if (lv) prova(async () => { const f = await conMappa(lv, c.voce!); if (f) conferma(f); else inizio(); }); else inizio();
   }
-  return { tratti, automatica, apri, daLibro, perArgomento };
+  return { tratti, automatica, apri, daLibro, daVoce, perArgomento };
 })();

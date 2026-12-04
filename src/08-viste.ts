@@ -148,7 +148,7 @@ function vistaOggi(): HTMLElement {
     h('div.oggi-testa', null, maiuscola(fmt(g, { weekday: 'long', day: 'numeric', month: 'long' }))),
     rigaEsami(),   // redesign blocco 4: al posto del banner «Modalità esame» e dei riquadri degli esami (bannerModoEsame e widgetEsami sono in su-richiesta/07-conservati.ts)
     campoRapido(),
-    senzaCorsi && !guidaNascosta() ? iniziaIn3Passi(true) : null,
+    senzaCorsi && !guidaNascosta() && !(Studio.pkPiani().length && Stato.tutti<LibroRec>('libro').some(l => !l.deleted)) ? iniziaIn3Passi(true) : null,
     ordineWidget().map(w => {
       switch (w) {
         case 'impegni': return scheda('Impegni di oggi', occ.length ? occ.map(o => rigaOcc(o, g)) : vuoto('Nessun impegno. Scrivi sopra o tocca +.'));
@@ -170,21 +170,24 @@ function vistaOggi(): HTMLElement {
   );
 }
 
-/** v0.58.6 (U10): corso → piano → prima sessione; sparisce da sola al primo corso. */
+/** 04/12 (A1, simulazione studente): UNA guida per Oggi e Studio, libro → piano → studio; il corso è facoltativo.
+ *  Sparisce da sola al primo corso (Oggi) o quando libro e piano ci sono già. */
 function guidaNascosta(): boolean { try { return localStorage.getItem('imc-guida-3passi') === 'no'; } catch (_) { return false; } }
-function iniziaIn3Passi(nascondibile = false): HTMLElement {
+function iniziaIn3Passi(nascondibile = false, extra: HTMLElement | null = null): HTMLElement {
   const conPiano = Studio.pkPiani().length > 0;   // anche i piani «ai_neuro» sono pacchetti-piano
+  const conLibro = Stato.tutti<LibroRec>('libro').some(l => !l.deleted && (l.pdf || []).length);
   const passo = (n: string, titolo: string, testo: string, fatto: boolean, azione: HTMLElement | null) =>
     h('li.primo-passo' + (fatto ? '.fatto' : ''), null, h('strong', null, (fatto ? '✓ ' : n + ' ') + titolo), h('div.tenue.piccolo', null, testo), fatto ? null : azione);
   return h('section.scheda.primi-passi.inizia-3', { 'aria-label': 'Inizia in 3 passi' },
     h('h2', null, '👋 Inizia in 3 passi'),
     h('ol', null,
-      passo('1.', 'Crea un corso', 'Una materia o un esame: lì metti capitoli, schede e domande.', false, h('button.btn', { onclick: () => editorCorso() }, '+ Nuovo corso')),
-      passo('2.', 'Crea un piano', 'Dalla data d’esame o dall’indice del libro: la materia si crea anche lì.', conPiano, h('button.btn.neutro', { onclick: () => scegliPiano() }, '＋ Crea piano')),
-      passo('3.', 'Fai la prima sessione', 'Da domani qui trovi «Studia ora» con le schede del giorno e i ripassi.', false, null)),
-    nascondibile ? h('div.bottoni', null, h('button.btn.neutro', { onclick: () => {
-      try { localStorage.setItem('imc-guida-3passi', 'no'); } catch (_) { /* senza memoria locale: torna alla prossima apertura */ }
-      disegna(); } }, 'Nascondi')) : null);
+      passo('1.', 'Aggiungi il libro', 'Il PDF del manuale nella Biblioteca: l’indice e le pagine li leggo io.', conLibro, h('button.btn', { onclick: () => vai('biblioteca') }, '📚 Apri la Biblioteca')),
+      passo('2.', 'Crea il piano', 'Dal libro e dal programma d’esame: scegli data e ore, il resto lo calcolo io.', conPiano, h('button.btn' + (conLibro ? '' : '.neutro'), { onclick: () => scegliPiano() }, '＋ Crea piano')),
+      passo('3.', 'Studia ogni giorno', 'Qui in Oggi trovi la sessione del piano con quiz e ripassi.', false, null)),
+    h('div.bottoni', null, h('button.btn-testo', { onclick: () => editorCorso() }, 'Preferisci i corsi? + Nuovo corso'),
+      nascondibile ? h('button.btn.neutro', { onclick: () => {
+        try { localStorage.setItem('imc-guida-3passi', 'no'); } catch (_) { /* senza memoria locale: torna alla prossima apertura */ }
+        disegna(); } }, 'Nascondi') : null), extra);
 }
 
 // ---------- CALENDARIO ----------

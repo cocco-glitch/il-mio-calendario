@@ -582,16 +582,9 @@ function vistaStudio(): HTMLElement {
     null);   // 03/12: «Aggiorna pacchetti da Drive» tolto, i pacchetti si caricano da soli
 }
 function numero(v: string, eti: string): HTMLElement { return h('div.numero', null, h('strong', null, v), h('span', null, eti)); }
-/** v0.57 (BP6 · T7-1): onboarding minimo senza corsi (anche senza login / ospite): Corso → Piano → Quiz/Schede. */
+/** v0.57 (BP6 · T7-1) → 04/12 (A1): la stessa guida di Oggi (libro → piano → studio), più l'avviso sui dati locali. */
 function primiPassi(): HTMLElement {
-  const passo = (n: string, titolo: string, testo: string, azione: HTMLElement | null) =>
-    h('li.primo-passo', null, h('strong', null, n + ' ' + titolo), h('div.tenue.piccolo', null, testo), azione);
-  return h('section.scheda.primi-passi', { 'aria-label': 'Primi passi nello Studio' },
-    h('h2', null, '👋 Primi passi'),
-    h('ol', null,
-      passo('1.', 'Crea un corso', 'Qualsiasi materia o esame: capitoli, schede e domande stanno nel corso.', h('button.btn', { onclick: () => editorCorso() }, '+ Nuovo corso di studio')),
-      passo('2.', 'Crea un piano', 'Dalla data d’esame, dall’indice del libro o dalle tue schede: la materia si crea anche lì.', h('button.btn.neutro', { onclick: () => scegliPiano() }, '＋ Crea piano')),
-      passo('3.', 'Studia con quiz e schede', 'Ogni giorno Oggi ti propone le schede del piano e i ripassi in scadenza.', null)),
+  return iniziaIn3Passi(false,
     Drive.collegato ? null
       // v0.58.6 (U3): il pulsante Drive non è «in alto» ma in Altro: qui un pulsante diretto (login dal tocco, niente await prima)
       : h('div', null, h('div.tenue.piccolo', null, '🔒 Senza accesso i dati restano solo su questo dispositivo. Collega Drive per il backup.'),

@@ -88,6 +88,14 @@ with sync_playwright() as p:
       const l = Stato.tutti('libro').find(x => x.pdf.some(p => p.id === 'locale-fuori'));
       return { nuovo: Stato.tutti('libro').length - prima, indice: l && (l.indice || []).length, sintetico: f.pagine.length === 1 && !f.coda, m: l && l.mappa && l.mappa.fonte }; }""", list(CON_NUMERI))
     ok(r['nuovo'] == 1 and r['indice'] == 4 and r['sintetico'] and r['m'] == 'auto-stampati', 'PDF del piano fuori dalla Biblioteca: entra come libro, indice e mappa salvati (%s)' % r)
+    # 5b. A2 (04/12): dalla scheda Indice del libro, «Quiz» su una voce va dritto alla conferma con le pagine PDF
+    pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); vai('biblioteca'); }")
+    pg.locator('.bib-apri', has_text='Biologia bv').first.click()
+    pg.locator('.bib-dettaglio .segmenti button', has_text='Indice').click()
+    pg.get_by_role('button', name='Quiz su 1.2 Il nucleo').click()
+    pg.get_by_role('button', name='Genera il quiz', exact=True).wait_for()
+    ok('Il nucleo' in pg.locator('.qp').inner_text() and 'pp. 6–7' in pg.locator('.qp').inner_text(), 'Indice del libro → «Quiz» → conferma in 2 tocchi (%s)' % pg.locator('.qp').inner_text().replace('\n', ' ')[:120])
+    pg.evaluate("() => document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove())"); pg.locator('.bib-indietro').first.click()
     # 6. Simulazione studente 04/12: titoli lunghi interi, scarto della Biblioteca nel messaggio, materia scritta in «Aggiungi materiali»
     lungo = '4.2 Accoppiamento eccitazione-contrazione nel muscolo scheletrico e cardiaco'
     t = pg.evaluate("(r) => Pianificatore.unitaDaStruttura('fileId | file | pagine | titolo\\nx | x.pdf | 3-5 | ' + r).map(u => u.titolo)", lungo)
