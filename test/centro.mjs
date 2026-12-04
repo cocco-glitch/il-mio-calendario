@@ -454,11 +454,48 @@ t('IndiceArgomenti: righe difficili (Capitolo N, §, numero attaccato, numeri ne
   eq(v.map(x => x.capitolo + '|' + x.pagina), ['1.1 Cosa è la fisica|3', '1.2 Le 3 leggi di Newton|7', '1.3 Forze|12', '1.4 Moto rettilineo|15', '2.1 Lavoro|21', '2.2 Potenza|25', '3 Conclusioni|30'], 'capitoli con sottovoci fuori, capitolo senza sottovoci resta');
   eq([sb.IndiceArgomenti.fine(v, 1), sb.IndiceArgomenti.fine(v, 6)], [11, 30], 'ogni argomento finisce la pagina prima del successivo');
   const c2 = CE.pagineMicrostep(v, null, '2'); eq([c2.stampDa, c2.stampA], [21, 29], 'capitolo 2 = dal 2.1 alla fine del 2.2');
+  eq(v.slice(0, -1).map((x, i) => sb.IndiceArgomenti.fine(v, i) === CE.pagineMicrostep(v, null, x.capitolo.split(' ')[0]).stampA), v.slice(0, -1).map(() => true), 'scheda Indice, lettore e piani danno la stessa fine a ogni argomento');
   eq([sb.IndiceArgomenti.vecchio(v), sb.IndiceArgomenti.vecchio([{ capitolo: '1 A', pagina: 1 }, { capitolo: '1.1 B', pagina: 2 }])], [false, true]);
   const k = sb.IndiceArgomenti.controlla([{ capitolo: '1.1 A', pagina: 3 }, { capitolo: '1.2 B', pagina: 90 }, { capitolo: '1.3 C', pagina: 9 }, { capitolo: '1.5 D', pagina: 12 }]);
   eq([Array.from(k.dubbie), k.mancanti], [[1], ['1.4']], 'pagina che torna indietro e numero saltato');
   let big = 'Indice\n'; for (let c = 1; c <= 20; c++) { big += 'Capitolo ' + c + ' Tema ' + c + ' ' + c * 30 + '\n'; for (let s = 1; s <= 16; s++) big += c + '.' + s + ' Argomento ' + s + ' ' + (c * 30 + s) + '\n'; }
   const b = sb.IndiceArgomenti.daTesto(big); eq([b.length, sb.IndiceArgomenti.controlla(b).dubbie.size], [320, 0], 'indice lungo intero e in fila');
+});
+// 04/12 piano A: impaginazioni vere (pdf.js, modo «righe») che davano argomenti da 150 pagine
+const voci = v => v.map(x => x.capitolo + '|' + x.pagina);
+t('IndiceArgomenti: «Capitolo N» da solo, voci con ❱ e senza numero → capitolo.sezione(.voce), titoli a capo uniti, nessun argomento «Capitolo»', () => {
+  const p1 = 'Indice generale VII\nAutori  III\nPrefazione  V\nCapitolo 1\nBasi chimiche e organizzazione\nmolecolare della “vita”  1\n❱  Legami chimici  2\n❱  Acqua  2\nLe proprietà dell’acqua sono dovute\nai legami idrogeno tra le sue molecole  2\nAcqua come solvente  4\n❱  Carboidrati  8\nMonosaccaridi  8\nLegame glicosidico e derivati\ndei monosaccaridi  11\nQR 1.1 Approfondimento 1.1\nAcidi grassi\nCapitolo 2\nBasi dell’organizzazione biologica  47\n❱  Classificazione degli organismi  48\nAlbero della vita  48\n❱  Cellula eucariotica  69\nMembrane biologiche  72\nNucleo  84\nIndice generale\nmanuale.indd  7  23/07/25  09:42\nVolume di prova';
+  const p2 = 'VIII INDICE GENERALE\nLisosomi  105\nPerossisomi  108\nCapitolo 3\nIl ciclo cellulare  155\n❱  Mitosi  156\n❱  Meiosi  170';
+  const v = sb.IndiceArgomenti.scegli([[p1, p2], []]);
+  eq(voci(v), ['1.1 Legami chimici|2', '1.2.1 Le proprietà dell’acqua sono dovute ai legami idrogeno tra le sue molecole|2', '1.2.2 Acqua come solvente|4', '1.3.1 Monosaccaridi|8',
+    '1.3.2 Legame glicosidico e derivati dei monosaccaridi|11', '2.1.1 Albero della vita|48', '2.2.1 Membrane biologiche|72', '2.2.2 Nucleo|84', '2.2.3 Lisosomi|105', '2.2.4 Perossisomi|108', '3.1 Mitosi|156', '3.2 Meiosi|170']);
+  const k = sb.IndiceArgomenti.controlla(v); eq([k.dubbie.size, k.doppie.size, k.mancanti], [0, 0, []]);
+  const c2 = CE.pagineMicrostep(v, null, '2'); eq([c2.stampDa, c2.stampA], [48, 155], 'capitolo 2 dal primo argomento alla pagina prima del 3');
+});
+t('IndiceArgomenti: titolo su tre righe, maiuscola a capo, paragrafi che ripartono da 1, pagina sulla riga dopo, voci senza numero', () => {
+  const B = 'CAPITOLO 4  Reazioni chimiche  89\n4.1  Le reazioni  89\n4.2  Bilanciamento delle reazioni  91\n4.3  Come predire se gli ioni in soluzione\nacquosa reagiranno tra loro.\nReazioni di precipitazione  96\n4.4  Le reazioni di ossido-\nriduzione  98\nA.  Ossidazione  99\nCAPITOLO 8  Equilibrio\n8.4  Differenza tra equilibrio chimico e stato\nstazionario  212\n8.5  Il principio dell’equilibrio mobile o di Le\nChâtelier  213';
+  eq(voci(sb.IndiceArgomenti.daTesto(B)), ['4.1 Le reazioni|89', '4.2 Bilanciamento delle reazioni|91', '4.3 Come predire se gli ioni in soluzione acquosa reagiranno tra loro. Reazioni di precipitazione|96',
+    '4.4 Le reazioni di ossido-riduzione|98', '8.4 Differenza tra equilibrio chimico e stato stazionario|212', '8.5 Il principio dell’equilibrio mobile o di Le Châtelier|213']);
+  eq(voci(sb.IndiceArgomenti.daTesto('Capitolo 1 La cellula 1\n1. Struttura 2\n2. Membrana 8\nCapitolo 2 I tessuti 25\n1. Epiteli 26\n2. Connettivi 40')),
+    ['1.1 Struttura|2', '1.2 Membrana|8', '2.1 Epiteli|26', '2.2 Connettivi|40'], 'paragrafi che ripartono da 1 in ogni capitolo');
+  eq(voci(sb.IndiceArgomenti.daTesto('1.1 La chimica\n1\n1.2 Il metodo scientifico\n2\n1.3 Le misure\n7')), ['1.1 La chimica|1', '1.2 Il metodo scientifico|2', '1.3 Le misure|7'], 'pagina sulla riga dopo');
+  const u = sb.IndiceArgomenti.scegli([['Introduzione 1\nStoria 5\nMetodi 9', 'Risultati 20\nDiscussione 30\nConclusioni 41'], []]);
+  eq(voci(u), ['Introduzione|1', 'Storia|5', 'Metodi|9', 'Risultati|20', 'Discussione|30', 'Conclusioni|41'], 'senza numeri: nessun numero inventato');
+  eq(sb.IndiceArgomenti.controlla(u).doppie.size, 0, 'nessun falso doppione tra pagine');
+});
+t('IndiceArgomenti: testatine del corpo («Titolo 2 CAPITOLO 1») e blocchi «QR 3.2 Approfondimento» non sono argomenti', () => {
+  const ind = 'Capitolo 3\nEnergia\n❱  Mitocondri  130\nStruttura  131\nQR 3.1 Approfondimento 3.1\nFotosintesi\nQR 3.3 Approfondimento 3.2\nGenoma mitocondriale\nQR 3.3 Approfondimento 3. 3\nOrigine dei mitocondri, controllo genetico delle\nfunzioni mitocondriali\nCapitolo 4\nGenoma\n❱  DNA  143\nReplicazione  150\nQR12.1  CAPITOLO 12\nMetodologie';
+  const testa = 'Basi chimiche e organizzazione molecolare della “vita” 2  CAPITOLO  1\nLegami chimici\nGli atomi si uniscono';
+  eq(voci(sb.IndiceArgomenti.scegli([[ind + '\n' + testa + '\nStruttura terziaria  160\nDominio  170'], []])), ['3.1.1 Struttura|131', '4.1.1 Replicazione|150', '4.1.2 Struttura terziaria|160', '4.1.3 Dominio|170'], 'testatina tolta, la voce dopo non si attacca; la sezione con voci sotto non è un argomento');
+  const autori = 'Mario ROSSI\nUniversità di Roma , Cap. 12\nAnna BIANCHI\nUniversità di Pavia , Cap. 6\nLuca VERDI\nUniversità di Bari , Cap. 3';
+  const tabella = 'Acqua  71\nProteine  15\nDNA  1';   // nel libro vero: ~40 voci per pagina d'indice, 3–7 righe con numero nel corpo
+  eq(voci(sb.IndiceArgomenti.scegli([[autori, 'Volume concesso in uso', ind, '', 'SOMMARIO', tabella], []])), ['3.1.1 Struttura|131', '4.1.1 Replicazione|150'], 'pagine degli autori e tabelle del corpo, staccate dall\'indice, non contano');
+});
+t('IndiceArgomenti.controlla: argomento oltre 25 pagine e 3 volte la mediana = «lungo» (manca la voce dopo); fine = pagina prima del successivo', () => {
+  const v = [['1.1 A', 1], ['1.2 B', 3], ['1.3 C', 5], ['1.4 D', 7], ['2.1 E', 9], ['2.2 F', 160], ['2.3 G', 162]].map(([capitolo, pagina]) => ({ capitolo, pagina }));
+  const c = sb.IndiceArgomenti.controlla(v);
+  eq([[...c.lunghe], c.quante[4], sb.IndiceArgomenti.fine(v, 4), sb.IndiceArgomenti.fine(v, 6)], [[4], 151, 159, 162]);
+  eq([...sb.IndiceArgomenti.controlla(v.slice(0, 5)).lunghe], [], 'l\'ultimo argomento finisce sulla sua pagina: mai lungo');
 });
 const STIM = { fonte: 'auto-stampati', tratti: [{ pdfDa: 5, pdfA: 20, stampDa: 1 }, { pdfDa: 23, pdfA: 40, stampDa: 17 }], affidabilita: 'stimata' };
 const LIB1 = { nome: 'Chimica Stampati', pdf: ['Chimica Stampati.pdf'] };

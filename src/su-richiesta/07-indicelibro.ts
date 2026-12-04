@@ -16,18 +16,65 @@ const IndiceArgomenti = (() => {
     for (let i = 0; i < Math.max(x.length, y.length); i++) { if (x[i] == null) return -1; if (y[i] == null) return 1; if (x[i] !== y[i]) return x[i] - y[i]; }
     return 0;
   }
-  /** Voci di un gruppo di pagine; «numerata» = la riga comincia davvero col numero (non è un progressivo). */
+  const CAP = /^(?:capitolo|cap\.|chapter|unit[àa]|modulo|lezione|lesson)\s+(\d{1,2}|[IVXL]{1,5})\b[.:–—-]?\s*/i, PUNTO = /^[❱›»•▪■►▶]\s*/;
+  const ROM: Record<string, number> = { I: 1, V: 5, X: 10, L: 50 };
+  const daRomano = (s: string) => /^\d+$/.test(s) ? +s : [...s.toUpperCase()].reduce((t, c, i, a) => t + (ROM[c] < (ROM[a[i + 1]] || 0) ? -ROM[c] : ROM[c]), 0);
+  /**
+   * 04/12 piano A: righe ricomposte prima di Pianificatore.righeIndice, con lo stato che passa da una pagina all'altra.
+   * Titolo e pagina a capo si uniscono (fino a 3 righe); intestazioni, piè di pagina e «.indd» si tolgono. Dopo
+   * «Capitolo N» (anche da solo sulla riga) le voci senza numero del libro prendono capitolo.sezione: «❱ Acqua 2» è una
+   * sezione, le righe sotto sono capitolo.sezione.voce; «1. Struttura» che riparte da 1 diventa capitolo.1.
+   */
+  function prepara(pagine: string[]): string[] {
+    const tutto = pagine.join('\n'), numerato = (tutto.match(/^\s*\d{1,2}\.\d{1,2}\s/gm) || []).length >= 3, punti = /^\s*[❱›»•▪■►▶]/m.test(tutto);
+    let cap = 0, sez = 0, sub = 0;
+    const voce = (r: string, punto: boolean): string => {
+      const c = CAP.exec(r);
+      if (c) { cap = daRomano(c[1]); sez = sub = 0; return cap + ' ' + r.slice(c[0].length); }
+      if (!cap || numerato || /^\d+\.\d/.test(r) || !/\s\d{1,4}$/.test(r)) return r;
+      const n = /^(\d{1,2})[.)]?\s+(?=\D)/.exec(r);
+      if (n) { sez = +n[1]; sub = 0; return cap + '.' + sez + ' ' + r.slice(n[0].length); }
+      if (punto || !punti || !sez) { sez++; sub = 0; return cap + '.' + sez + ' ' + r; }
+      return cap + '.' + sez + '.' + ++sub + ' ' + r;
+    };
+    return pagine.map(t => {
+      const out: string[] = []; let attesa: string[] = [], punto = false, qr = false;
+      const svuota = () => { attesa.forEach(r => out.push(voce(r, false))); attesa = []; };
+      for (const r0 of t.split(/\r?\n/)) {
+        let r = r0.replace(/\s+/g, ' ').trim();
+        if (!r || /\d:\d\d$|\.indd\b/i.test(r) || /^(?:[IVXLC\d]+ )?(?:indice(?: generale| dei contenuti)?|sommario|contents)(?: [IVXLC\d]+)?$/i.test(r)) continue;
+        // testatina del corpo («Titolo 2 CAPITOLO 1»); «QR 3.2 Approfondimento 3.2» + titolo senza pagina: contenuto online, non argomento
+        if (/\s\d{1,4} CAPITOLO \d{1,2}$|^CAPITOLO \d{1,2} \d{1,4}\s/.test(r) || /^QR ?\d/.test(r) && (qr = true)) { svuota(); continue; }
+        const p = PUNTO.test(r); r = r.replace(PUNTO, '');
+        if (qr && !p && !CAP.test(r) && !/\s\d{1,4}$/.test(r)) continue;
+        qr = false;
+        if (p || CAP.test(r) || /^\d{1,2}(?:\.\d{1,2})*[.)]?\s/.test(r) || /^[A-Z]\.\s/.test(r) || attesa.length > 2) { svuota(); punto = p; }
+        if (/^\d{1,4}$/.test(r) && !attesa.length) continue;
+        attesa.push(r);
+        const j = attesa.reduce((a, b) => /-$/.test(a) ? a + b : a + ' ' + b);   // «Capitolo 1» da solo aspetta il titolo
+        if (/\s\d{1,4}$/.test(j) && j.replace(CAP, '')) { out.push(voce(j, punto)); attesa = []; punto = false; }
+      }
+      svuota();
+      return out.join('\n');
+    });
+  }
+  /**
+   * Voci di un gruppo di pagine; «numerata» = la riga comincia davvero col numero (non è un progressivo). L'indice è una
+   * fila di pagine (al massimo una pagina vuota in mezzo): si tiene la fila con più voci, così le prime pagine del corpo
+   * (tabelle con numeri, testatine) e le pagine degli autori («Cap. 12») non diventano argomenti.
+   */
   function righeDi(pagine: string[]): Riga[] {
-    const out: Riga[] = [];
-    for (const t of pagine) {
+    const file: Riga[][] = []; let ultima = -9;
+    prepara(pagine).forEach((t, n) => {
       const v = Pianificatore.righeIndice(t, false, true).filter(x => x.pagina != null);
-      if (v.length < 3) continue;
+      if (v.length < 3) return;
       const righe = t.split(/\r?\n/).map(r => r.replace(/\s+/g, ' ').trim());
       const pag = v.map(x => ({ ...x, pagina: x.pagina!, numerata: righe.some(r => { const i = r.indexOf(x.titolo.slice(0, 8)); return i > 0 && new RegExp('(^|\\s|§)' + esc(x.num) + '[.)]?\\s*[-–—:]?\\s*$', 'i').test(r.slice(0, i)); }) }));
-      if (!pag.some(x => x.numerata) && sale(pag) < 0.75) continue;   // pagina d'indice analitico: parole in ordine alfabetico
-      out.push(...pag);
-    }
-    return out;
+      if (!pag.some(x => x.numerata) && sale(pag) < 0.75) return;   // pagina d'indice analitico: parole in ordine alfabetico
+      if (n - ultima > 2) file.push([]);
+      file[file.length - 1].push(...pag); ultima = n;
+    });
+    return file.sort((a, b) => b.length - a.length)[0] || [];
   }
   /**
    * Indice ad argomenti: tra i gruppi di pagine (inizio e fine del PDF) sceglie quello con più voci numerate; se sono
@@ -46,7 +93,7 @@ const IndiceArgomenti = (() => {
       if (ar.length >= 3) v = ar.filter(x => !ar.some(y => y.num.startsWith(x.num + '.')))
         .map((x, i) => ({ x, i })).sort((a, b) => confronta(a.x.num, b.x.num) || a.i - b.i).map(o => o.x);
     }
-    return v.map(x => ({ capitolo: (x.num + ' ' + x.titolo).trim(), pagina: x.pagina }));
+    return v.map(x => ({ capitolo: (conNum ? x.num + ' ' + x.titolo : x.titolo).trim(), pagina: x.pagina }));   // senza numeri nel libro: nessun progressivo inventato
   }
   /** Indice incollato (Strumenti quiz): stessa pulizia; righe senza abbastanza voci → tutte quelle con la pagina. */
   function daTesto(testo: string): VoceIndice[] {
@@ -64,7 +111,7 @@ const IndiceArgomenti = (() => {
    * Controllo per la scheda Indice: voci con la pagina fuori ordine (fuori dalla sequenza crescente più lunga) e numeri
    * saltati tra fratelli (2.1, 2.3 → manca 2.2). Gli intervalli vanno da un argomento al successivo: lì sbagliano.
    */
-  function controlla(indice: VoceIndice[]): { dubbie: Set<number>; mancanti: string[]; doppie: Set<number> } {
+  function controlla(indice: VoceIndice[]): { dubbie: Set<number>; mancanti: string[]; doppie: Set<number>; lunghe: Set<number>; quante: number[] } {
     const pag = indice.map(v => parseInt(String(v.pagina), 10)), n = pag.length, lun = Array(n).fill(1), da = Array(n).fill(-1);
     let ult = -1;
     for (let i = 0; i < n; i++) {
@@ -91,7 +138,12 @@ const IndiceArgomenti = (() => {
       if (dubbie.has(j) && !dubbie.has(i)) { doppie.add(j); primo[k] = i; } else doppie.add(i);
     });
     doppie.forEach(i => dubbie.delete(i));
-    return { dubbie, mancanti, doppie };
+    // argomento lungo (> 25 pagine e > 3 volte la mediana): di solito manca la voce dopo (piano A, il «titolo di 150 pagine»);
+    // se la voce dopo è già ⚠ basta quell'avviso
+    const quante = indice.map((v, i) => { const a = parseInt(String(v.pagina), 10), b = parseInt(String(fine(indice, i)), 10); return a > 0 && b >= a ? b - a + 1 : 0; });
+    const med = quante.filter(Boolean).sort((a, b) => a - b), m = med[med.length >> 1] || 1, lunghe = new Set<number>();
+    quante.forEach((x, i) => { if (x > 25 && x > 3 * m && ![i, i + 1].some(j => dubbie.has(j) || doppie.has(j))) lunghe.add(i); });
+    return { dubbie, mancanti, doppie, lunghe, quante };
   }
   return { scegli, daTesto, fine, vecchio, controlla };
 })();

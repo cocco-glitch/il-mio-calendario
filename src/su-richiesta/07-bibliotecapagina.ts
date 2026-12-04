@@ -196,22 +196,22 @@ const BibliotecaPagina = (() => {
   const IX = { l: '', cerca: '', solo: false, corr: false };
   function indice(l: LibroRec): HTMLElement {
     const v = l.indice || [], c = IndiceArgomenti.controlla(v), fonti: Record<string, string> = { auto: 'calcolata in automatico', mano: 'scritta a mano', indice: 'dall’indice del libro', nessuna: 'nessuna' };
-    const pdf = l.pdf.some(p => p.id), vecchio = IndiceArgomenti.vecchio(v), dubbi = c.dubbie.size + c.doppie.size, errori = dubbi + c.mancanti.length;
+    const pdf = l.pdf.some(p => p.id), vecchio = IndiceArgomenti.vecchio(v), dubbi = c.dubbie.size + c.doppie.size, errori = dubbi + c.mancanti.length, vedi = dubbi + c.lunghe.size;
     if (IX.l !== l.id) Object.assign(IX, { l: l.id, cerca: '', solo: false, corr: false });
-    if (!dubbi) IX.solo = false;
+    if (!vedi) IX.solo = false;
     const pp = (i: number) => { const a = IndiceArgomenti.fine(v, i); return String(a) === String(v[i].pagina) ? 'p. ' + a : 'pp. ' + v[i].pagina + '–' + a; };
     const lista = () => {
-      const parole = norm(IX.cerca).split(/\s+/).filter(Boolean), righe = v.map((x, i) => i).filter(i => (!IX.solo || c.dubbie.has(i) || c.doppie.has(i)) && parole.every(w => norm(v[i].capitolo).includes(w)));
+      const parole = norm(IX.cerca).split(/\s+/).filter(Boolean), righe = v.map((x, i) => i).filter(i => (!IX.solo || c.dubbie.has(i) || c.doppie.has(i) || c.lunghe.has(i)) && parole.every(w => norm(v[i].capitolo).includes(w)));
       return righe.length ? h('ol.bib-indice', null, righe.map(i => {
-        const d = c.dubbie.has(i) || c.doppie.has(i);
-        return h('li' + (d ? '.bib-dubbio' : ''), null, h('button.bib-arg', { type: 'button', title: d ? 'Pagina fuori ordine: tocca per correggerla' : IX.corr ? 'Correggi la pagina' : 'Apri nel lettore',
+        const d = c.dubbie.has(i) || c.doppie.has(i), lg = c.lunghe.has(i);
+        return h('li' + (d || lg ? '.bib-dubbio' : ''), null, h('button.bib-arg', { type: 'button', title: d ? 'Pagina fuori ordine: tocca per correggerla' : IX.corr ? 'Correggi la pagina' : lg ? 'Argomento molto lungo: controlla che nell’indice non manchi la voce dopo' : 'Apri nel lettore',
           onclick: () => { if (d || IX.corr) { IX.corr = false; void correggi(l, i); } else apriA(l, v[i].pagina); } },
-          h('span', null, v[i].capitolo), h('span.tenue', null, pp(i) + (d ? c.doppie.has(i) ? ' ⚠ ripetuto' : ' ⚠ fuori ordine' : ''))));
+          h('span', null, v[i].capitolo), h('span.tenue', null, pp(i) + (d ? c.doppie.has(i) ? ' ⚠ ripetuto' : ' ⚠ fuori ordine' : lg ? ' ⚠ ' + c.quante[i] + ' pagine' : ''))));
       })) : h('div.vuoto', null, 'Nessun argomento trovato.');
     };
     let el = lista();
     const menu = tendina('⋯', () => [
-      dubbi ? { testo: IX.solo ? 'Mostra tutti gli argomenti' : 'Solo da controllare (' + dubbi + ')', attiva: IX.solo, azione: () => { IX.solo = !IX.solo; ridisegna(); } } : null,
+      vedi ? { testo: IX.solo ? 'Mostra tutti gli argomenti' : 'Solo da controllare (' + vedi + ')', attiva: IX.solo, azione: () => { IX.solo = !IX.solo; ridisegna(); } } : null,
       { testo: 'Correggi una pagina', attiva: IX.corr, azione: () => { IX.corr = !IX.corr; avviso(IX.corr ? 'Tocca l’argomento da correggere.' : 'Correzione annullata.'); } },
       pdf ? { testo: 'Estrai di nuovo', azione: () => { const b = menu as HTMLButtonElement; void estrai(l, b); } } : null], 'Azioni dell’indice');
     menu.classList.add('bib-indice-menu');

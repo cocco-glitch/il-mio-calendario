@@ -54,9 +54,11 @@ const Lettore = (() => {
       const salta = (n: number) => { if (innerWidth <= 600) lato.hidden = true; vai(n); };   // a telefono il pannello copre la pagina
       const testo = async (n: number) => { if (chiuso) throw Error('Lettore chiuso.'); if (!testi.has(n)) testi.set(n, await TestoPdf.pagina(doc, n, 'eol')); return testi.get(n)!; };
       const pannello = (titolo: string, ...corpo: Figlio[]) => { svuota(lato); lato.hidden = false; aggiungi(lato, [h('div.lettore-lato-testa', null, h('b', null, titolo), h('button.btn-ico', { type: 'button', 'aria-label': 'Chiudi il pannello', onclick: () => { lato.hidden = true; void mostra(); } }, '✕')), ...corpo]); void mostra(); };
-      function indice(): void {
-        // 04/12: gli argomenti della Biblioteca con l'intervallo (fino alla pagina prima del successivo, come IndiceArgomenti.fine)
-        const v = l && l.indice || [], fine = (i: number) => { const a = +v[i].pagina, b = v[i + 1] ? +v[i + 1].pagina : NaN; return a > 0 && b > a + 1 ? '–' + (b - 1) : ''; };
+      async function indice(): Promise<void> {
+        // 04/12: gli argomenti della Biblioteca con l'intervallo, calcolato come nella scheda Indice (IndiceArgomenti.fine)
+        const v = l && l.indice || [];
+        if (v.length) await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');
+        const fine = (i: number) => { const b = IndiceArgomenti.fine(v, i); return String(b) === String(v[i].pagina) ? '' : '–' + b; };
         const voci = v.map((x, i) => ({ x, r: fine(i), n: l!.mappa ? MappaPagine.aPdf(l!.mappa, x.pagina) : null })).map(o => ({ ...o, n: o.n != null ? o.n - offset : null }));
         pannello('Indice', voci.length ? h('ol.lettore-voci', null, voci.map(o => h('li', null, h('button.btn-testo', { type: 'button', disabled: o.n == null || o.n < 1 || o.n > N, onclick: () => salta(o.n!) }, o.x.capitolo, h('span.tenue', null, (o.r ? ' pp. ' : ' p. ') + o.x.pagina + o.r)))))
           : h('p.tenue.piccolo', null, 'Indice non ancora estratto: Biblioteca → libro → Indice → «Estrai indice».'));
@@ -91,7 +93,7 @@ const Lettore = (() => {
         h('button.btn-ico', { type: 'button', 'aria-label': 'Pagina precedente', onclick: () => vai(p - 1) }, icona('sx')), num,
         h('button.btn-ico', { type: 'button', 'aria-label': 'Pagina successiva', onclick: () => vai(p + 1) }, icona('dx')),
         tendina('⋯', () => [
-          { testo: 'Indice', azione: indice }, { testo: 'Cerca nel PDF', azione: cerca },
+          { testo: 'Indice', azione: () => void indice() }, { testo: 'Cerca nel PDF', azione: cerca },
           { testo: 'Vai a pagina…', azione: async () => { const n = parseInt(await chiedi('Vai a pagina', [{ testo: 'Vai', valore: '' }], 'Pagina da 1 a ' + N, String(p)) || '', 10); if (n) vai(n); } },
           { testo: zoom > 1 ? 'Torna alla larghezza' : 'Ingrandisci', azione: () => { zoom = zoom > 1 ? 1 : 2; void mostra(); } },
           { testo: document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero', azione: intero },
