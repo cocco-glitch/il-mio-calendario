@@ -63,10 +63,27 @@ function transizione(verso: Scheda, fai: () => void): void {
   if (!d.startViewTransition || r.dataset.animazioni === 'no' || matchMedia('(prefers-reduced-motion: reduce)').matches || verso === UI.scheda) { fai(); return; }
   r.dataset.verso = ordine.indexOf(verso) >= ordine.indexOf(UI.scheda) ? 'avanti' : 'indietro';
   r.dataset.vt = '1';   // la vecchia animazione .entra non si somma alla transizione
-  const t = d.startViewTransition(fai) as { finished?: Promise<unknown> };
+  // 04/12 (blocco su iPad): durante la transizione la pagina non riceve i tocchi; dopo 1,5 s si chiude comunque
+  const t = d.startViewTransition(fai) as { finished?: Promise<unknown>; skipTransition?(): void };
   const via = () => { delete r.dataset.vt; };
+  setTimeout(() => { try { if (t.skipTransition) t.skipTransition(); } catch (_) { /* finita */ } }, 1500);
   if (t && t.finished) t.finished.then(via, via); else via();
 }
+/** 04/12 (blocco su iPad): ultime 30 azioni ed errori, solo su questo dispositivo, per «Segnala un blocco» (Altro › I miei dati). */
+const Registro = (() => {
+  const K = 'imc-registro', leggi = (): string[] => { try { return JSON.parse(localStorage[K] || '[]'); } catch (_) { return []; } };
+  const scrivi = (t: unknown) => { const r = leggi(), l = Array.from(document.querySelectorAll('.visore, .foglio-sfondo, dialog[open], .lungo-sfondo, .tendina-menu'), x => x.className || 'dialog'); r.push(new Date().toTimeString().slice(0, 8) + ' ' + UI.scheda + ' ' + String(t).slice(0, 99) + ' ' + l); try { localStorage[K] = JSON.stringify(r.slice(-30)); } catch (_) { /* pieno */ } };
+  document.addEventListener('click', e => { const b = (e.target as Element).closest('button, a, summary, label'); if (b) scrivi(b.getAttribute('aria-label') || b.textContent); }, true);
+  addEventListener('error', e => scrivi('⚠ ' + e.message));
+  addEventListener('unhandledrejection', e => scrivi('⚠ ' + e.reason));
+  // Esc chiude il visore in cima, se sopra non c'è un foglio, un dialogo o un menu e non si sta scrivendo
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.defaultPrevented || (e.target as Element).closest('input, textarea, select, [contenteditable]') || document.querySelector('.foglio-sfondo, dialog[open], .tendina-menu, .lungo-sfondo, .qz-zoom, .mano-zona.pieno, .aiuto')) return;
+    const v = Array.from(document.querySelectorAll('.visore')).pop() as (Element & { chiudi?: () => void }) | undefined;
+    if (v && v.chiudi) v.chiudi();
+  });
+  return { leggi };
+})();
 /** Redesign 27/11 (blocco 2): onda dal punto toccato sui pulsanti (un solo ascoltatore per tutta l'app). */
 document.addEventListener('pointerdown', e => {
   const b = (e.target as Element).closest && (e.target as Element).closest('.btn, .chip, .fab, .piu-testa, .tabbar button, .btn-testo') as HTMLElement | null;

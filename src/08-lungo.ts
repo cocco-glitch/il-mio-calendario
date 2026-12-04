@@ -35,14 +35,14 @@ function apriMenuLungo(da: HTMLElement, voci: VoceLungo[], titolo?: string): voi
   document.querySelectorAll('.lungo-sfondo').forEach(x => x.remove());
   Tocco.clic(1.2);
   const r = da.getBoundingClientRect();
-  const chiudi = () => { sfondo.classList.add('esce'); setTimeout(() => sfondo.remove(), 160); };
+  const chiudi = () => { document.removeEventListener('keydown', esc); sfondo.classList.add('esce'); setTimeout(() => sfondo.remove(), 160); };
   const menu = h('div.lungo-menu', { role: 'menu' },
     titolo ? h('div.lungo-tit', null, titolo) : null,
     voci.map((v, i) => h('button.lungo-voce' + (v.pericolo ? '.pericolo' : ''), { role: 'menuitem', style: { animationDelay: (i * 22) + 'ms' }, onclick: () => { chiudi(); setTimeout(v.f, 60); } },
       h('span.voce-corpo', null, h('span.lungo-t', null, v.t), v.sotto ? h('span.lungo-s', null, v.sotto) : null),
       v.ic ? icona(v.ic, 18) : null)));
   const sfondo = h('div.lungo-sfondo', { onclick: (e: Event) => { if (e.target === sfondo) chiudi(); } }, menu);
-  document.body.appendChild(sfondo);
+  radice().appendChild(sfondo);
   // posizione: vicino al pulsante, dentro lo schermo
   const mw = Math.min(280, innerWidth - 24), mh = menu.offsetHeight;
   const sotto = r.bottom + 8 + mh < innerHeight - 12;
@@ -50,7 +50,7 @@ function apriMenuLungo(da: HTMLElement, voci: VoceLungo[], titolo?: string): voi
   menu.style.left = Math.max(12, Math.min(innerWidth - mw - 12, r.left + r.width / 2 - mw / 2)) + 'px';
   menu.style.top = (sotto ? r.bottom + 8 : Math.max(12, r.top - mh - 8)) + 'px';
   menu.style.transformOrigin = (r.left + r.width / 2 - parseFloat(menu.style.left)) + 'px ' + (sotto ? '0' : '100%');
-  const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { chiudi(); document.removeEventListener('keydown', esc); } };
+  function esc(e: KeyboardEvent): void { if (e.key === 'Escape') chiudi(); }
   document.addEventListener('keydown', esc);
   (menu.querySelector('button') as HTMLElement | null)?.focus({ preventScroll: true });
 }

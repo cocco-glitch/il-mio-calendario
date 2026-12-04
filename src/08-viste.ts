@@ -519,7 +519,7 @@ function vistaAltro(): HTMLElement {
       h('div.bottoni', null,
         h('button.btn', { onclick: esporta }, 'Esporta backup'),
         h('button.btn.neutro', { onclick: () => fileImport.click() }, 'Importa backup'), fileImport));
-  const versione = h('div.tenue.piccolo.centro', null, 'Il mio calendario · v' + VERSIONE);
+  const versione = h('div.tenue.piccolo.centro', null, 'Il mio calendario · v' + VERSIONE, ' · ', h('button.btn-testo', { type: 'button', onclick: () => conAiuti(() => void Aiuti.segnala()) }, 'Segnala un blocco'));
 
   // v0.34: Altro = scorciatoie in vista + 4 gruppi di impostazioni (sotto-pagine)
   switch (UI.altroSez) {

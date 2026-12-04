@@ -54,8 +54,9 @@ const OcrPdf = (() => {
     } finally { await w.terminate().catch(() => undefined); }
   }
   /** Testo di un PDF scansionato nelle pagine utili all'indice. pdf = documento pdf.js già aperto. */
-  const leggiIndice = (pdf: Doc) => conMotore(leggi => indice(pdf.numPages, n => {
-    avviso('🔍 PDF scansionato: OCR (' + LINGUE + ') della pagina ' + n + ' per trovare l’indice…', 20000); return leggi(pdf, n);
+  const leggiIndice = (pdf: Doc, ctl?: { fermo(): boolean; passo(t: string): void }) => conMotore(leggi => indice(pdf.numPages, n => {
+    if (ctl && ctl.fermo()) throw new Error('Interrotto.');
+    const t = 'OCR della pagina ' + n + ' per trovare l’indice…'; if (ctl) ctl.passo(t); else avviso('🔍 PDF scansionato: ' + t, 20000); return leggi(pdf, n);
   }, t => Pianificatore.righeIndice(t).filter(v => v.pagina != null).length >= 3));   // pagina d'indice: ≥ 3 voci con pagina
   /** Tappa 2: testo di una sola pagina (lettore, «Leggi con l'OCR»). */
   const pagina = (pdf: Doc, n: number) => conMotore(leggi => leggi(pdf, n));

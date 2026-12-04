@@ -9,7 +9,7 @@ const DiagnosiIndice = (() => {
   type Errore = { tipo: Tipo; i: number; num: string; titolo: string; pagina: number | null; da: number; a: number };
   type Proposta = Errore & { nuova: number | null; motivo: string; sicura: boolean };
   /** Pagine del libro: stampata ↔ PDF e testo di una pagina del PDF. */
-  type Pagine = { aPdf(st: number): number | null; aStampata(pdf: number): number | null; leggi(pdf: number): Promise<string>; passo?(letta: number): void };
+  type Pagine = { aPdf(st: number): number | null; aStampata(pdf: number): number | null; leggi(pdf: number): Promise<string>; passo?(letta: number): void; fermo?(): boolean };
   const MAX = 15;   // pagine lette al massimo per errore (con l'OCR ogni pagina costa qualche secondo)
   const num = (v: VoceIndice) => (/^\s*(\d+(?:\.\d+)*)\s/.exec(v.capitolo) || ['', ''])[1];
   const titolo = (v: VoceIndice) => v.capitolo.replace(/^\s*\d+(?:\.\d+)*\s+/, '').trim();
@@ -93,7 +93,7 @@ const DiagnosiIndice = (() => {
   /** Proposta per ogni errore. Sicura = titolo trovato con il suo numero, o titolo intero su una pagina che è anche una cifra plausibile. */
   async function ripara(indice: VoceIndice[], P: Pagine, ultima?: number | null): Promise<Proposta[]> {
     const testi = new Map<number, string>(), out: Proposta[] = [];
-    const leggi = async (n: number) => { if (!testi.has(n)) { testi.set(n, await P.leggi(n).catch(() => '')); if (P.passo) P.passo(testi.size); } return testi.get(n)!; };
+    const leggi = async (n: number) => { if (P.fermo && P.fermo()) throw new Error('Interrotto.'); if (!testi.has(n)) { testi.set(n, await P.leggi(n).catch(() => '')); if (P.passo) P.passo(testi.size); } return testi.get(n)!; };
     let dopo = { i: -1, st: 0 };   // argomento già ritrovato: fa da vicino buono per gli errori che seguono
     for (const e of errori(indice, ultima)) {
       if (e.i > dopo.i && dopo.st > e.da) { e.da = dopo.st; if (e.a < e.da) e.a = Math.min(e.da + MAX - 1, ultima || Infinity); }
@@ -139,9 +139,12 @@ const DiagnosiIndice = (() => {
     if (p.tipo === 'mancante') return nome + (p.nuova != null ? ' → p. ' + p.nuova + ' (mancava)' : ' (manca)');
     return nome + ': p. ' + (p.pagina ?? '?') + (p.nuova != null ? ' → ' + p.nuova : '');
   }
+  let attivo: (() => boolean) | null = null;   // 04/12: un solo «Ripara errori» alla volta
   async function apri(l: LibroRec, fatto: (prima: VoceIndice[], n: number) => void): Promise<void> {
+    if (attivo && attivo() && document.querySelector('.dx-ripara')) return;
     const stato = h('p.tenue', { role: 'status' }, 'Cerco gli errori nell’indice…'), corpo = h('div.dx-ripara', null, stato);
     let scelte: { p: Proposta; c: HTMLInputElement | null }[] = [], chiuso = false;
+    attivo = () => !chiuso;
     foglio({ titolo: 'Ripara errori', corpo, etichettaSalva: 'Applica', allaChiusura: () => { chiuso = true; },
       salva: () => {
         const ok = scelte.filter(s => s.c && s.c.checked).map(s => s.p); if (!ok.length) return false;
@@ -152,7 +155,7 @@ const DiagnosiIndice = (() => {
     const docs = new Map<string, any>(), tot = seg ? ps.reduce((s, x) => Math.max(s, (x.segmentoDa || 1) - 1 + (x.pagine || 0)), 0) : p0 && p0.pagine || 0;
     const doc = async (x: PdfLibro) => { if (!docs.has(x.id!)) { const { blob } = await Biblioteca.file(x.id!); docs.set(x.id!, await TestoPdf.apri(blob)); } return docs.get(x.id!); };
     const parte = (n: number) => seg ? ps.filter(x => (x.segmentoDa || 1) <= n).pop() || ps[0] : p0;
-    const testo = async (n: number) => { const x = parte(n); return x ? TestoPdf.pagina(await doc(x), n - (seg ? (x.segmentoDa || 1) - 1 : 0), 'righe') : ''; };
+    const testo = async (n: number) => { if (chiuso) throw new Error('Interrotto.'); const x = parte(n); return x ? TestoPdf.pagina(await doc(x), n - (seg ? (x.segmentoDa || 1) - 1 : 0), 'righe') : ''; };
     try {
       if (!p0) throw new Error('nessun PDF');
       await caricaFontiStudio();
@@ -162,7 +165,7 @@ const DiagnosiIndice = (() => {
         const sc = m ? 0 : await scarto(v, leggi, tot || 9999);
         const P: Pagine = { leggi, aPdf: st => { const n = m ? MappaPagine.aPdf(m, st) : st + sc; return n != null && n >= 1 && (!tot || n <= tot) ? n : null; },
           aStampata: n => { const s = m ? MappaPagine.aStampata(m, n) : n - sc; const x = parseInt(String(s), 10); return x > 0 ? x : null; },
-          passo: k => { if (!chiuso) stato.textContent = 'Leggo le pagine del libro… ' + k + ' lette'; } };
+          passo: k => { if (!chiuso) stato.textContent = 'Leggo le pagine del libro… ' + k + ' lette («Annulla» per fermarmi)'; }, fermo: () => chiuso };
         const ult = tot ? P.aStampata(tot) : null;
         return ripara(v, P, ult);
       };
@@ -171,7 +174,7 @@ const DiagnosiIndice = (() => {
       else {   // scansione: OCR delle sole pagine nelle finestre degli errori
         stato.textContent = 'PDF scansionato: leggo le pagine con l’OCR (la prima volta scarica il motore, ≈ 9 MB)…';
         await caricaChunk('ocr-pdf.js', () => typeof OcrPdf !== 'undefined');
-        props = await OcrPdf.con(ocr => esegui(async n => { const x = parte(n); return x ? ocr(await doc(x), n - (seg ? (x.segmentoDa || 1) - 1 : 0)) : ''; }));
+        props = await OcrPdf.con(ocr => esegui(async n => { if (chiuso) throw new Error('Interrotto.'); const x = parte(n); return x ? ocr(await doc(x), n - (seg ? (x.segmentoDa || 1) - 1 : 0)) : ''; }));
       }
       if (chiuso) return;
       const risolte = props.filter(p => p.tipo === 'doppione' || p.nuova != null), sicure = risolte.filter(p => p.sicura).length;

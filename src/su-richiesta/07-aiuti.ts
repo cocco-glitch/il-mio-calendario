@@ -90,5 +90,11 @@ const Aiuti = (() => {
       const lista = ELENCO.filter(a => a.dove.includes(UI.scheda)).map(a => [a, ancora(a)] as [Aiuto, HTMLElement | null]).filter((x): x is [Aiuto, HTMLElement] => !!x[1]);
       if (lista.length) { giaMostrato = true; apri(lista, 0); } else avviso('Su questa schermata non ci sono suggerimenti.');
     },
+    /** 04/12: «Segnala un blocco» (Altro › I miei dati): condivide o copia il registro delle ultime azioni. */
+    async segnala(): Promise<void> {
+      const t = 'v' + VERSIONE + ' ' + navigator.userAgent + '\n' + Registro.leggi().join('\n');
+      if (navigator.share) try { return await navigator.share({ text: t }); } catch (e: any) { if (e.name === 'AbortError') return; }
+      navigator.clipboard.writeText(t).then(() => avviso('Registro copiato: incollalo nel messaggio.'), () => avviso('Non riesco a copiarlo.'));
+    },
   };
 })();

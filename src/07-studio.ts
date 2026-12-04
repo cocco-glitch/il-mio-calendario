@@ -290,8 +290,10 @@ function visore(titolo: string, alChiudi?: () => void): { corpo: HTMLElement; ba
   for (const vecchio of Array.from(document.querySelectorAll<HTMLElement>('.visore')))
     if (vecchio.dataset.titolo === titolo && Date.now() - Number(vecchio.dataset.aperto || 0) < 1000) vecchio.remove();
   const corpo = h('div.visore-corpo'), barra = h('div.visore-strumenti');
+  document.querySelectorAll('.aiuto').forEach(x => x.remove());   // 04/12: un fumetto della pagina sotto non resta sopra il visore
   const chiudi = () => { el.remove(); if (alChiudi) alChiudi(); };
   const el = h('div.visore', null, h('div.visore-testa', null, h('button.btn-testo', { onclick: chiudi }, 'Chiudi'), h('div.foglio-titolo.visore-titolo', null, titolo), barra), corpo);
+  (el as HTMLElement & { chiudi?: () => void }).chiudi = chiudi;   // 04/12: per Esc (09-main)
   el.dataset.titolo = titolo; el.dataset.aperto = String(Date.now());
   document.body.appendChild(el);
   return { corpo, barra, chiudi };

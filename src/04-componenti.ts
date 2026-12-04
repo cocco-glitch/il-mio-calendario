@@ -33,6 +33,8 @@ function icona(nome: string, dim = 22): HTMLElement {
 }
 
 /** Foglio modale a tutta altezza su telefono, centrato su PC. */
+/** 04/12: dove si appendono fogli, menu e avvisi. In schermo intero (lettore PDF) solo l'elemento a schermo intero è visibile. */
+const radice = (): HTMLElement => (document.fullscreenElement as HTMLElement | null) || document.body;
 function foglio(opz: {
   titolo: string;
   corpo: HTMLElement;
@@ -60,7 +62,7 @@ function foglio(opz: {
       ),
     ),
   );
-  document.body.appendChild(sfondo);
+  radice().appendChild(sfondo);
   document.addEventListener('keydown', tasto);
   return { chiudi };
 }
@@ -89,7 +91,7 @@ function chiedi(titolo: string, scelte: { testo: string; valore: string; pericol
       ),
     ) as HTMLDialogElement;
     d.addEventListener('cancel', e => { e.preventDefault(); fine(null); });   // Esc
-    document.body.appendChild(d);
+    radice().appendChild(d);
     try { d.showModal(); } catch (e) { console.warn('chiedi: showModal non disponibile', e); d.setAttribute('open', ''); }
     const primo = inp || d.querySelector<HTMLButtonElement>('.dialogo button'); if (primo) primo.focus();
   });
@@ -99,7 +101,8 @@ function chiedi(titolo: string, scelte: { testo: string; valore: string; pericol
  *  Al massimo 2 visibili; lo stesso testo non si ripete (sostituisce il precedente). */
 function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: { testo: string; fn: () => void }[]): void {
   let zona = document.getElementById('avvisi');
-  if (!zona) { zona = h('div', { id: 'avvisi', 'aria-live': 'polite' }); document.body.appendChild(zona); }
+  if (!zona) zona = h('div', { id: 'avvisi', 'aria-live': 'polite' });
+  if (zona.parentElement !== radice()) radice().appendChild(zona);
   for (const vecchio of Array.from(zona.children)) if ((vecchio as HTMLElement).dataset.testo === testo) vecchio.remove();
   while (zona.children.length >= 2) (zona.querySelector('.avviso:not(.fisso)') || zona.firstElementChild!).remove();   // gli avvisi senza scadenza restano per ultimi
   const el = h('div.avviso' + (durataMs > 0 ? '' : '.fisso'), { 'data-testo': testo, onclick: () => { el.remove(); if (alTocco) alTocco(); } }, testo);
@@ -180,7 +183,7 @@ function tendina(icona: string, voci: () => VoceTendina[], titolo = 'Altro'): HT
     if (document.querySelector('.tendina-menu')) { (document.querySelector('.tendina-menu') as any)._chiudi(); return; }
     const r = b.getBoundingClientRect();
     const menu = h('div.tendina-menu', { role: 'menu' }, ...voci().filter(Boolean).map(v => h('button' + (v!.attiva ? '.attiva' : '') + (v!.pericolo ? '.pericolo' : ''), { role: 'menuitem', type: 'button', onclick: (ev: Event) => { ev.stopPropagation(); chiudi(); v!.azione(); } }, v!.testo)));
-    document.body.appendChild(menu);
+    radice().appendChild(menu);
     const mw = menu.offsetWidth, mh = menu.offsetHeight, W = innerWidth, H = innerHeight;
     menu.style.left = Math.max(8, Math.min(W - mw - 8, r.right - mw)) + 'px';
     menu.style.top = (r.bottom + mh + 8 < H ? r.bottom + 6 : Math.max(8, r.top - mh - 6)) + 'px';

@@ -8,14 +8,27 @@ const Lettore = (() => {
   const segna = (k: string, p: number) => { const s = segni(); s[k] = p; try { localStorage.setItem(CHIAVE, JSON.stringify(s)); } catch (_) { /* spazio pieno */ } };
   /** Ultima pagina letta del file (1 se mai aperto). */
   const ultima = (id: string) => segni()[id] || 1;
+  /** 04/12 (blocco su iPad): un solo lettore alla volta; chiuderlo libera il PDF (prima restava aperto in memoria a ogni «Leggi»). */
+  let corrente: (() => void) | null = null;
 
   async function apri(l: LibroRec | null, pdf: PdfLibro, pagina?: number): Promise<void> {
-    const id = pdf.id || pdf.nome, v = visore(pdf.nome.replace(/\.pdf$/i, ''));
+    if (corrente) corrente();
+    let chiuso = false, aperto: { destroy?: () => unknown } | null = null, compito: { cancel(): void; promise: Promise<unknown> } | null = null, tasti: ((e: KeyboardEvent) => void) | null = null;
+    const libera = () => {
+      if (chiuso) return; chiuso = true; if (corrente === v.chiudi) corrente = null;
+      if (tasti) document.removeEventListener('keydown', tasti);
+      try { if (compito) compito.cancel(); } catch (_) { /* già finito */ }
+      if (aperto) void TestoPdf.chiudi(aperto); aperto = null;
+    };
+    const id = pdf.id || pdf.nome, v = visore(pdf.nome.replace(/\.pdf$/i, ''), libera);
+    corrente = v.chiudi;
     const stato = h('div.vuoto.centro', null, 'Apro il PDF…'); v.corpo.appendChild(stato);
     try {
       await caricaPdfJs();
       const dati = await PdfCache.prendi(id, (f, t) => { stato.textContent = 'Scarico il PDF… ' + (t ? Math.round(f / t * 100) + '%' : Math.round(f / 1048576) + ' MB') + ' (solo la prima volta)'; }, id.startsWith('locale-') ? pdf.versione || id.slice(7) : undefined);
       const doc = await TestoPdf.apri(dati);
+      if (chiuso) { await TestoPdf.chiudi(doc); return; }   // chiuso mentre si scaricava
+      aperto = doc;
       const N = doc.numPages, testi = new Map<number, string>();
       let p = Math.min(Math.max(1, pagina || ultima(id)), N), zoom = 1, giro = 0;
       const tela = h('canvas.pdf-tela') as HTMLCanvasElement, num = h('span.pdf-num', { 'aria-live': 'polite' });
@@ -24,16 +37,22 @@ const Lettore = (() => {
       const offset = pdf.segmentoDa ? pdf.segmentoDa - 1 : 0;   // parte di un libro diviso: pagina del libro = offset + pagina del file
       const stampata = (n: number) => { const s = l && l.mappa ? MappaPagine.aStampata(l.mappa, n + offset) : null; return s != null && String(s) !== String(n) ? ' · p. ' + s : ''; };
       async function mostra(): Promise<void> {
-        const mio = ++giro; num.textContent = p + ' / ' + N + stampata(p); segna(id, p);
-        const pag = await doc.getPage(p); if (mio !== giro) return;
-        const larg = area.clientWidth - 8, base = pag.getViewport({ scale: 1 });
-        const dpr = Math.min(window.devicePixelRatio || 1, 2), vp = pag.getViewport({ scale: (larg / base.width) * zoom * dpr });
-        tela.width = vp.width; tela.height = vp.height; tela.style.width = vp.width / dpr + 'px';
-        await pag.render({ canvasContext: tela.getContext('2d'), viewport: vp }).promise;
+        // tocchi veloci: un solo disegno alla volta sulla tela; quello vecchio si annulla (prima si accavallavano)
+        const mio = ++giro; if (chiuso) return; num.textContent = p + ' / ' + N + stampata(p); segna(id, p);
+        const prima = compito; if (prima) { try { prima.cancel(); } catch (_) { /* finito */ } await prima.promise.catch(() => undefined); }
+        if (mio !== giro || chiuso) return;
+        try {
+          const pag = await doc.getPage(p); if (mio !== giro || chiuso) return;
+          const larg = Math.max(area.clientWidth - 8, 100), base = pag.getViewport({ scale: 1 });
+          const dpr = Math.min(window.devicePixelRatio || 1, 2), vp = pag.getViewport({ scale: (larg / base.width) * zoom * dpr });
+          tela.width = vp.width; tela.height = vp.height; tela.style.width = vp.width / dpr + 'px';
+          const t = compito = pag.render({ canvasContext: tela.getContext('2d'), viewport: vp });
+          try { await t.promise; } finally { if (compito === t) compito = null; }
+        } catch (e: any) { if (!chiuso && e?.name !== 'RenderingCancelledException') console.warn('[Lettore] pagina ' + p, e); }
       }
       const vai = (n: number) => { if (n >= 1 && n <= N) { p = n; area.scrollTop = 0; void mostra(); } };
       const salta = (n: number) => { if (innerWidth <= 600) lato.hidden = true; vai(n); };   // a telefono il pannello copre la pagina
-      const testo = async (n: number) => { if (!testi.has(n)) testi.set(n, await TestoPdf.pagina(doc, n, 'eol')); return testi.get(n)!; };
+      const testo = async (n: number) => { if (chiuso) throw Error('Lettore chiuso.'); if (!testi.has(n)) testi.set(n, await TestoPdf.pagina(doc, n, 'eol')); return testi.get(n)!; };
       const pannello = (titolo: string, ...corpo: Figlio[]) => { svuota(lato); lato.hidden = false; aggiungi(lato, [h('div.lettore-lato-testa', null, h('b', null, titolo), h('button.btn-ico', { type: 'button', 'aria-label': 'Chiudi il pannello', onclick: () => { lato.hidden = true; void mostra(); } }, '✕')), ...corpo]); void mostra(); };
       function indice(): void {
         // 04/12: gli argomenti della Biblioteca con l'intervallo (fino alla pagina prima del successivo, come IndiceArgomenti.fine)
@@ -44,7 +63,8 @@ const Lettore = (() => {
       }
       function cerca(): void {
         const q = h('input', { type: 'search', placeholder: 'Parola da cercare', 'aria-label': 'Cerca nel PDF' }) as HTMLInputElement, ris = h('ol.lettore-voci');
-        const via = async () => {
+        const via = () => cerca1().catch(e => { if (!chiuso) console.warn('[Lettore] ricerca', e); });
+        const cerca1 = async () => {
           const w = norm(q.value.trim()); svuota(ris); if (w.length < 2) return;
           const att = h('li.tenue', null, 'Cerco…'); ris.appendChild(att); let trovate = 0;
           for (let n = 1; n <= N && trovate < 50; n++) {
@@ -78,10 +98,11 @@ const Lettore = (() => {
           { testo: 'Leggi con l’OCR', azione: () => void ocr() },
         ], 'Azioni del lettore'),
       ]);
-      document.addEventListener('keydown', function tasti(e) { if (!area.isConnected) { document.removeEventListener('keydown', tasti); return; } if ((e.target as HTMLElement).tagName === 'INPUT') return; if (e.key === 'ArrowRight' || e.key === 'PageDown') vai(p + 1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') vai(p - 1); });
+      tasti = e => { if ((e.target as HTMLElement).tagName === 'INPUT' || document.querySelector('.foglio-sfondo, dialog[open], .lungo-sfondo')) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') vai(p + 1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') vai(p - 1); };
+      document.addEventListener('keydown', tasti);
       await mostra();
       if (p > 1 && !pagina) avviso('Riprendi da pagina ' + p + '.', 4000, undefined, [{ testo: 'Dall’inizio', fn: () => vai(1) }]);
-    } catch (e: any) { svuota(v.corpo); v.corpo.appendChild(stato); stato.textContent = 'Non riesco ad aprire il PDF: ' + String(e.message || e); }
+    } catch (e: any) { if (chiuso) return; svuota(v.corpo); v.corpo.appendChild(stato); stato.textContent = 'Non riesco ad aprire il PDF: ' + String(e.message || e); }
   }
   return { apri, ultima };
 })();

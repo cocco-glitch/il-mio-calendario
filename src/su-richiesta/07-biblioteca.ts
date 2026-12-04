@@ -52,7 +52,9 @@ const Biblioteca = (() => {
     return { blob, nome: p ? p.nome : (blob as any).name || id };
   }
   /** Testo delle pagine utili all'indice (spostata qui da MappaPiano: legge anche i PDF del dispositivo). */
-  async function leggiFonte(id: string, dalPdf = false): Promise<FonteTesto | null> {
+  type Controllo = { fermo(): boolean; passo(t: string): void };
+  const ferma = (c?: Controllo) => { if (c && c.fermo()) throw new Error('Interrotto.'); };
+  async function leggiFonte(id: string, dalPdf = false, ctl?: Controllo): Promise<FonteTesto | null> {
     // 04/12: indice già estratto e mappa delle pagine → i piani lo usano così (pagine del PDF), senza riaprire il file
     const p = pdfDi(id), mio = (x: LibroRec) => x.indicePdf ? x.indicePdf === id : x.pdf.length === 1 && x.pdf[0].id === id;
     const pronto = () => dalPdf || !p || p.segmentoDa ? undefined : libri().find(x => !x.deleted && (x.indice || []).length >= 3 && x.mappa && x.mappa.tratti.length && mio(x));
@@ -73,7 +75,7 @@ const Biblioteca = (() => {
     await TestoPdf.con(blob, async pdf => {
       try { etichette = await pdf.getPageLabels(); } catch (_) { /* PDF senza numeri di pagina */ }
       const N = numPagine = pdf.numPages;   // lotti da 4; «righe»: una voce d'indice per riga
-      const lotto = (a: number) => Promise.all(Array.from({ length: Math.min(4, N - a + 1) }, (_, i) => TestoPdf.pagina(pdf, a + i, 'righe')));
+      const lotto = (a: number) => { ferma(ctl); if (ctl) ctl.passo('pagina ' + a + ' di ' + N); return Promise.all(Array.from({ length: Math.min(4, N - a + 1) }, (_, i) => TestoPdf.pagina(pdf, a + i, 'righe'))); };
       for (let a = 1; a <= Math.min(N, 40); a += 4) {
         const l = await lotto(a); pagine.push(...l);
         if (a + 3 >= 15 && Pianificatore.righeIndice(l.join('\n')).filter(v => v.pagina != null).length < 3) break;
@@ -82,8 +84,8 @@ const Biblioteca = (() => {
       // B3: nessuna pagina con testo = scansione → OCR (chunk ocr-pdf.js) delle sole pagine utili all'indice
       if (!pagine.concat(coda).some(piena)) try {
         await caricaChunk('ocr-pdf.js', () => typeof OcrPdf !== 'undefined');
-        ({ pagine, coda, codaDa } = await OcrPdf.leggiIndice(pdf)); ocr = true;
-      } catch (e) { console.warn('[OCR] indice non letto', e); }
+        ({ pagine, coda, codaDa } = await OcrPdf.leggiIndice(pdf, ctl)); ocr = true;
+      } catch (e) { ferma(ctl); console.warn('[OCR] indice non letto', e); }
     });
     const f: FonteTesto = { fileId: id, nome, pagine, numPagine, coda, codaDa, ocr, etichette };
     // libro senza indice salvato (piani): lo si estrae ora con la regola della Biblioteca, così tutti usano gli stessi argomenti
@@ -106,10 +108,11 @@ const Biblioteca = (() => {
    * sul libro gli argomenti «numero titolo → pagina stampata» (chunk indice-libro.js) e, se il PDF ha i numeri di pagina,
    * la mappa pagina stampata → pagina PDF: quiz, piani e lettore li riusano senza ricaricare il PDF.
    */
-  async function estraiIndice(l: LibroRec): Promise<VoceIndice[]> {
+  async function estraiIndice(l: LibroRec, ctl?: Controllo): Promise<VoceIndice[]> {
     for (const p of l.pdf || []) {
       if (!p.id) continue;
-      const f = await leggiFonte(p.id, true), out = f ? await salvaIndice(l, p.id, f) : [];
+      const f = await leggiFonte(p.id, true, ctl); ferma(ctl);   // interrotto: niente salvataggio a metà
+      const out = f ? await salvaIndice(l, p.id, f) : [];
       if (out.length) return out;
     }
     return [];

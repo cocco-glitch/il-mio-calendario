@@ -6,7 +6,7 @@
 
 const BibliotecaPagina = (() => {
   const S = { vista: 'tutti', cerca: '', libro: '', tab: 'panoramica', scelti: new Set<string>(), file: new Set<string>(),
-    msg: null as null | { t: string; annulla?: () => Promise<void> } };
+    msg: null as null | { t: string; annulla?: () => Promise<void>; ferma?: () => void } };
   let radice: HTMLElement | null = null;
   const norm = (s: string) => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const locale = (p: PdfLibro) => !!p.id && p.id.startsWith('locale-');
@@ -165,10 +165,17 @@ const BibliotecaPagina = (() => {
       (l.pdfCestino || []).length ? h('p.tenue.piccolo', null, plur(l.pdfCestino!.length, 'file di questo libro è', 'file di questo libro sono') + ' nel cestino.', ' ', h('button.btn-testo', { type: 'button', onclick: () => { S.vista = 'cestino'; S.libro = ''; ridisegna(); } }, 'Apri il cestino')) : null);
   }
   /** 04/12: estrae l'indice dai PDF del libro (chunk biblioteca.js); «Annulla» rimette le voci di prima. */
+  let estraendo = false;
   async function estrai(l: LibroRec, b: HTMLButtonElement): Promise<void> {
-    const prima = l.indice; b.disabled = true; b.setAttribute('aria-busy', 'true'); b.textContent = 'Estraggo…';
-    let v: VoceIndice[] = [];
-    try { v = await Biblioteca.estraiIndice(l); } catch (e) { console.warn('[biblioteca] indice', e); }
+    // 04/12 (blocco su iPad): una sola estrazione alla volta, avanzamento e «Interrompi» nel messaggio della pagina
+    if (estraendo) { avviso('Sto già estraendo un indice: aspetta o tocca «Interrompi».'); return; }
+    const prima = l.indice; estraendo = true; b.disabled = true; b.setAttribute('aria-busy', 'true'); b.textContent = 'Estraggo…';
+    let v: VoceIndice[] = [], fermo = false;
+    const testo = (t: string) => 'Estraggo l’indice di «' + l.nome + '»: ' + t;
+    S.msg = { t: testo('apro il PDF…'), ferma: () => { fermo = true; const m = document.querySelector('.bib-msg span'); if (m) m.textContent = 'Mi fermo dopo questa pagina…'; } }; ridisegna();
+    const ctl = { fermo: () => fermo, passo: (t: string) => { const m = document.querySelector('.bib-msg span'); if (m && !fermo) m.textContent = testo(t); } };
+    try { v = await Biblioteca.estraiIndice(l, ctl); } catch (e) { if (!fermo) console.warn('[biblioteca] indice', e); } finally { estraendo = false; }
+    if (fermo) { S.msg = { t: 'Estrazione interrotta: l’indice di prima non è cambiato.' }; ridisegna(); return; }
     const c = v.length ? IndiceArgomenti.controlla(v) : null, dubbi = c ? c.dubbie.size + c.doppie.size + c.mancanti.length : 0;
     S.msg = v.length ? { t: 'Indice estratto: ' + plur(v.length, 'argomento', 'argomenti') + ' salvati sul libro.' + (dubbi ? ' Restano voci con ⚠: tocca «Ripara errori» per sistemarle.' : ''), annulla: prima && prima.length ? async () => { const r = Stato.prendi<LibroRec>(l.id); if (r) await Stato.salva({ ...r, indice: prima }); S.msg = null; ridisegna(); } : undefined }
       : { t: 'Non ho trovato un indice con i numeri di pagina nelle prime e nelle ultime pagine del PDF.' };
@@ -243,7 +250,7 @@ const BibliotecaPagina = (() => {
     el.classList.add('bv');
     const cerca = h('input.bib-cerca', { type: 'search', value: S.cerca, placeholder: 'Cerca titolo, materia, cartella o file', 'aria-label': 'Cerca nella Biblioteca',
       oninput: () => { S.cerca = cerca.value; const c = el.querySelector('.bib-centro'); if (c) c.replaceWith(centro()); } }) as HTMLInputElement;
-    const msg = S.msg ? h('div.bib-msg', { role: 'status' }, h('span', null, S.msg.t), S.msg.annulla ? btn('↶ Annulla', S.msg.annulla) : null, h('button.btn-testo', { type: 'button', 'aria-label': 'Chiudi il messaggio', onclick: () => { S.msg = null; ridisegna(); } }, '✕')) : null;
+    const msg = S.msg ? h('div.bib-msg', { role: 'status' }, h('span', null, S.msg.t), S.msg.annulla ? btn('↶ Annulla', S.msg.annulla) : null, S.msg.ferma ? h('button.btn.neutro', { type: 'button', onclick: S.msg.ferma }, 'Interrompi') : null, h('button.btn-testo', { type: 'button', 'aria-label': 'Chiudi il messaggio', onclick: () => { S.msg = null; ridisegna(); } }, '✕')) : null;
     const libro = S.libro ? Stato.prendi<LibroRec>(S.libro) : undefined;
     const d = libro ? dettaglio(libro) : null; if (d && msg) d.insertBefore(msg, d.children[1]);   // col dettaglio aperto il messaggio (e «Annulla») sta lì: su mobile la colonna è nascosta
     el.append(h('div.bib-colonna', null, h('div.bib-barra', null, cerca, h('button.btn', { type: 'button', onclick: aggiungi }, '＋ Aggiungi')), d ? null : msg, centro()), d || '');
