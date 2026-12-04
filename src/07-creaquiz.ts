@@ -199,6 +199,63 @@ const CreaQuiz = (() => {
   const normR = (s: string) => n2(s).replace(',', '.').replace(/[^a-z0-9.\- ]/g, '').trim();
   function giustaR(v: string, a: string[]): boolean { const x = normR(v); return !!x && a.some(y => { const z = normR(y); return x === z || (/^-?\d+(\.\d+)?$/.test(x) && /^-?\d+(\.\d+)?$/.test(z) && Number(x) === Number(z)); }); }
 
+  // ---------- il «cervello» (04/12, motore unico B1): un gruppo = scrittura + controlli locali + revisore cieco ----------
+  interface Cervello { o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
+    specifica: string; scheda?: SchedaQuiz; applicazioni: string[]; soloApplicazione?: string; imparaApplicazioni: boolean; }
+  interface EsitoGruppo { pronte: any[]; sospese: [any, string][]; difetti: [any, string][]; scartate: number; }
+  async function scrivi(c: Cervello, nM: number, nF: number, feedback: string, passo: (t: string) => void): Promise<any[]> {
+    const out: any[] = [], { o, applicazioni } = c;
+    const blocco = async (multiple: number, completamenti: number) => {
+      const gia = c.gia.concat(c.buone.concat(out).map(d => d.q));
+      const r = await chiediMisurato(c.misure, msgGenera({ ...o, extra: [o.extra, c.specifica].filter(Boolean).join('\n') }, c.fonti, multiple, completamenti, gia, applicazioni, feedback), 'genera', { temp: .5 });
+      c.modelli.add(r.modello);
+      if (c.imparaApplicazioni && !applicazioni.length && Array.isArray(r.j?.applicazioni)) {
+        for (const nome of r.j.applicazioni) {
+          if (typeof nome === 'string' && nome.trim() && !applicazioni.includes(nome.trim())) applicazioni.push(nome.trim());
+        }
+      }
+      for (const d of (r.j?.domande || []).slice(0, multiple + completamenti)) {
+        const applicazione = typeof d.applicazione === 'string' ? d.applicazione.trim() : '';
+        if (c.soloApplicazione && applicazione !== c.soloApplicazione) continue;
+        out.push({ ...d, applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
+          t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento' });
+      }
+    };
+    for (let k = 0; k < nM; k += 6) {
+      passo('Scrivo le multiple ' + (k + 1) + '–' + Math.min(nM, k + 6) + '…');
+      await blocco(Math.min(6, nM - k), 0);
+    }
+    if (nF) { passo('Scrivo i completamenti…'); await blocco(0, nF); }
+    return out;
+  }
+  async function gruppo(c: Cervello, nM: number, nF: number, feedback: string, passo: (t: string) => void, giro = 1): Promise<EsitoGruppo> {
+    const candidate = await scrivi(c, nM, nF, feedback, passo);
+    passo('Controlli automatici (giro ' + giro + ')…');
+    const problemi = new Map<any, string[]>(), sospese = new Map<any, string>();
+    candidate.forEach((d, i) => { const p = controlla(d, c.testoFonti, c.banca.concat(c.buone.map(x => x.q), candidate.filter((_, j) => j !== i).map(x => x.q))); if (p.length) problemi.set(d, p); });
+    const sane = candidate.filter(d => !problemi.has(d));
+    if (sane.length) {
+      passo('Revisione indipendente: un altro modello risolve le domande alla cieca e controlla l\'italiano…');
+      const gen = Array.from(c.modelli).pop() || '';
+      try {
+        const rv = await revisiona(sane, c.fonti, gen, c.specifica, c.misure);
+        c.modelli.add(rv.modello);
+        sane.forEach((d, i) => {
+          const p = rv.esiti.get(i);
+          if (c.scheda && d.applicazione !== c.scheda.copertura) sospese.set(d, 'Copertura della scheda non confermata.');
+          else if (!p || p[0] === 'Esito incompleto o duplicato.') sospese.set(d, p ? p[0] : 'Esito del revisore mancante.');
+          else if (p.length) { sospese.set(d, p.join(' · ')); problemi.set(d, p); }
+        });
+      } catch {
+        passo('Revisione interrotta. Salvo le domande da rivedere.');
+        sane.forEach(d => sospese.set(d, 'Revisione interrotta.'));
+      }
+    }
+    problemi.forEach(p => impara(p, c.o.materia));
+    return { pronte: sane.filter(d => !sospese.has(d)), sospese: Array.from(sospese), scartate: candidate.filter(d => problemi.has(d) && !sospese.has(d)).length,
+      difetti: candidate.filter(d => problemi.has(d) || sospese.has(d)).map(d => [d, (problemi.get(d) || [sospese.get(d)!]).join('; ')]) };
+  }
+
   // ---------- l'intero processo ----------
   async function crea(o: RichiestaQuiz, passo: (t: string) => void, destinazione?: { quiz: QCreato; applicazione?: string; sostituisci?: string; lotto?: boolean; rigenera?: string[] }): Promise<QCreato> {
     const chiavi = Array.from(new Set((o.argomento + ' ' + o.extra).split(/[\s,;:/()«»"]+/).map(n2).filter(w => w.length > 3))).slice(0, 12);
@@ -225,73 +282,27 @@ const CreaQuiz = (() => {
     const testoFonti = fonti.map(f => f.testo).join('\n');
     const banca = Stato.tutti<QCreato>('qcreato').flatMap(r => r.domande.map(d => d.q)).slice(-200);
     if (destinazione) banca.push(...destinazione.quiz.domande.map(d => d.q), ...(destinazione.quiz.daRivedere || []).map(x => x.domanda.q));
-    const modelli = new Set<string>(); let buone: any[] = [], scartate = 0;
     const specifica = scheda ? 'Scheda confermata: ' + JSON.stringify(scheda) : '';
-    const applicazioni: string[] = destinazione?.applicazione ? [destinazione.applicazione] : scheda ? [scheda.copertura] : [...(destinazione?.quiz.applicazioni || [])];
-    const genera = async (nM: number, nF: number, feedback = ''): Promise<any[]> => {
-      const out: any[] = [];
-      const blocco = async (multiple: number, completamenti: number) => {
-        const gia = (destinazione?.quiz.domande || []).map(d => d.q).concat(buone.concat(out).map(d => d.q));
-        const r = await chiediMisurato(misure, msgGenera({ ...o, extra: [o.extra, specifica].filter(Boolean).join('\n') }, fonti, multiple, completamenti, gia, applicazioni, feedback), 'genera', { temp: .5 });
-        modelli.add(r.modello);
-        if ((!destinazione || destinazione.lotto) && !applicazioni.length && Array.isArray(r.j?.applicazioni)) {
-          for (const nome of r.j.applicazioni) {
-            if (typeof nome === 'string' && nome.trim() && !applicazioni.includes(nome.trim())) applicazioni.push(nome.trim());
-          }
-        }
-        for (const d of (r.j?.domande || []).slice(0, multiple + completamenti)) {
-          const applicazione = typeof d.applicazione === 'string' ? d.applicazione.trim() : '';
-          if (destinazione?.applicazione && applicazione !== destinazione.applicazione) continue;
-          out.push({ ...d, applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
-            t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento' });
-        }
-      };
-      for (let k = 0; k < nM; k += 6) {
-        passo('Scrivo le multiple ' + (k + 1) + '–' + Math.min(nM, k + 6) + '…');
-        await blocco(Math.min(6, nM - k), 0);
-      }
-      if (nF) { passo('Scrivo i completamenti…'); await blocco(0, nF); }
-      return out;
-    };
-    const sospese = new Map<typeof buone[number], string>();
+    const c: Cervello = { o, fonti, testoFonti, banca, gia: (destinazione?.quiz.domande || []).map(d => d.q), buone: [], modelli: new Set<string>(), misure, specifica, scheda,
+      applicazioni: destinazione?.applicazione ? [destinazione.applicazione] : scheda ? [scheda.copertura] : [...(destinazione?.quiz.applicazioni || [])],
+      soloApplicazione: destinazione?.applicazione, imparaApplicazioni: !destinazione || !!destinazione.lotto };
+    const { modelli, applicazioni } = c;
+    let scartate = 0, fb = '';
+    const sospese = new Map<any, string>();
     // a lotti (avvia) un solo giro: le mancanti entrano nel lotto successivo, senza rimandare le fonti per 1–2 domande
-    let candidate = await genera(o.nMcq, o.nFill), giro = 0;
     const giri = destinazione?.lotto ? 1 : 3;
-    while (giro < giri) {
-      giro++;
-      passo('Controlli automatici (giro ' + giro + ')…');
-      const problemi = new Map<any, string[]>();
-      candidate.forEach((d, i) => { const p = controlla(d, testoFonti, banca.concat(buone.map(x => x.q), candidate.filter((_, j) => j !== i).map(x => x.q))); if (p.length) problemi.set(d, p); });
-      const sane = candidate.filter(d => !problemi.has(d));
-      if (sane.length) {
-        passo('Revisione indipendente: un altro modello risolve le domande alla cieca e controlla l\'italiano…');
-        const gen = Array.from(modelli).pop() || '';
-        try {
-          const rv = await revisiona(sane, fonti, gen, specifica, misure);
-          modelli.add(rv.modello);
-          sane.forEach((d, i) => {
-            const p = rv.esiti.get(i);
-            if (scheda && d.applicazione !== scheda.copertura) sospese.set(d, 'Copertura della scheda non confermata.');
-            else if (!p || p[0] === 'Esito incompleto o duplicato.') sospese.set(d, p ? p[0] : 'Esito del revisore mancante.');
-            else if (p.length) { sospese.set(d, p.join(' · ')); problemi.set(d, p); }
-          });
-        } catch {
-          passo('Revisione interrotta. Salvo le domande da rivedere.');
-          sane.forEach(d => sospese.set(d, 'Revisione interrotta.'));
-        }
-      }
-      buone = buone.concat(sane.filter(d => !sospese.has(d)));
-      problemi.forEach(p => impara(p, o.materia));
-      const ko = candidate.filter(d => problemi.has(d));
+    for (let giro = 1; giro <= giri; giro++) {
       // 04/12: le domande sospese non occupano posti; si rigenera finché le pronte arrivano al numero richiesto (max 3 giri)
-      const mancaM = o.nMcq - buone.filter(d => d.t === 'mcq').length, mancaF = o.nFill - buone.filter(d => d.t === 'fill').length;
-      if ((mancaM <= 0 && mancaF <= 0) || giro === giri) { scartate += ko.filter(d => !sospese.has(d)).length; break; }
-      const difetti = candidate.filter(d => problemi.has(d) || sospese.has(d));
-      passo('Rigenero ' + (Math.max(0, mancaM) + Math.max(0, mancaF)) + ' domande con i problemi trovati…');
-      const fb = difetti.slice(0, 8).map(d => '- «' + String(d.q).slice(0, 90) + '»: ' + (problemi.get(d) || [sospese.get(d)]).join('; ')).join('\n');
-      scartate += ko.filter(d => !sospese.has(d)).length;
-      candidate = await genera(Math.max(0, mancaM), Math.max(0, mancaF), fb);
+      const mancaM = o.nMcq - c.buone.filter(d => d.t === 'mcq').length, mancaF = o.nFill - c.buone.filter(d => d.t === 'fill').length;
+      if (mancaM <= 0 && mancaF <= 0) break;
+      if (giro > 1) passo('Rigenero ' + (Math.max(0, mancaM) + Math.max(0, mancaF)) + ' domande con i problemi trovati…');
+      const g = await gruppo(c, Math.max(0, mancaM), Math.max(0, mancaF), fb, passo, giro);
+      c.buone.push(...g.pronte);
+      g.sospese.forEach(([d, m]) => sospese.set(d, m));
+      scartate += g.scartate;
+      fb = g.difetti.slice(0, 8).map(([d, m]) => '- «' + String(d.q).slice(0, 90) + '»: ' + m).join('\n');
     }
+    let buone = c.buone;
     buone = buone.filter(d => d.t === 'mcq').slice(0, o.nMcq).concat(buone.filter(d => d.t === 'fill').slice(0, o.nFill));
     if (!buone.length && !sospese.size) throw new Error('Nessuna domanda ha superato i controlli. Prova con fonti più pertinenti o un argomento più preciso.');
     const id = destinazione?.quiz.id || 'qc-' + uid();
