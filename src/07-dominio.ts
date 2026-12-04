@@ -377,59 +377,6 @@ const Dominio = (() => {
     else Stato.salva({ id: 'esame-' + uid().slice(0, 8), type: 'esame', updatedAt: 0, nome: 'Esame di ' + nome, data: o.esame } as Esame);
     return { pk, capitoli: d.capitoli, avvisi: d.avvisi };
   }
-  async function testoDaPdf(f: File): Promise<string> {
-    const righe: string[] = [];
-    await TestoPdf.con(f, async doc => {   // blocco 1: stesso raggruppamento per y di prima, ora con chiusura del documento
-      for (let p = 1; p <= Math.min(doc.numPages, 12); p++) righe.push(...TestoPdf.righe(await TestoPdf.elementi(doc, p)));
-    });
-    return righe.join('\n');
-  }
-  const leggiImmagine = (f: File) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ko(new Error('immagine illeggibile')); r.readAsDataURL(f); });
-
-  function wizardPiano(nomeIniziale = ''): void {
-    const nome = h('input', { type: 'text', placeholder: 'Es. Storia contemporanea, Diritto privato…', value: nomeIniziale }) as HTMLInputElement;
-    const arch = selettore([['', '✨ Deduci dal nome'] as [string, string]].concat(Object.values(ARCHETIPI_DISCIPLINARI).map(a => [a.id, ICONE_ARCHETIPO[a.id] + ' ' + a.etichetta] as [string, string])), '');
-    const esame = h('input', { type: 'date', value: ymd(piuGiorni(new Date(), 30)) }) as HTMLInputElement;
-    const ore = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: '2', inputMode: 'decimal' }) as HTMLInputElement;
-    const indice = h('textarea', { rows: 8, placeholder: 'Incolla l\'indice del libro, una riga per capitolo:\n1 Introduzione ..... 1\n2 La cellula ..... 15\n2.1 Membrane ..... 18' }) as HTMLTextAreaElement;
-    const anteprima = h('div.tenue.piccolo');
-    const aggiorna = () => { const c = estraiCapitoli(indice.value); anteprima.textContent = c.length ? c.length + ' argomenti trovati · circa ' + c.reduce((s, x) => s + x.ore, 0) + ' h di studio' : 'Nessun capitolo riconosciuto per ora.'; };
-    indice.addEventListener('input', aggiorna);
-    // 03/12 (allineamento T4): prima strada l'indice già letto dal libro della Biblioteca; PDF, foto e incolla restano come ripiego
-    const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (l.indice || []).length).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    const dalLibro = (id: string) => { const l = libri.find(x => x.id === id); if (!l) return;
-      indice.value = l.indice!.map(x => x.capitolo + (/^\d+$/.test(String(x.pagina)) ? ' ..... ' + x.pagina : '')).join('\n');
-      if (!nome.value.trim()) nome.value = nomeMateria(l.materia) || l.nome; aggiorna(); };
-    const libro = libri.length ? selettore([['', 'Nessuno'] as [string, string]].concat(libri.map(l => [l.id, l.nome] as [string, string])), libri[0].id, function () { dalLibro(this.value); }) : null;
-    if (libro) dalLibro(libro.value);
-    const daPdf = h('button.btn.neutro', { onclick: async () => {
-      const fs = await scegliFile('application/pdf'), parti: string[] = [];   // regola utente 27/11: l'indice sta su più file
-      for (const f of fs) try { parti.push(await testoDaPdf(f)); } catch (e: any) { avviso('PDF «' + f.name + '»: ' + (e.message || e), 6000); }
-      if (parti.length) { indice.value = parti.join('\n'); aggiorna(); }
-    } }, '📄 Indice da PDF (anche più file)');
-    const daFoto = senzaAI() ? null : h('button.btn.neutro', { onclick: async () => {
-      const fs = await scegliFile('image/*'), parti: string[] = [];   // una foto per pagina dell'indice
-      for (const [k, f] of fs.entries()) {
-        avviso('Leggo la foto dell\'indice' + (fs.length > 1 ? ' ' + (k + 1) + ' di ' + fs.length : '') + '…');
-        try { parti.push(await Spiega.vede('Trascrivi l\'indice del libro in questa foto: una riga per voce, nel formato «numero titolo pagina». Solo il testo, niente commenti.', await leggiImmagine(f))); }
-        catch (e: any) { avviso('Foto «' + f.name + '»: ' + (e.message || e), 6000); }
-      }
-      if (parti.length) { indice.value = parti.join('\n'); aggiorna(); }
-    } }, '📷 Indice da foto (AI, anche più foto)');
-    foglio({ titolo: 'Crea piano dal libro', etichettaSalva: 'Crea',
-      corpo: h('div.modulo', null,
-        h('div.gruppo', null, libro ? riga('Libro', libro) : null, riga('Materia', nome), riga('Tipo', arch), riga('Data esame', esame), riga('Ore al giorno', ore)),
-        h('div.tenue.piccolo', null, libro ? 'Indice preso dal libro: correggilo qui sotto se serve.' : 'Nessun libro con l’indice letto: leggilo da PDF o foto, o incollalo.'),
-        h('div.bottoni', null, daPdf, daFoto), indice, anteprima,
-        h('div.tenue.piccolo', null, 'Gli argomenti vengono distribuiti fino al giorno prima dell\'esame (gli ultimi giorni restano per il ripasso), senza superare le ore al giorno né 4 argomenti al giorno.')),
-      salva: () => {
-        try {
-          const r = creaPiano({ nome: nome.value, testo: indice.value, esame: esame.value, oreGiorno: parseFloat(ore.value) || 2, archetipo: eArchetipo(arch.value) ? arch.value : undefined });
-          avviso('🗓 Piano «' + r.pk.titolo + '» creato: ' + r.capitoli.length + ' argomenti fino al ' + dataLunga(daYmd(esame.value)) + '. ' + r.avvisi.join(' '), 8000);
-        } catch (e: any) { avviso(String(e.message || e), 6000); return false; }
-      } });
-  }
-
   // ---------- §1 Onboarding in 3 domande (solo ospiti, una volta) ----------
   let wizardAperto = false;
   const CHIAVE_ONBOARDING_SALTATO = 'imc-onboarding-saltato';
@@ -517,5 +464,5 @@ const Dominio = (() => {
 
   return { ruolo, profilo, impostaModalita, ritenzioneProfilo, indovinaArchetipo, archetipoMateria, impostaArchetipo, catenaPreferita, promptTutor, senzaAI,
     normalizzaDomanda, valida, importa, esporta, universale, domandeDi, haDomande, importaDaFile, scaricaPacchetto,
-    estraiCapitoli, distribuisci, creaPiano, wizardPiano, serveBenvenuto, benvenuto, sezione, NOMI_MODALITA };
+    estraiCapitoli, distribuisci, creaPiano, serveBenvenuto, benvenuto, sezione, NOMI_MODALITA };
 })();

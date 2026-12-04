@@ -60,9 +60,14 @@ const PianiAI = (() => {
   const iaCalibrazione = (): DipPianificatore['ia'] => Dominio.senzaAI() ? undefined : (m, x) => IA.testo(m as any, 'genera', { maxOut: x.maxOut } as any).then(r => r.testo);
 
   // ---------- wizard «✨ Crea Piano Intelligente» ----------
-  function apri(): void {
-    const mats = codiciMaterie();
-    const materia = campoMateria(mats.map(c => [c, nomeMateria(c)] as [string, string]), mats[0] || '', materiaPerNome);   // v0.58.6 (U4): mai un elenco vuoto
+  /** `dalLibro` (04/12): «Parto dall'indice del libro» apre questo wizard col libro della Biblioteca già scelto (prima creava un corso). */
+  function apri(dalLibro = false): void {
+    const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && ((l.pdf || []).some(p => p.id) || (l.indice || []).length)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const l0 = dalLibro ? libri.find(l => (l.indice || []).length) || libri[0] : undefined;
+    const mats = codiciMaterie(), opz = mats.map(c => [c, nomeMateria(c)] as [string, string]);
+    let m0 = mats[0] || '';
+    if (l0 && l0.materia) { const c = mats.find(c => c === l0.materia || norm(nomeMateria(c)) === norm(l0.materia)); if (c) m0 = c; else opz.unshift([m0 = materiaPerNome(l0.materia), l0.materia]); }
+    const materia = campoMateria(opz, m0, materiaPerNome);   // v0.58.6 (U4): mai un elenco vuoto
     const data = h('input', { type: 'date', value: ymd(piuGiorni(new Date(), 21)), min: ymd(piuGiorni(new Date(), 2)) }) as HTMLInputElement;
     const partenza = selettore([['da_zero', 'Da zero'], ['ripasso', 'Ripasso'], ['raffinamento', 'Raffinamento']], 'da_zero');
     const obiettivo = selettore([['1', '1 · Comprensione'], ['2', '2 · Elaborazione'], ['3', '3 · Applicazione'], ['4', '4 · Transfer']], '4');
@@ -72,6 +77,14 @@ const PianiAI = (() => {
     const primary = h('input', { type: 'checkbox', checked: !!imp().gcalLeggiPrimary }) as HTMLInputElement;
     const indice = h('textarea', { rows: 6, placeholder: 'Indice del libro (una riga per capitolo):\n1 Introduzione ..... 1\n2 La cellula ..... 15' }) as HTMLTextAreaElement;
     const fonti = h('input', { type: 'text', placeholder: 'PDF dalla Biblioteca, o id/link Drive separati da virgola' }) as HTMLInputElement;
+    // 04/12: il libro porta il PDF dell'indice (indice salvato + mappa → pagine da–a del PDF); senza PDF, l'indice salvato come testo
+    const usaLibro = (id: string) => { const l = libri.find(x => x.id === id); fonti.value = indice.value = ''; if (!l) return;
+      const pdf = (l.pdf || []).map(p => p.id!).filter(Boolean), ids = l.indicePdf ? [l.indicePdf] : pdf.length === 1 ? pdf : [];
+      if (!ids.length && (l.indice || []).length) indice.value = l.indice!.map(v => v.capitolo + ' ..... ' + v.pagina).join('\n');
+      else fonti.value = (ids.length ? ids : pdf).join(', '); };
+    const libro = libri.length ? selettore([['', 'Nessuno'] as [string, string]].concat(libri.map(l => [l.id, l.nome] as [string, string])), l0 ? l0.id : '', function () { usaLibro(this.value); }) : null;
+    if (libro) libro.setAttribute('aria-label', 'Libro della Biblioteca del piano');
+    if (l0) usaLibro(l0.id);
     // A2: quanto scendere nell'indice per fare le unità (predefinito: tutte le voci più fini)
     const profondita = selettore([['', 'Tutte le voci (più fini)'], ['1', 'Solo capitoli'], ['2', 'Capitoli e paragrafi'], ['3', 'Fino ai sottoparagrafi']], '');
     profondita.setAttribute('aria-label', 'Profondità dell’indice');
@@ -185,7 +198,7 @@ const PianiAI = (() => {
     const sh = foglio({ titolo: '✨ Crea Piano Intelligente', etichettaSalva: 'Crea',
       corpo: h('div.modulo', null,
         // v0.58: 4 campi in vista; il resto (questionario incluso, facoltativo) in «Avanzate» chiuso
-        h('div.gruppo', null, riga('Materia', materia.el), riga('Data obiettivo', data), riga('Ore max/giorno', oreMax), riga('Intensità', intensita), boxAvvisi),
+        h('div.gruppo', null, libro ? riga('Libro', libro) : null, riga('Materia', materia.el), riga('Data obiettivo', data), riga('Ore max/giorno', oreMax), riga('Intensità', intensita), boxAvvisi),
         h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'),
           h('div.gruppo', null, riga('Partenza', partenza), riga('Obiettivo', obiettivo)),
           h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[(c as any)._g])))),
@@ -198,6 +211,8 @@ const PianiAI = (() => {
         esito,
         h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo 3 rimedi e non spendo token.')),
       salva: () => { crea(sh); return false; } });
+    // 04/12: «dall'indice del libro» senza libri nella Biblioteca → campo indice aperto, niente vicolo cieco
+    if (dalLibro && !l0) { const av = indice.closest('details') as HTMLDetailsElement | null; if (av) av.open = true; esito.textContent = 'Nessun libro nella Biblioteca: incolla l’indice qui sotto o aggiungi il libro con 📚 Biblioteca.'; }
     avvisiBio();
   }
 

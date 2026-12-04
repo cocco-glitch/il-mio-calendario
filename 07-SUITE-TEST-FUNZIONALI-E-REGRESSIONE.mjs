@@ -162,7 +162,7 @@ await t('TestoPdf.con chiude il documento anche se la lettura fallisce; ogni pag
 });
 t('i chiamanti passano da TestoPdf (Centro, coda quiz, master prompt, piani AI, appunti, wizard, Creaquiz, visore)', () => {
   const usi = { 'su-richiesta/07-centroui.ts': /TestoPdf\.con\(/, 'su-richiesta/07-codaquizrunner.ts': /TestoPdf\.con\(/, 'su-richiesta/07-strumentiquiz.ts': /TestoPdf\.con\(dati/,
-    'su-richiesta/07-biblioteca.ts': /TestoPdf\.con\(blob/, '07-mano.ts': /TestoPdf\.con\(f,/, '07-dominio.ts': /TestoPdf\.righe\(await TestoPdf\.elementi/, '07-creaquiz.ts': /TestoPdf\.con\(await Drive\.scaricaBlob/, 'su-richiesta/07-lettore.ts': /TestoPdf\.apri\(dati\)/ };   // 03/12 T7: il visore è il lettore (chunk lettore.js)
+    'su-richiesta/07-biblioteca.ts': /TestoPdf\.con\(blob/, '07-mano.ts': /TestoPdf\.con\(f,/, 'su-richiesta/07-conservati.ts': /TestoPdf\.righe\(await TestoPdf\.elementi/, '07-creaquiz.ts': /TestoPdf\.con\(await Drive\.scaricaBlob/, 'su-richiesta/07-lettore.ts': /TestoPdf\.apri\(dati\)/ };   // 03/12 T7: il visore è il lettore (chunk lettore.js)
   for (const [f, re] of Object.entries(usi)) vero(re.test(leggi(f)), f);
   vero(/TestoPdf\.chiudi\(doc\)/.test(leggi('07-creaquiz.ts')) && /TestoPdf\.chiudi\(doc\)/.test(leggi('su-richiesta/07-strumentiquiz.ts')), 'chiusura uniforme');
   vero(!/declare const pdfjsLib/.test(leggi('07-studio.ts')), 'visore senza seconda copia del caricatore');
@@ -1028,7 +1028,7 @@ t('U8 vista Piano raggiungibile senza PkPiano, con i due pulsanti del generatore
   vero(/piano-vuoto'[\s\S]{0,300}bottoniGeneratore\(\)/.test(s), 'bottoniGeneratore() nello stato vuoto');
   vero(g.includes("'＋ Crea piano'") && g.includes('PianiAI.bottoni(p)'), 'Crea piano + PianiAI.bottoni');
   // v0.57 (BP6 · T7-3): un solo ingresso con le tre modalità, niente pulsanti di creazione duplicati
-  vero(/function scegliPiano[\s\S]{0,900}apriGeneratore\(\)[\s\S]{0,80}PianiAI\.apri\(\)[\s\S]{0,80}Dominio\.wizardPiano\(\)/.test(g), 'scegliPiano offre generatore, intelligente e libro');
+  vero(/function scegliPiano[\s\S]{0,900}apriGeneratore\(\)[\s\S]{0,80}PianiAI\.apri\(\)[\s\S]{0,80}PianiAI\.apri\(true\)/.test(g) && !/wizardPiano/.test(leggi('07-dominio.ts')), 'scegliPiano offre generatore, intelligente e libro; il libro crea un piano, non un corso');
   vero(!pa.includes("onclick: () => apri() }, '✨ Crea Piano Intelligente'") && !leggi('07-dominio.ts').includes("'🗓 Crea piano dal libro'),"), 'nessun ingresso duplicato');
   vero(pa.includes('Crea Piano Intelligente'), '«✨ Crea Piano Intelligente»');
 });

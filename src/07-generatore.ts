@@ -281,9 +281,9 @@ async function scegliPiano(): Promise<void> {
     { testo: '📖 Parto dall’indice del libro', valore: 'libro' },
     ...(schede ? [{ testo: '🗂 Uso le schede dei miei corsi', valore: 'gen' }] : [])],
     ['📅 Ti chiedo materia, data e quando puoi studiare: l’app distribuisce studio e ripassi.',
-      '📖 Incolli l’indice: un capitolo per riga, con le date fino all’esame.',
+      '📖 Scegli un libro della Biblioteca (o incolli l’indice): argomenti con le pagine da–a fino all’esame.',
       ...(schede ? ['🗂 Mette in fila le schede che hai già nei corsi.'] : [])].join('\n'));
-  if (m === 'gen') apriGeneratore(); else if (m === 'ai') PianiAI.apri(); else if (m === 'libro') Dominio.wizardPiano();
+  if (m === 'gen') apriGeneratore(); else if (m === 'ai') PianiAI.apri(); else if (m === 'libro') PianiAI.apri(true);   // 04/12: un piano vero (prima creava un corso)
 }
 
 /** Pulsanti nella vista Piano: crea (ingresso unico), e per i piani generati rigenera/elimina. */
