@@ -3,7 +3,7 @@
   numeri stampati; i quiz dall'indice trovano le pagine; il piano usa l'indice della Biblioteca (stessi titoli).
 - Libro con indice salvato ma senza mappa: il piano non rilegge più il PDF col vecchio lettore (Pianificatore.righeIndice).
 - PDF senza numeri leggibili: il quiz dall'indice chiede UNA pagina del PDF, la salva come ancora e prosegue."""
-import functools, http.server, os, threading
+import functools, http.server, os, re, threading
 from playwright.sync_api import sync_playwright
 
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -88,6 +88,22 @@ with sync_playwright() as p:
       const l = Stato.tutti('libro').find(x => x.pdf.some(p => p.id === 'locale-fuori'));
       return { nuovo: Stato.tutti('libro').length - prima, indice: l && (l.indice || []).length, sintetico: f.pagine.length === 1 && !f.coda, m: l && l.mappa && l.mappa.fonte }; }""", list(CON_NUMERI))
     ok(r['nuovo'] == 1 and r['indice'] == 4 and r['sintetico'] and r['m'] == 'auto-stampati', 'PDF del piano fuori dalla Biblioteca: entra come libro, indice e mappa salvati (%s)' % r)
+    # 6. Simulazione studente 04/12: titoli lunghi interi, scarto della Biblioteca nel messaggio, materia scritta in «Aggiungi materiali»
+    lungo = '4.2 Accoppiamento eccitazione-contrazione nel muscolo scheletrico e cardiaco'
+    t = pg.evaluate("(r) => Pianificatore.unitaDaStruttura('fileId | file | pagine | titolo\\nx | x.pdf | 3-5 | ' + r).map(u => u.titolo)", lungo)
+    ok(any(x.endswith('scheletrico e cardiaco') for x in t), 'titolo di %d caratteri non troncato a 60 (%s)' % (len(lungo), t))
+    r = pg.evaluate("async () => (await Biblioteca.leggiFonte('locale-bv')).bib")
+    ok(r == {'voci': 4, 'scarto': 2} or (r and r['scarto'] == 2), 'fonte dall’indice della Biblioteca: voci e scarto per il messaggio «Piano creato» (%s)' % r)
+    pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); Studio.pkStep = () => []; Stato.tutti('materia').forEach(m => Stato.salva({ ...m, deleted: true })); vai('biblioteca'); }")
+    pg.get_by_role('button', name=re.compile('Aggiungi$')).click()
+    campo = pg.locator('.foglio .campo-materia-nuova'); campo.wait_for()
+    ok(campo.is_visible() and pg.get_by_role('button', name=re.compile('Dal dispositivo')).is_enabled(), 'app senza materie: la materia si scrive nel foglio, niente vicolo cieco')
+    campo.fill('Fisiologia')
+    with pg.expect_file_chooser() as fc: pg.get_by_role('button', name=re.compile('Dal dispositivo')).click()
+    fc.value.set_files(files=[{'name': 'Fisio.pdf', 'mimeType': 'application/pdf', 'buffer': bytes(CON_NUMERI)}])
+    pg.wait_for_function("() => /aggiunt/.test(document.querySelector('.foglio').innerText)", timeout=30000)
+    r = pg.evaluate("() => { const m = Stato.tutti('materia').find(x => !x.deleted && x.nome === 'Fisiologia'); return { m: !!m, l: Stato.tutti('libro').some(l => !l.deleted && m && l.materia === m.codice && l.pdf.some(p => p.nome === 'Fisio.pdf')) }; }")
+    ok(r == {'m': True, 'l': True}, 'materia creata dal foglio e libro aggiunto sotto di lei (%s)' % r)
     ok(not [e for e in err if 'FAIL' not in e and not e.startswith(' ')], 'nessun errore JS: %s' % err[:2])
     b.close()
 srv.shutdown()

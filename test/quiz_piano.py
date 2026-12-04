@@ -117,6 +117,9 @@ with sync_playwright() as p:
       return { corsi: Studio.pkStep().filter(x => x.proprio).length, origine: p.origine, unita: (p.unita || []).map(u => u.titolo + ' ' + (u.pagine || []).join('-')) }; }""", prima['piani'])
     ok(dopo['origine'] == 'ai_neuro' and dopo['corsi'] == prima['corsi'], 'piano dal libro: nasce tra i piani, nessun corso nuovo (%s)' % dopo)
     ok(dopo['unita'] == ['La glicolisi 5-5', 'Membrane 6-7', 'Altro 8-8'], 'piano dal libro: argomenti con le pagine da–a del PDF (%s)' % dopo['unita'])
+    pg.wait_for_timeout(300)
+    ok(pg.evaluate("(ids) => UI.studioVista === 'piano' && UI.studioPiano === Studio.pkPiani().find(x => !ids.includes(x.id)).id", prima['piani']) and pg.locator('button[aria-label^="Quiz su "]').count() > 0,
+       'dopo «Crea» si apre Studio → Piano sul piano nuovo, con i pulsanti Quiz delle voci (simulazione studente 04/12)')
     ok(pg.evaluate("() => /PianiAI\\.apri\\(true\\)/.test(String(scegliPiano))"), '«＋ Crea piano» → «Parto dall’indice del libro» apre questo wizard')
     # T5: «Genera quiz in app» prende i PDF dal libro della Biblioteca, senza sceglierli di nuovo
     pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); conStrumentiQuiz(async () => { await CodaQuiz.svuotaTutto(); CodaQuizUI.apri(); }); }")

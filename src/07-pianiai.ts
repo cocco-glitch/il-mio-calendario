@@ -197,7 +197,8 @@ const PianiAI = (() => {
         }
         salvaPiano(r.piano);
         void adatta(A => A.annuncia(r));
-        sh.chiudi(); if (typeof disegna === 'function') disegna();
+        // 04/12 (simulazione studente): come il generatore classico, si apre il piano appena creato
+        sh.chiudi(); UI.studioVista = 'piano'; UI.studioPiano = r.piano.id; vai('studio');
       } catch (e: any) { esito.textContent = 'Errore: ' + (e && e.message || e); }
       finally { inCorso = false; }
     };

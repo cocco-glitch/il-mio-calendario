@@ -82,7 +82,7 @@ const MappaPiano = (() => {
     return voci.filter(v => livello(v.num) <= min + p - 1);
   }
   /** B3: esito della lettura di ogni PDF nell'ultima strutturaDaFonti (per l'avviso «Piano creato»). */
-  type Lettura = { nome: string; esito: 'inizio' | 'fine' | 'assente' | 'scansione'; pagine?: number[]; scarto?: number; voci?: number; fine?: number; apparato?: string; ocr?: boolean };
+  type Lettura = { nome: string; esito: 'inizio' | 'fine' | 'assente' | 'scansione' | 'bib'; pagine?: number[]; scarto?: number; voci?: number; fine?: number; apparato?: string; ocr?: boolean };
   /** B3: pagina con testo (≥ 20 caratteri non spazio); un PDF senza è una scansione. */
   const piena = (t: string) => String(t || '').replace(/\s/g, '').length >= 20;
   let letture: Lettura[] = [];
@@ -119,7 +119,8 @@ const MappaPiano = (() => {
       // l'indice in fondo chiude il contenuto solo se dopo di lui non proseguono pagine con la stessa numerazione del testo
       const dopo = testa.concat(coda).filter(p => p.n > ultimaIdx), prosegue = sc0 != null && dopo.length >= 3 && scartoPagine(dopo) === sc0;
       const fineN = Math.min(app ? app.n : Infinity, dove === 'fine' && pi[0].n > primo && !prosegue ? pi[0].n : Infinity);
-      if (!indice) letture.push({ nome: f.nome, ocr: f.ocr, esito: dove, pagine: pi.map(p => p.n), scarto: sc0, voci: voci.length, fine: isFinite(fineN) ? fineN - 1 : undefined, apparato: app && app.n === fineN ? app.titolo : isFinite(fineN) ? 'indice' : undefined });
+      if (f.bib) letture.push({ nome: f.nome, esito: 'bib', voci: f.bib.voci, scarto: f.bib.scarto });
+      else if (!indice) letture.push({ nome: f.nome, ocr: f.ocr, esito: dove, pagine: pi.map(p => p.n), scarto: sc0, voci: voci.length, fine: isFinite(fineN) ? fineN - 1 : undefined, apparato: app && app.n === fineN ? app.titolo : isFinite(fineN) ? 'indice' : undefined });
       for (const u of intervalli(voci, indice || !f.numPagine ? undefined : f.numPagine - sc, isFinite(fineN) ? fineN - 1 - sc : undefined)) {
         let pg = '—';
         if (u.a != null && u.b != null) { const a = u.a + sc, b = u.b + sc; if (b >= 1 && (!f.numPagine || a <= f.numPagine)) pg = Math.max(1, a) + '-' + (f.numPagine ? Math.min(f.numPagine, b) : b); }
@@ -160,7 +161,7 @@ const MappaPiano = (() => {
       const pg = Array.isArray(x.pagine) && x.pagine.length === 2 ? x.pagine.map(Number).sort((a: number, b: number) => a - b) : [];
       const pagine = pg.length && pg.every(Number.isSafeInteger) && fonti.some(f => f.fileId === fileId && f.pagine && pg[0] >= f.pagine[0] && pg[1] <= f.pagine[1])
         ? [pg[0], pg[1]] as [number, number] : undefined;
-      out.push({ uid, titolo: pulisci(x.titolo).slice(0, 60), prereq: Array.isArray(x.prereq) ? x.prereq.map(String) : [],
+      out.push({ uid, titolo: pulisci(x.titolo).slice(0, 120), prereq: Array.isArray(x.prereq) ? x.prereq.map(String) : [],
         densita: clamp(Math.round(+x.densita || 3), 1, 5), minutiBase: clamp(Math.round(+x.minutiBase || 60), 20, 300),
         fileId, nomeFile: fileId ? noti.get(fileId) : undefined, pagine,
         concettiChiave: concetti(x.concettiChiave), priorita: x.priorita === true || undefined });

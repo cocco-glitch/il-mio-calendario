@@ -1524,6 +1524,16 @@ t('A3: abbinamento programma → indice — taglia fuori programma, capitoli int
   vero(!d.applicato && d.tenute.length === u.length && /non abbinato/.test(d.motivo), 'abbinamento non credibile: tutto tenuto');
   eq(sandbox.ProgrammaPiano.abbinaProgramma('   ', u).applicato, false, 'programma vuoto');
 });
+t('A3 (simulazione studente 04/12): «Esclusi dal programma: …» toglie quelle unità invece di tenerle', () => {
+  const r = sandbox.ProgrammaPiano.argomentiProgramma('Programma\nLegame ionico; legame covalente\nEsclusi dal programma: nucleo, elettroni (secondo modulo)\nNon fanno parte del programma: cap. 1');
+  eq(r.esclusi, ['nucleo', 'elettroni (secondo modulo)'], 'esclusi letti a parte: ' + JSON.stringify(r.esclusi));
+  vero(!r.argomenti.some(a => /nucleo|elettroni/i.test(a)) && !r.capitoli.length, 'gli esclusi non diventano argomenti né capitoli da tenere');
+  const u = P.unitaDaStruttura(strA2(2));
+  const e = sandbox.ProgrammaPiano.abbinaProgramma('Programma\nAtomo: nucleo, elettroni; legami ionico e covalente\nEsclusi: nucleo', u);
+  const tit = e.tenute.map(id => u.find(x => x.uid === id).titolo);
+  vero(!tit.includes('Nucleo') && tit.includes('Elettroni') && tit.includes('Ionico'), 'Nucleo escluso, il resto tenuto: ' + JSON.stringify(tit));
+  vero(e.escluse.includes('Nucleo'), 'Nucleo tra le escluse');
+});
 await t('A3: creaPiano con programma pianifica solo le unità in programma e ne registra l\'esito', async () => {
   const pieno = await P.creaPiano(VM(), { oggi: OGGI, testoIndice: INDICE_A2, pid: 'ai-a3a' });
   const r = await P.creaPiano({ ...VM(), programma: 'Legami: ionico, covalente' }, { oggi: OGGI, testoIndice: INDICE_A2, pid: 'ai-a3' });

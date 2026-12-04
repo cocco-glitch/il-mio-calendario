@@ -1,0 +1,87 @@
+{
+ "passi": [
+  {
+   "passo": "0. Primo avvio (app vuota)",
+   "macchina_s": 1.0,
+   "tocchi": 0,
+   "caratteri": 0,
+   "decisioni": 0,
+   "umano_s": 2.5
+  },
+  {
+   "passo": "1. Aggiungo il libro alla Biblioteca",
+   "macchina_s": 1.3,
+   "tocchi": 4,
+   "caratteri": 10,
+   "decisioni": 5,
+   "umano_s": 21.8
+  },
+  {
+   "passo": "2. Estraggo l’indice",
+   "macchina_s": 0.4,
+   "tocchi": 3,
+   "caratteri": 0,
+   "decisioni": 3,
+   "umano_s": 10.8
+  },
+  {
+   "passo": "3. Creo il piano dal libro con il programma",
+   "macchina_s": 2.4,
+   "tocchi": 7,
+   "caratteri": 10,
+   "decisioni": 4,
+   "umano_s": 22.9
+  },
+  {
+   "passo": "4. Quiz sulla prima unità del piano (AI)",
+   "macchina_s": 9.3,
+   "tocchi": 3,
+   "caratteri": 0,
+   "decisioni": 3,
+   "umano_s": 11.1
+  },
+  {
+   "passo": "5. Svolgo 5 domande",
+   "macchina_s": 51.3,
+   "tocchi": 19,
+   "caratteri": 0,
+   "decisioni": 7,
+   "umano_s": 36.0
+  },
+  {
+   "passo": "6. Quiz dall’indice su «Elettrocardiogramma»",
+   "macchina_s": 2.0,
+   "tocchi": 6,
+   "caratteri": 13,
+   "decisioni": 4,
+   "umano_s": 15.9
+  }
+ ],
+ "totale": {
+  "macchina_s": 67.7,
+  "tocchi": 42,
+  "caratteri": 33,
+  "umano_s": 121.0
+ },
+ "errori": [
+  {
+   "passo": "3",
+   "errore": "unità FUORI programma incluse nel piano",
+   "dettaglio": "1: 3.1 Organizzazione del sistema nervoso"
+  }
+ ],
+ "attriti": [
+  {
+   "passo": "0",
+   "attrito": "la guida «Inizia in 3 passi» propone come passo 1 «Crea un corso» e non parla della Biblioteca né del libro"
+  },
+  {
+   "passo": "4",
+   "attrito": "domande scartate/da rivedere: 11/4 (AI simulata: frasi citate dal testo delle pagine)"
+  },
+  {
+   "passo": "6",
+   "attrito": "dalla scheda del libro non c’è un pulsante «Quiz»: si passa da «＋ Crea» → Quiz"
+  }
+ ]
+}

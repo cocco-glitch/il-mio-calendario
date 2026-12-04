@@ -104,7 +104,8 @@ const Biblioteca = (() => {
         if (c && !visti.has(c)) { visti.add(c); righe.push(c + ' Capitolo ' + c + pg); }
         righe.push(v.capitolo + pg);
       }
-      return { fileId: id, nome: p!.nome, numPagine: p!.pagine, pagine: [righe.join('\n')] };
+      const t = l.mappa && l.mappa.tratti[0];
+      return { fileId: id, nome: p!.nome, numPagine: p!.pagine, pagine: [righe.join('\n')], bib: { voci: l.indice!.length, scarto: t && isFinite(+t.stampDa) ? t.pdfDa - +t.stampDa : undefined } };
     };
     const l0 = pronto(); if (l0) return sintetico(l0.mappa && l0.mappa.tratti.length ? l0 : await assicuraMappa(l0, ctl));
     const { blob, nome } = await file(id);

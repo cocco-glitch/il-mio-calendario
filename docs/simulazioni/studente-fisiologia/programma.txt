@@ -1,0 +1,16 @@
+Università degli Studi di Prova - Corso di Laurea in Medicina e Chirurgia
+Insegnamento: Fisiologia umana I (9 CFU) - A.A. 2026/2027
+Obiettivi formativi
+Lo studente deve comprendere i meccanismi di regolazione delle funzioni dell'organismo.
+Programma
+Modulo 1 - Fisiologia cellulare: omeostasi, compartimenti dei liquidi corporei, membrane e trasporto, potenziale di membrana a riposo.
+Modulo 2 - Neurofisiologia: potenziale d'azione, conduzione dell'impulso nervoso, sinapsi e neurotrasmettitori, integrazione sinaptica; sistemi sensoriali, controllo motorio, sistema nervoso autonomo.
+Modulo 3 - Muscolo: muscolo scheletrico, accoppiamento eccitazione-contrazione, meccanica della contrazione, muscolo liscio.
+Modulo 4 - Cardiovascolare: elettrofisiologia cardiaca, elettrocardiogramma, ciclo cardiaco, gittata cardiaca; emodinamica, pressione arteriosa e sua regolazione, microcircolo.
+Modulo 5 - Respirazione: meccanica respiratoria, scambi gassosi, trasporto dei gas, controllo della respirazione.
+Modulo 6 - Rene: filtrazione glomerulare, riassorbimento e secrezione tubulare, concentrazione dell'urina, equilibrio acido-base.
+Esclusi dal programma di questo modulo: apparato digerente, endocrinologia, metabolismo e riproduzione (Fisiologia umana II).
+Testi consigliati
+Fisiologia umana, seconda edizione, capitoli 1-8.
+Modalità d'esame
+Prova scritta con domande a risposta multipla e colloquio orale.
