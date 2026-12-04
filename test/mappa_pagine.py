@@ -1,0 +1,76 @@
+"""04/12 (Blocco A): pagine del libro senza vicoli ciechi.
+- PDF SENZA etichette di pagina, numeri stampati in fondo (scarto +2) e testatine: «Estrai indice» ricava la mappa dai
+  numeri stampati; i quiz dall'indice trovano le pagine; il piano usa l'indice della Biblioteca (stessi titoli).
+- Libro con indice salvato ma senza mappa: il piano non rilegge più il PDF col vecchio lettore (Pianificatore.righeIndice).
+- PDF senza numeri leggibili: il quiz dall'indice chiede UNA pagina del PDF, la salva come ancora e prosegue."""
+import functools, http.server, os, threading
+from playwright.sync_api import sync_playwright
+
+QUI = os.path.dirname(os.path.abspath(__file__))
+src = open(os.path.join(QUI, 'bib_indice.py'), encoding='utf-8').read(); ns = {}
+exec(src[src.index('def pdf('):src.index('CON = pdf(')], ns); pdf = ns['pdf']
+INDICE = ['Indice', 'Capitolo 1 Le cellule ..... 1', '1.1 La membrana plasmatica ..... 2', '1.2 Il nucleo ..... 4', 'Capitolo 2 Il DNA ..... 6', '2.1 Replicazione del DNA ..... 6', '2.2 Trascrizione ..... 9']
+CORPO = ['Le cellule sono unita', 'La membrana plasmatica', 'membrana e trasporto', 'Il nucleo', 'nucleo e cromatina', 'Il DNA e la replicazione', 'forcella di replicazione', 'polimerasi', 'La trascrizione', 'RNA polimerasi', 'maturazione']
+CON_NUMERI = pdf([['Biologia vera'], INDICE] + [['Capitolo %d  Biologia vera' % (1 if k < 6 else 2), t, 'testo di prova della pagina', str(k)] for k, t in enumerate(CORPO, 1)])
+SENZA_NUMERI = pdf([['Biologia muta'], INDICE] + [[t, 'testo di prova della pagina senza numero'] for t in CORPO])
+
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=os.path.join(QUI, '..', 'dist')))
+srv.RequestHandlerClass.log_message = lambda *a: None
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+LIBRO = """async ([id, a, indice]) => {
+  await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); await caricaFontiStudio();
+  await caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined');
+  await PdfCache.conserva('locale-' + id, new Uint8Array(a), 'v1');
+  await Stato.salva({ id, type: 'libro', updatedAt: 0, nome: 'Biologia ' + id, materia: 'Biologia', fonte: 'auto', mappa: null,
+    ...(indice ? { indice, indicePdf: 'locale-' + id } : {}), pdf: [{ nome: id + '.pdf', id: 'locale-' + id, versione: 'v1', pagine: 13 }] }, true);
+}"""
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_context(viewport={'width': 360, 'height': 800}).new_page()
+    pg.on('pageerror', lambda e: err.append(str(e)))
+    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
+
+    # 1. Estrai indice su un PDF senza etichette: mappa dai numeri stampati (pagina PDF = stampata + 2)
+    pg.evaluate(LIBRO, ['bv', list(CON_NUMERI), None])
+    r = pg.evaluate("""async () => { await Biblioteca.estraiIndice(Stato.prendi('bv')); const l = Stato.prendi('bv');
+      return { m: l.mappa, q: l.indice.map((v, i) => FontiStudio.daIndice(l, i).intervalli.map(x => x.da + '-' + x.a).join(',')) }; }""")
+    ok(r['m'] and r['m']['fonte'] == 'auto-stampati' and r['m']['tratti'][0]['pdfDa'] - r['m']['tratti'][0]['stampDa'] == 2, 'mappa dai numeri stampati, scarto +2: %s' % r['m'])
+    ok(r['q'][:3] == ['4-5', '6-7', '8-10'], 'quiz dall’indice: pagine PDF dei capitoli (%s)' % r['q'])
+    u = pg.evaluate("""async () => { const f = await Biblioteca.leggiFonte('locale-bv');
+      return Pianificatore.unitaDaStruttura(MappaPiano.strutturaDaFonti([f])).map(x => x.titolo + ' ' + (x.pagine || []).join('-')); }""")
+    ok(u[:3] == ['La membrana plasmatica 4-5', 'Il nucleo 6-7', 'Replicazione del DNA 8-10'] and u[3].startswith('Trascrizione 11'), 'piano: titoli dell’indice della Biblioteca e pagine PDF (%s)' % u)
+
+    # 2. Indice salvato, mappa assente: il piano misura la mappa e NON usa il vecchio lettore
+    pg.evaluate(LIBRO, ['bi', list(CON_NUMERI), [{'capitolo': '1.1 La membrana plasmatica', 'pagina': 2}, {'capitolo': '1.2 Il nucleo', 'pagina': 4}, {'capitolo': '2.1 Replicazione del DNA', 'pagina': 6}, {'capitolo': '2.2 Trascrizione', 'pagina': 9}]])
+    r = pg.evaluate("""async () => { let vecchio = 0; const o = Pianificatore.righeIndice; Pianificatore.righeIndice = (...a) => { vecchio++; return o(...a); };
+      const f = await Biblioteca.leggiFonte('locale-bi'); Pianificatore.righeIndice = o;
+      return { vecchio, sintetico: f.pagine.length === 1 && !f.coda, testo: f.pagine[0], m: Stato.prendi('bi').mappa }; }""")
+    ok(r['vecchio'] == 0 and r['sintetico'], 'libro con indice: il piano usa l’indice salvato, mai il vecchio lettore')
+    ok(r['m'] and r['m']['tratti'][0]['pdfDa'] - r['m']['tratti'][0]['stampDa'] == 2 and '1.1 La membrana plasmatica ..... 4' in r['testo'], 'mappa misurata e salvata sul libro, pagine PDF nella fonte')
+
+    # 3. PDF senza numeri: il quiz dall'indice chiede una pagina, la salva come ancora e va alla conferma
+    pg.evaluate(LIBRO, ['bm', list(SENZA_NUMERI), [{'capitolo': '1.1 La membrana plasmatica', 'pagina': 2}, {'capitolo': '1.2 Il nucleo', 'pagina': 4}, {'capitolo': '2.1 Replicazione del DNA', 'pagina': 6}]])
+    pg.evaluate("async () => { await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined'); QuizPiano.daLibro(Stato.prendi('bm')); }")
+    pg.locator('.qp .voce-lista', has_text='Dall’indice del libro').click()
+    pg.locator('.qp-indice .voce-lista', has_text='Il nucleo').click()
+    pg.get_by_text('A che pagina del PDF inizia?').wait_for()
+    ok('p. 4 del libro' in pg.locator('dialog').inner_text(), 'una sola domanda, con la pagina stampata dell’argomento')
+    pg.locator('dialog input').fill('6'); pg.get_by_role('button', name='Salva').click()
+    pg.get_by_role('button', name='Genera il quiz', exact=True).wait_for()
+    t = pg.locator('.qp').inner_text()
+    l = pg.evaluate("Stato.prendi('bm')")
+    ok('Il nucleo' in t and 'p. 6–7' in t, 'conferma con le pagine PDF ricavate dall’ancora: %s' % t.replace('\n', ' ')[:160])
+    ok(l['fonte'] == 'mano' and l['ancore'] == [{'stampata': 4, 'pdf': 6}], 'ancora salvata sul libro (%s)' % l.get('ancore'))
+    pg.evaluate("() => document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove())")
+    pg.evaluate("async () => { QuizPiano.daLibro(Stato.prendi('bm')); }")
+    pg.locator('.qp .voce-lista', has_text='Dall’indice del libro').click()
+    pg.locator('.qp-indice .voce-lista', has_text='La membrana').click()
+    pg.get_by_role('button', name='Genera il quiz', exact=True).wait_for()
+    ok(pg.locator('dialog').count() == 0 and 'p. 4–5' in pg.locator('.qp').inner_text(), 'secondo capitolo: nessuna nuova domanda, pagine dalla stessa ancora')
+    ok(not [e for e in err if 'FAIL' not in e and not e.startswith(' ')], 'nessun errore JS: %s' % err[:2])
+    b.close()
+srv.shutdown()
+print('TUTTO OK' if not err else '%d FALLITI' % len(err))

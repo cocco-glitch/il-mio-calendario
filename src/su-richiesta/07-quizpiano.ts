@@ -23,8 +23,17 @@ const QuizPiano = (() => {
   }
   /** Una voce dell'indice → tratti, con i confini e la mappa già usati dalle fonti di studio. */
   function daVoceIndice(l: LibroRec, i: number): FonteQuizPiano | null {
-    const r = FontiStudio.daIndice(l, i), t = r.intervalli.map(x => ({ id: (l.pdf.find(f => f.nome === x.file) || {} as PdfLibro).id!, nome: x.file, da: x.da, a: x.a })).filter(x => x.id);
+    const r = FontiStudio.daIndice(l, i), c = (/^\s*(\d+(?:\.\d+)*)/.exec(l.indice![i].capitolo) || [])[1], q = c ? MappaPagine.dallIndice(l.indice!, l.mappa, c) : null;
+    let t = r.intervalli.map(x => ({ id: (l.pdf.find(f => f.nome === x.file) || {} as PdfLibro).id!, nome: x.file, da: x.da, a: x.a })).filter(x => x.id);
+    // 04/12: l'ultimo argomento non ha fine nell'indice: le sue prime 20 pagine (si correggono nel passo Conferma)
+    if (!t.length && q && q.pdfDa) t = tratti(l, q.pdfDa, q.pdfDa + 19);
     return t.length ? { titolo: l.indice![i].capitolo, tratti: t } : null;
+  }
+  /** 04/12 (M1): pagine non trovate → mappa misurata dal PDF o una domanda, mai un vicolo cieco. */
+  async function conMappa(l: LibroRec, i: number): Promise<FonteQuizPiano | null> {
+    l = Stato.prendi<LibroRec>(l.id) || l; const f = daVoceIndice(l, i); if (f) return f;
+    await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+    return daVoceIndice(await Biblioteca.assicuraMappa(l, undefined, i), i);
   }
   /** Proposta automatica: le pagine dell'unità del piano AI, se no la voce dell'indice con lo stesso titolo. */
   function automatica(p: PkPiano | undefined, v: VocePiano | undefined, mat: string, tit = v ? v.t : ''): FonteQuizPiano | null {
@@ -95,7 +104,7 @@ const QuizPiano = (() => {
         const l = ls.find(x => x.id === sel.value)!, q = norm(cerca.value);
         svuota(lista);
         lista.append(...l.indice!.map((x, i) => ({ x, i })).filter(({ x }) => !q || norm(x.capitolo).includes(q)).slice(0, 30)
-          .map(({ x, i }) => voce(x.capitolo, 'pag. ' + x.pagina, () => { const f = daVoceIndice(l, i); if (f) conferma(f); else stato.textContent = 'Pagine del capitolo non trovate: controlla la mappa nella Biblioteca.'; })));
+          .map(({ x, i }) => voce(x.capitolo, 'p. ' + x.pagina, () => prova(async () => { stato.textContent = ''; const f = await conMappa(l, i); if (f) conferma(f); else stato.textContent = 'Serve la pagina del PDF dove inizia «' + x.capitolo + '»: riprova e scrivila.'; }))));
         if (!lista.childElementCount) lista.append(h('div.tenue.piccolo', { style: { padding: '10px 14px' } }, 'Nessun capitolo con queste parole.'));
       }
       corpo.append(indietro(), h('div.gruppo', null, riga('Libro', sel)), cerca, lista, stato); disegna();
