@@ -60,14 +60,17 @@
  ],
  "360 · biblioteca": [
   "button | Cerca",
-  "button | Nel cestino #",
-  "button | Preferiti #",
-  "button | Recenti",
-  "button | Su Drive #",
-  "button | Su questo dispositivo #",
-  "button | Tutti i materiali #",
+  "button | Vista: Tutti i materiali. Cambia vista",
   "button | ＋ Aggiungi",
   "input:search | Cerca nella Biblioteca"
+ ],
+ "360 · biblioteca › ⋯ Vista: Tutti i materiali. Cambia vista": [
+  "menuitem | Nel cestino · #",
+  "menuitem | Preferiti · #",
+  "menuitem | Recenti",
+  "menuitem | Su Drive · #",
+  "menuitem | Su questo dispositivo · #",
+  "menuitem | Tutti i materiali · #"
  ],
  "360 · appunti": [
   "button | Cerca",
@@ -455,13 +458,8 @@
  ],
  "1280 · biblioteca": [
   "button | Cerca",
-  "button | Nel cestino #",
   "button | Nuovo",
-  "button | Preferiti #",
-  "button | Recenti",
-  "button | Su Drive #",
-  "button | Su questo dispositivo #",
-  "button | Tutti i materiali #",
+  "button | Vista: Tutti i materiali. Cambia vista",
   "button | ＋ Aggiungi",
   "input:search | Cerca nella Biblioteca"
  ],

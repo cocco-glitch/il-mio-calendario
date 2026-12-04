@@ -162,7 +162,7 @@ await t('TestoPdf.con chiude il documento anche se la lettura fallisce; ogni pag
 });
 t('i chiamanti passano da TestoPdf (Centro, coda quiz, master prompt, piani AI, appunti, wizard, Creaquiz, visore)', () => {
   const usi = { 'su-richiesta/07-centroui.ts': /TestoPdf\.con\(/, 'su-richiesta/07-codaquizrunner.ts': /TestoPdf\.con\(/, 'su-richiesta/07-strumentiquiz.ts': /TestoPdf\.con\(dati/,
-    'su-richiesta/07-biblioteca.ts': /TestoPdf\.con\(blob/, '07-mano.ts': /TestoPdf\.con\(f,/, '07-dominio.ts': /TestoPdf\.righe\(await TestoPdf\.elementi/, '07-creaquiz.ts': /TestoPdf\.con\(await Drive\.scaricaBlob/, '07-studio.ts': /TestoPdf\.apri\(dati\)/ };
+    'su-richiesta/07-biblioteca.ts': /TestoPdf\.con\(blob/, '07-mano.ts': /TestoPdf\.con\(f,/, '07-dominio.ts': /TestoPdf\.righe\(await TestoPdf\.elementi/, '07-creaquiz.ts': /TestoPdf\.con\(await Drive\.scaricaBlob/, 'su-richiesta/07-lettore.ts': /TestoPdf\.apri\(dati\)/ };   // 03/12 T7: il visore è il lettore (chunk lettore.js)
   for (const [f, re] of Object.entries(usi)) vero(re.test(leggi(f)), f);
   vero(/TestoPdf\.chiudi\(doc\)/.test(leggi('07-creaquiz.ts')) && /TestoPdf\.chiudi\(doc\)/.test(leggi('su-richiesta/07-strumentiquiz.ts')), 'chiusura uniforme');
   vero(!/declare const pdfjsLib/.test(leggi('07-studio.ts')), 'visore senza seconda copia del caricatore');
@@ -681,7 +681,7 @@ await t('Fase C: un solo «Crea» per quiz, flashcard e appunti; strumenti tecni
   eq(C.fonti('carte', d).map(f => f.k), ['appunto', 'mazzo', 'importa'], 'flashcard: da un appunto, a mano o da file');
   eq(C.fonti('appunti', d).map(f => f.k + ':' + f.sotto), ['vuoto:Vuota o da un modello', 'libro:Appunti sul libro · Biologia'], 'appunti: pagina nuova o sul libro');
   eq(C.fonti('quiz', { piani: [], libri: [], appunti: [] }).map(f => f.k), ['argomento', 'importa'], 'senza piani né libri resta l’argomento');
-  vero(/CodaQuizUI\.apri\(\{ pianoId: f\.id \}\)/.test(src) && /CreaQuiz\.nuovo\(\{ argomento: libro\.nome/.test(src) && /aiDomande\(ap,/.test(src), 'ogni fonte avvia il flusso che genera da solo');
+  vero(/CodaQuizUI\.apri\(\{ pianoId: f\.id \}\)/.test(src) && /CreaQuiz\.perLibro\(libro\)/.test(src) && /CreaQuiz\.perArgomento\(/.test(src) && /aiDomande\(ap,/.test(src), 'ogni fonte avvia il flusso che genera da solo');
   vero(/crea-btn/.test(studio) && !/'Centro di creazione'\),\s*\/\/ v0\.63/.test(studio) && !/>\s*'Genera quiz in app'\)/.test(studio) && /'🛠 Strumenti avanzati', azione: \(\) => conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(studio) && /CentroUI\.apri\(\)\], \['⚙️ Genera quiz in app'/.test(src) && !/CentroUI\.apri\(\)\]/.test(studio), 'Studio: un pulsante «Crea»; Centro, coda, prompt e diagnostica solo in «Strumenti avanzati»');
   vero(/UI\.scheda === 'studio' \? apriCrea\(\)/.test(leggi('09-main.ts')) && /CREA=\['07-crea\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && /'crea\.js'/.test(fs.readFileSync(path.join(RADICE, 'public/sw.js'), 'utf8')), '«＋» dell’intestazione in Studio apre Crea; chunk nel build e nel service worker');
   vero(/h\('details\.card', null, h\('summary', null, 'Dettagli tecnici/.test(leggi('su-richiesta/07-quoteui.ts')), 'quote dei provider chiuse di default');
@@ -1162,7 +1162,7 @@ await t('v0.58.2: ImportaDrive — traduci (schema 2 e 0.58) + riconosci (dove v
   eq(ID.cmpNum('3.10', '3.9') > 0 && ID.cmpNum('4.1', '3.10') > 0, true, 'ordine numerico dei sotto-step');
   vero(/ImportaDrive\.applicaCorsi\(/.test(leggi('07-studio.ts')) && /ImportaDrive\.applicaPiani\(/.test(leggi('07-studio.ts')), 'Studio applica gli innesti in lettura');
   vero(/!x\.innesto/.test(leggi('07-extra.ts')), 'salvaPacchetto non salva gli innesti nel corso');
-  vero(/'📥 Importa quiz da Drive'/.test(leggi('07-studio.ts')) && /ImportaDrive\.gestisci\(\)/.test(leggi('07-studio.ts')), 'pulsante in Studio + «Sposta quiz importati»');
+  vero(!/'📥 Importa quiz da Drive'/.test(leggi('07-studio.ts')) && /ImportaDrive\.gestisci\(\)/.test(leggi('07-studio.ts')), 'import solo in «Crea» (03/12) + «Sposta quiz importati» in Studio');
 });
 
 await t('v0.58.3: quiz a PARTI — classifica, raggruppa, unisci (ordine qualsiasi), formato ampliato, validatore', async () => {
@@ -1361,7 +1361,7 @@ await t('v0.62: Dossier studente — modulo puro su richiesta, privacy prima di 
   const ds = leggi('su-richiesta/07-dossier.ts'), sq = leggi('su-richiesta/07-strumentiquiz.ts'), mp = leggi('su-richiesta/07-masterprompt.ts');
   vero(!/\bStato\.|\bdocument\.|localStorage|fetch\(|innerHTML/.test(ds), 'dossier puro: niente Stato, DOM, rete o storage');
   vero(!fs.readdirSync(SRC).some(f => /dossier/.test(f)), 'dossier fuori da app.js');
-  vero(/Dossier\.controllaPrivacy\(/.test(sq) && /btnCopia\.disabled = btnScarica\.disabled = problemiPrivacy\.length > 0/.test(sq), 'Copia e Scarica bloccati se il controllo privacy trova qualcosa');
+  vero(/Dossier\.controllaPrivacy\(/.test(sq) && /dossier: dos\.problemi\.length \? \[\] : dos\.regole/.test(leggi('su-richiesta/07-centroui.ts')), 'dossier tolto dal prompt se il controllo privacy trova qualcosa (prompt esterno scartato il 03/12)');
   vero(/'imc-dossier-escluse'/.test(sq) && /Privacy\.accLocale\(\)/.test(sq) && /Privacy\.idDispositivo\(\)/.test(sq), 'voci tolte con prefisso imc-; email e dispositivo nel controllo');
   vero(/dossier\?: string\[\]/.test(mp) && /o\.dossier && o\.dossier\.length/.test(mp), 'master prompt: regole del dossier al posto dei punti deboli');
   vero(!/new Date\(\)|Date\.now/.test(ds), 'dossier deterministico: la data arriva da fuori');
@@ -1372,7 +1372,7 @@ await t('v0.59.2: quiz in app — confutazioni da spiegazioneDistrattori, sezion
   vero(/ew = ewDi\(d\)/.test(qa) && /spiegazioneDistrattori/.test(qa), 'correzione usa le confutazioni dei quiz da Drive');
   vero(/sezioniSpiegazione\(d\.e\)/.test(qa) && /function sezioniSpiegazione/.test(sp) && /RISPOSTA ESATTA\|PERCH/.test(qa), 'spiegazione a sezioni, lettere originali omesse');
   vero(/d\.erroreTipico/.test(qa) && /d\.erroreTipico = s\(x\.erroreTipico\)/.test(id), 'erroreTipico importato e mostrato');
-  const cr = leggi('su-richiesta/07-crea.ts'); vero(/conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(st) && /fg\.chiudi\(\); conStrumentiQuiz\(f\)/.test(cr) && /\(\) => StrumentiQuiz\.prompt\(\)\]/.test(cr) && /\(\) => StrumentiQuiz\.diagnostica\(\)\]/.test(cr), 'voci in Studio «⋯ → Strumenti avanzati» (chunk crea.js), caricate su richiesta (fase C)');
+  const cr = leggi('su-richiesta/07-crea.ts'); vero(/conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(st) && /fg\.chiudi\(\); conStrumentiQuiz\(f\)/.test(cr) && !/StrumentiQuiz\.(prompt|diagnostica)\(\)/.test(cr), 'voci in Studio «⋯ → Strumenti avanzati» (chunk crea.js), caricate su richiesta; prompt esterno e diagnostica scartati il 03/12');
   vero(/dist\/strumenti-quiz\.js/.test(bm) && /dist\/motore-studio\.js/.test(bm) && /app \+ '\\n' \+ motore \+ '\\n' \+ extra/.test(bm) && /'motore-studio\.js', 'strumenti-quiz\.js'/.test(sw), 'strumenti-quiz.js e motore-studio.js costruiti, nell\'anteprima e in cache offline');
   vero(!fs.readdirSync(SRC).some(f => /diagnosiquiz|masterprompt|strumentiquiz/.test(f)), 'strumenti quiz fuori dal pacchetto principale');
   vero(/TestoPdf\.(con|apri)\(/.test(sq) && !/getDocument\(/.test(sq) && !/innerHTML/.test(sq), 'pdf.js solo via TestoPdf (senza eval, U5), niente innerHTML');
@@ -1395,7 +1395,7 @@ t('v0.63: Importa del Centro sulla pipeline unica, lista esclusi precompilata, t
   vero(/ImportaDrive\.salva\(t, sc, CARTELLA, \{ accumula: true/.test(c), 'reimport = stesso innesto (inn-<k>), niente doppioni');
   vero(/'imc-centro-esclusi'/.test(sq) && /\['Testbusters', 'Alpha Test', 'Editest'\]/.test(sq), 'lista esclusi con prefisso imc- e precompilata');
   vero(!/RE_VIETATI/.test(sq) && /if \(vietato\(n\)\)/.test(sq), 'la raccolta fonti usa la lista modificabile');
-  vero(/titolo: '📥 Importa quiz', corpo/.test(d) && !/titolo: '📥 Importa quiz da Drive'/.test(d), 'titolo del foglio import senza «da Drive»');
+  vero(/titolo: 'Quiz già pronti su Drive', corpo/.test(d) && !/titolo: '📥 Importa quiz da Drive'/.test(d), 'titolo del foglio import uguale alla voce di «Crea» (03/12 T9)');
 });
 
 t('v0.64: runner — codice in monospazio, rubrica confermata dall\'utente, linguaggio di programmazione accettato', () => {
