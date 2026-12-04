@@ -49,7 +49,8 @@ with sync_playwright() as p:
         pg.click('.foglio-testa button:has-text("Crea")'); tocchi += 1
         pg.wait_for_timeout(500)
         if pg.evaluate("Studio.pkPiani().length") == 0:   # materia nuova: il wizard chiede l'indice e lo mette a fuoco (nessun tocco)
-            foc = pg.evaluate("!!(document.activeElement && document.activeElement.tagName === 'TEXTAREA' && document.activeElement.closest('details') && document.activeElement.closest('details').open)")
+            # 04/12 (P1): senza libri nella Biblioteca il campo indice è già in vista (prima era dentro «Avanzate», da aprire)
+            foc = pg.evaluate("(() => { const a = document.activeElement; return !!(a && a.tagName === 'TEXTAREA' && /^Indice del libro/.test(a.placeholder) && a.offsetParent); })()")
             ok(foc, '%s: senza argomenti il wizard apre e mette a fuoco il campo indice' % nome)
             pg.keyboard.type(chr(10).join(['1 Introduzione', '2 Ossa', '3 Muscoli', '4 Apparato cardiovascolare']))
             pg.click('.foglio-testa button:has-text("Crea")'); tocchi += 1
