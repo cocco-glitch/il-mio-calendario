@@ -1118,6 +1118,7 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 .bib-scheda > b { font-size: var(--fs-xs); color: var(--tenue); font-weight: 600; }
 .bib-indice { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 4px; }
 .bib-indice li span + span { margin-left: 8px; }
+.bib-dubbio { border-left: 3px solid var(--warn, var(--chi)); padding-left: 6px; }
 .pagina.bib.con-dettaglio > .bib-colonna { display: none; }
 @media (min-width: 900px) {
   .bib-sel { bottom: 12px; }

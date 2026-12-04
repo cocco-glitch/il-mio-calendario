@@ -77,18 +77,75 @@ const Biblioteca = (() => {
    * le voci «capitolo → pagina stampata» sul libro: quiz, piani e lettore le riusano senza ricaricare il PDF.
    */
   async function estraiIndice(l: LibroRec): Promise<VoceIndice[]> {
-    const voci = (t: string) => Pianificatore.righeIndice(t, false, true).filter(v => v.pagina != null);   // anche i capitoli: i quiz li cercano per codice
     for (const p of l.pdf || []) {
       if (!p.id) continue;
       const f = await leggiFonte(p.id); if (!f) continue;
-      const visti = new Set<string>(), out: VoceIndice[] = [];
-      for (const v of voci(f.pagine.concat(f.coda || []).filter(t => voci(t).length >= 3).join('\n'))) {
-        const capitolo = (v.num + ' ' + v.titolo).trim(), k = capitolo + '|' + v.pagina;
-        if (!visti.has(k)) { visti.add(k); out.push({ capitolo, pagina: v.pagina! }); }
-      }
+      const out = scegliIndice([f.pagine, f.coda || []]);
       if (out.length >= 3) { await Stato.salva({ ...(Stato.prendi<LibroRec>(l.id) || l), indice: out }); return out; }
     }
     return [];
+  }
+
+  type Riga = { num: string; titolo: string; pagina: number; numerata: boolean };
+  const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const arabo = (n: string) => /^\d+(\.\d+)*$/.test(n);
+  /** Quota di coppie di pagine che salgono: ~1 nel sommario, ~0,5 nell'indice analitico (ordine alfabetico). */
+  const sale = (v: { pagina: number }[]) => v.length < 2 ? 1 : v.slice(1).filter((x, i) => x.pagina >= v[i].pagina).length / (v.length - 1);
+  function confronta(a: string, b: string): number {
+    const x = a.split('.').map(Number), y = b.split('.').map(Number);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) { if (x[i] == null) return -1; if (y[i] == null) return 1; if (x[i] !== y[i]) return x[i] - y[i]; }
+    return 0;
+  }
+  /** Voci di un gruppo di pagine; «numerata» = la riga comincia davvero col numero del capitolo (non è un progressivo). */
+  function righeDi(pagine: string[]): Riga[] {
+    const out: Riga[] = [];
+    for (const t of pagine) {
+      const v = Pianificatore.righeIndice(t, false, true).filter(x => x.pagina != null);
+      if (v.length < 3) continue;
+      const righe = t.split(/\r?\n/).map(r => r.replace(/\s+/g, ' ').trim());
+      const pag = v.map(x => ({ ...x, pagina: x.pagina!, numerata: righe.some(r => { const i = r.indexOf(x.titolo.slice(0, 8)); return i > 0 && new RegExp('(^|\\s)' + esc(x.num) + '[.)]?\\s*[-–—:]?\\s*$', 'i').test(r.slice(0, i)); }) }));
+      if (!pag.some(x => x.numerata) && sale(pag) < 0.75) continue;   // pagina d'indice analitico: parole in ordine alfabetico
+      out.push(...pag);
+    }
+    return out;
+  }
+  /**
+   * Indice pulito: tra inizio e fine del PDF sceglie il gruppo con più capitoli numerati (a parità, quello con le pagine
+   * in ordine); se i capitoli sono numerati scarta le righe senza numero (indice analitico, didascalie), toglie i doppioni
+   * e riordina per numero di capitolo (OCR su due colonne).
+   */
+  function scegliIndice(gruppi: string[][]): VoceIndice[] {
+    const punti = (r: Riga[]) => r.filter(x => x.numerata).length * 10 + sale(r);
+    let v = gruppi.map(righeDi).filter(r => r.length >= 3).sort((a, b) => punti(b) - punti(a))[0] || [];
+    const num = v.filter(x => x.numerata);
+    if (num.length >= 3 && num.length * 2 >= v.length) v = num;
+    const visti = new Set<string>();
+    v = v.filter(x => { const k = num.length >= 3 ? x.num : x.num + '|' + x.titolo + '|' + x.pagina; if (visti.has(k)) return false; visti.add(k); return true; });
+    if (num.length >= 3 && v.every(x => arabo(x.num))) v = v.map((x, i) => ({ x, i })).sort((a, b) => confronta(a.x.num, b.x.num) || a.i - b.i).map(o => o.x);
+    return v.map(x => ({ capitolo: (x.num + ' ' + x.titolo).trim(), pagina: x.pagina }));
+  }
+  /**
+   * Controllo per la scheda Indice: voci con la pagina fuori ordine (fuori dalla sequenza crescente più lunga) e numeri
+   * saltati tra fratelli (2.1, 2.3 → manca 2.2). Gli intervalli dei quiz vanno da una voce alla successiva: lì sbagliano.
+   */
+  function controllaIndice(indice: VoceIndice[]): { dubbie: Set<number>; mancanti: string[] } {
+    const pag = indice.map(v => parseInt(String(v.pagina), 10)), n = pag.length, lun = Array(n).fill(1), da = Array(n).fill(-1);
+    let fine = -1;
+    for (let i = 0; i < n; i++) {
+      if (isNaN(pag[i])) continue;
+      for (let j = 0; j < i; j++) if (!isNaN(pag[j]) && pag[j] <= pag[i] && lun[j] + 1 > lun[i]) { lun[i] = lun[j] + 1; da[i] = j; }
+      if (fine < 0 || lun[i] > lun[fine]) fine = i;
+    }
+    const buone = new Set<number>(); for (let i = fine; i >= 0; i = da[i]) buone.add(i);
+    const dubbie = new Set<number>(); pag.forEach((p, i) => { if (!isNaN(p) && !buone.has(i)) dubbie.add(i); });
+    const ultimo: Record<string, number> = {}, mancanti: string[] = [];
+    for (const v of indice) {
+      const m = /^\s*(\d+(?:\.\d+)*)\s/.exec(v.capitolo); if (!m) continue;
+      const parti = m[1].split('.'), padre = parti.slice(0, -1).join('.'), k = +parti[parti.length - 1], prima = ultimo[padre];
+      if (prima != null) for (let x = prima + 1; x < k && mancanti.length < 12; x++) mancanti.push((padre ? padre + '.' : '') + x);
+      ultimo[padre] = Math.max(prima ?? 0, k);
+    }
+    return { dubbie, mancanti };
   }
 
   /** Il foglio e la gestione (cestino, doppioni, versioni) sono nel chunk biblioteca-ui.js, caricato qui al primo uso. */
@@ -120,5 +177,5 @@ const Biblioteca = (() => {
     return { f: new File([blob], c.l.nome + ' p. ' + da + (a > da ? '-' + a : '') + '.pdf', { type: 'application/pdf' }), da, max: Math.min(20, a - da + 1) };
   }
 
-  return { idLibro, elenco, unisci, libri, pdfDi, file, leggiFonte, estraiIndice, apri, pagina, perAppunti };
+  return { idLibro, elenco, unisci, libri, pdfDi, file, leggiFonte, estraiIndice, controllaIndice, apri, pagina, perAppunti };
 })();

@@ -71,6 +71,33 @@ with sync_playwright() as p:
     apri_indice(pg, 'Dispensa')
     pg.locator('.bib-estrai').click(); pg.wait_for_function("() => /Non ho trovato un indice/.test(document.body.innerText)", timeout=30000)
     ok(not pg.evaluate("() => (Stato.prendi('bi2').indice || []).length"), 'PDF senza indice: niente salvato e messaggio chiaro')
+    # 04/12 bis: sommario su due colonne letto in disordine, 2.2 assente, pagina sbagliata al 3; indice analitico in fondo (p. 600)
+    vuote = [['Testo del capitolo %d' % i] for i in range(26)]
+    MISTO = pdf([['Biologia grande'], ['Indice', '1 Le cellule ..... 1', '2 Il DNA ..... 30', '1.1 La membrana ..... 5', '2.1 Replicazione ..... 35', '2.3 Trascrizione ..... 40', '3 Le proteine ..... 12']]
+                + vuote[2:24] + [['Indice analitico', 'Acidi nucleici ..... 600', 'Batteri ..... 12', 'Cellula ..... 1', 'Zuccheri ..... 300'], ['Fine']])
+    INFONDO = pdf(vuote[:24] + [['Indice analitico', 'Acidi nucleici ..... 600', 'Batteri ..... 12', 'Cellula ..... 1', 'Zuccheri ..... 300'],
+                                ['Indice', '1 Introduzione ..... 1', '2 Metodo ..... 20', '2.1 Strumenti ..... 25', '3 Risultati ..... 40']])
+    pg.evaluate("""async ([a, b]) => { await PdfCache.conserva('locale-bi3', new Uint8Array(a), 'v1'); await PdfCache.conserva('locale-bi4', new Uint8Array(b), 'v1');
+      for (const [id, nome] of [['bi3', 'Biologia grande'], ['bi4', 'Sommario in fondo']]) Stato.salva({ id, type: 'libro', updatedAt: 0, nome, materia: 'Biologia', fonte: 'auto', mappa: null, pdf: [{ nome: nome + '.pdf', id: 'locale-' + id, versione: 'v1', pagine: 26 }] }, true); }""", [MISTO, INFONDO])
+    pg.wait_for_timeout(200)
+    if pg.locator('.bib-indietro').count(): pg.locator('.bib-indietro').first.click(); pg.wait_for_timeout(200)
+    apri_indice(pg, 'Biologia grande')
+    pg.locator('.bib-estrai').click(); pg.wait_for_selector('.bib-indice li', timeout=30000); pg.wait_for_timeout(200)
+    voci = pg.evaluate("() => (Stato.prendi('bi3').indice || []).map(v => v.capitolo + ' → ' + v.pagina)")
+    ok(voci == ['1 Le cellule → 1', '1.1 La membrana → 5', '2 Il DNA → 30', '2.1 Replicazione → 35', '2.3 Trascrizione → 40', '3 Le proteine → 12'],
+       'due colonne: voci rimesse in ordine di capitolo, indice analitico scartato (%s)' % voci)
+    dubbie = pg.locator('.bib-indice li.bib-dubbio')
+    ok(dubbie.count() == 1 and '3 Le proteine' in dubbie.first.inner_text() and 'fuori ordine' in dubbie.first.inner_text(), 'la pagina fuori ordine è segnata con ⚠')
+    testo = pg.locator('.bib-dettaglio').inner_text()
+    ok('Mancano 2.2' in testo and 'Controlla le voci segnate' in testo, 'il capitolo mancante 2.2 è segnalato')
+    ok(not pg.evaluate(sw), 'a 360 px la scheda con gli avvisi non scorre di lato')
+    pg.screenshot(path='test/artifacts/bib-indice-avvisi-360.png')
+    pg.locator('.bib-indietro').first.click(); pg.wait_for_timeout(200)
+    apri_indice(pg, 'Sommario in fondo')
+    pg.locator('.bib-estrai').click(); pg.wait_for_selector('.bib-indice li', timeout=30000); pg.wait_for_timeout(200)
+    voci = pg.evaluate("() => (Stato.prendi('bi4').indice || []).map(v => v.capitolo + ' → ' + v.pagina)")
+    ok(voci == ['1 Introduzione → 1', '2 Metodo → 20', '2.1 Strumenti → 25', '3 Risultati → 40'], 'sommario in fondo al PDF: preso lui, non l’indice analitico (%s)' % voci)
+    ok(pg.locator('.bib-indice li.bib-dubbio').count() == 0 and 'Mancano' not in pg.locator('.bib-dettaglio').inner_text(), 'indice in ordine: nessun avviso')
     ok(not errors, 'nessun errore di pagina: %s' % (errors or 'nessuno'))
     b.close()
 srv.shutdown()
