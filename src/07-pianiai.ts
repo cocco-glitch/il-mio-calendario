@@ -37,11 +37,11 @@ const PianiAI = (() => {
   }
   const idDaLink = (s: string) => { const m = /[-\w]{25,}/.exec(s); return m ? m[0] : ''; };
 
-  function dipendenze(o: { usaAI: boolean; testoIndice?: string; unita?: UnitaAI[]; pid?: string; titolo?: string }): DipPianificatore {
+  function dipendenze(o: { usaAI: boolean; testoIndice?: string; unita?: UnitaAI[]; pid?: string; titolo?: string; materia?: string }): DipPianificatore {
     return {
       oggi: ymd(new Date()), adesso: new Date().toTimeString().slice(0, 5),
       occupato: (da, a) => GCal.occupatoPrimary(da, a),
-      minutiAltriPiani, statq: statqConMateria, leggiFonte: id => Biblioteca.leggiFonte(id),   // C1: chunk biblioteca.js, caricato prima di creaPiano
+      minutiAltriPiani, statq: statqConMateria, leggiFonte: id => Biblioteca.leggiFonte(id, false, undefined, undefined, o.materia),   // C1: chunk biblioteca.js, caricato prima di creaPiano
       ia: o.usaAI && !Dominio.senzaAI() ? (m, x) => IA.testo(m as any, 'genera', { maxOut: x.maxOut, archetipo: x.archetipo } as any).then(r => r.testo) : undefined,
       testoIndice: o.testoIndice, unita: o.unita, pid: o.pid, titolo: o.titolo,
       ritenzione: min => Ripassi.ritenzione(ymd(new Date()), min), intervallo: Ripassi.intervallo,   // v0.57 (A16): unica fonte
@@ -78,7 +78,12 @@ const PianiAI = (() => {
       const o = parseFloat(oreMax.value) || 3, l = Pianificatore.MATRICE_LIVELLI.find(c => o <= c.oreRealiMax); intensita.value = String(l ? l.livello : 3); avvisiBio(); } }) as HTMLInputElement;
     const primary = h('input', { type: 'checkbox', checked: !!imp().gcalLeggiPrimary }) as HTMLInputElement;
     const indice = h('textarea', { rows: 6, placeholder: 'Indice del libro (una riga per capitolo):\n1 Introduzione ..... 1\n2 La cellula ..... 15' }) as HTMLTextAreaElement;
-    const fonti = h('input', { type: 'text', placeholder: 'PDF dalla Biblioteca, o id/link Drive separati da virgola' }) as HTMLInputElement;
+    // 04/12 (intervento 4): un solo modo di scegliere il libro (menu Libro + «📚»); le fonti restano un dato interno
+    const fonti = h('input', { type: 'hidden', placeholder: 'PDF dalla Biblioteca, o id/link Drive separati da virgola', oninput: () => {
+      const ids = fonti.value.split(/[,\s]+/).filter(Boolean), dei = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && l.pdf.some(p => ids.includes(p.id!)));
+      if (libro && dei.length === 1 && libri.some(l => l.id === dei[0].id)) libro.value = dei[0].id;
+      esito.textContent = ids.length ? 'Fonti del piano: ' + (dei.map(l => l.nome).join(', ') || ids.length + ' PDF') + '.' : ''; } }) as HTMLInputElement;
+    const scegliLibri = h('button.btn.neutro', { type: 'button', 'aria-label': 'Apri la Biblioteca per scegliere o aggiungere libri', onclick: async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); Biblioteca.apri(fonti, materia.value); } }, '📚');
     // 04/12: il libro porta il PDF dell'indice (indice salvato + mappa → pagine da–a del PDF); senza PDF, l'indice salvato come testo
     const usaLibro = (id: string) => { const l = libri.find(x => x.id === id); fonti.value = indice.value = ''; if (!l) return;
       const pdf = (l.pdf || []).map(p => p.id!).filter(Boolean), ids = l.indicePdf ? [l.indicePdf] : pdf.length === 1 ? pdf : [];
@@ -178,7 +183,7 @@ const PianiAI = (() => {
         esito.textContent = 'Calcolo la fattibilità (0 token)…';
         await caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined'); await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
         if (v.programma) await caricaChunk('piano-programma.js', () => typeof ProgrammaPiano !== 'undefined');
-        const r = await Pianificatore.creaPiano(v, dipendenze({ usaAI: usaAI.checked, testoIndice: indice.value, titolo: '🧠 ' + nomeMateria(v.materiaCodice) + ' entro ' + v.dataTarget }));
+        const r = await Pianificatore.creaPiano(v, dipendenze({ usaAI: usaAI.checked, testoIndice: indice.value, materia: nomeMateria(v.materiaCodice), titolo: '🧠 ' + nomeMateria(v.materiaCodice) + ' entro ' + v.dataTarget }));
         if (!r.piano) { if (r.fatt.stato === 'critico') mostraRimedi(r.fatt); else {
           // v0.58.6 (U4): materia nuova senza argomenti → niente vicolo cieco: apro «Avanzate» sul campo indice
           esito.textContent = 'Per questa materia mi serve l’indice: incollalo qui sotto, un capitolo per riga, e tocca di nuovo Crea.';
@@ -200,7 +205,7 @@ const PianiAI = (() => {
     const sh = foglio({ titolo: '✨ Crea Piano Intelligente', etichettaSalva: 'Crea',
       corpo: h('div.modulo', null,
         // 04/12 (P1): 6 campi in vista: fonte (libro o indice), programma, materia, data, ore, giorni; l'intensità segue le ore
-        h('div.gruppo.pai-base', null, libro ? riga('Libro', libro) : indice, programma, riga('Materia', materia.el), riga('Data esame', data), riga('Ore al giorno', oreMax),
+        h('div.gruppo.pai-base', null, libro ? riga('Libro', h('span', { style: { display: 'flex', gap: '6px' } }, libro, scegliLibri)) : h('div', null, indice, h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => scegliLibri.click() }, '📚 Aggiungi un libro'))), programma, riga('Materia', materia.el), riga('Data esame', data), riga('Ore al giorno', oreMax),
           riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[(c as any)._g])))), boxAvvisi),
         h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'),
           h('div.gruppo', null, riga('Intensità', intensita), riga('Partenza', partenza), riga('Obiettivo', obiettivo)),
@@ -208,7 +213,7 @@ const PianiAI = (() => {
             riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))),
           h('div.gruppo', null, h('div.tenue.piccolo', null, 'Questionario facoltativo: affina intensità e pesi.'), ...campiBio.map(x => riga(x.d.testo, x.s))),
           h('div.gruppo', null, calibra, boxB),
-          libro ? indice : null, riga('Unità dall’indice', profondita), h('div.bottoni', null, fonti, h('button.btn.neutro', { type: 'button', onclick: async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); Biblioteca.apri(fonti, materia.value); } }, '📚 Biblioteca')),   // regola utente 27/11
+          libro ? indice : null, fonti, riga('Unità dall’indice', profondita), 
           h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima),
         esito,
         h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo 3 rimedi e non spendo token.')),

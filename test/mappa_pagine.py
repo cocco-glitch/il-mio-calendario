@@ -72,6 +72,22 @@ with sync_playwright() as p:
     ok(pg.locator('dialog').count() == 0 and 'pp. 4–5' in pg.locator('.qp').inner_text(), 'secondo capitolo: nessuna nuova domanda, pagine dalla stessa ancora')
     r = pg.evaluate("[pagTesto(5, 5), pagTesto(5, 8), pagTesto('5'), pagTesto('5–8'), pagTesto('3, 7–9')]")
     ok(r == ['p. 5', 'pp. 5–8', 'p. 5', 'pp. 5–8', 'pp. 3, 7–9'], 'argomento di una sola pagina: «p. 5», non «pp. 5–5» (%s)' % r)
+
+    # 4. Intervento 3: «Automatica» senza pagine note apre l'indice filtrato sull'argomento (non il vecchio modulo)
+    pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); QuizPiano.perArgomento('Replicazione semiconservativa del DNA'); }")
+    au = pg.locator('.qp .voce-lista', has_text='Automatica'); au.wait_for()
+    t = au.evaluate('e => e.textContent')   # textContent: il foglio entra con un'animazione
+    ok('nell’indice' in t, 'Automatica: titolo non identico, cerca l’argomento nell’indice dei libri (%s)' % t)
+    au.click(); pg.locator('.qp-indice').wait_for()
+    ok(pg.get_by_label('Cerca nell’indice del libro').input_value() == 'Replicazione del DNA' and pg.locator('.qp-indice .voce-lista').count() == 1 and pg.locator('.foglio', has_text='Crea un quiz').count() == 0,
+       'Automatica: capitolo già filtrato, niente modulo «Crea un quiz»')
+
+    # 5. Intervento 5: un PDF del piano fuori dalla Biblioteca ci entra e usa lo stesso lettore d'indice (mai righeIndice sul PDF)
+    r = pg.evaluate("""async (a) => { await PdfCache.conserva('locale-fuori', new Uint8Array(a), 'fuori');
+      const prima = Stato.tutti('libro').length, f = await Biblioteca.leggiFonte('locale-fuori', false, undefined, undefined, 'Biologia');
+      const l = Stato.tutti('libro').find(x => x.pdf.some(p => p.id === 'locale-fuori'));
+      return { nuovo: Stato.tutti('libro').length - prima, indice: l && (l.indice || []).length, sintetico: f.pagine.length === 1 && !f.coda, m: l && l.mappa && l.mappa.fonte }; }""", list(CON_NUMERI))
+    ok(r['nuovo'] == 1 and r['indice'] == 4 and r['sintetico'] and r['m'] == 'auto-stampati', 'PDF del piano fuori dalla Biblioteca: entra come libro, indice e mappa salvati (%s)' % r)
     ok(not [e for e in err if 'FAIL' not in e and not e.startswith(' ')], 'nessun errore JS: %s' % err[:2])
     b.close()
 srv.shutdown()

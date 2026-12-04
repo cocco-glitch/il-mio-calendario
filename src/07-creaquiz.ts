@@ -440,9 +440,10 @@ const CreaQuiz = (() => {
           h('span.voce-sotto', null, r.materia + (r.ripresa ? ' · Generazione da riprendere' : '') + ' · ' + r.domande.length + ' domande' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' da rivedere' : '') + ' · ' + new Date(r.creato).toLocaleDateString('it-IT') + (ultima ? ' · ultima: ' + ultima.ok + '/' + ultima.n : '') + ' · fonti: ' + r.fonti.map(f => f.nome + (f.pagine ? ' p. ' + f.pagine.split(',').slice(0, 4).join(',') + (f.pagine.split(',').length > 4 ? '…' : '') : '')).join('; ')))); })) : vuoto('Nessun quiz creato in app per ora.')));
   }
   function paginePdf(testo: HTMLTextAreaElement) {
+    // 04/12 (intervento 2): niente più scarto pagina a mano né selettori di file doppi: i PDF arrivano dalla Biblioteca
+    // (mappa delle pagine automatica) o dal dispositivo con lo stesso selettore degli Appunti (Biblioteca.perAppunti)
     const intervalli = h('input.campo', { value: '1', placeholder: '2-4, 8' }) as HTMLInputElement;
-    const offset = h('input.campo', { type: 'number', value: 0 }) as HTMLInputElement;
-    const file = h('input', { type: 'file', multiple: true, accept: '.pdf,application/pdf' }) as HTMLInputElement;   // regola utente 27/11: mai un solo file
+    const file = h('input', { type: 'file', multiple: true, accept: '.pdf,application/pdf', hidden: true, onchange: () => { const fs = Array.from(file.files || []); if (fs.length) void tanti(fs.map(f => ({ n: f.name, b: async () => f }))); file.value = ''; } }) as HTMLInputElement;   // regola utente 27/11: mai un solo file
     const stato = h('p.piccolo', { role: 'status' }), stima = h('p.piccolo');
     const aggiorna = () => { stima.textContent = testo.value.length + ' caratteri · circa ' + Math.ceil(testo.value.length / 4) + ' token di fonte'; };
     testo.addEventListener('input', aggiorna); aggiorna();
@@ -460,7 +461,6 @@ const CreaQuiz = (() => {
             if (!m || a < 1 || b < a || b > doc.numPages) throw new Error('Scegli pagine PDF tra 1 e ' + doc.numPages + '.');
             for (let i = a; i <= b; i++) pagine.add(i);
           }
-          if (!Number.isSafeInteger(offset.valueAsNumber)) throw new Error('Indica uno scarto intero per le pagine del libro.');
           const brani: string[] = [], lacune: number[] = [];
           for (const i of pagine) {
             stato.textContent = 'Lettura pagina ' + i;
@@ -482,7 +482,7 @@ const CreaQuiz = (() => {
               }
               if (t.replace(/\s/g, '').length < 25) lacune.push(i);
             }
-            brani.push('[[' + nome + ', p. ' + i + (offset.valueAsNumber ? ', libro p. ' + (i + offset.valueAsNumber) : '') + ']]\n' + t);
+            brani.push('[[' + nome + ', p. ' + i + ']]\n' + t);
           }
           testo.value = [testo.value, ...brani].filter(Boolean).join('\n\n'); aggiorna();
           stato.textContent = lacune.length ? 'Testo insufficiente. Trascrivi o correggi le pagine ' + lacune.join(', ') : 'Pagine estratte: ' + Array.from(pagine).join(', ');
@@ -493,10 +493,13 @@ const CreaQuiz = (() => {
     };
     const drive = (id: string, nome: string) => estrai(nome, () => Drive.scaricaBlob(id));
     const tanti = async (fs: { n: string; b: () => Promise<Blob> }[]) => { let ok = 0; for (const f of fs) if (await estrai(f.n, f.b)) ok++; if (fs.length > 1) stato.textContent = 'PDF letti: ' + ok + ' di ' + fs.length + (ok < fs.length ? ' (gli altri: pagine fuori dal file o illeggibili)' : ''); };
-    const el = h('fieldset', null, h('legend', null, 'Estratti PDF'), h('label', null, 'Pagine PDF da leggere (per ogni PDF; «tutte» = l’intero file)', intervalli),
-      h('label', null, 'Scarto pagina libro meno pagina PDF', offset), h('label', null, 'Aggiungi uno o più PDF locali', file),
-      h('button.chip', { onclick: () => { const fs = Array.from(file.files || []); if (fs.length) void tanti(fs.map(f => ({ n: f.name, b: async () => f }))); else avviso('Scegli prima uno o più PDF.'); } }, 'Estrai pagine locali'),
-      h('button.chip', { onclick: async () => { try { await tanti((await scegliFileDrive({ mime: 'application/pdf', multi: true, titolo: 'PDF da cui estrarre le pagine' })).map(f => ({ n: f.name, b: () => Drive.scaricaBlob(f.id) }))); } catch { stato.textContent = 'Impossibile aprire Drive.'; } } }, 'Estrai pagine da Drive'), stato, stima);
+    const daLibro = async () => {
+      await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+      const r = await Biblioteca.perAppunti(); if (!r) return; if (r === 'dev') { file.click(); return; }
+      intervalli.value = r.da + (r.max > 1 ? '-' + (r.da + r.max - 1) : ''); await estrai(r.f.name, async () => r.f);
+    };
+    const el = h('fieldset', null, h('legend', null, 'Estratti PDF'), h('label', null, 'Pagine PDF da leggere (per i PDF del Drive; «tutte» = l’intero file)', intervalli),
+      h('button.chip', { type: 'button', onclick: () => void daLibro() }, '📚 Pagine da un libro o dal dispositivo'), file, stato, stima);
     return { el, drive, occupato: () => occupato };
   }
 
@@ -522,10 +525,8 @@ const CreaQuiz = (() => {
     const minuti = h('input.campo', { type:'number', min:1, max:480, value: pre.minuti || 20 }) as HTMLInputElement;
     const riferimento = selettore([['','Nessuno'], ...tutti().filter(r => r.domande.length).map(r => [r.id, r.titolo] as [string,string])], '');
     const difficolta = selettore([['', 'Adatta al materiale'], ['base', 'Base'], ['intermedia', 'Intermedia'], ['avanzata', 'Avanzata']], '');
-    const libri = new Map<string,string>();
-    for (const corso of Studio.pkStep()) for (const libro of Object.values(corso.risorse?.libri || {})) {
-      for (const [parte,id] of Object.entries(libro.file || {})) libri.set(id, corso.titolo + ' · ' + libro.nome + ' · ' + parte);
-    }
+    // 04/12 (intervento 1): i libri vengono dalla Biblioteca (un solo archivio): si apre il quiz dal libro, con indice e pagine
+    const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (l.pdf || []).some(p => p.id));
     // 04/12 (Q1): un solo selettore «Fonte» al posto di tre (appunto, file del corso, domande di un quiz): ognuna aggiunge al testo
     const gruppo = (eti: string, pre: string, v: [string, string][]) => v.length ? h('optgroup', { label: eti }, ...v.map(([id, t]) => h('option', { value: pre + id }, t))) : null;
     const fonte = h('select.campo', { 'aria-label': 'Fonte', onchange: async () => {
@@ -533,10 +534,10 @@ const CreaQuiz = (() => {
       if (k === 'q:') { const q = Stato.prendi<QCreato>(id); if (q) testo.value = [testo.value, '[[' + q.titolo + ']]', ...q.domande.map(d =>
         [d.q, d.o?.[0] || d.show || d.a?.join(' / '), Array.isArray(d.e) ? d.e.join(' ') : d.e].filter(Boolean).join('\n'))].filter(Boolean).join('\n\n'); }
       if (k === 'a:') { const a = Stato.prendi<Appunto>(id); if (a) { testo.value = [testo.value, '[[' + a.titolo + ']]\n' + a.testo].filter(Boolean).join('\n\n'); if (!arg.value) arg.value = a.titolo; } }
-      if (k === 'c:') { vedi(); await lettore.drive(id, libri.get(id)!); }
+      if (k === 'b:') { const l = Stato.prendi<LibroRec>(id); if (l) { fs.chiudi(); await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined'); QuizPiano.daLibro(l, arg.value.trim()); } }
     } }, h('option', { value: '' }, 'Testo qui sotto (incolla o scrivi)'),
       gruppo('Appunti', 'a:', Appunti.tutti().map(a => [a.id, a.titolo] as [string, string])),
-      gruppo('Materiale del corso (estrae le pagine)', 'c:', [...libri.entries()]),
+      gruppo('Libri della Biblioteca (indice e pagine)', 'b:', libri.map(l => [l.id, l.nome] as [string, string])),
       gruppo('Domande di un quiz', 'q:', tutti().filter(q => q.domande.length).map(q => [q.id, q.titolo] as [string, string]))) as HTMLSelectElement;
     // «Quante domande»: 2/3 risposte multiple e 1/3 completamenti; le due quantità si regolano a parte in «Avanzate»
     const quante = h('input.campo', { type: 'number', min: 1, max: 200, value: (pre.nMcq ?? 12) + (pre.nFill ?? 6), 'aria-label': 'Quante domande', oninput: () => {

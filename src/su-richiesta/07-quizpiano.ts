@@ -63,7 +63,7 @@ const QuizPiano = (() => {
 
   const apri = (p: PkPiano, v: VocePiano) => con({ t: v.t, mat: p.vincoliAI?.materiaCodice || materiaDi(v.k), p, v });
   /** Fuori dal piano (Crea, assistente): stesso foglio, senza le domande già pronte del piano. */
-  const daLibro = (l: LibroRec) => con({ t: l.nome, mat: l.materia, libro: l.id });
+  const daLibro = (l: LibroRec, t?: string) => con({ t: t || l.nome, mat: l.materia, libro: l.id });
   const perArgomento = (t: string, nome?: string) => con({ t, mat: '', nome });
   function con(c: CtxQuizPiano): void {
     const { p, v, mat } = c, corpo = h('div.modulo.crea.qp');
@@ -87,19 +87,25 @@ const QuizPiano = (() => {
           fatti.map(r => voce('▶ ' + r.titolo, 'Domande: ' + r.domande.length, vai(() => CreaQuiz.apri(r)))))] : []),
         h('div.tenue.piccolo', null, 'Crea nuove domande'),
         h('div.gruppo', null,
-          c.libro ? null : voce('Automatica', au ? pagine(au) : 'Cerco le pagine nel tuo Drive', au ? () => conferma(au) : vai(nuovo)),
-          voce('Dall’indice del libro', 'Scegli il capitolo: le pagine le trovo io', indice),
+          // 04/12 (intervento 3): senza pagine note, «Automatica» apre l'indice filtrato sull'argomento (il vecchio modulo solo senza indici)
+          c.libro ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : 'Cerco le pagine nel tuo Drive', au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : vai(nuovo)),
+          voce('Dall’indice del libro', 'Scegli il capitolo: le pagine le trovo io', () => indice()),
           voce('Scelgo io le pagine', 'Un libro della Biblioteca, da pagina a pagina', () => manuale()),
           voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file insieme', aggiungi),
           p ? voce('Quiz già pronti su Drive', 'File «… quiz» fatti fuori dall’app', vai(() => ImportaDrive.apri())) : null), stato);
     }
-    function indice(): void {
+    function indice(argomento = ''): void {
       const ls = libriDi(mat).filter(l => (l.indice || []).length);
       if (!ls.length) { stato.textContent = 'Nessun libro con l’indice letto: aprilo nella Biblioteca, oppure scegli tu le pagine.'; return; }
       svuota(corpo);
       const sel = selettore(ls.map(l => [l.id, l.nome] as [string, string]), primo(ls), () => disegna());
       const cerca = h('input', { type: 'search', placeholder: 'Cerca un capitolo', 'aria-label': 'Cerca nell’indice del libro', oninput: () => disegna() }) as HTMLInputElement;
       const lista = h('div.gruppo.qp-indice');
+      // parole dell'argomento (≥ 4 lettere): il capitolo che le contiene tutte, se no quello con più parole in comune
+      const parole = norm(argomento).split(/[^a-z0-9]+/).filter(w => w.length >= 4);
+      if (parole.length) { const l0 = ls.find(x => x.id === sel.value)!, punti = (t: string) => parole.filter(w => norm(t).includes(w)).length;
+        const best = l0.indice!.reduce((b, x, i) => punti(x.capitolo) > b.p ? { p: punti(x.capitolo), i } : b, { p: 0, i: -1 });
+        if (best.i >= 0) cerca.value = l0.indice![best.i].capitolo.replace(/^\s*[\d.]+\s*/, ''); }
       function disegna(): void {
         const l = ls.find(x => x.id === sel.value)!, q = norm(cerca.value);
         svuota(lista);

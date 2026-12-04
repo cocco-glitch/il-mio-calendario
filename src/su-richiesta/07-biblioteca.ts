@@ -90,9 +90,9 @@ const Biblioteca = (() => {
     const r = { ...(Stato.prendi<LibroRec>(l.id) || l), ...x };
     await Stato.salva(r); return r;
   }
-  async function leggiFonte(id: string, dalPdf = false, ctl?: Controllo, out?: Map<string, MappaPag | null>): Promise<FonteTesto | null> {
+  async function leggiFonte(id: string, dalPdf = false, ctl?: Controllo, out?: Map<string, MappaPag | null>, materia = ''): Promise<FonteTesto | null> {
     // 04/12: indice già estratto e mappa delle pagine → i piani lo usano così (pagine del PDF), senza riaprire il file
-    const p = pdfDi(id), mio = (x: LibroRec) => x.indicePdf ? x.indicePdf === id : x.pdf.length === 1 && x.pdf[0].id === id;
+    let p = pdfDi(id); const mio = (x: LibroRec) => x.indicePdf ? x.indicePdf === id : x.pdf.length === 1 && x.pdf[0].id === id;
     // 04/12 (M2): un libro con l'indice salvato usa SEMPRE quello (mai il vecchio lettore dei piani); la mappa si completa qui
     const pronto = () => dalPdf || !p || p.segmentoDa ? undefined : libri().find(x => !x.deleted && (x.indice || []).length >= 3 && mio(x));
     // l'indice salvato ha solo argomenti (2.1, 2.2): il capitolo «2» si rimette in testa ai suoi, per «Solo capitoli» dei piani
@@ -111,7 +111,7 @@ const Biblioteca = (() => {
     let pagine: string[] = [], coda: string[] = [], numPagine = 0, codaDa = 0, ocr = false, etichette: Array<string | null> | null = null, stampati: MappaPag | null = null;
     await TestoPdf.con(blob, async pdf => {
       try { etichette = await pdf.getPageLabels(); } catch (_) { /* PDF senza numeri di pagina */ }
-      if (p && !p.segmentoDa) stampati = await misura(pdf, etichette, ctl);
+      if (p ? !p.segmentoDa : materia && !dalPdf) stampati = await misura(pdf, etichette, ctl);
       const N = numPagine = pdf.numPages;   // lotti da 4; «righe»: una voce d'indice per riga
       const lotto = (a: number) => { ferma(ctl); if (ctl) ctl.passo('pagina ' + a + ' di ' + N); return Promise.all(Array.from({ length: Math.min(4, N - a + 1) }, (_, i) => TestoPdf.pagina(pdf, a + i, 'righe'))); };
       for (let a = 1; a <= Math.min(N, 40); a += 4) {
@@ -126,6 +126,8 @@ const Biblioteca = (() => {
       } catch (e) { ferma(ctl); console.warn('[OCR] indice non letto', e); }
     });
     const f: FonteTesto = { fileId: id, nome, pagine, numPagine, coda, codaDa, ocr, etichette }; if (out) out.set(id, stampati);
+    // 04/12 (intervento 5): un PDF del piano fuori dalla Biblioteca ci entra (stessa materia): un solo lettore d'indice per tutti
+    if (!p && materia && !dalPdf) { const t = nome.replace(/\.pdf$/i, ''); await Stato.salva(unisci(undefined, idLibro(materia, t), materia, t, '', { nome, id, pagine: numPagine } as PdfLibro)); p = pdfDi(id); }
     // libro senza indice salvato (piani): lo si estrae ora con la regola della Biblioteca, così tutti usano gli stessi argomenti
     const lib = dalPdf || !p || p.segmentoDa ? undefined : libri().find(x => !x.deleted && !(x.indice || []).length && x.pdf.some(q => q.id === id));
     if (lib) try { await salvaIndice(lib, id, f, stampati); const l1 = pronto(); if (l1) return sintetico(l1); } catch (e) { console.warn('[biblioteca] indice', e); }
