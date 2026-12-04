@@ -158,11 +158,22 @@ const BibliotecaPagina = (() => {
         btn('🗑 Nel cestino', async () => { const ids = new Set(Array.from(S.file).filter(id => l.pdf.some(p => p.id === id))); S.file.clear(); await cestina(new Map([[l.id, ids]]), plur(ids.size, 'file', 'file') + ' di «' + l.nome + '»'); }, 'Metti nel cestino ' + plur(n, 'file', 'file'))) : null,
       (l.pdfCestino || []).length ? h('p.tenue.piccolo', null, plur(l.pdfCestino!.length, 'file di questo libro è', 'file di questo libro sono') + ' nel cestino.', ' ', h('button.btn-testo', { type: 'button', onclick: () => { S.vista = 'cestino'; S.libro = ''; ridisegna(); } }, 'Apri il cestino')) : null);
   }
+  /** 04/12: estrae l'indice dai PDF del libro (chunk biblioteca.js); «Annulla» rimette le voci di prima. */
+  async function estrai(l: LibroRec, b: HTMLButtonElement): Promise<void> {
+    const prima = l.indice; b.disabled = true; b.setAttribute('aria-busy', 'true'); b.textContent = 'Estraggo…';
+    let v: VoceIndice[] = [];
+    try { v = await Biblioteca.estraiIndice(l); } catch (e) { console.warn('[biblioteca] indice', e); }
+    S.msg = v.length ? { t: 'Indice estratto: ' + plur(v.length, 'voce', 'voci') + ' salvate sul libro.', annulla: prima && prima.length ? async () => { const r = Stato.prendi<LibroRec>(l.id); if (r) await Stato.salva({ ...r, indice: prima }); S.msg = null; ridisegna(); } : undefined }
+      : { t: 'Non ho trovato un indice con i numeri di pagina nelle prime e nelle ultime pagine del PDF.' };
+    ridisegna();
+  }
   function indice(l: LibroRec): HTMLElement {
     const v = l.indice || [], fonti: Record<string, string> = { auto: 'calcolata in automatico', mano: 'scritta a mano', indice: 'dall’indice del libro', nessuna: 'nessuna' };
     return h('div.bib-lista', null,
       h('p.tenue.piccolo', null, 'Mappa delle pagine: ' + (l.mappa ? fonti[l.fonte] || l.fonte : 'non ancora calcolata (si crea al primo piano o percorso di studio)') + (l.ancore && l.ancore.length ? ' · ' + plur(l.ancore.length, 'pagina di riferimento', 'pagine di riferimento') : '') + '.'),
-      v.length ? h('ol.bib-indice', null, v.slice(0, 80).map(x => h('li', null, h('span', null, x.capitolo), h('span.tenue', null, 'p. ' + x.pagina)))) : h('div.vuoto', null, 'Indice non ancora letto: si legge quando il libro serve a un piano.'),
+      h('div.bib-intesta', null, h('span.tenue.piccolo', null, v.length ? plur(v.length, 'voce', 'voci') + ': pronte per quiz, piani e lettore.' : 'Estrai l’indice una volta: poi quiz, piani e lettore lo usano senza ricaricare il PDF.'),
+        h('button.btn' + (v.length ? '.neutro' : '') + '.bib-estrai', { type: 'button', disabled: !l.pdf.some(p => p.id) || undefined, onclick: (e: Event) => void estrai(l, e.currentTarget as HTMLButtonElement) }, v.length ? 'Estrai di nuovo' : 'Estrai indice')),
+      v.length ? h('ol.bib-indice', null, v.slice(0, 80).map(x => h('li', null, h('span', null, x.capitolo), h('span.tenue', null, 'p. ' + x.pagina)))) : h('div.vuoto', null, 'Indice non ancora estratto.'),
       v.length > 80 ? h('p.tenue.piccolo', null, 'Altre ' + (v.length - 80) + ' voci.') : null);
   }
   function collegamenti(l: LibroRec): HTMLElement {

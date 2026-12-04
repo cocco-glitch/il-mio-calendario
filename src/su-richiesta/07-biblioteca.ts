@@ -72,6 +72,25 @@ const Biblioteca = (() => {
     return { fileId: id, nome, pagine, numPagine, coda, codaDa, ocr };
   }
 
+  /**
+   * 04/12: «Estrai indice» dalla Biblioteca. Legge le pagine d'indice dei PDF del libro (OCR se è una scansione) e salva
+   * le voci «capitolo → pagina stampata» sul libro: quiz, piani e lettore le riusano senza ricaricare il PDF.
+   */
+  async function estraiIndice(l: LibroRec): Promise<VoceIndice[]> {
+    const voci = (t: string) => Pianificatore.righeIndice(t, false, true).filter(v => v.pagina != null);   // anche i capitoli: i quiz li cercano per codice
+    for (const p of l.pdf || []) {
+      if (!p.id) continue;
+      const f = await leggiFonte(p.id); if (!f) continue;
+      const visti = new Set<string>(), out: VoceIndice[] = [];
+      for (const v of voci(f.pagine.concat(f.coda || []).filter(t => voci(t).length >= 3).join('\n'))) {
+        const capitolo = (v.num + ' ' + v.titolo).trim(), k = capitolo + '|' + v.pagina;
+        if (!visti.has(k)) { visti.add(k); out.push({ capitolo, pagina: v.pagina! }); }
+      }
+      if (out.length >= 3) { await Stato.salva({ ...(Stato.prendi<LibroRec>(l.id) || l), indice: out }); return out; }
+    }
+    return [];
+  }
+
   /** Il foglio e la gestione (cestino, doppioni, versioni) sono nel chunk biblioteca-ui.js, caricato qui al primo uso. */
   async function apri(campo?: HTMLInputElement, materia = ''): Promise<void> {
     await caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined');
@@ -101,5 +120,5 @@ const Biblioteca = (() => {
     return { f: new File([blob], c.l.nome + ' p. ' + da + (a > da ? '-' + a : '') + '.pdf', { type: 'application/pdf' }), da, max: Math.min(20, a - da + 1) };
   }
 
-  return { idLibro, elenco, unisci, libri, pdfDi, file, leggiFonte, apri, pagina, perAppunti };
+  return { idLibro, elenco, unisci, libri, pdfDi, file, leggiFonte, estraiIndice, apri, pagina, perAppunti };
 })();
