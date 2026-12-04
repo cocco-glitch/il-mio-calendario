@@ -64,13 +64,13 @@ const IndiceArgomenti = (() => {
    * Controllo per la scheda Indice: voci con la pagina fuori ordine (fuori dalla sequenza crescente più lunga) e numeri
    * saltati tra fratelli (2.1, 2.3 → manca 2.2). Gli intervalli vanno da un argomento al successivo: lì sbagliano.
    */
-  function controlla(indice: VoceIndice[]): { dubbie: Set<number>; mancanti: string[] } {
+  function controlla(indice: VoceIndice[]): { dubbie: Set<number>; mancanti: string[]; doppie: Set<number> } {
     const pag = indice.map(v => parseInt(String(v.pagina), 10)), n = pag.length, lun = Array(n).fill(1), da = Array(n).fill(-1);
     let ult = -1;
     for (let i = 0; i < n; i++) {
       if (isNaN(pag[i])) continue;
       for (let j = 0; j < i; j++) if (!isNaN(pag[j]) && pag[j] <= pag[i] && lun[j] + 1 > lun[i]) { lun[i] = lun[j] + 1; da[i] = j; }
-      if (ult < 0 || lun[i] > lun[ult]) ult = i;
+      if (ult < 0 || lun[i] > lun[ult] || lun[i] === lun[ult] && pag[i] < pag[ult]) ult = i;   // a pari lunghezza vince la coda più bassa: 140 per 14 è fuori
     }
     const buone = new Set<number>(); for (let i = ult; i >= 0; i = da[i]) buone.add(i);
     const dubbie = new Set<number>(); pag.forEach((p, i) => { if (!isNaN(p) && !buone.has(i)) dubbie.add(i); });
@@ -83,7 +83,15 @@ const IndiceArgomenti = (() => {
         ultimo[padre] = Math.max(prima ?? 0, k);
       });
     }
-    return { dubbie, mancanti };
+    // voce ripetuta: stesso numero, o stesso titolo e pagina; si toglie quella fuori ordine, se no la seconda
+    const doppie = new Set<number>(), primo: Record<string, number> = {};
+    indice.forEach((v, i) => {
+      const k = numero(v) || v.capitolo.trim().toLowerCase() + '|' + v.pagina, j = primo[k];
+      if (j == null) { primo[k] = i; return; }
+      if (dubbie.has(j) && !dubbie.has(i)) { doppie.add(j); primo[k] = i; } else doppie.add(i);
+    });
+    doppie.forEach(i => dubbie.delete(i));
+    return { dubbie, mancanti, doppie };
   }
   return { scegli, daTesto, fine, vecchio, controlla };
 })();

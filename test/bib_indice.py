@@ -126,7 +126,7 @@ with sync_playwright() as p:
     dubbie = pg.locator('.bib-indice li.bib-dubbio')
     ok(dubbie.count() == 1 and '3 Le proteine' in dubbie.first.inner_text() and 'fuori ordine' in dubbie.first.inner_text(), 'la pagina fuori ordine è segnata con ⚠')
     testo = pg.locator('.bib-dettaglio').inner_text()
-    ok('Mancano 2.2' in testo and 'Controlla le voci segnate' in testo, 'l’argomento mancante 2.2 è segnalato')
+    ok('manca 2.2' in testo and 'Ripara errori' in testo and pg.locator('.bib-ripara').count() == 1, 'l’argomento mancante 2.2 è segnalato, con «Ripara errori»')
     menu(pg, 'Solo da controllare')
     ok(pg.locator('.bib-indice li').count() == 1, '«Solo da controllare» lascia la voce ⚠')
     ok(not pg.evaluate(sw), 'a 360 px la scheda con gli avvisi non scorre di lato')
@@ -138,6 +138,33 @@ with sync_playwright() as p:
     voci = pg.evaluate(VOCI, 'bi4')
     ok(voci == ['1 Introduzione → 1', '2.1 Strumenti → 25', '3 Risultati → 40'], 'sommario in fondo al PDF: preso lui, non l’indice analitico (%s)' % voci)
     ok(pg.locator('.bib-indice li.bib-dubbio').count() == 0 and 'Mancano' not in pg.locator('.bib-dettaglio').inner_text(), 'indice in ordine: nessun avviso')
+    # «Ripara errori»: pagina con una cifra in più, voce ripetuta e argomento mancante, cercati nelle pagine vere (PDF spostato di 2)
+    ARG = {1: '1.1 La cellula', 4: '1.2 La membrana', 7: '2.1 Il nucleo', 10: '2.2 I ribosomi', 13: '2.3 Il Golgi', 16: '3.1 Il DNA', 18: '3.2 La replicazione', 20: '3.3 La trascrizione'}
+    RIPARA = pdf([['Biologia da riparare'], ['Indice'] + ['%s ..... %d' % (t, n) for n, t in ARG.items()]]
+                 + [([ARG[n]] if n in ARG else []) + ['Pagina %d del libro con il testo della spiegazione.' % n] for n in range(1, 21)])
+    pg.evaluate("""async (a) => { await PdfCache.conserva('locale-bi5', new Uint8Array(a), 'v1');
+      const v = [['1.1 La cellula', 1], ['1.2 La membrana', 4], ['2.1 Il nucleo', 7], ['2.2 I ribosomi', 100], ['2.3 Il Golgi', 13], ['3.1 Il DNA', 16], ['3.1 Il DNA', 16], ['3.3 La trascrizione', 20]];
+      Stato.salva({ id: 'bi5', type: 'libro', updatedAt: 0, nome: 'Biologia da riparare', materia: 'Biologia', fonte: 'auto', mappa: null, indice: v.map(([capitolo, pagina]) => ({ capitolo, pagina })),
+        pdf: [{ nome: 'Ripara.pdf', id: 'locale-bi5', versione: 'v1', pagine: 22 }] }, true); }""", RIPARA)
+    pg.set_viewport_size({'width': 360, 'height': 800}); pg.wait_for_timeout(200)
+    apri_indice(pg, 'Biologia da riparare')
+    ok('3 errori' in pg.locator('.bib-errori').inner_text() and 'manca 3.2' in pg.locator('.bib-errori').inner_text(), 'tre errori segnalati: cifra in più, ripetuto, 3.2 mancante (%s)' % pg.locator('.bib-errori').inner_text())
+    ok(pg.locator('.bib-indice li.bib-dubbio').count() == 2 and 'ripetuto' in pg.locator('.bib-indice li.bib-dubbio').nth(1).inner_text(), 'le voci sbagliate sono segnate con ⚠ (fuori ordine, ripetuto)')
+    pg.locator('.bib-ripara').click(); pg.wait_for_selector('.foglio .dx-lista', timeout=30000)
+    fg = pg.locator('.foglio')
+    righe = fg.locator('.dx-lista li').all_inner_texts()
+    ok(len(righe) == 3 and fg.locator('.dx-lista input:checked').count() == 3, 'tre proposte, tutte sicure e già spuntate (%s)' % righe)
+    ok('2.2 I ribosomi: p. 100 → 10' in righe[0] and 'ripetuto' in righe[1] and '3.2 La replicazione → p. 18' in righe[2], 'pagina vera trovata leggendo il libro (%s)' % righe)
+    ok('3 errori trovati: 3 da applicare' in fg.inner_text(), 'riepilogo in una riga')
+    ok([x.strip() for x in fg.locator('button').all_inner_texts()] == ['Annulla', 'Applica'], 'solo due pulsanti nel foglio: Annulla e Applica')
+    ok(not pg.evaluate("(() => { const e = document.querySelector('.foglio'); return e.scrollWidth > e.clientWidth + 1; })()"), 'a 360 px il foglio non scorre di lato')
+    pg.screenshot(path='test/artifacts/bib-ripara-360.png')
+    fg.locator('button', has_text='Applica').click(); pg.wait_for_function("() => /Indice riparato/.test((document.querySelector('.bib-msg') || {}).textContent || '')", timeout=10000)
+    voci = pg.evaluate(VOCI, 'bi5')
+    ok(voci == ['%s → %d' % (t, n) for n, t in ARG.items()], 'indice riparato: in ordine, 3.2 al suo posto, doppione tolto (%s)' % voci)
+    ok(pg.locator('.bib-errori').count() == 0 and pg.locator('.bib-indice li.bib-dubbio').count() == 0, 'dopo la riparazione nessun avviso')
+    pg.locator('.bib-msg button', has_text='Annulla').click(); pg.wait_for_timeout(300)
+    ok(len(pg.evaluate(VOCI, 'bi5')) == 8 and pg.locator('.bib-ripara').count() == 1, '«Annulla» rimette l’indice di prima')
     for w in (768, 1280):
         pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(200)
         ok(not pg.evaluate(sw), 'a %d px la scheda non scorre di lato' % w)

@@ -31,7 +31,7 @@ const js = FILE.map(f => ts.transpileModule(leggi(f), { compilerOptions: { targe
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const sb = { console, ymd, oggi: () => new Date(), materiaDi: k => { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; } };
 vm.createContext(sb);
-const ESPORTA = ['IndiceArgomenti', 'ImportaParti', 'ImportaDrive', 'Contratto', 'Centro', 'DiagnosiQuiz', 'MasterPrompt', 'ProfiliAI', 'PianificazioneQuiz'];
+const ESPORTA = ['IndiceArgomenti', 'DiagnosiIndice', 'ImportaParti', 'ImportaDrive', 'Contratto', 'Centro', 'DiagnosiQuiz', 'MasterPrompt', 'ProfiliAI', 'PianificazioneQuiz'];
 vm.runInContext(js + '\n;' + ESPORTA.map(n => 'this.' + n + ' = typeof ' + n + " !== 'undefined' ? " + n + ' : undefined;').join(' '), sb);
 const { Contratto: C, ImportaParti: IP, ImportaDrive: ID } = sb;
 const CE = sb.Centro || new Proxy({}, { get: (_, k) => () => { throw new Error('Centro.' + String(k) + ' non esiste ancora'); } });
@@ -750,6 +750,75 @@ t('A109: citazioni dubbie di tutti i pacchetti in un elenco unico, escluse le ve
   eq(out.map(x => [x.rec, x.domanda, x.tipo]), [['a', 'q2', 'non_verificabile'], ['a', 'q5', 'pagina_errata'], ['d', '*', 'da_ripetere']]);
   vero(out[1].motivo.includes('p. 9') && out[0].titolo === 'Biologia · step 3.3');
 });
+// ---------- 04/12: Diagnosi indice («Ripara errori») ----------
+{
+  const DX = sb.DiagnosiIndice;
+  // libro finto di 40 pagine: ogni argomento comincia con la riga «N.N Titolo»
+  const VERI = { 1: '1.1 Cellula animale', 5: '1.2 Cellula vegetale', 10: '2.1 Nucleo e cromatina', 14: '2.2 Membrana plasmatica', 18: '2.3 Mitocondri e respirazione',
+    22: '3.1 Trasporto passivo', 26: '3.2 Trasporto attivo', 30: '3.3 Endocitosi ed esocitosi', 35: '4.1 Ciclo cellulare', 38: '4.2 Mitosi e meiosi' };
+  const testo = st => (VERI[st] ? VERI[st] + '\n' : '') + 'Pagina ' + st + ' del libro, il discorso continua con molte parole di spiegazione.';
+  const voce = (c, p) => ({ capitolo: c, pagina: p });
+  const ERR = [voce('1.1 Cellula animale', 1), voce('1.2 Cellula vegetale', 5), voce('2.1 Nucleo e cromatina', 10), voce('2.2 Membrana plasmatica', 140), voce('2.3 Mitocondri e respirazione', 18),
+    voce('3.1 Trasporto passivo', 22), voce('3.3 Endocitosi ed esocitosi', 30), voce('4.1 Ciclo cellulare', 35), voce('4.1 Ciclo cellulare', 35), voce('4.2 Mitosi e meiosi', 400)];
+  const P = (scarto = 0) => ({ aPdf: st => st + scarto, aStampata: n => n - scarto, leggi: async n => testo(n - scarto) });
+  t('DiagnosiIndice.errori: cifra in più, oltre la fine, voce ripetuta e numero mancante, con la finestra dei vicini buoni', () => {
+    eq(DX.errori(ERR, 40).map(e => [e.tipo, e.i, e.num, e.da, e.a]), [['oltre', 3, '2.2', 10, 18], ['mancante', 6, '3.2', 22, 30], ['doppione', 8, '4.1', 35, 40], ['oltre', 9, '4.2', 35, 40]]);
+    eq(DX.errori(ERR.filter((_, i) => i !== 6 && i !== 8)).map(e => [e.tipo, e.num]), [['ordine', '2.2']], 'senza fine nota: solo il fuori ordine (400 in coda resta in fila)');
+  });
+  t('DiagnosiIndice.cifre: pagine vicine per cifra tolta, scambiata o letta male, solo nella finestra', () => {
+    eq(DX.cifre(140, 10, 18), [10, 14]);
+    eq(DX.cifre(400, 35, 40), [40]);
+    eq(DX.cifre(71, 1, 20), [1, 7, 11, 17]);
+  });
+  t('DiagnosiIndice.punti: riga «numero titolo» = 3, solo numero = 1, pagina d’indice = 0', () => {
+    eq(DX.punti('2.2', 'Membrana plasmatica', testo(14)).p, 3);
+    eq(DX.punti('2.2', 'Membrana plasmatica', '2.2 Altro argomento qui').p, 1);
+    eq(DX.punti('2.2', 'Membrana plasmatica', testo(13)).p, 0);
+    const r = DX.punti('3.2', '', testo(26)); eq([r.p, r.num, r.titolo], [3, '3.2', 'Trasporto attivo'], 'mancante: titolo letto dalla pagina');
+    eq(DX.punti('3', '', testo(22)).num, '3.1', 'capitolo mancante: si cerca dal primo argomento');
+    eq(DX.punti('2.2', 'Membrana plasmatica', 'Indice\n2.1 Nucleo 10\n2.2 Membrana plasmatica 14\n2.3 Mitocondri 18\n3.1 Trasporto 22').p, 0, 'pagina d’indice');
+  });
+}
+{
+  const DX = sb.DiagnosiIndice;
+  const VERI = { 1: '1.1 Cellula animale', 5: '1.2 Cellula vegetale', 10: '2.1 Nucleo e cromatina', 14: '2.2 Membrana plasmatica', 18: '2.3 Mitocondri e respirazione',
+    22: '3.1 Trasporto passivo', 26: '3.2 Trasporto attivo', 30: '3.3 Endocitosi ed esocitosi', 35: '4.1 Ciclo cellulare', 38: '4.2 Mitosi e meiosi' };
+  const testo = st => (VERI[st] ? VERI[st] + '\n' : '') + 'Pagina ' + st + ' del libro, il discorso continua con molte parole di spiegazione.';
+  const voce = (c, p) => ({ capitolo: c, pagina: p });
+  const ERR = [voce('1.1 Cellula animale', 1), voce('1.2 Cellula vegetale', 5), voce('2.1 Nucleo e cromatina', 10), voce('2.2 Membrana plasmatica', 140), voce('2.3 Mitocondri e respirazione', 18),
+    voce('3.1 Trasporto passivo', 22), voce('3.3 Endocitosi ed esocitosi', 30), voce('4.1 Ciclo cellulare', 35), voce('4.1 Ciclo cellulare', 35), voce('4.2 Mitosi e meiosi', 400)];
+  const P = (scarto = 0) => ({ aPdf: st => st + scarto, aStampata: n => n - scarto, leggi: async n => testo(n - scarto) });
+  const pr = await DX.ripara(ERR, P(), 40);
+  t('DiagnosiIndice.ripara: ogni errore trovato nella sua pagina vera, sicuro perché c’è la riga «numero titolo»', () => {
+    eq(pr.map(x => [x.tipo, x.num, x.nuova, x.sicura]), [['oltre', '2.2', 14, true], ['mancante', '3.2', 26, true], ['doppione', '4.1', null, true], ['oltre', '4.2', 38, true]]);
+    eq(pr[1].titolo, 'Trasporto attivo');
+  });
+  t('DiagnosiIndice.applica: indice in ordine, mancante al suo posto, ripetuto tolto; poi nessun errore', () => {
+    const v = DX.applica(ERR, pr);
+    eq(v.map(x => x.capitolo.split(' ')[0] + '@' + x.pagina), ['1.1@1', '1.2@5', '2.1@10', '2.2@14', '2.3@18', '3.1@22', '3.2@26', '3.3@30', '4.1@35', '4.2@38']);
+    eq(v[6].capitolo, '3.2 Trasporto attivo');
+    eq(DX.errori(v, 40), [], 'indice riparato');
+    eq(DX.applica(ERR, pr.filter(x => x.tipo === 'doppione')).length, 9, 'solo le scelte spuntate');
+  });
+  const pr4 = await DX.ripara(ERR, P(4), 40);
+  t('DiagnosiIndice.ripara con le pagine del PDF spostate di 4: risponde in pagine stampate', () => {
+    eq(pr4.map(x => x.nuova), [14, 26, null, 38]);
+  });
+  const pb = await DX.ripara([...ERR.slice(0, 3), voce('2.2 Argomento che non esiste', 140), ERR[4], ERR[5]], P(), 40);
+  t('DiagnosiIndice.ripara: titolo assente → una sola cifra plausibile = da verificare (non spuntata), nessuna = non trovato', () => {
+    eq(pb.map(x => [x.nuova, x.sicura]), [[null, false]]);
+    vero(/non trovato tra p\. 10 e 18/.test(pb[0].motivo), pb[0].motivo);
+  });
+  const pc = await DX.ripara([ERR[0], ERR[1], voce('2.1 Nucleo e cromatina', 11), voce('2.2 Argomento che non esiste', 150), ERR[4], ERR[5]], { ...P(), leggi: async () => 'niente' }, null);
+  t('DiagnosiIndice.ripara: una cifra sola nella finestra e titolo non letto → proposta da verificare', () => {
+    eq(pc.map(x => [x.num, x.nuova, x.sicura]), [['2.2', 15, false]]);
+  });
+  let lette = 0;
+  await DX.ripara(ERR, { ...P(), leggi: async n => { lette++; return testo(n); } }, 40);
+  t('DiagnosiIndice.ripara: ogni pagina letta una volta sola, al massimo 15 per errore', () => vero(lette > 0 && lette <= 4 * 15, 'lette ' + lette));
+  const sc = await DX.scarto(ERR, async n => testo(n - 4), 44);
+  t('DiagnosiIndice.scarto: libro senza mappa, PDF spostato di 4 pagine', () => eq(sc, 4));
+}
 // =====================================================================
 console.log('\nCentro ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

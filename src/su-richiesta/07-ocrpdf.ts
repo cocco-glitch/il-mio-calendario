@@ -60,5 +60,8 @@ const OcrPdf = (() => {
   /** Tappa 2: testo di una sola pagina (lettore, «Leggi con l'OCR»). */
   const pagina = (pdf: Doc, n: number) => conMotore(leggi => leggi(pdf, n));
 
-  return { indice, leggiIndice, pagina, LINGUE };
+  /** 04/12: un solo motore per più pagine (Ripara errori dell'indice). */
+  const con = <T>(fn: (leggi: (pdf: Doc, n: number) => Promise<string>) => Promise<T>) => conMotore(fn);
+
+  return { indice, leggiIndice, pagina, con, LINGUE };
 })();
