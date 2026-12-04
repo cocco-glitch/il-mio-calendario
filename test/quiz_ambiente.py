@@ -151,6 +151,8 @@ with sync_playwright() as p:
     assert pg.evaluate("Stato.prendi('sq-amb-fault').n") == 1
     pg.evaluate('Stato.scritto()')
     pg.reload()
+    # 04/12: dopo il reload si aspetta che lo Stato sia riletto dal disco (prima: lettura a metà caricamento, test instabile)
+    pg.wait_for_function("() => !!trovaScheda('C-3.1.1-1') && !!Stato.prendi('sq-amb-fault')", timeout=10000)
     assert pg.evaluate("Stato.prendi('sq-amb-fault').n") == 1
     # Sequenza azzerata e abbinamento modificato: si valuta soltanto l'ultima scelta.
     pg.evaluate('''async () => {const t=trovaScheda('C-3.1.1-1');

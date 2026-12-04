@@ -52,13 +52,15 @@ const Preparazione = (() => {
     const fs = foglio({ titolo: 'Preparazione e programma', etichettaSalva: 'Chiudi', salva: () => {}, corpo, allaChiusura: () => { giro++; smetti(); } });
     smetti = Stato.ascolta(() => {
       if (account() !== acc) { fs.chiudi(); return; }
-      if (ver !== Stato.ver) { ver = Stato.ver; giro++; dati.replaceChildren(); stato.textContent = 'Dati cambiati: aggiorna il riepilogo.'; }
+      // 04/12: un salvataggio DURANTE la lettura (sync, statistiche) rilegge da solo (max 3 volte), non lascia il foglio vuoto
+      if (ver !== Stato.ver) { if (leggo && rifai < 3) { rifai++; rileggi(); return; } ver = Stato.ver; giro++; dati.replaceChildren(); stato.textContent = 'Dati cambiati: aggiorna il riepilogo.'; }
     });
+    let leggo = false, rifai = 0;
     const attuale = (n: number) => n === giro && account() === acc && corpo.isConnected;
     async function aggiorna(): Promise<void> {
       const n = ++giro; ver = Stato.ver;
       if (account() !== acc) { fs.chiudi(); return; }
-      dati.replaceChildren(); stato.textContent = 'Leggo le domande disponibili…';
+      dati.replaceChildren(); stato.textContent = 'Leggo le domande disponibili…'; leggo = true;
       const piani = pianiAttuali(), voci = vociPiano(piani);
       const chiavi = new Set(voci.map(x => x.v.k));
       const schede = tutteLeSchede().filter(x => (!sel.value || x.mat.m === sel.value) && (!piano || chiavi.has(x.sub.k)));
@@ -80,8 +82,10 @@ const Preparazione = (() => {
       if (!attuale(n)) return;
       // I dati possono cambiare durante la lettura della banca: non presentare una fotografia mista.
       if (ver !== Stato.ver) {
-        stato.textContent = 'Le verifiche sono cambiate: aggiorna il riepilogo.'; return;
+        if (rifai++ < 3) { rileggi(); return; }
+        leggo = false; stato.textContent = 'Le verifiche sono cambiate: aggiorna il riepilogo.'; return;
       }
+      leggo = false; rifai = 0;
       const tot = righe.length, consolidati = righe.filter(r => r.concetto.p.stato === 'consolidato').length;
       const mai = righe.filter(r => r.concetto.p.stato === 'non_verificato').length;
       const deboli = righe.filter(r => ['da_studiare', 'da_consolidare'].includes(r.concetto.p.stato)).length;

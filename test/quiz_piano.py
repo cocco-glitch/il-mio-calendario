@@ -47,7 +47,7 @@ with sync_playwright() as p:
     pg.get_by_label('Dalla pagina', exact=True).fill('2'); pg.get_by_label('Alla pagina', exact=True).fill('3')
     pg.get_by_role('button', name='Avanti', exact=True).click()
     pg.get_by_role('button', name='Genera il quiz', exact=True).wait_for()
-    ok(pg.get_by_label('Quante domande').input_value() != '' and 'pag.' in pg.locator('.qp').inner_text(), 'conferma: pagine e quante domande')
+    ok(pg.get_by_label('Quante domande').input_value() != '' and 'pp. 2–3' in pg.locator('.qp').inner_text(), 'conferma: pagine e quante domande')
     # «Le scrivo io» legge davvero le pagine del PDF e apre il quiz leggero col testo
     pg.get_by_role('button', name='Le scrivo io', exact=True).click()
     pg.wait_for_function("!document.querySelector('.qp')", timeout=20000)
@@ -62,7 +62,7 @@ with sync_playwright() as p:
         mappa:{fonte:'auto-etichette', tratti:[{pdfDa:5, pdfA:24, stampDa:1}]}, fonte:'indice'}); }""")
     pg.evaluate(APRI); pg.wait_for_selector('.qp .voce-lista')
     au = pg.evaluate("[...document.querySelectorAll('.qp .voce-lista')].filter(b => b.textContent.startsWith('Automatica')).pop().textContent")
-    ok('Cerco' not in au and 'Parte1.pdf p. 6–7' in au, 'automatica: trova da sola il capitolo «Membrane» nell’indice (%s)' % au.replace('\n', ' '))
+    ok('Cerco' not in au and 'Parte1.pdf pp. 6–7' in au, 'automatica: trova da sola il capitolo «Membrane» nell’indice (%s)' % au.replace('\n', ' '))
     pg.locator('.qp .voce-lista', has_text='Dall’indice del libro').click()
     pg.get_by_label('Cerca nell’indice del libro').fill('glicol')
     ok(pg.locator('.qp-indice .voce-lista').count() == 1, 'la ricerca nell’indice filtra i capitoli')
@@ -86,7 +86,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); CreaQuiz.perArgomento('Membrane'); }")
     pg.wait_for_selector('.qp .voce-lista')
     au = pg.evaluate("[...document.querySelectorAll('.qp .voce-lista')].filter(b => b.textContent.startsWith('Automatica')).pop().textContent")
-    ok('Parte1.pdf p. 6–7' in au and pg.locator('.qp .voce-lista', has_text='Quiz già pronti').count() == 0, 'Crea → argomento: trova il capitolo nell’indice (%s)' % au)
+    ok('Parte1.pdf pp. 6–7' in au and pg.locator('.qp .voce-lista', has_text='Quiz già pronti').count() == 0, 'Crea → argomento: trova il capitolo nell’indice (%s)' % au)
     for w in (768, 1280):
         pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(150)
         bb = pg.locator('.foglio').bounding_box()

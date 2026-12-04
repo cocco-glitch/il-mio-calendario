@@ -64,7 +64,7 @@ const CodaQuizUI = (() => {
           h('button.chip', { type: 'button', onclick: () => { elencoUnita.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach(c => { c.checked = false; }); sincronizzaUnita(); } }, 'Nessuna')),
         h('div', { style: 'max-height:14em;overflow:auto' }, ...lista.map(x => h('label.piccolo', { style: 'display:block' },
           h('input', { type: 'checkbox', value: x.micro.id, checked: pre.has(x.micro.id), onchange: sincronizzaUnita }),
-          ' ' + x.titolo + (x.micro.pagine0 ? ' · pag. ' + x.micro.pagine0[0] + '–' + x.micro.pagine0[1] : '') + ' · ' + data(x.primaData)))));
+          ' ' + x.titolo + (x.micro.pagine0 ? ' · ' + pagTesto(x.micro.pagine0[0], x.micro.pagine0[1]) : '') + ' · ' + data(x.primaData)))));
       sincronizzaUnita();
     }
     sceltaPiano.addEventListener('change', () => mostraPiano(sceltaPiano.value));

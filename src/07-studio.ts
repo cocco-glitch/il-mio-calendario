@@ -69,6 +69,8 @@ function formaMateria(code: string): string { if (FORME_BASE[code]) return FORME
 const formaChiave = (k: string) => materiaDi(k) ? formaMateria(materiaDi(k)) : '';
 function segnoMateria(k: string): HTMLElement | null { const f = formaChiave(k); return f ? h('span.forma-mat', { style: { color: coloreChiave(k) }, 'aria-hidden': 'true' }, f) : null; }
 
+/** 04/12: «p. 5» per una pagina sola, «pp. 5–8» per un intervallo (anche testo già scritto come «5–8» o «5»). */
+const pagTesto = (a: number | string, b?: number | string) => b === undefined || String(a) === String(b) ? (/[–,-]/.test(String(a)) ? 'pp. ' : 'p. ') + a : 'pp. ' + a + '–' + b;
 const Studio = (() => {
   /** v0.64.1: una tantum per l'account proprietario, porta le tre materie storiche nei dati sincronizzati. */
   function migraMaterieBase(): number {
@@ -421,7 +423,7 @@ function apriScheda(pk: PkStep, m: string, micro: string, s: SchedaS, ripasso = 
       h('div.gruppo', null, riga('Fatta', fatta), riga('Data', data), riga('Punteggio %', punti), riga('Da rifare', rifare)),
       ripasso ? h('div.tenue.piccolo', null, 'Rifai il quiz senza guardare gli appunti, poi scrivi il nuovo punteggio: l\'app calcola il prossimo ripasso.') : h('div.tenue.piccolo', null, 'Con un punteggio sotto il ' + sogliaErrori() + '% la scheda va da sola in Studio → Errori.'),
       h('div.gruppo', null, h('div.gruppo-titolo', null, 'Nota errori'), nota),
-      h('div.gruppo', null, h('div.gruppo-titolo', null, blocchi.length ? 'Libro (' + L.nome + ') — pp. ' + blocchi.join(', ') : 'Nessuna pagina del libro'),
+      h('div.gruppo', null, h('div.gruppo-titolo', null, blocchi.length ? 'Libro (' + L.nome + ') — ' + pagTesto(blocchi.join(', ')) : 'Nessuna pagina del libro'),
         h('div.chips', { style: { margin: '4px 0 10px' } }, apribili.map(b => { const pag = parseInt(b, 10); return h('button.chip', { onclick: async () => {
           if (serveGoogle()) return;
           try { const r = await Studio.pdfPagina(pk, m, pag); apriPdf(r.id, r.pagina, r.nome); } catch (e: any) { avviso(String(e.message || e), 6000); }
@@ -484,7 +486,7 @@ function testoAvanzamento(k: string, p: PkPiano): string { return testoAvanzamen
 function testoAvanzamento0(k: string, p: PkPiano): string {
   if (p.origine === 'ai_neuro') {   // v0.55 (BP4): ora, durata, fonte
     const v = p.giorni.reduce<VocePiano | undefined>((r, g) => r || g.voci.find(x => x.k === k), undefined);
-    if (v) return [v.ora ? v.ora + (v.min ? '–' + hm2(v.ora, v.min) : '') : '', v.min ? v.min + ' min' : '', v.sorgenteRef && v.sorgenteRef.pagine.length ? (v.sorgenteRef.nomeFile || 'fonte') + ' pp. ' + v.sorgenteRef.pagine.join('–') : '', v.isRipassoFSRS ? 'ancoraggio FSRS' : ''].filter(Boolean).join(' · ');
+    if (v) return [v.ora ? v.ora + (v.min ? '–' + hm2(v.ora, v.min) : '') : '', v.min ? v.min + ' min' : '', v.sorgenteRef && v.sorgenteRef.pagine.length ? (v.sorgenteRef.nomeFile || 'fonte') + ' ' + pagTesto(v.sorgenteRef.pagine[0], v.sorgenteRef.pagine[v.sorgenteRef.pagine.length - 1]) : '', v.isRipassoFSRS ? 'ancoraggio FSRS' : ''].filter(Boolean).join(' · ');
   }
   const t = Studio.trovaSotto(k);
   if (!t) return p.modo === 'raffinamento' ? 'schede in preparazione' : 'schede da creare';
@@ -599,7 +601,7 @@ function primiPassi(): HTMLElement {
 
 function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
   const sch = Studio.schedeDi(sub), n = Studio.numeri(sch), col = coloreMateria(mat.m);
-  const blocco = (eti: string, cls: string, k: number, f: number, pag: Set<string>) => h('div.blocco.' + cls, null, h('strong', null, eti), h('span', null, f + '/' + k + ' schede · ' + pag.size + ' pag.'), h('span.tenue.piccolo', null, pag.size ? (mat.libro ? mat.libro + ': ' : '') + 'pp. ' + Studio.intervalli(pag) : '—'));
+  const blocco = (eti: string, cls: string, k: number, f: number, pag: Set<string>) => h('div.blocco.' + cls, null, h('strong', null, eti), h('span', null, f + '/' + k + ' schede · ' + pag.size + ' pag.'), h('span.tenue.piccolo', null, pag.size ? (mat.libro ? mat.libro + ': ' : '') + pagTesto(Studio.intervalli(pag)) : '—'));
   return h('div.pagina', null,
     h('button.btn-testo.indietro', { onclick: () => { UI.studioSub = null; disegna(); } }, '‹ ' + pk.titolo),
     h('section.card', null, h('h2.sub-titolo', { style: { color: col } }, mat.nome + ' ' + sub.n, chipRicordo(sub.k)), h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, sub.titolo),
@@ -631,7 +633,7 @@ function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
           h('button.spunta' + (ok ? '.on' : ''), { 'aria-label': ok ? 'Segna da fare' : 'Segna fatta', style: { '--c': col }, onclick: () => Studio.segna(s.id, { fatta: !ok }) }, ok ? '✓' : ''),
           h('button.voce-corpo', { onclick: () => apriScheda(pk, mat.m, mi.n, s) },
             h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, s.titolo, h('span.tenue', null, ' (' + s.k + '/' + s.n + ')')),
-            h('span.voce-sotto', null, h('span.etichetta.' + (s.tipo === 'P' ? 'prior' : 'raff'), null, s.tipo === 'P' ? 'PRIOR.' : 'RAFF.'), s.problemi ? ' problemi ·' : '', ' pp. ' + Studio.intervalli(Studio.pagineSet(s.pagine)),
+            h('span.voce-sotto', null, h('span.etichetta.' + (s.tipo === 'P' ? 'prior' : 'raff'), null, s.tipo === 'P' ? 'PRIOR.' : 'RAFF.'), s.problemi ? ' problemi ·' : '', ' ' + pagTesto(Studio.intervalli(Studio.pagineSet(s.pagine))),
               p && p.punteggio != null ? ' · ' + p.punteggio + '%' : '', p && p.nota ? ' · 📝' : ''))); }));
     }));
 }

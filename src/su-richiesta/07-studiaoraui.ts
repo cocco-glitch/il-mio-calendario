@@ -71,7 +71,7 @@ const StudiaOra = (() => {
           voce: { tipo: 'freddo', titolo: '🧊 Prova a freddo ' + Studio.etichetta(x.v.k), sotto: 'Prima di leggere: d\'istinto, non conta', min: MIN, k: x.v.k } });
       for (const s of Studio.schedeDi(t.sub).filter(z => z.tipo === 'P' && !Studio.fatta(z.id)))
         out.push({ id: 'scheda:' + s.id, livello: 5, ind: ord--, metodo: 'fonte', min: MIN, motivo,
-          voce: { tipo: 'scheda', titolo: '📖 ' + Studio.etichetta(x.v.k) + ' · scheda ' + s.k + '/' + s.n, sotto: s.titolo + ' · pp. ' + Studio.intervalli(Studio.pagineSet(s.pagine)), min: MIN, k: x.v.k, id: s.id } });
+          voce: { tipo: 'scheda', titolo: '📖 ' + Studio.etichetta(x.v.k) + ' · scheda ' + s.k + '/' + s.n, sotto: s.titolo + ' · ' + pagTesto(Studio.intervalli(Studio.pagineSet(s.pagine))), min: MIN, k: x.v.k, id: s.id } });
     }
     // 6: consolidamento — sotto-step verificati in ≥ 2 giorni, stabilità < 21 g, non ancora scaduti
     for (const m of Stato.tutti<MemoriaV>('memoria')) {

@@ -73,7 +73,7 @@ const QuizPiano = (() => {
     const indietro = () => h('button.btn-testo.crea-indietro', { type: 'button', onclick: inizio }, '‹ Tutti i modi');
     const base = () => ({ ...(p && v ? { pianoId: p.id, voceId: v.k } : {}), materia: c.nome || nomeMateria(mat) || 'Studio' });
     const primo = (ls: LibroRec[]) => (ls.find(l => l.id === c.libro) || ls[0]).id;
-    const pagine = (f: FonteQuizPiano) => f.tratti.map(x => x.nome + ' p. ' + x.da + '–' + x.a).join(' + ');
+    const pagine = (f: FonteQuizPiano) => f.tratti.map(x => x.nome + ' ' + pagTesto(x.da, x.a)).join(' + ');
     const nuovo = () => CreaQuiz.nuovo({ argomento: c.t, ...base() });
 
     function inizio(): void {
@@ -129,7 +129,7 @@ const QuizPiano = (() => {
         const pa = m ? MappaPagine.aPdf(m, x) : x, pb = m ? MappaPagine.aPdf(m, y) : y;
         const t = pa != null && pb != null ? tratti(lib(), pa, pb) : [];
         if (!t.length) { stato.textContent = 'Queste pagine non sono nel libro.'; return; }
-        conferma({ titolo: lib().nome + ', pag. ' + x + '–' + y, tratti: t });
+        conferma({ titolo: lib().nome + ', ' + pagTesto(x, y), tratti: t });
       });
       corpo.append(indietro(), h('div.gruppo', null, riga('Libro', sel), riga('Dalla pagina', da), riga('Alla pagina', a)), testoNota,
         h('div.bottoni', null, h('button.btn', { type: 'button', onclick: avanti }, 'Avanti')), stato); nota();
