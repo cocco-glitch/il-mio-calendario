@@ -161,7 +161,13 @@ const BibliotecaPagina = (() => {
         const u = usi(l), prec = l.pdf.reduce((s, p) => s + (p.precedenti || []).length, 0);
         return h('div.bib-schede', null, scheda('Identità', h('span', null, l.nome), h('span.bib-sotto', null, nomeMateria(l.materia) + ' · cartella «' + cartellaDi(l) + '»'), h('code.bib-sotto', null, l.id)), scheda('Disponibilità', h('span', null, dove(l)), h('span.bib-sotto', null, plur(l.pdf.filter(locale).length, 'file', 'file') + ' sul dispositivo · ' + plur(l.pdf.filter(p => !locale(p)).length, 'file', 'file') + ' su Drive')), scheda('Versione', ...l.pdf.map(p => h('span.bib-sotto', null, p.nome + ': ' + (locale(p) ? 'impronta ' + (p.versione || '').slice(0, 8) : p.driveModificato ? 'Drive del ' + new Date(p.driveModificato).toLocaleDateString('it-IT') : 'Drive'))), prec ? h('span.bib-sotto', null, plur(prec, 'versione precedente conservata', 'versioni precedenti conservate')) : null), scheda('Usato da', h('span', null, u.passi.length || u.elementi.length ? [u.passi.length ? plur(u.passi.length, 'passo', 'passi') + ' del percorso' : '', u.elementi.length ? plur(u.elementi.length, 'elemento salvato', 'elementi salvati') : ''].filter(Boolean).join(' · ') : 'Ancora nessuno strumento'), u.passi.length || u.elementi.length ? h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'collegamenti'; ridisegna(); } }, 'Vedi i collegamenti') : null));
     }
-    const leggi = (l, p) => void caricaFontiStudio().then(() => caricaChunk('lettore.js', () => typeof Lettore !== 'undefined')).then(() => Lettore.apri(l, p), () => avviso('Lettore non disponibile: controlla la connessione.'));
+    const leggi = (l, p, n) => void caricaFontiStudio().then(() => caricaChunk('lettore.js', () => typeof Lettore !== 'undefined')).then(() => Lettore.apri(l, p, n), () => avviso('Lettore non disponibile: controlla la connessione.'));
+    const apriA = (l, pag) => void caricaFontiStudio().then(() => {
+        const n = (l.mappa && l.mappa.tratti.length ? MappaPagine.aPdf(l.mappa, pag) : null) ?? (parseInt(String(pag), 10) || 1), ps = l.pdf.filter(x => x.id), seg = ps.some(x => x.segmentoDa);
+        const p = (seg ? ps.filter(x => (x.segmentoDa || 1) <= n).pop() : ps.find(x => x.id === l.indicePdf)) || ps[0];
+        if (p)
+            leggi(l, p, n - (seg ? (p.segmentoDa || 1) - 1 : 0));
+    });
     function fileParti(l) {
         const n = Array.from(S.file).filter(id => l.pdf.some(p => p.id === id)).length;
         return h('div.bib-lista', null, h('p.tenue.piccolo', null, 'Qui le azioni valgono per i singoli file: gli altri PDF del libro restano dove sono.'), l.pdf.map((p, i) => {
@@ -189,15 +195,57 @@ const BibliotecaPagina = (() => {
         catch (e) {
             console.warn('[biblioteca] indice', e);
         }
-        const c = v.length ? Biblioteca.controllaIndice(v) : null, dubbi = c ? c.dubbie.size + c.mancanti.length : 0;
-        S.msg = v.length ? { t: 'Indice estratto: ' + plur(v.length, 'voce', 'voci') + ' salvate sul libro.' + (dubbi ? ' Controlla le voci segnate con ⚠: lì i quiz prenderebbero le pagine sbagliate.' : ''), annulla: prima && prima.length ? async () => { const r = Stato.prendi(l.id); if (r)
+        const c = v.length ? IndiceArgomenti.controlla(v) : null, dubbi = c ? c.dubbie.size + c.mancanti.length : 0;
+        S.msg = v.length ? { t: 'Indice estratto: ' + plur(v.length, 'argomento', 'argomenti') + ' salvati sul libro.' + (dubbi ? ' Controlla le voci segnate con ⚠: lì i quiz prenderebbero le pagine sbagliate.' : ''), annulla: prima && prima.length ? async () => { const r = Stato.prendi(l.id); if (r)
                 await Stato.salva({ ...r, indice: prima }); S.msg = null; ridisegna(); } : undefined }
             : { t: 'Non ho trovato un indice con i numeri di pagina nelle prime e nelle ultime pagine del PDF.' };
         ridisegna();
     }
+    async function correggi(l, i) {
+        const prima = l.indice || [], x = prima[i];
+        if (!x)
+            return;
+        const r = await chiedi('Pagina di «' + x.capitolo + '»', [{ testo: 'Salva', valore: '' }], 'Il numero stampato sul libro, come nell’indice (es. 35 o xii).', String(x.pagina));
+        const t = String(r || '').trim();
+        if (!/^(\d{1,4}|[ivxlcdm]{1,8})$/i.test(t))
+            return;
+        const nuovo = prima.slice();
+        nuovo[i] = { ...x, pagina: /^\d+$/.test(t) ? +t : t };
+        await Stato.salva({ ...(Stato.prendi(l.id) || l), indice: nuovo });
+        avvisa('«' + x.capitolo + '» ora comincia a p. ' + t + '.', async () => { const q = Stato.prendi(l.id); if (q)
+            await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); });
+    }
+    const IX = { l: '', cerca: '', solo: false, corr: false };
     function indice(l) {
-        const v = l.indice || [], c = Biblioteca.controllaIndice(v), fonti = { auto: 'calcolata in automatico', mano: 'scritta a mano', indice: 'dall’indice del libro', nessuna: 'nessuna' };
-        return h('div.bib-lista', null, h('p.tenue.piccolo', null, 'Mappa delle pagine: ' + (l.mappa ? fonti[l.fonte] || l.fonte : 'non ancora calcolata (si crea al primo piano o percorso di studio)') + (l.ancore && l.ancore.length ? ' · ' + plur(l.ancore.length, 'pagina di riferimento', 'pagine di riferimento') : '') + '.'), h('div.bib-intesta', null, h('span.tenue.piccolo', null, v.length ? plur(v.length, 'voce', 'voci') + ': pronte per quiz, piani e lettore.' : 'Estrai l’indice una volta: poi quiz, piani e lettore lo usano senza ricaricare il PDF.'), h('button.btn' + (v.length ? '.neutro' : '') + '.bib-estrai', { type: 'button', disabled: !l.pdf.some(p => p.id) || undefined, onclick: (e) => void estrai(l, e.currentTarget) }, v.length ? 'Estrai di nuovo' : 'Estrai indice')), c.mancanti.length ? h('p.bib-dubbio.piccolo', null, '⚠ Mancano ' + c.mancanti.join(', ') + ': le loro pagine finiscono nella voce precedente.') : null, v.length ? h('ol.bib-indice', null, v.slice(0, 80).map((x, i) => h('li' + (c.dubbie.has(i) ? '.bib-dubbio' : ''), c.dubbie.has(i) ? { title: 'Pagina fuori ordine: controllala nel PDF' } : null, h('span', null, x.capitolo), h('span.tenue', null, 'p. ' + x.pagina + (c.dubbie.has(i) ? ' ⚠ fuori ordine' : ''))))) : h('div.vuoto', null, 'Indice non ancora estratto.'), v.length > 80 ? h('p.tenue.piccolo', null, 'Altre ' + (v.length - 80) + ' voci.') : null);
+        const v = l.indice || [], c = IndiceArgomenti.controlla(v), fonti = { auto: 'calcolata in automatico', mano: 'scritta a mano', indice: 'dall’indice del libro', nessuna: 'nessuna' };
+        const pdf = l.pdf.some(p => p.id), vecchio = IndiceArgomenti.vecchio(v), dubbi = c.dubbie.size;
+        if (IX.l !== l.id)
+            Object.assign(IX, { l: l.id, cerca: '', solo: false, corr: false });
+        if (!dubbi)
+            IX.solo = false;
+        const pp = (i) => { const a = IndiceArgomenti.fine(v, i); return String(a) === String(v[i].pagina) ? 'p. ' + a : 'pp. ' + v[i].pagina + '–' + a; };
+        const lista = () => {
+            const parole = norm(IX.cerca).split(/\s+/).filter(Boolean), righe = v.map((x, i) => i).filter(i => (!IX.solo || c.dubbie.has(i)) && parole.every(w => norm(v[i].capitolo).includes(w)));
+            return righe.length ? h('ol.bib-indice', null, righe.map(i => {
+                const d = c.dubbie.has(i);
+                return h('li' + (d ? '.bib-dubbio' : ''), null, h('button.bib-arg', { type: 'button', title: d ? 'Pagina fuori ordine: tocca per correggerla' : IX.corr ? 'Correggi la pagina' : 'Apri nel lettore',
+                    onclick: () => { if (d || IX.corr) {
+                        IX.corr = false;
+                        void correggi(l, i);
+                    }
+                    else
+                        apriA(l, v[i].pagina); } }, h('span', null, v[i].capitolo), h('span.tenue', null, pp(i) + (d ? ' ⚠ fuori ordine' : ''))));
+            })) : h('div.vuoto', null, 'Nessun argomento trovato.');
+        };
+        let el = lista();
+        const menu = tendina('⋯', () => [
+            pdf ? { testo: 'Estrai di nuovo', azione: () => { const b = menu; void estrai(l, b); } } : null,
+            dubbi ? { testo: IX.solo ? 'Mostra tutti gli argomenti' : 'Solo da controllare (' + dubbi + ')', attiva: IX.solo, azione: () => { IX.solo = !IX.solo; ridisegna(); } } : null,
+            { testo: 'Correggi una pagina', attiva: IX.corr, azione: () => { IX.corr = !IX.corr; avviso(IX.corr ? 'Tocca l’argomento da correggere.' : 'Correzione annullata.'); } }
+        ], 'Azioni dell’indice');
+        menu.classList.add('bib-indice-menu');
+        const cerca = v.length > 20 ? h('input.bib-cerca.bib-indice-cerca', { type: 'search', value: IX.cerca, placeholder: 'Cerca argomento', 'aria-label': 'Cerca argomento', oninput: () => { IX.cerca = cerca.value; const n = lista(); el.replaceWith(n); el = n; } }) : null;
+        return h('div.bib-lista', null, h('p.tenue.piccolo', null, 'Mappa delle pagine: ' + (l.mappa ? fonti[l.fonte] || l.fonte : 'non ancora calcolata (si crea all’estrazione, se il PDF ha i numeri di pagina, o al primo piano)') + (l.ancore && l.ancore.length ? ' · ' + plur(l.ancore.length, 'pagina di riferimento', 'pagine di riferimento') : '') + '.'), h('div.bib-intesta', null, h('span.tenue.piccolo', null, v.length ? plur(v.length, 'argomento', 'argomenti') + ': tocca per aprirlo nel lettore.' : 'Estrai l’indice una volta: poi quiz, piani e lettore lo usano senza ricaricare il PDF.'), v.length ? menu : h('button.btn.bib-estrai', { type: 'button', disabled: !pdf || undefined, onclick: (e) => void estrai(l, e.currentTarget) }, 'Estrai indice')), vecchio && pdf ? h('p.bib-dubbio.piccolo', null, '⚠ Questo indice ha ancora le voci dei capitoli. ', h('button.btn-testo', { type: 'button', onclick: (e) => void estrai(l, e.currentTarget) }, 'Estrai di nuovo'), ' per tenere solo gli argomenti.') : null, c.mancanti.length ? h('p.bib-dubbio.piccolo', null, '⚠ Mancano ' + c.mancanti.join(', ') + ': le loro pagine finiscono nell’argomento precedente.') : null, cerca, v.length ? el : h('div.vuoto', null, 'Indice non ancora estratto.'));
     }
     function collegamenti(l) {
         const u = usi(l);

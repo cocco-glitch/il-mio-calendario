@@ -41,11 +41,13 @@ const MappaPagine = (() => {
     }
     function dallIndice(indice, mappa, codice) {
         const numero = (v) => (/^\s*(\d+(?:\.\d+)*)/.exec(v.capitolo) || ['', ''])[1];
-        const voci = indice.filter(v => v && numero(v)), i = voci.findIndex(v => numero(v) === codice);
-        if (i < 0 || voci.filter(v => numero(v) === codice).length !== 1 || mappa?.fonte === 'nessuna')
+        const voci = indice.filter(v => v && numero(v)), dentro = (v) => !!v && (numero(v) + '.').startsWith(codice + '.'), i = voci.findIndex(dentro);
+        if (i < 0 || voci.filter(v => numero(v) === codice).length > 1 || mappa?.fonte === 'nessuna')
             return null;
-        const livello = numero(voci[i]).split('.').length, prossima = voci.slice(i + 1).find(v => numero(v).split('.').length <= livello);
-        const limiti = intervallo(voci[i].pagina, prossima?.pagina);
+        let j = i;
+        while (dentro(voci[j + 1]))
+            j++;
+        const limiti = intervallo(voci[i].pagina, voci[j + 1]?.pagina);
         if (!limiti)
             return null;
         const { da, a } = limiti, m = mappa?.tratti.length ? mappa : null;

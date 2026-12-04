@@ -13390,7 +13390,7 @@ const Pianificatore = (() => {
         const rePag = /^([A-Za-zÀ-ÿ][^\d]{2,}?)(?:\s*\.{2,}\s*|\s+)(?:p(?:ag|g)?\.\s*)?(\d{1,4})$/, reCoda = /^(.*?)(?:\s*\.{2,}\s*|\s+)(?:p(?:ag|g)?\.\s*)?(\d{1,4})$/;
         let prima = '';
         for (const r0 of String(testo || '').split(/\r?\n/)) {
-            const r = r0.replace(/\s+/g, ' ').trim();
+            const r = r0.replace(/\s+/g, ' ').trim().replace(/^§ ?/, '').replace(/^(\d{1,2}(?:\.\d{1,2}){0,3})\.?(?=[A-ZÀ-Ý][a-zà-ÿ])/, '$1 ');
             if (r.length < 3 || r.length > 160 || /^(indice|sommario|contents|index)$/i.test(r))
                 continue;
             const ult = out[out.length - 1];

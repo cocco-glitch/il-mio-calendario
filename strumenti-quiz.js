@@ -308,9 +308,6 @@ const Centro = (() => {
         const stimata = con.some(x => x.mappa.affidabilita !== 'esatta');
         return { fonte: con.every(x => x.mappa.fonte === 'auto-etichette') ? 'auto-etichette' : 'auto-stampati', tratti, affidabilita: stimata ? 'stimata' : 'esatta' };
     }
-    function indiceDa(testo) {
-        return Pianificatore.righeIndice(testo).filter(v => v.pagina != null).map(v => ({ capitolo: v.num + ' ' + v.titolo, pagina: v.pagina }));
-    }
     const misurataDi = (r) => r.misurata !== undefined ? r.misurata : r.fonte === 'auto' ? r.mappa : null;
     function applicaAncore(misurata, ancore) {
         if (!misurata || !misurata.tratti.length)
@@ -530,7 +527,7 @@ const Centro = (() => {
             if (!ci.has(k))
                 return false; return true; });
     }
-    return { citazioniDubbie, prefisso, nomeParte, unisciDomande, partiIncollate, daPiano, schede, chiusura, passoDi, prossimaScheda, albero, filtra, pagineMicrostep, mappaAuto, descriviMappa, idLibro, libroDa, unisciSegmenti, indiceDa, conAncore, conFonte, conProva, descriviLibro, paginePer, paroleChiave, pagineDaLeggere, verificaCitazioni, terminiMicro, pagineTrovate, descriviTrovate,
+    return { citazioniDubbie, prefisso, nomeParte, unisciDomande, partiIncollate, daPiano, schede, chiusura, passoDi, prossimaScheda, albero, filtra, pagineMicrostep, mappaAuto, descriviMappa, idLibro, libroDa, unisciSegmenti, conAncore, conFonte, conProva, descriviLibro, paginePer, paroleChiave, pagineDaLeggere, verificaCitazioni, terminiMicro, pagineTrovate, descriviTrovate,
         fonte, gruppi, unisci, dividi, nuovoCodice, minutiMicro, proposte, riallinea, MAX_CONCETTI };
 })();
 
@@ -4743,8 +4740,9 @@ const StrumentiQuiz = (() => {
                 } }, '💾 Salva righe'), elencoAncore);
             const testoIndice = area('Incolla qui l’indice del libro (una voce per riga, con il numero di pagina)', 5);
             const notaC = h('p.piccolo.tenue', { 'aria-live': 'polite' }, rec.indice ? rec.indice.length + ' voci dell’indice salvate.' : '');
-            const sezC = h('details', null, h('summary', null, '📑 C · indice del libro'), testoIndice, h('button.chip', { type: 'button', 'aria-label': 'Leggi l’indice', onclick: () => {
-                    const v = Centro.indiceDa(testoIndice.value);
+            const sezC = h('details', null, h('summary', null, '📑 C · indice del libro'), testoIndice, h('button.chip', { type: 'button', 'aria-label': 'Leggi l’indice', onclick: async () => {
+                    await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');
+                    const v = IndiceArgomenti.daTesto(testoIndice.value);
                     if (!v.length) {
                         notaC.textContent = 'Nessuna voce con numero di pagina riconosciuta.';
                         return;

@@ -41,10 +41,20 @@ const Biblioteca = (() => {
         const blob = await Drive.scaricaBlob(id);
         return { blob, nome: p ? p.nome : blob.name || id };
     }
-    async function leggiFonte(id) {
+    async function leggiFonte(id, dalPdf = false) {
+        const p = pdfDi(id), mio = (x) => x.indicePdf ? x.indicePdf === id : x.pdf.length === 1 && x.pdf[0].id === id;
+        const pronto = () => dalPdf || !p || p.segmentoDa ? undefined : libri().find(x => !x.deleted && (x.indice || []).length >= 3 && x.mappa && x.mappa.tratti.length && mio(x));
+        const sintetico = async (l) => { await caricaFontiStudio(); return { fileId: id, nome: p.nome, numPagine: p.pagine, pagine: [l.indice.map(v => v.capitolo + ' ..... ' + (MappaPagine.aPdf(l.mappa, v.pagina) ?? '')).join('\n')] }; };
+        const l0 = pronto();
+        if (l0)
+            return sintetico(l0);
         const { blob, nome } = await file(id);
-        let pagine = [], coda = [], numPagine = 0, codaDa = 0, ocr = false;
+        let pagine = [], coda = [], numPagine = 0, codaDa = 0, ocr = false, etichette = null;
         await TestoPdf.con(blob, async (pdf) => {
+            try {
+                etichette = await pdf.getPageLabels();
+            }
+            catch (_) { }
             const N = numPagine = pdf.numPages;
             const lotto = (a) => Promise.all(Array.from({ length: Math.min(4, N - a + 1) }, (_, i) => TestoPdf.pagina(pdf, a + i, 'righe')));
             for (let a = 1; a <= Math.min(N, 40); a += 4) {
@@ -66,97 +76,38 @@ const Biblioteca = (() => {
                     console.warn('[OCR] indice non letto', e);
                 }
         });
-        return { fileId: id, nome, pagine, numPagine, coda, codaDa, ocr };
+        const f = { fileId: id, nome, pagine, numPagine, coda, codaDa, ocr, etichette };
+        const lib = dalPdf || !p || p.segmentoDa ? undefined : libri().find(x => !x.deleted && !(x.indice || []).length && x.pdf.some(q => q.id === id));
+        if (lib)
+            try {
+                await salvaIndice(lib, id, f);
+                const l1 = pronto();
+                if (l1)
+                    return sintetico(l1);
+            }
+            catch (e) {
+                console.warn('[biblioteca] indice', e);
+            }
+        return f;
+    }
+    async function salvaIndice(l, id, f) {
+        await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');
+        const out = IndiceArgomenti.scegli([f.pagine, f.coda || []]);
+        if (!out.length)
+            return [];
+        const r = Stato.prendi(l.id) || l, m = !r.mappa && f.etichette && (await caricaFontiStudio(), MappaPagine.daEtichette(f.etichette));
+        await Stato.salva({ ...r, indice: out, indicePdf: id, ...(m ? { mappa: m, misurata: m, fonte: 'auto' } : {}) });
+        return out;
     }
     async function estraiIndice(l) {
         for (const p of l.pdf || []) {
             if (!p.id)
                 continue;
-            const f = await leggiFonte(p.id);
-            if (!f)
-                continue;
-            const out = scegliIndice([f.pagine, f.coda || []]);
-            if (out.length >= 3) {
-                await Stato.salva({ ...(Stato.prendi(l.id) || l), indice: out });
+            const f = await leggiFonte(p.id, true), out = f ? await salvaIndice(l, p.id, f) : [];
+            if (out.length)
                 return out;
-            }
         }
         return [];
-    }
-    const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const arabo = (n) => /^\d+(\.\d+)*$/.test(n);
-    const sale = (v) => v.length < 2 ? 1 : v.slice(1).filter((x, i) => x.pagina >= v[i].pagina).length / (v.length - 1);
-    function confronta(a, b) {
-        const x = a.split('.').map(Number), y = b.split('.').map(Number);
-        for (let i = 0; i < Math.max(x.length, y.length); i++) {
-            if (x[i] == null)
-                return -1;
-            if (y[i] == null)
-                return 1;
-            if (x[i] !== y[i])
-                return x[i] - y[i];
-        }
-        return 0;
-    }
-    function righeDi(pagine) {
-        const out = [];
-        for (const t of pagine) {
-            const v = Pianificatore.righeIndice(t, false, true).filter(x => x.pagina != null);
-            if (v.length < 3)
-                continue;
-            const righe = t.split(/\r?\n/).map(r => r.replace(/\s+/g, ' ').trim());
-            const pag = v.map(x => ({ ...x, pagina: x.pagina, numerata: righe.some(r => { const i = r.indexOf(x.titolo.slice(0, 8)); return i > 0 && new RegExp('(^|\\s)' + esc(x.num) + '[.)]?\\s*[-–—:]?\\s*$', 'i').test(r.slice(0, i)); }) }));
-            if (!pag.some(x => x.numerata) && sale(pag) < 0.75)
-                continue;
-            out.push(...pag);
-        }
-        return out;
-    }
-    function scegliIndice(gruppi) {
-        const punti = (r) => r.filter(x => x.numerata).length * 10 + sale(r);
-        let v = gruppi.map(righeDi).filter(r => r.length >= 3).sort((a, b) => punti(b) - punti(a))[0] || [];
-        const num = v.filter(x => x.numerata);
-        if (num.length >= 3 && num.length * 2 >= v.length)
-            v = num;
-        const visti = new Set();
-        v = v.filter(x => { const k = num.length >= 3 ? x.num : x.num + '|' + x.titolo + '|' + x.pagina; if (visti.has(k))
-            return false; visti.add(k); return true; });
-        if (num.length >= 3 && v.every(x => arabo(x.num)))
-            v = v.map((x, i) => ({ x, i })).sort((a, b) => confronta(a.x.num, b.x.num) || a.i - b.i).map(o => o.x);
-        return v.map(x => ({ capitolo: (x.num + ' ' + x.titolo).trim(), pagina: x.pagina }));
-    }
-    function controllaIndice(indice) {
-        const pag = indice.map(v => parseInt(String(v.pagina), 10)), n = pag.length, lun = Array(n).fill(1), da = Array(n).fill(-1);
-        let fine = -1;
-        for (let i = 0; i < n; i++) {
-            if (isNaN(pag[i]))
-                continue;
-            for (let j = 0; j < i; j++)
-                if (!isNaN(pag[j]) && pag[j] <= pag[i] && lun[j] + 1 > lun[i]) {
-                    lun[i] = lun[j] + 1;
-                    da[i] = j;
-                }
-            if (fine < 0 || lun[i] > lun[fine])
-                fine = i;
-        }
-        const buone = new Set();
-        for (let i = fine; i >= 0; i = da[i])
-            buone.add(i);
-        const dubbie = new Set();
-        pag.forEach((p, i) => { if (!isNaN(p) && !buone.has(i))
-            dubbie.add(i); });
-        const ultimo = {}, mancanti = [];
-        for (const v of indice) {
-            const m = /^\s*(\d+(?:\.\d+)*)\s/.exec(v.capitolo);
-            if (!m)
-                continue;
-            const parti = m[1].split('.'), padre = parti.slice(0, -1).join('.'), k = +parti[parti.length - 1], prima = ultimo[padre];
-            if (prima != null)
-                for (let x = prima + 1; x < k && mancanti.length < 12; x++)
-                    mancanti.push((padre ? padre + '.' : '') + x);
-            ultimo[padre] = Math.max(prima ?? 0, k);
-        }
-        return { dubbie, mancanti };
     }
     async function apri(campo, materia = '') {
         await caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined');
@@ -165,6 +116,7 @@ const Biblioteca = (() => {
     async function pagina(el) {
         await caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined');
         await caricaChunk('biblioteca-pagina.js', () => typeof BibliotecaPagina !== 'undefined');
+        await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');
         BibliotecaPagina.monta(el);
     }
     async function perAppunti() {
@@ -187,5 +139,5 @@ const Biblioteca = (() => {
         const { blob } = await file(c.x.id);
         return { f: new File([blob], c.l.nome + ' p. ' + da + (a > da ? '-' + a : '') + '.pdf', { type: 'application/pdf' }), da, max: Math.min(20, a - da + 1) };
     }
-    return { idLibro, elenco, unisci, libri, pdfDi, file, leggiFonte, estraiIndice, controllaIndice, apri, pagina, perAppunti };
+    return { idLibro, elenco, unisci, libri, pdfDi, file, leggiFonte, estraiIndice, apri, pagina, perAppunti };
 })();
