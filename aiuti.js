@@ -5,6 +5,7 @@ const Aiuti = (() => {
         { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» gli altri riquadri sono chiusi: tocca un titolo per aprirlo. Le tessere in alto aprono esami, ripassi e studio.' },
         { id: 'pianoazioni', dove: ['studio'], sel: '.cl-azioni', testo: 'Studia, Quiz e Sposta di ogni step sono in questo menu. Tocca il titolo per aprire lo step, il cerchio per segnarlo fatto.' },
         { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'In alto i giorni di fila, i minuti degli ultimi 7 giorni e le schede fatte. Gli approfondimenti sono chiusi: tocca un titolo per aprirlo.' },
+        { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» apre il PDF e riprende dall’ultima pagina. Nel lettore il ⋯ ha indice, ricerca, schermo intero e OCR.' },
         { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
         { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu. Nella scrittura a mano: il cerchio colorato apre i colori, la penna toccata di nuovo sceglie tipo e spessore.' },
         { id: 'setpiega', dove: [], sel: '.set-piega > summary', testo: 'Le impostazioni che si cambiano di rado sono chiuse qui: tocca il titolo per aprirle.' },

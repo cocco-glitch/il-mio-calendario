@@ -10,7 +10,7 @@ const Crea = (() => {
         const libri = d.libri.map(l => ({ k: 'libro', id: l.id, titolo: l.nome, sotto: 'Libro della Biblioteca · ' + l.materia }));
         const appunti = d.appunti.map(a => ({ k: 'appunto', id: a.id, titolo: a.titolo || 'Appunto senza titolo', sotto: 'Dal testo del tuo appunto' }));
         if (cosa === 'quiz')
-            return [...piani, ...libri, { k: 'argomento', titolo: 'Un argomento', sotto: 'Le fonti le cerco io nel tuo Drive' }, { k: 'importa', titolo: 'Quiz già pronti su Drive', sotto: 'File «… quiz» fatti fuori dall’app' }];
+            return [...piani, ...libri, { k: 'argomento', titolo: 'Un argomento', sotto: 'Dall’indice, dalle pagine o dal tuo Drive' }, { k: 'importa', titolo: 'Quiz già pronti su Drive', sotto: 'File «… quiz» fatti fuori dall’app' }];
         if (cosa === 'carte')
             return [...appunti, { k: 'mazzo', titolo: 'Le scrivo io', sotto: 'Un mazzo nuovo, carta per carta' }, { k: 'importa', titolo: 'Da file', sotto: 'Anki, Quizlet, Markdown o JSON' }];
         return [{ k: 'vuoto', titolo: 'Pagina nuova', sotto: 'Vuota o da un modello' }, ...libri.map(l => ({ ...l, sotto: 'Appunti sul libro · ' + l.sotto.split(' · ')[1] }))];
@@ -28,11 +28,11 @@ const Crea = (() => {
             if (f.k === 'piano')
                 conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: f.id }));
             else if (f.k === 'libro' && libro)
-                void CreaQuiz.nuovo({ argomento: libro.nome, materia: nomeMateria(libro.materia), extra: libro.nome });
+                CreaQuiz.perLibro(libro);
             else if (f.k === 'importa')
                 ImportaDrive.apri();
             else
-                void CreaQuiz.nuovo();
+                CreaQuiz.perArgomento('');
         }
         else if (cosa === 'carte') {
             if (f.k === 'appunto' && ap)
@@ -66,8 +66,7 @@ const Crea = (() => {
     }
     function avanzati() {
         const via = (f) => () => { fg.chiudi(); conStrumentiQuiz(f); };
-        const fg = foglio({ titolo: 'Strumenti avanzati', corpo: h('div.modulo', null, h('div.tenue.piccolo', null, 'Per chi vuole controllare ogni passo. Per creare e basta usa «Crea».'), h('div.gruppo', null, [['🏗️ Centro di creazione', 'I quiz di uno step con l’AI, passo per passo', () => CentroUI.apri()], ['⚙️ Genera quiz in app', 'Coda di generazione, quote e provider AI', () => CodaQuizUI.apri()],
-                ['🧠 Prompt quiz per Gemini', 'Prompt da usare fuori dall’app', () => StrumentiQuiz.prompt()], ['🩺 Diagnostica quiz', 'Controlla e ripara un JSON di quiz', () => StrumentiQuiz.diagnostica()]]
+        const fg = foglio({ titolo: 'Strumenti avanzati', corpo: h('div.modulo', null, h('div.tenue.piccolo', null, 'Per chi vuole controllare ogni passo. Per creare e basta usa «Crea».'), h('div.gruppo', null, [['🏗️ Centro di creazione', 'I quiz di uno step con l’AI, passo per passo', () => CentroUI.apri()], ['⚙️ Genera quiz in app', 'Coda di generazione, quote e provider AI', () => CodaQuizUI.apri()]]
                 .map(([t, s, f]) => h('button.voce-lista', { type: 'button', onclick: via(f) }, h('span.voce-corpo', null, h('span.voce-titolo', null, t), h('span.voce-sotto', null, s)))))) });
     }
     return { COSE, fonti, apri, avanzati };

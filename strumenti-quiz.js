@@ -625,10 +625,14 @@ const CentroUI = (() => {
         await caricaFontiDrive();
         return FontiStudioDrive.trova(nome);
     }
+    const pdfBiblioteca = (l, nome) => { const p = l.pdf.find(f => f.nome === nome); return p && p.id && p.id.startsWith('locale-') ? p.id : ''; };
+    const bloboBiblioteca = async (id) => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); return (await Biblioteca.file(id)).blob; };
     async function datiPdf(l, nome, versioni) {
-        const loc = pdfScelti.get(chiavePdf(l, nome));
+        const loc = pdfScelti.get(chiavePdf(l, nome)), bib = pdfBiblioteca(l, nome);
         if (loc)
             return new Uint8Array(await loc.file.arrayBuffer());
+        if (bib)
+            return new Uint8Array(await (await bloboBiblioteca(bib)).arrayBuffer());
         const f = await pdfDrive(nome);
         if (versioni)
             versioni.set(nome, f);
@@ -710,11 +714,15 @@ const CentroUI = (() => {
         const out = [];
         const seg = l.pdf.map(f => ({ nome: f.nome, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).sort((a, b) => a.base - b.base);
         for (const sg of seg) {
-            const loc = pdfScelti.get(chiavePdf(l, sg.nome));
+            const loc = pdfScelti.get(chiavePdf(l, sg.nome)), bib = pdfBiblioteca(l, sg.nome);
             let chiave, dati;
             if (loc) {
                 chiave = 'loc:' + l.id + ':' + sg.nome + ':' + loc.versione;
                 dati = async () => loc.file;
+            }
+            else if (bib) {
+                chiave = 'bib:' + bib;
+                dati = () => bloboBiblioteca(bib);
             }
             else {
                 const f = await pdfDrive(sg.nome);
@@ -1231,6 +1239,7 @@ const CentroUI = (() => {
                 return h('div', null, h('h3.centro-sotto', null, '📖 Citazioni sul libro'), h('p.piccolo.tenue', null, 'Nessun libro con la mappa delle pagine: le citazioni non si possono verificare sul PDF (Obiettivo → Fonti → ⚙️ Pagine).'));
             const stato = h('span.piccolo', { role: 'status' }), btn = h('button.chip', { type: 'button', 'aria-label': 'Verifica le citazioni sul PDF di ' + l.nome }, '🔎 Verifica le citazioni sul PDF');
             const scegli = h('input', { type: 'file', accept: 'application/pdf', multiple: true, 'aria-label': 'Scegli dal dispositivo il PDF di ' + l.nome });
+            const altro = h('details', null, h('summary.piccolo', null, 'Usa un altro PDF dal dispositivo'), scegli);
             scegli.addEventListener('change', () => {
                 for (const f of Array.from(scegli.files || []))
                     pdfScelti.set(chiavePdf(l, f.name), { file: f, versione: f.size + ':' + f.lastModified });
@@ -1263,6 +1272,7 @@ const CentroUI = (() => {
                 catch (e) {
                     console.warn('[centro] verifica citazioni', e);
                     stato.textContent = '⛔ ' + (e instanceof Error ? e.message : String(e)) + ': scegli il PDF dal dispositivo e riprova.';
+                    altro.open = true;
                     btn.disabled = false;
                 }
             });
@@ -1273,7 +1283,7 @@ const CentroUI = (() => {
                     c.registro.length ? h('details', null, h('summary.piccolo', null, '↔ Citazioni corrette sulla pagina accanto: ' + c.registro.length), h('ul.piccolo.tenue.centro-avvisi', { 'aria-label': 'Citazioni corrette' }, ...c.registro.map(t => h('li', null, t)))) : null];
             })() : [c ? h('p.piccolo', null, 'Verifica precedente da ripetere: la fonte è cambiata o deve essere riconfermata.')
                     : h('p.piccolo.tenue', null, 'Controlla che ogni «fonte» citi la pagina giusta di «' + l.nome + '»: l\'app legge la pagina (e quelle accanto) e cerca le parole chiave della domanda.' + (libri.length > 1 ? ' Si usa il primo libro con la mappa.' : ''))];
-            return h('div', null, h('h3.centro-sotto', null, '📖 Citazioni sul libro'), ...fatto, h('div.chips', null, btn, h('label.piccolo', null, 'PDF dal dispositivo: ', scegli)), stato);
+            return h('div', null, h('h3.centro-sotto', null, '📖 Citazioni sul libro'), ...fatto, h('p.piccolo.tenue', null, 'Il PDF viene dalla Biblioteca' + (l.pdf.every(f => pdfBiblioteca(l, f.nome)) ? ' (salvato su questo dispositivo).' : ' o dal tuo Drive.')), h('div.chips', null, btn), altro, stato);
         }
         let conAvvisi = false;
         function passoCorreggi() {
@@ -2343,7 +2353,15 @@ const CodaQuizUI = (() => {
         const idsMicrostep = () => [...new Set(microstep.value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))];
         const pianiAI = () => Studio.pkPiani().filter(p => p.origine === 'ai_neuro');
         let unitaPiano = new Map(), pianoScelto = null;
-        const sceltaPiano = h('select', { 'aria-label': 'Piano AI da cui prendere i microstep' }, h('option', { value: '' }, 'Microstep scritti a mano'), ...pianiAI().map(p => h('option', { value: p.id }, '✨ ' + p.titolo)));
+        const sceltaPiano = h('select', { 'aria-label': 'Piano AI da cui prendere i microstep' }, h('option', { value: '' }, 'Microstep scritti a mano'), ...pianiAI().map(p => h('option', { value: p.id }, p.titolo)));
+        const libri = Stato.tutti('libro').filter(l => !l.deleted && (l.pdf || []).length).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        const nessunLibro = h('option', { value: '' }, 'Nessun libro: testo o PDF qui sotto');
+        const libro = h('select', { 'aria-label': 'Libro della Biblioteca da cui generare il quiz' }, nessunLibro, ...libri.map(l => h('option', { value: l.id }, l.nome)));
+        libro.hidden = !libri.length;
+        const senza = h('details.cq-senza', { open: !libri.length }, h('summary', null, 'Senza libro: incolla il testo o scegli un PDF'), testo, pdf);
+        libro.addEventListener('change', () => { if (!libro.value && !pianoScelto)
+            senza.open = true; });
+        const aMano = h('div.chips', null, step, microstep), dalPiano = h('p.piccolo.tenue', { hidden: true }, 'Step e microstep vengono dal piano: scegli le unità qui sopra.');
         const elencoUnita = h('div.coda-unita', { 'data-unita-piano': '' });
         const LIMITE_UNITA = 8;
         function sincronizzaUnita() {
@@ -2355,8 +2373,16 @@ const CodaQuizUI = (() => {
             pianoScelto = pianiAI().find(p => p.id === id) || null;
             elencoUnita.textContent = '';
             unitaPiano = new Map();
-            if (!pianoScelto)
+            aMano.hidden = !!pianoScelto;
+            dalPiano.hidden = !pianoScelto;
+            nessunLibro.textContent = pianoScelto ? 'Le fonti del piano' : 'Nessun libro: testo o PDF qui sotto';
+            if (!pianoScelto) {
+                microstep.value = '';
+                calcolaProposta();
                 return;
+            }
+            const fontiPiano = new Set(pianoScelto.vincoliAI.sorgentiDriveIds || []), suo = libri.find(l => l.pdf.some(x => x.id && fontiPiano.has(x.id)));
+            libro.value = suo ? suo.id : '';
             const lista = PianificazioneQuiz.daPianoAI(pianoScelto, (v, g) => Studio.dataVoce(v, g, pianoScelto.id));
             unitaPiano = new Map(lista.map(x => [x.micro.id, x]));
             if (!materia.value)
@@ -2503,6 +2529,23 @@ const CodaQuizUI = (() => {
             if (occupato)
                 return;
             try {
+                const l = libri.find(x => x.id === libro.value);
+                if (l) {
+                    const piano = calcolaProposta();
+                    if (!piano)
+                        throw new Error('indica almeno un microstep prima di creare la coda');
+                    await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+                    const voci = [];
+                    for (const x of l.pdf) {
+                        stato.textContent = 'Leggo «' + x.nome + '» dalla Biblioteca…';
+                        const id = x.id || x.nome;
+                        voci.push({ id, file: new File([(await Biblioteca.file(id)).blob], x.nome.replace(/\.pdf$/i, '') + '.pdf', { type: 'application/pdf' }) });
+                    }
+                    const lavoriB = await CodaQuizRunner.creaPianoDaFileConId(account, voci, { ...opzioni(), materia: opzioni().materia || nomeMateria(l.materia) }, piano);
+                    await disegna();
+                    await esegui(lavoriB[0]);
+                    return;
+                }
                 const files = Array.from(pdf.files || []);
                 stato.textContent = files.length > 1 ? 'Costruisco il libro virtuale dai PDF (senza OCR)…' : files.length ? 'Estraggo il testo del PDF (senza OCR)…' : 'Preparo il testo…';
                 const piano = calcolaProposta();
@@ -2537,15 +2580,18 @@ const CodaQuizUI = (() => {
         const riassunto = h('summary'), testoQta = () => { riassunto.textContent = 'Quantità: ' + (modalita.value === 'manuale' ? quantita.value + ' domande' : 'automatica') + ', ' + intensita.selectedOptions[0].text.toLowerCase(); };
         [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta));
         testoQta();
-        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. Puoi scegliere più PDF: diventano un solo libro virtuale con checkpoint condivisi. OCR e richieste parallele non sono inclusi.'), h('div.chips', null, sceltaPiano), elencoUnita, h('div.chips', null, materia, argomento, step, microstep), ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]), testo, h('p.piccolo', null, 'oppure'), pdf, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), quote, stato, h('h3', null, 'Coda locale'), elenco);
+        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. OCR e richieste parallele non sono inclusi.'), h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano, h('div.chips', null, materia, argomento), aMano, ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]), senza, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), quote, stato, h('h3', null, 'Coda locale'), elenco);
         const fg = foglio({ titolo: 'Genera quiz in app', corpo });
         chiudiFoglio = fg.chiudi;
         if (pilotaOn() && (!navigator.webdriver || window.__aiutiAuto))
             setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
-        if (o.pianoId && pianiAI().some(p => p.id === o.pianoId)) {
-            sceltaPiano.value = o.pianoId;
-            mostraPiano(o.pianoId);
+        const pre = o.pianoId && pianiAI().some(p => p.id === o.pianoId) ? o.pianoId : (pianiAI()[0] || { id: '' }).id;
+        if (pre) {
+            sceltaPiano.value = pre;
+            mostraPiano(pre);
         }
+        else if (libri[0])
+            libro.value = libri[0].id;
         CodaQuiz.recuperaInterrotti(account).then(disegna).catch(e => { stato.textContent = String(e); });
     }
     return { apri };
@@ -4356,142 +4402,7 @@ const StrumentiQuiz = (() => {
             avviso('Appunti non disponibili: seleziona e copia dal riquadro.', 5000);
         }
     }
-    function scarica(nome, testo, tipo) {
-        const a = h('a', { href: URL.createObjectURL(new Blob([testo], { type: tipo })), download: nome });
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    }
     const area = (etichetta, righe, sola = false) => h('textarea', { rows: righe, 'aria-label': etichetta, readonly: sola || undefined, spellcheck: 'false' });
-    const casella = (etichetta, val = false) => {
-        const c = h('input', { type: 'checkbox', checked: val || undefined });
-        return { c, el: h('label.riga-tra', null, etichetta, c) };
-    };
-    const SEGNO = { err: '⛔', warn: '⚠️', info: 'ℹ️' };
-    function diagnostica(testoIniziale) {
-        let qs = [], parte = '', analisi = null, autoSospese = 0;
-        const ta = area('JSON dei quiz da controllare (anche la chat intera)', 8);
-        if (testoIniziale)
-            ta.value = testoIniziale;
-        const file = h('input', { type: 'file', multiple: true, accept: '.json,.txt,application/json,text/plain', 'aria-label': 'Carica uno o più file .json di quiz' });
-        file.addEventListener('change', async () => { if (!file.files || !file.files.length)
-            return; ta.value = await testiDaFile(file.files); controlla(); });
-        const rapporto = h('div', { role: 'status', 'aria-live': 'polite' });
-        const registro = h('ul.piccolo.tenue');
-        const correzione = h('div');
-        const gem = casella('Ho un Gem con le «Regole per il Gem»'), perche = casella('Chiedi anche il perché di ogni patch');
-        const outCorr = area('Prompt di correzione da copiare in Gemini', 8, true);
-        const avvisiCorr = h('ul.piccolo');
-        const patch = area('Risposta di Gemini (patch JSON) da applicare', 6);
-        function controlla() {
-            const L = DiagnosiQuiz.leggi(ta.value);
-            rapporto.textContent = '';
-            registro.textContent = '';
-            if (!L.quiz.length) {
-                rapporto.appendChild(h('p', null, '⛔ ' + (L.errori[0] || 'Nessuna domanda trovata: incolla il blocco ```json con «quiz».')));
-                analisi = null;
-                return;
-            }
-            qs = L.quiz;
-            parte = L.parti[0] || parte;
-            if (L.riparato)
-                registro.appendChild(h('li', null, '🔧 Virgole finali rimosse per leggere il JSON (salva il JSON corretto qui sotto).'));
-            if (L.blocchi > 1)
-                registro.appendChild(h('li', null, 'Letti ' + L.blocchi + ' blocchi ```json dalla chat.'));
-            L.errori.forEach(e => registro.appendChild(h('li', null, '⚠️ ' + e)));
-            analisi = DiagnosiQuiz.analizza(qs);
-            autoSospese = DiagnosiQuiz.autoFix(qs).log.length;
-            disegnaRapporto(analisi);
-        }
-        function disegnaRapporto(A) {
-            const err = A.problemi.filter(p => p.sev === 'err'), warn = A.problemi.filter(p => p.sev === 'warn'), info = A.problemi.filter(p => p.sev === 'info');
-            const pct = (x) => A.n ? Math.round(100 * x / A.n) + '%' : '0%';
-            rapporto.appendChild(h('p', null, h('b', null, (err.length ? '⛔ ' : warn.length ? '⚠️ ' : '✅ ') + A.n + ' domande · ' + A.pronte + ' pronte per l\'import'), ' · ' + err.length + ' errori · ' + warn.length + ' avvisi'));
-            rapporto.appendChild(h('p.piccolo', null, 'Livelli L1–L4: ' + A.lv.map(pct).join(' / ') + ' (obiettivo 25/35/25/15) · posizioni A–D: ' + A.es.map(pct).join(' / ') +
-                ' · corretta più lunga: ' + pct(A.lunga) + ' · coppie gemelle: ' + A.gemelle));
-            if (A.schede.length)
-                rapporto.appendChild(h('div.scorre', null, h('table.piccolo', { 'aria-label': 'Composizione per scheda' }, h('thead', null, h('tr', null, ...['Scheda', 'N', 'L1', 'L2', 'L3', 'L4', 'A', 'B', 'C', 'D'].map(t => h('th', { scope: 'col' }, t)))), h('tbody', null, ...A.schede.map(s => h('tr', null, h('th', { scope: 'row' }, s.nome), h('td', null, (s.n === DiagnosiQuiz.PER_SCHEDA ? '' : '⚠️') + s.n), ...s.lv.map(x => h('td', null, String(x))), ...s.es.map(x => h('td', null, String(x)))))))));
-            const gruppo = (titolo, xs, aperto) => xs.length ? h('details', { open: aperto || undefined }, h('summary', null, titolo + ' (' + xs.length + ')'), h('ul.piccolo', null, ...xs.slice(0, 150).map(p => {
-                const [fix, why] = DiagnosiQuiz.consiglio(p.msg);
-                return h('li', null, SEGNO[p.sev] + ' ', h('b', null, p.id), ' — ' + p.msg, fix ? h('div.tenue', null, '→ ' + fix + (why ? ' (' + why + ')' : '')) : null);
-            }), xs.length > 150 ? h('li.tenue', null, '…e altri ' + (xs.length - 150)) : null)) : null;
-            const g1 = gruppo('Errori bloccanti', err, true), g2 = gruppo('Avvisi', warn, !err.length), g3 = gruppo('Note', info, false);
-            [g1, g2, g3].forEach(g => { if (g)
-                rapporto.appendChild(g); });
-            if (autoSospese)
-                rapporto.appendChild(h('p.piccolo', null, '🔧 ' + autoSospese + ' problemi si riparano da soli: premi «Ripara automaticamente».'));
-        }
-        function ripara() {
-            if (!qs.length)
-                controlla();
-            if (!qs.length)
-                return;
-            const r = DiagnosiQuiz.autoFix(qs);
-            qs = r.qs;
-            ta.value = DiagnosiQuiz.jsonFinale(qs, parte);
-            rapporto.textContent = '';
-            analisi = DiagnosiQuiz.analizza(qs);
-            autoSospese = 0;
-            disegnaRapporto(analisi);
-            registro.textContent = '';
-            (r.log.length ? r.log : ['Niente da riparare in automatico.']).slice(0, 60).forEach(x => registro.appendChild(h('li', null, '🔧 ' + x)));
-        }
-        function preparaCorrezione() {
-            if (!analisi)
-                controlla();
-            if (!analisi)
-                return;
-            const r = DiagnosiQuiz.promptCorrezione(qs, analisi.problemi, { gem: gem.c.checked, perche: perche.c.checked });
-            outCorr.value = r.nDomande ? r.testo : '';
-            avvisiCorr.textContent = '';
-            if (!r.nDomande)
-                avvisiCorr.appendChild(h('li', null, '✅ Nessuna domanda da correggere con le patch.'));
-            DiagnosiQuiz.avvisiUso({ gem: gem.c.checked, autoInSospeso: autoSospese, manuali: r.manuali, globali: r.globali })
-                .forEach(a => avvisiCorr.appendChild(h('li', null, SEGNO[a.sev] + ' ', h('b', null, a.t + ': '), a.x)));
-        }
-        function applica() {
-            if (!qs.length)
-                controlla();
-            if (!qs.length)
-                return;
-            const p = DiagnosiQuiz.leggiPatch(patch.value);
-            if ('errore' in p) {
-                avviso('⚠️ ' + p.errore, 6000);
-                return;
-            }
-            const r = DiagnosiQuiz.applicaPatch(qs, p.patch);
-            qs = r.qs;
-            ta.value = DiagnosiQuiz.jsonFinale(qs, parte);
-            patch.value = '';
-            rapporto.textContent = '';
-            analisi = DiagnosiQuiz.analizza(qs);
-            autoSospese = DiagnosiQuiz.autoFix(qs).log.length;
-            disegnaRapporto(analisi);
-            registro.textContent = '';
-            registro.appendChild(h('li', null, '🩹 ' + r.n + ' patch applicate' + (r.mancanti.length ? ' · ID non trovati: ' + r.mancanti.join(', ') : '') + '.'));
-            r.log.slice(0, 40).forEach(x => registro.appendChild(h('li', null, x)));
-        }
-        correzione.append(gem.el, perche.el, h('button.btn.neutro', { type: 'button', onclick: preparaCorrezione }, '✍️ Prepara il prompt di correzione'), outCorr, h('div.chips', null, h('button.chip', { type: 'button', onclick: () => { if (outCorr.value)
-                copia(outCorr.value, outCorr); } }, '📋 Copia prompt')), avvisiCorr, h('p.piccolo.tenue', null, 'Incolla qui sotto SOLO il blocco di codice che risponde Gemini:'), patch, h('button.btn.neutro', { type: 'button', onclick: applica }, '🩹 Applica la risposta'));
-        const pref = h('input', { type: 'text', placeholder: 'biologia-3.3', 'aria-label': 'Prefisso ID (materia-step)' });
-        const primo = h('input', { type: 'number', min: 1, value: 1, 'aria-label': 'Numero della prima domanda' });
-        const quante = h('input', { type: 'number', min: 1, max: 200, value: 18, 'aria-label': 'Quante domande' });
-        const outTab = area('Tabella di assegnazione', 6, true);
-        const regole = area('Regole per il Gem', 6, true);
-        regole.value = DiagnosiQuiz.REGOLE_GEM;
-        const piano = h('details', null, h('summary', null, '🎲 Tabella di assegnazione e regole per il Gem'), h('p.piccolo.tenue', null, 'Decide prima livello e posizione della risposta esatta di ogni domanda: incollala nel prompt e Gemini non sbilancia più A–D e L1–L4.'), h('div.chips', null, pref, primo, quante, h('button.chip', { type: 'button', onclick: () => {
-                const p = pref.value.trim() || 'materia-1.1', n = Math.max(1, Math.min(200, Number(quante.value) || 18));
-                outTab.value = DiagnosiQuiz.tabella(p, Math.max(1, Number(primo.value) || 1), DiagnosiQuiz.piano(n));
-            } }, 'Genera')), outTab, h('div.chips', null, h('button.chip', { type: 'button', onclick: () => { if (outTab.value)
-                copia(outTab.value, outTab); } }, '📋 Copia tabella')), regole, h('div.chips', null, h('button.chip', { type: 'button', onclick: () => copia(regole.value, regole) }, '📋 Copia regole Gem')));
-        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Incolla il JSON dei quiz (o l\'intera risposta di Gemini) oppure carica il file. Il controllo è locale: zero token.'), ta, file, h('div.chips', null, h('button.btn', { type: 'button', onclick: controlla }, '🩺 Controlla'), h('button.btn.neutro', { type: 'button', onclick: ripara }, '🔧 Ripara automaticamente')), rapporto, registro, h('details', null, h('summary', null, '✍️ Correzione chirurgica con Gemini (solo patch)'), correzione), piano, h('div.chips', null, h('button.chip', { type: 'button', onclick: () => { if (qs.length)
-                copia(DiagnosiQuiz.jsonFinale(qs, parte), ta); } }, '📋 Copia JSON'), h('button.chip', { type: 'button', onclick: () => { if (qs.length)
-                scarica((parte || 'quiz') + '.json', DiagnosiQuiz.jsonFinale(qs, parte), 'application/json'); } }, '💾 Scarica .json')), h('p.piccolo.tenue', null, 'Poi metti il .json nella cartella «<materia> quiz» del tuo Drive e usa «📥 Importa quiz da Drive».'));
-        foglio({ titolo: '🩺 Diagnostica quiz', corpo });
-        if (testoIniziale)
-            controlla();
-    }
     async function misuraPdf(dati, avanza) {
         return TestoPdf.con(dati, async (doc) => {
             const tot = doc.numPages, campione = new Set(MasterPrompt.pagineCampione(tot));
@@ -4539,14 +4450,6 @@ const StrumentiQuiz = (() => {
         catch (e) {
             console.warn('[dossier] voci escluse illeggibili', e);
             return [];
-        }
-    }
-    function escluseSalva(xs) {
-        try {
-            localStorage.setItem(K_ESCLUSE, JSON.stringify(xs.slice(-200)));
-        }
-        catch (e) {
-            console.warn('[dossier] voci escluse non salvate', e);
         }
     }
     const LV_NUM = { Sbarramento: 1, Completamento: 1, Applicativo: 2, Trabocchetto: 3, Problema: 4 };
@@ -4906,123 +4809,7 @@ const StrumentiQuiz = (() => {
         const regole = Dossier.regole(d, escl);
         return { d, regole, problemi: Dossier.controllaPrivacy(regole.join('\n'), { email: Privacy.accLocale(), dispositivo: Privacy.idDispositivo(), nomiFile }) };
     }
-    function prompt() {
-        const materie = Stato.tutti('materia').sort((a, b) => a.nome.localeCompare(b.nome));
-        const selMat = h('select', { 'aria-label': 'Materia' }, ...materie.map(m => h('option', { value: m.codice }, m.nome)), h('option', { value: '' }, 'Altra materia…'));
-        const altra = h('input', { type: 'text', placeholder: 'Nome della materia', 'aria-label': 'Nome di un\'altra materia', hidden: materie.length ? true : undefined });
-        if (!materie.length)
-            selMat.value = '';
-        const step = h('input', { type: 'text', placeholder: 'es. 3.3', 'aria-label': 'Step (es. 3.3)' });
-        const titolo = h('input', { type: 'text', placeholder: 'Titolo dello step (facoltativo)', 'aria-label': 'Titolo dello step' });
-        const data = h('input', { type: 'date', 'aria-label': 'Data prevista' });
-        const intens = h('select', { 'aria-label': 'Intensità' }, h('option', { value: 'leggera' }, 'Leggera (10–14 schede)'), h('option', { value: 'standard', selected: true }, 'Standard (18–25 schede)'), h('option', { value: 'intensa' }, 'Intensa (24–30 schede)'));
-        const perMsg = h('select', { 'aria-label': 'Schede per messaggio' }, h('option', { value: '2' }, '2 schede per messaggio'), h('option', { value: '1' }, '1 scheda per messaggio (account gratuito)'));
-        const gem = casella('Uso un Gem con le «Regole per il Gem»');
-        const usaDos = casella('Usa il mio dossier (regole dai miei quiz)', true);
-        const dosBox = h('div.dossier', { hidden: true, role: 'region', 'aria-label': 'Dossier studente' });
-        const btnDos = h('button.chip', { type: 'button', 'aria-expanded': 'false', 'aria-label': 'Vedi dossier' }, '👁 Vedi dossier');
-        let escluse = escluseLette(), problemiPrivacy = [];
-        const note = area('Richieste particolari (facoltativo)', 2);
-        const out = area('Master prompt da copiare in Gemini', 10, true);
-        const info = h('p.piccolo.tenue');
-        const materia = () => {
-            const m = materie.find(x => x.codice === selMat.value) || null;
-            const nome = m ? m.nome : altra.value.trim();
-            return { m, nome, codice: m ? m.codice : nome.slice(0, 1).toUpperCase() };
-        };
-        selMat.addEventListener('change', () => { altra.hidden = !!selMat.value; });
-        const fonti = raccoltaFonti(() => materia().nome);
-        function dossier() {
-            const { nome, codice } = materia();
-            if (!nome)
-                return null;
-            const dati = datiDossier(nome, codice), oggiY = ymd(new Date());
-            const d = Dossier.calcola(dati, { materia: nome, step: step.value.trim(), oggi: oggiY });
-            return d.tentativi || !d.step ? d : Dossier.calcola(dati, { materia: nome, oggi: oggiY });
-        }
-        function controllaDossier(regole) {
-            return Dossier.controllaPrivacy(regole.join('\n'), { email: Privacy.accLocale(), dispositivo: Privacy.idDispositivo(), nomiFile: fonti.nomiNoti() });
-        }
-        function disegnaDossier() {
-            dosBox.textContent = '';
-            const d = dossier();
-            if (!d) {
-                dosBox.appendChild(h('p.piccolo.tenue', null, 'Scegli prima la materia.'));
-                return;
-            }
-            const regole = Dossier.regole(d, escluse), problemi = controllaDossier(regole);
-            dosBox.appendChild(h('p.piccolo', null, h('b', null, '🗂️ Dossier — ' + d.materia + (d.step ? ' · step ' + d.step : ' · tutta la materia')), ' · ' + d.tentativi + ' risposte'));
-            if (d.insufficiente || !d.voci.length)
-                dosBox.appendChild(h('p.piccolo.tenue', null, 'Dati insufficienti: fai qualche quiz in app di questa materia e il dossier ti dirà dove insistere.'));
-            for (const v of d.voci) {
-                const testoV = h('span', null, h('b', null, v.titolo), h('br'), h('span.piccolo.tenue', null, v.motivo), v.regola ? h('span.piccolo', null, h('br'), '→ all\'AI: ' + v.regola) : h('span.piccolo.tenue', null, ' (solo per te, non va all\'AI)'));
-                if (!v.regola) {
-                    dosBox.appendChild(h('p.dossier-voce', null, testoV));
-                    continue;
-                }
-                const c = h('input', { type: 'checkbox', checked: escluse.includes(v.id) ? undefined : true, 'aria-label': 'Manda all\'AI: ' + v.titolo });
-                c.addEventListener('change', () => {
-                    escluse = c.checked ? escluse.filter(x => x !== v.id) : escluse.concat(v.id);
-                    escluseSalva(escluse);
-                    disegnaDossier();
-                    if (out.value)
-                        genera();
-                });
-                dosBox.appendChild(h('label.dossier-voce.riga-tra', null, testoV, c));
-            }
-            dosBox.appendChild(h('p.piccolo', { role: 'status' }, problemi.length ? '⛔ Controllo privacy: ' + problemi.join(' ') + ' Togli la voce per poter copiare.'
-                : '✅ Controllo privacy: nessun dato identificativo. All\'AI ' + (regole.length === 1 ? 'va 1 regola' : 'vanno ' + regole.length + ' regole') + '.'));
-        }
-        btnDos.addEventListener('click', () => {
-            const apri = dosBox.hidden;
-            dosBox.hidden = !apri;
-            btnDos.setAttribute('aria-expanded', String(apri));
-            if (apri)
-                disegnaDossier();
-        });
-        function genera() {
-            const { m, nome, codice } = materia();
-            if (!nome) {
-                avviso('Scegli o scrivi la materia.');
-                return;
-            }
-            if (!/^\d+(\.\d+)*$/.test(step.value.trim())) {
-                avviso('Scrivi lo step come numero, es. 3.3.');
-                step.focus();
-                return;
-            }
-            const arch = (m && m.archetipo) || Dominio.archetipoMateria(nome) || 'scienze_sperimentali';
-            const def = ARCHETIPI_DISCIPLINARI[arch];
-            const fv = fonti.valori();
-            const opz = {
-                materia: nome, codice, step: step.value.trim(), titolo: titolo.value.trim() || undefined, data: data.value || undefined,
-                archetipo: arch, etichettaArchetipo: def ? def.etichetta : arch, tono: Dominio.profilo().tonoSpiegazioneAI,
-                intensita: intens.value, perMessaggio: perMsg.value === '1' ? 1 : 2, gem: gem.c.checked,
-                libri: fv.libri, slide: fv.slide, guide: fv.guide, indici: fv.indici, quizEsistenti: fv.quiz, vietati: fv.vietati, idEsistenti: idGiaUsati(),
-                note: note.value.trim() || undefined,
-            };
-            const d = usaDos.c.checked ? dossier() : null;
-            opz.dossier = d ? Dossier.regole(d, escluse) : [];
-            problemiPrivacy = controllaDossier(opz.dossier);
-            out.value = MasterPrompt.costruisci(opz);
-            bloccaCopia();
-            if (!dosBox.hidden)
-                disegnaDossier();
-            if (problemiPrivacy.length)
-                avviso('⛔ Il dossier contiene dati identificativi: apri «Vedi dossier» e togli la voce.', 6000);
-            const nonMisurati = (opz.libri || []).filter(l => !l.lettura).length;
-            info.textContent = out.value.length.toLocaleString('it-IT') + ' caratteri' + (nonMisurati ? ' · ' + nonMisurati + ' libri non misurati: Gemini citerà capitolo e paragrafo.' : '') +
-                ' · Allega a Gemini il Drive (o i file elencati), incolla il prompt, poi controlla ogni risposta con «🩺 Diagnostica quiz».';
-        }
-        const btnCopia = h('button.chip', { type: 'button', onclick: () => { if (out.value && !problemiPrivacy.length)
-                copia(out.value, out); } }, '📋 Copia prompt');
-        const btnScarica = h('button.chip', { type: 'button', onclick: () => { if (out.value && !problemiPrivacy.length)
-                scarica('prompt-quiz-' + MasterPrompt.slug(materia().nome) + '-' + step.value.trim() + '.txt', out.value, 'text/plain'); } }, '💾 Scarica .txt');
-        function bloccaCopia() { btnCopia.disabled = btnScarica.disabled = problemiPrivacy.length > 0; }
-        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Prepara il prompt completo per far creare a Gemini le schede di quiz di uno step, nel formato che l\'app importa. Più dati trova l\'app, più il prompt è mirato.'), selMat, altra, h('div.chips', null, step, data), titolo, intens, perMsg, gem.el, h('p.piccolo.tenue', null, 'Hai un Gem con le regole vecchie? Copia queste istruzioni nuove nel Gem: l\'app ora chiede il formato quiz-v3 e fa da sola ID, posizioni e conteggi.'), usaDos.el, h('div.chips', null, btnDos), dosBox, note, fonti.el, h('button.btn', { type: 'button', onclick: genera }, '🧠 Genera il prompt'), out, info, h('div.chips', null, btnCopia, btnScarica, h('button.chip', { type: 'button', onclick: () => diagnostica() }, '🩺 Diagnostica quiz')));
-        foglio({ titolo: '🧠 Prompt quiz per Gemini', corpo });
-    }
-    return { diagnostica, prompt, raccoltaFonti, regoleDossier, idGiaUsati, copia, esclusi, salvaEsclusi, vietato };
+    return { raccoltaFonti, regoleDossier, idGiaUsati, copia, esclusi, salvaEsclusi, vietato };
 })();
 
 const PROFILO_STANDARD = { perScheda: 18, opzioni: 4, quoteLivello: [25, 35, 25, 15], rangeScheda: [[4, 5], [6, 7], [4, 5], [2, 3]], spiegazioneMin: 600, confutazioneMin: 30,

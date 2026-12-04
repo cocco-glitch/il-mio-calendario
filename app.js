@@ -3928,7 +3928,24 @@ function apriAppunto(a, extra = {}, alRiassunto = false) {
             for (const f of files)
                 await allegaFile(f);
         } });
-    async function allegaFile(f) {
+    async function daBiblioteca() {
+        if (!Stato.tutti('libro').some(l => !l.deleted && (l.pdf || []).some(x => x.id))) {
+            fileIns.click();
+            return;
+        }
+        try {
+            await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+            const r = await Biblioteca.perAppunti();
+            if (r === 'dev')
+                fileIns.click();
+            else if (r)
+                await allegaFile(r.f, r.da, r.max);
+        }
+        catch (e) {
+            avviso('Non riesco a prendere il libro: ' + (e && e.message || e), 8000);
+        }
+    }
+    async function allegaFile(f, da = 1, max = 20) {
         const nome = f.name.replace(/\.[^.]+$/, '');
         if (/\.(txt|md)$/i.test(f.name) || f.type.startsWith('text/')) {
             const t = await f.text();
@@ -3946,7 +3963,7 @@ function apriAppunto(a, extra = {}, alRiassunto = false) {
             return;
         try {
             avviso('📎 Preparo «' + nome + '»…', 20000);
-            const r = /\.pdf$/i.test(f.name) || f.type === 'application/pdf' ? await pdfInImmagini(f) : { pagine: [await fotoInImmagine(f)], testo: '' };
+            const r = /\.pdf$/i.test(f.name) || f.type === 'application/pdf' ? await pdfInImmagini(f, max, da) : { pagine: [await fotoInImmagine(f)], testo: '' };
             pagina.inserisci(r.pagine);
             if (r.testo.trim()) {
                 testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + '## Dal file: ' + nome + '\n' + r.testo.trim() + '\n';
@@ -3962,7 +3979,7 @@ function apriAppunto(a, extra = {}, alRiassunto = false) {
     const opzMano = { allaCarta: aggiungiCarta, extra: () => [
             h('span.mano-sep'),
             h('button', { title: 'Leggi la mia scrittura (AI)', 'aria-label': 'Leggi la mia scrittura con l\'AI', onclick: leggiOra }, '✨'),
-            h('button', { title: 'Inserisci PDF, slide, foto o testo', 'aria-label': 'Inserisci PDF, slide, foto o testo', onclick: () => fileIns.click() }, '📎'),
+            h('button', { title: 'Inserisci PDF, slide, foto o testo', 'aria-label': 'Inserisci PDF, slide, foto o testo', onclick: () => void daBiblioteca() }, '📎'),
             h('button', { title: 'Lezione audio', 'aria-label': 'Lezione audio', onclick: () => audioOra() }, '🎙'),
             pieno ? h('button' + (testoAperto ? '.attivo' : ''), { title: 'Testo e strumenti di scrittura', 'aria-label': 'Mostra il testo', onclick: () => apriTesto(!testoAperto) }, 'Aa') : null,
             h('button', { title: pieno ? 'Esci dal tutto schermo' : 'Tutto schermo', 'aria-label': pieno ? 'Esci dal tutto schermo' : 'Tutto schermo', onclick: () => { if (pieno)
@@ -4295,7 +4312,7 @@ const Assistente = (() => {
                 return null;
             }
             case 'quiz':
-                CreaQuiz.nuovo({ argomento: a.argomento, materia: a.materia, cosa: a.cosa, extra: a.parole });
+                CreaQuiz.perArgomento(a.argomento || '', a.materia);
                 return null;
             case 'carte':
                 UI.studioVista = 'carte';
@@ -4319,7 +4336,7 @@ const Assistente = (() => {
             case 'pacchetti':
                 UI.studioVista = 'schede';
                 vai('studio');
-                setTimeout(() => Array.from(document.querySelectorAll('button')).find(b => /Aggiorna pacchetti da Drive/.test(b.textContent || ''))?.click(), 300);
+                Studio.caricaDaDrive().then(n => avviso(n ? '☁︎ Trovati ' + n + ' pacchetti di studio.' : 'Pacchetti già aggiornati.'), () => avviso('Accedi a Google per leggere i pacchetti.'));
                 return null;
             case 'quiz_creati':
                 CreaQuiz.elenco();
@@ -6544,24 +6561,19 @@ const CreaQuiz = (() => {
         });
     }
     function dalPiano(p, v) {
-        const sessioni = sessioniDalPiano(p, v).filter(x => x.domande.length);
-        if (sessioni.length === 1) {
-            apriSessioneDalPiano(p, v, sessioni[0]);
-            return;
-        }
-        if (sessioni.length > 1) {
-            let f;
-            const corpo = h('div.modulo', null, h('p.piccolo.tenue', null, 'Scegli il microstep. La sessione usa solo domande già pronte e non cambia la copertura totale della banca.'), ...sessioni.map(x => h('button.btn.neutro', { type: 'button', 'aria-label': 'Avvia sessione ' + x.microstep + ' con ' + x.domande.length + ' di ' + x.richieste + ' domande pronte; banca ' + x.disponibili, onclick: () => { f.chiudi(); apriSessioneDalPiano(p, v, x); } }, x.microstep + ' · ' + x.domande.length + '/' + x.richieste + ' pronte · banca ' + x.disponibili)));
-            f = foglio({ titolo: 'Sessione quiz breve', corpo });
-            return;
-        }
-        const esistente = tutti().find(r => r.pianoId === p.id && r.voceId === v.k);
-        if (esistente)
-            apri(esistente);
-        else
-            nuovo({ pianoId: p.id, voceId: v.k, argomento: v.t, materia: nomeMateria(p.vincoliAI?.materiaCodice || materiaDi(v.k)) });
+        qp(() => QuizPiano.apri(p, v));
     }
-    return { sessioniDalPiano, dalPiano, nuovo, elenco, apri, tutti, controlla, crea, leggero };
+    const qp = (f) => conFontiStudio(() => caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(f, () => avviso('Quiz non disponibile: controlla la connessione.')));
+    function perLibro(l) { qp(() => QuizPiano.daLibro(l)); }
+    function perArgomento(t, materia) {
+        if (t) {
+            qp(() => QuizPiano.perArgomento(t, materia));
+            return;
+        }
+        void chiedi('Su che argomento?', [{ testo: 'Avanti', valore: '' }], 'Es. «Membrane cellulari» o il titolo di un capitolo.', '').then(x => { if (x && x.trim())
+            perArgomento(x.trim(), materia); });
+    }
+    return { sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, nuovo, avvia, elenco, apri, tutti, controlla, crea, leggero };
 })();
 
 const Domande = (() => {
@@ -7040,6 +7052,19 @@ const Dominio = (() => {
         const anteprima = h('div.tenue.piccolo');
         const aggiorna = () => { const c = estraiCapitoli(indice.value); anteprima.textContent = c.length ? c.length + ' argomenti trovati · circa ' + c.reduce((s, x) => s + x.ore, 0) + ' h di studio' : 'Nessun capitolo riconosciuto per ora.'; };
         indice.addEventListener('input', aggiorna);
+        const libri = Stato.tutti('libro').filter(l => !l.deleted && (l.indice || []).length).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        const dalLibro = (id) => {
+            const l = libri.find(x => x.id === id);
+            if (!l)
+                return;
+            indice.value = l.indice.map(x => x.capitolo + (/^\d+$/.test(String(x.pagina)) ? ' ..... ' + x.pagina : '')).join('\n');
+            if (!nome.value.trim())
+                nome.value = nomeMateria(l.materia) || l.nome;
+            aggiorna();
+        };
+        const libro = libri.length ? selettore([['', 'Nessuno']].concat(libri.map(l => [l.id, l.nome])), libri[0].id, function () { dalLibro(this.value); }) : null;
+        if (libro)
+            dalLibro(libro.value);
         const daPdf = h('button.btn.neutro', { onclick: async () => {
                 const fs = await scegliFile('application/pdf'), parti = [];
                 for (const f of fs)
@@ -7070,8 +7095,8 @@ const Dominio = (() => {
                     aggiorna();
                 }
             } }, '📷 Indice da foto (AI, anche più foto)');
-        foglio({ titolo: '🗓 Crea piano dal libro', etichettaSalva: 'Crea',
-            corpo: h('div.modulo', null, h('div.gruppo', null, riga('Materia', nome), riga('Tipo', arch), riga('Data esame', esame), riga('Ore al giorno', ore)), h('div.bottoni', null, daPdf, daFoto), indice, anteprima, h('div.tenue.piccolo', null, 'Gli argomenti vengono distribuiti fino al giorno prima dell\'esame (gli ultimi giorni restano per il ripasso), senza superare le ore al giorno né 4 argomenti al giorno.')),
+        foglio({ titolo: 'Crea piano dal libro', etichettaSalva: 'Crea',
+            corpo: h('div.modulo', null, h('div.gruppo', null, libro ? riga('Libro', libro) : null, riga('Materia', nome), riga('Tipo', arch), riga('Data esame', esame), riga('Ore al giorno', ore)), h('div.tenue.piccolo', null, libro ? 'Indice preso dal libro: correggilo qui sotto se serve.' : 'Nessun libro con l’indice letto: leggilo da PDF o foto, o incollalo.'), h('div.bottoni', null, daPdf, daFoto), indice, anteprima, h('div.tenue.piccolo', null, 'Gli argomenti vengono distribuiti fino al giorno prima dell\'esame (gli ultimi giorni restano per il ripasso), senza superare le ore al giorno né 4 argomenti al giorno.')),
             salva: () => {
                 try {
                     const r = creaPiano({ nome: nome.value, testo: indice.value, esame: esame.value, oreGiorno: parseFloat(ore.value) || 2, archetipo: eArchetipo(arch.value) ? arch.value : undefined });
@@ -10114,7 +10139,7 @@ const ImportaDrive = (() => {
     function gestisci() {
         migraVecchi();
         const cont = h('div');
-        foglio({ titolo: '🧭 Percorsi dei quiz importati', corpo: cont });
+        foglio({ titolo: 'Percorsi dei quiz importati', corpo: cont });
         listaInnesti(cont);
         if (!cont.firstChild)
             cont.appendChild(h('p.tenue', null, 'Nessun quiz importato da Drive. Usa «📥 Importa quiz da Drive».'));
@@ -10211,7 +10236,7 @@ const ImportaDrive = (() => {
         const scegli = h('input', { type: 'file', accept: '.json,.txt,application/json,text/plain', multiple: true, 'aria-label': 'File da importare', style: { display: 'none' },
             onchange: async () => { const fs = Array.from(scegli.files || []); scegli.value = ''; leggiTesti(await Promise.all(fs.map(async (x) => ({ testo: await x.text(), name: x.name, cartella: 'file' })))); } });
         return h('div.drv-manuale', null, h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } }, h('button.btn.neutro', { type: 'button', 'aria-label': 'Incolla testo', onclick: () => { zonaTesto.hidden = !zonaTesto.hidden; if (!zonaTesto.hidden)
-                area.focus(); } }, '📋 Incolla testo'), h('button.btn.neutro', { type: 'button', 'aria-label': 'Scegli file', onclick: () => scegli.click() }, '📁 Scegli file'), scegli), zonaTesto, stato, lista);
+                area.focus(); } }, 'Incolla testo'), h('button.btn.neutro', { type: 'button', 'aria-label': 'Scegli file', onclick: () => scegli.click() }, 'Scegli file'), scegli), zonaTesto, stato, lista);
     }
     function apri() {
         migraVecchi();
@@ -10219,7 +10244,7 @@ const ImportaDrive = (() => {
         const gia = h('div'), lista = h('div.lista-drv');
         const pronti = caricaStrumentiQuiz().catch((e) => { throw new Error('Strumenti quiz non disponibili: ' + e.message); });
         const corpo = h('div', null, stato, lista, gia);
-        const f = foglio({ titolo: '📥 Importa quiz', corpo });
+        const f = foglio({ titolo: 'Quiz già pronti su Drive', corpo });
         corpo.insertBefore(manuale(pronti, gia, f), stato);
         listaInnesti(gia);
         if (!Drive.pronto) {
@@ -11946,11 +11971,11 @@ function caricaPdfJs() {
         });
     return pdfjsPronto;
 }
-async function pdfInImmagini(f, max = 20) {
+async function pdfInImmagini(f, max = 20, da = 1) {
     const pagine = [], testi = [];
     const tot = await TestoPdf.con(f, async (doc) => {
-        const n = Math.min(doc.numPages, max);
-        for (let i = 1; i <= n; i++) {
+        const n = Math.min(doc.numPages, da + max - 1);
+        for (let i = Math.max(1, da); i <= n; i++) {
             const p = await doc.getPage(i), v0 = p.getViewport({ scale: 1 }), sc = 1000 / v0.width, v = p.getViewport({ scale: sc });
             const c = document.createElement('canvas');
             c.width = Math.round(v.width);
@@ -11971,7 +11996,7 @@ async function pdfInImmagini(f, max = 20) {
         }
         return doc.numPages;
     });
-    if (tot > max)
+    if (da === 1 && tot > max)
         avviso('Inserite le prime ' + max + ' pagine su ' + tot + ' (per non appesantire l\'appunto).', 6000);
     return { pagine, testo: testi.join('\n\n') };
 }
@@ -16919,56 +16944,17 @@ const PdfCache = (() => {
     return { prendi, presente, conserva };
 })();
 async function apriPdf(fileId, pagina, titolo) {
-    if (serveGoogle())
+    if (!fileId.startsWith('locale-') && serveGoogle())
         return;
-    const v = visore(titolo);
-    const stato = h('div.vuoto.centro', null, 'Apro il PDF…');
-    v.corpo.appendChild(stato);
+    const l = Stato.tutti('libro').find(x => !x.deleted && (x.pdf || []).some(q => q.id === fileId));
     try {
-        await caricaPdfJs();
-        const dati = await PdfCache.prendi(fileId, (f, t) => { stato.textContent = 'Scarico il PDF… ' + (t ? Math.round(f / t * 100) + '%' : Math.round(f / 1048576) + ' MB') + ' (solo la prima volta)'; });
-        stato.textContent = 'Apro il PDF…';
-        const doc = await TestoPdf.apri(dati);
-        let p = Math.min(Math.max(1, pagina), doc.numPages), zoom = 1, giro = 0;
-        const tela = h('canvas.pdf-tela'), num = h('span.pdf-num');
-        async function mostra() {
-            const mio = ++giro;
-            num.textContent = p + ' / ' + doc.numPages;
-            const pag = await doc.getPage(p);
-            if (mio !== giro)
-                return;
-            const larg = v.corpo.clientWidth - 8, base = pag.getViewport({ scale: 1 });
-            const dpr = Math.min(window.devicePixelRatio || 1, 2), scala = (larg / base.width) * zoom;
-            const vp = pag.getViewport({ scale: scala * dpr });
-            tela.width = vp.width;
-            tela.height = vp.height;
-            tela.style.width = vp.width / dpr + 'px';
-            await pag.render({ canvasContext: tela.getContext('2d'), viewport: vp }).promise;
-        }
-        svuota(v.corpo);
-        v.corpo.classList.add('pdf');
-        v.corpo.appendChild(tela);
-        aggiungi(v.barra, [
-            h('button.btn-ico', { 'aria-label': 'Pagina precedente', onclick: () => { if (p > 1) {
-                    p--;
-                    v.corpo.scrollTop = 0;
-                    mostra();
-                } } }, icona('sx')), num,
-            h('button.btn-ico', { 'aria-label': 'Pagina successiva', onclick: () => { if (p < doc.numPages) {
-                    p++;
-                    v.corpo.scrollTop = 0;
-                    mostra();
-                } } }, icona('dx')),
-            h('button.btn-ico', { 'aria-label': 'Ingrandisci', onclick: () => { zoom = zoom >= 2.5 ? 1 : zoom + 0.5; mostra(); } }, icona('cerca')),
-        ]);
-        await mostra();
+        if (l)
+            await caricaFontiStudio();
+        await caricaChunk('lettore.js', () => typeof Lettore !== 'undefined');
+        await Lettore.apri(l || null, l && l.pdf.find(q => q.id === fileId) || { nome: titolo, id: fileId }, pagina);
     }
     catch (e) {
-        stato.textContent = 'Non riesco ad aprire il PDF: ' + String(e.message || e);
-        if (!stato.isConnected) {
-            svuota(v.corpo);
-            v.corpo.appendChild(stato);
-        }
+        avviso('Lettore non disponibile: ' + String(e.message || e));
     }
 }
 function apriScheda(pk, m, micro, s, ripasso = false) {
@@ -17100,8 +17086,8 @@ function vistaStudio() {
     const gruppi = [['Ripassa', ['carte'], ['Flashcard']], ['Piano', ['piano'], ['Piano']], ['Corsi', ['schede', 'syllabus', 'tabelle', 'esami'], ['Schede', 'Syllabus', 'Tabelle', 'Esami']], ['Progressi', ['statistiche', 'errori'], ['Statistiche', 'Errori']]];
     const vai = (v) => { UI.studioVista = v; UI.pianoScorso = false; disegna(); };
     const gr = gruppi.find(([, vv]) => vv.includes(UI.studioVista)) || gruppi[2];
-    const seg = h('div', null, h('div.segmenti.scorre', { role: 'tablist', 'aria-label': 'Sezioni di Studio' }, gruppi.map(g => h('button' + (g === gr ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(g === gr), onclick: () => vai(g[1][0]) }, g[0])), h('button.cq-studio.crea-btn', { onclick: () => apriCrea(), title: 'Crea quiz, flashcard o appunti da un piano, un libro o un argomento' }, icona('piu', 16), 'Crea'), tendina('⋯', () => [{ testo: '✨ Quiz creati in app', azione: () => CreaQuiz.elenco() }, { testo: '📥 Importa quiz da Drive', azione: () => ImportaDrive.apri() },
-        { testo: '🧭 Sposta quiz importati', azione: () => ImportaDrive.gestisci() }, { testo: '🛠 Strumenti avanzati', azione: () => conCrea(() => Crea.avanzati()) }], 'Altre azioni dei quiz')), gr[1].length > 1 ? h('div.chips.sotto-viste', { role: 'tablist', 'aria-label': 'Viste di ' + gr[0] }, gr[1].map((v, k) => h('button.chip' + (UI.studioVista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.studioVista === v), onclick: () => vai(v) }, gr[2][k]))) : null);
+    const seg = h('div', null, h('div.segmenti.scorre', { role: 'tablist', 'aria-label': 'Sezioni di Studio' }, gruppi.map(g => h('button' + (g === gr ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(g === gr), onclick: () => vai(g[1][0]) }, g[0])), h('div.seg-azioni', null, h('button.cq-studio.crea-btn', { onclick: () => apriCrea(), 'aria-label': 'Crea', title: 'Crea quiz, flashcard o appunti da un piano, un libro o un argomento' }, icona('piu', 16), h('span.seg-testo', null, 'Crea')), tendina('⋯', () => [{ testo: 'I miei quiz', azione: () => CreaQuiz.elenco() },
+        { testo: '🧭 Sposta quiz importati', azione: () => ImportaDrive.gestisci() }, { testo: '🛠 Strumenti avanzati', azione: () => conCrea(() => Crea.avanzati()) }], 'Altre azioni dei quiz'))), gr[1].length > 1 ? h('div.chips.sotto-viste', { role: 'tablist', 'aria-label': 'Viste di ' + gr[0] }, gr[1].map((v, k) => h('button.chip' + (UI.studioVista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.studioVista === v), onclick: () => vai(v) }, gr[2][k]))) : null);
     if (UI.studioVista === 'carte')
         return h('div.pagina', null, seg, vistaCarte());
     if (UI.studioVista === 'tabelle')
@@ -17138,31 +17124,13 @@ function vistaStudio() {
             const n = Studio.numeri(Studio.schedeDi(s));
             return h('button.voce-lista.sotto', { onclick: () => { UI.studioSub = s.k; disegna(); } }, h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, s.n + ' · ' + s.titolo, chipRicordo(s.k)), h('span.voce-sotto', null, n.Pf + '/' + n.P + ' prioritarie · ' + n.Rf + '/' + n.R + ' raffinamento · pag. ' + n.pagP.size + ' / ' + n.pagR.size + ' / ' + n.pagT.size), h('span.voce-sotto', null, s.posizione), barra(n.Pf, n.P, coloreMateria(m.m))), icona('dx', 18));
         }), h('div.totale-riga', null, 'Totale ' + m.nome + ': ' + N.P + ' prioritarie · ' + N.R + ' raffinamento · pag. ' + N.pagP.size + ' / ' + N.pagR.size + ' / ' + N.pagT.size));
-    }), h('div.tenue.piccolo', null, 'pag. = prioritarie / raffinamento / totali (unione, non somma). Aggiornato: ' + (/^\d{4}-/.test(pk.aggiornato) ? dataBreve(daYmd(pk.aggiornato)) : pk.aggiornato) + '.'), bottoneDrive());
+    }), h('div.tenue.piccolo', null, 'pag. = prioritarie / raffinamento / totali (unione, non somma). Aggiornato: ' + (/^\d{4}-/.test(pk.aggiornato) ? dataBreve(daYmd(pk.aggiornato)) : pk.aggiornato) + '.'), null);
 }
 function numero(v, eti) { return h('div.numero', null, h('strong', null, v), h('span', null, eti)); }
 function primiPassi() {
     const passo = (n, titolo, testo, azione) => h('li.primo-passo', null, h('strong', null, n + ' ' + titolo), h('div.tenue.piccolo', null, testo), azione);
-    return h('section.scheda.primi-passi', { 'aria-label': 'Primi passi nello Studio' }, h('h2', null, '👋 Primi passi'), h('ol', null, passo('1.', 'Crea un corso', 'Qualsiasi materia o esame: capitoli, schede e domande stanno nel corso.', h('button.btn', { onclick: () => editorCorso() }, '+ Nuovo corso di studio')), passo('2.', 'Crea un piano', 'Dalla data d’esame, dall’indice del libro o dalle tue schede: la materia si crea anche lì.', h('button.btn.neutro', { onclick: () => scegliPiano() }, '＋ Crea piano')), passo('3.', 'Studia con quiz e schede', 'Ogni giorno Oggi ti propone le schede del piano e i ripassi in scadenza.', null)), Drive.collegato ? bottoneDrive()
+    return h('section.scheda.primi-passi', { 'aria-label': 'Primi passi nello Studio' }, h('h2', null, '👋 Primi passi'), h('ol', null, passo('1.', 'Crea un corso', 'Qualsiasi materia o esame: capitoli, schede e domande stanno nel corso.', h('button.btn', { onclick: () => editorCorso() }, '+ Nuovo corso di studio')), passo('2.', 'Crea un piano', 'Dalla data d’esame, dall’indice del libro o dalle tue schede: la materia si crea anche lì.', h('button.btn.neutro', { onclick: () => scegliPiano() }, '＋ Crea piano')), passo('3.', 'Studia con quiz e schede', 'Ogni giorno Oggi ti propone le schede del piano e i ripassi in scadenza.', null)), Drive.collegato ? null
         : h('div', null, h('div.tenue.piccolo', null, '🔒 Senza accesso i dati restano solo su questo dispositivo. Collega Drive per il backup.'), h('div.bottoni', null, h('button.btn.neutro', { onclick: () => Drive.login() }, 'Collega Google Drive'))));
-}
-function bottoneDrive() {
-    return h('button.btn.neutro', { onclick: async () => {
-            if (serveGoogle())
-                return;
-            const stato = h('div.tenue.piccolo', null, 'Collego il Drive…'), fs = foglio({ titolo: '☁︎ Pacchetti dal Drive', etichettaSalva: 'Fatto', salva: () => { disegna(); }, corpo: h('div.modulo', null, stato) });
-            try {
-                const n = await Studio.caricaDaDrive(t => { stato.textContent = t; });
-                const tr = Studio.trovati();
-                svuota(stato);
-                stato.append(h('div', null, n ? '✓ Aggiornati ' + n + ' pacchetti.' : (tr.length ? '✓ Pacchetti già aggiornati.' : 'Nessun pacchetto trovato nel tuo Drive.')), ...tr.map(x => h('div.piccolo', null, (x.tipo === 'piano' ? '📅 ' : '📘 ') + x.titolo + ' — ' + x.nome + (x.cartella ? ' (in «' + x.cartella + '»)' : ''))), ...(tr.length ? [] : [h('div.piccolo', null, 'Suggerimento: carica i file .json in una cartella qualsiasi del Drive; l\'app li riconosce dal contenuto, non dal nome.')]));
-                disegna();
-            }
-            catch (e) {
-                stato.textContent = String(e.message || e) === 'NOLOGIN' ? 'Accedi a Google (Altro → Drive) e riprova.' : String(e.message || e);
-            }
-            void fs;
-        } }, 'Aggiorna pacchetti da Drive');
 }
 function vistaSottostep(pk, mat, sub) {
     const sch = Studio.schedeDi(sub), n = Studio.numeri(sch), col = coloreMateria(mat.m);

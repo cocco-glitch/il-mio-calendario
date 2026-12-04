@@ -1089,11 +1089,6 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 @media (max-width: 767px) { .fonti-lettura { grid-template-columns: minmax(0, 1fr); } }
 /* v0.73: scheda Biblioteca (barra viste, ricerca, righe per libro, dettaglio) */
 .pagina.bib { max-width: 1400px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; }
-.bib-lati { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-.bib-voce { flex: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--linea); border-radius: var(--r-pillola); background: var(--sup); color: var(--testo); font: inherit; font-size: var(--fs-s); cursor: pointer; }
-.bib-voce.attivo { background: var(--accento); border-color: var(--accento); color: var(--su-accento); }
-.bib-n { font-size: var(--fs-xs); opacity: .75; }
-.bib-gruppo { display: none; font-size: var(--fs-xs); color: var(--tenue); font-weight: 600; padding: 10px 12px 2px; }
 .bib-colonna { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .bib-barra { display: flex; gap: 8px; }
 .bib-cerca { flex: 1; min-width: 0; min-height: 44px; }
@@ -1125,15 +1120,9 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 .bib-indice li span + span { margin-left: 8px; }
 .pagina.bib.con-dettaglio > .bib-colonna { display: none; }
 @media (min-width: 900px) {
-  .pagina.bib { grid-template-columns: 210px minmax(0, 1fr); align-items: start; }
-  .bib-lati { flex-direction: column; overflow: visible; position: sticky; top: 8px; }
-  .bib-voce { border-radius: var(--r-m); border-color: transparent; background: none; justify-content: space-between; }
-  .bib-voce.attivo { background: var(--sup2); color: var(--accento-testo); border-color: transparent; font-weight: 600; }
-  .bib-gruppo { display: block; }
   .bib-sel { bottom: 12px; }
 }
 @media (min-width: 1250px) {
-  .pagina.bib.con-dettaglio { grid-template-columns: 210px minmax(0, 1fr) minmax(0, 1.1fr); }
   .pagina.bib.con-dettaglio > .bib-colonna { display: flex; }
   .bib-dettaglio { position: sticky; top: 8px; padding: 14px; background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-l); }
   .bib-dettaglio .bib-indietro { display: none; }
@@ -1246,3 +1235,14 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 .cl-pilota .cl-piu { background: var(--sup2); color: var(--tenue); border-left-color: transparent; text-align: center; font-weight: 700; }
 /* D5.8 (03/12) U3: cursori e titoli piegabili toccabili (almeno 24 px) */
 summary, input[type=range] { min-height: 24px; }
+/* 03/12 tappa 2: lettore della Biblioteca */
+.visore-corpo.lettore { display: flex; padding: 0; overflow: hidden; }
+.lettore-area { flex: 1; min-width: 0; overflow: auto; padding: 4px; text-align: center; }
+.lettore-lato { width: min(320px, 85vw); flex-shrink: 0; overflow: auto; background: var(--bg); text-align: left; padding: 8px 12px; border-right: 1px solid var(--linea); }
+.lettore-lato-testa { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.lettore-voci { padding-left: 18px; margin: 6px 0; } .lettore-voci li { margin: 4px 0; } .lettore-voci .btn-testo { text-align: left; white-space: normal; }
+.lettore-testo { white-space: pre-wrap; font-size: 14px; }
+.bib-leggi { margin-left: auto; flex-shrink: 0; }
+@media (max-width: 600px) { .lettore-lato { position: absolute; inset: 0 auto 0 0; z-index: 2; box-shadow: var(--elev-2); } .visore-corpo.lettore { position: relative; } }
+.seg-azioni { display: flex; flex: none; align-items: center; margin-left: auto; }
+@media (max-width: 400px) { .segmenti.scorre button { padding: 7px 9px; } .seg-azioni .seg-testo { display: none; } .seg-azioni .cq-studio .ico { margin-right: 0; } .segmenti .seg-azioni .tendina-btn { padding: 0 8px; } }

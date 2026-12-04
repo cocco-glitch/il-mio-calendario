@@ -45,7 +45,8 @@ const OggiPilota = (() => {
             return;
         const riga = h('div.st-riga');
         seg.before(riga);
-        riga.append(seg, ...Array.from(seg.querySelectorAll(':scope > .tendina-btn')));
+        riga.append(seg, ...Array.from(seg.querySelectorAll(':scope > .tendina-btn, .seg-azioni > .tendina-btn')));
+        seg.querySelector('.seg-azioni')?.remove();
         seg.classList.remove('scorre');
         piu.replaceWith(crea);
     }

@@ -1,0 +1,134 @@
+"use strict";
+const Lettore = (() => {
+    const CHIAVE = 'lettore-pagina';
+    const segni = () => { try {
+        return JSON.parse(localStorage.getItem(CHIAVE) || '{}');
+    }
+    catch (_) {
+        return {};
+    } };
+    const segna = (k, p) => { const s = segni(); s[k] = p; try {
+        localStorage.setItem(CHIAVE, JSON.stringify(s));
+    }
+    catch (_) { } };
+    const ultima = (id) => segni()[id] || 1;
+    async function apri(l, pdf, pagina) {
+        const id = pdf.id || pdf.nome, v = visore(pdf.nome.replace(/\.pdf$/i, ''));
+        const stato = h('div.vuoto.centro', null, 'Apro il PDF…');
+        v.corpo.appendChild(stato);
+        try {
+            await caricaPdfJs();
+            const dati = await PdfCache.prendi(id, (f, t) => { stato.textContent = 'Scarico il PDF… ' + (t ? Math.round(f / t * 100) + '%' : Math.round(f / 1048576) + ' MB') + ' (solo la prima volta)'; }, id.startsWith('locale-') ? pdf.versione || id.slice(7) : undefined);
+            const doc = await TestoPdf.apri(dati);
+            const N = doc.numPages, testi = new Map();
+            let p = Math.min(Math.max(1, pagina || ultima(id)), N), zoom = 1, giro = 0;
+            const tela = h('canvas.pdf-tela'), num = h('span.pdf-num', { 'aria-live': 'polite' });
+            const lato = h('aside.lettore-lato', { hidden: true, 'aria-label': 'Indice e ricerca' });
+            const area = h('div.lettore-area', null, tela);
+            const offset = pdf.segmentoDa ? pdf.segmentoDa - 1 : 0;
+            const stampata = (n) => { const s = l && l.mappa ? MappaPagine.aStampata(l.mappa, n + offset) : null; return s != null && String(s) !== String(n) ? ' · p. ' + s : ''; };
+            async function mostra() {
+                const mio = ++giro;
+                num.textContent = p + ' / ' + N + stampata(p);
+                segna(id, p);
+                const pag = await doc.getPage(p);
+                if (mio !== giro)
+                    return;
+                const larg = area.clientWidth - 8, base = pag.getViewport({ scale: 1 });
+                const dpr = Math.min(window.devicePixelRatio || 1, 2), vp = pag.getViewport({ scale: (larg / base.width) * zoom * dpr });
+                tela.width = vp.width;
+                tela.height = vp.height;
+                tela.style.width = vp.width / dpr + 'px';
+                await pag.render({ canvasContext: tela.getContext('2d'), viewport: vp }).promise;
+            }
+            const vai = (n) => { if (n >= 1 && n <= N) {
+                p = n;
+                area.scrollTop = 0;
+                void mostra();
+            } };
+            const salta = (n) => { if (innerWidth <= 600)
+                lato.hidden = true; vai(n); };
+            const testo = async (n) => { if (!testi.has(n))
+                testi.set(n, await TestoPdf.pagina(doc, n, 'eol')); return testi.get(n); };
+            const pannello = (titolo, ...corpo) => { svuota(lato); lato.hidden = false; aggiungi(lato, [h('div.lettore-lato-testa', null, h('b', null, titolo), h('button.btn-ico', { type: 'button', 'aria-label': 'Chiudi il pannello', onclick: () => { lato.hidden = true; void mostra(); } }, '✕')), ...corpo]); void mostra(); };
+            function indice() {
+                const voci = (l && l.indice || []).map(x => ({ x, n: l.mappa ? MappaPagine.aPdf(l.mappa, x.pagina) : null })).map(o => ({ ...o, n: o.n != null ? o.n - offset : null }));
+                pannello('Indice', voci.length ? h('ol.lettore-voci', null, voci.map(o => h('li', null, h('button.btn-testo', { type: 'button', disabled: o.n == null || o.n < 1 || o.n > N, onclick: () => salta(o.n) }, o.x.capitolo, h('span.tenue', null, ' p. ' + o.x.pagina)))))
+                    : h('p.tenue.piccolo', null, 'Indice non ancora letto: si legge quando il libro serve a un piano.'));
+            }
+            function cerca() {
+                const q = h('input', { type: 'search', placeholder: 'Parola da cercare', 'aria-label': 'Cerca nel PDF' }), ris = h('ol.lettore-voci');
+                const via = async () => {
+                    const w = norm(q.value.trim());
+                    svuota(ris);
+                    if (w.length < 2)
+                        return;
+                    const att = h('li.tenue', null, 'Cerco…');
+                    ris.appendChild(att);
+                    let trovate = 0;
+                    for (let n = 1; n <= N && trovate < 50; n++) {
+                        const t = await testo(n), i = norm(t).indexOf(w);
+                        if (!q.isConnected || norm(q.value.trim()) !== w)
+                            return;
+                        if (i >= 0) {
+                            trovate++;
+                            ris.insertBefore(h('li', null, h('button.btn-testo', { type: 'button', onclick: () => salta(n) }, 'Pagina ' + n, h('span.tenue', null, ' …' + t.slice(Math.max(0, i - 30), i + 40).replace(/\s+/g, ' ') + '…'))), att);
+                        }
+                    }
+                    att.textContent = trovate ? '' : 'Nessuna pagina con «' + q.value.trim() + '». Se il PDF è scansionato, prova «Leggi con l’OCR».';
+                };
+                q.onkeydown = e => { if (e.key === 'Enter')
+                    void via(); };
+                pannello('Cerca', h('div.riga', null, q, h('button.btn.neutro', { type: 'button', onclick: () => void via() }, 'Cerca')), ris);
+                q.focus();
+            }
+            async function ocr() {
+                pannello('Testo della pagina ' + p, h('p.tenue.piccolo', null, 'Leggo la pagina con l’OCR… (la prima volta scarica il motore, ≈ 9 MB)'));
+                try {
+                    await caricaChunk('ocr-pdf.js', () => typeof OcrPdf !== 'undefined');
+                    const t = await OcrPdf.pagina(doc, p);
+                    testi.set(p, t);
+                    pannello('Testo della pagina ' + p, h('pre.lettore-testo', null, t.trim() || 'Nessun testo riconosciuto.'));
+                }
+                catch (e) {
+                    pannello('Testo della pagina ' + p, h('p', null, '⚠️ OCR non riuscito: ' + String(e.message || e)));
+                }
+            }
+            const intero = () => { const el = v.corpo.closest('.visore'); if (document.fullscreenElement)
+                void document.exitFullscreen();
+            else if (el.requestFullscreen)
+                void el.requestFullscreen().catch(() => avviso('Schermo intero non disponibile qui.')); };
+            svuota(v.corpo);
+            v.corpo.classList.add('pdf', 'lettore');
+            aggiungi(v.corpo, [lato, area]);
+            aggiungi(v.barra, [
+                h('button.btn-ico', { type: 'button', 'aria-label': 'Pagina precedente', onclick: () => vai(p - 1) }, icona('sx')), num,
+                h('button.btn-ico', { type: 'button', 'aria-label': 'Pagina successiva', onclick: () => vai(p + 1) }, icona('dx')),
+                tendina('⋯', () => [
+                    { testo: 'Indice', azione: indice }, { testo: 'Cerca nel PDF', azione: cerca },
+                    { testo: 'Vai a pagina…', azione: async () => { const n = parseInt(await chiedi('Vai a pagina', [{ testo: 'Vai', valore: '' }], 'Pagina da 1 a ' + N, String(p)) || '', 10); if (n)
+                            vai(n); } },
+                    { testo: zoom > 1 ? 'Torna alla larghezza' : 'Ingrandisci', azione: () => { zoom = zoom > 1 ? 1 : 2; void mostra(); } },
+                    { testo: document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero', azione: intero },
+                    { testo: 'Leggi con l’OCR', azione: () => void ocr() },
+                ], 'Azioni del lettore'),
+            ]);
+            document.addEventListener('keydown', function tasti(e) { if (!area.isConnected) {
+                document.removeEventListener('keydown', tasti);
+                return;
+            } if (e.target.tagName === 'INPUT')
+                return; if (e.key === 'ArrowRight' || e.key === 'PageDown')
+                vai(p + 1); if (e.key === 'ArrowLeft' || e.key === 'PageUp')
+                vai(p - 1); });
+            await mostra();
+            if (p > 1 && !pagina)
+                avviso('Riprendi da pagina ' + p + '.', 4000, undefined, [{ testo: 'Dall’inizio', fn: () => vai(1) }]);
+        }
+        catch (e) {
+            svuota(v.corpo);
+            v.corpo.appendChild(stato);
+            stato.textContent = 'Non riesco ad aprire il PDF: ' + String(e.message || e);
+        }
+    }
+    return { apri, ultima };
+})();
