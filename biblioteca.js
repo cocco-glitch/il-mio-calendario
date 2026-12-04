@@ -68,6 +68,29 @@ const Biblioteca = (() => {
         });
         return { fileId: id, nome, pagine, numPagine, coda, codaDa, ocr };
     }
+    async function estraiIndice(l) {
+        const voci = (t) => Pianificatore.righeIndice(t, false, true).filter(v => v.pagina != null);
+        for (const p of l.pdf || []) {
+            if (!p.id)
+                continue;
+            const f = await leggiFonte(p.id);
+            if (!f)
+                continue;
+            const visti = new Set(), out = [];
+            for (const v of voci(f.pagine.concat(f.coda || []).filter(t => voci(t).length >= 3).join('\n'))) {
+                const capitolo = (v.num + ' ' + v.titolo).trim(), k = capitolo + '|' + v.pagina;
+                if (!visti.has(k)) {
+                    visti.add(k);
+                    out.push({ capitolo, pagina: v.pagina });
+                }
+            }
+            if (out.length >= 3) {
+                await Stato.salva({ ...(Stato.prendi(l.id) || l), indice: out });
+                return out;
+            }
+        }
+        return [];
+    }
     async function apri(campo, materia = '') {
         await caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined');
         BibliotecaUI.apri(campo, materia);
@@ -97,5 +120,5 @@ const Biblioteca = (() => {
         const { blob } = await file(c.x.id);
         return { f: new File([blob], c.l.nome + ' p. ' + da + (a > da ? '-' + a : '') + '.pdf', { type: 'application/pdf' }), da, max: Math.min(20, a - da + 1) };
     }
-    return { idLibro, elenco, unisci, libri, pdfDi, file, leggiFonte, apri, pagina, perAppunti };
+    return { idLibro, elenco, unisci, libri, pdfDi, file, leggiFonte, estraiIndice, apri, pagina, perAppunti };
 })();
