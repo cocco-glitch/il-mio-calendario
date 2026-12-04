@@ -69,27 +69,94 @@ const Biblioteca = (() => {
         return { fileId: id, nome, pagine, numPagine, coda, codaDa, ocr };
     }
     async function estraiIndice(l) {
-        const voci = (t) => Pianificatore.righeIndice(t, false, true).filter(v => v.pagina != null);
         for (const p of l.pdf || []) {
             if (!p.id)
                 continue;
             const f = await leggiFonte(p.id);
             if (!f)
                 continue;
-            const visti = new Set(), out = [];
-            for (const v of voci(f.pagine.concat(f.coda || []).filter(t => voci(t).length >= 3).join('\n'))) {
-                const capitolo = (v.num + ' ' + v.titolo).trim(), k = capitolo + '|' + v.pagina;
-                if (!visti.has(k)) {
-                    visti.add(k);
-                    out.push({ capitolo, pagina: v.pagina });
-                }
-            }
+            const out = scegliIndice([f.pagine, f.coda || []]);
             if (out.length >= 3) {
                 await Stato.salva({ ...(Stato.prendi(l.id) || l), indice: out });
                 return out;
             }
         }
         return [];
+    }
+    const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const arabo = (n) => /^\d+(\.\d+)*$/.test(n);
+    const sale = (v) => v.length < 2 ? 1 : v.slice(1).filter((x, i) => x.pagina >= v[i].pagina).length / (v.length - 1);
+    function confronta(a, b) {
+        const x = a.split('.').map(Number), y = b.split('.').map(Number);
+        for (let i = 0; i < Math.max(x.length, y.length); i++) {
+            if (x[i] == null)
+                return -1;
+            if (y[i] == null)
+                return 1;
+            if (x[i] !== y[i])
+                return x[i] - y[i];
+        }
+        return 0;
+    }
+    function righeDi(pagine) {
+        const out = [];
+        for (const t of pagine) {
+            const v = Pianificatore.righeIndice(t, false, true).filter(x => x.pagina != null);
+            if (v.length < 3)
+                continue;
+            const righe = t.split(/\r?\n/).map(r => r.replace(/\s+/g, ' ').trim());
+            const pag = v.map(x => ({ ...x, pagina: x.pagina, numerata: righe.some(r => { const i = r.indexOf(x.titolo.slice(0, 8)); return i > 0 && new RegExp('(^|\\s)' + esc(x.num) + '[.)]?\\s*[-–—:]?\\s*$', 'i').test(r.slice(0, i)); }) }));
+            if (!pag.some(x => x.numerata) && sale(pag) < 0.75)
+                continue;
+            out.push(...pag);
+        }
+        return out;
+    }
+    function scegliIndice(gruppi) {
+        const punti = (r) => r.filter(x => x.numerata).length * 10 + sale(r);
+        let v = gruppi.map(righeDi).filter(r => r.length >= 3).sort((a, b) => punti(b) - punti(a))[0] || [];
+        const num = v.filter(x => x.numerata);
+        if (num.length >= 3 && num.length * 2 >= v.length)
+            v = num;
+        const visti = new Set();
+        v = v.filter(x => { const k = num.length >= 3 ? x.num : x.num + '|' + x.titolo + '|' + x.pagina; if (visti.has(k))
+            return false; visti.add(k); return true; });
+        if (num.length >= 3 && v.every(x => arabo(x.num)))
+            v = v.map((x, i) => ({ x, i })).sort((a, b) => confronta(a.x.num, b.x.num) || a.i - b.i).map(o => o.x);
+        return v.map(x => ({ capitolo: (x.num + ' ' + x.titolo).trim(), pagina: x.pagina }));
+    }
+    function controllaIndice(indice) {
+        const pag = indice.map(v => parseInt(String(v.pagina), 10)), n = pag.length, lun = Array(n).fill(1), da = Array(n).fill(-1);
+        let fine = -1;
+        for (let i = 0; i < n; i++) {
+            if (isNaN(pag[i]))
+                continue;
+            for (let j = 0; j < i; j++)
+                if (!isNaN(pag[j]) && pag[j] <= pag[i] && lun[j] + 1 > lun[i]) {
+                    lun[i] = lun[j] + 1;
+                    da[i] = j;
+                }
+            if (fine < 0 || lun[i] > lun[fine])
+                fine = i;
+        }
+        const buone = new Set();
+        for (let i = fine; i >= 0; i = da[i])
+            buone.add(i);
+        const dubbie = new Set();
+        pag.forEach((p, i) => { if (!isNaN(p) && !buone.has(i))
+            dubbie.add(i); });
+        const ultimo = {}, mancanti = [];
+        for (const v of indice) {
+            const m = /^\s*(\d+(?:\.\d+)*)\s/.exec(v.capitolo);
+            if (!m)
+                continue;
+            const parti = m[1].split('.'), padre = parti.slice(0, -1).join('.'), k = +parti[parti.length - 1], prima = ultimo[padre];
+            if (prima != null)
+                for (let x = prima + 1; x < k && mancanti.length < 12; x++)
+                    mancanti.push((padre ? padre + '.' : '') + x);
+            ultimo[padre] = Math.max(prima ?? 0, k);
+        }
+        return { dubbie, mancanti };
     }
     async function apri(campo, materia = '') {
         await caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined');
@@ -120,5 +187,5 @@ const Biblioteca = (() => {
         const { blob } = await file(c.x.id);
         return { f: new File([blob], c.l.nome + ' p. ' + da + (a > da ? '-' + a : '') + '.pdf', { type: 'application/pdf' }), da, max: Math.min(20, a - da + 1) };
     }
-    return { idLibro, elenco, unisci, libri, pdfDi, file, leggiFonte, estraiIndice, apri, pagina, perAppunti };
+    return { idLibro, elenco, unisci, libri, pdfDi, file, leggiFonte, estraiIndice, controllaIndice, apri, pagina, perAppunti };
 })();
