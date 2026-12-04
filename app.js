@@ -7035,80 +7035,6 @@ const Dominio = (() => {
             Stato.salva({ id: 'esame-' + uid().slice(0, 8), type: 'esame', updatedAt: 0, nome: 'Esame di ' + nome, data: o.esame });
         return { pk, capitoli: d.capitoli, avvisi: d.avvisi };
     }
-    async function testoDaPdf(f) {
-        const righe = [];
-        await TestoPdf.con(f, async (doc) => {
-            for (let p = 1; p <= Math.min(doc.numPages, 12); p++)
-                righe.push(...TestoPdf.righe(await TestoPdf.elementi(doc, p)));
-        });
-        return righe.join('\n');
-    }
-    const leggiImmagine = (f) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ko(new Error('immagine illeggibile')); r.readAsDataURL(f); });
-    function wizardPiano(nomeIniziale = '') {
-        const nome = h('input', { type: 'text', placeholder: 'Es. Storia contemporanea, Diritto privato…', value: nomeIniziale });
-        const arch = selettore([['', '✨ Deduci dal nome']].concat(Object.values(ARCHETIPI_DISCIPLINARI).map(a => [a.id, ICONE_ARCHETIPO[a.id] + ' ' + a.etichetta])), '');
-        const esame = h('input', { type: 'date', value: ymd(piuGiorni(new Date(), 30)) });
-        const ore = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: '2', inputMode: 'decimal' });
-        const indice = h('textarea', { rows: 8, placeholder: 'Incolla l\'indice del libro, una riga per capitolo:\n1 Introduzione ..... 1\n2 La cellula ..... 15\n2.1 Membrane ..... 18' });
-        const anteprima = h('div.tenue.piccolo');
-        const aggiorna = () => { const c = estraiCapitoli(indice.value); anteprima.textContent = c.length ? c.length + ' argomenti trovati · circa ' + c.reduce((s, x) => s + x.ore, 0) + ' h di studio' : 'Nessun capitolo riconosciuto per ora.'; };
-        indice.addEventListener('input', aggiorna);
-        const libri = Stato.tutti('libro').filter(l => !l.deleted && (l.indice || []).length).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-        const dalLibro = (id) => {
-            const l = libri.find(x => x.id === id);
-            if (!l)
-                return;
-            indice.value = l.indice.map(x => x.capitolo + (/^\d+$/.test(String(x.pagina)) ? ' ..... ' + x.pagina : '')).join('\n');
-            if (!nome.value.trim())
-                nome.value = nomeMateria(l.materia) || l.nome;
-            aggiorna();
-        };
-        const libro = libri.length ? selettore([['', 'Nessuno']].concat(libri.map(l => [l.id, l.nome])), libri[0].id, function () { dalLibro(this.value); }) : null;
-        if (libro)
-            dalLibro(libro.value);
-        const daPdf = h('button.btn.neutro', { onclick: async () => {
-                const fs = await scegliFile('application/pdf'), parti = [];
-                for (const f of fs)
-                    try {
-                        parti.push(await testoDaPdf(f));
-                    }
-                    catch (e) {
-                        avviso('PDF «' + f.name + '»: ' + (e.message || e), 6000);
-                    }
-                if (parti.length) {
-                    indice.value = parti.join('\n');
-                    aggiorna();
-                }
-            } }, '📄 Indice da PDF (anche più file)');
-        const daFoto = senzaAI() ? null : h('button.btn.neutro', { onclick: async () => {
-                const fs = await scegliFile('image/*'), parti = [];
-                for (const [k, f] of fs.entries()) {
-                    avviso('Leggo la foto dell\'indice' + (fs.length > 1 ? ' ' + (k + 1) + ' di ' + fs.length : '') + '…');
-                    try {
-                        parti.push(await Spiega.vede('Trascrivi l\'indice del libro in questa foto: una riga per voce, nel formato «numero titolo pagina». Solo il testo, niente commenti.', await leggiImmagine(f)));
-                    }
-                    catch (e) {
-                        avviso('Foto «' + f.name + '»: ' + (e.message || e), 6000);
-                    }
-                }
-                if (parti.length) {
-                    indice.value = parti.join('\n');
-                    aggiorna();
-                }
-            } }, '📷 Indice da foto (AI, anche più foto)');
-        foglio({ titolo: 'Crea piano dal libro', etichettaSalva: 'Crea',
-            corpo: h('div.modulo', null, h('div.gruppo', null, libro ? riga('Libro', libro) : null, riga('Materia', nome), riga('Tipo', arch), riga('Data esame', esame), riga('Ore al giorno', ore)), h('div.tenue.piccolo', null, libro ? 'Indice preso dal libro: correggilo qui sotto se serve.' : 'Nessun libro con l’indice letto: leggilo da PDF o foto, o incollalo.'), h('div.bottoni', null, daPdf, daFoto), indice, anteprima, h('div.tenue.piccolo', null, 'Gli argomenti vengono distribuiti fino al giorno prima dell\'esame (gli ultimi giorni restano per il ripasso), senza superare le ore al giorno né 4 argomenti al giorno.')),
-            salva: () => {
-                try {
-                    const r = creaPiano({ nome: nome.value, testo: indice.value, esame: esame.value, oreGiorno: parseFloat(ore.value) || 2, archetipo: eArchetipo(arch.value) ? arch.value : undefined });
-                    avviso('🗓 Piano «' + r.pk.titolo + '» creato: ' + r.capitoli.length + ' argomenti fino al ' + dataLunga(daYmd(esame.value)) + '. ' + r.avvisi.join(' '), 8000);
-                }
-                catch (e) {
-                    avviso(String(e.message || e), 6000);
-                    return false;
-                }
-            } });
-    }
     let wizardAperto = false;
     const CHIAVE_ONBOARDING_SALTATO = 'imc-onboarding-saltato';
     const onboardingSaltato = () => { try {
@@ -7220,7 +7146,7 @@ const Dominio = (() => {
     }
     return { ruolo, profilo, impostaModalita, ritenzioneProfilo, indovinaArchetipo, archetipoMateria, impostaArchetipo, catenaPreferita, promptTutor, senzaAI,
         normalizzaDomanda, valida, importa, esporta, universale, domandeDi, haDomande, importaDaFile, scaricaPacchetto,
-        estraiCapitoli, distribuisci, creaPiano, wizardPiano, serveBenvenuto, benvenuto, sezione, NOMI_MODALITA };
+        estraiCapitoli, distribuisci, creaPiano, serveBenvenuto, benvenuto, sezione, NOMI_MODALITA };
 })();
 
 function sogliaErrori() { const v = imp().sogliaErrori; return typeof v === 'number' ? v : 70; }
@@ -8018,14 +7944,14 @@ async function scegliPiano() {
         { testo: '📖 Parto dall’indice del libro', valore: 'libro' },
         ...(schede ? [{ testo: '🗂 Uso le schede dei miei corsi', valore: 'gen' }] : [])
     ], ['📅 Ti chiedo materia, data e quando puoi studiare: l’app distribuisce studio e ripassi.',
-        '📖 Incolli l’indice: un capitolo per riga, con le date fino all’esame.',
+        '📖 Scegli un libro della Biblioteca (o incolli l’indice): argomenti con le pagine da–a fino all’esame.',
         ...(schede ? ['🗂 Mette in fila le schede che hai già nei corsi.'] : [])].join('\n'));
     if (m === 'gen')
         apriGeneratore();
     else if (m === 'ai')
         PianiAI.apri();
     else if (m === 'libro')
-        Dominio.wizardPiano();
+        PianiAI.apri(true);
 }
 function bottoniGeneratore(p) {
     const gen = p && /^gen-/.test(p.id) ? p : null;
@@ -13007,9 +12933,19 @@ const PianiAI = (() => {
     }
     catch (_) { } }
     const iaCalibrazione = () => Dominio.senzaAI() ? undefined : (m, x) => IA.testo(m, 'genera', { maxOut: x.maxOut }).then(r => r.testo);
-    function apri() {
-        const mats = codiciMaterie();
-        const materia = campoMateria(mats.map(c => [c, nomeMateria(c)]), mats[0] || '', materiaPerNome);
+    function apri(dalLibro = false) {
+        const libri = Stato.tutti('libro').filter(l => !l.deleted && ((l.pdf || []).some(p => p.id) || (l.indice || []).length)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        const l0 = dalLibro ? libri.find(l => (l.indice || []).length) || libri[0] : undefined;
+        const mats = codiciMaterie(), opz = mats.map(c => [c, nomeMateria(c)]);
+        let m0 = mats[0] || '';
+        if (l0 && l0.materia) {
+            const c = mats.find(c => c === l0.materia || norm(nomeMateria(c)) === norm(l0.materia));
+            if (c)
+                m0 = c;
+            else
+                opz.unshift([m0 = materiaPerNome(l0.materia), l0.materia]);
+        }
+        const materia = campoMateria(opz, m0, materiaPerNome);
         const data = h('input', { type: 'date', value: ymd(piuGiorni(new Date(), 21)), min: ymd(piuGiorni(new Date(), 2)) });
         const partenza = selettore([['da_zero', 'Da zero'], ['ripasso', 'Ripasso'], ['raffinamento', 'Raffinamento']], 'da_zero');
         const obiettivo = selettore([['1', '1 · Comprensione'], ['2', '2 · Elaborazione'], ['3', '3 · Applicazione'], ['4', '4 · Transfer']], '4');
@@ -13019,6 +12955,22 @@ const PianiAI = (() => {
         const primary = h('input', { type: 'checkbox', checked: !!imp().gcalLeggiPrimary });
         const indice = h('textarea', { rows: 6, placeholder: 'Indice del libro (una riga per capitolo):\n1 Introduzione ..... 1\n2 La cellula ..... 15' });
         const fonti = h('input', { type: 'text', placeholder: 'PDF dalla Biblioteca, o id/link Drive separati da virgola' });
+        const usaLibro = (id) => {
+            const l = libri.find(x => x.id === id);
+            fonti.value = indice.value = '';
+            if (!l)
+                return;
+            const pdf = (l.pdf || []).map(p => p.id).filter(Boolean), ids = l.indicePdf ? [l.indicePdf] : pdf.length === 1 ? pdf : [];
+            if (!ids.length && (l.indice || []).length)
+                indice.value = l.indice.map(v => v.capitolo + ' ..... ' + v.pagina).join('\n');
+            else
+                fonti.value = (ids.length ? ids : pdf).join(', ');
+        };
+        const libro = libri.length ? selettore([['', 'Nessuno']].concat(libri.map(l => [l.id, l.nome])), l0 ? l0.id : '', function () { usaLibro(this.value); }) : null;
+        if (libro)
+            libro.setAttribute('aria-label', 'Libro della Biblioteca del piano');
+        if (l0)
+            usaLibro(l0.id);
         const profondita = selettore([['', 'Tutte le voci (più fini)'], ['1', 'Solo capitoli'], ['2', 'Capitoli e paragrafi'], ['3', 'Fino ai sottoparagrafi']], '');
         profondita.setAttribute('aria-label', 'Profondità dell’indice');
         const programma = h('textarea', { rows: 4, 'aria-label': 'Programma d’esame o syllabus', placeholder: 'Programma d’esame o syllabus (facoltativo)' });
@@ -13181,8 +13133,14 @@ const PianiAI = (() => {
         };
         const stima = h('div.tenue.piccolo', null, senza ? 'Modalità 100% senza AI: mappa dall\'indice locale, 0 token.' : 'Con l\'AI: ~3.200 tok per blocco · 1–3 chiamate (catena genera). L\'indice resta la mappa; se l\'AI fallisce: indice locale, 0 token.');
         const sh = foglio({ titolo: '✨ Crea Piano Intelligente', etichettaSalva: 'Crea',
-            corpo: h('div.modulo', null, h('div.gruppo', null, riga('Materia', materia.el), riga('Data obiettivo', data), riga('Ore max/giorno', oreMax), riga('Intensità', intensita), boxAvvisi), h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'), h('div.gruppo', null, riga('Partenza', partenza), riga('Obiettivo', obiettivo)), h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[c._g])))), riga('Dalle', oraDa), riga('Alle', oraA), riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))), h('div.gruppo', null, h('div.tenue.piccolo', null, 'Questionario facoltativo: affina intensità e pesi.'), ...campiBio.map(x => riga(x.d.testo, x.s))), h('div.gruppo', null, calibra, boxB), indice, riga('Unità dall’indice', profondita), programma, h('div.bottoni', null, fonti, h('button.btn.neutro', { type: 'button', onclick: async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); Biblioteca.apri(fonti, materia.value); } }, '📚 Biblioteca')), h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima), esito, h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo 3 rimedi e non spendo token.')),
+            corpo: h('div.modulo', null, h('div.gruppo', null, libro ? riga('Libro', libro) : null, riga('Materia', materia.el), riga('Data obiettivo', data), riga('Ore max/giorno', oreMax), riga('Intensità', intensita), boxAvvisi), h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'), h('div.gruppo', null, riga('Partenza', partenza), riga('Obiettivo', obiettivo)), h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[c._g])))), riga('Dalle', oraDa), riga('Alle', oraA), riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))), h('div.gruppo', null, h('div.tenue.piccolo', null, 'Questionario facoltativo: affina intensità e pesi.'), ...campiBio.map(x => riga(x.d.testo, x.s))), h('div.gruppo', null, calibra, boxB), indice, riga('Unità dall’indice', profondita), programma, h('div.bottoni', null, fonti, h('button.btn.neutro', { type: 'button', onclick: async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); Biblioteca.apri(fonti, materia.value); } }, '📚 Biblioteca')), h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima), esito, h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo 3 rimedi e non spendo token.')),
             salva: () => { crea(sh); return false; } });
+        if (dalLibro && !l0) {
+            const av = indice.closest('details');
+            if (av)
+                av.open = true;
+            esito.textContent = 'Nessun libro nella Biblioteca: incolla l’indice qui sotto o aggiungi il libro con 📚 Biblioteca.';
+        }
         avvisiBio();
     }
     function dopoQuiz(sk, caso) {

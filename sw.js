@@ -1,6 +1,6 @@
 // Service worker: tiene in cache i file dell'app per aprirla offline.
-// mx9014g9 viene sostituita da build.mjs: a ogni build la cache si rinnova.
-const CACHE = 'imc-mx9014g9';
+// mx99729m viene sostituita da build.mjs: a ogni build la cache si rinnova.
+const CACHE = 'imc-mx99729m';
 const FILE = ['./', 'index.html', 'style.css', 'app.js', 'motore-studio.js', 'strumenti-quiz.js', 'aiuti.js', 'suoni.js', 'lezioni-audio.js', 'fonti-studio.js', 'fonti-drive.js', 'fonti-indice.js', 'piano-mappa.js', 'piano-programma.js', 'piano-adatta.js', 'ocr-pdf.js', 'biblioteca.js', 'indice-libro.js', 'diagnosi-indice.js', 'lettore.js', 'biblioteca-ui.js', 'biblioteca-pagina.js', 'crea.js', 'quiz-piano.js', 'studio-verifica.js', 'sessione-studio.js', 'preparazione.js', 'quiz-sessione.js', 'quiz-configura.js', 'quiz-calcolatrice.js', 'quiz-pilota.js', 'oggi-pilota.js', 'carte-pilota.js', 'cal-pilota.js', 'appunti-pilota.js', 'prog-pilota.js', 'set-pilota.js', 'quiz-sessione.css', 'carte-ripasso.js', 'manifest.webmanifest', 'icone/icona-180.png', 'icone/icona-192.png', 'icone/icona-512.png', 'font/atkinson-hyperlegible-next-latin-400-normal.woff2', 'font/atkinson-hyperlegible-next-latin-700-normal.woff2'];
 
 const PDFJS = ['pdf.min.js', 'pdf.worker.min.js'].map(f => 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/' + f);
