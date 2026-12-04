@@ -88,6 +88,28 @@ Nessuna app trovata riempie da sola fino al numero richiesto: sarebbe un vantagg
 - Il giro automatico di «Rigenera tutte» a fine generazione: sì (consigliato) o solo a mano?
 - Dopo 3 tentativi una domanda esce dalla coda con «scrivila tu o eliminala» (consigliato, vincolo P0), oppure resta in coda senza limite?
 
+## Esito (04/12, implementato)
+Decisioni dell'utente: «Ripara ora, unifica dopo» · «un giro automatico» · «dopo 3 tentativi esce: scrivila tu o elimina».
+
+- **Causa del 16/20** (`src/07-creaquiz.ts`, ciclo di `crea`): le sospese occupavano posti (`riservate = buone.concat(mancanti)`), quindi il ciclo non rigenerava. Adesso contano solo le pronte.
+- **A lotti (Crea quiz, Quiz dal piano)**: un solo giro per lotto; le mancanti entrano nel lotto successivo. Non c'è più un invio delle fonti intere solo per 1–2 domande. In coda restano solo le sospese che mancano al numero.
+- **Rigenera tutte**: una richiesta per gruppo di scheda. Ogni domanda porta il suo motivo e la sua applicazione. Ogni nuova pronta prende il posto di una in coda dello stesso tipo; le altre contano un tentativo. Al 3° tentativo escono con «Scrivila tu / Elimina».
+- **Giro automatico**: a fine generazione parte un «Rigenera tutte» prima della pillola. La pillola mostra «N/T pronte · M in coda».
+- **Vista**: la lista di `details` con un pulsante per domanda è sostituita da una riga «N/T pronte · M in coda», un pulsante e un «Perché sono in coda» piegato.
+- **A4b**: sotto «Quante domande» c'è «Stima: fino a R richieste AI · circa T token». È un tetto: lotti da 6, +1/3 di rimpiazzi, × 3 richieste, ciascuna con il testo della fonte + ~1500 token.
+- **Coda in app**: una riga «🟢 AI pronta / ⏸️ in pausa fino alle … / ⚪ nessuna chiave». Provider, chiavi e quote sono piegati in fondo. Dopo un 429 la coda riparte da sola allo scadere del limite, finché il foglio è aperto.
+- **429 in Crea quiz**: il router gestisce il limite senza chiedere conferme. Test con un 429 simulato: 6/6 e 0 dialoghi.
+
+Misure (test `test/quiz_venti.py`, AI simulata con il 25% di domande che il revisore cieco sbaglia):
+| Caso | Prima | Dopo |
+|---|---|---|
+| 20 richieste | 15–17 pronte, 3–5 da rivedere (segnalazione utente) | **20/20**, 0 in coda |
+| Richieste di generazione per 20 | 4 (ma solo ~15 pronte) | 6 (4 lotti + 2 di rimpiazzo); 10 con i rimpiazzi dentro ogni lotto, scartato |
+| Tocchi per rigenerare 4 domande | 4 × (apri tendina + Rigenera) = 8 | 0 (giro automatico) o 1 |
+| Coda dopo un 429 | ferma, serve «Continua» | riparte da sola (0 tocchi) |
+
+Non fatto e perché: il sovracampionamento del 15% nel primo giro. Costerebbe +15% di token anche quando non serve; i lotti successivi coprono già le mancanti.
+
 ## Fonti
 - iSpring, «The 12 Best AI Quiz Generators», 2026 — https://www.ispringsolutions.com/blog/ai-quiz-generators
 - Taskade, «Best AI Quiz Generators in 2026» — https://www.taskade.com/blog/ai-quiz-generators.md

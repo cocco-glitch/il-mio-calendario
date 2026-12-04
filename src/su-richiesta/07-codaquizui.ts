@@ -22,7 +22,15 @@ const CodaQuizUI = (() => {
     const testo = h('textarea', { rows: '8', placeholder: 'Incolla appunti o testo del libro…', 'aria-label': 'Testo da cui generare il quiz' }) as HTMLTextAreaElement;
     const pdf = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, 'aria-label': 'Uno o più PDF testuali da cui generare il quiz' }) as HTMLInputElement;
     const stato = h('p.piccolo', { role: 'status', 'aria-live': 'polite' }, 'La coda riprende quando riapri l’app. Non lavora a browser o dispositivo chiusi.');
-    const elenco = h('div'), quote = QuoteUI.pannello(); let occupato = false;
+    const elenco = h('div'), quote = QuoteUI.pannello(); let occupato = false, ripresa = 0;
+    // 04/12: una riga sola sullo stato dell'AI; provider, chiavi e quote restano in «Dettagli tecnici» in fondo
+    const aiRiga = h('p.piccolo', { 'data-ai-riga': '' });
+    const statoAI = () => { const ps = Object.values(IA.snapshotQuote().provider) as any[];
+      const pronti = ps.some(x => ['configurato', 'disponibile', 'guardia_85'].includes(x.stato)), quando = ps.map(x => x.ripristinoIl).filter(Boolean);
+      aiRiga.textContent = pronti ? '🟢 AI pronta' : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: aggiungila nelle impostazioni dell’AI'; };
+    statoAI();
+    const ascoltaAI = () => { if (aiRiga.isConnected) statoAI(); else if (!occupato) window.removeEventListener('imc-ai-diagnostica', ascoltaAI); };
+    window.addEventListener('imc-ai-diagnostica', ascoltaAI);
     let chiudiFoglio = () => { /* assegnata dopo la costruzione del foglio */ };
     let pianoQuantita: PianoQuantitaQuiz | null = null;
     const idsMicrostep = () => [...new Set(microstep.value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))];
@@ -122,7 +130,13 @@ const CodaQuizUI = (() => {
           await disegna();
           if (r.esito === 'checkpoint') { const q = r.lavoro?.rapportoQualita; stato.textContent = 'Checkpoint salvato: ' + (q ? q.pronte + ' pronte · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere' : (r.lavoro?.risultati || []).length + ' domande') + '. Continuo…'; continue; }
           if (r.esito === 'completato') { const q = r.lavoro?.rapportoQualita; stato.textContent = 'Completato: ' + ((r.lavoro?.risultati || []).length) + ' pronte' + (q && q.daRivedere ? ' · ' + q.daRivedere + ' da rivedere' : '') + '. Solo le pronte contano nella copertura.'; }
-          else if (r.esito === 'rimandato') stato.textContent = 'Coda conservata. Riprovo non prima delle ' + dataOra(r.prossimoTentativoIl || null) + ' · ' + (r.errore || 'provider non disponibile');
+          else if (r.esito === 'rimandato') {
+            // 04/12: niente «Continua» da toccare: alla scadenza del limite la coda riparte da sola finché il foglio è aperto
+            const attesa = Math.max(1000, (r.prossimoTentativoIl || Date.now() + 65000) - Date.now());
+            stato.textContent = 'Limite del provider raggiunto. Riprendo da solo alle ' + dataOra(Date.now() + attesa) + '.';
+            clearTimeout(ripresa);
+            ripresa = window.setTimeout(async () => { if (!elenco.isConnected) return; const x = (await CodaQuiz.lista(account)).find(y => y.id === l.id); if (x) void esegui(x); }, attesa);
+          }
           else if (r.esito === 'pausa_incerta') stato.textContent = 'Coda in pausa: il provider potrebbe avere elaborato la richiesta. Controlla la diagnostica prima di riprendere, per evitare doppio consumo. · ' + (r.errore || 'esito incerto');
           else if (r.esito === 'occupato') stato.textContent = 'Un’altra scheda sta eseguendo questa coda.';
           break;
@@ -203,7 +217,7 @@ const CodaQuizUI = (() => {
       h('div.chips', null, materia, argomento), aMano,
       ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]),
       senza,
-      h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), quote, stato, h('h3', null, 'Coda locale'), elenco);
+      h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), aiRiga, stato, h('h3', null, 'Coda locale'), elenco, quote);
     const fg = foglio({ titolo: 'Genera quiz in app', corpo }); chiudiFoglio = fg.chiudi;
     if (pilotaOn() && (!navigator.webdriver || (window as any).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
     const pre = o.pianoId && pianiAI().some(p => p.id === o.pianoId) ? o.pianoId : (pianiAI()[0] || { id: '' }).id;

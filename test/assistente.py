@@ -119,18 +119,18 @@ with sync_playwright() as p:
     ok(intatto, 'aggiunta mirata nello stesso quiz conserva le nove domande e la revisione pendente')
     pg.evaluate("""() => { window._mirata = 'Calcolare il guadagno'; window._rifiuta = true;
       window._primaRigenera = JSON.stringify(Stato.prendi(_quizPrima.id)); }""")
-    domanda = pg.locator('details').filter(has=pg.get_by_role('button', name='Rigenera questa domanda', include_hidden=True))
-    domanda.locator('summary').click()
-    domanda.get_by_role('button').click()
-    pg.get_by_role('status').filter(has_text='Sostituzione non approvata').wait_for()
-    ok(pg.evaluate("JSON.stringify(Stato.prendi(_quizPrima.id)) === _primaRigenera"), 'revisione incompleta: originale conservato')
-    pg.evaluate("window._rifiuta = false")
-    domanda.get_by_role('button').click()
-    pg.get_by_text('Calcolare il guadagno · Coperta', exact=True).wait_for()
+    pg.evaluate("window._mirata = false")
+    ok('9/10 pronte' not in pg.text_content('.visore') and '10/11 pronte · 1 in coda' in pg.text_content('.visore'), 'riga compatta: 10/11 pronte · 1 in coda')
+    pg.get_by_role('button', name='Rigenera tutte (1)').click()
+    pg.wait_for_function("() => (Stato.prendi(_quizPrima.id).daRivedere || [])[0]?.tentativi === 1", timeout=15000)
+    ok(pg.evaluate("""() => { const dopo = Stato.prendi(_quizPrima.id), prima = JSON.parse(_primaRigenera);
+      return JSON.stringify(dopo.domande) === JSON.stringify(prima.domande) && dopo.daRivedere.length === 1 && dopo.daRivedere[0].tentativi === 1; }"""), 'revisione incompleta: originale conservato, tentativo 1/3')
+    pg.evaluate("window._rifiuta = false; window._parziale = false")
+    pg.get_by_role('button', name='Rigenera tutte (1)').click()
+    pg.get_by_role('button', name='Inizia con 11 domande pronte').wait_for()
     ok(pg.evaluate("""() => { const dopo = Stato.prendi(_quizPrima.id);
       return dopo.daRivedere.length === 0 && dopo.domande.length === 11
-        && JSON.stringify(dopo.domande.slice(0, 10)) === JSON.stringify(JSON.parse(_primaRigenera).domande)
-        && dopo.domande[10].applicazione === 'Calcolare il guadagno'; }"""), 'sostituita solo la domanda selezionata')
+        && JSON.stringify(dopo.domande.slice(0, 10)) === JSON.stringify(JSON.parse(_primaRigenera).domande); }"""), 'Rigenera tutte: la domanda in coda torna tra le pronte (11/11)')
     pg.get_by_role('button', name='Inizia con 11 domande pronte').click()
     pg.wait_for_selector('.qz-occhiello')
     pg.evaluate("""() => {
