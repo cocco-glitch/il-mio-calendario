@@ -2,7 +2,7 @@
 # window.mockCervello(opz) restituisce una funzione chiama(messaggi, opzioni) compatibile con CodaQuizRunner.avanza({ chiama })
 # e risponde come i modelli veri a ciascuna fase: scrittura (5 opzioni, corretta per prima e più corta, 4 «ew», passo-passo,
 # citazione copiata dalle FONTI del prompt), revisore cieco (sceglie l'opzione «Giusta») e revisore delle correzioni.
-# opz: { modello, prov, meno: n (domande in meno per lotto, minimo 1), sbaglia: i => bool (il revisore sbaglia la i-esima),
+# opz: { modello, prov, lunga (corretta di poco più lunga), meno: n (domande in meno per lotto, minimo 1), sbaglia: i => bool (il revisore sbaglia la i-esima),
 #        genera: n => void (registro delle richieste), budget: m => void (controllo dei caratteri su ogni chiamata) }
 MOCK_CERVELLO = r"""
 window.mockCervello = (opz = {}) => async (m, o) => {
@@ -22,7 +22,9 @@ window.mockCervello = (opz = {}) => async (m, o) => {
   let k = +(localStorage.getItem('_mockCervello') || 0);
   const domande = Array.from({ length: Math.max(1, n - (opz.meno || 0)) }, () => { k++;
     return { lv: ['Sbarramento', 'Applicativo', 'Trabocchetto', 'Problema'][k % 4], q: 'Quale affermazione su tok' + k + 'a tok' + k + 'b tok' + k + 'c tok' + k + 'd risulta corretta nel brano?',
-      o: ['Giusta ' + k, 'Sbagliata A' + k + ' più lunga', 'Sbagliata B' + k + ' più lunga', 'Sbagliata C' + k + ' più lunga', 'Sbagliata D' + k + ' più lunga'],
+      // opz.lunga (05/12, intervento 5): corretta di poco più lunga dei distrattori (non «marcatamente»)
+      o: opz.lunga ? ['Giusta ' + k + ' più lunga di poco', 'Sbagliata A' + k + ' più lunga', 'Sbagliata B' + k + ' più lunga', 'Sbagliata C' + k + ' più lunga', 'Sbagliata D' + k + ' più lunga']
+        : ['Giusta ' + k, 'Sbagliata A' + k + ' più lunga', 'Sbagliata B' + k + ' più lunga', 'Sbagliata C' + k + ' più lunga', 'Sbagliata D' + k + ' più lunga'],
       e: ['Cosa chiede: il punto del brano', 'Il concetto: quello citato', 'Passaggio 1: confronta le opzioni', 'In sintesi: vale la citazione'],
       ew: ['A errata', 'B errata', 'C errata', 'D errata'], r: f, cit: [{ t: frase, f }] }; });
   localStorage.setItem('_mockCervello', String(k));

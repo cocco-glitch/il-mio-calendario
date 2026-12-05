@@ -76,6 +76,17 @@ const CreaQuiz = (() => {
   // ---------- 3) generazione ----------
   // ---------- 4) controlli automatici ----------
   const NON_DIGITABILE = /[²³¹⁰⁴-⁹⁻⁺·×÷Δδπ→←↔≈≠≤≥√∞°µ±_^]/;
+  /** 05/12 (simulazione studente, intervento 5): «corretta più lunga» come nel validatore (`07-validatore.ts`, biasRapporto/biasDifferenza/lungaMax).
+   *  Con 5 opzioni la corretta è la più lunga nel 20% dei casi per puro caso: da sola non è un indizio. Lo è se è MARCATA (≥ 1,65 volte e
+   *  ≥ 22 caratteri oltre la mediana dei distrattori) o se capita in troppe domande (> 25%: la quota la applica chi raccoglie le domande,
+   *  es. il cervello). Prima si scartava anche con 1 carattere in più: 77 dei 123 scarti locali nella simulazione Psichiatria. */
+  const LUNGA = { rapporto: 1.65, differenza: 22, quota: 0.25 } as const;
+  /** 0 = la corretta (o[0]) non è la più lunga; 1 = è la più lunga ma di poco (conta per la quota); 2 = marcatamente più lunga. */
+  function correttaLunga(o: string[]): 0 | 1 | 2 {
+    const c = o[0].length, alt = o.slice(1).map(x => x.length), med = alt.slice().sort((a, b) => a - b)[1] || 1;
+    if (c <= Math.max(...alt)) return 0;
+    return c / Math.max(1, med) >= LUNGA.rapporto && c - med >= LUNGA.differenza ? 2 : 1;
+  }
   function controlla(d: any, fontiTesto: string, altre: string[]): string[] {
     const p: string[] = [];
     if (!d || typeof d.q !== 'string' || d.q.trim().length < 15) return ['testo mancante'];
@@ -90,8 +101,7 @@ const CreaQuiz = (() => {
       if (!Array.isArray(d.o) || d.o.length !== 5 || d.o.some((x: any) => typeof x !== 'string' || !x.trim())) p.push('servono 5 opzioni');
       else {
         if (new Set(d.o.map((x: string) => n2(x))).size < 5) p.push('opzioni uguali');
-        const lc = d.o[0].length, max = Math.max(...d.o.slice(1).map((x: string) => x.length));
-        if (lc > max) p.push('la corretta è la più lunga: accorciala o allunga i distrattori');
+        if (correttaLunga(d.o) === 2) p.push('la corretta è la più lunga (marcatamente): accorciala o allunga i distrattori');
         if (d.o.slice(1).some((x: string) => n2(x).includes(n2(d.o[0])) && n2(d.o[0]).length > 3)) p.push('la corretta è contenuta in un distrattore');
       }
       if (!Array.isArray(d.ew) || d.ew.length !== 4 || d.ew.some((x: any) => typeof x !== 'string' || !x.trim())) p.push('servono 4 «perché è sbagliata»');
@@ -617,5 +627,5 @@ const CreaQuiz = (() => {
     if (t) { qp(() => QuizPiano.perArgomento(t, materia)); return; }
     void chiedi('Su che argomento?', [{ testo: 'Avanti', valore: '' }], 'Es. «Membrane cellulari» o il titolo di un capitolo.', '').then(x => { if (x && x.trim()) perArgomento(x.trim(), materia); });
   }
-  return { sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, nuovo, avvia, elenco, apri, tutti, controlla, crea, lotto, riprendiInterrotte, interni: { n2, parole, LV, limiteTesto, leggi, controlla, giustaR, linkFonte, fontiDi, MAX_TENTATIVI }, leggero };
+  return { sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, nuovo, avvia, elenco, apri, tutti, controlla, crea, lotto, riprendiInterrotte, interni: { n2, parole, LV, limiteTesto, leggi, controlla, correttaLunga, LUNGA, giustaR, linkFonte, fontiDi, MAX_TENTATIVI }, leggero };
 })();

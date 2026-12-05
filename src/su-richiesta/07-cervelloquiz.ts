@@ -4,7 +4,7 @@
 // revisore cieco con un modello diverso, crea/rigeneraTutte/lotto e la generazione dalla coda persistente.
 // =====================================================================
 const CervelloQuiz = (() => {
-  const { n2, parole, limiteTesto, leggi, controlla, giustaR, linkFonte, fontiDi, MAX_TENTATIVI } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })();   // test in VM senza app.js
+  const { n2, parole, limiteTesto, leggi, controlla, correttaLunga, LUNGA, giustaR, linkFonte, fontiDi, MAX_TENTATIVI } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })();   // test in VM senza app.js
   type Fonte = { nome: string; id: string; testo: string; pagine: string };
   /** Lezioni che la memoria ricava dai problemi trovati (così il generatore non li ripete). */
   const LEZIONE: [RegExp, string][] = [
@@ -145,6 +145,14 @@ const CervelloQuiz = (() => {
     passo('Controlli automatici (giro ' + giro + ')…');
     const problemi = new Map<any, string[]>(), sospese = new Map<any, string>();
     candidate.forEach((d, i) => { const p = controlla(d, c.testoFonti, c.banca.concat(c.buone.map(x => x.q), candidate.filter((_, j) => j !== i).map(x => x.q))); if (p.length) problemi.set(d, p); });
+    // 05/12 (intervento 5): quota della corretta «di poco» più lunga sull'insieme delle domande pronte (≤ 25%, una su quattro)
+    { const mcq = (x: any) => x && x.t === 'mcq' && Array.isArray(x.o) && x.o.length === 5;
+      let tot = c.buone.filter(mcq).length, lunghe = c.buone.filter(x => mcq(x) && correttaLunga(x.o) > 0).length;
+      for (const d of candidate) {
+        if (problemi.has(d) || !mcq(d)) continue;
+        if (correttaLunga(d.o) === 1) { if (lunghe && (lunghe + 1) > LUNGA.quota * (tot + 1)) { problemi.set(d, ['la corretta è la più lunga in troppe domande (oltre il ' + Math.round(100 * LUNGA.quota) + '%): accorciala o allunga i distrattori']); continue; } lunghe++; }
+        tot++;
+      } }
     const sane = candidate.filter(d => !problemi.has(d));
     { const t: Record<string, number[]> = {}; for (const d of candidate) { const k = String(d._prov || ''); if (!k) continue; (t[k] = t[k] || [0, 0])[1]++; if (!problemi.has(d)) t[k][0]++; } for (const k in t) IA.segnalaQualita('genera', k as any, t[k][0], t[k][1]); }   // FIX E3
     if (sane.length) {
