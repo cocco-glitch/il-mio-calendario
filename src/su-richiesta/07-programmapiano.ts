@@ -46,10 +46,33 @@ const ProgrammaPiano = (() => {
     if (!argomenti.length && !capitoli.length) return { ...vuoto, motivo: 'nessun argomento riconosciuto nel programma' };
     const ru = unita.map(u => radici([u.titolo.replace(/\(introduzione\)/i, ''), u.sezione || '', ...(u.concettiChiave || [])].join(' ')));
     const tenute = new Set<string>(), trovati = new Set<string>(), via = new Set<string>();
-    /** Radici in comune con l'argomento a, 0 se l'abbinamento non regge (meno di metà e meno di 2). */
-    const punti = (a: string, i: number) => { const ra = radici(a); let c = 0; ra.forEach(x => { if (ru[i].has(x)) c++; }); return c && (c * 2 >= ra.size || c >= 2) ? c : 0; };
+    /** 05/12 (simulazione Psichiatria): radici «generiche» = presenti in più del 20% delle unità (es. «disturbo» in un manuale di psichiatria).
+     *  Da sole non bastano: «disturbo delirante» non deve abbinare «Disturbo dell'adattamento». Un argomento fatto solo di radici generiche
+     *  abbina se le trova tutte. Con meno di 8 unità nessuna radice è generica. */
+    const df = new Map<string, number>(); ru.forEach(s => s.forEach(x => df.set(x, (df.get(x) || 0) + 1)));
+    const generica = (x: string) => unita.length >= 8 && (df.get(x) || 0) > unita.length * 0.2;
+    const rt = unita.map(u => radici([u.titolo.replace(/\(introduzione\)/i, ''), ...(u.concettiChiave || [])].join(' ')));
+    const rs = unita.map(u => radici(u.sezione || ''));
+    /** Radici distintive in comune con l'argomento a nelle radici r (×10, più le generiche come spareggio); 0 se l'abbinamento non regge
+     *  (meno di metà e meno di 2 delle radici distintive). */
+    const conta = (a: string, r: Set<string>) => {
+      const ra = radici(a), dist = Array.from(ra).filter(x => !generica(x));
+      if (!dist.length) { let c = 0; ra.forEach(x => { if (r.has(x)) c++; }); return c && c === ra.size ? c * 10 : 0; }
+      let c = 0, g = 0; dist.forEach(x => { if (r.has(x)) c++; }); ra.forEach(x => { if (generica(x) && r.has(x)) g++; });
+      return c && (c * 2 >= dist.length || c >= 2) ? c * 10 + g : 0;   // le generiche contano solo a parità (argomento in programma contro escluso)
+    };
+    /** 05/12 (simulazione Fisiologia): per TENERE un'unità il titolo del capitolo conta solo se il suo titolo condivide almeno una radice
+     *  con l'argomento («legami ionico e covalente» → «Ionico» del capitolo Legami), o se l'argomento nomina il capitolo per intero
+     *  («Dipendenze»). Così «sistema nervoso autonomo» non trascina tutto il capitolo «Sistema nervoso centrale» (es. «Funzioni cognitive
+     *  superiori»). Per ESCLUDERE il capitolo conta sempre: «Esclusi: apparato digerente» toglie tutte le sue sezioni. */
+    const punti = (a: string, i: number) => {
+      const ra = radici(a);
+      if (rs[i].size && ra.size && Array.from(ra).every(x => rs[i].has(x))) return ra.size * 10;
+      return conta(a, Array.from(ra).some(x => rt[i].has(x)) ? ru[i] : rt[i]);
+    };
+    const puntiVia = (a: string, i: number) => conta(a, ru[i]);
     // un'unità esclusa esplicitamente esce, a meno che un argomento in programma la descriva meglio
-    unita.forEach((u, i) => { const e = Math.max(0, ...esclusi.map(a => punti(a, i))); if (e && e >= Math.max(0, ...argomenti.map(a => punti(a, i)))) via.add(u.uid); });
+    unita.forEach((u, i) => { const e = Math.max(0, ...esclusi.map(a => puntiVia(a, i))); if (e && e >= Math.max(0, ...argomenti.map(a => punti(a, i)))) via.add(u.uid); });
     unita.forEach(u => { const c = parseInt(String(u.num || '').split('.')[0], 10); if (capitoli.length && /^\d/.test(String(u.num || '')) && capitoli.includes(c)) tenute.add(u.uid); });
     for (const a of argomenti) unita.forEach((u, i) => { if (punti(a, i)) { trovati.add(a); if (!via.has(u.uid)) tenute.add(u.uid); } });
     via.forEach(x => tenute.delete(x));

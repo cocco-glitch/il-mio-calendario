@@ -1534,6 +1534,23 @@ t('A3 (simulazione studente 04/12): «Esclusi dal programma: …» toglie quelle
   vero(!tit.includes('Nucleo') && tit.includes('Elettroni') && tit.includes('Ionico'), 'Nucleo escluso, il resto tenuto: ' + JSON.stringify(tit));
   vero(e.escluse.includes('Nucleo'), 'Nucleo tra le escluse');
 });
+t('A3 (simulazioni 05/12): radici generiche della materia, capitolo solo con il titolo, testatine romane dell\'indice', () => {
+  // indice di 4 pagine con la testatina «vi  Psichiatria e neuroscienze cliniche» in mezzo: non è una voce
+  const pag = ['Indice v\nCapitolo 1 Sistema nervoso centrale ..... 1\n1.1 Organizzazione del sistema nervoso ..... 2\n1.2 Sistema nervoso autonomo ..... 9\n1.3 Funzioni cognitive superiori ..... 15\nCapitolo 2 Spettro della schizofrenia ..... 20',
+    'vi  Psichiatria e neuroscienze cliniche\n2.1 Schizofrenia ..... 21\n2.2 Disturbo delirante ..... 30\nCapitolo 3 Trauma e stress ..... 40\n3.1 Disturbo da stress post-traumatico ..... 41\n3.2 Disturbo dell\'adattamento ..... 50\nII Disturbi dell\'umore ..... 60\n4.1 Disturbo bipolare ..... 61\n4.2 Disturbo depressivo maggiore ..... 70'];
+  const voci = P.righeIndice(pag.join('\n'), false, true);
+  vero(!voci.some(v => v.num === 'vi'), 'testatina romana saltata: ' + JSON.stringify(voci.filter(v => /^[ivx]+$/i.test(v.num))));
+  vero(voci.some(v => v.num === 'II' && v.pagina === 60), 'parte in romano maiuscolo con pagina tenuta');
+  const u = P.unitaDaStruttura(M.strutturaDaFonti([{ fileId: 'indice', nome: 'Indice incollato', pagine: pag }], 2));
+  vero(u.length >= 8, 'abbastanza unità per le radici generiche: ' + u.length);
+  const tit = (prog) => { const e = sandbox.ProgrammaPiano.abbinaProgramma(prog, u); return e.tenute.map(id => u.find(x => x.uid === id).titolo); };
+  const a = tit('Programma\nSistema nervoso autonomo; schizofrenia; disturbo delirante');
+  vero(a.includes('Sistema nervoso autonomo') && a.includes('Schizofrenia') && a.includes('Disturbo delirante'), 'argomenti tenuti: ' + JSON.stringify(a));
+  vero(!a.includes('Funzioni cognitive superiori'), '«sistema nervoso autonomo» non trascina il capitolo «Sistema nervoso centrale»: ' + JSON.stringify(a));
+  vero(!a.some(x => /adattamento|post-traumatico|bipolare|depressivo/.test(x)), '«disturbo» da solo (radice generica) non abbina: ' + JSON.stringify(a));
+  const b = tit('Programma\nTrauma e stress\nDisturbo bipolare');
+  vero(b.includes('Disturbo da stress post-traumatico') && b.includes('Disturbo dell\'adattamento') && b.includes('Disturbo bipolare') && !b.includes('Disturbo depressivo maggiore'), 'capitolo nominato per intero: tutte le sue sezioni; ' + JSON.stringify(b));
+});
 await t('A3: creaPiano con programma pianifica solo le unità in programma e ne registra l\'esito', async () => {
   const pieno = await P.creaPiano(VM(), { oggi: OGGI, testoIndice: INDICE_A2, pid: 'ai-a3a' });
   const r = await P.creaPiano({ ...VM(), programma: 'Legami: ionico, covalente' }, { oggi: OGGI, testoIndice: INDICE_A2, pid: 'ai-a3' });

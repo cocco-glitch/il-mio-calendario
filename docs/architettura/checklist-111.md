@@ -20,7 +20,7 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 3 | Load Balancing | ✅ (dal 05/12) | turno pesato sulla quota residua × qualità² (E1, E3); anche un tentativo fallito paga il turno. **Prima mancava → causa di E1 ed E3** |
 | 4 | Reverse Proxies | ⚪ | nessun server |
 | 5 | API Gateways | ✅ | `src/07-ia.ts` è il gateway unico per tutte le chiamate AI |
-| 6 | CI/CD | 🟡 | `.github/workflows/deploy-pages.yml` esegue solo la suite Node (170 test statici); **i ~110 test Playwright non girano in CI** |
+| 6 | CI/CD | 🟡 | `.github/workflows/deploy-pages.yml` esegue solo la suite Node (171 test statici); **i ~110 test Playwright non girano in CI** |
 | 7 | Docker | ⚪ | — |
 | 8 | Kubernetes | ⚪ | — |
 | 9 | Service Discovery | ✅ | scoperta dei modelli via `/models` + `PATTERN`/`scegli` (`07-ia.ts:111`) |
@@ -149,3 +149,4 @@ Conteggio (aggiornato dopo E3): ✅ 36 · 🟡 35 · ❌ 1 · ⚪ 39.
 | Mistral 402 | #56 Health Checks + verifica fonti | Mistral è entrato prima della prova con chiave vera; i dati sul piano gratuito erano di livello [D] e risultano dubbi |
 | Test rotti inosservati | #6 CI/CD | `fase4` fallisce su main; la CI non esegue Playwright |
 | E3 8/99 domande | #3, #10, #61–65 | un fornitore che falliva non pagava il turno e restava primo; nessun peso sulla qualità; «errori» erano tentativi superati, non domande perse; 3 lotti a vuoto chiudevano come «completato». L'ha scoperto l'utente, non l'app |
+| Filtro del programma: 5 unità fuori programma (simulazione 05/12) | #87 (dati realistici) | i test usavano un indice di 7 voci, dove nessuna parola è «generica»; con 49 unità «disturbo» abbinava da solo e il titolo del capitolo trascinava tutte le sue sezioni. Ora: radici generiche (>20% delle unità), capitolo solo con il titolo, test con indice realistico. Testatine romane dell'indice («vi  Titolo del libro») lette come voci: corrette |

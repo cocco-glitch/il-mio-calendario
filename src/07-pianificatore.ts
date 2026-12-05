@@ -283,6 +283,9 @@ const Pianificatore = (() => {
       }
       prima = '';
       const m = reNum.exec(r);
+      // 05/12 (simulazione Psichiatria): «vi  Psichiatria e neuroscienze cliniche» è la testatina di una pagina dell'indice (folio romano
+      // minuscolo + titolo del libro), non una voce: spezzava il capitolo 4 in due unità spurie. Le parti «I», «Parte ii» restano voci.
+      if (m && !m[3] && /^[ivxlc]+$/.test(m[1]) && r.startsWith(m[1] + ' ')) continue;
       if (m && m[2] && /[a-zà-ü]/i.test(m[2])) { out.push({ num: m[1], titolo: fine(m[2]), pagina: m[3] ? parseInt(m[3], 10) : undefined }); if (!m[3]) prima = r; continue; }
       const p = rePag.exec(r);
       if (p) out.push({ num: String(out.length + 1), titolo: fine(p[1]), pagina: parseInt(p[2], 10) });
