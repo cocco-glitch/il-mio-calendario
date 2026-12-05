@@ -46,12 +46,22 @@ function foglio(opz: {
   let chiuso = false;
   Tocco.suono('nav');
   const chiudi = () => { if (chiuso) return; chiuso = true; sfondo.remove(); document.removeEventListener('keydown', tasto); if (opz.allaChiusura) opz.allaChiusura(); };
+  // U-010: con modifiche non salvate, sfondo, Esc e Annulla chiedono prima di buttarle via (prima: chiusura muta, testo perso)
+  let sporco = false, chiedendo = false;
+  const prova = async () => {
+    if (chiuso || chiedendo) return;
+    if (!opz.salva || !sporco) { chiudi(); return; }
+    chiedendo = true;
+    const s = await chiedi('Salvare le modifiche?', [{ testo: opz.etichettaSalva || 'Salva', valore: 'salva' }, { testo: 'Non salvare', valore: 'via', pericolo: true }], 'Hai scritto qualcosa che non è ancora salvato.');
+    chiedendo = false;
+    if (s === 'salva') { if (opz.salva() !== false) chiudi(); } else if (s === 'via') chiudi();
+  };
   // Esc chiude solo il foglio in cima (un foglio aperto da un altro non chiude anche quello sotto)
-  const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape' && sfondo === Array.from(document.querySelectorAll('.foglio-sfondo')).pop()) chiudi(); };
-  const sfondo = h('div.foglio-sfondo', { onclick: (e: Event) => { if (e.target === sfondo) chiudi(); } },
+  const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]') && sfondo === Array.from(document.querySelectorAll('.foglio-sfondo')).pop()) { e.preventDefault(); setTimeout(() => void prova(), 0); } };   // lo stesso Esc non deve chiudere anche il dialogo «Salvare?»
+  const sfondo = h('div.foglio-sfondo', { onclick: (e: Event) => { if (e.target === sfondo) void prova(); }, oninput: () => { sporco = true; }, onchange: () => { sporco = true; } },
     h('div.foglio', { role: 'dialog', 'aria-label': opz.titolo },
       h('div.foglio-testa', null,
-        h('button.btn-testo', { onclick: chiudi }, 'Annulla'),
+        h('button.btn-testo', { onclick: () => void prova() }, 'Annulla'),
         h('div.foglio-titolo', null, opz.titolo),
         opz.salva
           ? h('button.btn-testo.forte', { onclick: () => { if (opz.salva!() !== false) chiudi(); } }, opz.etichettaSalva || 'Salva')
@@ -111,6 +121,16 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
     h('button.avviso-azione', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); el.remove(); a.fn(); } }, a.testo))));
   zona.appendChild(el);
   if (durataMs > 0) setTimeout(() => el.remove(), durataMs);
+}
+
+/** U-011 (spedizione 05/12): elimina dei record (lapidi) e offre «Annulla» per 10 s, che li rimette com'erano (contenuto e memorie). */
+function eliminaConAnnulla(ids: string[], testo: string, dopoRipristino?: () => void): void {
+  const copie = ids.map(id => Stato.prendi(id)).filter(Boolean).map(r => JSON.parse(JSON.stringify(r)) as Rec);
+  if (!copie.length) return;
+  Stato.atomico(() => { for (const c of copie) Stato.elimina(c.id); }).catch(e => console.warn('elimina', e));
+  avviso(testo, 10000, undefined, [{ testo: 'Annulla', fn: () => {
+    void Stato.atomico(() => { for (const c of copie) { delete c.deleted; Stato.salva(c, true); } }).then(() => { if (dopoRipristino) dopoRipristino(); avviso('Ripristinato.'); });
+  } }]);
 }
 
 /** Riga di modulo con etichetta. */

@@ -74,9 +74,10 @@ const Appunti = (() => {
     }
     return n;
   }
-  function elimina(a: Appunto): void {
-    for (const c of Carte.carte().filter(c => c.mazzo === 'mz-ap-' + a.id.replace(/^ap-/, ''))) Stato.elimina(c.id);
-    Stato.elimina('mz-ap-' + a.id.replace(/^ap-/, '')); Stato.elimina(a.id);
+  /** U-011: con «Annulla» (appunto, mazzo e carte con le loro memorie tornano com'erano). */
+  function elimina(a: Appunto, testo = 'Appunto eliminato (la copia su Drive, se c\'è, resta).'): void {
+    const mz = 'mz-ap-' + a.id.replace(/^ap-/, '');
+    eliminaConAnnulla([...Carte.carte().filter(c => c.mazzo === mz).map(c => c.id), mz, a.id], testo);
   }
   /** Copia Markdown su Drive (crea o aggiorna lo stesso file). */
   async function suDrive(a: Appunto): Promise<void> {
@@ -216,6 +217,13 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   const salvaOra = () => { ap.titolo = titolo.value; ap.testo = testo.value; ap.riassunto = riass.value.trim() || undefined; if (pagina) { const d = pagina.dati(); ap.mano = manoVuota(d) ? undefined : d; } if (!ap.testo.trim() && !ap.titolo.trim() && !ap.mano) return; const r = Appunti.salva(ap); Object.assign(ap, Stato.prendi<Appunto>(ap.id) || {}); cambiato = false; aggiornaStato(); return r; };
   const modifica = () => { cambiato = true; aggiornaStato(); clearTimeout(timer); timer = setTimeout(salvaOra, 1500) as any; };
   titolo.addEventListener('input', modifica); testo.addEventListener('input', modifica); riass.addEventListener('input', modifica);
+  // U-006: si salva subito se l'app va in background o la pagina si chiude (prima: persa l'ultima frase scritta entro 1,5 s)
+  const salvaUscita = () => {
+    if (!titolo.isConnected) { document.removeEventListener('visibilitychange', suVisibilita); removeEventListener('pagehide', salvaUscita); return; }
+    if (cambiato) { clearTimeout(timer); salvaOra(); }
+  };
+  const suVisibilita = () => { if (document.visibilityState === 'hidden') salvaUscita(); };
+  document.addEventListener('visibilitychange', suVisibilita); addEventListener('pagehide', salvaUscita);
   function fine(): void {
     clearTimeout(timer); const r = salvaOra();
     // richiesta gentile, non obbligo: solo per appunti lunghi senza riassunto, una volta per appunto
@@ -250,14 +258,29 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     if (s === 'airiass') { salvaOra(); const x = Stato.prendi<Appunto>(ap.id); if (x) aiRiassunto(x); }
     if (s === 'quiz') { salvaOra(); const x = Stato.prendi<Appunto>(ap.id); if (x) { if (!x.testo.trim()) { avviso('Scrivi prima qualcosa.'); return; } cambiato = false; v.chiudi(); CreaQuiz.leggero({ titolo: x.titolo, appunto: x.id }); } }   // v0.58 (Q5)
     if (s === 'carte') { salvaOra(); avviaCarte(['mz-ap-' + ap.id.replace(/^ap-/, '')], ap.titolo); }
-    if (s === 'del') { const x = Stato.prendi<Appunto>(ap.id); if (x) Appunti.elimina(x); cambiato = false; v.chiudi(); avviso('Appunto eliminato (la copia su Drive, se c\'è, resta).'); }
+    if (s === 'del') { const x = Stato.prendi<Appunto>(ap.id); if (x) Appunti.elimina(x); cambiato = false; v.chiudi(); }
   };
   v.barra.append(tendina('⋯', () => ([['🗣 Spiegamelo (Feynman)', 'feyn'], ['📑 Vista Cornell', 'cornell'], ['🧠 Copri e ricorda', 'copri'], ['✨ Riscontro AI sul riassunto', 'airiass'], ['🎙 Lezione audio', 'audio'], ['☁︎ Salva su Drive', 'drive'], ['🃏 Ripassa le sue carte', 'carte'], ['🎯 Quiz da questo appunto', 'quiz']] as [string, string][]).map(([t, k]) => ({ testo: t, azione: () => k === 'audio' ? audioOra() : azioneTesta(k) }))
     .concat([{ testo: '🗑 Elimina appunto', azione: () => azioneTesta('del'), pericolo: true } as any]), 'Azioni dell\'appunto'));
   const scambio = h('div.segmenti.appunto-modo');
-  const leggiOra = () => { salvaOra(); if (!pagina) return; leggiScrittura(pagina.dati(), (t, come) => {
+  const leggiOra = () => { salvaOra(); if (!pagina) return; leggiScrittura(pagina.dati(), async (t, come) => {
+    // G2B-01: «Sostituisci» cancellava testo battuto e flashcard (con le date di ripasso) senza chiedere, con l'avviso «Testo aggiunto»
+    const prima = testo.value, mz = 'mz-ap-' + ap.id.replace(/^ap-/, '');
+    const carteP = Carte.carte().filter(c => c.mazzo === mz).map(c => JSON.parse(JSON.stringify(c)) as Rec);
+    if (come === 'sostituisci' && prima.trim()) {
+      const n0 = carteP.length;
+      const sc = await chiedi('Sostituire il testo dell’appunto?', [{ testo: 'Sostituisci', valore: 'si', pericolo: true }, { testo: 'Aggiungi in fondo', valore: 'agg' }],
+        'Il testo scritto finora viene tolto' + (n0 ? ' e con lui ' + n0 + (n0 === 1 ? ' flashcard' : ' flashcard') + ' con le date di ripasso' : '') + '. Potrai annullare per qualche secondo.');
+      if (!sc || !document.contains(testo)) return;   // Esc o editor chiuso nel frattempo: non si tocca niente
+      if (sc === 'agg') come = 'aggiungi';
+    }
     testo.value = come === 'sostituisci' ? t + '\n' : testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + t + '\n'; modifica(); salvaOra();
-    const n = Appunti.estraiCarte(testo.value).length; avviso('✓ Testo aggiunto' + (n ? ' · 🃏 ' + n + ' carte' : ''));
+    const n = Appunti.estraiCarte(testo.value).length;
+    if (come === 'sostituisci' && prima.trim()) avviso('✓ Testo sostituito' + (n ? ' · 🃏 ' + n + ' carte' : ''), 10000, undefined, [{ testo: 'Annulla', fn: () => {
+      testo.value = prima; modifica(); salvaOra();
+      void Stato.atomico(() => { for (const c of carteP) { delete c.deleted; Stato.salva(c, true); } }).then(() => avviso('Testo e flashcard ripristinati.'));
+    } }]);
+    else avviso('✓ Testo aggiunto' + (n ? ' · 🃏 ' + n + ' carte' : ''));
   }); };
   // v0.36: tutto schermo (come Note di iPad) con il pannello del testo a scomparsa
   let pieno = false, testoAperto = false;

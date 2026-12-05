@@ -265,7 +265,7 @@ function apriNota(esistente?: Nota, preset?: { giorno?: string }): void {
       n.titolo = titolo.value.trim();
       n.testo = testo.value;
       n.tag = tag.value.split(',').map(s => s.trim().replace(/^#/, '')).filter(Boolean);
-      if (!n.titolo && !n.testo.trim()) { if (!nuovo) Stato.elimina(n.id); return; }
+      if (!n.titolo && !n.testo.trim()) { if (!nuovo) { const prima = JSON.parse(JSON.stringify(Stato.prendi(n.id) || null)); Stato.elimina(n.id); if (prima) avviso('Nota vuota eliminata.', 8000, undefined, [{ testo: 'Annulla', fn: () => { delete prima.deleted; Stato.salva(prima); } }]); } return; }   // U-010: con Annulla
       if (!n.titolo) n.titolo = n.testo.trim().split('\n')[0].slice(0, 60);
       Stato.salva(n);
     },

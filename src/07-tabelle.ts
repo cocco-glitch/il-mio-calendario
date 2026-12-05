@@ -205,7 +205,8 @@ function vistaTabella(t: Tabella): HTMLElement {
       h('thead', null, h('tr', null, t.colonne.map(c => h('th', null, h('button', { onclick: () => ordina(c), title: 'Ordina' }, c.nome + freccia(c)), h('button.th-mod', { 'aria-label': 'Modifica colonna ' + c.nome, onclick: () => editorColonna(t, c) }, '⚙'))),
         h('th.th-piu', null, h('button', { onclick: () => editorColonna(t), 'aria-label': 'Aggiungi colonna' }, '+')))),
       h('tbody', null, righe.map(r => h('tr', null, t.colonne.map(c => h('td.td-' + c.tipo, null, cella(t, r, c))),
-        h('td', null, h('button.btn-ico', { 'aria-label': 'Elimina riga', onclick: () => { t.righe = t.righe.filter(x => x.id !== r.id); Stato.salva(t); } }, icona('x', 16)))))))),
+        h('td', null, h('button.btn-ico', { 'aria-label': 'Elimina riga', onclick: () => { const i = t.righe.findIndex(x => x.id === r.id); if (i < 0) return; const [via] = t.righe.splice(i, 1); Stato.salva(t);   // K-05: con «Annulla»
+          avviso('Riga eliminata.', 8000, undefined, [{ testo: 'Annulla', fn: () => { const t2 = Stato.prendi<typeof t>(t.id); if (t2 && !t2.righe.some(x => x.id === via.id)) { t2.righe.splice(Math.min(i, t2.righe.length), 0, via); Stato.salva(t2); } } }]); } }, icona('x', 16)))))))),
     h('div.tenue.piccolo', null, righe.length + ' di ' + t.righe.length + ' righe' + (UI.tabOrd ? ' · ordinate' : '') + '. Le righe con una data compaiono anche nel calendario.'),
     h('button.btn.neutro', { onclick: () => { t.righe.push({ id: uid(), c: {} }); Stato.salva(t); } }, '+ Aggiungi riga'));
 }

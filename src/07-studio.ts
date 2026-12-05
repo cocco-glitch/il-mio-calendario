@@ -347,6 +347,12 @@ const PdfCache = (() => {
   const url = (id: string) => location.origin + '/__pdf/' + encodeURIComponent(id);
   const uso = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(CH) || '{}'); } catch (_) { return {}; } };
   const segna = (u: Record<string, number>) => { try { localStorage.setItem(CH, JSON.stringify(u)); } catch (_) { /* niente */ } };
+  /** U-003: i PDF scelti dal dispositivo sono l'unica copia: non escono mai per far posto ad altri (solo le copie di Drive si possono riscaricare). */
+  async function sfratta(c: Cache, u: Record<string, number>): Promise<void> {
+    for (const vecchio of Object.keys(u).filter(k => !k.startsWith('locale-')).sort((a, b) => u[b] - u[a]).slice(MAX)) { await c.delete(url(vecchio)); delete u[vecchio]; }
+  }
+  /** U-003: chiede al browser di non cancellare da solo la cache quando lo spazio scarseggia. */
+  function proteggi(): void { try { const sm = navigator.storage as StorageManager | undefined; if (sm && sm.persist) void sm.persisted().then(p => p || sm.persist()); } catch (_) { /* non supportato */ } }
   async function cache(): Promise<Cache | null> { try { return await caches.open(NOME); } catch (_) { return null; } }
   async function presente(id: string): Promise<boolean> { const c = await cache(); return !!(c && await c.match(url(id))); }
   /** PDF scelto dal dispositivo: stessa cache versionata dei download, riprendibile senza account Google. */
@@ -355,7 +361,8 @@ const PdfCache = (() => {
     const k = chiave(id, versione), u = uso();
     await c.put(url(k), new Response(dati.slice(0), { headers: { 'content-type': 'application/pdf' } }));
     u[k] = Date.now();
-    for (const vecchio of Object.keys(u).sort((a,b) => u[b]-u[a]).slice(MAX)) { await c.delete(url(vecchio)); delete u[vecchio]; }
+    for (const v of Object.keys(u)) if (v !== k && v.startsWith(id + '@')) { await c.delete(url(v)); delete u[v]; }   // versioni vecchie dello stesso file
+    await sfratta(c, u); proteggi();
     segna(u); return true;
   }
   async function prendi(id: string, avanz?: (fatti: number, tot: number) => void, versione?: string, soloLocale=false): Promise<Uint8Array> {
@@ -375,7 +382,7 @@ const PdfCache = (() => {
       try {
         await c.put(url(k), new Response(tutto.slice(0), { headers: { 'content-type': 'application/pdf' } }));
         u[k] = Date.now();
-        for (const vecchio of Object.keys(u).sort((a, b) => u[b] - u[a]).slice(MAX)) { await c.delete(url(vecchio)); delete u[vecchio]; }
+        await sfratta(c, u);
         segna(u);
       } catch (_) { /* spazio esaurito: lo uso senza salvarlo */ }
     }

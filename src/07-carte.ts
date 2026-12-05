@@ -412,7 +412,11 @@ function opzioniMazzo(m: Mazzo): void {
     if (r === 'agg') { if (serveGoogle()) return; avviso('Aggiorno…'); try { const n = await Carte.aggiornaDaDrive(m); avviso(n ? n + ' carte nuove o modificate.' : 'Già aggiornato.'); } catch (e: any) { avviso(String(e.message || e)); } }
     if (r === 'nome') { const n = await chiedi('Nuovo nome', [{ testo: 'Rinomina', valore: '' }], '', m.nome); if (n) { m.nome = n; Object.assign(m, Carte.collega(n)); Stato.salva(m); } }
     if (r === 'esp') void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.esporta(m));
-    if (r === 'del') { for (const id of Carte.albero(m.id)) { for (const c of Carte.carte().filter(c => c.mazzo === id)) Stato.elimina(c.id); Stato.elimina(id); } }
+    if (r === 'del') {   // K-05: conferma con il numero di carte, poi «Annulla»
+      const mazzi = Carte.albero(m.id), carte = Carte.carte().filter(c => mazzi.includes(c.mazzo));
+      if (await chiedi('Eliminare «' + m.nome + '»?', [{ testo: 'Elimina mazzo e ' + carte.length + (carte.length === 1 ? ' carta' : ' carte'), valore: 'si', pericolo: true }], 'Si perdono anche le date di ripasso delle carte. Potrai annullare per qualche secondo.') !== 'si') return;
+      eliminaConAnnulla([...carte.map(c => c.id), ...mazzi], 'Mazzo «' + m.nome + '» eliminato.');
+    }
   });
 }
 

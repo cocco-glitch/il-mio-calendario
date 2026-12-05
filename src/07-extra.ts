@@ -326,14 +326,16 @@ function editorSottostep(pk0: PkStep, mat0?: MateriaS, sub0?: SottoS): void {
       const mat = pk.materie.find(m => m.m === matSel.value)!;
       if (sub0) { const s = mat.sottostep.find(x => x.k === sub0.k)!; s.titolo = titolo.value.trim(); s.data = data.value || undefined; s.posizione = data.value ? dataLunga(daYmd(data.value)) : ''; }
       else {
-        const n = '1.' + (mat.sottostep.length + 1), k = mat.m + n;
+        // K-01: numero = massimo esistente + 1 (con «lunghezza + 1», dopo un'eliminazione nasceva una chiave doppia)
+        const n = '1.' + (Math.max(0, ...mat.sottostep.map(x => parseInt(String(x.n).split('.')[1], 10) || 0)) + 1), k = mat.m + n;
         mat.sottostep.push({ k, n, titolo: titolo.value.trim(), posizione: data.value ? dataLunga(daYmd(data.value)) : '', data: data.value || undefined, microstep: [{ n: n + '.1', schede: [] }] });
         UI.studioSub = k;
       }
       salvaPacchetto(pk);
     },
     elimina: sub0 ? () => chiedi('Eliminare l\'argomento?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], sub0.titolo).then(s => {
-      if (!s) return; const mat = pk.materie.find(m => m.m === mat0!.m)!; mat.sottostep = mat.sottostep.filter(x => x.k !== sub0.k); salvaPacchetto(pk); UI.studioSub = null; f.chiudi();
+      // K-01: si toglie solo l'argomento scelto, anche se la chiave è doppia
+      if (!s) return; const mat = pk.materie.find(m => m.m === mat0!.m)!; const i = mat.sottostep.findIndex(x => x.k === sub0.k && x.titolo === sub0.titolo); mat.sottostep.splice(i >= 0 ? i : mat.sottostep.findIndex(x => x.k === sub0.k), 1); salvaPacchetto(pk); UI.studioSub = null; f.chiudi();
     }) : undefined });
   if (!sub0) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);
 }

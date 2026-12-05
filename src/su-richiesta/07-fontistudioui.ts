@@ -234,7 +234,7 @@ const FontiStudioUI = (() => {
         h('label.piccolo',null,letta,' Pagina letta'),statoPag,links,h('details',null,h('summary',null,'Ultime pagine'),ultime),origine,...(!opz.citazione?[strumentiIndice()]:[]),h('details',null,h('summary',null,'Testo estratto'),testo),
         h('button.btn',{hidden:!!opz.soloFonte,onclick:async()=>{try{await registra();await caricaStudioVerifica();if(!valido())return;
           v.chiudi();await StudioVerificaUI.apri(pk,m,micro,scheda,l.id,richiesta.chiave);}catch(e){messaggio(e);}}},'Verifica quello che hai studiato'),
-        h('button.btn-testo',{onclick:()=>{const a=Appunti.nuovo({titolo:scheda.titolo+' · PDF '+pagine[i].pagina,testo:'Fonte: '+l.nome+' · '+pagine[i].file+' · PDF '+pagine[i].pagina+'\n',sub:m+micro.split('.').slice(0,2).join('.')});apriCornell(a,true);}},'Appunto da questa pagina'),
+        h('button.btn-testo',{onclick:()=>apriAppunto(undefined,{titolo:scheda.titolo+' · PDF '+pagine[i].pagina,testo:'Fonte: '+l.nome+' · '+pagine[i].file+' · PDF '+pagine[i].pagina+'\n',sub:m+micro.split('.').slice(0,2).join('.'),subMano:1})},'Appunto da questa pagina'),
         h('button.btn-testo',{hidden:!!opz.citazione,onclick:()=>{prepara(true);}},'Rivedi le pagine'),storico,stato,retry);
       if(opz.soloFonte){
         const comandi=note.querySelector('.bottoni'),altri=h('details.fonti-comandi',null,h('summary',null,'Strumenti e pagine del libro'));

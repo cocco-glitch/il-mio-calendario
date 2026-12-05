@@ -60,7 +60,8 @@ const Notifiche = (() => {
         for (const min of o.ev.promemoria || []) {
           const at = o.inizio.getTime() - min * 60000;
           const quando = o.ev.tuttoIlGiorno ? dataRelativa(o.inizio) : (min === 0 ? 'adesso' : (min < 60 ? 'tra ' + min + ' min' : dataRelativa(o.inizio).toLowerCase() + ' alle ' + hm(o.inizio)));
-          metti({ chiave: 'ev:' + o.chiave + ':' + min, at, titolo: priv ? 'Promemoria' : o.ev.titolo, testo: priv ? 'Hai un impegno ' + quando : quando + (o.ev.tuttoIlGiorno ? '' : ' · ore ' + hm(o.inizio)) + (o.ev.luogo && !priv ? ' · ' + o.ev.luogo : ''), tag: 'bell' });
+          metti({ chiave: 'ev:' + o.ev.id + ':' + o.chiave + ':' + min,   // U-016: l'id dell'evento nella chiave (due eventi dello stesso giorno con lo stesso preavviso si sovrascrivevano)
+             at, titolo: priv ? 'Promemoria' : o.ev.titolo, testo: priv ? 'Hai un impegno ' + quando : quando + (o.ev.tuttoIlGiorno ? '' : ' · ore ' + hm(o.inizio)) + (o.ev.luogo && !priv ? ' · ' + o.ev.luogo : ''), tag: 'bell' });
         }
       }
       for (const t of Stato.tutti<Task>('task')) {
