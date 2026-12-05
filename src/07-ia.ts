@@ -21,22 +21,24 @@
 // v0.53: tolti Mistral e OpenRouter; nuovo fornitore nativo xkiro (OpenAI Chat Completions, Bearer), subito dopo
 // Gemini e Groq in ogni catena. Chiavi/opzioni/contatori salvati che li citano ancora vengono ignorati e ripuliti.
 // v0.60: tolti anche Cerebras e SambaNova (mai verificati con una chiave vera): stessa pulizia silenziosa.
+// 05/12/2026 (E2, scelta dell'utente): torna Mistral, piano gratuito «Free mode» (~1 miliardo di token/mese, addestra sui dati salvo
+// opt-out → trainsOnFreeTier: escluso con Strict Privacy). Scheda: docs/scouting/2026-12-05-pool-ai-gratuite.md.
 // =====================================================================
 
 const IA = (() => {
-  type Prov = 'groq' | 'gemini' | 'xkiro' | 'cohere' | 'requesty';
+  type Prov = 'groq' | 'gemini' | 'xkiro' | 'cohere' | 'requesty' | 'mistral';
   type Ruolo = 'genera' | 'revisiona' | 'veloce' | 'visione' | 'lungo' | 'micro';
   type Msg = { role: string; content: any };
   type Fornitore = { nome: string; prov: Prov; modello: string; gem: boolean };
-  const PROVS: Prov[] = ['groq', 'gemini', 'xkiro', 'cohere', 'requesty'];
-  const ALTRI: Prov[] = ['xkiro', 'cohere', 'requesty'];
-  const NOMI: Record<Prov, string> = { groq: 'Groq', gemini: 'Gemini', xkiro: 'xkiro', cohere: 'Cohere', requesty: 'Requesty' };
+  const PROVS: Prov[] = ['groq', 'gemini', 'xkiro', 'cohere', 'requesty', 'mistral'];
+  const ALTRI: Prov[] = ['xkiro', 'cohere', 'requesty', 'mistral'];
+  const NOMI: Record<Prov, string> = { groq: 'Groq', gemini: 'Gemini', xkiro: 'xkiro', cohere: 'Cohere', requesty: 'Requesty', mistral: 'Mistral' };
   /** Fornitori tolti (v0.53, v0.60): le loro chiavi, opzioni e contatori salvati si ignorano e si ripuliscono in silenzio. */
-  const RITIRATI = ['mistral', 'openrouter'];
+  const RITIRATI = ['openrouter'];
   const eProv = (p: string): p is Prov => (PROVS as string[]).includes(p);
   const BASE: Record<Prov, string> = {
     groq: 'https://api.groq.com/openai/v1', gemini: 'https://generativelanguage.googleapis.com/v1beta/openai', xkiro: 'https://api.xkiro.com/v1',
-    cohere: 'https://api.cohere.ai/compatibility/v1', requesty: 'https://router.requesty.ai/v1' };
+    cohere: 'https://api.cohere.ai/compatibility/v1', requesty: 'https://router.requesty.ai/v1', mistral: 'https://api.mistral.ai/v1' };
 
   // ---- Chiavi (BP1 §4.1) ----
   const KK = 'imc-ai-keys', LEG: Partial<Record<Prov, string>> = { groq: 'imc-groq-chiave', gemini: 'imc-gemini-chiave' };
@@ -83,6 +85,8 @@ const IA = (() => {
     xkiro: { micro: [/nemotron/, /deepseek/], genera: [/deepseek-v\d.*pro/, /kimi/, /nemotron/], revisiona: [/kimi/, /deepseek/], veloce: [/nemotron/, /deepseek/], lungo: [/kimi/, /deepseek/], visione: [/nemotron.*-vl/, /-vl\b/] },
     cohere: { genera: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/, /command/], revisiona: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/] },
     requesty: { genera: [/gemini.*flash(?!-lite)/, /gpt-.*mini/, /llama/], revisiona: [/gemini.*flash(?!-lite)/, /gpt-.*mini/], veloce: [/flash-lite|mini|small/] },
+    // Mistral: alias «-latest» o ID datati (mistral-medium-2508); a parità vince la data più alta
+    mistral: { genera: [/^mistral-medium/, /^mistral-small/, /^mistral-large/], revisiona: [/^mistral-large/, /^mistral-medium/], lungo: [/^mistral-medium/, /^mistral-large/] },
   };
   /** Modelli gratuiti consigliati su xkiro (ID sempre con prefisso vendor obbligatorio). */
   const XKIRO_FREE = ['deepseek/deepseek-v4-pro-0813', 'moonshotai/kimi-k3-agent', 'nvidia/nemotron-3.5-super-vl'];
@@ -93,10 +97,11 @@ const IA = (() => {
     xkiro: { micro: ['nvidia/nemotron-3.5-super-vl'], genera: [...XKIRO_FREE], revisiona: ['moonshotai/kimi-k3-agent', 'deepseek/deepseek-v4-pro-0813'], veloce: ['nvidia/nemotron-3.5-super-vl', 'deepseek/deepseek-v4-pro-0813'],
       lungo: ['moonshotai/kimi-k3-agent', 'deepseek/deepseek-v4-pro-0813'], visione: ['nvidia/nemotron-3.5-super-vl'] },
     cohere: {}, requesty: {},
+    mistral: { genera: ['mistral-medium-latest', 'mistral-small-latest'], revisiona: ['mistral-large-latest', 'mistral-medium-latest'], lungo: ['mistral-medium-latest', 'mistral-large-latest'] },
   };
   const CATENA: Record<Ruolo, Prov[]> = {
-    veloce: ['groq', 'gemini', 'xkiro', 'requesty'], genera: ['gemini', 'groq', 'xkiro', 'cohere', 'requesty'],
-    revisiona: ['groq', 'gemini', 'xkiro', 'cohere', 'requesty'], lungo: ['gemini', 'xkiro'], visione: ['gemini', 'groq', 'xkiro'],
+    veloce: ['groq', 'gemini', 'xkiro', 'requesty'], genera: ['gemini', 'groq', 'xkiro', 'cohere', 'requesty', 'mistral'],
+    revisiona: ['groq', 'gemini', 'xkiro', 'cohere', 'requesty', 'mistral'], lungo: ['gemini', 'xkiro', 'mistral'], visione: ['gemini', 'groq', 'xkiro'],
     // v0.54 (BP3 §2, imbuto livello 2): micro-spiegazione ≤350 token, solo fascia veloce
     micro: ['gemini', 'groq', 'xkiro'] };
   const ESCLUSI = /guard|whisper|tts|orpheus|playai|embed|imagen|veo|image|audio|live|aqa|learnlm|compound|moderation|ocr|rerank/i;
@@ -136,6 +141,7 @@ const IA = (() => {
   const TEMPI: Record<Prov, Tempi> = {
     groq: { primoByte: 30000, risposta: 90000, totale: 120000 }, gemini: { primoByte: 45000, risposta: 120000, totale: 165000 },
     xkiro: { primoByte: 45000, risposta: 120000, totale: 165000 }, cohere: { primoByte: 30000, risposta: 90000, totale: 120000 }, requesty: { primoByte: 45000, risposta: 120000, totale: 165000 },
+    mistral: { primoByte: 45000, risposta: 120000, totale: 165000 },
   };
   const tempi: Record<Prov, Tempi> = Object.fromEntries(PROVS.map(p => [p, { ...TEMPI[p] }])) as Record<Prov, Tempi>;
   const metaRisposta = new WeakMap<Response, { p: Prov; m: string; iniziata: number; ac: AbortController; t: Tempi; post: boolean }>();
@@ -213,7 +219,7 @@ const IA = (() => {
   /** Limiti di partenza (token/minuto e contesto); `tpm` si aggiorna dalle intestazioni x-ratelimit-limit-tokens e dopo un 413. */
   const LIMITI: Record<Prov, { tpm: number; ctx: number }> = {
     groq: { tpm: 8000, ctx: 131072 }, gemini: { tpm: 250000, ctx: 1e6 }, xkiro: { tpm: 100000, ctx: 128000 },
-    cohere: { tpm: 20000, ctx: 128000 }, requesty: { tpm: 20000, ctx: 32000 } };
+    cohere: { tpm: 20000, ctx: 128000 }, requesty: { tpm: 20000, ctx: 32000 }, mistral: { tpm: 500000, ctx: 128000 } };
   /** Token di risposta attesi per ruolo: contano solo nel budget (non si inviano: i token di ragionamento li consumerebbero). */
   const USCITA: Record<Ruolo, number> = { genera: 1500, revisiona: 1000, veloce: 500, visione: 4096, lungo: 3000, micro: 350 };
 
@@ -230,6 +236,8 @@ const IA = (() => {
     xkiro: { base: { rpm: 20, tpd: 500000 }, potenziata: { opz: 'xkiroTelegramVerified', q: { rpm: 20, tpd: 1000000 } } },
     cohere: { base: { rpm: 20, rpd: 33 } },
     requesty: { base: { rpm: 20, rpd: 200 } },
+    // Free mode: ~1 richiesta/s, ~500k token/min, ~1 miliardo/mese per modello [fonti terze, 2026: vedi scheda E2] → 33M/giorno. Addestra sui dati salvo opt-out.
+    mistral: { perModello: true, base: { rpm: 60, tpm: 500000, tpd: 33000000 }, trainsOnFreeTier: true },
     groq: { perModello: true, base: { rpm: 30, rpd: 1000 }, modelli: [
       { re: /8b-instant/, q: { rpm: 30, rpd: 14400 } }, { re: /70b-versatile/, q: { rpm: 30, rpd: 1000 } }, { re: /whisper/, q: { rpm: 20, rpd: 2000 } }] },
   };
@@ -630,7 +638,7 @@ const IA = (() => {
   }
   /** Altri fornitori facoltativi + stato di tutti i fornitori (Altro → Spiegazioni AI). */
   function campoAltri(): HTMLElement {
-    const DOVE: Record<string, string> = { xkiro: 'api.xkiro.com (modelli gratuiti «vendor/modello»)', cohere: 'dashboard.cohere.com (chiave di prova)', requesty: 'requesty.ai' };
+    const DOVE: Record<string, string> = { xkiro: 'api.xkiro.com (modelli gratuiti «vendor/modello»)', cohere: 'dashboard.cohere.com (chiave di prova)', requesty: 'requesty.ai', mistral: 'console.mistral.ai (piano gratuito, serve il telefono)' };
     const elenco = h('div.tenue.piccolo', null);
     const aggiorna = () => {
       const st = stato(); elenco.textContent = '';
@@ -641,6 +649,7 @@ const IA = (() => {
           : '⏳ in pausa fino alle ' + ora2(x.finoA || Date.now()) + (x.motivo === 'non raggiungibile' ? ' (non raggiungibile)' : '');
         elenco.appendChild(h('div', null, NOMI[p] + ': ' + d));
       }
+      elenco.appendChild(h('div', null, 'Uso in questa sessione: ' + (rigaDiagnostica() || 'nessuna richiesta ancora')));   // E1: stessa riga della coda quiz
     };
     const righe = ALTRI.map(p => {
       const inp = h('input', { type: 'text', placeholder: DOVE[p], value: chiave(p), autocomplete: 'off', autocapitalize: 'none', spellcheck: false, style: { fontFamily: 'monospace' } }) as HTMLInputElement;

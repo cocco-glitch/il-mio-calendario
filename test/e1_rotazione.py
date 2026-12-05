@@ -1,5 +1,5 @@
 # E1 (05/12/2026): rotazione AI su tutti i fornitori e failover automatico.
-# Coda reale (CodaQuizRunner.avanza → cervello → IA.chiedi) con 5 fornitori finti, nessun `chiama` iniettato.
+# Coda reale (CodaQuizRunner.avanza → cervello → IA.chiedi) con 6 fornitori finti (Mistral dal 05/12/2026), nessun `chiama` iniettato.
 #  A) 30 domande con le 5 chiavi: almeno 3 fornitori usati, nessuno oltre il 60% delle richieste.
 #  B) 30 domande con 1 timeout, 1 HTTP 500 e 1 JSON malformato iniettati: 30/30, 0 tocchi, 0 pause incerte, 0 doppioni.
 #  C) Strict Privacy: un fornitore con trainsOnFreeTier non riceve richieste.
@@ -27,11 +27,12 @@ FINTI = r"""
 window.preparaE1 = (opz = {}) => {
   Object.keys(localStorage).filter(k => /^imc-(ai-|groq-chiave|gemini-chiave|modelli-)/.test(k)).forEach(k => localStorage.removeItem(k));
   IA.azzera();
-  const chiavi = { groq: 'gsk_finta', gemini: 'AIza-finta', xkiro: 'xk-finta', cohere: 'co-finta', requesty: 'rq-finta' };
+  const chiavi = { groq: 'gsk_finta', gemini: 'AIza-finta', xkiro: 'xk-finta', cohere: 'co-finta', requesty: 'rq-finta', mistral: 'mi-finta' };
   for (const p of IA.PROVS) IA.impostaChiave(p, chiavi[p]);
   for (const p of IA.PROVS) IA.impostaTimeout(p, { primoByte: 400, risposta: 400, totale: 800 });
   const MODELLI = { groq: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], googleapis: ['gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen'],
-    xkiro: ['deepseek/deepseek-v4-pro-0813', 'moonshotai/kimi-k3-agent', 'nvidia/nemotron-3.5-super-vl'], cohere: ['command-a-03-2025'], requesty: ['google/gemini-2.5-flash', 'openai/gpt-4.1-mini'] };
+    xkiro: ['deepseek/deepseek-v4-pro-0813', 'moonshotai/kimi-k3-agent', 'nvidia/nemotron-3.5-super-vl'], cohere: ['command-a-03-2025'], requesty: ['google/gemini-2.5-flash', 'openai/gpt-4.1-mini'],
+    mistral: ['mistral-medium-2508', 'mistral-small-2506', 'mistral-large-2512', 'mistral-embed'] };
   window.E1 = { log: [], guasti: (opz.guasti || []).slice(), gen: 0, k: 0 };
   const mcq = i => ({ lv: ['Sbarramento','Applicativo','Trabocchetto','Problema'][i % 4],
     q: ['Fulcro','Bicipite','Avambraccio','Testa','Colonna','Braccio','Resistenza','Motrice','Asta','Guadagno','Rotazione','Equilibrio','Momento','Forbici','Carriola','Pinzette','Piede','Caviglia','Gomito','Ginocchio','Mandibola','Remo','Altalena','Martello'][i % 24]
@@ -95,6 +96,7 @@ with sync_playwright() as p:
     quota = {k: round(v / r['tot'], 2) for k, v in r['per'].items()}
     print('     A: %s richieste · per fornitore %s · quote %s' % (r['tot'], r['per'], quota))
     ok(r['stato'] == 'completato' and r['pronte'] == 30, 'A: 30/30 domande pronte (%s, %s)' % (r['stato'], r['pronte']))
+    ok('mistral' in r['per'], 'A: Mistral entra nella rotazione (%s)' % r['per'].get('mistral', 0))
     ok(len(r['per']) >= 3, 'A: almeno 3 fornitori usati (%d: %s)' % (len(r['per']), sorted(r['per'])))
     ok(max(quota.values()) <= 0.6, 'A: nessun fornitore oltre il 60%% (massimo %.0f%%)' % (100 * max(quota.values())))
     rev = [x for x in r['log'] if x[2] == 'revisione']; gen = [x for x in r['log'] if x[2] == 'genera']
@@ -115,7 +117,7 @@ with sync_playwright() as p:
     # C) Strict Privacy: i fornitori che addestrano sul piano gratuito restano esclusi
     r = pg.evaluate("""async () => { preparaE1(); const q = IA.PROVIDER_FREE_QUOTAS, prima = q.cohere.trainsOnFreeTier; q.cohere.trainsOnFreeTier = true; IA.impostaOpzione('strictPrivacy', true);
       try { return await corsaE1('e1-c', 10); } finally { q.cohere.trainsOnFreeTier = prima; IA.impostaOpzione('strictPrivacy', false); } }""")
-    ok(r['pronte'] == 10 and 'cohere' not in r['per'], 'C: Strict Privacy esclude il fornitore che addestra (%s)' % r['per'])
+    ok(r['pronte'] == 10 and 'cohere' not in r['per'] and 'mistral' not in r['per'], 'C: Strict Privacy esclude i fornitori che addestrano, Mistral compreso (%s)' % r['per'])
 
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err))
 for e in err: print('  ' + e)

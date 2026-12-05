@@ -125,15 +125,15 @@ with sync_playwright() as p:
       return { maxv: MAXV, ok: t.every(x => x.startsWith('ok ')) }; }""", Q)
     ok(r['maxv'] == 2 and r['ok'], 'richieste in volo per fornitore: max %s' % r['maxv'])
 
-    # --- impostazioni: stato fornitori e campi delle chiavi nuove; Drive recupera anche Mistral ---
+    # --- impostazioni: stato fornitori e campi delle chiavi nuove; Drive recupera anche Mistral (rientrato il 05/12/2026), non OpenRouter ---
     r = E("""async () => { prepara({ groq: 'gsk_prova1' }); const t = Spiega.sezione().textContent;
       localStorage.removeItem('imc-groq-chiave'); IA.impostaChiave('xkiro', '');
       Object.defineProperty(Drive, 'pronto', { get: () => true, configurable: true });
       Drive.preparaCartelle = async () => {}; Drive.idCartella = () => 'dati'; Drive.trovaFile = async n => n === 'chiave-ai.json' ? { id: 'k1' } : null;
       Drive.scaricaTesto = async () => JSON.stringify({ groq: 'gsk_g', v: 2, chiavi: { groq: 'gsk_g', mistral: 'mKey', openrouter: 'oKey', xkiro: 'xKey' } });
       const fatto = await Spiega.recuperaDaDrive(); return { t, fatto, x: IA.chiave('xkiro'), ch: Object.keys(IA.tutteChiavi()).sort() }; }""")
-    ok(all(x in r['t'] for x in ['Stato dei fornitori', 'Groq: ✅ pronto', 'xkiro: —', 'Requesty', 'Cohere']) and 'OpenRouter' not in r['t'] and 'Mistral' not in r['t'], 'impostazioni: stato e campi fornitori (niente Mistral/OpenRouter)')
-    ok(r['fatto'] and r['x'] == 'xKey' and r['ch'] == ['groq', 'xkiro'], 'Drive: recupera xkiro, ignora Mistral/OpenRouter %s' % r['ch'])
+    ok(all(x in r['t'] for x in ['Stato dei fornitori', 'Groq: ✅ pronto', 'xkiro: —', 'Requesty', 'Cohere', 'Mistral: —']) and 'OpenRouter' not in r['t'], 'impostazioni: stato e campi fornitori (con Mistral, niente OpenRouter)')
+    ok(r['fatto'] and r['x'] == 'xKey' and r['ch'] == ['groq', 'mistral', 'xkiro'], 'Drive: recupera xkiro e Mistral, ignora OpenRouter %s' % r['ch'])
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)
