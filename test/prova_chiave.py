@@ -1,0 +1,74 @@
+# 05/12/2026: pulsante «Prova» accanto alle chiavi AI (xkiro, Cohere, Requesty, Mistral) per verificare una chiave senza console (iPad).
+# Casi con fetch finto: chiave ok (elenco modelli + risposta dallo STESSO fornitore), chiave rifiutata (401), blocco CORS (TypeError),
+# quota finita (429), risposta vuota, Strict Privacy. Controlla anche che la chiave non compaia mai nel messaggio e che il layout regga a 360 px.
+import os, http.server, threading, functools
+from playwright.sync_api import sync_playwright
+
+RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
+class Muto(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Muto, directory=RADICE))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+
+FINTO = r"""
+window.provaCon = async (modo, p = 'mistral', privacy = false) => {
+  Object.keys(localStorage).filter(k => /^imc-(ai-|modelli-)/.test(k)).forEach(k => localStorage.removeItem(k)); IA.azzera(); if (privacy) IA.impostaOpzione('strictPrivacy', true);
+  const H = [];
+  window.fetch = async (u, o = {}) => {
+    u = String(u); H.push([u, o.method || 'GET', o.body ? JSON.parse(o.body).model : '']);
+    if (modo === 'cors') throw new TypeError('Failed to fetch');
+    if (modo === '401') return new Response('{"message":"Unauthorized"}', { status: 401 });
+    if (u.endsWith('/models')) return new Response(JSON.stringify({ data: [{ id: 'mistral-embed' }, { id: 'mistral-small-2506' }, { id: 'mistral-medium-2508' }, { id: 'mistral-large-2512' }] }));
+    if (modo === '429') return new Response('{}', { status: 429 });
+    if (modo === 'vuoto') return new Response(JSON.stringify({ choices: [{ message: { content: '' } }] }));
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }));
+  };
+  if (modo !== 'senza') IA.impostaChiave(p, 'mi-SEGRETA-123456');
+  const r = await IA.provaFornitore(p); return { ...r, H, k: IA.chiave(p) };
+};
+0;
+"""
+
+with sync_playwright() as p:
+    pg = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT').new_page()
+    pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.evaluate(FINTO)
+    E = lambda m: pg.evaluate("m => provaCon(m)", m)
+
+    r = E('ok')
+    ok(r['ok'] and r['msg'].startswith('✅ Mistral funziona') and 'mistral-medium-2508' in r['msg'] and '4 modelli' in r['msg'], 'chiave valida: %s' % r['msg'])
+    ok([h[0] for h in r['H']] == ['https://api.mistral.ai/v1/models', 'https://api.mistral.ai/v1/chat/completions'] and r['H'][1][2] == 'mistral-medium-2508',
+       'prova solo su Mistral (elenco + una risposta col modello «genera»), fuori dalla rotazione %s' % r['H'])
+    r = E('401'); ok(not r['ok'] and 'rifiuta la chiave' in r['msg'] and len(r['H']) == 1, 'chiave rifiutata (401): %s' % r['msg'])
+    r = E('cors'); ok(not r['ok'] and 'CORS' in r['msg'], 'blocco CORS riconosciuto: %s' % r['msg'])
+    r = pg.evaluate("async () => { const d = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine'); Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true }); try { return await provaCon('cors'); } finally { delete navigator.onLine; } }")
+    ok(not r['ok'] and 'offline' in r['msg'], 'dispositivo offline: %s' % r['msg'])
+    r = E('429'); ok(not r['ok'] and 'quota' in r['msg'] and 'valida' in r['msg'], 'quota finita (429): %s' % r['msg'])
+    r = E('vuoto'); ok(not r['ok'] and 'vuoto' in r['msg'], 'risposta vuota: %s' % r['msg'])
+    r = E('senza'); ok(not r['ok'] and 'Incolla prima' in r['msg'] and r['H'] == [], 'senza chiave nessuna richiesta: %s' % r['msg'])
+    tutti = [E(m)['msg'] for m in ('ok', '401', 'cors', '429', 'vuoto')]
+    ok(not any('SEGRETA' in m or '123456' in m for m in tutti), 'il valore della chiave non compare mai nei messaggi')
+    r = pg.evaluate("async () => { try { return await provaCon('ok', 'mistral', true); } finally { IA.impostaOpzione('strictPrivacy', false); } }")
+    ok(r['ok'] and 'Strict Privacy' in r['msg'], 'con Strict Privacy avvisa che resta escluso dai quiz')
+
+    # interfaccia: incolla la chiave nel campo Mistral, tocca «Prova», l'esito compare sotto la riga
+    pg.evaluate("() => { provaCon('senza'); IA.impostaChiave('mistral', ''); const s = Spiega.sezione(); s.id = 'sez-prova'; document.body.appendChild(s); s.querySelectorAll('details').forEach(d => d.open = true); }")
+    riga = pg.locator('#sez-prova .riga', has=pg.locator('span', has_text='Mistral')).first
+    riga.locator('input').fill('mi-SEGRETA-123456'); riga.locator('xpath=following-sibling::div[contains(@class,"bottoni")][1]').locator('button', has_text='Prova').click()
+    pg.wait_for_function("() => [...document.querySelectorAll('#sez-prova [aria-live]')].some(x => x.textContent.includes('Mistral funziona'))", timeout=10000)
+    r = pg.evaluate(r"""() => { const e = [...document.querySelectorAll('#sez-prova [aria-live]')].find(x => x.textContent.includes('Mistral funziona'));
+      return { t: e.textContent, sw: document.documentElement.scrollWidth, k: IA.chiave('mistral'), st: /Mistral: \S*\s*pronto/.test(document.querySelector('#sez-prova').textContent) }; }""")
+    ok(r['k'] == 'mi-SEGRETA-123456' and r['st'], 'Prova salva anche la chiave e aggiorna lo stato fornitori')
+    ok('Mistral funziona' in r['t'], 'esito visibile sotto la riga: %s' % r['t'][:60])
+    ok(r['sw'] <= 360, 'nessuno scorrimento orizzontale a 360 px (%s)' % r['sw'])
+    if os.environ.get('SCREEN_PROVA'): riga.scroll_into_view_if_needed(); pg.screenshot(path=os.environ['SCREEN_PROVA'])
+
+print('TUTTO OK' if not err else 'ERRORI: %d' % len(err))
+for e in err: print('  ' + e)
+srv.shutdown()
+raise SystemExit(1 if err else 0)
