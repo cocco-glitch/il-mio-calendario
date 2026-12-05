@@ -33,8 +33,11 @@ mancanti = [x for x in host_ia if x not in csp.get('connect-src', [])]
 ok(not mancanti, 'ogni endpoint AI è in connect-src (%s)' % (mancanti or 'tutti'))
 for g in ('https://www.googleapis.com', 'https://accounts.google.com'):
     ok(g in csp.get('connect-src', []), 'Google in connect-src: ' + g)
-for g in ('https://accounts.google.com', 'https://apis.google.com', 'https://cdnjs.cloudflare.com'):
-    ok(g in csp.get('script-src', []), 'GIS / Google API / pdf.js in script-src: ' + g)
+for g in ('https://accounts.google.com', 'https://apis.google.com'):
+    ok(g in csp.get('script-src', []), 'GIS / Google API in script-src: ' + g)
+# 05/12 (intervento 8): pdf.js è servito dall'app (lib/pdfjs-3.11.174): cdnjs non serve più ed esce dalla CSP (un'origine esterna in meno)
+ok(all('cdnjs' not in x for d in ('script-src', 'connect-src', 'worker-src') for x in csp.get(d, [])), 'pdf.js locale: cdnjs fuori da script-src, connect-src e worker-src')
+ok(all(os.path.isfile(os.path.join(QUI, '..', 'public', 'lib', 'pdfjs-3.11.174', f)) for f in ('pdf.min.js', 'pdf.worker.min.js', 'LICENSE')), 'pdf.js 3.11.174 e licenza in public/lib')
 # 03/12 (B3): OCR dei PDF scansionati (tesseract.js da jsdelivr: script, worker, wasm e lingue); niente 'unsafe-eval'
 for d in ('script-src', 'connect-src', 'worker-src'):
     ok('https://cdn.jsdelivr.net' in csp.get(d, []), 'OCR: cdn.jsdelivr.net in ' + d)

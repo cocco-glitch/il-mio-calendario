@@ -733,7 +733,7 @@ function caricaPdfJs(): Promise<any> {
   if (!pdfjsPronto) pdfjsPronto = new Promise((ok, ko) => {
     const s = document.createElement('script'); s.src = PDFJS + 'pdf.min.js';
     s.onload = () => { const L = (window as any).pdfjsLib; if (!L) return ko(new Error('PDF.js non disponibile')); L.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; ok(L); };
-    s.onerror = () => { pdfjsPronto = null; ko(new Error('serve la connessione per aprire i PDF')); };
+    s.onerror = () => { pdfjsPronto = null; ko(new Error('il lettore PDF non si è caricato: ricarica l’app (la prima volta serve la connessione)')); };
     document.head.appendChild(s);
   });
   return pdfjsPronto;

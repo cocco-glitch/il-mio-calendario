@@ -334,7 +334,8 @@ async function apriQuiz(pk: PkStep, m: string, micro: string, s: SchedaS, cb?: (
   } catch (e: any) { svuota(v.corpo); v.corpo.appendChild(h('div.vuoto.centro', null, String(e.message || e))); }
 }
 
-const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+// 05/12 (intervento 8): pdf.js servito dall'app (public/lib, vedi LEGGIMI.md), non più da cdnjs: funziona offline dal primo PDF.
+const PDFJS = 'lib/pdfjs-3.11.174/';
 /**
  * Cache dei PDF dei libri sul dispositivo (Cache Storage): il primo apertura scarica il file intero
  * mostrando l'avanzamento, le successive sono istantanee e funzionano anche offline.
