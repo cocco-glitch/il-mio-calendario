@@ -1468,7 +1468,7 @@ const CodaQuiz = (() => {
         return a;
     }
     function sorgentePulita(s) {
-        if (!s || !['testo', 'pdf', 'libro_pdf'].includes(s.tipo) || !String(s.id || '').trim() || !String(s.versione || '').trim())
+        if (!s || !['testo', 'pdf', 'libro_pdf', 'qcreato'].includes(s.tipo) || !String(s.id || '').trim() || !String(s.versione || '').trim())
             throw new Error('sorgente della coda non valida');
         return { tipo: s.tipo, id: String(s.id).trim(), versione: String(s.versione).trim() };
     }
@@ -1529,7 +1529,38 @@ const CodaQuiz = (() => {
             return tab;
         const c = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
         tab = 'tab-' + (c && typeof c.randomUUID === 'function' ? c.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
+        try {
+            if (locks()) {
+                void locks().request(LOCK + tab, () => new Promise(() => undefined));
+                conLock = true;
+            }
+        }
+        catch (_) {
+            conLock = false;
+        }
         return tab;
+    }
+    const LOCK = 'imc-coda-scheda-';
+    let conLock = false;
+    const locks = () => typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function' ? navigator.locks : null;
+    async function liberaSeChiusa(acc, ora) {
+        const lm = locks();
+        if (!lm)
+            return;
+        const d = await db(), l = await new Promise((ok, ko) => { const rq = d.transaction(STORE_LEASE, 'readonly').objectStore(STORE_LEASE).get(acc); rq.onsuccess = () => ok(rq.result); rq.onerror = () => ko(rq.error); });
+        if (!l || !l.vivo || l.scadeIl <= ora || l.proprietario === proprietarioTab())
+            return;
+        const tenuti = await lm.query().then(q => (q.held || []).map(x => x.name), () => null);
+        if (!tenuti || tenuti.includes(LOCK + l.proprietario))
+            return;
+        await new Promise((ok, ko) => {
+            const tx = d.transaction(STORE_LEASE, 'readwrite'), st = tx.objectStore(STORE_LEASE), rq = st.get(acc);
+            rq.onsuccess = () => { const x = rq.result; if (x && x.proprietario === l.proprietario)
+                st.delete(acc); };
+            tx.oncomplete = () => ok();
+            tx.onerror = () => ko(tx.error);
+            tx.onabort = () => ko(tx.error);
+        });
     }
     function accountAttuale() {
         const drive = typeof Drive !== 'undefined' && Drive.stato && Drive.stato.email ? String(Drive.stato.email) : '';
@@ -1620,7 +1651,7 @@ const CodaQuiz = (() => {
         });
     }
     const pausa = (account, id, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'in_pausa', ora));
-    const riprendi = (account, id, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'in_coda', ora));
+    const riprendi = (account, id, ora = Date.now(), subito = false) => aggiorna(account, id, l => subito ? { ...cambia(l, 'in_coda', ora), prossimoTentativoIl: null } : cambia(l, 'in_coda', ora));
     const annulla = (account, id, ora = Date.now()) => aggiorna(account, id, l => TERMINALI.has(l.stato) ? { ...l } : cambia(l, 'annullato', ora));
     const completa = (account, id, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'completato', ora));
     const segnaRichiesta = (account, id) => aggiorna(account, id, l => l.stato === 'in_esecuzione' ? { ...l, richiestaInCorso: true } : { ...l });
@@ -1663,8 +1694,63 @@ const CodaQuiz = (() => {
                 rapportoQualita: rapporto, checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null, ultimoErrore: null };
         });
     }
+    function salvaCervello(account, id, cp, pronte, sospese, totale, ora = Date.now()) {
+        return aggiorna(account, id, l => {
+            if (l.stato !== 'in_esecuzione')
+                return { ...l };
+            const cps = l.checkpoint || [];
+            if (cps.some(x => x.id === cp.id))
+                return { ...cambia(l, 'in_coda', ora) };
+            const risultati = (l.risultati || []).slice(), revisioni = (l.revisioni || []).slice();
+            const rev = (d, stato, motivi) => ({ id: String(d.id), domanda: d, stato, tentativi: 3, motivi, pagine: [] });
+            for (const e of CodaQuizQualita.perStudio(pronte.map(d => ({ id: String(d.id), domanda: d, stato: 'pronta', tentativi: 0, motivi: [], pagine: [] })), !!l.specifica.studioVerifica)) {
+                if (e.stato === 'pronta') {
+                    if (!risultati.some(q => String(q.id || '') === e.id))
+                        risultati.push(e.domanda);
+                }
+                else
+                    revisioni.push(rev({ ...e.domanda, daVerificare: true }, 'da_rivedere', e.motivi));
+            }
+            for (const x of sospese)
+                revisioni.push(rev(x.domanda, 'da_rivedere', [x.motivo]));
+            const valide = risultati.length + revisioni.filter(r => r.domanda.daVerificare).length;
+            const ultimi = [...cps.slice(l.giroDa || 0), cp].slice(-3), fermo = ultimi.length === 3 && ultimi.every(x => !x.ottenute);
+            const pieno = valide >= Math.max(1, totale), fine = pieno || fermo;
+            const storiche = pieno ? [...(l.revisioniStoriche || []), ...revisioni.filter(sospesa)] : l.revisioniStoriche;
+            if (pieno)
+                for (let i = revisioni.length - 1; i >= 0; i--)
+                    if (sospesa(revisioni[i]))
+                        revisioni.splice(i, 1);
+            return { ...cambia(l, fine ? 'completato' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni, revisioniStoriche: storiche,
+                rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora), checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null, ultimoErrore: null };
+        });
+    }
+    const sospesa = (r) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
+    function rigeneraCoda(account, id, ora = Date.now()) {
+        return aggiorna(account, id, l => {
+            const via = (l.revisioni || []).filter(sospesa);
+            if (!via.length)
+                throw new Error('nessuna domanda in coda da rigenerare');
+            return { ...l, stato: 'in_coda', aggiornatoIl: ora, revisioni: (l.revisioni || []).filter(r => !sospesa(r)), revisioniStoriche: [...(l.revisioniStoriche || []), ...via],
+                rigenerazioni: (l.rigenerazioni || 0) + 1, giroDa: (l.checkpoint || []).length, prossimoTentativoIl: null, ultimoErrore: null };
+        });
+    }
+    function chiudiSospesa(account, id, domandaId, scritta, ora = Date.now()) {
+        return aggiorna(account, id, l => {
+            const r = (l.revisioni || []).find(x => x.id === domandaId && sospesa(x));
+            if (!r)
+                throw new Error('domanda in coda non trovata');
+            const revisioni = (l.revisioni || []).filter(x => x !== r), risultati = scritta ? [...(l.risultati || []), scritta] : (l.risultati || []).slice();
+            const totale = Math.max(1, Number(l.specifica.quantita) || 1), fine = risultati.length >= totale || !revisioni.some(sospesa) && l.stato === 'completato';
+            return { ...l, stato: fine ? 'completato' : l.stato, aggiornatoIl: ora, risultati, revisioni, revisioniStoriche: [...(l.revisioniStoriche || []), r],
+                rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora) };
+        });
+    }
     const salvaBatchQualita = (account, id, cp, esiti, totale, ora = Date.now()) => salvaQualita(account, id, cp, esiti, totale, false, ora);
     const salvaCorrezioni = (account, id, cp, esiti, totale, ora = Date.now()) => salvaQualita(account, id, cp, esiti, totale, true, ora);
+    const passoEsterno = (account, id, fine, ora = Date.now()) => aggiorna(account, id, l => l.stato !== 'in_esecuzione' ? { ...l }
+        : ({ ...cambia(l, fine ? 'completato' : 'in_coda', ora), richiestaInCorso: false, tentativi: 0, prossimoTentativoIl: null, ultimoErrore: null,
+            checkpoint: [...(l.checkpoint || []), { id: 'lotto-' + ((l.checkpoint || []).length + 1), da: 0, richieste: 0, ottenute: 0, provider: '', modello: '', salvatoIl: ora }] }));
     const segnaInnesto = (account, id, innestoId, ora = Date.now()) => aggiorna(account, id, l => ({ ...l, innestoId, aggiornatoIl: ora }));
     function rigeneraDomanda(account, id, domandaId, ora = Date.now()) {
         return aggiorna(account, id, l => {
@@ -1677,6 +1763,8 @@ const CodaQuiz = (() => {
     }
     function riprovaCorrezione(account, id, domandaId, ora = Date.now()) {
         return aggiorna(account, id, l => {
+            if ((l.revisioni || []).some(r => r.id === domandaId && r.domanda.motore === 'cervello'))
+                throw new Error('domanda del motore unico: usa «Rigenera»');
             const revisioni = (l.revisioni || []).map(r => r.id === domandaId && r.stato === 'da_rivedere'
                 ? { ...r, stato: 'da_correggere', tentativi: 0, motivi: r.motivi.filter(m => !/^Correzione:/.test(m)) } : r);
             if (!revisioni.some(r => r.id === domandaId && r.stato === 'da_correggere'))
@@ -1691,6 +1779,10 @@ const CodaQuiz = (() => {
                 throw new Error('testo delle pagine non disponibile nella coda');
             const risultati = (l.risultati || []).slice(), revisioni = [], gia = risultati.slice();
             for (const r of l.revisioni || []) {
+                if (r.domanda.motore === 'cervello') {
+                    revisioni.push(r);
+                    continue;
+                }
                 const e = CodaQuizQualita.perStudio(CodaQuizQualita.validaDomande([r.domanda], l.input.pagine, gia, r.tentativi, !l.specifica.studioVerifica), !!l.specifica.studioVerifica)[0];
                 if (e.stato === 'pronta') {
                     if (!risultati.some(q => String(q.id || '') === e.id))
@@ -1731,12 +1823,14 @@ const CodaQuiz = (() => {
         });
     }
     async function acquisisciLease(account, proprietario = proprietarioTab(), ora = Date.now(), durataMs = 15000) {
-        const acc = accountPulito(account), d = await db();
+        const acc = accountPulito(account);
+        await liberaSeChiusa(acc, ora);
+        const d = await db(), vivo = conLock && proprietario === proprietarioTab();
         return new Promise((ok, ko) => {
             const tx = d.transaction(STORE_LEASE, 'readwrite'), st = tx.objectStore(STORE_LEASE), rq = st.get(acc);
             let preso = false;
             rq.onsuccess = () => { const l = rq.result; if (!l || l.scadeIl <= ora || l.proprietario === proprietario) {
-                st.put({ account: acc, proprietario, scadeIl: ora + Math.max(1000, durataMs), aggiornatoIl: ora });
+                st.put({ account: acc, proprietario, scadeIl: ora + Math.max(1000, durataMs), aggiornatoIl: ora, ...(vivo ? { vivo } : {}) });
                 preso = true;
             } };
             tx.oncomplete = () => ok(preso);
@@ -1784,7 +1878,9 @@ const CodaQuiz = (() => {
         });
     }
     async function recuperaInterrotti(account, ora = Date.now()) {
-        const acc = accountPulito(account), d = await db();
+        const acc = accountPulito(account);
+        await liberaSeChiusa(acc, ora);
+        const d = await db();
         return new Promise((ok, ko) => {
             const tx = d.transaction([STORE_LEASE, STORE_LAVORI], 'readwrite'), sl = tx.objectStore(STORE_LEASE), sj = tx.objectStore(STORE_LAVORI);
             let n = 0;
@@ -1798,7 +1894,7 @@ const CodaQuiz = (() => {
                 tuttiDaStore(sj, xs => {
                     for (const l of xs)
                         if (l.account === acc && l.stato === 'in_esecuzione') {
-                            const incerta = l.richiestaInCorso;
+                            const incerta = l.richiestaInCorso && l.sorgente.tipo !== 'qcreato';
                             const ultimoErrore = incerta ? 'Esito incerto dopo l’invio. Riprendi soltanto se vuoi inviare una nuova richiesta.' : l.ultimoErrore || 'esecuzione interrotta: ripresa automatica';
                             sj.put({ ...cambia(l, incerta ? 'in_pausa' : 'in_coda', ora), ultimoErrore });
                             n++;
@@ -1827,7 +1923,7 @@ const CodaQuiz = (() => {
         document.addEventListener('visibilitychange', riattiva);
         riattiva();
     }
-    return { NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaBatchQualita, salvaCorrezioni, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
+    return { NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
         acquisisciLease, rinnovaLease, rilasciaLease, prossimo, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();
 
@@ -1931,7 +2027,7 @@ const CodaQuizQualita = (() => {
         return out;
     }
     function rapporto(pronte, revisioni, ora = Date.now()) {
-        const tutte = [...pronte, ...revisioni.map(r => r.domanda)], v = Validatore.valida(tutte);
+        const tutte = [...pronte, ...revisioni.map(r => r.domanda)].filter(q => q.motore !== 'cervello'), v = Validatore.valida(tutte);
         return { pronte: pronte.length, daCorreggere: revisioni.filter(r => r.stato === 'da_correggere').length,
             daRivedere: revisioni.filter(r => r.stato === 'da_rivedere').length,
             problemiPacchetto: v.insieme.filter(p => !/ha \d+ domande invece di \d+/.test(p.msg)).map(p => p.msg), aggiornatoIl: ora };
@@ -1998,7 +2094,20 @@ const CodaQuizQualita = (() => {
         const p = pacchetto(l), t = ImportaDrive.traduci(p), d = ImportaDrive.proponi(t), sc = { corso: d.corsi[0].id, piano: d.piani[0].id, data: d.piani[0].data || ymd(oggi()) };
         return ImportaDrive.salva(t, sc, 'coda:' + l.id, { accumula: true, rapporto: Validatore.rapporto(p, { completo: true }) });
     }
-    return { firma, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta };
+    async function innestaUnita(l) {
+        const pianoId = testo(l.specifica.pianoId), uid = testo(l.specifica.microstep);
+        if (!pianoId || !uid || l.stato !== 'completato' || !(l.risultati || []).length)
+            return l;
+        const id = 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24), step = testo(l.specifica.step) || uid;
+        const domande = (l.risultati || []).map(q => ImportaDrive.domanda(q, id, step)).filter((q) => !!q).map(q => ({ ...q, sk: id }));
+        const prima = Stato.prendi(id), fonte = testo(l.specifica.fileNome);
+        await Stato.salva({ ...(prima || {}), id, type: 'qcreato', updatedAt: prima?.updatedAt || 0, titolo: testo(l.specifica.argomento) || uid, argomento: testo(l.specifica.argomento) || uid,
+            materia: testo(l.specifica.materia) || 'Studio', cosa: 'coda del piano', pianoId, uid, codaId: l.id, fonti: fonte ? [{ id: testo(l.specifica.fileId) || fonte, nome: fonte,
+                    pagine: l.specifica.pagineDa ? String(l.specifica.pagineDa) + '–' + String(l.specifica.pagineA) : '' }] : [], domande, creato: prima?.creato || new Date().toISOString(),
+            modelli: [...new Set((l.checkpoint || []).map(c => c.modello).filter(Boolean))], scartate: 0 });
+        return l.innestoId === id ? l : CodaQuiz.segnaInnesto(l.account, l.id, id);
+    }
+    return { firma, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita };
 })();
 
 const CodaQuizRunner = (() => {
@@ -2010,7 +2119,7 @@ const CodaQuizRunner = (() => {
             argomento: compatta(o && o.argomento || '') || undefined, step: compatta(o && o.step || '') || undefined,
             microstep: compatta(o && o.microstep || '') || undefined, codiceMateria: compatta(o && o.codiceMateria || '').toUpperCase() || undefined,
             archetipo: compatta(o && o.archetipo || '') || undefined, maxPerBatch: intero(o && o.maxPerBatch, 1, 8, 5),
-            maxCaratteriFonte: intero(o && o.maxCaratteriFonte, 2000, 24000, 12000) };
+            maxCaratteriFonte: intero(o && o.maxCaratteriFonte, 2000, 24000, 12000), ...(o && o.pianoId ? { pianoId: compatta(o.pianoId).slice(0, 80) } : {}) };
     }
     function pagineTesto(testo, max = 5000) {
         const ps = String(testo || '').replace(/\r/g, '').split(/\n\s*\n/).map(compatta).filter(Boolean), out = [];
@@ -2126,6 +2235,7 @@ const CodaQuizRunner = (() => {
         return documenti.length > 1 ? creaPianoDaLibroPdf(account, documenti, o, piano)
             : creaPianoDaPaginePdf(account, documenti[0].id, documenti[0].versione, documenti[0].pagine, o, piano);
     }
+    const REGOLE_CERVELLO = 3000;
     const maxOutPer = (n) => Math.min(4096, Math.max(900, n * 650));
     function limiteDaMessaggi(l, messaggi, budgetCaratteri) {
         const configurato = intero(l.specifica.maxCaratteriFonte, 2000, 24000, 12000);
@@ -2185,7 +2295,7 @@ const CodaQuizRunner = (() => {
         return ritagliaPagine(ruotate.map(r => r.p), batch, max).sort((a, b) => a.n - b.n);
     }
     function grandezzaBatch(l) {
-        const fatti = (l.risultati || []).length + (l.revisioni || []).length, totale = intero(l.specifica.quantita, 1, 200, 30);
+        const fatti = (l.risultati || []).length + (l.revisioni || []).filter(r => r.domanda.motore !== 'cervello' || r.domanda.daVerificare).length, totale = intero(l.specifica.quantita, 1, 200, 30);
         return Math.min(totale - fatti, intero(l.specifica.maxPerBatch, 1, 8, 5));
     }
     function prompt(l, n, pagine) {
@@ -2235,6 +2345,19 @@ const CodaQuizRunner = (() => {
             l = await CodaQuiz.prossimo(account, proprietario, t0, d.soloLavori);
             if (!l)
                 return { esito: 'vuoto' };
+            if (l.sorgente.tipo === 'qcreato') {
+                const r = Stato.prendi(l.sorgente.id);
+                if (!r || r.deleted) {
+                    await CodaQuiz.annulla(account, l.id, ora());
+                    return { esito: 'vuoto' };
+                }
+                if (r.ripresa) {
+                    await CodaQuiz.segnaRichiesta(account, l.id);
+                    await CreaQuiz.lotto(r, d.passo || (() => undefined));
+                }
+                const fatto = !Stato.prendi(r.id)?.ripresa, salvato = await CodaQuiz.passoEsterno(account, l.id, fatto, ora());
+                return { esito: fatto ? 'completato' : 'checkpoint', lavoro: salvato };
+            }
             let n = grandezzaBatch(l);
             const totale = intero(l.specifica.quantita, 1, 200, 30), batch = (l.checkpoint || []).length;
             const pendenti = (l.revisioni || []).filter(x => x.stato === 'da_correggere').slice(0, 1);
@@ -2257,9 +2380,9 @@ const CodaQuizRunner = (() => {
             }
             const numeri = new Set(pendenti.flatMap(x => x.pagine));
             let pagine = pendenti.length && l.input
-                ? ritagliaPagine(l.input.pagine.filter(p => numeri.has(p.n)), batch, limiteCorrezione(l, pendenti, piano?.caratteri)) : selezionaPagine(l, batch, n, piano?.caratteri);
+                ? ritagliaPagine(l.input.pagine.filter(p => numeri.has(p.n)), batch, limiteCorrezione(l, pendenti, piano?.caratteri)) : selezionaPagine(l, batch, n, piano ? Math.max(2000, piano.caratteri - REGOLE_CERVELLO) : undefined);
             pagine = adattaPagineAlBudget(pagine, piano?.caratteri, ps => pendenti.length
-                ? CodaQuizQualita.promptCorrezione(pendenti, ps) : prompt(l, n, ps));
+                ? CodaQuizQualita.promptCorrezione(pendenti, ps) : [...prompt(l, n, ps), { role: 'system', content: ' '.repeat(REGOLE_CERVELLO) }]);
             if (!pendenti.length && (!n || !pagine.length))
                 throw new Error('la sorgente non contiene testo utilizzabile');
             const pronto = await CodaQuiz.segnaRichiesta(account, l.id);
@@ -2282,23 +2405,31 @@ const CodaQuizRunner = (() => {
                     da: 0, richieste: pendenti.length, ottenute: esiti.filter(e => e.stato === 'pronta').length, provider: r.prov, modello: r.modello, salvatoIl: ora() }, esiti, totale, ora());
                 return { esito: salvato.stato === 'completato' ? 'completato' : 'checkpoint', lavoro: salvato };
             }
-            const opzioni = { maxOut, tronca: false, prudente: true, archetipo: l.specifica.archetipo ? String(l.specifica.archetipo) : undefined };
-            const chiama = d.chiama || ((m, o) => IA.chiedi(m, 'genera', o));
+            await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined');
+            const sp = l.specifica, archetipo = sp.archetipo ? String(sp.archetipo) : undefined, lid = l.id;
+            const gia = [...(l.risultati || []), ...(l.revisioni || []).map(x => x.domanda), ...(l.revisioniStoriche || []).map(x => x.domanda)].map(q => String(q.domanda || '')).filter(Boolean);
             const battito = setInterval(() => { CodaQuiz.rinnovaLease(account, proprietario, Date.now(), 120000).catch(e => console.warn('CodaQuizRunner: rinnovo lease fallito', e)); }, 30000);
-            let r;
+            let g;
             try {
-                r = await chiama(prompt(l, n, pagine), opzioni);
+                g = await CervelloQuiz.daPagine({ materia: String(sp.materia || 'Studio'), argomento: String(sp.argomento || sp.materia || 'contenuto fornito'), extra: [sp.step, sp.microstep].filter(Boolean).join(' · '),
+                    nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, pagine, maxOut, budgetPrompt: piano?.caratteri,
+                    chiama: d.chiama ? (m, fase, o) => d.chiama(m, { ...o, archetipo, fase }) : undefined }, d.passo || (() => undefined));
             }
             finally {
                 clearInterval(battito);
             }
-            const qs = domandeDa(r.j, l, n), da = (l.risultati || []).length + (l.revisioni || []).length + 1;
-            const esiti = CodaQuizQualita.perStudio(CodaQuizQualita.validaDomande(qs, pagine, [...(l.risultati || []), ...(l.revisioni || []).map(x => x.domanda), ...(l.revisioniStoriche || []).map(x => x.domanda)], 0, !l.specifica.studioVerifica), !!l.specifica.studioVerifica);
-            const salvato = await CodaQuiz.salvaBatchQualita(account, l.id, { id: 'mb-' + da + '-' + n + '-r' + (l.rigenerazioni || 0), da, richieste: n, ottenute: qs.length,
-                provider: r.prov, modello: r.modello, salvatoIl: ora() }, esiti, totale, ora());
+            const fatti = (l.risultati || []).length, micro = sp.microstep ? String(sp.microstep) : undefined;
+            const aRisultato = (x, i) => ({ id: 'cv-' + lid.slice(-8) + '-' + (batch + 1) + '-' + (i + 1), motore: 'cervello', tipo: x.t === 'fill' ? 'completamento' : 'mcq', livello: x.lv,
+                domanda: String(x.q).trim(), opzioni: x.t === 'mcq' ? x.o.map((v) => String(v).trim()) : undefined, esatta: x.t === 'mcq' ? 0 : undefined,
+                risposte: x.t === 'fill' ? (x.a || []).map(String) : undefined, show: x.show, passi: (x.e || []).map(String), spiegazione: (x.e || []).map(String).join('\n'),
+                spiegazioneDistrattori: (x.ew || []).map(String), citazioni: x.cit, fonte: String(x.cit?.[0]?.f || x.r || ''), applicazione: x.applicazione, sottoStep: micro });
+            const salvato = await CodaQuiz.salvaCervello(account, l.id, { id: 'cv-' + (batch + 1) + '-' + n + '-r' + (l.rigenerazioni || 0), da: fatti + 1, richieste: n, ottenute: g.pronte.length,
+                provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora() }, g.pronte.map(aRisultato), g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x, g.pronte.length + i), motivo: m })), totale, ora());
             if (salvato.stato === 'in_pausa' || salvato.stato === 'annullato')
                 return { esito: 'vuoto', lavoro: salvato };
-            return { esito: salvato.stato === 'completato' ? 'completato' : 'checkpoint', lavoro: salvato };
+            if (salvato.stato === 'completato')
+                return { esito: 'completato', lavoro: await CodaQuizQualita.innestaUnita(salvato) };
+            return { esito: 'checkpoint', lavoro: salvato };
         }
         catch (e) {
             const msg = String(e instanceof Error ? e.message : e), quando = ora() + ritardo(msg, l ? l.tentativi : 0);
@@ -2307,6 +2438,10 @@ const CodaQuizRunner = (() => {
             if (e?.consumoIncerto) {
                 const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora());
                 return { esito: 'pausa_incerta', lavoro: salvato, errore: msg };
+            }
+            if (/troppo lungo/i.test(msg)) {
+                const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora());
+                return { esito: 'vuoto', lavoro: salvato, errore: msg };
             }
             const salvato = await CodaQuiz.rimanda(account, l.id, msg, quando, ora());
             return salvato.stato === 'in_coda' ? { esito: 'rimandato', lavoro: salvato, prossimoTentativoIl: quando, errore: msg }
@@ -2418,9 +2553,40 @@ const CodaQuizUI = (() => {
             return pianoQuantita;
         }
         const calcolaBtn = h('button.chip', { type: 'button', 'aria-label': 'Calcola proposta quantità', onclick: calcolaProposta }, 'Calcola proposta');
-        const opzioni = () => ({ quantita: Number(quantita.value), materia: materia.value, argomento: argomento.value, step: step.value, microstep: idsMicrostep()[0] || microstep.value });
+        const opzioni = () => ({ quantita: Number(quantita.value), materia: materia.value, argomento: argomento.value, step: step.value, microstep: idsMicrostep()[0] || microstep.value, ...(pianoScelto ? { pianoId: pianoScelto.id } : {}) });
+        const sospesa = (r) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
+        const GIRI = 3;
+        function codaRivedere(l) {
+            const coda = (l.revisioni || []).filter(sospesa);
+            if (!coda.length)
+                return null;
+            const giri = l.rigenerazioni || 0, sk = 'coda-' + l.id, step = String(l.specifica.step || sk);
+            const fatto = (p, msg) => p.then(async (x) => { await CodaQuizQualita.innestaUnita(x); stato.textContent = msg; await disegna(); }, e => { stato.textContent = String(e instanceof Error ? e.message : e); });
+            const aMano = (d) => ({ id: 'mano-' + l.id.slice(-8) + '-' + Date.now().toString(36), motore: 'cervello', manuale: true, tipo: d.t === 'fill' ? 'completamento' : 'mcq', livello: d.lv,
+                domanda: d.q, opzioni: d.o, esatta: d.o ? 0 : undefined, risposte: d.a, show: d.show, passi: Array.isArray(d.e) ? d.e : [d.e], spiegazione: Array.isArray(d.e) ? d.e.join('\n') : d.e,
+                spiegazioneDistrattori: d.ew, citazioni: d.cit, fonte: d.r, sottoStep: l.specifica.microstep });
+            if (giri >= GIRI && (!navigator.webdriver || window.__aiutiAuto))
+                setTimeout(() => conAiuti(() => Aiuti.uno('codarivedere'), true), 600);
+            return h('div.gruppo', { 'data-coda-rivedere': '' }, h('p.piccolo', null, h('b', null, (l.risultati || []).length + '/' + (Number(l.specifica.quantita) || 0) + ' pronte · ' + coda.length + ' in coda'), giri ? ' · giro ' + giri + '/' + GIRI : ''), h('details', null, h('summary.piccolo', null, 'Perché sono in coda'), ...coda.map(r => h('p.piccolo', null, String(r.domanda.domanda || r.id).slice(0, 140) + ' — ' + r.motivi.join(' · ')))), giri < GIRI ? h('button.btn', { type: 'button', onclick: () => fatto(CodaQuiz.rigeneraCoda(account, l.id).then(x => { void esegui(x); return x; }), 'Rigenero le ' + coda.length + ' domande in coda…') }, 'Rigenera tutte (' + coda.length + ')')
+                : h('div', null, h('button.btn', { type: 'button', onclick: async () => {
+                        if (await chiedi('Eliminare le ' + coda.length + ' domande in coda?', [{ testo: 'Elimina tutte', valore: 's', pericolo: true }], 'Restano in archivio; il quiz tiene le ' + (l.risultati || []).length + ' pronte.') !== 's')
+                            return;
+                        let x = l;
+                        for (const r of coda)
+                            x = await CodaQuiz.chiudiSospesa(account, l.id, r.id);
+                        void fatto(Promise.resolve(x), 'Domande in coda eliminate (restano in archivio).');
+                    } }, 'Elimina tutte (' + coda.length + ')'), h('details.coda-scritte', null, h('summary.piccolo', null, 'Una per una: scrivila tu o eliminala'), ...coda.map(r => h('div.gruppo', null, h('p.piccolo', null, String(r.domanda.domanda || r.id)), h('p.piccolo.tenue', null, 'Dopo ' + GIRI + ' giri: ' + r.motivi.join(' · ')), h('div.chips', null, h('button.chip', { type: 'button', onclick: () => {
+                        const d = ImportaDrive.domanda(r.domanda, sk, step);
+                        if (!d) {
+                            stato.textContent = 'Domanda non leggibile: eliminala.';
+                            return;
+                        }
+                        Editor.apri(d, sk, nuova => { if (nuova)
+                            void fatto(CodaQuiz.chiudiSospesa(account, l.id, r.id, aMano(nuova)), 'Domanda scritta a mano: ora è tra le pronte.'); }, true);
+                    } }, 'Scrivila tu'), h('button.chip', { type: 'button', onclick: () => fatto(CodaQuiz.chiudiSospesa(account, l.id, r.id), 'Domanda eliminata dalla coda (resta in archivio).') }, 'Elimina')))))));
+        }
         function dettagliQualita(l) {
-            const q = l.rapportoQualita, revisioni = l.revisioni || [];
+            const q = l.rapportoQualita, revisioni = (l.revisioni || []).filter(r => !sospesa(r));
             if (!q && !revisioni.length)
                 return null;
             const problemi = q?.problemiPacchetto || [];
@@ -2446,7 +2612,7 @@ const CodaQuizUI = (() => {
             occupato = true;
             try {
                 QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]'));
-                if (l.stato === 'completato') {
+                if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => x.sorgente.tipo !== 'qcreato' && x.stato === 'in_coda')) {
                     stato.textContent = 'Questo lavoro è già completo: puoi scaricare il JSON dalla coda.';
                     return;
                 }
@@ -2459,6 +2625,7 @@ const CodaQuizUI = (() => {
                     QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]'));
                 }
                 stato.textContent = 'Generazione sequenziale in corso · quota gestita dal router AI (misurata dal provider quando disponibile, altrimenti stimata o sconosciuta).';
+                const finiti = new Set();
                 while (elenco.isConnected) {
                     const r = await CodaQuizRunner.avanza(account);
                     await disegna();
@@ -2470,19 +2637,27 @@ const CodaQuizUI = (() => {
                     if (r.esito === 'completato') {
                         const q = r.lavoro?.rapportoQualita;
                         stato.textContent = 'Completato: ' + ((r.lavoro?.risultati || []).length) + ' pronte' + (q && q.daRivedere ? ' · ' + q.daRivedere + ' da rivedere' : '') + '. Solo le pronte contano nella copertura.';
+                        if (r.lavoro?.stato === 'completato' && !finiti.has(r.lavoro.id) && finiti.add(r.lavoro.id) && (await CodaQuiz.lista(account)).some(x => x.sorgente.tipo !== 'qcreato' && x.id !== r.lavoro?.id && x.stato === 'in_coda'))
+                            continue;
                     }
                     else if (r.esito === 'rimandato') {
                         const attesa = Math.max(1000, (r.prossimoTentativoIl || Date.now() + 65000) - Date.now());
                         stato.textContent = 'Limite del provider raggiunto. Riprendo da solo alle ' + dataOra(Date.now() + attesa) + '.';
                         clearTimeout(ripresa);
+                        const fermo = r.lavoro?.id || l.id;
                         ripresa = window.setTimeout(async () => { if (!elenco.isConnected)
-                            return; const x = (await CodaQuiz.lista(account)).find(y => y.id === l.id); if (x)
+                            return; const x = (await CodaQuiz.lista(account)).find(y => y.id === fermo); if (x)
                             void esegui(x); }, attesa);
                     }
                     else if (r.esito === 'pausa_incerta')
                         stato.textContent = 'Coda in pausa: il provider potrebbe avere elaborato la richiesta. Controlla la diagnostica prima di riprendere, per evitare doppio consumo. · ' + (r.errore || 'esito incerto');
-                    else if (r.esito === 'occupato')
-                        stato.textContent = 'Un’altra scheda sta eseguendo questa coda.';
+                    else if (r.esito === 'occupato') {
+                        stato.textContent = 'Un’altra generazione sta usando la coda: riprendo tra pochi secondi.';
+                        clearTimeout(ripresa);
+                        ripresa = window.setTimeout(async () => { if (!elenco.isConnected)
+                            return; const x = (await CodaQuiz.lista(account)).find(y => y.id === l.id); if (x)
+                            void esegui(x); }, 5000);
+                    }
                     break;
                 }
             }
@@ -2495,11 +2670,31 @@ const CodaQuizUI = (() => {
             }
         }
         async function disegna() {
-            const lavori = await CodaQuiz.lista(account);
+            const lavori = (await CodaQuiz.lista(account)).filter(l => l.sorgente.tipo !== 'qcreato');
             elenco.textContent = '';
             if (!lavori.length) {
                 elenco.appendChild(h('p.piccolo.tenue', null, 'Nessun lavoro in coda su questo account.'));
                 return;
+            }
+            const daRigenerare = lavori.filter(l => l.stato === 'completato' && (l.rigenerazioni || 0) < GIRI && (l.revisioni || []).some(sospesa));
+            if (daRigenerare.length > 1) {
+                const quante = daRigenerare.reduce((t, l) => t + (l.revisioni || []).filter(sospesa).length, 0);
+                elenco.appendChild(h('div.gruppo', { 'data-rigenera-unita': '' }, h('button.btn', { type: 'button', onclick: async () => {
+                        let primo = null;
+                        try {
+                            for (const l of daRigenerare) {
+                                const x = await CodaQuiz.rigeneraCoda(account, l.id);
+                                primo = primo || x;
+                            }
+                        }
+                        catch (e) {
+                            stato.textContent = String(e instanceof Error ? e.message : e);
+                        }
+                        stato.textContent = 'Rigenero ' + quante + ' domande in coda di ' + daRigenerare.length + ' unità…';
+                        await disegna();
+                        if (primo)
+                            void esegui(primo);
+                    } }, 'Rigenera tutte le unità (' + quante + ' domande)')));
             }
             for (const l of lavori.slice().reverse()) {
                 const n = (l.risultati || []).length, tot = Number(l.specifica.quantita) || 0, q = l.rapportoQualita;
@@ -2513,7 +2708,7 @@ const CodaQuizUI = (() => {
                     azioni.push(h('button.chip', { type: 'button', onclick: async () => { await CodaQuiz.annulla(account, l.id); stato.textContent = 'Lavoro annullato; i checkpoint restano visibili finché non lo elimini.'; await disegna(); } }, 'Annulla'));
                 if (n)
                     azioni.push(h('button.chip', { type: 'button', onclick: () => prova(l), 'aria-label': 'Prova ' + n + (n === 1 ? ' domanda pronta' : ' domande pronte') }, '▶ Prova le pronte'));
-                if ((l.revisioni || []).length)
+                if ((l.revisioni || []).some(r => r.domanda.motore !== 'cervello'))
                     azioni.push(h('button.chip', { type: 'button', onclick: async () => {
                             const r = await CodaQuiz.rivalidaLocale(account, l.id);
                             const q = r.rapportoQualita;
@@ -2522,7 +2717,7 @@ const CodaQuizUI = (() => {
                         } }, 'Rivalida gratis'));
                 if (l.stato === 'completato')
                     azioni.push(h('button.chip', { type: 'button', onclick: () => scarica(l) }, 'Scarica JSON'));
-                if (l.stato === 'completato' && !l.innestoId)
+                if (l.stato === 'completato' && !l.innestoId && n && !l.specifica.pianoId)
                     azioni.push(h('button.chip', { type: 'button', onclick: async () => {
                             try {
                                 const inn = CodaQuizQualita.innesta(l);
@@ -2537,7 +2732,7 @@ const CodaQuizUI = (() => {
                 if (l.stato === 'completato' || l.stato === 'annullato')
                     azioni.push(h('button.chip', { type: 'button', onclick: async () => { await CodaQuiz.elimina(account, l.id); await disegna(); } }, 'Elimina'));
                 elenco.appendChild(h('section.card', { 'data-coda-id': l.id }, h('p', null, h('b', null, etichettaStato[l.stato]), ' · ', String(l.specifica.materia || l.specifica.argomento || l.sorgente.id)), h('p.piccolo.tenue', null, n + '/' + tot + ' pronte' + origine + (q ? ' · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere' : '') + ' · ' + (l.checkpoint || []).length + ' checkpoint' + (l.innestoId ? ' · innestato' : '') + (l.ultimoErrore ? ' · ' + l.ultimoErrore : '') +
-                    (l.prossimoTentativoIl ? ' · non prima delle ' + dataOra(l.prossimoTentativoIl) : '')), dettagliQualita(l), h('div.chips', null, ...azioni)));
+                    (l.prossimoTentativoIl ? ' · non prima delle ' + dataOra(l.prossimoTentativoIl) : '')), codaRivedere(l), dettagliQualita(l), h('div.chips', null, ...azioni)));
             }
         }
         const avvia = async () => {
