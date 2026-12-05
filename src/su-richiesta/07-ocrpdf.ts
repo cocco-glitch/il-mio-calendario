@@ -1,6 +1,6 @@
 // 07-ocrpdf.ts — 03/12 (B3): OCR dei PDF scansionati per trovarne l'indice (chunk ocr-pdf.js, caricato solo se serve).
 // Tesseract.js (italiano + inglese) gira nel browser: le pagine non escono dal dispositivo. Libreria, motore wasm e lingue
-// arrivano da cdn.jsdelivr.net la prima volta (≈ 9 MB, poi in cache), come pdf.js da cdnjs.
+// arrivano da cdn.jsdelivr.net la prima volta (≈ 9 MB, poi in cache). Dal 05/12 pdf.js invece è servito dall'app (public/lib): l'OCR resta l'unica libreria da CDN.
 // Si leggono solo le pagine che servono: le prime (fino a 15) e, se lì l'indice non c'è, le ultime (fino a 10) dal fondo;
 // la lettura si ferma 4 pagine dopo la fine dell'indice (bastano per stimare lo scarto tra pagina stampata e del PDF).
 

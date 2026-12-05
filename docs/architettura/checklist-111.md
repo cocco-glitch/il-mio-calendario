@@ -62,7 +62,7 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 45 | Autoscaling | ⚪ | — |
 | 46 | Horizontal Scaling | ⚪ | equivalente: più fornitori AI (pool) |
 | 47 | Vertical Scaling | ⚪ | — |
-| 48 | CDN | ✅ (dal 05/12) | GitHub Pages; pdf.js 3.11.174 servito dall'app (`public/lib`, sha512 verificato col registro npm), cache `imc-lib`; cdnjs fuori dalla CSP |
+| 48 | CDN | ✅ (dal 05/12) | GitHub Pages; pdf.js 3.11.174 servito dall'app (`public/lib`, sha512 verificato col registro npm), cache `imc-lib`; cdnjs fuori dalla CSP. Resta da CDN solo l'OCR (Tesseract da jsdelivr, caricato su richiesta per i PDF scansionati) |
 | 49 | Edge Caching | ⚪ | — |
 | 50 | Cache Invalidation | ✅ | chiave di cache per versione del service worker, controllata in CI (`__VERSIONE__`) |
 | 51 | Feature Flags | 🟡 | opzioni per dispositivo (`strictPrivacy`, modalità pilota) |
