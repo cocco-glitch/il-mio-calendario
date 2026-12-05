@@ -8982,6 +8982,52 @@ const IA = (() => {
         } };
         return h('div.gruppo', null, h('div.tenue.piccolo', null, 'Facoltativa: chiave gratuita di Google AI Studio (aistudio.google.com → «Get API key», senza carta). Serve per leggere PDF lunghi quando l\'app crea i quiz; senza, si usa Groq.'), h('div.riga', null, h('span', null, 'Chiave Gemini'), inp), h('div.bottoni', null, h('button.btn.neutro', { onclick: salva }, 'Salva'), h('button.btn.neutro', { onclick: prova }, 'Prova')));
     }
+    async function provaFornitore(p) {
+        const k = chiave(p), n = NOMI[p];
+        if (!k)
+            return { ok: false, msg: 'Incolla prima la chiave ' + n + ' e premi Prova.' };
+        const rete = (e) => ({ ok: false, msg: e && e.fase === 'offline' ? '📴 Sei offline: collegati a internet e riprova.'
+                : e && (e.fase === 'errore_rete' || e.name === 'TypeError') ? '❌ ' + n + ' non è raggiungibile da questo browser (blocco CORS o rete): senza un server non si può usare.'
+                    : '⏳ ' + n + ' non ha risposto in tempo: riprova tra poco.' });
+        const http = (r) => ({ ok: false, msg: r.status === 401 || r.status === 403 ? '❌ ' + n + ' rifiuta la chiave (HTTP ' + r.status + '): ricopiala intera dalla console.'
+                : r.status === 429 ? '🟡 Chiave ' + n + ' valida, ma la quota del momento è finita (HTTP 429): riprova più tardi.' : '⚠️ ' + n + ' risponde HTTP ' + r.status + '.' });
+        let r;
+        try {
+            r = await richiesta(p, '/models', k);
+        }
+        catch (e) {
+            return rete(e);
+        }
+        if (!r.ok)
+            return http(r);
+        let lista = [];
+        try {
+            const j = await leggiJson(r);
+            lista = (j.data || j.models || []).map(x => String(x.id || x.name || '').replace(/^models\//, '')).filter(Boolean);
+        }
+        catch (_) { }
+        const modello = scegli(p, 'genera', lista)[0] || lista[0];
+        if (!modello)
+            return { ok: false, msg: '⚠️ Chiave ' + n + ' accettata, ma nessun modello utilizzabile nell\'elenco.' };
+        try {
+            r = await richiesta(p, '/chat/completions', k, { model: modello, max_tokens: 20, temperature: 0, messages: [{ role: 'user', content: 'Rispondi solo: ok' }] }, modello);
+        }
+        catch (e) {
+            return rete(e);
+        }
+        if (!r.ok)
+            return http(r);
+        let txt = '';
+        try {
+            const j = await leggiJson(r);
+            txt = String(j.choices?.[0]?.message?.content || '').trim();
+        }
+        catch (_) { }
+        if (!txt)
+            return { ok: false, msg: '⚠️ ' + n + ' (' + modello + ') ha risposto vuoto: riprova.' };
+        const priv = PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier && opzioni().strictPrivacy ? ' Attenzione: con Strict Privacy attiva resta escluso dai quiz.' : '';
+        return { ok: true, msg: '✅ ' + n + ' funziona: ' + modello + ' ha risposto, ' + lista.length + ' modelli disponibili. Entra da solo nella rotazione dei quiz.' + priv };
+    }
     function campoAltri() {
         const DOVE = { xkiro: 'api.xkiro.com (modelli gratuiti «vendor/modello»)', cohere: 'dashboard.cohere.com (chiave di prova)', requesty: 'requesty.ai', mistral: 'console.mistral.ai (piano gratuito, serve il telefono)' };
         const elenco = h('div.tenue.piccolo', null);
@@ -9006,7 +9052,23 @@ const IA = (() => {
                 aggiorna();
                 avviso(v ? (formatoOk(p, v) ? 'Chiave ' + NOMI[p] + ' salvata su questo dispositivo.' : 'Salvata, ma non sembra una chiave ' + NOMI[p] + '.') : 'Chiave ' + NOMI[p] + ' rimossa.', 5000);
             };
-            return h('div.riga', null, h('span', null, NOMI[p]), inp, h('button.btn.neutro', { onclick: salva }, 'Salva'));
+            const prova = async (ev) => {
+                salva();
+                const b = ev.currentTarget;
+                b.disabled = true;
+                esito.textContent = '… prova in corso';
+                try {
+                    const x = await provaFornitore(p);
+                    esito.textContent = x.msg;
+                    avviso(x.msg, 9000);
+                }
+                finally {
+                    b.disabled = false;
+                    aggiorna();
+                }
+            };
+            const esito = h('div.tenue.piccolo', { 'aria-live': 'polite' });
+            return h('div', null, h('div.riga', null, h('span', null, NOMI[p]), inp), h('div.bottoni', null, h('button.btn.neutro', { onclick: salva }, 'Salva'), h('button.btn.neutro', { onclick: prova }, 'Prova')), esito);
         });
         const spunta = (n, testo) => {
             const cb = h('input', { type: 'checkbox' });
@@ -9015,7 +9077,7 @@ const IA = (() => {
             return h('label.riga', null, cb, h('span', null, testo));
         };
         aggiorna();
-        return h('div.gruppo', null, h('details', null, h('summary', null, 'Altri fornitori AI (facoltativi)'), h('div.tenue.piccolo', null, 'Per i quiz si usano a turno con Groq e Gemini (più quota gratuita); se uno sbaglia, la richiesta passa da sola a un altro. Chiavi salvate solo su questo dispositivo.'), ...righe, PROVS.some(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier) ? spunta('strictPrivacy', 'Strict Privacy: non usare fornitori che addestrano i modelli sui dati del piano gratuito') : null, spunta('xkiroTelegramVerified', 'Account xkiro verificato con Telegram (1.000.000 token al giorno invece di 500.000)')), h('div.piccolo', null, 'Stato dei fornitori'), elenco, h('div.bottoni', null, h('button.btn.neutro', { onclick: aggiorna }, 'Aggiorna stato')));
+        return h('div.gruppo', null, h('details', null, h('summary', null, 'Altri fornitori AI (facoltativi)'), h('div.tenue.piccolo', null, 'Per i quiz si usano a turno con Groq e Gemini (più quota gratuita); se uno sbaglia, la richiesta passa da sola a un altro. Chiavi salvate solo su questo dispositivo. «Prova» controlla subito la chiave incollata.'), ...righe, PROVS.some(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier) ? spunta('strictPrivacy', 'Strict Privacy: non usare fornitori che addestrano i modelli sui dati del piano gratuito') : null, spunta('xkiroTelegramVerified', 'Account xkiro verificato con Telegram (1.000.000 token al giorno invece di 500.000)')), h('div.piccolo', null, 'Stato dei fornitori'), elenco, h('div.bottoni', null, h('button.btn.neutro', { onclick: aggiorna }, 'Aggiorna stato')));
     }
     (function ripulisci() {
         try {
@@ -9042,7 +9104,7 @@ const IA = (() => {
         }
         catch (_) { }
     })();
-    return { rigaDiagnostica, chiedi, testo, json: (msgs, r, o) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoGemini, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
+    return { rigaDiagnostica, provaFornitore, chiedi, testo, json: (msgs, r, o) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoGemini, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
         chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, XKIRO_FREE, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
         _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
         get gemini() { return !!chiave('gemini'); } };
@@ -18301,7 +18363,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.72.0';
+const VERSIONE = '0.73.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
