@@ -186,32 +186,38 @@ const Spiega = (() => {
   function inietta(html: string): string { return /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, SCRIPT + '</body>') : html + SCRIPT; }
 
   // ---- Altro → Spiegazioni AI ----
-  function sezione(): HTMLElement {
-    const inp = h('input', { type: 'text', placeholder: 'gsk_…', value: chiave(), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, style: { fontFamily: 'monospace' } }) as HTMLInputElement;
+  /** Campo della chiave Groq (salva, incolla, prova; copia su Drive). 05/12 (intervento 7, allineamento): un solo componente,
+   *  usato qui e nella guida alle chiavi del foglio «Genera quiz in app». */
+  function campoGroq(): HTMLElement {
+    const inp = h('input', { type: 'text', placeholder: 'gsk_…', value: chiave(), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, 'aria-label': 'Chiave Groq', style: { fontFamily: 'monospace' } }) as HTMLInputElement;
     const salvaChiave = () => { const v = inp.value.replace(/\s+/g, ''); inp.value = v; IA.impostaChiave('groq', v); if (/^gsk_/.test(v)) setTimeout(salvaSuDrive, 600); avviso(v ? (/^gsk_/.test(v) ? 'Chiave salvata su questo dispositivo.' : 'Salvata, ma non sembra una chiave Groq (inizia con gsk_).') : 'Chiave rimossa.', 5000); };
     const incolla = async () => {
       try { const t = await navigator.clipboard.readText(); if (!t) { avviso('Gli appunti sono vuoti.'); return; } inp.value = t; salvaChiave(); }
       catch (_) { inp.focus(); avviso('Tieni premuto nel campo e scegli «Incolla».', 6000); }
     };
-    const n = Stato.tutti<Spiegazione>('spiegazione').length;
     const prova = async () => {
       if (!chiave()) { avviso('Prima salva la chiave.'); return; }
       avviso('Provo…');
       try { const g = await genera({ q: 'Quanto fa 2 + 2?', opts: [], corretta: '4', scelta: '', cit: '', passi: '', titolo: 'prova' }, 'breve'); avviso('✅ Funziona (' + g.modello + ')', 5000); }
       catch (e: any) { avviso(String(e.message || e), 8000); }
     };
-    return scheda('Spiegazioni AI',
-      h('div.tenue.piccolo', null, 'Nei quiz, sotto la correzione c\'è «✨ Spiegazione AI» (breve, media o dettagliata), con Groq o Gemini, gratuiti. La chiave resta su questo dispositivo; le spiegazioni si salvano su Drive.'),
+    return h('div', null,
       h('div.gruppo', null, riga('Chiave Groq', inp)),
       h('div.bottoni', null,
         h('button.btn', { onclick: incolla }, '📋 Incolla chiave'),
         h('button.btn.neutro', { onclick: salvaChiave }, 'Salva'),
-        h('button.btn.neutro', { onclick: prova }, 'Prova')),
+        h('button.btn.neutro', { onclick: prova }, 'Prova')));
+  }
+  function sezione(): HTMLElement {
+    const n = Stato.tutti<Spiegazione>('spiegazione').length;
+    return scheda('Spiegazioni AI',
+      h('div.tenue.piccolo', null, 'Nei quiz, sotto la correzione c\'è «✨ Spiegazione AI» (breve, media o dettagliata), con Groq o Gemini, gratuiti. La chiave resta su questo dispositivo; le spiegazioni si salvano su Drive.'),
+      campoGroq(),
       h('div.tenue.piccolo', null, n ? 'Spiegazioni salvate: ' + n + '.' : 'Nessuna spiegazione salvata finora.'),
       IA.campoGemini(),
       IA.campoAltri(),
       MemoriaIA.sezione());
   }
 
-  return { vede, inietta, sezione, genera, idDi, chat, materia, pronta, recuperaDaDrive, salvaSuDrive, get attiva() { return !!chiave(); } };
+  return { vede, inietta, sezione, campoGroq, genera, idDi, chat, materia, pronta, recuperaDaDrive, salvaSuDrive, get attiva() { return !!chiave(); } };
 })();

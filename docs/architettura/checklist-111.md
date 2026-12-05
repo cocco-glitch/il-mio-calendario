@@ -58,11 +58,11 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 41 | Memory Leaks | 🟡 | non monitorati (ascoltatori, `URL.createObjectURL`, PDF in memoria) |
 | 42 | Garbage Collection | ⚪ | gestita dal browser |
 | 43 | Thread Safety | ⚪ | JavaScript a thread singolo; worker di pdf.js isolato |
-| 44 | Backpressure | ✅ | richieste in volo limitate + budget di caratteri per richiesta |
+| 44 | Backpressure | ✅ | richieste in volo limitate + budget di caratteri per richiesta; lotto adattivo (05/12): dimezza dopo un lotto vuoto, risale di 1 ogni 2 utili, mai oltre 5 (`CodaQuizRunner.lottoAdattivo`) |
 | 45 | Autoscaling | ⚪ | — |
 | 46 | Horizontal Scaling | ⚪ | equivalente: più fornitori AI (pool) |
 | 47 | Vertical Scaling | ⚪ | — |
-| 48 | CDN | 🟡 | GitHub Pages; **pdf.js da cdnjs = dipendenza esterna** |
+| 48 | CDN | ✅ (dal 05/12) | GitHub Pages; pdf.js 3.11.174 servito dall'app (`public/lib`, sha512 verificato col registro npm), cache `imc-lib`; cdnjs fuori dalla CSP |
 | 49 | Edge Caching | ⚪ | — |
 | 50 | Cache Invalidation | ✅ | chiave di cache per versione del service worker, controllata in CI (`__VERSIONE__`) |
 | 51 | Feature Flags | 🟡 | opzioni per dispositivo (`strictPrivacy`, modalità pilota) |
@@ -127,7 +127,7 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 110 | On-Call | ⚪ | — |
 | 111 | Postmortems | ❌ | proposta: 5 righe per ogni E-bug (causa, perché non visto, rimedio, test) |
 
-Conteggio (aggiornato dopo E3): ✅ 36 · 🟡 35 · ❌ 1 · ⚪ 39.
+Conteggio (aggiornato dopo gli interventi del 05/12): ✅ 37 · 🟡 34 · ❌ 1 · ⚪ 39.
 
 ## Da aggiungere, in ordine di utilità
 1. ~~**SLI + SLO + error budget (#61–65)**~~ fatto il 05/12 (E3). Misurare per lotto e per fornitore: domande pronte ÷ richieste. Un fornitore sotto soglia esce da `genera`. È il controllo che avrebbe segnalato E3 prima dell'utente.

@@ -266,15 +266,20 @@ const PianiAI = (() => {
     if (!eAI(p)) return null;   // v0.57: si crea da «＋ Crea piano» (scegliPiano), qui solo le azioni del piano
     const nas = Studio.nascosto(p.id);
     const dl = p.deload && p.deload.attivo ? p.deload : null;
+    // 05/12 (simulazione studente, intervento 2): erano fino a 7 pulsanti allo stesso livello (regola ⭐ dei menu: > 5 → tendina).
+    // In vista resta l'azione che serve per l'esame, «Prepara i quiz dell'esame» (tutte le unità in programma già spuntate);
+    // avvisi, programma, pausa, ore, ricalcolo ed eliminazione vanno nel menu «⋯ Altre azioni del piano» (aiuto «pianoaltro»).
+    const cop = p.avvisiCopertura && p.avvisiCopertura.length ? p.avvisiCopertura.length : 0;
     return h('span', null,
       p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : ' L' + p.livelloIntensita + ' ') : null,
-      p.avvisiCopertura && p.avvisiCopertura.length ? h('button.btn.neutro', { 'aria-label': 'Avvisi di copertura del piano', onclick: () => adatta(A => A.copertura(p)) }, '🕳 ' + p.avvisiCopertura.length + ' avvisi') : null,
-      p.programma && p.programma.applicato ? h('button.btn.neutro', { 'aria-label': 'Programma d’esame del piano', onclick: () => adatta(A => A.programma(p)) }, '📋 Programma') : null,
-      h('button.btn.neutro', { 'aria-label': 'Genera i quiz delle unità del piano', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id })) }, '🧩 Quiz del piano'),
-      h('button.btn.neutro', { onclick: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } }, nas ? '▶ Riprendi' : '⏸ Pausa'),
-      h('button.btn.neutro', { onclick: () => adatta(A => A.modifica(p)) }, '⚙ Ore e livello'),
-      h('button.btn.neutro', { onclick: () => adatta(A => void A.ricalcola(p)) }, '↻ Ricalcola da oggi'),
-      h('button.btn.neutro', { onclick: () => adatta(A => void A.elimina(p)) }, '🗑 Elimina'));
+      h('button.btn', { 'aria-label': 'Prepara i quiz dell’esame', title: 'Genera i quiz di tutte le unità del piano, in ordine di calendario', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }, '🧩 Prepara i quiz dell’esame'),
+      tendina('⋯', () => [
+        cop ? { testo: '🕳 ' + cop + ' avvisi di copertura', azione: () => adatta(A => A.copertura(p)) } : null,
+        p.programma && p.programma.applicato ? { testo: '📋 Programma d’esame', azione: () => adatta(A => A.programma(p)) } : null,
+        { testo: nas ? '▶ Riprendi il piano' : '⏸ Pausa del piano', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } },
+        { testo: '⚙ Ore e livello', azione: () => adatta(A => A.modifica(p)) },
+        { testo: '↻ Ricalcola da oggi', azione: () => adatta(A => void A.ricalcola(p)) },
+        { testo: '🗑 Elimina il piano', pericolo: true, azione: () => adatta(A => void A.elimina(p)) }], 'Altre azioni del piano'));
   }
 
   return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta };

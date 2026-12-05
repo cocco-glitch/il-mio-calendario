@@ -152,10 +152,13 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(e => e.remove())")
     bt = pg.evaluate("""(() => { const n = PianiAI.bottoni(undefined); const ai = { id: 'ai-x', titolo: 'X', tipo: 'ai_neuro', giorni: [], vincoliAI: {} };
       let el = null; try { el = PianiAI.eAI(ai) ? PianiAI.bottoni(ai) : null; } catch (e) { el = null; }
-      return { nullo: n === null, testo: el ? el.textContent : '' }; })()""")
+      // 05/12 (intervento 2): pausa, ricalcolo ed eliminazione stanno nel menu «⋯ Altre azioni del piano»: lo apro e ne leggo le voci
+      let menu = ''; if (el) { document.body.append(el); const t = el.querySelector('.tendina-btn'); if (t) { t.click(); const m = document.querySelector('.tendina-menu'); menu = m ? m.textContent : ''; if (m) m._chiudi(); } el.remove(); }
+      return { nullo: n === null, testo: el ? el.textContent + ' ' + menu : '' }; })()""")
     ok(bt['nullo'], 'PianiAI.bottoni senza piano AI: nessun pulsante (si crea da «＋ Crea piano»)')
     if bt['testo']:
-        ok('Pausa' in bt['testo'] and 'Ricalcola' in bt['testo'] and 'Elimina' in bt['testo'] and 'Crea Piano' not in bt['testo'], 'PianiAI.bottoni su piano AI: Pausa / Ricalcola / Elimina')
+        ok('Pausa' in bt['testo'] and 'Ricalcola' in bt['testo'] and 'Elimina' in bt['testo'] and 'Crea Piano' not in bt['testo'], 'PianiAI.bottoni su piano AI: Pausa / Ricalcola / Elimina (nel menu ⋯)')
+        ok('Prepara i quiz' in bt['testo'], 'PianiAI.bottoni: «Prepara i quiz dell’esame» in vista')
 
     # --- primi passi (senza corsi, anche senza login) ---
     pg.evaluate("Studio.pkStep().filter(p => p.proprio).forEach(p => Stato.elimina('pk-' + p.id))")
