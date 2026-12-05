@@ -182,10 +182,27 @@ const CodaQuizRunner = (() => {
     const ruotate = righe.slice(batch % righe.length).concat(righe.slice(0, batch % righe.length));
     return ritagliaPagine(ruotate.map(r => r.p), batch, max).sort((a, b) => a.n - b.n);
   }
+  /** 05/12 (simulazione studente, intervento 4): lotto adattivo AIMD, come il controllo di congestione di TCP, ma sul solo guasto.
+   *  Taratura [I] (14 semi per n): corrette per richiesta 0,28 (n=2) · 0,40 (3) · 0,42 (4) · 0,47 (5) · 0,39 (6) · 0,45 (8), e un lotto
+   *  da 5 rende in media il 30% (1,5 pronte): una soglia di qualità sul lotto (es. 90%) lo terrebbe quasi sempre a 2, il valore peggiore.
+   *  Quindi: si parte da `maxPerBatch` (5) e si dimezza (fino a 2) solo dopo un lotto VUOTO (0 pronte: risposta troncata, JSON rotto,
+   *  tutto bocciato), dove una risposta più corta aiuta; dopo 2 lotti utili di fila si risale di 1, mai oltre il valore di partenza.
+   *  Funzione della sola cronologia dei lotti (checkpoint, dal giro corrente): dopo una ripresa dà lo stesso valore.
+   *  Il registro per lotto (n chiesto, pronte, fornitore) è nei checkpoint: con l'AI reale si ritara da lì. */
+  const LOTTO = { min: 2, utiliPerSalire: 2 } as const;
+  function lottoAdattivo(l: LavoroQuiz): number {
+    const base = intero(l.specifica.maxPerBatch, 1, 8, 5); let n = base, utili = 0;
+    for (const c of (l.checkpoint || []).slice(l.giroDa || 0)) {
+      if (!(c.richieste > 0)) continue;   // lotti segnaposto (es. ripresa senza domande chieste)
+      if (!c.ottenute) { n = Math.max(Math.min(n, LOTTO.min), Math.floor(n / 2)); utili = 0; }
+      else if (++utili >= LOTTO.utiliPerSalire) { n = Math.min(base, n + 1); utili = 0; }
+    }
+    return n;
+  }
   function grandezzaBatch(l: LavoroQuiz): number {
     // B3: le sospese del cervello non occupano posti (contano le pronte e quelle «da verificare» nello studio)
     const fatti = (l.risultati || []).length + (l.revisioni || []).filter(r => r.domanda.motore !== 'cervello' || r.domanda.daVerificare).length, totale = intero(l.specifica.quantita, 1, 200, 30);
-    return Math.min(totale - fatti, intero(l.specifica.maxPerBatch, 1, 8, 5));
+    return Math.min(totale - fatti, lottoAdattivo(l));
   }
   function prompt(l: LavoroQuiz, n: number, pagine: PaginaSorgenteQuiz[]): Array<{ role: string; content: string }> {
     const fonte = pagine.map(p => '\n--- PAGINA ' + p.n + (p.fileNome ? ' · ' + p.fileNome + ' · pagina originale ' + p.paginaFile : '') + ' ---\n' + p.testo).join('');
@@ -303,5 +320,5 @@ const CodaQuizRunner = (() => {
   }
 
   return { specifica, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
-    creaDaPdf, creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, prompt, domandeDa, avanza };
+    creaDaPdf, creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, prompt, domandeDa, avanza };
 })();
