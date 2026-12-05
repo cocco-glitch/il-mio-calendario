@@ -1,5 +1,5 @@
 # Test v0.64.2–0.64.4: coda persistente, runner sequenziale, qualità e innesto.
-import os, http.server, threading, functools
+import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 from mock_cervello import MOCK_CERVELLO   # 04/12 B3: la coda genera con il cervello (5 opzioni, revisore cieco)
 
@@ -239,6 +239,17 @@ with sync_playwright() as p:
     }""")
     ok(innesto5 == [2, 5, True, 4, 4, 1, 2], 'B3: innesto nella banca bq- con 5 opzioni (corretta prima), passo-passo, ew e citazione (%s)' % innesto5)
 
+    # 05/12 (scelta utente): un'unità di un piano AI completata diventa da sola il quiz dell'unità (qcreato con pianoId e uid), idempotente
+    unita = a.evaluate("""async acc => {
+      await CodaQuizRunner.creaDaTesto(acc, 'Il trasporto attivo primario usa ATP per spostare ioni contro gradiente attraverso la membrana.', { quantita:2, materia:'Biologia', maxPerBatch:2, pianoId:'pk-prova', microstep:'U7', argomento:'Trasporto' }, 'cervello-unita');
+      let r, g = 0; do { r = await CodaQuizRunner.avanza(acc, 'runner-u', { chiama: mockCervello() }); } while (r.esito === 'checkpoint' && ++g < 6);
+      const q = Stato.tutti('qcreato').filter(x => x.pianoId === 'pk-prova' && x.uid === 'U7');
+      const di_nuovo = await CodaQuizQualita.innestaUnita(r.lavoro);
+      return [r.esito, r.lavoro.specifica.pianoId, q.length, q[0] && q[0].domande.length, q[0] && q[0].domande[0].o.length, r.lavoro.innestoId === (q[0] || {}).id,
+        Stato.tutti('qcreato').filter(x => x.uid === 'U7').length, di_nuovo.innestoId === r.lavoro.innestoId];
+    }""", ACC_B)
+    ok(unita == ['completato', 'pk-prova', 1, 2, 5, True, 1, True], 'innesto automatico: unità completata = quiz dell\'unità nel piano, 0 tocchi, idempotente (%s)' % unita)
+
     # 04/12 B4: vista di revisione unica. Revisore che boccia sempre: dopo 3 lotti a vuoto il lavoro si chiude con le sospese in coda;
     # «Rigenera tutte» le archivia e il lotto successivo riempie i posti; a quiz pieno non resta nulla in coda.
     b4 = a.evaluate("""async () => {
@@ -264,15 +275,23 @@ with sync_playwright() as p:
     blocco = a.locator('section.card[data-coda-id="%s"] [data-coda-rivedere]' % giri)
     blocco.wait_for()
     riga = blocco.locator('p').first.inner_text()
-    ok(riga.startswith('0/2 pronte · 6 in coda') and 'giro 3/3' in riga and blocco.get_by_role('button', name='Rigenera tutte', exact=False).count() == 0
-       and blocco.get_by_role('button', name='Scrivila tu').count() == 6, 'B4: dopo 3 giri niente «Rigenera tutte», 6 × «Scrivila tu / Elimina» (%s)' % riga)
-    blocco.get_by_role('button', name='Elimina').first.click()
+    apri = lambda: blocco.locator('details.coda-scritte > summary').click()   # 05/12: le singole sono piegate (regola ≤ 5 azioni)
+    apri()
+    ok(riga.startswith('0/2 pronte · 6 in coda') and 'giro 3/3' in riga and blocco.get_by_role('button', name=re.compile('^Rigenera tutte')).count() == 0
+       and blocco.get_by_role('button', name='Elimina tutte (6)').count() == 1
+       and blocco.get_by_role('button', name='Scrivila tu').count() == 6, 'B4: dopo 3 giri niente «Rigenera tutte», «Elimina tutte (6)» e 6 × «Scrivila tu / Elimina» piegate (%s)' % riga)
+    blocco.get_by_role('button', name='Elimina', exact=True).first.click()
     a.wait_for_function("""id => document.querySelector('section.card[data-coda-id="' + id + '"] [data-coda-rivedere] p').textContent.startsWith('0/2 pronte · 5 in coda')""", arg=giri)
     ok(True, 'B4: «Elimina» toglie la domanda dalla coda (5 in coda)')
+    apri()
     blocco.get_by_role('button', name='Scrivila tu').first.click()
     a.locator('.foglio, .visore').last.get_by_role('button', name='Salva', exact=False).first.click()
     a.wait_for_function("""id => document.querySelector('section.card[data-coda-id="' + id + '"] [data-coda-rivedere] p').textContent.startsWith('1/2 pronte · 4 in coda')""", arg=giri)
     ok(True, 'B4: «Scrivila tu» porta la domanda tra le pronte (1/2, 4 in coda)')
+    blocco.get_by_role('button', name='Elimina tutte (4)').click()
+    a.get_by_role('button', name='Elimina tutte', exact=True).last.click()
+    a.wait_for_function("""id => { const c = document.querySelector('section.card[data-coda-id="' + id + '"]'); return c && !c.querySelector('[data-coda-rivedere]') && /1\/2 pronte/.test(c.textContent); }""", arg=giri)
+    ok(True, '«Elimina tutte»: 2 tocchi (pulsante + conferma), coda vuota, resta la domanda scritta a mano (1/2)')
     a.evaluate("document.querySelectorAll('.foglio-sfondo, .foglio, .visore').forEach(v => v.remove())")
 
     riaperta = a.evaluate("""async acc => {

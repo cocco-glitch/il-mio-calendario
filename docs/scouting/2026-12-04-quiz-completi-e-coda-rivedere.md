@@ -139,7 +139,14 @@ La simulazione ha trovato 8 difetti, corretti prima del merge:
 | 7 | Revisore senza quota: 3 lotti a 0 pronte chiudevano l'unità come «completata» | nella coda l'errore del revisore rimanda il lotto |
 | 8 | Pillola «n/(n+in coda)»: 4/4 sembrava completo | ora mostra «n/richieste» |
 
-Aperto (decisione dell'utente): l'innesto dei piani creati dal libro. Le unità hanno id «U1…» e non uno step numerico, quindi «Innestalo nel piano» fallisce sempre. Il pulsante va inoltre toccato una volta per unità.
+Il collaudo ha trovato anche 3 difetti di progetto. L'utente ha deciso il 05/12:
+
+| # | Prima | Decisione | Ora |
+|---|---|---|---|
+| 9 | Innesto dei piani dal libro impossibile: le unità «U1…» non hanno uno step numerico. Serviva 1 tocco per unità | un'unità completata diventa da sola il quiz dell'unità, nello stesso archivio di Crea quiz (qcreato con pianoId e uid) | 7 unità su 7 e 87 domande su 87 nel piano, 0 tocchi; il pulsante «Quiz» della voce mostra «Pronti · Domande: 15» |
+| 10 | Dopo 3 giri, 14 «Elimina» in fila (regola delle più di 5 azioni) | «Elimina tutte» con conferma, singole piegate, tutorial «codarivedere» | da 14 tocchi a 2 |
+| 11 | «Rigenera tutte» da toccare unità per unità | «Rigenera tutte le unità» in cima alla coda | 1 tocco per giro, per qualunque numero di unità |
+| 12 | Con la quota libera, la ripresa automatica ripartiva dal primo lavoro, già completo, e la coda si fermava | si riprende il lavoro rimandato | coda di 8 unità completa in circa 170 s, con 2 pause per la quota |
 
 ## Fonti
 - iSpring, «The 12 Best AI Quiz Generators», 2026 — https://www.ispringsolutions.com/blog/ai-quiz-generators

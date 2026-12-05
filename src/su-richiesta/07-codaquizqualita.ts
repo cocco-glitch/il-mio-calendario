@@ -157,5 +157,19 @@ const CodaQuizQualita = (() => {
     const p = pacchetto(l), t = ImportaDrive.traduci(p), d = ImportaDrive.proponi(t), sc = { corso: d.corsi[0].id, piano: d.piani[0].id, data: d.piani[0].data || ymd(oggi()) };
     return ImportaDrive.salva(t, sc, 'coda:' + l.id, { accumula: true, rapporto: Validatore.rapporto(p, { completo: true }) });
   }
-  return { firma, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta };
+  /** 05/12 (scelta utente): un'unità di un piano AI completata diventa il quiz di quell'unità, nello stesso archivio di Crea quiz
+   *  (qcreato con pianoId e uid): il pulsante «Quiz» delle voci dell'unità lo trova. Idempotente: stesso id, domande aggiornate. */
+  async function innestaUnita(l: LavoroQuiz): Promise<LavoroQuiz> {
+    const pianoId = testo(l.specifica.pianoId), uid = testo(l.specifica.microstep);
+    if (!pianoId || !uid || l.stato !== 'completato' || !(l.risultati || []).length) return l;
+    const id = 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24), step = testo(l.specifica.step) || uid;
+    const domande = (l.risultati || []).map(q => ImportaDrive.domanda(q as QuizDrive, id, step)).filter((q): q is DomB => !!q).map(q => ({ ...q, sk: id }));
+    const prima = Stato.prendi<QCreato>(id), fonte = testo(l.specifica.fileNome);
+    await Stato.salva({ ...(prima || {}), id, type: 'qcreato', updatedAt: prima?.updatedAt || 0, titolo: testo(l.specifica.argomento) || uid, argomento: testo(l.specifica.argomento) || uid,
+      materia: testo(l.specifica.materia) || 'Studio', cosa: 'coda del piano', pianoId, uid, codaId: l.id, fonti: fonte ? [{ id: testo(l.specifica.fileId) || fonte, nome: fonte,
+      pagine: l.specifica.pagineDa ? String(l.specifica.pagineDa) + '–' + String(l.specifica.pagineA) : '' }] : [], domande, creato: prima?.creato || new Date().toISOString(),
+      modelli: [...new Set((l.checkpoint || []).map(c => c.modello).filter(Boolean))], scartate: 0 } as QCreato);
+    return l.innestoId === id ? l : CodaQuiz.segnaInnesto(l.account, l.id, id);
+  }
+  return { firma, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita };
 })();

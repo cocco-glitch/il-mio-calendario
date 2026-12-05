@@ -80,7 +80,7 @@ const QuizPiano = (() => {
     function inizio(): void {
       svuota(corpo); stato.textContent = '';
       const sessioni = p && v ? CreaQuiz.sessioniDalPiano(p, v).filter(x => x.domande.length) : [];
-      const fatti = p && v ? CreaQuiz.tutti().filter(r => r.pianoId === p.id && r.voceId === v.k && r.domande.length) : [], au = c.libro ? null : automatica(p, v, mat, c.t);
+      const fatti = p && v ? CreaQuiz.tutti().filter(r => r.pianoId === p.id && (r.voceId === v.k || (!!r.uid && r.uid === (v as VocePianoAI).uid)) && r.domande.length) : [], au = c.libro ? null : automatica(p, v, mat, c.t);
       corpo.append(h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, c.t),
         ...(sessioni.length || fatti.length ? [h('div.tenue.piccolo', null, 'Pronti'), h('div.gruppo', null,
           sessioni.map(x => voce('▶ ' + x.microstep, x.domande.length + '/' + x.richieste + ' pronte · banca ' + x.disponibili, vai(() => CreaQuiz.sessione(p!, v!, x)),

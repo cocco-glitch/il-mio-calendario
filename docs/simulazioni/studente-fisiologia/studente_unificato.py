@@ -353,12 +353,13 @@ with sync_playwright() as p:
         if pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1"): errore('7', 'scorrimento orizzontale nel foglio Genera quiz')
         # pagine «difficili»: la seconda unità preselezionata (il revisore sbaglia sempre lì) → la vista di revisione deve comparire
         on = [x for x in sel if x['on']]
-        if len(on) > 1:
-            mm = re.search(r'(?:pp?\.)\s*(\d+)\s*[–-]\s*(\d+)', on[1]['t']) or re.search(r'(?:pp?\.)\s*(\d+)', on[1]['t'])
+        segni = []
+        for u in on[1:4:2]:   # 2ª e 4ª unità preselezionate «difficili»: il revisore sbaglia sempre lì
+            mm = re.search(r'pp?\.\s*(\d+)\s*[–-]\s*(\d+)', u['t']) or re.search(r'pp?\.\s*(\d+)', u['t'])
             if mm:
                 da = int(mm.group(1)); a = int(mm.group(2)) if mm.lastindex > 1 else da
-                pg.evaluate("(x) => localStorage.setItem('_simDifficile', JSON.stringify(x))", ['p. %d]]' % k for k in range(da, a + 1)])
-                print('   unità «difficile» (simulata):', on[1]['t'][:80])
+                segni += ['p. %d]]' % k for k in range(da, a + 1)]; print('   unità «difficile» (simulata):', u['t'][:80])
+        pg.evaluate("(x) => localStorage.setItem('_simDifficile', JSON.stringify(x))", segni)
         c0 = contatori(pg); t0 = time.time(); tocca(pg.get_by_role('button', name='Genera nella coda'))
         s = attendi_coda(); dt = time.time() - t0; c1 = contatori(pg); d = {k: c1[k] - c0[k] for k in c1}
         lavori_piano[:] = s
@@ -382,39 +383,49 @@ with sync_playwright() as p:
         inizia('8. Rivedo le domande in coda (vista unica)')
         blocco = pg.locator('[data-coda-rivedere]')
         if not blocco.count(): print('   nessuna domanda in coda: niente da rivedere'); return
-        corrente.extra += T_LEGGI * 6; foto(pg, '80-coda-rivedere'); print('   ', blocco.first.inner_text().split('\n')[0])
+        corrente.extra += T_LEGGI * 6; foto(pg, '80-coda-rivedere'); print('   ', blocco.first.inner_text().split('\n')[0], '· blocchi:', blocco.count())
         giri = 0
-        while blocco.count() and blocco.first.get_by_role('button', name=re.compile(r'^Rigenera tutte')).count() and giri < 4:
-            giri += 1; tocca(blocco.first.get_by_role('button', name=re.compile(r'^Rigenera tutte'))); pg.wait_for_timeout(800); attendi_coda(300); pg.wait_for_timeout(500)
-            print('   dopo «Rigenera tutte» n.%d:' % giri, blocco.first.inner_text().split('\n')[0] if blocco.count() else 'coda vuota')
+        while giri < 4:
+            tutte = pg.locator('[data-rigenera-unita] button')
+            if tutte.count(): bott = tutte.first; print('   «%s»' % bott.inner_text())
+            elif blocco.count() and blocco.first.get_by_role('button', name=re.compile(r'^Rigenera tutte')).count(): bott = blocco.first.get_by_role('button', name=re.compile(r'^Rigenera tutte'))
+            else: break
+            giri += 1; tocca(bott); pg.wait_for_timeout(800); attendi_coda(300); pg.wait_for_timeout(500)
+            print('   dopo il giro %d:' % giri, ' / '.join(x.split('\n')[0] for x in blocco.all_inner_texts()) or 'coda vuota')
         foto(pg, '81-dopo-rigenera')
-        if blocco.count() and blocco.first.get_by_role('button', name='Scrivila tu').count():
-            tocca(blocco.first.get_by_role('button', name='Scrivila tu').first); pg.wait_for_timeout(600); corrente.extra += T_LEGGI * 12
-            campo = pg.locator('.foglio textarea, .visore textarea').first
-            if campo.count(): corrente.car += 40   # correggo la domanda (stima: 40 caratteri)
-            foto(pg, '82-scrivila-tu'); tocca(pg.locator('.foglio, .visore').last.get_by_role('button', name='Salva', exact=False).first); pg.wait_for_timeout(800)
-            el = 0
-            while blocco.count() and blocco.first.get_by_role('button', name='Elimina').count() and el < 30:
-                el += 1; tocca(blocco.first.get_by_role('button', name='Elimina').first, False); pg.wait_for_timeout(300)
-            print('   1 scritta a mano, %d eliminate' % el)
-            risultati_extra['revisione'] = {'giri_rigenera': giri, 'scritte_a_mano': 1, 'eliminate': el}
-        else: risultati_extra['revisione'] = {'giri_rigenera': giri}
+        scritte = elim = 0
+        if blocco.count() and blocco.first.get_by_role('button', name=re.compile(r'^Elimina tutte')).count():
+            tocca(blocco.first.locator('details.coda-scritte > summary')); pg.wait_for_timeout(300)
+            tocca(blocco.first.get_by_role('button', name='Scrivila tu').first); pg.wait_for_timeout(600); corrente.extra += T_LEGGI * 12; corrente.car += 40   # correggo la domanda (stima 40 caratteri)
+            foto(pg, '82-scrivila-tu'); tocca(pg.locator('.foglio, .visore').last.get_by_role('button', name='Salva', exact=False).first); pg.wait_for_timeout(800); scritte = 1
+            while blocco.count() and blocco.first.get_by_role('button', name=re.compile(r'^Elimina tutte')).count() and elim < 5:
+                tocca(blocco.first.get_by_role('button', name=re.compile(r'^Elimina tutte'))); pg.wait_for_timeout(400)
+                tocca(pg.get_by_role('button', name='Elimina tutte', exact=True).last, False); pg.wait_for_timeout(800); elim += 1
+            print('   1 scritta a mano, «Elimina tutte» toccato %d volte · blocchi rimasti: %d' % (elim, blocco.count()))
+        risultati_extra['revisione'] = {'giri_rigenera': giri, 'scritte_a_mano': scritte, 'elimina_tutte': elim, 'blocchi_rimasti': blocco.count()}
         foto(pg, '83-dopo-revisione')
-        if giri and giri < 3 and blocco.count(): attrito('8', 'dopo %d giri restano domande in coda' % giri)
     passo_sicuro(revisione, '8')
 
-    # ---------------- 9. innesto nelle banche del piano ----------------
+    # ---------------- 9. i quiz delle unità sono già nel piano (innesto automatico) ----------------
     def innesto():
-        inizia('9. Metto i quiz nel piano (innesto)')
-        n = 0; msg = []
-        while pg.get_by_role('button', name='Innestalo nel piano').count() and n < 20:
-            n += 1; tocca(pg.get_by_role('button', name='Innestalo nel piano').first, n == 1); pg.wait_for_timeout(500)
-            msg.append(pg.locator('.foglio p[role=status]').inner_text()[:120])
-        if msg: print('   messaggi:', msg[:3])
-        s = stato_coda(); print('   innestati %d lavori con %d tocchi' % (sum(1 for x in s if x['innesto']), n))
-        if n > 1: attrito('9', '«Innestalo nel piano» va toccato %d volte, una per unità' % n)
-        risultati_extra['innesto'] = {'tocchi': n, 'innestati': sum(1 for x in s if x['innesto']), 'lavori': len(s)}
-        foto(pg, '90-innestati')
+        inizia('9. Ritrovo i quiz delle unità nel piano')
+        manuali = pg.get_by_role('button', name='Innestalo nel piano').count()
+        if manuali: attrito('9', '«Innestalo nel piano» ancora presente su %d lavori del piano' % manuali)
+        r = pg.evaluate("""async (pid) => { const l = (await CodaQuiz.lista(CodaQuiz.accountAttuale())).filter(x => x.sorgente.tipo !== 'qcreato');
+          const q = Stato.tutti('qcreato').filter(x => x.pianoId === pid && x.uid);
+          return { lavori: l.length, completati: l.filter(x => x.stato === 'completato').length, conPronte: l.filter(x => x.stato === 'completato' && (x.risultati || []).length).length,
+            innestati: l.filter(x => x.innestoId).length, quiz: q.length, domande: q.reduce((t, x) => t + x.domande.length, 0), pronte: l.reduce((t, x) => t + (x.risultati || []).length, 0) }; }""", piano.get('id'))
+        print('   innesto automatico:', r)
+        if r['quiz'] < r['conPronte']: errore('9', 'unità completate senza quiz nel piano', '%d/%d' % (r['quiz'], r['conPronte']))
+        if r['domande'] != r['pronte']: errore('9', 'domande nel piano diverse dalle pronte', '%d/%d' % (r['domande'], r['pronte']))
+        # lo studente apre la 3ª unità dal piano: il quiz già pronto deve comparire (0 generazioni)
+        mostra_piano()
+        voce = pg.locator('button[aria-label^="Quiz su Membrane e trasporto"]')
+        if voce.count():
+            tocca(voce.first); pg.wait_for_selector('.qp .voce-lista'); pg.wait_for_timeout(400); corrente.extra += T_LEGGI * 6
+            testo = pg.locator('.qp').inner_text(); print('   foglio Quiz della voce:', testo.replace('\n', ' | ')[:220]); foto(pg, '90-quiz-unita-pronto')
+            if not re.search(r'1[45] domande|Membrane e trasporto.*\d+', testo): attrito('9', 'nel foglio Quiz della voce il quiz della coda non si vede')
+        risultati_extra['innesto'] = {**r, 'tocchi_innesto': 0}
     passo_sicuro(innesto, '9')
     if corrente: chiudi()
     for s in ['oggi', 'studio', 'biblioteca']:

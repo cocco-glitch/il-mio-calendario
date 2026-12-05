@@ -16,6 +16,8 @@ interface SpecificaGenerazioneQuiz {
   maxCaratteriFonte?: number;
   /** A1 (facoltativi): pagine dell'unità del piano (numerazione del file) e file d'origine; le scrive CodaQuiz.lavoriDaPiano. */
   pagineDa?: number; pagineA?: number; fileId?: string; fileNome?: string;
+  /** 05/12: piano AI d'origine; a lavoro completato le domande diventano il quiz dell'unità (microstep = uid). */
+  pianoId?: string;
 }
 interface DocumentoPdfQuiz { id: string; nome?: string; versione: string; pagine: PaginaSorgenteQuiz[]; }
 interface EsitoPassoCodaQuiz { esito: 'occupato' | 'vuoto' | 'checkpoint' | 'completato' | 'rimandato' | 'pausa_incerta'; lavoro?: LavoroQuiz; prossimoTentativoIl?: number; errore?: string; }
@@ -36,7 +38,7 @@ const CodaQuizRunner = (() => {
       argomento: compatta(o && o.argomento || '') || undefined, step: compatta(o && o.step || '') || undefined,
       microstep: compatta(o && o.microstep || '') || undefined, codiceMateria: compatta(o && o.codiceMateria || '').toUpperCase() || undefined,
       archetipo: compatta(o && o.archetipo || '') || undefined, maxPerBatch: intero(o && o.maxPerBatch, 1, 8, 5),
-      maxCaratteriFonte: intero(o && o.maxCaratteriFonte, 2000, 24000, 12000) };
+      maxCaratteriFonte: intero(o && o.maxCaratteriFonte, 2000, 24000, 12000), ...(o && o.pianoId ? { pianoId: compatta(o.pianoId).slice(0, 80) } : {}) };
   }
   function pagineTesto(testo: string, max = 5000): PaginaSorgenteQuiz[] {
     const ps = String(testo || '').replace(/\r/g, '').split(/\n\s*\n/).map(compatta).filter(Boolean), out: PaginaSorgenteQuiz[] = [];
@@ -285,7 +287,8 @@ const CodaQuizRunner = (() => {
       const salvato = await CodaQuiz.salvaCervello(account, l.id, { id: 'cv-' + (batch + 1) + '-' + n + '-r' + (l.rigenerazioni || 0), da: fatti + 1, richieste: n, ottenute: g.pronte.length,
         provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora() }, g.pronte.map(aRisultato), g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x, g.pronte.length + i), motivo: m })), totale, ora());
       if (salvato.stato === 'in_pausa' || salvato.stato === 'annullato') return { esito: 'vuoto', lavoro: salvato };
-      return { esito: salvato.stato === 'completato' ? 'completato' : 'checkpoint', lavoro: salvato };
+      if (salvato.stato === 'completato') return { esito: 'completato', lavoro: await CodaQuizQualita.innestaUnita(salvato) };   // 05/12: quiz dell'unità, 0 tocchi
+      return { esito: 'checkpoint', lavoro: salvato };
     } catch (e) {
       const msg = String(e instanceof Error ? e.message : e), quando = ora() + ritardo(msg, l ? l.tentativi : 0);
       if (!l) throw e;
