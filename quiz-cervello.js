@@ -374,8 +374,6 @@ const CervelloQuiz = (() => {
                 lotti--;
                 continue;
             }
-            if (e.esito === 'pausa_incerta')
-                throw new Error(e.errore || 'Esito incerto: riprendi dal quiz.');
             const ll = e.lavoro || (await CodaQuiz.lista(acc)).find(y => y.id === l.id);
             if (!ll || ll.stato === 'completato')
                 break;

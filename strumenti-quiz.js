@@ -1895,8 +1895,8 @@ const CodaQuiz = (() => {
                     for (const l of xs)
                         if (l.account === acc && l.stato === 'in_esecuzione') {
                             const incerta = l.richiestaInCorso && l.sorgente.tipo !== 'qcreato';
-                            const ultimoErrore = incerta ? 'Esito incerto dopo l’invio. Riprendi soltanto se vuoi inviare una nuova richiesta.' : l.ultimoErrore || 'esecuzione interrotta: ripresa automatica';
-                            sj.put({ ...cambia(l, incerta ? 'in_pausa' : 'in_coda', ora), ultimoErrore });
+                            const ultimoErrore = incerta ? 'Esito incerto dopo l’invio: ripresa automatica, senza doppioni.' : l.ultimoErrore || 'esecuzione interrotta: ripresa automatica';
+                            sj.put({ ...cambia(l, 'in_coda', ora), ultimoErrore });
                             n++;
                         }
                 }, e => { console.warn('CodaQuiz: recupero fallito', e); tx.abort(); });
@@ -2435,10 +2435,6 @@ const CodaQuizRunner = (() => {
             const msg = String(e instanceof Error ? e.message : e), quando = ora() + ritardo(msg, l ? l.tentativi : 0);
             if (!l)
                 throw e;
-            if (e?.consumoIncerto) {
-                const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora());
-                return { esito: 'pausa_incerta', lavoro: salvato, errore: msg };
-            }
             if (/troppo lungo/i.test(msg)) {
                 const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora());
                 return { esito: 'vuoto', lavoro: salvato, errore: msg };
@@ -2484,7 +2480,8 @@ const CodaQuizUI = (() => {
         const statoAI = () => {
             const ps = Object.values(IA.snapshotQuote().provider);
             const pronti = ps.some(x => ['configurato', 'disponibile', 'guardia_85'].includes(x.stato)), quando = ps.map(x => x.ripristinoIl).filter(Boolean);
-            aiRiga.textContent = pronti ? '🟢 AI pronta' : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: aggiungila nelle impostazioni dell’AI';
+            const riga = IA.rigaDiagnostica();
+            aiRiga.textContent = pronti ? '🟢 AI pronta' + (riga ? ' · ' + riga : '') : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: aggiungila nelle impostazioni dell’AI';
         };
         statoAI();
         const ascoltaAI = () => { if (aiRiga.isConnected)
@@ -2649,8 +2646,6 @@ const CodaQuizUI = (() => {
                             return; const x = (await CodaQuiz.lista(account)).find(y => y.id === fermo); if (x)
                             void esegui(x); }, attesa);
                     }
-                    else if (r.esito === 'pausa_incerta')
-                        stato.textContent = 'Coda in pausa: il provider potrebbe avere elaborato la richiesta. Controlla la diagnostica prima di riprendere, per evitare doppio consumo. · ' + (r.errore || 'esito incerto');
                     else if (r.esito === 'occupato') {
                         stato.textContent = 'Un’altra generazione sta usando la coda: riprendo tra pochi secondi.';
                         clearTimeout(ripresa);

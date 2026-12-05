@@ -8078,14 +8078,14 @@ const Generatori = (() => {
 })();
 
 const IA = (() => {
-    const PROVS = ['groq', 'gemini', 'xkiro', 'cohere', 'requesty'];
-    const ALTRI = ['xkiro', 'cohere', 'requesty'];
-    const NOMI = { groq: 'Groq', gemini: 'Gemini', xkiro: 'xkiro', cohere: 'Cohere', requesty: 'Requesty' };
-    const RITIRATI = ['mistral', 'openrouter'];
+    const PROVS = ['groq', 'gemini', 'xkiro', 'cohere', 'requesty', 'mistral'];
+    const ALTRI = ['xkiro', 'cohere', 'requesty', 'mistral'];
+    const NOMI = { groq: 'Groq', gemini: 'Gemini', xkiro: 'xkiro', cohere: 'Cohere', requesty: 'Requesty', mistral: 'Mistral' };
+    const RITIRATI = ['openrouter'];
     const eProv = (p) => PROVS.includes(p);
     const BASE = {
         groq: 'https://api.groq.com/openai/v1', gemini: 'https://generativelanguage.googleapis.com/v1beta/openai', xkiro: 'https://api.xkiro.com/v1',
-        cohere: 'https://api.cohere.ai/compatibility/v1', requesty: 'https://router.requesty.ai/v1'
+        cohere: 'https://api.cohere.ai/compatibility/v1', requesty: 'https://router.requesty.ai/v1', mistral: 'https://api.mistral.ai/v1'
     };
     const KK = 'imc-ai-keys', LEG = { groq: 'imc-groq-chiave', gemini: 'imc-gemini-chiave' };
     const ls = (k) => { try {
@@ -8163,7 +8163,8 @@ const IA = (() => {
         gemini: { micro: [/flash-lite/], genera: [/flash-lite/, /gemini-\d.*flash(?!-lite)/], veloce: [/flash-lite/, /flash/], lungo: [/flash-lite/, /gemini-\d.*flash(?!-lite)/, /pro/], visione: [/flash-lite/, /gemini-\d.*flash(?!-lite)/], revisiona: [/hydrogen|pro/, /flash(?!-lite)/] },
         xkiro: { micro: [/nemotron/, /deepseek/], genera: [/deepseek-v\d.*pro/, /kimi/, /nemotron/], revisiona: [/kimi/, /deepseek/], veloce: [/nemotron/, /deepseek/], lungo: [/kimi/, /deepseek/], visione: [/nemotron.*-vl/, /-vl\b/] },
         cohere: { genera: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/, /command/], revisiona: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/] },
-        requesty: { genera: [/gemini.*flash(?!-lite)/, /gpt-.*mini/, /llama/], veloce: [/flash-lite|mini|small/] },
+        requesty: { genera: [/gemini.*flash(?!-lite)/, /gpt-.*mini/, /llama/], revisiona: [/gemini.*flash(?!-lite)/, /gpt-.*mini/], veloce: [/flash-lite|mini|small/] },
+        mistral: { genera: [/^mistral-medium/, /^mistral-small/, /^mistral-large/], revisiona: [/^mistral-large/, /^mistral-medium/], lungo: [/^mistral-medium/, /^mistral-large/] },
     };
     const XKIRO_FREE = ['deepseek/deepseek-v4-pro-0813', 'moonshotai/kimi-k3-agent', 'nvidia/nemotron-3.5-super-vl'];
     const RISERVA = {
@@ -8172,10 +8173,11 @@ const IA = (() => {
         xkiro: { micro: ['nvidia/nemotron-3.5-super-vl'], genera: [...XKIRO_FREE], revisiona: ['moonshotai/kimi-k3-agent', 'deepseek/deepseek-v4-pro-0813'], veloce: ['nvidia/nemotron-3.5-super-vl', 'deepseek/deepseek-v4-pro-0813'],
             lungo: ['moonshotai/kimi-k3-agent', 'deepseek/deepseek-v4-pro-0813'], visione: ['nvidia/nemotron-3.5-super-vl'] },
         cohere: {}, requesty: {},
+        mistral: { genera: ['mistral-medium-latest', 'mistral-small-latest'], revisiona: ['mistral-large-latest', 'mistral-medium-latest'], lungo: ['mistral-medium-latest', 'mistral-large-latest'] },
     };
     const CATENA = {
-        veloce: ['groq', 'gemini', 'xkiro', 'requesty'], genera: ['gemini', 'groq', 'xkiro', 'cohere', 'requesty'],
-        revisiona: ['groq', 'gemini', 'xkiro', 'cohere'], lungo: ['gemini', 'xkiro'], visione: ['gemini', 'groq', 'xkiro'],
+        veloce: ['groq', 'gemini', 'xkiro', 'requesty'], genera: ['gemini', 'groq', 'xkiro', 'cohere', 'requesty', 'mistral'],
+        revisiona: ['groq', 'gemini', 'xkiro', 'cohere', 'requesty', 'mistral'], lungo: ['gemini', 'xkiro', 'mistral'], visione: ['gemini', 'groq', 'xkiro'],
         micro: ['gemini', 'groq', 'xkiro']
     };
     const ESCLUSI = /guard|whisper|tts|orpheus|playai|embed|imagen|veo|image|audio|live|aqa|learnlm|compound|moderation|ocr|rerank/i;
@@ -8236,6 +8238,7 @@ const IA = (() => {
     const TEMPI = {
         groq: { primoByte: 30000, risposta: 90000, totale: 120000 }, gemini: { primoByte: 45000, risposta: 120000, totale: 165000 },
         xkiro: { primoByte: 45000, risposta: 120000, totale: 165000 }, cohere: { primoByte: 30000, risposta: 90000, totale: 120000 }, requesty: { primoByte: 45000, risposta: 120000, totale: 165000 },
+        mistral: { primoByte: 45000, risposta: 120000, totale: 165000 },
     };
     const tempi = Object.fromEntries(PROVS.map(p => [p, { ...TEMPI[p] }]));
     const metaRisposta = new WeakMap();
@@ -8303,14 +8306,17 @@ const IA = (() => {
         const pos = (p) => { const i = pref.indexOf(p); return i < 0 ? pref.length : i; };
         return lista.map((p, i) => ({ p, i })).sort((x, y) => pos(x.p) - pos(y.p) || x.i - y.i).map(x => x.p);
     }
+    const provDi = new Map();
     async function catena(r, evita, archetipo) {
         const priv = !!opzioni().strictPrivacy;
         const provs = ordinePerArchetipo(CATENA[r], archetipo).filter(p => chiave(p) && !(priv && PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier));
         const out = [];
         for (const p of provs)
-            for (const m of scegli(p, r, await disponibili(p)))
+            for (const m of scegli(p, r, await disponibili(p))) {
+                provDi.set(m, p);
                 if (m !== evita)
                     out.push({ nome: NOMI[p] + ' ' + m.replace(/^.*\//, ''), prov: p, modello: m, gem: p === 'gemini' });
+            }
         return out;
     }
     const parseJsonSicuro = (raw) => JsonAI.parseSicuro(raw);
@@ -8340,7 +8346,7 @@ const IA = (() => {
     }
     const LIMITI = {
         groq: { tpm: 8000, ctx: 131072 }, gemini: { tpm: 250000, ctx: 1e6 }, xkiro: { tpm: 100000, ctx: 128000 },
-        cohere: { tpm: 20000, ctx: 128000 }, requesty: { tpm: 20000, ctx: 32000 }
+        cohere: { tpm: 20000, ctx: 128000 }, requesty: { tpm: 20000, ctx: 32000 }, mistral: { tpm: 500000, ctx: 128000 }
     };
     const USCITA = { genera: 1500, revisiona: 1000, veloce: 500, visione: 4096, lungo: 3000, micro: 350 };
     const PROVIDER_FREE_QUOTAS = {
@@ -8350,6 +8356,7 @@ const IA = (() => {
         xkiro: { base: { rpm: 20, tpd: 500000 }, potenziata: { opz: 'xkiroTelegramVerified', q: { rpm: 20, tpd: 1000000 } } },
         cohere: { base: { rpm: 20, rpd: 33 } },
         requesty: { base: { rpm: 20, rpd: 200 } },
+        mistral: { perModello: true, base: { rpm: 60, tpm: 500000, tpd: 33000000 }, trainsOnFreeTier: true },
         groq: { perModello: true, base: { rpm: 30, rpd: 1000 }, modelli: [
                 { re: /8b-instant/, q: { rpm: 30, rpd: 14400 } }, { re: /70b-versatile/, q: { rpm: 30, rpd: 1000 } }, { re: /whisper/, q: { rpm: 20, rpd: 2000 } }
             ] },
@@ -8476,6 +8483,12 @@ const IA = (() => {
             NO = {};
             passaggi = [];
             providerAttivo = null;
+            conteggi = {};
+            erroriSessione = 0;
+            ultimaRipresa = '';
+            saltatiLunghi = 0;
+            for (const x of PROVS)
+                delete credito[x];
             for (const x of PROVS)
                 Object.assign(diag[x], { modello: null, aggiornatoIl: null, ultimoSuccessoIl: null, ripristinoIl: null, ultimoErroreHttp: null, ultimoErroreRete: null, ultimoFailover: null, misurata: null });
             lsScrivi(KU, '');
@@ -8511,8 +8524,48 @@ const IA = (() => {
             n = Math.min(n, s.rest.tok - out);
         return Math.max(0, n);
     }
+    const ROTANTI = ['genera', 'revisiona'];
+    const credito = {};
+    function residuo(p, m) {
+        const { id, q } = quota(p, m), c = contatori(id), fr = [1 - c.rpm60s / (q.rpm * SOGLIA)];
+        if (q.rpd)
+            fr.push(1 - c.rpdToday / (q.rpd * SOGLIA));
+        if (q.tpm)
+            fr.push(1 - c.tpm60s / (q.tpm * SOGLIA));
+        if (q.tpd)
+            fr.push(1 - c.tpdToday / (q.tpd * SOGLIA));
+        return Math.max(0.05, Math.min(1, ...fr));
+    }
+    function ordina(forn, evitaProv, turno = false) {
+        const provs = Array.from(new Set(forn.map(f => f.prov))), pesi = {};
+        for (const p of provs)
+            pesi[p] = residuo(p, forn.find(f => f.prov === p).modello);
+        const cr = (p) => (credito[p] || 0) + pesi[p], ultimo = (p) => p === evitaProv ? 1 : 0;
+        const ord = provs.map((p, i) => ({ p, i })).sort((a, b) => ultimo(a.p) - ultimo(b.p) || cr(b.p) - cr(a.p) || a.i - b.i).map(x => x.p);
+        if (turno)
+            for (const p of provs)
+                credito[p] = Math.max(-5, Math.min(5, cr(p)));
+        return { forn: ord.flatMap(p => forn.filter(f => f.prov === p)), pesi };
+    }
+    function paga(p, pesi) {
+        const tot = Object.values(pesi).reduce((s, x) => s + (x || 0), 0);
+        credito[p] = Math.max(-5, (credito[p] || 0) - tot);
+    }
+    let conteggi = {}, erroriSessione = 0, ultimaRipresa = '', saltatiLunghi = 0;
+    function rigaDiagnostica() {
+        const parti = PROVS.filter(p => conteggi[p]).sort((a, b) => conteggi[b] - conteggi[a]).map(p => NOMI[p] + ' ' + conteggi[p]);
+        if (erroriSessione)
+            parti.push(erroriSessione + (erroriSessione === 1 ? ' errore' : ' errori') + (ultimaRipresa ? ' → ripresa su ' + ultimaRipresa : ''));
+        if (saltatiLunghi)
+            parti.push(saltatiLunghi + ' salt' + (saltatiLunghi === 1 ? 'o' : 'i') + ' per testo lungo');
+        return parti.join(' · ');
+    }
     async function pianificaBudgetCaratteri(r, out, o = {}) {
-        const forn = await catena(r, o.evita, o.archetipo), prova = (lim, guardia) => {
+        let forn = await catena(r, o.evita, o.archetipo);
+        if (ROTANTI.includes(r))
+            forn = ordina(forn.filter(f => !bloccato(f.prov, f.modello, out, chiave(f.prov))), o.evita ? provDi.get(o.evita) : undefined).forn
+                .concat(forn.filter(f => bloccato(f.prov, f.modello, out, chiave(f.prov))));
+        const prova = (lim, guardia) => {
             for (const f of forn) {
                 const b = bloccato(f.prov, f.modello, out, chiave(f.prov));
                 if (b && !(guardia && b === 'quota' && !quotaPiena(f.prov, f.modello, out, 1)))
@@ -8768,30 +8821,53 @@ const IA = (() => {
     }
     async function invia(msgs, r, o, comeJson) {
         await Spiega.pronta();
-        const forn = await catena(r, o.evita, o.archetipo);
-        if (!forn.length)
+        const tutti = await catena(r, o.evita, o.archetipo);
+        if (!tutti.length)
             throw new Error('Manca la chiave AI gratuita: inseriscila in Altro → Spiegazioni AI (Groq, ed eventualmente Gemini).');
-        const out = o.maxOut || USCITA[r], tok = stimaTok(msgs);
-        const errori = [], grandi = [], quasiPieni = [], saltati = [];
-        let ultimo = null, solo401 = true, provati = 0;
-        let fallito = null;
-        const prova = async (f, m2, t) => {
+        const out = o.maxOut || USCITA[r], tok = stimaTok(msgs), rota = ROTANTI.includes(r);
+        const { forn, pesi } = rota ? ordina(tutti, o.evita ? provDi.get(o.evita) : undefined, true) : { forn: tutti, pesi: {} };
+        const tetto = new Set(forn.map(f => f.prov)).size;
+        const errori = [], grandi = [], quasiPieni = [], saltati = [], dopo = [], falliti = new Set();
+        let ultimo = null, solo401 = true, provati = 0, consumati = 0, fallito = null;
+        const prova = async (f, m2, t, ultimoGiro = false) => {
+            if (consumati >= tetto)
+                return null;
+            if (!ultimoGiro && falliti.has(f.prov)) {
+                if (!dopo.includes(f))
+                    dopo.push(f);
+                return null;
+            }
+            const ripresa = fallito;
             if (fallito) {
                 registraFailover(fallito.f, f, fallito.motivo);
                 fallito = null;
             }
             provati++;
             try {
-                return await tenta(f, m2, o, comeJson, t);
+                const x = await tenta(f, m2, o, comeJson, t);
+                conteggi[f.prov] = (conteggi[f.prov] || 0) + 1;
+                if (ripresa)
+                    ultimaRipresa = NOMI[f.prov];
+                if (rota)
+                    paga(f.prov, pesi);
+                return x;
             }
             catch (e) {
                 ultimo = e;
+                erroriSessione++;
+                falliti.add(f.prov);
                 if (e.stato !== 401 && e.stato !== 403)
                     solo401 = false;
+                if (e.consumoIncerto || !e.stato || e.stato >= 500)
+                    consumati++;
+                if (e.consumoIncerto || e.message === 'risposta vuota') {
+                    const s = sm(f.prov, f.modello);
+                    s.finoA = Math.max(s.finoA, Date.now() + 60e3);
+                    diag[f.prov].ripristinoIl = s.finoA;
+                    notificaDiag(f.prov);
+                }
                 const motivo = String(e.message || e).slice(0, 80);
                 errori.push(f.nome + ': ' + motivo);
-                if (o.prudente && e.consumoIncerto)
-                    throw e;
                 fallito = { f, motivo };
                 return null;
             }
@@ -8821,10 +8897,25 @@ const IA = (() => {
                 if (x)
                     return x;
             }
+        else if (grandi.length) {
+            saltatiLunghi += grandi.length;
+            for (const f of grandi) {
+                diag[f.prov].ultimoFailover = 'testo troppo lungo per ' + f.nome;
+            }
+            notificaDiag();
+        }
         for (const f of quasiPieni) {
             if (quotaPiena(f.prov, f.modello, tok + out, 1) || tok > budget(f.prov, f.modello, out))
                 continue;
-            const x = await prova(f, msgs, tok);
+            const x = await prova(f, msgs, tok, true);
+            if (x)
+                return x;
+        }
+        for (const f of dopo.slice()) {
+            const b = bloccato(f.prov, f.modello, tok + out, chiave(f.prov));
+            if ((b && !(b === 'quota' && !quotaPiena(f.prov, f.modello, tok + out, 1))) || tok > budget(f.prov, f.modello, out))
+                continue;
+            const x = await prova(f, msgs, tok, true);
             if (x)
                 return x;
         }
@@ -8892,7 +8983,7 @@ const IA = (() => {
         return h('div.gruppo', null, h('div.tenue.piccolo', null, 'Facoltativa: chiave gratuita di Google AI Studio (aistudio.google.com → «Get API key», senza carta). Serve per leggere PDF lunghi quando l\'app crea i quiz; senza, si usa Groq.'), h('div.riga', null, h('span', null, 'Chiave Gemini'), inp), h('div.bottoni', null, h('button.btn.neutro', { onclick: salva }, 'Salva'), h('button.btn.neutro', { onclick: prova }, 'Prova')));
     }
     function campoAltri() {
-        const DOVE = { xkiro: 'api.xkiro.com (modelli gratuiti «vendor/modello»)', cohere: 'dashboard.cohere.com (chiave di prova)', requesty: 'requesty.ai' };
+        const DOVE = { xkiro: 'api.xkiro.com (modelli gratuiti «vendor/modello»)', cohere: 'dashboard.cohere.com (chiave di prova)', requesty: 'requesty.ai', mistral: 'console.mistral.ai (piano gratuito, serve il telefono)' };
         const elenco = h('div.tenue.piccolo', null);
         const aggiorna = () => {
             const st = stato();
@@ -8904,6 +8995,7 @@ const IA = (() => {
                         : '⏳ in pausa fino alle ' + ora2(x.finoA || Date.now()) + (x.motivo === 'non raggiungibile' ? ' (non raggiungibile)' : '');
                 elenco.appendChild(h('div', null, NOMI[p] + ': ' + d));
             }
+            elenco.appendChild(h('div', null, 'Uso in questa sessione: ' + (rigaDiagnostica() || 'nessuna richiesta ancora')));
         };
         const righe = ALTRI.map(p => {
             const inp = h('input', { type: 'text', placeholder: DOVE[p], value: chiave(p), autocomplete: 'off', autocapitalize: 'none', spellcheck: false, style: { fontFamily: 'monospace' } });
@@ -8923,7 +9015,7 @@ const IA = (() => {
             return h('label.riga', null, cb, h('span', null, testo));
         };
         aggiorna();
-        return h('div.gruppo', null, h('details', null, h('summary', null, 'Altri fornitori AI (facoltativi)'), h('div.tenue.piccolo', null, 'Usati solo se Groq e Gemini sono in pausa o mancano. Chiavi salvate solo su questo dispositivo.'), ...righe, PROVS.some(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier) ? spunta('strictPrivacy', 'Strict Privacy: non usare fornitori che addestrano i modelli sui dati del piano gratuito') : null, spunta('xkiroTelegramVerified', 'Account xkiro verificato con Telegram (1.000.000 token al giorno invece di 500.000)')), h('div.piccolo', null, 'Stato dei fornitori'), elenco, h('div.bottoni', null, h('button.btn.neutro', { onclick: aggiorna }, 'Aggiorna stato')));
+        return h('div.gruppo', null, h('details', null, h('summary', null, 'Altri fornitori AI (facoltativi)'), h('div.tenue.piccolo', null, 'Per i quiz si usano a turno con Groq e Gemini (più quota gratuita); se uno sbaglia, la richiesta passa da sola a un altro. Chiavi salvate solo su questo dispositivo.'), ...righe, PROVS.some(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier) ? spunta('strictPrivacy', 'Strict Privacy: non usare fornitori che addestrano i modelli sui dati del piano gratuito') : null, spunta('xkiroTelegramVerified', 'Account xkiro verificato con Telegram (1.000.000 token al giorno invece di 500.000)')), h('div.piccolo', null, 'Stato dei fornitori'), elenco, h('div.bottoni', null, h('button.btn.neutro', { onclick: aggiorna }, 'Aggiorna stato')));
     }
     (function ripulisci() {
         try {
@@ -8950,7 +9042,7 @@ const IA = (() => {
         }
         catch (_) { }
     })();
-    return { chiedi, testo, json: (msgs, r, o) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoGemini, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
+    return { rigaDiagnostica, chiedi, testo, json: (msgs, r, o) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoGemini, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
         chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, XKIRO_FREE, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
         _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
         get gemini() { return !!chiave('gemini'); } };

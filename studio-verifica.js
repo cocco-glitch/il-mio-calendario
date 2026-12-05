@@ -277,8 +277,7 @@ const StudioVerificaUI = (() => {
                         if (passo.esito === 'checkpoint' || passo.esito === 'completato')
                             continue;
                         stato.textContent = passo.esito === 'rimandato' ? 'Coda conservata: ' + (passo.errore || 'provider non disponibile') :
-                            passo.esito === 'pausa_incerta' ? 'Coda in pausa: verifica il consumo prima di riprovare.' :
-                                passo.esito === 'occupato' ? 'Un’altra finestra sta usando la coda. Riprova qui.' : 'Candidati conservati. Rivedi fonte e correttezza prima della verifica.';
+                            passo.esito === 'occupato' ? 'Un’altra finestra sta usando la coda. Riprova qui.' : 'Candidati conservati. Rivedi fonte e correttezza prima della verifica.';
                         break;
                     }
                 }
