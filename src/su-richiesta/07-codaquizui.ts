@@ -28,7 +28,8 @@ const CodaQuizUI = (() => {
     const statoAI = () => { const ps = Object.values(IA.snapshotQuote().provider) as any[];
       const pronti = ps.some(x => ['configurato', 'disponibile', 'guardia_85'].includes(x.stato)), quando = ps.map(x => x.ripristinoIl).filter(Boolean);
       const riga = IA.rigaDiagnostica();   // E1: «Gemini 4 · Groq 3 · 1 errore → ripresa su Cohere»
-      aiRiga.textContent = pronti ? '🟢 AI pronta' + (riga ? ' · ' + riga : '') : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: aggiungila nelle impostazioni dell’AI'; };
+      const s = IA.sli();   // E3: allarme se la qualità scende sotto l'obiettivo (SLO 90%)
+      aiRiga.textContent = pronti ? (s.sottoSlo ? '🟡 AI pronta, qualità sotto l’obiettivo del ' + Math.round(100 * IA.SLO_QUALITA) + '%: i fornitori che sbagliano di più passano in riserva' : '🟢 AI pronta') + (riga ? ' · ' + riga : '') : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: aggiungila nelle impostazioni dell’AI'; };
     statoAI();
     const ascoltaAI = () => { if (aiRiga.isConnected) statoAI(); else if (!occupato) window.removeEventListener('imc-ai-diagnostica', ascoltaAI); };
     window.addEventListener('imc-ai-diagnostica', ascoltaAI);

@@ -268,8 +268,8 @@ const CodaQuiz = (() => {
       // B4: a quiz pieno le sospese avanzate non servono più (come in Crea quiz): vanno in archivio
       const storiche = pieno ? [...(l.revisioniStoriche || []), ...revisioni.filter(sospesa)] : l.revisioniStoriche;
       if (pieno) for (let i = revisioni.length - 1; i >= 0; i--) if (sospesa(revisioni[i])) revisioni.splice(i, 1);
-      return { ...cambia(l, fine ? 'completato' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni, revisioniStoriche: storiche,
-        rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora), checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null, ultimoErrore: null };
+      return { ...cambia(l, pieno ? 'completato' : fermo ? 'in_pausa' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni, revisioniStoriche: storiche,
+        rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora), checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null, ultimoErrore: !pieno && fermo ? '3 lotti di fila senza domande valide: riprendi per riprovare con altri modelli' : null };
     });
   }
   /** B4: domanda del cervello bocciata dal revisore (non quella pronta in attesa della verifica scientifica). */

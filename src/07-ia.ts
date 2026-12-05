@@ -21,24 +21,24 @@
 // v0.53: tolti Mistral e OpenRouter; nuovo fornitore nativo xkiro (OpenAI Chat Completions, Bearer), subito dopo
 // Gemini e Groq in ogni catena. Chiavi/opzioni/contatori salvati che li citano ancora vengono ignorati e ripuliti.
 // v0.60: tolti anche Cerebras e SambaNova (mai verificati con una chiave vera): stessa pulizia silenziosa.
-// 05/12/2026 (E2, scelta dell'utente): torna Mistral, piano gratuito «Free mode» (~1 miliardo di token/mese, addestra sui dati salvo
-// opt-out → trainsOnFreeTier: escluso con Strict Privacy). Scheda: docs/scouting/2026-12-05-pool-ai-gratuite.md.
+// 05/12/2026: Mistral riprovato (E2) e ritirato di nuovo per scelta dell'utente: con una chiave vera l'API risponde sempre 402
+// (nessun piano API/credito), anche con il piano attivo in console. Scheda: docs/scouting/2026-12-05-pool-ai-gratuite.md.
 // =====================================================================
 
 const IA = (() => {
-  type Prov = 'groq' | 'gemini' | 'xkiro' | 'cohere' | 'requesty' | 'mistral';
+  type Prov = 'groq' | 'gemini' | 'xkiro' | 'cohere' | 'requesty';
   type Ruolo = 'genera' | 'revisiona' | 'veloce' | 'visione' | 'lungo' | 'micro';
   type Msg = { role: string; content: any };
   type Fornitore = { nome: string; prov: Prov; modello: string; gem: boolean };
-  const PROVS: Prov[] = ['groq', 'gemini', 'xkiro', 'cohere', 'requesty', 'mistral'];
-  const ALTRI: Prov[] = ['xkiro', 'cohere', 'requesty', 'mistral'];
-  const NOMI: Record<Prov, string> = { groq: 'Groq', gemini: 'Gemini', xkiro: 'xkiro', cohere: 'Cohere', requesty: 'Requesty', mistral: 'Mistral' };
+  const PROVS: Prov[] = ['groq', 'gemini', 'xkiro', 'cohere', 'requesty'];
+  const ALTRI: Prov[] = ['xkiro', 'cohere', 'requesty'];
+  const NOMI: Record<Prov, string> = { groq: 'Groq', gemini: 'Gemini', xkiro: 'xkiro', cohere: 'Cohere', requesty: 'Requesty' };
   /** Fornitori tolti (v0.53, v0.60): le loro chiavi, opzioni e contatori salvati si ignorano e si ripuliscono in silenzio. */
-  const RITIRATI = ['openrouter'];
+  const RITIRATI = ['mistral', 'openrouter'];
   const eProv = (p: string): p is Prov => (PROVS as string[]).includes(p);
   const BASE: Record<Prov, string> = {
     groq: 'https://api.groq.com/openai/v1', gemini: 'https://generativelanguage.googleapis.com/v1beta/openai', xkiro: 'https://api.xkiro.com/v1',
-    cohere: 'https://api.cohere.ai/compatibility/v1', requesty: 'https://router.requesty.ai/v1', mistral: 'https://api.mistral.ai/v1' };
+    cohere: 'https://api.cohere.ai/compatibility/v1', requesty: 'https://router.requesty.ai/v1' };
 
   // ---- Chiavi (BP1 §4.1) ----
   const KK = 'imc-ai-keys', LEG: Partial<Record<Prov, string>> = { groq: 'imc-groq-chiave', gemini: 'imc-gemini-chiave' };
@@ -85,8 +85,6 @@ const IA = (() => {
     xkiro: { micro: [/nemotron/, /deepseek/], genera: [/deepseek-v\d.*pro/, /kimi/, /nemotron/], revisiona: [/kimi/, /deepseek/], veloce: [/nemotron/, /deepseek/], lungo: [/kimi/, /deepseek/], visione: [/nemotron.*-vl/, /-vl\b/] },
     cohere: { genera: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/, /command/], revisiona: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/] },
     requesty: { genera: [/gemini.*flash(?!-lite)/, /gpt-.*mini/, /llama/], revisiona: [/gemini.*flash(?!-lite)/, /gpt-.*mini/], veloce: [/flash-lite|mini|small/] },
-    // Mistral: alias «-latest» o ID datati (mistral-medium-2508); a parità vince la data più alta
-    mistral: { genera: [/^mistral-medium/, /^mistral-small/, /^mistral-large/], revisiona: [/^mistral-large/, /^mistral-medium/], lungo: [/^mistral-medium/, /^mistral-large/] },
   };
   /** Modelli gratuiti consigliati su xkiro (ID sempre con prefisso vendor obbligatorio). */
   const XKIRO_FREE = ['deepseek/deepseek-v4-pro-0813', 'moonshotai/kimi-k3-agent', 'nvidia/nemotron-3.5-super-vl'];
@@ -97,11 +95,10 @@ const IA = (() => {
     xkiro: { micro: ['nvidia/nemotron-3.5-super-vl'], genera: [...XKIRO_FREE], revisiona: ['moonshotai/kimi-k3-agent', 'deepseek/deepseek-v4-pro-0813'], veloce: ['nvidia/nemotron-3.5-super-vl', 'deepseek/deepseek-v4-pro-0813'],
       lungo: ['moonshotai/kimi-k3-agent', 'deepseek/deepseek-v4-pro-0813'], visione: ['nvidia/nemotron-3.5-super-vl'] },
     cohere: {}, requesty: {},
-    mistral: { genera: ['mistral-medium-latest', 'mistral-small-latest'], revisiona: ['mistral-large-latest', 'mistral-medium-latest'], lungo: ['mistral-medium-latest', 'mistral-large-latest'] },
   };
   const CATENA: Record<Ruolo, Prov[]> = {
-    veloce: ['groq', 'gemini', 'xkiro', 'requesty'], genera: ['gemini', 'groq', 'xkiro', 'cohere', 'requesty', 'mistral'],
-    revisiona: ['groq', 'gemini', 'xkiro', 'cohere', 'requesty', 'mistral'], lungo: ['gemini', 'xkiro', 'mistral'], visione: ['gemini', 'groq', 'xkiro'],
+    veloce: ['groq', 'gemini', 'xkiro', 'requesty'], genera: ['gemini', 'groq', 'xkiro', 'cohere', 'requesty'],
+    revisiona: ['groq', 'gemini', 'xkiro', 'cohere', 'requesty'], lungo: ['gemini', 'xkiro'], visione: ['gemini', 'groq', 'xkiro'],
     // v0.54 (BP3 §2, imbuto livello 2): micro-spiegazione ≤350 token, solo fascia veloce
     micro: ['gemini', 'groq', 'xkiro'] };
   const ESCLUSI = /guard|whisper|tts|orpheus|playai|embed|imagen|veo|image|audio|live|aqa|learnlm|compound|moderation|ocr|rerank/i;
@@ -141,7 +138,6 @@ const IA = (() => {
   const TEMPI: Record<Prov, Tempi> = {
     groq: { primoByte: 30000, risposta: 90000, totale: 120000 }, gemini: { primoByte: 45000, risposta: 120000, totale: 165000 },
     xkiro: { primoByte: 45000, risposta: 120000, totale: 165000 }, cohere: { primoByte: 30000, risposta: 90000, totale: 120000 }, requesty: { primoByte: 45000, risposta: 120000, totale: 165000 },
-    mistral: { primoByte: 45000, risposta: 120000, totale: 165000 },
   };
   const tempi: Record<Prov, Tempi> = Object.fromEntries(PROVS.map(p => [p, { ...TEMPI[p] }])) as Record<Prov, Tempi>;
   const metaRisposta = new WeakMap<Response, { p: Prov; m: string; iniziata: number; ac: AbortController; t: Tempi; post: boolean }>();
@@ -219,7 +215,7 @@ const IA = (() => {
   /** Limiti di partenza (token/minuto e contesto); `tpm` si aggiorna dalle intestazioni x-ratelimit-limit-tokens e dopo un 413. */
   const LIMITI: Record<Prov, { tpm: number; ctx: number }> = {
     groq: { tpm: 8000, ctx: 131072 }, gemini: { tpm: 250000, ctx: 1e6 }, xkiro: { tpm: 100000, ctx: 128000 },
-    cohere: { tpm: 20000, ctx: 128000 }, requesty: { tpm: 20000, ctx: 32000 }, mistral: { tpm: 500000, ctx: 128000 } };
+    cohere: { tpm: 20000, ctx: 128000 }, requesty: { tpm: 20000, ctx: 32000 } };
   /** Token di risposta attesi per ruolo: contano solo nel budget (non si inviano: i token di ragionamento li consumerebbero). */
   const USCITA: Record<Ruolo, number> = { genera: 1500, revisiona: 1000, veloce: 500, visione: 4096, lungo: 3000, micro: 350 };
 
@@ -236,8 +232,6 @@ const IA = (() => {
     xkiro: { base: { rpm: 20, tpd: 500000 }, potenziata: { opz: 'xkiroTelegramVerified', q: { rpm: 20, tpd: 1000000 } } },
     cohere: { base: { rpm: 20, rpd: 33 } },
     requesty: { base: { rpm: 20, rpd: 200 } },
-    // Free mode: ~1 richiesta/s, ~500k token/min, ~1 miliardo/mese per modello [fonti terze, 2026: vedi scheda E2] → 33M/giorno. Addestra sui dati salvo opt-out.
-    mistral: { perModello: true, base: { rpm: 60, tpm: 500000, tpd: 33000000 }, trainsOnFreeTier: true },
     groq: { perModello: true, base: { rpm: 30, rpd: 1000 }, modelli: [
       { re: /8b-instant/, q: { rpm: 30, rpd: 14400 } }, { re: /70b-versatile/, q: { rpm: 30, rpd: 1000 } }, { re: /whisper/, q: { rpm: 20, rpd: 2000 } }] },
   };
@@ -317,7 +311,7 @@ const IA = (() => {
   const impronta = (k: string) => k.slice(-6) + k.length;
   function sm(p: Prov, m: string): StatoM { const id = p + ':' + m; return RM[id] || (RM[id] = { finoA: 0, k: 0, tpm: LIMITI[p].tpm }); }
   function azzera(p?: Prov): void {
-    if (!p) { RM = {}; RP = {}; NO = {}; passaggi = []; providerAttivo = null; conteggi = {}; erroriSessione = 0; ultimaRipresa = ''; saltatiLunghi = 0; for (const x of PROVS) delete credito[x]; for (const x of PROVS) Object.assign(diag[x], { modello: null, aggiornatoIl: null, ultimoSuccessoIl: null, ripristinoIl: null, ultimoErroreHttp: null, ultimoErroreRete: null, ultimoFailover: null, misurata: null }); lsScrivi(KU, ''); return; }   // azzeramento completo: anche i contatori
+    if (!p) { qual = {}; RM = {}; RP = {}; NO = {}; passaggi = []; providerAttivo = null; conteggi = {}; erroriSessione = 0; ultimaRipresa = ''; saltatiLunghi = 0; for (const x of PROVS) delete credito[x]; for (const x of PROVS) Object.assign(diag[x], { modello: null, aggiornatoIl: null, ultimoSuccessoIl: null, ripristinoIl: null, ultimoErroreHttp: null, ultimoErroreRete: null, ultimoFailover: null, misurata: null }); lsScrivi(KU, ''); return; }   // azzeramento completo: anche i contatori
     delete RP[p]; delete NO[p]; for (const k of Object.keys(RM)) if (k.startsWith(p + ':')) delete RM[k];
     const t = tuttoUso(); let c = false;   // chiave nuova: via le pause salvate (i conteggi restano)
     for (const k of Object.keys(t)) if ((k === p || k.startsWith(p + ':')) && t[k].q) { delete t[k].q; c = true; }
@@ -344,6 +338,23 @@ const IA = (() => {
    *  (quota residua 0,05–1), parte quello con più credito e chi risponde paga la somma dei pesi. Con le quote piene è un giro a turno;
    *  un fornitore vicino al limite riceve meno richieste invece di essere usato fino al blocco. Stato solo in memoria. */
   const credito: Partial<Record<Prov, number>> = {};
+  /** E3 (05/12/2026): qualità misurata per ruolo+fornitore = SLI (domande che passano i controlli ÷ valutate), stima bayesiana con a priori 0,75
+   *  (3 buone su 4 finte): pochi campioni non spostano il peso. Error budget: con ≥ 8 campioni e tasso < 0,3 il fornitore resta solo di riserva. */
+  let qual: Record<string, { a: number; n: number }> = {};
+  function segnalaQualita(r: Ruolo, p: Prov, buone: number, totali: number): void { if (!eProv(p) || !(totali > 0)) return; const x = qual[r + ':' + p] || (qual[r + ':' + p] = { a: 0, n: 0 }); x.a += buone; x.n += totali; }
+  const tassoQ = (r: Ruolo | undefined, p: Prov) => { const x = r && qual[r + ':' + p]; return x ? (x.a + 3) / (x.n + 4) : 0.75; };
+  const campioni = (r: Ruolo | undefined, p: Prov) => { const x = r && qual[r + ':' + p]; return x ? x.n : 0; };
+  const sottoBudget = (r: Ruolo | undefined, p: Prov) => (r === 'genera' || r === 'revisiona') && campioni(r, p) >= 8 && tassoQ(r, p) < 0.3;
+  /** SLO della generazione (checklist #63): almeno il 90% delle domande scritte passa i controlli. `sottoSlo` con ≥ 10 campioni. */
+  const SLO_QUALITA = 0.9;
+  function sli(): { buone: number; totali: number; sottoSlo: boolean } {
+    let buone = 0, totali = 0; for (const p of PROVS) { const x = qual['genera:' + p]; if (x) { buone += x.a; totali += x.n; } }
+    return { buone, totali, sottoSlo: totali >= 10 && buone / totali < SLO_QUALITA };
+  }
+  /** SLI per la riga di diagnostica e la coda: domande valide ÷ valutate per fornitore (ruolo «genera»). */
+  function qualita(): { prov: Prov; buone: number; totali: number; escluso: boolean }[] {
+    return PROVS.filter(p => qual['genera:' + p]).map(p => ({ prov: p, buone: qual['genera:' + p].a, totali: qual['genera:' + p].n, escluso: sottoBudget('genera', p) }));
+  }
   /** Peso = quota residua (richieste e token già usati), indipendente dalla richiesta: così `pianificaBudgetCaratteri` e `invia` vedono lo stesso turno. */
   function residuo(p: Prov, m: string): number {
     const { id, q } = quota(p, m), c = contatori(id), fr = [1 - c.rpm60s / (q.rpm * SOGLIA)];
@@ -354,10 +365,10 @@ const IA = (() => {
   }
   /** Ordina i candidati per turno: fornitore con più credito prima, i suoi modelli nell'ordine dei pattern; `evitaProv` (chi ha generato) in fondo.
    *  `turno`: registra l'accumulo (richiesta vera); senza, è solo un'anteprima (pianificazione del budget). */
-  function ordina(forn: Fornitore[], evitaProv?: Prov, turno = false): { forn: Fornitore[]; pesi: Partial<Record<Prov, number>> } {
+  function ordina(forn: Fornitore[], evitaProv?: Prov, turno = false, ruolo?: Ruolo): { forn: Fornitore[]; pesi: Partial<Record<Prov, number>> } {
     const provs = Array.from(new Set(forn.map(f => f.prov))), pesi: Partial<Record<Prov, number>> = {};
-    for (const p of provs) pesi[p] = residuo(p, forn.find(f => f.prov === p)!.modello);
-    const cr = (p: Prov) => (credito[p] || 0) + pesi[p]!, ultimo = (p: Prov) => p === evitaProv ? 1 : 0;
+    for (const p of provs) pesi[p] = Math.max(0.02, residuo(p, forn.find(f => f.prov === p)!.modello) * Math.pow(tassoQ(ruolo, p) / 0.75, 2));   // E3: peso × qualità²
+    const cr = (p: Prov) => (credito[p] || 0) + pesi[p]!, ultimo = (p: Prov) => p === evitaProv || sottoBudget(ruolo, p) ? 1 : 0;   // E3: fornitore fuori budget di qualità → solo riserva
     const ord = provs.map((p, i) => ({ p, i })).sort((a, b) => ultimo(a.p) - ultimo(b.p) || cr(b.p) - cr(a.p) || a.i - b.i).map(x => x.p);
     if (turno) for (const p of provs) credito[p] = Math.max(-5, Math.min(5, cr(p)));
     return { forn: ord.flatMap(p => forn.filter(f => f.prov === p)), pesi };
@@ -370,7 +381,10 @@ const IA = (() => {
   let conteggi: Partial<Record<Prov, number>> = {}, erroriSessione = 0, ultimaRipresa = '', saltatiLunghi = 0;
   function rigaDiagnostica(): string {
     const parti = PROVS.filter(p => conteggi[p]).sort((a, b) => conteggi[b]! - conteggi[a]!).map(p => NOMI[p] + ' ' + conteggi[p]);
-    if (erroriSessione) parti.push(erroriSessione + (erroriSessione === 1 ? ' errore' : ' errori') + (ultimaRipresa ? ' → ripresa su ' + ultimaRipresa : ''));
+    // E3: non sono domande perse, sono tentativi che il failover ha già superato
+    if (erroriSessione) parti.push(erroriSessione + (erroriSessione === 1 ? ' tentativo fallito' : ' tentativi falliti') + (ultimaRipresa ? ' → ripresa su ' + ultimaRipresa : ''));
+    const q = sli(); if (q.totali) parti.push('domande valide ' + q.buone + '/' + q.totali + ' (' + Math.round(100 * q.buone / q.totali) + '%)');
+    for (const x of qualita().filter(x => x.escluso)) parti.push(NOMI[x.prov] + ' in riserva (qualità ' + Math.round(100 * x.buone / x.totali) + '%)');
     if (saltatiLunghi) parti.push(saltatiLunghi + ' salt' + (saltatiLunghi === 1 ? 'o' : 'i') + ' per testo lungo');
     return parti.join(' · ');
   }
@@ -378,7 +392,7 @@ const IA = (() => {
    *  Così un fornitore piccolo (Groq, 8.000 token/minuto) riceve lotti dimensionati per lui invece di essere saltato. */
   async function pianificaBudgetCaratteri(r: Ruolo, out: number, o: { evita?: string; archetipo?: string } = {}): Promise<{ caratteri: number; prov: Prov; modello: string; guardia: boolean } | null> {
     let forn = await catena(r, o.evita, o.archetipo);
-    if (ROTANTI.includes(r)) forn = ordina(forn.filter(f => !bloccato(f.prov, f.modello, out, chiave(f.prov))), o.evita ? provDi.get(o.evita) : undefined).forn
+    if (ROTANTI.includes(r)) forn = ordina(forn.filter(f => !bloccato(f.prov, f.modello, out, chiave(f.prov))), o.evita ? provDi.get(o.evita) : undefined, false, r).forn
       .concat(forn.filter(f => bloccato(f.prov, f.modello, out, chiave(f.prov))));
     const prova = (lim: number, guardia: boolean) => {
       for (const f of forn) {
@@ -550,7 +564,7 @@ const IA = (() => {
     await Spiega.pronta();
     const tutti = await catena(r, o.evita, o.archetipo); if (!tutti.length) throw new Error('Manca la chiave AI gratuita: inseriscila in Altro → Spiegazioni AI (Groq, ed eventualmente Gemini).');
     const out = o.maxOut || USCITA[r], tok = stimaTok(msgs), rota = ROTANTI.includes(r);
-    const { forn, pesi } = rota ? ordina(tutti, o.evita ? provDi.get(o.evita) : undefined, true) : { forn: tutti, pesi: {} };
+    const { forn, pesi } = rota ? ordina(tutti, o.evita ? provDi.get(o.evita) : undefined, true, r) : { forn: tutti, pesi: {} };
     const tetto = new Set(forn.map(f => f.prov)).size;
     const errori: string[] = [], grandi: Fornitore[] = [], quasiPieni: Fornitore[] = [], saltati: string[] = [], dopo: Fornitore[] = [], falliti = new Set<Prov>();
     let ultimo: any = null, solo401 = true, provati = 0, consumati = 0, fallito: { f: Fornitore; motivo: string } | null = null;
@@ -564,7 +578,7 @@ const IA = (() => {
         conteggi[f.prov] = (conteggi[f.prov] || 0) + 1; if (ripresa) ultimaRipresa = NOMI[f.prov]; if (rota) paga(f.prov, pesi);
         return x;
       } catch (e: any) {
-        ultimo = e; erroriSessione++; falliti.add(f.prov);
+        ultimo = e; erroriSessione++; falliti.add(f.prov); if (rota) paga(f.prov, pesi);   // E3: anche un tentativo fallito paga il turno, se no un fornitore guasto resta sempre primo
         if (e.stato !== 401 && e.stato !== 403) solo401 = false;
         if (e.consumoIncerto || !e.stato || e.stato >= 500) consumati++;   // contano solo i tentativi che possono aver consumato quota (i 4xx no)
         if (e.consumoIncerto || e.message === 'risposta vuota') { const s = sm(f.prov, f.modello); s.finoA = Math.max(s.finoA, Date.now() + 60e3); diag[f.prov].ripristinoIl = s.finoA; notificaDiag(f.prov); }   // pausa breve del modello
@@ -646,7 +660,7 @@ const IA = (() => {
       : e && (e.fase === 'errore_rete' || e.name === 'TypeError') ? '❌ ' + n + ' non è raggiungibile da questo browser (blocco CORS o rete): senza un server non si può usare.'
       : '⏳ ' + n + ' non ha risposto in tempo: riprova tra poco.' });
     const http = (r: Response) => ({ ok: false, msg: r.status === 401 || r.status === 403 ? '❌ ' + n + ' rifiuta la chiave (HTTP ' + r.status + '): ricopiala intera dalla console.'
-      : r.status === 402 ? '💳 Chiave ' + n + ' riconosciuta e raggiungibile, ma l\'account non ha un piano attivo né credito (HTTP 402).' + (p === 'mistral' ? ' Nella console Mistral controlla: 1) in Admin → Subscription un piano con accesso API (Experiment, oppure pay-as-you-go attivo); 2) chiave creata in «API Keys» (non una chiave di Vibe) nello STESSO workspace del piano; poi premi di nuovo Prova.' : '')
+      : r.status === 402 ? '💳 Chiave ' + n + ' riconosciuta e raggiungibile, ma l\'account non ha un piano attivo né credito (HTTP 402). Controlla nella console del fornitore il piano o il credito per l\'API, poi premi di nuovo Prova.'
       : r.status === 429 ? '🟡 Chiave ' + n + ' valida, ma la quota del momento è finita (HTTP 429): riprova più tardi.' : '⚠️ ' + n + ' risponde HTTP ' + r.status + '.' });
     // il motivo scritto dal fornitore (es. «no API budget configured») dice cosa manca davvero; mai la chiave nel testo
     const conMotivo = async (r: Response, fase: string) => { const x = http(r); let det = '';
@@ -668,7 +682,7 @@ const IA = (() => {
     return { ok: true, msg: '✅ ' + n + ' funziona: ' + modello + ' ha risposto, ' + lista.length + ' modelli disponibili. Entra da solo nella rotazione dei quiz.' + priv };
   }
   function campoAltri(): HTMLElement {
-    const DOVE: Record<string, string> = { xkiro: 'api.xkiro.com (modelli gratuiti «vendor/modello»)', cohere: 'dashboard.cohere.com (chiave di prova)', requesty: 'requesty.ai', mistral: 'console.mistral.ai (piano gratuito, serve il telefono)' };
+    const DOVE: Record<string, string> = { xkiro: 'api.xkiro.com (modelli gratuiti «vendor/modello»)', cohere: 'dashboard.cohere.com (chiave di prova)', requesty: 'requesty.ai' };
     const elenco = h('div.tenue.piccolo', null);
     const aggiorna = () => {
       const st = stato(); elenco.textContent = '';
@@ -716,7 +730,7 @@ const IA = (() => {
       via.forEach(k => localStorage.removeItem(k));
     } catch (_) { /* localStorage non disponibile: nulla da pulire */ }
   })();
-  return { rigaDiagnostica, provaFornitore, chiedi, testo, json: (msgs: Msg[], r: Ruolo, o?: Opz) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoGemini, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
+  return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, provaFornitore, chiedi, testo, json: (msgs: Msg[], r: Ruolo, o?: Opz) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoGemini, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
     chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, XKIRO_FREE, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
     _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
     get gemini() { return !!chiave('gemini'); } };

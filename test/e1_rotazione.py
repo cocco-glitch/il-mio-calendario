@@ -1,5 +1,5 @@
 # E1 (05/12/2026): rotazione AI su tutti i fornitori e failover automatico.
-# Coda reale (CodaQuizRunner.avanza → cervello → IA.chiedi) con 6 fornitori finti (Mistral dal 05/12/2026), nessun `chiama` iniettato.
+# Coda reale (CodaQuizRunner.avanza → cervello → IA.chiedi) con 5 fornitori finti, nessun `chiama` iniettato.
 #  A) 30 domande con le 5 chiavi: almeno 3 fornitori usati, nessuno oltre il 60% delle richieste.
 #  B) 30 domande con 1 timeout, 1 HTTP 500 e 1 JSON malformato iniettati: 30/30, 0 tocchi, 0 pause incerte, 0 doppioni.
 #  C) Strict Privacy: un fornitore con trainsOnFreeTier non riceve richieste.
@@ -27,13 +27,12 @@ FINTI = r"""
 window.preparaE1 = (opz = {}) => {
   Object.keys(localStorage).filter(k => /^imc-(ai-|groq-chiave|gemini-chiave|modelli-)/.test(k)).forEach(k => localStorage.removeItem(k));
   IA.azzera();
-  const chiavi = { groq: 'gsk_finta', gemini: 'AIza-finta', xkiro: 'xk-finta', cohere: 'co-finta', requesty: 'rq-finta', mistral: 'mi-finta' };
+  const chiavi = { groq: 'gsk_finta', gemini: 'AIza-finta', xkiro: 'xk-finta', cohere: 'co-finta', requesty: 'rq-finta' };
   for (const p of IA.PROVS) IA.impostaChiave(p, chiavi[p]);
   for (const p of IA.PROVS) IA.impostaTimeout(p, { primoByte: 400, risposta: 400, totale: 800 });
   const MODELLI = { groq: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], googleapis: ['gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen'],
-    xkiro: ['deepseek/deepseek-v4-pro-0813', 'moonshotai/kimi-k3-agent', 'nvidia/nemotron-3.5-super-vl'], cohere: ['command-a-03-2025'], requesty: ['google/gemini-2.5-flash', 'openai/gpt-4.1-mini'],
-    mistral: ['mistral-medium-2508', 'mistral-small-2506', 'mistral-large-2512', 'mistral-embed'] };
-  window.E1 = { log: [], guasti: (opz.guasti || []).slice(), gen: 0, k: 0 };
+    xkiro: ['deepseek/deepseek-v4-pro-0813', 'moonshotai/kimi-k3-agent', 'nvidia/nemotron-3.5-super-vl'], cohere: ['command-a-03-2025'], requesty: ['google/gemini-2.5-flash', 'openai/gpt-4.1-mini'] };
+  window.E1 = { log: [], guasti: (opz.guasti || []).slice(), gen: 0, k: 0, difettosi: opz.difettosi || [], rotti: opz.rotti || [] };
   const mcq = i => ({ lv: ['Sbarramento','Applicativo','Trabocchetto','Problema'][i % 4],
     q: ['Fulcro','Bicipite','Avambraccio','Testa','Colonna','Braccio','Resistenza','Motrice','Asta','Guadagno','Rotazione','Equilibrio','Momento','Forbici','Carriola','Pinzette','Piede','Caviglia','Gomito','Ginocchio','Mandibola','Remo','Altalena','Martello'][i % 24]
       + ' ' + ['alfa','beta','gamma','delta','epsilon','zeta','eta','theta','iota','kappa','lambda','mu','nu','xi','omicron','pi','rho','sigma','tau','upsilon','phi','chi','psi','omega'][(i * 7) % 24]
@@ -47,6 +46,7 @@ window.preparaE1 = (opz = {}) => {
     const b = JSON.parse(o.body), sys = b.messages[0].content, us = b.messages[1].content;
     const fase = sys.includes('revisore delle correzioni') ? 'correzioni' : sys.includes('revisore') ? 'revisione' : 'genera';
     E1.log.push([prov, b.model, fase]);
+    if (E1.rotti.includes(prov)) return new Response(JSON.stringify({ error: { message: 'server' } }), { status: 500 });   // E3: fornitore sempre guasto
     if (fase === 'genera') {
       E1.gen++;
       // guasti alla 2ª, 4ª e 6ª generazione: il primo della lista è il prossimo
@@ -62,7 +62,7 @@ window.preparaE1 = (opz = {}) => {
     else if (fase === 'revisione') {
       const bl = us.split('DOMANDE:')[1].split('FONTI:')[0].trim().split(/\n\n(?=\d+\))/);
       out = { esiti: bl.map(x => { const m = x.match(/\n\s+([A-E])\) Giusta/); return { i: +x.match(/^(\d+)\)/)[1], applicazione_verificata: true, risposta: m ? m[1] : 'A', ambigua: false, errori_contenuto: '', errori_italiano: '' }; }) };
-    } else { const nm = +((us.match(/Scrivi (\d+) domande a risposta multipla/) || [])[1] || 0); out = { domande: Array.from({ length: nm }, () => mcq(E1.k++)) }; }
+    } else { const nm = +((us.match(/Scrivi (\d+) domande a risposta multipla/) || [])[1] || 0); out = { domande: Array.from({ length: nm }, () => E1.difettosi.includes(prov) ? { ...mcq(E1.k++), q: 'Corta?' } : mcq(E1.k++)) }; }
     return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(out) } }] }), { status: 200 });
   };
 };
@@ -96,7 +96,6 @@ with sync_playwright() as p:
     quota = {k: round(v / r['tot'], 2) for k, v in r['per'].items()}
     print('     A: %s richieste · per fornitore %s · quote %s' % (r['tot'], r['per'], quota))
     ok(r['stato'] == 'completato' and r['pronte'] == 30, 'A: 30/30 domande pronte (%s, %s)' % (r['stato'], r['pronte']))
-    ok('mistral' in r['per'], 'A: Mistral entra nella rotazione (%s)' % r['per'].get('mistral', 0))
     ok(len(r['per']) >= 3, 'A: almeno 3 fornitori usati (%d: %s)' % (len(r['per']), sorted(r['per'])))
     ok(max(quota.values()) <= 0.6, 'A: nessun fornitore oltre il 60%% (massimo %.0f%%)' % (100 * max(quota.values())))
     rev = [x for x in r['log'] if x[2] == 'revisione']; gen = [x for x in r['log'] if x[2] == 'genera']
@@ -112,12 +111,28 @@ with sync_playwright() as p:
     ok(not any(e.startswith('pausa_incerta') for e in r['esiti']) and r['stato'] != 'in_pausa', 'B: 0 lavori in pausa incerta')
     ok(not any(e.startswith('rimandato') for e in r['esiti']), 'B: nessun rinvio, il failover avviene nella stessa richiesta')
     ok(r['uniche'] == r['pronte'], 'B: 0 doppioni (%d uniche su %d)' % (r['uniche'], r['pronte']))
-    ok(r['riga'] and '3 errori' in r['riga'] and '→ ripresa su' in r['riga'], 'D: riga di diagnostica compatta: «%s»' % r['riga'])
+    ok(r['riga'] and '3 tentativi falliti' in r['riga'] and '→ ripresa su' in r['riga'], 'D: riga di diagnostica compatta: «%s»' % r['riga'])
 
     # C) Strict Privacy: i fornitori che addestrano sul piano gratuito restano esclusi
     r = pg.evaluate("""async () => { preparaE1(); const q = IA.PROVIDER_FREE_QUOTAS, prima = q.cohere.trainsOnFreeTier; q.cohere.trainsOnFreeTier = true; IA.impostaOpzione('strictPrivacy', true);
       try { return await corsaE1('e1-c', 10); } finally { q.cohere.trainsOnFreeTier = prima; IA.impostaOpzione('strictPrivacy', false); } }""")
-    ok(r['pronte'] == 10 and 'cohere' not in r['per'] and 'mistral' not in r['per'], 'C: Strict Privacy esclude i fornitori che addestrano, Mistral compreso (%s)' % r['per'])
+    ok(r['pronte'] == 10 and 'cohere' not in r['per'], 'C: Strict Privacy esclude il fornitore che addestra (%s)' % r['per'])
+
+    # E) E3: xkiro scrive sempre domande difettose (scartate dai controlli locali) e Cohere risponde sempre 500.
+    #    Il peso per qualità porta xkiro in riserva; il fornitore guasto paga il turno e non resta primo a ogni richiesta.
+    r = pg.evaluate("async () => { preparaE1({ difettosi: ['xkiro'], rotti: ['cohere'] }); return await corsaE1('e1-e', 30); }")
+    gen = [x for x in r['log'] if x[2] == 'genera']; gx = sum(1 for x in gen if x[0] == 'xkiro'); gc = sum(1 for x in gen if x[0] == 'cohere')
+    s = pg.evaluate("() => IA.sli()")
+    print('     E: %s richieste genera · xkiro %d · cohere %d · per fornitore %s · SLI %s · %s' % (len(gen), gx, gc, r['per'], s, r['riga']))
+    ok(r['stato'] == 'completato' and r['pronte'] == 30, 'E: 30/30 domande anche con un fornitore difettoso e uno guasto (%s, %s)' % (r['stato'], r['pronte']))
+    q = {x['prov']: x for x in pg.evaluate("() => IA.qualita()")}
+    ok('xkiro' in q and q['xkiro']['buone'] == 0, 'E: la qualità di xkiro è misurata (0 valide su %s)' % (q.get('xkiro') or {}).get('totali'))
+    rs = pg.evaluate("async () => { IA.azzera(); IA.segnalaQualita('genera', 'xkiro', 0, 8); IA.segnalaQualita('genera', 'groq', 8, 8); const p = await IA.pianificaBudgetCaratteri('genera', 2000); return { riga: IA.rigaDiagnostica(), primo: p && p.prov, x: IA.qualita().find(x => x.prov === 'xkiro'), s: IA.sli() }; }")
+    ok('xkiro in riserva (qualità 0%)' in rs['riga'] and rs['x']['escluso'] and rs['primo'] != 'xkiro', 'E: con 8 domande e 0 valide xkiro passa in riserva («%s», primo %s)' % (rs['riga'], rs['primo']))
+    ok(rs['s'] == {'buone': 8, 'totali': 16, 'sottoSlo': True}, 'E: SLI 8/16 = 50%% sotto l\'obiettivo del 90%% %s' % rs['s'])
+    ok(gx <= 12, 'E: dopo la riserva xkiro scrive pochi lotti (%d su %d)' % (gx, len(gen)))
+    ok(gc <= len(gen) // 3, 'E: il fornitore sempre guasto non resta primo: %d tentativi su %d' % (gc, len(gen)))
+    ok('domande valide' in r['riga'] and s['totali'] > 0, 'E: SLI «domande valide x/y» nella riga di diagnostica')
 
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err))
 for e in err: print('  ' + e)

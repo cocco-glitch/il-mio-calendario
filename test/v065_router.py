@@ -39,7 +39,7 @@ with sync_playwright() as p:
 
     # Contratto pubblico: tutti i provider, chiave solo booleana, stati e campi diagnostici stabili.
     r = E("""() => { IA.azzera(); const s = IA.snapshotQuote(); return { keys: Object.keys(s.provider), one: s.provider.groq, history: s.failover }; }""")
-    ok(r['keys'] == ['groq', 'gemini', 'xkiro', 'cohere', 'requesty', 'mistral'], 'snapshot contiene tutti e soli i provider noti')
+    ok(r['keys'] == ['groq', 'gemini', 'xkiro', 'cohere', 'requesty'], 'snapshot contiene tutti e soli i provider noti')
     one = r['one']
     campi = ['id', 'haChiave', 'modello', 'stato', 'origineQuota', 'quotaDisponibile', 'quotaStimata', 'aggiornatoIl', 'ultimoSuccessoIl', 'ripristinoIl', 'ultimoErroreHttp', 'ultimoErroreRete', 'ultimoFailover', 'microBatchResidui']
     ok(all(k in one for k in campi) and one['stato'] == 'senza_chiave' and one['haChiave'] is False and r['history'] == [], 'snapshot stabile e nessun valore della chiave esposto')

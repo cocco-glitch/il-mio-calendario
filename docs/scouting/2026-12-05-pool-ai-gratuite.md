@@ -1,5 +1,7 @@
 # Scouting — pool di AI con chiave gratuita (E2, 05/12/2026)
 
+> **Esito (05/12/2026 sera):** Mistral è stato aggiunto e poi **ritirato** per decisione dell'utente. Con la sua chiave vera l'API risponde sempre **HTTP 402** (nessun piano API o credito), anche con il piano attivo nella console. Più fonti di terze parti dicono che la modalità gratuita attuale copre Le Chat/Studio ma non l'API senza pay-as-you-go: il dato «~1 miliardo di token al mese» qui sotto era di livello [D] e **non va più usato**. Lezione: un fornitore entra solo dopo il pulsante «Prova» con una chiave vera.
+
 ## Domanda
 Allargare il pool di fornitori AI gratuiti per avere più quota e più output nei quiz, senza server (la PWA chiama i fornitori dal browser).
 Criterio misurabile: ogni fornitore nuovo deve (1) accettare chiamate dal browser (CORS), (2) parlare `/chat/completions` in formato OpenAI,

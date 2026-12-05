@@ -347,8 +347,8 @@ t('pipeline: bozza → pronta → verificata → bozza e copertura Bloom', () =>
 
 console.log('\n== Regressione statica su src/ ==');
 const ia = leggi('07-ia.ts');
-t('catena «genera»: gemini → groq → xkiro → cohere → requesty → mistral (v0.60: via cerebras/sambanova; 05/12/2026: torna Mistral)', () => {
-  const m = /genera:\s*\[([^\]]+)\]/.exec(ia.slice(ia.indexOf('const CATENA'))); eq(m[1].replace(/['\s]/g, '').split(','), ['gemini', 'groq', 'xkiro', 'cohere', 'requesty', 'mistral']);
+t('catena «genera»: gemini → groq → xkiro → cohere → requesty (v0.60: via cerebras/sambanova)', () => {
+  const m = /genera:\s*\[([^\]]+)\]/.exec(ia.slice(ia.indexOf('const CATENA'))); eq(m[1].replace(/['\s]/g, '').split(','), ['gemini', 'groq', 'xkiro', 'cohere', 'requesty']);
 });
 t('catena «micro» (livello 2): gemini → groq → xkiro, uscita 350 token', () => {
   const m = /micro:\s*\[([^\]]+)\]\s*\}/.exec(ia.slice(ia.indexOf('const CATENA'))); eq(m[1].replace(/['\s]/g, '').split(','), ['gemini', 'groq', 'xkiro']);
@@ -356,16 +356,14 @@ t('catena «micro» (livello 2): gemini → groq → xkiro, uscita 350 token', (
 });
 // v0.59.2: anche src/su-richiesta/ (strumenti-quiz.js, caricato al primo uso)
 function SRC_TUTTI() { return [...fs.readdirSync(SRC).filter(x => x.endsWith('.ts')), ...fs.readdirSync(path.join(SRC, 'su-richiesta')).filter(x => x.endsWith('.ts')).map(x => 'su-richiesta/' + x)]; }
-// 05/12/2026: Mistral rientra per scelta dell'utente (E2), quindi esce dall'elenco dei ritirati; Mistral deve essere in connect-src.
-t('nessun riferimento attivo a OpenRouter/Cerebras/SambaNova in src/ né in connect-src; Mistral in connect-src', () => {
+t('nessun riferimento attivo a Mistral/OpenRouter/Cerebras/SambaNova in src/ né in connect-src', () => {
   const sporchi = [];
   for (const f of SRC_TUTTI()) leggi(f).split('\n').forEach((r, i) => {
     const codice = r.replace(/\/\/.*$/, '').replace(/\/\*\*.*\*\//, '');
-    if (/openrouter|cerebras|sambanova/i.test(codice) && !/const RITIRATI = \[/.test(codice)) sporchi.push(f + ':' + (i + 1));
+    if (/mistral|openrouter|cerebras|sambanova/i.test(codice) && !/const RITIRATI = \[/.test(codice)) sporchi.push(f + ':' + (i + 1));
   });
   eq(sporchi, [], 'righe');
-  const csp = fs.readFileSync(path.join(SRC, '..', 'public', 'index.html'), 'utf8');
-  vero(!/cerebras|sambanova|openrouter/.test(csp), 'connect-src ridotta'); vero(csp.includes('https://api.mistral.ai'), 'connect-src con Mistral');
+  vero(!/cerebras|sambanova/.test(fs.readFileSync(path.join(SRC, '..', 'public', 'index.html'), 'utf8')), 'connect-src ridotta');
 });
 t('Google Calendar: scritture solo sul calendario specchio (gcalId), mai su primary', () => {
   const g = leggi('06-gcal.ts'), scritture = g.split('\n').filter(r => /method: '(PUT|POST|DELETE|PATCH)'/.test(r));
@@ -378,7 +376,7 @@ t('QuizApp usa matrice, interleaving, imbuto e fatica', () => { const q = leggi(
 t('Simulazione Esame senza certezza, Allenamento Neuro predefinito', () => { const q = leggi('07-quizapp.ts'); vero(q.includes("'imc-quiz-modo'") && /esame/.test(q) && /neuro/.test(q)); });
 t('Creaquiz Leggero esposto e collegato a deduplica/importa/breaker', () => { const c = leggi('07-creaquiz.ts'); for (const k of ['function leggero', 'leggero }', 'Neuro.deduplica', 'Neuro.importa', 'Neuro.serveBreaker', 'Copia Prompt Ottimizzato per Gemini', 'Neuro.copertura']) vero(c.includes(k), 'manca ' + k); });
 t('Neuro concatenato prima dei moduli che lo usano', () => { const f = fs.readdirSync(SRC).filter(x => x.endsWith('.ts')).sort(); vero(f.indexOf('07-neuro.ts') >= 0 && f.indexOf('07-neuro.ts') < f.indexOf('07-quizapp.ts')); });
-t('versione app 0.73.0 (rotazione AI con failover, Mistral, prova delle chiavi dalle impostazioni)', () => vero(/const VERSIONE = '0.73.0'/.test(leggi('09-main.ts'))));
+t('versione app 0.73.0 (rotazione AI con failover, prova delle chiavi dalle impostazioni)', () => vero(/const VERSIONE = '0.73.0'/.test(leggi('09-main.ts'))));
 t('regola utente 27/11: ogni selettore di file è multiplo (eccezioni elencate col motivo)', () => {
   // unica eccezione decisa dall'utente (27/11): la lezione audio (una revisione per registrazione)
   const ECCEZIONI = { 'su-richiesta/07-audio.ts': 1 };

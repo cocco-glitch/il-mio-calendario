@@ -250,20 +250,21 @@ with sync_playwright() as p:
     }""", ACC_B)
     ok(unita == ['completato', 'pk-prova', 1, 2, 5, True, 1, True], 'innesto automatico: unità completata = quiz dell\'unità nel piano, 0 tocchi, idempotente (%s)' % unita)
 
-    # 04/12 B4: vista di revisione unica. Revisore che boccia sempre: dopo 3 lotti a vuoto il lavoro si chiude con le sospese in coda;
+    # 04/12 B4: vista di revisione unica. Revisore che boccia sempre: dopo 3 lotti a vuoto il lavoro si ferma con le sospese in coda;
+    # E3 (05/12): non più «completato» con 0/2 in silenzio, ma «in_pausa» con il motivo, così l'utente vede che mancano domande;
     # «Rigenera tutte» le archivia e il lotto successivo riempie i posti; a quiz pieno non resta nulla in coda.
     b4 = a.evaluate("""async () => {
       const acc = CodaQuiz.accountAttuale(), no = mockCervello({ sbaglia: () => true }), si = mockCervello();
       const l = await CodaQuizRunner.creaDaTesto(acc, 'La membrana cellulare contiene un doppio strato di fosfolipidi e proteine di trasporto selettivo.', { quantita:2, materia:'Biologia', maxPerBatch:2 }, 'cervello-b4');
       let r, k = 0; do { r = await CodaQuizRunner.avanza(acc, 'b4', { chiama: no, soloLavori: [l.id] }); } while (r.esito === 'checkpoint' && ++k < 8);
       const sosp = x => x.revisioni.filter(v => v.domanda.motore === 'cervello' && !v.domanda.daVerificare).length;
-      const fermo = [r.esito, r.lavoro.risultati.length, sosp(r.lavoro), r.lavoro.checkpoint.length];
+      const fermo = [r.lavoro.stato, r.lavoro.risultati.length, sosp(r.lavoro), r.lavoro.checkpoint.length, /3 lotti di fila senza domande valide/.test(r.lavoro.ultimoErrore || '')];
       const x = await CodaQuiz.rigeneraCoda(acc, l.id);
       const dopo = [x.stato, x.rigenerazioni, sosp(x), x.revisioniStoriche.length];
       r = await CodaQuizRunner.avanza(acc, 'b4', { chiama: si, soloLavori: [l.id] });
       return [fermo, dopo, [r.esito, r.lavoro.risultati.length, sosp(r.lavoro)]];
     }""")
-    ok(b4 == [['completato', 0, 6, 3], ['in_coda', 1, 0, 6], ['completato', 2, 0]], 'B4: 3 lotti a vuoto chiudono; «Rigenera tutte» riempie 2/2 (%s)' % b4)
+    ok(b4 == [['in_pausa', 0, 6, 3, True], ['in_coda', 1, 0, 6], ['completato', 2, 0]], 'B4: 3 lotti a vuoto mettono in pausa con il motivo (non «completato» 0/2); «Rigenera tutte» riempie 2/2 (%s)' % b4)
     giri = a.evaluate("""async () => {
       const acc = CodaQuiz.accountAttuale(), no = mockCervello({ sbaglia: () => true });
       const l = await CodaQuizRunner.creaDaTesto(acc, 'La mitosi comprende profase, metafase, anafase e telofase nelle cellule somatiche.', { quantita:2, materia:'Biologia', maxPerBatch:2 }, 'cervello-giri');

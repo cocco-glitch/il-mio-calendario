@@ -65,7 +65,7 @@ const CervelloQuiz = (() => {
     if (uscita) parametri[2] = { ...(parametri[2] || {}), maxOut: uscita, tronca: false, prudente: true } as any;
     return chiamata ? chiamata(...parametri) : IA.chiedi(...parametri);
   }
-  async function revisiona(ds: any[], fonti: Fonte[], evita: string, specifica = '', misure: MisuraQuiz[] = []): Promise<{ esiti: Map<number, string[]>; modello: string }> {
+  async function revisiona(ds: any[], fonti: Fonte[], evita: string, specifica = '', misure: MisuraQuiz[] = []): Promise<{ esiti: Map<number, string[]>; modello: string; prov?: string }> {
     const L = 'ABCDE', ordini = ds.map(d => d.t === 'mcq' ? mescolaU([0, 1, 2, 3, 4]) : []);
     const elenco = ds.map((d, i) => (d.t === 'mcq' ? i + ') ' + d.q + '\n' + ordini[i].map((k: number, j: number) => '   ' + L[j] + ') ' + d.o[k]).join('\n') : i + ') [completamento] ' + d.q) + (d.applicazione ? '\nApplicazione da verificare: ' + d.applicazione : ''));
     const r = await chiediMisurato(misure, [{ role: 'system', content: 'Sei un revisore severo di quiz universitari italiani. Hai SOLO le fonti. Rispondi in JSON.' },
@@ -105,7 +105,7 @@ const CervelloQuiz = (() => {
         else if (voci[0].problema.trim()) esiti.set(i, ['Correzione: ' + voci[0].problema.trim()]);
       }
     }
-    return { esiti, modello: r.modello };
+    return { esiti, modello: r.modello, prov: r.prov };
   }
 
   // ---------- il «cervello» (04/12, motore unico B1): un gruppo = scrittura + controlli locali + revisore cieco ----------
@@ -129,7 +129,7 @@ const CervelloQuiz = (() => {
       for (const d of (r.j?.domande || []).slice(0, multiple + completamenti)) {
         const applicazione = typeof d.applicazione === 'string' ? d.applicazione.trim() : '';
         if (c.soloApplicazione && applicazione !== c.soloApplicazione) continue;
-        out.push({ ...d, applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
+        out.push({ ...d, _prov: r.prov, applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
           t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento' });
       }
     };
@@ -146,12 +146,14 @@ const CervelloQuiz = (() => {
     const problemi = new Map<any, string[]>(), sospese = new Map<any, string>();
     candidate.forEach((d, i) => { const p = controlla(d, c.testoFonti, c.banca.concat(c.buone.map(x => x.q), candidate.filter((_, j) => j !== i).map(x => x.q))); if (p.length) problemi.set(d, p); });
     const sane = candidate.filter(d => !problemi.has(d));
+    { const t: Record<string, number[]> = {}; for (const d of candidate) { const k = String(d._prov || ''); if (!k) continue; (t[k] = t[k] || [0, 0])[1]++; if (!problemi.has(d)) t[k][0]++; } for (const k in t) IA.segnalaQualita('genera', k as any, t[k][0], t[k][1]); }   // FIX E3
     if (sane.length) {
       passo('Revisione indipendente: un altro modello risolve le domande alla cieca e controlla l\'italiano…');
       const gen = Array.from(c.modelli).pop() || '';
       try {
         const rv = await revisiona(sane, c.fonti, gen, c.specifica, c.misure);
         c.modelli.add(rv.modello);
+        { const mal = sane.filter((_, i) => { const e = rv.esiti.get(i); return !e || e[0] === 'Esito incompleto o duplicato.' || e.some(m => /ha scelto un'altra opzione/.test(m)); }).length; if (rv.prov) IA.segnalaQualita('revisiona', rv.prov as any, sane.length - mal, sane.length); }   // FIX E3
         sane.forEach((d, i) => {
           const p = rv.esiti.get(i);
           if (c.scheda && d.applicazione !== c.scheda.copertura) sospese.set(d, 'Copertura della scheda non confermata.');

@@ -1,4 +1,4 @@
-# 05/12/2026: pulsante «Prova» accanto alle chiavi AI (xkiro, Cohere, Requesty, Mistral) per verificare una chiave senza console (iPad).
+# 05/12/2026: pulsante «Prova» accanto alle chiavi AI (xkiro, Cohere, Requesty) per verificare una chiave senza console (iPad).
 # Casi con fetch finto: chiave ok (elenco modelli + risposta dallo STESSO fornitore), chiave rifiutata (401), blocco CORS (TypeError),
 # quota finita (429), risposta vuota, Strict Privacy. Controlla anche che la chiave non compaia mai nel messaggio e che il layout regga a 360 px.
 import os, http.server, threading, functools
@@ -16,20 +16,21 @@ def ok(c, m):
     if not c: err.append(m)
 
 FINTO = r"""
-window.provaCon = async (modo, p = 'mistral', privacy = false) => {
+window.provaCon = async (modo, p = 'cohere', privacy = false) => {
   Object.keys(localStorage).filter(k => /^imc-(ai-|modelli-)/.test(k)).forEach(k => localStorage.removeItem(k)); IA.azzera(); if (privacy) IA.impostaOpzione('strictPrivacy', true);
   const H = [];
+  const fetch0 = window.fetch0 || (window.fetch0 = window.fetch);   // i file dell'app (studio/*.json) passano dal fetch vero
   window.fetch = async (u, o = {}) => {
-    u = String(u); H.push([u, o.method || 'GET', o.body ? JSON.parse(o.body).model : '']);
+    u = String(u); if (!/^https:/.test(u)) return fetch0(u, o); H.push([u, o.method || 'GET', o.body ? JSON.parse(o.body).model : '']);
     if (modo === 'cors') throw new TypeError('Failed to fetch');
-    if (modo === '402') return new Response(JSON.stringify({ error: { message: 'No API budget configured for key mi-SEGRETA-123456', type: 'payment_required' } }), { status: 402 });
     if (modo === '401') return new Response('{"message":"Unauthorized"}', { status: 401 });
-    if (u.endsWith('/models')) return new Response(JSON.stringify({ data: [{ id: 'mistral-embed' }, { id: 'mistral-small-2506' }, { id: 'mistral-medium-2508' }, { id: 'mistral-large-2512' }] }));
+    if (u.endsWith('/models')) return new Response(JSON.stringify({ data: [{ id: 'embed-v4.0' }, { id: 'command-r7b-12-2024' }, { id: 'command-a-03-2025' }, { id: 'command-r-plus-08-2024' }] }));
+    if (modo === '402') return new Response(JSON.stringify({ error: { message: 'No API budget configured for key co-SEGRETA-123456', type: 'payment_required' } }), { status: 402 });
     if (modo === '429') return new Response('{}', { status: 429 });
     if (modo === 'vuoto') return new Response(JSON.stringify({ choices: [{ message: { content: '' } }] }));
     return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }));
   };
-  if (modo !== 'senza') IA.impostaChiave(p, 'mi-SEGRETA-123456');
+  if (modo !== 'senza') IA.impostaChiave(p, 'co-SEGRETA-123456');
   const r = await IA.provaFornitore(p); return { ...r, H, k: IA.chiave(p) };
 };
 0;
@@ -42,15 +43,15 @@ with sync_playwright() as p:
     E = lambda m: pg.evaluate("m => provaCon(m)", m)
 
     r = E('ok')
-    ok(r['ok'] and r['msg'].startswith('✅ Mistral funziona') and 'mistral-medium-2508' in r['msg'] and '4 modelli' in r['msg'], 'chiave valida: %s' % r['msg'])
-    ok([h[0] for h in r['H']] == ['https://api.mistral.ai/v1/models', 'https://api.mistral.ai/v1/chat/completions'] and r['H'][1][2] == 'mistral-medium-2508',
-       'prova solo su Mistral (elenco + una risposta col modello «genera»), fuori dalla rotazione %s' % r['H'])
+    ok(r['ok'] and r['msg'].startswith('✅ Cohere funziona') and 'command-a-03-2025' in r['msg'] and '4 modelli' in r['msg'], 'chiave valida: %s' % r['msg'])
+    ok([h[0] for h in r['H']] == ['https://api.cohere.ai/compatibility/v1/models', 'https://api.cohere.ai/compatibility/v1/chat/completions'] and r['H'][1][2] == 'command-a-03-2025',
+       'prova solo su Cohere (elenco + una risposta col modello «genera»), fuori dalla rotazione %s' % r['H'])
     r = E('401'); ok(not r['ok'] and 'rifiuta la chiave' in r['msg'] and len(r['H']) == 1, 'chiave rifiutata (401): %s' % r['msg'])
-    r = E('402'); ok(not r['ok'] and 'HTTP 402' in r['msg'] and 'Experiment' in r['msg'] and 'raggiungibile' in r['msg'] and '«No API budget configured' in r['msg'] and '[elenco modelli' in r['msg'] and 'SEGRETA' not in r['msg'], 'senza piano attivo (402): %s' % r['msg'])
-    r = pg.evaluate("async () => { await provaCon('402'); let e = ''; try { await IA.testo([{ role: 'user', content: 'ciao' }], 'genera'); } catch (x) { e = x.message; } const s = IA.stato().mistral; return { e, s, ore: Math.round((s.finoA - Date.now()) / 36e5) }; }")
-    r2 = pg.evaluate("async () => { window.fetch = async u => String(u).endsWith('/models') ? new Response(JSON.stringify({ data: [{ id: 'mistral-medium-2508' }] })) : new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] })); const x = await IA.provaFornitore('mistral'); return { ok: x.ok, s: IA.stato().mistral.ok }; }")
-    ok(r2['ok'] and r2['s'], 'piano attivato: una Prova riuscita toglie la pausa e Mistral torna pronto %s' % r2)
-    ok(not r['s']['ok'] and r['s']['motivo'] == 'piano non attivo' and r['ore'] == 6, 'nella rotazione un 402 mette Mistral in pausa 6 h (%s, %s h)' % (r['s'].get('motivo'), r['ore']))
+    r = E('402'); ok(not r['ok'] and 'HTTP 402' in r['msg'] and 'piano o il credito' in r['msg'] and 'raggiungibile' in r['msg'] and '«No API budget configured' in r['msg'] and '[risposta di command-a-03-2025' in r['msg'] and 'SEGRETA' not in r['msg'], 'senza piano attivo (402): %s' % r['msg'])
+    r = pg.evaluate("async () => { await provaCon('402'); let e = ''; try { await IA.testo([{ role: 'user', content: 'ciao' }], 'genera'); } catch (x) { e = x.message; } const s = IA.stato().cohere; return { e, s, ore: Math.round((s.finoA - Date.now()) / 36e5) }; }")
+    r2 = pg.evaluate("async () => { window.fetch = async u => String(u).endsWith('/models') ? new Response(JSON.stringify({ data: [{ id: 'command-a-03-2025' }] })) : new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] })); const x = await IA.provaFornitore('cohere'); return { ok: x.ok, s: IA.stato().cohere.ok }; }")
+    ok(r2['ok'] and r2['s'], 'piano attivato: una Prova riuscita toglie la pausa e Cohere torna pronto %s' % r2)
+    ok(not r['s']['ok'] and r['s']['motivo'] == 'piano non attivo' and r['ore'] == 6, 'nella rotazione un 402 mette il fornitore in pausa 6 h (%s, %s h)' % (r['s'].get('motivo'), r['ore']))
     r = E('cors'); ok(not r['ok'] and 'CORS' in r['msg'], 'blocco CORS riconosciuto: %s' % r['msg'])
     r = pg.evaluate("async () => { const d = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine'); Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true }); try { return await provaCon('cors'); } finally { delete navigator.onLine; } }")
     ok(not r['ok'] and 'offline' in r['msg'], 'dispositivo offline: %s' % r['msg'])
@@ -59,18 +60,18 @@ with sync_playwright() as p:
     r = E('senza'); ok(not r['ok'] and 'Incolla prima' in r['msg'] and r['H'] == [], 'senza chiave nessuna richiesta: %s' % r['msg'])
     tutti = [E(m)['msg'] for m in ('ok', '401', '402', 'cors', '429', 'vuoto')]
     ok(not any('SEGRETA' in m or '123456' in m for m in tutti), 'il valore della chiave non compare mai nei messaggi')
-    r = pg.evaluate("async () => { try { return await provaCon('ok', 'mistral', true); } finally { IA.impostaOpzione('strictPrivacy', false); } }")
+    r = pg.evaluate("async () => { const q = IA.PROVIDER_FREE_QUOTAS.cohere, prima = q.trainsOnFreeTier; q.trainsOnFreeTier = true; try { return await provaCon('ok', 'cohere', true); } finally { q.trainsOnFreeTier = prima; IA.impostaOpzione('strictPrivacy', false); } }")
     ok(r['ok'] and 'Strict Privacy' in r['msg'], 'con Strict Privacy avvisa che resta escluso dai quiz')
 
-    # interfaccia: incolla la chiave nel campo Mistral, tocca «Prova», l'esito compare sotto la riga
-    pg.evaluate("() => { provaCon('senza'); IA.impostaChiave('mistral', ''); const s = Spiega.sezione(); s.id = 'sez-prova'; document.body.appendChild(s); s.querySelectorAll('details').forEach(d => d.open = true); }")
-    riga = pg.locator('#sez-prova .riga', has=pg.locator('span', has_text='Mistral')).first
-    riga.locator('input').fill('mi-SEGRETA-123456'); riga.locator('xpath=following-sibling::div[contains(@class,"bottoni")][1]').locator('button', has_text='Prova').click()
-    pg.wait_for_function("() => [...document.querySelectorAll('#sez-prova [aria-live]')].some(x => x.textContent.includes('Mistral funziona'))", timeout=10000)
-    r = pg.evaluate(r"""() => { const e = [...document.querySelectorAll('#sez-prova [aria-live]')].find(x => x.textContent.includes('Mistral funziona'));
-      return { t: e.textContent, sw: document.documentElement.scrollWidth, k: IA.chiave('mistral'), st: /Mistral: \S*\s*pronto/.test(document.querySelector('#sez-prova').textContent) }; }""")
-    ok(r['k'] == 'mi-SEGRETA-123456' and r['st'], 'Prova salva anche la chiave e aggiorna lo stato fornitori')
-    ok('Mistral funziona' in r['t'], 'esito visibile sotto la riga: %s' % r['t'][:60])
+    # interfaccia: incolla la chiave nel campo Cohere, tocca «Prova», l'esito compare sotto la riga
+    pg.evaluate("() => { provaCon('senza'); IA.impostaChiave('cohere', ''); const s = Spiega.sezione(); s.id = 'sez-prova'; document.body.appendChild(s); s.querySelectorAll('details').forEach(d => d.open = true); }")
+    riga = pg.locator('#sez-prova .riga', has=pg.locator('span', has_text='Cohere')).first
+    riga.locator('input').fill('co-SEGRETA-123456'); riga.locator('xpath=following-sibling::div[contains(@class,"bottoni")][1]').locator('button', has_text='Prova').click()
+    pg.wait_for_function("() => [...document.querySelectorAll('#sez-prova [aria-live]')].some(x => x.textContent.includes('Cohere funziona'))", timeout=10000)
+    r = pg.evaluate(r"""() => { const e = [...document.querySelectorAll('#sez-prova [aria-live]')].find(x => x.textContent.includes('Cohere funziona'));
+      return { t: e.textContent, sw: document.documentElement.scrollWidth, k: IA.chiave('cohere'), st: /Cohere: \S*\s*pronto/.test(document.querySelector('#sez-prova').textContent) }; }""")
+    ok(r['k'] == 'co-SEGRETA-123456' and r['st'], 'Prova salva anche la chiave e aggiorna lo stato fornitori')
+    ok('Cohere funziona' in r['t'], 'esito visibile sotto la riga: %s' % r['t'][:60])
     ok(r['sw'] <= 360, 'nessuno scorrimento orizzontale a 360 px (%s)' % r['sw'])
     if os.environ.get('SCREEN_PROVA'): riga.scroll_into_view_if_needed(); pg.screenshot(path=os.environ['SCREEN_PROVA'])
 

@@ -1,6 +1,6 @@
 # Test v0.51: quote gratuite (PROVIDER_FREE_QUOTAS, guardia 85%), contatori locali a finestra mobile,
 # parseRateLimitInfo senza intestazioni (CORS), 429 con retryDelay Gemini / 65 s / mezzanotte, Strict Privacy,
-# xkiro (20 rpm, 500k token/giorno, 1M con Telegram), pulizia dati OpenRouter (05/12/2026: Mistral rientra per scelta dell'utente, quota «Free mode»), Requesty 404 → fallback immediato.
+# xkiro (20 rpm, 500k token/giorno, 1M con Telegram), pulizia dati Mistral/OpenRouter, Requesty 404 → fallback immediato.
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -44,13 +44,12 @@ with sync_playwright() as p:
     # --- tabella delle quote ---
     q = E("""() => { const Q = IA.PROVIDER_FREE_QUOTAS, f = (p, m) => IA._r.quota(p, m).q;
       return { fl: f('gemini', 'gemini-3.1-flash-lite'), fx: f('gemini', 'gemini-3.8-flash'), xk: f('xkiro', 'deepseek/deepseek-v4-pro-0813'), co: f('cohere', 'x'),
-        rq: f('requesty', 'x'), g8: f('groq', 'llama-3.1-8b-instant'), g70: f('groq', 'llama-3.3-70b-versatile'), via: Object.keys(Q).filter(k => /openrouter/.test(k)), mi: f('mistral', 'mistral-medium-2508'), miT: Q.mistral && Q.mistral.trainsOnFreeTier,
+        rq: f('requesty', 'x'), g8: f('groq', 'llama-3.1-8b-instant'), g70: f('groq', 'llama-3.3-70b-versatile'), via: Object.keys(Q).filter(k => /mistral|openrouter/.test(k)),
         idG: IA._r.quota('gemini', 'gemini-3.8-flash').id, idX: IA._r.quota('xkiro', 'moonshotai/kimi-k3-agent').id }; }""")
     ok(q['fl'] == {'rpm': 12, 'rpd': 500, 'tpm': 250000} and q['fx'] == {'rpm': 5, 'rpd': 20, 'tpm': 250000}, 'gemini flash-lite 12/250k/500, flash 5/250k/20')
     ok(q['xk'] == {'rpm': 20, 'tpd': 500000}, 'xkiro 20 rpm, 500k token/giorno %s' % q['xk'])
     ok(q['co'] == {'rpm': 20, 'rpd': 33} and q['rq'] == {'rpm': 20, 'rpd': 200}, 'cohere 20/33, requesty 20/200')
-    ok(q['via'] == [], 'OpenRouter tolto dalle quote')
-    ok(q['mi'] == {'rpm': 60, 'tpm': 500000, 'tpd': 33000000} and q['miT'] is True, 'mistral 60 rpm, 500k TPM, 33M token/giorno, addestra sul piano gratuito %s' % q['mi'])
+    ok(q['via'] == [], 'Mistral e OpenRouter tolti dalle quote')
     ok(q['g8'] == {'rpm': 30, 'rpd': 14400} and q['g70'] == {'rpm': 30, 'rpd': 1000}, 'groq 8b-instant 30/14400, 70b-versatile 30/1000')
     ok(q['idG'] == 'gemini:gemini-3.8-flash' and q['idX'] == 'xkiro', 'contatori per modello (Gemini/Groq) o per account (altri)')
     r = E("""() => { IA.impostaOpzione('xkiroTelegramVerified', true); const a = IA._r.quota('xkiro', 'x').q.tpd;
@@ -118,17 +117,17 @@ with sync_playwright() as p:
     ok(r['piena'] and r['b'] == 'ok command-a-03-2025', '430k/500k token (>85%%) → xkiro saltato, risponde Cohere (%s)' % r['b'])
     ok(not r['piena2'] and r['c'].startswith('ok ') and '/' in r['c'], 'con Telegram 430k/1M → di nuovo xkiro (%s)' % r['c'])
 
-    # --- dati vecchi OpenRouter: ignorati in silenzio e ripuliti; Mistral (rientrato il 05/12/2026) invece si conserva ---
+    # --- dati vecchi Mistral/OpenRouter: ignorati in silenzio e ripuliti ---
     r = E("""() => { localStorage.setItem('imc-ai-opzioni', JSON.stringify({ openrouterHasCredits10Usd: true, xkiroTelegramVerified: true }));
       localStorage.setItem('imc-ai-keys', JSON.stringify({ v: 2, chiavi: { mistral: 'mKey', openrouter: 'oKey', groq: 'gsk_x' } })); localStorage.setItem('imc-groq-chiave', 'gsk_x');
       const o = IA.opzioni(), ch = Object.keys(IA.tutteChiavi()), k = JSON.parse(localStorage.getItem('imc-ai-keys')).chiavi;
-      IA.impostaChiave('mistral', 'nuova'); const ca = IA.campoAltri(), t = ca.textContent + ' ' + [...ca.querySelectorAll('input')].map(i => i.placeholder).join(' '); const st = Object.keys(IA.stato());
-      const dopo = IA.chiave('mistral'); IA.impostaOpzione('xkiroTelegramVerified', false); IA.impostaChiave('groq', ''); IA.impostaChiave('mistral', '');
-      return { o, ch: ch.sort(), k: Object.keys(k).sort(), dopo, t, st }; }""")
+      IA.impostaChiave('mistral', 'nuova'); const t = IA.campoAltri().textContent; const st = Object.keys(IA.stato());
+      IA.impostaOpzione('xkiroTelegramVerified', false); IA.impostaChiave('groq', '');
+      return { o, ch, k: Object.keys(k), dopo: IA.chiave('mistral'), t, st }; }""")
     ok(r['o'] == {'xkiroTelegramVerified': True}, 'opzione OpenRouter vecchia ignorata %s' % r['o'])
-    ok(r['ch'] == ['groq', 'mistral'] and r['k'] == ['groq', 'mistral'] and r['dopo'] == 'nuova', 'chiave OpenRouter ignorata e tolta da imc-ai-keys, Mistral conservata %s %s' % (r['ch'], r['k']))
-    ok('xkiro' in r['t'] and 'Telegram' in r['t'] and 'Mistral' in r['t'] and 'console.mistral.ai' in r['t'] and 'OpenRouter' not in r['t'] and 'Strict Privacy' in r['t'], 'impostazioni: spunta Telegram, campo Mistral (con dove prenderla), spunta Strict Privacy (Mistral addestra), niente OpenRouter')
-    ok('mistral' in r['st'] and 'openrouter' not in r['st'], 'stato fornitori con Mistral, senza OpenRouter %s' % r['st'])
+    ok(r['ch'] == ['groq'] and r['k'] == ['groq'] and not r['dopo'], 'chiavi Mistral/OpenRouter ignorate e tolte da imc-ai-keys %s %s' % (r['ch'], r['k']))
+    ok('xkiro' in r['t'] and 'Telegram' in r['t'] and 'Mistral' not in r['t'] and 'OpenRouter' not in r['t'] and 'Strict Privacy' not in r['t'], 'impostazioni: spunta Telegram, niente Mistral/OpenRouter')
+    ok('mistral' not in r['st'] and 'openrouter' not in r['st'], 'stato fornitori senza Mistral/OpenRouter %s' % r['st'])
 
     # --- Requesty: 404 / modello scaduto → subito il seguente, senza riprovare ---
     r = E("""async () => { prepara({ requesty: 'rqKey' }, (h, c) => c.model === 'google/gemini-2.5-flash' ? { status: 404, body: { error: { message: 'model not found' } } } : null);

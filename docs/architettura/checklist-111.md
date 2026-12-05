@@ -5,7 +5,7 @@ Da consultare **prima di ogni strumento nuovo o fix** insieme alla regola di all
 
 ## Premessa: che tipo di app siamo
 - PWA **solo client**, su GitHub Pages: nessun server nostro, nessun database server.
-- I «server» sono esterni: fornitori AI (Groq, Gemini, xkiro, Cohere, Requesty, Mistral), Google Drive e Calendar.
+- I «server» sono esterni: fornitori AI (Groq, Gemini, xkiro, Cohere, Requesty; Mistral ritirato il 05/12), Google Drive e Calendar.
 - Dati sul dispositivo: `localStorage`, IndexedDB (coda quiz), Cache Storage (service worker, PDF).
 - Quindi molti concetti da backend (Kubernetes, sharding…) **non si applicano** (⚪). Dove esiste un equivalente nel browser, è indicato.
 
@@ -17,14 +17,14 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 |---|---|---|---|
 | 1 | Rate Limiting | ✅ | `PROVIDER_FREE_QUOTAS` + guardia all'85% e lettura `x-ratelimit-*` (`src/07-ia.ts`) |
 | 2 | Caching | ✅ | service worker `public/sw.js`; cache PDF `07-bibliotecaui.ts:98`, testo PDF `07-testopdf.ts:72`; elenco modelli 12 h `07-ia.ts:130` |
-| 3 | Load Balancing | ✅ (dal 05/12) | turno pesato sulla quota residua (E1). **Prima mancava → causa di E1** |
+| 3 | Load Balancing | ✅ (dal 05/12) | turno pesato sulla quota residua × qualità² (E1, E3); anche un tentativo fallito paga il turno. **Prima mancava → causa di E1 ed E3** |
 | 4 | Reverse Proxies | ⚪ | nessun server |
 | 5 | API Gateways | ✅ | `src/07-ia.ts` è il gateway unico per tutte le chiamate AI |
 | 6 | CI/CD | 🟡 | `.github/workflows/deploy-pages.yml` esegue solo la suite Node (170 test statici); **i ~110 test Playwright non girano in CI** |
 | 7 | Docker | ⚪ | — |
 | 8 | Kubernetes | ⚪ | — |
 | 9 | Service Discovery | ✅ | scoperta dei modelli via `/models` + `PATTERN`/`scegli` (`07-ia.ts:111`) |
-| 10 | Circuit Breakers | 🟡 | pause per modello/fornitore (`RM`, `RP`), chiave rifiutata (`NO`); **402 senza pausa fino a 99832f4** |
+| 10 | Circuit Breakers | ✅ (dal 05/12) | pause per modello/fornitore (`RM`, `RP`), chiave rifiutata (`NO`), 402 → pausa 6 h, fornitore sotto il budget di qualità → solo riserva |
 | 11 | Timeouts | ✅ | `TEMPI` primo byte / risposta / totale per fornitore (`07-ia.ts:141`) |
 | 12 | Retries | ✅ | failover su altro fornitore con tetto di tentativi (E1) |
 | 13 | Exponential Backoff | 🟡 | runner: 30 s·2ⁿ fino a 15 min, 65 s dopo 429 (`07-codaquizrunner.ts:224`); **manca il jitter** |
@@ -75,11 +75,11 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 58 | Monitoring | 🟡 | riga di diagnostica solo per la sessione |
 | 59 | Logging | 🟡 | errori globali mostrati a schermo (`09-main.ts:77`), niente registro persistente esportabile |
 | 60 | Distributed Tracing | 🟡 | registro dei passaggi di failover (`passaggi`, `snapshotQuote`) |
-| 61 | Metrics | 🟡 | conteggi per fornitore; **manca la misura domande accettate / richieste** |
-| 62 | Alerts | ❌ | nessun avviso automatico: i guasti li scopre l'utente |
-| 63 | SLOs | ❌ | proposta: ≥ 90% delle domande richieste arrivano pronte |
-| 64 | SLIs | ❌ | proposta: domande pronte ÷ richieste, per lotto e per fornitore |
-| 65 | Error Budgets | ❌ | proposta: oltre il 10% di scarti su un fornitore → esce dalla generazione |
+| 61 | Metrics | ✅ (dal 05/12) | richieste per fornitore e domande valide per fornitore (`IA.qualita()`) |
+| 62 | Alerts | 🟡 | coda quiz: riga 🟡 «qualità sotto l'obiettivo» e unità in pausa con il motivo dopo 3 lotti a vuoto; nessuna notifica fuori dall'app |
+| 63 | SLOs | ✅ (dal 05/12) | ≥ 90% delle domande scritte passano i controlli (`SLO_QUALITA`, `07-ia.ts`) |
+| 64 | SLIs | ✅ (dal 05/12) | domande valide ÷ valutate, per fornitore e totale (`IA.sli()`), nella riga di diagnostica |
+| 65 | Error Budgets | ✅ (dal 05/12) | con ≥ 8 domande e qualità < 30% il fornitore passa in riserva (soglia dalla riproduzione E3: deboli 20–35%, buoni 50–66% con revisore debole) |
 | 66 | Observability | 🟡 | somma di 58–65 |
 | 67 | Secrets Management | 🟡 | chiavi solo sul dispositivo e mai nei commit; copia su Drive (`chiave-ai.json`) |
 | 68 | IAM | 🟡 | ambiti Google ridotti al minimo |
@@ -127,10 +127,10 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 110 | On-Call | ⚪ | — |
 | 111 | Postmortems | ❌ | proposta: 5 righe per ogni E-bug (causa, perché non visto, rimedio, test) |
 
-Conteggio: ✅ 31 · 🟡 36 · ❌ 5 · ⚪ 39.
+Conteggio (aggiornato dopo E3): ✅ 36 · 🟡 35 · ❌ 1 · ⚪ 39.
 
 ## Da aggiungere, in ordine di utilità
-1. **SLI + SLO + error budget sulla generazione dei quiz (#61–65).** Misurare per lotto e per fornitore: domande pronte ÷ richieste. Un fornitore sotto soglia esce da `genera`. È il controllo che avrebbe segnalato E3 prima dell'utente.
+1. ~~**SLI + SLO + error budget (#61–65)**~~ fatto il 05/12 (E3). Misurare per lotto e per fornitore: domande pronte ÷ richieste. Un fornitore sotto soglia esce da `genera`. È il controllo che avrebbe segnalato E3 prima dell'utente.
 2. **Alert in app (#62).** Avviso quando un lotto chiude sotto l'SLO o un fornitore resta in pausa.
 3. **Test Playwright in CI (#6).** Almeno i test del motore quiz e del router; oggi un test rotto su main (`fase4`) passa inosservato.
 4. **Vista «lavori falliti» = dead letter queue visibile (#20)** con motivo e pulsante «riprova».
@@ -145,7 +145,7 @@ Conteggio: ✅ 31 · 🟡 36 · ❌ 5 · ⚪ 39.
 |---|---|---|
 | E1 rotazione bloccata | #3 Load Balancing | ordine fisso gemini → groq: gli altri fornitori lavoravano solo se i primi erano fermi |
 | E1 coda ferma | #14 Idempotency, #12 Retries | dopo un esito incerto la coda si fermava («pausa incerta») invece di passare ad altro fornitore |
-| Mistral 402 | #10 Circuit Breakers | ogni richiesta riprovava Mistral; pausa di 6 h solo da 99832f4 |
+| Mistral 402 | #10 Circuit Breakers | ogni richiesta riprovava Mistral (139 richieste su 295 nella riproduzione E3); Mistral poi ritirato |
 | Mistral 402 | #56 Health Checks + verifica fonti | Mistral è entrato prima della prova con chiave vera; i dati sul piano gratuito erano di livello [D] e risultano dubbi |
 | Test rotti inosservati | #6 CI/CD | `fase4` fallisce su main; la CI non esegue Playwright |
-| E3 8/99 domande | #61–65 SLI/SLO/Alerts | il problema l'ha scoperto l'utente, non l'app. La causa tecnica è in analisi (riproduzione in corso) |
+| E3 8/99 domande | #3, #10, #61–65 | un fornitore che falliva non pagava il turno e restava primo; nessun peso sulla qualità; «errori» erano tentativi superati, non domande perse; 3 lotti a vuoto chiudevano come «completato». L'ha scoperto l'utente, non l'app |
