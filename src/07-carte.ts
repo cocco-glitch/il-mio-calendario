@@ -239,13 +239,17 @@ const Carte = (() => {
 // ---------- Rendering di una faccia (Markdown minimale, completamenti, immagini da Drive) ----------
 const immaginiDrive = new Map<string, string>();
 function htmlCarta(s: string, cloze: 'nascondi' | 'mostra' | 'no' = 'no'): string {
-  let x = md(s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '\u0001$2\u0002$1\u0003'));
-  x = x.replace(/\u0001([^\u0002]+)\u0002([^\u0003]*)\u0003/g, (_t, src, alt) => {
-    const sorg = src.startsWith('drive:') ? (immaginiDrive.get(src.slice(6)) || '') : /^https:\/\//.test(src) ? src : '';
-    return '<img class="carta-img" alt="' + alt + '"' + (src.startsWith('drive:') ? ' data-drive="' + esc(src.slice(6)) + '"' : '') + (sorg ? ' src="' + esc(sorg) + '"' : '') + '>';
-  });
+  // U-001: alt e src restano fuori da md() (che ne farebbe HTML, es. un link dentro l'alt) e rientrano solo con esc().
+  const imgs: [string, string][] = [];
+  let x = md(s.replace(/[\u0001\u0002]/g, '').replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_t, alt: string, src: string) => '\u0001' + (imgs.push([src, alt]) - 1) + '\u0002'));
   if (cloze !== 'no') x = x.replace(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g, (_t, c) => cloze === 'nascondi' ? '<span class="cloze-buco">[ … ]</span>' : '<span class="cloze-vista">' + c + '</span>');
-  return x.replace(/_\{([^}]*)\}/g, '<sub>$1</sub>').replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>');
+  x = x.replace(/_\{([^}]*)\}/g, '<sub>$1</sub>').replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>');
+  return x.replace(/\u0001(\d+)\u0002/g, (_t, n) => {
+    if (!imgs[+n]) return '';
+    const [src, alt] = imgs[+n];
+    const sorg = src.startsWith('drive:') ? (immaginiDrive.get(src.slice(6)) || '') : /^https:\/\//.test(src) ? src : '';
+    return '<img class="carta-img" alt="' + esc(alt) + '"' + (src.startsWith('drive:') ? ' data-drive="' + esc(src.slice(6)) + '"' : '') + (sorg ? ' src="' + esc(sorg) + '"' : '') + '>';
+  });
 }
 /** Carica le immagini Drive mancanti dentro un elemento. */
 function caricaImmagini(el: HTMLElement): void {

@@ -99,16 +99,21 @@ const Spiega = (() => {
   }
 
   // ---- Lato genitore: risponde alle richieste dei quiz aperti nell'app ----
+  let ultimaAI = 0;
   async function ricevi(e: MessageEvent): Promise<void> {
     const m = e.data;
     if (!m || m.imc !== 'spiega-chiedi' || !e.source) return;
     const fonte = Array.from(document.querySelectorAll('iframe.visore-frame')).some(f => (f as HTMLIFrameElement).contentWindow === e.source);
     if (!fonte) return;
-    const d = m.d as DatiDomanda, l = String(m.l);
-    const rispondi = (x: object) => (e.source as Window).postMessage(Object.assign({ imc: 'spiega-risposta', k: m.k, l }, x), '*');
-    if (!d || !d.q || !d.corretta || !LIV[l]) { rispondi({ errore: 'Non riesco a leggere la domanda.' }); return; }
+    const d = m.d as DatiDomanda, l = String(m.l).slice(0, 20);
+    const rispondi = (x: object) => (e.source as Window).postMessage(Object.assign({ imc: 'spiega-risposta', k: typeof m.k === 'string' || typeof m.k === 'number' ? m.k : '', l }, x), '*');
+    // U-002: la richiesta arriva da HTML di terzi: campi solo stringhe di lunghezza ragionevole
+    if (!d || typeof d !== 'object' || typeof d.q !== 'string' || typeof d.corretta !== 'string' || d.q.length > 4000 || d.corretta.length > 2000 || !LIV[l]) { rispondi({ errore: 'Non riesco a leggere la domanda.' }); return; }
     const id = idDi(d, l), c = Stato.prendi<Spiegazione>(id);
     if (c && !c.deleted && !m.forza) { rispondi({ testo: c.testo, modello: c.modello, salvata: true }); return; }
+    // U-002: al massimo una chiamata AI ogni 2 s dai quiz (100 richieste di fila non consumano la quota)
+    if (Date.now() - ultimaAI < 2000) { rispondi({ errore: 'Un attimo: ho appena chiesto un\'altra spiegazione. Riprova tra qualche secondo.' }); return; }
+    ultimaAI = Date.now();
     if (!await pronta() && !Object.keys(IA.tutteChiavi()).length) { rispondi({ errore: 'Manca la chiave AI: incollala in Altro → Spiegazioni AI.' }); return; }
     try {
       const g = await genera(d, l);

@@ -57,8 +57,21 @@ const Cattura = (() => {
   function ricevi(e: MessageEvent): void {
     const d = e.data as RisultatoQuiz;
     if (!d || d.imc !== 'quiz-risultato' || !ctx || e.source !== ctx.frame.contentWindow) return;
-    if (typeof d.pct !== 'number' || d.pct < 0 || d.pct > 100) return;
-    if (ctx.cb) ctx.cb(d); else salva(ctx.schedaId, d);
+    const r = pulisci(d);
+    if (!r) return;
+    if (ctx.cb) ctx.cb(r); else salva(ctx.schedaId, r);
+  }
+
+  /** U-002: dal quiz in sandbox passano solo i campi che la SPIA invia, con tipi e lunghezze controllati (il contenuto è HTML di terzi). */
+  function pulisci(d: any): RisultatoQuiz | null {
+    if (typeof d.pct !== 'number' || !isFinite(d.pct) || d.pct < 0 || d.pct > 100) return null;
+    const str = (x: unknown, n: number) => typeof x === 'string' ? x.slice(0, n) : '';
+    const num = (x: unknown) => typeof x === 'number' && isFinite(x) && x >= 0 && x <= 100000 ? Math.round(x) : null;
+    const lista = (x: unknown, n: number) => Array.isArray(x) ? x.slice(0, n) : [];
+    return { imc: 'quiz-risultato', pct: Math.round(d.pct), giuste: num(d.giuste), totale: num(d.totale), errori: d.errori === true,
+      debole: typeof d.debole === 'string' ? d.debole.slice(0, 200) : null,
+      livelli: lista(d.livelli, 20).filter(Array.isArray).map((l: any[]) => [str(l[0], 80), num(l[1]) || 0, num(l[2]) || 0] as [string, number, number]),
+      sbagliate: lista(d.sbagliate, 200).filter(Array.isArray).map((x: any[]) => [str(x[0], 400), str(x[1], 200), str(x[2], 400)] as [string, string, string]).filter(x => x[0]) };
   }
 
   /** Salva il risultato; restituisce la funzione per annullare. */
