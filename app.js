@@ -5652,6 +5652,13 @@ const CreaQuiz = (() => {
         }
     }
     const NON_DIGITABILE = /[²³¹⁰⁴-⁹⁻⁺·×÷Δδπ→←↔≈≠≤≥√∞°µ±_^]/;
+    const LUNGA = { rapporto: 1.65, differenza: 22, quota: 0.25 };
+    function correttaLunga(o) {
+        const c = o[0].length, alt = o.slice(1).map(x => x.length), med = alt.slice().sort((a, b) => a - b)[1] || 1;
+        if (c <= Math.max(...alt))
+            return 0;
+        return c / Math.max(1, med) >= LUNGA.rapporto && c - med >= LUNGA.differenza ? 2 : 1;
+    }
     function controlla(d, fontiTesto, altre) {
         const p = [];
         if (!d || typeof d.q !== 'string' || d.q.trim().length < 15)
@@ -5673,9 +5680,8 @@ const CreaQuiz = (() => {
             else {
                 if (new Set(d.o.map((x) => n2(x))).size < 5)
                     p.push('opzioni uguali');
-                const lc = d.o[0].length, max = Math.max(...d.o.slice(1).map((x) => x.length));
-                if (lc > max)
-                    p.push('la corretta è la più lunga: accorciala o allunga i distrattori');
+                if (correttaLunga(d.o) === 2)
+                    p.push('la corretta è la più lunga (marcatamente): accorciala o allunga i distrattori');
                 if (d.o.slice(1).some((x) => n2(x).includes(n2(d.o[0])) && n2(d.o[0]).length > 3))
                     p.push('la corretta è contenuta in un distrattore');
             }
@@ -6381,7 +6387,7 @@ const CreaQuiz = (() => {
         void chiedi('Su che argomento?', [{ testo: 'Avanti', valore: '' }], 'Es. «Membrane cellulari» o il titolo di un capitolo.', '').then(x => { if (x && x.trim())
             perArgomento(x.trim(), materia); });
     }
-    return { sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, nuovo, avvia, elenco, apri, tutti, controlla, crea, lotto, riprendiInterrotte, interni: { n2, parole, LV, limiteTesto, leggi, controlla, giustaR, linkFonte, fontiDi, MAX_TENTATIVI }, leggero };
+    return { sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, nuovo, avvia, elenco, apri, tutti, controlla, crea, lotto, riprendiInterrotte, interni: { n2, parole, LV, limiteTesto, leggi, controlla, correttaLunga, LUNGA, giustaR, linkFonte, fontiDi, MAX_TENTATIVI }, leggero };
 })();
 
 const Domande = (() => {
@@ -11849,7 +11855,7 @@ function caricaPdfJs() {
             s.src = PDFJS + 'pdf.min.js';
             s.onload = () => { const L = window.pdfjsLib; if (!L)
                 return ko(new Error('PDF.js non disponibile')); L.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; ok(L); };
-            s.onerror = () => { pdfjsPronto = null; ko(new Error('serve la connessione per aprire i PDF')); };
+            s.onerror = () => { pdfjsPronto = null; ko(new Error('il lettore PDF non si è caricato: ricarica l’app (la prima volta serve la connessione)')); };
             document.head.appendChild(s);
         });
     return pdfjsPronto;
@@ -13161,7 +13167,15 @@ const PianiAI = (() => {
             return null;
         const nas = Studio.nascosto(p.id);
         const dl = p.deload && p.deload.attivo ? p.deload : null;
-        return h('span', null, p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : ' L' + p.livelloIntensita + ' ') : null, p.avvisiCopertura && p.avvisiCopertura.length ? h('button.btn.neutro', { 'aria-label': 'Avvisi di copertura del piano', onclick: () => adatta(A => A.copertura(p)) }, '🕳 ' + p.avvisiCopertura.length + ' avvisi') : null, p.programma && p.programma.applicato ? h('button.btn.neutro', { 'aria-label': 'Programma d’esame del piano', onclick: () => adatta(A => A.programma(p)) }, '📋 Programma') : null, h('button.btn.neutro', { 'aria-label': 'Genera i quiz delle unità del piano', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id })) }, '🧩 Quiz del piano'), h('button.btn.neutro', { onclick: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } }, nas ? '▶ Riprendi' : '⏸ Pausa'), h('button.btn.neutro', { onclick: () => adatta(A => A.modifica(p)) }, '⚙ Ore e livello'), h('button.btn.neutro', { onclick: () => adatta(A => void A.ricalcola(p)) }, '↻ Ricalcola da oggi'), h('button.btn.neutro', { onclick: () => adatta(A => void A.elimina(p)) }, '🗑 Elimina'));
+        const cop = p.avvisiCopertura && p.avvisiCopertura.length ? p.avvisiCopertura.length : 0;
+        return h('span', null, p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : ' L' + p.livelloIntensita + ' ') : null, h('button.btn', { 'aria-label': 'Prepara i quiz dell’esame', title: 'Genera i quiz di tutte le unità del piano, in ordine di calendario', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }, '🧩 Prepara i quiz dell’esame'), tendina('⋯', () => [
+            cop ? { testo: '🕳 ' + cop + ' avvisi di copertura', azione: () => adatta(A => A.copertura(p)) } : null,
+            p.programma && p.programma.applicato ? { testo: '📋 Programma d’esame', azione: () => adatta(A => A.programma(p)) } : null,
+            { testo: nas ? '▶ Riprendi il piano' : '⏸ Pausa del piano', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } },
+            { testo: '⚙ Ore e livello', azione: () => adatta(A => A.modifica(p)) },
+            { testo: '↻ Ricalcola da oggi', azione: () => adatta(A => void A.ricalcola(p)) },
+            { testo: '🗑 Elimina il piano', pericolo: true, azione: () => adatta(A => void A.elimina(p)) }
+        ], 'Altre azioni del piano'));
     }
     return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta };
 })();
@@ -13330,6 +13344,8 @@ const Pianificatore = (() => {
             }
             prima = '';
             const m = reNum.exec(r);
+            if (m && !m[3] && /^[ivxlc]+$/.test(m[1]) && r.startsWith(m[1] + ' '))
+                continue;
             if (m && m[2] && /[a-zà-ü]/i.test(m[2])) {
                 out.push({ num: m[1], titolo: fine(m[2]), pagina: m[3] ? parseInt(m[3], 10) : undefined });
                 if (!m[3])
@@ -15603,12 +15619,14 @@ function creaDaRapido(r) {
     Stato.salva(ev);
     return ev;
 }
+let bozzaRapido = '', bozzaIl = 0;
 function campoRapido() {
     const anteprima = h('div.rapido-anteprima');
     const invia = () => {
         const f = campo.value.trim();
         if (!f)
             return;
+        bozzaRapido = '';
         if (Assistente.eRapida(f)) {
             const r = interpreta(f);
             const rec = creaDaRapido(r);
@@ -15628,11 +15646,21 @@ function campoRapido() {
         Assistente.chiedi(f);
     };
     const campo = h('input.rapido', { type: 'text', placeholder: 'Chiedi o aggiungi… (es. «crea un quiz sulle leve»)', enterKeyHint: 'go', autocomplete: 'off',
-        oninput: () => { const f = campo.value.trim(); const r = f ? interpreta(f) : null; anteprima.textContent = !f ? '' : Assistente.eRapida(f) && r ? descriviRapido(r) : '✨ Assistente: Invio per chiedere'; },
+        oninput: () => { bozzaRapido = campo.value; bozzaIl = Date.now(); mostra(); },
         onkeydown: (e) => { if (e.key === 'Enter') {
             e.preventDefault();
             invia();
         } } });
+    const mostra = () => { const f = campo.value.trim(); const r = f ? interpreta(f) : null; anteprima.textContent = !f ? '' : Assistente.eRapida(f) && r ? descriviRapido(r) : '✨ Assistente: Invio per chiedere'; };
+    if (bozzaRapido) {
+        campo.value = bozzaRapido;
+        mostra();
+        if (Date.now() - bozzaIl < 5000)
+            setTimeout(() => { if (campo.isConnected && (!document.activeElement || document.activeElement === document.body)) {
+                campo.focus();
+                campo.setSelectionRange(campo.value.length, campo.value.length);
+            } }, 0);
+    }
     const bottone = h('button.rapido-ai', { type: 'button', 'aria-label': 'Chiedi all\'assistente', title: 'Assistente', onclick: invia }, '✨');
     return h('div.rapido-box', null, h('div.rapido-riga', null, campo, bottone), anteprima);
 }
@@ -16294,8 +16322,8 @@ const Spiega = (() => {
     }
     const SCRIPT = '<script>(' + spiaAI.toString() + ')();<\/script>';
     function inietta(html) { return /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, SCRIPT + '</body>') : html + SCRIPT; }
-    function sezione() {
-        const inp = h('input', { type: 'text', placeholder: 'gsk_…', value: chiave(), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, style: { fontFamily: 'monospace' } });
+    function campoGroq() {
+        const inp = h('input', { type: 'text', placeholder: 'gsk_…', value: chiave(), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, 'aria-label': 'Chiave Groq', style: { fontFamily: 'monospace' } });
         const salvaChiave = () => { const v = inp.value.replace(/\s+/g, ''); inp.value = v; IA.impostaChiave('groq', v); if (/^gsk_/.test(v))
             setTimeout(salvaSuDrive, 600); avviso(v ? (/^gsk_/.test(v) ? 'Chiave salvata su questo dispositivo.' : 'Salvata, ma non sembra una chiave Groq (inizia con gsk_).') : 'Chiave rimossa.', 5000); };
         const incolla = async () => {
@@ -16313,7 +16341,6 @@ const Spiega = (() => {
                 avviso('Tieni premuto nel campo e scegli «Incolla».', 6000);
             }
         };
-        const n = Stato.tutti('spiegazione').length;
         const prova = async () => {
             if (!chiave()) {
                 avviso('Prima salva la chiave.');
@@ -16328,9 +16355,13 @@ const Spiega = (() => {
                 avviso(String(e.message || e), 8000);
             }
         };
-        return scheda('Spiegazioni AI', h('div.tenue.piccolo', null, 'Nei quiz, sotto la correzione c\'è «✨ Spiegazione AI» (breve, media o dettagliata), con Groq o Gemini, gratuiti. La chiave resta su questo dispositivo; le spiegazioni si salvano su Drive.'), h('div.gruppo', null, riga('Chiave Groq', inp)), h('div.bottoni', null, h('button.btn', { onclick: incolla }, '📋 Incolla chiave'), h('button.btn.neutro', { onclick: salvaChiave }, 'Salva'), h('button.btn.neutro', { onclick: prova }, 'Prova')), h('div.tenue.piccolo', null, n ? 'Spiegazioni salvate: ' + n + '.' : 'Nessuna spiegazione salvata finora.'), IA.campoGemini(), IA.campoAltri(), MemoriaIA.sezione());
+        return h('div', null, h('div.gruppo', null, riga('Chiave Groq', inp)), h('div.bottoni', null, h('button.btn', { onclick: incolla }, '📋 Incolla chiave'), h('button.btn.neutro', { onclick: salvaChiave }, 'Salva'), h('button.btn.neutro', { onclick: prova }, 'Prova')));
     }
-    return { vede, inietta, sezione, genera, idDi, chat, materia, pronta, recuperaDaDrive, salvaSuDrive, get attiva() { return !!chiave(); } };
+    function sezione() {
+        const n = Stato.tutti('spiegazione').length;
+        return scheda('Spiegazioni AI', h('div.tenue.piccolo', null, 'Nei quiz, sotto la correzione c\'è «✨ Spiegazione AI» (breve, media o dettagliata), con Groq o Gemini, gratuiti. La chiave resta su questo dispositivo; le spiegazioni si salvano su Drive.'), campoGroq(), h('div.tenue.piccolo', null, n ? 'Spiegazioni salvate: ' + n + '.' : 'Nessuna spiegazione salvata finora.'), IA.campoGemini(), IA.campoAltri(), MemoriaIA.sezione());
+    }
+    return { vede, inietta, sezione, campoGroq, genera, idDi, chat, materia, pronta, recuperaDaDrive, salvaSuDrive, get attiva() { return !!chiave(); } };
 })();
 
 function sessioneAperta() { return Stato.tutti('sessioneora').filter(s => !s.chiusa).sort((a, b) => b.inizio - a.inizio)[0]; }
@@ -16787,7 +16818,7 @@ async function apriQuiz(pk, m, micro, s, cb) {
         v.corpo.appendChild(h('div.vuoto.centro', null, String(e.message || e)));
     }
 }
-const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const PDFJS = 'lib/pdfjs-3.11.174/';
 const PdfCache = (() => {
     const NOME = 'imc-pdf', MAX = 10, CH = 'imc-pdf-uso';
     const chiave = (id, versione) => versione ? id + '@' + versione : id;
@@ -18410,7 +18441,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.73.0';
+const VERSIONE = '0.74.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)

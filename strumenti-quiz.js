@@ -2294,9 +2294,27 @@ const CodaQuizRunner = (() => {
         const ruotate = righe.slice(batch % righe.length).concat(righe.slice(0, batch % righe.length));
         return ritagliaPagine(ruotate.map(r => r.p), batch, max).sort((a, b) => a.n - b.n);
     }
+    const LOTTO = { min: 2, utiliPerSalire: 2 };
+    function lottoAdattivo(l) {
+        const base = intero(l.specifica.maxPerBatch, 1, 8, 5);
+        let n = base, utili = 0;
+        for (const c of (l.checkpoint || []).slice(l.giroDa || 0)) {
+            if (!(c.richieste > 0))
+                continue;
+            if (!c.ottenute) {
+                n = Math.max(Math.min(n, LOTTO.min), Math.floor(n / 2));
+                utili = 0;
+            }
+            else if (++utili >= LOTTO.utiliPerSalire) {
+                n = Math.min(base, n + 1);
+                utili = 0;
+            }
+        }
+        return n;
+    }
     function grandezzaBatch(l) {
         const fatti = (l.risultati || []).length + (l.revisioni || []).filter(r => r.domanda.motore !== 'cervello' || r.domanda.daVerificare).length, totale = intero(l.specifica.quantita, 1, 200, 30);
-        return Math.min(totale - fatti, intero(l.specifica.maxPerBatch, 1, 8, 5));
+        return Math.min(totale - fatti, lottoAdattivo(l));
     }
     function prompt(l, n, pagine) {
         const fonte = pagine.map(p => '\n--- PAGINA ' + p.n + (p.fileNome ? ' · ' + p.fileNome + ' · pagina originale ' + p.paginaFile : '') + ' ---\n' + p.testo).join('');
@@ -2448,7 +2466,7 @@ const CodaQuizRunner = (() => {
         }
     }
     return { specifica, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
-        creaDaPdf, creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, prompt, domandeDa, avanza };
+        creaDaPdf, creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, prompt, domandeDa, avanza };
 })();
 
 const CodaQuizUI = (() => {
@@ -2477,12 +2495,69 @@ const CodaQuizUI = (() => {
         const elenco = h('div'), quote = QuoteUI.pannello();
         let occupato = false, ripresa = 0;
         const aiRiga = h('p.piccolo', { 'data-ai-riga': '' });
+        const guidaChiavi = h('details.cq-chiavi', { 'data-guida-chiavi': '', hidden: true }, h('summary', null, '🔑 Serve una chiave AI gratuita: come averla in 2 minuti'), h('ol.piccolo', null, h('li', null, 'Apri console.groq.com (oppure aistudio.google.com per Gemini) e accedi con un account Google.'), h('li', null, '«API Keys» → «Create API key»: è gratis e senza carta. Copia la chiave intera.'), h('li', null, 'Incollala qui sotto, tocca «Salva» e poi «Prova». Con due chiavi la coda va più veloce e non si ferma per i limiti gratuiti.')), Spiega.campoGroq(), IA.campoGemini(), h('p.tenue.piccolo', null, 'Le chiavi restano su questo dispositivo. Altri fornitori e quote: Altro › Spiegazioni AI.'));
+        guidaChiavi.addEventListener('click', () => { setTimeout(statoAI, 400); setTimeout(statoAI, 4000); });
+        const esame = !!o.tutte;
+        const hud = h('section.cq-hud', { 'data-avanzamento': '', hidden: true });
+        const avanzate = h('details.cq-avanzate', { 'data-avanzate': '' }, h('summary', null, 'Avanzate: stato dell’AI, coda ed errori'));
+        let fase = 0, faseUnita = '', attesaFino = 0, inizioLotto = 0, hudVisto = false;
+        const tempiLotto = [];
+        const FASI = ['Leggo il libro', 'Scrivo', 'Controllo', 'Pronti'];
+        const segnaFase = (txt) => { fase = /Scrivo|Rigenero/.test(txt) ? 1 : /Controll|Revision/.test(txt) ? 2 : fase; };
+        const titoloLavoro = (l) => { const id = String(l.specifica.microstep || ''); return unitaPiano.get(id)?.titolo || String(l.specifica.argomento || id || 'unità'); };
+        function disegnaHud(lavori) {
+            if (!esame)
+                return;
+            const pid = pianoScelto ? pianoScelto.id : '', ls = lavori.filter(l => pid && l.specifica.pianoId === pid);
+            hud.hidden = !ls.length;
+            if (!ls.length)
+                return;
+            if (!hudVisto) {
+                hudVisto = true;
+                avanzate.open = false;
+                setTimeout(() => hud.scrollIntoView({ block: 'start' }), 50);
+            }
+            const q = (l) => Number(l.specifica.quantita) || 0, p = (l) => Math.min((l.risultati || []).length, q(l));
+            const tot = ls.reduce((s, l) => s + q(l), 0), pronte = ls.reduce((s, l) => s + p(l), 0);
+            const attivi = ls.filter(l => l.stato === 'in_coda' || l.stato === 'in_esecuzione'), pausa = ls.filter(l => l.stato === 'in_pausa');
+            const finito = !attivi.length, ora = Date.now(), inAttesa = !finito && attesaFino > ora;
+            const corrente = ls.find(l => l.stato === 'in_esecuzione') || attivi[0];
+            const nomeUnita = faseUnita || (corrente ? titoloLavoro(corrente) : '');
+            const fa = finito ? 3 : fase, C = 540.4, quota = tot ? pronte / tot : 0;
+            hud.className = 'cq-hud' + (finito && !pausa.length ? ' fatto' : '');
+            const svg = '<svg class="anello" width="180" height="180" viewBox="0 0 200 200" role="img" aria-label="' + pronte + ' di ' + tot + ' domande pronte">' +
+                '<circle class="fondo" cx="100" cy="100" r="86" fill="none" stroke-width="14"/>' +
+                '<circle class="pieno" cx="100" cy="100" r="86" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - quota)).toFixed(1) + '" transform="rotate(-90 100 100)"/>' +
+                '<text x="100" y="98" text-anchor="middle" font-size="38" font-weight="700">' + pronte + '</text>' +
+                '<text class="sotto" x="100" y="124" text-anchor="middle" font-size="14">di ' + tot + ' pronte</text></svg>';
+            const restano = tot - pronte, lotti = Math.ceil(restano / 5), media = tempiLotto.length ? tempiLotto.reduce((a, b) => a + b, 0) / tempiLotto.length : 0;
+            const minuti = media && lotti ? Math.max(1, Math.round(media * lotti / 60000)) : 0;
+            const msg = finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità in pausa' : ' unità in pausa') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
+                : inAttesa ? 'In pausa breve' : quota >= 0.85 ? 'Quasi fatto: controllo le ultime ' + restano
+                    : (fa === 1 ? 'Sto scrivendo le domande su «' : fa === 2 ? 'Controllo le domande su «' : 'Leggo le pagine di «') + nomeUnita + '»';
+            const msg2 = finito ? (pausa.length ? 'Le unità in pausa si riprendono da «Avanzate» o da «Riprendi».' : 'Ogni domanda pronta ha superato il controllo del revisore sulle pagine del libro.')
+                : inAttesa ? 'L’AI gratuita si ricarica alle ' + dataOra(attesaFino) + ': riprendo da solo.'
+                    : (minuti ? 'Circa ' + minuti + (minuti === 1 ? ' minuto' : ' minuti') + ' · ' : '') + 'lascia aperta questa schermata: dopo le pause riprendo da solo.';
+            const stUnita = (l) => l.stato === 'completato' ? p(l) + '/' + q(l) : l.stato === 'in_pausa' ? 'in pausa' : l.stato === 'in_esecuzione' ? p(l) + '/' + q(l) : l.stato === 'annullato' ? 'annullata' : 'in attesa';
+            const ordine = (l) => ({ in_esecuzione: 0, in_pausa: 1, in_coda: 2, completato: 3, annullato: 4 }[l.stato] ?? 5);
+            const vista = ls.slice().sort((a, b) => ordine(a) - ordine(b)).slice(0, 5);
+            hud.textContent = '';
+            hud.insertAdjacentHTML('afterbegin', svg);
+            hud.append(...[h('p.msg', { role: 'status' }, msg),
+                h('p.msg2', null, inAttesa ? h('span.pill', null, 'Pausa breve') : null, msg2),
+                h('ol.fasi', { 'aria-label': 'Fasi' }, ...FASI.map((x, i) => h('li' + (i < fa ? '.fatta' : i === fa ? '.ora' : ''), i === fa ? { 'aria-current': 'step' } : null, x))),
+                h('ul.unita', null, ...vista.map(l => h('li', null, h('span.t', null, titoloLavoro(l)), h('span.n', null, stUnita(l)))), ls.length > vista.length ? h('li.tenue', null, 'e altre ' + (ls.length - vista.length) + ' unità') : null),
+                !occupato && !inAttesa && attivi.length ? h('button.btn', { type: 'button', onclick: () => esegui(attivi[0]) }, 'Riprendi') : null,
+                !occupato && !attivi.length && pausa.length ? h('button.btn.neutro', { type: 'button', onclick: () => esegui(pausa[0]) }, 'Riprova le unità in pausa') : null,
+                finito ? h('button.btn' + (pausa.length ? '.neutro' : ''), { type: 'button', onclick: () => chiudiFoglio() }, 'Torna al piano') : null].filter(Boolean));
+        }
         const statoAI = () => {
             const ps = Object.values(IA.snapshotQuote().provider);
             const pronti = ps.some(x => ['configurato', 'disponibile', 'guardia_85'].includes(x.stato)), quando = ps.map(x => x.ripristinoIl).filter(Boolean);
             const riga = IA.rigaDiagnostica();
             const s = IA.sli();
-            aiRiga.textContent = pronti ? (s.sottoSlo ? '🟡 AI pronta, qualità sotto l’obiettivo del ' + Math.round(100 * IA.SLO_QUALITA) + '%: i fornitori che sbagliano di più passano in riserva' : '🟢 AI pronta') + (riga ? ' · ' + riga : '') : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: aggiungila nelle impostazioni dell’AI';
+            guidaChiavi.hidden = pronti || !!quando.length;
+            aiRiga.textContent = pronti ? (s.sottoSlo ? '🟡 AI pronta, qualità sotto l’obiettivo del ' + Math.round(100 * IA.SLO_QUALITA) + '%: i fornitori che sbagliano di più passano in riserva' : '🟢 AI pronta') + (riga ? ' · ' + riga : '') : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: senza, la coda non parte. Guida qui sotto.';
         };
         statoAI();
         const ascoltaAI = () => { if (aiRiga.isConnected)
@@ -2511,7 +2586,7 @@ const CodaQuizUI = (() => {
             microstep.value = scelte.join(', ');
             calcolaProposta();
         }
-        function mostraPiano(id) {
+        function mostraPiano(id, tutte = false) {
             pianoScelto = pianiAI().find(p => p.id === id) || null;
             elencoUnita.textContent = '';
             unitaPiano = new Map();
@@ -2530,7 +2605,7 @@ const CodaQuizUI = (() => {
             if (!materia.value)
                 materia.value = nomeMateria(pianoScelto.vincoliAI.materiaCodice) || pianoScelto.vincoliAI.materiaCodice;
             const oggi = ymd(new Date()), prossime = lista.filter(x => !x.primaData || x.primaData >= oggi).slice(0, LIMITE_UNITA).map(x => x.micro.id);
-            const pre = new Set(prossime.length ? prossime : lista.slice(0, LIMITE_UNITA).map(x => x.micro.id));
+            const pre = new Set(tutte ? lista.map(x => x.micro.id) : prossime.length ? prossime : lista.slice(0, LIMITE_UNITA).map(x => x.micro.id));
             const data = (d) => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : 'non in calendario';
             elencoUnita.append(h('p.piccolo.tenue', null, lista.length + ' unità nel piano, in ordine di calendario. Ogni unità diventa un lavoro che usa solo le sue pagine.'), h('div.chips', null, h('button.chip', { type: 'button', onclick: () => { elencoUnita.querySelectorAll('input[type=checkbox]').forEach(c => { c.checked = true; }); sincronizzaUnita(); } }, 'Tutte'), h('button.chip', { type: 'button', onclick: () => { elencoUnita.querySelectorAll('input[type=checkbox]').forEach(c => { c.checked = false; }); sincronizzaUnita(); } }, 'Nessuna')), h('div', { style: 'max-height:14em;overflow:auto' }, ...lista.map(x => h('label.piccolo', { style: 'display:block' }, h('input', { type: 'checkbox', value: x.micro.id, checked: pre.has(x.micro.id), onchange: sincronizzaUnita }), ' ' + x.titolo + (x.micro.pagine0 ? ' · ' + pagTesto(x.micro.pagine0[0], x.micro.pagine0[1]) : '') + ' · ' + data(x.primaData)))));
             sincronizzaUnita();
@@ -2625,7 +2700,13 @@ const CodaQuizUI = (() => {
                 stato.textContent = 'Generazione sequenziale in corso · quota gestita dal router AI (misurata dal provider quando disponibile, altrimenti stimata o sconosciuta).';
                 const finiti = new Set();
                 while (elenco.isConnected) {
-                    const r = await CodaQuizRunner.avanza(account);
+                    inizioLotto = Date.now();
+                    fase = 0;
+                    faseUnita = '';
+                    attesaFino = 0;
+                    const r = await CodaQuizRunner.avanza(account, undefined, esame ? { passo: (x) => { segnaFase(x); void CodaQuiz.lista(account).then(disegnaHud); } } : undefined);
+                    if (r.esito === 'checkpoint' || r.esito === 'completato')
+                        tempiLotto.push(Date.now() - inizioLotto);
                     await disegna();
                     if (r.esito === 'checkpoint') {
                         const q = r.lavoro?.rapportoQualita;
@@ -2638,8 +2719,15 @@ const CodaQuizUI = (() => {
                         if (r.lavoro?.stato === 'completato' && !finiti.has(r.lavoro.id) && finiti.add(r.lavoro.id) && (await CodaQuiz.lista(account)).some(x => x.sorgente.tipo !== 'qcreato' && x.id !== r.lavoro?.id && x.stato === 'in_coda'))
                             continue;
                     }
+                    else if (r.esito === 'vuoto' && r.lavoro && (r.lavoro.stato === 'in_pausa' || r.lavoro.stato === 'annullato')) {
+                        const resta = (await CodaQuiz.lista(account)).filter(x => x.sorgente.tipo !== 'qcreato' && x.id !== r.lavoro.id && x.stato === 'in_coda').length;
+                        stato.textContent = 'Un’unità è in pausa' + (r.lavoro.ultimoErrore ? ' (' + r.lavoro.ultimoErrore + ')' : '') + (resta ? '. Continuo con le altre ' + resta + '…' : '.');
+                        if (resta)
+                            continue;
+                    }
                     else if (r.esito === 'rimandato') {
                         const attesa = Math.max(1000, (r.prossimoTentativoIl || Date.now() + 65000) - Date.now());
+                        attesaFino = Date.now() + attesa;
                         stato.textContent = 'Limite del provider raggiunto. Riprendo da solo alle ' + dataOra(Date.now() + attesa) + '.';
                         clearTimeout(ripresa);
                         const fermo = r.lavoro?.id || l.id;
@@ -2668,6 +2756,7 @@ const CodaQuizUI = (() => {
         async function disegna() {
             const lavori = (await CodaQuiz.lista(account)).filter(l => l.sorgente.tipo !== 'qcreato');
             elenco.textContent = '';
+            disegnaHud(lavori);
             if (!lavori.length) {
                 elenco.appendChild(h('p.piccolo.tenue', null, 'Nessun lavoro in coda su questo account.'));
                 return;
@@ -2786,7 +2875,12 @@ const CodaQuizUI = (() => {
         const riassunto = h('summary'), testoQta = () => { riassunto.textContent = 'Quantità: ' + (modalita.value === 'manuale' ? quantita.value + ' domande' : 'automatica') + ', ' + intensita.selectedOptions[0].text.toLowerCase(); };
         [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta));
         testoQta();
-        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. OCR e richieste parallele non sono inclusi.'), h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano, h('div.chips', null, materia, argomento), aMano, ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]), senza, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), aiRiga, stato, h('h3', null, 'Coda locale'), elenco, quote);
+        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. OCR e richieste parallele non sono inclusi.'), h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano, h('div.chips', null, materia, argomento), aMano, ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]), senza, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
+        if (esame) {
+            avanzate.open = true;
+            avanzate.append(aiRiga, stato, h('h3', null, 'Coda locale'), elenco);
+            corpo.prepend(hud);
+        }
         const fg = foglio({ titolo: 'Genera quiz in app', corpo });
         chiudiFoglio = fg.chiudi;
         if (pilotaOn() && (!navigator.webdriver || window.__aiutiAuto))
@@ -2794,7 +2888,7 @@ const CodaQuizUI = (() => {
         const pre = o.pianoId && pianiAI().some(p => p.id === o.pianoId) ? o.pianoId : (pianiAI()[0] || { id: '' }).id;
         if (pre) {
             sceltaPiano.value = pre;
-            mostraPiano(pre);
+            mostraPiano(pre, !!o.tutte && pre === o.pianoId);
         }
         else if (libri[0])
             libro.value = libri[0].id;

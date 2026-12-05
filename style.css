@@ -1259,3 +1259,28 @@ summary, input[type=range] { min-height: 24px; }
 @media (max-width: 600px) { .lettore-lato { position: absolute; inset: 0 auto 0 0; z-index: 2; box-shadow: var(--elev-2); } .visore-corpo.lettore { position: relative; } }
 .seg-azioni { display: flex; flex: none; align-items: center; margin-left: auto; }
 @media (max-width: 400px) { .segmenti.scorre button { padding: 7px 9px; } .seg-azioni .seg-testo { display: none; } .seg-azioni .cq-studio .ico { margin-right: 0; } .segmenti .seg-azioni .tendina-btn { padding: 0 8px; } }
+
+/* 05/12 (intervento 3): schermata di avanzamento di «Prepara i quiz dell'esame» (07-codaquizui.ts, data-avanzamento).
+   Un anello, quattro fasi, un messaggio; i dettagli tecnici restano in «Avanzate». Solo token e valori già usati (metriche_css). */
+.cq-hud { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 12px; }
+.cq-hud .anello { display: block; }
+.cq-hud .anello .fondo { stroke: var(--linea); }
+.cq-hud .anello .pieno { stroke: var(--accento); transition: stroke-dashoffset var(--dur-2) var(--curva); }
+.cq-hud.fatto .anello .pieno { stroke: var(--ok); }
+.cq-hud .anello text { fill: var(--testo); }
+.cq-hud .anello .sotto { fill: var(--tenue); }
+.cq-hud .msg { font-size: 17px; font-weight: 700; text-align: center; margin: 0; }
+.cq-hud .msg2 { font-size: 14px; color: var(--tenue); text-align: center; margin: 0; }
+.cq-hud .pill { display: inline-block; border-radius: var(--r-pillola); padding: 2px 9px; background: var(--serie-bg); color: var(--serie-testo); font-size: 12px; margin-right: 4px; }
+.cq-hud .fasi { display: flex; justify-content: space-between; width: 100%; margin: 4px 0; padding: 0; list-style: none; }
+.cq-hud .fasi li { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 25%; font-size: 11px; color: var(--tenue); text-align: center; }
+.cq-hud .fasi li::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--linea); }
+.cq-hud .fasi li.fatta::before { background: var(--ok); }
+.cq-hud .fasi li.ora { color: var(--testo); font-weight: 700; }
+.cq-hud .fasi li.ora::before { background: var(--accento); }
+.cq-hud .unita { width: 100%; margin: 0; padding: 0; list-style: none; }
+.cq-hud .unita li { display: flex; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--linea); font-size: 14px; }
+.cq-hud .unita li:last-child { border-bottom: 0; }
+.cq-hud .unita .n { margin-left: auto; color: var(--tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cq-hud .unita .t { min-width: 0; overflow-wrap: anywhere; }
+.cq-hud .btn { width: 100%; }

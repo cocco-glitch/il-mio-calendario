@@ -1,6 +1,6 @@
 "use strict";
 const CervelloQuiz = (() => {
-    const { n2, parole, limiteTesto, leggi, controlla, giustaR, linkFonte, fontiDi, MAX_TENTATIVI } = (() => { try {
+    const { n2, parole, limiteTesto, leggi, controlla, correttaLunga, LUNGA, giustaR, linkFonte, fontiDi, MAX_TENTATIVI } = (() => { try {
         return CreaQuiz.interni;
     }
     catch {
@@ -161,6 +161,22 @@ const CervelloQuiz = (() => {
         const problemi = new Map(), sospese = new Map();
         candidate.forEach((d, i) => { const p = controlla(d, c.testoFonti, c.banca.concat(c.buone.map(x => x.q), candidate.filter((_, j) => j !== i).map(x => x.q))); if (p.length)
             problemi.set(d, p); });
+        {
+            const mcq = (x) => x && x.t === 'mcq' && Array.isArray(x.o) && x.o.length === 5;
+            let tot = c.buone.filter(mcq).length, lunghe = c.buone.filter(x => mcq(x) && correttaLunga(x.o) > 0).length;
+            for (const d of candidate) {
+                if (problemi.has(d) || !mcq(d))
+                    continue;
+                if (correttaLunga(d.o) === 1) {
+                    if (lunghe && (lunghe + 1) > LUNGA.quota * (tot + 1)) {
+                        problemi.set(d, ['la corretta è la più lunga in troppe domande (oltre il ' + Math.round(100 * LUNGA.quota) + '%): accorciala o allunga i distrattori']);
+                        continue;
+                    }
+                    lunghe++;
+                }
+                tot++;
+            }
+        }
         const sane = candidate.filter(d => !problemi.has(d));
         {
             const t = {};

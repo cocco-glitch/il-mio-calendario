@@ -62,9 +62,34 @@ const ProgrammaPiano = (() => {
             return { ...vuoto, motivo: 'nessun argomento riconosciuto nel programma' };
         const ru = unita.map(u => radici([u.titolo.replace(/\(introduzione\)/i, ''), u.sezione || '', ...(u.concettiChiave || [])].join(' ')));
         const tenute = new Set(), trovati = new Set(), via = new Set();
-        const punti = (a, i) => { const ra = radici(a); let c = 0; ra.forEach(x => { if (ru[i].has(x))
-            c++; }); return c && (c * 2 >= ra.size || c >= 2) ? c : 0; };
-        unita.forEach((u, i) => { const e = Math.max(0, ...esclusi.map(a => punti(a, i))); if (e && e >= Math.max(0, ...argomenti.map(a => punti(a, i))))
+        const df = new Map();
+        ru.forEach(s => s.forEach(x => df.set(x, (df.get(x) || 0) + 1)));
+        const generica = (x) => unita.length >= 8 && (df.get(x) || 0) > unita.length * 0.2;
+        const rt = unita.map(u => radici([u.titolo.replace(/\(introduzione\)/i, ''), ...(u.concettiChiave || [])].join(' ')));
+        const rs = unita.map(u => radici(u.sezione || ''));
+        const conta = (a, r) => {
+            const ra = radici(a), dist = Array.from(ra).filter(x => !generica(x));
+            if (!dist.length) {
+                let c = 0;
+                ra.forEach(x => { if (r.has(x))
+                    c++; });
+                return c && c === ra.size ? c * 10 : 0;
+            }
+            let c = 0, g = 0;
+            dist.forEach(x => { if (r.has(x))
+                c++; });
+            ra.forEach(x => { if (generica(x) && r.has(x))
+                g++; });
+            return c && (c * 2 >= dist.length || c >= 2) ? c * 10 + g : 0;
+        };
+        const punti = (a, i) => {
+            const ra = radici(a);
+            if (rs[i].size && ra.size && Array.from(ra).every(x => rs[i].has(x)))
+                return ra.size * 10;
+            return conta(a, Array.from(ra).some(x => rt[i].has(x)) ? ru[i] : rt[i]);
+        };
+        const puntiVia = (a, i) => conta(a, ru[i]);
+        unita.forEach((u, i) => { const e = Math.max(0, ...esclusi.map(a => puntiVia(a, i))); if (e && e >= Math.max(0, ...argomenti.map(a => punti(a, i))))
             via.add(u.uid); });
         unita.forEach(u => { const c = parseInt(String(u.num || '').split('.')[0], 10); if (capitoli.length && /^\d/.test(String(u.num || '')) && capitoli.includes(c))
             tenute.add(u.uid); });
