@@ -121,7 +121,7 @@ const CervelloQuiz = (() => {
                     esiti.set(i, ['Correzione: ' + voci[0].problema.trim()]);
             }
         }
-        return { esiti, modello: r.modello };
+        return { esiti, modello: r.modello, prov: r.prov };
     }
     async function scrivi(c, nM, nF, feedback, passo) {
         const out = [], { o, applicazioni } = c;
@@ -141,7 +141,7 @@ const CervelloQuiz = (() => {
                 const applicazione = typeof d.applicazione === 'string' ? d.applicazione.trim() : '';
                 if (c.soloApplicazione && applicazione !== c.soloApplicazione)
                     continue;
-                out.push({ ...d, applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
+                out.push({ ...d, _prov: r.prov, applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
                     t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento' });
             }
         };
@@ -162,12 +162,30 @@ const CervelloQuiz = (() => {
         candidate.forEach((d, i) => { const p = controlla(d, c.testoFonti, c.banca.concat(c.buone.map(x => x.q), candidate.filter((_, j) => j !== i).map(x => x.q))); if (p.length)
             problemi.set(d, p); });
         const sane = candidate.filter(d => !problemi.has(d));
+        {
+            const t = {};
+            for (const d of candidate) {
+                const k = String(d._prov || '');
+                if (!k)
+                    continue;
+                (t[k] = t[k] || [0, 0])[1]++;
+                if (!problemi.has(d))
+                    t[k][0]++;
+            }
+            for (const k in t)
+                IA.segnalaQualita('genera', k, t[k][0], t[k][1]);
+        }
         if (sane.length) {
             passo('Revisione indipendente: un altro modello risolve le domande alla cieca e controlla l\'italiano…');
             const gen = Array.from(c.modelli).pop() || '';
             try {
                 const rv = await revisiona(sane, c.fonti, gen, c.specifica, c.misure);
                 c.modelli.add(rv.modello);
+                {
+                    const mal = sane.filter((_, i) => { const e = rv.esiti.get(i); return !e || e[0] === 'Esito incompleto o duplicato.' || e.some(m => /ha scelto un'altra opzione/.test(m)); }).length;
+                    if (rv.prov)
+                        IA.segnalaQualita('revisiona', rv.prov, sane.length - mal, sane.length);
+                }
                 sane.forEach((d, i) => {
                     const p = rv.esiti.get(i);
                     if (c.scheda && d.applicazione !== c.scheda.copertura)

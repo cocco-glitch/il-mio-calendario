@@ -1721,8 +1721,8 @@ const CodaQuiz = (() => {
                 for (let i = revisioni.length - 1; i >= 0; i--)
                     if (sospesa(revisioni[i]))
                         revisioni.splice(i, 1);
-            return { ...cambia(l, fine ? 'completato' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni, revisioniStoriche: storiche,
-                rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora), checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null, ultimoErrore: null };
+            return { ...cambia(l, pieno ? 'completato' : fermo ? 'in_pausa' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni, revisioniStoriche: storiche,
+                rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora), checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null, ultimoErrore: !pieno && fermo ? '3 lotti di fila senza domande valide: riprendi per riprovare con altri modelli' : null };
         });
     }
     const sospesa = (r) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
@@ -2481,7 +2481,8 @@ const CodaQuizUI = (() => {
             const ps = Object.values(IA.snapshotQuote().provider);
             const pronti = ps.some(x => ['configurato', 'disponibile', 'guardia_85'].includes(x.stato)), quando = ps.map(x => x.ripristinoIl).filter(Boolean);
             const riga = IA.rigaDiagnostica();
-            aiRiga.textContent = pronti ? '🟢 AI pronta' + (riga ? ' · ' + riga : '') : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: aggiungila nelle impostazioni dell’AI';
+            const s = IA.sli();
+            aiRiga.textContent = pronti ? (s.sottoSlo ? '🟡 AI pronta, qualità sotto l’obiettivo del ' + Math.round(100 * IA.SLO_QUALITA) + '%: i fornitori che sbagliano di più passano in riserva' : '🟢 AI pronta') + (riga ? ' · ' + riga : '') : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: aggiungila nelle impostazioni dell’AI';
         };
         statoAI();
         const ascoltaAI = () => { if (aiRiga.isConnected)

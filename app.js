@@ -8078,14 +8078,14 @@ const Generatori = (() => {
 })();
 
 const IA = (() => {
-    const PROVS = ['groq', 'gemini', 'xkiro', 'cohere', 'requesty', 'mistral'];
-    const ALTRI = ['xkiro', 'cohere', 'requesty', 'mistral'];
-    const NOMI = { groq: 'Groq', gemini: 'Gemini', xkiro: 'xkiro', cohere: 'Cohere', requesty: 'Requesty', mistral: 'Mistral' };
-    const RITIRATI = ['openrouter'];
+    const PROVS = ['groq', 'gemini', 'xkiro', 'cohere', 'requesty'];
+    const ALTRI = ['xkiro', 'cohere', 'requesty'];
+    const NOMI = { groq: 'Groq', gemini: 'Gemini', xkiro: 'xkiro', cohere: 'Cohere', requesty: 'Requesty' };
+    const RITIRATI = ['mistral', 'openrouter'];
     const eProv = (p) => PROVS.includes(p);
     const BASE = {
         groq: 'https://api.groq.com/openai/v1', gemini: 'https://generativelanguage.googleapis.com/v1beta/openai', xkiro: 'https://api.xkiro.com/v1',
-        cohere: 'https://api.cohere.ai/compatibility/v1', requesty: 'https://router.requesty.ai/v1', mistral: 'https://api.mistral.ai/v1'
+        cohere: 'https://api.cohere.ai/compatibility/v1', requesty: 'https://router.requesty.ai/v1'
     };
     const KK = 'imc-ai-keys', LEG = { groq: 'imc-groq-chiave', gemini: 'imc-gemini-chiave' };
     const ls = (k) => { try {
@@ -8164,7 +8164,6 @@ const IA = (() => {
         xkiro: { micro: [/nemotron/, /deepseek/], genera: [/deepseek-v\d.*pro/, /kimi/, /nemotron/], revisiona: [/kimi/, /deepseek/], veloce: [/nemotron/, /deepseek/], lungo: [/kimi/, /deepseek/], visione: [/nemotron.*-vl/, /-vl\b/] },
         cohere: { genera: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/, /command/], revisiona: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/] },
         requesty: { genera: [/gemini.*flash(?!-lite)/, /gpt-.*mini/, /llama/], revisiona: [/gemini.*flash(?!-lite)/, /gpt-.*mini/], veloce: [/flash-lite|mini|small/] },
-        mistral: { genera: [/^mistral-medium/, /^mistral-small/, /^mistral-large/], revisiona: [/^mistral-large/, /^mistral-medium/], lungo: [/^mistral-medium/, /^mistral-large/] },
     };
     const XKIRO_FREE = ['deepseek/deepseek-v4-pro-0813', 'moonshotai/kimi-k3-agent', 'nvidia/nemotron-3.5-super-vl'];
     const RISERVA = {
@@ -8173,11 +8172,10 @@ const IA = (() => {
         xkiro: { micro: ['nvidia/nemotron-3.5-super-vl'], genera: [...XKIRO_FREE], revisiona: ['moonshotai/kimi-k3-agent', 'deepseek/deepseek-v4-pro-0813'], veloce: ['nvidia/nemotron-3.5-super-vl', 'deepseek/deepseek-v4-pro-0813'],
             lungo: ['moonshotai/kimi-k3-agent', 'deepseek/deepseek-v4-pro-0813'], visione: ['nvidia/nemotron-3.5-super-vl'] },
         cohere: {}, requesty: {},
-        mistral: { genera: ['mistral-medium-latest', 'mistral-small-latest'], revisiona: ['mistral-large-latest', 'mistral-medium-latest'], lungo: ['mistral-medium-latest', 'mistral-large-latest'] },
     };
     const CATENA = {
-        veloce: ['groq', 'gemini', 'xkiro', 'requesty'], genera: ['gemini', 'groq', 'xkiro', 'cohere', 'requesty', 'mistral'],
-        revisiona: ['groq', 'gemini', 'xkiro', 'cohere', 'requesty', 'mistral'], lungo: ['gemini', 'xkiro', 'mistral'], visione: ['gemini', 'groq', 'xkiro'],
+        veloce: ['groq', 'gemini', 'xkiro', 'requesty'], genera: ['gemini', 'groq', 'xkiro', 'cohere', 'requesty'],
+        revisiona: ['groq', 'gemini', 'xkiro', 'cohere', 'requesty'], lungo: ['gemini', 'xkiro'], visione: ['gemini', 'groq', 'xkiro'],
         micro: ['gemini', 'groq', 'xkiro']
     };
     const ESCLUSI = /guard|whisper|tts|orpheus|playai|embed|imagen|veo|image|audio|live|aqa|learnlm|compound|moderation|ocr|rerank/i;
@@ -8238,7 +8236,6 @@ const IA = (() => {
     const TEMPI = {
         groq: { primoByte: 30000, risposta: 90000, totale: 120000 }, gemini: { primoByte: 45000, risposta: 120000, totale: 165000 },
         xkiro: { primoByte: 45000, risposta: 120000, totale: 165000 }, cohere: { primoByte: 30000, risposta: 90000, totale: 120000 }, requesty: { primoByte: 45000, risposta: 120000, totale: 165000 },
-        mistral: { primoByte: 45000, risposta: 120000, totale: 165000 },
     };
     const tempi = Object.fromEntries(PROVS.map(p => [p, { ...TEMPI[p] }]));
     const metaRisposta = new WeakMap();
@@ -8346,7 +8343,7 @@ const IA = (() => {
     }
     const LIMITI = {
         groq: { tpm: 8000, ctx: 131072 }, gemini: { tpm: 250000, ctx: 1e6 }, xkiro: { tpm: 100000, ctx: 128000 },
-        cohere: { tpm: 20000, ctx: 128000 }, requesty: { tpm: 20000, ctx: 32000 }, mistral: { tpm: 500000, ctx: 128000 }
+        cohere: { tpm: 20000, ctx: 128000 }, requesty: { tpm: 20000, ctx: 32000 }
     };
     const USCITA = { genera: 1500, revisiona: 1000, veloce: 500, visione: 4096, lungo: 3000, micro: 350 };
     const PROVIDER_FREE_QUOTAS = {
@@ -8356,7 +8353,6 @@ const IA = (() => {
         xkiro: { base: { rpm: 20, tpd: 500000 }, potenziata: { opz: 'xkiroTelegramVerified', q: { rpm: 20, tpd: 1000000 } } },
         cohere: { base: { rpm: 20, rpd: 33 } },
         requesty: { base: { rpm: 20, rpd: 200 } },
-        mistral: { perModello: true, base: { rpm: 60, tpm: 500000, tpd: 33000000 }, trainsOnFreeTier: true },
         groq: { perModello: true, base: { rpm: 30, rpd: 1000 }, modelli: [
                 { re: /8b-instant/, q: { rpm: 30, rpd: 14400 } }, { re: /70b-versatile/, q: { rpm: 30, rpd: 1000 } }, { re: /whisper/, q: { rpm: 20, rpd: 2000 } }
             ] },
@@ -8478,6 +8474,7 @@ const IA = (() => {
     function sm(p, m) { const id = p + ':' + m; return RM[id] || (RM[id] = { finoA: 0, k: 0, tpm: LIMITI[p].tpm }); }
     function azzera(p) {
         if (!p) {
+            qual = {};
             RM = {};
             RP = {};
             NO = {};
@@ -8526,6 +8523,27 @@ const IA = (() => {
     }
     const ROTANTI = ['genera', 'revisiona'];
     const credito = {};
+    let qual = {};
+    function segnalaQualita(r, p, buone, totali) { if (!eProv(p) || !(totali > 0))
+        return; const x = qual[r + ':' + p] || (qual[r + ':' + p] = { a: 0, n: 0 }); x.a += buone; x.n += totali; }
+    const tassoQ = (r, p) => { const x = r && qual[r + ':' + p]; return x ? (x.a + 3) / (x.n + 4) : 0.75; };
+    const campioni = (r, p) => { const x = r && qual[r + ':' + p]; return x ? x.n : 0; };
+    const sottoBudget = (r, p) => (r === 'genera' || r === 'revisiona') && campioni(r, p) >= 8 && tassoQ(r, p) < 0.3;
+    const SLO_QUALITA = 0.9;
+    function sli() {
+        let buone = 0, totali = 0;
+        for (const p of PROVS) {
+            const x = qual['genera:' + p];
+            if (x) {
+                buone += x.a;
+                totali += x.n;
+            }
+        }
+        return { buone, totali, sottoSlo: totali >= 10 && buone / totali < SLO_QUALITA };
+    }
+    function qualita() {
+        return PROVS.filter(p => qual['genera:' + p]).map(p => ({ prov: p, buone: qual['genera:' + p].a, totali: qual['genera:' + p].n, escluso: sottoBudget('genera', p) }));
+    }
     function residuo(p, m) {
         const { id, q } = quota(p, m), c = contatori(id), fr = [1 - c.rpm60s / (q.rpm * SOGLIA)];
         if (q.rpd)
@@ -8536,11 +8554,11 @@ const IA = (() => {
             fr.push(1 - c.tpdToday / (q.tpd * SOGLIA));
         return Math.max(0.05, Math.min(1, ...fr));
     }
-    function ordina(forn, evitaProv, turno = false) {
+    function ordina(forn, evitaProv, turno = false, ruolo) {
         const provs = Array.from(new Set(forn.map(f => f.prov))), pesi = {};
         for (const p of provs)
-            pesi[p] = residuo(p, forn.find(f => f.prov === p).modello);
-        const cr = (p) => (credito[p] || 0) + pesi[p], ultimo = (p) => p === evitaProv ? 1 : 0;
+            pesi[p] = Math.max(0.02, residuo(p, forn.find(f => f.prov === p).modello) * Math.pow(tassoQ(ruolo, p) / 0.75, 2));
+        const cr = (p) => (credito[p] || 0) + pesi[p], ultimo = (p) => p === evitaProv || sottoBudget(ruolo, p) ? 1 : 0;
         const ord = provs.map((p, i) => ({ p, i })).sort((a, b) => ultimo(a.p) - ultimo(b.p) || cr(b.p) - cr(a.p) || a.i - b.i).map(x => x.p);
         if (turno)
             for (const p of provs)
@@ -8555,7 +8573,12 @@ const IA = (() => {
     function rigaDiagnostica() {
         const parti = PROVS.filter(p => conteggi[p]).sort((a, b) => conteggi[b] - conteggi[a]).map(p => NOMI[p] + ' ' + conteggi[p]);
         if (erroriSessione)
-            parti.push(erroriSessione + (erroriSessione === 1 ? ' errore' : ' errori') + (ultimaRipresa ? ' → ripresa su ' + ultimaRipresa : ''));
+            parti.push(erroriSessione + (erroriSessione === 1 ? ' tentativo fallito' : ' tentativi falliti') + (ultimaRipresa ? ' → ripresa su ' + ultimaRipresa : ''));
+        const q = sli();
+        if (q.totali)
+            parti.push('domande valide ' + q.buone + '/' + q.totali + ' (' + Math.round(100 * q.buone / q.totali) + '%)');
+        for (const x of qualita().filter(x => x.escluso))
+            parti.push(NOMI[x.prov] + ' in riserva (qualità ' + Math.round(100 * x.buone / x.totali) + '%)');
         if (saltatiLunghi)
             parti.push(saltatiLunghi + ' salt' + (saltatiLunghi === 1 ? 'o' : 'i') + ' per testo lungo');
         return parti.join(' · ');
@@ -8563,7 +8586,7 @@ const IA = (() => {
     async function pianificaBudgetCaratteri(r, out, o = {}) {
         let forn = await catena(r, o.evita, o.archetipo);
         if (ROTANTI.includes(r))
-            forn = ordina(forn.filter(f => !bloccato(f.prov, f.modello, out, chiave(f.prov))), o.evita ? provDi.get(o.evita) : undefined).forn
+            forn = ordina(forn.filter(f => !bloccato(f.prov, f.modello, out, chiave(f.prov))), o.evita ? provDi.get(o.evita) : undefined, false, r).forn
                 .concat(forn.filter(f => bloccato(f.prov, f.modello, out, chiave(f.prov))));
         const prova = (lim, guardia) => {
             for (const f of forn) {
@@ -8663,6 +8686,10 @@ const IA = (() => {
         }
         else if (res.status === 401 || res.status === 403)
             NO[p] = impronta(k);
+        else if (res.status === 402) {
+            RP[p] = { finoA: ora + 6 * 36e5, motivo: 'piano non attivo' };
+            d.ripristinoIl = ora + 6 * 36e5;
+        }
         else if (res.status >= 500) {
             RP[p] = { finoA: ora + 30e3, motivo: 'non raggiungibile' };
             d.ripristinoIl = ora + 30e3;
@@ -8825,7 +8852,7 @@ const IA = (() => {
         if (!tutti.length)
             throw new Error('Manca la chiave AI gratuita: inseriscila in Altro → Spiegazioni AI (Groq, ed eventualmente Gemini).');
         const out = o.maxOut || USCITA[r], tok = stimaTok(msgs), rota = ROTANTI.includes(r);
-        const { forn, pesi } = rota ? ordina(tutti, o.evita ? provDi.get(o.evita) : undefined, true) : { forn: tutti, pesi: {} };
+        const { forn, pesi } = rota ? ordina(tutti, o.evita ? provDi.get(o.evita) : undefined, true, r) : { forn: tutti, pesi: {} };
         const tetto = new Set(forn.map(f => f.prov)).size;
         const errori = [], grandi = [], quasiPieni = [], saltati = [], dopo = [], falliti = new Set();
         let ultimo = null, solo401 = true, provati = 0, consumati = 0, fallito = null;
@@ -8856,6 +8883,8 @@ const IA = (() => {
                 ultimo = e;
                 erroriSessione++;
                 falliti.add(f.prov);
+                if (rota)
+                    paga(f.prov, pesi);
                 if (e.stato !== 401 && e.stato !== 403)
                     solo401 = false;
                 if (e.consumoIncerto || !e.stato || e.stato >= 500)
@@ -8990,7 +9019,20 @@ const IA = (() => {
                 : e && (e.fase === 'errore_rete' || e.name === 'TypeError') ? '❌ ' + n + ' non è raggiungibile da questo browser (blocco CORS o rete): senza un server non si può usare.'
                     : '⏳ ' + n + ' non ha risposto in tempo: riprova tra poco.' });
         const http = (r) => ({ ok: false, msg: r.status === 401 || r.status === 403 ? '❌ ' + n + ' rifiuta la chiave (HTTP ' + r.status + '): ricopiala intera dalla console.'
-                : r.status === 429 ? '🟡 Chiave ' + n + ' valida, ma la quota del momento è finita (HTTP 429): riprova più tardi.' : '⚠️ ' + n + ' risponde HTTP ' + r.status + '.' });
+                : r.status === 402 ? '💳 Chiave ' + n + ' riconosciuta e raggiungibile, ma l\'account non ha un piano attivo né credito (HTTP 402). Controlla nella console del fornitore il piano o il credito per l\'API, poi premi di nuovo Prova.'
+                    : r.status === 429 ? '🟡 Chiave ' + n + ' valida, ma la quota del momento è finita (HTTP 429): riprova più tardi.' : '⚠️ ' + n + ' risponde HTTP ' + r.status + '.' });
+        const conMotivo = async (r, fase) => {
+            const x = http(r);
+            let det = '';
+            try {
+                const j = await r.clone().json();
+                const m = j && (j.error && (j.error.message || j.error) || j.message || j.detail);
+                det = (typeof m === 'string' ? m : JSON.stringify(m || '')).split(k).join('…').slice(0, 160);
+            }
+            catch (_) { }
+            x.msg += ' [' + fase + (det ? ': «' + det + '»' : '') + ']';
+            return x;
+        };
         let r;
         try {
             r = await richiesta(p, '/models', k);
@@ -8999,7 +9041,7 @@ const IA = (() => {
             return rete(e);
         }
         if (!r.ok)
-            return http(r);
+            return conMotivo(r, 'elenco modelli');
         let lista = [];
         try {
             const j = await leggiJson(r);
@@ -9016,7 +9058,7 @@ const IA = (() => {
             return rete(e);
         }
         if (!r.ok)
-            return http(r);
+            return conMotivo(r, 'risposta di ' + modello);
         let txt = '';
         try {
             const j = await leggiJson(r);
@@ -9025,11 +9067,16 @@ const IA = (() => {
         catch (_) { }
         if (!txt)
             return { ok: false, msg: '⚠️ ' + n + ' (' + modello + ') ha risposto vuoto: riprova.' };
+        if (RP[p]) {
+            delete RP[p];
+            diag[p].ripristinoIl = null;
+            notificaDiag(p);
+        }
         const priv = PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier && opzioni().strictPrivacy ? ' Attenzione: con Strict Privacy attiva resta escluso dai quiz.' : '';
         return { ok: true, msg: '✅ ' + n + ' funziona: ' + modello + ' ha risposto, ' + lista.length + ' modelli disponibili. Entra da solo nella rotazione dei quiz.' + priv };
     }
     function campoAltri() {
-        const DOVE = { xkiro: 'api.xkiro.com (modelli gratuiti «vendor/modello»)', cohere: 'dashboard.cohere.com (chiave di prova)', requesty: 'requesty.ai', mistral: 'console.mistral.ai (piano gratuito, serve il telefono)' };
+        const DOVE = { xkiro: 'api.xkiro.com (modelli gratuiti «vendor/modello»)', cohere: 'dashboard.cohere.com (chiave di prova)', requesty: 'requesty.ai' };
         const elenco = h('div.tenue.piccolo', null);
         const aggiorna = () => {
             const st = stato();
@@ -9038,7 +9085,7 @@ const IA = (() => {
                 const x = st[p];
                 const d = x.ok ? '✅ pronto localmente (quota non verificata)' : x.motivo === 'senza chiave' ? '—' : x.motivo === 'chiave non valida' ? '❌ chiave non valida'
                     : x.motivo === 'privacy' ? '🔒 escluso (Strict Privacy)'
-                        : '⏳ in pausa fino alle ' + ora2(x.finoA || Date.now()) + (x.motivo === 'non raggiungibile' ? ' (non raggiungibile)' : '');
+                        : '⏳ in pausa fino alle ' + ora2(x.finoA || Date.now()) + (x.motivo === 'non raggiungibile' ? ' (non raggiungibile)' : x.motivo === 'piano non attivo' ? ' (piano non attivo o senza credito)' : '');
                 elenco.appendChild(h('div', null, NOMI[p] + ': ' + d));
             }
             elenco.appendChild(h('div', null, 'Uso in questa sessione: ' + (rigaDiagnostica() || 'nessuna richiesta ancora')));
@@ -9104,7 +9151,7 @@ const IA = (() => {
         }
         catch (_) { }
     })();
-    return { rigaDiagnostica, provaFornitore, chiedi, testo, json: (msgs, r, o) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoGemini, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
+    return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, provaFornitore, chiedi, testo, json: (msgs, r, o) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoGemini, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
         chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, XKIRO_FREE, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
         _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
         get gemini() { return !!chiave('gemini'); } };
