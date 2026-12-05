@@ -388,7 +388,8 @@ const CodaQuiz = (() => {
       tx.oncomplete = () => ok(out); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error || new Error('presa del lavoro annullata'));
     });
   }
-  /** Dopo la perdita del lease, un invio senza checkpoint richiede una scelta esplicita. */
+  /** Dopo la perdita del lease (app chiusa a metà) il lavoro torna in coda da solo. E1 (05/12/2026): anche con un invio senza checkpoint,
+   *  niente più pausa che aspetta l'utente: un nuovo invio non duplica domande (il cervello scarta le «già presenti» e i quasi uguali della banca). */
   async function recuperaInterrotti(account: string, ora = Date.now()): Promise<number> {
     const acc = accountPulito(account); await liberaSeChiusa(acc, ora); const d = await db();
     return new Promise((ok, ko) => {
@@ -398,10 +399,9 @@ const CodaQuiz = (() => {
         const lease = lr.result as LeaseCodaQuiz | undefined; if (lease && lease.scadeIl > ora) return; if (lease) sl.delete(acc);
         tuttiDaStore(sj, xs => {
           for (const l of xs) if (l.account === acc && l.stato === 'in_esecuzione') {
-            // un lotto di Crea quiz rifatto non duplica nulla (il quiz si salva solo a lotto finito): riparte da solo
             const incerta = l.richiestaInCorso && l.sorgente.tipo !== 'qcreato';
-            const ultimoErrore = incerta ? 'Esito incerto dopo l’invio. Riprendi soltanto se vuoi inviare una nuova richiesta.' : l.ultimoErrore || 'esecuzione interrotta: ripresa automatica';
-            sj.put({ ...cambia(l, incerta ? 'in_pausa' : 'in_coda', ora), ultimoErrore }); n++;
+            const ultimoErrore = incerta ? 'Esito incerto dopo l’invio: ripresa automatica, senza doppioni.' : l.ultimoErrore || 'esecuzione interrotta: ripresa automatica';
+            sj.put({ ...cambia(l, 'in_coda', ora), ultimoErrore }); n++;
           }
         }, e => { console.warn('CodaQuiz: recupero fallito', e); tx.abort(); });
       };

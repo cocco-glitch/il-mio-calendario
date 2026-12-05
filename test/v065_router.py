@@ -78,7 +78,8 @@ with sync_playwright() as p:
       return {effort:corpo.reasoning_effort,include:corpo.include_reasoning,formato:corpo.response_format&&corpo.response_format.type}; }""")
     ok(r == {'effort':'low','include':False,'formato':'json_object'}, 'Groq GPT-OSS riserva il completamento al JSON (%s)' % r)
 
-    # Timeout al primo byte su POST: consumo incerto, nessun secondo provider/modello automatico.
+    # Timeout al primo byte su POST: consumo incerto. Con un solo fornitore il tetto (= fornitori candidati) è 1: nessun secondo invio.
+    # Con più fornitori il failover su un fornitore diverso è verificato in test/e1_rotazione.py.
     r = E("""async () => { prepara65({ groq:'gsk_prova' }, async (p, c, o) => await new Promise((resolve, reject) => {
         const t = setTimeout(() => resolve(new Response(JSON.stringify({choices:[{message:{content:'tardi'}}]}))), 200);
         o.signal && o.signal.addEventListener('abort', () => { clearTimeout(t); reject(new DOMException('aborted','AbortError')); });
@@ -97,7 +98,7 @@ with sync_playwright() as p:
       return {e,n:LOG65.length,rete:IA.snapshotQuote().provider.groq.ultimoErroreRete}; }""")
     ok(r['n'] == 1 and r['rete'] == 'timeout_risposta' and 'incerto' in r['e'].lower(), 'timeout del corpo classificato e non duplicato %s' % r)
 
-    # HTTP 500/503 dopo un POST possono avere consumato la richiesta: in prudente si ferma senza failover cieco.
+    # HTTP 500/503 dopo un POST possono avere consumato la richiesta: con un solo fornitore nessun secondo invio (tetto E1).
     for stato in (500, 503):
       r = E("""async stato => { prepara65({groq:'gsk_prova'}, async () => new Response(JSON.stringify({error:{message:'server'}}),{status:stato}));
         let e=''; try { await IA.chiedi([{role:'user',content:'json'}], 'genera', {prudente:true}); } catch(x) {e=x.message;}
@@ -110,7 +111,7 @@ with sync_playwright() as p:
       const s=IA.snapshotQuote(); return {e,n:LOG65.length,rete:s.provider.groq.ultimoErroreRete,h:s.failover}; }""")
     ok(r['n'] == 1 and r['rete'] == 'errore_rete' and not r['h'] and 'cors' not in r['e'].lower(), 'errore fetch classificato come rete non determinabile, senza falso CORS (%s)' % r)
 
-    # Risposta malformata in modalità prudente: niente correzione/failover che consumi una seconda richiesta.
+    # Risposta malformata in modalità prudente: niente seconda richiesta allo stesso modello (E1: si passa solo a un altro fornitore).
     r = E("""async () => { prepara65({groq:'gsk_prova'}, async () => new Response(JSON.stringify({choices:[{message:{content:'non json'}}]})));
       let e=''; try { await IA.chiedi([{role:'user',content:'json'}], 'genera', {prudente:true}); } catch(x) {e=x.message;}
       return {e,n:LOG65.length,rete:IA.snapshotQuote().provider.groq.ultimoErroreRete}; }""")

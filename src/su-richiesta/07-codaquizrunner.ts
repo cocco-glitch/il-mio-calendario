@@ -20,7 +20,7 @@ interface SpecificaGenerazioneQuiz {
   pianoId?: string;
 }
 interface DocumentoPdfQuiz { id: string; nome?: string; versione: string; pagine: PaginaSorgenteQuiz[]; }
-interface EsitoPassoCodaQuiz { esito: 'occupato' | 'vuoto' | 'checkpoint' | 'completato' | 'rimandato' | 'pausa_incerta'; lavoro?: LavoroQuiz; prossimoTentativoIl?: number; errore?: string; }
+interface EsitoPassoCodaQuiz { esito: 'occupato' | 'vuoto' | 'checkpoint' | 'completato' | 'rimandato'; lavoro?: LavoroQuiz; prossimoTentativoIl?: number; errore?: string; }
 interface DipendenzeRunnerQuiz {
   soloLavori?:string[];
   chiama?: (messaggi: Array<{ role: string; content: string }>, opzioni: { maxOut: number; tronca: false; archetipo?: string }) => Promise<{ j: unknown; prov: string; modello: string }>;
@@ -292,7 +292,8 @@ const CodaQuizRunner = (() => {
     } catch (e) {
       const msg = String(e instanceof Error ? e.message : e), quando = ora() + ritardo(msg, l ? l.tentativi : 0);
       if (!l) throw e;
-      if ((e as any)?.consumoIncerto) { const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora()); return { esito: 'pausa_incerta', lavoro: salvato, errore: msg }; }
+      // E1 (05/12/2026): un esito incerto non ferma più la coda in attesa dell'utente. Il router ha già provato gli altri fornitori;
+      // se arriva qui, il pool è esaurito: si rimanda con la ripresa automatica. I doppioni li ferma il cervello («già presenti» + banca).
       // 05/12: «testo troppo lungo» non passa aspettando: niente riprova automatica con «limite del provider», il lavoro va in pausa col motivo vero
       if (/troppo lungo/i.test(msg)) { const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora()); return { esito: 'vuoto', lavoro: salvato, errore: msg }; }
       const salvato = await CodaQuiz.rimanda(account, l.id, msg, quando, ora());

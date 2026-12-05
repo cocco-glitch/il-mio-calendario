@@ -109,7 +109,9 @@ with sync_playwright() as p:
       prepara({ xkiro: 'xkKey', cohere: 'coKey' }); const a = await chiedi('ciao'); const t1 = (uso().xkiro || {}).t || 0;
       localStorage.setItem('imc-ai-uso', JSON.stringify({ xkiro: { g, n: 5, w: [], t: 430000 } }));
       const piena = IA._r.quotaPiena('xkiro', 'x', 0, 0.85); const b = await chiedi('ciao');
-      IA.impostaOpzione('xkiroTelegramVerified', true); const piena2 = IA._r.quotaPiena('xkiro', 'x', 0, 0.85); const c = await chiedi('ciao');
+      IA.impostaOpzione('xkiroTelegramVerified', true); const piena2 = IA._r.quotaPiena('xkiro', 'x', 0, 0.85);
+      IA.impostaChiave('cohere', '');   // E1: con la rotazione la richiesta seguente andrebbe a Cohere (più credito); xkiro unico candidato = prova che non è più saltato
+      const c = await chiedi('ciao');
       IA.impostaOpzione('xkiroTelegramVerified', false); return { a, t1, piena, b, piena2, c }; }""")
     ok(r['a'] == 'ok deepseek/deepseek-v4-pro-0813' and r['t1'] > 0, 'xkiro risponde e conta i token del giorno (%s, %s)' % (r['a'], r['t1']))
     ok(r['piena'] and r['b'] == 'ok command-a-03-2025', '430k/500k token (>85%%) → xkiro saltato, risponde Cohere (%s)' % r['b'])

@@ -320,7 +320,6 @@ const CervelloQuiz = (() => {
       if (e.esito === 'completato') break;
       if (e.esito === 'checkpoint') continue;
       if (e.esito === 'occupato') { stato.textContent = 'Un’altra scheda sta generando questo quiz…'; await dorme(5000); await CodaQuiz.recuperaInterrotti(acc); lotti--; continue; }   // 05/12: l'attesa non è un lotto
-      if (e.esito === 'pausa_incerta') throw new Error(e.errore || 'Esito incerto: riprendi dal quiz.');
       const ll = e.lavoro || (await CodaQuiz.lista(acc)).find(y => y.id === l.id);
       if (!ll || ll.stato === 'completato') break;
       if (ll.stato === 'in_pausa' || ll.stato === 'annullato') throw new Error(ll.ultimoErrore || 'Generazione in pausa.');

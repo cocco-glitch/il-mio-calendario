@@ -27,7 +27,8 @@ const CodaQuizUI = (() => {
     const aiRiga = h('p.piccolo', { 'data-ai-riga': '' });
     const statoAI = () => { const ps = Object.values(IA.snapshotQuote().provider) as any[];
       const pronti = ps.some(x => ['configurato', 'disponibile', 'guardia_85'].includes(x.stato)), quando = ps.map(x => x.ripristinoIl).filter(Boolean);
-      aiRiga.textContent = pronti ? '🟢 AI pronta' : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: aggiungila nelle impostazioni dell’AI'; };
+      const riga = IA.rigaDiagnostica();   // E1: «Gemini 4 · Groq 3 · 1 errore → ripresa su Cohere»
+      aiRiga.textContent = pronti ? '🟢 AI pronta' + (riga ? ' · ' + riga : '') : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: aggiungila nelle impostazioni dell’AI'; };
     statoAI();
     const ascoltaAI = () => { if (aiRiga.isConnected) statoAI(); else if (!occupato) window.removeEventListener('imc-ai-diagnostica', ascoltaAI); };
     window.addEventListener('imc-ai-diagnostica', ascoltaAI);
@@ -169,7 +170,6 @@ const CodaQuizUI = (() => {
             const fermo = r.lavoro?.id || l.id;   // 05/12: si riprende il lavoro rimandato, non quello da cui era partita la coda
             ripresa = window.setTimeout(async () => { if (!elenco.isConnected) return; const x = (await CodaQuiz.lista(account)).find(y => y.id === fermo); if (x) void esegui(x); }, attesa);
           }
-          else if (r.esito === 'pausa_incerta') stato.textContent = 'Coda in pausa: il provider potrebbe avere elaborato la richiesta. Controlla la diagnostica prima di riprendere, per evitare doppio consumo. · ' + (r.errore || 'esito incerto');
           else if (r.esito === 'occupato') {   // 05/12: Crea quiz e coda dei piani si alternano lotto per lotto: si riprova da soli
             stato.textContent = 'Un’altra generazione sta usando la coda: riprendo tra pochi secondi.'; clearTimeout(ripresa);
             ripresa = window.setTimeout(async () => { if (!elenco.isConnected) return; const x = (await CodaQuiz.lista(account)).find(y => y.id === l.id); if (x) void esegui(x); }, 5000);

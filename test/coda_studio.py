@@ -80,21 +80,21 @@ with sync_playwright() as p:
     pg.context.set_offline(True)
     assert not pg.evaluate('navigator.onLine')
     invii[0].abort('internetdisconnected')
-    assert pg.evaluate('async()=> (await j11Esito).esito') == 'pausa_incerta'
+    # E1 (05/12/2026): niente più «pausa incerta» che aspetta l'utente; con un solo fornitore il pool è esaurito → rinvio automatico
+    assert pg.evaluate('async()=> (await j11Esito).esito') == 'rimandato'
     pg.context.set_offline(False)
     pg.reload();pg.wait_for_selector('.tabbar')
     esito=pg.evaluate("""async id=>{
       await caricaStrumentiQuiz();IA.pianificaBudgetCaratteri=async()=>({caratteri:16000});
       const a=CodaQuiz.accountAttuale(), l=(await CodaQuiz.lista(a)).find(x=>x.id===id);
-      const fermo=await CodaQuizRunner.avanza(a,'j11',{soloLavori:[id]});
-      if(l.stato!=='in_pausa' || l.checkpoint.length || l.risultati.length || l.revisioni?.length || fermo.esito!=='vuoto')return {fermo,l};
-      await CodaQuiz.riprendi(a,id);
-      const ripreso=await CodaQuizRunner.avanza(a,'j11',{soloLavori:[id]});
+      const fermo=await CodaQuizRunner.avanza(a,'j11',{soloLavori:[id]});   // prima della scadenza del rinvio: nessun nuovo invio
+      if(l.stato!=='in_coda' || !(l.prossimoTentativoIl>Date.now()) || l.checkpoint.length || l.risultati.length || l.revisioni?.length || fermo.esito!=='vuoto')return {fermo,l};
+      const ripreso=await CodaQuizRunner.avanza(a,'j11',{soloLavori:[id],ora:()=>l.prossimoTentativoIl+1});   // alla scadenza riparte da solo, 0 tocchi
       const r=ripreso.lavoro;
       return {batch:r.checkpoint.length,domande:r.risultati.length+(r.revisioni?.length || 0),stato:!!r.ultimoErrore};
     }""", lavoro)
     assert esito == {'batch':1,'domande':1,'stato':False} and len(invii) == 2, (esito,len(invii))
-    print('  ok  J11: nessuna ripartenza automatica dopo la perdita di rete, un solo nuovo invio esplicito e una sola domanda')
+    print('  ok  J11: dopo la perdita di rete nessun invio immediato; alla scadenza del rinvio un solo nuovo invio, da solo, e una sola domanda')
     ripresa = pg.evaluate("""async () => {
       const a=CodaQuiz.accountAttuale(), ora=Date.now();
       const l=await CodaQuiz.aggiungi(a,{tipo:'testo',id:'j11-chiusura',versione:'1'},{quantita:1},ora);
@@ -105,7 +105,7 @@ with sync_playwright() as p:
       const r=(await CodaQuiz.lista(a)).find(x=>x.id===l.id);
       return [r.stato,r.ultimoErrore,r.checkpoint.length];
     }""")
-    assert ripresa[0] == 'in_pausa' and 'Esito incerto' in ripresa[1] and ripresa[2] == 0, ripresa
-    print('  ok  J11: alla riapertura un invio senza checkpoint richiede conferma anche con lease scaduto')
+    assert ripresa[0] == 'in_coda' and 'Esito incerto' in ripresa[1] and 'ripresa automatica' in ripresa[1] and ripresa[2] == 0, ripresa
+    print('  ok  J11: alla riapertura un invio senza checkpoint torna in coda da solo (E1), con il motivo visibile')
     b.close()
 srv.shutdown();print('TUTTO OK')

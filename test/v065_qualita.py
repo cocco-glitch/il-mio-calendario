@@ -71,11 +71,11 @@ with sync_playwright() as p:
       const y=await CodaQuiz.rigeneraDomanda(acc,l.id,q.id,1300); return [z.stato,y.stato,y.revisioni.length,y.revisioniStoriche.length,y.rigenerazioni,y.revisioniStoriche[0].cronologia.length]; }""", BASE)
     ok(r == ['completato','in_coda',0,1,1,1], 'rigenerazione individuale senza duplicare né perdere la cronologia (%s)' % r)
 
-    # Un esito di rete/timeout potenzialmente consumato mette in pausa, non programma un retry automatico.
+    # E1 (05/12/2026): un esito incerto arrivato fino alla coda (pool esaurito) non ferma più il lavoro: rinvio con ripresa automatica.
     r = E("""async () => { await CodaQuiz.svuotaTutto(); const acc='i@example.test'; await CodaQuizRunner.creaDaTesto(acc,'membrana fosfolipidi doppio strato selettivo',{quantita:1},'incerto');
       const chiama=async()=>{const e=new Error('Esito incerto: timeout'); e.consumoIncerto=true; throw e;};
       const x=await CodaQuizRunner.avanza(acc,'t2',{chiama}); return [x.esito,x.lavoro.stato,x.lavoro.prossimoTentativoIl,x.lavoro.ultimoErrore]; }""")
-    ok(r[0:3] == ['pausa_incerta','in_pausa',None] and 'incerto' in r[3].lower(), 'esito incerto sospende la coda senza retry automatico')
+    ok(r[0:2] == ['rimandato','in_coda'] and r[2] and r[2] > 0 and 'incerto' in r[3].lower(), 'esito incerto: rinvio automatico, nessuna pausa che aspetta l\'utente (%s)' % r[0:2])
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)), *err, sep='\n')
 raise SystemExit(1 if err else 0)
