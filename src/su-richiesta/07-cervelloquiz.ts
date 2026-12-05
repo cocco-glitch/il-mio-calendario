@@ -37,12 +37,21 @@ const CervelloQuiz = (() => {
     '"cit" = 1-2 citazioni copiate PAROLA PER PAROLA dalle FONTI (frase intera, 10-50 parole), con "f" = nome del file e pagina come indicato tra [[ ]]. Non riformulare le citazioni. "r" = fonte breve (file, pagina).',
     'Niente domande duplicate o quasi uguali tra loro né con quelle elencate come già presenti.',
   ];
+  /** 05/12 (simulazione studente): l'elenco «già presenti» cresceva a ogni lotto (fino a 40 × ~150 caratteri) e sforava il budget
+   *  dei modelli gratuiti («testo troppo lungo»). Nel prompt vanno le ultime, accorciate, entro GIA_MAX; i doppioni li ferma comunque
+   *  il controllo locale su tutta la banca. */
+  const GIA_MAX = 1500;
+  function ultimeGia(gia: string[], max = GIA_MAX): string[] {
+    const out: string[] = []; let tot = 50;   // 50 = intestazione «DOMANDE GIÀ PRESENTI»
+    for (let i = gia.length - 1; i >= 0 && out.length < 40; i--) { const q = gia[i].length > 90 ? gia[i].slice(0, 89) + '…' : gia[i]; if (tot + q.length + 3 > max) break; out.unshift(q); tot += q.length + 3; }
+    return out;
+  }
   function msgGenera(o: { argomento: string; materia: string; cosa: string; extra: string }, fonti: Fonte[], nMcq: number, nFill: number, gia: string[], applicazioni: string[], feedback = ''): { role: string; content: string }[] {
     return [{ role: 'system', content: 'Sei un docente esperto che scrive schede di quiz di ' + o.materia + '. Regole obbligatorie:\n- ' + REGOLE.join('\n- ') + MemoriaIA.linee('quiz', 8) + '\nRispondi SOLO con JSON valido: {"applicazioni":["sottoargomento — azione concreta"],"domande":[{"applicazione","t","lv","q","o","e","ew","a","show","r","cit":[{"t","f"}]}]}.' },
       { role: 'user', content: 'ARGOMENTO: ' + o.argomento + '\nCOSA VOGLIO: ' + o.cosa + (o.extra ? '\nINDICAZIONI: ' + o.extra : '') + '\n\nScrivi ' + (nMcq ? nMcq + ' domande a risposta multipla' : '') + (nMcq && nFill ? ' e ' : '') + (nFill ? nFill + ' completamenti' : '') + ' (prima le multiple).'
         + (applicazioni.length ? '\nUsa queste applicazioni, copiando il nome esatto in ogni domanda: ' + JSON.stringify(applicazioni)
           : '\nRicava dalle fonti le applicazioni richieste per questo argomento, incluse quelle che non entrano nel quiz. Elencale in applicazioni. Per ogni domanda copia in applicazione la voce che mette alla prova.')
-        + (gia.length ? '\n\nDOMANDE GIÀ PRESENTI (non ripeterle):\n- ' + gia.slice(-40).join('\n- ') : '') + (feedback ? '\n\nCORREGGI QUESTI PROBLEMI:\n' + feedback : '')
+        + (gia.length ? '\n\nDOMANDE GIÀ PRESENTI (non ripeterle):\n- ' + gia.join('\n- ') : '') + (feedback ? '\n\nCORREGGI QUESTI PROBLEMI:\n' + feedback : '')
         + '\n\nFONTI:\n' + fonti.map(f => f.testo).join('\n\n') }];
   }
 
@@ -100,14 +109,17 @@ const CervelloQuiz = (() => {
   }
 
   // ---------- il «cervello» (04/12, motore unico B1): un gruppo = scrittura + controlli locali + revisore cieco ----------
-  interface Cervello { o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
+  interface Cervello { rilanciaRevisione?: boolean; budgetPrompt?: number; o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
     specifica: string; scheda?: SchedaQuiz; applicazioni: string[]; soloApplicazione?: string; imparaApplicazioni: boolean; }
   interface EsitoGruppo { pronte: any[]; sospese: [any, string][]; difetti: [any, string][]; scartate: number; }
   async function scrivi(c: Cervello, nM: number, nF: number, feedback: string, passo: (t: string) => void): Promise<any[]> {
     const out: any[] = [], { o, applicazioni } = c;
     const blocco = async (multiple: number, completamenti: number) => {
-      const gia = c.gia.concat(c.buone.concat(out).map(d => d.q));
-      const r = await chiediMisurato(c.misure, msgGenera({ ...o, extra: [o.extra, c.specifica].filter(Boolean).join('\n') }, c.fonti, multiple, completamenti, gia, applicazioni, feedback), 'genera', { temp: .5 });
+      const tutte = c.gia.concat(c.buone.concat(out).map(d => d.q)), oo = { ...o, extra: [o.extra, c.specifica].filter(Boolean).join('\n') };
+      // 05/12: l'elenco «già presenti» usa solo lo spazio che resta nel budget del prompt (coda), al massimo GIA_MAX caratteri
+      const senza = c.budgetPrompt ? msgGenera(oo, c.fonti, multiple, completamenti, [], applicazioni, feedback).reduce((t, m) => t + m.content.length, 0) : 0;
+      const gia = ultimeGia(tutte, c.budgetPrompt ? Math.min(GIA_MAX, c.budgetPrompt - senza) : GIA_MAX);
+      const r = await chiediMisurato(c.misure, msgGenera(oo, c.fonti, multiple, completamenti, gia, applicazioni, feedback), 'genera', { temp: .5 });
       c.modelli.add(r.modello);
       if (c.imparaApplicazioni && !applicazioni.length && Array.isArray(r.j?.applicazioni)) {
         for (const nome of r.j.applicazioni) {
@@ -146,7 +158,8 @@ const CervelloQuiz = (() => {
           else if (!p || p[0] === 'Esito incompleto o duplicato.') sospese.set(d, p ? p[0] : 'Esito del revisore mancante.');
           else if (p.length) { sospese.set(d, p.join(' · ')); problemi.set(d, p); }
         });
-      } catch {
+      } catch (e) {
+        if (c.rilanciaRevisione) throw e;   // 05/12: nella coda un revisore senza quota rimanda il lotto (niente «0 pronte» che chiude il lavoro)
         passo('Revisione interrotta. Salvo le domande da rivedere.');
         sane.forEach(d => sospese.set(d, 'Revisione interrotta.'));
       }
@@ -306,7 +319,7 @@ const CervelloQuiz = (() => {
       const e = await CodaQuizRunner.avanza(acc, undefined, { soloLavori: [l.id], passo: t => { stato.textContent = fatti + '/' + tot + ' · ' + t; } });
       if (e.esito === 'completato') break;
       if (e.esito === 'checkpoint') continue;
-      if (e.esito === 'occupato') { stato.textContent = 'Un’altra scheda sta generando questo quiz…'; await dorme(5000); continue; }
+      if (e.esito === 'occupato') { stato.textContent = 'Un’altra scheda sta generando questo quiz…'; await dorme(5000); await CodaQuiz.recuperaInterrotti(acc); lotti--; continue; }   // 05/12: l'attesa non è un lotto
       if (e.esito === 'pausa_incerta') throw new Error(e.errore || 'Esito incerto: riprendi dal quiz.');
       const ll = e.lavoro || (await CodaQuiz.lista(acc)).find(y => y.id === l.id);
       if (!ll || ll.stato === 'completato') break;
@@ -322,12 +335,12 @@ const CervelloQuiz = (() => {
   /** 04/12 motore unico B3: un lotto della coda dei piani (pagine dell'unità) con lo stesso cervello di Crea quiz:
    *  5 opzioni, correzione passo-passo, ew, citazioni verbatim, controlli locali e revisore cieco. */
   async function daPagine(x: { materia: string; argomento: string; extra: string; nome: string; id: string; n: number; gia: string[]; feedback?: string;
-    pagine: { n: number; testo: string; fileNome?: string; paginaFile?: number }[]; chiama?: (...p: Parameters<typeof IA.chiedi>) => Promise<any>; maxOut?: number },
+    pagine: { n: number; testo: string; fileNome?: string; paginaFile?: number }[]; chiama?: (...p: Parameters<typeof IA.chiedi>) => Promise<any>; maxOut?: number; budgetPrompt?: number },
     passo: (t: string) => void): Promise<EsitoGruppo & { modelli: string[]; provider: string[] }> {
     const testo = x.pagine.map(p => '[[' + (p.fileNome || x.nome) + ', p. ' + (p.paginaFile || p.n) + ']]\n' + p.testo).join('\n\n');
     const o: RichiestaQuiz = { argomento: x.argomento, materia: x.materia, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: x.extra, fonti: [], nMcq: x.n, nFill: 0 };
     const c: Cervello = { o, fonti: [{ id: x.id, nome: x.nome, pagine: x.pagine.map(p => p.paginaFile || p.n).join(','), testo }], testoFonti: testo, banca: x.gia.slice(-200), gia: x.gia.slice(-40),
-      buone: [], modelli: new Set<string>(), misure: [], specifica: '', applicazioni: [], imparaApplicazioni: true };
+      buone: [], modelli: new Set<string>(), misure: [], specifica: '', applicazioni: [], imparaApplicazioni: true, rilanciaRevisione: true, budgetPrompt: x.budgetPrompt };
     const prima = [chiamata, uscita] as const, base = x.chiama || IA.chiedi, provider = new Set<string>();
     chiamata = async (...p) => { const r = await base(...p); if (r && r.prov) provider.add(String(r.prov)); return r; }; uscita = x.maxOut || 0;
     try { const g = await gruppo(c, x.n, 0, x.feedback || '', passo); return { ...g, modelli: Array.from(c.modelli), provider: Array.from(provider) }; } finally { [chiamata, uscita] = prima; }

@@ -110,6 +110,37 @@ Misure (test `test/quiz_venti.py`, AI simulata con il 25% di domande che il revi
 
 Non fatto e perché: il sovracampionamento del 15% nel primo giro. Costerebbe +15% di token anche quando non serve; i lotti successivi coprono già le mancanti.
 
+## Motore unico (04–05/12): decisioni e collaudo da studente
+
+Decisioni dell'utente: revisore cieco sempre; formato «5 opzioni + passo-passo» per tutte le domande, piani compresi; archivio in un blocco a parte; un solo merge alla fine.
+
+| Blocco | Cosa | Stato |
+|---|---|---|
+| B1 | Il «cervello» (scrittura, controlli locali, revisore cieco, revisore delle correzioni) estratto da Crea quiz | fatto |
+| B2 | Crea quiz passa dalla coda persistente: lease tra schede, ripresa dopo un limite e alla riapertura | fatto |
+| B3 | La coda dei piani genera con lo stesso cervello (chunk `quiz-cervello.js`) | fatto |
+| B4 | Una sola vista di revisione: «Rigenera tutte» (3 giri), poi «Scrivila tu» / «Elimina» | fatto |
+| B5 | Pulizia, simulazione da studente, suite | in corso |
+
+Simulazione da studente del 05/12 (`docs/simulazioni/studente-fisiologia/studente_unificato.py`):
+- manuale di 418 pagine, 32 unità, AI simulata che cita le pagine;
+- il revisore sbaglia 1 domanda su 7, e tutte quelle di un'unità «difficile».
+
+La simulazione ha trovato 8 difetti, corretti prima del merge:
+
+| # | Difetto | Correzione |
+|---|---|---|
+| 1 | Coda del piano ferma dopo la 1ª unità (7 «Continua» da toccare) | si passa da soli all'unità successiva |
+| 2 | Elenco «domande già presenti» senza tetto: dopo ~8 domande «testo troppo lungo» | tetto di 1.500 caratteri nel prompt; i doppioni li ferma il controllo locale su tutta la banca |
+| 3 | «Testo troppo lungo» mostrato come «Limite del provider, riprendo da solo» e riprovato all'infinito | il lavoro va in pausa con il motivo vero |
+| 4 | Dopo la riapertura le attese del lease contavano come lotti: quiz chiuso a 4/12 | le attese non consumano lotti; quiz ripreso a 16/16 in 12 s |
+| 5 | Lease di una scheda chiusa: 120 s di attesa | Web Lock per scheda: un lease di una scheda chiusa si libera subito |
+| 6 | Coda dei piani ferma su «un'altra scheda sta usando la coda» | riprova da sola dopo 5 s |
+| 7 | Revisore senza quota: 3 lotti a 0 pronte chiudevano l'unità come «completata» | nella coda l'errore del revisore rimanda il lotto |
+| 8 | Pillola «n/(n+in coda)»: 4/4 sembrava completo | ora mostra «n/richieste» |
+
+Aperto (decisione dell'utente): l'innesto dei piani creati dal libro. Le unità hanno id «U1…» e non uno step numerico, quindi «Innestalo nel piano» fallisce sempre. Il pulsante va inoltre toccato una volta per unità.
+
 ## Fonti
 - iSpring, «The 12 Best AI Quiz Generators», 2026 — https://www.ispringsolutions.com/blog/ai-quiz-generators
 - Taskade, «Best AI Quiz Generators in 2026» — https://www.taskade.com/blog/ai-quiz-generators.md

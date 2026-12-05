@@ -46,7 +46,7 @@ interface LavoroQuiz {
   /** B4: indice del primo checkpoint dopo l'ultimo «Rigenera tutte» (il controllo dei lotti a vuoto riparte da lì) */
   giroDa?: number;
 }
-interface LeaseCodaQuiz { account: string; proprietario: string; scadeIl: number; aggiornatoIl: number; }
+interface LeaseCodaQuiz { account: string; proprietario: string; scadeIl: number; aggiornatoIl: number; vivo?: boolean; }
 
 const CodaQuiz = (() => {
   const NOME_DB = 'imc-coda-quiz';
@@ -132,7 +132,24 @@ const CodaQuiz = (() => {
     if (tab) return tab;
     const c = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
     tab = 'tab-' + (c && typeof c.randomUUID === 'function' ? c.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
+    // 05/12 (simulazione: app chiusa a metà): la scheda tiene un Web Lock finché è aperta; chi la trova senza lock sa che è chiusa
+    try { if (locks()) { void locks()!.request(LOCK + tab, () => new Promise<void>(() => undefined)); conLock = true; } } catch (_) { conLock = false; }
     return tab;
+  }
+  const LOCK = 'imc-coda-scheda-';
+  let conLock = false;
+  const locks = (): LockManager | null => typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function' ? navigator.locks : null;
+  /** Lease di una scheda chiusa (aveva il lock e ora non lo tiene più): si libera subito invece di attendere la scadenza (fino a 120 s).
+   *  Lease senza «vivo» (versioni precedenti, browser senza Web Locks): vale solo la scadenza, come prima. */
+  async function liberaSeChiusa(acc: string, ora: number): Promise<void> {
+    const lm = locks(); if (!lm) return;
+    const d = await db(), l = await new Promise<LeaseCodaQuiz | undefined>((ok, ko) => { const rq = d.transaction(STORE_LEASE, 'readonly').objectStore(STORE_LEASE).get(acc); rq.onsuccess = () => ok(rq.result); rq.onerror = () => ko(rq.error); });
+    if (!l || !l.vivo || l.scadeIl <= ora || l.proprietario === proprietarioTab()) return;
+    const tenuti = await lm.query().then(q => (q.held || []).map(x => x.name), () => null);
+    if (!tenuti || tenuti.includes(LOCK + l.proprietario)) return;
+    await new Promise<void>((ok, ko) => { const tx = d.transaction(STORE_LEASE, 'readwrite'), st = tx.objectStore(STORE_LEASE), rq = st.get(acc);
+      rq.onsuccess = () => { const x = rq.result as LeaseCodaQuiz | undefined; if (x && x.proprietario === l.proprietario) st.delete(acc); };
+      tx.oncomplete = () => ok(); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error); });
   }
   function accountAttuale(): string {
     const drive = typeof Drive !== 'undefined' && Drive.stato && Drive.stato.email ? String(Drive.stato.email) : '';
@@ -337,10 +354,10 @@ const CodaQuiz = (() => {
 
   /** Lease atomico per account: una sola scheda può possederlo finché non scade. */
   async function acquisisciLease(account: string, proprietario = proprietarioTab(), ora = Date.now(), durataMs = 15000): Promise<boolean> {
-    const acc = accountPulito(account), d = await db();
+    const acc = accountPulito(account); await liberaSeChiusa(acc, ora); const d = await db(), vivo = conLock && proprietario === proprietarioTab();
     return new Promise((ok, ko) => {
       const tx = d.transaction(STORE_LEASE, 'readwrite'), st = tx.objectStore(STORE_LEASE), rq = st.get(acc); let preso = false;
-      rq.onsuccess = () => { const l = rq.result as LeaseCodaQuiz | undefined; if (!l || l.scadeIl <= ora || l.proprietario === proprietario) { st.put({ account: acc, proprietario, scadeIl: ora + Math.max(1000, durataMs), aggiornatoIl: ora } as LeaseCodaQuiz); preso = true; } };
+      rq.onsuccess = () => { const l = rq.result as LeaseCodaQuiz | undefined; if (!l || l.scadeIl <= ora || l.proprietario === proprietario) { st.put({ account: acc, proprietario, scadeIl: ora + Math.max(1000, durataMs), aggiornatoIl: ora, ...(vivo ? { vivo } : {}) } as LeaseCodaQuiz); preso = true; } };
       tx.oncomplete = () => ok(preso); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error || new Error('lease annullato'));
     });
   }
@@ -373,7 +390,7 @@ const CodaQuiz = (() => {
   }
   /** Dopo la perdita del lease, un invio senza checkpoint richiede una scelta esplicita. */
   async function recuperaInterrotti(account: string, ora = Date.now()): Promise<number> {
-    const acc = accountPulito(account), d = await db();
+    const acc = accountPulito(account); await liberaSeChiusa(acc, ora); const d = await db();
     return new Promise((ok, ko) => {
       const tx = d.transaction([STORE_LEASE, STORE_LAVORI], 'readwrite'), sl = tx.objectStore(STORE_LEASE), sj = tx.objectStore(STORE_LAVORI); let n = 0;
       const lr = sl.get(acc);

@@ -443,7 +443,7 @@ const CreaQuiz = (() => {
       const inCoda = (r.daRivedere || []).length;
       if (inCoda) try { r = await rigeneraTutte(r, t => { stato.textContent = 'Rigenero le ' + inCoda + ' in coda · ' + t; }); } catch (_) { r = Stato.prendi<QCreato>(r.id) || r; }
       svuota(pill); pill.classList.remove('lavora'); pill.classList.add('pronta');
-      pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); apri(r); } }, r.domande.length + '/' + (r.domande.length + (r.daRivedere?.length || 0)) + ' pronte' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' : '') + ' — Apri'));
+      pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); apri(r); } }, r.domande.length + '/' + Math.max(o.nMcq + o.nFill, r.domande.length) + ' pronte' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' : '') + ' — Apri'));
       try { Tocco.clic(1); } catch (_) { /* */ }
     } catch (e: any) { stato.textContent = '⚠️ ' + (e.message || e); pill.append(h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕')); } finally { lavori.delete(r.id); }
   }

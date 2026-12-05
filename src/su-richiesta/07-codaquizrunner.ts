@@ -132,7 +132,8 @@ const CodaQuizRunner = (() => {
       : creaPianoDaPaginePdf(account, documenti[0].id, documenti[0].versione, documenti[0].pagine, o, piano);
   }
 
-  /** B3: le regole del cervello (5 opzioni, passo-passo, citazioni) pesano ~3.000 caratteri più del prompt quiz-v4. */
+  /** B3: le regole del cervello (5 opzioni, passo-passo, citazioni) pesano ~3.000 caratteri più del prompt quiz-v4;
+   *  05/12: l'elenco delle domande già presenti non è qui: il cervello lo adatta allo spazio che resta nel budget (budgetPrompt). */
   const REGOLE_CERVELLO = 3000;
   const maxOutPer = (n: number) => Math.min(4096, Math.max(900, n * 650));
   function limiteDaMessaggi(l: LavoroQuiz, messaggi: Array<{ content: string }>, budgetCaratteri?: number): number {
@@ -273,7 +274,7 @@ const CodaQuizRunner = (() => {
       let g: Awaited<ReturnType<typeof CervelloQuiz.daPagine>>;
       try {
         g = await CervelloQuiz.daPagine({ materia: String(sp.materia || 'Studio'), argomento: String(sp.argomento || sp.materia || 'contenuto fornito'), extra: [sp.step, sp.microstep].filter(Boolean).join(' · '),
-          nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, pagine, maxOut,
+          nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, pagine, maxOut, budgetPrompt: piano?.caratteri,
           chiama: d.chiama ? (m, fase, o) => d.chiama!(m as Array<{ role: string; content: string }>, { ...(o as any), archetipo, fase }) : undefined }, d.passo || (() => undefined));
       } finally { clearInterval(battito); }
       const fatti = (l.risultati || []).length, micro = sp.microstep ? String(sp.microstep) : undefined;
@@ -289,6 +290,8 @@ const CodaQuizRunner = (() => {
       const msg = String(e instanceof Error ? e.message : e), quando = ora() + ritardo(msg, l ? l.tentativi : 0);
       if (!l) throw e;
       if ((e as any)?.consumoIncerto) { const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora()); return { esito: 'pausa_incerta', lavoro: salvato, errore: msg }; }
+      // 05/12: «testo troppo lungo» non passa aspettando: niente riprova automatica con «limite del provider», il lavoro va in pausa col motivo vero
+      if (/troppo lungo/i.test(msg)) { const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora()); return { esito: 'vuoto', lavoro: salvato, errore: msg }; }
       const salvato = await CodaQuiz.rimanda(account, l.id, msg, quando, ora());
       return salvato.stato === 'in_coda' ? { esito: 'rimandato', lavoro: salvato, prossimoTentativoIl: quando, errore: msg }
         : { esito: 'vuoto', lavoro: salvato };

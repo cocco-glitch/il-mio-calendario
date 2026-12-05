@@ -147,11 +147,14 @@ const CodaQuizUI = (() => {
         if (l.stato === 'annullato') { stato.textContent = 'Questo lavoro è annullato: eliminalo dalla coda prima di ricrearlo con le stesse opzioni.'; return; }
         if (l.stato === 'in_pausa') { l = await CodaQuiz.riprendi(account, l.id); QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]') as HTMLElement); }
         stato.textContent = 'Generazione sequenziale in corso · quota gestita dal router AI (misurata dal provider quando disponibile, altrimenti stimata o sconosciuta).';
+        const finiti = new Set<string>();   // guardia: mai due prosecuzioni dopo lo stesso lavoro completato
         while (elenco.isConnected) {
           const r = await CodaQuizRunner.avanza(account);
           await disegna();
           if (r.esito === 'checkpoint') { const q = r.lavoro?.rapportoQualita; stato.textContent = 'Checkpoint salvato: ' + (q ? q.pronte + ' pronte · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere' : (r.lavoro?.risultati || []).length + ' domande') + '. Continuo…'; continue; }
-          if (r.esito === 'completato') { const q = r.lavoro?.rapportoQualita; stato.textContent = 'Completato: ' + ((r.lavoro?.risultati || []).length) + ' pronte' + (q && q.daRivedere ? ' · ' + q.daRivedere + ' da rivedere' : '') + '. Solo le pronte contano nella copertura.'; }
+          if (r.esito === 'completato') { const q = r.lavoro?.rapportoQualita; stato.textContent = 'Completato: ' + ((r.lavoro?.risultati || []).length) + ' pronte' + (q && q.daRivedere ? ' · ' + q.daRivedere + ' da rivedere' : '') + '. Solo le pronte contano nella copertura.';
+            // 05/12 (simulazione): si passa da solo all'unità successiva, se ce n'è una in coda
+            if (r.lavoro?.stato === 'completato' && !finiti.has(r.lavoro.id) && finiti.add(r.lavoro.id) && (await CodaQuiz.lista(account)).some(x => x.sorgente.tipo !== 'qcreato' && x.id !== r.lavoro?.id && x.stato === 'in_coda')) continue; }
           else if (r.esito === 'rimandato') {
             // 04/12: niente «Continua» da toccare: alla scadenza del limite la coda riparte da sola finché il foglio è aperto
             const attesa = Math.max(1000, (r.prossimoTentativoIl || Date.now() + 65000) - Date.now());
@@ -160,7 +163,10 @@ const CodaQuizUI = (() => {
             ripresa = window.setTimeout(async () => { if (!elenco.isConnected) return; const x = (await CodaQuiz.lista(account)).find(y => y.id === l.id); if (x) void esegui(x); }, attesa);
           }
           else if (r.esito === 'pausa_incerta') stato.textContent = 'Coda in pausa: il provider potrebbe avere elaborato la richiesta. Controlla la diagnostica prima di riprendere, per evitare doppio consumo. · ' + (r.errore || 'esito incerto');
-          else if (r.esito === 'occupato') stato.textContent = 'Un’altra scheda sta eseguendo questa coda.';
+          else if (r.esito === 'occupato') {   // 05/12: Crea quiz e coda dei piani si alternano lotto per lotto: si riprova da soli
+            stato.textContent = 'Un’altra generazione sta usando la coda: riprendo tra pochi secondi.'; clearTimeout(ripresa);
+            ripresa = window.setTimeout(async () => { if (!elenco.isConnected) return; const x = (await CodaQuiz.lista(account)).find(y => y.id === l.id); if (x) void esegui(x); }, 5000);
+          }
           break;
         }
       } catch (e) { stato.textContent = 'Generazione interrotta: ' + String(e instanceof Error ? e.message : e); }
@@ -183,7 +189,7 @@ const CodaQuizUI = (() => {
           await disegna();
         } }, 'Rivalida gratis'));
         if (l.stato === 'completato') azioni.push(h('button.chip', { type: 'button', onclick: () => scarica(l) }, 'Scarica JSON'));
-        if (l.stato === 'completato' && !l.innestoId) azioni.push(h('button.chip', { type: 'button', onclick: async () => {
+        if (l.stato === 'completato' && !l.innestoId && n) azioni.push(h('button.chip', { type: 'button', onclick: async () => {
           try {
             const inn = CodaQuizQualita.innesta(l); await CodaQuiz.segnaInnesto(account, l.id, inn.id);
             stato.textContent = 'Quiz innestato in modo idempotente nel corso e nel piano: ' + inn.k + '.'; await disegna();

@@ -86,7 +86,7 @@ with sync_playwright() as p:
       await caricaStrumentiQuiz(); const acc = CodaQuiz.accountAttuale();
       await CodaQuizRunner.creaDaTesto(acc, 'Una leva ruota attorno al fulcro: testo sufficiente per una domanda.', { quantita: 1, argomento: 'ripresa' }, 'ripresa-ui');
       window._avanza = 0; const vero = CodaQuizRunner.avanza;
-      CodaQuizRunner.avanza = async a => { _avanza++; const l = (await CodaQuiz.lista(a))[0];
+      CodaQuizRunner.avanza = async a => { _avanza++; const l = (await CodaQuiz.lista(a)).find(x => x.sorgente.tipo !== 'qcreato');
         return _avanza === 1 ? { esito: 'rimandato', prossimoTentativoIl: Date.now() + 1500, errore: '429', lavoro: l } : { esito: 'completato', lavoro: l }; };
       CodaQuizUI.apri(); }""")
     pg.locator('[data-ai-riga]').wait_for()
