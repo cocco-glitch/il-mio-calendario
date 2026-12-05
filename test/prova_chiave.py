@@ -22,7 +22,7 @@ window.provaCon = async (modo, p = 'mistral', privacy = false) => {
   window.fetch = async (u, o = {}) => {
     u = String(u); H.push([u, o.method || 'GET', o.body ? JSON.parse(o.body).model : '']);
     if (modo === 'cors') throw new TypeError('Failed to fetch');
-    if (modo === '402') return new Response('{"message":"No active subscription"}', { status: 402 });
+    if (modo === '402') return new Response(JSON.stringify({ error: { message: 'No API budget configured for key mi-SEGRETA-123456', type: 'payment_required' } }), { status: 402 });
     if (modo === '401') return new Response('{"message":"Unauthorized"}', { status: 401 });
     if (u.endsWith('/models')) return new Response(JSON.stringify({ data: [{ id: 'mistral-embed' }, { id: 'mistral-small-2506' }, { id: 'mistral-medium-2508' }, { id: 'mistral-large-2512' }] }));
     if (modo === '429') return new Response('{}', { status: 429 });
@@ -46,7 +46,7 @@ with sync_playwright() as p:
     ok([h[0] for h in r['H']] == ['https://api.mistral.ai/v1/models', 'https://api.mistral.ai/v1/chat/completions'] and r['H'][1][2] == 'mistral-medium-2508',
        'prova solo su Mistral (elenco + una risposta col modello «genera»), fuori dalla rotazione %s' % r['H'])
     r = E('401'); ok(not r['ok'] and 'rifiuta la chiave' in r['msg'] and len(r['H']) == 1, 'chiave rifiutata (401): %s' % r['msg'])
-    r = E('402'); ok(not r['ok'] and 'HTTP 402' in r['msg'] and 'Experiment' in r['msg'] and 'raggiungibile' in r['msg'], 'senza piano attivo (402): %s' % r['msg'])
+    r = E('402'); ok(not r['ok'] and 'HTTP 402' in r['msg'] and 'Experiment' in r['msg'] and 'raggiungibile' in r['msg'] and '«No API budget configured' in r['msg'] and '[elenco modelli' in r['msg'] and 'SEGRETA' not in r['msg'], 'senza piano attivo (402): %s' % r['msg'])
     r = pg.evaluate("async () => { await provaCon('402'); let e = ''; try { await IA.testo([{ role: 'user', content: 'ciao' }], 'genera'); } catch (x) { e = x.message; } const s = IA.stato().mistral; return { e, s, ore: Math.round((s.finoA - Date.now()) / 36e5) }; }")
     r2 = pg.evaluate("async () => { window.fetch = async u => String(u).endsWith('/models') ? new Response(JSON.stringify({ data: [{ id: 'mistral-medium-2508' }] })) : new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] })); const x = await IA.provaFornitore('mistral'); return { ok: x.ok, s: IA.stato().mistral.ok }; }")
     ok(r2['ok'] and r2['s'], 'piano attivato: una Prova riuscita toglie la pausa e Mistral torna pronto %s' % r2)

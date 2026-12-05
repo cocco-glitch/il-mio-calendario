@@ -646,17 +646,21 @@ const IA = (() => {
       : e && (e.fase === 'errore_rete' || e.name === 'TypeError') ? '❌ ' + n + ' non è raggiungibile da questo browser (blocco CORS o rete): senza un server non si può usare.'
       : '⏳ ' + n + ' non ha risposto in tempo: riprova tra poco.' });
     const http = (r: Response) => ({ ok: false, msg: r.status === 401 || r.status === 403 ? '❌ ' + n + ' rifiuta la chiave (HTTP ' + r.status + '): ricopiala intera dalla console.'
-      : r.status === 402 ? '💳 Chiave ' + n + ' riconosciuta e raggiungibile, ma l\'account non ha un piano attivo né credito (HTTP 402).' + (p === 'mistral' ? ' Nella console Mistral attiva il piano gratuito «Experiment» (Subscription → Compare plans → Experiment for free, serve il telefono), poi premi di nuovo Prova.' : '')
+      : r.status === 402 ? '💳 Chiave ' + n + ' riconosciuta e raggiungibile, ma l\'account non ha un piano attivo né credito (HTTP 402).' + (p === 'mistral' ? ' Nella console Mistral controlla: 1) in Admin → Subscription un piano con accesso API (Experiment, oppure pay-as-you-go attivo); 2) chiave creata in «API Keys» (non una chiave di Vibe) nello STESSO workspace del piano; poi premi di nuovo Prova.' : '')
       : r.status === 429 ? '🟡 Chiave ' + n + ' valida, ma la quota del momento è finita (HTTP 429): riprova più tardi.' : '⚠️ ' + n + ' risponde HTTP ' + r.status + '.' });
+    // il motivo scritto dal fornitore (es. «no API budget configured») dice cosa manca davvero; mai la chiave nel testo
+    const conMotivo = async (r: Response, fase: string) => { const x = http(r); let det = '';
+      try { const j = await r.clone().json(); const m = j && (j.error && (j.error.message || j.error) || j.message || j.detail); det = (typeof m === 'string' ? m : JSON.stringify(m || '')).split(k).join('…').slice(0, 160); } catch (_) { /* corpo non JSON */ }
+      x.msg += ' [' + fase + (det ? ': «' + det + '»' : '') + ']'; return x; };
     let r: Response;
     try { r = await richiesta(p, '/models', k); } catch (e) { return rete(e); }
-    if (!r.ok) return http(r);
+    if (!r.ok) return conMotivo(r, 'elenco modelli');
     let lista: string[] = [];
     try { const j = await leggiJson(r); lista = ((j.data || j.models || []) as any[]).map(x => String(x.id || x.name || '').replace(/^models\//, '')).filter(Boolean); } catch (_) { /* elenco illeggibile: provo con la riserva */ }
     const modello = scegli(p, 'genera', lista)[0] || lista[0];
     if (!modello) return { ok: false, msg: '⚠️ Chiave ' + n + ' accettata, ma nessun modello utilizzabile nell\'elenco.' };
     try { r = await richiesta(p, '/chat/completions', k, { model: modello, max_tokens: 20, temperature: 0, messages: [{ role: 'user', content: 'Rispondi solo: ok' }] }, modello); } catch (e) { return rete(e); }
-    if (!r.ok) return http(r);
+    if (!r.ok) return conMotivo(r, 'risposta di ' + modello);
     let txt = ''; try { const j = await leggiJson(r); txt = String(j.choices?.[0]?.message?.content || '').trim(); } catch (_) { /* */ }
     if (!txt) return { ok: false, msg: '⚠️ ' + n + ' (' + modello + ') ha risposto vuoto: riprova.' };
     if (RP[p]) { delete RP[p]; diag[p].ripristinoIl = null; notificaDiag(p); }   // prova riuscita (es. piano attivato dopo un 402): niente più pausa
