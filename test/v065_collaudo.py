@@ -2,6 +2,7 @@
 # Verifica fixture da 5/50/200 domande, con pausa/ripresa/reload e senza provider reali.
 import os, http.server, threading, functools, time
 from playwright.sync_api import sync_playwright
+from mock_cervello import MOCK_CERVELLO   # 04/12 B3: la coda genera con il cervello (5 opzioni, revisore cieco)
 
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.ThreadingHTTPServer.request_queue_size = 128
@@ -25,7 +26,7 @@ La diffusione semplice segue il gradiente di concentrazione e non richiede energ
 Il colesterolo contribuisce alla fluidita' della membrana. I carboidrati esposti sulla superficie partecipano al riconoscimento cellulare.
 '''
 
-PREPARA = r"""
+PREPARA = MOCK_CERVELLO + r"""
 window.__collaudoQ = (i, pagina) => ({
   tipo:'mcq', livello:2,
   domanda:'Nel caso didattico concettoMembrana'+i+', quale funzione descrive correttamente la membrana cellulare?',
@@ -42,16 +43,8 @@ window.__collaudoQ = (i, pagina) => ({
   erroreTipico:'Confondere la membrana con altre strutture cellulari nel caso '+i,
   fonte:'Pagina '+pagina
 });
-window.__mockCollaudo = (partenza, provider, modello) => {
-  let prossimo = partenza;
-  return async (m) => {
-    const n = Number(/esattamente (\d+)/.exec(m[1].content)[1]);
-    const pm = [...m[1].content.matchAll(/--- PAGINA (\d+) ---/g)].map(x => Number(x[1]));
-    const pagina = pm[0] || 1;
-    const quiz = Array.from({length:n}, () => window.__collaudoQ(++prossimo, pagina));
-    return {prov:provider, modello, j:{formato:'quiz-v4', quiz}};
-  };
-};
+// B3: stessa fixture sul contratto del cervello (provider e modello registrati nei checkpoint)
+window.__mockCollaudo = (partenza, provider, modello) => mockCervello({ prov: provider, modello });
 """
 
 with sync_playwright() as p:

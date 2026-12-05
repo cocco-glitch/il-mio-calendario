@@ -98,7 +98,7 @@ const CodaQuizQualita = (() => {
     return out;
   }
   function rapporto(pronte: DomAI[], revisioni: RevisioneDomandaQuiz[], ora = Date.now()): RapportoQualitaCodaQuiz {
-    const tutte = [...pronte, ...revisioni.map(r => r.domanda)], v = Validatore.valida(tutte);
+    const tutte = [...pronte, ...revisioni.map(r => r.domanda)].filter(q => q.motore !== 'cervello'), v = Validatore.valida(tutte);   // B3: 5 opzioni, già controllate dal cervello
     return { pronte: pronte.length, daCorreggere: revisioni.filter(r => r.stato === 'da_correggere').length,
       daRivedere: revisioni.filter(r => r.stato === 'da_rivedere').length,
       // La coda genera una quantita scelta (1..200): il vincolo storico di 18 vale per gli import a schede,

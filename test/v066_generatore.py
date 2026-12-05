@@ -1,6 +1,7 @@
 # P0.66 fasi 1-2: generazioni 5/10/20 e libro virtuale multi-file su coda/checkpoint esistenti.
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
+from mock_cervello import MOCK_CERVELLO   # 04/12 B3: la coda genera con il cervello (5 opzioni, revisore cieco)
 
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.ThreadingHTTPServer.request_queue_size = 128
@@ -22,7 +23,7 @@ Le proteine di membrana funzionano come canali, trasportatori o recettori. La di
 Il trasporto attivo puo' muovere soluti contro gradiente e richiede energia. Il colesterolo contribuisce alla fluidita' della membrana.
 '''
 
-PREPARA = r"""
+PREPARA = MOCK_CERVELLO + r"""
 window.domanda66 = (i, pagina) => ({tipo:'mcq',livello:2,
   domanda:'Nel caso concettoMembrana'+i+', quale proprieta descrive la membrana cellulare?',
   opzioni:['Regola selettivamente gli scambi tramite lipidi e proteine '+i,'Conserva il DNA nel citoplasma '+i,'Produce cellulosa nelle cellule animali '+i,'Separa i cromosomi durante la mitosi '+i],
@@ -30,9 +31,8 @@ window.domanda66 = (i, pagina) => ({tipo:'mcq',livello:2,
   spiegazioneDistrattori:['Il DNA non costituisce la funzione selettiva della membrana nel caso '+i+'.','La cellulosa appartiene alla parete vegetale e non alla membrana animale '+i+'.','La separazione cromosomica dipende dal fuso e non dal trasporto di membrana '+i+'.'],
   distractorTypes:['confusione_struttura','generalizzazione_errata','processo_non_pertinente'],
   erroreTipico:'Confondere la membrana con altre strutture nel caso '+i,fonte:'Pagina '+pagina});
-window.mock66 = (da=0) => { let i=da; return async m => { const n=Number(/esattamente (\d+)/.exec(m[1].content)[1]);
-  const pagina=Number((/--- PAGINA (\d+) ---/.exec(m[1].content)||[])[1]||1);
-  return {prov:'fixture',modello:'fixture-v1',j:{formato:'quiz-v4',quiz:Array.from({length:n},()=>domanda66(++i,pagina))}}; }; };
+// B3: stessa fixture sul contratto del cervello; i prompt di scrittura restano ispezionabili
+window.mock66 = (da=0) => mockCervello({ modello:'fixture-v1', budget: m => { if (!m[0].content.includes('revisore')) (window.__p66 = window.__p66 || []).push(m[1].content); } });
 """
 
 with sync_playwright() as p:
@@ -81,12 +81,16 @@ with sync_playwright() as p:
     ripresa = page.evaluate("""async ([acc,id]) => {
       await CodaQuiz.riprendi(acc,id); const chiama=mock66(5); let x=await CodaQuizRunner.avanza(acc,'runner-libro',{chiama});
       let guardia=0; while(x.esito==='checkpoint'){ x=await CodaQuizRunner.avanza(acc,'runner-libro',{chiama}); if(++guardia>5) throw new Error('libro non termina'); }
-      const z=x.lavoro; return {esito:x.esito,pronte:z.risultati.length,checkpoint:z.checkpoint.length,ids:new Set(z.risultati.map(v=>v.id)).size,fonti:z.input.fonti.length};
+      const z=x.lavoro; return {esito:x.esito,pronte:z.risultati.length,checkpoint:z.checkpoint.length,ids:new Set(z.risultati.map(v=>v.id)).size,fonti:z.input.fonti.length,
+        origine:(window.__p66||[]).some(t=>t.includes('[[Volume B.pdf, p. 4]]'))};
     }""", [account, fase2['id']])
+    ok(ripresa.pop('origine'), 'libro virtuale: il cervello cita file e pagina originali ([[Volume B.pdf, p. 4]])')
     ok(ripresa == {'esito':'completato','pronte':10,'checkpoint':2,'ids':10,'fonti':2},
        'libro virtuale: pausa, reload e ripresa riusano coda e checkpoint senza duplicati')
 
     # Provider reale stretto: se il modello non puo' sostenere 5 domande insieme, il runner deve
+    # B3: il budget della fixture sale a 7.000 caratteri perche' il cervello invia ~3.000 caratteri di regole in piu';
+    # 3 chiamate per lotto (scrittura, revisore cieco, revisore delle correzioni), tutte con maxOut 900.
     # ridurre il micro-batch invece di inviare comunque il prompt e restituire "testo troppo lungo".
     page.evaluate('CodaQuiz.svuotaTutto()')
     adattivo = page.evaluate(r"""async acc => {
@@ -94,15 +98,13 @@ with sync_playwright() as p:
       let progressivo=0, piani=[], chiamate=[];
       try {
         IA.pianificaBudgetCaratteri=async (_ruolo,out) => {
-          piani.push(out); return out>900 ? null : {caratteri:3500,prov:'groq',modello:'openai/gpt-oss-120b',guardia:false};
+          piani.push(out); return out>900 ? null : {caratteri:7000,prov:'groq',modello:'openai/gpt-oss-120b',guardia:false};
         };
         IA.chiedi=async (m,_ruolo,o) => {
           chiamate.push(o.maxOut);
           if(o.maxOut>900) throw new Error('Il testo è troppo lungo per i modelli disponibili: accorcialo, oppure aggiungi la chiave Gemini.');
-          if(m.reduce((s,x)=>s+x.content.length,0)>3500) throw new Error('Il testo è troppo lungo per i modelli disponibili: accorcialo, oppure aggiungi la chiave Gemini.');
-          const n=Number(/esattamente (\d+)/.exec(m[1].content)[1]);
-          const pagina=Number((/--- PAGINA (\d+) ---/.exec(m[1].content)||[])[1]||1);
-          return {prov:'groq',modello:'openai/gpt-oss-120b',j:{formato:'quiz-v4',quiz:Array.from({length:n},()=>domanda66(++progressivo,pagina))}};
+          if(m.reduce((s,x)=>s+x.content.length,0)>7000) throw new Error('Il testo è troppo lungo per i modelli disponibili: accorcialo, oppure aggiungi la chiave Gemini.');
+          return mockCervello({ modello:'openai/gpt-oss-120b' })(m,o);
         };
         CodaQuizQualita.validaDomande=qs => qs.map(q => ({id:q.id,domanda:q,stato:'pronta',tentativi:0,motivi:[],pagine:[1]}));
         const pagineA=Array.from({length:38},(_,i)=>({n:i+1,testo:'membrana cellulare volume A capitolo '+(i+1)+' '+%s.slice(0,90)}));
@@ -117,7 +119,7 @@ with sync_playwright() as p:
       } finally { IA.pianificaBudgetCaratteri=vecchioPiano; IA.chiedi=vecchiaChiamata; CodaQuizQualita.validaDomande=vecchiaValida; }
     }""" % (__import__('json').dumps(FONTE), __import__('json').dumps(FONTE)), account)
     ok(adattivo['esito'] == 'completato' and adattivo['pronte'] == 5 and adattivo['checkpoint'] == 5
-       and adattivo['chiamate'] == [900] * 5 and 3250 in adattivo['piani'],
+       and adattivo['chiamate'] == [900] * 15 and 3250 in adattivo['piani'],
        'provider stretto: il runner riduce 5 domande a micro-batch da 1 senza falso testo troppo lungo (%s)' % adattivo)
     browser.close()
 

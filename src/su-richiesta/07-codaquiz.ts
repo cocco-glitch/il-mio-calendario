@@ -229,6 +229,27 @@ const CodaQuiz = (() => {
         rapportoQualita: rapporto, checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null, ultimoErrore: null };
     });
   }
+  /** 04/12 motore unico B3: lotto del cervello. Le sospese vanno «da rivedere» ma non occupano posti (quiz 20/20);
+   *  dopo 3 lotti di fila senza pronte si chiude (fonte insufficiente). In «verifica studio» le pronte restano da verificare. */
+  function salvaCervello(account: string, id: string, cp: CheckpointLavoroQuiz, pronte: DomAI[], sospese: { domanda: DomAI; motivo: string }[], totale: number, ora = Date.now()): Promise<LavoroQuiz> {
+    return aggiorna(account, id, l => {
+      if (l.stato !== 'in_esecuzione') return { ...l };
+      const cps = l.checkpoint || [];
+      if (cps.some(x => x.id === cp.id)) return { ...cambia(l, 'in_coda', ora) };
+      const risultati = (l.risultati || []).slice(), revisioni = (l.revisioni || []).slice();
+      const rev = (d: DomAI, stato: 'da_rivedere', motivi: string[]): RevisioneDomandaQuiz => ({ id: String(d.id), domanda: d, stato, tentativi: 3, motivi, pagine: [] });
+      for (const e of CodaQuizQualita.perStudio(pronte.map(d => ({ id: String(d.id), domanda: d, stato: 'pronta' as const, tentativi: 0, motivi: [], pagine: [] })), !!l.specifica.studioVerifica)) {
+        if (e.stato === 'pronta') { if (!risultati.some(q => String(q.id || '') === e.id)) risultati.push(e.domanda); }
+        else revisioni.push(rev({ ...e.domanda, daVerificare: true }, 'da_rivedere', e.motivi));
+      }
+      for (const x of sospese) revisioni.push(rev(x.domanda, 'da_rivedere', [x.motivo]));
+      const valide = risultati.length + revisioni.filter(r => r.domanda.daVerificare).length;
+      const ultimi = [...cps, cp].slice(-3), fermo = ultimi.length === 3 && ultimi.every(x => !x.ottenute);   // 3 lotti di fila senza pronte: la fonte non basta
+      const fine = valide >= Math.max(1, totale) || fermo;
+      return { ...cambia(l, fine ? 'completato' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni,
+        rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora), checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null, ultimoErrore: null };
+    });
+  }
   const salvaBatchQualita = (account: string, id: string, cp: CheckpointLavoroQuiz, esiti: EsitoValidazioneDomandaQuiz[], totale: number, ora = Date.now()) => salvaQualita(account, id, cp, esiti, totale, false, ora);
   const salvaCorrezioni = (account: string, id: string, cp: CheckpointLavoroQuiz, esiti: EsitoValidazioneDomandaQuiz[], totale: number, ora = Date.now()) => salvaQualita(account, id, cp, esiti, totale, true, ora);
   /** 04/12 motore unico B2: passo di un lavoro «Crea quiz» (le domande vivono nel quiz, la coda tiene stato, lease e ripresa). */
@@ -248,6 +269,7 @@ const CodaQuiz = (() => {
   /** Riapre soltanto la correzione dopo un fix della pipeline: conserva domanda e cronologia, senza nuova generazione. */
   function riprovaCorrezione(account: string, id: string, domandaId: string, ora = Date.now()): Promise<LavoroQuiz> {
     return aggiorna(account, id, l => {
+      if ((l.revisioni || []).some(r => r.id === domandaId && r.domanda.motore === 'cervello')) throw new Error('domanda del motore unico: usa «Rigenera»');
       const revisioni = (l.revisioni || []).map(r => r.id === domandaId && r.stato === 'da_rivedere'
         ? { ...r, stato: 'da_correggere' as const, tentativi: 0, motivi: r.motivi.filter(m => !/^Correzione:/.test(m)) } : r);
       if (!revisioni.some(r => r.id === domandaId && r.stato === 'da_correggere')) throw new Error('domanda da rivedere non trovata');
@@ -261,6 +283,7 @@ const CodaQuiz = (() => {
       if (!l.input) throw new Error('testo delle pagine non disponibile nella coda');
       const risultati = (l.risultati || []).slice(), revisioni: RevisioneDomandaQuiz[] = [], gia = risultati.slice();
       for (const r of l.revisioni || []) {
+        if (r.domanda.motore === 'cervello') { revisioni.push(r); continue; }   // B3: già giudicata dal revisore cieco
         const e = CodaQuizQualita.perStudio(CodaQuizQualita.validaDomande([r.domanda], l.input.pagine, gia, r.tentativi,!l.specifica.studioVerifica),!!l.specifica.studioVerifica)[0];
         if (e.stato === 'pronta') { if (!risultati.some(q => String(q.id || '') === e.id)) risultati.push(e.domanda); gia.push(e.domanda); }
         else revisioni.push({ id: e.id, domanda: e.domanda, stato: e.stato, tentativi: e.tentativi,
@@ -356,6 +379,6 @@ const CodaQuiz = (() => {
     riattiva();
   }
 
-  return { NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaBatchQualita, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
+  return { NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaBatchQualita, salvaCervello, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
     acquisisciLease, rinnovaLease, rilasciaLease, prossimo, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();

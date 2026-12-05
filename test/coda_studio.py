@@ -1,5 +1,5 @@
 # Selezione atomica dei soli lavori del percorso lettura: non consuma altri lavori dell'account.
-import os,http.server,threading,functools,json
+import os,http.server,threading,functools,json,re
 from playwright.sync_api import sync_playwright
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
@@ -38,10 +38,11 @@ with sync_playwright() as p:
 
     # J11: la prima POST resta in volo. Chromium perde la rete prima di ricevere una risposta.
     invii = []
-    domanda = {'tipo':'mcq', 'livello':1, 'domanda':'Quale valore completa il calcolo dopo il ripristino?',
-               'opzioni':['42','40','2','44'], 'spiegazione':'La somma di quaranta e due ha risultato 42. [[Fonte, p. 1]]',
-               'spiegazioneDistrattori':['Quaranta è il primo addendo.','Due è il secondo addendo.','Quarantaquattro non è la somma indicata.'],
-               'distractorTypes':['confusione_termine','plausibile_generico','misconception'], 'erroreTipico':'Scambiare somma con addendo', 'fonte':'Pagina 1'}
+    domanda = {'lv':'Problema', 'q':'Quale valore completa il calcolo dopo il ripristino della rete?',
+               'o':['Quarantadue','Quaranta e basta','Soltanto due unità','Quarantaquattro','Ventuno per due'],
+               'e':['Cosa chiede: la somma','Il concetto: addendi e risultato','Passaggio 1: quaranta più due','In sintesi: fa quarantadue'],
+               'ew':['È solo il primo addendo.','È solo il secondo addendo.','Non è la somma indicata.','Non è il calcolo richiesto.'],
+               'r':'j11-rete, p. 1', 'cit':[{'t':'La somma di quaranta e due ha risultato 42: quaranta e due sono i due addendi.','f':'j11-rete, p. 1'}]}
     intestazioni = {'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS',
                     'access-control-allow-headers':'authorization,content-type'}
 
@@ -51,10 +52,16 @@ with sync_playwright() as p:
         elif route.request.url.endswith('/models'):
             route.fulfill(headers=intestazioni, json={'data':[{'id':'openai/gpt-oss-120b'},{'id':'openai/gpt-oss-20b'}]})
         else:
-            invii.append(route)
-            if len(invii) > 1:
-                risposta = json.dumps({'formato':'quiz-v4','quiz':[domanda]})
-                route.fulfill(headers=intestazioni, json={'choices':[{'message': {'content':risposta},'finish_reason':'stop'}]})
+            # 04/12 B3: il cervello invia scrittura, revisore cieco e revisore delle correzioni; «invii» conta solo le scritture
+            corpo = json.loads(route.request.post_data or '{}'); sis = corpo['messages'][0]['content']; us = corpo['messages'][1]['content']
+            if 'revisore delle correzioni' in sis: out = {'correzioni':[{'i':0,'problema':''}]}
+            elif 'revisore' in sis:
+                out = {'esiti':[{'i':0,'risposta':re.search(r'\n\s+([A-E])\) Quarantadue', us).group(1),'ambigua':False,'errori_contenuto':'','errori_italiano':'','applicazione_verificata':True}]}
+            else:
+                invii.append(route)
+                if len(invii) == 1: return   # la prima scrittura resta in volo
+                out = {'domande':[domanda]}
+            route.fulfill(headers=intestazioni, json={'choices':[{'message': {'content':json.dumps(out)},'finish_reason':'stop'}]})
 
     pg.context.route('https://api.groq.com/**', provider)
     lavoro = pg.evaluate("""async () => {

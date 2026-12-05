@@ -1,6 +1,7 @@
 # Test v0.64.2–0.64.4: coda persistente, runner sequenziale, qualità e innesto.
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
+from mock_cervello import MOCK_CERVELLO   # 04/12 B3: la coda genera con il cervello (5 opzioni, revisore cieco)
 
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.ThreadingHTTPServer.request_queue_size = 128
@@ -24,6 +25,7 @@ def carica(pg):
 
 with sync_playwright() as p:
     ctx = p.chromium.launch().new_context(viewport={'width': 375, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome')
+    ctx.add_init_script(MOCK_CERVELLO)
     a = ctx.new_page(); a.on('pageerror', lambda e: err.append('pageerror A: ' + str(e))); carica(a)
     a.evaluate('CodaQuiz.svuotaTutto()')
     a.evaluate('CodaQuizUI.apri()')
@@ -115,14 +117,14 @@ with sync_playwright() as p:
     creato = a.evaluate("""async acc => {
       const testo = 'La membrana cellulare contiene un doppio strato di fosfolipidi.\\n\\nLa mitosi comprende profase, metafase, anafase e telofase.';
       const l = await CodaQuizRunner.creaDaTesto(acc, testo, { quantita: 7, materia: 'Biologia', argomento: 'cellula', step: '3.3', maxPerBatch: 4 });
-      window.__chiamaP0B = async (m, o) => { const n = Number(/esattamente (\\d+)/.exec(m[1].content)[1]); return { prov: 'mock-sequenziale', modello: 'mock-1', j: { formato:'quiz-v4', quiz: Array.from({length:n}, (_,i) => ({ tipo:'mcq', livello:2, domanda:'Quale ruolo hanno membrana e fosfolipidi nel concettoA'+i+'?', opzioni:['Formano il doppio strato','Producono DNA','Creano cellulosa','Avviano la mitosi'], spiegazione:'Membrana e fosfolipidi formano il doppio strato cellulare. [[Fonte, p. 1]]', spiegazioneDistrattori:['Il DNA non descrive la struttura lipidica della membrana.','La cellulosa appartiene alla parete e non al doppio strato.','La mitosi è divisione cellulare e non struttura di membrana.'], distractorTypes:['confusione_termine','misconception','plausibile_generico'], erroreTipico:'Confondere membrana e altri componenti cellulari', fonte:'Pagina 1' })) } }; };
+      window.__chiamaP0B = mockCervello({ modello: 'mock-1' });
       const r = await CodaQuizRunner.avanza(acc, 'runner-a', { chiama: window.__chiamaP0B });
       return [l.id, r.esito, r.lavoro.risultati.length, r.lavoro.checkpoint.length];
     }""", ACC_B)
     ok(creato[1:] == ['checkpoint', 4, 1], 'primo micro-batch salvato subito (%s)' % creato)
     a.reload(); a.wait_for_selector('.tabbar'); a.evaluate('caricaStrumentiQuiz()')
     ripresa = a.evaluate("""async acc => {
-      const chiama = async (m, o) => { const n = Number(/esattamente (\\d+)/.exec(m[1].content)[1]); return { prov:'mock-sequenziale', modello:'mock-2', j:{ formato:'quiz-v4', quiz:Array.from({length:n}, (_,i) => ({ tipo:'mcq', livello:3, domanda:'Come interagiscono membrana e fosfolipidi nel concettoB'+i+'?', opzioni:['Formano il doppio strato','Producono glicogeno','Creano il nucleo','Consumano cromosomi'], spiegazione:'La membrana cellulare contiene un doppio strato di fosfolipidi. [[Fonte, p. 1]]', spiegazioneDistrattori:['Il glicogeno è una riserva e non struttura la membrana.','Il nucleo è un organulo distinto dal doppio strato lipidico.','I cromosomi partecipano alla mitosi, non formano la membrana.'], distractorTypes:['confusione_termine','misconception','plausibile_generico'], erroreTipico:'Confondere strutture e processi cellulari', fonte:'Pagina 1' })) } }; };
+      const chiama = mockCervello({ modello: 'mock-2' });
       const r = await CodaQuizRunner.avanza(acc, 'runner-a', { chiama });
       return [r.esito, r.lavoro.risultati.length, new Set(r.lavoro.risultati.map(q => q.id)).size, r.lavoro.checkpoint.length, r.lavoro.stato];
     }""", ACC_B)
@@ -133,8 +135,7 @@ with sync_playwright() as p:
       const testo = 'La membrana cellulare contiene un doppio strato di fosfolipidi.\\n\\nLa mitosi comprende profase, metafase, anafase e telofase.';
       await CodaQuizRunner.creaDaTesto(acc, testo, { quantita: 5, materia: 'Biologia', argomento: 'membrana debole', step: '3.4', maxPerBatch: 5 });
       const chieste = []; let c = 0;
-      const chiama = async (m, o) => { const n = Number(/esattamente (\\d+)/.exec(m[1].content)[1]); chieste.push(n); c++;
-        return { prov:'mock-debole', modello:'mock-3', j:{ formato:'quiz-v4', quiz:Array.from({length:Math.max(1, n - 1)}, (_,i) => ({ tipo:'mcq', livello:3, domanda:'Che funzione svolge il doppio strato di fosfolipidi nel caso'+c+'x'+i+'?', opzioni:['Separa interno ed esterno','Produce glicogeno','Crea il nucleo','Consuma cromosomi'], spiegazione:'La membrana cellulare contiene un doppio strato di fosfolipidi. [[Fonte, p. 1]]', spiegazioneDistrattori:['Il glicogeno è una riserva e non struttura la membrana.','Il nucleo è un organulo distinto dal doppio strato lipidico.','I cromosomi partecipano alla mitosi, non formano la membrana.'], distractorTypes:['confusione_termine','misconception','plausibile_generico'], erroreTipico:'Confondere strutture e processi cellulari', fonte:'Pagina 1' })) } }; };
+      const chiama = mockCervello({ modello: 'mock-3', meno: 1, genera: n => { chieste.push(n); c++; } });
       let r; for (let k = 0; k < 4; k++) { r = await CodaQuizRunner.avanza(acc, 'runner-a', { chiama }); if (r.esito === 'completato' || r.esito === 'vuoto') break; }
       return [r.esito, r.lavoro && r.lavoro.risultati.length, r.lavoro && new Set(r.lavoro.risultati.map(q => q.id)).size, chieste];
     }""", ACC_B)
@@ -147,16 +148,11 @@ with sync_playwright() as p:
       await CodaQuizRunner.creaDaPaginePdf(acc, 'pagina-lunga.pdf', 'sha256:pagina-lunga', [{ n:1, testo }],
         { quantita:5, materia:'Biologia', argomento:'membrana', maxPerBatch:5, maxCaratteriFonte:12000 });
       let caratteri = 0, limite = 0;
-      const chiama = async m => {
-        caratteri = m[0].content.length + m[1].content.length;
+      // B3: ogni chiamata del cervello (scrittura, revisore cieco, revisore delle correzioni) deve stare nel budget Groq
+      const chiama = mockCervello({ modello: 'contesto-ristretto', meno: 4, budget: m => {
+        const c = m[0].content.length + m[1].content.length; caratteri = Math.max(caratteri, c);
         limite = Math.floor(IA._r.budget('groq', 'contesto-ristretto', 3250) * 3.5);
-        if (caratteri > limite) throw new Error('Il testo è troppo lungo per i modelli disponibili: accorcialo, oppure aggiungi la chiave Gemini.');
-        return { prov:'groq-mock', modello:'contesto-ristretto', j:{ formato:'quiz-v4', quiz:[{ tipo:'mcq', livello:2,
-          domanda:'Quale funzione svolge la membrana nel trasporto dei soluti?', opzioni:['Regola il trasporto selettivo','Duplica il DNA','Produce cellulosa','Forma i cromosomi'],
-          spiegazione:'La membrana regola il trasporto selettivo di soluti e acqua. [[Fonte, p. 1]]',
-          spiegazioneDistrattori:['La duplicazione del DNA non descrive il trasporto di membrana.','La cellulosa appartiene alla parete e non regola i soluti.','I cromosomi custodiscono informazione e non trasportano soluti.'],
-          distractorTypes:['confusione_termine','misconception','plausibile_generico'], erroreTipico:'Confondere membrana e materiale genetico', fonte:'Pagina 1' }] } };
-      };
+        if (c > limite) throw new Error('Il testo è troppo lungo per i modelli disponibili: accorcialo, oppure aggiungi la chiave Gemini.'); } });
       const r = await CodaQuizRunner.avanza(acc, 'runner-pagina-lunga', { chiama });
       const esito = [r.esito, caratteri, limite, r.lavoro.risultati.length, r.errore || ''];
       await CodaQuiz.annulla(acc, r.lavoro.id); await CodaQuiz.elimina(acc, r.lavoro.id);
@@ -170,11 +166,16 @@ with sync_playwright() as p:
       const fonte = ('Il trasporto di membrana dipende da gradienti e proteine selettive. ').repeat(500);
       await CodaQuizRunner.creaDaPaginePdf(acc, 'correzioni-lunghe.pdf', 'sha256:correzioni-lunghe', [{ n:1, testo:fonte }],
         { quantita:5, materia:'Biologia', argomento:'trasporto', maxPerBatch:5, maxCaratteriFonte:12000 });
-      const genera = async () => ({ prov:'groq-mock', modello:'genera', j:{ formato:'quiz-v4', quiz:Array.from({length:5}, (_,i) => ({
+      // B3: le correzioni chirurgiche restano per i lavori storici quiz-v4 già in coda: il lotto bocciato si ricrea come lo salvava il runner
+      const lx0 = (await CodaQuiz.lista(acc)).find(x => x.sorgente.id === 'correzioni-lunghe.pdf');
+      await CodaQuiz.acquisisciLease(acc, 'storico', Date.now(), 120000); const lx = await CodaQuiz.prossimo(acc, 'storico', Date.now(), [lx0.id]);
+      const qs = CodaQuizRunner.domandeDa({ formato:'quiz-v4', quiz:Array.from({length:5}, (_,i) => ({
         tipo:'mcq', livello:2, domanda:'Come funziona il trasporto di membrana nel caso '+i+'? '+('Dettaglio contestuale. '.repeat(45)),
         opzioni:['Attraverso gradienti e proteine','Duplicando il DNA','Sintetizzando cellulosa','Formando cromosomi'],
-        spiegazione:'Breve', erroreTipico:'Confusione', fonte:'Pagina 1' })) } });
-      const primo = await CodaQuizRunner.avanza(acc, 'runner-correzioni-lunghe', { chiama:genera });
+        spiegazione:'Breve', erroreTipico:'Confusione', fonte:'Pagina 1' })) }, lx, 5), pag = CodaQuizRunner.selezionaPagine(lx, 0, 5);
+      const primo = { lavoro: await CodaQuiz.salvaBatchQualita(acc, lx.id, { id:'mb-storico', da:1, richieste:5, ottenute:5, provider:'groq-mock', modello:'genera', salvatoIl:Date.now() },
+        CodaQuizQualita.validaDomande(qs, pag, [], 0), 5, Date.now()) };
+      await CodaQuiz.rilasciaLease(acc, 'storico');
       let caratteri=0, limite=0, maxOut=0;
       const correggi = async (m,o) => {
         maxOut=o.maxOut; caratteri=m.reduce((n,x)=>n+x.content.length,0);
@@ -195,7 +196,7 @@ with sync_playwright() as p:
     retry_b = a.evaluate("""async acc => {
       await CodaQuizRunner.creaDaTesto(acc, 'Testo diverso e sufficiente per una domanda.', { quantita:1, argomento:'retry' }, 'retry-429');
       const ko = await CodaQuizRunner.avanza(acc, 'runner-b', { ora:() => 100000, chiama:async () => { throw new Error('429: tutti i modelli in pausa per quota'); } });
-      const ok = await CodaQuizRunner.avanza(acc, 'runner-b', { ora:() => 165000, chiama:async () => ({ prov:'riserva', modello:'mock-ok', j:{ formato:'quiz-v4', quiz:[{ tipo:'mcq', livello:1, domanda:'Quale testo diverso è sufficiente per il retry?', opzioni:['Il testo diverso','Una risposta estranea','Un concetto assente','Una fonte inesistente'], spiegazione:'Il testo diverso è sufficiente per creare la domanda. [[Fonte, p. 1]]', spiegazioneDistrattori:['La risposta è estranea al testo fornito e non è sostenuta.','Il concetto non compare nel testo e quindi non è verificabile.','La fonte inesistente non offre alcun riscontro testuale.'], distractorTypes:['plausibile_generico','confusione_termine','misconception'], erroreTipico:'Ignorare il testo fornito come fonte', fonte:'Pagina 1' }] } }) });
+      const ok = await CodaQuizRunner.avanza(acc, 'runner-b', { ora:() => 165000, chiama: mockCervello({ modello: 'mock-ok' }) });
       return [ko.esito, ko.prossimoTentativoIl, ko.lavoro.stato, ok.esito, ok.lavoro.tentativi, ok.lavoro.risultati.length];
     }""", ACC_B)
     ok(retry_b == ['rimandato', 165000, 'in_coda', 'completato', 1, 1], '429 conserva coda e prossimo retry, poi riparte (%s)' % retry_b)
@@ -203,8 +204,12 @@ with sync_playwright() as p:
     # P0-C: solo la bocciata viene corretta; tre risposte senza patch la marcano da_rivedere senza bloccare il lavoro.
     qualita = a.evaluate("""async acc => {
       await CodaQuizRunner.creaDaTesto(acc, 'La membrana contiene fosfolipidi e proteine di trasporto selettivo.', { quantita:1, materia:'Biologia', step:'3.3', microstep:'3.3.1' }, 'p0c-qualita');
-      const genera = async () => ({ prov:'mock', modello:'genera', j:{ formato:'quiz-v4', quiz:[{ tipo:'mcq', livello:2, domanda:'Quale struttura contiene i fosfolipidi?', opzioni:['La membrana','Il DNA','Il glicogeno','Il cromosoma'], spiegazione:'Breve', erroreTipico:'Confusione', fonte:'Pagina 1' }] } });
-      let r = await CodaQuizRunner.avanza(acc, 'runner-c', { chiama:genera });
+      // B3: lavoro storico quiz-v4 con una domanda bocciata (come la salvava il runner prima del motore unico)
+      const lx0 = (await CodaQuiz.lista(acc)).find(x => x.sorgente.id === 'p0c-qualita');
+      await CodaQuiz.acquisisciLease(acc, 'storico', Date.now(), 120000); const lx = await CodaQuiz.prossimo(acc, 'storico', Date.now(), [lx0.id]);
+      let r = { lavoro: await CodaQuiz.salvaBatchQualita(acc, lx.id, { id:'mb-storico', da:1, richieste:1, ottenute:1, provider:'mock', modello:'genera', salvatoIl:Date.now() },
+        CodaQuizQualita.validaDomande(CodaQuizRunner.domandeDa({ formato:'quiz-v4', quiz:[{ tipo:'mcq', livello:2, domanda:'Quale struttura contiene i fosfolipidi?', opzioni:['La membrana','Il DNA','Il glicogeno','Il cromosoma'], spiegazione:'Breve', erroreTipico:'Confusione', fonte:'Pagina 1' }] }, lx, 1), CodaQuizRunner.selezionaPagine(lx, 0, 1), [], 0), 1, Date.now()) };
+      await CodaQuiz.rilasciaLease(acc, 'storico');
       const iniziale = [r.lavoro.risultati.length, r.lavoro.revisioni.length, r.lavoro.revisioni[0].stato];
       const vuota = async () => ({ prov:'mock', modello:'patch', j:[] });
       r = await CodaQuizRunner.avanza(acc, 'runner-c', { chiama:vuota });
@@ -213,6 +218,26 @@ with sync_playwright() as p:
       return [iniziale, r.esito, r.lavoro.stato, r.lavoro.revisioni[0].tentativi, r.lavoro.revisioni[0].stato, r.lavoro.rapportoQualita.pronte];
     }""", ACC_B)
     ok(qualita == [[0, 1, 'da_correggere'], 'completato', 'completato', 3, 'da_rivedere', 0], 'P0-C: tre correzioni chirurgiche, poi da_rivedere senza blocco (%s)' % qualita)
+
+    # 04/12 B3: nel cervello la domanda bocciata dal revisore cieco va «da rivedere» ma non occupa un posto: il lotto dopo la rimpiazza.
+    sospese = a.evaluate("""async acc => {
+      await CodaQuizRunner.creaDaTesto(acc, 'La membrana cellulare contiene un doppio strato di fosfolipidi e proteine di trasporto selettivo.', { quantita:2, materia:'Biologia', maxPerBatch:2 }, 'cervello-sospese');
+      const chieste = [];
+      let r = await CodaQuizRunner.avanza(acc, 'runner-s', { chiama: mockCervello({ sbaglia: i => i === 0, genera: n => chieste.push(n) }) });
+      const primo = [r.esito, r.lavoro.risultati.length, r.lavoro.revisioni.length];
+      r = await CodaQuizRunner.avanza(acc, 'runner-s', { chiama: mockCervello({ genera: n => chieste.push(n) }) });
+      return [primo, r.esito, r.lavoro.risultati.length, r.lavoro.revisioni[0].stato, chieste, r.lavoro.risultati[0].opzioni.length, r.lavoro.risultati[0].passi.length];
+    }""", ACC_B)
+    ok(sospese == [['checkpoint', 1, 1], 'completato', 2, 'da_rivedere', [2, 1], 5, 4], 'B3: sospesa da rivedere senza occupare posti; 5 opzioni e passo-passo (%s)' % sospese)
+
+    innesto5 = a.evaluate("""async () => {
+      const fatto = (await CodaQuiz.lista('b@example.test')).find(x => x.sorgente.id === 'cervello-sospese');
+      const l = CodaQuiz.nuovo(CodaQuiz.accountAttuale(), {tipo:'testo',id:'innesto-cervello',versione:'v1'}, {quantita:2,materia:'Biologia',step:'3.3',microstep:'3.3.2',argomento:'Membrane'}, 1);
+      l.stato = 'completato'; l.risultati = fatto.risultati; l.revisioni = [];
+      const x = CodaQuizQualita.innesta(l), d = Stato.prendi('bq-' + x.banche[0]).domande;
+      return [d.length, d[0].o.length, d[0].o[0].startsWith('Giusta'), Array.isArray(d[0].e) ? d[0].e.length : 0, (d[0].ew || []).length, (d[0].cit || []).length, CodaQuizQualita.domandeProva(l).length];
+    }""")
+    ok(innesto5 == [2, 5, True, 4, 4, 1, 2], 'B3: innesto nella banca bq- con 5 opzioni (corretta prima), passo-passo, ew e citazione (%s)' % innesto5)
 
     riaperta = a.evaluate("""async acc => {
       const l=(await CodaQuiz.lista(acc)).find(x=>x.sorgente.id==='p0c-qualita'), id=l.revisioni[0].id;
@@ -255,11 +280,7 @@ with sync_playwright() as p:
       const acc = CodaQuiz.accountAttuale();
       const l = await CodaQuizRunner.creaDaTesto(acc, 'La membrana cellulare contiene un doppio strato di fosfolipidi e proteine di trasporto selettivo.',
         { quantita:1, materia:'Biologia', argomento:'Membrane', maxPerBatch:1 }, 'prova-immediata');
-      const chiama = async () => ({ prov:'mock', modello:'prova', j:{ formato:'quiz-v4', quiz:[{ tipo:'mcq', livello:2,
-        domanda:'Quale componente forma il doppio strato della membrana cellulare?', opzioni:['I fosfolipidi','Il glicogeno','Il DNA','La cellulosa'],
-        spiegazione:'I fosfolipidi formano il doppio strato della membrana cellulare. [[Fonte, p. 1]]',
-        spiegazioneDistrattori:['Il glicogeno è una riserva e non forma la membrana.','Il DNA conserva informazione e non forma il doppio strato.','La cellulosa appartiene alla parete e non alla membrana.'],
-        distractorTypes:['confusione_termine','plausibile_generico','misconception'], erroreTipico:'Confondere membrana e parete', fonte:'Pagina 1' }] } });
+      const chiama = mockCervello({ modello: 'prova' });
       const r = await CodaQuizRunner.avanza(acc, 'runner-prova', { chiama });
       return [r.esito, r.lavoro.risultati.length, l.id];
     }""")

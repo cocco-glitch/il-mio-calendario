@@ -1,6 +1,7 @@
 # Fonte vera, revisione esplicita, diagnostica non valutativa e generazione del solo deficit nella coda reale.
 import os,http.server,threading,functools,tempfile
 from playwright.sync_api import sync_playwright
+from mock_cervello import MOCK_CERVELLO   # 04/12 B3: la coda genera con il cervello (5 opzioni, revisore cieco)
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=os.environ.get('IMC_TEST_DIST',os.path.join(QUI,'..','dist'))))
@@ -74,20 +75,19 @@ with sync_playwright() as p:
     ok(pg.get_by_role('button',name='Inizia la verifica con domande controllate',exact=True).is_enabled(),'revisione valida riusa la domanda esistente nella stessa banca')
     ok(pg.evaluate("!!Stato.prendi('mq-q-studio').campi.verificaStudio && Stato.prendi('mq-q-studio').campi.sourceRef.versione===Stato.tutti('libro')[0].pdf[0].versione"),'prova e citazione conservano la versione reale della fonte')
     pg.get_by_label('Domande per concetto',exact=True).fill('3')
+    pg.evaluate(MOCK_CERVELLO)
     pg.evaluate("""async()=>{await caricaStrumentiQuiz();window.chiamateStudio=[];
       IA.pianificaBudgetCaratteri=async()=>({caratteri:16000});
-      IA.chiedi=async(ms)=>{chiamateStudio.push(ms);return {prov:'simulato',modello:'locale',j:{formato:'quiz-v4',quiz:[
-        {tipo:'mcq',livello:2,domanda:'Nella somma con risultato 42 quale addendo completa il numero 40?',opzioni:['2','4','40','42'],spiegazione:'Il risultato della somma è 42: sottraendo 40 resta 2. [[Fonte, p. 1]]',
-         spiegazioneDistrattori:['Quattro porterebbe il risultato della somma a 44.', 'Quaranta è già il numero noto, non quello mancante.', 'Quarantadue è il risultato totale della somma.'],distractorTypes:['confusione_termine','plausibile_generico','misconception'],erroreTipico:'Confondere addendo e somma',fonte:'Pagina 1'},
-        {tipo:'mcq',livello:2,domanda:'Per questa somma con risultato 42 quale valore manca accanto al numero 2?',opzioni:['40','42','4','2'],spiegazione:'Il risultato della somma è 42: sottraendo 2 resta 40. [[Fonte, p. 1]]',
-         spiegazioneDistrattori:['Quarantadue è il totale, non il valore mancante.', 'Quattro insieme a due produrrebbe soltanto sei.', 'Due è già noto e non completa il risultato 42.'],distractorTypes:['confusione_termine','plausibile_generico','misconception'],erroreTipico:'Confondere somma e addendo',fonte:'Pagina 1'}]}};};
+      // 04/12 B3: la coda genera con il cervello; «chiamateStudio» registra le sole richieste di scrittura
+      const cervello=mockCervello({prov:'simulato',modello:'locale'});
+      IA.chiedi=async(ms,fase,o)=>{if(!ms[0].content.includes('revisore'))chiamateStudio.push(ms);return cervello(ms,o);};
       await CodaQuiz.aggiungi(CodaQuiz.accountAttuale(),{tipo:'testo',id:'lavoro-da-non-eseguire',versione:'1'},{quantita:1},Date.now()-1000);
     }""")
     pg.get_by_role('button',name='Genera solo il deficit',exact=True).click()
     try:pg.wait_for_function("chiamateStudio.length===1 && document.body.innerText.includes('Candidati conservati.')")
     except Exception:
         print('DIAGNOSI',pg.evaluate("async()=>({chiamate:chiamateStudio.length,testo:document.body.innerText.slice(-1800),lavori:(await CodaQuiz.lista(CodaQuiz.accountAttuale())).map(l=>({stato:l.stato,spec:l.specifica,revisioni:l.revisioni?.map(r=>({stato:r.stato,motivi:r.motivi}))}))})"));raise
-    ok(pg.evaluate("chiamateStudio[0].some(m=>m.content.includes('Crea esattamente 2 domande'))"),'una sola richiesta al router, per le due domande mancanti invece di rigenerare la banca')
+    ok(pg.evaluate("chiamateStudio[0].some(m=>m.content.includes('Scrivi 2 domande a risposta multipla'))"),'una sola richiesta al router, per le due domande mancanti invece di rigenerare la banca')
     ok(pg.evaluate("Stato.tutti('modq').length===1 && !Stato.tutti('memoria').some(r=>r.id.startsWith('mem-con-'))"),'candidati generati non entrano automaticamente nella banca né nella padronanza')
     r=pg.evaluate("async()=>{const ls=await CodaQuiz.lista(CodaQuiz.accountAttuale()),s=ls.find(l=>l.specifica.studioVerifica);return {stretto:s.risultati.length===0 && s.revisioni.length===2,altro:ls.find(l=>l.sorgente.id==='lavoro-da-non-eseguire').stato};}")
     ok(r['stretto'] and r['altro']=='in_coda','formato valido resta in revisione scientifica; altro lavoro della coda intatto')

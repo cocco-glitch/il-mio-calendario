@@ -132,6 +132,8 @@ const CodaQuizRunner = (() => {
       : creaPianoDaPaginePdf(account, documenti[0].id, documenti[0].versione, documenti[0].pagine, o, piano);
   }
 
+  /** B3: le regole del cervello (5 opzioni, passo-passo, citazioni) pesano ~3.000 caratteri più del prompt quiz-v4. */
+  const REGOLE_CERVELLO = 3000;
   const maxOutPer = (n: number) => Math.min(4096, Math.max(900, n * 650));
   function limiteDaMessaggi(l: LavoroQuiz, messaggi: Array<{ content: string }>, budgetCaratteri?: number): number {
     const configurato = intero(l.specifica.maxCaratteriFonte, 2000, 24000, 12000);
@@ -178,7 +180,8 @@ const CodaQuizRunner = (() => {
     return ritagliaPagine(ruotate.map(r => r.p), batch, max).sort((a, b) => a.n - b.n);
   }
   function grandezzaBatch(l: LavoroQuiz): number {
-    const fatti = (l.risultati || []).length + (l.revisioni || []).length, totale = intero(l.specifica.quantita, 1, 200, 30);
+    // B3: le sospese del cervello non occupano posti (contano le pronte e quelle «da verificare» nello studio)
+    const fatti = (l.risultati || []).length + (l.revisioni || []).filter(r => r.domanda.motore !== 'cervello' || r.domanda.daVerificare).length, totale = intero(l.specifica.quantita, 1, 200, 30);
     return Math.min(totale - fatti, intero(l.specifica.maxPerBatch, 1, 8, 5));
   }
   function prompt(l: LavoroQuiz, n: number, pagine: PaginaSorgenteQuiz[]): Array<{ role: string; content: string }> {
@@ -244,9 +247,9 @@ const CodaQuizRunner = (() => {
         if (!piano) throw new Error('Nessun provider disponibile ha budget sufficiente per una domanda: controlla chiavi e quota oppure aggiungi Gemini.');
       }
       const numeri = new Set(pendenti.flatMap(x => x.pagine)); let pagine = pendenti.length && l.input
-        ? ritagliaPagine(l.input.pagine.filter(p => numeri.has(p.n)), batch, limiteCorrezione(l, pendenti, piano?.caratteri)) : selezionaPagine(l, batch, n, piano?.caratteri);
+        ? ritagliaPagine(l.input.pagine.filter(p => numeri.has(p.n)), batch, limiteCorrezione(l, pendenti, piano?.caratteri)) : selezionaPagine(l, batch, n, piano ? Math.max(2000, piano.caratteri - REGOLE_CERVELLO) : undefined);
       pagine = adattaPagineAlBudget(pagine, piano?.caratteri, ps => pendenti.length
-        ? CodaQuizQualita.promptCorrezione(pendenti, ps) : prompt(l as LavoroQuiz, n, ps));
+        ? CodaQuizQualita.promptCorrezione(pendenti, ps) : [...prompt(l as LavoroQuiz, n, ps), { role: 'system', content: ' '.repeat(REGOLE_CERVELLO) }]);
       if (!pendenti.length && (!n || !pagine.length)) throw new Error('la sorgente non contiene testo utilizzabile');
       const pronto = await CodaQuiz.segnaRichiesta(account,l.id);
       if (!pronto.richiestaInCorso) return { esito: 'vuoto', lavoro: pronto };
@@ -262,15 +265,24 @@ const CodaQuizRunner = (() => {
           da: 0, richieste: pendenti.length, ottenute: esiti.filter(e => e.stato === 'pronta').length, provider: r.prov, modello: r.modello, salvatoIl: ora() }, esiti, totale, ora());
         return { esito: salvato.stato === 'completato' ? 'completato' : 'checkpoint', lavoro: salvato };
       }
-      const opzioni = { maxOut, tronca: false as const, prudente: true, archetipo: l.specifica.archetipo ? String(l.specifica.archetipo) : undefined };
-      const chiama = d.chiama || ((m, o) => IA.chiedi(m as any, 'genera', o));
+      // 04/12 motore unico B3: la generazione dei piani usa il cervello di Crea quiz (5 opzioni, passo-passo, revisore cieco)
+      await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined');
+      const sp = l.specifica as unknown as SpecificaGenerazioneQuiz, archetipo = sp.archetipo ? String(sp.archetipo) : undefined, lid = l.id;
+      const gia = [...(l.risultati || []), ...(l.revisioni || []).map(x => x.domanda), ...(l.revisioniStoriche || []).map(x => x.domanda)].map(q => String(q.domanda || '')).filter(Boolean);
       const battito = setInterval(() => { CodaQuiz.rinnovaLease(account, proprietario, Date.now(), 120000).catch(e => console.warn('CodaQuizRunner: rinnovo lease fallito', e)); }, 30000);
-      let r: { j: unknown; prov: string; modello: string };
-      try { r = await chiama(prompt(l, n, pagine), opzioni); } finally { clearInterval(battito); }
-      const qs = domandeDa(r.j, l, n), da = (l.risultati || []).length + (l.revisioni || []).length + 1;
-      const esiti = CodaQuizQualita.perStudio(CodaQuizQualita.validaDomande(qs, pagine, [...(l.risultati || []), ...(l.revisioni || []).map(x => x.domanda), ...(l.revisioniStoriche || []).map(x => x.domanda)],0,!l.specifica.studioVerifica),!!l.specifica.studioVerifica);
-      const salvato = await CodaQuiz.salvaBatchQualita(account, l.id, { id: 'mb-' + da + '-' + n + '-r' + (l.rigenerazioni || 0), da, richieste: n, ottenute: qs.length,
-        provider: r.prov, modello: r.modello, salvatoIl: ora() }, esiti, totale, ora());
+      let g: Awaited<ReturnType<typeof CervelloQuiz.daPagine>>;
+      try {
+        g = await CervelloQuiz.daPagine({ materia: String(sp.materia || 'Studio'), argomento: String(sp.argomento || sp.materia || 'contenuto fornito'), extra: [sp.step, sp.microstep].filter(Boolean).join(' · '),
+          nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, pagine, maxOut,
+          chiama: d.chiama ? (m, fase, o) => d.chiama!(m as Array<{ role: string; content: string }>, { ...(o as any), archetipo, fase }) : undefined }, d.passo || (() => undefined));
+      } finally { clearInterval(battito); }
+      const fatti = (l.risultati || []).length, micro = sp.microstep ? String(sp.microstep) : undefined;
+      const aRisultato = (x: any, i: number): DomAI => ({ id: 'cv-' + lid.slice(-8) + '-' + (batch + 1) + '-' + (i + 1), motore: 'cervello', tipo: x.t === 'fill' ? 'completamento' : 'mcq', livello: x.lv,
+        domanda: String(x.q).trim(), opzioni: x.t === 'mcq' ? x.o.map((v: unknown) => String(v).trim()) : undefined, esatta: x.t === 'mcq' ? 0 : undefined,
+        risposte: x.t === 'fill' ? (x.a || []).map(String) : undefined, show: x.show, passi: (x.e || []).map(String), spiegazione: (x.e || []).map(String).join('\n'),
+        spiegazioneDistrattori: (x.ew || []).map(String), citazioni: x.cit, fonte: String(x.cit?.[0]?.f || x.r || ''), applicazione: x.applicazione, sottoStep: micro });
+      const salvato = await CodaQuiz.salvaCervello(account, l.id, { id: 'cv-' + (batch + 1) + '-' + n + '-r' + (l.rigenerazioni || 0), da: fatti + 1, richieste: n, ottenute: g.pronte.length,
+        provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora() }, g.pronte.map(aRisultato), g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x, g.pronte.length + i), motivo: m })), totale, ora());
       if (salvato.stato === 'in_pausa' || salvato.stato === 'annullato') return { esito: 'vuoto', lavoro: salvato };
       return { esito: salvato.stato === 'completato' ? 'completato' : 'checkpoint', lavoro: salvato };
     } catch (e) {

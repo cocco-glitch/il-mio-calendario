@@ -97,6 +97,7 @@ const ImportaDrive = (() => {
   }
   /** domanda → q, opzioni → o (la corretta per prima), esatta → o[0], spiegazione → e, fonte → r; campi neuro (07-neuro). */
   function domanda(x: QuizDrive, sk: string, k: string): DomB | null {
+    if ((x as any).motore === 'cervello') return daCervello(x as any, sk, k);
     if (s(x.tipo) && s(x.tipo) !== 'mcq') return altroTipo(x, sk, k);
     const opz = Array.isArray(x.opzioni) ? x.opzioni.map(s) : [];
     const es = Number(x.esatta);
@@ -116,6 +117,21 @@ const ImportaDrive = (() => {
     if (s(x.sottoStep)) d.subtopic = s(x.sottoStep);
     if (s(x.erroreTipico)) d.erroreTipico = s(x.erroreTipico);   // v0.59.2: mostrato nella correzione quando sbagli
     if (s(x.concetto)) d.concetto = s(x.concetto).slice(0, 60);  // blocco 6: padronanza per concetto
+    return d;
+  }
+  /** 04/12 motore unico B3: domanda del cervello (coda dei piani) → DomB come in Crea quiz: 5 opzioni (corretta prima), passi, ew, citazioni. */
+  function daCervello(x: any, sk: string, k: string): DomB | null {
+    const fill = x.tipo === 'completamento', o: string[] = Array.isArray(x.opzioni) ? x.opzioni.map(s) : [], a: string[] = Array.isArray(x.risposte) ? x.risposte.map(s).filter(Boolean) : [];
+    if (!s(x.domanda) || (fill ? !a.length : o.length < 4 || o.some(v => !v))) return null;
+    const passi: string[] = Array.isArray(x.passi) ? x.passi.map(s).filter(Boolean) : [];
+    const d: DomB = { id: 'q-drv-' + (s(x.id) || hash(sk + '|' + s(x.domanda))), sk, t: fill ? 'fill' : 'mcq', lv: s(x.livello) || (fill ? 'Completamento' : 'Applicativo'), q: s(x.domanda),
+      e: passi.length ? passi : s(x.spiegazione), stepId: k, gen: true };
+    if (fill) { d.a = a; d.show = s(x.show) || a[0]; } else d.o = o;
+    if (Array.isArray(x.spiegazioneDistrattori)) d.ew = x.spiegazioneDistrattori.map(s);
+    if (Array.isArray(x.citazioni)) d.cit = x.citazioni.filter((c: any) => c && s(c.t)).map((c: any) => ({ t: s(c.t), f: s(c.f) }));
+    if (s(x.fonte)) { d.r = s(x.fonte); const sr = rifFonte(x.fonte, k); if (sr) d.sourceRef = sr; }
+    if (s(x.applicazione)) d.applicazione = s(x.applicazione);
+    if (s(x.sottoStep)) d.subtopic = s(x.sottoStep);
     return d;
   }
   /** v0.64 quiz-v4: completamento → fill, ordinamento → sequenza (ordine giusto; mescola il runner), aperta/codice → rubrica. */

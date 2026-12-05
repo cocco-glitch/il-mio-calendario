@@ -4,7 +4,7 @@
 // revisore cieco con un modello diverso, crea/rigeneraTutte/lotto e la generazione dalla coda persistente.
 // =====================================================================
 const CervelloQuiz = (() => {
-  const { n2, parole, limiteTesto, leggi, controlla, giustaR, linkFonte, fontiDi, MAX_TENTATIVI } = CreaQuiz.interni;
+  const { n2, parole, limiteTesto, leggi, controlla, giustaR, linkFonte, fontiDi, MAX_TENTATIVI } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })();   // test in VM senza app.js
   type Fonte = { nome: string; id: string; testo: string; pagine: string };
   /** Lezioni che la memoria ricava dai problemi trovati (così il generatore non li ripete). */
   const LEZIONE: [RegExp, string][] = [
@@ -48,10 +48,13 @@ const CervelloQuiz = (() => {
 
 
   // ---------- 5) revisione indipendente ----------
-  function chiediMisurato(misure: MisuraQuiz[], ...parametri: Parameters<typeof IA.chiedi>) {
+  /** B3: chiamata sostituibile (iniettori dei test della coda); il percorso reale usa IA.chiedi. */
+  let chiamata: ((...p: Parameters<typeof IA.chiedi>) => Promise<any>) | null = null, uscita = 0;   // uscita: maxOut deciso dal pianificatore della coda
+  function chiediMisurato(misure: MisuraQuiz[], ...parametri: Parameters<typeof IA.chiedi>): Promise<any> {
     const [messaggi, fase] = parametri;
     misure.push({ fase, caratteri: messaggi.reduce((n, m) => n + m.content.length, 0) });
-    return IA.chiedi(...parametri);
+    if (uscita) parametri[2] = { ...(parametri[2] || {}), maxOut: uscita, tronca: false, prudente: true } as any;
+    return chiamata ? chiamata(...parametri) : IA.chiedi(...parametri);
   }
   async function revisiona(ds: any[], fonti: Fonte[], evita: string, specifica = '', misure: MisuraQuiz[] = []): Promise<{ esiti: Map<number, string[]>; modello: string }> {
     const L = 'ABCDE', ordini = ds.map(d => d.t === 'mcq' ? mescolaU([0, 1, 2, 3, 4]) : []);
@@ -316,5 +319,18 @@ const CervelloQuiz = (() => {
     }
     return Stato.prendi<QCreato>(r.id) || r;
   }
-  return { crea, rigeneraTutte, lotto, generaInCoda };
+  /** 04/12 motore unico B3: un lotto della coda dei piani (pagine dell'unità) con lo stesso cervello di Crea quiz:
+   *  5 opzioni, correzione passo-passo, ew, citazioni verbatim, controlli locali e revisore cieco. */
+  async function daPagine(x: { materia: string; argomento: string; extra: string; nome: string; id: string; n: number; gia: string[]; feedback?: string;
+    pagine: { n: number; testo: string; fileNome?: string; paginaFile?: number }[]; chiama?: (...p: Parameters<typeof IA.chiedi>) => Promise<any>; maxOut?: number },
+    passo: (t: string) => void): Promise<EsitoGruppo & { modelli: string[]; provider: string[] }> {
+    const testo = x.pagine.map(p => '[[' + (p.fileNome || x.nome) + ', p. ' + (p.paginaFile || p.n) + ']]\n' + p.testo).join('\n\n');
+    const o: RichiestaQuiz = { argomento: x.argomento, materia: x.materia, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: x.extra, fonti: [], nMcq: x.n, nFill: 0 };
+    const c: Cervello = { o, fonti: [{ id: x.id, nome: x.nome, pagine: x.pagine.map(p => p.paginaFile || p.n).join(','), testo }], testoFonti: testo, banca: x.gia.slice(-200), gia: x.gia.slice(-40),
+      buone: [], modelli: new Set<string>(), misure: [], specifica: '', applicazioni: [], imparaApplicazioni: true };
+    const prima = [chiamata, uscita] as const, base = x.chiama || IA.chiedi, provider = new Set<string>();
+    chiamata = async (...p) => { const r = await base(...p); if (r && r.prov) provider.add(String(r.prov)); return r; }; uscita = x.maxOut || 0;
+    try { const g = await gruppo(c, x.n, 0, x.feedback || '', passo); return { ...g, modelli: Array.from(c.modelli), provider: Array.from(provider) }; } finally { [chiamata, uscita] = prima; }
+  }
+  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine };
 })();
