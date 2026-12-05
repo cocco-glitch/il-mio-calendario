@@ -270,7 +270,9 @@ with sync_playwright() as p:
     ap = annullo_ctx.new_page()
     richieste_motore = []
     ap.route('**/motore-studio.js*', lambda route: richieste_motore.append(route))
-    ap.goto(url)
+    # 05/12: la card «Adesso» di Oggi chiede il motore mentre disegna; se succede prima di «load», il chunk trattenuto qui
+    # blocca «load» e goto scade (fallimento instabile, visto anche sul commit cd6722a). Basta il DOM: il controllo resta lo stesso.
+    ap.goto(url, wait_until='domcontentloaded')
     ap.wait_for_function("() => !!trovaScheda('C-3.1.1-1')")
     ap.evaluate('''async () => {
       const t=trovaScheda('C-3.1.1-1');
