@@ -440,6 +440,7 @@ const IA = (() => {
     }
     if (res.status === 413) { if (tok) s.tpm = Math.min(s.tpm, Math.floor(tok * 0.9)); }
     else if (res.status === 401 || res.status === 403) NO[p] = impronta(k);
+    else if (res.status === 402) { RP[p] = { finoA: ora + 6 * 36e5, motivo: 'piano non attivo' }; d.ripristinoIl = ora + 6 * 36e5; }   // 05/12/2026: 402 = nessun piano/credito (es. Mistral senza «Experiment»): non si risolve riprovando, fornitore fermo 6 h
     else if (res.status >= 500) { RP[p] = { finoA: ora + 30e3, motivo: 'non raggiungibile' }; d.ripristinoIl = ora + 30e3; }
     notificaDiag(p);
   }
@@ -645,6 +646,7 @@ const IA = (() => {
       : e && (e.fase === 'errore_rete' || e.name === 'TypeError') ? '❌ ' + n + ' non è raggiungibile da questo browser (blocco CORS o rete): senza un server non si può usare.'
       : '⏳ ' + n + ' non ha risposto in tempo: riprova tra poco.' });
     const http = (r: Response) => ({ ok: false, msg: r.status === 401 || r.status === 403 ? '❌ ' + n + ' rifiuta la chiave (HTTP ' + r.status + '): ricopiala intera dalla console.'
+      : r.status === 402 ? '💳 Chiave ' + n + ' riconosciuta e raggiungibile, ma l\'account non ha un piano attivo né credito (HTTP 402).' + (p === 'mistral' ? ' Nella console Mistral attiva il piano gratuito «Experiment» (Subscription → Compare plans → Experiment for free, serve il telefono), poi premi di nuovo Prova.' : '')
       : r.status === 429 ? '🟡 Chiave ' + n + ' valida, ma la quota del momento è finita (HTTP 429): riprova più tardi.' : '⚠️ ' + n + ' risponde HTTP ' + r.status + '.' });
     let r: Response;
     try { r = await richiesta(p, '/models', k); } catch (e) { return rete(e); }
@@ -657,6 +659,7 @@ const IA = (() => {
     if (!r.ok) return http(r);
     let txt = ''; try { const j = await leggiJson(r); txt = String(j.choices?.[0]?.message?.content || '').trim(); } catch (_) { /* */ }
     if (!txt) return { ok: false, msg: '⚠️ ' + n + ' (' + modello + ') ha risposto vuoto: riprova.' };
+    if (RP[p]) { delete RP[p]; diag[p].ripristinoIl = null; notificaDiag(p); }   // prova riuscita (es. piano attivato dopo un 402): niente più pausa
     const priv = PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier && opzioni().strictPrivacy ? ' Attenzione: con Strict Privacy attiva resta escluso dai quiz.' : '';
     return { ok: true, msg: '✅ ' + n + ' funziona: ' + modello + ' ha risposto, ' + lista.length + ' modelli disponibili. Entra da solo nella rotazione dei quiz.' + priv };
   }
@@ -669,7 +672,7 @@ const IA = (() => {
         const x = st[p];
         const d = x.ok ? '✅ pronto localmente (quota non verificata)' : x.motivo === 'senza chiave' ? '—' : x.motivo === 'chiave non valida' ? '❌ chiave non valida'
           : x.motivo === 'privacy' ? '🔒 escluso (Strict Privacy)'
-          : '⏳ in pausa fino alle ' + ora2(x.finoA || Date.now()) + (x.motivo === 'non raggiungibile' ? ' (non raggiungibile)' : '');
+          : '⏳ in pausa fino alle ' + ora2(x.finoA || Date.now()) + (x.motivo === 'non raggiungibile' ? ' (non raggiungibile)' : x.motivo === 'piano non attivo' ? ' (piano non attivo o senza credito)' : '');
         elenco.appendChild(h('div', null, NOMI[p] + ': ' + d));
       }
       elenco.appendChild(h('div', null, 'Uso in questa sessione: ' + (rigaDiagnostica() || 'nessuna richiesta ancora')));   // E1: stessa riga della coda quiz

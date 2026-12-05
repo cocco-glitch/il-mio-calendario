@@ -22,6 +22,7 @@ window.provaCon = async (modo, p = 'mistral', privacy = false) => {
   window.fetch = async (u, o = {}) => {
     u = String(u); H.push([u, o.method || 'GET', o.body ? JSON.parse(o.body).model : '']);
     if (modo === 'cors') throw new TypeError('Failed to fetch');
+    if (modo === '402') return new Response('{"message":"No active subscription"}', { status: 402 });
     if (modo === '401') return new Response('{"message":"Unauthorized"}', { status: 401 });
     if (u.endsWith('/models')) return new Response(JSON.stringify({ data: [{ id: 'mistral-embed' }, { id: 'mistral-small-2506' }, { id: 'mistral-medium-2508' }, { id: 'mistral-large-2512' }] }));
     if (modo === '429') return new Response('{}', { status: 429 });
@@ -45,13 +46,18 @@ with sync_playwright() as p:
     ok([h[0] for h in r['H']] == ['https://api.mistral.ai/v1/models', 'https://api.mistral.ai/v1/chat/completions'] and r['H'][1][2] == 'mistral-medium-2508',
        'prova solo su Mistral (elenco + una risposta col modello «genera»), fuori dalla rotazione %s' % r['H'])
     r = E('401'); ok(not r['ok'] and 'rifiuta la chiave' in r['msg'] and len(r['H']) == 1, 'chiave rifiutata (401): %s' % r['msg'])
+    r = E('402'); ok(not r['ok'] and 'HTTP 402' in r['msg'] and 'Experiment' in r['msg'] and 'raggiungibile' in r['msg'], 'senza piano attivo (402): %s' % r['msg'])
+    r = pg.evaluate("async () => { await provaCon('402'); let e = ''; try { await IA.testo([{ role: 'user', content: 'ciao' }], 'genera'); } catch (x) { e = x.message; } const s = IA.stato().mistral; return { e, s, ore: Math.round((s.finoA - Date.now()) / 36e5) }; }")
+    r2 = pg.evaluate("async () => { window.fetch = async u => String(u).endsWith('/models') ? new Response(JSON.stringify({ data: [{ id: 'mistral-medium-2508' }] })) : new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] })); const x = await IA.provaFornitore('mistral'); return { ok: x.ok, s: IA.stato().mistral.ok }; }")
+    ok(r2['ok'] and r2['s'], 'piano attivato: una Prova riuscita toglie la pausa e Mistral torna pronto %s' % r2)
+    ok(not r['s']['ok'] and r['s']['motivo'] == 'piano non attivo' and r['ore'] == 6, 'nella rotazione un 402 mette Mistral in pausa 6 h (%s, %s h)' % (r['s'].get('motivo'), r['ore']))
     r = E('cors'); ok(not r['ok'] and 'CORS' in r['msg'], 'blocco CORS riconosciuto: %s' % r['msg'])
     r = pg.evaluate("async () => { const d = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine'); Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true }); try { return await provaCon('cors'); } finally { delete navigator.onLine; } }")
     ok(not r['ok'] and 'offline' in r['msg'], 'dispositivo offline: %s' % r['msg'])
     r = E('429'); ok(not r['ok'] and 'quota' in r['msg'] and 'valida' in r['msg'], 'quota finita (429): %s' % r['msg'])
     r = E('vuoto'); ok(not r['ok'] and 'vuoto' in r['msg'], 'risposta vuota: %s' % r['msg'])
     r = E('senza'); ok(not r['ok'] and 'Incolla prima' in r['msg'] and r['H'] == [], 'senza chiave nessuna richiesta: %s' % r['msg'])
-    tutti = [E(m)['msg'] for m in ('ok', '401', 'cors', '429', 'vuoto')]
+    tutti = [E(m)['msg'] for m in ('ok', '401', '402', 'cors', '429', 'vuoto')]
     ok(not any('SEGRETA' in m or '123456' in m for m in tutti), 'il valore della chiave non compare mai nei messaggi')
     r = pg.evaluate("async () => { try { return await provaCon('ok', 'mistral', true); } finally { IA.impostaOpzione('strictPrivacy', false); } }")
     ok(r['ok'] and 'Strict Privacy' in r['msg'], 'con Strict Privacy avvisa che resta escluso dai quiz')
