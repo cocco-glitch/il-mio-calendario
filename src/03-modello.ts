@@ -130,10 +130,38 @@ function predefiniti(): Rec[] {
     { id: 'cat-uni', type: 'categoria', updatedAt: 1, nome: 'Uni', colore: '#e9a23b', visibile: true, ordine: 3 } as Rec,
   ];
 }
+/**
+ * U-045/U-046 (spedizione 05/12): un record malformato (backup modificato, dati vecchi, sync) bloccava l'avvio con «Errore di avvio».
+ * Riparazione minima e prudente: scarta ciò che non è un record, rimette il tipo giusto ai campi che le viste leggono
+ * e non lascia vincere per sempre una data nel futuro. Restituisce null se il record va scartato.
+ */
+const LISTE_IMP = ['aiutiVisti', 'widget', 'widgetNascosti', 'tabNascoste', 'gcalCategorie', 'ntfyPrivate'];
+const TIPI_TESTO = new Set(['evento', 'task', 'nota', 'appunto', 'categoria', 'mazzo', 'carta']);   // tipi con questi campi tutti di testo
+const TESTI = ['titolo', 'testo', 'nome', 'f', 'r', 'q', 'note', 'inizio', 'fine', 'scadenza', 'colore'];
+function riparaRec(x: unknown, limiteFuturo = 0): Rec | null {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  const r = x as Rec & Record<string, unknown>;
+  if (typeof r.id !== 'string' || !r.id || r.id.length > 300 || typeof r.type !== 'string' || !r.type || r.type.length > 60) return null;
+  if (typeof r.updatedAt !== 'number' || !isFinite(r.updatedAt) || r.updatedAt < 0) r.updatedAt = 0;
+  if (limiteFuturo && r.updatedAt > limiteFuturo) r.updatedAt = Date.now();
+  if (r.deleted !== undefined && typeof r.deleted !== 'boolean') r.deleted = !!r.deleted;
+  if (TIPI_TESTO.has(r.type)) for (const k of TESTI) if (k in r && r[k] !== undefined && r[k] !== null && typeof r[k] !== 'string')
+    r[k] = typeof r[k] === 'number' || typeof r[k] === 'boolean' ? String(r[k]) : '';
+  const DATA = /^\d{4}-\d{2}-\d{2}/;
+  if (r.type === 'evento' && (typeof r.inizio !== 'string' || typeof r.fine !== 'string' || !DATA.test(r.inizio) || !DATA.test(r.fine))) return null;   // senza date non si può disegnare: resta in IndexedDB, fuori dalle viste
+  if (r.type === 'task' && r.scadenza !== undefined && r.scadenza !== null && !(typeof r.scadenza === 'string' && DATA.test(r.scadenza))) delete r.scadenza;
+  if ((r.type === 'evento' || r.type === 'task' || r.type === 'appunto' || r.type === 'nota') && typeof r.titolo !== 'string') r.titolo = '';
+  if ((r.type === 'categoria' || r.type === 'mazzo') && typeof r.nome !== 'string') r.nome = '';
+  if (r.type === 'carta' && (typeof r.f !== 'string' || typeof r.r !== 'string')) { r.f = typeof r.f === 'string' ? r.f : ''; r.r = typeof r.r === 'string' ? r.r : ''; }
+  if (r.type === 'appunto' || r.type === 'nota') { if (typeof r.titolo !== 'string') r.titolo = ''; if (typeof r.testo !== 'string') r.testo = ''; }
+  if (r.type === 'impostazioni') for (const k of LISTE_IMP) if (k in r && !Array.isArray(r[k])) delete r[k];
+  return r;
+}
 const Stato = (() => {
   const rec = new Map<string, Rec>();
   let gruppo: Map<string, Rec> | null = null;
   const daRitentare = new Map<string, Rec>();
+  let riparati = 0;   // U-046: record illeggibili scartati all'avvio
   const TIPI_SERVIZIO = new Set(['notifica']);       // v0.17: lapidi ripulibili dopo 7 giorni
   const lapideScaduta = (r: Rec) => TIPI_SERVIZIO.has(r.type) && (r.updatedAt || 0) < Date.now() - 7 * 86400000;
   const inCorso = new Set<Promise<void>>();         // v0.56.1: scritture IndexedDB non ancora confermate
@@ -183,7 +211,7 @@ const Stato = (() => {
     },
 
     async carica(): Promise<void> {
-      for (const r of await DB.apri()) rec.set(r.id, r);
+      for (const x of await DB.apri()) { const r = riparaRec(x); if (r) rec.set(r.id, r); else riparati++; }
       ver++;
       // Primo avvio: categorie e impostazioni di partenza.
       // updatedAt = 1 così, alla prima sincronizzazione, vincono sempre i dati già su Drive.
@@ -214,6 +242,8 @@ const Stato = (() => {
       if (via.length) { ver++; DB.rimuovi(via); if (typeof Drive !== 'undefined') Drive.programma(); }
       return via.length;
     },
+    /** U-046: quanti record illeggibili sono stati scartati all'avvio. */
+    get riparati(): number { return riparati; },
     /** Numero di versione dei dati: cambia a ogni salvataggio/unione (per le cache). */
     get ver(): number { return ver; },
     /** v0.60: true anche per le lapidi (serve alle migrazioni una tantum: un record eliminato non va ricreato). */
@@ -247,8 +277,10 @@ const Stato = (() => {
     /** Unisce record esterni (backup/Drive): vince l'updatedAt più recente. */
     unisci(esterni: Rec[]): number {
       const cambiati: Rec[] = [];
-      for (const e of esterni) {
-        if (!e || !e.id || !e.type) continue;
+      const limite = Date.now() + 86400000;   // U-045: un updatedAt oltre domani non vince per sempre
+      for (const x of esterni) {
+        const e = riparaRec(x, limite);
+        if (!e) continue;
         if (e.deleted && lapideScaduta(e) && !rec.has(e.id)) continue;   // v0.17: lapidi vecchie già ripulite
         const mio = rec.get(e.id);
         // v0.48: statistiche per domanda = contatore per dispositivo (si sommano, non vince l'ultimo)

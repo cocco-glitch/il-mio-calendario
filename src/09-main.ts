@@ -82,7 +82,7 @@ const Registro = (() => {
     const v = Array.from(document.querySelectorAll('.visore')).pop() as (Element & { chiudi?: () => void }) | undefined;
     if (v && v.chiudi) v.chiudi();
   });
-  return { leggi };
+  return { leggi, scrivi };
 })();
 /** Redesign 27/11 (blocco 2): onda dal punto toccato sui pulsanti (un solo ascoltatore per tutta l'app). */
 document.addEventListener('pointerdown', e => {
@@ -100,6 +100,24 @@ document.addEventListener('pointerdown', e => {
   r.classList.remove('tocco'); void r.offsetWidth; r.classList.add('tocco');
 }, { passive: true });
 
+/** U-045/U-046: copia di tutti i dati in un file, anche quando la pagina Altro non si apre. */
+function scaricaDatiEmergenza(): void {
+  const recs = typeof Stato !== 'undefined' ? Stato.esporta() : [];
+  const blob = new Blob([JSON.stringify({ formato: 'il-mio-calendario', versione: 1, schemaVersion: 2, esportatoIl: new Date().toISOString(), records: recs })], { type: 'application/json' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: 'calendario-emergenza-' + ymd(new Date()) + '.json' }) as HTMLAnchorElement;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+/** U-046: pannello al posto di una vista che non riesce a disegnarsi. */
+function vistaGuasta(e: unknown): HTMLElement {
+  return h('div.pagina', null, h('div.card.vista-guasta', { role: 'alert' },
+    h('h2', null, 'Questa schermata non si apre'),
+    h('p', null, 'Un dato salvato sembra danneggiato. Gli altri dati sono al sicuro e le altre sezioni funzionano.'),
+    h('p.tenue.piccolo', null, 'Dettaglio: ' + String((e as Error) && (e as Error).message || e).slice(0, 160)),
+    h('div.bottoni', null,
+      UI.scheda === 'altro' ? null : h('button.btn', { onclick: () => { UI.altroSez = 'dati'; vai('altro'); } }, 'Apri Dati e backup'),
+      h('button.btn.neutro', { onclick: scaricaDatiEmergenza }, 'Scarica una copia dei dati'),
+      h('button.btn.neutro', { onclick: () => conAiuti(() => void Aiuti.segnala()) }, 'Segnala il problema'))));
+}
 /** Ricostruisce l'intera schermata (le viste sono leggere: va benissimo così). */
 function disegna(): void {
   const app = document.getElementById('app')!;
@@ -112,8 +130,11 @@ function disegna(): void {
   const stessaScheda = vecchioMain && vecchioMain.dataset.scheda === UI.scheda + (UI.scheda === 'cal' ? UI.vista : '');
 
   const titoli: Record<Scheda, string> = { oggi: 'Oggi', cal: 'Calendario', studio: 'Studio', biblioteca: 'Biblioteca', appunti: 'Appunti', task: 'Promemoria', note: 'Note', altro: UI.altroSez ? (GRUPPI_ALTRO.find(g => g[0] === UI.altroSez) || ['', 'Altro'])[1] : 'Altro', cerca: 'Cerca' };
-  const vista = UI.scheda === 'oggi' ? vistaOggi() : UI.scheda === 'cal' ? vistaCalendario() : UI.scheda === 'studio' ? vistaStudio() : UI.scheda === 'biblioteca' ? vistaBiblioteca() : UI.scheda === 'task' ? vistaTask()
-    : UI.scheda === 'note' ? vistaNote() : UI.scheda === 'appunti' ? vistaAppunti() : UI.scheda === 'cerca' ? vistaCerca() : vistaAltro();
+  // U-046: confine d'errore per vista: un dato rotto non blocca più tutta l'app (barra e Altro restano raggiungibili)
+  let vista: HTMLElement;
+  try { vista = UI.scheda === 'oggi' ? vistaOggi() : UI.scheda === 'cal' ? vistaCalendario() : UI.scheda === 'studio' ? vistaStudio() : UI.scheda === 'biblioteca' ? vistaBiblioteca() : UI.scheda === 'task' ? vistaTask()
+    : UI.scheda === 'note' ? vistaNote() : UI.scheda === 'appunti' ? vistaAppunti() : UI.scheda === 'cerca' ? vistaCerca() : vistaAltro(); }
+  catch (e) { console.error('vista', e); Registro.scrivi('⚠ vista ' + UI.scheda + ': ' + ((e as Error) && (e as Error).message || e)); vista = vistaGuasta(e); }
 
   const daFare = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length;
   // v0.34: 5 sezioni in barra; Promemoria e Note vivono in Altro (con scorciatoie in Oggi)
@@ -266,6 +287,7 @@ function scorciatoiaAvvio(): void {
 }
 async function avvia(): Promise<void> {
   await Stato.carica();
+  if (Stato.riparati) setTimeout(() => avviso('Ho messo da parte ' + Stato.riparati + (Stato.riparati === 1 ? ' dato illeggibile' : ' dati illeggibili') + ': il resto funziona.'), 1200);   // U-046
   applicaTema();
   const v = imp().vistaIniziale;
   if (v && v !== 'oggi') { UI.scheda = 'cal'; UI.vista = v; }
@@ -375,5 +397,15 @@ const Aggiornamento = (() => {
 })();
 
 avvia().catch(err => {
-  document.getElementById('app')!.textContent = 'Errore di avvio: ' + (err && err.message || err);
+  // U-045/U-046: niente più schermata morta: si può riprovare, salvare una copia dei dati e segnalare
+  const app = document.getElementById('app')!, msg = String(err && err.message || err);
+  try { Registro.scrivi('⚠ avvio: ' + msg); } catch (_) { /* */ }
+  app.textContent = '';
+  app.appendChild(h('div.pagina', null, h('div.card.vista-guasta', { role: 'alert' },
+    h('h2', null, 'L’app non è riuscita ad avviarsi'),
+    h('p', null, 'Di solito è un dato danneggiato. Prima di tutto salva una copia dei tuoi dati, poi riprova.'),
+    h('p.tenue.piccolo', null, 'Errore di avvio: ' + msg.slice(0, 200)),
+    h('div.bottoni', null,
+      h('button.btn', { onclick: () => location.reload() }, 'Riprova'),
+      h('button.btn.neutro', { onclick: scaricaDatiEmergenza }, 'Scarica una copia dei dati')))));
 });
