@@ -43,6 +43,8 @@ interface LavoroQuiz {
   rapportoQualita?: RapportoQualitaCodaQuiz;
   innestoId?: string;
   checkpoint?: CheckpointLavoroQuiz[];
+  /** B4: indice del primo checkpoint dopo l'ultimo «Rigenera tutte» (il controllo dei lotti a vuoto riparte da lì) */
+  giroDa?: number;
 }
 interface LeaseCodaQuiz { account: string; proprietario: string; scadeIl: number; aggiornatoIl: number; }
 
@@ -244,10 +246,35 @@ const CodaQuiz = (() => {
       }
       for (const x of sospese) revisioni.push(rev(x.domanda, 'da_rivedere', [x.motivo]));
       const valide = risultati.length + revisioni.filter(r => r.domanda.daVerificare).length;
-      const ultimi = [...cps, cp].slice(-3), fermo = ultimi.length === 3 && ultimi.every(x => !x.ottenute);   // 3 lotti di fila senza pronte: la fonte non basta
-      const fine = valide >= Math.max(1, totale) || fermo;
-      return { ...cambia(l, fine ? 'completato' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni,
+      const ultimi = [...cps.slice(l.giroDa || 0), cp].slice(-3), fermo = ultimi.length === 3 && ultimi.every(x => !x.ottenute);   // 3 lotti di fila senza pronte: la fonte non basta
+      const pieno = valide >= Math.max(1, totale), fine = pieno || fermo;
+      // B4: a quiz pieno le sospese avanzate non servono più (come in Crea quiz): vanno in archivio
+      const storiche = pieno ? [...(l.revisioniStoriche || []), ...revisioni.filter(sospesa)] : l.revisioniStoriche;
+      if (pieno) for (let i = revisioni.length - 1; i >= 0; i--) if (sospesa(revisioni[i])) revisioni.splice(i, 1);
+      return { ...cambia(l, fine ? 'completato' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni, revisioniStoriche: storiche,
         rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora), checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null, ultimoErrore: null };
+    });
+  }
+  /** B4: domanda del cervello bocciata dal revisore (non quella pronta in attesa della verifica scientifica). */
+  const sospesa = (r: RevisioneDomandaQuiz) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
+  /** B4 «Rigenera tutte»: le sospese vanno in archivio e il lotto successivo riempie i posti; conta un giro (massimo 3). */
+  function rigeneraCoda(account: string, id: string, ora = Date.now()): Promise<LavoroQuiz> {
+    return aggiorna(account, id, l => {
+      const via = (l.revisioni || []).filter(sospesa);
+      if (!via.length) throw new Error('nessuna domanda in coda da rigenerare');
+      return { ...l, stato: 'in_coda', aggiornatoIl: ora, revisioni: (l.revisioni || []).filter(r => !sospesa(r)), revisioniStoriche: [...(l.revisioniStoriche || []), ...via],
+        rigenerazioni: (l.rigenerazioni || 0) + 1, giroDa: (l.checkpoint || []).length, prossimoTentativoIl: null, ultimoErrore: null };
+    });
+  }
+  /** B4 «Scrivila tu» (domanda scritta a mano, entra tra le pronte) ed «Elimina» (esce dalla coda, resta in archivio). */
+  function chiudiSospesa(account: string, id: string, domandaId: string, scritta?: DomAI, ora = Date.now()): Promise<LavoroQuiz> {
+    return aggiorna(account, id, l => {
+      const r = (l.revisioni || []).find(x => x.id === domandaId && sospesa(x));
+      if (!r) throw new Error('domanda in coda non trovata');
+      const revisioni = (l.revisioni || []).filter(x => x !== r), risultati = scritta ? [...(l.risultati || []), scritta] : (l.risultati || []).slice();
+      const totale = Math.max(1, Number(l.specifica.quantita) || 1), fine = risultati.length >= totale || !revisioni.some(sospesa) && l.stato === 'completato';
+      return { ...l, stato: fine ? 'completato' : l.stato, aggiornatoIl: ora, risultati, revisioni, revisioniStoriche: [...(l.revisioniStoriche || []), r],
+        rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora) };
     });
   }
   const salvaBatchQualita = (account: string, id: string, cp: CheckpointLavoroQuiz, esiti: EsitoValidazioneDomandaQuiz[], totale: number, ora = Date.now()) => salvaQualita(account, id, cp, esiti, totale, false, ora);
@@ -379,6 +406,6 @@ const CodaQuiz = (() => {
     riattiva();
   }
 
-  return { NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaBatchQualita, salvaCervello, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
+  return { NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
     acquisisciLease, rinnovaLease, rilasciaLease, prossimo, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();

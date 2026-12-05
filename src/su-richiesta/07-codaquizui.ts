@@ -89,8 +89,30 @@ const CodaQuizUI = (() => {
     const calcolaBtn = h('button.chip', { type: 'button', 'aria-label': 'Calcola proposta quantità', onclick: calcolaProposta }, 'Calcola proposta') as HTMLButtonElement;
     const opzioni = (): SpecificaGenerazioneQuiz => ({ quantita: Number(quantita.value), materia: materia.value, argomento: argomento.value, step: step.value, microstep: idsMicrostep()[0] || microstep.value });
 
+    // B4: domande del cervello bocciate dal revisore cieco, come la coda di Crea quiz: un pulsante per tutte, dopo 3 giri a mano
+    const sospesa = (r: RevisioneDomandaQuiz) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
+    const GIRI = 3;
+    function codaRivedere(l: LavoroQuiz): HTMLElement | null {
+      const coda = (l.revisioni || []).filter(sospesa);
+      if (!coda.length) return null;
+      const giri = l.rigenerazioni || 0, sk = 'coda-' + l.id, step = String(l.specifica.step || sk);
+      const fatto = (p: Promise<LavoroQuiz>, msg: string) => p.then(async () => { stato.textContent = msg; await disegna(); }, e => { stato.textContent = String(e instanceof Error ? e.message : e); });
+      const aMano = (d: DomB): DomAI => ({ id: 'mano-' + l.id.slice(-8) + '-' + Date.now().toString(36), motore: 'cervello', manuale: true, tipo: d.t === 'fill' ? 'completamento' : 'mcq', livello: d.lv,
+        domanda: d.q, opzioni: d.o, esatta: d.o ? 0 : undefined, risposte: d.a, show: d.show, passi: Array.isArray(d.e) ? d.e : [d.e], spiegazione: Array.isArray(d.e) ? d.e.join('\n') : d.e,
+        spiegazioneDistrattori: d.ew, citazioni: d.cit, fonte: d.r, sottoStep: l.specifica.microstep });
+      return h('div.gruppo', { 'data-coda-rivedere': '' },
+        h('p.piccolo', null, h('b', null, (l.risultati || []).length + '/' + (Number(l.specifica.quantita) || 0) + ' pronte · ' + coda.length + ' in coda'), giri ? ' · giro ' + giri + '/' + GIRI : ''),
+        h('details', null, h('summary.piccolo', null, 'Perché sono in coda'), ...coda.map(r => h('p.piccolo', null, String(r.domanda.domanda || r.id).slice(0, 140) + ' — ' + r.motivi.join(' · ')))),
+        giri < GIRI ? h('button.btn', { type: 'button', onclick: () => fatto(CodaQuiz.rigeneraCoda(account, l.id).then(x => { void esegui(x); return x; }), 'Rigenero le ' + coda.length + ' domande in coda…') }, 'Rigenera tutte (' + coda.length + ')')
+          : h('div', null, ...coda.map(r => h('div.gruppo', null, h('p.piccolo', null, String(r.domanda.domanda || r.id)), h('p.piccolo.tenue', null, 'Dopo ' + GIRI + ' giri: ' + r.motivi.join(' · ')),
+            h('div.chips', null,
+              h('button.chip', { type: 'button', onclick: () => { const d = ImportaDrive.domanda(r.domanda as QuizDrive, sk, step); if (!d) { stato.textContent = 'Domanda non leggibile: eliminala.'; return; }
+                Editor.apri(d, sk, nuova => { if (nuova) void fatto(CodaQuiz.chiudiSospesa(account, l.id, r.id, aMano(nuova)), 'Domanda scritta a mano: ora è tra le pronte.'); }, true); } }, 'Scrivila tu'),
+              h('button.chip', { type: 'button', onclick: () => fatto(CodaQuiz.chiudiSospesa(account, l.id, r.id), 'Domanda eliminata dalla coda (resta in archivio).') }, 'Elimina'))))));
+    }
+
     function dettagliQualita(l: LavoroQuiz): HTMLElement | null {
-      const q = l.rapportoQualita, revisioni = l.revisioni || [];
+      const q = l.rapportoQualita, revisioni = (l.revisioni || []).filter(r => !sospesa(r));
       if (!q && !revisioni.length) return null;
       const problemi = q?.problemiPacchetto || [];
       return h('details', null,
@@ -155,7 +177,7 @@ const CodaQuizUI = (() => {
         if (l.stato === 'in_coda' || l.stato === 'in_esecuzione') azioni.push(h('button.chip', { type: 'button', onclick: async () => { await CodaQuiz.pausa(account, l.id); stato.textContent = 'Coda in pausa.'; QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]') as HTMLElement); await disegna(); } }, 'Pausa'));
         if (!['completato', 'annullato'].includes(l.stato)) azioni.push(h('button.chip', { type: 'button', onclick: async () => { await CodaQuiz.annulla(account, l.id); stato.textContent = 'Lavoro annullato; i checkpoint restano visibili finché non lo elimini.'; await disegna(); } }, 'Annulla'));
         if (n) azioni.push(h('button.chip', { type: 'button', onclick: () => prova(l), 'aria-label': 'Prova ' + n + (n === 1 ? ' domanda pronta' : ' domande pronte') }, '▶ Prova le pronte'));
-        if ((l.revisioni || []).length) azioni.push(h('button.chip', { type: 'button', onclick: async () => {
+        if ((l.revisioni || []).some(r => r.domanda.motore !== 'cervello')) azioni.push(h('button.chip', { type: 'button', onclick: async () => {
           const r = await CodaQuiz.rivalidaLocale(account, l.id); const q = r.rapportoQualita;
           stato.textContent = 'Rivalidazione locale completata senza usare crediti: ' + (r.risultati || []).length + ' pronte' + (q ? ' · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere.' : '.');
           await disegna();
@@ -170,7 +192,7 @@ const CodaQuizUI = (() => {
         if (l.stato === 'completato' || l.stato === 'annullato') azioni.push(h('button.chip', { type: 'button', onclick: async () => { await CodaQuiz.elimina(account, l.id); await disegna(); } }, 'Elimina'));
         elenco.appendChild(h('section.card', { 'data-coda-id': l.id }, h('p', null, h('b', null, etichettaStato[l.stato]), ' · ', String(l.specifica.materia || l.specifica.argomento || l.sorgente.id)),
           h('p.piccolo.tenue', null, n + '/' + tot + ' pronte' + origine + (q ? ' · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere' : '') + ' · ' + (l.checkpoint || []).length + ' checkpoint' + (l.innestoId ? ' · innestato' : '') + (l.ultimoErrore ? ' · ' + l.ultimoErrore : '') +
-            (l.prossimoTentativoIl ? ' · non prima delle ' + dataOra(l.prossimoTentativoIl) : '')), dettagliQualita(l), h('div.chips', null, ...azioni)));
+            (l.prossimoTentativoIl ? ' · non prima delle ' + dataOra(l.prossimoTentativoIl) : '')), codaRivedere(l), dettagliQualita(l), h('div.chips', null, ...azioni)));
       }
     }
     const avvia = async () => {

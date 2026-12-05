@@ -226,9 +226,9 @@ with sync_playwright() as p:
       let r = await CodaQuizRunner.avanza(acc, 'runner-s', { chiama: mockCervello({ sbaglia: i => i === 0, genera: n => chieste.push(n) }) });
       const primo = [r.esito, r.lavoro.risultati.length, r.lavoro.revisioni.length];
       r = await CodaQuizRunner.avanza(acc, 'runner-s', { chiama: mockCervello({ genera: n => chieste.push(n) }) });
-      return [primo, r.esito, r.lavoro.risultati.length, r.lavoro.revisioni[0].stato, chieste, r.lavoro.risultati[0].opzioni.length, r.lavoro.risultati[0].passi.length];
+      return [primo, r.esito, r.lavoro.risultati.length, [r.lavoro.revisioni.length, r.lavoro.revisioniStoriche.length], chieste, r.lavoro.risultati[0].opzioni.length, r.lavoro.risultati[0].passi.length];
     }""", ACC_B)
-    ok(sospese == [['checkpoint', 1, 1], 'completato', 2, 'da_rivedere', [2, 1], 5, 4], 'B3: sospesa da rivedere senza occupare posti; 5 opzioni e passo-passo (%s)' % sospese)
+    ok(sospese == [['checkpoint', 1, 1], 'completato', 2, [0, 1], [2, 1], 5, 4], 'B3: sospesa da rivedere senza occupare posti, archiviata a quiz pieno (B4); 5 opzioni e passo-passo (%s)' % sospese)
 
     innesto5 = a.evaluate("""async () => {
       const fatto = (await CodaQuiz.lista('b@example.test')).find(x => x.sorgente.id === 'cervello-sospese');
@@ -238,6 +238,42 @@ with sync_playwright() as p:
       return [d.length, d[0].o.length, d[0].o[0].startsWith('Giusta'), Array.isArray(d[0].e) ? d[0].e.length : 0, (d[0].ew || []).length, (d[0].cit || []).length, CodaQuizQualita.domandeProva(l).length];
     }""")
     ok(innesto5 == [2, 5, True, 4, 4, 1, 2], 'B3: innesto nella banca bq- con 5 opzioni (corretta prima), passo-passo, ew e citazione (%s)' % innesto5)
+
+    # 04/12 B4: vista di revisione unica. Revisore che boccia sempre: dopo 3 lotti a vuoto il lavoro si chiude con le sospese in coda;
+    # «Rigenera tutte» le archivia e il lotto successivo riempie i posti; a quiz pieno non resta nulla in coda.
+    b4 = a.evaluate("""async () => {
+      const acc = CodaQuiz.accountAttuale(), no = mockCervello({ sbaglia: () => true }), si = mockCervello();
+      const l = await CodaQuizRunner.creaDaTesto(acc, 'La membrana cellulare contiene un doppio strato di fosfolipidi e proteine di trasporto selettivo.', { quantita:2, materia:'Biologia', maxPerBatch:2 }, 'cervello-b4');
+      let r, k = 0; do { r = await CodaQuizRunner.avanza(acc, 'b4', { chiama: no, soloLavori: [l.id] }); } while (r.esito === 'checkpoint' && ++k < 8);
+      const sosp = x => x.revisioni.filter(v => v.domanda.motore === 'cervello' && !v.domanda.daVerificare).length;
+      const fermo = [r.esito, r.lavoro.risultati.length, sosp(r.lavoro), r.lavoro.checkpoint.length];
+      const x = await CodaQuiz.rigeneraCoda(acc, l.id);
+      const dopo = [x.stato, x.rigenerazioni, sosp(x), x.revisioniStoriche.length];
+      r = await CodaQuizRunner.avanza(acc, 'b4', { chiama: si, soloLavori: [l.id] });
+      return [fermo, dopo, [r.esito, r.lavoro.risultati.length, sosp(r.lavoro)]];
+    }""")
+    ok(b4 == [['completato', 0, 6, 3], ['in_coda', 1, 0, 6], ['completato', 2, 0]], 'B4: 3 lotti a vuoto chiudono; «Rigenera tutte» riempie 2/2 (%s)' % b4)
+    giri = a.evaluate("""async () => {
+      const acc = CodaQuiz.accountAttuale(), no = mockCervello({ sbaglia: () => true });
+      const l = await CodaQuizRunner.creaDaTesto(acc, 'La mitosi comprende profase, metafase, anafase e telofase nelle cellule somatiche.', { quantita:2, materia:'Biologia', maxPerBatch:2 }, 'cervello-giri');
+      const giro = async () => { let r, k = 0; do { r = await CodaQuizRunner.avanza(acc, 'giri', { chiama: no, soloLavori: [l.id] }); } while (r.esito === 'checkpoint' && ++k < 8); return r; };
+      await giro(); for (let g = 0; g < 3; g++) { await CodaQuiz.rigeneraCoda(acc, l.id); await giro(); }
+      return l.id;
+    }""")
+    a.evaluate('CodaQuizUI.apri()')
+    blocco = a.locator('section.card[data-coda-id="%s"] [data-coda-rivedere]' % giri)
+    blocco.wait_for()
+    riga = blocco.locator('p').first.inner_text()
+    ok(riga.startswith('0/2 pronte · 6 in coda') and 'giro 3/3' in riga and blocco.get_by_role('button', name='Rigenera tutte', exact=False).count() == 0
+       and blocco.get_by_role('button', name='Scrivila tu').count() == 6, 'B4: dopo 3 giri niente «Rigenera tutte», 6 × «Scrivila tu / Elimina» (%s)' % riga)
+    blocco.get_by_role('button', name='Elimina').first.click()
+    a.wait_for_function("""id => document.querySelector('section.card[data-coda-id="' + id + '"] [data-coda-rivedere] p').textContent.startsWith('0/2 pronte · 5 in coda')""", arg=giri)
+    ok(True, 'B4: «Elimina» toglie la domanda dalla coda (5 in coda)')
+    blocco.get_by_role('button', name='Scrivila tu').first.click()
+    a.locator('.foglio, .visore').last.get_by_role('button', name='Salva', exact=False).first.click()
+    a.wait_for_function("""id => document.querySelector('section.card[data-coda-id="' + id + '"] [data-coda-rivedere] p').textContent.startsWith('1/2 pronte · 4 in coda')""", arg=giri)
+    ok(True, 'B4: «Scrivila tu» porta la domanda tra le pronte (1/2, 4 in coda)')
+    a.evaluate("document.querySelectorAll('.foglio-sfondo, .foglio, .visore').forEach(v => v.remove())")
 
     riaperta = a.evaluate("""async acc => {
       const l=(await CodaQuiz.lista(acc)).find(x=>x.sorgente.id==='p0c-qualita'), id=l.revisioni[0].id;
