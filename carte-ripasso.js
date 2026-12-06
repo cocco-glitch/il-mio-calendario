@@ -120,7 +120,7 @@ const RipassoCarte = (() => {
         const riga = (t, s) => h('label.ripasso-filtro', null, h('span', null, t), s);
         const corpo = h('div.ripasso-misura', null, riga('Modalità', sMod), riga('Materia', sMat), riga('Mazzo o argomento', sMaz), riga('Concetto', sCon), riga('Padronanza', sLiv), livelli, stima, ...(nonVerificate().size ? [h('p.tenue.piccolo', { 'data-non-verificate': '' }, '⚠️ ' + nonVerificate().size + ' carte da domande con fonte non verificata')] : []), ...doppioni().slice(0, 5).map(d => h('p.tenue.piccolo', { 'data-doppione': '' }, '⚠️ Doppione tra mazzi: «' + d.f.slice(0, 60) + '» in ' + d.mazzi.join(', '))));
         aggiorna();
-        foglio({ titolo: 'Ripasso su misura', corpo, etichettaSalva: 'Inizia', salva: () => {
+        foglio({ titolo: 'Ripasso su misura', corpo, etichettaSalva: 'Inizia', senzaBozza: true, salva: () => {
                 const f = filtro(), s = scegli(f);
                 if (!s.coda.length) {
                     avviso('Nessuna carta con questi filtri.');
@@ -149,7 +149,7 @@ const RipassoCarte = (() => {
         });
         const modelli = h('div.chips', { 'aria-label': 'Nuovo da modello' }, MODELLI.map(([n, t]) => h('button.chip', { onclick: () => { f.chiudi(); apriAppunto(undefined, { titolo: n, testo: t }); } }, n)));
         conta();
-        const f = foglio({ titolo: 'Seleziona appunti', corpo: h('div.ripasso-misura', null, modelli, ...righe, stato), etichettaSalva: 'Quiz cumulativo', salva: () => {
+        const f = foglio({ titolo: 'Seleziona appunti', corpo: h('div.ripasso-misura', null, modelli, ...righe, stato), etichettaSalva: 'Quiz cumulativo', senzaBozza: true, salva: () => {
                 if (!conta()) {
                     avviso('Scegli appunti con righe «domanda :: risposta» o {{…}}.');
                     return false;

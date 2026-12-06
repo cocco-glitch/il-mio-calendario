@@ -145,9 +145,9 @@ const CervelloQuiz = (() => {
                     t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento' });
             }
         };
-        for (let k = 0; k < nM; k += 6) {
-            passo('Scrivo le multiple ' + (k + 1) + '–' + Math.min(nM, k + 6) + '…');
-            await blocco(Math.min(6, nM - k), 0);
+        for (let k = 0; k < nM; k += LOTTO_DOMANDE) {
+            passo('Scrivo le multiple ' + (k + 1) + '–' + Math.min(nM, k + LOTTO_DOMANDE) + '…');
+            await blocco(Math.min(LOTTO_DOMANDE, nM - k), 0);
         }
         if (nF) {
             passo('Scrivo i completamenti…');
@@ -371,8 +371,8 @@ const CervelloQuiz = (() => {
         const scheda = o.pianoSchede?.findIndex((s, i) => tutte.filter(d => d.schedaQuiz === i).length < s.multiple + s.completamenti);
         const target = scheda === undefined ? undefined : o.pianoSchede?.[scheda];
         const presenti = target ? tutte.filter(d => d.schedaQuiz === scheda) : tutte;
-        const nMcq = Math.min(6, Math.max(0, (target?.multiple ?? o.nMcq) - presenti.filter(d => d.t === 'mcq').length));
-        const nFill = Math.min(6 - nMcq, Math.max(0, (target?.completamenti ?? o.nFill) - presenti.filter(d => d.t === 'fill').length));
+        const nMcq = Math.min(LOTTO_DOMANDE, Math.max(0, (target?.multiple ?? o.nMcq) - presenti.filter(d => d.t === 'mcq').length));
+        const nFill = Math.min(LOTTO_DOMANDE - nMcq, Math.max(0, (target?.completamenti ?? o.nFill) - presenti.filter(d => d.t === 'fill').length));
         return crea({ ...o, scheda, nMcq, nFill }, passo, { quiz: r, lotto: true });
     }
     const dorme = (ms) => new Promise(ok => setTimeout(ok, ms));
@@ -387,7 +387,7 @@ const CervelloQuiz = (() => {
         }
         if (l.stato === 'in_pausa')
             l = await CodaQuiz.riprendi(acc, l.id, Date.now(), true);
-        const maxLotti = Math.ceil(tot / 6) + 3;
+        const maxLotti = Math.ceil(tot / LOTTO_DOMANDE) + 3;
         for (let lotti = 1;; lotti++) {
             const x = Stato.prendi(r.id) || r;
             if (lotti > maxLotti && x.ripresa) {

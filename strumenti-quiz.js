@@ -2118,7 +2118,7 @@ const CodaQuizRunner = (() => {
         return { quantita: intero(o && o.quantita, 1, 200, 30), materia: compatta(o && o.materia || '') || undefined,
             argomento: compatta(o && o.argomento || '') || undefined, step: compatta(o && o.step || '') || undefined,
             microstep: compatta(o && o.microstep || '') || undefined, codiceMateria: compatta(o && o.codiceMateria || '').toUpperCase() || undefined,
-            archetipo: compatta(o && o.archetipo || '') || undefined, maxPerBatch: intero(o && o.maxPerBatch, 1, 8, 5),
+            archetipo: compatta(o && o.archetipo || '') || undefined, maxPerBatch: intero(o && o.maxPerBatch, 1, 8, LOTTO_DOMANDE),
             maxCaratteriFonte: intero(o && o.maxCaratteriFonte, 2000, 24000, 12000), ...(o && o.pianoId ? { pianoId: compatta(o.pianoId).slice(0, 80) } : {}) };
     }
     function pagineTesto(testo, max = 5000) {
@@ -2296,7 +2296,7 @@ const CodaQuizRunner = (() => {
     }
     const LOTTO = { min: 2, utiliPerSalire: 2, coda: 3 };
     function lottoAdattivo(l) {
-        const base = intero(l.specifica.maxPerBatch, 1, 8, 5);
+        const base = intero(l.specifica.maxPerBatch, 1, 8, LOTTO_DOMANDE);
         let n = base, utili = 0;
         for (const c of (l.checkpoint || []).slice(l.giroDa || 0)) {
             if (!(c.richieste > 0))
@@ -2492,7 +2492,7 @@ const CodaQuizUI = (() => {
         const proposta = h('div.centro-nota', { role: 'status', 'aria-live': 'polite', 'data-piano-quantita': '' }, 'Indica uno o più microstep e calcola la proposta.');
         const testo = h('textarea', { rows: '8', placeholder: 'Incolla appunti o testo del libro…', 'aria-label': 'Testo da cui generare il quiz' });
         const pdf = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, 'aria-label': 'Uno o più PDF testuali da cui generare il quiz' });
-        const stato = h('p.piccolo', { role: 'status', 'aria-live': 'polite' }, 'La coda riprende quando riapri l’app. Non lavora a browser o dispositivo chiusi.');
+        const stato = h('p.piccolo', { role: 'status', 'aria-live': 'polite' }, 'La coda continua anche a foglio chiuso, finché l’app è aperta, e riprende da sola quando la riapri. Non lavora a browser o dispositivo chiusi.');
         const elenco = h('div', { 'data-coda-aperta': '1' }), quote = QuoteUI.pannello();
         let occupato = false, ripresa = 0;
         const aiRiga = h('p.piccolo', { 'data-ai-riga': '' });
@@ -2895,7 +2895,78 @@ const CodaQuizUI = (() => {
             libro.value = libri[0].id;
         CodaQuiz.recuperaInterrotti(account).then(disegna).catch(e => { stato.textContent = String(e); });
     }
-    return { apri };
+    let sottofondo = false, ripresaPiani = 0;
+    async function prosegui() {
+        if (sottofondo || document.querySelector('[data-coda-aperta]'))
+            return;
+        sottofondo = true;
+        clearTimeout(ripresaPiani);
+        let tieni = false;
+        try {
+            const acc = CodaQuiz.accountAttuale();
+            await CodaQuiz.recuperaInterrotti(acc);
+            const fatti = new Set();
+            for (let giri = 0; giri < 500; giri++) {
+                if (document.querySelector('[data-coda-aperta]'))
+                    return;
+                const L = (await CodaQuiz.lista(acc)).filter(l => l.sorgente.tipo !== 'qcreato'), ids = L.filter(l => l.stato === 'in_coda').map(l => l.id);
+                if (!ids.length) {
+                    if (fatti.size)
+                        avviso('Coda dei piani completata: ' + fatti.size + (fatti.size === 1 ? ' unità pronta.' : ' unità pronte.'));
+                    return;
+                }
+                const tot = L.filter(l => l.stato !== 'annullato').length, pronte = L.filter(l => l.stato === 'completato').length;
+                pillolaCoda('Coda in corso · ' + pronte + '/' + tot + ' unità', true);
+                const r = await CodaQuizRunner.avanza(acc, undefined, { soloLavori: ids });
+                if (r.esito === 'checkpoint')
+                    continue;
+                if (r.esito === 'completato') {
+                    if (r.lavoro)
+                        fatti.add(r.lavoro.id);
+                    continue;
+                }
+                if (r.esito === 'vuoto' && r.lavoro && (r.lavoro.stato === 'in_pausa' || r.lavoro.stato === 'annullato'))
+                    continue;
+                if (r.esito === 'rimandato') {
+                    const quando = r.prossimoTentativoIl || Date.now() + 65000;
+                    tieni = true;
+                    pillolaCoda('Coda in attesa del limite AI · riprende alle ' + new Date(quando).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), false);
+                    ripresaPiani = window.setTimeout(() => { void CreaQuiz.proseguiPiani(); }, Math.max(1000, quando - Date.now()));
+                    return;
+                }
+                if (r.esito === 'occupato') {
+                    tieni = true;
+                    ripresaPiani = window.setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 5000);
+                    return;
+                }
+                return;
+            }
+        }
+        catch (e) {
+            console.warn('Coda dei piani: ripresa rimandata', e);
+        }
+        finally {
+            sottofondo = false;
+            if (!tieni)
+                pillolaCoda(null);
+        }
+    }
+    function pillolaCoda(testo, lavora = true) {
+        let p = document.querySelector('[data-coda-sottofondo]');
+        if (testo === null) {
+            p?.remove();
+            return;
+        }
+        if (!p) {
+            p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-coda-sottofondo': '', 'aria-live': 'polite',
+                onclick: () => { pillolaCoda(null); apri(); } }, h('span.audio-giro'), h('span.audio-stato'));
+            document.body.appendChild(p);
+        }
+        p.classList.toggle('lavora', lavora);
+        p.querySelector('.audio-stato').textContent = testo;
+        p.setAttribute('aria-label', testo + '. Tocca per aprire la coda.');
+    }
+    return { apri, prosegui };
 })();
 
 const CHIAVI_QUIZ = ['id', 'stepId', 'sottoStep', 'scheda', 'categoria', 'livelloCognitivo', 'livello', 'tipoItem', 'coppiaGemellaId', 'erroreTipico',

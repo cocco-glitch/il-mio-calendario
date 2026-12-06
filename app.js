@@ -2199,7 +2199,7 @@ function scegliFileDrive(opz = {}) {
             }
         }
         const fs = foglio({ titolo: opz.titolo || 'Scegli dal Drive', corpo: h('div.modulo', null, campo, lista),
-            etichettaSalva: opz.multi ? 'Aggiungi' : undefined,
+            etichettaSalva: opz.multi ? 'Aggiungi' : undefined, senzaBozza: true,
             salva: opz.multi ? () => { fine(Array.from(scelti.values())); } : undefined });
         const oss = new MutationObserver(() => { if (!document.body.contains(lista)) {
             oss.disconnect();
@@ -5721,6 +5721,7 @@ function widgetRipassa() {
     return h('section.card.ripassa', null, h('h2.card-titolo', null, '🧠 Ripassa (' + N + ')'), h('div.tenue.piccolo', null, pezzi.join(' · ') + ' · circa ' + min + ' min, prima il più a rischio'), el.slice(0, MAX).map(e => h('button.voce-lista', { onclick: () => e.apri() }, h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, e.titolo), h('span.voce-sotto', null, e.sotto)), icona('dx', 18))), el.length > MAX ? h('div.tenue.piccolo', null, '+' + (el.length - MAX) + ' altri: li trovi in «Studia ora».') : null, r.coda.length ? h('div.tenue.piccolo', null, '+' + r.coda.length + ' sotto-step in coda per i prossimi giorni (tetto: ' + (imp().ripassoMinuti || 30) + ' min al giorno).') : null, h('div.bottoni', null, h('button.btn', { onclick: () => el[0].apri() }, '▶ Inizia')));
 }
 
+const LOTTO_DOMANDE = 6;
 const CreaQuiz = (() => {
     const limiteTesto = (n) => Math.floor((IA.gemini ? 120000 : 22000) / Math.max(1, n));
     const LV = ['Sbarramento', 'Applicativo', 'Trabocchetto', 'Problema', 'Completamento'];
@@ -6153,7 +6154,7 @@ const CreaQuiz = (() => {
         const testo = h('textarea.campo', { rows: 5, value: pre.testoIncollato || '', oninput: () => stimaCosto() });
         const costo = h('p.piccolo.tenue', { 'data-stima-ai': '' });
         const stimaCosto = () => {
-            const n = Math.max(0, quante.valueAsNumber || 0), lotti = Math.ceil(n / 6), giri = lotti + Math.ceil(lotti / 3), richieste = giri * 3;
+            const n = Math.max(0, quante.valueAsNumber || 0), lotti = Math.ceil(n / LOTTO_DOMANDE), giri = lotti + Math.ceil(lotti / 3), richieste = giri * 3;
             const tok = richieste * (Math.ceil((testo.value.trim().length || limiteTesto(1)) / 4) + 1500);
             costo.textContent = n ? 'Stima: fino a ' + richieste + ' richieste AI · circa ' + (tok >= 1000 ? Math.round(tok / 1000) + ' mila' : tok) + ' token' : '';
         };
@@ -6263,54 +6264,17 @@ const CreaQuiz = (() => {
             if (vivi.has(r.id))
                 void avvia(r.ripresa, r);
     }
-    let sottofondo = false, ripresaPiani = 0;
     async function proseguiPiani() {
-        if (sottofondo || document.querySelector('[data-coda-aperta]'))
+        if (document.querySelector('[data-coda-aperta]'))
             return;
         if (!Object.values(IA.snapshotQuote().provider).some(x => x.stato !== 'senza_chiave'))
             return;
-        sottofondo = true;
-        clearTimeout(ripresaPiani);
         try {
             await caricaStrumentiQuiz();
-            const acc = CodaQuiz.accountAttuale();
-            await CodaQuiz.recuperaInterrotti(acc);
-            const fatti = new Set();
-            for (let giri = 0; giri < 500; giri++) {
-                if (document.querySelector('[data-coda-aperta]'))
-                    return;
-                const ids = (await CodaQuiz.lista(acc)).filter(l => l.sorgente.tipo !== 'qcreato' && l.stato === 'in_coda').map(l => l.id);
-                if (!ids.length) {
-                    if (fatti.size)
-                        avviso('Coda dei piani completata: ' + fatti.size + (fatti.size === 1 ? ' unità pronta.' : ' unità pronte.'));
-                    return;
-                }
-                const r = await CodaQuizRunner.avanza(acc, undefined, { soloLavori: ids });
-                if (r.esito === 'checkpoint')
-                    continue;
-                if (r.esito === 'completato') {
-                    if (r.lavoro)
-                        fatti.add(r.lavoro.id);
-                    continue;
-                }
-                if (r.esito === 'vuoto' && r.lavoro && (r.lavoro.stato === 'in_pausa' || r.lavoro.stato === 'annullato'))
-                    continue;
-                if (r.esito === 'rimandato') {
-                    ripresaPiani = window.setTimeout(() => { void proseguiPiani(); }, Math.max(1000, (r.prossimoTentativoIl || Date.now() + 65000) - Date.now()));
-                    return;
-                }
-                if (r.esito === 'occupato') {
-                    ripresaPiani = window.setTimeout(() => { void proseguiPiani(); }, 5000);
-                    return;
-                }
-                return;
-            }
+            await CodaQuizUI.prosegui();
         }
         catch (e) {
             console.warn('Coda dei piani: ripresa rimandata', e);
-        }
-        finally {
-            sottofondo = false;
         }
     }
     async function avvia(o, bozza) {
@@ -8238,7 +8202,7 @@ const Generatori = (() => {
             }
             const intero = Number.isInteger(r) && Math.abs(r) < 1000;
             const riserva = intero
-                ? [[r + 1, 'p1', 'Hai contato uno in più.'], [r - 1, 'm1', 'Hai contato uno in meno.'], [r + 2, 'p2', 'Conteggio sbagliato.'], [r * 2, 'x2', 'Hai raddoppiato.'], [r - 2, 'm2', 'Conteggio sbagliato.']]
+                ? [[r + 1, 'p1', 'Hai contato uno in più.'], [r - 1, 'm1', 'Hai contato uno in meno.'], [r + 2, 'p2', 'Conteggio sbagliato.'], [r * 2, 'x2', 'Hai raddoppiato.'], [r - 2, 'm2', 'Conteggio sbagliato.'], [r + 3, 'p3', 'Conteggio sbagliato.']]
                 : [[r * 10, 'x10', ''], [r / 10, 'd10', ''], [r * 2, 'x2', ''], [r / 2, 'd2', ''], [r * 3, 'x3', ''], [r * 100, 'x100', '']];
             for (const [x, k, p] of riserva) {
                 if (o.length === 5)
@@ -18671,7 +18635,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.75.0';
+const VERSIONE = '0.75.1';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
@@ -18800,8 +18764,35 @@ function scaricaDatiEmergenza() {
 function vistaGuasta(e) {
     return h('div.pagina', null, h('div.card.vista-guasta', { role: 'alert' }, h('h2', null, 'Questa schermata non si apre'), h('p', null, 'Un dato salvato sembra danneggiato. Gli altri dati sono al sicuro e le altre sezioni funzionano.'), h('p.tenue.piccolo', null, 'Dettaglio: ' + String(e && e.message || e).slice(0, 160)), h('div.bottoni', null, UI.scheda === 'altro' ? null : h('button.btn', { onclick: () => { UI.altroSez = 'dati'; vai('altro'); } }, 'Apri Dati e backup'), h('button.btn.neutro', { onclick: scaricaDatiEmergenza }, 'Scarica una copia dei dati'), h('button.btn.neutro', { onclick: () => conAiuti(() => void Aiuti.segnala()) }, 'Segnala il problema'))));
 }
+function ricordaFuoco(app) {
+    const e = document.activeElement;
+    if (!e || !app.contains(e) || !e.closest('main'))
+        return null;
+    if (!(e instanceof HTMLTextAreaElement || (e instanceof HTMLInputElement && ['text', 'search', 'email', 'url', 'tel', ''].includes(e.type))))
+        return null;
+    return { tag: e.tagName, ph: e.getAttribute('placeholder') || '', eti: e.getAttribute('aria-label') || '', valore: e.value, da: e.selectionStart, a: e.selectionEnd };
+}
+function ripristinaFuoco(app, f) {
+    if (!f || (document.activeElement && document.activeElement !== document.body && app.contains(document.activeElement)))
+        return;
+    const n = Array.from(app.querySelectorAll('main input, main textarea'))
+        .find(x => x.tagName === f.tag && (x.getAttribute('placeholder') || '') === f.ph && (x.getAttribute('aria-label') || '') === f.eti);
+    if (!n)
+        return;
+    if (n.value !== f.valore)
+        n.value = f.valore;
+    n.focus({ preventScroll: true });
+    try {
+        if (f.da !== null && f.a !== null)
+            n.setSelectionRange(f.da, f.a);
+    }
+    catch (_) { }
+}
+const chiaveDettagli = (d) => (d.querySelector(':scope > summary')?.textContent || '').trim().slice(0, 80);
 function disegna() {
     const app = document.getElementById('app');
+    const fuoco = ricordaFuoco(app);
+    const aperti = new Set(Array.from(app.querySelectorAll('main details[open]')).map(chiaveDettagli).filter(Boolean));
     document.documentElement.dataset.sfondo = ['oggi', 'cal', 'altro', 'task', 'note'].includes(UI.scheda) ? 'vivo' : 'fermo';
     const vecchiaGriglia = app.querySelector('.gr-scroll');
     const scrollGriglia = vecchiaGriglia ? vecchiaGriglia.scrollTop : -1;
@@ -18847,6 +18838,22 @@ function disegna() {
         nav, main,
         UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' || UI.scheda === 'biblioteca' ? null : h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)),
     ]);
+    if (stessaScheda) {
+        ripristinaFuoco(app, fuoco);
+        if (aperti.size) {
+            const riapri = () => main.querySelectorAll('details:not([open])').forEach(d => { const k = chiaveDettagli(d); if (aperti.has(k)) {
+                aperti.delete(k);
+                d.open = true;
+            } });
+            riapri();
+            if (aperti.size && typeof MutationObserver !== 'undefined') {
+                const oss = new MutationObserver(() => { riapri(); if (!aperti.size || !main.isConnected)
+                    oss.disconnect(); });
+                oss.observe(main, { childList: true, subtree: true });
+                setTimeout(() => oss.disconnect(), 2000);
+            }
+        }
+    }
     const griglia = app.querySelector('.gr-scroll');
     if (griglia) {
         if (scrollGriglia >= 0 && stessaScheda)

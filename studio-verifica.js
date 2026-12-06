@@ -260,7 +260,7 @@ const StudioVerificaUI = (() => {
                                 continue;
                             const spec = { studioVerifica: true, schedaStudio: s.id, firmaFonteStudio: firma, concettoStudio: mancante.concetto,
                                 materia: pk.materie.find(x => x.m === m)?.nome || m, codiceMateria: m, argomento: mancante.concetto, step: m + '-' + micro.split('.').slice(0, 2).join('.'),
-                                microstep: micro, quantita: n, maxPerBatch: Math.min(n, 5), domandeEsistenti: domande.map(q => q.q) };
+                                microstep: micro, quantita: n, maxPerBatch: Math.min(n, LOTTO_DOMANDE), domandeEsistenti: domande.map(q => q.q) };
                             const lavoro = await CodaQuiz.aggiungi(acc, { tipo: 'libro_pdf', id: l.id, versione: sha256Hex(firma) }, spec, Date.now(), input);
                             lavori = [...new Set([...lavori, lavoro.id])];
                         }

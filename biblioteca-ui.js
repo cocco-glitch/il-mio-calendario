@@ -242,7 +242,7 @@ const BibliotecaUI = (() => {
                     void Stato.salva(l);
                 } ids.forEach(id => scelti.add(id)); stato.textContent = 'Ripristinati.'; disegna(); } }, '↶ Annulla'));
         };
-        const sh = foglio({ titolo: '📚 Biblioteca', etichettaSalva: campo ? 'Usa nel piano' : 'Chiudi',
+        const sh = foglio({ titolo: '📚 Biblioteca', etichettaSalva: campo ? 'Usa nel piano' : 'Chiudi', senzaBozza: true,
             corpo: h('div.modulo', null, cerca, lista, h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: sposta }, '📁 Sposta in cartella'), h('button.btn.neutro', { type: 'button', onclick: butta }, '🗑 Nel cestino')), mod.el, cestino, h('div.tenue.piccolo', null, 'I PDF restano sul dispositivo o su Drive; al piano serve solo l’indice.')),
             salva: () => {
                 if (!campo)

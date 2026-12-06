@@ -932,6 +932,9 @@ body:has(.qz-testa) .audio-pillola.lavora, body:has(.qz-testa) .audio-pillola.pr
 .audio-pillola.lavora { padding-right: 14px; font-size: 14px; }
 .audio-stato { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70vw; }
 .audio-giro { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accento); border-top-color: transparent; animation: audioGiro .8s linear infinite; }
+.coda-sottofondo { border: 0; font: inherit; font-size: 14px; color: var(--testo); cursor: pointer; padding-right: 14px; }
+.coda-sottofondo:not(.lavora) .audio-giro { display: none; }
+body:has(.audio-pillola:not(.coda-sottofondo)) .coda-sottofondo { bottom: calc(env(safe-area-inset-bottom) + 124px); }   /* sopra la pillola di Crea quiz, se ci sono entrambe */
 @keyframes audioGiro { to { transform: rotate(360deg); } }
 .audio-pillola.pronta { padding: 6px; }
 /* v0.41.2 ottimizzazione iOS/Android */
