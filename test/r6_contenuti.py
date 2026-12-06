@@ -5,7 +5,7 @@
 # per provare anche il percorso buono dell'OCR (file integri accettati). Senza, si provano solo i file manomessi.
 import os, re, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi as servi_comune
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.join(QUI, '..')
 DIST = os.environ.get('IMC_TEST_DIST', os.path.join(RADICE, 'dist'))
@@ -13,7 +13,7 @@ http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
 
 def servi(cartella):
-    s, _ = servi(cartella)
+    s, _ = servi_comune(cartella)
     return s
 srv = servi(DIST)
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
