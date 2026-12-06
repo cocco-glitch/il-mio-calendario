@@ -156,6 +156,82 @@ const RIF_TESTO_PRE = /(?:secondo|in base|stando|come (?:dice|afferma|indica|rip
 const RIF_TESTO_INIZIO = new RegExp('^\\s*' + RIF_TESTO_PRE + '\\s*[,:]\\s*', 'i');
 const RIF_TESTO = new RegExp('(?:^|[^\\p{L}])(?:' + RIF_TESTO_PRE + '|(?:il|nel|dal|del) (?:testo|brano|passo) (?:citat|fornit|propost|riportat)o|(?:il|nel|dal|del) testo di riferimento)(?![\\p{L}])', 'iu');
 
+const Registro = (() => {
+    const KA = 'imc-registro', KE = 'imc-errori';
+    const leggi = (k) => { try {
+        const x = JSON.parse(localStorage[k] || '[]');
+        return Array.isArray(x) ? x : [];
+    }
+    catch (_) {
+        return [];
+    } };
+    const metti = (k, x) => { try {
+        localStorage[k] = JSON.stringify(x);
+    }
+    catch (_) { } };
+    const prova = (f) => { try {
+        return f();
+    }
+    catch (_) {
+        return '';
+    } };
+    const oscura = (t) => String(t).replace(/, (?:\.\.\.)?".*(?= is not valid JSON)/g, ', [testo]').replace(/AIza[\w-]{8,}|\b(?:gsk|sk|xk|co|rq|ya29)[_.-][\w.-]{8,}|Bearer\s+[\w.~+/=-]+|([?&](?:key|token|access_token|api_key|auth|code)=)[^&\s"']+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|[\w-]{32,}/gi, (_m, p) => (p || '') + '[oscurato]');
+    const pila = (e) => String(e?.stack || '').split('\n')
+        .map(r => (r.match(/([\w.-]+\.js)(?:\?[^:\s]*)?:(\d+):(\d+)/) || []).slice(1).join(':')).filter(Boolean).slice(0, 3).join(' ← ');
+    const testoDi = (x) => x instanceof Error || (x && typeof x === 'object' && 'message' in x) ? x.name + ': ' + x.message
+        : typeof x === 'object' && x !== null ? '[dato]' : String(x);
+    let dentro = false;
+    function errore(confine, x, livello = 'errore', extra) {
+        if (dentro)
+            return;
+        dentro = true;
+        try {
+            const m = oscura([x, ...(extra || [])].map(testoDi).join(' ')).slice(0, 240), ora = new Date().toISOString();
+            const L = leggi(KE), uguale = L.find(v => v.c === confine && v.m === m);
+            if (uguale) {
+                uguale.n++;
+                uguale.u = ora;
+                L.splice(L.indexOf(uguale), 1);
+                L.push(uguale);
+            }
+            else
+                L.push({ t: ora, u: ora, n: 1, c: confine, l: livello, m, s: oscura(pila([x, ...(extra || [])].find(y => y instanceof Error) || x)),
+                    v: prova(() => VERSIONE), sch: prova(() => UI.scheda + (UI.scheda === 'altro' && UI.altroSez ? '/' + UI.altroSez : '')) });
+            let R = L.slice(-100);
+            while (R.length > 1 && JSON.stringify(R).length > 60000)
+                R = R.slice(1);
+            metti(KE, R);
+        }
+        catch (_) { }
+        finally {
+            dentro = false;
+        }
+    }
+    function azione(el) {
+        const a = leggi(KA), aperti = Array.from(document.querySelectorAll('.visore, .foglio-sfondo, dialog[open], .lungo-sfondo, .tendina-menu'), x => x.classList[0] || 'dialog');
+        a.push(new Date().toTimeString().slice(0, 8) + ' ' + prova(() => UI.scheda) + ' ' + el.tagName.toLowerCase() + (el.classList[0] ? '.' + el.classList[0] : '') + (aperti.length ? ' [' + aperti.join(' ') + ']' : ''));
+        metti(KA, a.slice(-30));
+    }
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button, a, summary, label'); if (b)
+        azione(b); }, true);
+    addEventListener('error', e => { if (e.error || e.message)
+        errore('globale', e.error || e.message, 'errore', e.filename ? [String(e.filename).replace(/^.*\//, '').replace(/\?.*$/, '') + ':' + e.lineno] : []); });
+    addEventListener('unhandledrejection', e => errore('globale', e.reason));
+    for (const [k, l] of [['error', 'errore'], ['warn', 'avviso']]) {
+        const orig = console[k].bind(console);
+        console[k] = (...a) => { orig(...a); errore('console', a[0], l, a.slice(1)); };
+    }
+    const errori = () => leggi(KE), azioni = () => leggi(KA);
+    function testo(extra = '') {
+        const E = errori();
+        return 'Il mio calendario · v' + prova(() => VERSIONE) + ' · ' + navigator.userAgent + '\nEsportato: ' + new Date().toISOString() + (extra ? '\n' + extra : '') +
+            '\n\n== Problemi (' + E.length + ') ==\n' + (E.map(v => v.u.slice(0, 19).replace('T', ' ') + (v.n > 1 ? ' ×' + v.n + ' (dal ' + v.t.slice(0, 19).replace('T', ' ') + ')' : '') +
+            ' [' + v.c + (v.l === 'avviso' ? '·avviso' : '') + '] ' + v.sch + ' v' + v.v + ' · ' + v.m + (v.s ? '\n    ' + v.s : '')).join('\n') || 'nessuno') +
+            '\n\n== Ultime azioni (' + azioni().length + ') ==\n' + azioni().join('\n');
+    }
+    return { errore, errori, azioni, testo, oscura, svuota: () => { metti(KE, []); metti(KA, []); } };
+})();
+
 function h(tag, attrs, ...figli) {
     const parti = tag.split('.');
     const el = document.createElement(parti[0] || 'div');
@@ -356,7 +432,8 @@ const DB = (() => {
                     rq.onerror = () => ko(rq.error);
                 });
             }
-            catch (_) {
+            catch (e) {
+                Registro.errore('archivio', e, 'avviso', ['IndexedDB non disponibile: ripiego su localStorage']);
                 try {
                     const txt = localStorage.getItem(CHIAVE_LS);
                     modo = 'ls';
@@ -365,7 +442,8 @@ const DB = (() => {
                         mem[r.id] = r;
                     return arr;
                 }
-                catch (_e) {
+                catch (e2) {
+                    Registro.errore('archivio', e2, 'errore', ['anche localStorage illeggibile: dati solo in memoria']);
                     modo = 'mem';
                     return [];
                 }
@@ -373,11 +451,26 @@ const DB = (() => {
         },
         salva(recs) {
             if (modo === 'idb' && idb) {
-                return new Promise((ok, ko) => {
+                return new Promise((ok, rifiuta) => {
+                    let detto = false;
+                    const ko = (e) => { if (!detto) {
+                        detto = true;
+                        Registro.errore('salvataggio', e, 'errore', [recs.length + ' record']);
+                    } rifiuta(e); };
                     const tx = idb.transaction('records', 'readwrite');
                     const st = tx.objectStore('records');
-                    for (const r of recs)
-                        st.put(r);
+                    try {
+                        for (const r of recs)
+                            st.put(r);
+                    }
+                    catch (e) {
+                        ko(e);
+                        try {
+                            tx.abort();
+                        }
+                        catch (_) { }
+                        return;
+                    }
                     tx.oncomplete = () => ok();
                     tx.onerror = () => ko(tx.error);
                     tx.onabort = () => ko(tx.error || new Error('scrittura annullata (spazio esaurito?)'));
@@ -390,7 +483,7 @@ const DB = (() => {
                     scriviLs();
                 }
                 catch (e) {
-                    console.warn('Archivio locale non salvato', e);
+                    Registro.errore('salvataggio', e, 'errore', ['archivio locale (localStorage) non salvato']);
                     return Promise.reject(e);
                 }
             }
@@ -7717,119 +7810,10 @@ const Generatore = (() => {
     function elimina(id) { Stato.elimina('pk-' + id); }
     return { debolezza, catalogo, capienza, ordina, genera, salva, elimina };
 })();
-function apriGeneratore(base, sostituisci, avviato = false) {
-    if (!avviato) {
-        void caricaMotoreStudio().then(caricaControlliSessione).catch(e => console.warn('Metodi del piano', e)).then(() => apriGeneratore(base, sostituisci, true));
-        return;
-    }
-    const oggiK = ymd(new Date()), esami = Stato.tutti('esame').filter(e => e.data > oggiK).sort((a, b) => a.data < b.data ? -1 : 1);
-    const cat = Generatore.catalogo();
-    const due = esami.length >= 2;
-    const o = {
-        titolo: due ? 'Raffinamento verso ' + esami[1].nome : esami.length ? 'Piano per ' + esami[0].nome : 'Nuovo piano',
-        esame: due ? esami[1].data : esami.length ? esami[0].data : ymd(new Date(Date.now() + 30 * 864e5)),
-        inizio: due ? (() => { const d = daDt(esami[0].data); d.setDate(d.getDate() + 1); return ymd(d); })() : (() => { const d = new Date(); d.setDate(d.getDate() + 1); return ymd(d); })(),
-        modo: due ? 'raffinamento' : 'teoria', argomenti: cat.map(x => x.k), deboliPrima: true,
-        giorniSett: [0, 1, 2, 3, 4, 5, 6], ore: 6, minArg: due ? 100 : 120, riservaOgni: 7, simulazioni: due ? 3 : 2, finale: 7, riposo: true, secondoGiro: true,
-        ...(base || {}),
-    };
-    const PASSI = ['Esame', 'Argomenti', 'Tempo', 'Struttura', 'Anteprima'];
-    let passo = 0, incolla = false, testoIncollato = '';
-    const v = visore('✨ Genera un piano');
-    const testa = h('div.gen-passi'), corpo = h('div.gen-corpo'), piede = h('div.gen-piede');
-    v.corpo.append(testa, corpo, piede);
-    const campo = (eti, el, nota) => h('label.gen-campo', null, h('span.gen-eti', null, eti), el, nota ? h('span.tenue.piccolo', null, nota) : null);
-    const num = (val, min, max, pas, set) => h('input', { type: 'number', min, max, step: pas, value: String(val), oninput: (e) => { const n = +e.target.value; if (!isNaN(n))
-            set(n); } });
-    const interr = (val, set) => h('span.interruttore', null, h('input', { type: 'checkbox', checked: val, onchange: (e) => set(e.target.checked) }), h('span'));
-    function disegnaPasso() {
-        svuota(testa);
-        svuota(corpo);
-        svuota(piede);
-        PASSI.forEach((p, i) => testa.appendChild(h('button.gen-passo' + (i === passo ? '.attivo' : i < passo ? '.fatto' : ''), { onclick: () => { if (i < passo) {
-                passo = i;
-                disegnaPasso();
-            } } }, h('b', null, String(i + 1)), h('span', null, p))));
-        if (passo === 0) {
-            corpo.append(esami.length ? h('div.chips', null, esami.map(e => h('button.chip' + (o.esame === e.data ? '.attivo' : ''), { onclick: () => { o.esame = e.data; o.titolo = (o.modo === 'raffinamento' ? 'Raffinamento verso ' : 'Piano per ') + e.nome; disegnaPasso(); } }, '🎓 ' + e.nome + ' · ' + giornoBreve(e.data)))) : h('div.tenue.piccolo', null, 'Nessun esame salvato: scegli la data qui (puoi aggiungerli in Studio → Esami).'), campo('Data dell\'esame', h('input', { type: 'date', value: o.esame, onchange: (e) => { o.esame = e.target.value; } })), campo('Inizio del piano', h('input', { type: 'date', value: o.inizio, onchange: (e) => { o.inizio = e.target.value; } })), campo('Tipo', h('div.segmenti', null, [['teoria', 'Prima passata (teoria)'], ['raffinamento', 'Raffinamento']].map(([m, t]) => h('button' + (o.modo === m ? '.attivo' : ''), { onclick: () => { o.modo = m; if (m === 'raffinamento') {
-                    o.deboliPrima = true;
-                    o.minArg = Math.min(o.minArg, 100);
-                } disegnaPasso(); } }, t))), o.modo === 'raffinamento' ? 'Uno step è completo quando hai rifatto le sbagliate e fatto le schede di raffinamento.' : 'Uno step è completo quando hai fatto tutte le prioritarie.'), campo('Nome', h('input', { type: 'text', value: o.titolo, oninput: (e) => { o.titolo = e.target.value; } })));
-        }
-        if (passo === 1) {
-            corpo.append(h('div.segmenti', null, h('button' + (!incolla ? '.attivo' : ''), { onclick: () => { incolla = false; disegnaPasso(); } }, 'Dagli step'), h('button' + (incolla ? '.attivo' : ''), { onclick: () => { incolla = true; disegnaPasso(); } }, 'Incolla un elenco')));
-            if (incolla) {
-                corpo.append(h('textarea.campo', { rows: 10, placeholder: 'Un argomento per riga (es. dal syllabus del corso)…', oninput: (e) => { testoIncollato = e.target.value; } }, testoIncollato), h('div.tenue.piccolo', null, 'Gli argomenti incollati diventano voci del piano (senza schede collegate). Per legarli alle schede crea un corso in Studio.'));
-            }
-            else {
-                const scelti = new Set(o.argomenti);
-                corpo.append(h('div.bottoni', null, h('button.btn.neutro', { onclick: () => { o.argomenti = cat.map(x => x.k); disegnaPasso(); } }, 'Tutti'), h('button.btn.neutro', { onclick: () => { o.argomenti = cat.filter(x => x.dati ? x.w >= .4 : true).map(x => x.k); disegnaPasso(); } }, 'Deboli + mai provati'), h('button.btn.neutro', { onclick: () => { o.argomenti = []; disegnaPasso(); } }, 'Nessuno')), h('label.widget-riga', null, h('span.nome', null, 'Prima i più deboli', h('div.tenue.piccolo', null, 'Dentro ogni materia; le materie si alternano ogni giorno.')), interr(o.deboliPrima, b => o.deboliPrima = b)), h('div.tenue.piccolo', null, o.argomenti.length + ' scelti. La barra stima la debolezza. Il secondo giro richiede verifiche precedenti.'));
-                const mats = Array.from(new Set(cat.map(x => x.m)));
-                for (const m of mats)
-                    corpo.appendChild(h('section.card', null, h('h2.card-titolo', { style: { color: coloreMateria(m) } }, formaMateria(m) + ' ' + nomeMateria(m)), cat.filter(x => x.m === m).map(x => h('label.gen-arg', null, h('input', { type: 'checkbox', checked: scelti.has(x.k), onchange: (e) => { const on = e.target.checked; o.argomenti = on ? o.argomenti.concat(x.k) : o.argomenti.filter(y => y !== x.k); } }), h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, Studio.etichetta(x.k) + ' · ' + x.t), h('span.gen-debole', null, h('i', { style: { width: Math.round(x.w * 100) + '%', background: coloreRicordo(1 - x.w) } }))), x.dati ? h('b.piccolo', { style: { color: coloreRicordo(1 - x.w) } }, Math.round(x.w * 100) + '%') : h('span.tenue.piccolo', { title: 'Nessun punteggio ancora: stima neutra' }, 'n.d.')))));
-            }
-        }
-        if (passo === 2) {
-            const nomi = ['D', 'L', 'M', 'M', 'G', 'V', 'S'], ordine = [1, 2, 3, 4, 5, 6, 0];
-            const resa = h('div.gen-resa');
-            const aggiorna = () => { const c = Generatore.capienza(o); resa.textContent = '= ' + c + (c === 1 ? ' argomento' : ' argomenti') + ' al giorno (' + o.ore + ' h ÷ ' + o.minArg + ' min)'; };
-            corpo.append(campo('Giorni in cui studi', h('div.gen-sett', null, ordine.map(d => h('button.gen-giorno' + (o.giorniSett.includes(d) ? '.attivo' : ''), { 'aria-pressed': String(o.giorniSett.includes(d)), onclick: (e) => {
-                    o.giorniSett = o.giorniSett.includes(d) ? o.giorniSett.filter(x => x !== d) : o.giorniSett.concat(d);
-                    e.currentTarget.classList.toggle('attivo');
-                } }, nomi[d])))), campo('Ore di studio al giorno', num(o.ore, 1, 12, .5, n => { o.ore = n; aggiorna(); })), campo('Minuti per argomento', num(o.minArg, 30, 300, 10, n => { o.minArg = n; aggiorna(); }), o.modo === 'raffinamento' ? 'Raffinamento: rifai le sbagliate + schede R. Di solito 80–110 min.' : 'Prima passata: lettura + prioritarie. Di solito 100–150 min.'), resa);
-            aggiorna();
-        }
-        if (passo === 3) {
-            corpo.append(campo('Giorno di riserva ogni', h('div.segmenti', null, [0, 5, 6, 7].map(n => h('button' + (o.riservaOgni === n ? '.attivo' : ''), { onclick: () => { o.riservaOgni = n; disegnaPasso(); } }, n ? n + ' giorni' : 'mai'))), 'Un giorno vuoto che assorbe i ritardi: i piani senza margine saltano alla prima influenza.'), campo('Simulazioni a tempo', h('div.segmenti', null, [0, 1, 2, 3, 4].map(n => h('button' + (o.simulazioni === n ? '.attivo' : ''), { onclick: () => { o.simulazioni = n; disegnaPasso(); } }, String(n)))), 'Nell\'ultima parte del piano, ognuna seguita dalla revisione degli errori.'), campo('Settimana finale (giorni di calendario; 3 = emergenza)', h('div.segmenti', null, [0, 3, 7].map(n => h('button' + (o.finale === n ? '.attivo' : ''), { onclick: () => { o.finale = n; disegnaPasso(); } }, String(n))))), h('label.widget-riga', null, h('span.nome', null, 'Vigilia di riposo', h('div.tenue.piccolo', null, 'Il sonno prima dell\'esame consolida più di un\'ultima nottata.')), interr(o.riposo, b => o.riposo = b)), h('label.widget-riga', null, h('span.nome', null, 'Secondo giro sui deboli', h('div.tenue.piccolo', null, 'Gli argomenti deboli tornano almeno 7 giorni dopo: ripetizione distanziata.')), interr(o.secondoGiro, b => o.secondoGiro = b)));
-        }
-        if (passo === 4) {
-            if (incolla) {
-                const righe = testoIncollato.split('\n').map(s => s.trim()).filter(Boolean);
-                o.argomenti = righe.map((_r, i) => 'TXT-' + (i + 1));
-                o.testi = Object.fromEntries(righe.map((r, i) => ['TXT-' + (i + 1), r]));
-            }
-            const r = Generatore.genera(o), p = r.piano;
-            if (typeof SessioneStudioUI !== 'undefined')
-                SessioneStudioUI.metodiPiano(p);
-            const nArg = p.giorni.reduce((a, g) => a + g.voci.filter(x => !x.speciale).length, 0);
-            corpo.append(h('section.card', null, h('h2.card-titolo', null, p.titolo), h('div.numeri', null, numero(String(p.giorni.length), 'giorni'), numero(String(nArg), 'argomenti'), numero(String(p.giorni.filter(g => g.voci.some(x => /^SIM/.test(x.k))).length), 'simulazioni')), h('div.tenue.piccolo', null, giornoBreve(o.inizio) + ' → esame ' + giornoBreve(o.esame) + ' · ' + p.nota)), r.avvisi.length ? h('div.gen-avvisi', null, r.avvisi.map(a => h('div', null, '⚠️ ' + a))) : h('span'), h('section.card.gen-anteprima', null, p.giorni.map(g => h('div.gen-giorno-riga', null, h('span.gen-data', null, giornoBreve(g.data)), h('span.gen-voci', null, g.voci.map(x => h('span.gen-voce' + (x.speciale ? '.speciale' : ''), { style: x.speciale ? {} : { '--c': coloreChiave(x.k) } }, x.speciale ? x.t : formaChiave(x.k) + ' ' + Studio.etichetta(x.k), x.metodi?.length ? ' · ' + x.d : '')))))));
-            corpo._r = r;
-        }
-        piede.append(passo ? h('button.btn.neutro', { onclick: () => { passo--; disegnaPasso(); } }, '‹ Indietro') : h('span'), passo < PASSI.length - 1
-            ? h('button.btn', { onclick: () => { if (passo === 1 && !incolla && !o.argomenti.length) {
-                    avviso('Scegli almeno un argomento.');
-                    return;
-                } if (passo === 0 && !(o.inizio < o.esame)) {
-                    avviso('L\'inizio deve essere prima dell\'esame.');
-                    return;
-                } passo++; disegnaPasso(); } }, 'Avanti ›')
-            : h('button.btn', { onclick: () => {
-                    const r = corpo._r;
-                    if (sostituisci) {
-                        const vecchio = Studio.pkPiani().find(x => x.id === sostituisci), oggiK2 = ymd(new Date());
-                        r.piano.id = sostituisci;
-                        if (vecchio) {
-                            r.piano.giorni = vecchio.giorni.filter(g => g.data < oggiK2).concat(r.piano.giorni.filter(g => g.data >= oggiK2));
-                            r.piano.giorni.forEach((g, i) => g.n = i + 1);
-                        }
-                    }
-                    Generatore.salva(r.piano);
-                    v.chiudi();
-                    const ini = r.piano.giorni[0] ? r.piano.giorni[0].data : '', fin = r.piano.giorni.length ? r.piano.giorni[r.piano.giorni.length - 1].data : '';
-                    const sovr = Studio.pianiAttivi().filter(x => x.id !== r.piano.id && (x.modo || '') === (r.piano.modo || '') && x.giorni.some(g => g.data >= ini && g.data <= fin));
-                    if (sovr.length)
-                        setTimeout(() => chiedi('Nascondere ' + sovr.map(x => '«' + x.titolo + '»').join(', ') + '?', [{ testo: 'Sì, nascondi', valore: 'si' }], 'Copre gli stessi giorni del nuovo piano: in Oggi vedresti gli argomenti due volte. Non viene cancellato: lo rimostri da Studio → Piano.').then(s => { if (s) {
-                            sovr.forEach(x => Studio.nascondiPiano(x.id, true));
-                            disegna();
-                        } }), 400);
-                    UI.studioVista = 'piano';
-                    UI.studioPiano = r.piano.id;
-                    vai('studio');
-                    avviso((sostituisci ? 'Piano rigenerato: ' : 'Piano creato: ') + r.piano.giorni.length + ' giorni. Lo trovi in Studio → Piano, in Oggi e nel calendario.', 6000);
-                } }, sostituisci ? '✓ Sostituisci il piano' : '✓ Crea il piano'));
-        corpo.scrollTop = 0;
-    }
-    disegnaPasso();
+function apriGeneratore(base, sostituisci) {
+    void caricaMotoreStudio().then(caricaControlliSessione).catch(e => console.warn('Metodi del piano', e))
+        .then(() => caricaChunk('generatore-ui.js', () => typeof apriGeneratoreUI !== 'undefined'))
+        .then(() => apriGeneratoreUI(base, sostituisci), () => avviso('Il generatore di piani non si è caricato: controlla la connessione e riprova.'));
 }
 async function scegliPiano() {
     const schede = tutteLeSchede().length > 0;
@@ -9130,7 +9114,9 @@ const IA = (() => {
             throw new Error('Chiave AI non valida: controllala in Altro → Spiegazioni AI.');
         if (ultimo && ultimo.stato === 429)
             throw new Error('Limite gratuito raggiunto su tutti i modelli: riprova tra qualche minuto.');
-        throw new Error(navigator.onLine === false ? 'Sei offline.' : 'Nessun modello ha risposto. ' + errori.slice(0, 3).join(' · '));
+        const fine = new Error(navigator.onLine === false ? 'Sei offline.' : 'Nessun modello ha risposto. ' + errori.slice(0, 3).join(' · '));
+        Registro.errore('ai', fine);
+        throw fine;
     }
     async function chiedi(msgs, r, o = {}) {
         const x = await invia(msgs, r, o, true);
@@ -16105,7 +16091,7 @@ function caricaChunk(file, pronto) {
         const s = document.createElement('script');
         s.src = file + '?v=' + encodeURIComponent(VERSIONE);
         s.onload = () => ok();
-        s.onerror = () => { delete chunkInArrivo[file]; s.remove(); ko(new Error('serve la connessione la prima volta')); };
+        s.onerror = () => { delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' non caricato', navigator.onLine === false ? 'avviso' : 'errore'); ko(new Error('serve la connessione la prima volta')); };
         document.head.appendChild(s);
     }));
 }
@@ -18328,8 +18314,9 @@ function vistaAltro() {
                         const dati = JSON.parse(txt);
                         n += Stato.unisci(Array.isArray(dati) ? dati : dati.records || []);
                     }
-                    catch (_) {
+                    catch (e) {
                         rotti++;
+                        Registro.errore('import', e, 'avviso', ['backup non leggibile']);
                     }
                 applicaTema();
                 if (rotti === tt.length)
@@ -18360,7 +18347,7 @@ function vistaAltro() {
         : [h('div.tenue.piccolo', null, 'Collega il tuo Google Drive: i dati si salvano in una cartella "Calendario personale" e compaiono identici su iPhone e PC. Solo il tuo account potrà vederli.'),
             h('div.bottoni', null, h('button.btn', { onclick: () => Drive.login() }, 'Accedi con Google'))]);
     const sezDati = scheda('I miei dati', h('div.tenue.piccolo', null, 'Salvataggio: ' + memoria + '.'), anteprima ? h('div.tenue.piccolo', null, 'Questa è l\'anteprima di prova: i dati restano solo in questo browser e possono andare persi.') : null, h('div.bottoni', null, h('button.btn', { onclick: esporta }, 'Esporta backup'), h('button.btn.neutro', { onclick: () => fileImport.click() }, 'Importa backup'), fileImport));
-    const versione = h('div.tenue.piccolo.centro', null, 'Il mio calendario · v' + VERSIONE, ' · ', h('button.btn-testo', { type: 'button', onclick: () => conAiuti(() => void Aiuti.segnala()) }, 'Segnala un blocco'));
+    const versione = h('div.tenue.piccolo.centro', null, 'Il mio calendario · v' + VERSIONE, ' · ', h('button.btn-testo', { type: 'button', onclick: () => conAiuti(() => Aiuti.problemi()) }, 'Problemi tecnici (' + Registro.errori().length + ')'));
     switch (UI.altroSez) {
         case 'aspetto': return h('div.pagina.sotto', null, sezionePreset(salvaImp), sezioneSuoni(salvaImp), h('details.personalizza', null, h('summary', null, 'Personalizza'), sezioneAspetto(salvaImp), sezioneLayout(salvaImp), sezionePresetMiei(salvaImp)));
         case 'studio': return h('div.pagina.sotto', null, Dominio.sezione(), sezioneStudio(salvaImp), Spiega.sezione(), h('details.personalizza', null, h('summary', null, 'Avanzate'), Regole.sezioneAltro()));
@@ -18635,7 +18622,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.75.1';
+const VERSIONE = '0.76.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
@@ -18708,30 +18695,13 @@ function transizione(verso, fai) {
     else
         via();
 }
-const Registro = (() => {
-    const K = 'imc-registro', leggi = () => { try {
-        return JSON.parse(localStorage[K] || '[]');
-    }
-    catch (_) {
-        return [];
-    } };
-    const scrivi = (t) => { const r = leggi(), l = Array.from(document.querySelectorAll('.visore, .foglio-sfondo, dialog[open], .lungo-sfondo, .tendina-menu'), x => x.className || 'dialog'); r.push(new Date().toTimeString().slice(0, 8) + ' ' + UI.scheda + ' ' + String(t).slice(0, 99) + ' ' + l); try {
-        localStorage[K] = JSON.stringify(r.slice(-30));
-    }
-    catch (_) { } };
-    document.addEventListener('click', e => { const b = e.target.closest('button, a, summary, label'); if (b)
-        scrivi(b.getAttribute('aria-label') || b.textContent); }, true);
-    addEventListener('error', e => scrivi('⚠ ' + e.message));
-    addEventListener('unhandledrejection', e => scrivi('⚠ ' + e.reason));
-    document.addEventListener('keydown', e => {
-        if (e.key !== 'Escape' || e.defaultPrevented || e.target.closest('input, textarea, select, [contenteditable]') || document.querySelector('.foglio-sfondo, dialog[open], .tendina-menu, .lungo-sfondo, .qz-zoom, .mano-zona.pieno, .aiuto'))
-            return;
-        const v = Array.from(document.querySelectorAll('.visore')).pop();
-        if (v && v.chiudi)
-            v.chiudi();
-    });
-    return { leggi, scrivi };
-})();
+document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.defaultPrevented || e.target.closest('input, textarea, select, [contenteditable]') || document.querySelector('.foglio-sfondo, dialog[open], .tendina-menu, .lungo-sfondo, .qz-zoom, .mano-zona.pieno, .aiuto'))
+        return;
+    const v = Array.from(document.querySelectorAll('.visore')).pop();
+    if (v && v.chiudi)
+        v.chiudi();
+});
 document.addEventListener('pointerdown', e => {
     const b = e.target.closest && e.target.closest('.btn, .chip, .fab, .piu-testa, .tabbar button, .btn-testo');
     if (!b || b.disabled)
@@ -18762,7 +18732,7 @@ function scaricaDatiEmergenza() {
     a.remove();
 }
 function vistaGuasta(e) {
-    return h('div.pagina', null, h('div.card.vista-guasta', { role: 'alert' }, h('h2', null, 'Questa schermata non si apre'), h('p', null, 'Un dato salvato sembra danneggiato. Gli altri dati sono al sicuro e le altre sezioni funzionano.'), h('p.tenue.piccolo', null, 'Dettaglio: ' + String(e && e.message || e).slice(0, 160)), h('div.bottoni', null, UI.scheda === 'altro' ? null : h('button.btn', { onclick: () => { UI.altroSez = 'dati'; vai('altro'); } }, 'Apri Dati e backup'), h('button.btn.neutro', { onclick: scaricaDatiEmergenza }, 'Scarica una copia dei dati'), h('button.btn.neutro', { onclick: () => conAiuti(() => void Aiuti.segnala()) }, 'Segnala il problema'))));
+    return h('div.pagina', null, h('div.card.vista-guasta', { role: 'alert' }, h('h2', null, 'Questa schermata non si apre'), h('p', null, 'Un dato salvato sembra danneggiato. Gli altri dati sono al sicuro e le altre sezioni funzionano.'), h('p.tenue.piccolo', null, 'Dettaglio: ' + String(e && e.message || e).slice(0, 160)), h('div.bottoni', null, UI.scheda === 'altro' ? null : h('button.btn', { onclick: () => { UI.altroSez = 'dati'; vai('altro'); } }, 'Apri Dati e backup'), h('button.btn.neutro', { onclick: scaricaDatiEmergenza }, 'Scarica una copia dei dati'), h('button.btn.neutro', { onclick: () => conAiuti(() => Aiuti.problemi()) }, 'Segnala il problema'))));
 }
 function ricordaFuoco(app) {
     const e = document.activeElement;
@@ -18806,8 +18776,7 @@ function disegna() {
             : UI.scheda === 'note' ? vistaNote() : UI.scheda === 'appunti' ? vistaAppunti() : UI.scheda === 'cerca' ? vistaCerca() : vistaAltro();
     }
     catch (e) {
-        console.error('vista', e);
-        Registro.scrivi('⚠ vista ' + UI.scheda + ': ' + (e && e.message || e));
+        Registro.errore('vista', e);
         vista = vistaGuasta(e);
     }
     const daFare = Stato.tutti('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length;
@@ -19182,10 +19151,7 @@ const Aggiornamento = (() => {
 })();
 avvia().catch(err => {
     const app = document.getElementById('app'), msg = String(err && err.message || err);
-    try {
-        Registro.scrivi('⚠ avvio: ' + msg);
-    }
-    catch (_) { }
+    Registro.errore('avvio', err);
     app.textContent = '';
-    app.appendChild(h('div.pagina', null, h('div.card.vista-guasta', { role: 'alert' }, h('h2', null, 'L’app non è riuscita ad avviarsi'), h('p', null, 'Di solito è un dato danneggiato. Prima di tutto salva una copia dei tuoi dati, poi riprova.'), h('p.tenue.piccolo', null, 'Errore di avvio: ' + msg.slice(0, 200)), h('div.bottoni', null, h('button.btn', { onclick: () => location.reload() }, 'Riprova'), h('button.btn.neutro', { onclick: scaricaDatiEmergenza }, 'Scarica una copia dei dati')))));
+    app.appendChild(h('div.pagina', null, h('div.card.vista-guasta', { role: 'alert' }, h('h2', null, 'L’app non è riuscita ad avviarsi'), h('p', null, 'Di solito è un dato danneggiato. Prima di tutto salva una copia dei tuoi dati, poi riprova.'), h('p.tenue.piccolo', null, 'Errore di avvio: ' + msg.slice(0, 200)), h('div.bottoni', null, h('button.btn', { onclick: () => location.reload() }, 'Riprova'), h('button.btn.neutro', { onclick: scaricaDatiEmergenza }, 'Scarica una copia dei dati'), h('button.btn.neutro', { onclick: () => navigator.clipboard.writeText(Registro.testo()).then(() => avviso('Registro copiato: incollalo nel messaggio.'), () => avviso('Non riesco a copiarlo.')) }, 'Copia il registro')))));
 });
