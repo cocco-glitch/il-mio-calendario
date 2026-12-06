@@ -1,6 +1,6 @@
 "use strict";
 const CervelloQuiz = (() => {
-    const { n2, parole, limiteTesto, leggi, controlla, correttaLunga, LUNGA, giustaR, linkFonte, fontiDi, MAX_TENTATIVI } = (() => { try {
+    const { n2, parole, limiteTesto, leggi, controlla, correttaLunga, LUNGA, giustaR, linkFonte, fontiDi } = (() => { try {
         return CreaQuiz.interni;
     }
     catch {
@@ -69,6 +69,13 @@ const CervelloQuiz = (() => {
         if (uscita)
             parametri[2] = { ...(parametri[2] || {}), maxOut: uscita, tronca: false, prudente: true };
         return chiamata ? chiamata(...parametri) : IA.chiedi(...parametri);
+    }
+    const dorme = (ms) => new Promise(ok => setTimeout(ok, ms));
+    const inPausa = (e) => /in pausa per i limiti|Limite gratuito raggiunto/i.test(String(e?.message || e));
+    function attesaRevisore() {
+        const ora = Date.now(), fine = Object.values(IA.snapshotQuote().provider)
+            .filter(x => x.haChiave && x.ripristinoIl && x.ripristinoIl > ora).map(x => x.ripristinoIl);
+        return Math.min(90e3, Math.max(1e3, fine.length ? Math.min(...fine) - ora + 500 : 65e3));
     }
     async function revisiona(ds, fonti, evita, specifica = '', misure = []) {
         const L = 'ABCDE', ordini = ds.map(d => d.t === 'mcq' ? mescolaU([0, 1, 2, 3, 4]) : []);
@@ -195,7 +202,14 @@ const CervelloQuiz = (() => {
             passo('Revisione indipendente: un altro modello risolve le domande alla cieca e controlla l\'italiano…');
             const gen = Array.from(c.modelli).pop() || '';
             try {
-                const rv = await revisiona(sane, c.fonti, gen, c.specifica, c.misure);
+                const rv = await revisiona(sane, c.fonti, gen, c.specifica, c.misure).catch(async (e) => {
+                    if (c.rilanciaRevisione || !inPausa(e))
+                        throw e;
+                    const ms = attesaRevisore();
+                    passo('Il revisore è in pausa per il limite gratuito: riprendo alle ' + new Date(Date.now() + ms).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '…');
+                    await dorme(ms);
+                    return revisiona(sane, c.fonti, gen, c.specifica, c.misure);
+                });
                 c.modelli.add(rv.modello);
                 {
                     const mal = sane.filter((_, i) => { const e = rv.esiti.get(i); return !e || e[0] === 'Esito incompleto o duplicato.' || e.some(m => /ha scelto un'altra opzione/.test(m)); }).length;
@@ -217,8 +231,10 @@ const CervelloQuiz = (() => {
             catch (e) {
                 if (c.rilanciaRevisione)
                     throw e;
-                passo('Revisione interrotta. Salvo le domande da rivedere.');
-                sane.forEach(d => sospese.set(d, 'Revisione interrotta.'));
+                if (inPausa(e))
+                    c.revisoreInPausa = true;
+                passo(c.revisoreInPausa ? 'Revisore ancora in pausa: salvo le domande da rivedere, le rigeneri o le rivedi quando l’AI torna disponibile.' : 'Revisione interrotta. Salvo le domande da rivedere.');
+                sane.forEach(d => sospese.set(d, c.revisoreInPausa ? 'Revisione non fatta: l’AI gratuita era in pausa.' : 'Revisione interrotta.'));
             }
         }
         problemi.forEach(p => impara(p, c.o.materia));
@@ -269,7 +285,7 @@ const CervelloQuiz = (() => {
         const giri = destinazione?.lotto ? 1 : 3;
         for (let giro = 1; giro <= giri; giro++) {
             const mancaM = o.nMcq - c.buone.filter(d => d.t === 'mcq').length, mancaF = o.nFill - c.buone.filter(d => d.t === 'fill').length;
-            if (mancaM <= 0 && mancaF <= 0)
+            if (mancaM <= 0 && mancaF <= 0 || c.revisoreInPausa)
                 break;
             if (giro > 1)
                 passo('Rigenero ' + (Math.max(0, mancaM) + Math.max(0, mancaF)) + ' domande con i problemi trovati…');
@@ -357,8 +373,7 @@ const CervelloQuiz = (() => {
         const fonti = await fontiDi(r);
         const gruppi = new Map();
         for (const x of r.daRivedere || [])
-            if ((x.tentativi || 0) < MAX_TENTATIVI)
-                gruppi.set(x.domanda.schedaQuiz, [...(gruppi.get(x.domanda.schedaQuiz) || []), x]);
+            gruppi.set(x.domanda.schedaQuiz, [...(gruppi.get(x.domanda.schedaQuiz) || []), x]);
         for (const [scheda, coda] of gruppi) {
             const nMcq = coda.filter(x => x.domanda.t === 'mcq').length;
             const extra = 'Riscrivi queste domande correggendo il problema indicato:\n' + coda.slice(0, 12).map(x => '- «' + x.domanda.q.slice(0, 120) + '»' + (x.domanda.applicazione ? ' (applicazione: ' + x.domanda.applicazione + ')' : '') + ': ' + x.motivo).join('\n');
@@ -375,7 +390,6 @@ const CervelloQuiz = (() => {
         const nFill = Math.min(LOTTO_DOMANDE - nMcq, Math.max(0, (target?.completamenti ?? o.nFill) - presenti.filter(d => d.t === 'fill').length));
         return crea({ ...o, scheda, nMcq, nFill }, passo, { quiz: r, lotto: true });
     }
-    const dorme = (ms) => new Promise(ok => setTimeout(ok, ms));
     const TRANSITORIO = /429|limite|quota|pausa|rete|network|fetch|timeout|tempo|5\d\d/i;
     async function generaInCoda(o, r, stato) {
         await caricaStrumentiQuiz();

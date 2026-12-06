@@ -869,7 +869,7 @@ const FineQuizUI = (() => {
             if (ids.length) {
                 aggiungiAnnulla(() => { for (const x of ids)
                     Stato.elimina(x); });
-                const t = soloDati ? null : Array.from(document.querySelectorAll('#avvisi .avviso')).reverse().find(x => /^✅ Salvato .*tocca per annullare$/.test(x.dataset.testo || ''));
+                const t = soloDati ? null : Array.from(document.querySelectorAll('#avvisi .avviso')).reverse().find(x => /^✅ Salvato /.test(x.dataset.testo || '') && !!x.querySelector('.avviso-azione'));
                 if (t)
                     t.insertBefore(h('span', null, ' · 🃏 ' + ids.length + (ids.length === 1 ? ' carta creata' : ' carte create')), t.firstChild ? t.firstChild.nextSibling : null);
             }

@@ -1045,6 +1045,10 @@ function taskScaduto(t) {
     return t.scadenza.length > 10 ? d < new Date() : d < oggi();
 }
 function spuntaTask(t) {
+    if (!t.fatto && typeof avviso === 'function') {
+        const prima = JSON.parse(JSON.stringify(t));
+        setTimeout(() => avviso(t.fatto ? 'Fatto: ' + t.titolo : 'Prossima scadenza: ' + etichettaScadenza(t), 6000, undefined, [{ testo: 'Annulla', fn: () => Stato.salva(prima) }]));
+    }
     if (!t.fatto && t.rrule && t.scadenza) {
         const base = daDt(t.scadenza);
         let prossima = null;
@@ -1184,17 +1188,25 @@ function chiedi(titolo, scelte, testo, campo) {
             primo.focus();
     });
 }
-function avviso(testo, durataMs = 4000, alTocco, azioni) {
-    let zona = document.getElementById('avvisi');
-    if (!zona)
-        zona = h('div', { id: 'avvisi', 'aria-live': 'polite' });
+function zonaAvvisi() {
+    const zona = document.getElementById('avvisi') || h('div', { id: 'avvisi', role: 'status', 'aria-live': 'polite' });
     if (zona.parentElement !== radice())
         radice().appendChild(zona);
+    return zona;
+}
+function avviso(testo, durataMs = 4000, alTocco, azioni) {
+    const zona = zonaAvvisi();
+    const m = alTocco && !azioni && / · tocca per (annullare|riprovare)$/.exec(testo);
+    if (m) {
+        azioni = [{ testo: m[1] === 'annullare' ? 'Annulla' : 'Riprova', fn: alTocco }];
+        testo = testo.slice(0, m.index);
+    }
     for (const vecchio of Array.from(zona.children))
         if (vecchio.dataset.testo === testo)
             vecchio.remove();
+    const via = () => Array.from(zona.children).find(x => !x.classList.contains('fisso') && !x.querySelector('.avviso-azione')) || zona.querySelector('.avviso:not(.fisso)') || zona.firstElementChild;
     while (zona.children.length >= 2)
-        (zona.querySelector('.avviso:not(.fisso)') || zona.firstElementChild).remove();
+        via().remove();
     const el = h('div.avviso' + (durataMs > 0 ? '' : '.fisso'), { 'data-testo': testo, onclick: () => { el.remove(); if (alTocco)
             alTocco(); } }, testo);
     if (azioni && azioni.length)
@@ -2887,10 +2899,12 @@ const Notifiche = (() => {
     }
     const impronta = (d) => hash(d.at + '|' + d.titolo + '|' + d.testo);
     const idReg = (chiave) => 'ntf-' + hash(chiave);
+    let errore = '';
     async function allinea() {
         if (!attive() || inCorso || !navigator.onLine)
             return 0;
         inCorso = true;
+        errore = '';
         let inviati = 0;
         try {
             const adesso = Date.now(), voluti = calcola(adesso), visti = new Set();
@@ -2922,6 +2936,7 @@ const Notifiche = (() => {
             }
         }
         catch (e) {
+            errore = String(e && e.message || e);
             console.warn('ntfy:', e);
         }
         finally {
@@ -2942,7 +2957,7 @@ const Notifiche = (() => {
         return i.ntfyTopic;
     }
     async function prova() { await invia({ chiave: 'prova:' + Date.now(), titolo: '✅ Notifiche attive', testo: 'Il mio calendario può avvisarti anche ad app chiusa.', tag: 'white_check_mark' }); }
-    return { calcola, allinea, programma, attiva, rigenera, prova, attive, server, PRED, nuovoTopic, fuoriSilenzio };
+    return { calcola, allinea, programma, attiva, rigenera, prova, attive, server, PRED, nuovoTopic, fuoriSilenzio, get errore() { return errore; } };
 })();
 
 const Privacy = (() => {
@@ -4614,221 +4629,10 @@ const MODELLI_APPUNTO = [
     { id: 'confronto', nome: 'Confronto', sotto: 'A vs B: somiglianze e differenze', testo: '# A\n- \n\n# B\n- \n\n# Differenze chiave\n- Differenza tra A e B :: \n', sf: 'righe' },
 ];
 
-const scegliTra = (t, o, sotto) => chiedi(t, o, sotto);
 const Assistente = (() => {
-    const VISTE = {
-        oggi: () => vai('oggi'), calendario: () => vai('cal'), studio: () => { UI.studioVista = 'schede'; vai('studio'); }, piano: () => { UI.studioVista = 'piano'; vai('studio'); },
-        carte: () => { UI.studioVista = 'carte'; vai('studio'); }, errori: () => { UI.studioVista = 'errori'; vai('studio'); }, statistiche: () => { UI.studioVista = 'statistiche'; vai('studio'); },
-        esami: () => { UI.studioVista = 'esami'; vai('studio'); }, syllabus: () => { UI.studioVista = 'syllabus'; vai('studio'); }, tabelle: () => { UI.studioVista = 'tabelle'; vai('studio'); },
-        appunti: () => vai('appunti'), promemoria: () => vai('task'), note: () => vai('note'), impostazioni: () => vai('altro'), altro: () => vai('altro'),
-    };
-    const GG = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
-    function ricorrenza(s) {
-        if (!s)
-            return undefined;
-        const n = norm(s);
-        if (/giorn/.test(n))
-            return { freq: 'D', interval: 1 };
-        if (/mes/.test(n))
-            return { freq: 'M', interval: 1 };
-        if (/ann/.test(n))
-            return { freq: 'Y', interval: 1 };
-        const by = GG.map((g, i) => n.includes(g) ? i : -1).filter(i => i >= 0);
-        if (/settiman|ogni/.test(n) || by.length)
-            return { freq: 'W', interval: 1, ...(by.length ? { byday: by } : {}) };
-        return undefined;
-    }
-    const ora = (s) => { const m = /^(\d{1,2})[:.](\d{2})/.exec(s || ''); return m ? [+m[1], +m[2]] : undefined; };
-    const giorno = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
-    function descrivi(a) {
-        switch (a.tipo) {
-            case 'evento': return '📅 Evento «' + a.titolo + '» · ' + (giorno(a.data) ? fmt(giorno(a.data), { weekday: 'short', day: 'numeric', month: 'short' }) : a.data) + (a.tutto_il_giorno ? ' · tutto il giorno' : a.inizio ? ' · ' + a.inizio + (a.fine ? '–' + a.fine : '') : '') + (a.ripeti ? ' · ' + a.ripeti : '');
-            case 'promemoria': return '🔔 Promemoria «' + a.titolo + '»' + (a.data && giorno(a.data) ? ' · ' + fmt(giorno(a.data), { weekday: 'short', day: 'numeric', month: 'short' }) : '') + (a.ora ? ' · ' + a.ora : '') + (a.ripeti ? ' · ' + a.ripeti : '');
-            case 'appunto': return '📝 Nuovo appunto «' + a.titolo + '»' + (a.modo === 'mano' ? ' (a mano)' : '');
-            case 'quiz': return '✨ Crea un quiz su «' + a.argomento + '»' + (a.materia ? ' · ' + a.materia : '');
-            case 'carte': return '🃏 Flashcard' + (a.argomento ? ' su «' + a.argomento + '»' : '');
-            case 'cerca': return '🔎 Cerca «' + a.testo + '»';
-            case 'apri': return '↗ Apri ' + a.vista;
-            case 'studia_ora': return '▶ Studia ora';
-            case 'lezione_audio': return '🎙 Lezione audio' + (a.titolo ? ' «' + a.titolo + '»' : '');
-            case 'pacchetti': return '☁︎ Aggiorna i pacchetti dal Drive';
-            case 'quiz_creati': return '✨ Quiz creati in app';
-            case 'risposta': return '💬 ' + a.testo;
-        }
-    }
-    function esegui(a) {
-        switch (a.tipo) {
-            case 'evento':
-            case 'promemoria': {
-                const g = giorno(a.data) || inizioGiorno(new Date()), o = a.tipo === 'evento' ? ora(a.inizio) : ora(a.ora);
-                const r = { tipo: a.tipo === 'evento' ? 'evento' : 'task', titolo: a.titolo, giorno: g, ora: o, fine: a.tipo === 'evento' ? ora(a.fine) : undefined,
-                    tuttoIlGiorno: a.tipo === 'evento' ? (!!a.tutto_il_giorno || !o) : false, rrule: a._rr || ricorrenza(a.ripeti), dataEsplicita: !!a.data };
-                return creaDaRapido(r);
-            }
-            case 'appunto': {
-                const i = imp();
-                if (a.modo) {
-                    i.modoAppunti = a.modo;
-                    Stato.salva(i, true);
-                }
-                vai('appunti');
-                setTimeout(() => apriAppunto(undefined, { titolo: a.titolo, testo: a.testo || '' }), 150);
-                return null;
-            }
-            case 'quiz':
-                CreaQuiz.perArgomento(a.argomento || '', a.materia);
-                return null;
-            case 'carte':
-                UI.studioVista = 'carte';
-                vai('studio');
-                return null;
-            case 'cerca':
-                UI.q = a.testo;
-                vai('cerca');
-                return null;
-            case 'apri':
-                (VISTE[norm(a.vista).split(' ')[0]] || VISTE.oggi)();
-                return null;
-            case 'studia_ora':
-                apriStudiaOra();
-                return null;
-            case 'lezione_audio':
-                vai('appunti');
-                setTimeout(() => apriAppunto(undefined, { titolo: a.titolo || 'Lezione ' + new Date().toLocaleDateString('it-IT') }), 150);
-                setTimeout(() => document.querySelector('.appunto-barra button[aria-label="Lezione audio"]')?.click(), 700);
-                return null;
-            case 'pacchetti':
-                UI.studioVista = 'schede';
-                vai('studio');
-                Studio.caricaDaDrive().then(n => avviso(n ? '☁︎ Trovati ' + n + ' pacchetti di studio.' : 'Pacchetti già aggiornati.'), () => avviso('Accedi a Google per leggere i pacchetti.'));
-                return null;
-            case 'quiz_creati':
-                CreaQuiz.elenco();
-                return null;
-            case 'risposta': return null;
-        }
-    }
-    function contesto() {
-        const d = new Date(), gs = Array.from({ length: 8 }, (_, i) => { const x = piuGiorni(inizioGiorno(d), i); return ymd(x) + ' ' + fmt(x, { weekday: 'long' }); });
-        const materie = Array.from(new Set(Stato.tutti('pacchetto').flatMap(r => ((r.contenuto && r.contenuto.materie) || []).map((m) => m.nome)).filter(Boolean)));
-        return 'Oggi è ' + ymd(d) + ' (' + fmt(d, { weekday: 'long' }) + '), ore ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' (fuso Europe/Rome). Prossimi giorni: ' + gs.join(', ') + '.\nMaterie dell\'utente: ' + (materie.join(', ') || 'Chimica, Biologia, Fisica') + '.';
-    }
-    const SISTEMA = 'Sei l\'assistente dell\'app «Il mio calendario» (calendario, promemoria, studio con quiz e flashcard, appunti a mano e a testo). Trasforma la richiesta in AZIONI JSON: {"azioni":[…]}. Tipi ammessi e campi:\n'
-        + '- evento {titolo, data:"YYYY-MM-DD", inizio:"HH:MM"?, fine:"HH:MM"?, tutto_il_giorno?:bool, ripeti?:"ogni giorno|ogni settimana|ogni lun e gio|ogni mese"}\n'
-        + '- promemoria {titolo, data?:"YYYY-MM-DD", ora?:"HH:MM", ripeti?}\n'
-        + '- appunto {titolo, testo?, modo?:"testo"|"mano"}\n'
-        + '- quiz {argomento (preciso), materia?, cosa?:"misto|teoria|problemi|trabocchetti", parole? (sinonimi/capitolo utili alla ricerca nel Drive)} = CREARE un quiz nuovo con l\'AI\n'
-        + '- carte {argomento?} = flashcard / ripasso carte\n'
-        + '- cerca {testo} = cercare tra eventi, promemoria, appunti, note\n'
-        + '- apri {vista: oggi|calendario|studio|piano|carte|errori|statistiche|esami|syllabus|tabelle|appunti|promemoria|note|impostazioni}\n'
-        + '- studia_ora {} | lezione_audio {titolo?} | pacchetti {} (aggiorna piani/quiz dal Drive) | quiz_creati {} (elenco dei quiz creati in app)\n'
-        + '- risposta {testo} = solo per domande su come si usa l\'app o se la richiesta non è un\'azione (rispondi in italiano, breve).\n'
-        + 'Regole: date sempre assolute calcolate dal contesto; «stasera» = oggi 20:00 se manca l\'ora; più azioni se la frase ne chiede più di una; titoli brevi in italiano con l\'iniziale maiuscola; non inventare dettagli non detti.';
-    async function capisci(frase) {
-        const uguale = MemoriaIA.migliori('assistente', 'esempio', 1, frase).find(x => norm(x.k) === norm(frase) && x.n >= 2 && (x.v.azioni || []).every((a) => !['evento', 'promemoria'].includes(a.tipo)));
-        if (uguale)
-            return uguale.v.azioni;
-        const es = MemoriaIA.migliori('assistente', 'esempio', 4, frase);
-        const esempi = es.length ? '\nESEMPI DI QUESTO UTENTE (richiesta → azioni che ha confermato; le date erano relative al giorno indicato):\n' + es.map(x => '[' + x.v.data + '] «' + x.k + '» → ' + JSON.stringify({ azioni: x.v.azioni })).join('\n') : '';
-        const r = await IA.chiedi([{ role: 'system', content: SISTEMA + MemoriaIA.linee('assistente', 5) + esempi + '\n\n' + contesto() }, { role: 'user', content: frase }], 'veloce', { temp: 0 });
-        return normalizza(r.j);
-    }
-    const SIN = { event: 'evento', evento: 'evento', appuntamento: 'evento', reminder: 'promemoria', task: 'promemoria', todo: 'promemoria', promemoria: 'promemoria',
-        note: 'appunto', nota: 'appunto', appunto: 'appunto', quiz: 'quiz', crea_quiz: 'quiz', test: 'quiz', flashcard: 'carte', flashcards: 'carte', cards: 'carte', carte: 'carte', card: 'carte',
-        search: 'cerca', cerca: 'cerca', ricerca: 'cerca', open: 'apri', apri: 'apri', vai: 'apri', naviga: 'apri', answer: 'risposta', reply: 'risposta', risposta: 'risposta', messaggio: 'risposta',
-        studia_ora: 'studia_ora', study: 'studia_ora', lezione_audio: 'lezione_audio', audio: 'lezione_audio', pacchetti: 'pacchetti', quiz_creati: 'quiz_creati' };
-    function normalizza(j) {
-        let l = Array.isArray(j) ? j : j ? (j.azioni || j.actions || j.azione || j.action || j.risultato || (j.tipo || j.type ? [j] : [])) : [];
-        if (!Array.isArray(l))
-            l = [l];
-        const out = [];
-        for (let a of l) {
-            if (!a || typeof a !== 'object')
-                continue;
-            if (a.parametri || a.params || a.parameters || a.dati)
-                a = { ...a, ...(a.parametri || a.params || a.parameters || a.dati) };
-            const t = SIN[norm(String(a.tipo || a.type || a.azione || a.action || a.nome || '')).replace(/\s+/g, '_')];
-            if (!t)
-                continue;
-            const x = { tipo: t };
-            x.titolo = a.titolo || a.title || a.nome_evento || a.testo || a.text;
-            x.data = a.data || a.date || a.giorno;
-            x.inizio = a.inizio || a.start || a.ora_inizio || a.ora || a.time;
-            x.fine = a.fine || a.end || a.ora_fine;
-            x.ora = a.ora || a.time || a.inizio;
-            x.tutto_il_giorno = a.tutto_il_giorno || a.allDay || a.all_day;
-            x.ripeti = a.ripeti || a.ricorrenza || a.repeat;
-            x.argomento = a.argomento || a.topic || a.argument || a.testo || a.query || a.titolo;
-            x.materia = a.materia || a.subject;
-            x.cosa = a.cosa || a.tipo_domande;
-            x.parole = a.parole || a.keywords;
-            x.testo = a.testo || a.text || a.query || a.risposta || a.answer || a.messaggio;
-            x.vista = a.vista || a.view || a.schermata || a.pagina;
-            x.modo = a.modo || a.mode;
-            if ((t === 'evento' && x.titolo && x.data) || (t === 'promemoria' && x.titolo) || (t === 'appunto') || (t === 'quiz' && x.argomento) || (t === 'cerca' && x.testo) || (t === 'apri' && x.vista) || (t === 'risposta' && x.testo) || ['carte', 'studia_ora', 'lezione_audio', 'pacchetti', 'quiz_creati'].includes(t)) {
-                if (t === 'appunto' && !x.titolo)
-                    x.titolo = 'Nuovo appunto';
-                out.push(x);
-            }
-        }
-        return out.slice(0, 6);
-    }
-    async function chiedi(frase) {
-        const pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), h('span.audio-stato', null, 'Capisco «' + frase.slice(0, 40) + '»…'));
-        document.body.appendChild(pill);
-        let az = [], errore = '';
-        const loc = Locale.capisci(frase);
-        if (loc)
-            az = loc;
-        else if (!Spiega.attiva && !IA.gemini)
-            errore = 'manca la chiave AI gratuita (Altro → Spiegazioni AI)';
-        else {
-            try {
-                az = await capisci(frase);
-            }
-            catch (e) {
-                errore = String(e.message || e);
-            }
-        }
-        pill.remove();
-        if (!az.length) {
-            const f = frase.replace(/^(crea(mi)?|fammi|voglio|vorrei)\s+/i, '');
-            const s = await scegliTra(errore ? 'L\'AI non ha risposto (' + errore.slice(0, 80) + '). Cosa vuoi fare?' : 'Cosa vuoi fare con «' + frase.slice(0, 60) + '»?', [{ testo: '✨ Crea un quiz su «' + f.slice(0, 40) + '»', valore: 'quiz' }, { testo: '🔎 Cerca «' + f.slice(0, 40) + '»', valore: 'cerca' }, { testo: '🔔 Promemoria «' + f.slice(0, 40) + '»', valore: 'prom' }, { testo: '📝 Nuovo appunto', valore: 'app' }]);
-            const scelta = s === 'quiz' ? { tipo: 'quiz', argomento: f } : s === 'cerca' ? { tipo: 'cerca', testo: f } : s === 'prom' ? { tipo: 'promemoria', titolo: f } : s === 'app' ? { tipo: 'appunto', titolo: f } : null;
-            if (scelta) {
-                const r = esegui(scelta);
-                MemoriaIA.nota('assistente', 'esempio', frase, { data: ymd(new Date()), azioni: [scelta] });
-                if (r)
-                    avviso('✓ Creato: ' + descrivi(scelta));
-            }
-            return;
-        }
-        const innocue = az.every(a => ['apri', 'cerca', 'quiz', 'carte', 'studia_ora', 'quiz_creati', 'pacchetti', 'lezione_audio'].includes(a.tipo)) && az.length === 1;
-        if (innocue) {
-            esegui(az[0]);
-            MemoriaIA.nota('assistente', 'esempio', frase, { data: ymd(new Date()), azioni: az });
-            return;
-        }
-        const risposte = az.filter(a => a.tipo === 'risposta'), fare = az.filter(a => a.tipo !== 'risposta');
-        const scelte = fare.map(() => true);
-        foglio({ titolo: '✨ Assistente', etichettaSalva: fare.length ? 'Fai' : 'Ok', corpo: h('div.modulo', null, h('div.tenue.piccolo', null, '«' + frase + '»'), ...risposte.map(r => h('p', null, r.testo)), ...fare.map((a, i) => h('label.cq-fonte', null, h('input', { type: 'checkbox', checked: true, onchange: (e) => scelte[i] = e.target.checked }), h('span', null, descrivi(a))))),
-            salva: () => {
-                const fatti = [];
-                fare.forEach((a, i) => { if (scelte[i]) {
-                    const r = esegui(a);
-                    if (r)
-                        fatti.push(r);
-                } });
-                const conf = fare.filter((_, i) => scelte[i]);
-                if (conf.length)
-                    MemoriaIA.nota('assistente', 'esempio', frase, { data: ymd(new Date()), azioni: conf });
-                fare.forEach((a, i) => { if (!scelte[i])
-                    MemoriaIA.nota('assistente', 'lezione', 'no-' + a.tipo + '-' + norm(frase).slice(0, 40), 'Per richieste come «' + frase.slice(0, 80) + '» l\'utente NON voleva: ' + descrivi(a)); });
-                if (fatti.length)
-                    avviso('✓ Fatto: ' + fatti.length + (fatti.length === 1 ? ' elemento creato' : ' elementi creati'), 5000, () => { const r = fatti[0]; r.type === 'task' ? apriTask(r) : r.type === 'evento' ? apriEvento(r) : null; });
-                disegna();
-            } });
-    }
+    const carica = () => caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined');
+    const chiedi = (frase) => carica().then(() => AssistenteAI.chiedi(frase), () => avviso('L\'assistente non si è caricato: serve la connessione la prima volta.', 10000, undefined, [{ testo: 'Riprova', fn: () => { void chiedi(frase); } }]));
+    const capisci = (frase) => carica().then(() => AssistenteAI.capisci(frase));
     function eRapida(f) {
         const n = norm(f), r = interpreta(f);
         if (!r)
@@ -4837,7 +4641,7 @@ const Assistente = (() => {
             return false;
         return !!(r.ora || r.dataEsplicita || r.rrule || r.tipo === 'task');
     }
-    return { chiedi, capisci, esegui, descrivi, eRapida };
+    return { chiedi, capisci, eRapida };
 })();
 
 const Calcolo = (() => {
@@ -6177,8 +5981,8 @@ const CreaQuiz = (() => {
                     }
                 };
                 return [
-                    h('p.cq-coda', null, r.domande.length + '/' + (r.domande.length + tutte.length) + ' pronte' + (coda.length ? ' · ' + coda.length + ' in coda' : '') + (mano.length ? ' · ' + mano.length + ' da scrivere a mano' : '')),
-                    coda.length ? h('button.btn', { onclick: (e) => void rigenera(e.currentTarget) }, 'Rigenera tutte (' + coda.length + ')') : null,
+                    h('p.cq-coda', null, r.domande.length + '/' + (r.domande.length + tutte.length) + ' pronte' + (coda.length ? ' · ' + coda.length + ' in coda' : '') + (mano.length ? ' · ' + mano.length + ' da rigenerare o scrivere a mano' : '')),
+                    tutte.length ? h('button.btn', { onclick: (e) => void rigenera(e.currentTarget) }, 'Rigenera tutte (' + tutte.length + ')') : null,
                     coda.length ? h('details', null, h('summary.piccolo', null, 'Perché sono in coda'), ...coda.map(x => h('p.piccolo', null, x.domanda.q + ' — ' + x.motivo + (x.tentativi ? ' · tentativo ' + x.tentativi + '/' + MAX_TENTATIVI : '')))) : null,
                     ...mano.map(x => h('div.gruppo', null, h('p', null, x.domanda.q), h('p.piccolo.tenue', null, 'Dopo ' + MAX_TENTATIVI + ' tentativi: ' + x.motivo), h('div.bottoni', null, h('button.chip', { onclick: () => Editor.apri(x.domanda, r.id, nuova => { if (nuova)
                             salva(x.domanda.id, nuova); }, true) }, 'Scrivila tu'), h('button.chip', { onclick: () => salva(x.domanda.id) }, 'Elimina')))),
@@ -8491,6 +8295,7 @@ const IA = (() => {
         return out.slice(0, 3);
     }
     const disp = {};
+    const ko = {};
     async function disponibili(p) {
         if (typeof p === 'boolean')
             p = p ? 'gemini' : 'groq';
@@ -8506,6 +8311,8 @@ const IA = (() => {
         } })();
         if (c && Date.now() - c.t < 12 * 36e5)
             return c.m;
+        if (Date.now() - (ko[ch] || 0) < 12e4)
+            return c ? c.m : null;
         try {
             const r = await richiesta(p, '/models', k, undefined);
             if (!r.ok)
@@ -8521,6 +8328,7 @@ const IA = (() => {
             return m;
         }
         catch (_) {
+            ko[ch] = Date.now();
             return c ? c.m : null;
         }
     }
@@ -8765,6 +8573,8 @@ const IA = (() => {
     function sm(p, m) { const id = p + ':' + m; return RM[id] || (RM[id] = { finoA: 0, k: 0, tpm: LIMITI[p].tpm }); }
     function azzera(p) {
         if (!p) {
+            for (const k of Object.keys(ko))
+                delete ko[k];
             qual = {};
             RM = {};
             RP = {};
@@ -8787,6 +8597,9 @@ const IA = (() => {
         for (const k of Object.keys(RM))
             if (k.startsWith(p + ':'))
                 delete RM[k];
+        for (const k of Object.keys(ko))
+            if (k.startsWith(p + ':'))
+                delete ko[k];
         const t = tuttoUso();
         let c = false;
         for (const k of Object.keys(t))
@@ -9292,17 +9105,24 @@ const IA = (() => {
     function campoGemini() {
         const inp = h('input', { type: 'text', placeholder: 'AQ.… oppure AIza… (facoltativa)', value: chiave('gemini'), autocomplete: 'off', autocapitalize: 'none', spellcheck: false, style: { fontFamily: 'monospace' } });
         const salva = () => { const v = inp.value.replace(/\s+/g, ''); inp.value = v; impostaChiave('gemini', v); avviso(v ? (formatoOk('gemini', v) ? 'Chiave Gemini salvata su questo dispositivo (vanno bene sia le nuove «AQ.» sia le vecchie «AIza»).' : 'Salvata, ma non sembra una chiave Gemini (inizia con AQ. o AIza).') : 'Chiave Gemini rimossa.', 5000); };
-        const prova = async () => { salva(); try {
-            const g = await disponibili('gemini');
-            if (g === null || (g && !g.length))
-                throw new Error('Google non accetta questa chiave: controlla di averla copiata intera da aistudio.google.com (API key).');
-            const r = await chiedi([{ role: 'user', content: 'Rispondi in JSON: {"ok":true}' }], 'genera');
-            avviso('✅ Funziona: ' + r.modello + ' · modelli Gemini disponibili: ' + g.filter(x => /gemini/.test(x)).length, 7000);
-        }
-        catch (e) {
-            avviso(String(e.message || e), 9000);
-        } };
+        const prova = async () => { salva(); avviso('Provo…'); avviso((await provaFornitore('gemini')).msg, 9000); };
         return h('div.gruppo', null, h('div.tenue.piccolo', null, 'Facoltativa: chiave gratuita di Google AI Studio (aistudio.google.com → «Get API key», senza carta). Serve per leggere PDF lunghi quando l\'app crea i quiz; senza, si usa Groq.'), h('div.riga', null, h('span', null, 'Chiave Gemini'), inp), h('div.bottoni', null, h('button.btn.neutro', { onclick: salva }, 'Salva'), h('button.btn.neutro', { onclick: prova }, 'Prova')));
+    }
+    function leggibile(e) {
+        const m = String(e?.message || e || '').trim();
+        if (typeof navigator !== 'undefined' && navigator.onLine === false || /failed to fetch|networkerror|load failed|network request/i.test(m))
+            return 'connessione assente o instabile: riprova quando sei online';
+        if (/abort|timeout|timed out/i.test(m))
+            return 'l\'AI non ha risposto in tempo: riprova';
+        if (/json|unexpected token|syntaxerror/i.test(m))
+            return 'la risposta dell\'AI non era leggibile: riprova';
+        if (/\b(401|403)\b/.test(m))
+            return 'chiave AI rifiutata: controllala in Altro → Spiegazioni AI';
+        if (/\b429\b/.test(m))
+            return 'limite gratuito raggiunto: riprova tra qualche minuto';
+        if (/\b5\d\d\b/.test(m))
+            return 'il servizio AI ha un guasto momentaneo: riprova più tardi';
+        return m ? m.charAt(0).toLowerCase() + m.slice(1).replace(/\.$/, '') : 'errore sconosciuto';
     }
     async function provaFornitore(p) {
         const k = chiave(p), n = NOMI[p];
@@ -9444,7 +9264,7 @@ const IA = (() => {
         }
         catch (_) { }
     })();
-    return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, provaFornitore, chiedi, testo, json: (msgs, r, o) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoGemini, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
+    return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, leggibile, provaFornitore, chiedi, testo, json: (msgs, r, o) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoGemini, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
         chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, XKIRO_FREE, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
         _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
         get gemini() { return !!chiave('gemini'); } };
@@ -13342,7 +13162,13 @@ const PianiAI = (() => {
                     const i = imp(), attiva = primary.checked;
                     i.gcalLeggiPrimary = attiva || undefined;
                     Stato.salva(i);
-                    if (attiva && Drive.collegato && !(await Drive.ampliaPermessi())) {
+                    if (attiva && !Drive.collegato) {
+                        i.gcalLeggiPrimary = undefined;
+                        Stato.salva(i);
+                        primary.checked = false;
+                        avviso('Per leggere Google Calendar collega prima Google (Altro › Dati e backup): per ora il piano non ne terrà conto.', 7000);
+                    }
+                    else if (attiva && !(await Drive.ampliaPermessi())) {
                         i.gcalLeggiPrimary = undefined;
                         Stato.salva(i);
                         primary.checked = false;
@@ -14737,16 +14563,19 @@ const QuizApp = (() => {
             avviso(f === 'illusione' ? 'Nessuna illusione di competenza registrata.' : f === 'errori' ? 'Nessun errore da esportare.' : 'Nessuna domanda da esportare.');
             return 0;
         }
+        let copiato = true;
         try {
             await navigator.clipboard.writeText(Neuro.compatto(sel));
         }
-        catch (_) { }
+        catch (_) {
+            copiato = false;
+        }
         const j = Neuro.pacchetto(sel, { titolo: titolo + ' · ' + { errori: 'errori', illusione: 'illusioni', bloom3: 'Bloom 3-4', tutti: 'tutte' }[f], archetipo, modalita: Dominio.profilo().modalita, oggi: ymd(new Date()) });
         const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(j, null, 1)], { type: 'application/json' })), download: (titolo || 'quiz').replace(/[\\/:*?"<>|]+/g, '_') + '-' + f + '.imcpack.json' });
         document.body.appendChild(a);
         a.click();
         a.remove();
-        avviso(sel.length + ' domande: testo compatto copiato e pacchetto .imcpack scaricato.', 5000);
+        avviso(sel.length + ' domande: ' + (copiato ? 'testo compatto copiato e ' : '') + 'pacchetto .imcpack scaricato' + (copiato ? '.' : ' (appunti non disponibili: il testo è nel file).'), 5000);
         return sel.length;
     }
     async function apri(pk, m, micro, s, gen, info) {
@@ -14762,7 +14591,9 @@ const QuizApp = (() => {
             return;
         }
         const ripresa = info?.sessione ? SessioneQuiz.leggi(info.sessione) : undefined;
-        const v = info ? visore('✨ ' + info.titolo, info.chiudi || (() => { })) : visore((gen ? '🎲 ' : '🧩 ') + micro + (gen ? ' · esercizi nuovi' : ' · scheda ' + s.k + '/' + s.n), () => apriScheda(pk, m, micro, s));
+        const via = (f) => () => { toastAnnulla?.remove(); toastAnnulla = null; if (f)
+            f(); };
+        const v = info ? visore('✨ ' + info.titolo, via(info.chiudi)) : visore((gen ? '🎲 ' : '🧩 ') + micro + (gen ? ' · esercizi nuovi' : ' · scheda ' + s.k + '/' + s.n), via(() => apriScheda(pk, m, micro, s)));
         v.corpo.classList.add('qz');
         v.corpo.appendChild(h('div.vuoto.centro', null, 'Preparo le domande…'));
         let dati;
@@ -15164,7 +14995,7 @@ const QuizApp = (() => {
             if (toastAnnulla)
                 toastAnnulla.remove();
             if (annulla && !consegnato)
-                avviso('Risposta registrata · tocca per annullare', 8000, () => { if (finito || !annulli.delete(x))
+                avviso('Risposta registrata · tocca per annullare', 8000, () => { if (finito || !v.corpo.isConnected || !annulli.delete(x))
                     return; salva(() => { annulla(); x.picked = null; x.ok = null; x.avv = undefined; x.sel = []; x.voto = undefined; x.daConf = false; x.prop = undefined; x.auto = undefined; x.caso = undefined; x.srs = undefined; x.t0 = Date.now(); storia.pop(); disegnaQ(); }); avviso('Risposta annullata: puoi rispondere di nuovo.'); });
             toastAnnulla = document.querySelector('#avvisi .avviso:last-child');
             if (!x.ok) {
@@ -16643,13 +16474,7 @@ const Spiega = (() => {
                 return;
             }
             avviso('Provo…');
-            try {
-                const g = await genera({ q: 'Quanto fa 2 + 2?', opts: [], corretta: '4', scelta: '', cit: '', passi: '', titolo: 'prova' }, 'breve');
-                avviso('✅ Funziona (' + g.modello + ')', 5000);
-            }
-            catch (e) {
-                avviso(String(e.message || e), 8000);
-            }
+            avviso((await IA.provaFornitore('groq')).msg, 8000);
         };
         return h('div', null, h('div.gruppo', null, riga('Chiave Groq', inp)), h('div.bottoni', null, h('button.btn', { onclick: incolla }, '📋 Incolla chiave'), h('button.btn.neutro', { onclick: salvaChiave }, 'Salva'), h('button.btn.neutro', { onclick: prova }, 'Prova')));
     }
@@ -17456,7 +17281,7 @@ function vistaPiano(piano) {
         lista.appendChild(h('div.agenda-giorno' + (d === oggiK ? '.oggi' : ''), { id: d === oggiK ? 'piano-oggi' : null }, h('div.agenda-data', null, h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, fmt(g, { weekday: 'short' }) + ' · ' + fmt(g, { month: 'short' })), gp && gp.n ? h('span.agenda-sett', null, 'g. ' + gp.n + '/' + piano.giorniTeoria) : null), h('div.agenda-voci', null, voci.map(({ v, g: go }) => {
             const fatto = !v.speciale && Studio.stepFatto(v.k, piano), t = Studio.trovaSotto(v.k), tardi = !v.speciale && !fatto && d < oggiK;
             return h('div.voce-lista.task' + (fatto ? '.fatto' : ''), null, v.speciale ? h('span.barra', { style: { background: 'var(--tenue)' } })
-                : h('button.spunta' + (fatto ? '.on' : ''), { style: { '--c': coloreChiave(v.k) }, 'aria-label': 'Step completato', onclick: () => { if (t) {
+                : h('button.spunta' + (fatto ? '.on' : ''), { style: { '--c': coloreChiave(v.k) }, 'aria-label': t ? 'Apri lo step' : fatto ? 'Segna da fare' : 'Segna fatto', onclick: () => { if (t) {
                         UI.studioSub = v.k;
                         disegna();
                     }
@@ -18556,6 +18381,15 @@ function sezionePresetMiei(salva) {
 function valoriAttuali() { const i = imp(), v = {}; for (const k of CAMPI_ASPETTO)
     if (i[k] !== undefined)
         v[k] = JSON.parse(JSON.stringify(i[k])); return v; }
+function erroreGC(err) {
+    const m = String(err?.message || err);
+    if (/NOLOGIN|403|401/.test(m)) {
+        Drive.login();
+        avviso('Autorizza Google Calendar e riprova.');
+    }
+    else
+        avviso(navigator.onLine === false ? 'Sei offline: lo specchio su Google Calendar si aggiorna quando torni online.' : 'Google Calendar non aggiornato: ' + m, 8000);
+}
 function sezioneCalendari(salva) {
     const i = imp(), cats = new Set(i.gcalCategorie || []);
     const fileIcs = h('input', { type: 'file', multiple: true, accept: '.ics,text/calendar', style: { display: 'none' }, onchange: () => {
@@ -18587,16 +18421,11 @@ function sezioneCalendari(salva) {
                 setTimeout(() => GCal.allinea(true).then(n => avviso('Specchio attivo: ' + n + ' elementi copiati su Google Calendar.')).catch(err => avviso('Specchio: ' + (err.message || err), 8000)), 2500);
             }
         } }), h('span'))), i.gcal ? [h('div.gruppo-titolo', null, 'Categorie da copiare (nessuna scelta = tutte)'),
-        categorie().map(c => h('div.widget-riga', null, h('span.nome', null, h('span.campione', { style: { background: c.colore, display: 'inline-block', width: '12px', height: '12px', marginRight: '8px', verticalAlign: 'middle' } }), c.nome), h('label.interruttore', null, h('input', { type: 'checkbox', checked: cats.has(c.id), onchange: (e) => { e.target.checked ? cats.add(c.id) : cats.delete(c.id); salva({ gcalCategorie: Array.from(cats) }); GCal.allinea(true).catch(() => { }); } }), h('span')))),
-        h('div.widget-riga', null, h('span.nome', null, 'Copia anche il piano di studio'), h('label.interruttore', null, h('input', { type: 'checkbox', checked: !!i.gcalStudio, onchange: (e) => { salva({ gcalStudio: e.target.checked }); GCal.allinea().then(n => avviso('Specchio aggiornato (' + n + ').')).catch(() => { }); } }), h('span'))),
-        i.gcalStudio ? riga('Avviso dello studio', h('input', { type: 'time', value: i.gcalStudioOra || '', onchange: (e) => { salva({ gcalStudioOra: e.target.value }); GCal.allinea().catch(() => { }); } }), h('span.tenue.piccolo', null, 'vuoto = tutto il giorno')) : null,
+        categorie().map(c => h('div.widget-riga', null, h('span.nome', null, h('span.campione', { style: { background: c.colore, display: 'inline-block', width: '12px', height: '12px', marginRight: '8px', verticalAlign: 'middle' } }), c.nome), h('label.interruttore', null, h('input', { type: 'checkbox', checked: cats.has(c.id), onchange: (e) => { e.target.checked ? cats.add(c.id) : cats.delete(c.id); salva({ gcalCategorie: Array.from(cats) }); GCal.allinea(true).catch(erroreGC); } }), h('span')))),
+        h('div.widget-riga', null, h('span.nome', null, 'Copia anche il piano di studio'), h('label.interruttore', null, h('input', { type: 'checkbox', checked: !!i.gcalStudio, onchange: (e) => { salva({ gcalStudio: e.target.checked }); GCal.allinea().then(n => avviso('Specchio aggiornato (' + n + ').')).catch(erroreGC); } }), h('span'))),
+        i.gcalStudio ? riga('Avviso dello studio', h('input', { type: 'time', value: i.gcalStudioOra || '', onchange: (e) => { salva({ gcalStudioOra: e.target.value }); GCal.allinea().catch(erroreGC); } }), h('span.tenue.piccolo', null, 'vuoto = tutto il giorno')) : null,
         h('div.tenue.piccolo', null, 'Si copiano: eventi delle categorie scelte, promemoria con un orario' + (i.gcalStudio ? ' e blocchi del piano di studio.' : '. Se non vedi nulla su Google Calendar, è probabile che non ci siano ancora eventi da copiare.')),
-        h('button.btn.neutro', { onclick: () => GCal.allinea(true).then(n => avviso('Ricopiati ' + n + ' elementi.')).catch(err => { if (String(err.message).match(/NOLOGIN|403|401/)) {
-                Drive.login();
-                avviso('Autorizza Google Calendar e riprova.');
-            }
-            else
-                avviso(String(err.message || err), 8000); }) }, 'Ricopia tutto ora')] : null, h('div.gruppo-titolo', null, 'File .ics'), h('div.bottoni', null, h('button.btn.neutro', { onclick: () => fileIcs.click() }, 'Importa .ics'), h('button.btn.neutro', { onclick: esporta }, 'Esporta .ics'), fileIcs));
+        h('button.btn.neutro', { onclick: () => GCal.allinea(true).then(n => avviso('Ricopiati ' + n + ' elementi.')).catch(erroreGC) }, 'Ricopia tutto ora')] : null, h('div.gruppo-titolo', null, 'File .ics'), h('div.bottoni', null, h('button.btn.neutro', { onclick: () => fileIcs.click() }, 'Importa .ics'), h('button.btn.neutro', { onclick: esporta }, 'Esporta .ics'), fileIcs));
 }
 function sezioneNotifiche(salva) {
     const i = imp(), T = Object.assign({ promemoria: true, studio: true, sera: true, esami: true }, i.ntfyTipi || {});
@@ -18605,7 +18434,7 @@ function sezioneNotifiche(salva) {
     const ora = (k, def) => h('input', { type: 'time', value: i[k] || def, onchange: (e) => salva({ [k]: e.target.value || def }) });
     const tipo = (k, nome, nota) => h('div.widget-riga', null, h('span.nome', null, nome, h('div.tenue.piccolo', null, nota)), interr(!!T[k], v => salva({ ntfyTipi: Object.assign({}, T, { [k]: v }) })));
     const copia = (t) => { try {
-        navigator.clipboard.writeText(t).then(() => avviso('Codice copiato: incollalo nell\'app ntfy.'));
+        navigator.clipboard.writeText(t).then(() => avviso('Codice copiato: incollalo nell\'app ntfy.'), () => avviso(t, 15000));
     }
     catch (_) {
         avviso(t, 15000);
@@ -18620,7 +18449,7 @@ function sezioneNotifiche(salva) {
         h('div.gruppo-titolo', null, 'Collega l\'iPhone (una volta sola)'),
         h('ol.tenue.piccolo', { style: { paddingLeft: '18px', margin: '4px 0 8px' } }, h('li', null, 'Installa «ntfy» dall\'App Store (gratis) e consenti le notifiche.'), h('li', null, 'In ntfy tocca «+», incolla il codice qui sotto e tocca «Subscribe».'), h('li', null, 'Torna qui e tocca «Prova»: deve arrivare «✅ Notifiche attive».')),
         h('div.widget-riga', null, h('code', { style: { fontSize: '12px', wordBreak: 'break-all' } }, i.ntfyTopic), h('button.btn.neutro', { onclick: () => copia(i.ntfyTopic) }, 'Copia')),
-        h('div.bottoni', null, h('button.btn', { onclick: () => Notifiche.prova().then(() => avviso('Inviata: controlla il telefono.')).catch(e => avviso('Invio non riuscito: ' + (e.message || e), 8000)) }, 'Prova'), h('button.btn.neutro', { onclick: () => Notifiche.allinea().then(n => avviso(n ? 'Mandate ' + n + ' notifiche.' : 'Già tutto programmato.')) }, 'Riprogramma ora'), h('button.btn.neutro', { onclick: async () => { const r = await chiedi('Nuovo codice?', [{ testo: 'Genera nuovo codice', valore: 'si', pericolo: true }], 'Il vecchio smette di ricevere. Dovrai iscriverti in ntfy al nuovo codice.'); if (r) {
+        h('div.bottoni', null, h('button.btn', { onclick: () => Notifiche.prova().then(() => avviso('Inviata: controlla il telefono.')).catch(e => avviso('Invio non riuscito: ' + (e.message || e), 8000)) }, 'Prova'), h('button.btn.neutro', { onclick: () => !navigator.onLine ? avviso('Sei offline: collegati e riprova.') : Notifiche.allinea().then(n => avviso(Notifiche.errore ? 'Non riuscito: ' + Notifiche.errore : n ? 'Mandate ' + n + ' notifiche.' : 'Già tutto programmato.', 7000)) }, 'Riprogramma ora'), h('button.btn.neutro', { onclick: async () => { const r = await chiedi('Nuovo codice?', [{ testo: 'Genera nuovo codice', valore: 'si', pericolo: true }], 'Il vecchio smette di ricevere. Dovrai iscriverti in ntfy al nuovo codice.'); if (r) {
                 Notifiche.rigenera();
                 avviso('Nuovo codice creato.');
             } } }, 'Nuovo codice')),
@@ -18745,7 +18574,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.77.0';
+const VERSIONE = '0.78.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
@@ -19163,6 +18992,7 @@ function eseguiMigrazioni() {
             }
 }
 async function avvia() {
+    zonaAvvisi();
     await Stato.carica();
     eseguiMigrazioni();
     if (DB.modo !== 'idb')

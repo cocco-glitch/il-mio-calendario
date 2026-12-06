@@ -630,7 +630,7 @@ const CentroUI = (() => {
             return new Uint8Array(await loc.file.arrayBuffer());
         if (bib)
             return new Uint8Array(await (await bloboBiblioteca(bib)).arrayBuffer());
-        const f = await pdfDrive(nome);
+        const f = await pdfDrive(nome).catch(e => { throw Drive.collegato ? e : new Error('il PDF «' + nome + '» non è sul dispositivo e Google Drive non è collegato'); });
         if (versioni)
             versioni.set(nome, f);
         return PdfCache.prendi(f.id, undefined, f.modificato);
@@ -762,9 +762,27 @@ const CentroUI = (() => {
         const da = p.pdfDa, a = p.pdfA;
         return ProfiliAI.pagine(new Map(t.testi.filter(x => x.n >= da && x.n <= a).map(x => [x.n, x.testo])), da, a);
     }
-    const elencoProblemi = (problemi, etichetta, max = 40) => problemi.length
-        ? h('ul.piccolo.centro-avvisi', { 'aria-label': etichetta }, ...problemi.slice(0, max).map(p => h('li', null, SEGNO[p.sev] + ' ' + p.id + ' — ' + p.msg)), problemi.length > max ? h('li.tenue', null, '…e altri ' + (problemi.length - max)) : null)
-        : null;
+    const plur = (n, uno, piu) => n + ' ' + (n === 1 ? uno : piu);
+    const nomeQ = (id) => { const m = /(S\d+)-0*(\d+)$/i.exec(id); return m ? m[1].toUpperCase() + ' · ' + m[2] : /^(insieme|quiz|tutte)$/i.test(id) ? 'Tutto il quiz' : id.replace(/^\((riga \d+)\)$/, '$1'); };
+    const nDomande = (ps) => plur(new Set(ps.map(p => p.id).filter(id => !/^(scheda|insieme|quiz|tutte)\b/i.test(id))).size, 'domanda', 'domande');
+    const gruppi = (ps, chiave) => { const g = new Map(); for (const p of ps) {
+        const k = chiave(p);
+        g.set(k, [...(g.get(k) || []), p]);
+    } return [...g]; };
+    const lista = (etichetta, righe, max = 40) => righe.length
+        ? h('ul.piccolo.centro-avvisi', { 'aria-label': etichetta }, ...righe.slice(0, max), righe.length > max ? h('li.tenue', null, '…e altre ' + (righe.length - max) + ' righe') : null) : null;
+    const elencoProblemi = (problemi, etichetta, mano = []) => {
+        const amano = new Set(mano.map(p => p.id + '|' + p.msg));
+        const unisci = (ps) => gruppi(ps, p => /^chiave mancante: /.test(p.msg) ? 'chiave mancante' : p.msg + '|' + amano.has(p.id + '|' + p.msg))
+            .map(([k, g]) => (k === 'chiave mancante' ? 'chiavi mancanti: ' + g.map(p => p.msg.slice(17)).join(', ') : g[0].msg) + (g.some(p => amano.has(p.id + '|' + p.msg)) ? ' ✋' : '')).join('; ');
+        return lista(etichetta, gruppi(problemi, p => p.id).map(([id, ps]) => h('li', null, SEGNO[ps[0].sev] + ' ' + nomeQ(id) + ': ' + unisci(ps))));
+    };
+    const elencoAvvisi = (problemi, etichetta) => lista(etichetta, gruppi(problemi, p => p.msg.split(/\s*[(:]/)[0].trim())
+        .sort((a, b) => b[1].length - a[1].length).map(([tipo, ps]) => {
+        const ids = [...new Set(ps.map(p => nomeQ(p.id)))];
+        const nd = nDomande(ps);
+        return h('li', null, SEGNO[ps[0].sev] + ' ' + tipo + ' · ' + (nd.startsWith('0 ') ? '' : nd + ': ') + ids.slice(0, 8).join(', ') + (ids.length > 8 ? '…' : ''));
+    }));
     function apri(testoCondiviso = null) {
         const condiviso = testoCondiviso === null ? null : String(testoCondiviso);
         let rec = aperte()[0] || null;
@@ -933,7 +951,7 @@ const CentroUI = (() => {
                 return h('div.centro-passo-corpo', null, h('p.piccolo', null, '✗ Non trovo domande di quiz. ' + errore), ...continua, h('details', null, h('summary.piccolo', null, 'Testo ricevuto'), originale));
             const grezze = Contratto.aQuiz(l), rip = Validatore.ripara(grezze), qs = rip.qs;
             const { v, problemi, corr } = controlla(qs), err = problemi.filter(p => p.sev === 'err'), warn = problemi.filter(p => p.sev !== 'err');
-            return h('div.centro-passo-corpo', null, h('p.piccolo', null, h('b', null, qs.length + ' domande condivise'), ' · pronte da importare ' + v.pronte + ' · da correggere con patch ' + corr.nDomande), l.troncato ? h('p.piccolo', null, '✂️ La risposta sembra interrotta: le domande complete restano visibili qui.') : null, rip.log.length ? h('details', null, h('summary.piccolo', null, '↔ Riparazioni applicabili: ' + rip.log.length), h('ul.piccolo.tenue.centro-avvisi', { 'aria-label': 'Riparazioni della risposta condivisa' }, ...rip.log.map(t => h('li', null, t)))) : null, err.length ? h('h3.centro-sotto', null, '✗ Da rifare') : null, elencoProblemi(err, 'Problemi da rifare'), warn.length ? h('details', null, h('summary.piccolo', null, '⚠️ Avvisi di qualità: ' + warn.length), elencoProblemi(warn, 'Avvisi di qualità')) : null, !problemi.length ? h('p.piccolo', null, '✓ Nessun problema trovato.') : null, ...continua, h('details', null, h('summary.piccolo', null, 'Testo ricevuto'), originale));
+            return h('div.centro-passo-corpo', null, h('p.piccolo', null, h('b', null, qs.length + ' domande condivise'), ' · pronte da importare ' + v.pronte + ' · da correggere con patch ' + corr.nDomande), l.troncato ? h('p.piccolo', null, '✂️ La risposta sembra interrotta: le domande complete restano visibili qui.') : null, rip.log.length ? h('details', null, h('summary.piccolo', null, '↔ Riparazioni applicabili: ' + rip.log.length), h('ul.piccolo.tenue.centro-avvisi', { 'aria-label': 'Riparazioni della risposta condivisa' }, ...rip.log.map(t => h('li', null, t)))) : null, err.length ? h('h3.centro-sotto', null, '✗ Da rifare') : null, elencoProblemi(err, 'Problemi da rifare'), warn.length ? h('details', null, h('summary.piccolo', null, '⚠️ Avvisi di qualità: ' + warn.length + ' su ' + nDomande(warn)), elencoAvvisi(warn, 'Avvisi di qualità')) : null, !problemi.length ? h('p.piccolo', null, '✓ Nessun problema trovato.') : null, ...continua, h('details', null, h('summary.piccolo', null, 'Testo ricevuto'), originale));
         }
         function passoPiano() {
             const r = rec;
@@ -1227,8 +1245,11 @@ const CentroUI = (() => {
             const daCorreggere = corr.nDomande;
             salva({ ...r, esiti: { ...(r.esiti || {}), controllato: true, daCorreggere } });
             const err = problemi.filter(p => p.sev === 'err'), warn = problemi.filter(p => p.sev !== 'err');
-            return h('div.centro-passo-corpo', null, h('p.piccolo', null, h('b', null, qs.length + ' domande'), ' · pronte da importare ' + v.pronte + ' · da correggere con patch ' + daCorreggere), registroRip.length ? h('details', null, h('summary.piccolo', null, '🔧 Riparazioni automatiche già fatte: ' + registroRip.length), h('ul.piccolo.tenue.centro-avvisi', { 'aria-label': 'Riparazioni automatiche' }, ...registroRip.map(t => h('li', null, t)))) : null, err.length ? h('h3.centro-sotto', null, '⛔ Da rifare') : null, elencoProblemi(err, 'Problemi da rifare'), corr.manuali.length ? h('p.piccolo', null, '✋ Da sistemare a mano (le patch non bastano): ' + corr.manuali.map(p => p.id + ' — ' + p.msg).join('; ')) : null, warn.length ? h('details', null, h('summary.piccolo', null, '⚠️ Avvisi di qualità: ' + warn.length), elencoProblemi(warn, 'Avvisi di qualità')) : null, !problemi.length ? h('p.piccolo', null, '✅ Nessun problema trovato.') : null, bloccoCitazioni(r, qs), h('div.chips', null, daCorreggere ? h('button.btn', { type: 'button', onclick: () => vai(5) }, 'Correggi ' + daCorreggere + (daCorreggere === 1 ? ' domanda →' : ' domande →'))
-                : h('button.btn', { type: 'button', onclick: () => vai(6) }, 'Avanti: Prova →'), h('button.chip', { type: 'button', onclick: ricontrolla }, '🔁 Ricontrolla'), h('button.chip', { type: 'button', onclick: () => vai(3) }, '📋 Torna alle schede')));
+            const attese = Math.max(qs.length, (r.schede || []).length * PER()), conErr = new Set(err.map(p => p.id));
+            const buone = qs.filter((q, i) => !conErr.has(String(q.id || '') || '(riga ' + (i + 1) + ')')).length, mancano = attese - buone;
+            return h('div.centro-passo-corpo', null, h('p.piccolo', null, h('b', null, buone + '/' + attese + ' fatte bene'), ' · arrivate ' + qs.length + ' · da correggere con patch ' + daCorreggere + (v.pronte > buone ? ' · importabili ' + v.pronte : '')), registroRip.length ? h('details', null, h('summary.piccolo', null, '🔧 Riparazioni automatiche già fatte: ' + registroRip.length), h('ul.piccolo.tenue.centro-avvisi', { 'aria-label': 'Riparazioni automatiche' }, ...registroRip.map(t => h('li', null, t)))) : null, err.length ? h('h3.centro-sotto', null, '⛔ Da rifare · ' + nDomande(err)) : null, elencoProblemi(err, 'Problemi da rifare', corr.manuali), corr.manuali.length ? h('p.piccolo.tenue', null, '✋ = da sistemare a mano: le patch non bastano (' + corr.manuali.length + ').') : null, warn.length ? h('details', null, h('summary.piccolo', null, '⚠️ Avvisi di qualità: ' + warn.length + ' su ' + nDomande(warn)), elencoAvvisi(warn, 'Avvisi di qualità')) : null, !problemi.length ? h('p.piccolo', null, '✅ Nessun problema trovato.') : null, bloccoCitazioni(r, qs), h('div.chips', null, daCorreggere ? h('button.btn', { type: 'button', onclick: () => vai(5) }, 'Correggi ' + daCorreggere + (daCorreggere === 1 ? ' domanda →' : ' domande →'))
+                : mancano > 0 ? h('button.btn', { type: 'button', onclick: () => vai(3) }, 'Completa le schede: ' + plur(mancano, 'domanda manca', 'domande mancano'))
+                    : h('button.btn', { type: 'button', onclick: () => vai(6) }, 'Avanti: Prova →'), !daCorreggere && mancano > 0 && buone ? h('button.chip', { type: 'button', onclick: () => vai(6) }, 'Prova intanto le ' + buone + ' buone') : null, h('button.chip', { type: 'button', onclick: ricontrolla }, '🔁 Ricontrolla'), !daCorreggere && mancano > 0 ? null : h('button.chip', { type: 'button', onclick: () => vai(3) }, '📋 Torna alle schede')));
         }
         function bloccoCitazioni(r, qs) {
             const libri = libriVerificabili(r), l = libri[0], c = r.citazioni;
@@ -1688,10 +1709,9 @@ const CodaQuiz = (() => {
                         revisioni.push(r);
                 }
             }
-            const rapporto = CodaQuizQualita.rapporto(risultati, revisioni, ora);
-            const fine = risultati.length + rapporto.daRivedere >= Math.max(1, totale) && rapporto.daCorreggere === 0;
-            return { ...cambia(l, fine ? 'completato' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni,
-                rapportoQualita: rapporto, checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null, ultimoErrore: null };
+            const rapporto = CodaQuizQualita.rapporto(risultati, revisioni, ora), ch = chiusura(risultati, revisioni, rapporto.daCorreggere, totale);
+            return { ...cambia(l, ch.stato, ora), risultati: risultati.slice(0, totale), revisioni,
+                rapportoQualita: rapporto, checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null, ultimoErrore: ch.motivo };
         });
     }
     function salvaCervello(account, id, cp, pronte, sospese, totale, ora = Date.now()) {
@@ -1726,12 +1746,23 @@ const CodaQuiz = (() => {
         });
     }
     const sospesa = (r) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
+    const bocciata = (r) => r.stato === 'da_rivedere' && !r.domanda.daVerificare;
+    const valideDi = (risultati, revisioni) => risultati.length + revisioni.filter(r => r.domanda.daVerificare).length;
+    function chiusura(risultati, revisioni, daCorreggere, quantita) {
+        const tot = Math.max(1, quantita), v = valideDi(risultati, revisioni), b = revisioni.filter(bocciata).length;
+        if (v >= tot)
+            return { stato: 'completato', motivo: null };
+        if (!daCorreggere && v + b >= tot)
+            return { stato: 'in_pausa', motivo: v + '/' + tot + ' fatte bene: ' + (tot - v) + ' da rigenerare' };
+        return { stato: 'in_coda', motivo: null };
+    }
+    const incompleta = (l) => l.stato !== 'annullato' && valideDi(l.risultati || [], l.revisioni || []) < Math.max(1, Number(l.specifica.quantita) || 1);
     function rigeneraCoda(account, id, ora = Date.now()) {
         return aggiorna(account, id, l => {
-            const via = (l.revisioni || []).filter(sospesa);
+            const via = (l.revisioni || []).filter(bocciata);
             if (!via.length)
                 throw new Error('nessuna domanda in coda da rigenerare');
-            return { ...l, stato: 'in_coda', aggiornatoIl: ora, revisioni: (l.revisioni || []).filter(r => !sospesa(r)), revisioniStoriche: [...(l.revisioniStoriche || []), ...via],
+            return { ...l, stato: 'in_coda', aggiornatoIl: ora, revisioni: (l.revisioni || []).filter(r => !bocciata(r)), revisioniStoriche: [...(l.revisioniStoriche || []), ...via],
                 rigenerazioni: (l.rigenerazioni || 0) + 1, giroDa: (l.checkpoint || []).length, prossimoTentativoIl: null, ultimoErrore: null };
         });
     }
@@ -1741,8 +1772,8 @@ const CodaQuiz = (() => {
             if (!r)
                 throw new Error('domanda in coda non trovata');
             const revisioni = (l.revisioni || []).filter(x => x !== r), risultati = scritta ? [...(l.risultati || []), scritta] : (l.risultati || []).slice();
-            const totale = Math.max(1, Number(l.specifica.quantita) || 1), fine = risultati.length >= totale || !revisioni.some(sospesa) && l.stato === 'completato';
-            return { ...l, stato: fine ? 'completato' : l.stato, aggiornatoIl: ora, risultati, revisioni, revisioniStoriche: [...(l.revisioniStoriche || []), r],
+            const totale = Math.max(1, Number(l.specifica.quantita) || 1), fine = valideDi(risultati, revisioni) >= totale;
+            return { ...l, stato: fine ? 'completato' : l.stato === 'completato' ? 'in_pausa' : l.stato, aggiornatoIl: ora, risultati, revisioni, revisioniStoriche: [...(l.revisioniStoriche || []), r],
                 rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora) };
         });
     }
@@ -1793,10 +1824,9 @@ const CodaQuiz = (() => {
                     revisioni.push({ id: e.id, domanda: e.domanda, stato: e.stato, tentativi: e.tentativi,
                         motivi: e.motivi, pagine: e.pagine, cronologia: r.cronologia?.slice() });
             }
-            const rapporto = CodaQuizQualita.rapporto(risultati, revisioni, ora), totale = Math.max(1, Number(l.specifica.quantita) || 1);
-            const fine = risultati.length + rapporto.daRivedere >= totale && rapporto.daCorreggere === 0;
-            return { ...l, stato: fine ? 'completato' : 'in_coda', aggiornatoIl: ora, risultati: risultati.slice(0, totale), revisioni,
-                rapportoQualita: rapporto, prossimoTentativoIl: null, ultimoErrore: null };
+            const rapporto = CodaQuizQualita.rapporto(risultati, revisioni, ora), totale = Math.max(1, Number(l.specifica.quantita) || 1), ch = chiusura(risultati, revisioni, rapporto.daCorreggere, totale);
+            return { ...l, stato: ch.stato, aggiornatoIl: ora, risultati: risultati.slice(0, totale), revisioni,
+                rapportoQualita: rapporto, prossimoTentativoIl: null, ultimoErrore: ch.motivo };
         });
     }
     async function elimina(account, id) {
@@ -1923,7 +1953,7 @@ const CodaQuiz = (() => {
         document.addEventListener('visibilitychange', riattiva);
         riattiva();
     }
-    return { NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
+    return { bocciata, valideDi, incompleta, NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
         acquisisciLease, rinnovaLease, rilasciaLease, prossimo, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();
 
@@ -2035,7 +2065,7 @@ const CodaQuizQualita = (() => {
     function perStudio(esiti, richiesta) {
         if (!richiesta)
             return esiti;
-        return esiti.map(e => e.stato === 'pronta' ? { ...e, stato: 'da_rivedere', motivi: [...e.motivi,
+        return esiti.map(e => e.stato === 'pronta' ? { ...e, domanda: { ...e.domanda, daVerificare: true }, stato: 'da_rivedere', motivi: [...e.motivi,
                 'Formato controllato. Verifica fonte, risposta e spiegazione nella revisione scientifica prima di misurare la padronanza.'] } : e);
     }
     function promptCorrezione(rs, pagine) {
@@ -2096,7 +2126,7 @@ const CodaQuizQualita = (() => {
     }
     async function innestaUnita(l) {
         const pianoId = testo(l.specifica.pianoId), uid = testo(l.specifica.microstep);
-        if (!pianoId || !uid || l.stato !== 'completato' || !(l.risultati || []).length)
+        if (!pianoId || !uid || !['completato', 'in_pausa'].includes(l.stato) || !(l.risultati || []).length)
             return l;
         const id = 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24), step = testo(l.specifica.step) || uid;
         const domande = (l.risultati || []).map(q => ImportaDrive.domanda(q, id, step)).filter((q) => !!q).map(q => ({ ...q, sk: id }));
@@ -2445,7 +2475,7 @@ const CodaQuizRunner = (() => {
             const salvato = await CodaQuiz.salvaCervello(account, l.id, { id: 'cv-' + (batch + 1) + '-' + n + '-r' + (l.rigenerazioni || 0), da: fatti + 1, richieste: n, ottenute: g.pronte.length,
                 provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora() }, g.pronte.map(aRisultato), g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x, g.pronte.length + i), motivo: m })), totale, ora());
             if (salvato.stato === 'in_pausa' || salvato.stato === 'annullato')
-                return { esito: 'vuoto', lavoro: salvato };
+                return { esito: 'vuoto', lavoro: salvato.stato === 'in_pausa' ? await CodaQuizQualita.innestaUnita(salvato) : salvato };
             if (salvato.stato === 'completato')
                 return { esito: 'completato', lavoro: await CodaQuizQualita.innestaUnita(salvato) };
             return { esito: 'checkpoint', lavoro: salvato };
@@ -2518,9 +2548,9 @@ const CodaQuizUI = (() => {
                 avanzate.open = false;
                 setTimeout(() => hud.scrollIntoView({ block: 'start' }), 50);
             }
-            const q = (l) => Number(l.specifica.quantita) || 0, p = (l) => Math.min((l.risultati || []).length, q(l));
+            const q = (l) => Number(l.specifica.quantita) || 0, p = (l) => Math.min(CodaQuiz.valideDi(l.risultati || [], l.revisioni || []), q(l));
             const tot = ls.reduce((s, l) => s + q(l), 0), pronte = ls.reduce((s, l) => s + p(l), 0);
-            const attivi = ls.filter(l => l.stato === 'in_coda' || l.stato === 'in_esecuzione'), pausa = ls.filter(l => l.stato === 'in_pausa');
+            const attivi = ls.filter(l => l.stato === 'in_coda' || l.stato === 'in_esecuzione'), pausa = ls.filter(l => l.stato === 'in_pausa' || l.stato === 'completato' && CodaQuiz.incompleta(l));
             const finito = !attivi.length, ora = Date.now(), inAttesa = !finito && attesaFino > ora;
             const corrente = ls.find(l => l.stato === 'in_esecuzione') || attivi[0];
             const nomeUnita = faseUnita || (corrente ? titoloLavoro(corrente) : '');
@@ -2533,13 +2563,13 @@ const CodaQuizUI = (() => {
                 '<text class="sotto" x="100" y="124" text-anchor="middle" font-size="14">di ' + tot + ' pronte</text></svg>';
             const restano = tot - pronte, lotti = Math.ceil(restano / 5), media = tempiLotto.length ? tempiLotto.reduce((a, b) => a + b, 0) / tempiLotto.length : 0;
             const minuti = media && lotti ? Math.max(1, Math.round(media * lotti / 60000)) : 0;
-            const msg = finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità in pausa' : ' unità in pausa') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
+            const msg = finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità da completare' : ' unità da completare') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
                 : inAttesa ? 'In pausa breve' : quota >= 0.85 ? 'Quasi fatto: controllo le ultime ' + restano
                     : (fa === 1 ? 'Sto scrivendo le domande su «' : fa === 2 ? 'Controllo le domande su «' : 'Leggo le pagine di «') + nomeUnita + '»';
-            const msg2 = finito ? (pausa.length ? 'Le unità in pausa si riprendono da «Avanzate» o da «Riprendi».' : 'Ogni domanda pronta ha superato il controllo del revisore sulle pagine del libro.')
+            const msg2 = finito ? (pausa.length ? 'Le unità da completare hanno «Rigenera» qui sotto; le buone si studiano già.' : 'Ogni domanda pronta ha superato il controllo del revisore sulle pagine del libro.')
                 : inAttesa ? 'L’AI gratuita si ricarica alle ' + dataOra(attesaFino) + ': riprendo da solo.'
                     : (minuti ? 'Circa ' + minuti + (minuti === 1 ? ' minuto' : ' minuti') + ' · ' : '') + 'lascia aperta questa schermata: dopo le pause riprendo da solo.';
-            const stUnita = (l) => l.stato === 'completato' ? p(l) + '/' + q(l) : l.stato === 'in_pausa' ? 'in pausa' : l.stato === 'in_esecuzione' ? p(l) + '/' + q(l) : l.stato === 'annullato' ? 'annullata' : 'in attesa';
+            const stUnita = (l) => l.stato === 'completato' && !CodaQuiz.incompleta(l) ? p(l) + '/' + q(l) : l.stato === 'in_pausa' || l.stato === 'completato' ? p(l) + '/' + q(l) + ' · da completare' : l.stato === 'in_esecuzione' ? p(l) + '/' + q(l) : l.stato === 'annullato' ? 'annullata' : 'in attesa';
             const ordine = (l) => ({ in_esecuzione: 0, in_pausa: 1, in_coda: 2, completato: 3, annullato: 4 }[l.stato] ?? 5);
             const vista = ls.slice().sort((a, b) => ordine(a) - ordine(b)).slice(0, 5);
             hud.textContent = '';
@@ -2631,7 +2661,7 @@ const CodaQuizUI = (() => {
         const sospesa = (r) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
         const GIRI = 3;
         function codaRivedere(l) {
-            const coda = (l.revisioni || []).filter(sospesa);
+            const coda = (l.revisioni || []).filter(CodaQuiz.bocciata);
             if (!coda.length)
                 return null;
             const giri = l.rigenerazioni || 0, sk = 'coda-' + l.id, step = String(l.specifica.step || sk);
@@ -2641,23 +2671,22 @@ const CodaQuizUI = (() => {
                 spiegazioneDistrattori: d.ew, citazioni: d.cit, fonte: d.r, sottoStep: l.specifica.microstep });
             if (giri >= GIRI && (!navigator.webdriver || window.__aiutiAuto))
                 setTimeout(() => conAiuti(() => Aiuti.uno('codarivedere'), true), 600);
-            return h('div.gruppo', { 'data-coda-rivedere': '' }, h('p.piccolo', null, h('b', null, (l.risultati || []).length + '/' + (Number(l.specifica.quantita) || 0) + ' pronte · ' + coda.length + ' in coda'), giri ? ' · giro ' + giri + '/' + GIRI : ''), h('details', null, h('summary.piccolo', null, 'Perché sono in coda'), ...coda.map(r => h('p.piccolo', null, String(r.domanda.domanda || r.id).slice(0, 140) + ' — ' + r.motivi.join(' · ')))), giri < GIRI ? h('button.btn', { type: 'button', onclick: () => fatto(CodaQuiz.rigeneraCoda(account, l.id).then(x => { void esegui(x); return x; }), 'Rigenero le ' + coda.length + ' domande in coda…') }, 'Rigenera tutte (' + coda.length + ')')
-                : h('div', null, h('button.btn', { type: 'button', onclick: async () => {
-                        if (await chiedi('Eliminare le ' + coda.length + ' domande in coda?', [{ testo: 'Elimina tutte', valore: 's', pericolo: true }], 'Restano in archivio; il quiz tiene le ' + (l.risultati || []).length + ' pronte.') !== 's')
-                            return;
-                        let x = l;
-                        for (const r of coda)
-                            x = await CodaQuiz.chiudiSospesa(account, l.id, r.id);
-                        void fatto(Promise.resolve(x), 'Domande in coda eliminate (restano in archivio).');
-                    } }, 'Elimina tutte (' + coda.length + ')'), h('details.coda-scritte', null, h('summary.piccolo', null, 'Una per una: scrivila tu o eliminala'), ...coda.map(r => h('div.gruppo', null, h('p.piccolo', null, String(r.domanda.domanda || r.id)), h('p.piccolo.tenue', null, 'Dopo ' + GIRI + ' giri: ' + r.motivi.join(' · ')), h('div.chips', null, h('button.chip', { type: 'button', onclick: () => {
-                        const d = ImportaDrive.domanda(r.domanda, sk, step);
-                        if (!d) {
-                            stato.textContent = 'Domanda non leggibile: eliminala.';
-                            return;
-                        }
-                        Editor.apri(d, sk, nuova => { if (nuova)
-                            void fatto(CodaQuiz.chiudiSospesa(account, l.id, r.id, aMano(nuova)), 'Domanda scritta a mano: ora è tra le pronte.'); }, true);
-                    } }, 'Scrivila tu'), h('button.chip', { type: 'button', onclick: () => fatto(CodaQuiz.chiudiSospesa(account, l.id, r.id), 'Domanda eliminata dalla coda (resta in archivio).') }, 'Elimina')))))));
+            return h('div.gruppo', { 'data-coda-rivedere': '' }, h('p.piccolo', null, h('b', null, CodaQuiz.valideDi(l.risultati || [], l.revisioni || []) + '/' + (Number(l.specifica.quantita) || 0) + ' fatte bene · ' + coda.length + ' da rigenerare'), giri ? ' · giro ' + giri + (giri >= GIRI ? ': se restano bocciate, la fonte potrebbe non bastare' : '') : ''), h('details', null, h('summary.piccolo', null, 'Perché sono in coda'), ...coda.map(r => h('p.piccolo', null, String(r.domanda.domanda || r.id).slice(0, 140) + ' — ' + r.motivi.join(' · ')))), h('button.btn', { type: 'button', onclick: () => fatto(CodaQuiz.rigeneraCoda(account, l.id).then(x => { void esegui(x); return x; }), 'Rigenero le ' + coda.length + ' domande in coda…') }, 'Rigenera tutte (' + coda.length + ')'), giri < GIRI ? null : h('div', null, h('button.btn', { type: 'button', onclick: async () => {
+                    if (await chiedi('Eliminare le ' + coda.length + ' domande in coda?', [{ testo: 'Elimina tutte', valore: 's', pericolo: true }], 'Restano in archivio; il quiz tiene le ' + (l.risultati || []).length + ' pronte.') !== 's')
+                        return;
+                    let x = l;
+                    for (const r of coda)
+                        x = await CodaQuiz.chiudiSospesa(account, l.id, r.id);
+                    void fatto(Promise.resolve(x), 'Domande in coda eliminate (restano in archivio).');
+                } }, 'Elimina tutte (' + coda.length + ')'), h('details.coda-scritte', null, h('summary.piccolo', null, 'Una per una: scrivila tu o eliminala'), ...coda.map(r => h('div.gruppo', null, h('p.piccolo', null, String(r.domanda.domanda || r.id)), h('p.piccolo.tenue', null, 'Dopo ' + GIRI + ' giri: ' + r.motivi.join(' · ')), h('div.chips', null, h('button.chip', { type: 'button', onclick: () => {
+                    const d = ImportaDrive.domanda(r.domanda, sk, step);
+                    if (!d) {
+                        stato.textContent = 'Domanda non leggibile: eliminala.';
+                        return;
+                    }
+                    Editor.apri(d, sk, nuova => { if (nuova)
+                        void fatto(CodaQuiz.chiudiSospesa(account, l.id, r.id, aMano(nuova)), 'Domanda scritta a mano: ora è tra le pronte.'); }, true);
+                } }, 'Scrivila tu'), h('button.chip', { type: 'button', onclick: () => fatto(CodaQuiz.chiudiSospesa(account, l.id, r.id), 'Domanda eliminata dalla coda (resta in archivio).') }, 'Elimina')))))));
         }
         function dettagliQualita(l) {
             const q = l.rapportoQualita, revisioni = (l.revisioni || []).filter(r => !sospesa(r));
@@ -2762,9 +2791,9 @@ const CodaQuizUI = (() => {
                 elenco.appendChild(h('p.piccolo.tenue', null, 'Nessun lavoro in coda su questo account.'));
                 return;
             }
-            const daRigenerare = lavori.filter(l => l.stato === 'completato' && (l.rigenerazioni || 0) < GIRI && (l.revisioni || []).some(sospesa));
+            const daRigenerare = lavori.filter(l => (l.stato === 'completato' || l.stato === 'in_pausa') && (l.revisioni || []).some(CodaQuiz.bocciata));
             if (daRigenerare.length > 1) {
-                const quante = daRigenerare.reduce((t, l) => t + (l.revisioni || []).filter(sospesa).length, 0);
+                const quante = daRigenerare.reduce((t, l) => t + (l.revisioni || []).filter(CodaQuiz.bocciata).length, 0);
                 elenco.appendChild(h('div.gruppo', { 'data-rigenera-unita': '' }, h('button.btn', { type: 'button', onclick: async () => {
                         let primo = null;
                         try {
@@ -2786,7 +2815,8 @@ const CodaQuizUI = (() => {
                 const n = (l.risultati || []).length, tot = Number(l.specifica.quantita) || 0, q = l.rapportoQualita;
                 const fonti = l.input?.fonti || [], origine = fonti.length ? ' · libro virtuale: ' + fonti.length + ' file, ' + l.input.pagine.length + ' pagine' : '';
                 const azioni = [];
-                if (l.stato === 'in_coda' || l.stato === 'in_pausa')
+                const daRigenerareSolo = l.stato === 'in_pausa' && / fatte bene: \d+ da rigenerare$/.test(l.ultimoErrore || '') && (l.revisioni || []).some(CodaQuiz.bocciata);
+                if (l.stato === 'in_coda' || l.stato === 'in_pausa' && !daRigenerareSolo)
                     azioni.push(h('button.chip', { type: 'button', onclick: () => esegui(l) }, l.stato === 'in_pausa' ? 'Riprendi' : 'Continua'));
                 if (l.stato === 'in_coda' || l.stato === 'in_esecuzione')
                     azioni.push(h('button.chip', { type: 'button', onclick: async () => { await CodaQuiz.pausa(account, l.id); stato.textContent = 'Coda in pausa.'; QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]')); await disegna(); } }, 'Pausa'));
@@ -2817,7 +2847,7 @@ const CodaQuizUI = (() => {
                         } }, 'Innestalo nel piano'));
                 if (l.stato === 'completato' || l.stato === 'annullato')
                     azioni.push(h('button.chip', { type: 'button', onclick: async () => { await CodaQuiz.elimina(account, l.id); await disegna(); } }, 'Elimina'));
-                elenco.appendChild(h('section.card', { 'data-coda-id': l.id }, h('p', null, h('b', null, etichettaStato[l.stato]), ' · ', String(l.specifica.materia || l.specifica.argomento || l.sorgente.id)), h('p.piccolo.tenue', null, n + '/' + tot + ' pronte' + origine + (q ? ' · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere' : '') + ' · ' + (l.checkpoint || []).length + ' checkpoint' + (l.innestoId ? ' · innestato' : '') + (l.ultimoErrore ? ' · ' + l.ultimoErrore : '') +
+                elenco.appendChild(h('section.card', { 'data-coda-id': l.id }, h('p', null, h('b', null, etichettaStato[l.stato]), ' · ', String(l.specifica.materia || l.specifica.argomento || l.sorgente.id)), h('p.piccolo.tenue', null, CodaQuiz.valideDi(l.risultati || [], l.revisioni || []) + '/' + tot + ' pronte' + origine + (q ? ' · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere' : '') + ' · ' + (l.checkpoint || []).length + ' checkpoint' + (l.innestoId ? ' · innestato' : '') + (l.ultimoErrore && !daRigenerareSolo ? ' · ' + l.ultimoErrore : '') +
                     (l.prossimoTentativoIl ? ' · non prima delle ' + dataOra(l.prossimoTentativoIl) : '')), codaRivedere(l), dettagliQualita(l), h('div.chips', null, ...azioni)));
             }
         }
@@ -4592,24 +4622,26 @@ const ProfiliAI = (() => {
 
 const QuoteUI = (() => {
     const nomi = { groq: 'Groq', gemini: 'Gemini', xkiro: 'xkiro', cohere: 'Cohere', requesty: 'Requesty' };
+    const STATI = { configurato: 'pronto', disponibile: 'funziona', guardia_85: 'quasi al limite', cooldown: 'in pausa', non_raggiungibile: 'non raggiungibile',
+        esaurito: 'quota finita', senza_chiave: 'senza chiave', autenticazione_fallita: 'chiave rifiutata', errore_temporaneo: 'guasto momentaneo' };
     const ora = (n) => n ? new Date(n).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
     function aggiorna(el) {
         const s = IA.snapshotQuote(), ps = Object.values(s.provider);
         el.textContent = '';
         const disponibili = ps.filter(x => ['configurato', 'disponibile', 'guardia_85'].includes(x.stato));
-        el.append(h('p.piccolo', null, h('b', null, 'Provider in uso: '), s.attivo ? nomi[s.attivo] || s.attivo : 'nessuno'));
+        el.append(h('p.piccolo', null, h('b', null, 'AI in uso: '), s.attivo ? nomi[s.attivo] || s.attivo : 'nessuna'));
         if (!disponibili.length) {
             const prossimi = ps.map(x => x.ripristinoIl).filter(Boolean), quando = prossimi.length ? Math.min(...prossimi) : null;
-            el.append(h('p.piccolo', { role: 'status' }, '⛔ Nessun provider disponibile' + (quando ? ' · prossimo tentativo utile ' + ora(quando) : ' · configura almeno una chiave valida.')));
+            el.append(h('p.piccolo', { role: 'status' }, '⛔ Nessuna AI disponibile' + (quando ? ' · prossimo tentativo utile ' + ora(quando) : ' · configura almeno una chiave valida.')));
         }
         el.append(h('ul.piccolo', null, ...ps.map(x => {
             const q = x.origineQuota === 'misurata' ? x.quotaDisponibile + ' richieste (misurata)' : x.origineQuota === 'stimata' ? (x.quotaStimata == null ? 'stima insufficiente' : 'circa ' + x.quotaStimata + ' richieste, stima locale') : 'quota sconosciuta';
-            const motivo = x.stato === 'configurato' ? ' · chiave presente, risposta e quota non garantite' : x.stato === 'disponibile' ? ' · ultima richiesta riuscita'
-                : x.stato === 'senza_chiave' ? ' · chiave assente' : x.stato === 'guardia_85' ? ' · soglia prudenziale 85%' : ' · ' + x.stato;
-            return h('li', null, (s.attivo === x.id ? '▶ ' : '') + nomi[x.id] + ': ' + x.stato + motivo + ' · ' + q + (x.microBatchResidui == null ? '' : ' · ≤' + x.microBatchResidui + ' micro-batch') + (x.ripristinoIl ? ' · riprova ' + ora(x.ripristinoIl) : '') + (x.ultimoErroreHttp ? ' · HTTP ' + x.ultimoErroreHttp : '') + (x.ultimoErroreRete ? ' · ' + x.ultimoErroreRete : ''));
+            const motivo = x.stato === 'configurato' ? ' · chiave presente, non ancora provata' : x.stato === 'disponibile' ? ' · ultima richiesta riuscita'
+                : x.stato === 'guardia_85' ? ' · usato l\'85% della quota gratuita' : '';
+            return h('li', null, (s.attivo === x.id ? '▶ ' : '') + nomi[x.id] + ': ' + (STATI[x.stato] || x.stato) + motivo + ' · ' + q + (x.microBatchResidui == null ? '' : ' · ≤' + x.microBatchResidui + ' blocchi di domande') + (x.ripristinoIl ? ' · riprova ' + ora(x.ripristinoIl) : '') + (x.ultimoErroreHttp ? ' · ' + IA.leggibile('HTTP ' + x.ultimoErroreHttp) : '') + (x.ultimoErroreRete ? ' · ' + IA.leggibile(x.ultimoErroreRete) : ''));
         })));
         if (s.failover.length)
-            el.append(h('details', null, h('summary.piccolo', null, 'Failover recenti · ' + s.failover.length), h('ul.piccolo', null, ...s.failover.slice(-5).reverse().map(x => h('li', null, ora(x.quando) + ' · ' + x.da + ' → ' + x.a + ' · ' + x.motivo)))));
+            el.append(h('details', null, h('summary.piccolo', null, 'Cambi di AI recenti · ' + s.failover.length), h('ul.piccolo', null, ...s.failover.slice(-5).reverse().map(x => h('li', null, ora(x.quando) + ' · ' + x.da + ' → ' + x.a + ' · ' + x.motivo)))));
     }
     function pannello() {
         const corpo = h('div', { 'data-quote-ai': '1' }), box = h('details.card', null, h('summary', null, 'Dettagli tecnici: quote dei provider AI'), corpo);
