@@ -93,9 +93,9 @@ with sync_playwright() as p:
     ok(any('1 immagine' in a for a in pg.evaluate(AVVISI)), 'U-007: dopo l’esportazione l’avviso dice cosa c’è (%s)' % pg.evaluate(AVVISI)[-1:])
     def importa(scelta):
         pg.locator('input[type=file][accept*=json]').first.set_input_files(percorso)
-        pg.wait_for_selector('dialog[open] .dialogo-titolo:has-text("Importare il backup?")')
-        t = pg.inner_text('dialog[open]')
-        pg.locator('dialog[open] button', has_text=scelta).click(); pg.wait_for_timeout(500)
+        pg.wait_for_selector('dialog.dialogo-sfondo[open] .dialogo-titolo:has-text("Importare il backup?")')
+        t = pg.inner_text('dialog.dialogo-sfondo[open]')
+        pg.locator('dialog.dialogo-sfondo[open] button', has_text=scelta).click(); pg.wait_for_timeout(500)
         return t
     pg.evaluate("const e = Stato.prendi('ev-b1'); e.titolo = 'Modificato'; Stato.salva(e); 0"); pg.wait_for_timeout(50)
     t = importa('Unisci')

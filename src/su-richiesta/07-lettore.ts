@@ -87,7 +87,7 @@ const Lettore = (() => {
           pannello('Testo della pagina ' + p, h('pre.lettore-testo', null, t.trim() || 'Nessun testo riconosciuto.'));
         } catch (e: any) { pannello('Testo della pagina ' + p, h('p', null, '⚠️ OCR non riuscito: ' + String(e.message || e))); }
       }
-      const intero = () => { const el = v.corpo.closest('.visore') as HTMLElement; if (document.fullscreenElement) void document.exitFullscreen(); else if (el.requestFullscreen) void el.requestFullscreen().catch(() => avviso('Schermo intero non disponibile qui.')); };
+      const intero = () => { const el = v.corpo.closest('.visore-dentro') as HTMLElement; if (document.fullscreenElement) void document.exitFullscreen(); else if (el.requestFullscreen) void el.requestFullscreen().catch(() => avviso('Schermo intero non disponibile qui.')); };
       svuota(v.corpo); v.corpo.classList.add('pdf', 'lettore'); aggiungi(v.corpo, [lato, area]);
       aggiungi(v.barra, [
         h('button.btn-ico', { type: 'button', 'aria-label': 'Pagina precedente', onclick: () => vai(p - 1) }, icona('sx')), num,

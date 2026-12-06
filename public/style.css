@@ -314,6 +314,7 @@ dialog.dialogo-sfondo, dialog.foglio-sfondo, dialog.visore { width: 100%; height
 dialog.dialogo-sfondo, dialog.foglio-sfondo { padding: 0; }
 dialog.dialogo-sfondo { padding: 20px; }
 dialog.visore { padding: env(safe-area-inset-top) 0 0; overflow: hidden; }
+.visore-dentro { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
 dialog.dialogo-sfondo:not([open]), dialog.foglio-sfondo:not([open]), dialog.visore:not([open]) { display: none; }
 dialog.dialogo-sfondo::backdrop, dialog.foglio-sfondo::backdrop, dialog.visore::backdrop { background: transparent; }
 /* R2 (06/12): fogli e visore sono dialog modali; il titolo è un h2 che prende il fuoco all'apertura (senza anello: non è un comando) */

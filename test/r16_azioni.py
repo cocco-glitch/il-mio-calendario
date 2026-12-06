@@ -83,7 +83,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('.appunto-testo')
     pg.fill('.appunto-testo', 'Il calore latente è l’energia scambiata durante un cambio di stato. ' * 8)
     pg.click('.visore-testa button:has-text("Chiudi")'); pg.wait_for_timeout(500)
-    if pg.locator('dialog[open]').count(): pg.keyboard.press('Escape')
+    if pg.locator('dialog.dialogo-sfondo[open]').count(): pg.keyboard.press('Escape')
     ok(avviso_con(pg, 'riassunto in 2-3 frasi', 4000) and pulsante(pg, 'riassunto in 2-3 frasi', 'Scrivi').count() == 1, '4: richiesta del riassunto con il pulsante «Scrivi» (%s)' % pg.evaluate(AVVISI))
     if clic(pulsante(pg, 'riassunto in 2-3 frasi', 'Scrivi')):
         ok(aspetta(pg, "() => { const r = document.querySelector('.visore .appunto-riassunto'); return !!r && document.querySelector('.visore input').value === 'Appunto lungo'; }"), '4: «Scrivi» riapre l’appunto con il riassunto')

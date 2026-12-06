@@ -52,10 +52,14 @@ with sync_playwright() as p:
     ok(True, 'la barra in basso è toccabile')
     # schermo intero: un avviso e un foglio finiscono dentro l'elemento a schermo intero
     pg.evaluate("() => { const l = Stato.prendi('bi1'); return Lettore.apri(l, l.pdf[0], 3); }"); pg.wait_for_selector('.visore canvas.pdf-tela')
-    fs = pg.evaluate("""async () => { const v = document.querySelector('.visore'); try { await v.requestFullscreen(); } catch (e) { return 'no fs: ' + e.message; }
-      avviso('prova'); foglio({ titolo: 'Dentro', corpo: h('p', null, 'x') });
-      const r = [!!v.querySelector('#avvisi'), !!v.querySelector('.foglio-sfondo')]; await document.exitFullscreen(); return r.join(','); }""")
-    ok(fs == 'true,true', 'in schermo intero avvisi e fogli sono visibili (%s)' % fs)
+    # R2: a schermo intero va .visore-dentro (un <dialog> non può); il foglio è un modale nel top layer, sopra lo schermo intero
+    fs = pg.evaluate("""async () => { const v = document.querySelector('.visore-dentro'); try { await v.requestFullscreen(); } catch (e) { return 'no fs: ' + e.message; }
+      avviso('prova'); const f = foglio({ titolo: 'Dentro', corpo: h('p', null, 'x') });
+      const attesa = () => new Promise(r => setTimeout(r, 700));   // le entrate animate (su, appare) finiscono prima di guardare
+      await attesa();
+      const sopra = s => { const e = document.querySelector(s); if (!e) return false; const b = e.getBoundingClientRect(); const x = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!x && e.contains(x); };
+      const r = [!!v.querySelector('#avvisi'), sopra('.foglio-sfondo .foglio-titolo')]; f.chiudi(); await attesa(); const r2 = sopra('.avviso'); await document.exitFullscreen(); return r.concat(r2).join(','); }""")
+    ok(fs == 'true,true,true', 'in schermo intero avvisi e fogli sono visibili e in cima (%s)' % fs)
     # perdite: PDF mai chiusi e lavoro dopo «Annulla»
     pg.evaluate(PREPARA, [GRANDE, SENZA]); pg.wait_for_timeout(300)
     pg.evaluate("() => { const l = Stato.prendi('bi1'); return Stato.salva({ ...l, pdf: [{ ...l.pdf[0], pagine: 201 }], indice: [{capitolo:'1.1 Alfa',pagina:1},{capitolo:'1.2 Beta',pagina:40},{capitolo:'1.3 Gamma',pagina:20},{capitolo:'2.1 Delta',pagina:90},{capitolo:'2.1 Delta',pagina:90},{capitolo:'3.1 Eps',pagina:900}] }); }")
@@ -79,7 +83,7 @@ with sync_playwright() as p:
     t = pg.evaluate('() => window.__condiviso'); az = t.split('== Ultime azioni')[-1]
     ok(t.startswith('Il mio calendario · v') and len(az.strip().splitlines()) > 3 and 'button' in az and 'Chiudi' not in az,
        '«Problemi tecnici» condivide versione e ultime azioni, senza il testo dei pulsanti (%d righe)' % len(t.splitlines()))
-    pg.locator('.foglio-testa button', has_text='Annulla').click()
+    pg.locator('.foglio-testa button', has_text='Chiudi').click()   # U-150 (R2): niente da annullare → «Chiudi»
     ok(not err, 'nessun errore JS %s' % err[:3])
     b.close()
 r = subprocess.run([sys.executable, os.path.join('test', 'scimmia.py'), '3', '80', str(W)], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600)

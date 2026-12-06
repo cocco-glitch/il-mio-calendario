@@ -87,9 +87,9 @@ with sync_playwright() as p:
     pg.locator('input[type=file][accept=".json,application/json"]').first.set_input_files([{'name': 'b1.json', 'mimeType': 'application/json', 'buffer': bk(1)},
                                                                                            {'name': 'b2.json', 'mimeType': 'application/json', 'buffer': bk(2)}])
     # v0.77.0 (U-007, D16): prima di toccare i dati l'importazione mostra il riepilogo e chiede come procedere
-    pg.wait_for_selector('dialog[open] .dialogo-titolo:has-text("Importare il backup?")', timeout=5000)
-    ok('2 note' in pg.inner_text('dialog[open]'), 'backup: il riepilogo conta i record di entrambi i file')
-    pg.locator('dialog[open] button', has_text='Unisci').click(); pg.wait_for_timeout(400)
+    pg.wait_for_selector('dialog.dialogo-sfondo[open] .dialogo-titolo:has-text("Importare il backup?")', timeout=5000)
+    ok('2 note' in pg.inner_text('dialog.dialogo-sfondo[open]'), 'backup: il riepilogo conta i record di entrambi i file')
+    pg.locator('dialog.dialogo-sfondo[open] button', has_text='Unisci').click(); pg.wait_for_timeout(400)
     ok(pg.evaluate("!!Stato.prendi('nota-bk1') && !!Stato.prendi('nota-bk2')"), 'backup: 2 file importati insieme')
     # 7) scheda con più file collegati: si sceglie quale aprire
     pg.evaluate("window.__aperto = ''; window.open = u => { window.__aperto = u; return null; }")

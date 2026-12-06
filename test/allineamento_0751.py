@@ -18,7 +18,7 @@ err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
-PULISCI = "() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto, .tendina-menu').forEach(x => x.remove()); document.querySelectorAll('dialog[open]').forEach(d => d.close()); }"
+PULISCI = "() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto, .tendina-menu').forEach(x => x.remove()); document.querySelectorAll('dialog.dialogo-sfondo[open]').forEach(d => d.close()); }"
 
 with sync_playwright() as p:
     b = p.chromium.launch()

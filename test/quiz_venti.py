@@ -80,7 +80,7 @@ with sync_playwright() as p:
     pg.on('dialog', lambda d: (dialoghi.append(d.message), d.dismiss()))
     pg.evaluate("window._tuttoKo = false; window._un429 = true")
     n429 = pg.evaluate("async () => (await CreaQuiz.crea({ argomento: 'fulcro della leva', materia: 'Fisica', cosa: 'mcq', extra: 'fulcro', nMcq: 6, nFill: 0, fonti: %s }, () => {})).domande.length" % fonti)
-    ok(n429 == 6 and not dialoghi and pg.locator('.foglio, dialog[open]').count() == 0, '429 simulato: 6/6 senza conferme (%s, dialoghi %s)' % (n429, dialoghi))
+    ok(n429 == 6 and not dialoghi and pg.locator('.foglio, dialog.dialogo-sfondo[open]').count() == 0, '429 simulato: 6/6 senza conferme (%s, dialoghi %s)' % (n429, dialoghi))
     # 3) coda in app: riga «AI pronta», chiavi e quote solo in «Dettagli tecnici» in fondo; dopo un 429 riparte da sola, 0 tocchi
     pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, .foglio').forEach(v => v.remove())")
     pg.evaluate("""async () => {

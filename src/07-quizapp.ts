@@ -252,7 +252,7 @@ const QuizApp = (() => {
       dispositivo: Privacy.idDispositivo(), pk, m, micro, scheda: s, dati, generato: !!gen, inizio: Date.now(), limite: info?.limite, calcolo: '',
       strumenti: info?.strumenti || { note: mq !== 'esame', calcolo: mq !== 'esame' }, stato: {} as StatoQuiz,
       ...(info ? { info: { occh: info.occh, titolo: info.titolo, modo: info.modo, verifica: info.verifica, diagnostica:info.diagnostica, focus: info.focus, misto: info.misto, fontiStudio:info.fontiStudio, ...(info.statiche ? { statiche: true } : {}) } } : {}) };
-    if (!prova && !await SessioneQuiz.blocca(v.corpo.parentElement!)) {
+    if (!prova && !await SessioneQuiz.blocca(v.corpo.closest('.visore') as HTMLElement)) {
       v.chiudi(); avviso('Un quiz è già aperto in un’altra finestra. Chiudilo prima di riprendere.'); return;
     }
     let strumenti: ReturnType<typeof SessioneQuiz.collega> | undefined;

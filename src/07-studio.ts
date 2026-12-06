@@ -303,7 +303,7 @@ function visore(titolo: string, alChiudi?: () => void): Visore {
   let chiuso = false;
   const chiudi = () => { if (chiuso) return; chiuso = true; m.chiudi(); if (alChiudi) alChiudi(); };
   const tit = titoloModale(titolo, '.visore-titolo');
-  const el = h('dialog.visore', { 'aria-labelledby': tit.id }, h('div.visore-testa', null, h('button.btn-testo', { type: 'button', onclick: chiudi }, 'Chiudi'), tit, barra), corpo) as HTMLDialogElement & { chiudi?: () => void; via?: () => void };
+  const el = h('dialog.visore', { 'aria-labelledby': tit.id }, h('div.visore-dentro', null, h('div.visore-testa', null, h('button.btn-testo', { type: 'button', onclick: chiudi }, 'Chiudi'), tit, barra), corpo)) as HTMLDialogElement & { chiudi?: () => void; via?: () => void };   // .visore-dentro: è lui che va a schermo intero (un <dialog> non può)
   el.chiudi = chiudi;
   el.dataset.titolo = titolo; el.dataset.aperto = String(Date.now());
   // Esc chiude il visore se non si sta scrivendo e sopra non c'è un menu, uno zoom, la mano a tutto schermo o un fumetto (hanno il loro Esc)

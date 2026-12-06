@@ -108,12 +108,12 @@ with sync_playwright() as p:
     ok(re.match(r'registro-calendario-\d{4}-\d\d-\d\d\.txt$', f.suggested_filename) and '== Problemi (' in open(f.path(), encoding='utf-8').read(),
        '«Scarica .txt» salva il registro (%s)' % f.suggested_filename)
     pg.locator('.foglio button', has_text='Svuota').click()
-    pg.locator('dialog[open] button', has_text='Svuota').click(); pg.wait_for_timeout(200)
+    pg.locator('dialog.dialogo-sfondo[open] button', has_text='Svuota').click(); pg.wait_for_timeout(200)
     ok(pg.evaluate(ERRORI) == [] and '== Problemi (0) ==\nnessuno' in pg.inner_text('.foglio pre.registro-anteprima'), '«Svuota» (con conferma) azzera e aggiorna l’anteprima')
     ok(not pg.evaluate("() => document.documentElement.scrollWidth > innerWidth"), 'a 360 px niente scorrimento orizzontale')
     dim = [(round(x.bounding_box()['width']), round(x.bounding_box()['height'])) for x in pg.locator('.foglio .registro-azioni button').all()]
     ok(len(dim) == 4 and all(w >= 120 and 44 <= h_ <= 56 for w, h_ in dim), 'a 360 px le 4 azioni in 2×2, alte ≥ 44 px e su una riga (%s)' % dim)
-    pg.locator('.foglio-testa button', has_text='Annulla').click()
+    pg.locator('.foglio-testa button', has_text='Chiudi').click()   # U-150 (R2): niente da annullare → «Chiudi»
     inattesi = [e for e in pagina_err if not re.search('globale di prova|promessa di prova|updatedAt', e)]
     ok(not inattesi, 'nessun errore di pagina inatteso (%s)' % inattesi[:2])
 
