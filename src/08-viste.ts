@@ -489,7 +489,7 @@ function vistaAltro(): HTMLElement {
     if (!fs.length) return;
     Promise.all(fs.map(f => f.text())).then(tt => {   // più backup: si uniscono uno dopo l'altro (vince sempre il dato più recente)
       let n = 0, rotti = 0;
-      for (const txt of tt) try { const dati = JSON.parse(txt); n += Stato.unisci(Array.isArray(dati) ? dati : dati.records || []); } catch (_) { rotti++; }
+      for (const txt of tt) try { const dati = JSON.parse(txt); n += Stato.unisci(Array.isArray(dati) ? dati : dati.records || []); } catch (e) { rotti++; Registro.errore('import', e, 'avviso', ['backup non leggibile']); }
       applicaTema();
       if (rotti === tt.length) avviso('File non valido.'); else avviso('Importazione completata: ' + n + ' elementi aggiornati' + (rotti ? ' (' + rotti + ' file non validi)' : '') + '.');
     });
@@ -522,7 +522,7 @@ function vistaAltro(): HTMLElement {
       h('div.bottoni', null,
         h('button.btn', { onclick: esporta }, 'Esporta backup'),
         h('button.btn.neutro', { onclick: () => fileImport.click() }, 'Importa backup'), fileImport));
-  const versione = h('div.tenue.piccolo.centro', null, 'Il mio calendario · v' + VERSIONE, ' · ', h('button.btn-testo', { type: 'button', onclick: () => conAiuti(() => void Aiuti.segnala()) }, 'Segnala un blocco'));
+  const versione = h('div.tenue.piccolo.centro', null, 'Il mio calendario · v' + VERSIONE, ' · ', h('button.btn-testo', { type: 'button', onclick: () => conAiuti(() => Aiuti.problemi()) }, 'Problemi tecnici (' + Registro.errori().length + ')'));   // accorgimento 6
 
   // v0.34: Altro = scorciatoie in vista + 4 gruppi di impostazioni (sotto-pagine)
   switch (UI.altroSez) {

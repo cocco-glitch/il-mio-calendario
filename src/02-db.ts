@@ -48,14 +48,15 @@ const DB = (() => {
           rq.onsuccess = () => ok(rq.result as Rec[]);
           rq.onerror = () => ko(rq.error);
         });
-      } catch (_) {
+      } catch (e) {
+        Registro.errore('archivio', e, 'avviso', ['IndexedDB non disponibile: ripiego su localStorage']);   // accorgimento 6
         try {
           const txt = localStorage.getItem(CHIAVE_LS);
           modo = 'ls';
           const arr: Rec[] = txt ? JSON.parse(txt) : [];
           for (const r of arr) mem[r.id] = r;
           return arr;
-        } catch (_e) { modo = 'mem'; return []; }
+        } catch (e2) { Registro.errore('archivio', e2, 'errore', ['anche localStorage illeggibile: dati solo in memoria']); modo = 'mem'; return []; }
       }
     },
 
@@ -67,12 +68,13 @@ const DB = (() => {
           const st = tx.objectStore('records');
           for (const r of recs) st.put(r);
           tx.oncomplete = () => ok();
-          tx.onerror = () => ko(tx.error);
-          tx.onabort = () => ko(tx.error || new Error('scrittura annullata (spazio esaurito?)'));   // v0.56.2: mai una promessa appesa
+          const no = (e: unknown) => { Registro.errore('salvataggio', e, 'errore', [recs.length + ' record']); ko(e); };   // accorgimento 6
+          tx.onerror = () => no(tx.error);
+          tx.onabort = () => no(tx.error || new Error('scrittura annullata (spazio esaurito?)'));   // v0.56.2: mai una promessa appesa
         });
       }
       for (const r of recs) mem[r.id] = r;
-      if (modo === 'ls') { try { scriviLs(); } catch (e) { console.warn('Archivio locale non salvato', e); return Promise.reject(e); } }
+      if (modo === 'ls') { try { scriviLs(); } catch (e) { Registro.errore('salvataggio', e, 'errore', ['archivio locale (localStorage) non salvato']); return Promise.reject(e); } }
       return Promise.resolve();
     },
 

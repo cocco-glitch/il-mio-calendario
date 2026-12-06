@@ -71,12 +71,15 @@ with sync_playwright() as p:
     n0 = pg.evaluate('() => window.__pag'); pg.wait_for_timeout(2500); n1 = pg.evaluate('() => window.__pag')
     ok(n1 == n0, '«Ripara errori» annullato 3 volte: nessuna pagina letta dopo «Annulla» (%d)' % (n1 - n0))
     ok(pg.evaluate("() => window.__task.filter(t => !t.destroyed).length") == 0, '«Ripara errori» annullato: nessun PDF resta aperto')
-    # «Segnala un blocco» (Altro): condivide il registro delle ultime azioni
-    pg.evaluate("() => { navigator.share = async d => { window.__condiviso = d.text; }; vai('altro'); }"); pg.wait_for_timeout(300)
-    pg.locator('button', has_text='Segnala un blocco').first.click()
+    # «Problemi tecnici» (Altro › I miei dati, accorgimento 6): condivide errori e ultime azioni; le azioni non portano testo (decisione 1a)
+    pg.evaluate("() => { navigator.share = async d => { window.__condiviso = d.text; }; UI.altroSez = 'dati'; vai('altro'); }"); pg.wait_for_timeout(300)
+    pg.locator('button', has_text='Problemi tecnici').first.click()
+    pg.locator('.foglio button', has_text='Condividi').click()
     pg.wait_for_function('() => !!window.__condiviso', timeout=10000)
-    t = pg.evaluate('() => window.__condiviso')
-    ok(t.startswith('v') and len(t.splitlines()) > 3 and 'Chiudi' in t, '«Segnala un blocco» condivide versione e ultime azioni (%d righe)' % len(t.splitlines()))
+    t = pg.evaluate('() => window.__condiviso'); az = t.split('== Ultime azioni')[-1]
+    ok(t.startswith('Il mio calendario · v') and len(az.strip().splitlines()) > 3 and 'button' in az and 'Chiudi' not in az,
+       '«Problemi tecnici» condivide versione e ultime azioni, senza il testo dei pulsanti (%d righe)' % len(t.splitlines()))
+    pg.locator('.foglio-testa button', has_text='Annulla').click()
     ok(not err, 'nessun errore JS %s' % err[:3])
     b.close()
 r = subprocess.run([sys.executable, os.path.join('test', 'scimmia.py'), '3', '80', str(W)], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600)

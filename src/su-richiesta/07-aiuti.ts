@@ -92,11 +92,35 @@ const Aiuti = (() => {
       const lista = ELENCO.filter(a => a.dove.includes(UI.scheda)).map(a => [a, ancora(a)] as [Aiuto, HTMLElement | null]).filter((x): x is [Aiuto, HTMLElement] => !!x[1]);
       if (lista.length) { giaMostrato = true; apri(lista, 0); } else avviso('Su questa schermata non ci sono suggerimenti.');
     },
-    /** 04/12: «Segnala un blocco» (Altro › I miei dati): condivide o copia il registro delle ultime azioni. */
-    async segnala(): Promise<void> {
-      const t = 'v' + VERSIONE + ' ' + navigator.userAgent + '\n' + Registro.leggi().join('\n');
-      if (navigator.share) try { return await navigator.share({ text: t }); } catch (e: any) { if (e.name === 'AbortError') return; }
-      navigator.clipboard.writeText(t).then(() => avviso('Registro copiato: incollalo nel messaggio.'), () => avviso('Non riesco a copiarlo.'));
+    /** Accorgimento 6 (06/12, decisione 3a): «Problemi tecnici» (Altro › I miei dati). Anteprima del registro locale, poi
+     *  Condividi, Copia, Scarica .txt, Svuota. Nessun invio automatico: esce dal dispositivo solo se lo condividi tu. */
+    problemi(): void {
+      const extra = () => 'Salvataggio: ' + DB.modo + (IA.rigaDiagnostica() ? ' · AI: ' + IA.rigaDiagnostica() : '');
+      const pre = h('pre.registro-anteprima', { tabindex: '0', 'aria-label': 'Anteprima del registro' }) as HTMLElement;
+      const aggiorna = () => { pre.textContent = Registro.testo(extra()); };
+      aggiorna();
+      const condividi = async () => {
+        const t = Registro.testo(extra());
+        if (navigator.share) try { await navigator.share({ text: t }); return; } catch (e: any) { if (e.name === 'AbortError') return; }
+        copia();
+      };
+      const copia = () => navigator.clipboard.writeText(Registro.testo(extra())).then(() => avviso('Registro copiato: incollalo nel messaggio.'), () => avviso('Non riesco a copiarlo: usa «Scarica .txt».'));
+      const scarica = () => {
+        const a = h('a', { href: URL.createObjectURL(new Blob([Registro.testo(extra())], { type: 'text/plain' })), download: 'registro-calendario-' + ymd(oggi()) + '.txt' }) as HTMLAnchorElement;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      };
+      const svuota = async () => {
+        if (await chiedi('Svuotare il registro?', [{ testo: 'Svuota', valore: 'si', pericolo: true }], 'Problemi e ultime azioni registrati su questo dispositivo verranno cancellati.') !== 'si') return;
+        Registro.svuota(); aggiorna(); avviso('Registro svuotato.');
+      };
+      foglio({ titolo: 'Problemi tecnici', senzaBozza: true, corpo: h('div', null,
+        h('p.tenue.piccolo', null, 'Errori e ultime azioni di questo dispositivo. Non contiene testi, appunti o chiavi: restano qui finché non li condividi tu.'),
+        pre,
+        h('div.bottoni.registro-azioni', null,
+          h('button.btn', { type: 'button', onclick: () => void condividi() }, 'Condividi'),
+          h('button.btn.neutro', { type: 'button', onclick: copia }, 'Copia'),
+          h('button.btn.neutro', { type: 'button', onclick: scarica }, 'Scarica .txt'),
+          h('button.btn.neutro', { type: 'button', onclick: () => void svuota() }, 'Svuota'))) as HTMLElement });
     },
   };
 })();

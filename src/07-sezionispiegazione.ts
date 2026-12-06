@@ -22,7 +22,7 @@ function caricaChunk(file: string, pronto: () => boolean): Promise<void> {
   return chunkInArrivo[file] || (chunkInArrivo[file] = new Promise<void>((ok, ko) => {
     const s = document.createElement('script'); s.src = file + '?v=' + encodeURIComponent(VERSIONE);
     s.onload = () => ok();
-    s.onerror = () => { delete chunkInArrivo[file]; s.remove(); ko(new Error('serve la connessione la prima volta')); };
+    s.onerror = () => { delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' non caricato', navigator.onLine === false ? 'avviso' : 'errore'); ko(new Error('serve la connessione la prima volta')); };
     document.head.appendChild(s);
   }));
 }

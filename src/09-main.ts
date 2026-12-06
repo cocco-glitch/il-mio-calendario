@@ -2,7 +2,7 @@
 // 07-main.ts — Avvio, struttura della pagina, tema, avvisi in-app.
 // ============================================================
 
-const VERSIONE = '0.75.1';
+const VERSIONE = '0.76.0';
 
 // ACCENTO-TESTO-INIZIO (la suite Node estrae questa funzione)
 /** v0.56.2: colore del testo in accento: schiarito (scuro) o scurito (chiaro) a passi del 5 % finché il contrasto
@@ -69,21 +69,13 @@ function transizione(verso: Scheda, fai: () => void): void {
   setTimeout(() => { try { if (t.skipTransition) t.skipTransition(); } catch (_) { /* finita */ } }, 1500);
   if (t && t.finished) t.finished.then(via, via); else via();
 }
-/** 04/12 (blocco su iPad): ultime 30 azioni ed errori, solo su questo dispositivo, per «Segnala un blocco» (Altro › I miei dati). */
-const Registro = (() => {
-  const K = 'imc-registro', leggi = (): string[] => { try { return JSON.parse(localStorage[K] || '[]'); } catch (_) { return []; } };
-  const scrivi = (t: unknown) => { const r = leggi(), l = Array.from(document.querySelectorAll('.visore, .foglio-sfondo, dialog[open], .lungo-sfondo, .tendina-menu'), x => x.className || 'dialog'); r.push(new Date().toTimeString().slice(0, 8) + ' ' + UI.scheda + ' ' + String(t).slice(0, 99) + ' ' + l); try { localStorage[K] = JSON.stringify(r.slice(-30)); } catch (_) { /* pieno */ } };
-  document.addEventListener('click', e => { const b = (e.target as Element).closest('button, a, summary, label'); if (b) scrivi(b.getAttribute('aria-label') || b.textContent); }, true);
-  addEventListener('error', e => scrivi('⚠ ' + e.message));
-  addEventListener('unhandledrejection', e => scrivi('⚠ ' + e.reason));
-  // Esc chiude il visore in cima, se sopra non c'è un foglio, un dialogo o un menu e non si sta scrivendo
-  document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || e.defaultPrevented || (e.target as Element).closest('input, textarea, select, [contenteditable]') || document.querySelector('.foglio-sfondo, dialog[open], .tendina-menu, .lungo-sfondo, .qz-zoom, .mano-zona.pieno, .aiuto')) return;
-    const v = Array.from(document.querySelectorAll('.visore')).pop() as (Element & { chiudi?: () => void }) | undefined;
-    if (v && v.chiudi) v.chiudi();
-  });
-  return { leggi, scrivi };
-})();
+// Il registro delle azioni e dei problemi tecnici sta in 01-registro.ts (accorgimento 6, 06/12).
+// Esc chiude il visore in cima, se sopra non c'è un foglio, un dialogo o un menu e non si sta scrivendo
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented || (e.target as Element).closest('input, textarea, select, [contenteditable]') || document.querySelector('.foglio-sfondo, dialog[open], .tendina-menu, .lungo-sfondo, .qz-zoom, .mano-zona.pieno, .aiuto')) return;
+  const v = Array.from(document.querySelectorAll('.visore')).pop() as (Element & { chiudi?: () => void }) | undefined;
+  if (v && v.chiudi) v.chiudi();
+});
 /** Redesign 27/11 (blocco 2): onda dal punto toccato sui pulsanti (un solo ascoltatore per tutta l'app). */
 document.addEventListener('pointerdown', e => {
   const b = (e.target as Element).closest && (e.target as Element).closest('.btn, .chip, .fab, .piu-testa, .tabbar button, .btn-testo') as HTMLElement | null;
@@ -116,7 +108,7 @@ function vistaGuasta(e: unknown): HTMLElement {
     h('div.bottoni', null,
       UI.scheda === 'altro' ? null : h('button.btn', { onclick: () => { UI.altroSez = 'dati'; vai('altro'); } }, 'Apri Dati e backup'),
       h('button.btn.neutro', { onclick: scaricaDatiEmergenza }, 'Scarica una copia dei dati'),
-      h('button.btn.neutro', { onclick: () => conAiuti(() => void Aiuti.segnala()) }, 'Segnala il problema'))));
+      h('button.btn.neutro', { onclick: () => conAiuti(() => Aiuti.problemi()) }, 'Segnala il problema'))));
 }
 /** Ricostruisce l'intera schermata (le viste sono leggere: va benissimo così). */
 /** 06/12 (cerca_studio instabile): `Stato.ascolta(disegna)` ridisegna la vista a ogni salvataggio, anche in sottofondo (ripassi, notifiche,
@@ -157,7 +149,7 @@ function disegna(): void {
   let vista: HTMLElement;
   try { vista = UI.scheda === 'oggi' ? vistaOggi() : UI.scheda === 'cal' ? vistaCalendario() : UI.scheda === 'studio' ? vistaStudio() : UI.scheda === 'biblioteca' ? vistaBiblioteca() : UI.scheda === 'task' ? vistaTask()
     : UI.scheda === 'note' ? vistaNote() : UI.scheda === 'appunti' ? vistaAppunti() : UI.scheda === 'cerca' ? vistaCerca() : vistaAltro(); }
-  catch (e) { console.error('vista', e); Registro.scrivi('⚠ vista ' + UI.scheda + ': ' + ((e as Error) && (e as Error).message || e)); vista = vistaGuasta(e); }
+  catch (e) { Registro.errore('vista', e); vista = vistaGuasta(e); }   // una volta sola: console.error passerebbe anche dal registro
 
   const daFare = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length;
   // v0.34: 5 sezioni in barra; Promemoria e Note vivono in Altro (con scorciatoie in Oggi)
@@ -435,7 +427,7 @@ const Aggiornamento = (() => {
 avvia().catch(err => {
   // U-045/U-046: niente più schermata morta: si può riprovare, salvare una copia dei dati e segnalare
   const app = document.getElementById('app')!, msg = String(err && err.message || err);
-  try { Registro.scrivi('⚠ avvio: ' + msg); } catch (_) { /* */ }
+  Registro.errore('avvio', err);
   app.textContent = '';
   app.appendChild(h('div.pagina', null, h('div.card.vista-guasta', { role: 'alert' },
     h('h2', null, 'L’app non è riuscita ad avviarsi'),
@@ -443,5 +435,6 @@ avvia().catch(err => {
     h('p.tenue.piccolo', null, 'Errore di avvio: ' + msg.slice(0, 200)),
     h('div.bottoni', null,
       h('button.btn', { onclick: () => location.reload() }, 'Riprova'),
-      h('button.btn.neutro', { onclick: scaricaDatiEmergenza }, 'Scarica una copia dei dati')))));
+      h('button.btn.neutro', { onclick: scaricaDatiEmergenza }, 'Scarica una copia dei dati'),
+      h('button.btn.neutro', { onclick: () => navigator.clipboard.writeText(Registro.testo()).then(() => avviso('Registro copiato: incollalo nel messaggio.'), () => avviso('Non riesco a copiarlo.')) }, 'Copia il registro')))));   // accorgimento 6
 });

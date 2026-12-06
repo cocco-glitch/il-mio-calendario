@@ -69,7 +69,7 @@ with sync_playwright() as p:
     ok(dl.value.suggested_filename.startswith('calendario-emergenza-'), 'U-046: copia dei dati scaricabile dal pannello')
     pg.get_by_role('button', name='Apri Dati e backup').click(); pg.wait_for_timeout(200)
     ok(pg.evaluate("UI.scheda === 'altro' && UI.altroSez === 'dati'") and pg.get_by_role('button', name='Importa backup').count() == 1, 'U-046: «Apri Dati e backup» porta ai backup')
-    ok(any('prova confine' in r for r in pg.evaluate("JSON.parse(localStorage['imc-registro'] || '[]')")), 'U-046: l’errore finisce nel registro di «Segnala un blocco»')
+    ok(any('prova confine' in r['m'] and r['c'] == 'vista' for r in pg.evaluate("JSON.parse(localStorage['imc-errori'] || '[]')")), 'U-046: l’errore finisce nel registro dei «Problemi tecnici» [vista]')
     pg.evaluate("vistaStudio = window.__vs; 0")
     ok(not errori_pg, 'nessun errore non gestito (%s)' % errori_pg[:2])
 

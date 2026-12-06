@@ -210,3 +210,11 @@ Chiavi Gemini nuove «AQ.» accettate (Bearer → x-goog-api-key → ?key=). I m
 
 ## v0.59.1 — Oggi non nasconde lo studio (19/11)
 - 2026-11-19 · Trovato dal vivo con playwright-cli (sito, ospite): senza corsi e senza agenda, ma con piano/carte/appunti, Oggi mostrava solo «Inizia in 3 passi» e nascondeva «Ripassa (N)». `vuotoTotale` ora conta anche piani, coda di ripasso, appunti e mazzi: la guida resta sopra i riquadri soliti. Test: `test/v0586_vicoli.py`, suite Node 84/84.
+
+## v0.76.0 — Registro locale dei problemi tecnici (06/12, accorgimento 6)
+- 2026-12-06 · Registro solo su questo dispositivo (`src/01-registro.ts`), nessuna telemetria: `imc-errori` (100 voci, ripetizioni contate, ≤ 60.000 caratteri) e `imc-registro` (ultime 30 azioni) in localStorage, così funziona anche con IndexedDB rotto · scheda `docs/scouting/2026-12-06-registro-errori.md`.
+- 2026-12-06 · Decisione utente 1a: le azioni registrano ora, schermata e `tag.classe` dell'elemento, mai testo o etichetta (prima: testo del pulsante, 99 caratteri) · niente titoli di appunti o domande nel registro.
+- 2026-12-06 · Decisione utente 2a: `console.error`/`warn` entrano nel registro con livello errore/avviso; stesso confine + messaggio = una voce ×N.
+- 2026-12-06 · Oscuramento alla scrittura: chiavi AI (`AIza…`, `gsk_…`, `sk-…`, `ya29.…`), `Bearer …`, parametri `key/token/auth/code=`, email, stringhe ≥ 32 caratteri tipo chiave, frammenti di JSON nei messaggi di V8. Pila ridotta a 3 righe `file.js:riga:colonna`.
+- 2026-12-06 · Decisione utente 3a: un solo ingresso «Problemi tecnici (N)» in Altro › I miei dati (anteprima, Condividi, Copia, Scarica .txt, Svuota con conferma); «Segnala un blocco» sostituito. Avvio fallito: «Copia il registro» senza chunk. Nome «Problemi tecnici» perché «Registro errori» indica già le risposte sbagliate dei quiz (`07-extra.ts`).
+- 2026-12-06 · Peso: la procedura guidata del generatore di piani passa nel chunk `generatore-ui.js` (4,1 KB gzip); `app.js` 311.121 B ≤ 313.344 B senza alzare il tetto.
