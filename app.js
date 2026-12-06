@@ -7281,7 +7281,10 @@ const Timer = (() => {
             localStorage.removeItem(CH);
     }
     catch (_) { } };
-    const durate = () => { const i = imp(); return { studio: i.pomodoro || 25, pausa: i.pausa || 5 }; };
+    const durate = () => {
+        const p = PianiAI.profiloSalvato() || Pianificatore.normalizzaProfilo({});
+        return { studio: Math.min(50, p.bloccoMin), pausa: Pianificatore.applicaGuardRailBiologici(1, p).pausaMin };
+    };
     function trascorsi(t) { return ((t.pausaDa || Date.now()) - t.inizio) / 1000; }
     function restano(t) { return Math.max(0, t.durata * 60 - trascorsi(t)); }
     function registra(t, minuti) {
@@ -7413,7 +7416,7 @@ function minutiStudio(da, a, m) {
 function durata(min) { return min >= 60 ? Math.floor(min / 60) + ' h ' + (min % 60 ? pad2(min % 60) + ' min' : '') : min + ' min'; }
 function widgetTimer() {
     const g = oggi();
-    return scheda('Tempo di studio', h('p.tempo-riga', null, 'Oggi ', h('b', null, durata(minutiStudio(g, g))), ', questa settimana ', h('b', null, durata(minutiStudio(lunedi(g), g)))), h('div.tenue.piccolo', null, 'Sessioni da ' + Timer.durate().studio + ' min + pausa ' + Timer.durate().pausa + ' (si cambia in Altro → Studio).'));
+    return scheda('Tempo di studio', h('p.tempo-riga', null, 'Oggi ', h('b', null, durata(minutiStudio(g, g))), ', questa settimana ', h('b', null, durata(minutiStudio(lunedi(g), g)))), h('div.tenue.piccolo', null, 'Sessioni da ' + Timer.durate().studio + ' min + pausa ' + Timer.durate().pausa + ' (dal profilo di studio: Altro › Studio e AI).'));
 }
 function sezionePadronanza() {
     const el = h('section.card.pad-sezione', { 'aria-live': 'polite' });
@@ -13185,7 +13188,7 @@ const PianiAI = (() => {
         localStorage.setItem(CHIAVE_PROFILO, JSON.stringify(p));
     }
     catch (_) { } }
-    const iaCalibrazione = () => Dominio.senzaAI() ? undefined : (m, x) => IA.testo(m, 'genera', { maxOut: x.maxOut }).then(r => r.testo);
+    const chiediProfilo = (crea = false) => caricaChunk('profilo-studio.js', () => typeof ProfiloStudio !== 'undefined').then(() => ProfiloStudio.apri(crea), () => { avviso('Profilo non disponibile: controlla la connessione.'); return null; });
     function apri(dalLibro = false) {
         const libri = Stato.tutti('libro').filter(l => !l.deleted && ((l.pdf || []).some(p => p.id) || (l.indice || []).length)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         const l0 = typeof dalLibro === 'string' ? libri.find(l => l.id === dalLibro) : dalLibro ? libri.find(l => (l.indice || []).length) || libri[0] : undefined;
@@ -13244,48 +13247,15 @@ const PianiAI = (() => {
             oreMax.value = String(Pianificatore.configLivello(+this.value).oreRealiMax);
             avvisiBio();
         });
-        const prof0 = profiloSalvato() || Pianificatore.normalizzaProfilo({});
-        const campiBio = Pianificatore.DOMANDE_UNIVERSALI.map(d => ({ d, s: selettore(d.opzioni, String(prof0[d.campo]), () => avvisiBio()) }));
-        const profilo = () => Pianificatore.normalizzaProfilo(Object.fromEntries(campiBio.map(x => [x.d.campo, x.s.value])));
-        const boxAvvisi = h('div.tenue.piccolo');
+        const profilo = () => profiloSalvato() || Pianificatore.normalizzaProfilo({});
+        const boxAvvisi = h('div.tenue.piccolo'), rigaProfilo = h('div.prof-riga');
         function avvisiBio() {
             const g = Pianificatore.applicaGuardRailBiologici(+intensita.value, profilo());
             boxAvvisi.textContent = (g.livello !== g.richiesto ? '🛡 Livello ' + g.richiesto + ' → ' + g.livello + '. ' : '') + g.avvisi.join(' ');
+            const p = profiloSalvato();
+            svuota(rigaProfilo);
+            rigaProfilo.append(h('span.prof-riga-testo', null, p ? h('b', null, 'Profilo: ') : null, p ? Pianificatore.descriviProfilo(p) : 'Profilo di studio: te lo chiedo prima di creare il piano (7 tocchi, 1 minuto).'), h('button.btn-testo', { type: 'button', onclick: () => void chiediProfilo().then(avvisiBio) }, p ? 'Modifica' : 'Compila ora'));
         }
-        let domandeB = [], scelteB = [];
-        const boxB = h('div');
-        const calibra = h('button.btn.neutro', { onclick: async () => {
-                const m = materia.value;
-                if (!m) {
-                    avviso('Scrivi il nome della materia.');
-                    return;
-                }
-                calibra.disabled = true;
-                boxB.textContent = 'Preparo 3 domande sulla materia…';
-                try {
-                    let testo = indice.value;
-                    const ids = fonti.value.split(/[,\s]+/).map(idDaLink).filter(Boolean);
-                    if (!testo.trim() && ids.length) {
-                        try {
-                            await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
-                            const f = await Biblioteca.leggiFonte(ids[0]);
-                            if (f)
-                                testo = f.pagine.join('\n');
-                        }
-                        catch (_) { }
-                    }
-                    const seg = Pianificatore.segnaliIper(statqConMateria(), m);
-                    const r = await Pianificatore.generaDomandeCalibrazione({ materia: nomeMateria(m), archetipo: Dominio.archetipoMateria(m), keyword: Pianificatore.paroleChiaveBM25(testo, 8), errori: seg.topErrori.slice(0, 3) }, usaAI.checked ? iaCalibrazione() : undefined);
-                    domandeB = r.domande;
-                    svuota(boxB);
-                    scelteB = r.domande.map(d => selettore([['', '—']].concat(d.opzioni.map((o, i) => [String(i), o.testo])), ''));
-                    r.domande.forEach((d, i) => boxB.append(riga(d.testo, scelteB[i])));
-                    boxB.append(h('div.tenue.piccolo', null, r.fonte === 'ai' ? '~' + r.tokenStimati + ' tok · 1 chiamata (≤600).' : 'Domande pronte per l\'archetipo · 0 token' + (r.errore ? ' (AI non disponibile: ' + r.errore + ')' : '') + '.'));
-                }
-                finally {
-                    calibra.disabled = false;
-                }
-            } }, '🎯 3 domande sulla materia');
         let giorniFinale = null;
         const vincoli = () => {
             const m = materia.value;
@@ -13306,10 +13276,8 @@ const PianiAI = (() => {
             const g = Pianificatore.applicaGuardRailBiologici(l, p), cap = Pianificatore.configLivello(g.livello).oreRealiMax;
             if (v.maxOreGiorno > cap)
                 avviso('🛡 Ore/giorno ridotte a ' + cap + ' h: tetto del livello ' + g.livello + '. ' + g.avvisi.join(' '), 8000);
-            salvaProfilo(p);
             v.livelloIntensita = g.livello;
             v.profiloBio = p;
-            v.pesi = Pianificatore.applicaRisposte(Pianificatore.pesiIniziali(p), domandeB, scelteB.map(s => s.value === '' ? null : +s.value));
             v.maxOreGiorno = Math.min(v.maxOreGiorno, cap);
             return v;
         };
@@ -13335,11 +13303,17 @@ const PianiAI = (() => {
                 return;
             inCorso = true;
             try {
-                const v = vincoliBP5();
-                if (!v.materiaCodice || !v.dataTarget || !v.finestreSettimanali.length) {
-                    avviso(!v.materiaCodice ? 'Scrivi il nome della materia.' : 'Scegli la data e almeno un giorno.');
+                const v0 = vincoli();
+                if (!v0.materiaCodice || !v0.dataTarget || !v0.finestreSettimanali.length) {
+                    avviso(!v0.materiaCodice ? 'Scrivi il nome della materia.' : 'Scegli la data e almeno un giorno.');
                     return;
                 }
+                if (!profiloSalvato() && !(await chiediProfilo(true))) {
+                    esito.textContent = 'Piano non creato: compila il profilo o tocca «Salta» nel questionario.';
+                    return;
+                }
+                avvisiBio();
+                const v = vincoliBP5();
                 if (!!imp().gcalLeggiPrimary !== primary.checked) {
                     const i = imp(), attiva = primary.checked;
                     i.gcalLeggiPrimary = attiva || undefined;
@@ -13403,7 +13377,7 @@ const PianiAI = (() => {
         };
         const stima = h('div.tenue.piccolo', null, senza ? 'Modalità 100% senza AI: mappa dall\'indice locale, 0 token.' : 'Con l\'AI: ~3.200 tok per blocco · 1–3 chiamate (catena genera). L\'indice resta la mappa; se l\'AI fallisce: indice locale, 0 token.');
         const sh = foglio({ titolo: '✨ Crea Piano Intelligente', etichettaSalva: 'Crea',
-            corpo: h('div.modulo', null, h('div.gruppo.pai-base', null, libro ? riga('Libro', h('span', { style: { display: 'flex', gap: '6px' } }, libro, scegliLibri)) : h('div', null, indice, h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => scegliLibri.click() }, '📚 Aggiungi un libro'))), programma, riga('Materia', materia.el), riga('Data esame', data), riga('Ore al giorno', oreMax), riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[c._g])))), boxAvvisi), h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'), h('div.gruppo', null, riga('Intensità', intensita), riga('Partenza', partenza), riga('Obiettivo', obiettivo)), h('div.gruppo', null, riga('Dalle', oraDa), riga('Alle', oraA), riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))), h('div.gruppo', null, h('div.tenue.piccolo', null, 'Questionario facoltativo: affina intensità e pesi.'), ...campiBio.map(x => riga(x.d.testo, x.s))), h('div.gruppo', null, calibra, boxB), libro ? indice : null, fonti, riga('Unità dall’indice', profondita), h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima), esito, h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo 3 rimedi e non spendo token.')),
+            corpo: h('div.modulo', null, h('div.gruppo.pai-base', null, libro ? riga('Libro', h('span', { style: { display: 'flex', gap: '6px' } }, libro, scegliLibri)) : h('div', null, indice, h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => scegliLibri.click() }, '📚 Aggiungi un libro'))), programma, riga('Materia', materia.el), riga('Data esame', data), riga('Ore al giorno', oreMax), riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[c._g])))), rigaProfilo, boxAvvisi), h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'), h('div.gruppo', null, riga('Intensità', intensita), riga('Partenza', partenza), riga('Obiettivo', obiettivo)), h('div.gruppo', null, riga('Dalle', oraDa), riga('Alle', oraA), riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))), libro ? indice : null, fonti, riga('Unità dall’indice', profondita), h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima), esito, h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo 3 rimedi e non spendo token.')),
             salva: () => { crea(sh); return false; } });
         if (dalLibro && !l0) {
             const av = indice.closest('details');
@@ -13474,7 +13448,7 @@ const PianiAI = (() => {
             { testo: '🗑 Elimina il piano', pericolo: true, azione: () => adatta(A => void A.elimina(p)) }
         ], 'Altre azioni del piano'));
     }
-    return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta };
+    return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo };
 })();
 
 const Pianificatore = (() => {
@@ -13722,6 +13696,9 @@ const Pianificatore = (() => {
         const coda = [];
         const fin = finestraFinale(v.dataTarget, giorniFin(v));
         let ord = 0, maxB = bloccoMax(f.giorni.filter(g => g.data <= fin.fineNuovi), f.bufferPct);
+        if (bio)
+            maxB = Math.min(maxB, bio.bloccoMin);
+        const picchi = bio ? picchiCircadiani(normalizzaProfilo(v.profiloBio).cronotipo) : [];
         for (const u of ordine)
             for (let l = 1; l <= ob; l++) {
                 const { n, m } = pezzi(u.minutiBase * molt * QUOTE[l - 1], maxB);
@@ -13804,8 +13781,31 @@ const Pianificatore = (() => {
             const attesa = c.liv === 3 ? 2 : c.liv === 4 ? 4 : 0;
             return d >= piu(l1, Math.min(attesa, Math.max(0, diff(l1, lavoro.length ? lavoro[lavoro.length - 1].data : l1))));
         };
+        function inizioNelPicco(g, tetto) {
+            const serve = Math.round(tetto * (1 + bio.pausaMin / bio.bloccoMin));
+            const w = g.finestre.map(([a, b]) => [a, Math.min(b, LIMITE_SERA)]).find(([a, b]) => b - a >= serve);
+            if (!w)
+                return null;
+            let meglio = w[0], top = -1;
+            for (let s = w[0]; s < w[1]; s += 15) {
+                const e = s + serve + (s < DIP[1] && s + serve > DIP[0] ? DIP[1] - Math.max(s, DIP[0]) : 0);
+                if (e > w[1])
+                    break;
+                const sov = picchi.reduce((t, [pa, pb]) => t + Math.max(0, Math.min(e, pb) - Math.max(s, pa)), 0);
+                if (sov > top) {
+                    top = sov;
+                    meglio = s;
+                }
+            }
+            return meglio > g.finestre[0][0] ? meglio : null;
+        }
         for (const g of lavoro) {
             const tetto = Math.floor(g.minuti * (1 - f.bufferPct));
+            if (bio && v.profiloBio && !cursore.has(g.data)) {
+                const s = inizioNelPicco(g, tetto);
+                if (s != null)
+                    cursore.set(g.data, s);
+            }
             for (const r of ripassi.filter(x => x.data && x.data <= g.data))
                 r.data = r.voce.min <= tetto - (usato.get(g.data) || 0) - (coda.length ? maxB : 0) && metti(g, r.voce, r.voce.min) ? '' : piu(g.data, 1);
             let profondo = false, capRaggiunto = false, nDip = 0;
@@ -13828,9 +13828,14 @@ const Pianificatore = (() => {
                     capRaggiunto = true;
                 if (!pronti.length)
                     break;
-                const pref = pronti.find(c => (c.liv >= 3) === profondo) || pronti[0];
+                const ora = bio ? posto(g, 15) : null, nelPicco = ora != null && picchi.some(([a, b]) => ora >= a && ora < b);
+                const adatto = (c) => !bio || ora == null || eAnal(c.liv) === nelPicco;
+                const pref = pronti.find(c => (c.liv >= 3) === profondo && adatto(c)) || pronti.find(adatto) || pronti.find(c => (c.liv >= 3) === profondo) || pronti[0];
                 const k = cod + '~' + pidC + '~' + pref.u.uid + '~L' + pref.liv + (pref.parti > 1 ? '-' + pref.parte : '') + (o.rev ? '.r' + o.rev : '');
                 const vo = { k, t: pref.u.titolo + ' · L' + pref.liv + ' ' + NOMI_LIV[pref.liv] + (pref.parti > 1 ? ' (' + pref.parte + '/' + pref.parti + ')' : ''), uid: pref.u.uid, livelloCognitivo: pref.liv, sorgenteRef: ref(pref.u) };
+                if (pref.liv === 3)
+                    vo.d = v.livelloPartenza === 'da_zero' ? 'Prima 1–2 esempi svolti passo passo, poi esercizi da solo togliendo via via l’aiuto.'
+                        : v.livelloPartenza === 'raffinamento' ? 'Subito problemi da solo: con buone basi gli esempi svolti rallentano.' : undefined;
                 if (!metti(g, vo, pref.min)) {
                     coda.splice(coda.indexOf(pref), 1);
                     coda.push(pref);
@@ -13855,7 +13860,7 @@ const Pianificatore = (() => {
                 finali = finali.concat(unita.filter((_, j) => j % cum.length === cum.indexOf(g)));
             restoFin = tetto - (usato.get(g.data) || 0);
             if (bio && capRaggiunto && restoFin >= 30)
-                metti(g, { k: cod + '~' + pidC + '~OFF~' + g.data.replace(/-/g, ''), t: '🃏 Offloading attivo: ' + modalitaOffloading(MATRICE_LIVELLI[bio.livello - 1], v.profiloBio).join(' · '), speciale: true, isOffloading: true }, Math.min(restoFin, 90));
+                metti(g, { k: cod + '~' + pidC + '~OFF~' + g.data.replace(/-/g, ''), t: '🃏 Offloading attivo: ' + modalitaOffloading(MATRICE_LIVELLI[bio.livello - 1]).join(' · '), speciale: true, isOffloading: true }, Math.min(restoFin, 90));
             const buf = Math.min(Math.round(g.minuti * f.bufferPct / 5) * 5, g.minuti - (usato.get(g.data) || 0));
             if (f.bufferPct > 0 && buf >= 20)
                 metti(g, { k: cod + '~' + pidC + '~BUF~' + g.data.replace(/-/g, ''), t: '🧩 Buffer (recupero o anticipo)', isBuffer: true, speciale: true }, buf);
@@ -13883,7 +13888,6 @@ const Pianificatore = (() => {
     const HARD_CAP_ANALITICO = 270;
     const DIP = [13 * 60, 15 * 60];
     const SERA = LIMITE_SERA - 60;
-    const MAX_TOKEN_CALIBRAZIONE = 450, BUDGET_CALIBRAZIONE = 600;
     const L = (livello, nome, oreRealiMin, oreRealiMax, capSforzoAnaliticoMin, ritenzioneTargetFSRS, itemPerMicroQuiz, maxCardAutogenerateGiorno, abilitaCornellAuto, abilitaTrabocchetti, abilitaMiniCasiCatena, gradoInterleaving, pauseWakefulRestMin, moltiplicatoreResaEquivalente) => ({ livello, nome, oreRealiMin, oreRealiMax, capSforzoAnaliticoMin: Math.min(HARD_CAP_ANALITICO, capSforzoAnaliticoMin), ritenzioneTargetFSRS, itemPerMicroQuiz, maxCardAutogenerateGiorno,
         abilitaCornellAuto, abilitaTrabocchetti, abilitaMiniCasiCatena, gradoInterleaving, pauseWakefulRestMin, moltiplicatoreResaEquivalente });
     const MATRICE_LIVELLI = [
@@ -13906,64 +13910,59 @@ const Pianificatore = (() => {
             return { microstep: String(b.microstep || '').trim(), richieste, disponibili: pronte.length, domande: pronte.slice(0, richieste) };
         }).filter(x => !!x.microstep);
     }
-    const PROFILO_BASE = { fasciaEta: '20-26', cronotipo: 'intermedio', autonomiaBRACMin: 55, oreSonnoMedie: '7-8', reazioneErrore: 'sfida_attiva', canalePreferito: 'quiz_immediati' };
-    const DOMANDE_UNIVERSALI = [
-        { campo: 'fasciaEta', testo: 'Quanti anni hai?', opzioni: [['<16', 'Meno di 16'], ['16-19', '16–19'], ['20-26', '20–26'], ['27-40', '27–40'], ['40+', 'Più di 40']] },
-        { campo: 'cronotipo', testo: 'Quando ti senti più lucido mentalmente?', opzioni: [['allodola_mattina', 'Presto la mattina'], ['intermedio', 'In tarda mattinata'], ['pomeridiano', 'Nel pomeriggio'], ['gufo_sera', 'La sera']] },
-        { campo: 'autonomiaBRACMin', testo: 'Dopo quanti minuti continui senti bisogno di staccare?', opzioni: [['35', 'Circa 35'], ['55', 'Circa 55'], ['80', 'Circa 80'], ['100', 'Oltre 90']] },
-        { campo: 'oreSonnoMedie', testo: 'Quante ore dormi in media a notte?', opzioni: [['<6', 'Meno di 6'], ['6-7', '6–7'], ['7-8', '7–8'], ['>8', 'Più di 8']] },
-        { campo: 'reazioneErrore', testo: 'Quando sbagli un quiz ti carichi per capire subito o ti innervosisci?', opzioni: [['sfida_attiva', 'Mi carico: voglio capire subito'], ['necessita_scaffolding', 'Mi innervosisco: preferisco una guida']] },
-        { campo: 'canalePreferito', testo: 'Ricordi meglio scrivendo schemi brevi, facendo subito quiz o ripetendo a voce?', opzioni: [['scrittura_schemi', 'Schemi brevi'], ['quiz_immediati', 'Quiz subito'], ['esposizione_orale', 'Ripetere a voce']] },
-    ];
+    const PROFILO_BASE = { cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 45 };
+    function cronotipoDaRmeq(r) {
+        const max = [5, 4, 5, 5, 6];
+        if (!Array.isArray(r) || r.length !== 5 || r.some((x, i) => typeof x !== 'number' || !isFinite(x) || x < 0 || x > max[i]))
+            return null;
+        const t = r.reduce((a, x) => a + x, 0);
+        return t <= 11 ? 'serotino' : t >= 18 ? 'mattutino' : 'intermedio';
+    }
     function normalizzaProfilo(p) {
-        const out = { ...PROFILO_BASE };
-        for (const d of DOMANDE_UNIVERSALI) {
-            const x = p && p[d.campo] != null ? String(p[d.campo]) : '';
-            if (d.opzioni.some(o => o[0] === x))
-                out[d.campo] = d.campo === 'autonomiaBRACMin' ? +x : x;
-        }
+        const x = p || {}, out = { ...PROFILO_BASE };
+        const VECCHI = { allodola_mattina: 'mattutino', pomeridiano: 'intermedio', gufo_sera: 'serotino' };
+        const c = cronotipoDaRmeq(x.rmeq) || VECCHI[x.cronotipo] || (['mattutino', 'intermedio', 'serotino'].includes(x.cronotipo) ? x.cronotipo : null);
+        if (c)
+            out.cronotipo = c;
+        if (Array.isArray(x.rmeq) && x.rmeq.length === 5)
+            out.rmeq = x.rmeq.map((v) => typeof v === 'number' && isFinite(v) ? v : null);
+        const s = { '7-8': '7-9', '>8': '>9' }[x.oreSonnoMedie] || x.oreSonnoMedie;
+        if (['<6', '6-7', '7-9', '>9'].includes(s))
+            out.oreSonnoMedie = s;
+        const b = +(x.bloccoMin != null ? x.bloccoMin : x.autonomiaBRACMin);
+        if (b > 0)
+            out.bloccoMin = b <= 37 ? 30 : b <= 52 ? 45 : 60;
         return out;
     }
+    const descriviProfilo = (p) => ({ mattutino: 'Mattutino', intermedio: 'Intermedio', serotino: 'Serotino' })[p.cronotipo] + ' · ' + p.oreSonnoMedie.replace('-', '–').replace('<', 'meno di ').replace('>', 'più di ') + ' h di sonno · pausa ogni ' + (p.bloccoMin === 60 ? '50' : p.bloccoMin) + '′';
     function applicaGuardRailBiologici(richiesto, profilo) {
         const p = normalizzaProfilo(profilo || {}), req = livelloValido(richiesto), avvisi = [];
         let livello = req;
-        if (p.fasciaEta === '<16' && req > 2) {
-            livello = 2;
-            avvisi.push('Protezione neurosviluppo: massimo 4.5h al giorno (livello 2).');
-        }
         if (p.oreSonnoMedie === '<6' && req > 2) {
             livello = 2;
-            avvisi.push('Con meno di 6h di sonno il consolidamento ippocampale cala: intensità calibrata (livello 2) per evitare perdita di ritenzione.');
+            avvisi.push('Sotto le 6 ore di sonno la memoria per le cose nuove peggiora: il consiglio è dormirne almeno 7. Intanto il piano resta leggero (livello 2, scelta prudente).');
         }
-        const bloccoMin = p.autonomiaBRACMin, pausaMin = bloccoMin === 35 ? 10 : bloccoMin === 100 ? 15 : 12;
-        if (bloccoMin === 35)
-            avvisi.push('Micro-blocchi da 35 minuti + 10 minuti di pausa (Wakeful Rest, zero schermi).');
+        const bloccoMin = p.bloccoMin, pausaMin = bloccoMin === 30 ? 5 : 10;
         return { livello, richiesto: req, avvisi, bloccoMin, pausaMin };
     }
     const PICCHI = {
-        allodola_mattina: [[8 * 60, 11 * 60 + 30], [15 * 60 + 30, 18 * 60]],
+        mattutino: [[8 * 60, 11 * 60 + 30], [15 * 60 + 30, 18 * 60]],
         intermedio: [[9 * 60 + 30, 12 * 60 + 30], [16 * 60, 19 * 60]],
-        pomeridiano: [[10 * 60 + 30, 12 * 60 + 45], [15 * 60 + 30, 19 * 60 + 30]],
-        gufo_sera: [[11 * 60, 12 * 60 + 45], [17 * 60, SERA]],
+        serotino: [[11 * 60, 12 * 60 + 45], [17 * 60, SERA]],
     };
-    const INIZIO_GIORNATA = { allodola_mattina: 8 * 60, intermedio: 8 * 60 + 30, pomeridiano: 9 * 60, gufo_sera: 9 * 60 + 30 };
-    const picchiCircadiani = (c) => PICCHI[c] || PICCHI.intermedio;
-    function modalitaOffloading(cfg, profilo) {
-        const p = normalizzaProfilo(profilo || {});
-        const m = ['flashcard visive', 'micro-quiz lampo (' + cfg.itemPerMicroQuiz + ' item, Lag-Buffered Loop)', 'richiamo orale'];
+    const INIZIO_GIORNATA = { mattutino: 8 * 60, intermedio: 8 * 60 + 30, serotino: 9 * 60 + 30 };
+    const picchiCircadiani = (c) => PICCHI[normalizzaProfilo({ cronotipo: c }).cronotipo];
+    function modalitaOffloading(cfg) {
+        const m = ['micro-quiz lampo (' + cfg.itemPerMicroQuiz + ' item, Lag-Buffered Loop)', 'flashcard visive', 'richiamo orale'];
         if (cfg.abilitaCornellAuto)
-            m.splice(1, 0, 'card da note Cornell (max ' + cfg.maxCardAutogenerateGiorno + '/giorno)');
-        const pref = p.canalePreferito === 'scrittura_schemi' ? /Cornell|flashcard/ : p.canalePreferito === 'quiz_immediati' ? /micro-quiz/ : /orale/;
-        const i = m.findIndex(x => pref.test(x));
-        if (i > 0)
-            m.unshift(m.splice(i, 1)[0]);
+            m.splice(2, 0, 'card da note Cornell (max ' + cfg.maxCardAutogenerateGiorno + '/giorno)');
         return m;
     }
     function allocaGiornata(livello, profilo, o = {}) {
         const p = normalizzaProfilo(profilo || {}), g = applicaGuardRailBiologici(livello, p), cfg = configLivello(g.livello);
         const totale = Math.round(clamp(o.minuti != null ? +o.minuti : cfg.oreRealiMax * 60, 0, cfg.oreRealiMax * 60));
-        const cap = Math.min(HARD_CAP_ANALITICO, cfg.capSforzoAnaliticoMin), pic = picchiCircadiani(p.cronotipo), offl = modalitaOffloading(cfg, p);
-        const faded = p.reazioneErrore === 'necessita_scaffolding' && (o.giorno || 0) < 2;
+        const cap = Math.min(HARD_CAP_ANALITICO, cfg.capSforzoAnaliticoMin), pic = picchiCircadiani(p.cronotipo), offl = modalitaOffloading(cfg);
+        const faded = !!o.daZero && (o.giorno || 0) < 2;
         const slot = [];
         let t = o.inizio ? minDi(o.inizio) : INIZIO_GIORNATA[p.cronotipo], studio = 0, anal = 0, nA = 0, nO = 0, nD = 0;
         for (let giri = 0; giri < 100 && studio < totale && t + 15 <= LIMITE_SERA; giri++) {
@@ -14009,130 +14008,6 @@ const Pianificatore = (() => {
             }
         }
         return { slot, livello: g.livello, analiticoMin: anal, studioMin: studio, avvisi: g.avvisi };
-    }
-    function pesiIniziali(profilo) {
-        const p = normalizzaProfilo(profilo || {}), w = { w_faded: 1, w_cornell: 1, w_gemelle: 1, w_interleave: 1 };
-        if (p.canalePreferito === 'scrittura_schemi') {
-            w.w_cornell = 1.3;
-            w.w_gemelle = 0.9;
-        }
-        else if (p.canalePreferito === 'quiz_immediati') {
-            w.w_gemelle = 1.3;
-            w.w_cornell = 0.9;
-        }
-        else {
-            w.w_cornell = 1.1;
-            w.w_faded = 1.1;
-        }
-        if (p.reazioneErrore === 'necessita_scaffolding') {
-            w.w_faded += 0.2;
-            w.w_gemelle -= 0.1;
-        }
-        else
-            w.w_gemelle += 0.1;
-        if (p.oreSonnoMedie === '<6')
-            w.w_interleave -= 0.2;
-        if (p.fasciaEta === '<16')
-            w.w_interleave -= 0.1;
-        return limitaPesi(w);
-    }
-    const CHIAVI_PESI = ['w_faded', 'w_cornell', 'w_gemelle', 'w_interleave'];
-    const limitaPesi = (w) => { const o = {}; for (const k of CHIAVI_PESI)
-        o[k] = arr1(clamp(+w[k] || 1, 0.5, 1.5)); return o; };
-    function applicaRisposte(base, domande, scelte) {
-        const w = { ...base };
-        (domande || []).forEach((d, i) => { const op = d && d.opzioni && scelte && scelte[i] != null ? d.opzioni[scelte[i]] : null; if (op)
-            for (const k of CHIAVI_PESI)
-                if (op.delta[k] != null)
-                    w[k] = (+w[k] || 1) + clamp(+op.delta[k], -0.25, 0.35); });
-        return limitaPesi(w);
-    }
-    function paroleChiaveBM25(testo, n = 8) {
-        const STOP = new Set('della delle degli dello nella nelle negli sulla sulle alla alle agli dalla dalle con per tra fra una uno del dei gli che non come capitolo parte indice esercizi introduzione and the of'.split(' '));
-        const docs = String(testo || '').toLowerCase().split(/\r?\n/).map(r => (r.match(/[a-zà-ü]{4,}/g) || []).filter(x => !STOP.has(x))).filter(d => d.length);
-        if (!docs.length)
-            return [];
-        const N = docs.length, avg = docs.reduce((s, d) => s + d.length, 0) / N, df = new Map(), sc = new Map();
-        for (const d of docs)
-            for (const w of new Set(d))
-                df.set(w, (df.get(w) || 0) + 1);
-        for (const d of docs) {
-            const tf = new Map();
-            for (const w of d)
-                tf.set(w, (tf.get(w) || 0) + 1);
-            for (const [w, f] of tf) {
-                const idf = Math.log(1 + (N - df.get(w) + 0.5) / (df.get(w) + 0.5));
-                sc.set(w, (sc.get(w) || 0) + idf * f * 2.2 / (f + 1.2 * (0.25 + 0.75 * d.length / avg)));
-            }
-        }
-        return Array.from(sc.entries()).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, n).map(x => x[0]);
-    }
-    function domandeCalibrazioneDefault(archetipo) {
-        const T = {
-            stem_calcolo: ['Davanti a un esercizio di calcolo nuovo cosa ti aiuta di più?', 'Le formule le ricordi meglio…', 'Quando due formule si somigliano…'],
-            scienze_sperimentali: ['Davanti a un problema di chimica/fisica/biologia nuovo cosa ti aiuta di più?', 'I processi (cicli, reazioni) li ricordi meglio…', 'Quando due concetti si somigliano (es. mitosi/meiosi)…'],
-            umanistico_storico: ['Davanti a un argomento storico o filosofico nuovo cosa ti aiuta di più?', 'Date ed eventi li ricordi meglio…', 'Quando due autori o periodi si somigliano…'],
-            giuridico_economico: ['Davanti a un caso pratico nuovo cosa ti aiuta di più?', 'Norme e definizioni le ricordi meglio…', 'Quando due istituti si somigliano…'],
-            lingue_letteratura: ['Davanti a una regola grammaticale nuova cosa ti aiuta di più?', 'Il lessico lo ricordi meglio…', 'Quando due costruzioni si somigliano…'],
-            informatica_coding: ['Davanti a un algoritmo o a un pezzo di codice nuovo cosa ti aiuta di più?', 'Sintassi e API le ricordi meglio…', 'Quando due strutture dati si somigliano…'],
-        };
-        const q = T[String(archetipo)] || T.scienze_sperimentali;
-        return [
-            { testo: q[0], opzioni: [{ testo: 'Vedere prima un esempio svolto passo passo', delta: { w_faded: 0.35 } }, { testo: 'Provare subito da solo e poi correggermi', delta: { w_faded: -0.25, w_gemelle: 0.15 } }, { testo: 'Un mix: esempio breve e poi prova', delta: { w_faded: 0.1 } }] },
-            { testo: q[1], opzioni: [{ testo: 'Scrivendo uno schema con le domande a margine', delta: { w_cornell: 0.35 } }, { testo: 'Rispondendo a domande lampo', delta: { w_cornell: -0.15, w_gemelle: 0.1 } }, { testo: 'Ripetendole a voce', delta: { w_cornell: 0.1, w_faded: 0.05 } }] },
-            { testo: q[2], opzioni: [{ testo: 'Le confondo spesso: mettimele a confronto', delta: { w_gemelle: 0.35, w_interleave: 0.1 } }, { testo: 'Preferisco studiarle separate e ben distinte', delta: { w_interleave: -0.25 } }, { testo: 'Mi va bene alternarle durante lo studio', delta: { w_interleave: 0.3 } }] },
-        ];
-    }
-    function promptCalibrazione(c) {
-        return [
-            { role: 'system', content: 'Genera ESATTAMENTE 3 domande a scelta multipla (3 opzioni ciascuna) per capire come studia uno studente. Linguaggio semplice, in italiano. '
-                    + 'Ogni opzione modifica i pesi w_faded, w_cornell, w_gemelle, w_interleave con delta tra -0.25 e 0.35. Solo JSON: '
-                    + '{"domande":[{"testo":"...","opzioni":[{"testo":"...","delta":{"w_faded":0.2}}]}]}' },
-            { role: 'user', content: 'Materia ' + String(c.materia).slice(0, 30) + ', archetipo ' + c.archetipo + '. Parole chiave: ' + (c.keyword || []).slice(0, 8).join(', ') + '. Errori ricorrenti: ' + ((c.errori || []).slice(0, 3).join(', ') || 'nessuno') + '.' },
-        ];
-    }
-    function leggiDomandeCalibrazione(r) {
-        let j = r;
-        if (typeof r === 'string') {
-            j = JsonAI.leggi(r);
-            if (!j)
-                return null;
-        }
-        const arr = Array.isArray(j) ? j : j && Array.isArray(j.domande) ? j.domande : null;
-        if (!arr || arr.length < 3)
-            return null;
-        const out = [];
-        for (const d of arr.slice(0, 3)) {
-            if (!d || !String(d.testo || '').trim() || !Array.isArray(d.opzioni) || d.opzioni.length < 3)
-                return null;
-            const opz = [];
-            for (const o of d.opzioni.slice(0, 3)) {
-                if (!o || !String(o.testo || '').trim())
-                    return null;
-                const delta = {};
-                for (const k of CHIAVI_PESI)
-                    if (o.delta && isFinite(+o.delta[k]) && o.delta[k] !== null && o.delta[k] !== '')
-                        delta[k] = arr1(clamp(+o.delta[k], -0.25, 0.35));
-                opz.push({ testo: pulisci(o.testo).slice(0, 120), delta });
-            }
-            out.push({ testo: pulisci(d.testo).slice(0, 160), opzioni: opz });
-        }
-        return out;
-    }
-    const stimaTokenCalibrazione = (msgs) => Math.round(msgs.reduce((s, m) => s + m.content.length, 0) / 3.5) + MAX_TOKEN_CALIBRAZIONE;
-    async function generaDomandeCalibrazione(c, ia) {
-        const def = () => domandeCalibrazioneDefault(c.archetipo);
-        if (!ia)
-            return { domande: def(), fonte: 'default', chiamate: 0, tokenStimati: 0 };
-        const msgs = promptCalibrazione({ materia: c.materia, archetipo: c.archetipo, keyword: c.keyword || [], errori: c.errori || [] });
-        const tok = Math.min(BUDGET_CALIBRAZIONE, stimaTokenCalibrazione(msgs));
-        try {
-            const d = leggiDomandeCalibrazione(await ia(msgs, { maxOut: MAX_TOKEN_CALIBRAZIONE }));
-            return d ? { domande: d, fonte: 'ai', chiamate: 1, tokenStimati: tok } : { domande: def(), fonte: 'default', chiamate: 1, tokenStimati: 0, errore: 'JSON non valido' };
-        }
-        catch (e) {
-            return { domande: def(), fonte: 'default', chiamate: 1, tokenStimati: 0, errore: String(e && e.message || e).slice(0, 120) };
-        }
     }
     function monitoraAffaticamento(stats, o) {
         const ieri = piu(o.oggi, -1), l2 = piu(o.oggi, -2), l3 = piu(o.oggi, -3);
@@ -14352,9 +14227,8 @@ const Pianificatore = (() => {
     return { finestraFinale, segnaliIper, materiaSk, occupatoDaEventi, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
         unitaDaStruttura, applicazioniDaTitolo, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
         compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, LIMITE_SERA, MAX_TOKEN_MAPPA,
-        MATRICE_LIVELLI, HARD_CAP_ANALITICO, DIP, MAX_TOKEN_CALIBRAZIONE, BUDGET_CALIBRAZIONE, DOMANDE_UNIVERSALI, configLivello, sessioniQuiz, normalizzaProfilo, applicaGuardRailBiologici,
-        picchiCircadiani, modalitaOffloading, allocaGiornata, pesiIniziali, applicaRisposte, paroleChiaveBM25, domandeCalibrazioneDefault, promptCalibrazione,
-        leggiDomandeCalibrazione, generaDomandeCalibrazione, monitoraAffaticamento, attivaDeload, livelloEffettivo, aggiornaDeload };
+        MATRICE_LIVELLI, HARD_CAP_ANALITICO, DIP, configLivello, sessioniQuiz, normalizzaProfilo, cronotipoDaRmeq, descriviProfilo, applicaGuardRailBiologici,
+        picchiCircadiani, modalitaOffloading, allocaGiornata, monitoraAffaticamento, attivaDeload, livelloEffettivo, aggiornaDeload };
 })();
 
 function puntiDeboli() {
@@ -18595,7 +18469,7 @@ const GRUPPI_ALTRO = [
 ];
 const PAROLE_ALTRO = {
     aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset suono suoni tap clic animazioni movimento grafica vivace stile',
-    studio: 'studio piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz',
+    studio: 'studio piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz profilo cronotipo sonno pausa',
     calendario: 'categorie categoria notifiche notifica avvisi promemoria google calendar ics calendari esterni',
     dati: 'drive google sincronizza sincronizzazione backup esporta importa dati account scollega',
 };
@@ -18755,7 +18629,7 @@ function sezioneNotifiche(salva) {
 function sezioneStudio(salva) {
     const i = imp();
     const num = (k, def, min, max) => h('input', { type: 'number', min: String(min), max: String(max), inputMode: 'numeric', value: String(i[k] || def), onchange: (e) => salva({ [k]: Math.max(min, Math.min(max, parseInt(e.target.value, 10) || def)) }) });
-    return scheda('Studio', riga('Sessione di studio', num('pomodoro', 25, 5, 180), h('span.dopo', null, 'min')), riga('Pausa', num('pausa', 5, 1, 60), h('span.dopo', null, 'min')), riga('Soglia "da rifare"', num('sogliaErrori', 70, 0, 100), h('span.dopo', null, '%')), riga('Ripassi al giorno', num('ripassoMinuti', 30, 10, 240), h('span.dopo', null, 'min')), riga('Metodi di studio', h('button.btn-testo', { onclick: () => conMotoreStudio(() => StudiaOraUI.preferenze()) }, 'Scegli')), h('div.tenue.piccolo', null, 'Le schede fatte tornano nei ripassi (FSRS) quando stai per dimenticarle. Circa ' + Ripassi.MIN_SCHEDA + ' min a scheda.'));
+    return scheda('Studio', riga('Soglia "da rifare"', num('sogliaErrori', 70, 0, 100), h('span.dopo', null, '%')), riga('Ripassi al giorno', num('ripassoMinuti', 30, 10, 240), h('span.dopo', null, 'min')), riga('Metodi di studio', h('button.btn-testo', { onclick: () => conMotoreStudio(() => StudiaOraUI.preferenze()) }, 'Scegli')), riga('Profilo di studio', h('button.btn-testo.prof-modifica', { onclick: () => void PianiAI.chiediProfilo().then(() => disegna()) }, PianiAI.profiloSalvato() ? 'Modifica' : 'Compila')), h('div.tenue.piccolo', null, 'Le schede fatte tornano nei ripassi (FSRS) quando stai per dimenticarle. Circa ' + Ripassi.MIN_SCHEDA + ' min a scheda.'));
 }
 const PASSO = 15;
 function trascinabile(el, o, nGiorni) {
@@ -18856,7 +18730,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.80.4';
+const VERSIONE = '0.81.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
