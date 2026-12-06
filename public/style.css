@@ -1311,7 +1311,7 @@ summary, input[type=range] { min-height: 24px; }
 /* D19 (06/12): profilo di studio a schede (chunk profilo-studio.js): una domanda per schermata, card a tutta larghezza ≥ 52 px */
 .prof { display: flex; flex-direction: column; gap: 14px; }
 .prof-testa { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.prof-punti { display: flex; gap: 5px; } .prof-punti span { width: 7px; height: 7px; border-radius: 4px; background: var(--linea); transition: width var(--mv-breve) var(--curva), background var(--mv-breve); }
+.prof-punti { display: flex; gap: 5px; } .prof-punti span { width: 7px; height: 7px; border-radius: var(--r-xs); background: var(--linea); transition: width var(--mv-breve) var(--curva), background var(--mv-breve); }
 .prof-punti .fatto { background: color-mix(in srgb, var(--accento) 55%, var(--linea)); } .prof-punti .attuale { width: 20px; background: var(--accento); }
 .prof-domanda { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; animation: prof-entra var(--mv-medio) var(--curva); }
 .prof-tit { font-size: 20px; font-weight: 720; line-height: 1.25; letter-spacing: -.01em; padding: 0; margin: 0; outline: none; }

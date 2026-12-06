@@ -421,3 +421,10 @@ Scouting in `docs/scouting/2026-12-06-questionario-piano.md`. L'utente ha scelto
   - `versatile`: timer 30 + 5 dal profilo invece di 25 + 5.
   - Nuovi: 3 test Node D19 e l'E2E `profilo_studio` (37 controlli).
 - Peso: app.js 313.134 → 310.650 B (−2.484 B: tolti selettori, calibrazione AI e pesi); profilo-studio.js 2.819 su 4.096; piano-adatta.js 4.701.
+
+**Correzioni dopo il primo giro di CI (4 rossi, 06/12 notte):**
+- Il questionario si apre **dopo** i controlli dei campi (materia, data, giorni): prima rispondevi a 7 domande e poi leggevi «Scegli la data». Controllo nuovo in `profilo_studio` (1b). `v0586_vicoli` prova il wizard con il profilo già salvato (il questionario ha il suo test).
+- `metriche_css`: raggio letterale 4px → `var(--r-xs)`.
+- `cricchetto_attese`: l'attesa fissa di 400 ms in `profilo_studio` è diventata un orologio finto (`clock.run_for`); prova di mutazione (le frecce che vanno avanti) → il test diventa rosso.
+- `inventario`: tolte dal riferimento solo le 2 voci volute («Sessione di studio», «Pausa»); `--aggiorna` in locale avrebbe aggiunto ~100 voci dei dati del programma di questo container.
+- `r16_feedback` U-067 (rosso casuale, 2/8 sul ramo, 0/5 su main): prima di «Annulla» ci sono da 16 a oltre 60 fermate di Tab, perché Oggi si disegna a pezzi; il tetto fisso era 60 e l'avviso di prova durava 8 s. Tetto 300 (solo contro i cicli infiniti) e avviso di 60 s: 0 rossi su 10.

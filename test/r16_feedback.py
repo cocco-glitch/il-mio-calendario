@@ -39,13 +39,15 @@ with sync_playwright() as p:
     pg.goto(url); pg.wait_for_selector('.tabbar')
 
     # U-067: azione vera, raggiungibile con la tastiera, zona annunciata
-    pg.evaluate("() => { window.__az = 0; avviso('Prova azione', 8000, undefined, [{ testo: 'Annulla', fn: () => { window.__az++; } }]); }")
+    pg.evaluate("() => { window.__az = 0; avviso('Prova azione', 60000, undefined, [{ testo: 'Annulla', fn: () => { window.__az++; } }]); }")
     zona = pg.evaluate("() => { const z = document.getElementById('avvisi'); return z && [z.getAttribute('role'), z.getAttribute('aria-live')]; }")
     ok(zona == ['status', 'polite'], 'U-067: #avvisi è role=status, aria-live=polite (%s)' % zona)
     bt = pg.locator('#avvisi .avviso', has_text='Prova azione').locator('button.avviso-azione', has_text='Annulla')
     ok(bt.count() == 1, 'U-067: l’azione è un pulsante «Annulla»')
     pg.evaluate("() => document.activeElement && document.activeElement.blur()")
-    for _ in range(60):
+    # Oggi si disegna a pezzi: prima di «Annulla» ci sono da 16 a oltre 60 fermate di Tab. Il tetto fisso di 60 (e l'avviso da 8 s,
+    # che poteva sparire prima) davano rossi casuali. 300 serve solo a non girare all'infinito: il ciclo si ferma appena arriva.
+    for _ in range(300):
         pg.keyboard.press('Tab')
         if pg.evaluate("() => document.activeElement && document.activeElement.classList.contains('avviso-azione')"): break
     ok(pg.evaluate("() => document.activeElement && document.activeElement.textContent") == 'Annulla', 'U-067: «Annulla» si raggiunge con Tab')

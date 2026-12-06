@@ -154,11 +154,12 @@ const PianiAI = (() => {
     const crea = async (sh: { chiudi: () => void }) => {
       if (inCorso) return; inCorso = true;
       try {
-        // D19: la prima volta il questionario a schede si apre prima del piano (chiuso senza salvare → niente piano)
+        const v0 = vincoli();
+        if (!v0.materiaCodice || !v0.dataTarget || !v0.finestreSettimanali.length) { avviso(!v0.materiaCodice ? 'Scrivi il nome della materia.' : 'Scegli la data e almeno un giorno.'); return; }
+        // D19: la prima volta il questionario a schede si apre prima del piano, dopo i controlli dei campi (chiuso senza salvare → niente piano)
         if (!profiloSalvato() && !(await chiediProfilo(true))) { esito.textContent = 'Piano non creato: compila il profilo o tocca «Salta» nel questionario.'; return; }
         avvisiBio();
         const v = vincoliBP5();
-        if (!v.materiaCodice || !v.dataTarget || !v.finestreSettimanali.length) { avviso(!v.materiaCodice ? 'Scrivi il nome della materia.' : 'Scegli la data e almeno un giorno.'); return; }
         if (!!imp().gcalLeggiPrimary !== primary.checked) {
           const i = imp(), attiva = primary.checked; i.gcalLeggiPrimary = attiva || undefined; Stato.salva(i);
           // v0.56.1: opt-in → consenso incrementale subito (prima del calcolo); se negato si torna indietro, così il rinnovo

@@ -51,6 +51,12 @@ with sync_playwright() as p:
     ok('3 domande sulla materia' not in testo and 'lucido mentalmente' not in testo and 'Questionario facoltativo' not in testo, '1 modulo: questionario vecchio tolto')
     ok('te lo chiedo prima di creare il piano' in pg.inner_text('.pai-base .prof-riga') and pg.locator('.prof-riga button', has_text='Compila ora').count() == 1, '1 riga «Compila ora» senza profilo')
 
+    # 1b. campi incompleti: prima l'avviso sul campo, il questionario non si apre (7 domande per poi sentirsi dire «manca la data» no)
+    dt = pg.locator('.pai-base input[type=date]'); d0 = dt.input_value(); dt.fill('')
+    crea(pg); pg.wait_for_selector('#avvisi .avviso:has-text("Scegli la data")')
+    ok(pg.locator(DLG).count() == 0, '1b data vuota: avviso sul campo e niente questionario')
+    dt.fill(d0)
+
     # 2. primo «Crea» → questionario a schede
     crea(pg); pg.wait_for_selector(DLG)
     ok(passo(pg).startswith('Domanda 1 di 7') and 'circa 1 minuto' in passo(pg), '2 «Domanda 1 di 7 · circa 1 minuto» (%s)' % passo(pg))
@@ -72,7 +78,9 @@ with sync_playwright() as p:
     tocca(pg, 'Molto stanco', 'Domanda 3'); tocca(pg, '2:00 – 3:00', 'Domanda 4'); tocca(pg, '22:00 – 5:00', 'Domanda 5')
     tocca(pg, 'Decisamente serotino', 'Domanda 6')
     # 4. da tastiera: le frecce scelgono e non vanno avanti; Invio va avanti
-    pg.keyboard.press('Tab'); pg.keyboard.press('ArrowDown'); pg.wait_for_timeout(400)
+    pg.clock.install()   # tempo finto: «non va avanti» si prova facendo scorrere 400 ms d'orologio (il tocco avanza dopo 220), non aspettando
+    pg.keyboard.press('Tab'); pg.keyboard.press('ArrowDown')
+    pg.wait_for_function("() => !!document.querySelector('%s input:checked')" % DLG); pg.clock.run_for(400)
     ok(passo(pg).startswith('Domanda 6') and pg.evaluate("() => document.querySelector('%s input:checked').closest('label').textContent.includes('6 – 7')" % DLG), '4 freccia: sceglie «6 – 7» e resta sulla domanda 6')
     ok(pg.locator(DLG + ' .prof-azioni .btn:not(.neutro)', has_text='Avanti').is_enabled(), '4 «Avanti» attivo dopo la scelta')
     pg.keyboard.press('Enter'); pg.wait_for_function("() => document.querySelector('%s .prof-testa .tenue').textContent.startsWith('Domanda 7')" % DLG)
