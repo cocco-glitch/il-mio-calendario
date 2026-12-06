@@ -116,6 +116,14 @@ with sync_playwright() as p:
         ok(pg.locator('#avvisi .avviso', has_text='Eliminato').count() == 1, 'l\'avviso «Eliminato · Annulla» nato nel foglio resta dopo la chiusura')
         pg.locator('#avvisi .avviso-azione', has_text='Annulla').click(timeout=3000)
         ok(pg.evaluate("window.__ann === 1"), '…e il suo «Annulla» funziona a foglio chiuso')
+        # La pagina si ridisegna con il menu aperto (caricamento, sync, timer): il pulsante viene sostituito da uno uguale.
+        pg.evaluate("vai('studio')"); pg.wait_for_selector('main button.tendina-btn')
+        pg.locator('main button.tendina-btn').first.focus(); pg.keyboard.press('Enter'); pg.wait_for_selector('.tendina-menu')
+        pg.evaluate("disegna()"); giro(pg); pg.keyboard.press('Escape'); finche(pg, NIENTE('.tendina-menu'))
+        ok(pg.evaluate("document.activeElement && document.activeElement.classList.contains('tendina-btn') && document.activeElement.isConnected"), 'Esc dopo un ridisegno a menu aperto: il fuoco va al pulsante nuovo, non al body (%s)' % pg.evaluate("document.activeElement.tagName"))
+        pg.locator('nav.tabbar button', has_text='Biblioteca').first.click(button='right'); pg.wait_for_selector('.lungo-sfondo [role=menuitem]')
+        pg.evaluate("disegna()"); giro(pg); pg.keyboard.press('Escape'); finche(pg, NIENTE('.lungo-sfondo'))
+        ok(pg.evaluate("!!document.activeElement && !!document.activeElement.closest('nav.tabbar button') && /Biblioteca/.test(document.activeElement.textContent)"), 'tocco lungo: Esc dopo un ridisegno riporta il fuoco alla scheda Biblioteca (%s)' % pg.evaluate("document.activeElement.tagName"))
 
     except Exception as e: ok(False, 'sezione interrotta: ' + str(e).split(chr(10))[0][:160]); pg.evaluate("document.querySelectorAll('dialog, .tendina-menu').forEach(x => x.remove())")
     # ---- U-150: testate ----
