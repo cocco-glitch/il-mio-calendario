@@ -7299,8 +7299,9 @@ const Timer = (() => {
         const t = leggi();
         if (t)
             registra(t, trascorsi(t) / 60);
-        scrivi({ inizio: Date.now(), fase: 'studio', ...o, durata: o.durata || durate().studio });
-        avviso('▶ Timer avviato: ' + durate().studio + ' minuti' + (o.titolo ? ' · ' + o.titolo : ''));
+        const durata = o.durata || durate().studio;
+        scrivi({ inizio: Date.now(), fase: 'studio', ...o, durata });
+        avviso('▶ Timer avviato: ' + durata + ' minuti' + (o.titolo ? ' · ' + o.titolo : ''));
         aggiorna();
         disegna();
     }
@@ -17906,7 +17907,7 @@ const MenuLungo = {
         const ap = Appunti.tutti().filter(a => a.sub === t.sub.k);
         return [
             { t: 'Apri ' + et, ic: 'quiz', f: () => { UI.studioSub = t.sub.k; UI.studioVista = 'schede'; UI.studioStep = t.pk.id; vai('studio'); } },
-            { t: 'Avvia timer', sotto: '25 min su ' + et, ic: 'cronometro', f: () => Timer.avvia({ m: materiaDi(t.sub.k), k: t.sub.k, titolo: et }) },
+            { t: 'Avvia timer', sotto: Timer.durate().studio + ' min su ' + et, ic: 'cronometro', f: () => Timer.avvia({ m: materiaDi(t.sub.k), k: t.sub.k, titolo: et }) },
             mz.length ? { t: 'Flashcard dello step', sotto: Carte.conta(mz.map(m => m.id)) + ' carte', ic: 'carte', f: () => { UI.studioVista = 'carte'; UI.studioSub = null; vai('studio'); } } : null,
             ap.length ? { t: 'Appunto: ' + (ap[0].titolo || et), ic: 'documento', f: () => apriAppunto(ap[0]) } : { t: 'Nuovo appunto su ' + et, ic: 'piu', f: () => apriAppunto(undefined, { sub: t.sub.k }) },
             { t: 'Errori di questo step', ic: 'avvertenza', f: () => { UI.studioVista = 'errori'; UI.studioSub = null; vai('studio'); } },
@@ -18730,7 +18731,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.81.0';
+const VERSIONE = '0.81.1';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
