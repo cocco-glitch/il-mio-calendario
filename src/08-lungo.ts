@@ -37,7 +37,7 @@ function apriMenuLungo(da: HTMLElement, voci: VoceLungo[], titolo?: string): voi
   if (!voci.length) return;
   document.querySelectorAll('.lungo-sfondo').forEach(x => x.remove());
   Tocco.clic(1.2);
-  const r = da.getBoundingClientRect();
+  const r = (da.isConnected ? da : gemello(da) || da).getBoundingClientRect();   // 06/12: ridisegno a dito premuto → posizione dal pulsante nuovo
   const chiudi = (fuoco?: boolean) => { document.removeEventListener('keydown', esc); sfondo.classList.add('esce'); setTimeout(() => sfondo.remove(), 160); if (fuoco) gemello(da)?.focus({ preventScroll: true }); };
   const menu = h('div.lungo-menu', { role: 'menu' },
     titolo ? h('div.lungo-tit', null, titolo) : null,

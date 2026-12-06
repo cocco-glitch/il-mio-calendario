@@ -68,6 +68,16 @@ with sync_playwright() as p:
     ok(pg.locator('.foglio button', has_text='Elimina').count() >= 1, '1 evento: il tocco normale apre ancora l\'editor')
     chiudi_tutto(pg)
 
+    # tocco prolungato vero (pointerdown touch tenuto) con un ridisegno a dito premuto: il menu resta vicino alla voce, non nell'angolo
+    bx = pg.locator('.agenda button.voce-lista', has_text='Ricevimento').first.bounding_box()
+    pg.evaluate("""([x, y]) => { document.elementFromPoint(x, y).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y, pointerType: 'touch', isPrimary: true, button: 0 }));
+      disegna(); }""", [bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2])
+    pg.wait_for_selector('.lungo-menu')
+    alto = pg.evaluate("() => parseFloat(document.querySelector('.lungo-menu').style.top)")
+    ok(abs(alto - (bx['y'] + bx['height'] + 8)) < 2 or abs(alto + pg.evaluate("document.querySelector('.lungo-menu').offsetHeight") + 8 - bx['y']) < 2,
+       '1 evento: tenuto premuto con un ridisegno in mezzo, il menu sta accanto alla voce (top %d, voce %d–%d)' % (alto, bx['y'], bx['y'] + bx['height']))
+    chiudi_tutto(pg)
+
     # 2. voce promemoria
     pg.evaluate("() => vai('task')"); pg.wait_for_selector('.voce-lista.task')
     corpo = pg.locator('.voce-lista.task .voce-corpo', has_text='Comprare il libro').first
