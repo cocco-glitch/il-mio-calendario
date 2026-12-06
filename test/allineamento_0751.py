@@ -59,7 +59,7 @@ with sync_playwright() as p:
     c = pg.evaluate("""async () => { const acc = CodaQuiz.accountAttuale();
       const l = await CodaQuizRunner.creaDaTesto(acc, 'La mitosi comprende profase, metafase, anafase e telofase; la citodieresi divide il citoplasma.', { quantita: 12, materia: 'Biologia' });
       return [LOTTO_DOMANDE, l.specifica.maxPerBatch]; }""")
-    ok(c == [5, 5], '4: LOTTO_DOMANDE = 5 ed è il lotto predefinito della coda (%s)' % c)
+    ok(c == [6, 6], '4: LOTTO_DOMANDE = 6 (il valore che costa meno in quiz_venti) ed è il lotto predefinito della coda (%s)' % c)
 
     # --- 3: «Usato da» e «Studio» con un solo calcolo ---
     pg.evaluate(PULISCI)

@@ -185,7 +185,7 @@ const CodaQuizRunner = (() => {
   /** 05/12 (simulazione studente, intervento 4): lotto adattivo AIMD, come il controllo di congestione di TCP, ma sul solo guasto.
    *  Taratura [I] (14 semi per n): corrette per richiesta 0,28 (n=2) · 0,40 (3) · 0,42 (4) · 0,47 (5) · 0,39 (6) · 0,45 (8), e un lotto
    *  da 5 rende in media il 30% (1,5 pronte): una soglia di qualità sul lotto (es. 90%) lo terrebbe quasi sempre a 2, il valore peggiore.
-   *  Quindi: si parte da `maxPerBatch` (5) e si dimezza (fino a 2) solo dopo un lotto VUOTO (0 pronte: risposta troncata, JSON rotto,
+   *  Quindi: si parte da `maxPerBatch` (predefinito LOTTO_DOMANDE = 6; 06/12: la differenza 5/6 della taratura è rumore) e si dimezza (fino a 2) solo dopo un lotto VUOTO (0 pronte: risposta troncata, JSON rotto,
    *  tutto bocciato), dove una risposta più corta aiuta; dopo 2 lotti utili di fila si risale di 1, mai oltre il valore di partenza.
    *  Funzione della sola cronologia dei lotti (checkpoint, dal giro corrente): dopo una ripresa dà lo stesso valore.
    *  Il registro per lotto (n chiesto, pronte, fornitore) è nei checkpoint: con l'AI reale si ritara da lì. */

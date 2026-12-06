@@ -1,5 +1,6 @@
 """05/12 (simulazione studente, intervento 4): lotto adattivo della coda quiz (CodaQuizRunner.lottoAdattivo).
-Taratura [I]: 5 domande per lotto è il migliore per domande corrette per richiesta (0,47; con 2 solo 0,28), e un lotto rende ~30%.
+Taratura [I]: con 2 domande per lotto solo 0,28 corrette per richiesta; tra 4 e 8 le differenze sono rumore (06/12: partenza 6 = LOTTO_DOMANDE,
+che in quiz_venti costa 6+6 richieste per 20 domande contro 7+7 con 5).
 Regola: si parte da maxPerBatch; un lotto VUOTO (0 pronte) dimezza il successivo fino a 2; 2 lotti utili di fila risalgono di 1,
 mai oltre la partenza; un lotto parziale (es. 1/5) non cambia nulla; conta solo il giro corrente (giroDa)."""
 import functools, http.server, os, threading
@@ -34,15 +35,15 @@ with sync_playwright() as p:
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
     pg.evaluate('caricaStrumentiQuiz()'); pg.wait_for_function("typeof CodaQuizRunner !== 'undefined'")
     r = pg.evaluate(CASI)
-    ok(r['nuovo'] == 5, 'lavoro nuovo: lotto da 5 (%s)' % r['nuovo'])
-    ok(r['parziali'] == 5, 'lotti parziali (1-2 pronte su 5, resa normale ~30%%): resta 5 (%s)' % r['parziali'])
-    ok(r['vuoto'] == 2 and r['dueVuoti'] == 2, 'lotto vuoto: dimezza a 2, non scende sotto 2 (%s, %s)' % (r['vuoto'], r['dueVuoti']))
-    ok(r['risale1'] == 2 and r['risale2'] == 3 and r['risale4'] == 4, 'risale di 1 ogni 2 lotti utili (%s → %s → %s)' % (r['risale1'], r['risale2'], r['risale4']))
-    ok(r['tetto'] == 5, 'non supera la partenza (5): 6 e 8 non rendono di più nella taratura (%s)' % r['tetto'])
-    ok(r['segnaposto'] == 2, 'i lotti segnaposto (0 chieste) non contano (%s)' % r['segnaposto'])
-    ok(r['giro'] == 5, 'dopo «Rigenera tutte» (giroDa) si riparte da 5 (%s)' % r['giro'])
+    ok(r['nuovo'] == 6, 'lavoro nuovo: lotto da 6 = LOTTO_DOMANDE (%s)' % r['nuovo'])
+    ok(r['parziali'] == 6, 'lotti parziali (1-2 pronte, resa normale ~30%%): resta 6 (%s)' % r['parziali'])
+    ok(r['vuoto'] == 3 and r['dueVuoti'] == 2, 'lotto vuoto: dimezza (6 → 3), poi a 2, non scende sotto 2 (%s, %s)' % (r['vuoto'], r['dueVuoti']))
+    ok(r['risale1'] == 3 and r['risale2'] == 4 and r['risale4'] == 5, 'risale di 1 ogni 2 lotti utili (%s → %s → %s)' % (r['risale1'], r['risale2'], r['risale4']))
+    ok(r['tetto'] == 6, 'non supera la partenza (6) (%s)' % r['tetto'])
+    ok(r['segnaposto'] == 3, 'i lotti segnaposto (0 chieste) non contano (%s)' % r['segnaposto'])
+    ok(r['giro'] == 6, 'dopo «Rigenera tutte» (giroDa) si riparte da 6 (%s)' % r['giro'])
     ok(r['base8'] == 4 and r['base1'] == 1, 'maxPerBatch scelto: 8 → 4 dopo un vuoto; 1 resta 1 (%s, %s)' % (r['base8'], r['base1']))
-    ok(r['batch'] == 2 and r['resto'] == 3, 'grandezzaBatch usa il lotto adattivo; con 3 mancanti ne chiede 3 (G: mai meno di 3 entro il lotto, vedi ondata0_quiz) (%s, %s)' % (r['batch'], r['resto']))
+    ok(r['batch'] == 3 and r['resto'] == 3, 'grandezzaBatch usa il lotto adattivo; con 3 mancanti ne chiede 3 (G: mai meno di 3 entro il lotto, vedi ondata0_quiz) (%s, %s)' % (r['batch'], r['resto']))
     ok(r['costanti'] == {'min': 2, 'utiliPerSalire': 2, 'coda': 3}, 'costanti in un solo posto, compresa «coda» di G (06/12) (%s)' % r['costanti'])
     b.close()
 srv.shutdown()

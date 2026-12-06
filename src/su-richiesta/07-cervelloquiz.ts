@@ -1,6 +1,6 @@
 // =====================================================================
 // 07-cervelloquiz.ts — 04/12 motore unico: il «cervello» dei quiz (chunk quiz-cervello.js, caricato al primo uso).
-// Scrittura in lotti da 6 (5 opzioni, correzione passo-passo, ew, citazioni), controlli locali (CreaQuiz.controlla),
+// Scrittura in lotti da LOTTO_DOMANDE (5 opzioni, correzione passo-passo, ew, citazioni), controlli locali (CreaQuiz.controlla),
 // revisore cieco con un modello diverso, crea/rigeneraTutte/lotto e la generazione dalla coda persistente.
 // =====================================================================
 const CervelloQuiz = (() => {
@@ -301,15 +301,15 @@ const CervelloQuiz = (() => {
   }
 
 
-  /** Un lotto (≤ 6 domande) del quiz in generazione: lo esegue la coda persistente (CodaQuizRunner, lavoro «qcreato»). */
+  /** Un lotto (≤ LOTTO_DOMANDE domande) del quiz in generazione: lo esegue la coda persistente (CodaQuizRunner, lavoro «qcreato»). */
   async function lotto(r: QCreato, passo: (t: string) => void): Promise<QCreato> {
     const o = r.ripresa!, tutte = r.domande;
     // 04/12: contano solo le pronte; le sospese restano in coda e il lotto successivo le rimpiazza
     const scheda = o.pianoSchede?.findIndex((s, i) => tutte.filter(d => d.schedaQuiz === i).length < s.multiple + s.completamenti);
     const target = scheda === undefined ? undefined : o.pianoSchede?.[scheda];
     const presenti = target ? tutte.filter(d => d.schedaQuiz === scheda) : tutte;
-    const nMcq = Math.min(6, Math.max(0, (target?.multiple ?? o.nMcq) - presenti.filter(d => d.t === 'mcq').length));
-    const nFill = Math.min(6 - nMcq, Math.max(0, (target?.completamenti ?? o.nFill) - presenti.filter(d => d.t === 'fill').length));
+    const nMcq = Math.min(LOTTO_DOMANDE, Math.max(0, (target?.multiple ?? o.nMcq) - presenti.filter(d => d.t === 'mcq').length));
+    const nFill = Math.min(LOTTO_DOMANDE - nMcq, Math.max(0, (target?.completamenti ?? o.nFill) - presenti.filter(d => d.t === 'fill').length));
     return crea({ ...o, scheda, nMcq, nFill }, passo, { quiz: r, lotto: true });
   }
   const dorme = (ms: number) => new Promise(ok => setTimeout(ok, ms));
@@ -321,7 +321,7 @@ const CervelloQuiz = (() => {
     let l = await CodaQuiz.aggiungi(acc, src, spec);
     if (l.stato === 'completato' || l.stato === 'annullato') { await CodaQuiz.elimina(acc, l.id); l = await CodaQuiz.aggiungi(acc, src, spec); }
     if (l.stato === 'in_pausa') l = await CodaQuiz.riprendi(acc, l.id, Date.now(), true);
-    const maxLotti = Math.ceil(tot / 6) + 3;
+    const maxLotti = Math.ceil(tot / LOTTO_DOMANDE) + 3;   // 06/12: stessa costante del lotto (prima 6 a mano: lotti 5+1)
     for (let lotti = 1; ; lotti++) {
       const x = Stato.prendi<QCreato>(r.id) || r;
       if (lotti > maxLotti && x.ripresa) { const y = { ...x }; delete y.ripresa; await Stato.salva(y); }

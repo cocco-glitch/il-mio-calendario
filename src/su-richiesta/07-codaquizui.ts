@@ -350,5 +350,48 @@ const CodaQuizUI = (() => {
     if (pre) { sceltaPiano.value = pre; mostraPiano(pre, !!o.tutte && pre === o.pianoId); } else if (libri[0]) libro.value = libri[0].id;
     CodaQuiz.recuperaInterrotti(account).then(disegna).catch(e => { stato.textContent = String(e); });
   }
-  return { apri };
+  /** U-034 (spostato da 07-creaquiz.ts il 06/12 per il tetto di app.js): la coda dei piani prosegue da sola (all'avvio, al ritorno sull'app, alla chiusura del foglio della coda).
+   *  Si ferma se il foglio della coda è aperto (lo guida lui), se manca una chiave AI o se non resta nulla in coda. */
+  let sottofondo = false, ripresaPiani = 0;
+  async function prosegui(): Promise<void> {
+    if (sottofondo || document.querySelector('[data-coda-aperta]')) return;
+    sottofondo = true; clearTimeout(ripresaPiani);
+    let tieni = false;   // la pillola resta (in attesa del limite o di un'altra generazione) solo se è già programmata la ripresa
+    try {
+      const acc = CodaQuiz.accountAttuale();
+      await CodaQuiz.recuperaInterrotti(acc);
+      const fatti = new Set<string>();
+      for (let giri = 0; giri < 500; giri++) {
+        if (document.querySelector('[data-coda-aperta]')) return;
+        const L = (await CodaQuiz.lista(acc)).filter(l => l.sorgente.tipo !== 'qcreato'), ids = L.filter(l => l.stato === 'in_coda').map(l => l.id);
+        if (!ids.length) { if (fatti.size) avviso('Coda dei piani completata: ' + fatti.size + (fatti.size === 1 ? ' unità pronta.' : ' unità pronte.')); return; }
+        const tot = L.filter(l => l.stato !== 'annullato').length, pronte = L.filter(l => l.stato === 'completato').length;
+        pillolaCoda('Coda in corso · ' + pronte + '/' + tot + ' unità', true);
+        const r = await CodaQuizRunner.avanza(acc, undefined, { soloLavori: ids });
+        if (r.esito === 'checkpoint') continue;
+        if (r.esito === 'completato') { if (r.lavoro) fatti.add(r.lavoro.id); continue; }
+        if (r.esito === 'vuoto' && r.lavoro && (r.lavoro.stato === 'in_pausa' || r.lavoro.stato === 'annullato')) continue;
+        if (r.esito === 'rimandato') { const quando = r.prossimoTentativoIl || Date.now() + 65000; tieni = true;
+          pillolaCoda('Coda in attesa del limite AI · riprende alle ' + new Date(quando).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), false);
+          ripresaPiani = window.setTimeout(() => { void CreaQuiz.proseguiPiani(); }, Math.max(1000, quando - Date.now())); return; }
+        if (r.esito === 'occupato') { tieni = true; ripresaPiani = window.setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 5000); return; }
+        return;
+      }
+    } catch (e) { console.warn('Coda dei piani: ripresa rimandata', e); }
+    finally { sottofondo = false; if (!tieni) pillolaCoda(null); }
+  }
+  /** Allineamento 06/12: la coda che lavora da sola si vede. Toccandola si apre il foglio della coda (che la guida al suo posto). */
+  function pillolaCoda(testo: string | null, lavora = true): void {
+    let p = document.querySelector('[data-coda-sottofondo]') as HTMLElement | null;
+    if (testo === null) { p?.remove(); return; }
+    if (!p) {
+      p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-coda-sottofondo': '', 'aria-live': 'polite',
+        onclick: () => { pillolaCoda(null); apri(); } }, h('span.audio-giro'), h('span.audio-stato'));
+      document.body.appendChild(p);
+    }
+    p.classList.toggle('lavora', lavora);
+    (p.querySelector('.audio-stato') as HTMLElement).textContent = testo;
+    p.setAttribute('aria-label', testo + '. Tocca per aprire la coda.');
+  }
+  return { apri, prosegui };
 })();

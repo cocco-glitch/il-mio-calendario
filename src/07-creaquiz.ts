@@ -26,8 +26,10 @@ interface RichiestaQuiz { pianoSchede?: SchedaQuiz[]; scheda?: number; argomento
 interface QCreato extends Rec { uid?: string; codaId?: string; misure?: MisuraQuiz[]; pianoSchede?: SchedaQuiz[]; type: 'qcreato'; ripresa?: RichiestaQuiz; pianoId?: string; voceId?: string; minuti?: number; titolo: string; materia: string; argomento: string; cosa: string; fonti: { nome: string; id: string; pagine: string; mimeType?: string }[]; testoIncollato?: string; applicazioni?: string[]; domande: DomB[]; daRivedere?: { domanda: DomB; motivo: string; tentativi?: number }[]; creato: string; modelli: string[]; scartate: number; }
 
 /** E (allineamento 06/12): domande per richiesta all'AI, una sola costante per Crea quiz (cervello) e coda dei piani.
- *  Taratura [I] nel lotto adattivo (`07-codaquizrunner.ts`): corrette per richiesta 0,47 con 5 contro 0,39 con 6. */
-const LOTTO_DOMANDE = 5;
+ *  06/12: 6 è il valore che costa meno. quiz_venti (20 domande, 25% difettose): 6+6 richieste con 6, 7+7 con 5, 8+8 con 4.
+ *  La taratura [I] del 05/12 (0,47 con 5, 0,39 con 6) non è monotona mentre il suo modello di difetto (0,08 + 0,03·(n−1)) lo è: rumore
+ *  di 14 semi. 8 costerebbe ancora meno ma risposte più lunghe rischiano il troncamento: da provare con una chiave vera (registro per lotto). */
+const LOTTO_DOMANDE = 6;
 const CreaQuiz = (() => {
   const limiteTesto = (n: number) => Math.floor((IA.gemini ? 120000 : 22000) / Math.max(1, n));
   const LV = ['Sbarramento', 'Applicativo', 'Trabocchetto', 'Problema', 'Completamento'];
@@ -366,7 +368,7 @@ const CreaQuiz = (() => {
     // A4b (04/12): stima prima di creare. Lotti da 6 (+1/3 per rimpiazzare le scartate) × 3 richieste (scrittura, revisione, correzioni),
     // ciascuna con il testo delle fonti (incollato, o il massimo per fonte) + ~1500 token di istruzioni. È un tetto, non una misura.
     const costo = h('p.piccolo.tenue', { 'data-stima-ai': '' });
-    const stimaCosto = () => { const n = Math.max(0, quante.valueAsNumber || 0), lotti = Math.ceil(n / 6), giri = lotti + Math.ceil(lotti / 3), richieste = giri * 3;
+    const stimaCosto = () => { const n = Math.max(0, quante.valueAsNumber || 0), lotti = Math.ceil(n / LOTTO_DOMANDE), giri = lotti + Math.ceil(lotti / 3), richieste = giri * 3;
       const tok = richieste * (Math.ceil((testo.value.trim().length || limiteTesto(1)) / 4) + 1500);
       costo.textContent = n ? 'Stima: fino a ' + richieste + ' richieste AI · circa ' + (tok >= 1000 ? Math.round(tok / 1000) + ' mila' : tok) + ' token' : ''; };
     stimaCosto();
@@ -437,49 +439,11 @@ const CreaQuiz = (() => {
     for (const r of aperti) if (vivi.has(r.id)) void avvia(r.ripresa!, r);
   }
   /** U-034: la coda dei piani prosegue da sola (all'avvio, al ritorno sull'app, alla chiusura del foglio della coda).
-   *  Si ferma se il foglio della coda è aperto (lo guida lui), se manca una chiave AI o se non resta nulla in coda. */
-  let sottofondo = false, ripresaPiani = 0;
+   *  Qui solo i controlli economici (foglio aperto, nessuna chiave AI); il lavoro sta in CodaQuizUI.prosegui (chunk strumenti-quiz). */
   async function proseguiPiani(): Promise<void> {
-    if (sottofondo || document.querySelector('[data-coda-aperta]')) return;
+    if (document.querySelector('[data-coda-aperta]')) return;
     if (!(Object.values(IA.snapshotQuote().provider) as any[]).some(x => x.stato !== 'senza_chiave')) return;
-    sottofondo = true; clearTimeout(ripresaPiani);
-    let tieni = false;   // la pillola resta (in attesa del limite o di un'altra generazione) solo se è già programmata la ripresa
-    try {
-      await caricaStrumentiQuiz();
-      const acc = CodaQuiz.accountAttuale();
-      await CodaQuiz.recuperaInterrotti(acc);
-      const fatti = new Set<string>();
-      for (let giri = 0; giri < 500; giri++) {
-        if (document.querySelector('[data-coda-aperta]')) return;
-        const L = (await CodaQuiz.lista(acc)).filter(l => l.sorgente.tipo !== 'qcreato'), ids = L.filter(l => l.stato === 'in_coda').map(l => l.id);
-        if (!ids.length) { if (fatti.size) avviso('Coda dei piani completata: ' + fatti.size + (fatti.size === 1 ? ' unità pronta.' : ' unità pronte.')); return; }
-        const tot = L.filter(l => l.stato !== 'annullato').length, pronte = L.filter(l => l.stato === 'completato').length;
-        pillolaCoda('Coda in corso · ' + pronte + '/' + tot + ' unità', true);
-        const r = await CodaQuizRunner.avanza(acc, undefined, { soloLavori: ids });
-        if (r.esito === 'checkpoint') continue;
-        if (r.esito === 'completato') { if (r.lavoro) fatti.add(r.lavoro.id); continue; }
-        if (r.esito === 'vuoto' && r.lavoro && (r.lavoro.stato === 'in_pausa' || r.lavoro.stato === 'annullato')) continue;
-        if (r.esito === 'rimandato') { const quando = r.prossimoTentativoIl || Date.now() + 65000; tieni = true;
-          pillolaCoda('Coda in attesa del limite AI · riprende alle ' + new Date(quando).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), false);
-          ripresaPiani = window.setTimeout(() => { void proseguiPiani(); }, Math.max(1000, quando - Date.now())); return; }
-        if (r.esito === 'occupato') { tieni = true; ripresaPiani = window.setTimeout(() => { void proseguiPiani(); }, 5000); return; }
-        return;
-      }
-    } catch (e) { console.warn('Coda dei piani: ripresa rimandata', e); }
-    finally { sottofondo = false; if (!tieni) pillolaCoda(null); }
-  }
-  /** Allineamento 06/12: la coda che lavora da sola si vede. Toccandola si apre il foglio della coda (che la guida al suo posto). */
-  function pillolaCoda(testo: string | null, lavora = true): void {
-    let p = document.querySelector('[data-coda-sottofondo]') as HTMLElement | null;
-    if (testo === null) { p?.remove(); return; }
-    if (!p) {
-      p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-coda-sottofondo': '', 'aria-live': 'polite',
-        onclick: () => { pillolaCoda(null); conStrumentiQuiz(() => CodaQuizUI.apri()); } }, h('span.audio-giro'), h('span.audio-stato'));
-      document.body.appendChild(p);
-    }
-    p.classList.toggle('lavora', lavora);
-    (p.querySelector('.audio-stato') as HTMLElement).textContent = testo;
-    p.setAttribute('aria-label', testo + '. Tocca per aprire la coda.');
+    try { await caricaStrumentiQuiz(); await CodaQuizUI.prosegui(); } catch (e) { console.warn('Coda dei piani: ripresa rimandata', e); }
   }
   async function avvia(o: RichiestaQuiz, bozza?: QCreato): Promise<void> {
     let r: QCreato = bozza || { id: 'qc-' + uid(), type: 'qcreato', updatedAt: 0, titolo: o.argomento, argomento: o.argomento, materia: o.materia,
