@@ -61,6 +61,13 @@ with sync_playwright() as p:
     pg.evaluate("caricaChunk('modulo-che-non-esiste.js', () => false).catch(() => 0)"); pg.wait_for_timeout(300)
     ok([x for x in pg.evaluate(ERRORI) if x['c'] == 'modulo' and 'modulo-che-non-esiste.js' in x['m']], 'chunk non caricato → [modulo]')
 
+    # 4b. salvataggio fallito (dato non clonabile): una voce sola, nessun record scritto a metà
+    pg.evaluate("DB.salva([{ id: 'reg-ok', type: 'nota', updatedAt: 1 }, { id: 'reg-rotto', type: 'nota', updatedAt: 1, f: () => 0 }]).catch(() => 0)"); pg.wait_for_timeout(300)
+    sv = [x for x in pg.evaluate(ERRORI) if x['c'] == 'salvataggio']
+    ok(len(sv) == 1 and sv[0]['n'] == 1 and 'DataCloneError' in sv[0]['m'] and '2 record' in sv[0]['m'], 'salvataggio fallito → una voce [salvataggio] (%s)' % [(x['n'], x['m'][:60]) for x in sv])
+    ok(pg.evaluate("() => new Promise(r => { const q = indexedDB.open('il-mio-calendario'); q.onsuccess = () => { const g = q.result.transaction('records').objectStore('records').get('reg-ok'); g.onsuccess = () => { r(g.result === undefined); q.result.close(); }; }; })"),
+       'la transazione è annullata: nemmeno il record buono è scritto a metà')
+
     # 5. oscuramento: chiavi, token, ?key=, email, frammenti di JSON (V8 mette il testo nel messaggio)
     pg.evaluate("(s) => { console.error('richiesta fallita ' + s.join(' ') + ' https://api.x.it/v1?key=SEGRETO123&a=1'); try { JSON.parse('appunto riservato del paziente'); } catch (e) { console.error('lettura', e); } }", SEGRETI)
     testo = pg.evaluate("() => localStorage['imc-errori']")
