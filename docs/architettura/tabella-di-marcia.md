@@ -32,17 +32,19 @@ In più, nella stessa versione: esami del sito che tornano al proprietario dopo 
 | K-17 | bassa | S | `Studio.importa` ignora le lapidi: un pacchetto eliminato si ricrea | `src/07-studio.ts:124-128,138,151-176` || ✅ v0.77.0: lapidi rispettate salvo scelta dell’utente |
 | U-138 | bassa | M | Migrazioni a tempo dopo il primo disegno; `schemaVersion` in due posti | `src/09-main.ts:283-286`; `src/06-drive.ts:256`; `src/08-viste.ts:500` || ✅ v0.77.0: `SCHEMA_DATI` unico, registro MIGRAZIONI prima del primo disegno |
 
-### R16 — Feedback onesto e azioni distruttive (7 aperti, 14.0 h)
+### R16 — Feedback onesto e azioni distruttive (6 chiusi e 1 parziale in v0.78.0, in attesa di merge)
+
+Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 B gzip, margine 3.836 B) e scheda di scouting 4a. Reperto nuovo dalla prova in Chromium: al passo 4 del Centro «pronte da importare» e «Da rifare» usano due validatori diversi e possono contraddirsi (da decidere con l'utente).
 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
-| U-047 | media | S | Errori dei servizi esterni ingoiati (ntfy, specchio, indice, copia del codice); «Verifica le citazioni» dell'ospite mostra «google is not defined»; «Leggi Google Calendar» ignorato in silenzio senza Drive | `src/08-viste.ts:676-681,701,715`; `src/06-notifiche.ts:103,127-129`; `src/06-gcal.ts:94`; `src/su-richiesta/07-bibliotecapagina.ts:166`; `src/su-richiesta/07-centroui.ts:105-110,721`; `src/07-pianiai.ts:174-181`; `src/06-gcal.ts:143-147` || specchio Google Calendar ora nel registro (v0.76.1); ntfy, indice e copia del codice ancora no |
-| U-067 | media | S | Avvisi: «tocca per annullare» solo al tocco e anche a quiz chiuso, massimo 2, regione live tardiva | `src/04-componenti.ts:102-113`; `src/07-quizapp.ts:234,486-488`; `src/09-main.ts:235-243` |  |
-| U-108 | media | S | Spunte «fatto» senza Annulla; sui ricorrenti un tocco sposta la scadenza senza ritorno | `src/08-viste.ts:70-77`; `src/03-modello.ts:418-433`; `src/07-studio.ts:650` |  |
-| U-113 | media | M | Chiavi AI: tre interfacce, cinque «Prova», «Google non accetta la chiave» quando manca la rete | `src/07-ia.ts:645-721`; `src/07-spiegazioni.ts:191-220` |  |
-| U-154 | bassa | S | Gergo tecnico ed errori AI grezzi mostrati allo studente | `src/su-richiesta/07-quoteui.ts:16`; `src/su-richiesta/07-adattapiano.ts:159` |  |
-| U-155 | bassa | S | Richieste ripetute a `/models` quando la rete non risponde | `src/07-ia.ts:122-134` |  |
-| U-192 | bassa | S | Centro passo 4: lo stesso errore due volte, id tecnici, 78 avvisi di qualità su 36 domande senza ordine | `src/su-richiesta/07-centroui.ts:230-233,676-682` |  |
+| U-047 | media | S | Errori dei servizi esterni ingoiati (ntfy, specchio, indice, copia del codice); «Verifica le citazioni» dell'ospite mostra «google is not defined»; «Leggi Google Calendar» ignorato in silenzio senza Drive | `src/08-viste.ts:676-681,701,715`; `src/06-notifiche.ts:103,127-129`; `src/06-gcal.ts:94`; `src/su-richiesta/07-bibliotecapagina.ts:166`; `src/su-richiesta/07-centroui.ts:105-110,721`; `src/07-pianiai.ts:174-181`; `src/06-gcal.ts:143-147` || specchio Google Calendar ora nel registro (v0.76.1); ntfy, indice e copia del codice ancora no. ✅ v0.78.0: chiusi anche ntfy, indice, copia del codice, citazioni senza Drive, Leggi GC |
+| U-067 | media | S | Avvisi: «tocca per annullare» solo al tocco e anche a quiz chiuso, massimo 2, regione live tardiva | `src/04-componenti.ts:102-113`; `src/07-quizapp.ts:234,486-488`; `src/09-main.ts:235-243` || ✅ v0.78.0: pulsanti veri, `role=status` all'avvio, toast chiuso col visore, l'«Annulla» non viene cacciato |
+| U-108 | media | S | Spunte «fatto» senza Annulla; sui ricorrenti un tocco sposta la scadenza senza ritorno | `src/08-viste.ts:70-77`; `src/03-modello.ts:418-433`; `src/07-studio.ts:650` || ✅ v0.78.0: «Annulla» 6 s, scadenza del ricorrente ripristinata |
+| U-113 | media | M | Chiavi AI: tre interfacce, cinque «Prova», «Google non accetta la chiave» quando manca la rete | `src/07-ia.ts:645-721`; `src/07-spiegazioni.ts:191-220` || 🟡 v0.78.0: Prova Gemini = `provaFornitore` (offline detto bene); manca `campoChiave(p)` unico (M) |
+| U-154 | bassa | S | Gergo tecnico ed errori AI grezzi mostrati allo studente | `src/su-richiesta/07-quoteui.ts:16`; `src/su-richiesta/07-adattapiano.ts:159` || ✅ v0.78.0: `IA.leggibile`, stati del router in parole |
+| U-155 | bassa | S | Richieste ripetute a `/models` quando la rete non risponde | `src/07-ia.ts:122-134` || ✅ v0.78.0: errore di `/models` ricordato 2 min per chiave |
+| U-192 | bassa | S | Centro passo 4: lo stesso errore due volte, id tecnici, 78 avvisi di qualità su 36 domande senza ordine | `src/su-richiesta/07-centroui.ts:230-233,676-682` || ✅ v0.78.0: una riga per domanda, avvisi per tipo con conteggio |
 
 ### R2 — Modali e chiusure sicure (7 aperti, 14.0 h)
 
