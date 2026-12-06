@@ -291,7 +291,7 @@ function tendina(icona: string, voci: () => VoceTendina[], titolo = 'Altro'): HT
     }
     (menu as any)._chiudi = chiudi;
     document.addEventListener('keydown', tasto);   // subito: un Esc premuto appena dopo l'apertura non va perso
-    setTimeout(() => { if (menu.isConnected) document.addEventListener('pointerdown', fuori, true); }, 0);   // dopo: non deve catturare il tocco che apre
+    document.addEventListener('pointerdown', fuori, true);   // v0.80.2: subito (prima con setTimeout 0: sotto carico un tocco fuori arrivava prima); il pointerdown che apre viene prima del click, non si cattura
     tastiMenu(menu, chiudi);
   });
   return b;
