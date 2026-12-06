@@ -21,6 +21,8 @@ SEME = """() => { const d = new Date(), g = ymd(d), g1 = ymd(piuGiorni(d, 1));  
 
 def menu(pg, loc):
     """Tasto destro sull'elemento → testi delle voci del menu lungo, classi pericolo."""
+    # lungo() ignora un secondo tocco prolungato entro 600 ms dal precedente (è lo stesso gesto): si aspetta come farebbe una persona
+    pg.wait_for_function("() => performance.now() - lungoAppena > 650")
     loc.click(button='right')
     pg.wait_for_selector('.lungo-menu .lungo-voce')
     # lungo() ignora i click nei 500 ms dopo l'apertura (sono il rilascio del dito): si tocca una voce come farebbe una persona, dopo

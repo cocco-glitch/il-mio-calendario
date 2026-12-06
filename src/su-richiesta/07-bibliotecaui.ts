@@ -200,5 +200,14 @@ const BibliotecaUI = (() => {
     void sh; disegna();
   }
 
-  return { cestinaPdf, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, eliminaPerSempre, apri, moduloAggiungi };
+  /** 06/12: cosa usa un libro (passi, elementi salvati, piani AI); qui e non in biblioteca-pagina.js, che era al tetto di 8 KB. */
+  function usiLibro(l: LibroRec): { passi: string[]; elementi: Rec[]; piani: PkPianoAI[] } {
+    const passi = Array.from(new Set([...Object.keys(l.risoluzioniStudio || {}), ...Object.keys(l.lettureStudio || {})])), el = new Map<string, Rec>();
+    for (const p of [...l.pdf, ...(l.pdfCestino || [])]) if (p.id) citatoDa(p.id).forEach(r => el.set(r.id, r));
+    const elementi = Array.from(el.values());
+    const piani = elementi.filter(r => r.type === 'pacchetto' && (r as any).contenuto?.origine === 'ai_neuro').map(r => (r as any).contenuto as PkPianoAI)
+      .sort((a, b) => String(a.aggiornato || '').localeCompare(String(b.aggiornato || '')));
+    return { passi, elementi, piani };
+  }
+  return { cestinaPdf, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
 })();

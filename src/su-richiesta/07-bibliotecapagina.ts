@@ -53,9 +53,9 @@ const BibliotecaPagina = (() => {
       avvisa('Ripristinati.');
     });
   }
-  async function cestinaLibri(): Promise<void> {
+  async function cestinaLibri(ids: Iterable<string> = Array.from(S.scelti)): Promise<void> {
     const m = new Map<string, Set<string>>(); let n = 0;
-    for (const id of S.scelti) { const l = Stato.prendi<LibroRec>(id); if (l) { const f = l.pdf.filter(p => p.id).map(p => p.id!); n += f.length; m.set(id, new Set(f)); } }
+    for (const id of ids) { const l = Stato.prendi<LibroRec>(id); if (l) { const f = l.pdf.filter(p => p.id).map(p => p.id!); n += f.length; m.set(id, new Set(f)); } }
     S.scelti.clear(); await cestina(m, plur(m.size, 'libro', 'libri') + ' (' + plur(n, 'PDF', 'PDF') + ')');
   }
   async function spostaLibri(): Promise<void> {
@@ -80,11 +80,9 @@ const BibliotecaPagina = (() => {
         h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'),
         h('span.bib-testo', null, h('span.bib-tit', null, (l.preferito ? '★ ' : '') + l.nome), h('span.bib-sotto', null, cartellaDi(l) + ' · ' + sotto(l)))),
         // 06/12 (⭐ tasti multifunzione): scorciatoie del libro; ognuna resta raggiungibile dal dettaglio o dalla selezione
-        () => [{ t: 'Apri', ic: 'libro', f: () => apri(l, 'panoramica') }, l.pdf[0] ? { t: 'Leggi', ic: 'documento', f: () => leggi(l, l.pdf[0]) } : null,
-          { t: 'Indice', ic: 'libri', f: () => apri(l, 'indice') },
+        () => [l.pdf[0] ? { t: 'Leggi', ic: 'documento', f: () => leggi(l, l.pdf[0]) } : null, { t: 'Indice', ic: 'libri', f: () => apri(l, 'indice') },
           { t: l.preferito ? 'Togli dai preferiti' : 'Aggiungi ai preferiti', ic: 'stella', f: () => void Stato.salva({ ...l, preferito: !l.preferito }).then(ridisegna) },
-          { t: 'Nel cestino…', ic: 'cestino', pericolo: true, f: () => void chiedi('Spostare nel cestino?', [{ testo: 'Nel cestino', valore: 'si', pericolo: true }], l.nome).then(s => {
-            if (s) void cestina(new Map([[l.id, new Set(l.pdf.filter(p => p.id).map(p => p.id!))]]), '«' + l.nome + '»'); }) }], l.nome));
+          { t: 'Nel cestino…', ic: 'cestino', pericolo: true, f: () => void chiedi('Spostare nel cestino?', [{ testo: 'Nel cestino', valore: '1', pericolo: true }], l.nome).then(s => { if (s) void cestinaLibri([l.id]); }) }], l.nome));
   }
   function apri(l: LibroRec, tab: string): void { S.libro = l.id; S.tab = tab; S.file.clear(); S.msg = null; ridisegna(); }
   const scegli = (k: string) => { S.vista = k; S.libro = ''; S.scelti.clear(); S.msg = null; ridisegna(); };
@@ -121,14 +119,6 @@ const BibliotecaPagina = (() => {
 
   /** Dove il libro è usato: passi del percorso (pagine confermate, letture) ed elementi salvati che citano i suoi file. */
   /** Un solo calcolo per «Usato da» e per il riquadro «Studio» (allineamento 06/12): i piani AI sono gli elementi `pacchetto` con origine ai_neuro. */
-  function usi(l: LibroRec): { passi: string[]; elementi: Rec[]; piani: PkPianoAI[] } {
-    const passi = Array.from(new Set([...Object.keys(l.risoluzioniStudio || {}), ...Object.keys(l.lettureStudio || {})])), el = new Map<string, Rec>();
-    for (const p of [...l.pdf, ...(l.pdfCestino || [])]) if (p.id) BibliotecaUI.citatoDa(p.id).forEach(r => el.set(r.id, r));
-    const elementi = Array.from(el.values());
-    const piani = elementi.filter(r => r.type === 'pacchetto' && (r as any).contenuto?.origine === 'ai_neuro').map(r => (r as any).contenuto as PkPianoAI)
-      .sort((a, b) => String(a.aggiornato || '').localeCompare(String(b.aggiornato || '')));
-    return { passi, elementi, piani };
-  }
   const etichettaPasso = (k: string) => { try { return Studio.etichetta(k); } catch (_) { return k; } };
   const scheda = (t: string, ...c: Figlio[]) => h('div.bib-scheda', null, h('b', null, t), ...c);
   /** D (06/12): dal libro si arriva al piano e ai quiz dell'esame senza passare da Studio. I piani sono quelli di «Usato da» (`usi`). */
@@ -140,7 +130,7 @@ const BibliotecaPagina = (() => {
         h('button.btn' + (p ? '.neutro' : ''), { type: 'button', 'data-bib': 'piano', onclick: () => PianiAI.apri(l.id) }, p ? 'Crea un altro piano' : 'Crea piano')));
   }
   function panoramica(l: LibroRec): HTMLElement {
-    const u = usi(l), prec = l.pdf.reduce((s, p) => s + (p.precedenti || []).length, 0);
+    const u = BibliotecaUI.usiLibro(l), prec = l.pdf.reduce((s, p) => s + (p.precedenti || []).length, 0);
     return h('div.bib-schede', null,
       studioDelLibro(l, u.piani),
       scheda('Identità', h('span', null, l.nome), h('span.bib-sotto', null, nomeMateria(l.materia) + ' · cartella «' + cartellaDi(l) + '»'), h('code.bib-sotto', null, l.id)),
@@ -238,7 +228,7 @@ const BibliotecaPagina = (() => {
       cerca, v.length ? el : h('div.vuoto', null, 'Indice non ancora estratto.'));
   }
   function collegamenti(l: LibroRec): HTMLElement {
-    const u = usi(l);
+    const u = BibliotecaUI.usiLibro(l);
     return h('div.bib-lista', null,
       h('h3', null, 'Passi del percorso di studio'), u.passi.length ? h('ul', null, u.passi.map(k => h('li', null, etichettaPasso(k)))) : h('p.tenue.piccolo', null, 'Nessun passo usa ancora questo libro.'),
       h('h3', null, 'Elementi salvati'), u.elementi.length ? h('ul', null, u.elementi.map(r => h('li', null, (TIPI[r.type] || 'Elemento') + ' · ' + String((r as any).titolo || (r as any).nome || r.id)))) : h('p.tenue.piccolo', null, 'Nessun piano, quiz o appunto cita i suoi file.'));
