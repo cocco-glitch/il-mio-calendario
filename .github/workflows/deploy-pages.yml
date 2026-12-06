@@ -78,6 +78,7 @@ jobs:
           GRUPPO: ${{ matrix.gruppo }}/4
           TEMPO_MAX: '600'
           DURATE: durate-gruppo-${{ matrix.gruppo }}.txt
+          DETTAGLI: '40'   # le ultime righe dei test rossi nel log: le schermate non sempre bastano
           PYTHONPATH: test/ci
           # una sola forma per variabile: per GitHub le chiavi di env non distinguono maiuscole e minuscole
           # (https_proxy + HTTPS_PROXY = chiave doppia = workflow rifiutato, 0 job). Chromium e Python leggono la minuscola.

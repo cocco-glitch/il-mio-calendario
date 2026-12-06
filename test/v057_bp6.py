@@ -169,7 +169,7 @@ with sync_playwright() as p:
         ok('solo su questo dispositivo' in pg.inner_text('.primi-passi'), 'senza login: avviso sui dati solo locali')
     else:
         el = pg.evaluate("(() => { const e = primiPassi(); return { n: e.querySelectorAll('li').length, t: e.textContent }; })()")
-        ok(el['n'] == 3 and 'Crea un corso' in el['t'] and 'Crea piano' in el['t'], 'primiPassi(): tre passi Corso → Piano → Quiz/Schede')
+        ok(el['n'] == 3 and 'Aggiungi il libro' in el['t'] and 'Crea il piano' in el['t'] and 'Studia ogni giorno' in el['t'], 'primiPassi(): tre passi Libro → Piano → Studia (%s)' % el['t'][:120])   # 06/12: ramo che gira solo se restano corsi; il testo era quello vecchio «Crea un corso»
     ok(not pe, 'nessun errore di pagina (%s)' % (pe[:2] or 'nessuno'))
     b.close()
 srv.shutdown()
