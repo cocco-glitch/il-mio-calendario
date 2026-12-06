@@ -20,7 +20,7 @@ with sync_playwright() as p:
     pg.route('https://www.googleapis.com/drive/v3/files/drive-locale?alt=media',remoto)
     pg.on('pageerror',lambda e:err.append(str(e)));pg.goto(URL);pg.wait_for_selector('.tabbar');pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
     pg.evaluate("""async()=>{await caricaFontiStudio();window.revisioneDrive='r1';window.cercheDrive=0;
-      Drive.cerca=async()=>{cercheDrive++;return [{id:'drive-locale',name:'Manuale.pdf',modifiedTime:revisioneDrive}]};Drive.tokenValido=async()=> 'token-simulato';
+      Drive.cerca=async()=>{cercheDrive++;return [{id:'drive-locale',name:'Manuale.pdf',modifiedTime:revisioneDrive}]};Drive.firma=(u,o)=>fetch(u,o);
       const l={id:FontiStudio.idLibro('Chimica','Manuale'),type:'libro',updatedAt:0,nome:'Manuale',materia:'Chimica',fonte:'auto',mappa:null,pdf:[{nome:'Manuale.pdf'}]};
       Stato.salva(l,true);const t=trovaScheda('C-3.1.1-1');FontiStudioUI.apri(t.pk,t.m,t.micro,t.s,{libro:l.id});}""")
     pg.get_by_role('button',name='Collega o aggiorna i PDF da Drive',exact=True).click()

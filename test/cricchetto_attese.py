@@ -1,0 +1,23 @@
+"""R15 (U-121): cricchetto delle attese fisse negli E2E. Un'attesa fissa (wait_for_timeout, time.sleep, waitForTimeout)
+rende il test lento quando la macchina è veloce e instabile quando è lenta: si aspetta una condizione (wait_for_function,
+wait_for_selector, expect_*), non un tempo. Il conteggio può solo scendere: se sale, il test fallisce; se scende, abbassa LIMITE.
+Uso: python3 test/cricchetto_attese.py [--elenco]   (--elenco: conteggio per file, dal più alto)"""
+import os, re, sys
+LIMITE = 570   # 06/12/2026, R15-b: erano 585 su main 6d2d5fe; la porta 0 ha tolto le 9 attese del server (e 6 commenti che le citavano)
+QUI = os.path.dirname(os.path.abspath(__file__))
+ATTESA = re.compile(r'\b(?:wait_for_timeout|waitForTimeout)\s*\(|\btime\.sleep\s*\(')
+conta = {}
+for radice, _, files in os.walk(QUI):
+    for f in files:
+        p = os.path.join(radice, f)
+        if f.endswith(('.py', '.mjs', '.js')) and os.path.abspath(p) != os.path.abspath(__file__):
+            n = len(ATTESA.findall(open(p, encoding='utf-8', errors='replace').read()))
+            if n: conta[os.path.relpath(p, os.path.dirname(QUI))] = n
+tot = sum(conta.values())
+if '--elenco' in sys.argv:
+    for k, v in sorted(conta.items(), key=lambda x: -x[1]): print('%5d  %s' % (v, k))
+print('attese fisse: %d in %d file (limite %d)' % (tot, len(conta), LIMITE))
+if tot > LIMITE:
+    print('FAIL: %d attese fisse in più. Aspetta una condizione (wait_for_function/wait_for_selector) invece di un tempo.' % (tot - LIMITE)); sys.exit(1)
+if tot < LIMITE: print('nota: sono scese di %d, abbassa LIMITE a %d in test/cricchetto_attese.py' % (LIMITE - tot, tot))
+print('TUTTO OK cricchetto attese fisse')

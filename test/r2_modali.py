@@ -45,11 +45,15 @@ SPIA = r"""
 })();
 """
 
+def finche(pg, js, t=5000): pg.wait_for_function(js, timeout=t)   # una condizione, non un tempo (cricchetto_attese)
+def giro(pg): pg.evaluate("new Promise(r => requestAnimationFrame(() => setTimeout(r)))")   # un frame e un turno del ciclo degli eventi
+NIENTE = lambda sel: "!document.querySelector('%s')" % sel
+
 with sync_playwright() as p:
     br = p.chromium.launch()
     ctx = br.new_context(viewport={'width': 375, 'height': 760}, bypass_csp=True); ctx.add_init_script(SPIA)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_timeout(700)
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); finche(pg, 'Studio.pkPiani().length > 0', 15000)
 
     # ---- U-021: foglio modale vero ----
     try:
@@ -70,7 +74,7 @@ with sync_playwright() as p:
             pg.keyboard.press('Tab')
             if pg.evaluate("(() => { const a = document.activeElement; return !!a && a !== document.body && a !== document.documentElement && !a.closest('.foglio-sfondo'); })()"): usciti += 1   # il body è la tappa «barra del browser» del modale nativo, non la pagina sotto
         ok(usciti == 0, 'foglio: 30 Tab senza mai raggiungere un elemento della pagina sotto (uscite: %d)' % usciti)
-        pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
+        pg.keyboard.press('Escape'); finche(pg, NIENTE('.foglio-sfondo'))
         ok(pg.locator('.foglio-sfondo').count() == 0, 'foglio senza modifiche: Esc chiude')
         ok(pg.evaluate("document.activeElement && document.activeElement.classList.contains('piu-testa')"), 'foglio chiuso: il fuoco torna al pulsante che l\'ha aperto')
 
@@ -81,10 +85,10 @@ with sync_playwright() as p:
         pg.locator('.foglio-sfondo input[type=text]').first.fill('Prova R2')
         pg.keyboard.press('Escape'); pg.wait_for_selector('.dialogo-sfondo')
         ok('Salvare' in pg.locator('.dialogo-titolo').inner_text(), 'foglio con modifiche: Esc chiede «Salvare le modifiche?»')
-        pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
+        pg.keyboard.press('Escape'); finche(pg, NIENTE('.dialogo-sfondo'))
         ok(pg.locator('.dialogo-sfondo').count() == 0 and pg.locator('.foglio-sfondo').count() == 1, 'Esc sul dialogo chiude solo il dialogo: il foglio resta aperto')
         pg.locator('.foglio-sfondo .foglio-testa .btn-testo').first.click(); pg.wait_for_selector('.dialogo-sfondo')
-        pg.locator('.dialogo-sfondo .btn.pericolo').click(); pg.wait_for_timeout(150)
+        pg.locator('.dialogo-sfondo .btn.pericolo').click(); finche(pg, NIENTE('.foglio-sfondo'))
         ok(pg.locator('.foglio-sfondo').count() == 0, '«Non salvare» chiude il foglio')
 
     except Exception as e: ok(False, 'sezione interrotta: ' + str(e).split(chr(10))[0][:160]); pg.evaluate("document.querySelectorAll('dialog, .tendina-menu').forEach(x => x.remove())")
@@ -103,12 +107,12 @@ with sync_playwright() as p:
         ok(att() == 'Uno', 'tendina aperta da tastiera: il fuoco va sulla prima voce (%r)' % att())
         pg.keyboard.press('ArrowDown'); a1 = att(); pg.keyboard.press('End'); a2 = att(); pg.keyboard.press('Home'); a3 = att(); pg.keyboard.press('ArrowUp'); a4 = att()
         ok((a1, a2, a3, a4) == ('Due', 'Tre', 'Uno', 'Tre'), 'tendina: freccia giù, Fine, Inizio, freccia su in giro (%s)' % ', '.join((a1, a2, a3, a4)))
-        pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
+        pg.keyboard.press('Escape'); finche(pg, NIENTE('.tendina-menu'))
         ok(pg.locator('.tendina-menu').count() == 0 and pg.locator('.foglio-sfondo').count() == 1, 'Esc nel menu chiude solo il menu, non il foglio')
         ok(pg.evaluate("document.activeElement && document.activeElement.classList.contains('tendina-btn')"), 'menu chiuso con Esc: il fuoco torna al pulsante ⋯')
-        pg.keyboard.press('Enter'); pg.wait_for_selector('.tendina-menu'); pg.keyboard.press('Tab'); pg.wait_for_timeout(100)
+        pg.keyboard.press('Enter'); pg.wait_for_selector('.tendina-menu'); pg.keyboard.press('Tab'); giro(pg)
         ok(pg.locator('.tendina-menu').count() == 0, 'Tab chiude il menu')
-        pg.evaluate("avviso('Eliminato', 10000, undefined, [{ testo: 'Annulla', fn: () => { window.__ann = 1; } }]); window.__f.chiudi()"); pg.wait_for_timeout(100)
+        pg.evaluate("avviso('Eliminato', 10000, undefined, [{ testo: 'Annulla', fn: () => { window.__ann = 1; } }]); window.__f.chiudi()"); finche(pg, NIENTE('.foglio-sfondo'))
         ok(pg.locator('#avvisi .avviso', has_text='Eliminato').count() == 1, 'l\'avviso «Eliminato · Annulla» nato nel foglio resta dopo la chiusura')
         pg.locator('#avvisi .avviso-azione', has_text='Annulla').click(timeout=3000)
         ok(pg.evaluate("window.__ann === 1"), '…e il suo «Annulla» funziona a foglio chiuso')
@@ -133,26 +137,26 @@ with sync_playwright() as p:
         pg.evaluate("""() => { window.__v = visore('Visore di prova'); window.__v.corpo.append(h('textarea', { id: 'ta-prova' }), h('button', { id: 'b-prova' }, 'b')); }""")
         v = pg.evaluate("""() => { const d = document.querySelector('.visore'); let m = false; try { m = d.matches(':modal'); } catch (_) {} return { tag: d.tagName, m, dentro: d.contains(document.activeElement) }; }""")
         ok(v['tag'] == 'DIALOG' and v['m'] and v['dentro'], 'visore: <dialog> modale con il fuoco dentro (%s)' % v)
-        pg.locator('#ta-prova').click(); pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
+        pg.locator('#ta-prova').click(); pg.keyboard.press('Escape'); giro(pg)
         ok(pg.locator('.visore').count() == 1, 'Esc mentre si scrive nel visore non lo chiude')
-        pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
+        pg.keyboard.press('Escape'); giro(pg)
         ok(pg.locator('.visore').count() == 1 and pg.evaluate("document.querySelector('.visore').open"), 'secondo Esc senza tocchi in mezzo: il visore resta aperto (il browser non lo chiude da sé)')
         pg.evaluate("window.__f = foglio({ titolo: 'Sopra il visore', corpo: h('input', { id: 'in-sopra' }) })")
         pg.locator('#in-sopra').click(timeout=3000)
         ok(pg.evaluate("document.activeElement && document.activeElement.id === 'in-sopra'"), 'foglio aperto da un visore: sopra e usabile')
-        pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
+        pg.keyboard.press('Escape'); finche(pg, NIENTE('.foglio-sfondo'))
         ok(pg.locator('.foglio-sfondo').count() == 0 and pg.locator('.visore').count() == 1, 'Esc chiude il foglio, il visore sotto resta')
-        pg.locator('#b-prova').focus(); pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
+        pg.locator('#b-prova').focus(); pg.keyboard.press('Escape'); finche(pg, NIENTE('.visore'))
         ok(pg.locator('.visore').count() == 0, 'Esc fuori dai campi chiude il visore')
         # visore aperto da un foglio che poi si chiude (es. «Quiz cumulativo» dalla selezione degli appunti): il visore resta
-        pg.evaluate("() => { const f = foglio({ titolo: 'Origine', corpo: h('p', null, 'x') }); visore('Nato dal foglio'); f.chiudi(); }"); pg.wait_for_timeout(150)
+        pg.evaluate("() => { const f = foglio({ titolo: 'Origine', corpo: h('p', null, 'x') }); visore('Nato dal foglio'); f.chiudi(); }"); giro(pg)
         ok(pg.locator('.visore').count() == 1 and pg.evaluate("document.querySelector('.visore').open"), 'visore aperto da un foglio che poi si chiude: resta aperto')
         pg.evaluate("document.querySelector('.visore').chiudi()")
 
     except Exception as e: ok(False, 'sezione interrotta: ' + str(e).split(chr(10))[0][:160]); pg.evaluate("document.querySelectorAll('dialog, .tendina-menu').forEach(x => x.remove())")
     # ---- U-174: a 360 px il primo Tab entra nella pagina prima della barra ----
     try:
-        pg.set_viewport_size({'width': 360, 'height': 740}); pg.evaluate("disegna()"); pg.wait_for_timeout(200)
+        pg.set_viewport_size({'width': 360, 'height': 740}); pg.evaluate("disegna()"); giro(pg)
         pg.evaluate("document.activeElement && document.activeElement.blur()")
         sequenza = []
         for _ in range(12):
@@ -165,13 +169,13 @@ with sync_playwright() as p:
     # ---- U-157: ascoltatori e timer ----
     try:
         ok(pg.evaluate("window.__intervalliTimer()") == 0, 'senza timer avviato nessun intervallo al secondo')
-        pg.evaluate("Timer.avvia({ titolo: 'R2', durata: 25 })"); pg.wait_for_timeout(100)
+        pg.evaluate("Timer.avvia({ titolo: 'R2', durata: 25 })")
         ok(pg.evaluate("window.__intervalliTimer()") == 1, 'con il timer avviato un intervallo al secondo')
-        pg.evaluate("Timer.ferma()"); pg.wait_for_timeout(1200)
+        pg.evaluate("Timer.ferma()"); finche(pg, 'window.__intervalliTimer() === 0', 3000)
         ok(pg.evaluate("window.__intervalliTimer()") == 0, 'timer fermato: l\'intervallo si spegne')
         base = pg.evaluate("[__ascolti('window', 'popstate'), __ascolti('document', 'visibilitychange'), __ascolti('window', 'pagehide')]")
         for _ in range(3):
-            pg.evaluate("apriAppunto()"); pg.wait_for_selector('.visore'); pg.evaluate("document.querySelector('.visore').chiudi()"); pg.wait_for_timeout(150)
+            pg.evaluate("apriAppunto()"); pg.wait_for_selector('.visore'); pg.evaluate("document.querySelector('.visore').chiudi()"); giro(pg)
         dopo = pg.evaluate("[__ascolti('window', 'popstate'), __ascolti('document', 'visibilitychange'), __ascolti('window', 'pagehide')]")
         ok(dopo == base, '3 appunti aperti e chiusi: nessun ascoltatore globale in più (popstate, visibilitychange, pagehide: %s → %s)' % (base, dopo))
 
@@ -180,24 +184,24 @@ with sync_playwright() as p:
     try:
         pg.evaluate("""() => { Object.defineProperty(Drive, 'collegato', { get: () => true, configurable: true });
           const a = Appunti.nuovo({ titolo: 'Appunto R2', testo: 'testo' }); Appunti.salva(a); window.__ap = a.id; }""")
-        pg.wait_for_timeout(200)
+        giro(pg)
         def apri_chiudi():
-            pg.evaluate("apriAppunto(Stato.prendi(window.__ap))"); pg.wait_for_selector('.visore'); pg.wait_for_timeout(100)
-            pg.evaluate("document.querySelector('.visore').chiudi()"); pg.wait_for_timeout(300)
+            pg.evaluate("apriAppunto(Stato.prendi(window.__ap))"); pg.wait_for_selector('.visore'); giro(pg)
+            pg.evaluate("document.querySelector('.visore').chiudi()"); giro(pg)   # chiediDrive crea il dialogo in modo sincrono alla chiusura
             c = pg.locator('.dialogo-titolo', has_text='su Drive').count()
-            if c: pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+            if c: pg.keyboard.press('Escape'); finche(pg, NIENTE('.dialogo-sfondo'))
             return c
         c1, c2 = apri_chiudi(), apri_chiudi()
         ok(c1 == 1, 'Drive collegato: alla prima chiusura chiede «Salvare su Drive?»')
         ok(c2 == 0, 'dopo un no non lo richiede alla chiusura successiva')
-        pg.evaluate("() => { const a = Stato.prendi(window.__ap); a.testo += ' cambiato'; Appunti.salva(a); }"); pg.wait_for_timeout(200)
+        pg.evaluate("() => { const a = Stato.prendi(window.__ap); a.testo += ' cambiato'; Appunti.salva(a); }"); giro(pg)
         ok(apri_chiudi() == 1, 'appunto modificato: la domanda torna')
 
     except Exception as e: ok(False, 'sezione interrotta: ' + str(e).split(chr(10))[0][:160]); pg.evaluate("document.querySelectorAll('dialog, .tendina-menu').forEach(x => x.remove())")
     # ---- U-141: tocco lungo ----
     try:
         pg.set_viewport_size({'width': 375, 'height': 760})
-        pg.evaluate("UI.data = new Date(2026, 11, 20); vai('cal', 'mese')"); pg.wait_for_timeout(200)
+        pg.evaluate("UI.data = new Date(2026, 11, 20); vai('cal', 'mese')"); giro(pg)
         voci = pg.evaluate("MenuLungo.sezione('cal')")
         giorno = pg.evaluate("(() => { MenuLungo.sezione('cal')[0].f(); return ymd(UI.data); })()")
         ok(giorno == '2026-12-20', 'menu lungo del Calendario: cambiare vista non riporta a oggi (%s)' % giorno)

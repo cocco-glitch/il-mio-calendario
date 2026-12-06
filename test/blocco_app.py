@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: err.append(str(e)[:200]))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1])
     pg.wait_for_function("() => typeof Stato !== 'undefined' && !!document.querySelector('main')")
-    pg.evaluate(PREPARA, [LUNGO, SENZA]); pg.wait_for_selector('.bib-riga'); pg.wait_for_timeout(200)
+    pg.evaluate(PREPARA, [LUNGO, SENZA]); pg.wait_for_selector('.bib-riga'); pg.evaluate("new Promise(r => requestAnimationFrame(() => setTimeout(r)))")
     pg.evaluate("() => { const l = Stato.prendi('bi1'); return Stato.salva({ ...l, indice: undefined }); }")
     pg.locator('.bib-apri').first.click(); pg.wait_for_selector('.bib-dettaglio')
     pg.locator('.bib-dettaglio .segmenti button', has_text='Indice').click(); pg.wait_for_selector('.bib-estrai')

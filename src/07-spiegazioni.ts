@@ -195,7 +195,7 @@ const Spiega = (() => {
   function sezione(): HTMLElement {
     const n = Stato.tutti<Spiegazione>('spiegazione').length;
     return scheda('Spiegazioni AI',
-      h('div.tenue.piccolo', null, 'Nei quiz, sotto la correzione c\'è «✨ Spiegazione AI» (breve, media o dettagliata), con Groq o Gemini, gratuiti. La chiave resta su questo dispositivo; le spiegazioni si salvano su Drive.'),
+      h('div.tenue.piccolo', null, 'Nei quiz, sotto la correzione c\'è «✨ Spiegazione AI» (breve, media o dettagliata), con Groq o Gemini, gratuiti. Le chiavi restano su questo dispositivo; dopo il salvataggio della chiave Groq l\'app chiede se farne una copia sul tuo Drive (file privato, per gli altri tuoi dispositivi). Le spiegazioni si salvano su Drive.'),
       IA.campoChiave('groq', true),   // U-113 (R16): una sola interfaccia per le chiavi, la stessa della guida nel foglio della coda
       IA.campoChiave('gemini'),
       IA.campoAltri(),

@@ -4,20 +4,17 @@
 import json, subprocess, sys, time, socket
 from playwright.sync_api import sync_playwright
 
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8765', '-d', 'dist', '--protocol', 'HTTP/1.1'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-for _ in range(100):
-    with socket.socket() as _s:
-        if _s.connect_ex(('127.0.0.1', 8765)) == 0: break
-    time.sleep(.1)
+from comune import servi, chiudi_rete   # U-121 (R15): porta scelta dal sistema (prima 8765 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
+srv, BASE = servi()
 errori, rete_ai = [], []
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844})
+        b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844}); chiudi_rete(pg.context)
         pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")   # Allenamento Neuro (certezza)
         pg.on('pageerror', lambda e: errori.append(str(e)))
         for host in ['api.groq.com', 'generativelanguage.googleapis.com', 'api.xkiro.com', 'api.cohere.com', 'router.requesty.ai']:
             pg.route('https://' + host + '/**', lambda route: (rete_ai.append(route.request.url), route.abort()))
-        pg.goto('http://localhost:8765/index.html'); pg.wait_for_timeout(1500)
+        pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1500)
         # piano ai_neuro della materia C (unità note → 0 token), con buffer
         prova = pg.evaluate("""async () => {
             const oggi = ymd(new Date()), tgt = ymd(piuGiorni(new Date(), 14));
@@ -63,4 +60,4 @@ try:
         print('TUTTO OK allenamento neuro: certezza 3 + errore → illusione di competenza, L3/L4 anticipata nel buffer, 0 chiamate AI')
         b.close()
 finally:
-    srv.terminate()
+    srv.shutdown()

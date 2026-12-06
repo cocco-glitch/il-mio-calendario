@@ -384,7 +384,7 @@ t('QuizApp usa matrice, interleaving, imbuto e fatica', () => { const q = leggi(
 t('Simulazione Esame senza certezza, Allenamento Neuro predefinito', () => { const q = leggi('07-quizapp.ts'); vero(q.includes("'imc-quiz-modo'") && /esame/.test(q) && /neuro/.test(q)); });
 t('Creaquiz Leggero esposto e collegato a deduplica/importa/breaker', () => { const c = leggi('07-creaquiz.ts'); for (const k of ['function leggero', 'leggero }', 'Neuro.deduplica', 'Neuro.importa', 'Neuro.serveBreaker', 'Copia Prompt Ottimizzato per Gemini', 'Neuro.copertura']) vero(c.includes(k), 'manca ' + k); });
 t('Neuro concatenato prima dei moduli che lo usano', () => { const f = fs.readdirSync(SRC).filter(x => x.endsWith('.ts')).sort(); vero(f.indexOf('07-neuro.ts') >= 0 && f.indexOf('07-neuro.ts') < f.indexOf('07-quizapp.ts')); });
-t('versione app 0.79.0 (4a: registro di calibrazione nei log, modo della carta, 30 tentativi; allineamento R16)', () => vero(/const VERSIONE = '0.79.0'/.test(leggi('09-main.ts'))));
+t('versione app 0.80.0 (Ondata 1 chiusa: R2 modale unico su <dialog>, R6 difesa sui contenuti, R15 test bloccanti)', () => vero(/const VERSIONE = '0.80.0'/.test(leggi('09-main.ts'))));
 t('regola utente 27/11: ogni selettore di file è multiplo (eccezioni elencate col motivo)', () => {
   // unica eccezione decisa dall'utente (27/11): la lezione audio (una revisione per registrazione)
   const ECCEZIONI = { 'su-richiesta/07-audio.ts': 1 };
@@ -602,7 +602,9 @@ await t('B3 OCR: si leggono solo le pagine utili all\'indice (prime 15, poi le u
   const mp = leggi('su-richiesta/07-biblioteca.ts');   // C1: leggiFonte spostata in Biblioteca
   vero(/if \(!pagine\.concat\(coda\)\.some\(piena\)\) try \{\s*await caricaChunk\('ocr-pdf\.js'/.test(mp), 'OCR solo se nessuna pagina ha testo, chunk su richiesta');
   vero(/OCRPDF=\['07-ocrpdf\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && /'ocr-pdf\.js'/.test(fs.readFileSync(path.join(RADICE, 'public', 'sw.js'), 'utf8')), 'build + sw');
-  vero(/createWorker\(LINGUE, 1\)/.test(srcOcr) && /LINGUE = 'ita\+eng'/.test(srcOcr) && /terminate\(\)/.test(srcOcr) && /Promise\.race\(\[Tesseract\.createWorker/.test(srcOcr), 'ita+eng, worker chiuso a fine lettura, avvio con limite di tempo');
+  // R6 (U-043): createWorker riceve anche il worker verificato (workerPath blob:), quindi la chiamata ha un terzo argomento
+  vero(/createWorker\(LINGUE, 1[,)]/.test(srcOcr) && /LINGUE = 'ita\+eng'/.test(srcOcr) && /terminate\(\)/.test(srcOcr) && /Promise\.race\(\[Tesseract\.createWorker/.test(srcOcr), 'ita+eng, worker chiuso a fine lettura, avvio con limite di tempo');
+  vero(/s\.integrity = LIB_SRI/.test(srcOcr) && /LIB_SRI = 'sha384-[A-Za-z0-9+/]{64}'/.test(srcOcr) && /workerPath: wp, workerBlobURL: false/.test(srcOcr) && /WORKER_SRI\) throw/.test(srcOcr), 'R6 (U-043): libreria con SRI, worker avviato solo dopo il controllo SHA-384');
 });
 // C1: Biblioteca local-first (chunk biblioteca.js). Funzioni pure compilate dal sorgente; Stato/Drive servono solo alla UI.
 const srcBib = leggi('su-richiesta/07-biblioteca.ts');

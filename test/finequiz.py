@@ -5,12 +5,8 @@
 import json, re, subprocess, sys, time, socket
 from playwright.sync_api import sync_playwright
 
-PORTA = 8766
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORTA), '-d', 'dist', '--protocol', 'HTTP/1.1'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-for _ in range(100):
-    with socket.socket() as _s:
-        if _s.connect_ex(('127.0.0.1', PORTA)) == 0: break
-    time.sleep(.1)
+from comune import servi, chiudi_rete   # U-121 (R15): porta scelta dal sistema (prima 8766 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
+srv, BASE = servi()
 err, rete_ai = [], []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
@@ -48,12 +44,12 @@ def giro(pg, sbagliate):
     return prima
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844})
+        b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844}); chiudi_rete(pg.context)
         pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")
         pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         for host in ['api.groq.com', 'generativelanguage.googleapis.com', 'api.xkiro.com', 'api.cohere.com', 'router.requesty.ai']:
             pg.route('https://' + host + '/**', lambda route: (rete_ai.append(route.request.url), route.abort()))
-        pg.goto('http://localhost:%d/index.html' % PORTA); pg.wait_for_timeout(1500)
+        pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1500)
         pg.evaluate("() => { const t = trovaScheda('C-3.1.1-1'); QuizApp.apri(t.pk, t.m, t.micro, t.s); }")
         pg.wait_for_selector('.qz-domanda', timeout=8000)
         d0 = giro(pg, 1)
@@ -145,7 +141,7 @@ try:
         pg.screenshot(path='test/padronanza.png', full_page=True)
         b.close()
 finally:
-    srv.terminate()
+    srv.shutdown()
 ok(not rete_ai, '0 chiamate AI (%d)' % len(rete_ai))
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

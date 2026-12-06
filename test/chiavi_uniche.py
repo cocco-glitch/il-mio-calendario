@@ -29,7 +29,7 @@ COMPONENTI = """(radice) => { const r = document.querySelector(radice); if (!r) 
     testi: [...d.querySelectorAll(':scope > .bottoni > button')].map(b => b.textContent.trim()),
     firma: [...d.children].map(c => c.tagName + '.' + c.className).join(' '),
     esito: !!d.querySelector('[aria-live]') }));
-  const fuori = [...r.querySelectorAll('input[type=text], button')].filter(e => !e.closest('details.chiave-ai'))
+  const fuori = [...r.querySelectorAll('input[type=text], input[type=password], button')].filter(e => !e.closest('details.chiave-ai'))
     .filter(e => /^chiave /i.test(e.getAttribute('aria-label') || '') || /^(Prova|Salva|Incolla chiave)$/.test(e.textContent.trim())).length;
   const visibili = [...r.querySelectorAll('button')].filter(vis).length;
   return { comp, fuori, visibili }; }"""

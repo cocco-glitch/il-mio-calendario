@@ -1,0 +1,15 @@
+// 00-cornice.ts — R6 (U-040): difesa dal clickjacking. Primo file di app.js, gira prima di tutto il resto.
+// GitHub Pages non permette intestazioni HTTP e `frame-ancestors` dentro un <meta> CSP è ignorato dal browser:
+// la sola difesa possibile è qui. Se la pagina è dentro una cornice (iframe) di un altro sito, l'app non parte
+// (nessun pulsante da far toccare «al buio») e resta solo un link che la apre in una finestra sua.
+// L'eccezione finale ferma l'intero app.js (un solo script): niente avvio, niente service worker, niente dati letti.
+if (window.top !== window.self) {
+  const b = document.body || document.documentElement;
+  b.textContent = '';
+  const a = document.createElement('a');
+  a.href = location.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  a.textContent = 'Apri Il mio calendario';
+  a.style.cssText = 'display:block;margin:24px;font:16px system-ui,sans-serif';
+  b.appendChild(a);
+  throw new Error('Il mio calendario non si apre dentro la pagina di un altro sito.');
+}

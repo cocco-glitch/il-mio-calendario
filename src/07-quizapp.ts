@@ -357,7 +357,7 @@ const QuizApp = (() => {
       return passi(tieni.map(x => x.etichetta ? x.etichetta.charAt(0) + x.etichetta.slice(1).toLowerCase() + ': ' + x.testo : x.testo));
     };
     const spiegFonti = (d: DomB) => '<div class="qz-box"><span class="qz-etich">Spiegazione dalle fonti</span>'
-      + (d.cit || []).map(c => '<blockquote>«' + esc(c.t) + '»<span class="qz-chi">' + esc(c.f) + (c.l ? ' · <a href="' + esc(c.l) + '" target="_blank" rel="noopener">apri la pagina</a>' : '') + '</span></blockquote>').join('')
+      + (d.cit || []).map(c => '<blockquote>«' + esc(c.t) + '»<span class="qz-chi">' + esc(c.f) + (urlSicuro(c.l) ? ' · <a href="' + esc(urlSicuro(c.l)) + '" target="_blank" rel="noopener noreferrer">apri la pagina</a>' : '') + '</span></blockquote>').join('')
       + (d.cl ? '<div class="qz-mia"><b>Spiegazione di Claude</b> ' + esc(d.cl) + '</div>' : '') + (!d.cit && !d.cl ? '<p>' + fmt(Array.isArray(d.e) ? d.e.join(' ') : d.e) + '</p>' : '') + '</div>';
     function correzione(x: Voce): string {
       const d = x.d, ew = ewDi(d), mc = d.t === 'mcq';

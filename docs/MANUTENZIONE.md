@@ -6,6 +6,12 @@
 - Sito: https://cocco-glitch.github.io/il-mio-calendario/
 - Dati: IndexedDB sul dispositivo + `dati.json` nella cartella Drive `Calendario personale/dati/` (fonte di verità).
 
+## Origine condivisa (R6, U-125)
+Il sito sta su `https://cocco-glitch.github.io`, un'origine **condivisa con ogni altro repository Pages dello stesso account** (`cocco-glitch.github.io/<altro>/`). Il browser separa i dati per origine, non per cartella: una pagina di un altro repository dell'account legge e scrive gli stessi `localStorage` (chiavi AI `imc-ai-keys`, `imc-groq-chiave`, `imc-gemini-chiave`; email e cartelle Drive `imc-*`), IndexedDB e Cache Storage dell'app, e può chiamare Google con lo stesso `client_id` pubblico.
+- **Regola:** sotto `cocco-glitch` non si pubblica su Pages nient'altro che questa app. Niente demo, fork o pagine con HTML o script di terzi.
+- **Mitigazioni già attive:** l'app non si apre dentro la cornice di un altro sito (`src/00-cornice.ts`). Il token Google resta in memoria, dentro `Drive`: non sta nello storage e nessuna funzione pubblica lo restituisce (U-042). Le chiavi AI sono in campi password, ma sono comunque leggibili da una pagina della stessa origine.
+- **Soluzione vera:** un dominio proprio (Pages con dominio personalizzato) o un account GitHub usato solo per l'app. Il dominio va aggiunto alle origini JavaScript autorizzate del client OAuth. Sul dominio nuovo i dati locali ripartono da zero: si recuperano dal Drive con la sync.
+
 ## Regole dell'utente (non negoziabili)
 1. Niente caricato sul suo Drive e niente cestinato senza il suo **ok esplicito** (vale per chi sviluppa; l'app stessa scrive solo nella sua cartella).
 2. L'app **non elimina mai** file dal Drive: al massimo li sposta in `Calendario personale/_cestino app/`.

@@ -144,7 +144,10 @@ function cella(t: Tabella, r: Riga, col: Colonna): HTMLElement {
     case 'link': {
       const box = h('span.cella-link');
       const lista: any[] = Array.isArray(v) ? v : v ? [v] : [], url = lista.length > 0;   // regola utente 27/11: una cella può collegare più file
-      for (const x of lista) { const u = typeof x === 'object' ? x.url : x; if (u) box.appendChild(h('a', { href: u, target: '_blank', rel: 'noopener' }, (typeof x === 'object' && x.nome) || 'Apri')); }
+      for (const x of lista) {   // R6 (U-127): dati importati o sincronizzati, solo link http(s); un indirizzo diverso resta come testo
+        const u = urlSicuro(typeof x === 'object' && x ? x.url : x), nome = (typeof x === 'object' && x && x.nome) || 'Apri';
+        if (u) box.appendChild(h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, nome)); else if (typeof x === 'object' && x && x.nome) box.appendChild(h('span', null, nome));
+      }
       box.appendChild(h('button.btn-testo', { onclick: async () => {
         const s = await chiedi(col.nome, [{ testo: 'Scegli file dal Drive', valore: 'drive' }, { testo: 'Incolla un link web', valore: 'web' }].concat(url ? [{ testo: 'Togli il link', valore: 'via' }] : []));
         if (s === 'via') { salva(''); Stato.notifica(); }
@@ -199,7 +202,7 @@ function vistaTabella(t: Tabella): HTMLElement {
         else if (s === 'sheetimp' && t.sheet) { if (serveGoogle()) return; try { const n = importaRighe(t, csvRighe(await Drive.esportaCsv(t.sheet.id))); Stato.salva(t); avviso('Importate ' + n + ' righe.'); } catch (e) { Drive.avvisa(e, undefined, 'Righe non importate. '); } }
         else if (s === 'del') { const ok = await chiedi('Eliminare la tabella?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], t.nome); if (ok) { Stato.elimina(t.id); UI.tabella = null; } }
       } }, '⋯'), fileCsv),
-    t.sheet ? h('a.collegamento', { href: t.sheet.url, target: '_blank', rel: 'noopener' }, '📊 Apri il Google Sheet: ' + t.sheet.nome) : null,
+    t.sheet && urlSicuro(t.sheet.url) ? h('a.collegamento', { href: urlSicuro(t.sheet.url), target: '_blank', rel: 'noopener noreferrer' }, '📊 Apri il Google Sheet: ' + t.sheet.nome) : null,
     h('input.rapido', { type: 'search', placeholder: 'Filtra righe…', value: UI.tabQ, oninput: (e: Event) => { UI.tabQ = (e.target as HTMLInputElement).value; clearTimeout((window as any).__tq); (window as any).__tq = setTimeout(() => { disegna(); const i = document.querySelector('.rapido') as HTMLInputElement; if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); } }),
     h('div.tab-scroll', null, h('table.tab', null,
       h('thead', null, h('tr', null, t.colonne.map(c => h('th', null, h('button', { onclick: () => ordina(c), title: 'Ordina' }, c.nome + freccia(c)), h('button.th-mod', { 'aria-label': 'Modifica colonna ' + c.nome, onclick: () => editorColonna(t, c) }, '⚙'))),

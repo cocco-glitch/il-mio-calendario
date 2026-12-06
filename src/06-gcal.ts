@@ -24,9 +24,8 @@ const GCal = (() => {
   const attivo = () => !!imp().gcal;
 
   async function chiama(percorso: string, opz: RequestInit = {}): Promise<any> {
-    const t = await Drive.tokenValido(false);
-    if (!t) throw new Error('NOLOGIN');
-    const r = await fetch('https://www.googleapis.com/calendar/v3/' + percorso, { ...opz, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', ...(opz.headers || {}) } });
+    // R6 (U-042): firmata dentro Drive (solo verso www.googleapis.com); NOLOGIN se manca l'accesso, come prima
+    const r = await Drive.firma('https://www.googleapis.com/calendar/v3/' + percorso, { ...opz, headers: { 'Content-Type': 'application/json', ...(opz.headers || {}) as Record<string, string> } });
     if (r.status === 204) return null;
     if (!r.ok) { const e: any = new Error('Calendar ' + r.status + ': ' + (await r.text()).slice(0, 200)); e.status = r.status; throw e; }
     return r.json();

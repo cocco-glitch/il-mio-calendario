@@ -126,7 +126,7 @@ with sync_playwright() as p:
       return { o, ch, k: Object.keys(k), dopo: IA.chiave('mistral'), t, st }; }""")
     ok(r['o'] == {'xkiroTelegramVerified': True}, 'opzione OpenRouter vecchia ignorata %s' % r['o'])
     ok(r['ch'] == ['groq'] and r['k'] == ['groq'] and not r['dopo'], 'chiavi Mistral/OpenRouter ignorate e tolte da imc-ai-keys %s %s' % (r['ch'], r['k']))
-    ok('xkiro' in r['t'] and 'Telegram' in r['t'] and 'Mistral' not in r['t'] and 'OpenRouter' not in r['t'] and 'Strict Privacy' not in r['t'], 'impostazioni: spunta Telegram, niente Mistral/OpenRouter')
+    ok('xkiro' in r['t'] and 'Telegram' in r['t'] and 'Mistral' not in r['t'] and 'OpenRouter' not in r['t'] and 'Strict Privacy' in r['t'] and '(Gemini)' in r['t'], 'impostazioni: spunta Telegram, niente Mistral/OpenRouter; R6 (U-041): Strict Privacy compare, con Gemini marcato')
     ok('mistral' not in r['st'] and 'openrouter' not in r['st'], 'stato fornitori senza Mistral/OpenRouter %s' % r['st'])
 
     # --- Requesty: 404 / modello scaduto → subito il seguente, senza riprovare ---

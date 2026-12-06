@@ -175,7 +175,7 @@ main { grid-area: main; overflow-y: auto; -webkit-overflow-scrolling: touch; min
 .btn.pericolo { background: transparent; color: var(--rosso); border: 1px solid color-mix(in srgb, var(--rosso) 45%, transparent); }
 .bottoni { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; } .bottoni .btn { flex: 1; }
 
-input[type=text], input[type=search], input[type=number], input[type=date], input[type=time], select, textarea {
+input[type=text], input[type=password], input[type=search], input[type=number], input[type=date], input[type=time], select, textarea {
   background: var(--sup2); border: 1px solid transparent; border-radius: var(--r-m); padding: 9px 11px; min-height: 42px; max-width: 100%;
 }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accento); }

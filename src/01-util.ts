@@ -121,7 +121,15 @@ function md(src: string): string {
   return out.join('');
 }
 
-/** v0.37: SVG «puliti» prima di metterli nella pagina: niente script, eventi on*, link javascript:, oggetti incorporati. */
+/** R6 (U-127): solo indirizzi http(s) nei link e nelle immagini che vengono da contenuti importati (quiz, tabelle, carte, allegati).
+ *  Tutto il resto (javascript:, data:, vbscript:, caratteri di controllo davanti) diventa ''. */
+function urlSicuro(u: unknown): string {
+  const s = String(u == null ? '' : u).trim();
+  return /^https?:\/\/[^\s]/i.test(s) && !/[\u0000-\u001f]/.test(s) ? s : '';
+}
+
+/** v0.37: SVG «puliti» prima di metterli nella pagina: niente script, eventi on*, link javascript:, oggetti incorporati.
+ *  R6 (U-126): niente <style> (fogli con @import o url() verso l'esterno, regole che restano nella pagina) e niente url() esterni negli attributi. */
 const SVG_PULITI = new Map<string, string>();
 function svgSicuro(svg: string): string {
   if (!svg) return '';
@@ -131,10 +139,11 @@ function svgSicuro(svg: string): string {
     // parser HTML (tollerante come innerHTML): lo stesso albero che il browser costruirebbe
     const doc = new DOMParser().parseFromString('<body>' + svg, 'text/html'), r = doc.body.firstElementChild as Element | null;
     if (r && r.nodeName.toLowerCase() === 'svg' && doc.body.children.length === 1) {
-      r.querySelectorAll('script,foreignObject,iframe,object,embed,use[href^="http"],animate,set').forEach(n => n.remove());
+      r.querySelectorAll('script,style,foreignObject,iframe,object,embed,use[href^="http"],animate,set').forEach(n => n.remove());
       for (const el of [r, ...Array.from(r.querySelectorAll('*'))]) for (const a of Array.from(el.attributes)) {
         const n = a.name.toLowerCase(), v = a.value.trim().toLowerCase();
-        if (n.startsWith('on') || ((n === 'href' || n === 'xlink:href' || n === 'src') && !(v.startsWith('#') || v.startsWith('data:image/')))) el.removeAttribute(a.name);
+        if (n.startsWith('on') || ((n === 'href' || n === 'xlink:href' || n === 'src') && !(v.startsWith('#') || v.startsWith('data:image/')))
+          || /url\s*\((?!\s*['"]?\s*#)/.test(v) || v.includes('@import')) el.removeAttribute(a.name);
       }
       out = r.outerHTML;
     }

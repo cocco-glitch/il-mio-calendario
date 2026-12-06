@@ -1,12 +1,8 @@
 # Test v0.27: Quiz Studio Q5 — domande AI (Groq simulato): controlli, esame alla cieca, coda, approvazione.
 import json, os, re, subprocess, sys, tempfile, time
 from playwright.sync_api import sync_playwright
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8771', '-d', 'dist', '--protocol', 'HTTP/1.1'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-import socket   # aspetta che il server sia in ascolto (time.sleep(1) a volte non basta su Windows)
-for _ in range(100):
-    with socket.socket() as _s:
-        if _s.connect_ex(('127.0.0.1', 8771)) == 0: break
-    time.sleep(.1)
+from comune import servi, chiudi_rete   # U-121 (R15): porta scelta dal sistema (prima 8771 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
+srv, BASE = servi()
 errori = []
 GIUSTE = ['Aumenta di dieci volte', 'Il legame ionico', 'Diminuisce la pressione', 'Resta costante']
 def dom(i, q, o, d=None):
@@ -36,10 +32,10 @@ def rispondi(route):
     route.fulfill(status=200, content_type='application/json', body=json.dumps({"choices": [{"message": {"content": json.dumps(c)}}]}))
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844})
+        b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844}); chiudi_rete(pg.context)
         pg.on('pageerror', lambda e: errori.append(str(e)))
         pg.route('https://api.groq.com/**', rispondi)
-        pg.goto('http://localhost:8771/index.html'); pg.wait_for_function("Studio.pkStep().length >= 3", timeout=20000)
+        pg.goto(BASE + 'index.html'); pg.wait_for_function("Studio.pkStep().length >= 3", timeout=20000)
         pg.evaluate("localStorage.setItem('imc-groq-chiave','gsk_finta')")
         # controlli automatici
         assert pg.evaluate("AIGen.controlla({q:'Domanda abbastanza lunga?',o:['a','b','c','d','e'],ew:['1','2','3','4'],e:['x','y']}, [])") is None
@@ -74,4 +70,4 @@ try:
         print('TUTTO OK domande AI: controlli, esame alla cieca, coda, approvazione')
         b.close()
 finally:
-    srv.terminate()
+    srv.shutdown()

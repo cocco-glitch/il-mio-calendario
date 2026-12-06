@@ -1,19 +1,15 @@
 # Test v0.23: editor delle domande (Quiz Studio Q2).
 import json, subprocess, sys, time
 from playwright.sync_api import sync_playwright
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8767', '-d', 'dist', '--protocol', 'HTTP/1.1'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-import socket   # aspetta che il server sia in ascolto (time.sleep(1) a volte non basta su Windows)
-for _ in range(100):
-    with socket.socket() as _s:
-        if _s.connect_ex(('127.0.0.1', 8767)) == 0: break
-    time.sleep(.1)
+from comune import servi, chiudi_rete   # U-121 (R15): porta scelta dal sistema (prima 8767 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
+srv, BASE = servi()
 errori = []
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844})
+        b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844}); chiudi_rete(pg.context)
         pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")   # Blocco 3: correzione immediata nel percorso Allenamento; certezza scelta prima della risposta.
         pg.on('pageerror', lambda e: errori.append(str(e)))
-        pg.goto('http://localhost:8767/index.html'); pg.wait_for_timeout(1500)
+        pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1500)
         apri = "() => { const t = trovaScheda('C-3.1.1-1'); QuizApp.apri(t.pk, t.m, t.micro, t.s); }"
         pg.evaluate(apri); pg.wait_for_selector('.qz-domanda')
         orig = pg.inner_text('.qz-domanda')
@@ -70,4 +66,4 @@ try:
         print('TUTTO OK editor: modifica, validazione, ripristino, nascondi, nuova domanda')
         b.close()
 finally:
-    srv.terminate()
+    srv.shutdown()

@@ -39,8 +39,15 @@ for g in ('https://accounts.google.com', 'https://apis.google.com'):
 ok(all('cdnjs' not in x for d in ('script-src', 'connect-src', 'worker-src') for x in csp.get(d, [])), 'pdf.js locale: cdnjs fuori da script-src, connect-src e worker-src')
 ok(all(os.path.isfile(os.path.join(QUI, '..', 'public', 'lib', 'pdfjs-3.11.174', f)) for f in ('pdf.min.js', 'pdf.worker.min.js', 'LICENSE')), 'pdf.js 3.11.174 e licenza in public/lib')
 # 03/12 (B3): OCR dei PDF scansionati (tesseract.js da jsdelivr: script, worker, wasm e lingue); niente 'unsafe-eval'
-for d in ('script-src', 'connect-src', 'worker-src'):
-    ok('https://cdn.jsdelivr.net' in csp.get(d, []), 'OCR: cdn.jsdelivr.net in ' + d)
+# R6 (U-040/U-043): jsDelivr non più per intero ma solo nei percorsi dell'OCR; il worker parte da blob: dopo il controllo SHA-384
+OCR = {'script-src': ['https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', 'https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/'],
+       'connect-src': ['https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js', 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/'],
+       'worker-src': ['blob:']}
+for d, attesi in OCR.items():
+    ok(all(x in csp.get(d, []) for x in attesi), 'OCR: ' + ', '.join(attesi) + ' in ' + d)
+    ok('https://cdn.jsdelivr.net' not in csp.get(d, []), 'OCR: jsDelivr non ammesso per intero in ' + d)
+ocr = open(os.path.join(QUI, '..', 'src', 'su-richiesta', '07-ocrpdf.ts'), encoding='utf-8').read()
+ok(all(u in ocr for u in ('tesseract.js@5.1.1/dist/tesseract.min.js', 'tesseract.js@5.1.1/dist/worker.min.js', 'tesseract.js-core@v5.1.1')), 'OCR: gli indirizzi del codice sono quelli ammessi dalla CSP')
 ok("'wasm-unsafe-eval'" in csp.get('script-src', []), "OCR: 'wasm-unsafe-eval' (solo WebAssembly) in script-src")
 
 # --- dinamico: l'app gira con la CSP attiva ---

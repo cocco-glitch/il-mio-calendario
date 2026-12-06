@@ -42,6 +42,10 @@ with sync_playwright() as p:
     pg.locator('.card', has_text='Notifiche sul telefono').locator('.widget-riga', has_text='Notifiche sul telefono').locator('input').check(force=True)
     pg.wait_for_timeout(200)
     topic = pg.evaluate("imp().ntfyTopic")
+    # R6 (U-128): di base i titoli non vanno su ntfy.sh; questo test prova i testi completi, quindi accende «Mostra titoli e luoghi» dall'interfaccia
+    pg.locator('.card', has_text='Notifiche sul telefono').locator('.widget-riga', has_text='Mostra titoli e luoghi').locator('label.interruttore').click()
+    pg.wait_for_timeout(200)
+    ok(pg.evaluate("imp().ntfyTitoli === true"), 'R6: «Mostra titoli e luoghi» acceso dall\'interfaccia')
     ok(bool(topic) and topic.startswith('imc-') and len(topic) == 28, 'topic segreto generato: ' + str(topic))
     ok(topic in pg.inner_text('body'), 'topic mostrato con le istruzioni')
     avanza(pg)

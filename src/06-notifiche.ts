@@ -44,7 +44,9 @@ const Notifiche = (() => {
     return fine.getTime();
   }
 
-  function privata(catId?: string): boolean { return !!catId && (imp().ntfyPrivate || []).includes(catId); }
+  /** R6 (U-128): i testi passano in chiaro dal server pubblico ntfy.sh. Di base nessun titolo né luogo di eventi e task
+   *  («Promemoria», «Hai un impegno …»); con «Mostra titoli e luoghi» acceso restano generiche solo le categorie private. */
+  function privata(catId?: string): boolean { const i = imp(); return !i.ntfyTitoli || (!!catId && (i.ntfyPrivate || []).includes(catId)); }
   function vociStudio(g: Date) { return typeof Studio === 'undefined' ? [] : Studio.vociDelGiorno(g); }
   function testoVoci(g: Date): string {
     return vociStudio(g).map(x => x.v.speciale ? x.v.t : Studio.etichetta(x.v.k)).join(' + ');

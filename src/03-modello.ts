@@ -90,7 +90,8 @@ interface Impostazioni extends Rec {
   ntfySera?: string;                     // 'HH:mm' ripasso serale (predef. 21:30)
   ntfySilenzioDa?: string;               // orari silenziosi (predef. 23:00–07:30)
   ntfySilenzioA?: string;
-  ntfyPrivate?: string[];                // id delle categorie con testo generico
+  ntfyPrivate?: string[];                // id delle categorie con testo generico (valgono quando ntfyTitoli è acceso)
+  ntfyTitoli?: boolean;                  // R6 (U-128): titoli e luoghi in chiaro su ntfy; di base no (solo «Promemoria»)
   // v0.7 — Ripassi (F2)
   ripassoMinuti?: number;                // tetto giornaliero dei ripassi (predef. 30)
   ritenzione?: number;                   // ritenzione desiderata FSRS (predef. 0.90)

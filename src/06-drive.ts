@@ -126,16 +126,29 @@ const Drive = (() => {
     return '';
   }
 
-  /** Chiamata REST a Drive. Rilancia l'errore con testo leggibile. */
-  async function api(percorso: string, opz: RequestInit & { query?: Record<string, string> } = {}, base = 'https://www.googleapis.com/drive/v3/'): Promise<any> {
+  /** R6 (U-042): l'unica strada per una richiesta con il token di Google. Il token non esce mai da questo modulo
+   *  (prima `Drive.tokenValido` lo restituiva a chiunque nella pagina) e va solo a www.googleapis.com: si controlla
+   *  l'origine dell'URL già interpretato, non il testo (es. «www.googleapis.com.altro.it» è un altro sito). */
+  const GOOGLE_API = 'https://www.googleapis.com';
+  async function firma(indirizzo: string | URL, opz: RequestInit = {}): Promise<Response> {
+    const u = new URL(String(indirizzo));
+    if (u.origin !== GOOGLE_API) throw new Error('Richiesta con l\'accesso Google verso un altro sito rifiutata (' + u.origin + ').');
     const t = await tokenValido(false);
     if (!t) throw new Error('NOLOGIN');
+    const r = await fetch(u.toString(), { ...opz, headers: { ...(opz.headers || {}) as Record<string, string>, Authorization: 'Bearer ' + t } });
+    if (r.status === 401) token = '';
+    return r;
+  }
+
+  /** Chiamata REST a Drive. Rilancia l'errore con testo leggibile. `base` resta su www.googleapis.com (lo controlla firma). */
+  async function api(percorso: string, opz: RequestInit & { query?: Record<string, string> } = {}, base = 'https://www.googleapis.com/drive/v3/'): Promise<any> {
+    const { query, ...init } = opz;
     const url = new URL(base + percorso);
-    if (opz.query) for (const k in opz.query) url.searchParams.set(k, opz.query[k]);
-    const r = await fetch(url.toString(), { ...opz, headers: { Authorization: 'Bearer ' + t, ...(opz.headers || {}) } });
-    if (r.status === 401) { token = ''; throw new Error('NOLOGIN'); }
+    if (query) for (const k in query) url.searchParams.set(k, query[k]);
+    const r = await firma(url, init);
+    if (r.status === 401) throw new Error('NOLOGIN');
     if (!r.ok) { const txt = await r.text(); throw new Error('Drive ' + r.status + ': ' + txt.slice(0, 200)); }
-    if ((opz.query && opz.query.alt === 'media') || percorso.endsWith('/export')) return r; // download: restituisco la Response grezza
+    if ((query && query.alt === 'media') || percorso.endsWith('/export')) return r; // download: restituisco la Response grezza
     const ct = r.headers.get('content-type') || '';
     return ct.includes('json') ? r.json() : r;
   }
@@ -399,11 +412,11 @@ const Drive = (() => {
   return {
     stato, ascolta(f: () => void) { ascoltatori.push(f); },
     sincronizza, programma, login, logout, precarica, ampliaPermessi,
-    caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, tokenValido,
+    caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
     elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
     get collegato() { return !!stato.email; },
     /** v0.26: proprietario dell'app, o nessun account ancora collegato (anteprima, primo avvio). */
-    eProprietario(): boolean { return stato.email ? hashEmail(stato.email) === HASH_PROPRIETARIO : (['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:'); },  // v0.26.2: senza account solo in prova locale
+    eProprietario(): boolean { return stato.email ? hashEmail(stato.email) === HASH_PROPRIETARIO : (['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:') && !/[?&]ruolo=ospite(&|$)/.test(location.search); },  // v0.26.2: senza account solo in prova locale; K-12 (R15): ?ruolo=ospite fa girare la prova locale come un utente qualunque
     /** true se c'è un token valido adesso (senza aprire finestre). */
     get pronto() { return !!token && Date.now() < scadenzaToken; },
   };
@@ -411,7 +424,7 @@ const Drive = (() => {
 
 /** Apre un allegato: link Drive in una nuova scheda (il viewer in-app arriva con la Fase 3). */
 function apriAllegato(a: Allegato): void {
-  const url = a.url || (a.driveId ? 'https://drive.google.com/file/d/' + a.driveId + '/view' : '');
+  const url = urlSicuro(a.url) || (a.driveId ? 'https://drive.google.com/file/d/' + encodeURIComponent(a.driveId) + '/view' : '');   // R6 (U-127): niente javascript: dai dati sincronizzati
   if (url) window.open(url, '_blank', 'noopener');
 }
 

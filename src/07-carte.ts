@@ -248,8 +248,9 @@ function htmlCarta(s: string, cloze: 'nascondi' | 'mostra' | 'no' = 'no'): strin
   return x.replace(/\u0001(\d+)\u0002/g, (_t, n) => {
     if (!imgs[+n]) return '';
     const [src, alt] = imgs[+n];
-    const sorg = src.startsWith('drive:') ? (immaginiDrive.get(src.slice(6)) || '') : /^https:\/\//.test(src) ? src : '';
-    return '<img class="carta-img" alt="' + esc(alt) + '"' + (src.startsWith('drive:') ? ' data-drive="' + esc(src.slice(6)) + '"' : '') + (sorg ? ' src="' + esc(sorg) + '"' : '') + '>';
+    const sorg = src.startsWith('drive:') ? (immaginiDrive.get(src.slice(6)) || '') : /^https:\/\//.test(src) ? urlSicuro(src) : '';
+    // R6 (U-127): un'immagine esterna non dice al suo server da quale pagina arriva la richiesta (niente Referer)
+    return '<img class="carta-img" alt="' + esc(alt) + '"' + (src.startsWith('drive:') ? ' data-drive="' + esc(src.slice(6)) + '"' : '') + (sorg ? ' src="' + esc(sorg) + '"' : '') + (sorg && !src.startsWith('drive:') ? ' referrerpolicy="no-referrer" loading="lazy"' : '') + '>';
   });
 }
 /** Carica le immagini Drive mancanti dentro un elemento. */

@@ -20,8 +20,8 @@ def ok(c, m):
     if not c: err.append(m)
 
 # tetti a cricchetto (misurati il 06/12/2026 sulla v0.80.0): somma sulle schermate e sui due temi
-TETTO_CONTRASTO = int(os.environ.get('A11Y_TETTO_CONTRASTO', '-1'))
-TETTO_BERSAGLI = int(os.environ.get('A11Y_TETTO_BERSAGLI', '-1'))
+TETTO_CONTRASTO = 92   # cricchetto U-024 misurato il 06/12 (v0.80.0, 2 giri uguali): si abbassa quando si correggono i colori, non si alza
+TETTO_BERSAGLI = 0     # WCAG 2.5.8: nessun bersaglio < 24 px senza spazio intorno
 TAG = """(() => { const o = EventTarget.prototype.addEventListener; EventTarget.prototype.addEventListener = function (t, f, op) {
   if (this instanceof Element && /^(click|pointerdown|pointerup|touchstart|touchend|mousedown|mouseup)$/.test(t)) (this.__clic = this.__clic || new Set()).add(t);
   return o.call(this, t, f, op); }; })();"""
@@ -43,7 +43,7 @@ with sync_playwright() as p:
     br = p.chromium.launch()
     ctx = br.new_context(viewport={'width': 360, 'height': 740}, bypass_csp=True); ctx.add_init_script(TAG)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("Studio.pkPiani().length > 0"); pg.wait_for_timeout(500)
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("Studio.pkPiani().length > 0")
     pg.evaluate("""() => { const g = ymd(oggi());
       Stato.salva({ id: 'a11y-e1', type: 'evento', updatedAt: 0, titolo: 'Lezione di psicologia', inizio: g + 'T10:00', fine: g + 'T12:00', tuttoIlGiorno: false, luogo: 'Aula 3' }, true);
       Stato.salva({ id: 'a11y-t1', type: 'task', updatedAt: 0, titolo: 'Comprare il libro', fatto: false, scadenza: g }, true);
@@ -52,7 +52,8 @@ with sync_playwright() as p:
     for tema in ('chiaro', 'scuro'):
         pg.evaluate("t => { const i = imp(); i.tema = t; applicaTema(); }", tema)
         for nome, js, radice in SCHERMATE:
-            pg.evaluate(PULISCI); pg.evaluate(js); pg.wait_for_timeout(700)
+            pg.evaluate(PULISCI); pg.evaluate(js)
+            pg.wait_for_function("document.querySelector('main') && document.querySelector('main').innerText.trim().length > 20 && document.getAnimations().every(a => a.playState !== 'running')", timeout=10000)
             if radice: pg.wait_for_selector(radice, timeout=8000)
             r = pg.evaluate(AUDIT, radice)
             if r.get('errore'): ok(False, '%s/%s: %s' % (tema, nome, r['errore'])); continue

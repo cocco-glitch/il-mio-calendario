@@ -229,7 +229,8 @@ const IA = (() => {
   /** Limiti gratuiti noti. `perModello`: la quota è di ogni modello (Gemini, Groq), altrimenti dell'intero account.
    *  Il router si ferma a `SOGLIA` (85%) e passa al fornitore seguente; il resto si usa solo se non c'è alternativa. */
   const PROVIDER_FREE_QUOTAS: Record<Prov, QuotaProv> = {
-    gemini: { perModello: true, base: { rpm: 5, rpd: 20, tpm: 250000 }, modelli: [
+    // R6 (U-041, decisione D6): sul piano gratuito Google usa prompt e risposte per migliorare i suoi prodotti → Strict Privacy lo esclude
+    gemini: { perModello: true, trainsOnFreeTier: true, base: { rpm: 5, rpd: 20, tpm: 250000 }, modelli: [
       { re: /flash-lite/, q: { rpm: 12, rpd: 500, tpm: 250000 } }, { re: /flash/, q: { rpm: 5, rpd: 20, tpm: 250000 } }] },
     xkiro: { base: { rpm: 20, tpd: 500000 }, potenziata: { opz: 'xkiroTelegramVerified', q: { rpm: 20, tpd: 1000000 } } },
     cohere: { base: { rpm: 20, rpd: 33 } },
@@ -660,7 +661,8 @@ const IA = (() => {
    *  La copia su Drive resta solo per Groq, come prima (Spiega.salvaSuDrive salva tutte le chiavi). `dopo`: dopo Salva e Prova. */
   function campoChiave(p: Prov, aperto = false, dopo?: () => void): HTMLElement {
     const n = NOMI[p], [seg, aiuto, inizio] = CAMPO[p], c = 'chiave ' + n;
-    const inp = h('input', { type: 'text', placeholder: seg || 'Incolla', value: chiave(p), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, 'aria-label': 'Chiave ' + n, style: { fontFamily: 'monospace' } }) as HTMLInputElement;
+    // R6 (U-044): campo password, la chiave non resta in chiaro sullo schermo (condivisione schermo, foto, sguardi); «Prova» dice se è giusta
+    const inp = h('input', { type: 'password', placeholder: seg || 'Incolla', value: chiave(p), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, 'aria-label': 'Chiave ' + n, style: { fontFamily: 'monospace' } }) as HTMLInputElement;
     const st = h('small.tenue', null), esito = h('div.tenue.piccolo', { 'aria-live': 'polite' });
     const segna = (fine?: boolean) => { st.textContent = ' · ' + (chiave(p) ? 'chiave salvata' : 'nessuna chiave'); if (fine && dopo) dopo(); };
     const salva = () => { const v = inp.value.replace(/\s+/g, ''), giusta = formatoOk(p, v); inp.value = v; impostaChiave(p, v); segna(true);
@@ -744,8 +746,8 @@ const IA = (() => {
     aggiorna();
     return h('div.gruppo', null,
       h('details', null, h('summary', null, 'Altri fornitori AI (facoltativi)'),
-        h('div.tenue.piccolo', null, 'Per i quiz si usano a turno con Groq e Gemini (più quota gratuita); se uno sbaglia, la richiesta passa da sola a un altro. Chiavi salvate solo su questo dispositivo. «Prova» controlla subito la chiave incollata.'), ...righe,
-        PROVS.some(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier) ? spunta('strictPrivacy', 'Strict Privacy: non usare fornitori che addestrano i modelli sui dati del piano gratuito') : null,
+        h('div.tenue.piccolo', null, 'Per i quiz si usano a turno con Groq e Gemini (più quota gratuita); se uno sbaglia, la richiesta passa da sola a un altro. Chiavi salvate su questo dispositivo (e nella copia sul tuo Drive, se l\'hai accettata). «Prova» controlla subito la chiave incollata.'), ...righe,
+        PROVS.some(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier) ? spunta('strictPrivacy', 'Strict Privacy: non usare fornitori che addestrano i modelli sui dati del piano gratuito (' + PROVS.filter(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier).map(p => NOMI[p]).join(', ') + ')') : null,
         spunta('xkiroTelegramVerified', 'Account xkiro verificato con Telegram (1.000.000 token al giorno invece di 500.000)')),
       h('div.piccolo', null, 'Stato dei fornitori'), elenco,
       h('div.bottoni', null, h('button.btn.neutro', { onclick: aggiorna }, 'Aggiorna stato')));

@@ -329,7 +329,7 @@ async function apriQuiz(pk: PkStep, m: string, micro: string, s: SchedaS, cb?: (
   }
   if (s.file && !(s.file.mime || '').includes('html') && !/\.html?$/i.test(s.file.nome)) {
     if (s.file.id && /pdf/i.test(s.file.mime || s.file.nome)) { if (serveGoogle()) return; apriPdf(s.file.id, 1, s.file.nome); return; }
-    if (s.file.url) { window.open(s.file.url, '_blank', 'noopener'); return; }
+    if (s.file.url) { const u = urlSicuro(s.file.url); if (u) window.open(u, '_blank', 'noopener'); else avviso('Indirizzo del file non valido.'); return; }   // U-127 (R6): solo http(s)
   }
   if (s.file && s.file.id) s = { ...s, quizFileId: s.file.id };
   if (!s.quizFileId && !s.file && pk.proprio) { avviso('Questa scheda non ha un file collegato.'); return; }
@@ -388,9 +388,9 @@ const PdfCache = (() => {
     const vecchia = c && await c.match(url(k));
     if (vecchia) { u[k] = adesso(u); segna(u); return new Uint8Array(await vecchia.arrayBuffer()); }
     if (soloLocale || id.startsWith('locale-')) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
-    const token = await Drive.tokenValido(false);
-    if (!token) throw new Error('Accedi a Google per scaricare il PDF.');
-    const r = await fetch('https://www.googleapis.com/drive/v3/files/' + id + '?alt=media', { headers: { Authorization: 'Bearer ' + token } });
+    let r: Response;   // R6 (U-042): richiesta firmata dentro Drive, il token non passa di qui
+    try { r = await Drive.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media'); }
+    catch (e) { if (String((e as Error)?.message) === 'NOLOGIN') throw new Error('Accedi a Google per scaricare il PDF.'); throw e; }
     if (!r.ok || !r.body) throw new Error('Download non riuscito (' + r.status + ').');
     const tot = parseInt(r.headers.get('content-length') || '0', 10), pezzi: Uint8Array[] = [], lettore = r.body.getReader();
     let fatti = 0;
