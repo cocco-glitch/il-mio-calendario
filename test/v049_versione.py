@@ -113,5 +113,11 @@ with sync_playwright() as p:
     pg.evaluate(sincr)
     ok(pg.locator('#avvisi .avviso', has_text="Aggiorna l'app").count() == 1 and conta()['su'] == 0, 'banner non ripetuto, ancora nessun upload')
     ok(pg.evaluate("Stato.esporta().length") > 0 and not any(l.startswith('DELETE') for l in pg.evaluate("window.__drive.log")), 'nessuna DELETE verso Drive')
+    # R16 allineamento (06/12): il banner ha un pulsante vero «Aggiorna» (prima: solo «Tocca per ricaricare» sul testo) che ricarica l'app
+    agg = pg.locator('#avvisi .avviso', has_text="Aggiorna l'app").get_by_role('button', name='Aggiorna', exact=True)
+    ok(agg.count() == 1 and 'Tocca per' not in pg.locator('#avvisi .avviso', has_text="Aggiorna l'app").inner_text(), 'banner con il pulsante «Aggiorna»')
+    if agg.count():
+        with pg.expect_navigation(timeout=5000): agg.click()
+        ok(pg.locator('#avvisi .avviso', has_text="Aggiorna l'app").count() == 0, '«Aggiorna» ricarica l\'app')
     b.close()
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)), *err, sep='\n'); sys.exit(1 if err else 0)

@@ -121,11 +121,15 @@ function zonaAvvisi(): HTMLElement {
 }
 function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: { testo: string; fn: () => void }[]): void {
   const zona = zonaAvvisi();
-  // U-067: «· tocca per annullare/riprovare» diventa un vero pulsante (Tab, lettore di schermo); il tocco sull'avviso resta
-  const m = alTocco && !azioni && / · tocca per (annullare|riprovare)$/.exec(testo);
-  if (m) { azioni = [{ testo: m[1] === 'annullare' ? 'Annulla' : 'Riprova', fn: alTocco! }]; testo = testo.slice(0, m.index); }
+  // U-067: «· tocca per annullare/riprovare» diventa un vero pulsante (Tab, lettore di schermo); il tocco sull'avviso resta.
+  // R16 allineamento (06/12): ogni avviso toccabile ha un pulsante; senza azioni proprie si chiama «Apri»
+  if (alTocco && !azioni) {
+    const m = / · tocca per (annullare|riprovare)$/.exec(testo);
+    azioni = [{ testo: m ? (m[1] === 'annullare' ? 'Annulla' : 'Riprova') : 'Apri', fn: alTocco }];
+    if (m) testo = testo.slice(0, m.index);
+  }
   for (const vecchio of Array.from(zona.children)) if ((vecchio as HTMLElement).dataset.testo === testo) vecchio.remove();
-  // U-067: al massimo 2; si toglie prima un avviso semplice, poi uno con «Annulla»/«Riprova», per ultimi quelli senza scadenza
+  // U-067: al massimo 2; si toglie prima un avviso semplice, poi uno con un pulsante, per ultimi quelli senza scadenza
   const via = () => Array.from(zona.children).find(x => !x.classList.contains('fisso') && !x.querySelector('.avviso-azione')) || zona.querySelector('.avviso:not(.fisso)') || zona.firstElementChild!;
   while (zona.children.length >= 2) via().remove();
   const el = h('div.avviso' + (durataMs > 0 ? '' : '.fisso'), { 'data-testo': testo, onclick: () => { el.remove(); if (alTocco) alTocco(); } }, testo);

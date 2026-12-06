@@ -132,7 +132,7 @@ const AIGen = (() => {
     try {
       const r = await genera(pk, m, micro, s);
       const sc = r.scarti.length ? ' (' + r.scarti.length + ' scartate dai controlli)' : '';
-      avviso(r.inCoda ? '✅ ' + r.inCoda + ' domande da approvare' + sc + '. Tocca per vederle.' : 'Nessuna domanda ha superato i controlli' + sc + '. Riprova.', 8000, r.inCoda ? () => coda(s.id) : undefined);
+      avviso(r.inCoda ? '✅ ' + r.inCoda + ' domande da approvare' + sc + '.' : 'Nessuna domanda ha superato i controlli' + sc + '. Riprova.', 8000, r.inCoda ? () => coda(s.id) : undefined);
       disegna();
     } catch (e: any) { avviso(e.message || 'Errore', 7000); }
   }

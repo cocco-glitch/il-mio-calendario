@@ -74,6 +74,7 @@ with sync_playwright() as p:
 
     importa('3.3', ('step-3', 'piano', OGGI))
     ok('✓ 12 domande in Banca' in pg.inner_text('.foglio') or bool(REALI), 'esito: 12 domande in Banca')
+    ok(pg.locator('#avvisi .avviso', has_text='B3.3 →').get_by_role('button', name='Apri', exact=True).count() == 1, 'avviso «📥 B3.3 → …» con il pulsante «Apri» (R16)')
     x = pg.evaluate(CONTA, 'B3.3')
     ok(x == {'corsi': ['step-3'], 'voci': ['piano@' + OGGI]}, 'B3.3 dentro step-3 e nel piano spostato a oggi, una volta sola: %s' % x)
     ok(pg.evaluate("Studio.trovaSotto('B3.3').mat.sottostep.map(s => s.k).join(',')").startswith('B3.1,B3.2,B3.3'), 'B3.3 inserito dopo B3.2')

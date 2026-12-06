@@ -346,8 +346,9 @@ async function avvia(): Promise<void> {
   eseguiMigrazioni();
   // U-005 (R1, 06/12): il ripiego non è più muto
   // R1 allineamento (06/12): ricontrollo allo scadere, l'archivio completo può essere tornato nel frattempo (DB.apri da Cattura)
+  const dati = () => { UI.altroSez = 'dati'; vai('altro'); };
   if (DB.modo !== 'idb') setTimeout(() => DB.modo !== 'idb' && avviso(DB.modo === 'ls' ? '⚠ Archivio ridotto: questo browser non apre l’archivio completo. I dati restano qui, ma lo spazio è poco: esporta un backup.'
-    : '⚠ Questa finestra non permette di salvare: le modifiche si perdono alla chiusura. Esporta un backup prima di uscire.', 0, () => { UI.altroSez = 'dati'; vai('altro'); }), 800);
+    : '⚠ Questa finestra non permette di salvare: le modifiche si perdono alla chiusura. Esporta un backup prima di uscire.', 0, dati, [{ testo: 'Backup', fn: dati }]), 800);
   if (DB.riassorbiti) setTimeout(() => avviso('Ho recuperato ' + DB.riassorbiti + (DB.riassorbiti === 1 ? ' dato salvato' : ' dati salvati') + ' nell’archivio ridotto.'), 1000);
   if (Stato.riparati) setTimeout(() => avviso('Ho messo da parte ' + Stato.riparati + (Stato.riparati === 1 ? ' dato illeggibile' : ' dati illeggibili') + ': il resto funziona.'), 1200);   // U-046
   applicaTema();

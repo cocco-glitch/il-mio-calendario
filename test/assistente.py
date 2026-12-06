@@ -227,6 +227,12 @@ with sync_playwright() as p:
     tk = pg.evaluate("Stato.tutti('task').filter(t => t.titolo === 'Portare il camice').map(t => t.scadenza)")
     ok(ev and ev[0].startswith('2030-01-02T09:00'), 'evento creato alle 9: %s' % ev)
     ok(tk == ['2030-01-02T08:00'], 'promemoria creato alle 8: %s' % tk)
+    apri = pg.locator('#avvisi .avviso', has_text='Fatto: 2 elementi creati').get_by_role('button', name='Apri', exact=True)
+    ok(apri.count() == 1, 'assistente: «✓ Fatto» con il pulsante «Apri» (R16)')
+    if apri.count():
+        apri.click(); pg.wait_for_timeout(300)
+        ok(pg.evaluate("Array.from(document.querySelectorAll('.foglio input')).some(i => i.value === 'Ripasso fisica')"), 'assistente: «Apri» apre il primo elemento creato')
+        pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove())")
     # 5) ricerca universale dei pacchetti: un JSON in una cartella qualsiasi
     n = pg.evaluate('''async () => {
       Drive.preparaCartelle = async () => {}; Drive.idCartella = () => 'app'; Drive.elencaTutti = async () => [];
