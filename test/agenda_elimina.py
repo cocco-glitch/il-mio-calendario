@@ -24,7 +24,9 @@ def avanti(pg):
     g0 = pg.evaluate("""() => { const g = agendaCaricata.giorni; document.querySelector('.agenda').lastElementChild.scrollIntoView({ block: 'end' });
       for (const m of [document.querySelector('main'), document.scrollingElement]) if (m) m.scrollTop = m.scrollHeight;   // in fondo, come col dito
       return g; }""")
-    try: pg.wait_for_function("g0 => agendaCaricata.giorni > g0 || !!document.querySelector('.agenda-fine')", arg=g0, timeout=5000)
+    # si continua a scorrere in fondo finché arriva il blocco (in WebKit content-visibility cambia l'altezza durante lo scorrimento e Safari non ha lo scroll anchoring: un solo salto non basta)
+    try: pg.wait_for_function("""g0 => { if (agendaCaricata.giorni > g0 || document.querySelector('.agenda-fine')) return true;
+        const m = document.querySelector('main'); if (m) m.scrollTop = m.scrollHeight; return false; }""", arg=g0, timeout=5000, polling=100)
     except Exception:
         print('   diagnosi:', pg.evaluate("""() => { const s = document.querySelector('.agenda-altro'), m = document.querySelector('main');
           return { giorni: agendaCaricata.giorni, sentinella: s ? Math.round(s.getBoundingClientRect().top) : 'assente', alto: innerHeight,
