@@ -215,11 +215,12 @@ const QuizApp = (() => {
   async function esporta(domande: DomB[], f: 'errori' | 'illusione' | 'bloom3' | 'tutti', titolo: string, archetipo: string): Promise<number> {
     const sel = Neuro.daEsportare(domande, statPer(domande), f);
     if (!sel.length) { avviso(f === 'illusione' ? 'Nessuna illusione di competenza registrata.' : f === 'errori' ? 'Nessun errore da esportare.' : 'Nessuna domanda da esportare.'); return 0; }
-    try { await navigator.clipboard.writeText(Neuro.compatto(sel)); } catch (_) { /* appunti non disponibili: resta il file */ }
+    let copiato = true;
+    try { await navigator.clipboard.writeText(Neuro.compatto(sel)); } catch (_) { copiato = false; /* appunti non disponibili: resta il file */ }
     const j = Neuro.pacchetto(sel, { titolo: titolo + ' · ' + ({ errori: 'errori', illusione: 'illusioni', bloom3: 'Bloom 3-4', tutti: 'tutte' } as any)[f], archetipo, modalita: Dominio.profilo().modalita, oggi: ymd(new Date()) });
     const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(j, null, 1)], { type: 'application/json' })), download: (titolo || 'quiz').replace(/[\\/:*?"<>|]+/g, '_') + '-' + f + '.imcpack.json' }) as HTMLAnchorElement;
     document.body.appendChild(a); a.click(); a.remove();
-    avviso(sel.length + ' domande: testo compatto copiato e pacchetto .imcpack scaricato.', 5000);
+    avviso(sel.length + ' domande: ' + (copiato ? 'testo compatto copiato e ' : '') + 'pacchetto .imcpack scaricato' + (copiato ? '.' : ' (appunti non disponibili: il testo è nel file).'), 5000);
     return sel.length;
   }
 
@@ -232,7 +233,8 @@ const QuizApp = (() => {
     try { await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined'); }
     catch (e) { console.warn('Sessione quiz non disponibile', e); avviso('Quiz non disponibile: serve la connessione la prima volta.'); return; }
     const ripresa = info?.sessione ? SessioneQuiz.leggi(info.sessione) : undefined;
-    const v = info ? visore('✨ ' + info.titolo, info.chiudi || (() => { /* */ })) : visore((gen ? '🎲 ' : '🧩 ') + micro + (gen ? ' · esercizi nuovi' : ' · scheda ' + s.k + '/' + s.n), () => apriScheda(pk, m, micro, s));
+    const via = (f?: () => void) => () => { toastAnnulla?.remove(); toastAnnulla = null; if (f) f(); };   // U-067 (R16): a quiz chiuso il suo «Annulla» sparisce
+    const v = info ? visore('✨ ' + info.titolo, via(info.chiudi)) : visore((gen ? '🎲 ' : '🧩 ') + micro + (gen ? ' · esercizi nuovi' : ' · scheda ' + s.k + '/' + s.n), via(() => apriScheda(pk, m, micro, s)));
     v.corpo.classList.add('qz');
     v.corpo.appendChild(h('div.vuoto.centro', null, 'Preparo le domande…'));
     let dati: { domande: DomB[]; immagini: Record<string, string>; fonte: string; focus?: string };
@@ -485,7 +487,7 @@ const QuizApp = (() => {
       else if (Neuro.fatica(storia.map(z => z.ms), storia.map(z => z.ok)).allarme) { faticaOn = true; faticaZitta = 5; }
       // v0.48: annulla la risposta (tocco sbagliato) per 8 s; un solo avviso alla volta
       if (toastAnnulla) toastAnnulla.remove();
-      if (annulla && !consegnato) avviso('Risposta registrata · tocca per annullare', 8000, () => { if (finito || !annulli.delete(x)) return; salva(() => { annulla(); x.picked = null; x.ok = null; x.avv = undefined; x.sel = []; x.voto = undefined; x.daConf = false; x.prop = undefined; x.auto = undefined; x.caso = undefined; x.srs = undefined; x.t0 = Date.now(); storia.pop(); disegnaQ(); }); avviso('Risposta annullata: puoi rispondere di nuovo.'); });
+      if (annulla && !consegnato) avviso('Risposta registrata · tocca per annullare', 8000, () => { if (finito || !v.corpo.isConnected || !annulli.delete(x)) return; salva(() => { annulla(); x.picked = null; x.ok = null; x.avv = undefined; x.sel = []; x.voto = undefined; x.daConf = false; x.prop = undefined; x.auto = undefined; x.caso = undefined; x.srs = undefined; x.t0 = Date.now(); storia.pop(); disegnaQ(); }); avviso('Risposta annullata: puoi rispondere di nuovo.'); });
       toastAnnulla = document.querySelector('#avvisi .avviso:last-child');
       if (!x.ok) { const dk = x.d.dk && typeof x.picked === 'number' && x.ord[x.picked] > 0 ? x.d.dk[x.ord[x.picked] - 1] : null; x.avv = Regole.avvisoRisposta(x.d, dk);
         // v0.52 (BP2 §3): diagnostica locale secondo l'archetipo della materia (zero token)

@@ -176,7 +176,9 @@ const PianiAI = (() => {
           const i = imp(), attiva = primary.checked; i.gcalLeggiPrimary = attiva || undefined; Stato.salva(i);
           // v0.56.1: opt-in → consenso incrementale subito (prima del calcolo); se negato si torna indietro, così il rinnovo
           // silenzioso del token Drive non chiede mai uno scope non concesso.
-          if (attiva && Drive.collegato && !(await Drive.ampliaPermessi())) {
+          // U-047 (R16): senza Google collegato l'opzione non può funzionare: lo dico e non la tengo accesa (prima: ignorata in silenzio)
+          if (attiva && !Drive.collegato) { i.gcalLeggiPrimary = undefined; Stato.salva(i); primary.checked = false; avviso('Per leggere Google Calendar collega prima Google (Altro › Dati e backup): per ora il piano non ne terrà conto.', 7000); }
+          else if (attiva && !(await Drive.ampliaPermessi())) {
             i.gcalLeggiPrimary = undefined; Stato.salva(i); primary.checked = false;
             avviso('Accesso in lettura a Google Calendar non concesso: il piano non terrà conto di «primary».', 6000);
           }

@@ -660,7 +660,7 @@ function vistaPiano(piano: PkPiano): HTMLElement {
           const fatto = !v.speciale && Studio.stepFatto(v.k, piano), t = Studio.trovaSotto(v.k), tardi = !v.speciale && !fatto && d < oggiK;
           return h('div.voce-lista.task' + (fatto ? '.fatto' : ''), null,
             v.speciale ? h('span.barra', { style: { background: 'var(--tenue)' } })
-              : h('button.spunta' + (fatto ? '.on' : ''), { style: { '--c': coloreChiave(v.k) }, 'aria-label': 'Step completato', onclick: () => { if (t) { UI.studioSub = v.k; disegna(); } else Studio.segnaStepAMano(v.k, piano, !fatto); } }, fatto ? '✓' : ''),
+              : h('button.spunta' + (fatto ? '.on' : ''), { style: { '--c': coloreChiave(v.k) }, 'aria-label': t ? 'Apri lo step' : fatto ? 'Segna da fare' : 'Segna fatto', onclick: () => { if (t) { UI.studioSub = v.k; disegna(); } else Studio.segnaStepAMano(v.k, piano, !fatto); } }, fatto ? '✓' : ''),
             h('button.voce-corpo', { onclick: () => { if (t) { UI.studioSub = v.k; disegna(); } } },
               h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.speciale ? v.t : Studio.etichetta(v.k) + ' · ' + v.t),
               h('span.voce-sotto' + (tardi ? '.scaduto' : ''), { style: { whiteSpace: 'normal' } }, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano),

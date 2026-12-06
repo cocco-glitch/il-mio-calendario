@@ -100,9 +100,10 @@ const Notifiche = (() => {
   const idReg = (chiave: string) => 'ntf-' + hash(chiave);
 
   /** Allinea il server ntfy con le notifiche desiderate. Restituisce quante ne ha mandate. */
+  let errore = '';
   async function allinea(): Promise<number> {
     if (!attive() || inCorso || !navigator.onLine) return 0;
-    inCorso = true;
+    inCorso = true; errore = '';
     let inviati = 0;
     try {
       const adesso = Date.now(), voluti = calcola(adesso), visti = new Set<string>();
@@ -124,8 +125,8 @@ const Notifiche = (() => {
           inviati++; Stato.elimina(reg.id);
         } else if (reg.at < adesso - 86400000) Stato.elimina(reg.id); // vecchie: pulizia
       }
-    } catch (e) {
-      console.warn('ntfy:', e);
+    } catch (e: any) {
+      errore = String(e && e.message || e); console.warn('ntfy:', e);   // U-047 (R16): l'errore si legge anche da «Riprogramma ora»
     } finally { inCorso = false; }
     return inviati;
   }
@@ -139,5 +140,5 @@ const Notifiche = (() => {
   }
   async function prova(): Promise<void> { await invia({ chiave: 'prova:' + Date.now(), titolo: '✅ Notifiche attive', testo: 'Il mio calendario può avvisarti anche ad app chiusa.', tag: 'white_check_mark' }); }
 
-  return { calcola, allinea, programma, attiva, rigenera, prova, attive, server, PRED, nuovoTopic, fuoriSilenzio };
+  return { calcola, allinea, programma, attiva, rigenera, prova, attive, server, PRED, nuovoTopic, fuoriSilenzio, get errore() { return errore; } };
 })();

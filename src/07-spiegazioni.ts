@@ -202,9 +202,7 @@ const Spiega = (() => {
     };
     const prova = async () => {
       if (!chiave()) { avviso('Prima salva la chiave.'); return; }
-      avviso('Provo…');
-      try { const g = await genera({ q: 'Quanto fa 2 + 2?', opts: [], corretta: '4', scelta: '', cit: '', passi: '', titolo: 'prova' }, 'breve'); avviso('✅ Funziona (' + g.modello + ')', 5000); }
-      catch (e: any) { avviso(String(e.message || e), 8000); }
+      avviso('Provo…'); avviso((await IA.provaFornitore('groq')).msg, 8000);   // U-113 (R16): una sola prova per tutti i fornitori
     };
     return h('div', null,
       h('div.gruppo', null, riga('Chiave Groq', inp)),

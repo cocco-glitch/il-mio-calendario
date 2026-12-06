@@ -496,6 +496,8 @@ function taskScaduto(t: Task): boolean {
 }
 /** Spunta un promemoria; se è ricorrente lo sposta alla prossima scadenza. */
 function spuntaTask(t: Task): void {
+  // U-108 (R16): «fatto» e lo spostamento della scadenza di un ricorrente si annullano dall'avviso (prima: nessun ritorno)
+  if (!t.fatto && typeof avviso === 'function') { const prima: Task = JSON.parse(JSON.stringify(t)); setTimeout(() => avviso(t.fatto ? 'Fatto: ' + t.titolo : 'Prossima scadenza: ' + etichettaScadenza(t), 6000, undefined, [{ testo: 'Annulla', fn: () => Stato.salva(prima) }])); }
   if (!t.fatto && t.rrule && t.scadenza) {
     const base = daDt(t.scadenza);
     let prossima: Date | null = null;

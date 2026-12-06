@@ -120,7 +120,7 @@ with sync_playwright() as p:
     # Il pannello vive nel bundle dedicato, mostra indisponibilità leggibile e non espone chiavi.
     r = E("""async () => { IA.PROVS.forEach(p=>IA.impostaChiave(p,'')); IA.azzera(); await caricaStrumentiQuiz(); CodaQuizUI.apri(); const q = document.querySelector('[data-quote-ai]');
       return { testo:q && q.textContent, pannelli:document.querySelectorAll('[data-quote-ai]').length }; }""")
-    ok(r['pannelli'] == 1 and 'Nessun provider disponibile' in r['testo'] and 'chiave assente' in r['testo'], 'pannello quote nel Centro/coda con indisponibilità leggibile')
+    ok(r['pannelli'] == 1 and 'Nessuna AI disponibile' in r['testo'] and 'senza chiave' in r['testo'], 'pannello quote nel Centro/coda con indisponibilità leggibile')
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)), *err, sep='\n')
 raise SystemExit(1 if err else 0)

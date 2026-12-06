@@ -76,8 +76,8 @@ with sync_playwright() as p:
     pg.wait_for_function("Carte.carteDi('mz-errori').length > 0", timeout=10000)
     na = pg.evaluate("Carte.carteDi('mz-errori').length")
     ok(1 <= na <= 5 and not pg.locator('.foglio').count(), "carteAuto 'auto': %d carte create, nessun foglio per il quiz HTML" % na)
-    ok(pg.locator('#avvisi .avviso', has_text='tocca per annullare').filter(has_text='carte create').count() == 1, "il toast del salvataggio dice delle carte e resta l'unico da annullare")
-    pg.locator('#avvisi .avviso', has_text='tocca per annullare').last.dispatch_event('click'); pg.wait_for_timeout(200)
+    ok(pg.locator('#avvisi .avviso', has=pg.locator('button.avviso-azione', has_text='Annulla')).filter(has_text='carte create').count() == 1, "il toast del salvataggio dice delle carte e resta l'unico da annullare")
+    pg.locator('#avvisi .avviso button.avviso-azione', has_text='Annulla').last.dispatch_event('click')   # U-067: vero pulsante «Annulla»; pg.wait_for_timeout(200)
     ok(pg.evaluate("Carte.carteDi('mz-errori').length") == 0, "annulla del salvataggio: tolte anche le carte create in automatico")
     pg.evaluate("document.getElementById('q').remove(); vai('studio')")
     # Riquadro in Oggi

@@ -284,7 +284,7 @@ with sync_playwright() as p:
     ap.locator('.qz-fill button[type=submit]').click()
     ap.click('[data-az="avanti"]')
     ap.wait_for_selector('.qz-punti')
-    ap.locator('#avvisi .avviso').filter(has_text='tocca per annullare').last.click()
+    ap.locator('#avvisi .avviso button.avviso-azione', has_text='Annulla').last.click()   # U-067: vero pulsante «Annulla»
     for richiesta in richieste_motore:
         richiesta.continue_()
     ap.wait_for_function("() => typeof FineQuizUI !== 'undefined'")

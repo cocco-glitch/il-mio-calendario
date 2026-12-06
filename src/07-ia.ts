@@ -119,19 +119,21 @@ const IA = (() => {
     return out.slice(0, 3);
   }
   const disp: Record<string, { t: number; m: string[] } | undefined> = {};
+  const ko: Record<string, number> = {};   // U-155 (R16): errore recente di /models per chiave → niente richiesta per 2 minuti
   async function disponibili(p: Prov | boolean): Promise<string[] | null> {
     if (typeof p === 'boolean') p = p ? 'gemini' : 'groq';
     const k = chiave(p); if (!k) return [];
     const ch = p + ':' + k.slice(-6), cl = (p === 'gemini' ? 'g' : p === 'groq' ? 'q' : p) + ':' + k.slice(-6);
     const c = disp[ch] || (() => { try { return JSON.parse(ls('imc-modelli-' + cl) || 'null'); } catch (_) { return null; } })();
     if (c && Date.now() - c.t < 12 * 36e5) return c.m;
+    if (Date.now() - (ko[ch] || 0) < 12e4) return c ? c.m : null;
     try {
       const r = await richiesta(p, '/models', k, undefined);
-      if (!r.ok) return c ? c.m : null;   // anche scaduto: meglio di niente
+      if (!r.ok) { ko[ch] = Date.now(); return c ? c.m : null; }   // anche scaduto: meglio di niente
       const j = await leggiJson(r); const m = ((j.data || j.models || []) as any[]).map(x => String(x.id || x.name || '').replace(/^models\//, '')).filter(Boolean);
       const v = { t: Date.now(), m }; disp[ch] = v; try { localStorage.setItem('imc-modelli-' + cl, JSON.stringify(v)); } catch (_) { /* */ }
       return m;
-    } catch (_) { return c ? c.m : null; }
+    } catch (_) { ko[ch] = Date.now(); return c ? c.m : null; }
   }
   /** Le chiavi Gemini nuove (prefisso «AQ.», oltre alle vecchie «AIza») si accettano tutte: provo Bearer e, se rifiutato, l'intestazione x-goog-api-key. */
   type Tempi = { primoByte: number; risposta: number; totale: number };
@@ -311,8 +313,9 @@ const IA = (() => {
   const impronta = (k: string) => k.slice(-6) + k.length;
   function sm(p: Prov, m: string): StatoM { const id = p + ':' + m; return RM[id] || (RM[id] = { finoA: 0, k: 0, tpm: LIMITI[p].tpm }); }
   function azzera(p?: Prov): void {
-    if (!p) { qual = {}; RM = {}; RP = {}; NO = {}; passaggi = []; providerAttivo = null; conteggi = {}; erroriSessione = 0; ultimaRipresa = ''; saltatiLunghi = 0; for (const x of PROVS) delete credito[x]; for (const x of PROVS) Object.assign(diag[x], { modello: null, aggiornatoIl: null, ultimoSuccessoIl: null, ripristinoIl: null, ultimoErroreHttp: null, ultimoErroreRete: null, ultimoFailover: null, misurata: null }); lsScrivi(KU, ''); return; }   // azzeramento completo: anche i contatori
+    if (!p) { for (const k of Object.keys(ko)) delete ko[k]; qual = {}; RM = {}; RP = {}; NO = {}; passaggi = []; providerAttivo = null; conteggi = {}; erroriSessione = 0; ultimaRipresa = ''; saltatiLunghi = 0; for (const x of PROVS) delete credito[x]; for (const x of PROVS) Object.assign(diag[x], { modello: null, aggiornatoIl: null, ultimoSuccessoIl: null, ripristinoIl: null, ultimoErroreHttp: null, ultimoErroreRete: null, ultimoFailover: null, misurata: null }); lsScrivi(KU, ''); return; }   // azzeramento completo: anche i contatori
     delete RP[p]; delete NO[p]; for (const k of Object.keys(RM)) if (k.startsWith(p + ':')) delete RM[k];
+    for (const k of Object.keys(ko)) if (k.startsWith(p + ':')) delete ko[k];   // U-155: chiave nuova, si riprova subito
     const t = tuttoUso(); let c = false;   // chiave nuova: via le pause salvate (i conteggi restano)
     for (const k of Object.keys(t)) if ((k === p || k.startsWith(p + ':')) && t[k].q) { delete t[k].q; c = true; }
     if (c) lsScrivi(KU, JSON.stringify(t));
@@ -647,7 +650,8 @@ const IA = (() => {
   function campoGemini(): HTMLElement {
     const inp = h('input', { type: 'text', placeholder: 'AQ.… oppure AIza… (facoltativa)', value: chiave('gemini'), autocomplete: 'off', autocapitalize: 'none', spellcheck: false, style: { fontFamily: 'monospace' } }) as HTMLInputElement;
     const salva = () => { const v = inp.value.replace(/\s+/g, ''); inp.value = v; impostaChiave('gemini', v); avviso(v ? (formatoOk('gemini', v) ? 'Chiave Gemini salvata su questo dispositivo (vanno bene sia le nuove «AQ.» sia le vecchie «AIza»).' : 'Salvata, ma non sembra una chiave Gemini (inizia con AQ. o AIza).') : 'Chiave Gemini rimossa.', 5000); };
-    const prova = async () => { salva(); try { const g = await disponibili('gemini'); if (g === null || (g && !g.length)) throw new Error('Google non accetta questa chiave: controlla di averla copiata intera da aistudio.google.com (API key).'); const r = await chiedi([{ role: 'user', content: 'Rispondi in JSON: {"ok":true}' }], 'genera'); avviso('✅ Funziona: ' + r.modello + ' · modelli Gemini disponibili: ' + g.filter(x => /gemini/.test(x)).length, 7000); } catch (e: any) { avviso(String(e.message || e), 9000); } };
+    // U-113 (R16): stessa prova degli altri fornitori (offline, rete, chiave rifiutata, quota distinti); prima «Google non accetta la chiave» anche senza rete
+    const prova = async () => { salva(); avviso('Provo…'); avviso((await provaFornitore('gemini')).msg, 9000); };
     return h('div.gruppo', null,
       h('div.tenue.piccolo', null, 'Facoltativa: chiave gratuita di Google AI Studio (aistudio.google.com → «Get API key», senza carta). Serve per leggere PDF lunghi quando l\'app crea i quiz; senza, si usa Groq.'),
       h('div.riga', null, h('span', null, 'Chiave Gemini'), inp),
@@ -656,6 +660,17 @@ const IA = (() => {
   /** Altri fornitori facoltativi + stato di tutti i fornitori (Altro → Spiegazioni AI). */
   /** 05/12/2026: prova di un fornitore dalle impostazioni, senza console (iPad): elenco modelli (CORS + chiave) e una risposta breve
    *  dallo STESSO fornitore, fuori dalla rotazione. Esito in una frase per l'utente; il valore della chiave non compare mai. */
+  /** R16 (U-154): un errore AI detto allo studente in italiano, senza gergo; i messaggi del router (già in italiano) restano. */
+  function leggibile(e: unknown): string {
+    const m = String((e as Error)?.message || e || '').trim();
+    if (typeof navigator !== 'undefined' && navigator.onLine === false || /failed to fetch|networkerror|load failed|network request/i.test(m)) return 'connessione assente o instabile: riprova quando sei online';
+    if (/abort|timeout|timed out/i.test(m)) return 'l\'AI non ha risposto in tempo: riprova';
+    if (/json|unexpected token|syntaxerror/i.test(m)) return 'la risposta dell\'AI non era leggibile: riprova';
+    if (/\b(401|403)\b/.test(m)) return 'chiave AI rifiutata: controllala in Altro → Spiegazioni AI';
+    if (/\b429\b/.test(m)) return 'limite gratuito raggiunto: riprova tra qualche minuto';
+    if (/\b5\d\d\b/.test(m)) return 'il servizio AI ha un guasto momentaneo: riprova più tardi';
+    return m ? m.charAt(0).toLowerCase() + m.slice(1).replace(/\.$/, '') : 'errore sconosciuto';
+  }
   async function provaFornitore(p: Prov): Promise<{ ok: boolean; msg: string }> {
     const k = chiave(p), n = NOMI[p]; if (!k) return { ok: false, msg: 'Incolla prima la chiave ' + n + ' e premi Prova.' };
     const rete = (e: any) => ({ ok: false, msg: e && e.fase === 'offline' ? '📴 Sei offline: collegati a internet e riprova.'
@@ -732,7 +747,7 @@ const IA = (() => {
       via.forEach(k => localStorage.removeItem(k));
     } catch (_) { /* localStorage non disponibile: nulla da pulire */ }
   })();
-  return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, provaFornitore, chiedi, testo, json: (msgs: Msg[], r: Ruolo, o?: Opz) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoGemini, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
+  return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, leggibile, provaFornitore, chiedi, testo, json: (msgs: Msg[], r: Ruolo, o?: Opz) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoGemini, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
     chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, XKIRO_FREE, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
     _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
     get gemini() { return !!chiave('gemini'); } };

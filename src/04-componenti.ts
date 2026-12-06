@@ -113,10 +113,17 @@ function chiedi(titolo: string, scelte: { testo: string; valore: string; pericol
 
 /** Avviso temporaneo in basso, sopra barra e timer (v0.58.5: in alto copriva Cerca/+ e Annulla/Salva dei fogli).
  *  Al massimo 2 visibili; lo stesso testo non si ripete (sostituisce il precedente). */
-function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: { testo: string; fn: () => void }[]): void {
-  let zona = document.getElementById('avvisi');
-  if (!zona) zona = h('div', { id: 'avvisi', 'aria-live': 'polite' });
+/** U-067 (R16): la regione degli avvisi esiste da subito (role=status), così il primo messaggio viene letto. */
+function zonaAvvisi(): HTMLElement {
+  const zona = document.getElementById('avvisi') || h('div', { id: 'avvisi', role: 'status', 'aria-live': 'polite' });
   if (zona.parentElement !== radice()) radice().appendChild(zona);
+  return zona;
+}
+function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: { testo: string; fn: () => void }[]): void {
+  const zona = zonaAvvisi();
+  // U-067: «· tocca per annullare/riprovare» diventa un vero pulsante (Tab, lettore di schermo); il tocco sull'avviso resta
+  const m = alTocco && !azioni && / · tocca per (annullare|riprovare)$/.exec(testo);
+  if (m) { azioni = [{ testo: m[1] === 'annullare' ? 'Annulla' : 'Riprova', fn: alTocco! }]; testo = testo.slice(0, m.index); }
   for (const vecchio of Array.from(zona.children)) if ((vecchio as HTMLElement).dataset.testo === testo) vecchio.remove();
   while (zona.children.length >= 2) (zona.querySelector('.avviso:not(.fisso)') || zona.firstElementChild!).remove();   // gli avvisi senza scadenza restano per ultimi
   const el = h('div.avviso' + (durataMs > 0 ? '' : '.fisso'), { 'data-testo': testo, onclick: () => { el.remove(); if (alTocco) alTocco(); } }, testo);

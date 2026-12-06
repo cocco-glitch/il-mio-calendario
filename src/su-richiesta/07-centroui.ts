@@ -106,6 +106,7 @@ const CentroUI = (() => {
     const loc = pdfScelti.get(chiavePdf(l, nome)), bib = pdfBiblioteca(l, nome);
     if (loc) return new Uint8Array(await loc.file.arrayBuffer());
     if (bib) return new Uint8Array(await (await bloboBiblioteca(bib)).arrayBuffer());
+    if (!Drive.collegato) throw new Error('il PDF «' + nome + '» non è sul dispositivo e Google Drive non è collegato');
     const f = await pdfDrive(nome);
     if (versioni) versioni.set(nome, f);
     return PdfCache.prendi(f.id, undefined, f.modificato);
@@ -227,10 +228,23 @@ const CentroUI = (() => {
     const da = p.pdfDa, a = p.pdfA;
     return ProfiliAI.pagine(new Map(t.testi.filter(x => x.n >= da && x.n <= a).map(x => [x.n, x.testo] as [number, string])), da, a);
   }
-  const elencoProblemi = (problemi: ProblemaQ[], etichetta: string, max = 40) => problemi.length
-    ? h('ul.piccolo.centro-avvisi', { 'aria-label': etichetta }, ...problemi.slice(0, max).map(p => h('li', null, SEGNO[p.sev] + ' ' + p.id + ' — ' + p.msg)),
-      problemi.length > max ? h('li.tenue', null, '…e altri ' + (problemi.length - max)) : null)
-    : null;
+  // R16 (U-192): nomi delle domande come li vede lo studente («S01 · 7»), errori per domanda, avvisi per tipo con il conteggio.
+  const plur = (n: number, uno: string, piu: string) => n + ' ' + (n === 1 ? uno : piu);
+  const nomeQ = (id: string) => { const m = /(S\d+)-0*(\d+)$/i.exec(id); return m ? m[1].toUpperCase() + ' · ' + m[2] : /^(insieme|quiz|tutte)$/i.test(id) ? 'Tutto il quiz' : id.replace(/^\((riga \d+)\)$/, '$1'); };
+  /** Quante domande (non schede o insieme) hanno un problema. */
+  const nDomande = (ps: ProblemaQ[]) => plur(new Set(ps.map(p => p.id).filter(id => !/^(scheda|insieme|quiz|tutte)\b/i.test(id))).size, 'domanda', 'domande');
+  const gruppi = (ps: ProblemaQ[], chiave: (p: ProblemaQ) => string) => { const g = new Map<string, ProblemaQ[]>(); for (const p of ps) { const k = chiave(p); g.set(k, [...(g.get(k) || []), p]); } return [...g]; };
+  const lista = (etichetta: string, righe: HTMLElement[], max = 40) => righe.length
+    ? h('ul.piccolo.centro-avvisi', { 'aria-label': etichetta }, ...righe.slice(0, max), righe.length > max ? h('li.tenue', null, '…e altre ' + (righe.length - max) + ' righe') : null) : null;
+  /** Errori: una riga per domanda; ✋ = le patch non bastano, va sistemata a mano. */
+  const elencoProblemi = (problemi: ProblemaQ[], etichetta: string, mano: ProblemaQ[] = []) => {
+    const amano = new Set(mano.map(p => p.id + '|' + p.msg));
+    return lista(etichetta, gruppi(problemi, p => p.id).map(([id, ps]) => h('li', null, SEGNO[ps[0].sev] + ' ' + nomeQ(id) + ': ' + ps.map(p => p.msg + (amano.has(p.id + '|' + p.msg) ? ' ✋' : '')).join('; '))));
+  };
+  /** Avvisi: per tipo (il testo prima di «(» o «:»), dal più frequente, con le domande coinvolte. */
+  const elencoAvvisi = (problemi: ProblemaQ[], etichetta: string) => lista(etichetta, gruppi(problemi, p => p.msg.split(/\s*[(:]/)[0].trim())
+    .sort((a, b) => b[1].length - a[1].length).map(([tipo, ps]) => { const ids = [...new Set(ps.map(p => nomeQ(p.id)))];
+      return h('li', null, SEGNO[ps[0].sev] + ' ' + tipo + ' · ' + plur(ids.length, 'domanda', 'domande') + ': ' + ids.slice(0, 8).join(', ') + (ids.length > 8 ? '…' : '')); }));
 
   function apri(testoCondiviso: string | null = null): void {
     const condiviso = testoCondiviso === null ? null : String(testoCondiviso);
@@ -395,7 +409,7 @@ const CentroUI = (() => {
         rip.log.length ? h('details', null, h('summary.piccolo', null, '↔ Riparazioni applicabili: ' + rip.log.length),
           h('ul.piccolo.tenue.centro-avvisi', { 'aria-label': 'Riparazioni della risposta condivisa' }, ...rip.log.map(t => h('li', null, t)))) : null,
         err.length ? h('h3.centro-sotto', null, '✗ Da rifare') : null, elencoProblemi(err, 'Problemi da rifare'),
-        warn.length ? h('details', null, h('summary.piccolo', null, '⚠️ Avvisi di qualità: ' + warn.length), elencoProblemi(warn, 'Avvisi di qualità')) : null,
+        warn.length ? h('details', null, h('summary.piccolo', null, '⚠️ Avvisi di qualità: ' + warn.length + ' su ' + nDomande(warn)), elencoAvvisi(warn, 'Avvisi di qualità')) : null,
         !problemi.length ? h('p.piccolo', null, '✓ Nessun problema trovato.') : null,
         ...continua,
         h('details', null, h('summary.piccolo', null, 'Testo ricevuto'), originale));
@@ -676,9 +690,9 @@ const CentroUI = (() => {
         h('p.piccolo', null, h('b', null, qs.length + ' domande'), ' · pronte da importare ' + v.pronte + ' · da correggere con patch ' + daCorreggere),
         registroRip.length ? h('details', null, h('summary.piccolo', null, '🔧 Riparazioni automatiche già fatte: ' + registroRip.length),
           h('ul.piccolo.tenue.centro-avvisi', { 'aria-label': 'Riparazioni automatiche' }, ...registroRip.map(t => h('li', null, t)))) : null,
-        err.length ? h('h3.centro-sotto', null, '⛔ Da rifare') : null, elencoProblemi(err, 'Problemi da rifare'),
-        corr.manuali.length ? h('p.piccolo', null, '✋ Da sistemare a mano (le patch non bastano): ' + corr.manuali.map(p => p.id + ' — ' + p.msg).join('; ')) : null,
-        warn.length ? h('details', null, h('summary.piccolo', null, '⚠️ Avvisi di qualità: ' + warn.length), elencoProblemi(warn, 'Avvisi di qualità')) : null,
+        err.length ? h('h3.centro-sotto', null, '⛔ Da rifare · ' + nDomande(err)) : null, elencoProblemi(err, 'Problemi da rifare', corr.manuali),
+        corr.manuali.length ? h('p.piccolo.tenue', null, '✋ = da sistemare a mano: le patch non bastano (' + corr.manuali.length + ').') : null,
+        warn.length ? h('details', null, h('summary.piccolo', null, '⚠️ Avvisi di qualità: ' + warn.length + ' su ' + nDomande(warn)), elencoAvvisi(warn, 'Avvisi di qualità')) : null,
         !problemi.length ? h('p.piccolo', null, '✅ Nessun problema trovato.') : null,
         bloccoCitazioni(r, qs),
         h('div.chips', null,

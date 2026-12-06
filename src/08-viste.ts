@@ -650,6 +650,12 @@ function sezionePresetMiei(salva: SalvaImp): HTMLElement {
 }
 function valoriAttuali(): Partial<Impostazioni> { const i = imp(), v: any = {}; for (const k of CAMPI_ASPETTO) if ((i as any)[k] !== undefined) v[k] = JSON.parse(JSON.stringify((i as any)[k])); return v; }
 
+/** R16 (U-047): un errore dello specchio su Google Calendar si dice sempre; prima tre interruttori lo inghiottivano. */
+function erroreGC(err: unknown): void {
+  const m = String((err as Error)?.message || err);
+  if (/NOLOGIN|403|401/.test(m)) { Drive.login(); avviso('Autorizza Google Calendar e riprova.'); }
+  else avviso(navigator.onLine === false ? 'Sei offline: lo specchio su Google Calendar si aggiorna quando torni online.' : 'Google Calendar non aggiornato: ' + m, 8000);
+}
 function sezioneCalendari(salva: SalvaImp): HTMLElement {
   const i = imp(), cats = new Set(i.gcalCategorie || []);
   const fileIcs = h('input', { type: 'file', multiple: true, accept: '.ics,text/calendar', style: { display: 'none' }, onchange: () => {
@@ -676,12 +682,12 @@ function sezioneCalendari(salva: SalvaImp): HTMLElement {
       } }), h('span'))),
     i.gcal ? [h('div.gruppo-titolo', null, 'Categorie da copiare (nessuna scelta = tutte)'),
       categorie().map(c => h('div.widget-riga', null, h('span.nome', null, h('span.campione', { style: { background: c.colore, display: 'inline-block', width: '12px', height: '12px', marginRight: '8px', verticalAlign: 'middle' } }), c.nome),
-        h('label.interruttore', null, h('input', { type: 'checkbox', checked: cats.has(c.id), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? cats.add(c.id) : cats.delete(c.id); salva({ gcalCategorie: Array.from(cats) }); GCal.allinea(true).catch(() => { /* niente */ }); } }), h('span')))),
+        h('label.interruttore', null, h('input', { type: 'checkbox', checked: cats.has(c.id), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? cats.add(c.id) : cats.delete(c.id); salva({ gcalCategorie: Array.from(cats) }); GCal.allinea(true).catch(erroreGC); } }), h('span')))),
       h('div.widget-riga', null, h('span.nome', null, 'Copia anche il piano di studio'),
-        h('label.interruttore', null, h('input', { type: 'checkbox', checked: !!i.gcalStudio, onchange: (e: Event) => { salva({ gcalStudio: (e.target as HTMLInputElement).checked }); GCal.allinea().then(n => avviso('Specchio aggiornato (' + n + ').')).catch(() => { /* niente */ }); } }), h('span'))),
-      i.gcalStudio ? riga('Avviso dello studio', h('input', { type: 'time', value: i.gcalStudioOra || '', onchange: (e: Event) => { salva({ gcalStudioOra: (e.target as HTMLInputElement).value }); GCal.allinea().catch(() => { /* niente */ }); } }), h('span.tenue.piccolo', null, 'vuoto = tutto il giorno')) : null,
+        h('label.interruttore', null, h('input', { type: 'checkbox', checked: !!i.gcalStudio, onchange: (e: Event) => { salva({ gcalStudio: (e.target as HTMLInputElement).checked }); GCal.allinea().then(n => avviso('Specchio aggiornato (' + n + ').')).catch(erroreGC); } }), h('span'))),
+      i.gcalStudio ? riga('Avviso dello studio', h('input', { type: 'time', value: i.gcalStudioOra || '', onchange: (e: Event) => { salva({ gcalStudioOra: (e.target as HTMLInputElement).value }); GCal.allinea().catch(erroreGC); } }), h('span.tenue.piccolo', null, 'vuoto = tutto il giorno')) : null,
       h('div.tenue.piccolo', null, 'Si copiano: eventi delle categorie scelte, promemoria con un orario' + (i.gcalStudio ? ' e blocchi del piano di studio.' : '. Se non vedi nulla su Google Calendar, è probabile che non ci siano ancora eventi da copiare.')),
-      h('button.btn.neutro', { onclick: () => GCal.allinea(true).then(n => avviso('Ricopiati ' + n + ' elementi.')).catch(err => { if (String(err.message).match(/NOLOGIN|403|401/)) { Drive.login(); avviso('Autorizza Google Calendar e riprova.'); } else avviso(String(err.message || err), 8000); }) }, 'Ricopia tutto ora')] : null,
+      h('button.btn.neutro', { onclick: () => GCal.allinea(true).then(n => avviso('Ricopiati ' + n + ' elementi.')).catch(erroreGC) }, 'Ricopia tutto ora')] : null,
     h('div.gruppo-titolo', null, 'File .ics'),
     h('div.bottoni', null, h('button.btn.neutro', { onclick: () => fileIcs.click() }, 'Importa .ics'), h('button.btn.neutro', { onclick: esporta }, 'Esporta .ics'), fileIcs));
 }
@@ -693,7 +699,7 @@ function sezioneNotifiche(salva: SalvaImp): HTMLElement {
   const interr = (on: boolean, cambia: (v: boolean) => void) => h('label.interruttore', null, h('input', { type: 'checkbox', checked: on, onchange: (e: Event) => cambia((e.target as HTMLInputElement).checked) }), h('span'));
   const ora = (k: 'ntfyMattino' | 'ntfySera' | 'ntfySilenzioDa' | 'ntfySilenzioA', def: string) => h('input', { type: 'time', value: (i as any)[k] || def, onchange: (e: Event) => salva({ [k]: (e.target as HTMLInputElement).value || def } as any) });
   const tipo = (k: keyof typeof T, nome: string, nota: string) => h('div.widget-riga', null, h('span.nome', null, nome, h('div.tenue.piccolo', null, nota)), interr(!!T[k], v => salva({ ntfyTipi: Object.assign({}, T, { [k]: v }) })));
-  const copia = (t: string) => { try { navigator.clipboard.writeText(t).then(() => avviso('Codice copiato: incollalo nell\'app ntfy.')); } catch (_) { avviso(t, 15000); } };
+  const copia = (t: string) => { try { navigator.clipboard.writeText(t).then(() => avviso('Codice copiato: incollalo nell\'app ntfy.'), () => avviso(t, 15000)); } catch (_) { avviso(t, 15000); } };   // U-047: copia negata → il codice si mostra
   const futuri = Stato.tutti<NotificaReg>('notifica').filter(r => r.at > Date.now()).length;
   return scheda('Notifiche sul telefono',
     h('div.tenue.piccolo', null, 'Avvisi anche ad app chiusa, tramite l\'app gratuita ntfy. L\'app programma le notifiche dei prossimi 3 giorni ogni volta che la apri o modifichi qualcosa.'),
@@ -707,7 +713,7 @@ function sezioneNotifiche(salva: SalvaImp): HTMLElement {
       h('div.widget-riga', null, h('code', { style: { fontSize: '12px', wordBreak: 'break-all' } }, i.ntfyTopic), h('button.btn.neutro', { onclick: () => copia(i.ntfyTopic!) }, 'Copia')),
       h('div.bottoni', null,
         h('button.btn', { onclick: () => Notifiche.prova().then(() => avviso('Inviata: controlla il telefono.')).catch(e => avviso('Invio non riuscito: ' + (e.message || e), 8000)) }, 'Prova'),
-        h('button.btn.neutro', { onclick: () => Notifiche.allinea().then(n => avviso(n ? 'Mandate ' + n + ' notifiche.' : 'Già tutto programmato.')) }, 'Riprogramma ora'),
+        h('button.btn.neutro', { onclick: () => !navigator.onLine ? avviso('Sei offline: collegati e riprova.') : Notifiche.allinea().then(n => avviso(Notifiche.errore ? 'Non riuscito: ' + Notifiche.errore : n ? 'Mandate ' + n + ' notifiche.' : 'Già tutto programmato.', 7000)) }, 'Riprogramma ora'),   // U-047
         h('button.btn.neutro', { onclick: async () => { const r = await chiedi('Nuovo codice?', [{ testo: 'Genera nuovo codice', valore: 'si', pericolo: true }], 'Il vecchio smette di ricevere. Dovrai iscriverti in ntfy al nuovo codice.'); if (r) { Notifiche.rigenera(); avviso('Nuovo codice creato.'); } } }, 'Nuovo codice')),
       h('div.tenue.piccolo', null, futuri + ' notifiche programmate nei prossimi giorni.'),
       h('div.gruppo-titolo', null, 'Cosa ricevere'),

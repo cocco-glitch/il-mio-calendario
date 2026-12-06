@@ -172,14 +172,15 @@ const BibliotecaPagina = (() => {
     // 04/12 (blocco su iPad): una sola estrazione alla volta, avanzamento e «Interrompi» nel messaggio della pagina
     if (estraendo) { avviso('Sto già estraendo un indice: aspetta o tocca «Interrompi».'); return; }
     const prima = l.indice; estraendo = true; b.disabled = true; b.setAttribute('aria-busy', 'true'); b.textContent = 'Estraggo…';
-    let v: VoceIndice[] = [], fermo = false;
+    let v: VoceIndice[] = [], fermo = false, errore = '';
     const testo = (t: string) => 'Estraggo l’indice di «' + l.nome + '»: ' + t;
     S.msg = { t: testo('apro il PDF…'), ferma: () => { fermo = true; const m = document.querySelector('.bib-msg span'); if (m) m.textContent = 'Mi fermo dopo questa pagina…'; } }; ridisegna();
     const ctl = { fermo: () => fermo, passo: (t: string) => { const m = document.querySelector('.bib-msg span'); if (m && !fermo) m.textContent = testo(t); } };
-    try { v = await Biblioteca.estraiIndice(l, ctl); } catch (e) { if (!fermo) console.warn('[biblioteca] indice', e); } finally { estraendo = false; }
+    try { v = await Biblioteca.estraiIndice(l, ctl); } catch (e) { if (!fermo) { console.warn('[biblioteca] indice', e); errore = e instanceof Error ? e.message : String(e); } } finally { estraendo = false; }
     if (fermo) { S.msg = { t: 'Estrazione interrotta: l’indice di prima non è cambiato.' }; ridisegna(); return; }
     const c = v.length ? IndiceArgomenti.controlla(v) : null, dubbi = c ? c.dubbie.size + c.doppie.size + c.mancanti.length : 0;
     S.msg = v.length ? { t: 'Indice estratto: ' + plur(v.length, 'argomento', 'argomenti') + ' salvati sul libro.' + (dubbi ? ' Restano voci con ⚠: tocca «Ripara errori» per sistemarle.' : ''), annulla: prima && prima.length ? async () => { const r = Stato.prendi<LibroRec>(l.id); if (r) await Stato.salva({ ...r, indice: prima }); S.msg = null; ridisegna(); } : undefined }
+      : errore ? { t: (navigator.onLine === false ? 'Sei offline: ' : '') + 'non sono riuscito a leggere il PDF (' + errore + '). L’indice di prima non è cambiato: riprova.' }
       : { t: 'Non ho trovato un indice con i numeri di pagina nelle prime e nelle ultime pagine del PDF.' };
     ridisegna();
   }

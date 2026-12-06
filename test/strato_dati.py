@@ -51,7 +51,7 @@ with sync_playwright() as p:
     pg.evaluate("window.__putRotto = true; Stato.salva({ id: 'r1-task', type: 'task', updatedAt: 0, titolo: 'Da non perdere', priorita: 0, fatto: false }); 0")
     pg.wait_for_function("() => Stato.nonSalvati >= 1", timeout=5000)
     av = pg.evaluate(AVVISI)
-    ok(any(('non salvat' in a and 'tocca per riprovare' in a) for a in av), 'U-004: avviso fisso «N modifiche non salvate … tocca per riprovare» (%s)' % av)
+    ok(any('non salvat' in a for a in av) and pg.locator('#avvisi .avviso', has_text='non salvat').locator('button.avviso-azione', has_text='Riprova').count() == 1, 'U-004: avviso fisso «N modifiche non salvate» con il pulsante «Riprova» (%s)' % av)
     ok('r1-task' in (pg.evaluate("localStorage['imc-non-salvati'] || ''")), 'U-004: copia d’emergenza in localStorage')
     ok([x for x in pg.evaluate("JSON.parse(localStorage['imc-errori'] || '[]')") if x['c'] == 'salvataggio' and 'QuotaExceededError' in x['m']], 'U-004: il guasto è nel registro [salvataggio]')
     # al riavvio (put di nuovo sano) il dato c'è e viene riscritto in IndexedDB
@@ -62,7 +62,7 @@ with sync_playwright() as p:
     # nuovo tentativo a richiesta: tocco sull'avviso
     pg.evaluate("window.__putRotto = true; Stato.salva({ id: 'r1-task2', type: 'task', updatedAt: 0, titolo: 'Secondo', priorita: 0, fatto: false }); 0")
     pg.wait_for_function("() => Stato.nonSalvati >= 1", timeout=5000)
-    pg.evaluate("window.__putRotto = false"); pg.locator('#avvisi .avviso', has_text='non salvata').click()
+    pg.evaluate("window.__putRotto = false"); pg.locator('#avvisi .avviso', has_text='non salvata').locator('button.avviso-azione').click()   # U-067: pulsante «Riprova»
     pg.wait_for_function("() => Stato.nonSalvati === 0", timeout=5000); pg.wait_for_timeout(200)
     ok(any('Modifiche salvate' in a for a in pg.evaluate(AVVISI)) and not any('non salvat' in a for a in pg.evaluate(AVVISI)), 'U-004: tocco sull’avviso → riprova riuscita, «Modifiche salvate.»')
 

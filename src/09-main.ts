@@ -2,7 +2,7 @@
 // 07-main.ts — Avvio, struttura della pagina, tema, avvisi in-app.
 // ============================================================
 
-const VERSIONE = '0.77.0';
+const VERSIONE = '0.78.0';
 
 // ACCENTO-TESTO-INIZIO (la suite Node estrae questa funzione)
 /** v0.56.2: colore del testo in accento: schiarito (scuro) o scurito (chiaro) a passi del 5 % finché il contrasto
@@ -341,6 +341,7 @@ function eseguiMigrazioni(): void {
   if (migrazioniPronte()) for (const [nome, f] of MIGRAZIONI) try { f(); } catch (e) { Registro.errore('avvio', e, 'avviso', ['migrazione «' + nome + '» rimandata']); }
 }
 async function avvia(): Promise<void> {
+  zonaAvvisi();   // U-067
   await Stato.carica();
   eseguiMigrazioni();
   // U-005 (R1, 06/12): il ripiego non è più muto
