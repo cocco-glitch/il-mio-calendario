@@ -40,9 +40,72 @@ jobs:
       - name: Cricchetti di CONSTRAINTS.md (any, righe lunghe, soppressioni)
         run: node test/cricchetti.mjs
 
+  e2e:
+    name: E2E gruppo ${{ matrix.gruppo }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false   # un gruppo rosso non ferma gli altri: si vedono tutti i rossi in un giro
+      matrix:
+        gruppo: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: TypeScript
+        run: npm install -g typescript@$TS_VERSIONE && npm install --no-save --no-package-lock typescript@$TS_VERSIONE
+
+      - name: Playwright e Chromium
+        run: |
+          python -m pip install playwright==$PLAYWRIGHT_VERSIONE
+          python -m playwright install --with-deps chromium
+
+      - name: Rete esterna chiusa (come nel container dove i test sono scritti)
+        # proxy che risponde 403 a ogni CONNECT: Chromium dà net::ERR_TUNNEL_CONNECTION_FAILED come in locale
+        run: |
+          nohup python test/ci/rete_chiusa.py 8899 > rete_chiusa.log 2>&1 &
+          sleep 1 && cat rete_chiusa.log
+
+      - name: Gruppo ${{ matrix.gruppo }} di test/tutti.sh
+        env:
+          GRUPPO: ${{ matrix.gruppo }}/4
+          TEMPO_MAX: '600'
+          DURATE: durate-gruppo-${{ matrix.gruppo }}.txt
+          PYTHONPATH: test/ci
+          https_proxy: http://127.0.0.1:8899
+          HTTPS_PROXY: http://127.0.0.1:8899
+          no_proxy: localhost,127.0.0.1,::1
+          NO_PROXY: localhost,127.0.0.1,::1
+        run: |
+          echo "Voci del gruppo: $(ELENCO=1 bash test/tutti.sh)"
+          bash test/tutti.sh
+
+      - name: Durate misurate (per aggiornare test/durate-ci.txt)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: durate-gruppo-${{ matrix.gruppo }}
+          path: durate-gruppo-${{ matrix.gruppo }}.txt
+          if-no-files-found: ignore
+
+      - name: Schermate dei test (solo se rosso)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: schermate-gruppo-${{ matrix.gruppo }}
+          path: test/*.png
+          if-no-files-found: ignore
+
   deploy:
     name: Pubblica
-    needs: [verifica]
+    needs: [verifica, e2e]
     runs-on: ubuntu-latest
     permissions:
       contents: write
