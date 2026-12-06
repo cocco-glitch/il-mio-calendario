@@ -148,7 +148,7 @@ const SessioneQuiz = (() => {
       d.append(h('p.tenue.piccolo', null, 'Scrivi un’espressione con = e premi Invio. Gradi; unità: «72 km/h in m/s =».'),
         campo, calcoliInTesto(campo, () => { r.calcolo = campo.value; salva(); }, Unita.suggerisci), esito);
     }));
-    const root=ctx.barra.closest<HTMLElement>('.visore'),corpo=root?.querySelector<HTMLElement>(':scope > .visore-corpo');
+    const root=ctx.barra.closest<HTMLElement>('.visore'),corpo=root?.querySelector<HTMLElement>(':scope > .visore-dentro > .visore-corpo');
     const risposta = (x: VoceQuiz) => x.risposta !== undefined || (x.picked !== null && !x.daConf);
     const nomiCause = ['Non conoscevo il concetto', 'Ho confuso due formule', 'Ho letto male', 'Ho indovinato'];
     function causa(x: VoceQuiz, d: HTMLElement): void {

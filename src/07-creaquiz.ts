@@ -455,7 +455,7 @@ const CreaQuiz = (() => {
     lavori.add(r.id);
     if (!bozza) await Stato.salva(r);
     const stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), stato);
-    document.body.appendChild(pill);
+    radice().appendChild(pill);
     try {
       r = await generaInCoda(o, r, stato);
       // in coda restano solo le sospese che mancano al numero richiesto (per scheda e tipo)

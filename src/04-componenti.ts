@@ -47,6 +47,12 @@ const radice = (): HTMLElement => {
   const m = modaleInCima(), f = document.fullscreenElement as HTMLElement | null;
   return f && (!m || m.contains(f)) ? f : m || document.body;
 };
+/** L'elemento, o dopo un ridisegno quello nuovo uguale (stesso tag e stessa etichetta): dove riportare il fuoco alla chiusura. */
+function gemello(el: HTMLElement | null): HTMLElement | null {
+  if (!el || el.isConnected) return el;
+  const k = (x: Element) => x.tagName + (x.getAttribute('aria-label') || x.getAttribute('title') || x.textContent || '').trim();
+  return Array.from(document.querySelectorAll<HTMLElement>(el.tagName)).find(x => k(x) === k(el)) || null;
+}
 function modale(d: HTMLDialogElement, esc: (e?: KeyboardEvent) => void): { chiudi: () => void; segnale: AbortSignal } {
   const prima = document.activeElement as HTMLElement | null, ac = new AbortController();
   let fatto = false;
@@ -57,13 +63,15 @@ function modale(d: HTMLDialogElement, esc: (e?: KeyboardEvent) => void): { chiud
   // i modali stanno nel body (il top layer li ordina): dentro un altro modale sparirebbero con lui (es. visore aperto da un foglio che poi si chiude)
   document.body.appendChild(d);
   try { d.showModal(); } catch (e) { console.warn('modale: showModal non disponibile', e); d.setAttribute('open', ''); }
+  d.append(...Array.from(document.querySelectorAll('.audio-pillola')));   // pillole (registrazione, lavoro in sottofondo): restano sopra e toccabili
   const chiudi = () => {
     if (fatto) return; fatto = true; ac.abort();
-    const z = d.querySelector('#avvisi');   // un avviso nato nel modale (es. «Eliminato · Annulla») sopravvive alla chiusura
+    // avvisi nati nel modale (es. «Eliminato · Annulla») e pillole sopravvivono alla chiusura
+    const z = Array.from(d.querySelectorAll<HTMLElement>('#avvisi, .audio-pillola')).filter(x => x.id !== 'avvisi' || x.children.length);
     try { if (d.open) d.close(); } catch (e) { console.warn('modale: chiusura', e); }
     d.remove();
-    if (z && z.children.length) radice().appendChild(z);
-    if (prima && prima.isConnected && typeof prima.focus === 'function') prima.focus({ preventScroll: true });
+    radice().append(...z);
+    gemello(prima)?.focus?.({ preventScroll: true });   // dopo un ridisegno: il pulsante nuovo uguale
   };
   return { chiudi, segnale: ac.signal };
 }
@@ -279,7 +287,7 @@ function tendina(icona: string, voci: () => VoceTendina[], titolo = 'Altro'): HT
     const tasto = (ev: KeyboardEvent) => { if (ev.key === 'Escape' && !ev.defaultPrevented) { ev.preventDefault(); chiudi(true); } };
     function chiudi(fuoco?: boolean): void {
       menu.remove(); b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', fuori, true); document.removeEventListener('keydown', tasto);
-      if (fuoco) (b.isConnected ? b : Array.from(document.querySelectorAll<HTMLElement>('.tendina-btn')).find(x => x.title === titolo))?.focus({ preventScroll: true });   // dopo un ridisegno: il pulsante nuovo uguale
+      if (fuoco) gemello(b)?.focus({ preventScroll: true });
     }
     (menu as any)._chiudi = chiudi;
     document.addEventListener('keydown', tasto);   // subito: un Esc premuto appena dopo l'apertura non va perso

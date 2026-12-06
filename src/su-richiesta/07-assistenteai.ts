@@ -134,7 +134,7 @@ const AssistenteAI = (() => {
   /** Mostra le azioni capite e le esegue: subito quelle innocue, con un tocco quelle che creano qualcosa. */
   async function chiedi(frase: string): Promise<void> {
     const pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), h('span.audio-stato', null, 'Capisco «' + frase.slice(0, 40) + '»…'));
-    document.body.appendChild(pill);
+    radice().appendChild(pill);
     let az: AzioneA[] = [], errore = '';
     // v0.44: prima gli algoritmi locali (zero token, immediati); l'AI solo per il resto
     const loc = Locale.capisci(frase) as AzioneA[] | null;

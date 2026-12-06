@@ -393,7 +393,7 @@ const CodaQuizUI = (() => {
     if (!p) {
       p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-coda-sottofondo': '', 'aria-live': 'polite',
         onclick: () => { pillolaCoda(null); apri(); } }, h('span.audio-giro'), h('span.audio-stato'));
-      document.body.appendChild(p);
+      radice().appendChild(p);
     }
     p.classList.toggle('lavora', lavora);
     (p.querySelector('.audio-stato') as HTMLElement).textContent = testo;

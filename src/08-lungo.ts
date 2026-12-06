@@ -35,7 +35,7 @@ function apriMenuLungo(da: HTMLElement, voci: VoceLungo[], titolo?: string): voi
   document.querySelectorAll('.lungo-sfondo').forEach(x => x.remove());
   Tocco.clic(1.2);
   const r = da.getBoundingClientRect();
-  const chiudi = (fuoco?: boolean) => { document.removeEventListener('keydown', esc); sfondo.classList.add('esce'); setTimeout(() => sfondo.remove(), 160); if (fuoco) (da.isConnected ? da : Array.from(document.querySelectorAll<HTMLElement>('.ha-lungo')).find(x => x.textContent === da.textContent))?.focus({ preventScroll: true }); };   // dopo un ridisegno: il pulsante nuovo uguale
+  const chiudi = (fuoco?: boolean) => { document.removeEventListener('keydown', esc); sfondo.classList.add('esce'); setTimeout(() => sfondo.remove(), 160); if (fuoco) gemello(da)?.focus({ preventScroll: true }); };
   const menu = h('div.lungo-menu', { role: 'menu' },
     titolo ? h('div.lungo-tit', null, titolo) : null,
     voci.map((v, i) => h('button.lungo-voce' + (v.pericolo ? '.pericolo' : ''), { role: 'menuitem', style: { animationDelay: (i * 22) + 'ms' }, onclick: () => { chiudi(); setTimeout(v.f, 60); } },
