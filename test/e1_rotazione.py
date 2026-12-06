@@ -66,9 +66,9 @@ window.preparaE1 = (opz = {}) => {
     return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(out) } }] }), { status: 200 });
   };
 };
-window.corsaE1 = async (id, quantita) => {
+window.corsaE1 = async (id, quantita, opz = {}) => {
   await caricaStrumentiQuiz(); const a = CodaQuiz.accountAttuale();
-  const l = await CodaQuizRunner.creaDaTesto(a, window.TESTO_E1, { quantita, argomento: 'fulcro della leva', materia: 'Fisica' }, id);
+  const l = await CodaQuizRunner.creaDaTesto(a, window.TESTO_E1, { quantita, argomento: 'fulcro della leva', materia: 'Fisica', ...opz }, id);
   const esiti = []; let spost = 0, l2 = l;
   for (let i = 0; i < 40; i++) {
     const r = await CodaQuizRunner.avanza(a, 'e1', { soloLavori: [l.id], ora: () => Date.now() + spost });
@@ -120,7 +120,9 @@ with sync_playwright() as p:
 
     # E) E3: xkiro scrive sempre domande difettose (scartate dai controlli locali) e Cohere risponde sempre 500.
     #    Il peso per qualità porta xkiro in riserva; il fornitore guasto paga il turno e non resta primo a ogni richiesta.
-    r = pg.evaluate("async () => { preparaE1({ difettosi: ['xkiro'], rotti: ['cohere'] }); return await corsaE1('e1-e', 30); }")
+    #    06/12: lotti da 5 fissati qui. Con il lotto predefinito (6) bastano 7 richieste e la rotazione non dà mai un turno di scrittura
+    #    a xkiro: il controllo della riserva non verrebbe messo alla prova (con 5: 14 richieste, xkiro ne scrive 2 e va in riserva).
+    r = pg.evaluate("async () => { preparaE1({ difettosi: ['xkiro'], rotti: ['cohere'] }); return await corsaE1('e1-e', 30, { maxPerBatch: 5 }); }")
     gen = [x for x in r['log'] if x[2] == 'genera']; gx = sum(1 for x in gen if x[0] == 'xkiro'); gc = sum(1 for x in gen if x[0] == 'cohere')
     s = pg.evaluate("() => IA.sli()")
     print('     E: %s richieste genera · xkiro %d · cohere %d · per fornitore %s · SLI %s · %s' % (len(gen), gx, gc, r['per'], s, r['riga']))
