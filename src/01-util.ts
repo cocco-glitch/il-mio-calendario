@@ -143,7 +143,8 @@ function svgSicuro(svg: string): string {
       for (const el of [r, ...Array.from(r.querySelectorAll('*'))]) for (const a of Array.from(el.attributes)) {
         const n = a.name.toLowerCase(), v = a.value.trim().toLowerCase();
         if (n.startsWith('on') || ((n === 'href' || n === 'xlink:href' || n === 'src') && !(v.startsWith('#') || v.startsWith('data:image/')))
-          || /url\s*\((?!\s*['"]?\s*#)/.test(v) || v.includes('@import')) el.removeAttribute(a.name);
+          || /url\s*\((?!\s*['"]?\s*#)/.test(v) || v.includes('@import')
+          || v.includes('\\') || /(?:image(?:-set)?|cross-fade|element|src)\s*\(/.test(v)) el.removeAttribute(a.name);   // v0.80.1: escape CSS (u\72l) e image-set() aggiravano url(
       }
       out = r.outerHTML;
     }

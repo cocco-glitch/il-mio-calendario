@@ -4,11 +4,10 @@ U-001: in `htmlCarta` l'alt di un'immagine Markdown passava da md() (che ne face
 U-002: un quiz in sandbox poteva mandare a `Cattura` campi non previsti e di qualsiasi lunghezza, e chiedere spiegazioni AI a raffica."""
 import functools, http.server, os, threading, json
 from playwright.sync_api import sync_playwright
+from comune import servi
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(root)
 err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)

@@ -3,11 +3,10 @@ gli argomenti sul libro (pronti per quiz, piani e lettore); «Estrai di nuovo» 
 A 360 la scheda non scorre di lato. Screenshot in test/artifacts/bib-indice-360.png."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
+from comune import servi
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(root)
 os.makedirs('test/artifacts', exist_ok=True)
 err = []
 def ok(c, m):

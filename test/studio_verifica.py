@@ -1,12 +1,13 @@
 # Fonte vera, revisione esplicita, diagnostica non valutativa e generazione del solo deficit nella coda reale.
 import os,http.server,threading,functools,tempfile
 from playwright.sync_api import sync_playwright
+from comune import servi
 from mock_cervello import MOCK_CERVELLO   # 04/12 B3: la coda genera con il cervello (5 opzioni, revisore cieco)
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
-srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=os.environ.get('IMC_TEST_DIST',os.path.join(QUI,'..','dist'))))
+srv, _ = servi(os.environ.get('IMC_TEST_DIST',os.path.join(QUI,'..','dist')))
 srv.RequestHandlerClass.log_message=lambda *a:None
-threading.Thread(target=srv.serve_forever,daemon=True).start();URL='http://127.0.0.1:%d/index.html'%srv.server_address[1]
+URL='http://127.0.0.1:%d/index.html'%srv.server_address[1]
 src=open(os.path.join(QUI,'v063_centro.py'),encoding='utf8').read();codice=src[src.index('def pdf_libro'):src.index('PDF = os.path')]
 codice=codice.replace('Capitolo: la glicolisi e il bilancio energetico.','Il risultato di 40 + 2 e 42. Questa somma ha risultato 42.')
 # Pagina 5: griglia di tabella, formula testuale e figura vettoriale senza descrizione incorporata.

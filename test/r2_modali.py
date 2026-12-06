@@ -5,12 +5,10 @@
 # tocco lungo in Biblioteca e senza perdere il giorno (U-141). 0 chiamate esterne. IMC_TEST_DIST = altra build (prova rossa).
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
+from comune import servi
 RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
-http.server.ThreadingHTTPServer.request_queue_size = 128
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=RADICE))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(RADICE)
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 err = []
 def ok(c, m):
@@ -169,6 +167,19 @@ with sync_playwright() as p:
         pg.evaluate("() => { const f = foglio({ titolo: 'Origine', corpo: h('p', null, 'x') }); visore('Nato dal foglio'); f.chiudi(); }"); giro(pg)
         ok(pg.locator('.visore').count() == 1 and pg.evaluate("document.querySelector('.visore').open"), 'visore aperto da un foglio che poi si chiude: resta aperto')
         pg.evaluate("document.querySelector('.visore').chiudi()")
+        # v0.80.1, allineamento 1: Esc chiude lo zoom dell'immagine del quiz, non il visore (prima Esc non faceva nulla)
+        pg.evaluate("() => { const v = visore('Quiz con figura'); v.corpo.append(h('button', { id: 'b-zoom' }, 'figura'), h('div.qz-zoom', null, 'zoom')); document.getElementById('b-zoom').focus(); }"); giro(pg)
+        pg.keyboard.press('Escape'); finche(pg, NIENTE('.qz-zoom'))
+        ok(pg.locator('.qz-zoom').count() == 0 and pg.locator('.visore').count() == 1, 'Esc chiude lo zoom del quiz e il visore resta')
+        pg.keyboard.press('Escape'); finche(pg, NIENTE('.visore'))
+        ok(pg.locator('.visore').count() == 0, 'secondo Esc: chiude il visore')
+        # v0.80.1, allineamento 2: Esc esce dal tutto schermo dell'appunto a mano, il visore resta
+        pg.evaluate("() => { vai('appunti'); apriAppunto(); }"); pg.wait_for_selector('.appunto-testo')
+        pg.locator('.visore').get_by_role('button', name='A mano', exact=True).click()
+        pg.locator('.visore').get_by_role('button', name='Tutto schermo').click(); finche(pg, "() => !!document.querySelector('.mano-zona.pieno')")
+        pg.get_by_role('button', name='Esci dal tutto schermo').focus(); pg.keyboard.press('Escape'); finche(pg, NIENTE('.mano-zona.pieno'))
+        ok(pg.locator('.mano-zona.pieno').count() == 0 and pg.locator('.visore').count() == 1 and not pg.evaluate("document.body.classList.contains('mano-pieno')"), 'Esc esce dal tutto schermo della mano; l’appunto resta aperto')
+        pg.evaluate("document.querySelector('.visore').chiudi()"); finche(pg, NIENTE('.visore'))
 
     except Exception as e: ok(False, 'sezione interrotta: ' + str(e).split(chr(10))[0][:160]); pg.evaluate("document.querySelectorAll('dialog, .tendina-menu').forEach(x => x.remove())")
     # ---- U-174: a 360 px il primo Tab entra nella pagina prima della barra ----

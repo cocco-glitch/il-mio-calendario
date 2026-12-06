@@ -1,6 +1,7 @@
 # P0.67-A/B/D: quantità, adapter e sessioni brevi dal calendario.
 import os, subprocess, sys, http.server, threading, functools
 from playwright.sync_api import sync_playwright
+from comune import servi
 
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 r = subprocess.run(['node', 'test/centro.mjs'], cwd=RADICE, text=True, encoding='utf-8', capture_output=True)
@@ -12,10 +13,7 @@ if r.returncode or not m or m.group(1) != m.group(2) or int(m.group(2)) < 61:
 print('TUTTO OK · PianificazioneQuiz quantità e adapter UnitaAI/PianoV1')
 
 DIST = os.path.join(RADICE, 'dist')
-http.server.ThreadingHTTPServer.request_queue_size = 128
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=DIST))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(DIST)
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 
 with sync_playwright() as p:

@@ -5,16 +5,15 @@
 # per provare anche il percorso buono dell'OCR (file integri accettati). Senza, si provano solo i file manomessi.
 import os, re, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
+from comune import servi
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.join(QUI, '..')
 DIST = os.environ.get('IMC_TEST_DIST', os.path.join(RADICE, 'dist'))
-http.server.ThreadingHTTPServer.request_queue_size = 128
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
 
 def servi(cartella):
-    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=cartella))
-    threading.Thread(target=s.serve_forever, daemon=True).start()
+    s, _ = servi(cartella)
     return s
 srv = servi(DIST)
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
@@ -132,6 +131,12 @@ with sync_playwright() as p:
     ok('<style' not in r, 'U-126: il nodo <style> esce dall\'SVG')
     ok('traccia.example' not in r, 'U-126: nessun url() verso l\'esterno negli attributi (%s)' % r[:200])
     ok('url(#g)' in r and '<circle' in r, 'U-126: i riferimenti interni (url(#id)) restano')
+    # v0.80.1 (revisione di sicurezza): escape CSS e image-set() aggiravano il controllo testuale su url(
+    r = pg.evaluate(r"""svgSicuro('<svg xmlns="http://www.w3.org/2000/svg"><rect width="5" height="5" style="background:u\\72 l(https://traccia.example/e)"/>'
+      + '<rect width="4" height="4" style="background-image:image-set(&quot;https://traccia.example/f&quot; 1x)"/><rect width="3" height="3" fill="u\\rl(https://traccia.example/g)"/>'
+      + '<rect id="buono" width="2" height="2" style="fill:#c00;stroke:rgb(0,0,0);stroke-width:2"/></svg>')""")
+    ok('traccia.example' not in r, 'svgSicuro: niente richieste esterne con escape CSS o image-set() (%s)' % r[:240])
+    ok('fill:#c00' in r.replace(' ', '') and 'rgb(0,0,0)' in r.replace(' ', ''), 'svgSicuro: gli stili innocui (fill, stroke, rgb()) restano')
 
     # ---------- U-127: URL dei contenuti importati ----------
     r = pg.evaluate("""typeof urlSicuro === 'function' ? [urlSicuro('javascript:alert(1)'), urlSicuro(' JaVaScRiPt:alert(1)'), urlSicuro('data:text/html,x'), urlSicuro('\\u0001javascript:x'),

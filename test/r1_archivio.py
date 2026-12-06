@@ -6,11 +6,11 @@
 - Se l'archivio torna prima che l'avviso compaia (800 ms dall'avvio), l'avviso non compare affatto."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
+from comune import servi
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(root)
 url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 err = []
 def ok(c, m):

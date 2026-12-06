@@ -1,11 +1,10 @@
 """Ambiente quiz: consegna differita, annotazioni e ripresa senza effetti anticipati."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
+from comune import servi
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(root)
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block')

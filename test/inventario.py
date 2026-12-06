@@ -5,15 +5,14 @@ menu «⋯» (tendine) e la sessione quiz; per ogni schermata elenca pulsanti, c
 I nomi passano per norm(): cifre → #, così date e contatori non rendono il confronto instabile."""
 import functools, http.server, json, os, re, sys, threading
 from playwright.sync_api import sync_playwright
+from comune import servi
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.join(QUI, '..', 'dist')
 RIF = os.path.join(QUI, '..', 'docs', 'inventario-controlli.json')
-http.server.ThreadingHTTPServer.request_queue_size = 128
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=RADICE))
+srv, _ = servi(RADICE)
 http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 
 RACCOGLI = """(radice) => {

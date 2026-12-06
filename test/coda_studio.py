@@ -1,11 +1,12 @@
 # Selezione atomica dei soli lavori del percorso lettura: non consuma altri lavori dell'account.
 import os,http.server,threading,functools,json,re
 from playwright.sync_api import sync_playwright
+from comune import servi
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
-srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=os.environ.get('IMC_TEST_DIST',os.path.join(QUI,'..','dist'))))
+srv, _ = servi(os.environ.get('IMC_TEST_DIST',os.path.join(QUI,'..','dist')))
 srv.RequestHandlerClass.log_message=lambda *a:None
-threading.Thread(target=srv.serve_forever,daemon=True).start();URL='http://127.0.0.1:%d/index.html'%srv.server_address[1]
+URL='http://127.0.0.1:%d/index.html'%srv.server_address[1]
 with sync_playwright() as p:
     b=p.chromium.launch();pg=b.new_page(bypass_csp=True,service_workers='block');pg.goto(URL);pg.wait_for_selector('.tabbar')
     r=pg.evaluate("""async()=>{

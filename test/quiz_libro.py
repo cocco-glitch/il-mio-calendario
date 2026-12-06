@@ -1,11 +1,12 @@
 # PDF vero a fianco del quiz su desktop, pannello su mobile, stessa bozza e stesso tentativo dopo reload.
 import os,http.server,threading,functools,tempfile
 from playwright.sync_api import sync_playwright
+from comune import servi
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
-srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=os.path.join(QUI,'..','dist')))
+srv, _ = servi(os.path.join(QUI,'..','dist'))
 srv.RequestHandlerClass.log_message=lambda *a:None
-threading.Thread(target=srv.serve_forever,daemon=True).start();URL='http://127.0.0.1:%d/index.html'%srv.server_address[1]
+URL='http://127.0.0.1:%d/index.html'%srv.server_address[1]
 src=open(os.path.join(QUI,'v063_centro.py'),encoding='utf8').read();ns={}
 codice=src[src.index('def pdf_libro'):src.index('PDF = os.path')].replace('Capitolo: la glicolisi e il bilancio energetico.','Il risultato di 40 + 2 e 42. Questa somma ha risultato 42.').replace('Capitolo sulla membrana plasmatica e i suoi trasportatori.','Il risultato di 40 + 2 e 42. Questa somma ha risultato 42.')
 exec(codice,ns)

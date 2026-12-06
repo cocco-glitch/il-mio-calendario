@@ -2,10 +2,9 @@
 Annulla null; senza campo resta il dialogo di scelta. Flashcard: «Nuovo mazzo» e «Rinomina» passano dal dialogo dell'app."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
+from comune import servi
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(root)
 url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 ok = []
 def check(c, m): ok.append(c); print('  ok ' if c else 'FAIL', m)

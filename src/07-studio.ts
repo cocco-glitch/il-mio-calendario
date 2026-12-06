@@ -306,10 +306,13 @@ function visore(titolo: string, alChiudi?: () => void): Visore {
   const el = h('dialog.visore', { 'aria-labelledby': tit.id }, h('div.visore-dentro', null, h('div.visore-testa', null, h('button.btn-testo', { type: 'button', onclick: chiudi }, 'Chiudi'), tit, barra), corpo)) as HTMLDialogElement & { chiudi?: () => void; via?: () => void };   // .visore-dentro: è lui che va a schermo intero (un <dialog> non può)
   el.chiudi = chiudi;
   el.dataset.titolo = titolo; el.dataset.aperto = String(Date.now());
-  // Esc chiude il visore se non si sta scrivendo e sopra non c'è un menu, uno zoom, la mano a tutto schermo o un fumetto (hanno il loro Esc)
+  // Esc chiude il visore se non si sta scrivendo e sopra non c'è un menu o un fumetto (hanno il loro Esc).
+  // v0.80.1 (allineamento 1-2): uno zoom o la mano a tutto schermo si chiudono prima, con il loro .esc o togliendoli.
   const m = modale(el, e => {
+    const sopra = el.querySelector<HTMLElement & { esc?: () => void }>('.qz-zoom, .mano-zona.pieno');
+    if (sopra) { if (sopra.esc) sopra.esc(); else sopra.remove(); return; }
     if (e && (e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
-    if (el.querySelector('.tendina-menu, .lungo-sfondo, .qz-zoom, .mano-zona.pieno, .aiuto') || document.querySelector('.aiuto')) return;
+    if (el.querySelector('.tendina-menu, .lungo-sfondo, .aiuto') || document.querySelector('.aiuto')) return;
     chiudi();
   });
   el.via = () => { chiuso = true; m.chiudi(); };

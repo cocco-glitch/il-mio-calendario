@@ -172,7 +172,23 @@ const Stato = (() => {
   const K_EMERG = 'imc-non-salvati';
   let ritardo = 0, timerRitenta = 0;
   const ferma = () => { if (typeof clearTimeout === 'function') clearTimeout(timerRitenta); };   // senza timer (sandbox dei test) niente tentativi automatici
-  const copiaEmergenza = () => { try { if (daRitentare.size) localStorage.setItem(K_EMERG, JSON.stringify(Array.from(daRitentare.values()))); else localStorage.removeItem(K_EMERG); } catch (_) { /* anche localStorage pieno: resta l'avviso */ } };
+  // v0.80.1: ricaricando a metà scrittura l'appunto spariva. pagehide salvava, ma la transazione IndexedDB partita mentre la pagina
+  // si scarica non arriva a oncomplete. Mentre si esce (pagehide o app in background) anche le scritture non ancora confermate
+  // vanno nella copia d'emergenza, che è sincrona; carica() la riassorbe solo se più recente di IndexedDB.
+  const sospesi = new Map<string, number>();   // id → scritture IndexedDB avviate e non ancora confermate
+  let uscendo = false;
+  const copiaEmergenza = () => {
+    try {
+      const l = new Map(daRitentare);
+      if (uscendo) for (const id of sospesi.keys()) { const r = rec.get(id); if (r && !l.has(id)) l.set(id, r); }
+      if (l.size) localStorage.setItem(K_EMERG, JSON.stringify(Array.from(l.values()))); else localStorage.removeItem(K_EMERG);
+    } catch (_) { /* anche localStorage pieno: resta l'avviso */ }
+  };
+  if (typeof addEventListener === 'function' && typeof document !== 'undefined') {
+    const esci = (on: boolean) => { uscendo = on; if (on && sospesi.size) copiaEmergenza(); };
+    addEventListener('pagehide', () => esci(true), true); addEventListener('pageshow', () => esci(false), true);
+    document.addEventListener('visibilitychange', () => esci(document.visibilityState === 'hidden'), true);
+  }
   const togliAvviso = () => { if (typeof document !== 'undefined') document.querySelectorAll('#avvisi .avviso[data-testo^="⚠ "]').forEach(x => { if (/non salvat/.test(x.textContent || '')) x.remove(); }); };   // senza DOM (test in Node, worker) non c'è avviso da togliere
   function segnalaNonSalvati(): void {
     togliAvviso();
@@ -194,6 +210,10 @@ const Stato = (() => {
     return !daRitentare.size;
   }
   const traccia = (p: Promise<void>, recs: Rec[] = []): Promise<void> => {
+    for (const r of recs) sospesi.set(r.id, (sospesi.get(r.id) || 0) + 1);
+    if (uscendo && recs.length) copiaEmergenza();   // salvataggio fatto da un pagehide: la copia sincrona prima che la pagina sparisca
+    const via = () => { for (const r of recs) { const n = (sospesi.get(r.id) || 1) - 1; if (n) sospesi.set(r.id, n); else sospesi.delete(r.id); } };
+    p.then(via, via);
     const q = p.catch(() => {
       for (const r of recs) daRitentare.set(r.id, JSON.parse(JSON.stringify(rec.get(r.id) || r)));   // l'ultima versione in memoria
       copiaEmergenza(); segnalaNonSalvati(); programmaRitenta();

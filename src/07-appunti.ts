@@ -213,7 +213,8 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   const stato = h('div.appunto-stato.tenue.piccolo');
   // v0.31: modalità a mano (Pencil) o testo; la pagina a mano sta sopra, il testo (anche trascritto) sotto
   let modo: 'testo' | 'mano' = !manoVuota(ap.mano) ? 'mano' : ((imp() as any).modoAppunti === 'mano' ? 'mano' : 'testo');
-  const zonaMano = h('div.mano-zona');
+  const zonaMano = h('div.mano-zona') as HTMLElement & { esc?: () => void };
+  zonaMano.esc = () => history.back();   // v0.80.1: Esc esce dal tutto schermo come il tasto Indietro (popstate → mettiPieno(false))
   let pagina: ReturnType<typeof paginaMano> | null = null, sfondoModello: Mano['sf'] | undefined;
   const aggiungiCarta = (riga: string) => { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n' : '') + riga + '\n'; modifica(); salvaOra(); avviso('🃏 Flashcard aggiunta al testo dell\'appunto.'); };
   const anteprima = h('div.appunto-anteprima', { hidden: true });

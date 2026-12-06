@@ -5,11 +5,10 @@ Regola: si parte da maxPerBatch; un lotto VUOTO (0 pronte) dimezza il successivo
 mai oltre la partenza; un lotto parziale (es. 1/5) non cambia nulla; conta solo il giro corrente (giroDa)."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
+from comune import servi
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(root)
 err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)

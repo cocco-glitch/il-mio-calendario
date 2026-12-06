@@ -1,13 +1,11 @@
 # P0.66 fasi 1-2: generazioni 5/10/20 e libro virtuale multi-file su coda/checkpoint esistenti.
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
+from comune import servi
 from mock_cervello import MOCK_CERVELLO   # 04/12 B3: la coda genera con il cervello (5 opzioni, revisore cieco)
 
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
-http.server.ThreadingHTTPServer.request_queue_size = 128
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=RADICE))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(RADICE)
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 err = []
 

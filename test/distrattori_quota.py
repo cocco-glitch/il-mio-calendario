@@ -4,12 +4,11 @@ più lunga (≥ 1,65 volte e ≥ 22 caratteri oltre la mediana dei distrattori);
 su quattro dell'insieme (quota 25%). Prima si scartava anche con 1 carattere in più (77 dei 123 scarti locali nella simulazione)."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
+from comune import servi
 from mock_cervello import MOCK_CERVELLO
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(root)
 err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)

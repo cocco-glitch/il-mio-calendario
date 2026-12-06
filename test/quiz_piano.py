@@ -3,11 +3,10 @@ Pronti in cima, 5 modi per crearne di nuovi; PDF dal dispositivo (più file) nel
 finiscono nello stesso passo «Conferma»; il libro su più file si divide nelle pagine giuste di ciascun file."""
 import functools, http.server, os, tempfile, threading
 from playwright.sync_api import sync_playwright
+from comune import servi
 
 QUI = os.path.dirname(os.path.abspath(__file__))
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=os.path.join(QUI, '..', 'dist')))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(os.path.join(QUI, '..', 'dist'))
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 src = open(os.path.join(QUI, 'v063_centro.py'), encoding='utf8').read(); ns = {}
 exec(src[src.index('def pdf_libro'):src.index('PDF = os.path')], ns)

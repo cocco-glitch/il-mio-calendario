@@ -6,12 +6,11 @@ G      l'ultimo lotto chiede almeno 3 domande (entro il lotto adattivo) quando n
 D      scheda del libro in Biblioteca: «Prepara i quiz dell'esame» (se un piano usa il libro) e «Crea piano» su quel libro."""
 import functools, http.server, os, threading, time
 from playwright.sync_api import sync_playwright
+from comune import servi
 from mock_cervello import MOCK_CERVELLO
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(root)
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 err = []
 def ok(c, m):

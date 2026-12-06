@@ -2,11 +2,11 @@
 # Banca esterna sostituita con due domande sintetiche; motore, checkpoint, transazioni e consolidamento reali.
 import os,http.server,threading,functools
 from playwright.sync_api import sync_playwright
+from comune import servi
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
-srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=os.path.join(QUI,'..','dist')))
+srv, _ = servi(os.path.join(QUI,'..','dist'))
 srv.RequestHandlerClass.log_message=lambda *a:None
-threading.Thread(target=srv.serve_forever,daemon=True).start()
 URL='http://127.0.0.1:%d/index.html'%srv.server_address[1]
 err=[]
 def ok(c,m):

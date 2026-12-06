@@ -2,13 +2,11 @@
 solo difficili, 5 minuti, misto tra materie. Le carte fuori scadenza non spostano le date FSRS. Nessuna AI."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
+from comune import servi
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
-http.server.ThreadingHTTPServer.request_queue_size = 128
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(root)
 url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 err = []
 def ok(c, m):

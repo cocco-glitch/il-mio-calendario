@@ -5,12 +5,11 @@ lavorare (stati in coda) ma era ferma fino a un tocco su «Continua». Ora un'un
 Riproduzione: 3 unità; la prima ha sempre il revisore contrario (0 pronte per lotto), le altre due vanno bene."""
 import functools, http.server, os, threading, time
 from playwright.sync_api import sync_playwright
+from comune import servi
 from mock_cervello import MOCK_CERVELLO
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(root)
 err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)

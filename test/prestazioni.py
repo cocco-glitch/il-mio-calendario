@@ -7,11 +7,10 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 from playwright.sync_api import sync_playwright
-http.server.ThreadingHTTPServer.request_queue_size = 128   # Windows: coda più ampia per i caricamenti in parallelo
+from comune import servi
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
-srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..','dist')))
+srv, _ = servi(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..','dist'))
 srv.RequestHandlerClass.log_message=lambda *a:None
-threading.Thread(target=srv.serve_forever,daemon=True).start()
 # R15 U-120 (06/12): un solo campione oscillava col carico della macchina (8 giri in serie: «oggi» 52–122 ms; con 3 processi
 # di carico 4 giri rossi su 6, fino a 173 ms contro 130). Le soglie NON cambiano; cambia lo stimatore:
 #  - TENTATIVI pagine nuove (dati ricaricati da zero): le misure che esistono una volta sola per pagina (unione, primo disegno

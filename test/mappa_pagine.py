@@ -5,6 +5,7 @@
 - PDF senza numeri leggibili: il quiz dall'indice chiede UNA pagina del PDF, la salva come ancora e prosegue."""
 import functools, http.server, os, re, threading
 from playwright.sync_api import sync_playwright
+from comune import servi
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(QUI, 'bib_indice.py'), encoding='utf-8').read(); ns = {}
@@ -14,9 +15,7 @@ CORPO = ['Le cellule sono unita', 'La membrana plasmatica', 'membrana e trasport
 CON_NUMERI = pdf([['Biologia vera'], INDICE] + [['Capitolo %d  Biologia vera' % (1 if k < 6 else 2), t, 'testo di prova della pagina', str(k)] for k, t in enumerate(CORPO, 1)])
 SENZA_NUMERI = pdf([['Biologia muta'], INDICE] + [[t, 'testo di prova della pagina senza numero'] for t in CORPO])
 
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=os.path.join(QUI, '..', 'dist')))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(os.path.join(QUI, '..', 'dist'))
 err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)

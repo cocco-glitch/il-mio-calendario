@@ -5,11 +5,10 @@ R1 allineamento (06/12): la copia d'emergenza è la stessa esportazione del back
 con un tempo massimo di 3 s per le immagini (archivio bloccato → soli record e avviso)."""
 import functools, http.server, json, os, threading, time
 from playwright.sync_api import sync_playwright
+from comune import servi
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(root)
 url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 err = []
 def ok(c, m):

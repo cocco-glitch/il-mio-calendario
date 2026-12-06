@@ -1,11 +1,9 @@
 # Blocco 4: dati del corso e banca sintetici, moduli/DOM/IndexedDB/Concetti reali, nessun provider.
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-http.server.ThreadingHTTPServer.request_queue_size = 128
+from comune import servi
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist'))
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 err, ai = [], []
 def ok(c, m):

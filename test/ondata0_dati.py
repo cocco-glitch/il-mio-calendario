@@ -7,11 +7,10 @@ U-016 due eventi dello stesso giorno con lo stesso preavviso avevano la stessa c
 K-01 negli argomenti di un corso proprio, dopo un'eliminazione nasceva una chiave doppia."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
+from comune import servi
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
-srv.RequestHandlerClass.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+srv, _ = servi(root)
 err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)

@@ -4,11 +4,11 @@ Decisioni utente: 1a (azioni senza testo), 2a (console.error/warn nel registro, 
 Scheda: docs/scouting/2026-12-06-registro-errori.md"""
 import functools, http.server, os, re, threading
 from playwright.sync_api import sync_playwright
+from comune import servi
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
+srv, _ = servi(root)
 http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
-threading.Thread(target=srv.serve_forever, daemon=True).start()
 url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 err = []
 def ok(c, m):
