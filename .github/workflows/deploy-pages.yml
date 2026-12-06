@@ -141,6 +141,7 @@ jobs:
   deploy:
     name: Pubblica
     needs: [verifica, e2e]
+    if: github.ref == 'refs/heads/main'   # «Run workflow» da un altro ramo fa i test ma non pubblica quel ramo sul sito
     runs-on: ubuntu-latest
     permissions:
       contents: write
