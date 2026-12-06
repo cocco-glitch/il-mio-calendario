@@ -34,5 +34,5 @@ with sync_playwright() as p:
     ok(pg.evaluate("() => Stato.nonSalvati") == 0, 'nessuna modifica rimasta in attesa dopo il riassorbimento')
     ok(not err, 'nessun errore JS: %s' % err[:3])
 srv.shutdown()
-print('FALLITI: %d' % fallimenti)
+print('TUTTO OK' if not fallimenti else 'FALLITI: %d' % fallimenti)   # tutti.sh riconosce il verde da «TUTTO OK»
 sys.exit(1 if fallimenti else 0)
