@@ -203,9 +203,9 @@ function vistaEsami(): HTMLElement {
   const esami = Stato.tutti<Esame>('esame').sort((a, b) => a.data < b.data ? -1 : 1);
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
     sezioneSimulazioni(),
-    esami.length ? h('section.card', null, esami.map(e => { const d = giorniA(e.data); return h('button.voce-lista' + (d < 0 ? '.passato' : ''), { onclick: () => editorEsame(e) },
+    esami.length ? h('section.card', null, esami.map(e => { const d = giorniA(e.data); return lungo(h('button.voce-lista' + (d < 0 ? '.passato' : ''), { onclick: () => editorEsame(e) },
       h('span.esame-giorni', null, d >= 0 ? String(d) : '✓', h('small', null, d >= 0 ? (d === 1 ? 'giorno' : 'giorni') : '')),
-      h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome), h('span.voce-sotto', null, dataLunga(daYmd(e.data)) + (e.ora ? ' · ' + e.ora : '') + (e.materie && e.materie.length ? ' · ' + e.materie.map(nomeMateria).join(', ') : '')))); }))
+      h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome), h('span.voce-sotto', null, dataLunga(daYmd(e.data)) + (e.ora ? ' · ' + e.ora : '') + (e.materie && e.materie.length ? ' · ' + e.materie.map(nomeMateria).join(', ') : '')))), () => MenuLungo.esame(e, false), e.nome); }))
       : vuoto('Nessun esame. Aggiungi le date degli appelli: compaiono nel calendario e in Oggi con il conto alla rovescia.'),
     h('button.btn', { onclick: () => editorEsame() }, '+ Aggiungi esame / appello'));
 }
@@ -219,7 +219,7 @@ function rigaEsami(): HTMLElement | null {
   return h('div.oggi-esami', null,
     prossimi.map(e => { const d = giorniA(e.data); return lungo(h('button.oggi-esame', { onclick: apri },
       h('b', null, e.nome.replace(/ semestre filtro$/i, '').replace(/^primo /i, '1° ').replace(/^secondo /i, '2° ').replace(/^terzo /i, '3° ')),
-      h('span', null, fmt(daYmd(e.data), { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + quando(d))), () => MenuLungo.esame(), e.nome); }),
+      h('span', null, fmt(daYmd(e.data), { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + quando(d))), () => MenuLungo.esame(Stato.prendi<Esame>(e.id || '')), e.nome); }),
     modo !== null ? h('div.oggi-modo', { role: 'status' }, h('span', null, modo <= 3 ? 'Modalità esame: solo ripasso.' : 'Modalità esame: solo l’essenziale.'),
       h('button.btn-testo', { onclick: () => { const i = imp(); i.modoEsame = 'no'; Stato.salva(i); avviso('Modalità esame spenta: la riattivi da Altro › Aspetto.'); } }, 'Mostra tutto')) : null);
 }
@@ -236,7 +236,7 @@ function editorEsame(es?: Esame): void {
       codici.length ? h('div.gruppo', null, h('div.gruppo-titolo', null, 'Materie'), h('div.chips', { style: { margin: '4px 0 10px' } }, codici.map(m => { const b = h('button.chip' + (scelte.has(m) ? '.attivo' : ''), { type: 'button', onclick: () => { scelte.has(m) ? scelte.delete(m) : scelte.add(m); b.classList.toggle('attivo', scelte.has(m)); } }, nomeMateria(m)); return b; }))) : null,
       h('div.gruppo', null, h('div.gruppo-titolo', null, 'Note'), nota)),
     salva: () => { if (!nome.value.trim() || !data.value) { avviso('Nome e data'); return false; } e.nome = nome.value.trim(); e.data = data.value; e.ora = ora.value || undefined; e.nota = nota.value || undefined; e.materie = Array.from(scelte); Stato.salva(e); },
-    elimina: es ? () => chiedi('Eliminare l\'esame?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], e.nome).then(s => { if (s) { Stato.elimina(e.id); f.chiudi(); } }) : undefined });
+    elimina: es ? () => eliminaEsame(e, f.chiudi) : undefined });
   if (!es) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) nome.focus(); }, 50);
 }
 

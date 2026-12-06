@@ -1,7 +1,7 @@
 """06/12/2026 · Regola ⭐ dei tasti multifunzione: tenuto premuto (qui: tasto destro = evento contextmenu, già gestito da lungo())
 un tasto con più funzioni apre le sue scorciatoie. Interventi 1–6 nell'ordine dell'utente:
 1 voce evento · 2 voce promemoria · 4 «+» Nuovo · 3 libro in Biblioteca · 5 appunto in vista elenco · 6 giorno del mese.
-Allineamento 06/12 sera: 7 quiz creato (I miei quiz), anche dal ⋯ visibile della riga.
+Allineamento 06/12 sera: 7 quiz creato (I miei quiz), anche dal ⋯ visibile della riga; 8 nota; 9 risultati di Cerca; 10 esame (Studio › Esami e Oggi).
 Per ogni menu: voci attese, al massimo 6, quelle pericolose in fondo e in rosso, il tocco normale invariato, l'effetto delle scorciatoie.
 Uso: PYTHONPATH=test python3 test/tasti_lunghi.py   (stampa «TUTTO OK» se verde)"""
 from playwright.sync_api import sync_playwright
@@ -171,9 +171,50 @@ with sync_playwright() as p:
     ok(not riga('Mitosi').count(), '7 quiz: «Elimina…» chiede conferma, lo elimina e lo toglie dall\'elenco')
     pg.wait_for_function("() => performance.now() - lungoAppena > 650")
     riga('Membrane cellulari').locator('button.voce-lista').click()
-    pg.wait_for_function("() => !document.querySelector('.qc-riga')")
-    ok(True, '7 quiz: il tocco normale apre ancora il quiz')
+    pg.wait_for_selector('dialog.visore[open][data-titolo*="Membrane cellulari"]')   # il quiz aperto e a fuoco: Esc arriva a lui
+    ok(not pg.locator('.qc-riga').count(), '7 quiz: il tocco normale apre ancora il quiz')
+    # chiudere il quiz riporta a «I miei quiz» (chiudi: elenco): si chiudono entrambi
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.qc-riga'); pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog[open]')")
 
+    # 8. nota (elenco Note): Elimina…; per la nota di un giorno anche «Apri il giorno»
+    pg.evaluate("""() => { Stato.salva({ id: 'nt-1', type: 'nota', updatedAt: 0, titolo: 'Lista spesa', testo: 'pane', tag: [] }, true);
+      Stato.salva({ id: 'nt-2', type: 'nota', updatedAt: 0, titolo: 'Diario', testo: 'oggi bene', tag: [], giorno: ymd(new Date()) }, true); vai('note'); }""")
+    pg.wait_for_selector('.nota-card.ha-lungo')
+    v = menu(pg, pg.locator('.nota-card', has_text='Lista spesa').first)
+    ok([x[0] for x in v] == ['Elimina…'] and v[0][1], '8 nota: Elimina… in rosso (%s)' % v)
+    scegli(pg, 'Elimina…'); pg.wait_for_selector('dialog.dialogo-sfondo[open] button.pericolo'); pg.locator('dialog.dialogo-sfondo[open] button.pericolo').click()
+    pg.wait_for_function("() => !Stato.prendi('nt-1')")
+    ok(True, '8 nota: «Elimina…» chiede conferma e la elimina')
+    v = menu(pg, pg.locator('.nota-card', has_text='Diario').first)
+    ok([x[0] for x in v] == ['Apri il giorno', 'Elimina…'], '8 nota del giorno: Apri il giorno · Elimina… (%s)' % v); regole(v, '8 nota')
+    scegli(pg, 'Apri il giorno'); pg.wait_for_function("() => UI.scheda === 'cal' && UI.vista === 'giorno'")
+    ok(True, '8 nota del giorno: «Apri il giorno» apre il calendario su quel giorno')
+
+    # 9. risultati di Cerca: l'evento intero (come il tocco normale), anche per una serie
+    pg.evaluate("() => { UI.q = 'Palestra'; vai('cerca'); }"); pg.wait_for_selector('button.voce-lista.ha-lungo')
+    v = menu(pg, pg.locator('button.voce-lista.ha-lungo', has_text='Palestra').first)
+    ok([x[0] for x in v] == ['Modifica', 'Duplica', 'Elimina…'], '9 Cerca, evento: Modifica · Duplica · Elimina… (%s)' % v); regole(v, '9 Cerca')
+    scegli(pg, 'Elimina…'); pg.wait_for_selector('dialog.dialogo-sfondo[open] button.pericolo')
+    bt = pg.evaluate("() => Array.from(document.querySelectorAll('dialog.dialogo-sfondo[open] button.pericolo')).map(b => b.textContent)")
+    ok(bt == ['Elimina evento'], '9 Cerca: su una serie elimina la serie intera, senza «Solo questo evento» (%s)' % bt)
+    pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog.dialogo-sfondo[open]')")
+    pg.evaluate("() => { UI.q = 'Diario'; vai('cerca'); }"); pg.wait_for_selector('button.voce-lista.ha-lungo')
+    v = menu(pg, pg.locator('button.voce-lista.ha-lungo', has_text='Diario').first)
+    ok([x[0] for x in v] == ['Apri il giorno', 'Elimina…'], '9 Cerca, nota: stesse voci dell\'elenco Note (%s)' % v)
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.lungo-sfondo', state='detached')
+
+    # 10. esame: in Studio › Esami il tocco apre l'editor (niente «Modifica» doppione); in Oggi anche «Modifica l'esame»
+    pg.evaluate("() => { Stato.salva({ id: 'es-1', type: 'esame', updatedAt: 0, nome: 'Anatomia', data: ymd(piuGiorni(new Date(), 1)) }, true); UI.studioVista = 'esami'; UI.studioSub = null; vai('studio'); }")
+    pg.wait_for_selector('.ha-lungo:has(> .esame-giorni)')
+    v = menu(pg, pg.locator('button.voce-lista', has_text='Anatomia').first)
+    ok([x[0] for x in v] == ["Simulazione d'esame", 'Errori da rivedere', 'Statistiche', 'Ripianifica i ritardi', 'Elimina…'], '10 esame in Studio (%s)' % v); regole(v, '10 esame Studio')
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.lungo-sfondo', state='detached')
+    pg.evaluate("() => vai('oggi')"); pg.wait_for_selector('.oggi-esame.ha-lungo')
+    v = menu(pg, pg.locator('.oggi-esame', has_text='Anatomia').first)
+    ok([x[0] for x in v][:1] == ["Modifica l'esame"] and v[-1] == ['Elimina…', True] and len(v) <= 6, '10 esame in Oggi: Modifica l\'esame … Elimina… (%s)' % v); regole(v, '10 esame Oggi')
+    scegli(pg, "Modifica l'esame"); pg.wait_for_selector('input.titolo-grande')
+    ok(pg.input_value('input.titolo-grande') == 'Anatomia', '10 esame in Oggi: «Modifica l\'esame» apre l\'editor di quell\'esame')
+    chiudi_tutto(pg)
     ok(not errori, 'nessun errore nella pagina (%s)' % errori[:2])
     b.close()
 print('TUTTO OK' if not FAIL else 'ERRORI: %d' % len(FAIL))

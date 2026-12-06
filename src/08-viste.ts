@@ -61,7 +61,7 @@ function rigaOcc(o: Occ, giorno?: Date): HTMLElement {
     o.ev.rrule ? h('span.tenue', { title: testoRicorrenza(o.ev.rrule) }, icona('ripeti', 16)) : null,
     (o.ev.promemoria || []).length ? h('span.tenue', null, icona('campana', 16)) : null,
     (o.ev.allegati || []).length ? h('span.tenue', null, '📎') : null,
-  ), () => MenuLungo.evento(o), o.ev.titolo);
+  ), () => MenuLungo.evento(o.ev, o), o.ev.titolo);
 }
 function etichettaScadenza(t: Task): string {
   if (!t.scadenza) return '';
@@ -463,11 +463,11 @@ function vistaNote(): HTMLElement {
     const viste = tutte.filter(n => (!UI.tagNote || n.tag.includes(UI.tagNote)) && (!q || norm(n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q)));
     svuota(lista);
     if (!viste.length) lista.appendChild(vuoto(tutte.length ? 'Nessuna nota trovata.' : 'Ancora nessuna nota. Tocca + per scriverne una.'));
-    viste.forEach(n => lista.appendChild(h('button.card.nota-card', { onclick: () => apriNota(n) },
+    viste.forEach(n => lista.appendChild(lungo(h('button.card.nota-card', { onclick: () => apriNota(n) },
       h('span.voce-titolo', null, n.titolo || '(senza titolo)'),
       h('span.nota-estratto', null, n.testo.replace(/[#*`]/g, '').slice(0, 140)),
       h('span.voce-sotto', null, n.giorno ? 'Nota del giorno · ' : '', fmt(new Date(n.updatedAt), { day: 'numeric', month: 'short' }), n.tag.map(t => ' #' + t)),
-    )));
+    ), () => MenuLungo.nota(n), n.titolo)));
   }
   aggiorna();
   return h('div.pagina', null,
@@ -485,13 +485,13 @@ function vistaCerca(): HTMLElement {
     const ev = Stato.tutti<Evento>('evento').filter(e => norm(e.titolo + ' ' + (e.luogo || '') + ' ' + (e.note || '')).includes(q)).sort((a, b) => a.inizio < b.inizio ? 1 : -1);
     const tk = Stato.tutti<Task>('task').filter(t => norm(t.titolo + ' ' + (t.note || '')).includes(q));
     const nt = Stato.tutti<Nota>('nota').filter(n => norm(n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q));
-    if (ev.length) ris.appendChild(scheda('Eventi · ' + ev.length, ev.slice(0, 50).map(e => h('button.voce-lista', { onclick: () => apriEvento(e) },
+    if (ev.length) ris.appendChild(scheda('Eventi · ' + ev.length, ev.slice(0, 50).map(e => lungo(h('button.voce-lista', { onclick: () => apriEvento(e) },
       h('span.barra', { style: { background: coloreEvento(e) } }),
-      h('span.voce-corpo', null, h('span.voce-titolo', null, e.titolo), h('span.voce-sotto', null, fmt(daDt(e.inizio), { day: 'numeric', month: 'short', year: 'numeric' }), e.rrule ? ' · ' + testoRicorrenza(e.rrule) : ''))))));
+      h('span.voce-corpo', null, h('span.voce-titolo', null, e.titolo), h('span.voce-sotto', null, fmt(daDt(e.inizio), { day: 'numeric', month: 'short', year: 'numeric' }), e.rrule ? ' · ' + testoRicorrenza(e.rrule) : ''))), () => MenuLungo.evento(e), e.titolo))));
     void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => { const x = Preparazione.cerca(q); if (x && ris.isConnected && norm(UI.q.trim()) === q) ris.prepend(x); });
     if (tk.length) ris.appendChild(scheda('Promemoria · ' + tk.length, tk.slice(0, 50).map(rigaTask)));
-    if (nt.length) ris.appendChild(scheda('Note · ' + nt.length, nt.slice(0, 50).map(n => h('button.voce-lista', { onclick: () => apriNota(n) },
-      h('span.voce-corpo', null, h('span.voce-titolo', null, n.titolo || '(senza titolo)'), h('span.voce-sotto', null, n.testo.slice(0, 80)))))));
+    if (nt.length) ris.appendChild(scheda('Note · ' + nt.length, nt.slice(0, 50).map(n => lungo(h('button.voce-lista', { onclick: () => apriNota(n) },
+      h('span.voce-corpo', null, h('span.voce-titolo', null, n.titolo || '(senza titolo)'), h('span.voce-sotto', null, n.testo.slice(0, 80)))), () => MenuLungo.nota(n), n.titolo))));
     const imps = GRUPPI_ALTRO.filter(g => norm(g[1] + ' ' + g[2] + ' ' + PAROLE_ALTRO[g[0]]).split(/\s+/).some(p => p.startsWith(q) || q.split(/\s+/).some(w => w.length > 2 && p.startsWith(w))));
     if (imps.length) ris.appendChild(scheda('Impostazioni', imps.map(g => h('button.voce-lista', { onclick: () => { UI.altroSez = g[0]; vai('altro'); } },
       h('span.voce-corpo', null, h('span.voce-titolo', null, g[1]), h('span.voce-sotto', null, 'Altro › ' + g[1] + ' · ' + g[2]))))));

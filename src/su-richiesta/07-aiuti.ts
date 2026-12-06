@@ -41,6 +41,9 @@ const Aiuti = (() => {
     { id: 'lungolibro', dove: ['biblioteca'], sel: '.bib-apri.ha-lungo', testo: 'Tieni premuto un libro per leggerlo, aprirne l’indice, metterlo tra i preferiti o nel cestino.' },
     { id: 'lungoappunto', dove: ['appunti'], sel: '.voce-lista.ha-lungo, .nota-tessera.ha-lungo', testo: 'Tieni premuto un appunto per aprirlo in Copri e ricorda, in vista Cornell o per ripassarne le carte.' },
     { id: 'lungoquiz', dove: ['studio'], sel: '.qc-riga .ha-lungo', testo: 'Tieni premuto un quiz creato, o tocca ⋯ accanto, per esportarlo, rinominarlo o eliminarlo.' },
+    { id: 'lungonota', dove: ['note'], sel: '.nota-card.ha-lungo', testo: 'Tieni premuta una nota per eliminarla o, se è la nota di un giorno, per aprire quel giorno.' },
+    { id: 'lungocerca', dove: ['cerca'], sel: 'button.voce-lista.ha-lungo', testo: 'Tieni premuto un risultato per modificarlo, duplicarlo o eliminarlo senza aprirlo.' },
+    { id: 'lungoesame', dove: ['oggi', 'studio'], sel: '.oggi-esame.ha-lungo, .ha-lungo:has(> .esame-giorni)', testo: 'Tieni premuto un esame per modificarlo, simularlo, vedere errori e statistiche o eliminarlo.' },
   ];
   let giaMostrato = false;
 

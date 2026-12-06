@@ -196,6 +196,12 @@ function duplicaEvento(o: Occ): void {
   const c: Evento = JSON.parse(JSON.stringify(o.ev)); c.id = uid(); c.updatedAt = 0; delete c.rrule; delete c.exdate;
   c.inizio = dtStr(o.inizio); c.fine = dtStr(o.fine); Stato.salva(c); apriEvento(c);
 }
+function eliminaNota(n: Nota, poi?: () => void): void {
+  chiedi('Eliminare la nota?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], n.titolo).then(s => { if (s) { Stato.elimina(n.id); if (poi) poi(); } });
+}
+function eliminaEsame(e: Esame, poi?: () => void): void {
+  chiedi('Eliminare l\'esame?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], e.nome).then(s => { if (s) { Stato.elimina(e.id); if (poi) poi(); } });
+}
 function eliminaTask(t: Task, poi?: () => void): void {
   chiedi('Eliminare il promemoria?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], t.titolo).then(s => { if (s) { Stato.elimina(t.id); if (poi) poi(); } });
 }
@@ -273,7 +279,7 @@ function apriNota(esistente?: Nota, preset?: { giorno?: string }): void {
       Stato.salva(n);
     },
     elimina: nuovo ? undefined : () => {
-      chiedi('Eliminare la nota?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], n.titolo).then(s => { if (s) { Stato.elimina(n.id); f.chiudi(); } });
+      eliminaNota(n, f.chiudi);
     },
   });
   if (nuovo) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) testo.focus(); }, 50);

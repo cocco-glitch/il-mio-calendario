@@ -385,3 +385,11 @@ Chiavi Gemini nuove «AQ.» accettate (Bearer → x-goog-api-key → ?key=). I m
 - **Peso**: l'elenco è passato da `CreaQuiz.elenco` (app.js) al chunk `crea.js` (`Crea.quizCreati`, caricato al tocco). app.js 313.287 → 312.973 B (margine 371 B), crea.js 2.877 su 4.096. «1 domande» → «1 domanda».
 - **Subagente scartato**: la proposta di togliere `allocaGiornata` (~900 B) non regge, perché la suite Node la usa 5 volte e la funzione è legata alla decisione D19 ancora aperta (collegare il questionario del piano AI o rimuoverlo).
 - Test: `tasti_lunghi` sezione 7 (9 controlli: voci, ⋯ uguale, Rinomina, blocco in generazione, Elimina con conferma, tocco normale invariato); tutorial `lungoquiz` in aiuti.
+
+## v0.80.4 — tocco prolungato su note, risultati di Cerca ed esami (06/12 notte, allineamento ⭐ interventi 2–4, «procedi … anche con gli interventi verificando il 4»)
+
+- **Note** (elenco Note e Cerca): Elimina… e, per la nota di un giorno, «Apri il giorno». Nessuna voce inventata: la nota non ha altre azioni. `eliminaNota` è condivisa da editor e menu.
+- **Cerca, eventi**: Modifica · Duplica · Elimina… sull'evento intero, come il tocco normale. Su una serie «Elimina» toglie la serie, senza «Solo questo evento», perché un risultato di ricerca non è un'occorrenza. `MenuLungo.evento(ev, o?)`: senza occorrenza lavora sull'evento.
+- **Esami, verifica del 4**: in Oggi la riga dell'esame aveva già il tocco prolungato, ma con voci generiche. La lista in Studio › Esami non lo aveva: il riferimento «esami in Oggi» del 06/12 era sbagliato. Ora `MenuLungo.esame(e)` aggiunge «Modifica l'esame» (non in Studio, dove è il tocco normale) ed Elimina… (`eliminaEsame`, condivisa con l'editor). Gli esami ricavati dai piani non sono record e non hanno Modifica né Elimina: `esamiNoti()` porta ora l'`id` dei record.
+- Peso: app.js 312.973 → 313.134 B (margine 210 B); aiuti.js 4.749 su 5.120 (3 tutorial: lungonota, lungocerca, lungoesame).
+- Test `tasti_lunghi`: sezioni 8–10 (16 controlli). La sezione 7 ora aspetta il quiz aperto prima di Esc: sotto carico Esc arrivava prima del visore e andava perso.

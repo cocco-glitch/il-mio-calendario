@@ -105,18 +105,26 @@ const MenuLungo = {
       { t: 'Errori di questo step', ic: 'avvertenza', f: () => { UI.studioVista = 'errori'; UI.studioSub = null; vai('studio'); } },
     ].filter(Boolean) as VoceLungo[];
   },
-  esame(): VoceLungo[] {
+  /** 06/12 sera: con `e` anche le azioni di quell'esame; `modifica` falso dove il tocco normale apre già l'editor (Studio › Esami). */
+  esame(e?: Esame, modifica = true): (VoceLungo | null)[] {
     const vs = (v: typeof UI.studioVista) => () => { UI.studioVista = v; UI.studioSub = null; vai('studio'); };
     return [
+      e && modifica ? { t: 'Modifica l\'esame', ic: 'matita', f: () => editorEsame(e) } : null,
       { t: 'Simulazione d\'esame', ic: 'cronometro', f: () => apriSimulazioni() },
       { t: 'Errori da rivedere', ic: 'avvertenza', f: vs('errori') },
       { t: 'Statistiche', ic: 'grafico', f: vs('statistiche') },
       { t: 'Ripianifica i ritardi', ic: 'ripeti', f: () => apriRipianifica() },
+      e ? { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaEsame(e) } : null,
     ];
   },
+  /** 06/12 sera: note (elenco e Cerca). Oggi la nota non ha altre azioni: niente voci inventate. */
+  nota: (n: Nota): (VoceLungo | null)[] => [n.giorno ? { t: 'Apri il giorno', ic: 'cal', f: () => vai('cal', 'giorno', daYmd(n.giorno!)) } : null,
+    { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaNota(n) }],
   // v0.80.2 (⭐ tasti multifunzione): evento, promemoria, «+», giorno del mese
-  evento: (o: Occ): VoceLungo[] => [{ t: 'Modifica', ic: 'matita', f: () => apriEvento(o.ev, o) }, { t: 'Duplica', ic: 'duplica', f: () => duplicaEvento(o) },
-    { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaEvento(o.ev, o) }],
+  // `o` assente (Cerca): si lavora sull'evento intero, come il tocco normale
+  evento: (ev: Evento, o?: Occ): VoceLungo[] => [{ t: 'Modifica', ic: 'matita', f: () => apriEvento(ev, o) },
+    { t: 'Duplica', ic: 'duplica', f: () => duplicaEvento(o || { ev, inizio: daDt(ev.inizio), fine: daDt(ev.fine), chiave: '' }) },
+    { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaEvento(ev, o) }],
   task: (t: Task): (VoceLungo | null)[] => [{ t: t.fatto ? 'Segna da fare' : 'Segna fatto', ic: 'spunta', f: () => spuntaTask(t) },
     t.fatto ? null : { t: 'Rimanda a domani', ic: 'sveglia', f: () => { Stato.salva({ ...t, scadenza: ymd(piuGiorni(oggi(), 1)) + (t.scadenza || '').slice(10) }); avviso('Rimandato a domani: ' + t.titolo); } },
     { t: 'Modifica', ic: 'matita', f: () => apriTask(t) }, { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaTask(t) }],
