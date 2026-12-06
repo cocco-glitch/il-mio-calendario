@@ -135,6 +135,7 @@ jobs:
           IMC_BROWSER: webkit
           PYTHONPATH: test/ci
           TEMPO_MAX: '300'
+          DETTAGLI: '60'   # WebKit non si prova in locale: il dettaglio dei rossi deve stare nel log
           SOLO: e2e oggi_pilota cal_pilota carte_pilota dialoghi_testo blocco_app csp aspetto
         run: bash test/tutti.sh
 

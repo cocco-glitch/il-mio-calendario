@@ -6,6 +6,7 @@
 #   ELENCO=1      stampa le voci scelte senza build e senza eseguirle
 #   TEMPO_MAX=s   ferma un test che supera s secondi (timeout di coreutils) e lo conta fallito
 #   DURATE=file   aggiunge «voce secondi» per ogni test eseguito (per aggiornare test/durate-ci.txt)
+#   DETTAGLI=n    per un test Python fallito stampa anche le sue ultime n righe (diagnosi in CI, dove non si rilancia a mano)
 export PYTHONUTF8=1   # Windows: accenti nei print dei test
 cd "$(dirname "$0")/.." || exit 1
 # 06/12: i test Node di test/ (contratto.mjs falliva da v0.75.1 senza che la suite lo vedesse); analizza_indice e pilota-pagine sono strumenti, non test
@@ -55,6 +56,7 @@ for t in $PY; do scelta $t || continue; t0=$SECONDS
   if echo "$out" | grep -q "TUTTO OK"; then echo "  ok  $t$(tempo $t)"; ok=$((ok+1))
   elif echo "$out" | grep -q "^SALTATO"; then echo " skip $t ($(echo "$out" | grep -m1 '^SALTATO'))$(tempo $t)"; sk=$((sk+1))
   else echo " FAIL $t$(tempo $t)"; [ $rc -eq 124 ] && [ -n "$TEMPO_MAX" ] && echo "        tempo scaduto ($TEMPO_MAX s)"
-    echo "$out" | grep -E "FAIL|Error|rror:" | head -n 3 | sed "s/^/        /"; ko=$((ko+1)); fi
+    echo "$out" | grep -E "FAIL|Error|rror:" | head -n 3 | sed "s/^/        /"; ko=$((ko+1))
+    [ -n "$DETTAGLI" ] && echo "$out" | tail -n "$DETTAGLI" | sed "s/^/        | /"; fi
 done
 echo "$ok ok, $ko falliti, $sk saltati"; [ $ko -eq 0 ]
