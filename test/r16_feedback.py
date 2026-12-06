@@ -54,6 +54,8 @@ with sync_playwright() as p:
     pg.evaluate("() => avviso('Vecchio stile · tocca per annullare', 6000, () => { window.__az = 10; })")
     v = pg.locator('#avvisi .avviso', has_text='Vecchio stile')
     ok(v.locator('button.avviso-azione', has_text='Annulla').count() == 1 and 'tocca per' not in v.inner_text(), 'U-067: i vecchi «· tocca per annullare» diventano un pulsante')
+    pg.evaluate("() => { avviso('Con annulla', 8000, undefined, [{ testo: 'Annulla', fn: () => {} }]); avviso('Semplice uno'); avviso('Semplice due'); }")
+    ok(pg.locator('#avvisi .avviso', has_text='Con annulla').count() == 1, 'U-067: due avvisi semplici dopo non cacciano l’avviso con «Annulla» (%s)' % pg.evaluate(AVVISI))
     pg.evaluate("() => disegna()")
     ok(pg.evaluate("() => !!document.getElementById('avvisi') && document.getElementById('avvisi').isConnected"), 'U-067: la zona avvisi resta dopo un ridisegno')
 

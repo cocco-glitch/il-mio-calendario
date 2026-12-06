@@ -125,7 +125,9 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
   const m = alTocco && !azioni && / · tocca per (annullare|riprovare)$/.exec(testo);
   if (m) { azioni = [{ testo: m[1] === 'annullare' ? 'Annulla' : 'Riprova', fn: alTocco! }]; testo = testo.slice(0, m.index); }
   for (const vecchio of Array.from(zona.children)) if ((vecchio as HTMLElement).dataset.testo === testo) vecchio.remove();
-  while (zona.children.length >= 2) (zona.querySelector('.avviso:not(.fisso)') || zona.firstElementChild!).remove();   // gli avvisi senza scadenza restano per ultimi
+  // U-067: al massimo 2; si toglie prima un avviso semplice, poi uno con «Annulla»/«Riprova», per ultimi quelli senza scadenza
+  const via = () => Array.from(zona.children).find(x => !x.classList.contains('fisso') && !x.querySelector('.avviso-azione')) || zona.querySelector('.avviso:not(.fisso)') || zona.firstElementChild!;
+  while (zona.children.length >= 2) via().remove();
   const el = h('div.avviso' + (durataMs > 0 ? '' : '.fisso'), { 'data-testo': testo, onclick: () => { el.remove(); if (alTocco) alTocco(); } }, testo);
   // v0.58.6 (U7): azioni esplicite (es. «Annulla», «Modifica») come pulsanti nel toast
   if (azioni && azioni.length) el.appendChild(h('span.avviso-azioni', null, azioni.map(a =>
