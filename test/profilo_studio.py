@@ -91,6 +91,7 @@ with sync_playwright() as p:
     ok(len(chips) == 3 and 'Serotino (rMEQ 4/25)' in chips[0] and '6–7 h di sonno' in chips[1] and 'pausa ogni 45' in chips[2], '5 riepilogo: %s' % chips)
     eff = pg.inner_text(DLG + ' .prof-effetti')
     ok('17:00–20:30' in eff and '45 minuti' in eff and '10 minuti di pausa' in eff, '5 «Così cambia il tuo piano» con fasce, blocchi e pausa')
+    ok('13:30 e le 15:30' in eff and 'flashcard' in eff, '5 serotino: calo di dopo pranzo 13:30–15:30 nel riepilogo (D19 D)')
     # 6. chip del sonno → domanda 6 → torna al riepilogo con l'avviso
     pg.locator(DLG + ' .prof-chip').nth(1).click(); pg.wait_for_function("() => document.querySelector('%s .prof-testa .tenue').textContent.startsWith('Domanda 6')" % DLG)
     pg.locator(DLG + ' .prof-scelta', has_text='Meno di 6').click(); pg.wait_for_selector(DLG + ' .prof-chips')

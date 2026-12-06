@@ -47,8 +47,6 @@ interface ProfiloBiopsicologico {
   oreSonnoMedie: '<6' | '6-7' | '7-9' | '>9';
   bloccoMin: 30 | 45 | 60;
 }
-type TipoSlot = 'L1_codifica' | 'L3_problemi' | 'L3_faded' | 'offloading' | 'flashcard_dip' | 'consolidamento' | 'wakeful_rest';
-interface SlotGiornata { ora: string; min: number; tipo: TipoSlot; analitico: boolean; modalita?: string; }
 interface GuardRailBio { livello: IntensitaPiano; richiesto: IntensitaPiano; avvisi: string[]; bloccoMin: number; pausaMin: number; }
 interface StatoDeload { attivo: boolean; da: string; fino: string; livelloTarget: IntensitaPiano; livelloRidotto: IntensitaPiano; motivo: string; }
 interface EsitoFatica { trigger: boolean; condA: boolean; condB: boolean; tasso2g: number; mediaStorica: number; risposte2g: number; iper48: number; iperPrima: number; }
@@ -355,7 +353,7 @@ const Pianificatore = (() => {
     const ob = clamp(v.livelloObiettivo || 4, 1, 4), molt = (MOLT[v.livelloPartenza] || 1) * (seg && seg.attiva ? 1.2 : 1);
     const cod = String(v.materiaCodice || 'X').toUpperCase().replace(/[^A-Z]/g, '') || 'X', pidC = o.pid.replace(/^ai-/, '');
     const ordine = ordineTopologico(unita), errori = !!(seg && seg.attiva);
-    // v0.56 (BP5): con un livello di intensità → hard cap analitico (L1+L3), pause Wakeful Rest BRAC, dip 13–15 senza teoria/calcolo
+    // v0.56 (BP5): con un livello di intensità → hard cap analitico (L1+L3), pause Wakeful Rest BRAC, calo di dopo pranzo (per cronotipo) senza teoria/calcolo
     const bio = v.livelloIntensita ? applicaGuardRailBiologici(v.livelloIntensita, v.profiloBio) : null;
     const capAnal = bio ? MATRICE_LIVELLI[bio.livello - 1].capSforzoAnaliticoMin : Infinity, pausaBio = bio ? bio.pausaMin : 0;
     const anal = new Map<string, number>(), eAnal = (l: number) => l === 1 || l === 3;
@@ -363,7 +361,8 @@ const Pianificatore = (() => {
     // coda dei compiti: L1→L2 subito, L3 almeno 2 giorni dopo L1, L4 almeno 4 (interleaving con le unità successive)
     const coda: Compito[] = []; const fin = finestraFinale(v.dataTarget, giorniFin(v)); let ord = 0, maxB = bloccoMax(f.giorni.filter(g => g.data <= fin.fineNuovi), f.bufferPct);
     if (bio) maxB = Math.min(maxB, bio.bloccoMin);   // D19: la pausa preferita decide anche la lunghezza dei blocchi (prima solo la pausa)
-    const picchi = bio ? picchiCircadiani(normalizzaProfilo(v.profiloBio).cronotipo) : [];
+    const crono = normalizzaProfilo(v.profiloBio).cronotipo, picchi = bio ? picchiCircadiani(crono) : [];
+    const DIP = bio ? dipCronotipo(crono) : DIP_BASE;   // D19 (D): il calo di dopo pranzo segue il cronotipo (±30′)
     for (const u of ordine) for (let l = 1; l <= ob; l++) {
       const { n, m } = pezzi(u.minutiBase * molt * QUOTE[l - 1], maxB);
       for (let p = 1; p <= n; p++) coda.push({ u, liv: l as 1 | 2 | 3 | 4, parte: p, parti: n, min: m, ordine: ord++ });
@@ -509,8 +508,14 @@ const Pianificatore = (() => {
 
   // ================= v0.56 (BP5): 5 livelli, guard-rail biologici, blocchi e fasce del cronotipo, profilo D19, breaker =================
   const HARD_CAP_ANALITICO = 270;                 // Ericsson: mai più di 4,5 h al giorno di codifica/calcolo profondo
-  const DIP: [number, number] = [13 * 60, 15 * 60];
-  const SERA = LIMITE_SERA - 60;                  // dalle 20:30 solo consolidamento leggero
+  const DIP_BASE: [number, number] = [13 * 60, 15 * 60];
+  /** D19 (D): calo di dopo pranzo per cronotipo. Il calo è circadiano, non solo digestivo (Monk 2005 [C]; modello di Bes 2009 [B]):
+   *  segue la fase, che tra mattutini e serotini estremi differisce di 2–3 h [C]. Nessuno studio misura l'orario del calo per
+   *  cronotipo [?]: spostamento prudente di 30′ (le classi rMEQ includono i tipi moderati). Intermedio = 13–15 come prima. */
+  const DIP_CRONOTIPO: Record<ProfiloBiopsicologico['cronotipo'], [number, number]> = {
+    mattutino: [12 * 60 + 30, 14 * 60 + 30], intermedio: DIP_BASE, serotino: [13 * 60 + 30, 15 * 60 + 30] };
+  const dipCronotipo = (c?: string): [number, number] => DIP_CRONOTIPO[normalizzaProfilo({ cronotipo: c }).cronotipo];
+  const SERA = LIMITE_SERA - 60;                  // fine della fascia serale del serotino (un’ora prima del limite)
   const L = (livello: IntensitaPiano, nome: string, oreRealiMin: number, oreRealiMax: number, capSforzoAnaliticoMin: number, ritenzioneTargetFSRS: number, itemPerMicroQuiz: number,
     maxCardAutogenerateGiorno: number, abilitaCornellAuto: boolean, abilitaTrabocchetti: boolean, abilitaMiniCasiCatena: boolean, gradoInterleaving: ConfigLivelloIntensita['gradoInterleaving'],
     pauseWakefulRestMin: number, moltiplicatoreResaEquivalente: number): ConfigLivelloIntensita =>
@@ -577,7 +582,6 @@ const Pianificatore = (() => {
     intermedio: [[9 * 60 + 30, 12 * 60 + 30], [16 * 60, 19 * 60]],
     serotino: [[11 * 60, 12 * 60 + 45], [17 * 60, SERA]],
   };
-  const INIZIO_GIORNATA: Record<ProfiloBiopsicologico['cronotipo'], number> = { mattutino: 8 * 60, intermedio: 8 * 60 + 30, serotino: 9 * 60 + 30 };
   const picchiCircadiani = (c?: string) => PICCHI[normalizzaProfilo({ cronotipo: c }).cronotipo];
 
   /** Modalità di offloading attivo: richiamo prima di tutto (testing effect [A]); D19: niente «canale preferito» (stili di apprendimento, Pashler 2008 [A]). */
@@ -585,36 +589,6 @@ const Pianificatore = (() => {
     const m = ['micro-quiz lampo (' + cfg.itemPerMicroQuiz + ' item, Lag-Buffered Loop)', 'flashcard visive', 'richiamo orale'];
     if (cfg.abilitaCornellAuto) m.splice(2, 0, 'card da note Cornell (max ' + cfg.maxCardAutogenerateGiorno + '/giorno)');
     return m;
-  }
-
-  /** §1.1–1.3 Allocazione di una giornata (0 token): blocchi BRAC + Wakeful Rest; L1/L3 solo nei picchi e fino all'hard cap
-   *  analitico; nel dip 13–15 solo flashcard/cue Cornell; dalle 20:30 solo consolidamento; mai oltre le 21:30. */
-  function allocaGiornata(livello: number, profilo?: Partial<ProfiloBiopsicologico> | null, o: { minuti?: number; inizio?: string; giorno?: number; daZero?: boolean } = {}):
-    { slot: SlotGiornata[]; livello: IntensitaPiano; analiticoMin: number; studioMin: number; avvisi: string[] } {
-    const p = normalizzaProfilo(profilo || {}), g = applicaGuardRailBiologici(livello, p), cfg = configLivello(g.livello);
-    const totale = Math.round(clamp(o.minuti != null ? +o.minuti : cfg.oreRealiMax * 60, 0, cfg.oreRealiMax * 60));
-    const cap = Math.min(HARD_CAP_ANALITICO, cfg.capSforzoAnaliticoMin), pic = picchiCircadiani(p.cronotipo), offl = modalitaOffloading(cfg);
-    const faded = !!o.daZero && (o.giorno || 0) < 2;   // D19: esempi svolti se si parte da zero (expertise reversal [B]), non per carattere
-    const slot: SlotGiornata[] = []; let t = o.inizio ? minDi(o.inizio) : INIZIO_GIORNATA[p.cronotipo], studio = 0, anal = 0, nA = 0, nO = 0, nD = 0;
-    for (let giri = 0; giri < 100 && studio < totale && t + 15 <= LIMITE_SERA; giri++) {
-      let len = Math.min(g.bloccoMin, totale - studio, LIMITE_SERA - t), tipo: TipoSlot, modalita: string | undefined, analitico = false;
-      if (t >= DIP[0] && t < DIP[1]) { len = Math.min(len, DIP[1] - t); tipo = 'flashcard_dip'; modalita = nD++ % 2 ? 'cue Cornell' : 'flashcard a bassa frizione'; }
-      else if (t >= SERA) { tipo = 'consolidamento'; modalita = 'consolidamento leggero e chiusura errori del giorno'; }
-      else {
-        if (t < DIP[0]) len = Math.min(len, DIP[0] - t); else len = Math.min(len, SERA - t);
-        const pk = pic.find(([a, b]) => t >= a && t < b);
-        if (pk && cap - anal >= 20) {
-          len = Math.min(len, pk[1] - t, cap - anal); analitico = true;
-          tipo = nA++ % 2 === 0 ? 'L1_codifica' : faded ? 'L3_faded' : 'L3_problemi';
-          modalita = tipo === 'L1_codifica' ? 'codifica di teoria nuova' : tipo === 'L3_faded' ? 'Faded Worked Examples guidati' : 'problemi' + (cfg.abilitaTrabocchetti ? ' + trabocchetti' : '') + (cfg.abilitaMiniCasiCatena ? ' + mini-casi a catena' : '');
-        } else { tipo = 'offloading'; modalita = offl[nO++ % offl.length]; }
-      }
-      if (len < 15) { t = t < DIP[0] && t + len >= DIP[0] ? DIP[0] : t + Math.max(len, 5); continue; }
-      slot.push({ ora: hhmm(t), min: len, tipo, analitico, modalita });
-      studio += len; if (analitico) anal += len; t += len;
-      if (studio < totale && t + g.pausaMin + 15 <= LIMITE_SERA) { slot.push({ ora: hhmm(t), min: g.pausaMin, tipo: 'wakeful_rest', analitico: false, modalita: 'Wakeful Rest: zero schermi' }); t += g.pausaMin; }
-    }
-    return { slot, livello: g.livello, analiticoMin: anal, studioMin: studio, avvisi: g.avvisi };
   }
 
   /** §4.2 Burnout Circuit Breaker (0 token). A: tasso d'errore degli ultimi 2 giorni ≥ media storica + 0,25.
@@ -770,6 +744,6 @@ const Pianificatore = (() => {
     unitaDaStruttura, applicazioniDaTitolo, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
     compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, LIMITE_SERA, MAX_TOKEN_MAPPA,
     // v0.56 (BP5)
-    MATRICE_LIVELLI, HARD_CAP_ANALITICO, DIP, configLivello, sessioniQuiz, normalizzaProfilo, cronotipoDaRmeq, descriviProfilo, applicaGuardRailBiologici,
-    picchiCircadiani, modalitaOffloading, allocaGiornata, monitoraAffaticamento, attivaDeload, livelloEffettivo, aggiornaDeload };
+    MATRICE_LIVELLI, HARD_CAP_ANALITICO, DIP: DIP_BASE, dipCronotipo, configLivello, sessioniQuiz, normalizzaProfilo, cronotipoDaRmeq, descriviProfilo, applicaGuardRailBiologici,
+    picchiCircadiani, modalitaOffloading, monitoraAffaticamento, attivaDeload, livelloEffettivo, aggiornaDeload };
 })();

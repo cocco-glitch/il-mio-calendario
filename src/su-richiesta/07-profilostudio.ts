@@ -70,6 +70,7 @@ const ProfiloStudio = (() => {
           h('div.prof-chips', null, chip('🧭', cr + (tot != null ? ' (rMEQ ' + tot + '/25)' : ' (stima: risposte incomplete)'), 0), chip('😴', so, 5), chip('⏱️', pa, 6)),
           h('div.prof-effetti', null, h('b', null, 'Così cambia il tuo piano'), h('ul', null,
             h('li', null, 'Teoria nuova ed esercizi nelle ore ' + Pianificatore.picchiCircadiani(p.cronotipo).map(([a, b]) => hm(a) + '–' + hm(b)).join(' e ') + ', se studi in quelle ore. Le ore totali non cambiano.'),
+            h('li', null, 'Tra le ' + Pianificatore.dipCronotipo(p.cronotipo).map(hm).join(' e le ') + ', quando di solito si cala dopo pranzo, solo flashcard e ripassi leggeri.'),
             h('li', null, 'Blocchi di al massimo ' + Math.min(50, p.bloccoMin) + ' minuti, poi ' + g.pausaMin + ' minuti di pausa senza schermi.'),
             g.avvisi.length ? h('li', null, g.avvisi.join(' ')) : null)),
           h('p.tenue.piccolo', null, 'Le risposte restano su questo dispositivo. Le cambi da «Modifica» nel modulo del piano o da Altro › Studio e AI.'),
