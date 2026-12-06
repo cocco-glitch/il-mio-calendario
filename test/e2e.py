@@ -65,7 +65,16 @@ with sync_playwright() as p:
     # modifica di tutta la serie: cambio titolo
     pg.locator('.agenda .voce-lista:has-text("Palestra")').first.click()
     try: pg.wait_for_selector('.titolo-grande', timeout=5000)
-    except Exception: print(' FAIL il foglio dell’evento non si apre dall’agenda (dialog aperti: %s; voci: %d)' % (pg.evaluate("Array.from(document.querySelectorAll('dialog[open]')).map(d => d.className).join(',') || 'nessuno'"), pg.locator('.agenda .voce-lista:has-text("Palestra")').count()))
+    except Exception:
+        print(' FAIL il foglio dell’evento non si apre dall’agenda (dialog aperti: %s; voci: %d)' % (pg.evaluate("Array.from(document.querySelectorAll('dialog[open]')).map(d => d.className).join(',') || 'nessuno'"), pg.locator('.agenda .voce-lista:has-text("Palestra")').count()))
+        # diagnosi (WebKit in CI): cosa c'è sotto il punto, dov'è il fuoco, errori finora, e se un click via JS apre il foglio
+        print('   diagnosi:', pg.evaluate("""() => { const v = Array.from(document.querySelectorAll('.agenda .voce-lista')).find(x => x.textContent.includes('Palestra')); const r = v.getBoundingClientRect();
+          const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const a = document.activeElement;
+          return { punto: e ? e.tagName + '.' + e.className + (v.contains(e) ? ' (dentro la voce)' : ' (FUORI dalla voce)') : '-', rect: [Math.round(r.top), Math.round(r.height), innerHeight],
+            fuoco: a ? a.tagName + '.' + a.className : '-', inerte: !!v.closest('[inert]'), modali: document.querySelectorAll('dialog').length }; }"""), '| errori:', err[-5:])
+        pg.evaluate("() => Array.from(document.querySelectorAll('.agenda .voce-lista')).find(x => x.textContent.includes('Palestra')).click()")
+        try: pg.wait_for_selector('.titolo-grande', timeout=3000); print('   con click via JS il foglio SI apre: il tocco di Playwright non arriva alla voce')
+        except Exception: print('   neanche con click via JS: il problema è nell\'app (errori: %s)' % err[-5:])
     pg.fill('.titolo-grande', 'Palestra 2'); pg.click('.foglio-testa >> text=Salva'); pg.click('.dialogo >> text=Tutta la serie')
     pg.wait_for_selector('.foglio', state='detached')
     n = pg.evaluate("occorrenzeTra(oggi(), piuGiorni(oggi(), 28)).filter(o => o.ev.titolo === 'Palestra 2').length")
