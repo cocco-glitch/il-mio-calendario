@@ -22,7 +22,7 @@ const Preparazione = (() => {
     };
     const timer = window.setInterval(aggiorna, 1000); aggiorna();
   }
-  /** A144–A147: dai tentativi registrati (statq.confidenceLog, ultimi 10 per domanda). Il primo tentativo conta solo se il registro è completo. */
+  /** A144–A147: dai tentativi registrati (statq.confidenceLog, ultimi 30 per domanda dal 06/12, prima 10). Il primo tentativo conta solo se il registro è completo. */
   function statistiche(st: StatQ[], ids: Set<string>, g: string) {
     const qs = st.filter(x => !x.deleted && ids.has(x.sk) && x.n > 0), primo = [0, 0], ultimo = [0, 0], tempi = new Map<string, number[]>(), giorni: [string, number, number][] = [];
     for (let i = 13; i >= 0; i--) giorni.push([ymd(piuGiorni(daDt(g), -i)), 0, 0]);

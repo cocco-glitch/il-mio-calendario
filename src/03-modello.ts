@@ -110,7 +110,7 @@ interface Memoria extends Rec {
   ultimo?: string;                       // ultimo ripasso 'YYYY-MM-DD'
   n: number;                             // ripassi fatti
   lapsi: number;                         // volte dimenticato
-  log?: [string, number, number?, number?][]; // [giorno, voto 1–4, sicurezza 1–3, secondi], ultimi 50
+  log?: [string, number, number?, number?, string?][]; // [giorno, voto 1–4, sicurezza 1–3, secondi, modo della carta (4a: gira|scelta|scrivi)], ultimi 50
 }
 /** v0.7 — Registro delle notifiche programmate su ntfy (uno per notifica, per non mandarle due volte). */
 interface NotificaReg extends Rec { type: 'notifica'; at: number; h: string; titolo: string; }

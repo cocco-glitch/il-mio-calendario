@@ -30,7 +30,8 @@ interface PipeStep extends Rec { type: 'pipestep'; stepId: string; schedaProliss
 
 const Neuro = (() => {
   const TIPI_DISTR: TipoDistr[] = ['misconception', 'inversione_causa', 'confusione_termine', 'caso_limite', 'plausibile_generico'];
-  const MAX_LOG = 10, EASE0 = 2.5, EASE_MIN = 1.3, BREAKER = 15, MAX_PAROLE_MICRO = 120, MAX_TOKEN_MICRO = 350;
+  // 4a (06/12, scelta dell'utente): 30 tentativi per domanda (prima 10), così le domande difficili restano rigiocabili per la calibrazione
+  const MAX_LOG = 30, EASE0 = 2.5, EASE_MIN = 1.3, BREAKER = 15, MAX_PAROLE_MICRO = 120, MAX_TOKEN_MICRO = 350;
   const STATI_PIPE: StatoPipe[] = ['bozza', 'pronta', 'verificata'];
   const str = (x: any) => typeof x === 'string' ? x : typeof x === 'number' ? String(x) : '';
 

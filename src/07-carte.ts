@@ -192,13 +192,14 @@ const Carte = (() => {
     const m = mem(v), oggiK = ymd(new Date()), t = m && m.ultimo ? giorni(m.ultimo, oggiK) : 0;
     return [1, 2, 3, 4].map(g => g === 1 ? 0 : Ripassi.intervallo(Ripassi.passo(m && m.ultimo ? { d: m.d, s: m.s } : null, g, t).s, Ripassi.ritenzione(oggiK)));
   }
-  function valuta(v: Voce, g: number, sec?: number): void {
+  /** 4a (06/12): il modo (gira/scelta/scrivi) è il 5° elemento del log: «Scelta» è riconoscimento, la calibrazione di 4b lo separa dal richiamo. */
+  function valuta(v: Voce, g: number, sec?: number, mo?: ModoCarte): void {
     const oggiK = ymd(new Date()), m = mem(v), t = m && m.ultimo ? giorni(m.ultimo, oggiK) : 0;
     const st = Ripassi.passo(m && m.ultimo ? { d: m.d, s: m.s } : null, g, t);
     const iv = g === 1 ? 0 : Ripassi.intervallo(st.s, Ripassi.ritenzione(oggiK));
     const d = daDt(oggiK); d.setDate(d.getDate() + iv);
     Stato.salva({ id: idMem(v), type: 'memoria', updatedAt: 0, er: 'carta:' + v.c.id + (v.rev ? ':r' : ''), d: st.d, s: st.s, due: ymd(d), ultimo: oggiK,
-      n: (m ? m.n : 0) + 1, lapsi: (m ? m.lapsi : 0) + (m && g === 1 ? 1 : 0), log: ((m && m.log) || []).concat([[oggiK, g, undefined, sec]] as any).slice(-50) } as Memoria, true);
+      n: (m ? m.n : 0) + 1, lapsi: (m ? m.lapsi : 0) + (m && g === 1 ? 1 : 0), log: ((m && m.log) || []).concat([mo ? [oggiK, g, undefined, sec, mo] : [oggiK, g, undefined, sec]] as any).slice(-50) } as Memoria, true);
   }
   /**
    * v0.20.3: le domande sbagliate dei quiz diventano flashcard in automatico, nel mazzo «⚠️ Errori dei quiz»
@@ -269,7 +270,7 @@ type VoceCarta = ReturnType<typeof Carte.coda>[number];
 function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCarta[]; libere?: Set<VoceCarta>; fine?: number } = {}): void {
   const coda = opz.coda || Carte.coda(ids);
   if (!coda.length) { avviso('Nessuna carta da ripassare oggi. 🎉'); return; }
-  let modo: ModoCarte = ((imp() as any).modoCarte as ModoCarte) || 'gira';
+  let modo: ModoCarte = ((imp() as any).modoCarte as ModoCarte) || 'gira', modoOra: ModoCarte = modo;
   let i = 0, giuste = 0, fatte = 0, girata = false, t0 = Date.now(), ripetute = new Map<string, number>();
   const v = visore('🃏 ' + titolo, () => disegna());
   const contatore = h('span.carte-contatore');
@@ -280,7 +281,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
   v.corpo.append(h('div.carte-testa', null, sceltaModo), area);
 
   const avanti = (g: number) => {
-    const x = coda[i]; if (!opz.libere?.has(x)) Carte.valuta(x, g, Math.round((Date.now() - t0) / 1000));
+    const x = coda[i]; if (!opz.libere?.has(x)) Carte.valuta(x, g, Math.round((Date.now() - t0) / 1000), modoOra);
     fatte++; if (g >= 3) giuste++;
     if (g === 1) { const n = (ripetute.get(x.c.id) || 0) + 1; ripetute.set(x.c.id, n); if (n <= 2) coda.splice(Math.min(coda.length, i + 4), 0, x); }
     i++; mostra();
@@ -314,6 +315,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     const giustaS = rispostaDi(c, x.rev);
     const altreS = modo === 'scelta' ? Array.from(new Set(Carte.voci([c.mazzo]).concat(Carte.voci()).filter(y => y.c.id !== c.id).map(y => rispostaDi(y.c, x.rev)).filter(r => r && normRisp(r) !== normRisp(giustaS)))) : [];
     const modoQui: ModoCarte = modo === 'scelta' && altreS.length < 2 ? 'gira' : modo;   // poche carte simili: questa si gira
+    modoOra = modoQui;   // 4a: nel log va il modo effettivo di questa carta
     if (modoQui === 'gira') {
       const sotto = h('div.carte-sotto', null, h('button.btn.carte-mostra', { onclick: () => { gira(); svuota(sotto); sotto.appendChild(voti()); } }, 'Mostra risposta'));
       carta.addEventListener('click', () => { if (!girata) { gira(); svuota(sotto); sotto.appendChild(voti()); } });

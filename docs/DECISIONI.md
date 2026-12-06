@@ -275,3 +275,21 @@ Chiavi Gemini nuove «AQ.» accettate (Bearer → x-goog-api-key → ?key=). I m
   - `contratto.mjs` falliva 3 controlli dalla v0.75.1 (`LOTTO_DOMANDE` sta in app.js e il banco non la caricava): ora la legge dal sorgente;
   - `copertura.mjs` cercava «Ricalcola conserva gli avvisi» in `07-pianiai.ts`, ma dal 03/12 Ricalcola è in `07-adattapiano.ts:53`. Il comportamento era intatto: il test ora lo controlla lì.
   Restano fuori `analizza_indice` e `pilota-pagine`, che sono strumenti e non test.
+
+## v0.79.0 — Accorgimento 4a · registro di calibrazione (06/12, «Procedi con merge, interventi 1-5 e scouting»)
+- 2026-12-06 · Merge della v0.78.0 su main (f1b3563, fast-forward) con l'ok dell'utente, dopo la suite completa verde: 143 ok, 0 falliti, 1 saltato noto.
+- 2026-12-06 · **4a, scelte consigliate dello scouting approvate** (`docs/scouting/2026-12-06-calibrazione-fsrs.md`): nessun archivio nuovo. Il registro di calibrazione è il log per elemento che l'app scrive già (opzione d). Si aggiunge solo ciò che non si può ricostruire:
+  - **modo della carta** come 5° elemento del log (`[giorno, voto, –, secondi, 'gira'|'scelta'|'scrivi']`, `07-carte.ts`). Si registra il modo effettivo: «Scelta» con meno di 2 alternative ripiega su «Gira» e il log dice «gira». Le voci vecchie hanno 4 elementi e valgono come modo sconosciuto;
+  - **tentativi dei quiz fino a 30** per domanda (`Neuro.MAX_LOG`, prima 10): le domande difficili restano rigiocabili;
+  - il ripasso libero resta fuori dal log, come deciso il 28/11.
+- 2026-12-06 · **Contratto di riproduzione** (lo usa 4b; lo protegge `test/calibrazione.py`):
+  - nucleo FSRS-5 con i `W` di `07-fsrs.ts` (invariati dal blocco 3 del 26/11). Se `W` cambia, si scrive qui da che data, e il replay usa i pesi del periodo giusto;
+  - giorni = date locali `AAAA-MM-GG`, distanza a giorni interi (mezzogiorno UTC). Lo stesso giorno vale t = 0;
+  - carte e sezioni degli appunti: si applicano tutte le voci del log in ordine, comprese più voci nello stesso giorno;
+  - sotto-step: voto 0 = solo esposto, e il voto vero successivo riparte da zero. La correzione dello stesso giorno sostituisce la voce;
+  - concetti: una voce per giorno, perché gli esiti dello stesso giorno si sommano;
+  - quiz «neuro»: il giorno è quello locale di `ts` (un tentativo alle 00:30 conta nel giorno nuovo), il voto è `votoCaso(caso(certezza, corretto))`, e d e s si arrotondano a 3 decimali dopo ogni passo;
+  - si rigioca solo un log integro (meno voci del tetto). I record SM-2 migrati (`Fsrs.daSm2`) si escludono, oppure si valutano «come se FSRS fin dall'inizio»;
+  - la scadenza (`due`) si ritrova solo con la ritenzione di quel giorno, che dipende dalla data d'esame di allora e non è nel log: 4b usa d e s (cioè R), non `due`;
+  - per 4b: esito binario = voto > 1; si scartano i ripassi dello stesso giorno; per i quiz si corregge per il caso con k opzioni; per i concetti la R si confronta con giuste/totale di `ver`.
+- 2026-12-06 · Prova: `test/calibrazione.py`, 15 controlli. Sulla v0.78.0 ne falliscono 8 (modo, tetto, replay dei quiz troncato a 10). Il replay di carte, appunti, sotto-step e concetti passa anche sulla v0.78.0: è la conferma che i dati per la calibrazione si accumulano dalla v0.7. Nota per l'accorgimento 2 (sync per record): `memoria.log` e `statq.confidenceLog` vanno uniti come unione ordinata delle voci, non con «vince l'ultimo».
