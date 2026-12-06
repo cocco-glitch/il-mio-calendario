@@ -50,7 +50,8 @@ const Aiuti = (() => {
     const basso = barra && !a.sel.startsWith('.tabbar') ? barra.getBoundingClientRect().top : innerHeight;
     return r.width && r.top >= 0 && r.bottom <= basso && r.left >= 0 && r.right <= innerWidth ? el : null;
   }
-  function chiudi(): void { document.querySelectorAll('.aiuto').forEach(x => x.remove()); }
+  let stacca = (): void => { /* niente da staccare */ };
+  function chiudi(): void { stacca(); document.querySelectorAll('.aiuto').forEach(x => x.remove()); }
 
   /** Apre il fumetto di `lista[k]` vicino alla sua àncora; «Avanti» passa al successivo, l'ultimo dice «Ho capito». */
   function apri(lista: [Aiuto, HTMLElement][], k: number): void {
@@ -63,11 +64,20 @@ const Aiuti = (() => {
     const b = h('div.aiuto', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Suggerimento', 'data-aiuto': a.id },
       h('p', null, a.testo), h('div.aiuto-piede', null, lista.length > 1 ? h('span.tenue.piccolo', null, (k + 1) + ' di ' + lista.length) : null, avanti));
     app.appendChild(b);   // dentro #app: il prossimo disegna() lo toglie da solo
-    const r = el.getBoundingClientRect(), w = b.offsetWidth, hh = b.offsetHeight;
-    const sotto = r.bottom + 12 + hh < innerHeight - 8, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
-    b.classList.add(sotto ? 'sotto' : 'sopra');
-    b.style.left = x / z + 'px'; b.style.top = (sotto ? r.bottom + 12 : r.top - hh - 12) / z + 'px';
-    b.style.setProperty('--freccia', Math.max(16, Math.min(w - 16, r.left + r.width / 2 - x)) / z + 'px');
+    const metti = () => {
+      if (!b.isConnected || !el.isConnected) { stacca(); return; }
+      const r = el.getBoundingClientRect(), w = b.offsetWidth, hh = b.offsetHeight;
+      const sotto = r.bottom + 12 + hh < innerHeight - 8, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+      b.classList.toggle('sotto', sotto); b.classList.toggle('sopra', !sotto);
+      b.style.left = x / z + 'px'; b.style.top = (sotto ? r.bottom + 12 : r.top - hh - 12) / z + 'px';
+      b.style.setProperty('--freccia', Math.max(16, Math.min(w - 16, r.left + r.width / 2 - x)) / z + 'px');
+    };
+    metti();
+    // intervento 3 (06/12): il fumetto segue l'àncora se il contenuto si sposta dopo (caricamenti asincroni, scorrimento, rotazione)
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(metti) : null;
+    for (let x: HTMLElement | null = el.parentElement; ro && x && x !== app.parentElement; x = x.parentElement) ro.observe(x);   // main ha altezza fissa e scorre: cresce la .pagina dentro
+    addEventListener('resize', metti); addEventListener('scroll', metti, true);
+    stacca = () => { if (ro) ro.disconnect(); removeEventListener('resize', metti); removeEventListener('scroll', metti, true); stacca = () => { /* già staccato */ }; };
     document.addEventListener('keydown', esc); el.addEventListener('pointerdown', fine, { passive: true });   // usare il pulsante vale come «ho capito»
   }
 

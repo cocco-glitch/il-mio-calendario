@@ -37,6 +37,12 @@ with sync_playwright() as p:
     ok(a.count() == 1 and a.get_attribute('data-aiuto') == 'adesso' and a.get_attribute('role') == 'dialog' and a.get_attribute('aria-modal') == 'false', 'Oggi: un solo fumetto, «Adesso», dialogo non modale')
     ab, bb = a.bounding_box(), pg.locator('.adesso .btn.studia-ora').bounding_box()
     ok(abs((ab['y'] - 12) - (bb['y'] + bb['height'])) < 3 or abs((ab['y'] + ab['height'] + 12) - bb['y']) < 3, 'ancorato al pulsante (12 px sopra o sotto)')
+    # intervento 3 (06/12): se il contenuto sopra si sposta dopo la comparsa (caricamento asincrono), il fumetto segue il pulsante
+    pg.evaluate("() => { const d = document.createElement('div'); d.className = 'spinta-prova'; d.style.height = '100px'; const ad = document.querySelector('.adesso'); ad.parentNode.insertBefore(d, ad); }")
+    pg.wait_for_timeout(250)
+    ab, bb = a.bounding_box(), pg.locator('.adesso .btn.studia-ora').bounding_box()
+    ok(abs((ab['y'] - 12) - (bb['y'] + bb['height'])) < 3 or abs((ab['y'] + ab['height'] + 12) - bb['y']) < 3, 'contenuto spostato di 100 px: il fumetto resta ancorato (fumetto %d, pulsante %d–%d)' % (ab['y'], bb['y'], bb['y'] + bb['height']))
+    pg.evaluate("document.querySelector('.spinta-prova').remove()"); pg.wait_for_timeout(100)
     ok(ab['x'] >= 8 and ab['x'] + ab['width'] <= 367, 'dentro lo schermo a 375 px')
     ver = pg.evaluate("imp().updatedAt")
     pg.keyboard.press('Escape')

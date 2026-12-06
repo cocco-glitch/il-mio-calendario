@@ -83,6 +83,12 @@ const GCal = (() => {
     return null;
   }
 
+  /** Intervento 2 (06/12): errori del calendario nel registro; «non collegato», rete assente e 401/403 sono stati, non guasti. */
+  function annota(e: any, dove = ''): void {
+    const m = String(e && e.message || e);
+    if (m === 'NOLOGIN' || /Failed to fetch/.test(m) || e?.status === 401 || e?.status === 403) return;
+    Registro.errore('calendario', e, 'avviso', dove ? [dove] : []);
+  }
   let corrente: Promise<number> | null = null;
   /** Se un allineamento è già in corso, aspetta che finisca e poi ne fa un altro (così nulla va perso). */
   async function allinea(tutto = false): Promise<number> {
@@ -107,7 +113,7 @@ const GCal = (() => {
             n++;
           }
           nuovi[r.id] = r.updatedAt;
-        } catch (e: any) { if (e.status === 401 || e.status === 403) throw e; console.warn('specchio', r.id, e); }
+        } catch (e: any) { if (e.status === 401 || e.status === 403) throw e; annota(e, 'evento non copiato'); }
       }
       // Blocchi del piano di studio (un evento per voce, id derivato da piano+step: stabile).
       const vivi = new Set<string>();
@@ -125,7 +131,7 @@ const GCal = (() => {
           try { await chiama('calendars/' + cal + '/events/' + gid, { method: 'PUT', body: JSON.stringify(corpo) }); }
           catch (e: any) { if (e.status === 404) await chiama('calendars/' + cal + '/events', { method: 'POST', body: JSON.stringify(corpo) }); else throw e; }
           nuovi[chiave] = 1; (nuovi as any)['f:' + chiave] = firma; n++;
-        } catch (e: any) { if (e.status === 401 || e.status === 403) throw e; }
+        } catch (e: any) { if (e.status === 401 || e.status === 403) throw e; annota(e, 'blocco del piano non copiato'); }
       }
       // Studio disattivato (o voce sparita): tolgo i blocchi copiati prima
       for (const chiave of Object.keys(nuovi)) if (chiave.startsWith('piano:') && !vivi.has(chiave)) {
@@ -144,11 +150,11 @@ const GCal = (() => {
     if (!imp().gcalLeggiPrimary) return [];
     const q = 'calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=500&timeMin=' + encodeURIComponent(new Date(da + 'T00:00:00').toISOString()) + '&timeMax=' + encodeURIComponent(new Date(a + 'T23:59:59').toISOString());
     try { const j = await chiama(q); return Pianificatore.occupatoDaEventi((j && j.items) || [], gcalMirrorCalendarId()); }
-    catch (_) { return []; }
+    catch (e) { annota(e, 'impegni di primary non letti'); return []; }
   }
-  function programma(): void { if (!attivo()) return; clearTimeout(timer); timer = window.setTimeout(() => allinea().catch(() => { /* riprova al prossimo giro */ }), 5000); }
+  function programma(): void { if (!attivo()) return; clearTimeout(timer); timer = window.setTimeout(() => allinea().catch(e => annota(e, 'ritento al prossimo giro')), 5000); }
 
-  return { allinea, programma, attivo, GCAL_NOME, gcalMirrorCalendarId, occupatoPrimary };
+  return { allinea, programma, attivo, annota, GCAL_NOME, gcalMirrorCalendarId, occupatoPrimary };
 })();
 
 // ---------- .ics ----------

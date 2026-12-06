@@ -20,7 +20,7 @@ const Registro = (() => {
   const testoDi = (x: unknown): string => x instanceof Error || (x && typeof x === 'object' && 'message' in (x as object)) ? (x as Error).name + ': ' + (x as Error).message
     : typeof x === 'object' && x !== null ? '[dato]' : String(x);
   let dentro = false;
-  /** Registra un problema (confine: avvio, vista, archivio, salvataggio, import, modulo, ai, console, globale). */
+  /** Registra un problema (confine: avvio, vista, archivio, salvataggio, import, modulo, ai, sync, calendario, console, globale). */
   function errore(confine: string, x: unknown, livello: 'errore' | 'avviso' = 'errore', extra?: unknown[]): void {
     if (dentro) return; dentro = true;
     try {

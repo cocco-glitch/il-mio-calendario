@@ -330,12 +330,12 @@ const Drive = (() => {
       }
       stato.ultimoSync = Date.now(); LS.set('ultimoSync', stato.ultimoSync);
       cambia('ok');
-      if (typeof GCal !== 'undefined' && GCal.attivo()) GCal.allinea().catch(e => { if (String(e.message).includes('403') || String(e.message) === 'NOLOGIN') cambia('attesa', 'Tocca per autorizzare Google Calendar.'); });
+      if (typeof GCal !== 'undefined' && GCal.attivo()) GCal.allinea().catch(e => { if (String(e.message).includes('403') || String(e.message) === 'NOLOGIN') cambia('attesa', 'Tocca per autorizzare Google Calendar.'); else GCal.annota(e); });
     } catch (e: any) {
       const m = String(e && e.message || e);
       if (m === 'NOLOGIN') cambia(stato.email ? 'attesa' : 'spento', stato.email ? 'Tocca per accedere di nuovo a Google.' : '');
       else if (m.includes('Failed to fetch')) cambia('offline', 'Rete assente o Google non raggiungibile.');
-      else cambia('errore', m);
+      else { cambia('errore', m); Registro.errore('sync', e); }   // intervento 1 (06/12): il guasto vero entra nel registro (non «non collegato» né offline)
     } finally { inCorso = false; }
   }
 

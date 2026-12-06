@@ -104,6 +104,15 @@ with sync_playwright() as p:
     ok(any(x['summary'].startswith('📚 Bio 2.2') and x['start']['dateTime'].startswith('2026-12-01') for x in pg.evaluate("Object.values(window.__gc.ev)")) and len([x for x in pg.evaluate("Object.values(window.__gc.ev)") if x['summary'].startswith('📚 Bio 2.2')]) == 1, 'step spostato: spostato anche su Google Calendar, senza doppioni')
     pg.evaluate("(() => { const i = imp(); i.gcalStudio = false; Stato.salva(i); })()"); pg.evaluate("GCal.allinea()")
     ok(not any(x['summary'].startswith('📚') for x in pg.evaluate("Object.values(window.__gc.ev)")), 'piano tolto dallo specchio quando lo disattivi')
+    # intervento 2 (06/12): un evento che Google rifiuta (500) va nel registro come avviso; 401/403 no (è autorizzazione, già mostrata)
+    REG = "() => JSON.parse(localStorage['imc-errori'] || '[]').filter(x => x.c === 'calendario')"
+    pg.evaluate('''async () => { const f = window.fetch; let una = true; window.fetch = async (u, o = {}) => (o.method === 'PUT' && una && /calendar/.test(String(u))) ? (una = false, new Response('{"error":{"message":"Backend Error"}}', { status: 500 })) : f(u, o);
+      try { await GCal.allinea(true); } finally { window.fetch = f; } }''')
+    v = pg.evaluate(REG)
+    ok(len(v) == 1 and v[0]['l'] == 'avviso' and 'evento non copiato' in v[0]['m'], 'evento rifiutato (500) → una voce [calendario·avviso] (%s)' % [x['m'][:80] for x in v])
+    pg.evaluate('''async () => { const f = window.fetch; window.fetch = async (u, o = {}) => /calendar/.test(String(u)) ? new Response('{}', { status: 401 }) : f(u, o);
+      try { await GCal.allinea(true); } catch (_) { /* atteso */ } finally { window.fetch = f; } }''')
+    ok(len(pg.evaluate(REG)) == 1, '401 (autorizzazione) non aggiunge voci al registro')
     # Preset e layout
     pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto'); pg.click('.chip >> text=Studio intenso'); pg.wait_for_timeout(200)
     ok(pg.evaluate("[document.documentElement.dataset.tema, document.documentElement.dataset.densita, imp().accento]") == ['scuro', 'compatta', '#e9a23b'], 'preset Studio intenso applicato')

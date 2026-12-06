@@ -109,6 +109,14 @@ with sync_playwright() as p:
     ok(off.evaluate("Drive.stato.sync") == 'offline', 'stato offline mostrato')
     off.context.set_offline(False); off.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)
     ok(any('t9' in f['body'] for f in off.evaluate('window.__drive').get('files').values() if f['name']=='dati.json'), 'coda offline spedita al ritorno della rete')
+    # intervento 1 (06/12): un guasto vero di Drive entra nel registro dei problemi tecnici; l'offline no
+    REG = "() => JSON.parse(localStorage['imc-errori'] || '[]').filter(x => x.c === 'sync')"
+    ok(off.evaluate(REG) == [], 'offline non è un guasto: nessuna voce [sync]')
+    off.evaluate('''async () => { const f = window.fetch; window.fetch = async (u, o) => /googleapis\\.com\\/(drive|upload)/.test(String(u)) ? new Response('{"error":{"message":"Backend Error"}}', { status: 500 }) : f(u, o);
+      try { await Drive.sincronizza(); } finally { window.fetch = f; } }''')
+    v = off.evaluate(REG)
+    ok(off.evaluate('Drive.stato.sync') == 'errore' and len(v) == 1 and v[0]['l'] == 'errore', 'Drive risponde 500 → stato «errore» e una voce [sync] (%s)' % [x['m'][:80] for x in v])
+    off.evaluate('Drive.sincronizza()'); off.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)
     off.screenshot(path='test/11-drive.png'); off.click('.tabbar >> text=Altro'); off.screenshot(path='test/12-altro-drive.png')
     b.close()
 print('ERRORI:' if err else 'TUTTO OK', *err, sep='\n'); sys.exit(1 if err else 0)

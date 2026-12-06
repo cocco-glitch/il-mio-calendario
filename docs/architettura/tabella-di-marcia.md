@@ -1,0 +1,352 @@
+# Tabella di marcia dei fix (06/12/2026, dopo v0.76.1)
+
+Fonte: `docs/architettura/spedizione-elenco.md` (223 problemi, gravità ed effort dopo la verifica avversaria) e `piano-spedizione.md` (ondate).
+Chiusi finora 14 ID (Ondata 0: U-001, U-002, U-003 tampone, U-006, U-010, U-011 con K-05 e G2B-01, U-016, U-028, U-033, U-034, U-037, U-045, U-046, K-01) più gli accorgimenti A, D, G e 6.
+Aperti: **209** (12 alta, 105 media, 92 bassa). Stima del piano: S 1,5 h, M 5 h, L 12 h di lavoro agente.
+
+**Taratura con il dato reale.** Ondata 0: stimate 31 h, fatte in 7,4 h di orologio (dal commit delle 23:43 del 05/12 a quello delle 07:06 del 06/12, con squadre in parallelo e la suite da 45 min a ogni rilascio). Rapporto 0,24. Era quasi tutta di classe S: per M e L il rapporto sarà probabilmente più alto. Intervallo prudente: 0,24–0,5.
+
+| Ondata | Interventi radice | Aperti (alta/media/bassa) | Stima piano | Orologio stimato (×0,24–0,5) |
+|---|---|---|---|---|
+| 1 · Fondamenta | R1, R16, R2, R6, R15 | 39 (3/16/20) | 136 h | 33–68 h |
+| 2 · Flussi e velocità | R3, R19, R21, R22 | 17 (1/10/6) | 54 h | 13–27 h |
+| 3 · Un solo archivio | R9, R10, R8, R7, R5, R11, R4 | 58 (4/40/14) | 241 h | 58–120 h |
+| 4 · Interfaccia | R14, R17, R12, R13, R20, R18, singolo | 95 (4/39/52) | 290 h | 69–145 h |
+| **Totale** | | **209** | **720 h** | **173–360 h** |
+
+Accorgimenti ancora da fare, in ordine: 1 (WebKit/iPad + VoiceOver: sul PC dell'utente, qui WebKit non c'è) → 4a (registro di calibrazione FSRS) → 2 (sync per record, Ondata 3) → 4b (grafico di calibrazione) → 5 (rassegna delle funzioni, Ondata 4) → 3 (hosting con header veri, Ondata 5) → 7 (mascotte, Ondata 5).
+
+Ordine dentro ogni ondata: prima le gravità alte, poi le radici che sbloccano altre (R1 prima di R15, R8 prima di R9/R10), poi le basse S raggruppate per file.
+
+## Ondata 1 — Fondamenta
+
+### R1 — Strato dati che non mente (5 aperti, 21.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-004 | alta | M | Salvataggi IndexedDB falliti ingoiati: «Creato» e al riavvio il dato non c'è | `src/03-modello.ts:140,232,242`; `daRitentare` solo per i gruppi `:154-177` | registrato in «Problemi tecnici» (v0.76.0), ma l'utente non vede ancora il fallimento |
+| U-005 | alta | M | IndexedDB che non si apre: ripiego muto su localStorage, dati nascosti e orfani | `src/02-db.ts:42-59,90` | registrato come [archivio·avviso] (v0.76.0), ma il ripiego resta silenzioso per l'utente |
+| U-007 | alta | M | Backup senza immagini, «Importa backup» che non ripristina, nessuna riga su cosa contiene | `src/08-viste.ts:487-502`; `src/03-modello.ts:244-258`; `src/07-allegati.ts:14` |  |
+| K-17 | bassa | S | `Studio.importa` ignora le lapidi: un pacchetto eliminato si ricrea | `src/07-studio.ts:124-128,138,151-176` |  |
+| U-138 | bassa | M | Migrazioni a tempo dopo il primo disegno; `schemaVersion` in due posti | `src/09-main.ts:283-286`; `src/06-drive.ts:256`; `src/08-viste.ts:500` |  |
+
+### R16 — Feedback onesto e azioni distruttive (7 aperti, 14.0 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-047 | media | S | Errori dei servizi esterni ingoiati (ntfy, specchio, indice, copia del codice); «Verifica le citazioni» dell'ospite mostra «google is not defined»; «Leggi Google Calendar» ignorato in silenzio senza Drive | `src/08-viste.ts:676-681,701,715`; `src/06-notifiche.ts:103,127-129`; `src/06-gcal.ts:94`; `src/su-richiesta/07-bibliotecapagina.ts:166`; `src/su-richiesta/07-centroui.ts:105-110,721`; `src/07-pianiai.ts:174-181`; `src/06-gcal.ts:143-147` || specchio Google Calendar ora nel registro (v0.76.1); ntfy, indice e copia del codice ancora no |
+| U-067 | media | S | Avvisi: «tocca per annullare» solo al tocco e anche a quiz chiuso, massimo 2, regione live tardiva | `src/04-componenti.ts:102-113`; `src/07-quizapp.ts:234,486-488`; `src/09-main.ts:235-243` |  |
+| U-108 | media | S | Spunte «fatto» senza Annulla; sui ricorrenti un tocco sposta la scadenza senza ritorno | `src/08-viste.ts:70-77`; `src/03-modello.ts:418-433`; `src/07-studio.ts:650` |  |
+| U-113 | media | M | Chiavi AI: tre interfacce, cinque «Prova», «Google non accetta la chiave» quando manca la rete | `src/07-ia.ts:645-721`; `src/07-spiegazioni.ts:191-220` |  |
+| U-154 | bassa | S | Gergo tecnico ed errori AI grezzi mostrati allo studente | `src/su-richiesta/07-quoteui.ts:16`; `src/su-richiesta/07-adattapiano.ts:159` |  |
+| U-155 | bassa | S | Richieste ripetute a `/models` quando la rete non risponde | `src/07-ia.ts:122-134` |  |
+| U-192 | bassa | S | Centro passo 4: lo stesso errore due volte, id tecnici, 78 avvisi di qualità su 36 domande senza ordine | `src/su-richiesta/07-centroui.ts:230-233,676-682` |  |
+
+### R2 — Modali e chiusure sicure (7 aperti, 14.0 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-021 | media | M | Visore e foglio non modali per tastiera e VoiceOver; tre modali diverse | `src/04-componenti.ts:38-68`; `src/07-studio.ts:290-301` |  |
+| U-023 | media | S | `tendina()`: menu senza fuoco, in fondo al DOM, senza frecce | `src/04-componenti.ts:179-201` (modello: `src/08-lungo.ts:55`) |  |
+| U-091 | media | S | Con Drive collegato «Salvare su Drive?» a ogni chiusura finché si rifiuta | `src/07-appunti.ts:180,192` |  |
+| U-141 | bassa | S | Menu a tocco lungo: manca in Biblioteca, perde il giorno, non scopribile | `src/08-lungo.ts:13-31,60-86` |  |
+| U-150 | bassa | S | Testate dei fogli: «Annulla» che non annulla, «Annulla» e «Chiudi» insieme; foglio «Pagine di …» con radio A–D che non segue lo stato | `src/04-componenti.ts:38-68`; `src/su-richiesta/07-suoni.ts:58-66`; `src/su-richiesta/07-strumentiquiz.ts:260-267,327` |  |
+| U-157 | bassa | S | Ascoltatori mai rimossi (`popstate`, coda, `keydown` del quiz: +0,3 MB per quiz); timer al secondo sempre acceso | `src/07-appunti.ts:279`; `src/su-richiesta/07-codaquizui.ts:100-101`; `src/su-richiesta/07-quoteui.ts:23-24`; `src/07-quizapp.ts:641-652`; `src/07-extra.ts:134` |  |
+| U-174 | bassa | S | A 360 px il fuoco passa dalla barra schede prima del contenuto | `src/09-main.ts:145` |  |
+
+### R6 — Difesa in profondità sui contenuti (10 aperti, 32.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-040 | media | L | CSP che non ferma XSS né esfiltrazione; nessuna difesa dal clickjacking | `public/index.html:12` |  |
+| U-041 | bassa | S | «Strict Privacy» inerte: nessun fornitore marcato, casella che non compare | `src/07-ia.ts:192,229-236,486,717` |  |
+| U-042 | bassa | M | Funzioni Drive che firmano le chiamate esposte sull'oggetto globale | `src/06-drive.ts:21,394` |  |
+| U-043 | bassa | M | OCR da jsDelivr senza SRI; worker, wasm e lingue scaricati da Tesseract | `src/su-richiesta/07-ocrpdf.ts:9,33-38` |  |
+| U-044 | bassa | S | Chiavi AI in campi `type=text`; testo della card in contrasto con la copia su Drive | `src/07-ia.ts:44-71`; `src/07-spiegazioni.ts:44-52,192,213` |  |
+| U-125 | bassa | S | Origine condivisa `cocco-glitch.github.io` | `docs/MANUTENZIONE.md:6` |  |
+| U-126 | bassa | S | `svgSicuro` lascia passare `<style>` | `src/01-util.ts:126-143` |  |
+| U-127 | bassa | S | URL esterni non filtrati nei contenuti importati (`javascript:`, immagini traccianti) | `src/07-quizapp.ts:357`; `src/07-tabelle.ts:147,202`; `src/07-carte.ts:244` |  |
+| U-128 | bassa | S | Titoli degli eventi in chiaro su ntfy.sh | `src/06-notifiche.ts:91-97` |  |
+| U-129 | bassa | S | Hash dell'email del proprietario senza sale | `src/06-drive.ts:27-28` |  |
+
+### R15 — Pipeline di test bloccante (10 aperti, 53.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| K-12 | media | S | Tutte le prove e gli E2E girano come «proprietario senza account» su 127.0.0.1, che in produzione non esiste | `src/06-drive.ts:398`; `src/07-dominio.ts:321`; `src/07-studio.ts:135`; `src/07-creaquiz.ts:324`; `src/su-richiesta/07-centroui.ts:567` |  |
+| U-038 | media | M | Test non eseguiti o falsi verdi: E2E fuori CI, 12 suite `.mjs` mai lanciate, `copertura.mjs` 15/16 | `.github/workflows/deploy-pages.yml:29-30`; `test/tutti.sh:10-14` |  |
+| U-039 | media | M | Buchi E2E: giro Esporta → svuota → Importa, «Esci e cancella», «Elimina per sempre», Appunti dopo ricarica, Drive 401 | `test/` (l'import semplice è già in `test/file_multipli.py:84-90`) |  |
+| U-112 | media | M | La suite controlla i token, non i colori computati; mancano test di fuoco per visore, foglio, tendina | `CONSTRAINTS.md:70`; `test/aspetto.py:18-23` |  |
+| U-120 | media | M | `prestazioni.py` instabile e con un carico che non contiene i dati che rallentano | `test/prestazioni.py:18,21-27,31-34,44` |  |
+| U-121 | media | L | Infrastruttura E2E fragile: porte fisse, 491 attese fisse, rete esterna aperta | `test/generatori.py:4-9,16,27`; `test/sync.py:98,108` |  |
+| U-122 | media | M | Asserzioni deboli o sempre vere | `test/fase4.py:63-66`; `test/carte.py:65,76,112`; `test/memoria.py:51,79`; `test/collaudo_filiera.py:284`; `test/importadrive.py:76`; `07-SUITE-TEST-FUNZIONALI-E-REGRESSIONE.mjs:42-45,374,999-1002` (alla radice) |  |
+| U-123 | media | L | 48–52 E2E dipendono dai pacchetti di studio veri (e dalla modalità proprietario su 127.0.0.1) | `test/fase4.py:102` e altri 47 |  |
+| K-20 | bassa | S | Cricchetti di `CONSTRAINTS.md` superati senza controllo (`any` 451/406, righe lunghe 39/36, Logica 171/169) e 4 stati ✅ della checklist smentiti | `CONSTRAINTS.md`; `docs/architettura/checklist-111.md` #50, #59, #79, #95 |  |
+| U-130 | bassa | S | Email di persone reali nei test | `test/zerotoken.py:73` |  |
+
+## Ondata 2 — Flussi e velocità
+
+### R3 — Ridisegno che conserva lo stato e Agenda corta (4 aperti, 16.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-020 | alta | L | Ridisegno completo a ogni salvataggio: fuoco e testo persi (secondo Invio perso), Agenda da 60 giorni lenta, INP > 200 ms | `src/09-main.ts:104-145,272`; `src/07-quizapp.ts:431`; Agenda `src/08-viste.ts:367-382`; `src/07-studio.ts:238-240`; INP `src/08-viste.ts:121-124,271-273` | v0.75.1 tiene fuoco e pannelli nel ridisegno in sottofondo; il ridisegno completo resta |
+| U-022 | media | S | Quiz: esito della risposta non annunciato, puntini solo colore | `src/07-quizapp.ts:360-361,407,431` |  |
+| U-110 | media | S | `content-visibility:auto` lascia 83 voci dell'Agenda su 107 senza nome | `public/style.css:942` |  |
+| U-171 | bassa | S | Regole dei quiz: lo stato «Regole predefinite» non si aggiorna | `src/07-regole.ts:135-138` |  |
+
+### R19 — Coda dei quiz affidabile (4 aperti, 9.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-076 | media | M | HUD di «Prepara i quiz»: «Pronti» con unità non generate, testi non veri | `src/su-richiesta/07-codaquizui.ts:55,59,73,76,319` |  |
+| U-084 | media | S | La pillola d'errore della generazione ignora le domande già pronte | `src/su-richiesta/07-cervelloquiz.ts:230`; `src/07-creaquiz.ts:425-432,458` |  |
+| U-085 | media | S | Foglio della coda: Step/Microstep visibili anche col piano (`hidden` battuto da `display:flex`) | `src/su-richiesta/07-codaquizui.ts:117,126`; `public/style.css:193` |  |
+| U-087 | bassa | S | I lavori di «Verifica lettura» compaiono e girano nel foglio della coda | `src/su-richiesta/07-codaquizui.ts:226,261,284`; `src/su-richiesta/07-studioverificaui.ts:77` |  |
+
+### R21 — Service worker corretto e avvio leggero (5 aperti, 14.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| K-09 | media | M | Service worker: versioni di app e chunk mescolate prima di «Aggiorna»; un chunk mancante eseguito come HTML | `public/sw.js:35,43-45`; `src/07-sezionispiegazione.ts:20-27` |  |
+| U-180 | media | S | Service worker «rete prima»: l'avvio a caldo non usa la cache (4G −0,3 s, lie-fi −6 s) | `public/sw.js:43-45` |  |
+| U-049 | bassa | S | Il SW cancella `imc-testo-pdf` a ogni aggiornamento; elenco `FILE` scritto a mano | `public/sw.js:3,22` |  |
+| U-170 | bassa | S | Aggiornamento: etichetta «v0.74.0 → vmxavvyr6»; controllo «stessa versione» mai attivo | `public/sw.js`; `src/09-main.ts:351,370` |  |
+| U-183 | bassa | M | Avvio: `preparazione.js` per una riga, pacchetti del sito in serie, GSI senza account, CSS di funzioni rare, font non precaricati | `src/07-studiaora.ts:20-22`; `src/07-studio.ts:125,134-140`; `src/09-main.ts:283`; `src/06-drive.ts:351-355`; `public/style.css`; `public/index.html` |  |
+
+### R22 — Prestazioni coi dati grandi (4 aperti, 13.0 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-147 | media | S | Serie ricorrenti srotolate dall'inizio: Oggi 224 → 102 ms coi dati grandi; long task all'avvio | `src/03-modello.ts:320-360,364-383,386-393`; `src/09-main.ts:268-297` |  |
+| U-181 | media | M | Calcoli derivati senza memo per versione: appunti ri-analizzati, mazzi riordinati, Cerca che normalizza a ogni tasto, memo invalidati da ogni salvataggio | `src/07-appunti.ts:96-108,119-123,377`; `src/07-coda.ts:50-53`; `src/07-carte.ts:29`; `src/08-viste.ts:442-459`; `src/03-modello.ts:199-205,230`; `src/07-studio.ts:109-112,215` |  |
+| U-182 | media | S | La sync Drive scarica e ricarica tutto `dati.json` a ogni modifica | `src/06-drive.ts:287-318,343-348` |  |
+| U-184 | bassa | M | Primo quiz di una materia: si scarica la banca intera (1,1 MB) per una scheda | `src/07-quizapp.ts:31-38`; `build.mjs:118-128` |  |
+
+## Ondata 3 — Un solo archivio
+
+### R9 — Piano AI come cittadino di prima classe (14 aperti, 52.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-019 | alta | M | Il piano AI pianifica sopra gli impegni dell'app e nella griglia li copre | `src/08-viste.ts:350-357`; `src/07-pianiai.ts:43`; `src/06-gcal.ts:143-147` |  |
+| U-027 | alta | L | Le unità del piano AI non esistono per gli altri strumenti: Studia ora, Preparazione, Statistiche, Errori, ComponiQuiz, Verifica dalla lettura (mai raggiungibile dall'ospite), «Punti deboli per tipo»; a fine sessione tutti i minuti vanno alla prima voce | `src/su-richiesta/07-studiaoraui.ts:55,67`; `src/07-extra.ts:28,161`; `src/su-richiesta/07-componiquiz.ts:84`; `src/07-studio.ts:655`; `src/su-richiesta/07-fontistudioui.ts:4-5,236`; `src/su-richiesta/07-studiaoraui.ts:136-143`; `src/07-extra.ts:63-75`; `src/su-richiesta/07-adattapiano.ts:12-41`; `src/07-progressi.ts:34`; `src/07-quizapp.ts:561-570` |  |
+| U-187 | alta | M | Circuit breaker (de-load 48 h) automatico: sposta le voci di 2 giorni senza ricalcolare; giorni a 292 min su 180, 6 sovrapposizioni, L1 dopo L3 | `src/07-pianificatore.ts:749-760,767-789`; `src/07-quizapp.ts:175`; `src/07-pianiai.ts:244-258` |  |
+| U-054 | media | M | La data d'esame del piano AI non è un esame (Oggi, Esami, ritenzione) | `src/07-pianiai.ts:71,138,186`; `src/07-studiaora.ts:62`; `src/07-memoria.ts:35` |  |
+| U-055 | media | M | «Ripassa» conta cose diverse in Oggi, Studio e notifiche | `src/06-notifiche.ts:75-77`; `src/07-coda.ts:103`; `src/07-studio.ts:531` |  |
+| U-056 | media | M | Riga di studio: 24 «Inizia», 142 «Quiz», 96 «Timer» nell'Agenda a 360; tocco morto sulle voci AI | `src/07-studio.ts:473-476,651,655-657`; `src/su-richiesta/07-calpilota.ts:21-37` |  |
+| U-057 | media | S | Voci del piano AI: ora e durata ripetute, date ISO e codici nelle etichette | `src/07-studio.ts:472,487-489`; `src/07-pianiai.ts:186` |  |
+| U-058 | media | S | Andare a Studio non azzera la sotto-vista: «In ritardo» apre il posto sbagliato | `src/07-studio.ts:503`; `src/su-richiesta/07-oggipilota.ts:13`; `src/08-lungo.ts:61` |  |
+| U-185 | media | M | Questionario del piano AI: 3 risposte su 6 e il blocco «🎯 3 domande» non cambiano il piano (11 varianti, piano identico); avviso falso dei «micro-blocchi da 35 minuti» | `src/07-pianiai.ts:153`; `src/07-pianificatore.ts:333-337,546-548,568-584,704` |  |
+| U-186 | media | S | Chi studia la sera non crea il piano: fascia tagliata alle 21:30 senza avviso; il rimedio «Aggiungi minuti» alza le ore e non le finestre (ciclo senza uscita) | `src/07-pianificatore.ts:115,180,258-259`; `src/07-pianiai.ts:162` |  |
+| U-194 | media | S | Da ospite con il piano vuoto «Studia ora» avvia 50 minuti di solo «Richiamo finale» | `src/su-richiesta/07-sessionestudioui.ts:292-294` |  |
+| U-083 | bassa | S | «Pagine lette» sale facendo un quiz (etichetta di una metrica di schede) | `src/07-cattura.ts:98`; `src/07-studio.ts:212,570,605` |  |
+| U-142 | bassa | S | Il riassunto di «Adesso» ripete la prima voce e conta male | `src/su-richiesta/07-studiaoraui.ts:202-214` |  |
+| U-153 | bassa | S | «Ripianifica» proposto quando nessuno step ha posto | indicatore «In ritardo» di Studio › Piano |  |
+
+### R10 — Biblioteca e materie come sorgente unica (16 aperti, 76.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-036 | alta | L | Libro diviso in più file: libri separati e pagine della seconda parte sbagliate | `src/su-richiesta/07-bibliotecaui.ts:64`; `segmentoDa` solo in `src/su-richiesta/07-centro.ts:347` |  |
+| K-08 | media | S | Editor del corso: Invio su «+ Materia» crea materie orfane, la rinomina non aggiorna il record, `nuovoCodice` duplica i codici; anche il wizard del piano crea la materia a un tentativo annullato e salva un profilo di salute mai compilato (famiglia K-18) | `src/07-extra.ts:290,298-299,307`; `src/07-pianiai.ts:70,151` |  |
+| U-035 | media | M | Materie: sorgenti diverse nei selettori; la Biblioteca preseleziona in silenzio la prima materia («Chimica») | `src/su-richiesta/07-centroui.ts:294`; `src/07-extra.ts:257-263`; `src/su-richiesta/07-bibliotecaui.ts:124` |  |
+| U-052 | media | L | Una decina di selettori di libri con filtri propri; FontiStudio aggira la Biblioteca; tre editor della mappa delle pagine, e «Conferma la mappa» sostituisce la misura con una sola ancora (poi il Centro la cancella) | `src/su-richiesta/07-crea.ts:29`; `src/su-richiesta/07-fontistudioui.ts:123-142`; filtri in `src/07-pianiai.ts:65`, `src/07-creaquiz.ts:344`, `src/su-richiesta/07-quizpiano.ts:14`; mappa: `src/su-richiesta/07-fontiindiceui.ts:57-62`, `src/su-richiesta/07-centro.ts:396-422`, `src/su-richiesta/07-biblioteca.ts:77-87` |  |
+| U-053 | media | M | Import (.ics, backup, .imcpack) solo dal dispositivo; `scegliFile` non si risolve se si annulla | `src/08-viste.ts:487,524,660,691`; `src/07-dominio.ts:295-306,394` |  |
+| U-061 | media | M | Cerca: «Nessun risultato» sotto i risultati; non trova libri, carte, impostazioni | `src/08-viste.ts:452,459,561-566`; `src/su-richiesta/07-preparazione.ts:263-277` |  |
+| U-093 | media | M | Allegati (📎, anche dalla Biblioteca) solo in modo «A mano» | `src/07-appunti.ts:298,313` |  |
+| U-095 | media | M | Panoramica del libro senza azioni, con id e impronte; «Usato da» non cliccabile | `src/su-richiesta/07-bibliotecapagina.ts:123-132,223` |  |
+| U-189 | media | M | «📏 Misura pagine» del Centro crea in Biblioteca libri fantasma («Solo metadati», «1 file su Drive» falso), anche se il Centro viene annullato | `src/su-richiesta/07-strumentiquiz.ts:192-198,225-231`; `src/su-richiesta/07-centro.ts:343-356`; `src/su-richiesta/07-bibliotecapagina.ts:19` |  |
+| U-202 | media | S | Biblioteca: Annulla o Esc sulla domanda di versione crea un libro doppione «Titolo (2)» | `src/su-richiesta/07-bibliotecaui.ts:71` |  |
+| U-204 | media | M | Nuova versione di un PDF: indice e mappa delle pagine della vecchia restano e piano, QuizPiano e lettore li usano | `src/su-richiesta/07-biblioteca.ts:36-44`; `src/su-richiesta/07-bibliotecaui.ts:71`; `src/su-richiesta/07-quizpiano.ts:26,125`; `src/su-richiesta/07-lettore.ts:38,62`; `src/su-richiesta/07-centroui.ts:84` |  |
+| U-164 | bassa | S | Lettore: «Vai a pagina» muto, numeri PDF e stampati misti | `src/su-richiesta/07-lettore.ts:46-48,63,74,97` |  |
+| U-165 | bassa | S | La ricerca della Biblioteca non trova gli argomenti dell'indice | `src/su-richiesta/07-bibliotecapagina.ts:37` |  |
+| U-166 | bassa | S | «Correggi una pagina» accetta un numero romano per un argomento arabo | `src/su-richiesta/07-bibliotecapagina.ts:177` |  |
+| U-167 | bassa | M | Selettore di Drive essenziale (40 risultati, niente cartelle) | `src/06-drive.ts:208-215,427-459` |  |
+| U-205 | bassa | M | Versione del PDF proposta solo se il nome del file è identico; versioni conservate senza azioni | `src/su-richiesta/07-bibliotecaui.ts:55-71`; `src/su-richiesta/07-bibliotecapagina.ts:124-129` |  |
+
+### R8 — Archivio quiz unico e un motore (12 aperti, 56.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-029 | media | M | Riaprire un quiz dal piano riparte da 1 e accumula tentativi aperti | `src/07-quizapp.ts:233`; `src/07-creaquiz.ts:244` |  |
+| U-030 | media | L | Domande dei quiz in più archivi e motori; Cerca legge solo `qcreato` | `src/07-quizrifare.ts:12`; `src/su-richiesta/07-codaquizqualita.ts:153,162`; `src/07-aigen.ts:106,152`; `src/07-domande.ts:1-12`; `src/su-richiesta/07-preparazione.ts:274` |  |
+| U-031 | media | S | «Ricalcola da oggi» stacca i quiz dalle voci del piano | `src/07-pianificatore.ts:449`; `src/su-richiesta/07-adattapiano.ts:44-63`; `src/su-richiesta/07-quizpiano.ts:83`; `src/07-creaquiz.ts:436` |  |
+| U-032 | media | S | Con una chiave diversa da Groq/Gemini «Genera il quiz» apre in silenzio «Le scrivo io» | `src/su-richiesta/07-quizpiano.ts:168`; `src/07-creaquiz.ts:400,549`; `src/07-assistente.ts:140` |  |
+| U-073 | media | L | 13 ingressi e 3 motori per i quiz; Prova a freddo e Simulazione chiedono Google anche con domande locali; nella sessione la Prova a freddo non si spunta mai da sola | `src/07-freddo.ts:36`; `src/07-simulazioni.ts:39`; `src/07-studio.ts:320`; `src/su-richiesta/07-studiaoraui.ts:175-193` |  |
+| U-074 | media | M | Ingressi duplicati per generare quiz: l'Automatica senza libri apre il vecchio modulo da 16 campi; il modulo leggero ha 22 controlli, prompt solo per Gemini, la clipboard negata sovrascrive il testo incollato, materia «Studio» | `src/su-richiesta/07-crea.ts:36,64`; `src/07-creaquiz.ts:251`; `src/su-richiesta/07-codaquizui.ts:349`; `src/su-richiesta/07-quizpiano.ts:78,92`; `src/07-creaquiz.ts:493-600,553,570` |  |
+| U-075 | media | M | Formati JSON dei quiz non condivisi: l'export della coda non si reimporta; le domande del Centro (4 opzioni) non si correggono con «Modifica», che ne vuole 5 | `src/su-richiesta/07-codaquizui.ts:8-11`; `src/07-importadrive.ts:174`; `src/07-creaquiz.ts:33,83-88,495`; `src/07-aigen.ts:16`; `src/07-appunti.ts:251`; `src/07-quizapp.ts:723-727`; `src/su-richiesta/07-diagnosiquiz.ts:86` |  |
+| U-077 | media | M | «Quiz da rifare» fantasma dopo «Modifica» di una domanda | `src/07-quizrifare.ts:13,18,49`; `src/07-creaquiz.ts:208` |  |
+| U-078 | media | S | «Chiudi» del quiz porta a «Quiz creati in app» | `src/07-creaquiz.ts:244`; `src/su-richiesta/07-quizpiano.ts:88` |  |
+| U-082 | media | M | Stesso quiz per tutti i livelli dell'unità (L1–L4 e ripassi) | `src/su-richiesta/07-quizpiano.ts:83,88` |  |
+| U-086 | media | S | Quiz creato da un capitolo intitolato col nome del libro | `src/su-richiesta/07-quizpiano.ts:66,168,170`; `src/07-creaquiz.ts:435` |  |
+| U-151 | bassa | S | «I miei quiz»: «ultima: 1/1» e «fonti:» vuoto | `src/07-creaquiz.ts:253-255` |  |
+
+### R7 — Archivio PDF a due spazi (3 aperti, 11.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-050 | media | M | PDF locali: il libro compare su tutti i dispositivi con l'etichetta falsa «Su questo dispositivo» | `src/su-richiesta/07-biblioteca.ts:1-7,46-51`; `src/07-studio.ts:365` |  |
+| U-051 | media | M | PDF di Drive senza versione: lettore vecchio, doppio download, pagine non contate | `src/06-drive.ts:441`; `src/su-richiesta/07-bibliotecaui.ts:91`; `src/su-richiesta/07-lettore.ts:28`; `src/su-richiesta/07-biblioteca.ts:51` |  |
+| U-132 | bassa | S | Interni di PdfCache, coda e tipi per account ricopiati in Privacy e Biblioteca | `src/06-privacy.ts:54-57,65-70,124`; `src/su-richiesta/07-bibliotecaui.ts:96-103` |  |
+
+### R5 — Ciclo di vita dell'account (7 aperti, 14.0 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-008 | media | S | «Esci soltanto» non sincronizza, il timer resta vivo, il token si riprende da solo | `src/06-privacy.ts:145-150`; `src/06-drive.ts:122-127,345-347,374-379` |  |
+| U-009 | media | M | Cambio account: testo ambiguo, dati ospite cancellati se il dispositivo aveva già un account, nessun «Cancella» senza Drive | `src/06-privacy.ts:36-37,83-94,146,159` |  |
+| U-116 | media | S | «Sincronizza ora» apre il login Google invece di sincronizzare | `src/08-viste.ts:512` (logica giusta in `src/08-lungo.ts:84`) |  |
+| K-18 | bassa | S | Profilo biopsicologico, segnalibri del lettore e fonti escluse solo su un dispositivo e lasciati a chi entra dopo | `src/07-pianiai.ts:54-58`; `src/su-richiesta/07-lettore.ts:6-8`; `src/su-richiesta/07-strumentiquiz.ts:17`; `src/06-privacy.ts:39-47` |  |
+| U-117 | bassa | S | Account corrente letto in 3 modi e 26 punti (debito latente) | `src/03-modello.ts:229`; `src/su-richiesta/07-codaquiz.ts:154-159` |  |
+| U-131 | bassa | S | «Collega il tuo Google Drive» promesso a chiunque, ma l'app ammette 2 account | `src/08-viste.ts:513`; `src/06-drive.ts:29,273-276` |  |
+| U-168 | bassa | S | «Scollega» ed «Esci da questo dispositivo» sono lo stesso comando | `src/08-viste.ts:509`; `src/06-privacy.ts:159` |  |
+
+### R11 — Dominio letto dai dati (3 aperti, 11.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| K-07 | media | M | Tabelle: archivio parallelo (modello «Studio» con materie fisse) che compare solo nel Mese | `src/07-tabelle.ts:94,209`; `src/08-viste.ts:157,288`; `src/03-modello.ts:126` |  |
+| U-026 | media | M | Dominio fisso nei prompt («semestre filtro di Medicina», Chimica/Biologia/Fisica) in 11 punti | `src/07-appunti.ts:441,467,508`; `src/07-spiegazioni.ts:59-64`; `src/07-rapido.ts:94`; `src/07-simulazioni.ts:110`; `src/07-aigen.ts:37`; `src/su-richiesta/07-audio.ts:51`; `src/07-assistente.ts:83`; `src/07-locale.ts:130`; `src/06-trova.ts:44`; `src/07-dominio.ts:155-156` |  |
+| U-062 | media | S | L'assistente non conosce la Biblioteca | `src/07-assistente.ts:25-28,91-92`; `src/07-locale.ts:128` |  |
+
+### R4 — Bus d'eventi e concorrenza (3 aperti, 18.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-048 | media | L | Scritture concorrenti sullo stesso record: vince l'ultimo (due editor, due schede, due dispositivi) | `src/03-modello.ts:133-150,247-262`; `src/07-appunti.ts:189-190` |  |
+| U-094 | media | S | Reimportare un appunto da Drive sovrascrive le modifiche fatte nell'app | `src/07-appunti.ts:69-71` |  |
+| U-124 | media | M | Nessun bus d'eventi; con Drive collegato un tocco fa 2 ridisegni completi nello stesso compito | `src/03-modello.ts:144-150,230-234`; `src/06-drive.ts:92,343-348`; `src/09-main.ts:277`; `src/04-componenti.ts:38-60` |  |
+
+## Ondata 4 — Interfaccia
+
+### R14 — Calendario: tempo, serie, impaginazione, specchio, notifiche (10 aperti, 36.0 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-013 | alta | M | Import .ics: RECURRENCE-ID distrugge la serie, TZID e VTODO ignorati, reimport che sovrascrive | `src/06-gcal.ts:174-215` (id :186-187, `Stato.salva` cieco :198) |  |
+| U-014 | alta | M | Serie ricorrenti: «Tutta la serie» non sposta, eccezioni orfane, logica scritta due volte | `src/05-editor.ts:159-177,190`; `src/08-viste.ts:790-806` |  |
+| K-03 | media | S | Promemoria degli eventi spostati dal «silenzio» dopo l'inizio dell'evento, con testo falso | `src/06-notifiche.ts:56,62` |  |
+| K-04 | media | S | Spegnere le notifiche o rigenerare il codice non ferma quelle già programmate (fino a 72 h) | `src/08-viste.ts:705,716`; `src/06-notifiche.ts:100,135-138` |  |
+| U-015 | media | M | Cambio d'ora: griglia sfalsata di un'ora e trascinamento che sposta di un'ora (2 giorni l'anno) | `src/08-viste.ts:294-299,792`; `src/03-modello.ts:366,376`; `src/01-util.ts:69` |  |
+| U-017 | media | S | Trascinare un evento al tocco cambia anche settimana | `src/08-viste.ts:229-234,752-788` |  |
+| U-018 | media | M | Specchio Google Calendar: orfani dopo «Ricopia tutto», id in collisione, 175 chiamate per interruttore | `src/06-gcal.ts:50,96,130-134`; `src/08-viste.ts:684,689` |  |
+| U-066 | media | S | Un evento che finisce alle 00:00 compare il giorno dopo ma non in Oggi | `src/03-modello.ts:370,377,396` |  |
+| U-070 | media | M | Settimana a 360: 6 eventi sovrapposti larghi 13 px | `src/08-viste.ts:294-311,324-330` |  |
+| U-146 | bassa | M | Esportazione .ics incompleta; fuso Europe/Rome fisso | `src/06-gcal.ts:60,157-171` |  |
+
+### R17 — Un solo archivio di testo e un solo campo rapido (11 aperti, 37.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-012 | alta | M | Correggere un refuso nella domanda crea una carta nuova e perde la storia FSRS | `src/07-carte.ts:111`; `src/07-appunti.ts:43-46` |  |
+| U-059 | media | L | Note (Altro) e Appunti: due archivi di testo libero | `src/05-editor.ts:240-289` (voce «Nota» :285); `src/08-viste.ts:415-438,446,454` |  |
+| U-060 | media | S | Promemoria creato da Oggi › ＋ senza scadenza, assente in Oggi | `src/05-editor.ts:288`; `src/08-viste.ts:122-126,387-389`; `src/07-rapido.ts:134` |  |
+| U-063 | media | S | L'aggiunta rapida unisce due richieste in un solo promemoria | `src/07-rapido.ts:134`; `src/07-assistente.ts:170-175` |  |
+| U-089 | media | M | Carte spazzatura: modelli che diventano carte, proposte locali sgrammaticate, «a::b» ignorato | `src/07-locale.ts:97-110`; `src/07-appunti.ts:27,451,539-546` |  |
+| U-092 | media | M | Ripasso degli appunti senza tetto giornaliero, doppio con le carte | `src/07-appunti.ts:34-49,109-123`; `src/07-coda.ts:52-58,125` |  |
+| U-143 | bassa | S | Campo rapido: ✨ a vuoto non fa nulla, segnaposto tagliato, assente in Giorno e Settimana | `src/07-rapido.ts:133-147`; `src/08-viste.ts:226` |  |
+| U-158 | bassa | S | «Seleziona» degli Appunti fa un quiz cumulativo con modelli propri | `src/07-appunti.ts:376`; `src/su-richiesta/07-ripassocarte.ts:111-133` |  |
+| U-161 | bassa | S | «Promemoria» indica due cose; promemoria ed evento uguali non si collegano | `src/05-editor.ts:126,215` |  |
+| U-163 | bassa | S | Dalla carta non si arriva all'appunto d'origine | `avviaCarte`; mazzi `mz-ap-*` |  |
+| U-199 | bassa | S | Sessione: il «Richiamo finale» scritto si salva ma non si rilegge da nessuna parte | `src/su-richiesta/07-sessionestudioui.ts:195-219` |  |
+
+### R12 — Regola ⭐ di sistema (18 aperti, 51.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-068 | media | L | Regola ⭐ violata in Altro: Aspetto 33 input, Studio e AI 17, Calendario 15 | `src/08-viste.ts:529-531,658-734`; `src/su-richiesta/07-setpilota.ts:15-18` |  |
+| U-069 | media | M | Regola ⭐ violata negli Appunti: barra penna 20 pulsanti fino a x=896, barra testo 7 | `src/07-mano.ts:633-687`; `src/07-appunti.ts:230-243` |  |
+| U-071 | media | S | Aiuti e «?» irraggiungibili fuori da Oggi e Studio | `src/09-main.ts:145,160`; `src/su-richiesta/07-aiuti.ts:16-20` |  |
+| U-096 | media | S | «＋» della testata: in Biblioteca e Altro apre Evento; in Studio doppione di «Crea» | `src/09-main.ts:136,147,149`; `public/style.css:330-336`; `src/07-studio.ts:535` |  |
+| U-105 | media | S | Aspetto: due interruttori «in prova» con archivi diversi; 8 controlli visibili | `src/08-viste.ts:576-577,634-635` |  |
+| U-114 | media | S | Il campione blu #2f6bea non cambia colore (migrazione voluta); nessun campione attivo | `src/08-viste.ts:584,622` (non toccare `src/09-main.ts:38`) |  |
+| U-115 | media | S | Interruttori «Promemoria» e «Note» in «Sezioni nella barra» senza effetto | `src/08-viste.ts:617-618,624`; `src/09-main.ts:120-123` |  |
+| U-188 | media | S | Wizard del piano: le domande del questionario escono dal foglio (menu a x = 396–634 a 360 px) e «Avanzate» mostra 15 impostazioni senza aiuto | `public/style.css:295`; `src/07-pianiai.ts:211-218`; `src/su-richiesta/07-aiuti.ts` |  |
+| K-21 | bassa | M | Piloti «solo UI» agganciati a testi e classi del DOM; quello del quiz apre le fonti da solo | `src/su-richiesta/07-cartepilota.ts:30-36`; `src/su-richiesta/07-quizpilota.ts:52-55` |  |
+| U-064 | bassa | S | «Chiudi la giornata» spenta di base (scelta v0.60) ma citata nella notifica serale | `src/03-modello.ts:126`; `src/06-notifiche.ts:78`; `src/08-viste.ts:622` |  |
+| U-080 | bassa | M | «⋯ Strumenti» del quiz apre 10 chip in linea; «Contrassegnate» doppione di «Rivedi dubbi» | `src/su-richiesta/07-quizsessione.ts:62-72,159-180,310-311,351-352` |  |
+| U-090 | bassa | S | Editor appunti: «Lezione audio» in 3 posti, ✨ con due significati | `src/07-appunti.ts:234,235,255,312,314` |  |
+| U-097 | bassa | S | «Nascondi» e «Pausa del piano» fanno la stessa cosa | `src/07-generatore.ts:296`; `src/07-pianiai.ts:279` |  |
+| U-144 | bassa | M | Senza pilota il tasto Indietro chiude l'app | `src/08-viste.ts:35-40` |  |
+| U-149 | bassa | S | Editor evento con 16 controlli in colonna a 360 | `src/05-editor.ts:122-130` |  |
+| U-169 | bassa | S | «Soglia da rifare» duplicata; 0 non accettato per soglia e pausa | `src/08-viste.ts:739-743`; `src/07-extra.ts:31-33` |  |
+| U-173 | bassa | S | Preset e categorie con nomi doppi; preset eliminato ancora «attivo» | `src/08-viste.ts:469-474,640-655` |  |
+| U-200 | bassa | S | Foglio «Studia ora»: 8 impostazioni visibili con materia e passo scelti | `src/su-richiesta/07-sessionestudioui.ts:236-296` |  |
+
+### R13 — Fondamenta grafiche (23 aperti, 76.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-024 | media | M | Contrasto sotto AA: voti flashcard, chip di studio, titoli materia, badge scuro | `public/style.css:154,366,480-482,496`; `src/07-studio.ts:574` |  |
+| U-025 | media | S | A 360 px i pulsanti in `.bottoni` si schiacciano e tagliano il testo («Cr/pia», Appunti) | `public/style.css:176`; `src/07-appunti.ts:374-378`; `src/07-studio.ts:416-423`; `src/07-generatore.ts:294-299` |  |
+| U-098 | media | S | Troppi primari pieni; due «Inizia» con lo stesso nome e azioni diverse | `src/07-studiaora.ts:37`; `src/07-coda.ts:126` |  |
+| U-101 | media | M | Stato vuoto: componente pronto mai usato, 4 implementazioni, pulsante pieno disattivato | `public/style.css:1154-1159`; `src/08-viste.ts:84` |  |
+| U-102 | media | S | Bersagli piccoli: chip della fascia 38×15, spunte 26, caselle 20 | `public/style.css:191,196,206,228`; `src/07-studio.ts:650` |  |
+| U-103 | media | L | Layout largo: iPad verticale e PC in una colonna da telefono | `public/style.css:142,330-340` |  |
+| U-104 | media | M | Quiz a 360: testata spezzata, una sola risposta visibile, «Avanti» fuori schermo, avviso vecchio che resta | `src/07-quizapp.ts:407-426`; `src/su-richiesta/07-risultatoquiz.ts:9-10` |  |
+| U-106 | media | S | Campi e interruttori senza nome accessibile (orari dell'evento, chiavi, colori della penna) | `src/04-componenti.ts:116-119`; `src/05-editor.ts:57-58`; `src/07-ia.ts:646,698`; `src/07-mano.ts:647` |  |
+| U-107 | media | S | Stato selezionato o premuto non esposto (tab del calendario, chip della certezza) | `src/08-viste.ts:222-223,410`; `src/07-quizapp.ts:415-416` |  |
+| U-109 | media | S | Indicatore di fuoco a 2,89:1 nel tema scuro | `public/style.css:126,181,307,986,988` |  |
+| U-111 | media | S | Campi di testo e select senza bordo visibile (1,14:1) | `public/style.css:179` |  |
+| U-195 | media | S | Calcolatrice del quiz a 360 px: la riga del tasto «=» è fuori schermo e il pannello copre la domanda | `src/su-richiesta/07-quizsessione.ts:132-150`; `src/su-richiesta/07-calcolatrice.ts:77-90` |  |
+| K-14 | bassa | S | Nessuno stile di stampa | `public/style.css` (0 `@media print`) |  |
+| U-099 | bassa | L | Design system: `--ok` ridefinito nel quiz, `--ok-bg` mai usato, 156 hex, 145 `style:{}` | `public/style.css:36,55,281,631-632` |  |
+| U-100 | bassa | M | Pulsanti: 58 aspetti, `.btn` in più regole che si sovrascrivono | `public/style.css:173,577-578,716,759,795` |  |
+| U-148 | bassa | S | Griglia: etichetta dell'ora barrata, eventi oltre 24 h senza orari | `public/style.css:247`; `src/08-viste.ts:323-328` |  |
+| U-152 | bassa | S | Striscia S/P/R della sessione: primo chip tagliato, testo tecnico | foglio «Sessione in corso» |  |
+| U-162 | bassa | S | Piccole incoerenze dell'editor appunti | `src/07-appunti.ts` |  |
+| U-172 | bassa | S | Testi tagliati con ellissi a 320–360 px | `public/style.css` (`.voce-titolo`); `src/08-viste.ts` (Altro) |  |
+| U-175 | bassa | M | Testo a 10 px e «Dimensione testo» al massimo 1,25 | `public/style.css:30,353`; `src/08-viste.ts:598` |  |
+| U-176 | bassa | S | Allineamenti a 1280 e icona «Altro» | `public/style.css` |  |
+| U-178 | bassa | M | Biblioteca: stella dei preferiti vuota, caselle sempre visibili | `src/su-richiesta/07-bibliotecapagina.ts:81`; `src/04-simboli.ts` |  |
+| U-179 | bassa | S | Calendario: il piano ha lo stesso colore della categoria «Uni» | `src/08-viste.ts:327,353` |  |
+
+### R20 — Moduli e chunk in ordine (8 aperti, 36.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-118 | bassa | M | Il quiz semplice carica ~121 KB gzip di strumenti avanzati; tipi centrali nel chunk del Centro | `src/su-richiesta/07-cervelloquiz.ts:319`; `src/07-sezionispiegazione.ts:43-45`; `build.mjs:69-75`; `src/su-richiesta/07-centro.ts:33-40` |  |
+| U-119 | bassa | M | Chunk a 57–203 B dal tetto, `app.js` a 4,5 KB; caricamenti a cascata | `test/prestazioni.py:49,51`; `build.mjs:24-60` |  |
+| U-133 | bassa | M | Codice mai eseguito ancora compilato: conservati, piano classico, revisione pagine, `comprimiImmagine`, `allocaGiornata`/`picchiCircadiani` del Pianificatore con commenti falsi, 6 funzioni in neuro, codaquizrunner, diagnosiquiz, masterprompt | `src/su-richiesta/07-conservati.ts`; `07-pianoclassico.ts`; `07-revisionepagine.ts`; `src/07-mediastore.ts:28-40`; `src/07-mano.ts:741-765`; `src/07-pianificatore.ts:1-3,21-22,551-560,568-584,765`; `src/07-neuro.ts:142`; `src/su-richiesta/07-codaquizrunner.ts:113`; `src/su-richiesta/07-diagnosiquiz.ts:175,256,297`; `src/su-richiesta/07-masterprompt.ts:78` |  |
+| U-134 | bassa | M | Utility ricopiate: hash ×8, `norm` ×9, `esc` ×3 | `src/01-util.ts:98,149` |  |
+| U-135 | bassa | S | Registrare un chunk richiede 5–6 modifiche a mano | `build.mjs:27-69,133`; `public/sw.js:4` |  |
+| U-136 | bassa | L | File e funzioni con troppe responsabilità (`CentroUI.apri` 668 righe) | `src/su-richiesta/07-centroui.ts:235`; `src/07-studio.ts` |  |
+| U-137 | bassa | S | Documentazione di architettura ferma a prima dei chunk | `docs/MANUTENZIONE.md:22-55,63` |  |
+| U-140 | bassa | S | «Preparazione»: 238 avvisi e 4 errori 404 a ogni apertura | `src/su-richiesta/07-preparazione.ts`; `src/07-quizapp.ts:121-125` |  |
+
+### R18 — Testi da un'unica fonte (2 aperti, 3.0 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| U-072 | bassa | S | Testi che rimandano a interfacce sparite; «[object Object] carte» | `src/07-locale.ts:133-134`; `src/07-ia.ts:565,611,616,630`; `src/08-lungo.ts:68-71,98`; `src/su-richiesta/07-aiuti.ts:32`; `src/07-importadrive.ts:567`; `src/su-richiesta/07-preparazione.ts:16` |  |
+| U-177 | bassa | S | Plurali sbagliati («1 sezioni», «1 carte») | `src/07-coda.ts:54`; `src/07-appunti.ts:361`; `src/08-viste.ts:272` |  |
+
+### singolo — Interventi singoli (23 aperti, 48.5 h)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| K-02 | alta | M | Lezione audio solo in memoria: si perde se la trascrizione fallisce o l'app si chiude | `src/su-richiesta/07-audio.ts:121,144,147-158,164` |  |
+| K-06 | media | S | Tabelle: reimportare lo stesso CSV o Google Sheet raddoppia le righe | `src/07-tabelle.ts:52-72,110,180,199` |  |
+| K-10 | media | S | Liste troncate: Errori oltre 60 e carte oltre 200 irraggiungibili | `src/07-domande.ts:71,94`; `src/07-carte.ts:446-450` |  |
+| K-11 | media | S | Primo avvio da ospite: la configurazione finisce nel Centro di creazione, Oggi indica un altro percorso | `src/07-dominio.ts:369`; `src/08-viste.ts:181-182` |  |
+| U-079 | media | S | «Riduci il tempo» mette in pausa la sessione; Annulla non riprende | `src/su-richiesta/07-sessionestudioui.ts:170` |  |
+| U-088 | media | M | Annulla/Ripeti non funzionano nel testo dopo i pulsanti della barra | `src/07-appunti.ts:226,229` (assegnazioni dirette a 208, 234, 245, 259, 296, 304) |  |
+| U-193 | media | S | Sessione di studio: la seconda pausa non parte (tutte le pause hanno la stessa chiave) | `src/su-richiesta/07-sessionestudio.ts:4`; `src/su-richiesta/07-sessionestudioui.ts:126-127` |  |
+| U-196 | media | S | Calcolatrice: «±» su un risultato esponenziale dà un numero sbagliato senza errore; «%» diverso dalle calcolatrici comuni | `src/su-richiesta/07-calcolatrice.ts:20,57-60` |  |
+| K-13 | bassa | S | «Esporta (Anki/Quizlet)»: carte a completamento in un formato che Anki non riconosce | `src/su-richiesta/07-preparazione.ts:278-281` |  |
+| K-15 | bassa | S | Opzioni di vibrazione e «Schermo intero» che su iPhone/iPad non fanno nulla | `src/su-richiesta/07-quizsessione.ts:308,326`; `src/07-extra.ts:110`; `src/08-viste.ts:761`; `src/su-richiesta/07-lettore.ts:90` |  |
+| K-19 | bassa | M | Ricerca dei pacchetti in tutto il Drive: automatica, in serie, senza conferma | `src/06-trova.ts:80-93`; `src/07-studio.ts:151-176,559-561` |  |
+| U-081 | bassa | S | La carta comparativa mette la risposta giusta sul fronte (scelta dichiarata) | `src/su-richiesta/07-finequiz.ts:9,48` |  |
+| U-139 | bassa | S | L'avviso del timer dice sempre «25 minuti» | `src/07-extra.ts:77` |  |
+| U-145 | bassa | S | Agenda senza intervallo né «vai a data»; doppione «Torna a oggi» | `src/08-viste.ts:202,209,218-220` |  |
+| U-156 | bassa | S | Indice non filtrato quando l'argomento non c'è, senza dirlo | `src/su-richiesta/07-quizpiano.ts:110-115` |  |
+| U-159 | bassa | S | Calcolo in linea solo su righe intere; «Calcolo» del menu è solo un avviso | `src/07-calcolo.ts:74-79`; `src/07-appunti.ts:242` |  |
+| U-160 | bassa | M | Appunti lunghi: area fissa, scroll annidato, nessun indice | `src/07-appunti.ts:201` |  |
+| U-190 | bassa | S | Verifica dalla lettura: «Riprendi generazione locale» sempre visibile con esito falso; minuti 0 e domande −3 accettati | `src/su-richiesta/07-studioverificaui.ts:25-26,44-45,88,153` |  |
+| U-191 | bassa | S | Centro passo 7: corso e piano chiamati «da Drive» per quiz scritti nel Centro; la stella propone un piano già finito | `src/07-importadrive.ts` (`proponi`, `pannelloScelta`); `src/su-richiesta/07-centroui.ts:849` |  |
+| U-197 | bassa | S | Appunti a mano: spostare o copiare con il lazo (e la gomma parziale) toglie il riempimento delle forme | `src/07-mano.ts:422,440,613-614` |  |
+| U-198 | bassa | S | Appunti a mano: «Elimina pagina» lascia i tratti che attraversano il bordo | `src/07-mano.ts:395-401` |  |
+| U-201 | bassa | S | Sessione: «Riduci» accumula gli esclusi senza limite, il pannello «Modifica» si richiude, titoli ambigui | `src/su-richiesta/07-sessionestudio.ts` (`riduci`); `src/su-richiesta/07-sessionestudioui.ts:163-194` |  |
+| U-203 | bassa | S | Senza Web Locks (contesto non sicuro, iOS < 15.4) nessun quiz si apre, con l'errore falso «già aperto in un'altra finestra» | `src/su-richiesta/07-quizsessione.ts:21`; `src/07-quizapp.ts:253` |  |
+

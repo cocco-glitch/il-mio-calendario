@@ -218,3 +218,8 @@ Chiavi Gemini nuove «AQ.» accettate (Bearer → x-goog-api-key → ?key=). I m
 - 2026-12-06 · Oscuramento alla scrittura: chiavi AI (`AIza…`, `gsk_…`, `sk-…`, `ya29.…`), `Bearer …`, parametri `key/token/auth/code=`, email, stringhe ≥ 32 caratteri tipo chiave, frammenti di JSON nei messaggi di V8. Pila ridotta a 3 righe `file.js:riga:colonna`.
 - 2026-12-06 · Decisione utente 3a: un solo ingresso «Problemi tecnici (N)» in Altro › I miei dati (anteprima, Condividi, Copia, Scarica .txt, Svuota con conferma); «Segnala un blocco» sostituito. Avvio fallito: «Copia il registro» senza chunk. Nome «Problemi tecnici» perché «Registro errori» indica già le risposte sbagliate dei quiz (`07-extra.ts`).
 - 2026-12-06 · Peso: la procedura guidata del generatore di piani passa nel chunk `generatore-ui.js` (4,1 KB gzip); `app.js` 311.121 B ≤ 313.344 B senza alzare il tetto.
+
+## v0.76.1 — Allineamento del registro (06/12, interventi 1–3 approvati)
+- 2026-12-06 · Drive: un guasto della sincronizzazione entra nel registro come [sync]; «non collegato» e rete assente no (sono stati, non guasti).
+- 2026-12-06 · Google Calendar: evento o blocco del piano non copiato, impegni di primary non letti e allineamento rimandato entrano come [calendario·avviso] (`GCal.annota`); 401/403 no (autorizzazione, già mostrata).
+- 2026-12-06 · Fumetto degli aiuti: si riposiziona se il contenuto sopra cambia altezza (ResizeObserver sugli antenati: `main` ha altezza fissa e scorre), allo scorrimento e al ridimensionamento; si stacca alla chiusura. Prima restava dov'era nato.
