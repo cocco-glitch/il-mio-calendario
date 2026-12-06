@@ -21,10 +21,10 @@ const QuoteUI = (() => {
     })));
     if (s.failover.length) el.append(h('details', null, h('summary.piccolo', null, 'Cambi di AI recenti · ' + s.failover.length), h('ul.piccolo', null, ...s.failover.slice(-5).reverse().map(x => h('li', null, ora(x.quando) + ' · ' + x.da + ' → ' + x.a + ' · ' + x.motivo)))));
   }
-  function pannello(): HTMLElement {
+  function pannello(segnale?: AbortSignal): HTMLElement {
     const corpo = h('div', { 'data-quote-ai': '1' }), box = h('details.card', null, h('summary', null, 'Dettagli tecnici: quote dei provider AI'), corpo);
     const ascolta = () => { if (box.isConnected) aggiorna(corpo); else window.removeEventListener('imc-ai-diagnostica', ascolta); };
-    window.addEventListener('imc-ai-diagnostica', ascolta); aggiorna(corpo); return box;
+    window.addEventListener('imc-ai-diagnostica', ascolta, { signal: segnale }); aggiorna(corpo); return box;   // U-157 (R2): via con il foglio che lo ospita
   }
   return { pannello, aggiorna };
 })();

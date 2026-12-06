@@ -643,7 +643,7 @@ const QuizApp = (() => {
     });
     const tasti = (e: KeyboardEvent) => {
       if (!document.body.contains(app)) { document.removeEventListener('keydown', tasti); return; }
-      if (document.querySelector('dialog[open]')) return;
+      if (document.querySelector('dialog.dialogo-sfondo[open], dialog.foglio-sfondo[open]')) return;   // R2: il visore del quiz è anch'esso un dialog
       if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName) || finito) return;
       const x = P[cur]; if (!x) return;
       // v0.54: in modo neuro 1–3 = certezza e a–e = risposta; in simulazione esame resta 1–5 / a–e
@@ -652,7 +652,7 @@ const QuizApp = (() => {
       if (e.key === 'ArrowRight' || (e.key === 'Enter' && fatta(x))) (app.querySelector('[data-az=avanti]') as HTMLElement).click();
       else if (e.key === 'ArrowLeft') (app.querySelector('[data-az=prec]') as HTMLElement).click();
     };
-    document.addEventListener('keydown', tasti);
+    document.addEventListener('keydown', tasti, { signal: v.segnale });   // U-157 (R2): via alla chiusura del visore (prima: solo al tasto successivo)
     // v0.54 (BP3 §1.3): interleaving — mai più di 2 di fila sullo stesso micro-argomento; Bloom alternato tranne alle medie/biennio
     if (!prova) strumenti = SessioneQuiz.collega(rec, { leggi, vai: sposta, barra: v.barra, consegna });
     if (ripresa) {

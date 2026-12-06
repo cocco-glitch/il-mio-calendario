@@ -35,7 +35,7 @@ function apriMenuLungo(da: HTMLElement, voci: VoceLungo[], titolo?: string): voi
   document.querySelectorAll('.lungo-sfondo').forEach(x => x.remove());
   Tocco.clic(1.2);
   const r = da.getBoundingClientRect();
-  const chiudi = () => { document.removeEventListener('keydown', esc); sfondo.classList.add('esce'); setTimeout(() => sfondo.remove(), 160); };
+  const chiudi = (fuoco?: boolean) => { document.removeEventListener('keydown', esc); sfondo.classList.add('esce'); setTimeout(() => sfondo.remove(), 160); if (fuoco && da.isConnected) da.focus({ preventScroll: true }); };
   const menu = h('div.lungo-menu', { role: 'menu' },
     titolo ? h('div.lungo-tit', null, titolo) : null,
     voci.map((v, i) => h('button.lungo-voce' + (v.pericolo ? '.pericolo' : ''), { role: 'menuitem', style: { animationDelay: (i * 22) + 'ms' }, onclick: () => { chiudi(); setTimeout(v.f, 60); } },
@@ -50,9 +50,9 @@ function apriMenuLungo(da: HTMLElement, voci: VoceLungo[], titolo?: string): voi
   menu.style.left = Math.max(12, Math.min(innerWidth - mw - 12, r.left + r.width / 2 - mw / 2)) + 'px';
   menu.style.top = (sotto ? r.bottom + 8 : Math.max(12, r.top - mh - 8)) + 'px';
   menu.style.transformOrigin = (r.left + r.width / 2 - parseFloat(menu.style.left)) + 'px ' + (sotto ? '0' : '100%');
-  function esc(e: KeyboardEvent): void { if (e.key === 'Escape') chiudi(); }
+  function esc(e: KeyboardEvent): void { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); chiudi(true); } }
   document.addEventListener('keydown', esc);
-  (menu.querySelector('button') as HTMLElement | null)?.focus({ preventScroll: true });
+  tastiMenu(menu, chiudi);   // U-023/U-141 (R2): fuoco sulla prima voce, frecce, Home/End; Esc dentro un foglio chiude solo il menu
 }
 
 // ---------- I menu collegati ----------
@@ -65,13 +65,15 @@ const MenuLungo = {
         { t: 'Nuovo evento o promemoria', ic: 'piu', f: () => apriNuovo() },
         { t: 'Chiudi la giornata', ic: 'luna', f: () => apriChiusura() },
       ];
-      case 'cal': return (['giorno', 'settimana', 'mese', 'agenda'] as VistaCal[]).map(v => ({ t: maiuscola(v), ic: 'cal', f: () => { UI.data = oggi(); vai('cal', v); } }))
+      case 'cal': return (['giorno', 'settimana', 'mese', 'agenda'] as VistaCal[]).map(v => ({ t: maiuscola(v), ic: 'cal', f: () => vai('cal', v) }))   // U-141 (R2): resta sul giorno che si stava guardando
         .concat([{ t: 'Nuovo evento', ic: 'piu', f: () => apriNuovo() }]);
       case 'studio': return [
         { t: 'Schede dello step', ic: 'quiz', f: vaiStudio('schede') }, { t: 'Flashcard', ic: 'carte', f: vaiStudio('carte') },
         { t: 'Piano', ic: 'cal', f: vaiStudio('piano') }, { t: 'Errori da rivedere', ic: 'avvertenza', f: vaiStudio('errori') },
         { t: 'Statistiche', ic: 'grafico', f: vaiStudio('statistiche') }, { t: 'Esami', ic: 'bersaglio', f: vaiStudio('esami') },
       ];
+      case 'biblioteca': return ([['tutti', 'Tutti i materiali'], ['recenti', 'Recenti'], ['preferiti', 'Preferiti'], ['cestino', 'Cestino']] as [string, string][])
+        .map(([v, t]) => ({ t, ic: v === 'cestino' ? 'cestino' : 'libri', f: () => { UI.bibVista = v; vai('biblioteca'); } }));   // U-141 (R2)
       case 'appunti': {
         const ult = Appunti.tutti().slice().sort((a: any, b: any) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 3);
         return [{ t: 'Nuovo appunto', ic: 'piu', f: () => { vai('appunti'); apriAppunto(); } } as VoceLungo]

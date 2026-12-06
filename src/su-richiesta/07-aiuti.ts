@@ -58,13 +58,14 @@ const Aiuti = (() => {
   function apri(lista: [Aiuto, HTMLElement][], k: number): void {
     chiudi();
     const [a, el] = lista[k], ultimo = k === lista.length - 1;
-    const app = document.getElementById('app')!, z = parseFloat(getComputedStyle(app).zoom) || 1;
+    // R2 (06/12): l'àncora dentro un visore o un foglio (dialog modale) → il fumetto va lì, fuori sarebbe inerte e sotto
+    const app = document.getElementById('app')!, ospite = el.closest('dialog') as HTMLElement | null, cont = ospite || app, z = ospite ? 1 : parseFloat(getComputedStyle(app).zoom) || 1;
     const fine = () => { document.removeEventListener('keydown', esc); el.removeEventListener('pointerdown', fine); segna(a.id); chiudi(); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') fine(); };
     const avanti = h('button.btn.piccolo', { type: 'button', onclick: () => { fine(); if (!ultimo) apri(lista, k + 1); } }, ultimo ? 'Ho capito' : 'Avanti');
     const b = h('div.aiuto', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Suggerimento', 'data-aiuto': a.id },
       h('p', null, a.testo), h('div.aiuto-piede', null, lista.length > 1 ? h('span.tenue.piccolo', null, (k + 1) + ' di ' + lista.length) : null, avanti));
-    app.appendChild(b);   // dentro #app: il prossimo disegna() lo toglie da solo
+    cont.appendChild(b);   // dentro #app: il prossimo disegna() lo toglie da solo
     const metti = () => {
       if (!b.isConnected || !el.isConnected) { stacca(); return; }
       const r = el.getBoundingClientRect(), w = b.offsetWidth, hh = b.offsetHeight;
@@ -76,7 +77,7 @@ const Aiuti = (() => {
     metti();
     // intervento 3 (06/12): il fumetto segue l'àncora se il contenuto si sposta dopo (caricamenti asincroni, scorrimento, rotazione)
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(metti) : null;
-    for (let x: HTMLElement | null = el.parentElement; ro && x && x !== app.parentElement; x = x.parentElement) ro.observe(x);   // main ha altezza fissa e scorre: cresce la .pagina dentro
+    for (let x: HTMLElement | null = el.parentElement; ro && x && x !== cont.parentElement; x = x.parentElement) ro.observe(x);   // main ha altezza fissa e scorre: cresce la .pagina dentro
     addEventListener('resize', metti); addEventListener('scroll', metti, true);
     stacca = () => { if (ro) ro.disconnect(); removeEventListener('resize', metti); removeEventListener('scroll', metti, true); stacca = () => { /* già staccato */ }; };
     document.addEventListener('keydown', esc); el.addEventListener('pointerdown', fine, { passive: true });   // usare il pulsante vale come «ho capito»

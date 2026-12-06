@@ -100,7 +100,7 @@ const Lettore = (() => {
           { testo: 'Leggi con l’OCR', azione: () => void ocr() },
         ], 'Azioni del lettore'),
       ]);
-      tasti = e => { if ((e.target as HTMLElement).tagName === 'INPUT' || document.querySelector('.foglio-sfondo, dialog[open], .lungo-sfondo')) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') vai(p + 1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') vai(p - 1); };
+      tasti = e => { if ((e.target as HTMLElement).tagName === 'INPUT' || document.querySelector('.foglio-sfondo, dialog.dialogo-sfondo[open], .lungo-sfondo')) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') vai(p + 1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') vai(p - 1); };
       document.addEventListener('keydown', tasti);
       await mostra();
       if (p > 1 && !pagina) avviso('Riprendi da pagina ' + p + '.', 4000, undefined, [{ testo: 'Dall’inizio', fn: () => vai(1) }]);

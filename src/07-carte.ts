@@ -358,7 +358,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
 /** Piccola celebrazione (rispetta "riduci movimento"). */
 function festa(): void {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const cv = h('canvas.festa') as HTMLCanvasElement; document.body.appendChild(cv);
+  const cv = h('canvas.festa') as HTMLCanvasElement; radice().appendChild(cv);   // R2: sopra il visore modale
   cv.width = innerWidth; cv.height = innerHeight; const g = cv.getContext('2d')!;
   const col = ['#6c8cff', '#2f9e44', '#f59f00', '#e8590c', '#7048e8'];
   const p = Array.from({ length: 60 }, () => ({ x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - .5) * 9, vy: -Math.random() * 9 - 3, c: col[Math.floor(Math.random() * 5)], r: Math.random() * 6 + 3 }));

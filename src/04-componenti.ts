@@ -32,9 +32,51 @@ function icona(nome: string, dim = 22): HTMLElement {
   return m.cloneNode(true) as HTMLElement;
 }
 
+/** R2 (U-021, 06/12): un solo modale. Foglio, visore e chiedi sono <dialog> aperti con showModal(): fuoco intrappolato,
+ *  sfondo inerte, fuoco restituito alla chiusura. Esc si gestisce dal keydown con preventDefault: la chiusura nativa
+ *  (che Chromium forza dopo due «cancel» annullati senza un tocco in mezzo) non parte; «cancel» (Indietro di Android)
+ *  e «close» restano come rete: se il browser chiude da sé, il modale si riapre e decide `esc`. */
+function modaleInCima(): HTMLDialogElement | null {
+  let m: NodeListOf<HTMLDialogElement>;
+  try { m = document.querySelectorAll<HTMLDialogElement>('dialog:modal'); } catch (_) { m = document.querySelectorAll<HTMLDialogElement>('dialog[open]'); }
+  return m.length ? m[m.length - 1] : null;
+}
+/** 04/12: dove si appendono fogli, menu e avvisi. R2: dentro il modale in cima (fuori sarebbe inerte e sotto);
+ *  in schermo intero (lettore PDF) l'elemento a schermo intero, se il modale in cima lo contiene. */
+const radice = (): HTMLElement => {
+  const m = modaleInCima(), f = document.fullscreenElement as HTMLElement | null;
+  return f && (!m || m.contains(f)) ? f : m || document.body;
+};
+function modale(d: HTMLDialogElement, esc: (e?: KeyboardEvent) => void): { chiudi: () => void; segnale: AbortSignal } {
+  const prima = document.activeElement as HTMLElement | null, ac = new AbortController();
+  let fatto = false;
+  d.tabIndex = -1;   // un tocco su una parte non attivabile tiene il fuoco nel modale (Esc arriva qui)
+  d.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); esc(e); } });
+  d.addEventListener('cancel', e => { e.preventDefault(); esc(); });
+  d.addEventListener('close', () => { if (!fatto) { try { d.showModal(); } catch (er) { console.warn('modale: riapertura', er); } esc(); } });
+  // i modali stanno nel body (il top layer li ordina): dentro un altro modale sparirebbero con lui (es. visore aperto da un foglio che poi si chiude)
+  document.body.appendChild(d);
+  try { d.showModal(); } catch (e) { console.warn('modale: showModal non disponibile', e); d.setAttribute('open', ''); }
+  const chiudi = () => {
+    if (fatto) return; fatto = true; ac.abort();
+    const z = d.querySelector('#avvisi');   // un avviso nato nel modale (es. «Eliminato · Annulla») sopravvive alla chiusura
+    try { if (d.open) d.close(); } catch (e) { console.warn('modale: chiusura', e); }
+    d.remove();
+    if (z && z.children.length) radice().appendChild(z);
+    if (prima && prima.isConnected && typeof prima.focus === 'function') prima.focus({ preventScroll: true });
+  };
+  return { chiudi, segnale: ac.signal };
+}
+/** Titolo dei modali: h2 vero, letto all'apertura (aria-labelledby) e punto di partenza del Tab. */
+function titoloModale(testo: string, classe = ''): HTMLElement {
+  return h('h2.foglio-titolo' + classe, { id: 'tit-' + Math.random().toString(36).slice(2, 8), tabIndex: -1 }, testo);
+}
+function primoFuoco(d: HTMLElement, tit: HTMLElement): void {
+  const af = d.querySelector<HTMLElement>('[autofocus]');
+  (af || tit).focus({ preventScroll: true });
+}
+
 /** Foglio modale a tutta altezza su telefono, centrato su PC. */
-/** 04/12: dove si appendono fogli, menu e avvisi. In schermo intero (lettore PDF) solo l'elemento a schermo intero è visibile. */
-const radice = (): HTMLElement => (document.fullscreenElement as HTMLElement | null) || document.body;
 function foglio(opz: {
   titolo: string;
   corpo: HTMLElement;
@@ -43,15 +85,16 @@ function foglio(opz: {
   elimina?: () => void;
   allaChiusura?: () => void;          // v0.41: chiamata comunque si chiuda (Annulla, sfondo, Esc, salva)
   senzaBozza?: boolean;               // U-010: i controlli si salvano da soli: chiudere non chiede «Salvare?» (vale anche con etichettaSalva «Chiudi»)
-}): { chiudi: () => void } {
+}): { chiudi: () => void; segnale: AbortSignal } {
   let chiuso = false;
   Tocco.suono('nav');
-  const chiudi = () => { if (chiuso) return; chiuso = true; sfondo.remove(); document.removeEventListener('keydown', tasto); if (opz.allaChiusura) opz.allaChiusura(); };
+  const chiudi = () => { if (chiuso) return; chiuso = true; m.chiudi(); if (opz.allaChiusura) opz.allaChiusura(); };
   // U-010: con modifiche non salvate, sfondo, Esc e Annulla chiedono prima di buttarle via (prima: chiusura muta, testo perso)
   let sporco = false, chiedendo = false;
   // cercare o filtrare non è scrivere: i campi di ricerca (e quelli con data-non-bozza) non rendono il foglio «da salvare»
   const segna = (e: Event) => { const t = e.target as HTMLElement | null; if (!(t instanceof HTMLInputElement && t.type === 'search') && !t?.closest('[data-non-bozza]')) sporco = true; };
-  const chiedeBozza = () => !!opz.salva && sporco && !opz.senzaBozza && opz.etichettaSalva !== 'Chiudi';
+  const puoBozza = !!opz.salva && !opz.senzaBozza && opz.etichettaSalva !== 'Chiudi';
+  const chiedeBozza = () => puoBozza && sporco;
   const prova = async () => {
     if (chiuso || chiedendo) return;
     if (!chiedeBozza()) { chiudi(); return; }
@@ -60,39 +103,34 @@ function foglio(opz: {
     chiedendo = false;
     if (s === 'salva') { if (opz.salva?.() !== false) chiudi(); } else if (s === 'via') chiudi();
   };
-  // Esc chiude solo il foglio in cima (un foglio aperto da un altro non chiude anche quello sotto)
-  const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]') && sfondo === Array.from(document.querySelectorAll('.foglio-sfondo')).pop()) { e.preventDefault(); if (!chiedeBozza()) chiudi(); else setTimeout(() => void prova(), 0); } };   // lo stesso Esc non deve chiudere anche il dialogo «Salvare?»
-  const sfondo = h('div.foglio-sfondo', { onclick: (e: Event) => { if (e.target === sfondo) void prova(); }, oninput: segna, onchange: segna },
-    h('div.foglio', { role: 'dialog', 'aria-label': opz.titolo },
+  // U-150: «Annulla» solo se c'è qualcosa da annullare; altrimenti «Chiudi», e mai due «Chiudi» nella stessa testata
+  const tit = titoloModale(opz.titolo);
+  const sfondo = h('dialog.foglio-sfondo', { 'aria-labelledby': tit.id, onclick: (e: Event) => { if (e.target === sfondo) void prova(); }, oninput: segna, onchange: segna },
+    h('div.foglio', null,
       h('div.foglio-testa', null,
-        h('button.btn-testo', { onclick: () => void prova() }, 'Annulla'),
-        h('div.foglio-titolo', null, opz.titolo),
+        opz.etichettaSalva === 'Chiudi' && opz.salva ? h('span', { style: { width: '56px' } }) : h('button.btn-testo', { type: 'button', onclick: () => void prova() }, puoBozza ? 'Annulla' : 'Chiudi'),
+        tit,
         opz.salva
-          ? h('button.btn-testo.forte', { onclick: () => { if (opz.salva!() !== false) chiudi(); } }, opz.etichettaSalva || 'Salva')
+          ? h('button.btn-testo.forte', { type: 'button', onclick: () => { if (opz.salva!() !== false) chiudi(); } }, opz.etichettaSalva || 'Salva')
           : h('span', { style: { width: '56px' } }),
       ),
       h('div.foglio-corpo', null, opz.corpo,
-        opz.elimina ? h('button.btn.pericolo', { onclick: () => opz.elimina!() }, 'Elimina') : null,
+        opz.elimina ? h('button.btn.pericolo', { type: 'button', onclick: () => opz.elimina!() }, 'Elimina') : null,
       ),
     ),
-  );
-  radice().appendChild(sfondo);
-  document.addEventListener('keydown', tasto);
-  return { chiudi };
+  ) as HTMLDialogElement;
+  // Esc: senza modifiche chiude subito; con modifiche chiede, un attimo dopo (lo stesso Esc non deve chiudere anche «Salvare?»)
+  const m = modale(sfondo, () => { if (!chiedeBozza()) chiudi(); else setTimeout(() => void prova(), 0); });
+  primoFuoco(sfondo, tit);
+  return { chiudi, segnale: m.segnale };
 }
 
 /** Dialogo di scelta (al posto di confirm/alert, che su iOS in PWA danno problemi).
- *  v0.57 (A11): <dialog>.showModal() → focus intrappolato, Esc = Annulla, sfondo inerte; il focus torna dov'era. */
+ *  v0.57 (A11): <dialog>.showModal() → focus intrappolato, Esc = Annulla, sfondo inerte; il focus torna dov'era. R2: stesso modale() di foglio e visore. */
 function chiedi(titolo: string, scelte: { testo: string; valore: string; pericolo?: boolean }[], testo?: string, campo?: string): Promise<string | null> {
   return new Promise(ok => {
-    const prima = document.activeElement as HTMLElement | null;
     let finito = false;
-    const fine = (v: string | null) => {
-      if (finito) return; finito = true;
-      try { if (d.open) d.close(); } catch (e) { console.warn('chiedi: chiusura', e); }
-      d.remove(); ok(v);
-      if (prima && typeof prima.focus === 'function' && document.contains(prima)) prima.focus();
-    };
+    const fine = (v: string | null) => { if (finito) return; finito = true; m.chiudi(); ok(v); };
     const idT = 'dlg-' + Math.random().toString(36).slice(2, 8);
     // D5.8: con `campo` il dialogo chiede un testo (al posto di prompt); ogni scelta restituisce il testo scritto
     const inp = campo == null ? null : h('input', { type: 'text', value: campo, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') fine(inp!.value); } }) as HTMLInputElement;
@@ -104,9 +142,7 @@ function chiedi(titolo: string, scelte: { testo: string; valore: string; pericol
         h('button.btn.neutro', { type: 'button', onclick: () => fine(null) }, 'Annulla'),
       ),
     ) as HTMLDialogElement;
-    d.addEventListener('cancel', e => { e.preventDefault(); fine(null); });   // Esc
-    radice().appendChild(d);
-    try { d.showModal(); } catch (e) { console.warn('chiedi: showModal non disponibile', e); d.setAttribute('open', ''); }
+    const m = modale(d, () => fine(null));   // Esc = Annulla
     const primo = inp || d.querySelector<HTMLButtonElement>('.dialogo button'); if (primo) primo.focus();
   });
 }
@@ -209,6 +245,20 @@ function selettoreCategoria(valore?: string): HTMLSelectElement {
   return selettore([['', 'Nessuna'] as [string, string]].concat(categorie().map(c => [c.id, c.nome] as [string, string])), valore || '');
 }
 
+/** U-023 (R2, 06/12): menu da tastiera, uguale per tendina e tocco lungo: fuoco sulla prima voce, frecce su e giù
+ *  (in giro), Home/End, Esc che chiude e riporta il fuoco al pulsante, Tab che chiude e prosegue dal pulsante. */
+function tastiMenu(menu: HTMLElement, chiudi: (fuoco?: boolean) => void): void {
+  const voci = () => Array.from(menu.querySelectorAll<HTMLElement>('[role=menuitem]'));
+  menu.addEventListener('keydown', e => {
+    const v = voci(), i = v.indexOf(document.activeElement as HTMLElement), n = v.length;
+    const j = e.key === 'ArrowDown' ? (i + 1) % n : e.key === 'ArrowUp' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+    if (e.key === 'Escape') { e.preventDefault(); chiudi(true); }
+    else if (e.key === 'Tab') chiudi(true);
+    else if (j >= 0 && n) { e.preventDefault(); v[j].focus(); }
+  });
+  voci()[0]?.focus({ preventScroll: true });
+}
+
 /** v0.41 STANDARD «menu a tendina»: un pulsante che apre un piccolo menu accanto a sé.
  *  Regola d'interfaccia: in ogni barra restano in vista le 3-5 azioni frequenti; le rare vanno qui.
  *  Si chiude toccando fuori, con Esc o scegliendo una voce. */
@@ -226,11 +276,12 @@ function tendina(icona: string, voci: () => VoceTendina[], titolo = 'Altro'): HT
     menu.style.top = (r.bottom + mh + 8 < H ? r.bottom + 6 : Math.max(8, r.top - mh - 6)) + 'px';
     b.setAttribute('aria-expanded', 'true');
     const fuori = (ev: Event) => { if (!menu.contains(ev.target as Node)) chiudi(); };
-    const tasto = (ev: KeyboardEvent) => { if (ev.key === 'Escape') chiudi(); };
-    function chiudi(): void { menu.remove(); b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', fuori, true); document.removeEventListener('keydown', tasto); }
+    const tasto = (ev: KeyboardEvent) => { if (ev.key === 'Escape' && !ev.defaultPrevented) { ev.preventDefault(); chiudi(true); } };
+    function chiudi(fuoco?: boolean): void { menu.remove(); b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', fuori, true); document.removeEventListener('keydown', tasto); if (fuoco && b.isConnected) b.focus({ preventScroll: true }); }
     (menu as any)._chiudi = chiudi;
     document.addEventListener('keydown', tasto);   // subito: un Esc premuto appena dopo l'apertura non va perso
     setTimeout(() => { if (menu.isConnected) document.addEventListener('pointerdown', fuori, true); }, 0);   // dopo: non deve catturare il tocco che apre
+    tastiMenu(menu, chiudi);
   });
   return b;
 }

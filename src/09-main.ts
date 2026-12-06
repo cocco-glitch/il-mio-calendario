@@ -70,12 +70,7 @@ function transizione(verso: Scheda, fai: () => void): void {
   if (t && t.finished) t.finished.then(via, via); else via();
 }
 // Il registro delle azioni e dei problemi tecnici sta in 01-registro.ts (accorgimento 6, 06/12).
-// Esc chiude il visore in cima, se sopra non c'è un foglio, un dialogo o un menu e non si sta scrivendo
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || e.defaultPrevented || (e.target as Element).closest('input, textarea, select, [contenteditable]') || document.querySelector('.foglio-sfondo, dialog[open], .tendina-menu, .lungo-sfondo, .qz-zoom, .mano-zona.pieno, .aiuto')) return;
-  const v = Array.from(document.querySelectorAll('.visore')).pop() as (Element & { chiudi?: () => void }) | undefined;
-  if (v && v.chiudi) v.chiudi();
-});
+// R2 (06/12): Esc del visore, dei fogli e dei dialoghi sta in modale() (04-componenti) e in visore() (07-studio).
 /** Redesign 27/11 (blocco 2): onda dal punto toccato sui pulsanti (un solo ascoltatore per tutta l'app). */
 document.addEventListener('pointerdown', e => {
   const b = (e.target as Element).closest && (e.target as Element).closest('.btn, .chip, .fab, .piu-testa, .tabbar button, .btn-testo') as HTMLElement | null;
@@ -193,7 +188,7 @@ function disegna(): void {
         UI.scheda === 'oggi' || UI.scheda === 'studio' ? h('button.btn-ico.aiuti-btn', { 'aria-label': 'Suggerimenti di questa schermata', onclick: () => conAiuti(() => Aiuti.mostra()) }, '?') : null,   // redesign blocco 5
         h('button.btn-ico', { 'aria-label': 'Cerca', onclick: () => vai('cerca') }, icona('cerca')),
         h('button.btn-ico' + (UI.scheda === 'oggi' ? '.piu-testa' : '.solo-pc'), { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu')))),
-    nav, main,
+    main, nav,   // U-174 (R2): nel DOM il contenuto viene prima della barra (la griglia la mette comunque in basso o a sinistra): il Tab entra nella pagina
     UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' || UI.scheda === 'biblioteca' ? null : h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)),
   ]);
 

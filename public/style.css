@@ -310,9 +310,15 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 
 .dialogo-sfondo { align-items: center; padding: 20px; z-index: var(--z-dialogo); }
 /* v0.57 (A11): chiedi() usa <dialog> modale (top layer): azzero lo stile del browser, lo sfondo scuro resta quello di .dialogo-sfondo */
-dialog.dialogo-sfondo { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; }
-dialog.dialogo-sfondo:not([open]) { display: none; }
-dialog.dialogo-sfondo::backdrop { background: transparent; }
+dialog.dialogo-sfondo, dialog.foglio-sfondo, dialog.visore { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; }
+dialog.dialogo-sfondo, dialog.foglio-sfondo { padding: 0; }
+dialog.dialogo-sfondo { padding: 20px; }
+dialog.visore { padding: env(safe-area-inset-top) 0 0; overflow: hidden; }
+dialog.dialogo-sfondo:not([open]), dialog.foglio-sfondo:not([open]), dialog.visore:not([open]) { display: none; }
+dialog.dialogo-sfondo::backdrop, dialog.foglio-sfondo::backdrop, dialog.visore::backdrop { background: transparent; }
+/* R2 (06/12): fogli e visore sono dialog modali; il titolo è un h2 che prende il fuoco all'apertura (senza anello: non è un comando) */
+dialog:focus, .foglio-titolo:focus { outline: none; }
+h2.foglio-titolo { font-size: inherit; margin: 0; }
 .dialogo { background: var(--sup); border-radius: var(--r-l); padding: 18px; width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 8px; }
 .dialogo-titolo { font-size: 18px; font-weight: 750; text-align: center; }
 .dialogo-testo { color: var(--tenue); text-align: center; margin-bottom: 6px; white-space: pre-line; }

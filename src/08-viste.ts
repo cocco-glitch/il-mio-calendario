@@ -18,6 +18,7 @@ const UI = {
   q: '',
   studioVista: 'schede' as 'schede' | 'carte' | 'piano' | 'errori' | 'statistiche' | 'esami' | 'syllabus' | 'tabelle',
   studioPiano: '',
+  bibVista: '',      // U-141 (R2): vista della Biblioteca scelta dal menu a tocco lungo, letta una volta al montaggio
   domTutte: false,   // v0.57: «Mostra altre» nell'elenco Errori
   copMateria: '',
   copStato: '',
@@ -466,7 +467,9 @@ function vistaCerca(): HTMLElement {
 
 // ---------- ALTRO (impostazioni base; l'editor completo arriva in Fase 4) ----------
 // v0.73: scheda Biblioteca (la pagina è nel chunk biblioteca-pagina.js)
-const vistaBiblioteca = () => { const d = h('div.pagina'); caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.pagina(d)).catch(e => { d.textContent = e.message; }); return d; };
+const vistaBiblioteca = () => { const d = h('div.pagina'); caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.pagina(d))
+  .then(() => { const v = UI.bibVista; if (v) { UI.bibVista = ''; Object.assign(BibliotecaPagina.stato, { vista: v, libro: '' }); BibliotecaPagina.monta(d); } })   // U-141 (R2): vista scelta dal tocco lungo
+  .catch(e => { d.textContent = e.message; }); return d; };
 function vistaAltro(): HTMLElement {
   const i = imp();
   const salvaImp = (mod: Partial<Impostazioni>) => { Object.assign(i, mod); Stato.salva(i); applicaTema(); };

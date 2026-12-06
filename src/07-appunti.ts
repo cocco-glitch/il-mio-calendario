@@ -11,7 +11,7 @@
 // 'mz-appunti'), collegato allo stesso sotto-step; una riga cancellata toglie la sua carta.
 // Drive: copia «titolo.md» in «Calendario personale/Appunti», SOLO dopo conferma nell'app.
 
-interface Appunto extends Rec { type: 'appunto'; titolo: string; testo: string; riassunto?: string; mano?: Mano; manoPng?: string; fonte?: { id: string; agg?: string }; creato?: string; giorno?: string; sub?: string; micro?: string; /** v0.60 (N2): step scelto dall'elenco: il titolo non lo cambia più. */ subMano?: 1; drive?: { id: string; agg: number; h?: string }; driveChiesto?: number;
+interface Appunto extends Rec { type: 'appunto'; titolo: string; testo: string; riassunto?: string; mano?: Mano; manoPng?: string; fonte?: { id: string; agg?: string }; creato?: string; giorno?: string; sub?: string; micro?: string; /** v0.60 (N2): step scelto dall'elenco: il titolo non lo cambia più. */ subMano?: 1; drive?: { id: string; agg: number; h?: string }; driveChiesto?: number; /** U-091 (R2): impronta del testo quando si è risposto no a «Salvare su Drive?». */ driveNo?: string;
   /** blocco 5: appunto nato dal foglio «Fine quiz» (concetti: li assegna il blocco 6). */ origine?: { tipo: 'quiz'; scheda: string; concetti: string[]; modello?: string }; }
 
 const Appunti = (() => {
@@ -91,7 +91,8 @@ const Appunti = (() => {
     const id = await Drive.carica(nome, cart, corpo + (a.manoPng ? '\n![Pagina a mano](' + nome.replace(/\.md$/, '.png') + ')\n' : ''), 'text/markdown', a.drive && a.drive.id);
     a.drive = { id, agg: Date.now(), h: Carte.hash(a.titolo + '\n' + a.testo + (a.riassunto || '') + (a.mano ? a.mano.t.length + ':' + a.mano.t.join('').length : '')) }; Stato.salva(a);
   }
-  const daSalvareSuDrive = (a: Appunto) => !a.drive || a.drive.h !== Carte.hash(a.titolo + '\n' + a.testo + (a.riassunto || '') + (a.mano ? a.mano.t.length + ':' + a.mano.t.join('').length : ''));
+  const impronta = (a: Appunto) => Carte.hash(a.titolo + '\n' + a.testo + (a.riassunto || '') + (a.mano ? a.mano.t.length + ':' + a.mano.t.join('').length : ''));
+  const daSalvareSuDrive = (a: Appunto) => !a.drive || a.drive.h !== impronta(a);
   // ---------- Fase 2: sezioni Cornell e ripasso dell'appunto ----------
   /** Divide l'appunto in sezioni (dai titoli); spunti = titolo + domande «::» + righe che finiscono con «?». */
   function sezioni(a: Appunto): { id: string; titolo: string; spunti: string[]; testo: string }[] {
@@ -173,15 +174,21 @@ const Appunti = (() => {
     for (const pk of Studio.pkStep()) for (const ma of pk.materie) for (const s of ma.sottostep) metti(s.k, s.titolo);
     return out;
   }
-  return { passiCollegabili, idGiorno, testoGiorno, salvaGiorno, sincronizzaGiorno, migraNoteGiorno, notaMigrata, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, sincronizzaCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive };
+  return { passiCollegabili, idGiorno, testoGiorno, salvaGiorno, sincronizzaGiorno, migraNoteGiorno, notaMigrata, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, sincronizzaCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
 })();
 
 /** Chiede conferma e salva la copia su Drive (regola: niente su Drive senza conferma). */
 async function chiediDrive(a: Appunto, forza = false): Promise<void> {
   if (!Drive.collegato || !Appunti.daSalvareSuDrive(a)) { if (forza && !Drive.collegato) avviso('Collega Google Drive da Altro.'); return; }
+  // U-091 (R2): un «no» vale finché l'appunto non cambia; dal menu (forza) si chiede sempre
+  if (!forza && a.driveNo === Appunti.impronta(a)) return;
   const s = await chiedi('Salvare «' + a.titolo + '» su Drive?', [{ testo: a.drive ? '☁︎ Aggiorna la copia' : '☁︎ Salva su Drive', valore: 'si' }],
-    'Copia .md' + (!manoVuota(a.mano) ? ' + pagina a mano in PNG' : '') + ' in «Calendario personale/Appunti». L\'appunto resta comunque salvato nell\'app.');
-  if (s !== 'si') return;
+    'Copia .md' + (!manoVuota(a.mano) ? ' + pagina a mano in PNG' : '') + ' in «Calendario personale/Appunti». L\'appunto resta comunque salvato nell\'app.' + (forza ? '' : ' Se annulli, non te lo richiedo finché non lo modifichi.'));
+  if (s !== 'si') {
+    const x = forza ? null : Stato.prendi<Appunto>(a.id);
+    if (x) { x.driveNo = Appunti.impronta(x); void Stato.salva(x, true); }
+    return;
+  }
   if (serveGoogle()) return;
   const su = async (): Promise<void> => { try { await Appunti.suDrive(a); avviso('☁︎ Salvato su Drive.'); } catch (e) { Drive.avvisa(e, su, 'Appunto non salvato su Drive. '); } };
   await su();
@@ -224,7 +231,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     if (cambiato) { clearTimeout(timer); salvaOra(); }
   };
   const suVisibilita = () => { if (document.visibilityState === 'hidden') salvaUscita(); };
-  document.addEventListener('visibilitychange', suVisibilita); addEventListener('pagehide', salvaUscita);
+  document.addEventListener('visibilitychange', suVisibilita, { signal: v.segnale }); addEventListener('pagehide', salvaUscita, { signal: v.segnale });   // U-157 (R2): via alla chiusura del visore
   function fine(): void {
     clearTimeout(timer); const r = salvaOra();
     // richiesta gentile, non obbligo: solo per appunti lunghi senza riassunto, una volta per appunto
@@ -300,7 +307,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     else { segnaBarra.replaceWith(barra); segnaTesto.replaceWith(testo); testo.before(bollaCalcolo); }
     pagina && pagina.aggiornaBarra(); setTimeout(() => pagina && pagina.ridisegna(), 30);
   }
-  window.addEventListener('popstate', () => { if (pieno) mettiPieno(false); });
+  window.addEventListener('popstate', () => { if (pieno) mettiPieno(false); }, { signal: v.segnale });   // U-157 (R2): prima restava uno per ogni appunto aperto
   const fileIns = h('input', { type: 'file', accept: '.pdf,image/*,.txt,.md,text/plain,text/markdown', multiple: true, hidden: true, onchange: async () => {
     const files = Array.from(fileIns.files || []); fileIns.value = '';
     for (const f of files) await allegaFile(f);

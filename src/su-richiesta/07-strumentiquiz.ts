@@ -257,7 +257,7 @@ const StrumentiQuiz = (() => {
       let rec = recordDi(g);
       if (!rec) { avviso('Scegli o scrivi la materia.'); return; }
       const riga = h('p', { role: 'status', 'aria-live': 'polite' });
-      const salva = (r: LibroRec) => { rec = r; Stato.salva(r, true); riga.textContent = Centro.descriviLibro(r); disegnaAncore(); };
+      const salva = (r: LibroRec) => { rec = r; Stato.salva(r, true); riga.textContent = Centro.descriviLibro(r); disegnaAncore(); sceltaFonte?.querySelectorAll<HTMLInputElement>('input[type=radio]').forEach(x => { x.checked = x.value === r.fonte; }); };   // U-150 (R2): i radio A–D seguono la fonte vera
       riga.textContent = Centro.descriviLibro(rec);
       const FONTI: Array<[LibroRec['fonte'], string]> = [['auto', 'A · 📏 automatica (misura del PDF)'], ['mano', 'B · ✍️ guidata: leggo io i numeri stampati'], ['indice', 'C · 📑 dall’indice del libro'], ['nessuna', 'D · ⚪ senza numeri di pagina (capitoli e paragrafi)']];
       const sceltaFonte = h('fieldset', null, h('legend', null, 'Da dove prendo le pagine'), ...FONTI.map(([v, t]) => {

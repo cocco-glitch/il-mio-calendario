@@ -291,18 +291,30 @@ const Studio = (() => {
 })();
 
 // ---------- Visore a tutto schermo (quiz e PDF) ----------
-function visore(titolo: string, alChiudi?: () => void): { corpo: HTMLElement; barra: HTMLElement; chiudi: () => void } {
+/** R2 (U-021, 06/12): <dialog> modale come foglio e chiedi (04-componenti: modale()). `segnale` si interrompe alla chiusura:
+ *  gli ascoltatori globali aperti dal contenuto del visore ({ signal }) se ne vanno con lui (U-157). */
+type Visore = { corpo: HTMLElement; barra: HTMLElement; chiudi: () => void; segnale: AbortSignal };
+function visore(titolo: string, alChiudi?: () => void): Visore {
   // v0.57.1 (Q6): doppio tocco → un solo visore. Lo stesso titolo aperto da < 1 s sostituisce il precedente (senza alChiudi).
-  for (const vecchio of Array.from(document.querySelectorAll<HTMLElement>('.visore')))
-    if (vecchio.dataset.titolo === titolo && Date.now() - Number(vecchio.dataset.aperto || 0) < 1000) vecchio.remove();
+  for (const vecchio of Array.from(document.querySelectorAll<HTMLElement & { via?: () => void }>('.visore')))
+    if (vecchio.dataset.titolo === titolo && Date.now() - Number(vecchio.dataset.aperto || 0) < 1000) { if (vecchio.via) vecchio.via(); else vecchio.remove(); }
   const corpo = h('div.visore-corpo'), barra = h('div.visore-strumenti');
   document.querySelectorAll('.aiuto').forEach(x => x.remove());   // 04/12: un fumetto della pagina sotto non resta sopra il visore
-  const chiudi = () => { el.remove(); if (alChiudi) alChiudi(); };
-  const el = h('div.visore', null, h('div.visore-testa', null, h('button.btn-testo', { onclick: chiudi }, 'Chiudi'), h('div.foglio-titolo.visore-titolo', null, titolo), barra), corpo);
-  (el as HTMLElement & { chiudi?: () => void }).chiudi = chiudi;   // 04/12: per Esc (09-main)
+  let chiuso = false;
+  const chiudi = () => { if (chiuso) return; chiuso = true; m.chiudi(); if (alChiudi) alChiudi(); };
+  const tit = titoloModale(titolo, '.visore-titolo');
+  const el = h('dialog.visore', { 'aria-labelledby': tit.id }, h('div.visore-testa', null, h('button.btn-testo', { type: 'button', onclick: chiudi }, 'Chiudi'), tit, barra), corpo) as HTMLDialogElement & { chiudi?: () => void; via?: () => void };
+  el.chiudi = chiudi;
   el.dataset.titolo = titolo; el.dataset.aperto = String(Date.now());
-  document.body.appendChild(el);
-  return { corpo, barra, chiudi };
+  // Esc chiude il visore se non si sta scrivendo e sopra non c'è un menu, uno zoom, la mano a tutto schermo o un fumetto (hanno il loro Esc)
+  const m = modale(el, e => {
+    if (e && (e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
+    if (el.querySelector('.tendina-menu, .lungo-sfondo, .qz-zoom, .mano-zona.pieno, .aiuto') || document.querySelector('.aiuto')) return;
+    chiudi();
+  });
+  el.via = () => { chiuso = true; m.chiudi(); };
+  primoFuoco(el, tit);
+  return { corpo, barra, chiudi, segnale: m.segnale };
 }
 function serveGoogle(): boolean {
   if (Drive.pronto) return false;

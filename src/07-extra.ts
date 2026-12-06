@@ -103,7 +103,8 @@ const Timer = (() => {
   /** Controlla la scadenza (anche dopo che l'app è stata in background) e aggiorna la barra. */
   function aggiorna(): void {
     const t = leggi(); let bar = document.getElementById('timer-barra');
-    if (!t) { if (bar) bar.remove(); return; }
+    if (!t) { if (bar) bar.remove(); clearInterval(tick); tick = 0; return; }   // U-157 (R2): senza timer niente intervallo al secondo
+    if (!tick) tick = window.setInterval(aggiorna, 1000);
     if (!t.pausaDa && restano(t) <= 0) {
       if (t.fase === 'studio') {
         registra(t, t.durata);
@@ -131,7 +132,10 @@ const Timer = (() => {
     (bar.querySelector('.timer-testo') as HTMLElement).textContent = testo;
     (bar.querySelectorAll('.timer-btn')[0] as HTMLElement).textContent = t.pausaDa ? '▶' : '❚❚';
   }
-  function parti(): void { clearInterval(tick); tick = window.setInterval(aggiorna, 1000); aggiorna(); }
+  function parti(): void {
+    clearInterval(tick); tick = 0; aggiorna();   // l'intervallo parte da aggiorna() solo se c'è un timer
+    addEventListener('storage', e => { if (e.key === CH) aggiorna(); });   // timer avviato o fermato in un'altra scheda
+  }
   return { avvia, ferma, pausaRiprendi, aggiorna, parti, attivo: () => !!leggi(), durate, inPausa, impostaPausa, riduciSessione, fermaSessione, avviaPausa };
 })();
 
