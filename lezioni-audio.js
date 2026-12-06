@@ -242,13 +242,13 @@ async function lezioneAudioUI(contesto, aggiungi) {
     function rivedi(b, nome, r) {
         const url = URL.createObjectURL(b), player = h('audio', { controls: true, src: url, preload: 'metadata', style: { width: '100%' } });
         const lista = h('div.audio-corr', null, r.corr.length ? null : h('div.tenue', null, '✓ Nessun punto dubbio: il testo era coerente.'), ...r.corr.map(c => h('label.audio-c', null, h('input', { type: 'checkbox', checked: true, onchange: (e) => c.ok = e.target.checked }), h('button.btn-testo', { type: 'button', 'aria-label': 'Riascolta', onclick: (e) => { e.preventDefault(); player.currentTime = Math.max(0, r.seg[c.i].s - 1); player.play(); } }, '▶ ' + Lezioni.mmss(r.seg[c.i].s)), h('div', null, h('div.audio-prima', null, c.prima), h('div.audio-dopo', null, c.dopo), c.nota ? h('div.tenue.piccolo', null, c.nota) : null))));
-        const fs2 = foglio({ titolo: '🎙 Trascrizione pronta', etichettaSalva: 'Aggiungi', corpo: h('div.modulo', null, h('div.tenue.piccolo', null, r.seg.length + ' frasi · ' + Lezioni.mmss(r.seg[r.seg.length - 1].e) + ' di audio · ' + r.corr.length + ' correzioni dell\'AI (togli la spunta per tenere l\'originale; ▶ per riascoltare).'), player, lista, h('button.btn.neutro', { type: 'button', onclick: async () => { try {
+        const fs2 = foglio({ titolo: '🎙 Trascrizione pronta', etichettaSalva: 'Aggiungi', corpo: h('div.modulo', null, h('div.tenue.piccolo', null, r.seg.length + ' frasi · ' + Lezioni.mmss(r.seg[r.seg.length - 1].e) + ' di audio · ' + r.corr.length + ' correzioni dell\'AI (togli la spunta per tenere l\'originale; ▶ per riascoltare).'), player, lista, h('button.btn.neutro', { type: 'button', onclick: async function su() { try {
                     const c = await Drive.sottocartella('Lezioni audio');
                     await Drive.carica(nome.replace(/[\\/:*?"<>|]/g, '-') + '.' + ((b.type.split('/')[1] || 'm4a').split(';')[0]), c, b, b.type || 'audio/mp4');
                     avviso('☁︎ Audio salvato in «Calendario personale/Lezioni audio».');
                 }
                 catch (e) {
-                    avviso('Drive: ' + (e && e.message || e), 6000);
+                    Drive.avvisa(e, su, 'Audio non salvato su Drive. ');
                 } } }, '☁︎ Salva anche l\'audio su Drive')),
             salva: () => {
                 for (const c of r.corr)

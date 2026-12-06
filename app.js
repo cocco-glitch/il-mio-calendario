@@ -1196,10 +1196,11 @@ function zonaAvvisi() {
 }
 function avviso(testo, durataMs = 4000, alTocco, azioni) {
     const zona = zonaAvvisi();
-    const m = alTocco && !azioni && / · tocca per (annullare|riprovare)$/.exec(testo);
-    if (m) {
-        azioni = [{ testo: m[1] === 'annullare' ? 'Annulla' : 'Riprova', fn: alTocco }];
-        testo = testo.slice(0, m.index);
+    if (alTocco && !azioni) {
+        const m = / · tocca per (annullare|riprovare)$/.exec(testo);
+        azioni = [{ testo: m ? (m[1] === 'annullare' ? 'Annulla' : 'Riprova') : 'Apri', fn: alTocco }];
+        if (m)
+            testo = testo.slice(0, m.index);
     }
     for (const vecchio of Array.from(zona.children))
         if (vecchio.dataset.testo === testo)
@@ -1682,15 +1683,10 @@ function apriEvento(esistente, occ, preset) {
     const fileInput = h('input', { type: 'file', multiple: true, style: { display: 'none' }, onchange: async () => {
             const files = Array.from(fileInput.files || []);
             fileInput.value = '';
+            const su = (f) => Drive.caricaAllegato(f).then(a => { allegati.push(a); disegnaAll(); }, e => Drive.avvisa(e, () => su(f), '«' + f.name + '» non caricato. '));
             for (const f of files) {
                 avviso('Carico ' + f.name + '…', 2500);
-                try {
-                    allegati.push(await Drive.caricaAllegato(f));
-                    disegnaAll();
-                }
-                catch (e) {
-                    avviso('Caricamento fallito: ' + (e.message || e), 6000);
-                }
+                await su(f);
             }
         } });
     const btnCarica = h('button.btn.neutro', { type: 'button', onclick: () => fileInput.click() }, 'Carica file');
@@ -2044,6 +2040,11 @@ const Drive = (() => {
         const ct = r.headers.get('content-type') || '';
         return ct.includes('json') ? r.json() : r;
     }
+    const leggibile = (e) => maiuscola(IA.leggibile(e, true)) + '.';
+    function avvisa(e, riprova, prima = '') {
+        const t = leggibile(e), a = /^Accedi a G/.test(t) ? { testo: 'Accedi', fn: login } : riprova && /riprova/.test(t) ? { testo: 'Riprova', fn: riprova } : 0;
+        avviso(prima + t, 8000, undefined, a ? [a] : undefined);
+    }
     async function chiSono() {
         const r = await api('', {}, 'https://www.googleapis.com/oauth2/v3/userinfo');
         return r.email || '';
@@ -2274,7 +2275,8 @@ const Drive = (() => {
                 cambia('errore', "Aggiorna l'app: i dati su Drive sono di una versione più nuova. Le modifiche di qui restano su questo dispositivo finché non aggiorni.");
                 if (!avvisatoVersione) {
                     avvisatoVersione = true;
-                    avviso("Aggiorna l'app: i dati su Drive vengono da una versione più nuova. Tocca per ricaricare.", 0, () => location.reload());
+                    const r = () => location.reload();
+                    avviso("Aggiorna l'app: i dati su Drive vengono da una versione più nuova.", 0, r, [{ testo: 'Aggiorna', fn: r }]);
                 }
                 return;
             }
@@ -2294,7 +2296,7 @@ const Drive = (() => {
             else if (m.includes('Failed to fetch'))
                 cambia('offline', 'Rete assente o Google non raggiungibile.');
             else {
-                cambia('errore', m);
+                cambia('errore', leggibile(e));
                 Registro.errore('sync', e);
             }
         }
@@ -2369,7 +2371,7 @@ const Drive = (() => {
         stato, ascolta(f) { ascoltatori.push(f); },
         sincronizza, programma, login, logout, precarica, ampliaPermessi,
         caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, tokenValido,
-        elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api,
+        elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
         get collegato() { return !!stato.email; },
         eProprietario() { return stato.email ? hashEmail(stato.email) === HASH_PROPRIETARIO : (['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:'); },
         get pronto() { return !!token && Date.now() < scadenzaToken; },
@@ -2429,7 +2431,7 @@ function scegliFileDrive(opz = {}) {
             }
             catch (e) {
                 svuota(lista);
-                lista.appendChild(h('div.vuoto', null, String(e.message || e)));
+                lista.appendChild(h('div.vuoto', null, Drive.leggibile(e)));
             }
         }
         const fs = foglio({ titolo: opz.titolo || 'Scegli dal Drive', corpo: h('div.modulo', null, campo, lista),
@@ -3566,7 +3568,7 @@ const AIGen = (() => {
         try {
             const r = await genera(pk, m, micro, s);
             const sc = r.scarti.length ? ' (' + r.scarti.length + ' scartate dai controlli)' : '';
-            avviso(r.inCoda ? '✅ ' + r.inCoda + ' domande da approvare' + sc + '. Tocca per vederle.' : 'Nessuna domanda ha superato i controlli' + sc + '. Riprova.', 8000, r.inCoda ? () => coda(s.id) : undefined);
+            avviso(r.inCoda ? '✅ ' + r.inCoda + ' domande da approvare' + sc + '.' : 'Nessuna domanda ha superato i controlli' + sc + '. Riprova.', 8000, r.inCoda ? () => coda(s.id) : undefined);
             disegna();
         }
         catch (e) {
@@ -4068,13 +4070,14 @@ async function chiediDrive(a, forza = false) {
         return;
     if (serveGoogle())
         return;
-    try {
+    const su = async () => { try {
         await Appunti.suDrive(a);
         avviso('☁︎ Salvato su Drive.');
     }
     catch (e) {
-        avviso('Drive: ' + (e.message || e), 6000);
-    }
+        Drive.avvisa(e, su, 'Appunto non salvato su Drive. ');
+    } };
+    await su();
 }
 function apriAppunto(a, extra = {}, alRiassunto = false) {
     const ap = a ? { ...a } : Appunti.nuovo(extra);
@@ -4136,7 +4139,8 @@ function apriAppunto(a, extra = {}, alRiassunto = false) {
         if (x0 && !x0.riassunto && x0.testo.length > 400 && !x0.riassChiesto) {
             x0.riassChiesto = 1;
             Stato.salva(x0, true);
-            setTimeout(() => avviso('✍️ Ti va di scrivere il riassunto in 2-3 frasi? Tocca qui.', 7000, () => apriAppunto(Stato.prendi(ap.id), {}, true)), 1200);
+            const scrivi = () => apriAppunto(Stato.prendi(ap.id), {}, true);
+            setTimeout(() => avviso('✍️ Ti va di scrivere il riassunto in 2-3 frasi?', 7000, scrivi, [{ testo: 'Scrivi', fn: scrivi }]), 1200);
         }
         if (r && (r[0] || r[1]))
             avviso('🃏 ' + (r[0] ? r[0] + ' carte nuove/aggiornate' : '') + (r[0] && r[1] ? ', ' : '') + (r[1] ? r[1] + ' tolte' : ''));
@@ -4165,7 +4169,7 @@ function apriAppunto(a, extra = {}, alRiassunto = false) {
         { testo: '🧮  Calcolo: scrivi «12*3,5=» → risultato', azione: () => { testo.focus(); avviso('Scrivi un calcolo e «=»: il risultato appare sopra il testo, Invio per inserirlo. Variabili: «m=2» poi «m*9,81=». Gradi per sin/cos/tan.', 7000); } },
     ], 'Altri strumenti di scrittura'));
     const bollaCalcolo = calcoliInTesto(testo, modifica);
-    const audioOra = () => { salvaOra(); const col = collegato(); lezioneAudio({ titolo: titolo.value.trim(), step: col.sub ? Studio.etichetta(col.sub) : '', testo: testo.value }, md => { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + md; modifica(); salvaOra(); avviso('🎙 Trascrizione aggiunta · ✨ crea domande e carte', 6000, () => aiDomande(Stato.prendi(ap.id) || ap, rr => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + rr.join('\n') + '\n'; modifica(); salvaOra(); })); }); };
+    const audioOra = () => { salvaOra(); const col = collegato(); lezioneAudio({ titolo: titolo.value.trim(), step: col.sub ? Studio.etichetta(col.sub) : '', testo: testo.value }, md => { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + md; modifica(); salvaOra(); const crea = () => aiDomande(Stato.prendi(ap.id) || ap, rr => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + rr.join('\n') + '\n'; modifica(); salvaOra(); }); avviso('🎙 Trascrizione aggiunta.', 6000, crea, [{ testo: '✨ Crea domande e carte', fn: crea }]); }); };
     const azioneTesta = async (s) => {
         if (s === 'drive') {
             salvaOra();
@@ -4349,7 +4353,8 @@ function apriAppunto(a, extra = {}, alRiassunto = false) {
             }
             modifica();
             salvaOra();
-            avviso('📎 ' + r.pagine.length + (r.pagine.length === 1 ? ' pagina inserita' : ' pagine inserite') + (r.testo.trim() ? ' · testo copiato sotto: ✨ crea domande e carte' : '') + '. Scrivici sopra con la penna.', 6000, r.testo.trim() ? () => aiDomande(Stato.prendi(ap.id) || ap, rr => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + rr.join('\n') + '\n'; modifica(); salvaOra(); avviso('🃏 ' + rr.length + ' domande aggiunte.'); }, { nome, testo: r.testo }) : undefined);
+            const crea = r.testo.trim() ? () => aiDomande(Stato.prendi(ap.id) || ap, rr => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + rr.join('\n') + '\n'; modifica(); salvaOra(); avviso('🃏 ' + rr.length + ' domande aggiunte.'); }, { nome, testo: r.testo }) : undefined;
+            avviso('📎 ' + r.pagine.length + (r.pagine.length === 1 ? ' pagina inserita' : ' pagine inserite') + (r.testo.trim() ? ' · testo copiato sotto' : '') + '. Scrivici sopra con la penna.', 6000, crea, crea && [{ testo: '✨ Crea domande e carte', fn: crea }]);
         }
         catch (e) {
             avviso('Non riesco ad aprire «' + nome + '»: ' + (e && e.message || e), 8000);
@@ -4553,7 +4558,7 @@ async function importaAppunti() {
         avviso(n ? n + ' appunti importati o aggiornati.' : 'Già aggiornati.');
     }
     catch (e) {
-        avviso('Import non riuscito: ' + (e.message || e), 8000);
+        Drive.avvisa(e, undefined, 'Import non riuscito. ');
     }
     disegna();
 }
@@ -4563,7 +4568,8 @@ function attivaLink(el, prima) {
         e.preventDefault();
         const x = Appunti.trova(l.dataset.ap || '');
         if (!x) {
-            avviso('Nessun appunto «' + l.dataset.ap + '»: crealo con questo titolo.', 5000, () => apriAppunto(undefined, { titolo: l.dataset.ap || '' }));
+            const crea = () => apriAppunto(undefined, { titolo: l.dataset.ap || '' });
+            avviso('Nessun appunto «' + l.dataset.ap + '»: crealo con questo titolo.', 5000, crea, [{ testo: 'Crea', fn: crea }]);
             return;
         }
         if (prima)
@@ -5064,14 +5070,14 @@ const Carte = (() => {
         const m = mem(v), oggiK = ymd(new Date()), t = m && m.ultimo ? giorni(m.ultimo, oggiK) : 0;
         return [1, 2, 3, 4].map(g => g === 1 ? 0 : Ripassi.intervallo(Ripassi.passo(m && m.ultimo ? { d: m.d, s: m.s } : null, g, t).s, Ripassi.ritenzione(oggiK)));
     }
-    function valuta(v, g, sec) {
+    function valuta(v, g, sec, mo) {
         const oggiK = ymd(new Date()), m = mem(v), t = m && m.ultimo ? giorni(m.ultimo, oggiK) : 0;
         const st = Ripassi.passo(m && m.ultimo ? { d: m.d, s: m.s } : null, g, t);
         const iv = g === 1 ? 0 : Ripassi.intervallo(st.s, Ripassi.ritenzione(oggiK));
         const d = daDt(oggiK);
         d.setDate(d.getDate() + iv);
         Stato.salva({ id: idMem(v), type: 'memoria', updatedAt: 0, er: 'carta:' + v.c.id + (v.rev ? ':r' : ''), d: st.d, s: st.s, due: ymd(d), ultimo: oggiK,
-            n: (m ? m.n : 0) + 1, lapsi: (m ? m.lapsi : 0) + (m && g === 1 ? 1 : 0), log: ((m && m.log) || []).concat([[oggiK, g, undefined, sec]]).slice(-50) }, true);
+            n: (m ? m.n : 0) + 1, lapsi: (m ? m.lapsi : 0) + (m && g === 1 ? 1 : 0), log: ((m && m.log) || []).concat([mo ? [oggiK, g, undefined, sec, mo] : [oggiK, g, undefined, sec]]).slice(-50) }, true);
     }
     function mazzoErrori(schedaId) {
         const t = schedaId.startsWith('sim:') ? null : trovaScheda(schedaId);
@@ -5146,7 +5152,7 @@ function avviaCarte(ids, titolo = 'Flashcard', opz = {}) {
         avviso('Nessuna carta da ripassare oggi. 🎉');
         return;
     }
-    let modo = imp().modoCarte || 'gira';
+    let modo = imp().modoCarte || 'gira', modoOra = modo;
     let i = 0, giuste = 0, fatte = 0, girata = false, t0 = Date.now(), ripetute = new Map();
     const v = visore('🃏 ' + titolo, () => disegna());
     const contatore = h('span.carte-contatore');
@@ -5157,7 +5163,7 @@ function avviaCarte(ids, titolo = 'Flashcard', opz = {}) {
     const avanti = (g) => {
         const x = coda[i];
         if (!opz.libere?.has(x))
-            Carte.valuta(x, g, Math.round((Date.now() - t0) / 1000));
+            Carte.valuta(x, g, Math.round((Date.now() - t0) / 1000), modoOra);
         fatte++;
         if (g >= 3)
             giuste++;
@@ -5201,6 +5207,7 @@ function avviaCarte(ids, titolo = 'Flashcard', opz = {}) {
         const giustaS = rispostaDi(c, x.rev);
         const altreS = modo === 'scelta' ? Array.from(new Set(Carte.voci([c.mazzo]).concat(Carte.voci()).filter(y => y.c.id !== c.id).map(y => rispostaDi(y.c, x.rev)).filter(r => r && normRisp(r) !== normRisp(giustaS)))) : [];
         const modoQui = modo === 'scelta' && altreS.length < 2 ? 'gira' : modo;
+        modoOra = modoQui;
         if (modoQui === 'gira') {
             const sotto = h('div.carte-sotto', null, h('button.btn.carte-mostra', { onclick: () => { gira(); svuota(sotto); sotto.appendChild(voti()); } }, 'Mostra risposta'));
             carta.addEventListener('click', () => { if (!girata) {
@@ -5342,7 +5349,7 @@ async function importaCarte(padre) {
                     avviso('Importati ' + m + ' mazzi, ' + c + ' carte.');
                 }
                 catch (e) {
-                    avviso('Import non riuscito: ' + (e.message || e), 8000);
+                    Drive.avvisa(e, undefined, 'Import non riuscito. ');
                 }
                 disegna();
             } }, h('span.voce-corpo', null, h('span.voce-titolo', null, '📁 Cartella su Drive'), h('span.voce-sotto', null, 'cartella = mazzo, sottocartelle = sotto-mazzi; le immagini della cartella si usano con ![](nome.png)')))), fileLocale) });
@@ -5372,7 +5379,7 @@ function opzioniMazzo(m) {
                 avviso(n ? n + ' carte nuove o modificate.' : 'Già aggiornato.');
             }
             catch (e) {
-                avviso(String(e.message || e));
+                Drive.avvisa(e);
             }
         }
         if (r === 'nome') {
@@ -5830,7 +5837,7 @@ const CreaQuiz = (() => {
             return { nome: f.name, id: f.id, pagine: '', testo: '[[' + f.name + ']]\n' + tieni.map(x => x.t).join('\n\n') };
         }
         catch (e) {
-            passo('⚠️ «' + f.name + '» non leggibile: ' + (e.message || e));
+            passo('⚠️ «' + f.name + '» non letto. ' + Drive.leggibile(e));
             return null;
         }
     }
@@ -5938,7 +5945,7 @@ const CreaQuiz = (() => {
                     }
                 }
                 catch (errore) {
-                    stato.textContent = errore instanceof Error ? errore.message : 'Generazione interrotta. Riprova.';
+                    stato.textContent = maiuscola(IA.leggibile(errore));
                 }
                 finally {
                     occupato = false;
@@ -5973,7 +5980,7 @@ const CreaQuiz = (() => {
                         }
                     }
                     catch (e) {
-                        stato.textContent = e instanceof Error ? e.message : 'Rigenerazione interrotta. Riprova.';
+                        stato.textContent = maiuscola(IA.leggibile(e));
                     }
                     finally {
                         occupato = false;
@@ -6208,7 +6215,7 @@ const CreaQuiz = (() => {
                 fonti = (await Trova.fonti(arg.value + ' ' + mat.value, extra.value.split(/[,;]/).map(x => x.trim()).filter(Boolean), 10)).map((f, i) => ({ ...f, usa: i < 3 }));
             }
             catch (e) {
-                stato.textContent = String(e.message) === 'NOLOGIN' ? 'Accedi a Google (Altro → Drive) per cercare le fonti.' : String(e.message || e);
+                stato.textContent = Drive.leggibile(e);
                 return;
             }
             stato.textContent = fonti.length ? 'Fonti trovate (le prime 3 sono già scelte; tocca per cambiare):' : 'Nessuna fonte trovata: prova con altre parole chiave (sinonimi, nome del capitolo o del libro).';
@@ -6357,7 +6364,7 @@ const CreaQuiz = (() => {
             catch (_) { }
         }
         catch (e) {
-            stato.textContent = '⚠️ ' + (e.message || e);
+            stato.textContent = '⚠️ ' + maiuscola(IA.leggibile(e));
             pill.append(h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕'));
         }
         finally {
@@ -6488,7 +6495,7 @@ const CreaQuiz = (() => {
             }
             catch (e) {
                 svuota(breaker);
-                breaker.append(h('div.tenue.piccolo', null, '⚠️ ' + (e.message || e)));
+                breaker.append(h('div.tenue.piccolo', null, '⚠️ ' + maiuscola(IA.leggibile(e))));
             }
         };
         let salvataggio = false;
@@ -9102,26 +9109,78 @@ const IA = (() => {
             throw errore(j, r.status);
         return j;
     }
-    function campoGemini() {
-        const inp = h('input', { type: 'text', placeholder: 'AQ.… oppure AIza… (facoltativa)', value: chiave('gemini'), autocomplete: 'off', autocapitalize: 'none', spellcheck: false, style: { fontFamily: 'monospace' } });
-        const salva = () => { const v = inp.value.replace(/\s+/g, ''); inp.value = v; impostaChiave('gemini', v); avviso(v ? (formatoOk('gemini', v) ? 'Chiave Gemini salvata su questo dispositivo (vanno bene sia le nuove «AQ.» sia le vecchie «AIza»).' : 'Salvata, ma non sembra una chiave Gemini (inizia con AQ. o AIza).') : 'Chiave Gemini rimossa.', 5000); };
-        const prova = async () => { salva(); avviso('Provo…'); avviso((await provaFornitore('gemini')).msg, 9000); };
-        return h('div.gruppo', null, h('div.tenue.piccolo', null, 'Facoltativa: chiave gratuita di Google AI Studio (aistudio.google.com → «Get API key», senza carta). Serve per leggere PDF lunghi quando l\'app crea i quiz; senza, si usa Groq.'), h('div.riga', null, h('span', null, 'Chiave Gemini'), inp), h('div.bottoni', null, h('button.btn.neutro', { onclick: salva }, 'Salva'), h('button.btn.neutro', { onclick: prova }, 'Prova')));
+    const CAMPO = {
+        groq: ['gsk_…', 'Gratuita, senza carta: console.groq.com → «API Keys». Serve per spiegazioni, quiz e audio. Con Drive collegato l\'app propone di copiarla per i tuoi altri dispositivi.', 'gsk_'],
+        gemini: ['AQ.… o AIza…', 'Facoltativa e gratuita: aistudio.google.com → «Get API key», senza carta. Legge i PDF lunghi quando l\'app crea i quiz; senza, si usa Groq. Vanno bene le nuove «AQ.» e le vecchie «AIza».', 'AQ. o AIza'],
+        xkiro: ['', 'Facoltativa: api.xkiro.com (modelli gratuiti «vendor/modello»).'],
+        cohere: ['', 'Facoltativa: dashboard.cohere.com (chiave di prova).'],
+        requesty: ['', 'Facoltativa: requesty.ai.'],
+    };
+    function campoChiave(p, aperto = false, dopo) {
+        const n = NOMI[p], [seg, aiuto, inizio] = CAMPO[p], c = 'chiave ' + n;
+        const inp = h('input', { type: 'text', placeholder: seg || 'Incolla', value: chiave(p), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, 'aria-label': 'Chiave ' + n, style: { fontFamily: 'monospace' } });
+        const st = h('small.tenue', null), esito = h('div.tenue.piccolo', { 'aria-live': 'polite' });
+        const segna = (fine) => { st.textContent = ' · ' + (chiave(p) ? 'chiave salvata' : 'nessuna chiave'); if (fine && dopo)
+            dopo(); };
+        const salva = () => {
+            const v = inp.value.replace(/\s+/g, ''), giusta = formatoOk(p, v);
+            inp.value = v;
+            impostaChiave(p, v);
+            segna(true);
+            if (v && giusta && p === 'groq')
+                setTimeout(Spiega.salvaSuDrive, 600);
+            avviso(!v ? 'Chiave ' + n + ' rimossa.' : giusta ? 'Chiave ' + n + ' salvata su questo dispositivo.' : 'Salvata, ma non sembra una chiave ' + n + (inizio ? ' (inizia con ' + inizio + ')' : '') + '.', 5000);
+        };
+        const incolla = async () => {
+            try {
+                const t = await navigator.clipboard.readText();
+                if (!t) {
+                    avviso('Gli appunti sono vuoti.');
+                    return;
+                }
+                inp.value = t;
+                salva();
+            }
+            catch (_) {
+                inp.focus();
+                avviso('Tieni premuto nel campo e scegli «Incolla».', 6000);
+            }
+        };
+        const prova = async (ev) => {
+            const b = ev.currentTarget;
+            if (inp.value.replace(/\s+/g, '') !== chiave(p))
+                salva();
+            b.disabled = true;
+            esito.textContent = '… prova in corso';
+            try {
+                const x = await provaFornitore(p);
+                esito.textContent = x.msg;
+                avviso(x.msg, 9000);
+            }
+            finally {
+                b.disabled = false;
+                segna(true);
+            }
+        };
+        segna();
+        return h('details.chiave-ai', { open: aperto }, h('summary', null, n, st), h('div.tenue.piccolo', null, aiuto), riga('Chiave ' + n, inp), h('div.bottoni', null, h('button.btn', { onclick: incolla, 'aria-label': 'Incolla ' + c }, '📋 Incolla chiave'), h('button.btn.neutro', { onclick: salva, 'aria-label': 'Salva ' + c }, 'Salva'), h('button.btn.neutro', { onclick: prova, 'aria-label': 'Prova ' + c }, 'Prova')), esito);
     }
-    function leggibile(e) {
-        const m = String(e?.message || e || '').trim();
+    function leggibile(e, g) {
+        const m = String(e?.message || e || '').trim(), s = +(/\b[45]\d\d\b/.exec(m) || [0])[0];
         if (typeof navigator !== 'undefined' && navigator.onLine === false || /failed to fetch|networkerror|load failed|network request/i.test(m))
             return 'connessione assente o instabile: riprova quando sei online';
         if (/abort|timeout|timed out/i.test(m))
-            return 'l\'AI non ha risposto in tempo: riprova';
-        if (/json|unexpected token|syntaxerror/i.test(m))
+            return (g ? 'Google' : 'l\'AI') + ' non ha risposto in tempo: riprova';
+        if (!g && /json|unexpected token|syntaxerror/i.test(m))
             return 'la risposta dell\'AI non era leggibile: riprova';
-        if (/\b(401|403)\b/.test(m))
-            return 'chiave AI rifiutata: controllala in Altro → Spiegazioni AI';
-        if (/\b429\b/.test(m))
-            return 'limite gratuito raggiunto: riprova tra qualche minuto';
-        if (/\b5\d\d\b/.test(m))
-            return 'il servizio AI ha un guasto momentaneo: riprova più tardi';
+        if (s == 429 || g && /rate ?limit|quota/i.test(m))
+            return (g ? 'troppe richieste a Google' : 'limite gratuito raggiunto') + ': riprova tra qualche minuto';
+        if (s == 401 || s == 403 || g && /^NOLOGIN$|^Accedi a Google/.test(m))
+            return g ? 'accedi a Google (Altro → Drive) e riprova' : 'chiave AI rifiutata: controllala in Altro → Spiegazioni AI';
+        if (g && s == 404)
+            return 'file non trovato su Drive: forse è stato spostato o eliminato';
+        if (s > 499)
+            return (g ? 'Google' : 'il servizio AI') + ' ha un guasto momentaneo: riprova più tardi';
         return m ? m.charAt(0).toLowerCase() + m.slice(1).replace(/\.$/, '') : 'errore sconosciuto';
     }
     async function provaFornitore(p) {
@@ -9189,7 +9248,6 @@ const IA = (() => {
         return { ok: true, msg: '✅ ' + n + ' funziona: ' + modello + ' ha risposto, ' + lista.length + ' modelli disponibili. Entra da solo nella rotazione dei quiz.' + priv };
     }
     function campoAltri() {
-        const DOVE = { xkiro: 'api.xkiro.com (modelli gratuiti «vendor/modello»)', cohere: 'dashboard.cohere.com (chiave di prova)', requesty: 'requesty.ai' };
         const elenco = h('div.tenue.piccolo', null);
         const aggiorna = () => {
             const st = stato();
@@ -9203,33 +9261,7 @@ const IA = (() => {
             }
             elenco.appendChild(h('div', null, 'Uso in questa sessione: ' + (rigaDiagnostica() || 'nessuna richiesta ancora')));
         };
-        const righe = ALTRI.map(p => {
-            const inp = h('input', { type: 'text', placeholder: DOVE[p], value: chiave(p), autocomplete: 'off', autocapitalize: 'none', spellcheck: false, style: { fontFamily: 'monospace' } });
-            const salva = () => {
-                const v = inp.value.replace(/\s+/g, '');
-                inp.value = v;
-                impostaChiave(p, v);
-                aggiorna();
-                avviso(v ? (formatoOk(p, v) ? 'Chiave ' + NOMI[p] + ' salvata su questo dispositivo.' : 'Salvata, ma non sembra una chiave ' + NOMI[p] + '.') : 'Chiave ' + NOMI[p] + ' rimossa.', 5000);
-            };
-            const prova = async (ev) => {
-                salva();
-                const b = ev.currentTarget;
-                b.disabled = true;
-                esito.textContent = '… prova in corso';
-                try {
-                    const x = await provaFornitore(p);
-                    esito.textContent = x.msg;
-                    avviso(x.msg, 9000);
-                }
-                finally {
-                    b.disabled = false;
-                    aggiorna();
-                }
-            };
-            const esito = h('div.tenue.piccolo', { 'aria-live': 'polite' });
-            return h('div', null, h('div.riga', null, h('span', null, NOMI[p]), inp), h('div.bottoni', null, h('button.btn.neutro', { onclick: salva }, 'Salva'), h('button.btn.neutro', { onclick: prova }, 'Prova')), esito);
-        });
+        const righe = ALTRI.map(p => campoChiave(p, false, aggiorna));
         const spunta = (n, testo) => {
             const cb = h('input', { type: 'checkbox' });
             cb.checked = !!opzioni()[n];
@@ -9264,7 +9296,7 @@ const IA = (() => {
         }
         catch (_) { }
     })();
-    return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, leggibile, provaFornitore, chiedi, testo, json: (msgs, r, o) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoGemini, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
+    return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, leggibile, provaFornitore, chiedi, testo, json: (msgs, r, o) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoChiave, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
         chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, XKIRO_FREE, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
         _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
         get gemini() { return !!chiave('gemini'); } };
@@ -10260,7 +10292,7 @@ const ImportaDrive = (() => {
         }).catch((e) => {
             console.warn('ImportaDrive.elenca', e);
             const m = String(e instanceof Error ? e.message : e);
-            stato.textContent = m === 'NOLOGIN' ? 'Accedi a Google (Altro → Drive) e riprova.' : /^Strumenti quiz/.test(m) ? '⚠️ ' + m : 'Errore Drive: ' + m;
+            stato.textContent = /^Strumenti quiz/.test(m) ? '⚠️ ' + m : Drive.leggibile(e);
         });
     }
     return { traduci, domanda, riconosci, applicaCorsi, applicaPiani, salva, sposta, rimuovi, migraVecchi, elenca, leggiTutti, daTesto, leggiFile, preparaGruppo, proponi, pannelloScelta, apri, gestisci, eNomeQuiz, cmpNum };
@@ -12370,7 +12402,7 @@ const MemoriaIA = (() => {
 
 const Neuro = (() => {
     const TIPI_DISTR = ['misconception', 'inversione_causa', 'confusione_termine', 'caso_limite', 'plausibile_generico'];
-    const MAX_LOG = 10, EASE0 = 2.5, EASE_MIN = 1.3, BREAKER = 15, MAX_PAROLE_MICRO = 120, MAX_TOKEN_MICRO = 350;
+    const MAX_LOG = 30, EASE0 = 2.5, EASE_MIN = 1.3, BREAKER = 15, MAX_PAROLE_MICRO = 120, MAX_TOKEN_MICRO = 350;
     const STATI_PIPE = ['bozza', 'pronta', 'verificata'];
     const str = (x) => typeof x === 'string' ? x : typeof x === 'number' ? String(x) : '';
     function bloom(d) {
@@ -13213,7 +13245,7 @@ const PianiAI = (() => {
                 vai('studio');
             }
             catch (e) {
-                esito.textContent = 'Errore: ' + (e && e.message || e);
+                esito.textContent = 'Piano non creato: ' + IA.leggibile(e) + '.';
             }
             finally {
                 inCorso = false;
@@ -15042,7 +15074,7 @@ const QuizApp = (() => {
                     x.ai = r ? { l, testo: r.testo, modello: r.modello + (r.livello < 2 ? '' : ' · micro') } : { l, errore: 'Nessuna spiegazione pronta e AI disattivata.' };
                 }
                 catch (e) {
-                    x.ai = { l, errore: String(e.message || e) };
+                    x.ai = { l, errore: maiuscola(IA.leggibile(e)) };
                 }
                 if (P[cur] === x)
                     disegnaQ();
@@ -15063,7 +15095,7 @@ const QuizApp = (() => {
                 x.ai = { l, testo: g.testo, modello: g.modello };
             }
             catch (e) {
-                x.ai = { l, errore: String(e.message || e) };
+                x.ai = { l, errore: maiuscola(IA.leggibile(e)) };
             }
             if (P[cur] === x)
                 disegnaQ();
@@ -16270,15 +16302,18 @@ const Spiega = (() => {
         const s = await chiedi('Salvare le chiavi AI anche sul tuo Drive?', [{ testo: '☁︎ Sì, per gli altri miei dispositivi', valore: 'si' }], 'File privato «Calendario personale/dati/chiave-ai.json»: l\'app sull\'icona Home, su iPad e PC la recupera da sola. Puoi cancellare il file quando vuoi.');
         if (s !== 'si' || serveGoogle())
             return;
-        try {
-            await Drive.preparaCartelle();
-            const dir = Drive.idCartella('dati'), f = await Drive.trovaFile(FILE_K, dir);
-            await Drive.carica(FILE_K, dir, JSON.stringify({ groq: chiave(), modello: leggi(KM), v: 2, chiavi: IA.tutteChiavi() }), 'application/json', f ? f.id : undefined);
-            avviso('☁︎ Chiave salvata sul Drive.');
-        }
-        catch (e) {
-            avviso('Drive: ' + (e.message || e), 6000);
-        }
+        const su = async () => {
+            try {
+                await Drive.preparaCartelle();
+                const dir = Drive.idCartella('dati'), f = await Drive.trovaFile(FILE_K, dir);
+                await Drive.carica(FILE_K, dir, JSON.stringify({ groq: chiave(), modello: leggi(KM), v: 2, chiavi: IA.tutteChiavi() }), 'application/json', f ? f.id : undefined);
+                avviso('☁︎ Chiave salvata sul Drive.');
+            }
+            catch (e) {
+                Drive.avvisa(e, su, 'Chiavi non salvate su Drive. ');
+            }
+        };
+        await su();
     }
     async function pronta() { return !!chiave() || await recuperaDaDrive(); }
     function hash(s) { let h = 5381; for (let i = 0; i < s.length; i++)
@@ -16356,7 +16391,7 @@ const Spiega = (() => {
             rispondi(g);
         }
         catch (err) {
-            rispondi({ errore: String(err.message || err) });
+            rispondi({ errore: maiuscola(IA.leggibile(err)) });
         }
     }
     window.addEventListener('message', e => { ricevi(e); });
@@ -16449,40 +16484,11 @@ const Spiega = (() => {
     }
     const SCRIPT = '<script>(' + spiaAI.toString() + ')();<\/script>';
     function inietta(html) { return /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, SCRIPT + '</body>') : html + SCRIPT; }
-    function campoGroq() {
-        const inp = h('input', { type: 'text', placeholder: 'gsk_…', value: chiave(), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, 'aria-label': 'Chiave Groq', style: { fontFamily: 'monospace' } });
-        const salvaChiave = () => { const v = inp.value.replace(/\s+/g, ''); inp.value = v; IA.impostaChiave('groq', v); if (/^gsk_/.test(v))
-            setTimeout(salvaSuDrive, 600); avviso(v ? (/^gsk_/.test(v) ? 'Chiave salvata su questo dispositivo.' : 'Salvata, ma non sembra una chiave Groq (inizia con gsk_).') : 'Chiave rimossa.', 5000); };
-        const incolla = async () => {
-            try {
-                const t = await navigator.clipboard.readText();
-                if (!t) {
-                    avviso('Gli appunti sono vuoti.');
-                    return;
-                }
-                inp.value = t;
-                salvaChiave();
-            }
-            catch (_) {
-                inp.focus();
-                avviso('Tieni premuto nel campo e scegli «Incolla».', 6000);
-            }
-        };
-        const prova = async () => {
-            if (!chiave()) {
-                avviso('Prima salva la chiave.');
-                return;
-            }
-            avviso('Provo…');
-            avviso((await IA.provaFornitore('groq')).msg, 8000);
-        };
-        return h('div', null, h('div.gruppo', null, riga('Chiave Groq', inp)), h('div.bottoni', null, h('button.btn', { onclick: incolla }, '📋 Incolla chiave'), h('button.btn.neutro', { onclick: salvaChiave }, 'Salva'), h('button.btn.neutro', { onclick: prova }, 'Prova')));
-    }
     function sezione() {
         const n = Stato.tutti('spiegazione').length;
-        return scheda('Spiegazioni AI', h('div.tenue.piccolo', null, 'Nei quiz, sotto la correzione c\'è «✨ Spiegazione AI» (breve, media o dettagliata), con Groq o Gemini, gratuiti. La chiave resta su questo dispositivo; le spiegazioni si salvano su Drive.'), campoGroq(), h('div.tenue.piccolo', null, n ? 'Spiegazioni salvate: ' + n + '.' : 'Nessuna spiegazione salvata finora.'), IA.campoGemini(), IA.campoAltri(), MemoriaIA.sezione());
+        return scheda('Spiegazioni AI', h('div.tenue.piccolo', null, 'Nei quiz, sotto la correzione c\'è «✨ Spiegazione AI» (breve, media o dettagliata), con Groq o Gemini, gratuiti. La chiave resta su questo dispositivo; le spiegazioni si salvano su Drive.'), IA.campoChiave('groq', true), IA.campoChiave('gemini'), IA.campoAltri(), h('div.tenue.piccolo', null, n ? 'Spiegazioni salvate: ' + n + '.' : 'Nessuna spiegazione salvata finora.'), MemoriaIA.sezione());
     }
-    return { vede, inietta, sezione, campoGroq, genera, idDi, chat, materia, pronta, recuperaDaDrive, salvaSuDrive, get attiva() { return !!chiave(); } };
+    return { vede, inietta, sezione, genera, idDi, chat, materia, pronta, recuperaDaDrive, salvaSuDrive, get attiva() { return !!chiave(); } };
 })();
 
 function sessioneAperta() { return Stato.tutti('sessioneora').filter(s => !s.chiusa).sort((a, b) => b.inizio - a.inizio)[0]; }
@@ -17249,7 +17255,7 @@ function vistaSottostep(pk, mat, sub) {
             }
             catch (err) {
                 b.textContent = 'Scarica i PDF del libro';
-                avviso(String(err.message || err), 6000);
+                Drive.avvisa(err, undefined, 'PDF non scaricati. ');
             }
         } }, 'Scarica i PDF del libro (apertura immediata)')), h('label.riga.filtro', null, h('span.riga-eti', null, 'Solo prioritarie'), h('span.interruttore', null, h('input', { type: 'checkbox', checked: UI.soloPrior, onchange: (e) => { UI.soloPrior = e.target.checked; disegna(); } }), h('span'))), sub.microstep.map(mi => {
         const lista = mi.schede.filter(s => !UI.soloPrior || s.tipo === 'P').sort((a, b) => a.k - b.k);
@@ -17530,7 +17536,7 @@ function cella(t, r, col) {
                             }
                         }
                         catch (e) {
-                            avviso(String(e.message || e));
+                            Drive.avvisa(e);
                         }
                     }
                     else if (s === 'web') {
@@ -17594,7 +17600,7 @@ function vistaTabella(t) {
                     avviso('Importate ' + n + ' righe.');
                 }
                 catch (e) {
-                    avviso(String(e.message || e), 6000);
+                    Drive.avvisa(e, undefined, 'Righe non importate. ');
                 }
             }
             else if (s === 'del') {
@@ -18382,13 +18388,13 @@ function valoriAttuali() { const i = imp(), v = {}; for (const k of CAMPI_ASPETT
     if (i[k] !== undefined)
         v[k] = JSON.parse(JSON.stringify(i[k])); return v; }
 function erroreGC(err) {
-    const m = String(err?.message || err);
-    if (/NOLOGIN|403|401/.test(m)) {
+    const m = Drive.leggibile(err);
+    if (/^Accedi/.test(m)) {
         Drive.login();
         avviso('Autorizza Google Calendar e riprova.');
     }
     else
-        avviso(navigator.onLine === false ? 'Sei offline: lo specchio su Google Calendar si aggiorna quando torni online.' : 'Google Calendar non aggiornato: ' + m, 8000);
+        avviso(navigator.onLine === false ? 'Sei offline: lo specchio su Google Calendar si aggiorna quando torni online.' : 'Google Calendar non aggiornato. ' + m, 8000);
 }
 function sezioneCalendari(salva) {
     const i = imp(), cats = new Set(i.gcalCategorie || []);
@@ -18418,7 +18424,7 @@ function sezioneCalendari(salva) {
             salva({ gcal: on });
             if (on) {
                 Drive.login();
-                setTimeout(() => GCal.allinea(true).then(n => avviso('Specchio attivo: ' + n + ' elementi copiati su Google Calendar.')).catch(err => avviso('Specchio: ' + (err.message || err), 8000)), 2500);
+                setTimeout(() => GCal.allinea(true).then(n => avviso('Specchio attivo: ' + n + ' elementi copiati su Google Calendar.')).catch(erroreGC), 2500);
             }
         } }), h('span'))), i.gcal ? [h('div.gruppo-titolo', null, 'Categorie da copiare (nessuna scelta = tutte)'),
         categorie().map(c => h('div.widget-riga', null, h('span.nome', null, h('span.campione', { style: { background: c.colore, display: 'inline-block', width: '12px', height: '12px', marginRight: '8px', verticalAlign: 'middle' } }), c.nome), h('label.interruttore', null, h('input', { type: 'checkbox', checked: cats.has(c.id), onchange: (e) => { e.target.checked ? cats.add(c.id) : cats.delete(c.id); salva({ gcalCategorie: Array.from(cats) }); GCal.allinea(true).catch(erroreGC); } }), h('span')))),
@@ -18574,7 +18580,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.78.0';
+const VERSIONE = '0.79.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
@@ -18995,9 +19001,10 @@ async function avvia() {
     zonaAvvisi();
     await Stato.carica();
     eseguiMigrazioni();
+    const dati = () => { UI.altroSez = 'dati'; vai('altro'); };
     if (DB.modo !== 'idb')
         setTimeout(() => DB.modo !== 'idb' && avviso(DB.modo === 'ls' ? '⚠ Archivio ridotto: questo browser non apre l’archivio completo. I dati restano qui, ma lo spazio è poco: esporta un backup.'
-            : '⚠ Questa finestra non permette di salvare: le modifiche si perdono alla chiusura. Esporta un backup prima di uscire.', 0, () => { UI.altroSez = 'dati'; vai('altro'); }), 800);
+            : '⚠ Questa finestra non permette di salvare: le modifiche si perdono alla chiusura. Esporta un backup prima di uscire.', 0, dati, [{ testo: 'Backup', fn: dati }]), 800);
     if (DB.riassorbiti)
         setTimeout(() => avviso('Ho recuperato ' + DB.riassorbiti + (DB.riassorbiti === 1 ? ' dato salvato' : ' dati salvati') + ' nell’archivio ridotto.'), 1000);
     if (Stato.riparati)

@@ -172,7 +172,7 @@ const AssistenteAI = (() => {
                 az = await capisci(frase);
             }
             catch (e) {
-                errore = String(e.message || e);
+                errore = IA.leggibile(e);
             }
         }
         pill.remove();
