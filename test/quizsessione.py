@@ -171,7 +171,7 @@ with sync_playwright() as p:
     page.wait_for_selector('.qz-punti', timeout=5000)
     page.evaluate('Stato.scritto()')
     assert page.evaluate("Stato.tutti('simulazione').filter(r=>r.piano==='prova-ripresa').length") == 1
-    page.reload()
+    page.reload(); page.wait_for_selector('.tabbar')   # 06/12: in CI riprendi() partiva prima che l'app avesse caricato l'archivio
     page.evaluate('(id)=>caricaChunk("quiz-sessione.js",()=>typeof SessioneQuiz!=="undefined").then(()=>SessioneQuiz.riprendi(id))', sid)
     page.wait_for_selector('.qz-punti')
     # Un cambio account rende inattivi anche i vecchi callback ancora a schermo.

@@ -64,7 +64,9 @@ function transizione(verso: Scheda, fai: () => void): void {
   r.dataset.verso = ordine.indexOf(verso) >= ordine.indexOf(UI.scheda) ? 'avanti' : 'indietro';
   r.dataset.vt = '1';   // la vecchia animazione .entra non si somma alla transizione
   // 04/12 (blocco su iPad): durante la transizione la pagina non riceve i tocchi; dopo 1,5 s si chiude comunque
-  const t = d.startViewTransition(fai) as { finished?: Promise<unknown>; skipTransition?(): void };
+  const t = d.startViewTransition(fai) as { finished?: Promise<unknown>; ready?: Promise<unknown>; updateCallbackDone?: Promise<unknown>; skipTransition?(): void };
+  // v0.80.1: su WebKit una transizione interrotta da un'altra rifiuta ready con AbortError e finiva nel registro come errore non gestito
+  if (t) for (const p of [t.ready, t.updateCallbackDone]) if (p) p.catch(() => undefined);
   const via = () => { delete r.dataset.vt; };
   setTimeout(() => { try { if (t.skipTransition) t.skipTransition(); } catch (_) { /* finita */ } }, 1500);
   if (t && t.finished) t.finished.then(via, via); else via();
