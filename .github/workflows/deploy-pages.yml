@@ -79,10 +79,10 @@ jobs:
           TEMPO_MAX: '600'
           DURATE: durate-gruppo-${{ matrix.gruppo }}.txt
           PYTHONPATH: test/ci
+          # una sola forma per variabile: per GitHub le chiavi di env non distinguono maiuscole e minuscole
+          # (https_proxy + HTTPS_PROXY = chiave doppia = workflow rifiutato, 0 job). Chromium e Python leggono la minuscola.
           https_proxy: http://127.0.0.1:8899
-          HTTPS_PROXY: http://127.0.0.1:8899
           no_proxy: localhost,127.0.0.1,::1
-          NO_PROXY: localhost,127.0.0.1,::1
         run: |
           echo "Voci del gruppo: $(ELENCO=1 bash test/tutti.sh)"
           bash test/tutti.sh
@@ -102,6 +102,41 @@ jobs:
           name: schermate-gruppo-${{ matrix.gruppo }}
           path: test/*.png
           if-no-files-found: ignore
+
+  webkit:
+    # Accorgimento 1 (WebKit/iPad): fumo su WebKit, NON blocca il deploy finché non è stato visto verde qualche volta.
+    # Da verificare al primo giro: qui (container) WebKit non è installato, quindi questo job non è mai stato eseguito.
+    name: Fumo WebKit (non bloccante)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: TypeScript
+        run: npm install -g typescript@$TS_VERSIONE && npm install --no-save --no-package-lock typescript@$TS_VERSIONE
+
+      - name: Playwright e WebKit
+        run: |
+          python -m pip install playwright==$PLAYWRIGHT_VERSIONE
+          python -m playwright install --with-deps webkit
+
+      - name: Test di fumo con IMC_BROWSER=webkit
+        # test/ci/sitecustomize.py fa usare WebKit a p.chromium.launch(); esclusi i test con sessione CDP (gesti, prestazioni)
+        env:
+          IMC_BROWSER: webkit
+          PYTHONPATH: test/ci
+          TEMPO_MAX: '300'
+          SOLO: e2e oggi_pilota cal_pilota carte_pilota dialoghi_testo blocco_app csp aspetto
+        run: bash test/tutti.sh
 
   deploy:
     name: Pubblica
