@@ -144,7 +144,7 @@ const Generatore = (() => {
       giorni: lista, generato: o, capienza: cap } as any;
     return { piano, fuori, avvisi };
   }
-  function salva(p: PianoGen): void { Studio.importa(p); }
+  function salva(p: PianoGen): void { Studio.importa(p, false, true); }   // K-17: creare o rigenerare è una scelta
   function elimina(id: string): void { Stato.elimina('pk-' + id); }
   return { debolezza, catalogo, capienza, ordina, genera, salva, elimina };
 })();

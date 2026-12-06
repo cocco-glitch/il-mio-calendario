@@ -48,7 +48,7 @@ const PianiAI = (() => {
     };
   }
 
-  function salvaPiano(p: PkPianoAI): boolean { p.aggiornato = new Date().toISOString(); return Studio.importa(p); }
+  function salvaPiano(p: PkPianoAI): boolean { p.aggiornato = new Date().toISOString(); return Studio.importa(p, false, true); }   // K-17
 
   // ---------- v0.56 (BP5): profilo biopsicologico (solo su questo dispositivo) ----------
   const CHIAVE_PROFILO = 'imc-profilo-bio';

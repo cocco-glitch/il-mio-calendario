@@ -95,7 +95,7 @@ document.addEventListener('pointerdown', e => {
 /** U-045/U-046: copia di tutti i dati in un file, anche quando la pagina Altro non si apre. */
 function scaricaDatiEmergenza(): void {
   const recs = typeof Stato !== 'undefined' ? Stato.esporta() : [];
-  const blob = new Blob([JSON.stringify({ formato: 'il-mio-calendario', versione: 1, schemaVersion: 2, esportatoIl: new Date().toISOString(), records: recs })], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ formato: 'il-mio-calendario', versione: 1, schemaVersion: SCHEMA_DATI, esportatoIl: new Date().toISOString(), records: recs })], { type: 'application/json' });
   const a = h('a', { href: URL.createObjectURL(blob), download: 'calendario-emergenza-' + ymd(new Date()) + '.json' }) as HTMLAnchorElement;
   document.body.appendChild(a); a.click(); a.remove();
 }
@@ -312,8 +312,23 @@ function scorciatoiaAvvio(): void {
   else if (az === 'aggiungi') apriNuovo();
   else if (az === 'ripassa') avviaCarte(undefined, 'Flashcard');
 }
+/** U-138 (R1, 06/12): migrazioni dei dati in un solo registro, eseguite prima del primo disegno (prima: a tempo, dopo il disegno,
+ *  quindi la prima schermata poteva mostrare i dati non ancora migrati). Ognuna è idempotente; un errore non blocca l'avvio.
+ *  Allegati.migra resta rimandata: sposta immagini (I/O pesante) e le viste leggono entrambe le forme. */
+const MIGRAZIONI: [string, () => unknown][] = [
+  ['note del giorno → appunti (v0.60)', () => Appunti.migraNoteGiorno()],
+  ['materie di base (v0.64.1)', () => Studio.migraMaterieBase()],
+];
+function eseguiMigrazioni(): void {
+  for (const [nome, f] of MIGRAZIONI) try { f(); } catch (e) { Registro.errore('avvio', e, 'avviso', ['migrazione «' + nome + '» rimandata']); }
+}
 async function avvia(): Promise<void> {
   await Stato.carica();
+  eseguiMigrazioni();
+  // U-005 (R1, 06/12): il ripiego non è più muto
+  if (DB.modo !== 'idb') setTimeout(() => avviso(DB.modo === 'ls' ? '⚠ Archivio ridotto: questo browser non apre l’archivio completo. I dati restano qui, ma lo spazio è poco: esporta un backup.'
+    : '⚠ Questa finestra non permette di salvare: le modifiche si perdono alla chiusura. Esporta un backup prima di uscire.', 0, () => { UI.altroSez = 'dati'; vai('altro'); }), 800);
+  if (DB.riassorbiti) setTimeout(() => avviso('Ho recuperato ' + DB.riassorbiti + (DB.riassorbiti === 1 ? ' dato salvato' : ' dati salvati') + ' nell’archivio ridotto.'), 1000);
   if (Stato.riparati) setTimeout(() => avviso('Ho messo da parte ' + Stato.riparati + (Stato.riparati === 1 ? ' dato illeggibile' : ' dati illeggibili') + ': il resto funziona.'), 1200);   // U-046
   applicaTema();
   const v = imp().vistaIniziale;
@@ -329,14 +344,12 @@ async function avvia(): Promise<void> {
   disegna();
   scorciatoiaAvvio();   // v0.58: scorciatoie PWA (tocco lungo sull'icona)
   setTimeout(() => { if (!document.querySelector('.foglio-sfondo')) Dominio.benvenuto(); }, 700);   // v0.64.5: onboarding ospite anche senza Drive
-  setTimeout(() => { try { Appunti.migraNoteGiorno(); } catch (e) { console.warn('Appunti: migrazione note del giorno rimandata', e); } }, 1200);   // v0.60 (N1)
   setTimeout(() => { Allegati.migra().catch(e => console.warn('Allegati: migrazione rimandata', e)); }, 1500);   // v0.57 (A14)
   avvisoNovita();
   setTimeout(() => { CreaQuiz.riprendiInterrotte().catch(e => console.warn('Quiz: ripresa rimandata', e)); void CreaQuiz.proseguiPiani(); }, 2500);   // 04/12 motore unico B2
   Drive.precarica();
   Timer.parti();
   Studio.caricaDalSito().then(() => Cattura.riprendiConsolidamenti()).catch(e => console.warn('Recupero quiz rimandato', e));
-  Studio.migraMaterieBase();
   if (Drive.collegato && navigator.onLine) Drive.sincronizza(false);
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applicaTema);
 

@@ -14,12 +14,15 @@ interface Rec {
   [k: string]: any;
 }
 
+/** U-138 (R1, 06/12): versione dello schema dei dati, in un posto solo (Drive, backup, copia d'emergenza). */
+const SCHEMA_DATI = 2;
 const DB = (() => {
   const NOME = 'il-mio-calendario';
   const CHIAVE_LS = 'imc-records';
   let idb: IDBDatabase | null = null;
   let modo: 'idb' | 'ls' | 'mem' = 'mem';
   let mem: Record<string, Rec> = {};
+  let riassorbiti = 0;
 
   function apriIdb(): Promise<IDBDatabase> {
     return new Promise((ok, ko) => {
@@ -37,17 +40,35 @@ const DB = (() => {
 
   return {
     get modo() { return modo; },
+    /** U-005: record tornati da localStorage a IndexedDB in questo avvio. */
+    get riassorbiti() { return riassorbiti; },
 
     /** Apre il database e restituisce tutti i record. */
     async apri(): Promise<Rec[]> {
       try {
-        idb = await apriIdb();
+        // U-005 (R1, 06/12): tre tentativi prima di ripiegare (un'apertura bloccata o lenta all'avvio non è un guasto)
+        for (let i = 0; ; i++) {
+          try { idb = await apriIdb(); break; } catch (e) { if (i >= 2) throw e; await new Promise(r => setTimeout(r, i ? 600 : 150)); }
+        }
         modo = 'idb';
-        return await new Promise<Rec[]>((ok, ko) => {
+        const tutti = await new Promise<Rec[]>((ok, ko) => {
           const rq = idb!.transaction('records').objectStore('records').getAll();
           rq.onsuccess = () => ok(rq.result as Rec[]);
           rq.onerror = () => ko(rq.error);
         });
+        // U-005: i dati salvati in localStorage durante un ripiego precedente tornano in IndexedDB (vince il più recente)
+        try {
+          const txt = localStorage.getItem(CHIAVE_LS), ls: Rec[] = txt ? JSON.parse(txt) : [];
+          if (Array.isArray(ls) && ls.length) {
+            const per = new Map(tutti.map(r => [r.id, r]));
+            const nuovi = ls.filter(r => r && typeof r.id === 'string' && (!per.has(r.id) || (r.updatedAt || 0) > (per.get(r.id)!.updatedAt || 0)));
+            if (nuovi.length) await this.salva(nuovi);
+            for (const r of nuovi) per.set(r.id, r);
+            localStorage.removeItem(CHIAVE_LS); riassorbiti = nuovi.length;
+            return Array.from(per.values());
+          }
+        } catch (e) { Registro.errore('archivio', e, 'avviso', ['dati del ripiego in localStorage non riassorbiti: restano lì']); }
+        return tutti;
       } catch (e) {
         Registro.errore('archivio', e, 'avviso', ['IndexedDB non disponibile: ripiego su localStorage']);   // accorgimento 6
         try {

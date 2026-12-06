@@ -165,7 +165,38 @@ const Stato = (() => {
   const TIPI_SERVIZIO = new Set(['notifica']);       // v0.17: lapidi ripulibili dopo 7 giorni
   const lapideScaduta = (r: Rec) => TIPI_SERVIZIO.has(r.type) && (r.updatedAt || 0) < Date.now() - 7 * 86400000;
   const inCorso = new Set<Promise<void>>();         // v0.56.1: scritture IndexedDB non ancora confermate
-  const traccia = (p: Promise<void>): Promise<void> => { const q = p.catch(e => { console.warn('DB.salva', e); }); inCorso.add(q); q.then(() => inCorso.delete(q)); return q; };
+  // U-004 (R1, 06/12): un salvataggio fallito non si ingoia più. Il record resta in daRitentare, ne va una copia d'emergenza in
+  // localStorage (riassorbita al riavvio da carica), compare un avviso fisso «N modifiche non salvate» e si ritenta da solo.
+  // salva() continua a non rifiutare: 200 chiamate senza await darebbero errori non gestiti ovunque.
+  const K_EMERG = 'imc-non-salvati';
+  let ritardo = 0, timerRitenta = 0;
+  const copiaEmergenza = () => { try { if (daRitentare.size) localStorage.setItem(K_EMERG, JSON.stringify(Array.from(daRitentare.values()))); else localStorage.removeItem(K_EMERG); } catch (_) { /* anche localStorage pieno: resta l'avviso */ } };
+  const togliAvviso = () => document.querySelectorAll('#avvisi .avviso[data-testo^="⚠ "]').forEach(x => { if (/non salvat/.test(x.textContent || '')) x.remove(); });
+  function segnalaNonSalvati(): void {
+    togliAvviso();
+    const n = daRitentare.size; if (!n) return;
+    if (typeof avviso === 'function') avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo · tocca per riprovare', 0, () => void ritenta());
+  }
+  function programmaRitenta(): void {
+    clearTimeout(timerRitenta); ritardo = Math.min(60000, ritardo ? ritardo * (ritardo < 10000 ? 5 : 2) : 2000);   // 2 s, 10 s, 20 s… fino a 60 s
+    timerRitenta = window.setTimeout(() => void ritenta(), ritardo);
+  }
+  async function ritenta(): Promise<boolean> {
+    clearTimeout(timerRitenta);
+    const lista = Array.from(daRitentare.values()); if (!lista.length) { ritardo = 0; segnalaNonSalvati(); return true; }
+    try { await DB.salva(lista); } catch (_) { segnalaNonSalvati(); programmaRitenta(); return false; }   // DB.salva ha già scritto nel registro
+    for (const r of lista) if (daRitentare.get(r.id) === r) daRitentare.delete(r.id);
+    ritardo = 0; copiaEmergenza(); segnalaNonSalvati();
+    if (!daRitentare.size && typeof avviso === 'function') avviso('Modifiche salvate.');
+    return !daRitentare.size;
+  }
+  const traccia = (p: Promise<void>, recs: Rec[] = []): Promise<void> => {
+    const q = p.catch(() => {
+      for (const r of recs) daRitentare.set(r.id, JSON.parse(JSON.stringify(rec.get(r.id) || r)));   // l'ultima versione in memoria
+      copiaEmergenza(); segnalaNonSalvati(); programmaRitenta();
+    });
+    inCorso.add(q); q.then(() => inCorso.delete(q)); return q;
+  };
   let ver = 0, cacheVer = -1;                       // v0.17: versione dei dati e cache per tipo
   const perTipo = new Map<string, Rec[]>();
   const ascoltatori: Array<() => void> = [];
@@ -206,13 +237,20 @@ const Stato = (() => {
         notifica();
         if (typeof Drive !== 'undefined') Drive.programma();
       });
-      traccia(p);
+      traccia(p);   // i record sono già in daRitentare: traccia li copia, avvisa e ritenta
       return p;
     },
 
     async carica(): Promise<void> {
       for (const x of await DB.apri()) { const r = riparaRec(x); if (r) rec.set(r.id, r); else riparati++; }
       ver++;
+      // U-004: modifiche rimaste senza conferma all'ultima chiusura → riassorbite (vince la più recente) e riscritte
+      try {
+        const em = JSON.parse(localStorage.getItem(K_EMERG) || '[]');
+        const nuove = (Array.isArray(em) ? em : []).map(x => riparaRec(x)).filter((r): r is Rec => !!r && (!rec.has(r.id) || (r.updatedAt || 0) > (rec.get(r.id)!.updatedAt || 0)));
+        for (const r of nuove) { rec.set(r.id, r); daRitentare.set(r.id, r); }
+        if (nuove.length) { ver++; void ritenta(); } else localStorage.removeItem(K_EMERG);
+      } catch (_) { /* copia illeggibile: la tengo per l'esportazione dal registro */ }
       // Primo avvio: categorie e impostazioni di partenza.
       // updatedAt = 1 così, alla prima sincronizzazione, vincono sempre i dati già su Drive.
       if (!rec.has('impostazioni')) {
@@ -259,12 +297,15 @@ const Stato = (() => {
       try { const em = JSON.parse(localStorage.getItem('imc-email') || '""'); if (em) (r as any).acc = String(em).toLowerCase(); } catch (_) { /* */ }
       rec.set(r.id, r); ver++;
       if (gruppo) { gruppo.set(r.id, JSON.parse(JSON.stringify(r))); return Promise.resolve(); }
-      const p = traccia(scrivi([r]));   // v0.56.1: promise risolta solo a transazione IndexedDB completata (oncomplete)
+      const p = traccia(scrivi([r]), [r]);   // v0.56.1: promise risolta solo a transazione IndexedDB completata (oncomplete)
       if (!silenzioso) notifica(); // silenzioso: non ridisegna (es. mentre scrivi la nota del giorno)
       if (typeof Drive !== 'undefined') Drive.programma();
       if (typeof GCal !== 'undefined' && (r.type === 'evento' || r.type === 'task')) GCal.programma();
       return p;
     },
+    /** U-004: modifiche in attesa di essere salvate e nuovo tentativo a richiesta. */
+    get nonSalvati(): number { return daRitentare.size; },
+    ritenta,
     /** v0.56.1: si risolve quando tutte le scritture IndexedDB avviate finora sono confermate (oncomplete). */
     scritto(): Promise<void> { return Promise.all(Array.from(inCorso)).then(() => undefined); },
     /** Eliminazione "morbida": il record resta come lapide per la sync. */
@@ -274,10 +315,13 @@ const Stato = (() => {
       r.deleted = true;
       this.salva(r);
     },
-    /** Unisce record esterni (backup/Drive): vince l'updatedAt più recente. */
-    unisci(esterni: Rec[]): number {
+    /** Unisce record esterni (backup/Drive): vince l'updatedAt più recente.
+     *  U-007 (D16): `ripristina` riporta il record del backup anche sopra uno più recente; `mancanti` rimette solo ciò che qui
+     *  manca o è eliminato. In entrambi i casi il record prende updatedAt = ora, così vince anche nella sincronizzazione. */
+    unisci(esterni: Rec[], modo: 'unisci' | 'mancanti' | 'ripristina' = 'unisci'): number {
       const cambiati: Rec[] = [];
-      const limite = Date.now() + 86400000;   // U-045: un updatedAt oltre domani non vince per sempre
+      const ora = Date.now(), limite = ora + 86400000;   // U-045: un updatedAt oltre domani non vince per sempre
+      const senzaData = (r: Rec) => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
       for (const x of esterni) {
         const e = riparaRec(x, limite);
         if (!e) continue;
@@ -286,21 +330,23 @@ const Stato = (() => {
         // v0.48: statistiche per domanda = contatore per dispositivo (si sommano, non vince l'ultimo)
         const m = mio && e.type === 'statq' && mio.type === 'statq' ? StatQC.unisci(mio, e) : null;
         if (m) { if (!StatQC.uguali(m, mio!)) { rec.set(e.id, m); cambiati.push(m); ver++; } continue; }
-        if (!mio || (e.updatedAt || 0) > (mio.updatedAt || 0)) { rec.set(e.id, e); cambiati.push(e); ver++; }
+        const forza = modo === 'ripristina' ? !mio || senzaData(mio) !== senzaData(e) : modo === 'mancanti' ? (!mio || !!mio.deleted) && !e.deleted : false;
+        if (forza) e.updatedAt = ora;
+        if (modo === 'unisci' ? !mio || (e.updatedAt || 0) > (mio.updatedAt || 0) : forza) { rec.set(e.id, e); cambiati.push(e); ver++; }
       }
-      if (cambiati.length) { traccia(scrivi(cambiati)); notifica(); }
+      if (cambiati.length) { traccia(scrivi(cambiati), cambiati); notifica(); }
       return cambiati.length;
     },
     esporta(): Rec[] { return Array.from(rec.values()); },
     /** v0.44: cancella TUTTI i dati locali di questo dispositivo (quelli su Drive restano dove sono). */
     async svuotaLocale(): Promise<void> {
-      daRitentare.clear();
+      daRitentare.clear(); copiaEmergenza(); segnalaNonSalvati();
       const ids = Array.from(rec.keys()); rec.clear(); const p = predefiniti();
       for (const r of p) rec.set(r.id, r);
       ver++; await DB.rimuovi(ids); await DB.salva(p); notifica();
     },
     /** v0.44: rimuove davvero dal dispositivo (senza lapide) i record indicati. */
-    async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); } ver++; await DB.rimuovi(ids); notifica(); },
+    async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); } copiaEmergenza(); ver++; await DB.rimuovi(ids); notifica(); },
   };
 })();
 

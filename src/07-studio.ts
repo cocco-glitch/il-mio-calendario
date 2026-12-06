@@ -119,9 +119,11 @@ const Studio = (() => {
   function pkPiano(): PkPiano | null { return pkPiani().find(p => p.id === 'piano') || pkPiani()[0] || null; }
 
   /** Inserisce/aggiorna un pacchetto. I progressi stanno altrove: non si perdono. */
-  function importa(c: any, daSito = false): boolean {
+  function importa(c: any, daSito = false, scelto = false): boolean {
     if (!c || c.formato !== 'pacchetto-studio' || !c.id || !c.tipo) return false;
     const id = 'pk-' + c.id, mio = Stato.rec.get(id);
+    // K-17 (R1, 06/12): un pacchetto eliminato non rinasce da un caricamento automatico (sito, Drive); solo da una scelta dell'utente
+    if (mio && mio.deleted && !scelto) return false;
     if (mio && !mio.deleted && JSON.stringify(mio.contenuto) === JSON.stringify(c)) return false;
     // mai sostituire un pacchetto con una versione più vecchia (es. sito vs Drive)
     if (mio && !mio.deleted && mio.contenuto && String(mio.contenuto.aggiornato || '') > String(c.aggiornato || '')) return false;

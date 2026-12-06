@@ -253,7 +253,7 @@ const Drive = (() => {
 
   // ---------- Sincronizzazione ----------
   /** v0.49: schema dei dati che questa app sa scrivere (nell'involucro di dati.json, accanto a versione:1). */
-  const SCHEMA = 2;
+  const SCHEMA = SCHEMA_DATI;   // U-138
   let avvisatoVersione = false;
   /** Firma del file su Drive: cambia a ogni scrittura, di qualunque dispositivo. */
   async function firmaDati(id: string): Promise<string> {

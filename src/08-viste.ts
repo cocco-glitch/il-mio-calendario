@@ -484,22 +484,16 @@ function vistaAltro(): HTMLElement {
     }
   } }) as HTMLInputElement;
 
+  // U-007 (R1, 06/12): esportazione con le immagini e importazione con riepilogo e scelta (D16) nel chunk backup.js
+  const conBackup = (f: () => unknown) => caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(f, () => avviso('Backup non disponibile: serve la connessione la prima volta.'));
   const fileImport = h('input', { type: 'file', multiple: true, accept: '.json,application/json', style: { display: 'none' }, onchange: () => {
-    const fs = Array.from(fileImport.files || []);
-    if (!fs.length) return;
-    Promise.all(fs.map(f => f.text())).then(tt => {   // più backup: si uniscono uno dopo l'altro (vince sempre il dato più recente)
-      let n = 0, rotti = 0;
-      for (const txt of tt) try { const dati = JSON.parse(txt); n += Stato.unisci(Array.isArray(dati) ? dati : dati.records || []); } catch (e) { rotti++; Registro.errore('import', e, 'avviso', ['backup non leggibile']); }
-      applicaTema();
-      if (rotti === tt.length) avviso('File non valido.'); else avviso('Importazione completata: ' + n + ' elementi aggiornati' + (rotti ? ' (' + rotti + ' file non validi)' : '') + '.');
-    });
+    const fs = Array.from(fileImport.files || []); fileImport.value = '';
+    if (fs.length) void conBackup(() => Backup.importa(fs));
   } }) as HTMLInputElement;
   const anteprima = !document.querySelector('link[rel="manifest"]'); // versione di prova a file unico
   const esporta = () => {
     if (anteprima) { avviso("Nell'anteprima l'esportazione non è disponibile: funziona nell'app installata."); return; }
-    const blob = new Blob([JSON.stringify({ formato: 'il-mio-calendario', versione: 1, schemaVersion: 2, esportatoIl: new Date().toISOString(), records: Stato.esporta() })], { type: 'application/json' });
-    const a = h('a', { href: URL.createObjectURL(blob), download: 'calendario-backup-' + ymd(new Date()) + '.json' }) as HTMLAnchorElement;
-    document.body.appendChild(a); a.click(); a.remove();
+    void conBackup(() => Backup.esporta());
   };
   const memoria = { idb: 'sul dispositivo (IndexedDB)', ls: 'sul dispositivo (ridotto)', mem: 'solo temporaneo: questa finestra non permette il salvataggio' }[DB.modo];
 
@@ -519,6 +513,7 @@ function vistaAltro(): HTMLElement {
   const sezDati = scheda('I miei dati',
       h('div.tenue.piccolo', null, 'Salvataggio: ' + memoria + '.'),
       anteprima ? h('div.tenue.piccolo', null, 'Questa è l\'anteprima di prova: i dati restano solo in questo browser e possono andare persi.') : null,
+      h('div.tenue.piccolo', null, 'Il backup contiene eventi, promemoria, appunti, flashcard, quiz, piani, impostazioni e immagini dei fogli a mano. Non contiene le chiavi AI né i PDF della Biblioteca.'),   // U-007
       h('div.bottoni', null,
         h('button.btn', { onclick: esporta }, 'Esporta backup'),
         h('button.btn.neutro', { onclick: () => fileImport.click() }, 'Importa backup'), fileImport));
