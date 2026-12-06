@@ -371,12 +371,17 @@ t('Google Calendar: scritture solo sul calendario specchio (gcalId), mai su prim
   for (const r of scritture) { if (/chiama\('calendars', \{ method: 'POST'/.test(r)) continue;   // creazione del calendario specchio stesso
     vero(!/primary/.test(r), 'scrittura su primary: ' + r.trim().slice(0, 80)); vero(/'calendars\/' \+ cal \+/.test(r), 'scrittura fuori dallo specchio: ' + r.trim().slice(0, 80)); }
 });
-t('schemaVersion invariata (retrocompatibile)', () => vero(/schemaVersion: 2/.test(leggi('08-viste.ts'))));
+t('schemaVersion invariata (retrocompatibile)', () => {   // U-138 (R1): un solo valore, SCHEMA_DATI, usato da Drive, backup ed esportazione d'emergenza
+  vero(/const SCHEMA_DATI = 2;/.test(leggi('02-db.ts')), 'SCHEMA_DATI non è 2');
+  vero(/const SCHEMA = SCHEMA_DATI;/.test(leggi('06-drive.ts')), 'Drive non usa SCHEMA_DATI');
+  for (const f of ['su-richiesta/07-backup.ts', '09-main.ts']) vero(/schemaVersion: SCHEMA_DATI/.test(leggi(f)), f + ': schemaVersion non da SCHEMA_DATI');
+  for (const f of ['08-viste.ts', '09-main.ts', '06-drive.ts', 'su-richiesta/07-backup.ts']) vero(!/schemaVersion: \d/.test(leggi(f)), f + ': schemaVersion scritto a mano');
+});
 t('QuizApp usa matrice, interleaving, imbuto e fatica', () => { const q = leggi('07-quizapp.ts'); for (const k of ['Neuro.pianifica', 'Neuro.interleave', 'Neuro.imbuto', 'Neuro.fatica', "'micro'", 'qz-cert']) vero(q.includes(k), 'manca ' + k); });
 t('Simulazione Esame senza certezza, Allenamento Neuro predefinito', () => { const q = leggi('07-quizapp.ts'); vero(q.includes("'imc-quiz-modo'") && /esame/.test(q) && /neuro/.test(q)); });
 t('Creaquiz Leggero esposto e collegato a deduplica/importa/breaker', () => { const c = leggi('07-creaquiz.ts'); for (const k of ['function leggero', 'leggero }', 'Neuro.deduplica', 'Neuro.importa', 'Neuro.serveBreaker', 'Copia Prompt Ottimizzato per Gemini', 'Neuro.copertura']) vero(c.includes(k), 'manca ' + k); });
 t('Neuro concatenato prima dei moduli che lo usano', () => { const f = fs.readdirSync(SRC).filter(x => x.endsWith('.ts')).sort(); vero(f.indexOf('07-neuro.ts') >= 0 && f.indexOf('07-neuro.ts') < f.indexOf('07-quizapp.ts')); });
-t('versione app 0.76.1 (registro: errori di Drive e Calendar; fumetto degli aiuti che segue il pulsante)', () => vero(/const VERSIONE = '0.76.1'/.test(leggi('09-main.ts'))));
+t('versione app 0.77.0 (R1: strato dati che non mente — salvataggi falliti visibili, ripiego dichiarato, backup con immagini e ripristino)', () => vero(/const VERSIONE = '0.77.0'/.test(leggi('09-main.ts'))));
 t('regola utente 27/11: ogni selettore di file è multiplo (eccezioni elencate col motivo)', () => {
   // unica eccezione decisa dall'utente (27/11): la lezione audio (una revisione per registrazione)
   const ECCEZIONI = { 'su-richiesta/07-audio.ts': 1 };

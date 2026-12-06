@@ -47,22 +47,23 @@ with sync_playwright() as p:
     ok(pg.evaluate("Stato.esiste('ap-giorno-2026-11-30')"), 'U-138: la nota del giorno è già migrata quando compare la prima schermata (prima: 1,2 s dopo)')
 
     # U-004: salvataggio fallito → avviso fisso, copia d'emergenza, registro
+    pg.wait_for_timeout(1500)   # le scritture di sfondo dell'avvio (notifiche, migrazioni) finiscono prima del guasto
     pg.evaluate("window.__putRotto = true; Stato.salva({ id: 'r1-task', type: 'task', updatedAt: 0, titolo: 'Da non perdere', priorita: 0, fatto: false }); 0")
-    pg.wait_for_function("Stato.nonSalvati === 1", timeout=5000)
+    pg.wait_for_function("() => Stato.nonSalvati >= 1", timeout=5000)
     av = pg.evaluate(AVVISI)
-    ok(any('1 modifica non salvata' in a for a in av), 'U-004: avviso fisso «1 modifica non salvata … tocca per riprovare» (%s)' % av)
+    ok(any(('non salvat' in a and 'tocca per riprovare' in a) for a in av), 'U-004: avviso fisso «N modifiche non salvate … tocca per riprovare» (%s)' % av)
     ok('r1-task' in (pg.evaluate("localStorage['imc-non-salvati'] || ''")), 'U-004: copia d’emergenza in localStorage')
     ok([x for x in pg.evaluate("JSON.parse(localStorage['imc-errori'] || '[]')") if x['c'] == 'salvataggio' and 'QuotaExceededError' in x['m']], 'U-004: il guasto è nel registro [salvataggio]')
     # al riavvio (put di nuovo sano) il dato c'è e viene riscritto in IndexedDB
-    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("Stato.nonSalvati === 0", timeout=8000)
+    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => Stato.nonSalvati === 0", timeout=8000)
     ok(pg.evaluate("Stato.prendi('r1-task') && Stato.prendi('r1-task').titolo") == 'Da non perdere', 'U-004: dopo il riavvio il promemoria c’è (prima spariva)')
     ok(pg.evaluate("() => new Promise(ok => { const q = indexedDB.open('il-mio-calendario'); q.onsuccess = () => { const g = q.result.transaction('records').objectStore('records').get('r1-task'); g.onsuccess = () => { ok(!!g.result); q.result.close(); }; }; })")
        and pg.evaluate("localStorage['imc-non-salvati'] === undefined"), 'U-004: riscritto in IndexedDB, copia d’emergenza tolta')
     # nuovo tentativo a richiesta: tocco sull'avviso
     pg.evaluate("window.__putRotto = true; Stato.salva({ id: 'r1-task2', type: 'task', updatedAt: 0, titolo: 'Secondo', priorita: 0, fatto: false }); 0")
-    pg.wait_for_function("Stato.nonSalvati === 1", timeout=5000)
+    pg.wait_for_function("() => Stato.nonSalvati >= 1", timeout=5000)
     pg.evaluate("window.__putRotto = false"); pg.locator('#avvisi .avviso', has_text='non salvata').click()
-    pg.wait_for_function("Stato.nonSalvati === 0", timeout=5000); pg.wait_for_timeout(200)
+    pg.wait_for_function("() => Stato.nonSalvati === 0", timeout=5000); pg.wait_for_timeout(200)
     ok(any('Modifiche salvate' in a for a in pg.evaluate(AVVISI)) and not any('non salvat' in a for a in pg.evaluate(AVVISI)), 'U-004: tocco sull’avviso → riprova riuscita, «Modifiche salvate.»')
 
     # K-17: pacchetto eliminato

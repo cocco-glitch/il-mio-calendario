@@ -20,15 +20,15 @@ Ordine dentro ogni ondata: prima le gravità alte, poi le radici che sbloccano a
 
 ## Ondata 1 — Fondamenta
 
-### R1 — Strato dati che non mente (5 aperti, 21.5 h)
+### R1 — Strato dati che non mente (5 chiusi in v0.77.0, in attesa di merge)
 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
-| U-004 | alta | M | Salvataggi IndexedDB falliti ingoiati: «Creato» e al riavvio il dato non c'è | `src/03-modello.ts:140,232,242`; `daRitentare` solo per i gruppi `:154-177` | registrato in «Problemi tecnici» (v0.76.0), ma l'utente non vede ancora il fallimento |
-| U-005 | alta | M | IndexedDB che non si apre: ripiego muto su localStorage, dati nascosti e orfani | `src/02-db.ts:42-59,90` | registrato come [archivio·avviso] (v0.76.0), ma il ripiego resta silenzioso per l'utente |
-| U-007 | alta | M | Backup senza immagini, «Importa backup» che non ripristina, nessuna riga su cosa contiene | `src/08-viste.ts:487-502`; `src/03-modello.ts:244-258`; `src/07-allegati.ts:14` |  |
-| K-17 | bassa | S | `Studio.importa` ignora le lapidi: un pacchetto eliminato si ricrea | `src/07-studio.ts:124-128,138,151-176` |  |
-| U-138 | bassa | M | Migrazioni a tempo dopo il primo disegno; `schemaVersion` in due posti | `src/09-main.ts:283-286`; `src/06-drive.ts:256`; `src/08-viste.ts:500` |  |
+| U-004 | alta | M | Salvataggi IndexedDB falliti ingoiati: «Creato» e al riavvio il dato non c'è | `src/03-modello.ts:140,232,242`; `daRitentare` solo per i gruppi `:154-177` | ✅ v0.77.0: avviso fisso, copia d'emergenza, nuovi tentativi, riassorbimento |
+| U-005 | alta | M | IndexedDB che non si apre: ripiego muto su localStorage, dati nascosti e orfani | `src/02-db.ts:42-59,90` | ✅ v0.77.0: 3 tentativi, ripiego dichiarato, riassorbimento |
+| U-007 | alta | M | Backup senza immagini, «Importa backup» che non ripristina, nessuna riga su cosa contiene | `src/08-viste.ts:487-502`; `src/03-modello.ts:244-258`; `src/07-allegati.ts:14` || ✅ v0.77.0: immagini nel backup, Unisci / Solo mancanti / Ripristina (D16), riga «cosa contiene» |
+| K-17 | bassa | S | `Studio.importa` ignora le lapidi: un pacchetto eliminato si ricrea | `src/07-studio.ts:124-128,138,151-176` || ✅ v0.77.0: lapidi rispettate salvo scelta dell’utente |
+| U-138 | bassa | M | Migrazioni a tempo dopo il primo disegno; `schemaVersion` in due posti | `src/09-main.ts:283-286`; `src/06-drive.ts:256`; `src/08-viste.ts:500` || ✅ v0.77.0: `SCHEMA_DATI` unico, registro MIGRAZIONI prima del primo disegno |
 
 ### R16 — Feedback onesto e azioni distruttive (7 aperti, 14.0 h)
 
