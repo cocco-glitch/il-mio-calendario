@@ -46,47 +46,47 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 | U-155 | bassa | S | Richieste ripetute a `/models` quando la rete non risponde | `src/07-ia.ts:122-134` || ✅ v0.78.0: errore di rete di `/models` ricordato 2 min per chiave (un 429 non si ricorda) |
 | U-192 | bassa | S | Centro passo 4: lo stesso errore due volte, id tecnici, 78 avvisi di qualità su 36 domande senza ordine | `src/su-richiesta/07-centroui.ts:230-233,676-682` || ✅ v0.78.0: una riga per domanda, avvisi per tipo con conteggio; «X/N fatte bene» sulle attese (regola «pronta») |
 
-### R2 — Modali e chiusure sicure (7 aperti, 14.0 h)
+### R2 — Modali e chiusure sicure (7 chiusi in v0.80.0, in attesa di merge)
 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
-| U-021 | media | M | Visore e foglio non modali per tastiera e VoiceOver; tre modali diverse | `src/04-componenti.ts:38-68`; `src/07-studio.ts:290-301` |  |
-| U-023 | media | S | `tendina()`: menu senza fuoco, in fondo al DOM, senza frecce | `src/04-componenti.ts:179-201` (modello: `src/08-lungo.ts:55`) |  |
-| U-091 | media | S | Con Drive collegato «Salvare su Drive?» a ogni chiusura finché si rifiuta | `src/07-appunti.ts:180,192` |  |
-| U-141 | bassa | S | Menu a tocco lungo: manca in Biblioteca, perde il giorno, non scopribile | `src/08-lungo.ts:13-31,60-86` |  |
-| U-150 | bassa | S | Testate dei fogli: «Annulla» che non annulla, «Annulla» e «Chiudi» insieme; foglio «Pagine di …» con radio A–D che non segue lo stato | `src/04-componenti.ts:38-68`; `src/su-richiesta/07-suoni.ts:58-66`; `src/su-richiesta/07-strumentiquiz.ts:260-267,327` |  |
-| U-157 | bassa | S | Ascoltatori mai rimossi (`popstate`, coda, `keydown` del quiz: +0,3 MB per quiz); timer al secondo sempre acceso | `src/07-appunti.ts:279`; `src/su-richiesta/07-codaquizui.ts:100-101`; `src/su-richiesta/07-quoteui.ts:23-24`; `src/07-quizapp.ts:641-652`; `src/07-extra.ts:134` |  |
-| U-174 | bassa | S | A 360 px il fuoco passa dalla barra schede prima del contenuto | `src/09-main.ts:145` |  |
+| U-021 | media | M | Visore e foglio non modali per tastiera e VoiceOver; tre modali diverse | `src/04-componenti.ts:38-68`; `src/07-studio.ts:290-301` || ✅ v0.80.0: `modale()` unico su `<dialog>.showModal()` per foglio, dialogo e visore; titolo `h2` con `aria-labelledby`, fuoco al titolo o ad `[autofocus]`, ritorno del fuoco; `test/r2_modali.py` |
+| U-023 | media | S | `tendina()`: menu senza fuoco, in fondo al DOM, senza frecce | `src/04-componenti.ts:179-201` (modello: `src/08-lungo.ts:55`) || ✅ v0.80.0: `tastiMenu()` per tendina e tocco lungo: fuoco sulla prima voce, frecce in giro, Home/Fine, Esc al pulsante, Tab chiude; dopo un ridisegno il fuoco va al pulsante nuovo |
+| U-091 | media | S | Con Drive collegato «Salvare su Drive?» a ogni chiusura finché si rifiuta | `src/07-appunti.ts:180,192` || ✅ v0.80.0: il «no» si ricorda per appunto (`driveNo` = impronta del testo) finché l'appunto non cambia |
+| U-141 | bassa | S | Menu a tocco lungo: manca in Biblioteca, perde il giorno, non scopribile | `src/08-lungo.ts:13-31,60-86` || ✅ v0.80.0: tocco lungo su Biblioteca (Tutti, Recenti, Preferiti, Cestino); sul Calendario non perde più il giorno |
+| U-150 | bassa | S | Testate dei fogli: «Annulla» che non annulla, «Annulla» e «Chiudi» insieme; foglio «Pagine di …» con radio A–D che non segue lo stato | `src/04-componenti.ts:38-68`; `src/su-richiesta/07-suoni.ts:58-66`; `src/su-richiesta/07-strumentiquiz.ts:260-267,327` || ✅ v0.80.0: «Chiudi» quando non c'è nulla da annullare, «Annulla» solo con una bozza; i radio della fonte seguono lo stato |
+| U-157 | bassa | S | Ascoltatori mai rimossi (`popstate`, coda, `keydown` del quiz: +0,3 MB per quiz); timer al secondo sempre acceso | `src/07-appunti.ts:279`; `src/su-richiesta/07-codaquizui.ts:100-101`; `src/su-richiesta/07-quoteui.ts:23-24`; `src/07-quizapp.ts:641-652`; `src/07-extra.ts:134` || ✅ v0.80.0: ascoltatori legati a `segnale` (AbortController) di foglio e visore; intervallo del Timer solo con un timer attivo, sincronizzato tra schede via `storage` |
+| U-174 | bassa | S | A 360 px il fuoco passa dalla barra schede prima del contenuto | `src/09-main.ts:145` || ✅ v0.80.0: ordine DOM header → main → nav |
 
-### R6 — Difesa in profondità sui contenuti (10 aperti, 32.5 h)
-
-| ID | Gravità | Effort | Problema | file:riga | Nota |
-|---|---|---|---|---|---|
-| U-040 | media | L | CSP che non ferma XSS né esfiltrazione; nessuna difesa dal clickjacking | `public/index.html:12` |  |
-| U-041 | bassa | S | «Strict Privacy» inerte: nessun fornitore marcato, casella che non compare | `src/07-ia.ts:192,229-236,486,717` |  |
-| U-042 | bassa | M | Funzioni Drive che firmano le chiamate esposte sull'oggetto globale | `src/06-drive.ts:21,394` |  |
-| U-043 | bassa | M | OCR da jsDelivr senza SRI; worker, wasm e lingue scaricati da Tesseract | `src/su-richiesta/07-ocrpdf.ts:9,33-38` |  |
-| U-044 | bassa | S | Chiavi AI in campi `type=text`; testo della card in contrasto con la copia su Drive | `src/07-ia.ts:44-71`; `src/07-spiegazioni.ts:44-52,192,213` |  |
-| U-125 | bassa | S | Origine condivisa `cocco-glitch.github.io` | `docs/MANUTENZIONE.md:6` |  |
-| U-126 | bassa | S | `svgSicuro` lascia passare `<style>` | `src/01-util.ts:126-143` |  |
-| U-127 | bassa | S | URL esterni non filtrati nei contenuti importati (`javascript:`, immagini traccianti) | `src/07-quizapp.ts:357`; `src/07-tabelle.ts:147,202`; `src/07-carte.ts:244` |  |
-| U-128 | bassa | S | Titoli degli eventi in chiaro su ntfy.sh | `src/06-notifiche.ts:91-97` |  |
-| U-129 | bassa | S | Hash dell'email del proprietario senza sale | `src/06-drive.ts:27-28` |  |
-
-### R15 — Pipeline di test bloccante (10 aperti, 53.5 h)
+### R6 — Difesa in profondità sui contenuti (7 chiusi, 2 parziali, 1 aperto in v0.80.0, in attesa di merge)
 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
-| K-12 | media | S | Tutte le prove e gli E2E girano come «proprietario senza account» su 127.0.0.1, che in produzione non esiste | `src/06-drive.ts:398`; `src/07-dominio.ts:321`; `src/07-studio.ts:135`; `src/07-creaquiz.ts:324`; `src/su-richiesta/07-centroui.ts:567` |  |
-| U-038 | media | M | Test non eseguiti o falsi verdi: E2E fuori CI, 12 suite `.mjs` mai lanciate, `copertura.mjs` 15/16 | `.github/workflows/deploy-pages.yml:29-30`; `test/tutti.sh:10-14` | R15-a (06/12): `tutti.sh` con `GRUPPO=k/N`, `SOLO`, `ELENCO`, `TEMPO_MAX`, `DURATE`; CI con job `e2e` in 4 gruppi (rete esterna chiusa da `test/ci/rete_chiusa.py`) che bloccano il deploy, WebKit non bloccante; suite .mjs già in `tutti.sh`, Copertura 16/16. Da confermare al primo giro in Actions |
-| U-039 | media | M | Buchi E2E: giro Esporta → svuota → Importa, «Esci e cancella», «Elimina per sempre», Appunti dopo ricarica, Drive 401 | `test/` (l'import semplice è già in `test/file_multipli.py:84-90`) |  |
-| U-112 | media | M | La suite controlla i token, non i colori computati; mancano test di fuoco per visore, foglio, tendina | `CONSTRAINTS.md:70`; `test/aspetto.py:18-23` |  |
-| U-120 | media | M | `prestazioni.py` instabile e con un carico che non contiene i dati che rallentano | `test/prestazioni.py:18,21-27,31-34,44` | R15-a (06/12): mediane (5 pagine nuove, 15 campioni dopo riscaldamento), soglie invariate, codice di uscita; con carico sintetico 4/6 giri rossi prima, 0/6 dopo. Resta la parte M (carico con appunti, ricorrenti, piano AI, carte) |
-| U-121 | media | L | Infrastruttura E2E fragile: porte fisse, 491 attese fisse, rete esterna aperta | `test/generatori.py:4-9,16,27`; `test/sync.py:98,108` |  |
-| U-122 | media | M | Asserzioni deboli o sempre vere | `test/fase4.py:63-66`; `test/carte.py:65,76,112`; `test/memoria.py:51,79`; `test/collaudo_filiera.py:284`; `test/importadrive.py:76`; `07-SUITE-TEST-FUNZIONALI-E-REGRESSIONE.mjs:42-45,374,999-1002` (alla radice) | R15-a (06/12): asserzioni esatte con prova di mutazione; `carte.py` ora rosso su un difetto vero di `Carte.coda` (coppia dello stesso mazzo in fondo alla coda, `src/07-carte.ts:182`): correzione proposta al coordinatore |
-| U-123 | media | L | 48–52 E2E dipendono dai pacchetti di studio veri (e dalla modalità proprietario su 127.0.0.1) | `test/fase4.py:102` e altri 47 |  |
-| K-20 | bassa | S | Cricchetti di `CONSTRAINTS.md` superati senza controllo (`any` 451/406, righe lunghe 39/36, Logica 171/169) e 4 stati ✅ della checklist smentiti | `CONSTRAINTS.md`; `docs/architettura/checklist-111.md` #50, #59, #79, #95 | R15-a (06/12): numeri rimisurati, `test/cricchetti.mjs` in `tutti.sh` e in CI, checklist #50 #79 #95 → 🟡, #59 → ✅. `any` 442 > 406: decisione dell'utente |
-| U-130 | bassa | S | Email di persone reali nei test | `test/zerotoken.py:73` | R15-a (06/12): `zerotoken.py` e `secondo.py` con indirizzi su example.com. Restano 6 usi dell'email del proprietario in 5 test (fase4, secondo, studio, sync, v049_versione) che passano dal login (hash ammesso): servono un aggancio di prova in `src/06-drive.ts` (K-12/U-123) |
+| U-040 | media | L | CSP che non ferma XSS né esfiltrazione; nessuna difesa dal clickjacking | `public/index.html:12` || 🟡 v0.80.0: niente avvio dentro un iframe esterno (`src/00-cornice.ts`), jsDelivr limitato ai percorsi dell'OCR 5.1.1. Resta `'unsafe-inline'` (decisione dell'utente) |
+| U-041 | bassa | S | «Strict Privacy» inerte: nessun fornitore marcato, casella che non compare | `src/07-ia.ts:192,229-236,486,717` || ✅ v0.80.0: Gemini (piano gratuito) marcato come fornitore che addestra; la casella compare in Altro › Spiegazioni AI |
+| U-042 | bassa | M | Funzioni Drive che firmano le chiamate esposte sull'oggetto globale | `src/06-drive.ts:21,394` || ✅ v0.80.0: `Drive.firma(url, opz)`; `tokenValido` non è più sull'oggetto globale |
+| U-043 | bassa | M | OCR da jsDelivr senza SRI; worker, wasm e lingue scaricati da Tesseract | `src/su-richiesta/07-ocrpdf.ts:9,33-38` || 🟡 v0.80.0: SRI sullo script OCR; core, wasm e lingue restano da CDN (ospitarli in `lib` = 10–15 MB, decisione dell'utente) |
+| U-044 | bassa | S | Chiavi AI in campi `type=text`; testo della card in contrasto con la copia su Drive | `src/07-ia.ts:44-71`; `src/07-spiegazioni.ts:44-52,192,213` || ✅ v0.80.0: chiavi AI in campi `type=password` |
+| U-125 | bassa | S | Origine condivisa `cocco-glitch.github.io` | `docs/MANUTENZIONE.md:6` || ✅ v0.80.0: regola scritta in `docs/MANUTENZIONE.md` (nient'altro su Pages sotto lo stesso account) |
+| U-126 | bassa | S | `svgSicuro` lascia passare `<style>` | `src/01-util.ts:126-143` || ✅ v0.80.0: `svgSicuro` toglie `<style>` |
+| U-127 | bassa | S | URL esterni non filtrati nei contenuti importati (`javascript:`, immagini traccianti) | `src/07-quizapp.ts:357`; `src/07-tabelle.ts:147,202`; `src/07-carte.ts:244` || ✅ v0.80.0: `urlSicuro()` su link di quiz, tabelle, allegati e visore; immagini esterne delle carte senza Referer. Bloccarle del tutto: decisione dell'utente |
+| U-128 | bassa | S | Titoli degli eventi in chiaro su ntfy.sh | `src/06-notifiche.ts:91-97` || ✅ v0.80.0: interruttore `ntfyTitoli`, spento di base (le notifiche dicono «Promemoria»); da confermare con l'utente |
+| U-129 | bassa | S | Hash dell'email del proprietario senza sale | `src/06-drive.ts:27-28` || ❌ serve l'email in chiaro dei due account per rigenerare gli hash con il sale (decisione dell'utente) |
+
+### R15 — Pipeline di test bloccante (4 chiusi, 6 parziali in v0.80.0, in attesa di merge)
+
+| ID | Gravità | Effort | Problema | file:riga | Nota |
+|---|---|---|---|---|---|
+| K-12 | media | S | Tutte le prove e gli E2E girano come «proprietario senza account» su 127.0.0.1, che in produzione non esiste | `src/06-drive.ts:398`; `src/07-dominio.ts:321`; `src/07-studio.ts:135`; `src/07-creaquiz.ts:324`; `src/su-richiesta/07-centroui.ts:567` || 🟡 v0.80.0: `?ruolo=ospite` toglie il proprietario locale (`src/06-drive.ts`), `test/r15_ospite.py` (15). Rovesciare il default dopo le fixture (~70 test): decisione dell'utente |
+| U-038 | media | M | Test non eseguiti o falsi verdi: E2E fuori CI, 12 suite `.mjs` mai lanciate, `copertura.mjs` 15/16 | `.github/workflows/deploy-pages.yml:29-30`; `test/tutti.sh:10-14` | 🟡 v0.80.0 (il file del workflow risulta non valido su GitHub al primo push: da verificare prima del merge). R15-a (06/12): `tutti.sh` con `GRUPPO=k/N`, `SOLO`, `ELENCO`, `TEMPO_MAX`, `DURATE`; CI con job `e2e` in 4 gruppi (rete esterna chiusa da `test/ci/rete_chiusa.py`) che bloccano il deploy, WebKit non bloccante; suite .mjs già in `tutti.sh`, Copertura 16/16. Da confermare al primo giro in Actions |
+| U-039 | media | M | Buchi E2E: giro Esporta → svuota → Importa, «Esci e cancella», «Elimina per sempre», Appunti dopo ricarica, Drive 401 | `test/` (l'import semplice è già in `test/file_multipli.py:84-90`) || ✅ v0.80.0: `test/r15_buchi.py` (35 controlli: Esporta → svuota → Importa, Esci e cancella, Elimina per sempre, Appunti dopo ricarica…). Difetto trovato e non corretto: ricaricando a metà scrittura di un appunto si perde l'ultima frase |
+| U-112 | media | M | La suite controlla i token, non i colori computati; mancano test di fuoco per visore, foglio, tendina | `CONSTRAINTS.md:70`; `test/aspetto.py:18-23` || ✅ v0.80.0: fuoco di visore, foglio e tendina in `r2_modali.py`; `test/a11y.py` con i colori calcolati a 360 px in 2 temi (cricchetto: contrasto 92, bersagli 0) |
+| U-120 | media | M | `prestazioni.py` instabile e con un carico che non contiene i dati che rallentano | `test/prestazioni.py:18,21-27,31-34,44` | 🟡 v0.80.0, parte S. R15-a (06/12): mediane (5 pagine nuove, 15 campioni dopo riscaldamento), soglie invariate, codice di uscita; con carico sintetico 4/6 giri rossi prima, 0/6 dopo. Resta la parte M (carico con appunti, ricorrenti, piano AI, carte) |
+| U-121 | media | L | Infrastruttura E2E fragile: porte fisse, 491 attese fisse, rete esterna aperta | `test/generatori.py:4-9,16,27`; `test/sync.py:98,108` || 🟡 v0.80.0: `test/comune.py` (porta 0, rete chiusa, ruolo), 9 test convertiti, `test/cricchetto_attese.py` (570). Restano ~120 test da migrare |
+| U-122 | media | M | Asserzioni deboli o sempre vere | `test/fase4.py:63-66`; `test/carte.py:65,76,112`; `test/memoria.py:51,79`; `test/collaudo_filiera.py:284`; `test/importadrive.py:76`; `07-SUITE-TEST-FUNZIONALI-E-REGRESSIONE.mjs:42-45,374,999-1002` (alla radice) | ✅ v0.80.0. R15-a (06/12): asserzioni esatte con prova di mutazione; `carte.py` ora rosso su un difetto vero di `Carte.coda` (coppia dello stesso mazzo in fondo alla coda, `src/07-carte.ts:182`): corretta dal coordinatore in v0.80.0 (`Carte.coda` porta indietro l'ultima carta tra due mazzi diversi), `carte.py` verde |
+| U-123 | media | L | 48–52 E2E dipendono dai pacchetti di studio veri (e dalla modalità proprietario su 127.0.0.1) | `test/fase4.py:102` e altri 47 || 🟡 v0.80.0: piano delle fixture stimato 24–30 h, non iniziato |
+| K-20 | bassa | S | Cricchetti di `CONSTRAINTS.md` superati senza controllo (`any` 451/406, righe lunghe 39/36, Logica 171/169) e 4 stati ✅ della checklist smentiti | `CONSTRAINTS.md`; `docs/architettura/checklist-111.md` #50, #59, #79, #95 | ✅ v0.80.0. R15-a (06/12): numeri rimisurati, `test/cricchetti.mjs` in `tutti.sh` e in CI, checklist #50 #79 #95 → 🟡, #59 → ✅. `any` 442 > 406: decisione dell'utente |
+| U-130 | bassa | S | Email di persone reali nei test | `test/zerotoken.py:73` | 🟡 v0.80.0. R15-a (06/12): `zerotoken.py` e `secondo.py` con indirizzi su example.com. Restano 6 usi dell'email del proprietario in 5 test (fase4, secondo, studio, sync, v049_versione) che passano dal login (hash ammesso): servono un aggancio di prova in `src/06-drive.ts` (K-12/U-123) |
 
 ## Ondata 2 — Flussi e velocità
 

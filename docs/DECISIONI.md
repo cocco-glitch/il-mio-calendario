@@ -300,3 +300,39 @@ Chiavi Gemini nuove «AQ.» accettate (Bearer → x-goog-api-key → ?key=). I m
   - **Prove** (tutte rosse sulla v0.78.0): `r16_feedback` +31 controlli, `calcoli` +2, `r16_azioni` nuovo (20), `chiavi_uniche` nuovo; controlli aggiunti in `v049_versione`, `assistente` e `importadrive`.
   - **Peso:** app.js 309.806 B (+287 B dalla v0.78.0, margine 3.538 B). Il chunk `strumenti-quiz.js` è a 101.680 B su 102.400: restano circa 720 B. Il prossimo intervento su quel chunk sposta codice altrove prima di aggiungerne.
   - **Costo dei subagenti:** A 278 mila token in 23 minuti, B 174 mila in 12, C 234 mila in 17. Totale circa 686 mila token.
+
+## v0.80.0 — Ondata 1 chiusa: R2, R6, R15 (06/12, «procedi con R2, R6 e R15»)
+- 2026-12-06 · **Metodo**: R6, R15-a (CI e asserzioni) e R15-b (buchi E2E e infrastruttura) affidati a 3 subagenti in copie isolate, con patch e senza commit; R2 fatto dal coordinatore, che ha integrato e verificato tutto. Costo dei subagenti: R6 288.892 token (22 min), R15-b 287.223 (30 min), R15-a 331.735 (45 min).
+- 2026-12-06 · **R2, un solo modale.** `modale(d, esc)` in `04-componenti.ts` su `<dialog>.showModal()` per foglio, dialogo e visore:
+  - titolo `h2` con `aria-labelledby`; fuoco al titolo o ad `[autofocus]`; il fuoco torna dove era;
+  - Esc gestito sul `keydown` (su Chromium il `preventDefault` del `cancel` non basta: al secondo il browser chiude lo stesso, misurato);
+  - i modali stanno sempre nel `body`: un visore aperto da un foglio non sparisce quando il foglio si chiude;
+  - menu, avvisi, fumetti e festa vanno su `radice()`, cioè sopra il modale in cima;
+  - il visore va a schermo intero tramite `.visore-dentro`, perché un `<dialog>` non può andarci;
+  - il nome accessibile viene dall'`h2`: un glifo trasformato in icona (▶) non si legge più. I test cercano «Studia ora».
+- 2026-12-06 · **R2, tastiera e pulizia**: `tastiMenu()` per tendina e tocco lungo (U-023). Dopo un ridisegno a menu aperto, Esc riporta il fuoco al pulsante nuovo (difetto trovato nella prova in Chromium). Ascoltatori legati al `segnale` della chiusura e intervallo del Timer solo con un timer attivo (U-157). Il «no» a «Salvare su Drive?» vale finché l'appunto non cambia (U-091). Testate «Chiudi»/«Annulla» coerenti (U-150). Tocco lungo su Biblioteca (U-141). Ordine DOM header → main → nav (U-174).
+- 2026-12-06 · **R6, difesa sui contenuti**:
+  - l'app non parte dentro un iframe di un altro sito; GitHub Pages non permette `frame-ancestors`, quindi la difesa è in JS (`00-cornice.ts`);
+  - la CSP ammette jsDelivr solo per i percorsi di Tesseract 5.1.1, con SRI sullo script;
+  - `Drive.firma` sostituisce `tokenValido` esposto; `urlSicuro` filtra i link importati e sincronizzati; `svgSicuro` toglie `<style>`;
+  - chiavi AI in campi password; «Strict Privacy» funziona;
+  - **titoli su ntfy spenti di base** (`ntfyTitoli`): le notifiche dicono «Promemoria». Da confermare con l'utente.
+  - Prova: `test/r6_contenuti.py`, 24 FAIL sulla v0.79.0 → 0.
+- 2026-12-06 · **R15, test che bloccano**:
+  - `tutti.sh` esce con codice d'errore e si divide in gruppi (`GRUPPO=k/N`, bilanciati con `test/durate-ci.txt`);
+  - la CI ha 4 gruppi E2E con la rete esterna chiusa; il deploy parte solo dopo il verde; WebKit gira come prova di fumo non bloccante (accorgimento 1);
+  - `test/cricchetti.mjs` legge i tetti da `CONSTRAINTS.md`; `test/cricchetto_attese.py` impedisce nuove attese fisse (570);
+  - `test/comune.py` dà porta libera, rete chiusa e ruolo; `?ruolo=ospite` toglie il proprietario locale;
+  - asserzioni sempre vere rese esatte con prova di mutazione. Una ha scoperto un difetto vero, corretto: `Carte.coda` lasciava due carte dello stesso mazzo in fondo;
+  - `prestazioni.py` misura a mediana: con carico, rossi falsi da 4 giri su 6 a 0 su 6;
+  - `test/a11y.py` misura i colori calcolati a 360 px: 92 testi sotto AA (cricchetto, scende soltanto), 0 bersagli piccoli.
+- 2026-12-06 · **Pesi**: app.js 311.887 B gzip su 313.344 (v0.79.0: 309.806; +2.081). biblioteca-pagina.js 8.156 su 8.192: la logica della vista dal tocco lungo è in app.js.
+- 2026-12-06 · **Aperte per l'utente**:
+  - `any` 442 contro il cricchetto approvato di 406: il controllo blocca a 442;
+  - U-129 (serve l'email in chiaro per il sale);
+  - U-043 (ospitare l'OCR, 10–15 MB);
+  - U-127 (bloccare le immagini esterne delle carte);
+  - U-040 (`unsafe-inline`);
+  - K-12 (rovesciare il default dopo le fixture);
+  - ricarica a metà scrittura di un appunto che perde l'ultima frase (non corretto);
+  - il file del workflow, che GitHub segna come non valido al primo push.
