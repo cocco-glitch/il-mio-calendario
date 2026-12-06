@@ -101,8 +101,8 @@ with sync_playwright() as p:
     durata50 = time.perf_counter() - t0
     ok(finale['esito']=='completato' and finale['stato']=='completato' and finale['pronte']==50 and finale['ids']==50,
        '50: ripresa dopo reload completa 50 pronte senza duplicati (%s)' % finale)
-    ok(finale['correggere']==0 and finale['rivedere']==0 and finale['checkpoint']==7 and finale['richieste']==50 and finale['ottenute']==50,
-       '50: totale e contatori dei micro-batch coerenti, senza confini storici da 18')
+    ok(finale['correggere']==0 and finale['rivedere']==0 and finale['checkpoint']==7 and finale['richieste']==51 and finale['ottenute']==51,
+       '50: totale e contatori dei micro-batch coerenti, senza confini storici da 18 (G 06/12: 6×8 + ultimo lotto da 3 invece di 2 → 51 chieste, 50 tenute) (%s)' % finale)
     ok(finale['provider']==['fixture-controllata'] and finale['modelli']==['fixture-v1'],
        '50: provider e modello dei checkpoint registrati distintamente')
 

@@ -139,8 +139,8 @@ with sync_playwright() as p:
       let r; for (let k = 0; k < 4; k++) { r = await CodaQuizRunner.avanza(acc, 'runner-a', { chiama }); if (r.esito === 'completato' || r.esito === 'vuoto') break; }
       return [r.esito, r.lavoro && r.lavoro.risultati.length, r.lavoro && new Set(r.lavoro.risultati.map(q => q.id)).size, chieste];
     }""", ACC_B)
-    ok(debole[0] == 'completato' and debole[1] == 5 and debole[2] == 5 and debole[3][0] == 5 and debole[3][1] == 1,
-       'G5: AI debole (n−1 domande) → la coda chiede solo il resto e completa 5/5 senza doppioni (%s)' % debole)
+    ok(debole[0] == 'completato' and debole[1] == 5 and debole[2] == 5 and debole[3][0] == 5 and debole[3][1] == 3 and len(debole[3]) == 2,
+       'G5: AI debole (n−1 domande) → per l’ultima manca 1 ma la coda ne chiede 3 (G, 06/12: mai meno di 3 entro il lotto); le pronte in più sono tagliate e completa 5/5 senza doppioni (%s)' % debole)
 
     # P0.65: una singola pagina PDF enorme non deve oltrepassare il budget del prompt Groq.
     pagina_lunga = a.evaluate("""async acc => {
@@ -228,7 +228,7 @@ with sync_playwright() as p:
       r = await CodaQuizRunner.avanza(acc, 'runner-s', { chiama: mockCervello({ genera: n => chieste.push(n) }) });
       return [primo, r.esito, r.lavoro.risultati.length, [r.lavoro.revisioni.length, r.lavoro.revisioniStoriche.length], chieste, r.lavoro.risultati[0].opzioni.length, r.lavoro.risultati[0].passi.length];
     }""", ACC_B)
-    ok(sospese == [['checkpoint', 1, 1], 'completato', 2, [0, 1], [2, 1], 5, 4], 'B3: sospesa da rivedere senza occupare posti, archiviata a quiz pieno (B4); 5 opzioni e passo-passo (%s)' % sospese)
+    ok(sospese == [['checkpoint', 1, 1], 'completato', 2, [0, 1], [2, 2], 5, 4], 'B3 (+G 06/12: l’ultimo lotto chiede il tetto del lotto, 2): sospesa da rivedere senza occupare posti, archiviata a quiz pieno (B4); 5 opzioni e passo-passo (%s)' % sospese)
 
     innesto5 = a.evaluate("""async () => {
       const fatto = (await CodaQuiz.lista('b@example.test')).find(x => x.sorgente.id === 'cervello-sospese');
