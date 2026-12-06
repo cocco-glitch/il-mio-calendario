@@ -993,6 +993,12 @@ button, a, .chip, [role=tab], .nota-tessera { touch-action: manipulation; }   /*
 .preset-scheda.attivo { outline: 2px solid var(--accento); }
 details.personalizza { margin-top: 8px; }
 details.personalizza > summary { cursor: pointer; padding: 10px 4px; font-weight: 600; min-height: 44px; }
+/* U-113 (R16): una sola interfaccia per le chiavi AI (IA.campoChiave), un fornitore per riga apribile */
+.chiave-ai { border-top: 1px solid var(--linea); }
+.chiave-ai > summary { cursor: pointer; padding: 12px 4px; font-weight: 600; min-height: 44px; }
+.chiave-ai > summary small { font-weight: 400; }
+.chiave-ai > .riga { border-top: 0; }
+.chiave-ai > :last-child { margin-bottom: 10px; }
 .modo-esame { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: var(--raggio); background: color-mix(in srgb, var(--accento) 14%, var(--sup)); font-weight: 600; }
 .sotto-viste { margin-top: 6px; }
 

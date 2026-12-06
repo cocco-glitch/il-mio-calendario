@@ -1,5 +1,5 @@
 """05/12 (simulazione studente, intervento 7): senza chiavi AI il foglio «Genera quiz in app» spiega come averne una e
-offre gli STESSI campi di Altro › Spiegazioni AI (Spiega.campoGroq, IA.campoGemini: regola di allineamento, nessun doppione).
+offre gli STESSI campi di Altro › Spiegazioni AI (IA.campoChiave, U-113: regola di allineamento, nessun doppione).
 Con una chiave salvata la guida sparisce; a 360 px niente scorrimento laterale."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
@@ -24,16 +24,18 @@ with sync_playwright() as p:
     g = pg.locator('[data-guida-chiavi]')
     riga = pg.locator('[data-ai-riga]').inner_text()
     ok(g.is_visible() and 'Nessuna chiave AI' in riga and 'Guida qui sotto' in riga, 'senza chiavi: riga AI e guida visibili (%s)' % riga)
-    ok('chiave AI gratuita' in g.locator('summary').inner_text(), 'titolo della guida: %s' % g.locator('summary').inner_text())
-    g.locator('summary').click(); pg.wait_for_timeout(200)
+    ok('chiave AI gratuita' in g.locator(':scope > summary').inner_text(), 'titolo della guida: %s' % g.locator(':scope > summary').inner_text())
+    g.locator(':scope > summary').click(); pg.wait_for_timeout(200)
     passi = g.locator('ol li').all_inner_texts()
     ok(len(passi) == 3 and 'console.groq.com' in passi[0] and 'Prova' in passi[2], 'tre passi con dove andare e cosa toccare (%s)' % [x[:40] for x in passi])
-    ok(g.get_by_label('Chiave Groq').count() == 1 and g.locator('input[placeholder^="AQ."]').count() == 1, 'campi Groq e Gemini nella guida')
-    ok(g.locator('button', has_text='Incolla chiave').count() == 1 and g.get_by_role('button', name='Prova').count() == 2,
-       'gli stessi componenti di Altro › Spiegazioni AI (Incolla, Salva, Prova)')
+    ok(g.get_by_label('Chiave Groq', exact=True).count() == 1 and g.get_by_label('Chiave Gemini', exact=True).count() == 1, 'campi Groq e Gemini nella guida')
+    # U-113: un fornitore aperto alla volta (Groq); Gemini si apre toccando la sua riga, con gli stessi tre pulsanti
+    g.locator('details.chiave-ai', has_text='Gemini').locator(':scope > summary').click(); pg.wait_for_timeout(100)
+    ok(all(g.get_by_role('button', name=a + ' chiave ' + n, exact=True).count() == 1 for a in ('Incolla', 'Salva', 'Prova') for n in ('Groq', 'Gemini')),
+       'gli stessi componenti di Altro › Spiegazioni AI (Incolla, Salva, Prova) per Groq e Gemini')
     ok(not pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1"), 'a 360 px senza scorrimento laterale')
-    g.get_by_label('Chiave Groq').fill('gsk_' + 'x' * 48)
-    g.get_by_role('button', name='Salva').first.click(); pg.wait_for_timeout(800)
+    g.get_by_label('Chiave Groq', exact=True).fill('gsk_' + 'x' * 48)
+    g.get_by_role('button', name='Salva chiave Groq', exact=True).click(); pg.wait_for_timeout(800)
     riga = pg.locator('[data-ai-riga]').inner_text()
     ok(pg.evaluate("IA.chiave('groq')").startswith('gsk_'), 'la chiave Groq salvata dalla guida è la stessa delle impostazioni (IA.chiave)')
     ok(not g.is_visible() and 'Nessuna chiave' not in riga, 'con una chiave la guida sparisce (%s)' % riga[:80])

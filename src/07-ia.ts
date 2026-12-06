@@ -646,16 +646,38 @@ const IA = (() => {
     if (!r.ok) throw errore(j, r.status);
     return j;
   }
-  /** Campo per la chiave Gemini (facoltativa) dentro Altro → Spiegazioni AI. */
-  function campoGemini(): HTMLElement {
-    const inp = h('input', { type: 'text', placeholder: 'AQ.… oppure AIza… (facoltativa)', value: chiave('gemini'), autocomplete: 'off', autocapitalize: 'none', spellcheck: false, style: { fontFamily: 'monospace' } }) as HTMLInputElement;
-    const salva = () => { const v = inp.value.replace(/\s+/g, ''); inp.value = v; impostaChiave('gemini', v); avviso(v ? (formatoOk('gemini', v) ? 'Chiave Gemini salvata su questo dispositivo (vanno bene sia le nuove «AQ.» sia le vecchie «AIza»).' : 'Salvata, ma non sembra una chiave Gemini (inizia con AQ. o AIza).') : 'Chiave Gemini rimossa.', 5000); };
-    // U-113 (R16): stessa prova degli altri fornitori (offline, rete, chiave rifiutata, quota distinti); prima «Google non accetta la chiave» anche senza rete
-    const prova = async () => { salva(); avviso('Provo…'); avviso((await provaFornitore('gemini')).msg, 9000); };
-    return h('div.gruppo', null,
-      h('div.tenue.piccolo', null, 'Facoltativa: chiave gratuita di Google AI Studio (aistudio.google.com → «Get API key», senza carta). Serve per leggere PDF lunghi quando l\'app crea i quiz; senza, si usa Groq.'),
-      h('div.riga', null, h('span', null, 'Chiave Gemini'), inp),
-      h('div.bottoni', null, h('button.btn.neutro', { onclick: salva }, 'Salva'), h('button.btn.neutro', { onclick: prova }, 'Prova')));
+  /** U-113 (R16, 06/12): le differenze tra fornitori sono solo dati: [segnaposto, aiuto, inizio atteso della chiave]. */
+  const CAMPO: Record<Prov, string[]> = {
+    groq: ['gsk_…', 'Gratuita, senza carta: console.groq.com → «API Keys». Serve per spiegazioni, quiz e audio. Con Drive collegato l\'app propone di copiarla per i tuoi altri dispositivi.', 'gsk_'],
+    gemini: ['AQ.… o AIza…', 'Facoltativa e gratuita: aistudio.google.com → «Get API key», senza carta. Legge i PDF lunghi quando l\'app crea i quiz; senza, si usa Groq. Vanno bene le nuove «AQ.» e le vecchie «AIza».', 'AQ. o AIza'],
+    xkiro: ['', 'Facoltativa: api.xkiro.com (modelli gratuiti «vendor/modello»).'],
+    cohere: ['', 'Facoltativa: dashboard.cohere.com (chiave di prova).'],
+    requesty: ['', 'Facoltativa: requesty.ai.'],
+  };
+  /** U-113 (R16, 06/12): UNA sola interfaccia per le chiavi AI, in Altro › Spiegazioni AI e nella guida del foglio «Genera quiz in app».
+   *  Stessi controlli (campo con aria-label, Incolla, Salva, Prova), stessa validazione (formatoOk), stessi messaggi, stessa prova
+   *  (provaFornitore). Un fornitore per riga apribile: 5 fornitori × 3 pulsanti insieme superavano la regola del menu (> 5 azioni).
+   *  La copia su Drive resta solo per Groq, come prima (Spiega.salvaSuDrive salva tutte le chiavi). `dopo`: dopo Salva e Prova. */
+  function campoChiave(p: Prov, aperto = false, dopo?: () => void): HTMLElement {
+    const n = NOMI[p], [seg, aiuto, inizio] = CAMPO[p], c = 'chiave ' + n;
+    const inp = h('input', { type: 'text', placeholder: seg || 'Incolla', value: chiave(p), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, 'aria-label': 'Chiave ' + n, style: { fontFamily: 'monospace' } }) as HTMLInputElement;
+    const st = h('small.tenue', null), esito = h('div.tenue.piccolo', { 'aria-live': 'polite' });
+    const segna = (fine?: boolean) => { st.textContent = ' · ' + (chiave(p) ? 'chiave salvata' : 'nessuna chiave'); if (fine && dopo) dopo(); };
+    const salva = () => { const v = inp.value.replace(/\s+/g, ''), giusta = formatoOk(p, v); inp.value = v; impostaChiave(p, v); segna(true);
+      if (v && giusta && p === 'groq') setTimeout(Spiega.salvaSuDrive, 600);
+      avviso(!v ? 'Chiave ' + n + ' rimossa.' : giusta ? 'Chiave ' + n + ' salvata su questo dispositivo.' : 'Salvata, ma non sembra una chiave ' + n + (inizio ? ' (inizia con ' + inizio + ')' : '') + '.', 5000); };
+    const incolla = async () => {
+      try { const t = await navigator.clipboard.readText(); if (!t) { avviso('Gli appunti sono vuoti.'); return; } inp.value = t; salva(); }
+      catch (_) { inp.focus(); avviso('Tieni premuto nel campo e scegli «Incolla».', 6000); }
+    };
+    const prova = async (ev: Event) => { const b = ev.currentTarget as HTMLButtonElement;
+      if (inp.value.replace(/\s+/g, '') !== chiave(p)) salva();
+      b.disabled = true; esito.textContent = '… prova in corso';
+      try { const x = await provaFornitore(p); esito.textContent = x.msg; avviso(x.msg, 9000); } finally { b.disabled = false; segna(true); } };
+    segna();
+    return h('details.chiave-ai', { open: aperto }, h('summary', null, n, st), h('div.tenue.piccolo', null, aiuto), riga('Chiave ' + n, inp),
+      h('div.bottoni', null, h('button.btn', { onclick: incolla, 'aria-label': 'Incolla ' + c }, '📋 Incolla chiave'),
+        h('button.btn.neutro', { onclick: salva, 'aria-label': 'Salva ' + c }, 'Salva'), h('button.btn.neutro', { onclick: prova, 'aria-label': 'Prova ' + c }, 'Prova')), esito);
   }
   /** Altri fornitori facoltativi + stato di tutti i fornitori (Altro → Spiegazioni AI). */
   /** 05/12/2026: prova di un fornitore dalle impostazioni, senza console (iPad): elenco modelli (CORS + chiave) e una risposta breve
@@ -699,7 +721,6 @@ const IA = (() => {
     return { ok: true, msg: '✅ ' + n + ' funziona: ' + modello + ' ha risposto, ' + lista.length + ' modelli disponibili. Entra da solo nella rotazione dei quiz.' + priv };
   }
   function campoAltri(): HTMLElement {
-    const DOVE: Record<string, string> = { xkiro: 'api.xkiro.com (modelli gratuiti «vendor/modello»)', cohere: 'dashboard.cohere.com (chiave di prova)', requesty: 'requesty.ai' };
     const elenco = h('div.tenue.piccolo', null);
     const aggiorna = () => {
       const st = stato(); elenco.textContent = '';
@@ -712,16 +733,7 @@ const IA = (() => {
       }
       elenco.appendChild(h('div', null, 'Uso in questa sessione: ' + (rigaDiagnostica() || 'nessuna richiesta ancora')));   // E1: stessa riga della coda quiz
     };
-    const righe = ALTRI.map(p => {
-      const inp = h('input', { type: 'text', placeholder: DOVE[p], value: chiave(p), autocomplete: 'off', autocapitalize: 'none', spellcheck: false, style: { fontFamily: 'monospace' } }) as HTMLInputElement;
-      const salva = () => { const v = inp.value.replace(/\s+/g, ''); inp.value = v; impostaChiave(p, v); aggiorna();
-        avviso(v ? (formatoOk(p, v) ? 'Chiave ' + NOMI[p] + ' salvata su questo dispositivo.' : 'Salvata, ma non sembra una chiave ' + NOMI[p] + '.') : 'Chiave ' + NOMI[p] + ' rimossa.', 5000); };
-      const prova = async (ev: Event) => { salva(); const b = ev.currentTarget as HTMLButtonElement; b.disabled = true; esito.textContent = '… prova in corso';
-        try { const x = await provaFornitore(p); esito.textContent = x.msg; avviso(x.msg, 9000); } finally { b.disabled = false; aggiorna(); } };
-      const esito = h('div.tenue.piccolo', { 'aria-live': 'polite' });
-      return h('div', null, h('div.riga', null, h('span', null, NOMI[p]), inp),   // come la chiave Gemini: pulsanti sotto, niente scorrimento a 360 px
-        h('div.bottoni', null, h('button.btn.neutro', { onclick: salva }, 'Salva'), h('button.btn.neutro', { onclick: prova }, 'Prova')), esito);
-    });
+    const righe = ALTRI.map(p => campoChiave(p, false, aggiorna));   // U-113: lo stesso campo di Groq e Gemini
     const spunta = (n: keyof OpzIA, testo: string) => {
       const cb = h('input', { type: 'checkbox' }) as HTMLInputElement; cb.checked = !!opzioni()[n];
       cb.onchange = () => { impostaOpzione(n, cb.checked); aggiorna(); };
@@ -747,7 +759,7 @@ const IA = (() => {
       via.forEach(k => localStorage.removeItem(k));
     } catch (_) { /* localStorage non disponibile: nulla da pulire */ }
   })();
-  return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, leggibile, provaFornitore, chiedi, testo, json: (msgs: Msg[], r: Ruolo, o?: Opz) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoGemini, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
+  return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, leggibile, provaFornitore, chiedi, testo, json: (msgs: Msg[], r: Ruolo, o?: Opz) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoChiave, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
     chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, XKIRO_FREE, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
     _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
     get gemini() { return !!chiave('gemini'); } };

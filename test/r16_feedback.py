@@ -92,8 +92,10 @@ with sync_playwright() as p:
     ctx.set_offline(True)
     msg = pg.evaluate("async () => (await IA.provaFornitore('gemini')).msg")
     ok('offline' in msg and 'non accetta' not in msg, 'U-113: Prova Gemini offline dice offline (%s)' % msg)
-    pg.evaluate("() => { UI.altroSez = 'studio'; vai('altro'); }")   # percorso vero: Altro › Studio › Spiegazioni AI › Chiave Gemini › Prova
-    pg.locator('.gruppo', has_text='Chiave Gemini').get_by_role('button', name='Prova', exact=True).click()
+    pg.evaluate("() => { UI.altroSez = 'studio'; vai('altro'); }")   # percorso vero: Altro › Studio › Spiegazioni AI › Gemini › Prova
+    gem = pg.locator('details.chiave-ai', has_text='Chiave Gemini')   # U-113 parte M: un componente unico per fornitore, Gemini si apre col suo titolo
+    gem.locator(':scope > summary').click()
+    gem.get_by_role('button', name='Prova chiave Gemini', exact=True).click()
     aspetta(pg, "() => Array.from(document.querySelectorAll('#avvisi .avviso')).some(a => /offline|non accetta/.test(a.textContent))", 8000)
     ok(any('offline' in a for a in pg.evaluate(AVVISI)), 'U-113: il pulsante Prova Gemini offline dice offline')
     ok(not any('non accetta' in a for a in pg.evaluate(AVVISI)), 'U-113: il pulsante Prova Gemini non dice più «Google non accetta la chiave» senza rete')
