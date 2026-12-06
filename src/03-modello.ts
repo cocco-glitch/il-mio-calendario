@@ -170,19 +170,21 @@ const Stato = (() => {
   // salva() continua a non rifiutare: 200 chiamate senza await darebbero errori non gestiti ovunque.
   const K_EMERG = 'imc-non-salvati';
   let ritardo = 0, timerRitenta = 0;
+  const ferma = () => { if (typeof clearTimeout === 'function') clearTimeout(timerRitenta); };   // senza timer (sandbox dei test) niente tentativi automatici
   const copiaEmergenza = () => { try { if (daRitentare.size) localStorage.setItem(K_EMERG, JSON.stringify(Array.from(daRitentare.values()))); else localStorage.removeItem(K_EMERG); } catch (_) { /* anche localStorage pieno: resta l'avviso */ } };
-  const togliAvviso = () => document.querySelectorAll('#avvisi .avviso[data-testo^="⚠ "]').forEach(x => { if (/non salvat/.test(x.textContent || '')) x.remove(); });
+  const togliAvviso = () => { if (typeof document !== 'undefined') document.querySelectorAll('#avvisi .avviso[data-testo^="⚠ "]').forEach(x => { if (/non salvat/.test(x.textContent || '')) x.remove(); }); };   // senza DOM (test in Node, worker) non c'è avviso da togliere
   function segnalaNonSalvati(): void {
     togliAvviso();
     const n = daRitentare.size; if (!n) return;
     if (typeof avviso === 'function') avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo · tocca per riprovare', 0, () => void ritenta());
   }
   function programmaRitenta(): void {
-    clearTimeout(timerRitenta); ritardo = Math.min(60000, ritardo ? ritardo * (ritardo < 10000 ? 5 : 2) : 2000);   // 2 s, 10 s, 20 s… fino a 60 s
-    timerRitenta = window.setTimeout(() => void ritenta(), ritardo);
+    ferma(); if (typeof setTimeout !== 'function') return;
+    ritardo = Math.min(60000, ritardo ? ritardo * (ritardo < 10000 ? 5 : 2) : 2000);   // 2 s, 10 s, 20 s… fino a 60 s
+    timerRitenta = setTimeout(() => void ritenta(), ritardo) as unknown as number;
   }
   async function ritenta(): Promise<boolean> {
-    clearTimeout(timerRitenta);
+    ferma();
     const lista = Array.from(daRitentare.values()); if (!lista.length) { ritardo = 0; segnalaNonSalvati(); return true; }
     try { await DB.salva(lista); } catch (_) { segnalaNonSalvati(); programmaRitenta(); return false; }   // DB.salva ha già scritto nel registro
     for (const r of lista) if (daRitentare.get(r.id) === r) daRitentare.delete(r.id);

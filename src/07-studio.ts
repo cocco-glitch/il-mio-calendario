@@ -122,8 +122,9 @@ const Studio = (() => {
   function importa(c: any, daSito = false, scelto = false): boolean {
     if (!c || c.formato !== 'pacchetto-studio' || !c.id || !c.tipo) return false;
     const id = 'pk-' + c.id, mio = Stato.rec.get(id);
-    // K-17 (R1, 06/12): un pacchetto eliminato non rinasce da un caricamento automatico (sito, Drive); solo da una scelta dell'utente
-    if (mio && mio.deleted && !scelto) return false;
+    // K-17 (R1, 06/12): un pacchetto eliminato non rinasce da un caricamento automatico (sito, Drive); solo da una scelta dell'utente.
+    // Eccezione: le lapidi messe da togliSito (cambio di account, non una scelta) non fermano il programma del sito al proprietario.
+    if (mio && mio.deleted && !scelto && !(daSito && (mio as any).tolto === 'account')) return false;
     if (mio && !mio.deleted && JSON.stringify(mio.contenuto) === JSON.stringify(c)) return false;
     // mai sostituire un pacchetto con una versione più vecchia (es. sito vs Drive)
     if (mio && !mio.deleted && mio.contenuto && String(mio.contenuto.aggiornato || '') > String(c.aggiornato || '')) return false;
@@ -143,7 +144,7 @@ const Studio = (() => {
   /** v0.26: il secondo account non deve ereditare il programma del sito caricato prima dell'accesso. */
   function togliSito(): number {
     let n = 0;
-    for (const r of Stato.rec.values()) if ((r as any).daSito && !r.deleted) { Stato.elimina(r.id); n++; }
+    for (const r of Stato.rec.values()) if ((r as any).daSito && !r.deleted) { (r as any).tolto = 'account'; Stato.elimina(r.id); n++; }   // K-17: lapide di servizio, non dell'utente
     return n;
   }
   /** Pacchetti nella cartella Drive dell'app (quelli creati da Claude in futuro). */

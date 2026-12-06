@@ -72,6 +72,9 @@ with sync_playwright() as p:
     pg.evaluate("Stato.elimina('pk-k17')")
     ok(not pg.evaluate("Studio.importa(%s, true)" % (PK % '2026-12-01')) and pg.evaluate("!Stato.prendi('pk-k17')"), 'K-17: eliminato → il caricamento automatico (anche più nuovo) non lo ricrea')
     ok(pg.evaluate("Studio.importa(%s, false, true)" % (PK % '2026-12-02')) and pg.evaluate("!!Stato.prendi('pk-k17')"), 'K-17: una scelta dell’utente lo ricrea')
+    pg.evaluate("Stato.salva({ id: 'pk-k17s', type: 'pacchetto', updatedAt: 0, daSito: true, contenuto: { formato: 'pacchetto-studio', id: 'k17s', tipo: 'corso', titolo: 'Sito' } }); Studio.togliSito(); 0")
+    ok(pg.evaluate("!Stato.prendi('pk-k17s')") and pg.evaluate("Studio.importa({ formato: 'pacchetto-studio', id: 'k17s', tipo: 'corso', titolo: 'Sito' }, true)"),
+       'K-17: tolto per cambio di account (non dall’utente) → il programma del sito torna al proprietario')
 
     # U-007: backup con immagini e importazione con scelta
     rif = pg.evaluate("Allegati.metti(%s)" % json.dumps(IMG))
