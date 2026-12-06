@@ -449,7 +449,7 @@ function scegliFileDrive(opz: { mime?: string; multi?: boolean; titolo?: string 
       } catch (e: any) { svuota(lista); lista.appendChild(h('div.vuoto', null, String(e.message || e))); }
     }
     const fs = foglio({ titolo: opz.titolo || 'Scegli dal Drive', corpo: h('div.modulo', null, campo, lista),
-      etichettaSalva: opz.multi ? 'Aggiungi' : undefined,
+      etichettaSalva: opz.multi ? 'Aggiungi' : undefined, senzaBozza: true,
       salva: opz.multi ? () => { fine(Array.from(scelti.values())); } : undefined });
     // chiusura con Annulla / tocco fuori: risolvo con vuoto
     const oss = new MutationObserver(() => { if (!document.body.contains(lista)) { oss.disconnect(); fine([]); } });

@@ -22,7 +22,7 @@ const CodaQuizUI = (() => {
     const proposta = h('div.centro-nota', { role: 'status', 'aria-live': 'polite', 'data-piano-quantita': '' }, 'Indica uno o più microstep e calcola la proposta.') as HTMLElement;
     const testo = h('textarea', { rows: '8', placeholder: 'Incolla appunti o testo del libro…', 'aria-label': 'Testo da cui generare il quiz' }) as HTMLTextAreaElement;
     const pdf = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, 'aria-label': 'Uno o più PDF testuali da cui generare il quiz' }) as HTMLInputElement;
-    const stato = h('p.piccolo', { role: 'status', 'aria-live': 'polite' }, 'La coda riprende quando riapri l’app. Non lavora a browser o dispositivo chiusi.');
+    const stato = h('p.piccolo', { role: 'status', 'aria-live': 'polite' }, 'La coda continua anche a foglio chiuso, finché l’app è aperta, e riprende da sola quando la riapri. Non lavora a browser o dispositivo chiusi.');
     const elenco = h('div', { 'data-coda-aperta': '1' }), quote = QuoteUI.pannello(); let occupato = false, ripresa = 0;
     // 04/12: una riga sola sullo stato dell'AI; provider, chiavi e quote restano in «Dettagli tecnici» in fondo
     const aiRiga = h('p.piccolo', { 'data-ai-riga': '' });

@@ -38,9 +38,12 @@ with sync_playwright() as p:
     ok('step, appunti, concetti e domande' in pg.inner_text('main'), 'il messaggio iniziale dichiara cosa si cerca')
     def cerca(t, atteso):
         pg.fill('input.rapido', t)
-        try: pg.wait_for_function('(a) => (document.querySelector("[data-cerca-studio]") || {}).innerText?.includes(a)', arg=atteso, timeout=5000)
+        # textContent, non innerText: .voce-lista ha content-visibility:auto e prima del primo layout innerText salta le voci
+        # (fallimento intermittente: «Concetti · 1 | Domande · 1» senza le voci, presenti nel DOM)
+        TESTO = '() => { const e = document.querySelector("[data-cerca-studio]"); return e ? [...e.querySelectorAll("h2, .voce-titolo, .voce-sotto")].map(x => x.textContent.trim()).join("\\n") : ""; }'
+        try: pg.wait_for_function('(a) => (' + TESTO + ')().includes(a)', arg=atteso, timeout=5000)
         except Exception: pass
-        return pg.inner_text('[data-cerca-studio]') if pg.locator('[data-cerca-studio]').count() else ''
+        return pg.evaluate(TESTO)
     t = cerca('ossidazione', 'ossidazione del ferro')
     ok('Concetti · 1' in t and 'Ossidazione' in t, 'A177: trovato il concetto (%s)' % t.replace('\n', ' | '))
     ok('Domande · 1' in t and 'ossidazione del ferro' in t, 'A177: trovata la domanda')

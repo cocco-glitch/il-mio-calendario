@@ -133,9 +133,9 @@ const CervelloQuiz = (() => {
           t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento' });
       }
     };
-    for (let k = 0; k < nM; k += 6) {
-      passo('Scrivo le multiple ' + (k + 1) + '–' + Math.min(nM, k + 6) + '…');
-      await blocco(Math.min(6, nM - k), 0);
+    for (let k = 0; k < nM; k += LOTTO_DOMANDE) {   // E (06/12): stessa grandezza della coda (prima 6)
+      passo('Scrivo le multiple ' + (k + 1) + '–' + Math.min(nM, k + LOTTO_DOMANDE) + '…');
+      await blocco(Math.min(LOTTO_DOMANDE, nM - k), 0);
     }
     if (nF) { passo('Scrivo i completamenti…'); await blocco(0, nF); }
     return out;

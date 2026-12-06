@@ -2,7 +2,7 @@
 // 07-main.ts — Avvio, struttura della pagina, tema, avvisi in-app.
 // ============================================================
 
-const VERSIONE = '0.75.0';
+const VERSIONE = '0.75.1';
 
 // ACCENTO-TESTO-INIZIO (la suite Node estrae questa funzione)
 /** v0.56.2: colore del testo in accento: schiarito (scuro) o scurito (chiaro) a passi del 5 % finché il contrasto
@@ -119,8 +119,31 @@ function vistaGuasta(e: unknown): HTMLElement {
       h('button.btn.neutro', { onclick: () => conAiuti(() => void Aiuti.segnala()) }, 'Segnala il problema'))));
 }
 /** Ricostruisce l'intera schermata (le viste sono leggere: va benissimo così). */
+/** 06/12 (cerca_studio instabile): `Stato.ascolta(disegna)` ridisegna la vista a ogni salvataggio, anche in sottofondo (ripassi, notifiche,
+ *  sincronizzazione). Se in quel momento si scriveva in un campo, il campo veniva sostituito: fuoco perso e tasti successivi nel vuoto.
+ *  Si ricorda il campo con il fuoco (stesso tag, placeholder ed etichetta) e dopo il ridisegno tornano testo, fuoco e cursore. */
+type FuocoCampo = { tag: string; ph: string; eti: string; valore: string; da: number | null; a: number | null };
+function ricordaFuoco(app: HTMLElement): FuocoCampo | null {
+  const e = document.activeElement as HTMLInputElement | HTMLTextAreaElement | null;
+  if (!e || !app.contains(e) || !e.closest('main')) return null;
+  if (!(e instanceof HTMLTextAreaElement || (e instanceof HTMLInputElement && ['text', 'search', 'email', 'url', 'tel', ''].includes(e.type)))) return null;
+  return { tag: e.tagName, ph: e.getAttribute('placeholder') || '', eti: e.getAttribute('aria-label') || '', valore: e.value, da: e.selectionStart, a: e.selectionEnd };
+}
+function ripristinaFuoco(app: HTMLElement, f: FuocoCampo | null): void {
+  if (!f || (document.activeElement && document.activeElement !== document.body && app.contains(document.activeElement))) return;
+  const n = Array.from(app.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('main input, main textarea'))
+    .find(x => x.tagName === f.tag && (x.getAttribute('placeholder') || '') === f.ph && (x.getAttribute('aria-label') || '') === f.eti);
+  if (!n) return;
+  if (n.value !== f.valore) n.value = f.valore;
+  n.focus({ preventScroll: true });
+  try { if (f.da !== null && f.a !== null) n.setSelectionRange(f.da, f.a); } catch (_) { /* tipo senza selezione */ }
+}
+/** Stesso motivo per i pannelli <details>: un salvataggio in sottofondo richiudeva quello appena aperto (es. la matrice dei concetti). */
+const chiaveDettagli = (d: HTMLDetailsElement) => ((d.querySelector(':scope > summary') as HTMLElement | null)?.textContent || '').trim().slice(0, 80);
 function disegna(): void {
   const app = document.getElementById('app')!;
+  const fuoco = ricordaFuoco(app);
+  const aperti = new Set(Array.from(app.querySelectorAll<HTMLDetailsElement>('main details[open]')).map(chiaveDettagli).filter(Boolean));
   document.documentElement.dataset.sfondo = ['oggi', 'cal', 'altro', 'task', 'note'].includes(UI.scheda) ? 'vivo' : 'fermo';   // redesign blocco 3
   // ricordo lo scorrimento della griglia oraria per non "saltare" a ogni salvataggio
   const vecchiaGriglia = app.querySelector('.gr-scroll');
@@ -170,6 +193,18 @@ function disegna(): void {
     UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' || UI.scheda === 'biblioteca' ? null : h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)),
   ]);
 
+  if (stessaScheda) {
+    ripristinaFuoco(app, fuoco);
+    if (aperti.size) {
+      const riapri = () => main.querySelectorAll<HTMLDetailsElement>('details:not([open])').forEach(d => { const k = chiaveDettagli(d); if (aperti.has(k)) { aperti.delete(k); d.open = true; } });
+      riapri();
+      // viste disegnate dopo (chunk caricati a richiesta, es. la matrice dei concetti): si guarda main per 2 s al massimo
+      if (aperti.size && typeof MutationObserver !== 'undefined') {
+        const oss = new MutationObserver(() => { riapri(); if (!aperti.size || !main.isConnected) oss.disconnect(); });
+        oss.observe(main, { childList: true, subtree: true }); setTimeout(() => oss.disconnect(), 2000);
+      }
+    }
+  }
   const griglia = app.querySelector('.gr-scroll');
   if (griglia) {
     if (scrollGriglia >= 0 && stessaScheda) griglia.scrollTop = scrollGriglia;

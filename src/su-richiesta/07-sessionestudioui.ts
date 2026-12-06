@@ -289,7 +289,7 @@ const SessioneStudioUI = (() => {
       ].forEach(el => el && corpo.appendChild(el));
     };
     disegna();
-    foglio({ titolo: '▶ Studia ora', corpo, etichettaSalva: 'Inizia', salva: () => {
+    foglio({ titolo: '▶ Studia ora', corpo, etichettaSalva: 'Inizia', senzaBozza: true, salva: () => {
       if (!StudiaOra.proposta(minuti, oggi(), ob, metodi, ambito()).voci.length) return false;
       StudiaOra.avvia(minuti, ob, metodi, ambito()); setTimeout(apri, 50);
     } });

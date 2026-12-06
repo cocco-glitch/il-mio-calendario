@@ -113,18 +113,19 @@ const BibliotecaPagina = (() => {
   }
 
   /** Dove il libro è usato: passi del percorso (pagine confermate, letture) ed elementi salvati che citano i suoi file. */
-  function usi(l: LibroRec): { passi: string[]; elementi: Rec[] } {
+  /** Un solo calcolo per «Usato da» e per il riquadro «Studio» (allineamento 06/12): i piani AI sono gli elementi `pacchetto` con origine ai_neuro. */
+  function usi(l: LibroRec): { passi: string[]; elementi: Rec[]; piani: PkPianoAI[] } {
     const passi = Array.from(new Set([...Object.keys(l.risoluzioniStudio || {}), ...Object.keys(l.lettureStudio || {})])), el = new Map<string, Rec>();
     for (const p of [...l.pdf, ...(l.pdfCestino || [])]) if (p.id) BibliotecaUI.citatoDa(p.id).forEach(r => el.set(r.id, r));
-    return { passi, elementi: Array.from(el.values()) };
+    const elementi = Array.from(el.values());
+    const piani = elementi.filter(r => r.type === 'pacchetto' && (r as any).contenuto?.origine === 'ai_neuro').map(r => (r as any).contenuto as PkPianoAI)
+      .sort((a, b) => String(a.aggiornato || '').localeCompare(String(b.aggiornato || '')));
+    return { passi, elementi, piani };
   }
   const etichettaPasso = (k: string) => { try { return Studio.etichetta(k); } catch (_) { return k; } };
   const scheda = (t: string, ...c: Figlio[]) => h('div.bib-scheda', null, h('b', null, t), ...c);
-  /** D (06/12): dal libro si arriva al piano e ai quiz dell'esame senza passare da Studio. I piani del libro sono quelli con almeno
-   *  un'unità sui suoi PDF (stesso legame per fileId della coda quiz, `07-codaquizui.ts:304`). */
-  function studioDelLibro(l: LibroRec): HTMLElement {
-    const ids = new Set(l.pdf.map(p => p.id).filter(Boolean) as string[]);
-    const piani = (Studio.pkPiani() as unknown as PkPianoAI[]).filter(p => (p as any).origine === 'ai_neuro' && (p.unita || []).some(u => u.fileId && ids.has(u.fileId)));
+  /** D (06/12): dal libro si arriva al piano e ai quiz dell'esame senza passare da Studio. I piani sono quelli di «Usato da» (`usi`). */
+  function studioDelLibro(l: LibroRec, piani: PkPianoAI[]): HTMLElement {
     const p = piani[piani.length - 1];
     return scheda('Studio', h('span', null, piani.length ? 'Piano: ' + p.titolo + (piani.length > 1 ? ' (e altri ' + (piani.length - 1) + ')' : '') : 'Nessun piano usa ancora questo libro.'),
       h('div.bib-azioni', null,
@@ -134,7 +135,7 @@ const BibliotecaPagina = (() => {
   function panoramica(l: LibroRec): HTMLElement {
     const u = usi(l), prec = l.pdf.reduce((s, p) => s + (p.precedenti || []).length, 0);
     return h('div.bib-schede', null,
-      studioDelLibro(l),
+      studioDelLibro(l, u.piani),
       scheda('Identità', h('span', null, l.nome), h('span.bib-sotto', null, nomeMateria(l.materia) + ' · cartella «' + cartellaDi(l) + '»'), h('code.bib-sotto', null, l.id)),
       scheda('Disponibilità', h('span', null, dove(l)), h('span.bib-sotto', null, plur(l.pdf.filter(locale).length, 'file', 'file') + ' sul dispositivo · ' + plur(l.pdf.filter(p => !locale(p)).length, 'file', 'file') + ' su Drive')),
       scheda('Versione', ...l.pdf.map(p => h('span.bib-sotto', null, p.nome + ': ' + (locale(p) ? 'impronta ' + (p.versione || '').slice(0, 8) : p.driveModificato ? 'Drive del ' + new Date(p.driveModificato).toLocaleDateString('it-IT') : 'Drive'))),

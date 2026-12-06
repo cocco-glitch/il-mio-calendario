@@ -37,7 +37,7 @@ const CodaQuizRunner = (() => {
     return { quantita: intero(o && o.quantita, 1, 200, 30), materia: compatta(o && o.materia || '') || undefined,
       argomento: compatta(o && o.argomento || '') || undefined, step: compatta(o && o.step || '') || undefined,
       microstep: compatta(o && o.microstep || '') || undefined, codiceMateria: compatta(o && o.codiceMateria || '').toUpperCase() || undefined,
-      archetipo: compatta(o && o.archetipo || '') || undefined, maxPerBatch: intero(o && o.maxPerBatch, 1, 8, 5),
+      archetipo: compatta(o && o.archetipo || '') || undefined, maxPerBatch: intero(o && o.maxPerBatch, 1, 8, LOTTO_DOMANDE),
       maxCaratteriFonte: intero(o && o.maxCaratteriFonte, 2000, 24000, 12000), ...(o && o.pianoId ? { pianoId: compatta(o.pianoId).slice(0, 80) } : {}) };
   }
   function pagineTesto(testo: string, max = 5000): PaginaSorgenteQuiz[] {
@@ -191,7 +191,7 @@ const CodaQuizRunner = (() => {
    *  Il registro per lotto (n chiesto, pronte, fornitore) è nei checkpoint: con l'AI reale si ritara da lì. */
   const LOTTO = { min: 2, utiliPerSalire: 2, coda: 3 } as const;
   function lottoAdattivo(l: LavoroQuiz): number {
-    const base = intero(l.specifica.maxPerBatch, 1, 8, 5); let n = base, utili = 0;
+    const base = intero(l.specifica.maxPerBatch, 1, 8, LOTTO_DOMANDE); let n = base, utili = 0;
     for (const c of (l.checkpoint || []).slice(l.giroDa || 0)) {
       if (!(c.richieste > 0)) continue;   // lotti segnaposto (es. ripresa senza domande chieste)
       if (!c.ottenute) { n = Math.max(Math.min(n, LOTTO.min), Math.floor(n / 2)); utili = 0; }

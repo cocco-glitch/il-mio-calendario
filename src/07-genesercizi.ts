@@ -349,7 +349,7 @@ const Generatori = (() => {
       }
       const intero = Number.isInteger(r) && Math.abs(r) < 1000;
       const riserva: [number, string, string][] = intero
-        ? [[r + 1, 'p1', 'Hai contato uno in più.'], [r - 1, 'm1', 'Hai contato uno in meno.'], [r + 2, 'p2', 'Conteggio sbagliato.'], [r * 2, 'x2', 'Hai raddoppiato.'], [r - 2, 'm2', 'Conteggio sbagliato.']]
+        ? [[r + 1, 'p1', 'Hai contato uno in più.'], [r - 1, 'm1', 'Hai contato uno in meno.'], [r + 2, 'p2', 'Conteggio sbagliato.'], [r * 2, 'x2', 'Hai raddoppiato.'], [r - 2, 'm2', 'Conteggio sbagliato.'], [r + 3, 'p3', 'Conteggio sbagliato.']]   // r + 3: con r = 1 o 2 (glucosio, NaCl) le altre coincidono
         : [[r * 10, 'x10', ''], [r / 10, 'd10', ''], [r * 2, 'x2', ''], [r / 2, 'd2', ''], [r * 3, 'x3', ''], [r * 100, 'x100', '']];
       for (const [x, k, p] of riserva) {
         if (o.length === 5) break;

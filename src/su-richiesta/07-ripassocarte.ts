@@ -102,7 +102,7 @@ const RipassoCarte = (() => {
       ...(nonVerificate().size ? [h('p.tenue.piccolo', { 'data-non-verificate': '' }, '⚠️ ' + nonVerificate().size + ' carte da domande con fonte non verificata')] : []),
       ...doppioni().slice(0, 5).map(d => h('p.tenue.piccolo', { 'data-doppione': '' }, '⚠️ Doppione tra mazzi: «' + d.f.slice(0, 60) + '» in ' + d.mazzi.join(', '))));
     aggiorna();
-    foglio({ titolo: 'Ripasso su misura', corpo, etichettaSalva: 'Inizia', salva: () => {
+    foglio({ titolo: 'Ripasso su misura', corpo, etichettaSalva: 'Inizia', senzaBozza: true, salva: () => {
       const f = filtro(), s = scegli(f);
       if (!s.coda.length) { avviso('Nessuna carta con questi filtri.'); return false; }
       avviaCarte(undefined, NOMI_MODO[f.modo], { coda: s.coda, libere: s.libere, fine: s.fine });
@@ -127,7 +127,7 @@ const RipassoCarte = (() => {
         h('span', null, (a.titolo || 'Appunto') + (mai(a) ? ' · 🔶 mai ripassato' : '') + (d.length ? ' · ⚠️ da consolidare: ' + d.join(', ') : ''))); });
     const modelli = h('div.chips', { 'aria-label': 'Nuovo da modello' }, MODELLI.map(([n, t]) => h('button.chip', { onclick: () => { f.chiudi(); apriAppunto(undefined, { titolo: n, testo: t }); } }, n)));
     conta();
-    const f = foglio({ titolo: 'Seleziona appunti', corpo: h('div.ripasso-misura', null, modelli, ...righe, stato), etichettaSalva: 'Quiz cumulativo', salva: () => {
+    const f = foglio({ titolo: 'Seleziona appunti', corpo: h('div.ripasso-misura', null, modelli, ...righe, stato), etichettaSalva: 'Quiz cumulativo', senzaBozza: true, salva: () => {
       if (!conta()) { avviso('Scegli appunti con righe «domanda :: risposta» o {{…}}.'); return false; }
       avviaCarte([...scelti].map(i => 'mz-ap-' + i.replace(/^ap-/, '')), 'Quiz cumulativo');
     } });
