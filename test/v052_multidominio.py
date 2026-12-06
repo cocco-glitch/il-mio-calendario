@@ -37,6 +37,7 @@ with sync_playwright() as p:
     pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")   # Blocco 3: correzione immediata nel percorso Allenamento; certezza scelta prima della risposta.
     pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
+    pg.wait_for_function("Studio.pkStep().length >= 3")   # i nomi delle materie arrivano dai pacchetti, importati dopo la barra: sotto carico l'archetipo di «F» cadeva sul predefinito
 
     # §1 Profili
     r = pg.evaluate("() => [Dominio.ruolo(), Dominio.profilo().modalita, Dominio.profilo().ritenzioneTarget, Dominio.profilo('ospite').modalita, Ripassi.ritenzione('2030-01-01')]")

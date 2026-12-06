@@ -326,7 +326,14 @@ Chiavi Gemini nuove «AQ.» accettate (Bearer → x-goog-api-key → ?key=). I m
   - asserzioni sempre vere rese esatte con prova di mutazione. Una ha scoperto un difetto vero, corretto: `Carte.coda` lasciava due carte dello stesso mazzo in fondo;
   - `prestazioni.py` misura a mediana: con carico, rossi falsi da 4 giri su 6 a 0 su 6;
   - `test/a11y.py` misura i colori calcolati a 360 px: 92 testi sotto AA (cricchetto, scende soltanto), 0 bersagli piccoli.
-- 2026-12-06 · **Pesi**: app.js 311.887 B gzip su 313.344 (v0.79.0: 309.806; +2.081). biblioteca-pagina.js 8.156 su 8.192: la logica della vista dal tocco lungo è in app.js.
+- 2026-12-06 · **Correzioni dopo la prima suite completa** (148 ok, 5 rossi, 1 saltato noto):
+  - `gemello()`: alla chiusura di modale, tendina e tocco lungo il fuoco va al pulsante nuovo uguale, se un ridisegno ha sostituito quello di partenza (r2_modali era rosso solo sotto carico: ora la prova è deterministica);
+  - le pillole (registrazione audio, «sto lavorando», assistente, coda quiz in sottofondo) nascono su `radice()` e `modale()` le porta con sé: con un modale aperto erano sotto il top layer, invisibili e non toccabili (calcoli);
+  - il pannello Libro del quiz cerca `.visore-corpo` dentro `.visore-dentro` (quiz_libro), anche nel CSS;
+  - quiz_ambiente e mappa_pagine: selettori sul dialogo giusto, perché anche il visore del quiz è un `<dialog>`;
+  - v052_multidominio (rosso solo nel secondo giro): il test leggeva il nome della materia prima che i pacchetti fossero importati; ora aspetta `Studio.pkStep()`, come appunti e aigen.
+- 2026-12-06 · **Workflow non valido, causa trovata**: GitHub confronta le chiavi di `env` senza distinguere maiuscole e minuscole, quindi `https_proxy` e `HTTPS_PROXY` erano la stessa chiave e il file veniva scartato (esecuzione fallita con 0 job a ogni push). Trovata per bisezione: un workflow valido con `on: push: branches: [main]` non crea esecuzioni sugli altri rami. Restano le sole chiavi minuscole, che Chromium e Python leggono. Il job deploy ha `if: github.ref == 'refs/heads/main'`: «Run workflow» su un ramo fa i test senza pubblicare.
+- 2026-12-06 · **Pesi**: app.js 311.944 B gzip su 313.344 (v0.79.0: 309.806; +2.138). quiz-sessione.js 12.236 su 12.288. biblioteca-pagina.js 8.156 su 8.192: la logica della vista dal tocco lungo è in app.js.
 - 2026-12-06 · **Aperte per l'utente**:
   - `any` 442 contro il cricchetto approvato di 406: il controllo blocca a 442;
   - U-129 (serve l'email in chiaro per il sale);
@@ -335,4 +342,4 @@ Chiavi Gemini nuove «AQ.» accettate (Bearer → x-goog-api-key → ?key=). I m
   - U-040 (`unsafe-inline`);
   - K-12 (rovesciare il default dopo le fixture);
   - ricarica a metà scrittura di un appunto che perde l'ultima frase (non corretto);
-  - il file del workflow, che GitHub segna come non valido al primo push.
+  - primo giro vero della CI (a mano sul ramo, circa 75 minuti-runner, oppure al merge su main).
