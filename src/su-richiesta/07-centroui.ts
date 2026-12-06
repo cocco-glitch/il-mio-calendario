@@ -239,12 +239,15 @@ const CentroUI = (() => {
   /** Errori: una riga per domanda; ✋ = le patch non bastano, va sistemata a mano. */
   const elencoProblemi = (problemi: ProblemaQ[], etichetta: string, mano: ProblemaQ[] = []) => {
     const amano = new Set(mano.map(p => p.id + '|' + p.msg));
-    return lista(etichetta, gruppi(problemi, p => p.id).map(([id, ps]) => h('li', null, SEGNO[ps[0].sev] + ' ' + nomeQ(id) + ': ' + ps.map(p => p.msg + (amano.has(p.id + '|' + p.msg) ? ' ✋' : '')).join('; '))));
+    // stesso tipo nella stessa domanda una volta sola: «chiave mancante: stepId, fonte» (prima: «chiave mancante: …» ripetuto dieci volte)
+    const unisci = (ps: ProblemaQ[]) => gruppi(ps, p => /^chiave mancante: /.test(p.msg) ? 'chiave mancante' : p.msg + '|' + amano.has(p.id + '|' + p.msg))
+      .map(([k, g]) => (k === 'chiave mancante' ? 'chiavi mancanti: ' + g.map(p => p.msg.slice(17)).join(', ') : g[0].msg) + (g.some(p => amano.has(p.id + '|' + p.msg)) ? ' ✋' : '')).join('; ');
+    return lista(etichetta, gruppi(problemi, p => p.id).map(([id, ps]) => h('li', null, SEGNO[ps[0].sev] + ' ' + nomeQ(id) + ': ' + unisci(ps))));
   };
   /** Avvisi: per tipo (il testo prima di «(» o «:»), dal più frequente, con le domande coinvolte. */
   const elencoAvvisi = (problemi: ProblemaQ[], etichetta: string) => lista(etichetta, gruppi(problemi, p => p.msg.split(/\s*[(:]/)[0].trim())
     .sort((a, b) => b[1].length - a[1].length).map(([tipo, ps]) => { const ids = [...new Set(ps.map(p => nomeQ(p.id)))];
-      return h('li', null, SEGNO[ps[0].sev] + ' ' + tipo + ' · ' + plur(ids.length, 'domanda', 'domande') + ': ' + ids.slice(0, 8).join(', ') + (ids.length > 8 ? '…' : '')); }));
+      const nd = nDomande(ps); return h('li', null, SEGNO[ps[0].sev] + ' ' + tipo + ' · ' + (nd.startsWith('0 ') ? '' : nd + ': ') + ids.slice(0, 8).join(', ') + (ids.length > 8 ? '…' : '')); }));
 
   function apri(testoCondiviso: string | null = null): void {
     const condiviso = testoCondiviso === null ? null : String(testoCondiviso);

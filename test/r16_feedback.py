@@ -134,7 +134,7 @@ with sync_playwright() as p:
     av = pg.get_by_label('Avvisi di qualità').locator('li').all_inner_texts()
     if av:
         n = [int(m.group(1)) for m in (re.search(r' · (\d+) domand', a) for a in av) if m]
-        ok(len(n) == len(av) and n == sorted(n, reverse=True), 'U-192: avvisi per tipo, dal più frequente (%s)' % n)
+        ok(len(n) >= len(av) - 1 and n == sorted(n, reverse=True) and not any('domanda: scheda' in a for a in av), 'U-192: avvisi per tipo, dal più frequente (%s)' % n)
 
     ok(not pagina_err, 'nessun errore di pagina (%s)' % pagina_err[:2])
     b.close()
