@@ -72,9 +72,13 @@ with sync_playwright() as p:
     pg.evaluate("Stato.elimina('pk-k17')")
     ok(not pg.evaluate("Studio.importa(%s, true)" % (PK % '2026-12-01')) and pg.evaluate("!Stato.prendi('pk-k17')"), 'K-17: eliminato → il caricamento automatico (anche più nuovo) non lo ricrea')
     ok(pg.evaluate("Studio.importa(%s, false, true)" % (PK % '2026-12-02')) and pg.evaluate("!!Stato.prendi('pk-k17')"), 'K-17: una scelta dell’utente lo ricrea')
-    pg.evaluate("Stato.salva({ id: 'pk-k17s', type: 'pacchetto', updatedAt: 0, daSito: true, contenuto: { formato: 'pacchetto-studio', id: 'k17s', tipo: 'corso', titolo: 'Sito' } }); Studio.togliSito(); 0")
-    ok(pg.evaluate("!Stato.prendi('pk-k17s')") and pg.evaluate("Studio.importa({ formato: 'pacchetto-studio', id: 'k17s', tipo: 'corso', titolo: 'Sito' }, true)"),
-       'K-17: tolto per cambio di account (non dall’utente) → il programma del sito torna al proprietario')
+    PKS = "{ formato: 'pacchetto-studio', id: 'k17s', tipo: 'corso', titolo: 'Sito', aggiornato: '2026-01-01', esami: [{ id: 'es-k17s', nome: 'Esame del sito', data: '2027-02-01' }, { id: 'es-k17u', nome: 'Esame tolto da me', data: '2027-02-02' }] }"
+    ok(pg.evaluate("Studio.importa(%s, true)" % PKS) and pg.evaluate("!!Stato.prendi('es-k17s') && !!Stato.prendi('es-k17u')"), 'K-17: programma del sito con 2 esami importato')
+    pg.evaluate("Stato.elimina('es-k17u'); Studio.togliSito(); 0")   # un esame eliminato dall'utente, poi cambio di account
+    ok(pg.evaluate("!Stato.prendi('pk-k17s') && !Stato.prendi('es-k17s')"), 'K-17: al cambio di account programma ed esami del sito spariscono')
+    ok(pg.evaluate("Studio.importa(%s, true)" % PKS) and pg.evaluate("!!Stato.prendi('pk-k17s')"), 'K-17: tolto per cambio di account (non dall’utente) → il programma del sito torna al proprietario')
+    ok(pg.evaluate("!!Stato.prendi('es-k17s')"), 'R1: anche l’esame del sito tolto al cambio di account torna al proprietario (prima restava eliminato)')
+    ok(pg.evaluate("!Stato.prendi('es-k17u')"), 'R1: l’esame eliminato dall’utente resta eliminato')
 
     # U-007: backup con immagini e importazione con scelta
     rif = pg.evaluate("Allegati.metti(%s)" % json.dumps(IMG))
