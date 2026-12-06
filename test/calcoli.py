@@ -29,8 +29,10 @@ with sync_playwright() as p:
     # menu a tendina
     pg.click('.appunto-barra .tendina-btn'); pg.wait_for_selector('.tendina-menu')
     ok(pg.locator('.tendina-menu button', has_text='Grassetto').count() == 1, 'menu a tendina della barra del testo')
-    pg.mouse.click(5, 1090); pg.wait_for_timeout(100)
-    ok(pg.locator('.tendina-menu').count() == 0, 'il menu si chiude toccando fuori')
+    pg.mouse.click(5, 1090)
+    try: pg.wait_for_function("() => !document.querySelector('.tendina-menu')", timeout=3000)   # prima 100 ms fissi: in CI non bastavano
+    except Exception: pass
+    ok(pg.locator('.tendina-menu').count() == 0, 'il menu si chiude toccando fuori (sotto il punto: %s)' % pg.evaluate("(() => { const e = document.elementFromPoint(5, 1090); return e ? e.tagName + '.' + e.className : '-'; })()"))
     # audio: Whisper e revisore simulati
     pg.evaluate('''() => { window._chiamate = []; window.fetch = async (u, o) => {
       if (String(u).includes('/audio/transcriptions')) { const m = o.body.get('model'); _chiamate.push(m);
