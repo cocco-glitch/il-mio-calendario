@@ -402,12 +402,14 @@ function mescolaU(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) {
 } return a; }
 function norm(s) { return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 
+const SCHEMA_DATI = 2;
 const DB = (() => {
     const NOME = 'il-mio-calendario';
     const CHIAVE_LS = 'imc-records';
     let idb = null;
     let modo = 'mem';
     let mem = {};
+    let riassorbiti = 0;
     function apriIdb() {
         return new Promise((ok, ko) => {
             const rq = indexedDB.open(NOME, 1);
@@ -417,20 +419,54 @@ const DB = (() => {
             rq.onblocked = () => ko(new Error('bloccato'));
         });
     }
+    const leggi = () => new Promise((ok, ko) => {
+        const rq = idb.transaction('records').objectStore('records').getAll();
+        rq.onsuccess = () => ok(rq.result);
+        rq.onerror = () => ko(rq.error);
+    });
     function scriviLs() {
         localStorage.setItem(CHIAVE_LS, JSON.stringify(Object.values(mem)));
     }
     return {
         get modo() { return modo; },
+        get riassorbiti() { return riassorbiti; },
         async apri() {
+            if (idb && modo === 'idb')
+                return leggi();
             try {
-                idb = await apriIdb();
+                for (let i = 0;; i++) {
+                    try {
+                        idb = await apriIdb();
+                        break;
+                    }
+                    catch (e) {
+                        if (i >= 2)
+                            throw e;
+                        await new Promise(r => setTimeout(r, i ? 600 : 150));
+                    }
+                }
                 modo = 'idb';
-                return await new Promise((ok, ko) => {
-                    const rq = idb.transaction('records').objectStore('records').getAll();
-                    rq.onsuccess = () => ok(rq.result);
-                    rq.onerror = () => ko(rq.error);
-                });
+                if (typeof document !== 'undefined')
+                    document.querySelectorAll('#avvisi .avviso.fisso[data-testo^="⚠ Archivio ridotto"]').forEach(x => x.remove());
+                const tutti = await leggi();
+                try {
+                    const txt = localStorage.getItem(CHIAVE_LS), letto = txt ? JSON.parse(txt) : [], ls = Array.isArray(letto) ? letto.concat(Object.values(mem)) : [];
+                    if (ls.length) {
+                        const per = new Map(tutti.map(r => [r.id, r]));
+                        const nuovi = ls.filter(r => r && typeof r.id === 'string' && (!per.has(r.id) || (r.updatedAt || 0) > (per.get(r.id).updatedAt || 0)));
+                        if (nuovi.length)
+                            await this.salva(nuovi);
+                        for (const r of nuovi)
+                            per.set(r.id, r);
+                        localStorage.removeItem(CHIAVE_LS);
+                        riassorbiti = nuovi.length;
+                        return Array.from(per.values());
+                    }
+                }
+                catch (e) {
+                    Registro.errore('archivio', e, 'avviso', ['dati del ripiego in localStorage non riassorbiti: restano lì']);
+                }
+                return tutti;
             }
             catch (e) {
                 Registro.errore('archivio', e, 'avviso', ['IndexedDB non disponibile: ripiego su localStorage']);
@@ -572,7 +608,73 @@ const Stato = (() => {
     const TIPI_SERVIZIO = new Set(['notifica']);
     const lapideScaduta = (r) => TIPI_SERVIZIO.has(r.type) && (r.updatedAt || 0) < Date.now() - 7 * 86400000;
     const inCorso = new Set();
-    const traccia = (p) => { const q = p.catch(e => { console.warn('DB.salva', e); }); inCorso.add(q); q.then(() => inCorso.delete(q)); return q; };
+    const K_EMERG = 'imc-non-salvati';
+    let ritardo = 0, timerRitenta = 0;
+    const ferma = () => { if (typeof clearTimeout === 'function')
+        clearTimeout(timerRitenta); };
+    const copiaEmergenza = () => { try {
+        if (daRitentare.size)
+            localStorage.setItem(K_EMERG, JSON.stringify(Array.from(daRitentare.values())));
+        else
+            localStorage.removeItem(K_EMERG);
+    }
+    catch (_) { } };
+    const togliAvviso = () => { if (typeof document !== 'undefined')
+        document.querySelectorAll('#avvisi .avviso[data-testo^="⚠ "]').forEach(x => { if (/non salvat/.test(x.textContent || ''))
+            x.remove(); }); };
+    function segnalaNonSalvati() {
+        togliAvviso();
+        const n = daRitentare.size;
+        if (!n)
+            return;
+        if (typeof avviso === 'function')
+            avviso('⚠ ' + n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo dispositivo · tocca per riprovare', 0, () => void ritenta());
+    }
+    function programmaRitenta() {
+        ferma();
+        if (typeof setTimeout !== 'function')
+            return;
+        ritardo = Math.min(60000, ritardo ? ritardo * (ritardo < 10000 ? 5 : 2) : 2000);
+        timerRitenta = setTimeout(() => void ritenta(), ritardo);
+    }
+    async function ritenta() {
+        ferma();
+        const lista = Array.from(daRitentare.values());
+        if (!lista.length) {
+            ritardo = 0;
+            segnalaNonSalvati();
+            return true;
+        }
+        try {
+            await DB.salva(lista);
+        }
+        catch (_) {
+            segnalaNonSalvati();
+            programmaRitenta();
+            return false;
+        }
+        for (const r of lista)
+            if (daRitentare.get(r.id) === r)
+                daRitentare.delete(r.id);
+        ritardo = 0;
+        copiaEmergenza();
+        segnalaNonSalvati();
+        if (!daRitentare.size && typeof avviso === 'function')
+            avviso('Modifiche salvate.');
+        return !daRitentare.size;
+    }
+    const traccia = (p, recs = []) => {
+        const q = p.catch(() => {
+            for (const r of recs)
+                daRitentare.set(r.id, JSON.parse(JSON.stringify(rec.get(r.id) || r)));
+            copiaEmergenza();
+            segnalaNonSalvati();
+            programmaRitenta();
+        });
+        inCorso.add(q);
+        q.then(() => inCorso.delete(q));
+        return q;
+    };
     let ver = 0, cacheVer = -1;
     const perTipo = new Map();
     const ascoltatori = [];
@@ -638,6 +740,21 @@ const Stato = (() => {
                     riparati++;
             }
             ver++;
+            try {
+                const em = JSON.parse(localStorage.getItem(K_EMERG) || '[]');
+                const nuove = (Array.isArray(em) ? em : []).map(x => riparaRec(x)).filter((r) => !!r && (!rec.has(r.id) || (r.updatedAt || 0) > (rec.get(r.id).updatedAt || 0)));
+                for (const r of nuove) {
+                    rec.set(r.id, r);
+                    daRitentare.set(r.id, r);
+                }
+                if (nuove.length) {
+                    ver++;
+                    void ritenta();
+                }
+                else
+                    localStorage.removeItem(K_EMERG);
+            }
+            catch (_) { }
             if (!rec.has('impostazioni')) {
                 const nuovi = predefiniti();
                 for (const r of nuovi)
@@ -698,7 +815,7 @@ const Stato = (() => {
                 gruppo.set(r.id, JSON.parse(JSON.stringify(r)));
                 return Promise.resolve();
             }
-            const p = traccia(scrivi([r]));
+            const p = traccia(scrivi([r]), [r]);
             if (!silenzioso)
                 notifica();
             if (typeof Drive !== 'undefined')
@@ -707,6 +824,8 @@ const Stato = (() => {
                 GCal.programma();
             return p;
         },
+        get nonSalvati() { return daRitentare.size; },
+        ritenta,
         scritto() { return Promise.all(Array.from(inCorso)).then(() => undefined); },
         elimina(id) {
             const r = rec.get(id);
@@ -715,9 +834,10 @@ const Stato = (() => {
             r.deleted = true;
             this.salva(r);
         },
-        unisci(esterni) {
+        unisci(esterni, modo = 'unisci') {
             const cambiati = [];
-            const limite = Date.now() + 86400000;
+            const ora = Date.now(), limite = ora + 86400000;
+            const senzaData = (r) => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
             for (const x of esterni) {
                 const e = riparaRec(x, limite);
                 if (!e)
@@ -734,14 +854,17 @@ const Stato = (() => {
                     }
                     continue;
                 }
-                if (!mio || (e.updatedAt || 0) > (mio.updatedAt || 0)) {
+                const forza = modo === 'ripristina' ? !mio || senzaData(mio) !== senzaData(e) : modo === 'mancanti' ? (!mio || !!mio.deleted) && !e.deleted : false;
+                if (forza)
+                    e.updatedAt = ora;
+                if (modo === 'unisci' ? !mio || (e.updatedAt || 0) > (mio.updatedAt || 0) : forza) {
                     rec.set(e.id, e);
                     cambiati.push(e);
                     ver++;
                 }
             }
             if (cambiati.length) {
-                traccia(scrivi(cambiati));
+                traccia(scrivi(cambiati), cambiati);
                 notifica();
             }
             return cambiati.length;
@@ -749,6 +872,8 @@ const Stato = (() => {
         esporta() { return Array.from(rec.values()); },
         async svuotaLocale() {
             daRitentare.clear();
+            copiaEmergenza();
+            segnalaNonSalvati();
             const ids = Array.from(rec.keys());
             rec.clear();
             const p = predefiniti();
@@ -762,7 +887,7 @@ const Stato = (() => {
         async togliLocale(ids) { for (const id of ids) {
             rec.delete(id);
             daRitentare.delete(id);
-        } ver++; await DB.rimuovi(ids); notifica(); },
+        } copiaEmergenza(); ver++; await DB.rimuovi(ids); notifica(); },
     };
 })();
 const StatQC = {
@@ -2021,7 +2146,7 @@ const Drive = (() => {
         for (const f of tutti.slice(30))
             await cestinaApp(f.id, dir);
     }
-    const SCHEMA = 2;
+    const SCHEMA = SCHEMA_DATI;
     let avvisatoVersione = false;
     async function firmaDati(id) {
         const m = await api('files/' + id, { query: { fields: 'version,modifiedTime' } });
@@ -7818,7 +7943,7 @@ const Generatore = (() => {
             giorni: lista, generato: o, capienza: cap };
         return { piano, fuori, avvisi };
     }
-    function salva(p) { Studio.importa(p); }
+    function salva(p) { Studio.importa(p, false, true); }
     function elimina(id) { Stato.elimina('pk-' + id); }
     return { debolezza, catalogo, capienza, ordina, genera, salva, elimina };
 })();
@@ -10071,6 +10196,8 @@ const ImportaDrive = (() => {
         Stato.notifica();
     }
     function migraVecchi() {
+        if (!migrazioniPronte())
+            return 0;
         let n = 0;
         for (const r of Stato.tutti('pacchetto')) {
             const c = r.contenuto, m = /^pk-drv-([a-z]+)-(\d+(?:\.\d+)*)$/.exec(r.id);
@@ -13041,7 +13168,7 @@ const PianiAI = (() => {
             ritenzione: min => Ripassi.ritenzione(ymd(new Date()), min), intervallo: Ripassi.intervallo,
         };
     }
-    function salvaPiano(p) { p.aggiornato = new Date().toISOString(); return Studio.importa(p); }
+    function salvaPiano(p) { p.aggiornato = new Date().toISOString(); return Studio.importa(p, false, true); }
     const CHIAVE_PROFILO = 'imc-profilo-bio';
     function profiloSalvato() {
         try {
@@ -16674,17 +16801,19 @@ const Studio = (() => {
     function nascondiPiano(id, si) { const i = imp(), l = (i.pianiNascosti || []).filter((x) => x !== id); if (si)
         l.push(id); i.pianiNascosti = l; Stato.salva(i, true); }
     function pkPiano() { return pkPiani().find(p => p.id === 'piano') || pkPiani()[0] || null; }
-    function importa(c, daSito = false) {
+    function importa(c, daSito = false, scelto = false) {
         if (!c || c.formato !== 'pacchetto-studio' || !c.id || !c.tipo)
             return false;
         const id = 'pk-' + c.id, mio = Stato.rec.get(id);
+        if (mio && mio.deleted && !scelto && !(daSito && mio.tolto === 'account'))
+            return false;
         if (mio && !mio.deleted && JSON.stringify(mio.contenuto) === JSON.stringify(c))
             return false;
         if (mio && !mio.deleted && mio.contenuto && String(mio.contenuto.aggiornato || '') > String(c.aggiornato || ''))
             return false;
         Stato.salva({ id, type: 'pacchetto', updatedAt: 0, contenuto: c, daSito: daSito || undefined });
         for (const e of c.esami || [])
-            if (e && e.id && !Stato.rec.has(e.id))
+            if (e && e.id && (!Stato.rec.has(e.id) || (daSito && Stato.rec.get(e.id).deleted && Stato.rec.get(e.id).tolto === 'account')))
                 Stato.salva({ id: e.id, type: 'esame', updatedAt: 0, nome: e.nome, data: e.data, ora: e.ora, daSito: daSito || undefined });
         return true;
     }
@@ -16707,6 +16836,7 @@ const Studio = (() => {
         let n = 0;
         for (const r of Stato.rec.values())
             if (r.daSito && !r.deleted) {
+                r.tolto = 'account';
                 Stato.elimina(r.id);
                 n++;
             }
@@ -18315,27 +18445,12 @@ function vistaAltro() {
                 Stato.salva({ id: uid(), type: 'categoria', updatedAt: 0, nome: nuovaCat.value.trim(), colore: colori[categorie().length % colori.length], visibile: true, ordine: categorie().length });
             }
         } });
+    const conBackup = (f) => caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(f, () => avviso('Backup non disponibile: serve la connessione la prima volta.'));
     const fileImport = h('input', { type: 'file', multiple: true, accept: '.json,application/json', style: { display: 'none' }, onchange: () => {
             const fs = Array.from(fileImport.files || []);
-            if (!fs.length)
-                return;
-            Promise.all(fs.map(f => f.text())).then(tt => {
-                let n = 0, rotti = 0;
-                for (const txt of tt)
-                    try {
-                        const dati = JSON.parse(txt);
-                        n += Stato.unisci(Array.isArray(dati) ? dati : dati.records || []);
-                    }
-                    catch (e) {
-                        rotti++;
-                        Registro.errore('import', e, 'avviso', ['backup non leggibile']);
-                    }
-                applicaTema();
-                if (rotti === tt.length)
-                    avviso('File non valido.');
-                else
-                    avviso('Importazione completata: ' + n + ' elementi aggiornati' + (rotti ? ' (' + rotti + ' file non validi)' : '') + '.');
-            });
+            fileImport.value = '';
+            if (fs.length)
+                void conBackup(() => Backup.importa(fs));
         } });
     const anteprima = !document.querySelector('link[rel="manifest"]');
     const esporta = () => {
@@ -18343,11 +18458,7 @@ function vistaAltro() {
             avviso("Nell'anteprima l'esportazione non è disponibile: funziona nell'app installata.");
             return;
         }
-        const blob = new Blob([JSON.stringify({ formato: 'il-mio-calendario', versione: 1, schemaVersion: 2, esportatoIl: new Date().toISOString(), records: Stato.esporta() })], { type: 'application/json' });
-        const a = h('a', { href: URL.createObjectURL(blob), download: 'calendario-backup-' + ymd(new Date()) + '.json' });
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        void conBackup(() => Backup.esporta());
     };
     const memoria = { idb: 'sul dispositivo (IndexedDB)', ls: 'sul dispositivo (ridotto)', mem: 'solo temporaneo: questa finestra non permette il salvataggio' }[DB.modo];
     const ds = descrSync();
@@ -18358,7 +18469,7 @@ function vistaAltro() {
             Privacy.sezione()]
         : [h('div.tenue.piccolo', null, 'Collega il tuo Google Drive: i dati si salvano in una cartella "Calendario personale" e compaiono identici su iPhone e PC. Solo il tuo account potrà vederli.'),
             h('div.bottoni', null, h('button.btn', { onclick: () => Drive.login() }, 'Accedi con Google'))]);
-    const sezDati = scheda('I miei dati', h('div.tenue.piccolo', null, 'Salvataggio: ' + memoria + '.'), anteprima ? h('div.tenue.piccolo', null, 'Questa è l\'anteprima di prova: i dati restano solo in questo browser e possono andare persi.') : null, h('div.bottoni', null, h('button.btn', { onclick: esporta }, 'Esporta backup'), h('button.btn.neutro', { onclick: () => fileImport.click() }, 'Importa backup'), fileImport));
+    const sezDati = scheda('I miei dati', h('div.tenue.piccolo', null, 'Salvataggio: ' + memoria + '.'), anteprima ? h('div.tenue.piccolo', null, 'Questa è l\'anteprima di prova: i dati restano solo in questo browser e possono andare persi.') : null, h('div.tenue.piccolo', null, 'Il backup contiene eventi, promemoria, appunti, flashcard, quiz, piani, impostazioni e immagini dei fogli a mano. Non contiene le chiavi AI né i PDF della Biblioteca.'), h('div.bottoni', null, h('button.btn', { onclick: esporta }, 'Esporta backup'), h('button.btn.neutro', { onclick: () => fileImport.click() }, 'Importa backup'), fileImport));
     const versione = h('div.tenue.piccolo.centro', null, 'Il mio calendario · v' + VERSIONE, ' · ', h('button.btn-testo', { type: 'button', onclick: () => conAiuti(() => Aiuti.problemi()) }, 'Problemi tecnici (' + Registro.errori().length + ')'));
     switch (UI.altroSez) {
         case 'aspetto': return h('div.pagina.sotto', null, sezionePreset(salvaImp), sezioneSuoni(salvaImp), h('details.personalizza', null, h('summary', null, 'Personalizza'), sezioneAspetto(salvaImp), sezioneLayout(salvaImp), sezionePresetMiei(salvaImp)));
@@ -18634,7 +18745,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.76.1';
+const VERSIONE = '0.77.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
@@ -18735,13 +18846,26 @@ document.addEventListener('pointerdown', e => {
     void r.offsetWidth;
     r.classList.add('tocco');
 }, { passive: true });
-function scaricaDatiEmergenza() {
-    const recs = typeof Stato !== 'undefined' ? Stato.esporta() : [];
-    const blob = new Blob([JSON.stringify({ formato: 'il-mio-calendario', versione: 1, schemaVersion: 2, esportatoIl: new Date().toISOString(), records: recs })], { type: 'application/json' });
-    const a = h('a', { href: URL.createObjectURL(blob), download: 'calendario-emergenza-' + ymd(new Date()) + '.json' });
+async function scaricaDati(nome, ms) {
+    const recs = typeof Stato !== 'undefined' ? Stato.esporta() : [], allegati = {}, tempo = new Promise(ok => ms && setTimeout(ok, ms, ''));
+    let mancanti = 0, scaduto = false;
+    tempo.then(() => { scaduto = true; });
+    for (const r of new Set(JSON.stringify(recs).match(/imc-img:\w+/g))) {
+        const d = scaduto ? Allegati.subito(r) : await Promise.race([Allegati.risolvi(r), tempo]);
+        if (d)
+            allegati[r] = d;
+        else
+            mancanti++;
+    }
+    const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ formato: 'il-mio-calendario', versione: 2, schemaVersion: SCHEMA_DATI, esportatoIl: new Date().toISOString(), records: recs, allegati })], { type: 'application/json' })), download: 'calendario-' + nome + '-' + ymd(new Date()) + '.json' });
     document.body.appendChild(a);
     a.click();
     a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return { recs, allegati, mancanti };
+}
+function scaricaDatiEmergenza() {
+    scaricaDati('emergenza', 3000).then(x => x.mancanti && avviso('Immagini non incluse nella copia: ' + x.mancanti + ' (non raggiungibili).', 8000));
 }
 function vistaGuasta(e) {
     return h('div.pagina', null, h('div.card.vista-guasta', { role: 'alert' }, h('h2', null, 'Questa schermata non si apre'), h('p', null, 'Un dato salvato sembra danneggiato. Gli altri dati sono al sicuro e le altre sezioni funzionano.'), h('p.tenue.piccolo', null, 'Dettaglio: ' + String(e && e.message || e).slice(0, 160)), h('div.bottoni', null, UI.scheda === 'altro' ? null : h('button.btn', { onclick: () => { UI.altroSez = 'dati'; vai('altro'); } }, 'Apri Dati e backup'), h('button.btn.neutro', { onclick: scaricaDatiEmergenza }, 'Scarica una copia dei dati'), h('button.btn.neutro', { onclick: () => conAiuti(() => Aiuti.problemi()) }, 'Segnala il problema'))));
@@ -19021,8 +19145,31 @@ function scorciatoiaAvvio() {
     else if (az === 'ripassa')
         avviaCarte(undefined, 'Flashcard');
 }
+const MIGRAZIONI = [
+    ['note del giorno → appunti (v0.60)', () => Appunti.migraNoteGiorno()],
+    ['materie di base (v0.64.1)', () => Studio.migraMaterieBase()],
+    ['pacchetti da Drive → innesti (v0.58.2)', () => ImportaDrive.migraVecchi()],
+];
+let syncRiuscito = false;
+const migrazioniPronte = () => syncRiuscito || !Drive.stato.email && !Stato.esporta().some(r => r.acc);
+function eseguiMigrazioni() {
+    if (migrazioniPronte())
+        for (const [nome, f] of MIGRAZIONI)
+            try {
+                f();
+            }
+            catch (e) {
+                Registro.errore('avvio', e, 'avviso', ['migrazione «' + nome + '» rimandata']);
+            }
+}
 async function avvia() {
     await Stato.carica();
+    eseguiMigrazioni();
+    if (DB.modo !== 'idb')
+        setTimeout(() => DB.modo !== 'idb' && avviso(DB.modo === 'ls' ? '⚠ Archivio ridotto: questo browser non apre l’archivio completo. I dati restano qui, ma lo spazio è poco: esporta un backup.'
+            : '⚠ Questa finestra non permette di salvare: le modifiche si perdono alla chiusura. Esporta un backup prima di uscire.', 0, () => { UI.altroSez = 'dati'; vai('altro'); }), 800);
+    if (DB.riassorbiti)
+        setTimeout(() => avviso('Ho recuperato ' + DB.riassorbiti + (DB.riassorbiti === 1 ? ' dato salvato' : ' dati salvati') + ' nell’archivio ridotto.'), 1000);
     if (Stato.riparati)
         setTimeout(() => avviso('Ho messo da parte ' + Stato.riparati + (Stato.riparati === 1 ? ' dato illeggibile' : ' dati illeggibili') + ': il resto funziona.'), 1200);
     applicaTema();
@@ -19036,9 +19183,11 @@ async function avvia() {
     Stato.pulisci();
     Stato.ascolta(() => { Ripassi.inizializza(); });
     Stato.ascolta(Notifiche.programma);
-    Drive.ascolta(() => { if (Drive.stato.sync === 'ok')
-        Studio.migraMaterieBase(); if (!document.querySelector('.foglio-sfondo'))
-        disegna(); if (Drive.stato.sync === 'ok' && !Spiega.attiva)
+    Drive.ascolta(() => { const ok = Drive.stato.sync === 'ok'; if (ok) {
+        syncRiuscito = true;
+        eseguiMigrazioni();
+    } if (!document.querySelector('.foglio-sfondo'))
+        disegna(); if (ok && !Spiega.attiva)
         Spiega.recuperaDaDrive(); });
     attivaSimboli();
     Tocco.attiva();
@@ -19046,19 +19195,12 @@ async function avvia() {
     scorciatoiaAvvio();
     setTimeout(() => { if (!document.querySelector('.foglio-sfondo'))
         Dominio.benvenuto(); }, 700);
-    setTimeout(() => { try {
-        Appunti.migraNoteGiorno();
-    }
-    catch (e) {
-        console.warn('Appunti: migrazione note del giorno rimandata', e);
-    } }, 1200);
     setTimeout(() => { Allegati.migra().catch(e => console.warn('Allegati: migrazione rimandata', e)); }, 1500);
     avvisoNovita();
     setTimeout(() => { CreaQuiz.riprendiInterrotte().catch(e => console.warn('Quiz: ripresa rimandata', e)); void CreaQuiz.proseguiPiani(); }, 2500);
     Drive.precarica();
     Timer.parti();
     Studio.caricaDalSito().then(() => Cattura.riprendiConsolidamenti()).catch(e => console.warn('Recupero quiz rimandato', e));
-    Studio.migraMaterieBase();
     if (Drive.collegato && navigator.onLine)
         Drive.sincronizza(false);
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applicaTema);
