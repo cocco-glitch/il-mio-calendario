@@ -158,3 +158,4 @@ r2_modali 45 s
 a11y 60 s
 appunto_ricarica 20 s
 agenda_elimina 15 s
+scorrimento_ridisegno 8 s
