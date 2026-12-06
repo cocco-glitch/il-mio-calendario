@@ -1,0 +1,91 @@
+"""v0.80.2 · Segnalazioni dall'iPad (06/12/2026):
+1. l'agenda mostrava una finestra fissa di 60 giorni: scorrendo non arrivava altro;
+2. «Elimina» del foglio evento stava in fondo al corpo, fuori schermo su telefono e iPad orizzontale;
+3. (rosso WebKit in CI) dopo Elimina › Solo questo evento, toccare un'altra voce dell'agenda deve riaprire il foglio.
+Uso: PYTHONPATH=test python3 test/agenda_elimina.py   (stampa «TUTTO OK» se verde)"""
+import sys
+from playwright.sync_api import sync_playwright
+from comune import servi, chiudi_rete
+
+srv, BASE = servi()
+FAIL = []
+def ok(cond, msg):
+    print(('ok   ' if cond else 'FAIL ') + msg)
+    if not cond: FAIL.append(msg)
+
+SEME = """() => { const d = new Date();
+  Stato.salva({ id: 'ev-palestra', type: 'evento', updatedAt: 0, titolo: 'Palestra', inizio: ymd(d) + 'T18:00', fine: ymd(d) + 'T19:00', rrule: { freq: 'W', interval: 1 } });
+  for (const n of [10, 100, 200, 400]) { const g = piuGiorni(d, n); Stato.salva({ id: 'ev-l' + n, type: 'evento', updatedAt: 0, titolo: 'Lontano ' + n + ' giorni', inizio: ymd(g) + 'T09:00', fine: ymd(g) + 'T10:00' }); } }"""
+
+def presente(pg, t): return pg.locator('.agenda .voce-lista', has_text=t).count() > 0
+
+def avanti(pg):
+    """Porta in vista il fondo dell'agenda e aspetta che arrivi il blocco dopo (o il messaggio di fine)."""
+    g0 = pg.evaluate("() => { document.querySelector('.agenda').lastElementChild.scrollIntoView({ block: 'end' }); return agendaCaricata.giorni; }")
+    pg.wait_for_function("g0 => agendaCaricata.giorni > g0 || !!document.querySelector('.agenda-fine')", arg=g0, timeout=5000)
+
+def scorri_fino(pg, testo, giri=20):
+    """Scorre in fondo all'agenda come farebbe il dito, finché compare `testo` (o finiscono i giri)."""
+    for _ in range(giri):
+        if presente(pg, testo): return True
+        avanti(pg)
+    return presente(pg, testo)
+
+def elimina_visibile(pg):
+    return pg.evaluate("""() => { const b = Array.from(document.querySelectorAll('.foglio button')).find(x => x.textContent.trim() === 'Elimina');
+      if (!b) return 'nessun pulsante Elimina'; const r = b.getBoundingClientRect();
+      if (!(r.top >= 0 && r.bottom <= innerHeight && r.width > 0)) return 'fuori schermo: top ' + Math.round(r.top) + ' su ' + innerHeight;
+      const sotto = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return sotto && b.contains(sotto) ? 'ok' : 'coperto da ' + (sotto ? sotto.className || sotto.tagName : 'nulla'); }""")
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for nome, vp in (('telefono 390x844', {'width': 390, 'height': 844}), ('iPad orizzontale 1180x820', {'width': 1180, 'height': 820}), ('iPad 820x1180', {'width': 820, 'height': 1180})):
+        ctx = b.new_context(viewport=vp, has_touch=True, is_mobile=True, locale='it-IT'); chiudi_rete(ctx)
+        pg = ctx.new_page(); errori = []
+        pg.on('pageerror', lambda e: errori.append(str(e)))
+        pg.goto(BASE + 'index.html'); pg.wait_for_selector('.tabbar')
+        pg.evaluate(SEME)
+        pg.evaluate("() => { UI.vista = 'agenda'; vai('cal'); }"); pg.wait_for_selector('.agenda .voce-lista')
+        print('—', nome)
+
+        if nome.startswith('telefono'):
+            ok(presente(pg, 'Lontano 10 giorni'), 'agenda: il primo blocco mostra l\'evento a +10 giorni')
+            for n in (100, 200, 400):
+                ok(scorri_fino(pg, 'Lontano %d giorni' % n), 'agenda: scorrendo arriva l\'evento a +%d giorni' % n)
+            fine = pg.locator('.agenda-fine')
+            for _ in range(20):
+                if fine.count(): break
+                avanti(pg)
+            ok(fine.count() == 1, 'agenda: in fondo un messaggio dice fin dove arriva (.agenda-fine)')
+            ok(pg.locator('.agenda-altro').count() == 0, 'agenda: al tetto la sentinella sparisce')
+            # un salvataggio ridisegna: i giorni già caricati restano
+            pg.evaluate("() => { const e = Stato.prendi('ev-l10'); e.titolo = 'Lontano 10 giorni bis'; Stato.salva(e); }")
+            pg.wait_for_function("() => Array.from(document.querySelectorAll('.agenda .voce-lista')).some(v => v.textContent.includes('Lontano 10 giorni bis'))")
+            ok(presente(pg, 'Lontano 400 giorni'), 'agenda: dopo un ridisegno i giorni caricati restano (+400 ancora lì)')
+            # cambiando giorno di partenza si riparte da un blocco
+            pg.evaluate("() => { UI.data = piuGiorni(oggi(), 1); disegna(); }"); pg.wait_for_selector('.agenda')
+            ok(not presente(pg, 'Lontano 400 giorni'), 'agenda: cambiando data di partenza si riparte dal primo blocco')
+            pg.evaluate("() => { UI.data = oggi(); disegna(); }"); pg.wait_for_selector('.agenda')
+            pg.evaluate("() => (document.querySelector('main') || document.scrollingElement).scrollTo(0, 0)")
+
+        pg.locator('.agenda .voce-lista', has_text='Palestra').first.tap(); pg.wait_for_selector('dialog.foglio-sfondo[open] .foglio')
+        pg.wait_for_function("() => document.querySelector('.foglio').getAnimations().every(a => a.playState === 'finished')")
+        ok(elimina_visibile(pg) == 'ok', 'foglio evento: «Elimina» visibile senza scorrere (%s)' % elimina_visibile(pg))
+
+        n_prima = pg.locator('.agenda .voce-lista', has_text='Palestra').count()
+        pg.locator('.foglio button', has_text='Elimina').tap()
+        pg.get_by_role('button', name='Solo questo evento').tap()
+        pg.wait_for_function("() => !document.querySelector('dialog[open]')")
+        pg.wait_for_function("n => document.querySelectorAll('.agenda .voce-lista').length && Array.from(document.querySelectorAll('.agenda .voce-lista')).filter(v => v.textContent.includes('Palestra')).length === n - 1", arg=n_prima)
+        ok(len(pg.evaluate("() => Stato.prendi('ev-palestra').exdate || []")) == 1, 'Solo questo evento: una sola eccezione nella serie')
+        pg.locator('.agenda .voce-lista', has_text='Palestra').first.tap()
+        try: pg.wait_for_selector('dialog.foglio-sfondo[open] .foglio', timeout=3000); aperto = True
+        except Exception: aperto = False
+        ok(aperto, 'dopo «Solo questo evento» un\'altra voce dell\'agenda riapre il foglio')
+        ok(not errori, 'nessun errore JS (%s)' % '; '.join(errori)[:200])
+        ctx.close()
+    b.close()
+srv.shutdown()
+if FAIL: print('\n%d FALLITI' % len(FAIL)); sys.exit(1)
+print('\nTUTTO OK')

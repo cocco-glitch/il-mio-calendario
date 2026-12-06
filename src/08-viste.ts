@@ -365,20 +365,52 @@ function vistaGriglia(nGiorni: number): HTMLElement {
   return h('div.griglia' + (nGiorni === 1 ? '.uno' : ''), null, testa, fascia, h('div.gr-scroll', null, corpo));
 }
 
+/** v0.80.2: l'agenda si allunga scorrendo, a blocchi di 60 giorni fino a 2 anni (prima: finestra fissa di 60 giorni).
+ *  Quanti giorni sono caricati resta in memoria finché non cambia il giorno di partenza: un salvataggio ridisegna senza accorciarla. */
+const AGENDA_BLOCCO = 60, AGENDA_TETTO = 730;
+let agendaCaricata = { da: '', giorni: AGENDA_BLOCCO };
 function vistaAgenda(): HTMLElement {
-  const da = UI.data, a = piuGiorni(da, 60);
-  const mappa = perGiorno(da, a);
+  const da = UI.data, chiave = ymd(da);
+  if (agendaCaricata.da !== chiave) agendaCaricata = { da: chiave, giorni: AGENDA_BLOCCO };
   const lista = h('div.agenda');
-  for (let i = 0; i < 60; i++) {
-    const g = piuGiorni(da, i);
-    const occ = mappa.get(ymd(g)) || [], tasks = taskDelGiorno(g), st = Studio.vociDelGiorno(g);
-    if (!occ.length && !tasks.length && !st.length) continue;
-    lista.appendChild(h('div.agenda-giorno' + (stessoGiorno(g, oggi()) ? '.oggi' : ''), null,
-      h('button.agenda-data', { onclick: () => vai('cal', 'giorno', g) },
-        h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, fmt(g, { weekday: 'short' }) + ' · ' + fmt(g, { month: 'short' }))),
-      h('div.agenda-voci', null, st.map(rigaStudio), occ.map(o => rigaOcc(o, g)), tasks.map(rigaTask))));
+  const blocco = (dal: number, al: number) => {
+    const mappa = perGiorno(piuGiorni(da, dal), piuGiorni(da, al)), giorni: HTMLElement[] = [];
+    for (let i = dal; i < al; i++) {
+      const g = piuGiorni(da, i);
+      const occ = mappa.get(ymd(g)) || [], tasks = taskDelGiorno(g), st = Studio.vociDelGiorno(g);
+      if (!occ.length && !tasks.length && !st.length) continue;
+      giorni.push(h('div.agenda-giorno' + (stessoGiorno(g, oggi()) ? '.oggi' : ''), null,
+        h('button.agenda-data', { onclick: () => vai('cal', 'giorno', g) },
+          h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, fmt(g, { weekday: 'short' }) + ' · ' + fmt(g, { month: 'short' }))),
+        h('div.agenda-voci', null, st.map(rigaStudio), occ.map(o => rigaOcc(o, g)), tasks.map(rigaTask))));
+    }
+    return giorni;
+  };
+  aggiungi(lista, blocco(0, agendaCaricata.giorni));
+  const fine = () => {
+    const ultimo = fmt(piuGiorni(da, AGENDA_TETTO - 1), { day: 'numeric', month: 'long', year: 'numeric' });
+    lista.appendChild(lista.querySelector('.agenda-giorno')
+      ? h('p.agenda-fine', null, 'L\'agenda arriva al ' + ultimo + '. Per andare oltre usa › in alto o il Mese.')
+      : h('div.agenda-fine', null, vuoto('Niente in programma nei prossimi 2 anni.')));
+  };
+  if (agendaCaricata.giorni >= AGENDA_TETTO) { fine(); return lista; }
+  // sentinella: la carica l'IntersectionObserver quando si avvicina allo schermo; il pulsante serve a tastiera e lettori di schermo
+  const altro = h('button.btn-testo', { type: 'button', onclick: () => carica() }, 'Mostra i giorni successivi');
+  const sentinella = h('div.agenda-altro', null, altro);
+  lista.appendChild(sentinella);
+  const io = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver(v => { if (!sentinella.isConnected) { io!.disconnect(); return; } if (v.some(x => x.isIntersecting)) carica(); }, { rootMargin: '0px 0px 600px 0px' })
+    : null;
+  function carica(): void {
+    if (!sentinella.isConnected) return;
+    const dal = agendaCaricata.giorni, al = Math.min(AGENDA_TETTO, dal + AGENDA_BLOCCO);
+    agendaCaricata.giorni = al;
+    for (const g of blocco(dal, al)) lista.insertBefore(g, sentinella);
+    if (al >= AGENDA_TETTO) { if (io) io.disconnect(); sentinella.remove(); fine(); return; }
+    // ancora in vista (blocco vuoto o corto): osservare di nuovo fa ripartire il controllo
+    if (io) { io.unobserve(sentinella); io.observe(sentinella); }
   }
-  if (!lista.firstChild) lista.appendChild(vuoto('Niente in programma nei prossimi 60 giorni.'));
+  if (io) io.observe(sentinella);
   return lista;
 }
 

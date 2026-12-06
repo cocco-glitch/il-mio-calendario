@@ -359,3 +359,9 @@ Chiavi Gemini nuove «AQ.» accettate (Bearer → x-goog-api-key → ?key=). I m
   - `tutti.sh` ha `DETTAGLI=n` (ultime righe dei test rossi nel log): gli artefatti con le schermate non si scaricano dalla sessione cloud (host bloccato).
 - 2026-12-06 · **Merge su main non fatto**: la CI su Chromium non è ancora tutta verde (`calcoli`) e su WebKit resta un comportamento non spiegato in un flusso del calendario.
 
+
+## v0.80.2 — agenda che si allunga scorrendo, «Elimina» sempre in vista (06/12, segnalazione dall'iPad)
+- 2026-12-06 · **Agenda a blocchi**: prima mostrava una finestra fissa di 60 giorni (scorrendo non arrivava altro). Ora una sentinella con `IntersectionObserver` (600 px d'anticipo) aggiunge blocchi da 60 giorni fino a **2 anni** (730), poi un messaggio dice fin dove arriva e rimanda a › o al Mese. Il pulsante «Mostra i giorni successivi» nella sentinella serve a tastiera e lettori di schermo. I giorni caricati restano in memoria finché non cambia il giorno di partenza: un salvataggio ridisegna senza accorciare l'agenda né perdere lo scorrimento. Tetto scelto perché le ricorrenze senza fine non hanno un «ultimo evento» da cui fermarsi.
+- 2026-12-06 · **«Elimina» nel piede fisso del foglio** (`.foglio-piede`), non più in fondo al corpo: misurato prima a y=1063–1220 su schermi alti 820–1180 px (fuori schermo su telefono 390×844, iPad orizzontale 1180×820 e, con un evento ricorrente, anche iPad verticale 820×1180). Vale per tutti i 10 fogli con `elimina` (un'unica interfaccia).
+- Test: `test/agenda_elimina.py` (8 FAIL sulla v0.80.1 → 0): agenda fino a +400 giorni, messaggio di fine, giorni che restano dopo un ridisegno, ripartenza cambiando data, «Elimina» visibile e non coperto a 3 misure, percorso Elimina › Solo questo evento › altra voce (il rosso WebKit della CI, verde in Chromium).
+- app.js 312.911 B (+550) su 313.344.

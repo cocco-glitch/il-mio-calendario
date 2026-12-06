@@ -122,9 +122,9 @@ function foglio(opz: {
           ? h('button.btn-testo.forte', { type: 'button', onclick: () => { if (opz.salva!() !== false) chiudi(); } }, opz.etichettaSalva || 'Salva')
           : h('span', { style: { width: '56px' } }),
       ),
-      h('div.foglio-corpo', null, opz.corpo,
-        opz.elimina ? h('button.btn.pericolo', { type: 'button', onclick: () => opz.elimina!() }, 'Elimina') : null,
-      ),
+      h('div.foglio-corpo', null, opz.corpo),
+      // v0.80.2: «Elimina» in un piede fisso, sempre in vista (in fondo al corpo finiva fuori schermo su telefono e iPad orizzontale)
+      opz.elimina ? h('div.foglio-piede', null, h('button.btn.pericolo', { type: 'button', onclick: () => opz.elimina!() }, 'Elimina')) : null,
     ),
   ) as HTMLDialogElement;
   // Esc: senza modifiche chiude subito; con modifiche chiede, un attimo dopo (lo stesso Esc non deve chiudere anche «Salvare?»)

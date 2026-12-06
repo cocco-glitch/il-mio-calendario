@@ -268,6 +268,7 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 .agenda-num { font-size: 24px; font-weight: 800; line-height: 1.1; } .agenda-giorno.oggi .agenda-num { color: var(--accento-testo); }
 .agenda-sett { font-size: 11px; color: var(--tenue); font-weight: 700; white-space: nowrap; }
 .agenda-voci { flex: 1; min-width: 0; }
+.agenda-altro { display: flex; justify-content: center; min-height: 44px; } .agenda-fine { text-align: center; padding: 0 64px; color: var(--tenue); font-size: 13px; margin: 4px 0; }
 .giorno-sel { margin: 12px 0 96px; }
 
 /* ---------- Note ---------- */
@@ -282,6 +283,8 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 
 .foglio-testa { display: flex; align-items: center; justify-content: space-between; padding: 4px 12px; border-bottom: 1px solid var(--linea); }
 .foglio-titolo { font-weight: 700; }
+.foglio-piede { flex: none; margin-top: auto; display: flex; padding: 10px 14px calc(env(safe-area-inset-bottom) + 10px); border-top: 1px solid var(--linea); background: var(--bg); } .foglio-piede .btn { flex: 1; }
+.foglio-corpo:has(+ .foglio-piede) { padding-bottom: 14px; }
 .foglio-corpo { overflow-y: auto; padding: 14px 14px calc(env(safe-area-inset-bottom) + 28px); display: flex; flex-direction: column; gap: 14px; -webkit-overflow-scrolling: touch; }
 .registro-anteprima { margin: 0; max-height: 45vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.45 ui-monospace, Menlo, monospace; background: rgba(127,127,127,.08); border-radius: var(--r-m); padding: 10px; }   /* accorgimento 6 */
 .bottoni.registro-azioni { display: grid; grid-template-columns: 1fr 1fr; }   /* 4 azioni in 2×2: a 360 px in riga «Condividi» si tagliava */
