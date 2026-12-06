@@ -5,3 +5,4 @@ __pycache__/
 node_modules/
 test/artifacts/
 .claude/compattazioni/
+.claude/worktrees/
