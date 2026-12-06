@@ -139,6 +139,18 @@ with sync_playwright() as p:
     ok('Sessione di studio' not in pg.inner_text('.pagina') and 'Profilo di studio' in pg.inner_text('.pagina'), '12 Altro › Studio e AI: niente doppione 25+5')
     pg.evaluate("() => localStorage.setItem('imc-profilo-bio', JSON.stringify({ cronotipo: 'mattutino', oreSonnoMedie: '7-9', bloccoMin: 60 }))")
     ok(pg.evaluate("() => JSON.stringify(Timer.durate())") == '{"studio":50,"pausa":10}', '12 pausa «un’ora o più» → blocchi del timer al massimo 50′')
+    # 12b. l'avviso «Timer avviato» dice la durata vera (prima: sempre quella del profilo, anche con 20′ scelti da «Studia ora»)
+    def avviso_timer(arg):
+        pg.evaluate("a => { document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove()); Timer.avvia(a); }", arg)
+        t = pg.locator('#avvisi .avviso', has_text='Timer avviato').first.inner_text()
+        pg.evaluate("() => { localStorage.removeItem('imc-timer'); Timer.aggiorna(); }")
+        return t
+    ok('20 minuti' in avviso_timer({'titolo': 'Prova', 'durata': 20}), '12b durata scelta 20′ → l’avviso dice 20 minuti')
+    ok('50 minuti' in avviso_timer({'titolo': 'Prova'}), '12b senza durata → l’avviso dice quella del profilo (50)')
+    # 12c. tocco prolungato su uno step: «Avvia timer» mostra la durata del profilo (prima «25 min» scritto fisso)
+    sotto = pg.evaluate("""() => { const o = Studio.trovaSotto; Studio.trovaSotto = () => ({ pk: { id: 'pk-x' }, mat: {}, sub: { k: 'CHI1.1' } });
+      try { return (MenuLungo.step('CHI1.1').find(v => v && v.t === 'Avvia timer') || {}).sotto; } finally { Studio.trovaSotto = o; } }""")
+    ok(sotto and sotto.startswith('50 min su'), '12c «Avvia timer» dal tocco prolungato: %s' % sotto)
     # 13. allineamento A: «Ricalcola» usa il profilo attuale, non quello salvato nel piano alla creazione
     pg.evaluate("() => caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined')")
     n = pg.evaluate("() => window.__vincoli.length")

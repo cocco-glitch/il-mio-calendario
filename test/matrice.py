@@ -26,10 +26,24 @@ with sync_playwright() as p:
         [{ ok: false }, { ok: false }, { ok: false }], ymd(new Date())); Stato.salva(m, true); return et; }""", SK)
     ok(len(et) >= 2, 'scheda con %d concetti nel focus' % len(et))
     pg.evaluate("UI.studioVista = 'statistiche'; vai('studio')")
-    pg.wait_for_selector('.pad-scheda', timeout=8000)
+    # la sezione si riempie a richiesta (chunk del motore): si tocca la scheda solo a sezione completa
+    pg.wait_for_function("() => { const s = document.querySelector('.pad-sezione'); return !!(s && s.querySelector('.pad-scheda') && !/Carico…/.test(s.textContent)); }", timeout=15000)
     scheda = pg.locator('.pad-scheda').first
     scheda.locator('summary').click()
-    pg.wait_for_selector('.pad-matrice > li', timeout=10000)   # le righe arrivano dopo il contenitore (riempimento asincrono)
+    # fine vera del riempimento: righe della matrice oppure riga di stato senza «⏳» (errore della banca). In CI 2 rossi su ~22 giri
+    # a 10 s fissi senza sapere perché: ora, se manca, si stampa lo stato completo (scheda aperta, matrice avviata, testo di stato).
+    CORPO = """const d = document.querySelector('.pad-scheda'), st = d && d.querySelector('p[role=status]');
+      const x = { righe: document.querySelectorAll('.pad-matrice > li').length, aperta: !!(d && d.open), avviata: !!(d && d.dataset.matrice),
+        schede: document.querySelectorAll('.pad-scheda').length, stato: st ? st.textContent : null };"""
+    STATO_MATRICE = '() => { ' + CORPO + ' return x; }'
+    try:
+        pg.wait_for_function('() => { ' + CORPO + " return x.righe > 0 || !!(x.stato && !x.stato.startsWith('⏳')); }", timeout=20000)
+    except Exception:
+        pass
+    sm = pg.evaluate(STATO_MATRICE)
+    ok(sm['righe'] > 0, 'la scheda aperta diventa la matrice (%s)' % sm)
+    if not sm['righe']:
+        raise SystemExit(1)
     righe = scheda.locator('.pad-matrice > li')
     testi = [righe.nth(i).inner_text() for i in range(righe.count())]
     ok(righe.count() >= len(et), 'una riga per concetto del focus (%d righe, %d concetti)' % (righe.count(), len(et)))

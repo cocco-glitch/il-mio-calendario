@@ -428,3 +428,9 @@ Scouting in `docs/scouting/2026-12-06-questionario-piano.md`. L'utente ha scelto
 - `cricchetto_attese`: l'attesa fissa di 400 ms in `profilo_studio` è diventata un orologio finto (`clock.run_for`); prova di mutazione (le frecce che vanno avanti) → il test diventa rosso.
 - `inventario`: tolte dal riferimento solo le 2 voci volute («Sessione di studio», «Pausa»); `--aggiorna` in locale avrebbe aggiunto ~100 voci dei dati del programma di questo container.
 - `r16_feedback` U-067 (rosso casuale, 2/8 sul ramo, 0/5 su main): prima di «Annulla» ci sono da 16 a oltre 60 fermate di Tab, perché Oggi si disegna a pezzi; il tetto fisso era 60 e l'avviso di prova durava 8 s. Tetto 300 (solo contro i cicli infiniti) e avviso di 60 s: 0 rossi su 10.
+
+## v0.81.1 — timer con la durata vera, `matrice` con attesa sul riempimento (06/12/2026 notte)
+
+- **Timer** (`src/07-extra.ts` `avvia`): l'avviso «▶ Timer avviato: N minuti» mostra la durata con cui il timer parte davvero (prima mostrava sempre quella del profilo, anche con 20′ scelti da «Studia ora»). Stesso difetto nel tocco prolungato su uno step (`src/08-lungo.ts:102`): «25 min» scritto fisso → durata del profilo. Test `profilo_studio` 12b e 12c, rossi con il codice vecchio (prova di mutazione).
+- **`matrice`** (2 rossi su ~22 giri di CI, sempre a 10 s, di solito 1–2 s). Escluso con prove: CPU lenta (0/12 con rallentamento 6–20×), schede richiuse da un ridisegno (le riapre `src/09-main.ts:199-205`), errore dello script Google (ignorato da `Drive.precarica`). Causa non trovata. Il test ora tocca la scheda a sezione completa, aspetta la fine vera del riempimento (righe o stato senza «⏳», fino a 20 s) e, se fallisce, stampa scheda aperta/matrice avviata/testo di stato; prova di mutazione: con la banca bloccata è rosso dopo ~20 s con lo stato «⏳ Carico le domande della scheda…».
+- Scartata una modifica all'app (ricordare le schede aperte in Padronanza): era un doppione del meccanismo di `09-main.ts`.
