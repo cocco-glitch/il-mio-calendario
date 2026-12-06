@@ -348,6 +348,8 @@ const PdfCache = (() => {
   const uso = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(CH) || '{}'); } catch (_) { return {}; } };
   const segna = (u: Record<string, number>) => { try { localStorage.setItem(CH, JSON.stringify(u)); } catch (_) { /* niente */ } };
   /** U-003: i PDF scelti dal dispositivo sono l'unica copia: non escono mai per far posto ad altri (solo le copie di Drive si possono riscaricare). */
+  /** Istante d'uso strettamente crescente: due PDF salvati nello stesso millisecondo non hanno più lo stesso posto nell'ordine LRU. */
+  const adesso = (u: Record<string, number>) => Math.max(Date.now(), ...Object.values(u).map(x => x + 1));
   async function sfratta(c: Cache, u: Record<string, number>): Promise<void> {
     for (const vecchio of Object.keys(u).filter(k => !k.startsWith('locale-')).sort((a, b) => u[b] - u[a]).slice(MAX)) { await c.delete(url(vecchio)); delete u[vecchio]; }
   }
@@ -360,7 +362,7 @@ const PdfCache = (() => {
     const c = await cache(); if (!c) return false;
     const k = chiave(id, versione), u = uso();
     await c.put(url(k), new Response(dati.slice(0), { headers: { 'content-type': 'application/pdf' } }));
-    u[k] = Date.now();
+    u[k] = adesso(u);
     for (const v of Object.keys(u)) if (v !== k && v.startsWith(id + '@')) { await c.delete(url(v)); delete u[v]; }   // versioni vecchie dello stesso file
     await sfratta(c, u); proteggi();
     segna(u); return true;
@@ -368,7 +370,7 @@ const PdfCache = (() => {
   async function prendi(id: string, avanz?: (fatti: number, tot: number) => void, versione?: string, soloLocale=false): Promise<Uint8Array> {
     const c = await cache(), u = uso(), k = chiave(id, versione);
     const vecchia = c && await c.match(url(k));
-    if (vecchia) { u[k] = Date.now(); segna(u); return new Uint8Array(await vecchia.arrayBuffer()); }
+    if (vecchia) { u[k] = adesso(u); segna(u); return new Uint8Array(await vecchia.arrayBuffer()); }
     if (soloLocale || id.startsWith('locale-')) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
     const token = await Drive.tokenValido(false);
     if (!token) throw new Error('Accedi a Google per scaricare il PDF.');
@@ -381,7 +383,7 @@ const PdfCache = (() => {
     if (c) {
       try {
         await c.put(url(k), new Response(tutto.slice(0), { headers: { 'content-type': 'application/pdf' } }));
-        u[k] = Date.now();
+        u[k] = adesso(u);
         await sfratta(c, u);
         segna(u);
       } catch (_) { /* spazio esaurito: lo uso senza salvarlo */ }

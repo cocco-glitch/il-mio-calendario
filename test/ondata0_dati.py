@@ -38,6 +38,14 @@ with sync_playwright() as p:
     ok(all(r['loc']), 'U-003: 12 PDF dal dispositivo tutti ancora in cache (%s)' % r['loc'])
     ok(r['drv'].count(True) == 10 and not r['drv'][0] and not r['drv'][1], 'U-003: delle copie di Drive restano le 10 più recenti (%s)' % r['drv'])
     ok(r['e'] == '', 'U-003: il primo PDF locale si apre ancora (%s)' % r['e'])
+    # stesso millisecondo per tutti (macchina carica): l'ordine LRU deve restare quello di arrivo
+    t = pg.evaluate("""async () => {
+      const c = await caches.open('imc-pdf'), u = k => location.origin + '/__pdf/' + encodeURIComponent(k), ora = Date.now;
+      Date.now = () => 1800000000000;
+      try { for (let i = 0; i < 12; i++) await PdfCache.conserva('pari' + i, new Uint8Array([37, 80, 68, 70, i]), 'p' + i); } finally { Date.now = ora; }
+      const out = []; for (let i = 0; i < 12; i++) out.push(!!await c.match(u('pari' + i + '@p' + i))); return out;
+    }""")
+    ok(t.count(True) == 10 and not t[0] and not t[1], 'U-003: anche con 12 salvataggi nello stesso millisecondo escono i 2 più vecchi (%s)' % t)
 
     # --- U-006 ---
     pg.evaluate("vai('appunti'); apriAppunto()"); pg.wait_for_selector('.appunto-testo')
