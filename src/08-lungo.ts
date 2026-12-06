@@ -25,7 +25,10 @@ function lungo<T extends HTMLElement>(el: T, voci: () => (VoceLungo | null)[], t
   });
   el.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) annulla(); });
   el.addEventListener('pointerup', annulla); el.addEventListener('pointercancel', annulla); el.addEventListener('pointerleave', annulla);
-  el.addEventListener('contextmenu', e => { e.preventDefault(); if (!timer && performance.now() - lungoAppena > 600) { lungoAppena = performance.now(); apriMenuLungo(el, voci().filter(Boolean) as VoceLungo[], titolo); } });
+  const tasto = (e: Event) => { e.preventDefault(); if (!timer && performance.now() - lungoAppena > 600) { lungoAppena = performance.now(); apriMenuLungo(el, voci().filter(Boolean) as VoceLungo[], titolo); } };
+  el.addEventListener('contextmenu', tasto);
+  // 06/12: Maiusc+F10 e tasto Menu anche dove il browser non li trasforma in contextmenu (WebKit/Safari)
+  el.addEventListener('keydown', e => { if (e.key === 'ContextMenu' || e.shiftKey && e.key === 'F10') tasto(e); });
   el.classList.add('ha-lungo');
   return el;
 }
