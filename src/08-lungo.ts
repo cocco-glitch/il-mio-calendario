@@ -111,4 +111,15 @@ const MenuLungo = {
       { t: 'Ripianifica i ritardi', ic: 'ripeti', f: () => apriRipianifica() },
     ];
   },
+  // v0.80.2 (⭐ tasti multifunzione): evento, promemoria, «+», giorno del mese
+  evento: (o: Occ): VoceLungo[] => [{ t: 'Modifica', ic: 'matita', f: () => apriEvento(o.ev, o) }, { t: 'Duplica', ic: 'duplica', f: () => duplicaEvento(o) },
+    { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaEvento(o.ev, o) }],
+  task: (t: Task): (VoceLungo | null)[] => [{ t: t.fatto ? 'Segna da fare' : 'Segna fatto', ic: 'spunta', f: () => spuntaTask(t) },
+    t.fatto ? null : { t: 'Rimanda a domani', ic: 'sveglia', f: () => { Stato.salva({ ...t, scadenza: ymd(piuGiorni(oggi(), 1)) + (t.scadenza || '').slice(10) }); avviso('Rimandato a domani: ' + t.titolo); } },
+    { t: 'Modifica', ic: 'matita', f: () => apriTask(t) }, { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaTask(t) }],
+  nuovo: (g?: Date): VoceLungo[] => [{ t: 'Evento', ic: 'cal', f: () => apriEvento(undefined, undefined, { inizio: g || oggi() }) },
+    { t: 'Promemoria', ic: 'sveglia', f: () => apriTask(undefined, g ? { scadenza: ymd(g) } : undefined) }, { t: 'Nota', ic: 'documento', f: () => apriNota() },
+    { t: 'Appunto', ic: 'libro', f: () => apriAppunto() }],
+  giorno: (g: Date): VoceLungo[] => [{ t: 'Apri il giorno', ic: 'cal', f: () => vai('cal', 'giorno', g) }, { t: 'Agenda da qui', ic: 'cal', f: () => vai('cal', 'agenda', g) },
+    ...MenuLungo.nuovo(g).slice(0, 2).map(x => ({ ...x, t: 'Nuovo ' + x.t.toLowerCase() }))],
 };

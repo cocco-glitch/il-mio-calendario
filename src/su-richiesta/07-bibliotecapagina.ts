@@ -76,10 +76,17 @@ const BibliotecaPagina = (() => {
     const c = h('input', { type: 'checkbox', 'aria-label': 'Seleziona il libro ' + l.nome, checked: S.scelti.has(l.id),
       onchange: () => { if (c.checked) S.scelti.add(l.id); else S.scelti.delete(l.id); ridisegna(); } }) as HTMLInputElement;
     return h('div.bib-riga' + (S.libro === l.id ? '.attivo' : ''), null, c,
-      h('button.bib-apri', { type: 'button', onclick: () => { S.libro = l.id; S.tab = 'panoramica'; S.file.clear(); S.msg = null; ridisegna(); } },
+      lungo(h('button.bib-apri', { type: 'button', onclick: () => apri(l, 'panoramica') },
         h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'),
-        h('span.bib-testo', null, h('span.bib-tit', null, (l.preferito ? '★ ' : '') + l.nome), h('span.bib-sotto', null, cartellaDi(l) + ' · ' + sotto(l)))));
+        h('span.bib-testo', null, h('span.bib-tit', null, (l.preferito ? '★ ' : '') + l.nome), h('span.bib-sotto', null, cartellaDi(l) + ' · ' + sotto(l)))),
+        // 06/12 (⭐ tasti multifunzione): scorciatoie del libro; ognuna resta raggiungibile dal dettaglio o dalla selezione
+        () => [{ t: 'Apri', ic: 'libro', f: () => apri(l, 'panoramica') }, l.pdf[0] ? { t: 'Leggi', ic: 'documento', f: () => leggi(l, l.pdf[0]) } : null,
+          { t: 'Indice', ic: 'libri', f: () => apri(l, 'indice') },
+          { t: l.preferito ? 'Togli dai preferiti' : 'Aggiungi ai preferiti', ic: 'stella', f: () => void Stato.salva({ ...l, preferito: !l.preferito }).then(ridisegna) },
+          { t: 'Nel cestino…', ic: 'cestino', pericolo: true, f: () => void chiedi('Spostare nel cestino?', [{ testo: 'Nel cestino', valore: 'si', pericolo: true }], l.nome).then(s => {
+            if (s) void cestina(new Map([[l.id, new Set(l.pdf.filter(p => p.id).map(p => p.id!))]]), '«' + l.nome + '»'); }) }], l.nome));
   }
+  function apri(l: LibroRec, tab: string): void { S.libro = l.id; S.tab = tab; S.file.clear(); S.msg = null; ridisegna(); }
   const scegli = (k: string) => { S.vista = k; S.libro = ''; S.scelti.clear(); S.msg = null; ridisegna(); };
   /** D5.3 (dal 04/12 per tutti): le viste (fino a 9 con le cartelle) stanno in un menu sul titolo, non in una barra laterale. */
   function menuViste(): HTMLElement {

@@ -175,22 +175,29 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
       });
       return false;
     },
-    elimina: nuovo ? undefined : () => {
-      const scelte = serie
-        ? [{ testo: 'Solo questo evento', valore: 'uno', pericolo: true }, { testo: 'Tutta la serie', valore: 'tutti', pericolo: true }]
-        : [{ testo: 'Elimina evento', valore: 'tutti', pericolo: true }];
-      chiedi('Eliminare?', scelte, ev.titolo).then(scelta => {
-        if (!scelta) return;
-        if (scelta === 'uno') {
-          const orig = Stato.prendi<Evento>(esistente!.id)!;
-          orig.exdate = (orig.exdate || []).concat([occ!.chiave]);
-          Stato.salva(orig);
-        } else Stato.elimina(esistente!.id);
-        f.chiudi();
-      });
-    },
+    elimina: nuovo ? undefined : () => eliminaEvento(esistente!, occ, f.chiudi),
   });
   if (nuovo) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);
+}
+
+/** v0.80.2: elimina un evento o, se è una serie, solo l'occorrenza toccata (editor e tocco prolungato sulla voce). */
+function eliminaEvento(ev: Evento, occ?: Occ, poi?: () => void): void {
+  const serie = !!(ev.rrule && occ);
+  chiedi('Eliminare?', serie ? [{ testo: 'Solo questo evento', valore: 'uno', pericolo: true }, { testo: 'Tutta la serie', valore: 'tutti', pericolo: true }]
+    : [{ testo: 'Elimina evento', valore: 'tutti', pericolo: true }], ev.titolo).then(s => {
+    if (!s) return;
+    const orig = Stato.prendi<Evento>(ev.id);
+    if (s === 'uno' && orig) { orig.exdate = (orig.exdate || []).concat([occ!.chiave]); Stato.salva(orig); } else Stato.elimina(ev.id);
+    if (poi) poi();
+  });
+}
+/** v0.80.2: copia dell'occorrenza come evento singolo, aperta per modificarla. */
+function duplicaEvento(o: Occ): void {
+  const c: Evento = JSON.parse(JSON.stringify(o.ev)); c.id = uid(); c.updatedAt = 0; delete c.rrule; delete c.exdate;
+  c.inizio = dtStr(o.inizio); c.fine = dtStr(o.fine); Stato.salva(c); apriEvento(c);
+}
+function eliminaTask(t: Task, poi?: () => void): void {
+  chiedi('Eliminare il promemoria?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], t.titolo).then(s => { if (s) { Stato.elimina(t.id); if (poi) poi(); } });
 }
 
 /** Editor promemoria/task. */
@@ -227,9 +234,7 @@ function apriTask(esistente?: Task, preset?: { scadenza?: string; titolo?: strin
       t.note = note.value;
       Stato.salva(t);
     },
-    elimina: nuovo ? undefined : () => {
-      chiedi('Eliminare il promemoria?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], t.titolo).then(s => { if (s) { Stato.elimina(t.id); f.chiudi(); } });
-    },
+    elimina: nuovo ? undefined : () => eliminaTask(t, f.chiudi),
   });
   if (nuovo) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);
 }
@@ -276,14 +281,7 @@ function apriNota(esistente?: Nota, preset?: { giorno?: string }): void {
 
 /** Menu del pulsante "+": cosa vuoi creare? */
 function apriNuovo(giorno?: Date): void {
-  const g = giorno || oggi();
-  chiedi('Nuovo', [
-    { testo: 'Evento', valore: 'evento' },
-    { testo: 'Promemoria', valore: 'task' },
-    { testo: 'Nota', valore: 'nota' },
-  ], dataLunga(g)).then(s => {
-    if (s === 'evento') apriEvento(undefined, undefined, { inizio: g });
-    else if (s === 'task') apriTask(undefined, { scadenza: stessoGiorno(g, oggi()) && !giorno ? undefined : ymd(g) });
-    else if (s === 'nota') apriNota();
-  });
+  // 06/12: stesse voci del tocco lungo sul «+» (MenuLungo.nuovo), una sola lista
+  const v = MenuLungo.nuovo(giorno);
+  chiedi('Nuovo', v.map((x, i) => ({ testo: x.t, valore: '' + i })), dataLunga(giorno || oggi())).then(s => { if (s) v[+s].f(); });
 }

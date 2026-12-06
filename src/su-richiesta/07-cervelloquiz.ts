@@ -4,8 +4,16 @@
 // revisore cieco con un modello diverso, crea/rigeneraTutte/lotto e la generazione dalla coda persistente.
 // =====================================================================
 const CervelloQuiz = (() => {
-  const { n2, parole, limiteTesto, leggi, controlla, correttaLunga, LUNGA, giustaR, linkFonte, fontiDi } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })();   // test in VM senza app.js
+  const { n2, parole, limiteTesto, leggi, controlla, correttaLunga, LUNGA, fontiDi } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })();   // test in VM senza app.js
   type Fonte = { nome: string; id: string; testo: string; pagine: string };
+  // 06/12: risposta del revisore e link alla fonte stanno qui (servono solo al cervello; prima in app.js)
+  const normR = (s: string) => n2(s).replace(',', '.').replace(/[^a-z0-9.\- ]/g, '').trim();
+  function giustaR(v: string, a: string[]): boolean { const x = normR(v); return !!x && a.some(y => { const z = normR(y); return x === z || (/^-?\d+(\.\d+)?$/.test(x) && /^-?\d+(\.\d+)?$/.test(z) && Number(x) === Number(z)); }); }
+
+  function linkFonte(fonti: Fonte[], f: string): string | undefined {
+    const x = fonti.find(y => f && n2(f).includes(n2(y.nome))); if (!x || x.id === 'testo-incollato') return undefined;
+    const p = /p\.\s*(\d+)/.exec(f); return 'https://drive.google.com/file/d/' + x.id + '/view' + (p ? '#page=' + p[1] : '');
+  }
   /** Lezioni che la memoria ricava dai problemi trovati (così il generatore non li ripete). */
   const LEZIONE: [RegExp, string][] = [
     [/corretta è la più lunga/, 'Scrivi l\'opzione corretta breve quanto i distrattori: mai la più lunga né la più dettagliata.'],
@@ -138,7 +146,11 @@ const CervelloQuiz = (() => {
       for (const d of (r.j?.domande || []).slice(0, multiple + completamenti)) {
         const applicazione = typeof d.applicazione === 'string' ? d.applicazione.trim() : '';
         if (c.soloApplicazione && applicazione !== c.soloApplicazione) continue;
-        out.push({ ...d, _prov: r.prov, applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
+        // 06/12 (quiz da 14 fermo a 8): i modelli scrivono lo spazio come «…», «[...]» o «____» e «a» come testo singolo;
+        // il controllo locale voleva «……» e un array e scartava tutti i completamenti. Si riportano alla forma attesa.
+        const fill = !multiple && d && typeof d.q === 'string' ? { a: typeof d.a === 'string' ? [d.a] : d.a,
+          q: /……|\.\.\.|___/.test(d.q) ? d.q : d.q.replace(/\[\s*…+\s*\]|\(\s*…+\s*\)|_{2,}|…+/, '……') } : {};
+        out.push({ ...d, ...fill, _prov: r.prov, applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
           t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento' });
       }
     };
@@ -246,7 +258,8 @@ const CervelloQuiz = (() => {
     }
     let buone = c.buone;
     buone = buone.filter(d => d.t === 'mcq').slice(0, o.nMcq).concat(buone.filter(d => d.t === 'fill').slice(0, o.nFill));
-    if (!buone.length && !sospese.size) throw new Error('Nessuna domanda ha superato i controlli. Prova con fonti più pertinenti o un argomento più preciso.');
+    // 06/12: in un lotto della coda zero pronte non ferma tutto (prima: pausa a 8/14); il lotto conta e la coda prosegue fino a maxLotti
+    if (!buone.length && !sospese.size && !destinazione?.lotto) throw new Error('Nessuna domanda ha superato i controlli. Prova con fonti più pertinenti o un argomento più preciso.');
     const id = destinazione?.quiz.id || 'qc-' + uid();
     const converti = (d: typeof buone[number], i: number): DomB => ({ schedaQuiz: o.scheda, id: id + '-' + (destinazione ? uid() : i + 1), sk: id, applicazione: d.applicazione, t: d.t, lv: d.lv, q: String(d.q).trim(), o: d.t === 'mcq' ? d.o.map((x: string) => String(x).trim()) : undefined,
       a: d.t === 'fill' ? d.a.map(String) : undefined, show: d.t === 'fill' ? String(d.show || d.a[0]) : undefined, e: d.e.map(String), ew: (d.ew || []).map(String), r: String(d.r || fonti[0].nome),
@@ -289,9 +302,16 @@ const CervelloQuiz = (() => {
       if (destinazione.lotto && attuale.ripresa) {
         aggiornato.fonti = fonti.map(f => ({ nome:f.nome, id:f.id, pagine:f.pagine, mimeType:o.fonti.find(x => x.id === f.id)?.mimeType }));
         aggiornato.applicazioni = Array.from(new Set([...(attuale.applicazioni || []), ...applicazioni]));
-        const tutte = aggiornato.domande;
-        const mancanoM = tutte.filter(d => d.t === 'mcq').length < attuale.ripresa.nMcq;
-        const mancanoF = tutte.filter(d => d.t === 'fill').length < attuale.ripresa.nFill;
+        const tutte = aggiornato.domande, presF = tutte.filter(d => d.t === 'fill').length;
+        let rip = attuale.ripresa;
+        // 06/12: due lotti di completamenti senza nessuna pronta → i completamenti mancanti diventano multiple (si arriva al numero chiesto)
+        if (o.nFill && !domande.some(d => d.t === 'fill') && !rip.pianoSchede) {
+          rip = { ...rip, vuotiF: (rip.vuotiF || 0) + 1 };
+          if (rip.vuotiF! >= 2 && rip.nFill > presF) { passo('I completamenti non superano i controlli: li sostituisco con ' + (rip.nFill - presF) + ' multiple…'); rip = { ...rip, nMcq: rip.nMcq + rip.nFill - presF, nFill: presF }; }
+          aggiornato.ripresa = rip;
+        }
+        const mancanoM = tutte.filter(d => d.t === 'mcq').length < rip.nMcq;
+        const mancanoF = presF < rip.nFill;
         if (!mancanoM && !mancanoF) delete aggiornato.ripresa;
       }
       await Stato.salva(aggiornato);

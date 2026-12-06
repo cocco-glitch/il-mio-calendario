@@ -50,7 +50,7 @@ function orarioOcc(o: Occ, giorno?: Date): string {
 }
 function rigaOcc(o: Occ, giorno?: Date): HTMLElement {
   const fatte = (o.ev.checklist || []).filter(v => v.fatto).length, tot = (o.ev.checklist || []).length;
-  return h('button.voce-lista', { onclick: () => apriEvento(o.ev, o) },
+  return lungo(h('button.voce-lista', { onclick: () => apriEvento(o.ev, o) },
     h('span.barra', { style: { background: coloreEvento(o.ev) } }),
     h('span.voce-corpo', null,
       h('span.voce-titolo', null, o.ev.titolo),
@@ -61,7 +61,7 @@ function rigaOcc(o: Occ, giorno?: Date): HTMLElement {
     o.ev.rrule ? h('span.tenue', { title: testoRicorrenza(o.ev.rrule) }, icona('ripeti', 16)) : null,
     (o.ev.promemoria || []).length ? h('span.tenue', null, icona('campana', 16)) : null,
     (o.ev.allegati || []).length ? h('span.tenue', null, '📎') : null,
-  );
+  ), () => MenuLungo.evento(o), o.ev.titolo);
 }
 function etichettaScadenza(t: Task): string {
   if (!t.scadenza) return '';
@@ -76,10 +76,10 @@ function rigaTask(t: Task): HTMLElement {
       style: { '--c': coloreEvento(t) },
       onclick: () => spuntaTask(t),
     }, t.fatto ? '✓' : ''),
-    h('button.voce-corpo', { onclick: () => apriTask(t) },
+    lungo(h('button.voce-corpo', { onclick: () => apriTask(t) },
       h('span.voce-titolo', null, t.priorita ? h('span.prio.p' + t.priorita, null, '!'.repeat(t.priorita) + ' ') : null, t.titolo),
       (t.scadenza || t.rrule) ? h('span.voce-sotto' + (scad ? '.scaduto' : ''), null, etichettaScadenza(t), t.rrule ? ' · ' + testoRicorrenza(t.rrule) : null) : null,
-    ),
+    ), () => MenuLungo.task(t), t.titolo),
   );
 }
 function vuoto(testo: string): HTMLElement { return h('div.vuoto', null, testo); }
@@ -269,7 +269,7 @@ function vistaMese(): HTMLElement {
     const occ = mappa.get(ymd(g)) || [];
     const nTask = taskDelGiorno(g).length;
     const cls = (g.getMonth() !== primo.getMonth() ? '.fuori' : '') + (stessoGiorno(g, oggi()) ? '.oggi' : '') + (stessoGiorno(g, UI.data) ? '.sel' : '');
-    griglia.appendChild(h('button.mese-cella' + cls, {
+    griglia.appendChild(lungo(h('button.mese-cella' + cls, {
       'aria-label': dataLunga(g) + ', ' + occ.length + ' impegni',
       onclick: () => { if (stessoGiorno(g, UI.data)) vai('cal', 'giorno', g); else { UI.data = g; disegna(); } },
     },
@@ -278,7 +278,7 @@ function vistaMese(): HTMLElement {
       occ.slice(0, 2).map(o => h('span.mese-chip', { style: { '--c': coloreEvento(o.ev) } }, chipMese(o.ev.titolo))),
       occ.length > 2 ? h('span.mese-altro', null, '+' + (occ.length - 2)) : null,
       nTask ? h('span.mese-task', { title: nTask + ' promemoria' }) : null,
-    ));
+    ), () => MenuLungo.giorno(g), dataLunga(g)));
   }
   // Sotto la griglia: dettaglio del giorno selezionato.
   const occSel = occorrenzeDelGiorno(UI.data), taskSel = taskDelGiorno(UI.data);
