@@ -682,15 +682,17 @@ const IA = (() => {
   /** Altri fornitori facoltativi + stato di tutti i fornitori (Altro → Spiegazioni AI). */
   /** 05/12/2026: prova di un fornitore dalle impostazioni, senza console (iPad): elenco modelli (CORS + chiave) e una risposta breve
    *  dallo STESSO fornitore, fuori dalla rotazione. Esito in una frase per l'utente; il valore della chiave non compare mai. */
-  /** R16 (U-154): un errore AI detto allo studente in italiano, senza gergo; i messaggi del router (già in italiano) restano. */
-  function leggibile(e: unknown): string {
-    const m = String((e as Error)?.message || e || '').trim();
+  /** R16 (U-154): un errore dell'AI o, con `g`, di Google (Drive, Calendar) detto allo studente in italiano, senza gergo,
+   *  minuscolo e senza punto finale; i messaggi già scritti dall'app passano. Unico traduttore: lo usano anche Drive.leggibile ed erroreGC. */
+  function leggibile(e: unknown, g?: boolean): string {
+    const m = String((e as Error)?.message || e || '').trim(), s = +(/\b[45]\d\d\b/.exec(m) || [0])[0];
     if (typeof navigator !== 'undefined' && navigator.onLine === false || /failed to fetch|networkerror|load failed|network request/i.test(m)) return 'connessione assente o instabile: riprova quando sei online';
-    if (/abort|timeout|timed out/i.test(m)) return 'l\'AI non ha risposto in tempo: riprova';
-    if (/json|unexpected token|syntaxerror/i.test(m)) return 'la risposta dell\'AI non era leggibile: riprova';
-    if (/\b(401|403)\b/.test(m)) return 'chiave AI rifiutata: controllala in Altro → Spiegazioni AI';
-    if (/\b429\b/.test(m)) return 'limite gratuito raggiunto: riprova tra qualche minuto';
-    if (/\b5\d\d\b/.test(m)) return 'il servizio AI ha un guasto momentaneo: riprova più tardi';
+    if (/abort|timeout|timed out/i.test(m)) return (g ? 'Google' : 'l\'AI') + ' non ha risposto in tempo: riprova';
+    if (!g && /json|unexpected token|syntaxerror/i.test(m)) return 'la risposta dell\'AI non era leggibile: riprova';
+    if (s == 429 || g && /rate ?limit|quota/i.test(m)) return (g ? 'troppe richieste a Google' : 'limite gratuito raggiunto') + ': riprova tra qualche minuto';
+    if (s == 401 || s == 403 || g && /^NOLOGIN$|^Accedi a Google/.test(m)) return g ? 'accedi a Google (Altro → Drive) e riprova' : 'chiave AI rifiutata: controllala in Altro → Spiegazioni AI';
+    if (g && s == 404) return 'file non trovato su Drive: forse è stato spostato o eliminato';
+    if (s > 499) return (g ? 'Google' : 'il servizio AI') + ' ha un guasto momentaneo: riprova più tardi';
     return m ? m.charAt(0).toLowerCase() + m.slice(1).replace(/\.$/, '') : 'errore sconosciuto';
   }
   async function provaFornitore(p: Prov): Promise<{ ok: boolean; msg: string }> {

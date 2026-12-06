@@ -398,7 +398,7 @@ async function importaCarte(padre?: string): Promise<void> {
         let n = 0; for (const x of sc) n += await Carte.importaFileDrive(x.id, x.name, padre); avviso('Importate ' + n + ' carte da ' + sc.length + ' file.'); disegna(); } },
         h('span.voce-corpo', null, h('span.voce-titolo', null, '📄 File su Drive'), h('span.voce-sotto', null, 'restano collegati: «Aggiorna da Drive» rilegge le modifiche'))),
       h('button.voce-lista', { onclick: async () => { if (serveGoogle()) return; const sc = await scegliFileDrive({ titolo: 'Cartelle di flashcard su Drive', mime: 'application/vnd.google-apps.folder', multi: true }); if (!sc.length) return; fs.chiudi(); avviso('Importo…', 4000);
-        try { let m = 0, c = 0; for (const x of sc) { const r = await Carte.importaCartellaDrive(x.id, x.name, padre); m += r.mazzi; c += r.carte; } avviso('Importati ' + m + ' mazzi, ' + c + ' carte.'); } catch (e: any) { avviso('Import non riuscito: ' + (e.message || e), 8000); } disegna(); } },
+        try { let m = 0, c = 0; for (const x of sc) { const r = await Carte.importaCartellaDrive(x.id, x.name, padre); m += r.mazzi; c += r.carte; } avviso('Importati ' + m + ' mazzi, ' + c + ' carte.'); } catch (e) { Drive.avvisa(e, undefined, 'Import non riuscito. '); } disegna(); } },
         h('span.voce-corpo', null, h('span.voce-titolo', null, '📁 Cartella su Drive'), h('span.voce-sotto', null, 'cartella = mazzo, sottocartelle = sotto-mazzi; le immagini della cartella si usano con ![](nome.png)')))),
     fileLocale) });
 }
@@ -411,7 +411,7 @@ function opzioniMazzo(m: Mazzo): void {
     { testo: '🗑 Elimina mazzo e carte', valore: 'del', pericolo: true }]).then(async r => {
     if (r === 'carta') editorCarta(m.id);
     if (r === 'sotto') { const n = await chiedi('Nome del sotto-mazzo', [{ testo: 'Crea', valore: '' }], '', ''); if (n) { Carte.nuovoMazzo(n, m.id); disegna(); } }
-    if (r === 'agg') { if (serveGoogle()) return; avviso('Aggiorno…'); try { const n = await Carte.aggiornaDaDrive(m); avviso(n ? n + ' carte nuove o modificate.' : 'Già aggiornato.'); } catch (e: any) { avviso(String(e.message || e)); } }
+    if (r === 'agg') { if (serveGoogle()) return; avviso('Aggiorno…'); try { const n = await Carte.aggiornaDaDrive(m); avviso(n ? n + ' carte nuove o modificate.' : 'Già aggiornato.'); } catch (e) { Drive.avvisa(e); } }
     if (r === 'nome') { const n = await chiedi('Nuovo nome', [{ testo: 'Rinomina', valore: '' }], '', m.nome); if (n) { m.nome = n; Object.assign(m, Carte.collega(n)); Stato.salva(m); } }
     if (r === 'esp') void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.esporta(m));
     if (r === 'del') {   // K-05: conferma con il numero di carte, poi «Annulla»

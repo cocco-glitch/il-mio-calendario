@@ -165,7 +165,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     const fs2 = foglio({ titolo: '🎙 Trascrizione pronta', etichettaSalva: 'Aggiungi', corpo: h('div.modulo', null,
       h('div.tenue.piccolo', null, r.seg.length + ' frasi · ' + Lezioni.mmss(r.seg[r.seg.length - 1].e) + ' di audio · ' + r.corr.length + ' correzioni dell\'AI (togli la spunta per tenere l\'originale; ▶ per riascoltare).'),
       player, lista,
-      h('button.btn.neutro', { type: 'button', onclick: async () => { try { const c = await Drive.sottocartella('Lezioni audio'); await Drive.carica(nome.replace(/[\\/:*?"<>|]/g, '-') + '.' + ((b.type.split('/')[1] || 'm4a').split(';')[0]), c, b, b.type || 'audio/mp4'); avviso('☁︎ Audio salvato in «Calendario personale/Lezioni audio».'); } catch (e: any) { avviso('Drive: ' + (e && e.message || e), 6000); } } }, '☁︎ Salva anche l\'audio su Drive')),
+      h('button.btn.neutro', { type: 'button', onclick: async function su(): Promise<void> { try { const c = await Drive.sottocartella('Lezioni audio'); await Drive.carica(nome.replace(/[\\/:*?"<>|]/g, '-') + '.' + ((b.type.split('/')[1] || 'm4a').split(';')[0]), c, b, b.type || 'audio/mp4'); avviso('☁︎ Audio salvato in «Calendario personale/Lezioni audio».'); } catch (e) { Drive.avvisa(e, su, 'Audio non salvato su Drive. '); } } }, '☁︎ Salva anche l\'audio su Drive')),
       salva: () => {
         // v0.43 memoria: ogni correzione accettata insegna «come suona → come si scrive»; quelle rifiutate la indeboliscono
         for (const c of r.corr) for (const d of MemoriaIA.differenze(c.prima, c.dopo)) {

@@ -202,7 +202,7 @@ const PianiAI = (() => {
         void adatta(A => A.annuncia(r));
         // 04/12 (simulazione studente): come il generatore classico, si apre il piano appena creato
         sh.chiudi(); UI.studioVista = 'piano'; UI.studioPiano = r.piano.id; vai('studio');
-      } catch (e: any) { esito.textContent = 'Errore: ' + (e && e.message || e); }
+      } catch (e) { esito.textContent = 'Piano non creato: ' + IA.leggibile(e) + '.'; }
       finally { inCorso = false; }
     };
     const stima = h('div.tenue.piccolo', null, senza ? 'Modalità 100% senza AI: mappa dall\'indice locale, 0 token.' : 'Con l\'AI: ~3.200 tok per blocco · 1–3 chiamate (catena genera). L\'indice resta la mappa; se l\'AI fallisce: indice locale, 0 token.');

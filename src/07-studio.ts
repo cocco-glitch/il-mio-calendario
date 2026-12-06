@@ -628,7 +628,7 @@ function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
         let i = 0;
         for (const id of Array.from(ids.keys())) { i++; await PdfCache.prendi(id, (f, t) => { b.textContent = 'Scarico PDF ' + i + '/' + ids.size + '… ' + (t ? Math.round(f / t * 100) + '%' : ''); }); }
         b.textContent = 'PDF del libro pronti anche offline ✓';
-      } catch (err: any) { b.textContent = 'Scarica i PDF del libro'; avviso(String(err.message || err), 6000); }
+      } catch (err) { b.textContent = 'Scarica i PDF del libro'; Drive.avvisa(err, undefined, 'PDF non scaricati. '); }
     } }, 'Scarica i PDF del libro (apertura immediata)')),
     h('label.riga.filtro', null, h('span.riga-eti', null, 'Solo prioritarie'), h('span.interruttore', null, h('input', { type: 'checkbox', checked: UI.soloPrior, onchange: (e: Event) => { UI.soloPrior = (e.target as HTMLInputElement).checked; disegna(); } }), h('span'))),
     sub.microstep.map(mi => {

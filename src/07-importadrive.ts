@@ -660,7 +660,7 @@ const ImportaDrive = (() => {
       stato.textContent = mostraGruppi(await leggiTutti(files), lista, gia, f);
     }).catch((e: unknown) => {
       console.warn('ImportaDrive.elenca', e); const m = String(e instanceof Error ? e.message : e);
-      stato.textContent = m === 'NOLOGIN' ? 'Accedi a Google (Altro → Drive) e riprova.' : /^Strumenti quiz/.test(m) ? '⚠️ ' + m : 'Errore Drive: ' + m;
+      stato.textContent = /^Strumenti quiz/.test(m) ? '⚠️ ' + m : Drive.leggibile(e);
     });
   }
 

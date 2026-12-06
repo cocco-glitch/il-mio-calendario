@@ -183,7 +183,8 @@ async function chiediDrive(a: Appunto, forza = false): Promise<void> {
     'Copia .md' + (!manoVuota(a.mano) ? ' + pagina a mano in PNG' : '') + ' in «Calendario personale/Appunti». L\'appunto resta comunque salvato nell\'app.');
   if (s !== 'si') return;
   if (serveGoogle()) return;
-  try { await Appunti.suDrive(a); avviso('☁︎ Salvato su Drive.'); } catch (e: any) { avviso('Drive: ' + (e.message || e), 6000); }
+  const su = async (): Promise<void> => { try { await Appunti.suDrive(a); avviso('☁︎ Salvato su Drive.'); } catch (e) { Drive.avvisa(e, su, 'Appunto non salvato su Drive. '); } };
+  await su();
 }
 
 // ---------- Editor ----------
@@ -502,7 +503,7 @@ async function importaAppunti(): Promise<void> {
   const sc = await scegliFileDrive(s === 'cart' ? { titolo: 'Cartelle di appunti', mime: 'application/vnd.google-apps.folder', multi: true } : { titolo: 'File di appunti', multi: true });
   if (!sc.length) return;
   avviso('Importo…', 5000);
-  try { const n = await Appunti.importaDrive(sc); avviso(n ? n + ' appunti importati o aggiornati.' : 'Già aggiornati.'); } catch (e: any) { avviso('Import non riuscito: ' + (e.message || e), 8000); }
+  try { const n = await Appunti.importaDrive(sc); avviso(n ? n + ' appunti importati o aggiornati.' : 'Già aggiornati.'); } catch (e) { Drive.avvisa(e, undefined, 'Import non riuscito. '); }
   disegna();
 }
 

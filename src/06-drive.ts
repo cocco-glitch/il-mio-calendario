@@ -140,6 +140,14 @@ const Drive = (() => {
     return ct.includes('json') ? r.json() : r;
   }
 
+  /** R16: un errore di Google (Drive, Calendar) in una frase per lo studente (traduttore unico: `IA.leggibile`). */
+  const leggibile = (e: unknown): string => maiuscola(IA.leggibile(e, true)) + '.';
+  /** Avviso di un errore di Google, dopo `prima` (cosa non è riuscito): «Accedi» se serve l'accesso, «Riprova» (se data) se il guasto passa. */
+  function avvisa(e: unknown, riprova?: () => void, prima = ''): void {
+    const t = leggibile(e), a = /^Accedi a G/.test(t) ? { testo: 'Accedi', fn: login } : riprova && /riprova/.test(t) ? { testo: 'Riprova', fn: riprova } : 0;
+    avviso(prima + t, 8000, undefined, a ? [a] : undefined);
+  }
+
   async function chiSono(): Promise<string> {
     const r = await api('', { }, 'https://www.googleapis.com/oauth2/v3/userinfo');
     return r.email || '';
@@ -335,7 +343,7 @@ const Drive = (() => {
       const m = String(e && e.message || e);
       if (m === 'NOLOGIN') cambia(stato.email ? 'attesa' : 'spento', stato.email ? 'Tocca per accedere di nuovo a Google.' : '');
       else if (m.includes('Failed to fetch')) cambia('offline', 'Rete assente o Google non raggiungibile.');
-      else { cambia('errore', m); Registro.errore('sync', e); }   // intervento 1 (06/12): il guasto vero entra nel registro (non «non collegato» né offline)
+      else { cambia('errore', leggibile(e)); Registro.errore('sync', e); }   // intervento 1 (06/12): il guasto vero entra nel registro (non «non collegato» né offline)
     } finally { inCorso = false; }
   }
 
@@ -392,7 +400,7 @@ const Drive = (() => {
     stato, ascolta(f: () => void) { ascoltatori.push(f); },
     sincronizza, programma, login, logout, precarica, ampliaPermessi,
     caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, tokenValido,
-    elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api,
+    elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
     get collegato() { return !!stato.email; },
     /** v0.26: proprietario dell'app, o nessun account ancora collegato (anteprima, primo avvio). */
     eProprietario(): boolean { return stato.email ? hashEmail(stato.email) === HASH_PROPRIETARIO : (['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:'); },  // v0.26.2: senza account solo in prova locale
@@ -446,7 +454,7 @@ function scegliFileDrive(opz: { mime?: string; multi?: boolean; titolo?: string 
           } }, h('span.voce-corpo', null, h('span.voce-titolo', null, x.name), h('span.voce-sotto', null, fmt(new Date(x.modifiedTime), { day: 'numeric', month: 'short', year: 'numeric' }))));
           lista.appendChild(el);
         }
-      } catch (e: any) { svuota(lista); lista.appendChild(h('div.vuoto', null, String(e.message || e))); }
+      } catch (e: any) { svuota(lista); lista.appendChild(h('div.vuoto', null, Drive.leggibile(e))); }
     }
     const fs = foglio({ titolo: opz.titolo || 'Scegli dal Drive', corpo: h('div.modulo', null, campo, lista),
       etichettaSalva: opz.multi ? 'Aggiungi' : undefined, senzaBozza: true,

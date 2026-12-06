@@ -526,7 +526,7 @@ const QuizApp = (() => {
             },
           });
           x.ai = r ? { l, testo: r.testo, modello: r.modello + (r.livello < 2 ? '' : ' · micro') } : { l, errore: 'Nessuna spiegazione pronta e AI disattivata.' };
-        } catch (e: any) { x.ai = { l, errore: String(e.message || e) }; }
+        } catch (e) { x.ai = { l, errore: maiuscola(IA.leggibile(e)) }; }
         if (P[cur] === x) disegnaQ();
         return;
       }
@@ -538,7 +538,7 @@ const QuizApp = (() => {
         const g = await Spiega.genera(dd, l);
         Stato.salva({ id, type: 'spiegazione', updatedAt: 0, q: dd.q, giusta: dd.corretta, livello: l, testo: g.testo, modello: g.modello, quiz: dd.titolo } as Spiegazione, true);
         x.ai = { l, testo: g.testo, modello: g.modello };
-      } catch (e: any) { x.ai = { l, errore: String(e.message || e) }; }
+      } catch (e) { x.ai = { l, errore: maiuscola(IA.leggibile(e)) }; }
       if (P[cur] === x) disegnaQ();
     }
     let festeggiato = false;   // D2: il suono di fine quiz una volta sola, anche se il risultato si ridisegna

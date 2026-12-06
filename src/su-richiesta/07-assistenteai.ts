@@ -140,7 +140,7 @@ const AssistenteAI = (() => {
     const loc = Locale.capisci(frase) as AzioneA[] | null;
     if (loc) az = loc;
     else if (!Spiega.attiva && !IA.gemini) errore = 'manca la chiave AI gratuita (Altro → Spiegazioni AI)';
-    else { try { az = await capisci(frase); } catch (e: any) { errore = String(e.message || e); } }
+    else { try { az = await capisci(frase); } catch (e) { errore = IA.leggibile(e); } }
     pill.remove();
     if (!az.length) {
       // mai un vicolo cieco: propongo le interpretazioni più probabili con un tocco

@@ -46,9 +46,10 @@ const Spiega = (() => {
     const s = await chiedi('Salvare le chiavi AI anche sul tuo Drive?', [{ testo: '☁︎ Sì, per gli altri miei dispositivi', valore: 'si' }],
       'File privato «Calendario personale/dati/chiave-ai.json»: l\'app sull\'icona Home, su iPad e PC la recupera da sola. Puoi cancellare il file quando vuoi.');
     if (s !== 'si' || serveGoogle()) return;
-    try { await Drive.preparaCartelle(); const dir = Drive.idCartella('dati'), f = await Drive.trovaFile(FILE_K, dir);
+    const su = async (): Promise<void> => { try { await Drive.preparaCartelle(); const dir = Drive.idCartella('dati'), f = await Drive.trovaFile(FILE_K, dir);
       await Drive.carica(FILE_K, dir, JSON.stringify({ groq: chiave(), modello: leggi(KM), v: 2, chiavi: IA.tutteChiavi() }), 'application/json', f ? f.id : undefined); avviso('☁︎ Chiave salvata sul Drive.'); }
-    catch (e: any) { avviso('Drive: ' + (e.message || e), 6000); }
+    catch (e) { Drive.avvisa(e, su, 'Chiavi non salvate su Drive. '); } };
+    await su();
   }
   /** Garantisce la chiave: locale, oppure dal Drive. */
   async function pronta(): Promise<boolean> { return !!chiave() || await recuperaDaDrive(); }
@@ -119,7 +120,7 @@ const Spiega = (() => {
       const g = await genera(d, l);
       Stato.salva({ id, type: 'spiegazione', updatedAt: 0, q: d.q, giusta: d.corretta, livello: l, testo: g.testo, modello: g.modello, quiz: d.titolo } as Spiegazione, true);
       rispondi(g);
-    } catch (err: any) { rispondi({ errore: String(err.message || err) }); }
+    } catch (err) { rispondi({ errore: maiuscola(IA.leggibile(err)) }); }
   }
   window.addEventListener('message', e => { ricevi(e); });
 

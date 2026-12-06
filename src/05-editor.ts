@@ -105,10 +105,8 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
   disegnaAll();
   const fileInput = h('input', { type: 'file', multiple: true, style: { display: 'none' }, onchange: async () => {
     const files = Array.from(fileInput.files || []); fileInput.value = '';
-    for (const f of files) {
-      avviso('Carico ' + f.name + '…', 2500);
-      try { allegati.push(await Drive.caricaAllegato(f)); disegnaAll(); } catch (e: any) { avviso('Caricamento fallito: ' + (e.message || e), 6000); }
-    }
+    const su = (f: File): Promise<void> => Drive.caricaAllegato(f).then(a => { allegati.push(a); disegnaAll(); }, e => Drive.avvisa(e, () => su(f), '«' + f.name + '» non caricato. '));
+    for (const f of files) { avviso('Carico ' + f.name + '…', 2500); await su(f); }
   } }) as HTMLInputElement;
   const btnCarica = h('button.btn.neutro', { type: 'button', onclick: () => fileInput.click() }, 'Carica file');
   const btnCollega = h('button.btn.neutro', { type: 'button', onclick: async () => {

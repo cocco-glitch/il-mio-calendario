@@ -652,9 +652,9 @@ function valoriAttuali(): Partial<Impostazioni> { const i = imp(), v: any = {}; 
 
 /** R16 (U-047): un errore dello specchio su Google Calendar si dice sempre; prima tre interruttori lo inghiottivano. */
 function erroreGC(err: unknown): void {
-  const m = String((err as Error)?.message || err);
-  if (/NOLOGIN|403|401/.test(m)) { Drive.login(); avviso('Autorizza Google Calendar e riprova.'); }
-  else avviso(navigator.onLine === false ? 'Sei offline: lo specchio su Google Calendar si aggiorna quando torni online.' : 'Google Calendar non aggiornato: ' + m, 8000);
+  const m = Drive.leggibile(err);   // R16: un solo traduttore degli errori di Google
+  if (/^Accedi/.test(m)) { Drive.login(); avviso('Autorizza Google Calendar e riprova.'); }
+  else avviso(navigator.onLine === false ? 'Sei offline: lo specchio su Google Calendar si aggiorna quando torni online.' : 'Google Calendar non aggiornato. ' + m, 8000);
 }
 function sezioneCalendari(salva: SalvaImp): HTMLElement {
   const i = imp(), cats = new Set(i.gcalCategorie || []);

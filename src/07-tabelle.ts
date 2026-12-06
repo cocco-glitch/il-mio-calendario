@@ -148,7 +148,7 @@ function cella(t: Tabella, r: Riga, col: Colonna): HTMLElement {
       box.appendChild(h('button.btn-testo', { onclick: async () => {
         const s = await chiedi(col.nome, [{ testo: 'Scegli file dal Drive', valore: 'drive' }, { testo: 'Incolla un link web', valore: 'web' }].concat(url ? [{ testo: 'Togli il link', valore: 'via' }] : []));
         if (s === 'via') { salva(''); Stato.notifica(); }
-        else if (s === 'drive') { if (serveGoogle()) return; try { const sc = (await scegliFileDrive({ multi: true, titolo: 'Uno o più file' })).map(d => ({ nome: d.name, url: d.url, driveId: d.id })); if (sc.length) { salva(sc.length === 1 ? sc[0] : sc); Stato.notifica(); } } catch (e: any) { avviso(String(e.message || e)); } }
+        else if (s === 'drive') { if (serveGoogle()) return; try { const sc = (await scegliFileDrive({ multi: true, titolo: 'Uno o più file' })).map(d => ({ nome: d.name, url: d.url, driveId: d.id })); if (sc.length) { salva(sc.length === 1 ? sc[0] : sc); Stato.notifica(); } } catch (e) { Drive.avvisa(e); } }
         else if (s === 'web') {
           const inp = h('input', { type: 'url', placeholder: 'https://…', value: typeof v === 'string' ? v : '' }) as HTMLInputElement;
           foglio({ titolo: 'Link', corpo: h('div.modulo', null, h('div.gruppo', null, riga('Indirizzo', inp))), salva: () => { const u = inp.value.trim(); salva(u ? (/^https?:\/\//.test(u) ? u : 'https://' + u) : ''); Stato.notifica(); } });
@@ -196,7 +196,7 @@ function vistaTabella(t: Tabella): HTMLElement {
         if (s === 'csv') fileCsv.click();
         else if (s === 'exp') esporta();
         else if (s === 'sheet') collegaSheet(t, false);
-        else if (s === 'sheetimp' && t.sheet) { if (serveGoogle()) return; try { const n = importaRighe(t, csvRighe(await Drive.esportaCsv(t.sheet.id))); Stato.salva(t); avviso('Importate ' + n + ' righe.'); } catch (e: any) { avviso(String(e.message || e), 6000); } }
+        else if (s === 'sheetimp' && t.sheet) { if (serveGoogle()) return; try { const n = importaRighe(t, csvRighe(await Drive.esportaCsv(t.sheet.id))); Stato.salva(t); avviso('Importate ' + n + ' righe.'); } catch (e) { Drive.avvisa(e, undefined, 'Righe non importate. '); } }
         else if (s === 'del') { const ok = await chiedi('Eliminare la tabella?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], t.nome); if (ok) { Stato.elimina(t.id); UI.tabella = null; } }
       } }, '⋯'), fileCsv),
     t.sheet ? h('a.collegamento', { href: t.sheet.url, target: '_blank', rel: 'noopener' }, '📊 Apri il Google Sheet: ' + t.sheet.nome) : null,

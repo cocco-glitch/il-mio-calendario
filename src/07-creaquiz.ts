@@ -75,7 +75,7 @@ const CreaQuiz = (() => {
       if (!tieni.length) return null;
       tieni.sort((a, b) => a.i - b.i);
       return { nome: f.name, id: f.id, pagine: '', testo: '[[' + f.name + ']]\n' + tieni.map(x => x.t).join('\n\n') };
-    } catch (e: any) { passo('⚠️ «' + f.name + '» non leggibile: ' + (e.message || e)); return null; }
+    } catch (e) { passo('⚠️ «' + f.name + '» non letto. ' + Drive.leggibile(e)); return null; }
   }
 
   // ---------- 3) generazione ----------
@@ -170,7 +170,7 @@ const CreaQuiz = (() => {
             t => { stato.textContent = t; }, { quiz: r, applicazione: nome, sostituisci: originale?.domanda.id });
           if (v.corpo.isConnected) { v.chiudi(); apri(aggiornato); }
         } catch (errore) {
-          stato.textContent = errore instanceof Error ? errore.message : 'Generazione interrotta. Riprova.';
+          stato.textContent = maiuscola(IA.leggibile(errore));
         } finally { occupato = false; }
       };
       // 04/12: una riga di stato e un solo pulsante per tutta la coda; dopo 3 tentativi la domanda esce: «Scrivila tu» o «Elimina»
@@ -188,7 +188,7 @@ const CreaQuiz = (() => {
           if (occupato) return;
           occupato = true; b.disabled = true;
           try { const nuovo = await rigeneraTutte(r, t => { stato.textContent = t; }); if (v.corpo.isConnected) { v.chiudi(); apri(nuovo); } }
-          catch (e) { stato.textContent = e instanceof Error ? e.message : 'Rigenerazione interrotta. Riprova.'; }
+          catch (e) { stato.textContent = maiuscola(IA.leggibile(e)); }
           finally { occupato = false; b.disabled = false; }
         };
         return [
@@ -380,7 +380,7 @@ const CreaQuiz = (() => {
       if (arg.value.trim().length < 4) { avviso('Scrivi l\'argomento.'); return; }
       svuota(box); stato.textContent = 'Cerco le fonti in tutto il tuo Drive…';
       try { fonti = (await Trova.fonti(arg.value + ' ' + mat.value, extra.value.split(/[,;]/).map(x => x.trim()).filter(Boolean), 10)).map((f, i) => ({ ...f, usa: i < 3 })); }
-      catch (e: any) { stato.textContent = String(e.message) === 'NOLOGIN' ? 'Accedi a Google (Altro → Drive) per cercare le fonti.' : String(e.message || e); return; }
+      catch (e) { stato.textContent = Drive.leggibile(e); return; }
       stato.textContent = fonti.length ? 'Fonti trovate (le prime 3 sono già scelte; tocca per cambiare):' : 'Nessuna fonte trovata: prova con altre parole chiave (sinonimi, nome del capitolo o del libro).';
       box.append(...fonti.map(f => h('label.cq-fonte', null, h('input', { type: 'checkbox', checked: f.usa, onchange: (e: Event) => f.usa = (e.target as HTMLInputElement).checked }),
         h('span', null, h('b', null, f.name), h('span.tenue.piccolo', null, ' · ' + (f.cartella ? '«' + f.cartella + '» · ' : '') + f.perche.slice(0, 3).join(', '))), f.mimeType === 'application/pdf' ? h('button.chip', { type: 'button', onclick: async (e: Event) => { e.preventDefault(); const input = (e.currentTarget as HTMLElement).closest('label')?.querySelector('input'); vedi(); if (await lettore.drive(f.id, f.name)) { f.usa = false; if (input) input.checked = false; } } }, 'Estrai pagine') : null)));
@@ -470,7 +470,7 @@ const CreaQuiz = (() => {
       svuota(pill); pill.classList.remove('lavora'); pill.classList.add('pronta');
       pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); apri(r); } }, r.domande.length + '/' + Math.max(o.nMcq + o.nFill, r.domande.length) + ' pronte' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' : '') + ' — Apri'));
       try { Tocco.clic(1); } catch (_) { /* */ }
-    } catch (e: any) { stato.textContent = '⚠️ ' + (e.message || e); pill.append(h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕')); } finally { lavori.delete(r.id); }
+    } catch (e) { stato.textContent = '⚠️ ' + maiuscola(IA.leggibile(e)); pill.append(h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕')); } finally { lavori.delete(r.id); }
   }
 
   // ---------- v0.54 (BP3 §3): Creaquiz Leggero — 3 click, zero attrito, zero token per import/cloze/dedup ----------
@@ -572,7 +572,7 @@ const CreaQuiz = (() => {
       try {
         const g = await IA.testo([{ role: 'user', content: prompt }], 'genera', { temp: 0.5, archetipo: Dominio.archetipoMateria(materia.value.trim()) });
         svuota(breaker); daTesto(g.testo); breaker.append(h('div.tenue.piccolo', null, 'Generate con ' + g.modello + '. Controllale prima di salvarle.'));
-      } catch (e: any) { svuota(breaker); breaker.append(h('div.tenue.piccolo', null, '⚠️ ' + (e.message || e))); }
+      } catch (e) { svuota(breaker); breaker.append(h('div.tenue.piccolo', null, '⚠️ ' + maiuscola(IA.leggibile(e)))); }
     };
     let salvataggio = false;
     const salva = async () => {

@@ -95,7 +95,7 @@ with sync_playwright() as p:
       const i = imp(); i.gcal = false; Stato.salva(i); UI.altroSez = 'calendario'; vai('altro'); }""")
     riga = lambda: pg.locator('.widget-riga', has_text='Specchio su Google Calendar').locator('label.interruttore')
     riga().click()
-    ok(avviso_con(pg, 'Google Calendar non aggiornato: HTTP 500 prova', 6000), '3: errore all’attivazione → «Google Calendar non aggiornato: …» di erroreGC (%s)' % pg.evaluate(AVVISI))
+    ok(avviso_con(pg, 'Google Calendar non aggiornato. Google ha un guasto momentaneo', 6000), '3: errore all’attivazione → «Google Calendar non aggiornato. …» di erroreGC, tradotto (intervento 2; prima «: HTTP 500 prova») (%s)' % pg.evaluate(AVVISI))
     ok(not any(a.startswith('Specchio: ') for a in pg.evaluate(AVVISI)), '3: niente più «Specchio: <errore grezzo>»')
     riga().click(); pg.wait_for_timeout(200)   # spegne
     pg.evaluate("() => { window.__errGC = 'NOLOGIN'; window.__login = 0; document.querySelectorAll('#avvisi .avviso').forEach(e => e.remove()); }")

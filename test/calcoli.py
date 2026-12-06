@@ -51,6 +51,18 @@ with sync_playwright() as p:
     ok('in talpa' in pg.inner_text('.audio-prima') and 'entalpia' in pg.inner_text('.audio-dopo'), 'correzione mostrata con prima/dopo')
     ok(pg.evaluate("_chiamate") == ['whisper-large-v3-turbo', 'chat', 'whisper-large-v3', 'chat'], 'tre passaggi: trascrive, controlla, riascolta e corregge: %s' % pg.evaluate("_chiamate"))
     pg.screenshot(path='test/audio.png')
+    # R16 (intervento 2, 06/12): «Salva anche l'audio su Drive» senza rete → avviso in italiano con «Riprova» (Drive simulato)
+    pg.evaluate("() => { window.__n = 0; window.__sc = Drive.sottocartella; Drive.sottocartella = () => { window.__n++; return Promise.reject(new TypeError('Failed to fetch')); }; }")
+    pg.click('.foglio button:has-text("Salva anche")')
+    AV = "() => (Array.from(document.querySelectorAll('#avvisi .avviso')).find(a => /Audio non salvato|Drive:/.test(a.textContent)) || {}).textContent || ''"
+    try: pg.wait_for_function(AV, timeout=5000)
+    except Exception: pass
+    a = pg.evaluate(AV)
+    ok('Audio non salvato su Drive. Connessione assente' in a and 'Failed' not in a, 'audio su Drive senza rete: messaggio in italiano (%s)' % a)
+    rip = pg.locator('#avvisi .avviso', has_text='Audio non salvato').locator('button.avviso-azione', has_text='Riprova')
+    if rip.count(): rip.first.click(); pg.wait_for_timeout(300)
+    ok(pg.evaluate("window.__n") == 2, 'audio su Drive: «Riprova» rifà il salvataggio')
+    pg.evaluate("() => { Drive.sottocartella = window.__sc; document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove()); }")
     pg.click('.foglio button:has-text("Aggiungi")'); pg.wait_for_timeout(200)
     t = pg.input_value('.appunto-testo')
     ok('## Lezione audio · finto' in t and '[0:00] Oggi parliamo di entalpia di reazione.' in t, 'trascrizione corretta aggiunta con il minuto')
