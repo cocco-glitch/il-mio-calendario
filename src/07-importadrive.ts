@@ -460,7 +460,11 @@ const ImportaDrive = (() => {
     Stato.elimina(x.id); Stato.notifica();
   }
   /** I pacchetti a parte della v0.58.1 diventano innesti (corso/piano «da Drive», giorno di prima). */
+  /** R1 allineamento (06/12): gira anche all'avvio dal registro MIGRAZIONI (09-main.ts), con la stessa attesa del sync se c'è un account.
+   *  Idempotente: salta se l'innesto esiste e mette la lapide al vecchio pacchetto. Le chiamate all'apertura dei fogli restano
+   *  (pacchetti arrivati dopo l'avvio, es. da un backup ripristinato). */
   function migraVecchi(): number {
+    if (!migrazioniPronte()) return 0;
     let n = 0;
     for (const r of Stato.tutti<Rec>('pacchetto')) {
       const c = r.contenuto as PkStep, m = /^pk-drv-([a-z]+)-(\d+(?:\.\d+)*)$/.exec(r.id);

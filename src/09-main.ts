@@ -92,12 +92,24 @@ document.addEventListener('pointerdown', e => {
   r.classList.remove('tocco'); void r.offsetWidth; r.classList.add('tocco');
 }, { passive: true });
 
-/** U-045/U-046: copia di tutti i dati in un file, anche quando la pagina Altro non si apre. */
+/** R1 allineamento (06/12): UNA sola esportazione per il backup (chunk backup.js) e per la copia d'emergenza qui sotto: record e immagini
+ *  dei fogli a mano (formato 2, campo «allegati»). Resta nel bundle principale perché l'emergenza deve funzionare anche se i chunk non si caricano.
+ *  Con `ms` la raccolta delle immagini ha un tempo massimo complessivo (archivio bloccato): allo scadere escono i record e le immagini già
+ *  in memoria, le altre si contano in `mancanti`. Allegati.risolvi non rifiuta mai (ogni errore diventa ''). */
+async function scaricaDati(nome: string, ms?: number) {
+  const recs = typeof Stato !== 'undefined' ? Stato.esporta() : [], allegati: Record<string, string> = {}, tempo = new Promise<string>(ok => ms && setTimeout(ok, ms, ''));
+  let mancanti = 0, scaduto = false; tempo.then(() => { scaduto = true; });
+  for (const r of new Set(JSON.stringify(recs).match(/imc-img:\w+/g))) {
+    const d = scaduto ? Allegati.subito(r) : await Promise.race([Allegati.risolvi(r), tempo]);   // scaduto il tempo: solo ciò che è già in memoria, niente nuovi download
+    if (d) allegati[r] = d; else mancanti++;
+  }
+  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ formato: 'il-mio-calendario', versione: 2, schemaVersion: SCHEMA_DATI, esportatoIl: new Date().toISOString(), records: recs, allegati })], { type: 'application/json' })), download: 'calendario-' + nome + '-' + ymd(new Date()) + '.json' }) as HTMLAnchorElement;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  return { recs, allegati, mancanti };
+}
+/** U-045/U-046: copia di tutti i dati in un file, anche quando la pagina Altro non si apre (immagini comprese, al massimo 3 s per raccoglierle). */
 function scaricaDatiEmergenza(): void {
-  const recs = typeof Stato !== 'undefined' ? Stato.esporta() : [];
-  const blob = new Blob([JSON.stringify({ formato: 'il-mio-calendario', versione: 1, schemaVersion: SCHEMA_DATI, esportatoIl: new Date().toISOString(), records: recs })], { type: 'application/json' });
-  const a = h('a', { href: URL.createObjectURL(blob), download: 'calendario-emergenza-' + ymd(new Date()) + '.json' }) as HTMLAnchorElement;
-  document.body.appendChild(a); a.click(); a.remove();
+  scaricaDati('emergenza', 3000).then(x => x.mancanti && avviso('Immagini non incluse nella copia: ' + x.mancanti + ' (non raggiungibili).', 8000));
 }
 /** U-046: pannello al posto di una vista che non riesce a disegnarsi. */
 function vistaGuasta(e: unknown): HTMLElement {
@@ -314,19 +326,26 @@ function scorciatoiaAvvio(): void {
 }
 /** U-138 (R1, 06/12): migrazioni dei dati in un solo registro, eseguite prima del primo disegno (prima: a tempo, dopo il disegno,
  *  quindi la prima schermata poteva mostrare i dati non ancora migrati). Ognuna è idempotente; un errore non blocca l'avvio.
- *  Allegati.migra resta rimandata: sposta immagini (I/O pesante) e le viste leggono entrambe le forme. */
+ *  Allegati.migra resta rimandata: sposta immagini (I/O pesante) e le viste leggono entrambe le forme.
+ *  R1 allineamento (06/12): con un account (collegato, o dati che ne portano uno dopo «Esci soltanto») le migrazioni aspettano un sync
+ *  riuscito. Un record creato qui prende updatedAt = ora e, se girasse prima di aver ricevuto i dati degli altri dispositivi, nell'unione
+ *  batterebbe la stessa cosa già migrata e modificata altrove (innesti, appunti del giorno, materie). Dopo ogni sync riuscito rigirano. */
 const MIGRAZIONI: [string, () => unknown][] = [
   ['note del giorno → appunti (v0.60)', () => Appunti.migraNoteGiorno()],
   ['materie di base (v0.64.1)', () => Studio.migraMaterieBase()],
+  ['pacchetti da Drive → innesti (v0.58.2)', () => ImportaDrive.migraVecchi()],
 ];
+let syncRiuscito = false;
+const migrazioniPronte = () => syncRiuscito || !Drive.stato.email && !Stato.esporta().some(r => (r as { acc?: string }).acc);
 function eseguiMigrazioni(): void {
-  for (const [nome, f] of MIGRAZIONI) try { f(); } catch (e) { Registro.errore('avvio', e, 'avviso', ['migrazione «' + nome + '» rimandata']); }
+  if (migrazioniPronte()) for (const [nome, f] of MIGRAZIONI) try { f(); } catch (e) { Registro.errore('avvio', e, 'avviso', ['migrazione «' + nome + '» rimandata']); }
 }
 async function avvia(): Promise<void> {
   await Stato.carica();
   eseguiMigrazioni();
   // U-005 (R1, 06/12): il ripiego non è più muto
-  if (DB.modo !== 'idb') setTimeout(() => avviso(DB.modo === 'ls' ? '⚠ Archivio ridotto: questo browser non apre l’archivio completo. I dati restano qui, ma lo spazio è poco: esporta un backup.'
+  // R1 allineamento (06/12): ricontrollo allo scadere, l'archivio completo può essere tornato nel frattempo (DB.apri da Cattura)
+  if (DB.modo !== 'idb') setTimeout(() => DB.modo !== 'idb' && avviso(DB.modo === 'ls' ? '⚠ Archivio ridotto: questo browser non apre l’archivio completo. I dati restano qui, ma lo spazio è poco: esporta un backup.'
     : '⚠ Questa finestra non permette di salvare: le modifiche si perdono alla chiusura. Esporta un backup prima di uscire.', 0, () => { UI.altroSez = 'dati'; vai('altro'); }), 800);
   if (DB.riassorbiti) setTimeout(() => avviso('Ho recuperato ' + DB.riassorbiti + (DB.riassorbiti === 1 ? ' dato salvato' : ' dati salvati') + ' nell’archivio ridotto.'), 1000);
   if (Stato.riparati) setTimeout(() => avviso('Ho messo da parte ' + Stato.riparati + (Stato.riparati === 1 ? ' dato illeggibile' : ' dati illeggibili') + ': il resto funziona.'), 1200);   // U-046
@@ -338,7 +357,8 @@ async function avvia(): Promise<void> {
   Stato.pulisci(); // v0.17: lapidi vecchie del registro notifiche
   Stato.ascolta(() => { Ripassi.inizializza(); }); // v0.7: memoria per le schede fatte (anche da altri dispositivi)
   Stato.ascolta(Notifiche.programma); // v0.7: riallinea le notifiche sul telefono a ogni modifica
-  Drive.ascolta(() => { if (Drive.stato.sync === 'ok') Studio.migraMaterieBase(); if (!document.querySelector('.foglio-sfondo')) disegna(); if (Drive.stato.sync === 'ok' && !Spiega.attiva) Spiega.recuperaDaDrive(); });
+  // R1 allineamento: lo stato «ok» si legge una volta (una migrazione che salva rimette il sync in «attesa» e rientra qui)
+  Drive.ascolta(() => { const ok = Drive.stato.sync === 'ok'; if (ok) { syncRiuscito = true; eseguiMigrazioni(); } if (!document.querySelector('.foglio-sfondo')) disegna(); if (ok && !Spiega.attiva) Spiega.recuperaDaDrive(); });
   attivaSimboli();
   Tocco.attiva();
   disegna();

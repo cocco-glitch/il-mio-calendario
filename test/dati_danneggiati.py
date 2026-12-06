@@ -1,7 +1,9 @@
 """Ondata 0, U-045/U-046 (spedizione 05/12): un backup o un record malformato bloccava l'app con «Errore di avvio», senza via d'uscita.
 Ora: i record si riparano all'avvio e nell'unione (backup, Drive), un updatedAt nel futuro non vince per sempre,
-ogni vista ha un confine d'errore e l'avvio fallito mostra un pannello con «Riprova» e «Scarica una copia dei dati»."""
-import functools, http.server, os, threading
+ogni vista ha un confine d'errore e l'avvio fallito mostra un pannello con «Riprova» e «Scarica una copia dei dati».
+R1 allineamento (06/12): la copia d'emergenza è la stessa esportazione del backup (scaricaDati): record + immagini dei fogli a mano,
+con un tempo massimo di 3 s per le immagini (archivio bloccato → soli record e avviso)."""
+import functools, http.server, json, os, threading, time
 from playwright.sync_api import sync_playwright
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
@@ -60,6 +62,12 @@ with sync_playwright() as p:
     pg.evaluate("vai('oggi')"); pg.wait_for_timeout(200)
     ok(not pg.locator('.vista-guasta').count(), 'U-046: Oggi si apre dopo la ricarica')
 
+    # R1 allineamento (06/12): un foglio a mano con immagine nell'archivio degli allegati, da ritrovare nella copia d'emergenza
+    IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+    rif = pg.evaluate("Allegati.metti(%s)" % json.dumps(IMG))
+    pg.evaluate("(r) => { Stato.salva({ id: 'ap-img', type: 'appunto', updatedAt: 0, titolo: 'Con immagine', testo: '', mano: { t: [], h: 1414, sf: 'bianco', im: [{ s: r, x: 0, y: 0, w: 10, h: 10 }] } }); return Stato.scritto(); }", rif)
+    ok(isinstance(rif, str) and rif.startswith('imc-img:'), 'R1: immagine nell’archivio degli allegati (%s)' % rif)
+
     # confine d'errore per vista
     pg.evaluate("window.__vs = vistaStudio; vistaStudio = () => { throw new Error('prova confine'); }; 0")
     pg.evaluate("vai('studio')"); pg.wait_for_selector('.vista-guasta')
@@ -67,6 +75,20 @@ with sync_playwright() as p:
     with pg.expect_download() as dl:
         pg.get_by_role('button', name='Scarica una copia dei dati').click()
     ok(dl.value.suggested_filename.startswith('calendario-emergenza-'), 'U-046: copia dei dati scaricabile dal pannello')
+    dati = json.load(open(dl.value.path(), encoding='utf-8'))
+    ok(dati.get('versione') == 2 and dati.get('allegati', {}).get(rif) == IMG and any(r.get('id') == 'ap-img' for r in dati.get('records', [])),
+       'R1: la copia d’emergenza contiene record e immagini dei fogli a mano, come il backup (versione %s, %d allegati)' % (dati.get('versione'), len(dati.get('allegati', {}))))
+    # archivio delle immagini bloccato: entro il tempo massimo escono i soli record, e l'app lo dice
+    pg.evaluate("window.__ri = Allegati.risolvi; Allegati.risolvi = () => new Promise(() => {}); 0")
+    t0 = time.time()
+    with pg.expect_download(timeout=8000) as dl:
+        pg.get_by_role('button', name='Scarica una copia dei dati').click()
+    dati = json.load(open(dl.value.path(), encoding='utf-8')); dt = time.time() - t0
+    ok(dt < 6 and not dati.get('allegati') and any(r.get('id') == 'ap-img' for r in dati.get('records', [])),
+       'R1: archivio bloccato → dopo il tempo massimo la copia esce con i soli record (%.1f s)' % dt)
+    pg.wait_for_timeout(300)
+    ok('Immagini non incluse nella copia: 1' in pg.inner_text('body'), 'R1: l’avviso dice che le immagini non sono incluse')
+    pg.evaluate("Allegati.risolvi = window.__ri; 0")
     pg.get_by_role('button', name='Apri Dati e backup').click(); pg.wait_for_timeout(200)
     ok(pg.evaluate("UI.scheda === 'altro' && UI.altroSez === 'dati'") and pg.get_by_role('button', name='Importa backup').count() == 1, 'U-046: «Apri Dati e backup» porta ai backup')
     ok(any('prova confine' in r['m'] and r['c'] == 'vista' for r in pg.evaluate("JSON.parse(localStorage['imc-errori'] || '[]')")), 'U-046: l’errore finisce nel registro dei «Problemi tecnici» [vista]')
@@ -85,6 +107,9 @@ with sync_playwright() as p:
     with pg2.expect_download() as dl2:
         pg2.get_by_role('button', name='Scarica una copia dei dati').click()
     ok(dl2.value.suggested_filename.startswith('calendario-emergenza-'), 'U-045: la copia funziona anche ad avvio fallito')
+    dati = json.load(open(dl2.value.path(), encoding='utf-8'))
+    ok(dati.get('allegati', {}).get(rif) == IMG and any(r.get('id') == 'ap-img' for r in dati.get('records', [])),
+       'R1: anche ad avvio fallito la copia contiene le immagini (%d allegati)' % len(dati.get('allegati', {})))
     b.close()
 srv.shutdown()
 print('TUTTO OK dati_danneggiati: riparazione, confine per vista, avvio d’emergenza' if not err else 'FALLITO: ' + '; '.join(err))

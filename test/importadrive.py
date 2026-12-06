@@ -1,7 +1,7 @@
 # Test v0.58.2: «📥 Importa quiz da Drive» con INNESTI — il pacchetto riconosce dove va (corso e piano che già
 # hai), lo propone, si conferma e si può cambiare percorso dopo, senza duplicati. Drive simulato.
 # Pacchetti sintetici nello schema 0.58; con REALI=<cartella> usa i file veri (b33v.json … b43v.json).
-import os, json, http.server, threading, functools
+import os, re, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.ThreadingHTTPServer.request_queue_size = 128
@@ -126,6 +126,70 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove()); vai('oggi')"); pg.wait_for_timeout(300)
     oggi = pg.inner_text('body')
     ok('3.3' in oggi, 'Oggi: B3.3 in «Studio di oggi»')
+    # R1 allineamento (06/12): la stessa migrazione gira all'avvio dal registro MIGRAZIONI, prima del primo disegno,
+    # senza aprire alcun foglio. Vecchio pacchetto salvato nell'archivio, poi ricarico e fotografo lo stato appena nasce la tabbar.
+    pg.evaluate("""async () => { Stato.salva({ id: 'pk-drv-b-6.1', type: 'pacchetto', updatedAt: 0, contenuto: { tipo: 'step', id: 'drv-b-6.1', step: 6, titolo: 'B 6.1', aggiornato: '', proprio: true, descrizione: 'Importato da Drive · UD6', risorse: { libri: {}, quiz: {} },
+      materie: [{ m: 'B', nome: 'Biologia', libro: '', sottostep: [{ k: 'B6.1', n: '6.1', titolo: 'Vecchio 6', posizione: '', microstep: [{ n: '6.1.1', schede: [{ id: 'B-6.1.1-1', k: 1, n: 1, titolo: 'V6', tipo: 'P', problemi: false, pagine: '', quizFile: '' }] }] }] }] } }, true);
+      Stato.salva({ id: 'bq-B-6.1.1-1', type: 'bancaimc', updatedAt: 0, sk: 'B-6.1.1-1', pk: 'drv-b-6.1', domande: [{ id: 'q-drv-y', sk: 'B-6.1.1-1', t: 'mcq', lv: 'Applicativo', q: 'v6?', o: ['a', 'b'], e: '' }] }, true);
+      await Stato.scritto(); }""")
+    ok(pg.evaluate("!!Stato.prendi('pk-drv-b-6.1') && !Stato.prendi('inn-B6.1')"), 'avvio: vecchio pacchetto pk-drv-b-6.1 salvato, ancora senza innesto')
+    pg.add_init_script("""new MutationObserver((l, o) => { if (!document.querySelector('.tabbar')) return; o.disconnect();
+      window.__primoDisegno = { inn: !!Stato.prendi('inn-B6.1'), pk: !!Stato.prendi('pk-drv-b-6.1'), bq: (Stato.prendi('bq-B-6.1.1-1') || {}).pk || '', fogli: document.querySelectorAll('.foglio-sfondo').length }; })
+      .observe(document, { childList: true, subtree: true })""")
+    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function('!!window.__primoDisegno', timeout=5000)
+    pd = pg.evaluate('window.__primoDisegno')
+    ok(pd == {'inn': True, 'pk': False, 'bq': 'inn-B6.1', 'fogli': 0}, 'avvio: al primo disegno pk-drv-b-6.1 è già innesto (Banca passata), senza aprire fogli: %s' % pd)
+    ok(pg.evaluate("Studio.trovaSotto('B6.1').pk.id") == 'drv-ud-6', 'avvio: B6.1 nel corso «Step 6 (UD6) · da Drive»')
+    ok(not any('pacchetti da Drive' in (v.get('m') or '') for v in pg.evaluate('Registro.errori()')), 'avvio: nessun avviso di migrazione rimandata nel registro')
+
+    # R1 allineamento (06/12), revisione: con Drive COLLEGATO la migrazione aspetta un sync riuscito. Se girasse all'avvio, l'innesto
+    # nuovo (updatedAt = ora) batterebbe nell'unione quello già migrato e poi modificato su un altro dispositivo (percorso, ripassi).
+    # Finto Drive di test/sync.py (letto da lì, non copiato). B7.1: su Drive c'è già l'innesto di «A» con un ripasso e la lapide del
+    # vecchio pacchetto; B6.1: nessuna traccia su Drive, va migrato dopo il sync.
+    FINTO = re.search(r'FINTO = r"""(.*?)"""', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sync.py'), encoding='utf-8').read(), re.S).group(1)
+    ctx2 = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome')
+    for dom in ('accounts.google.com', 'apis.google.com'): ctx2.route('**/%s/**' % dom, lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
+    # stato del finto Drive conservato fra i ricaricamenti; __noTok: Google non dà il token in silenzio (sync fermo in «attesa»)
+    ctx2.add_init_script("window.__drive = JSON.parse(sessionStorage.getItem('__drive') || 'null'); window.__noTok = sessionStorage.getItem('__noTok') === '1';" + FINTO +
+      """;(() => { const o = google.accounts.oauth2, i = o.initTokenClient; o.initTokenClient = x => { const c = i(x), r = c.requestAccessToken;
+        c.requestAccessToken = function (q) { if (window.__noTok) setTimeout(() => this.callback({}), 0); else r.call(this, q); }; return c; }; })();""")
+    pg2 = ctx2.new_page(); pg2.on('pageerror', lambda e: err.append('collegato pageerror: ' + str(e)))
+    pg2.goto(URL); pg2.wait_for_selector('.tabbar')
+    pg2.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))")
+    pg2.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000); pg2.wait_for_timeout(3500); pg2.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)   # anche il sync a 3 s delle materie di base
+    pg2.evaluate("""async () => {
+      const em = Drive.stato.email, T = Date.now() - 1000, prima = Date.now() - 60000;
+      const pk = (u, s) => ({ id: 'pk-drv-b-' + s, type: 'pacchetto', updatedAt: prima, acc: em, contenuto: { tipo: 'step', id: 'drv-b-' + s, step: u, titolo: 'B ' + s, aggiornato: '', proprio: true, descrizione: 'Importato da Drive · UD' + u, risorse: { libri: {}, quiz: {} },
+        materie: [{ m: 'B', nome: 'Biologia', libro: '', sottostep: [{ k: 'B' + s, n: s, titolo: 'Vecchio ' + u, posizione: '', microstep: [{ n: s + '.1', schede: [{ id: 'B-' + s + '.1-1', k: 1, n: 1, titolo: 'V' + u, tipo: 'P', problemi: false, pagine: '', quizFile: '' }] }] }] }] } });
+      const bq = (s, dove, t) => ({ id: 'bq-B-' + s + '.1-1', type: 'bancaimc', updatedAt: t, acc: em, sk: 'B-' + s + '.1-1', pk: dove, domande: [{ id: 'q-drv-' + s, sk: 'B-' + s + '.1-1', t: 'mcq', lv: 'Applicativo', q: s + '?', o: ['a', 'b'], e: '' }] });
+      Stato.unisci([pk(6, '6.1'), bq('6.1', 'drv-b-6.1', prima), pk(7, '7.1'), bq('7.1', 'drv-b-7.1', prima)]);   // unisci: niente Drive.programma
+      await Stato.scritto();
+      const sub = pk(7, '7.1').contenuto.materie[0].sottostep[0], f = Object.values(window.__drive.files).find(x => x.name === 'dati.json'), j = JSON.parse(f.body);
+      j.records.push({ id: 'inn-B7.1', type: 'innesto', updatedAt: T, acc: em, k: 'B7.1', cod: 'B', nome: 'Biologia', ud: 'UD7', titolo: 'Vecchio 7', min: 0, sub: { ...sub, innesto: true },
+        corso: '', piano: '', data: '2026-12-01', ripassi: [{ giorni: 3, etichetta: 'A' }], banche: ['B-7.1.1-1'], file: '', aggiornato: '2026-12-01' },
+        { id: 'pk-drv-b-7.1', type: 'pacchetto', updatedAt: T, deleted: true }, bq('7.1', 'inn-B7.1', T));
+      f.body = JSON.stringify(j); f.modifiedTime = new Date().toISOString();
+      sessionStorage.setItem('__drive', JSON.stringify(window.__drive)); sessionStorage.setItem('__noTok', '1'); }""")
+    ctx2.add_init_script("""new MutationObserver((l, o) => { if (!document.querySelector('.tabbar')) return; o.disconnect();
+      window.__primoDisegno = { collegato: Drive.collegato, inn6: !!Stato.prendi('inn-B6.1'), inn7: !!Stato.prendi('inn-B7.1'), pk6: !!Stato.prendi('pk-drv-b-6.1'), pk7: !!Stato.prendi('pk-drv-b-7.1') }; })
+      .observe(document, { childList: true, subtree: true })""")
+    pg2.reload(); pg2.wait_for_selector('.tabbar'); pg2.wait_for_function('!!window.__primoDisegno', timeout=5000)
+    pd = pg2.evaluate('window.__primoDisegno')
+    ok(pd == {'collegato': True, 'inn6': False, 'inn7': False, 'pk6': True, 'pk7': True}, 'collegato: al primo disegno nessuna migrazione (aspetta il sync): %s' % pd)
+    pg2.wait_for_timeout(1000)
+    st = pg2.evaluate("[Drive.stato.sync, !!Stato.prendi('inn-B6.1'), !!Stato.prendi('inn-B7.1')]")
+    ok(st == ['attesa', False, False], 'collegato: sync non riuscito (niente token) → ancora nessun innesto creato in locale: %s' % st)
+    pg2.evaluate("window.__noTok = false; Drive.sincronizza(false)")
+    pg2.wait_for_function("Drive.stato.sync !== 'incorso' && !!Stato.prendi('inn-B6.1')", timeout=10000)
+    ok(pg2.evaluate("!Stato.prendi('pk-drv-b-6.1') && Stato.prendi('bq-B-6.1.1-1').pk === 'inn-B6.1' && Studio.trovaSotto('B6.1').pk.id === 'drv-ud-6'"), 'collegato: dopo il sync riuscito B6.1 (assente su Drive) diventa innesto, Banca passata')
+    i7 = pg2.evaluate("(x => x && { ripassi: x.ripassi, data: x.data })(Stato.prendi('inn-B7.1'))")
+    ok(i7 == {'ripassi': [{'giorni': 3, 'etichetta': 'A'}], 'data': '2026-12-01'}, 'collegato: B7.1 resta l\'innesto di A (ripasso e data intatti), non una copia vuota: %s' % i7)
+    ok(pg2.evaluate("!Stato.prendi('pk-drv-b-7.1') && Stato.prendi('bq-B-7.1.1-1').pk === 'inn-B7.1'"), 'collegato: lapide del vecchio pacchetto B7.1 rispettata')
+    ok(not any('pacchetti da Drive' in (v.get('m') or '') for v in pg2.evaluate('Registro.errori()')), 'collegato: nessun avviso di migrazione rimandata nel registro')
+    pg2.wait_for_timeout(3500); pg2.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)   # il sync a 3 s porta su Drive l'innesto nuovo
+    remoto = pg2.evaluate("""() => { const j = JSON.parse(Object.values(window.__drive.files).find(x => x.name === 'dati.json').body), r = id => j.records.find(x => x.id === id) || {};
+      return { inn6: !!r('inn-B6.1').sub && !r('inn-B6.1').deleted, pk6: !!r('pk-drv-b-6.1').deleted, rip7: r('inn-B7.1').ripassi }; }""")
+    ok(remoto == {'inn6': True, 'pk6': True, 'rip7': [{'giorni': 3, 'etichetta': 'A'}]}, 'collegato: su Drive l\'innesto B6.1 nuovo, la lapide del vecchio pacchetto e B7.1 di A intatto: %s' % remoto)
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

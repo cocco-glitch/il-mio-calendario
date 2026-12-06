@@ -140,7 +140,7 @@ const Cattura = (() => {
     try {
       await navigator.locks.request('imc-quiz-attivo-' + account, { ifAvailable: true }, async lock => {
         if (!lock) return;
-        // Un'altra finestra può aver concluso il lavoro dopo il caricamento di Stato.
+        // Un'altra finestra può aver concluso il lavoro dopo il caricamento di Stato (DB.apri riusa la connessione già aperta).
         const dati = await DB.apri();
         if ((localStorage.getItem('imc-email') || '') !== account) return;
         Stato.unisci(dati);

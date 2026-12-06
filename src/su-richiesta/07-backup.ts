@@ -5,7 +5,6 @@
 // quindi un backup più vecchio non ripristinava nulla di ciò che era stato modificato dopo.
 // =====================================================================
 const Backup = (() => {
-  const RIF = /imc-img:[a-z0-9]+/gi;
   const NOMI: Record<string, [string, string]> = {
     evento: ['evento', 'eventi'], task: ['promemoria', 'promemoria'], appunto: ['appunto', 'appunti'], nota: ['nota', 'note'],
     carta: ['flashcard', 'flashcard'], mazzo: ['mazzo', 'mazzi'], esame: ['esame', 'esami'], categoria: ['categoria', 'categorie'],
@@ -20,14 +19,9 @@ const Backup = (() => {
   }
   const immagini = (n: number) => n + (n === 1 ? ' immagine' : ' immagini');
 
+  /** R1 allineamento (06/12): file e raccolta delle immagini sono quelli della copia d'emergenza (scaricaDati, 09-main.ts), senza tempo massimo. */
   async function esporta(): Promise<void> {
-    const recs = Stato.esporta(), rifs = [...new Set(JSON.stringify(recs).match(RIF) || [])];
-    const allegati: Record<string, string> = {}; let mancanti = 0;
-    for (const r of rifs) { const d = await Allegati.risolvi(r); if (d) allegati[r] = d; else mancanti++; }
-    const blob = new Blob([JSON.stringify({ formato: 'il-mio-calendario', versione: 2, schemaVersion: SCHEMA_DATI, esportatoIl: new Date().toISOString(), records: recs, allegati })], { type: 'application/json' });
-    const a = h('a', { href: URL.createObjectURL(blob), download: 'calendario-backup-' + ymd(new Date()) + '.json' }) as HTMLAnchorElement;
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    const nImg = Object.keys(allegati).length;
+    const { recs, allegati, mancanti } = await scaricaDati('backup'), nImg = Object.keys(allegati).length;
     avviso('Backup: ' + riepilogo(recs) + (nImg || mancanti ? ' · ' + immagini(nImg) : '') + (mancanti ? ' (' + mancanti + ' non trovate su questo dispositivo)' : '') + '.', 7000);
   }
 

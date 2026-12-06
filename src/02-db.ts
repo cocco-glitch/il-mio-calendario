@@ -34,6 +34,12 @@ const DB = (() => {
     });
   }
 
+  const leggi = () => new Promise<Rec[]>((ok, ko) => {
+    const rq = idb!.transaction('records').objectStore('records').getAll();
+    rq.onsuccess = () => ok(rq.result as Rec[]);
+    rq.onerror = () => ko(rq.error);
+  });
+
   function scriviLs(): void {
     localStorage.setItem(CHIAVE_LS, JSON.stringify(Object.values(mem)));
   }
@@ -45,21 +51,23 @@ const DB = (() => {
 
     /** Apre il database e restituisce tutti i record. */
     async apri(): Promise<Rec[]> {
+      // R1 allineamento (06/12): una sola connessione. Se IndexedDB è già aperto (Cattura.riprendiConsolidamenti rilegge
+      // ciò che ha scritto un'altra finestra) rileggo dalla stessa: niente seconda connessione, tentativi o riassorbimento ripetuti.
+      if (idb && modo === 'idb') return leggi();   // se all'avvio getAll era fallito (modo 'ls') si riprova ad aprire
       try {
         // U-005 (R1, 06/12): tre tentativi prima di ripiegare (un'apertura bloccata o lenta all'avvio non è un guasto)
         for (let i = 0; ; i++) {
           try { idb = await apriIdb(); break; } catch (e) { if (i >= 2) throw e; await new Promise(r => setTimeout(r, i ? 600 : 150)); }
         }
         modo = 'idb';
-        const tutti = await new Promise<Rec[]>((ok, ko) => {
-          const rq = idb!.transaction('records').objectStore('records').getAll();
-          rq.onsuccess = () => ok(rq.result as Rec[]);
-          rq.onerror = () => ko(rq.error);
-        });
-        // U-005: i dati salvati in localStorage durante un ripiego precedente tornano in IndexedDB (vince il più recente)
+        // R1 allineamento (06/12): se il ripiego finisce a metà sessione l'avviso fisso «⚠ Archivio ridotto» non vale più
+        if (typeof document !== 'undefined') document.querySelectorAll('#avvisi .avviso.fisso[data-testo^="⚠ Archivio ridotto"]').forEach(x => x.remove());
+        const tutti = await leggi();
+        // U-005: i dati salvati in localStorage durante un ripiego precedente tornano in IndexedDB (vince il più recente).
+        // R1 allineamento (06/12): anche quelli rimasti solo in memoria (ripiego finito a metà sessione; all'avvio mem è vuota).
         try {
-          const txt = localStorage.getItem(CHIAVE_LS), ls: Rec[] = txt ? JSON.parse(txt) : [];
-          if (Array.isArray(ls) && ls.length) {
+          const txt = localStorage.getItem(CHIAVE_LS), letto = txt ? JSON.parse(txt) : [], ls: Rec[] = Array.isArray(letto) ? letto.concat(Object.values(mem)) : [];
+          if (ls.length) {
             const per = new Map(tutti.map(r => [r.id, r]));
             const nuovi = ls.filter(r => r && typeof r.id === 'string' && (!per.has(r.id) || (r.updatedAt || 0) > (per.get(r.id)!.updatedAt || 0)));
             if (nuovi.length) await this.salva(nuovi);

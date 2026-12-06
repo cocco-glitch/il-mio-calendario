@@ -374,7 +374,10 @@ t('Google Calendar: scritture solo sul calendario specchio (gcalId), mai su prim
 t('schemaVersion invariata (retrocompatibile)', () => {   // U-138 (R1): un solo valore, SCHEMA_DATI, usato da Drive, backup ed esportazione d'emergenza
   vero(/const SCHEMA_DATI = 2;/.test(leggi('02-db.ts')), 'SCHEMA_DATI non è 2');
   vero(/const SCHEMA = SCHEMA_DATI;/.test(leggi('06-drive.ts')), 'Drive non usa SCHEMA_DATI');
-  for (const f of ['su-richiesta/07-backup.ts', '09-main.ts']) vero(/schemaVersion: SCHEMA_DATI/.test(leggi(f)), f + ': schemaVersion non da SCHEMA_DATI');
+  // R1 allineamento (06/12): backup ed emergenza scrivono il file con UNA sola funzione (scaricaDati, 09-main.ts): lì SCHEMA_DATI, il backup la usa
+  const m = leggi('09-main.ts');
+  vero(/async function scaricaDati\([^]*?schemaVersion: SCHEMA_DATI/.test(m), '09-main.ts: scaricaDati senza schemaVersion da SCHEMA_DATI');
+  vero(/scaricaDati\('emergenza'/.test(m) && /scaricaDati\('backup'\)/.test(leggi('su-richiesta/07-backup.ts')), 'backup o emergenza non usano scaricaDati');
   for (const f of ['08-viste.ts', '09-main.ts', '06-drive.ts', 'su-richiesta/07-backup.ts']) vero(!/schemaVersion: \d/.test(leggi(f)), f + ': schemaVersion scritto a mano');
 });
 t('QuizApp usa matrice, interleaving, imbuto e fatica', () => { const q = leggi('07-quizapp.ts'); for (const k of ['Neuro.pianifica', 'Neuro.interleave', 'Neuro.imbuto', 'Neuro.fatica', "'micro'", 'qz-cert']) vero(q.includes(k), 'manca ' + k); });

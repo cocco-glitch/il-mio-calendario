@@ -120,6 +120,11 @@ with sync_playwright() as p:
     ok(pg.evaluate('DB.modo') == 'idb' and pg.evaluate("Stato.prendi('ls-task') && Stato.prendi('ls-task').titolo") == 'Scritto nel ripiego',
        'U-005: con IndexedDB di nuovo sano, il dato scritto nel ripiego c’è (prima restava nascosto in localStorage)')
     ok(pg.evaluate("localStorage['imc-records'] === undefined") and any('Ho recuperato' in a for a in pg.evaluate(AVVISI)), 'U-005: riassorbito, copia del ripiego tolta, avviso «Ho recuperato …»')
+    # R1 allineamento: dati che portano un account (dopo «Esci soltanto»: email vuota, record con acc) → niente migrazione prima di un sync
+    # riuscito. L'appunto creato qui (updatedAt = ora) batterebbe quello già migrato e modificato su un altro dispositivo.
+    pg.evaluate("Stato.salva({ id: 'nota-g-acc', type: 'nota', updatedAt: 0, titolo: '', testo: 'Nota di un account', giorno: '2026-11-29', acc: 'x@esempio.it' }); Stato.scritto()")
+    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_timeout(500)
+    ok(not pg.evaluate("Stato.esiste('ap-giorno-2026-11-29')") and pg.evaluate("!!Stato.prendi('nota-g-acc')"), 'R1: con dati di un account la migrazione aspetta il sync; la nota resta leggibile')
     b.close()
 srv.shutdown()
 print('TUTTO OK strato_dati: salvataggi onesti, ripiego dichiarato, backup con immagini e ripristino, lapidi, migrazioni' if not err else 'FALLITO: ' + '; '.join(err))
