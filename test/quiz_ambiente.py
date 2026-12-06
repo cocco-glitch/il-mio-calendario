@@ -92,10 +92,11 @@ with sync_playwright() as p:
     assert len(stats) == 2 and all(x[1] == 1 for x in stats), stats
     assert next(x for x in stats if x[0] == 'sq-amb-fill')[2] == 1
     pg.get_by_role('button', name='Rivedi dubbi (1)', exact=True).click()
-    assert pg.get_by_role('dialog', name='Revisione dei dubbi').locator('details').count() == 1
-    pg.locator('dialog summary').click()
-    assert '<b>Chiarire il contesto</b>' in pg.locator('dialog').inner_text()
-    assert pg.locator('dialog p b').count() == 0, 'la segnalazione è testo, mai HTML'
+    rev = pg.get_by_role('dialog', name='Revisione dei dubbi')   # R2: anche il visore del quiz è un <dialog>
+    assert rev.locator('details').count() == 1
+    rev.locator('summary').click()
+    assert '<b>Chiarire il contesto</b>' in rev.inner_text()
+    assert rev.locator('p b').count() == 0, 'la segnalazione è testo, mai HTML'
     pg.get_by_label('Motivo dell’errore').select_option('Ho letto male')
     pg.keyboard.press('Escape')
     pg.evaluate('(id)=>SessioneQuiz.riprendi(id)', sid)
@@ -190,7 +191,7 @@ with sync_playwright() as p:
     assert pg.locator('[data-cert]').count() == 0
     pg.fill('#qz-ans', '    ')
     pg.click('[data-az="avanti"]')
-    pg.get_by_role('dialog').get_by_role('button', name='Vedi il risultato', exact=True).click()
+    pg.locator('dialog.dialogo-sfondo[open]').get_by_role('button', name='Vedi il risultato', exact=True).click()   # R2: il dialogo di conferma, non il visore
     pg.wait_for_selector('.qz-punti')
     assert pg.evaluate("!Stato.prendi('sq-amb-vuota')"), 'la consegna non trasforma una bozza vuota in una lacuna'
     assert not ai, ai
