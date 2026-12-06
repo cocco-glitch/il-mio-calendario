@@ -108,7 +108,8 @@ t('aggancio in PianiAI: solo con la mappa AI, dentro try, mai bloccante; Ricalco
   const s = leggi('07-pianiai.ts');
   vero(/r\.fonte === 'ai' && r\.struttura/.test(s) && /Copertura\.analizza\(r\.piano\.unita, r\.struttura/.test(s));
   vero(/catch \(e\) \{ console\.warn\('Copertura non calcolata/.test(s));
-  vero(/r\.piano\.avvisiCopertura = p\.avvisiCopertura/.test(s));
+  // Ricalcola è in 07-adattapiano.ts dal 03/12 (f93b517): lì il piano nuovo eredita gli avvisi
+  vero(/async function ricalcola[\s\S]*?n\.avvisiCopertura = p\.avvisiCopertura/.test(leggi('su-richiesta/07-adattapiano.ts')));
 });
 t('modulo puro: niente DOM, Stato, rete', () => {
   const s = leggi('su-richiesta/07-copertura.ts');

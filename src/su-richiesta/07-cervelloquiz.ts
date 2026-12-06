@@ -4,7 +4,7 @@
 // revisore cieco con un modello diverso, crea/rigeneraTutte/lotto e la generazione dalla coda persistente.
 // =====================================================================
 const CervelloQuiz = (() => {
-  const { n2, parole, limiteTesto, leggi, controlla, correttaLunga, LUNGA, giustaR, linkFonte, fontiDi, MAX_TENTATIVI } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })();   // test in VM senza app.js
+  const { n2, parole, limiteTesto, leggi, controlla, correttaLunga, LUNGA, giustaR, linkFonte, fontiDi } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })();   // test in VM senza app.js
   type Fonte = { nome: string; id: string; testo: string; pagine: string };
   /** Lezioni che la memoria ricava dai problemi trovati (così il generatore non li ripete). */
   const LEZIONE: [RegExp, string][] = [
@@ -310,7 +310,8 @@ const CervelloQuiz = (() => {
   async function rigeneraTutte(r: QCreato, passo: (t: string) => void): Promise<QCreato> {
     const fonti = await fontiDi(r);
     const gruppi = new Map<number | undefined, { domanda: DomB; motivo: string; tentativi?: number }[]>();
-    for (const x of r.daRivedere || []) if ((x.tentativi || 0) < MAX_TENTATIVI) gruppi.set(x.domanda.schedaQuiz, [...(gruppi.get(x.domanda.schedaQuiz) || []), x]);
+    // 06/12 (scelta dell'utente): si rigenerano tutte, anche dopo 3 tentativi (prima sparivano dal «Rigenera» e il quiz restava 0/N)
+    for (const x of r.daRivedere || []) gruppi.set(x.domanda.schedaQuiz, [...(gruppi.get(x.domanda.schedaQuiz) || []), x]);
     for (const [scheda, coda] of gruppi) {
       const nMcq = coda.filter(x => x.domanda.t === 'mcq').length;
       const extra = 'Riscrivi queste domande correggendo il problema indicato:\n' + coda.slice(0, 12).map(x => '- «' + x.domanda.q.slice(0, 120) + '»' + (x.domanda.applicazione ? ' (applicazione: ' + x.domanda.applicazione + ')' : '') + ': ' + x.motivo).join('\n');

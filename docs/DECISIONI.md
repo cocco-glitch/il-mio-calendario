@@ -255,4 +255,23 @@ Chiavi Gemini nuove «AQ.» accettate (Bearer → x-goog-api-key → ?key=). I m
 - 2026-12-06 · U-192: al passo 4 del Centro c'è una riga per domanda («S01 · 7: …»), con le chiavi mancanti unite e ✋ sulle voci da sistemare a mano; non c'è più la seconda lista ripetuta. Gli avvisi sono raggruppati per tipo, dal più frequente, con le domande coinvolte. I titoli contano le domande (una scheda non conta come domanda).
 - 2026-12-06 · Recupero di peso (subagente, in parallelo): l'assistente AI della home passa nel chunk `assistente.js` (5,0 KB gzip, tetto 6). In app.js restano `eRapida` e il caricatore. Se il chunk non arriva, l'avviso offre «Riprova» con la stessa frase; il subagente aveva segnalato che altrimenti la frase andava persa. app.js 309.508 B ≤ 313.344 B: margine 3.836 B (prima 195).
 - 2026-12-06 · Scouting 4a (subagente): scheda `docs/scouting/2026-12-06-calibrazione-fsrs.md`. Nessun codice prima della decisione dell'utente.
-- 2026-12-06 · Prova: `test/r16_feedback.py`, 33 controlli. Sulla build v0.77.0 ne falliscono 21 (U-067, U-108, U-155, U-154, U-113, U-047, U-192); sulla v0.78.0 passano tutti. Nuovo reperto dalla prova in Chromium: al passo 4 «pronte da importare 8» convive con «Da rifare · 8 domande», perché i validatori sono due e diversi. Va deciso con l'utente cosa vuol dire «pronta».
+- 2026-12-06 · Prova: `test/r16_feedback.py`, 34 controlli. Sulla build v0.77.0 ne falliscono 21 (U-067, U-108, U-155, U-154, U-113, U-047, U-192); sulla v0.78.0 passano tutti. Nuovo reperto dalla prova in Chromium: al passo 4 «pronte da importare 8» convive con «Da rifare · 8 domande», perché i validatori sono due e diversi. Va deciso con l'utente cosa vuol dire «pronta».
+- 2026-12-06 · Correzioni dalla suite completa (122 ok, 6 ko, 1 saltato su 3c9ff60):
+  - finequizui: l'avviso «carte create» si aggancia di nuovo al toast con «Annulla»;
+  - U-155 vale solo per gli errori di rete: un 429 di `/models` non blocca la chiave per 2 minuti;
+  - citazioni senza Drive: si prova Drive prima di dire che non è collegato;
+  - bug preesistente (si riproduce anche su v0.77.0): in Crea quiz un revisore in pausa per quota bocciava tutte le domande e consumava i giri a vuoto. Ora aspetta la fine della pausa (massimo 90 s, 65 s se non è nota) e riprova una volta. Se è ancora in pausa, si ferma con «Revisione non fatta: l'AI gratuita era in pausa.»;
+  - `quiz_venti` faceva cadere il 429 su `/models` per caso: ora colpisce la generazione.
+- 2026-12-06 · **Regola «pronta»** (utente: «perché siano pronte devono essere necessariamente 11/11»). Prima le domande bocciate occupavano i posti: un'unità con 0 buone e 11 bocciate risultava «completata» e dopo 3 giri «Rigenera» spariva. Ora:
+  - un'unità è «completata» solo se le domande fatte bene arrivano al numero richiesto; contano anche quelle buone in attesa della verifica dello studente (scelta: «sì, come da verificare»);
+  - se restano solo bocciate, l'unità va «in pausa» con il motivo «X/T fatte bene: K da rigenerare». Le buone entrano subito nel quiz dell'unità (scelta: «sì, ma segnata 8/11») e l'elenco mostra «da completare»;
+  - «Rigenera» resta sempre disponibile, nella coda e in Crea quiz (scelta: «rigenera sempre»). Dopo 3 giri si aggiungono «Elimina» e «Scrivila tu»;
+  - la riga di Crea quiz dice «da rigenerare o scrivere a mano»;
+  - le unità «completate» salvate prima della regola, se incomplete, si vedono «da completare» con «Rigenera»; anche le bocciate del percorso storico (non del cervello) si possono rigenerare;
+  - Centro, passo 4: «X/N fatte bene» sulle domande attese dalle schede, al posto di «pronte da importare». Con domande difettose il primo pulsante è «Correggi», con domande mancanti «Completa le schede»;
+  - un'unità in pausa per le bocciate non mostra «Riprendi», che non farebbe nulla: l'azione è «Rigenera tutte», e il motivo compare una volta sola. La riga «X/T pronte» della scheda conta anche le domande «da verificare»;
+  - prova: `test/pronta.py`, 17 controlli. Sulla build 21b03a3 ne falliscono 9; sulla nuova passano tutti. Tre attese di `v0642_codaquiz` e `v065_qualita` e due di `quiz_venti` controllavano proprio la regola vecchia («0/1 → completato», «niente Rigenera dopo 3 giri»): ora controllano la nuova, che è più severa.
+- 2026-12-06 · Test Node in `tutti.sh`. 14 file `test/*.mjs` non giravano nella suite, e così:
+  - `contratto.mjs` falliva 3 controlli dalla v0.75.1 (`LOTTO_DOMANDE` sta in app.js e il banco non la caricava): ora la legge dal sorgente;
+  - `copertura.mjs` cercava «Ricalcola conserva gli avvisi» in `07-pianiai.ts`, ma dal 03/12 Ricalcola è in `07-adattapiano.ts:53`. Il comportamento era intatto: il test ora lo controlla lì.
+  Restano fuori `analizza_indice` e `pilota-pagine`, che sono strumenti e non test.

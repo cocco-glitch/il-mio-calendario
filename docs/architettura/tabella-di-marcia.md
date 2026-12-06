@@ -34,7 +34,7 @@ In più, nella stessa versione: esami del sito che tornano al proprietario dopo 
 
 ### R16 — Feedback onesto e azioni distruttive (6 chiusi e 1 parziale in v0.78.0, in attesa di merge)
 
-Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 B gzip, margine 3.836 B) e scheda di scouting 4a. Reperto nuovo dalla prova in Chromium: al passo 4 del Centro «pronte da importare» e «Da rifare» usano due validatori diversi e possono contraddirsi (da decidere con l'utente).
+Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 B gzip, margine 3.836 B) e scheda di scouting 4a. Reperto nuovo dalla prova in Chromium: al passo 4 del Centro «pronte da importare» e «Da rifare» usano due validatori diversi e possono contraddirsi. Risolto con la regola «pronta» decisa dall'utente: un'unità è pronta solo se ha tutte le domande richieste fatte bene (vedi DECISIONI).
 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
@@ -43,8 +43,8 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 | U-108 | media | S | Spunte «fatto» senza Annulla; sui ricorrenti un tocco sposta la scadenza senza ritorno | `src/08-viste.ts:70-77`; `src/03-modello.ts:418-433`; `src/07-studio.ts:650` || ✅ v0.78.0: «Annulla» 6 s, scadenza del ricorrente ripristinata |
 | U-113 | media | M | Chiavi AI: tre interfacce, cinque «Prova», «Google non accetta la chiave» quando manca la rete | `src/07-ia.ts:645-721`; `src/07-spiegazioni.ts:191-220` || 🟡 v0.78.0: Prova Gemini = `provaFornitore` (offline detto bene); manca `campoChiave(p)` unico (M) |
 | U-154 | bassa | S | Gergo tecnico ed errori AI grezzi mostrati allo studente | `src/su-richiesta/07-quoteui.ts:16`; `src/su-richiesta/07-adattapiano.ts:159` || ✅ v0.78.0: `IA.leggibile`, stati del router in parole |
-| U-155 | bassa | S | Richieste ripetute a `/models` quando la rete non risponde | `src/07-ia.ts:122-134` || ✅ v0.78.0: errore di `/models` ricordato 2 min per chiave |
-| U-192 | bassa | S | Centro passo 4: lo stesso errore due volte, id tecnici, 78 avvisi di qualità su 36 domande senza ordine | `src/su-richiesta/07-centroui.ts:230-233,676-682` || ✅ v0.78.0: una riga per domanda, avvisi per tipo con conteggio |
+| U-155 | bassa | S | Richieste ripetute a `/models` quando la rete non risponde | `src/07-ia.ts:122-134` || ✅ v0.78.0: errore di rete di `/models` ricordato 2 min per chiave (un 429 non si ricorda) |
+| U-192 | bassa | S | Centro passo 4: lo stesso errore due volte, id tecnici, 78 avvisi di qualità su 36 domande senza ordine | `src/su-richiesta/07-centroui.ts:230-233,676-682` || ✅ v0.78.0: una riga per domanda, avvisi per tipo con conteggio; «X/N fatte bene» sulle attese (regola «pronta») |
 
 ### R2 — Modali e chiusure sicure (7 aperti, 14.0 h)
 

@@ -69,7 +69,7 @@ with sync_playwright() as p:
       await CodaQuiz.acquisisciLease(acc,'t',1100,5000); await CodaQuiz.prossimo(acc,'t',1101);
       const z=await CodaQuiz.salvaBatchQualita(acc,l.id,{id:'cp',da:1,richieste:1,ottenute:1,provider:'mock',modello:'mock',salvatoIl:1200},[{id:q.id,domanda:q,stato:'da_rivedere',tentativi:3,motivi:['terzo fallimento'],pagine:[12],cronologia:[{tentativo:3,motivi:['terzo fallimento'],campi:['spiegazione'],esito:'da_rivedere'}]}],1,1200);
       const y=await CodaQuiz.rigeneraDomanda(acc,l.id,q.id,1300); return [z.stato,y.stato,y.revisioni.length,y.revisioniStoriche.length,y.rigenerazioni,y.revisioniStoriche[0].cronologia.length]; }""", BASE)
-    ok(r == ['completato','in_coda',0,1,1,1], 'rigenerazione individuale senza duplicare né perdere la cronologia (%s)' % r)
+    ok(r == ['in_pausa','in_coda',0,1,1,1], 'unità 0/1 fatte bene in pausa (regola «pronta» 06/12); rigenerazione individuale senza duplicare né perdere la cronologia (%s)' % r)
 
     # E1 (05/12/2026): un esito incerto arrivato fino alla coda (pool esaurito) non ferma più il lavoro: rinvio con ripresa automatica.
     r = E("""async () => { await CodaQuiz.svuotaTutto(); const acc='i@example.test'; await CodaQuizRunner.creaDaTesto(acc,'membrana fosfolipidi doppio strato selettivo',{quantita:1},'incerto');

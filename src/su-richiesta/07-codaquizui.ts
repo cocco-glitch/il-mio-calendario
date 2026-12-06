@@ -55,9 +55,10 @@ const CodaQuizUI = (() => {
       const pid = pianoScelto ? pianoScelto.id : '', ls = lavori.filter(l => pid && l.specifica.pianoId === pid);
       hud.hidden = !ls.length; if (!ls.length) return;
       if (!hudVisto) { hudVisto = true; avanzate.open = false; setTimeout(() => hud.scrollIntoView({ block: 'start' }), 50); }
-      const q = (l: LavoroQuiz) => Number(l.specifica.quantita) || 0, p = (l: LavoroQuiz) => Math.min((l.risultati || []).length, q(l));
+      const q = (l: LavoroQuiz) => Number(l.specifica.quantita) || 0, p = (l: LavoroQuiz) => Math.min(CodaQuiz.valideDi(l.risultati || [], l.revisioni || []), q(l));
       const tot = ls.reduce((s, l) => s + q(l), 0), pronte = ls.reduce((s, l) => s + p(l), 0);
-      const attivi = ls.filter(l => l.stato === 'in_coda' || l.stato === 'in_esecuzione'), pausa = ls.filter(l => l.stato === 'in_pausa');
+      // 06/12 (regola dell'utente): un'unità sotto il numero richiesto è «da completare», anche se salvata «completata» da una versione vecchia
+      const attivi = ls.filter(l => l.stato === 'in_coda' || l.stato === 'in_esecuzione'), pausa = ls.filter(l => l.stato === 'in_pausa' || l.stato === 'completato' && CodaQuiz.incompleta(l));
       const finito = !attivi.length, ora = Date.now(), inAttesa = !finito && attesaFino > ora;
       const corrente = ls.find(l => l.stato === 'in_esecuzione') || attivi[0];
       const nomeUnita = faseUnita || (corrente ? titoloLavoro(corrente) : '');
@@ -70,13 +71,13 @@ const CodaQuizUI = (() => {
         '<text class="sotto" x="100" y="124" text-anchor="middle" font-size="14">di ' + tot + ' pronte</text></svg>';
       const restano = tot - pronte, lotti = Math.ceil(restano / 5), media = tempiLotto.length ? tempiLotto.reduce((a, b) => a + b, 0) / tempiLotto.length : 0;
       const minuti = media && lotti ? Math.max(1, Math.round(media * lotti / 60000)) : 0;
-      const msg = finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità in pausa' : ' unità in pausa') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
+      const msg = finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità da completare' : ' unità da completare') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
         : inAttesa ? 'In pausa breve' : quota >= 0.85 ? 'Quasi fatto: controllo le ultime ' + restano
         : (fa === 1 ? 'Sto scrivendo le domande su «' : fa === 2 ? 'Controllo le domande su «' : 'Leggo le pagine di «') + nomeUnita + '»';
-      const msg2 = finito ? (pausa.length ? 'Le unità in pausa si riprendono da «Avanzate» o da «Riprendi».' : 'Ogni domanda pronta ha superato il controllo del revisore sulle pagine del libro.')
+      const msg2 = finito ? (pausa.length ? 'Le unità da completare hanno «Rigenera» qui sotto; le buone si studiano già.' : 'Ogni domanda pronta ha superato il controllo del revisore sulle pagine del libro.')
         : inAttesa ? 'L’AI gratuita si ricarica alle ' + dataOra(attesaFino) + ': riprendo da solo.'
         : (minuti ? 'Circa ' + minuti + (minuti === 1 ? ' minuto' : ' minuti') + ' · ' : '') + 'lascia aperta questa schermata: dopo le pause riprendo da solo.';
-      const stUnita = (l: LavoroQuiz) => l.stato === 'completato' ? p(l) + '/' + q(l) : l.stato === 'in_pausa' ? 'in pausa' : l.stato === 'in_esecuzione' ? p(l) + '/' + q(l) : l.stato === 'annullato' ? 'annullata' : 'in attesa';
+      const stUnita = (l: LavoroQuiz) => l.stato === 'completato' && !CodaQuiz.incompleta(l) ? p(l) + '/' + q(l) : l.stato === 'in_pausa' || l.stato === 'completato' ? p(l) + '/' + q(l) + ' · da completare' : l.stato === 'in_esecuzione' ? p(l) + '/' + q(l) : l.stato === 'annullato' ? 'annullata' : 'in attesa';
       const ordine = (l: LavoroQuiz) => ({ in_esecuzione: 0, in_pausa: 1, in_coda: 2, completato: 3, annullato: 4 } as Record<string, number>)[l.stato] ?? 5;
       const vista = ls.slice().sort((a, b) => ordine(a) - ordine(b)).slice(0, 5);
       hud.textContent = '';
@@ -161,7 +162,7 @@ const CodaQuizUI = (() => {
     const sospesa = (r: RevisioneDomandaQuiz) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
     const GIRI = 3;
     function codaRivedere(l: LavoroQuiz): HTMLElement | null {
-      const coda = (l.revisioni || []).filter(sospesa);
+      const coda = (l.revisioni || []).filter(CodaQuiz.bocciata);   // 06/12: tutte le bocciate, non solo quelle del cervello
       if (!coda.length) return null;
       const giri = l.rigenerazioni || 0, sk = 'coda-' + l.id, step = String(l.specifica.step || sk);
       const fatto = (p: Promise<LavoroQuiz>, msg: string) => p.then(async x => { await CodaQuizQualita.innestaUnita(x); stato.textContent = msg; await disegna(); }, e => { stato.textContent = String(e instanceof Error ? e.message : e); });
@@ -170,10 +171,11 @@ const CodaQuizUI = (() => {
         spiegazioneDistrattori: d.ew, citazioni: d.cit, fonte: d.r, sottoStep: l.specifica.microstep });
       if (giri >= GIRI && (!navigator.webdriver || (window as any).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('codarivedere'), true), 600);
       return h('div.gruppo', { 'data-coda-rivedere': '' },
-        h('p.piccolo', null, h('b', null, (l.risultati || []).length + '/' + (Number(l.specifica.quantita) || 0) + ' pronte · ' + coda.length + ' in coda'), giri ? ' · giro ' + giri + '/' + GIRI : ''),
+        h('p.piccolo', null, h('b', null, CodaQuiz.valideDi(l.risultati || [], l.revisioni || []) + '/' + (Number(l.specifica.quantita) || 0) + ' fatte bene · ' + coda.length + ' da rigenerare'), giri ? ' · giro ' + giri + (giri >= GIRI ? ': se restano bocciate, la fonte potrebbe non bastare' : '') : ''),
         h('details', null, h('summary.piccolo', null, 'Perché sono in coda'), ...coda.map(r => h('p.piccolo', null, String(r.domanda.domanda || r.id).slice(0, 140) + ' — ' + r.motivi.join(' · ')))),
-        giri < GIRI ? h('button.btn', { type: 'button', onclick: () => fatto(CodaQuiz.rigeneraCoda(account, l.id).then(x => { void esegui(x); return x; }), 'Rigenero le ' + coda.length + ' domande in coda…') }, 'Rigenera tutte (' + coda.length + ')')
-          : h('div', null,
+        // 06/12 (scelta dell'utente): «Rigenera» c'è sempre finché l'unità non è completa; dopo 3 giri si aggiungono «Elimina» e «Scrivila tu»
+        h('button.btn', { type: 'button', onclick: () => fatto(CodaQuiz.rigeneraCoda(account, l.id).then(x => { void esegui(x); return x; }), 'Rigenero le ' + coda.length + ' domande in coda…') }, 'Rigenera tutte (' + coda.length + ')'),
+        giri < GIRI ? null : h('div', null,
             // 05/12 (regola ≤ 5 azioni): un tocco per tutte, le singole «Scrivila tu / Elimina» piegate
             h('button.btn', { type: 'button', onclick: async () => { if (await chiedi('Eliminare le ' + coda.length + ' domande in coda?', [{ testo: 'Elimina tutte', valore: 's', pericolo: true }], 'Restano in archivio; il quiz tiene le ' + (l.risultati || []).length + ' pronte.') !== 's') return;
               let x = l; for (const r of coda) x = await CodaQuiz.chiudiSospesa(account, l.id, r.id); void fatto(Promise.resolve(x), 'Domande in coda eliminate (restano in archivio).'); } }, 'Elimina tutte (' + coda.length + ')'),
@@ -262,9 +264,9 @@ const CodaQuizUI = (() => {
       disegnaHud(lavori);
       if (!lavori.length) { elenco.appendChild(h('p.piccolo.tenue', null, 'Nessun lavoro in coda su questo account.')); return; }
       // 05/12 (scelta utente): un tocco rigenera le domande in coda di tutte le unità, poi la coda prosegue da sola
-      const daRigenerare = lavori.filter(l => l.stato === 'completato' && (l.rigenerazioni || 0) < GIRI && (l.revisioni || []).some(sospesa));
+      const daRigenerare = lavori.filter(l => (l.stato === 'completato' || l.stato === 'in_pausa') && (l.revisioni || []).some(CodaQuiz.bocciata));
       if (daRigenerare.length > 1) {
-        const quante = daRigenerare.reduce((t, l) => t + (l.revisioni || []).filter(sospesa).length, 0);
+        const quante = daRigenerare.reduce((t, l) => t + (l.revisioni || []).filter(CodaQuiz.bocciata).length, 0);
         elenco.appendChild(h('div.gruppo', { 'data-rigenera-unita': '' }, h('button.btn', { type: 'button', onclick: async () => {
           let primo: LavoroQuiz | null = null;
           try { for (const l of daRigenerare) { const x = await CodaQuiz.rigeneraCoda(account, l.id); primo = primo || x; } } catch (e) { stato.textContent = String(e instanceof Error ? e.message : e); }
@@ -275,7 +277,9 @@ const CodaQuizUI = (() => {
         const n = (l.risultati || []).length, tot = Number(l.specifica.quantita) || 0, q = l.rapportoQualita;
         const fonti = l.input?.fonti || [], origine = fonti.length ? ' · libro virtuale: ' + fonti.length + ' file, ' + l.input!.pagine.length + ' pagine' : '';
         const azioni: HTMLElement[] = [];
-        if (l.stato === 'in_coda' || l.stato === 'in_pausa') azioni.push(h('button.chip', { type: 'button', onclick: () => esegui(l) }, l.stato === 'in_pausa' ? 'Riprendi' : 'Continua'));
+        // 06/12 regola «pronta»: in pausa perché restano solo bocciate → l'azione è «Rigenera tutte» (qui sotto), «Riprendi» non farebbe nulla
+        const daRigenerareSolo = l.stato === 'in_pausa' && / fatte bene: \d+ da rigenerare$/.test(l.ultimoErrore || '') && (l.revisioni || []).some(CodaQuiz.bocciata);
+        if (l.stato === 'in_coda' || l.stato === 'in_pausa' && !daRigenerareSolo) azioni.push(h('button.chip', { type: 'button', onclick: () => esegui(l) }, l.stato === 'in_pausa' ? 'Riprendi' : 'Continua'));
         if (l.stato === 'in_coda' || l.stato === 'in_esecuzione') azioni.push(h('button.chip', { type: 'button', onclick: async () => { await CodaQuiz.pausa(account, l.id); stato.textContent = 'Coda in pausa.'; QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]') as HTMLElement); await disegna(); } }, 'Pausa'));
         if (!['completato', 'annullato'].includes(l.stato)) azioni.push(h('button.chip', { type: 'button', onclick: async () => { await CodaQuiz.annulla(account, l.id); stato.textContent = 'Lavoro annullato; i checkpoint restano visibili finché non lo elimini.'; await disegna(); } }, 'Annulla'));
         if (n) azioni.push(h('button.chip', { type: 'button', onclick: () => prova(l), 'aria-label': 'Prova ' + n + (n === 1 ? ' domanda pronta' : ' domande pronte') }, '▶ Prova le pronte'));
@@ -293,7 +297,7 @@ const CodaQuizUI = (() => {
         } }, 'Innestalo nel piano'));
         if (l.stato === 'completato' || l.stato === 'annullato') azioni.push(h('button.chip', { type: 'button', onclick: async () => { await CodaQuiz.elimina(account, l.id); await disegna(); } }, 'Elimina'));
         elenco.appendChild(h('section.card', { 'data-coda-id': l.id }, h('p', null, h('b', null, etichettaStato[l.stato]), ' · ', String(l.specifica.materia || l.specifica.argomento || l.sorgente.id)),
-          h('p.piccolo.tenue', null, n + '/' + tot + ' pronte' + origine + (q ? ' · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere' : '') + ' · ' + (l.checkpoint || []).length + ' checkpoint' + (l.innestoId ? ' · innestato' : '') + (l.ultimoErrore ? ' · ' + l.ultimoErrore : '') +
+          h('p.piccolo.tenue', null, CodaQuiz.valideDi(l.risultati || [], l.revisioni || []) + '/' + tot + ' pronte' + origine + (q ? ' · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere' : '') + ' · ' + (l.checkpoint || []).length + ' checkpoint' + (l.innestoId ? ' · innestato' : '') + (l.ultimoErrore && !daRigenerareSolo ? ' · ' + l.ultimoErrore : '') +
             (l.prossimoTentativoIl ? ' · non prima delle ' + dataOra(l.prossimoTentativoIl) : '')), codaRivedere(l), dettagliQualita(l), h('div.chips', null, ...azioni)));
       }
     }

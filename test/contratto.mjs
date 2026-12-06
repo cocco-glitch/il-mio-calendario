@@ -29,7 +29,9 @@ const SU = fs.readdirSync(path.join(SRC, 'su-richiesta')).filter(f => f.endsWith
 const FILE = ['01-json.ts', '07-sezionispiegazione.ts', '07-importadrive-parti.ts', '07-importadrive.ts', ...SU];
 const js = FILE.map(f => ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const sb = { console, ymd, oggi: () => new Date(), materiaDi: k => { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; } };
+// globale di app.js usata dai chunk (07-creaquiz.ts): letta dal sorgente, non copiata
+const LOTTO_DOMANDE = Number(/const LOTTO_DOMANDE = (\d+)/.exec(leggi('07-creaquiz.ts'))[1]);
+const sb = { console, ymd, LOTTO_DOMANDE, oggi: () => new Date(), materiaDi: k => { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; } };
 vm.createContext(sb);
 const ESPORTA = ['JsonAI', 'ImportaParti', 'ImportaDrive', 'DiagnosiQuiz', 'MasterPrompt', 'Contratto', 'Validatore', 'MappaPagine', 'CodaQuiz', 'CodaQuizQualita', 'CodaQuizRunner'];
 vm.runInContext(js + '\n;' + ESPORTA.map(n => 'this.' + n + ' = typeof ' + n + " !== 'undefined' ? " + n + ' : undefined;').join(' '), sb);

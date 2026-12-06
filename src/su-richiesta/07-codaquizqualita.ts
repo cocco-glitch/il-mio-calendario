@@ -108,7 +108,8 @@ const CodaQuizQualita = (() => {
   /** Il controllo locale produce candidati; nel percorso da lettura non certifica la scienza. */
   function perStudio(esiti:EsitoValidazioneDomandaQuiz[],richiesta:boolean):EsitoValidazioneDomandaQuiz[]{
     if(!richiesta)return esiti;
-    return esiti.map(e=>e.stato==='pronta'?{...e,stato:'da_rivedere',motivi:[...e.motivi,
+    // 06/12: la buona in attesa della verifica dello studente è marcata (daVerificare): occupa il posto, una bocciata no
+    return esiti.map(e=>e.stato==='pronta'?{...e,domanda:{...e.domanda,daVerificare:true},stato:'da_rivedere',motivi:[...e.motivi,
       'Formato controllato. Verifica fonte, risposta e spiegazione nella revisione scientifica prima di misurare la padronanza.']}:e);
   }
   function promptCorrezione(rs: RevisioneDomandaQuiz[], pagine: PaginaSorgenteQuiz[]): Array<{ role: string; content: string }> {
@@ -161,7 +162,8 @@ const CodaQuizQualita = (() => {
    *  (qcreato con pianoId e uid): il pulsante «Quiz» delle voci dell'unità lo trova. Idempotente: stesso id, domande aggiornate. */
   async function innestaUnita(l: LavoroQuiz): Promise<LavoroQuiz> {
     const pianoId = testo(l.specifica.pianoId), uid = testo(l.specifica.microstep);
-    if (!pianoId || !uid || l.stato !== 'completato' || !(l.risultati || []).length) return l;
+    // 06/12 (scelta dell'utente): anche un'unità parziale (8/11) mette nel quiz le domande buone; resta segnata «da completare»
+    if (!pianoId || !uid || !['completato', 'in_pausa'].includes(l.stato) || !(l.risultati || []).length) return l;
     const id = 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24), step = testo(l.specifica.step) || uid;
     const domande = (l.risultati || []).map(q => ImportaDrive.domanda(q as QuizDrive, id, step)).filter((q): q is DomB => !!q).map(q => ({ ...q, sk: id }));
     const prima = Stato.prendi<QCreato>(id), fonte = testo(l.specifica.fileNome);

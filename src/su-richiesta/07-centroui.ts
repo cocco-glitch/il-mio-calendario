@@ -689,8 +689,12 @@ const CentroUI = (() => {
       const daCorreggere = corr.nDomande;
       salva({ ...r, esiti: { ...(r.esiti || {}), controllato: true, daCorreggere } });
       const err = problemi.filter(p => p.sev === 'err'), warn = problemi.filter(p => p.sev !== 'err');
+      // 06/12 (regola dell'utente): «pronta» = tutte le domande richieste fatte bene. Si contano le buone (nessun errore nel controllo
+      // rigoroso) sulle attese (schede × domande per scheda); prima «pronte da importare» usava il controllo permissivo e diceva 8/8 con 8 da rifare.
+      const attese = Math.max(qs.length, (r.schede || []).length * PER()), conErr = new Set(err.map(p => p.id));
+      const buone = qs.filter((q, i) => !conErr.has(String(q.id || '') || '(riga ' + (i + 1) + ')')).length, mancano = attese - buone;
       return h('div.centro-passo-corpo', null,
-        h('p.piccolo', null, h('b', null, qs.length + ' domande'), ' · pronte da importare ' + v.pronte + ' · da correggere con patch ' + daCorreggere),
+        h('p.piccolo', null, h('b', null, buone + '/' + attese + ' fatte bene'), ' · arrivate ' + qs.length + ' · da correggere con patch ' + daCorreggere + (v.pronte > buone ? ' · importabili ' + v.pronte : '')),
         registroRip.length ? h('details', null, h('summary.piccolo', null, '🔧 Riparazioni automatiche già fatte: ' + registroRip.length),
           h('ul.piccolo.tenue.centro-avvisi', { 'aria-label': 'Riparazioni automatiche' }, ...registroRip.map(t => h('li', null, t)))) : null,
         err.length ? h('h3.centro-sotto', null, '⛔ Da rifare · ' + nDomande(err)) : null, elencoProblemi(err, 'Problemi da rifare', corr.manuali),
@@ -700,9 +704,11 @@ const CentroUI = (() => {
         bloccoCitazioni(r, qs),
         h('div.chips', null,
           daCorreggere ? h('button.btn', { type: 'button', onclick: () => vai(5) }, 'Correggi ' + daCorreggere + (daCorreggere === 1 ? ' domanda →' : ' domande →'))
+            : mancano > 0 ? h('button.btn', { type: 'button', onclick: () => vai(3) }, 'Completa le schede: ' + plur(mancano, 'domanda manca', 'domande mancano'))
             : h('button.btn', { type: 'button', onclick: () => vai(6) }, 'Avanti: Prova →'),
+          !daCorreggere && mancano > 0 && buone ? h('button.chip', { type: 'button', onclick: () => vai(6) }, 'Prova intanto le ' + buone + ' buone') : null,
           h('button.chip', { type: 'button', onclick: ricontrolla }, '🔁 Ricontrolla'),
-          h('button.chip', { type: 'button', onclick: () => vai(3) }, '📋 Torna alle schede')));
+          !daCorreggere && mancano > 0 ? null : h('button.chip', { type: 'button', onclick: () => vai(3) }, '📋 Torna alle schede')));   // niente doppione di «Completa le schede»
     }
 
     /** T12: citazioni ↔ testo del PDF del primo libro con mappa; ↔ corrette da sole, ⚠/✗ nel prompt di correzione, ❓ dichiarate. */

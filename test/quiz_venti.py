@@ -1,5 +1,5 @@
 # 04/12: quiz 20/20. Il 25% delle domande è difettoso (il revisore cieco sbaglia la risposta):
-# le sospese non occupano posti, il quiz arriva al numero richiesto; «Rigenera tutte» con 3 tentativi, poi «Scrivila tu / Elimina».
+# le sospese non occupano posti, il quiz arriva al numero richiesto; «Rigenera tutte» sempre (scelta dell'utente 06/12), dopo 3 tentativi anche «Scrivila tu / Elimina».
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
@@ -66,8 +66,8 @@ with sync_playwright() as p:
         pg.get_by_role('button', name='Rigenera tutte (4)').click()
         pg.wait_for_function("n => CreaQuiz.tutti().find(r => r.argomento === 'asta rigida della leva').daRivedere.every(x => x.tentativi === n)", arg=n, timeout=30000)
     pg.get_by_role('button', name='Scrivila tu').first.wait_for()
-    ok(pg.get_by_role('button', name='Scrivila tu').count() == 4 and pg.get_by_role('button', name=re.compile('^Rigenera tutte')).count() == 0, 'dopo 3 tentativi: 4 × «Scrivila tu / Elimina», niente più «Rigenera tutte»')
-    ok('0/4 pronte · 4 da scrivere a mano' in pg.text_content('.visore'), 'riga compatta con le domande da scrivere a mano')
+    ok(pg.get_by_role('button', name='Scrivila tu').count() == 4 and pg.get_by_role('button', name='Rigenera tutte (4)').count() == 1, 'dopo 3 tentativi: 4 × «Scrivila tu / Elimina» e «Rigenera tutte (4)» ancora lì (non pronto finché non è 4/4)')
+    ok('0/4 pronte · 4 da rigenerare o scrivere a mano' in pg.text_content('.visore'), 'riga compatta: 0/4 pronte, 4 da rigenerare o scrivere a mano')
     larga = pg.evaluate("document.documentElement.scrollWidth <= 360")
     ok(larga, 'a 360 px nessuno scorrimento orizzontale')
     pg.screenshot(path='test/quiz-venti.png')

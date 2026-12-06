@@ -192,8 +192,9 @@ const CreaQuiz = (() => {
           finally { occupato = false; b.disabled = false; }
         };
         return [
-          h('p.cq-coda', null, r.domande.length + '/' + (r.domande.length + tutte.length) + ' pronte' + (coda.length ? ' · ' + coda.length + ' in coda' : '') + (mano.length ? ' · ' + mano.length + ' da scrivere a mano' : '')),
-          coda.length ? h('button.btn', { onclick: (e: Event) => void rigenera(e.currentTarget as HTMLButtonElement) }, 'Rigenera tutte (' + coda.length + ')') : null,
+          h('p.cq-coda', null, r.domande.length + '/' + (r.domande.length + tutte.length) + ' pronte' + (coda.length ? ' · ' + coda.length + ' in coda' : '') + (mano.length ? ' · ' + mano.length + ' da rigenerare o scrivere a mano' : '')),
+          // 06/12 (scelta dell'utente): «Rigenera» resta finché il quiz non è completo; dopo 3 tentativi si aggiungono «Scrivila tu / Elimina»
+          tutte.length ? h('button.btn', { onclick: (e: Event) => void rigenera(e.currentTarget as HTMLButtonElement) }, 'Rigenera tutte (' + tutte.length + ')') : null,
           coda.length ? h('details', null, h('summary.piccolo', null, 'Perché sono in coda'), ...coda.map(x => h('p.piccolo', null, x.domanda.q + ' — ' + x.motivo + (x.tentativi ? ' · tentativo ' + x.tentativi + '/' + MAX_TENTATIVI : '')))) : null,
           ...mano.map(x => h('div.gruppo', null, h('p', null, x.domanda.q), h('p.piccolo.tenue', null, 'Dopo ' + MAX_TENTATIVI + ' tentativi: ' + x.motivo),
             h('div.bottoni', null,

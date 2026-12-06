@@ -217,7 +217,8 @@ with sync_playwright() as p:
       r = await CodaQuizRunner.avanza(acc, 'runner-c', { chiama:vuota });
       return [iniziale, r.esito, r.lavoro.stato, r.lavoro.revisioni[0].tentativi, r.lavoro.revisioni[0].stato, r.lavoro.rapportoQualita.pronte];
     }""", ACC_B)
-    ok(qualita == [[0, 1, 'da_correggere'], 'completato', 'completato', 3, 'da_rivedere', 0], 'P0-C: tre correzioni chirurgiche, poi da_rivedere senza blocco (%s)' % qualita)
+    # 06/12 regola «pronta» (utente): 0/1 fatte bene non è «completato» ma «in pausa» in attesa di «Rigenera»
+    ok(qualita == [[0, 1, 'da_correggere'], 'checkpoint', 'in_pausa', 3, 'da_rivedere', 0], 'P0-C: tre correzioni chirurgiche, poi da_rivedere e in pausa (0/1 fatte bene), senza giri a vuoto (%s)' % qualita)
 
     # 04/12 B3: nel cervello la domanda bocciata dal revisore cieco va «da rivedere» ma non occupa un posto: il lotto dopo la rimpiazza.
     sospese = a.evaluate("""async acc => {
@@ -278,16 +279,16 @@ with sync_playwright() as p:
     riga = blocco.locator('p').first.inner_text()
     apri = lambda: blocco.locator('details.coda-scritte > summary').click()   # 05/12: le singole sono piegate (regola ≤ 5 azioni)
     apri()
-    ok(riga.startswith('0/2 pronte · 6 in coda') and 'giro 3/3' in riga and blocco.get_by_role('button', name=re.compile('^Rigenera tutte')).count() == 0
+    ok(riga.startswith('0/2 fatte bene · 6 da rigenerare') and 'giro 3' in riga and blocco.get_by_role('button', name='Rigenera tutte (6)').count() == 1   # 06/12: «Rigenera» sempre (scelta dell'utente)
        and blocco.get_by_role('button', name='Elimina tutte (6)').count() == 1
-       and blocco.get_by_role('button', name='Scrivila tu').count() == 6, 'B4: dopo 3 giri niente «Rigenera tutte», «Elimina tutte (6)» e 6 × «Scrivila tu / Elimina» piegate (%s)' % riga)
+       and blocco.get_by_role('button', name='Scrivila tu').count() == 6, 'B4: dopo 3 giri «Rigenera tutte (6)» ancora lì, più «Elimina tutte (6)» e 6 × «Scrivila tu / Elimina» piegate (%s)' % riga)
     blocco.get_by_role('button', name='Elimina', exact=True).first.click()
-    a.wait_for_function("""id => document.querySelector('section.card[data-coda-id="' + id + '"] [data-coda-rivedere] p').textContent.startsWith('0/2 pronte · 5 in coda')""", arg=giri)
+    a.wait_for_function("""id => document.querySelector('section.card[data-coda-id="' + id + '"] [data-coda-rivedere] p').textContent.startsWith('0/2 fatte bene · 5 da rigenerare')""", arg=giri)
     ok(True, 'B4: «Elimina» toglie la domanda dalla coda (5 in coda)')
     apri()
     blocco.get_by_role('button', name='Scrivila tu').first.click()
     a.locator('.foglio, .visore').last.get_by_role('button', name='Salva', exact=False).first.click()
-    a.wait_for_function("""id => document.querySelector('section.card[data-coda-id="' + id + '"] [data-coda-rivedere] p').textContent.startsWith('1/2 pronte · 4 in coda')""", arg=giri)
+    a.wait_for_function("""id => document.querySelector('section.card[data-coda-id="' + id + '"] [data-coda-rivedere] p').textContent.startsWith('1/2 fatte bene · 4 da rigenerare')""", arg=giri)
     ok(True, 'B4: «Scrivila tu» porta la domanda tra le pronte (1/2, 4 in coda)')
     blocco.get_by_role('button', name='Elimina tutte (4)').click()
     a.get_by_role('button', name='Elimina tutte', exact=True).last.click()
