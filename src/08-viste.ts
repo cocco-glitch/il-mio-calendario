@@ -398,6 +398,12 @@ function vistaAgenda(): HTMLElement {
   const altro = h('button.btn-testo', { type: 'button', onclick: () => carica() }, 'Mostra i giorni successivi');
   const sentinella = h('div.agenda-altro', null, altro);
   lista.appendChild(sentinella);
+  // IntersectionObserver più un ripiego sullo scorrimento (in WebKit, CI del 06/12, l'observer da solo non caricava): un controllo per fotogramma
+  const vicina = () => sentinella.isConnected && sentinella.getBoundingClientRect().top < innerHeight + 600;
+  let fotogramma = 0;
+  const controlla = () => { if (fotogramma) return; fotogramma = requestAnimationFrame(() => { fotogramma = 0; if (vicina()) carica(); }); };
+  const suScorri = () => { if (!sentinella.isConnected) { removeEventListener('scroll', suScorri, true); return; } controlla(); };
+  addEventListener('scroll', suScorri, { capture: true, passive: true });
   const io = typeof IntersectionObserver === 'function'
     ? new IntersectionObserver(v => { if (!sentinella.isConnected) { io!.disconnect(); return; } if (v.some(x => x.isIntersecting)) carica(); }, { rootMargin: '0px 0px 600px 0px' })
     : null;
@@ -406,11 +412,11 @@ function vistaAgenda(): HTMLElement {
     const dal = agendaCaricata.giorni, al = Math.min(AGENDA_TETTO, dal + AGENDA_BLOCCO);
     agendaCaricata.giorni = al;
     for (const g of blocco(dal, al)) lista.insertBefore(g, sentinella);
-    if (al >= AGENDA_TETTO) { if (io) io.disconnect(); sentinella.remove(); fine(); return; }
-    // ancora in vista (blocco vuoto o corto): osservare di nuovo fa ripartire il controllo
-    if (io) { io.unobserve(sentinella); io.observe(sentinella); }
+    if (al >= AGENDA_TETTO) { if (io) io.disconnect(); removeEventListener('scroll', suScorri, true); sentinella.remove(); fine(); return; }
+    controlla();   // ancora in vista (blocco vuoto o corto): il prossimo fotogramma carica ancora
   }
   if (io) io.observe(sentinella);
+  controlla();
   return lista;
 }
 

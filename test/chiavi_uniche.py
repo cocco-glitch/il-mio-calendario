@@ -54,11 +54,13 @@ def prova_offline(pg, radice, attesi, dove, js=False):
       c.font = cs.font; return c.measureText(i.placeholder).width > i.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 1; }).map(i => i.getAttribute('aria-label'))""", radice)
     ok(not tagliati, '%s: segnaposto dei campi interi a 360 px, non tagliati (%s)' % (dove, tagliati))
     # tutti i «Prova» prima, poi gli esiti: nella guida una chiave salvata nasconde il foglio dopo 400 ms (comportamento voluto)
-    for p in attesi:
-        d = pg.locator(radice + ' details.chiave-ai', has=pg.get_by_label('Chiave ' + NOMI[p], exact=True))
-        bt = d.get_by_role('button', name='Prova chiave ' + NOMI[p], exact=True)
-        if js: bt.evaluate('b => b.click()')   # tocchi di seguito: la guida si chiude da sola appena una chiave è salvata
-        else: bt.click()
+    if js:   # la guida si chiude da sola 400 ms dopo il primo salvataggio: tutti i «Prova» nello stesso istante (uno per volta, sotto carico in CI, il foglio spariva prima dell'ultimo)
+        n = pg.evaluate("([r, nomi]) => { const b = nomi.map(n => [...document.querySelectorAll(r + ' details.chiave-ai button')].find(x => x.getAttribute('aria-label') === 'Prova chiave ' + n || x.textContent.trim() === 'Prova chiave ' + n)); b.forEach(x => x && x.click()); return b.filter(Boolean).length; }", [radice, [NOMI[p] for p in attesi]])
+        ok(n == len(attesi), '%s: trovati tutti i «Prova» (%d su %d)' % (dove, n, len(attesi)))
+    else:
+        for p in attesi:
+            d = pg.locator(radice + ' details.chiave-ai', has=pg.get_by_label('Chiave ' + NOMI[p], exact=True))
+            d.get_by_role('button', name='Prova chiave ' + NOMI[p], exact=True).click()
     pg.wait_for_function("r => [...document.querySelectorAll(r + ' details.chiave-ai [aria-live]')].every(e => e.textContent && !e.textContent.includes('in corso'))", arg=radice, timeout=10000)
     esiti = dict(zip(attesi, pg.evaluate("r => [...document.querySelectorAll(r + ' details.chiave-ai [aria-live]')].map(e => e.textContent)", radice)))
     ok(all('Sei offline' in esiti[p] for p in attesi), '%s: «Prova» offline dice «Sei offline» per ciascun fornitore (%s)' % (dove, {p: v[:40] for p, v in esiti.items()}))

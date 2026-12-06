@@ -20,3 +20,17 @@ Il menu si fa con `tendina()` o `foglio()`. Il tutorial è una voce in `ELENCO` 
 - interfaccia.
 
 All'utente va una tabella ✅/🟡/❌ con `file:riga` e la lista degli interventi in ordine; l'utente conferma ciascun intervento. Niente doppioni: un solo archivio, un solo selettore, una sola interfaccia per la stessa cosa. Dettagli in `CLAUDE.md`.
+
+⭐ Regola dei tasti multifunzione dell'utente (06/12/2026), vale sempre: un tasto che racchiude più funzioni, tenuto premuto, apre una tendina di scorciatoie a quelle funzioni. Il modello è «Studia» in Oggi (`src/07-studiaora.ts:46`). «Più funzioni» significa una di queste tre cose:
+- apre una sezione con più viste (per esempio Studio, Biblioteca);
+- avvia un'azione con varianti (Studia: durata, flashcard, errori, simulazione);
+- rappresenta un oggetto con più azioni (evento, appunto, libro: apri, modifica, duplica, elimina…).
+
+Come si fa:
+- solo con `lungo(el, voci, titolo)` di `src/08-lungo.ts`; voci condivise in `MenuLungo`. Niente secondo meccanismo;
+- il tocco normale resta l'azione principale e non cambia;
+- le voci sono scorciatoie a funzioni raggiungibili anche altrove: il tocco prolungato non si vede, quindi non è mai l'unica via;
+- al massimo 6 voci; quelle pericolose (Elimina) vanno in fondo, in rosso e con conferma;
+- funziona anche con tasto destro, Maiusc+F10 e tasto Menu (evento `contextmenu`, già gestito da `lungo()`);
+- non va dove il tocco prolungato fa già altro, per esempio trascinare i blocchi della griglia oraria (`trascinabile`);
+- per ogni tasto nuovo va una voce tutorial in `ELENCO` di `src/su-richiesta/07-aiuti.ts` («Tieni premuto per…»), come la voce `adesso`.

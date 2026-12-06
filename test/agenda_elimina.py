@@ -21,8 +21,15 @@ def presente(pg, t): return pg.locator('.agenda .voce-lista', has_text=t).count(
 
 def avanti(pg):
     """Porta in vista il fondo dell'agenda e aspetta che arrivi il blocco dopo (o il messaggio di fine)."""
-    g0 = pg.evaluate("() => { document.querySelector('.agenda').lastElementChild.scrollIntoView({ block: 'end' }); return agendaCaricata.giorni; }")
-    pg.wait_for_function("g0 => agendaCaricata.giorni > g0 || !!document.querySelector('.agenda-fine')", arg=g0, timeout=5000)
+    g0 = pg.evaluate("""() => { const g = agendaCaricata.giorni; document.querySelector('.agenda').lastElementChild.scrollIntoView({ block: 'end' });
+      for (const m of [document.querySelector('main'), document.scrollingElement]) if (m) m.scrollTop = m.scrollHeight;   // in fondo, come col dito
+      return g; }""")
+    try: pg.wait_for_function("g0 => agendaCaricata.giorni > g0 || !!document.querySelector('.agenda-fine')", arg=g0, timeout=5000)
+    except Exception:
+        print('   diagnosi:', pg.evaluate("""() => { const s = document.querySelector('.agenda-altro'), m = document.querySelector('main');
+          return { giorni: agendaCaricata.giorni, sentinella: s ? Math.round(s.getBoundingClientRect().top) : 'assente', alto: innerHeight,
+            scorreMain: m ? [Math.round(m.scrollTop), m.scrollHeight, m.clientHeight, getComputedStyle(m).overflowY] : '-', scorreDoc: [Math.round(scrollY), document.documentElement.scrollHeight] }; }"""))
+        raise
 
 def scorri_fino(pg, testo, giri=20):
     """Scorre in fondo all'agenda come farebbe il dito, finché compare `testo` (o finiscono i giri)."""
@@ -85,6 +92,15 @@ with sync_playwright() as p:
         ok(aperto, 'dopo «Solo questo evento» un\'altra voce dell\'agenda riapre il foglio')
         ok(not errori, 'nessun errore JS (%s)' % '; '.join(errori)[:200])
         ctx.close()
+    # senza IntersectionObserver (com'è sembrato in CI su WebKit): basta lo scorrimento
+    ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, locale='it-IT'); chiudi_rete(ctx)
+    ctx.add_init_script('delete window.IntersectionObserver')
+    pg = ctx.new_page(); pg.goto(BASE + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate(SEME)
+    pg.evaluate("() => { UI.vista = 'agenda'; vai('cal'); }"); pg.wait_for_selector('.agenda .voce-lista')
+    print('— senza IntersectionObserver')
+    ok(pg.evaluate("typeof IntersectionObserver") == 'undefined', 'observer davvero assente')
+    ok(scorri_fino(pg, 'Lontano 200 giorni'), 'agenda: scorrendo arriva l\'evento a +200 giorni anche senza observer')
+    ctx.close()
     b.close()
 srv.shutdown()
 if FAIL: print('\n%d FALLITI' % len(FAIL)); sys.exit(1)
