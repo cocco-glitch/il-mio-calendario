@@ -160,7 +160,7 @@ const AssistenteAI = (() => {
     }
     async function chiedi(frase) {
         const pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), h('span.audio-stato', null, 'Capisco «' + frase.slice(0, 40) + '»…'));
-        document.body.appendChild(pill);
+        radice().appendChild(pill);
         let az = [], errore = '';
         const loc = Locale.capisci(frase);
         if (loc)

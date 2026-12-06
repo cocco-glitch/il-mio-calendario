@@ -2523,7 +2523,7 @@ const CodaQuizUI = (() => {
         const testo = h('textarea', { rows: '8', placeholder: 'Incolla appunti o testo del libro…', 'aria-label': 'Testo da cui generare il quiz' });
         const pdf = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, 'aria-label': 'Uno o più PDF testuali da cui generare il quiz' });
         const stato = h('p.piccolo', { role: 'status', 'aria-live': 'polite' }, 'La coda continua anche a foglio chiuso, finché l’app è aperta, e riprende da sola quando la riapri. Non lavora a browser o dispositivo chiusi.');
-        const elenco = h('div', { 'data-coda-aperta': '1' }), quote = QuoteUI.pannello();
+        const elenco = h('div', { 'data-coda-aperta': '1' }), acFoglio = new AbortController(), quote = QuoteUI.pannello(acFoglio.signal);
         let occupato = false, ripresa = 0;
         const aiRiga = h('p.piccolo', { 'data-ai-riga': '' });
         const guidaChiavi = h('details.cq-chiavi', { 'data-guida-chiavi': '', hidden: true }, h('summary', null, '🔑 Serve una chiave AI gratuita: come averla in 2 minuti'), h('ol.piccolo', null, h('li', null, 'Apri console.groq.com (oppure aistudio.google.com per Gemini) e accedi con un account Google.'), h('li', null, '«API Keys» → «Create API key»: è gratis e senza carta. Copia la chiave intera.'), h('li', null, 'Incollala qui sotto, tocca «Salva» e poi «Prova». Con due chiavi la coda va più veloce e non si ferma per i limiti gratuiti.')), IA.campoChiave('groq', true), IA.campoChiave('gemini'), h('p.tenue.piccolo', null, 'Le chiavi restano su questo dispositivo. Altri fornitori e quote: Altro › Spiegazioni AI.'));
@@ -2597,7 +2597,7 @@ const CodaQuizUI = (() => {
             statoAI();
         else if (!occupato)
             window.removeEventListener('imc-ai-diagnostica', ascoltaAI); };
-        window.addEventListener('imc-ai-diagnostica', ascoltaAI);
+        window.addEventListener('imc-ai-diagnostica', ascoltaAI, { signal: acFoglio.signal });
         let chiudiFoglio = () => { };
         let pianoQuantita = null;
         const idsMicrostep = () => [...new Set(microstep.value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))];
@@ -2916,6 +2916,7 @@ const CodaQuizUI = (() => {
         }
         const fg = foglio({ titolo: 'Genera quiz in app', corpo, allaChiusura: () => { clearTimeout(ripresa); setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 300); } });
         chiudiFoglio = fg.chiudi;
+        fg.segnale.addEventListener('abort', () => acFoglio.abort());
         if (pilotaOn() && (!navigator.webdriver || window.__aiutiAuto))
             setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
         const pre = o.pianoId && pianiAI().some(p => p.id === o.pianoId) ? o.pianoId : (pianiAI()[0] || { id: '' }).id;
@@ -2992,7 +2993,7 @@ const CodaQuizUI = (() => {
         if (!p) {
             p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-coda-sottofondo': '', 'aria-live': 'polite',
                 onclick: () => { pillolaCoda(null); apri(); } }, h('span.audio-giro'), h('span.audio-stato'));
-            document.body.appendChild(p);
+            radice().appendChild(p);
         }
         p.classList.toggle('lavora', lavora);
         p.querySelector('.audio-stato').textContent = testo;
@@ -4645,13 +4646,13 @@ const QuoteUI = (() => {
         if (s.failover.length)
             el.append(h('details', null, h('summary.piccolo', null, 'Cambi di AI recenti · ' + s.failover.length), h('ul.piccolo', null, ...s.failover.slice(-5).reverse().map(x => h('li', null, ora(x.quando) + ' · ' + x.da + ' → ' + x.a + ' · ' + x.motivo)))));
     }
-    function pannello() {
+    function pannello(segnale) {
         const corpo = h('div', { 'data-quote-ai': '1' }), box = h('details.card', null, h('summary', null, 'Dettagli tecnici: quote dei provider AI'), corpo);
         const ascolta = () => { if (box.isConnected)
             aggiorna(corpo);
         else
             window.removeEventListener('imc-ai-diagnostica', ascolta); };
-        window.addEventListener('imc-ai-diagnostica', ascolta);
+        window.addEventListener('imc-ai-diagnostica', ascolta, { signal: segnale });
         aggiorna(corpo);
         return box;
     }
@@ -5104,7 +5105,7 @@ const StrumentiQuiz = (() => {
                 return;
             }
             const riga = h('p', { role: 'status', 'aria-live': 'polite' });
-            const salva = (r) => { rec = r; Stato.salva(r, true); riga.textContent = Centro.descriviLibro(r); disegnaAncore(); };
+            const salva = (r) => { rec = r; Stato.salva(r, true); riga.textContent = Centro.descriviLibro(r); disegnaAncore(); sceltaFonte?.querySelectorAll('input[type=radio]').forEach(x => { x.checked = x.value === r.fonte; }); };
             riga.textContent = Centro.descriviLibro(rec);
             const FONTI = [['auto', 'A · 📏 automatica (misura del PDF)'], ['mano', 'B · ✍️ guidata: leggo io i numeri stampati'], ['indice', 'C · 📑 dall’indice del libro'], ['nessuna', 'D · ⚪ senza numeri di pagina (capitoli e paragrafi)']];
             const sceltaFonte = h('fieldset', null, h('legend', null, 'Da dove prendo le pagine'), ...FONTI.map(([v, t]) => {

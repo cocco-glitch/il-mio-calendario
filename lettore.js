@@ -153,7 +153,7 @@ const Lettore = (() => {
                     pannello('Testo della pagina ' + p, h('p', null, '⚠️ OCR non riuscito: ' + String(e.message || e)));
                 }
             }
-            const intero = () => { const el = v.corpo.closest('.visore'); if (document.fullscreenElement)
+            const intero = () => { const el = v.corpo.closest('.visore-dentro'); if (document.fullscreenElement)
                 void document.exitFullscreen();
             else if (el.requestFullscreen)
                 void el.requestFullscreen().catch(() => avviso('Schermo intero non disponibile qui.')); };
@@ -172,7 +172,7 @@ const Lettore = (() => {
                     { testo: 'Leggi con l’OCR', azione: () => void ocr() },
                 ], 'Azioni del lettore'),
             ]);
-            tasti = e => { if (e.target.tagName === 'INPUT' || document.querySelector('.foglio-sfondo, dialog[open], .lungo-sfondo'))
+            tasti = e => { if (e.target.tagName === 'INPUT' || document.querySelector('.foglio-sfondo, dialog.dialogo-sfondo[open], .lungo-sfondo'))
                 return; if (e.key === 'ArrowRight' || e.key === 'PageDown')
                 vai(p + 1); if (e.key === 'ArrowLeft' || e.key === 'PageUp')
                 vai(p - 1); };

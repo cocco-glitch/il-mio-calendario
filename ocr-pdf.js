@@ -1,6 +1,9 @@
 "use strict";
 const OcrPdf = (() => {
     const LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', LINGUE = 'ita+eng';
+    const LIB_SRI = 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F';
+    const WORKER = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js', WORKER_SRI = 'sha384-zxn+VqofFzXpH99dUb3fa4ywoSBQJPy6/6oEaJHPlblZXr53a0g1Jl6720vgSzB7';
+    const CORE = 'https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1';
     const TESTA = 15, CODA = 10, DOPO = 4;
     async function indice(N, leggi, eIndice) {
         const giro = async (ns, metti) => {
@@ -30,14 +33,35 @@ const OcrPdf = (() => {
         return lib || (lib = new Promise((ok, ko) => {
             const s = document.createElement('script');
             s.src = LIB;
+            s.integrity = LIB_SRI;
+            s.crossOrigin = 'anonymous';
             s.onload = () => ok();
-            s.onerror = () => { lib = null; s.remove(); ko(new Error('serve la connessione per l’OCR (la prima volta)')); };
+            s.onerror = () => { lib = null; s.remove(); ko(new Error('serve la connessione per l’OCR (la prima volta), oppure il file scaricato non è quello atteso')); };
             document.head.appendChild(s);
         }));
     }
+    async function workerVerificato() {
+        const r = await fetch(WORKER, { mode: 'cors', credentials: 'omit' });
+        if (!r.ok)
+            throw new Error('motore OCR non scaricato (' + r.status + ')');
+        const byte = await r.arrayBuffer(), d = new Uint8Array(await crypto.subtle.digest('SHA-384', byte));
+        let bin = '';
+        for (const x of d)
+            bin += String.fromCharCode(x);
+        if ('sha384-' + btoa(bin) !== WORKER_SRI)
+            throw new Error('motore OCR rifiutato: il file scaricato non supera il controllo di integrità');
+        return URL.createObjectURL(new Blob([byte], { type: 'text/javascript' }));
+    }
     async function conMotore(fn) {
         await carica();
-        const w = await Promise.race([Tesseract.createWorker(LINGUE, 1), new Promise((_, ko) => setTimeout(() => ko(new Error('motore OCR non avviato')), 120000))]);
+        const wp = await workerVerificato();
+        let w;
+        try {
+            w = await Promise.race([Tesseract.createWorker(LINGUE, 1, { workerPath: wp, workerBlobURL: false, corePath: CORE }), new Promise((_, ko) => setTimeout(() => ko(new Error('motore OCR non avviato')), 120000))]);
+        }
+        finally {
+            URL.revokeObjectURL(wp);
+        }
         try {
             return await fn(async (pdf, n) => {
                 const p = await pdf.getPage(n), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: Math.min(3, 1800 / v0.width) });

@@ -196,7 +196,7 @@ async function lezioneAudioUI(contesto, aggiungi) {
             fine(false);
             avviso('Registrazione annullata.');
         } } }, '🗑'));
-    document.body.appendChild(pillola);
+    radice().appendChild(pillola);
     const avvisoUscita = () => { if (document.hidden)
         avviso('🎙 La registrazione continua solo con l\'app aperta: torna qui se iOS la mette in pausa.', 6000); };
     document.addEventListener('visibilitychange', avvisoUscita);
@@ -220,7 +220,7 @@ async function lezioneAudioUI(contesto, aggiungi) {
     avviso('🎙 Registro in sottofondo: continua pure a scrivere. Tocca «Fine» in basso quando la lezione finisce.', 5000);
     async function elabora(b, nome) {
         const stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), stato);
-        document.body.appendChild(pill);
+        radice().appendChild(pill);
         try {
             const r = await Lezioni.processa(b, { ...contesto, titolo: contesto.titolo || nome }, t => { stato.textContent = t; });
             try {

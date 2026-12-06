@@ -1,4 +1,17 @@
 "use strict";
+if (window.top !== window.self) {
+    const b = document.body || document.documentElement;
+    b.textContent = '';
+    const a = document.createElement('a');
+    a.href = location.href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = 'Apri Il mio calendario';
+    a.style.cssText = 'display:block;margin:24px;font:16px system-ui,sans-serif';
+    b.appendChild(a);
+    throw new Error('Il mio calendario non si apre dentro la pagina di un altro sito.');
+}
+
 const JsonAI = (() => {
     function pulisci(raw) { return String(raw == null ? '' : raw).replace(/^\uFEFF/, '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
     const togliFence = (t) => t.replace(/```(?:json|javascript|js)?/gi, '');
@@ -369,6 +382,10 @@ function md(src) {
         out.push('</ul>');
     return out.join('');
 }
+function urlSicuro(u) {
+    const s = String(u == null ? '' : u).trim();
+    return /^https?:\/\/[^\s]/i.test(s) && !/[\u0000-\u001f]/.test(s) ? s : '';
+}
 const SVG_PULITI = new Map();
 function svgSicuro(svg) {
     if (!svg)
@@ -380,11 +397,13 @@ function svgSicuro(svg) {
     try {
         const doc = new DOMParser().parseFromString('<body>' + svg, 'text/html'), r = doc.body.firstElementChild;
         if (r && r.nodeName.toLowerCase() === 'svg' && doc.body.children.length === 1) {
-            r.querySelectorAll('script,foreignObject,iframe,object,embed,use[href^="http"],animate,set').forEach(n => n.remove());
+            r.querySelectorAll('script,style,foreignObject,iframe,object,embed,use[href^="http"],animate,set').forEach(n => n.remove());
             for (const el of [r, ...Array.from(r.querySelectorAll('*'))])
                 for (const a of Array.from(el.attributes)) {
                     const n = a.name.toLowerCase(), v = a.value.trim().toLowerCase();
-                    if (n.startsWith('on') || ((n === 'href' || n === 'xlink:href' || n === 'src') && !(v.startsWith('#') || v.startsWith('data:image/'))))
+                    if (n.startsWith('on') || ((n === 'href' || n === 'xlink:href' || n === 'src') && !(v.startsWith('#') || v.startsWith('data:image/')))
+                        || /url\s*\((?!\s*['"]?\s*#)/.test(v) || v.includes('@import')
+                        || v.includes('\\') || /(?:image(?:-set)?|cross-fade|element|src)\s*\(/.test(v))
                         el.removeAttribute(a.name);
                 }
             out = r.outerHTML;
@@ -612,13 +631,31 @@ const Stato = (() => {
     let ritardo = 0, timerRitenta = 0;
     const ferma = () => { if (typeof clearTimeout === 'function')
         clearTimeout(timerRitenta); };
-    const copiaEmergenza = () => { try {
-        if (daRitentare.size)
-            localStorage.setItem(K_EMERG, JSON.stringify(Array.from(daRitentare.values())));
-        else
-            localStorage.removeItem(K_EMERG);
+    const sospesi = new Map();
+    let uscendo = false;
+    const copiaEmergenza = () => {
+        try {
+            const l = new Map(daRitentare);
+            if (uscendo)
+                for (const id of sospesi.keys()) {
+                    const r = rec.get(id);
+                    if (r && !l.has(id))
+                        l.set(id, r);
+                }
+            if (l.size)
+                localStorage.setItem(K_EMERG, JSON.stringify(Array.from(l.values())));
+            else
+                localStorage.removeItem(K_EMERG);
+        }
+        catch (_) { }
+    };
+    if (typeof addEventListener === 'function' && typeof document !== 'undefined') {
+        const esci = (on) => { uscendo = on; if (on && sospesi.size)
+            copiaEmergenza(); };
+        addEventListener('pagehide', () => esci(true), true);
+        addEventListener('pageshow', () => esci(false), true);
+        document.addEventListener('visibilitychange', () => esci(document.visibilityState === 'hidden'), true);
     }
-    catch (_) { } };
     const togliAvviso = () => { if (typeof document !== 'undefined')
         document.querySelectorAll('#avvisi .avviso[data-testo^="⚠ "]').forEach(x => { if (/non salvat/.test(x.textContent || ''))
             x.remove(); }); };
@@ -664,6 +701,18 @@ const Stato = (() => {
         return !daRitentare.size;
     }
     const traccia = (p, recs = []) => {
+        for (const r of recs)
+            sospesi.set(r.id, (sospesi.get(r.id) || 0) + 1);
+        if (uscendo && recs.length)
+            copiaEmergenza();
+        const via = () => { for (const r of recs) {
+            const n = (sospesi.get(r.id) || 1) - 1;
+            if (n)
+                sospesi.set(r.id, n);
+            else
+                sospesi.delete(r.id);
+        } };
+        p.then(via, via);
         const q = p.catch(() => {
             for (const r of recs)
                 daRitentare.set(r.id, JSON.parse(JSON.stringify(rec.get(r.id) || r)));
@@ -1105,17 +1154,90 @@ function icona(nome, dim = 22) {
     }
     return m.cloneNode(true);
 }
-const radice = () => document.fullscreenElement || document.body;
+function modaleInCima() {
+    let m;
+    try {
+        m = document.querySelectorAll('dialog:modal');
+    }
+    catch (_) {
+        m = document.querySelectorAll('dialog[open]');
+    }
+    return m.length ? m[m.length - 1] : null;
+}
+const radice = () => {
+    const m = modaleInCima(), f = document.fullscreenElement;
+    return f && (!m || m.contains(f)) ? f : m || document.body;
+};
+function gemello(el) {
+    if (!el || el.isConnected)
+        return el;
+    const k = (x) => x.tagName + (x.getAttribute('aria-label') || x.getAttribute('title') || x.textContent || '').trim();
+    return Array.from(document.querySelectorAll(el.tagName)).find(x => k(x) === k(el)) || null;
+}
+function modale(d, esc) {
+    const prima = document.activeElement, ac = new AbortController();
+    let fatto = false;
+    d.tabIndex = -1;
+    d.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
+        esc(e);
+    } });
+    d.addEventListener('cancel', e => { e.preventDefault(); esc(); });
+    d.addEventListener('close', () => { if (!fatto) {
+        try {
+            d.showModal();
+        }
+        catch (er) {
+            console.warn('modale: riapertura', er);
+        }
+        esc();
+    } });
+    document.body.appendChild(d);
+    try {
+        d.showModal();
+    }
+    catch (e) {
+        console.warn('modale: showModal non disponibile', e);
+        d.setAttribute('open', '');
+    }
+    d.append(...Array.from(document.querySelectorAll('.audio-pillola')));
+    const chiudi = () => {
+        if (fatto)
+            return;
+        fatto = true;
+        ac.abort();
+        const z = Array.from(d.querySelectorAll('#avvisi, .audio-pillola')).filter(x => x.id !== 'avvisi' || x.children.length);
+        try {
+            if (d.open)
+                d.close();
+        }
+        catch (e) {
+            console.warn('modale: chiusura', e);
+        }
+        d.remove();
+        radice().append(...z);
+        gemello(prima)?.focus?.({ preventScroll: true });
+    };
+    return { chiudi, segnale: ac.signal };
+}
+function titoloModale(testo, classe = '') {
+    return h('h2.foglio-titolo' + classe, { id: 'tit-' + Math.random().toString(36).slice(2, 8), tabIndex: -1 }, testo);
+}
+function primoFuoco(d, tit) {
+    const af = d.querySelector('[autofocus]');
+    (af || tit).focus({ preventScroll: true });
+}
 function foglio(opz) {
     let chiuso = false;
     Tocco.suono('nav');
     const chiudi = () => { if (chiuso)
-        return; chiuso = true; sfondo.remove(); document.removeEventListener('keydown', tasto); if (opz.allaChiusura)
+        return; chiuso = true; m.chiudi(); if (opz.allaChiusura)
         opz.allaChiusura(); };
     let sporco = false, chiedendo = false;
     const segna = (e) => { const t = e.target; if (!(t instanceof HTMLInputElement && t.type === 'search') && !t?.closest('[data-non-bozza]'))
         sporco = true; };
-    const chiedeBozza = () => !!opz.salva && sporco && !opz.senzaBozza && opz.etichettaSalva !== 'Chiudi';
+    const puoBozza = !!opz.salva && !opz.senzaBozza && opz.etichettaSalva !== 'Chiudi';
+    const chiedeBozza = () => puoBozza && sporco;
     const prova = async () => {
         if (chiuso || chiedendo)
             return;
@@ -1133,56 +1255,30 @@ function foglio(opz) {
         else if (s === 'via')
             chiudi();
     };
-    const tasto = (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]') && sfondo === Array.from(document.querySelectorAll('.foglio-sfondo')).pop()) {
-        e.preventDefault();
-        if (!chiedeBozza())
-            chiudi();
-        else
-            setTimeout(() => void prova(), 0);
-    } };
-    const sfondo = h('div.foglio-sfondo', { onclick: (e) => { if (e.target === sfondo)
-            void prova(); }, oninput: segna, onchange: segna }, h('div.foglio', { role: 'dialog', 'aria-label': opz.titolo }, h('div.foglio-testa', null, h('button.btn-testo', { onclick: () => void prova() }, 'Annulla'), h('div.foglio-titolo', null, opz.titolo), opz.salva
-        ? h('button.btn-testo.forte', { onclick: () => { if (opz.salva() !== false)
+    const tit = titoloModale(opz.titolo);
+    const sfondo = h('dialog.foglio-sfondo', { 'aria-labelledby': tit.id, onclick: (e) => { if (e.target === sfondo)
+            void prova(); }, oninput: segna, onchange: segna }, h('div.foglio', null, h('div.foglio-testa', null, opz.etichettaSalva === 'Chiudi' && opz.salva ? h('span', { style: { width: '56px' } }) : h('button.btn-testo', { type: 'button', onclick: () => void prova() }, puoBozza ? 'Annulla' : 'Chiudi'), tit, opz.salva
+        ? h('button.btn-testo.forte', { type: 'button', onclick: () => { if (opz.salva() !== false)
                 chiudi(); } }, opz.etichettaSalva || 'Salva')
-        : h('span', { style: { width: '56px' } })), h('div.foglio-corpo', null, opz.corpo, opz.elimina ? h('button.btn.pericolo', { onclick: () => opz.elimina() }, 'Elimina') : null)));
-    radice().appendChild(sfondo);
-    document.addEventListener('keydown', tasto);
-    return { chiudi };
+        : h('span', { style: { width: '56px' } })), h('div.foglio-corpo', null, opz.corpo), opz.elimina ? h('div.foglio-piede', null, h('button.btn.pericolo', { type: 'button', onclick: () => opz.elimina() }, 'Elimina')) : null));
+    const m = modale(sfondo, () => { if (!chiedeBozza())
+        chiudi();
+    else
+        setTimeout(() => void prova(), 0); });
+    primoFuoco(sfondo, tit);
+    return { chiudi, segnale: m.segnale };
 }
 function chiedi(titolo, scelte, testo, campo) {
     return new Promise(ok => {
-        const prima = document.activeElement;
         let finito = false;
-        const fine = (v) => {
-            if (finito)
-                return;
-            finito = true;
-            try {
-                if (d.open)
-                    d.close();
-            }
-            catch (e) {
-                console.warn('chiedi: chiusura', e);
-            }
-            d.remove();
-            ok(v);
-            if (prima && typeof prima.focus === 'function' && document.contains(prima))
-                prima.focus();
-        };
+        const fine = (v) => { if (finito)
+            return; finito = true; m.chiudi(); ok(v); };
         const idT = 'dlg-' + Math.random().toString(36).slice(2, 8);
         const inp = campo == null ? null : h('input', { type: 'text', value: campo, onkeydown: (e) => { if (e.key === 'Enter')
                 fine(inp.value); } });
         const d = h('dialog.dialogo-sfondo', { 'aria-labelledby': idT, onclick: (e) => { if (e.target === d)
                 fine(null); } }, h('div.dialogo', { role: 'document' }, h('div.dialogo-titolo', { id: idT }, titolo), testo ? h('div.dialogo-testo', null, testo) : null, inp, scelte.map(s => h('button.btn' + (s.pericolo ? '.pericolo' : ''), { type: 'button', onclick: () => fine(inp ? inp.value : s.valore) }, s.testo)), h('button.btn.neutro', { type: 'button', onclick: () => fine(null) }, 'Annulla')));
-        d.addEventListener('cancel', e => { e.preventDefault(); fine(null); });
-        radice().appendChild(d);
-        try {
-            d.showModal();
-        }
-        catch (e) {
-            console.warn('chiedi: showModal non disponibile', e);
-            d.setAttribute('open', '');
-        }
+        const m = modale(d, () => fine(null));
         const primo = inp || d.querySelector('.dialogo button');
         if (primo)
             primo.focus();
@@ -1294,6 +1390,24 @@ function campoRicorrenza(iniziale, giornoBase) {
 function selettoreCategoria(valore) {
     return selettore([['', 'Nessuna']].concat(categorie().map(c => [c.id, c.nome])), valore || '');
 }
+function tastiMenu(menu, chiudi) {
+    const voci = () => Array.from(menu.querySelectorAll('[role=menuitem]'));
+    menu.addEventListener('keydown', e => {
+        const v = voci(), i = v.indexOf(document.activeElement), n = v.length;
+        const j = e.key === 'ArrowDown' ? (i + 1) % n : e.key === 'ArrowUp' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            chiudi(true);
+        }
+        else if (e.key === 'Tab')
+            chiudi(true);
+        else if (j >= 0 && n) {
+            e.preventDefault();
+            v[j].focus();
+        }
+    });
+    voci()[0]?.focus({ preventScroll: true });
+}
 function tendina(icona, voci, titolo = 'Altro') {
     const b = h('button.tendina-btn', { type: 'button', title: titolo, 'aria-label': titolo, 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icona);
     b.addEventListener('click', e => {
@@ -1311,13 +1425,22 @@ function tendina(icona, voci, titolo = 'Altro') {
         b.setAttribute('aria-expanded', 'true');
         const fuori = (ev) => { if (!menu.contains(ev.target))
             chiudi(); };
-        const tasto = (ev) => { if (ev.key === 'Escape')
-            chiudi(); };
-        function chiudi() { menu.remove(); b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', fuori, true); document.removeEventListener('keydown', tasto); }
+        const tasto = (ev) => { if (ev.key === 'Escape' && !ev.defaultPrevented) {
+            ev.preventDefault();
+            chiudi(true);
+        } };
+        function chiudi(fuoco) {
+            menu.remove();
+            b.setAttribute('aria-expanded', 'false');
+            document.removeEventListener('pointerdown', fuori, true);
+            document.removeEventListener('keydown', tasto);
+            if (fuoco)
+                gemello(b)?.focus({ preventScroll: true });
+        }
         menu._chiudi = chiudi;
         document.addEventListener('keydown', tasto);
-        setTimeout(() => { if (menu.isConnected)
-            document.addEventListener('pointerdown', fuori, true); }, 0);
+        document.addEventListener('pointerdown', fuori, true);
+        tastiMenu(menu, chiudi);
     });
     return b;
 }
@@ -1765,27 +1888,46 @@ function apriEvento(esistente, occ, preset) {
             });
             return false;
         },
-        elimina: nuovo ? undefined : () => {
-            const scelte = serie
-                ? [{ testo: 'Solo questo evento', valore: 'uno', pericolo: true }, { testo: 'Tutta la serie', valore: 'tutti', pericolo: true }]
-                : [{ testo: 'Elimina evento', valore: 'tutti', pericolo: true }];
-            chiedi('Eliminare?', scelte, ev.titolo).then(scelta => {
-                if (!scelta)
-                    return;
-                if (scelta === 'uno') {
-                    const orig = Stato.prendi(esistente.id);
-                    orig.exdate = (orig.exdate || []).concat([occ.chiave]);
-                    Stato.salva(orig);
-                }
-                else
-                    Stato.elimina(esistente.id);
-                f.chiudi();
-            });
-        },
+        elimina: nuovo ? undefined : () => eliminaEvento(esistente, occ, f.chiudi),
     });
     if (nuovo)
         setTimeout(() => { if (!document.activeElement || document.activeElement === document.body)
             titolo.focus(); }, 50);
+}
+function eliminaEvento(ev, occ, poi) {
+    const serie = !!(ev.rrule && occ);
+    chiedi('Eliminare?', serie ? [{ testo: 'Solo questo evento', valore: 'uno', pericolo: true }, { testo: 'Tutta la serie', valore: 'tutti', pericolo: true }]
+        : [{ testo: 'Elimina evento', valore: 'tutti', pericolo: true }], ev.titolo).then(s => {
+        if (!s)
+            return;
+        const orig = Stato.prendi(ev.id);
+        if (s === 'uno' && orig) {
+            orig.exdate = (orig.exdate || []).concat([occ.chiave]);
+            Stato.salva(orig);
+        }
+        else
+            Stato.elimina(ev.id);
+        if (poi)
+            poi();
+    });
+}
+function duplicaEvento(o) {
+    const c = JSON.parse(JSON.stringify(o.ev));
+    c.id = uid();
+    c.updatedAt = 0;
+    delete c.rrule;
+    delete c.exdate;
+    c.inizio = dtStr(o.inizio);
+    c.fine = dtStr(o.fine);
+    Stato.salva(c);
+    apriEvento(c);
+}
+function eliminaTask(t, poi) {
+    chiedi('Eliminare il promemoria?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], t.titolo).then(s => { if (s) {
+        Stato.elimina(t.id);
+        if (poi)
+            poi();
+    } });
 }
 function apriTask(esistente, preset) {
     const nuovo = !esistente;
@@ -1817,12 +1959,7 @@ function apriTask(esistente, preset) {
             t.note = note.value;
             Stato.salva(t);
         },
-        elimina: nuovo ? undefined : () => {
-            chiedi('Eliminare il promemoria?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], t.titolo).then(s => { if (s) {
-                Stato.elimina(t.id);
-                f.chiudi();
-            } });
-        },
+        elimina: nuovo ? undefined : () => eliminaTask(t, f.chiudi),
     });
     if (nuovo)
         setTimeout(() => { if (!document.activeElement || document.activeElement === document.body)
@@ -1876,19 +2013,9 @@ function apriNota(esistente, preset) {
             testo.focus(); }, 50);
 }
 function apriNuovo(giorno) {
-    const g = giorno || oggi();
-    chiedi('Nuovo', [
-        { testo: 'Evento', valore: 'evento' },
-        { testo: 'Promemoria', valore: 'task' },
-        { testo: 'Nota', valore: 'nota' },
-    ], dataLunga(g)).then(s => {
-        if (s === 'evento')
-            apriEvento(undefined, undefined, { inizio: g });
-        else if (s === 'task')
-            apriTask(undefined, { scadenza: stessoGiorno(g, oggi()) && !giorno ? undefined : ymd(g) });
-        else if (s === 'nota')
-            apriNota();
-    });
+    const v = MenuLungo.nuovo(giorno);
+    chiedi('Nuovo', v.map((x, i) => ({ testo: x.t, valore: '' + i })), dataLunga(giorno || oggi())).then(s => { if (s)
+        v[+s].f(); });
 }
 
 const G_CLIENT_ID = '1032464441107-ccv99btse1o2497kckfia1ps074n1h0c.apps.googleusercontent.com';
@@ -2018,24 +2145,33 @@ const Drive = (() => {
             return token;
         return '';
     }
-    async function api(percorso, opz = {}, base = 'https://www.googleapis.com/drive/v3/') {
+    const GOOGLE_API = 'https://www.googleapis.com';
+    async function firma(indirizzo, opz = {}) {
+        const u = new URL(String(indirizzo));
+        if (u.origin !== GOOGLE_API)
+            throw new Error('Richiesta con l\'accesso Google verso un altro sito rifiutata (' + u.origin + ').');
         const t = await tokenValido(false);
         if (!t)
             throw new Error('NOLOGIN');
-        const url = new URL(base + percorso);
-        if (opz.query)
-            for (const k in opz.query)
-                url.searchParams.set(k, opz.query[k]);
-        const r = await fetch(url.toString(), { ...opz, headers: { Authorization: 'Bearer ' + t, ...(opz.headers || {}) } });
-        if (r.status === 401) {
+        const r = await fetch(u.toString(), { ...opz, headers: { ...(opz.headers || {}), Authorization: 'Bearer ' + t } });
+        if (r.status === 401)
             token = '';
+        return r;
+    }
+    async function api(percorso, opz = {}, base = 'https://www.googleapis.com/drive/v3/') {
+        const { query, ...init } = opz;
+        const url = new URL(base + percorso);
+        if (query)
+            for (const k in query)
+                url.searchParams.set(k, query[k]);
+        const r = await firma(url, init);
+        if (r.status === 401)
             throw new Error('NOLOGIN');
-        }
         if (!r.ok) {
             const txt = await r.text();
             throw new Error('Drive ' + r.status + ': ' + txt.slice(0, 200));
         }
-        if ((opz.query && opz.query.alt === 'media') || percorso.endsWith('/export'))
+        if ((query && query.alt === 'media') || percorso.endsWith('/export'))
             return r;
         const ct = r.headers.get('content-type') || '';
         return ct.includes('json') ? r.json() : r;
@@ -2370,15 +2506,15 @@ const Drive = (() => {
     return {
         stato, ascolta(f) { ascoltatori.push(f); },
         sincronizza, programma, login, logout, precarica, ampliaPermessi,
-        caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, tokenValido,
+        caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
         elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
         get collegato() { return !!stato.email; },
-        eProprietario() { return stato.email ? hashEmail(stato.email) === HASH_PROPRIETARIO : (['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:'); },
+        eProprietario() { return stato.email ? hashEmail(stato.email) === HASH_PROPRIETARIO : (['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:') && !/[?&]ruolo=ospite(&|$)/.test(location.search); },
         get pronto() { return !!token && Date.now() < scadenzaToken; },
     };
 })();
 function apriAllegato(a) {
-    const url = a.url || (a.driveId ? 'https://drive.google.com/file/d/' + a.driveId + '/view' : '');
+    const url = urlSicuro(a.url) || (a.driveId ? 'https://drive.google.com/file/d/' + encodeURIComponent(a.driveId) + '/view' : '');
     if (url)
         window.open(url, '_blank', 'noopener');
 }
@@ -2464,10 +2600,7 @@ const GCal = (() => {
     catch (_) { } };
     const attivo = () => !!imp().gcal;
     async function chiama(percorso, opz = {}) {
-        const t = await Drive.tokenValido(false);
-        if (!t)
-            throw new Error('NOLOGIN');
-        const r = await fetch('https://www.googleapis.com/calendar/v3/' + percorso, { ...opz, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', ...(opz.headers || {}) } });
+        const r = await Drive.firma('https://www.googleapis.com/calendar/v3/' + percorso, { ...opz, headers: { 'Content-Type': 'application/json', ...(opz.headers || {}) } });
         if (r.status === 204)
             return null;
         if (!r.ok) {
@@ -2843,7 +2976,7 @@ const Notifiche = (() => {
             fine.setDate(fine.getDate() + 1);
         return fine.getTime();
     }
-    function privata(catId) { return !!catId && (imp().ntfyPrivate || []).includes(catId); }
+    function privata(catId) { const i = imp(); return !i.ntfyTitoli || (!!catId && (i.ntfyPrivate || []).includes(catId)); }
     function vociStudio(g) { return typeof Studio === 'undefined' ? [] : Studio.vociDelGiorno(g); }
     function testoVoci(g) {
         return vociStudio(g).map(x => x.v.speciale ? x.v.t : Studio.etichetta(x.v.k)).join(' + ');
@@ -3943,7 +4076,8 @@ const Appunti = (() => {
         a.drive = { id, agg: Date.now(), h: Carte.hash(a.titolo + '\n' + a.testo + (a.riassunto || '') + (a.mano ? a.mano.t.length + ':' + a.mano.t.join('').length : '')) };
         Stato.salva(a);
     }
-    const daSalvareSuDrive = (a) => !a.drive || a.drive.h !== Carte.hash(a.titolo + '\n' + a.testo + (a.riassunto || '') + (a.mano ? a.mano.t.length + ':' + a.mano.t.join('').length : ''));
+    const impronta = (a) => Carte.hash(a.titolo + '\n' + a.testo + (a.riassunto || '') + (a.mano ? a.mano.t.length + ':' + a.mano.t.join('').length : ''));
+    const daSalvareSuDrive = (a) => !a.drive || a.drive.h !== impronta(a);
     function sezioni(a) {
         const out = [];
         let cur = { titolo: a.titolo || 'Appunto', righe: [] };
@@ -4057,7 +4191,7 @@ const Appunti = (() => {
                     metti(s.k, s.titolo);
         return out;
     }
-    return { passiCollegabili, idGiorno, testoGiorno, salvaGiorno, sincronizzaGiorno, migraNoteGiorno, notaMigrata, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, sincronizzaCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive };
+    return { passiCollegabili, idGiorno, testoGiorno, salvaGiorno, sincronizzaGiorno, migraNoteGiorno, notaMigrata, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, sincronizzaCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
 })();
 async function chiediDrive(a, forza = false) {
     if (!Drive.collegato || !Appunti.daSalvareSuDrive(a)) {
@@ -4065,9 +4199,17 @@ async function chiediDrive(a, forza = false) {
             avviso('Collega Google Drive da Altro.');
         return;
     }
-    const s = await chiedi('Salvare «' + a.titolo + '» su Drive?', [{ testo: a.drive ? '☁︎ Aggiorna la copia' : '☁︎ Salva su Drive', valore: 'si' }], 'Copia .md' + (!manoVuota(a.mano) ? ' + pagina a mano in PNG' : '') + ' in «Calendario personale/Appunti». L\'appunto resta comunque salvato nell\'app.');
-    if (s !== 'si')
+    if (!forza && a.driveNo === Appunti.impronta(a))
         return;
+    const s = await chiedi('Salvare «' + a.titolo + '» su Drive?', [{ testo: a.drive ? '☁︎ Aggiorna la copia' : '☁︎ Salva su Drive', valore: 'si' }], 'Copia .md' + (!manoVuota(a.mano) ? ' + pagina a mano in PNG' : '') + ' in «Calendario personale/Appunti». L\'appunto resta comunque salvato nell\'app.' + (forza ? '' : ' Se annulli, non te lo richiedo finché non lo modifichi.'));
+    if (s !== 'si') {
+        const x = forza ? null : Stato.prendi(a.id);
+        if (x) {
+            x.driveNo = Appunti.impronta(x);
+            void Stato.salva(x, true);
+        }
+        return;
+    }
     if (serveGoogle())
         return;
     const su = async () => { try {
@@ -4097,6 +4239,7 @@ function apriAppunto(a, extra = {}, alRiassunto = false) {
     const stato = h('div.appunto-stato.tenue.piccolo');
     let modo = !manoVuota(ap.mano) ? 'mano' : (imp().modoAppunti === 'mano' ? 'mano' : 'testo');
     const zonaMano = h('div.mano-zona');
+    zonaMano.esc = () => history.back();
     let pagina = null, sfondoModello;
     const aggiungiCarta = (riga) => { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n' : '') + riga + '\n'; modifica(); salvaOra(); avviso('🃏 Flashcard aggiunta al testo dell\'appunto.'); };
     const anteprima = h('div.appunto-anteprima', { hidden: true });
@@ -4130,8 +4273,8 @@ function apriAppunto(a, extra = {}, alRiassunto = false) {
     };
     const suVisibilita = () => { if (document.visibilityState === 'hidden')
         salvaUscita(); };
-    document.addEventListener('visibilitychange', suVisibilita);
-    addEventListener('pagehide', salvaUscita);
+    document.addEventListener('visibilitychange', suVisibilita, { signal: v.segnale });
+    addEventListener('pagehide', salvaUscita, { signal: v.segnale });
     function fine() {
         clearTimeout(timer);
         const r = salvaOra();
@@ -4304,7 +4447,7 @@ function apriAppunto(a, extra = {}, alRiassunto = false) {
         setTimeout(() => pagina && pagina.ridisegna(), 30);
     }
     window.addEventListener('popstate', () => { if (pieno)
-        mettiPieno(false); });
+        mettiPieno(false); }, { signal: v.segnale });
     const fileIns = h('input', { type: 'file', accept: '.pdf,image/*,.txt,.md,text/plain,text/markdown', multiple: true, hidden: true, onchange: async () => {
             const files = Array.from(fileIns.files || []);
             fileIns.value = '';
@@ -4435,11 +4578,12 @@ function vistaAppunti() {
     const voce = (a) => {
         const n = Appunti.estraiCarte(a.testo).length, anteprima = a.testo.replace(/[#*_{}>`-]|::/g, ' ').replace(/\s+/g, ' ').trim().slice(0, griglia ? 160 : 110);
         const quando = fmt(new Date(a.updatedAt), { day: 'numeric', month: 'short' });
+        const menu = () => [{ t: 'Apri', ic: 'documento', f: () => apriAppunto(a) }, { t: 'Copri e ricorda', ic: 'cervello', f: () => apriCornell(a, true) },
+            n ? { t: 'Ripassa le sue carte', ic: 'carte', f: () => avviaCarte(['mz-ap-' + a.id.replace(/^ap-/, '')], a.titolo) } : null,
+            { t: 'Vista Cornell', ic: 'modello', f: () => apriCornell(a, false) }];
         if (griglia)
-            return lungo(h('button.nota-tessera', { onclick: () => apriAppunto(a) }, h('span.nota-anteprima' + (manoVuota(a.mano) ? '.testo' : ''), null, !manoVuota(a.mano) ? h('img', { src: miniaturaMano(a), alt: '', loading: 'lazy' }) : (anteprima || 'Appunto vuoto')), h('span.nota-titolo', null, a.sub ? segnoMateria(a.sub) : null, a.titolo || 'Appunto'), h('span.nota-sotto', null, quando + (a.sub ? ' · ' + Studio.etichetta(a.sub) : '') + (n ? ' · ' + n + ' carte' : ''))), () => [{ t: 'Apri', ic: 'documento', f: () => apriAppunto(a) }, { t: 'Copri e ricorda', ic: 'cervello', f: () => apriCornell(a, true) },
-                n ? { t: 'Ripassa le sue carte', ic: 'carte', f: () => avviaCarte(['mz-ap-' + a.id.replace(/^ap-/, '')], a.titolo) } : null,
-                { t: 'Vista Cornell', ic: 'modello', f: () => apriCornell(a, false) }], a.titolo || 'Appunto');
-        return h('button.voce-lista', { onclick: () => apriAppunto(a) }, h('span.voce-corpo', null, h('span.voce-titolo', null, a.sub ? segnoMateria(a.sub) : null, (!manoVuota(a.mano) ? '✍️ ' : '') + (a.titolo || 'Appunto')), h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, (a.sub ? Studio.etichetta(a.sub) + (a.micro ? ' ' + a.micro : '') + ' · ' : '') + (n ? '🃏 ' + n + ' · ' : '') + (a.drive ? (Appunti.daSalvareSuDrive(a) ? '☁︎ da aggiornare · ' : '☁︎ · ') : '') + quando + (anteprima ? ' — ' + anteprima : ''))));
+            return lungo(h('button.nota-tessera', { onclick: () => apriAppunto(a) }, h('span.nota-anteprima' + (manoVuota(a.mano) ? '.testo' : ''), null, !manoVuota(a.mano) ? h('img', { src: miniaturaMano(a), alt: '', loading: 'lazy' }) : (anteprima || 'Appunto vuoto')), h('span.nota-titolo', null, a.sub ? segnoMateria(a.sub) : null, a.titolo || 'Appunto'), h('span.nota-sotto', null, quando + (a.sub ? ' · ' + Studio.etichetta(a.sub) : '') + (n ? ' · ' + n + ' carte' : ''))), menu, a.titolo || 'Appunto');
+        return lungo(h('button.voce-lista', { onclick: () => apriAppunto(a) }, h('span.voce-corpo', null, h('span.voce-titolo', null, a.sub ? segnoMateria(a.sub) : null, (!manoVuota(a.mano) ? '✍️ ' : '') + (a.titolo || 'Appunto')), h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, (a.sub ? Studio.etichetta(a.sub) + (a.micro ? ' ' + a.micro : '') + ' · ' : '') + (n ? '🃏 ' + n + ' · ' : '') + (a.drive ? (Appunti.daSalvareSuDrive(a) ? '☁︎ da aggiornare · ' : '☁︎ · ') : '') + quando + (anteprima ? ' — ' + anteprima : '')))), menu, a.titolo || 'Appunto');
     };
     const cambiaVista = h('div.segmenti.piccoli', null, [['griglia', 'Griglia'], ['elenco', 'Elenco']].map(([k, t]) => h('button' + ((k === 'griglia') === griglia ? '.attivo' : ''), { onclick: () => { UI.apVista = k; disegna(); } }, t)));
     const campo = h('input.campo', { type: 'search', placeholder: 'Cerca negli appunti…', value: UI.apCerca || '', oninput: (e) => { UI.apCerca = e.target.value; clearTimeout(vistaAppunti.t); vistaAppunti.t = setTimeout(() => { disegna(); const c = document.querySelector('main input[type=search]'); if (c) {
@@ -5046,11 +5190,16 @@ const Carte = (() => {
             if (j < nuove.length)
                 out.push(nuove[j++]);
         }
-        for (let k = 1; k < out.length - 1; k++)
+        for (let k = 1; k < out.length; k++)
             if (out[k].c.mazzo === out[k - 1].c.mazzo) {
-                const s = out.findIndex((x, q) => q > k && x.c.mazzo !== out[k - 1].c.mazzo);
+                const m = out[k].c.mazzo, s = out.findIndex((x, q) => q > k && x.c.mazzo !== m);
                 if (s > 0)
                     [out[k], out[s]] = [out[s], out[k]];
+                else {
+                    const p = out.findIndex((x, q) => q < k - 1 && x.c.mazzo !== m && (q === 0 || out[q - 1].c.mazzo !== m));
+                    if (p >= 0)
+                        out.splice(p, 0, out.splice(k, 1)[0]);
+                }
             }
         return out;
     }
@@ -5125,8 +5274,8 @@ function htmlCarta(s, cloze = 'no') {
         if (!imgs[+n])
             return '';
         const [src, alt] = imgs[+n];
-        const sorg = src.startsWith('drive:') ? (immaginiDrive.get(src.slice(6)) || '') : /^https:\/\//.test(src) ? src : '';
-        return '<img class="carta-img" alt="' + esc(alt) + '"' + (src.startsWith('drive:') ? ' data-drive="' + esc(src.slice(6)) + '"' : '') + (sorg ? ' src="' + esc(sorg) + '"' : '') + '>';
+        const sorg = src.startsWith('drive:') ? (immaginiDrive.get(src.slice(6)) || '') : /^https:\/\//.test(src) ? urlSicuro(src) : '';
+        return '<img class="carta-img" alt="' + esc(alt) + '"' + (src.startsWith('drive:') ? ' data-drive="' + esc(src.slice(6)) + '"' : '') + (sorg ? ' src="' + esc(sorg) + '"' : '') + (sorg && !src.startsWith('drive:') ? ' referrerpolicy="no-referrer" loading="lazy"' : '') + '>';
     });
 }
 function caricaImmagini(el) {
@@ -5265,7 +5414,7 @@ function festa() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches)
         return;
     const cv = h('canvas.festa');
-    document.body.appendChild(cv);
+    radice().appendChild(cv);
     cv.width = innerWidth;
     cv.height = innerHeight;
     const g = cv.getContext('2d');
@@ -5900,15 +6049,6 @@ const CreaQuiz = (() => {
             p.push('quasi uguale a un\'altra domanda');
         return p;
     }
-    const normR = (s) => n2(s).replace(',', '.').replace(/[^a-z0-9.\- ]/g, '').trim();
-    function giustaR(v, a) { const x = normR(v); return !!x && a.some(y => { const z = normR(y); return x === z || (/^-?\d+(\.\d+)?$/.test(x) && /^-?\d+(\.\d+)?$/.test(z) && Number(x) === Number(z)); }); }
-    function linkFonte(fonti, f) {
-        const x = fonti.find(y => f && n2(f).includes(n2(y.nome)));
-        if (!x || x.id === 'testo-incollato')
-            return undefined;
-        const p = /p\.\s*(\d+)/.exec(f);
-        return 'https://drive.google.com/file/d/' + x.id + '/view' + (p ? '#page=' + p[1] : '');
-    }
     const fontiDi = (r) => Promise.all(r.fonti.filter(f => f.id !== 'testo-incollato').map(async (f) => {
         const mimeType = f.mimeType || (await Drive.api('files/' + encodeURIComponent(f.id), { query: { fields: 'mimeType' } })).mimeType;
         return { id: f.id, name: f.nome, mimeType, modifiedTime: '', punti: 0, perche: [] };
@@ -6331,7 +6471,7 @@ const CreaQuiz = (() => {
         if (!bozza)
             await Stato.salva(r);
         const stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), stato);
-        document.body.appendChild(pill);
+        radice().appendChild(pill);
         try {
             r = await generaInCoda(o, r, stato);
             const quante = new Map(), serve = (x) => {
@@ -6591,7 +6731,7 @@ const CreaQuiz = (() => {
         void chiedi('Su che argomento?', [{ testo: 'Avanti', valore: '' }], 'Es. «Membrane cellulari» o il titolo di un capitolo.', '').then(x => { if (x && x.trim())
             perArgomento(x.trim(), materia); });
     }
-    return { sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, nuovo, avvia, elenco, apri, tutti, controlla, crea, lotto, riprendiInterrotte, proseguiPiani, interni: { n2, parole, LV, limiteTesto, leggi, controlla, correttaLunga, LUNGA, giustaR, linkFonte, fontiDi, MAX_TENTATIVI }, leggero };
+    return { sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, nuovo, avvia, elenco, apri, tutti, controlla, crea, lotto, riprendiInterrotte, proseguiPiani, interni: { n2, parole, LV, limiteTesto, leggi, controlla, correttaLunga, LUNGA, fontiDi, MAX_TENTATIVI }, leggero };
 })();
 
 const Domande = (() => {
@@ -7214,8 +7354,12 @@ const Timer = (() => {
         if (!t) {
             if (bar)
                 bar.remove();
+            clearInterval(tick);
+            tick = 0;
             return;
         }
+        if (!tick)
+            tick = window.setInterval(aggiorna, 1000);
         if (!t.pausaDa && restano(t) <= 0) {
             if (t.fase === 'studio') {
                 registra(t, t.durata);
@@ -7250,7 +7394,13 @@ const Timer = (() => {
         bar.querySelector('.timer-testo').textContent = testo;
         bar.querySelectorAll('.timer-btn')[0].textContent = t.pausaDa ? '▶' : '❚❚';
     }
-    function parti() { clearInterval(tick); tick = window.setInterval(aggiorna, 1000); aggiorna(); }
+    function parti() {
+        clearInterval(tick);
+        tick = 0;
+        aggiorna();
+        addEventListener('storage', e => { if (e.key === CH)
+            aggiorna(); });
+    }
     return { avvia, ferma, pausaRiprendi, aggiorna, parti, attivo: () => !!leggi(), durate, inPausa, impostaPausa, riduciSessione, fermaSessione, avviaPausa };
 })();
 function minutiStudio(da, a, m) {
@@ -8453,7 +8603,7 @@ const IA = (() => {
     };
     const USCITA = { genera: 1500, revisiona: 1000, veloce: 500, visione: 4096, lungo: 3000, micro: 350 };
     const PROVIDER_FREE_QUOTAS = {
-        gemini: { perModello: true, base: { rpm: 5, rpd: 20, tpm: 250000 }, modelli: [
+        gemini: { perModello: true, trainsOnFreeTier: true, base: { rpm: 5, rpd: 20, tpm: 250000 }, modelli: [
                 { re: /flash-lite/, q: { rpm: 12, rpd: 500, tpm: 250000 } }, { re: /flash/, q: { rpm: 5, rpd: 20, tpm: 250000 } }
             ] },
         xkiro: { base: { rpm: 20, tpd: 500000 }, potenziata: { opz: 'xkiroTelegramVerified', q: { rpm: 20, tpd: 1000000 } } },
@@ -9118,7 +9268,7 @@ const IA = (() => {
     };
     function campoChiave(p, aperto = false, dopo) {
         const n = NOMI[p], [seg, aiuto, inizio] = CAMPO[p], c = 'chiave ' + n;
-        const inp = h('input', { type: 'text', placeholder: seg || 'Incolla', value: chiave(p), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, 'aria-label': 'Chiave ' + n, style: { fontFamily: 'monospace' } });
+        const inp = h('input', { type: 'password', placeholder: seg || 'Incolla', value: chiave(p), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, 'aria-label': 'Chiave ' + n, style: { fontFamily: 'monospace' } });
         const st = h('small.tenue', null), esito = h('div.tenue.piccolo', { 'aria-live': 'polite' });
         const segna = (fine) => { st.textContent = ' · ' + (chiave(p) ? 'chiave salvata' : 'nessuna chiave'); if (fine && dopo)
             dopo(); };
@@ -9269,7 +9419,7 @@ const IA = (() => {
             return h('label.riga', null, cb, h('span', null, testo));
         };
         aggiorna();
-        return h('div.gruppo', null, h('details', null, h('summary', null, 'Altri fornitori AI (facoltativi)'), h('div.tenue.piccolo', null, 'Per i quiz si usano a turno con Groq e Gemini (più quota gratuita); se uno sbaglia, la richiesta passa da sola a un altro. Chiavi salvate solo su questo dispositivo. «Prova» controlla subito la chiave incollata.'), ...righe, PROVS.some(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier) ? spunta('strictPrivacy', 'Strict Privacy: non usare fornitori che addestrano i modelli sui dati del piano gratuito') : null, spunta('xkiroTelegramVerified', 'Account xkiro verificato con Telegram (1.000.000 token al giorno invece di 500.000)')), h('div.piccolo', null, 'Stato dei fornitori'), elenco, h('div.bottoni', null, h('button.btn.neutro', { onclick: aggiorna }, 'Aggiorna stato')));
+        return h('div.gruppo', null, h('details', null, h('summary', null, 'Altri fornitori AI (facoltativi)'), h('div.tenue.piccolo', null, 'Per i quiz si usano a turno con Groq e Gemini (più quota gratuita); se uno sbaglia, la richiesta passa da sola a un altro. Chiavi salvate su questo dispositivo (e nella copia sul tuo Drive, se l\'hai accettata). «Prova» controlla subito la chiave incollata.'), ...righe, PROVS.some(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier) ? spunta('strictPrivacy', 'Strict Privacy: non usare fornitori che addestrano i modelli sui dati del piano gratuito (' + PROVS.filter(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier).map(p => NOMI[p]).join(', ') + ')') : null, spunta('xkiroTelegramVerified', 'Account xkiro verificato con Telegram (1.000.000 token al giorno invece di 500.000)')), h('div.piccolo', null, 'Stato dei fornitori'), elenco, h('div.bottoni', null, h('button.btn.neutro', { onclick: aggiorna }, 'Aggiorna stato')));
     }
     (function ripulisci() {
         try {
@@ -14655,7 +14805,7 @@ const QuizApp = (() => {
             dispositivo: Privacy.idDispositivo(), pk, m, micro, scheda: s, dati, generato: !!gen, inizio: Date.now(), limite: info?.limite, calcolo: '',
             strumenti: info?.strumenti || { note: mq !== 'esame', calcolo: mq !== 'esame' }, stato: {},
             ...(info ? { info: { occh: info.occh, titolo: info.titolo, modo: info.modo, verifica: info.verifica, diagnostica: info.diagnostica, focus: info.focus, misto: info.misto, fontiStudio: info.fontiStudio, ...(info.statiche ? { statiche: true } : {}) } } : {}) };
-        if (!prova && !await SessioneQuiz.blocca(v.corpo.parentElement)) {
+        if (!prova && !await SessioneQuiz.blocca(v.corpo.closest('.visore'))) {
             v.chiudi();
             avviso('Un quiz è già aperto in un’altra finestra. Chiudilo prima di riprendere.');
             return;
@@ -14803,7 +14953,7 @@ const QuizApp = (() => {
             return passi(tieni.map(x => x.etichetta ? x.etichetta.charAt(0) + x.etichetta.slice(1).toLowerCase() + ': ' + x.testo : x.testo));
         };
         const spiegFonti = (d) => '<div class="qz-box"><span class="qz-etich">Spiegazione dalle fonti</span>'
-            + (d.cit || []).map(c => '<blockquote>«' + esc(c.t) + '»<span class="qz-chi">' + esc(c.f) + (c.l ? ' · <a href="' + esc(c.l) + '" target="_blank" rel="noopener">apri la pagina</a>' : '') + '</span></blockquote>').join('')
+            + (d.cit || []).map(c => '<blockquote>«' + esc(c.t) + '»<span class="qz-chi">' + esc(c.f) + (urlSicuro(c.l) ? ' · <a href="' + esc(urlSicuro(c.l)) + '" target="_blank" rel="noopener noreferrer">apri la pagina</a>' : '') + '</span></blockquote>').join('')
             + (d.cl ? '<div class="qz-mia"><b>Spiegazione di Claude</b> ' + esc(d.cl) + '</div>' : '') + (!d.cit && !d.cl ? '<p>' + fmt(Array.isArray(d.e) ? d.e.join(' ') : d.e) + '</p>' : '') + '</div>';
         function correzione(x) {
             const d = x.d, ew = ewDi(d), mc = d.t === 'mcq';
@@ -15326,7 +15476,7 @@ const QuizApp = (() => {
                 document.removeEventListener('keydown', tasti);
                 return;
             }
-            if (document.querySelector('dialog[open]'))
+            if (document.querySelector('dialog.dialogo-sfondo[open], dialog.foglio-sfondo[open]'))
                 return;
             if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || finito)
                 return;
@@ -15352,7 +15502,7 @@ const QuizApp = (() => {
             else if (e.key === 'ArrowLeft')
                 app.querySelector('[data-az=prec]').click();
         };
-        document.addEventListener('keydown', tasti);
+        document.addEventListener('keydown', tasti, { signal: v.segnale });
         if (!prova)
             strumenti = SessioneQuiz.collega(rec, { leggi, vai: sposta, barra: v.barra, consegna });
         if (ripresa) {
@@ -16486,7 +16636,7 @@ const Spiega = (() => {
     function inietta(html) { return /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, SCRIPT + '</body>') : html + SCRIPT; }
     function sezione() {
         const n = Stato.tutti('spiegazione').length;
-        return scheda('Spiegazioni AI', h('div.tenue.piccolo', null, 'Nei quiz, sotto la correzione c\'è «✨ Spiegazione AI» (breve, media o dettagliata), con Groq o Gemini, gratuiti. La chiave resta su questo dispositivo; le spiegazioni si salvano su Drive.'), IA.campoChiave('groq', true), IA.campoChiave('gemini'), IA.campoAltri(), h('div.tenue.piccolo', null, n ? 'Spiegazioni salvate: ' + n + '.' : 'Nessuna spiegazione salvata finora.'), MemoriaIA.sezione());
+        return scheda('Spiegazioni AI', h('div.tenue.piccolo', null, 'Nei quiz, sotto la correzione c\'è «✨ Spiegazione AI» (breve, media o dettagliata), con Groq o Gemini, gratuiti. Le chiavi restano su questo dispositivo; dopo il salvataggio della chiave Groq l\'app chiede se farne una copia sul tuo Drive (file privato, per gli altri tuoi dispositivi). Le spiegazioni si salvano su Drive.'), IA.campoChiave('groq', true), IA.campoChiave('gemini'), IA.campoAltri(), h('div.tenue.piccolo', null, n ? 'Spiegazioni salvate: ' + n + '.' : 'Nessuna spiegazione salvata finora.'), MemoriaIA.sezione());
     }
     return { vede, inietta, sezione, genera, idDi, chat, materia, pronta, recuperaDaDrive, salvaSuDrive, get attiva() { return !!chiave(); } };
 })();
@@ -16880,18 +17030,41 @@ const Studio = (() => {
 })();
 function visore(titolo, alChiudi) {
     for (const vecchio of Array.from(document.querySelectorAll('.visore')))
-        if (vecchio.dataset.titolo === titolo && Date.now() - Number(vecchio.dataset.aperto || 0) < 1000)
-            vecchio.remove();
+        if (vecchio.dataset.titolo === titolo && Date.now() - Number(vecchio.dataset.aperto || 0) < 1000) {
+            if (vecchio.via)
+                vecchio.via();
+            else
+                vecchio.remove();
+        }
     const corpo = h('div.visore-corpo'), barra = h('div.visore-strumenti');
     document.querySelectorAll('.aiuto').forEach(x => x.remove());
-    const chiudi = () => { el.remove(); if (alChiudi)
+    let chiuso = false;
+    const chiudi = () => { if (chiuso)
+        return; chiuso = true; m.chiudi(); if (alChiudi)
         alChiudi(); };
-    const el = h('div.visore', null, h('div.visore-testa', null, h('button.btn-testo', { onclick: chiudi }, 'Chiudi'), h('div.foglio-titolo.visore-titolo', null, titolo), barra), corpo);
+    const tit = titoloModale(titolo, '.visore-titolo');
+    const el = h('dialog.visore', { 'aria-labelledby': tit.id }, h('div.visore-dentro', null, h('div.visore-testa', null, h('button.btn-testo', { type: 'button', onclick: chiudi }, 'Chiudi'), tit, barra), corpo));
     el.chiudi = chiudi;
     el.dataset.titolo = titolo;
     el.dataset.aperto = String(Date.now());
-    document.body.appendChild(el);
-    return { corpo, barra, chiudi };
+    const m = modale(el, e => {
+        const sopra = el.querySelector('.qz-zoom, .mano-zona.pieno');
+        if (sopra) {
+            if (sopra.esc)
+                sopra.esc();
+            else
+                sopra.remove();
+            return;
+        }
+        if (e && e.target.closest?.('input, textarea, select, [contenteditable]'))
+            return;
+        if (el.querySelector('.tendina-menu, .lungo-sfondo, .aiuto') || document.querySelector('.aiuto'))
+            return;
+        chiudi();
+    });
+    el.via = () => { chiuso = true; m.chiudi(); };
+    primoFuoco(el, tit);
+    return { corpo, barra, chiudi, segnale: m.segnale };
 }
 function serveGoogle() {
     if (Drive.pronto)
@@ -16915,7 +17088,11 @@ async function apriQuiz(pk, m, micro, s, cb) {
             return;
         }
         if (s.file.url) {
-            window.open(s.file.url, '_blank', 'noopener');
+            const u = urlSicuro(s.file.url);
+            if (u)
+                window.open(u, '_blank', 'noopener');
+            else
+                avviso('Indirizzo del file non valido.');
             return;
         }
     }
@@ -17010,10 +17187,15 @@ const PdfCache = (() => {
         }
         if (soloLocale || id.startsWith('locale-'))
             throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
-        const token = await Drive.tokenValido(false);
-        if (!token)
-            throw new Error('Accedi a Google per scaricare il PDF.');
-        const r = await fetch('https://www.googleapis.com/drive/v3/files/' + id + '?alt=media', { headers: { Authorization: 'Bearer ' + token } });
+        let r;
+        try {
+            r = await Drive.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media');
+        }
+        catch (e) {
+            if (String(e?.message) === 'NOLOGIN')
+                throw new Error('Accedi a Google per scaricare il PDF.');
+            throw e;
+        }
         if (!r.ok || !r.body)
             throw new Error('Download non riuscito (' + r.status + ').');
         const tot = parseInt(r.headers.get('content-length') || '0', 10), pezzi = [], lettore = r.body.getReader();
@@ -17515,9 +17697,11 @@ function cella(t, r, col) {
             const box = h('span.cella-link');
             const lista = Array.isArray(v) ? v : v ? [v] : [], url = lista.length > 0;
             for (const x of lista) {
-                const u = typeof x === 'object' ? x.url : x;
+                const u = urlSicuro(typeof x === 'object' && x ? x.url : x), nome = (typeof x === 'object' && x && x.nome) || 'Apri';
                 if (u)
-                    box.appendChild(h('a', { href: u, target: '_blank', rel: 'noopener' }, (typeof x === 'object' && x.nome) || 'Apri'));
+                    box.appendChild(h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, nome));
+                else if (typeof x === 'object' && x && x.nome)
+                    box.appendChild(h('span', null, nome));
             }
             box.appendChild(h('button.btn-testo', { onclick: async () => {
                     const s = await chiedi(col.nome, [{ testo: 'Scegli file dal Drive', valore: 'drive' }, { testo: 'Incolla un link web', valore: 'web' }].concat(url ? [{ testo: 'Togli il link', valore: 'via' }] : []));
@@ -17610,7 +17794,7 @@ function vistaTabella(t) {
                     UI.tabella = null;
                 }
             }
-        } }, '⋯'), fileCsv), t.sheet ? h('a.collegamento', { href: t.sheet.url, target: '_blank', rel: 'noopener' }, '📊 Apri il Google Sheet: ' + t.sheet.nome) : null, h('input.rapido', { type: 'search', placeholder: 'Filtra righe…', value: UI.tabQ, oninput: (e) => { UI.tabQ = e.target.value; clearTimeout(window.__tq); window.__tq = setTimeout(() => { disegna(); const i = document.querySelector('.rapido'); if (i) {
+        } }, '⋯'), fileCsv), t.sheet && urlSicuro(t.sheet.url) ? h('a.collegamento', { href: urlSicuro(t.sheet.url), target: '_blank', rel: 'noopener noreferrer' }, '📊 Apri il Google Sheet: ' + t.sheet.nome) : null, h('input.rapido', { type: 'search', placeholder: 'Filtra righe…', value: UI.tabQ, oninput: (e) => { UI.tabQ = e.target.value; clearTimeout(window.__tq); window.__tq = setTimeout(() => { disegna(); const i = document.querySelector('.rapido'); if (i) {
             i.focus();
             i.setSelectionRange(i.value.length, i.value.length);
         } }, 300); } }), h('div.tab-scroll', null, h('table.tab', null, h('thead', null, h('tr', null, t.colonne.map(c => h('th', null, h('button', { onclick: () => ordina(c), title: 'Ordina' }, c.nome + freccia(c)), h('button.th-mod', { 'aria-label': 'Modifica colonna ' + c.nome, onclick: () => editorColonna(t, c) }, '⚙'))), h('th.th-piu', null, h('button', { onclick: () => editorColonna(t), 'aria-label': 'Aggiungi colonna' }, '+')))), h('tbody', null, righe.map(r => h('tr', null, t.colonne.map(c => h('td.td-' + c.tipo, null, cella(t, r, c))), h('td', null, h('button.btn-ico', { 'aria-label': 'Elimina riga', onclick: () => {
@@ -17772,10 +17956,13 @@ function lungo(el, voci, titolo) {
     el.addEventListener('pointerup', annulla);
     el.addEventListener('pointercancel', annulla);
     el.addEventListener('pointerleave', annulla);
-    el.addEventListener('contextmenu', e => { e.preventDefault(); if (!timer && performance.now() - lungoAppena > 600) {
+    const tasto = (e) => { e.preventDefault(); if (!timer && performance.now() - lungoAppena > 600) {
         lungoAppena = performance.now();
         apriMenuLungo(el, voci().filter(Boolean), titolo);
-    } });
+    } };
+    el.addEventListener('contextmenu', tasto);
+    el.addEventListener('keydown', e => { if (e.key === 'ContextMenu' || e.shiftKey && e.key === 'F10')
+        tasto(e); });
     el.classList.add('ha-lungo');
     return el;
 }
@@ -17784,8 +17971,9 @@ function apriMenuLungo(da, voci, titolo) {
         return;
     document.querySelectorAll('.lungo-sfondo').forEach(x => x.remove());
     Tocco.clic(1.2);
-    const r = da.getBoundingClientRect();
-    const chiudi = () => { document.removeEventListener('keydown', esc); sfondo.classList.add('esce'); setTimeout(() => sfondo.remove(), 160); };
+    const r = (da.isConnected ? da : gemello(da) || da).getBoundingClientRect();
+    const chiudi = (fuoco) => { document.removeEventListener('keydown', esc); sfondo.classList.add('esce'); setTimeout(() => sfondo.remove(), 160); if (fuoco)
+        gemello(da)?.focus({ preventScroll: true }); };
     const menu = h('div.lungo-menu', { role: 'menu' }, titolo ? h('div.lungo-tit', null, titolo) : null, voci.map((v, i) => h('button.lungo-voce' + (v.pericolo ? '.pericolo' : ''), { role: 'menuitem', style: { animationDelay: (i * 22) + 'ms' }, onclick: () => { chiudi(); setTimeout(v.f, 60); } }, h('span.voce-corpo', null, h('span.lungo-t', null, v.t), v.sotto ? h('span.lungo-s', null, v.sotto) : null), v.ic ? icona(v.ic, 18) : null)));
     const sfondo = h('div.lungo-sfondo', { onclick: (e) => { if (e.target === sfondo)
             chiudi(); } }, menu);
@@ -17796,10 +17984,12 @@ function apriMenuLungo(da, voci, titolo) {
     menu.style.left = Math.max(12, Math.min(innerWidth - mw - 12, r.left + r.width / 2 - mw / 2)) + 'px';
     menu.style.top = (sotto ? r.bottom + 8 : Math.max(12, r.top - mh - 8)) + 'px';
     menu.style.transformOrigin = (r.left + r.width / 2 - parseFloat(menu.style.left)) + 'px ' + (sotto ? '0' : '100%');
-    function esc(e) { if (e.key === 'Escape')
-        chiudi(); }
+    function esc(e) { if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
+        chiudi(true);
+    } }
     document.addEventListener('keydown', esc);
-    menu.querySelector('button')?.focus({ preventScroll: true });
+    tastiMenu(menu, chiudi);
 }
 const MenuLungo = {
     sezione(s) {
@@ -17810,13 +18000,15 @@ const MenuLungo = {
                 { t: 'Nuovo evento o promemoria', ic: 'piu', f: () => apriNuovo() },
                 { t: 'Chiudi la giornata', ic: 'luna', f: () => apriChiusura() },
             ];
-            case 'cal': return ['giorno', 'settimana', 'mese', 'agenda'].map(v => ({ t: maiuscola(v), ic: 'cal', f: () => { UI.data = oggi(); vai('cal', v); } }))
+            case 'cal': return ['giorno', 'settimana', 'mese', 'agenda'].map(v => ({ t: maiuscola(v), ic: 'cal', f: () => vai('cal', v) }))
                 .concat([{ t: 'Nuovo evento', ic: 'piu', f: () => apriNuovo() }]);
             case 'studio': return [
                 { t: 'Schede dello step', ic: 'quiz', f: vaiStudio('schede') }, { t: 'Flashcard', ic: 'carte', f: vaiStudio('carte') },
                 { t: 'Piano', ic: 'cal', f: vaiStudio('piano') }, { t: 'Errori da rivedere', ic: 'avvertenza', f: vaiStudio('errori') },
                 { t: 'Statistiche', ic: 'grafico', f: vaiStudio('statistiche') }, { t: 'Esami', ic: 'bersaglio', f: vaiStudio('esami') },
             ];
+            case 'biblioteca': return [['tutti', 'Tutti i materiali'], ['recenti', 'Recenti'], ['preferiti', 'Preferiti'], ['cestino', 'Cestino']]
+                .map(([v, t]) => ({ t, ic: v === 'cestino' ? 'cestino' : 'libri', f: () => { UI.bibVista = v; vai('biblioteca'); } }));
             case 'appunti': {
                 const ult = Appunti.tutti().slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 3);
                 return [{ t: 'Nuovo appunto', ic: 'piu', f: () => { vai('appunti'); apriAppunto(); } }]
@@ -17855,6 +18047,16 @@ const MenuLungo = {
             { t: 'Ripianifica i ritardi', ic: 'ripeti', f: () => apriRipianifica() },
         ];
     },
+    evento: (o) => [{ t: 'Modifica', ic: 'matita', f: () => apriEvento(o.ev, o) }, { t: 'Duplica', ic: 'duplica', f: () => duplicaEvento(o) },
+        { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaEvento(o.ev, o) }],
+    task: (t) => [{ t: t.fatto ? 'Segna da fare' : 'Segna fatto', ic: 'spunta', f: () => spuntaTask(t) },
+        t.fatto ? null : { t: 'Rimanda a domani', ic: 'sveglia', f: () => { Stato.salva({ ...t, scadenza: ymd(piuGiorni(oggi(), 1)) + (t.scadenza || '').slice(10) }); avviso('Rimandato a domani: ' + t.titolo); } },
+        { t: 'Modifica', ic: 'matita', f: () => apriTask(t) }, { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaTask(t) }],
+    nuovo: (g) => [{ t: 'Evento', ic: 'cal', f: () => apriEvento(undefined, undefined, { inizio: g || oggi() }) },
+        { t: 'Promemoria', ic: 'sveglia', f: () => apriTask(undefined, g ? { scadenza: ymd(g) } : undefined) }, { t: 'Nota', ic: 'documento', f: () => apriNota() },
+        { t: 'Appunto', ic: 'libro', f: () => apriAppunto() }],
+    giorno: (g) => [{ t: 'Apri il giorno', ic: 'cal', f: () => vai('cal', 'giorno', g) }, { t: 'Agenda da qui', ic: 'cal', f: () => vai('cal', 'agenda', g) },
+        ...MenuLungo.nuovo(g).slice(0, 2).map(x => ({ ...x, t: 'Nuovo ' + x.t.toLowerCase() }))],
 };
 
 const UI = {
@@ -17867,6 +18069,7 @@ const UI = {
     q: '',
     studioVista: 'schede',
     studioPiano: '',
+    bibVista: '',
     domTutte: false,
     copMateria: '',
     copStato: '',
@@ -17901,7 +18104,7 @@ function orarioOcc(o, giorno) {
 }
 function rigaOcc(o, giorno) {
     const fatte = (o.ev.checklist || []).filter(v => v.fatto).length, tot = (o.ev.checklist || []).length;
-    return h('button.voce-lista', { onclick: () => apriEvento(o.ev, o) }, h('span.barra', { style: { background: coloreEvento(o.ev) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, o.ev.titolo), h('span.voce-sotto', null, orarioOcc(o, giorno), o.ev.luogo ? [' · ', o.ev.luogo] : null, tot ? ' · ' + fatte + '/' + tot + ' ✓' : null)), o.ev.rrule ? h('span.tenue', { title: testoRicorrenza(o.ev.rrule) }, icona('ripeti', 16)) : null, (o.ev.promemoria || []).length ? h('span.tenue', null, icona('campana', 16)) : null, (o.ev.allegati || []).length ? h('span.tenue', null, '📎') : null);
+    return lungo(h('button.voce-lista', { onclick: () => apriEvento(o.ev, o) }, h('span.barra', { style: { background: coloreEvento(o.ev) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, o.ev.titolo), h('span.voce-sotto', null, orarioOcc(o, giorno), o.ev.luogo ? [' · ', o.ev.luogo] : null, tot ? ' · ' + fatte + '/' + tot + ' ✓' : null)), o.ev.rrule ? h('span.tenue', { title: testoRicorrenza(o.ev.rrule) }, icona('ripeti', 16)) : null, (o.ev.promemoria || []).length ? h('span.tenue', null, icona('campana', 16)) : null, (o.ev.allegati || []).length ? h('span.tenue', null, '📎') : null), () => MenuLungo.evento(o), o.ev.titolo);
 }
 function etichettaScadenza(t) {
     if (!t.scadenza)
@@ -17915,7 +18118,7 @@ function rigaTask(t) {
         'aria-label': t.fatto ? 'Segna da fare' : 'Segna fatto',
         style: { '--c': coloreEvento(t) },
         onclick: () => spuntaTask(t),
-    }, t.fatto ? '✓' : ''), h('button.voce-corpo', { onclick: () => apriTask(t) }, h('span.voce-titolo', null, t.priorita ? h('span.prio.p' + t.priorita, null, '!'.repeat(t.priorita) + ' ') : null, t.titolo), (t.scadenza || t.rrule) ? h('span.voce-sotto' + (scad ? '.scaduto' : ''), null, etichettaScadenza(t), t.rrule ? ' · ' + testoRicorrenza(t.rrule) : null) : null));
+    }, t.fatto ? '✓' : ''), lungo(h('button.voce-corpo', { onclick: () => apriTask(t) }, h('span.voce-titolo', null, t.priorita ? h('span.prio.p' + t.priorita, null, '!'.repeat(t.priorita) + ' ') : null, t.titolo), (t.scadenza || t.rrule) ? h('span.voce-sotto' + (scad ? '.scaduto' : ''), null, etichettaScadenza(t), t.rrule ? ' · ' + testoRicorrenza(t.rrule) : null) : null), () => MenuLungo.task(t), t.titolo));
 }
 function vuoto(testo) { return h('div.vuoto', null, testo); }
 function scheda(titolo, ...corpo) {
@@ -18072,7 +18275,7 @@ function vistaMese() {
         const occ = mappa.get(ymd(g)) || [];
         const nTask = taskDelGiorno(g).length;
         const cls = (g.getMonth() !== primo.getMonth() ? '.fuori' : '') + (stessoGiorno(g, oggi()) ? '.oggi' : '') + (stessoGiorno(g, UI.data) ? '.sel' : '');
-        griglia.appendChild(h('button.mese-cella' + cls, {
+        griglia.appendChild(lungo(h('button.mese-cella' + cls, {
             'aria-label': dataLunga(g) + ', ' + occ.length + ' impegni',
             onclick: () => { if (stessoGiorno(g, UI.data))
                 vai('cal', 'giorno', g);
@@ -18080,7 +18283,7 @@ function vistaMese() {
                 UI.data = g;
                 disegna();
             } },
-        }, h('span.mese-num', null, String(g.getDate())), Studio.vociDelGiorno(g).slice(0, 2).map(x => h('span.mese-chip.studio', { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) } }, chipMese(x.v.speciale ? x.v.t : Studio.etichetta(x.v.k)))), occ.slice(0, 2).map(o => h('span.mese-chip', { style: { '--c': coloreEvento(o.ev) } }, chipMese(o.ev.titolo))), occ.length > 2 ? h('span.mese-altro', null, '+' + (occ.length - 2)) : null, nTask ? h('span.mese-task', { title: nTask + ' promemoria' }) : null));
+        }, h('span.mese-num', null, String(g.getDate())), Studio.vociDelGiorno(g).slice(0, 2).map(x => h('span.mese-chip.studio', { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) } }, chipMese(x.v.speciale ? x.v.t : Studio.etichetta(x.v.k)))), occ.slice(0, 2).map(o => h('span.mese-chip', { style: { '--c': coloreEvento(o.ev) } }, chipMese(o.ev.titolo))), occ.length > 2 ? h('span.mese-altro', null, '+' + (occ.length - 2)) : null, nTask ? h('span.mese-task', { title: nTask + ' promemoria' }) : null), () => MenuLungo.giorno(g), dataLunga(g)));
     }
     const occSel = occorrenzeDelGiorno(UI.data), taskSel = taskDelGiorno(UI.data);
     return h('div', null, griglia, h('div.card.giorno-sel', null, h('div.card-titolo.riga-tra', null, h('span', null, dataLunga(UI.data)), h('button.btn-testo', { onclick: () => vai('cal', 'giorno', UI.data) }, 'Apri giorno')), Studio.vociDelGiorno(UI.data).map(rigaStudio), righeDelGiorno(UI.data).map(rigaTabellaGiorno), occSel.map(o => rigaOcc(o, UI.data)), taskSel.map(rigaTask), !occSel.length && !taskSel.length && !Studio.vociDelGiorno(UI.data).length ? vuoto('Niente in programma.') : null));
@@ -18161,19 +18364,75 @@ function vistaGriglia(nGiorni) {
     }));
     return h('div.griglia' + (nGiorni === 1 ? '.uno' : ''), null, testa, fascia, h('div.gr-scroll', null, corpo));
 }
+const AGENDA_BLOCCO = 60, AGENDA_TETTO = 730;
+let agendaCaricata = { da: '', giorni: AGENDA_BLOCCO };
 function vistaAgenda() {
-    const da = UI.data, a = piuGiorni(da, 60);
-    const mappa = perGiorno(da, a);
+    const da = UI.data, chiave = ymd(da);
+    if (agendaCaricata.da !== chiave)
+        agendaCaricata = { da: chiave, giorni: AGENDA_BLOCCO };
     const lista = h('div.agenda');
-    for (let i = 0; i < 60; i++) {
-        const g = piuGiorni(da, i);
-        const occ = mappa.get(ymd(g)) || [], tasks = taskDelGiorno(g), st = Studio.vociDelGiorno(g);
-        if (!occ.length && !tasks.length && !st.length)
-            continue;
-        lista.appendChild(h('div.agenda-giorno' + (stessoGiorno(g, oggi()) ? '.oggi' : ''), null, h('button.agenda-data', { onclick: () => vai('cal', 'giorno', g) }, h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, fmt(g, { weekday: 'short' }) + ' · ' + fmt(g, { month: 'short' }))), h('div.agenda-voci', null, st.map(rigaStudio), occ.map(o => rigaOcc(o, g)), tasks.map(rigaTask))));
+    const blocco = (dal, al) => {
+        const mappa = perGiorno(piuGiorni(da, dal), piuGiorni(da, al)), giorni = [];
+        for (let i = dal; i < al; i++) {
+            const g = piuGiorni(da, i);
+            const occ = mappa.get(ymd(g)) || [], tasks = taskDelGiorno(g), st = Studio.vociDelGiorno(g);
+            if (!occ.length && !tasks.length && !st.length)
+                continue;
+            giorni.push(h('div.agenda-giorno' + (stessoGiorno(g, oggi()) ? '.oggi' : ''), null, h('button.agenda-data', { onclick: () => vai('cal', 'giorno', g) }, h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, fmt(g, { weekday: 'short' }) + ' · ' + fmt(g, { month: 'short' }))), h('div.agenda-voci', null, st.map(rigaStudio), occ.map(o => rigaOcc(o, g)), tasks.map(rigaTask))));
+        }
+        return giorni;
+    };
+    aggiungi(lista, blocco(0, agendaCaricata.giorni));
+    const fine = () => {
+        const ultimo = fmt(piuGiorni(da, AGENDA_TETTO - 1), { day: 'numeric', month: 'long', year: 'numeric' });
+        lista.appendChild(lista.querySelector('.agenda-giorno')
+            ? h('p.agenda-fine', null, 'L\'agenda arriva al ' + ultimo + '. Per andare oltre usa › in alto o il Mese.')
+            : h('div.agenda-fine', null, vuoto('Niente in programma nei prossimi 2 anni.')));
+    };
+    if (agendaCaricata.giorni >= AGENDA_TETTO) {
+        fine();
+        return lista;
     }
-    if (!lista.firstChild)
-        lista.appendChild(vuoto('Niente in programma nei prossimi 60 giorni.'));
+    const altro = h('button.btn-testo', { type: 'button', onclick: () => carica() }, 'Mostra i giorni successivi');
+    const sentinella = h('div.agenda-altro', null, altro);
+    lista.appendChild(sentinella);
+    const vicina = () => sentinella.isConnected && sentinella.getBoundingClientRect().top < innerHeight + 600;
+    let fotogramma = 0;
+    const controlla = () => { if (fotogramma)
+        return; fotogramma = requestAnimationFrame(() => { fotogramma = 0; if (vicina())
+        carica(); }); };
+    const suScorri = () => { if (!sentinella.isConnected) {
+        removeEventListener('scroll', suScorri, true);
+        return;
+    } controlla(); };
+    addEventListener('scroll', suScorri, { capture: true, passive: true });
+    const io = typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver(v => { if (!sentinella.isConnected) {
+            io.disconnect();
+            return;
+        } if (v.some(x => x.isIntersecting))
+            carica(); }, { rootMargin: '0px 0px 600px 0px' })
+        : null;
+    function carica() {
+        if (!sentinella.isConnected)
+            return;
+        const dal = agendaCaricata.giorni, al = Math.min(AGENDA_TETTO, dal + AGENDA_BLOCCO);
+        agendaCaricata.giorni = al;
+        for (const g of blocco(dal, al))
+            lista.insertBefore(g, sentinella);
+        if (al >= AGENDA_TETTO) {
+            if (io)
+                io.disconnect();
+            removeEventListener('scroll', suScorri, true);
+            sentinella.remove();
+            fine();
+            return;
+        }
+        controlla();
+    }
+    if (io)
+        io.observe(sentinella);
+    controlla();
     return lista;
 }
 function vistaTask() {
@@ -18261,7 +18520,17 @@ function vistaCerca() {
         campo.focus(); }, 50);
     return h('div.pagina', null, campo, ris);
 }
-const vistaBiblioteca = () => { const d = h('div.pagina'); caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.pagina(d)).catch(e => { d.textContent = e.message; }); return d; };
+const vistaBiblioteca = () => {
+    const d = h('div.pagina');
+    caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.pagina(d))
+        .then(() => { const v = UI.bibVista; if (v) {
+        UI.bibVista = '';
+        Object.assign(BibliotecaPagina.stato, { vista: v, libro: '' });
+        BibliotecaPagina.monta(d);
+    } })
+        .catch(e => { d.textContent = e.message; });
+    return d;
+};
 function vistaAltro() {
     const i = imp();
     const salvaImp = (mod) => { Object.assign(i, mod); Stato.salva(i); applicaTema(); };
@@ -18471,9 +18740,11 @@ function sezioneNotifiche(salva) {
         riga('Silenzio dalle', ora('ntfySilenzioDa', Notifiche.PRED.silDa)),
         riga('alle', ora('ntfySilenzioA', Notifiche.PRED.silA)),
         h('div.tenue.piccolo', null, 'Le notifiche che cadono nel silenzio arrivano alla fine del silenzio.'),
-        h('div.gruppo-titolo', null, 'Categorie private (testo generico)'),
-        h('div.tenue.piccolo', null, 'I testi passano dal server pubblico ntfy.sh senza cifratura. Per queste categorie arriva solo «Promemoria».'),
-        categorie().map(c => h('div.widget-riga', null, h('span.nome', null, h('span.campione', { style: { background: c.colore, display: 'inline-block', width: '12px', height: '12px', marginRight: '8px', verticalAlign: 'middle' } }), c.nome), interr(priv.has(c.id), v => { v ? priv.add(c.id) : priv.delete(c.id); salva({ ntfyPrivate: Array.from(priv) }); }))),
+        h('div.gruppo-titolo', null, 'Testo delle notifiche'),
+        h('div.tenue.piccolo', null, 'I testi passano dal server pubblico ntfy.sh senza cifratura: di base per eventi e task arriva solo «Promemoria», senza titolo né luogo.'),
+        h('div.widget-riga', null, h('span.nome', null, 'Mostra titoli e luoghi', h('div.tenue.piccolo', null, 'visibili a chi gestisce il server ntfy')), interr(!!i.ntfyTitoli, v => salva({ ntfyTitoli: v }))),
+        i.ntfyTitoli ? [h('div.tenue.piccolo', null, 'Categorie private: per queste arriva comunque solo «Promemoria».'),
+            categorie().map(c => h('div.widget-riga', null, h('span.nome', null, h('span.campione', { style: { background: c.colore, display: 'inline-block', width: '12px', height: '12px', marginRight: '8px', verticalAlign: 'middle' } }), c.nome), interr(priv.has(c.id), v => { v ? priv.add(c.id) : priv.delete(c.id); salva({ ntfyPrivate: Array.from(priv) }); })))] : null,
     ] : null);
 }
 function sezioneStudio(salva) {
@@ -18580,7 +18851,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.79.0';
+const VERSIONE = '0.80.2';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
@@ -18642,6 +18913,10 @@ function transizione(verso, fai) {
     r.dataset.verso = ordine.indexOf(verso) >= ordine.indexOf(UI.scheda) ? 'avanti' : 'indietro';
     r.dataset.vt = '1';
     const t = d.startViewTransition(fai);
+    if (t)
+        for (const p of [t.ready, t.updateCallbackDone])
+            if (p)
+                p.catch(() => undefined);
     const via = () => { delete r.dataset.vt; };
     setTimeout(() => { try {
         if (t.skipTransition)
@@ -18653,13 +18928,6 @@ function transizione(verso, fai) {
     else
         via();
 }
-document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || e.defaultPrevented || e.target.closest('input, textarea, select, [contenteditable]') || document.querySelector('.foglio-sfondo, dialog[open], .tendina-menu, .lungo-sfondo, .qz-zoom, .mano-zona.pieno, .aiuto'))
-        return;
-    const v = Array.from(document.querySelectorAll('.visore')).pop();
-    if (v && v.chiudi)
-        v.chiudi();
-});
 document.addEventListener('pointerdown', e => {
     const b = e.target.closest && e.target.closest('.btn, .chip, .fab, .piu-testa, .tabbar button, .btn-testo');
     if (!b || b.disabled)
@@ -18774,9 +19042,9 @@ function disegna() {
         h('header.testata', null, h('div.testata-tit', null, indietro, h('h1', null, titoli[UI.scheda])), h('div.testata-azioni', null, Drive.stato.sync === 'spento' ? null : h('button.sync-ind', { 'aria-label': descrSync().testo, title: descrSync().testo, onclick: () => { if (Drive.stato.sync === 'errore' || Drive.stato.sync === 'attesa')
                 Drive.login();
             else
-                vai('altro'); } }, h('span.sync-pallino.' + descrSync().cls)), UI.scheda === 'oggi' || UI.scheda === 'studio' ? h('button.btn-ico.aiuti-btn', { 'aria-label': 'Suggerimenti di questa schermata', onclick: () => conAiuti(() => Aiuti.mostra()) }, '?') : null, h('button.btn-ico', { 'aria-label': 'Cerca', onclick: () => vai('cerca') }, icona('cerca')), h('button.btn-ico' + (UI.scheda === 'oggi' ? '.piu-testa' : '.solo-pc'), { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu')))),
-        nav, main,
-        UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' || UI.scheda === 'biblioteca' ? null : h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)),
+                vai('altro'); } }, h('span.sync-pallino.' + descrSync().cls)), UI.scheda === 'oggi' || UI.scheda === 'studio' ? h('button.btn-ico.aiuti-btn', { 'aria-label': 'Suggerimenti di questa schermata', onclick: () => conAiuti(() => Aiuti.mostra()) }, '?') : null, h('button.btn-ico', { 'aria-label': 'Cerca', onclick: () => vai('cerca') }, icona('cerca')), lungo(h('button.btn-ico' + (UI.scheda === 'oggi' ? '.piu-testa' : '.solo-pc'), { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu')), () => UI.scheda === 'studio' ? [] : MenuLungo.nuovo(giornoNuovo), 'Nuovo'))),
+        main, nav,
+        UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' || UI.scheda === 'biblioteca' ? null : lungo(h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)), () => MenuLungo.nuovo(giornoNuovo), 'Nuovo'),
     ]);
     if (stessaScheda) {
         ripristinaFuoco(app, fuoco);

@@ -1,11 +1,20 @@
 "use strict";
 const CervelloQuiz = (() => {
-    const { n2, parole, limiteTesto, leggi, controlla, correttaLunga, LUNGA, giustaR, linkFonte, fontiDi } = (() => { try {
+    const { n2, parole, limiteTesto, leggi, controlla, correttaLunga, LUNGA, fontiDi } = (() => { try {
         return CreaQuiz.interni;
     }
     catch {
         return {};
     } })();
+    const normR = (s) => n2(s).replace(',', '.').replace(/[^a-z0-9.\- ]/g, '').trim();
+    function giustaR(v, a) { const x = normR(v); return !!x && a.some(y => { const z = normR(y); return x === z || (/^-?\d+(\.\d+)?$/.test(x) && /^-?\d+(\.\d+)?$/.test(z) && Number(x) === Number(z)); }); }
+    function linkFonte(fonti, f) {
+        const x = fonti.find(y => f && n2(f).includes(n2(y.nome)));
+        if (!x || x.id === 'testo-incollato')
+            return undefined;
+        const p = /p\.\s*(\d+)/.exec(f);
+        return 'https://drive.google.com/file/d/' + x.id + '/view' + (p ? '#page=' + p[1] : '');
+    }
     const LEZIONE = [
         [/corretta è la più lunga/, 'Scrivi l\'opzione corretta breve quanto i distrattori: mai la più lunga né la più dettagliata.'],
         [/contenuta in un distrattore/, 'Il testo della corretta non deve comparire dentro un distrattore.'],
@@ -148,7 +157,9 @@ const CervelloQuiz = (() => {
                 const applicazione = typeof d.applicazione === 'string' ? d.applicazione.trim() : '';
                 if (c.soloApplicazione && applicazione !== c.soloApplicazione)
                     continue;
-                out.push({ ...d, _prov: r.prov, applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
+                const fill = !multiple && d && typeof d.q === 'string' ? { a: typeof d.a === 'string' ? [d.a] : d.a,
+                    q: /……|\.\.\.|___/.test(d.q) ? d.q : d.q.replace(/\[\s*…+\s*\]|\(\s*…+\s*\)|_{2,}|…+/, '……') } : {};
+                out.push({ ...d, ...fill, _prov: r.prov, applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
                     t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento' });
             }
         };
@@ -297,7 +308,7 @@ const CervelloQuiz = (() => {
         }
         let buone = c.buone;
         buone = buone.filter(d => d.t === 'mcq').slice(0, o.nMcq).concat(buone.filter(d => d.t === 'fill').slice(0, o.nFill));
-        if (!buone.length && !sospese.size)
+        if (!buone.length && !sospese.size && (!destinazione?.lotto || !scartate))
             throw new Error('Nessuna domanda ha superato i controlli. Prova con fonti più pertinenti o un argomento più preciso.');
         const id = destinazione?.quiz.id || 'qc-' + uid();
         const converti = (d, i) => ({ schedaQuiz: o.scheda, id: id + '-' + (destinazione ? uid() : i + 1), sk: id, applicazione: d.applicazione, t: d.t, lv: d.lv, q: String(d.q).trim(), o: d.t === 'mcq' ? d.o.map((x) => String(x).trim()) : undefined,
@@ -343,9 +354,18 @@ const CervelloQuiz = (() => {
             if (destinazione.lotto && attuale.ripresa) {
                 aggiornato.fonti = fonti.map(f => ({ nome: f.nome, id: f.id, pagine: f.pagine, mimeType: o.fonti.find(x => x.id === f.id)?.mimeType }));
                 aggiornato.applicazioni = Array.from(new Set([...(attuale.applicazioni || []), ...applicazioni]));
-                const tutte = aggiornato.domande;
-                const mancanoM = tutte.filter(d => d.t === 'mcq').length < attuale.ripresa.nMcq;
-                const mancanoF = tutte.filter(d => d.t === 'fill').length < attuale.ripresa.nFill;
+                const tutte = aggiornato.domande, presF = tutte.filter(d => d.t === 'fill').length;
+                let rip = attuale.ripresa;
+                if (o.nFill && !domande.some(d => d.t === 'fill') && !rip.pianoSchede) {
+                    rip = { ...rip, vuotiF: (rip.vuotiF || 0) + 1 };
+                    if (rip.vuotiF >= 2 && rip.nFill > presF) {
+                        passo('I completamenti non superano i controlli: li sostituisco con ' + (rip.nFill - presF) + ' multiple…');
+                        rip = { ...rip, nMcq: rip.nMcq + rip.nFill - presF, nFill: presF };
+                    }
+                    aggiornato.ripresa = rip;
+                }
+                const mancanoM = tutte.filter(d => d.t === 'mcq').length < rip.nMcq;
+                const mancanoF = presF < rip.nFill;
                 if (!mancanoM && !mancanoF)
                     delete aggiornato.ripresa;
             }

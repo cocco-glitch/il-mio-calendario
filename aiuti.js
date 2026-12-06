@@ -25,6 +25,12 @@ const Aiuti = (() => {
         { id: 'codarivedere', dove: [], sel: '.coda-scritte > summary', testo: 'Dopo 3 giri a vuoto «Elimina tutte» toglie in un tocco le domande rimaste in coda. Per scriverne o eliminarne una sola, apri questa riga.' },
         { id: 'chiaviai', dove: [], sel: '[data-guida-chiavi] > summary', scorri: true, testo: 'Qui sotto ogni fornitore AI ha la sua riga: tocca il nome per aprirla. Dentro trovi sempre «Incolla chiave», «Salva» e «Prova», come in Altro › Spiegazioni AI.' },
         { id: 'altreopzioni', dove: [], sel: '.centro-altre > summary, .cq-quantita > summary', testo: 'Le opzioni usate meno spesso sono piegate qui, con i valori di sempre. Tocca la riga per aprirle.' },
+        { id: 'lungoevento', dove: ['cal'], sel: 'button.voce-lista.ha-lungo', testo: 'Tieni premuto un impegno per modificarlo, duplicarlo o eliminarlo.' },
+        { id: 'lungotask', dove: ['task', 'cal'], sel: '.voce-lista.task .voce-corpo.ha-lungo', testo: 'Tieni premuto un promemoria per segnarlo fatto, rimandarlo a domani, modificarlo o eliminarlo.' },
+        { id: 'lungopiu', dove: ['cal', 'task', 'note', 'appunti'], sel: '.fab.ha-lungo', testo: 'Tieni premuto + per scegliere subito cosa creare: evento, promemoria, nota o appunto.' },
+        { id: 'lungomese', dove: ['cal'], sel: '.mese-cella.ha-lungo', testo: 'Tieni premuto un giorno per aprirlo, vedere l’agenda da lì o aggiungere un evento o un promemoria.' },
+        { id: 'lungolibro', dove: ['biblioteca'], sel: '.bib-apri.ha-lungo', testo: 'Tieni premuto un libro per leggerlo, aprirne l’indice, metterlo tra i preferiti o nel cestino.' },
+        { id: 'lungoappunto', dove: ['appunti'], sel: '.voce-lista.ha-lungo, .nota-tessera.ha-lungo', testo: 'Tieni premuto un appunto per aprirlo in Copri e ricorda, in vista Cornell o per ripassarne le carte.' },
     ];
     let giaMostrato = false;
     const visti = () => imp().aiutiVisti || [];
@@ -50,14 +56,14 @@ const Aiuti = (() => {
     function apri(lista, k) {
         chiudi();
         const [a, el] = lista[k], ultimo = k === lista.length - 1;
-        const app = document.getElementById('app'), z = parseFloat(getComputedStyle(app).zoom) || 1;
+        const app = document.getElementById('app'), ospite = el.closest('dialog'), cont = ospite || app, z = ospite ? 1 : parseFloat(getComputedStyle(app).zoom) || 1;
         const fine = () => { document.removeEventListener('keydown', esc); el.removeEventListener('pointerdown', fine); segna(a.id); chiudi(); };
         const esc = (e) => { if (e.key === 'Escape')
             fine(); };
         const avanti = h('button.btn.piccolo', { type: 'button', onclick: () => { fine(); if (!ultimo)
                 apri(lista, k + 1); } }, ultimo ? 'Ho capito' : 'Avanti');
         const b = h('div.aiuto', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Suggerimento', 'data-aiuto': a.id }, h('p', null, a.testo), h('div.aiuto-piede', null, lista.length > 1 ? h('span.tenue.piccolo', null, (k + 1) + ' di ' + lista.length) : null, avanti));
-        app.appendChild(b);
+        cont.appendChild(b);
         const metti = () => {
             if (!b.isConnected || !el.isConnected) {
                 stacca();
@@ -73,7 +79,7 @@ const Aiuti = (() => {
         };
         metti();
         const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(metti) : null;
-        for (let x = el.parentElement; ro && x && x !== app.parentElement; x = x.parentElement)
+        for (let x = el.parentElement; ro && x && x !== cont.parentElement; x = x.parentElement)
             ro.observe(x);
         addEventListener('resize', metti);
         addEventListener('scroll', metti, true);

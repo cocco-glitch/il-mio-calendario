@@ -255,5 +255,15 @@ const BibliotecaUI = (() => {
         void sh;
         disegna();
     }
-    return { cestinaPdf, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, eliminaPerSempre, apri, moduloAggiungi };
+    function usiLibro(l) {
+        const passi = Array.from(new Set([...Object.keys(l.risoluzioniStudio || {}), ...Object.keys(l.lettureStudio || {})])), el = new Map();
+        for (const p of [...l.pdf, ...(l.pdfCestino || [])])
+            if (p.id)
+                citatoDa(p.id).forEach(r => el.set(r.id, r));
+        const elementi = Array.from(el.values());
+        const piani = elementi.filter(r => r.type === 'pacchetto' && r.contenuto?.origine === 'ai_neuro').map(r => r.contenuto)
+            .sort((a, b) => String(a.aggiornato || '').localeCompare(String(b.aggiornato || '')));
+        return { passi, elementi, piani };
+    }
+    return { cestinaPdf, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
 })();
