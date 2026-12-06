@@ -111,7 +111,7 @@ const CodaQuiz = (() => {
     const quote = piano && Array.isArray(piano.perMicrostep) ? piano.perMicrostep : [], visti = new Set<string>();
     const totale = quote.reduce((n, q) => n + Math.floor(Number(q.quantita) || 0), 0);
     if (!quote.length || totale !== Math.floor(Number(piano.totale) || 0) || totale < 1 || totale > 200) throw new Error('piano quantità della coda non valido');
-    return quote.map(q => {
+    return quote.map((q, i) => {
       const id = String(q.id || '').trim(), quantita = Math.floor(Number(q.quantita) || 0);
       if (!id || visti.has(id) || quantita < 1 || quantita > 200) throw new Error('quota microstep della coda non valida');
       visti.add(id);
@@ -120,7 +120,7 @@ const CodaQuiz = (() => {
       if (q.argomento) mirato.argomento = String(q.argomento).slice(0, 300);
       if (q.pagine0 && q.pagine0[0] >= 1 && q.pagine0[1] >= q.pagine0[0]) { mirato.pagineDa = Math.floor(q.pagine0[0]); mirato.pagineA = Math.floor(q.pagine0[1]); }
       if (q.fileId) mirato.fileId = String(q.fileId); if (q.nomeFile) mirato.fileNome = String(q.nomeFile);
-      return nuovo(account, sorgente, { ...(base || {}), ...mirato, microstep: id, quantita }, ora, input);
+      return nuovo(account, sorgente, { ...(base || {}), ...mirato, microstep: id, quantita }, ora + i, input);   // U-033: +i = ordine del piano (prima: stesso istante, ordine casuale per id)
     });
   }
   function cambia(l: LavoroQuiz, stato: StatoLavoroQuiz, ora = Date.now()): LavoroQuiz {
@@ -197,7 +197,7 @@ const CodaQuiz = (() => {
   async function aggiungiPiano(account: string, sorgente: SorgenteLavoroQuiz, base: Record<string, unknown>, piano: PianoQuantitaQuiz,
     ora = Date.now(), input?: InputLavoroQuiz): Promise<LavoroQuiz[]> {
     const lavori = lavoriDaPiano(account, sorgente, base, piano, ora, input), out: LavoroQuiz[] = [];
-    for (const l of lavori) out.push(await aggiungi(l.account, l.sorgente, l.specifica, ora, input));
+    for (const l of lavori) out.push(await aggiungi(l.account, l.sorgente, l.specifica, l.creatoIl, input));
     return out;
   }
   async function lista(account: string): Promise<LavoroQuiz[]> {

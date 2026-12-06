@@ -69,7 +69,7 @@ const BibliotecaPagina = (() => {
   /** 04/12 (A5): il modulo sta in BibliotecaUI, unico per pagina e foglio «📚 Biblioteca». */
   function aggiungi(): void {
     const m = BibliotecaUI.moduloAggiungi('', S.vista.startsWith('c:') ? S.vista.slice(2) : '', (_, t) => { m.stato.textContent = t; });
-    foglio({ titolo: 'Aggiungi materiali', etichettaSalva: 'Fatto', salva: () => undefined, corpo: h('div.modulo', null, m.el) });
+    foglio({ titolo: 'Aggiungi materiali', etichettaSalva: 'Fatto', senzaBozza: true, salva: () => undefined, corpo: h('div.modulo', null, m.el) });
   }
 
   function rigaLibro(l: LibroRec): HTMLElement {
@@ -120,9 +120,21 @@ const BibliotecaPagina = (() => {
   }
   const etichettaPasso = (k: string) => { try { return Studio.etichetta(k); } catch (_) { return k; } };
   const scheda = (t: string, ...c: Figlio[]) => h('div.bib-scheda', null, h('b', null, t), ...c);
+  /** D (06/12): dal libro si arriva al piano e ai quiz dell'esame senza passare da Studio. I piani del libro sono quelli con almeno
+   *  un'unità sui suoi PDF (stesso legame per fileId della coda quiz, `07-codaquizui.ts:304`). */
+  function studioDelLibro(l: LibroRec): HTMLElement {
+    const ids = new Set(l.pdf.map(p => p.id).filter(Boolean) as string[]);
+    const piani = (Studio.pkPiani() as unknown as PkPianoAI[]).filter(p => (p as any).origine === 'ai_neuro' && (p.unita || []).some(u => u.fileId && ids.has(u.fileId)));
+    const p = piani[piani.length - 1];
+    return scheda('Studio', h('span', null, piani.length ? 'Piano: ' + p.titolo + (piani.length > 1 ? ' (e altri ' + (piani.length - 1) + ')' : '') : 'Nessun piano usa ancora questo libro.'),
+      h('div.bib-azioni', null,
+        p ? h('button.btn', { type: 'button', 'data-bib': 'prepara', title: 'Genera i quiz di tutte le unità del piano, in ordine di calendario', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }, 'Prepara i quiz dell’esame') : null,
+        h('button.btn' + (p ? '.neutro' : ''), { type: 'button', 'data-bib': 'piano', onclick: () => PianiAI.apri(l.id) }, p ? 'Crea un altro piano' : 'Crea piano')));
+  }
   function panoramica(l: LibroRec): HTMLElement {
     const u = usi(l), prec = l.pdf.reduce((s, p) => s + (p.precedenti || []).length, 0);
     return h('div.bib-schede', null,
+      studioDelLibro(l),
       scheda('Identità', h('span', null, l.nome), h('span.bib-sotto', null, nomeMateria(l.materia) + ' · cartella «' + cartellaDi(l) + '»'), h('code.bib-sotto', null, l.id)),
       scheda('Disponibilità', h('span', null, dove(l)), h('span.bib-sotto', null, plur(l.pdf.filter(locale).length, 'file', 'file') + ' sul dispositivo · ' + plur(l.pdf.filter(p => !locale(p)).length, 'file', 'file') + ' su Drive')),
       scheda('Versione', ...l.pdf.map(p => h('span.bib-sotto', null, p.nome + ': ' + (locale(p) ? 'impronta ' + (p.versione || '').slice(0, 8) : p.driveModificato ? 'Drive del ' + new Date(p.driveModificato).toLocaleDateString('it-IT') : 'Drive'))),

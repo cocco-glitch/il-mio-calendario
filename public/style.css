@@ -1118,6 +1118,8 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 .bib-schede { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
 .bib-scheda { display: flex; flex-direction: column; gap: 4px; padding: 12px; background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-m); }
 .bib-scheda > b { font-size: var(--fs-xs); color: var(--tenue); font-weight: 600; }
+.bib-azioni { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.bib-azioni .btn { flex: 1 1 auto; min-width: 0; white-space: normal; }
 .bib-indice { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .bib-indice li span + span { margin-left: 8px; }
 .bib-arg { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; width: 100%; min-height: 44px; padding: 6px 4px; border: 0; border-bottom: 1px solid var(--linea); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }

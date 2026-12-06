@@ -239,9 +239,11 @@ const CreaQuiz = (() => {
     avviaTentativo(r);
   }
   function avviaTentativo(r: QCreato, domande = r.domande, modo?: 'neuro' | 'esame'): void {
+    // U-028: le domande della coda salvate con v0.74.0 avevano gen:true (trattate come esercizi a numeri)
+    domande = domande.map(d => d.gen && d.id.startsWith('q-drv-') ? (({ gen: _g, ...x }) => x as DomB)(d) : d);
     const pk = { tipo: 'step', id: 'qc', step: 0, titolo: '', aggiornato: '', risorse: { libri: {}, quiz: {} }, materie: [] } as unknown as PkStep;
     const s = { id: r.id, k: 1, n: 1, titolo: r.titolo, tipo: 'P', problemi: false, pagine: '', quizFile: '' } as SchedaS;
-    QuizApp.apri(pk, r.materia, r.titolo, s, () => domande, { modo, occh: r.materia + ' · ✨ creato in app · ' + new Date(r.creato).toLocaleDateString('it-IT'), titolo: r.titolo, chiudi: () => elenco() });
+    QuizApp.apri(pk, r.materia, r.titolo, s, () => domande, { statiche: true, modo, occh: r.materia + ' · ✨ creato in app · ' + new Date(r.creato).toLocaleDateString('it-IT'), titolo: r.titolo, chiudi: () => elenco() });
   }
   function elenco(): void {
     const v = visore('✨ Quiz creati in app', () => { /* */ });
@@ -430,6 +432,33 @@ const CreaQuiz = (() => {
     await CodaQuiz.recuperaInterrotti(acc);
     const vivi = new Set((await CodaQuiz.lista(acc)).filter(l => l.sorgente.tipo === 'qcreato' && (l.stato === 'in_coda' || l.stato === 'in_esecuzione')).map(l => l.sorgente.id));
     for (const r of aperti) if (vivi.has(r.id)) void avvia(r.ripresa!, r);
+  }
+  /** U-034: la coda dei piani prosegue da sola (all'avvio, al ritorno sull'app, alla chiusura del foglio della coda).
+   *  Si ferma se il foglio della coda è aperto (lo guida lui), se manca una chiave AI o se non resta nulla in coda. */
+  let sottofondo = false, ripresaPiani = 0;
+  async function proseguiPiani(): Promise<void> {
+    if (sottofondo || document.querySelector('[data-coda-aperta]')) return;
+    if (!(Object.values(IA.snapshotQuote().provider) as any[]).some(x => x.stato !== 'senza_chiave')) return;
+    sottofondo = true; clearTimeout(ripresaPiani);
+    try {
+      await caricaStrumentiQuiz();
+      const acc = CodaQuiz.accountAttuale();
+      await CodaQuiz.recuperaInterrotti(acc);
+      const fatti = new Set<string>();
+      for (let giri = 0; giri < 500; giri++) {
+        if (document.querySelector('[data-coda-aperta]')) return;
+        const ids = (await CodaQuiz.lista(acc)).filter(l => l.sorgente.tipo !== 'qcreato' && l.stato === 'in_coda').map(l => l.id);
+        if (!ids.length) { if (fatti.size) avviso('Coda dei piani completata: ' + fatti.size + (fatti.size === 1 ? ' unità pronta.' : ' unità pronte.')); return; }
+        const r = await CodaQuizRunner.avanza(acc, undefined, { soloLavori: ids });
+        if (r.esito === 'checkpoint') continue;
+        if (r.esito === 'completato') { if (r.lavoro) fatti.add(r.lavoro.id); continue; }
+        if (r.esito === 'vuoto' && r.lavoro && (r.lavoro.stato === 'in_pausa' || r.lavoro.stato === 'annullato')) continue;
+        if (r.esito === 'rimandato') { ripresaPiani = window.setTimeout(() => { void proseguiPiani(); }, Math.max(1000, (r.prossimoTentativoIl || Date.now() + 65000) - Date.now())); return; }
+        if (r.esito === 'occupato') { ripresaPiani = window.setTimeout(() => { void proseguiPiani(); }, 5000); return; }
+        return;
+      }
+    } catch (e) { console.warn('Coda dei piani: ripresa rimandata', e); }
+    finally { sottofondo = false; }
   }
   async function avvia(o: RichiestaQuiz, bozza?: QCreato): Promise<void> {
     let r: QCreato = bozza || { id: 'qc-' + uid(), type: 'qcreato', updatedAt: 0, titolo: o.argomento, argomento: o.argomento, materia: o.materia,
@@ -627,5 +656,5 @@ const CreaQuiz = (() => {
     if (t) { qp(() => QuizPiano.perArgomento(t, materia)); return; }
     void chiedi('Su che argomento?', [{ testo: 'Avanti', valore: '' }], 'Es. «Membrane cellulari» o il titolo di un capitolo.', '').then(x => { if (x && x.trim()) perArgomento(x.trim(), materia); });
   }
-  return { sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, nuovo, avvia, elenco, apri, tutti, controlla, crea, lotto, riprendiInterrotte, interni: { n2, parole, LV, limiteTesto, leggi, controlla, correttaLunga, LUNGA, giustaR, linkFonte, fontiDi, MAX_TENTATIVI }, leggero };
+  return { sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, nuovo, avvia, elenco, apri, tutti, controlla, crea, lotto, riprendiInterrotte, proseguiPiani, interni: { n2, parole, LV, limiteTesto, leggi, controlla, correttaLunga, LUNGA, giustaR, linkFonte, fontiDi, MAX_TENTATIVI }, leggero };
 })();

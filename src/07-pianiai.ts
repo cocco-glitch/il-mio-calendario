@@ -61,9 +61,10 @@ const PianiAI = (() => {
 
   // ---------- wizard «✨ Crea Piano Intelligente» ----------
   /** `dalLibro` (04/12): «Parto dall'indice del libro» apre questo wizard col libro della Biblioteca già scelto (prima creava un corso). */
-  function apri(dalLibro = false): void {
+  /** `dalLibro`: true = il libro più adatto della Biblioteca; un id = proprio quel libro (D, 06/12: «Crea piano» dalla scheda del libro). */
+  function apri(dalLibro: boolean | string = false): void {
     const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && ((l.pdf || []).some(p => p.id) || (l.indice || []).length)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    const l0 = dalLibro ? libri.find(l => (l.indice || []).length) || libri[0] : undefined;
+    const l0 = typeof dalLibro === 'string' ? libri.find(l => l.id === dalLibro) : dalLibro ? libri.find(l => (l.indice || []).length) || libri[0] : undefined;
     const mats = codiciMaterie(), opz = mats.map(c => [c, nomeMateria(c)] as [string, string]);
     let m0 = mats[0] || '';
     if (l0 && l0.materia) { const c = mats.find(c => c === l0.materia || norm(nomeMateria(c)) === norm(l0.materia)); if (c) m0 = c; else opz.unshift([m0 = materiaPerNome(l0.materia), l0.materia]); }

@@ -23,7 +23,7 @@ const CodaQuizUI = (() => {
     const testo = h('textarea', { rows: '8', placeholder: 'Incolla appunti o testo del libro…', 'aria-label': 'Testo da cui generare il quiz' }) as HTMLTextAreaElement;
     const pdf = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, 'aria-label': 'Uno o più PDF testuali da cui generare il quiz' }) as HTMLInputElement;
     const stato = h('p.piccolo', { role: 'status', 'aria-live': 'polite' }, 'La coda riprende quando riapri l’app. Non lavora a browser o dispositivo chiusi.');
-    const elenco = h('div'), quote = QuoteUI.pannello(); let occupato = false, ripresa = 0;
+    const elenco = h('div', { 'data-coda-aperta': '1' }), quote = QuoteUI.pannello(); let occupato = false, ripresa = 0;
     // 04/12: una riga sola sullo stato dell'AI; provider, chiavi e quote restano in «Dettagli tecnici» in fondo
     const aiRiga = h('p.piccolo', { 'data-ai-riga': '' });
     // 05/12 (simulazione studente, intervento 7): un utente nuovo non ha chiavi e qui si fermava («aggiungila nelle impostazioni»,
@@ -344,7 +344,7 @@ const CodaQuizUI = (() => {
       h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'),
       ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
     if (esame) { avanzate.open = true; avanzate.append(aiRiga, stato, h('h3', null, 'Coda locale'), elenco); corpo.prepend(hud); }   // aperta finché non parte la generazione
-    const fg = foglio({ titolo: 'Genera quiz in app', corpo }); chiudiFoglio = fg.chiudi;
+    const fg = foglio({ titolo: 'Genera quiz in app', corpo, allaChiusura: () => { clearTimeout(ripresa); setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 300); } }); chiudiFoglio = fg.chiudi;   // U-034: chiuso il foglio, la coda prosegue in sottofondo
     if (pilotaOn() && (!navigator.webdriver || (window as any).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
     const pre = o.pianoId && pianiAI().some(p => p.id === o.pianoId) ? o.pianoId : (pianiAI()[0] || { id: '' }).id;
     if (pre) { sceltaPiano.value = pre; mostraPiano(pre, !!o.tutte && pre === o.pianoId); } else if (libri[0]) libro.value = libri[0].id;

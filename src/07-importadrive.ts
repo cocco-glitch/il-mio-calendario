@@ -125,7 +125,7 @@ const ImportaDrive = (() => {
     if (!s(x.domanda) || (fill ? !a.length : o.length < 4 || o.some(v => !v))) return null;
     const passi: string[] = Array.isArray(x.passi) ? x.passi.map(s).filter(Boolean) : [];
     const d: DomB = { id: 'q-drv-' + (s(x.id) || hash(sk + '|' + s(x.domanda))), sk, t: fill ? 'fill' : 'mcq', lv: s(x.livello) || (fill ? 'Completamento' : 'Applicativo'), q: s(x.domanda),
-      e: passi.length ? passi : s(x.spiegazione), stepId: k, gen: true };
+      e: passi.length ? passi : s(x.spiegazione), stepId: k };   // U-028: niente gen (non sono esercizi a numeri): contano per padronanza e Consolida
     if (fill) { d.a = a; d.show = s(x.show) || a[0]; } else d.o = o;
     if (Array.isArray(x.spiegazioneDistrattori)) d.ew = x.spiegazioneDistrattori.map(s);
     if (Array.isArray(x.citazioni)) d.cit = x.citazioni.filter((c: any) => c && s(c.t)).map((c: any) => ({ t: s(c.t), f: s(c.f) }));

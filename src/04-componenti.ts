@@ -42,23 +42,27 @@ function foglio(opz: {
   etichettaSalva?: string;
   elimina?: () => void;
   allaChiusura?: () => void;          // v0.41: chiamata comunque si chiuda (Annulla, sfondo, Esc, salva)
+  senzaBozza?: boolean;               // U-010: i controlli si salvano da soli: chiudere non chiede «Salvare?» (vale anche con etichettaSalva «Chiudi»)
 }): { chiudi: () => void } {
   let chiuso = false;
   Tocco.suono('nav');
   const chiudi = () => { if (chiuso) return; chiuso = true; sfondo.remove(); document.removeEventListener('keydown', tasto); if (opz.allaChiusura) opz.allaChiusura(); };
   // U-010: con modifiche non salvate, sfondo, Esc e Annulla chiedono prima di buttarle via (prima: chiusura muta, testo perso)
   let sporco = false, chiedendo = false;
+  // cercare o filtrare non è scrivere: i campi di ricerca (e quelli con data-non-bozza) non rendono il foglio «da salvare»
+  const segna = (e: Event) => { const t = e.target as HTMLElement | null; if (!(t instanceof HTMLInputElement && t.type === 'search') && !t?.closest('[data-non-bozza]')) sporco = true; };
+  const chiedeBozza = () => !!opz.salva && sporco && !opz.senzaBozza && opz.etichettaSalva !== 'Chiudi';
   const prova = async () => {
     if (chiuso || chiedendo) return;
-    if (!opz.salva || !sporco) { chiudi(); return; }
+    if (!chiedeBozza()) { chiudi(); return; }
     chiedendo = true;
     const s = await chiedi('Salvare le modifiche?', [{ testo: opz.etichettaSalva || 'Salva', valore: 'salva' }, { testo: 'Non salvare', valore: 'via', pericolo: true }], 'Hai scritto qualcosa che non è ancora salvato.');
     chiedendo = false;
-    if (s === 'salva') { if (opz.salva() !== false) chiudi(); } else if (s === 'via') chiudi();
+    if (s === 'salva') { if (opz.salva?.() !== false) chiudi(); } else if (s === 'via') chiudi();
   };
   // Esc chiude solo il foglio in cima (un foglio aperto da un altro non chiude anche quello sotto)
-  const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]') && sfondo === Array.from(document.querySelectorAll('.foglio-sfondo')).pop()) { e.preventDefault(); setTimeout(() => void prova(), 0); } };   // lo stesso Esc non deve chiudere anche il dialogo «Salvare?»
-  const sfondo = h('div.foglio-sfondo', { onclick: (e: Event) => { if (e.target === sfondo) void prova(); }, oninput: () => { sporco = true; }, onchange: () => { sporco = true; } },
+  const tasto = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]') && sfondo === Array.from(document.querySelectorAll('.foglio-sfondo')).pop()) { e.preventDefault(); if (!chiedeBozza()) chiudi(); else setTimeout(() => void prova(), 0); } };   // lo stesso Esc non deve chiudere anche il dialogo «Salvare?»
+  const sfondo = h('div.foglio-sfondo', { onclick: (e: Event) => { if (e.target === sfondo) void prova(); }, oninput: segna, onchange: segna },
     h('div.foglio', { role: 'dialog', 'aria-label': opz.titolo },
       h('div.foglio-testa', null,
         h('button.btn-testo', { onclick: () => void prova() }, 'Annulla'),
@@ -212,7 +216,8 @@ function tendina(icona: string, voci: () => VoceTendina[], titolo = 'Altro'): HT
     const tasto = (ev: KeyboardEvent) => { if (ev.key === 'Escape') chiudi(); };
     function chiudi(): void { menu.remove(); b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', fuori, true); document.removeEventListener('keydown', tasto); }
     (menu as any)._chiudi = chiudi;
-    setTimeout(() => { document.addEventListener('pointerdown', fuori, true); document.addEventListener('keydown', tasto); }, 0);
+    document.addEventListener('keydown', tasto);   // subito: un Esc premuto appena dopo l'apertura non va perso
+    setTimeout(() => { if (menu.isConnected) document.addEventListener('pointerdown', fuori, true); }, 0);   // dopo: non deve catturare il tocco che apre
   });
   return b;
 }

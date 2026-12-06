@@ -227,6 +227,7 @@ const QuizApp = (() => {
    *  info.prova (v0.63, Centro di creazione): prova della scheda prima dell'import — nessuno statq, nessuna sessione, nessuna carta. */
   async function apri(pk: PkStep, m: string, micro: string, s: SchedaS, gen?: () => DomB[], info?: InfoQuiz): Promise<void> {
     const prova = !!(info && info.prova);
+    const numeri = !!gen && !info?.statiche;   // U-028: esercizi a numeri (rigenerabili) solo se le domande non sono statiche
     const diagnostica=prova || !!info?.diagnostica;
     try { await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined'); }
     catch (e) { console.warn('Sessione quiz non disponibile', e); avviso('Quiz non disponibile: serve la connessione la prima volta.'); return; }
@@ -248,7 +249,7 @@ const QuizApp = (() => {
     const rec: SessioneQuizRec = ripresa || { id: 'qs-' + uid(), type: 'quizsessione', updatedAt: 0, versione: 1,
       dispositivo: Privacy.idDispositivo(), pk, m, micro, scheda: s, dati, generato: !!gen, inizio: Date.now(), limite: info?.limite, calcolo: '',
       strumenti: info?.strumenti || { note: mq !== 'esame', calcolo: mq !== 'esame' }, stato: {} as StatoQuiz,
-      ...(info ? { info: { occh: info.occh, titolo: info.titolo, modo: info.modo, verifica: info.verifica, diagnostica:info.diagnostica, focus: info.focus, misto: info.misto, fontiStudio:info.fontiStudio } } : {}) };
+      ...(info ? { info: { occh: info.occh, titolo: info.titolo, modo: info.modo, verifica: info.verifica, diagnostica:info.diagnostica, focus: info.focus, misto: info.misto, fontiStudio:info.fontiStudio, ...(info.statiche ? { statiche: true } : {}) } } : {}) };
     if (!prova && !await SessioneQuiz.blocca(v.corpo.parentElement!)) {
       v.chiudi(); avviso('Un quiz è già aperto in un’altra finestra. Chiudilo prima di riprendere.'); return;
     }
@@ -542,8 +543,8 @@ const QuizApp = (() => {
     function risultato(): void {
       toastAnnulla?.remove();
       if (!festeggiato) { festeggiato = true; Tocco.suono('traguardo'); }
-      const { tot, ok, pct, liv, deb, sb } = disegnaRisultatoQuiz(app, P, mq === 'esame', !!gen,
-        !!gen && !prova && !info?.sessione && !info?.verifica, gen ? 0 : Banca.nascoste(s.id).length, fmt, esc, passi, rec);
+      const { tot, ok, pct, liv, deb, sb } = disegnaRisultatoQuiz(app, P, mq === 'esame', numeri,
+        numeri && !prova && !info?.sessione && !info?.verifica, gen ? 0 : Banca.nascoste(s.id).length, fmt, esc, passi, rec);
       v.corpo.scrollTop = 0;
       const r: RisultatoQuiz = { domandeSvolte: P.map(x => x.d.q), imc: 'quiz-risultato', pct, giuste: ok, totale: tot, livelli: liv, debole: deb ? deb[0] : null, errori: ripasso,
         sbagliate: sb.map(x => [x.d.q, x.d.t === 'mcq' ? x.d.o![0] : String(x.d.show || ''), (Array.isArray(x.d.e) ? x.d.e.join(' ') : x.d.e)] as [string, string, string]) };
@@ -619,7 +620,7 @@ const QuizApp = (() => {
         }
       }
       else if (az === 'errori') nuovo(P.map((y, k) => y.ok ? -1 : dati.domande.indexOf(y.d)).filter(k => k >= 0), true);
-      else if (az === 'tutto') { if (gen) dati.domande = gen(); nuovo(dati.domande.map((_, k) => k), false); }
+      else if (az === 'tutto') { if (numeri) dati.domande = gen!(); nuovo(dati.domande.map((_, k) => k), false); }
       else if (az === 'modifica') Editor.apri(x.d, x.d.sk || s.id, nd => {
         const k = dati.domande.indexOf(x.d);
         if (!nd) { if (k >= 0) dati.domande.splice(k, 1); P.splice(cur, 1); if (!P.length) { finito = true; } else if (cur >= P.length) cur = P.length - 1; disegnaQ(); return; }

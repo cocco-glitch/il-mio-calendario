@@ -69,6 +69,13 @@ with sync_playwright() as p:
     ok(not pg.locator('.foglio-sfondo').count() and not any(n['titolo'] == 'Da buttare' for n in pg.evaluate("Stato.tutti('nota')")), 'U-010: «Non salvare» chiude senza salvare')
     pg.evaluate("apriNota()"); pg.wait_for_selector('.foglio input'); pg.get_by_role('button', name='Annulla').first.click(); pg.wait_for_timeout(200)
     ok(not pg.locator('.foglio-sfondo').count() and not pg.locator('dialog[open]').count(), 'U-010: senza modifiche Annulla chiude subito')
+    # falsi allarmi: cercare non è scrivere; un foglio il cui tasto è «Chiudi» (controlli che si salvano da soli) non chiede
+    pg.evaluate("foglio({ titolo: 'Cerca', corpo: h('div', null, h('input', { type: 'search', 'aria-label': 'prova-cerca-u010' })), salva: () => {} }); 0")
+    pg.get_by_label('prova-cerca-u010', exact=True).fill('membrana'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    ok(not pg.locator('.foglio-sfondo').count() and not pg.locator('dialog[open]').count(), 'U-010: scrivere solo nella ricerca non fa chiedere «Salvare?»')
+    pg.evaluate("foglio({ titolo: 'Preparazione', etichettaSalva: 'Chiudi', salva: () => {}, corpo: h('div', null, h('input', { 'aria-label': 'prova-minuti-u010' })) }); 0")
+    pg.get_by_label('prova-minuti-u010', exact=True).fill('10'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    ok(not pg.locator('.foglio-sfondo').count() and not pg.locator('dialog[open]').count(), 'U-010: foglio con «Chiudi» (si salva da solo) si chiude senza chiedere')
     # nota esistente svuotata: eliminata, ma con Annulla
     nid = pg.evaluate("Stato.tutti('nota').find(n => n.titolo === 'Nota importante').id")
     pg.evaluate("apriNota(Stato.prendi('%s'))" % nid); pg.wait_for_selector('.foglio input')

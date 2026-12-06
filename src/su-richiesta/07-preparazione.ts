@@ -49,7 +49,7 @@ const Preparazione = (() => {
     if (esame?.materie?.length === 1 && materie.includes(esame.materie[0])) sel.value = esame.materie[0];
     const dati = h('div.preparazione-dati'); let giro = 0, ver = Stato.ver;
     let smetti = () => {};
-    const fs = foglio({ titolo: 'Preparazione e programma', etichettaSalva: 'Chiudi', salva: () => {}, corpo, allaChiusura: () => { giro++; smetti(); } });
+    const fs = foglio({ titolo: 'Preparazione e programma', etichettaSalva: 'Chiudi', senzaBozza: true, salva: () => {}, corpo, allaChiusura: () => { giro++; smetti(); } });
     smetti = Stato.ascolta(() => {
       if (account() !== acc) { fs.chiudi(); return; }
       // 04/12: un salvataggio DURANTE la lettura (sync, statistiche) rilegge da solo (max 3 volte), non lascia il foglio vuoto

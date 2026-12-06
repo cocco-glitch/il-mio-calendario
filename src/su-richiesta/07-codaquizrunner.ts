@@ -189,7 +189,7 @@ const CodaQuizRunner = (() => {
    *  tutto bocciato), dove una risposta più corta aiuta; dopo 2 lotti utili di fila si risale di 1, mai oltre il valore di partenza.
    *  Funzione della sola cronologia dei lotti (checkpoint, dal giro corrente): dopo una ripresa dà lo stesso valore.
    *  Il registro per lotto (n chiesto, pronte, fornitore) è nei checkpoint: con l'AI reale si ritara da lì. */
-  const LOTTO = { min: 2, utiliPerSalire: 2 } as const;
+  const LOTTO = { min: 2, utiliPerSalire: 2, coda: 3 } as const;
   function lottoAdattivo(l: LavoroQuiz): number {
     const base = intero(l.specifica.maxPerBatch, 1, 8, 5); let n = base, utili = 0;
     for (const c of (l.checkpoint || []).slice(l.giroDa || 0)) {
@@ -202,7 +202,10 @@ const CodaQuizRunner = (() => {
   function grandezzaBatch(l: LavoroQuiz): number {
     // B3: le sospese del cervello non occupano posti (contano le pronte e quelle «da verificare» nello studio)
     const fatti = (l.risultati || []).length + (l.revisioni || []).filter(r => r.domanda.motore !== 'cervello' || r.domanda.daVerificare).length, totale = intero(l.specifica.quantita, 1, 200, 30);
-    return Math.min(totale - fatti, lottoAdattivo(l));
+    // G (06/12): l'ultimo lotto non chiede meno di LOTTO.coda domande (entro il lotto adattivo). Con 1 sola richiesta un lotto esce vuoto
+    // circa una volta su 2 e 3 vuoti di fila mettono l'unità in pausa (~0,49³ ≈ 12%); le pronte in più le taglia salvaCervello (risultati.slice(0, totale)).
+    const manca = totale - fatti, lotto = lottoAdattivo(l);
+    return manca <= 0 ? 0 : Math.min(lotto, Math.max(manca, LOTTO.coda));
   }
   function prompt(l: LavoroQuiz, n: number, pagine: PaginaSorgenteQuiz[]): Array<{ role: string; content: string }> {
     const fonte = pagine.map(p => '\n--- PAGINA ' + p.n + (p.fileNome ? ' · ' + p.fileNome + ' · pagina originale ' + p.paginaFile : '') + ' ---\n' + p.testo).join('');

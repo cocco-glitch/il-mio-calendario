@@ -12,10 +12,11 @@ interface ContestoMistoQ { occh: string; titolo: string; esame: boolean; minuti:
   penalita?: number; formato?: FormatoEsameQ; combinazione?: Pick<OpzComposto, 'tipo' | 'materie' | 'n' | 'step' | 'micro'>; }
 interface InfoQuiz { occh: string; titolo: string; chiudi?: () => void; immagini?: Record<string, string>; modo?: 'neuro' | 'esame'; diagnostica?:boolean;
   prova?: boolean; verifica?: boolean; focus?: string; fine?: (r: RisultatoQuiz) => void; ferma?: (f: () => void) => void;
+  /** U-028: `gen` porta domande già pronte (quiz creati in app), non esercizi a numeri da rigenerare. */ statiche?: boolean;
   sessione?: string; strumenti?: StrumentiQ; misto?: ContestoMistoQ; limite?: number; fontiStudio?: Record<string,{libro:string;chiave:string}>; }
 interface SessioneQuizRec extends Rec { type: 'quizsessione'; versione: 1; dispositivo: string; pk: PkStep; m: string; micro: string; scheda: SchedaS;
   dati: { domande: DomB[]; immagini: Record<string, string>; fonte: string; focus?: string }; generato: boolean;
-  info?: { occh: string; titolo: string; modo?: 'neuro' | 'esame'; verifica?: boolean; diagnostica?:boolean; focus?: string; misto?: ContestoMistoQ; fontiStudio?: Record<string,{libro:string;chiave:string}> };
+  info?: { occh: string; titolo: string; modo?: 'neuro' | 'esame'; statiche?: boolean; verifica?: boolean; diagnostica?:boolean; focus?: string; misto?: ContestoMistoQ; fontiStudio?: Record<string,{libro:string;chiave:string}> };
   stato: StatoQuiz; strumenti: StrumentiQ; inizio: number; limite?: number; calcolo: string; libroAperto?: boolean;
   citazioneAperta?: { domanda: string; libro: string; fonte: SourceRefN }; pulito?: boolean; timerChiuso?: boolean; }
 
