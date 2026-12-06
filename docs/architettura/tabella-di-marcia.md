@@ -22,6 +22,8 @@ Ordine dentro ogni ondata: prima le gravità alte, poi le radici che sbloccano a
 
 ### R1 — Strato dati che non mente (5 chiusi in v0.77.0, in attesa di merge)
 
+In più, nella stessa versione: esami del sito che tornano al proprietario dopo un cambio di account; allineamento 1–3 (una sola connessione all'archivio, esportazione unica con immagini anche in emergenza, migrazioni che aspettano il sync se c'è un account). Restano aperti: l'avviso «Questa finestra non permette di salvare» quando il ripiego in memoria finisce a metà sessione; la sovrascrittura da parte del ripiego durante il passaggio ls → idb a metà sessione (finestra stretta). Entrambi sono segnalati dalla squadra.
+
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
 | U-004 | alta | M | Salvataggi IndexedDB falliti ingoiati: «Creato» e al riavvio il dato non c'è | `src/03-modello.ts:140,232,242`; `daRitentare` solo per i gruppi `:154-177` | ✅ v0.77.0: avviso fisso, copia d'emergenza, nuovi tentativi, riassorbimento |
