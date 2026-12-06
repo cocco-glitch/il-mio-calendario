@@ -1,5 +1,5 @@
 # Prova di carico (v0.17): ~4.600 record simulati, tempi di disegno con CPU rallentata 4x, dimensione dei dati.
-# Uso: node build.mjs && python3 test/prestazioni.py
+# Uso: node build.mjs && python3 test/prestazioni.py   (codice di uscita 1 se un controllo fallisce)
 # v0.57 (BP6): asserzioni sui budget di CONSTRAINTS.md (tempi, primo disegno < 200 ms di Mese ed Errori, peso app.js).
 import http.server, threading, functools, gzip, os
 err = []
@@ -12,39 +12,63 @@ http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: 
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..','dist')))
 srv.RequestHandlerClass.log_message=lambda *a:None
 threading.Thread(target=srv.serve_forever,daemon=True).start()
-with sync_playwright() as p:
-    ctx=p.chromium.launch().new_context(bypass_csp=True, viewport={'width':390,'height':844},locale='it-IT',timezone_id='Europe/Rome')
-    pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    ctx.new_cdp_session(pg).send('Emulation.setCPUThrottlingRate',{'rate':4})
-    pg.clock.install(time='2026-12-20T21:00:00+01:00')
-    pg.goto('http://127.0.0.1:%d/index.html'%srv.server_address[1]); pg.wait_for_function("Studio.pkStep().length>=3")
-    t=pg.evaluate("""(()=>{const t0=performance.now(), R=[], P=k=>Studio.schedeDi(Studio.trovaSotto(k).sub);
+# R15 U-120 (06/12): un solo campione oscillava col carico della macchina (8 giri in serie: «oggi» 52–122 ms; con 3 processi
+# di carico 4 giri rossi su 6, fino a 173 ms contro 130). Le soglie NON cambiano; cambia lo stimatore:
+#  - TENTATIVI pagine nuove (dati ricaricati da zero): le misure che esistono una volta sola per pagina (unione, primo disegno
+#    di Mese ed Errori) si giudicano sulla mediana dei TENTATIVI valori;
+#  - viste e salvataggio (nei primi CON_VISTE tentativi): un giro di riscaldamento non misurato, poi CAMPIONI misure per
+#    tentativo; si giudica la mediana di tutti i campioni (15).
+#  Nessuna ripetizione «solo se fallisce»: ripetere solo i rossi e tenere il primo verde abbasserebbe di fatto la soglia
+#  (un'app lenta passerebbe con probabilità p + (1−p)·p² > p); la mediana sempre calcolata è più severa con un'app lenta
+#  (p³ + 3p²(1−p) < p se p < ½) e più stabile con una veloce.
+import statistics
+TENTATIVI, CON_VISTE, CAMPIONI = 5, 3, 5
+CARICA = """(()=>{const t0=performance.now(), R=[], P=k=>Studio.schedeDi(Studio.trovaSotto(k).sub);
       for (const pk of Studio.pkStep()) for (const m of pk.materie) for (const s of m.sottostep) Studio.schedeDi(s).forEach((x,i)=>R.push({id:'prog-'+x.id,type:'progresso',updatedAt:1,fatta:true,data:'2026-11-'+String(10+i%18).padStart(2,'0'),punteggio:50+(i*7)%50,deboli:[['Sbarramento',3,4],['Trabocchetto',1,3]]}));
       for(let i=0;i<600;i++)R.push({id:'dom-x'+i,type:'domanda',updatedAt:1,schedaId:'C-2.1.1-1',titolo:'t',q:'Domanda '+i+' sul tema numero '+i,giusta:'r',volte:1+i%3,giuste:0,ultima:'2026-12-01',esito:'sbagliata'});
       for(let i=0;i<3000;i++)R.push({id:'ntf-'+i,type:'notifica',updatedAt:1,at:0,h:'x',titolo:'t',deleted:i%2===0});
       for(let i=0;i<60;i++)R.push({id:'sim-'+i,type:'simulazione',updatedAt:1,data:'2026-12-01',ora:'09:00',fileId:'f',nome:'S',pct:60+i%30,minuti:45,limite:50,deboli:[['Completamento',8,16]]});
       for(let i=0;i<40;i++)R.push({id:'g-2026-11-'+String(1+i%28).padStart(2,'0')+'x'+i,type:'giorno',updatedAt:1,data:'2026-11-'+String(1+i%28).padStart(2,'0'),sonno:5+i%4,focus:1+i%5});
       for(let i=0;i<500;i++)R.push({id:'ev'+i,type:'evento',updatedAt:1,titolo:'Evento '+i,inizio:'2026-12-'+String(1+i%28).padStart(2,'0')+'T'+String(8+i%10).padStart(2,'0')+':00',fine:'2026-12-'+String(1+i%28).padStart(2,'0')+'T'+String(9+i%10).padStart(2,'0')+':00',tuttoIlGiorno:false,promemoria:[15]});
-      Stato.unisci(R); Ripassi.inizializza(); return [R.length, Math.round(performance.now()-t0)]})()""")
-    print('record caricati:',t[0],' unione + memoria:',t[1],'ms'); ok(t[1] < 500, 'unione + memoria < 500 ms (%d)' % t[1])
-    # primo disegno (INP): una sola interazione = un vai(), compresa l'impaginazione, su una vista mai aperta prima
-    PRIMO = "(()=>{const t=performance.now();%s;document.body.offsetHeight;return Math.round(performance.now()-t)})()"
-    for nome,js in [('mese',"vai('cal','mese')"),('errori',"UI.studioVista='errori';vai('studio')")]:
-        ms = pg.evaluate(PRIMO % js); ok(ms < 200, 'primo disegno %s < 200 ms (%d)' % (nome, ms))
-    BUDGET = {'oggi': 130, 'agenda': 230, 'mese': 350, 'errori': 450, 'statistiche': 350}
-    for nome,js in [('oggi',"vai('oggi')"),('agenda',"vai('cal','agenda')"),('mese',"vai('cal','mese')"),('errori',"UI.studioVista='errori';vai('studio')"),('statistiche',"UI.studioVista='statistiche';vai('studio')"),('esami',"UI.studioVista='esami';vai('studio')"),('altro',"vai('altro')")]:
-        # Un singolo campione sotto throttling 4× oscillava 59–140 ms per il solo scheduling di Chromium.
-        # La mediana conserva gli stessi floor e boccia una lentezza sostenuta, non un picco isolato.
-        campioni = pg.evaluate("(()=>{const r=[];for(let i=0;i<3;i++){const t=performance.now();%s;disegna();r.push(Math.round(performance.now()-t))}return r})()"%js)
-        ms = sorted(campioni)[1]
-        print('%-12s %4d ms  campioni=%s'%(nome,ms,campioni))
-        if nome in BUDGET: ok(ms < BUDGET[nome], '%s < %d ms (%d)' % (nome, BUDGET[nome], ms))
+      Stato.unisci(R); Ripassi.inizializza(); return [R.length, Math.round(performance.now()-t0)]})()"""
+# primo disegno (INP): una sola interazione = un vai(), compresa l'impaginazione, su una vista mai aperta prima
+PRIMO = "(()=>{const t=performance.now();%s;document.body.offsetHeight;return Math.round(performance.now()-t)})()"
+VISTE = [('oggi',"vai('oggi')"),('agenda',"vai('cal','agenda')"),('mese',"vai('cal','mese')"),('errori',"UI.studioVista='errori';vai('studio')"),('statistiche',"UI.studioVista='statistiche';vai('studio')"),('esami',"UI.studioVista='esami';vai('studio')"),('altro',"vai('altro')")]
+BUDGET = {'oggi': 130, 'agenda': 230, 'mese': 350, 'errori': 450, 'statistiche': 350}
+mis, errs = {}, []   # mis: nome → valori in ms
+def tentativo(b, n):
+    ctx = b.new_context(bypass_csp=True, viewport={'width':390,'height':844},locale='it-IT',timezone_id='Europe/Rome')
+    pg = ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)))
+    ctx.new_cdp_session(pg).send('Emulation.setCPUThrottlingRate',{'rate':4})
+    pg.clock.install(time='2026-12-20T21:00:00+01:00')
+    pg.goto('http://127.0.0.1:%d/index.html'%srv.server_address[1]); pg.wait_for_function("Studio.pkStep().length>=3")
+    t = pg.evaluate(CARICA); mis.setdefault('unione', []).append(t[1])
+    if n == 0: print('record caricati:', t[0])
+    for nome, js in [('mese',"vai('cal','mese')"),('errori',"UI.studioVista='errori';vai('studio')")]:
+        mis.setdefault('primo ' + nome, []).append(pg.evaluate(PRIMO % js))
+    if n >= CON_VISTE: ctx.close(); return
+    for nome, js in VISTE:   # riscaldamento: un giro non misurato
+        pg.evaluate("(()=>{%s;disegna()})()" % js)
+    for nome, js in VISTE:
+        mis.setdefault(nome, []).extend(pg.evaluate("(()=>{const r=[];for(let i=0;i<%d;i++){const t=performance.now();%s;disegna();r.push(Math.round(performance.now()-t))}return r})()" % (CAMPIONI, js)))
     pg.evaluate("vai('oggi')")
-    ms = pg.evaluate("(()=>{const t=performance.now();Stato.salva({id:'task-prova-tempi',type:'task',updatedAt:0,titolo:'Prova tempi',fatto:false});disegna();return Math.round(performance.now()-t)})()")
-    ok(ms < 80, 'salvataggio su Oggi < 80 ms (%d)' % ms)
-    print('notifiche calcola %d ms'%pg.evaluate("(()=>{const t=performance.now();Notifiche.calcola();return Math.round(performance.now()-t)})()"))
-    print('dimensione dati.json: %d kB'%(pg.evaluate("JSON.stringify(Stato.esporta()).length")//1024)); print('lapidi rimosse:', pg.evaluate('Stato.pulisci()')); print('dopo la pulizia: %d kB'%(pg.evaluate("JSON.stringify(Stato.esporta()).length")//1024)); print('rientrano dalla sync:', pg.evaluate("Stato.unisci([{id:'ntf-0',type:'notifica',updatedAt:1,at:0,h:'x',titolo:'t',deleted:true}])"))
-    print('errori:',errs or 'nessuno'); ok(not errs, 'nessun errore di pagina')
+    mis.setdefault('salvataggio', []).extend(pg.evaluate("(()=>{const r=[];for(let i=0;i<%d;i++){const t=performance.now();Stato.salva({id:'task-prova-tempi-'+i,type:'task',updatedAt:0,titolo:'Prova tempi '+i,fatto:false});disegna();r.push(Math.round(performance.now()-t))}return r})()" % CAMPIONI))
+    if n == 0:
+        print('notifiche calcola %d ms'%pg.evaluate("(()=>{const t=performance.now();Notifiche.calcola();return Math.round(performance.now()-t)})()"))
+        print('dimensione dati.json: %d kB'%(pg.evaluate("JSON.stringify(Stato.esporta()).length")//1024)); print('lapidi rimosse:', pg.evaluate('Stato.pulisci()')); print('dopo la pulizia: %d kB'%(pg.evaluate("JSON.stringify(Stato.esporta()).length")//1024)); print('rientrano dalla sync:', pg.evaluate("Stato.unisci([{id:'ntf-0',type:'notifica',updatedAt:1,at:0,h:'x',titolo:'t',deleted:true}])"))
+    ctx.close()
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for n in range(TENTATIVI): tentativo(b, n)
+med = lambda k: round(statistics.median(mis[k]))
+ok(med('unione') < 500, 'unione + memoria < 500 ms (mediana %d su %s)' % (med('unione'), mis['unione']))
+for nome in ('mese', 'errori'):
+    k = 'primo ' + nome; ok(med(k) < 200, 'primo disegno %s < 200 ms (mediana %d su %s)' % (nome, med(k), mis[k]))
+for nome, js in VISTE:
+    print('%-12s %4d ms  campioni=%s' % (nome, med(nome), mis[nome]))
+    if nome in BUDGET: ok(med(nome) < BUDGET[nome], '%s < %d ms (mediana %d)' % (nome, BUDGET[nome], med(nome)))
+ok(med('salvataggio') < 80, 'salvataggio su Oggi < 80 ms (mediana %d su %s)' % (med('salvataggio'), mis['salvataggio']))
+print('errori:',errs or 'nessuno'); ok(not errs, 'nessun errore di pagina')
 kb = len(gzip.compress(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', 'app.js'), 'rb').read(), 9)) / 1024
 ok(kb <= 306, 'app.js gzip <= 306 KB (%d KB)' % kb)
 # Divisione del chunk (motore unificato): tetti vincolanti dei due chunk su richiesta
@@ -52,3 +76,4 @@ for nome, tetto in (('motore-studio.js', 30), ('strumenti-quiz.js', 100), ('quiz
   kc = len(gzip.compress(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', nome), 'rb').read(), 9)) / 1024
   ok(kc <= tetto, '%s gzip <= %d KB (%.1f KB)' % (nome, tetto, kc))
 print('TUTTO OK' if not err else '%d FALLITI' % len(err))
+raise SystemExit(1 if err else 0)   # R15: prima usciva sempre con 0, anche con controlli rossi

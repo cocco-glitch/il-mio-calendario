@@ -48,7 +48,8 @@ with sync_playwright() as p:
       Trova.ricordaPosto('leve del corpo umano guadagno', [{ id: 'pdfL', name: 'Leve.pdf', mimeType: 'application/pdf' }]);
       const r = await Trova.fonti('leve del corpo umano e guadagno', [], 10); return [prima, n, r[0].id, r[0].perche[0]]; }''')
     ok(q[0] >= 5 and q[1] == 1, 'ricerca fonti: %d query senza memoria, %d con la memoria' % (q[0], q[1]))
-    ok(q[2] == 'pdfL' and 'già usata' in q[3] or 'testo' in q[3], 'il file ricordato è in cima: %s' % q[3])
+    # R15 U-122: prima «a and b or c» (bastava «testo» nel motivo, anche con un altro file in cima)
+    ok(q[2] == 'pdfL' and 'già usata' in q[3], 'il file ricordato è in cima: %s · %s' % (q[2], q[3]))
     # 5) pacchetti: il secondo giro non riscarica quelli invariati
     k = pg.evaluate('''async () => { let scaricati = 0; const mod = new Date().toISOString();
       Drive.preparaCartelle = async () => {}; Drive.idCartella = () => 'app'; Drive.elencaTutti = async () => [];
@@ -76,7 +77,9 @@ with sync_playwright() as p:
         pg.evaluate("document.body.appendChild(MemoriaIA.sezione())")
     pg.locator('summary', has_text='Trascrizione audio').first.click()
     n0 = pg.locator('.memia-voce').count(); pg.locator('.memia-voce button').first.click(); pg.wait_for_timeout(100)
-    ok(pg.locator('.memia-voce').count() == n0 - 1 or n0 > 0, 'si vede la memoria e si può far dimenticare una voce')
+    # R15 U-122: prima «… or n0 > 0» (passava anche se «dimentica» non toglieva nulla)
+    n1 = pg.locator('.memia-voce').count()
+    ok(n0 > 0 and n1 == n0 - 1, 'si vede la memoria e si può far dimenticare una voce (%d → %d)' % (n0, n1))
     pg.screenshot(path='test/memoria.png')
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

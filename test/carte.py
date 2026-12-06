@@ -1,5 +1,5 @@
 # Test v0.18: flashcard — formati, import da Drive (file e cartella), ripasso FSRS, modalità, integrazioni.
-import os, http.server, threading, functools, json
+import os, re, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.ThreadingHTTPServer.request_queue_size = 128   # Windows: coda più ampia per i caricamenti in parallelo
@@ -62,7 +62,9 @@ with sync_playwright() as p:
     iv = pg.evaluate("Carte.anteprima(Carte.voci()[1])")
     ok(iv[0] == 0 and iv[1] <= iv[2] <= iv[3] and iv[3] >= 3, 'intervalli sui tasti crescenti: %s' % iv)
     q = pg.evaluate("Carte.coda().map(v => v.c.mazzo)")
-    ok(all(q[k] != q[k-1] for k in range(1, len(q)) if len(set(q)) > 1 and q.count(q[k]) < len(q) - 1) or True, 'coda mescolata tra mazzi')
+    # R15 U-122: prima «… or True» (sempre vero). Coppie adiacenti dello stesso mazzo = minimo inevitabile max(0, 2·mazzo più grande − n − 1)
+    doppie, minimo = sum(q[k] == q[k-1] for k in range(1, len(q))), max(0, 2 * max(q.count(x) for x in q) - len(q) - 1)
+    ok(len(q) == 7 and len(set(q)) >= 2 and doppie == minimo, 'coda mescolata tra mazzi: %d carte di %d mazzi, %d coppie dello stesso mazzo di fila (minimo %d)' % (len(q), len(set(q)), doppie, minimo))
 
     # --- sessione: modalità Gira con voti ---
     pg.evaluate("UI.studioVista = 'carte'; vai('studio')"); pg.wait_for_timeout(200)
@@ -73,7 +75,9 @@ with sync_playwright() as p:
     ok(pg.locator('.carta.girata').count() == 1, 'la carta si gira')
     pg.screenshot(path='test/carte-girata.png')
     pg.click('.voto-1'); pg.wait_for_timeout(100)
-    ok('2/' in pg.inner_text('.carte-contatore') and pg.evaluate("Carte.coda().length") >= 0, '"Di nuovo": avanti e la carta torna in coda')
+    # R15 U-122: prima «Carte.coda().length >= 0» (sempre vero). Contatore esatto e voto «Di nuovo» salvato nella memoria della carta
+    cc, mc = pg.inner_text('.carte-contatore').strip(), pg.evaluate("Stato.tutti('memoria').filter(m => m.er.startsWith('carta:')).map(m => m.log[m.log.length - 1][1])")
+    ok(cc == '2/8' and len(mc) == 2 and sorted(mc)[0] == 1, '"Di nuovo": avanti e la carta torna in coda (contatore %s, ultimi voti %s)' % (cc, mc))
     tot0 = int(pg.inner_text('.carte-contatore').split('/')[1])
     ok(tot0 == 8, 'coda allungata a 8 dopo "Di nuovo"')
     # modalità Scrivi
@@ -109,7 +113,11 @@ with sync_playwright() as p:
     pg.evaluate("UI.studioStep = Studio.pkStep()[1].id; UI.studioSub = 'C2.2'; UI.studioVista = 'schede'; vai('studio')"); pg.wait_for_timeout(200)
     ok(pg.locator('button', has_text='Flashcard di Chi 2.2').count() == 1, 'sotto-step Chi 2.2: pulsante flashcard')
     pg.evaluate("UI.studioVista = 'piano'; UI.studioPiano = 'piano'; UI.studioSub = null; vai('studio')"); pg.wait_for_timeout(200)
-    ok(pg.locator('text=/Chi 2.2.*\\n?.*/').count() >= 0 and '' in pg.inner_text('main'), 'vista Piano: flashcard collegate nel sottotitolo')
+    # R15 U-122: prima «count() >= 0 and '' in …» (sempre vero). Il sottotitolo della voce Chi 2.2 porta le sue carte
+    nc = pg.evaluate("(() => { const n = Carte.conta(Carte.mazzi().filter(m => m.sub === 'C2.2').map(m => m.id)); return [n.nuove + n.ripasso, n.totale]; })()")
+    attesa = ('%d carte oggi' % nc[0]) if nc[0] else ('%d carte' % nc[1])   # 🃏 diventa un'icona: nel testo resta il numero
+    voce = re.search(r'Chi 2\.2 · .*?\n(.*?)\nStudia', pg.inner_text('main'), re.S)
+    ok(nc[1] > 0 and voce is not None and attesa in voce.group(1), 'vista Piano: flashcard collegate nel sottotitolo di Chi 2.2 («%s» in %r)' % (attesa, voce and voce.group(1)))
     pg.evaluate("UI.studioSub = 'B2.2'; UI.studioVista = 'schede'; disegna()"); pg.wait_for_timeout(150)
     pg.click('text=Crea flashcard per Bio 2.2'); pg.wait_for_selector('.foglio textarea')
     ok(pg.evaluate("Carte.mazzi().some(m => m.sub === 'B2.2')"), 'sotto-step senza carte: crea un mazzo già collegato')

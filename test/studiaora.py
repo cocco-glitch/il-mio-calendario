@@ -54,7 +54,7 @@ with sync_playwright() as p:
     pg.evaluate("async () => { await StudiaOra.chiudi(); document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove()); disegna(); }")
     globali = pg.evaluate('StudiaOra.prefGlobali()')
     pg.get_by_role('button', name='Altra durata', exact=True).click()
-    foglio = pg.get_by_role('dialog', name='▶ Studia ora', exact=True)
+    foglio = pg.get_by_role('dialog', name='Studia ora', exact=True)   # R2: nome dall'h2, il ▶ è un'icona nascosta ai lettori di schermo
     foglio.get_by_role('button', name='Scegli metodi', exact=True).click()
     for nome in ('Quiz','Flashcard','Appunti'):
         bottone = foglio.get_by_role('button', name=nome, exact=True)

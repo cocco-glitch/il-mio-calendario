@@ -277,7 +277,10 @@ function tendina(icona: string, voci: () => VoceTendina[], titolo = 'Altro'): HT
     b.setAttribute('aria-expanded', 'true');
     const fuori = (ev: Event) => { if (!menu.contains(ev.target as Node)) chiudi(); };
     const tasto = (ev: KeyboardEvent) => { if (ev.key === 'Escape' && !ev.defaultPrevented) { ev.preventDefault(); chiudi(true); } };
-    function chiudi(fuoco?: boolean): void { menu.remove(); b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', fuori, true); document.removeEventListener('keydown', tasto); if (fuoco) (b.isConnected ? b : Array.from(document.querySelectorAll<HTMLElement>('.tendina-btn')).find(x => x.title === titolo))?.focus({ preventScroll: true }); }   // dopo un ridisegno: il pulsante nuovo uguale
+    function chiudi(fuoco?: boolean): void {
+      menu.remove(); b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', fuori, true); document.removeEventListener('keydown', tasto);
+      if (fuoco) (b.isConnected ? b : Array.from(document.querySelectorAll<HTMLElement>('.tendina-btn')).find(x => x.title === titolo))?.focus({ preventScroll: true });   // dopo un ridisegno: il pulsante nuovo uguale
+    }
     (menu as any)._chiudi = chiudi;
     document.addEventListener('keydown', tasto);   // subito: un Esc premuto appena dopo l'apertura non va perso
     setTimeout(() => { if (menu.isConnected) document.addEventListener('pointerdown', fuori, true); }, 0);   // dopo: non deve catturare il tocco che apre

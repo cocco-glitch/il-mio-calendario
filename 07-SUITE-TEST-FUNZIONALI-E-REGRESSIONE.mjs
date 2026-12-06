@@ -29,6 +29,7 @@ fs.writeFileSync(path.join(TMP, 'stub.d.ts'), 'interface Rec { id: string; type:
   + 'interface VocePiano { k: string; t: string; d?: string; speciale?: boolean; }\n'
   + 'interface GiornoPiano { data: string; n?: number; voci: VocePiano[]; nota?: string; }\n'
   + 'declare function caricaPdfJs(): Promise<any>;\ninterface Blob { arrayBuffer(): Promise<ArrayBuffer>; }\ndeclare const console: { warn(...a: unknown[]): void; log(...a: unknown[]): void };\ndeclare const caches: { open(n: string): Promise<{ match(u: string): Promise<{ json(): Promise<unknown> } | undefined>; put(u: string, r: unknown): Promise<void> }> };\ndeclare const location: { origin: string };\ndeclare class Response { constructor(b: string, o?: unknown); }\n'
+  + 'declare const localStorage: { getItem(k: string): string | null };\ndeclare function sha256Hex(testo: string): string;\n'   // R15: globali usati da TestoPdf (cache per account, v0.70), prima taciuti dal catch
   + "interface PkPiano { tipo: 'piano'; id: string; modo?: string; titolo: string; aggiornato: string; giorniTeoria: number; nota?: string; giorni: GiornoPiano[]; }\n");
 fs.copyFileSync(path.join(SRC, '01-json.ts'), path.join(TMP, 'json.ts'));   // v0.57 (A15): parser unico usato da Neuro e Pianificatore
 fs.copyFileSync(path.join(SRC, '07-fsrs.ts'), path.join(TMP, 'fsrs.ts'));
@@ -39,10 +40,12 @@ fs.copyFileSync(path.join(SRC, '07-pianificatore.ts'), path.join(TMP, 'pianifica
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-mappapiano.ts'), path.join(TMP, 'mappapiano.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-programmapiano.ts'), path.join(TMP, 'programmapiano.ts'));   // A3: chunk piano-programma.js   // 02/12: chunk piano-mappa.js
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-revisionepagine.ts'), path.join(TMP, 'revisionepagine.ts'));   // 02/12: blocco 6
+let ERRORI_TSC = '';   // R15 U-122: prima era solo un avviso nel catch; ora il test «tsc --strict sui moduli puri» fallisce
 try {
   execFileSync(process.execPath, [path.join(RADICE, 'node_modules', 'typescript', 'bin', 'tsc'), '--target', 'es2020', '--lib', 'es2020', '--strict',
     '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'pianificatore.ts', 'mappapiano.ts', 'programmapiano.ts', 'revisionepagine.ts'], { cwd: TMP, stdio: 'pipe' });
-} catch (e) { console.log('⚠️ tsc sui moduli puri:\n' + String(e.stdout || e.message).slice(0, 2000)); }
+} catch (e) { ERRORI_TSC = String(e.stdout || e.message).slice(0, 2000); console.log('⚠️ tsc sui moduli puri:\n' + ERRORI_TSC); }
+t('tsc --strict sui moduli puri caricati dalla suite: 0 errori', () => eq(ERRORI_TSC, '', 'errori di tsc'));
 const JS_JSON = fs.readFileSync(path.join(TMP, 'out', 'json.js'), 'utf8');
 const JS_FSRS = fs.readFileSync(path.join(TMP, 'out', 'fsrs.js'), 'utf8');
 const JS_TPDF = fs.readFileSync(path.join(TMP, 'out', 'testopdf.js'), 'utf8');
@@ -367,13 +370,17 @@ t('nessun riferimento attivo a Mistral/OpenRouter/Cerebras/SambaNova in src/ né
 });
 t('Google Calendar: scritture solo sul calendario specchio (gcalId), mai su primary', () => {
   const g = leggi('06-gcal.ts'), scritture = g.split('\n').filter(r => /method: '(PUT|POST|DELETE|PATCH)'/.test(r));
-  vero(g.includes('i.gcalId'), 'specchio'); vero(scritture.length > 0, 'scritture trovate');
+  vero(g.includes('i.gcalId'), 'specchio'); eq(scritture.length, 7, 'scritture su Calendar (una nuova va controllata qui: aggiornare il numero)');   // R15 U-122: prima «> 0»
   for (const r of scritture) { if (/chiama\('calendars', \{ method: 'POST'/.test(r)) continue;   // creazione del calendario specchio stesso
     vero(!/primary/.test(r), 'scrittura su primary: ' + r.trim().slice(0, 80)); vero(/'calendars\/' \+ cal \+/.test(r), 'scrittura fuori dallo specchio: ' + r.trim().slice(0, 80)); }
 });
 t('schemaVersion invariata (retrocompatibile)', () => {   // U-138 (R1): un solo valore, SCHEMA_DATI, usato da Drive, backup ed esportazione d'emergenza
   vero(/const SCHEMA_DATI = 2;/.test(leggi('02-db.ts')), 'SCHEMA_DATI non è 2');
   vero(/const SCHEMA = SCHEMA_DATI;/.test(leggi('06-drive.ts')), 'Drive non usa SCHEMA_DATI');
+  // R15 U-122: chi scrive i dati (Drive e backup) usa la costante, mai un numero scritto a mano
+  eq((leggi('06-drive.ts').match(/schemaVersion: SCHEMA\b/g) || []).length, 1, 'Drive scrive schemaVersion: SCHEMA');
+  eq((leggi('09-main.ts').match(/schemaVersion: SCHEMA_DATI\b/g) || []).length, 1, 'il backup scrive schemaVersion: SCHEMA_DATI');
+  eq(['02-db.ts', '06-drive.ts', '09-main.ts'].filter(f => /schemaVersion: \d/.test(leggi(f))), [], 'schemaVersion numerica scritta a mano');
   // R1 allineamento (06/12): backup ed emergenza scrivono il file con UNA sola funzione (scaricaDati, 09-main.ts): lì SCHEMA_DATI, il backup la usa
   const m = leggi('09-main.ts');
   vero(/async function scaricaDati\([^]*?schemaVersion: SCHEMA_DATI/.test(m), '09-main.ts: scaricaDati senza schemaVersion da SCHEMA_DATI');
@@ -1009,7 +1016,7 @@ t('U6 esc del quiz: niente uscita dagli attributi (abuse case XSS)', () => {
 });
 t('IndexedDB: ogni transazione readwrite gestisce onabort (Stato.scritto() mai appeso)', () => {
   const db = leggi('02-db.ts'), tx = (db.match(/transaction\('records', 'readwrite'\)/g) || []).length, ab = (db.match(/tx\.onabort = \(\) => ko\(/g) || []).length;
-  vero(tx >= 2, 'transazioni ' + tx); eq(ab, tx, 'onabort per transazione');
+  eq(tx, 2, 'transazioni readwrite (scrittura e rimozione; una nuova va aggiunta qui)'); eq(ab, tx, 'onabort per transazione');   // R15 U-122: prima «tx >= 2»
 });
 await t('Contrasto: --accento-testo ≥ 4,5:1 nei due temi, CSS usa il token per il testo', async () => {
   const { createRequire } = await import('node:module');

@@ -1,20 +1,60 @@
 #!/bin/bash
-# Esegue la build e tutti i test. Uso: bash test/tutti.sh
+# Esegue la build e tutti i test. Uso: bash test/tutti.sh   (codice di uscita 1 se un test fallisce)
+# R15 U-038 (06/12), variabili facoltative; senza nessuna il comportamento è quello di prima:
+#   GRUPPO=k/N    solo il gruppo k di N, bilanciati per durata con test/durate-ci.txt (la CI usa 1/4 … 4/4)
+#   SOLO="a b"    solo le voci nominate, come le stampa ELENCO (es. «e2e csp» o «centro.mjs»)
+#   ELENCO=1      stampa le voci scelte senza build e senza eseguirle
+#   TEMPO_MAX=s   ferma un test che supera s secondi (timeout di coreutils) e lo conta fallito
+#   DURATE=file   aggiunge «voce secondi» per ogni test eseguito (per aggiornare test/durate-ci.txt)
 export PYTHONUTF8=1   # Windows: accenti nei print dei test
-cd "$(dirname "$0")/.." && node build.mjs > /dev/null || exit 1
+cd "$(dirname "$0")/.." || exit 1
+# 06/12: i test Node di test/ (contratto.mjs falliva da v0.75.1 senza che la suite lo vedesse); analizza_indice e pilota-pagine sono strumenti, non test
+MJS="centro concetti contratto copertura dossier finequiz fontidrive fontistudio motore profiliai qualitafontestudio quizsessione sessionestudio unita cricchetti"
+PY="e2e sync studio fase4 versatile f1 f2 f3 ripianifica simulazioni deboli chiusura freddo studiaora sessione_operazioni sessione_metodi sessione_ripresa_quiz finequiz quizsessione quiz_ambiente quiz_pilota oggi_pilota carte_pilota cal_pilota bib_pilota bib_indice mappa_pagine lettore blocco_app appunti_pilota crea_pilota quiz_piano prog_pilota set_pilota dialoghi_testo quiz_usabilita esame_strumenti formati_esame quiz_libro studio_verifica coda_studio componiquiz microstep_centro fonti_intervalli fonti_percorso fonti_multifile fonti_drive fonti_indice matrice preparazione statistiche_quiz cerca_studio aspetto aiuti file_multipli domande carte carte_ripasso appunti_selezione generatore vetro spiegazioni quizapp editor generatori regole secondo aigen appunti penne calcoli gesti assistente memoria zerotoken chiavi v045_json v046_gateway v047_router v048_statq v049_versione v050_aggiorna v051_quote v052_multidominio neuro_certezza csp v057_bp6 importadrive importaparti v061_contratto v062_dossier v063_centro v064_ai v0642_codaquiz v065_router v065_qualita v065_ecosistema v065_collaudo v066_generatore v067_pianificazionequiz v0645_onboarding v0585_hud v0586_vicoli v059_coda collaudo_filiera inventario metriche_css quiz_venti e1_rotazione prova_chiave prepara_esame lotto_adattivo distrattori_quota guida_chiavi chiavi_uniche pdfjs_locale coda_prosegue avanzamento_esame rapido_bozza sicurezza_contenuti dati_danneggiati ondata0_dati ondata0_quiz allineamento_0751 registro_errori strato_dati r1_archivio r16_feedback pronta calibrazione r16_azioni r6_contenuti r15_buchi r15_ospite cricchetto_attese r2_modali a11y prestazioni"
+VOCI="suite-node"; for t in $MJS; do VOCI="$VOCI $t.mjs"; done; VOCI="$VOCI $PY"
+scelte=" $VOCI "
+if [ -n "$GRUPPO" ]; then
+  k=${GRUPPO%/*}; n=${GRUPPO#*/}
+  case "$k/$n" in *[!0-9/]*|/*|*/) echo "GRUPPO=$GRUPPO: atteso k/N, es. 2/4"; exit 2;; esac
+  if [ "$k" -lt 1 ] || [ "$k" -gt "$n" ]; then echo "GRUPPO=$GRUPPO: k fuori da 1…$n"; exit 2; fi
+  # la voce più lunga va al gruppo più scarico (LPT); a parità vince l'ordine di VOCI: stesso risultato su ogni macchina
+  scelte=" $(awk -v k="$k" -v n="$n" -v voci="$VOCI" '
+    /^#/ || NF < 2 { next } { d[$1] = $2 + 0 }
+    END {
+      m = split(voci, v, " ")
+      for (i = 1; i <= m; i++) { w[i] = (v[i] in d) ? d[v[i]] : 20; fatto[i] = 0 }
+      for (g = 1; g <= n; g++) carico[g] = 0
+      for (r = 1; r <= m; r++) {
+        b = 0; for (i = 1; i <= m; i++) if (!fatto[i] && (b == 0 || w[i] > w[b])) b = i
+        fatto[b] = 1; mg = 1; for (g = 2; g <= n; g++) if (carico[g] < carico[mg]) mg = g
+        carico[mg] += w[b]; gruppo[b] = mg
+      }
+      for (i = 1; i <= m; i++) if (gruppo[i] == k) printf "%s ", v[i]
+    }' test/durate-ci.txt)"
+fi
+if [ -n "$SOLO" ]; then
+  f=""; for v in $SOLO; do case "$scelte" in *" $v "*) f="$f $v";; *) echo "SOLO: «$v» non è una voce di tutti.sh"; exit 2;; esac; done; scelte="$f "
+fi
+scelta() { case "$scelte" in *" $1 "*) return 0;; esac; return 1; }
+if [ -n "$ELENCO" ]; then echo $scelte; exit 0; fi
+esegui() { if [ -n "$TEMPO_MAX" ]; then timeout -k 10 "$TEMPO_MAX" "$@"; else "$@"; fi; }
+tempo() { [ -n "$DURATE" ] && echo "$1 $(( SECONDS - t0 ))" >> "$DURATE"; [ -n "$GRUPPO$SOLO$DURATE" ] && echo " ($(( SECONDS - t0 )) s)"; }
+node build.mjs > /dev/null || exit 1
 ok=0; ko=0; sk=0
 # stessa suite Node che blocca il deploy in CI (.github/workflows/deploy-pages.yml)
-if out=$(node 07-SUITE-TEST-FUNZIONALI-E-REGRESSIONE.mjs 2>&1); then echo "  ok  suite-node"; ok=$((ok+1))
-else echo " FAIL suite-node"; echo "$out" | grep -E "^  ✗" | head -n 5 | sed "s/^/        /"; ko=$((ko+1)); fi
-# 06/12: i test Node di test/ (contratto.mjs falliva da v0.75.1 senza che la suite lo vedesse); analizza_indice e pilota-pagine sono strumenti, non test
-for t in centro concetti contratto copertura dossier finequiz fontidrive fontistudio motore profiliai qualitafontestudio quizsessione sessionestudio unita; do
-  if out=$(node test/$t.mjs 2>&1); then echo "  ok  $t.mjs"; ok=$((ok+1))
-  else echo " FAIL $t.mjs"; echo "$out" | grep -E "✗|Error" | head -n 5 | sed "s/^/        /"; ko=$((ko+1)); fi
+if scelta suite-node; then t0=$SECONDS
+if out=$(esegui node 07-SUITE-TEST-FUNZIONALI-E-REGRESSIONE.mjs 2>&1); then echo "  ok  suite-node$(tempo suite-node)"; ok=$((ok+1))
+else echo " FAIL suite-node$(tempo suite-node)"; echo "$out" | grep -E "^  ✗" | head -n 5 | sed "s/^/        /"; ko=$((ko+1)); fi
+fi
+for t in $MJS; do scelta $t.mjs || continue; t0=$SECONDS
+  if out=$(esegui node test/$t.mjs 2>&1); then echo "  ok  $t.mjs$(tempo $t.mjs)"; ok=$((ok+1))
+  else echo " FAIL $t.mjs$(tempo $t.mjs)"; echo "$out" | grep -E "✗|Error" | head -n 5 | sed "s/^/        /"; ko=$((ko+1)); fi
 done
-for t in e2e sync studio fase4 versatile f1 f2 f3 ripianifica simulazioni deboli chiusura freddo studiaora sessione_operazioni sessione_metodi sessione_ripresa_quiz finequiz quizsessione quiz_ambiente quiz_pilota oggi_pilota carte_pilota cal_pilota bib_pilota bib_indice mappa_pagine lettore blocco_app appunti_pilota crea_pilota quiz_piano prog_pilota set_pilota dialoghi_testo quiz_usabilita esame_strumenti formati_esame quiz_libro studio_verifica coda_studio componiquiz microstep_centro fonti_intervalli fonti_percorso fonti_multifile fonti_drive fonti_indice matrice preparazione statistiche_quiz cerca_studio aspetto aiuti file_multipli domande carte carte_ripasso appunti_selezione generatore vetro spiegazioni quizapp editor generatori regole secondo aigen appunti penne calcoli gesti assistente memoria zerotoken chiavi v045_json v046_gateway v047_router v048_statq v049_versione v050_aggiorna v051_quote v052_multidominio neuro_certezza csp v057_bp6 importadrive importaparti v061_contratto v062_dossier v063_centro v064_ai v0642_codaquiz v065_router v065_qualita v065_ecosistema v065_collaudo v066_generatore v067_pianificazionequiz v0645_onboarding v0585_hud v0586_vicoli v059_coda collaudo_filiera inventario metriche_css quiz_venti e1_rotazione prova_chiave prepara_esame lotto_adattivo distrattori_quota guida_chiavi chiavi_uniche pdfjs_locale coda_prosegue avanzamento_esame rapido_bozza sicurezza_contenuti dati_danneggiati ondata0_dati ondata0_quiz allineamento_0751 registro_errori strato_dati r1_archivio r16_feedback pronta calibrazione r16_azioni r6_contenuti r15_buchi r15_ospite cricchetto_attese r2_modali a11y prestazioni; do
-  out=$(python3 test/$t.py 2>&1)
-  if echo "$out" | grep -q "TUTTO OK"; then echo "  ok  $t"; ok=$((ok+1))
-  elif echo "$out" | grep -q "^SALTATO"; then echo " skip $t ($(echo "$out" | grep -m1 '^SALTATO'))"; sk=$((sk+1))
-  else echo " FAIL $t"; echo "$out" | grep -E "FAIL|Error|rror:" | head -n 3 | sed "s/^/        /"; ko=$((ko+1)); fi
+for t in $PY; do scelta $t || continue; t0=$SECONDS
+  out=$(esegui python3 test/$t.py 2>&1); rc=$?
+  if echo "$out" | grep -q "TUTTO OK"; then echo "  ok  $t$(tempo $t)"; ok=$((ok+1))
+  elif echo "$out" | grep -q "^SALTATO"; then echo " skip $t ($(echo "$out" | grep -m1 '^SALTATO'))$(tempo $t)"; sk=$((sk+1))
+  else echo " FAIL $t$(tempo $t)"; [ $rc -eq 124 ] && [ -n "$TEMPO_MAX" ] && echo "        tempo scaduto ($TEMPO_MAX s)"
+    echo "$out" | grep -E "FAIL|Error|rror:" | head -n 3 | sed "s/^/        /"; ko=$((ko+1)); fi
 done
 echo "$ok ok, $ko falliti, $sk saltati"; [ $ko -eq 0 ]

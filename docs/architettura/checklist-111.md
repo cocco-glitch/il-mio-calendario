@@ -20,7 +20,7 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 3 | Load Balancing | ✅ (dal 05/12) | turno pesato sulla quota residua × qualità² (E1, E3); anche un tentativo fallito paga il turno. **Prima mancava → causa di E1 ed E3** |
 | 4 | Reverse Proxies | ⚪ | nessun server |
 | 5 | API Gateways | ✅ | `src/07-ia.ts` è il gateway unico per tutte le chiamate AI |
-| 6 | CI/CD | 🟡 | `.github/workflows/deploy-pages.yml` esegue solo la suite Node (171 test statici); **i ~110 test Playwright non girano in CI** |
+| 6 | CI/CD | 🟡 (✅ al primo giro verde in Actions) | dal 06/12 (R15, U-038) `.github/workflows/deploy-pages.yml` esegue suite Node, test `.mjs`, `test/cricchetti.mjs` e gli E2E Playwright in 4 gruppi paralleli (`GRUPPO=k/4 bash test/tutti.sh`): un rosso blocca il deploy; WebKit in un job a parte che non blocca (accorgimento 1). Prima: solo la suite Node |
 | 7 | Docker | ⚪ | — |
 | 8 | Kubernetes | ⚪ | — |
 | 9 | Service Discovery | ✅ | scoperta dei modelli via `/models` + `PATTERN`/`scegli` (`07-ia.ts:111`) |
@@ -31,7 +31,7 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 14 | Idempotency | 🟡 | `prudente`/`consumoIncerto` + filtro doppioni del cervello; la vecchia «pausa incerta» era troppo prudente (E1) |
 | 15 | Message Queues | ✅ | coda quiz persistente in IndexedDB con lease (`07-codaquiz.ts:164`) |
 | 16 | Pub/Sub | 🟡 | ascoltatori interni (`notificaDiag`), eventi DOM |
-| 17 | Event-Driven Architecture | 🟡 | ripresa della coda su eventi (avvio, visibilità) |
+| 17 | Event-Driven Architecture | 🟡 | ripresa della coda su eventi (avvio, visibilità: `07-codaquiz.ts:433`); manca un bus unico (`Eventi.emetti/ascolta`) e `BroadcastChannel` tra schede: due schede aperte si sovrascrivono (R4, U-048) |
 | 18 | Distributed Transactions | ⚪ | equivalente: sincronizzazione dispositivo ↔ Drive |
 | 19 | Saga Pattern | ⚪ | i lavori della coda hanno passi con stato, senza compensazioni |
 | 20 | Dead Letter Queues | 🟡 | lavori `in_pausa`/`annullato` dopo il tetto: c'è lo stato, manca una vista «lavori falliti» con il motivo |
@@ -64,7 +64,7 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 47 | Vertical Scaling | ⚪ | — |
 | 48 | CDN | ✅ (dal 05/12) | GitHub Pages; pdf.js 3.11.174 servito dall'app (`public/lib`, sha512 verificato col registro npm), cache `imc-lib`; cdnjs fuori dalla CSP. Resta da CDN solo l'OCR (Tesseract da jsdelivr, caricato su richiesta per i PDF scansionati) |
 | 49 | Edge Caching | ⚪ | — |
-| 50 | Cache Invalidation | ✅ | chiave di cache per versione del service worker, controllata in CI (`__VERSIONE__`) |
+| 50 | Cache Invalidation | 🟡 (era ✅, smentito dall'audit, K-20) | chiave di cache per versione del service worker, controllata in CI (`__VERSIONE__`); ma versioni di app e chunk si mescolano prima di «Aggiorna» e un chunk mancante viene eseguito come HTML (K-09), `imc-testo-pdf` si svuota a ogni aggiornamento e l'elenco `FILE` è scritto a mano (U-049), i PDF di Drive non hanno versione (U-051), il controllo «stessa versione» non scatta mai (U-170). In R21 e R7 |
 | 51 | Feature Flags | 🟡 | opzioni per dispositivo (`strictPrivacy`, modalità pilota) |
 | 52 | Blue-Green Deployment | ⚪ | un solo sito statico |
 | 53 | Canary Releases | ⚪ | — |
@@ -73,7 +73,7 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 56 | Health Checks | ✅ (dal 05/12) | pulsante «Prova» per fornitore + stato fornitori |
 | 57 | Liveness & Readiness Probes | ⚪ | equivalente: stato «pronto / in pausa / chiave non valida» |
 | 58 | Monitoring | 🟡 | riga di diagnostica solo per la sessione |
-| 59 | Logging | 🟡 | errori globali mostrati a schermo (`09-main.ts:77`), niente registro persistente esportabile |
+| 59 | Logging | ✅ (dal 06/12) | registro locale dei problemi tecnici e delle azioni (`src/01-registro.ts`, accorgimento 6): due anelli in localStorage, `console.error/warn` raccolti con le ripetizioni contate, «Problemi tecnici (N)» in Altro › I miei dati con Condividi/Copia/Scarica/Svuota; nessuna telemetria per scelta. Test `test/registro_errori.py`. Il testo precedente («niente registro persistente») era superato |
 | 60 | Distributed Tracing | 🟡 | registro dei passaggi di failover (`passaggi`, `snapshotQuote`) |
 | 61 | Metrics | ✅ (dal 05/12) | richieste per fornitore e domande valide per fornitore (`IA.qualita()`) |
 | 62 | Alerts | 🟡 | coda quiz: riga 🟡 «qualità sotto l'obiettivo» e unità in pausa con il motivo dopo 3 lotti a vuoto; nessuna notifica fuori dall'app |
@@ -93,7 +93,7 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 76 | CORS | ✅ | `connect-src` verificata da `test/csp.py`; CORS reale si misura con «Prova» |
 | 77 | CSRF | ⚪ | niente sessioni server |
 | 78 | SQL Injection | ⚪ | equivalente: **prompt injection** dai PDF nei prompt (🟡, da valutare) |
-| 79 | XSS | ✅ | `esc` prima del markdown (`01-util.ts:97`), SVG ripuliti; 17 `innerHTML` da rivedere periodicamente |
+| 79 | XSS | 🟡 (era ✅, smentito dall'audit, K-20) | `esc` prima del markdown (`01-util.ts:97`), SVG ripuliti, 17 `innerHTML`; ma la CSP non ferma XSS né esfiltrazione (U-040), `svgSicuro` lascia passare `<style>` (U-126), URL `javascript:` e immagini traccianti nei contenuti importati (U-127); l'alt delle immagini che usciva dall'attributo è chiuso in v0.75 (U-001). In R6 |
 | 80 | SSRF | ⚪ | — |
 | 81 | Database Migrations | ✅ | es. SM-2 → FSRS alla prima risposta (`07-neuro.ts:92`) |
 | 82 | Schema Versioning | 🟡 | `imc-ai-keys` v2, `imcpack-v1`; non uniforme |
@@ -109,7 +109,7 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 92 | Throughput | 🟡 | domande al minuto non misurate |
 | 93 | P99 Latency | 🟡 | `prestazioni` misura un giro solo: sotto carico «Oggi» 189 ms contro 76–85 |
 | 94 | Tail Latency | 🟡 | come sopra: serve la mediana su più giri |
-| 95 | Network Partitions | ✅ | offline-first, coda che riprende |
+| 95 | Network Partitions | 🟡 (era ✅, smentito dall'audit, K-20) | offline-first e coda che riprende; ma dopo una separazione vince l'ultima scrittura sullo stesso record (U-048), reimportare un appunto da Drive sovrascrive le modifiche locali (U-094), il ripristino del backup sovrascrive le modifiche recenti (U-007, D16); sync per record da fare (accorgimento 2). In R4 e R1 |
 | 96 | Clock Skew | 🟡 | quote e `updatedAt` usano l'orologio del dispositivo |
 | 97 | DNS | ⚪ | — |
 | 98 | TCP vs UDP | ⚪ | — |
@@ -127,18 +127,18 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 110 | On-Call | ⚪ | — |
 | 111 | Postmortems | ❌ | proposta: 5 righe per ogni E-bug (causa, perché non visto, rimedio, test) |
 
-Conteggio (aggiornato dopo gli interventi del 05/12): ✅ 37 · 🟡 34 · ❌ 1 · ⚪ 39.
+Conteggio (aggiornato il 06/12, R15 K-20: #50, #79, #95 da ✅ a 🟡, smentiti dall'audit; #59 da 🟡 a ✅ col registro dell'accorgimento 6): ✅ 35 · 🟡 36 · ❌ 1 · ⚪ 39.
 
 ## Da aggiungere, in ordine di utilità
 1. ~~**SLI + SLO + error budget (#61–65)**~~ fatto il 05/12 (E3). Misurare per lotto e per fornitore: domande pronte ÷ richieste. Un fornitore sotto soglia esce da `genera`. È il controllo che avrebbe segnalato E3 prima dell'utente.
 2. **Alert in app (#62).** Avviso quando un lotto chiude sotto l'SLO o un fornitore resta in pausa.
-3. **Test Playwright in CI (#6).** Almeno i test del motore quiz e del router; oggi un test rotto su main (`fase4`) passa inosservato.
+3. **Test Playwright in CI (#6).** Fatto il 06/12 (R15): tutti gli E2E in 4 gruppi che bloccano il deploy; da confermare al primo giro verde. Almeno i test del motore quiz e del router; oggi un test rotto su main (`fase4`) passa inosservato.
 4. **Vista «lavori falliti» = dead letter queue visibile (#20)** con motivo e pulsante «riprova».
 5. **Jitter nel backoff (#13)** per non far ripartire più lavori nello stesso istante.
-6. **Mediana su più giri in `prestazioni` (#93–94)** per togliere l'instabilità.
+6. **Mediana su più giri in `prestazioni` (#93–94)** per togliere l'instabilità. Fatto il 06/12 (R15 U-120): mediane di 5 pagine e di 15 campioni, soglie invariate.
 7. **Postmortem breve per ogni E-bug (#111)** nell'handoff.
 8. **Prompt injection dai PDF (#78)**: valutare.
-9. **Registro errori esportabile (#59)** per diagnosticare da iPad senza console.
+9. ~~**Registro errori esportabile (#59)**~~ fatto il 06/12 (accorgimento 6, `src/01-registro.ts`).
 
 ## Cosa ha contribuito ai malfunzionamenti (solo cause verificate)
 | Bug | Concetto mancante | Fatto |

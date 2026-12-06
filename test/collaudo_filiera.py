@@ -167,7 +167,7 @@ with sync_playwright() as p:
     ok(preparazione.locator('[data-prep=materiali]').is_visible(), 'fase 14: programma e materiali visibili nello stesso profilo che ha generato il piano')
     preparazione.get_by_role('button', name='Chiudi', exact=True).last.click()
     pg.locator('.card.adesso').get_by_role('button', name='Altra durata', exact=True).click()
-    proposta = pg.get_by_role('dialog', name='▶ Studia ora', exact=True)
+    proposta = pg.get_by_role('dialog', name='Studia ora', exact=True)   # R2: nome dall'h2, il ▶ è un'icona nascosta ai lettori di schermo
     ok(proposta.get_by_role('button', name='Consigliati', exact=True).get_attribute('aria-pressed')=='true'
        and 'previsto oggi dal piano' in proposta.inner_text(), 'fase 14: i metodi consigliati del profilo espongono la priorità corrente del piano')
     pg.keyboard.press('Escape')
@@ -273,6 +273,11 @@ with sync_playwright() as p:
             prima = pg.evaluate("(sk) => (Studio.prog(sk) || {}).punteggio", sk)
             v = pg.evaluate("(sk) => StudiaOra.proposta(50).voci.find(v => v.tipo === 'concetti' && v.id === sk) || null", sk)
             pg.evaluate("(v) => eseguiVoce(v)", v); pg.wait_for_selector('.qz-domanda', timeout=8000)
+            # R15 U-122: domande attese dalla banca della scheda: per ognuno dei primi 3 concetti min(3, domande assegnate a quel concetto, mai il ripiego)
+            attese = pg.evaluate("""async ([sk, et]) => { const t = trovaScheda(sk), b = await Banca.scheda(t.pk, t.m, t.micro, t.s), doms = b.domande;
+              const ass = Concetti.assegna(sk, t.s.titolo, doms.map(d => ({ id: d.id, q: d.q, giusta: d.t === 'mcq' && d.o ? d.o[0] : String(d.show || ''),
+                spieg: Array.isArray(d.e) ? d.e.join(' ') : String(d.e || ''), concetto: d.concetto })), Concetti.etichette(b.focus || ''), Locale);
+              return et.slice(0, 3).map(e => Math.min(3, doms.filter(d => { const a = ass.get(d.id); return !!a && !a.ripiego && Concetti.slug(a.etichetta) === Concetti.slug(e); }).length)); }""", [sk, v['con']])
             nq = pg.locator('.qz-metro span').count()
             for k in range(nq):
                 if k: pg.click('[data-az=avanti]')
@@ -281,7 +286,8 @@ with sync_playwright() as p:
             dopo = pg.evaluate("""([sk, et]) => ({ p: (Studio.prog(sk) || {}).punteggio, nota: (Studio.prog(sk) || {}).nota || '',
               con: Stato.tutti('memoria').filter(m => m.er.startsWith('con:' + sk + '|') && et.includes(m.etichetta)).map(m => [m.etichetta, m.ver[m.ver.length - 1], m.due, Concetti.stato(m, '2026-11-16').stato]) })""", [sk, v['con']])
             print('        mini-verifica %d domande su %s → %s' % (nq, v['con'], dopo['con']))
-            ok(nq == 3 * len(v['con']) or nq >= len(v['con']), 'mini-verifica: %d domande per %d concetti' % (nq, len(v['con'])))
+            # R15 U-122: prima «nq == 3·concetti or nq >= concetti» (bastava una domanda per concetto)
+            ok(nq == sum(attese) and all(attese), 'mini-verifica: %d domande per %d concetti (attese %s dalla banca)' % (nq, len(v['con']), attese))
             ok(dopo['p'] == prima and 'Verifica concetti 16/11' in dopo['nota'], 'punteggio della scheda invariato (%s) e verifica annotata' % prima)
             ok(all(c[1][0] == '2026-11-16' and c[2] > '2026-11-16' for c in dopo['con']), 'padronanza aggiornata il 16/11 e nuova scadenza nel futuro')
             r2 = pg.evaluate("(sk) => CodaRipasso.dovuti().some(e => e.sorgente === 'concetti' && e.voce.id === sk)", sk)
@@ -302,7 +308,7 @@ with sync_playwright() as p:
        'in cache offline: motore, controlli di sessione e strumenti quiz')
     c2.set_offline(True); pg.reload(); pg.wait_for_selector('.tabbar', timeout=15000)
     pg.evaluate("conMotoreStudio(() => StudiaOraUI.scegli())")
-    pg.get_by_role('dialog', name='▶ Studia ora', exact=True).wait_for()
+    pg.get_by_role('dialog', name='Studia ora', exact=True).wait_for()   # R2: nome dall'h2, il ▶ è un'icona nascosta ai lettori di schermo
     ok(pg.get_by_role('button', name='Scegli metodi', exact=True).is_visible(), 'offline: Studia ora apre i controlli dal service worker')
     pg.evaluate("document.querySelectorAll('.foglio-sfondo, dialog').forEach(e => e.remove()); conStrumentiQuiz(() => CentroUI.apri())"); pg.wait_for_timeout(1500)
     ok(pg.evaluate("typeof CentroUI") == 'object', 'offline: il Centro si apre (strumenti dal service worker)')

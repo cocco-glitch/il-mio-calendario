@@ -178,7 +178,11 @@ const Carte = (() => {
     // alternanza: una nuova ogni 3 ripassi; mai due carte di fila dello stesso mazzo se evitabile
     const out: Voce[] = []; let i = 0, j = 0;
     while (i < scad.length || j < nuove.length) { for (let k = 0; k < 3 && i < scad.length; k++) out.push(scad[i++]); if (j < nuove.length) out.push(nuove[j++]); }
-    for (let k = 1; k < out.length - 1; k++) if (out[k].c.mazzo === out[k - 1].c.mazzo) { const s = out.findIndex((x, q) => q > k && x.c.mazzo !== out[k - 1].c.mazzo); if (s > 0) [out[k], out[s]] = [out[s], out[k]]; }
+    for (let k = 1; k < out.length; k++) if (out[k].c.mazzo === out[k - 1].c.mazzo) {   // R15 (U-122): anche in fondo alla coda
+      const m = out[k].c.mazzo, s = out.findIndex((x, q) => q > k && x.c.mazzo !== m);
+      if (s > 0) [out[k], out[s]] = [out[s], out[k]];
+      else { const p = out.findIndex((x, q) => q < k - 1 && x.c.mazzo !== m && (q === 0 || out[q - 1].c.mazzo !== m)); if (p >= 0) out.splice(p, 0, out.splice(k, 1)[0]); }   // niente dopo: la si porta indietro tra due mazzi diversi
+    }
     return out;
   }
   function conta(ids?: string[]): { nuove: number; ripasso: number; totale: number } {

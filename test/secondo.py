@@ -16,7 +16,7 @@ try:
         pg.evaluate("Studio.caricaDalSito()"); pg.wait_for_timeout(800)
         n = pg.evaluate("Stato.tutti('pacchetto').filter(r => r.daSito).length")
         assert n >= 3, n
-        pg.evaluate("Drive.stato.email = 'altra.persona@gmail.com'")
+        pg.evaluate("Drive.stato.email = 'altra.persona@example.com'")
         assert not pg.evaluate("Drive.eProprietario()")
         tolti = pg.evaluate("Studio.togliSito()")
         assert tolti >= n and pg.evaluate("Stato.tutti('pacchetto').filter(r => !r.deleted).length") == 0
