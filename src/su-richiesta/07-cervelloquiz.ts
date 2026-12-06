@@ -65,6 +65,15 @@ const CervelloQuiz = (() => {
     if (uscita) parametri[2] = { ...(parametri[2] || {}), maxOut: uscita, tronca: false, prudente: true } as any;
     return chiamata ? chiamata(...parametri) : IA.chiedi(...parametri);
   }
+  const dorme = (ms: number) => new Promise(ok => setTimeout(ok, ms));
+  /** Errore di quota del router (pausa dei modelli gratuiti), non un giudizio sulla domanda. */
+  const inPausa = (e: unknown) => /in pausa per i limiti|Limite gratuito raggiunto/i.test(String((e as Error)?.message || e));
+  /** Fine della pausa più vicina fra i fornitori con chiave, secondo il router: da 1 a 90 s (65 s se non si sa). */
+  function attesaRevisore(): number {
+    const ora = Date.now(), fine = (Object.values(IA.snapshotQuote().provider) as Array<{ haChiave?: boolean; ripristinoIl?: number | null }>)
+      .filter(x => x.haChiave && x.ripristinoIl && x.ripristinoIl > ora).map(x => x.ripristinoIl as number);
+    return Math.min(90e3, Math.max(1e3, fine.length ? Math.min(...fine) - ora + 500 : 65e3));
+  }
   async function revisiona(ds: any[], fonti: Fonte[], evita: string, specifica = '', misure: MisuraQuiz[] = []): Promise<{ esiti: Map<number, string[]>; modello: string; prov?: string }> {
     const L = 'ABCDE', ordini = ds.map(d => d.t === 'mcq' ? mescolaU([0, 1, 2, 3, 4]) : []);
     const elenco = ds.map((d, i) => (d.t === 'mcq' ? i + ') ' + d.q + '\n' + ordini[i].map((k: number, j: number) => '   ' + L[j] + ') ' + d.o[k]).join('\n') : i + ') [completamento] ' + d.q) + (d.applicazione ? '\nApplicazione da verificare: ' + d.applicazione : ''));
@@ -110,7 +119,7 @@ const CervelloQuiz = (() => {
 
   // ---------- il «cervello» (04/12, motore unico B1): un gruppo = scrittura + controlli locali + revisore cieco ----------
   interface Cervello { rilanciaRevisione?: boolean; budgetPrompt?: number; o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
-    specifica: string; scheda?: SchedaQuiz; applicazioni: string[]; soloApplicazione?: string; imparaApplicazioni: boolean; }
+    specifica: string; scheda?: SchedaQuiz; applicazioni: string[]; soloApplicazione?: string; imparaApplicazioni: boolean; revisoreInPausa?: boolean; }
   interface EsitoGruppo { pronte: any[]; sospese: [any, string][]; difetti: [any, string][]; scartate: number; }
   async function scrivi(c: Cervello, nM: number, nF: number, feedback: string, passo: (t: string) => void): Promise<any[]> {
     const out: any[] = [], { o, applicazioni } = c;
@@ -159,7 +168,15 @@ const CervelloQuiz = (() => {
       passo('Revisione indipendente: un altro modello risolve le domande alla cieca e controlla l\'italiano…');
       const gen = Array.from(c.modelli).pop() || '';
       try {
-        const rv = await revisiona(sane, c.fonti, gen, c.specifica, c.misure);
+        // 06/12 («pronta» = tutte fatte bene): un revisore in PAUSA di quota non boccia le domande. Si aspetta la fine della pausa
+        // (il router la conosce, al massimo 90 s) e si riprova una volta; prima 3 giri in pochi secondi davano 0/N con domande buone.
+        const rv = await revisiona(sane, c.fonti, gen, c.specifica, c.misure).catch(async e => {
+          if (c.rilanciaRevisione || !inPausa(e)) throw e;
+          const ms = attesaRevisore();
+          passo('Il revisore è in pausa per il limite gratuito: riprendo alle ' + new Date(Date.now() + ms).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '…');
+          await dorme(ms);
+          return revisiona(sane, c.fonti, gen, c.specifica, c.misure);
+        });
         c.modelli.add(rv.modello);
         { const mal = sane.filter((_, i) => { const e = rv.esiti.get(i); return !e || e[0] === 'Esito incompleto o duplicato.' || e.some(m => /ha scelto un'altra opzione/.test(m)); }).length; if (rv.prov) IA.segnalaQualita('revisiona', rv.prov as any, sane.length - mal, sane.length); }   // FIX E3
         sane.forEach((d, i) => {
@@ -170,8 +187,10 @@ const CervelloQuiz = (() => {
         });
       } catch (e) {
         if (c.rilanciaRevisione) throw e;   // 05/12: nella coda un revisore senza quota rimanda il lotto (niente «0 pronte» che chiude il lavoro)
-        passo('Revisione interrotta. Salvo le domande da rivedere.');
-        sane.forEach(d => sospese.set(d, 'Revisione interrotta.'));
+        // ancora in pausa: niente altri giri (genererebbero altre domande non revisionate); restano da rivedere col motivo vero
+        if (inPausa(e)) c.revisoreInPausa = true;
+        passo(c.revisoreInPausa ? 'Revisore ancora in pausa: salvo le domande da rivedere, le rigeneri o le rivedi quando l’AI torna disponibile.' : 'Revisione interrotta. Salvo le domande da rivedere.');
+        sane.forEach(d => sospese.set(d, c.revisoreInPausa ? 'Revisione non fatta: l’AI gratuita era in pausa.' : 'Revisione interrotta.'));
       }
     }
     problemi.forEach(p => impara(p, c.o.materia));
@@ -217,7 +236,7 @@ const CervelloQuiz = (() => {
     for (let giro = 1; giro <= giri; giro++) {
       // 04/12: le domande sospese non occupano posti; si rigenera finché le pronte arrivano al numero richiesto (max 3 giri)
       const mancaM = o.nMcq - c.buone.filter(d => d.t === 'mcq').length, mancaF = o.nFill - c.buone.filter(d => d.t === 'fill').length;
-      if (mancaM <= 0 && mancaF <= 0) break;
+      if (mancaM <= 0 && mancaF <= 0 || c.revisoreInPausa) break;
       if (giro > 1) passo('Rigenero ' + (Math.max(0, mancaM) + Math.max(0, mancaF)) + ' domande con i problemi trovati…');
       const g = await gruppo(c, Math.max(0, mancaM), Math.max(0, mancaF), fb, passo, giro);
       c.buone.push(...g.pronte);
@@ -312,7 +331,7 @@ const CervelloQuiz = (() => {
     const nFill = Math.min(LOTTO_DOMANDE - nMcq, Math.max(0, (target?.completamenti ?? o.nFill) - presenti.filter(d => d.t === 'fill').length));
     return crea({ ...o, scheda, nMcq, nFill }, passo, { quiz: r, lotto: true });
   }
-  const dorme = (ms: number) => new Promise(ok => setTimeout(ok, ms));
+
   const TRANSITORIO = /429|limite|quota|pausa|rete|network|fetch|timeout|tempo|5\d\d/i;
   /** 04/12 motore unico B2: la generazione passa dalla coda persistente: lease tra schede, ripresa dopo un limite e alla riapertura. */
   async function generaInCoda(o: RichiestaQuiz, r: QCreato, stato: HTMLElement): Promise<QCreato> {

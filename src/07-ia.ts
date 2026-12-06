@@ -119,7 +119,7 @@ const IA = (() => {
     return out.slice(0, 3);
   }
   const disp: Record<string, { t: number; m: string[] } | undefined> = {};
-  const ko: Record<string, number> = {};   // U-155 (R16): errore recente di /models per chiave → niente richiesta per 2 minuti
+  const ko: Record<string, number> = {};   // U-155 (R16): rete che non risponde a /models (non un 429) → niente nuova richiesta per 2 minuti con quella chiave
   async function disponibili(p: Prov | boolean): Promise<string[] | null> {
     if (typeof p === 'boolean') p = p ? 'gemini' : 'groq';
     const k = chiave(p); if (!k) return [];
@@ -129,7 +129,7 @@ const IA = (() => {
     if (Date.now() - (ko[ch] || 0) < 12e4) return c ? c.m : null;
     try {
       const r = await richiesta(p, '/models', k, undefined);
-      if (!r.ok) { ko[ch] = Date.now(); return c ? c.m : null; }   // anche scaduto: meglio di niente
+      if (!r.ok) return c ? c.m : null;   // anche scaduto: meglio di niente (un 429 passa: il prossimo tentativo può riuscire)
       const j = await leggiJson(r); const m = ((j.data || j.models || []) as any[]).map(x => String(x.id || x.name || '').replace(/^models\//, '')).filter(Boolean);
       const v = { t: Date.now(), m }; disp[ch] = v; try { localStorage.setItem('imc-modelli-' + cl, JSON.stringify(v)); } catch (_) { /* */ }
       return m;

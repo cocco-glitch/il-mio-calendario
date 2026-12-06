@@ -134,7 +134,7 @@ const FineQuizUI = (() => {
       if (ids.length) {
         aggiungiAnnulla(() => { for (const x of ids) Stato.elimina(x); });
         // niente toast nuovo: la zona avvisi ne tiene 2 e spingerebbe fuori «Salvato … tocca per annullare»; lo si arricchisce
-        const t = soloDati ? null : Array.from(document.querySelectorAll<HTMLElement>('#avvisi .avviso')).reverse().find(x => /^✅ Salvato .*tocca per annullare$/.test(x.dataset.testo || ''));
+        const t = soloDati ? null : Array.from(document.querySelectorAll<HTMLElement>('#avvisi .avviso')).reverse().find(x => /^✅ Salvato /.test(x.dataset.testo || '') && !!x.querySelector('.avviso-azione'));   // U-067: «tocca per annullare» è ora il pulsante «Annulla»
         if (t) t.insertBefore(h('span', null, ' · 🃏 ' + ids.length + (ids.length === 1 ? ' carta creata' : ' carte create')), t.firstChild ? t.firstChild.nextSibling : null);
       }
     }

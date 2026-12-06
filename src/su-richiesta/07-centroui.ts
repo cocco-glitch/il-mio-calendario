@@ -106,8 +106,8 @@ const CentroUI = (() => {
     const loc = pdfScelti.get(chiavePdf(l, nome)), bib = pdfBiblioteca(l, nome);
     if (loc) return new Uint8Array(await loc.file.arrayBuffer());
     if (bib) return new Uint8Array(await (await bloboBiblioteca(bib)).arrayBuffer());
-    if (!Drive.collegato) throw new Error('il PDF «' + nome + '» non è sul dispositivo e Google Drive non è collegato');
-    const f = await pdfDrive(nome);
+    // U-047 (R16): per l'ospite il guasto era «google is not defined»; si prova Drive e, se fallisce senza Google collegato, lo si dice
+    const f = await pdfDrive(nome).catch(e => { throw Drive.collegato ? e : new Error('il PDF «' + nome + '» non è sul dispositivo e Google Drive non è collegato'); });
     if (versioni) versioni.set(nome, f);
     return PdfCache.prendi(f.id, undefined, f.modificato);
   }

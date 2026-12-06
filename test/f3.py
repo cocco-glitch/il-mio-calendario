@@ -49,7 +49,7 @@ with sync_playwright() as p:
     ok(pr.get('deboli') == [['Sbarramento', 3, 3], ['Applicativo', 6, 7], ['Trabocchetto', 1, 3], ['Completamento', 2, 3]], 'tipi di domanda salvati')
     ok(pg.evaluate("!!Ripassi.mem('C2.1')"), 'sotto-step completato → entra nei ripassi')
     t = pg.inner_text('#avvisi')
-    ok('Salvato 75% (12/16)' in t and 'Trabocchetto' in t and 'annullare' in t, 'avviso: %s' % t.replace('\n', ' '))
+    ok('Salvato 75% (12/16)' in t and 'Trabocchetto' in t and pg.locator('#avvisi .avviso', has_text='Salvato 75%').locator('button.avviso-azione', has_text='Annulla').count() == 1, 'avviso con il pulsante «Annulla» (U-067): %s' % t.replace('\n', ' '))
 
     # 2) Annulla → tutto come prima (anche la memoria)
     pg.locator('#avvisi >> text=Salvato').first.dispatch_event('click'); pg.wait_for_timeout(300)

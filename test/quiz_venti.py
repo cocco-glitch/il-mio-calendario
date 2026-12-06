@@ -25,7 +25,7 @@ with sync_playwright() as p:
       window._F = %r; window._chiamate = { genera: 0, revisione: 0 }; window._tuttoKo = false;
 %s      let k = 0;
       window.fetch = async (u, o) => {
-        if (window._un429) { window._un429 = false; return new Response('{"error":{"message":"rate limit"}}', { status: 429, headers: { 'retry-after': '1' } }); }
+        if (window._un429 && String(u).includes('chat/completions')) { window._un429 = false; return new Response('{"error":{"message":"rate limit"}}', { status: 429, headers: { 'retry-after': '1' } }); }
         const b = JSON.parse(o.body), sys = b.messages[0].content, us = b.messages[1].content;
         let out;
         if (sys.includes('revisore delle correzioni')) out = { correzioni: JSON.parse(us.split('\\n')[1]).map(d => ({ i: d.i, problema: '' })) };
@@ -74,7 +74,8 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Elimina').first.click()
     pg.wait_for_function("() => CreaQuiz.tutti().find(r => r.argomento === 'asta rigida della leva').daRivedere.length === 3")
     ok(pg.get_by_role('button', name='Elimina').count() == 3, '«Elimina» toglie la domanda dalla coda')
-    # 2b) un 429 durante «Crea quiz»: il router cambia modello o aspetta da solo, nessuna conferma all'utente
+    # 2b) un 429 durante «Crea quiz»: il router cambia modello o aspetta da solo, nessuna conferma all'utente.
+    # 06/12: il 429 colpisce la generazione (prima prendeva per caso la richiesta /models e il caso vero non era provato: 0/6 con revisore in pausa)
     dialoghi = []
     pg.on('dialog', lambda d: (dialoghi.append(d.message), d.dismiss()))
     pg.evaluate("window._tuttoKo = false; window._un429 = true")
