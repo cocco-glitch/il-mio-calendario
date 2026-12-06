@@ -43,6 +43,7 @@ const Aiuti = (() => {
     { id: 'lungoquiz', dove: ['studio'], sel: '.qc-riga .ha-lungo', testo: 'Tieni premuto un quiz creato, o tocca ⋯ accanto, per esportarlo, rinominarlo o eliminarlo.' },
     { id: 'lungonota', dove: ['note'], sel: '.nota-card.ha-lungo', testo: 'Tieni premuta una nota per eliminarla o, se è la nota di un giorno, per aprire quel giorno.' },
     { id: 'lungocerca', dove: ['cerca'], sel: 'button.voce-lista.ha-lungo', testo: 'Tieni premuto un risultato per modificarlo, duplicarlo o eliminarlo senza aprirlo.' },
+    { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano.' },
     { id: 'lungoesame', dove: ['oggi', 'studio'], sel: '.oggi-esame.ha-lungo, .ha-lungo:has(> .esame-giorni)', testo: 'Tieni premuto un esame per modificarlo, simularlo, vedere errori e statistiche o eliminarlo.' },
   ];
   let giaMostrato = false;

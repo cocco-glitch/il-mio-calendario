@@ -391,7 +391,7 @@ t('QuizApp usa matrice, interleaving, imbuto e fatica', () => { const q = leggi(
 t('Simulazione Esame senza certezza, Allenamento Neuro predefinito', () => { const q = leggi('07-quizapp.ts'); vero(q.includes("'imc-quiz-modo'") && /esame/.test(q) && /neuro/.test(q)); });
 t('Creaquiz Leggero esposto e collegato a deduplica/importa/breaker', () => { const c = leggi('07-creaquiz.ts'); for (const k of ['function leggero', 'leggero }', 'Neuro.deduplica', 'Neuro.importa', 'Neuro.serveBreaker', 'Copia Prompt Ottimizzato per Gemini', 'Neuro.copertura']) vero(c.includes(k), 'manca ' + k); });
 t('Neuro concatenato prima dei moduli che lo usano', () => { const f = fs.readdirSync(SRC).filter(x => x.endsWith('.ts')).sort(); vero(f.indexOf('07-neuro.ts') >= 0 && f.indexOf('07-neuro.ts') < f.indexOf('07-quizapp.ts')); });
-t('versione app 0.80.4 (tocco prolungato su note, risultati di Cerca ed esami)', () => vero(/const VERSIONE = '0.80.4'/.test(leggi('09-main.ts'))));
+t('versione app 0.81.0 (profilo di studio a schede, D19)', () => vero(/const VERSIONE = '0.81.0'/.test(leggi('09-main.ts'))));
 t('regola utente 27/11: ogni selettore di file è multiplo (eccezioni elencate col motivo)', () => {
   // unica eccezione decisa dall'utente (27/11): la lezione audio (una revisione per registrazione)
   const ECCEZIONI = { 'su-richiesta/07-audio.ts': 1 };
@@ -870,15 +870,15 @@ t('testHardCapEricssonL5 (v0.60: L5 → L3): 9,5 h → analitico ≤ 270 min, il
   const rete0 = chiamateRete;
   eq(P.MATRICE_LIVELLI.length, 3); vero(P.MATRICE_LIVELLI.every(c => c.capSforzoAnaliticoMin <= 270), 'cap ≤ 270 in matrice');
   eq(P.configLivello(5).livello, 3, 'migrazione 5 → 3'); eq(P.configLivello(4).livello, 3, 'migrazione 4 → 3'); eq(P.configLivello(5).capSforzoAnaliticoMin, 230); eq(P.configLivello(1).ritenzioneTargetFSRS, 0.85);
-  for (const cronotipo of ['allodola_mattina', 'intermedio', 'pomeridiano', 'gufo_sera']) for (const autonomiaBRACMin of [35, 55, 80, 100]) {
-    const g = P.allocaGiornata(5, { fasciaEta: '20-26', oreSonnoMedie: '7-8', cronotipo, autonomiaBRACMin }, { minuti: 570 });
+  for (const cronotipo of ['mattutino', 'intermedio', 'serotino']) for (const bloccoMin of [30, 45, 60]) {
+    const g = P.allocaGiornata(5, { oreSonnoMedie: '7-9', cronotipo, bloccoMin }, { minuti: 570 });
     const an = g.slot.filter(x => x.analitico).reduce((a, x) => a + x.min, 0);
-    vero(an <= 230 && an === g.analiticoMin, cronotipo + '/' + autonomiaBRACMin + ': analitico ' + an);
+    vero(an <= 230 && an === g.analiticoMin, cronotipo + '/' + bloccoMin + ': analitico ' + an);
     vero(g.slot.filter(x => x.analitico).every(x => x.tipo === 'L1_codifica' || x.tipo === 'L3_problemi' || x.tipo === 'L3_faded'), 'solo L1/L3 analitici');
     vero(g.slot.some(x => x.tipo === 'offloading') && g.studioMin - an > 0, 'eccedenza → offloading');
     vero(g.slot.every(x => minDi(x.ora) + x.min <= 21 * 60 + 30), 'mai oltre le 21:30');
     const blocchi = g.slot.filter(x => x.tipo !== 'wakeful_rest');
-    vero(blocchi.every(x => x.min <= autonomiaBRACMin), 'blocchi ≤ autonomia BRAC');
+    vero(blocchi.every(x => x.min <= bloccoMin), 'blocchi ≤ pausa preferita');
     vero(g.slot.some(x => x.tipo === 'wakeful_rest'), 'Wakeful Rest presente');
   }
   eq(chiamateRete - rete0, 0, 'rete');
@@ -895,8 +895,8 @@ await t('testHardCapEricssonL5 (timeline): piano con livelloIntensita → analit
   }
 });
 t('testAllocazioneCircadianaDip: 13:00–15:00 solo flashcard/cue, mai L1/L3', () => {
-  for (const liv of [1, 2, 3, 4, 5]) for (const cronotipo of ['allodola_mattina', 'intermedio', 'pomeridiano', 'gufo_sera']) for (const autonomiaBRACMin of [35, 55, 80, 100]) {
-    const g = P.allocaGiornata(liv, { cronotipo, autonomiaBRACMin, oreSonnoMedie: '7-8' }, { inizio: '08:00' });
+  for (const liv of [1, 2, 3, 4, 5]) for (const cronotipo of ['mattutino', 'intermedio', 'serotino']) for (const bloccoMin of [30, 45, 60]) {
+    const g = P.allocaGiornata(liv, { cronotipo, bloccoMin, oreSonnoMedie: '7-9' }, { inizio: '08:00' });
     for (const x of g.slot) {
       const a = minDi(x.ora), b = a + x.min, nelDip = a < 900 && b > 780;
       if (nelDip && x.tipo !== 'wakeful_rest') vero(x.tipo === 'flashcard_dip' && !x.analitico && /flashcard|Cornell/.test(x.modalita), 'L' + liv + ' ' + cronotipo + ' ' + x.ora + ' ' + x.tipo);
@@ -905,23 +905,62 @@ t('testAllocazioneCircadianaDip: 13:00–15:00 solo flashcard/cue, mai L1/L3', (
     }
     if (liv >= 3) vero(g.slot.some(x => x.tipo === 'flashcard_dip'), 'dip usato con flashcard a L' + liv);
   }
-  const sc = P.allocaGiornata(3, { reazioneErrore: 'necessita_scaffolding' }, { giorno: 0 });
-  vero(sc.slot.some(x => x.tipo === 'L3_faded') && !sc.slot.some(x => x.tipo === 'L3_problemi'), 'scaffolding: faded nei primi 2 giorni');
-  vero(P.allocaGiornata(3, { reazioneErrore: 'necessita_scaffolding' }, { giorno: 2 }).slot.some(x => x.tipo === 'L3_problemi'), 'dal giorno 3 problemi');
+  // D19: esempi svolti se si parte da zero (expertise reversal), non per la «reazione agli errori»
+  const sc = P.allocaGiornata(3, {}, { giorno: 0, daZero: true });
+  vero(sc.slot.some(x => x.tipo === 'L3_faded') && !sc.slot.some(x => x.tipo === 'L3_problemi'), 'da zero: faded nei primi 2 giorni');
+  vero(P.allocaGiornata(3, {}, { giorno: 2, daZero: true }).slot.some(x => x.tipo === 'L3_problemi'), 'dal giorno 3 problemi');
+  vero(!P.allocaGiornata(3, { reazioneErrore: 'necessita_scaffolding' }, { giorno: 0 }).slot.some(x => x.tipo === 'L3_faded'), 'la vecchia risposta sul carattere non conta più');
 });
-t('testCapBiologiciEtaESonno: <16 o sonno <6 che chiedono L3 → L2 con avviso; BRAC 35 → 35 + 10', () => {
-  const a = P.applicaGuardRailBiologici(5, { fasciaEta: '<16' });
-  eq(a.livello, 2); eq(a.richiesto, 3); vero(a.avvisi.some(x => /neurosviluppo/.test(x) && /4\.5h/.test(x)), 'avviso età');
+t('D19 guard-rail: sonno < 6 h → L2 con avviso prudente; età senza effetto (nessuna prova); pausa 5′ dopo 30′, 10′ altrimenti', () => {
   const b = P.applicaGuardRailBiologici(5, { oreSonnoMedie: '<6' });
-  eq(b.livello, 2); vero(b.avvisi.some(x => /6h di sonno/.test(x) && /ippocampale/.test(x)), 'avviso sonno');
-  const c = P.applicaGuardRailBiologici(3, { fasciaEta: '<16', oreSonnoMedie: '<6' }); eq(c.livello, 2); eq(c.avvisi.length, 2);
-  eq(P.applicaGuardRailBiologici(2, { fasciaEta: '<16', oreSonnoMedie: '<6' }).livello, 2, 'L2 resta L2');
-  eq(P.applicaGuardRailBiologici(5, { fasciaEta: '20-26', oreSonnoMedie: '7-8' }).livello, 3, 'adulto riposato: L3 (5 migrato)');
-  const d = P.applicaGuardRailBiologici(2, { autonomiaBRACMin: 35 }); eq(d.bloccoMin, 35); eq(d.pausaMin, 10);
-  const g = P.allocaGiornata(5, { fasciaEta: '<16', autonomiaBRACMin: 35 });
-  eq(g.livello, 2); vero(g.studioMin <= 4.5 * 60, 'ore L2'); vero(g.slot.filter(x => x.tipo === 'wakeful_rest').every(x => x.min === 10), 'pause 10');
-  vero(g.slot.filter(x => x.tipo !== 'wakeful_rest').every(x => x.min <= 35), 'micro-blocchi 35');
-  eq(P.DOMANDE_UNIVERSALI.length, 6, 'Blocco A: 6 domande');
+  eq(b.livello, 2); eq(b.richiesto, 3); vero(b.avvisi.length === 1 && /6 ore/.test(b.avvisi[0]) && /almeno 7/.test(b.avvisi[0]) && /prudente/.test(b.avvisi[0]) && !/ippocampal/.test(b.avvisi[0]), 'avviso sonno senza promesse');
+  eq(P.applicaGuardRailBiologici(2, { oreSonnoMedie: '<6' }).livello, 2, 'L2 resta L2');
+  const eta = P.applicaGuardRailBiologici(5, { fasciaEta: '<16', oreSonnoMedie: '7-9' }); eq(eta.livello, 3, 'età < 16: nessun tetto'); eq(eta.avvisi.length, 0);
+  eq(P.applicaGuardRailBiologici(5, { oreSonnoMedie: '7-9' }).livello, 3, 'riposato: L3 (5 migrato)');
+  const d = P.applicaGuardRailBiologici(2, { bloccoMin: 30 }); eq(d.bloccoMin, 30); eq(d.pausaMin, 5);
+  eq(P.applicaGuardRailBiologici(2, { bloccoMin: 60 }).pausaMin, 10); eq(P.applicaGuardRailBiologici(2, {}).bloccoMin, 45, 'predefinito 45');
+  const g = P.allocaGiornata(5, { oreSonnoMedie: '<6', bloccoMin: 30 });
+  eq(g.livello, 2); vero(g.studioMin <= 4.5 * 60, 'ore L2'); vero(g.slot.filter(x => x.tipo === 'wakeful_rest').every(x => x.min === 5), 'pause 5');
+  vero(g.slot.filter(x => x.tipo !== 'wakeful_rest').every(x => x.min <= 30), 'blocchi da 30');
+});
+t('D19 rMEQ: punteggio 4–25 → serotino ≤ 11, intermedio 12–17, mattutino ≥ 18; incompleto → intermedio; profili vecchi migrati', () => {
+  eq(P.cronotipoDaRmeq([1, 1, 1, 1, 0]), 'serotino'); eq(P.cronotipoDaRmeq([3, 2, 3, 3, 0]), 'serotino', '11');
+  eq(P.cronotipoDaRmeq([3, 2, 3, 2, 2]), 'intermedio', '12'); eq(P.cronotipoDaRmeq([3, 3, 3, 4, 4]), 'intermedio', '17');
+  eq(P.cronotipoDaRmeq([4, 3, 4, 3, 4]), 'mattutino', '18'); eq(P.cronotipoDaRmeq([5, 4, 5, 5, 6]), 'mattutino', '25');
+  eq(P.cronotipoDaRmeq([5, 4, 5, null, 6]), null, 'incompleto'); eq(P.cronotipoDaRmeq([9, 1, 1, 1, 1]), null, 'fuori scala'); eq(P.cronotipoDaRmeq(undefined), null);
+  eq(P.normalizzaProfilo({ rmeq: [5, 4, 5, null, 6] }).cronotipo, 'intermedio', 'incompleto → intermedio');
+  eq(P.normalizzaProfilo({ rmeq: [1, 1, 1, 1, 0], cronotipo: 'mattutino' }).cronotipo, 'serotino', 'il punteggio vince sull’etichetta');
+  eq(JSON.stringify(P.normalizzaProfilo({ fasciaEta: '<16', cronotipo: 'gufo_sera', autonomiaBRACMin: 80, oreSonnoMedie: '7-8', reazioneErrore: 'necessita_scaffolding', canalePreferito: 'esposizione_orale' })),
+    JSON.stringify({ cronotipo: 'serotino', oreSonnoMedie: '7-9', bloccoMin: 60 }), 'migrazione v0.56–0.80');
+  eq(P.normalizzaProfilo({ cronotipo: 'allodola_mattina', autonomiaBRACMin: 35, oreSonnoMedie: '>8' }).bloccoMin, 30);
+  eq(P.normalizzaProfilo({ cronotipo: 'pomeridiano', autonomiaBRACMin: 55 }).cronotipo, 'intermedio');
+  eq(P.descriviProfilo(P.normalizzaProfilo({ cronotipo: 'mattutino', oreSonnoMedie: '<6', bloccoMin: 60 })), 'Mattutino · meno di 6 h di sonno · pausa ogni 50′');
+  eq(P.modalitaOffloading(P.configLivello(3))[0].startsWith('micro-quiz'), true, 'richiamo per primo');
+});
+await t('D19 piano vero: due profili → piani diversi (lunghezza dei blocchi, compiti analitici nella fascia del cronotipo), ore uguali', async () => {
+  const fin = finestre('08:00', '20:00'), base = { livelloIntensita: 3, maxOreGiorno: 6, finestreSettimanali: fin };
+  const piano = async (profiloBio, pid) => (await P.creaPiano(V({ ...base, profiloBio }), { oggi: OGGI, unita: UNITA, pid })).piano;
+  const corto = await piano({ cronotipo: 'intermedio', bloccoMin: 30, oreSonnoMedie: '7-9' }, 'ai-d19a'), lungo = await piano({ cronotipo: 'intermedio', bloccoMin: 45, oreSonnoMedie: '7-9' }, 'ai-d19b');
+  vero(corto && lungo, 'piani creati');
+  const studio = p => tutteVoci(p).filter(v => v.livelloCognitivo && !v.isRipassoFSRS);
+  vero(studio(corto).every(v => v.min <= 30), 'blocchi ≤ 30 con pausa ogni 30′');
+  vero(Math.max(...studio(lungo).map(v => v.min)) > 30, 'blocchi più lunghi con pausa ogni 45′');
+  // quota dei minuti di studio analitico (L1, L3) dentro le fasce del cronotipo
+  const quota = p => { const pic = P.picchiCircadiani(p.profilo), an = studio(p.piano).filter(v => v.ora && (v.livelloCognitivo === 1 || v.livelloCognitivo === 3));
+    const dentro = an.reduce((t, v) => t + pic.reduce((u, [a, b]) => u + Math.max(0, Math.min(minDi(v.ora) + v.min, b) - Math.max(minDi(v.ora), a)), 0), 0);
+    return dentro / Math.max(1, an.reduce((t, v) => t + v.min, 0)); };
+  const mat = { profilo: 'mattutino', piano: await piano({ cronotipo: 'mattutino', bloccoMin: 45, oreSonnoMedie: '7-9' }, 'ai-d19m') };
+  const ser = { profilo: 'serotino', piano: await piano({ cronotipo: 'serotino', bloccoMin: 45, oreSonnoMedie: '7-9' }, 'ai-d19s') };
+  // stesse finestre e ore: ciascun profilo mette nelle proprie fasce più compiti analitici di quanti ne metta l'altro profilo
+  const incrocio = (x, prof) => quota({ profilo: prof, piano: x.piano });
+  const qs = [incrocio(mat, 'mattutino'), incrocio(ser, 'mattutino'), incrocio(ser, 'serotino'), incrocio(mat, 'serotino')].map(x => x.toFixed(2)).join(' ');
+  vero(incrocio(ser, 'serotino') > incrocio(mat, 'serotino'), 'serotino: più L1/L3 nelle fasce serali [' + qs + ']');
+  vero(incrocio(mat, 'mattutino') >= incrocio(ser, 'mattutino'), 'mattutino: non meno L1/L3 nelle fasce del mattino [' + qs + ']');
+  const minuti = p => studio(p).reduce((a, v) => a + v.min, 0);
+  eq(minuti(mat.piano), minuti(ser.piano), 'stesse ore di studio: il cronotipo sposta, non toglie');
+  const l3 = tutteVoci(mat.piano).find(v => v.livelloCognitivo === 3); vero(l3 && /esempi svolti/.test(l3.d || ''), 'da zero: L3 con esempi svolti');
+  const raff = (await P.creaPiano(V({ ...base, livelloPartenza: 'raffinamento', profiloBio: {} }), { oggi: OGGI, unita: UNITA, pid: 'ai-d19r' })).piano;
+  vero(tutteVoci(raff).filter(v => v.livelloCognitivo === 3).every(v => /Subito problemi/.test(v.d || '')), 'raffinamento: subito problemi');
 });
 await t('testBurnoutCircuitBreaker48h: errori +30% in 2 giorni → de-load 48 h a 0 token, poi ripristino graduale', async () => {
   const rete0 = chiamateRete; let ia = 0;
@@ -959,30 +998,14 @@ await t('testBurnoutCircuitBreaker48h: errori +30% in 2 giorni → de-load 48 h 
   const ui = leggi('07-pianiai.ts'), qz = leggi('07-quizapp.ts');
   vero(ui.includes('Pianificatore.monitoraAffaticamento') && ui.includes('Pianificatore.attivaDeload') && qz.includes('PianiAI.controllaFatica()'), 'breaker collegato al quiz');
 });
-await t('testQuestionario6Piu3Fallback: 3 domande AI (≤600 token, max 450) e fallback per archetipo a 0 token', async () => {
-  const rete0 = chiamateRete;
-  const buono = { domande: [0, 1, 2].map(i => ({ testo: 'Domanda ' + i, opzioni: [{ testo: 'a', delta: { w_faded: 0.9 } }, { testo: 'b', delta: { w_cornell: -0.9 } }, { testo: 'c', delta: { w_gemelle: 0.2, w_x: 3 } }] })) };
-  let viste = 0, maxOut = 0, prompt = '';
-  const r = await P.generaDomandeCalibrazione({ materia: 'Chimica', archetipo: 'scienze_sperimentali', keyword: P.paroleChiaveBM25('Stechiometria e moli\nEquilibrio chimico acido base\nCinetica chimica velocità\nEquilibrio di solubilità'), errori: ['C-1-1'] },
-    async (m, o) => { viste++; maxOut = o.maxOut; prompt = m.map(x => x.content).join(' '); return '```json\n' + JSON.stringify(buono) + '\n```'; });
-  eq(r.fonte, 'ai'); eq(viste, 1); eq(r.chiamate, 1); eq(maxOut, 450); vero(r.tokenStimati > 450 && r.tokenStimati <= 600, 'token ' + r.tokenStimati);
-  vero(/equilibrio/.test(prompt) && /ESATTAMENTE 3/.test(prompt), 'prompt con keyword BM25');
-  eq(r.domande.length, 3); vero(r.domande.every(d => d.opzioni.length === 3), '3×3');
-  eq(r.domande[0].opzioni[0].delta.w_faded, 0.35); eq(r.domande[0].opzioni[1].delta.w_cornell, -0.25); eq(r.domande[0].opzioni[2].delta.w_x, undefined);
-  for (const [nome, ia] of [['JSON rotto', async () => '{"domande":[{"testo":'], ['2 domande', async () => JSON.stringify({ domande: buono.domande.slice(0, 2) })], ['429 su tutta la catena', async () => { throw new Error('429 quarantena'); }], ['offline', async () => { throw new TypeError('Failed to fetch'); }]]) {
-    const t0 = Date.now(), f = await P.generaDomandeCalibrazione({ materia: 'Diritto', archetipo: 'giuridico_economico' }, ia);
-    eq(f.fonte, 'default', nome); eq(f.tokenStimati, 0, nome); vero(Date.now() - t0 < 200, nome + ' istantaneo'); vero(/caso pratico/.test(f.domande[0].testo), nome + ': set per archetipo');
-  }
-  const z = await P.generaDomandeCalibrazione({ materia: 'X', archetipo: 'informatica_coding' });
-  eq(z.fonte, 'default'); eq(z.chiamate, 0); eq(z.tokenStimati, 0); eq(chiamateRete - rete0, 0, 'senza API key: 0 rete');
-  for (const a of ['stem_calcolo', 'scienze_sperimentali', 'umanistico_storico', 'giuridico_economico', 'lingue_letteratura', 'informatica_coding']) {
-    const d = P.domandeCalibrazioneDefault(a); eq(d.length, 3); vero(d.every(q => q.opzioni.length === 3 && q.opzioni.every(o => Object.values(o.delta).every(x => x >= -0.25 && x <= 0.35))), a);
-  }
-  const w0 = P.pesiIniziali({ canalePreferito: 'scrittura_schemi' }), w = P.applicaRisposte(w0, z.domande, [0, 0, 1]);
-  vero(w.w_cornell > w0.w_cornell && w.w_interleave < w0.w_interleave && Object.values(w).every(x => x >= 0.5 && x <= 1.5), 'pesi adattivi ' + JSON.stringify(w));
-  const ui = leggi('07-pianiai.ts');
-  vero(ui.includes("IA.testo(m as any, 'genera', { maxOut: x.maxOut }") && ui.includes('Pianificatore.generaDomandeCalibrazione') && !/mistral|openrouter/i.test(ui), 'catena «genera», niente Mistral/OpenRouter');
-  vero(/MAX_TOKEN_CALIBRAZIONE = 450/.test(leggi('07-pianificatore.ts')) && /BUDGET_CALIBRAZIONE = 600/.test(leggi('07-pianificatore.ts')), 'costanti budget');
+t('D19 questionario: fuori dal modulo, chunk profilo-studio.js (build + sw), 7 domande (5 rMEQ + sonno + pausa), 0 token, niente pesi', () => {
+  const ui = leggi('07-pianiai.ts'), ch = leggi('su-richiesta/07-profilostudio.ts'), pl = leggi('07-pianificatore.ts');
+  vero(/PROFILOSTUDIO=\['07-profilostudio\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && /'profilo-studio\.js'/.test(fs.readFileSync(path.join(RADICE, 'public', 'sw.js'), 'utf8')), 'build + sw');
+  vero(/caricaChunk\('profilo-studio\.js'/.test(ui) && /!profiloSalvato\(\) && !\(await chiediProfilo\(true\)\)/.test(ui), 'al primo «Crea» si apre il questionario');
+  vero(!/DOMANDE_UNIVERSALI|generaDomandeCalibrazione|applicaRisposte|pesiIniziali|3 domande sulla materia/.test(ui + pl), 'via selettori, calibrazione AI e pesi');
+  eq((ch.match(/\{ tit: '/g) || []).length, 7, '7 domande'); eq((ch.match(/perche: R,/g) || []).length, 5, '5 rMEQ');
+  vero(/Pianificatore\.descriviProfilo/.test(leggi('08-viste.ts')) || /PianiAI\.chiediProfilo/.test(leggi('08-viste.ts')), 'modifica anche da Altro');
+  vero(!/IA\.|fetch\(/.test(ch), 'questionario a 0 token, niente rete');
 });
 // ---------- v0.56.2: urgenze pre-BP6 (audit A1–A4, A7, A9, U8) ----------
 const tuttiSrc = SRC_TUTTI().map(f => [f, leggi(f)]);

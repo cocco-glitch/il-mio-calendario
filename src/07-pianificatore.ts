@@ -19,7 +19,7 @@ interface VincoliPianoAI {
   materiaCodice: string; archetipo: string; sorgentiDriveIds: string[]; dataTarget: string;
   livelloPartenza: LivelloPartenzaAI; livelloObiettivo: 1 | 2 | 3 | 4; finestreSettimanali: FinestraSettimanale[]; maxOreGiorno: number;
   /** v0.56 (BP5, facoltativi): intensità 1–5 e profilo biopsicologico. Assenti = comportamento BP4 invariato. */
-  livelloIntensita?: IntensitaPiano; profiloBio?: ProfiloBiopsicologico; pesi?: PesiAdattiviAlgoritmo;
+  livelloIntensita?: IntensitaPiano; profiloBio?: ProfiloBiopsicologico;
   /** blocco 6: giorni della settimana finale (calendario, D−N…D−1): 7 predefinito, 3 = emergenza solo su conferma, 0 = nessuna. */
   giorniFinale?: number;
   /** A2: livelli dell'indice da usare come unità (1 = capitoli, 2 = paragrafi, 3 = sottoparagrafi); assente = tutte le foglie. */
@@ -29,7 +29,7 @@ interface VincoliPianoAI {
 }
 /** A3: esito dell'abbinamento programma → indice. */
 interface EsitoProgramma { applicato: boolean; argomenti: number; tenute: string[]; escluse: string[]; nonTrovati: string[]; motivo?: string; }
-// ---------- v0.56 (BP5): 5 livelli di intensità, questionario 6+3, Burnout Circuit Breaker ----------
+// ---------- v0.56 (BP5): 5 livelli di intensità, profilo di studio (D19: rMEQ, sonno, pausa), Burnout Circuit Breaker ----------
 type IntensitaPiano = 1 | 2 | 3;
 interface ConfigLivelloIntensita {
   livello: IntensitaPiano; nome: string; oreRealiMin: number; oreRealiMax: number;
@@ -39,18 +39,14 @@ interface ConfigLivelloIntensita {
 }
 interface BancaMicroQuiz<T extends { id: string }> { microstep: string; domande: T[]; }
 interface SessioneMicroQuiz<T extends { id: string }> { microstep: string; richieste: number; disponibili: number; domande: T[]; }
+/** D19 (06/12): solo ciò che ha prove e cambia il piano. Cronotipo dall'rMEQ (5 punteggi; incompleto → intermedio),
+ *  sonno (< 6 h → piano leggero), pausa preferita (lunghezza dei blocchi e della pausa). Età, canale e reazione agli errori tolti. */
 interface ProfiloBiopsicologico {
-  fasciaEta: '<16' | '16-19' | '20-26' | '27-40' | '40+';
-  cronotipo: 'allodola_mattina' | 'intermedio' | 'pomeridiano' | 'gufo_sera';
-  autonomiaBRACMin: 35 | 55 | 80 | 100;
-  oreSonnoMedie: '<6' | '6-7' | '7-8' | '>8';
-  reazioneErrore: 'sfida_attiva' | 'necessita_scaffolding';
-  canalePreferito: 'scrittura_schemi' | 'quiz_immediati' | 'esposizione_orale';
+  cronotipo: 'mattutino' | 'intermedio' | 'serotino';
+  rmeq?: (number | null)[];
+  oreSonnoMedie: '<6' | '6-7' | '7-9' | '>9';
+  bloccoMin: 30 | 45 | 60;
 }
-interface PesiAdattiviAlgoritmo { w_faded: number; w_cornell: number; w_gemelle: number; w_interleave: number; }
-interface OpzioneCalibrazione { testo: string; delta: Partial<PesiAdattiviAlgoritmo>; }
-interface DomandaCalibrazione { testo: string; opzioni: OpzioneCalibrazione[]; }
-interface DomandaUniversale { campo: keyof ProfiloBiopsicologico; testo: string; opzioni: [string, string][]; }
 type TipoSlot = 'L1_codifica' | 'L3_problemi' | 'L3_faded' | 'offloading' | 'flashcard_dip' | 'consolidamento' | 'wakeful_rest';
 interface SlotGiornata { ora: string; min: number; tipo: TipoSlot; analitico: boolean; modalita?: string; }
 interface GuardRailBio { livello: IntensitaPiano; richiesto: IntensitaPiano; avvisi: string[]; bloccoMin: number; pausaMin: number; }
@@ -366,6 +362,8 @@ const Pianificatore = (() => {
     const ref = (u: UnitaAI): SorgenteRef | undefined => u.fileId ? { fileId: u.fileId, nomeFile: u.nomeFile || '', pagine: u.pagine ? [u.pagine[0], u.pagine[1]] : [] } : undefined;
     // coda dei compiti: L1→L2 subito, L3 almeno 2 giorni dopo L1, L4 almeno 4 (interleaving con le unità successive)
     const coda: Compito[] = []; const fin = finestraFinale(v.dataTarget, giorniFin(v)); let ord = 0, maxB = bloccoMax(f.giorni.filter(g => g.data <= fin.fineNuovi), f.bufferPct);
+    if (bio) maxB = Math.min(maxB, bio.bloccoMin);   // D19: la pausa preferita decide anche la lunghezza dei blocchi (prima solo la pausa)
+    const picchi = bio ? picchiCircadiani(normalizzaProfilo(v.profiloBio).cronotipo) : [];
     for (const u of ordine) for (let l = 1; l <= ob; l++) {
       const { n, m } = pezzi(u.minutiBase * molt * QUOTE[l - 1], maxB);
       for (let p = 1; p <= n; p++) coda.push({ u, liv: l as 1 | 2 | 3 | 4, parte: p, parti: n, min: m, ordine: ord++ });
@@ -426,8 +424,23 @@ const Pianificatore = (() => {
       const attesa = c.liv === 3 ? 2 : c.liv === 4 ? 4 : 0;
       return d >= piu(l1, Math.min(attesa, Math.max(0, diff(l1, lavoro.length ? lavoro[lavoro.length - 1].data : l1))));
     };
+    /** D19: inizio del giorno che sovrappone di più lo studio alle fasce del cronotipo, dentro una finestra che lo contiene tutto
+     *  (sposta, non toglie: altrimenti si parte dall'inizio come prima). A parità, il più presto. */
+    function inizioNelPicco(g: GiornoCapacita, tetto: number): number | null {
+      const serve = Math.round(tetto * (1 + bio!.pausaMin / bio!.bloccoMin));
+      const w = g.finestre.map(([a, b]) => [a, Math.min(b, LIMITE_SERA)]).find(([a, b]) => b - a >= serve); if (!w) return null;
+      let meglio = w[0], top = -1;
+      for (let s = w[0]; s < w[1]; s += 15) {
+        const e = s + serve + (s < DIP[1] && s + serve > DIP[0] ? DIP[1] - Math.max(s, DIP[0]) : 0);   // il calo di dopo pranzo si salta
+        if (e > w[1]) break;
+        const sov = picchi.reduce((t, [pa, pb]) => t + Math.max(0, Math.min(e, pb) - Math.max(s, pa)), 0);
+        if (sov > top) { top = sov; meglio = s; }
+      }
+      return meglio > g.finestre[0][0] ? meglio : null;
+    }
     for (const g of lavoro) {
       const tetto = Math.floor(g.minuti * (1 - f.bufferPct));
+      if (bio && v.profiloBio && !cursore.has(g.data)) { const s = inizioNelPicco(g, tetto); if (s != null) cursore.set(g.data, s); }
       // 1) ancoraggi FSRS del giorno (brevi, prima di tutto)
       // B2: finché c'è studio in coda i ripassi lasciano posto a un blocco intero; quelli in più (o in un giorno senza studio) slittano al giorno dopo
       for (const r of ripassi.filter(x => x.data && x.data <= g.data)) r.data = r.voce.min! <= tetto - (usato.get(g.data) || 0) - (coda.length ? maxB : 0) && metti(g, r.voce, r.voce.min!) ? '' : piu(g.data, 1);
@@ -445,9 +458,15 @@ const Pianificatore = (() => {
         const pronti = coda.filter(c => c.min <= resto && pronto(c, g.data) && (!bio || !eAnal(c.liv) || (anal.get(g.data) || 0) + c.min <= capAnal));
         if (bio && coda.some(c => eAnal(c.liv) && pronto(c, g.data) && (anal.get(g.data) || 0) + c.min > capAnal)) capRaggiunto = true;
         if (!pronti.length) break;
-        const pref = pronti.find(c => (c.liv >= 3) === profondo) || pronti[0];
+        // D19: nella fascia migliore del cronotipo prima i compiti analitici (L1, L3), fuori dalla fascia prima L2 e L4; le ore restano le stesse
+        const ora = bio ? posto(g, 15) : null, nelPicco = ora != null && picchi.some(([a, b]) => ora >= a && ora < b);
+        const adatto = (c: Compito) => !bio || ora == null || eAnal(c.liv) === nelPicco;
+        const pref = pronti.find(c => (c.liv >= 3) === profondo && adatto(c)) || pronti.find(adatto) || pronti.find(c => (c.liv >= 3) === profondo) || pronti[0];
         const k = cod + '~' + pidC + '~' + pref.u.uid + '~L' + pref.liv + (pref.parti > 1 ? '-' + pref.parte : '') + (o.rev ? '.r' + o.rev : '');
         const vo: VocePianoAI = { k, t: pref.u.titolo + ' · L' + pref.liv + ' ' + NOMI_LIV[pref.liv] + (pref.parti > 1 ? ' (' + pref.parte + '/' + pref.parti + ')' : ''), uid: pref.u.uid, livelloCognitivo: pref.liv, sorgenteRef: ref(pref.u) };
+        // D19: esempi svolti o problemi secondo quanto sai già (expertise reversal, Kalyuga 2003 [B]), non secondo il carattere
+        if (pref.liv === 3) vo.d = v.livelloPartenza === 'da_zero' ? 'Prima 1–2 esempi svolti passo passo, poi esercizi da solo togliendo via via l’aiuto.'
+          : v.livelloPartenza === 'raffinamento' ? 'Subito problemi da solo: con buone basi gli esempi svolti rallentano.' : undefined;
         if (!metti(g, vo, pref.min)) { coda.splice(coda.indexOf(pref), 1); coda.push(pref); break; }
         coda.splice(coda.indexOf(pref), 1); profondo = !profondo;
         chiudi(pref, g.data);
@@ -463,7 +482,7 @@ const Pianificatore = (() => {
       } else if (cum.includes(g)) finali = finali.concat(unita.filter((_, j) => j % cum.length === cum.indexOf(g)));
       // 2b) BP5 §1.1: oltre l'hard cap analitico → Offloading Attivo Multi-Modale
       restoFin = tetto - (usato.get(g.data) || 0);
-      if (bio && capRaggiunto && restoFin >= 30) metti(g, { k: cod + '~' + pidC + '~OFF~' + g.data.replace(/-/g, ''), t: '🃏 Offloading attivo: ' + modalitaOffloading(MATRICE_LIVELLI[bio.livello - 1], v.profiloBio).join(' · '), speciale: true, isOffloading: true }, Math.min(restoFin, 90));
+      if (bio && capRaggiunto && restoFin >= 30) metti(g, { k: cod + '~' + pidC + '~OFF~' + g.data.replace(/-/g, ''), t: '🃏 Offloading attivo: ' + modalitaOffloading(MATRICE_LIVELLI[bio.livello - 1]).join(' · '), speciale: true, isOffloading: true }, Math.min(restoFin, 90));
       // 3) buffer per imprevisti (consumati da Ripianifica e dall'hook post-quiz)
       const buf = Math.min(Math.round(g.minuti * f.bufferPct / 5) * 5, g.minuti - (usato.get(g.data) || 0));
       if (f.bufferPct > 0 && buf >= 20) metti(g, { k: cod + '~' + pidC + '~BUF~' + g.data.replace(/-/g, ''), t: '🧩 Buffer (recupero o anticipo)', isBuffer: true, speciale: true }, buf);
@@ -488,11 +507,10 @@ const Pianificatore = (() => {
     };
   }
 
-  // ================= v0.56 (BP5): 5 livelli, guard-rail biologici, allocazione BRAC/circadiana, questionario 6+3, breaker =================
+  // ================= v0.56 (BP5): 5 livelli, guard-rail biologici, blocchi e fasce del cronotipo, profilo D19, breaker =================
   const HARD_CAP_ANALITICO = 270;                 // Ericsson: mai più di 4,5 h al giorno di codifica/calcolo profondo
   const DIP: [number, number] = [13 * 60, 15 * 60];
   const SERA = LIMITE_SERA - 60;                  // dalle 20:30 solo consolidamento leggero
-  const MAX_TOKEN_CALIBRAZIONE = 450, BUDGET_CALIBRAZIONE = 600;
   const L = (livello: IntensitaPiano, nome: string, oreRealiMin: number, oreRealiMax: number, capSforzoAnaliticoMin: number, ritenzioneTargetFSRS: number, itemPerMicroQuiz: number,
     maxCardAutogenerateGiorno: number, abilitaCornellAuto: boolean, abilitaTrabocchetti: boolean, abilitaMiniCasiCatena: boolean, gradoInterleaving: ConfigLivelloIntensita['gradoInterleaving'],
     pauseWakefulRestMin: number, moltiplicatoreResaEquivalente: number): ConfigLivelloIntensita =>
@@ -516,66 +534,67 @@ const Pianificatore = (() => {
       return { microstep: String(b.microstep || '').trim(), richieste, disponibili: pronte.length, domande: pronte.slice(0, richieste) };
     }).filter(x => !!x.microstep);
   }
-  const PROFILO_BASE: ProfiloBiopsicologico = { fasciaEta: '20-26', cronotipo: 'intermedio', autonomiaBRACMin: 55, oreSonnoMedie: '7-8', reazioneErrore: 'sfida_attiva', canalePreferito: 'quiz_immediati' };
-
-  /** Blocco A del questionario: 6 domande universali, 0 token, linguaggio semplice. */
-  const DOMANDE_UNIVERSALI: DomandaUniversale[] = [
-    { campo: 'fasciaEta', testo: 'Quanti anni hai?', opzioni: [['<16', 'Meno di 16'], ['16-19', '16–19'], ['20-26', '20–26'], ['27-40', '27–40'], ['40+', 'Più di 40']] },
-    { campo: 'cronotipo', testo: 'Quando ti senti più lucido mentalmente?', opzioni: [['allodola_mattina', 'Presto la mattina'], ['intermedio', 'In tarda mattinata'], ['pomeridiano', 'Nel pomeriggio'], ['gufo_sera', 'La sera']] },
-    { campo: 'autonomiaBRACMin', testo: 'Dopo quanti minuti continui senti bisogno di staccare?', opzioni: [['35', 'Circa 35'], ['55', 'Circa 55'], ['80', 'Circa 80'], ['100', 'Oltre 90']] },
-    { campo: 'oreSonnoMedie', testo: 'Quante ore dormi in media a notte?', opzioni: [['<6', 'Meno di 6'], ['6-7', '6–7'], ['7-8', '7–8'], ['>8', 'Più di 8']] },
-    { campo: 'reazioneErrore', testo: 'Quando sbagli un quiz ti carichi per capire subito o ti innervosisci?', opzioni: [['sfida_attiva', 'Mi carico: voglio capire subito'], ['necessita_scaffolding', 'Mi innervosisco: preferisco una guida']] },
-    { campo: 'canalePreferito', testo: 'Ricordi meglio scrivendo schemi brevi, facendo subito quiz o ripetendo a voce?', opzioni: [['scrittura_schemi', 'Schemi brevi'], ['quiz_immediati', 'Quiz subito'], ['esposizione_orale', 'Ripetere a voce']] },
-  ];
-  /** Ripara un profilo parziale o vecchio (valori sconosciuti → base). */
+  const PROFILO_BASE: ProfiloBiopsicologico = { cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 45 };
+  /** rMEQ (Adan & Almirall 1991): 5 punteggi, somma 4–25 → ≤ 11 serotino, 12–17 intermedio, ≥ 18 mattutino. Incompleto → null. */
+  function cronotipoDaRmeq(r?: (number | null)[] | null): ProfiloBiopsicologico['cronotipo'] | null {
+    const max = [5, 4, 5, 5, 6];
+    if (!Array.isArray(r) || r.length !== 5 || r.some((x, i) => typeof x !== 'number' || !isFinite(x) || x < 0 || x > max[i])) return null;
+    const t = (r as number[]).reduce((a, x) => a + x, 0);
+    return t <= 11 ? 'serotino' : t >= 18 ? 'mattutino' : 'intermedio';
+  }
+  /** Ripara un profilo parziale o vecchio (v0.56–0.80: 4 cronotipi, BRAC 35–100, sonno 7–8, età, canale, reazione). */
   function normalizzaProfilo(p: any): ProfiloBiopsicologico {
-    const out: any = { ...PROFILO_BASE };
-    for (const d of DOMANDE_UNIVERSALI) {
-      const x = p && p[d.campo] != null ? String(p[d.campo]) : '';
-      if (d.opzioni.some(o => o[0] === x)) out[d.campo] = d.campo === 'autonomiaBRACMin' ? +x : x;
-    }
+    const x = p || {}, out: ProfiloBiopsicologico = { ...PROFILO_BASE };
+    const VECCHI: Record<string, ProfiloBiopsicologico['cronotipo']> = { allodola_mattina: 'mattutino', pomeridiano: 'intermedio', gufo_sera: 'serotino' };
+    const c = cronotipoDaRmeq(x.rmeq) || VECCHI[x.cronotipo] || (['mattutino', 'intermedio', 'serotino'].includes(x.cronotipo) ? x.cronotipo : null);
+    if (c) out.cronotipo = c;
+    if (Array.isArray(x.rmeq) && x.rmeq.length === 5) out.rmeq = x.rmeq.map((v: any) => typeof v === 'number' && isFinite(v) ? v : null);
+    const s = ({ '7-8': '7-9', '>8': '>9' } as Record<string, string>)[x.oreSonnoMedie] || x.oreSonnoMedie;
+    if (['<6', '6-7', '7-9', '>9'].includes(s)) out.oreSonnoMedie = s;
+    const b = +(x.bloccoMin != null ? x.bloccoMin : x.autonomiaBRACMin);
+    if (b > 0) out.bloccoMin = b <= 37 ? 30 : b <= 52 ? 45 : 60;
     return out;
   }
+  /** Riga breve del profilo per il modulo del piano e per Altro. */
+  const descriviProfilo = (p: ProfiloBiopsicologico): string =>
+    ({ mattutino: 'Mattutino', intermedio: 'Intermedio', serotino: 'Serotino' })[p.cronotipo] + ' · ' + p.oreSonnoMedie.replace('-', '–').replace('<', 'meno di ').replace('>', 'più di ') + ' h di sonno · pausa ogni ' + (p.bloccoMin === 60 ? '50' : p.bloccoMin) + '′';
 
-  /** §4.1 Cap biologici preventivi (0 token): età < 16 o sonno < 6 h → massimo L2 (v0.60); BRAC 35 → micro-blocchi 35 + 10. */
+  /** §4.1 Guard-rail (0 token). D19: sonno < 6 h → massimo livello 2 (scelta prudente: la restrizione di sonno peggiora la codifica [B],
+   *  raccomandazione ≥ 7 h [C]); blocchi della pausa preferita (il piano li tiene comunque ≤ 50′), pausa 5′ dopo 30′, 10′ altrimenti
+   *  (micro-pause: più vigore e meno fatica, Albulescu 2022 [A]). Tolto il tetto per età < 16: nessuna prova. */
   function applicaGuardRailBiologici(richiesto: number, profilo?: Partial<ProfiloBiopsicologico> | null): GuardRailBio {
     const p = normalizzaProfilo(profilo || {}), req = livelloValido(richiesto), avvisi: string[] = [];
     let livello = req;
-    if (p.fasciaEta === '<16' && req > 2) { livello = 2; avvisi.push('Protezione neurosviluppo: massimo 4.5h al giorno (livello 2).'); }
-    if (p.oreSonnoMedie === '<6' && req > 2) { livello = 2; avvisi.push('Con meno di 6h di sonno il consolidamento ippocampale cala: intensità calibrata (livello 2) per evitare perdita di ritenzione.'); }
-    const bloccoMin = p.autonomiaBRACMin, pausaMin = bloccoMin === 35 ? 10 : bloccoMin === 100 ? 15 : 12;
-    if (bloccoMin === 35) avvisi.push('Micro-blocchi da 35 minuti + 10 minuti di pausa (Wakeful Rest, zero schermi).');
+    if (p.oreSonnoMedie === '<6' && req > 2) { livello = 2; avvisi.push('Sotto le 6 ore di sonno la memoria per le cose nuove peggiora: il consiglio è dormirne almeno 7. Intanto il piano resta leggero (livello 2, scelta prudente).'); }
+    const bloccoMin = p.bloccoMin, pausaMin = bloccoMin === 30 ? 5 : 10;
     return { livello, richiesto: req, avvisi, bloccoMin, pausaMin };
   }
 
-  /** §1.3 Due picchi circadiani per cronotipo (minuti dalla mezzanotte) e inizio della giornata. */
+  /** §1.3 Fasce in cui mettere i blocchi più impegnativi (minuti dalla mezzanotte), per cronotipo. Effetto piccolo (Chauhan 2025 [A]):
+   *  il piano sposta i compiti, non toglie ore. */
   const PICCHI: Record<ProfiloBiopsicologico['cronotipo'], [number, number][]> = {
-    allodola_mattina: [[8 * 60, 11 * 60 + 30], [15 * 60 + 30, 18 * 60]],
+    mattutino: [[8 * 60, 11 * 60 + 30], [15 * 60 + 30, 18 * 60]],
     intermedio: [[9 * 60 + 30, 12 * 60 + 30], [16 * 60, 19 * 60]],
-    pomeridiano: [[10 * 60 + 30, 12 * 60 + 45], [15 * 60 + 30, 19 * 60 + 30]],
-    gufo_sera: [[11 * 60, 12 * 60 + 45], [17 * 60, SERA]],
+    serotino: [[11 * 60, 12 * 60 + 45], [17 * 60, SERA]],
   };
-  const INIZIO_GIORNATA: Record<ProfiloBiopsicologico['cronotipo'], number> = { allodola_mattina: 8 * 60, intermedio: 8 * 60 + 30, pomeridiano: 9 * 60, gufo_sera: 9 * 60 + 30 };
-  const picchiCircadiani = (c?: string) => PICCHI[(c as ProfiloBiopsicologico['cronotipo'])] || PICCHI.intermedio;
+  const INIZIO_GIORNATA: Record<ProfiloBiopsicologico['cronotipo'], number> = { mattutino: 8 * 60, intermedio: 8 * 60 + 30, serotino: 9 * 60 + 30 };
+  const picchiCircadiani = (c?: string) => PICCHI[normalizzaProfilo({ cronotipo: c }).cronotipo];
 
-  /** Modalità di offloading attivo multi-modale, con il canale preferito in testa. */
-  function modalitaOffloading(cfg: ConfigLivelloIntensita, profilo?: Partial<ProfiloBiopsicologico> | null): string[] {
-    const p = normalizzaProfilo(profilo || {});
-    const m = ['flashcard visive', 'micro-quiz lampo (' + cfg.itemPerMicroQuiz + ' item, Lag-Buffered Loop)', 'richiamo orale'];
-    if (cfg.abilitaCornellAuto) m.splice(1, 0, 'card da note Cornell (max ' + cfg.maxCardAutogenerateGiorno + '/giorno)');
-    const pref = p.canalePreferito === 'scrittura_schemi' ? /Cornell|flashcard/ : p.canalePreferito === 'quiz_immediati' ? /micro-quiz/ : /orale/;
-    const i = m.findIndex(x => pref.test(x)); if (i > 0) m.unshift(m.splice(i, 1)[0]);
+  /** Modalità di offloading attivo: richiamo prima di tutto (testing effect [A]); D19: niente «canale preferito» (stili di apprendimento, Pashler 2008 [A]). */
+  function modalitaOffloading(cfg: ConfigLivelloIntensita): string[] {
+    const m = ['micro-quiz lampo (' + cfg.itemPerMicroQuiz + ' item, Lag-Buffered Loop)', 'flashcard visive', 'richiamo orale'];
+    if (cfg.abilitaCornellAuto) m.splice(2, 0, 'card da note Cornell (max ' + cfg.maxCardAutogenerateGiorno + '/giorno)');
     return m;
   }
 
   /** §1.1–1.3 Allocazione di una giornata (0 token): blocchi BRAC + Wakeful Rest; L1/L3 solo nei picchi e fino all'hard cap
    *  analitico; nel dip 13–15 solo flashcard/cue Cornell; dalle 20:30 solo consolidamento; mai oltre le 21:30. */
-  function allocaGiornata(livello: number, profilo?: Partial<ProfiloBiopsicologico> | null, o: { minuti?: number; inizio?: string; giorno?: number } = {}):
+  function allocaGiornata(livello: number, profilo?: Partial<ProfiloBiopsicologico> | null, o: { minuti?: number; inizio?: string; giorno?: number; daZero?: boolean } = {}):
     { slot: SlotGiornata[]; livello: IntensitaPiano; analiticoMin: number; studioMin: number; avvisi: string[] } {
     const p = normalizzaProfilo(profilo || {}), g = applicaGuardRailBiologici(livello, p), cfg = configLivello(g.livello);
     const totale = Math.round(clamp(o.minuti != null ? +o.minuti : cfg.oreRealiMax * 60, 0, cfg.oreRealiMax * 60));
-    const cap = Math.min(HARD_CAP_ANALITICO, cfg.capSforzoAnaliticoMin), pic = picchiCircadiani(p.cronotipo), offl = modalitaOffloading(cfg, p);
-    const faded = p.reazioneErrore === 'necessita_scaffolding' && (o.giorno || 0) < 2;
+    const cap = Math.min(HARD_CAP_ANALITICO, cfg.capSforzoAnaliticoMin), pic = picchiCircadiani(p.cronotipo), offl = modalitaOffloading(cfg);
+    const faded = !!o.daZero && (o.giorno || 0) < 2;   // D19: esempi svolti se si parte da zero (expertise reversal [B]), non per carattere
     const slot: SlotGiornata[] = []; let t = o.inizio ? minDi(o.inizio) : INIZIO_GIORNATA[p.cronotipo], studio = 0, anal = 0, nA = 0, nO = 0, nD = 0;
     for (let giri = 0; giri < 100 && studio < totale && t + 15 <= LIMITE_SERA; giri++) {
       let len = Math.min(g.bloccoMin, totale - studio, LIMITE_SERA - t), tipo: TipoSlot, modalita: string | undefined, analitico = false;
@@ -596,101 +615,6 @@ const Pianificatore = (() => {
       if (studio < totale && t + g.pausaMin + 15 <= LIMITE_SERA) { slot.push({ ora: hhmm(t), min: g.pausaMin, tipo: 'wakeful_rest', analitico: false, modalita: 'Wakeful Rest: zero schermi' }); t += g.pausaMin; }
     }
     return { slot, livello: g.livello, analiticoMin: anal, studioMin: studio, avvisi: g.avvisi };
-  }
-
-  /** Pesi iniziali dal Blocco A (domande 5 e 6) + sonno/età per l'interleaving. */
-  function pesiIniziali(profilo?: Partial<ProfiloBiopsicologico> | null): PesiAdattiviAlgoritmo {
-    const p = normalizzaProfilo(profilo || {}), w: PesiAdattiviAlgoritmo = { w_faded: 1, w_cornell: 1, w_gemelle: 1, w_interleave: 1 };
-    if (p.canalePreferito === 'scrittura_schemi') { w.w_cornell = 1.3; w.w_gemelle = 0.9; }
-    else if (p.canalePreferito === 'quiz_immediati') { w.w_gemelle = 1.3; w.w_cornell = 0.9; }
-    else { w.w_cornell = 1.1; w.w_faded = 1.1; }
-    if (p.reazioneErrore === 'necessita_scaffolding') { w.w_faded += 0.2; w.w_gemelle -= 0.1; } else w.w_gemelle += 0.1;
-    if (p.oreSonnoMedie === '<6') w.w_interleave -= 0.2;
-    if (p.fasciaEta === '<16') w.w_interleave -= 0.1;
-    return limitaPesi(w);
-  }
-  const CHIAVI_PESI: (keyof PesiAdattiviAlgoritmo)[] = ['w_faded', 'w_cornell', 'w_gemelle', 'w_interleave'];
-  const limitaPesi = (w: PesiAdattiviAlgoritmo): PesiAdattiviAlgoritmo => { const o: any = {}; for (const k of CHIAVI_PESI) o[k] = arr1(clamp(+w[k] || 1, 0.5, 1.5)); return o; };
-  /** Applica le risposte del Blocco B (indice dell'opzione per domanda). Delta già limitati a −0,25..+0,35. */
-  function applicaRisposte(base: PesiAdattiviAlgoritmo, domande: DomandaCalibrazione[], scelte: (number | null | undefined)[]): PesiAdattiviAlgoritmo {
-    const w: any = { ...base };
-    (domande || []).forEach((d, i) => { const op = d && d.opzioni && scelte && scelte[i] != null ? d.opzioni[scelte[i] as number] : null; if (op) for (const k of CHIAVI_PESI) if (op.delta[k] != null) w[k] = (+w[k] || 1) + clamp(+op.delta[k]!, -0.25, 0.35); });
-    return limitaPesi(w);
-  }
-
-  /** Top parole chiave in stile BM25 (righe = documenti) dai titoli/indice delle fonti. */
-  function paroleChiaveBM25(testo: string, n = 8): string[] {
-    const STOP = new Set('della delle degli dello nella nelle negli sulla sulle alla alle agli dalla dalle con per tra fra una uno del dei gli che non come capitolo parte indice esercizi introduzione and the of'.split(' '));
-    const docs = String(testo || '').toLowerCase().split(/\r?\n/).map(r => (r.match(/[a-zà-ü]{4,}/g) || []).filter(x => !STOP.has(x))).filter(d => d.length);
-    if (!docs.length) return [];
-    const N = docs.length, avg = docs.reduce((s, d) => s + d.length, 0) / N, df = new Map<string, number>(), sc = new Map<string, number>();
-    for (const d of docs) for (const w of new Set(d)) df.set(w, (df.get(w) || 0) + 1);
-    for (const d of docs) {
-      const tf = new Map<string, number>(); for (const w of d) tf.set(w, (tf.get(w) || 0) + 1);
-      for (const [w, f] of tf) { const idf = Math.log(1 + (N - df.get(w)! + 0.5) / (df.get(w)! + 0.5)); sc.set(w, (sc.get(w) || 0) + idf * f * 2.2 / (f + 1.2 * (0.25 + 0.75 * d.length / avg))); }
-    }
-    return Array.from(sc.entries()).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, n).map(x => x[0]);
-  }
-
-  /** Fallback 0 token del Blocco B: set pre-calibrato per archetipo (6 archetipi di Dominio). */
-  function domandeCalibrazioneDefault(archetipo?: string): DomandaCalibrazione[] {
-    const T: Record<string, [string, string, string]> = {
-      stem_calcolo: ['Davanti a un esercizio di calcolo nuovo cosa ti aiuta di più?', 'Le formule le ricordi meglio…', 'Quando due formule si somigliano…'],
-      scienze_sperimentali: ['Davanti a un problema di chimica/fisica/biologia nuovo cosa ti aiuta di più?', 'I processi (cicli, reazioni) li ricordi meglio…', 'Quando due concetti si somigliano (es. mitosi/meiosi)…'],
-      umanistico_storico: ['Davanti a un argomento storico o filosofico nuovo cosa ti aiuta di più?', 'Date ed eventi li ricordi meglio…', 'Quando due autori o periodi si somigliano…'],
-      giuridico_economico: ['Davanti a un caso pratico nuovo cosa ti aiuta di più?', 'Norme e definizioni le ricordi meglio…', 'Quando due istituti si somigliano…'],
-      lingue_letteratura: ['Davanti a una regola grammaticale nuova cosa ti aiuta di più?', 'Il lessico lo ricordi meglio…', 'Quando due costruzioni si somigliano…'],
-      informatica_coding: ['Davanti a un algoritmo o a un pezzo di codice nuovo cosa ti aiuta di più?', 'Sintassi e API le ricordi meglio…', 'Quando due strutture dati si somigliano…'],
-    };
-    const q = T[String(archetipo)] || T.scienze_sperimentali;
-    return [
-      { testo: q[0], opzioni: [{ testo: 'Vedere prima un esempio svolto passo passo', delta: { w_faded: 0.35 } }, { testo: 'Provare subito da solo e poi correggermi', delta: { w_faded: -0.25, w_gemelle: 0.15 } }, { testo: 'Un mix: esempio breve e poi prova', delta: { w_faded: 0.1 } }] },
-      { testo: q[1], opzioni: [{ testo: 'Scrivendo uno schema con le domande a margine', delta: { w_cornell: 0.35 } }, { testo: 'Rispondendo a domande lampo', delta: { w_cornell: -0.15, w_gemelle: 0.1 } }, { testo: 'Ripetendole a voce', delta: { w_cornell: 0.1, w_faded: 0.05 } }] },
-      { testo: q[2], opzioni: [{ testo: 'Le confondo spesso: mettimele a confronto', delta: { w_gemelle: 0.35, w_interleave: 0.1 } }, { testo: 'Preferisco studiarle separate e ben distinte', delta: { w_interleave: -0.25 } }, { testo: 'Mi va bene alternarle durante lo studio', delta: { w_interleave: 0.3 } }] },
-    ];
-  }
-  /** Prompt del Blocco B: materia, archetipo, top 8 parole chiave, top 3 errori storici. Ingresso ≤ ~150 token. */
-  function promptCalibrazione(c: { materia: string; archetipo: string; keyword: string[]; errori: string[] }): { role: string; content: string }[] {
-    return [
-      { role: 'system', content: 'Genera ESATTAMENTE 3 domande a scelta multipla (3 opzioni ciascuna) per capire come studia uno studente. Linguaggio semplice, in italiano. '
-        + 'Ogni opzione modifica i pesi w_faded, w_cornell, w_gemelle, w_interleave con delta tra -0.25 e 0.35. Solo JSON: '
-        + '{"domande":[{"testo":"...","opzioni":[{"testo":"...","delta":{"w_faded":0.2}}]}]}' },
-      { role: 'user', content: 'Materia ' + String(c.materia).slice(0, 30) + ', archetipo ' + c.archetipo + '. Parole chiave: ' + (c.keyword || []).slice(0, 8).join(', ') + '. Errori ricorrenti: ' + ((c.errori || []).slice(0, 3).join(', ') || 'nessuno') + '.' },
-    ];
-  }
-  /** Parsing tollerante: esattamente 3 domande × 3 opzioni, delta limitati; altrimenti null (→ fallback). */
-  function leggiDomandeCalibrazione(r: any): DomandaCalibrazione[] | null {
-    let j: any = r;
-    if (typeof r === 'string') { j = JsonAI.leggi(r); if (!j) return null; }   // v0.57 (A15)
-    const arr = Array.isArray(j) ? j : j && Array.isArray(j.domande) ? j.domande : null;
-    if (!arr || arr.length < 3) return null;
-    const out: DomandaCalibrazione[] = [];
-    for (const d of arr.slice(0, 3)) {
-      if (!d || !String(d.testo || '').trim() || !Array.isArray(d.opzioni) || d.opzioni.length < 3) return null;
-      const opz: OpzioneCalibrazione[] = [];
-      for (const o of d.opzioni.slice(0, 3)) {
-        if (!o || !String(o.testo || '').trim()) return null;
-        const delta: Partial<PesiAdattiviAlgoritmo> = {};
-        for (const k of CHIAVI_PESI) if (o.delta && isFinite(+o.delta[k]) && o.delta[k] !== null && o.delta[k] !== '') delta[k] = arr1(clamp(+o.delta[k], -0.25, 0.35));
-        opz.push({ testo: pulisci(o.testo).slice(0, 120), delta });
-      }
-      out.push({ testo: pulisci(d.testo).slice(0, 160), opzioni: opz });
-    }
-    return out;
-  }
-  const stimaTokenCalibrazione = (msgs: { content: string }[]) => Math.round(msgs.reduce((s, m) => s + m.content.length, 0) / 3.5) + MAX_TOKEN_CALIBRAZIONE;
-  /** Blocco B: 1 micro-call (max_tokens 450, totale ≤ 600) sulla catena iniettata; JSON rotto, 429 su tutta la catena,
-   *  offline o modalità senza AI → set pre-calibrato per archetipo a 0 token, all'istante. */
-  async function generaDomandeCalibrazione(c: { materia: string; archetipo: string; keyword?: string[]; errori?: string[] }, ia?: DipPianificatore['ia']):
-    Promise<{ domande: DomandaCalibrazione[]; fonte: 'ai' | 'default'; chiamate: number; tokenStimati: number; errore?: string }> {
-    const def = () => domandeCalibrazioneDefault(c.archetipo);
-    if (!ia) return { domande: def(), fonte: 'default', chiamate: 0, tokenStimati: 0 };
-    const msgs = promptCalibrazione({ materia: c.materia, archetipo: c.archetipo, keyword: c.keyword || [], errori: c.errori || [] });
-    const tok = Math.min(BUDGET_CALIBRAZIONE, stimaTokenCalibrazione(msgs));
-    try {
-      const d = leggiDomandeCalibrazione(await ia(msgs, { maxOut: MAX_TOKEN_CALIBRAZIONE }));
-      return d ? { domande: d, fonte: 'ai', chiamate: 1, tokenStimati: tok } : { domande: def(), fonte: 'default', chiamate: 1, tokenStimati: 0, errore: 'JSON non valido' };
-    } catch (e: any) { return { domande: def(), fonte: 'default', chiamate: 1, tokenStimati: 0, errore: String(e && e.message || e).slice(0, 120) }; }
   }
 
   /** §4.2 Burnout Circuit Breaker (0 token). A: tasso d'errore degli ultimi 2 giorni ≥ media storica + 0,25.
@@ -846,7 +770,6 @@ const Pianificatore = (() => {
     unitaDaStruttura, applicazioniDaTitolo, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
     compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, LIMITE_SERA, MAX_TOKEN_MAPPA,
     // v0.56 (BP5)
-    MATRICE_LIVELLI, HARD_CAP_ANALITICO, DIP, MAX_TOKEN_CALIBRAZIONE, BUDGET_CALIBRAZIONE, DOMANDE_UNIVERSALI, configLivello, sessioniQuiz, normalizzaProfilo, applicaGuardRailBiologici,
-    picchiCircadiani, modalitaOffloading, allocaGiornata, pesiIniziali, applicaRisposte, paroleChiaveBM25, domandeCalibrazioneDefault, promptCalibrazione,
-    leggiDomandeCalibrazione, generaDomandeCalibrazione, monitoraAffaticamento, attivaDeload, livelloEffettivo, aggiornaDeload };
+    MATRICE_LIVELLI, HARD_CAP_ANALITICO, DIP, configLivello, sessioniQuiz, normalizzaProfilo, cronotipoDaRmeq, descriviProfilo, applicaGuardRailBiologici,
+    picchiCircadiani, modalitaOffloading, allocaGiornata, monitoraAffaticamento, attivaDeload, livelloEffettivo, aggiornaDeload };
 })();

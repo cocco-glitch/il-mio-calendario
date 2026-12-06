@@ -597,7 +597,7 @@ const GRUPPI_ALTRO: [string, string, string, string, string][] = [
 /** Parole che portano a ciascun gruppo dalla ricerca. */
 const PAROLE_ALTRO: Record<string, string> = {
   aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset suono suoni tap clic animazioni movimento grafica vivace stile',
-  studio: 'studio piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz',
+  studio: 'studio piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz profilo cronotipo sonno pausa',
   calendario: 'categorie categoria notifiche notifica avvisi promemoria google calendar ics calendari esterni',
   dati: 'drive google sincronizza sincronizzazione backup esporta importa dati account scollega',
 };
@@ -782,11 +782,11 @@ function sezioneStudio(salva: SalvaImp): HTMLElement {
   const i = imp() as any;
   const num = (k: string, def: number, min: number, max: number) => h('input', { type: 'number', min: String(min), max: String(max), inputMode: 'numeric', value: String(i[k] || def), onchange: (e: Event) => salva({ [k]: Math.max(min, Math.min(max, parseInt((e.target as HTMLInputElement).value, 10) || def)) } as any) });
   return scheda('Studio',
-    riga('Sessione di studio', num('pomodoro', 25, 5, 180), h('span.dopo', null, 'min')),
-    riga('Pausa', num('pausa', 5, 1, 60), h('span.dopo', null, 'min')),
     riga('Soglia "da rifare"', num('sogliaErrori', 70, 0, 100), h('span.dopo', null, '%')),
     riga('Ripassi al giorno', num('ripassoMinuti', 30, 10, 240), h('span.dopo', null, 'min')),
     riga('Metodi di studio', h('button.btn-testo', { onclick: () => conMotoreStudio(() => StudiaOraUI.preferenze()) }, 'Scegli')),
+    // D19 (06/12): il profilo che il piano usa (rMEQ, sonno, pausa), lo stesso del modulo del piano
+    riga('Profilo di studio', h('button.btn-testo.prof-modifica', { onclick: () => void PianiAI.chiediProfilo().then(() => disegna()) }, PianiAI.profiloSalvato() ? 'Modifica' : 'Compila')),
     h('div.tenue.piccolo', null, 'Le schede fatte tornano nei ripassi (FSRS) quando stai per dimenticarle. Circa ' + Ripassi.MIN_SCHEDA + ' min a scheda.'));
 }
 

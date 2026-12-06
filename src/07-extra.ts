@@ -62,7 +62,9 @@ const Timer = (() => {
   let tick = 0;
   const leggi = (): StatoTimer | null => { try { return JSON.parse(localStorage.getItem(CH) || 'null'); } catch (_) { return null; } };
   const scrivi = (t: StatoTimer | null) => { try { if (t) localStorage.setItem(CH, JSON.stringify(t)); else localStorage.removeItem(CH); } catch (_) { /* niente */ } };
-  const durate = () => { const i = imp() as any; return { studio: i.pomodoro || 25, pausa: i.pausa || 5 }; };
+  // D19 (allineamento B): un solo valore per blocco e pausa, quello del profilo di studio (prima 25+5 a parte, in Altro › Studio)
+  const durate = () => { const p = PianiAI.profiloSalvato() || Pianificatore.normalizzaProfilo({});
+    return { studio: Math.min(50, p.bloccoMin), pausa: Pianificatore.applicaGuardRailBiologici(1, p).pausaMin }; };
   function trascorsi(t: StatoTimer): number { return ((t.pausaDa || Date.now()) - t.inizio) / 1000; }
   function restano(t: StatoTimer): number { return Math.max(0, t.durata * 60 - trascorsi(t)); }
   function registra(t: StatoTimer, minuti: number): void {
@@ -148,7 +150,7 @@ function durata(min: number): string { return min >= 60 ? Math.floor(min / 60) +
 function widgetTimer(): HTMLElement {
   const g = oggi();
   return scheda('Tempo di studio', h('p.tempo-riga', null, 'Oggi ', h('b', null, durata(minutiStudio(g, g))), ', questa settimana ', h('b', null, durata(minutiStudio(lunedi(g), g)))),
-    h('div.tenue.piccolo', null, 'Sessioni da ' + Timer.durate().studio + ' min + pausa ' + Timer.durate().pausa + ' (si cambia in Altro → Studio).'));
+    h('div.tenue.piccolo', null, 'Sessioni da ' + Timer.durate().studio + ' min + pausa ' + Timer.durate().pausa + ' (dal profilo di studio: Altro › Studio e AI).'));
 }
 
 // ---------- Statistiche ----------

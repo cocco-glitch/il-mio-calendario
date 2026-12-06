@@ -161,3 +161,4 @@ agenda_elimina 15 s
 scorrimento_ridisegno 8 s
 tasti_lunghi 12 m
 quiz_completamenti 3 m
+profilo_studio 10 m

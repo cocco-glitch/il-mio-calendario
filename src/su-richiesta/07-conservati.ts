@@ -11,7 +11,7 @@ function widgetTimerAvvii(): HTMLElement {
     h('div.chips', { style: { marginTop: '8px' } },
       st.map(x => h('button.chip', { style: { borderLeft: '4px solid ' + coloreChiave(x.v.k) }, onclick: () => Timer.avvia({ m: materiaDi(x.v.k), k: x.v.k, titolo: Studio.etichetta(x.v.k) }) }, '▶ ' + Studio.etichetta(x.v.k))),
       h('button.chip', { onclick: () => Timer.avvia({ titolo: 'Studio libero' }) }, '▶ Studio libero')),
-    h('div.tenue.piccolo', null, 'Sessioni da ' + Timer.durate().studio + ' min + pausa ' + Timer.durate().pausa + ' (si cambia in Altro → Studio).'));
+    h('div.tenue.piccolo', null, 'Sessioni da ' + Timer.durate().studio + ' min + pausa ' + Timer.durate().pausa + ' (dal profilo di studio: Altro › Studio e AI).'));
 }
 
 // da 07-extra.ts (blocco 4): i riquadri «numero grande» degli esami e degli step in ritardo, in Oggi

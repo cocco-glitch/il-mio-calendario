@@ -41,17 +41,19 @@ with sync_playwright() as p:
     pg.evaluate("Studio.segna('%s', { punteggio: 85 })" % sid)
     ok(pg.evaluate("tutteLeSchede().filter(x => daRifare(x.s.id)).length") == 1, 'rifatta con 85%: esce dal registro')
     # --- timer
+    # D19 (allineamento B): blocco e pausa del timer vengono dal profilo di studio (pausa ogni 30′ → 30 + 5), non più da un 25+5 a parte
+    pg.evaluate("localStorage.setItem('imc-profilo-bio', JSON.stringify({ cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 30 }))")
     pg.evaluate("Timer.avvia({ m: 'C', k: 'C2.3', titolo: 'Chi 2.3' })"); pg.wait_for_selector('#timer-barra')
-    ok('25:00' in pg.inner_text('#timer-barra') or '24:5' in pg.inner_text('#timer-barra'), 'barra del timer: ' + pg.inner_text('#timer-barra'))
-    pg.clock.run_for(25 * 60 * 1000 + 2000); pg.wait_for_timeout(200)
-    ok(pg.evaluate("Stato.tutti('sessione').reduce((t, s) => t + s.minuti, 0)") == 25 and 'Pausa' in pg.inner_text('#timer-barra'), 'sessione di 25 min registrata, poi pausa')
+    ok('30:00' in pg.inner_text('#timer-barra') or '29:5' in pg.inner_text('#timer-barra'), 'barra del timer: ' + pg.inner_text('#timer-barra'))
+    pg.clock.run_for(30 * 60 * 1000 + 2000); pg.wait_for_timeout(200)
+    ok(pg.evaluate("Stato.tutti('sessione').reduce((t, s) => t + s.minuti, 0)") == 30 and 'Pausa' in pg.inner_text('#timer-barra'), 'sessione di 30 min registrata, poi pausa')
     pg.clock.run_for(5 * 60 * 1000 + 2000); pg.wait_for_timeout(200)
     ok(pg.locator('#timer-barra').count() == 0, 'fine pausa: timer chiuso')
     pg.evaluate("Timer.avvia({ m: 'B', titolo: 'Bio' })"); pg.clock.run_for(10 * 60 * 1000); pg.evaluate("Timer.ferma()")
     ok(pg.evaluate("Stato.tutti('sessione').filter(s => s.m === 'B')[0].minuti") == 10, 'fermato a 10 minuti: registrati 10')
     # --- statistiche
     pg.click('.tabbar >> text=Studio'); pg.click('.segmenti >> text=Progressi'); pg.click('.sotto-viste >> text=Statistiche'); pg.wait_for_selector('.grafico')
-    ok('35 min' in pg.inner_text('.pagina'), 'statistiche: 35 min di studio')
+    ok('40 min' in pg.inner_text('.pagina'), 'statistiche: 40 min di studio (30 + 10)')
     pg.screenshot(path='test/42-statistiche.png', full_page=True)
     # --- esami
     pg.click('.segmenti >> text=Corsi'); pg.click('.sotto-viste >> text=Esami'); pg.click('text=+ Aggiungi esame'); pg.fill('.foglio .titolo-grande', 'Primo appello'); pg.fill('.foglio input[type=date]', '2026-12-10'); pg.click('.foglio-testa >> text=Salva')

@@ -3,8 +3,8 @@
 // Collega il modulo puro Pianificatore (07-pianificatore.ts) a: Google Calendar `primary` (sola lettura, opt-in),
 // Drive (PDF delle fonti), IA (catena «genera», 1 chiamata JSON ≤1800 token), statq (ipercorrezioni), IndexedDB.
 // Opt-in puro: un piano 'ai_neuro' nasce solo da «✨ Crea Piano Intelligente»; gli altri piani non vengono toccati.
-// v0.56 (BP5): intensità 1–5 + questionario 6+3 (6 domande locali, 3 dall'AI con 1 micro-call ≤600 token sulla catena
-// «genera», fallback per archetipo a 0 token), avvisi dei guard-rail biologici, Burnout Circuit Breaker post-quiz (0 token).
+// v0.56 (BP5): intensità, avvisi dei guard-rail biologici, Burnout Circuit Breaker post-quiz (0 token).
+// D19 (06/12): profilo di studio a schede (rMEQ, sonno, pausa) fuori dal modulo, 0 token; tolte le 3 domande AI sulla materia.
 // ============================================================
 
 const PianiAI = (() => {
@@ -56,8 +56,9 @@ const PianiAI = (() => {
     try { const x = localStorage.getItem(CHIAVE_PROFILO); return x ? Pianificatore.normalizzaProfilo(JSON.parse(x)) : null; } catch (_) { return null; }
   }
   function salvaProfilo(p: ProfiloBiopsicologico): void { try { localStorage.setItem(CHIAVE_PROFILO, JSON.stringify(p)); } catch (_) { /* memoria piena o privata */ } }
-  /** Micro-call del Blocco B: catena «genera» di 07-ia (ordine e fornitori definiti in 07-ia.ts), max_tokens 450. */
-  const iaCalibrazione = (): DipPianificatore['ia'] => Dominio.senzaAI() ? undefined : (m, x) => IA.testo(m as any, 'genera', { maxOut: x.maxOut } as any).then(r => r.testo);
+  /** D19 (06/12): il questionario a schede sta nel chunk profilo-studio.js; restituisce il profilo salvato, o null se chiuso senza salvare. */
+  const chiediProfilo = (crea = false): Promise<ProfiloBiopsicologico | null> =>
+    caricaChunk('profilo-studio.js', () => typeof ProfiloStudio !== 'undefined').then(() => ProfiloStudio.apri(crea), () => { avviso('Profilo non disponibile: controlla la connessione.'); return null; });
 
   // ---------- wizard «✨ Crea Piano Intelligente» ----------
   /** `dalLibro` (04/12): «Parto dall'indice del libro» apre questo wizard col libro della Biblioteca già scelto (prima creava un corso). */
@@ -101,35 +102,20 @@ const PianiAI = (() => {
     const senza = Dominio.senzaAI();
     const usaAI = h('input', { type: 'checkbox', checked: !senza, disabled: senza }) as HTMLInputElement;
     const esito = h('div.tenue.piccolo');
-    // v0.56 (BP5): questionario 6+3 · v0.60 «Taglio»: intensità a 3 livelli (Leggero, Standard, Intensivo)
+    // v0.56 (BP5) · D19: profilo a schede (chunk profilo-studio.js) · v0.60 «Taglio»: intensità a 3 livelli (Leggero, Standard, Intensivo)
     const intensita = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (' + c.oreRealiMin + '–' + c.oreRealiMax + ' h)'] as [string, string]), '2', function () {
       oreMax.value = String(Pianificatore.configLivello(+this.value).oreRealiMax); avvisiBio();
     });
-    const prof0 = profiloSalvato() || Pianificatore.normalizzaProfilo({});
-    const campiBio = Pianificatore.DOMANDE_UNIVERSALI.map(d => ({ d, s: selettore(d.opzioni, String((prof0 as any)[d.campo]), () => avvisiBio()) }));
-    const profilo = (): ProfiloBiopsicologico => Pianificatore.normalizzaProfilo(Object.fromEntries(campiBio.map(x => [x.d.campo, x.s.value])));
-    const boxAvvisi = h('div.tenue.piccolo');
+    // D19 (06/12): il profilo non sta più qui come 6 selettori: una riga con «Modifica»; al primo «Crea» si apre il questionario a schede
+    const profilo = (): ProfiloBiopsicologico => profiloSalvato() || Pianificatore.normalizzaProfilo({});
+    const boxAvvisi = h('div.tenue.piccolo'), rigaProfilo = h('div.prof-riga');
     function avvisiBio(): void {
       const g = Pianificatore.applicaGuardRailBiologici(+intensita.value, profilo());
       boxAvvisi.textContent = (g.livello !== g.richiesto ? '🛡 Livello ' + g.richiesto + ' → ' + g.livello + '. ' : '') + g.avvisi.join(' ');
+      const p = profiloSalvato(); svuota(rigaProfilo);
+      rigaProfilo.append(h('span.prof-riga-testo', null, p ? h('b', null, 'Profilo: ') : null, p ? Pianificatore.descriviProfilo(p) : 'Profilo di studio: te lo chiedo prima di creare il piano (7 tocchi, 1 minuto).'),
+        h('button.btn-testo', { type: 'button', onclick: () => void chiediProfilo().then(avvisiBio) }, p ? 'Modifica' : 'Compila ora'));
     }
-    let domandeB: DomandaCalibrazione[] = [], scelteB: HTMLSelectElement[] = [];
-    const boxB = h('div');
-    const calibra = <HTMLButtonElement>h('button.btn.neutro', { onclick: async () => {
-      const m = materia.value; if (!m) { avviso('Scrivi il nome della materia.'); return; }
-      calibra.disabled = true; boxB.textContent = 'Preparo 3 domande sulla materia…';
-      try {
-        let testo = indice.value;
-        const ids = fonti.value.split(/[,\s]+/).map(idDaLink).filter(Boolean);
-        if (!testo.trim() && ids.length) { try { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); const f = await Biblioteca.leggiFonte(ids[0]); if (f) testo = f.pagine.join('\n'); } catch (_) { /* fonte illeggibile */ } }
-        const seg = Pianificatore.segnaliIper(statqConMateria(), m);
-        const r = await Pianificatore.generaDomandeCalibrazione({ materia: nomeMateria(m), archetipo: Dominio.archetipoMateria(m), keyword: Pianificatore.paroleChiaveBM25(testo, 8), errori: seg.topErrori.slice(0, 3) }, usaAI.checked ? iaCalibrazione() : undefined);
-        domandeB = r.domande; svuota(boxB);
-        scelteB = r.domande.map(d => selettore([['', '—'] as [string, string]].concat(d.opzioni.map((o, i) => [String(i), o.testo] as [string, string])), ''));
-        r.domande.forEach((d, i) => boxB.append(riga(d.testo, scelteB[i])));
-        boxB.append(h('div.tenue.piccolo', null, r.fonte === 'ai' ? '~' + r.tokenStimati + ' tok · 1 chiamata (≤600).' : 'Domande pronte per l\'archetipo · 0 token' + (r.errore ? ' (AI non disponibile: ' + r.errore + ')' : '') + '.'));
-      } finally { calibra.disabled = false; }
-    } }, '🎯 3 domande sulla materia');
 
     let giorniFinale: number | null = null;
     const vincoli = (): VincoliPianoAI => {
@@ -143,15 +129,13 @@ const PianiAI = (() => {
         ...(programma.value.trim() ? { programma: programma.value.trim().slice(0, 20000) } : {}),
       };
     };
-    /** v0.56: vincoli + intensità dopo i guard-rail, profilo e pesi (Blocco A + B); ore/giorno mai oltre il livello. */
+    /** v0.56: vincoli + intensità dopo i guard-rail e il profilo (D19); ore/giorno mai oltre il livello. */
     const vincoliBP5 = (): VincoliPianoAI => {
       const v = vincoli(), p = profilo();
       let l = +intensita.value; while (l < 3 && v.maxOreGiorno > Pianificatore.configLivello(l).oreRealiMax) l++;   // 03/12: le ore chieste alzano il livello
       const g = Pianificatore.applicaGuardRailBiologici(l, p), cap = Pianificatore.configLivello(g.livello).oreRealiMax;
       if (v.maxOreGiorno > cap) avviso('🛡 Ore/giorno ridotte a ' + cap + ' h: tetto del livello ' + g.livello + '. ' + g.avvisi.join(' '), 8000);
-      salvaProfilo(p);
       v.livelloIntensita = g.livello; v.profiloBio = p;
-      v.pesi = Pianificatore.applicaRisposte(Pianificatore.pesiIniziali(p), domandeB, scelteB.map(s => s.value === '' ? null : +s.value));
       v.maxOreGiorno = Math.min(v.maxOreGiorno, cap);
       return v;
     };
@@ -170,6 +154,9 @@ const PianiAI = (() => {
     const crea = async (sh: { chiudi: () => void }) => {
       if (inCorso) return; inCorso = true;
       try {
+        // D19: la prima volta il questionario a schede si apre prima del piano (chiuso senza salvare → niente piano)
+        if (!profiloSalvato() && !(await chiediProfilo(true))) { esito.textContent = 'Piano non creato: compila il profilo o tocca «Salta» nel questionario.'; return; }
+        avvisiBio();
         const v = vincoliBP5();
         if (!v.materiaCodice || !v.dataTarget || !v.finestreSettimanali.length) { avviso(!v.materiaCodice ? 'Scrivi il nome della materia.' : 'Scegli la data e almeno un giorno.'); return; }
         if (!!imp().gcalLeggiPrimary !== primary.checked) {
@@ -210,13 +197,11 @@ const PianiAI = (() => {
       corpo: h('div.modulo', null,
         // 04/12 (P1): 6 campi in vista: fonte (libro o indice), programma, materia, data, ore, giorni; l'intensità segue le ore
         h('div.gruppo.pai-base', null, libro ? riga('Libro', h('span', { style: { display: 'flex', gap: '6px' } }, libro, scegliLibri)) : h('div', null, indice, h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => scegliLibri.click() }, '📚 Aggiungi un libro'))), programma, riga('Materia', materia.el), riga('Data esame', data), riga('Ore al giorno', oreMax),
-          riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[(c as any)._g])))), boxAvvisi),
+          riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[(c as any)._g])))), rigaProfilo, boxAvvisi),
         h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'),
           h('div.gruppo', null, riga('Intensità', intensita), riga('Partenza', partenza), riga('Obiettivo', obiettivo)),
           h('div.gruppo', null, riga('Dalle', oraDa), riga('Alle', oraA),
             riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))),
-          h('div.gruppo', null, h('div.tenue.piccolo', null, 'Questionario facoltativo: affina intensità e pesi.'), ...campiBio.map(x => riga(x.d.testo, x.s))),
-          h('div.gruppo', null, calibra, boxB),
           libro ? indice : null, fonti, riga('Unità dall’indice', profondita), 
           h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima),
         esito,
@@ -285,5 +270,5 @@ const PianiAI = (() => {
         { testo: '🗑 Elimina il piano', pericolo: true, azione: () => adatta(A => void A.elimina(p)) }], 'Altre azioni del piano'));
   }
 
-  return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta };
+  return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo };
 })();

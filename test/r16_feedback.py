@@ -268,7 +268,8 @@ with sync_playwright() as p:
     pulisci()
 
     # 07-pianiai: «Crea» del Piano intelligente senza rete
-    pg.evaluate("() => { __finto(Pianificatore, 'creaPiano', () => Promise.reject(new TypeError('Failed to fetch'))); PianiAI.apri(); }")
+    # D19: profilo già compilato (il questionario del primo piano ha il suo test, profilo_studio.py)
+    pg.evaluate("() => { localStorage.setItem('imc-profilo-bio', JSON.stringify({ cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 45 })); __finto(Pianificatore, 'creaPiano', () => Promise.reject(new TypeError('Failed to fetch'))); PianiAI.apri(); }")
     pg.wait_for_selector('.foglio'); pg.locator('.foglio button', has_text='Crea').last.click()
     attendi("() => /Piano non creato|Errore:/.test(document.querySelector('.foglio').textContent)", None, 15000)
     t = pg.evaluate("() => (Array.from(document.querySelectorAll('.foglio *')).find(x => x.children.length === 0 && /Piano non creato|Errore:/.test(x.textContent)) || {}).textContent || ''")

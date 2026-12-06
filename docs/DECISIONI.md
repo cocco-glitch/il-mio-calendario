@@ -393,3 +393,31 @@ Chiavi Gemini nuove «AQ.» accettate (Bearer → x-goog-api-key → ?key=). I m
 - **Esami, verifica del 4**: in Oggi la riga dell'esame aveva già il tocco prolungato, ma con voci generiche. La lista in Studio › Esami non lo aveva: il riferimento «esami in Oggi» del 06/12 era sbagliato. Ora `MenuLungo.esame(e)` aggiunge «Modifica l'esame» (non in Studio, dove è il tocco normale) ed Elimina… (`eliminaEsame`, condivisa con l'editor). Gli esami ricavati dai piani non sono record e non hanno Modifica né Elimina: `esamiNoti()` porta ora l'`id` dei record.
 - Peso: app.js 312.973 → 313.134 B (margine 210 B); aiuti.js 4.749 su 5.120 (3 tutorial: lungonota, lungocerca, lungoesame).
 - Test `tasti_lunghi`: sezioni 8–10 (16 controlli). La sezione 7 ora aspetta il quiz aperto prima di Esc: sotto carico Esc arrivava prima del visore e andava perso.
+
+## v0.81.0 — profilo di studio a schede, solo domande con prove che cambiano il piano (06/12 notte, D19)
+
+Scouting in `docs/scouting/2026-12-06-questionario-piano.md`. L'utente ha scelto: rMEQ a 5 domande, togliere le domande senza prove, questionario al primo piano e poi «Modifica».
+- **Diagnosi**: delle 6 + 3 domande, 2 avevano effetto solo in parte (pausa e sonno), 7 nessuno. Il cronotipo andava solo in `allocaGiornata`, che il piano vero non chiama. `v.pesi` non era mai letto. Le «🎯 3 domande» costavano una chiamata AI senza effetto.
+- **Domande nuove (7)**: rMEQ (Adan & Almirall 1991) con 5 domande → mattutino (≥ 18), intermedio (12–17), serotino (≤ 11); risposte incomplete → intermedio. Poi ore di sonno (< 6, 6–7, 7–9, > 9) e pausa preferita (30, 45, un'ora o più).
+- **Tolte**: età (il tetto < 16 non ha prove); canale preferito (stili di apprendimento, Pashler 2008 [A]); reazione agli errori (esempi svolti o problemi dipendono da quanto sai già, expertise reversal [B]: ora li decide il «livello di partenza»); pesi e calibrazione AI.
+- **Cosa cambia nel piano vero** (`compilaTimelineNeuro`):
+  - blocchi ≤ pausa preferita (sempre ≤ 50′), con pausa di 5′ dopo 30′ e 10′ altrimenti;
+  - inizio del giorno spostato dentro la finestra per sovrapporsi alle fasce del cronotipo, solo se il carico ci sta tutto (sposta, non toglie);
+  - nella fascia prima L1/L3, fuori prima L2/L4;
+  - sonno < 6 h → livello ≤ 2, con l'avviso riscritto senza promesse («scelta prudente», ≥ 7 h);
+  - L3 con indicazione «esempi svolti» se si parte da zero, «subito problemi» per il raffinamento.
+- **Misure** (suite Node, stessi piani e ore): quota dei minuti analitici nelle fasce serali per il piano serotino contro il mattutino, 71% vs 0% (finestra 8–20), 51% vs 28% (15–19), 79% vs 14% (14–20). Ore di studio identiche. L'effetto atteso sul rendimento resta piccolo (Chauhan 2025 [A]).
+- **Interfaccia**:
+  - chunk `profilo-studio.js` (2,8 KB), una domanda per schermata, card ≥ 52 px con emoji, puntini di avanzamento, «Perché te lo chiedo», «Non so» (valore prudente), «Salta», riepilogo a chip modificabili e «Così cambia il tuo piano»;
+  - il tocco sceglie e va avanti; da tastiera le frecce scelgono soltanto (Invio o «Avanti»);
+  - si apre da solo al primo «Crea»; poi riga «Profilo: … · Modifica» nel modulo, in «Ore e livello» e in Altro › Studio e AI. Tutorial `profilo`.
+- **Allineamento ⭐** (confermati A e B):
+  - A: «Ricalcola» usa il profilo attuale;
+  - B: il timer prende blocco e pausa dal profilo; tolte da Altro le righe doppione «Sessione di studio 25» e «Pausa 5».
+  - Non fatti: C (`allocaGiornata` resta, usata solo dai test) e D (calo di dopo pranzo per cronotipo, prove deboli).
+- **Test cambiati perché cambia la specifica**, non per allentarli:
+  - suite Node: età < 16 ora senza tetto, 7 domande, niente pesi/calibrazione, cronotipi a 3 classi, pausa 30/45/60 al posto di 35/55/80/100;
+  - `quiz_piano` e `r16_feedback`: precondizione «profilo già compilato»;
+  - `versatile`: timer 30 + 5 dal profilo invece di 25 + 5.
+  - Nuovi: 3 test Node D19 e l'E2E `profilo_studio` (37 controlli).
+- Peso: app.js 313.134 → 310.650 B (−2.484 B: tolti selettori, calibrazione AI e pesi); profilo-studio.js 2.819 su 4.096; piano-adatta.js 4.701.

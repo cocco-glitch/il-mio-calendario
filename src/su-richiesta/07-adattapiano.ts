@@ -43,12 +43,13 @@ const AdattaPiano = (() => {
   /** Ricalcola da oggi: solo il lavoro che manca, durate al ritmo misurato; le voci fatte (fino a oggi) restano dove sono. */
   async function ricalcola(p: PkPianoAI, v0?: VincoliPianoAI): Promise<boolean> {
     const oggi = ymd(new Date()), s = stato(p), rev = (p.rev || 0) + 1, vb = v0 || p.vincoliAI;
-    const v = vb.livelloIntensita ? { ...vb, livelloIntensita: v0 ? vb.livelloIntensita : Pianificatore.livelloEffettivo(p, oggi) } : vb;
+    // D19 (allineamento A): il ricalcolo usa il profilo di studio attuale, non quello salvato nel piano alla creazione
+    const v = vb.livelloIntensita ? { ...vb, profiloBio: PianiAI.profiloSalvato() || vb.profiloBio, livelloIntensita: v0 ? vb.livelloIntensita : Pianificatore.livelloEffettivo(p, oggi) } : vb;
     const unita = (p.unita || []).map(u => ({ ...u, minutiBase: Math.round(u.minutiBase * s.ritmo) }));
     const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid: p.id, titolo: p.titolo }), fatti: s.fatti, rev });
     if (!r.piano) { avviso('⛔ Da oggi il piano è critico: ' + r.fatt.rimedi.map(x => x.testo).join(' · '), 9000); return false; }
     const n = r.piano;
-    n.unita = p.unita; n.rev = rev; n.vincoliAI = vb; if (s.ritmo !== 1) n.ritmo = s.ritmo;
+    n.unita = p.unita; n.rev = rev; n.vincoliAI = v === vb ? vb : { ...vb, profiloBio: v.profiloBio }; if (s.ritmo !== 1) n.ritmo = s.ritmo;
     if (p.deload && !v0) n.deload = p.deload;
     if (p.avvisiCopertura) n.avvisiCopertura = p.avvisiCopertura;
     if (p.programma) n.programma = p.programma;
@@ -86,16 +87,20 @@ const AdattaPiano = (() => {
     const da = h('input', { type: 'time', value: f0.oraInizio, 'aria-label': 'Dalle' }) as HTMLInputElement, a = h('input', { type: 'time', value: f0.oraFine, 'aria-label': 'Alle' }) as HTMLInputElement;
     const data = h('input', { type: 'date', value: v0.dataTarget, min: ymd(new Date()), 'aria-label': 'Data obiettivo' }) as HTMLInputElement;
     let inCorso = false;
+    const rigaProf = h('div.prof-riga'), prof = () => PianiAI.profiloSalvato() || v0.profiloBio;
+    const disegnaProf = () => { svuota(rigaProf); rigaProf.append(h('span.prof-riga-testo', null, h('b', null, 'Profilo: '), Pianificatore.descriviProfilo(Pianificatore.normalizzaProfilo(prof()))),
+      h('button.btn-testo', { type: 'button', onclick: () => void PianiAI.chiediProfilo().then(disegnaProf) }, 'Modifica')); };
+    disegnaProf();
     const sh = foglio({ titolo: '⚙ Ore e livello', etichettaSalva: 'Ricalcola',
       corpo: h('div.modulo', null,
-        h('div.gruppo', null, riga('Ore max/giorno', ore), riga('Intensità', liv), nota),
+        h('div.gruppo', null, riga('Ore max/giorno', ore), riga('Intensità', liv), nota, rigaProf),
         h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[(c as any)._g])))), riga('Dalle', da), riga('Alle', a), riga('Data obiettivo', data)),
         h('div.tenue.piccolo', null, 'Si ripianifica da oggi solo ciò che manca; le voci già fatte restano dove sono.')),
       salva: () => {
         if (inCorso) return false;
         const g = giorni.filter(c => c.checked); if (!g.length || !data.value) { avviso('Scegli almeno un giorno e la data.'); return false; }
         const oreN = Math.min(10, Math.max(0.5, parseFloat(ore.value) || v0.maxOreGiorno));
-        const gr = Pianificatore.applicaGuardRailBiologici(livelloPerOre(+liv.value, oreN), v0.profiloBio), cap = Pianificatore.configLivello(gr.livello).oreRealiMax;
+        const gr = Pianificatore.applicaGuardRailBiologici(livelloPerOre(+liv.value, oreN), prof()), cap = Pianificatore.configLivello(gr.livello).oreRealiMax;
         if (oreN > cap) avviso('🛡 Ore ridotte a ' + cap + ' h: tetto del livello ' + gr.livello + '. ' + gr.avvisi.join(' '), 8000);
         const v: VincoliPianoAI = { ...v0, maxOreGiorno: Math.min(oreN, cap), livelloIntensita: gr.livello, dataTarget: data.value,
           finestreSettimanali: g.map(c => ({ giornoSettimana: (c as any)._g, oraInizio: da.value || '15:00', oraFine: a.value || '19:00' })) };
