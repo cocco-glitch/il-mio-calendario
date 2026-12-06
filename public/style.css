@@ -198,6 +198,7 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 
 /* ---------- Liste ---------- */
 .voce-lista { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 0; min-height: 48px; border-top: 1px solid var(--linea); }
+.qc-riga { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--linea); } .qc-riga > .voce-lista { flex: 1; min-width: 0; border-top: 0; }
 .card-titolo + .voce-lista, .agenda-voci > .voce-lista:first-child { border-top: 0; }
 .barra { width: 4px; align-self: stretch; border-radius: var(--r-xs); flex: none; }
 .voce-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; }

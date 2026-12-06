@@ -1,6 +1,7 @@
 """06/12/2026 · Regola ⭐ dei tasti multifunzione: tenuto premuto (qui: tasto destro = evento contextmenu, già gestito da lungo())
 un tasto con più funzioni apre le sue scorciatoie. Interventi 1–6 nell'ordine dell'utente:
 1 voce evento · 2 voce promemoria · 4 «+» Nuovo · 3 libro in Biblioteca · 5 appunto in vista elenco · 6 giorno del mese.
+Allineamento 06/12 sera: 7 quiz creato (I miei quiz), anche dal ⋯ visibile della riga.
 Per ogni menu: voci attese, al massimo 6, quelle pericolose in fondo e in rosso, il tocco normale invariato, l'effetto delle scorciatoie.
 Uso: PYTHONPATH=test python3 test/tasti_lunghi.py   (stampa «TUTTO OK» se verde)"""
 from playwright.sync_api import sync_playwright
@@ -139,6 +140,40 @@ with sync_playwright() as p:
     try: pg.wait_for_selector('.lungo-menu', timeout=3000); tast = True
     except Exception: tast = False
     ok(tast, 'tastiera: Maiusc+F10 apre le scorciatoie')
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.lungo-sfondo', state='detached')
+
+    # 7. quiz creato (allineamento 06/12 sera): stesse voci dal tocco prolungato e dal ⋯ visibile
+    pg.evaluate("""() => { const c = new Date().toISOString(), d = { id: 'd1', t: 'mcq', q: 'Che cosa?', o: ['a', 'b', 'c', 'd', 'e'], e: ['x', 'y', 'z'], ew: ['1', '2', '3', '4'], lv: 'Applicativo', r: 'r', cit: [] };
+      Stato.salva({ id: 'qc-uno', type: 'qcreato', updatedAt: 0, titolo: 'Membrane', argomento: 'Membrane', materia: 'Biologia', creato: c, fonti: [], domande: [d] }, true);
+      Stato.salva({ id: 'qc-due', type: 'qcreato', updatedAt: 0, titolo: 'Mitosi', argomento: 'Mitosi', materia: 'Biologia', creato: c, fonti: [], domande: [], ripresa: { argomento: 'Mitosi', materia: 'Biologia', fonti: [], nMcq: 3, nFill: 0 } }, true);
+      CreaQuiz.elenco(); }""")
+    riga = lambda t: pg.locator('.qc-riga', has_text=t).first
+    riga('Membrane').wait_for()
+    v = menu(pg, riga('Membrane').locator('button.voce-lista'))
+    ok([x[0] for x in v] == ['Esporta quiz', 'Rinomina', 'Elimina…'], '7 quiz: Esporta quiz · Rinomina · Elimina… (%s)' % v); regole(v, '7 quiz')
+    ok(v[-1][1], '7 quiz: «Elimina…» in rosso')
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.lungo-sfondo', state='detached')
+    riga('Membrane').locator('.tendina-btn').click(); pg.wait_for_selector('.tendina-menu button')
+    vt = pg.evaluate("() => Array.from(document.querySelectorAll('.tendina-menu button')).map(b => b.textContent.trim())")
+    ok(vt == [x[0] for x in v], '7 quiz: il ⋯ visibile ha le stesse voci (%s)' % vt)
+    pg.locator('.tendina-menu button', has_text='Rinomina').click()
+    pg.wait_for_selector('dialog.dialogo-sfondo[open] input')
+    pg.fill('dialog.dialogo-sfondo[open] input', 'Membrane cellulari'); pg.locator('dialog.dialogo-sfondo[open] button', has_text='Salva').click()
+    riga('Membrane cellulari').wait_for()
+    ok(pg.evaluate("() => Stato.prendi('qc-uno').titolo") == 'Membrane cellulari' and len(pg.evaluate("() => Stato.prendi('qc-uno').domande")) == 1, '7 quiz: «Rinomina» cambia solo il titolo e l\'elenco si aggiorna')
+    menu(pg, riga('Mitosi').locator('button.voce-lista')); scegli(pg, 'Rinomina')
+    pg.wait_for_selector('.toast, [role=status]:has-text("generazione")', timeout=3000)
+    ok(pg.evaluate("() => Stato.prendi('qc-due').titolo") == 'Mitosi' and not pg.locator('dialog.dialogo-sfondo[open]').count(), '7 quiz: durante la generazione «Rinomina» avvisa e non tocca il quiz')
+    menu(pg, riga('Mitosi').locator('button.voce-lista')); scegli(pg, 'Elimina…')
+    pg.wait_for_selector('dialog.dialogo-sfondo[open] button.pericolo'); pg.locator('dialog.dialogo-sfondo[open] button.pericolo').click()
+    pg.wait_for_function("() => !Stato.prendi('qc-due')")   # prendi() non restituisce i record eliminati (lapidi)
+    riga('Membrane cellulari').wait_for()
+    ok(not riga('Mitosi').count(), '7 quiz: «Elimina…» chiede conferma, lo elimina e lo toglie dall\'elenco')
+    pg.wait_for_function("() => performance.now() - lungoAppena > 650")
+    riga('Membrane cellulari').locator('button.voce-lista').click()
+    pg.wait_for_function("() => !document.querySelector('.qc-riga')")
+    ok(True, '7 quiz: il tocco normale apre ancora il quiz')
+
     ok(not errori, 'nessun errore nella pagina (%s)' % errori[:2])
     b.close()
 print('TUTTO OK' if not FAIL else 'ERRORI: %d' % len(FAIL))

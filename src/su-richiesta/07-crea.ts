@@ -64,5 +64,25 @@ const Crea = (() => {
       ([['🏗️ Centro di creazione', 'I quiz di uno step con l’AI, passo per passo', () => CentroUI.apri()], ['⚙️ Genera quiz in app', 'Coda di generazione, quote e provider AI', () => CodaQuizUI.apri()]] as [string, string, () => void][])
         .map(([t, s, f]) => h('button.voce-lista', { type: 'button', onclick: via(f) }, h('span.voce-corpo', null, h('span.voce-titolo', null, t), h('span.voce-sotto', null, s)))))) });
   }
-  return { COSE, fonti, apri, avanzati };
+  /** «I miei quiz» (era CreaQuiz.elenco, spostato qui il 06/12 per il peso di app.js). */
+  function quizCreati(): void {
+    const v = visore('✨ Quiz creati in app', () => { /* */ });
+    const lista = CreaQuiz.tutti();
+    // 06/12 (⭐ tasti multifunzione): le stesse azioni dal tocco prolungato e dal ⋯ visibile della riga
+    const menu = (r: QCreato): (VoceLungo | null)[] => [
+      r.domande.length ? { t: 'Esporta quiz', ic: 'carica', f: () => QuizApp.esporta(r.domande, 'tutti', r.titolo, Dominio.archetipoMateria(r.materia)) } : null,
+      { t: 'Rinomina', ic: 'matita', f: () => r.ripresa ? avviso('Rinominalo quando la generazione è finita.') : void chiedi('Rinomina il quiz', [{ testo: 'Salva', valore: '' }], '', r.titolo).then(t => {
+        const x = Stato.prendi<QCreato>(r.id);   // il record fresco: mai sovrascrivere domande arrivate nel frattempo
+        if (x && t?.trim()) { void Stato.salva({ ...x, titolo: t.trim() }); v.chiudi(); quizCreati(); } }) },
+      { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => void chiedi('Eliminare «' + r.titolo + '»?', [{ testo: 'Elimina', valore: '1', pericolo: true }]).then(s => { if (s) { Stato.elimina(r.id); v.chiudi(); quizCreati(); } }) }];
+    v.corpo.append(h('div.pagina', null,
+
+      h('div.bottoni', null, h('button.btn', { onclick: () => { v.chiudi(); CreaQuiz.nuovo(); } }, '＋ Crea un quiz')),
+      lista.length ? h('div.chips', null, h('span.piccolo', null, 'Esporta:'), ...([['errori', 'Errori'], ['illusione', 'Illusioni'], ['bloom3', 'Bloom ≥ 3']] as const).map(([fx, n]) => h('button.chip', { onclick: () => QuizApp.esporta(lista.flatMap(r => r.domande), fx, 'Quiz creati in app', Dominio.archetipoMateria(lista[0] ? lista[0].materia : '')) }, n))) : null,
+      lista.length ? h('div.lista', null, ...lista.map(r => { const st = QuizApp.stat(r.id); const ultima = st.length ? st[0] : null;
+        return h('div.qc-riga', null, lungo(h('button.voce-lista', { onclick: () => { v.chiudi(); CreaQuiz.apri(r); } }, h('span.voce-corpo', null, h('span.voce-titolo', null, '✨ ' + r.titolo),
+          h('span.voce-sotto', null, r.materia + (r.ripresa ? ' · Generazione da riprendere' : '') + ' · ' + r.domande.length + (r.domande.length === 1 ? ' domanda' : ' domande') + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' : '') + ' · ' + new Date(r.creato).toLocaleDateString('it-IT') + (ultima ? ' · ultima: ' + ultima.ok + '/' + ultima.n : '') + ' · fonti: ' + r.fonti.map(f => f.nome + (f.pagine ? ' p. ' + f.pagine.split(',').slice(0, 4).join(',') + (f.pagine.split(',').length > 4 ? '…' : '') : '')).join('; ')))), () => menu(r), r.titolo),
+          tendina('⋯', () => menu(r).map(x => x && { testo: x.t, azione: x.f, pericolo: x.pericolo }), 'Azioni: ' + r.titolo)); })) : vuoto('Nessun quiz creato in app per ora.')));
+  }
+  return { COSE, fonti, apri, avanzati, quizCreati };
 })();
