@@ -44,7 +44,8 @@ const Aiuti = (() => {
         const basso = barra && !a.sel.startsWith('.tabbar') ? barra.getBoundingClientRect().top : innerHeight;
         return r.width && r.top >= 0 && r.bottom <= basso && r.left >= 0 && r.right <= innerWidth ? el : null;
     }
-    function chiudi() { document.querySelectorAll('.aiuto').forEach(x => x.remove()); }
+    let stacca = () => { };
+    function chiudi() { stacca(); document.querySelectorAll('.aiuto').forEach(x => x.remove()); }
     function apri(lista, k) {
         chiudi();
         const [a, el] = lista[k], ultimo = k === lista.length - 1;
@@ -56,12 +57,27 @@ const Aiuti = (() => {
                 apri(lista, k + 1); } }, ultimo ? 'Ho capito' : 'Avanti');
         const b = h('div.aiuto', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Suggerimento', 'data-aiuto': a.id }, h('p', null, a.testo), h('div.aiuto-piede', null, lista.length > 1 ? h('span.tenue.piccolo', null, (k + 1) + ' di ' + lista.length) : null, avanti));
         app.appendChild(b);
-        const r = el.getBoundingClientRect(), w = b.offsetWidth, hh = b.offsetHeight;
-        const sotto = r.bottom + 12 + hh < innerHeight - 8, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
-        b.classList.add(sotto ? 'sotto' : 'sopra');
-        b.style.left = x / z + 'px';
-        b.style.top = (sotto ? r.bottom + 12 : r.top - hh - 12) / z + 'px';
-        b.style.setProperty('--freccia', Math.max(16, Math.min(w - 16, r.left + r.width / 2 - x)) / z + 'px');
+        const metti = () => {
+            if (!b.isConnected || !el.isConnected) {
+                stacca();
+                return;
+            }
+            const r = el.getBoundingClientRect(), w = b.offsetWidth, hh = b.offsetHeight;
+            const sotto = r.bottom + 12 + hh < innerHeight - 8, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+            b.classList.toggle('sotto', sotto);
+            b.classList.toggle('sopra', !sotto);
+            b.style.left = x / z + 'px';
+            b.style.top = (sotto ? r.bottom + 12 : r.top - hh - 12) / z + 'px';
+            b.style.setProperty('--freccia', Math.max(16, Math.min(w - 16, r.left + r.width / 2 - x)) / z + 'px');
+        };
+        metti();
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(metti) : null;
+        for (let x = el.parentElement; ro && x && x !== app.parentElement; x = x.parentElement)
+            ro.observe(x);
+        addEventListener('resize', metti);
+        addEventListener('scroll', metti, true);
+        stacca = () => { if (ro)
+            ro.disconnect(); removeEventListener('resize', metti); removeEventListener('scroll', metti, true); stacca = () => { }; };
         document.addEventListener('keydown', esc);
         el.addEventListener('pointerdown', fine, { passive: true });
     }

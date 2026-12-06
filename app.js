@@ -2146,7 +2146,9 @@ const Drive = (() => {
             cambia('ok');
             if (typeof GCal !== 'undefined' && GCal.attivo())
                 GCal.allinea().catch(e => { if (String(e.message).includes('403') || String(e.message) === 'NOLOGIN')
-                    cambia('attesa', 'Tocca per autorizzare Google Calendar.'); });
+                    cambia('attesa', 'Tocca per autorizzare Google Calendar.');
+                else
+                    GCal.annota(e); });
         }
         catch (e) {
             const m = String(e && e.message || e);
@@ -2154,8 +2156,10 @@ const Drive = (() => {
                 cambia(stato.email ? 'attesa' : 'spento', stato.email ? 'Tocca per accedere di nuovo a Google.' : '');
             else if (m.includes('Failed to fetch'))
                 cambia('offline', 'Rete assente o Google non raggiungibile.');
-            else
+            else {
                 cambia('errore', m);
+                Registro.errore('sync', e);
+            }
         }
         finally {
             inCorso = false;
@@ -2411,6 +2415,12 @@ const GCal = (() => {
         }
         return null;
     }
+    function annota(e, dove = '') {
+        const m = String(e && e.message || e);
+        if (m === 'NOLOGIN' || /Failed to fetch/.test(m) || e?.status === 401 || e?.status === 403)
+            return;
+        Registro.errore('calendario', e, 'avviso', dove ? [dove] : []);
+    }
     let corrente = null;
     async function allinea(tutto = false) {
         while (corrente) {
@@ -2468,7 +2478,7 @@ const GCal = (() => {
                 catch (e) {
                     if (e.status === 401 || e.status === 403)
                         throw e;
-                    console.warn('specchio', r.id, e);
+                    annota(e, 'evento non copiato');
                 }
             }
             const vivi = new Set();
@@ -2512,6 +2522,7 @@ const GCal = (() => {
                             catch (e) {
                                 if (e.status === 401 || e.status === 403)
                                     throw e;
+                                annota(e, 'blocco del piano non copiato');
                             }
                         }
             for (const chiave of Object.keys(nuovi))
@@ -2540,13 +2551,14 @@ const GCal = (() => {
             const j = await chiama(q);
             return Pianificatore.occupatoDaEventi((j && j.items) || [], gcalMirrorCalendarId());
         }
-        catch (_) {
+        catch (e) {
+            annota(e, 'impegni di primary non letti');
             return [];
         }
     }
     function programma() { if (!attivo())
-        return; clearTimeout(timer); timer = window.setTimeout(() => allinea().catch(() => { }), 5000); }
-    return { allinea, programma, attivo, GCAL_NOME, gcalMirrorCalendarId, occupatoPrimary };
+        return; clearTimeout(timer); timer = window.setTimeout(() => allinea().catch(e => annota(e, 'ritento al prossimo giro')), 5000); }
+    return { allinea, programma, attivo, annota, GCAL_NOME, gcalMirrorCalendarId, occupatoPrimary };
 })();
 function icsEsc(s) { return s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;'); }
 function icsData(s, tutto) { return tutto ? ';VALUE=DATE:' + s.slice(0, 10).replace(/-/g, '') : ';TZID=Europe/Rome:' + s.replace(/-/g, '').replace(':', '') + '00'; }
@@ -18622,7 +18634,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.76.0';
+const VERSIONE = '0.76.1';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
