@@ -46,8 +46,10 @@ with sync_playwright() as p:
     attese = pg.evaluate("""(() => { const p = new Date(UI.data.getFullYear(), UI.data.getMonth(), 1), gm = new Date(p.getFullYear(), p.getMonth() + 1, 0).getDate();
       const fine = piuGiorni(lunedi(p), Math.ceil((((p.getDay() + 6) % 7) + gm) / 7) * 7);
       return occorrenzeTra(oggi(), fine).filter(o => o.ev.titolo === 'Palestra').length; })()""")
+    try: pg.wait_for_function("n => Array.from(document.querySelectorAll('.mese-chip')).filter(c => c.textContent.includes('Palestra')).length >= n", arg=attese, timeout=5000)   # 06/12: in WebKit (CI) il conteggio arrivava prima del disegno
+    except Exception: pass
     nc = pg.locator('.mese-chip:text("Palestra")').count()
-    ok(attese >= 1 and nc == attese, 'mese mostra la serie (%d di %d)' % (nc, attese))
+    ok(attese >= 1 and nc == attese, 'mese mostra la serie (%d di %d; chip nel mese: %s)' % (nc, attese, pg.evaluate("Array.from(document.querySelectorAll('.mese-chip')).slice(0, 4).map(c => c.textContent.trim()).join(' / ') || (document.querySelector('.mese, .griglia-mese') ? 'griglia senza chip' : 'nessuna griglia: ' + (document.querySelector('main') || document.body).className)")))
     pg.click('.segmenti >> text=Settimana'); pg.wait_for_selector('.gr-ev'); pg.screenshot(path='test/04-settimana.png')
     pg.click('.segmenti >> text=Giorno'); pg.screenshot(path='test/05-giorno.png')
     pg.click('.segmenti >> text=Agenda'); pg.screenshot(path='test/06-agenda.png')
@@ -62,6 +64,8 @@ with sync_playwright() as p:
 
     # modifica di tutta la serie: cambio titolo
     pg.locator('.agenda .voce-lista:has-text("Palestra")').first.click()
+    try: pg.wait_for_selector('.titolo-grande', timeout=5000)
+    except Exception: print(' FAIL il foglio dell’evento non si apre dall’agenda (dialog aperti: %s; voci: %d)' % (pg.evaluate("Array.from(document.querySelectorAll('dialog[open]')).map(d => d.className).join(',') || 'nessuno'"), pg.locator('.agenda .voce-lista:has-text("Palestra")').count()))
     pg.fill('.titolo-grande', 'Palestra 2'); pg.click('.foglio-testa >> text=Salva'); pg.click('.dialogo >> text=Tutta la serie')
     pg.wait_for_selector('.foglio', state='detached')
     n = pg.evaluate("occorrenzeTra(oggi(), piuGiorni(oggi(), 28)).filter(o => o.ev.titolo === 'Palestra 2').length")
