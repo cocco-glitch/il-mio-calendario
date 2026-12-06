@@ -1922,6 +1922,20 @@ function duplicaEvento(o) {
     Stato.salva(c);
     apriEvento(c);
 }
+function eliminaNota(n, poi) {
+    chiedi('Eliminare la nota?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], n.titolo).then(s => { if (s) {
+        Stato.elimina(n.id);
+        if (poi)
+            poi();
+    } });
+}
+function eliminaEsame(e, poi) {
+    chiedi('Eliminare l\'esame?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], e.nome).then(s => { if (s) {
+        Stato.elimina(e.id);
+        if (poi)
+            poi();
+    } });
+}
 function eliminaTask(t, poi) {
     chiedi('Eliminare il promemoria?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], t.titolo).then(s => { if (s) {
         Stato.elimina(t.id);
@@ -2002,10 +2016,7 @@ function apriNota(esistente, preset) {
             Stato.salva(n);
         },
         elimina: nuovo ? undefined : () => {
-            chiedi('Eliminare la nota?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], n.titolo).then(s => { if (s) {
-                Stato.elimina(n.id);
-                f.chiudi();
-            } });
+            eliminaNota(n, f.chiudi);
         },
     });
     if (nuovo)
@@ -7441,7 +7452,7 @@ function vistaEsami() {
     const esami = Stato.tutti('esame').sort((a, b) => a.data < b.data ? -1 : 1);
     return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, sezioneSimulazioni(), esami.length ? h('section.card', null, esami.map(e => {
         const d = giorniA(e.data);
-        return h('button.voce-lista' + (d < 0 ? '.passato' : ''), { onclick: () => editorEsame(e) }, h('span.esame-giorni', null, d >= 0 ? String(d) : '✓', h('small', null, d >= 0 ? (d === 1 ? 'giorno' : 'giorni') : '')), h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome), h('span.voce-sotto', null, dataLunga(daYmd(e.data)) + (e.ora ? ' · ' + e.ora : '') + (e.materie && e.materie.length ? ' · ' + e.materie.map(nomeMateria).join(', ') : ''))));
+        return lungo(h('button.voce-lista' + (d < 0 ? '.passato' : ''), { onclick: () => editorEsame(e) }, h('span.esame-giorni', null, d >= 0 ? String(d) : '✓', h('small', null, d >= 0 ? (d === 1 ? 'giorno' : 'giorni') : '')), h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome), h('span.voce-sotto', null, dataLunga(daYmd(e.data)) + (e.ora ? ' · ' + e.ora : '') + (e.materie && e.materie.length ? ' · ' + e.materie.map(nomeMateria).join(', ') : '')))), () => MenuLungo.esame(e, false), e.nome);
     }))
         : vuoto('Nessun esame. Aggiungi le date degli appelli: compaiono nel calendario e in Oggi con il conto alla rovescia.'), h('button.btn', { onclick: () => editorEsame() }, '+ Aggiungi esame / appello'));
 }
@@ -7454,7 +7465,7 @@ function rigaEsami() {
     const quando = (d) => d === 0 ? 'oggi' : d === 1 ? 'domani' : 'tra ' + d + ' giorni';
     return h('div.oggi-esami', null, prossimi.map(e => {
         const d = giorniA(e.data);
-        return lungo(h('button.oggi-esame', { onclick: apri }, h('b', null, e.nome.replace(/ semestre filtro$/i, '').replace(/^primo /i, '1° ').replace(/^secondo /i, '2° ').replace(/^terzo /i, '3° ')), h('span', null, fmt(daYmd(e.data), { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + quando(d))), () => MenuLungo.esame(), e.nome);
+        return lungo(h('button.oggi-esame', { onclick: apri }, h('b', null, e.nome.replace(/ semestre filtro$/i, '').replace(/^primo /i, '1° ').replace(/^secondo /i, '2° ').replace(/^terzo /i, '3° ')), h('span', null, fmt(daYmd(e.data), { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + quando(d))), () => MenuLungo.esame(Stato.prendi(e.id || '')), e.nome);
     }), modo !== null ? h('div.oggi-modo', { role: 'status' }, h('span', null, modo <= 3 ? 'Modalità esame: solo ripasso.' : 'Modalità esame: solo l’essenziale.'), h('button.btn-testo', { onclick: () => { const i = imp(); i.modoEsame = 'no'; Stato.salva(i); avviso('Modalità esame spenta: la riattivi da Altro › Aspetto.'); } }, 'Mostra tutto')) : null);
 }
 function editorEsame(es) {
@@ -7470,10 +7481,7 @@ function editorEsame(es) {
             avviso('Nome e data');
             return false;
         } e.nome = nome.value.trim(); e.data = data.value; e.ora = ora.value || undefined; e.nota = nota.value || undefined; e.materie = Array.from(scelte); Stato.salva(e); },
-        elimina: es ? () => chiedi('Eliminare l\'esame?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], e.nome).then(s => { if (s) {
-            Stato.elimina(e.id);
-            f.chiudi();
-        } }) : undefined });
+        elimina: es ? () => eliminaEsame(e, f.chiudi) : undefined });
     if (!es)
         setTimeout(() => { if (!document.activeElement || document.activeElement === document.body)
             nome.focus(); }, 50);
@@ -16671,7 +16679,7 @@ function widgetStudiaOra() {
     ], 'Studia ora'), h('button.btn-testo', { onclick: apriStudiaOra }, 'Altra durata')), h('button.btn-testo', { onclick: () => apriPreparazione() }, 'Preparazione')));
 }
 function esamiNoti() {
-    const es = Stato.tutti('esame').filter(x => !x.deleted).map(x => ({ nome: x.nome, data: x.data, materie: x.materie }));
+    const es = Stato.tutti('esame').filter(x => !x.deleted).map(x => ({ id: x.id, nome: x.nome, data: x.data, materie: x.materie }));
     for (const p of Studio.pianiAttivi()) {
         const d = p.generato && p.generato.esame;
         if (d && !es.some(e => e.data === d))
@@ -18030,17 +18038,22 @@ const MenuLungo = {
             { t: 'Errori di questo step', ic: 'avvertenza', f: () => { UI.studioVista = 'errori'; UI.studioSub = null; vai('studio'); } },
         ].filter(Boolean);
     },
-    esame() {
+    esame(e, modifica = true) {
         const vs = (v) => () => { UI.studioVista = v; UI.studioSub = null; vai('studio'); };
         return [
+            e && modifica ? { t: 'Modifica l\'esame', ic: 'matita', f: () => editorEsame(e) } : null,
             { t: 'Simulazione d\'esame', ic: 'cronometro', f: () => apriSimulazioni() },
             { t: 'Errori da rivedere', ic: 'avvertenza', f: vs('errori') },
             { t: 'Statistiche', ic: 'grafico', f: vs('statistiche') },
             { t: 'Ripianifica i ritardi', ic: 'ripeti', f: () => apriRipianifica() },
+            e ? { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaEsame(e) } : null,
         ];
     },
-    evento: (o) => [{ t: 'Modifica', ic: 'matita', f: () => apriEvento(o.ev, o) }, { t: 'Duplica', ic: 'duplica', f: () => duplicaEvento(o) },
-        { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaEvento(o.ev, o) }],
+    nota: (n) => [n.giorno ? { t: 'Apri il giorno', ic: 'cal', f: () => vai('cal', 'giorno', daYmd(n.giorno)) } : null,
+        { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaNota(n) }],
+    evento: (ev, o) => [{ t: 'Modifica', ic: 'matita', f: () => apriEvento(ev, o) },
+        { t: 'Duplica', ic: 'duplica', f: () => duplicaEvento(o || { ev, inizio: daDt(ev.inizio), fine: daDt(ev.fine), chiave: '' }) },
+        { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaEvento(ev, o) }],
     task: (t) => [{ t: t.fatto ? 'Segna da fare' : 'Segna fatto', ic: 'spunta', f: () => spuntaTask(t) },
         t.fatto ? null : { t: 'Rimanda a domani', ic: 'sveglia', f: () => { Stato.salva({ ...t, scadenza: ymd(piuGiorni(oggi(), 1)) + (t.scadenza || '').slice(10) }); avviso('Rimandato a domani: ' + t.titolo); } },
         { t: 'Modifica', ic: 'matita', f: () => apriTask(t) }, { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaTask(t) }],
@@ -18096,7 +18109,7 @@ function orarioOcc(o, giorno) {
 }
 function rigaOcc(o, giorno) {
     const fatte = (o.ev.checklist || []).filter(v => v.fatto).length, tot = (o.ev.checklist || []).length;
-    return lungo(h('button.voce-lista', { onclick: () => apriEvento(o.ev, o) }, h('span.barra', { style: { background: coloreEvento(o.ev) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, o.ev.titolo), h('span.voce-sotto', null, orarioOcc(o, giorno), o.ev.luogo ? [' · ', o.ev.luogo] : null, tot ? ' · ' + fatte + '/' + tot + ' ✓' : null)), o.ev.rrule ? h('span.tenue', { title: testoRicorrenza(o.ev.rrule) }, icona('ripeti', 16)) : null, (o.ev.promemoria || []).length ? h('span.tenue', null, icona('campana', 16)) : null, (o.ev.allegati || []).length ? h('span.tenue', null, '📎') : null), () => MenuLungo.evento(o), o.ev.titolo);
+    return lungo(h('button.voce-lista', { onclick: () => apriEvento(o.ev, o) }, h('span.barra', { style: { background: coloreEvento(o.ev) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, o.ev.titolo), h('span.voce-sotto', null, orarioOcc(o, giorno), o.ev.luogo ? [' · ', o.ev.luogo] : null, tot ? ' · ' + fatte + '/' + tot + ' ✓' : null)), o.ev.rrule ? h('span.tenue', { title: testoRicorrenza(o.ev.rrule) }, icona('ripeti', 16)) : null, (o.ev.promemoria || []).length ? h('span.tenue', null, icona('campana', 16)) : null, (o.ev.allegati || []).length ? h('span.tenue', null, '📎') : null), () => MenuLungo.evento(o.ev, o), o.ev.titolo);
 }
 function etichettaScadenza(t) {
     if (!t.scadenza)
@@ -18475,7 +18488,7 @@ function vistaNote() {
         svuota(lista);
         if (!viste.length)
             lista.appendChild(vuoto(tutte.length ? 'Nessuna nota trovata.' : 'Ancora nessuna nota. Tocca + per scriverne una.'));
-        viste.forEach(n => lista.appendChild(h('button.card.nota-card', { onclick: () => apriNota(n) }, h('span.voce-titolo', null, n.titolo || '(senza titolo)'), h('span.nota-estratto', null, n.testo.replace(/[#*`]/g, '').slice(0, 140)), h('span.voce-sotto', null, n.giorno ? 'Nota del giorno · ' : '', fmt(new Date(n.updatedAt), { day: 'numeric', month: 'short' }), n.tag.map(t => ' #' + t)))));
+        viste.forEach(n => lista.appendChild(lungo(h('button.card.nota-card', { onclick: () => apriNota(n) }, h('span.voce-titolo', null, n.titolo || '(senza titolo)'), h('span.nota-estratto', null, n.testo.replace(/[#*`]/g, '').slice(0, 140)), h('span.voce-sotto', null, n.giorno ? 'Nota del giorno · ' : '', fmt(new Date(n.updatedAt), { day: 'numeric', month: 'short' }), n.tag.map(t => ' #' + t))), () => MenuLungo.nota(n), n.titolo)));
     }
     aggiorna();
     return h('div.pagina', null, h('input.rapido', { type: 'search', placeholder: 'Cerca nelle note…', value: UI.qNote, oninput: (e) => { UI.qNote = e.target.value; aggiorna(); } }), zonaTag, lista);
@@ -18493,13 +18506,13 @@ function vistaCerca() {
         const tk = Stato.tutti('task').filter(t => norm(t.titolo + ' ' + (t.note || '')).includes(q));
         const nt = Stato.tutti('nota').filter(n => norm(n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q));
         if (ev.length)
-            ris.appendChild(scheda('Eventi · ' + ev.length, ev.slice(0, 50).map(e => h('button.voce-lista', { onclick: () => apriEvento(e) }, h('span.barra', { style: { background: coloreEvento(e) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, e.titolo), h('span.voce-sotto', null, fmt(daDt(e.inizio), { day: 'numeric', month: 'short', year: 'numeric' }), e.rrule ? ' · ' + testoRicorrenza(e.rrule) : ''))))));
+            ris.appendChild(scheda('Eventi · ' + ev.length, ev.slice(0, 50).map(e => lungo(h('button.voce-lista', { onclick: () => apriEvento(e) }, h('span.barra', { style: { background: coloreEvento(e) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, e.titolo), h('span.voce-sotto', null, fmt(daDt(e.inizio), { day: 'numeric', month: 'short', year: 'numeric' }), e.rrule ? ' · ' + testoRicorrenza(e.rrule) : ''))), () => MenuLungo.evento(e), e.titolo))));
         void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => { const x = Preparazione.cerca(q); if (x && ris.isConnected && norm(UI.q.trim()) === q)
             ris.prepend(x); });
         if (tk.length)
             ris.appendChild(scheda('Promemoria · ' + tk.length, tk.slice(0, 50).map(rigaTask)));
         if (nt.length)
-            ris.appendChild(scheda('Note · ' + nt.length, nt.slice(0, 50).map(n => h('button.voce-lista', { onclick: () => apriNota(n) }, h('span.voce-corpo', null, h('span.voce-titolo', null, n.titolo || '(senza titolo)'), h('span.voce-sotto', null, n.testo.slice(0, 80)))))));
+            ris.appendChild(scheda('Note · ' + nt.length, nt.slice(0, 50).map(n => lungo(h('button.voce-lista', { onclick: () => apriNota(n) }, h('span.voce-corpo', null, h('span.voce-titolo', null, n.titolo || '(senza titolo)'), h('span.voce-sotto', null, n.testo.slice(0, 80)))), () => MenuLungo.nota(n), n.titolo))));
         const imps = GRUPPI_ALTRO.filter(g => norm(g[1] + ' ' + g[2] + ' ' + PAROLE_ALTRO[g[0]]).split(/\s+/).some(p => p.startsWith(q) || q.split(/\s+/).some(w => w.length > 2 && p.startsWith(w))));
         if (imps.length)
             ris.appendChild(scheda('Impostazioni', imps.map(g => h('button.voce-lista', { onclick: () => { UI.altroSez = g[0]; vai('altro'); } }, h('span.voce-corpo', null, h('span.voce-titolo', null, g[1]), h('span.voce-sotto', null, 'Altro › ' + g[1] + ' · ' + g[2]))))));
@@ -18843,7 +18856,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.80.3';
+const VERSIONE = '0.80.4';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
