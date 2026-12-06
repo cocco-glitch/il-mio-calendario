@@ -258,8 +258,9 @@ const CervelloQuiz = (() => {
     }
     let buone = c.buone;
     buone = buone.filter(d => d.t === 'mcq').slice(0, o.nMcq).concat(buone.filter(d => d.t === 'fill').slice(0, o.nFill));
-    // 06/12: in un lotto della coda zero pronte non ferma tutto (prima: pausa a 8/14); il lotto conta e la coda prosegue fino a maxLotti
-    if (!buone.length && !sospese.size && !destinazione?.lotto) throw new Error('Nessuna domanda ha superato i controlli. Prova con fonti più pertinenti o un argomento più preciso.');
+    // 06/12: in un lotto della coda, domande scritte ma tutte scartate dai controlli non fermano tutto (prima: pausa a 8/14): il lotto conta
+    // e la coda prosegue fino a maxLotti. Se il modello non ne scrive nessuna resta la pausa con «Riprendi generazione» (test/assistente.py).
+    if (!buone.length && !sospese.size && (!destinazione?.lotto || !scartate)) throw new Error('Nessuna domanda ha superato i controlli. Prova con fonti più pertinenti o un argomento più preciso.');
     const id = destinazione?.quiz.id || 'qc-' + uid();
     const converti = (d: typeof buone[number], i: number): DomB => ({ schedaQuiz: o.scheda, id: id + '-' + (destinazione ? uid() : i + 1), sk: id, applicazione: d.applicazione, t: d.t, lv: d.lv, q: String(d.q).trim(), o: d.t === 'mcq' ? d.o.map((x: string) => String(x).trim()) : undefined,
       a: d.t === 'fill' ? d.a.map(String) : undefined, show: d.t === 'fill' ? String(d.show || d.a[0]) : undefined, e: d.e.map(String), ew: (d.ew || []).map(String), r: String(d.r || fonti[0].nome),
