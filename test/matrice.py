@@ -31,7 +31,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('.pad-scheda', timeout=8000)
     scheda = pg.locator('.pad-scheda').first
     scheda.locator('summary').click()
-    pg.wait_for_selector('.pad-matrice', timeout=10000)
+    pg.wait_for_selector('.pad-matrice > li', timeout=10000)   # le righe arrivano dopo il contenitore (riempimento asincrono)
     righe = scheda.locator('.pad-matrice > li')
     testi = [righe.nth(i).inner_text() for i in range(righe.count())]
     ok(righe.count() >= len(et), 'una riga per concetto del focus (%d righe, %d concetti)' % (righe.count(), len(et)))
