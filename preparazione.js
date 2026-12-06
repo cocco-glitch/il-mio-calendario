@@ -75,7 +75,7 @@ const Preparazione = (() => {
         const dati = h('div.preparazione-dati');
         let giro = 0, ver = Stato.ver;
         let smetti = () => { };
-        const fs = foglio({ titolo: 'Preparazione e programma', etichettaSalva: 'Chiudi', salva: () => { }, corpo, allaChiusura: () => { giro++; smetti(); } });
+        const fs = foglio({ titolo: 'Preparazione e programma', etichettaSalva: 'Chiudi', senzaBozza: true, salva: () => { }, corpo, allaChiusura: () => { giro++; smetti(); } });
         smetti = Stato.ascolta(() => {
             if (account() !== acc) {
                 fs.chiudi();

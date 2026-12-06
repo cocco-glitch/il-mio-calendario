@@ -1498,7 +1498,7 @@ const CodaQuiz = (() => {
         const totale = quote.reduce((n, q) => n + Math.floor(Number(q.quantita) || 0), 0);
         if (!quote.length || totale !== Math.floor(Number(piano.totale) || 0) || totale < 1 || totale > 200)
             throw new Error('piano quantità della coda non valido');
-        return quote.map(q => {
+        return quote.map((q, i) => {
             const id = String(q.id || '').trim(), quantita = Math.floor(Number(q.quantita) || 0);
             if (!id || visti.has(id) || quantita < 1 || quantita > 200)
                 throw new Error('quota microstep della coda non valida');
@@ -1514,7 +1514,7 @@ const CodaQuiz = (() => {
                 mirato.fileId = String(q.fileId);
             if (q.nomeFile)
                 mirato.fileNome = String(q.nomeFile);
-            return nuovo(account, sorgente, { ...(base || {}), ...mirato, microstep: id, quantita }, ora, input);
+            return nuovo(account, sorgente, { ...(base || {}), ...mirato, microstep: id, quantita }, ora + i, input);
         });
     }
     function cambia(l, stato, ora = Date.now()) {
@@ -1620,7 +1620,7 @@ const CodaQuiz = (() => {
     async function aggiungiPiano(account, sorgente, base, piano, ora = Date.now(), input) {
         const lavori = lavoriDaPiano(account, sorgente, base, piano, ora, input), out = [];
         for (const l of lavori)
-            out.push(await aggiungi(l.account, l.sorgente, l.specifica, ora, input));
+            out.push(await aggiungi(l.account, l.sorgente, l.specifica, l.creatoIl, input));
         return out;
     }
     async function lista(account) {
@@ -2294,7 +2294,7 @@ const CodaQuizRunner = (() => {
         const ruotate = righe.slice(batch % righe.length).concat(righe.slice(0, batch % righe.length));
         return ritagliaPagine(ruotate.map(r => r.p), batch, max).sort((a, b) => a.n - b.n);
     }
-    const LOTTO = { min: 2, utiliPerSalire: 2 };
+    const LOTTO = { min: 2, utiliPerSalire: 2, coda: 3 };
     function lottoAdattivo(l) {
         const base = intero(l.specifica.maxPerBatch, 1, 8, 5);
         let n = base, utili = 0;
@@ -2314,7 +2314,8 @@ const CodaQuizRunner = (() => {
     }
     function grandezzaBatch(l) {
         const fatti = (l.risultati || []).length + (l.revisioni || []).filter(r => r.domanda.motore !== 'cervello' || r.domanda.daVerificare).length, totale = intero(l.specifica.quantita, 1, 200, 30);
-        return Math.min(totale - fatti, lottoAdattivo(l));
+        const manca = totale - fatti, lotto = lottoAdattivo(l);
+        return manca <= 0 ? 0 : Math.min(lotto, Math.max(manca, LOTTO.coda));
     }
     function prompt(l, n, pagine) {
         const fonte = pagine.map(p => '\n--- PAGINA ' + p.n + (p.fileNome ? ' · ' + p.fileNome + ' · pagina originale ' + p.paginaFile : '') + ' ---\n' + p.testo).join('');
@@ -2492,7 +2493,7 @@ const CodaQuizUI = (() => {
         const testo = h('textarea', { rows: '8', placeholder: 'Incolla appunti o testo del libro…', 'aria-label': 'Testo da cui generare il quiz' });
         const pdf = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, 'aria-label': 'Uno o più PDF testuali da cui generare il quiz' });
         const stato = h('p.piccolo', { role: 'status', 'aria-live': 'polite' }, 'La coda riprende quando riapri l’app. Non lavora a browser o dispositivo chiusi.');
-        const elenco = h('div'), quote = QuoteUI.pannello();
+        const elenco = h('div', { 'data-coda-aperta': '1' }), quote = QuoteUI.pannello();
         let occupato = false, ripresa = 0;
         const aiRiga = h('p.piccolo', { 'data-ai-riga': '' });
         const guidaChiavi = h('details.cq-chiavi', { 'data-guida-chiavi': '', hidden: true }, h('summary', null, '🔑 Serve una chiave AI gratuita: come averla in 2 minuti'), h('ol.piccolo', null, h('li', null, 'Apri console.groq.com (oppure aistudio.google.com per Gemini) e accedi con un account Google.'), h('li', null, '«API Keys» → «Create API key»: è gratis e senza carta. Copia la chiave intera.'), h('li', null, 'Incollala qui sotto, tocca «Salva» e poi «Prova». Con due chiavi la coda va più veloce e non si ferma per i limiti gratuiti.')), Spiega.campoGroq(), IA.campoGemini(), h('p.tenue.piccolo', null, 'Le chiavi restano su questo dispositivo. Altri fornitori e quote: Altro › Spiegazioni AI.'));
@@ -2881,7 +2882,7 @@ const CodaQuizUI = (() => {
             avanzate.append(aiRiga, stato, h('h3', null, 'Coda locale'), elenco);
             corpo.prepend(hud);
         }
-        const fg = foglio({ titolo: 'Genera quiz in app', corpo });
+        const fg = foglio({ titolo: 'Genera quiz in app', corpo, allaChiusura: () => { clearTimeout(ripresa); setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 300); } });
         chiudiFoglio = fg.chiudi;
         if (pilotaOn() && (!navigator.webdriver || window.__aiutiAuto))
             setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);

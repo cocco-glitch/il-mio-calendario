@@ -713,7 +713,7 @@ const FontiStudioUI = (() => {
                     catch (e) {
                         messaggio(e);
                     }
-                } }, 'Verifica quello che hai studiato'), h('button.btn-testo', { onclick: () => { const a = Appunti.nuovo({ titolo: scheda.titolo + ' · PDF ' + pagine[i].pagina, testo: 'Fonte: ' + l.nome + ' · ' + pagine[i].file + ' · PDF ' + pagine[i].pagina + '\n', sub: m + micro.split('.').slice(0, 2).join('.') }); apriCornell(a, true); } }, 'Appunto da questa pagina'), h('button.btn-testo', { hidden: !!opz.citazione, onclick: () => { prepara(true); } }, 'Rivedi le pagine'), storico, stato, retry);
+                } }, 'Verifica quello che hai studiato'), h('button.btn-testo', { onclick: () => apriAppunto(undefined, { titolo: scheda.titolo + ' · PDF ' + pagine[i].pagina, testo: 'Fonte: ' + l.nome + ' · ' + pagine[i].file + ' · PDF ' + pagine[i].pagina + '\n', sub: m + micro.split('.').slice(0, 2).join('.'), subMano: 1 }) }, 'Appunto da questa pagina'), h('button.btn-testo', { hidden: !!opz.citazione, onclick: () => { prepara(true); } }, 'Rivedi le pagine'), storico, stato, retry);
             if (opz.soloFonte) {
                 const comandi = note.querySelector('.bottoni'), altri = h('details.fonti-comandi', null, h('summary', null, 'Strumenti e pagine del libro'));
                 for (const el of Array.from(note.children))
