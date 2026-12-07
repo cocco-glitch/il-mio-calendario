@@ -30,14 +30,15 @@ with sync_playwright() as p:
     g = pg.evaluate("""async (t) => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined');
       const uso = window.mockConUso, run = (opz) => CervelloQuiz.daPagine({ materia: 'Biologia', argomento: 'membrana', extra: '', nome: 'Libro', id: 'f1', n: 5, gia: [],
         pagine: [{ n: 1, testo: t }], chiama: uso(opz) }, () => {});
-      const a = await run({ lunga: true }), c = await run({ sbaglia: i => i === 0 });
+      const a = await run({ lunga: true, vietata: true }), c = await run({ sbaglia: i => i === 0 });
       return { a: a.misure, c: c.misure, pronteA: a.pronte.length, pronteC: c.pronte.length }; }""", TESTO)
     chiamate = [m for m in g['a'] if m['fase'] != 'esito']
-    ok([m['fase'] for m in chiamate] == ['genera', 'revisiona', 'revisiona'], 'una misura per chiamata: scrittura, revisore cieco, revisore delle correzioni (%s)' % [m['fase'] for m in chiamate])
+    # 07/12 (fase A): le 4 «lunghe» vanno alla patch di forma; qui la patch tocca un campo vietato ed è rifiutata, quindi restano bocciate
+    ok([m['fase'] for m in chiamate] == ['genera', 'ripara', 'revisiona', 'revisiona'], 'una misura per chiamata: scrittura, patch, revisore cieco, revisore delle correzioni (%s)' % [m['fase'] for m in chiamate])
     ok(all(m['caratteri'] > 0 and m['uscita'] > 0 and m['ms'] >= 0 for m in chiamate), 'ogni chiamata ha prompt, risposta e durata (%s)' % [(m['caratteri'], m['uscita']) for m in chiamate])
     ok(all(m.get('tokIn') == 100 and m.get('tokOut') == 20 for m in chiamate), 'token veri del fornitore registrati quando dichiarati')
     esito = [m for m in g['a'] if m['fase'] == 'esito']
-    ok(len(esito) == 1 and esito[0]['candidate'] == 5 and esito[0]['revisionate'] == 1 and esito[0]['pronte'] == g['pronteA'] == 1 and esito[0]['motivi'] == {'lunga': 4},
+    ok(len(esito) == 1 and esito[0]['candidate'] == 5 and esito[0]['revisionate'] == 1 and esito[0]['pronte'] == g['pronteA'] == 1 and esito[0]['motivi'] == {'lunga': 4} and esito[0]['riparate'] == 4 and esito[0]['riuscite'] == 0,
        'esito del giro: 5 candidate, 1 pronta, 4 bocciate «lunga» (quota della corretta più lunga) (%s)' % esito)
     esC = [m for m in g['c'] if m['fase'] == 'esito'][0]
     ok(esC['candidate'] == 5 and esC['revisionate'] == 5 and esC['pronte'] == g['pronteC'] == 4 and esC['motivi'] == {'rev-altra': 1},

@@ -177,3 +177,11 @@ Con p = resa (pronte/candidate), r = 1 − p, f = quota di bocciate riparabili, 
 - R07, passo 3, nel repository e su Drive;
 - misura «dopo» con lo stesso strumento e lo stesso router;
 - criteri: token per pronta ≤ 0,7 × baseline e rifiuto del revisore ≤ baseline.
+
+## Fasi A e C fatte (07/12 sera)
+- `07-cervelloquiz.ts`: `CLASSI` ha un terzo campo (campi riparabili); `ripara()` manda le bocciate di sola forma a UNA patch per giro (ruolo `genera`, misura `ripara`), con le sole pagine citate; `DiagnosiQuiz.applicaPatch` riceve un validatore (5 opzioni, 4 `ew`, ≥ 4 passi); poi `controlla` + quota e un solo revisore cieco su sane + riparate. `esito` registra `riparate` (mandate) e `riuscite` (passate ai controlli locali). Le lezioni della memoria valgono anche per i difetti riparati.
+- Fase C: il revisore delle correzioni riceve le sole pagine citate (ripiego: tutte le fonti).
+- Test `test/riparazione_quiz.py` (15 controlli; mutazioni rosse: senza riparazione 6 FAIL, senza fase C 1, permessi ignorati 1, ogni classe riparabile 1, lezioni perse 1). `misura_quiz.py` e `distrattori_quota.py` usano ora la patch rifiutata (`vietata`) per isolare misura e quota.
+- Pesi: `quiz-cervello.js` 12.212 B su 12.288 (**margine 76 B**), `strumenti-quiz.js` +9 B.
+- Rischio residuo: il modello della patch può coincidere con quello del revisore cieco (il revisore evita solo il generatore); il significato della corretta lo controlla il revisore cieco, non un controllo deterministico.
+- Da fare: misura «dopo» con `docs/simulazioni/misura_riparazione_ai.py` (ora somma anche `riparate`, `riuscite`, `tokRipara`) sullo stesso router, poi confronto con la baseline.

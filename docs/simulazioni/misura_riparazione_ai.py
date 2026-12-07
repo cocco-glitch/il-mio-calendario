@@ -50,7 +50,8 @@ with sync_playwright() as p:
             r['testo'] = f; r['giro'] = k + 1; r['tentativi'] = t + 1; r['riprove503'] = pg.evaluate('window._riprove'); pg.evaluate('window._riprove = 0')
             ms = [m for m in r.get('misure', []) if m['fase'] != 'esito']; es = [m for m in r.get('misure', []) if m['fase'] == 'esito']
             r['sintesi'] = {'chiamate': len(ms), 'tokIn': somma(ms, 'tokIn'), 'tokOut': somma(ms, 'tokOut'), 'carIn': somma(ms, 'caratteri'), 'carOut': somma(ms, 'uscita'),
-                            'candidate': somma(es, 'candidate'), 'revisionate': somma(es, 'revisionate'), 'pronteGiri': somma(es, 'pronte')}
+                            'candidate': somma(es, 'candidate'), 'revisionate': somma(es, 'revisionate'), 'pronteGiri': somma(es, 'pronte'),
+                            'riparate': somma(es, 'riparate'), 'riuscite': somma(es, 'riuscite'), 'tokRipara': sum((m.get('tokIn') or 0) + (m.get('tokOut') or 0) for m in ms if m['fase'] == 'ripara')}   # 07/12 fase A
             runs.append(r)
             os.makedirs(os.path.join(RADICE, 'docs', 'scouting', 'misure'), exist_ok=True)   # salvataggio parziale dopo ogni run
             json.dump({'parziale': True, 'run': runs}, open(os.path.join(RADICE, 'docs', 'scouting', 'misure', 'riparazione-%s.json' % ETICHETTA), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -64,7 +65,7 @@ motivi = {}
 for r in runs:
     for m in r.get('misure', []):
         for c, n in (m.get('motivi') or {}).items(): motivi[c] = motivi.get(c, 0) + n
-tot = {k: sum(r['sintesi'][k] for r in runs) for k in ('chiamate', 'tokIn', 'tokOut', 'carIn', 'carOut', 'candidate', 'revisionate', 'pronteGiri')}
+tot = {k: sum(r['sintesi'][k] for r in runs) for k in ('chiamate', 'tokIn', 'tokOut', 'carIn', 'carOut', 'candidate', 'revisionate', 'pronteGiri', 'riparate', 'riuscite', 'tokRipara')}
 riass = {'etichetta': ETICHETTA, 'commit': subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip(), 'quando': time.strftime('%Y-%m-%d %H:%M'),
          'run': len(runs), 'riusciti': len(buoni), 'totali': tot, 'motivi': motivi,
          'tokPerPronta': {'media': round(statistics.mean(map(per_pronta, buoni))) if buoni else None, 'ds': round(statistics.stdev(map(per_pronta, buoni))) if len(buoni) > 1 else None,
