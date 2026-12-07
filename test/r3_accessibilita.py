@@ -42,8 +42,8 @@ try:
            'la zona sopravvive al ridisegno (stesso nodo: altrimenti il lettore non annuncia)')
         ok(pg.get_attribute('.qz-metro', 'aria-label') == '0 corrette, 1 sbagliate, %d da fare' % (n - 1), 'puntini con testo dopo l\'errore')
         st = pg.evaluate("""() => { const ko = getComputedStyle(document.querySelector('.qz-metro .ko')), ora = getComputedStyle(document.querySelector('.qz-metro .ora') || document.querySelector('.qz-metro span'));
-            return { sfondo: ko.backgroundColor, ombra: ko.boxShadow }; }""")
-        ok(st['sfondo'] in ('rgba(0, 0, 0, 0)', 'transparent') and 'inset' in st['ombra'], 'sbagliata = puntino vuoto con bordo (non solo colore): ' + str(st))
+            return { sfondo: ko.backgroundColor, bordo: ko.outlineStyle + ' ' + ko.outlineWidth + ' ' + ko.outlineOffset }; }""")
+        ok(st['sfondo'] in ('rgba(0, 0, 0, 0)', 'transparent') and st['bordo'] == 'solid 2px -2px', 'sbagliata = puntino vuoto con bordo interno (non solo colore): ' + str(st))
         # la zona è invisibile ma non display:none (altrimenti non viene letta)
         r = pg.evaluate("() => { const z = document.querySelector('.qz [role=status].solo-lettori'), s = getComputedStyle(z), q = z.getBoundingClientRect(); return [s.display, s.visibility, q.width, q.height]; }")
         ok(r[0] != 'none' and r[1] != 'hidden' and r[2] <= 1 and r[3] <= 1, 'zona nascosta alla vista ma leggibile: ' + str(r))
