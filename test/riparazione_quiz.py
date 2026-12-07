@@ -32,7 +32,7 @@ with sync_playwright() as p:
           pagine: [{ n: 1, testo: p1 }, { n: 2, testo: p2 }], chiama: mockCervello({ ...opz, budget: m => prompt.push(m) }) }, () => {});
         return { lezione: MemoriaIA.linee('quiz', 20).includes('corretta breve'), fasi: r.misure.map(m => m.fase), esito: r.misure.filter(m => m.fase === 'esito'), pronte: r.pronte.map(d => ({ q: d.q, o: d.o })), scartate: r.scartate,
           prompt: prompt.map(m => ({ sys: m[0].content, us: m[1].content })) }; };
-      return { lunga: await run({ lunga: true }), vietata: await run({ lunga: true, vietata: true }), doppione: await run({ lunga: true, doppione: true }), sane: await run({}) }; }""", [P1, P2])
+      return { lunga: await run({ lunga: true }), vietata: await run({ lunga: true, vietata: true }), doppione: await run({ lunga: true, doppione: true }), sane: await run({}), inglese: await run({ inglese: true }) }; }""", [P1, P2])
 
     # A1 — la «corretta lunga» (quota) si ripara con una patch, senza una seconda scrittura
     a = g['lunga']; es = a['esito'][0]
@@ -60,6 +60,8 @@ with sync_playwright() as p:
     cieco = [x for x in s['prompt'] if 'revisore severo' in x['sys']]
     ok(len(rc) == 1 and P1[:60] in rc[0]['us'] and P2[:60] not in rc[0]['us'], 'revisore delle correzioni: solo la pagina citata (p. 1), non la p. 2')
     ok(len(cieco) == 1 and P1[:60] in cieco[0]['us'] and P2[:60] in cieco[0]['us'], 'revisore cieco: tutte le fonti come prima')
+    # 07/12 (misura con Cohere): il revisore delle correzioni può rispondere con le chiavi in inglese; il giudizio è lo stesso
+    ok(len(g['inglese']['pronte']) == 5, 'revisore delle correzioni con chiavi inglesi («corrections», «issue»): 5 pronte su 5 (%s)' % g['inglese']['esito'])
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err))

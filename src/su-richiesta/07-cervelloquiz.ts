@@ -129,7 +129,8 @@ const CervelloQuiz = (() => {
         { role: 'system', content: 'Sei un revisore delle correzioni didattiche. Rispondi in JSON.' },
         { role: 'user', content: 'Verifica sui brani delle fonti la pertinenza delle citazioni, la risposta mostrata, ogni passaggio, formule e unità se pertinenti, e il motivo di ciascun distrattore nel suo ordine. Per i completamenti controlla varianti accettate ed errori tipici. Restituisci {"correzioni":[{"i":numero,"problema":stringa}]}, con problema vuoto solo se tutti i controlli passano.\n' + JSON.stringify(correzioni) + '\nFONTI:\n' + (citate(correzioni.flatMap(x => x.citazioni || []), tutte) || tutte) },
       ], 'revisiona', { evita, temp: 0 });
-      const giudizi: unknown[] = Array.isArray(controllo.j?.correzioni) ? controllo.j.correzioni : [];
+      // 07/12: Cohere traduce le chiavi («corrections», «issue»): stesso giudizio, nomi diversi
+      const cj = controllo.j || {}, giudizi: unknown[] = (Array.isArray(cj.correzioni) ? cj.correzioni : Array.isArray(cj.corrections) ? cj.corrections : []).map((v: any) => v && v.problema === undefined ? { ...v, problema: v.issue } : v);
       for (const { i } of correzioni) {
         const voci = giudizi.filter((v): v is { i: number; problema: string } =>
           typeof v === 'object' && v !== null && 'i' in v && v.i === i);

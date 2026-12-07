@@ -12,7 +12,8 @@ window.mockCervello = (opz = {}) => async (m, o) => {
   const sys = m[0].content, us = m[1].content, risposta = j => ({ prov: opz.prov || 'mock', modello: opz.modello || 'mock', j });
   if (sys.includes('Correggi solo la forma')) return risposta({ patch: JSON.parse(us.split('DOMANDE:\n')[1].split('\n\nFONTI:')[0]).map(d =>
     ({ id: d.id, ...(d.campi.includes('o') ? { o: d.o.map((x, j) => j ? x : x.replace(' più lunga di poco', '')) } : {}), ...(opz.vietata ? { q: 'Domanda cambiata dalla patch' } : {}) })) });
-  if (sys.includes('revisore delle correzioni')) return risposta({ correzioni: JSON.parse(us.split('\n')[1]).map(d => ({ i: d.i, problema: '' })) });
+  // opz.inglese (07/12): Cohere command-a risponde con le chiavi tradotte («corrections», «issue»)
+  if (sys.includes('revisore delle correzioni')) { const v = JSON.parse(us.split('\n')[1]); return risposta(opz.inglese ? { corrections: v.map(d => ({ i: d.i, issue: '' })) } : { correzioni: v.map(d => ({ i: d.i, problema: '' })) }); }
   if (sys.includes('revisore')) {
     const blocchi = us.split('DOMANDE:')[1].split('FONTI:')[0].trim().split(/\n\n(?=\d+\))/);
     return risposta({ esiti: blocchi.map(bl => { const i = +bl.match(/^(\d+)\)/)[1], g = (bl.match(/\n\s+([A-E])\) Giusta/) || [0, 'A'])[1];
