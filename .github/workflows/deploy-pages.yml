@@ -106,10 +106,10 @@ jobs:
 
   webkit:
     # Accorgimento 1 (WebKit/iPad): fumo su WebKit, NON blocca il deploy finché non è stato visto verde qualche volta.
-    # Da verificare al primo giro: qui (container) WebKit non è installato, quindi questo job non è mai stato eseguito.
+    # In CI dal 06/12; in locale WebKit non si scarica (proxy). 08/12: cache dell'installazione (vedi sotto).
     name: Fumo WebKit (non bloccante)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25   # 08/12: 20 → 25, così un giro senza cache con il mirror lento (installazione fino a 15) arriva ai test
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -125,10 +125,46 @@ jobs:
       - name: TypeScript
         run: npm install -g typescript@$TS_VERSIONE && npm install --no-save --no-package-lock typescript@$TS_VERSIONE
 
+      # 08/12: cache di WebKit e dei suoi pacchetti apt. Il tempo lungo non è il browser: sono i ~185 .deb di --with-deps dal mirror
+      # azure.archive.ubuntu.com (run 47923152883 e 47924626168: 12 MB in 90-200 s, annullate a 20 min; 7 giri su 9 sotto 50 s).
+      # La chiave porta l'immagine del runner: immagine nuova = pacchetti nuovi, ma si riparte da quelli vecchi (apt scarica solo i cambiati).
+      - name: Chiave della cache (immagine del runner)
+        id: immagine
+        run: echo "nome=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+      - name: Cache di WebKit e dei pacchetti apt
+        id: cache-webkit
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/apt-webkit
+          key: webkit-${{ steps.immagine.outputs.nome }}-pw${{ env.PLAYWRIGHT_VERSIONE }}
+          restore-keys: webkit-${{ steps.immagine.outputs.nome }}-
+
       - name: Playwright e WebKit
+        timeout-minutes: 15
         run: |
           python -m pip install playwright==$PLAYWRIGHT_VERSIONE
+          mkdir -p ~/apt-webkit
+          # apt deve tenere i .deb scaricati per poterli salvare; quelli in cache li trova già al loro posto e non li riscarica
+          echo 'APT::Keep-Downloaded-Packages "true"; Binary::apt::APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99tieni-pacchetti
+          sudo rm -f /etc/apt/apt.conf.d/docker-clean
+          if ls ~/apt-webkit/*.deb > /dev/null 2>&1; then sudo cp ~/apt-webkit/*.deb /var/cache/apt/archives/; fi
+          echo "dalla cache: $(ls ~/apt-webkit | wc -l) pacchetti .deb"
           python -m playwright install --with-deps webkit
+          cp -u /var/cache/apt/archives/*.deb ~/apt-webkit/ 2> /dev/null || true
+          echo "da salvare: $(ls ~/apt-webkit | wc -l) pacchetti .deb, $(du -sh ~/apt-webkit | cut -f1); browser $(du -sh ~/.cache/ms-playwright | cut -f1)"
+
+      # salvata subito, prima dei test: col post-step di actions/cache si salverebbe solo a job verde, e il fumo WebKit può essere rosso
+      - name: Salva la cache di WebKit
+        if: steps.cache-webkit.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/apt-webkit
+          key: webkit-${{ steps.immagine.outputs.nome }}-pw${{ env.PLAYWRIGHT_VERSIONE }}
 
       - name: Test di fumo con IMC_BROWSER=webkit
         # test/ci/sitecustomize.py fa usare WebKit a p.chromium.launch(); esclusi i test con sessione CDP (gesti, prestazioni)

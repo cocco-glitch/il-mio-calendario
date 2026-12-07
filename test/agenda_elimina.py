@@ -17,6 +17,9 @@ SEME = """() => { const d = new Date();
   Stato.salva({ id: 'ev-palestra', type: 'evento', updatedAt: 0, titolo: 'Palestra', inizio: ymd(d) + 'T18:00', fine: ymd(d) + 'T19:00', rrule: { freq: 'W', interval: 1 } });
   for (const n of [10, 100, 200, 400]) { const g = piuGiorni(d, n); Stato.salva({ id: 'ev-l' + n, type: 'evento', updatedAt: 0, titolo: 'Lontano ' + n + ' giorni', inizio: ymd(g) + 'T09:00', fine: ymd(g) + 'T10:00' }); } }"""
 
+# il giorno (testo di .agenda-data) di ogni voce «Palestra» dell'agenda, in ordine
+GIORNI_PALESTRA = "() => Array.from(document.querySelectorAll('.agenda .voce-lista')).filter(v => v.textContent.includes('Palestra')).map(v => v.closest('.agenda-giorno').querySelector('.agenda-data').textContent)"
+
 def presente(pg, t): return pg.locator('.agenda .voce-lista', has_text=t).count() > 0
 
 def avanti(pg):
@@ -49,7 +52,10 @@ def elimina_visibile(pg):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for nome, vp in (('telefono 390x844', {'width': 390, 'height': 844}), ('iPad orizzontale 1180x820', {'width': 1180, 'height': 820}), ('iPad 820x1180', {'width': 820, 'height': 1180})):
+    for nome, vp in (('telefono 390x844', {'width': 390, 'height': 844}), ('iPad orizzontale 1180x820', {'width': 1180, 'height': 820}), ('iPad 820x1180', {'width': 820, 'height': 1180}),
+                     # 08/12: iPad Pro 12,9" verticale. Dopo «Solo questo evento» la lista si accorcia e la sentinella entra nei 600 px:
+                     # arriva un altro blocco di 60 giorni (in Chromium 120 → 180). È il rosso WebKit a 820x1180 (altezze di riga diverse)
+                     ('iPad Pro 1024x1366', {'width': 1024, 'height': 1366})):
         ctx = b.new_context(viewport=vp, has_touch=True, is_mobile=True, locale='it-IT'); chiudi_rete(ctx)
         pg = ctx.new_page(); errori = []
         pg.on('pageerror', lambda e: errori.append(str(e)))
@@ -82,11 +88,17 @@ with sync_playwright() as p:
         pg.wait_for_function("() => document.querySelector('.foglio').getAnimations().every(a => a.playState === 'finished')")
         ok(elimina_visibile(pg) == 'ok', 'foglio evento: «Elimina» visibile senza scorrere (%s)' % elimina_visibile(pg))
 
-        n_prima = pg.locator('.agenda .voce-lista', has_text='Palestra').count()
+        prima = pg.evaluate(GIORNI_PALESTRA)
         pg.locator('.foglio button', has_text='Elimina').tap()
         pg.get_by_role('button', name='Solo questo evento').tap()
         pg.wait_for_function("() => !document.querySelector('dialog[open]')")
-        pg.wait_for_function("n => document.querySelectorAll('.agenda .voce-lista').length && Array.from(document.querySelectorAll('.agenda .voce-lista')).filter(v => v.textContent.includes('Palestra')).length === n - 1", arg=n_prima)
+        # 08/12: non il conteggio n − 1 (dopo il ridisegno la lista più corta può caricare un altro blocco: rosso WebKit a 820x1180),
+        # ma quale giorno sparisce: il primo (quello toccato) se ne va, gli altri restano uguali e in ordine; i giorni in più sono ammessi
+        try: pg.wait_for_function("p => { const d = (" + GIORNI_PALESTRA + ")(); return d.length >= p.length - 1 && p.slice(1).every((g, i) => d[i] === g); }", arg=prima, timeout=10000); tolto = True
+        except Exception: tolto = False
+        dopo = pg.evaluate(GIORNI_PALESTRA)
+        ok(tolto, 'Solo questo evento: sparisce solo il giorno toccato (%s), gli altri %d restano in ordine (prima %d, dopo %d, giorni caricati %d)'
+           % (prima[0] if prima else '-', len(prima) - 1, len(prima), len(dopo), pg.evaluate('agendaCaricata.giorni')))
         ok(len(pg.evaluate("() => Stato.prendi('ev-palestra').exdate || []")) == 1, 'Solo questo evento: una sola eccezione nella serie')
         pg.locator('.agenda .voce-lista', has_text='Palestra').first.tap()
         try: pg.wait_for_selector('dialog.foglio-sfondo[open] .foglio', timeout=3000); aperto = True

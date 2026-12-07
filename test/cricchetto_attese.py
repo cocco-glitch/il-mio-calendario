@@ -3,7 +3,7 @@ rende il test lento quando la macchina è veloce e instabile quando è lenta: si
 wait_for_selector, expect_*), non un tempo. Il conteggio può solo scendere: se sale, il test fallisce; se scende, abbassa LIMITE.
 Uso: python3 test/cricchetto_attese.py [--elenco]   (--elenco: conteggio per file, dal più alto)"""
 import os, re, sys
-LIMITE = 569   # 06/12/2026, v0.80.1: -1 in calcoli (attesa diventata condizione). R15-b: erano 585 su main 6d2d5fe; la porta 0 ha tolto le 9 attese del server (e 6 commenti che le citavano)
+LIMITE = 568   # 08/12/2026: -1 in aspetto (fine della View Transition invece di 500 ms). 06/12/2026, v0.80.1: -1 in calcoli (attesa diventata condizione). R15-b: erano 585 su main 6d2d5fe; la porta 0 ha tolto le 9 attese del server (e 6 commenti che le citavano)
 QUI = os.path.dirname(os.path.abspath(__file__))
 ATTESA = re.compile(r'\b(?:wait_for_timeout|waitForTimeout)\s*\(|\btime\.sleep\s*\(')
 conta = {}

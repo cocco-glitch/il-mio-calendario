@@ -56,9 +56,15 @@ with sync_playwright() as p:
     ok(os.path.exists(os.path.join(RADICE, 'font', 'OFL.txt')), 'licenza OFL distribuita con il font')
     # blocco 2: transizione tra sezioni e onda al tocco
     pg.evaluate("() => { const i = imp(); i.tema = 'chiaro'; applicaTema(); window._vt = 0; const o = document.startViewTransition.bind(document); document.startViewTransition = f => { window._vt++; return o(f); }; }")
-    pg.locator('.tabbar button', has_text='Studio').click(); pg.wait_for_timeout(500)
+    pg.evaluate("() => { window._vtFine = 0; const r = document.documentElement; new MutationObserver((_, o) => { if (!('vt' in r.dataset)) { window._vtFine = performance.now(); o.disconnect(); } }).observe(r, { attributes: true }); }")
+    t0 = pg.evaluate("performance.now()"); pg.locator('.tabbar button', has_text='Studio').click()
+    # 08/12: non 500 ms fissi (WebKit in CI rosso, ma verde al giro prima con lo stesso CSS): la fine della transizione.
+    # Tetto 2 s = la chiusura forzata di transizione() a 1,5 s (src/09-main.ts) più margine: oltre, il segno è davvero rimasto
+    try: pg.wait_for_function("() => window._vt === 1 && !('vt' in document.documentElement.dataset)", timeout=2000); finita = True
+    except Exception: finita = False
     ok(pg.evaluate("window._vt") == 1 and pg.evaluate("document.documentElement.dataset.verso") == 'avanti' and pg.evaluate("UI.scheda") == 'studio', 'tocco sulla barra: View Transition verso destra, poi la vista giusta')
-    ok(not pg.evaluate("'vt' in document.documentElement.dataset"), 'a transizione finita nessun segno residuo (niente doppia animazione)')
+    ok(finita, 'a transizione finita nessun segno residuo (niente doppia animazione; tolto dopo %s ms dal clic, tetto 2000)'
+       % (round(pg.evaluate("window._vtFine") - t0) if pg.evaluate("window._vtFine") else 'mai'))
     pg.locator('.tabbar button', has_text='Oggi').click(); pg.wait_for_timeout(500)
     ok(pg.evaluate("document.documentElement.dataset.verso") == 'indietro', 'verso sinistra tornando a Oggi')
     pg.evaluate("vai('studio')")
