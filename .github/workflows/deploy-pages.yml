@@ -62,10 +62,13 @@ jobs:
       - name: TypeScript
         run: npm install -g typescript@$TS_VERSIONE && npm install --no-save --no-package-lock typescript@$TS_VERSIONE
 
+      # 08/12: con cache di Chromium e dei .deb (prima 3 min 26 s di mirror apt nella run 47945866523; 571 e 752 s in altre due)
       - name: Playwright e Chromium
-        run: |
-          python -m pip install playwright==$PLAYWRIGHT_VERSIONE
-          python -m playwright install --with-deps chromium
+        timeout-minutes: 15
+        uses: ./.github/actions/playwright
+        with:
+          browser: chromium
+          versione: ${{ env.PLAYWRIGHT_VERSIONE }}
 
       - name: Rete esterna chiusa (come nel container dove i test sono scritti)
         # proxy che risponde 403 a ogni CONNECT: Chromium dà net::ERR_TUNNEL_CONNECTION_FAILED come in locale
@@ -125,46 +128,13 @@ jobs:
       - name: TypeScript
         run: npm install -g typescript@$TS_VERSIONE && npm install --no-save --no-package-lock typescript@$TS_VERSIONE
 
-      # 08/12: cache di WebKit e dei suoi pacchetti apt. Il tempo lungo non è il browser: sono i ~185 .deb di --with-deps dal mirror
-      # azure.archive.ubuntu.com (run 47923152883 e 47924626168: 12 MB in 90-200 s, annullate a 20 min; 7 giri su 9 sotto 50 s).
-      # La chiave porta l'immagine del runner: immagine nuova = pacchetti nuovi, ma si riparte da quelli vecchi (apt scarica solo i cambiati).
-      - name: Chiave della cache (immagine del runner)
-        id: immagine
-        run: echo "nome=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
-
-      - name: Cache di WebKit e dei pacchetti apt
-        id: cache-webkit
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            ~/.cache/ms-playwright
-            ~/apt-webkit
-          key: webkit-${{ steps.immagine.outputs.nome }}-pw${{ env.PLAYWRIGHT_VERSIONE }}
-          restore-keys: webkit-${{ steps.immagine.outputs.nome }}-
-
+      # 08/12: cache di WebKit e dei suoi pacchetti apt (~185 .deb dal mirror lento: 2 giri su 9 oltre 20 min). Stessa azione degli E2E.
       - name: Playwright e WebKit
         timeout-minutes: 15
-        run: |
-          python -m pip install playwright==$PLAYWRIGHT_VERSIONE
-          mkdir -p ~/apt-webkit
-          # apt deve tenere i .deb scaricati per poterli salvare; quelli in cache li trova già al loro posto e non li riscarica
-          echo 'APT::Keep-Downloaded-Packages "true"; Binary::apt::APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99tieni-pacchetti
-          sudo rm -f /etc/apt/apt.conf.d/docker-clean
-          if ls ~/apt-webkit/*.deb > /dev/null 2>&1; then sudo cp ~/apt-webkit/*.deb /var/cache/apt/archives/; fi
-          echo "dalla cache: $(ls ~/apt-webkit | wc -l) pacchetti .deb"
-          python -m playwright install --with-deps webkit
-          cp -u /var/cache/apt/archives/*.deb ~/apt-webkit/ 2> /dev/null || true
-          echo "da salvare: $(ls ~/apt-webkit | wc -l) pacchetti .deb, $(du -sh ~/apt-webkit | cut -f1); browser $(du -sh ~/.cache/ms-playwright | cut -f1)"
-
-      # salvata subito, prima dei test: col post-step di actions/cache si salverebbe solo a job verde, e il fumo WebKit può essere rosso
-      - name: Salva la cache di WebKit
-        if: steps.cache-webkit.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: ./.github/actions/playwright
         with:
-          path: |
-            ~/.cache/ms-playwright
-            ~/apt-webkit
-          key: webkit-${{ steps.immagine.outputs.nome }}-pw${{ env.PLAYWRIGHT_VERSIONE }}
+          browser: webkit
+          versione: ${{ env.PLAYWRIGHT_VERSIONE }}
 
       - name: Test di fumo con IMC_BROWSER=webkit
         # test/ci/sitecustomize.py fa usare WebKit a p.chromium.launch(); esclusi i test con sessione CDP (gesti, prestazioni)

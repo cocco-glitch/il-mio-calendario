@@ -1,0 +1,60 @@
+# Installa Playwright (Python) e un browser con le sue dipendenze apt, con cache di browser e pacchetti .deb.
+# Un solo meccanismo per tutti i job (E2E Chromium e fumo WebKit): 08/12/2026.
+# Perché: il tempo lungo non è il browser ma i .deb di --with-deps dal mirror azure.archive.ubuntu.com
+#  - WebKit: ~185 .deb, run 47923152883 e 47924626168 annullate a 20 min;
+#  - Chromium: 35,1 MB in 3 min 26 s (170 kB/s) nella run 47945866523, 571 e 752 s in altre due su 32.
+# La chiave porta l'immagine del runner: immagine nuova = pacchetti nuovi, ma si riparte da quelli vecchi (apt scarica solo i cambiati).
+# Salvataggio subito dopo l'installazione, prima dei test: col post-step di actions/cache si salverebbe solo a job verde.
+# Job paralleli con la stessa chiave (i 4 gruppi E2E): ne salva uno, gli altri danno solo un avviso.
+name: Playwright con cache
+description: pip install playwright, playwright install --with-deps <browser>, cache di ~/.cache/ms-playwright e dei .deb
+inputs:
+  browser:
+    description: chromium oppure webkit
+    required: true
+  versione:
+    description: versione di Playwright (pip)
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Chiave della cache (immagine del runner)
+      id: immagine
+      shell: bash
+      run: echo "nome=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+    - name: Cache di ${{ inputs.browser }} e dei pacchetti apt
+      id: cache
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          ~/.cache/ms-playwright
+          ~/apt-${{ inputs.browser }}
+        key: ${{ inputs.browser }}-${{ steps.immagine.outputs.nome }}-pw${{ inputs.versione }}
+        restore-keys: ${{ inputs.browser }}-${{ steps.immagine.outputs.nome }}-
+
+    - name: Playwright e ${{ inputs.browser }}
+      shell: bash
+      env:
+        BROWSER: ${{ inputs.browser }}
+        VERSIONE: ${{ inputs.versione }}
+      run: |
+        python -m pip install playwright==$VERSIONE
+        APT=~/apt-$BROWSER; mkdir -p $APT
+        # apt deve tenere i .deb scaricati per poterli salvare; quelli in cache li trova già al loro posto e non li riscarica
+        echo 'APT::Keep-Downloaded-Packages "true"; Binary::apt::APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99tieni-pacchetti
+        sudo rm -f /etc/apt/apt.conf.d/docker-clean
+        if ls $APT/*.deb > /dev/null 2>&1; then sudo cp $APT/*.deb /var/cache/apt/archives/; fi
+        echo "dalla cache: $(ls $APT | wc -l) pacchetti .deb"
+        python -m playwright install --with-deps $BROWSER
+        cp -u /var/cache/apt/archives/*.deb $APT/ 2> /dev/null || true
+        echo "da salvare: $(ls $APT | wc -l) pacchetti .deb, $(du -sh $APT | cut -f1); browser $(du -sh ~/.cache/ms-playwright | cut -f1)"
+
+    - name: Salva la cache di ${{ inputs.browser }}
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: |
+          ~/.cache/ms-playwright
+          ~/apt-${{ inputs.browser }}
+        key: ${{ inputs.browser }}-${{ steps.immagine.outputs.nome }}-pw${{ inputs.versione }}
