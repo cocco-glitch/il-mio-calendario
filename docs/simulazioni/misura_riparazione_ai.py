@@ -1,18 +1,20 @@
 """07/12 (riparazione mirata, baseline R07 passo 1): «token per domanda pronta» e rifiuti del revisore con un'AI VERA.
-STRUMENTO, non test della suite (non sta in tutti.sh): chiama il fornitore reale e consuma quota.
+STRUMENTO, non test della suite (sta qui e non in test/: le attese della quota del fornitore non sono attese di un E2E): chiama il fornitore reale e consuma quota.
 Prova fissa: i 3 testi di test/fixture-ai/riparazione (2 di fisiologia + 1 di psichiatria «mai usato»), 6 multiple per quiz,
 Crea quiz con testo incollato (CervelloQuiz.crea, fino a 3 giri), RIPETIZIONI giri per testo.
 La chiave non è nel codice: nel cloud la inserisce il proxy della sessione (Authorization: Bearer); qui l'app ha una chiave finta.
-Uso:  PYTHONPATH=test python3 test/misura_riparazione_ai.py ETICHETTA [RIPETIZIONI]   → docs/scouting/misure/riparazione-ETICHETTA.json"""
+Uso:  python3 docs/simulazioni/misura_riparazione_ai.py ETICHETTA [RIPETIZIONI]   → docs/scouting/misure/riparazione-ETICHETTA.json"""
 import json, os, re, statistics, subprocess, sys, time
 from playwright.sync_api import sync_playwright
+RADICE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+sys.path.insert(0, os.path.join(RADICE, 'test'))
 from comune import servi
 
 ETICHETTA = sys.argv[1] if len(sys.argv) > 1 else 'prova'
 RIP = int(sys.argv[2]) if len(sys.argv) > 2 else 3
-QUI = os.path.dirname(os.path.abspath(__file__))
+QUI = os.path.join(RADICE, 'test')
 TESTI = sorted(f for f in os.listdir(os.path.join(QUI, 'fixture-ai', 'riparazione')) if f.endswith('.txt'))
-root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
+root = os.environ.get('IMC_TEST_DIST', os.path.join(RADICE, 'dist'))
 srv, _ = servi(root)
 proxy = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
 CREA = """async ([testo, argomento]) => {
@@ -62,5 +64,5 @@ riass = {'etichetta': ETICHETTA, 'commit': subprocess.run(['git', 'rev-parse', '
          'resa': round(tot['pronteGiri'] / max(1, tot['candidate']), 3), 'rifiutoRevisore': round(1 - tot['pronteGiri'] / max(1, tot['revisionate']), 3),
          'caratteriPerToken': round(tot['carIn'] / max(1, tot['tokIn']), 2)}
 print(json.dumps(riass, ensure_ascii=False, indent=1))
-os.makedirs(os.path.join(QUI, '..', 'docs', 'scouting', 'misure'), exist_ok=True)
-json.dump({'riassunto': riass, 'run': runs}, open(os.path.join(QUI, '..', 'docs', 'scouting', 'misure', 'riparazione-%s.json' % ETICHETTA), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+os.makedirs(os.path.join(RADICE, 'docs', 'scouting', 'misure'), exist_ok=True)
+json.dump({'riassunto': riass, 'run': runs}, open(os.path.join(RADICE, 'docs', 'scouting', 'misure', 'riparazione-%s.json' % ETICHETTA), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
