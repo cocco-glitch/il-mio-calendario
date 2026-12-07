@@ -21,6 +21,15 @@ RICALCOLA = """() => AdattaPiano.ricalcola({ id: 'ai-x', titolo: 'X', origine: '
   sorgentiDriveIds: [], dataTarget: '2099-01-01', livelloPartenza: 'da_zero', livelloObiettivo: 4, finestreSettimanali: [], maxOreGiorno: 3, livelloIntensita: 2,
   profiloBio: { cronotipo: 'serotino', oreSonnoMedie: '<6', bloccoMin: 30 } } })"""
 
+# diagnosi del passo 2: ogni clic arrivato alla pagina (bersaglio e ms) e lo stato del modulo quando il questionario non compare
+SPIA = """() => { window.__clic = []; document.querySelectorAll('.avviso').forEach(a => { a.dataset.prima = '1'; }); document.addEventListener('click', e => { const t = e.target;
+  window.__clic.push(Math.round(performance.now()) + ' ' + t.tagName.toLowerCase() + '.' + [...t.classList].join('.') + ' «' + (t.textContent || '').trim().slice(0, 20) + '»'); }, true); }"""
+STATO_CREA = """() => ({ ora: Math.round(performance.now()), clic: window.__clic,
+  avvisi: [...document.querySelectorAll('.avviso')].map(a => (a.dataset.prima ? '(di prima) ' : '') + a.textContent.trim().slice(0, 80)),
+  esito: [...document.querySelectorAll('.pai-base ~ .tenue.piccolo, .foglio .tenue.piccolo')].map(x => x.textContent.trim()).filter(t => /Piano|Calcolo|profilo/.test(t)).slice(0, 3),
+  dialoghi: [...document.querySelectorAll('dialog')].map(d => (d.open ? 'aperto ' : 'chiuso ') + (d.querySelector('h2') || {}).textContent + (d.querySelector('.prof') ? ' +prof' : '')),
+  data: (document.querySelector('.pai-base input[type=date]') || {}).value, chunk: typeof ProfiloStudio, profilo: localStorage.getItem('imc-profilo-bio') })"""
+
 def apri_piano(pg):
     pg.evaluate("() => { document.querySelectorAll('dialog').forEach(x => x.remove()); PianiAI.apri(); }")
     pg.wait_for_selector('.pai-base .prof-riga')
@@ -42,6 +51,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 360, 'height': 760}, locale='it-IT'); chiudi_rete(ctx)
     pg = ctx.new_page(); errori = []
     pg.on('pageerror', lambda e: errori.append(str(e)))
+    console = []; pg.on('console', lambda m: console.append(m.type + ': ' + m.text[:120]) if m.type in ('error', 'warning') else None)
     pg.goto(BASE + 'index.html'); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => localStorage.removeItem('imc-profilo-bio')"); pg.evaluate(FINTO)
 
@@ -57,8 +67,16 @@ with sync_playwright() as p:
     ok(pg.locator(DLG).count() == 0, '1b data vuota: avviso sul campo e niente questionario')
     dt.fill(d0)
 
-    # 2. primo «Crea» → questionario a schede
-    crea(pg); pg.wait_for_selector(DLG)
+    # 2. primo «Crea» → questionario a schede. In CI 1 rosso su 4 (08/12, run 47944601836): niente questionario in 30 s e causa
+    # non visibile dal codice (guardia inCorso con finally, data letta al clic). Se manca, si stampa lo stato: clic arrivati,
+    # avvisi, riga dell'esito, dialoghi, data, chunk del profilo e console. Il controllo resta lo stesso.
+    pg.evaluate(SPIA)
+    crea(pg)
+    try:
+        pg.wait_for_selector(DLG)
+    except Exception as e:
+        ok(False, '2 il secondo «Crea» apre il questionario: %s | stato %s | console %s' % (str(e).split('\n')[0], pg.evaluate(STATO_CREA), console[-8:]))
+        raise SystemExit(1)
     ok(passo(pg).startswith('Domanda 1 di 7') and 'circa 1 minuto' in passo(pg), '2 «Domanda 1 di 7 · circa 1 minuto» (%s)' % passo(pg))
     ok(pg.locator(DLG + ' .prof-punti span').count() == 7 and pg.locator(DLG + ' .prof-punti .attuale').count() == 1, '2 sette puntini, uno attuale')
     ok(pg.evaluate("() => document.activeElement && document.activeElement.classList.contains('prof-tit')"), '2 fuoco sul titolo della domanda (legend)')
