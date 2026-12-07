@@ -34,6 +34,12 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: print('pageerror:', e))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => IA.impostaChiave('gemini', 'AIza' + 'x'.repeat(35))")   # finta: il proxy mette quella vera
+    # 07/12: Gemini risponde 503 «high demand» a circa 1 richiesta su 3 e il router non passa ai modelli «flash» (vedi scheda, «Osservazioni»).
+    # Il 503 arriva prima dell'elaborazione (nessun token): la misura ripete la sola chiamata rifiutata, fino a 5 volte, e conta le riprove.
+    pg.evaluate("""() => { const base = IA.chiedi; window._riprove = 0;
+      IA.chiedi = async (...a) => { for (let i = 0; ; i++) { try { return await base(...a); } catch (e) {
+        if (i >= 5 || !/demand|503|pausa|Nessun modello/i.test(String(e && e.message || e))) throw e;
+        window._riprove++; await new Promise(ok => setTimeout(ok, 20000 * (i + 1))); } } }; }""")
     for k in range(RIP):
         for f in TESTI:
             testo = open(os.path.join(QUI, 'fixture-ai', 'riparazione', f), encoding='utf-8').read()
@@ -41,7 +47,7 @@ with sync_playwright() as p:
                 r = pg.evaluate(CREA, [testo, f[:-4].replace('-', ' ')])
                 if r['ok'] or not re.search(r'pausa|demand|limit|429|503|Nessun modello', r.get('errore', '')): break
                 print('   attesa 65 s:', r['errore'][:100], flush=True); time.sleep(65)
-            r['testo'] = f; r['giro'] = k + 1; r['tentativi'] = t + 1
+            r['testo'] = f; r['giro'] = k + 1; r['tentativi'] = t + 1; r['riprove503'] = pg.evaluate('window._riprove'); pg.evaluate('window._riprove = 0')
             ms = [m for m in r.get('misure', []) if m['fase'] != 'esito']; es = [m for m in r.get('misure', []) if m['fase'] == 'esito']
             r['sintesi'] = {'chiamate': len(ms), 'tokIn': somma(ms, 'tokIn'), 'tokOut': somma(ms, 'tokOut'), 'carIn': somma(ms, 'caratteri'), 'carOut': somma(ms, 'uscita'),
                             'candidate': somma(es, 'candidate'), 'revisionate': somma(es, 'revisionate'), 'pronteGiri': somma(es, 'pronte')}
@@ -62,6 +68,7 @@ riass = {'etichetta': ETICHETTA, 'commit': subprocess.run(['git', 'rev-parse', '
          'tokPerPronta': {'media': round(statistics.mean(map(per_pronta, buoni))) if buoni else None, 'ds': round(statistics.stdev(map(per_pronta, buoni))) if len(buoni) > 1 else None,
                           'aggregato': round((tot['tokIn'] + tot['tokOut']) / max(1, sum(r['pronte'] for r in buoni)))},
          'resa': round(tot['pronteGiri'] / max(1, tot['candidate']), 3), 'rifiutoRevisore': round(1 - tot['pronteGiri'] / max(1, tot['revisionate']), 3),
+         'riprove503': sum(r.get('riprove503', 0) for r in runs),
          'caratteriPerToken': round(tot['carIn'] / max(1, tot['tokIn']), 2)}
 print(json.dumps(riass, ensure_ascii=False, indent=1))
 os.makedirs(os.path.join(RADICE, 'docs', 'scouting', 'misure'), exist_ok=True)
