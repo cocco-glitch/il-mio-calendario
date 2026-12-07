@@ -4,14 +4,11 @@
 # citazione copiata dalle FONTI del prompt), revisore cieco (sceglie l'opzione «Giusta») e revisore delle correzioni.
 # opz: { modello, prov, lunga (corretta di poco più lunga), meno: n (domande in meno per lotto, minimo 1), sbaglia: i => bool (il revisore sbaglia la i-esima),
 #        genera: n => void (registro delle richieste), budget: m => void (controllo dei caratteri su ogni chiamata),
-#        doppione (07/12: tutte le domande con lo stesso testo), vietata (07/12: la patch di forma cambia anche «q», campo non autorizzato) }
-# 07/12 (riparazione mirata, fase A): risponde anche alla patch di forma («Correggi solo la forma»): accorcia la corretta «lunga».
+#        doppione (07/12: tutte le domande con lo stesso testo) }
 MOCK_CERVELLO = r"""
 window.mockCervello = (opz = {}) => async (m, o) => {
   if (opz.budget) opz.budget(m, o);
   const sys = m[0].content, us = m[1].content, risposta = j => ({ prov: opz.prov || 'mock', modello: opz.modello || 'mock', j });
-  if (sys.includes('Correggi solo la forma')) return risposta({ patch: JSON.parse(us.split('DOMANDE:\n')[1].split('\n\nFONTI:')[0]).map(d =>
-    ({ id: d.id, ...(d.campi.includes('o') ? { o: d.o.map((x, j) => j ? x : x.replace(' più lunga di poco', '')) } : {}), ...(opz.vietata ? { q: 'Domanda cambiata dalla patch' } : {}) })) });
   // opz.inglese (07/12): Cohere command-a risponde con le chiavi tradotte («corrections», «issue»)
   if (sys.includes('revisore delle correzioni')) { const v = JSON.parse(us.split('\n')[1]); return risposta(opz.inglese ? { corrections: v.map(d => ({ i: d.i, issue: '' })) } : { correzioni: v.map(d => ({ i: d.i, problema: '' })) }); }
   if (sys.includes('revisore')) {

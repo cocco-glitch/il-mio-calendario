@@ -76,15 +76,15 @@ const CervelloQuiz = (() => {
     m.uscita = JSON.stringify(r?.j ?? '').length; m.ms = Date.now() - t0; if (r?.uso) { m.tokIn = r.uso.in; m.tokOut = r.uso.out; }
     return r;
   }
-  /** 07/12: classe di un motivo di bocciatura (una sola tabella per la misura e per la riparazione). Il terzo campo = campi che la patch
-   *  di forma può cambiare (fase A); le classi senza si rigenerano. */
-  const CLASSI: [RegExp, string, string?][] = [[/^la corretta è la più lunga/, 'lunga', 'o ew'], [/^la corretta è contenuta/, 'contenuta', 'o ew'], [/opzioni uguali/, 'uguali', 'o ew'], [/4 «perché/, 'ew', 'ew'],
-    [/troppo corta/, 'passi', 'e'], [/servono 5 opzioni/, 'opzioni', 'o ew'], [/quasi uguale/, 'doppione'], [/citazione non trovata/, 'citazione'], [/testo mancante/, 'testo'],
+  /** 07/12: classe di un motivo di bocciatura (per la misura). La patch di forma prima del revisore (fase A) è stata tolta: nell'A/B del 07/12
+   *  costava 1,38× token per pronta (docs/scouting/2026-12-07-riparazione-quiz.md). */
+  const CLASSI: [RegExp, string][] = [[/^la corretta è la più lunga/, 'lunga'], [/^la corretta è contenuta/, 'contenuta'], [/opzioni uguali/, 'uguali'], [/4 «perché/, 'ew'],
+    [/troppo corta/, 'passi'], [/servono 5 opzioni/, 'opzioni'], [/quasi uguale/, 'doppione'], [/citazione non trovata/, 'citazione'], [/testo mancante/, 'testo'],
     [/tipo sconosciuto/, 'tipo'], [/risposte accettate|non digitabile|manca lo spazio/, 'fill'], [/altra opzione|ha completato con/, 'rev-altra'],
     [/più risposte difendibili/, 'rev-ambigua'], [/^contenuto:/, 'rev-contenuto'], [/^italiano:/, 'rev-italiano'], [/^Correzione:/, 'rev-correzione'],
     [/Applicazione didattica/, 'rev-applicazione'], [/Copertura/, 'copertura'], [/Esito|incompleto/, 'rev-incompleto'], [/Revisione/, 'rev-pausa']];
-  const voce = (m: string) => CLASSI.find(([re]) => re.test(m)) || [0, 'altro'], classe = (m: string) => voce(m)[1];
-  /** 07/12 (fasi A e C): solo le pagine [[…]] che contengono le citazioni date; '' se nessuna. */
+  const classe = (m: string) => (CLASSI.find(([re]) => re.test(m)) || [0, 'altro'])[1];
+  /** 07/12 (fase C): solo le pagine [[…]] che contengono le citazioni date; '' se nessuna. */
   const citate = (cit: any[], testo: string) => { const ci = cit.map(x => n2(String(x?.t || ''))).filter(x => x.length > 20);
     return testo.split(/(?=\[\[)/).filter(p => { const t = n2(p); return ci.some(x => t.includes(x)); }).join('\n\n'); };
   const dorme = (ms: number) => new Promise(ok => setTimeout(ok, ms));
@@ -177,45 +177,20 @@ const CervelloQuiz = (() => {
     if (nF) { passo('Scrivo i completamenti…'); await blocco(0, nF); }
     return out;
   }
-  /** 07/12 (fase A, riparazione mirata): le bocciate per sola FORMA (classi con campi in CLASSI) vanno a UNA patch per giro, con le sole
-   *  pagine citate. Cambia solo i campi autorizzati (DiagnosiQuiz.applicaPatch, lo stesso meccanismo della coda); poi la domanda ripassa da
-   *  controlla e dal revisore cieco, che verifica anche il significato della corretta. Dà [mandate alla patch, domande cambiate]. */
-  async function ripara(c: Cervello, problemi: Map<any, string[]>): Promise<[number, any[]]> {
-    const rr = Array.from(problemi).map(([d, p]) => { const k = p.map(m => voce(m)[2]); return [d, k.every(Boolean) ? Array.from(new Set(k.join(' ').split(' '))) : []] as [any, string[]]; }).filter(x => x[1].length);
-    if (!rr.length) return [0, []];
-    const n = c.misure.length, r = await caricaStrumentiQuiz().then(() => chiediMisurato(c.misure, [{ role: 'system', content: 'Correggi solo la forma di domande di quiz già scritte. Rispondi SOLO con JSON valido.' },
-      { role: 'user', content: 'Per ogni domanda cambia SOLO i "campi" indicati, per risolvere i "problemi", fedele alle FONTI. "o" = 5 opzioni tutte diverse: la corretta resta la PRIMA con lo stesso significato,'
-        + ' breve quanto i distrattori (meglio allungare i distrattori), mai contenuta in un distrattore. "ew" = 4 testi: perché è sbagliato ogni distrattore, nello stesso ordine. "e" = almeno 4 passaggi discorsivi (Cosa chiede, Il concetto, Passaggio 1…, In sintesi). JSON: {"patch":[{"id":numero,…solo i campi indicati}]}\nDOMANDE:\n'
-        + JSON.stringify(rr.map(([d, campi], id) => ({ id, q: d.q, o: d.o, e: campi.includes('e') ? d.e : undefined, ew: campi.includes('ew') ? d.ew : undefined, problemi: problemi.get(d), campi })))
-        + '\n\nFONTI:\n' + (citate(rr.flatMap(x => x[0].cit), c.testoFonti) || c.testoFonti) }], 'genera', { temp: 0 })).catch(() => null);   // un errore lascia le bocciate come prima
-    if (c.misure[n]) c.misure[n].fase = 'ripara';
-    const l = r && DiagnosiQuiz.leggiPatch(JSON.stringify(r.j ?? ''));
-    if (!l || !('patch' in l)) return [rr.length, []];
-    const { qs } = DiagnosiQuiz.applicaPatch(rr.map(([d], i) => ({ ...d, id: String(i) })), l.patch.map((p: any) => ({ ...p, id: String(p.id) })), Object.fromEntries(rr.map((x, i) => [String(i), x[1]])),
-      (k, v) => Array.isArray(v) && v.every(x => typeof x === 'string' && x.trim()) && (k === 'e' ? v.length > 3 : v.length === (k === 'o' ? 5 : 4)));
-    return [rr.length, rr.filter(([d, k], i) => { const x: any = qs[i]; if (k.every(f => x[f] === d[f])) return false; for (const f of k) d[f] = x[f]; return true; }).map(x => x[0])];
-  }
   async function gruppo(c: Cervello, nM: number, nF: number, feedback: string, passo: (t: string) => void, giro = 1): Promise<EsitoGruppo> {
     const candidate = await scrivi(c, nM, nF, feedback, passo);
     passo('Controlli automatici (giro ' + giro + ')…');
     const problemi = new Map<any, string[]>(), sospese = new Map<any, string>();
-    // 07/12: controlli locali (la stessa funzione dopo la patch di forma)
-    const verifica = (ds: any[]) => ds.forEach(d => { const p = controlla(d, c.testoFonti, c.banca.concat(c.buone.map(x => x.q), candidate.filter(x => x !== d).map(x => x.q))); if (p.length) problemi.set(d, p); else problemi.delete(d); });
+    candidate.forEach((d, i) => { const p = controlla(d, c.testoFonti, c.banca.concat(c.buone.map(x => x.q), candidate.filter((_, j) => j !== i).map(x => x.q))); if (p.length) problemi.set(d, p); });
     // 05/12 (intervento 5): quota della corretta «di poco» più lunga sull'insieme delle domande pronte (≤ 25%, una su quattro)
-    const mcq = (x: any) => x && x.t === 'mcq' && Array.isArray(x.o) && x.o.length === 5, quota = (ds: any[]) => {
-      const gia = c.buone.concat(candidate.filter(d => !problemi.has(d) && !ds.includes(d))).filter(mcq);
-      let tot = gia.length, lunghe = gia.filter(x => correttaLunga(x.o) > 0).length;
-      for (const d of ds) {
+    { const mcq = (x: any) => x && x.t === 'mcq' && Array.isArray(x.o) && x.o.length === 5;
+      let tot = c.buone.filter(mcq).length, lunghe = c.buone.filter(x => mcq(x) && correttaLunga(x.o) > 0).length;
+      for (const d of candidate) {
         if (problemi.has(d) || !mcq(d)) continue;
         if (correttaLunga(d.o) === 1) { if (lunghe && (lunghe + 1) > LUNGA.quota * (tot + 1)) { problemi.set(d, ['la corretta è la più lunga in troppe domande (oltre il ' + Math.round(100 * LUNGA.quota) + '%): accorciala o allunga i distrattori']); continue; } lunghe++; }
         tot++;
-      } };
-    verifica(candidate); quota(candidate);
-    { const t: Record<string, number[]> = {}; for (const d of candidate) { const k = String(d._prov || ''); if (!k) continue; (t[k] = t[k] || [0, 0])[1]++; if (!problemi.has(d)) t[k][0]++; } for (const k in t) IA.segnalaQualita('genera', k as any, t[k][0], t[k][1]); }   // FIX E3 (qualità della scrittura, prima della patch)
-    // 07/12 (fase A): scrivi → controlla → RIPARA la forma → controlla → un solo revisore cieco su sane + riparate
-    const rotte = new Map(problemi), [riparate, cambiate] = await ripara(c, problemi);   // rotte: le lezioni valgono anche per i difetti riparati
-    verifica(cambiate); quota(cambiate);
-    const riuscite = cambiate.filter(d => !problemi.has(d)).length;
+      } }
+    { const t: Record<string, number[]> = {}; for (const d of candidate) { const k = String(d._prov || ''); if (!k) continue; (t[k] = t[k] || [0, 0])[1]++; if (!problemi.has(d)) t[k][0]++; } for (const k in t) IA.segnalaQualita('genera', k as any, t[k][0], t[k][1]); }   // FIX E3
     const sane = candidate.filter(d => !problemi.has(d));
     if (sane.length) {
       passo('Revisione indipendente: un altro modello risolve le domande alla cieca e controlla l\'italiano…');
@@ -246,11 +221,10 @@ const CervelloQuiz = (() => {
         sane.forEach(d => sospese.set(d, c.revisoreInPausa ? 'Revisione non fatta: l’AI gratuita era in pausa.' : 'Revisione interrotta.'));
       }
     }
-    new Map([...rotte, ...problemi]).forEach(p => impara(p, c.o.materia));
+    problemi.forEach(p => impara(p, c.o.materia));
     { const motivi: Record<string, number> = {};   // 07/12: ogni classe conta una volta per domanda
       for (const d of candidate) if (problemi.has(d) || sospese.has(d)) for (const k of new Set((problemi.get(d) || [sospese.get(d)!]).map(classe))) motivi[k] = (motivi[k] || 0) + 1;
-      c.misure.push({ fase: 'esito', caratteri: 0, candidate: candidate.length, revisionate: sane.length, pronte: sane.filter(d => !sospese.has(d)).length, motivi,
-        riparate, riuscite }); }
+      c.misure.push({ fase: 'esito', caratteri: 0, candidate: candidate.length, revisionate: sane.length, pronte: sane.filter(d => !sospese.has(d)).length, motivi }); }
     return { pronte: sane.filter(d => !sospese.has(d)), sospese: Array.from(sospese), scartate: candidate.filter(d => problemi.has(d) && !sospese.has(d)).length,
       difetti: candidate.filter(d => problemi.has(d) || sospese.has(d)).map(d => [d, (problemi.get(d) || [sospese.get(d)!]).join('; ')]) };
   }

@@ -148,9 +148,8 @@ const DiagnosiQuiz = (() => {
     : k === 'esatta' ? Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 3
     : k === 'livelloCognitivo' ? Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 4
     : ['domanda', 'spiegazione', 'fonte', 'sourceRef', 'erroreTipico', 'livello'].includes(k) ? typeof v === 'string' && !!v.trim() : true;
-  /** Applica per id soltanto i campi autorizzati dal piano; una violazione rifiuta l'intera patch.
-   *  07/12: `valido` sostituisce il controllo dei campi (default: chiavi e formato della coda, 4 opzioni); il Cervello passa il suo (5 opzioni, 4 «ew»). */
-  function applicaPatch(qs: unknown[], patch: DomQ[], autorizzate?: Record<string, string[]>, valido = (k: string, v: unknown) => CHIAVI.includes(k) && valoreValido(k, v)): { qs: unknown[]; log: string[]; mancanti: string[]; rifiutate: string[]; n: number } {
+  /** Applica per id soltanto i campi autorizzati dal piano; una violazione rifiuta l'intera patch. */
+  function applicaPatch(qs: unknown[], patch: DomQ[], autorizzate?: Record<string, string[]>): { qs: unknown[]; log: string[]; mancanti: string[]; rifiutate: string[]; n: number } {
     const out = qs.map(q => oggetto(q) ? { ...q } : q), log: string[] = [], mancanti: string[] = [], rifiutate: string[] = [];
     let n = 0;
     for (const originale of patch) {
@@ -165,7 +164,7 @@ const DiagnosiQuiz = (() => {
         if (p.sourceRef === undefined && typeof p.fonte === 'string') p.sourceRef = p.fonte;
       }
       const ch = Object.keys(p).filter(k => k !== 'id');
-      const vietati = ch.filter(k => (permessi && !permessi.includes(k)) || !valido(k, p[k]));
+      const vietati = ch.filter(k => !CHIAVI.includes(k) || (permessi && !permessi.includes(k)) || !valoreValido(k, p[k]));
       if (!ch.length || vietati.length) { const msg = p.id + ': patch rifiutata' + (vietati.length ? ', campi non autorizzati o malformati: ' + vietati.join(', ') : ', nessun campo'); rifiutate.push(msg); log.push(msg); continue; }
       for (const k of ch) q[k] = p[k];
       if (ch.length) { n++; log.push(p.id + ': aggiornati ' + ch.join(', ')); } else log.push(p.id + ': nessun campo da aggiornare');

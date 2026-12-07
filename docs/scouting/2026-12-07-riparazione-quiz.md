@@ -185,3 +185,22 @@ Con p = resa (pronte/candidate), r = 1 − p, f = quota di bocciate riparabili, 
 - Pesi: `quiz-cervello.js` 12.212 B su 12.288 (**margine 76 B**), `strumenti-quiz.js` +9 B.
 - Rischio residuo: il modello della patch può coincidere con quello del revisore cieco (il revisore evita solo il generatore); il significato della corretta lo controlla il revisore cieco, non un controllo deterministico.
 - Da fare: misura «dopo» con `docs/simulazioni/misura_riparazione_ai.py` (ora somma anche `riparate`, `riuscite`, `tokRipara`) sullo stesso router, poi confronto con la baseline.
+
+## Esito dell'A/B e decisione (07/12, 15:22)
+Prova pulita sullo stesso commit (4969d11), stesse 3 fonti × 3 ripetizioni, 6 domande per run, chiavi Gemini + Groq + Cohere (K3). L'unica differenza tra i bracci è la riparazione (fase A) con la fase C.
+
+| | senza A+C | con A+C |
+|---|---|---|
+| run riusciti / falliti («Nessuna domanda…») | 7 / 2 | 8 / 1 |
+| domande pronte | 24 | 24 |
+| token totali (run riusciti) | 181.203 | 250.631 |
+| **token per pronta** (aggregato · mediana per run) | **7.550 · 6.776** | **10.443 · 7.483** |
+| **rifiuto del revisore** (1 − pronte/revisionate) | **45,5%** | **57,1%** |
+| mandate alla patch / riuscite ai controlli | — | 19 / 7 (token della patch: 28.497) |
+| tempo medio per run | 146 s | 184 s |
+
+- **Criterio di fatto non raggiunto:** rapporto 1,38× contro ≤ 0,7× (bootstrap su 20.000 ricampionamenti: IC95 0,73–3,25, P(≤ 0,7) = 0,019). Il rifiuto non migliora: differenza +11,6 punti, IC95 −21,4…+46,3.
+- **Perché:** la patch ripara la forma, ma il revisore cieco boccia le riparate più delle sane. Inoltre i primi due scarti non sono di forma: «citazione» (14 + 25) e «rev-incompleto» (12 + 17).
+- **Limite:** 9 run per braccio, varianza alta (da 0 a 6 pronte per run). I token dei run falliti non sono contati (limite dello strumento, uguale nei due bracci).
+- **Decisione dell'utente:** **fase A tolta** (resta nella storia git, commit 0c42071). Restano la fase C, il pavimento del revisore (9dfb17e), gli alias di Cohere (4969d11) e il tetto dei lotti (53d4f91). Tolta la patch, il Cervello torna a 11.490 B gzip su 12.288: prima era a 12.329 B, oltre il tetto, con `prestazioni` rosso.
+- **Prossimo bersaglio (da proporre):** gli scarti «citazione» e «rev-incompleto» (insieme il 52% dei motivi), dopo la misura di scala.

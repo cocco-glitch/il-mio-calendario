@@ -1,6 +1,6 @@
 """07/12 (specifica capacità, docs/scouting/2026-12-07-capacita-quiz.md, fase 2): fino a quante domande arriva una run e in quanto,
 con le chiavi date. STRUMENTO, non test della suite: chiama i fornitori veri e consuma quota (la chiave la mette il proxy).
-Percorso reale: CreaQuiz.avvia → coda → CervelloQuiz.generaInCoda (lotti da 6, tetto dei lotti con resa minima 50%), poi «Rigenera tutte».
+Percorso reale: CreaQuiz.avvia → coda → CervelloQuiz.generaInCoda (lotti da 6, tetto dei lotti con resa minima 50%).
 Fonte fissa: test/fixture-ai/scala/lombroso-genio-vol2.txt (116.832 caratteri, il massimo che una run legge con Gemini).
 Uso:  IMC_CHIAVI=gemini,groq,cohere python3 docs/simulazioni/misura_scala_ai.py ETICHETTA [TAGLIE] [RIPETIZIONI_PICCOLE]
       TAGLIE es. 5,10,20,50,100,200 (ordine casuale con seme fisso); le taglie ≤ 20 si ripetono RIPETIZIONI_PICCOLE volte (default 3).
@@ -27,7 +27,7 @@ srv, _ = servi(root)
 proxy = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
 FALSE = {'gemini': "'AIza' + 'x'.repeat(35)", 'groq': "'gsk_' + 'x'.repeat(48)"}
 REGISTRA = """() => { const base = IA.chiedi; window._chiamate = [];
-  IA.chiedi = async (m, fase, o) => { const t0 = Date.now(), x = { fase: /Correggi solo la forma/.test(m[0].content) ? 'ripara' : /revisore delle correzioni/.test(m[0].content) ? 'correzioni' : fase, t0 };
+  IA.chiedi = async (m, fase, o) => { const t0 = Date.now(), x = { fase: /revisore delle correzioni/.test(m[0].content) ? 'correzioni' : fase, t0 };
     window._chiamate.push(x);
     try { const r = await base(m, fase, o); Object.assign(x, { ms: Date.now() - t0, prov: r.prov, modello: r.modello, tokIn: r.uso?.in || 0, tokOut: r.uso?.out || 0 }); return r; }
     catch (e) { Object.assign(x, { ms: Date.now() - t0, errore: String(e && e.message || e).slice(0, 160) }); throw e; } }; }"""
@@ -56,7 +56,7 @@ with sync_playwright() as p:
           const es = (q.misure || []).filter(m => m.fase === 'esito'), somma = k => es.reduce((t, m) => t + (m[k] || 0), 0);
           return { pillola: document.querySelector('.audio-pillola')?.innerText || '', pronte: q.domande.length, daRivedere: (q.daRivedere || []).length, scartate: q.scartate || 0,
             chiamate: c.length, errori: c.filter(x => x.errore).map(x => x.errore), perProv, perFase, candidate: somma('candidate'), revisionate: somma('revisionate'),
-            pronteGiri: somma('pronte'), riparate: somma('riparate'), riuscite: somma('riuscite'), tokIn: c.reduce((t, x) => t + (x.tokIn || 0), 0), tokOut: c.reduce((t, x) => t + (x.tokOut || 0), 0) }; }""")
+            pronteGiri: somma('pronte'), tokIn: c.reduce((t, x) => t + (x.tokIn || 0), 0), tokOut: c.reduce((t, x) => t + (x.tokOut || 0), 0) }; }""")
         r.update({'n': n, 'ordine': k + 1, 'ora': ora, 's': round(time.time() - t0), 'completo': r['pronte'] >= n})
         r['tokPerPronta'] = round((r['tokIn'] + r['tokOut']) / r['pronte']) if r['pronte'] else None
         runs.append(r); ctx.close()

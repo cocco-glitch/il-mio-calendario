@@ -37,7 +37,7 @@ with sync_playwright() as p:
     ok('la corretta è la più lunga' in v[1] and 'marcatamente' in v[1], 'controlla: corretta marcatamente più lunga scartata («%s»)' % v[1])
     g = pg.evaluate("""async (t) => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined');
       const run = (lunga) => CervelloQuiz.daPagine({ materia: 'Biologia', argomento: 'membrana', extra: '', nome: 'Libro', id: 'f1', n: 5, gia: [], pagine: [{ n: 1, testo: t }],
-        chiama: mockCervello({ lunga, vietata: true }) }, () => {});   // 07/12: patch di forma rifiutata, qui si prova la sola quota (la riparazione in riparazione_quiz.py)
+        chiama: mockCervello({ lunga }) }, () => {});
       const a = await run(true), b = await run(false);
       return { pronteL: a.pronte.length, scarti: a.difetti.map(d => d[1]), pronteN: b.pronte.length }; }""", TESTO)
     ok(g['pronteN'] == 5, 'lotto normale (corretta la più corta): 5/5 pronte (%s)' % g['pronteN'])

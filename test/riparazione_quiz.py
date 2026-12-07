@@ -1,7 +1,7 @@
-"""07/12 (riparazione mirata, fasi A e C — docs/scouting/2026-12-07-riparazione-quiz.md, progetto esecutivo).
-A: le bocciate per sola FORMA (corretta lunga, contenuta, opzioni uguali, «ew», passi, 5 opzioni) vanno a UNA patch AI per giro,
-   prima del revisore cieco, e non si riscrivono da capo: la patch cambia solo i campi autorizzati (DiagnosiQuiz.applicaPatch)
-   e la domanda ripassa dai controlli locali. Doppioni, citazioni, testo, tipo e bocciature del revisore restano scarti.
+"""07/12 (riparazione mirata — docs/scouting/2026-12-07-riparazione-quiz.md).
+A (TOLTA il 07/12 sera, decisione dell'utente dopo l'A/B: con la patch di forma 10.443 token per pronta contro 7.550 senza, 1,38×;
+   criterio ≤ 0,7×). Il test controlla che non torni: nessuna chiamata «Correggi solo la forma», le bocciate per forma restano scarti
+   e insegnano la lezione alla memoria.
 C: il revisore delle correzioni riceve solo le pagine che contengono le citazioni (il revisore cieco vede ancora tutte le fonti)."""
 import os
 from playwright.sync_api import sync_playwright
@@ -32,27 +32,17 @@ with sync_playwright() as p:
           pagine: [{ n: 1, testo: p1 }, { n: 2, testo: p2 }], chiama: mockCervello({ ...opz, budget: m => prompt.push(m) }) }, () => {});
         return { lezione: MemoriaIA.linee('quiz', 20).includes('corretta breve'), fasi: r.misure.map(m => m.fase), esito: r.misure.filter(m => m.fase === 'esito'), pronte: r.pronte.map(d => ({ q: d.q, o: d.o })), scartate: r.scartate,
           prompt: prompt.map(m => ({ sys: m[0].content, us: m[1].content })) }; };
-      return { lunga: await run({ lunga: true }), vietata: await run({ lunga: true, vietata: true }), doppione: await run({ lunga: true, doppione: true }), sane: await run({}), inglese: await run({ inglese: true }) }; }""", [P1, P2])
+      return { lunga: await run({ lunga: true }), doppione: await run({ lunga: true, doppione: true }), sane: await run({}), inglese: await run({ inglese: true }) }; }""", [P1, P2])
 
-    # A1 — la «corretta lunga» (quota) si ripara con una patch, senza una seconda scrittura
+    # A — niente patch di forma: una scrittura, due revisioni, le 4 «lunghe» restano scartate e insegnano la lezione
     a = g['lunga']; es = a['esito'][0]
-    ok(a['fasi'].count('genera') == 1 and a['fasi'].count('ripara') == 1, 'una sola scrittura e una sola patch per giro (%s)' % a['fasi'])
-    ok('ripara' in a['fasi'] and a['fasi'].index('ripara') < a['fasi'].index('revisiona'), 'la patch viene PRIMA del revisore cieco (%s)' % a['fasi'])
-    ok(a['fasi'].count('revisiona') == 2, 'nessuna revisione in più: un revisore cieco + un revisore delle correzioni (%s)' % a['fasi'])
-    ok(len(a['pronte']) == 5 and es['pronte'] == 5 and es['revisionate'] == 5, '5 pronte su 5 (prima 1): le 4 riparate passano dal revisore cieco (%s)' % es)
-    ok(es.get('riparate') == 4 and es.get('riuscite') == 4, 'esito del giro: 4 mandate alla patch, 4 riuscite ai controlli (%s)' % es)
-    ok(a['lezione'], 'la memoria impara la lezione anche dai difetti riparati («corretta breve»)')
-    ok(all(d['o'][0].startswith('Giusta') and 'più lunga di poco' not in d['o'][0] for d in a['pronte'][1:]), 'la patch ha accorciato la corretta, che resta la prima')
-    rp = [x for x in a['prompt'] if 'Correggi solo la forma' in x['sys']]
-    ok(len(rp) == 1 and P1[:60] in rp[0]['us'] and P2[:60] not in rp[0]['us'], 'la patch riceve solo la pagina citata, non le fonti intere')
-    # A2 — una patch che tocca un campo non autorizzato è rifiutata per intero: la domanda resta scartata
-    v = g['vietata']; ev = v['esito'][0]
-    ok(ev.get('riparate') == 4 and ev.get('riuscite') == 0 and len(v['pronte']) == 1, 'patch con campo «q» non autorizzato: rifiutata, 1 pronta come prima (%s)' % ev)
-    ok(not any('cambiata dalla patch' in d['q'] for d in v['pronte']), 'nessuna domanda con il testo cambiato dalla patch')
-    # A3 — i doppioni non vanno alla patch (si rigenerano)
+    ok(a['fasi'] == ['genera', 'revisiona', 'revisiona', 'esito'], 'nessuna chiamata di patch: scrittura, revisore cieco, revisore delle correzioni (%s)' % a['fasi'])
+    ok(not any('Correggi solo la forma' in x['sys'] for x in a['prompt']), 'nessun prompt «Correggi solo la forma»')
+    ok(len(a['pronte']) == 1 and es['motivi'] == {'lunga': 4} and 'riparate' not in es, 'le 4 «lunghe» restano scartate, 1 pronta (%s)' % es)
+    ok(a['lezione'], 'la memoria impara la lezione dai difetti di forma («corretta breve»)')
     d = g['doppione']; ed = d['esito'][0]
-    ok('ripara' not in d['fasi'] and not ed.get('riparate') and ed['motivi'].get('doppione', 0) >= 4, 'i doppioni non vanno alla patch (%s · %s)' % (d['fasi'], ed))
-    # A4 — domande sane: nessuna patch, chiamate come prima
+    ok(ed['motivi'].get('doppione', 0) >= 4, 'i doppioni restano scarti (%s)' % ed)
+    # domande sane: chiamate come prima
     s = g['sane']
     ok(s['fasi'] == ['genera', 'revisiona', 'revisiona', 'esito'] and len(s['pronte']) == 5, 'domande sane: nessuna chiamata di patch (%s)' % s['fasi'])
     # C — il revisore delle correzioni vede solo le pagine citate; il revisore cieco vede ancora tutte le fonti
