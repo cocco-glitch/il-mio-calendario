@@ -178,6 +178,16 @@ with sync_playwright() as p:
     man = open(os.path.join(RADICE, 'docs', 'MANUTENZIONE.md'), encoding='utf-8').read()
     ok('Origine condivisa' in man and 'cocco-glitch.github.io' in man and 'localStorage' in man, 'U-125: MANUTENZIONE.md spiega il rischio dell\'origine condivisa e cosa non pubblicare accanto all\'app')
 
+    # ---------- U-129 (v0.83.0): hash degli account con sale e 2.000 iterazioni ----------
+    import hashlib
+    prova = 'persona.di.prova@example.com'
+    atteso = hashlib.sha256(('imc-account-v1|' + prova).encode()).hexdigest()
+    for _ in range(2000): atteso = hashlib.sha256(('imc-account-v1|' + atteso).encode()).hexdigest()
+    hh = pg.evaluate("e => [hashEmail(e), sha256Hex(e), hashEmail(' ' + e.toUpperCase() + ' '), accountAmmesso(e)]", prova)
+    ok(hh[0] == atteso and hh[0] != hh[1] and hh[2] == atteso and hh[3] is False,
+       'U-129: hash dell\'account con sale e 2.000 iterazioni (non lo SHA-256 semplice), email normalizzata, account estraneo non ammesso')
+    ok(pg.evaluate("HASH_PROPRIETARIO.length === 64 && !HASH_AMMESSI_SENZA_SALE.includes(HASH_PROPRIETARIO)"), 'U-129: l\'hash del proprietario è nel formato nuovo')
+
     v = pg.evaluate('window.__csp')
     ok(not v, 'nessuna violazione CSP nel percorso provato (%s)' % (v[:3] or 'nessuna'))
     ok(not rete['altre'], 'nessuna richiesta verso host non simulati (%s)' % rete['altre'][:3])

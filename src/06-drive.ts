@@ -22,11 +22,15 @@ const G_SCOPE = 'https://www.googleapis.com/auth/drive.file https://www.googleap
 // Privacy "solo mia": l'app accetta solo questi account (oltre al blocco lato Google: progetto in Testing con soli utenti di test).
 // v0.26: due account ammessi. Il proprietario vede anche il programma pubblicato col sito (Medicina);
 // il secondo account parte vuoto e riceve i suoi pacchetti dalla sua cartella Drive.
-// v0.57 (U4/A12): nel sito pubblico solo l'hash SHA-256 dell'email minuscola, mai l'indirizzo in chiaro.
-// Per ammettere un account: `node -e "console.log(require('crypto').createHash('sha256').update('<gmail minuscolo>').digest('hex'))"`,
+// v0.57 (U4/A12): nel sito pubblico solo l'hash dell'email minuscola, mai l'indirizzo in chiaro.
+// U-129 (v0.83.0, decisione utente 07/12): hash con sale e 2.000 iterazioni (`hashEmail`), così una lista di indirizzi
+// non si confronta con un solo SHA-256 per tentativo. Per ammettere un account:
+// `node -e 'const c=require("crypto"),S="imc-account-v1|";let h=c.createHash("sha256").update(S+process.argv[1]).digest("hex");for(let i=0;i<2000;i++)h=c.createHash("sha256").update(S+h).digest("hex");console.log(h)' <gmail minuscolo>`,
 // aggiungere l'hash qui e l'account tra gli «utenti di prova» del progetto Google Cloud (vedi docs/SECONDA-PERSONA.md).
-const HASH_PROPRIETARIO = 'aa6b55d11a786b1b08a4606d7b72587a231c199a5f5ef22f1dc231635fca545e';
-const HASH_AMMESSI = [HASH_PROPRIETARIO, 'fce4085ef1d95714e8c92ca2a8fe1ec0080ebcdb6538af6c4fac8e0d06138a1d'];
+const HASH_PROPRIETARIO = 'ae2358673e83626852b8dbd471e27abee0c31f1abbf27fb7fb1165b8cbf3f7b0';
+const HASH_AMMESSI = [HASH_PROPRIETARIO];
+/** Secondo account: hash SHA-256 semplice, da rigenerare con il sale quando l'utente dà l'indirizzo (U-129, parziale). */
+const HASH_AMMESSI_SENZA_SALE = ['fce4085ef1d95714e8c92ca2a8fe1ec0080ebcdb6538af6c4fac8e0d06138a1d'];
 /** SHA-256 esadecimale (FIPS 180-4) di una stringa UTF-8. Sincrono: eProprietario() deve sempre riflettere l'email attuale. */
 function sha256Hex(testo: string): string {
   const K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
@@ -56,8 +60,15 @@ function sha256Hex(testo: string): string {
   }
   return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
 }
-/** Hash dell'email (minuscola, senza spazi) con cui si confrontano gli account ammessi. */
-const hashEmail = (email: string): string => sha256Hex(String(email || '').trim().toLowerCase());
+/** Hash dell'email (minuscola, senza spazi) con cui si confrontano gli account ammessi: sale + 2.000 iterazioni, ricordato per indirizzo. */
+const SALE_ACCOUNT = 'imc-account-v1|', memoHashEmail = new Map<string, string>();
+function hashEmail(email: string): string {
+  const e = String(email || '').trim().toLowerCase();
+  let h = memoHashEmail.get(e);
+  if (!h) { h = sha256Hex(SALE_ACCOUNT + e); for (let i = 0; i < 2000; i++) h = sha256Hex(SALE_ACCOUNT + h); memoHashEmail.set(e, h); }
+  return h;
+}
+const accountAmmesso = (email: string): boolean => HASH_AMMESSI.includes(hashEmail(email)) || HASH_AMMESSI_SENZA_SALE.includes(sha256Hex(String(email || '').trim().toLowerCase()));
 const CARTELLA_APP = 'Calendario personale';
 /** Permessi richiesti: si aggiunge Google Calendar solo se lo specchio è attivo. */
 function scopeAttuale(): string { try { return G_SCOPE + (imp().gcal ? ' https://www.googleapis.com/auth/calendar.app.created' : '') + (imp().gcalLeggiPrimary ? ' ' + GCAL_SCOPE_LETTURA : ''); } catch (_) { return G_SCOPE; } }
@@ -291,7 +302,7 @@ const Drive = (() => {
       if (!stato.email) {
         const email = await chiSono();
         const hh = hashEmail(email);
-        if (!HASH_AMMESSI.includes(hh)) {
+        if (!accountAmmesso(email)) {
           try { google.accounts.oauth2.revoke(token, () => { /* ok */ }); } catch (_) { /* niente */ }
           token = '';
           throw new Error('Questa app è privata: l\'account ' + email + ' non è autorizzato.');

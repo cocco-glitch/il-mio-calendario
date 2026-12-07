@@ -71,7 +71,7 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 | U-126 | bassa | S | `svgSicuro` lascia passare `<style>` | `src/01-util.ts:126-143` || ✅ v0.80.0: `svgSicuro` toglie `<style>` |
 | U-127 | bassa | S | URL esterni non filtrati nei contenuti importati (`javascript:`, immagini traccianti) | `src/07-quizapp.ts:357`; `src/07-tabelle.ts:147,202`; `src/07-carte.ts:244` || ✅ v0.80.0: `urlSicuro()` su link di quiz, tabelle, allegati e visore; immagini esterne delle carte senza Referer. Bloccarle del tutto: decisione dell'utente |
 | U-128 | bassa | S | Titoli degli eventi in chiaro su ntfy.sh | `src/06-notifiche.ts:91-97` || ✅ v0.80.0: interruttore `ntfyTitoli`, spento di base (le notifiche dicono «Promemoria»); da confermare con l'utente |
-| U-129 | bassa | S | Hash dell'email del proprietario senza sale | `src/06-drive.ts:27-28` || ❌ serve l'email in chiaro dei due account per rigenerare gli hash con il sale (decisione dell'utente) |
+| U-129 | bassa | S | Hash dell'email del proprietario senza sale | `src/06-drive.ts:27-28` || 🟡 v0.83.0: sale + 2.000 iterazioni con memo (19 ms la prima volta), proprietario rigenerato (verificato in locale: l'hash vecchio corrispondeva all'account di Drive). Il secondo account resta senza sale finché l'utente non dà l'indirizzo |
 
 ### R15 — Pipeline di test bloccante (4 chiusi, 6 parziali in v0.80.0, in attesa di merge)
 
