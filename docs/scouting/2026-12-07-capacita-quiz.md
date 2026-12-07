@@ -99,3 +99,23 @@ Il costo in dollari delle chiavi è 0 (piani gratuiti). Il costo vero è il temp
 - **Messaggio fuorviante (da correggere a parte):** con la sola Groq e il 120b escluso, il router risponde «Manca la chiave AI gratuita» anche se la chiave c'è.
 - **Proposta:** aggiungere **K0 = sola Groq** alla matrice: è la configurazione predefinita dell'app (`07-ia.ts:666`, Gemini «facoltativa»), quindi la più comune.
 - **Fonte della scala:** `test/fixture-ai/scala/lombroso-genio-vol2.txt` (Gutenberg #59417, 116.832 caratteri). Strumento `docs/simulazioni/misura_scala_ai.py` (percorso reale della coda, metriche per fornitore e per fase, `IMC_MOCK=1` per provarlo a secco).
+
+## Blocco trovato dalla misura di scala (07/12, 16:00–17:00)
+- **Fatto:** il primo run da 20 domande (K3, fonte da 117k) è rimasto **61 minuti senza produrre nulla**. Rilanciato con l'avanzamento (a1a9053), dopo 4 minuti risultavano 3 chiamate, 2 errori e 0/20. La pillola alternava «Limite del provider: riprendo da solo…» e «Scrivo le multiple 1–6…»; errori: «Limite gratuito raggiunto su tutti i modelli», poi «gemini-3.5-flash-lite: high demand».
+- **Causa:** `limiteTesto` (`07-creaquiz.ts:36`) dà 120.000 caratteri se c'è la chiave Gemini, **a prescindere dalla disponibilità di Gemini**. A quella dimensione il router (`07-ia.ts:227-229, 336-338`) ammette solo Gemini:
+  - Groq: tpm 8.000 → budget ≈ 0,7 × 8.000 × 3,5 ≈ **19.600 caratteri**;
+  - Cohere: tpm 20.000 → ≈ **49.000 caratteri**;
+  - Gemini: tpm 250.000.
+
+  Con Gemini in 503 o senza quota, la coda aspetta all'infinito anche con Groq e Cohere liberi.
+- **Sonda delle 16:59** (endpoint OpenAI-compatibile):
+
+  | Modello | Risultato |
+  |---|---|
+  | gemini-3.5-flash-lite | 200 |
+  | gemini-3.5-flash | nessuna risposta in 60 s |
+  | gemini-3.8-flash | 429 (quota esaurita) |
+- **Conseguenza per la linea guida:** oggi «aggiungere la chiave Gemini» può **peggiorare** la tenuta di una run lunga, perché la lega a un solo fornitore.
+- **Decisione dell'utente (07/12, 17:00):** prima si corregge l'app, poi si misura la scala sul codice corretto. Intervento separato: «Quiz · fonte per lotto adattata ai modelli disponibili».
+  - Se il modello che regge il testo lungo non è disponibile, il lotto taglia la fonte al budget dei modelli liberi (`IA.pianificaBudgetCaratteri` esiste già).
+  - Ogni lotto legge una finestra diversa della fonte: meno doppioni, anche con la sola Groq.
