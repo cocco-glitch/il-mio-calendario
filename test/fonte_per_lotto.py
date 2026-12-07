@@ -69,10 +69,9 @@ with sync_playwright() as pw:
         pg.evaluate("async c => { await caricaStrumentiQuiz(); const k = %s; for (const p of c.split(',')) IA.impostaChiave(p, k[p]); }" % CHIAVI_FINTE, chiavi)
         t0 = time.time()
         pg.evaluate("t => { void CreaQuiz.avvia({ argomento: 'origine e natura del genio secondo Lombroso', materia: 'Psichiatria', cosa: 'mix di teoria, applicazioni, trabocchetti e problemi', extra: '', nMcq: %d, nFill: 0, fonti: [], testoIncollato: t }); }" % N, TESTO)
-        fine = False
-        while time.time() - t0 < TETTO_S:
-            if pg.evaluate("() => !!(document.querySelector('.audio-fine') || /⚠️/.test(document.querySelector('.audio-pillola')?.innerText || ''))"): fine = True; break
-            pg.wait_for_timeout(1000)
+        try:   # fine: pillola «pronte» oppure pillola con errore (⚠️), entro TETTO_S
+            pg.wait_for_function("() => !!(document.querySelector('.audio-fine') || /⚠️/.test(document.querySelector('.audio-pillola')?.innerText || ''))", timeout=TETTO_S * 1000); fine = True
+        except Exception: fine = False
         r = pg.evaluate("() => { const q = Stato.tutti('qcreato').pop() || { domande: [] }; return { pillola: document.querySelector('.audio-pillola')?.innerText || '', pronte: q.domande.length, cursore: q.cursoreFonte, rete: _rete }; }")
         rete, s = r['rete'], round(time.time() - t0)
         gen = [x for x in rete if x['fase'] == 'genera' and x['esito'] == 200]
