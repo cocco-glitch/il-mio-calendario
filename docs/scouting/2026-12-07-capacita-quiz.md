@@ -89,3 +89,13 @@ Il costo in dollari delle chiavi è 0 (piani gratuiti). Il costo vero è il temp
 4. **Matrice delle chiavi:** K1 sola Gemini, K2 Gemini + Groq, K3 + Cohere, K3' + Requesty o xkiro (chiavi dall'utente nel modulo sicuro).
 5. **Tetto di 200:** già in tutti gli ingressi (Crea quiz `07-creaquiz.ts:395`, piano a schede :401; Quiz dal piano e testo libero ≤ 60).
 6. **Strumento:** `misura_riparazione_ai.py` sceglie le chiavi con `IMC_CHIAVI` (es. `gemini,groq`).
+
+## Fatti emersi il 07/12 pomeriggio (prima della misura di scala)
+- **Cohere (chiave di prova):** 1.000 chiamate/mese e 20 al minuto (intestazioni `X-Endpoint-Monthly-Call-Limit`, `X-Trial-Endpoint-Call-Limit`). Una run da 200 domande con Cohere come revisore ne usa una parte rilevante del mese.
+- **Fonte per run:** al massimo 120.000 caratteri con la chiave Gemini, 22.000 senza (`limiteTesto`, `07-creaquiz.ts:36`); ogni lotto rimanda la stessa fonte. **Con la sola Groq una run legge ~6 pagine**: oltre qualche decina di domande ci si aspettano doppioni. Da misurare con K0.
+- **Revisore cieco:** con 2+ fornitori non scende più a gpt-oss-20b (9dfb17e); con la sola Groq sì (decisione dell'utente). Schema JSON con `applicazione_verificata` ed esito per ogni domanda.
+- **Cohere traduce le chiavi JSON** (`corrections`/`issue`): accettate come alias (4969d11). Il revisore cieco potrebbe fare lo stesso: da controllare nei motivi `rev-incompleto` della misura.
+- **Peso del Cervello:** 12.273 B su 12.288 (**margine 15 B**). Il prossimo intervento sul Cervello deve prima recuperare spazio.
+- **Messaggio fuorviante (da correggere a parte):** con la sola Groq e il 120b escluso, il router risponde «Manca la chiave AI gratuita» anche se la chiave c'è.
+- **Proposta:** aggiungere **K0 = sola Groq** alla matrice: è la configurazione predefinita dell'app (`07-ia.ts:666`, Gemini «facoltativa»), quindi la più comune.
+- **Fonte della scala:** `test/fixture-ai/scala/lombroso-genio-vol2.txt` (Gutenberg #59417, 116.832 caratteri). Strumento `docs/simulazioni/misura_scala_ai.py` (percorso reale della coda, metriche per fornitore e per fase, `IMC_MOCK=1` per provarlo a secco).
