@@ -169,4 +169,5 @@ tasti_lunghi 12 m
 quiz_completamenti 3 m
 profilo_studio 10 m
 fonte_per_lotto 50 m
+rigenera_finestra 13 m
 router_limiti 5 m
