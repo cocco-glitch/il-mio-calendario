@@ -9349,8 +9349,12 @@ const IA = (() => {
         const mod = o.modello || 'whisper-large-v3-turbo', b0 = bloccato('groq', mod, 0, k);
         if (b0 === 'chiave non valida')
             throw new Error('Chiave Groq non valida.');
+        const limite = () => {
+            const fino = Math.max(sm('groq', mod).finoA, (RP.groq || { finoA: 0 }).finoA, contatori(quota('groq', mod).id).finoA, Date.now() + 6e4);
+            return Object.assign(new Error('Limite gratuito di Groq raggiunto (audio): riprova verso le ' + ora2(fino) + '.'), { transitorio: true, riprovaIl: fino });
+        };
         if (b0 === 'quota' ? quotaPiena('groq', mod, 0, 1) : b0)
-            throw new Error('Limite gratuito di Groq raggiunto (audio): riprova verso le ' + ora2(Math.max(sm('groq', mod).finoA, (RP.groq || { finoA: 0 }).finoA, contatori(quota('groq', mod).id).finoA, Date.now() + 6e4)) + '.');
+            throw limite();
         const f = new FormData();
         f.append('file', b, o.nome || 'audio.webm');
         f.append('model', mod);
@@ -9365,7 +9369,7 @@ const IA = (() => {
         if (r.status === 401)
             throw new Error('Chiave Groq non valida.');
         if (r.status === 429)
-            throw new Error('Limite gratuito di Groq raggiunto (audio): riprova tra un po\'.');
+            throw limite();
         if (!r.ok)
             throw errore(j, r.status);
         return j;

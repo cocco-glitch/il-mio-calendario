@@ -97,7 +97,8 @@ const CervelloQuiz = (() => {
         return testo.split(/(?=\[\[)/).filter(p => { const t = n2(p); return ci.some(x => t.includes(x)); }).join('\n\n');
     };
     const dorme = (ms) => new Promise(ok => setTimeout(ok, ms));
-    const inPausa = (e) => /in pausa per i limiti|Limite gratuito raggiunto/i.test(String(e?.message || e));
+    const inPausa = (e) => !!e?.transitorio || /in pausa per i limiti|Limite gratuito raggiunto/i.test(String(e?.message || e));
+    const SOVRACCARICO = /sovraccaric|non raggiungibil/i;
     function attesaRevisore() {
         const ora = Date.now(), fine = Object.values(IA.snapshotQuote().provider)
             .filter(x => x.haChiave && x.ripristinoIl && x.ripristinoIl > ora).map(x => x.ripristinoIl);
@@ -235,7 +236,7 @@ const CervelloQuiz = (() => {
                     if (c.rilanciaRevisione || !inPausa(e))
                         throw e;
                     const ms = attesaRevisore();
-                    passo('Il revisore è in pausa per il limite gratuito: riprendo alle ' + new Date(Date.now() + ms).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '…');
+                    passo('Il revisore è ' + (SOVRACCARICO.test(String(e?.message || e)) ? 'sovraccarico' : 'in pausa per il limite gratuito') + ': riprendo alle ' + new Date(Date.now() + ms).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '…');
                     await dorme(ms);
                     return revisiona(sane, c.fonti, gen, c.specifica, c.misure);
                 });
@@ -514,7 +515,7 @@ const CervelloQuiz = (() => {
                 throw new Error(e.errore || 'Generazione interrotta.');
             }
             const attesa = Math.max(1000, (ll.prossimoTentativoIl || 0) - Date.now());
-            stato.textContent = (e.esito === 'rimandato' ? 'Limite del provider' : 'In attesa') + ': riprendo da solo alle ' + new Date(Date.now() + attesa).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+            stato.textContent = (e.esito !== 'rimandato' ? 'In attesa' : SOVRACCARICO.test(e.errore || '') ? 'Modelli AI sovraccarichi' : 'Limite del provider') + ': riprendo da solo alle ' + new Date(Date.now() + attesa).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
             lotti--;
             await dorme(attesa);
         }
