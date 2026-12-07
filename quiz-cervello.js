@@ -509,7 +509,7 @@ const CervelloQuiz = (() => {
                 lotti--;
                 continue;
             }
-            if (e.esito === 'rimandato' && !TRANSITORIO.test(e.errore || '')) {
+            if (e.esito === 'rimandato' && !e.transitorio && !TRANSITORIO.test(e.errore || '')) {
                 await CodaQuiz.pausa(acc, l.id);
                 throw new Error(e.errore || 'Generazione interrotta.');
             }

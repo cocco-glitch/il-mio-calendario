@@ -8564,10 +8564,37 @@ const IA = (() => {
             throw erroreIncerto(p, m, navigator.onLine === false ? 'offline' : 'errore_rete', post, x);
         }
     }
+    const FLUSSO = ['cohere'];
+    async function corpoJson(res) {
+        if (!/event-stream/i.test(res.headers.get('content-type') || ''))
+            return res.json();
+        const t = await res.text();
+        let testo = '', usage, errore;
+        for (const riga of t.split(/\r?\n/)) {
+            const d = /^data:\s*(.*)$/.exec(riga);
+            if (!d || d[1] === '[DONE]')
+                continue;
+            let j;
+            try {
+                j = JSON.parse(d[1]);
+            }
+            catch (_) {
+                continue;
+            }
+            if (j.error)
+                errore = j.error;
+            const c = j.choices && j.choices[0];
+            if (c && c.delta && typeof c.delta.content === 'string')
+                testo += c.delta.content;
+            if (j.usage)
+                usage = j.usage;
+        }
+        return errore && !testo ? { error: errore } : { choices: [{ message: { content: testo } }], ...(usage ? { usage } : {}) };
+    }
     async function leggiJson(res) {
         const x = metaRisposta.get(res);
         if (!x)
-            return res.json();
+            return corpoJson(res);
         const rimasto = x.t.totale - (Date.now() - x.iniziata), ms = Math.min(x.t.risposta, rimasto);
         if (ms <= 0) {
             x.ac.abort();
@@ -8575,7 +8602,7 @@ const IA = (() => {
         }
         let timer = 0;
         try {
-            return await Promise.race([res.json(), new Promise((_, no) => { timer = window.setTimeout(() => { x.ac.abort(); no(erroreIncerto(x.p, x.m, x.t.risposta <= rimasto ? 'timeout_risposta' : 'timeout_totale', x.post)); }, ms); })]);
+            return await Promise.race([corpoJson(res), new Promise((_, no) => { timer = window.setTimeout(() => { x.ac.abort(); no(erroreIncerto(x.p, x.m, x.t.risposta <= rimasto ? 'timeout_risposta' : 'timeout_totale', x.post)); }, ms); })]);
         }
         finally {
             clearTimeout(timer);
@@ -8655,7 +8682,7 @@ const IA = (() => {
         cohere: { base: { rpm: 20, rpd: 33 } },
         requesty: { base: { rpm: 20, rpd: 200 } },
         groq: { perModello: true, base: { rpm: 30, rpd: 1000 }, modelli: [
-                { re: /8b-instant/, q: { rpm: 30, rpd: 14400 } }, { re: /70b-versatile/, q: { rpm: 30, rpd: 1000 } }, { re: /whisper/, q: { rpm: 20, rpd: 2000 } }
+                { re: /gpt-oss-(120|20)b/, q: { rpm: 30, rpd: 1000, tpd: 200000 } }, { re: /8b-instant/, q: { rpm: 30, rpd: 14400 } }, { re: /70b-versatile/, q: { rpm: 30, rpd: 1000 } }, { re: /whisper/, q: { rpm: 20, rpd: 2000 } }
             ] },
     };
     const SOGLIA = 0.85;
@@ -8738,7 +8765,14 @@ const IA = (() => {
         for (const x of d)
             if (x && x.retryDelay)
                 return dur(String(x.retryDelay));
-        return 0;
+        const m = /try again in\s+((?:\d+(?:\.\d+)?(?:ms|h|m|s))+)/i.exec(String(e && e.message || ''));
+        return m ? dur(m[1]) : 0;
+    }
+    function usoCorpo(j) {
+        const e = Array.isArray(j) ? j[0] && j[0].error : j && j.error, t = String(e && e.message || ''), o = {};
+        for (const x of t.matchAll(/\((TPD|RPD)\):\s*Limit\s+\d+,\s*Used\s+(\d+)/gi))
+            o[x[1].toLowerCase()] = parseInt(x[2], 10);
+        return o;
     }
     let RM = {};
     let RP = {};
@@ -8969,9 +9003,14 @@ const IA = (() => {
             return;
         }
         if (res.status === 429) {
+            const corpo = await res.clone().json().catch(() => null), usato = usoCorpo(corpo);
+            if (usato.tpd || usato.rpd)
+                aggiornaUso(id, u => { if (usato.tpd)
+                    u.t = Math.max(u.t || 0, usato.tpd); if (usato.rpd)
+                    u.n = Math.max(u.n, usato.rpd); });
             let att = ri.retryAfter || 0;
             if (!att)
-                att = ritardoCorpo(await res.clone().json().catch(() => null));
+                att = ritardoCorpo(corpo);
             if (!att)
                 att = Math.max(ri.resetTokens || 0, ri.resetRequests || 0);
             const cg = contatori(id), giornoPieno = (!!q.rpd && cg.rpdToday >= q.rpd * SOGLIA) || (!!q.tpd && cg.tpdToday >= q.tpd * SOGLIA);
@@ -9138,6 +9177,8 @@ const IA = (() => {
         }
         if (comeJson)
             corpo.response_format = { type: 'json_object' };
+        if (FLUSSO.includes(f.prov))
+            corpo.stream = true;
         let res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok);
         if (res.status === 400 && corpo.response_format && !(f.prov === 'requesty' && sm(f.prov, f.modello).finoA > Date.now())) {
             delete corpo.response_format;
@@ -9180,7 +9221,7 @@ const IA = (() => {
         const { forn, pesi } = rota ? ordina(tutti, o.evita ? provDi.get(o.evita) : undefined, true, r) : { forn: tutti, pesi: {} };
         const tetto = new Set(forn.map(f => f.prov)).size;
         const errori = [], grandi = [], quasiPieni = [], saltati = [], dopo = [], falliti = new Set();
-        let ultimo = null, solo401 = true, provati = 0, consumati = 0, fallito = null;
+        let ultimo = null, solo401 = true, provati = 0, consumati = 0, fallito = null, nonTransitori = 0;
         const prova = async (f, m2, t, ultimoGiro = false) => {
             if (consumati >= tetto)
                 return null;
@@ -9212,6 +9253,8 @@ const IA = (() => {
                     paga(f.prov, pesi);
                 if (e.stato !== 401 && e.stato !== 403)
                     solo401 = false;
+                if (!(e.sovraccarico || e.stato === 429 || e.stato >= 500 || /^(timeout|offline|errore_rete|http_5)/.test(e.fase || '')))
+                    nonTransitori++;
                 if (!e.sovraccarico && (e.consumoIncerto || !e.stato || e.stato >= 500))
                     consumati++;
                 if (e.consumoIncerto || e.message === 'risposta vuota') {
@@ -9273,19 +9316,23 @@ const IA = (() => {
             if (x)
                 return x;
         }
+        const fino = forn.map(f => Math.max(sm(f.prov, f.modello).finoA, (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA)).filter(t => t > Date.now());
+        const riprovaIl = fino.length ? Math.min(...fino) : 0, verso = riprovaIl ? ': riprova verso le ' + ora2(riprovaIl) : '';
+        const transitorio = (msg) => { const e = new Error(msg); e.transitorio = true; if (riprovaIl)
+            e.riprovaIl = riprovaIl; return e; };
         if (!provati) {
             if (saltati.length && saltati.every(s => s === 'chiave non valida'))
                 throw new Error('Chiave AI non valida: controllala in Altro → Spiegazioni AI.');
             if (!saltati.length)
                 throw new Error('Il testo è troppo lungo per i modelli disponibili: accorcialo, oppure aggiungi la chiave Gemini.');
-            const fino = forn.map(f => Math.max(sm(f.prov, f.modello).finoA, (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA)).filter(t => t > Date.now());
-            throw new Error('Tutti i modelli AI sono in pausa per i limiti gratuiti' + (fino.length ? ': riprova verso le ' + ora2(Math.min(...fino)) : '') + '.');
+            throw transitorio('Tutti i modelli AI sono in pausa per i limiti gratuiti' + verso + '.');
         }
         if (solo401 && ultimo)
             throw new Error('Chiave AI non valida: controllala in Altro → Spiegazioni AI.');
         if (ultimo && ultimo.stato === 429)
-            throw new Error('Limite gratuito raggiunto su tutti i modelli: riprova tra qualche minuto.');
-        const fine = new Error(navigator.onLine === false ? 'Sei offline.' : 'Nessun modello ha risposto. ' + errori.slice(0, 3).join(' · '));
+            throw transitorio('Limite gratuito raggiunto su tutti i modelli' + (verso || ': riprova tra qualche minuto') + '.');
+        const motivo = navigator.onLine === false ? 'Sei offline.' : 'Nessun modello ha risposto' + (nonTransitori ? '. ' : ' (modelli sovraccarichi o non raggiungibili' + verso + '). ') + errori.slice(0, 3).join(' · ');
+        const fine = nonTransitori ? new Error(motivo) : transitorio(motivo);
         Registro.errore('ai', fine);
         throw fine;
     }

@@ -2505,7 +2505,8 @@ const CodaQuizRunner = (() => {
             return { esito: 'checkpoint', lavoro: salvato };
         }
         catch (e) {
-            const msg = String(e instanceof Error ? e.message : e), quando = ora() + ritardo(msg, l ? l.tentativi : 0);
+            const x = e, riprovaIl = Number(x && x.riprovaIl) || 0;
+            const msg = String(e instanceof Error ? e.message : e), quando = riprovaIl > ora() ? riprovaIl : ora() + ritardo(msg, l ? l.tentativi : 0);
             if (!l)
                 throw e;
             if (/troppo lungo|supera il limite/i.test(msg)) {
@@ -2513,7 +2514,7 @@ const CodaQuizRunner = (() => {
                 return { esito: 'vuoto', lavoro: salvato, errore: msg };
             }
             const salvato = await CodaQuiz.rimanda(account, l.id, msg, quando, ora());
-            return salvato.stato === 'in_coda' ? { esito: 'rimandato', lavoro: salvato, prossimoTentativoIl: quando, errore: msg }
+            return salvato.stato === 'in_coda' ? { esito: 'rimandato', lavoro: salvato, prossimoTentativoIl: quando, errore: msg, transitorio: !!(x && x.transitorio) }
                 : { esito: 'vuoto', lavoro: salvato };
         }
         finally {
