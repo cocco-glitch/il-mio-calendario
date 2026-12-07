@@ -36,16 +36,15 @@ for g in ('https://accounts.google.com', 'https://apis.google.com'):
 # 05/12 (intervento 8): pdf.js è servito dall'app (lib/pdfjs-3.11.174): cdnjs non serve più ed esce dalla CSP (un'origine esterna in meno)
 ok(all('cdnjs' not in x for d in ('script-src', 'connect-src', 'worker-src') for x in csp.get(d, [])), 'pdf.js locale: cdnjs fuori da script-src, connect-src e worker-src')
 ok(all(os.path.isfile(os.path.join(QUI, '..', 'public', 'lib', 'pdfjs-3.11.174', f)) for f in ('pdf.min.js', 'pdf.worker.min.js', 'LICENSE')), 'pdf.js 3.11.174 e licenza in public/lib')
-# 03/12 (B3): OCR dei PDF scansionati (tesseract.js da jsdelivr: script, worker, wasm e lingue); niente 'unsafe-eval'
-# R6 (U-040/U-043): jsDelivr non più per intero ma solo nei percorsi dell'OCR; il worker parte da blob: dopo il controllo SHA-384
-OCR = {'script-src': ['https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', 'https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/'],
-       'connect-src': ['https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js', 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/'],
-       'worker-src': ['blob:']}
-for d, attesi in OCR.items():
-    ok(all(x in csp.get(d, []) for x in attesi), 'OCR: ' + ', '.join(attesi) + ' in ' + d)
-    ok('https://cdn.jsdelivr.net' not in csp.get(d, []), 'OCR: jsDelivr non ammesso per intero in ' + d)
+# 03/12 (B3): OCR dei PDF scansionati; niente 'unsafe-eval'. R6 U-043 (07/12): Tesseract 5.1.1 servito dall'app (public/lib),
+# jsDelivr fuori dalla CSP; il worker parte da blob: dopo il controllo SHA-384
+ok(all('jsdelivr' not in x for d in csp for x in csp[d]), 'OCR locale: jsDelivr fuori da tutte le direttive')
+ok('blob:' in csp.get('worker-src', []), 'OCR: worker da blob: ammesso in worker-src')
+TESS = os.path.join(QUI, '..', 'public', 'lib', 'tesseract-5.1.1')
+ok(all(os.path.isfile(os.path.join(TESS, f)) for f in ('tesseract.min.js', 'worker.min.js', 'LICENSE.md', 'LEGGIMI.md', 'core/LICENSE',
+   'core/tesseract-core-simd-lstm.wasm.js', 'core/tesseract-core-lstm.wasm.js', 'lang/ita.traineddata.gz', 'lang/eng.traineddata.gz')), 'Tesseract 5.1.1, motori LSTM, lingue e licenze in public/lib')
 ocr = open(os.path.join(QUI, '..', 'src', 'su-richiesta', '07-ocrpdf.ts'), encoding='utf-8').read()
-ok(all(u in ocr for u in ('tesseract.js@5.1.1/dist/tesseract.min.js', 'tesseract.js@5.1.1/dist/worker.min.js', 'tesseract.js-core@v5.1.1')), 'OCR: gli indirizzi del codice sono quelli ammessi dalla CSP')
+ok("'lib/tesseract-5.1.1/'" in ocr and 'jsdelivr' not in ocr, 'OCR: il codice usa i file dell\'app, nessun indirizzo jsDelivr')
 ok("'wasm-unsafe-eval'" in csp.get('script-src', []), "OCR: 'wasm-unsafe-eval' (solo WebAssembly) in script-src")
 
 # --- dinamico: l'app gira con la CSP attiva ---

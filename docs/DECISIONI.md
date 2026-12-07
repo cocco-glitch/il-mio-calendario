@@ -487,3 +487,13 @@ Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e
 - **U-110 (Agenda)**: già risolto in v0.80.2, quando è stato tolto `content-visibility:auto` dalle liste per il salto dello scorrimento. Misura con l'albero di accessibilità di Chromium (CDP), 120 eventi: 185 voci, 328 pulsanti, 0 senza nome. Ora c'è un controllo permanente, compreso «nessun content-visibility:auto nella pagina».
 - **U-171 (Regole dei quiz)**: le tendine salvano senza ridisegnare (`Stato.salva(…, true)`), quindi «Regole predefinite» restava fermo. Ora `aggiornaSezione()` aggiorna sul posto la riga di stato, il pulsante «Ripristina predefinite» (nella modifica avanzata) e il JSON. Il fuoco resta sulla tendina; con un ridisegno completo sarebbe caduto, perché `ricordaFuoco` non segue le `<select>`.
 - Test `test/r3_accessibilita.py` (22 controlli). Mutazione: senza le correzioni U-022 il test si ferma alla ricerca della zona di stato.
+
+### U-043: OCR servito dall'app (07/12/2026, approvato dall'utente)
+
+- **Prima**: libreria e worker da jsDelivr con SHA-384; motore wasm (3,9 MB) e lingue (4,6 MB) scaricati dal worker senza nessun controllo possibile; con la rete assente l'OCR non partiva.
+- **Ora**: `public/lib/tesseract-5.1.1/` con `tesseract.min.js`, `worker.min.js`, i due motori «lstm» (SIMD e non SIMD: l'app usa `oem = 1`, gli altri due motori non servono), `ita` ed `eng` `4.0.0_best_int`. Totale 12,7 MB. Si scarica solo al primo OCR: il service worker tiene tutto `lib/` nella cache «imc-lib», ma non lo mette nella lista dell'installazione.
+- **Integrità**: i 4 pacchetti sono verificati contro `npm view … dist.integrity` (sha512, in LEGGIMI.md). Gli SHA-384 già nel codice coincidono con i file copiati, quindi la copia è identica a quella pubblicata. Libreria e worker restano controllati prima di girare: è difesa in profondità contro un deploy manomesso.
+- **CSP**: jsDelivr esce da tutte le direttive, un'origine esterna in meno. Resta `'wasm-unsafe-eval'`, necessario al motore.
+- **Prove**:
+  - `test/ocr_locale.py`: OCR vero con la CSP pubblicata e la rete esterna chiusa. Un indice italiano su canvas viene letto per intero in 0,9 s (dopo il primo caricamento), con 3 righe con pagina per `Pianificatore.righeIndice` e nessuna richiesta fuori dall'app. Mutazione: con il codice precedente 4 FAIL (OCR non avviato).
+  - `r6_contenuti`: libreria e worker manomessi sugli stessi percorsi, entrambi rifiutati. Il percorso buono ora è sempre provato; prima serviva `TESSERACT_DIR`.
