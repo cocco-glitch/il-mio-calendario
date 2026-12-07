@@ -530,10 +530,14 @@ const IA = (() => {
     return e;
   }
   const contenuto = (j: any) => String(j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content || '');
+  /** 07/12 (misura dei quiz): token veri dichiarati dal fornitore (`usage` OpenAI-compatibile); assenti se il fornitore non li manda. */
+  type Consumo = { in: number; out: number };
+  const consumoDi = (j: any, prima?: Consumo): Consumo | undefined => { const u = j && j.usage; if (!u) return prima;
+    return { in: (Number(u.prompt_tokens) || 0) + (prima ? prima.in : 0), out: (Number(u.completion_tokens) || 0) + (prima ? prima.out : 0) }; };
   /** `tronca: false` = non accorciare il testo per farlo stare in un modello piccolo (salta e basta). */
   type Opz = { temp?: number; evita?: string; maxOut?: number; tronca?: boolean; archetipo?: string; prudente?: boolean };   // `prudente`: dopo un esito incerto/malformato niente seconda richiesta allo STESSO modello; E1: si passa a un altro fornitore (quota separata)
   /** Un tentativo con un modello (più l'eventuale riprova senza modalità JSON / per JSON illeggibile). */
-  async function tenta(f: Fornitore, m2: Msg[], o: Opz, comeJson: boolean, tok: number): Promise<{ testo: string; j?: any; prov: Prov; modello: string }> {
+  async function tenta(f: Fornitore, m2: Msg[], o: Opz, comeJson: boolean, tok: number): Promise<{ testo: string; j?: any; prov: Prov; modello: string; uso?: Consumo }> {
     const k = chiave(f.prov);
     const corpo: any = { model: f.modello, temperature: o.temp == null ? .3 : o.temp, messages: m2 };
     if (o.maxOut) corpo[f.prov === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = o.maxOut;
@@ -545,7 +549,7 @@ const IA = (() => {
     if (!res.ok) throw erroreRisposta(j, res.status, o.prudente);
     const t = contenuto(j);
     if (!comeJson) { const s = t.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^[\s\S]*?<\/think>/i, '').trim(); if (!s) throw new Error('risposta vuota'); return { testo: s, prov: f.prov, modello: f.modello }; }
-    try { return { testo: t, j: json(t), prov: f.prov, modello: f.modello }; } catch (_) {
+    try { return { testo: t, j: json(t), prov: f.prov, modello: f.modello, uso: consumoDi(j) }; } catch (_) {
       diag[f.prov].ultimoErroreRete = 'risposta_malformata'; notificaDiag(f.prov);
       if (o.prudente) throw erroreIncerto(f.prov, f.modello, 'risposta_malformata', true);
     }
@@ -554,7 +558,7 @@ const IA = (() => {
     const res2 = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok), j2 = await leggiJson(res2).catch((e: any) => { if (e && e.consumoIncerto) throw e; return {}; });
     if (!res2.ok) throw erroreRisposta(j2, res2.status, o.prudente);
     const t2 = contenuto(j2);
-    return { testo: t2, j: json(t2), prov: f.prov, modello: f.modello };
+    return { testo: t2, j: json(t2), prov: f.prov, modello: f.modello, uso: consumoDi(j2, consumoDi(j)) };
   }
   /** Cuore del gateway: 1° giro sui modelli in cui il testo sta per intero; 2° giro (salvo `tronca:false`) accorciando il testo
    *  per i modelli più piccoli. Salta i modelli in pausa o con chiave rifiutata.
@@ -564,7 +568,7 @@ const IA = (() => {
    *  Tetto: tanti tentativi che possono aver consumato quota (5xx, timeout, rete, risposta illeggibile o vuota) quanti sono i fornitori
    *  candidati; i rifiuti 4xx (429, 401/403, 404, 413) non consumano e non contano.
    *  Un esito incerto (timeout, 5xx, JSON illeggibile) mette in pausa breve quel modello; i doppioni li ferma il cervello («già presenti»). */
-  async function invia(msgs: Msg[], r: Ruolo, o: Opz, comeJson: boolean): Promise<{ testo: string; j?: any; prov: Prov; modello: string }> {
+  async function invia(msgs: Msg[], r: Ruolo, o: Opz, comeJson: boolean): Promise<{ testo: string; j?: any; prov: Prov; modello: string; uso?: Consumo }> {
     await Spiega.pronta();
     const tutti = await catena(r, o.evita, o.archetipo); if (!tutti.length) throw new Error('Manca la chiave AI gratuita: inseriscila in Altro → Spiegazioni AI (Groq, ed eventualmente Gemini).');
     const out = o.maxOut || USCITA[r], tok = stimaTok(msgs), rota = ROTANTI.includes(r);
@@ -625,8 +629,8 @@ const IA = (() => {
     throw fine;
   }
   /** Chiede JSON al primo modello disponibile del ruolo. Restituisce anche chi ha risposto. */
-  async function chiedi(msgs: Msg[], r: Ruolo, o: Opz = {}): Promise<{ j: any; modello: string; prov: Prov }> {
-    const x = await invia(msgs, r, o, true); return { j: x.j, modello: x.modello, prov: x.prov };
+  async function chiedi(msgs: Msg[], r: Ruolo, o: Opz = {}): Promise<{ j: any; modello: string; prov: Prov; uso?: Consumo }> {
+    const x = await invia(msgs, r, o, true); return { j: x.j, modello: x.modello, prov: x.prov, uso: x.uso };
   }
   /** Testo libero (spiegazioni) o visione (content con image_url). */
   const testo = (msgs: Msg[], r: Ruolo, o: Opz = {}) => invia(msgs, r, o, false);

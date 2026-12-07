@@ -67,12 +67,22 @@ const CervelloQuiz = (() => {
   // ---------- 5) revisione indipendente ----------
   /** B3: chiamata sostituibile (iniettori dei test della coda); il percorso reale usa IA.chiedi. */
   let chiamata: ((...p: Parameters<typeof IA.chiedi>) => Promise<any>) | null = null, uscita = 0;   // uscita: maxOut deciso dal pianificatore della coda
-  function chiediMisurato(misure: MisuraQuiz[], ...parametri: Parameters<typeof IA.chiedi>): Promise<any> {
-    const [messaggi, fase] = parametri;
-    misure.push({ fase, caratteri: messaggi.reduce((n, m) => n + m.content.length, 0) });
+  async function chiediMisurato(misure: MisuraQuiz[], ...parametri: Parameters<typeof IA.chiedi>): Promise<any> {
+    const [messaggi, fase] = parametri, m: MisuraQuiz = { fase, caratteri: messaggi.reduce((n, x) => n + x.content.length, 0) }, t0 = Date.now();
+    misure.push(m);
     if (uscita) parametri[2] = { ...(parametri[2] || {}), maxOut: uscita, tronca: false, prudente: true } as any;
-    return chiamata ? chiamata(...parametri) : IA.chiedi(...parametri);
+    const r = await (chiamata ? chiamata(...parametri) : IA.chiedi(...parametri));
+    // 07/12: risposta e token veri (se il fornitore li dichiara) per «token per domanda pronta»
+    m.uscita = JSON.stringify(r?.j ?? '').length; m.ms = Date.now() - t0; if (r?.uso) { m.tokIn = r.uso.in; m.tokOut = r.uso.out; }
+    return r;
   }
+  /** 07/12: classe di un motivo di bocciatura (una sola tabella: la misura oggi, la scelta delle riparabili domani). */
+  const CLASSI: [RegExp, string][] = [[/^la corretta è la più lunga/, 'lunga'], [/^la corretta è contenuta/, 'contenuta'], [/opzioni uguali/, 'uguali'], [/4 «perché/, 'ew'],
+    [/troppo corta/, 'passi'], [/servono 5 opzioni/, 'opzioni'], [/quasi uguale/, 'doppione'], [/citazione non trovata/, 'citazione'], [/testo mancante/, 'testo'],
+    [/tipo sconosciuto/, 'tipo'], [/risposte accettate|non digitabile|manca lo spazio/, 'fill'], [/altra opzione|ha completato con/, 'rev-altra'],
+    [/più risposte difendibili/, 'rev-ambigua'], [/^contenuto:/, 'rev-contenuto'], [/^italiano:/, 'rev-italiano'], [/^Correzione:/, 'rev-correzione'],
+    [/Applicazione didattica/, 'rev-applicazione'], [/Copertura/, 'copertura'], [/Esito|incompleto/, 'rev-incompleto'], [/Revisione/, 'rev-pausa']];
+  const classe = (m: string) => (CLASSI.find(([re]) => re.test(m)) || [0, 'altro'])[1];
   const dorme = (ms: number) => new Promise(ok => setTimeout(ok, ms));
   /** Errore di quota del router (pausa dei modelli gratuiti), non un giudizio sulla domanda. */
   const inPausa = (e: unknown) => /in pausa per i limiti|Limite gratuito raggiunto/i.test(String((e as Error)?.message || e));
@@ -206,6 +216,9 @@ const CervelloQuiz = (() => {
       }
     }
     problemi.forEach(p => impara(p, c.o.materia));
+    { const motivi: Record<string, number> = {};   // 07/12: ogni classe conta una volta per domanda
+      for (const d of candidate) if (problemi.has(d) || sospese.has(d)) for (const k of new Set((problemi.get(d) || [sospese.get(d)!]).map(classe))) motivi[k] = (motivi[k] || 0) + 1;
+      c.misure.push({ fase: 'esito', caratteri: 0, candidate: candidate.length, revisionate: sane.length, pronte: sane.filter(d => !sospese.has(d)).length, motivi }); }
     return { pronte: sane.filter(d => !sospese.has(d)), sospese: Array.from(sospese), scartate: candidate.filter(d => problemi.has(d) && !sospese.has(d)).length,
       difetti: candidate.filter(d => problemi.has(d) || sospese.has(d)).map(d => [d, (problemi.get(d) || [sospese.get(d)!]).join('; ')]) };
   }
@@ -386,14 +399,14 @@ const CervelloQuiz = (() => {
    *  5 opzioni, correzione passo-passo, ew, citazioni verbatim, controlli locali e revisore cieco. */
   async function daPagine(x: { materia: string; argomento: string; extra: string; nome: string; id: string; n: number; gia: string[]; feedback?: string;
     pagine: { n: number; testo: string; fileNome?: string; paginaFile?: number }[]; chiama?: (...p: Parameters<typeof IA.chiedi>) => Promise<any>; maxOut?: number; budgetPrompt?: number },
-    passo: (t: string) => void): Promise<EsitoGruppo & { modelli: string[]; provider: string[] }> {
+    passo: (t: string) => void): Promise<EsitoGruppo & { modelli: string[]; provider: string[]; misure: MisuraQuiz[] }> {
     const testo = x.pagine.map(p => '[[' + (p.fileNome || x.nome) + ', p. ' + (p.paginaFile || p.n) + ']]\n' + p.testo).join('\n\n');
     const o: RichiestaQuiz = { argomento: x.argomento, materia: x.materia, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: x.extra, fonti: [], nMcq: x.n, nFill: 0 };
     const c: Cervello = { o, fonti: [{ id: x.id, nome: x.nome, pagine: x.pagine.map(p => p.paginaFile || p.n).join(','), testo }], testoFonti: testo, banca: x.gia.slice(-200), gia: x.gia.slice(-40),
       buone: [], modelli: new Set<string>(), misure: [], specifica: '', applicazioni: [], imparaApplicazioni: true, rilanciaRevisione: true, budgetPrompt: x.budgetPrompt };
     const prima = [chiamata, uscita] as const, base = x.chiama || IA.chiedi, provider = new Set<string>();
     chiamata = async (...p) => { const r = await base(...p); if (r && r.prov) provider.add(String(r.prov)); return r; }; uscita = x.maxOut || 0;
-    try { const g = await gruppo(c, x.n, 0, x.feedback || '', passo); return { ...g, modelli: Array.from(c.modelli), provider: Array.from(provider) }; } finally { [chiamata, uscita] = prima; }
+    try { const g = await gruppo(c, x.n, 0, x.feedback || '', passo); return { ...g, modelli: Array.from(c.modelli), provider: Array.from(provider), misure: c.misure }; } finally { [chiamata, uscita] = prima; }
   }
   return { crea, rigeneraTutte, lotto, generaInCoda, daPagine };
 })();

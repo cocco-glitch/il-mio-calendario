@@ -113,11 +113,11 @@ Con p = resa (pronte/candidate), r = 1 − p, f = quota di bocciate riparabili, 
 6. **Verifica.** Suite completa, Chromium (Crea quiz con il mock: percorso e conteggio delle chiamate), CI verde, merge solo con il tuo ok.
 7. **Baseline e misura con AI vera**, sul PC o con una chiave in sessione: stessa prova prima e dopo; criterio −30% token per pronta e rifiuti del revisore ≤ baseline.
 
-## Decisioni per l'utente
-1. Misura prima della patch (0 → A): consigliato.
-2. Perimetro della patch: solo forma (A, consigliato) oppure anche sostanza (B).
-3. Opzione C nello stesso intervento: consigliato.
-4. Baseline con AI vera: sul tuo PC oppure con una chiave in questa sessione.
+## Decisioni dell'utente (07/12)
+1. **Prima la misura** (0), poi la baseline, poi la patch.
+2. **Perimetro: solo forma** (A). La sostanza (B) si rigenera come oggi e potrà avere una prova A/B solo dopo la baseline.
+3. **Opzione C inclusa** nell'intervento.
+4. **Baseline con chiave in questa sessione**: Gemini, nell'ambiente personale «il-mio-calendario» (non nel Default), tramite il proxy. Verifica: `GET /v1beta/openai/models` → 200.
 
 ## Fonti
 - Kamoi et al. 2024, TACL — https://arxiv.org/abs/2406.01297 [A]

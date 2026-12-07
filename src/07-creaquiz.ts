@@ -19,7 +19,9 @@
 //      con statistiche, «Rifai gli errori», spiegazione AI. Le schede di Claude restano distinte.
 // =====================================================================
 
-interface MisuraQuiz { fase: string; caratteri: number; }
+/** 07/12 (misura della riparazione): una chiamata AI = fase, caratteri del prompt, caratteri della risposta (`uscita`), token veri del
+ *  fornitore se dichiarati (`tokIn`/`tokOut`) e durata (`ms`). Una voce `fase: 'esito'` per giro: candidate, revisionate (passate ai controlli locali), pronte e bocciate per classe di motivo. */
+interface MisuraQuiz { fase: string; caratteri: number; uscita?: number; tokIn?: number; tokOut?: number; ms?: number; candidate?: number; revisionate?: number; pronte?: number; motivi?: Record<string, number>; }
 interface DestinazioneQuiz { quiz: QCreato; applicazione?: string; sostituisci?: string; lotto?: boolean; rigenera?: string[] }
 interface SchedaQuiz { micro: string; priorita: string; copertura: string; multiple: number; completamenti: number; }
 interface RichiestaQuiz { pianoSchede?: SchedaQuiz[]; scheda?: number; argomento: string; materia: string; cosa: string; extra: string; testoIncollato?: string; fonti: Trovato[]; nMcq: number; nFill: number; vuotiF?: number; pianoId?: string; voceId?: string; minuti?: number; }
