@@ -419,7 +419,8 @@ const CervelloQuiz = (() => {
       if (!ll || ll.stato === 'completato') break;
       if (ll.stato === 'in_pausa' || ll.stato === 'annullato') throw new Error(ll.ultimoErrore || 'Generazione in pausa.');
       if (ll.stato === 'in_esecuzione') { stato.textContent = 'Riprendo la generazione interrotta…'; await dorme(5000); await CodaQuiz.recuperaInterrotti(acc); lotti--; continue; }   // app chiusa a metà: si aspetta il lease
-      if (e.esito === 'rimandato' && !TRANSITORIO.test(e.errore || '')) { await CodaQuiz.pausa(acc, l.id); throw new Error(e.errore || 'Generazione interrotta.'); }
+      // 07/12 (D5): il router marca gli errori che passano aspettando (`transitorio`); la regex resta per i messaggi senza marca
+      if (e.esito === 'rimandato' && !e.transitorio && !TRANSITORIO.test(e.errore || '')) { await CodaQuiz.pausa(acc, l.id); throw new Error(e.errore || 'Generazione interrotta.'); }
       const attesa = Math.max(1000, (ll.prossimoTentativoIl || 0) - Date.now());
       stato.textContent = (e.esito === 'rimandato' ? 'Limite del provider' : 'In attesa') + ': riprendo da solo alle ' + new Date(Date.now() + attesa).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
       lotti--; await dorme(attesa);

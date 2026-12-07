@@ -20,7 +20,7 @@ interface SpecificaGenerazioneQuiz {
   pianoId?: string;
 }
 interface DocumentoPdfQuiz { id: string; nome?: string; versione: string; pagine: PaginaSorgenteQuiz[]; }
-interface EsitoPassoCodaQuiz { esito: 'occupato' | 'vuoto' | 'checkpoint' | 'completato' | 'rimandato'; lavoro?: LavoroQuiz; prossimoTentativoIl?: number; errore?: string; }
+interface EsitoPassoCodaQuiz { esito: 'occupato' | 'vuoto' | 'checkpoint' | 'completato' | 'rimandato'; lavoro?: LavoroQuiz; prossimoTentativoIl?: number; errore?: string; transitorio?: boolean; }
 interface DipendenzeRunnerQuiz {
   soloLavori?:string[];
   chiama?: (messaggi: Array<{ role: string; content: string }>, opzioni: { maxOut: number; tronca: false; archetipo?: string }) => Promise<{ j: unknown; prov: string; modello: string }>;
@@ -327,7 +327,9 @@ const CodaQuizRunner = (() => {
       if (salvato.stato === 'completato') return { esito: 'completato', lavoro: await CodaQuizQualita.innestaUnita(salvato) };   // 05/12: quiz dell'unità, 0 tocchi
       return { esito: 'checkpoint', lavoro: salvato };
     } catch (e) {
-      const msg = String(e instanceof Error ? e.message : e), quando = ora() + ritardo(msg, l ? l.tentativi : 0);
+      // 07/12 (D4, D5): il router dice se l'errore passa aspettando e fino a quando (corpo del 429, pausa del sovraccarico): si riprova a quell'ora
+      const x = e as { transitorio?: boolean; riprovaIl?: number }, riprovaIl = Number(x && x.riprovaIl) || 0;
+      const msg = String(e instanceof Error ? e.message : e), quando = riprovaIl > ora() ? riprovaIl : ora() + ritardo(msg, l ? l.tentativi : 0);
       if (!l) throw e;
       // E1 (05/12/2026): un esito incerto non ferma più la coda in attesa dell'utente. Il router ha già provato gli altri fornitori;
       // se arriva qui, il pool è esaurito: si rimanda con la ripresa automatica. I doppioni li ferma il cervello («già presenti» + banca).
@@ -335,7 +337,7 @@ const CodaQuizRunner = (() => {
       // 07/12 (D1): idem «Il testo supera il limite per queste fonti» (prima conteneva «limite» → ripresa ogni 65 s per sempre, 0 richieste)
       if (/troppo lungo|supera il limite/i.test(msg)) { const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora()); return { esito: 'vuoto', lavoro: salvato, errore: msg }; }
       const salvato = await CodaQuiz.rimanda(account, l.id, msg, quando, ora());
-      return salvato.stato === 'in_coda' ? { esito: 'rimandato', lavoro: salvato, prossimoTentativoIl: quando, errore: msg }
+      return salvato.stato === 'in_coda' ? { esito: 'rimandato', lavoro: salvato, prossimoTentativoIl: quando, errore: msg, transitorio: !!(x && x.transitorio) }
         : { esito: 'vuoto', lavoro: salvato };
     } finally { await CodaQuiz.rilasciaLease(account, proprietario).catch(e => console.warn('CodaQuizRunner: rilascio lease fallito', e)); }
   }

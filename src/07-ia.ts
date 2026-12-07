@@ -163,13 +163,30 @@ const IA = (() => {
       throw erroreIncerto(p, m, navigator.onLine === false ? 'offline' : 'errore_rete', post, x);
     }
   }
+  /** 07/12 (D3): fornitori chiamati in streaming. Cohere (API di compatibilità) senza streaming manda il primo byte a generazione finita:
+   *  a 43,7k caratteri superava i 30 s del primo byte (4/4 annullate). In streaming le intestazioni arrivano subito e il primo byte torna
+   *  a misurare solo connessione e coda; la generazione la misurano `risposta` e `totale`. */
+  const FLUSSO: Prov[] = ['cohere'];
+  /** Corpo JSON della risposta; uno stream SSE OpenAI-compatibile («data: {…}», «data: [DONE]») si ricompone nella forma non in streaming. */
+  async function corpoJson(res: Response): Promise<any> {
+    if (!/event-stream/i.test(res.headers.get('content-type') || '')) return res.json();
+    const t = await res.text(); let testo = '', usage: any, errore: any;
+    for (const riga of t.split(/\r?\n/)) {
+      const d = /^data:\s*(.*)$/.exec(riga); if (!d || d[1] === '[DONE]') continue;
+      let j: any; try { j = JSON.parse(d[1]); } catch (_) { continue; }
+      if (j.error) errore = j.error;
+      const c = j.choices && j.choices[0]; if (c && c.delta && typeof c.delta.content === 'string') testo += c.delta.content;
+      if (j.usage) usage = j.usage;
+    }
+    return errore && !testo ? { error: errore } : { choices: [{ message: { content: testo } }], ...(usage ? { usage } : {}) };
+  }
   async function leggiJson(res: Response): Promise<any> {
-    const x = metaRisposta.get(res); if (!x) return res.json();
+    const x = metaRisposta.get(res); if (!x) return corpoJson(res);
     const rimasto = x.t.totale - (Date.now() - x.iniziata), ms = Math.min(x.t.risposta, rimasto);
     if (ms <= 0) { x.ac.abort(); throw erroreIncerto(x.p, x.m, 'timeout_totale', x.post); }
     let timer = 0;
     try {
-      return await Promise.race([res.json(), new Promise((_, no) => { timer = window.setTimeout(() => { x.ac.abort(); no(erroreIncerto(x.p, x.m, x.t.risposta <= rimasto ? 'timeout_risposta' : 'timeout_totale', x.post)); }, ms); })]);
+      return await Promise.race([corpoJson(res), new Promise((_, no) => { timer = window.setTimeout(() => { x.ac.abort(); no(erroreIncerto(x.p, x.m, x.t.risposta <= rimasto ? 'timeout_risposta' : 'timeout_totale', x.post)); }, ms); })]);
     } finally { clearTimeout(timer); }
   }
   /** Richiesta con timeout al primo byte; la lettura del corpo è temporizzata da `leggiJson`. */
@@ -244,8 +261,9 @@ const IA = (() => {
     xkiro: { base: { rpm: 20, tpd: 500000 }, potenziata: { opz: 'xkiroTelegramVerified', q: { rpm: 20, tpd: 1000000 } } },
     cohere: { base: { rpm: 20, rpd: 33 } },
     requesty: { base: { rpm: 20, rpd: 200 } },
+    // 07/12 (D4): gpt-oss ha anche 200.000 token al giorno per modello: 120b misurato (429 «TPD: Limit 200000»), 20b dalla tabella di Groq, non misurato
     groq: { perModello: true, base: { rpm: 30, rpd: 1000 }, modelli: [
-      { re: /8b-instant/, q: { rpm: 30, rpd: 14400 } }, { re: /70b-versatile/, q: { rpm: 30, rpd: 1000 } }, { re: /whisper/, q: { rpm: 20, rpd: 2000 } }] },
+      { re: /gpt-oss-(120|20)b/, q: { rpm: 30, rpd: 1000, tpd: 200000 } }, { re: /8b-instant/, q: { rpm: 30, rpd: 14400 } }, { re: /70b-versatile/, q: { rpm: 30, rpd: 1000 } }, { re: /whisper/, q: { rpm: 20, rpd: 2000 } }] },
   };
   const SOGLIA = 0.85;
   /** Opzioni AI del dispositivo: Strict Privacy (salta i fornitori con `trainsOnFreeTier`) e account xkiro verificato con Telegram. */
@@ -297,11 +315,19 @@ const IA = (() => {
     return { remainingRequests: num('x-ratelimit-remaining-requests'), remainingTokens: num('x-ratelimit-remaining-tokens'), limitTokens: num('x-ratelimit-limit-tokens'),
       resetRequests: tempo('x-ratelimit-reset-requests'), resetTokens: tempo('x-ratelimit-reset-tokens'), retryAfter: tempo('retry-after') };
   }
-  /** `retryDelay` nel corpo di un 429 di Gemini (error.details[].retryDelay, es. «37s»); anche nella forma ad array. */
+  /** Attesa scritta nel corpo di un 429: `retryDelay` di Gemini (error.details[].retryDelay, es. «37s», anche nella forma ad array) oppure,
+   *  07/12 (D4), «Please try again in 7m12.48s» nel messaggio di Groq (via CORS l'intestazione retry-after spesso non si legge). */
   function ritardoCorpo(j: any): number {
     const e = Array.isArray(j) ? j[0] && j[0].error : j && j.error, d = e && Array.isArray(e.details) ? e.details : [];
     for (const x of d) if (x && x.retryDelay) return dur(String(x.retryDelay));
-    return 0;
+    const m = /try again in\s+((?:\d+(?:\.\d+)?(?:ms|h|m|s))+)/i.exec(String(e && e.message || ''));
+    return m ? dur(m[1]) : 0;
+  }
+  /** 07/12 (D4): uso del giorno dichiarato nel corpo del 429 («tokens per day (TPD): Limit 200000, Used 198765»; idem RPD). */
+  function usoCorpo(j: any): { tpd?: number; rpd?: number } {
+    const e = Array.isArray(j) ? j[0] && j[0].error : j && j.error, t = String(e && e.message || ''), o: { tpd?: number; rpd?: number } = {};
+    for (const x of t.matchAll(/\((TPD|RPD)\):\s*Limit\s+\d+,\s*Used\s+(\d+)/gi)) o[x[1].toLowerCase() as 'tpd' | 'rpd'] = parseInt(x[2], 10);
+    return o;
   }
   type StatoM = { finoA: number; k: number; tpm: number; rest?: { tok: number; finoA: number } };
   let RM: Record<string, StatoM> = {};                                  // per «fornitore:modello»
@@ -457,8 +483,10 @@ const IA = (() => {
     if (res.ok) { s.k = 0; d.ultimoSuccessoIl = ora; notificaDiag(p); return; }
     if (res.status === 429) {
       // retry-after → retryDelay nel corpo (Gemini) → reset delle intestazioni → 65 s, o fino a mezzanotte se la quota del giorno è quasi finita
+      const corpo = await res.clone().json().catch(() => null), usato = usoCorpo(corpo);
+      if (usato.tpd || usato.rpd) aggiornaUso(id, u => { if (usato.tpd) u.t = Math.max(u.t || 0, usato.tpd); if (usato.rpd) u.n = Math.max(u.n, usato.rpd); });   // il fornitore sa quanto si è usato oggi: i contatori locali si allineano
       let att = ri.retryAfter || 0;
-      if (!att) att = ritardoCorpo(await res.clone().json().catch(() => null));
+      if (!att) att = ritardoCorpo(corpo);
       if (!att) att = Math.max(ri.resetTokens || 0, ri.resetRequests || 0);
       const cg = contatori(id), giornoPieno = (!!q.rpd && cg.rpdToday >= q.rpd * SOGLIA) || (!!q.tpd && cg.tpdToday >= q.tpd * SOGLIA);
       const fino = att ? ora + Math.min(att, 6 * 36e5) : giornoPieno ? mezzanotte() : ora + 65e3;
@@ -563,6 +591,7 @@ const IA = (() => {
     if (o.maxOut) corpo[f.prov === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = o.maxOut;
     if (f.prov === 'groq' && /gpt-oss/i.test(f.modello)) { corpo.reasoning_effort = 'low'; corpo.include_reasoning = false; }
     if (comeJson) corpo.response_format = { type: 'json_object' };
+    if (FLUSSO.includes(f.prov)) corpo.stream = true;
     let res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok);
     if (res.status === 400 && corpo.response_format && !(f.prov === 'requesty' && sm(f.prov, f.modello).finoA > Date.now())) { delete corpo.response_format; res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok); }   // modello senza modalità JSON
     const j = await leggiJson(res).catch((e: any) => { if (e && e.consumoIncerto) throw e; return {}; });
@@ -595,7 +624,7 @@ const IA = (() => {
     const { forn, pesi } = rota ? ordina(tutti, o.evita ? provDi.get(o.evita) : undefined, true, r) : { forn: tutti, pesi: {} };
     const tetto = new Set(forn.map(f => f.prov)).size;
     const errori: string[] = [], grandi: Fornitore[] = [], quasiPieni: Fornitore[] = [], saltati: string[] = [], dopo: Fornitore[] = [], falliti = new Set<Prov>();
-    let ultimo: any = null, solo401 = true, provati = 0, consumati = 0, fallito: { f: Fornitore; motivo: string } | null = null;
+    let ultimo: any = null, solo401 = true, provati = 0, consumati = 0, fallito: { f: Fornitore; motivo: string } | null = null, nonTransitori = 0;
     const prova = async (f: Fornitore, m2: Msg[], t: number, ultimoGiro = false) => {
       if (consumati >= tetto) return null;
       if (!ultimoGiro && falliti.has(f.prov)) { if (!dopo.includes(f)) dopo.push(f); return null; }   // prima un fornitore diverso
@@ -608,6 +637,7 @@ const IA = (() => {
       } catch (e: any) {
         ultimo = e; erroriSessione++; falliti.add(f.prov); if (rota) paga(f.prov, pesi);   // E3: anche un tentativo fallito paga il turno, se no un fornitore guasto resta sempre primo
         if (e.stato !== 401 && e.stato !== 403) solo401 = false;
+        if (!(e.sovraccarico || e.stato === 429 || e.stato >= 500 || /^(timeout|offline|errore_rete|http_5)/.test(e.fase || ''))) nonTransitori++;   // D5: passa aspettando?
         if (!e.sovraccarico && (e.consumoIncerto || !e.stato || e.stato >= 500)) consumati++;   // contano solo i tentativi che possono aver consumato quota (i 4xx e il 503 di sovraccarico dichiarato no)
         if (e.consumoIncerto || e.message === 'risposta vuota') { const s = sm(f.prov, f.modello); s.finoA = Math.max(s.finoA, Date.now() + 60e3); diag[f.prov].ripristinoIl = s.finoA; notificaDiag(f.prov); }   // pausa breve del modello
         const motivo = String(e.message || e).slice(0, 80); errori.push(f.nome + ': ' + motivo); fallito = { f, motivo }; return null;
@@ -635,16 +665,22 @@ const IA = (() => {
       if ((b && !(b === 'quota' && !quotaPiena(f.prov, f.modello, tok + out, 1))) || tok > budget(f.prov, f.modello, out)) continue;
       const x = await prova(f, msgs, tok, true); if (x) return x;
     }
+    // 07/12 (D4, D5): ora vera di ripresa = la prima pausa che finisce tra i candidati (corpo del 429, sovraccarico, timeout); 0 = non nota
+    const fino = forn.map(f => Math.max(sm(f.prov, f.modello).finoA, (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA)).filter(t => t > Date.now());
+    const riprovaIl = fino.length ? Math.min(...fino) : 0, verso = riprovaIl ? ': riprova verso le ' + ora2(riprovaIl) : '';
+    /** Errore che passa aspettando: `transitorio` e `riprovaIl` dicono alla coda di rimandare all'ora giusta invece di fermarsi. */
+    const transitorio = (msg: string): Error => { const e: any = new Error(msg); e.transitorio = true; if (riprovaIl) e.riprovaIl = riprovaIl; return e; };
     if (!provati) {
       if (saltati.length && saltati.every(s => s === 'chiave non valida')) throw new Error('Chiave AI non valida: controllala in Altro → Spiegazioni AI.');
       if (!saltati.length) throw new Error('Il testo è troppo lungo per i modelli disponibili: accorcialo, oppure aggiungi la chiave Gemini.');
-      const fino = forn.map(f => Math.max(sm(f.prov, f.modello).finoA, (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA)).filter(t => t > Date.now());
-      throw new Error('Tutti i modelli AI sono in pausa per i limiti gratuiti' + (fino.length ? ': riprova verso le ' + ora2(Math.min(...fino)) : '') + '.');
+      throw transitorio('Tutti i modelli AI sono in pausa per i limiti gratuiti' + verso + '.');
     }
     if (solo401 && ultimo) throw new Error('Chiave AI non valida: controllala in Altro → Spiegazioni AI.');
-    if (ultimo && ultimo.stato === 429) throw new Error('Limite gratuito raggiunto su tutti i modelli: riprova tra qualche minuto.');
+    if (ultimo && ultimo.stato === 429) throw transitorio('Limite gratuito raggiunto su tutti i modelli' + (verso || ': riprova tra qualche minuto') + '.');
     // pool esaurito: errore normale (niente `consumoIncerto`), così la coda rimanda da sola invece di aspettare l'utente
-    const fine = new Error(navigator.onLine === false ? 'Sei offline.' : 'Nessun modello ha risposto. ' + errori.slice(0, 3).join(' · '));
+    const motivo = navigator.onLine === false ? 'Sei offline.' : 'Nessun modello ha risposto' + (nonTransitori ? '. ' : ' (modelli sovraccarichi o non raggiungibili' + verso + '). ') + errori.slice(0, 3).join(' · ');
+    // D5: se ogni errore passa aspettando (sovraccarico dichiarato, 429, 5xx, timeout, rete) la coda rimanda invece di mettere in pausa
+    const fine = nonTransitori ? new Error(motivo) : transitorio(motivo);
     Registro.errore('ai', fine);   // accorgimento 6: solo il guasto vero (limiti e pause sono stati normali, non problemi)
     throw fine;
   }
