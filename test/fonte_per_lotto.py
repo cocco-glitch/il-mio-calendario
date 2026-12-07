@@ -9,7 +9,6 @@ Misura prima della correzione (0ac93bc): 20/20, ma 4/4 scritture accorciate e 1 
 import os, re, time
 from playwright.sync_api import sync_playwright
 from comune import servi
-from mock_cervello import MOCK_CERVELLO
 
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 root = os.environ.get('IMC_TEST_DIST', os.path.join(RADICE, 'dist'))
@@ -22,33 +21,7 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m, flush=True)
     if not c: err.append(m)
 
-# Rete finta dei fornitori. Gemini: 503 «high demand» (sovraccarico dichiarato). Groq e Cohere: rispondono come i modelli veri
-# (mockCervello) e dichiarano i token. Ogni chiamata di chat lascia una traccia: fornitore, fase, caratteri delle FONTI, inizio della finestra.
-RETE = MOCK_CERVELLO + r"""
-(() => {
-  const MODELLI = { gemini: ['gemini-3.5-flash-lite', 'gemini-3.5-flash'], groq: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], cohere: ['command-a-03-2025'] };
-  const prov = u => /generativelanguage/.test(u) ? 'gemini' : /groq\.com/.test(u) ? 'groq' : /cohere/.test(u) ? 'cohere' : '';
-  window._rete = []; const vero = window.fetch.bind(window);
-  window.fetch = async (u, o) => {
-    u = String(u); const p = prov(u); if (!p) return vero(u, o);
-    if (/\/models/.test(u)) return new Response(JSON.stringify({ data: MODELLI[p].map(id => ({ id })) }), { status: 200 });
-    const b = JSON.parse(o.body), m = b.messages, sys = m[0].content, us = m[m.length - 1].content;
-    const fonti = (us.split('FONTI:\n')[1] || ''), corpo = fonti.replace(/^\[\[[^\]]+\]\]\s*/, '');
-    const fase = /revisore delle correzioni/.test(sys) ? 'correzioni' : /revisore/.test(sys) ? 'revisiona' : 'genera';
-    const x = { p, modello: b.model, fase, caratteri: m.reduce((t, y) => t + String(y.content).length, 0), fonti: corpo.length, inizio: corpo.slice(0, 60), accorciato: /testo accorciato/.test(us) };
-    window._rete.push(x);
-    if (p === 'gemini') { const modo = window._gemini || '503'; x.esito = modo;
-      if (modo === 'muto') return new Promise((_, no) => o.signal && o.signal.addEventListener('abort', () => no(new DOMException('annullata', 'AbortError'))));   // come il fetch vero: il timeout del router lo annulla
-      if (modo === '429') return new Response(JSON.stringify({ error: { code: 429, message: 'Quota exceeded', status: 'RESOURCE_EXHAUSTED' } }), { status: 429 });
-      return new Response(JSON.stringify({ error: { code: 503, message: 'The model is overloaded due to high demand. Please try again later.', status: 'UNAVAILABLE' } }), { status: 503 }); }
-    const r = await window.mockCervello({ prov: p, modello: b.model })(m.map(y => ({ role: y.role, content: String(y.content) })), {});
-    x.esito = 200;
-    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(r.j) } }], usage: { prompt_tokens: Math.ceil(x.caratteri / 3.5), completion_tokens: 800 } }),
-      // Groq dichiara un tetto di 6.000 token/minuto (il router lo legge): il budget più piccolo della catena scende sotto FONTE_LOTTO
-      { status: 200, headers: p === 'groq' ? { 'x-ratelimit-limit-tokens': '6000' } : {} });
-  };
-})();
-"""
+from rete_fornitori import RETE
 
 SCENARI = [  # (nome, chiavi, comportamento di Gemini)
     ('Gemini sovraccarico (503)', 'gemini,groq,cohere', '503'),

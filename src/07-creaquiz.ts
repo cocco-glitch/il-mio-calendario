@@ -453,11 +453,12 @@ const CreaQuiz = (() => {
       r.domande.forEach(d => { const c = d.schedaQuiz + d.t; quante.set(c, (quante.get(c) || 0) + 1); });
       const coda = (r.daRivedere || []).filter(x => { const c = x.domanda.schedaQuiz + x.domanda.t, n = quante.get(c) || 0; if (n >= serve(x.domanda)) return false; quante.set(c, n + 1); return true; });
       if (coda.length !== (r.daRivedere || []).length) { r = { ...r, daRivedere: coda }; await Stato.salva(r); r = Stato.prendi<QCreato>(r.id) || r; }
-      // 04/12: un giro automatico di «Rigenera tutte» prima di avvisare; se fallisce restano in coda col pulsante
-      const inCoda = (r.daRivedere || []).length;
-      if (inCoda) try { r = await rigeneraTutte(r, t => { stato.textContent = 'Rigenero le ' + inCoda + ' in coda · ' + t; }); } catch (_) { r = Stato.prendi<QCreato>(r.id) || r; }
+      // 04/12: un giro automatico di «Rigenera tutte» prima di avvisare; se fallisce restano in coda col pulsante.
+      // 07/12 (allineamento 4): il motivo del fallimento va nella pillola (prima l'errore era inghiottito e la coda restava senza spiegazione)
+      const inCoda = (r.daRivedere || []).length; let motivo = '';
+      if (inCoda) try { r = await rigeneraTutte(r, t => { stato.textContent = 'Rigenero le ' + inCoda + ' in coda · ' + t; }); } catch (e) { r = Stato.prendi<QCreato>(r.id) || r; motivo = ' (' + IA.leggibile(e) + ')'; }
       svuota(pill); pill.classList.remove('lavora'); pill.classList.add('pronta');
-      pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); apri(r); } }, r.domande.length + '/' + Math.max(o.nMcq + o.nFill, r.domande.length) + ' pronte' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' : '') + ' — Apri'));
+      pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); apri(r); } }, r.domande.length + '/' + Math.max(o.nMcq + o.nFill, r.domande.length) + ' pronte' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' + motivo : '') + ' — Apri'));
       try { Tocco.clic(1); } catch (_) { /* */ }
     } catch (e) { stato.textContent = '⚠️ ' + maiuscola(IA.leggibile(e)); pill.append(h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕')); } finally { lavori.delete(r.id); }
   }

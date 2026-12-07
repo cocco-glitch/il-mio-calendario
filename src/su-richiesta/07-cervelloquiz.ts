@@ -235,8 +235,10 @@ const CervelloQuiz = (() => {
    *  accorciava la coda del testo per Groq/Cohere, e ogni lotto leggeva la stessa testa (E2E test/fonte_per_lotto.py: 4/4 accorciate, 1 finestra su 4).
    *  Ora la finestra sta nel budget comune della catena di «genera» (IA.budgetComune: il modello più piccolo che regge un lotto), così nessun
    *  ripiego la taglia, ed entro FONTE_LOTTO (lo stesso tetto della coda dei piani). Blocchi di pagineTesto (≤ 5.000) e CodaQuizRunner.finestra,
-   *  lo stesso meccanismo della coda: parte da `da`, il cursore restituito è il blocco seguente. Fonte che sta tutta: null, come prima. */
-  async function finestraLotto(o: RichiestaQuiz, fonti: Fonte[], da: number): Promise<{ fonti: Fonte[]; cursore: number; budget: number } | null> {
+   *  lo stesso meccanismo della coda: parte da `da`, il cursore restituito è il blocco seguente. Fonte che sta tutta: null, come prima.
+   *  07/12 (allineamento 4): vale anche per «Rigenera tutte», «Rigenera domanda pronta» e «Aggiungi una domanda»; con `vicino` (la citazione
+   *  della domanda da rigenerare) parte dal blocco che la contiene, così la variante legge lo stesso brano e non la testa della fonte. */
+  async function finestraLotto(o: RichiestaQuiz, fonti: Fonte[], da: number, vicino?: string): Promise<{ fonti: Fonte[]; cursore: number; budget: number } | null> {
     const base = msgGenera(o, [], o.nMcq, o.nFill, [], [], '').reduce((t, m) => t + m.content.length, 0) + RISERVA_LOTTO;
     const budget = await IA.budgetComune('genera', IA.USCITA.genera, base + 2000); if (budget === null) return null;   // nessun modello regge un lotto: decide il router
     const max = Math.min(FONTE_LOTTO, budget - base);
@@ -244,7 +246,8 @@ const CervelloQuiz = (() => {
     const pagine = fonti.flatMap(f => f.testo.split(/(?=\[\[)/).filter(p => p.trim()).flatMap(p => { const testa = (p.match(/^\[\[[^\]]*\]\]/) || [''])[0];
       return CodaQuizRunner.pagineTesto(p.slice(testa.length), Math.min(5000, max - testa.length - 2)).map(x => ({ f, testa, testo: x.testo })); }));
     if (!pagine.length) return null;
-    const { scelti: scelte, cursore } = CodaQuizRunner.finestra(pagine, da, max, p => p.testa.length + 2);
+    const v = n2(vicino || '').slice(0, 60), i = v ? pagine.findIndex(p => n2(p.testo).includes(v)) : -1;
+    const { scelti: scelte, cursore } = CodaQuizRunner.finestra(pagine, i < 0 ? da : i, max, p => p.testa.length + 2);
     const per = new Map<Fonte, string[]>();
     for (const p of scelte) { const a = per.get(p.f) || []; a.push((p.testa ? p.testa + '\n' : '') + p.testo); per.set(p.f, a); }
     return { fonti: Array.from(per, ([f, t]) => ({ ...f, testo: t.join('\n\n') })), cursore, budget };
@@ -259,7 +262,7 @@ const CervelloQuiz = (() => {
     const testoIncollato = o.testoIncollato?.trim();
     const quota = limiteTesto(o.fonti.length + (testoIncollato ? 1 : 0));
     if (testoIncollato) {
-      if (testoIncollato.length > quota && !destinazione?.lotto) throw new Error('Il testo supera il limite per queste fonti (' + quota + ' caratteri). Riduci il testo o togli una fonte.');
+      if (testoIncollato.length > quota && !destinazione) throw new Error('Il testo supera il limite per queste fonti (' + quota + ' caratteri). Riduci il testo o togli una fonte.');
       fonti.push({ id: 'testo-incollato', nome: 'Testo incollato', pagine: '', testo: '[[Testo incollato]]\n' + testoIncollato });
     }
     for (const f of o.fonti) { const x = await leggi(f, chiavi, quota, passo, o.argomento); if (x) fonti.push(x); }
@@ -275,8 +278,10 @@ const CervelloQuiz = (() => {
         if (pertinenti.length) fonte.testo = pertinenti.join('\n');
       }
     }
-    // 07/12 (fonte per lotto, D2): in un lotto della coda solo una finestra della fonte; il lotto seguente riparte dal cursore
-    const tutteFonti = fonti.slice(), finestra = destinazione?.lotto ? await finestraLotto(o, fonti, destinazione.quiz.cursoreFonte || 0) : null;
+    // 07/12 (fonte per lotto, D2): in un lotto della coda solo una finestra della fonte; il lotto seguente riparte dal cursore.
+    // Allineamento 4: anche rigenera/sostituisci/applicazione, dal brano citato dalla domanda (il cursore lo sposta solo un lotto)
+    const q = destinazione?.quiz, d0 = q && [...q.domande, ...(q.daRivedere || []).map(x => x.domanda)].find(d => d.id === (destinazione?.sostituisci || destinazione?.rigenera?.[0]));
+    const tutteFonti = fonti.slice(), finestra = q ? await finestraLotto(o, fonti, q.cursoreFonte || 0, d0?.cit?.[0]?.t) : null;
     if (finestra) fonti.splice(0, fonti.length, ...finestra.fonti);
     const testoFonti = fonti.map(f => f.testo).join('\n');
     const banca = Stato.tutti<QCreato>('qcreato').flatMap(r => r.domande.map(d => d.q)).slice(-200);
@@ -295,6 +300,12 @@ const CervelloQuiz = (() => {
       const mancaM = o.nMcq - c.buone.filter(d => d.t === 'mcq').length, mancaF = o.nFill - c.buone.filter(d => d.t === 'fill').length;
       if (mancaM <= 0 && mancaF <= 0 || c.revisoreInPausa) break;
       if (giro > 1) passo('Rigenero ' + (Math.max(0, mancaM) + Math.max(0, mancaF)) + ' domande con i problemi trovati…');
+      // allineamento 4 (solo fuori dai lotti, che fanno un giro): dal giro 2 il router può aver imparato un tetto più basso (es. i token al
+      // minuto di Groq dalla prima risposta). La finestra si ricalcola dallo stesso blocco: resta dentro quella del giro 1 (le citazioni si
+      // ritrovano) invece di farla accorciare alla cieca. Il feedback dei giri 2–3 sta in RISERVA_LOTTO (l'elenco «già presenti» si adatta):
+      // un posto in più per il feedback non ha cambiato nulla nemmeno con la finestra piena (test/rigenera_finestra.py, mutazione verde)
+      const f2 = giro > 1 && finestra && await finestraLotto(o, tutteFonti, q!.cursoreFonte || 0, d0?.cit?.[0]?.t);
+      if (f2) Object.assign(c, { fonti: f2.fonti, testoFonti: f2.fonti.map(f => f.testo).join('\n'), budgetPrompt: f2.budget });
       const g = await gruppo(c, Math.max(0, mancaM), Math.max(0, mancaF), fb, passo, giro);
       c.buone.push(...g.pronte);
       g.sospese.forEach(([d, m]) => sospese.set(d, m));
