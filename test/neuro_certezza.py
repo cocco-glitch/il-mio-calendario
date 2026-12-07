@@ -4,7 +4,7 @@
 import json, subprocess, sys, time, socket
 from playwright.sync_api import sync_playwright
 
-from comune import servi, chiudi_rete   # U-121 (R15): porta scelta dal sistema (prima 8765 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
+from comune import servi, chiudi_rete, ruolo_url   # U-121 (R15): porta scelta dal sistema (prima 8765 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
 srv, BASE = servi()
 errori, rete_ai = [], []
 try:
@@ -14,7 +14,7 @@ try:
         pg.on('pageerror', lambda e: errori.append(str(e)))
         for host in ['api.groq.com', 'generativelanguage.googleapis.com', 'api.xkiro.com', 'api.cohere.com', 'router.requesty.ai']:
             pg.route('https://' + host + '/**', lambda route: (rete_ai.append(route.request.url), route.abort()))
-        pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1500)
+        pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_timeout(1500)
         # piano ai_neuro della materia C (unità note → 0 token), con buffer
         prova = pg.evaluate("""async () => {
             const oggi = ymd(new Date()), tgt = ymd(piuGiorni(new Date(), 14));

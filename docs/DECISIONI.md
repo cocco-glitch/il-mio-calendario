@@ -513,3 +513,12 @@ Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e
   - `localStorage` e cookie dell'app sono negati (origine opaca), e la chiave di prova non esce.
 - **Test adattati allo stesso scopo**: `sicurezza_contenuti`, `r16_feedback`, `domande`, `f3` e `spiegazioni` creavano i quiz con `srcdoc` a mano; ora usano `iframeQuiz` come l'app. Con la CSP vera i 2 test senza `bypass_csp` erano rossi: era la prova che il blocco funziona. 16 E2E dei quiz in iframe verdi in locale.
 - **Nota di test**: con `service_workers='block'` Playwright genera un errore «serviceWorker» nei frame in sandbox. Verificato: senza l'opzione, 0 errori. Si filtra come già faceva `sicurezza_contenuti`.
+
+### K-12: proprietario locale solo su richiesta (07/12/2026, approvato dall'utente con le fixture)
+
+- **Problema**: senza account, su 127.0.0.1, localhost e `file:` `Drive.eProprietario()` rispondeva sì. Tutti gli E2E giravano come «proprietario senza account», un ramo che in produzione non esiste: un difetto visibile solo agli utenti qualunque non sarebbe mai emerso.
+- **Soluzione**: default rovesciato in `src/06-drive.ts`. Il proprietario locale va chiesto con `?ruolo=owner`; senza flag si è ospiti anche in locale. Fuori da 127.0.0.1/localhost/`file:` il flag non conta (provato da `r15_ospite`, caso C). In produzione non cambia nulla: lì decide l'hash dell'account.
+- **Misura** (suite E2E completa col default nuovo e senza fixture): 97 ok, 66 rossi, 1 saltato. I 66 rossi sono esattamente i test che leggono il programma del sito o i dati del proprietario (Studio, quiz, carte, fonti, piano).
+- **Fixture**: nei 66 test `ruolo_url(URL, 'owner')` di `test/comune.py`, con il motivo scritto accanto. I 97 verdi restano senza flag e ora provano il percorso dell'utente qualunque. Script di applicazione fuori dal repository (scratchpad), perché è una modifica una tantum.
+- **`r15_ospite`**: nuovo caso B0 (127.0.0.1 senza flag = ospite) e mutazione documentata (il default di prima lo fa diventare rosso).
+

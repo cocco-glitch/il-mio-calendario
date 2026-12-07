@@ -1,10 +1,11 @@
 # Blocco 4: dati del corso e banca sintetici, moduli/DOM/IndexedDB/Concetti reali, nessun provider.
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist'))
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+URL = ruolo_url(URL, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
 err, ai = [], []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m, flush=True)

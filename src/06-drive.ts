@@ -427,7 +427,7 @@ const Drive = (() => {
     elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
     get collegato() { return !!stato.email; },
     /** v0.26: proprietario dell'app, o nessun account ancora collegato (anteprima, primo avvio). */
-    eProprietario(): boolean { return stato.email ? hashEmail(stato.email) === HASH_PROPRIETARIO : (['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:') && !/[?&]ruolo=ospite(&|$)/.test(location.search); },  // v0.26.2: senza account solo in prova locale; K-12 (R15): ?ruolo=ospite fa girare la prova locale come un utente qualunque
+    eProprietario(): boolean { return stato.email ? hashEmail(stato.email) === HASH_PROPRIETARIO : (['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:') && /[?&]ruolo=owner(&|$)/.test(location.search); },  // v0.26.2: senza account solo in prova locale; K-12 (R15, 07/12): e solo se chiesto con ?ruolo=owner, altrimenti la prova locale è un utente qualunque
     /** true se c'è un token valido adesso (senza aprire finestre). */
     get pronto() { return !!token && Date.now() < scadenzaToken; },
   };

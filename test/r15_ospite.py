@@ -1,7 +1,9 @@
-"""R15 (K-12): gruppo di prove come UTENTE QUALUNQUE. Su 127.0.0.1/localhost l'app senza account si crede del proprietario
-(Drive.eProprietario, src/06-drive.ts): ogni altro E2E gira in un ramo che in produzione nessuno vede. Qui:
+"""R15 (K-12): gruppo di prove come UTENTE QUALUNQUE. Fino alla v0.83.0 su 127.0.0.1/localhost l'app senza account si credeva
+del proprietario (Drive.eProprietario, src/06-drive.ts) e ogni E2E girava in un ramo che in produzione nessuno vede. Dal 07/12
+(K-12 con le fixture, approvato dall'utente) il default è rovesciato: senza flag si è ospiti ovunque, il proprietario locale
+va chiesto con ?ruolo=owner (fixture ruolo_url in test/comune.py). Qui:
 A) 127.0.0.1?ruolo=ospite → ospite: niente programma del sito (U-065), «Inizia in 3 passi», profilo «superiori», materie solo sue.
-B) 127.0.0.1 senza flag → proprietario locale (controllo: la sola differenza è il flag).
+B) 127.0.0.1 senza flag → ospite (default); 127.0.0.1?ruolo=owner → proprietario locale (controllo: la sola differenza è il flag).
 C) prova.localhost (contesto sicuro come https, «host di produzione» di G2B-15) → ospite anche con ?ruolo=owner: il flag
    non dà mai il ruolo di proprietario, e fuori da 127.0.0.1/localhost non conta proprio.
 0 rete esterna: la rete è sempre chiusa (chiudi_rete forzato), e il blocco stesso è provato."""
@@ -32,10 +34,15 @@ def apri(b, url):
 with sync_playwright() as p:
     b = p.chromium.launch()
 
-    # B) controllo: 127.0.0.1 senza flag = proprietario locale, programma del sito caricato
-    pb = apri(b, BASE + 'index.html')
+    # B0) default rovesciato (K-12): 127.0.0.1 senza flag = utente qualunque
+    p0 = apri(b, BASE + 'index.html')
+    ok(p0.evaluate("[Drive.eProprietario(), Dominio.ruolo()]") == [False, 'ospite'], 'B0: 127.0.0.1 senza flag → ospite (K-12: il proprietario locale va chiesto)')
+    p0.context.close()
+
+    # B) controllo: 127.0.0.1?ruolo=owner = proprietario locale, programma del sito caricato
+    pb = apri(b, ruolo_url(BASE + 'index.html', 'owner'))
     pb.wait_for_function("() => Studio.pkStep().length >= 3", timeout=20000)
-    ok(pb.evaluate("[Drive.eProprietario(), Dominio.ruolo()]") == [True, 'owner'], 'B: 127.0.0.1 senza flag → proprietario locale (il ramo degli altri E2E)')
+    ok(pb.evaluate("[Drive.eProprietario(), Dominio.ruolo()]") == [True, 'owner'], 'B: 127.0.0.1?ruolo=owner → proprietario locale (il ramo degli altri E2E con la fixture)')
     mat_b = pb.evaluate(MATERIE)
     ok(mat_b is not None and {'Chimica', 'Biologia', 'Fisica'} <= set(mat_b), 'B: «Crea quiz» propone Chimica, Biologia, Fisica (%s)' % mat_b)
     pb.context.close()
@@ -77,6 +84,7 @@ sys.exit(1 if err else 0)
 
 # Mutazioni provate il 06/12/2026 (ognuna ROSSA, poi ripristinata):
 #  06-drive.ts    flag ?ruolo=ospite ignorato                     → «A: ospite, profilo superiori»
+#  06-drive.ts    default di prima (proprietario senza flag)       → «B0: 127.0.0.1 senza flag → ospite» (07/12, K-12)
 #  06-drive.ts    proprietario senza account su ogni host         → «C: fuori da 127.0.0.1/localhost nessun flag dà il proprietario»
 #  07-studio.ts   caricaDalSito senza il controllo del ruolo      → A non arriva a «Inizia in 3 passi» (attesa scaduta)
 #  07-creaquiz.ts materie del proprietario a tutti               → «A: Crea quiz non propone materie»

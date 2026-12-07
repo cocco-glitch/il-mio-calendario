@@ -7,7 +7,7 @@
 import json, subprocess, sys, time, socket
 from playwright.sync_api import sync_playwright
 
-from comune import servi, chiudi_rete   # U-121 (R15): porta scelta dal sistema (prima 8767 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
+from comune import servi, chiudi_rete, ruolo_url   # U-121 (R15): porta scelta dal sistema (prima 8767 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
 srv, BASE = servi()
 err, rete_ai = [], []
 def ok(c, m):
@@ -35,7 +35,7 @@ try:
         pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         for host in ['api.groq.com', 'generativelanguage.googleapis.com', 'api.xkiro.com', 'api.cohere.com', 'router.requesty.ai']:
             pg.route('https://' + host + '/**', lambda route: (rete_ai.append(route.request.url), route.abort()))
-        pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1500)
+        pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_timeout(1500)
         # tre schede della banca dello step 3, una per materia, segnate come fatte (70%) senza quiz in app
         sk = pg.evaluate("""async () => { const B = await Banca.carica(3); const out = [];
             for (const m of ['C', 'B', 'F']) { const id = Object.keys(B.schede).find(k => k[0] === m && trovaScheda(k) && B.domande.filter(d => d.sk === k).length >= 6); if (id) out.push(id); }

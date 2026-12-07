@@ -1,12 +1,13 @@
 # Pausa prevista e richiamo finale restano distinti dal tempo di studio e dalla padronanza.
 import os,http.server,threading,functools
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
 srv, _ = servi(os.path.join(QUI,'..','dist'))
 srv.RequestHandlerClass.log_message=lambda *a:None
 URL='http://127.0.0.1:%d/index.html'%srv.server_address[1]
+URL = ruolo_url(URL, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
 err=[]
 def ok(c,m):
     print(('  ok  ' if c else ' FAIL ')+m)

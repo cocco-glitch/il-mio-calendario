@@ -1,7 +1,7 @@
 """D4 pilota di Oggi: interruttore in Aspetto (stessa preferenza del quiz), riepilogo in 3 tessere, riquadri piegati sotto «Adesso», un solo «Inizia». Solo UI."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg = ctx.new_page()
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
-    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1])
+    pg.goto(ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner'))
     pg.wait_for_function("() => !!trovaScheda('C-3.1.1-1')")
     pg.evaluate("vai('oggi')")
     pg.wait_for_selector('.studia-ora')

@@ -5,11 +5,12 @@
 # tocco lungo in Biblioteca e senza perdere il giorno (U-141). 0 chiamate esterne. IMC_TEST_DIST = altra build (prova rossa).
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+URL = ruolo_url(URL, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
 err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)

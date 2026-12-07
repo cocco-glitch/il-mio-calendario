@@ -3,10 +3,11 @@ chiesti a mano di carte nate dai propri errori o appunti si aprono lo stesso: «
 «Ripassa le sue carte» (menu ⋯ dell'appunto). «Ripassale ora» a fine quiz è in finequiz.py. Data fissa: esame di esempio il 10/12."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 
 srv, _ = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist'))
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+URL = ruolo_url(URL, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
 err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)

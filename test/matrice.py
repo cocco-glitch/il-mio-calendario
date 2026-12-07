@@ -4,11 +4,12 @@
 # sul concetto debole che apre la mini-verifica; accessibilità e niente sforamento a 375 px.
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+URL = ruolo_url(URL, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
 err, rete_ai = [], []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)

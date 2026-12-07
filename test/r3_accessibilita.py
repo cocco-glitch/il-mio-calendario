@@ -6,7 +6,7 @@
 # puntini senza testo, «sbagliata» diversa da «corretta» solo per colore.
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete
+from comune import servi, chiudi_rete, ruolo_url
 
 srv, BASE = servi()
 errori, fail = [], []
@@ -19,7 +19,7 @@ try:
         b = p.chromium.launch(); pg = b.new_page(viewport={'width': 360, 'height': 780}); chiudi_rete(pg.context)
         pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")
         pg.on('pageerror', lambda e: errori.append(str(e)))
-        pg.goto(BASE + 'index.html')
+        pg.goto(ruolo_url(BASE + 'index.html', 'owner'))
         pg.wait_for_function("() => typeof trovaScheda === 'function' && !!trovaScheda('C-3.1.1-1')")
         pg.evaluate("() => { const t = trovaScheda('C-3.1.1-1'); QuizApp.apri(t.pk, t.m, t.micro, t.s); }")
         pg.wait_for_selector('.qz-domanda', timeout=8000)
@@ -63,7 +63,7 @@ try:
         ok(zona.inner_text().strip() == verd2, 'secondo esito annunciato: ' + repr(zona.inner_text()))
         cor = 1 if verd2.startswith('Corretto') else 0
         ok(pg.get_attribute('.qz-metro', 'aria-label') == '%d corrette, %d sbagliate, %d da fare' % (cor, 2 - cor, n - 2), 'conteggio dopo due risposte: ' + str(pg.get_attribute('.qz-metro', 'aria-label')))
-        pg.goto(BASE + 'index.html'); pg.wait_for_function("() => typeof Stato === 'object' && typeof disegna === 'function' && typeof categorie === 'function'")
+        pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_function("() => typeof Stato === 'object' && typeof disegna === 'function' && typeof categorie === 'function'")
 
         # U-110: Agenda con 120 eventi, nessun pulsante senza nome nell'albero di accessibilità
         pg.evaluate("""() => { const oggi = new Date(); for (let i = 0; i < 120; i++) { const d = new Date(oggi.getTime() + (i % 60) * 864e5);

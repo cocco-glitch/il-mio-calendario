@@ -2,12 +2,13 @@
 Chunk preparazione.js al primo uso della ricerca; esportazione del mazzo spostata nello stesso chunk. Nessuna AI."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(root)
 url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+url = ruolo_url(url, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
 err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)

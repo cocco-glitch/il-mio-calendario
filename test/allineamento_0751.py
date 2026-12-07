@@ -7,12 +7,13 @@
    il generatore «van 't Hoff» non restituisce più null con glucosio e NaCl."""
 import functools, http.server, os, threading, time
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 from mock_cervello import MOCK_CERVELLO
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+URL = ruolo_url(URL, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
 err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)

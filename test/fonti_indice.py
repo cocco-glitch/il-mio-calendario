@@ -1,12 +1,13 @@
 # Indice e ricerca: due PDF sintetici reali, conferme e cache dell'app, zero provider/Drive.
 import os,http.server,threading,functools,tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
 srv, _ = servi(os.path.join(QUI,'..','dist'))
 srv.RequestHandlerClass.log_message=lambda *a:None
 URL='http://127.0.0.1:%d/index.html'%srv.server_address[1]
+URL = ruolo_url(URL, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
 src=open(os.path.join(QUI,'v063_centro.py'),encoding='utf8').read();ns={};exec(src[src.index('def pdf_libro'):src.index('PDF = os.path')],ns)
 cartella=tempfile.mkdtemp();files=[os.path.join(cartella,n) for n in ['Parte1.pdf','Parte2.pdf']]
 brano='Il trasportatore cotrasloca il soluto lungo il gradiente.'

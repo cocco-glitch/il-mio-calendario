@@ -1,11 +1,12 @@
 # Test F1 (v0.7): notifiche sul telefono tramite ntfy (finto server).
 import os, http.server, threading, functools, json, datetime
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+URL = ruolo_url(URL, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
 err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)

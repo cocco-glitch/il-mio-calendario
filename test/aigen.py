@@ -1,7 +1,7 @@
 # Test v0.27: Quiz Studio Q5 — domande AI (Groq simulato): controlli, esame alla cieca, coda, approvazione.
 import json, os, re, subprocess, sys, tempfile, time
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete   # U-121 (R15): porta scelta dal sistema (prima 8771 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
+from comune import servi, chiudi_rete, ruolo_url   # U-121 (R15): porta scelta dal sistema (prima 8771 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
 srv, BASE = servi()
 errori = []
 GIUSTE = ['Aumenta di dieci volte', 'Il legame ionico', 'Diminuisce la pressione', 'Resta costante']
@@ -35,7 +35,7 @@ try:
         b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844}); chiudi_rete(pg.context)
         pg.on('pageerror', lambda e: errori.append(str(e)))
         pg.route('https://api.groq.com/**', rispondi)
-        pg.goto(BASE + 'index.html'); pg.wait_for_function("Studio.pkStep().length >= 3", timeout=20000)
+        pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_function("Studio.pkStep().length >= 3", timeout=20000)
         pg.evaluate("localStorage.setItem('imc-groq-chiave','gsk_finta')")
         # controlli automatici
         assert pg.evaluate("AIGen.controlla({q:'Domanda abbastanza lunga?',o:['a','b','c','d','e'],ew:['1','2','3','4'],e:['x','y']}, [])") is None

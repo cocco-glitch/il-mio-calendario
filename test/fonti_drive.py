@@ -1,12 +1,13 @@
 # Drive simulato solo al confine remoto: download reale via fetch, pdf.js e cache dell'app.
 import os,http.server,threading,functools,tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
 srv, _ = servi(os.path.join(QUI,'..','dist'))
 srv.RequestHandlerClass.log_message=lambda *a:None
 URL='http://127.0.0.1:%d/index.html'%srv.server_address[1]
+URL = ruolo_url(URL, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
 src=open(os.path.join(QUI,'v063_centro.py'),encoding='utf8').read();base=src[src.index('def pdf_libro'):src.index('PDF = os.path')]
 files=[]
 for codice in [base,base.replace('range(1, 25)','range(1, 27)').replace('i <= 4','i <= 6').replace('i == 6','i == 8').replace('4 << /S /D','6 << /S /D')]:

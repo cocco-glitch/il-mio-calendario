@@ -4,7 +4,7 @@
 # U-043 (07/12): l'OCR è servito dall'app (public/lib/tesseract-5.1.1); i file manomessi si simulano intercettando quei percorsi.
 import os, re, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi as servi_comune
+from comune import servi as servi_comune, ruolo_url
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.join(QUI, '..')
 DIST = os.environ.get('IMC_TEST_DIST', os.path.join(RADICE, 'dist'))
@@ -16,6 +16,7 @@ def servi(cartella):
     return s
 srv = servi(DIST)
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+URL = ruolo_url(URL, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
 # U-040: un sito ostile su un'altra origine (altra porta) che incornicia l'app
 import tempfile
 OSTILE = tempfile.mkdtemp()

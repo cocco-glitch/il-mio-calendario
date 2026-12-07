@@ -6,7 +6,7 @@ Controllo: a metà lista, dopo disegna() la voce sotto il dito resta dov'era (±
 Uso: PYTHONPATH=test python3 test/scorrimento_ridisegno.py   (stampa «TUTTO OK» se verde)"""
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete
+from comune import servi, chiudi_rete, ruolo_url
 
 srv, BASE = servi()
 FAIL = []
@@ -39,7 +39,7 @@ with sync_playwright() as p:
         # come Safari: niente scroll anchoring
         ctx.add_init_script("addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '* { overflow-anchor: none !important }'; document.head.appendChild(s); })")
         pg = ctx.new_page()
-        pg.goto(BASE + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate(SEME)
+        pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar'); pg.evaluate(SEME)
         pg.evaluate(js); pg.wait_for_selector('main .voce-lista')
         pg.wait_for_function("() => document.querySelector('main').scrollHeight > 3 * innerHeight")
         pg.evaluate("() => document.querySelector('main').scrollTo(0, 0)")

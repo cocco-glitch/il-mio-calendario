@@ -5,7 +5,7 @@ menu «⋯» (tendine) e la sessione quiz; per ogni schermata elenca pulsanti, c
 I nomi passano per norm(): cifre → #, così date e contatori non rendono il confronto instabile."""
 import functools, http.server, json, os, re, sys, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.join(QUI, '..', 'dist')
@@ -14,6 +14,7 @@ http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
 http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+URL = ruolo_url(URL, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
 
 RACCOGLI = """(radice) => {
   const r = radice ? document.querySelector(radice) : document.body; if (!r) return [];

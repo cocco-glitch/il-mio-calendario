@@ -1,7 +1,7 @@
 # Test v0.23: editor delle domande (Quiz Studio Q2).
 import json, subprocess, sys, time
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete   # U-121 (R15): porta scelta dal sistema (prima 8767 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
+from comune import servi, chiudi_rete, ruolo_url   # U-121 (R15): porta scelta dal sistema (prima 8767 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
 srv, BASE = servi()
 errori = []
 try:
@@ -9,7 +9,7 @@ try:
         b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844}); chiudi_rete(pg.context)
         pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")   # Blocco 3: correzione immediata nel percorso Allenamento; certezza scelta prima della risposta.
         pg.on('pageerror', lambda e: errori.append(str(e)))
-        pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1500)
+        pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_timeout(1500)
         apri = "() => { const t = trovaScheda('C-3.1.1-1'); QuizApp.apri(t.pk, t.m, t.micro, t.s); }"
         pg.evaluate(apri); pg.wait_for_selector('.qz-domanda')
         orig = pg.inner_text('.qz-domanda')

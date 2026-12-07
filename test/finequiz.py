@@ -5,7 +5,7 @@
 import json, re, subprocess, sys, time, socket
 from playwright.sync_api import sync_playwright
 
-from comune import servi, chiudi_rete   # U-121 (R15): porta scelta dal sistema (prima 8766 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
+from comune import servi, chiudi_rete, ruolo_url   # U-121 (R15): porta scelta dal sistema (prima 8766 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1; K-12: goto con ?ruolo=owner
 srv, BASE = servi()
 err, rete_ai = [], []
 def ok(c, m):
@@ -49,7 +49,7 @@ try:
         pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         for host in ['api.groq.com', 'generativelanguage.googleapis.com', 'api.xkiro.com', 'api.cohere.com', 'router.requesty.ai']:
             pg.route('https://' + host + '/**', lambda route: (rete_ai.append(route.request.url), route.abort()))
-        pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1500)
+        pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_timeout(1500)
         # v0.82.1: l'esame di esempio è il 10/12; negli ultimi 3 giorni la modalità esame non dà carte nuove. Qui non si prova quella regola
         pg.evaluate("() => Stato.salva({ ...imp(), modoEsame: 'no' }, true)")
         pg.evaluate("() => { const t = trovaScheda('C-3.1.1-1'); QuizApp.apri(t.pk, t.m, t.micro, t.s); }")

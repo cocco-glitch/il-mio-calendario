@@ -6,6 +6,7 @@ import re
 import threading
 
 from playwright.sync_api import sync_playwright
+from comune import ruolo_url   # K-12: proprietario locale esplicito (?ruolo=owner)
 
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
@@ -46,7 +47,7 @@ try:
                   lambda r: (richieste.append(r.request.url), r.abort()))
         pg = ctx.new_page()
         pg.on('pageerror', lambda e: errori.append(str(e)))
-        pg.goto('http://127.0.0.1:%s/index.html' % server.server_port)
+        pg.goto(ruolo_url('http://127.0.0.1:%s/index.html' % server.server_port, 'owner'))
         prepara(pg)
 
         configura(pg, 'Orale')

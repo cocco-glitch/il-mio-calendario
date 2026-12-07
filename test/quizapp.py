@@ -2,7 +2,7 @@
 import json, os, subprocess, sys, time, glob
 from playwright.sync_api import sync_playwright
 
-from comune import servi, chiudi_rete   # U-121 (R15): porta scelta dal sistema (prima 8765 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
+from comune import servi, chiudi_rete, ruolo_url   # U-121 (R15): porta scelta dal sistema (prima 8765 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
 srv, BASE = servi()
 errori, chiamate = [], []
 def groq(route):
@@ -16,7 +16,7 @@ try:
         pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")   # Blocco 3: correzione immediata nel percorso Allenamento; certezza scelta prima della risposta.
         pg.on('pageerror', lambda e: errori.append(str(e)))
         pg.route('https://api.groq.com/**', groq)
-        pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1500)
+        pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_timeout(1500)
         pg.evaluate("localStorage.setItem('imc-groq-chiave','gsk_x')")
         # apre la scheda C-3.1.1-1 nel quiz nativo
         pg.evaluate("""() => { const t = trovaScheda('C-3.1.1-1'); QuizApp.apri(t.pk, t.m, t.micro, t.s); }""")

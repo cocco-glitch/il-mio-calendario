@@ -1,7 +1,7 @@
 """Ambiente quiz: consegna differita, annotazioni e ripresa senza effetti anticipati."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -14,7 +14,7 @@ with sync_playwright() as p:
     ai = []
     for host in ['api.groq.com', 'generativelanguage.googleapis.com', 'router.requesty.ai', 'api.cohere.com', 'api.xkiro.com']:
         pg.route('https://' + host + '/**', lambda route: (ai.append(route.request.url), route.abort()))
-    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1])
+    pg.goto(ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner'))
     pg.wait_for_function("() => !!trovaScheda('C-3.1.1-1')")
     pg.evaluate('''async () => {
       const t=trovaScheda('C-3.1.1-1');

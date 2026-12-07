@@ -7,7 +7,7 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..','dist'))
 srv.RequestHandlerClass.log_message=lambda *a:None
@@ -40,7 +40,7 @@ def tentativo(b, n):
     pg = ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)))
     ctx.new_cdp_session(pg).send('Emulation.setCPUThrottlingRate',{'rate':4})
     pg.clock.install(time='2026-12-20T21:00:00+01:00')
-    pg.goto('http://127.0.0.1:%d/index.html'%srv.server_address[1]); pg.wait_for_function("Studio.pkStep().length>=3")
+    pg.goto(ruolo_url('http://127.0.0.1:%d/index.html'%srv.server_address[1], 'owner')); pg.wait_for_function("Studio.pkStep().length>=3")
     t = pg.evaluate(CARICA); mis.setdefault('unione', []).append(t[1])
     if n == 0: print('record caricati:', t[0])
     for nome, js in [('mese',"vai('cal','mese')"),('errori',"UI.studioVista='errori';vai('studio')")]:

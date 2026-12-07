@@ -3,7 +3,7 @@ i 7 giorni prima, schede fatte), colonna di oggi accesa, approfondimenti piegati
 senza il grafico grigio; «?» spiega le sezioni piegate. Errori resta com'era (già sotto soglia)."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -21,6 +21,7 @@ with sync_playwright() as p:
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
     url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+    url = ruolo_url(url, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
     pronto = "() => typeof Stato !== 'undefined' && !!document.querySelector('.tabbar')"
     pg.goto(url); pg.wait_for_function(pronto)
     pg.evaluate(STAT); pg.wait_for_timeout(600)
