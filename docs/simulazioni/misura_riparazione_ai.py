@@ -52,7 +52,9 @@ with sync_playwright() as p:
             r['sintesi'] = {'chiamate': len(ms), 'tokIn': somma(ms, 'tokIn'), 'tokOut': somma(ms, 'tokOut'), 'carIn': somma(ms, 'caratteri'), 'carOut': somma(ms, 'uscita'),
                             'candidate': somma(es, 'candidate'), 'revisionate': somma(es, 'revisionate'), 'pronteGiri': somma(es, 'pronte')}
             runs.append(r)
-            print(f, k + 1, 'ok' if r['ok'] else 'ERRORE ' + r.get('errore', '')[:120], r['sintesi'], 'pronte', r.get('pronte'), '%.0f s' % (r['ms'] / 1000), flush=True)
+            os.makedirs(os.path.join(RADICE, 'docs', 'scouting', 'misure'), exist_ok=True)   # salvataggio parziale dopo ogni run
+            json.dump({'parziale': True, 'run': runs}, open(os.path.join(RADICE, 'docs', 'scouting', 'misure', 'riparazione-%s.json' % ETICHETTA), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+            print(f, k + 1, 'ok' if r['ok'] else 'ERRORE ' + r.get('errore', '')[:120], r['sintesi'], 'pronte', r.get('pronte'), 'motivi', {c: n for m in r.get('misure', []) for c, n in (m.get('motivi') or {}).items()}, 'riprove', r.get('riprove503'), '%.0f s' % (r['ms'] / 1000), flush=True)
     b.close()
 srv.shutdown()
 
