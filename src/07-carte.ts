@@ -274,8 +274,9 @@ const normRisp = (s: string) => norm(testoPiano(s)).replace(/[.;:!?]+$/, '').rep
 // ---------- Sessione di ripasso ----------
 type VoceCarta = ReturnType<typeof Carte.coda>[number];
 /** A130–A133: `opz` dal ripasso su misura (carte-ripasso.js): coda pronta, carte libere che non spostano le date, fine a tempo. */
-function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCarta[]; libere?: Set<VoceCarta>; fine?: number } = {}): void {
-  const coda = opz.coda || Carte.coda(ids);
+/** `richiesta` (v0.82.1): ripasso chiesto a mano di carte appena nate dai propri errori o appunti, fuori dallo zero della modalità esame. */
+function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCarta[]; libere?: Set<VoceCarta>; fine?: number; richiesta?: boolean } = {}): void {
+  const coda = opz.coda || Carte.coda(ids, undefined, opz.richiesta);
   if (!coda.length) { avviso('Nessuna carta da ripassare oggi. 🎉'); return; }
   let modo: ModoCarte = ((imp() as any).modoCarte as ModoCarte) || 'gira', modoOra: ModoCarte = modo;
   let i = 0, giuste = 0, fatte = 0, girata = false, t0 = Date.now(), ripetute = new Map<string, number>();

@@ -89,7 +89,7 @@ function sezioneDomande(): HTMLElement {
       h('button' + (filtro === 'ricorrenti' ? '.attivo' : ''), { onclick: () => { (UI as any).domFiltro = 'ricorrenti'; disegna(); } }, 'Ricorrenti ' + nR),
       h('button' + (filtro === 'aperte' ? '.attivo' : ''), { onclick: () => { (UI as any).domFiltro = 'aperte'; disegna(); } }, 'Aperte ' + nA),
       h('button' + (filtro === 'risolte' ? '.attivo' : ''), { onclick: () => { (UI as any).domFiltro = 'risolte'; disegna(); } }, 'Risolte ' + nG)),
-    nA ? h('button.btn.neutro', { onclick: () => { const n = Carte.daErrori(Domande.aperte(), true).length; if (n) avviso(n + ' errori trasformati in flashcard.'); avviaCarte(['mz-errori'], 'Errori dei quiz'); } }, '🃏 Ripassa gli errori come flashcard') : null,
+    nA ? h('button.btn.neutro', { onclick: () => { const n = Carte.daErrori(Domande.aperte(), true).length; if (n) avviso(n + ' errori trasformati in flashcard.'); avviaCarte(['mz-errori'], 'Errori dei quiz', { richiesta: true }); } }, '🃏 Ripassa gli errori come flashcard') : null,
     elenco.length ? elenco.slice(0, quante).map(voce) : h('div.vuoto', null, filtro === 'ricorrenti' ? 'Nessuna domanda sbagliata due volte. 👍' : 'Niente qui per ora.'),
     elenco.length > quante && quante < 60 ? h('button.btn.neutro', { onclick: () => { UI.domTutte = true; disegna(); } }, 'Mostra altre ' + (Math.min(60, elenco.length) - quante)) : null);
 }

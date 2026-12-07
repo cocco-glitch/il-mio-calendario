@@ -41,6 +41,7 @@ quiz_ambiente 48 s
 quiz_pilota 18 s
 oggi_pilota 20 s
 carte_pilota 4 l
+carte_richiesta 4 l
 cal_pilota 37 s
 bib_pilota 33 s
 bib_indice 39 s
