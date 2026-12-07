@@ -2134,7 +2134,7 @@ const CodaQuizQualita = (() => {
         await Stato.salva({ ...(prima || {}), id, type: 'qcreato', updatedAt: prima?.updatedAt || 0, titolo: testo(l.specifica.argomento) || uid, argomento: testo(l.specifica.argomento) || uid,
             materia: testo(l.specifica.materia) || 'Studio', cosa: 'coda del piano', pianoId, uid, codaId: l.id, fonti: fonte ? [{ id: testo(l.specifica.fileId) || fonte, nome: fonte,
                     pagine: l.specifica.pagineDa ? String(l.specifica.pagineDa) + '–' + String(l.specifica.pagineA) : '' }] : [], domande, creato: prima?.creato || new Date().toISOString(),
-            modelli: [...new Set((l.checkpoint || []).map(c => c.modello).filter(Boolean))], scartate: 0 });
+            modelli: [...new Set((l.checkpoint || []).map(c => c.modello).filter(Boolean))], scartate: 0, misure: (l.checkpoint || []).flatMap(c => c.misure || []) });
         return l.innestoId === id ? l : CodaQuiz.segnaInnesto(l.account, l.id, id);
     }
     return { firma, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita };
@@ -2268,7 +2268,7 @@ const CodaQuizRunner = (() => {
     const REGOLE_CERVELLO = 3000;
     const maxOutPer = (n) => Math.min(4096, Math.max(900, n * 650));
     function limiteDaMessaggi(l, messaggi, budgetCaratteri) {
-        const configurato = intero(l.specifica.maxCaratteriFonte, 2000, 24000, 12000);
+        const configurato = intero(l.specifica.maxCaratteriFonte, 2000, 24000, FONTE_LOTTO);
         const istruzioni = messaggi.reduce((tot, m) => tot + m.content.length, 0) + 80;
         const budget = budgetCaratteri == null ? configurato + istruzioni : budgetCaratteri;
         return Math.max(0, Math.min(configurato, budget - istruzioni));
@@ -2321,8 +2321,27 @@ const CodaQuizRunner = (() => {
             .sort((a, b) => b.punti - a.punti || a.p.n - b.p.n);
         if (!righe.length)
             return [];
-        const ruotate = righe.slice(batch % righe.length).concat(righe.slice(0, batch % righe.length));
-        return ritagliaPagine(ruotate.map(r => r.p), batch, max).sort((a, b) => a.n - b.n);
+        if (max <= 0)
+            return [];
+        const blocchi = righe.flatMap(r => r.p.testo.length <= max ? [r.p]
+            : Array.from({ length: Math.ceil(r.p.testo.length / max) }, (_, i) => ({ ...r.p, testo: r.p.testo.slice(i * max, (i + 1) * max).trim() })));
+        let da = 0;
+        for (let k = 0; k < batch; k++)
+            da = finestra(blocchi, da, max).cursore;
+        return finestra(blocchi, da, max).scelti.sort((a, b) => a.n - b.n);
+    }
+    function finestra(blocchi, da, max, extra = () => 0) {
+        const scelti = [];
+        let tot = 0, i = blocchi.length ? da % blocchi.length : 0;
+        while (scelti.length < blocchi.length) {
+            const b = blocchi[i], l = b.testo.length + extra(b);
+            if (scelti.length && tot + l > max)
+                break;
+            scelti.push(b);
+            tot += l;
+            i = (i + 1) % blocchi.length;
+        }
+        return { scelti, cursore: i };
     }
     const LOTTO = { min: 2, utiliPerSalire: 2, coda: 3 };
     function lottoAdattivo(l) {
@@ -2426,6 +2445,11 @@ const CodaQuizRunner = (() => {
                 }
                 if (!piano)
                     throw new Error('Nessun provider disponibile ha budget sufficiente per una domanda: controlla chiavi e quota oppure aggiungi Gemini.');
+                if (!pendenti.length) {
+                    const istruzioni = prompt(l, n, []).reduce((t, m) => t + m.content.length, 0) + 80 + REGOLE_CERVELLO, comune = await IA.budgetComune('genera', maxOut, istruzioni + 2000);
+                    if (comune !== null)
+                        piano = { ...piano, caratteri: Math.min(piano.caratteri, comune) };
+                }
             }
             const numeri = new Set(pendenti.flatMap(x => x.pagine));
             let pagine = pendenti.length && l.input
@@ -2473,7 +2497,7 @@ const CodaQuizRunner = (() => {
                 risposte: x.t === 'fill' ? (x.a || []).map(String) : undefined, show: x.show, passi: (x.e || []).map(String), spiegazione: (x.e || []).map(String).join('\n'),
                 spiegazioneDistrattori: (x.ew || []).map(String), citazioni: x.cit, fonte: String(x.cit?.[0]?.f || x.r || ''), applicazione: x.applicazione, sottoStep: micro });
             const salvato = await CodaQuiz.salvaCervello(account, l.id, { id: 'cv-' + (batch + 1) + '-' + n + '-r' + (l.rigenerazioni || 0), da: fatti + 1, richieste: n, ottenute: g.pronte.length,
-                provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora() }, g.pronte.map(aRisultato), g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x, g.pronte.length + i), motivo: m })), totale, ora());
+                provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora(), misure: g.misure }, g.pronte.map(aRisultato), g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x, g.pronte.length + i), motivo: m })), totale, ora());
             if (salvato.stato === 'in_pausa' || salvato.stato === 'annullato')
                 return { esito: 'vuoto', lavoro: salvato.stato === 'in_pausa' ? await CodaQuizQualita.innestaUnita(salvato) : salvato };
             if (salvato.stato === 'completato')
@@ -2484,7 +2508,7 @@ const CodaQuizRunner = (() => {
             const msg = String(e instanceof Error ? e.message : e), quando = ora() + ritardo(msg, l ? l.tentativi : 0);
             if (!l)
                 throw e;
-            if (/troppo lungo/i.test(msg)) {
+            if (/troppo lungo|supera il limite/i.test(msg)) {
                 const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora());
                 return { esito: 'vuoto', lavoro: salvato, errore: msg };
             }
@@ -2497,7 +2521,7 @@ const CodaQuizRunner = (() => {
         }
     }
     return { specifica, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
-        creaDaPdf, creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, prompt, domandeDa, avanza };
+        creaDaPdf, creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza };
 })();
 
 const CodaQuizUI = (() => {

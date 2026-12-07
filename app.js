@@ -5953,8 +5953,10 @@ function widgetRipassa() {
 }
 
 const LOTTO_DOMANDE = 6;
+const FONTE_LOTTO = 12000;
+const TESTO_MAX = 120000;
 const CreaQuiz = (() => {
-    const limiteTesto = (n) => Math.floor((IA.gemini ? 120000 : 22000) / Math.max(1, n));
+    const limiteTesto = (n) => Math.floor((IA.gemini ? TESTO_MAX : 22000) / Math.max(1, n));
     const LV = ['Sbarramento', 'Applicativo', 'Trabocchetto', 'Problema', 'Completamento'];
     const n2 = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"“”‘’']/g, '').replace(/\s+/g, ' ').trim();
     const parole = (s) => new Set(n2(s).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(w => w.length > 3));
@@ -6369,7 +6371,7 @@ const CreaQuiz = (() => {
         const costo = h('p.piccolo.tenue', { 'data-stima-ai': '' });
         const stimaCosto = () => {
             const n = Math.max(0, quante.valueAsNumber || 0), lotti = Math.ceil(n / LOTTO_DOMANDE), giri = lotti + Math.ceil(lotti / 3), richieste = giri * 3;
-            const tok = richieste * (Math.ceil((testo.value.trim().length || limiteTesto(1)) / 4) + 1500);
+            const tok = richieste * (Math.ceil(Math.min(testo.value.trim().length || FONTE_LOTTO, FONTE_LOTTO) / 3.5) + 1500);
             costo.textContent = n ? 'Stima: fino a ' + richieste + ' richieste AI · circa ' + (tok >= 1000 ? Math.round(tok / 1000) + ' mila' : tok) + ' token' : '';
         };
         stimaCosto();
@@ -6413,9 +6415,8 @@ const CreaQuiz = (() => {
                     avviso('Incolla un testo o scegli una fonte da Drive.');
                     return false;
                 }
-                const limite = limiteTesto(scelte.length + 1);
-                if (testo.value.trim().length > limite) {
-                    avviso('Riduci il testo a ' + limite + ' caratteri per queste fonti.');
+                if (testo.value.trim().length > TESTO_MAX) {
+                    avviso('Riduci il testo a ' + TESTO_MAX.toLocaleString('it-IT') + ' caratteri.');
                     return false;
                 }
                 if (lettore.occupato()) {
@@ -8464,6 +8465,7 @@ const IA = (() => {
         revisiona: ['groq', 'gemini', 'xkiro', 'cohere', 'requesty'], lungo: ['gemini', 'xkiro'], visione: ['gemini', 'groq', 'xkiro'],
         micro: ['gemini', 'groq', 'xkiro']
     };
+    const SOVRACCARICO = /high demand|overloaded|"UNAVAILABLE"/i;
     const ESCLUSI = /guard|whisper|tts|orpheus|playai|embed|imagen|veo|image|audio|live|aqa|learnlm|compound|moderation|ocr|rerank/i;
     const versione = (id) => { const m = /(\d+(?:\.\d+)?)/.exec(id.replace(/^.*\//, '')); return m ? parseFloat(m[1]) : 0; };
     const instabile = (id) => /preview|exp/i.test(id);
@@ -8475,13 +8477,21 @@ const IA = (() => {
             lista = lista.filter(m => m.includes('/'));
         if (!lista || !lista.length)
             return (RISERVA[p][r] || []).slice();
-        const out = [];
+        const gruppi = [];
         for (const re of pat) {
-            let c = lista.filter(m => re.test(m) && !ESCLUSI.test(m) && !out.includes(m));
+            let c = lista.filter(m => re.test(m) && !ESCLUSI.test(m) && !gruppi.some(g => g.includes(m)));
             if (!(p === 'groq' && r === 'visione') && c.some(m => !instabile(m)))
                 c = c.filter(m => !instabile(m));
             c.sort((a, b) => versione(b) - versione(a) || a.length - b.length);
-            out.push(...c);
+            if (c.length)
+                gruppi.push(c);
+        }
+        let resto = 3 - gruppi.length;
+        const out = [];
+        for (const g of gruppi) {
+            const extra = g.slice(1, 1 + Math.max(0, resto));
+            out.push(g[0], ...extra);
+            resto -= extra.length;
         }
         return out.slice(0, 3);
     }
@@ -8598,10 +8608,11 @@ const IA = (() => {
         const priv = !!opzioni().strictPrivacy;
         const provs = ordinePerArchetipo(CATENA[r], archetipo).filter(p => chiave(p) && !(priv && PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier));
         const out = [];
+        const piccolo = (m) => r === 'revisiona' && provs.length > 1 && /-20b/.test(m);
         for (const p of provs)
             for (const m of scegli(p, r, await disponibili(p))) {
                 provDi.set(m, p);
-                if (m !== evita)
+                if (m !== evita && !piccolo(m))
                     out.push({ nome: NOMI[p] + ' ' + m.replace(/^.*\//, ''), prov: p, modello: m, gem: p === 'gemini' });
             }
         return out;
@@ -8896,6 +8907,10 @@ const IA = (() => {
         };
         return prova(SOGLIA, false) || prova(1, true);
     }
+    async function budgetComune(r, out, minimo = 0) {
+        const b = (await catena(r)).map(f => budgetCaratteriPrudente(out, f.prov, f.modello)).filter(x => x >= minimo);
+        return b.length ? Math.min(...b) : null;
+    }
     function bloccato(p, m, serve, k) {
         const ora = Date.now(), P = RP[p], s = sm(p, m);
         if (NO[p] && NO[p] === impronta(k))
@@ -8984,6 +8999,10 @@ const IA = (() => {
         else if (res.status === 402) {
             RP[p] = { finoA: ora + 6 * 36e5, motivo: 'piano non attivo' };
             d.ripristinoIl = ora + 6 * 36e5;
+        }
+        else if (res.status === 503 && SOVRACCARICO.test(JSON.stringify(await res.clone().json().catch(() => '')))) {
+            s.finoA = ora + 60e3;
+            d.ripristinoIl = s.finoA;
         }
         else if (res.status >= 500) {
             RP[p] = { finoA: ora + 30e3, motivo: 'non raggiungibile' };
@@ -9086,10 +9105,15 @@ const IA = (() => {
         }
         return { provider: out, attivo: providerAttivo, failover: passaggi.slice() };
     }
-    const errore = (j, stato) => { const e = new Error((j && (j.error && j.error.message || j[0] && j[0].error && j[0].error.message)) || 'errore ' + stato); e.stato = stato; return e; };
+    const errore = (j, stato) => {
+        const e = new Error((j && (j.error && j.error.message || j[0] && j[0].error && j[0].error.message)) || 'errore ' + stato);
+        e.stato = stato;
+        e.sovraccarico = stato === 503 && SOVRACCARICO.test(JSON.stringify(j || ''));
+        return e;
+    };
     function erroreRisposta(j, stato, prudente) {
         const e = errore(j, stato);
-        if (prudente && stato >= 500) {
+        if (prudente && stato >= 500 && !e.sovraccarico) {
             e.consumoIncerto = true;
             e.fase = 'http_' + stato + '_incerto';
             e.message = 'Esito incerto: HTTP ' + stato + ' dopo l\'invio';
@@ -9097,6 +9121,12 @@ const IA = (() => {
         return e;
     }
     const contenuto = (j) => String(j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content || '');
+    const consumoDi = (j, prima) => {
+        const u = j && j.usage;
+        if (!u)
+            return prima;
+        return { in: (Number(u.prompt_tokens) || 0) + (prima ? prima.in : 0), out: (Number(u.completion_tokens) || 0) + (prima ? prima.out : 0) };
+    };
     async function tenta(f, m2, o, comeJson, tok) {
         const k = chiave(f.prov);
         const corpo = { model: f.modello, temperature: o.temp == null ? .3 : o.temp, messages: m2 };
@@ -9125,7 +9155,7 @@ const IA = (() => {
             return { testo: s, prov: f.prov, modello: f.modello };
         }
         try {
-            return { testo: t, j: json(t), prov: f.prov, modello: f.modello };
+            return { testo: t, j: json(t), prov: f.prov, modello: f.modello, uso: consumoDi(j) };
         }
         catch (_) {
             diag[f.prov].ultimoErroreRete = 'risposta_malformata';
@@ -9139,7 +9169,7 @@ const IA = (() => {
         if (!res2.ok)
             throw erroreRisposta(j2, res2.status, o.prudente);
         const t2 = contenuto(j2);
-        return { testo: t2, j: json(t2), prov: f.prov, modello: f.modello };
+        return { testo: t2, j: json(t2), prov: f.prov, modello: f.modello, uso: consumoDi(j2, consumoDi(j)) };
     }
     async function invia(msgs, r, o, comeJson) {
         await Spiega.pronta();
@@ -9182,7 +9212,7 @@ const IA = (() => {
                     paga(f.prov, pesi);
                 if (e.stato !== 401 && e.stato !== 403)
                     solo401 = false;
-                if (e.consumoIncerto || !e.stato || e.stato >= 500)
+                if (!e.sovraccarico && (e.consumoIncerto || !e.stato || e.stato >= 500))
                     consumati++;
                 if (e.consumoIncerto || e.message === 'risposta vuota') {
                     const s = sm(f.prov, f.modello);
@@ -9261,7 +9291,7 @@ const IA = (() => {
     }
     async function chiedi(msgs, r, o = {}) {
         const x = await invia(msgs, r, o, true);
-        return { j: x.j, modello: x.modello, prov: x.prov };
+        return { j: x.j, modello: x.modello, prov: x.prov, uso: x.uso };
     }
     const testo = (msgs, r, o = {}) => invia(msgs, r, o, false);
     async function trascrivi(b, o = {}) {
@@ -9480,7 +9510,7 @@ const IA = (() => {
         }
         catch (_) { }
     })();
-    return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, leggibile, provaFornitore, chiedi, testo, json: (msgs, r, o) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoChiave, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
+    return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, leggibile, provaFornitore, chiedi, testo, json: (msgs, r, o) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoChiave, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri, budgetComune, USCITA,
         chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, XKIRO_FREE, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
         _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
         get gemini() { return !!chiave('gemini'); } };
