@@ -48,8 +48,14 @@ with sync_playwright() as p:
         pg.evaluate(REGISTRA)
         t0 = time.time(); ora = time.strftime('%H:%M')
         pg.evaluate("t => { void CreaQuiz.avvia({ argomento: 'origine e natura del genio secondo Lombroso', materia: 'Psichiatria', cosa: 'mix di teoria, applicazioni, trabocchetti e problemi', extra: '', nMcq: %d, nFill: 0, fonti: [], testoIncollato: t }); }" % n, TESTO)
-        # fine: pillola «pronte» oppure pillola con errore (⚠️); tetto 6 h
-        pg.wait_for_function("() => document.querySelector('.audio-fine') || /⚠️/.test(document.querySelector('.audio-pillola')?.innerText || '')", timeout=6 * 3600 * 1000, polling=2000)
+        # fine: pillola «pronte» oppure pillola con errore (⚠️); tetto IMC_TETTO_MIN minuti (default 360). Ogni minuto una riga di avanzamento.
+        tetto = time.time() + 60 * int(os.environ.get('IMC_TETTO_MIN', '360')); fermo = False; giri = 0
+        while not pg.evaluate("() => !!(document.querySelector('.audio-fine') || /⚠️/.test(document.querySelector('.audio-pillola')?.innerText || ''))"):
+            if time.time() > tetto: fermo = True; break
+            pg.wait_for_timeout(5000); giri += 1
+            if giri % 12: continue
+            st = pg.evaluate("() => { const c = window._chiamate || []; return { p: (document.querySelector('.audio-pillola')?.innerText || '').replace(/\\s+/g, ' ').slice(0, 90), n: c.length, err: c.filter(x => x.errore).length, ultimo: (c.filter(x => x.errore).pop() || {}).errore || '', prov: [...new Set(c.slice(-5).map(x => x.prov || 'err'))].join(',') }; }")
+            print('  … %d min · %s · chiamate %d (errori %d, ultimi fornitori %s) %s' % ((time.time() - t0) // 60, st['p'], st['n'], st['err'], st['prov'], ('· ' + st['ultimo'][:100]) if st['ultimo'] else ''), flush=True)
         r = pg.evaluate("""() => { const q = Stato.tutti('qcreato').pop() || { domande: [] }, c = window._chiamate;
           const perProv = {}; for (const x of c) { const k = x.prov || 'errore'; const s = perProv[k] = perProv[k] || { chiamate: 0, tokIn: 0, tokOut: 0 }; s.chiamate++; s.tokIn += x.tokIn || 0; s.tokOut += x.tokOut || 0; }
           const perFase = {}; for (const x of c) perFase[x.fase] = (perFase[x.fase] || 0) + 1;
@@ -57,7 +63,7 @@ with sync_playwright() as p:
           return { pillola: document.querySelector('.audio-pillola')?.innerText || '', pronte: q.domande.length, daRivedere: (q.daRivedere || []).length, scartate: q.scartate || 0,
             chiamate: c.length, errori: c.filter(x => x.errore).map(x => x.errore), perProv, perFase, candidate: somma('candidate'), revisionate: somma('revisionate'),
             pronteGiri: somma('pronte'), tokIn: c.reduce((t, x) => t + (x.tokIn || 0), 0), tokOut: c.reduce((t, x) => t + (x.tokOut || 0), 0) }; }""")
-        r.update({'n': n, 'ordine': k + 1, 'ora': ora, 's': round(time.time() - t0), 'completo': r['pronte'] >= n})
+        r.update({'n': n, 'ordine': k + 1, 'ora': ora, 's': round(time.time() - t0), 'completo': r['pronte'] >= n, 'oltreTetto': fermo})
         r['tokPerPronta'] = round((r['tokIn'] + r['tokOut']) / r['pronte']) if r['pronte'] else None
         runs.append(r); ctx.close()
         print(n, 'pronte %d/%d' % (r['pronte'], n), '%d s' % r['s'], 'chiamate', r['chiamate'], 'tok/pronta', r['tokPerPronta'], 'per fornitore', r['perProv'], 'errori', len(r['errori']), '«%s»' % r['pillola'][:80], flush=True)
