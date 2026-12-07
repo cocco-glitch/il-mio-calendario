@@ -34,3 +34,10 @@ Come si fa:
 - funziona anche con tasto destro, Maiusc+F10 e tasto Menu (evento `contextmenu`, già gestito da `lungo()`);
 - non va dove il tocco prolungato fa già altro, per esempio trascinare i blocchi della griglia oraria (`trascinabile`);
 - per ogni tasto nuovo va una voce tutorial in `ELENCO` di `src/su-richiesta/07-aiuti.ts` («Tieni premuto per…»), come la voce `adesso`.
+
+⭐ Regola del cambio d'intervento dell'utente (07/12/2026), vale sempre: ogni volta che si propone o si inizia un nuovo intervento sull'app, l'agente chiude la risposta con tre cose:
+- ricorda all'utente di fare `/clear` della chat;
+- rinomina la sessione con il nome dell'intervento (in cloud lo fa da sé, in locale indica il nome per `/rename`);
+- scrive un mini-prompt di ripartenza, al massimo 15 righe, con obiettivo e criterio di fatto, file da leggere su Drive (handoff, matrice, R00 e file pertinenti), regole ⭐ e modus dell'handoff da applicare, stato git e primo passo.
+
+L'handoff va aggiornato prima del clear. Dettagli in `CLAUDE.md`.
