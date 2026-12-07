@@ -1,0 +1,134 @@
+# Scouting — Riparazione mirata delle domande bocciate dal Cervello (07/12/2026)
+
+## Domanda
+Oggi il Cervello (`src/su-richiesta/07-cervelloquiz.ts`) scarta ogni domanda bocciata e la **rigenera da zero**. Una rigenerazione rimanda le fonti intere in tre chiamate: scrittura, revisore cieco e revisore delle correzioni. La proposta è mandare le bocciate **riparabili** a **una sola patch AI in batch per giro**, che restituisce solo i campi da cambiare, e poi ricontrollarle.
+
+Criterio di fatto proposto dall'utente:
+- token per domanda pronta −30% (MisuraQuiz);
+- rifiuti del revisore non in aumento.
+
+## Già nel progetto
+- **P0-C della coda, formato quiz-v4 (4 opzioni):** patch per campi autorizzati, al massimo 3 tentativi, poi `da_rivedere`. Si trova in `07-codaquizrunner.ts:274-288` e in `CodaQuizQualita.promptCorrezione/applicaCorrezioni` (`07-codaquizqualita.ts`), che usa `DiagnosiQuiz.pianoPatch / leggiPatch / applicaPatch` (`07-diagnosiquiz.ts:123-206`). Collaudata con Playwright il 23/11 («patch a singolo campo, terzo fallimento da_rivedere»).
+  **Limite:** `valoreValido` accetta solo `opzioni` di lunghezza 4 e `spiegazioneDistrattori` di lunghezza 3 (`07-diagnosiquiz.ts:146-150`). Le domande del Cervello hanno 5 opzioni e 4 «ew», quindi oggi la patch le rifiuterebbe tutte.
+- **Correzioni locali a zero token** dentro `controlla()` (`07-creaquiz.ts:95-128`): `Locale.accorciaCorretta`, `Locale.digitabili`, `Locale.citazioneVera`. Sono il livello 1 della scala proposta e restano.
+- **Cervello:** `gruppo()` (`07-cervelloquiz.ts:164-211`) esegue scrittura, `controlla`, quota della «corretta lunga», revisore cieco e revisore delle correzioni. Le bocciate locali finiscono in `scartate`; quelle del revisore in `sospese`, poi in `daRivedere` o nel feedback del giro dopo (`crea`, :247-258). Nella coda (`daPagine`, :387) c'è **un solo giro per lotto**, e così anche in `crea` con `lotto: true` (:247).
+- **Misure.** `MisuraQuiz` è `{ fase, caratteri }` e conta **solo i caratteri del prompt** (`07-creaquiz.ts:22`, `chiediMisurato` :70). Mancano:
+  - l'output;
+  - il legame con le domande pronte;
+  - il motivo dello scarto.
+
+  Nel percorso della coda (`daPagine`) le misure **non vengono salvate**: `misure: []` resta locale. **Oggi il «−30% token per domanda pronta» non si può misurare.**
+- **Regola R07, passo 3:** «Per un errore correggibile del quiz, **rigenera solo la domanda coinvolta** attraverso il router AI». La patch è una deroga a questa regola: va scritta in R07, nel repository (`docs/METODO-QUALITA-CODA.md`) e su Drive.
+- **Pesi** (build del 07/12, gzip -9):
+  - `quiz-cervello.js`: 10.875 B su un tetto di 12.288. **Margine 1.413 B.**
+  - `strumenti-quiz.js`, che contiene DiagnosiQuiz: 101.720 B su 102.400. **Margine 680 B.**
+  - Il tetto viene da `test/prestazioni.py:74` e da CONSTRAINTS.md:68.
+- **Dato storico:** nella simulazione di Psichiatria del 05/12, 77 dei 123 scarti locali erano «corretta più lunga», prima che la soglia diventasse «marcata». Dopo quella modifica non esiste una misura con AI vera; nell'handoff, «Compito 6» è ancora aperto.
+
+## Come lo fanno le app
+| App | Soluzione | Punti forti | Punti deboli | Fonte [livello] |
+|---|---|---|---|---|
+| Kahoot AI | Rigenera il lotto, poi deseleziona o modifica a mano | Semplice | Nessuna riparazione mirata | [support.kahoot.com, 2025](https://support.kahoot.com/hc/en-us/articles/40988856361747) [C] |
+| Wayground (ex Quizizz) | «AI Actions» per domanda: correggi grammatica, semplifica, «sostituisci con una simile» | Modifica mirata **e** rigenerazione singola | Le avvia l'utente; nessun verificatore | [help.wayground.com](https://help.wayground.com/support/solutions/articles/158000405099) [C] |
+| Adobe Learning Manager | Rigenera il quiz della lezione, poi modifica a mano | — | Nessuna riparazione automatica | [experienceleague.adobe.com](https://experienceleague.adobe.com/en/docs/learning-manager/using/authors/alm-content-composer/create-course/review-edit-quiz) [C] |
+| Quizgecko, Conker | Solo modifica manuale | Controllo dell'utente | — | [quizgecko.com/help](https://quizgecko.com/help/editing-your-course) [C], [controlaltachieve 2023](https://www.controlaltachieve.com/2023/12/edtech-cool-tool-conker.html) [D] |
+| MCQG-SRefine (ricerca, domande stile USMLE) | Critica, correzione e confronto in ciclo | Gli esperti preferiscono le domande raffinate nel 72,5% dei casi (17,5% contro) | Gli autori: «nessuna garanzia che critica e correzione siano corrette»; nessun dato sui token | [arXiv 2410.13191, NAACL 2025](https://arxiv.org/abs/2410.13191) [B] |
+
+Nessun prodotto trovato ripara in automatico con un verificatore. Tutti rigenerano o lasciano la modifica all'utente. Se funziona, sarebbe una cosa che hanno solo nell'app.
+
+## Cosa dice la ricerca
+- **Correggere funziona quando il segnale viene da fuori.** Se il segnale è un controllo deterministico (test, strumenti), la correzione funziona. Se viene dallo stesso modello, interrogato con un prompt, no. — Kamoi et al., TACL 2024, rassegna ([arXiv 2406.01297](https://arxiv.org/abs/2406.01297)) [A]; CRITIC, ICLR 2024 ([arXiv 2305.11738](https://arxiv.org/abs/2305.11738)) [B].
+- **Senza segnale esterno si peggiora.** Su GSM8K GPT-4 scende da 95,5 a 89,0. — Huang et al., ICLR 2024 ([arXiv 2310.01798](https://arxiv.org/abs/2310.01798)) [B].
+- **A parità di budget, riparare non batte rigenerare.** Su codice, rigenerare da zero dà un tasso di successo uguale o migliore. La riparazione vince solo con un feedback di qualità alta, da un modello più forte o da una persona. — Olausson et al., ICLR 2024 ([arXiv 2306.09896](https://arxiv.org/abs/2306.09896)) [B].
+- **Le riparazioni introducono difetti nuovi.** Le revisioni fatte da un LLM sistemano il difetto mirato, ma aggiungono distrattori implausibili e più risposte corrette. — BenchMarker, ACL 2026 ([arXiv 2602.06221](https://arxiv.org/abs/2602.06221)) [B]. In una rassegna secondaria, il 56–68% degli item rivisti ha difetti nuovi. — Moore & Diana 2026 [D, numero non verificato sul testo originale].
+- **Le regole trovano i difetti di scrittura meglio dell'LLM:** 91% contro 79% di GPT-4. — Moore et al. 2023 ([arXiv 2307.08161](https://arxiv.org/abs/2307.08161)) [B]. «Più di una risposta corretta» resta il difetto più difficile da rilevare. — SAQUET 2024 ([arXiv 2405.20529](https://arxiv.org/abs/2405.20529)) [B].
+- **Perché conta anche per lo studente.** I difetti di scrittura spostano la difficoltà da 0 a 15 punti; con loro il 10–15% dei bocciati sarebbe stato promosso. — Downing 2005 [B]. I difetti penalizzano gli studenti migliori. — Tarrant & Ware 2008 [B]. Una domanda sbagliata o ambigua in un quiz di recupero **insegna l'errore**: è l'effetto della falsa informazione nel testing. — Roediger & Marsh 2005 [A]. Riparare male costa più che scartare.
+- **Formato della patch:** per campo, non diff testuali. I diff a righe falliscono più spesso. — Aider, documentazione [C]; Cursor 2024 [C/D].
+
+> **Lezioncina: verificatore esterno contro interno.** Pensa alla diagnosi differenziale. Se il controllo è un esame di laboratorio (deterministico, indipendente da chi ha fatto l'ipotesi), correggere la diagnosi su quel risultato è affidabile. Se il «controllo» è lo stesso clinico che rilegge la propria cartella, tende a confermarsi. Il nostro revisore cieco sta a metà strada: è un modello diverso che risolve la domanda senza conoscere la risposta. È più esterno di un'autocritica, ma non è un esame di laboratorio. Per questo la ricerca regge la patch sui difetti di **forma** [A/B] e solo debolmente quella sui difetti di **sostanza** [B, risultati contrastanti].
+
+## Valutazione
+
+### Modello dei costi
+Script riproducibile nella sezione «Fonti». Le ipotesi:
+- italiano ≈ 3,8 caratteri per token;
+- lotto da 6 domande;
+- output di scrittura ≈ 585 token per domanda;
+- prompt del Cervello ≈ 3.500 caratteri;
+- «già presenti» ≤ 1.500 caratteri.
+
+Costo di una domanda **candidata** (scrittura + revisore + revisore delle correzioni, diviso 6):
+- **C ≈ 4.360 token** con fonti da 22.000 caratteri (Groq, OpenRouter);
+- **C ≈ 17.250 token** con fonti da 120.000 caratteri (Gemini).
+
+Costo di una domanda **riparata** (patch con la pagina citata + mini-revisione cieca sulle pagine citate): **R ≈ 3.600 token**.
+
+Con p = resa (pronte/candidate), r = 1 − p, f = quota di bocciate riparabili, s = successo della patch:
+
+`token per pronta: rigenera = C/p · ripara = (C + r·f·R)/(p + r·f·s)` · **tetto del risparmio = r·f·s/(p + r·f·s)**
+
+| p | f | s | Groq/OR: delta | Gemini: delta | Tetto |
+|---|---|---|---|---|---|
+| 0,6 | 0,6 | 0,7 | −6% | −18% | −22% |
+| 0,5 | 0,6 | 0,7 | −12% | −25% | −30% |
+| 0,4 | 0,7 | 0,7 | −22% | −37% | −42% |
+| 0,5 | 0,8 | 0,8 | −19% | −34% | −39% |
+
+**Conclusione del modello.** Il −30% **non è garantito**. Dipende dalla resa p e dalla quota riparabile f, che oggi nessuno ha misurato con un'AI vera. Con p ≥ 0,6 è irraggiungibile anche con una patch gratuita. Con fonti piccole (Groq) la patch risparmia poco, perché R ≈ 0,8·C: il grosso del costo di R è la nuova revisione.
+
+**Leva indipendente trovata durante l'analisi.** Il revisore delle correzioni (`07-cervelloquiz.ts:113-116`) rimanda **tutte** le fonti, ma verifica solo citazioni, passaggi e motivi. Se riceve solo le pagine citate, C scende del 6% con Groq e del **27%** con Gemini, a qualunque resa. Rischio: un passaggio preso da una pagina non citata viene bocciato. Va misurato con il tasso di rifiuto.
+
+### Opzioni
+| Opzione | Efficacia [livello] | Costo (ore/righe) | Peso/token | Rischi |
+|---|---|---|---|---|
+| **0. Misura** (MisuraQuiz con output, motivo, pronte; salvata anche in `daPagine`) | Prerequisito: senza misura il criterio non si verifica (R07, passo 1) | ~1 h, ~40 righe + 1 test | +~150 B nel chunk cervello | Nessuno |
+| **A. Patch solo sulla forma**: corretta lunga, corretta dentro un distrattore, opzioni uguali, «ew» o passi mancanti, 5 opzioni | Verificatore deterministico [A/B] | ~3 h, ~90 righe + 2 E2E | ~1,0–1,3 KB nel chunk cervello (margine 1,4 KB) | Difetti nuovi introdotti dalla patch: li fermano `controlla` e il revisore cieco |
+| **B. Patch anche sulla sostanza**: ambigua, «vaga», risposta diversa del revisore | Contrastante [B]: riparare ≈ rigenerare (Olausson); rischio di difetti nuovi (BenchMarker) | +1 h, +20 righe | Uguale | Una domanda ambigua «aggiustata» che passa il revisore per caso insegna l'errore |
+| **C. Revisore delle correzioni sulle sole pagine citate** | Risparmio deterministico (−6%/−27% su C) [modello] | ~1 h, ~15 righe + 1 test | ~0 B | Più rifiuti se la spiegazione usa pagine non citate |
+| **D. Status quo** (rigenera) | Già misurato in E2E | 0 | — | Costo pieno |
+
+## Proposta di fusione
+1. **Prima la misura (0).** Si estende `MisuraQuiz` con `{ fase, caratteri, uscita, pronte?, motivi? }`, senza creare un secondo registro. Le misure si salvano anche nel percorso della coda. Poi si fa una **baseline** su una prova fissa (R07, passo 1), con un'AI vera e la chiave dell'utente.
+2. **Patch solo sulla forma (A)**, in un batch per giro:
+   - nella patch va solo la **pagina citata**, non le fonti intere;
+   - i campi autorizzati per motivo: `o` + `ew` per lunghezza, contenimento e opzioni uguali; `ew` per i perché mancanti; `e` per i passi corti;
+   - poi la domanda **intera** ripassa da `controlla` e dal revisore cieco, sulle pagine citate.
+
+   **Si riusa DiagnosiQuiz (⭐ allineamento)**: `leggiPatch` così com'è; `applicaPatch` riceve un validatore di valori, così le 5 opzioni e le 4 «ew» del Cervello passano dallo stesso meccanismo. Spesa prevista: ~100 B in `strumenti-quiz.js`. La tabella motivo → campi del Cervello sta in `quiz-cervello.js`. Una sola patch per domanda: se fallisce si rigenera come oggi (livello 3).
+3. **Sostanza (B) solo come prova A/B dopo la baseline:** metà delle bocciate per ambiguità si ripara, metà si rigenera; si confrontano il tasso di rifiuto del revisore e i token. Si adotta solo se è migliore su entrambi.
+4. **Opzione C nello stesso intervento.** È la leva che porta più vicino al −30% con Gemini indipendentemente dalla resa, e costa ~0 B.
+5. **Scarti fissi** (tua lista, confermata): doppioni, testo mancante, tipo sconosciuto, citazione non trovata.
+
+## Piano e tattiche
+1. **Misure.** `MisuraQuiz` estesa; `chiediMisurato` registra `JSON.stringify(r.j).length` come uscita, un'approssimazione che non conta il retry JSON del router; `daPagine` restituisce le misure e il runner le salva nel checkpoint. Test: misure presenti e somma coerente, con il mock.
+2. **DiagnosiQuiz.** `applicaPatch(qs, patch, autorizzate, valido?)`. Test Node sui valori a 5 e a 4 opzioni, perché P0-C non deve cambiare.
+3. **Cervello.** `ripara(c, bocciate)` in `gruppo()`: una chiamata con fase `'ripara'`, poi `controlla` e il revisore sulle pagine citate. `mock_cervello.py` risponde anche alla fase di patch. E2E `riparazione_quiz.py`:
+   - una domanda «corretta lunga» viene riparata e diventa pronta, con una chiamata di scrittura in meno;
+   - una patch che tocca campi non autorizzati viene rifiutata;
+   - un doppione viene scartato senza patch.
+
+   Prova di mutazione: senza la riparazione, il conteggio delle chiamate torna quello di oggi.
+4. **Opzione C.** Il revisore delle correzioni riceve le pagine citate. Test: il prompt non contiene pagine non citate.
+5. **R07, passo 3** aggiornato nel repository e su Drive (`regole-drive.py`, riga in «Da riportare sul PC»).
+6. **Verifica.** Suite completa, Chromium (Crea quiz con il mock: percorso e conteggio delle chiamate), CI verde, merge solo con il tuo ok.
+7. **Baseline e misura con AI vera**, sul PC o con una chiave in sessione: stessa prova prima e dopo; criterio −30% token per pronta e rifiuti del revisore ≤ baseline.
+
+## Decisioni per l'utente
+1. Misura prima della patch (0 → A): consigliato.
+2. Perimetro della patch: solo forma (A, consigliato) oppure anche sostanza (B).
+3. Opzione C nello stesso intervento: consigliato.
+4. Baseline con AI vera: sul tuo PC oppure con una chiave in questa sessione.
+
+## Fonti
+- Kamoi et al. 2024, TACL — https://arxiv.org/abs/2406.01297 [A]
+- Huang et al. 2024, ICLR — https://arxiv.org/abs/2310.01798 [B]
+- Gou et al. (CRITIC) 2024, ICLR — https://arxiv.org/abs/2305.11738 [B]
+- Olausson et al. 2024, ICLR — https://arxiv.org/abs/2306.09896 [B]
+- Yao et al. (MCQG-SRefine) 2025, NAACL — https://arxiv.org/abs/2410.13191 [B]
+- Balepur et al. (BenchMarker) 2026, ACL — https://arxiv.org/abs/2602.06221 [B]
+- Moore et al. 2023 — https://arxiv.org/abs/2307.08161 [B]; SAQUET 2024 — https://arxiv.org/abs/2405.20529 [B]
+- Moore & Diana 2026, rassegna — https://arxiv.org/pdf/2610.04267 [D: numeri non verificati sul testo originale]
+- Downing 2005, Adv Health Sci Educ [B]; Tarrant & Ware 2008, Med Educ [B]; Roediger & Marsh 2005, JEP:LMC [A]
+- Aider, formati di modifica — https://aider.chat/docs/more/edit-formats.html [C]; Cursor, «Instant apply» 2024 [C/D]
+- Limite: il fetch diretto di arxiv.org, PMC e ACL era bloccato dalla rete della sessione, quindi i numeri vengono dagli abstract e dagli estratti di ricerca.
+- Modello dei costi: script Python nella sessione del 07/12; i parametri sono nella sezione «Valutazione».
