@@ -696,14 +696,17 @@ const IA = (() => {
     const k = chiave('groq'); if (!k) throw new Error('Manca la chiave Groq: inseriscila in Altro → Spiegazioni AI.');
     const mod = o.modello || 'whisper-large-v3-turbo', b0 = bloccato('groq', mod, 0, k);
     if (b0 === 'chiave non valida') throw new Error('Chiave Groq non valida.');
-    if (b0 === 'quota' ? quotaPiena('groq', mod, 0, 1) : b0) throw new Error('Limite gratuito di Groq raggiunto (audio): riprova verso le ' + ora2(Math.max(sm('groq', mod).finoA, (RP.groq || { finoA: 0 }).finoA, contatori(quota('groq', mod).id).finoA, Date.now() + 6e4)) + '.');
+    /** 07/12 (allineamento 2): ora vera di ripresa (pausa del modello, anche dal corpo del 429; pausa del fornitore; quota) e errore `transitorio` come la chat. */
+    const limite = (): Error => { const fino = Math.max(sm('groq', mod).finoA, (RP.groq || { finoA: 0 }).finoA, contatori(quota('groq', mod).id).finoA, Date.now() + 6e4);
+      return Object.assign(new Error('Limite gratuito di Groq raggiunto (audio): riprova verso le ' + ora2(fino) + '.'), { transitorio: true, riprovaIl: fino }); };
+    if (b0 === 'quota' ? quotaPiena('groq', mod, 0, 1) : b0) throw limite();
     const f = new FormData();
     f.append('file', b, o.nome || 'audio.webm'); f.append('model', mod); f.append('language', o.lingua || 'it'); f.append('response_format', 'verbose_json'); f.append('temperature', '0');
     if (o.prompt) f.append('prompt', o.prompt.slice(0, 800));
     const r = await manda('groq', mod, '/audio/transcriptions', k, f, 0);
     const j = await leggiJson(r).catch((e: any) => { if (e && e.consumoIncerto) throw e; return {}; });
     if (r.status === 401) throw new Error('Chiave Groq non valida.');
-    if (r.status === 429) throw new Error('Limite gratuito di Groq raggiunto (audio): riprova tra un po\'.');
+    if (r.status === 429) throw limite();
     if (!r.ok) throw errore(j, r.status);
     return j;
   }

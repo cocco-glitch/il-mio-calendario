@@ -88,8 +88,10 @@ const CervelloQuiz = (() => {
   const citate = (cit: any[], testo: string) => { const ci = cit.map(x => n2(String(x?.t || ''))).filter(x => x.length > 20);
     return testo.split(/(?=\[\[)/).filter(p => { const t = n2(p); return ci.some(x => t.includes(x)); }).join('\n\n'); };
   const dorme = (ms: number) => new Promise(ok => setTimeout(ok, ms));
-  /** Errore di quota del router (pausa dei modelli gratuiti), non un giudizio sulla domanda. */
-  const inPausa = (e: unknown) => /in pausa per i limiti|Limite gratuito raggiunto/i.test(String((e as Error)?.message || e));
+  /** Errore che passa aspettando (quota del router; dal 07/12 anche sovraccarico e rete, marcati `transitorio`), non un giudizio sulla domanda. */
+  const inPausa = (e: unknown) => !!(e as { transitorio?: boolean })?.transitorio || /in pausa per i limiti|Limite gratuito raggiunto/i.test(String((e as Error)?.message || e));
+  /** 07/12 (allineamento 3): modelli sovraccarichi o non raggiungibili, che non è un limite di quota. */
+  const SOVRACCARICO = /sovraccaric|non raggiungibil/i;
   /** Fine della pausa più vicina fra i fornitori con chiave, secondo il router: da 1 a 90 s (65 s se non si sa). */
   function attesaRevisore(): number {
     const ora = Date.now(), fine = (Object.values(IA.snapshotQuote().provider) as Array<{ haChiave?: boolean; ripristinoIl?: number | null }>)
@@ -201,7 +203,7 @@ const CervelloQuiz = (() => {
         const rv = await revisiona(sane, c.fonti, gen, c.specifica, c.misure).catch(async e => {
           if (c.rilanciaRevisione || !inPausa(e)) throw e;
           const ms = attesaRevisore();
-          passo('Il revisore è in pausa per il limite gratuito: riprendo alle ' + new Date(Date.now() + ms).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '…');
+          passo('Il revisore è ' + (SOVRACCARICO.test(String((e as Error)?.message || e)) ? 'sovraccarico' : 'in pausa per il limite gratuito') + ': riprendo alle ' + new Date(Date.now() + ms).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '…');
           await dorme(ms);
           return revisiona(sane, c.fonti, gen, c.specifica, c.misure);
         });
@@ -422,7 +424,7 @@ const CervelloQuiz = (() => {
       // 07/12 (D5): il router marca gli errori che passano aspettando (`transitorio`); la regex resta per i messaggi senza marca
       if (e.esito === 'rimandato' && !e.transitorio && !TRANSITORIO.test(e.errore || '')) { await CodaQuiz.pausa(acc, l.id); throw new Error(e.errore || 'Generazione interrotta.'); }
       const attesa = Math.max(1000, (ll.prossimoTentativoIl || 0) - Date.now());
-      stato.textContent = (e.esito === 'rimandato' ? 'Limite del provider' : 'In attesa') + ': riprendo da solo alle ' + new Date(Date.now() + attesa).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+      stato.textContent = (e.esito !== 'rimandato' ? 'In attesa' : SOVRACCARICO.test(e.errore || '') ? 'Modelli AI sovraccarichi' : 'Limite del provider') + ': riprendo da solo alle ' + new Date(Date.now() + attesa).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
       lotti--; await dorme(attesa);
     }
     return Stato.prendi<QCreato>(r.id) || r;

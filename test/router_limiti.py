@@ -66,6 +66,13 @@ LAVORO = """async () => { await caricaStrumentiQuiz(); const acc = CodaQuiz.acco
   const t0 = Date.now(), e = await CodaQuizRunner.avanza(acc, undefined, { soloLavori: [l.id] }), x = (await CodaQuiz.lista(acc)).find(y => y.id === l.id);
   return { esito: e.esito, transitorio: !!e.transitorio, stato: x.stato, attesa: (x.prossimoTentativoIl || 0) - t0, errore: x.ultimoErrore || e.errore || '' }; }"""
 
+# A5: bordi della pillola registrati appena entra nel DOM (animazione d'apertura al primo fotogramma) e a ogni cambio di testo
+BORDI = """() => { window.BORDI = []; const misura = () => document.querySelectorAll('.audio-pillola').forEach(p => { const r = p.getBoundingClientRect(); BORDI.push([r.left, r.right]); });
+  new MutationObserver(misura).observe(document.body, { childList: true, subtree: true, characterData: true }); }"""
+GEOMETRIA = """() => { const s = document.querySelector('.audio-pillola .audio-stato');
+  return { min: Math.min(...BORDI.map(x => x[0])), max: Math.max(...BORDI.map(x => x[1])), n: BORDI.length,
+    tagliato: !s || s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1 }; }"""
+
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     def pagina():
@@ -117,11 +124,64 @@ with sync_playwright() as pw:
     # dal percorso vero di Crea quiz (generaInCoda): prima pillola d'errore e lavoro in pausa con errore; ora resta in coda con la ripresa automatica
     ctx.close(); ctx, pg = pagina(); E = pg.evaluate   # contesto nuovo: nella coda c'è solo il lavoro di Crea quiz
     E("async (r) => { await caricaStrumentiQuiz(); prepara(['gemini'], r); }", SOVRA)
+    E(BORDI)
     pg.evaluate("() => { void CreaQuiz.avvia({ argomento: 'sovraccarico', materia: 'Psichiatria', cosa: 'teoria', extra: '', nMcq: 6, nFill: 0, fonti: [], testoIncollato: 'Il genio secondo Lombroso. '.repeat(200) }); }")
     pg.wait_for_function("() => /riprendo da solo|Nessun modello/.test(document.querySelector('.audio-pillola')?.innerText || '')", timeout=30000)   # ripresa automatica o errore
     s = E("async () => { const l = (await CodaQuiz.lista(CodaQuiz.accountAttuale())).filter(x => x.sorgente.tipo === 'qcreato').pop(); return { pillola: document.querySelector('.audio-pillola')?.innerText || '', stato: l && l.stato }; }")
     ok('riprendo da solo' in s['pillola'] and 'Nessun modello' not in s['pillola'] and s['stato'] == 'in_coda', 'D5: Crea quiz resta in coda con la ripresa automatica (%s)' % s)
+    # allineamento 3 (07/12): il sovraccarico non è un limite di quota, la pillola lo dice
+    ok('sovraccaric' in s['pillola'].lower() and 'Limite del provider' not in s['pillola'], 'A3: con i modelli sovraccarichi la pillola non dice «Limite del provider» (%s)' % s['pillola'])
+    # allineamento 5 (07/12): a 360 px la pillola resta dentro lo schermo anche mentre si apre e il testo non è tagliato
+    g = E(GEOMETRIA)
+    ok(g['min'] >= 0 and g['max'] <= 360, 'A5: la pillola resta tra 0 e 360 px anche durante l\'animazione d\'apertura (%s)' % g)
+    ok(not g['tagliato'], 'A5: il testo della pillola non è tagliato a 360 px (%s)' % g)
     pg.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'router-limiti-d5.png'))
+    ctx.close()
+    # A3, controprova: con un limite di quota vero (Groq in TPD) la pillola dice ancora «Limite del provider»
+    ctx, pg = pagina(); E = pg.evaluate
+    E("async (r) => { await caricaStrumentiQuiz(); prepara(['groq'], r); }", {'groq': {G120: TPD(G120, 198765, '7m12.48s'), G20: TPD(G20, 199990, '3m5s')}})
+    pg.evaluate("() => { void CreaQuiz.avvia({ argomento: 'quota', materia: 'Psichiatria', cosa: 'teoria', extra: '', nMcq: 6, nFill: 0, fonti: [], testoIncollato: 'Il genio secondo Lombroso. '.repeat(200) }); }")
+    pg.wait_for_function("() => /riprendo da solo|Limite gratuito/.test(document.querySelector('.audio-pillola')?.innerText || '')", timeout=30000)
+    p = E("() => document.querySelector('.audio-pillola').innerText")
+    ok('Limite del provider' in p and 'sovraccaric' not in p.lower(), 'A3: con la quota giornaliera finita la pillola dice «Limite del provider» (%s)' % p)
+    ctx.close()
+
+    print('— Allineamento 1 · revisore dei quiz con tutti i modelli sovraccarichi', flush=True)
+    ctx, pg = pagina(); E = pg.evaluate
+    E("async () => { await caricaStrumentiQuiz(); prepara(['gemini'], {}); }")
+    # generazione vera dal router con domande valide (citazione verbatim, 5 opzioni); il revisore cieco trova 503 «high demand» su ogni modello
+    E("""(fonte) => { const base = window.fetch; window.REV = 0;
+      const mcq = i => ({ lv: 'Sbarramento', q: ['Fulcro', 'Asta', 'Leva', 'Perno', 'Braccio', 'Carico'][i % 6] + ' ' + i + ' w' + i + 'a w' + i + 'b: quale affermazione è corretta?',
+        o: ['Giusta ' + i, 'Sbagliata A' + i + ' più lunga', 'Sbagliata B' + i + ' più lunga', 'Sbagliata C' + i + ' più lunga', 'Sbagliata D' + i + ' più lunga'],
+        e: ['Cosa chiede: x', 'Il concetto: y', 'Passaggio 1: z', 'In sintesi: w'], ew: ['a', 'b', 'c', 'd'], r: 'Testo incollato', cit: [{ t: fonte, f: 'Testo incollato' }] });
+      let k = 0;
+      window.fetch = async (u, o) => { if (/\\/models/.test(String(u))) return base(u, o);
+        const b = JSON.parse(o.body), sys = b.messages[0].content, us = b.messages[b.messages.length - 1].content;
+        if (sys.includes('revisore') && !sys.includes('correzioni')) { REV++; return new Response(JSON.stringify({ error: { code: 503, message: 'The model is overloaded due to high demand. Please try again later.', status: 'UNAVAILABLE' } }), { status: 503 }); }
+        if (sys.includes('revisore delle correzioni')) return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ correzioni: [] }) } }] }));
+        const n = +((us.match(/Scrivi (\\d+) domande a risposta multipla/) || [])[1] || 0);
+        return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ domande: Array.from({ length: n }, () => mcq(k++)) }) } }], usage: { prompt_tokens: 100, completion_tokens: 20 } })); }; }""",
+      "Una leva è una macchina semplice costituita da un'asta rigida che può ruotare attorno a un punto fisso detto fulcro")
+    pg.evaluate("() => { void CreaQuiz.avvia({ argomento: 'leva', materia: 'Fisica', cosa: 'teoria', extra: '', nMcq: 6, nFill: 0, fonti: [], testoIncollato: \"Una leva è una macchina semplice costituita da un'asta rigida che può ruotare attorno a un punto fisso detto fulcro. \".repeat(30) }); }")
+    try: pg.wait_for_function("() => /revisore .*riprendo alle|Revisione interrotta|Revisore ancora|pronte/.test(document.querySelector('.audio-pillola')?.innerText || '')", timeout=40000)
+    except Exception: print('DEBUG', E("() => [document.querySelector('.audio-pillola')?.innerText, REV, LOG.length]")); raise
+    p = E("() => document.querySelector('.audio-pillola').innerText"); n = E("() => REV")
+    E(BORDI); E("() => { const s = document.querySelector('.audio-pillola .audio-stato'); s.textContent = s.textContent + ' '; }")   # rimisura con il testo attuale
+    g = E(GEOMETRIA)
+    ok(g['min'] >= 0 and g['max'] <= 360 and not g['tagliato'], 'A5: pillola del revisore dentro 360 px, testo intero (%s)' % g)
+    ok(n >= 1 and 'riprendo alle' in p and 'sovraccaric' in p.lower(), 'A1: revisore con i modelli sovraccarichi → aspetta la fine della pausa e riprova, non interrompe la revisione (%s; %d richieste al revisore)' % (p, n))
+    ctx.close()
+
+    print('— Allineamento 2 · trascrizione audio con Groq in 429', flush=True)
+    ctx, pg = pagina(); E = pg.evaluate
+    E("() => prepara(['groq'], {})")
+    r = E("""async () => { window.fetch = async (u) => /\\/models/.test(String(u)) ? new Response(JSON.stringify({ data: [{ id: 'whisper-large-v3-turbo' }] }))
+        : new Response(JSON.stringify({ error: { message: 'Rate limit reached for model `whisper-large-v3-turbo` in organization `org_x` on audio seconds per hour (ASH): Limit 7200, Used 7190, Requested 300. Please try again in 7m12.48s.', type: 'seconds', code: 'rate_limit_exceeded' } }), { status: 429 });
+      try { await IA.trascrivi(new Blob([new Uint8Array(100)], { type: 'audio/webm' })); return { ok: true }; }
+      catch (e) { return { ok: false, msg: String(e.message || e), transitorio: !!e.transitorio, riprovaIl: e.riprovaIl || 0 }; } }""")
+    tra = (r.get('riprovaIl', 0) - time.time() * 1000) / 1000
+    ok(not r['ok'] and 'riprova verso le' in r['msg'] and r['transitorio'] and 7 * 60 - 5 <= tra <= 7 * 60 + 15,
+       'A2: audio in 429 → «riprova verso le HH:MM» con l\'ora del corpo (7m12s), errore transitorio (%s; tra %.0f s)' % (r.get('msg', '')[:100], tra))
     ctx.close()
 
     print('— D3 · Cohere: risposta lunga oltre il tempo del primo byte', flush=True)
