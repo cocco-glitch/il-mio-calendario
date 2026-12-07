@@ -166,15 +166,17 @@ const Carte = (() => {
   }
   function mem(v: Voce): Memoria | undefined { return Stato.prendi<Memoria>(idMem(v)); }
   // v0.60: Modalità esame — negli ultimi 3 giorni niente carte nuove, solo ripasso
-  const nuovePerGiorno = () => { const e = modalitaEsame(); return e !== null && e <= 3 ? 0 : (imp() as any).carteNuove || 20; };
+  /** Negli ultimi 3 giorni prima di un esame niente carte nuove nella coda automatica; `richiesta` (v0.82.1, decisione utente
+   *  07/12): ripasso chiesto a mano, es. «Ripassale ora» sulle carte appena nate dagli errori, che non sono materiale nuovo. */
+  const nuovePerGiorno = (richiesta = false) => { const e = modalitaEsame(); return !richiesta && e !== null && e <= 3 ? 0 : (imp() as any).carteNuove || 20; };
   const ripassiPerGiorno = () => (imp() as any).carteRipassi || 150;
   /** Coda di oggi: carte scadute (prima le più a rischio) + nuove fino al limite, mescolate tra mazzi. */
-  function coda(ids?: string[], oggiK = ymd(new Date())): Voce[] {
+  function coda(ids?: string[], oggiK = ymd(new Date()), richiesta = false): Voce[] {
     const tutte = voci(ids);
     const scad = tutte.map(v => ({ v, m: mem(v) })).filter(x => x.m && x.m.due <= oggiK && x.m.ultimo !== oggiK)
       .map(x => ({ v: x.v, r: Ripassi.recuperabilita(Math.max(0, giorni(x.m!.ultimo!, oggiK)), x.m!.s) })).sort((a, b) => a.r - b.r).slice(0, ripassiPerGiorno()).map(x => x.v);
     const giaNuove = Stato.tutti<Memoria>('memoria').filter(m => m.er.startsWith('carta:') && m.log && m.log[0] && m.log[0][0] === oggiK).length;
-    const nuove = tutte.filter(v => !mem(v)).slice(0, Math.max(0, nuovePerGiorno() - giaNuove));
+    const nuove = tutte.filter(v => !mem(v)).slice(0, Math.max(0, nuovePerGiorno(richiesta) - giaNuove));
     // alternanza: una nuova ogni 3 ripassi; mai due carte di fila dello stesso mazzo se evitabile
     const out: Voce[] = []; let i = 0, j = 0;
     while (i < scad.length || j < nuove.length) { for (let k = 0; k < 3 && i < scad.length; k++) out.push(scad[i++]); if (j < nuove.length) out.push(nuove[j++]); }

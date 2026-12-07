@@ -76,7 +76,7 @@ const FineQuizUI = (() => {
     }
     apriAppunto(a);
   }
-  function avviaCarteDi(id: string): void { avviaCarte([mazzoDi(id)], 'Errori · ' + (trovaScheda(id) ? Studio.etichetta(trovaScheda(id)!.k) : 'quiz')); }
+  function avviaCarteDi(id: string): void { const m = mazzoDi(id); avviaCarte([m], 'Errori · ' + (trovaScheda(id) ? Studio.etichetta(trovaScheda(id)!.k) : 'quiz'), { coda: Carte.coda([m], undefined, true) }); }
 
   /** Riquadro nel risultato (decisione utente 26/11: niente finestra modale sopra le correzioni), prima di «Da rivedere». */
   function inserisci(box: Element, el: HTMLElement): void {

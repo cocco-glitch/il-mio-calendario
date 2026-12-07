@@ -94,10 +94,18 @@ try:
         ok(pg.evaluate("Stato.tutti('appunto').filter(a => a.sub === 'C3.1' && a.origine && !a.deleted).length") == 6, 'appunti ritrovabili dallo step per i ripassi')
         ok(carte[0]['origine']['scheda'] == tutti[0]['origine']['scheda'], 'fase 15: carta e appunto puntano alla stessa scheda del quiz')
         prima = pg.evaluate("""() => JSON.stringify([Studio.pkPiani(), Stato.tutti('memoria').filter(m => m.er.startsWith('con:'))])""")
+        # v0.82.1 (decisione utente 07/12): esame fra 2 giorni → la coda automatica non dà carte nuove,
+        # ma «Ripassale ora» sulle carte appena nate dagli errori le apre lo stesso
+        auto = pg.evaluate("""() => { Stato.salva({ ...imp(), modoEsame: undefined }, true);
+          Stato.salva({ id: 'es-finequiz', type: 'esame', updatedAt: 0, nome: 'Esame vicino', data: ymd(new Date(Date.now() + 2 * 864e5)) }, true);
+          return [modalitaEsame(), Carte.coda([Carte.mazzoErrori('C-3.1.1-1')]).length]; }""")
+        ok(auto == [2, 0], 'esame fra 2 giorni: nessuna carta nuova nella coda automatica (%s)' % auto)
         pg.locator('.finequiz button', has_text='Ripassale ora').click()
         pg.get_by_role('button', name='Mostra risposta', exact=True).click()
         pg.get_by_role('button', name='Bene', exact=False).click()
         pg.locator('.carte-fine').get_by_role('button', name='Fine', exact=True).click()
+        ok(True, '«Ripassale ora» apre le carte degli errori anche a 2 giorni dall\'esame')
+        pg.evaluate("""() => { Stato.salva({ ...Stato.prendi('es-finequiz'), deleted: true }, true); Stato.salva({ ...imp(), modoEsame: 'no' }, true); }""")
         pg.evaluate("""() => {
           const a = Stato.tutti('appunto').find(x => x.origine?.modello === 'errori');
           Stato.salva({...a, creato:'2026-01-01'}, true);
