@@ -24,9 +24,9 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 7 | Docker | ⚪ | — |
 | 8 | Kubernetes | ⚪ | — |
 | 9 | Service Discovery | ✅ | scoperta dei modelli via `/models` + `PATTERN`/`scegli` (`07-ia.ts:111`) |
-| 10 | Circuit Breakers | ✅ (dal 05/12) | pause per modello/fornitore (`RM`, `RP`), chiave rifiutata (`NO`), 402 → pausa 6 h, fornitore sotto il budget di qualità → solo riserva |
+| 10 | Circuit Breakers | ✅ (dal 05/12) | pause per modello/fornitore (`RM`, `RP`), chiave rifiutata (`NO`), 402 → pausa 6 h, fornitore sotto il budget di qualità → solo riserva; 07/12: un 503 che dichiara il sovraccarico («high demand») ferma 60 s solo quel modello, non il fornitore (`test/router_sovraccarico.py`) |
 | 11 | Timeouts | ✅ | `TEMPI` primo byte / risposta / totale per fornitore (`07-ia.ts:141`) |
-| 12 | Retries | ✅ | failover su altro fornitore con tetto di tentativi (E1) |
+| 12 | Retries | ✅ | failover su altro fornitore con tetto di tentativi (E1); 07/12: il 503 di sovraccarico dichiarato non conta nel tetto (rifiuto prima dell'elaborazione, RFC 9110 §15.6.4), quindi si prova il modello seguente dello stesso fornitore; il 503 generico resta prudente |
 | 13 | Exponential Backoff | 🟡 | runner: 30 s·2ⁿ fino a 15 min, 65 s dopo 429 (`07-codaquizrunner.ts:224`); **manca il jitter** |
 | 14 | Idempotency | 🟡 | `prudente`/`consumoIncerto` + filtro doppioni del cervello; la vecchia «pausa incerta» era troppo prudente (E1) |
 | 15 | Message Queues | ✅ | coda quiz persistente in IndexedDB con lease (`07-codaquiz.ts:164`) |
@@ -75,7 +75,7 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 58 | Monitoring | 🟡 | riga di diagnostica solo per la sessione |
 | 59 | Logging | ✅ (dal 06/12) | registro locale dei problemi tecnici e delle azioni (`src/01-registro.ts`, accorgimento 6): due anelli in localStorage, `console.error/warn` raccolti con le ripetizioni contate, «Problemi tecnici (N)» in Altro › I miei dati con Condividi/Copia/Scarica/Svuota; nessuna telemetria per scelta. Test `test/registro_errori.py`. Il testo precedente («niente registro persistente») era superato |
 | 60 | Distributed Tracing | 🟡 | registro dei passaggi di failover (`passaggi`, `snapshotQuote`) |
-| 61 | Metrics | ✅ (dal 05/12) | richieste per fornitore e domande valide per fornitore (`IA.qualita()`) |
+| 61 | Metrics | ✅ (dal 05/12) | richieste per fornitore e domande valide per fornitore (`IA.qualita()`); 07/12: `MisuraQuiz` con token veri del fornitore, risposta, durata ed esito per motivo (token per domanda pronta) |
 | 62 | Alerts | 🟡 | coda quiz: riga 🟡 «qualità sotto l'obiettivo» e unità in pausa con il motivo dopo 3 lotti a vuoto; nessuna notifica fuori dall'app |
 | 63 | SLOs | ✅ (dal 05/12) | ≥ 90% delle domande scritte passano i controlli (`SLO_QUALITA`, `07-ia.ts`) |
 | 64 | SLIs | ✅ (dal 05/12) | domande valide ÷ valutate, per fornitore e totale (`IA.sli()`), nella riga di diagnostica |
@@ -106,7 +106,7 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 89 | Cold Starts | ✅ | moduli caricati su richiesta (`strumenti-quiz.js`, `quiz-cervello.js`) |
 | 90 | Serverless Limits | ⚪ | equivalente: limiti dei piani gratuiti (#1) |
 | 91 | Latency | ✅ | `test/prestazioni.py` |
-| 92 | Throughput | 🟡 | domande al minuto non misurate |
+| 92 | Throughput | 🟡 | domande al minuto non riportate; dal 07/12 la durata di ogni chiamata del quiz è in `MisuraQuiz.ms` |
 | 93 | P99 Latency | 🟡 | `prestazioni` misura un giro solo: sotto carico «Oggi» 189 ms contro 76–85 |
 | 94 | Tail Latency | 🟡 | come sopra: serve la mediana su più giri |
 | 95 | Network Partitions | 🟡 (era ✅, smentito dall'audit, K-20) | offline-first e coda che riprende; ma dopo una separazione vince l'ultima scrittura sullo stesso record (U-048), reimportare un appunto da Drive sovrascrive le modifiche locali (U-094), il ripristino del backup sovrascrive le modifiche recenti (U-007, D16); sync per record da fare (accorgimento 2). In R4 e R1 |
@@ -147,6 +147,7 @@ Conteggio (aggiornato il 06/12, R15 K-20: #50, #79, #95 da ✅ a 🟡, smentiti 
 | E1 coda ferma | #14 Idempotency, #12 Retries | dopo un esito incerto la coda si fermava («pausa incerta») invece di passare ad altro fornitore |
 | Mistral 402 | #10 Circuit Breakers | ogni richiesta riprovava Mistral (139 richieste su 295 nella riproduzione E3); Mistral poi ritirato |
 | Mistral 402 | #56 Health Checks + verifica fonti | Mistral è entrato prima della prova con chiave vera; i dati sul piano gratuito erano di livello [D] e risultano dubbi |
+| Gemini 503 «high demand» (07/12) | #12 Retries, #10 Circuit Breakers | con la sola chiave Gemini un 503 di sovraccarico chiudeva la richiesta (tetto = 1 fornitore) e fermava 30 s tutto Gemini; in più `scegli` riempiva i 3 posti di «genera» con 4 flash-lite e «flash» non entrava mai in catena. Crea quiz: 24 richieste su 24 fallite in 25 min nella misura della baseline |
 | Test rotti inosservati | #6 CI/CD | `fase4` fallisce su main; la CI non esegue Playwright |
 | E3 8/99 domande | #3, #10, #61–65 | un fornitore che falliva non pagava il turno e restava primo; nessun peso sulla qualità; «errori» erano tentativi superati, non domande perse; 3 lotti a vuoto chiudevano come «completato». L'ha scoperto l'utente, non l'app |
 | Filtro del programma: 5 unità fuori programma (simulazione 05/12) | #87 (dati realistici) | i test usavano un indice di 7 voci, dove nessuna parola è «generica»; con 49 unità «disturbo» abbinava da solo e il titolo del capitolo trascinava tutte le sue sezioni. Ora: radici generiche (>20% delle unità), capitolo solo con il titolo, test con indice realistico. Testatine romane dell'indice («vi  Titolo del libro») lette come voci: corrette |

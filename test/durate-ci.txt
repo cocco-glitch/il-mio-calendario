@@ -133,6 +133,7 @@ prepara_esame 28 s
 lotto_adattivo 13 l
 distrattori_quota 18 s
 misura_quiz 2 m
+router_sovraccarico 3 m
 guida_chiavi 25 s
 chiavi_uniche 8 l
 pdfjs_locale 33 s

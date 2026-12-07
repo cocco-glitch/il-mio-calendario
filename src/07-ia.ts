@@ -101,6 +101,8 @@ const IA = (() => {
     revisiona: ['groq', 'gemini', 'xkiro', 'cohere', 'requesty'], lungo: ['gemini', 'xkiro'], visione: ['gemini', 'groq', 'xkiro'],
     // v0.54 (BP3 §2, imbuto livello 2): micro-spiegazione ≤350 token, solo fascia veloce
     micro: ['gemini', 'groq', 'xkiro'] };
+  /** 07/12: corpo di un 503 che dichiara il sovraccarico (non elaborato: RFC 9110 §15.6.4; Gemini «high demand», stato UNAVAILABLE). */
+  const SOVRACCARICO = /high demand|overloaded|"UNAVAILABLE"/i;
   const ESCLUSI = /guard|whisper|tts|orpheus|playai|embed|imagen|veo|image|audio|live|aqa|learnlm|compound|moderation|ocr|rerank/i;
   const versione = (id: string) => { const m = /(\d+(?:\.\d+)?)/.exec(id.replace(/^.*\//, '')); return m ? parseFloat(m[1]) : 0; };
   const instabile = (id: string) => /preview|exp/i.test(id);
@@ -109,13 +111,17 @@ const IA = (() => {
     const pat = PATTERN[p][r]; if (!pat) return [];
     if (p === 'xkiro' && lista) lista = lista.filter(m => m.includes('/'));   // prefisso vendor obbligatorio
     if (!lista || !lista.length) return (RISERVA[p][r] || []).slice();
-    const out: string[] = [];
+    const gruppi: string[][] = [];
     for (const re of pat) {
-      let c = lista.filter(m => re.test(m) && !ESCLUSI.test(m) && !out.includes(m));
+      let c = lista.filter(m => re.test(m) && !ESCLUSI.test(m) && !gruppi.some(g => g.includes(m)));
       if (!(p === 'groq' && r === 'visione') && c.some(m => !instabile(m))) c = c.filter(m => !instabile(m));
       c.sort((a, b) => versione(b) - versione(a) || a.length - b.length);
-      out.push(...c);
+      if (c.length) gruppi.push(c);
     }
+    // 07/12: al massimo 3 modelli, ma ogni pattern del ruolo ne porta almeno uno (prima 4 «flash-lite» di Gemini riempivano i 3 posti
+    // e «genera» non arrivava mai a «flash»: con flash-lite sovraccarico il quiz si fermava). L'ordine di preferenza resta quello dei pattern.
+    let resto = 3 - gruppi.length; const out: string[] = [];
+    for (const g of gruppi) { const extra = g.slice(1, 1 + Math.max(0, resto)); out.push(g[0], ...extra); resto -= extra.length; }
     return out.slice(0, 3);
   }
   const disp: Record<string, { t: number; m: string[] } | undefined> = {};
@@ -459,6 +465,9 @@ const IA = (() => {
     if (res.status === 413) { if (tok) s.tpm = Math.min(s.tpm, Math.floor(tok * 0.9)); }
     else if (res.status === 401 || res.status === 403) NO[p] = impronta(k);
     else if (res.status === 402) { RP[p] = { finoA: ora + 6 * 36e5, motivo: 'piano non attivo' }; d.ripristinoIl = ora + 6 * 36e5; }   // 05/12/2026: 402 = nessun piano/credito (es. Mistral senza «Experiment»): non si risolve riprovando, fornitore fermo 6 h
+    // 07/12: un 503 che DICHIARA il sovraccarico del modello (Gemini «high demand», UNAVAILABLE) è un rifiuto prima dell'elaborazione:
+    // in pausa 60 s solo quel modello, il fornitore resta disponibile per gli altri (prima: Gemini intero fermo 30 s per un modello pieno)
+    else if (res.status === 503 && SOVRACCARICO.test(JSON.stringify(await res.clone().json().catch(() => '')))) { s.finoA = ora + 60e3; d.ripristinoIl = s.finoA; }
     else if (res.status >= 500) { RP[p] = { finoA: ora + 30e3, motivo: 'non raggiungibile' }; d.ripristinoIl = ora + 30e3; }
     notificaDiag(p);
   }
@@ -523,10 +532,11 @@ const IA = (() => {
     return { provider: out, attivo: providerAttivo, failover: passaggi.slice() };
   }
 
-  const errore = (j: any, stato: number) => { const e: any = new Error((j && (j.error && j.error.message || j[0] && j[0].error && j[0].error.message)) || 'errore ' + stato); e.stato = stato; return e; };
+  const errore = (j: any, stato: number) => { const e: any = new Error((j && (j.error && j.error.message || j[0] && j[0].error && j[0].error.message)) || 'errore ' + stato); e.stato = stato;
+    e.sovraccarico = stato === 503 && SOVRACCARICO.test(JSON.stringify(j || '')); return e; };
   function erroreRisposta(j: any, stato: number, prudente?: boolean): Error {
     const e: any = errore(j, stato);
-    if (prudente && stato >= 500) { e.consumoIncerto = true; e.fase = 'http_' + stato + '_incerto'; e.message = 'Esito incerto: HTTP ' + stato + ' dopo l\'invio'; }
+    if (prudente && stato >= 500 && !e.sovraccarico) { e.consumoIncerto = true; e.fase = 'http_' + stato + '_incerto'; e.message = 'Esito incerto: HTTP ' + stato + ' dopo l\'invio'; }
     return e;
   }
   const contenuto = (j: any) => String(j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content || '');
@@ -588,7 +598,7 @@ const IA = (() => {
       } catch (e: any) {
         ultimo = e; erroriSessione++; falliti.add(f.prov); if (rota) paga(f.prov, pesi);   // E3: anche un tentativo fallito paga il turno, se no un fornitore guasto resta sempre primo
         if (e.stato !== 401 && e.stato !== 403) solo401 = false;
-        if (e.consumoIncerto || !e.stato || e.stato >= 500) consumati++;   // contano solo i tentativi che possono aver consumato quota (i 4xx no)
+        if (!e.sovraccarico && (e.consumoIncerto || !e.stato || e.stato >= 500)) consumati++;   // contano solo i tentativi che possono aver consumato quota (i 4xx e il 503 di sovraccarico dichiarato no)
         if (e.consumoIncerto || e.message === 'risposta vuota') { const s = sm(f.prov, f.modello); s.finoA = Math.max(s.finoA, Date.now() + 60e3); diag[f.prov].ripristinoIl = s.finoA; notificaDiag(f.prov); }   // pausa breve del modello
         const motivo = String(e.message || e).slice(0, 80); errori.push(f.nome + ': ' + motivo); fallito = { f, motivo }; return null;
       }
