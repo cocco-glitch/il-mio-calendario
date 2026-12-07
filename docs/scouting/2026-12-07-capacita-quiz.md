@@ -1,0 +1,83 @@
+# Specifica — Capacità della generazione quiz: domande per run e chiavi necessarie (07/12/2026)
+
+## Domanda dell'utente
+Fino a quante domande arriva una sola run (tetto 200, pensando alle simulazioni d'esame)? Con quante chiavi, di quali fornitori, si ottiene cosa e con quale qualità? L'obiettivo è dare a chi userà l'app una **linea guida con misure** («con queste chiavi: N domande in T minuti, con questa resa»).
+
+## Stato attuale (dal codice, 07/12)
+- **Tetto 200:** esiste già nel campo «Quante domande» di Crea quiz (`src/07-creaquiz.ts:351-352`, `max: 200` + `Math.min(200, …)`). Da verificare negli altri ingressi:
+  - i campi «multiple/completamenti» in Avanzate;
+  - il piano a schede (`n × (nM + nF)`, :410);
+  - la coda dei piani;
+  - Prepara esame / ComponiQuiz.
+- **Percorso reale per numeri grandi:** `CreaQuiz.avvia → CervelloQuiz.generaInCoda` (lotti da `LOTTO_DOMANDE = 6`, al massimo `ceil(N/6) + 3` lotti, `07-cervelloquiz.ts:409`), poi un giro di «Rigenera tutte».
+  - Lo strumento `misura_riparazione_ai.py` usa invece `CervelloQuiz.crea` (al massimo 3 giri): va bene per 6 domande, **non per 200**.
+- **Stima dei costi in app:** `stimaCosto` (`07-creaquiz.ts:357`) conta `richieste = giri × 3`, senza misure vere. La linea guida la sostituirà con numeri misurati.
+- **Fornitori del router** (`src/07-ia.ts:29`): Groq, Gemini, xkiro, Cohere, Requesty. **OpenRouter non c'è.**
+
+## Limiti delle chiavi gratuite (fatti verificati e no)
+| Fornitore · modello | Ruolo nel router | Limite | Fonte |
+|---|---|---|---|
+| Groq · gpt-oss-120b | genera + revisiona | **1.000 richieste/giorno, 8.000 token/minuto** | intestazioni `x-ratelimit-*`, 07/12 ✅ |
+| Groq · gpt-oss-20b | micro, veloce | 1.000 richieste/giorno, 8.000 token/minuto | intestazioni, 07/12 ✅ |
+| Groq | — | token/giorno: **non dichiarato** nelle intestazioni | da misurare ❓ |
+| Gemini · flash-lite | genera | 500 richieste/giorno | commento v0.51 (`07-ia.ts:82`), da riverificare 🟡 |
+| Gemini · flash / pro | **revisiona** | 20 richieste/giorno; il 07/12 era in 503 «high demand» | commento v0.51 🟡 · sonda del 07/12 ✅ |
+
+**Conseguenza già certa:** con la sola chiave Gemini il revisore cieco ha a disposizione solo flash/pro, quindi circa 20 richieste al giorno, e oggi erano sovraccarichi. **Una chiave Gemini da sola non basta per quiz rivisti.** Il revisore consuma 2 chiamate per lotto, quindi 20 richieste/giorno coprono circa 10 lotti, cioè al massimo ~60 domande candidate al giorno, e solo se flash risponde.
+
+## Stima a priori per 200 domande (Gemini + Groq), da verificare con la misura
+Ipotesi:
+- 6 domande per lotto;
+- 3–4 chiamate per lotto: scrittura, patch, revisore cieco, revisore delle correzioni;
+- revisione su Groq da ~6–7k token per chiamata, quindi **≈ 1 chiamata/minuto** per il limite di 8.000 token al minuto;
+- resa p = domande pronte / candidate.
+
+| p | Lotti per 200 pronte | Chiamate di revisione Groq | Tempo minimo (limite Groq) | Token totali (≈10,5k per pronta, prova di fumo) |
+|---|---|---|---|---|
+| 1,0 | 34 | 68 | ~70 min | — |
+| 0,6 | 56 | 112 | ~2 h | ~2,1 M |
+| 0,33 (prova di fumo) | 100 | 200 | ~3,5 h | ~2,1 M |
+
+**Rischi da misurare:**
+1. Un eventuale tetto di token al giorno di Groq, non dichiarato: 200 domande consumerebbero ~0,7–1,4 M token di revisione.
+2. I doppioni: per 200 domande diverse serve una fonte lunga, cioè un capitolo vero, non le 3 pagine di prova.
+3. Il tetto dei lotti `ceil(N/6) + 3`: con p < 1 la coda si ferma prima di 200 (es. p = 0,6 → servirebbero ~56 lotti, il tetto ne concede 37).
+   - Il terzo rischio è **confermato sul codice** (`07-cervelloquiz.ts:409-412`): oltre `maxLotti` la coda toglie `ripresa` e chiude il lavoro.
+   - Il margine è fisso a +3 lotti: +300% per N = 6, solo +9% per N = 200. Con p < ~0,9 una run da 200 si ferma prima **per costruzione**.
+   - Correzione proposta: un margine proporzionale (es. `ceil(N / 6 / 0,5)`, cioè una resa minima del 50%) con un tetto di sicurezza, da decidere con l'utente.
+
+## Disegno della misura (proposta)
+**Fase 1 — riparazione prima/dopo (già decisa):**
+- 3 testi × 3 ripetizioni × 6 domande;
+- `baseline-78346ae` contro `dopo-0c42071`, entrambe con Gemini + Groq, in sequenza;
+- ~1 h ciascuna; costo 0 $ (piani gratuiti).
+- Criteri: token per pronta ≤ 0,7 × baseline; rifiuto del revisore ≤ baseline.
+
+**Fase 2 — scala (codice dopo la fase 1):**
+- N = 5, 10, 20, 50, 100, 200, sul percorso reale della coda.
+- Strumento esteso: richieste, pronte, da rivedere, tempo, token e chiamate per fornitore, 429/503, punto e motivo di arresto.
+- Fonte: un capitolo lungo e fisso, lo stesso per tutte le taglie (proposta: ≥ 30 pagine; vedi le decisioni).
+- Ripetizioni: 3 per N ≤ 20 (mediana e intervallo); 1–2 per N ≥ 50, che lì è una prova di **fattibilità** (ci arriva? in quanto?), non una stima precisa.
+- Ordine casuale delle taglie e ora annotata, perché il carico dei fornitori cambia durante il giorno (il 07/12 ne è la prova).
+
+**Fase 3 — matrice delle chiavi:**
+- Configurazioni:
+  - K1 = sola Gemini (attesa: revisione ferma; si misura per documentarlo);
+  - K2 = Gemini + Groq;
+  - K3 = K2 + un terzo fornitore (Cohere o Requesty), se l'utente ha la chiave.
+- Per ogni configurazione: N = 20 e N = 200 (più il resto della scala solo su K2).
+- I run da 200 vanno al massimo uno per configurazione al giorno: le quote giornaliere altrimenti si sporcano a vicenda.
+
+**Uscita:**
+- tabella «configurazione × N → completamento sì/no, tempo, pronte, resa, token, quota consumata»;
+- poi, come intervento separato con scouting: `stimaCosto` con i numeri misurati e una voce in `07-aiuti.ts` («Quante chiavi servono»).
+
+## Tempi e costi stimati (sessione cloud)
+| Fase | Durata delle macchine | Note |
+|---|---|---|
+| 1 | ~2 h | Gratis (piani free) |
+| 2 (K2) | ~8–10 h | N = 200 ≈ 2–3,5 h; N = 100 ≈ 1–2 h; il resto ≈ 3 h con le ripetizioni. Su 2 giorni per le quote |
+| 3 (K1, K3) | ~4–6 h | Un giorno in più |
+| Codice: tetto, strumento di scala, eventuale correzione del tetto dei lotti | ~2–3 h di lavoro | Con test E2E e mutazioni |
+
+Il costo in dollari delle chiavi è 0 (piani gratuiti). Il costo vero è il tempo delle macchine e i limiti d'uso di questa sessione.
