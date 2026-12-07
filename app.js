@@ -6521,17 +6521,19 @@ const CreaQuiz = (() => {
                 r = Stato.prendi(r.id) || r;
             }
             const inCoda = (r.daRivedere || []).length;
+            let motivo = '';
             if (inCoda)
                 try {
                     r = await rigeneraTutte(r, t => { stato.textContent = 'Rigenero le ' + inCoda + ' in coda · ' + t; });
                 }
-                catch (_) {
+                catch (e) {
                     r = Stato.prendi(r.id) || r;
+                    motivo = ' · ' + IA.leggibile(e);
                 }
             svuota(pill);
             pill.classList.remove('lavora');
             pill.classList.add('pronta');
-            pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); apri(r); } }, r.domande.length + '/' + Math.max(o.nMcq + o.nFill, r.domande.length) + ' pronte' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' : '') + ' — Apri'));
+            pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); apri(r); } }, r.domande.length + '/' + Math.max(o.nMcq + o.nFill, r.domande.length) + ' pronte' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' + motivo : '') + ' — Apri'));
             try {
                 Tocco.clic(1);
             }

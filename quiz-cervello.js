@@ -279,7 +279,7 @@ const CervelloQuiz = (() => {
         return { pronte: sane.filter(d => !sospese.has(d)), sospese: Array.from(sospese), scartate: candidate.filter(d => problemi.has(d) && !sospese.has(d)).length,
             difetti: candidate.filter(d => problemi.has(d) || sospese.has(d)).map(d => [d, (problemi.get(d) || [sospese.get(d)]).join('; ')]) };
     }
-    async function finestraLotto(o, fonti, da) {
+    async function finestraLotto(o, fonti, da, vicino) {
         const base = msgGenera(o, [], o.nMcq, o.nFill, [], [], '').reduce((t, m) => t + m.content.length, 0) + RISERVA_LOTTO;
         const budget = await IA.budgetComune('genera', IA.USCITA.genera, base + 2000);
         if (budget === null)
@@ -293,7 +293,8 @@ const CervelloQuiz = (() => {
         }));
         if (!pagine.length)
             return null;
-        const { scelti: scelte, cursore } = CodaQuizRunner.finestra(pagine, da, max, p => p.testa.length + 2);
+        const v = n2(vicino || '').slice(0, 60), i = v ? pagine.findIndex(p => n2(p.testo).includes(v)) : -1;
+        const { scelti: scelte, cursore } = CodaQuizRunner.finestra(pagine, i < 0 ? da : i, max, p => p.testa.length + 2);
         const per = new Map();
         for (const p of scelte) {
             const a = per.get(p.f) || [];
@@ -309,7 +310,7 @@ const CervelloQuiz = (() => {
         const testoIncollato = o.testoIncollato?.trim();
         const quota = limiteTesto(o.fonti.length + (testoIncollato ? 1 : 0));
         if (testoIncollato) {
-            if (testoIncollato.length > quota && !destinazione?.lotto)
+            if (testoIncollato.length > quota && !destinazione)
                 throw new Error('Il testo supera il limite per queste fonti (' + quota + ' caratteri). Riduci il testo o togli una fonte.');
             fonti.push({ id: 'testo-incollato', nome: 'Testo incollato', pagine: '', testo: '[[Testo incollato]]\n' + testoIncollato });
         }
@@ -333,7 +334,8 @@ const CervelloQuiz = (() => {
                     fonte.testo = pertinenti.join('\n');
             }
         }
-        const tutteFonti = fonti.slice(), finestra = destinazione?.lotto ? await finestraLotto(o, fonti, destinazione.quiz.cursoreFonte || 0) : null;
+        const q = destinazione?.quiz, d0 = q && [...q.domande, ...(q.daRivedere || []).map(x => x.domanda)].find(d => d.id === (destinazione?.sostituisci || destinazione?.rigenera?.[0]));
+        const tutteFonti = fonti.slice(), finestra = q ? await finestraLotto(o, fonti, q.cursoreFonte || 0, d0?.cit?.[0]?.t) : null;
         if (finestra)
             fonti.splice(0, fonti.length, ...finestra.fonti);
         const testoFonti = fonti.map(f => f.testo).join('\n');
@@ -354,6 +356,9 @@ const CervelloQuiz = (() => {
                 break;
             if (giro > 1)
                 passo('Rigenero ' + (Math.max(0, mancaM) + Math.max(0, mancaF)) + ' domande con i problemi trovati…');
+            const f2 = giro > 1 && finestra && await finestraLotto(o, tutteFonti, q.cursoreFonte || 0, d0?.cit?.[0]?.t);
+            if (f2)
+                Object.assign(c, { fonti: f2.fonti, testoFonti: f2.fonti.map(f => f.testo).join('\n'), budgetPrompt: f2.budget });
             const g = await gruppo(c, Math.max(0, mancaM), Math.max(0, mancaF), fb, passo, giro);
             c.buone.push(...g.pronte);
             g.sospese.forEach(([d, m]) => sospese.set(d, m));
