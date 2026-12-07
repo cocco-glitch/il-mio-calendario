@@ -600,7 +600,10 @@ main.entra .card:nth-child(2) { animation-delay: .03s; } main.entra .card:nth-ch
 .qz-h1 { font-size: 24px; line-height: 1.15; margin: 4px 0 12px; }
 .qz-metro { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 3px; }
 .qz-metro span { height: 8px; border-radius: var(--r-xs); background: var(--linea); }
-.qz-metro .ora { background: var(--accento); } .qz-metro .ok { background: var(--ok); } .qz-metro .ko { background: var(--rosso); }
+.qz-metro .ora { background: var(--accento); outline: 2px solid var(--testo); outline-offset: 1px; } .qz-metro .ok { background: var(--ok); }
+/* R3 U-022: oltre al colore anche la forma (WCAG 1.4.1): sbagliata = vuota con bordo, attuale = cerchiata */
+.qz-metro .ko { background: transparent; box-shadow: inset 0 0 0 2px var(--rosso); }
+.solo-lettori { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 .qz-stat { display: flex; justify-content: space-between; font-size: 13px; color: var(--tenue); margin: 8px 0; font-variant-numeric: tabular-nums; }
 .qz-carta { background: var(--sup); border: 1px solid var(--linea); border-radius: var(--raggio); padding: 16px; display: grid; gap: 14px; box-shadow: var(--ombra); }
 .qz-qtesta { display: flex; gap: 10px; align-items: center; font-size: 12px;  color: var(--tenue); }

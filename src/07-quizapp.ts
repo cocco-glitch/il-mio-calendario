@@ -245,6 +245,8 @@ const QuizApp = (() => {
     if (info) v.corpo.appendChild(h('div.qz-testa', null, h('div.qz-occhiello', null, info.occh), h('h1.qz-h1', null, info.titolo)));
     else v.corpo.appendChild(h('div.qz-testa', null, h('div.qz-occhiello', null, (mat0(pk, m).nome || m) + ' · ' + micro + (gen ? ' · esercizi generati' : ' · scheda ' + s.k + ' di ' + s.n)), h('h1.qz-h1', null, gen ? 'Esercizi nuovi: ' + (Generatori.titoloMicro(pk, m, micro) || s.titolo) : s.titolo)));
     v.corpo.appendChild(app);
+    // R3 U-022: app.innerHTML si riscrive a ogni risposta, quindi l'esito va annunciato da una zona che resta (testo del verdetto, nessun doppione)
+    const esito = h('p.solo-lettori', { role: 'status', 'aria-live': 'polite' }); v.corpo.appendChild(esito);
     let P: Voce[] = [], cur = 0, ripasso = false, apertaX = false, finito = false, consegnato = false;
     // v0.54 (BP3): certezza prima della risposta (modo neuro), tempi per la fatica attentiva (zero token)
     let mq: ModoQ = info?.modo || modo(), storia: { ms: number; ok: boolean }[] = [], faticaOn = false, faticaZitta = 0;
@@ -399,6 +401,12 @@ const QuizApp = (() => {
         : '<div class="qz-ai-testo">' + esc(a.testo) + '</div><div class="qz-ai-piede"><span>' + esc(a.modello || '') + '</span><button type="button" class="chip" data-ai="' + a.l + '" data-forza="1">↻ Rigenera</button></div>';
       return '<div class="qz-box qz-ai"><span class="qz-etich">✨ Spiegazione AI</span><div class="chips">' + (!x.ok && x.picked !== null ? b('perche', '🎯 Perché ho sbagliato') : '') + b('breve', 'Breve') + (nessunaAI ? '' : b('media', 'Media') + b('dettagliata', 'Dettagliata')) + '</div>' + (nessunaAI ? o.replace(/<button[^>]*data-forza[^>]*>[^<]*<\/button>/, '') : o) + '</div>';
     }
+    /** R3 U-022: i puntini dicono a parole ciò che mostrano col colore (in Esame l'esito resta nascosto fino alla fine). */
+    function metroTesto(esame: boolean): string {
+      if (esame) return 'Domanda ' + (cur + 1) + ' di ' + P.length;
+      const ok = P.filter(y => y.ok === true).length, ko = P.filter(y => y.ok === false).length;
+      return ok + ' corrette, ' + ko + ' sbagliate, ' + (P.length - ok - ko) + ' da fare';
+    }
     function disegnaQ(): void {
       strumenti?.aggiorna();
       salva();
@@ -407,7 +415,7 @@ const QuizApp = (() => {
       if (!a && !x.t0) x.t0 = Date.now();
       const neuroQ = mq === 'neuro', esame = differita();
       let s2 = (faticaOn ? '<div class="qz-neuro qz-fatica" role="status">😮‍💨 ' + esc(Neuro.TESTO_FATICA) + '<div class="chips"><button type="button" class="chip" data-az="pausa">⏸ Pausa 3 minuti</button><button type="button" class="chip" data-az="continua">Continua</button><button type="button" class="chip" data-az="chiudisess">Chiudi la sessione</button></div></div>' : '')
-        + '<div class="qz-metro" style="--n:' + P.length + '">' + P.map((y, k) => '<span class="' + (esame ? (k === cur ? 'ora' : '') : y.ok === null ? (k === cur ? 'ora' : '') : y.ok ? 'ok' : 'ko') + '"></span>').join('') + '</div>'
+        + '<div class="qz-metro" role="img" aria-label="' + esc(metroTesto(esame)) + '" style="--n:' + P.length + '">' + P.map((y, k) => '<span class="' + (esame ? (k === cur ? 'ora' : '') : y.ok === null ? (k === cur ? 'ora' : '') : y.ok ? 'ok' : 'ko') + '"></span>').join('') + '</div>'
         + '<div class="qz-stat"><span>Domanda <b>' + (cur + 1) + '</b> di ' + P.length + (ripasso ? ' · ripasso errori' : '') + '</span><span><button type="button" class="chip piccolo" data-az="modo" title="Cambia modalità">' + (neuroQ ? '🧠 Allenamento neuro' : '📝 Simulazione esame') + '</button>' + (esame ? ' · Correzione alla consegna' : '<span class="qz-punteggio"> Punteggio <b>' + punti() + '</b></span>') + '</span></div>'
         + '<section class="qz-carta"><div class="qz-qtesta"><span class="qz-liv lv-' + esc(d.lv) + '">' + esc(d.lv) + '</span><span>' + (NOMI_TIPO[d.t] || NOMI_TIPO.fill) + '</span></div>';
       for (const g of d.img || []) if (dati.immagini[g.i]) s2 += '<figure class="qz-fig"><button type="button" class="qz-zoom-b" data-zoom="' + esc(g.i) + '" aria-label="Ingrandisci immagine">' + svgSicuro(dati.immagini[g.i]) + '</button><figcaption>' + esc(g.cap) + (g.f ? ' · ' + esc(g.f) : '') + '</figcaption></figure>';
@@ -499,6 +507,7 @@ const QuizApp = (() => {
       }
       if (!mostra) return;
       disegnaQ();
+      esito.textContent = app.querySelector('.qz-verdetto')?.textContent || '';
       const w = app.querySelector('#qz-why'); if (w) w.scrollIntoView({ block: 'nearest' });
     }
     async function chiediAI(l: string, forza: boolean): Promise<void> {

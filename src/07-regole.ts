@@ -111,8 +111,9 @@ const Regole = (() => {
   }
 
   // ---- Altro → Regole dei quiz ----
+  let aggiornaSezione: (() => void) | null = null;
   function sezioneAltro(): HTMLElement {
-    const r = Stato.prendi<RegoleRec>(ID), propria = !!(r && !r.deleted);
+    const ripr = h('button.btn.neutro', { onclick: () => { Stato.elimina(ID); cache = null; avviso('Ripristinate le regole predefinite.'); disegna(); } }, 'Ripristina predefinite');
     const ta = h('textarea.regole-json', { rows: 12, spellcheck: false, value: JSON.stringify(get(), null, 1) }) as HTMLTextAreaElement;
     const box = h('div', { hidden: true }, ta, h('div.bottoni', null,
       h('button.btn', { onclick: () => {
@@ -120,11 +121,19 @@ const Regole = (() => {
         if (typeof j !== 'object' || !j.categorie) { avviso('Mancano le categorie.', 5000); return; }
         Stato.salva({ id: ID, type: 'regole', updatedAt: 0, json: JSON.stringify(j) } as RegoleRec, true); cache = null; avviso('Regole salvate.'); disegna();
       } }, 'Salva regole'),
-      propria ? h('button.btn.neutro', { onclick: () => { Stato.elimina(ID); cache = null; avviso('Ripristinate le regole predefinite.'); disegna(); } }, 'Ripristina predefinite') : null,
+      ripr,
       h('button.btn.neutro', { onclick: async () => { try { await navigator.clipboard.writeText(ta.value); avviso('Copiate: puoi incollarle a Claude.'); } catch (_) { ta.select(); avviso('Seleziona e copia a mano.'); } } }, '📋 Copia')));
+    // R3 U-171: le tendine salvano senza ridisegnare (il fuoco resta sulla tendina), quindi stato, «Ripristina» e JSON si aggiornano qui
+    const stato = h('div.tenue.piccolo');
+    aggiornaSezione = () => {
+      const r = Stato.prendi<RegoleRec>(ID), propria = !!(r && !r.deleted);
+      stato.textContent = 'Come l\'app adatta quiz ed esercizi ai tuoi errori. ' + (propria ? 'Stai usando regole modificate.' : 'Regole predefinite.');
+      ripr.hidden = !propria; if (box.hidden) ta.value = JSON.stringify(get(), null, 1);
+    };
+    aggiornaSezione();
     const R = get();
     return scheda('Regole dei quiz',
-      h('div.tenue.piccolo', null, 'Come l\'app adatta quiz ed esercizi ai tuoi errori. ' + (propria ? 'Stai usando regole modificate.' : 'Regole predefinite.')),
+      stato,
       h('div.gruppo', null,
         riga('Avviso dalla', h('select', { onchange: (e: Event) => imposta({ avvisoDopo: +(e.target as HTMLSelectElement).value }) }, [2, 3, 4, 5].map(n => h('option', { value: n, selected: R.avvisoDopo === n }, n + 'ª volta')))),
         riga('Esercizi sui punti deboli', h('select', { onchange: (e: Event) => imposta({ quotaDeboli: +(e.target as HTMLSelectElement).value }) }, [[0, 'nessuno'], [0.25, '1 su 4'], [0.5, 'metà'], [0.75, '3 su 4']].map(([v, n]) => h('option', { value: v, selected: R.quotaDeboli === v }, String(n))))),
@@ -135,6 +144,7 @@ const Regole = (() => {
   function imposta(p: Partial<RegoleQuiz>): void {
     const j = { ...get(), ...p };
     Stato.salva({ id: ID, type: 'regole', updatedAt: 0, json: JSON.stringify(j) } as RegoleRec, true); cache = null; avviso('Regola aggiornata.');
+    aggiornaSezione?.();
   }
 
   return { get, PREDEFINITE, categoriaDi, perTipo, avvisoRisposta, errModello, scegliModelli, ordina, sezioneTipici, sezioneAltro };

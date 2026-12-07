@@ -469,6 +469,7 @@ Decisione:
 - `invioSalva(fn)` in `src/01-util.ts`: svuota il campo **prima** di salvare, poi chiama `fn(testo)`. Un solo gestore per i tre campi, niente doppioni.
 - `disegnaDaDati()` in `src/09-main.ts` al posto di `disegna()` per `Stato.ascolta` e `Drive.ascolta`: se l'utente sta scrivendo in un campo di testo dentro `<main>` (ultimo tasto da meno di `PAUSA_SCRITTURA` = 1.200 ms) il ridisegno aspetta la pausa; poi `ricordaFuoco`/`ripristinaFuoco` rimettono testo e fuoco. La navigazione e i tocchi chiamano ancora `disegna()` subito.
 - Prove di mutazione: senza lo svuotamento 3 FAIL; con `Stato.ascolta(disegna)` FAIL sulla nota. Con la correzione 3/3.
+- **Correzione dopo la CI del ramo (run 47792769630, gruppo 4 e WebKit rossi su `e2e` «promemoria in Inbox» e `set_pilota` «+ Nuova categoria»)**: il rinvio scattava anche dopo Invio, perché l'ultimo tasto era recente, e la voce nuova compariva 1,2 s dopo. Regressione vera, non test fragile. Ora `staScrivendo()` vale solo se il campo contiene ancora testo: `invioSalva` lo svuota, quindi dopo Invio il ridisegno è immediato. Mutazione: senza il controllo sul campo vuoto `e2e` torna rosso in locale.
 - Prestazioni (`test/prestazioni.py`, 4.655 record): Oggi 95 ms, Agenda 170 ms, salvataggio su Oggi 34 ms di mediana, tutto sotto i tetti.
 
 Resta aperto (U-020 🟡): il ridisegno completo resta il meccanismo; l'INP > 200 ms e l'Agenda da 60 giorni non sono ancora misurati con un INP vero (serve una traccia di interazione, non i tempi di `disegna`). Allineamento (gli altri campi che reagiscono a Invio):
@@ -479,3 +480,10 @@ Resta aperto (U-020 🟡): il ridisegno completo resta il meccanismo; l'INP > 20
 | Campo di `chiedi()` `src/04-componenti.ts:144`, ricerca nel Lettore `src/su-richiesta/07-lettore.ts:78`, calcolatrice `src/07-calcolo.ts:95`, profilo `src/su-richiesta/07-profilostudio.ts:55`, quiz `src/07-quizapp.ts:652` | no | ✅ |
 
 Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e svuota».
+
+### R3: U-022, U-110, U-171 (07/12/2026)
+
+- **U-022 (quiz)**: `app.innerHTML` si riscrive a ogni risposta, quindi un `role=status` dentro `app` non verrebbe mai annunciato. Ora c'è una zona `p.solo-lettori[role=status]` accanto ad `app`, che resta fra un ridisegno e l'altro. Dopo ogni risposta riceve il testo di `.qz-verdetto` (stesso testo che si vede, nessun doppione). I puntini hanno `role=img` con «N corrette, N sbagliate, N da fare» (in Esame solo «Domanda x di N», perché l'esito resta nascosto fino alla fine). Oltre al colore cambia la forma (WCAG 1.4.1): sbagliata = puntino vuoto con bordo, attuale = cerchiato. Classe `.solo-lettori` nuova in `style.css`: è la prima del progetto, da riusare.
+- **U-110 (Agenda)**: già risolto in v0.80.2, quando è stato tolto `content-visibility:auto` dalle liste per il salto dello scorrimento. Misura con l'albero di accessibilità di Chromium (CDP), 120 eventi: 185 voci, 328 pulsanti, 0 senza nome. Ora c'è un controllo permanente, compreso «nessun content-visibility:auto nella pagina».
+- **U-171 (Regole dei quiz)**: le tendine salvano senza ridisegnare (`Stato.salva(…, true)`), quindi «Regole predefinite» restava fermo. Ora `aggiornaSezione()` aggiorna sul posto la riga di stato, il pulsante «Ripristina predefinite» (nella modifica avanzata) e il JSON. Il fuoco resta sulla tendina; con un ridisegno completo sarebbe caduto, perché `ricordaFuoco` non segue le `<select>`.
+- Test `test/r3_accessibilita.py` (22 controlli). Mutazione: senza le correzioni U-022 il test si ferma alla ricerca della zona di stato.

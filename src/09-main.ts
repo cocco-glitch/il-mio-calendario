@@ -147,7 +147,8 @@ let ultimoTasto = 0, ridisegnoRinviato = 0;
 function staScrivendo(): boolean {
   const a = document.activeElement;
   const campo = a instanceof HTMLTextAreaElement || (a instanceof HTMLInputElement && ['text', 'search', 'email', 'url', 'tel', ''].includes(a.type));
-  return campo && !!a!.closest('main') && Date.now() - ultimoTasto < PAUSA_SCRITTURA;
+  // campo vuoto = niente da perdere (dopo Invio invioSalva lo svuota): il ridisegno resta immediato e la voce nuova compare subito
+  return campo && (a as HTMLInputElement).value !== '' && !!a!.closest('main') && Date.now() - ultimoTasto < PAUSA_SCRITTURA;
 }
 function disegnaDaDati(): void {
   clearTimeout(ridisegnoRinviato);

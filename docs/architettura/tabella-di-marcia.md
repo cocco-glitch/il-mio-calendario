@@ -95,9 +95,9 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
 | U-020 | alta | L | Ridisegno completo a ogni salvataggio: fuoco e testo persi (secondo Invio perso), Agenda da 60 giorni lenta, INP > 200 ms | `src/09-main.ts:104-145,272`; `src/07-quizapp.ts:431`; Agenda `src/08-viste.ts:367-382`; `src/07-studio.ts:238-240`; INP `src/08-viste.ts:121-124,271-273` | 🟡 v0.83.0: `invioSalva` (secondo Invio) e `disegnaDaDati` (ridisegno rinviato mentre si scrive, 1.200 ms); test `r3_ridisegno`. Restano INP vero e Agenda 60 giorni |
-| U-022 | media | S | Quiz: esito della risposta non annunciato, puntini solo colore | `src/07-quizapp.ts:360-361,407,431` |  |
-| U-110 | media | S | `content-visibility:auto` lascia 83 voci dell'Agenda su 107 senza nome | `public/style.css:942` |  |
-| U-171 | bassa | S | Regole dei quiz: lo stato «Regole predefinite» non si aggiorna | `src/07-regole.ts:135-138` |  |
+| U-022 | media | S | Quiz: esito della risposta non annunciato, puntini solo colore | `src/07-quizapp.ts:360-361,407,431` | ✅ v0.83.0: zona `role=status` fuori da `app` con il verdetto, puntini con testo e forma; test `r3_accessibilita` |
+| U-110 | media | S | `content-visibility:auto` lascia 83 voci dell'Agenda su 107 senza nome | `public/style.css:942` | ✅ v0.80.2 (content-visibility tolto); v0.83.0 controllo permanente: 0 pulsanti senza nome su 328 |
+| U-171 | bassa | S | Regole dei quiz: lo stato «Regole predefinite» non si aggiorna | `src/07-regole.ts:135-138` | ✅ v0.83.0: `aggiornaSezione()` sul posto, fuoco sulla tendina; test `r3_accessibilita` |
 
 ### R19 — Coda dei quiz affidabile (4 aperti, 9.5 h)
 
