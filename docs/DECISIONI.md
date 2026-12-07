@@ -460,3 +460,22 @@ Risposta dell'utente: approvati K-12 con le fixture, il cricchetto `any` 442, U-
 - **`any` 442**: diventa il cricchetto approvato (CONSTRAINTS.md), può solo scendere.
 - **U-129**: `hashEmail` = SHA-256 con sale `imc-account-v1|` e 2.000 iterazioni, ricordato per indirizzo. 10.000 iterazioni costavano 94 ms la prima volta (compito lungo all'avvio), 2.000 circa 19 ms: un tentativo di indovinare costa comunque 2.001 SHA-256 invece di 1. L'hash vecchio n.1 corrispondeva all'account proprietario di Drive (verificato in locale, nessun indirizzo nel repository): rigenerato. Il n.2 (secondo account) non corrisponde a nessun indirizzo noto: resta in `HASH_AMMESSI_SENZA_SALE` finché l'utente non dà l'indirizzo. Controllo nuovo in `r6_contenuti` con un indirizzo di prova; i 5 test che entrano come proprietario passano.
 - **«La sera solo consolidamento»: non implementata, rimessa all'utente.** Le prove disponibili vanno in senso contrario: imparare poco prima di dormire si ricorda meglio che imparare al mattino (Gais, Lucas & Born 2006, Learn Mem 13:259) [B]; imparare la sera e ripassare la mattina dopo dimezza i ripassi necessari e migliora il ricordo a 6 mesi (Mazza et al. 2016, Psychol Sci 27:1321) [B]. Vietare il materiale nuovo dopo le 20:30 toglierebbe proprio quella finestra.
+
+### U-020 (R3, Ondata 2): il salvataggio non ruba più fuoco e testo a chi scrive
+
+Cause (dalla scheda R3): ogni `Stato.salva` chiamava `disegna()`, che ricostruisce la pagina. Due effetti misurati con `test/r3_ridisegno.py` sulla v0.83.0 prima della correzione: 1) nei tre campi che salvano con Invio (promemoria veloce di Oggi, campo rapido di Promemoria, nuova categoria) il secondo Invio dato subito dopo il primo andava perso o doppiato, perché il campo non si svuotava prima del ridisegno; 2) un salvataggio in sottofondo (sync, timer) mentre si scrive la nota del giorno sostituiva la textarea sotto le dita.
+
+Decisione:
+- `invioSalva(fn)` in `src/01-util.ts`: svuota il campo **prima** di salvare, poi chiama `fn(testo)`. Un solo gestore per i tre campi, niente doppioni.
+- `disegnaDaDati()` in `src/09-main.ts` al posto di `disegna()` per `Stato.ascolta` e `Drive.ascolta`: se l'utente sta scrivendo in un campo di testo dentro `<main>` (ultimo tasto da meno di `PAUSA_SCRITTURA` = 1.200 ms) il ridisegno aspetta la pausa; poi `ricordaFuoco`/`ripristinaFuoco` rimettono testo e fuoco. La navigazione e i tocchi chiamano ancora `disegna()` subito.
+- Prove di mutazione: senza lo svuotamento 3 FAIL; con `Stato.ascolta(disegna)` FAIL sulla nota. Con la correzione 3/3.
+- Prestazioni (`test/prestazioni.py`, 4.655 record): Oggi 95 ms, Agenda 170 ms, salvataggio su Oggi 34 ms di mediana, tutto sotto i tetti.
+
+Resta aperto (U-020 🟡): il ridisegno completo resta il meccanismo; l'INP > 200 ms e l'Agenda da 60 giorni non sono ancora misurati con un INP vero (serve una traccia di interazione, non i tempi di `disegna`). Allineamento (gli altri campi che reagiscono a Invio):
+| Campo | Salva nello Stato | Esito |
+|---|---|---|
+| Campo rapido ✨ `src/07-rapido.ts:140` | sì (`creaDaRapido`) | ✅ già protetto da `bozzaRapido` (05/12) e ora dal rinvio del ridisegno |
+| Voce di checklist nell'editor `src/05-editor.ts:83` | no (lista locale del modale) | ✅ |
+| Campo di `chiedi()` `src/04-componenti.ts:144`, ricerca nel Lettore `src/su-richiesta/07-lettore.ts:78`, calcolatrice `src/07-calcolo.ts:95`, profilo `src/su-richiesta/07-profilostudio.ts:55`, quiz `src/07-quizapp.ts:652` | no | ✅ |
+
+Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e svuota».

@@ -120,11 +120,8 @@ function vistaOggi(): HTMLElement {
   }) as HTMLTextAreaElement;
   const apriGiorno = h('button.btn.neutro.piccolo', { onclick: () => { clearTimeout(timerNotaGiorno); const a = Appunti.salvaGiorno(kG, area.value); apriAppunto(a); } }, '📝 Apri negli appunti');
 
-  const rapido = h('input', { type: 'text', placeholder: '+ Promemoria veloce', enterKeyHint: 'done', onkeydown: (e: KeyboardEvent) => {
-    if (e.key === 'Enter' && rapido.value.trim()) {
-      Stato.salva({ id: uid(), type: 'task', updatedAt: 0, titolo: rapido.value.trim(), priorita: 0, fatto: false, scadenza: ymd(g) });
-    }
-  } }) as HTMLInputElement;
+  const rapido = h('input', { type: 'text', placeholder: '+ Promemoria veloce', enterKeyHint: 'done',
+    onkeydown: invioSalva(t => Stato.salva({ id: uid(), type: 'task', updatedAt: 0, titolo: t, priorita: 0, fatto: false, scadenza: ymd(g) })) }) as HTMLInputElement;
 
   const domani = piuGiorni(g, 1);
   const occDomani = occorrenzeDelGiorno(domani);
@@ -423,9 +420,8 @@ function vistaAgenda(): HTMLElement {
 // ---------- PROMEMORIA ----------
 function vistaTask(): HTMLElement {
   const tutti = Stato.tutti<Task>('task');
-  const rapido = h('input.rapido', { type: 'text', placeholder: '+ Nuovo promemoria (Invio per salvare in Inbox)', enterKeyHint: 'done', onkeydown: (e: KeyboardEvent) => {
-    if (e.key === 'Enter' && rapido.value.trim()) Stato.salva({ id: uid(), type: 'task', updatedAt: 0, titolo: rapido.value.trim(), priorita: 0, fatto: false });
-  } }) as HTMLInputElement;
+  const rapido = h('input.rapido', { type: 'text', placeholder: '+ Nuovo promemoria (Invio per salvare in Inbox)', enterKeyHint: 'done',
+    onkeydown: invioSalva(t => Stato.salva({ id: uid(), type: 'task', updatedAt: 0, titolo: t, priorita: 0, fatto: false })) }) as HTMLInputElement;
   const filtri: [typeof UI.filtroTask, string][] = [['dafare', 'Da fare'], ['inbox', 'Inbox'], ['fatti', 'Fatti']];
   const corpo = h('div');
   const gruppo = (titolo: string, voci: Task[], cls = '') => voci.length ? corpo.appendChild(h('section.card', null, h('h2.card-titolo' + cls, null, titolo + ' · ' + voci.length), voci.map(rigaTask))) : null;
@@ -518,12 +514,9 @@ function vistaAltro(): HTMLElement {
     h('label.interruttore', { title: 'Mostra/nascondi nel calendario' }, h('input', { type: 'checkbox', checked: c.visibile, onchange: (e: Event) => { c.visibile = (e.target as HTMLInputElement).checked; Stato.salva(c); } }), h('span')),
     h('button.btn-ico', { 'aria-label': 'Elimina categoria ' + c.nome, onclick: () => chiedi('Eliminare la categoria?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], c.nome + ' — gli eventi restano, senza categoria.').then(s => { if (s) Stato.elimina(c.id); }) }, icona('x', 18)),
   ));
-  const nuovaCat = h('input', { type: 'text', placeholder: '+ Nuova categoria', onkeydown: (e: KeyboardEvent) => {
-    if (e.key === 'Enter' && nuovaCat.value.trim()) {
-      const colori = ['#6c8cff', '#2fbf8f', '#f0708a', '#e9a23b', '#a78bfa', '#38bdf8', '#f97316'];
-      Stato.salva({ id: uid(), type: 'categoria', updatedAt: 0, nome: nuovaCat.value.trim(), colore: colori[categorie().length % colori.length], visibile: true, ordine: categorie().length });
-    }
-  } }) as HTMLInputElement;
+  const colori = ['#6c8cff', '#2fbf8f', '#f0708a', '#e9a23b', '#a78bfa', '#38bdf8', '#f97316'];
+  const nuovaCat = h('input', { type: 'text', placeholder: '+ Nuova categoria',
+    onkeydown: invioSalva(t => Stato.salva({ id: uid(), type: 'categoria', updatedAt: 0, nome: t, colore: colori[categorie().length % colori.length], visibile: true, ordine: categorie().length })) }) as HTMLInputElement;
 
   // U-007 (R1, 06/12): esportazione con le immagini e importazione con riepilogo e scelta (D16) nel chunk backup.js
   const conBackup = (f: () => unknown) => caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(f, () => avviso('Backup non disponibile: serve la connessione la prima volta.'));

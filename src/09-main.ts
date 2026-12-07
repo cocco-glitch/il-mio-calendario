@@ -139,6 +139,21 @@ function ripristinaFuoco(app: HTMLElement, f: FuocoCampo | null): void {
   n.focus({ preventScroll: true });
   try { if (f.da !== null && f.a !== null) n.setSelectionRange(f.da, f.a); } catch (_) { /* tipo senza selezione */ }
 }
+/** U-020 (R3): un salvataggio in sottofondo (debounce della nota del giorno, ripassi, sync) non ridisegna mentre si scrive in un campo
+ *  di main: sostituire il campo a metà parola perde composizione, annulla e tastiera. Si aspetta 1,2 s dall'ultimo tasto.
+ *  Invio non è un tasto di scrittura (nessun evento input): il salvataggio con Invio ridisegna subito, come le azioni dell'utente. */
+const PAUSA_SCRITTURA = 1200;
+let ultimoTasto = 0, ridisegnoRinviato = 0;
+function staScrivendo(): boolean {
+  const a = document.activeElement;
+  const campo = a instanceof HTMLTextAreaElement || (a instanceof HTMLInputElement && ['text', 'search', 'email', 'url', 'tel', ''].includes(a.type));
+  return campo && !!a!.closest('main') && Date.now() - ultimoTasto < PAUSA_SCRITTURA;
+}
+function disegnaDaDati(): void {
+  clearTimeout(ridisegnoRinviato);
+  if (staScrivendo()) { ridisegnoRinviato = window.setTimeout(disegnaDaDati, PAUSA_SCRITTURA - (Date.now() - ultimoTasto) + 20); return; }
+  disegna();
+}
 /** Stesso motivo per i pannelli <details>: un salvataggio in sottofondo richiudeva quello appena aperto (es. la matrice dei concetti). */
 const chiaveDettagli = (d: HTMLDetailsElement) => ((d.querySelector(':scope > summary') as HTMLElement | null)?.textContent || '').trim().slice(0, 80);
 function disegna(): void {
@@ -351,13 +366,14 @@ async function avvia(): Promise<void> {
   applicaTema();
   const v = imp().vistaIniziale;
   if (v && v !== 'oggi') { UI.scheda = 'cal'; UI.vista = v; }
-  Stato.ascolta(disegna);
+  document.addEventListener('input', e => { if ((e.target as Element).closest?.('main')) ultimoTasto = Date.now(); }, true);   // U-020
+  Stato.ascolta(disegnaDaDati);
   Ripassi.inizializza();
   Stato.pulisci(); // v0.17: lapidi vecchie del registro notifiche
   Stato.ascolta(() => { Ripassi.inizializza(); }); // v0.7: memoria per le schede fatte (anche da altri dispositivi)
   Stato.ascolta(Notifiche.programma); // v0.7: riallinea le notifiche sul telefono a ogni modifica
   // R1 allineamento: lo stato «ok» si legge una volta (una migrazione che salva rimette il sync in «attesa» e rientra qui)
-  Drive.ascolta(() => { const ok = Drive.stato.sync === 'ok'; if (ok) { syncRiuscito = true; eseguiMigrazioni(); } if (!document.querySelector('.foglio-sfondo')) disegna(); if (ok && !Spiega.attiva) Spiega.recuperaDaDrive(); });
+  Drive.ascolta(() => { const ok = Drive.stato.sync === 'ok'; if (ok) { syncRiuscito = true; eseguiMigrazioni(); } if (!document.querySelector('.foglio-sfondo')) disegnaDaDati(); if (ok && !Spiega.attiva) Spiega.recuperaDaDrive(); });
   attivaSimboli();
   Tocco.attiva();
   disegna();

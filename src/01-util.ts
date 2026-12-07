@@ -41,6 +41,11 @@ function aggiungi(el: Node, figli: Figlio[]): void {
 }
 
 function svuota(el: Element): void { while (el.firstChild) el.removeChild(el.firstChild); }
+/** U-020 (R3): campo che salva con Invio. Si svuota PRIMA di salvare: il ridisegno che segue rimette nel campo nuovo il valore
+ *  del campo con il fuoco, e prima ci rimetteva il testo appena salvato («primo» + «secondo» = «primosecondo»). */
+function invioSalva(fn: (testo: string) => void): (e: KeyboardEvent) => void {
+  return e => { const c = e.target as HTMLInputElement, t = c.value.trim(); if (e.key !== 'Enter' || !t) return; e.preventDefault(); c.value = ''; fn(t); };
+}
 
 function uid(): string {
   try { return crypto.randomUUID(); } catch (_) { /* vecchi browser */ }
