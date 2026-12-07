@@ -2550,7 +2550,7 @@ const Drive = (() => {
         caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
         elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
         get collegato() { return !!stato.email; },
-        eProprietario() { return stato.email ? hashEmail(stato.email) === HASH_PROPRIETARIO : (['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:') && !/[?&]ruolo=ospite(&|$)/.test(location.search); },
+        eProprietario() { return stato.email ? hashEmail(stato.email) === HASH_PROPRIETARIO : (['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:') && /[?&]ruolo=owner(&|$)/.test(location.search); },
         get pronto() { return !!token && Date.now() < scadenzaToken; },
     };
 })();
