@@ -132,3 +132,48 @@ Con p = resa (pronte/candidate), r = 1 − p, f = quota di bocciate riparabili, 
 - Aider, formati di modifica — https://aider.chat/docs/more/edit-formats.html [C]; Cursor, «Instant apply» 2024 [C/D]
 - Limite: il fetch diretto di arxiv.org, PMC e ACL era bloccato dalla rete della sessione, quindi i numeri vengono dagli abstract e dagli estratti di ricerca.
 - Modello dei costi: script Python nella sessione del 07/12; i parametri sono nella sezione «Valutazione».
+
+## Stato al 07/12 sera e progetto esecutivo delle fasi A e C
+**Fatto:** fase 0, commit 7c4280f…957c647:
+- `MisuraQuiz` con `uscita`, `tokIn`/`tokOut` veri, `ms` e voce `esito` per giro (`candidate`, `revisionate`, `pronte`, `motivi` per classe);
+- tabella unica `CLASSI` in `07-cervelloquiz.ts`;
+- test `test/misura_quiz.py`;
+- strumento `docs/simulazioni/misura_riparazione_ai.py`.
+
+**Router** (78346ae): fallback su flash e 503 di sovraccarico dichiarato; test `test/router_sovraccarico.py`.
+
+**Prova di fumo con Gemini vero, n = 1:** 5 chiamate, 21.026 token, 14 candidate, 6 revisionate, 2 pronte su 6, ≈ 10.500 token per pronta.
+
+**Baseline in corso** sul router corretto: `baseline-78346ae`, 9 run.
+
+**Progetto della fase A (patch di forma), deciso sul codice.** È migliore delle due varianti della scheda: nessuna revisione in più.
+1. In `gruppo()` l'ordine diventa:
+   - scrivi → `controlla` → **ripara** → `controlla` sulle riparate → revisore cieco su sane + riparate (**una sola chiamata**) → revisore delle correzioni.
+   - Così R ≈ costo della sola patch (~1.400 token) invece di 3.600.
+2. **Riparabili:** domande i cui problemi ricadono tutti nelle classi `lunga`, `contenuta`, `uguali`, `ew`, `passi`, `opzioni` (`CLASSI`).
+   - Le classi del revisore e `doppione`, `citazione`, `testo`, `tipo`, `fill` restano scarti.
+3. **Una chiamata `chiediMisurato(…, 'ripara')` per giro.** Per ogni domanda manda: indice, domanda, campi attuali, problemi e le sole pagine `[[…]]` che contengono le sue citazioni. Risposta: `{"patch":[{"i","o"?,"ew"?,"e"?}]}`.
+   - Campi autorizzati: `o`+`ew` per `lunga`/`contenuta`/`uguali`/`opzioni`, `ew` per `ew`, `e` per `passi`.
+   - La corretta resta `o[0]`: la patch non può spostarla. Il controllo è che `o[0]` normalizzato non cambi di significato; se la patch lo cambia, viene rifiutata.
+4. **Applicazione:** `DiagnosiQuiz.applicaPatch(qs, patch, autorizzate, valido?)` con un validatore opzionale per il formato a 5 opzioni e 4 `ew`.
+   - Costo: ~100 B in `strumenti-quiz.js`, dove il margine è 656 B.
+   - Prima verificare che `strumenti-quiz.js` sia già caricato quando gira il Cervello (`caricaStrumentiQuiz`).
+5. **Misura:** l'`esito` aggiunge `riparate` (mandate alla patch) e `riuscite` (passate a `controlla` dopo la patch).
+6. **Peso:** `quiz-cervello.js` è a 11.271 B su 12.288, margine ~1.000 B. Scrivere compatto, con la tabella dei campi derivata da `CLASSI`.
+
+**Fase C:** il revisore delle correzioni (`revisiona`, seconda chiamata) riceve solo le pagine `[[…]]` che contengono le citazioni delle domande in esame. Se nessuna pagina corrisponde, riceve tutte le fonti come oggi.
+
+**Test:**
+- `mock_cervello.py` risponde anche alla fase «ripara» e corregge la quota «lunga»;
+- E2E `test/riparazione_quiz.py`:
+  - una domanda «lunga» riparata diventa pronta senza una seconda scrittura (conteggio delle chiamate `genera`);
+  - una patch con campi non autorizzati viene rifiutata;
+  - un doppione non va alla patch;
+  - il prompt del revisore delle correzioni non contiene pagine non citate;
+- mutazioni rosse;
+- suite completa, Chromium, CI.
+
+**Poi:**
+- R07, passo 3, nel repository e su Drive;
+- misura «dopo» con lo stesso strumento e lo stesso router;
+- criteri: token per pronta ≤ 0,7 × baseline e rifiuto del revisore ≤ baseline.
