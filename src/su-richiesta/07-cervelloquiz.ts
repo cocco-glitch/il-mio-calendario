@@ -229,6 +229,29 @@ const CervelloQuiz = (() => {
       difetti: candidate.filter(d => problemi.has(d) || sospese.has(d)).map(d => [d, (problemi.get(d) || [sospese.get(d)!]).join('; ')]) };
   }
 
+  /** 07/12 (fonte per lotto, D2). Prima ogni lotto mandava tutta la fonte (fino a 120k con la chiave Gemini): se Gemini non rispondeva il router
+   *  accorciava la coda del testo per Groq/Cohere, e ogni lotto leggeva la stessa testa (E2E test/fonte_per_lotto.py: 4/4 accorciate, 1 finestra su 4).
+   *  Ora la finestra sta nel budget del modello PIÙ PICCOLO della catena di «genera» (IA.budgetCaratteriPrudente, quello del router), così nessun
+   *  ripiego la taglia, ed entro il tetto della coda dei piani (CodaQuizRunner.FONTE_LOTTO). I blocchi sono quelli della coda (pagineTesto, ≤ 5.000);
+   *  la finestra parte da `da` e il cursore restituito è il blocco seguente (si ricomincia dall'inizio dopo l'ultimo). Fonte che sta tutta: null, come prima. */
+  async function finestraLotto(o: RichiestaQuiz, fonti: Fonte[], da: number): Promise<{ fonti: Fonte[]; cursore: number; budget: number } | null> {
+    const forn = await IA.catena('genera'); if (!forn.length) return null;   // nessuna chiave: decide il router, come prima
+    const budget = Math.min(...forn.map(f => IA.budgetCaratteriPrudente(IA.USCITA.genera, f.prov, f.modello)));
+    const base = msgGenera(o, [], o.nMcq, o.nFill, [], [], '').reduce((t, m) => t + m.content.length, 0) + RISERVA_LOTTO;
+    const max = Math.max(2000, Math.min(CodaQuizRunner.FONTE_LOTTO, budget - base));
+    if (fonti.reduce((t, f) => t + f.testo.length, 0) <= max) return null;
+    const pagine = fonti.flatMap(f => f.testo.split(/(?=\[\[)/).filter(p => p.trim()).flatMap(p => { const testa = (p.match(/^\[\[[^\]]*\]\]/) || [''])[0];
+      return CodaQuizRunner.pagineTesto(p.slice(testa.length), Math.min(5000, max - testa.length - 2)).map(x => ({ f, testa, testo: x.testo })); }));
+    if (!pagine.length) return null;
+    const scelte: typeof pagine = []; let tot = 0, i = da % pagine.length;
+    while (scelte.length < pagine.length) { const p = pagine[i], l = p.testa.length + p.testo.length + 2; if (scelte.length && tot + l > max) break; scelte.push(p); tot += l; i = (i + 1) % pagine.length; }
+    const per = new Map<Fonte, string[]>();
+    for (const p of scelte) { const a = per.get(p.f) || []; a.push((p.testa ? p.testa + '\n' : '') + p.testo); per.set(p.f, a); }
+    return { fonti: Array.from(per, ([f, t]) => ({ ...f, testo: t.join('\n\n') })), cursore: i, budget };
+  }
+  /** Spazio del prompt oltre fonti e regole: specifica della scheda ed elenco minimo delle «già presenti» (il resto lo adatta `budgetPrompt`). */
+  const RISERVA_LOTTO = 800;
+
   // ---------- l'intero processo ----------
   async function crea(o: RichiestaQuiz, passo: (t: string) => void, destinazione?: DestinazioneQuiz): Promise<QCreato> {
     const chiavi = Array.from(new Set((o.argomento + ' ' + o.extra).split(/[\s,;:/()«»"]+/).map(n2).filter(w => w.length > 3))).slice(0, 12);
@@ -236,7 +259,7 @@ const CervelloQuiz = (() => {
     const testoIncollato = o.testoIncollato?.trim();
     const quota = limiteTesto(o.fonti.length + (testoIncollato ? 1 : 0));
     if (testoIncollato) {
-      if (testoIncollato.length > quota) throw new Error('Il testo supera il limite per queste fonti (' + quota + ' caratteri). Riduci il testo o togli una fonte.');
+      if (testoIncollato.length > quota && !destinazione?.lotto) throw new Error('Il testo supera il limite per queste fonti (' + quota + ' caratteri). Riduci il testo o togli una fonte.');
       fonti.push({ id: 'testo-incollato', nome: 'Testo incollato', pagine: '', testo: '[[Testo incollato]]\n' + testoIncollato });
     }
     for (const f of o.fonti) { const x = await leggi(f, chiavi, quota, passo, o.argomento); if (x) fonti.push(x); }
@@ -252,13 +275,16 @@ const CervelloQuiz = (() => {
         if (pertinenti.length) fonte.testo = pertinenti.join('\n');
       }
     }
+    // 07/12 (fonte per lotto, D2): in un lotto della coda solo una finestra della fonte; il lotto seguente riparte dal cursore
+    const tutteFonti = fonti.slice(), finestra = destinazione?.lotto ? await finestraLotto(o, fonti, destinazione.quiz.cursoreFonte || 0) : null;
+    if (finestra) fonti.splice(0, fonti.length, ...finestra.fonti);
     const testoFonti = fonti.map(f => f.testo).join('\n');
     const banca = Stato.tutti<QCreato>('qcreato').flatMap(r => r.domande.map(d => d.q)).slice(-200);
     if (destinazione) banca.push(...destinazione.quiz.domande.map(d => d.q), ...(destinazione.quiz.daRivedere || []).map(x => x.domanda.q));
     const specifica = scheda ? 'Scheda confermata: ' + JSON.stringify(scheda) : '';
     const c: Cervello = { o, fonti, testoFonti, banca, gia: (destinazione?.quiz.domande || []).map(d => d.q), buone: [], modelli: new Set<string>(), misure, specifica, scheda,
       applicazioni: destinazione?.applicazione ? [destinazione.applicazione] : scheda ? [scheda.copertura] : [...(destinazione?.quiz.applicazioni || [])],
-      soloApplicazione: destinazione?.applicazione, imparaApplicazioni: !destinazione || !!destinazione.lotto };
+      soloApplicazione: destinazione?.applicazione, imparaApplicazioni: !destinazione || !!destinazione.lotto, budgetPrompt: finestra?.budget };
     const { modelli, applicazioni } = c;
     let scartate = 0, fb = '';
     const sospese = new Map<any, string>();
@@ -320,7 +346,8 @@ const CervelloQuiz = (() => {
       const aggiornato = { ...attuale, misure: (attuale.misure || []).concat(misure), domande: aggiornate, daRivedere: pendenti,
         modelli: Array.from(new Set(attuale.modelli.concat(Array.from(modelli)))), scartate: attuale.scartate + scartate };
       if (destinazione.lotto && attuale.ripresa) {
-        aggiornato.fonti = fonti.map(f => ({ nome:f.nome, id:f.id, pagine:f.pagine, mimeType:o.fonti.find(x => x.id === f.id)?.mimeType }));
+        aggiornato.fonti = tutteFonti.map(f => ({ nome:f.nome, id:f.id, pagine:f.pagine, mimeType:o.fonti.find(x => x.id === f.id)?.mimeType }));
+        if (finestra) aggiornato.cursoreFonte = finestra.cursore;
         aggiornato.applicazioni = Array.from(new Set([...(attuale.applicazioni || []), ...applicazioni]));
         const tutte = aggiornato.domande, presF = tutte.filter(d => d.t === 'fill').length;
         let rip = attuale.ripresa;

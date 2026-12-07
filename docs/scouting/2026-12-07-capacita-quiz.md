@@ -119,3 +119,24 @@ Il costo in dollari delle chiavi è 0 (piani gratuiti). Il costo vero è il temp
 - **Decisione dell'utente (07/12, 17:00):** prima si corregge l'app, poi si misura la scala sul codice corretto. Intervento separato: «Quiz · fonte per lotto adattata ai modelli disponibili».
   - Se il modello che regge il testo lungo non è disponibile, il lotto taglia la fonte al budget dei modelli liberi (`IA.pianificaBudgetCaratteri` esiste già).
   - Ogni lotto legge una finestra diversa della fonte: meno doppioni, anche con la sola Groq.
+
+## Diagnosi corretta e correzione D1+D2 (07/12, 17:30–19:00)
+- **L'ipotesi del «Blocco trovato» è falsificata.** Il router non ammette «solo Gemini»: nel percorso Crea quiz `tronca` non è `false` e il router accorcia il testo per Groq/Cohere (`07-ia.ts`, `accorcia`). E2E con la sola rete dei fornitori finta (router e contatori veri), `test/fonte_per_lotto.py`, prima della correzione: Gemini 503 → 20/20 in 2 s; 429 → 20/20 in 2 s; muto → 20/20 in 46 s. In tutti e tre i casi: **4/4 scritture accorciate dal router, 1 finestra di fonte su 4** (ogni lotto la stessa testa).
+- **Sonde vere** (quota gratuita, 6 domande):
+
+  | # | Difetto | Dato |
+  |---|---|---|
+  | D1 | errore permanente ripetuto | sola Groq: `limiteTesto` 22k < 116.832 → «Il testo supera il limite…»; contiene «limite» → `ritardo`/coda lo riprovano ogni 65 s per sempre; 0 richieste HTTP in 200 s |
+  | D2 | fonte per lotto | come nel mock |
+  | D3 | Cohere a 43,7k caratteri | annullata a 30.001 ms (primo byte), 4/4: la richiesta non è in streaming, il primo byte arriva a fine generazione |
+  | D4 | quota giornaliera Groq | gpt-oss-120b 429 «tokens per day (TPD): Limit 200000, Used 198765»; il router non conosce il TPD e riprova ogni 65 s |
+  | D5 | sovraccarico Gemini | solo Gemini, 3 modelli su 3 in 503 → «Nessun modello ha risposto» non è transitorio → pausa con errore |
+  | D6 | 0 valide su 15 | 3 scritture riuscite nella run reale, nessuna domanda valida; classi di scarto non registrate (da misurare) |
+
+- **Decisione dell'utente:** ora D1+D2; D3–D5 intervento «Router · limiti reali di Groq, Cohere e Gemini»; D6 alla prima run vera.
+- **Correzione D2** (`CervelloQuiz.finestraLotto`): in un lotto della coda la fonte è una finestra che sta nel budget del modello **più piccolo** della catena di «genera» (`IA.budgetCaratteriPrudente`, lo stesso calcolo del router: così nessun ripiego la taglia) ed entro `CodaQuizRunner.FONTE_LOTTO` (12.000, lo stesso tetto della coda dei piani); blocchi di `pagineTesto` (≤ 5.000); il lotto seguente riparte dal cursore `QCreato.cursoreFonte`. Il revisore vede la stessa finestra del generatore. Una fonte che sta tutta resta com'è.
+  - Perché il più piccolo e non il primo candidato (`pianificaBudgetCaratteri`): se il lotto si dimensiona su Gemini e Gemini fallisce, il ripiego su Groq accorcia di nuovo (mutazione M3 rossa: 1 revisione su 8 accorciata con Groq a 6.000 TPM).
+  - Costo: con Gemini un lotto prima mandava fino a 120k caratteri (~34k token) per chiamata; ora ≤ 12k (~3,4k token). Copertura: 20 domande leggono ~25–37k caratteri su 117k; le run lunghe ruotano su tutta la fonte.
+- **Correzione D1:** un lotto non lancia più «supera il limite» (la finestra lo rende inutile); in difesa la coda mette in pausa col motivo vero anche questo errore (`/troppo lungo|supera il limite/`), invece di riprovarlo ogni 65 s.
+- **Dopo la correzione** (stesso E2E, 3 scenari: Gemini 503, Gemini muto, sola Groq): 20/20, 0/8 chiamate accorciate, 4 finestre diverse su 4, revisore sulla stessa finestra, cursore 8; D1 in pausa col motivo.
+- **Mutazioni (tutte rosse):** M1 finestra non applicata; M2 cursore fermo; M3 budget del modello più grande; M4 regex di D1 senza «supera il limite»; M5 limite del testo anche nei lotti.
