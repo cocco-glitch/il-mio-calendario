@@ -22,13 +22,15 @@ const OggiPilota = (() => {
             ascolta = false;
             addEventListener('popstate', () => { if (pilotaOn() && !history.state?.imcPos)
                 document.querySelector('.testata .indietro')?.click(); });
-            new MutationObserver(r => r.forEach(m => m.addedNodes.forEach(n => {
+            const pilotaDi = (n) => {
                 const q = pilotaOn() && n.querySelector;
                 if (q && n.querySelector('.carte-area'))
                     void caricaChunk('carte-pilota.js', () => typeof CartePilota < 'u').then(() => CartePilota.aggancia(n));
                 else if (q && n.querySelector('.appunto-titolo'))
                     void caricaChunk('appunti-pilota.js', () => typeof AppuntiPilota < 'u').then(() => AppuntiPilota.aggancia(n));
-            }))).observe(document.body, { childList: true });
+            };
+            new MutationObserver(r => r.forEach(m => m.addedNodes.forEach(pilotaDi))).observe(document.body, { childList: true });
+            [...document.body.children].forEach(pilotaDi);
         }
         const su = main.querySelector(':scope > .pagina > .btn-testo.indietro, :scope > div > .btn-testo.indietro:first-child');
         if (su)

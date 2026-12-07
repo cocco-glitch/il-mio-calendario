@@ -800,7 +800,7 @@ const FineQuizUI = (() => {
         }
         apriAppunto(a);
     }
-    function avviaCarteDi(id) { avviaCarte([mazzoDi(id)], 'Errori · ' + (trovaScheda(id) ? Studio.etichetta(trovaScheda(id).k) : 'quiz')); }
+    function avviaCarteDi(id) { avviaCarte([mazzoDi(id)], 'Errori · ' + (trovaScheda(id) ? Studio.etichetta(trovaScheda(id).k) : 'quiz'), { richiesta: true }); }
     function inserisci(box, el) {
         const dopoDi = box.querySelector(':scope > .qz-neuro') || box.querySelector(':scope > .qz-livelli + p');
         if (dopoDi) {

@@ -4376,7 +4376,7 @@ function apriAppunto(a, extra = {}, alRiassunto = false) {
         }
         if (s === 'carte') {
             salvaOra();
-            avviaCarte(['mz-ap-' + ap.id.replace(/^ap-/, '')], ap.titolo);
+            avviaCarte(['mz-ap-' + ap.id.replace(/^ap-/, '')], ap.titolo, { richiesta: true });
         }
         if (s === 'del') {
             const x = Stato.prendi(ap.id);
@@ -4590,7 +4590,7 @@ function vistaAppunti() {
         const n = Appunti.estraiCarte(a.testo).length, anteprima = a.testo.replace(/[#*_{}>`-]|::/g, ' ').replace(/\s+/g, ' ').trim().slice(0, griglia ? 160 : 110);
         const quando = fmt(new Date(a.updatedAt), { day: 'numeric', month: 'short' });
         const menu = () => [{ t: 'Apri', ic: 'documento', f: () => apriAppunto(a) }, { t: 'Copri e ricorda', ic: 'cervello', f: () => apriCornell(a, true) },
-            n ? { t: 'Ripassa le sue carte', ic: 'carte', f: () => avviaCarte(['mz-ap-' + a.id.replace(/^ap-/, '')], a.titolo) } : null,
+            n ? { t: 'Ripassa le sue carte', ic: 'carte', f: () => avviaCarte(['mz-ap-' + a.id.replace(/^ap-/, '')], a.titolo, { richiesta: true }) } : null,
             { t: 'Vista Cornell', ic: 'modello', f: () => apriCornell(a, false) }];
         if (griglia)
             return lungo(h('button.nota-tessera', { onclick: () => apriAppunto(a) }, h('span.nota-anteprima' + (manoVuota(a.mano) ? '.testo' : ''), null, !manoVuota(a.mano) ? h('img', { src: miniaturaMano(a), alt: '', loading: 'lazy' }) : (anteprima || 'Appunto vuoto')), h('span.nota-titolo', null, a.sub ? segnoMateria(a.sub) : null, a.titolo || 'Appunto'), h('span.nota-sotto', null, quando + (a.sub ? ' · ' + Studio.etichetta(a.sub) : '') + (n ? ' · ' + n + ' carte' : ''))), menu, a.titolo || 'Appunto');
@@ -5185,14 +5185,14 @@ const Carte = (() => {
         return out;
     }
     function mem(v) { return Stato.prendi(idMem(v)); }
-    const nuovePerGiorno = () => { const e = modalitaEsame(); return e !== null && e <= 3 ? 0 : imp().carteNuove || 20; };
+    const nuovePerGiorno = (richiesta = false) => { const e = modalitaEsame(); return !richiesta && e !== null && e <= 3 ? 0 : imp().carteNuove || 20; };
     const ripassiPerGiorno = () => imp().carteRipassi || 150;
-    function coda(ids, oggiK = ymd(new Date())) {
+    function coda(ids, oggiK = ymd(new Date()), richiesta = false) {
         const tutte = voci(ids);
         const scad = tutte.map(v => ({ v, m: mem(v) })).filter(x => x.m && x.m.due <= oggiK && x.m.ultimo !== oggiK)
             .map(x => ({ v: x.v, r: Ripassi.recuperabilita(Math.max(0, giorni(x.m.ultimo, oggiK)), x.m.s) })).sort((a, b) => a.r - b.r).slice(0, ripassiPerGiorno()).map(x => x.v);
         const giaNuove = Stato.tutti('memoria').filter(m => m.er.startsWith('carta:') && m.log && m.log[0] && m.log[0][0] === oggiK).length;
-        const nuove = tutte.filter(v => !mem(v)).slice(0, Math.max(0, nuovePerGiorno() - giaNuove));
+        const nuove = tutte.filter(v => !mem(v)).slice(0, Math.max(0, nuovePerGiorno(richiesta) - giaNuove));
         const out = [];
         let i = 0, j = 0;
         while (i < scad.length || j < nuove.length) {
@@ -5307,7 +5307,7 @@ const domandaDi = (c, rev) => c.tipo === 'cloze' ? htmlCarta(c.f, 'nascondi') : 
 const testoPiano = (s) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
 const normRisp = (s) => norm(testoPiano(s)).replace(/[.;:!?]+$/, '').replace(/,/g, '.').replace(/\s+/g, ' ').trim();
 function avviaCarte(ids, titolo = 'Flashcard', opz = {}) {
-    const coda = opz.coda || Carte.coda(ids);
+    const coda = opz.coda || Carte.coda(ids, undefined, opz.richiesta);
     if (!coda.length) {
         avviso('Nessuna carta da ripassare oggi. 🎉');
         return;
@@ -6795,7 +6795,7 @@ function sezioneDomande() {
         return h('div.dom-voce', null, h('div.tenue.piccolo', null, gruppoDomanda(x) + ' · ' + x.titolo + ' · sbagliata ' + x.volte + (x.volte === 1 ? ' volta' : ' volte') + (x.giuste ? ' · giusta ' + x.giuste : '')), h('div.dom-q', null, x.q), h('button.btn-testo', { onclick: (e) => { risp.hidden = !risp.hidden; e.target.textContent = risp.hidden ? 'Prima prova a rispondere, poi mostra la risposta' : 'Nascondi'; } }, 'Prima prova a rispondere, poi mostra la risposta'), risp);
     };
     return h('section.card', null, h('h2.card-titolo', null, 'Domande sbagliate'), h('div.tenue.piccolo', null, 'Raccolte in automatico dai quiz fatti nell\'app (sezione «Da rivedere»). Ricorrenti = sbagliate almeno 2 volte: ripassale prima delle simulazioni.'), h('div.segmenti', null, h('button' + (filtro === 'ricorrenti' ? '.attivo' : ''), { onclick: () => { UI.domFiltro = 'ricorrenti'; disegna(); } }, 'Ricorrenti ' + nR), h('button' + (filtro === 'aperte' ? '.attivo' : ''), { onclick: () => { UI.domFiltro = 'aperte'; disegna(); } }, 'Aperte ' + nA), h('button' + (filtro === 'risolte' ? '.attivo' : ''), { onclick: () => { UI.domFiltro = 'risolte'; disegna(); } }, 'Risolte ' + nG)), nA ? h('button.btn.neutro', { onclick: () => { const n = Carte.daErrori(Domande.aperte(), true).length; if (n)
-            avviso(n + ' errori trasformati in flashcard.'); avviaCarte(['mz-errori'], 'Errori dei quiz'); } }, '🃏 Ripassa gli errori come flashcard') : null, elenco.length ? elenco.slice(0, quante).map(voce) : h('div.vuoto', null, filtro === 'ricorrenti' ? 'Nessuna domanda sbagliata due volte. 👍' : 'Niente qui per ora.'), elenco.length > quante && quante < 60 ? h('button.btn.neutro', { onclick: () => { UI.domTutte = true; disegna(); } }, 'Mostra altre ' + (Math.min(60, elenco.length) - quante)) : null);
+            avviso(n + ' errori trasformati in flashcard.'); avviaCarte(['mz-errori'], 'Errori dei quiz', { richiesta: true }); } }, '🃏 Ripassa gli errori come flashcard') : null, elenco.length ? elenco.slice(0, quante).map(voce) : h('div.vuoto', null, filtro === 'ricorrenti' ? 'Nessuna domanda sbagliata due volte. 👍' : 'Niente qui per ora.'), elenco.length > quante && quante < 60 ? h('button.btn.neutro', { onclick: () => { UI.domTutte = true; disegna(); } }, 'Mostra altre ' + (Math.min(60, elenco.length) - quante)) : null);
 }
 
 const PRESET_COGNITIVI = {
@@ -13699,7 +13699,8 @@ const Pianificatore = (() => {
         let ord = 0, maxB = bloccoMax(f.giorni.filter(g => g.data <= fin.fineNuovi), f.bufferPct);
         if (bio)
             maxB = Math.min(maxB, bio.bloccoMin);
-        const picchi = bio ? picchiCircadiani(normalizzaProfilo(v.profiloBio).cronotipo) : [];
+        const crono = normalizzaProfilo(v.profiloBio).cronotipo, picchi = bio ? picchiCircadiani(crono) : [];
+        const DIP = bio ? dipCronotipo(crono) : DIP_BASE;
         for (const u of ordine)
             for (let l = 1; l <= ob; l++) {
                 const { n, m } = pezzi(u.minutiBase * molt * QUOTE[l - 1], maxB);
@@ -13887,7 +13888,11 @@ const Pianificatore = (() => {
         };
     }
     const HARD_CAP_ANALITICO = 270;
-    const DIP = [13 * 60, 15 * 60];
+    const DIP_BASE = [13 * 60, 15 * 60];
+    const DIP_CRONOTIPO = {
+        mattutino: [12 * 60 + 30, 14 * 60 + 30], intermedio: DIP_BASE, serotino: [13 * 60 + 30, 15 * 60 + 30]
+    };
+    const dipCronotipo = (c) => DIP_CRONOTIPO[normalizzaProfilo({ cronotipo: c }).cronotipo];
     const SERA = LIMITE_SERA - 60;
     const L = (livello, nome, oreRealiMin, oreRealiMax, capSforzoAnaliticoMin, ritenzioneTargetFSRS, itemPerMicroQuiz, maxCardAutogenerateGiorno, abilitaCornellAuto, abilitaTrabocchetti, abilitaMiniCasiCatena, gradoInterleaving, pauseWakefulRestMin, moltiplicatoreResaEquivalente) => ({ livello, nome, oreRealiMin, oreRealiMax, capSforzoAnaliticoMin: Math.min(HARD_CAP_ANALITICO, capSforzoAnaliticoMin), ritenzioneTargetFSRS, itemPerMicroQuiz, maxCardAutogenerateGiorno,
         abilitaCornellAuto, abilitaTrabocchetti, abilitaMiniCasiCatena, gradoInterleaving, pauseWakefulRestMin, moltiplicatoreResaEquivalente });
@@ -13951,64 +13956,12 @@ const Pianificatore = (() => {
         intermedio: [[9 * 60 + 30, 12 * 60 + 30], [16 * 60, 19 * 60]],
         serotino: [[11 * 60, 12 * 60 + 45], [17 * 60, SERA]],
     };
-    const INIZIO_GIORNATA = { mattutino: 8 * 60, intermedio: 8 * 60 + 30, serotino: 9 * 60 + 30 };
     const picchiCircadiani = (c) => PICCHI[normalizzaProfilo({ cronotipo: c }).cronotipo];
     function modalitaOffloading(cfg) {
         const m = ['micro-quiz lampo (' + cfg.itemPerMicroQuiz + ' item, Lag-Buffered Loop)', 'flashcard visive', 'richiamo orale'];
         if (cfg.abilitaCornellAuto)
             m.splice(2, 0, 'card da note Cornell (max ' + cfg.maxCardAutogenerateGiorno + '/giorno)');
         return m;
-    }
-    function allocaGiornata(livello, profilo, o = {}) {
-        const p = normalizzaProfilo(profilo || {}), g = applicaGuardRailBiologici(livello, p), cfg = configLivello(g.livello);
-        const totale = Math.round(clamp(o.minuti != null ? +o.minuti : cfg.oreRealiMax * 60, 0, cfg.oreRealiMax * 60));
-        const cap = Math.min(HARD_CAP_ANALITICO, cfg.capSforzoAnaliticoMin), pic = picchiCircadiani(p.cronotipo), offl = modalitaOffloading(cfg);
-        const faded = !!o.daZero && (o.giorno || 0) < 2;
-        const slot = [];
-        let t = o.inizio ? minDi(o.inizio) : INIZIO_GIORNATA[p.cronotipo], studio = 0, anal = 0, nA = 0, nO = 0, nD = 0;
-        for (let giri = 0; giri < 100 && studio < totale && t + 15 <= LIMITE_SERA; giri++) {
-            let len = Math.min(g.bloccoMin, totale - studio, LIMITE_SERA - t), tipo, modalita, analitico = false;
-            if (t >= DIP[0] && t < DIP[1]) {
-                len = Math.min(len, DIP[1] - t);
-                tipo = 'flashcard_dip';
-                modalita = nD++ % 2 ? 'cue Cornell' : 'flashcard a bassa frizione';
-            }
-            else if (t >= SERA) {
-                tipo = 'consolidamento';
-                modalita = 'consolidamento leggero e chiusura errori del giorno';
-            }
-            else {
-                if (t < DIP[0])
-                    len = Math.min(len, DIP[0] - t);
-                else
-                    len = Math.min(len, SERA - t);
-                const pk = pic.find(([a, b]) => t >= a && t < b);
-                if (pk && cap - anal >= 20) {
-                    len = Math.min(len, pk[1] - t, cap - anal);
-                    analitico = true;
-                    tipo = nA++ % 2 === 0 ? 'L1_codifica' : faded ? 'L3_faded' : 'L3_problemi';
-                    modalita = tipo === 'L1_codifica' ? 'codifica di teoria nuova' : tipo === 'L3_faded' ? 'Faded Worked Examples guidati' : 'problemi' + (cfg.abilitaTrabocchetti ? ' + trabocchetti' : '') + (cfg.abilitaMiniCasiCatena ? ' + mini-casi a catena' : '');
-                }
-                else {
-                    tipo = 'offloading';
-                    modalita = offl[nO++ % offl.length];
-                }
-            }
-            if (len < 15) {
-                t = t < DIP[0] && t + len >= DIP[0] ? DIP[0] : t + Math.max(len, 5);
-                continue;
-            }
-            slot.push({ ora: hhmm(t), min: len, tipo, analitico, modalita });
-            studio += len;
-            if (analitico)
-                anal += len;
-            t += len;
-            if (studio < totale && t + g.pausaMin + 15 <= LIMITE_SERA) {
-                slot.push({ ora: hhmm(t), min: g.pausaMin, tipo: 'wakeful_rest', analitico: false, modalita: 'Wakeful Rest: zero schermi' });
-                t += g.pausaMin;
-            }
-        }
-        return { slot, livello: g.livello, analiticoMin: anal, studioMin: studio, avvisi: g.avvisi };
     }
     function monitoraAffaticamento(stats, o) {
         const ieri = piu(o.oggi, -1), l2 = piu(o.oggi, -2), l3 = piu(o.oggi, -3);
@@ -14228,8 +14181,8 @@ const Pianificatore = (() => {
     return { finestraFinale, segnaliIper, materiaSk, occupatoDaEventi, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
         unitaDaStruttura, applicazioniDaTitolo, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
         compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, LIMITE_SERA, MAX_TOKEN_MAPPA,
-        MATRICE_LIVELLI, HARD_CAP_ANALITICO, DIP, configLivello, sessioniQuiz, normalizzaProfilo, cronotipoDaRmeq, descriviProfilo, applicaGuardRailBiologici,
-        picchiCircadiani, modalitaOffloading, allocaGiornata, monitoraAffaticamento, attivaDeload, livelloEffettivo, aggiornaDeload };
+        MATRICE_LIVELLI, HARD_CAP_ANALITICO, DIP: DIP_BASE, dipCronotipo, configLivello, sessioniQuiz, normalizzaProfilo, cronotipoDaRmeq, descriviProfilo, applicaGuardRailBiologici,
+        picchiCircadiani, modalitaOffloading, monitoraAffaticamento, attivaDeload, livelloEffettivo, aggiornaDeload };
 })();
 
 function puntiDeboli() {
@@ -18731,7 +18684,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.81.1';
+const VERSIONE = '0.82.1';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
