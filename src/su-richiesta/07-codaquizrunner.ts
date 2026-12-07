@@ -138,8 +138,6 @@ const CodaQuizRunner = (() => {
    *  05/12: l'elenco delle domande già presenti non è qui: il cervello lo adatta allo spazio che resta nel budget (budgetPrompt). */
   const REGOLE_CERVELLO = 3000;
   const maxOutPer = (n: number) => Math.min(4096, Math.max(900, n * 650));
-  /** Caratteri di fonte per lotto (predefinito; nella coda dei piani `maxCaratteriFonte` 2.000–24.000). 07/12: lo usa anche Crea quiz (CervelloQuiz.finestraLotto). */
-  const FONTE_LOTTO = 12000;
   function limiteDaMessaggi(l: LavoroQuiz, messaggi: Array<{ content: string }>, budgetCaratteri?: number): number {
     const configurato = intero(l.specifica.maxCaratteriFonte, 2000, 24000, FONTE_LOTTO);
     const istruzioni = messaggi.reduce((tot, m) => tot + m.content.length, 0) + 80;
@@ -181,8 +179,20 @@ const CodaQuizRunner = (() => {
     const righe = pagineDelLavoro(l).map(p => ({ p, punti: chiavi.reduce((n, k) => n + (parole(p.testo).includes(k) ? 1 : 0), 0) }))
       .sort((a, b) => b.punti - a.punti || a.p.n - b.p.n);
     if (!righe.length) return [];
-    const ruotate = righe.slice(batch % righe.length).concat(righe.slice(0, batch % righe.length));
-    return ritagliaPagine(ruotate.map(r => r.p), batch, max).sort((a, b) => a.n - b.n);
+    // 07/12: finestre consecutive con lo stesso meccanismo di Crea quiz (prima: rotazione di 1 pagina per lotto, finestre quasi uguali).
+    // Le pagine più lunghe di max vanno in pezzi; il cursore del lotto `batch` si ricostruisce dai lotti precedenti (nessuno stato nuovo nel lavoro).
+    if (max <= 0) return [];
+    const blocchi = righe.flatMap(r => r.p.testo.length <= max ? [r.p]
+      : Array.from({ length: Math.ceil(r.p.testo.length / max) }, (_, i) => ({ ...r.p, testo: r.p.testo.slice(i * max, (i + 1) * max).trim() })));
+    let da = 0; for (let k = 0; k < batch; k++) da = finestra(blocchi, da, max).cursore;
+    return finestra(blocchi, da, max).scelti.sort((a, b) => a.n - b.n);
+  }
+  /** 07/12: finestra di un lotto, unica per la coda dei piani e Crea quiz. Dal blocco `da` prende blocchi consecutivi (dopo l'ultimo si torna al primo)
+   *  finché il testo sta in `max` (almeno uno); `cursore` = blocco da cui parte il lotto seguente. `extra`: caratteri in più per blocco (intestazioni). */
+  function finestra<T extends { testo: string }>(blocchi: T[], da: number, max: number, extra: (b: T) => number = () => 0): { scelti: T[]; cursore: number } {
+    const scelti: T[] = []; let tot = 0, i = blocchi.length ? da % blocchi.length : 0;
+    while (scelti.length < blocchi.length) { const b = blocchi[i], l = b.testo.length + extra(b); if (scelti.length && tot + l > max) break; scelti.push(b); tot += l; i = (i + 1) % blocchi.length; }
+    return { scelti, cursore: i };
   }
   /** 05/12 (simulazione studente, intervento 4): lotto adattivo AIMD, come il controllo di congestione di TCP, ma sul solo guasto.
    *  Taratura [I] (14 semi per n): corrette per richiesta 0,28 (n=2) · 0,40 (3) · 0,42 (4) · 0,47 (5) · 0,39 (6) · 0,45 (8), e un lotto
@@ -270,6 +280,10 @@ const CodaQuizRunner = (() => {
           if (p) { n = pendenti.length ? n : candidato; maxOut = uscita; piano = p; break; }
         }
         if (!piano) throw new Error('Nessun provider disponibile ha budget sufficiente per una domanda: controlla chiavi e quota oppure aggiungi Gemini.');
+        // 07/12: le pagine stanno anche nel modello più piccolo che regge un lotto minimo (IA.budgetComune), non solo nel primo candidato:
+        // con tronca:false un ripiego su un modello più piccolo altrimenti salterebbe il testo «troppo lungo»
+        if (!pendenti.length) { const istruzioni = prompt(l, n, []).reduce((t, m) => t + m.content.length, 0) + 80 + REGOLE_CERVELLO,
+          comune = await IA.budgetComune('genera', maxOut, istruzioni + 2000); if (comune !== null) piano = { ...piano, caratteri: Math.min(piano.caratteri, comune) }; }
       }
       const numeri = new Set(pendenti.flatMap(x => x.pagine)); let pagine = pendenti.length && l.input
         ? ritagliaPagine(l.input.pagine.filter(p => numeri.has(p.n)), batch, limiteCorrezione(l, pendenti, piano?.caratteri)) : selezionaPagine(l, batch, n, piano ? Math.max(2000, piano.caratteri - REGOLE_CERVELLO) : undefined);
@@ -327,5 +341,5 @@ const CodaQuizRunner = (() => {
   }
 
   return { specifica, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
-    creaDaPdf, creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, FONTE_LOTTO, prompt, domandeDa, avanza };
+    creaDaPdf, creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza };
 })();

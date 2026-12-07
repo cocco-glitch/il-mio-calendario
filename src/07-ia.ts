@@ -418,6 +418,13 @@ const IA = (() => {
     };
     return prova(SOGLIA, false) || prova(1, true);
   }
+  /** 07/12 (fonte per lotto): budget d'ingresso comune alla catena del ruolo = il più piccolo tra i modelli che reggono almeno `minimo` caratteri,
+   *  con lo stesso calcolo con cui `invia` decide se un testo sta (`budgetCaratteriPrudente`). Un lotto dimensionato qui non viene accorciato né
+   *  saltato quando il primo candidato fallisce; i modelli sotto `minimo` il router li salterebbe comunque. null = nessuno lo regge o nessuna chiave. */
+  async function budgetComune(r: Ruolo, out: number, minimo = 0): Promise<number | null> {
+    const b = (await catena(r)).map(f => budgetCaratteriPrudente(out, f.prov, f.modello)).filter(x => x >= minimo);
+    return b.length ? Math.min(...b) : null;
+  }
   /** Motivo per cui il modello va saltato ora ('' = utilizzabile). */
   function bloccato(p: Prov, m: string, serve: number, k: string): string {
     const ora = Date.now(), P = RP[p], s = sm(p, m);
@@ -780,7 +787,7 @@ const IA = (() => {
       via.forEach(k => localStorage.removeItem(k));
     } catch (_) { /* localStorage non disponibile: nulla da pulire */ }
   })();
-  return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, leggibile, provaFornitore, chiedi, testo, json: (msgs: Msg[], r: Ruolo, o?: Opz) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoChiave, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri, USCITA,
+  return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, leggibile, provaFornitore, chiedi, testo, json: (msgs: Msg[], r: Ruolo, o?: Opz) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoChiave, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri, budgetComune, USCITA,
     chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, XKIRO_FREE, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
     _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
     get gemini() { return !!chiave('gemini'); } };

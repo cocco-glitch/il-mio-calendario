@@ -231,23 +231,21 @@ const CervelloQuiz = (() => {
 
   /** 07/12 (fonte per lotto, D2). Prima ogni lotto mandava tutta la fonte (fino a 120k con la chiave Gemini): se Gemini non rispondeva il router
    *  accorciava la coda del testo per Groq/Cohere, e ogni lotto leggeva la stessa testa (E2E test/fonte_per_lotto.py: 4/4 accorciate, 1 finestra su 4).
-   *  Ora la finestra sta nel budget del modello PIÙ PICCOLO della catena di «genera» (IA.budgetCaratteriPrudente, quello del router), così nessun
-   *  ripiego la taglia, ed entro il tetto della coda dei piani (CodaQuizRunner.FONTE_LOTTO). I blocchi sono quelli della coda (pagineTesto, ≤ 5.000);
-   *  la finestra parte da `da` e il cursore restituito è il blocco seguente (si ricomincia dall'inizio dopo l'ultimo). Fonte che sta tutta: null, come prima. */
+   *  Ora la finestra sta nel budget comune della catena di «genera» (IA.budgetComune: il modello più piccolo che regge un lotto), così nessun
+   *  ripiego la taglia, ed entro FONTE_LOTTO (lo stesso tetto della coda dei piani). Blocchi di pagineTesto (≤ 5.000) e CodaQuizRunner.finestra,
+   *  lo stesso meccanismo della coda: parte da `da`, il cursore restituito è il blocco seguente. Fonte che sta tutta: null, come prima. */
   async function finestraLotto(o: RichiestaQuiz, fonti: Fonte[], da: number): Promise<{ fonti: Fonte[]; cursore: number; budget: number } | null> {
-    const forn = await IA.catena('genera'); if (!forn.length) return null;   // nessuna chiave: decide il router, come prima
-    const budget = Math.min(...forn.map(f => IA.budgetCaratteriPrudente(IA.USCITA.genera, f.prov, f.modello)));
     const base = msgGenera(o, [], o.nMcq, o.nFill, [], [], '').reduce((t, m) => t + m.content.length, 0) + RISERVA_LOTTO;
-    const max = Math.max(2000, Math.min(CodaQuizRunner.FONTE_LOTTO, budget - base));
+    const budget = await IA.budgetComune('genera', IA.USCITA.genera, base + 2000); if (budget === null) return null;   // nessun modello regge un lotto: decide il router
+    const max = Math.min(FONTE_LOTTO, budget - base);
     if (fonti.reduce((t, f) => t + f.testo.length, 0) <= max) return null;
     const pagine = fonti.flatMap(f => f.testo.split(/(?=\[\[)/).filter(p => p.trim()).flatMap(p => { const testa = (p.match(/^\[\[[^\]]*\]\]/) || [''])[0];
       return CodaQuizRunner.pagineTesto(p.slice(testa.length), Math.min(5000, max - testa.length - 2)).map(x => ({ f, testa, testo: x.testo })); }));
     if (!pagine.length) return null;
-    const scelte: typeof pagine = []; let tot = 0, i = da % pagine.length;
-    while (scelte.length < pagine.length) { const p = pagine[i], l = p.testa.length + p.testo.length + 2; if (scelte.length && tot + l > max) break; scelte.push(p); tot += l; i = (i + 1) % pagine.length; }
+    const { scelti: scelte, cursore } = CodaQuizRunner.finestra(pagine, da, max, p => p.testa.length + 2);
     const per = new Map<Fonte, string[]>();
     for (const p of scelte) { const a = per.get(p.f) || []; a.push((p.testa ? p.testa + '\n' : '') + p.testo); per.set(p.f, a); }
-    return { fonti: Array.from(per, ([f, t]) => ({ ...f, testo: t.join('\n\n') })), cursore: i, budget };
+    return { fonti: Array.from(per, ([f, t]) => ({ ...f, testo: t.join('\n\n') })), cursore, budget };
   }
   /** Spazio del prompt oltre fonti e regole: specifica della scheda ed elenco minimo delle «già presenti» (il resto lo adatta `budgetPrompt`). */
   const RISERVA_LOTTO = 800;

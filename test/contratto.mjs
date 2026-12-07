@@ -31,7 +31,8 @@ const js = FILE.map(f => ts.transpileModule(leggi(f), { compilerOptions: { targe
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 // globale di app.js usata dai chunk (07-creaquiz.ts): letta dal sorgente, non copiata
 const LOTTO_DOMANDE = Number(/const LOTTO_DOMANDE = (\d+)/.exec(leggi('07-creaquiz.ts'))[1]);
-const sb = { console, ymd, LOTTO_DOMANDE, oggi: () => new Date(), materiaDi: k => { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; } };
+const FONTE_LOTTO = Number(/const FONTE_LOTTO = (\d+)/.exec(leggi('07-creaquiz.ts'))[1]);   // 07/12: tetto unico di fonte per lotto
+const sb = { console, ymd, LOTTO_DOMANDE, FONTE_LOTTO, oggi: () => new Date(), materiaDi: k => { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; } };
 vm.createContext(sb);
 const ESPORTA = ['JsonAI', 'ImportaParti', 'ImportaDrive', 'DiagnosiQuiz', 'MasterPrompt', 'Contratto', 'Validatore', 'MappaPagine', 'CodaQuiz', 'CodaQuizQualita', 'CodaQuizRunner'];
 vm.runInContext(js + '\n;' + ESPORTA.map(n => 'this.' + n + ' = typeof ' + n + " !== 'undefined' ? " + n + ' : undefined;').join(' '), sb);
@@ -90,6 +91,15 @@ t('testo spezzato e pagine pertinenti scelte entro il budget', () => {
   const l = CQ.nuovo('a@example.it', SRC_CQ, { quantita: 5, argomento: 'mitosi', maxCaratteriFonte: 2000 }, 1,
     { pagine: [{ n: 1, testo: 'membrana cellulare ' + 'x'.repeat(1980) }, { n: 2, testo: 'mitosi profase metafase' }], pagineVuote: 0 });
   eq(CQR.selezionaPagine(l, 0).map(x => x.n), [2]);
+});
+t('07/12 finestre consecutive: lotti successivi leggono pagine diverse e dopo l\'ultima si riparte dall\'inizio', () => {
+  // prima: rotazione di 1 pagina per lotto (lotto 1 = lotto 0 meno una pagina più la seguente)
+  const l = CQ.nuovo('a@example.it', SRC_CQ, { quantita: 30, argomento: 'membrana', maxCaratteriFonte: 2000 }, 1,
+    { pagine: [1, 2, 3, 4, 5, 6].map(n => ({ n, testo: 'membrana ' + n + ' ' + 'y'.repeat(880) })), pagineVuote: 0 });
+  const lotti = [0, 1, 2, 3].map(b => CQR.selezionaPagine(l, b, 5, 10000).map(x => x.n));
+  eq(lotti, [[1, 2], [3, 4], [5, 6], [1, 2]]);
+  const f = CQR.finestra([{ testo: 'aaaa' }, { testo: 'bbbb' }, { testo: 'cccc' }], 2, 10, () => 1);   // 4+1 caratteri per blocco: due blocchi in 10
+  eq([f.scelti.map(x => x.testo), f.cursore], [['cccc', 'aaaa'], 1]);
 });
 t('A1: ogni lavoro del piano usa solo le pagine della sua unità (PDF singolo e libro virtuale); intervallo estraneo = tutte le pagine', () => {
   const piano = { totale: 6, avvisi: [], perMicrostep: [

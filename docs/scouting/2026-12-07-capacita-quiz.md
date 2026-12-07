@@ -140,3 +140,9 @@ Il costo in dollari delle chiavi è 0 (piani gratuiti). Il costo vero è il temp
 - **Correzione D1:** un lotto non lancia più «supera il limite» (la finestra lo rende inutile); in difesa la coda mette in pausa col motivo vero anche questo errore (`/troppo lungo|supera il limite/`), invece di riprovarlo ogni 65 s.
 - **Dopo la correzione** (stesso E2E, 3 scenari: Gemini 503, Gemini muto, sola Groq): 20/20, 0/8 chiamate accorciate, 4 finestre diverse su 4, revisore sulla stessa finestra, cursore 8; D1 in pausa col motivo.
 - **Mutazioni (tutte rosse):** M1 finestra non applicata; M2 cursore fermo; M3 budget del modello più grande; M4 regex di D1 senza «supera il limite»; M5 limite del testo anche nei lotti.
+- **Allineamento (confermati dall'utente 1, 2, 3; il 4 dopo):**
+  1. Modulo Crea quiz: il testo incollato arriva a `TESTO_MAX` = 120.000 caratteri con qualsiasi chiave (prima 22.000 senza Gemini, diviso per il numero di fonti): i lotti lo leggono a finestre.
+  2. Stima di costo: ogni richiesta conta al massimo `FONTE_LOTTO` caratteri (÷ 3,5 come il router), non tutto il testo. 12 domande su 117k: ~44 mila token (prima ~276 mila).
+  3. Coda dei piani: `selezionaPagine` usa la stessa finestra (`CodaQuizRunner.finestra`, blocchi consecutivi; prima rotazione di 1 pagina per lotto, finestre quasi uguali: [1,2] [2,3] [3,4] [4,5] → ora [1,2] [3,4] [5,6] [1,2]) e lo stesso budget comune (`IA.budgetComune`: il più piccolo dei modelli che reggono un lotto minimo; con `tronca:false` un ripiego più piccolo altrimenti salterebbe il testo).
+  4. (dopo) «Rigenera tutte» e «Sostituisci» rimandano ancora tutta la fonte.
+  - `FONTE_LOTTO` e `TESTO_MAX` sono costanti uniche in `07-creaquiz.ts` (globali come `LOTTO_DOMANDE`).

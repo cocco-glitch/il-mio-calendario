@@ -32,8 +32,12 @@ interface QCreato extends Rec { cursoreFonte?: number; uid?: string; codaId?: st
  *  La taratura [I] del 05/12 (0,47 con 5, 0,39 con 6) non è monotona mentre il suo modello di difetto (0,08 + 0,03·(n−1)) lo è: rumore
  *  di 14 semi. 8 costerebbe ancora meno ma risposte più lunghe rischiano il troncamento: da provare con una chiave vera (registro per lotto). */
 const LOTTO_DOMANDE = 6;
+/** Caratteri di fonte per lotto (tetto). Coda dei piani (`maxCaratteriFonte` 2.000–24.000, predefinito questo) e, dal 07/12, Crea quiz (finestra per lotto). */
+const FONTE_LOTTO = 12000;
+/** 07/12: testo incollato massimo in Crea quiz, con qualsiasi chiave: i lotti lo leggono a finestre (prima 120.000 solo con Gemini, 22.000 senza). */
+const TESTO_MAX = 120000;
 const CreaQuiz = (() => {
-  const limiteTesto = (n: number) => Math.floor((IA.gemini ? 120000 : 22000) / Math.max(1, n));
+  const limiteTesto = (n: number) => Math.floor((IA.gemini ? TESTO_MAX : 22000) / Math.max(1, n));
   const LV = ['Sbarramento', 'Applicativo', 'Trabocchetto', 'Problema', 'Completamento'];
   const n2 = (s: string) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"“”‘’']/g, '').replace(/\s+/g, ' ').trim();
   const parole = (s: string) => new Set(n2(s).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(w => w.length > 3));
@@ -352,10 +356,11 @@ const CreaQuiz = (() => {
       const n = Math.max(0, Math.min(200, quante.valueAsNumber || 0)); multiple.value = String(Math.round(n * 2 / 3)); completamenti.value = String(n - Math.round(n * 2 / 3)); stimaCosto(); } }) as HTMLInputElement;
     const testo = h('textarea.campo', { rows: 5, value: pre.testoIncollato || '', oninput: () => stimaCosto() }) as HTMLTextAreaElement;
     // A4b (04/12): stima prima di creare. Lotti da 6 (+1/3 per rimpiazzare le scartate) × 3 richieste (scrittura, revisione, correzioni),
-    // ciascuna con il testo delle fonti (incollato, o il massimo per fonte) + ~1500 token di istruzioni. È un tetto, non una misura.
+    // ciascuna con una finestra delle fonti (07/12: al massimo FONTE_LOTTO caratteri per lotto, non più tutto il testo) + ~1500 token di istruzioni.
+    // Token = caratteri / 3,5 come il router. È un tetto, non una misura.
     const costo = h('p.piccolo.tenue', { 'data-stima-ai': '' });
     const stimaCosto = () => { const n = Math.max(0, quante.valueAsNumber || 0), lotti = Math.ceil(n / LOTTO_DOMANDE), giri = lotti + Math.ceil(lotti / 3), richieste = giri * 3;
-      const tok = richieste * (Math.ceil((testo.value.trim().length || limiteTesto(1)) / 4) + 1500);
+      const tok = richieste * (Math.ceil(Math.min(testo.value.trim().length || FONTE_LOTTO, FONTE_LOTTO) / 3.5) + 1500);
       costo.textContent = n ? 'Stima: fino a ' + richieste + ' richieste AI · circa ' + (tok >= 1000 ? Math.round(tok / 1000) + ' mila' : tok) + ' token' : ''; };
     stimaCosto();
     const lettore = paginePdf(testo), vedi = () => { const d = lettore.el.closest('details'); if (d) d.open = true; };   // stato della lettura PDF
@@ -387,8 +392,7 @@ const CreaQuiz = (() => {
         if (scelte.some(f => f.mimeType === 'application/pdf')) { avviso('Estrai prima le pagine dei PDF selezionati.'); return false; }
         if (!arg.value.trim()) { avviso('Scrivi l’argomento del quiz.'); return false; }
         if (!scelte.length && !testo.value.trim()) { avviso('Incolla un testo o scegli una fonte da Drive.'); return false; }
-        const limite = limiteTesto(scelte.length + 1);
-        if (testo.value.trim().length > limite) { avviso('Riduci il testo a ' + limite + ' caratteri per queste fonti.'); return false; }
+        if (testo.value.trim().length > TESTO_MAX) { avviso('Riduci il testo a ' + TESTO_MAX.toLocaleString('it-IT') + ' caratteri.'); return false; }   // 07/12: lo leggono i lotti a finestre, con qualsiasi chiave
         if (lettore.occupato()) { avviso('Attendi la lettura del PDF.'); return false; }
         if ((!Spiega.attiva && !IA.gemini) || Dominio.senzaAI()) { avviso('Per generare configura un provider AI, oppure scegli Scrivi o importa domande.'); return false; }
         const nM = multiple.valueAsNumber, nF = completamenti.valueAsNumber;
