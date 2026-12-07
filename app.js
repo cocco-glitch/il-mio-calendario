@@ -290,6 +290,23 @@ function aggiungi(el, figli) {
 }
 function svuota(el) { while (el.firstChild)
     el.removeChild(el.firstChild); }
+function iframeQuiz(sel, attrs, html) {
+    const fr = h(sel, { ...attrs, src: 'quiz-host.html' });
+    const pronto = (e) => {
+        if (e.source !== fr.contentWindow || !e.data || e.data.imc !== 'host-pronto')
+            return;
+        fine();
+        fr.contentWindow.postMessage({ imc: 'host-html', html }, '*');
+    };
+    const fine = () => { window.removeEventListener('message', pronto); clearTimeout(t); };
+    const t = setTimeout(fine, 60000);
+    window.addEventListener('message', pronto);
+    return fr;
+}
+function invioSalva(fn) {
+    return e => { const c = e.target, t = c.value.trim(); if (e.key !== 'Enter' || !t)
+        return; e.preventDefault(); c.value = ''; fn(t); };
+}
 function uid() {
     try {
         return crypto.randomUUID();
@@ -2031,8 +2048,9 @@ function apriNuovo(giorno) {
 
 const G_CLIENT_ID = '1032464441107-ccv99btse1o2497kckfia1ps074n1h0c.apps.googleusercontent.com';
 const G_SCOPE = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly openid email';
-const HASH_PROPRIETARIO = 'aa6b55d11a786b1b08a4606d7b72587a231c199a5f5ef22f1dc231635fca545e';
-const HASH_AMMESSI = [HASH_PROPRIETARIO, 'fce4085ef1d95714e8c92ca2a8fe1ec0080ebcdb6538af6c4fac8e0d06138a1d'];
+const HASH_PROPRIETARIO = 'ae2358673e83626852b8dbd471e27abee0c31f1abbf27fb7fb1165b8cbf3f7b0';
+const HASH_AMMESSI = [HASH_PROPRIETARIO];
+const HASH_AMMESSI_SENZA_SALE = ['fce4085ef1d95714e8c92ca2a8fe1ec0080ebcdb6538af6c4fac8e0d06138a1d'];
 function sha256Hex(testo) {
     const K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
         0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
@@ -2072,7 +2090,19 @@ function sha256Hex(testo) {
     }
     return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
 }
-const hashEmail = (email) => sha256Hex(String(email || '').trim().toLowerCase());
+const SALE_ACCOUNT = 'imc-account-v1|', memoHashEmail = new Map();
+function hashEmail(email) {
+    const e = String(email || '').trim().toLowerCase();
+    let h = memoHashEmail.get(e);
+    if (!h) {
+        h = sha256Hex(SALE_ACCOUNT + e);
+        for (let i = 0; i < 2000; i++)
+            h = sha256Hex(SALE_ACCOUNT + h);
+        memoHashEmail.set(e, h);
+    }
+    return h;
+}
+const accountAmmesso = (email) => HASH_AMMESSI.includes(hashEmail(email)) || HASH_AMMESSI_SENZA_SALE.includes(sha256Hex(String(email || '').trim().toLowerCase()));
 const CARTELLA_APP = 'Calendario personale';
 function scopeAttuale() { try {
     return G_SCOPE + (imp().gcal ? ' https://www.googleapis.com/auth/calendar.app.created' : '') + (imp().gcalLeggiPrimary ? ' ' + GCAL_SCOPE_LETTURA : '');
@@ -2327,7 +2357,7 @@ const Drive = (() => {
             if (!stato.email) {
                 const email = await chiSono();
                 const hh = hashEmail(email);
-                if (!HASH_AMMESSI.includes(hh)) {
+                if (!accountAmmesso(email)) {
                     try {
                         google.accounts.oauth2.revoke(token, () => { });
                     }
@@ -14264,7 +14294,7 @@ const Banca = (() => {
             const spia = '<script>setTimeout(function(){try{var q=window.__q,I=window.__img||{};parent.postMessage({imc:"banca-estratta",q:JSON.parse(JSON.stringify(q)),img:JSON.parse(JSON.stringify(I))},"*")}catch(e){parent.postMessage({imc:"banca-estratta",errore:String(e)},"*")}},50)<\/script>';
             const src = html.replace(/var q\s*=\s*\{\s*questions/, 'var q=window.__q={questions').replace(/var IMG\s*=/, 'var IMG=window.__img=')
                 .replace(/<\/body>(?![\s\S]*<\/body>)/i, spia + '</body>');
-            const fr = h('iframe', { sandbox: 'allow-scripts', srcdoc: /<\/body>/i.test(html) ? src : src + spia, style: { display: 'none' } });
+            const fr = iframeQuiz('iframe', { sandbox: 'allow-scripts', style: { display: 'none' } }, /<\/body>/i.test(html) ? src : src + spia);
             const t = setTimeout(() => { fine(); ko(new Error('Estrazione non riuscita (tempo scaduto).')); }, 8000);
             const ascolta = (e) => {
                 if (e.source !== fr.contentWindow || !e.data || e.data.imc !== 'banca-estratta')
@@ -14627,6 +14657,8 @@ const QuizApp = (() => {
         else
             v.corpo.appendChild(h('div.qz-testa', null, h('div.qz-occhiello', null, (mat0(pk, m).nome || m) + ' · ' + micro + (gen ? ' · esercizi generati' : ' · scheda ' + s.k + ' di ' + s.n)), h('h1.qz-h1', null, gen ? 'Esercizi nuovi: ' + (Generatori.titoloMicro(pk, m, micro) || s.titolo) : s.titolo)));
         v.corpo.appendChild(app);
+        const esito = h('p.solo-lettori', { role: 'status', 'aria-live': 'polite' });
+        v.corpo.appendChild(esito);
         let P = [], cur = 0, ripasso = false, apertaX = false, finito = false, consegnato = false;
         let mq = info?.modo || modo(), storia = [], faticaOn = false, faticaZitta = 0;
         const rec = ripresa || { id: 'qs-' + uid(), type: 'quizsessione', updatedAt: 0, versione: 1,
@@ -14833,6 +14865,12 @@ const QuizApp = (() => {
                     : '<div class="qz-ai-testo">' + esc(a.testo) + '</div><div class="qz-ai-piede"><span>' + esc(a.modello || '') + '</span><button type="button" class="chip" data-ai="' + a.l + '" data-forza="1">↻ Rigenera</button></div>';
             return '<div class="qz-box qz-ai"><span class="qz-etich">✨ Spiegazione AI</span><div class="chips">' + (!x.ok && x.picked !== null ? b('perche', '🎯 Perché ho sbagliato') : '') + b('breve', 'Breve') + (nessunaAI ? '' : b('media', 'Media') + b('dettagliata', 'Dettagliata')) + '</div>' + (nessunaAI ? o.replace(/<button[^>]*data-forza[^>]*>[^<]*<\/button>/, '') : o) + '</div>';
         }
+        function metroTesto(esame) {
+            if (esame)
+                return 'Domanda ' + (cur + 1) + ' di ' + P.length;
+            const ok = P.filter(y => y.ok === true).length, ko = P.filter(y => y.ok === false).length;
+            return ok + ' corrette, ' + ko + ' sbagliate, ' + (P.length - ok - ko) + ' da fare';
+        }
         function disegnaQ() {
             strumenti?.aggiorna();
             salva();
@@ -14845,7 +14883,7 @@ const QuizApp = (() => {
                 x.t0 = Date.now();
             const neuroQ = mq === 'neuro', esame = differita();
             let s2 = (faticaOn ? '<div class="qz-neuro qz-fatica" role="status">😮‍💨 ' + esc(Neuro.TESTO_FATICA) + '<div class="chips"><button type="button" class="chip" data-az="pausa">⏸ Pausa 3 minuti</button><button type="button" class="chip" data-az="continua">Continua</button><button type="button" class="chip" data-az="chiudisess">Chiudi la sessione</button></div></div>' : '')
-                + '<div class="qz-metro" style="--n:' + P.length + '">' + P.map((y, k) => '<span class="' + (esame ? (k === cur ? 'ora' : '') : y.ok === null ? (k === cur ? 'ora' : '') : y.ok ? 'ok' : 'ko') + '"></span>').join('') + '</div>'
+                + '<div class="qz-metro" role="img" aria-label="' + esc(metroTesto(esame)) + '" style="--n:' + P.length + '">' + P.map((y, k) => '<span class="' + (esame ? (k === cur ? 'ora' : '') : y.ok === null ? (k === cur ? 'ora' : '') : y.ok ? 'ok' : 'ko') + '"></span>').join('') + '</div>'
                 + '<div class="qz-stat"><span>Domanda <b>' + (cur + 1) + '</b> di ' + P.length + (ripasso ? ' · ripasso errori' : '') + '</span><span><button type="button" class="chip piccolo" data-az="modo" title="Cambia modalità">' + (neuroQ ? '🧠 Allenamento neuro' : '📝 Simulazione esame') + '</button>' + (esame ? ' · Correzione alla consegna' : '<span class="qz-punteggio"> Punteggio <b>' + punti() + '</b></span>') + '</span></div>'
                 + '<section class="qz-carta"><div class="qz-qtesta"><span class="qz-liv lv-' + esc(d.lv) + '">' + esc(d.lv) + '</span><span>' + (NOMI_TIPO[d.t] || NOMI_TIPO.fill) + '</span></div>';
             for (const g of d.img || [])
@@ -15021,6 +15059,7 @@ const QuizApp = (() => {
             if (!mostra)
                 return;
             disegnaQ();
+            esito.textContent = app.querySelector('.qz-verdetto')?.textContent || '';
             const w = app.querySelector('#qz-why');
             if (w)
                 w.scrollIntoView({ block: 'nearest' });
@@ -15902,8 +15941,9 @@ const Regole = (() => {
             return null;
         return h('section.card', null, h('h2.card-titolo', null, 'I tuoi errori tipici'), h('div.tenue.piccolo', null, 'Dagli esercizi generati (🎲): che tipo di errore fai più spesso e come evitarlo.'), voci.map(([c, n]) => h('div.dom-voce', null, h('div', null, h('b', null, R.categorie[c].etichetta), ' · ' + n + (n === 1 ? ' volta' : ' volte')), h('div.tenue.piccolo', null, R.categorie[c].consiglio))), modelli.length ? h('div', null, h('div.gruppo-titolo', null, 'Esercizi dove sbagli di più'), modelli.slice(0, 8).map(x => h('div.tenue.piccolo', null, nomeMateria(x.m.m) + ' · ' + x.m.titolo + ' — ' + Math.round(x.e * 100) + '% di errori su ' + x.s.n))) : null);
     }
+    let aggiornaSezione = null;
     function sezioneAltro() {
-        const r = Stato.prendi(ID), propria = !!(r && !r.deleted);
+        const ripr = h('button.btn.neutro', { onclick: () => { Stato.elimina(ID); cache = null; avviso('Ripristinate le regole predefinite.'); disegna(); } }, 'Ripristina predefinite');
         const ta = h('textarea.regole-json', { rows: 12, spellcheck: false, value: JSON.stringify(get(), null, 1) });
         const box = h('div', { hidden: true }, ta, h('div.bottoni', null, h('button.btn', { onclick: () => {
                 let j;
@@ -15922,7 +15962,7 @@ const Regole = (() => {
                 cache = null;
                 avviso('Regole salvate.');
                 disegna();
-            } }, 'Salva regole'), propria ? h('button.btn.neutro', { onclick: () => { Stato.elimina(ID); cache = null; avviso('Ripristinate le regole predefinite.'); disegna(); } }, 'Ripristina predefinite') : null, h('button.btn.neutro', { onclick: async () => { try {
+            } }, 'Salva regole'), ripr, h('button.btn.neutro', { onclick: async () => { try {
                 await navigator.clipboard.writeText(ta.value);
                 avviso('Copiate: puoi incollarle a Claude.');
             }
@@ -15930,14 +15970,24 @@ const Regole = (() => {
                 ta.select();
                 avviso('Seleziona e copia a mano.');
             } } }, '📋 Copia')));
+        const stato = h('div.tenue.piccolo');
+        aggiornaSezione = () => {
+            const r = Stato.prendi(ID), propria = !!(r && !r.deleted);
+            stato.textContent = 'Come l\'app adatta quiz ed esercizi ai tuoi errori. ' + (propria ? 'Stai usando regole modificate.' : 'Regole predefinite.');
+            ripr.hidden = !propria;
+            if (box.hidden)
+                ta.value = JSON.stringify(get(), null, 1);
+        };
+        aggiornaSezione();
         const R = get();
-        return scheda('Regole dei quiz', h('div.tenue.piccolo', null, 'Come l\'app adatta quiz ed esercizi ai tuoi errori. ' + (propria ? 'Stai usando regole modificate.' : 'Regole predefinite.')), h('div.gruppo', null, riga('Avviso dalla', h('select', { onchange: (e) => imposta({ avvisoDopo: +e.target.value }) }, [2, 3, 4, 5].map(n => h('option', { value: n, selected: R.avvisoDopo === n }, n + 'ª volta')))), riga('Esercizi sui punti deboli', h('select', { onchange: (e) => imposta({ quotaDeboli: +e.target.value }) }, [[0, 'nessuno'], [0.25, '1 su 4'], [0.5, 'metà'], [0.75, '3 su 4']].map(([v, n]) => h('option', { value: v, selected: R.quotaDeboli === v }, String(n))))), riga('Ordine nel quiz', h('select', { onchange: (e) => imposta({ ordineQuiz: e.target.value }) }, [['scheda', 'come nella scheda'], ['deboli-prima', 'prima quelle già sbagliate']].map(([v, n]) => h('option', { value: v, selected: R.ordineQuiz === v }, n))))), h('button.btn-testo', { onclick: (e) => { box.hidden = !box.hidden; e.target.textContent = box.hidden ? 'Modifica avanzata (JSON)' : 'Chiudi modifica avanzata'; } }, 'Modifica avanzata (JSON)'), box);
+        return scheda('Regole dei quiz', stato, h('div.gruppo', null, riga('Avviso dalla', h('select', { onchange: (e) => imposta({ avvisoDopo: +e.target.value }) }, [2, 3, 4, 5].map(n => h('option', { value: n, selected: R.avvisoDopo === n }, n + 'ª volta')))), riga('Esercizi sui punti deboli', h('select', { onchange: (e) => imposta({ quotaDeboli: +e.target.value }) }, [[0, 'nessuno'], [0.25, '1 su 4'], [0.5, 'metà'], [0.75, '3 su 4']].map(([v, n]) => h('option', { value: v, selected: R.quotaDeboli === v }, String(n))))), riga('Ordine nel quiz', h('select', { onchange: (e) => imposta({ ordineQuiz: e.target.value }) }, [['scheda', 'come nella scheda'], ['deboli-prima', 'prima quelle già sbagliate']].map(([v, n]) => h('option', { value: v, selected: R.ordineQuiz === v }, n))))), h('button.btn-testo', { onclick: (e) => { box.hidden = !box.hidden; e.target.textContent = box.hidden ? 'Modifica avanzata (JSON)' : 'Chiudi modifica avanzata'; } }, 'Modifica avanzata (JSON)'), box);
     }
     function imposta(p) {
         const j = { ...get(), ...p };
         Stato.salva({ id: ID, type: 'regole', updatedAt: 0, json: JSON.stringify(j) }, true);
         cache = null;
         avviso('Regola aggiornata.');
+        aggiornaSezione?.();
     }
     return { get, PREDEFINITE, categoriaDi, perTipo, avvisoRisposta, errModello, scegliModelli, ordina, sezioneTipici, sezioneAltro };
 })();
@@ -16187,7 +16237,7 @@ async function avviaSimulazione(fileId, nome, limite = Simulazioni.minutiPredefi
         html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, x => x + toppa) : toppa + html;
         html = Cattura.inietta(html);
         svuota(v.corpo);
-        const fr = h('iframe.visore-frame', { sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals', srcdoc: html, title: nome });
+        const fr = iframeQuiz('iframe.visore-frame', { sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals', title: nome }, html);
         v.corpo.append(barra, fr);
         try {
             lock = await navigator.wakeLock?.request('screen');
@@ -16944,7 +16994,7 @@ async function apriQuiz(pk, m, micro, s, cb) {
         html = Cattura.inietta(html);
         html = Spiega.inietta(html);
         svuota(v.corpo);
-        const fr = h('iframe.visore-frame', { sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals', srcdoc: html, title: s.titolo });
+        const fr = iframeQuiz('iframe.visore-frame', { sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals', title: s.titolo }, html);
         v.corpo.appendChild(fr);
         Cattura.osserva(fr, s.id, s.titolo, cb);
     }
@@ -17986,11 +18036,8 @@ function vistaOggi() {
         onchange: () => { clearTimeout(timerNotaGiorno); Appunti.salvaGiorno(kG, area.value); Appunti.sincronizzaGiorno(kG); },
     });
     const apriGiorno = h('button.btn.neutro.piccolo', { onclick: () => { clearTimeout(timerNotaGiorno); const a = Appunti.salvaGiorno(kG, area.value); apriAppunto(a); } }, '📝 Apri negli appunti');
-    const rapido = h('input', { type: 'text', placeholder: '+ Promemoria veloce', enterKeyHint: 'done', onkeydown: (e) => {
-            if (e.key === 'Enter' && rapido.value.trim()) {
-                Stato.salva({ id: uid(), type: 'task', updatedAt: 0, titolo: rapido.value.trim(), priorita: 0, fatto: false, scadenza: ymd(g) });
-            }
-        } });
+    const rapido = h('input', { type: 'text', placeholder: '+ Promemoria veloce', enterKeyHint: 'done',
+        onkeydown: invioSalva(t => Stato.salva({ id: uid(), type: 'task', updatedAt: 0, titolo: t, priorita: 0, fatto: false, scadenza: ymd(g) })) });
     const domani = piuGiorni(g, 1);
     const occDomani = occorrenzeDelGiorno(domani);
     const senzaCorsi = !Studio.pkStep().length;
@@ -18270,10 +18317,8 @@ function vistaAgenda() {
 }
 function vistaTask() {
     const tutti = Stato.tutti('task');
-    const rapido = h('input.rapido', { type: 'text', placeholder: '+ Nuovo promemoria (Invio per salvare in Inbox)', enterKeyHint: 'done', onkeydown: (e) => {
-            if (e.key === 'Enter' && rapido.value.trim())
-                Stato.salva({ id: uid(), type: 'task', updatedAt: 0, titolo: rapido.value.trim(), priorita: 0, fatto: false });
-        } });
+    const rapido = h('input.rapido', { type: 'text', placeholder: '+ Nuovo promemoria (Invio per salvare in Inbox)', enterKeyHint: 'done',
+        onkeydown: invioSalva(t => Stato.salva({ id: uid(), type: 'task', updatedAt: 0, titolo: t, priorita: 0, fatto: false })) });
     const filtri = [['dafare', 'Da fare'], ['inbox', 'Inbox'], ['fatti', 'Fatti']];
     const corpo = h('div');
     const gruppo = (titolo, voci, cls = '') => voci.length ? corpo.appendChild(h('section.card', null, h('h2.card-titolo' + cls, null, titolo + ' · ' + voci.length), voci.map(rigaTask))) : null;
@@ -18372,12 +18417,9 @@ function vistaAltro() {
             Stato.salva(c);
         } } }), h('label.interruttore', { title: 'Mostra/nascondi nel calendario' }, h('input', { type: 'checkbox', checked: c.visibile, onchange: (e) => { c.visibile = e.target.checked; Stato.salva(c); } }), h('span')), h('button.btn-ico', { 'aria-label': 'Elimina categoria ' + c.nome, onclick: () => chiedi('Eliminare la categoria?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], c.nome + ' — gli eventi restano, senza categoria.').then(s => { if (s)
             Stato.elimina(c.id); }) }, icona('x', 18))));
-    const nuovaCat = h('input', { type: 'text', placeholder: '+ Nuova categoria', onkeydown: (e) => {
-            if (e.key === 'Enter' && nuovaCat.value.trim()) {
-                const colori = ['#6c8cff', '#2fbf8f', '#f0708a', '#e9a23b', '#a78bfa', '#38bdf8', '#f97316'];
-                Stato.salva({ id: uid(), type: 'categoria', updatedAt: 0, nome: nuovaCat.value.trim(), colore: colori[categorie().length % colori.length], visibile: true, ordine: categorie().length });
-            }
-        } });
+    const colori = ['#6c8cff', '#2fbf8f', '#f0708a', '#e9a23b', '#a78bfa', '#38bdf8', '#f97316'];
+    const nuovaCat = h('input', { type: 'text', placeholder: '+ Nuova categoria',
+        onkeydown: invioSalva(t => Stato.salva({ id: uid(), type: 'categoria', updatedAt: 0, nome: t, colore: colori[categorie().length % colori.length], visibile: true, ordine: categorie().length })) });
     const conBackup = (f) => caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(f, () => avviso('Backup non disponibile: serve la connessione la prima volta.'));
     const fileImport = h('input', { type: 'file', multiple: true, accept: '.json,application/json', style: { display: 'none' }, onchange: () => {
             const fs = Array.from(fileImport.files || []);
@@ -18684,7 +18726,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.82.1';
+const VERSIONE = '0.83.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
@@ -18829,6 +18871,21 @@ function ripristinaFuoco(app, f) {
             n.setSelectionRange(f.da, f.a);
     }
     catch (_) { }
+}
+const PAUSA_SCRITTURA = 1200;
+let ultimoTasto = 0, ridisegnoRinviato = 0;
+function staScrivendo() {
+    const a = document.activeElement;
+    const campo = a instanceof HTMLTextAreaElement || (a instanceof HTMLInputElement && ['text', 'search', 'email', 'url', 'tel', ''].includes(a.type));
+    return campo && a.value !== '' && !!a.closest('main') && Date.now() - ultimoTasto < PAUSA_SCRITTURA;
+}
+function disegnaDaDati() {
+    clearTimeout(ridisegnoRinviato);
+    if (staScrivendo()) {
+        ridisegnoRinviato = window.setTimeout(disegnaDaDati, PAUSA_SCRITTURA - (Date.now() - ultimoTasto) + 20);
+        return;
+    }
+    disegna();
 }
 const chiaveDettagli = (d) => (d.querySelector(':scope > summary')?.textContent || '').trim().slice(0, 80);
 function disegna() {
@@ -19116,7 +19173,9 @@ async function avvia() {
         UI.scheda = 'cal';
         UI.vista = v;
     }
-    Stato.ascolta(disegna);
+    document.addEventListener('input', e => { if (e.target.closest?.('main'))
+        ultimoTasto = Date.now(); }, true);
+    Stato.ascolta(disegnaDaDati);
     Ripassi.inizializza();
     Stato.pulisci();
     Stato.ascolta(() => { Ripassi.inizializza(); });
@@ -19125,7 +19184,7 @@ async function avvia() {
         syncRiuscito = true;
         eseguiMigrazioni();
     } if (!document.querySelector('.foglio-sfondo'))
-        disegna(); if (ok && !Spiega.attiva)
+        disegnaDaDati(); if (ok && !Spiega.attiva)
         Spiega.recuperaDaDrive(); });
     attivaSimboli();
     Tocco.attiva();

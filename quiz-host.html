@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<!-- R6 U-040 (07/12/2026): pagina ospite dei quiz HTML di terzi. Gira sempre dentro un iframe sandbox senza allow-same-origin
+     (origine opaca: niente accesso a dati, chiavi o pagina dell'app). Ha una CSP sua: gli script inline dei quiz sì,
+     la rete no (connect-src 'none': spiegazioni e risultati passano solo da postMessage all'app).
+     Prima i quiz erano iframe srcdoc, che ereditano la CSP dell'app e la costringevano a 'unsafe-inline' in script-src. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src data: blob: https:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Quiz</title>
+</head>
+<body>
+<script>
+// Riceve l'HTML del quiz SOLO dalla pagina che la contiene, una volta sola, e lo scrive al posto di sé (la CSP qui sopra resta).
+addEventListener('message', function ricevi(e) {
+  if (e.source !== parent || !e.data || e.data.imc !== 'host-html' || typeof e.data.html !== 'string') return;
+  removeEventListener('message', ricevi);
+  document.open(); document.write(e.data.html); document.close();
+});
+parent.postMessage({ imc: 'host-pronto' }, '*');
+</script>
+</body>
+</html>
