@@ -456,7 +456,7 @@ const CreaQuiz = (() => {
       // 04/12: un giro automatico di «Rigenera tutte» prima di avvisare; se fallisce restano in coda col pulsante.
       // 07/12 (allineamento 4): il motivo del fallimento va nella pillola (prima l'errore era inghiottito e la coda restava senza spiegazione)
       const inCoda = (r.daRivedere || []).length; let motivo = '';
-      if (inCoda) try { r = await rigeneraTutte(r, t => { stato.textContent = 'Rigenero le ' + inCoda + ' in coda · ' + t; }); } catch (e) { r = Stato.prendi<QCreato>(r.id) || r; motivo = ' (' + IA.leggibile(e) + ')'; }
+      if (inCoda) try { r = await rigeneraTutte(r, t => { stato.textContent = 'Rigenero le ' + inCoda + ' in coda · ' + t; }); } catch (e) { r = Stato.prendi<QCreato>(r.id) || r; motivo = ' · ' + IA.leggibile(e); }
       svuota(pill); pill.classList.remove('lavora'); pill.classList.add('pronta');
       pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); apri(r); } }, r.domande.length + '/' + Math.max(o.nMcq + o.nFill, r.domande.length) + ' pronte' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' + motivo : '') + ' — Apri'));
       try { Tocco.clic(1); } catch (_) { /* */ }

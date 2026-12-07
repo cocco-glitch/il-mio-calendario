@@ -942,7 +942,7 @@ body.mano-pieno .tabbar, body.mano-pieno .fab { display: none !important; }
 .audio-pillola .audio-orologio { font: 600 16px ui-monospace, monospace; min-width: 48px; }
 .audio-pillola button { min-width: 36px; height: 36px; border-radius: var(--r-pillola); background: var(--sup2); color: var(--testo); display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 10px; transition: transform var(--mv-istante); }
 .audio-pillola button:active { transform: scale(.92); }
-.audio-pillola .audio-fine { background: var(--accento); color: #fff; font-weight: 600; }
+.audio-pillola .audio-fine { background: var(--accento); color: #fff; font-weight: 600; height: auto; min-height: 36px; padding: 6px 14px; border-radius: var(--r-m); }   /* 07/12: «N in coda · motivo» va su più righe: con l'altezza fissa il testo era tagliato sopra e sotto, con il bordo a pillola ai lati */
 /* 04/12 (A3, simulazione studente): con un quiz aperto la pillola dei quiz in preparazione/pronti non copre le risposte; ricompare alla chiusura */
 body:has(.qz-testa) .audio-pillola.lavora, body:has(.qz-testa) .audio-pillola.pronta { display: none; }
 .audio-pillola.lavora { padding-right: 14px; font-size: 14px; }
@@ -952,7 +952,7 @@ body:has(.qz-testa) .audio-pillola.lavora, body:has(.qz-testa) .audio-pillola.pr
 .coda-sottofondo:not(.lavora) .audio-giro { display: none; }
 body:has(.audio-pillola:not(.coda-sottofondo)) .coda-sottofondo { bottom: calc(env(safe-area-inset-bottom) + 148px); }   /* sopra la pillola di Crea quiz, se ci sono entrambe */
 @keyframes audioGiro { to { transform: rotate(360deg); } }
-.audio-pillola.pronta { padding: 6px; }
+.audio-pillola.pronta { padding: 6px; border-radius: var(--r-l); }
 /* v0.41.2 ottimizzazione iOS/Android */
 button, a, .chip, [role=tab], .nota-tessera { touch-action: manipulation; }   /* niente ritardo da doppio tocco */
 .mano-foglio { overscroll-behavior: contain; scroll-behavior: auto; -webkit-overflow-scrolling: touch; }

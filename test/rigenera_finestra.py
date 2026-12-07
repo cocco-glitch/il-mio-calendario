@@ -83,6 +83,9 @@ with sync_playwright() as pw:
     pg.wait_for_selector('.audio-fine', timeout=20000)
     pill = pg.locator('.audio-pillola').inner_text()
     ok('1 in coda' in pill and 'sovraccarichi' in pill, 'I3: la pillola dice quante restano in coda e il motivo: «%s»' % pill.strip())
+    pg.wait_for_timeout(500)   # fine dell'animazione d'ingresso
+    m = pg.evaluate("() => { const b = document.querySelector('.audio-fine'), r = b.getBoundingClientRect(); return { sh: b.scrollHeight, ch: b.clientHeight, sx: b.scrollWidth, cx: b.clientWidth, l: r.left, r: r.right, w: innerWidth }; }")
+    ok(m['sh'] <= m['ch'] + 1 and m['sx'] <= m['cx'] + 1 and m['l'] >= 0 and m['r'] <= m['w'], 'I3 a 360 px: il testo lungo della pillola sta tutto nel pulsante, dentro lo schermo (%s)' % m)
     pg.screenshot(path=os.path.join(RADICE, 'test', 'rigenera-finestra-pillola.png'))
     ctx.close()
     b.close()
