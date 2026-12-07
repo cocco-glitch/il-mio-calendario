@@ -13,9 +13,10 @@ def ok(c,m):
 
 with sync_playwright() as p:
     pg=p.chromium.launch().new_page(viewport={'width':390,'height':844}); pg.goto(URL); pg.wait_for_selector('.tabbar')
+    # v0.82.1: l'esame di esempio è il 10/12; negli ultimi 3 giorni la modalità esame non dà carte nuove. Qui non si prova quella regola
     # blocco 5 (26/11): le carte dagli errori nascono solo con carteAuto 'auto' (o per scelta nel riquadro «Consolida»):
     # qui 'auto', così si verificano propagazione e rollback anche delle carte create in automatico (asincrone, dal chunk)
-    pg.evaluate("""() => { localStorage.setItem('imc-quiz-modo','neuro'); Stato.salva({ ...imp(), carteAuto: 'auto' });
+    pg.evaluate("""() => { localStorage.setItem('imc-quiz-modo','neuro'); Stato.salva({ ...imp(), carteAuto: 'auto', modoEsame: 'no' });
       const piano={formato:'pacchetto-studio',tipo:'piano',id:'ai-rollback',origine:'ai_neuro',titolo:'Piano rollback',aggiornato:'2026-11-01',giorniTeoria:0,giorni:[],vincoliAI:{materiaCodice:'BIO'},livelloIntensita:0,unita:[]}; Studio.importa(piano);
       window.__aggiornaDeload=Pianificatore.aggiornaDeload; Pianificatore.aggiornaDeload=p=>({...p,nota:'mutato-dal-circuito',deload:{attivo:false,fino:'2026-11-22',livelloTarget:1,livelloRidotto:1,motivo:'test'}});
       window.__undoFatica=0; const cf=PianiAI.controllaFatica; PianiAI.controllaFatica=()=>{const u=cf(); return ()=>{window.__undoFatica++; u();};};

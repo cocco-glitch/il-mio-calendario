@@ -9,11 +9,12 @@ err = []
 def ok(c, m):
     print(('ok  ' if c else 'KO  ') + m)
     if not c: err.append(m)
+# v0.82.1: l'esame di esempio è il 10/12; negli ultimi 3 giorni la modalità esame non dà carte nuove. Qui non si prova quella regola
 APRI = """() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove());
   let m = Carte.mazzi().find(m => m.nome === 'Prova pilota');
   if (!m) { m = Carte.nuovoMazzo('Prova pilota'); Carte.riempi(m.id, [['Molarità', 'mol/L'], ['Avogadro', '6,022e23'], ['pH neutro', '7'], ['Legame ionico', 'tra ioni'], ['Entalpia', 'calore a p costante']].map(([f, r]) => ({ f, r }))); }
   window.__valuta = 0; if (!window.__orig) { window.__orig = Carte.valuta; Carte.valuta = (...a) => { window.__valuta++; return window.__orig(...a); }; }
-  const i = imp(); i.modoCarte = 'gira'; Stato.salva(i, true);
+  const i = imp(); i.modoCarte = 'gira'; i.modoEsame = 'no'; Stato.salva(i, true);
   avviaCarte([m.id], 'Prova pilota'); }"""
 def voto(pg, g):
     pg.locator('.carte-mostra').click(); pg.locator('.voto-%d' % g).click(); pg.wait_for_timeout(120)
@@ -28,7 +29,20 @@ with sync_playwright() as p:
     pg.evaluate(APRI); pg.wait_for_selector('.carte-area .carta'); pg.wait_for_timeout(300)
     ok(pg.locator('.cp-pilota, .cp-barra').count() == 0, 'senza interruttore il ripasso resta com\'era')
     pg.evaluate("localStorage.setItem('imc-quiz-preferenze', JSON.stringify({ pilota: true }))")
-    pg.goto(url); pg.wait_for_function("() => typeof OggiPilota !== 'undefined'")
+    # v0.82.1: ripasso aperto mentre oggi-pilota.js è ancora in arrivo (la corsa che in CI lasciava le carte senza pilota)
+    tenuto = []
+    pg.route('**/oggi-pilota.js*', lambda r: tenuto.append(r))
+    with pg.expect_request('**/oggi-pilota.js*'):
+        pg.goto(url, wait_until='commit')   # «load» aspetterebbe proprio il modulo tenuto fermo
+    pg.wait_for_function("() => typeof Carte !== 'undefined' && !!document.querySelector('main')")
+    pg.evaluate(APRI); pg.wait_for_selector('.carte-area .carta')
+    ok(pg.evaluate("typeof OggiPilota") == 'undefined' and pg.locator('.cp-pilota').count() == 0, 'ripasso aperto prima che arrivi il modulo del pilota')
+    tenuto[0].continue_(); pg.unroute('**/oggi-pilota.js*')
+    try: pg.wait_for_selector('.cp-pilota .cp-barra', state='attached', timeout=10000); preso = True
+    except Exception: preso = False
+    ok(preso, 'il pilota si aggancia anche al ripasso aperto prima del suo arrivo')
+    # percorso normale: modulo arrivato e Oggi decorato, poi il ripasso
+    pg.goto(url); pg.wait_for_selector('.pagina.og-pilota', state='attached')
     pg.evaluate(APRI); pg.wait_for_selector('.cp-pilota .cp-barra', state='attached')
     ok(pg.locator('.carta.cp-entra').count() == 1, 'la carta entra con il movimento')
     ok(pg.evaluate("getComputedStyle(document.querySelector('.cp-barra')).width") == '0px', 'barra vuota alla prima carta')

@@ -50,6 +50,8 @@ try:
         for host in ['api.groq.com', 'generativelanguage.googleapis.com', 'api.xkiro.com', 'api.cohere.com', 'router.requesty.ai']:
             pg.route('https://' + host + '/**', lambda route: (rete_ai.append(route.request.url), route.abort()))
         pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1500)
+        # v0.82.1: l'esame di esempio è il 10/12; negli ultimi 3 giorni la modalità esame non dà carte nuove. Qui non si prova quella regola
+        pg.evaluate("() => Stato.salva({ ...imp(), modoEsame: 'no' }, true)")
         pg.evaluate("() => { const t = trovaScheda('C-3.1.1-1'); QuizApp.apri(t.pk, t.m, t.micro, t.s); }")
         pg.wait_for_selector('.qz-domanda', timeout=8000)
         d0 = giro(pg, 1)

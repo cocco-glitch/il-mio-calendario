@@ -29,9 +29,12 @@ const OggiPilota = (() => {
       addEventListener('popstate', () => { if (pilotaOn() && !history.state?.imcPos) document.querySelector<HTMLElement>('.testata .indietro')?.click(); });
       // D5.1: ripasso delle Flashcard (visore aperto sul body) → pilota delle carte, caricato al primo ripasso
       // D5.4: appunto aperto (visore) → pilota degli Appunti
-      new MutationObserver(r => r.forEach(m => m.addedNodes.forEach(n => { const q = pilotaOn() && (n as Element).querySelector;
+      const pilotaDi = (n: Node) => { const q = pilotaOn() && (n as Element).querySelector;
         if (q && (n as Element).querySelector('.carte-area')) void caricaChunk('carte-pilota.js', () => typeof CartePilota < 'u').then(() => CartePilota.aggancia(n as HTMLElement));
-        else if (q && (n as Element).querySelector('.appunto-titolo')) void caricaChunk('appunti-pilota.js', () => typeof AppuntiPilota < 'u').then(() => AppuntiPilota.aggancia(n as HTMLElement)); }))).observe(document.body, { childList: true });
+        else if (q && (n as Element).querySelector('.appunto-titolo')) void caricaChunk('appunti-pilota.js', () => typeof AppuntiPilota < 'u').then(() => AppuntiPilota.aggancia(n as HTMLElement)); };
+      new MutationObserver(r => r.forEach(m => m.addedNodes.forEach(pilotaDi))).observe(document.body, { childList: true });
+      // v0.82.1: un ripasso o un appunto aperto mentre questo modulo arrivava era già nel body, e l'osservatore non lo vedeva più
+      [...document.body.children].forEach(pilotaDi);
     }
     const su = main.querySelector<HTMLElement>(':scope > .pagina > .btn-testo.indietro, :scope > div > .btn-testo.indietro:first-child');
     if (su) document.querySelector('.testata-tit h1')?.before(su);
