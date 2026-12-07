@@ -199,7 +199,10 @@ const IA = (() => {
     const priv = !!opzioni().strictPrivacy;   // v0.51: con Strict Privacy si saltano i fornitori che addestrano sui dati gratuiti
     const provs = ordinePerArchetipo(CATENA[r], archetipo).filter(p => chiave(p) && !(priv && PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier));
     const out: Fornitore[] = [];
-    for (const p of provs) for (const m of scegli(p, r, await disponibili(p))) { provDi.set(m, p); if (m !== evita) out.push({ nome: NOMI[p] + ' ' + m.replace(/^.*\//, ''), prov: p, modello: m, gem: p === 'gemini' }); }
+    // 07/12: con 2+ fornitori il revisore non scende al modello piccolo (gpt-oss-20b dava esiti incompleti → 0 pronte): rivede un altro fornitore.
+    // Con la sola Groq resta il 20b (decisione dell'utente: chi ha una chiave sola ha comunque i quiz; la linea guida ne misura la resa).
+    const piccolo = (m: string) => r === 'revisiona' && provs.length > 1 && /-20b/.test(m);
+    for (const p of provs) for (const m of scegli(p, r, await disponibili(p))) { provDi.set(m, p); if (m !== evita && !piccolo(m)) out.push({ nome: NOMI[p] + ' ' + m.replace(/^.*\//, ''), prov: p, modello: m, gem: p === 'gemini' }); }
     return out;
   }
 
