@@ -37,7 +37,7 @@ with sync_playwright() as p:
     for sid in ids[:-1]: pg.evaluate("Studio.segna('%s', { fatta: true, data: '2026-11-02', punteggio: 80 })" % sid)
     ultima = ids[-1]
     ok(not pg.evaluate("Ripassi.mem('C2.1')"), 'sotto-step non ancora completo')
-    pg.evaluate("""(html => { const f = document.createElement('iframe'); f.id = 'q'; f.setAttribute('sandbox', 'allow-scripts'); f.srcdoc = Cattura.inietta(html); f.style.cssText = 'position:fixed;top:0;left:0;width:300px;height:300px;z-index:99999;background:#fff'; document.body.appendChild(f); Cattura.osserva(f, '%s', 'Prova'); })(%s)""" % (ultima, json.dumps(FINTO)))
+    pg.evaluate("""(html => { const f = iframeQuiz('iframe', { id: 'q', sandbox: 'allow-scripts' }, Cattura.inietta(html));   /* R6 U-040: come i quiz veri */ f.style.cssText = 'position:fixed;top:0;left:0;width:300px;height:300px;z-index:99999;background:#fff'; document.body.appendChild(f); Cattura.osserva(f, '%s', 'Prova'); })(%s)""" % (ultima, json.dumps(FINTO)))
     fq = pg.frame_locator('#q'); fq.locator('#fine').wait_for()
 
     # 1) Fine del quiz → salvato in automatico

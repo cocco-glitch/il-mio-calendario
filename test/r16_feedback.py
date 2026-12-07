@@ -296,8 +296,8 @@ with sync_playwright() as p:
 
     # 07-spiegazioni: richiesta di spiegazione da un quiz HTML aperto nell'app (iframe), AI che non risponde in tempo
     pg.evaluate("""() => { __finto(IA, 'testo', () => Promise.reject(new DOMException('signal timed out', 'TimeoutError')));
-      const f = document.createElement('iframe'); f.className = 'visore-frame'; f.id = 'r16-frame';
-      f.srcdoc = '<script>addEventListener("message", e => { if (e.data && e.data.imc === "spiega-risposta") window.__r = e.data; }); parent.postMessage({ imc: "spiega-chiedi", k: 1, l: "breve", d: { q: "Che cos’è una leva di primo genere?", corretta: "Fulcro tra forza e resistenza", opts: [] } }, "*");<\\/script>';
+      // R6 U-040: i quiz HTML passano da iframeQuiz (quiz-host.html): un srcdoc con script inline ora è bloccato dalla CSP dell'app
+      const f = iframeQuiz('iframe.visore-frame', { id: 'r16-frame' }, '<script>addEventListener("message", e => { if (e.data && e.data.imc === "spiega-risposta") window.__r = e.data; }); parent.postMessage({ imc: "spiega-chiedi", k: 1, l: "breve", d: { q: "Che cos’è una leva di primo genere?", corretta: "Fulcro tra forza e resistenza", opts: [] } }, "*");<\\/script>');
       document.body.appendChild(f); }""")
     attendi("() => { const f = document.getElementById('r16-frame'); return !!(f && f.contentWindow && f.contentWindow.__r); }", None, 8000)
     r = pg.evaluate("() => { const f = document.getElementById('r16-frame'); const r = f && f.contentWindow && f.contentWindow.__r; f && f.remove(); return r ? String(r.errore || r.testo || '') : ''; }")

@@ -497,3 +497,19 @@ Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e
 - **Prove**:
   - `test/ocr_locale.py`: OCR vero con la CSP pubblicata e la rete esterna chiusa. Un indice italiano su canvas viene letto per intero in 0,9 s (dopo il primo caricamento), con 3 righe con pagina per `Pianificatore.righeIndice` e nessuna richiesta fuori dall'app. Mutazione: con il codice precedente 4 FAIL (OCR non avviato).
   - `r6_contenuti`: libreria e worker manomessi sugli stessi percorsi, entrambi rifiutati. Il percorso buono ora è sempre provato; prima serviva `TESSERACT_DIR`.
+
+### U-040: CSP senza `'unsafe-inline'` negli script (07/12/2026, approvato dall'utente)
+
+- **Problema**: i quiz HTML (Drive, simulazioni, estrazione della banca) erano iframe `srcdoc`. Un documento `srcdoc` eredita la CSP della pagina che lo crea, e i quiz sono pieni di script inline: per questo l'app teneva `'unsafe-inline'` in `script-src`. Così un'iniezione HTML nella pagina, per esempio un `<img onerror>`, sarebbe stata eseguita.
+- **Soluzione**: `iframeQuiz(sel, attrs, html)` in `src/01-util.ts`, unica funzione per i 3 punti (`07-studio.ts`, `07-simulazioni.ts`, `07-quizapp.ts`). L'iframe sandbox carica `public/quiz-host.html`, un URL vero, quindi niente eredità della CSP. Quella pagina ha una CSP sua: script inline sì, `connect-src 'none'`, `form-action 'none'`, `base-uri 'none'`. Riceve l'HTML con `postMessage`, una volta sola e solo da `parent`, e lo scrive con `document.open/write`. `contentWindow` resta lo stesso, quindi Cattura, Spiega e la spia della banca funzionano senza modifiche.
+- **Anteprima a file unico** (`dist/anteprima.html`, solo per prove locali): ha il codice inline, quindi lì la build rimette `'unsafe-inline'`. `index.html` pubblicato non lo ha.
+- **Offline**: `quiz-host.html` è nella lista del service worker.
+- **Resta** `style-src 'unsafe-inline'`: gli stili inline sono usati in tutta l'app (`h()` con `style`). Uno stile iniettato non esegue codice; il rischio residuo è l'esfiltrazione via CSS, limitata da `img-src`/`font-src`.
+- **Prove** (`r6_contenuti`, con la CSP vera):
+  - `<img onerror>` e `<script>` iniettati non girano, e la CSP li segnala;
+  - un `srcdoc` con script inline non gira più;
+  - un quiz con script inline e `onclick` gira in `quiz-host.html`;
+  - dal quiz `fetch` verso un fornitore AI fallisce (rete chiusa);
+  - `localStorage` e cookie dell'app sono negati (origine opaca), e la chiave di prova non esce.
+- **Test adattati allo stesso scopo**: `sicurezza_contenuti`, `r16_feedback`, `domande`, `f3` e `spiegazioni` creavano i quiz con `srcdoc` a mano; ora usano `iframeQuiz` come l'app. Con la CSP vera i 2 test senza `bypass_csp` erano rossi: era la prova che il blocco funziona. 16 E2E dei quiz in iframe verdi in locale.
+- **Nota di test**: con `service_workers='block'` Playwright genera un errore «serviceWorker» nei frame in sandbox. Verificato: senza l'opzione, 0 errori. Si filtra come già faceva `sicurezza_contenuti`.

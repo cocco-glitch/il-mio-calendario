@@ -31,7 +31,7 @@ with sync_playwright() as p:
     pg.clock.install(time='2026-11-12T16:00:00+01:00')
     pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("Studio.pkStep().length >= 3")
     sid = pg.evaluate("Studio.schedeDi(Studio.trovaSotto('C2.1').sub)[3].id")
-    pg.evaluate("""(html => { const f = document.createElement('iframe'); f.id = 'q'; f.setAttribute('sandbox', 'allow-scripts'); f.srcdoc = Cattura.inietta(html); f.style.cssText = 'position:fixed;bottom:0;left:0;width:200px;height:120px;z-index:99999'; document.body.appendChild(f); Cattura.osserva(f, '%s', 'Prova'); })(%s)""" % (sid, json.dumps(QUIZ)))
+    pg.evaluate("""(html => { const f = iframeQuiz('iframe', { id: 'q', sandbox: 'allow-scripts' }, Cattura.inietta(html));   /* R6 U-040: come i quiz veri */ f.style.cssText = 'position:fixed;bottom:0;left:0;width:200px;height:120px;z-index:99999'; document.body.appendChild(f); Cattura.osserva(f, '%s', 'Prova'); })(%s)""" % (sid, json.dumps(QUIZ)))
     fq = pg.frame_locator('#q'); fq.locator('#r1').wait_for()
     D = lambda: {d['q'][:12]: (d['volte'], d['giuste'], d['esito']) for d in pg.evaluate("Domande.tutte()")}
 
@@ -69,7 +69,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("(() => { const i = imp(); Stato.salva({ ...i, carteAuto: 'mai' }); return Carte.daErrori(Domande.tutte()).length === 0 && Carte.daErrori(Domande.tutte(), true).length === 0; })()"), "carteAuto 'mai': niente carte automatiche; il pulsante manuale funziona ancora")
     # carteAuto 'auto': il quiz HTML crea da solo al massimo 5 carte, e «tocca per annullare» le toglie
     pg.evaluate("(() => { for (const c of Carte.carteDi('mz-errori')) Stato.elimina(c.id); const i = imp(); Stato.salva({ ...i, carteAuto: 'auto' }); })()")
-    pg.evaluate("""(html => { const f = document.createElement('iframe'); f.id = 'q'; f.setAttribute('sandbox', 'allow-scripts'); f.srcdoc = Cattura.inietta(html); f.style.cssText = 'position:fixed;bottom:0;left:0;width:200px;height:120px;z-index:99999'; document.body.appendChild(f); Cattura.osserva(f, '%s', 'Prova'); })(%s)""" % (sid, json.dumps(QUIZ)))
+    pg.evaluate("""(html => { const f = iframeQuiz('iframe', { id: 'q', sandbox: 'allow-scripts' }, Cattura.inietta(html));   /* R6 U-040: come i quiz veri */ f.style.cssText = 'position:fixed;bottom:0;left:0;width:200px;height:120px;z-index:99999'; document.body.appendChild(f); Cattura.osserva(f, '%s', 'Prova'); })(%s)""" % (sid, json.dumps(QUIZ)))
     fq.locator('#r1').wait_for(); fq.locator('#r1').click()
     pg.wait_for_function("Carte.carteDi('mz-errori').length > 0", timeout=10000)
     na = pg.evaluate("Carte.carteDi('mz-errori').length")

@@ -46,7 +46,7 @@ const Banca = (() => {
       const spia = '<script>setTimeout(function(){try{var q=window.__q,I=window.__img||{};parent.postMessage({imc:"banca-estratta",q:JSON.parse(JSON.stringify(q)),img:JSON.parse(JSON.stringify(I))},"*")}catch(e){parent.postMessage({imc:"banca-estratta",errore:String(e)},"*")}},50)<\/script>';
       const src = html.replace(/var q\s*=\s*\{\s*questions/, 'var q=window.__q={questions').replace(/var IMG\s*=/, 'var IMG=window.__img=')
         .replace(/<\/body>(?![\s\S]*<\/body>)/i, spia + '</body>');
-      const fr = h('iframe', { sandbox: 'allow-scripts', srcdoc: /<\/body>/i.test(html) ? src : src + spia, style: { display: 'none' } }) as HTMLIFrameElement;
+      const fr = iframeQuiz('iframe', { sandbox: 'allow-scripts', style: { display: 'none' } }, /<\/body>/i.test(html) ? src : src + spia);   // U-040
       const t = setTimeout(() => { fine(); ko(new Error('Estrazione non riuscita (tempo scaduto).')); }, 8000);
       const ascolta = (e: MessageEvent) => {
         if (e.source !== fr.contentWindow || !e.data || e.data.imc !== 'banca-estratta') return;

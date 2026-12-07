@@ -79,7 +79,7 @@ async function avviaSimulazione(fileId: string, nome: string, limite = Simulazio
     html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, x => x + toppa) : toppa + html;
     html = Cattura.inietta(html);
     svuota(v.corpo);
-    const fr = h('iframe.visore-frame', { sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals', srcdoc: html, title: nome }) as HTMLIFrameElement;
+    const fr = iframeQuiz('iframe.visore-frame', { sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals', title: nome }, html);   // U-040
     v.corpo.append(barra, fr);
     try { lock = await (navigator as any).wakeLock?.request('screen'); } catch (_) { /* non supportato */ }
     tick = window.setInterval(aggiorna, 1000); aggiorna();

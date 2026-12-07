@@ -53,7 +53,7 @@ with sync_playwright() as p:
         return r.continue_()
     ctx.route('**/lib/tesseract-5.1.1/*.js', ocr_locale)
     pg = ctx.new_page(); pe = []
-    pg.on('pageerror', lambda e: pe.append(str(e)))
+    pg.on('pageerror', lambda e: 'serviceWorker' in str(e) or pe.append(str(e)))   # con service_workers='block' Playwright legge serviceWorker anche nei frame in sandbox (verificato: senza l'opzione 0 errori)
     pg.add_init_script("window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI));")
     pg.goto(URL); pg.wait_for_selector('.tabbar')
 
@@ -72,6 +72,35 @@ with sync_playwright() as p:
     nudi = [d for d in csp if any('jsdelivr' in x for x in csp[d])]
     ok(not nudi, 'U-040/U-043: jsDelivr fuori dalla CSP, l\'OCR è servito dall\'app (%s)' % (nudi or 'nessuna direttiva'))
     ok('frame-ancestors' not in csp, 'U-040: niente frame-ancestors nel meta (ignorato dal browser: la difesa è in JS)')
+    # R6 U-040 (07/12): script-src senza 'unsafe-inline'; i quiz HTML girano in quiz-host.html (CSP sua, rete chiusa)
+    ok("'unsafe-inline'" not in csp.get('script-src', []), "U-040: niente 'unsafe-inline' in script-src")
+    iniet = pg.evaluate("""() => new Promise(res => { window.__iniettato = 0;
+        const d = document.createElement('div'); d.innerHTML = '<img src="data:," onerror="window.__iniettato=1">';
+        const s = document.createElement('script'); s.textContent = 'window.__iniettato = 2'; document.body.append(d, s);
+        setTimeout(() => { d.remove(); s.remove(); res(window.__iniettato); }, 300); })""")
+    ok(iniet == 0, 'U-040: uno script inline o un attributo on* iniettato nella pagina non gira (%s)' % iniet)
+    vecchio = pg.evaluate("""() => new Promise(res => { let v = 'nessun messaggio'; const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts');
+        f.srcdoc = '<script>parent.postMessage({ imc: "r6-srcdoc" }, "*")<\\/script>';
+        addEventListener('message', e => { if (e.data && e.data.imc === 'r6-srcdoc') v = 'eseguito'; });
+        document.body.appendChild(f); setTimeout(() => { f.remove(); res(v); }, 800); })""")
+    ok(vecchio == 'nessun messaggio', 'U-040: un iframe srcdoc eredita la CSP e il suo script inline non gira (%s)' % vecchio)
+    viol = pg.evaluate("() => window.__csp.splice(0)")   # le due iniezioni qui sopra DEVONO produrre violazioni: si contano qui e non dopo
+    ok(any('script-src-attr' in v for v in viol) and any('script-src-elem' in v for v in viol), 'U-040: la CSP ha segnalato i due script iniettati (%s)' % viol)
+    QUIZ = ('<!doctype html><html><body><p id="t">quiz</p><button onclick="window.__c=1">ok</button><script>'
+            'var esiti = { ls: "", rete: "", cookie: "" };'
+            'try { esiti.ls = String(localStorage.getItem("imc-groq-chiave")); } catch (e) { esiti.ls = "negato"; }'
+            'try { esiti.cookie = document.cookie; } catch (e) { esiti.cookie = "negato"; }'
+            'fetch("https://api.groq.com/openai/v1/models").then(function(){ esiti.rete = "aperta"; }, function(){ esiti.rete = "chiusa"; })'
+            '.then(function(){ document.querySelector("button").click(); parent.postMessage({ imc: "r6-quiz", esiti: esiti, click: window.__c || 0, testo: document.getElementById("t").textContent }, "*"); });'
+            '</script></body></html>')
+    pg.evaluate("localStorage.setItem('imc-groq-chiave', 'gsk_segreta_r6')")
+    q = pg.evaluate("""(html) => new Promise(res => { const f = iframeQuiz('iframe.visore-frame', { sandbox: 'allow-scripts allow-forms allow-modals' }, html);
+        addEventListener('message', e => { if (e.source === f.contentWindow && e.data && e.data.imc === 'r6-quiz') { f.remove(); res(e.data); } });
+        document.body.appendChild(f); setTimeout(() => res(null), 8000); })""", QUIZ)
+    ok(q is not None and q['testo'] == 'quiz' and q['click'] == 1, 'U-040: un quiz con script inline e onclick gira in quiz-host.html (%s)' % q)
+    ok(q is not None and q['esiti']['rete'] == 'chiusa', 'U-040: dal quiz nessuna richiesta di rete (connect-src none) (%s)' % (q and q['esiti']))
+    ok(q is not None and 'gsk_segreta_r6' not in json.dumps(q['esiti']), 'U-040: il quiz non legge chiavi e dati dell\'app (origine opaca) (%s)' % (q and q['esiti']))
+    pg.evaluate("localStorage.removeItem('imc-groq-chiave')")
 
     # ---------- U-041: Strict Privacy ----------
     ok(pg.evaluate("IA.PROVIDER_FREE_QUOTAS.gemini.trainsOnFreeTier === true"), 'U-041: Gemini (piano gratuito) è marcato come fornitore che addestra sui dati')

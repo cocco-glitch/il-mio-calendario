@@ -47,10 +47,11 @@ with sync_playwright() as p:
     srcdoc = '<script>parent.postMessage(%s, "*"); parent.postMessage({imc:"quiz-risultato", pct: 150}, "*");</script>' % json.dumps(ostile)
     r = pg.evaluate("""(srcdoc) => new Promise(res => {
       const ric = [];
-      const fr = document.createElement('iframe'); fr.className = 'visore-frame'; fr.setAttribute('sandbox', 'allow-scripts'); fr.srcdoc = srcdoc;
+      // R6 U-040: il quiz ostile entra come i quiz veri, da iframeQuiz (quiz-host.html); un srcdoc con script inline ora non girerebbe
+      const fr = iframeQuiz('iframe.visore-frame', { sandbox: 'allow-scripts' }, srcdoc);
       document.body.appendChild(fr);
       Cattura.osserva(fr, 'scheda-prova', 'Prova', d => ric.push(d));
-      setTimeout(() => res(ric), 800);
+      setTimeout(() => res(ric), 1500);
     })""", srcdoc)
     ok(len(r) == 1, 'U-002: arriva un solo risultato; pct 150 rifiutato (%d)' % len(r))
     d = r[0] if r else {}
@@ -67,8 +68,8 @@ with sync_playwright() as p:
                'parent.postMessage({imc:"spiega-chiedi",k:9,l:"breve",d:{q:{toString:1},corretta:"a"}},"*");</script>')
     eco = pg.evaluate("""(srcdoc) => new Promise(res => {
       const r = []; addEventListener('message', e => { if (e.data && e.data.imc === 'eco') r.push(e.data.r); });
-      const fr = document.createElement('iframe'); fr.className = 'visore-frame'; fr.setAttribute('sandbox', 'allow-scripts'); fr.srcdoc = srcdoc;
-      document.body.appendChild(fr); setTimeout(() => res(r), 1500);
+      const fr = iframeQuiz('iframe.visore-frame', { sandbox: 'allow-scripts' }, srcdoc);   // R6 U-040: come i quiz veri
+      document.body.appendChild(fr); setTimeout(() => res(r), 2000);
     })""", srcdoc2)
     errori = [x.get('errore', '') for x in eco]
     ok(len(eco) == 6, 'U-002: ogni richiesta riceve una risposta (%d)' % len(eco))

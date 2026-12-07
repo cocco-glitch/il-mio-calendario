@@ -62,7 +62,7 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
-| U-040 | media | L | CSP che non ferma XSS né esfiltrazione; nessuna difesa dal clickjacking | `public/index.html:12` || 🟡 v0.80.0: niente avvio dentro un iframe esterno (`src/00-cornice.ts`), jsDelivr limitato ai percorsi dell'OCR 5.1.1. Resta `'unsafe-inline'` (decisione dell'utente) |
+| U-040 | media | L | CSP che non ferma XSS né esfiltrazione; nessuna difesa dal clickjacking | `public/index.html:12` || ✅ v0.83.0 (decisione dell'utente 07/12): `script-src` senza `'unsafe-inline'`; quiz HTML in `quiz-host.html` (CSP sua, rete chiusa) via `iframeQuiz`; clickjacking da v0.80.0 (`src/00-cornice.ts`); jsDelivr fuori (U-043). `style-src 'unsafe-inline'` resta (stili inline in tutta l'app, rischio basso) |
 | U-041 | bassa | S | «Strict Privacy» inerte: nessun fornitore marcato, casella che non compare | `src/07-ia.ts:192,229-236,486,717` || ✅ v0.80.0: Gemini (piano gratuito) marcato come fornitore che addestra; la casella compare in Altro › Spiegazioni AI |
 | U-042 | bassa | M | Funzioni Drive che firmano le chiamate esposte sull'oggetto globale | `src/06-drive.ts:21,394` || ✅ v0.80.0: `Drive.firma(url, opz)`; `tokenValido` non è più sull'oggetto globale |
 | U-043 | bassa | M | OCR da jsDelivr senza SRI; worker, wasm e lingue scaricati da Tesseract | `src/su-richiesta/07-ocrpdf.ts:9,33-38` || ✅ v0.83.0 (decisione dell'utente 07/12): Tesseract 5.1.1, motori LSTM e lingue ita+eng in `public/lib/tesseract-5.1.1` (12,7 MB, integrità npm in LEGGIMI), jsDelivr fuori dalla CSP; test `ocr_locale` (OCR vero a rete chiusa) e `r6_contenuti` |

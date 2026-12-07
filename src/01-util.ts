@@ -41,6 +41,20 @@ function aggiungi(el: Node, figli: Figlio[]): void {
 }
 
 function svuota(el: Element): void { while (el.firstChild) el.removeChild(el.firstChild); }
+/** R6 U-040 (07/12): HTML di terzi (quiz) in un iframe sandbox. Non più srcdoc: un documento srcdoc eredita la CSP dell'app
+ *  e la costringeva a 'unsafe-inline'. L'iframe apre quiz-host.html (CSP sua: script inline sì, rete no), che riceve l'HTML
+ *  qui sotto con postMessage e lo scrive al posto di sé. contentWindow resta lo stesso: chi ascolta i messaggi del quiz non cambia. */
+function iframeQuiz(sel: string, attrs: Record<string, any>, html: string): HTMLIFrameElement {
+  const fr = h(sel, { ...attrs, src: 'quiz-host.html' }) as HTMLIFrameElement;
+  const pronto = (e: MessageEvent) => {
+    if (e.source !== fr.contentWindow || !e.data || e.data.imc !== 'host-pronto') return;
+    fine(); fr.contentWindow!.postMessage({ imc: 'host-html', html }, '*');
+  };
+  const fine = () => { window.removeEventListener('message', pronto); clearTimeout(t); };
+  const t = setTimeout(fine, 60000);   // iframe mai caricato o tolto prima: niente ascoltatori appesi
+  window.addEventListener('message', pronto);
+  return fr;
+}
 /** U-020 (R3): campo che salva con Invio. Si svuota PRIMA di salvare: il ridisegno che segue rimette nel campo nuovo il valore
  *  del campo con il fuoco, e prima ci rimetteva il testo appena salvato («primo» + «secondo» = «primosecondo»). */
 function invioSalva(fn: (testo: string) => void): (e: KeyboardEvent) => void {

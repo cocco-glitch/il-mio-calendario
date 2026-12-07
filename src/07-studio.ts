@@ -347,7 +347,7 @@ async function apriQuiz(pk: PkStep, m: string, micro: string, s: SchedaS, cb?: (
     html = Cattura.inietta(html); // v0.9: legge il risultato finale (il file su Drive non cambia)
     html = Spiega.inietta(html);  // v0.21: riquadro «✨ Spiegazione AI» sotto la correzione
     svuota(v.corpo);
-    const fr = h('iframe.visore-frame', { sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals', srcdoc: html, title: s.titolo }) as HTMLIFrameElement;
+    const fr = iframeQuiz('iframe.visore-frame', { sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals', title: s.titolo }, html);   // U-040
     v.corpo.appendChild(fr);
     Cattura.osserva(fr, s.id, s.titolo, cb);
   } catch (e: any) { svuota(v.corpo); v.corpo.appendChild(h('div.vuoto.centro', null, String(e.message || e))); }

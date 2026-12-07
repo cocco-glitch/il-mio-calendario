@@ -139,6 +139,7 @@ const html = readFileSync('public/index.html', 'utf8')
   .replace(/<!--PWA-->[\s\S]*?<!--\/PWA-->\n/, '')
   .replace('<link rel="stylesheet" href="style.css">', () => '<style data-quiz-sessione>\n' + readFileSync('public/style.css', 'utf8') + '\n' + readFileSync('public/quiz-sessione.css', 'utf8') + '</style>')
   .replace('<script src="app.js"></script>', () => '<script>\n' + (app + '\n' + motore + '\n' + extra + '\n' + aiuti + '\n' + unisci(SUONI) + '\n' + audio + '\n' + sessione + '\n' + configuraQuiz + '\n' + fonti + '\n' + fontiDrive + '\n' + sessioneStudioUI + '\n' + verificaStudio + '\n' + preparazione + '\n' + fontiIndice + '\n' + unisci(ASSISTENTE)).replace(/<\/script/g, '<\\/script') + '</script>');
-writeFileSync('dist/anteprima.html', html);
+// R6 U-040: l'anteprima ha tutto il codice in un <script> inline, quindi (solo qui, file di prova locale) torna 'unsafe-inline'
+writeFileSync('dist/anteprima.html', html.replace("script-src 'self' ", "script-src 'self' 'unsafe-inline' "));
 rmSync('build-tmp', { recursive: true, force: true });
 console.log('OK: dist/ pronta (cache ' + versione + ', app.js ' + Math.round(app.length / 1024) + ' kB)');

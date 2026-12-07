@@ -27,8 +27,8 @@ with sync_playwright() as p:
     pg.route('https://api.groq.com/**', groq)
     pg.goto(APP); pg.wait_for_timeout(800)
     pg.evaluate("localStorage.setItem('imc-groq-chiave','gsk_test')")
-    pg.evaluate("""q => { const f=document.createElement('iframe'); f.className='visore-frame'; f.style.cssText='width:800px;height:900px';
-      f.setAttribute('sandbox','allow-scripts allow-popups allow-forms allow-modals'); f.srcdoc=Spiega.inietta(Cattura.inietta(q)); document.body.appendChild(f); }""", quiz)
+    pg.evaluate("""q => { const f=iframeQuiz('iframe.visore-frame', { sandbox: 'allow-scripts allow-popups allow-forms allow-modals' }, Spiega.inietta(Cattura.inietta(q)));   // R6 U-040
+      f.style.cssText='width:800px;height:900px'; document.body.appendChild(f); }""", quiz)
     pg.wait_for_timeout(800)
     fr = pg.frames[1]
     assert fr.query_selector('.ai-box') is None, 'riquadro prima della risposta'
