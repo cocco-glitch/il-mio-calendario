@@ -33,7 +33,9 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', locale='it-IT')
     pg = ctx.new_page(); pg.on('pageerror', lambda e: print('pageerror:', e))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
-    pg.evaluate("() => IA.impostaChiave('gemini', 'AIza' + 'x'.repeat(35))")   # finta: il proxy mette quella vera
+    # 07/12: chiavi finte dei fornitori scelti (IMC_CHIAVI, es. «gemini,groq»): il proxy mette quelle vere. Default: sola Gemini (baseline del mattino)
+    for prov in os.environ.get('IMC_CHIAVI', 'gemini').split(','):
+        pg.evaluate("p => IA.impostaChiave(p, ({ gemini: 'AIza' + 'x'.repeat(35), groq: 'gsk_' + 'x'.repeat(48) })[p] || 'x'.repeat(40))", prov.strip())
     # 07/12: Gemini risponde 503 «high demand» a circa 1 richiesta su 3 e il router non passa ai modelli «flash» (vedi scheda, «Osservazioni»).
     # Il 503 arriva prima dell'elaborazione (nessun token): la misura ripete la sola chiamata rifiutata, fino a 5 volte, e conta le riprove.
     pg.evaluate("""() => { const base = IA.chiedi; window._riprove = 0;
@@ -66,7 +68,7 @@ for r in runs:
     for m in r.get('misure', []):
         for c, n in (m.get('motivi') or {}).items(): motivi[c] = motivi.get(c, 0) + n
 tot = {k: sum(r['sintesi'][k] for r in runs) for k in ('chiamate', 'tokIn', 'tokOut', 'carIn', 'carOut', 'candidate', 'revisionate', 'pronteGiri', 'riparate', 'riuscite', 'tokRipara')}
-riass = {'etichetta': ETICHETTA, 'commit': subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip(), 'quando': time.strftime('%Y-%m-%d %H:%M'),
+riass = {'etichetta': ETICHETTA, 'chiavi': os.environ.get('IMC_CHIAVI', 'gemini'), 'commit': subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip(), 'quando': time.strftime('%Y-%m-%d %H:%M'),
          'run': len(runs), 'riusciti': len(buoni), 'totali': tot, 'motivi': motivi,
          'tokPerPronta': {'media': round(statistics.mean(map(per_pronta, buoni))) if buoni else None, 'ds': round(statistics.stdev(map(per_pronta, buoni))) if len(buoni) > 1 else None,
                           'aggregato': round((tot['tokIn'] + tot['tokOut']) / max(1, sum(r['pronte'] for r in buoni)))},

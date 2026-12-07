@@ -81,3 +81,11 @@ Ipotesi:
 | Codice: tetto, strumento di scala, eventuale correzione del tetto dei lotti | ~2–3 h di lavoro | Con test E2E e mutazioni |
 
 Il costo in dollari delle chiavi è 0 (piani gratuiti). Il costo vero è il tempo delle macchine e i limiti d'uso di questa sessione.
+
+## Decisioni dell'utente (07/12) e avanzamento
+1. **Ordine:** prima la fase 1 (riparazione prima/dopo con Gemini + Groq), poi la scala.
+2. **Tetto dei lotti:** resa minima 50% → `maxLotti = ceil(N/6 × 2) + 3` (200 domande: 70 lotti invece di 37). **Fatto**, test `test/tetto_lotti.py`: con resa 50% e 30 domande prima si fermava a 24/30 dopo 8 lotti, ora 30/30 in 12 lotti. Peso del Cervello 12.219 B (margine 69 B).
+3. **Fonte della scala:** testo libero di pubblico dominio, lungo e fisso (lo sceglie Claude).
+4. **Matrice delle chiavi:** K1 sola Gemini, K2 Gemini + Groq, K3 + Cohere, K3' + Requesty o xkiro (chiavi dall'utente nel modulo sicuro).
+5. **Tetto di 200:** già in tutti gli ingressi (Crea quiz `07-creaquiz.ts:395`, piano a schede :401; Quiz dal piano e testo libero ≤ 60).
+6. **Strumento:** `misura_riparazione_ai.py` sceglie le chiavi con `IMC_CHIAVI` (es. `gemini,groq`).

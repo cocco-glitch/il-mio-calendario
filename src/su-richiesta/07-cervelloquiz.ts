@@ -406,7 +406,7 @@ const CervelloQuiz = (() => {
     let l = await CodaQuiz.aggiungi(acc, src, spec);
     if (l.stato === 'completato' || l.stato === 'annullato') { await CodaQuiz.elimina(acc, l.id); l = await CodaQuiz.aggiungi(acc, src, spec); }
     if (l.stato === 'in_pausa') l = await CodaQuiz.riprendi(acc, l.id, Date.now(), true);
-    const maxLotti = Math.ceil(tot / LOTTO_DOMANDE) + 3;   // 06/12: stessa costante del lotto (prima 6 a mano: lotti 5+1)
+    const maxLotti = Math.ceil(tot / LOTTO_DOMANDE * 2) + 3;   // 07/12: resa minima 50% (prima +3 fissi: con 200 domande si fermava prima)
     for (let lotti = 1; ; lotti++) {
       const x = Stato.prendi<QCreato>(r.id) || r;
       if (lotti > maxLotti && x.ripresa) { const y = { ...x }; delete y.ripresa; await Stato.salva(y); }
