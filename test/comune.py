@@ -50,3 +50,16 @@ def ruolo_url(url, ruolo):
     """K-12: 'http://h/index.html#x' → 'http://h/index.html?ruolo=ospite#x'."""
     base, _, frammento = url.partition('#')
     return base + ('&' if '?' in base else '?') + 'ruolo=' + ruolo + ('#' + frammento if frammento else '')
+
+
+def attendi_async(pg, condizione, arg=None, timeout=10000):
+    """Aspetta una condizione ASINCRONA in pagina (es. «async (id) => (await CodaQuiz.lista(...)).some(...)»).
+    08/12: `pg.wait_for_function("async ...")` NON aspetta: la promessa restituita conta come «vera» e l'attesa passa subito
+    (provato: `wait_for_function("async () => false")` non va in timeout). Qui la condizione gira in pagina in un ciclo
+    (ogni 100 ms) e scrive l'esito in window; si aspetta quel valore. Nessuna attesa fissa."""
+    k = '__attesa_%d' % attendi_async.n; attendi_async.n += 1
+    pg.evaluate("""([k, arg, ms]) => { window[k] = false; const f = %s, fine = Date.now() + ms;
+      (async () => { while (Date.now() < fine) { try { if (await f(arg)) { window[k] = true; return; } } catch (e) { /* si riprova */ }
+        await new Promise(r => setTimeout(r, 100)); } })(); }""" % condizione, [k, arg, timeout])
+    pg.wait_for_function('k => window[k] === true', arg=k, timeout=timeout + 1000)
+attendi_async.n = 0

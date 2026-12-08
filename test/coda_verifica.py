@@ -4,7 +4,7 @@ in sottofondo (prosegui) li prendeva. Qui: un lavoro normale A e uno di verifica
 Il foglio mostra solo A; «Continua» completa A e non tocca V; la coda in sottofondo non tocca V."""
 import os, time
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attendi_async
 from mock_cervello import MOCK_CERVELLO
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
@@ -37,7 +37,7 @@ with sync_playwright() as p:
     pg.locator('[data-coda-id="%s"]' % A).wait_for(timeout=20000)
     ok(pg.locator('[data-coda-id="%s"]' % V).count() == 0, 'il foglio della coda non mostra il lavoro di Verifica lettura')
     pg.locator('[data-coda-id="%s"]' % A).get_by_role('button', name='Continua').click()
-    pg.wait_for_function("async (id) => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).find(x => x.id === id).stato === 'completato'", arg=A, timeout=60000)
+    attendi_async(pg, "async (id) => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).find(x => x.id === id).stato === 'completato'", A, timeout=60000)
     pg.wait_for_function("() => !document.querySelector('.foglio p[role=status]')?.textContent.includes('in corso')", timeout=20000)
     ok(pg.evaluate(STATO, A) == ['completato', 2], 'il lavoro normale si completa (%s)' % pg.evaluate(STATO, A))
     ok(pg.evaluate(STATO, V) == ['in_coda', 0], '«Continua» non esegue il lavoro di verifica (%s)' % pg.evaluate(STATO, V))

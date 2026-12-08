@@ -1,7 +1,7 @@
 # Selezione atomica dei soli lavori del percorso lettura: non consuma altri lavori dell'account.
 import os,http.server,threading,functools,json,re
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attendi_async
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
 srv, _ = servi(os.environ.get('IMC_TEST_DIST',os.path.join(QUI,'..','dist')))
@@ -73,7 +73,7 @@ with sync_playwright() as p:
         {pagine:[{n:1,testo:'La somma di quaranta e due ha risultato 42: quaranta e due sono i due addendi.'}],pagineVuote:0});
       window.j11Esito=CodaQuizRunner.avanza(a,'j11',{soloLavori:[l.id]}); return l.id;
     }""")
-    pg.wait_for_function("async id => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).some(l=>l.id===id && l.stato==='in_esecuzione')", arg=lavoro)
+    attendi_async(pg, "async id => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).some(l=>l.id===id && l.stato==='in_esecuzione')", lavoro)   # 08/12: wait_for_function con async non aspettava
     for _ in range(50):
         if invii: break
         pg.wait_for_timeout(100)
