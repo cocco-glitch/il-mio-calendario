@@ -5865,7 +5865,9 @@ function apriChiusura() {
         [
             h('div.gruppo-titolo', null, 'Step di oggi'),
             voci.length ? h('div.gruppo', null, righe) : h('div.tenue.piccolo', null, 'Nessuno step del piano oggi.'),
-            voci.some(x => !Studio.stepFatto(x.v.k, x.p)) ? h('div.tenue.piccolo', null, 'Se non lo sposti resta «in ritardo» e potrai ripianificarlo dopo.') : null,
+            voci.some(x => !Studio.stepFatto(x.v.k, x.p)) ? h('div.tenue.piccolo', null, voci.some(x => !Studio.stepFatto(x.v.k, x.p) && Ripianifica.giorniUtili(domani, x.p).length)
+                ? 'Se non lo sposti resta «in ritardo» e potrai ripianificarlo dopo.'
+                : 'Se non lo sposti resta «in ritardo»: prima della chiusura del piano non restano giorni liberi per ripianificarlo.') : null,
             h('div.gruppo-titolo', null, 'Ripasso prima di dormire'),
             h('div.widget-riga', null, h('span.nome', null, '10–15 min di richiamo a memoria di ciò che hai studiato oggi', h('div.tenue.piccolo', null, 'Senza libro: scrivi o ripeti a voce i punti chiave, poi controlla. Il sonno fissa ciò che hai appena richiamato.')), h('label.interruttore', null, h('input', { type: 'checkbox', checked: serale, onchange: (e) => { serale = e.target.checked; } }), h('span'))),
             h('div.gruppo-titolo', null, 'Concentrazione di oggi'),
@@ -16094,6 +16096,7 @@ const Ripianifica = (() => {
             return { ...x, a: scelto ? scelto.data : null };
         });
     }
+    const fattibile = (oggiK = ymd(new Date()), p = Studio.pkPiano()) => proponi('presto', oggiK, p).some(x => !!x.a);
     function applica(prop, p = Studio.pkPiano()) {
         const prima = prop.map(x => ({ k: x.k, sp: Stato.prendi(p.id === 'piano' ? 'sp-' + x.k : 'sp-' + p.id + '-' + x.k) }));
         for (const x of prop)
@@ -16114,7 +16117,7 @@ const Ripianifica = (() => {
             }
         };
     }
-    return { inRitardo, giorniUtili, proponi, applica };
+    return { inRitardo, giorniUtili, proponi, fattibile, applica };
 })();
 const giornoBreve = (k) => { const d = daDt(k); return ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'][d.getDay()] + ' ' + k.slice(8, 10) + '/' + k.slice(5, 7); };
 function apriRipianifica(piano) {
@@ -16137,9 +16140,10 @@ function apriRipianifica(piano) {
         corpo._prop = prop;
     };
     disegnaProp();
-    foglio({ titolo: 'Ripianifica i ritardi', corpo, etichettaSalva: 'Conferma', salva: () => {
+    const puo = Ripianifica.fattibile(ymd(new Date()), pp);
+    foglio({ titolo: 'Ripianifica i ritardi', corpo, etichettaSalva: puo ? 'Conferma' : 'Chiudi', salva: () => {
             const prop = corpo._prop;
-            if (!prop.length)
+            if (!prop.some(x => x.a))
                 return;
             const annulla = Ripianifica.applica(prop, pp);
             avviso('Spostati ' + prop.filter(x => x.a).length + ' step · tocca per annullare', 8000, () => { annulla(); avviso('Spostamenti annullati.'); });
@@ -17286,7 +17290,7 @@ function indicatoreStudio() {
     const r = Studio.inRitardo();
     const ind = h('button.indicatore.' + (r.length ? 'ritardo' : 'pari'), { onclick: () => vaiStudio('piano') }, h('span.pallino-stato'), r.length ? 'In ritardo di ' + r.length + ' step' : 'In pari con il piano');
     const quali = r.length ? h('details.ritardo-quali', null, h('summary', null, 'Quali'), h('p.piccolo', null, r.map(v => Studio.etichetta(v.k)).join(', '))) : null;
-    const rip = Ripianifica.inRitardo().length ? h('button.btn-testo.ripianifica', { onclick: () => apriRipianifica() }, icona('ripeti', 16), 'Ripianifica') : null;
+    const rip = Ripianifica.fattibile() ? h('button.btn-testo.ripianifica', { onclick: () => apriRipianifica() }, icona('ripeti', 16), 'Ripianifica') : null;
     return rip || quali ? h('div.indicatore-riga', null, ind, quali, rip) : ind;
 }
 function selettoreStep(pks, pk) {
@@ -17326,7 +17330,7 @@ function vistaStudio() {
         return h('div.pagina', null, seg, vistaCopertura(piano));
     if (UI.studioVista === 'piano' && piano) {
         const piani = Studio.pkPiani(), scelto = piani.find(p => p.id === UI.studioPiano) || piani.find(p => { const g = p.giorni; return g.length && ymd(oggi()) <= g[g.length - 1].data; }) || piano;
-        return h('div.pagina', null, seg, indicatoreStudio(), piani.length > 1 ? h('div.chips', null, piani.map(p => h('button.chip' + (p.id === scelto.id ? '.attivo' : ''), { onclick: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } }, p.titolo))) : null, scelto.nota ? h('div.tenue.piccolo', null, scelto.nota) : null, bottoniGeneratore(scelto), Ripianifica.inRitardo(ymd(new Date()), scelto).length && scelto.id !== (Studio.pkPiano() || { id: '' }).id ? h('button.btn.neutro', { onclick: () => apriRipianifica(scelto) }, '↻ Ripianifica i ritardi di questo piano') : null, vistaPiano(scelto));
+        return h('div.pagina', null, seg, indicatoreStudio(), piani.length > 1 ? h('div.chips', null, piani.map(p => h('button.chip' + (p.id === scelto.id ? '.attivo' : ''), { onclick: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } }, p.titolo))) : null, scelto.nota ? h('div.tenue.piccolo', null, scelto.nota) : null, bottoniGeneratore(scelto), scelto.id !== (Studio.pkPiano() || { id: '' }).id && Ripianifica.fattibile(ymd(new Date()), scelto) ? h('button.btn.neutro', { onclick: () => apriRipianifica(scelto) }, '↻ Ripianifica i ritardi di questo piano') : null, vistaPiano(scelto));
     }
     if (UI.studioVista === 'piano')
         return h('div.pagina.piano-vuoto', null, seg, vuoto('Nessun piano di studio ancora. Generane uno dalle tue schede o crea un piano intelligente su misura.'), bottoniGeneratore());
@@ -17996,7 +18000,7 @@ const MenuLungo = {
             { t: 'Simulazione d\'esame', ic: 'cronometro', f: () => apriSimulazioni() },
             { t: 'Errori da rivedere', ic: 'avvertenza', f: vs('errori') },
             { t: 'Statistiche', ic: 'grafico', f: vs('statistiche') },
-            { t: 'Ripianifica i ritardi', ic: 'ripeti', f: () => apriRipianifica() },
+            Ripianifica.fattibile() ? { t: 'Ripianifica i ritardi', ic: 'ripeti', f: () => apriRipianifica() } : null,
             e ? { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaEsame(e) } : null,
         ];
     },
@@ -18820,7 +18824,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const BUILD = 'mxf3gw90';
+const BUILD = 'mxf6fwwf';
 const VERSIONE = '0.87.1';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());

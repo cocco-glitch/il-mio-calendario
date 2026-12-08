@@ -1,6 +1,6 @@
 // Service worker: tiene in cache i file dell'app per aprirla offline.
-// mxf3gw90 viene sostituita da build.mjs: a ogni build la cache si rinnova.
-const CACHE = 'imc-mxf3gw90';
+// mxf6fwwf viene sostituita da build.mjs: a ogni build la cache si rinnova.
+const CACHE = 'imc-mxf6fwwf';
 // R21 U-170 (08/12): 0.87.1 = versione dell'app (VERSIONE in src/09-main.ts), per l'etichetta «v0.83.0 → v0.84.0».
 const APP = '0.87.1';
 // R21 U-049 (08/12): l'elenco è generato da build.mjs (tutti i file di dist/ meno le esclusioni dichiarate lì), non più a mano.
