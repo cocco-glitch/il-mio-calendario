@@ -6010,10 +6010,10 @@ function widgetRipassa() {
     if (!el.length)
         return r.fatti.length ? h('section.card.ripassa', null, h('h2.card-titolo', null, '🧠 Ripassa'), h('div.tenue.piccolo', null, '✓ Ripassi di oggi fatti (' + r.fatti.length + '). Ottimo: la fatica di ricordare è ciò che fissa la memoria.')) : null;
     const somma = (s) => el.filter(e => e.sorgente === s).reduce((t, e) => t + e.n, 0);
-    const nomi = [['step', 'sotto-step', 'sotto-step'], ['carte', 'carta', 'carte'], ['quiz', 'quiz', 'quiz'], ['appunti', 'appunto', 'appunti'], ['piano', 'dal piano', 'dal piano'], ['concetti', 'concetto', 'concetti']];
+    const nomi = [['step', 'ripasso', 'ripassi'], ['carte', 'carta', 'carte'], ['quiz', 'quiz', 'quiz'], ['appunti', 'appunto', 'appunti'], ['piano', 'dal piano', 'dal piano'], ['concetti', 'concetto', 'concetti']];
     const pezzi = nomi.map(([s, uno, piu]) => { const n = somma(s); return n ? n + ' ' + (n === 1 ? uno : piu) : ''; }).filter(Boolean);
     const min = el.reduce((t, e) => t + e.min, 0), N = el.reduce((t, e) => t + e.n, 0), MAX = 5;
-    return h('section.card.ripassa', null, h('h2.card-titolo', null, '🧠 Ripassa (' + N + ')'), h('div.tenue.piccolo', null, pezzi.join(' · ') + ' · circa ' + min + ' min, prima il più a rischio'), el.slice(0, MAX).map(e => h('button.voce-lista', { onclick: () => e.apri() }, h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, e.titolo), h('span.voce-sotto', null, e.sotto)), icona('dx', 18))), el.length > MAX ? h('div.tenue.piccolo', null, '+' + (el.length - MAX) + ' altri: li trovi in «Studia ora».') : null, r.coda.length ? h('div.tenue.piccolo', null, '+' + r.coda.length + ' sotto-step in coda per i prossimi giorni (tetto: ' + (imp().ripassoMinuti || 30) + ' min al giorno).') : null, h('div.bottoni', null, h('button.btn', { onclick: () => el[0].apri() }, '▶ Inizia')));
+    return h('section.card.ripassa', null, h('h2.card-titolo', null, '🧠 Ripassa (' + N + ')'), h('div.tenue.piccolo', null, pezzi.join(' · ') + ' · circa ' + min + ' min, prima il più a rischio'), el.slice(0, MAX).map(e => h('button.voce-lista', { onclick: () => e.apri() }, h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, e.titolo), h('span.voce-sotto', null, e.sotto)), icona('dx', 18))), el.length > MAX ? h('div.tenue.piccolo', null, '+' + (el.length - MAX) + ' altri: li trovi in «Studia ora».') : null, r.coda.length ? h('div.tenue.piccolo', null, '+' + r.coda.length + (r.coda.length === 1 ? ' ripasso' : ' ripassi') + ' in coda per i prossimi giorni (tetto: ' + (imp().ripassoMinuti || 30) + ' min al giorno).') : null, h('div.bottoni', null, h('button.btn', { onclick: () => el[0].apri() }, '▶ Inizia')));
 }
 
 const LOTTO_DOMANDE = 6;
@@ -18820,7 +18820,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const BUILD = 'mxf0fz4b';
+const BUILD = 'mxf3gw90';
 const VERSIONE = '0.87.1';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
