@@ -127,6 +127,8 @@ with sync_playwright() as p:
     ok(sel.evaluate("s => s.selectedOptions[0].textContent") == lib, 'coda: il libro della Biblioteca è già scelto come fonte')
     ok(not pg.locator('details.cq-senza').evaluate('d => d.open'), 'coda: testo e PDF dal dispositivo piegati in «Senza libro»')
     pg.evaluate("CodaQuizRunner.avanza = async () => ({ esito: 'vuoto' })")
+    # U-085 (08/12): col piano scelto (qui il primo piano AI, preselezionato) i microstep a mano sono nascosti; prima `hidden` perdeva contro il CSS
+    pg.locator('select[aria-label="Piano AI da cui prendere i microstep"]').select_option('')
     pg.locator('input[aria-label="Microstep di destinazione del quiz"]').fill('3.3.1')
     pg.get_by_role('button', name='Genera nella coda').click()
     pg.locator('section.card[data-coda-id]').first.wait_for(timeout=30000)

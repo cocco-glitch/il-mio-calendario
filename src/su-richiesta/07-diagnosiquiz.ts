@@ -252,20 +252,7 @@ const DiagnosiQuiz = (() => {
     }
     return { testo: out.join('\n'), nDomande: perQ.size, manuali, globali, autorizzate: pianoPatch(qs, sel) };
   }
-  /** Avvisi d'uso per non sprecare quota. */
-  function avvisiUso(o: { gem?: boolean; autoInSospeso?: number; manuali?: ProblemaQ[]; globali?: ProblemaQ[] }): Array<{ sev: SevQ; t: string; x: string }> {
-    const n: Array<{ sev: SevQ; t: string; x: string }> = [], m = o.manuali || [], g = o.globali || [];
-    if (o.autoInSospeso) n.push({ sev: 'warn', t: 'Prima le correzioni automatiche', x: 'Ci sono ' + o.autoInSospeso + ' correzioni automatiche non applicate: il prompt le dà per fatte. Premi «Ripara automaticamente» prima di applicare la risposta.' });
-    if (m.length) n.push({ sev: 'warn', t: 'Da correggere a mano', x: 'Non si risolvono con le patch: ' + m.slice(0, 6).map(i => i.id + ' — ' + i.msg).join('; ') + (m.length > 6 ? '; …e altri ' + (m.length - 6) : '') + '.' });
-    if (g.length) n.push({ sev: 'warn', t: 'Squilibri globali', x: 'Livelli, posizioni o lunghezze sull\'insieme non si correggono con patch: ' + g.slice(0, 5).map(i => i.id + ' — ' + i.msg).join('; ') + '. Rigenera solo le domande necessarie con la tabella di assegnazione.' });
-    n.push({ sev: 'warn', t: 'Chat nuova', x: 'Apri una chat NUOVA (o il tuo Gem) per la correzione: continuare quella della generazione rilegge tutta la cronologia e consuma quota.' });
-    n.push({ sev: 'warn', t: 'Incolla solo il prompt', x: 'Non riallegare il file e non chiedere di rigenerare la scheda: le patch bastano.' });
-    n.push({ sev: 'info', t: 'Risposta', x: 'Copia solo il blocco di codice e incollalo in «Applica la risposta». Se arriva la scheda intera, rispondi: «Solo patch JSON, solo i campi richiesti.»' });
-    n.push({ sev: 'info', t: 'Non farlo ricontrollare', x: 'Non chiedere all\'AI di contare o verificare: il controllo lo fa l\'app.' });
-    if (!o.gem) n.push({ sev: 'info', t: 'Gem', x: 'Metti le «Regole per il Gem» nelle istruzioni di un Gem e spunta «Ho un Gem»: i prompt si accorciano.' });
-    n.push({ sev: 'info', t: 'Quota', x: 'Il consumo si controlla su gemini.google.com/usage.' });
-    return n;
-  }
+
 
   // ---------- piano di assegnazione (livelli e posizioni decisi prima) ----------
   /** Quote L1–L4 (25/35/25/15) con il metodo del resto maggiore. */
@@ -303,5 +290,5 @@ const DiagnosiQuiz = (() => {
     '- Se ricevi una CORREZIONE CHIRURGICA, restituisci solo patch: un oggetto per domanda con «id» e i soli campi dopo RESTITUISCI, mai la scheda intera.'].join('\n');
 
   return { CHIAVI, PER_SCHEDA, LETTERE, riparaVirgole, leggi, sezioni, letteraDichiarata, analizza, consiglio, autoFix, leggiPatch, applicaPatch, pianoPatch, jsonFinale,
-    promptCorrezione, avvisiUso, pianoConteggi, piano, tabella, REGOLE_GEM };
+    promptCorrezione, pianoConteggi, piano, tabella, REGOLE_GEM };
 })();

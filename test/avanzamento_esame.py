@@ -27,8 +27,10 @@ PREP = """async () => {
   const buono = mockCervello({ modello: 'mock-ok' });
   IA.chiedi = async (m, fase, o) => { await new Promise(z => setTimeout(z, 250)); return buono(m, { ...(o || {}), fase }); };
   const T = s => s + ' La membrana cellulare contiene un doppio strato di fosfolipidi con proteine di trasporto selettivo.\\n\\nIl trasporto attivo usa ATP per spostare ioni contro gradiente.';
-  for (const [i, u] of r.piano.unita.slice(0, 3).entries())
-    await CodaQuizRunner.creaDaTesto(acc, T('Unità ' + (i + 1)), { quantita: 2, materia: 'Biologia', argomento: u.titolo, step: '1.' + (i + 1), maxPerBatch: 2, pianoId: r.piano.id });
+  // 08/12 (U-076): come i lavori veri di un piano (`lavoriDaPiano`), ogni lavoro porta il `microstep` della sua unità: l'HUD conta mancanti le unità spuntate senza lavoro
+  const unita = PianificazioneQuiz.daPianoAI(r.piano, (x, y) => Studio.dataVoce(x, y, r.piano.id));
+  for (const [i, u] of unita.slice(0, 3).entries())
+    await CodaQuizRunner.creaDaTesto(acc, T('Unità ' + (i + 1)), { quantita: 2, materia: 'Biologia', argomento: u.titolo, step: '1.' + (i + 1), microstep: u.micro.id, maxPerBatch: 2, pianoId: r.piano.id });
   return r.piano.id;
 }""" % INDICE
 HUD = """() => { const s = document.querySelector('[data-avanzamento]'); if (!s || s.hidden) return null;
