@@ -1,7 +1,7 @@
 # Redesign blocco 5 (27/11/2026): aiuti contestuali. Al primo uso un fumetto ancorato al pulsante (uno per visita della schermata),
 # «?» nella testata di Oggi e Studio per rivederli, visti salvati nelle impostazioni dell'account (sincronizzate). Chunk aiuti.js
 # fuori da app.js. Nei test automatici i fumetti non si aprono da soli (qui si accendono con window.__aiutiAuto). 0 chiamate esterne.
-import os, http.server, threading, functools
+import os, re, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
@@ -24,7 +24,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("typeof Aiuti") == 'object', '«?» carica il chunk e mostra gli aiuti anche nei test'); pg.keyboard.press('Escape')
     ok(pg.locator('.testata .aiuti-btn').count() == 1, '«?» nella testata di Oggi')
     app_js, chunk = (open(os.path.join(RADICE, f), encoding='utf-8').read() for f in ('app.js', 'aiuti.js'))
-    ok('const Aiuti' not in app_js and 'const Aiuti' in chunk and "'aiuti.js'" in open(os.path.join(RADICE, 'sw.js'), encoding='utf-8').read(), 'il modulo sta nel chunk aiuti.js (in cache offline), non in app.js')
+    ok('const Aiuti' not in app_js and 'const Aiuti' in chunk and 'aiuti.js' in json.loads(re.search(r"const FILE = (\[.*?\]);", open(os.path.join(RADICE, 'sw.js'), encoding='utf-8').read()).group(1)), 'il modulo sta nel chunk aiuti.js (in cache offline), non in app.js')
     pg.close()
 
     ctx = br.new_context(viewport={'width': 375, 'height': 760}, bypass_csp=True); ctx.add_init_script("window.__aiutiAuto = true")
