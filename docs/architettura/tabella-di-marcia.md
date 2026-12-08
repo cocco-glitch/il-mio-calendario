@@ -99,14 +99,14 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 | U-110 | media | S | `content-visibility:auto` lascia 83 voci dell'Agenda su 107 senza nome | `public/style.css:942` | ✅ v0.80.2 (content-visibility tolto); v0.83.0 controllo permanente: 0 pulsanti senza nome su 328 |
 | U-171 | bassa | S | Regole dei quiz: lo stato «Regole predefinite» non si aggiorna | `src/07-regole.ts:135-138` | ✅ v0.83.0: `aggiornaSezione()` sul posto, fuoco sulla tendina; test `r3_accessibilita` |
 
-### R19 — Coda dei quiz affidabile (4 aperti, 9.5 h)
+### R19 — Coda dei quiz affidabile (0 aperti; chiuso in v0.84.0)
 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
-| U-076 | media | M | HUD di «Prepara i quiz»: «Pronti» con unità non generate, testi non veri | `src/su-richiesta/07-codaquizui.ts:55,59,73,76,319` |  |
-| U-084 | media | S | La pillola d'errore della generazione ignora le domande già pronte | `src/su-richiesta/07-cervelloquiz.ts:230`; `src/07-creaquiz.ts:425-432,458` |  |
-| U-085 | media | S | Foglio della coda: Step/Microstep visibili anche col piano (`hidden` battuto da `display:flex`) | `src/su-richiesta/07-codaquizui.ts:117,126`; `public/style.css:193` |  |
-| U-087 | bassa | S | I lavori di «Verifica lettura» compaiono e girano nel foglio della coda | `src/su-richiesta/07-codaquizui.ts:226,261,284`; `src/su-richiesta/07-studioverificaui.ts:77` |  |
+| U-076 | media | M | HUD di «Prepara i quiz»: «Pronti» con unità non generate, testi non veri | `src/su-richiesta/07-codaquizui.ts:55,59,73,76,319` | ✅ v0.84.0: il totale conta le unità spuntate senza lavoro; «N unità ancora senza quiz» e «Genera le N mancanti» (spunta solo quelle, niente doppioni); «pagine del libro» solo con fonti; test `hud_mancanti` (mutazioni 5/5) |
+| U-084 | media | S | La pillola d'errore della generazione ignora le domande già pronte | `src/su-richiesta/07-cervelloquiz.ts:230`; `src/07-creaquiz.ts:425-432,458` | ✅ v0.84.0: la pillola dice «n/tot pronte · k non riuscite», «Apri» le pronte, «Riprova» completa la stessa bozza; test `pillola_parziale` (mutazioni 2/2) |
+| U-085 | media | S | Foglio della coda: Step/Microstep visibili anche col piano (`hidden` battuto da `display:flex`) | `src/su-richiesta/07-codaquizui.ts:117,126`; `public/style.css:193` | ✅ v0.84.0: regola globale `[hidden]{display:none!important}`, via 5 toppe per classe (tetto `!important` invariato 19); controllo in `prepara_esame` |
+| U-087 | bassa | S | I lavori di «Verifica lettura» compaiono e girano nel foglio della coda | `src/su-richiesta/07-codaquizui.ts:226,261,284`; `src/su-richiesta/07-studioverificaui.ts:77` | ✅ v0.84.0: predicato unico `diCoda` (elenco, HUD, corsa con `soloLavori`, coda in sottofondo, che li prendeva anche lei); test `coda_verifica` (mutazioni 3/3) |
 
 ### R21 — Service worker corretto e avvio leggero (5 aperti, 14.5 h)
 
