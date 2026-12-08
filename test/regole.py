@@ -21,7 +21,8 @@ try:
             pg.click('[data-cert="2"]')
             pg.evaluate("""() => { const v = [...document.querySelectorAll('.qz-opz-b')]; const q = document.querySelector('.qz-domanda').textContent; 
                const m = q.match(/soluzione ([\\d,]+) M di (\\S+) a (\\d+)/); const M = +m[1].replace(',', '.'), i = {glucosio:1, NaCl:2, 'CaCl₂':3}[m[2]], t = +m[3];
-               const s = Generatori.fN(i*M*0.0821*t) + ' atm'; const b = v.find(x => x.textContent.endsWith(s)); b.click(); }""")
+               const s = Generatori.fN(i*M*0.0821*t) + ' atm'; // 08/12: «endsWith» da solo sceglieva anche «11,1 atm» per «1,1 atm» (la risposta giusta: niente avviso, rosso 1 su 10)
+               const b = v.find(x => { const t = x.textContent; return t.endsWith(s) && !/[\\d,]$/.test(t.slice(0, t.length - s.length)); }); b.click(); }""")
             pg.wait_for_timeout(150)
         sbaglia_celsius()
         assert pg.locator('.qz-avviso').count() == 0

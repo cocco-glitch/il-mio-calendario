@@ -81,6 +81,8 @@ def raccogli():
                 schermata(pg, misura + ' · ' + s, inv, misura == '360')
             for v in ['giorno', 'settimana', 'mese', 'agenda']:
                 pg.evaluate("v => { UI.vista = v; vai('cal'); }", v); pulisci(pg)
+                if v == 'agenda':   # U-020 (08/12): il primo disegno ha 14 giorni; un tocco su «Mostra i giorni successivi» ne aggiunge 60 (⊇ i 60 di prima)
+                    pg.evaluate("() => { const b = document.querySelector('.agenda-altro button'); if (b) b.click(); }")
                 schermata(pg, misura + ' · cal ' + v, inv, misura == '360')
             if misura == '360':
                 for sez in ['aspetto', 'studio', 'calendario', 'dati']:
