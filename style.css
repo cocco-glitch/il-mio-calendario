@@ -254,6 +254,8 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 .gr-ev { position: absolute; border-radius: var(--r-s); padding: 2px 5px; overflow: hidden; display: flex; flex-direction: column; font-size: 12px; line-height: 1.25;
   background: color-mix(in srgb, var(--c) 26%, var(--sup)); border-left: 3px solid var(--c); }
 .gr-ev.breve { flex-direction: row; align-items: center; }
+/* U-019: settimana su telefono, riquadri affiancati larghi ~9 px: padding e bordo pieni (13 px) li facevano sbordare sul vicino */
+@media (max-width: 599px) { .griglia:not(.uno) .gr-ev { padding: 2px; border-left-width: 2px; } }
 .gr-ev-tit { font-weight: 700; overflow: hidden; }
 .gr-ev-ora { color: var(--tenue); font-size: 11px; white-space: nowrap; overflow: hidden; }
 .griglia.uno .gr-ev { font-size: 14px; padding: 4px 8px; } .griglia.uno .gr-ev-ora { font-size: 12px; }

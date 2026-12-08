@@ -44,13 +44,20 @@ const AdattaPiano = (() => {
             fatti[c] = { data: x.data || ymd(new Date()), quota: Math.round(x.fatto / x.tot * 100) / 100 }; });
         return { fatti, ritmo, misurati: prev };
     }
-    async function ricalcola(p, v0) {
-        const oggi = ymd(new Date()), s = stato(p), rev = (p.rev || 0) + 1, vb = v0 || p.vincoliAI;
+    async function ricalcola(p, v0, dl) {
+        const oggiV = ymd(new Date()), dlo = dl && p.deload, oggi = dlo ? dlo.fino : oggiV, s = stato(p), rev = (p.rev || 0) + 1, vb = v0 || p.vincoliAI;
+        if (dlo)
+            for (const { v, g } of voci(p))
+                if (v.isRipassoFSRS && g.data >= oggiV && g.data < oggi)
+                    s.fatti[v.uid + '~' + (/R\d+$/.exec(v.k) || [''])[0]] = { data: g.data, quota: 1 };
         const v = vb.livelloIntensita ? { ...vb, profiloBio: PianiAI.profiloSalvato() || vb.profiloBio, livelloIntensita: v0 ? vb.livelloIntensita : Pianificatore.livelloEffettivo(p, oggi) } : vb;
         const unita = (p.unita || []).map(u => ({ ...u, minutiBase: Math.round(u.minutiBase * s.ritmo) }));
-        const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid: p.id, titolo: p.titolo }), fatti: s.fatti, rev });
+        const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid: p.id, titolo: p.titolo }), fatti: s.fatti, rev, ...(dlo ? { oggi, adesso: undefined } : {}) });
+        if (dl && !dl.vivo())
+            return false;
+        const gm = oggi.slice(8, 10) + '/' + oggi.slice(5, 7);
         if (!r.piano) {
-            avviso('⛔ Da oggi il piano è critico: ' + r.fatt.rimedi.map(x => x.testo).join(' · '), 9000);
+            avviso((dlo ? '🛌 Servirebbe un de-load di 48 h, ma dal ' + gm + ' il piano non regge: niente de-load. ' : '⛔ Da oggi il piano è critico: ') + r.fatt.rimedi.map(x => x.testo).join(' · '), 9000);
             return false;
         }
         const n = r.piano;
@@ -66,7 +73,11 @@ const AdattaPiano = (() => {
         if (p.programma)
             n.programma = p.programma;
         for (const g of p.giorni) {
-            if (g.data > oggi)
+            if (dlo && g.data >= oggiV && g.data < oggi) {
+                n.giorni.push(g);
+                continue;
+            }
+            if (g.data > oggiV)
                 continue;
             const fatte = g.voci.filter(x => !x.speciale && Studio.stepFatto(x.k, p));
             if (!fatte.length)
@@ -80,7 +91,7 @@ const AdattaPiano = (() => {
         n.giorni.sort((a, b) => a.data < b.data ? -1 : 1);
         n.giorniTeoria = n.giorni.length;
         PianiAI.salvaPiano(n);
-        avviso('↻ Piano ricalcolato da oggi' + (s.ritmo !== 1 ? ' · ritmo ×' + s.ritmo + ' (' + s.misurati + ' min misurati)' : '') + ' (' + n.statoFattibilita + ', 0 token).', 7000);
+        avviso(dlo ? '🛌 Circuit breaker: ' + dlo.motivo + '. Per 48 h livello ' + dlo.livelloRidotto + ': solo ripasso FSRS leggero + Wakeful Rest; il resto ripianificato dal ' + gm + '.' : '↻ Piano ricalcolato da oggi' + (s.ritmo !== 1 ? ' · ritmo ×' + s.ritmo + ' (' + s.misurati + ' min misurati)' : '') + ' (' + n.statoFattibilita + ', 0 token).', 7000);
         if (typeof disegna === 'function')
             disegna();
         return true;

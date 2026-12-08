@@ -1,0 +1,204 @@
+"use strict";
+const PianoCrea = (() => {
+    const GIORNI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+    const idDaLink = (s) => { const m = /[-\w]{25,}/.exec(s); return m ? m[0] : ''; };
+    function apri(dalLibro = false) {
+        const libri = Stato.tutti('libro').filter(l => !l.deleted && ((l.pdf || []).some(p => p.id) || (l.indice || []).length)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        const l0 = typeof dalLibro === 'string' ? libri.find(l => l.id === dalLibro) : dalLibro ? libri.find(l => (l.indice || []).length) || libri[0] : undefined;
+        const mats = PianiAI.codiciMaterie(), opz = mats.map(c => [c, nomeMateria(c)]);
+        let m0 = mats[0] || '';
+        if (l0 && l0.materia) {
+            const c = mats.find(c => c === l0.materia || norm(nomeMateria(c)) === norm(l0.materia));
+            if (c)
+                m0 = c;
+            else
+                opz.unshift([m0 = materiaPerNome(l0.materia), l0.materia]);
+        }
+        const materia = campoMateria(opz, m0, materiaPerNome);
+        const data = h('input', { type: 'date', value: ymd(piuGiorni(new Date(), 21)), min: ymd(piuGiorni(new Date(), 2)) });
+        const partenza = selettore([['da_zero', 'Da zero'], ['ripasso', 'Ripasso'], ['raffinamento', 'Raffinamento']], 'da_zero');
+        const obiettivo = selettore([['1', '1 · Comprensione'], ['2', '2 · Elaborazione'], ['3', '3 · Applicazione'], ['4', '4 · Transfer']], '4');
+        const giorni = [1, 2, 3, 4, 5, 6, 0].map(g => { const c = h('input', { type: 'checkbox', checked: g !== 0 }); c._g = g; return c; });
+        const oraDa = h('input', { type: 'time', value: '15:00' }), oraA = h('input', { type: 'time', value: '19:00' });
+        const oreMax = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: '3', inputMode: 'decimal', 'aria-label': 'Ore al giorno', oninput: () => {
+                const o = parseFloat(oreMax.value) || 3, l = Pianificatore.MATRICE_LIVELLI.find(c => o <= c.oreRealiMax);
+                intensita.value = String(l ? l.livello : 3);
+                avvisiBio();
+            } });
+        const primary = h('input', { type: 'checkbox', checked: !!imp().gcalLeggiPrimary });
+        const indice = h('textarea', { rows: 6, placeholder: 'Indice del libro (una riga per capitolo):\n1 Introduzione ..... 1\n2 La cellula ..... 15' });
+        const fonti = h('input', { type: 'hidden', placeholder: 'PDF dalla Biblioteca, o id/link Drive separati da virgola', oninput: () => {
+                const ids = fonti.value.split(/[,\s]+/).filter(Boolean), dei = Stato.tutti('libro').filter(l => !l.deleted && l.pdf.some(p => ids.includes(p.id)));
+                if (libro && dei.length === 1 && libri.some(l => l.id === dei[0].id))
+                    libro.value = dei[0].id;
+                esito.textContent = ids.length ? 'Fonti del piano: ' + (dei.map(l => l.nome).join(', ') || ids.length + ' PDF') + '.' : '';
+            } });
+        const scegliLibri = h('button.btn.neutro', { type: 'button', 'aria-label': 'Apri la Biblioteca per scegliere o aggiungere libri', onclick: async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); Biblioteca.apri(fonti, materia.value); } }, '📚');
+        const usaLibro = (id) => {
+            const l = libri.find(x => x.id === id);
+            fonti.value = indice.value = '';
+            if (!l)
+                return;
+            const pdf = (l.pdf || []).map(p => p.id).filter(Boolean), ids = l.indicePdf ? [l.indicePdf] : pdf.length === 1 ? pdf : [];
+            if (!ids.length && (l.indice || []).length)
+                indice.value = l.indice.map(v => v.capitolo + ' ..... ' + v.pagina).join('\n');
+            else
+                fonti.value = (ids.length ? ids : pdf).join(', ');
+        };
+        const libro = libri.length ? selettore([['', 'Nessuno']].concat(libri.map(l => [l.id, l.nome])), l0 ? l0.id : '', function () { usaLibro(this.value); }) : null;
+        if (libro)
+            libro.setAttribute('aria-label', 'Libro della Biblioteca del piano');
+        if (l0)
+            usaLibro(l0.id);
+        const profondita = selettore([['', 'Tutte le voci (più fini)'], ['1', 'Solo capitoli'], ['2', 'Capitoli e paragrafi'], ['3', 'Fino ai sottoparagrafi']], '');
+        profondita.setAttribute('aria-label', 'Profondità dell’indice');
+        const programma = h('textarea', { rows: 2, 'aria-label': 'Programma d’esame o syllabus', placeholder: 'Programma d’esame o syllabus (facoltativo): incollalo qui' });
+        const senza = Dominio.senzaAI();
+        const usaAI = h('input', { type: 'checkbox', checked: !senza, disabled: senza });
+        const esito = h('div.tenue.piccolo');
+        const intensita = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (' + c.oreRealiMin + '–' + c.oreRealiMax + ' h)']), '2', function () {
+            oreMax.value = String(Pianificatore.configLivello(+this.value).oreRealiMax);
+            avvisiBio();
+        });
+        const profilo = () => PianiAI.profiloSalvato() || Pianificatore.normalizzaProfilo({});
+        const boxAvvisi = h('div.tenue.piccolo'), rigaProfilo = h('div.prof-riga');
+        function avvisiBio() {
+            const g = Pianificatore.applicaGuardRailBiologici(+intensita.value, profilo());
+            boxAvvisi.textContent = (g.livello !== g.richiesto ? '🛡 Livello ' + g.richiesto + ' → ' + g.livello + '. ' : '') + g.avvisi.join(' ');
+            const p = PianiAI.profiloSalvato();
+            svuota(rigaProfilo);
+            rigaProfilo.append(h('span.prof-riga-testo', null, p ? h('b', null, 'Profilo: ') : null, p ? Pianificatore.descriviProfilo(p) : 'Profilo di studio: te lo chiedo prima di creare il piano (7 tocchi, 1 minuto).'), h('button.btn-testo', { type: 'button', onclick: () => void PianiAI.chiediProfilo().then(avvisiBio) }, p ? 'Modifica' : 'Compila ora'));
+        }
+        let giorniFinale = null;
+        const vincoli = () => {
+            const m = materia.value;
+            return {
+                materiaCodice: m, archetipo: Dominio.archetipoMateria(m), sorgentiDriveIds: fonti.value.split(/[,\s]+/).map(idDaLink).filter(Boolean),
+                dataTarget: data.value, livelloPartenza: partenza.value, livelloObiettivo: (+obiettivo.value || 4),
+                finestreSettimanali: giorni.filter(c => c.checked).map(c => ({ giornoSettimana: c._g, oraInizio: oraDa.value || '15:00', oraFine: oraA.value || '19:00' })),
+                maxOreGiorno: parseFloat(oreMax.value) || 3, ...(giorniFinale != null ? { giorniFinale } : {}),
+                ...(profondita.value ? { profonditaIndice: +profondita.value } : {}),
+                ...(programma.value.trim() ? { programma: programma.value.trim().slice(0, 20000) } : {}),
+            };
+        };
+        const vincoliBP5 = () => {
+            const v = vincoli(), p = profilo();
+            let l = +intensita.value;
+            while (l < 3 && v.maxOreGiorno > Pianificatore.configLivello(l).oreRealiMax)
+                l++;
+            const g = Pianificatore.applicaGuardRailBiologici(l, p), cap = Pianificatore.configLivello(g.livello).oreRealiMax;
+            if (v.maxOreGiorno > cap)
+                avviso('🛡 Ore/giorno ridotte a ' + cap + ' h: tetto del livello ' + g.livello + '. ' + g.avvisi.join(' '), 8000);
+            v.livelloIntensita = g.livello;
+            v.profiloBio = p;
+            v.maxOreGiorno = Math.min(v.maxOreGiorno, cap);
+            return v;
+        };
+        const mostraRimedi = (f) => {
+            svuota(esito);
+            esito.append(h('div', null, '⛔ Piano critico: servono ' + f.oreNecessarie + ' h, disponibili ' + f.oreDisponibili + ' h. Nessuna chiamata AI fatta.'));
+            for (const r of f.rimedi)
+                esito.append(h('button.btn.neutro', { onclick: () => {
+                        if (r.livelloObiettivo)
+                            obiettivo.value = String(r.livelloObiettivo);
+                        if (r.minutiExtra)
+                            oreMax.value = String(Math.min(10, (parseFloat(oreMax.value) || 3) + r.minutiExtra / 60));
+                        if (r.nuovaData)
+                            data.value = r.nuovaData;
+                        if (r.giorniFinale != null)
+                            giorniFinale = r.giorniFinale;
+                        avviso('Rimedio applicato: premi di nuovo «Crea».');
+                    } }, r.testo));
+        };
+        let inCorso = false;
+        const crea = async (sh) => {
+            if (inCorso)
+                return;
+            inCorso = true;
+            try {
+                const v0 = vincoli();
+                if (!v0.materiaCodice || !v0.dataTarget || !v0.finestreSettimanali.length) {
+                    avviso(!v0.materiaCodice ? 'Scrivi il nome della materia.' : 'Scegli la data e almeno un giorno.');
+                    return;
+                }
+                if (!PianiAI.profiloSalvato() && !(await PianiAI.chiediProfilo(true))) {
+                    esito.textContent = 'Piano non creato: compila il profilo o tocca «Salta» nel questionario.';
+                    return;
+                }
+                avvisiBio();
+                const v = vincoliBP5();
+                if (!!imp().gcalLeggiPrimary !== primary.checked) {
+                    const i = imp(), attiva = primary.checked;
+                    i.gcalLeggiPrimary = attiva || undefined;
+                    Stato.salva(i);
+                    if (attiva && !Drive.collegato) {
+                        i.gcalLeggiPrimary = undefined;
+                        Stato.salva(i);
+                        primary.checked = false;
+                        avviso('Per leggere Google Calendar collega prima Google (Altro › Dati e backup): per ora il piano non ne terrà conto.', 7000);
+                    }
+                    else if (attiva && !(await Drive.ampliaPermessi())) {
+                        i.gcalLeggiPrimary = undefined;
+                        Stato.salva(i);
+                        primary.checked = false;
+                        avviso('Accesso in lettura a Google Calendar non concesso: il piano non terrà conto di «primary».', 6000);
+                    }
+                }
+                esito.textContent = 'Calcolo la fattibilità (0 token)…';
+                await caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined');
+                await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+                if (v.programma)
+                    await caricaChunk('piano-programma.js', () => typeof ProgrammaPiano !== 'undefined');
+                const r = await Pianificatore.creaPiano(v, PianiAI.dipendenze({ usaAI: usaAI.checked, testoIndice: indice.value, materia: nomeMateria(v.materiaCodice), titolo: '🧠 ' + nomeMateria(v.materiaCodice) + ' entro ' + v.dataTarget }));
+                if (!r.piano) {
+                    if (r.fatt.stato === 'critico')
+                        mostraRimedi(r.fatt);
+                    else {
+                        esito.textContent = 'Per questa materia mi serve l’indice: incollalo qui sotto, un capitolo per riga, e tocca di nuovo Crea.';
+                        const av = indice.closest('details');
+                        if (av)
+                            av.open = true;
+                        indice.focus();
+                        indice.scrollIntoView({ block: 'center' });
+                    }
+                    return;
+                }
+                if (r.fonte === 'ai' && r.struttura) {
+                    try {
+                        await caricaMotoreStudio();
+                        const c = Copertura.analizza(r.piano.unita, r.struttura, { radice: Locale.radice, espandi: Locale.espandi });
+                        if (c.avvisi.length)
+                            r.piano.avvisiCopertura = c.avvisi;
+                    }
+                    catch (e) {
+                        console.warn('Copertura non calcolata:', e);
+                    }
+                }
+                PianiAI.salvaPiano(r.piano);
+                void PianiAI.adatta(A => A.annuncia(r));
+                sh.chiudi();
+                UI.studioVista = 'piano';
+                UI.studioPiano = r.piano.id;
+                vai('studio');
+            }
+            catch (e) {
+                esito.textContent = 'Piano non creato: ' + IA.leggibile(e) + '.';
+            }
+            finally {
+                inCorso = false;
+            }
+        };
+        const stima = h('div.tenue.piccolo', null, senza ? 'Modalità 100% senza AI: mappa dall\'indice locale, 0 token.' : 'Con l\'AI: ~3.200 tok per blocco · 1–3 chiamate (catena genera). L\'indice resta la mappa; se l\'AI fallisce: indice locale, 0 token.');
+        const sh = foglio({ titolo: '✨ Crea Piano Intelligente', etichettaSalva: 'Crea',
+            corpo: h('div.modulo', null, h('div.gruppo.pai-base', null, libro ? riga('Libro', h('span', { style: { display: 'flex', gap: '6px' } }, libro, scegliLibri)) : h('div', null, indice, h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => scegliLibri.click() }, '📚 Aggiungi un libro'))), programma, riga('Materia', materia.el), riga('Data esame', data), riga('Ore al giorno', oreMax), riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[c._g])))), rigaProfilo, boxAvvisi), h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'), h('div.gruppo', null, riga('Intensità', intensita), riga('Partenza', partenza), riga('Obiettivo', obiettivo)), h('div.gruppo', null, riga('Dalle', oraDa), riga('Alle', oraA), riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))), libro ? indice : null, fonti, riga('Unità dall’indice', profondita), h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima), esito, h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo 3 rimedi e non spendo token.')),
+            salva: () => { crea(sh); return false; } });
+        if (dalLibro && !l0) {
+            const av = indice.closest('details');
+            if (av)
+                av.open = true;
+            esito.textContent = 'Nessun libro nella Biblioteca: incolla l’indice qui sotto o aggiungi il libro con 📚 Biblioteca.';
+        }
+        avvisiBio();
+    }
+    return { apri };
+})();
