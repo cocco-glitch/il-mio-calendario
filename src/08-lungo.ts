@@ -139,6 +139,10 @@ const MenuLungo = {
   nuovo: (g?: Date): VoceLungo[] => [{ t: 'Evento', ic: 'cal', f: () => apriEvento(undefined, undefined, { inizio: g || oggi() }) },
     { t: 'Promemoria', ic: 'sveglia', f: () => apriTask(undefined, g ? { scadenza: ymd(g) } : undefined) }, { t: 'Nota', ic: 'documento', f: () => apriNota() },
     { t: 'Appunto', ic: 'libro', f: () => apriAppunto() }],
+  /** U-056 allineamento 2 (08/12): argomento `i` dell'indice del libro `l` (Biblioteca). Apri e Correggi vivono nel chunk e arrivano già pronte. */
+  argomento: (l: LibroRec, i: number, apri: () => void, correggi: () => void): VoceLungo[] => [{ t: 'Apri nel lettore', ic: 'documento', f: apri },
+    { t: 'Quiz', ic: 'quiz', f: () => void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.daVoce(l, i)) },
+    { t: 'Correggi la pagina', ic: 'matita', f: correggi }],
   giorno: (g: Date): VoceLungo[] => [{ t: 'Apri il giorno', ic: 'cal', f: () => vai('cal', 'giorno', g) }, { t: 'Agenda da qui', ic: 'cal', f: () => vai('cal', 'agenda', g) },
     ...MenuLungo.nuovo(g).slice(0, 2).map(x => ({ ...x, t: 'Nuovo ' + x.t.toLowerCase() }))],
 };
