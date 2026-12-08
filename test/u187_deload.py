@@ -88,16 +88,18 @@ with sync_playwright() as p:
     ok(not d['doppi'], '5: nessun ripasso doppio (%s)' % d['doppi'][:4])
     # la schermata del primo giorno dopo il de-load, a 360 px, con il piano ricalcolato
     pg.evaluate("d => { document.querySelectorAll('.avviso, .toast').forEach(x => x.remove()); vai('cal', 'giorno', daYmd(d)); }", d['fino'])
-    pg.wait_for_timeout(600)
+    pg.wait_for_selector('.gr-col .gr-ev')
     pg.evaluate("() => { const e = document.querySelector('.gr-col .gr-ev'); if (e) e.scrollIntoView({ block: 'start' }); }")
     pg.screenshot(path=os.path.join(os.environ.get('IMC_SCHERMATE', '/tmp'), 'u187-dopo-deload-360.png'))
     pg.evaluate("() => window.__annullaFatica()")
     dopo = pg.evaluate("() => JSON.stringify(Studio.pkPiani().find(p => p.id === 'ai-u187').giorni)")
     ok(dopo == prima, '6: «Annulla» rimette il piano di prima')
     # 7. annullato subito: il ricalcolo che arriva dopo non deve salvare
-    pg.evaluate("() => { window.__annullaFatica = PianiAI.controllaFatica(); window.__annullaFatica(); }")
-    attendi_async(pg, "async () => typeof AdattaPiano !== 'undefined'", timeout=5000)
-    pg.wait_for_timeout(1500)
+    # ricalcola avvolta per sapere quando ha finito davvero (il ricalcolo annullato non salva e non avvisa)
+    pg.evaluate("""() => { window.__finiti = 0; const r = AdattaPiano.ricalcola;
+      AdattaPiano.ricalcola = (...a) => r(...a).finally(() => { window.__finiti++; });
+      window.__annullaFatica = PianiAI.controllaFatica(); window.__annullaFatica(); }""")
+    pg.wait_for_function("() => window.__finiti === 1", timeout=10000)
     ok(pg.evaluate("() => JSON.stringify(Studio.pkPiani().find(p => p.id === 'ai-u187').giorni)") == prima, '7: annullato prima della fine del ricalcolo: il piano resta quello di prima')
     # 8. piano stretto: regge da oggi ma non dalla fine del de-load
     c = pg.evaluate("""async () => {
