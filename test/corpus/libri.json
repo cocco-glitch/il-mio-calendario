@@ -1,0 +1,24 @@
+{
+  "nota": "Collaudo a corpus (08/12/2026). Corpus fisso e versionato: i PDF NON stanno nel repo (repo pubblico), solo qui l'impronta. Scaricati da test/corpus/scarica.py nella cartella IMC_CORPUS (predefinita ~/.cache/imc-corpus), cache CI per sha256. Licenze lette nel PDF: CC BY-NC-SA 4.0 (uso privato non commerciale, decisione dell'utente 08/12) e CC BY 4.0. In CI solo numeri, mai testo del libro.",
+  "versione": 1,
+  "libri": [
+    { "id": "psicologia", "titolo": "Psychology 2e", "materia": "Psicologia", "lingua": "en", "licenza": "CC BY-NC-SA 4.0",
+      "url": "https://assets.openstax.org/oscms-prodcms/media/documents/Psychology2e_WEB.pdf",
+      "byte": 57739919, "pagine": 755, "sha256": "2f08113c78127bc684922ad6a819db22bd4705ce9fcf28a07f36a2041b1474e2" },
+    { "id": "psichiatria", "titolo": "Psychiatric-Mental Health Nursing", "materia": "Psichiatria", "lingua": "en", "licenza": "CC BY-NC-SA 4.0",
+      "url": "https://assets.openstax.org/oscms-prodcms/media/documents/Psychiatric-Mental_Health_Nursing-WEB.pdf",
+      "byte": 28707981, "pagine": 1015, "sha256": "07a8abe8f3d93ef52206c990ebcefb559bbcdd443ac6e452ed96982a42e80536" },
+    { "id": "farmacologia", "titolo": "Pharmacology for Nurses", "materia": "Farmacologia", "lingua": "en", "licenza": "CC BY-NC-SA 4.0",
+      "url": "https://assets.openstax.org/oscms-prodcms/media/documents/Pharmacology-WEB.pdf",
+      "byte": 47218206, "pagine": 1229, "sha256": "7946bd1fc784ecc7bcfb0469fcacb9a89b3ac9c559773b7af0f4e1bc05a696fc" },
+    { "id": "economia", "titolo": "Principles of Economics 3e", "materia": "Economia", "lingua": "en", "licenza": "CC BY-NC-SA 4.0",
+      "url": "https://assets.openstax.org/oscms-prodcms/media/documents/principles-economics-3e_-_WEB.pdf",
+      "byte": 49444584, "pagine": 995, "sha256": "2d2e7549e13a1975965bfb14a577a3d7935173ff10ca2e1d953815560590a4eb" },
+    { "id": "fisica", "titolo": "Physics", "materia": "Fisica", "lingua": "en", "licenza": "CC BY 4.0",
+      "url": "https://assets.openstax.org/oscms-prodcms/media/documents/Physics_-_WEB.pdf",
+      "byte": 57463331, "pagine": 875, "sha256": "a3f75487411ef13d0270c65fc801ceff2b28e6b339afed9b407fe477f7e8453e" },
+    { "id": "statistica", "titolo": "Statistics", "materia": "Statistica", "lingua": "en", "licenza": "CC BY 4.0",
+      "url": "https://assets.openstax.org/oscms-prodcms/media/documents/high-school-statistics_-_WEB.pdf",
+      "byte": 31451137, "pagine": 871, "sha256": "6aef489acbf932c6d94e8b6bf5339f0eeb60835f928a72e34ad8f937551e8def" }
+  ]
+}
