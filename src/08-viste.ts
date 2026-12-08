@@ -456,7 +456,7 @@ function vistaNote(): HTMLElement {
     svuota(zonaTag);
     tags.forEach(t => zonaTag.appendChild(h('button.chip' + (UI.tagNote === t ? '.attivo' : ''), { onclick: () => { UI.tagNote = UI.tagNote === t ? '' : t; aggiorna(); } }, '#' + t)));
     const q = norm(UI.qNote);
-    const viste = tutte.filter(n => (!UI.tagNote || n.tag.includes(UI.tagNote)) && (!q || norm(n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q)));
+    const viste = tutte.filter(n => (!UI.tagNote || n.tag.includes(UI.tagNote)) && (!q || normRec('nota:' + n.id, n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q)));
     svuota(lista);
     if (!viste.length) lista.appendChild(vuoto(tutte.length ? 'Nessuna nota trovata.' : 'Ancora nessuna nota. Tocca + per scriverne una.'));
     viste.forEach(n => lista.appendChild(lungo(h('button.card.nota-card', { onclick: () => apriNota(n) },
@@ -478,9 +478,9 @@ function vistaCerca(): HTMLElement {
     svuota(ris);
     const q = norm(UI.q.trim());
     if (q.length < 2) { ris.appendChild(vuoto('Scrivi almeno 2 lettere: cerco in eventi, promemoria, note, impostazioni, step, appunti, concetti e domande.')); return; }
-    const ev = Stato.tutti<Evento>('evento').filter(e => norm(e.titolo + ' ' + (e.luogo || '') + ' ' + (e.note || '')).includes(q)).sort((a, b) => a.inizio < b.inizio ? 1 : -1);
-    const tk = Stato.tutti<Task>('task').filter(t => norm(t.titolo + ' ' + (t.note || '')).includes(q));
-    const nt = Stato.tutti<Nota>('nota').filter(n => norm(n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q));
+    const ev = Stato.tutti<Evento>('evento').filter(e => normRec('ev:' + e.id, e.titolo + ' ' + (e.luogo || '') + ' ' + (e.note || '')).includes(q)).sort((a, b) => a.inizio < b.inizio ? 1 : -1);
+    const tk = Stato.tutti<Task>('task').filter(t => normRec('task:' + t.id, t.titolo + ' ' + (t.note || '')).includes(q));
+    const nt = Stato.tutti<Nota>('nota').filter(n => normRec('nota:' + n.id, n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q));
     if (ev.length) ris.appendChild(scheda('Eventi · ' + ev.length, ev.slice(0, 50).map(e => lungo(h('button.voce-lista', { onclick: () => apriEvento(e) },
       h('span.barra', { style: { background: coloreEvento(e) } }),
       h('span.voce-corpo', null, h('span.voce-titolo', null, e.titolo), h('span.voce-sotto', null, fmt(daDt(e.inizio), { day: 'numeric', month: 'short', year: 'numeric' }), e.rrule ? ' · ' + testoRicorrenza(e.rrule) : ''))), () => MenuLungo.evento(e), e.titolo))));

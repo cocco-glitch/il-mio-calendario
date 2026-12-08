@@ -176,3 +176,10 @@ function mescolaU<T>(a: T[]): T[] { a = a.slice(); for (let i = a.length - 1; i 
 
 /** Normalizza per la ricerca: minuscole e senza accenti. */
 function norm(s: string): string { return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+/** U-181 (R22): `norm` del testo di un record, ricalcolato solo se il testo cambia (Cerca e Note a ogni tasto).
+ *  Il confronto è sul testo grezzo, non su updatedAt: sempre giusto anche per record modificati senza salvarli. */
+const NORM_REC = new Map<string, { t: string; n: string }>();
+function normRec(chiave: string, testo: string): string {
+  const c = NORM_REC.get(chiave); if (c && c.t === testo) return c.n;
+  const n = norm(testo); NORM_REC.set(chiave, { t: testo, n }); return n;
+}

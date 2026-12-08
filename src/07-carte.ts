@@ -26,7 +26,12 @@ type ModoCarte = 'gira' | 'scelta' | 'scrivi';
 
 const Carte = (() => {
   function hash(s: string): string { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
-  const mazzi = () => Stato.tutti<Mazzo>('mazzo').sort((a, b) => a.nome.localeCompare(b.nome, 'it', { numeric: true }));
+  // U-181 (R22): ordinamento per nome rifatto solo quando cambiano i dati (Stato.ver); fuori sempre una copia
+  let mazziM: { v: number; l: Mazzo[] } | null = null;
+  const mazzi = (): Mazzo[] => {
+    if (!mazziM || mazziM.v !== Stato.ver) mazziM = { v: Stato.ver, l: Stato.tutti<Mazzo>('mazzo').sort((a, b) => a.nome.localeCompare(b.nome, 'it', { numeric: true })) };
+    return mazziM.l.slice();
+  };
   const carte = () => Stato.tutti<Carta>('carta');
   const figli = (id: string) => mazzi().filter(m => m.padre === id);
   /** Il mazzo e tutti i suoi sotto-mazzi. */

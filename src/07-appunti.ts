@@ -96,7 +96,14 @@ const Appunti = (() => {
   const daSalvareSuDrive = (a: Appunto) => !a.drive || a.drive.h !== impronta(a);
   // ---------- Fase 2: sezioni Cornell e ripasso dell'appunto ----------
   /** Divide l'appunto in sezioni (dai titoli); spunti = titolo + domande «::» + righe che finiscono con «?». */
+  // U-181 (R22): le sezioni dipendono solo da titolo e testo: si ricalcolano quando cambiano (Oggi, coda e Ripassa le chiedono di continuo)
+  const SEZIONI = new Map<string, { t: string; s: { id: string; titolo: string; spunti: string[]; testo: string }[] }>();
   function sezioni(a: Appunto): { id: string; titolo: string; spunti: string[]; testo: string }[] {
+    const t = (a.titolo || '') + '\n' + a.testo, c = SEZIONI.get(a.id);
+    if (c && c.t === t) return c.s.map(x => ({ ...x, spunti: x.spunti.slice() }));
+    const s = calcolaSezioni(a); SEZIONI.set(a.id, { t, s }); return s.map(x => ({ ...x, spunti: x.spunti.slice() }));
+  }
+  function calcolaSezioni(a: Appunto): { id: string; titolo: string; spunti: string[]; testo: string }[] {
     const out: { id: string; titolo: string; spunti: string[]; testo: string }[] = [];
     let cur = { titolo: a.titolo || 'Appunto', righe: [] as string[] };
     const chiudi = () => {
@@ -123,7 +130,13 @@ const Appunti = (() => {
     const nato = a.creato || ymd(new Date(a.updatedAt || Date.now()));
     return sezioni(a).filter(s => { const m = Stato.prendi<Memoria>(idMemS(a, s.id)); return m ? m.due <= oggiK : nato < oggiK; });
   }
-  const appuntiDaRipassare = () => tutti().filter(a => daRipassare(a).length);
+  // U-181 (R22): stessa risposta finché non cambiano i dati (Stato.ver) o il giorno
+  let daRipM: { v: number; g: string; l: Appunto[] } | null = null;
+  const appuntiDaRipassare = (): Appunto[] => {
+    const g = ymd(new Date());
+    if (!daRipM || daRipM.v !== Stato.ver || daRipM.g !== g) daRipM = { v: Stato.ver, g, l: tutti().filter(a => daRipassare(a, g).length) };
+    return daRipM.l.slice();
+  };
   /** v0.32: sezione dell'appunto che parla di più di un testo (parole in comune, pesate per lunghezza). */
   function sezionePer(a: Appunto, testo: string): { id: string; titolo: string; testo: string } | null {
     const parole = (s: string) => new Set(norm(s).split(/[^a-z0-9àèéìòù]+/).filter(w => w.length > 3));
@@ -381,7 +394,7 @@ function miniaturaMano(a: Appunto): string {
 }
 function vistaAppunti(): HTMLElement {
   const q = norm((UI as any).apCerca || '');
-  const tutti = Appunti.tutti().filter(a => !q || norm(a.titolo + ' ' + a.testo).includes(q));
+  const tutti = Appunti.tutti().filter(a => !q || normRec('ap:' + a.id, a.titolo + ' ' + a.testo).includes(q));
   const gruppi = new Map<string, Appunto[]>();
   for (const a of tutti) { const g = a.sub ? formaMateria(materiaDi(a.sub)) + ' ' + nomeMateria(materiaDi(a.sub)) : 'Senza step'; if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g)!.push(a); }
   const griglia = (UI as any).apVista !== 'elenco';

@@ -4,7 +4,7 @@
 
 /** R21 U-170 (08/12): id della build, scritto da build.mjs; lo stesso che il worker mette dopo il «+» della sua versione. */
 const BUILD = '__BUILD__';
-const VERSIONE = '0.85.0';
+const VERSIONE = '0.86.0';
 
 // ACCENTO-TESTO-INIZIO (la suite Node estrae questa funzione)
 /** v0.56.2: colore del testo in accento: schiarito (scuro) o scurito (chiaro) a passi del 5 % finché il contrasto
