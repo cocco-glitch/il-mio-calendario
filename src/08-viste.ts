@@ -362,13 +362,15 @@ function vistaGriglia(nGiorni: number): HTMLElement {
   return h('div.griglia' + (nGiorni === 1 ? '.uno' : ''), null, testa, fascia, h('div.gr-scroll', null, corpo));
 }
 
-/** v0.80.2: l'agenda si allunga scorrendo, a blocchi di 60 giorni fino a 2 anni (prima: finestra fissa di 60 giorni).
+/** v0.80.2: l'agenda si allunga scorrendo, a blocchi di 60 giorni fino a 2 anni (prima: finestra fissa di 60 giorni); il primo blocco è di 14 (U-020).
  *  Quanti giorni sono caricati resta in memoria finché non cambia il giorno di partenza: un salvataggio ridisegna senza accorciarla. */
-const AGENDA_BLOCCO = 60, AGENDA_TETTO = 730;
-let agendaCaricata = { da: '', giorni: AGENDA_BLOCCO };
+// U-020 (R3): il primo disegno ha 14 giorni (prima 60 nello stesso compito del tocco: 206–278 ms con CPU 4×);
+// il resto arriva al fotogramma dopo, scorrendo o con «Mostra i giorni successivi»
+const AGENDA_PRIMO = 14, AGENDA_BLOCCO = 60, AGENDA_TETTO = 730;
+let agendaCaricata = { da: '', giorni: AGENDA_PRIMO };
 function vistaAgenda(): HTMLElement {
   const da = UI.data, chiave = ymd(da);
-  if (agendaCaricata.da !== chiave) agendaCaricata = { da: chiave, giorni: AGENDA_BLOCCO };
+  if (agendaCaricata.da !== chiave) agendaCaricata = { da: chiave, giorni: AGENDA_PRIMO };
   const lista = h('div.agenda');
   const blocco = (dal: number, al: number) => {
     const mappa = perGiorno(piuGiorni(da, dal), piuGiorni(da, al)), giorni: HTMLElement[] = [];
