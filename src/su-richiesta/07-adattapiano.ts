@@ -54,7 +54,7 @@ const AdattaPiano = (() => {
     const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid: p.id, titolo: p.titolo }), fatti: s.fatti, rev, ...(dlo ? { oggi, adesso: undefined } : {}) });
     if (dl && !dl.vivo()) return false;
     const gm = oggi.slice(8, 10) + '/' + oggi.slice(5, 7);
-    if (!r.piano) { avviso((dlo ? '🛌 Servirebbe un de-load di 48 h, ma dal ' + gm + ' il piano non regge: niente de-load. ' : '⛔ Da oggi il piano è critico: ') + r.fatt.rimedi.map(x => x.testo).join(' · '), 9000); return false; }
+    if (!r.piano) { avviso((dlo ? '🛌 Servirebbe un de-load di 48 h, ma dal ' + gm + ' il piano non regge: niente de-load. ' : '⛔ Da oggi il piano è critico: ') + r.fatt.rimedi.map(x => x.testo).join(' · '), 12000, undefined, v0 ? undefined : [{ testo: '⚙ Ore e livello', fn: () => modifica(p) }]); return false; }   // allineamento U-186: i rimedi si applicano lì (dal foglio stesso no: resta aperto)
     const n = r.piano;
     n.unita = p.unita; n.rev = rev; n.vincoliAI = v === vb ? vb : { ...vb, profiloBio: v.profiloBio }; if (s.ritmo !== 1) n.ritmo = s.ritmo;
     if (p.deload && !v0) n.deload = p.deload;

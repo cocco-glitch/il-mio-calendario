@@ -578,3 +578,8 @@ Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e
 - **Interruttore «📱 Solo sul telefono» in NB-1** · acceso = nessuna chiamata AI, risposte fatte dai brani citati; forzato in «100% senza AI», predefinito acceso con Strict Privacy; accanto al campo della domanda, non in Altro (niente impostazione doppia).
 - **Fonti di ricerca per materia accantonate (NB-9, alla fine)** · un catalogo per ogni materia, non solo medicina; NB-7 parte con fonti generali.
 - Scheda: `docs/scouting/2026-12-08-notebooklm-confronto.md`.
+
+## U-186 e U-194 in main con 7286c82 (08/12/2026 sera, decisioni dell'utente)
+- **Merge su main di 7286c82** (U-186 + U-194) · fast-forward con ok dell'utente.
+- **Limite serale = preferenza con consenso** · la casella «Studia fino alle HH:MM» è spenta per predefinito; senza consenso il piano si ferma alle 21:30 come prima. Confermata la scelta presa da Claude in U-186.
+- **Allineamento 1-2 di U-186 approvato** · (1) il ripasso serale arriva dopo l'ultima sessione del giorno, mai prima dell'ora scelta e mai dentro il silenzio (un minuto prima del suo inizio); (2) l'avviso del ricalcolo critico ha il pulsante «⚙ Ore e livello», tranne quando nasce da quel foglio.

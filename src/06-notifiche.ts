@@ -52,6 +52,14 @@ const Notifiche = (() => {
     return vociStudio(g).map(x => x.v.speciale ? x.v.t : Studio.etichetta(x.v.k)).join(' + ');
   }
 
+  /** Allineamento U-186 (08/12): il ripasso serale arriva dopo l'ultima sessione del giorno (piani AI fino a 24:00), mai prima
+   *  dell'ora scelta e mai dentro il silenzio: se lo studio va oltre, un minuto prima che cominci (non alle 7:30 del giorno dopo). */
+  function oraSera(g: Date): number {
+    const i = imp(), sera = alle(g, i.ntfySera || PRED.sera).getTime(), sil = alle(g, i.ntfySilenzioDa || PRED.silDa).getTime() - 60000;
+    const fine = Math.max(sera, ...vociStudio(g).map(x => { const v: VocePianoAI = x.v; return v.ora && v.min ? alle(g, v.ora).getTime() + v.min * 60000 : 0; }));
+    return sil > sera ? Math.min(fine, sil) : sera;
+  }
+
   /** Tutte le notifiche desiderate tra adesso e adesso+72h. */
   function calcola(adesso = Date.now()): Da[] {
     const fine = adesso + FINESTRA, T = tipi(), i = imp(), out: Da[] = [];
@@ -78,7 +86,7 @@ const Notifiche = (() => {
       const rip = typeof Ripassi === 'undefined' ? 0 : Ripassi.delGiorno(k).oggi.length;
       const testoRip = rip ? '🧠 ' + rip + ' ripass' + (rip === 1 ? 'o' : 'i') + ' (~' + rip * Ripassi.MIN_SCHEDA + ' min)' : '';
       if (T.studio && (voci || rip)) metti({ chiave: 'studio:' + k, at: alle(g, i.ntfyMattino || PRED.mattino).getTime(), titolo: '📚 Studio di oggi', testo: [voci, testoRip].filter(Boolean).join(' · '), tag: 'books' });
-      if (T.sera && vociStudio(g).some(x => !x.v.speciale)) metti({ chiave: 'sera:' + k, at: alle(g, i.ntfySera || PRED.sera).getTime(), titolo: '🌙 Ripasso prima di dormire', testo: '10–15 min: richiama a memoria ' + voci + ', senza aprire il libro. Poi chiudi la giornata nell\'app (2 min).', tag: 'crescent_moon', prio: 2 });
+      if (T.sera && vociStudio(g).some(x => !x.v.speciale)) metti({ chiave: 'sera:' + k, at: oraSera(g), titolo: '🌙 Ripasso prima di dormire', testo: '10–15 min: richiama a memoria ' + voci + ', senza aprire il libro. Poi chiudi la giornata nell\'app (2 min).', tag: 'crescent_moon', prio: 2 });
       if (T.esami) for (const n of [7, 3, 1]) {
         const target = new Date(g.getFullYear(), g.getMonth(), g.getDate() + n);
         for (const x of vociStudio(target)) {
