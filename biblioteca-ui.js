@@ -188,11 +188,12 @@ const BibliotecaUI = (() => {
                     lista.append(h('label', { style: { display: 'block', marginLeft: delLibro.length > 1 ? '1.5em' : '' } }, c, ' 📄 ' + v.titolo + (v.pdf.replace(/\.pdf$/i, '') !== v.titolo ? ' (' + v.pdf + ')' : '') + (v.pagine ? ' · ' + v.pagine + ' pag.' : ''), dove));
                 }
             }
+            const aperto = !!cestino.querySelector('details')?.open;
             svuota(cestino);
             const vecchi = Array.from(Stato.rec.values()).filter(r => r.type === 'libro' && r.deleted);
             const pdfVia = libri().filter(l => !l.deleted).flatMap(l => (l.pdfCestino || []).map(p => ({ l, p })));
             if (vecchi.length + pdfVia.length)
-                cestino.append(h('details', null, h('summary', null, '🗑 Cestino (' + (vecchi.length + pdfVia.length) + ')'), ...vecchi.map(l => h('div.piccolo', null, '📚 ' + l.nome + ' ', h('button.btn.neutro', { type: 'button', onclick: () => { delete l.deleted; void Stato.salva(l); disegna(); } }, 'Ripristina'))), ...pdfVia.map(({ l, p }) => h('div.piccolo', null, '📄 ' + p.nome + ' (' + l.nome + ') ', h('button.btn.neutro', { type: 'button', 'aria-label': 'Ripristina ' + p.nome, onclick: () => { void Stato.salva(ripristinaPdf(l, p.id)); disegna(); } }, 'Ripristina'), ' ', h('button.btn.neutro', { type: 'button', 'aria-label': 'Elimina per sempre ' + p.nome, onclick: () => void perSempre(l, p).catch((e) => { stato.textContent = 'Errore: ' + (e && e.message || e); }) }, 'Elimina per sempre')))));
+                cestino.append(h('details', { open: aperto || undefined }, h('summary', null, '🗑 Cestino (' + (vecchi.length + pdfVia.length) + ')'), ...vecchi.map(l => h('div.piccolo', null, '📚 ' + l.nome + ' ', h('button.btn.neutro', { type: 'button', onclick: () => { delete l.deleted; void Stato.salva(l); disegna(); } }, 'Ripristina'))), ...pdfVia.map(({ l, p }) => h('div.piccolo', null, '📄 ' + p.nome + ' (' + l.nome + ') ', h('button.btn.neutro', { type: 'button', 'aria-label': 'Ripristina ' + p.nome, onclick: () => { void Stato.salva(ripristinaPdf(l, p.id)); disegna(); } }, 'Ripristina'), ' ', h('button.btn.neutro', { type: 'button', 'aria-label': 'Elimina per sempre ' + p.nome, onclick: () => void perSempre(l, p).catch((e) => { stato.textContent = 'Errore: ' + (e && e.message || e); }) }, 'Elimina per sempre')))));
         }
         async function perSempre(l, p) {
             if (await eliminaPerSempre(l, p, t => { stato.textContent = t; })) {

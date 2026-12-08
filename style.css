@@ -114,6 +114,8 @@
 .pillola-serie { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--r-pillola); background: var(--serie-bg); color: var(--serie-testo); font-weight: 700; font-variant-numeric: tabular-nums; }
 .pillola-serie-fiamma { width: 10px; height: 13px; flex: none; background: var(--serie); border-radius: var(--forma-fiamma); transform: rotate(8deg); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* U-085 (08/12): l'attributo hidden vince su ogni display d'autore (.chips, .card… lo battevano: prima 5 toppe per classe) */
+[hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body {
   background: var(--bg); color: var(--testo);
@@ -469,7 +471,6 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .dom-voce { padding: 10px 0; border-top: 1px solid var(--linea); display: grid; gap: 6px; }
 .dom-q { font-weight: 600; line-height: 1.4; }
 .dom-risposta { display: grid; gap: 6px; padding: 8px 10px; border-radius: var(--r-m); background: var(--sup2); }
-.dom-risposta[hidden] { display: none; }
 
 /* ---------- Flashcard (v0.18) ---------- */
 .carte-testa { display: flex; justify-content: center; margin-bottom: 10px; }
@@ -830,7 +831,6 @@ main { view-transition-name: pagina; }
   border-radius: var(--r-l); padding: 6px 8px; box-shadow: var(--elev-3); background: color-mix(in srgb, var(--sup) 82%, transparent); }
 .mano-zona { padding-bottom: 4px; }
 .mano-zoom { font-size: 13px !important; font-weight: 700; min-width: 54px !important; color: var(--accento-testo) !important; }
-.mano-zoom[hidden] { display: none !important; }
 
 /* v0.35: tieni premuto → menu collegato */
 .ha-lungo { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -906,7 +906,6 @@ body.mano-pieno .tabbar, body.mano-pieno .fab { display: none !important; }
 .mano-mini-pag:active { transform: scale(.95); }
 .mano-mini-pag canvas { display: block; width: 100%; height: auto; }
 .mano-mini-piede { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 2px 4px; }
-.mano-opzioni[hidden], .mano-righello[hidden] { display: none; }
 /* v0.40: foglio nero e barra a tendina */
 .mano-foglio.scuro, :root[data-tema="scuro"] .mano-foglio.scuro { background: #16181d; }
 .mano-barra .mano-tendina { font-size: 14px; min-width: 34px; background: color-mix(in srgb, var(--accento) 14%, var(--sup2)); }
@@ -924,7 +923,6 @@ body.mano-pieno .tabbar, body.mano-pieno .fab { display: none !important; }
 @keyframes tendinaApri { from { opacity: 0; transform: scale(.94) translateY(-4px); } to { opacity: 1; transform: none; } }
 /* calcoli e audio */
 .calcolo-bolla { display: block; margin: 0 0 -4px auto; padding: 6px 12px; border-radius: var(--r-pillola); background: var(--accento); color: #fff; font: 600 15px ui-monospace, monospace; box-shadow: var(--elev-2); animation: tendinaApri var(--mv-breve) ease-out; }
-.calcolo-bolla[hidden] { display: none; }
 .calcolo-esito { font: 600 22px ui-monospace, monospace; color: var(--accento-testo); }
 .calcolo-esito.errore { font-size: 14px; color: var(--rosso, #e03131); }
 .audio-live { display: flex; align-items: center; gap: 12px; justify-content: center; padding: 18px; }
@@ -1247,7 +1245,6 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 .mano-barra.mp:not(.chiusa) { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
 .mp-gruppo { display: flex; align-items: center; gap: 6px; }
 .mp-attrezzi { padding-right: 8px; border-right: 1px solid var(--linea); }
-.mp-gruppo[hidden] { display: none; }
 .mano-barra .mp-colore { min-width: 30px; width: 30px; height: 30px; padding: 0; border-radius: 50%; outline: 2px solid var(--linea); outline-offset: 2px; }
 .mano-barra.chiusa > .mp-gruppo > :not(.attivo):not([aria-label="Annulla"]):not([aria-label="Ripeti"]) { display: none; }
 .mano-barra.chiusa > .mp-extra:not(:has(.attivo)) { display: none; }

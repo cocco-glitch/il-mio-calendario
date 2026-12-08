@@ -2240,10 +2240,6 @@ const CodaQuizRunner = (() => {
         });
         return { id: id || file.name, nome: file.name, versione: 'sha256:' + sha256Hex(pagine.map(p => p.testo).join('\n')), pagine };
     }
-    async function creaDaPdf(account, file, o) {
-        const d = await estraiPdf(file);
-        return creaDaPaginePdf(account, d.id, d.versione, d.pagine, o);
-    }
     async function creaPianoDaPdf(account, file, o, piano) {
         const d = await estraiPdf(file);
         return creaPianoDaPaginePdf(account, d.id, d.versione, d.pagine, o, piano);
@@ -2522,11 +2518,12 @@ const CodaQuizRunner = (() => {
         }
     }
     return { specifica, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
-        creaDaPdf, creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza };
+        creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza };
 })();
 
 const CodaQuizUI = (() => {
     const etichettaStato = { in_coda: 'In coda', in_esecuzione: 'In esecuzione', in_pausa: 'In pausa', completato: 'Completato', annullato: 'Annullato' };
+    const diCoda = (l) => l.sorgente.tipo !== 'qcreato' && !l.specifica.studioVerifica;
     const dataOra = (n) => n ? new Date(n).toLocaleString('it-IT', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
     function scarica(l) {
         const a = document.createElement('a'), blob = new Blob([JSON.stringify({ formato: 'quiz-v2', quiz: l.risultati || [] }, null, 2)], { type: 'application/json' });
@@ -2576,13 +2573,15 @@ const CodaQuizUI = (() => {
                 setTimeout(() => hud.scrollIntoView({ block: 'start' }), 50);
             }
             const q = (l) => Number(l.specifica.quantita) || 0, p = (l) => Math.min(CodaQuiz.valideDi(l.risultati || [], l.revisioni || []), q(l));
-            const tot = ls.reduce((s, l) => s + q(l), 0), pronte = ls.reduce((s, l) => s + p(l), 0);
+            const conLavoro = new Set(ls.map(l => String(l.specifica.microstep || ''))), mancanti = idsMicrostep().filter(id => unitaPiano.has(id) && !conLavoro.has(id));
+            const quotaDi = (id) => pianoQuantita?.perMicrostep.find(x => x.id === id)?.quantita || 0;
+            const tot = ls.reduce((s, l) => s + q(l), 0) + mancanti.reduce((s, id) => s + quotaDi(id), 0), pronte = ls.reduce((s, l) => s + p(l), 0);
             const attivi = ls.filter(l => l.stato === 'in_coda' || l.stato === 'in_esecuzione'), pausa = ls.filter(l => l.stato === 'in_pausa' || l.stato === 'completato' && CodaQuiz.incompleta(l));
             const finito = !attivi.length, ora = Date.now(), inAttesa = !finito && attesaFino > ora;
             const corrente = ls.find(l => l.stato === 'in_esecuzione') || attivi[0];
             const nomeUnita = faseUnita || (corrente ? titoloLavoro(corrente) : '');
             const fa = finito ? 3 : fase, C = 540.4, quota = tot ? pronte / tot : 0;
-            hud.className = 'cq-hud' + (finito && !pausa.length ? ' fatto' : '');
+            hud.className = 'cq-hud' + (finito && !pausa.length && !mancanti.length ? ' fatto' : '');
             const svg = '<svg class="anello" width="180" height="180" viewBox="0 0 200 200" role="img" aria-label="' + pronte + ' di ' + tot + ' domande pronte">' +
                 '<circle class="fondo" cx="100" cy="100" r="86" fill="none" stroke-width="14"/>' +
                 '<circle class="pieno" cx="100" cy="100" r="86" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - quota)).toFixed(1) + '" transform="rotate(-90 100 100)"/>' +
@@ -2590,24 +2589,32 @@ const CodaQuizUI = (() => {
                 '<text class="sotto" x="100" y="124" text-anchor="middle" font-size="14">di ' + tot + ' pronte</text></svg>';
             const restano = tot - pronte, lotti = Math.ceil(restano / 5), media = tempiLotto.length ? tempiLotto.reduce((a, b) => a + b, 0) / tempiLotto.length : 0;
             const minuti = media && lotti ? Math.max(1, Math.round(media * lotti / 60000)) : 0;
-            const msg = finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità da completare' : ' unità da completare') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
-                : inAttesa ? 'In pausa breve' : quota >= 0.85 ? 'Quasi fatto: controllo le ultime ' + restano
-                    : (fa === 1 ? 'Sto scrivendo le domande su «' : fa === 2 ? 'Controllo le domande su «' : 'Leggo le pagine di «') + nomeUnita + '»';
-            const msg2 = finito ? (pausa.length ? 'Le unità da completare hanno «Rigenera» qui sotto; le buone si studiano già.' : 'Ogni domanda pronta ha superato il controllo del revisore sulle pagine del libro.')
-                : inAttesa ? 'L’AI gratuita si ricarica alle ' + dataOra(attesaFino) + ': riprendo da solo.'
-                    : (minuti ? 'Circa ' + minuti + (minuti === 1 ? ' minuto' : ' minuti') + ' · ' : '') + 'lascia aperta questa schermata: dopo le pause riprendo da solo.';
+            const msg = finito && mancanti.length ? mancanti.length + ' unità ancora senza quiz · ' + pronte + (pronte === 1 ? ' domanda pronta' : ' domande pronte')
+                : finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità da completare' : ' unità da completare') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
+                    : inAttesa ? 'In pausa breve' : quota >= 0.85 ? 'Quasi fatto: controllo le ultime ' + restano
+                        : (fa === 1 ? 'Sto scrivendo le domande su «' : fa === 2 ? 'Controllo le domande su «' : 'Leggo le pagine di «') + nomeUnita + '»';
+            const msg2 = finito && mancanti.length ? 'Le unità con i quiz si studiano già; quelle mancanti usano solo le loro pagine.'
+                : finito ? (pausa.length ? 'Le unità da completare hanno «Rigenera» qui sotto; le buone si studiano già.' : 'Ogni domanda pronta ha superato il controllo del revisore sulle pagine ' + (ls.some(l => (l.input?.fonti || []).length) ? 'del libro.' : 'della fonte.'))
+                    : inAttesa ? 'L’AI gratuita si ricarica alle ' + dataOra(attesaFino) + ': riprendo da solo.'
+                        : (minuti ? 'Circa ' + minuti + (minuti === 1 ? ' minuto' : ' minuti') + ' · ' : '') + 'lascia aperta questa schermata: dopo le pause riprendo da solo.';
             const stUnita = (l) => l.stato === 'completato' && !CodaQuiz.incompleta(l) ? p(l) + '/' + q(l) : l.stato === 'in_pausa' || l.stato === 'completato' ? p(l) + '/' + q(l) + ' · da completare' : l.stato === 'in_esecuzione' ? p(l) + '/' + q(l) : l.stato === 'annullato' ? 'annullata' : 'in attesa';
             const ordine = (l) => ({ in_esecuzione: 0, in_pausa: 1, in_coda: 2, completato: 3, annullato: 4 }[l.stato] ?? 5);
-            const vista = ls.slice().sort((a, b) => ordine(a) - ordine(b)).slice(0, 5);
+            const righe = [...ls.slice().sort((a, b) => ordine(a) - ordine(b)).map(l => [titoloLavoro(l), stUnita(l)]), ...mancanti.map(id => [unitaPiano.get(id)?.titolo || id, 'senza quiz'])], vista = righe.slice(0, 5);
             hud.textContent = '';
             hud.insertAdjacentHTML('afterbegin', svg);
             hud.append(...[h('p.msg', { role: 'status' }, msg),
                 h('p.msg2', null, inAttesa ? h('span.pill', null, 'Pausa breve') : null, msg2),
                 h('ol.fasi', { 'aria-label': 'Fasi' }, ...FASI.map((x, i) => h('li' + (i < fa ? '.fatta' : i === fa ? '.ora' : ''), i === fa ? { 'aria-current': 'step' } : null, x))),
-                h('ul.unita', null, ...vista.map(l => h('li', null, h('span.t', null, titoloLavoro(l)), h('span.n', null, stUnita(l)))), ls.length > vista.length ? h('li.tenue', null, 'e altre ' + (ls.length - vista.length) + ' unità') : null),
+                h('ul.unita', null, ...vista.map(([t, n]) => h('li', null, h('span.t', null, t), h('span.n', null, n))), righe.length > vista.length ? h('li.tenue', null, 'e altre ' + (righe.length - vista.length) + ' unità') : null),
+                !occupato && !attivi.length && mancanti.length ? h('button.btn', { type: 'button', onclick: () => generaMancanti(mancanti) }, 'Genera le ' + mancanti.length + ' mancanti') : null,
                 !occupato && !inAttesa && attivi.length ? h('button.btn', { type: 'button', onclick: () => esegui(attivi[0]) }, 'Riprendi') : null,
                 !occupato && !attivi.length && pausa.length ? h('button.btn.neutro', { type: 'button', onclick: () => esegui(pausa[0]) }, 'Riprova le unità in pausa') : null,
-                finito ? h('button.btn' + (pausa.length ? '.neutro' : ''), { type: 'button', onclick: () => chiudiFoglio() }, 'Torna al piano') : null].filter(Boolean));
+                finito ? h('button.btn' + (pausa.length || mancanti.length ? '.neutro' : ''), { type: 'button', onclick: () => chiudiFoglio() }, 'Torna al piano') : null].filter(Boolean));
+        }
+        function generaMancanti(ids) {
+            elencoUnita.querySelectorAll('input[type=checkbox]').forEach(c => { c.checked = ids.includes(c.value); });
+            sincronizzaUnita();
+            void avvia();
         }
         const statoAI = () => {
             const ps = Object.values(IA.snapshotQuote().provider);
@@ -2643,6 +2650,8 @@ const CodaQuizUI = (() => {
             const scelte = Array.from(elencoUnita.querySelectorAll('input[type=checkbox]:checked')).map(c => c.value);
             microstep.value = scelte.join(', ');
             calcolaProposta();
+            if (esame && !hud.hidden)
+                void CodaQuiz.lista(account).then(l => disegnaHud(l.filter(diCoda)));
         }
         function mostraPiano(id, tutte = false) {
             pianoScelto = pianiAI().find(p => p.id === id) || null;
@@ -2742,7 +2751,7 @@ const CodaQuizUI = (() => {
             occupato = true;
             try {
                 QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]'));
-                if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => x.sorgente.tipo !== 'qcreato' && x.stato === 'in_coda')) {
+                if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => diCoda(x) && x.stato === 'in_coda')) {
                     stato.textContent = 'Questo lavoro è già completo: puoi scaricare il JSON dalla coda.';
                     return;
                 }
@@ -2761,7 +2770,8 @@ const CodaQuizUI = (() => {
                     fase = 0;
                     faseUnita = '';
                     attesaFino = 0;
-                    const r = await CodaQuizRunner.avanza(account, undefined, esame ? { passo: (x) => { segnaFase(x); void CodaQuiz.lista(account).then(disegnaHud); } } : undefined);
+                    const soloLavori = (await CodaQuiz.lista(account)).filter(diCoda).map(x => x.id);
+                    const r = await CodaQuizRunner.avanza(account, undefined, { soloLavori, ...(esame ? { passo: (x) => { segnaFase(x); void CodaQuiz.lista(account).then(disegnaHud); } } : {}) });
                     if (r.esito === 'checkpoint' || r.esito === 'completato')
                         tempiLotto.push(Date.now() - inizioLotto);
                     await disegna();
@@ -2773,11 +2783,11 @@ const CodaQuizUI = (() => {
                     if (r.esito === 'completato') {
                         const q = r.lavoro?.rapportoQualita;
                         stato.textContent = 'Completato: ' + ((r.lavoro?.risultati || []).length) + ' pronte' + (q && q.daRivedere ? ' · ' + q.daRivedere + ' da rivedere' : '') + '. Solo le pronte contano nella copertura.';
-                        if (r.lavoro?.stato === 'completato' && !finiti.has(r.lavoro.id) && finiti.add(r.lavoro.id) && (await CodaQuiz.lista(account)).some(x => x.sorgente.tipo !== 'qcreato' && x.id !== r.lavoro?.id && x.stato === 'in_coda'))
+                        if (r.lavoro?.stato === 'completato' && !finiti.has(r.lavoro.id) && finiti.add(r.lavoro.id) && (await CodaQuiz.lista(account)).some(x => diCoda(x) && x.id !== r.lavoro?.id && x.stato === 'in_coda'))
                             continue;
                     }
                     else if (r.esito === 'vuoto' && r.lavoro && (r.lavoro.stato === 'in_pausa' || r.lavoro.stato === 'annullato')) {
-                        const resta = (await CodaQuiz.lista(account)).filter(x => x.sorgente.tipo !== 'qcreato' && x.id !== r.lavoro.id && x.stato === 'in_coda').length;
+                        const resta = (await CodaQuiz.lista(account)).filter(x => diCoda(x) && x.id !== r.lavoro.id && x.stato === 'in_coda').length;
                         stato.textContent = 'Un’unità è in pausa' + (r.lavoro.ultimoErrore ? ' (' + r.lavoro.ultimoErrore + ')' : '') + (resta ? '. Continuo con le altre ' + resta + '…' : '.');
                         if (resta)
                             continue;
@@ -2811,7 +2821,7 @@ const CodaQuizUI = (() => {
             }
         }
         async function disegna() {
-            const lavori = (await CodaQuiz.lista(account)).filter(l => l.sorgente.tipo !== 'qcreato');
+            const lavori = (await CodaQuiz.lista(account)).filter(diCoda);
             elenco.textContent = '';
             disegnaHud(lavori);
             if (!lavori.length) {
@@ -2967,7 +2977,7 @@ const CodaQuizUI = (() => {
             for (let giri = 0; giri < 500; giri++) {
                 if (document.querySelector('[data-coda-aperta]'))
                     return;
-                const L = (await CodaQuiz.lista(acc)).filter(l => l.sorgente.tipo !== 'qcreato'), ids = L.filter(l => l.stato === 'in_coda').map(l => l.id);
+                const L = (await CodaQuiz.lista(acc)).filter(diCoda), ids = L.filter(l => l.stato === 'in_coda').map(l => l.id);
                 if (!ids.length) {
                     if (fatti.size)
                         avviso('Coda dei piani completata: ' + fatti.size + (fatti.size === 1 ? ' unità pronta.' : ' unità pronte.'));
@@ -3781,23 +3791,6 @@ const DiagnosiQuiz = (() => {
         }
         return { testo: out.join('\n'), nDomande: perQ.size, manuali, globali, autorizzate: pianoPatch(qs, sel) };
     }
-    function avvisiUso(o) {
-        const n = [], m = o.manuali || [], g = o.globali || [];
-        if (o.autoInSospeso)
-            n.push({ sev: 'warn', t: 'Prima le correzioni automatiche', x: 'Ci sono ' + o.autoInSospeso + ' correzioni automatiche non applicate: il prompt le dà per fatte. Premi «Ripara automaticamente» prima di applicare la risposta.' });
-        if (m.length)
-            n.push({ sev: 'warn', t: 'Da correggere a mano', x: 'Non si risolvono con le patch: ' + m.slice(0, 6).map(i => i.id + ' — ' + i.msg).join('; ') + (m.length > 6 ? '; …e altri ' + (m.length - 6) : '') + '.' });
-        if (g.length)
-            n.push({ sev: 'warn', t: 'Squilibri globali', x: 'Livelli, posizioni o lunghezze sull\'insieme non si correggono con patch: ' + g.slice(0, 5).map(i => i.id + ' — ' + i.msg).join('; ') + '. Rigenera solo le domande necessarie con la tabella di assegnazione.' });
-        n.push({ sev: 'warn', t: 'Chat nuova', x: 'Apri una chat NUOVA (o il tuo Gem) per la correzione: continuare quella della generazione rilegge tutta la cronologia e consuma quota.' });
-        n.push({ sev: 'warn', t: 'Incolla solo il prompt', x: 'Non riallegare il file e non chiedere di rigenerare la scheda: le patch bastano.' });
-        n.push({ sev: 'info', t: 'Risposta', x: 'Copia solo il blocco di codice e incollalo in «Applica la risposta». Se arriva la scheda intera, rispondi: «Solo patch JSON, solo i campi richiesti.»' });
-        n.push({ sev: 'info', t: 'Non farlo ricontrollare', x: 'Non chiedere all\'AI di contare o verificare: il controllo lo fa l\'app.' });
-        if (!o.gem)
-            n.push({ sev: 'info', t: 'Gem', x: 'Metti le «Regole per il Gem» nelle istruzioni di un Gem e spunta «Ho un Gem»: i prompt si accorciano.' });
-        n.push({ sev: 'info', t: 'Quota', x: 'Il consumo si controlla su gemini.google.com/usage.' });
-        return n;
-    }
     function pianoConteggi(n) {
         const p = [0.25, 0.35, 0.25, 0.15], raw = p.map(x => x * n), fl = raw.map(Math.floor);
         const resto = n - fl.reduce((a, b) => a + b, 0);
@@ -3843,7 +3836,7 @@ const DiagnosiQuiz = (() => {
         '- Non eseguire controlli o conteggi finali estesi: la verifica la fa l\'app.',
         '- Se ricevi una CORREZIONE CHIRURGICA, restituisci solo patch: un oggetto per domanda con «id» e i soli campi dopo RESTITUISCI, mai la scheda intera.'].join('\n');
     return { CHIAVI, PER_SCHEDA, LETTERE, riparaVirgole, leggi, sezioni, letteraDichiarata, analizza, consiglio, autoFix, leggiPatch, applicaPatch, pianoPatch, jsonFinale,
-        promptCorrezione, avvisiUso, pianoConteggi, piano, tabella, REGOLE_GEM };
+        promptCorrezione, pianoConteggi, piano, tabella, REGOLE_GEM };
 })();
 
 const Dossier = (() => {

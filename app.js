@@ -6540,8 +6540,12 @@ const CreaQuiz = (() => {
             catch (_) { }
         }
         catch (e) {
-            stato.textContent = '⚠️ ' + maiuscola(IA.leggibile(e));
-            pill.append(h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕'));
+            const x = Stato.prendi(r.id) || r, n = x.domande.length, tot = Math.max(o.nMcq + o.nFill, n);
+            pill.querySelector('.audio-giro')?.remove();
+            stato.textContent = '⚠️ ' + (n ? n + '/' + tot + ' pronte · ' + (tot - n) + ' non riuscite. ' : '') + maiuscola(IA.leggibile(e));
+            pill.append(...[n ? h('button', { type: 'button', onclick: () => { pill.remove(); apri(x); } }, 'Apri') : null,
+                h('button', { type: 'button', onclick: () => { pill.remove(); void avvia(o, Stato.prendi(r.id) || x); } }, 'Riprova'),
+                h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕')].filter(Boolean));
         }
         finally {
             lavori.delete(r.id);
@@ -18809,7 +18813,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.83.0';
+const VERSIONE = '0.84.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
