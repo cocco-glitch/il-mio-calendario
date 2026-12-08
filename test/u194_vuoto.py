@@ -31,7 +31,7 @@ def apri_foglio(pg):
     pg.evaluate("vai('oggi'); 0")
     pg.locator('.tabbar >> text=Oggi').click(button='right')
     voce = pg.get_by_role('menuitem', name='Studia ora'); voce.wait_for()
-    pg.wait_for_timeout(550)   # lungo() ignora i clic nei 500 ms dopo l'apertura (il rilascio del dito non deve scegliere una voce)
+    pg.wait_for_function('() => performance.now() - lungoAppena > 520')   # lungo() ignora i clic nei 500 ms dopo l'apertura (il rilascio del dito non sceglie)
     voce.click()
     pg.wait_for_selector(FOGLIO)
     return pg.locator(FOGLIO)
@@ -53,14 +53,14 @@ with sync_playwright() as p:
        'A: niente scorrimento orizzontale a 360 px')
     pg.screenshot(path=os.environ.get('FOTO', 'u194-vuoto.png')) if '--foto' in sys.argv else None
     f.get_by_role('button', name='Inizia', exact=True).click()
-    pg.wait_for_timeout(300)
+    pg.wait_for_function("() => document.body.innerText.toLowerCase().includes('crea un piano o aggiungi un libro')", timeout=5000)   # l'avviso arriva dopo il clic
     ok(pg.evaluate("Stato.tutti('sessioneora').length") == 0 and not pg.evaluate("Timer.attivo()"), 'A: «Inizia» non crea sessioni né avvia il timer')
     ok(pg.locator(FOGLIO).count() == 1, 'A: il foglio resta aperto')
     ok('crea un piano' in pg.inner_text('body').lower(), 'A: «Inizia» spiega cosa fare (avviso)')
 
     # B) i pulsanti dello stato vuoto
     pg.locator(FOGLIO).get_by_role('button', name='Apri la Biblioteca').click()
-    pg.wait_for_function("UI.scheda === 'biblioteca'", timeout=5000)
+    pg.wait_for_function("() => UI.scheda === 'biblioteca'", timeout=5000)
     ok(pg.locator(FOGLIO).count() == 0, 'B: «📚 Apri la Biblioteca» chiude il foglio e apre la Biblioteca')
     f = apri_foglio(pg)
     f.get_by_role('button', name='Crea piano').click()
@@ -75,7 +75,7 @@ with sync_playwright() as p:
     f = apri_foglio(pc)
     ok('Non c\'è ancora niente da studiare' not in f.inner_text(), 'C: con il programma niente stato vuoto')
     f.get_by_role('button', name='Inizia', exact=True).click()
-    pc.wait_for_function("Stato.tutti('sessioneora').length === 1", timeout=5000)
+    pc.wait_for_function("() => Stato.tutti('sessioneora').length === 1", timeout=5000)
     tipi = pc.evaluate("Stato.tutti('sessioneora')[0].voci.map(v => v.tipo)")
     ok(any(x not in ('pausa', 'richiamo') for x in tipi) and tipi[-1] == 'richiamo', 'C: sessione con studio e richiamo finale in coda (%s)' % tipi)
     ok(not pc.errori, 'C: nessun errore di pagina (%s)' % pc.errori[:2])
