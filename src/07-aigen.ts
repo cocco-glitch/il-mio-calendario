@@ -33,6 +33,12 @@ const AIGen = (() => {
     return null;
   }
 
+  const piatto = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  /** Citazione dell'AI: resta se è nel testo alla lettera, si ripara col tratto vero (formula persa, parole saltate), altrimenti null. */
+  function verbatim(c: string, testo: string): string | null {
+    if (!c) return null; if (piatto(c).length > 2 && piatto(testo).includes(piatto(c))) return c;
+    return Locale.citazioneVera(c, testo);
+  }
   function promptGenera(titolo: string, mat: string, cit: string, gia: string[], cat: string, n: number) {
     const sys = 'Sei un docente che scrive quiz di ' + mat + ' per il semestre filtro di Medicina (stile dei test di ammissione italiani). '
       + 'Scrivi in italiano corretto. Usa SOLO le informazioni del TESTO DI RIFERIMENTO: non inventare dati, numeri o fatti che non ci sono. '
@@ -46,7 +52,7 @@ const AIGen = (() => {
       + '- niente «tutte le precedenti», «nessuna delle precedenti», niente doppie negazioni;\n'
       + '- ew: 4 testi, uno per distrattore nello stesso ordine di o[1..4], che spiegano perché è sbagliato;\n'
       + '- e: correzione passo-passo di 3-4 righe (cosa chiede; il concetto e dove si trova nel testo; il ragionamento; in sintesi la regola da ricordare);\n'
-      + '- cit: la frase del testo di riferimento su cui si basa, copiata parola per parola;\n'
+      + '- cit: la frase del testo di riferimento su cui si basa, copiata parola per parola nella lingua del testo, senza tradurre;\n'
       + '- lv: uno tra Sbarramento, Applicativo, Trabocchetto.\n'
       + 'Formato: {"domande":[{"lv":"…","q":"…","o":["corretta","d1","d2","d3","d4"],"ew":["…","…","…","…"],"e":["…","…","…"],"cit":"…"}]}';
     return [{ role: 'system', content: sys }, { role: 'user', content: u }];
@@ -102,8 +108,11 @@ const AIGen = (() => {
       buone.forEach((d, i) => {
         if (!es[i].ok) { scarti.push(es[i].motivo); return; }
         const lunga = d.o[0].trim().length > Math.max(...d.o.slice(1).map((x: string) => x.trim().length));
-        const campi: Partial<DomB> = { t: 'mcq', lv: ['Sbarramento', 'Applicativo', 'Trabocchetto'].includes(d.lv) ? d.lv : 'Applicativo', q: d.q.trim(), o: d.o.map((x: string) => x.trim()), ew: d.ew.map((x: string) => x.trim()), e: d.e.map((x: string) => String(x).trim()), cit: d.cit ? [{ t: String(d.cit).trim(), f: 'testo citato nella scheda' }] : [] };
-        Stato.salva({ id: 'pq-' + hash(s.id + d.q), type: 'propq', updatedAt: 0, sk: s.id, titolo: s.titolo, campi, quando: new Date().toISOString(), avviso: lunga ? 'La risposta corretta è la più lunga: accorciala o allunga un distrattore.' : undefined } as PropQ, true);
+        const vc = verbatim(String(d.cit || '').trim(), cit);   // come Crea quiz (U-212): la citazione deve stare nel testo, alla lettera
+        const avv = [lunga ? 'La risposta corretta è la più lunga: accorciala o allunga un distrattore.' : '',
+          d.cit && !vc ? 'La citazione non è nel testo della scheda (tradotta o riassunta): l\'ho tolta, controlla la domanda sul libro.' : ''].filter(Boolean).join(' ') || undefined;
+        const campi: Partial<DomB> = { t: 'mcq', lv: ['Sbarramento', 'Applicativo', 'Trabocchetto'].includes(d.lv) ? d.lv : 'Applicativo', q: d.q.trim(), o: d.o.map((x: string) => x.trim()), ew: d.ew.map((x: string) => x.trim()), e: d.e.map((x: string) => String(x).trim()), cit: vc ? [{ t: vc, f: 'testo citato nella scheda' }] : [] };
+        Stato.salva({ id: 'pq-' + hash(s.id + d.q), type: 'propq', updatedAt: 0, sk: s.id, titolo: s.titolo, campi, quando: new Date().toISOString(), avviso: avv } as PropQ, true);
         inCoda++;
       });
       return { inCoda, scarti };
@@ -178,5 +187,5 @@ const AIGen = (() => {
       x ? h('div.tenue.piccolo', null, 'Punto più debole ora: ' + x.mi.n + ' · ' + x.s.titolo) : null);
   }
 
-  return { genera, avvia, coda, sezione, controlla, esame, piuDebole, proposte };
+  return { genera, avvia, coda, sezione, controlla, esame, piuDebole, proposte, verbatim };
 })();

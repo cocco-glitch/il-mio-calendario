@@ -5,7 +5,7 @@ from comune import servi, chiudi_rete, ruolo_url   # U-121 (R15): porta scelta d
 srv, BASE = servi()
 errori = []
 GIUSTE = ['Aumenta di dieci volte', 'Il legame ionico', 'Diminuisce la pressione', 'Resta costante']
-def dom(i, q, o, d=None):
+def dom(i, q, o, d=None):   # «cit»: «frase» non è nel testo della scheda → la proposta arriva senza citazione e con l'avviso
     return {"lv": "Applicativo", "q": q, "o": o, "ew": ["a", "b", "c", "d"], "e": ["Cosa chiede", "Concetto", "In sintesi"], "cit": "frase"}
 GEN = {"domande": [
     dom(0, "Che cosa succede alla concentrazione quando il volume si riduce di dieci volte?", ["Aumenta di dieci volte", "Diminuisce di dieci volte", "Resta uguale", "Raddoppia", "Si dimezza"]),
@@ -45,6 +45,12 @@ try:
         assert r['inCoda'] == 3, r
         assert len(r['scarti']) == 2, r
         assert pg.evaluate("AIGen.proposte().length") == 3
+        # allineamento U-212 (08/12): la citazione resta solo se è nel testo della scheda, nella sua lingua; tradotta → tolta con avviso
+        assert pg.evaluate("AIGen.proposte().every(p => p.campi.cit.length === 0 && /citazione non è nel testo/.test(p.avviso || ''))"), pg.evaluate("AIGen.proposte().map(p => [p.campi.cit, p.avviso])")
+        EN = "«The amplitude is the distance between the resting position and the maximum displacement of the wave.» (Fisica p. 3)"
+        assert pg.evaluate("t => AIGen.verbatim('the resting position and the maximum displacement', t)", EN) == 'the resting position and the maximum displacement'
+        assert pg.evaluate("t => AIGen.verbatim(\"L'ampiezza è la distanza tra la posizione di riposo e lo spostamento massimo dell'onda.\", t)", EN) is None
+        assert pg.evaluate("t => AIGen.verbatim('The amplitude is the distance between the resting position and the maximum displacement', t)", EN).startswith('The amplitude')
         # coda: approva una, scarta una, modifica una
         pg.evaluate("AIGen.coda()"); pg.wait_for_selector('.aig-voce')
         assert pg.locator('.aig-voce').count() == 3
