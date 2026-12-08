@@ -20,6 +20,11 @@ with sync_playwright() as p:
     ctx = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 375, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome')
     ctx.route(re.compile(r'https://(api\.groq\.com|generativelanguage\.googleapis\.com|api\.xkiro\.com|api\.cohere\.com|router\.requesty\.ai)/.*'),
               lambda r: (rete_ai.append(r.request.url), r.abort()))
+    # 08/12 (run 47945866523): da proprietario i pacchetti del sito arrivano dopo l'avvio (Studio.caricaDalSito) e ognuno ridisegna;
+    # prima del loro arrivo il titolo della scheda è il suo id, dopo è quello vero. Il cancello li tiene fermi fino al clic:
+    # la gara della CI (scheda aperta e poi richiusa dal ridisegno) diventa il caso di ogni giro, senza attese fisse.
+    ctx.add_init_script("""(() => { const f = window.fetch; let apri; window.__cancello = new Promise(r => { apri = r; });
+      window.__apriCancello = () => apri(); window.fetch = (u, o) => /studio\\/indice\\.json/.test(String(u)) ? window.__cancello.then(() => f(u, o)) : f(u, o); })()""")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); pg.on('console', lambda m: print('   [console]', m.type, m.text[:200]) if m.type in ('error', 'warning') else None)
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     et = pg.evaluate("""async sk => { await caricaMotoreStudio(); const B = await Banca.carica(3), et = Concetti.etichette(B.schede[sk].focus);
@@ -33,7 +38,10 @@ with sync_playwright() as p:
     # 08/12 (run 47945866523: aperta False dopo il clic): si segna la scheda cliccata e main, per distinguere ridisegno completo
     # (main nuovo), sezione riempita di nuovo (scheda cliccata sparita, main uguale) e clic che non apre (scheda cliccata chiusa)
     scheda.evaluate("d => { d.dataset.cliccata = '1'; window.__main = document.querySelector('main'); }")
+    ok(pg.evaluate("sk => trovaScheda(sk) === null", SK), 'al clic i pacchetti del sito non sono ancora arrivati (scheda senza titolo)')
     scheda.locator('summary').click()
+    pg.evaluate("() => window.__apriCancello()")
+    pg.wait_for_function("sk => trovaScheda(sk) !== null", arg=SK, timeout=15000)
     # fine vera del riempimento: righe della matrice oppure riga di stato senza «⏳» (errore della banca). In CI 2 rossi su ~22 giri
     # a 10 s fissi senza sapere perché: ora, se manca, si stampa lo stato completo (scheda aperta, matrice avviata, testo di stato).
     CORPO = """const d = document.querySelector('.pad-scheda'), st = d && d.querySelector('p[role=status]');

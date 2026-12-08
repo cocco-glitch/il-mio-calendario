@@ -155,8 +155,10 @@ function disegnaDaDati(): void {
   if (staScrivendo()) { ridisegnoRinviato = window.setTimeout(disegnaDaDati, PAUSA_SCRITTURA - (Date.now() - ultimoTasto) + 20); return; }
   disegna();
 }
-/** Stesso motivo per i pannelli <details>: un salvataggio in sottofondo richiudeva quello appena aperto (es. la matrice dei concetti). */
-const chiaveDettagli = (d: HTMLDetailsElement) => ((d.querySelector(':scope > summary') as HTMLElement | null)?.textContent || '').trim().slice(0, 80);
+/** Stesso motivo per i pannelli <details>: un salvataggio in sottofondo richiudeva quello appena aperto (es. la matrice dei concetti).
+ *  08/12: `data-chiave` prima del testo del summary, per i pannelli il cui titolo cambia tra due disegni (la scheda di Padronanza
+ *  mostra l'id finché non arrivano i pacchetti del sito, poi il titolo vero: con il solo testo non si riapriva). */
+const chiaveDettagli = (d: HTMLDetailsElement) => d.dataset.chiave || ((d.querySelector(':scope > summary') as HTMLElement | null)?.textContent || '').trim().slice(0, 80);
 function disegna(): void {
   const app = document.getElementById('app')!;
   const fuoco = ricordaFuoco(app);

@@ -78,7 +78,7 @@ const PadronanzaUI = (() => {
         l.map(r => {
           const t = trovaScheda(r.sk), tit = t ? t.micro + ' · ' + t.s.titolo : r.sk;
           const ver = r.totale - r.nonVerificati;
-          const det = h('details.pad-scheda', null,
+          const det = h('details.pad-scheda', { 'data-chiave': 'pad-' + r.sk },   // 08/12: si riapre anche se il titolo cambia (09-main.ts)
             h('summary', null, ICO[r.insieme] + ' ' + tit, h('span.tenue.piccolo', null, ' — ' + Concetti.NOMI[r.insieme] + ' (' + ver + '/' + r.totale + ' verificati)')),
             h('ul.pad-concetti', null,
               r.concetti.map(c => h('li', null, h('span', { style: { color: c.p.stato === 'non_verificato' ? 'var(--tenue)' : COL[c.p.stato] }, 'aria-hidden': 'true' }, ICO[c.p.stato] + ' '),
