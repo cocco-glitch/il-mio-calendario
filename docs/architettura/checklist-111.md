@@ -20,7 +20,7 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 3 | Load Balancing | ✅ (dal 05/12) | turno pesato sulla quota residua × qualità² (E1, E3); anche un tentativo fallito paga il turno. **Prima mancava → causa di E1 ed E3** |
 | 4 | Reverse Proxies | ⚪ | nessun server |
 | 5 | API Gateways | ✅ | `src/07-ia.ts` è il gateway unico per tutte le chiamate AI |
-| 6 | CI/CD | ✅ (dal 08/12) | dal 06/12 (R15, U-038) `.github/workflows/deploy-pages.yml` esegue suite Node, test `.mjs`, `test/cricchetti.mjs` e gli E2E Playwright in 4 gruppi paralleli (`GRUPPO=k/4 bash test/tutti.sh`): un rosso blocca il deploy; WebKit in un job a parte che non blocca (accorgimento 1). Prima: solo la suite Node. 08/12: verde e «Pubblica» in tutte le run del 07–08/12 sul ramo e su main; installazione di Playwright, browser e .deb in cache (azione `.github/actions/playwright`, 16–28 s con «Need to get 0 B» invece di 3–12 min dal mirror apt) |
+| 6 | CI/CD | ✅ (dal 08/12) | dal 06/12 (R15, U-038) `.github/workflows/deploy-pages.yml` esegue suite Node, test `.mjs`, `test/cricchetti.mjs` e gli E2E Playwright in 4 gruppi paralleli (`GRUPPO=k/4 bash test/tutti.sh`): un rosso blocca il deploy; WebKit in un job a parte (accorgimento 1), bloccante dal 08/12 dopo 24 verdi di fila. Prima: solo la suite Node. 08/12: verde e «Pubblica» in tutte le run del 07–08/12 sul ramo e su main; installazione di Playwright, browser e .deb in cache (azione `.github/actions/playwright`, 16–28 s con «Need to get 0 B» invece di 3–12 min dal mirror apt) |
 | 7 | Docker | ⚪ | — |
 | 8 | Kubernetes | ⚪ | — |
 | 9 | Service Discovery | ✅ | scoperta dei modelli via `/models` + `PATTERN`/`scegli` (`07-ia.ts:111`) |

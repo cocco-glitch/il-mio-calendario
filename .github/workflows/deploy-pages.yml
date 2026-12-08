@@ -1,6 +1,6 @@
 # Pubblica il sito su gh-pages a ogni push su main (o a mano da Actions → «Deploy GitHub Pages» → Run workflow).
 # R15 U-038 (06/12): il deploy parte solo se sono verdi la suite Node e TUTTI gli E2E di test/tutti.sh, divisi in 4 gruppi
-# paralleli bilanciati per durata (test/durate-ci.txt). WebKit (accorgimento 1, iPad) gira a parte e non blocca.
+# paralleli bilanciati per durata (test/durate-ci.txt). WebKit (accorgimento 1, iPad) gira a parte e dal 08/12 blocca anch'esso.
 name: Deploy GitHub Pages
 
 on:
@@ -108,12 +108,12 @@ jobs:
           if-no-files-found: ignore
 
   webkit:
-    # Accorgimento 1 (WebKit/iPad): fumo su WebKit, NON blocca il deploy finché non è stato visto verde qualche volta.
-    # In CI dal 06/12; in locale WebKit non si scarica (proxy). 08/12: cache dell'installazione (vedi sotto).
-    name: Fumo WebKit (non bloccante)
+    # Accorgimento 1 (WebKit/iPad): fumo su WebKit. In CI dal 06/12; in locale WebKit non si scarica (proxy).
+    # 08/12: cache dell'installazione (vedi sotto). Bloccante dal 08/12 (v0.87.x): 24 verdi di fila su 24 run dopo la cache
+    # (da 47943023808 a 47991490953, 158–199 s); i 3 rossi e i 2 annullati precedenti erano gare dei test e installazioni lente.
+    name: Fumo WebKit
     runs-on: ubuntu-latest
     timeout-minutes: 25   # 08/12: 20 → 25, così un giro senza cache con il mirror lento (installazione fino a 15) arriva ai test
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
@@ -148,7 +148,7 @@ jobs:
 
   deploy:
     name: Pubblica
-    needs: [verifica, e2e]
+    needs: [verifica, e2e, webkit]   # webkit bloccante dal 08/12
     if: github.ref == 'refs/heads/main'   # «Run workflow» da un altro ramo fa i test ma non pubblica quel ramo sul sito
     runs-on: ubuntu-latest
     permissions:

@@ -14,7 +14,7 @@ Aperti: **209** (12 alta, 105 media, 92 bassa). Stima del piano: S 1,5 h, M 5 h,
 | 4 · Interfaccia | R14, R17, R12, R13, R20, R18, singolo | 95 (4/39/52) | 290 h | 69–145 h |
 | **Totale** | | **209** | **720 h** | **173–360 h** |
 
-Accorgimenti ancora da fare, in ordine: 1 (WebKit/iPad + VoiceOver: sul PC dell'utente, qui WebKit non c'è) → 4a (registro di calibrazione FSRS) → 2 (sync per record, Ondata 3) → 4b (grafico di calibrazione) → 5 (rassegna delle funzioni, Ondata 4) → 3 (hosting con header veri, Ondata 5) → 7 (mascotte, Ondata 5).
+Accorgimenti ancora da fare, in ordine: 1 (WebKit/iPad + VoiceOver: fumo WebKit in CI bloccante dal 08/12, 24 verdi di fila; restano la sessione VoiceOver sull'iPad e la suite intera su WebKit, sul PC dell'utente) → 4a (registro di calibrazione FSRS) → 2 (sync per record, Ondata 3) → 4b (grafico di calibrazione) → 5 (rassegna delle funzioni, Ondata 4) → 3 (hosting con header veri, Ondata 5) → 7 (mascotte, Ondata 5).
 
 Ordine dentro ogni ondata: prima le gravità alte, poi le radici che sbloccano altre (R1 prima di R15, R8 prima di R9/R10), poi le basse S raggruppate per file.
 

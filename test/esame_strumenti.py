@@ -39,6 +39,9 @@ with sync_playwright() as p:
         pg.route('https://' + host + '/**', lambda route: (ai.append(route.request.url), route.abort()))
     pg.goto(url); pg.wait_for_selector('.tabbar')
     pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    # ComponiQuiz sta nel chunk del motore: dopo U-183 le schede arrivano prima che il chunk sia caricato
+    # da altro, quindi lo si chiede esplicitamente come fa l'app (conMotoreStudio) e come test/componiquiz.py
+    pg.evaluate("caricaMotoreStudio()")
     # A166: il compositore offre anche il libro tra gli strumenti consentiti, spento di base.
     pg.evaluate("ComponiQuiz.apri({ tipo: 'cumulativo' })"); pg.wait_for_selector('.foglio')
     pg.click('.foglio button:has-text("Esame")')
