@@ -417,8 +417,11 @@ function categoriaVisibile(id?: string): boolean {
 
 // ---------- Ricorrenze ----------
 
-/** Genera in ordine le date di inizio di una serie (max 3000 passi). */
-function* dateSerie(inizio: Date, rr: Ricorrenza): Generator<Date> {
+/** Genera in ordine le date di inizio di una serie (max 3000 passi dal punto di partenza).
+ *  R22 U-147 (08/12): con `da` e senza `count` la serie parte qualche passo prima di `da` invece che dal primo giorno
+ *  (le date prima di `da` le scarta comunque chi chiama). Con `count` si parte dall'inizio: bisogna contare le emesse.
+ *  Prima: una serie giornaliera di 5 anni srotolava ~1800 date per disegnare Oggi, e dopo 3000 passi si fermava. */
+function* dateSerie(inizio: Date, rr: Ricorrenza, da?: Date): Generator<Date> {
   const intervallo = Math.max(1, rr.interval || 1);
   const fino = rr.until ? piuGiorni(daYmd(rr.until), 1) : null;
   let emesse = 0;
@@ -430,10 +433,13 @@ function* dateSerie(inizio: Date, rr: Ricorrenza): Generator<Date> {
     yield d;
   };
   const finita = (d: Date) => (fino != null && d >= fino) || (rr.count != null && rr.count > 0 && emesse >= rr.count);
+  // passi interi da saltare: 2 di margine (ora legale, mesi corti, giorni della settimana prima dell'inizio)
+  const giorniPrima = da && !rr.count ? Math.floor((inizioGiorno(da).getTime() - inizioGiorno(inizio).getTime()) / 86400000) : 0;
+  const salta = (unita: number) => Math.max(0, Math.floor(giorniPrima / unita) - 2);
 
   if (rr.freq === 'W' && rr.byday && rr.byday.length) {
     const giorni = rr.byday.slice().sort((a, b) => a - b);
-    let sett = lunedi(inizio);
+    let sett = piuGiorni(lunedi(inizio), 7 * intervallo * salta(7 * intervallo));
     for (let i = 0; i < 3000; i++) {
       for (const g of giorni) {
         const d = piuGiorni(sett, g); d.setHours(H, M, 0, 0);
@@ -445,7 +451,10 @@ function* dateSerie(inizio: Date, rr: Ricorrenza): Generator<Date> {
     }
     return;
   }
-  for (let i = 0; i < 3000; i++) {
+  const mesiPrima = da && !rr.count ? (da.getFullYear() - inizio.getFullYear()) * 12 + da.getMonth() - inizio.getMonth() : 0;
+  const i0 = rr.freq === 'D' ? salta(intervallo) : rr.freq === 'W' ? salta(7 * intervallo)
+    : Math.max(0, Math.floor(mesiPrima / (rr.freq === 'M' ? intervallo : 12 * intervallo)) - 2);
+  for (let i = i0; i < i0 + 3000; i++) {
     let d: Date;
     if (rr.freq === 'D') d = piuGiorni(inizio, i * intervallo);
     else if (rr.freq === 'W') d = piuGiorni(inizio, i * 7 * intervallo);
@@ -472,7 +481,7 @@ function occorrenze(ev: Evento, da: Date, a: Date): Occ[] {
     return out;
   }
   const esclusi = new Set(ev.exdate || []);
-  for (const d of dateSerie(inizio, ev.rrule)) {
+  for (const d of dateSerie(inizio, ev.rrule, new Date(da.getTime() - durata))) {   // U-147: parte vicino alla finestra
     if (d >= a) break;
     const fine = new Date(d.getTime() + durata);
     if (fine < da) continue;

@@ -122,7 +122,7 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
-| U-147 | media | S | Serie ricorrenti srotolate dall'inizio: Oggi 224 → 102 ms coi dati grandi; long task all'avvio | `src/03-modello.ts:320-360,364-383,386-393`; `src/09-main.ts:268-297` |  |
+| U-147 | media | S | Serie ricorrenti srotolate dall'inizio: Oggi 224 → 102 ms coi dati grandi; long task all'avvio | `src/03-modello.ts:320-360,364-383,386-393`; `src/09-main.ts:268-297` | 🟡 (08/12, sul ramo): la serie parte vicino alla finestra se non ha `count` (200 serie di 5 anni: 167,8 → 1,6 ms); sparisce anche il tetto dei 3000 passi (una serie di 10 anni oggi non compariva); test `serie_veloci` (equivalenza su 400 casi, mutazioni 5/5). Resta: `controllaAvvisi`/`Notifiche.programma` dopo il primo disegno |
 | U-181 | media | M | Calcoli derivati senza memo per versione: appunti ri-analizzati, mazzi riordinati, Cerca che normalizza a ogni tasto, memo invalidati da ogni salvataggio | `src/07-appunti.ts:96-108,119-123,377`; `src/07-coda.ts:50-53`; `src/07-carte.ts:29`; `src/08-viste.ts:442-459`; `src/03-modello.ts:199-205,230`; `src/07-studio.ts:109-112,215` |  |
 | U-182 | media | S | La sync Drive scarica e ricarica tutto `dati.json` a ogni modifica | `src/06-drive.ts:287-318,343-348` |  |
 | U-184 | bassa | M | Primo quiz di una materia: si scarica la banca intera (1,1 MB) per una scheda | `src/07-quizapp.ts:31-38`; `build.mjs:118-128` |  |
