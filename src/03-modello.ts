@@ -29,6 +29,8 @@ interface Evento extends Rec {
   exdate?: string[];                 // giorni ('YYYY-MM-DD') esclusi dalla serie
   allegati?: Allegato[];             // Fase 2
   studioRef?: string;                // Fase 3: id di step/microstep
+  serieId?: string;                  // evento staccato da una serie («Solo questo evento», RECURRENCE-ID di un .ics)
+  ics?: string;                      // U-013: impronta dei campi arrivati dall'ultimo import .ics (per non sovrascrivere le modifiche fatte qui)
 }
 interface Task extends Rec {
   type: 'task';
@@ -494,6 +496,36 @@ function occorrenze(ev: Evento, da: Date, a: Date): Occ[] {
   }
   return out;
 }
+
+/** U-014 (R14): un solo modulo per le serie ricorrenti (editor, trascinamento in griglia, eliminazione, import .ics). */
+const Serie = {
+  /** Toglie dalla serie il giorno `chiave` (eccezione). */
+  escludi(ev: Evento, chiave: string): void { if ((ev.exdate || []).includes(chiave)) return; ev.exdate = (ev.exdate || []).concat([chiave]); Stato.salva(ev); },
+  /** «Solo questo evento»: il giorno esce dalla serie e diventa un evento singolo collegato (`serieId`). */
+  stacca(ev: Evento, chiave: string, campi: Partial<Evento>): Evento {
+    Serie.escludi(ev, chiave);
+    const uno = { ...JSON.parse(JSON.stringify(ev)), ...campi, id: uid(), updatedAt: 0, rrule: undefined, exdate: undefined, serieId: ev.id } as Evento;
+    Stato.salva(uno); return uno;
+  },
+  /** «Tutta la serie»: inizio e fine di dI/dF minuti; i giorni della settimana, le eccezioni e la data di fine seguono lo spostamento
+   *  in giorni (prima si spostava solo `inizio` e la serie settimanale restava sugli stessi giorni). */
+  sposta(ev: Evento, dI: number, dF: number): void {
+    const i0 = daDt(ev.inizio), i1 = piuMinuti(i0, dI), g = Math.round((inizioGiorno(i1).getTime() - inizioGiorno(i0).getTime()) / 864e5);
+    ev.inizio = dtStr(i1); ev.fine = dtStr(piuMinuti(daDt(ev.fine), dF));
+    if (g && ev.rrule) {
+      if (ev.rrule.byday) ev.rrule.byday = ev.rrule.byday.map(d => ((d + g) % 7 + 7) % 7).sort((a, b) => a - b);
+      if (ev.rrule.until) ev.rrule.until = ymd(piuGiorni(daYmd(ev.rrule.until), g));
+      if (ev.exdate) ev.exdate = ev.exdate.map(x => ymd(piuGiorni(daYmd(x), g)));
+    }
+    Stato.salva(ev);
+  },
+  /** Elimina la serie e gli eventi staccati da lei (prima restavano orfani). Restituisce gli id eliminati. */
+  elimina(ev: Evento): string[] {
+    const ids = [ev.id, ...Stato.tutti<Evento>('evento').filter(e => e.serieId === ev.id).map(e => e.id)];
+    for (const id of ids) Stato.elimina(id);
+    return ids;
+  },
+};
 
 /** Tutte le occorrenze visibili in [da, a), ordinate. */
 function occorrenzeTra(da: Date, a: Date): Occ[] {

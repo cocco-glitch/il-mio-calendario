@@ -73,6 +73,7 @@ with sync_playwright() as p:
     pg.screenshot(path='test/30-rapido.png')
     # ICS: esporta e reimporta (andata/ritorno)
     pg.evaluate("Stato.salva({id:'11111111-2222-4333-8444-555555555555',type:'evento',updatedAt:0,titolo:'Palestra, pesi; gambe',inizio:'2026-11-16T09:00',fine:'2026-11-16T10:00',tuttoIlGiorno:false,rrule:{freq:'W',interval:1,byday:[0,3],until:'2026-12-31'},exdate:['2026-11-23'],promemoria:[30],luogo:'Via Roma 1'})")
+    pg.evaluate("caricaChunk('ics.js', () => typeof importaIcs !== 'undefined')")   # 08/12 (U-013): .ics nel chunk su richiesta
     ics = pg.evaluate("esportaIcs()").replace("\r\n ", "")
     ok('RRULE:FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TH;UNTIL=20261231T225959Z' in ics and 'EXDATE;TZID=Europe/Rome:20261123T090000' in ics and 'SUMMARY:Palestra\\, pesi\; gambe' in ics, 'esportazione .ics con ricorrenza, eccezione ed escape')
     pg.evaluate("Stato.elimina('11111111-2222-4333-8444-555555555555')")

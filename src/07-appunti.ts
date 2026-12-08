@@ -44,7 +44,7 @@ const Appunti = (() => {
     const nuove = Carte.riempi(idM, lista);
     const ids = new Set(lista.map(x => 'cr-' + Carte.hash(idM + '|' + norm(x.f))));
     for (const x of lista) { const c = Stato.prendi<Carta>('cr-' + Carte.hash(idM + '|' + norm(x.f))); if (c && c.ctx !== (x.ctx || undefined)) { c.ctx = x.ctx || undefined; Stato.salva(c, true); } }
-    let tolte = 0; for (const id of prima) if (!ids.has(id)) { Stato.elimina(id); tolte++; }
+    let tolte = 0; for (const id of prima) if (!ids.has(id) && Stato.prendi(id)) { Stato.elimina(id); tolte++; }   // U-012: le riscritte le ha già passate riempi
     Stato.notifica();
     return [nuove, tolte];
   }

@@ -126,5 +126,20 @@ with sync_playwright() as p:
     tsv = pg.evaluate("Carte.carteDi('%s').map(c => c.f + '\\t' + c.r).join('\\n')" % mid)
     ok(tsv == 'osmosi\tpassaggio di solvente', 'export TSV')
 
+    # U-012 (R17): correggere un refuso nella domanda dell'appunto non perde la storia FSRS (dritta e inversa); domanda diversa = carta nuova
+    u = pg.evaluate('''() => { const a = Appunti.nuovo({ titolo: 'U-012', testo: 'mitocondrio centrale :: produce ATP\\nosmosi :: passaggio di solvente' }); Appunti.salva(a);
+      const idM = 'mz-ap-' + a.id.replace(/^ap-/, ''), c0 = Carte.carte().find(c => c.mazzo === idM && c.f.startsWith('mitocondrio'));
+      c0.inversa = true; Stato.salva(c0); for (const v of Carte.voci([idM]).filter(v => v.c.id === c0.id)) Carte.valuta(v, 3);
+      const mem0 = Stato.prendi('mem-cr-' + c0.id);
+      a.testo = 'mitocondrio centrali :: produce ATP\\nosmosi :: passaggio di solvente'; const [nuove, tolte] = Appunti.salva(a);
+      const c1 = Carte.carte().find(c => c.mazzo === idM && c.f.startsWith('mitocondrio')), m1 = Stato.prendi('mem-cr-' + c1.id), r1 = Stato.prendi('mem-cr-' + c1.id + '-r');
+      a.testo = 'ribosoma :: sintesi proteica\\nosmosi :: passaggio di solvente'; Appunti.salva(a);
+      const c2 = Carte.carte().find(c => c.mazzo === idM && c.f.startsWith('ribosoma'));
+      return { cambiaId: c1.id !== c0.id, vecchiaVia: !Stato.prendi(c0.id), s: [mem0.s, m1 && m1.s, m1 && m1.er === 'carta:' + c1.id], inversa: !!c1.inversa && !!r1, orfane: !Stato.prendi('mem-cr-' + c0.id), tolte,
+        nuovaSenzaStoria: !!c2 && !Stato.prendi('mem-cr-' + c2.id), carte: Carte.carte().filter(c => c.mazzo === idM).length }; }''')
+    ok(u['cambiaId'] and u['vecchiaVia'] and u['s'][0] == u['s'][1] and u['s'][2] and u['orfane'], 'U-012: refuso corretto → la carta nuova eredita la storia FSRS, niente memoria orfana (%s)' % u)
+    ok(u['inversa'] and u['tolte'] == 0, 'U-012: anche l\'inversa e il suo ripasso passano; la riscritta non conta come tolta (%s)' % u)
+    ok(u['nuovaSenzaStoria'] and u['carte'] == 2, 'U-012: domanda davvero diversa → carta nuova senza storia (%s)' % u)
+
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

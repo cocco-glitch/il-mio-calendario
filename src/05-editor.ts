@@ -156,20 +156,12 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
       // Evento ricorrente: solo questa occorrenza o tutta la serie?
       chiedi('Evento ricorrente', [{ testo: 'Solo questo evento', valore: 'uno' }, { testo: 'Tutta la serie', valore: 'tutti' }]).then(scelta => {
         if (!scelta) return;
-        if (scelta === 'uno') {
-          // escludo il giorno dalla serie e creo un evento singolo modificato
-          const orig = Stato.prendi<Evento>(esistente!.id)!;
-          orig.exdate = (orig.exdate || []).concat([occ!.chiave]);
-          Stato.salva(orig);
-          const singolo: Evento = { ...r, id: uid(), rrule: undefined, exdate: undefined, serieId: orig.id };
-          Stato.salva(singolo);
-        } else {
-          // applico lo spostamento a tutta la serie mantenendo il giorno di partenza
-          const delta = daDt(r.inizio).getTime() - occ!.inizio.getTime();
-          const dur = daDt(r.fine).getTime() - daDt(r.inizio).getTime();
-          const i0 = new Date(daDt(esistente!.inizio).getTime() + delta);
-          r.inizio = dtStr(i0); r.fine = dtStr(new Date(i0.getTime() + dur));
-          Stato.salva(r);
+        const orig = Stato.prendi<Evento>(esistente!.id)!;
+        if (scelta === 'uno') Serie.stacca(orig, occ!.chiave, r);   // U-014: modulo Serie
+        else {
+          // tutta la serie: i campi del modulo, poi lo spostamento dell'occorrenza toccata (anche i giorni della settimana)
+          const dI = Math.round((daDt(r.inizio).getTime() - occ!.inizio.getTime()) / 6e4), dF = Math.round((daDt(r.fine).getTime() - occ!.fine.getTime()) / 6e4);
+          Serie.sposta({ ...r, inizio: orig.inizio, fine: orig.fine, exdate: orig.exdate }, dI, dF);
         }
         f.chiudi();
       });
@@ -187,7 +179,7 @@ function eliminaEvento(ev: Evento, occ?: Occ, poi?: () => void): void {
     : [{ testo: 'Elimina evento', valore: 'tutti', pericolo: true }], ev.titolo).then(s => {
     if (!s) return;
     const orig = Stato.prendi<Evento>(ev.id);
-    if (s === 'uno' && orig) { orig.exdate = (orig.exdate || []).concat([occ!.chiave]); Stato.salva(orig); } else Stato.elimina(ev.id);
+    if (s === 'uno' && orig) Serie.escludi(orig, occ!.chiave); else if (orig) Serie.elimina(orig); else Stato.elimina(ev.id);
     if (poi) poi();
   });
 }

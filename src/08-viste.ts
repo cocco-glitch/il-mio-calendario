@@ -715,22 +715,25 @@ function erroreGC(err: unknown): void {
   if (/^Accedi/.test(m)) { Drive.login(); avviso('Autorizza Google Calendar e riprova.'); }
   else avviso(navigator.onLine === false ? 'Sei offline: lo specchio su Google Calendar si aggiorna quando torni online.' : 'Google Calendar non aggiornato. ' + m, 8000);
 }
+/** 08/12 (U-013): import ed export .ics stanno nel chunk ics.js, caricato al primo uso. */
+const conIcs = () => caricaChunk('ics.js', () => typeof importaIcs !== 'undefined').catch(e => { avviso('File .ics non disponibili: serve la connessione la prima volta.'); throw e; });
 function sezioneCalendari(salva: SalvaImp): HTMLElement {
   const i = imp(), cats = new Set(i.gcalCategorie || []);
   const fileIcs = h('input', { type: 'file', multiple: true, accept: '.ics,text/calendar', style: { display: 'none' }, onchange: () => {
     const fs = Array.from(fileIcs.files || []); if (!fs.length) return;
-    Promise.all(fs.map(f => f.text())).then(async tt => {
+    Promise.all(fs.map(f => f.text())).then(tt => conIcs().then(() => tt)).then(async tt => {
       const opz = [{ testo: 'Nessuna categoria', valore: '' }].concat(categorie().map(c => ({ testo: c.nome, valore: c.id })));
       const cat = await chiedi('In quale categoria?', opz, fs.map(f => f.name).join(', '));   // una sola domanda per tutti i file
       if (cat === null) return;
-      let n = 0; for (const txt of tt) n += importaIcs(txt, cat || undefined);
-      avviso(n ? 'Importati ' + n + ' eventi da ' + (fs.length > 1 ? fs.length + ' file' : fs[0].name) : 'Nessun evento trovato.');
-    });
+      const t: Record<string, number> = {}; for (const txt of tt) for (const [k, v] of Object.entries(importaIcs(txt, cat || undefined))) t[k] = (t[k] || 0) + v;
+      const parti = [[t.nuovi, 'nuovi'], [t.aggiornati, 'aggiornati'], [t.eccezioni, 'eccezioni di serie'], [t.attivita, 'attività'], [t.invariati, 'già uguali'], [t.conservati, 'non sovrascritti perché modificati qui']].filter(x => x[0]).map(x => x[0] + ' ' + x[1]);
+      avviso(parti.length ? 'Da ' + (fs.length > 1 ? fs.length + ' file' : fs[0].name) + ': ' + parti.join(', ') + '.' : 'Nessun evento trovato.', t.conservati ? 8000 : undefined);
+    }).catch(() => undefined);   // chunk non scaricato: l'avviso l'ha già dato conIcs
   } }) as HTMLInputElement;
-  const esporta = () => {
+  const esporta = () => conIcs().then(() => {
     const a = h('a', { href: URL.createObjectURL(new Blob([esportaIcs()], { type: 'text/calendar' })), download: 'il-mio-calendario-' + ymd(new Date()) + '.ics' }) as HTMLAnchorElement;
     document.body.appendChild(a); a.click(); a.remove();
-  };
+  }, () => undefined);
   return scheda('Google Calendar e file .ics',
     h('div.tenue.piccolo', null, 'Gli avvisi dentro l\'app arrivano solo ad app aperta. Per le notifiche vere sull\'iPhone attiva lo specchio: gli eventi vengono copiati in un calendario Google dedicato («' + GCal.GCAL_NOME + '») e le notifiche arrivano dall\'app Google Calendar o da Calendario di iOS (aggiungendo il tuo account Google). L\'app può toccare solo quel calendario, non gli altri tuoi.'),
     h('div.widget-riga', null, h('span.nome', null, 'Specchio su Google Calendar'),
@@ -857,11 +860,6 @@ async function spostaOccorrenza(o: Occ, deltaInizio: number, deltaFine: number):
   const ev = Stato.prendi<Evento>(o.ev.id); if (!ev) return;
   if (!ev.rrule) { ev.inizio = dtStr(nuovoI); ev.fine = dtStr(nuovaF); Stato.salva(ev); avviso('Spostato: ' + ev.titolo + ' · ' + dataBreve(nuovoI) + ' ' + hm(nuovoI) + '–' + hm(nuovaF)); return; }
   const s = await chiedi('Evento ricorrente', [{ testo: 'Solo questo evento', valore: 'uno' }, { testo: 'Tutta la serie', valore: 'tutti' }], ev.titolo);
-  if (s === 'uno') {
-    ev.exdate = (ev.exdate || []).concat([o.chiave]); Stato.salva(ev);
-    Stato.salva({ ...JSON.parse(JSON.stringify(ev)), id: uid(), rrule: undefined, exdate: undefined, serieId: ev.id, inizio: dtStr(nuovoI), fine: dtStr(nuovaF) });
-  } else if (s === 'tutti') {
-    const i0 = piuMinuti(daDt(ev.inizio), deltaInizio), f0 = piuMinuti(daDt(ev.fine), ridim ? deltaFine : deltaInizio);
-    ev.inizio = dtStr(i0); ev.fine = dtStr(f0); Stato.salva(ev);
-  }
+  if (s === 'uno') Serie.stacca(ev, o.chiave, { inizio: dtStr(nuovoI), fine: dtStr(nuovaF) });   // U-014: modulo Serie
+  else if (s === 'tutti') Serie.sposta(ev, deltaInizio, ridim ? deltaFine : deltaInizio);
 }

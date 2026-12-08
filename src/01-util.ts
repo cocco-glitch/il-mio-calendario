@@ -61,6 +61,8 @@ function invioSalva(fn: (testo: string) => void): (e: KeyboardEvent) => void {
   return e => { const c = e.target as HTMLInputElement, t = c.value.trim(); if (e.key !== 'Enter' || !t) return; e.preventDefault(); c.value = ''; fn(t); };
 }
 
+/** Impronta corta di un testo (djb2): serve a capire se un dato è cambiato, non è crittografica. */
+function impronta(s: string): string { let x = 5381; for (let i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) | 0; return (x >>> 0).toString(36); }
 function uid(): string {
   try { return crypto.randomUUID(); } catch (_) { /* vecchi browser */ }
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {

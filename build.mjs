@@ -58,6 +58,7 @@ const ADATTAPIANO=['07-adattapiano.js'];
 const PIANOCREA=['07-pianocrea.js'];   // 08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco
 const GENERATOREUI=['07-generatoreui.js'];
 const ASSISTENTE=['07-assistenteai.js'];   // 06/12 (peso di app.js): assistente AI della home, al primo invio dal campo di Oggi
+const ICS=['07-ics.js'];   // 08/12 (U-013, peso di app.js): import ed export .ics, al primo uso
 const BACKUP=['07-backup.js'];   // 06/12 (U-007): esportazione con immagini e importazione con scelta, al primo tocco   // 06/12: procedura guidata del generatore di piani, al primo «Uso le schede»
 const OCRPDF=['07-ocrpdf.js'], INDICELIBRO=['07-indicelibro.js'], DIAGNOSIINDICE=['07-diagnosiindice.js'], BIBLIOTECA=['07-biblioteca.js'], BIBLIOTECAUI=['07-bibliotecaui.js'], BIBLIOTECAPAGINA=['07-bibliotecapagina.js'], LETTORE=['07-lettore.js'];   // 03/12 tappa 2: lettore dei PDF della Biblioteca   // v0.73: foglio e gestione file della Biblioteca, all'apertura del foglio   // 03/12 (C1): Biblioteca local-first, da «Crea piano»   // 03/12 (B3): OCR ita+eng dei PDF scansionati, solo se un PDF non ha testo   // 03/12: ore e livello del piano, ricalcolo e timer → piano, al primo uso   // A3 (02/12): programma d'esame → indice, solo se il campo è compilato   // 02/12: struttura e mappatura del piano AI (indice come mappa), al primo «Crea Piano»
 const fontiIndice=unisci(FONTIINDICE);
@@ -71,7 +72,7 @@ const sessione = unisci(suRichiesta.filter(f => SESSIONE.includes(f)));
 const AUDIO = ['07-audio.js'];   // 27/11: lezione audio, caricata al primo uso (lezioneAudio)
 const audio = unisci(suRichiesta.filter(f => AUDIO.includes(f)));   // codice tolto dall'interfaccia: controllato da tsc, mai pubblicato   // redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio
 const aiuti = unisci(suRichiesta.filter(f => AIUTI.includes(f)));
-const extra = unisci(suRichiesta.filter(f => !MOTORE.includes(f) && !AIUTI.includes(f) && !SUONI.includes(f) && !CONSERVATI.includes(f) && !PREPARAZIONE.includes(f) && !AUDIO.includes(f) && !SESSIONE.includes(f) && !RIPASSOCARTE.includes(f) && !FONTI.includes(f) && !FONTIINDICE.includes(f) && !MAPPAPIANO.includes(f) && !PROGRAMMAPIANO.includes(f) && !PIANOCLASSICO.includes(f) && !ADATTAPIANO.includes(f) && !PIANOCREA.includes(f) && !GENERATOREUI.includes(f) && !ASSISTENTE.includes(f) && !BACKUP.includes(f) && !OCRPDF.includes(f) && !BIBLIOTECA.includes(f) && !INDICELIBRO.includes(f) && !DIAGNOSIINDICE.includes(f) && !BIBLIOTECAUI.includes(f) && !BIBLIOTECAPAGINA.includes(f) && !LETTORE.includes(f) && !FONTIDRIVE.includes(f) && !VERIFICASTUDIO.includes(f) && !SESSIONESTUDIOUI.includes(f) && !CONFIGURAQUIZ.includes(f) && !CALCOLATRICE.includes(f) && !CREA.includes(f) && !PROFILOSTUDIO.includes(f) && !CERVELLO.includes(f) && !QUIZPIANO.includes(f) && !PILOTA.includes(f) && !OGGIPILOTA.includes(f) && !CARTEPILOTA.includes(f) && !CALPILOTA.includes(f) && !APPUNTIPILOTA.includes(f) && !PROGPILOTA.includes(f) && !SETPILOTA.includes(f)));
+const extra = unisci(suRichiesta.filter(f => !MOTORE.includes(f) && !AIUTI.includes(f) && !SUONI.includes(f) && !CONSERVATI.includes(f) && !PREPARAZIONE.includes(f) && !AUDIO.includes(f) && !SESSIONE.includes(f) && !RIPASSOCARTE.includes(f) && !FONTI.includes(f) && !FONTIINDICE.includes(f) && !MAPPAPIANO.includes(f) && !PROGRAMMAPIANO.includes(f) && !PIANOCLASSICO.includes(f) && !ADATTAPIANO.includes(f) && !PIANOCREA.includes(f) && !GENERATOREUI.includes(f) && !ASSISTENTE.includes(f) && !BACKUP.includes(f) && !ICS.includes(f) && !OCRPDF.includes(f) && !BIBLIOTECA.includes(f) && !INDICELIBRO.includes(f) && !DIAGNOSIINDICE.includes(f) && !BIBLIOTECAUI.includes(f) && !BIBLIOTECAPAGINA.includes(f) && !LETTORE.includes(f) && !FONTIDRIVE.includes(f) && !VERIFICASTUDIO.includes(f) && !SESSIONESTUDIOUI.includes(f) && !CONFIGURAQUIZ.includes(f) && !CALCOLATRICE.includes(f) && !CREA.includes(f) && !PROFILOSTUDIO.includes(f) && !CERVELLO.includes(f) && !QUIZPIANO.includes(f) && !PILOTA.includes(f) && !OGGIPILOTA.includes(f) && !CARTEPILOTA.includes(f) && !CALPILOTA.includes(f) && !APPUNTIPILOTA.includes(f) && !PROGPILOTA.includes(f) && !SETPILOTA.includes(f)));
 
 mkdirSync('dist');
 cpSync('public', 'dist', { recursive: true });
@@ -106,6 +107,7 @@ writeFileSync('dist/piano-crea.js', unisci(PIANOCREA));
 writeFileSync('dist/generatore-ui.js', unisci(GENERATOREUI));
 writeFileSync('dist/assistente.js', unisci(ASSISTENTE));
 writeFileSync('dist/backup.js', unisci(BACKUP));
+writeFileSync('dist/ics.js', unisci(ICS));
 writeFileSync('dist/ocr-pdf.js', unisci(OCRPDF));
 writeFileSync('dist/biblioteca.js', unisci(BIBLIOTECA));
 writeFileSync('dist/indice-libro.js', unisci(INDICELIBRO));   // 04/12: indice ad argomenti (Biblioteca, Strumenti quiz)

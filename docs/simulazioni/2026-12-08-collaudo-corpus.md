@@ -104,3 +104,21 @@ Le 72 domande grezze di quiz12c, con le citazioni proposte prima dei controlli:
 - **La fonte di Fisica è mutilata:** pdf.js perde le formule e restano gli esercizi «a. b. c. d.».
 - **Qualità delle domande in revisione:** buona. Ampiezza, periodo da 50 Hz, distrattori plausibili, citazioni inglesi letterali.
 - **Rampa non lanciata** (5 giri singoli, 4 cumulativi, 200 domande con tutti i fornitori). Con 0 pronte su 12, il costo per domanda pronta non è definito; il primo giro ne dava 1 ogni 41,6k token. Prima va corretta la resa (voce U-212).
+
+### U-212: citazioni nella lingua della fonte (08/12, sera)
+
+Stesso seme 1, stesse chiavi (groq, gemini, cohere), 12 domande a scelta multipla.
+
+| Giro | Cosa cambia | Pronte | In revisione | Scartate | Scarti «citazione» | Tempo | Token (ingresso + uscita) | Token per pronta |
+|---|---|---|---|---|---|---|---|---|
+| quiz12c | prima di U-212 | 0 | 8 | 51 | 42 (82%) | 1.249 s | 67.294 | — |
+| u212a | regola `cit`: lingua della fonte, senza tradurre, "t" e "f", almeno una per domanda | 9 | 3 | 31 | 10 (32%) | 523 s | 68.875 | 7.653 |
+| u212b | + `trattoFonte`: citazione con la formula persa dal PDF → tratto vero della fonte | **12** | 0 | 25 | **2 (8%)** | 569 s | 73.062 | 6.088 |
+| u212c | stessa cosa, regola accorciata (peso di `quiz-cervello.js`) | **11** | 1 | 28 | **7 (25%)** | 888 s | 80.626 | 7.330 |
+
+- **Esito:** criterio di U-212 (≥ 6 pronte su 12, scarti «citazione» < 30%) rispettato da u212b e u212c, cioè dal codice consegnato; u212a (solo il prompt) no (32%). Variabilità tra due giri uguali: 12 contro 11 pronte, 8% contro 25% di scarti «citazione»: con modelli non deterministici un giro solo non basta a confrontare due versioni.
+- **Citazioni grezze di u212a** (48 domande con citazione su 49): in italiano 4 su 46 (prima 27 su 37 per Groq), alla lettera 36 su 48 (prima 12 su 72).
+- **Gemini e Cohere le scrivono nel formato giusto** (`[{t, f}]`): prima le omettevano, non usavano un'altra chiave.
+- **Le 12 citazioni grezze che restavano fuori** erano quasi tutte formule rimesse dal modello dove pdf.js le ha perse («the relationship … is f = 1/T or just as…» contro «… is  or  just as…»), più un pedice (`v_w` contro `v w`) che il confronto «solo lettere» di `07-creaquiz.ts:108` lasciava passare e la riga 128 bocciava. Rigiocate nel controllo dell'app dopo `trattoFonte`: bocciate da 9 a 4, e le 4 sono quasi solo formula.
+- **Qualità a campione (u212b, 3 su 12):** buona. Ampiezza, gabbiano che percorre 2X in un ciclo, velocità da 10 m e 5 s; citazioni inglesi alla lettera. Un difetto di contenuto: «onda in una ciotola» per «ocean wave» (traduzione del modello nel testo della domanda).
+- **Resta da fare** (fuori da U-212): Groq gpt-oss-120b ragiona dentro i token di uscita e in quiz12c tronca a 3.072 (`maxOutPer`, `07-codaquizrunner.ts:136`); le formule perse da pdf.js (proposta U-213: ritaglio della pagina).

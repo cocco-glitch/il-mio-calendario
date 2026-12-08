@@ -107,16 +107,31 @@ const Carte = (() => {
     return cand.length === 1 ? cand[0] : {};
   }
 
-  /** Crea/aggiorna le carte di un mazzo. Stessa domanda = stessa carta (i ripassi restano). */
+  /** U-012: due fronti sono la stessa carta riscritta (refuso corretto) se differiscono al più del 20% (Damerau-Levenshtein). */
+  const riscritta = (a: string, b: string) => { const x = norm(a), y = norm(b), n = Math.max(x.length, y.length); return n >= 4 && Locale.damerau(x, y) <= .2 * Math.min(n, 120); };
+  /** U-012: la carta nuova eredita dalla vecchia la storia FSRS (dritta e inversa), l'inversa e il contesto; la vecchia va eliminata. */
+  function eredita(da: Carta, a: Carta): void {
+    for (const v of ['', '-r']) { const m = Stato.prendi<Memoria>('mem-cr-' + da.id + v); if (!m || Stato.prendi('mem-cr-' + a.id + v)) continue;
+      Stato.salva({ ...m, id: 'mem-cr-' + a.id + v, er: 'carta:' + a.id + (v ? ':r' : '') } as Memoria, true); Stato.elimina(m.id); }
+    if (da.inversa && a.inversa === undefined) a.inversa = da.inversa;
+    if (da.ctx && !a.ctx) a.ctx = da.ctx;
+    Stato.salva(a, true); Stato.elimina(da.id);
+  }
+  /** Crea/aggiorna le carte di un mazzo. Stessa domanda = stessa carta (i ripassi restano); domanda corretta di poco = stessa storia (U-012). */
   function riempi(idMazzo: string, lista: { f: string; r: string; tag?: string }[], immagini?: Map<string, string>): number {
     let n = 0;
+    const ids = new Set(lista.map(x => 'cr-' + hash(idMazzo + '|' + norm(x.f))));
+    const orfane = carte().filter(c => c.mazzo === idMazzo && !ids.has(c.id));   // carte del mazzo che il testo nuovo non contiene più
     for (const x of lista) {
       let f = x.f, r = x.r;
       if (immagini) { const sost = (s: string) => s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (tutto, alt, src) => immagini.has(src) ? '![' + alt + '](drive:' + immagini.get(src) + ')' : tutto); f = sost(f); r = sost(r); }
       const id = 'cr-' + hash(idMazzo + '|' + norm(f));
       const prima = Stato.prendi<Carta>(id);
       if (prima && prima.f === f && prima.r === r) continue;
-      Stato.salva({ id, type: 'carta', updatedAt: 0, mazzo: idMazzo, f, r, tipo: isCloze(f) ? 'cloze' : 'base', inversa: prima ? prima.inversa : undefined, tag: x.tag || undefined } as Carta, true);
+      const nuova = { id, type: 'carta', updatedAt: 0, mazzo: idMazzo, f, r, tipo: isCloze(f) ? 'cloze' : 'base', inversa: prima ? prima.inversa : undefined, tag: x.tag || undefined } as Carta;
+      Stato.salva(nuova, true);
+      const vecchia = prima ? -1 : orfane.findIndex(c => riscritta(c.f, f));
+      if (vecchia >= 0) eredita(orfane.splice(vecchia, 1)[0], nuova);
       n++;
     }
     Stato.notifica();
