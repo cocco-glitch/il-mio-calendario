@@ -146,6 +146,17 @@ jobs:
           SOLO: e2e agenda_elimina scorrimento_ridisegno tasti_lunghi oggi_pilota cal_pilota carte_pilota dialoghi_testo blocco_app csp aspetto
         run: bash test/tutti.sh
 
+      - name: Schermate WebKit (solo se rosso)
+        # 08/12: primo rosso dopo il passaggio a bloccante (scimmia di blocco_app, run 48010094063) senza prove da guardare
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: schermate-webkit
+          path: |
+            test/*.png
+            test/artifacts/*.png
+          if-no-files-found: ignore
+
   deploy:
     name: Pubblica
     needs: [verifica, e2e, webkit]   # webkit bloccante dal 08/12

@@ -65,6 +65,10 @@ with sync_playwright() as p:
                         blocchi.append({'passo': passo, 'stato': s2, 'storia': storia[-14:], 'errori': errori[-5:]})
                         pg.screenshot(path='test/artifacts/scimmia-%d-%d-%d.png' % (SEME, W, passo))
                         print('BLOCCO al passo', passo, json.dumps(s2, ensure_ascii=False)); print('  ' + '\n  '.join(storia[-14:])); print('  errori:', errori[-5:])
+                        # 08/12 (primo rosso WebKit bloccante, run 48010094063): cosa c'è in cima, per capire senza riprodurre
+                        print('  IN CIMA:', pg.evaluate("""() => Array.from(document.querySelectorAll('dialog[open], .foglio-sfondo, .lungo-sfondo, .visore')).map(d => ({
+                          cls: (d.className || d.tagName).toString().slice(0, 60), titolo: ((d.querySelector('h1,h2,h3,.foglio-testa') || {}).textContent || '').trim().slice(0, 80),
+                          bottoni: Array.from(d.querySelectorAll('button'), b => (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 30)).slice(0, 12) }))"""))
                         pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo, .lungo-sfondo, .aiuto, .tendina-menu, dialog').forEach(x => x.remove()); vai('biblioteca'); }"); pg.wait_for_timeout(300)
                         if len(blocchi) >= 4: break
         except Exception as e:

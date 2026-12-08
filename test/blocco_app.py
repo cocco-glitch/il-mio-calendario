@@ -89,4 +89,6 @@ with sync_playwright() as p:
 r = subprocess.run([sys.executable, os.path.join('test', 'scimmia.py'), '3', '80', str(W)], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600)
 riga = [x for x in r.stdout.splitlines() if x.startswith('seme ')]
 ok(bool(riga) and ' 0 blocchi, 0 errori JS' in riga[-1], 'scimmia (80 clic casuali): %s%s' % (riga[-1] if riga else r.stdout[-300:] + r.stderr[-300:], ''.join(' | ' + x.strip() for x in r.stdout.splitlines() if x.startswith('  JS:') or x.startswith('BLOCCO'))[:600]))   # 06/12: il testo dell'errore nel messaggio (WebKit in CI)
+if ' 0 blocchi, 0 errori JS' not in (riga[-1] if riga else ''):   # 08/12: storia dei passi e contenuto in cima, nel log (WebKit non si prova in locale)
+    print('\n'.join('  | ' + x for x in r.stdout.splitlines()[-60:]))
 print('TUTTO OK' if all(esiti) else 'FALLITI %d' % esiti.count(False))
