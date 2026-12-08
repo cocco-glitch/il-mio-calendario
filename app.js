@@ -18970,7 +18970,7 @@ function disegnaDaDati() {
     }
     disegna();
 }
-const chiaveDettagli = (d) => (d.querySelector(':scope > summary')?.textContent || '').trim().slice(0, 80);
+const chiaveDettagli = (d) => d.dataset.chiave || (d.querySelector(':scope > summary')?.textContent || '').trim().slice(0, 80);
 function disegna() {
     const app = document.getElementById('app');
     const fuoco = ricordaFuoco(app);
