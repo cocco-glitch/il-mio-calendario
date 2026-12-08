@@ -60,14 +60,17 @@ const CodaQuizUI = (() => {
       hud.hidden = !ls.length; if (!ls.length) return;
       if (!hudVisto) { hudVisto = true; avanzate.open = false; setTimeout(() => hud.scrollIntoView({ block: 'start' }), 50); }
       const q = (l: LavoroQuiz) => Number(l.specifica.quantita) || 0, p = (l: LavoroQuiz) => Math.min(CodaQuiz.valideDi(l.risultati || [], l.revisioni || []), q(l));
-      const tot = ls.reduce((s, l) => s + q(l), 0), pronte = ls.reduce((s, l) => s + p(l), 0);
+      // U-076 (08/12): contano anche le unità spuntate che non hanno ancora un lavoro (prima l'HUD diceva «Pronti» con unità mai generate)
+      const conLavoro = new Set(ls.map(l => String(l.specifica.microstep || ''))), mancanti = idsMicrostep().filter(id => unitaPiano.has(id) && !conLavoro.has(id));
+      const quotaDi = (id: string) => pianoQuantita?.perMicrostep.find(x => x.id === id)?.quantita || 0;
+      const tot = ls.reduce((s, l) => s + q(l), 0) + mancanti.reduce((s, id) => s + quotaDi(id), 0), pronte = ls.reduce((s, l) => s + p(l), 0);
       // 06/12 (regola dell'utente): un'unità sotto il numero richiesto è «da completare», anche se salvata «completata» da una versione vecchia
       const attivi = ls.filter(l => l.stato === 'in_coda' || l.stato === 'in_esecuzione'), pausa = ls.filter(l => l.stato === 'in_pausa' || l.stato === 'completato' && CodaQuiz.incompleta(l));
       const finito = !attivi.length, ora = Date.now(), inAttesa = !finito && attesaFino > ora;
       const corrente = ls.find(l => l.stato === 'in_esecuzione') || attivi[0];
       const nomeUnita = faseUnita || (corrente ? titoloLavoro(corrente) : '');
       const fa = finito ? 3 : fase, C = 540.4, quota = tot ? pronte / tot : 0;
-      hud.className = 'cq-hud' + (finito && !pausa.length ? ' fatto' : '');
+      hud.className = 'cq-hud' + (finito && !pausa.length && !mancanti.length ? ' fatto' : '');
       const svg = '<svg class="anello" width="180" height="180" viewBox="0 0 200 200" role="img" aria-label="' + pronte + ' di ' + tot + ' domande pronte">' +
         '<circle class="fondo" cx="100" cy="100" r="86" fill="none" stroke-width="14"/>' +
         '<circle class="pieno" cx="100" cy="100" r="86" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - quota)).toFixed(1) + '" transform="rotate(-90 100 100)"/>' +
@@ -75,25 +78,33 @@ const CodaQuizUI = (() => {
         '<text class="sotto" x="100" y="124" text-anchor="middle" font-size="14">di ' + tot + ' pronte</text></svg>';
       const restano = tot - pronte, lotti = Math.ceil(restano / 5), media = tempiLotto.length ? tempiLotto.reduce((a, b) => a + b, 0) / tempiLotto.length : 0;
       const minuti = media && lotti ? Math.max(1, Math.round(media * lotti / 60000)) : 0;
-      const msg = finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità da completare' : ' unità da completare') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
+      const msg = finito && mancanti.length ? mancanti.length + ' unità ancora senza quiz · ' + pronte + (pronte === 1 ? ' domanda pronta' : ' domande pronte')
+        : finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità da completare' : ' unità da completare') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
         : inAttesa ? 'In pausa breve' : quota >= 0.85 ? 'Quasi fatto: controllo le ultime ' + restano
         : (fa === 1 ? 'Sto scrivendo le domande su «' : fa === 2 ? 'Controllo le domande su «' : 'Leggo le pagine di «') + nomeUnita + '»';
-      const msg2 = finito ? (pausa.length ? 'Le unità da completare hanno «Rigenera» qui sotto; le buone si studiano già.' : 'Ogni domanda pronta ha superato il controllo del revisore sulle pagine del libro.')
+      const msg2 = finito && mancanti.length ? 'Le unità con i quiz si studiano già; quelle mancanti usano solo le loro pagine.'
+        : finito ? (pausa.length ? 'Le unità da completare hanno «Rigenera» qui sotto; le buone si studiano già.' : 'Ogni domanda pronta ha superato il controllo del revisore sulle pagine ' + (ls.some(l => (l.input?.fonti || []).length) ? 'del libro.' : 'della fonte.'))
         : inAttesa ? 'L’AI gratuita si ricarica alle ' + dataOra(attesaFino) + ': riprendo da solo.'
         : (minuti ? 'Circa ' + minuti + (minuti === 1 ? ' minuto' : ' minuti') + ' · ' : '') + 'lascia aperta questa schermata: dopo le pause riprendo da solo.';
       const stUnita = (l: LavoroQuiz) => l.stato === 'completato' && !CodaQuiz.incompleta(l) ? p(l) + '/' + q(l) : l.stato === 'in_pausa' || l.stato === 'completato' ? p(l) + '/' + q(l) + ' · da completare' : l.stato === 'in_esecuzione' ? p(l) + '/' + q(l) : l.stato === 'annullato' ? 'annullata' : 'in attesa';
       const ordine = (l: LavoroQuiz) => ({ in_esecuzione: 0, in_pausa: 1, in_coda: 2, completato: 3, annullato: 4 } as Record<string, number>)[l.stato] ?? 5;
-      const vista = ls.slice().sort((a, b) => ordine(a) - ordine(b)).slice(0, 5);
+      const righe = [...ls.slice().sort((a, b) => ordine(a) - ordine(b)).map(l => [titoloLavoro(l), stUnita(l)]), ...mancanti.map(id => [unitaPiano.get(id)?.titolo || id, 'senza quiz'])], vista = righe.slice(0, 5);
       hud.textContent = '';
       hud.insertAdjacentHTML('afterbegin', svg);
       hud.append(...([h('p.msg', { role: 'status' }, msg),
         h('p.msg2', null, inAttesa ? h('span.pill', null, 'Pausa breve') : null, msg2),
         h('ol.fasi', { 'aria-label': 'Fasi' }, ...FASI.map((x, i) => h('li' + (i < fa ? '.fatta' : i === fa ? '.ora' : ''), i === fa ? { 'aria-current': 'step' } : null, x))),
-        h('ul.unita', null, ...vista.map(l => h('li', null, h('span.t', null, titoloLavoro(l)), h('span.n', null, stUnita(l)))),
-          ls.length > vista.length ? h('li.tenue', null, 'e altre ' + (ls.length - vista.length) + ' unità') : null),
+        h('ul.unita', null, ...vista.map(([t, n]) => h('li', null, h('span.t', null, t), h('span.n', null, n))),
+          righe.length > vista.length ? h('li.tenue', null, 'e altre ' + (righe.length - vista.length) + ' unità') : null),
+        !occupato && !attivi.length && mancanti.length ? h('button.btn', { type: 'button', onclick: () => generaMancanti(mancanti) }, 'Genera le ' + mancanti.length + ' mancanti') : null,
         !occupato && !inAttesa && attivi.length ? h('button.btn', { type: 'button', onclick: () => esegui(attivi[0]) }, 'Riprendi') : null,
         !occupato && !attivi.length && pausa.length ? h('button.btn.neutro', { type: 'button', onclick: () => esegui(pausa[0]) }, 'Riprova le unità in pausa') : null,
-        finito ? h('button.btn' + (pausa.length ? '.neutro' : ''), { type: 'button', onclick: () => chiudiFoglio() }, 'Torna al piano') : null].filter(Boolean) as HTMLElement[]));
+        finito ? h('button.btn' + (pausa.length || mancanti.length ? '.neutro' : ''), { type: 'button', onclick: () => chiudiFoglio() }, 'Torna al piano') : null].filter(Boolean) as HTMLElement[]));
+    }
+    /** U-076: restano spuntate solo le unità senza lavoro, così la coda non duplica quelle fatte; poi la stessa «Genera nella coda». */
+    function generaMancanti(ids: string[]): void {
+      elencoUnita.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach(c => { c.checked = ids.includes(c.value); });
+      sincronizzaUnita(); void avvia();
     }
     const statoAI = () => { const ps = Object.values(IA.snapshotQuote().provider) as any[];
       const pronti = ps.some(x => ['configurato', 'disponibile', 'guardia_85'].includes(x.stato)), quando = ps.map(x => x.ripristinoIl).filter(Boolean);
@@ -125,6 +136,7 @@ const CodaQuizUI = (() => {
     function sincronizzaUnita(): void {
       const scelte = Array.from(elencoUnita.querySelectorAll<HTMLInputElement>('input[type=checkbox]:checked')).map(c => c.value);
       microstep.value = scelte.join(', '); calcolaProposta();
+      if (esame && !hud.hidden) void CodaQuiz.lista(account).then(l => disegnaHud(l.filter(diCoda)));   // U-076: l'HUD segue le spunte
     }
     function mostraPiano(id: string, tutte = false): void {
       pianoScelto = pianiAI().find(p => p.id === id) || null; elencoUnita.textContent = ''; unitaPiano = new Map();
