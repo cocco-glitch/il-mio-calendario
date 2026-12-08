@@ -49,6 +49,9 @@ Decisioni confermate (05/12/2026):
 - **Accorgimento 2: sincronizzazione per record** (delta e unione dei conflitti al posto di `dati.json` monolitico, che oggi vince all'ultima scrittura). Va dopo R1, R5 e R8, perché usa il loro modello a record. Effort L.
 - **Accorgimento 4, seconda parte: grafico «ritenzione prevista contro osservata»** (calibrazione per fasce) e correzione delle metriche di padronanza.
 
+## Ondata 3b — Quaderno di studio (proposta 08/12, da confermare)
+- NB-1 Chiedi ai tuoi libri → NB-2 mappa concettuale → NB-3 ripasso audio → NB-4 tutor socratico → NB-5 guida attiva → NB-6 fonti nuove → NB-7 ricerca → NB-8 contatore d'uso. Circa 50 h di piano. Scheda: `docs/scouting/2026-12-08-notebooklm-confronto.md`; voci in tabella di marcia.
+
 ## Ondata 4 — interfaccia (circa 195 h + 50 h di singoli)
 - R14 Calendario, R17 un solo campo testo, R12 regola ⭐ di sistema, R13 grafica AA, R18 testi, R20 chunk.
 - **Accorgimento 5: rassegna delle funzioni.** Inventario d'uso, poi rimozione del codice morto (26 file mai citati) e delle funzioni che non usi. Si fa dopo le unificazioni dell'Ondata 3.

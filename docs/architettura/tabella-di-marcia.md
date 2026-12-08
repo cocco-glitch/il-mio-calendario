@@ -223,6 +223,23 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 | U-094 | media | S | Reimportare un appunto da Drive sovrascrive le modifiche fatte nell'app | `src/07-appunti.ts:69-71` |  |
 | U-124 | media | M | Nessun bus d'eventi; con Drive collegato un tocco fa 2 ridisegni completi nello stesso compito | `src/03-modello.ts:144-150,230-234`; `src/06-drive.ts:92,343-348`; `src/09-main.ts:277`; `src/04-componenti.ts:38-60` |  |
 
+## Ondata 3b — Quaderno di studio (PROPOSTA 08/12, da confermare voce per voce)
+
+Fonte: `docs/scouting/2026-12-08-notebooklm-confronto.md` (confronto con NotebookLM / Gemini Notebook). Principio: il «Quaderno» è la pagina della materia/libro in Biblioteca con tre zone, Fonti · Chiedi · Crea. «Crea» assorbe gli ingressi dei quiz (R8 U-074), così le funzioni nuove tolgono doppioni invece di aggiungerne. Tutto gratis: 0 token o pool di chiavi gratuite, nessun server, tutto in chunk. Dipende da R8 e R10 (opzione consigliata) salvo NB-2 e NB-3, che si possono anticipare.
+
+| ID | Priorità | Effort | Cosa | Base già nel codice | Prova di efficacia | Nota |
+|---|---|---|---|---|---|---|
+| NB-1 | 1 | L | **Chiedi ai tuoi libri**: chat che risponde solo dalle fonti scelte, citazioni `[p. N]` cliccabili, «Salva come appunto», ripiego a 0 token con i brani BM25 | `src/su-richiesta/07-indicepagine.ts:5` (BM25), `src/07-sezionispiegazione.ts:33` (`apriPaginaCitata`), ruolo «genera» di `src/07-ia.ts` | risposte verificabili; autospiegazione g≈0,55 [A] se in modo tutor | ~36 domande/giorno solo su Groq (200k TPD, `src/07-ia.ts:266`) + Gemini; master prompt e dossier esterni diventano doppioni da rivedere |
+| NB-2 | 2 | M | **Mappa concettuale** dall'indice del libro e dalle unità, colorata dalla padronanza, con modo «completa» (nodi nascosti che entrano nel ripasso) | `07-indicelibro.ts`, `07-mappapiano.ts`, `07-padronanzaui.ts` | costruire g=0,72 contro studiare g=0,43 [A] (Schroeder et al.) | 0 token; SVG nostro in un chunk |
+| NB-3 | 3 | M | **Ripasso audio**: copione a 2 voci (1 chiamata) letto con `speechSynthesis`, pause con una domanda della banca che aggiorna FSRS | `07-fsrs.ts`, banca quiz | ascolto≈lettura g=0,07 [A]; test intercalati [B] | voce Gemini TTS (S) solo dopo la prova dal browser che sia gratuita [?] |
+| NB-4 | 4 | M | **Tutor socratico + istruzioni libere per materia** (Learning Guide) | Feynman `src/07-appunti.ts:545-555`; toni `src/07-dominio.ts:25-31,153` | generazione d≈0,40, autospiegazione g≈0,55 [A] | estende, non duplica |
+| NB-5 | 5 | M | **Guida attiva e glossario**: prima la domanda, poi la risposta con citazione; glossario a 0 token dall'indice | indice del libro, BM25 | rileggere e riassumere: bassa utilità [A] → per questo attiva | niente «riassunto da leggere» |
+| NB-6 | 6 | M | **Fonti nuove in Biblioteca**: testo incollato, Google Docs/Slides (spostati da CreaQuiz), pagina web se il CORS lo permette [?] | `src/06-trova.ts:95`, `src/07-creaquiz.ts:76` | — | con R10 U-052: un solo selettore |
+| NB-7 | 7 | L | **Ricerca**: Wikipedia + Europe PMC/PubMed, poi deep research (piano → cerca → leggi → sintesi citata → importa come fonte) | — | — | prima prove reali di chiavi e CORS; Groq Compound scartato (ricerca web a pagamento) |
+| NB-8 | 8 | S | **Contatore d'uso locale** per azione (solo sul dispositivo) | — | — | dati veri per l'Accorgimento 5 (funzioni inutili) |
+
+Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), fonti YouTube (captcha anche da server), condivisione dei quaderni, audio interattivo a voce. Stima: 50,5 h di piano, ≈ 12–25 h di orologio.
+
 ## Ondata 4 — Interfaccia
 
 ### R14 — Calendario: tempo, serie, impaginazione, specchio, notifiche (10 aperti, 36.0 h)
