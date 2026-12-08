@@ -157,6 +157,75 @@ jobs:
             test/artifacts/*.png
           if-no-files-found: ignore
 
+  corpus:
+    # Collaudo a corpus (08/12): 6 libri veri (test/corpus/libri.json), regole sempre vere a 0 token, seme = numero della run.
+    # NON bloccante (fuori da `needs` di Pubblica, continue-on-error) finché i difetti trovati dal corpus (indice, piano, Ripianifica)
+    # non sono corretti. I PDF stanno solo nella cache di Actions (chiave = impronte di libri.json), mai nel repo; nei log solo numeri.
+    name: Collaudo a corpus
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: TypeScript
+        run: npm install -g typescript@$TS_VERSIONE && npm install --no-save --no-package-lock typescript@$TS_VERSIONE
+
+      - name: Playwright e Chromium
+        timeout-minutes: 15
+        uses: ./.github/actions/playwright
+        with:
+          browser: chromium
+          versione: ${{ env.PLAYWRIGHT_VERSIONE }}
+
+      # restore + save espliciti: con actions/cache il salvataggio avverrebbe solo a job verde (come nell'azione Playwright)
+      - name: Cache dei libri del corpus
+        id: libri
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/imc-corpus
+          key: corpus-${{ hashFiles('test/corpus/libri.json') }}
+
+      - name: Scarica e verifica i libri (SHA-256)
+        run: python test/corpus/scarica.py
+
+      - name: Salva la cache dei libri
+        if: steps.libri.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/imc-corpus
+          key: corpus-${{ hashFiles('test/corpus/libri.json') }}
+
+      - name: Build
+        run: node build.mjs
+
+      - name: Regole sempre vere (6 libri, seme = run ${{ github.run_number }})
+        env:
+          IMC_SEME: ${{ github.run_number }}
+        run: python test/corpus/collaudo.py
+
+      - name: Stress a 0 token (10–400 domande)
+        if: always()
+        env:
+          IMC_SEME: ${{ github.run_number }}
+        run: python test/corpus/stress.py --scala 10,50,200,400
+
+      - name: Esiti (solo numeri)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-${{ github.run_number }}
+          path: test/artifacts/*-${{ github.run_number }}.json
+          if-no-files-found: ignore
+
   deploy:
     name: Pubblica
     needs: [verifica, e2e, webkit]   # webkit bloccante dal 08/12
