@@ -202,12 +202,16 @@ const Drive = (() => {
 
   /** Carica (crea o aggiorna) un file; contenuto testo o Blob. Ritorna l'id. */
   async function carica(nome: string, parent: string, contenuto: Blob | string, mime: string, idEsistente?: string): Promise<string> {
+    return (await caricaMeta(nome, parent, contenuto, mime, idEsistente)).id;
+  }
+  /** U-182 (R22): come carica, ma restituisce anche version e modifiedTime (la firma del file appena scritto). */
+  async function caricaMeta(nome: string, parent: string, contenuto: Blob | string, mime: string, idEsistente?: string): Promise<{ id: string; version?: string; modifiedTime?: string }> {
     const meta = idEsistente ? { name: nome } : { name: nome, parents: [parent] };
     const form = new FormData();
     form.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
     form.append('file', contenuto instanceof Blob ? contenuto : new Blob([contenuto], { type: mime }));
-    const r = await api('files' + (idEsistente ? '/' + idEsistente : ''), { method: idEsistente ? 'PATCH' : 'POST', body: form, query: { uploadType: 'multipart', fields: 'id,name,size,modifiedTime' } }, 'https://www.googleapis.com/upload/drive/v3/');
-    return r.id;
+    const r = await api('files' + (idEsistente ? '/' + idEsistente : ''), { method: idEsistente ? 'PATCH' : 'POST', body: form, query: { uploadType: 'multipart', fields: 'id,name,size,modifiedTime,version' } }, 'https://www.googleapis.com/upload/drive/v3/');
+    return r;
   }
   async function scaricaTesto(id: string): Promise<string> {
     const r: Response = await api('files/' + id, { query: { alt: 'media' } });
@@ -288,10 +292,14 @@ const Drive = (() => {
   const SCHEMA = SCHEMA_DATI;   // U-138
   let avvisatoVersione = false;
   /** Firma del file su Drive: cambia a ogni scrittura, di qualunque dispositivo. */
+  const firmaDi = (m: { version?: unknown; modifiedTime?: unknown }) => String(m.version || '') + '|' + String(m.modifiedTime || '');
   async function firmaDati(id: string): Promise<string> {
-    const m = await api('files/' + id, { query: { fields: 'version,modifiedTime' } });
-    return String(m.version || '') + '|' + String(m.modifiedTime || '');
+    return firmaDi(await api('files/' + id, { query: { fields: 'version,modifiedTime' } }));
   }
+  /** U-182 (R22): dati.json com'era all'ultimo sync riuscito (firma e updatedAt di ogni record). Se la firma su Drive
+   *  è ancora quella, nessuno l'ha cambiato: non si riscarica né si riunisce, si carica solo se qui c'è di più nuovo.
+   *  Solo in memoria: a ogni apertura il primo sync è completo. */
+  let noto: { firma: string; agg: Map<string, number>; gen: number; email: string } | null = null;
   async function sincronizza(forzaLogin = false): Promise<void> {
     if (inCorso) return;
     if (!navigator.onLine) { cambia('offline', 'Sei offline: le modifiche partiranno appena torna la rete.'); return; }
@@ -321,8 +329,12 @@ const Drive = (() => {
         // 1. scarico il file remoto, con la sua «firma» (version + modifiedTime di Drive)
         let remoti: Rec[] = [];
         let testoRemoto = '', firma = '';
+        // U-182: scorciatoia solo al primo giro, con lo stesso account, senza record spariti qui e col backup di oggi già fatto
+        const base = giro === 0 && noto && noto.email === stato.email && noto.gen === Stato.generazione
+          && Privacy.accLocale() === stato.email.toLowerCase() && LS.get('ultimoBackup', '') === ymd(new Date()) ? noto : null;
+        let invariato = false;
         if (idDati) {
-          try { firma = await firmaDati(idDati); testoRemoto = await scaricaTesto(idDati); } catch (e: any) { if (String(e.message).includes('404')) { idDati = ''; LS.set('idDati', ''); firma = ''; } else throw e; }
+          try { firma = await firmaDati(idDati); invariato = !!base && firma === base.firma; if (!invariato) testoRemoto = await scaricaTesto(idDati); } catch (e: any) { if (String(e.message).includes('404')) { idDati = ''; LS.set('idDati', ''); firma = ''; } else throw e; }
         }
         if (testoRemoto) {
           let j: any;
@@ -333,25 +345,34 @@ const Drive = (() => {
         }
         // 2. unisco (vince l'updatedAt più alto, per record)
         // v0.44 privacy: mai unire record di un altro account; dispositivo riconosciuto; pulizia di ciò che non è suo
-        if (Privacy.accLocale() !== stato.email.toLowerCase()) await Privacy.primaDiUnire(stato.email);
+        if (Privacy.accLocale() !== stato.email.toLowerCase() && await Privacy.primaDiUnire(stato.email)) {
+          // 08/12 (trovato con U-182): i dati locali erano di un altro account (es. un'altra scheda) e lo svuotamento ha
+          // dimenticato cartelle e dati.json; prima si creavano dati.json e backup nella radice di Drive. Li ritrovo e riparto.
+          await preparaCartelle();
+          const f = await trovaFile('dati.json', idCartella('dati')); idDati = f ? f.id : ''; LS.set('idDati', idDati);
+          continue;
+        }
         remoti = remoti.filter(r => !(r as any).acc || (r as any).acc === stato.email.toLowerCase());
-        Stato.unisci(remoti);
+        if (!invariato) Stato.unisci(remoti);
         if (!(await Privacy.dispositivo(stato.email))) return;
         await Privacy.pulisciAltrui(stato.email);
         // v0.57 (A14): immagini incorporate → archivio allegati (prima di ricaricare dati.json, così il file resta leggero)
         if (giro === 0 && typeof Allegati !== 'undefined') { try { await Allegati.migra(); if (!solaLettura) await Allegati.caricaInAttesa(); } catch (e) { console.warn('Allegati: sync rimandata', e); } }
-        if (solaLettura) break;
+        if (solaLettura) { noto = null; break; }
         // 3. se ho qualcosa di più nuovo del remoto, ricarico
-        const remotiMap = new Map(remoti.map(r => [r.id, r.updatedAt || 0]));
+        const remotiMap = invariato && base ? base.agg : new Map(remoti.map(r => [r.id, r.updatedAt || 0]));
         const miei = Stato.esporta();
         const daSpedire = miei.some(r => (r.updatedAt || 0) > (remotiMap.get(r.id) || 0));
-        if (!daSpedire && idDati) break;
+        if (!daSpedire && idDati) { noto = firma ? { firma, agg: remotiMap, gen: Stato.generazione, email: stato.email } : null; break; }
         // un altro dispositivo ha scritto dopo il mio download? riscarico e riunisco invece di sovrascriverlo
         if (idDati && firma && giro < 3 && await firmaDati(idDati) !== firma) continue;
         if (testoRemoto) await backupSeServe(testoRemoto);
         const testo = JSON.stringify({ formato: 'il-mio-calendario', versione: 1, schemaVersion: SCHEMA, salvatoIl: new Date().toISOString(), records: miei });
-        idDati = await carica('dati.json', idCartella('dati'), testo, 'application/json', idDati || undefined);
+        const scritto = await caricaMeta('dati.json', idCartella('dati'), testo, 'application/json', idDati || undefined);
+        idDati = scritto.id;
         LS.set('idDati', idDati);
+        // U-182: Drive ora contiene esattamente «miei»; senza version/modifiedTime nella risposta il prossimo sync è completo
+        noto = scritto.version && scritto.modifiedTime ? { firma: firmaDi(scritto), agg: new Map(miei.map(r => [r.id, r.updatedAt || 0])), gen: Stato.generazione, email: stato.email } : null;
         break;
       }
       applicaTema();
@@ -402,10 +423,10 @@ const Drive = (() => {
     client.requestAccessToken({ prompt: primaVolta ? 'select_account' : '', scope: scopeAttuale(), login_hint: stato.email || undefined });
   }
   /** v0.57 (A6): al cambio account le cartelle e dati.json in cache sono dell'account precedente. */
-  function dimenticaCartelle(): void { cartelle = {}; idDati = ''; LS.set('cartelle', {}); LS.set('idDati', ''); }
+  function dimenticaCartelle(): void { cartelle = {}; idDati = ''; noto = null; LS.set('cartelle', {}); LS.set('idDati', ''); }
   function logout(): void {
     if (token) { try { google.accounts.oauth2.revoke(token, () => { /* ok */ }); } catch (_) { /* niente */ } }
-    token = ''; stato.email = ''; stato.ultimoSync = 0;
+    token = ''; stato.email = ''; stato.ultimoSync = 0; noto = null;
     LS.set('email', ''); LS.set('ultimoSync', 0);
     cambia('spento');
   }

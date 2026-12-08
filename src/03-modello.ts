@@ -220,7 +220,7 @@ const Stato = (() => {
     });
     inCorso.add(q); q.then(() => inCorso.delete(q)); return q;
   };
-  let ver = 0, cacheVer = -1;                       // v0.17: versione dei dati e cache per tipo
+  let ver = 0, cacheVer = -1, gen = 0;                    // v0.17: versione dei dati e cache per tipo
   const perTipo = new Map<string, Rec[]>();
   const ascoltatori: Array<() => void> = [];
   let inAttesa = false;
@@ -300,13 +300,16 @@ const Stato = (() => {
       const via: string[] = [];
       rec.forEach(r => { if (r.deleted && lapideScaduta(r)) via.push(r.id); });
       for (const id of via) { rec.delete(id); daRitentare.delete(id); }
-      if (via.length) { ver++; DB.rimuovi(via); if (typeof Drive !== 'undefined') Drive.programma(); }
+      if (via.length) { ver++; gen++; DB.rimuovi(via); if (typeof Drive !== 'undefined') Drive.programma(); }
       return via.length;
     },
     /** U-046: quanti record illeggibili sono stati scartati all'avvio. */
     get riparati(): number { return riparati; },
     /** Numero di versione dei dati: cambia a ogni salvataggio/unione (per le cache). */
     get ver(): number { return ver; },
+    /** U-182 (R22): cambia solo quando dal dispositivo spariscono record (pulizia, svuotamento, dati di un altro account):
+     *  la sync allora riscarica dati.json invece di fidarsi di quello che sapeva. */
+    get generazione(): number { return gen; },
     /** v0.60: true anche per le lapidi (serve alle migrazioni una tantum: un record eliminato non va ricreato). */
     esiste(id: string): boolean { return rec.has(id); },
     prendi<T extends Rec>(id: string): T | undefined {
@@ -366,10 +369,10 @@ const Stato = (() => {
       daRitentare.clear(); copiaEmergenza(); segnalaNonSalvati();
       const ids = Array.from(rec.keys()); rec.clear(); const p = predefiniti();
       for (const r of p) rec.set(r.id, r);
-      ver++; await DB.rimuovi(ids); await DB.salva(p); notifica();
+      ver++; gen++; await DB.rimuovi(ids); await DB.salva(p); notifica();
     },
     /** v0.44: rimuove davvero dal dispositivo (senza lapide) i record indicati. */
-    async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); } copiaEmergenza(); ver++; await DB.rimuovi(ids); notifica(); },
+    async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); } copiaEmergenza(); ver++; gen++; await DB.rimuovi(ids); notifica(); },
   };
 })();
 
