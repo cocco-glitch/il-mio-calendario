@@ -4,7 +4,7 @@
 Fonte: un argomento del corpus scelto dal seme (stessa regola di stress.py, seme «<seme>:quiz»), testo delle sue pagine.
 Uscita (locale, test/artifacts/ è ignorata da git: contiene testo del libro e domande): test/artifacts/ai-<seme>-<etichetta>.json con
 chiamate (fase, fornitore, modello, token, ms, errori), domande complete e controlli a 0 token:
-  C1 citazione presente alla lettera nella fonte (spazi e trattini normalizzati) · C2 chiave di risposta valida (A–E, 5 opzioni)
+  C1 citazioni (`cit`) presenti alla lettera nella fonte (spazi e trattini normalizzati) · C2 ≥ 4 opzioni distinte, la prima (la giusta) non vuota
   C3 nessun doppione (stessa radice della domanda).
 Uso: IMC_CHIAVI=groq,gemini,cohere,xkiro,requesty python3 test/corpus/ai_vera.py --seme N --n 12 --etichetta quiz12
      --n 30 --etichetta groq (con IMC_CHIAVI=groq) per i giri della rampa.
@@ -58,16 +58,18 @@ with sync_playwright() as p:
     pg.evaluate(REGISTRA)
     t0 = time.time()
     pg.evaluate("n => { void CreaQuiz.avvia({ argomento: window._argomento, materia: %r, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: '', nMcq: n, nFill: 0, fonti: [], testoIncollato: window._fonte }); }" % LIBRO['materia'], arg.n)
-    tetto = time.time() + 60 * arg.tetto_min; giri = 0; fermo = False
-    while not pg.evaluate("() => !!(document.querySelector('.audio-fine') || /⚠️/.test(document.querySelector('.audio-pillola')?.innerText || ''))"):
+    tetto = time.time() + 60 * arg.tetto_min; fermo = False
+    FINE = "() => !!(document.querySelector('.audio-fine') || /⚠️/.test(document.querySelector('.audio-pillola')?.innerText || ''))"
+    while True:   # una riga di avanzamento al minuto; nessuna attesa fissa (cricchetto_attese)
+        try: pg.wait_for_function(FINE, timeout=60000); break
+        except Exception: pass
         if time.time() > tetto: fermo = True; break
-        pg.wait_for_timeout(5000); giri += 1
-        if giri % 12 == 0:
-            st = pg.evaluate("() => { const c = window._chiamate || []; return [ (document.querySelector('.audio-pillola')?.innerText || '').replace(/\\s+/g, ' ').slice(0, 90), c.length, c.filter(x => x.errore).length, [...new Set(c.slice(-4).map(x => x.prov || 'err'))].join('/') ]; }")
-            print('  … %d min · %s · chiamate %d (errori %d) · %s' % ((time.time() - t0) // 60, *st), flush=True)
+        st = pg.evaluate("() => { const c = window._chiamate || []; return [ (document.querySelector('.audio-pillola')?.innerText || '').replace(/\\s+/g, ' ').slice(0, 90), c.length, c.filter(x => x.errore).length, [...new Set(c.slice(-4).map(x => x.prov || 'err'))].join('/'), (c.filter(x => x.errore).pop() || {}).errore || '' ]; }")
+        print('  … %d min · %s · chiamate %d (errori %d) · %s %s' % ((time.time() - t0) // 60, st[0], st[1], st[2], st[3], ('· ultimo errore: ' + st[4][:140]) if st[4] else ''), flush=True)
     out = pg.evaluate("""() => { const q = Stato.tutti('qcreato').filter(x => !x.deleted).pop() || { domande: [] }, c = window._chiamate;
       const perProv = {}; for (const x of c) { const k = (x.prov || 'errore') + (x.modello ? ':' + x.modello : ''); const s = perProv[k] = perProv[k] || { chiamate: 0, tokIn: 0, tokOut: 0, fasi: {} }; s.chiamate++; s.tokIn += x.tokIn || 0; s.tokOut += x.tokOut || 0; s.fasi[x.fase] = (s.fasi[x.fase] || 0) + 1; }
-      return { pillola: document.querySelector('.audio-pillola')?.innerText || '', domande: q.domande, daRivedere: q.daRivedere || [], scartate: q.scartate || 0,
+      const motivi = {}; for (const m of (q.misure || []).filter(m => m.fase === 'esito')) for (const [k, n] of Object.entries(m.motivi || {})) motivi[k] = (motivi[k] || 0) + n;
+      return { motivi, misure: q.misure || [], pillola: document.querySelector('.audio-pillola')?.innerText || '', domande: q.domande, daRivedere: q.daRivedere || [], scartate: q.scartate || 0,
         chiamate: c, perProv, tokIn: c.reduce((t, x) => t + (x.tokIn || 0), 0), tokOut: c.reduce((t, x) => t + (x.tokOut || 0), 0), fonte: window._fonte, argomento: window._argomento }; }""")
     b.close()
 
@@ -75,11 +77,10 @@ F = norm(out['fonte'])
 controlli = []
 radici = {}
 for i, d in enumerate(out['domande']):
-    cit = d.get('show') or (d.get('sourceRef') or {}).get('citazione') or (d.get('sourceRef') or {}).get('quote') or ''
-    if isinstance(cit, list): cit = ' '.join(cit)
-    cit = re.sub(r'^\[\[[^\]]*\]\]\s*', '', str(cit))
-    c1 = bool(cit) and norm(cit)[:160] in F
-    c2 = isinstance(d.get('o'), list) and len(d['o']) >= 4 and bool(d.get('a'))
+    cits = d.get('cit') or []   # citazioni della domanda (campo `cit`), ognuna «[[fonte, p. N]] testo» o testo
+    cits = [re.sub(r'^\[\[[^\]]*\]\]\s*', '', str(c if isinstance(c, str) else (c.get('testo') or c.get('t') or ''))) for c in (cits if isinstance(cits, list) else [cits])]
+    c1 = bool(cits) and all(norm(c)[:160] in F for c in cits if c)
+    c2 = isinstance(d.get('o'), list) and len(d['o']) >= 4 and bool(str(d['o'][0]).strip()) and len(set(map(str, d['o']))) == len(d['o'])   # la giusta è la prima (si mescola a schermo)
     rad = norm(d.get('q', ''))[:60]; c3 = rad not in radici; radici[rad] = i
     controlli.append({'i': i, 'C1': c1, 'C2': c2, 'C3': c3})
 s = time.time() - t0
@@ -87,8 +88,8 @@ pronte = len(out['domande'])
 riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta, 'chiavi': CHIAVI, 'n': arg.n, 'pronte': pronte, 'daRivedere': len(out['daRivedere']),
              'scartate': out['scartate'], 's': round(s), 'oltreTetto': fermo, 'chiamate': len(out['chiamate']), 'errori': [x['errore'] for x in out['chiamate'] if x.get('errore')],
              'tokIn': out['tokIn'], 'tokOut': out['tokOut'], 'tokPerPronta': round((out['tokIn'] + out['tokOut']) / pronte) if pronte else None, 'perProv': out['perProv'],
-             'C1': sum(c['C1'] for c in controlli), 'C2': sum(c['C2'] for c in controlli), 'C3': sum(c['C3'] for c in controlli), 'erroriPagina': errori, 'pillola': out['pillola'][:120]}
+             'motivi': out['motivi'], 'C1': sum(c['C1'] for c in controlli), 'C2': sum(c['C2'] for c in controlli), 'C3': sum(c['C3'] for c in controlli), 'erroriPagina': errori, 'pillola': out['pillola'][:120]}
 os.makedirs(os.path.join(QUI, '..', 'artifacts'), exist_ok=True)
-json.dump({**riassunto, 'fonteInfo': fonte, 'argomento': out['argomento'], 'controlli': controlli, 'domande': out['domande'], 'daRivedereDomande': out['daRivedere'], 'chiamateTutte': out['chiamate'], 'fonte': out['fonte']},
+json.dump({**riassunto, 'fonteInfo': fonte, 'argomento': out['argomento'], 'controlli': controlli, 'misure': out['misure'], 'domande': out['domande'], 'daRivedereDomande': out['daRivedere'], 'chiamateTutte': out['chiamate'], 'fonte': out['fonte']},
           open(os.path.join(QUI, '..', 'artifacts', 'ai-%d-%s.json' % (arg.seme, arg.etichetta)), 'w'), ensure_ascii=False, indent=1)
 print(json.dumps(riassunto, ensure_ascii=False, indent=1))
