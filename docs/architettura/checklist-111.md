@@ -20,7 +20,7 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 3 | Load Balancing | ✅ (dal 05/12) | turno pesato sulla quota residua × qualità² (E1, E3); anche un tentativo fallito paga il turno. **Prima mancava → causa di E1 ed E3** |
 | 4 | Reverse Proxies | ⚪ | nessun server |
 | 5 | API Gateways | ✅ | `src/07-ia.ts` è il gateway unico per tutte le chiamate AI |
-| 6 | CI/CD | 🟡 (✅ al primo giro verde in Actions) | dal 06/12 (R15, U-038) `.github/workflows/deploy-pages.yml` esegue suite Node, test `.mjs`, `test/cricchetti.mjs` e gli E2E Playwright in 4 gruppi paralleli (`GRUPPO=k/4 bash test/tutti.sh`): un rosso blocca il deploy; WebKit in un job a parte che non blocca (accorgimento 1). Prima: solo la suite Node |
+| 6 | CI/CD | ✅ (dal 08/12) | dal 06/12 (R15, U-038) `.github/workflows/deploy-pages.yml` esegue suite Node, test `.mjs`, `test/cricchetti.mjs` e gli E2E Playwright in 4 gruppi paralleli (`GRUPPO=k/4 bash test/tutti.sh`): un rosso blocca il deploy; WebKit in un job a parte che non blocca (accorgimento 1). Prima: solo la suite Node. 08/12: verde e «Pubblica» in tutte le run del 07–08/12 sul ramo e su main; installazione di Playwright, browser e .deb in cache (azione `.github/actions/playwright`, 16–28 s con «Need to get 0 B» invece di 3–12 min dal mirror apt) |
 | 7 | Docker | ⚪ | — |
 | 8 | Kubernetes | ⚪ | — |
 | 9 | Service Discovery | ✅ | scoperta dei modelli via `/models` + `PATTERN`/`scegli` (`07-ia.ts:111`) |
@@ -53,7 +53,7 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 36 | Optimistic Locking | 🟡 | `updatedAt`, ultima scrittura vince: conflitti tra dispositivi non segnalati |
 | 37 | Pessimistic Locking | ⚪ | — |
 | 38 | Distributed Locks | ✅ | Web Locks tra schede + lease con scadenza |
-| 39 | Race Conditions | 🟡 | protette coda e richieste in volo; **i test instabili in `tutti.sh` (fase4, quizsessione) indicano stato condiviso o tempi** |
+| 39 | Race Conditions | 🟡 | protette coda e richieste in volo; **i test instabili in `tutti.sh` (fase4, quizsessione) indicano stato condiviso o tempi**. 08/12: `matrice` era una gara vera dell'app (pacchetti del sito in arrivo che ridisegnano mentre una scheda di Padronanza è aperta → richiusa), corretta con `data-chiave` e resa deterministica nel test con un cancello sui pacchetti; `profilo_studio` ancora senza causa (rilievo nel messaggio del test) |
 | 40 | Deadlocks | ✅ | i lease scadono, nessun lock eterno |
 | 41 | Memory Leaks | 🟡 | non monitorati (ascoltatori, `URL.createObjectURL`, PDF in memoria) |
 | 42 | Garbage Collection | ⚪ | gestita dal browser |
@@ -127,7 +127,7 @@ Legenda: ✅ gestito · 🟡 parziale / da rafforzare · ❌ manca e serve · �
 | 110 | On-Call | ⚪ | — |
 | 111 | Postmortems | ❌ | proposta: 5 righe per ogni E-bug (causa, perché non visto, rimedio, test) |
 
-Conteggio (aggiornato il 06/12, R15 K-20: #50, #79, #95 da ✅ a 🟡, smentiti dall'audit; #59 da 🟡 a ✅ col registro dell'accorgimento 6): ✅ 35 · 🟡 36 · ❌ 1 · ⚪ 39.
+Conteggio (aggiornato il 08/12: #6 da 🟡 a ✅, CI verde e in cache; prima, 06/12, R15 K-20: #50, #79, #95 da ✅ a 🟡, smentiti dall'audit; #59 da 🟡 a ✅ col registro dell'accorgimento 6): ✅ 36 · 🟡 35 · ❌ 1 · ⚪ 39.
 
 ## Da aggiungere, in ordine di utilità
 1. ~~**SLI + SLO + error budget (#61–65)**~~ fatto il 05/12 (E3). Misurare per lotto e per fornitore: domande pronte ÷ richieste. Un fornitore sotto soglia esce da `genera`. È il controllo che avrebbe segnalato E3 prima dell'utente.
