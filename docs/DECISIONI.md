@@ -575,5 +575,6 @@ Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e
 - **Dopo R8 e R10** · il Quaderno (pagina della materia/libro in Biblioteca: Fonti · Chiedi · Crea) si appoggia all'archivio unico dei quiz e alla Biblioteca come sorgente unica; anticiparlo vorrebbe dire rifarlo.
 - **Ordine NB-1 → NB-8** · chat con citazioni, mappa da completare, ripasso audio con domande, tutor socratico, guida attiva, fonti nuove, ricerca, contatore d'uso.
 - **Chat solo con ricerca locale (BM25), niente embedding** · privacy: nessun indice dei libri presso un fornitore.
+- **Interruttore «📱 Solo sul telefono» in NB-1** · acceso = nessuna chiamata AI, risposte fatte dai brani citati; forzato in «100% senza AI», predefinito acceso con Strict Privacy; accanto al campo della domanda, non in Altro (niente impostazione doppia).
 - **Fonti di ricerca per materia accantonate (NB-9, alla fine)** · un catalogo per ogni materia, non solo medicina; NB-7 parte con fonti generali.
 - Scheda: `docs/scouting/2026-12-08-notebooklm-confronto.md`.

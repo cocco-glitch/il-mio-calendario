@@ -203,6 +203,7 @@ Ordine consigliato: prima ciò che pesa di più sull'apprendimento e costa meno.
 1. **Quando:** opzione A, dopo R8 e R10.
 2. **Ordine:** NB-1 → NB-8 confermato.
 3. **Chat:** solo ricerca locale (BM25), **niente embedding**: l'app deve essere il più privata possibile. Le pagine scelte vanno comunque al fornitore AI per la risposta; il ripiego a 0 token (solo brani) resta del tutto locale.
+5. **Interruttore «📱 Solo sul telefono» in NB-1** (utente, 08/12): acceso, la chat non chiama nessun fornitore e risponde con i brani BM25 citati. È sempre acceso (e bloccato) in modalità 100% senza AI, predefinito acceso con Strict Privacy. Non è un'impostazione nuova in Altro: vive accanto al campo della domanda e riusa `senzaAI`/`strictPrivacy`, quindi niente doppione (regola ⭐ di allineamento).
 4. **Fonti di ricerca per materia:** scartata per ora. Al posto della sola medicina, un catalogo per ogni materia (filosofia, storia, lettere, geostoria, geografia…) diventa **NB-9, da fare alla fine**. NB-7 parte con fonti generali (Wikipedia).
 
 ## Decisioni per l'utente (testo della proposta, conservato)
