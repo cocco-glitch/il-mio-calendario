@@ -60,6 +60,10 @@ const Ripianifica = (() => {
     });
   }
 
+  /** U-153: «Ripianifica» si propone solo se almeno uno step in ritardo trova posto (o un buffer) prima della chiusura.
+   *  Basta un modo: «presto» e «leggeri» scelgono fra gli stessi giorni liberi, quindi trovano posto per gli stessi casi. */
+  const fattibile = (oggiK = ymd(new Date()), p: PkPiano | null = Studio.pkPiano()): boolean => proponi('presto', oggiK, p).some(x => !!x.a);
+
   function applica(prop: { k: string; a: string | null; buffer?: string }[], p: PkPiano = Studio.pkPiano()!): () => void {
     const prima = prop.map(x => ({ k: x.k, sp: Stato.prendi<Rec>(p.id === 'piano' ? 'sp-' + x.k : 'sp-' + p.id + '-' + x.k) }));
     for (const x of prop) if (x.a) Studio.sposta(x.k, x.a, p.id);
@@ -72,7 +76,7 @@ const Ripianifica = (() => {
     };
   }
 
-  return { inRitardo, giorniUtili, proponi, applica };
+  return { inRitardo, giorniUtili, proponi, fattibile, applica };
 })();
 
 const giornoBreve = (k: string) => { const d = daDt(k); return ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'][d.getDay()] + ' ' + k.slice(8, 10) + '/' + k.slice(5, 7); };
@@ -101,9 +105,11 @@ function apriRipianifica(piano?: PkPiano): void {
     (corpo as any)._prop = prop;
   };
   disegnaProp();
-  foglio({ titolo: 'Ripianifica i ritardi', corpo, etichettaSalva: 'Conferma', salva: () => {
+  // U-153: senza posto per nessuno step (foglio aperto dal tocco prolungato sull'esame) non c'è niente da confermare
+  const puo = Ripianifica.fattibile(ymd(new Date()), pp);
+  foglio({ titolo: 'Ripianifica i ritardi', corpo, etichettaSalva: puo ? 'Conferma' : 'Chiudi', salva: () => {
     const prop = (corpo as any)._prop as ReturnType<typeof Ripianifica.proponi>;
-    if (!prop.length) return;
+    if (!prop.some(x => x.a)) return;
     const annulla = Ripianifica.applica(prop, pp!);
     avviso('Spostati ' + prop.filter(x => x.a).length + ' step · tocca per annullare', 8000, () => { annulla(); avviso('Spostamenti annullati.'); });
   } });

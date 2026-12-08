@@ -557,7 +557,7 @@ function indicatoreStudio(): HTMLElement | null {
   // v0.10: ripianificazione in un tocco (solo piano principale) — v0.34: compatta, sulla stessa riga
   // redesign blocco 4: l'elenco degli step in ritardo si apre a richiesta («Quali»)
   const quali = r.length ? h('details.ritardo-quali', null, h('summary', null, 'Quali'), h('p.piccolo', null, r.map(v => Studio.etichetta(v.k)).join(', '))) : null;
-  const rip = Ripianifica.inRitardo().length ? h('button.btn-testo.ripianifica', { onclick: () => apriRipianifica() }, icona('ripeti', 16), 'Ripianifica') : null;
+  const rip = Ripianifica.fattibile() ? h('button.btn-testo.ripianifica', { onclick: () => apriRipianifica() }, icona('ripeti', 16), 'Ripianifica') : null;
   return rip || quali ? h('div.indicatore-riga', null, ind, quali, rip) : ind;
 }
 
@@ -600,7 +600,7 @@ function vistaStudio(): HTMLElement {
       piani.length > 1 ? h('div.chips', null, piani.map(p => h('button.chip' + (p.id === scelto.id ? '.attivo' : ''), { onclick: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } }, p.titolo))) : null,
       scelto.nota ? h('div.tenue.piccolo', null, scelto.nota) : null,
       bottoniGeneratore(scelto),
-      Ripianifica.inRitardo(ymd(new Date()), scelto).length && scelto.id !== (Studio.pkPiano() || { id: '' }).id ? h('button.btn.neutro', { onclick: () => apriRipianifica(scelto) }, '↻ Ripianifica i ritardi di questo piano') : null,
+      Ripianifica.fattibile(ymd(new Date()), scelto) && scelto.id !== (Studio.pkPiano() || { id: '' }).id ? h('button.btn.neutro', { onclick: () => apriRipianifica(scelto) }, '↻ Ripianifica i ritardi di questo piano') : null,
       vistaPiano(scelto));
   }
   // v0.56.2 (U8): senza pacchetto-piano la vista Piano resta raggiungibile, con i due pulsanti del generatore
