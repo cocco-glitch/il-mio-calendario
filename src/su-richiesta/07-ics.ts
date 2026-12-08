@@ -81,9 +81,9 @@ function importaIcs(testo: string, categoriaId?: string): EsitoIcs {
   // un .ics esportato da questa app torna sullo stesso evento (niente doppioni)
   const idDi = (u: unknown) => { const p = String(u || '').match(/^([0-9a-f-]{36}|ics-[A-Za-z0-9-]+)@il-mio-calendario$/); return p ? p[1] : 'ics-' + String(u || uid()).replace(/[^a-zA-Z0-9-]/g, '').slice(0, 60); };
   const campi = (e: Evento) => JSON.stringify([e.titolo, e.inizio, e.fine, e.tuttoIlGiorno, e.luogo || '', e.note || '', e.rrule || null, e.promemoria || []]);
-  const scrivi = (e: Evento) => {
+  const scrivi = (e: Evento, nuovo: 'nuovi' | 'eccezioni' = 'nuovi') => {
     const prima = Stato.prendi<Evento>(e.id), imp = impronta(campi(e));
-    if (!prima) { Stato.salva({ ...e, ics: imp }, true); esito.nuovi++; }
+    if (!prima) { Stato.salva({ ...e, ics: imp }, true); esito[nuovo]++; }
     else if (prima.ics === imp || campi(prima) === campi(e)) esito.invariati++;
     else if (!prima.ics || impronta(campi(prima)) !== prima.ics) esito.conservati++;   // cambiato qui dopo l'import (o evento dell'app): resta com'è
     else { Stato.salva({ ...prima, ...e, exdate: [...new Set([...(prima.exdate || []), ...(e.exdate || [])])], categoriaId: categoriaId || prima.categoriaId, checklist: prima.checklist, ics: imp }, true); esito.aggiornati++; }
@@ -97,9 +97,9 @@ function importaIcs(testo: string, categoriaId?: string): EsitoIcs {
   };
   for (const v of voci.filter(x => !x.todo && x.inizio && !x.recid)) scrivi(evento(v, idDi(v.uid)));
   for (const v of voci.filter(x => !x.todo && x.recid)) {   // occorrenze modificate o annullate di una serie (dopo le serie)
-    const serie = Stato.prendi<Evento>(idDi(v.uid)); esito.eccezioni++;
-    if (serie && serie.rrule) Serie.escludi(serie, v.recid!);
-    if (v.stato !== 'CANCELLED' && v.inizio) scrivi({ ...evento(v, idDi(v.uid) + '-' + v.recid!.replace(/-/g, '')), rrule: undefined, exdate: undefined, serieId: serie ? serie.id : undefined });
+    const serie = Stato.prendi<Evento>(idDi(v.uid)), annullata = v.stato === 'CANCELLED' || !v.inizio;   // conta una volta sola: al reimport è «già uguale»
+    if (serie && serie.rrule) { if (annullata && !(serie.exdate || []).includes(v.recid!)) esito.eccezioni++; Serie.escludi(serie, v.recid!); }
+    if (!annullata) scrivi({ ...evento(v, idDi(v.uid) + '-' + v.recid!.replace(/-/g, '')), rrule: undefined, exdate: undefined, serieId: serie ? serie.id : undefined }, 'eccezioni');
   }
   for (const v of voci.filter(x => x.todo && x.titolo)) {
     const id = idDi(v.uid); if (Stato.prendi(id)) continue;   // attività già importata: le modifiche fatte qui restano

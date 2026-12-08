@@ -726,7 +726,7 @@ function sezioneCalendari(salva: SalvaImp): HTMLElement {
       const cat = await chiedi('In quale categoria?', opz, fs.map(f => f.name).join(', '));   // una sola domanda per tutti i file
       if (cat === null) return;
       const t: Record<string, number> = {}; for (const txt of tt) for (const [k, v] of Object.entries(importaIcs(txt, cat || undefined))) t[k] = (t[k] || 0) + v;
-      const parti = [[t.nuovi, 'nuovi'], [t.aggiornati, 'aggiornati'], [t.eccezioni, 'eccezioni di serie'], [t.attivita, 'attività'], [t.invariati, 'già uguali'], [t.conservati, 'non sovrascritti perché modificati qui']].filter(x => x[0]).map(x => x[0] + ' ' + x[1]);
+      const parti = ([[t.nuovi, 'nuovo', 'nuovi'], [t.aggiornati, 'aggiornato', 'aggiornati'], [t.eccezioni, 'eccezione di serie', 'eccezioni di serie'], [t.attivita, 'attività', 'attività'], [t.invariati, 'già uguale', 'già uguali'], [t.conservati, 'non sovrascritto perché modificato qui', 'non sovrascritti perché modificati qui']] as [number, string, string][]).filter(x => x[0]).map(x => x[0] + ' ' + x[x[0] === 1 ? 1 : 2]);
       avviso(parti.length ? 'Da ' + (fs.length > 1 ? fs.length + ' file' : fs[0].name) + ': ' + parti.join(', ') + '.' : 'Nessun evento trovato.', t.conservati ? 8000 : undefined);
     }).catch(() => undefined);   // chunk non scaricato: l'avviso l'ha già dato conIcs
   } }) as HTMLInputElement;

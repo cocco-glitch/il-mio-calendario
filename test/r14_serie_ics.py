@@ -58,9 +58,10 @@ with sync_playwright() as p:
     ok(r['ecc'] == ['Anatomia (recupero)@2026-12-15T14:00'], 'U-013: l\'occorrenza modificata è un evento staccato con serieId (%s)' % r['ecc'])
     ok(r['ny'] == '2026-12-10T15:00', 'U-013: TZID America/New_York 9:00 → 15:00 ora di Roma (%s)' % r['ny'])
     ok(r['task'] == ['2026-12-20', 3, False] and e1['attivita'] == 1, 'U-013: VTODO importato come attività con scadenza e priorità (%s, %s)' % (r['task'], e1))
+    ok(e1['nuovi'] == 2 and e1['eccezioni'] == 2, 'U-013: avviso giusto, 2 eventi nuovi + 2 eccezioni (spostata e annullata), nessuna contata due volte (%s)' % e1)
     # U-013: reimport. Invariato → niente; modificato qui → resta com'è; cambiato solo nel file → aggiornato
     e2 = pg.evaluate("ics => importaIcs(ics)", ICS)
-    ok(e2['nuovi'] == 0 and e2['aggiornati'] == 0 and e2['invariati'] >= 2, 'U-013: reimport identico non tocca nulla (%s)' % e2)
+    ok(e2['nuovi'] == 0 and e2['aggiornati'] == 0 and e2['eccezioni'] == 0 and e2['invariati'] >= 2, 'U-013: reimport identico non tocca nulla (%s)' % e2)
     pg.evaluate("() => { const s = Stato.prendi('ics-corsouniit'); s.titolo = 'Anatomia — aula 3'; s.note = 'portare atlante'; Stato.salva(s); }")
     e3 = pg.evaluate("ics => importaIcs(ics.replace('SUMMARY:Anatomia\\r\\n', 'SUMMARY:Anatomia umana\\r\\n'))", ICS)
     r = pg.evaluate("() => [Stato.prendi('ics-corsouniit').titolo, Stato.prendi('ics-corsouniit').note]")

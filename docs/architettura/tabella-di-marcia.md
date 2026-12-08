@@ -247,12 +247,12 @@ Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), 
 
 ## Ondata 4 — Interfaccia
 
-### R14 — Calendario: tempo, serie, impaginazione, specchio, notifiche (10 aperti, 36.0 h)
+### R14 — Calendario: tempo, serie, impaginazione, specchio, notifiche (8 aperti, 26.0 h; U-013 e U-014 chiusi sul ramo il 08/12)
 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
-| U-013 | alta | M | Import .ics: RECURRENCE-ID distrugge la serie, TZID e VTODO ignorati, reimport che sovrascrive | `src/06-gcal.ts:174-215` (id :186-187, `Stato.salva` cieco :198) |  |
-| U-014 | alta | M | Serie ricorrenti: «Tutta la serie» non sposta, eccezioni orfane, logica scritta due volte | `src/05-editor.ts:159-177,190`; `src/08-viste.ts:790-806` |  |
+| U-013 | alta | M | Import .ics: RECURRENCE-ID distrugge la serie, TZID e VTODO ignorati, reimport che sovrascrive | `src/06-gcal.ts:174-215` (id :186-187, `Stato.salva` cieco :198) || ✅ 08/12 sul ramo (c04844c): RECURRENCE-ID → eccezione + evento staccato, CANCELLED → esclusione, TZID convertito in ora di Roma, VTODO → attività, reimport con impronta (nuovo/uguale/aggiornato/non sovrascritto); import/export nel chunk `ics.js` (3,3 KB) |
+| U-014 | alta | M | Serie ricorrenti: «Tutta la serie» non sposta, eccezioni orfane, logica scritta due volte | `src/05-editor.ts:159-177,190`; `src/08-viste.ts:790-806` || ✅ 08/12 sul ramo (c04844c): modulo `Serie` unico (escludi/stacca/sposta/elimina) usato da editor e griglia; «Tutta la serie» sposta giorni, eccezioni e fine; eliminare la serie toglie gli staccati |
 | K-03 | media | S | Promemoria degli eventi spostati dal «silenzio» dopo l'inizio dell'evento, con testo falso | `src/06-notifiche.ts:56,62` |  |
 | K-04 | media | S | Spegnere le notifiche o rigenerare il codice non ferma quelle già programmate (fino a 72 h) | `src/08-viste.ts:705,716`; `src/06-notifiche.ts:100,135-138` |  |
 | U-015 | media | M | Cambio d'ora: griglia sfalsata di un'ora e trascinamento che sposta di un'ora (2 giorni l'anno) | `src/08-viste.ts:294-299,792`; `src/03-modello.ts:366,376`; `src/01-util.ts:69` |  |
@@ -262,11 +262,11 @@ Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), 
 | U-070 | media | M | Settimana a 360: 6 eventi sovrapposti larghi 13 px | `src/08-viste.ts:294-311,324-330` |  |
 | U-146 | bassa | M | Esportazione .ics incompleta; fuso Europe/Rome fisso | `src/06-gcal.ts:60,157-171` |  |
 
-### R17 — Un solo archivio di testo e un solo campo rapido (11 aperti, 37.5 h)
+### R17 — Un solo archivio di testo e un solo campo rapido (10 aperti, 32.5 h; U-012 chiuso sul ramo il 08/12)
 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
-| U-012 | alta | M | Correggere un refuso nella domanda crea una carta nuova e perde la storia FSRS | `src/07-carte.ts:111`; `src/07-appunti.ts:43-46` |  |
+| U-012 | alta | M | Correggere un refuso nella domanda crea una carta nuova e perde la storia FSRS | `src/07-carte.ts:111`; `src/07-appunti.ts:43-46` || ✅ 08/12 sul ramo (c04844c): la carta riscritta (Damerau ≤ 20%) eredita memoria FSRS, inversa e contesto; prova rossa sulla build precedente 2 FAIL |
 | U-059 | media | L | Note (Altro) e Appunti: due archivi di testo libero | `src/05-editor.ts:240-289` (voce «Nota» :285); `src/08-viste.ts:415-438,446,454` |  |
 | U-060 | media | S | Promemoria creato da Oggi › ＋ senza scadenza, assente in Oggi | `src/05-editor.ts:288`; `src/08-viste.ts:122-126,387-389`; `src/07-rapido.ts:134` |  |
 | U-063 | media | S | L'aggiunta rapida unisce due richieste in un solo promemoria | `src/07-rapido.ts:134`; `src/07-assistente.ts:170-175` |  |
@@ -349,7 +349,7 @@ Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), 
 | U-072 | bassa | S | Testi che rimandano a interfacce sparite; «[object Object] carte» | `src/07-locale.ts:133-134`; `src/07-ia.ts:565,611,616,630`; `src/08-lungo.ts:68-71,98`; `src/su-richiesta/07-aiuti.ts:32`; `src/07-importadrive.ts:567`; `src/su-richiesta/07-preparazione.ts:16` |  |
 | U-177 | bassa | S | Plurali sbagliati («1 sezioni», «1 carte») | `src/07-coda.ts:54`; `src/07-appunti.ts:361`; `src/08-viste.ts:272` |  |
 
-### singolo — Interventi singoli (23 aperti, 48.5 h)
+### singolo — Interventi singoli (22 aperti, 47.0 h; U-212 chiuso sul ramo il 08/12)
 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
@@ -376,7 +376,7 @@ Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), 
 | U-198 | bassa | S | Appunti a mano: «Elimina pagina» lascia i tratti che attraversano il bordo | `src/07-mano.ts:395-401` |  |
 | U-201 | bassa | S | Sessione: «Riduci» accumula gli esclusi senza limite, il pannello «Modifica» si richiude, titoli ambigui | `src/su-richiesta/07-sessionestudio.ts` (`riduci`); `src/su-richiesta/07-sessionestudioui.ts:163-194` |  |
 | U-203 | bassa | S | Senza Web Locks (contesto non sicuro, iOS < 15.4) nessun quiz si apre, con l'errore falso «già aperto in un'altra finestra» | `src/su-richiesta/07-quizsessione.ts:21`; `src/07-quizapp.ts:253` |  |
-| U-212 | alta | S | Crea quiz con fonti in inglese: 0 pronte su 12 in due giri. Il 72-82% degli scarti è «citazione»: Groq traduce le citazioni in italiano (27 su 37), Gemini e Cohere spesso non le danno (25 domande su 35). Il prompt chiede «parola per parola» ma non «nella lingua della fonte, senza tradurre» | `src/su-richiesta/07-cervelloquiz.ts:45` (regola `cit`), `:21` (feedback) | nuovo 08/12, da `test/corpus/ai_vera.py` (quiz12b, quiz12c). Da misurare dopo la correzione sullo stesso seme |
+| U-212 | alta | S | Crea quiz con fonti in inglese: 0 pronte su 12 in due giri. Il 72-82% degli scarti è «citazione»: Groq traduce le citazioni in italiano (27 su 37), Gemini e Cohere spesso non le danno (25 domande su 35). Il prompt chiede «parola per parola» ma non «nella lingua della fonte, senza tradurre» | `src/su-richiesta/07-cervelloquiz.ts:45` (regola `cit`), `:21` (feedback) | ✅ 08/12 sul ramo (6ed3ad8, 6e44a56, 3b37af8): prompt «nella lingua della fonte, senza tradurre»; `Locale.trattoFonte` ripara la citazione con la formula persa da pdf.js. AI vera seme 1 (`ai_vera.py`): da 0 a 12 e 11 pronte su 12 (u212b, u212c), scarti per citazione 8% e 25% (`docs/simulazioni/2026-12-08-collaudo-corpus.md`) |
 | U-210 | media | S | Chiave AI rifiutata (xkiro: 401 «Invalid or disabled API key») mostrata come «Modelli AI sovraccarichi: riprendo da solo alle…» e ritentata ogni minuto senza fine (20 errori in 10 minuti): `solo401` non scatta, l'errore passa per transitorio | `src/07-ia.ts:639-640,678-684`; `src/su-richiesta/07-cervelloquiz.ts:93,438` | nuovo 08/12, da `test/corpus/ai_vera.py`. Causa da isolare (stato o classe dell'errore) |
 | U-211 | bassa | S | ~~Crea quiz: campi avanzati senza tetto~~ Falso allarme dello stress test: il modulo limita già multiple + completamenti a 200 (anche schede × quantità) e QuizPiano a 60. Solo l'API interna `CreaQuiz.avvia` accetta di più (1.000 in 9,8 s), ma nessun percorso dell'app la chiama oltre 200 | `src/07-creaquiz.ts:399,405`; `src/su-richiesta/07-quizpiano.ts:163,165`; `src/07-creaquiz.ts:438` | 08/12: l'utente sceglie il tetto di 200 anche sui campi avanzati, già vero. Aperta la scelta: guardia anche in `avvia` (contratto P0.67: 1-200) |
 
