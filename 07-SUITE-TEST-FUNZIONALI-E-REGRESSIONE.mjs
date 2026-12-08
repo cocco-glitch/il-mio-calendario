@@ -21,7 +21,9 @@ function nelWorker(nome) {
   const scritto = b.includes("writeFileSync('dist/" + nome + "'") || fs.existsSync(path.join(RADICE, 'public', nome));
   return scritto && !fuori.includes("'" + nome + "'") && sw.includes("const FILE = ['__FILE__'];") && /JSON\.stringify\(fileWorker\)/.test(b);
 }
-const leggi = f => fs.readFileSync(path.join(SRC, f), 'utf8').replace(/\r\n/g, '\n');
+const leggi0 = f => fs.readFileSync(path.join(SRC, f), 'utf8').replace(/\r\n/g, '\n');
+// 08/12: il wizard di PianiAI sta nel chunk piano-crea.js (su-richiesta/07-pianocrea.ts): i controlli statici su 07-pianiai.ts lo leggono insieme
+const leggi = f => leggi0(f) + (f === '07-pianiai.ts' ? '\n' + leggi0('su-richiesta/07-pianocrea.ts') : '');
 
 let ok = 0, ko = 0; const fallite = [];
 function t(nome, fn) {
@@ -1058,7 +1060,7 @@ await t('testBurnoutCircuitBreaker48h: errori +30% in 2 giorni → de-load 48 h 
 t('D19 questionario: fuori dal modulo, chunk profilo-studio.js (build + sw), 7 domande (5 rMEQ + sonno + pausa), 0 token, niente pesi', () => {
   const ui = leggi('07-pianiai.ts'), ch = leggi('su-richiesta/07-profilostudio.ts'), pl = leggi('07-pianificatore.ts');
   vero(/PROFILOSTUDIO=\['07-profilostudio\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && nelWorker('profilo-studio.js'), 'build + sw');
-  vero(/caricaChunk\('profilo-studio\.js'/.test(ui) && /!profiloSalvato\(\) && !\(await chiediProfilo\(true\)\)/.test(ui), 'al primo «Crea» si apre il questionario');
+  vero(/caricaChunk\('profilo-studio\.js'/.test(ui) && /!(PianiAI\.)?profiloSalvato\(\) && !\(await (PianiAI\.)?chiediProfilo\(true\)\)/.test(ui), 'al primo «Crea» si apre il questionario');
   vero(!/DOMANDE_UNIVERSALI|generaDomandeCalibrazione|applicaRisposte|pesiIniziali|3 domande sulla materia/.test(ui + pl), 'via selettori, calibrazione AI e pesi');
   eq((ch.match(/\{ tit: '/g) || []).length, 7, '7 domande'); eq((ch.match(/perche: R,/g) || []).length, 5, '5 rMEQ');
   vero(/Pianificatore\.descriviProfilo/.test(leggi('08-viste.ts')) || /PianiAI\.chiediProfilo/.test(leggi('08-viste.ts')), 'modifica anche da Altro');

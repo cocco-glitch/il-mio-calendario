@@ -105,7 +105,7 @@ t('banca reale (217 schede): 0 doppioni alle soglie dell\'audit', () => {
 
 // ---------- guardie statiche ----------
 t('aggancio in PianiAI: solo con la mappa AI, dentro try, mai bloccante; Ricalcola conserva gli avvisi', () => {
-  const s = leggi('07-pianiai.ts');
+  const s = leggi('su-richiesta/07-pianocrea.ts');   // 08/12: il wizard di PianiAI è nel chunk piano-crea.js
   vero(/r\.fonte === 'ai' && r\.struttura/.test(s) && /Copertura\.analizza\(r\.piano\.unita, r\.struttura/.test(s));
   vero(/catch \(e\) \{ console\.warn\('Copertura non calcolata/.test(s));
   // Ricalcola è in 07-adattapiano.ts dal 03/12 (f93b517): lì il piano nuovo eredita gli avvisi
