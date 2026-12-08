@@ -27,7 +27,7 @@ def una_volta(s):
 
 CREA = """async (titoloISO) => {
   const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
-  const U = [1, 2, 3, 4].map(i => ({ uid: 'C' + i, titolo: 'Legami chimici ' + i, prereq: i > 1 ? ['C' + (i - 1)] : [], densita: 3, minutiBase: 120, concettiChiave: [] }));
+  const U = [1, 2, 3, 4].map(i => ({ uid: 'C' + i, titolo: 'Legami chimici e geometria molecolare ' + i, prereq: i > 1 ? ['C' + (i - 1)] : [], densita: 3, minutiBase: 120, concettiChiave: [] }));
   const v = { materiaCodice: 'C', archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: ymd(piuGiorni(oggi, 21)), livelloPartenza: 'da_zero', livelloObiettivo: 4,
     finestreSettimanali: [0, 1, 2, 3, 4, 5, 6].map(g => ({ giornoSettimana: g, oraInizio: '09:00', oraFine: '20:00' })), maxOreGiorno: 3 };
   const x = await Pianificatore.creaPiano(v, PianiAI.dipendenze({ usaAI: false, unita: U, pid: 'ai-chi', titolo: titoloISO }));
@@ -54,7 +54,8 @@ with sync_playwright() as p:
     ok(len(sess) >= 3, 'A: righe di oggi nel Piano (%d)' % len(sess))
     ok(all(pulito(r['t']) for r in sess), 'A: titoli senza codici né date (%s)' % [r['t'] for r in sess if not pulito(r['t'])][:2])
     ok(all(r['t'].count('L1') + r['t'].count('L2') <= 1 for r in sess), 'A: il livello compare una volta (%s)' % sess[0]['t'])
-    ok(all(r['t'].startswith('Chi · Legami chimici') for r in sess), 'A: titolo «Chi · Legami chimici …» (%s)' % sess[0]['t'])
+    TIT = re.compile(r'^Chi · L\d \w+ · Legami chimici e geometria molecolare \d( \(\d/\d\))?$')
+    ok(all(TIT.match(r['t']) for r in sess), 'A: titolo «Chi · L1 Comprensione · Legami chimici 1 (1/2)», livello davanti (%s)' % [r['t'] for r in sess if not TIT.match(r['t'])][:2])
     ok(all(una_volta(r['s']) and re.search(r'\d{2}:\d{2}–\d{2}:\d{2} · \d+ min', r['s']) for r in sess), 'A: ora e durata una volta (%s)' % [r['s'] for r in sess][:2])
     ok(len(buf) == 1 and re.search(r'\d{2}:\d{2}–\d{2}:\d{2} · 20 min', buf[0]['s']), 'A: il Buffer ha il suo orario (%s)' % buf)
     larg = pg.evaluate("[...document.querySelectorAll('#piano-oggi .voce-lista.task')].filter(r => /Legami/.test(r.textContent)).map(r => Math.round(r.querySelector('.voce-corpo').getBoundingClientRect().width))")
@@ -74,6 +75,11 @@ with sync_playwright() as p:
     so = [r for r in ro if 'Legami' in r['t']]; bo = [r for r in ro if 'Buffer' in r['t']]
     ok(len(so) >= 3 and all(una_volta(r['s']) for r in so + bo), 'B: in Oggi ora e durata una volta (%s)' % [r['s'] for r in so + bo][:2])
     ok(all(pulito(r['t']) for r in so), 'B: in Oggi titoli senza codici (%s)' % [r['t'] for r in so][:1])
+    # allineamento 1: il titolo in Oggi sta su una riga; il livello deve restare visibile prima dei puntini
+    vis = pg.evaluate("""() => [...document.querySelectorAll('main section.card .voce-lista .voce-titolo')].filter(e => /Legami/.test(e.textContent)).map(e => {
+      const r = document.createRange(), n = [...e.childNodes].find(x => x.nodeType === 3 && /L\\d/.test(x.textContent)); if (!n) return false;
+      const i = n.textContent.search(/L\\d/); r.setStart(n, i); r.setEnd(n, i + 2); return r.getBoundingClientRect().right <= e.getBoundingClientRect().right; })""")
+    ok(vis and all(vis), 'B: in Oggi il livello (L1…) si vede prima dei puntini (%s)' % vis)
     if '--foto' in sys.argv:
         card.scroll_into_view_if_needed(); pg.screenshot(path=os.environ.get('FOTO', 'u057') + '-oggi.png')
 
@@ -97,7 +103,7 @@ with sync_playwright() as p:
     ok(fin and all(v.startswith('Chi · ') and len(v) > 12 for v in fin), 'D: voci della settimana finale con materia e nome (%s)' % fin[:2])
     ok(rip and rip[0].startswith('Chi ·'), 'D: riposo con la materia, non la chiave (%s)' % rip)
     ses = [(k, v) for k, v in et.items() if re.search(r'~C1~L2$', k)]
-    ok(ses and ses[0][1] == 'Chi · Legami chimici 1 · L2 Elaborazione', 'D: etichetta da sola = materia + nome della voce (%s)' % ses[:1])
+    ok(ses and ses[0][1] == 'Chi · L2 Elaborazione · Legami chimici e geometria molecolare 1', 'D: etichetta da sola = materia + nome della voce (%s)' % ses[:1])
     ok(pg.evaluate("Studio.etichetta('C~zz~C9~L2')") == 'Chi · sessione' and pg.evaluate("Studio.etichetta('C~zz~FIN~20261222')") == 'Chi · settimana finale 22 dic',
        'D: chiavi di un piano assente → ripiego leggibile (%s, %s)' % (pg.evaluate("Studio.etichetta('C~zz~C9~L2')"), pg.evaluate("Studio.etichetta('C~zz~FIN~20261222')")))
 

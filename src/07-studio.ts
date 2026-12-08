@@ -235,8 +235,11 @@ const Studio = (() => {
   function etichetta(k: string): string {
     const a = /^[A-Z]+~[^~]+~([^~]+)(?:~(\d{4})(\d\d)(\d\d))?/.exec(k); if (!a) return sigla(k);
     const t = titoliAI().get(k), sp = SPECIALI_AI[a[1]];
-    return sigla(k) + ' · ' + (t || (sp ? sp + (a[2] ? ' ' + fmt(new Date(+a[2], +a[3] - 1, +a[4]), { day: 'numeric', month: 'short' }) : '') : /~R\d+$/.test(k) ? 'ripasso' : 'sessione')); }
-  const nomeVoce = (v: { k: string; t: string; speciale?: boolean }): string => v.speciale ? v.t : sigla(v.k) + ' · ' + v.t;
+    return sigla(k) + ' · ' + (t ? livelloAvanti(t) : (sp ? sp + (a[2] ? ' ' + fmt(new Date(+a[2], +a[3] - 1, +a[4]), { day: 'numeric', month: 'short' }) : '') : /~R\d+$/.test(k) ? 'ripasso' : 'sessione')); }
+  // U-057 allineamento 1 (08/12): nelle voci AI il livello va davanti («L1 Comprensione · Legami chimici 1 (1/2)»): in Oggi il titolo sta
+  // su una riga e con nomi d'unità lunghi il livello finiva nei puntini. Solo vista: i dati salvati restano «unità · L1 Nome (k/n)»
+  const livelloAvanti = (t: string): string => t.replace(/^(.+) · (L\d [^·(]+?)( \(\d+\/\d+\))?$/, '$2 · $1$3');
+  const nomeVoce = (v: { k: string; t: string; speciale?: boolean }): string => v.speciale ? v.t : sigla(v.k) + ' · ' + (/~/.test(v.k) ? livelloAvanti(v.t) : v.t);
 
   // ---------- Piano ----------
   // Chiavi degli spostamenti: 'sp-<k>' per il piano principale, 'sp-<idPiano>-<k>' per gli altri.
