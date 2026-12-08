@@ -30,12 +30,17 @@ with sync_playwright() as p:
     # la sezione si riempie a richiesta (chunk del motore): si tocca la scheda solo a sezione completa
     pg.wait_for_function("() => { const s = document.querySelector('.pad-sezione'); return !!(s && s.querySelector('.pad-scheda') && !/Carico…/.test(s.textContent)); }", timeout=15000)
     scheda = pg.locator('.pad-scheda').first
+    # 08/12 (run 47945866523: aperta False dopo il clic): si segna la scheda cliccata e main, per distinguere ridisegno completo
+    # (main nuovo), sezione riempita di nuovo (scheda cliccata sparita, main uguale) e clic che non apre (scheda cliccata chiusa)
+    scheda.evaluate("d => { d.dataset.cliccata = '1'; window.__main = document.querySelector('main'); }")
     scheda.locator('summary').click()
     # fine vera del riempimento: righe della matrice oppure riga di stato senza «⏳» (errore della banca). In CI 2 rossi su ~22 giri
     # a 10 s fissi senza sapere perché: ora, se manca, si stampa lo stato completo (scheda aperta, matrice avviata, testo di stato).
     CORPO = """const d = document.querySelector('.pad-scheda'), st = d && d.querySelector('p[role=status]');
       const x = { righe: document.querySelectorAll('.pad-matrice > li').length, aperta: !!(d && d.open), avviata: !!(d && d.dataset.matrice),
-        schede: document.querySelectorAll('.pad-scheda').length, stato: st ? st.textContent : null };"""
+        schede: document.querySelectorAll('.pad-scheda').length, stato: st ? st.textContent : null,
+        cliccata: (c => c ? (c.open ? 'aperta' : 'chiusa') : 'sparita')(document.querySelector('.pad-scheda[data-cliccata]')),
+        mainUguale: document.querySelector('main') === window.__main };"""
     STATO_MATRICE = '() => { ' + CORPO + ' return x; }'
     try:
         pg.wait_for_function('() => { ' + CORPO + " return x.righe > 0 || !!(x.stato && !x.stato.startsWith('⏳')); }", timeout=20000)
