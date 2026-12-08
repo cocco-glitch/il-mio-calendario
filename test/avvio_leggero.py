@@ -42,10 +42,6 @@ with sync_playwright() as p:
         ctx.route('https://**/*', lambda r: r.abort())
         if caso == 'uno-giu':
             ctx.route('**/studio/step-2.json', lambda r: r.abort())
-        # un po' di latenza uguale per tutti i pacchetti, così la sovrapposizione si vede anche in locale
-        def lento(r):
-            import time; time.sleep(0.15); r.continue_()
-        ctx.route(re.compile(r'.*/studio/(step-[13]|piano[^/]*)\.json'), lento)
         pg = ctx.new_page(); pagina_err = []
         pg.on('pageerror', lambda e: pagina_err.append(str(e)))
         pg.add_init_script(SPIA)
