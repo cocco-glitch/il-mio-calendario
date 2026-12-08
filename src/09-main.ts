@@ -393,9 +393,12 @@ async function avvia(): Promise<void> {
   if (Drive.collegato && navigator.onLine) Drive.sincronizza(false);
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applicaTema);
 
-  controllaAvvisi();
-  setInterval(controllaAvvisi, 30000);
-  Notifiche.programma();
+  // U-147 (R22): promemoria e notifiche dopo il primo fotogramma, non nello stesso compito del disegno
+  requestAnimationFrame(() => setTimeout(() => {
+    controllaAvvisi();
+    setInterval(controllaAvvisi, 30000);
+    Notifiche.programma();
+  }, 0));
   // Al ritorno sull'app (es. dalla Home dell'iPhone) aggiorno giorno e avvisi.
   let giornoMostrato = ymd(new Date());
   document.addEventListener('visibilitychange', () => {
