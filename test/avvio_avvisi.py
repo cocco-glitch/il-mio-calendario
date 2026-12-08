@@ -34,10 +34,10 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     ctx.route('https://**/*', lambda r: r.abort())
     pg = ctx.new_page()
-    pg.goto(url); pg.wait_for_selector('.tabbar'); pg.wait_for_timeout(500)
+    pg.goto(url); pg.wait_for_selector('.tabbar')
     pg.evaluate("""() => { const n = Date.now();
       Stato.salva({ id: 'avv-ev', type: 'evento', updatedAt: 0, titolo: 'Lezione avvio', inizio: dtStr(new Date(n + 5 * 60000)), fine: dtStr(new Date(n + 65 * 60000)), tuttoIlGiorno: false, promemoria: [10] }); }""")
-    pg.wait_for_timeout(800)   # il salvataggio arriva su IndexedDB
+    pg.evaluate('() => Stato.scritto()')   # il salvataggio è confermato su IndexedDB
     pg.evaluate("() => localStorage.setItem('imc-ultimo-controllo', String(Date.now() - 10 * 60000))")
     pg.add_init_script(SPIA)
     pg.reload()
