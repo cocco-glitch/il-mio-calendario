@@ -19,14 +19,7 @@ const CalPilota = (() => {
   function piano(ag: HTMLElement): void {
     let n = 0;
     ag.querySelectorAll<HTMLElement>(':scope > .agenda-giorno').forEach(g => {
-      g.querySelectorAll<HTMLElement>('.voce-lista.task').forEach(r => {
-        const az = Array.from(r.querySelectorAll<HTMLButtonElement>(':scope > .btn-testo'));
-        if (!az.length) return;
-        az.forEach(b => b.hidden = true);
-        const t = r.querySelector('.voce-titolo')?.textContent || 'step';
-        const m = tendina('⋯', () => az.map(b => ({ testo: b.textContent || '', azione: () => b.click() })), 'Azioni: ' + t);
-        m.classList.add('cl-azioni'); r.append(m);
-      });
+      // U-056 (08/12): il ⋯ delle azioni ora nasce con la riga (MenuLungo.tendinaVoce), per tutti: qui resta solo il conteggio
       const sp = g.querySelectorAll('.spunta'), on = g.querySelectorAll('.spunta.on').length;
       n += on;
       if (sp.length) g.querySelector('.agenda-data')?.append(h('span.cl-conto' + (on === sp.length ? '.ok' : ''), null, on === sp.length ? '✓ fatto' : on + '/' + sp.length));

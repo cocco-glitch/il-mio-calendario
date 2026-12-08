@@ -115,8 +115,9 @@ with sync_playwright() as p:
     # R15 U-122: prima «count() >= 0 and '' in …» (sempre vero). Il sottotitolo della voce Chi 2.2 porta le sue carte
     nc = pg.evaluate("(() => { const n = Carte.conta(Carte.mazzi().filter(m => m.sub === 'C2.2').map(m => m.id)); return [n.nuove + n.ripasso, n.totale]; })()")
     attesa = ('%d carte oggi' % nc[0]) if nc[0] else ('%d carte' % nc[1])   # 🃏 diventa un'icona: nel testo resta il numero
-    voce = re.search(r'Chi 2\.2 · .*?\n(.*?)\nStudia', pg.inner_text('main'), re.S)
-    ok(nc[1] > 0 and voce is not None and attesa in voce.group(1), 'vista Piano: flashcard collegate nel sottotitolo di Chi 2.2 («%s» in %r)' % (attesa, voce and voce.group(1)))
+    # U-056: il sottotitolo si legge dalla riga di Chi 2.2 (prima dal testo della pagina fino al pulsante «Studia», che ora è nel ⋯)
+    sotto = pg.evaluate("(() => { const r = [...document.querySelectorAll('main .voce-lista.task')].find(x => /^Chi 2\\.2 · /.test(x.querySelector('.voce-titolo')?.textContent || '')); return r ? r.querySelector('.voce-sotto').textContent : null; })()")
+    ok(nc[1] > 0 and sotto is not None and attesa in sotto, 'vista Piano: flashcard collegate nel sottotitolo di Chi 2.2 («%s» in %r)' % (attesa, sotto))
     pg.evaluate("UI.studioSub = 'B2.2'; UI.studioVista = 'schede'; disegna()"); pg.wait_for_timeout(150)
     pg.click('text=Crea flashcard per Bio 2.2'); pg.wait_for_selector('.foglio textarea')
     ok(pg.evaluate("Carte.mazzi().some(m => m.sub === 'B2.2')"), 'sotto-step senza carte: crea un mazzo già collegato')

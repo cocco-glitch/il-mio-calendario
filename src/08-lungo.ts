@@ -91,19 +91,27 @@ const MenuLungo = {
     }
     return [];
   },
-  /** una voce del piano (es. Chi 2.2): tutto ciò che è collegato a quello step */
-  step(k: string): VoceLungo[] {
-    const t = Studio.trovaSotto(k.replace(/^G2-/, '')); if (!t) return [];
-    const et = Studio.etichetta(t.sub.k);
-    const mz = Carte.mazzi().filter(m => m.sub === t.sub.k);
-    const ap = Appunti.tutti().filter(a => a.sub === t.sub.k);
+  /** U-056 (08/12): le azioni di una voce di studio (Piano, Oggi, Agenda), una sola lista per il ⋯ della riga e il tocco prolungato.
+   *  Il tocco normale apre lo step, quindi «Apri» non c'è. `g`: il giorno del piano, per «Sposta». Voci speciali (simulazioni…): nessuna. */
+  voce(v: VocePiano, p: PkPiano, g?: GiornoPiano): VoceLungo[] {
+    if (v.speciale) return [];
+    const t = Studio.trovaSotto(v.k.replace(/^G2-/, '')), k = t ? t.sub.k : '', et = t ? Studio.etichetta(k) : v.t;
+    const mz = t ? Carte.mazzi().filter(m => m.sub === k) : [], ap = t ? Appunti.tutti().filter(a => a.sub === k) : [];
     return [
-      { t: 'Apri ' + et, ic: 'quiz', f: () => vaiStudio('schede', { sub: t.sub.k, step: t.pk.id }) },
-      { t: 'Avvia timer', sotto: Timer.durate().studio + ' min su ' + et, ic: 'cronometro', f: () => Timer.avvia({ m: materiaDi(t.sub.k), k: t.sub.k, titolo: et }) },
-      mz.length ? { t: 'Flashcard dello step', sotto: Carte.conta(mz.map(m => m.id)) + ' carte', ic: 'carte', f: () => vaiStudio('carte') } : null,
-      ap.length ? { t: 'Appunto: ' + (ap[0].titolo || et), ic: 'documento', f: () => apriAppunto(ap[0]) } : { t: 'Nuovo appunto su ' + et, ic: 'piu', f: () => apriAppunto(undefined, { sub: t.sub.k }) },
-      { t: 'Errori di questo step', ic: 'avvertenza', f: () => vaiStudio('errori') },
+      t ? { t: 'Studia', sotto: 'le pagine di ' + et, ic: 'libri', f: () => conFontiStudio(() => FontiStudioUI.daVoce(v)) } : null,
+      { t: 'Quiz', sotto: et, ic: 'quiz', f: () => CreaQuiz.dalPiano(p, v) },
+      g ? { t: 'Sposta', sotto: 'a un altro giorno', ic: 'cal', f: () => apriSposta(v, g, p) } : null,
+      { t: 'Avvia timer', sotto: (v.min || Timer.durate().studio) + ' min su ' + et, ic: 'cronometro',
+        f: () => Timer.avvia({ m: p.vincoliAI ? p.vincoliAI.materiaCodice : materiaDi(k || v.k), k: k || v.k, titolo: et, durata: v.min || undefined }) },
+      mz.length ? { t: 'Flashcard dello step', sotto: Carte.conta(mz.map(m => m.id)).totale + ' carte', ic: 'carte', f: () => vaiStudio('carte') } : null,
+      ap.length ? { t: 'Appunto: ' + (ap[0].titolo || et), ic: 'documento', f: () => apriAppunto(ap[0]) }
+        : { t: 'Nuovo appunto su ' + et, ic: 'piu', f: () => apriAppunto(undefined, t ? { sub: k } : { titolo: v.t }) },
     ].filter(Boolean) as VoceLungo[];
+  },
+  /** U-056: il ⋯ visibile accanto alla riga, con le stesse voci del tocco prolungato (regola ⭐: il tocco prolungato non è mai l'unica via). */
+  tendinaVoce(v: VocePiano, p: PkPiano, g?: GiornoPiano): HTMLElement {
+    const b = tendina('⋯', () => MenuLungo.voce(v, p, g).map(x => ({ testo: x.t, azione: x.f })), 'Azioni: ' + v.t);
+    b.classList.add('st-azioni'); return b;
   },
   /** 06/12 sera: con `e` anche le azioni di quell'esame; `modifica` falso dove il tocco normale apre già l'editor (Studio › Esami). */
   esame(e?: Esame, modifica = true): (VoceLungo | null)[] {

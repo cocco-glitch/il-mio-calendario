@@ -501,11 +501,9 @@ function rigaStudio(x: VoceGiorno): HTMLElement {
   const riga = lungo(h('button.voce-lista', { onclick: () => { if (sim) { conMotoreStudio(() => ComponiQuiz.daVoce(x.p, x.v)); return; } if (t) vaiStudio('schede', { sub: t.sub.k, step: t.pk.id }); else vaiStudio('piano', { piano: x.p.id }); } },
     h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }),
     h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + (x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + ' · ' + x.v.t)),
-      h('span.voce-sotto', null, (x.v as any).ora ? (x.v as any).ora + ' · ' + (x.v as any).min + ' min · ' : '', x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.step(x.v.k), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
-  return x.v.speciale ? riga : h('div', { onclick: (e: Event) => { if (e.target === e.currentTarget) riga.click(); } }, riga,
-    t ? h('button.btn-testo', { onclick: () => conFontiStudio(() => FontiStudioUI.daVoce(x.v)), 'aria-label': 'Studia ' + x.v.t }, 'Inizia a studiare') : null,
-    h('button.btn-testo', { onclick: () => CreaQuiz.dalPiano(x.p, x.v), 'aria-label': 'Quiz su ' + x.v.t }, 'Quiz'),
-    x.v.min && x.p.vincoliAI ? h('button.btn-testo', { onclick: () => Timer.avvia({ m: x.p.vincoliAI!.materiaCodice, k: x.v.k, titolo: x.v.t, durata: x.v.min }), 'aria-label': 'Timer su ' + x.v.t }, '▶ Timer') : null);
+      h('span.voce-sotto', null, (x.v as any).ora ? (x.v as any).ora + ' · ' + (x.v as any).min + ' min · ' : '', x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.voce(x.v, x.p, x.g), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
+  // U-056 (08/12): le azioni stanno nel ⋯ accanto alla riga (le stesse del tocco prolungato), non più in fila sotto: nell'Agenda erano 142 «Quiz»
+  return x.v.speciale ? riga : h('div.riga-azioni', { onclick: (e: Event) => { if (e.target === e.currentTarget) riga.click(); } }, riga, MenuLungo.tendinaVoce(x.v, x.p, x.g));
 }
 /** "3/9 prioritarie · 19 pag." (teoria) oppure "1 · priorità ... 2 · raffina ..." (raffinamento). */
 /** v0.20.2: flashcard collegate al sotto-step, da aggiungere al sottotitolo delle voci del piano. */
@@ -677,16 +675,16 @@ function vistaPiano(piano: PkPiano): HTMLElement {
       h('div.agenda-voci', null,
         voci.map(({ v, g: go }) => {
           const fatto = !v.speciale && Studio.stepFatto(v.k, piano), t = Studio.trovaSotto(v.k), tardi = !v.speciale && !fatto && d < oggiK;
+          const menu = v.speciale ? null : MenuLungo.tendinaVoce(v, piano, go);   // U-056: le azioni nel ⋯, come il tocco prolungato
           return h('div.voce-lista.task' + (fatto ? '.fatto' : ''), null,
             v.speciale ? h('span.barra', { style: { background: 'var(--tenue)' } })
               : h('button.spunta' + (fatto ? '.on' : ''), { style: { '--c': coloreChiave(v.k) }, 'aria-label': t ? 'Apri lo step' : fatto ? 'Segna da fare' : 'Segna fatto', onclick: () => { if (t) { UI.studioSub = v.k; disegna(); } else Studio.segnaStepAMano(v.k, piano, !fatto); } }, fatto ? '✓' : ''),
-            h('button.voce-corpo', { onclick: () => { if (t) { UI.studioSub = v.k; disegna(); } } },
+            lungo(h('button.voce-corpo', { onclick: () => { if (t) { UI.studioSub = v.k; disegna(); } else menu?.click(); } },
               h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.speciale ? v.t : Studio.etichetta(v.k) + ' · ' + v.t),
               h('span.voce-sotto' + (tardi ? '.scaduto' : ''), { style: { whiteSpace: 'normal' } }, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano),
                 !v.speciale && v.metodi?.length ? ' · ' + v.d : '', tardi ? ' · in ritardo' : '', go.data !== d ? ' · spostato dal ' + fmt(daYmd(go.data), { day: 'numeric', month: 'short' }) : '')),
-            t && !v.speciale ? h('button.btn-testo', { onclick: () => conFontiStudio(() => FontiStudioUI.daVoce(v)), 'aria-label': 'Studia ' + v.t }, 'Studia') : null,
-            v.speciale ? null : h('button.btn-testo', { onclick: () => CreaQuiz.dalPiano(piano, v), 'aria-label': 'Quiz su ' + v.t }, 'Quiz'),
-            v.speciale ? null : h('button.btn-testo', { onclick: () => apriSposta(v, go, piano) }, 'Sposta'));
+              () => MenuLungo.voce(v, piano, go), v.t),
+            menu);
         }),
         !voci.length ? h('div.tenue.piccolo', { style: { padding: '8px 0' } }, 'Step spostati altrove.') : null,
         gp && gp.nota ? h('div.tenue.piccolo', { style: { padding: '4px 0' } }, gp.nota) : null)));

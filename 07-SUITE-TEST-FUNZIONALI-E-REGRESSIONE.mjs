@@ -1798,9 +1798,10 @@ t('Ore e livello: il wizard alza il livello per le ore chieste e avvisa se le ta
   const ad = leggi('su-richiesta/07-adattapiano.ts');
   vero(/function livelloPerOre/.test(ad) && /function modifica/.test(ad) && /function dopoTimer/.test(ad), 'AdattaPiano completo');
 });
-t('Timer → piano: minuti reali al foglio «Fine sessione»; ▶ Timer sulle voci del piano; chunk in build e sw', () => {
+t('Timer → piano: minuti reali al foglio «Fine sessione»; «Avvia timer» sulle voci del piano; chunk in build e sw', () => {
   vero(/PianiAI\.adatta\(A => A\.dopoTimer\(t\.k!, Math\.round\(minuti\)\)\)/.test(leggi('07-extra.ts')), 'hook in Timer.registra');
-  vero(/Timer\.avvia\(\{ m: x\.p\.vincoliAI!\.materiaCodice, k: x\.v\.k/.test(leggi('07-studio.ts')), 'bottone Timer');
+  // U-056 (08/12): il «▶ Timer» in fila è diventato «Avvia timer» nel ⋯ della riga (stessa lista del tocco prolungato), con la materia del piano AI e la durata della voce
+  vero(/t: 'Avvia timer'[\s\S]{0,160}Timer\.avvia\(\{ m: p\.vincoliAI \? p\.vincoliAI\.materiaCodice : [^,]+, k: k \|\| v\.k, titolo: et, durata: v\.min/.test(leggi('08-lungo.ts')), 'voce Avvia timer');
   vero(nelWorker('piano-adatta.js') && /ADATTAPIANO/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')), 'sw + build');
 });
 

@@ -168,7 +168,7 @@ with sync_playwright() as p:
     ok('50 minuti' in avviso_timer({'titolo': 'Prova'}), '12b senza durata → l’avviso dice quella del profilo (50)')
     # 12c. tocco prolungato su uno step: «Avvia timer» mostra la durata del profilo (prima «25 min» scritto fisso)
     sotto = pg.evaluate("""() => { const o = Studio.trovaSotto; Studio.trovaSotto = () => ({ pk: { id: 'pk-x' }, mat: {}, sub: { k: 'CHI1.1' } });
-      try { return (MenuLungo.step('CHI1.1').find(v => v && v.t === 'Avvia timer') || {}).sotto; } finally { Studio.trovaSotto = o; } }""")
+      try { return (MenuLungo.voce({ k: 'CHI1.1', t: 'Prova' }, { id: 'p' }).find(v => v && v.t === 'Avvia timer') || {}).sotto; } finally { Studio.trovaSotto = o; } }""")   # U-056: lista unica
     ok(sotto and sotto.startswith('50 min su'), '12c «Avvia timer» dal tocco prolungato: %s' % sotto)
     # 13. allineamento A: «Ricalcola» usa il profilo attuale, non quello salvato nel piano alla creazione
     pg.evaluate("() => caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined')")

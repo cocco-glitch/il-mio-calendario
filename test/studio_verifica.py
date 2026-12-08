@@ -39,7 +39,8 @@ with sync_playwright() as p:
       const p=Studio.pkPiani().find(p=>p.giorni.some(g=>g.voci.some(v=>v.k==='C3.1')));
       UI.studioPiano=p.id;UI.studioVista='piano';vai('studio');return p.giorni.flatMap(g=>g.voci).find(v=>v.k==='C3.1').t;
     }""")
-    pg.get_by_role('button',name='Studia '+titolo,exact=True).first.click()
+    pg.get_by_role('button',name='Azioni: '+titolo,exact=True).first.click()   # U-056: «Studia» è nel ⋯ della riga
+    pg.locator('.tendina-menu').get_by_role('menuitem',name='Studia',exact=True).click()
     pg.get_by_label('Scheda da studiare').select_option('0')
     pg.get_by_role('button',name='Inizia a studiare',exact=True).click()
     pg.get_by_label('Scegli il PDF da studiare').set_input_files(PDF);pg.get_by_label('Intervalli di pagine del PDF',exact=True).fill('5')

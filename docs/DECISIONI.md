@@ -583,3 +583,12 @@ Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e
 - **Merge su main di 7286c82** (U-186 + U-194) · fast-forward con ok dell'utente.
 - **Limite serale = preferenza con consenso** · la casella «Studia fino alle HH:MM» è spenta per predefinito; senza consenso il piano si ferma alle 21:30 come prima. Confermata la scelta presa da Claude in U-186.
 - **Allineamento 1-2 di U-186 approvato** · (1) il ripasso serale arriva dopo l'ultima sessione del giorno, mai prima dell'ora scelta e mai dentro il silenzio (un minuto prima del suo inizio); (2) l'avviso del ricalcolo critico ha il pulsante «⚙ Ore e livello», tranne quando nasce da quel foglio.
+
+## U-058 in main, cricchetto e U-056 (08/12/2026 sera, decisioni dell'utente)
+- **Merge su main di c57d1f1** (U-058, `vaiStudio()` unico) · fast-forward con ok dell'utente; run 48071716535 tutta verde, «Pubblica» compresa.
+- **Allineamento 1 di U-058: cricchetto** · `test/cricchetti.mjs` conta i `vai('studio')` fuori da `vaiStudio()`, floor 0 come le soppressioni.
+- **Allineamento 2: U-056 anticipato prima di U-057** · nel Piano a 360 px il testo delle righe era largo 3 px (preesistente).
+- **U-056, opzione A** · un ⋯ visibile accanto alla riga e il tocco prolungato aprono la stessa lista (`MenuLungo.voce`), in Piano, Oggi e Agenda; il ⋯ a valle di CalPilota tolto (un solo meccanismo, alla fonte). Scartati «Studia visibile + ⋯» (testo ~88 px) e «pulsanti sotto il testo» (+44 px a voce, 142 «Quiz» nell'Agenda).
+- **Le 6 voci** · Studia (solo con schede) · Quiz · Sposta · Avvia timer (durata della voce se c'è) · Flashcard dello step (se ci sono) · Appunto. Tolte «Apri …» (lo fa il tocco normale) ed «Errori di questo step» (apriva Errori generali, non filtrati).
+- **Voce senza schede nel Piano** · il tocco apre il menu (prima tocco morto).
+- Scheda: `docs/scouting/2026-12-08-azioni-riga-studio.md`.

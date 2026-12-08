@@ -188,7 +188,8 @@ with sync_playwright() as p:
       UI.studioVista = 'piano'; UI.studioPiano = _piano.id; vai('studio');
       Stato.salva({id:'app-leve',type:'appunto',titolo:'Appunto sulle leve',testo:_F});
     }""")
-    pg.get_by_role('button', name='Quiz su Leve e momenti', exact=True).click()
+    pg.get_by_role('button', name='Azioni: Leve e momenti', exact=True).first.click()   # U-056: «Quiz» è nel ⋯ della riga
+    pg.locator('.tendina-menu').get_by_role('menuitem', name='Quiz', exact=True).click()
     pg.locator('.qp .voce-lista', has_text='Automatica').click()   # 03/12: senza pagine note, «Automatica» cerca nel Drive col modulo completo
     pg.get_by_label('Fonte', exact=True).select_option('a:app-leve')
     ok('Appunto sulle leve' in pg.get_by_label('Testo o appunti da usare come fonte').input_value(), 'Fonte → appunto: il testo dell’appunto entra nella fonte')
@@ -209,7 +210,8 @@ with sync_playwright() as p:
     }"""), '200 domande da appunto in un quiz collegato al piano')
     pg.evaluate("""() => { document.querySelectorAll('.visore').forEach(v => v.remove());
       const i = imp(); i.widget = ['studio']; i.widgetNascosti = []; Stato.salva(i); vai('oggi'); }""")
-    pg.get_by_role('button', name='Quiz su Leve e momenti').click()
+    pg.get_by_role('button', name='Azioni: Leve e momenti', exact=True).first.click()   # U-056
+    pg.locator('.tendina-menu').get_by_role('menuitem', name='Quiz', exact=True).click()
     pg.locator('.qp .voce-lista', has_text='Domande: 200').click()   # 03/12: il quiz già fatto è in cima, in «Pronti»
     pg.get_by_role('button', name='Inizia con 200 domande pronte').wait_for()
     # 4) assistente: due azioni da confermare
