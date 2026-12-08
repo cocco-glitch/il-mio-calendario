@@ -31,6 +31,14 @@ const misure = [
     valore: testi.reduce((n, t) => n + t.split('\n').filter(r => [...r].length > 400).length, 0) },
   { nome: 'soppressioni (@ts-ignore, @ts-expect-error, @ts-nocheck, eslint-disable)', tetto: 0,   // floor di CONSTRAINTS.md
     valore: testi.reduce((n, t) => n + (t.match(/@ts-ignore|@ts-expect-error|@ts-nocheck|eslint-disable/g) || []).length, 0) },
+  // U-058 (08/12): a Studio si entra solo da vaiStudio() (src/08-viste.ts), che chiude lo step aperto e riporta il piano su oggi.
+  // Un vai('studio') scritto a mano altrove riapre il difetto (29 ingressi copiati a mano, 18 sbagliati). Floor 0, come le soppressioni.
+  { nome: "vai('studio') fuori da vaiStudio() (U-058)", tetto: 0, valore: (() => {
+    const tutti = testi.reduce((n, t) => n + (t.match(/\bvai\(\s*['"`]studio['"`]/g) || []).length, 0);
+    const corpo = testi.join('\n').match(/function vaiStudio\([^)]*\)[^{]*\{[\s\S]*?\n\}/);
+    if (!corpo) throw new Error('function vaiStudio non trovata in src/');
+    return tutti - (corpo[0].match(/\bvai\(\s*['"`]studio['"`]/g) || []).length;
+  })() },
 ];
 
 let ok = 0;
