@@ -15,7 +15,9 @@ Regole (id stabili, usati nei rapporti e nelle mutazioni):
   I1 indice non vuoto e denso (≥ 1 argomento ogni 30 pagine)   I2 pagine dell'indice in ordine (mai indietro)
   I3 nessun argomento mancante o doppio                          I4 nessun argomento oltre la fine del PDF
   P0 piano creato, oppure «critico» dichiarato con ore necessarie > disponibili
-  P1 ogni unità ha tutti i livelli fino all'obiettivo            P2 nessuna sessione nel passato (oggi: non prima di adesso)
+  P1 ogni unità ha tutti i livelli fino all'obiettivo, o il piano lo dichiara (nota «Piano parziale»; senza L1 → critico)
+  P9 stima e piano concordano: fattibilità «ottimale» → il piano non esce «critico» (unità mai iniziate)
+                                                                 P2 nessuna sessione nel passato (oggi: non prima di adesso)
   P3 nessun giorno oltre le ore massime                          P4 sessioni dentro le finestre del giorno
   P5 nessuna sovrapposizione                                     P6 livelli in ordine e prerequisiti rispettati
   P7 nessuna sessione dopo la data dell'esame                    P8 unità iniziate nell'ordine del libro
@@ -85,7 +87,8 @@ PIANO = """async ([sha, materia, par]) => {
   if (!r.piano) return { ms, stato: f.stato, oreNec: f.oreNecessarie, oreDisp: f.oreDisponibili, piano: false };
   PianiAI.salvaPiano(r.piano);
   return { ms, stato: f.stato, oreNec: f.oreNecessarie, oreDisp: f.oreDisponibili, piano: true, pid, unita: r.piano.unita.length,
-    giorni: r.piano.giorni.length, voci: r.piano.giorni.reduce((s, x) => s + x.voci.length, 0), fonte: r.fonte, chiamate: r.chiamate };
+    giorni: r.piano.giorni.length, voci: r.piano.giorni.reduce((s, x) => s + x.voci.length, 0), fonte: r.fonte, chiamate: r.chiamate,
+    statoPiano: r.piano.statoFattibilita, avanzi: +((/\((\d+)\)/.exec(r.piano.nota || '') || [])[1] || 0) };
 }"""
 
 # Regole sul piano salvato (dalle voci con la loro data vera, spostamenti compresi). Solo numeri e chiavi.
@@ -113,7 +116,11 @@ REGOLE = """([pid, par, oggiK, adesso]) => {
   }
   const u = p.unita || [];
   u.forEach((x, i) => {
-    for (let l = 1; l <= par.livello; l++) if (!(livelli[x.uid] || new Set()).has(l)) add('P1', i + ' L' + l);
+    // un livello che manca va dichiarato: nota «Piano parziale» con l'unità e, se manca L1, stato «critico» (compilaTimelineNeuro)
+    for (let l = 1; l <= par.livello; l++) if (!(livelli[x.uid] || new Set()).has(l)) {
+      const detto = (p.nota || '').indexOf(x.titolo + ' · ') >= 0 && (l > 1 || p.statoFattibilita === 'critico');
+      add(detto ? 'P1d' : 'P1', i + ' L' + l);
+    }
     for (let l = 1; l < par.livello; l++) { const a = ultimoL[x.uid + '~L' + l], b = primoL[x.uid + '~L' + (l + 1)]; if (a && b && a > b) add('P6', i + ' L' + l); }
     for (const q of x.prereq || []) { const a = primoL[q + '~L1'], b = primoL[x.uid + '~L1']; if (a && b && a > b) add('P6', i + ' prereq'); }
     const prima = i && primoL[u[i - 1].uid + '~L1'], ora = primoL[x.uid + '~L1']; if (prima && ora && ora < prima) add('P8', i);
@@ -209,6 +216,8 @@ with sync_playwright() as p:
             if pia['piano']:
                 oggiK, adesso = par['avvio'][:10], par['avvio'][11:16]
                 ko.update(pg.evaluate(REGOLE, [pia['pid'], par, oggiK, adesso]))
+                if pia['stato'] == 'ottimale' and pia['statoPiano'] == 'critico': ko['P9'] = {'n': pia['avanzi'], 'primi': ['%.0f h su %.0f, %d fuori calendario' % (pia['oreNec'], pia['oreDisp'], pia['avanzi'])]}
+                if 'P1d' in ko: esito['dichiarati'] = ko.pop('P1d')['n']   # livelli fuori calendario detti nella nota: non è un rosso
                 if arg.mutazioni:
                     orig = pg.evaluate("pid => Studio.pkPiani().find(x => x.id === pid)", pia['pid']); esito['mutazioni'] = {}
                     for m in ('P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8'):
