@@ -35,10 +35,13 @@ srv, BASE = servi(RADICE)
 percorso(LIBRO)
 
 FALSE = {'gemini': "'AIza' + 'x'.repeat(35)", 'groq': "'gsk_' + 'x'.repeat(48)"}
-REGISTRA = """() => { const base = IA.chiedi; window._chiamate = [];
+REGISTRA = """() => { const base = IA.chiedi; window._chiamate = []; window._grezze = [];
   IA.chiedi = async (m, fase, o) => { const t0 = Date.now(), x = { fase: /revisore delle correzioni/.test(m[0].content) ? 'correzioni' : fase, t0, car: m.reduce((s, y) => s + String(y.content).length, 0) };
     window._chiamate.push(x);
-    try { const r = await base(m, fase, o); Object.assign(x, { ms: Date.now() - t0, prov: r.prov, modello: r.modello, tokIn: r.uso?.in || 0, tokOut: r.uso?.out || 0 }); return r; }
+    try { const r = await base(m, fase, o); Object.assign(x, { ms: Date.now() - t0, prov: r.prov, modello: r.modello, tokIn: r.uso?.in || 0, tokOut: r.uso?.out || 0 });
+      // citazioni proposte dal modello prima dei controlli (per capire gli scarti «citazione»): solo in locale, mai in CI
+      if (x.fase === 'genera') { const ds = Array.isArray(r.j) ? r.j : (r.j && (r.j.domande || r.j.items)) || []; for (const d of ds) window._grezze.push({ prov: r.prov, q: String(d && d.q || '').slice(0, 160), cit: ((d && d.cit) || []).map(c => typeof c === 'string' ? c : c && c.t) }); }
+      return r; }
     catch (e) { Object.assign(x, { ms: Date.now() - t0, errore: String(e && e.message || e).slice(0, 200) }); throw e; } }; }"""
 
 norm = lambda s: re.sub(r'\s+', ' ', re.sub(r'[‐-―­-]', '-', unicodedata.normalize('NFKC', s or ''))).strip().lower()
@@ -68,8 +71,8 @@ with sync_playwright() as p:
         print('  … %d min · %s · chiamate %d (errori %d) · %s %s' % ((time.time() - t0) // 60, st[0], st[1], st[2], st[3], ('· ultimo errore: ' + st[4][:140]) if st[4] else ''), flush=True)
     out = pg.evaluate("""() => { const q = Stato.tutti('qcreato').filter(x => !x.deleted).pop() || { domande: [] }, c = window._chiamate;
       const perProv = {}; for (const x of c) { const k = (x.prov || 'errore') + (x.modello ? ':' + x.modello : ''); const s = perProv[k] = perProv[k] || { chiamate: 0, tokIn: 0, tokOut: 0, fasi: {} }; s.chiamate++; s.tokIn += x.tokIn || 0; s.tokOut += x.tokOut || 0; s.fasi[x.fase] = (s.fasi[x.fase] || 0) + 1; }
-      const motivi = {}; for (const m of (q.misure || []).filter(m => m.fase === 'esito')) for (const [k, n] of Object.entries(m.motivi || {})) motivi[k] = (motivi[k] || 0) + n;
-      return { motivi, misure: q.misure || [], pillola: document.querySelector('.audio-pillola')?.innerText || '', domande: q.domande, daRivedere: q.daRivedere || [], scartate: q.scartate || 0,
+      const grezze = window._grezze || []; const motivi = {}; for (const m of (q.misure || []).filter(m => m.fase === 'esito')) for (const [k, n] of Object.entries(m.motivi || {})) motivi[k] = (motivi[k] || 0) + n;
+      return { grezze, motivi, misure: q.misure || [], pillola: document.querySelector('.audio-pillola')?.innerText || '', domande: q.domande, daRivedere: q.daRivedere || [], scartate: q.scartate || 0,
         chiamate: c, perProv, tokIn: c.reduce((t, x) => t + (x.tokIn || 0), 0), tokOut: c.reduce((t, x) => t + (x.tokOut || 0), 0), fonte: window._fonte, argomento: window._argomento }; }""")
     b.close()
 
@@ -90,6 +93,6 @@ riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta,
              'tokIn': out['tokIn'], 'tokOut': out['tokOut'], 'tokPerPronta': round((out['tokIn'] + out['tokOut']) / pronte) if pronte else None, 'perProv': out['perProv'],
              'motivi': out['motivi'], 'C1': sum(c['C1'] for c in controlli), 'C2': sum(c['C2'] for c in controlli), 'C3': sum(c['C3'] for c in controlli), 'erroriPagina': errori, 'pillola': out['pillola'][:120]}
 os.makedirs(os.path.join(QUI, '..', 'artifacts'), exist_ok=True)
-json.dump({**riassunto, 'fonteInfo': fonte, 'argomento': out['argomento'], 'controlli': controlli, 'misure': out['misure'], 'domande': out['domande'], 'daRivedereDomande': out['daRivedere'], 'chiamateTutte': out['chiamate'], 'fonte': out['fonte']},
+json.dump({**riassunto, 'fonteInfo': fonte, 'argomento': out['argomento'], 'controlli': controlli, 'misure': out['misure'], 'domande': out['domande'], 'daRivedereDomande': out['daRivedere'], 'chiamateTutte': out['chiamate'], 'grezze': out['grezze'], 'fonte': out['fonte']},
           open(os.path.join(QUI, '..', 'artifacts', 'ai-%d-%s.json' % (arg.seme, arg.etichetta)), 'w'), ensure_ascii=False, indent=1)
 print(json.dumps(riassunto, ensure_ascii=False, indent=1))

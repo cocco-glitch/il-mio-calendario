@@ -77,7 +77,7 @@ Stress a 0 token, seme 1: Farmacologia, 14 pagine, 36.209 caratteri.
 - N = 1.000: 1.000 domande pronte in 9,8 s, 167 lotti su 337 ammessi, compito lungo massimo 96 ms, quiz da 860 KB, apertura in 0,09 s.
 - N = 200: 1,3 s, 200 KB.
 - Seme 2 (Psichiatria): 0 violazioni.
-- Il tetto di 200 vale solo per «Quante domande»; i campi avanzati non hanno limite (U-211).
+- Oltre 200 si arriva solo chiamando `CreaQuiz.avvia` direttamente: il modulo (anche i campi avanzati) si ferma a 200 e QuizPiano a 60 (U-211, falso allarme).
 
 ## AI vera
 
