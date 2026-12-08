@@ -18396,25 +18396,33 @@ function vistaGriglia(nGiorni) {
     }));
     return h('div.griglia' + (nGiorni === 1 ? '.uno' : ''), null, testa, fascia, h('div.gr-scroll', null, corpo));
 }
-const AGENDA_PRIMO = 14, AGENDA_BLOCCO = 60, AGENDA_TETTO = 730;
+const AGENDA_PRIMO = 14, AGENDA_BLOCCO = 60, AGENDA_TETTO = 730, AGENDA_VOCI_PRIMO = 40, AGENDA_VOCI_BLOCCO = 100;
 let agendaCaricata = { da: '', giorni: AGENDA_PRIMO };
 function vistaAgenda() {
     const da = UI.data, chiave = ymd(da);
-    if (agendaCaricata.da !== chiave)
+    const rientro = document.querySelector('main')?.dataset.scheda !== 'calagenda';
+    const nuova = agendaCaricata.da !== chiave || rientro;
+    if (nuova)
         agendaCaricata = { da: chiave, giorni: AGENDA_PRIMO };
     const lista = h('div.agenda');
-    const blocco = (dal, al) => {
+    const blocco = (dal, al, tetto) => {
         const mappa = perGiorno(piuGiorni(da, dal), piuGiorni(da, al)), giorni = [];
+        let voci = 0;
         for (let i = dal; i < al; i++) {
             const g = piuGiorni(da, i);
             const occ = mappa.get(ymd(g)) || [], tasks = taskDelGiorno(g), st = Studio.vociDelGiorno(g);
             if (!occ.length && !tasks.length && !st.length)
                 continue;
             giorni.push(h('div.agenda-giorno' + (stessoGiorno(g, oggi()) ? '.oggi' : ''), null, h('button.agenda-data', { onclick: () => vai('cal', 'giorno', g) }, h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, fmt(g, { weekday: 'short' }) + ' · ' + fmt(g, { month: 'short' }))), h('div.agenda-voci', null, st.map(rigaStudio), occ.map(o => rigaOcc(o, g)), tasks.map(rigaTask))));
+            voci += st.length + occ.length + tasks.length;
+            if (voci >= tetto)
+                return { giorni, fine: i + 1 };
         }
-        return giorni;
+        return { giorni, fine: al };
     };
-    aggiungi(lista, blocco(0, agendaCaricata.giorni));
+    const primo = blocco(0, agendaCaricata.giorni, nuova ? AGENDA_VOCI_PRIMO : Infinity);
+    agendaCaricata.giorni = primo.fine;
+    aggiungi(lista, primo.giorni);
     const fine = () => {
         const ultimo = fmt(piuGiorni(da, AGENDA_TETTO - 1), { day: 'numeric', month: 'long', year: 'numeric' });
         lista.appendChild(lista.querySelector('.agenda-giorno')
@@ -18448,11 +18456,11 @@ function vistaAgenda() {
     function carica() {
         if (!sentinella.isConnected)
             return;
-        const dal = agendaCaricata.giorni, al = Math.min(AGENDA_TETTO, dal + AGENDA_BLOCCO);
-        agendaCaricata.giorni = al;
-        for (const g of blocco(dal, al))
+        const dal = agendaCaricata.giorni, r = blocco(dal, Math.min(AGENDA_TETTO, dal + AGENDA_BLOCCO), AGENDA_VOCI_BLOCCO);
+        agendaCaricata.giorni = r.fine;
+        for (const g of r.giorni)
             lista.insertBefore(g, sentinella);
-        if (al >= AGENDA_TETTO) {
+        if (r.fine >= AGENDA_TETTO) {
             if (io)
                 io.disconnect();
             removeEventListener('scroll', suScorri, true);
@@ -18878,8 +18886,8 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const BUILD = 'mxe9t7nw';
-const VERSIONE = '0.87.0';
+const BUILD = 'mxee6qky';
+const VERSIONE = '0.87.1';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
