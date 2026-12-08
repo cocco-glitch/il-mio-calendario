@@ -13430,7 +13430,21 @@ const PianiAI = (() => {
             { testo: '🗑 Elimina il piano', pericolo: true, azione: () => adatta(A => void A.elimina(p)) }
         ], 'Altre azioni del piano'));
     }
-    return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie };
+    function sceltaSera(alle, acceso) {
+        const c = h('input', { type: 'checkbox', checked: acceso }), nota = h('span'), eti = h('span');
+        const el = h('div.pai-sera.tenue.piccolo', null, nota, h('label', { style: { display: 'block' } }, c, eti));
+        const oltre = () => { const m = /^(\d\d):(\d\d)/.exec(alle.value); return !!m && +m[1] * 60 + +m[2] > Pianificatore.LIMITE_SERA; };
+        const agg = () => {
+            el.style.display = oltre() ? '' : 'none';
+            eti.textContent = ' Studia fino alle ' + alle.value;
+            nota.textContent = c.checked ? '🌙 Dormi almeno 7 ore: il sonno dopo lo studio fissa ciò che hai studiato.' : '🌙 Il piano si ferma alle 21:30, prima del ripasso serale e del sonno.';
+        };
+        alle.addEventListener('input', agg);
+        c.addEventListener('change', agg);
+        agg();
+        return { el, limite: () => oltre() && c.checked ? alle.value : undefined, accendi: () => { c.checked = true; agg(); } };
+    }
+    return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera };
 })();
 
 const Pianificatore = (() => {
@@ -13451,6 +13465,7 @@ const Pianificatore = (() => {
     const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
     const arr1 = (x) => Math.round(x * 100) / 100;
+    const limite = (v) => clamp(v.limiteSera ? minDi(v.limiteSera) : LIMITE_SERA, LIMITE_SERA, 24 * 60);
     const materiaSk = (s) => s && s.materiaQ ? String(s.materiaQ) : String((s && s.sk) || '').split('-')[0].split('~')[0];
     function segnaliIper(stats, materia) {
         let ill = 0, luck = 0, n = 0, ok = 0;
@@ -13514,7 +13529,7 @@ const Pianificatore = (() => {
     function finestreLibere(v, data, occ) {
         const gs = d0(data).getUTCDay();
         let lib = (v.finestreSettimanali || []).filter(f => f && +f.giornoSettimana === gs)
-            .map(f => [minDi(f.oraInizio), Math.min(minDi(f.oraFine), LIMITE_SERA)]).filter(x => x[1] - x[0] >= 15).sort((a, b) => a[0] - b[0]);
+            .map(f => [minDi(f.oraInizio), Math.min(minDi(f.oraFine), limite(v))]).filter(x => x[1] - x[0] >= 15).sort((a, b) => a[0] - b[0]);
         for (const o of occ || []) {
             const di = o.inizio.slice(0, 10), df = o.fine.slice(0, 10);
             if (data < di || data > df)
@@ -13559,26 +13574,68 @@ const Pianificatore = (() => {
         const molt = MOLT[v.livelloPartenza] || 1, fr = frazioneLivelli(obiettivo || v.livelloObiettivo);
         return arr1((unita || []).reduce((s, u) => s + Math.max(0, +u.minutiBase || 0) * molt * fr + minRipasso(u, molt) * 4, 0) / 60 * (seg && seg.attiva ? 1.2 : 1));
     }
-    function calcolaFattibilita(v, unita, ctx) {
+    function misura(v, ctx) {
         const giorni = capacita(v, ctx.oggi, ctx.occupato || [], ctx.minutiAltriPiani, ctx.adesso), fin = finestraFinale(v.dataTarget, giorniFin(v));
-        const disp = arr1(giorni.filter(g => g.data <= fin.fineNuovi && utile(g.minuti, 0.1)).reduce((s, g) => s + g.minuti, 0) / 60 * BUFFER_DISP), nec = oreNecessarie(unita, v, ctx.segnali);
+        const conta = giorni.filter(g => g.data <= fin.fineNuovi && utile(g.minuti, 0.1));
+        return { giorni, disp: arr1(conta.reduce((s, g) => s + g.minuti, 0) / 60 * BUFFER_DISP), n: conta.length };
+    }
+    const SERRATO = 1.15, PRIMA_ORA = 7 * 60;
+    const oreIt = (x) => String(arr1(x)).replace('.', ',');
+    function allarga(v, extra) {
+        const lim = limite(v);
+        return v.finestreSettimanali.map(f => {
+            const a = minDi(f.oraInizio), b = minDi(f.oraFine), e = Math.min(b, lim), e2 = Math.min(lim, e + extra), a2 = Math.max(Math.min(a, PRIMA_ORA), a - (extra - (e2 - e)));
+            return { ...f, oraInizio: hhmm(a2), oraFine: hhmm(Math.max(b, e2)) };
+        });
+    }
+    function rimedioMinuti(v, unita, ctx, disp) {
+        const nec = oreNecessarie(unita, v, ctx.segnali), cap = Math.min(10, configLivello(applicaGuardRailBiologici(3, v.profiloBio).livello).oreRealiMax);
+        const basta = (x) => nec / Math.max(0.5, misura(x, ctx).disp) <= SERRATO;
+        const ore = (e) => Math.max(v.maxOreGiorno, Math.min(cap, (+v.maxOreGiorno || 2) + e / 60));
+        const prove = (e) => [{ ...v, maxOreGiorno: ore(e) }, { ...v, finestreSettimanali: allarga(v, e) }, { ...v, maxOreGiorno: ore(e), finestreSettimanali: allarga(v, e) }];
+        const MAX = 17 * 60;
+        if (!prove(MAX).some(basta))
+            return null;
+        let lo = 0, hi = MAX;
+        while (hi - lo > 15) {
+            const m = Math.round((lo + hi) / 30) * 15;
+            if (prove(m).some(basta))
+                hi = m;
+            else
+                lo = m;
+        }
+        const x = prove(hi).find(basta), f0 = x.finestreSettimanali[0], mx = misura(x, ctx);
+        const oreN = x.maxOreGiorno !== v.maxOreGiorno, finN = JSON.stringify(x.finestreSettimanali) !== JSON.stringify(v.finestreSettimanali);
+        const guadagno = Math.max(5, Math.round((mx.disp - disp) * 60 / BUFFER_DISP / Math.max(1, mx.n) / 5) * 5);
+        return { tipo: 'piu_minuti', minutiExtra: guadagno, ...(oreN ? { maxOreGiorno: x.maxOreGiorno } : {}), ...(finN ? { finestre: x.finestreSettimanali } : {}),
+            testo: 'Studia circa ' + guadagno + ' minuti in più al giorno: ' + [oreN ? 'fino a ' + oreIt(x.maxOreGiorno) + ' h' : '', finN && f0 ? 'dalle ' + f0.oraInizio + ' alle ' + hhmm(Math.min(minDi(f0.oraFine), limite(x))) : ''].filter(Boolean).join(', ') + '.' };
+    }
+    function calcolaFattibilita(v, unita, ctx) {
+        const { giorni, disp } = misura(v, ctx), fin = finestraFinale(v.dataTarget, giorniFin(v)), nec = oreNecessarie(unita, v, ctx.segnali);
         const rapporto = arr1(nec / Math.max(0.5, disp));
         const vicina = v.dataTarget <= piu(ctx.oggi, 1) || fin.fineNuovi < ctx.oggi;
-        const stato = vicina ? 'critico' : rapporto <= 0.90 ? 'ottimale' : rapporto <= 1.15 ? 'serrato' : 'critico';
+        const stato = vicina ? 'critico' : rapporto <= 0.90 ? 'ottimale' : rapporto <= SERRATO ? 'serrato' : 'critico';
+        const fineMax = Math.max(0, ...(v.finestreSettimanali || []).map(f => minDi(f.oraFine))), taglioSera = fineMax > limite(v) ? hhmm(fineMax) : undefined;
         const rimedi = [];
         if (stato === 'critico') {
             const lavoro = Math.max(1, giorni.filter(g => !g.leggero).length), mancano = Math.max(0, nec - disp);
             const sopr = oreNecessarie(unita, v, ctx.segnali, 1);
             rimedi.push({ tipo: 'sopravvivenza', livelloObiettivo: 1, testo: 'Modalità Sopravvivenza: solo comprensione (L1) + ripassi, circa ' + Math.round(sopr) + ' h invece di ' + Math.round(nec) + ' h.' });
-            const extra = Math.ceil(mancano * 60 / BUFFER_DISP / lavoro / 5) * 5;
-            rimedi.push({ tipo: 'piu_minuti', minutiExtra: extra, testo: 'Aggiungi circa ' + extra + ' minuti al giorno alle finestre di studio.' });
+            if (taglioSera && !vicina) {
+                const piuSera = arr1(misura({ ...v, limiteSera: taglioSera }, ctx).disp - disp);
+                if (piuSera > 0)
+                    rimedi.push({ tipo: 'sera', limiteSera: taglioSera, testo: 'Studia anche dopo le ' + hhmm(limite(v)) + ', fino alle ' + taglioSera + ' (+' + oreIt(piuSera) + ' h).' });
+            }
+            const pm = vicina ? null : rimedioMinuti(v, unita, ctx, disp);
+            if (pm)
+                rimedi.push(pm);
             const media = Math.max(0.25, disp / lavoro), giorniInPiu = Math.max(1, Math.ceil(mancano / media));
             const nuova = piu(vicina ? piu(ctx.oggi, 1) : v.dataTarget, giorniInPiu);
             rimedi.push({ tipo: 'sposta_data', nuovaData: nuova, testo: 'Sposta la data obiettivo al ' + nuova + ' (+' + giorniInPiu + ' giorni).' });
             if (giorniFin(v) > 3 && v.dataTarget > piu(ctx.oggi, 3))
                 rimedi.push({ tipo: 'finale_breve', giorniFinale: 3, testo: 'Piano d\'emergenza: settimana finale di 3 giorni invece di ' + giorniFin(v) + ' (solo se confermi).' });
         }
-        return { stato, rapporto, oreNecessarie: nec, oreDisponibili: disp, bufferPct: stato === 'serrato' ? 0.08 : stato === 'ottimale' ? 0.10 : 0, extraIper: !!(ctx.segnali && ctx.segnali.attiva), giorni, rimedi };
+        return { stato, rapporto, oreNecessarie: nec, oreDisponibili: disp, bufferPct: stato === 'serrato' ? 0.08 : stato === 'ottimale' ? 0.10 : 0, extraIper: !!(ctx.segnali && ctx.segnali.attiva), giorni, rimedi, ...(taglioSera ? { taglioSera } : {}) };
     }
     function righeIndice(testo, elencoLibero = false, tutte = false) {
         const out = [];
@@ -13686,6 +13743,7 @@ const Pianificatore = (() => {
             maxB = Math.min(maxB, bio.bloccoMin);
         const crono = normalizzaProfilo(v.profiloBio).cronotipo, picchi = bio ? picchiCircadiani(crono) : [];
         const DIP = bio ? dipCronotipo(crono) : DIP_BASE;
+        const lim = limite(v);
         for (const u of ordine)
             for (let l = 1; l <= ob; l++) {
                 const { n, m } = pezzi(u.minutiBase * molt * QUOTE[l - 1], maxB);
@@ -13733,7 +13791,7 @@ const Pianificatore = (() => {
                 let ini = Math.max(a, c);
                 if (bio && !dip && ini < DIP[1] && ini + min > DIP[0])
                     ini = Math.max(ini, DIP[1]);
-                if (b - ini >= min && ini + min <= LIMITE_SERA)
+                if (b - ini >= min && ini + min <= lim)
                     return ini;
             }
             return null;
@@ -13770,7 +13828,7 @@ const Pianificatore = (() => {
         };
         function inizioNelPicco(g, tetto) {
             const serve = Math.round(tetto * (1 + bio.pausaMin / bio.bloccoMin));
-            const w = g.finestre.map(([a, b]) => [a, Math.min(b, LIMITE_SERA)]).find(([a, b]) => b - a >= serve);
+            const w = g.finestre.map(([a, b]) => [a, Math.min(b, lim)]).find(([a, b]) => b - a >= serve);
             if (!w)
                 return null;
             let meglio = w[0], top = -1;
@@ -18706,7 +18764,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const BUILD = 'mxek0dhh';
+const BUILD = 'mxeoo5jh';
 const VERSIONE = '0.87.1';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());

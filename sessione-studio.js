@@ -390,6 +390,10 @@ const SessioneStudioUI = (() => {
         step.onchange = () => { aggiornaMicro(); disegna(); };
         micro.onchange = concetto.onchange = () => disegna();
         const filtri = h('div', null, h('label', null, 'Materia', materia), dettaglio);
+        const conStudio = (p) => p.voci.some(v => v.tipo !== 'pausa' && v.tipo !== 'richiamo');
+        const chiusoPoi = (f) => () => { fs.chiudi(); f(); };
+        const vuoto = () => Studio.pkPiani().length ? h('p.piccolo', null, 'Nessuna attività disponibile. Cambia ambito, metodo o durata.')
+            : h('div.gruppo', null, h('p.piccolo', null, 'Non c\'è ancora niente da studiare: serve un piano, o un libro nella Biblioteca da cui crearlo.'), h('div.bottoni', null, h('button.btn', { type: 'button', onclick: chiusoPoi(() => void scegliPiano()) }, '＋ Crea piano'), h('button.btn.neutro', { type: 'button', onclick: chiusoPoi(() => vai('biblioteca')) }, '📚 Apri la Biblioteca')));
         const disegna = () => {
             svuota(corpo);
             const p = StudiaOra.proposta(minuti, oggi(), ob, metodi, ambito());
@@ -408,16 +412,18 @@ const SessioneStudioUI = (() => {
                 filtri,
                 scelta,
                 h('div.gruppo-titolo', null, 'La tua sessione'),
-                p.voci.length ? h('div.gruppo', null, p.voci.map(v => h('div.widget-riga', null, h('span.nome', null, v.titolo, h('div.tenue.piccolo', null, v.motivo || v.sotto)), h('span.tenue.piccolo', null, v.min + "'"))))
-                    : h('p.piccolo', null, 'Nessuna attività disponibile. Cambia ambito, metodo o durata.'),
+                conStudio(p) ? h('div.gruppo', null, p.voci.map(v => h('div.widget-riga', null, h('span.nome', null, v.titolo, h('div.tenue.piccolo', null, v.motivo || v.sotto)), h('span.tenue.piccolo', null, v.min + "'"))))
+                    : vuoto(),
                 p.esclusi.length ? h('details', null, h('summary.tenue.piccolo', null, 'Non entrano (' + p.esclusi.length + ')'), h('div.gruppo', null, p.esclusi.slice(0, 12).map(x => h('div.tenue.piccolo', null, x.titolo + ' — ' + x.perche)))) : null,
                 h('div.tenue.piccolo', null, 'Almeno il 10% del tempo resta libero o è riservato a pause e richiamo. Le attività escluse riportano il motivo.'),
             ].forEach(el => el && corpo.appendChild(el));
         };
         disegna();
-        foglio({ titolo: '▶ Studia ora', corpo, etichettaSalva: 'Inizia', senzaBozza: true, salva: () => {
-                if (!StudiaOra.proposta(minuti, oggi(), ob, metodi, ambito()).voci.length)
+        const fs = foglio({ titolo: '▶ Studia ora', corpo, etichettaSalva: 'Inizia', senzaBozza: true, salva: () => {
+                if (!conStudio(StudiaOra.proposta(minuti, oggi(), ob, metodi, ambito()))) {
+                    avviso(Studio.pkPiani().length ? 'Niente da studiare con queste scelte: cambia ambito, metodo o durata.' : 'Niente da studiare: crea un piano o aggiungi un libro nella Biblioteca.');
                     return false;
+                }
                 StudiaOra.avvia(minuti, ob, metodi, ambito());
                 setTimeout(apri, 50);
             } });
