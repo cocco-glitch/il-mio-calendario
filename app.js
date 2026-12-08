@@ -16207,7 +16207,10 @@ function caricaChunk(file, pronto) {
     return chunkInArrivo[file] || (chunkInArrivo[file] = new Promise((ok, ko) => {
         const s = document.createElement('script');
         s.src = file + '?v=' + encodeURIComponent(VERSIONE);
-        s.onload = () => ok();
+        s.onload = () => { if (pronto()) {
+            ok();
+            return;
+        } delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' arrivato senza il modulo atteso', 'errore'); ko(new Error('modulo non valido: ' + file)); };
         s.onerror = () => { delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' non caricato', navigator.onLine === false ? 'avviso' : 'errore'); ko(new Error('serve la connessione la prima volta')); };
         document.head.appendChild(s);
     }));
@@ -18813,7 +18816,8 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const VERSIONE = '0.84.0';
+const BUILD = 'mxe1qktx';
+const VERSIONE = '0.85.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
@@ -19353,7 +19357,7 @@ const Aggiornamento = (() => {
         const v = await versioneDi(w);
         if (n !== controllo || reg.waiting !== w)
             return;
-        if (v && v === VERSIONE)
+        if (v && v.split('+')[1] === BUILD)
             return;
         if (freddo && libero()) {
             w.postMessage('salta');
@@ -19379,13 +19383,17 @@ const Aggiornamento = (() => {
                     segnala(reg, false); });
         });
     }
+    function etichetta(v) {
+        const app = v.includes('+') ? v.split('+')[0] : '';
+        return !app ? '' : app === VERSIONE ? ' (v' + VERSIONE + ', correzioni)' : ' (v' + VERSIONE + ' → v' + app + ')';
+    }
     function riga() {
         if (!inAttesa)
             return null;
         const w = inAttesa;
-        return h('div.card.agg-pronto', null, h('div.voce-titolo', null, 'Aggiornamento pronto' + (nuova ? ' (v' + VERSIONE + ' → v' + nuova + ')' : '')), h('div.tenue.piccolo', null, "L'app si riapre in un attimo; i dati restano dove sono."), h('div.bottoni', null, h('button.btn', { onclick: () => w.postMessage('salta') }, 'Aggiorna')));
+        return h('div.card.agg-pronto', null, h('div.voce-titolo', null, 'Aggiornamento pronto' + etichetta(nuova)), h('div.tenue.piccolo', null, "L'app si riapre in un attimo; i dati restano dove sono."), h('div.bottoni', null, h('button.btn', { onclick: () => w.postMessage('salta') }, 'Aggiorna')));
     }
-    return { collega, riga, pronto: () => !!inAttesa };
+    return { collega, riga, etichetta, pronto: () => !!inAttesa };
 })();
 avvia().catch(err => {
     const app = document.getElementById('app'), msg = String(err && err.message || err);
