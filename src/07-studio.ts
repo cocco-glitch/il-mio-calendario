@@ -217,7 +217,7 @@ const Studio = (() => {
   function numeri(l: SchedaS[]) {
     const P = l.filter(s => s.tipo === 'P'), R = l.filter(s => s.tipo === 'R');
     return { P: P.length, R: R.length, Pf: P.filter(s => fatta(s.id)).length, Rf: R.filter(s => fatta(s.id)).length,
-      pagP: unione(P), pagR: unione(R), pagT: unione(l), pagLette: unione(l.filter(s => fatta(s.id))) };
+      pagP: unione(P), pagR: unione(R), pagT: unione(l), pagFatte: unione(l.filter(s => fatta(s.id))) };   // U-083: pagine delle schede fatte (quiz, ✓ o foglio), non lette: la lettura vera è nel visore delle fonti
   }
   function schedeDi(s: SottoS): SchedaS[] { return s.microstep.flatMap(m => m.schede); }
   const indiceSotto = memo(() => { const m = new Map<string, { pk: PkStep; mat: MateriaS; sub: SottoS }>(); for (const pk of pkStepM()) for (const mat of pk.materie) for (const sub of mat.sottostep) if (!m.has(sub.k)) m.set(sub.k, { pk, mat, sub }); return m; });
@@ -619,7 +619,7 @@ function vistaStudio(): HTMLElement {
     pk.proprio ? h('div.bottoni', null, h('button.btn.neutro', { onclick: () => editorCorso(pk) }, 'Modifica corso'), h('button.btn.neutro', { onclick: () => editorSottostep(pk) }, '+ Aggiungi argomento')) : null,
     pk.descrizione ? h('div.tenue.piccolo', null, pk.descrizione) : null,
     h('section.card', null, h('h2.card-titolo.titolo-step', null, selettoreStep(pks, pk), h('span.tenue', null, 'totale')),
-      h('div.numeri', null, numero(T.Pf + '/' + T.P, 'prioritarie'), numero(T.Rf + '/' + T.R, 'raffinamento'), numero(T.pagLette.size + '/' + T.pagT.size, 'pagine lette')),
+      h('div.numeri', null, numero(T.Pf + '/' + T.P, 'prioritarie'), numero(T.Rf + '/' + T.R, 'raffinamento'), numero(T.pagFatte.size + '/' + T.pagT.size, 'pag. schede fatte')),
       barra(T.Pf, T.P)),
     pk.materie.map(m => {
       const N = Studio.numeri(m.sottostep.flatMap(Studio.schedeDi));
@@ -654,7 +654,7 @@ function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
       h('div.tenue.piccolo', null, sub.posizione), sub.ripasso ? h('div.tenue.piccolo', null, 'Ripasso: ' + sub.ripasso) : null,
       barra(n.Pf, n.P, col),
       h('div.blocchi', null, blocco('PRIORITARIE', 'prior', n.P, n.Pf, n.pagP), blocco('RAFFINAMENTO', 'raff', n.R, n.Rf, n.pagR), blocco('TOTALE', 'tot', n.P + n.R, n.Pf + n.Rf, n.pagT)),
-      h('div.tenue.piccolo', null, 'Pagine lette: ' + n.pagLette.size + ' di ' + n.pagT.size), rigaFreddo(sub.k), rigaCarte(sub.k), rigaAppunti(sub.k)),
+      h('div.tenue.piccolo', null, 'Pagine delle schede fatte: ' + n.pagFatte.size + ' di ' + n.pagT.size), rigaFreddo(sub.k), rigaCarte(sub.k), rigaAppunti(sub.k)),
     h('div.bottoni', null,
       h('button.btn', { onclick: () => Timer.avvia({ m: mat.m, k: sub.k, titolo: mat.nome + ' ' + sub.n + ' · ' + sub.titolo }) }, '▶ Avvia timer di studio'),
       pk.proprio ? h('button.btn.neutro', { onclick: () => editorSottostep(pk, mat, sub) }, 'Modifica') : null),
