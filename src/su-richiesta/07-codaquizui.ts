@@ -4,6 +4,8 @@
 
 const CodaQuizUI = (() => {
   const etichettaStato: Record<StatoLavoroQuiz, string> = { in_coda: 'In coda', in_esecuzione: 'In esecuzione', in_pausa: 'In pausa', completato: 'Completato', annullato: 'Annullato' };
+  /** U-087 (08/12): i lavori del foglio della coda. Restano fuori quelli di «Crea quiz» (qcreato) e di «Verifica lettura» (studioVerifica): hanno il loro foglio e la loro corsa. */
+  const diCoda = (l: LavoroQuiz) => l.sorgente.tipo !== 'qcreato' && !l.specifica.studioVerifica;
   const dataOra = (n: number | null) => n ? new Date(n).toLocaleString('it-IT', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
   function scarica(l: LavoroQuiz): void {
     const a = document.createElement('a'), blob = new Blob([JSON.stringify({ formato: 'quiz-v2', quiz: l.risultati || [] }, null, 2)], { type: 'application/json' });
@@ -221,25 +223,26 @@ const CodaQuizUI = (() => {
       try {
         QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]') as HTMLElement);
         // 05/12: un lavoro già completo non ferma la coda se altre unità aspettano (la ripresa dopo un limite riparte da qui)
-        if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => x.sorgente.tipo !== 'qcreato' && x.stato === 'in_coda')) { stato.textContent = 'Questo lavoro è già completo: puoi scaricare il JSON dalla coda.'; return; }
+        if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => diCoda(x) && x.stato === 'in_coda')) { stato.textContent = 'Questo lavoro è già completo: puoi scaricare il JSON dalla coda.'; return; }
         if (l.stato === 'annullato') { stato.textContent = 'Questo lavoro è annullato: eliminalo dalla coda prima di ricrearlo con le stesse opzioni.'; return; }
         if (l.stato === 'in_pausa') { l = await CodaQuiz.riprendi(account, l.id); QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]') as HTMLElement); }
         stato.textContent = 'Generazione sequenziale in corso · quota gestita dal router AI (misurata dal provider quando disponibile, altrimenti stimata o sconosciuta).';
         const finiti = new Set<string>();   // guardia: mai due prosecuzioni dopo lo stesso lavoro completato
         while (elenco.isConnected) {
           inizioLotto = Date.now(); fase = 0; faseUnita = ''; attesaFino = 0;
-          const r = await CodaQuizRunner.avanza(account, undefined, esame ? { passo: (x: string) => { segnaFase(x); void CodaQuiz.lista(account).then(disegnaHud); } } : undefined);
+          const soloLavori = (await CodaQuiz.lista(account)).filter(diCoda).map(x => x.id);   // U-087: la corsa del foglio non prende i lavori di altri fogli
+          const r = await CodaQuizRunner.avanza(account, undefined, { soloLavori, ...(esame ? { passo: (x: string) => { segnaFase(x); void CodaQuiz.lista(account).then(disegnaHud); } } : {}) });
           if (r.esito === 'checkpoint' || r.esito === 'completato') tempiLotto.push(Date.now() - inizioLotto);
           await disegna();
           if (r.esito === 'checkpoint') { const q = r.lavoro?.rapportoQualita; stato.textContent = 'Checkpoint salvato: ' + (q ? q.pronte + ' pronte · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere' : (r.lavoro?.risultati || []).length + ' domande') + '. Continuo…'; continue; }
           if (r.esito === 'completato') { const q = r.lavoro?.rapportoQualita; stato.textContent = 'Completato: ' + ((r.lavoro?.risultati || []).length) + ' pronte' + (q && q.daRivedere ? ' · ' + q.daRivedere + ' da rivedere' : '') + '. Solo le pronte contano nella copertura.';
             // 05/12 (simulazione): si passa da solo all'unità successiva, se ce n'è una in coda
-            if (r.lavoro?.stato === 'completato' && !finiti.has(r.lavoro.id) && finiti.add(r.lavoro.id) && (await CodaQuiz.lista(account)).some(x => x.sorgente.tipo !== 'qcreato' && x.id !== r.lavoro?.id && x.stato === 'in_coda')) continue; }
+            if (r.lavoro?.stato === 'completato' && !finiti.has(r.lavoro.id) && finiti.add(r.lavoro.id) && (await CodaQuiz.lista(account)).some(x => diCoda(x) && x.id !== r.lavoro?.id && x.stato === 'in_coda')) continue; }
           // 05/12 (simulazione studente, intervento 6): un'unità in pausa (3 lotti vuoti, testo troppo lungo, tetto di tentativi) o annullata
           // non ferma le altre. Prima il ciclo usciva qui e le unità «in coda» restavano ferme finché non si toccava «Continua»
           // (la corsa che «non terminava»). Termina: ogni giro così mette fuori coda un lavoro diverso.
           else if (r.esito === 'vuoto' && r.lavoro && (r.lavoro.stato === 'in_pausa' || r.lavoro.stato === 'annullato')) {
-            const resta = (await CodaQuiz.lista(account)).filter(x => x.sorgente.tipo !== 'qcreato' && x.id !== r.lavoro!.id && x.stato === 'in_coda').length;
+            const resta = (await CodaQuiz.lista(account)).filter(x => diCoda(x) && x.id !== r.lavoro!.id && x.stato === 'in_coda').length;
             stato.textContent = 'Un’unità è in pausa' + (r.lavoro.ultimoErrore ? ' (' + r.lavoro.ultimoErrore + ')' : '') + (resta ? '. Continuo con le altre ' + resta + '…' : '.');
             if (resta) continue;
           }
@@ -262,7 +265,7 @@ const CodaQuizUI = (() => {
       finally { occupato = false; await disegna(); }
     }
     async function disegna(): Promise<void> {
-      const lavori = (await CodaQuiz.lista(account)).filter(l => l.sorgente.tipo !== 'qcreato'); elenco.textContent = '';
+      const lavori = (await CodaQuiz.lista(account)).filter(diCoda); elenco.textContent = '';
       disegnaHud(lavori);
       if (!lavori.length) { elenco.appendChild(h('p.piccolo.tenue', null, 'Nessun lavoro in coda su questo account.')); return; }
       // 05/12 (scelta utente): un tocco rigenera le domande in coda di tutte le unità, poi la coda prosegue da sola
@@ -369,7 +372,7 @@ const CodaQuizUI = (() => {
       const fatti = new Set<string>();
       for (let giri = 0; giri < 500; giri++) {
         if (document.querySelector('[data-coda-aperta]')) return;
-        const L = (await CodaQuiz.lista(acc)).filter(l => l.sorgente.tipo !== 'qcreato'), ids = L.filter(l => l.stato === 'in_coda').map(l => l.id);
+        const L = (await CodaQuiz.lista(acc)).filter(diCoda), ids = L.filter(l => l.stato === 'in_coda').map(l => l.id);
         if (!ids.length) { if (fatti.size) avviso('Coda dei piani completata: ' + fatti.size + (fatti.size === 1 ? ' unità pronta.' : ' unità pronte.')); return; }
         const tot = L.filter(l => l.stato !== 'annullato').length, pronte = L.filter(l => l.stato === 'completato').length;
         pillolaCoda('Coda in corso · ' + pronte + '/' + tot + ' unità', true);
