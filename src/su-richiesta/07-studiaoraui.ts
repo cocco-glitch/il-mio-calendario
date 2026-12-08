@@ -199,18 +199,16 @@ const StudiaOraUI = (() => {
     const tutto = lavoro(StudiaOra.componi(90, giorno)), serve = tutto.reduce((s, v) => s + v.min, 0);
     if (!tutto.length) return { minuti: 0, riassunto: 'Niente in scadenza: buon momento per avanzare o per una pausa vera.' };
     const minuti = [25, 50, 90].find(m => Math.ceil(serve / 0.9) + 5 <= m) || 90, voci = lavoro(StudiaOra.componi(minuti, giorno));
-    const n = (tipo: VoceSessione['tipo']) => voci.filter(v => v.tipo === tipo).length, pezzi: string[] = [];
-    const nc = Carte.conta(), nq = QuizRifare.conta(ymd(giorno));
-    if (n('ripasso')) pezzi.push(n('ripasso') + (n('ripasso') === 1 ? ' ripasso' : ' ripassi'));
-    if (n('carte')) pezzi.push((nc.ripasso + nc.nuove) + ' carte');
-    if (n('quiz')) pezzi.push(Math.min(nq, QuizRifare.MAX) + ' quiz da rifare');
-    if (n('appunto')) pezzi.push(n('appunto') + (n('appunto') === 1 ? ' appunto' : ' appunti'));
-    if (n('concetti')) pezzi.push(n('concetti') + (n('concetti') === 1 ? ' verifica di concetti' : ' verifiche di concetti'));
-    if (n('piano')) pezzi.push(n('piano') + (n('piano') === 1 ? ' ripasso del piano' : ' ripassi del piano'));
-    const st = voci.find(v => (v.tipo === 'scheda' || v.tipo === 'freddo') && v.k);
-    if (st && st.k) pezzi.push(Studio.etichetta(st.k));
-    if (n('errore')) pezzi.push(n('errore') + ' errori');
-    const prima = voci[0], argomento = prima.k ? Studio.trovaSotto(prima.k)?.sub.titolo : undefined;
+    // U-142: «Poi» = solo le voci DOPO la prima, un pezzo per tipo nell'ordine della sessione, sempre col numero
+    const prima = voci[0], resto = voci.slice(1), argomento = prima.k ? Studio.trovaSotto(prima.k)?.sub.titolo : undefined;
+    const nc = Carte.conta(), et = (v: VoceSessione) => v.k ? Studio.etichetta(v.k) : '', conArg = resto.some(v => v.tipo === 'scheda') ? 'scheda' : 'freddo';
+    const NOMI: Partial<Record<VoceSessione['tipo'], string>> = { ripasso: 'ripasso|ripassi', carte: 'carta|carte', quiz: 'quiz da rifare|quiz da rifare', appunto: 'appunto|appunti',
+      concetti: 'verifica di concetti|verifiche di concetti', piano: 'ripasso del piano|ripassi del piano', freddo: 'prova a freddo|prove a freddo', scheda: 'scheda da studiare|schede da studiare', errore: 'scheda da rifare|schede da rifare' };
+    const pezzi = [...new Set(resto.map(v => v.tipo))].filter(t => NOMI[t]).map(t => {
+      const n = t === 'carte' ? nc.ripasso + nc.nuove : t === 'quiz' ? Math.min(QuizRifare.conta(ymd(giorno)), QuizRifare.MAX) : resto.filter(v => v.tipo === t).length;
+      const altri = t === conArg ?[...new Set(resto.filter(v => v.tipo === 'scheda' || v.tipo === 'freddo').map(et))].filter(e => e && e !== et(prima)) : [];
+      return n + ' ' + NOMI[t]!.split('|')[n === 1 ? 0 : 1] + (altri.length ? ' (' + altri.slice(0, 2).join(', ') + (altri.length > 2 ? '…' : '') + ')' : '');
+    });
     return { minuti, riassunto: prima.titolo + (argomento ? ' · ' + argomento : '') + ' · ' + (prima.motivo || 'attività prevista') + (pezzi.length ? '. Poi: ' + pezzi.join(' + ') : '') };
   }
   /** «Inizia» di Oggi: riprende la sessione aperta o avvia quella consigliata. */
