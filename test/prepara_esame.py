@@ -63,6 +63,12 @@ with sync_playwright() as p:
     s = pg.evaluate(SPUNTE)
     ok(len(s) == 12 and all(s), 'foglio Genera quiz: tutte le 12 unità spuntate (%d/%d)' % (sum(s), len(s)))
     ok(pg.locator('.foglio select[aria-label="Piano AI da cui prendere i microstep"]').input_value() == r['id'], 'il piano giusto è già scelto')
+    # U-085 (08/12): col piano scelto Step e Microstep a mano non si vedono (prima `hidden` perdeva contro `.chips { display: flex }`)
+    vis = pg.evaluate("() => ['Step', 'Microstep'].map(n => document.querySelector('.foglio input[aria-label=\"' + n + ' di destinazione del quiz\"]').getClientRects().length > 0)")
+    ok(vis == [False, False], 'U-085: col piano scelto Step e Microstep a mano sono nascosti (%s)' % vis)
+    # e nessun elemento con l'attributo hidden occupa spazio nel foglio (stesso difetto altrove: 5 toppe per classe in style.css)
+    n_vis = pg.evaluate("() => [...document.querySelectorAll('.foglio [hidden]')].filter(e => e.getClientRects().length > 0).map(e => e.tagName + '.' + e.className)")
+    ok(not n_vis, 'U-085: nessun elemento [hidden] visibile nel foglio della coda (%s)' % n_vis)
     prop = pg.locator('[data-piano-quantita]').inner_text() if pg.locator('[data-piano-quantita]').count() else ''
     ok('12' in prop or prop.count(':') >= 12, 'la proposta di quantità copre tutte le unità (%s)' % prop[:160])
     ok(not pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1"), 'foglio a 360 px senza scorrimento laterale')
