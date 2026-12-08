@@ -530,6 +530,11 @@ Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e
 - **U-076**: l'HUD conta le unità spuntate senza lavoro e offre «Genera le N mancanti», che lascia spuntate solo quelle · «Pronti» con unità mai generate era falso; rigenerare tutte avrebbe creato doppioni. Il fixture di `avanzamento_esame` dà ai lavori il `microstep` dell'unità, come `lavoriDaPiano`.
 - **Peso**: `strumenti-quiz.js` era a 100,1 KB gzip (tetto 100). Tolto codice morto invece di alzare il tetto: `DiagnosiQuiz.avvisiUso` (senza chiamanti da f0aa4ec del 03/12, che tolse il pannello di correzione a mano) e `CodaQuizRunner.creaDaPdf`. Ora 99,4 KB.
 
+## 08/12/2026 mattina — decisioni dell'utente dopo la notte
+- **Ondata 3, R9: opzione A** · prima i difetti senza scelte di prodotto: U-019, U-187, U-186, U-194, U-058, U-057, U-083, U-142, U-153. Le voci con scelte di prodotto (U-027 indice unico delle unità, U-055 cosa conta «Ripassa», U-056 riga di studio a 360 px) vengono dopo, con scouting.
+- **Fumo WebKit resta bloccante** (1 rosso su 29 run; diagnosi nel log e schermate come artifact se si ripete).
+- **«Impronta di stato» (ridisegno parziale, resto di U-020) accantonata** finché una misura non la richiede: dopo v0.87.1 nessuna vista supera 200 ms di mediana (CPU 4×, 4.600 record).
+
 ## v0.87.1 — Agenda a blocchi di voci (08/12/2026 mattina, delega dell'utente)
 - **Diagnosi prima del rimedio** · il profilo di `prestazioni` attribuiva ~60% del tempo a `disegna()` stessa: era il layout forzato dal ciclo di misura (due `disegna()` di fila), non dall'app. In un tocco singolo c'è un solo Layout e nessun layout forzato. L'INP approssimato (dal tocco al fotogramma dopo, CPU 4×, 4.600 record) è sotto i 200 ms di mediana in tutte le viste; l'Agenda era l'unica con massimi oltre (fino a 288): 14 giorni da ~15 voci = 1.700 nodi.
 - **Rimedio mirato invece del ridisegno parziale (L)** · tetto di voci per blocco (primo 40, poi 100) oltre a quello dei giorni; rientrando nell'Agenda si riparte dal primo blocco (la lista ripartiva comunque dall'alto). Apertura 145–183 → 53–64 ms di mediana. L'«impronta di stato» resta in tabella, da fare solo se una misura la richiede.
