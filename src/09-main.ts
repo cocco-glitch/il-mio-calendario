@@ -387,6 +387,8 @@ async function avvia(): Promise<void> {
   setTimeout(() => { if (!document.querySelector('.foglio-sfondo')) Dominio.benvenuto(); }, 700);   // v0.64.5: onboarding ospite anche senza Drive
   setTimeout(() => { Allegati.migra().catch(e => console.warn('Allegati: migrazione rimandata', e)); }, 1500);   // v0.57 (A14)
   avvisoNovita();
+  setTimeout(() => void dbAudio().then(d => { if (!d) return; const c = d.transaction('reg').objectStore('reg').count();   // K-02: registrazione salvata e mai trascritta
+    c.onsuccess = () => { if (c.result) avviso('🎙 Hai una lezione audio registrata e non ancora trascritta: la riprendi da un appunto con «🎙 Lezione audio».', 8000); }; }), 3000);
   setTimeout(() => { CreaQuiz.riprendiInterrotte().catch(e => console.warn('Quiz: ripresa rimandata', e)); void CreaQuiz.proseguiPiani(); }, 2500);   // 04/12 motore unico B2
   Drive.precarica();
   Timer.parti();

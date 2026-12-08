@@ -51,6 +51,17 @@ function conStrumentiQuiz(fn: () => void): void {
 function conAiuti(fn: () => void, zitto = false): void {
   caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined').then(fn, (e: Error) => { if (zitto) console.warn('aiuti non caricati:', e.message); else avviso('⚠️ Suggerimenti non disponibili: ' + e.message); });
 }
+/** K-02 (09/12): archivio delle registrazioni audio ('imc-audio': 'reg' = schede, 'pezzi' = audio a blocchi di 10 s). Unico punto che ne crea lo schema
+ *  (lo usano il chunk della lezione audio, l'avviso all'avvio e lo svuotamento al cambio di account). */
+function dbAudio(): Promise<IDBDatabase | null> {
+  return new Promise(ok => {
+    try {
+      const rq = indexedDB.open('imc-audio', 1);
+      rq.onupgradeneeded = () => { for (const n of ['reg', 'pezzi']) if (!rq.result.objectStoreNames.contains(n)) rq.result.createObjectStore(n); };
+      rq.onsuccess = () => ok(rq.result); rq.onerror = () => ok(null); rq.onblocked = () => ok(null);
+    } catch (_) { ok(null); }
+  });
+}
 /** 27/11: la lezione audio sta nel chunk lezioni-audio.js (~6 KB fuori da app.js), caricato al primo uso. */
 function lezioneAudio(contesto: { titolo: string; step: string; testo: string }, aggiungi: (md: string) => void): void {
   caricaChunk('lezioni-audio.js', () => typeof Lezioni !== 'undefined').then(() => lezioneAudioUI(contesto, aggiungi), (e: Error) => avviso('⚠️ Lezione audio non disponibile: ' + e.message));

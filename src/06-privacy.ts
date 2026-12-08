@@ -77,6 +77,8 @@ const Privacy = (() => {
         rq.onerror = () => ok(); rq.onblocked = () => ok();
       } catch (_) { ok(); }
     });
+    const da = await dbAudio();   // K-02: registrazioni audio dell'account precedente (clear, non deleteDatabase: vedi sopra)
+    if (da) await new Promise<void>(ok => { try { const t = da.transaction(['reg', 'pezzi'], 'readwrite'); t.objectStore('reg').clear(); t.objectStore('pezzi').clear(); t.oncomplete = t.onerror = t.onabort = () => { da.close(); ok(); }; } catch (_) { ok(); } });
     if (typeof Drive !== 'undefined' && Drive.dimenticaCartelle) Drive.dimenticaCartelle();
   }
   /** Chiamata appena si conosce l'account del login, PRIMA di unire i dati remoti. */

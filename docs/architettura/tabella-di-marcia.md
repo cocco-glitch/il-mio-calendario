@@ -353,7 +353,7 @@ Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), 
 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
-| K-02 | alta | M | Lezione audio solo in memoria: si perde se la trascrizione fallisce o l'app si chiude | `src/su-richiesta/07-audio.ts:121,144,147-158,164` |  |
+| K-02 | alta | M | Lezione audio solo in memoria: si perde se la trascrizione fallisce o l'app si chiude | `src/su-richiesta/07-audio.ts:121,144,147-158,164` || ✅ 09/12 notte sul ramo: la registrazione va in IndexedDB (`imc-audio`, blocchi da 10 s) mentre registri e resta finché non la aggiungi all'appunto o la butti (con conferma). All'avvio un avviso la segnala, «🎙 Lezione audio» la ripropone, una trascrizione fallita mostra «↻ Riprova» e «l'audio resta salvato»; il cambio di account la svuota. E2E `k02_audio` (microfono finto di Chromium, 10 controlli) |
 | K-06 | media | S | Tabelle: reimportare lo stesso CSV o Google Sheet raddoppia le righe | `src/07-tabelle.ts:52-72,110,180,199` |  |
 | K-10 | media | S | Liste troncate: Errori oltre 60 e carte oltre 200 irraggiungibili | `src/07-domande.ts:71,94`; `src/07-carte.ts:446-450` |  |
 | K-11 | media | S | Primo avvio da ospite: la configurazione finisce nel Centro di creazione, Oggi indica un altro percorso | `src/07-dominio.ts:369`; `src/08-viste.ts:181-182` |  |

@@ -105,10 +105,41 @@ const Lezioni = (() => {
   return { processa, inMarkdown, mmss };
 })();
 
+/** K-02 (09/12): la registrazione va in IndexedDB a blocchi di 10 s mentre registri e resta finché non la aggiungi all'appunto
+ *  o la butti: una trascrizione fallita o l'app chiusa non la perdono più. «🎙 Lezione audio» la ripropone. */
+type Reg = { id: string; nome: string; tipo: string; n: number; quando: string };
+const Registrazioni = (() => {
+  let dbp: Promise<IDBDatabase | null> | null = null;
+  const db = () => dbp || (dbp = dbAudio());
+  async function fai<T>(modo: IDBTransactionMode, f: (r: IDBObjectStore, p: IDBObjectStore) => IDBRequest | void): Promise<T | undefined> {
+    const d = await db(); if (!d) return undefined;
+    return new Promise(ok => {
+      try { const t = d.transaction(['reg', 'pezzi'], modo), q = f(t.objectStore('reg'), t.objectStore('pezzi')); t.oncomplete = () => ok((q ? q.result : true) as T); t.onerror = t.onabort = () => ok(undefined); }
+      catch (_) { ok(undefined); }
+    });
+  }
+  const tra = (id: string) => IDBKeyRange.bound(id + '|', id + '|~');
+  /** Aggiunge un blocco (in ordine) e aggiorna la scheda; false se l'archivio non è scrivibile. */
+  const aggiungi = async (m: Reg, b: Blob) => !!await fai('readwrite', (r, p) => { p.put(b, m.id + '|' + String(m.n).padStart(6, '0')); m.n++; r.put(m, m.id); });
+  const elenco = async () => ((await fai<Reg[]>('readonly', r => r.getAll())) || []).sort((a, b) => b.quando.localeCompare(a.quando));
+  const audio = async (m: Reg) => new Blob((await fai<Blob[]>('readonly', (_, p) => p.getAll(tra(m.id)))) || [], { type: m.tipo });
+  const elimina = (id: string) => fai('readwrite', (r, p) => { r.delete(id); p.delete(tra(id)); });
+  return { aggiungi, elenco, audio, elimina };
+})();
+
 /** Interfaccia: registra o carica, trascrivi, rivedi le correzioni con ▶, aggiungi all'appunto. */
 async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: string }, aggiungi: (md: string) => void): Promise<void> {
   if (!await Spiega.pronta()) { avviso('Serve la chiave Groq (gratuita): Altro → Spiegazioni AI.', 6000); return; }
-  const s = await chiedi('🎙 Lezione audio', [{ testo: '🎙 Registra ora', valore: 'reg' }, { testo: '📁 Carica un file audio', valore: 'file' }], 'Trascrizione con autocorrezione (gratis con Groq: fino a ~8 ore al giorno).');
+  const salvate = await Registrazioni.elenco();   // K-02: al massimo 2 da riprendere + «butta»: 5 voci (regola ⭐ dei troppi pulsanti)
+  const s = await chiedi('🎙 Lezione audio', [{ testo: '🎙 Registra ora', valore: 'reg' }, { testo: '📁 Carica un file audio', valore: 'file' },
+    ...salvate.slice(0, 2).map(m => ({ testo: '↻ Trascrivi «' + m.nome + '» (salvata, ~' + Math.max(1, Math.round(m.n / 6)) + ' min)', valore: 'rip:' + m.id })),
+    ...(salvate.length ? [{ testo: '🗑 Butta ' + (salvate.length > 1 ? 'le ' + salvate.length + ' registrazioni salvate' : 'la registrazione salvata'), valore: 'butta', pericolo: true }] : [])],
+    'Trascrizione con autocorrezione (gratis con Groq: fino a ~8 ore al giorno).' + (salvate.length ? ' Le registrazioni salvate restano qui finché non le aggiungi a un appunto.' : ''));
+  if (s && s.startsWith('rip:')) { const m = salvate.find(x => 'rip:' + x.id === s); if (m) elabora(await Registrazioni.audio(m), m.nome, m.id); return; }
+  if (s === 'butta') {
+    if (await chiedi('Buttare l\'audio salvato?', [{ testo: 'Butta, non si recupera', valore: 'si', pericolo: true }], salvate.map(m => m.nome).join(', ')) === 'si') { for (const m of salvate) await Registrazioni.elimina(m.id); avviso('Audio buttato.'); }
+    return;
+  }
   if (s === 'file') {
     const inp = h('input', { type: 'file', accept: 'audio/*,.m4a,.mp3,.wav,.ogg,.webm,.aac,.flac,video/mp4' }) as HTMLInputElement;
     inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) elabora(f, f.name.replace(/\.[^.]+$/, '')); };
@@ -120,7 +151,10 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } as any }); } catch (_) { avviso('Microfono non consentito: abilitalo nelle impostazioni del browser.', 6000); return; }
   const tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => (window as any).MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
   const rec = new MediaRecorder(st, { ...(tipo ? { mimeType: tipo } : {}), audioBitsPerSecond: 32000 }), pezzi: Blob[] = [];
-  rec.ondataavailable = e => { if (e.data.size) pezzi.push(e.data); };
+  const m: Reg = { id: 'reg-' + Date.now(), nome: 'Lezione ' + new Date().toLocaleDateString('it-IT'), tipo: rec.mimeType || tipo || 'audio/mp4', n: 0, quando: new Date().toISOString() };
+  let salvo = Promise.resolve(true);   // K-02: blocchi scritti uno dopo l'altro, nell'ordine di arrivo
+  rec.ondataavailable = e => { if (!e.data.size) return; pezzi.push(e.data); const d = e.data;
+    salvo = salvo.then(ok => Registrazioni.aggiungi(m, d).then(x => { if (ok && !x) avviso('⚠️ Non riesco a salvare l\'audio su questo dispositivo: non chiudere l\'app prima della trascrizione.', 7000); return ok && x; })); };
   // v0.41.1: registrazione IN BACKGROUND: una pillola fissa in alto, puoi continuare a scrivere appunti
   const t0 = Date.now(), orologio = h('span.audio-orologio', null, '0:00'), punto = h('span.audio-punto');
   let wake: any = null; try { wake = await (navigator as any).wakeLock?.request('screen'); } catch (_) { /* non supportato */ }
@@ -138,13 +172,13 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   function fine(usa: boolean): void {
     if (finito) return; finito = true;
     clearInterval(tic); document.removeEventListener('visibilitychange', avvisoUscita); pillola.remove(); try { wake && wake.release(); } catch (_) { /* */ }
-    rec.onstop = () => { st.getTracks().forEach(t => t.stop()); if (usa) elabora(new Blob(pezzi, { type: rec.mimeType || 'audio/mp4' }), 'Lezione ' + new Date().toLocaleDateString('it-IT')); };
+    rec.onstop = () => { st.getTracks().forEach(t => t.stop()); void salvo.then(() => usa ? elabora(new Blob(pezzi, { type: m.tipo }), m.nome, m.id) : Registrazioni.elimina(m.id)); };
     rec.stop();
   }
   rec.start(10000);
   avviso('🎙 Registro in sottofondo: continua pure a scrivere. Tocca «Fine» in basso quando la lezione finisce.', 5000);
 
-  async function elabora(b: Blob, nome: string): Promise<void> {
+  async function elabora(b: Blob, nome: string, id?: string): Promise<void> {
     // la trascrizione lavora in sottofondo (pillola), poi un avviso apre la revisione
     const stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), stato);
     radice().appendChild(pill);
@@ -152,10 +186,13 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
       const r = await Lezioni.processa(b, { ...contesto, titolo: contesto.titolo || nome }, t => { stato.textContent = t; });
       try { Tocco.clic(1); } catch (_) { /* */ } if (navigator.vibrate) navigator.vibrate([10, 60, 10]);
       svuota(pill); pill.classList.remove('lavora'); pill.classList.add('pronta');   // resta finché non la apri
-      pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); rivedi(b, nome, r); } }, '✓ Trascrizione pronta' + (r.corr.length ? ' · ' + r.corr.length + ' correzioni' : '') + ' — Rivedi'));
-    } catch (e: any) { stato.textContent = '⚠️ ' + (e && e.message || e); pill.append(h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕')); }
+      pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); rivedi(b, nome, r, id); } }, '✓ Trascrizione pronta' + (r.corr.length ? ' · ' + r.corr.length + ' correzioni' : '') + ' — Rivedi'));
+    } catch (e: any) {
+      stato.textContent = '⚠️ ' + (e && e.message || e) + (id ? ' · l\'audio resta salvato' : '');
+      pill.append(h('button', { type: 'button', onclick: () => { pill.remove(); void elabora(b, nome, id); } }, '↻ Riprova'), h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕'));
+    }
   }
-  function rivedi(b: Blob, nome: string, r: { seg: Segmento[]; corr: { i: number; prima: string; dopo: string; nota: string; ok: boolean }[] }): void {
+  function rivedi(b: Blob, nome: string, r: { seg: Segmento[]; corr: { i: number; prima: string; dopo: string; nota: string; ok: boolean }[] }, id?: string): void {
     const url = URL.createObjectURL(b), player = h('audio', { controls: true, src: url, preload: 'metadata', style: { width: '100%' } }) as HTMLAudioElement;
     const lista = h('div.audio-corr', null, r.corr.length ? null : h('div.tenue', null, '✓ Nessun punto dubbio: il testo era coerente.'),
       ...r.corr.map(c => h('label.audio-c', null,
@@ -172,7 +209,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
           if (c.ok) { MemoriaIA.nota('audio', 'correzione', d.prima, d.dopo); for (const w of d.dopo.split(/\s+/)) if (w.length > 5) MemoriaIA.nota('audio', 'termine', w.replace(/[.,;:!?]/g, ''), null, .5); }
           else MemoriaIA.smentisci('audio', 'correzione', d.prima);
         }
-        const seg = r.seg.map((x, i) => { const c = r.corr.find(z => z.i === i && z.ok); return c ? { ...x, t: c.dopo } : x; }); aggiungi(Lezioni.inMarkdown(seg, nome)); setTimeout(() => URL.revokeObjectURL(url), 60000); } });
+        const seg = r.seg.map((x, i) => { const c = r.corr.find(z => z.i === i && z.ok); return c ? { ...x, t: c.dopo } : x; }); aggiungi(Lezioni.inMarkdown(seg, nome)); if (id) void Registrazioni.elimina(id); setTimeout(() => URL.revokeObjectURL(url), 60000); } });
     void fs2;
   }
 }
