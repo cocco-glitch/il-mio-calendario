@@ -604,3 +604,6 @@ Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e
 - **Non fatti** · (2) rinvio una tantum a Google Calendar dei titoli già copiati (restano col titolo vecchio finché la sessione non cambia: la firma usa `v.t`); (3) griglia della settimana a 32 px illeggibile (preesistente).
 - **Merge su main** · chiesto dall'utente insieme all'allineamento 1 («Ok 1 e poi merge»), dopo suite e 2 CI verdi.
 
+## U-083: «pagine lette» (08/12/2026 sera, decisioni dell'utente)
+- **Etichetta: opzione A** · nella casella del totale di Studio › Schede «pag. schede fatte», nel sottostep «Pagine delle schede fatte: x di y». Il numero conta le pagine delle schede fatte (quiz, spunta ✓ o foglio della scheda), non le pagine lette: misurato, 1 quiz senza nessuna lettura lo portava da 0/97 a 3/97. Il testo intero «pagine delle schede fatte» nella casella da 95 px andava su 2 righe (35 px contro 17 delle vicine); «pag.» è già nella legenda sotto.
+- **Lettura vera: resta nel visore delle fonti** · la casella «Pagina letta» (`LibroRec.lettureStudio`, pagine del PDF) accanto a «citate/verificate». Nessun secondo contatore in Schede: rileggere ha utilità bassa (Dunlosky et al. 2013 [A]) e la facilità della lettura gonfia il giudizio di apprendimento (Bjork, Dunlosky, Kornell 2013 [A]). Scheda: `docs/scouting/2026-12-08-pagine-lette.md`.
