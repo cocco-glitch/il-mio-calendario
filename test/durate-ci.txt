@@ -170,6 +170,7 @@ quiz_completamenti 3 m
 pillola_parziale 2 m
 coda_verifica 2 m
 hud_mancanti 2 m
+sw_versione 5 m
 profilo_studio 10 m
 fonte_per_lotto 50 m
 rigenera_finestra 13 m

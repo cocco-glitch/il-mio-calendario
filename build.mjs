@@ -5,7 +5,7 @@
 // 4) dist/anteprima.html = tutto in un solo file (per provarla senza hosting)
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync, cpSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync, cpSync, statSync } from 'node:fs';
 
 const qui = fileURLToPath(new URL('.', import.meta.url));   // v0.44.2: funziona anche su Windows
 process.chdir(qui);
@@ -74,7 +74,10 @@ const extra = unisci(suRichiesta.filter(f => !MOTORE.includes(f) && !AIUTI.inclu
 
 mkdirSync('dist');
 cpSync('public', 'dist', { recursive: true });
-writeFileSync('dist/app.js', app);
+// R21 U-170 (08/12): l'id della build entra anche in app.js (BUILD), così l'app riconosce un worker identico al suo
+const versione = Date.now().toString(36);
+if (app.split('__BUILD__').length !== 2) throw new Error('app.js: segnaposto __BUILD__ assente o ripetuto');
+writeFileSync('dist/app.js', app.replace('__BUILD__', versione));
 writeFileSync('dist/motore-studio.js', motore);
 writeFileSync('dist/strumenti-quiz.js', extra);
 writeFileSync('dist/aiuti.js', aiuti);
@@ -115,8 +118,15 @@ writeFileSync('dist/quiz-cervello.js', unisci(CERVELLO));
 writeFileSync('dist/studio-verifica.js', verificaStudio);
 writeFileSync('dist/sessione-studio.js', sessioneStudioUI);
 writeFileSync('dist/preparazione.js', preparazione);
-const versione = Date.now().toString(36);
-writeFileSync('dist/sw.js', readFileSync('public/sw.js', 'utf8').replaceAll('__VERSIONE__', versione));   // v0.56.2: tutte le occorrenze (prima restava il segnaposto)
+// R21 U-049 (08/12): l'elenco dei file del worker si genera da dist/ (prima era scritto a mano in public/sw.js).
+// Fuori, dichiarati: il worker stesso, .nojekyll, l'anteprima in un file, piano-classico.js (mai caricato dall'app), la licenza dei font.
+const FUORI_DAL_WORKER = new Set(['sw.js', '.nojekyll', 'anteprima.html', 'piano-classico.js', 'font/OFL.txt']);
+const fileWorker = ['./', ...readdirSync('dist').filter(f => statSync('dist/' + f).isFile()),
+  ...['icone', 'font'].flatMap(d => readdirSync('dist/' + d).map(f => d + '/' + f))].filter(f => !FUORI_DAL_WORKER.has(f)).sort();
+const versioneApp = (readFileSync('src/09-main.ts', 'utf8').match(/const VERSIONE = '([^']+)'/) || [])[1];
+if (!versioneApp) throw new Error('VERSIONE non trovata in src/09-main.ts');
+writeFileSync('dist/sw.js', readFileSync('public/sw.js', 'utf8').replaceAll('__VERSIONE__', versione).replaceAll('__APP__', versioneApp)
+  .replace("['__FILE__']", JSON.stringify(fileWorker)));   // v0.56.2: tutte le occorrenze (prima restava il segnaposto)
 writeFileSync('dist/.nojekyll', '');
 execSync('node studio/genera.mjs', { stdio: 'inherit' });
 cpSync('studio/pacchetti', 'dist/studio', { recursive: true });

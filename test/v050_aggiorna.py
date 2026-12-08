@@ -16,7 +16,7 @@ sw = open(os.path.join(QUI, '..', 'public', 'sw.js'), encoding='utf-8').read()
 install = re.search(r"addEventListener\('install'.*?\n\}\);", sw, re.S).group(0)
 ok('skipWaiting' not in re.sub(r'//.*', '', install), 'install senza skipWaiting')
 ok("e.data === 'salta'" in sw and 'self.skipWaiting()' in sw, "skipWaiting solo sul messaggio 'salta'")
-ok("e.data === 'versione?'" in sw and 'e.ports[0].postMessage(CACHE.slice(4))' in sw, 'il worker risponde con la sua versione (B1)')
+ok("e.data === 'versione?'" in sw and "e.ports[0].postMessage(APP + '+' + CACHE.slice(4))" in sw, 'il worker risponde con versione dell’app e build (B1, R21 U-170)')
 ok('imc-lib' in install and "waitUntil(caches.open(CACHE).then(c => c.addAll(FILE.map(f => new Request(f, { cache: 'reload' })))))" in install
    and 'imc-lib' not in install.split('waitUntil(')[1].split(chr(10))[0], 'pdf.js fuori dal waitUntil critico; precache con cache reload (v0.57)')
 
@@ -41,23 +41,23 @@ with sync_playwright() as p:
     ctx.route('**/cdnjs.cloudflare.com/**', lambda r: r.abort())
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
-    VER = pg.evaluate('VERSIONE')
+    VER = pg.evaluate('VERSIONE'); BUILD = pg.evaluate('BUILD')
 
     # --- prima installazione: nessun controller → niente, nessuna ricarica ---
-    pg.evaluate(FINTI, {'controller': False, 'waiting': True, 'ver': '9.9.9'})
+    pg.evaluate(FINTI, {'controller': False, 'waiting': True, 'ver': '9.9.9+zzzzzzzz'})
     pg.evaluate("() => { __f.sw.lancia('controllerchange'); }"); pg.wait_for_timeout(300)
     ok(pg.evaluate("__f.posta") == [] and pg.evaluate("__f.ricariche") == 0, 'prima installazione: niente aggiornamento né ricarica')
 
     # --- avvio a freddo, app libera: si aggiorna da sola, senza banner ---
     nuova(pg)
-    pg.evaluate(FINTI, {'controller': True, 'waiting': True, 'ver': '9.9.9'}); pg.wait_for_timeout(300)
+    pg.evaluate(FINTI, {'controller': True, 'waiting': True, 'ver': '9.9.9+zzzzzzzz'}); pg.wait_for_timeout(300)
     ok(pg.evaluate("__f.posta") == ['versione?', 'salta'] and banner(pg) == 0, 'freddo + app libera: salta automatico, nessun banner (%s)' % pg.evaluate("__f.posta"))
     pg.evaluate("() => { __f.sw.lancia('controllerchange'); __f.sw.lancia('controllerchange'); }")
     ok(pg.evaluate("__f.ricariche") == 1, 'controllerchange → una sola ricarica')
 
     # --- avvio a freddo con il timer attivo: niente ricarica, puntino su Altro + riga in Altro ---
     nuova(pg); pg.evaluate(TIMER)
-    pg.evaluate(FINTI, {'controller': True, 'waiting': True, 'ver': '9.9.9'}); pg.wait_for_timeout(300)
+    pg.evaluate(FINTI, {'controller': True, 'waiting': True, 'ver': '9.9.9+zzzzzzzz'}); pg.wait_for_timeout(300)
     ok(pg.evaluate("__f.posta") == ['versione?'] and puntino(pg) == 1 and banner(pg) == 0, 'timer attivo: nessun salta, puntino su Altro, nessun banner')
     ok(pg.locator('.tabbar button[aria-label="Altro · aggiornamento pronto"]').count() == 1, 'nome accessibile del tab Altro con aggiornamento')
     pg.locator('.tabbar button[aria-label="Altro · aggiornamento pronto"]').click(); pg.wait_for_selector('.agg-pronto')
@@ -67,8 +67,14 @@ with sync_playwright() as p:
 
     # --- stessa versione già in esecuzione: nulla da proporre (B1) ---
     nuova(pg); pg.evaluate(TIMER)
-    pg.evaluate(FINTI, {'controller': True, 'waiting': True, 'ver': VER}); pg.wait_for_timeout(300)
-    ok(pg.evaluate("__f.posta") == ['versione?'] and puntino(pg) == 0, 'stessa versione: nessun puntino, nessun salta')
+    pg.evaluate(FINTI, {'controller': True, 'waiting': True, 'ver': VER + '+' + BUILD}); pg.wait_for_timeout(300)
+    ok(pg.evaluate("__f.posta") == ['versione?'] and puntino(pg) == 0, 'stessa build: nessun puntino, nessun salta')
+    # R21 U-170: stessa versione dell'app ma build diversa (correzioni senza cambio di numero): si propone, con un'etichetta vera
+    nuova(pg); pg.evaluate(TIMER)
+    pg.evaluate(FINTI, {'controller': True, 'waiting': True, 'ver': VER + '+zzzzzzzz'}); pg.wait_for_selector('.tabbar .punto-agg', state='attached', timeout=5000)
+    ok(puntino(pg) == 1, 'stessa versione, build nuova: puntino su Altro')
+    ok(pg.evaluate("(v) => [Aggiornamento.etichetta(v + '+zzzzzzzz'), Aggiornamento.etichetta('mxavvyr6')]", VER) == [' (v%s, correzioni)' % VER, ''],
+       'etichetta: «correzioni» con la stessa versione; niente id della build da un worker vecchio')
 
     # --- worker vecchio che non risponde alla domanda: si propone comunque (dopo l'attesa) ---
     nuova(pg); pg.evaluate(TIMER)
@@ -77,7 +83,7 @@ with sync_playwright() as p:
 
     # --- aggiornamento trovato mentre l'app è aperta (updatefound → installed): puntino, mai ricarica da sola ---
     nuova(pg)
-    pg.evaluate(FINTI, {'controller': True, 'waiting': False, 'ver': '9.9.9'}); pg.wait_for_timeout(200)
+    pg.evaluate(FINTI, {'controller': True, 'waiting': False, 'ver': '9.9.9+zzzzzzzz'}); pg.wait_for_timeout(200)
     ok(puntino(pg) == 0, 'nessun puntino senza aggiornamenti')
     pg.evaluate("""() => { const n = { state: 'installing', ascolta: [], addEventListener(t, f) { this.ascolta.push(f); } };
       __f.reg.installing = n; __f.reg.lancia('updatefound'); n.state = 'installed'; __f.reg.waiting = __f.waiting; n.ascolta.forEach(f => f()); n.ascolta.forEach(f => f()); }""")

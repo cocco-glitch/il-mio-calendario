@@ -1,7 +1,10 @@
 // Service worker: tiene in cache i file dell'app per aprirla offline.
 // __VERSIONE__ viene sostituita da build.mjs: a ogni build la cache si rinnova.
 const CACHE = 'imc-__VERSIONE__';
-const FILE = ['./', 'index.html', 'quiz-host.html', 'style.css', 'app.js', 'motore-studio.js', 'strumenti-quiz.js', 'quiz-cervello.js', 'aiuti.js', 'suoni.js', 'lezioni-audio.js', 'fonti-studio.js', 'fonti-drive.js', 'fonti-indice.js', 'piano-mappa.js', 'piano-programma.js', 'piano-adatta.js', 'generatore-ui.js', 'assistente.js', 'backup.js', 'ocr-pdf.js', 'biblioteca.js', 'indice-libro.js', 'diagnosi-indice.js', 'lettore.js', 'biblioteca-ui.js', 'biblioteca-pagina.js', 'crea.js', 'profilo-studio.js', 'quiz-piano.js', 'studio-verifica.js', 'sessione-studio.js', 'preparazione.js', 'quiz-sessione.js', 'quiz-configura.js', 'quiz-calcolatrice.js', 'quiz-pilota.js', 'oggi-pilota.js', 'carte-pilota.js', 'cal-pilota.js', 'appunti-pilota.js', 'prog-pilota.js', 'set-pilota.js', 'quiz-sessione.css', 'carte-ripasso.js', 'manifest.webmanifest', 'icone/icona-180.png', 'icone/icona-192.png', 'icone/icona-512.png', 'font/atkinson-hyperlegible-next-latin-400-normal.woff2', 'font/atkinson-hyperlegible-next-latin-700-normal.woff2'];
+// R21 U-170 (08/12): __APP__ = versione dell'app (VERSIONE in src/09-main.ts), per l'etichetta «v0.83.0 → v0.84.0».
+const APP = '__APP__';
+// R21 U-049 (08/12): l'elenco è generato da build.mjs (tutti i file di dist/ meno le esclusioni dichiarate lì), non più a mano.
+const FILE = ['__FILE__'];
 
 // 05/12 (intervento 8): pdf.js è nell'app (lib/pdfjs-<versione>/, file che non cambiano mai): cache «imc-lib» separata,
 // così non si riscarica (1,4 MB) a ogni nuova versione dell'app.
@@ -16,10 +19,13 @@ self.addEventListener('install', e => {
 self.addEventListener('message', e => {
   if (e.data === 'salta') self.skipWaiting();
   // v0.58.5 (B1): l'app chiede la versione del worker in attesa per non proporre un aggiornamento identico
-  if (e.data === 'versione?' && e.ports && e.ports[0]) e.ports[0].postMessage(CACHE.slice(4));
+  // R21 U-170: «app+build» (es. 0.84.0+mxdzg00m): l'app mostra la prima parte e confronta la seconda con la sua build
+  if (e.data === 'versione?' && e.ports && e.ports[0]) e.ports[0].postMessage(APP + '+' + CACHE.slice(4));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(nomi => Promise.all(nomi.filter(n => n !== CACHE && n !== 'imc-pdf' && n !== 'imc-lib').map(n => caches.delete(n)))).then(() => self.clients.claim()));
+  // R21 U-049 (08/12): si cancellano solo le cache delle versioni vecchie dell'app («imc-» + id della build, 8+ caratteri senza trattini).
+  // Prima si cancellava tutto tranne imc-pdf e imc-lib: anche il testo estratto dai PDF (imc-testo-pdf) a ogni aggiornamento.
+  e.waitUntil(caches.keys().then(nomi => Promise.all(nomi.filter(n => n !== CACHE && /^imc-[a-z0-9]{8,}$/.test(n)).map(n => caches.delete(n)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
@@ -31,17 +37,21 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open('imc-lib').then(c => c.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).then(n => { if (n.ok) c.put(e.request, n.clone()); return n; }))));
     return;
   }
-  // v0.37: i dati di studio (banca domande, pacchetti) si aprono subito dalla cache e si aggiornano
-  // in sottofondo; il resto è «rete prima» ma con 4 s di pazienza, poi cache (rete lenta = app non bloccata).
-  const salva = (r) => { if (r && r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)); } return r; };
-  const dallaCache = () => caches.match(e.request, { ignoreSearch: true });
+  // R21 K-09 + U-180 (08/12): una sola versione dell'app per volta. I file della versione arrivano dalla SUA cache (riempita
+  // solo all'installazione), anche a caldo e su rete lenta; la versione nuova entra con «Aggiorna». Prima: «rete prima» con 4 s di
+  // pazienza, che mescolava file nuovi e vecchi e salvava i nuovi nella cache della versione vecchia.
+  const dallaCache = () => caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true }));
+  // v0.37: i dati di studio (banca domande, pacchetti) si aprono subito dalla cache e si aggiornano in sottofondo: l'unico posto che scrive.
   if (url.pathname.includes('/studio/')) {
-    const rete = fetch(e.request).then(salva);
+    const rete = fetch(e.request).then(r => { if (r && r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)); } return r; });
     e.respondWith(dallaCache().then(r => r || rete));
     e.waitUntil(rete.catch(() => null));
     return;
   }
-  const rete = fetch(e.request).then(salva);
-  const attesa = new Promise(ok => setTimeout(ok, 4000)).then(dallaCache).then(r => r || rete);
-  e.respondWith(Promise.race([rete, attesa]).catch(() => dallaCache().then(r => r || caches.match('index.html'))));
+  // K-09: il ripiego su index.html solo per una navigazione: un .js che manca, offline, riceve un errore di rete, non una pagina HTML
+  if (e.request.mode === 'navigate') {
+    e.respondWith(dallaCache().then(r => r || fetch(e.request).catch(() => caches.open(CACHE).then(c => c.match('index.html')))));
+    return;
+  }
+  e.respondWith(dallaCache().then(r => r || fetch(e.request)));
 });

@@ -2,6 +2,8 @@
 // 07-main.ts — Avvio, struttura della pagina, tema, avvisi in-app.
 // ============================================================
 
+/** R21 U-170 (08/12): id della build, scritto da build.mjs; lo stesso che il worker mette dopo il «+» della sua versione. */
+const BUILD = '__BUILD__';
 const VERSIONE = '0.84.0';
 
 // ACCENTO-TESTO-INIZIO (la suite Node estrae questa funzione)
@@ -449,7 +451,7 @@ const Aggiornamento = (() => {
     chiesto = w; const n = ++controllo;
     const v = await versioneDi(w);
     if (n !== controllo || reg.waiting !== w) return;
-    if (v && v === VERSIONE) return;
+    if (v && v.split('+')[1] === BUILD) return;   // R21 U-170: stessa build = nulla da proporre (prima confrontava due cose diverse, mai uguali)
     if (freddo && libero()) { w.postMessage('salta'); return; }
     inAttesa = w; nuova = v; puntino();
     if (UI.scheda === 'altro' && !UI.altroSez && !document.querySelector('.agg-pronto') && !document.querySelector('.foglio-sfondo, .visore')) disegna();
@@ -463,16 +465,21 @@ const Aggiornamento = (() => {
       if (nw) nw.addEventListener('statechange', () => { if (nw.state === 'installed') segnala(reg, false); });
     });
   }
+  /** R21 U-170: « (v0.83.0 → v0.84.0)»; stessa versione dell'app ma build nuova: « (v0.84.0, correzioni)»; worker vecchio che manda solo l'id: niente. */
+  function etichetta(v: string): string {
+    const app = v.includes('+') ? v.split('+')[0] : '';
+    return !app ? '' : app === VERSIONE ? ' (v' + VERSIONE + ', correzioni)' : ' (v' + VERSIONE + ' → v' + app + ')';
+  }
   /** Riga per la pagina Altro (null se non c'è nulla da aggiornare). */
   function riga(): HTMLElement | null {
     if (!inAttesa) return null;
     const w = inAttesa;
     return h('div.card.agg-pronto', null,
-      h('div.voce-titolo', null, 'Aggiornamento pronto' + (nuova ? ' (v' + VERSIONE + ' → v' + nuova + ')' : '')),
+      h('div.voce-titolo', null, 'Aggiornamento pronto' + etichetta(nuova)),
       h('div.tenue.piccolo', null, "L'app si riapre in un attimo; i dati restano dove sono."),
       h('div.bottoni', null, h('button.btn', { onclick: () => w.postMessage('salta') }, 'Aggiorna')));
   }
-  return { collega, riga, pronto: () => !!inAttesa };
+  return { collega, riga, etichetta, pronto: () => !!inAttesa };
 })();
 
 avvia().catch(err => {

@@ -21,7 +21,8 @@ function caricaChunk(file: string, pronto: () => boolean): Promise<void> {
   if (pronto()) return Promise.resolve();
   return chunkInArrivo[file] || (chunkInArrivo[file] = new Promise<void>((ok, ko) => {
     const s = document.createElement('script'); s.src = file + '?v=' + encodeURIComponent(VERSIONE);
-    s.onload = () => ok();
+    // R21 K-09 (08/12): un file arrivato ma senza il modulo atteso (es. una pagina HTML al posto del .js) non conta come caricato
+    s.onload = () => { if (pronto()) { ok(); return; } delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' arrivato senza il modulo atteso', 'errore'); ko(new Error('modulo non valido: ' + file)); };
     s.onerror = () => { delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' non caricato', navigator.onLine === false ? 'avviso' : 'errore'); ko(new Error('serve la connessione la prima volta')); };
     document.head.appendChild(s);
   }));
