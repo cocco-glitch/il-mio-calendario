@@ -108,14 +108,14 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 | U-085 | media | S | Foglio della coda: Step/Microstep visibili anche col piano (`hidden` battuto da `display:flex`) | `src/su-richiesta/07-codaquizui.ts:117,126`; `public/style.css:193` | ✅ v0.84.0: regola globale `[hidden]{display:none!important}`, via 5 toppe per classe (tetto `!important` invariato 19); controllo in `prepara_esame` |
 | U-087 | bassa | S | I lavori di «Verifica lettura» compaiono e girano nel foglio della coda | `src/su-richiesta/07-codaquizui.ts:226,261,284`; `src/su-richiesta/07-studioverificaui.ts:77` | ✅ v0.84.0: predicato unico `diCoda` (elenco, HUD, corsa con `soloLavori`, coda in sottofondo, che li prendeva anche lei); test `coda_verifica` (mutazioni 3/3) |
 
-### R21 — Service worker corretto e avvio leggero (5 aperti, 14.5 h)
+### R21 — Service worker corretto e avvio leggero (1 aperto: U-183; K-09, U-180, U-049, U-170 chiusi in v0.85.0)
 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
-| K-09 | media | M | Service worker: versioni di app e chunk mescolate prima di «Aggiorna»; un chunk mancante eseguito come HTML | `public/sw.js:35,43-45`; `src/07-sezionispiegazione.ts:20-27` |  |
-| U-180 | media | S | Service worker «rete prima»: l'avvio a caldo non usa la cache (4G −0,3 s, lie-fi −6 s) | `public/sw.js:43-45` |  |
-| U-049 | bassa | S | Il SW cancella `imc-testo-pdf` a ogni aggiornamento; elenco `FILE` scritto a mano | `public/sw.js:3,22` |  |
-| U-170 | bassa | S | Aggiornamento: etichetta «v0.74.0 → vmxavvyr6»; controllo «stessa versione» mai attivo | `public/sw.js`; `src/09-main.ts:351,370` |  |
+| K-09 | media | M | Service worker: versioni di app e chunk mescolate prima di «Aggiorna»; un chunk mancante eseguito come HTML | `public/sw.js:35,43-45`; `src/07-sezionispiegazione.ts:20-27` | ✅ v0.85.0: file della versione dalla sua cache, ripiego index.html solo per navigazioni, `caricaChunk` rifiuta un file senza il modulo; test `sw_versione` (mutazioni 6/6) |
+| U-180 | media | S | Service worker «rete prima»: l'avvio a caldo non usa la cache (4G −0,3 s, lie-fi −6 s) | `public/sw.js:43-45` | ✅ v0.85.0: cache prima dentro la versione (precache completo), la nuova entra con «Aggiorna» o da sola a freddo |
+| U-049 | bassa | S | Il SW cancella `imc-testo-pdf` a ogni aggiornamento; elenco `FILE` scritto a mano | `public/sw.js:3,22` | ✅ v0.85.0: si cancellano solo le cache `imc-<build>` (imc-testo-pdf resta); `FILE` generato da `build.mjs` con `FUORI_DAL_WORKER` |
+| U-170 | bassa | S | Aggiornamento: etichetta «v0.74.0 → vmxavvyr6»; controllo «stessa versione» mai attivo | `public/sw.js`; `src/09-main.ts:351,370` | ✅ v0.85.0: il worker risponde «app+build»; confronto sulla build (`BUILD`), etichetta «v0.84.0 → v0.85.0» o «correzioni» |
 | U-183 | bassa | M | Avvio: `preparazione.js` per una riga, pacchetti del sito in serie, GSI senza account, CSS di funzioni rare, font non precaricati | `src/07-studiaora.ts:20-22`; `src/07-studio.ts:125,134-140`; `src/09-main.ts:283`; `src/06-drive.ts:351-355`; `public/style.css`; `public/index.html` |  |
 
 ### R22 — Prestazioni coi dati grandi (4 aperti, 13.0 h)

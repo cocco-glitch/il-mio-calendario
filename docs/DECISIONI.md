@@ -529,3 +529,11 @@ Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e
 - **U-087**: un solo predicato `diCoda` decide cosa appartiene al foglio della coda · i filtri erano 6 copie e la coda in sottofondo prendeva anche i lavori di «Verifica lettura».
 - **U-076**: l'HUD conta le unità spuntate senza lavoro e offre «Genera le N mancanti», che lascia spuntate solo quelle · «Pronti» con unità mai generate era falso; rigenerare tutte avrebbe creato doppioni. Il fixture di `avanzamento_esame` dà ai lavori il `microstep` dell'unità, come `lavoriDaPiano`.
 - **Peso**: `strumenti-quiz.js` era a 100,1 KB gzip (tetto 100). Tolto codice morto invece di alzare il tetto: `DiagnosiQuiz.avvisiUso` (senza chiamanti da f0aa4ec del 03/12, che tolse il pannello di correzione a mano) e `CodaQuizRunner.creaDaPdf`. Ora 99,4 KB.
+
+## v0.85.0 — R21 service worker con una sola versione dell'app (08/12/2026 notte, delega dell'utente)
+- **Cache prima, dentro la versione** (K-09, U-180): i file dell'app arrivano dalla cache della loro versione, mai mescolati con quelli nuovi del server; la versione nuova entra con «Aggiorna» (o da sola all'avvio a freddo, come da v0.58.5) · coerenza e avvio a caldo veloce valgono più dell'«ultima versione subito»: prima la rete prima con 4 s mescolava file e li salvava nella cache vecchia.
+- **Ripiego su index.html solo per le navigazioni** · un .js che manca offline deve fallire (caricaChunk lo dice), non diventare HTML eseguito come script («Unexpected token '<'», riprodotto dal test).
+- **Si cancellano solo le cache di versione `imc-<build>`** (U-049) · le cache dei dati (`imc-testo-pdf`, `imc-pdf`, `imc-lib`) sopravvivono agli aggiornamenti; l'elenco dei file lo genera la build, con le esclusioni scritte in `FUORI_DAL_WORKER`.
+- **Il worker risponde «app+build»** (U-170) · l'app confronta la build (non la versione) e mostra il numero vero; con la stessa versione e una build nuova dice «correzioni».
+- **Test**: `page.wait_for_function` con una funzione `async` non aspetta (la promessa conta come «vera»): `attendi_async` in `test/comune.py`, usata dove serviva (coda_studio, coda_verifica, sw_versione).
+- U-183 (avvio leggero) resta aperto in R21.
