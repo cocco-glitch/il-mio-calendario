@@ -60,8 +60,33 @@ const Locale = (() => {
     for (const p of prove) { c = p(c).trim(); if (c.length <= max && c.length > 2) { d.o[0] = c; return true; } }
     return false;
   }
-  /** Citazione non verbatim: la sostituisce con la frase vera della fonte più simile (se lo è abbastanza). */
+  /** U-212 (08/12): tratto della fonte che la citazione copia, letto parola per parola. Tollera solo i simboli che il PDF ha perso
+   *  (formule, pedici: «is f = 1/T or» contro «is  or») e la punteggiatura; restituisce il testo vero della fonte, senza le aggiunte. */
+  function trattoFonte(c: string, fonte: string): string | null {
+    const P = (x: string) => n2(x).replace(/[^a-z0-9]/g, ''), W = (c.match(/[\p{L}\p{N}]+/gu) || []).map(P).filter(Boolean);
+    if (W.length < 6) return null;
+    const S: { w: string; a: number; b: number }[] = [];
+    for (const m of fonte.matchAll(/[\p{L}\p{N}]+/gu)) { const w = P(m[0]); if (w) S.push({ w, a: m.index!, b: m.index! + m[0].length }); }
+    const formula = (w: string) => w.length <= 3 || /\d/.test(w);   // simbolo o numero di una formula che la fonte non ha più
+    let best: [number, number, number] | null = null;
+    for (let i = 0; i < S.length; i++) {
+      if (S[i].w !== W[0] && S[i].w !== W[1]) continue;
+      let j = S[i].w === W[0] ? 0 : 1, k = i, n = 0, fine = i, saltiF = 0, buchi = j;
+      while (j < W.length && k < S.length) {
+        if (W[j] === S[k].w) { n++; fine = k; j++; k++; continue; }
+        const avanti = S.slice(k + 1, k + 3).findIndex(x => x.w === W[j]);
+        if (avanti >= 0 && saltiF < 3) { saltiF += avanti + 1; k += avanti + 1; continue; }   // parola della fonte saltata (resto di formula)
+        if (!formula(W[j])) break; buchi++; j++;
+      }
+      if (n >= 6 && n >= .8 * W.length && buchi <= .25 * W.length && (!best || n > best[2])) best = [i, fine, n];
+    }
+    if (!best) return null;
+    const t = fonte.slice(S[best[0]].a, S[best[1]].b).replace(/\s+/g, ' ').trim();
+    return t.length > 20 ? t : null;
+  }
+  /** Citazione non verbatim: la sostituisce con il tratto vero della fonte (trattoFonte) o con la frase della fonte più simile (se lo è abbastanza). */
   function citazioneVera(c: string, fonte: string): string | null {
+    const t = trattoFonte(c, fonte); if (t) return t;
     const P = new Set(n2(c).split(/\W+/).filter(w => w.length > 3)); if (P.size < 4) return null;
     let best = '', bs = 0;
     for (const f of fonte.split(/(?<=[.!?])\s+|\n+/)) { const F = n2(f).split(/\W+/).filter(w => w.length > 3); if (F.length < 4) continue; let x = 0; for (const w of F) if (P.has(w)) x++; const s = x / Math.max(P.size, F.length); if (s > bs) { bs = s; best = f.trim(); } }
