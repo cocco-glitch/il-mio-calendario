@@ -361,7 +361,9 @@ t('fase 9/12 agganci: QuizApp passa il risultato a `fine` (non a Cattura), `ferm
   vero(/r\.dettagli && !r\.misto \? document\.querySelector\('\.qz-carta'\)/.test(fu), 'niente riquadro di una sola scheda nel misto');
   vero(/Cattura\.salva\(sk, rp, undefined, true\)/.test(cq) && /verifica: true,/.test(cq), 'una Cattura.salva in verifica per scheda');
   vero(/ComponiQuiz\.apri\(\{ tipo: 'deboli' \}\)/.test(pu) && /ComponiQuiz\.apri\(\{ tipo: 'cumulativo' \}\)/.test(pu), 'ingresso dalla vista padronanza');
-  vero(/\/\^\(SIM\|VERIFICA\|REV-\)\/\.test\(x\.v\.k\)/.test(st) && /conMotoreStudio\(\(\) => ComponiQuiz\.daVoce\(x\.p, x\.v\)\)/.test(st), 'SIM/REV del piano aprono la simulazione e la revisione');
+  // U-056 allineamento 1 (08/12): un solo criterio (voceAvviabile) per Oggi e per il Piano
+  vero(/function voceAvviabile\(v: VocePiano\)[^{]*\{\s*return !!v\.speciale && \(\/\^\(SIM\|VERIFICA\|REV-\)\/\.test\(v\.k\)/.test(st) && /const sim = voceAvviabile\(x\.v\)/.test(st) && /const sim = voceAvviabile\(v\)/.test(st)
+    && /conMotoreStudio\(\(\) => ComponiQuiz\.daVoce\(x\.p, x\.v\)\)/.test(st) && /conMotoreStudio\(\(\) => ComponiQuiz\.daVoce\(piano, v\)\)/.test(st), 'SIM/REV del piano aprono la simulazione e la revisione, in Oggi e nel Piano');
   vero(/'07-componiquiz\.js'/.test(fs.readFileSync(path.join(SRC, '..', 'build.mjs'), 'utf8')), 'nel chunk del motore');
 });
 
