@@ -232,7 +232,7 @@ const PianiAI = (() => {
   // ---------- v0.56 (BP5 §4.2): Burnout Circuit Breaker, 0 token ----------
   /** Dopo un errore nel quiz (e all'apertura dei piani): chiude i de-load scaduti e, se la fatica scatta, attiva il de-load 48 h. */
   function controllaFatica(): () => void {
-    const oggi = ymd(new Date()), prima = new Map<string, PkPianoAI>(); let stats: any[] | null = null;
+    const oggi = ymd(new Date()), prima = new Map<string, PkPianoAI>(); let stats: any[] | null = null, vivo = true;
     for (const p0 of pianiAI()) {
       let p: PkPianoAI = p0;
       const agg = Pianificatore.aggiornaDeload(p, oggi);
@@ -243,10 +243,11 @@ const PianiAI = (() => {
       if (!f.trigger) continue;
       const d = Pianificatore.attivaDeload(p, { oggi, motivo: f.condA ? 'errori +' + Math.round((f.tasso2g - f.mediaStorica) * 100) + '% in 2 giorni' : 'ipercorrezioni ×2 in 48 h' });
       if (!d) continue;
-      if (!prima.has(p0.id)) prima.set(p0.id, JSON.parse(JSON.stringify(p0))); salvaPiano(d);
-      avviso('🛌 Circuit breaker: ' + d.deload!.motivo + '. Per 48 h livello ' + d.deload!.livelloRidotto + ': solo ripasso FSRS leggero + Wakeful Rest.', 9000);
+      // U-187 (08/12): il de-load si salva solo col piano ricalcolato dalla sua fine (prima: capitoli incollati 2 giorni dopo)
+      if (!prima.has(p0.id)) prima.set(p0.id, JSON.parse(JSON.stringify(p0)));
+      adatta(A => void A.ricalcola(d, undefined, { vivo: () => vivo }));
     }
-    return () => { prima.forEach(p => salvaPiano(p)); };
+    return () => { vivo = false; prima.forEach(p => salvaPiano(p)); };
   }
 
   // ---------- azioni sul piano ----------

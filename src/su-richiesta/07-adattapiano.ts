@@ -40,21 +40,29 @@ const AdattaPiano = (() => {
     return { fatti, ritmo, misurati: prev };
   }
 
-  /** Ricalcola da oggi: solo il lavoro che manca, durate al ritmo misurato; le voci fatte (fino a oggi) restano dove sono. */
-  async function ricalcola(p: PkPianoAI, v0?: VincoliPianoAI): Promise<boolean> {
-    const oggi = ymd(new Date()), s = stato(p), rev = (p.rev || 0) + 1, vb = v0 || p.vincoliAI;
+  /** Ricalcola da oggi: solo il lavoro che manca, durate al ritmo misurato; le voci fatte (fino a oggi) restano dove sono.
+   *  U-187 (08/12): `dl` = de-load appena attivato su `p` (attivaDeload). Si ripianifica dalla fine del de-load: i giorni del
+   *  de-load restano interi (ripasso leggero, Wakeful Rest) e i loro ripassi contano come già messi, così non si raddoppiano.
+   *  Prima attivaDeload incollava i capitoli 2 giorni dopo con il loro orario: giorni oltre le ore, sovrapposizioni, L1 dopo L3.
+   *  Se dalla fine del de-load il piano non regge, il de-load non si applica (si dice perché); `vivo` false = annullato nel frattempo. */
+  async function ricalcola(p: PkPianoAI, v0?: VincoliPianoAI, dl?: { vivo: () => boolean }): Promise<boolean> {
+    const oggiV = ymd(new Date()), dlo = dl && p.deload!, oggi = dlo ? dlo.fino : oggiV, s = stato(p), rev = (p.rev || 0) + 1, vb = v0 || p.vincoliAI;
+    if (dlo) for (const { v, g } of voci(p)) if (v.isRipassoFSRS && g.data >= oggiV && g.data < oggi) s.fatti[v.uid + '~' + (/R\d+$/.exec(v.k) || [''])[0]] = { data: g.data, quota: 1 };
     // D19 (allineamento A): il ricalcolo usa il profilo di studio attuale, non quello salvato nel piano alla creazione
     const v = vb.livelloIntensita ? { ...vb, profiloBio: PianiAI.profiloSalvato() || vb.profiloBio, livelloIntensita: v0 ? vb.livelloIntensita : Pianificatore.livelloEffettivo(p, oggi) } : vb;
     const unita = (p.unita || []).map(u => ({ ...u, minutiBase: Math.round(u.minutiBase * s.ritmo) }));
-    const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid: p.id, titolo: p.titolo }), fatti: s.fatti, rev });
-    if (!r.piano) { avviso('⛔ Da oggi il piano è critico: ' + r.fatt.rimedi.map(x => x.testo).join(' · '), 9000); return false; }
+    const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid: p.id, titolo: p.titolo }), fatti: s.fatti, rev, ...(dlo ? { oggi, adesso: undefined } : {}) });
+    if (dl && !dl.vivo()) return false;
+    const gm = oggi.slice(8, 10) + '/' + oggi.slice(5, 7);
+    if (!r.piano) { avviso((dlo ? '🛌 Servirebbe un de-load di 48 h, ma dal ' + gm + ' il piano non regge: niente de-load. ' : '⛔ Da oggi il piano è critico: ') + r.fatt.rimedi.map(x => x.testo).join(' · '), 9000); return false; }
     const n = r.piano;
     n.unita = p.unita; n.rev = rev; n.vincoliAI = v === vb ? vb : { ...vb, profiloBio: v.profiloBio }; if (s.ritmo !== 1) n.ritmo = s.ritmo;
     if (p.deload && !v0) n.deload = p.deload;
     if (p.avvisiCopertura) n.avvisiCopertura = p.avvisiCopertura;
     if (p.programma) n.programma = p.programma;
     for (const g of p.giorni) {
-      if (g.data > oggi) continue;
+      if (dlo && g.data >= oggiV && g.data < oggi) { n.giorni.push(g); continue; }   // U-187: i giorni del de-load restano interi
+      if (g.data > oggiV) continue;
       const fatte = g.voci.filter(x => !x.speciale && Studio.stepFatto(x.k, p)); if (!fatte.length) continue;
       const d = n.giorni.find(x => x.data === g.data);
       if (d) d.voci = fatte.concat(d.voci.filter(x => !fatte.some(y => y.k === x.k))); else n.giorni.push({ data: g.data, voci: fatte });
@@ -62,7 +70,7 @@ const AdattaPiano = (() => {
     n.giorni.sort((a, b) => a.data < b.data ? -1 : 1);
     n.giorniTeoria = n.giorni.length;
     PianiAI.salvaPiano(n);
-    avviso('↻ Piano ricalcolato da oggi' + (s.ritmo !== 1 ? ' · ritmo ×' + s.ritmo + ' (' + s.misurati + ' min misurati)' : '') + ' (' + n.statoFattibilita + ', 0 token).', 7000);
+    avviso(dlo ? '🛌 Circuit breaker: ' + dlo.motivo + '. Per 48 h livello ' + dlo.livelloRidotto + ': solo ripasso FSRS leggero + Wakeful Rest; il resto ripianificato dal ' + gm + '.' : '↻ Piano ricalcolato da oggi' + (s.ritmo !== 1 ? ' · ritmo ×' + s.ritmo + ' (' + s.misurati + ' min misurati)' : '') + ' (' + n.statoFattibilita + ', 0 token).', 7000);
     if (typeof disegna === 'function') disegna();
     return true;
   }
