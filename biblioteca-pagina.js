@@ -240,13 +240,13 @@ const BibliotecaPagina = (() => {
             const parole = norm(IX.cerca).split(/\s+/).filter(Boolean), righe = v.map((x, i) => i).filter(i => (!IX.solo || c.dubbie.has(i) || c.doppie.has(i) || c.lunghe.has(i)) && parole.every(w => norm(v[i].capitolo).includes(w)));
             return righe.length ? h('ol.bib-indice', null, righe.map(i => {
                 const d = c.dubbie.has(i) || c.doppie.has(i), lg = c.lunghe.has(i);
-                return h('li' + (d || lg ? '.bib-dubbio' : ''), null, h('button.bib-arg', { type: 'button', title: d ? 'Pagina fuori ordine: tocca per correggerla' : IX.corr ? 'Correggi la pagina' : lg ? 'Argomento molto lungo: controlla che nell’indice non manchi la voce dopo' : 'Apri nel lettore',
+                return h('li' + (d || lg ? '.bib-dubbio' : ''), null, lungo(h('button.bib-arg', { type: 'button', title: d ? 'Pagina fuori ordine: tocca per correggerla' : IX.corr ? 'Correggi la pagina' : lg ? 'Argomento molto lungo: controlla che nell’indice non manchi la voce dopo' : 'Apri nel lettore',
                     onclick: () => { if (d || IX.corr) {
                         IX.corr = false;
                         void correggi(l, i);
                     }
                     else
-                        apriA(l, v[i].pagina); } }, h('span', null, v[i].capitolo), h('span.tenue', null, pp(i) + (d ? c.doppie.has(i) ? ' ⚠ ripetuto' : ' ⚠ fuori ordine' : lg ? ' ⚠ ' + c.quante[i] + ' pagine' : ''))), h('button.btn-testo.bib-quiz', { type: 'button', 'aria-label': 'Quiz su ' + v[i].capitolo, onclick: () => void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.daVoce(l, i)) }, 'Quiz'));
+                        apriA(l, v[i].pagina); } }, h('span', null, v[i].capitolo), h('span.tenue', null, pp(i) + (d ? c.doppie.has(i) ? ' ⚠ ripetuto' : ' ⚠ fuori ordine' : lg ? ' ⚠ ' + c.quante[i] + ' pagine' : ''))), () => MenuLungo.argomento(l, i, () => apriA(l, v[i].pagina), () => void correggi(l, i)), v[i].capitolo), h('button.btn-testo.bib-quiz', { type: 'button', 'aria-label': 'Quiz su ' + v[i].capitolo, onclick: () => void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.daVoce(l, i)) }, 'Quiz'));
             })) : h('div.vuoto', null, 'Nessun argomento trovato.');
         };
         let el = lista();

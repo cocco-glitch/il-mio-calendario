@@ -17209,9 +17209,12 @@ function apriSposta(v, g, p) {
 function barra(fatte, tot, colore) {
     return h('div.barra-av', { role: 'progressbar', 'aria-valuenow': String(fatte), 'aria-valuemax': String(tot) }, h('div', { style: { width: (tot ? (fatte / tot) * 100 : 0) + '%', background: colore || 'var(--accento)' } }));
 }
+function voceAvviabile(v) {
+    return !!v.speciale && (/^(SIM|VERIFICA|REV-)/.test(v.k) || /~FIN~/.test(v.k) && /^(📝|🔍)/.test(v.t));
+}
 function rigaStudio(x) {
     const raff = x.p.modo === 'raffinamento', fatto = !x.v.speciale && Studio.stepFatto(x.v.k, x.p), t = Studio.trovaSotto(x.v.k.replace(/^G2-/, ''));
-    const sim = !!x.v.speciale && (/^(SIM|VERIFICA|REV-)/.test(x.v.k) || /~FIN~/.test(x.v.k) && /^(📝|🔍)/.test(x.v.t));
+    const sim = voceAvviabile(x.v);
     const riga = lungo(h('button.voce-lista', { onclick: () => { if (sim) {
             conMotoreStudio(() => ComponiQuiz.daVoce(x.p, x.v));
             return;
@@ -17375,18 +17378,21 @@ function vistaPiano(piano) {
         lista.appendChild(h('div.agenda-giorno' + (d === oggiK ? '.oggi' : ''), { id: d === oggiK ? 'piano-oggi' : null }, h('div.agenda-data', null, h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, fmt(g, { weekday: 'short' }) + ' · ' + fmt(g, { month: 'short' })), gp && gp.n ? h('span.agenda-sett', null, 'g. ' + gp.n + '/' + piano.giorniTeoria) : null), h('div.agenda-voci', null, voci.map(({ v, g: go }) => {
             const fatto = !v.speciale && Studio.stepFatto(v.k, piano), t = Studio.trovaSotto(v.k), tardi = !v.speciale && !fatto && d < oggiK;
             const menu = v.speciale ? null : MenuLungo.tendinaVoce(v, piano, go);
+            const sim = voceAvviabile(v);
             return h('div.voce-lista.task' + (fatto ? '.fatto' : ''), null, v.speciale ? h('span.barra', { style: { background: 'var(--tenue)' } })
                 : h('button.spunta' + (fatto ? '.on' : ''), { style: { '--c': coloreChiave(v.k) }, 'aria-label': t ? 'Apri lo step' : fatto ? 'Segna da fare' : 'Segna fatto', onclick: () => { if (t) {
                         UI.studioSub = v.k;
                         disegna();
                     }
                     else
-                        Studio.segnaStepAMano(v.k, piano, !fatto); } }, fatto ? '✓' : ''), lungo(h('button.voce-corpo', { onclick: () => { if (t) {
+                        Studio.segnaStepAMano(v.k, piano, !fatto); } }, fatto ? '✓' : ''), lungo(h('button.voce-corpo', { onclick: () => { if (sim)
+                    conMotoreStudio(() => ComponiQuiz.daVoce(piano, v));
+                else if (t) {
                     UI.studioSub = v.k;
                     disegna();
                 }
                 else
-                    menu?.click(); } }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.speciale ? v.t : Studio.etichetta(v.k) + ' · ' + v.t), h('span.voce-sotto' + (tardi ? '.scaduto' : ''), { style: { whiteSpace: 'normal' } }, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano), !v.speciale && v.metodi?.length ? ' · ' + v.d : '', tardi ? ' · in ritardo' : '', go.data !== d ? ' · spostato dal ' + fmt(daYmd(go.data), { day: 'numeric', month: 'short' }) : '')), () => MenuLungo.voce(v, piano, go), v.t), menu);
+                    menu?.click(); } }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.speciale ? v.t : Studio.etichetta(v.k) + ' · ' + v.t), h('span.voce-sotto' + (tardi ? '.scaduto' : ''), { style: { whiteSpace: 'normal' } }, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano), !v.speciale && v.metodi?.length ? ' · ' + v.d : '', tardi ? ' · in ritardo' : '', go.data !== d ? ' · spostato dal ' + fmt(daYmd(go.data), { day: 'numeric', month: 'short' }) : '', sim ? ' · ▶ tocca per iniziare' : '')), () => sim ? MenuLungo.esame() : MenuLungo.voce(v, piano, go), v.t), menu);
         }), !voci.length ? h('div.tenue.piccolo', { style: { padding: '8px 0' } }, 'Step spostati altrove.') : null, gp && gp.nota ? h('div.tenue.piccolo', { style: { padding: '4px 0' } }, gp.nota) : null)));
     }
     setTimeout(() => { const el = document.getElementById('piano-oggi'); if (el && !UI.pianoScorso) {
@@ -17975,6 +17981,9 @@ const MenuLungo = {
     nuovo: (g) => [{ t: 'Evento', ic: 'cal', f: () => apriEvento(undefined, undefined, { inizio: g || oggi() }) },
         { t: 'Promemoria', ic: 'sveglia', f: () => apriTask(undefined, g ? { scadenza: ymd(g) } : undefined) }, { t: 'Nota', ic: 'documento', f: () => apriNota() },
         { t: 'Appunto', ic: 'libro', f: () => apriAppunto() }],
+    argomento: (l, i, apri, correggi) => [{ t: 'Apri nel lettore', ic: 'documento', f: apri },
+        { t: 'Quiz', ic: 'quiz', f: () => void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.daVoce(l, i)) },
+        { t: 'Correggi la pagina', ic: 'matita', f: correggi }],
     giorno: (g) => [{ t: 'Apri il giorno', ic: 'cal', f: () => vai('cal', 'giorno', g) }, { t: 'Agenda da qui', ic: 'cal', f: () => vai('cal', 'agenda', g) },
         ...MenuLungo.nuovo(g).slice(0, 2).map(x => ({ ...x, t: 'Nuovo ' + x.t.toLowerCase() }))],
 };
@@ -18781,7 +18790,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const BUILD = 'mxet3l34';
+const BUILD = 'mxewfymy';
 const VERSIONE = '0.87.1';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());

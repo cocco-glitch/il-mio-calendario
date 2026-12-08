@@ -1146,9 +1146,9 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 .bib-azioni { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .bib-azioni .btn { flex: 1 1 auto; min-width: 0; white-space: normal; }
 .bib-indice { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
-.bib-indice li span + span { margin-left: 8px; }
-.bib-arg { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; width: 100%; min-height: 44px; padding: 6px 4px; border: 0; border-bottom: 1px solid var(--linea); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.bib-arg span + span { flex: none; white-space: nowrap; }
+/* U-056 allineamento 2 (08/12): pagina e avviso sotto il titolo; in fila e senza a capo schiacciavano il titolo (50 px a 360) e spingevano fuori «Quiz» */
+.bib-arg { display: flex; flex-direction: column; justify-content: center; gap: 2px; flex: 1; min-height: 44px; overflow-wrap: anywhere; padding: 6px 4px; border: 0; border-bottom: 1px solid var(--linea); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bib-arg span + span { font-size: var(--fs-xs); }
 .bib-indice li { display: flex; align-items: stretch; }
 .bib-quiz { flex: none; min-width: 52px; border-bottom: 1px solid var(--linea); }   /* 04/12 A2: quiz dalla voce */
 .bib-indice-cerca { width: 100%; margin: 4px 0; }
