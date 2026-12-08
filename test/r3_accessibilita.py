@@ -69,7 +69,10 @@ try:
         pg.evaluate("""() => { const oggi = new Date(); for (let i = 0; i < 120; i++) { const d = new Date(oggi.getTime() + (i % 60) * 864e5);
             Stato.salva({ id: 'ev-ax-' + i, type: 'evento', updatedAt: Date.now(), titolo: 'Evento prova ' + i, inizio: d.toISOString(), fine: new Date(d.getTime() + 36e5).toISOString(),
               tuttoIlGiorno: false, categoriaId: (categorie()[0] || {}).id, promemoria: [], checklist: [] }); } UI.scheda = 'cal'; UI.vista = 'agenda'; disegna(); }""")
-        pg.wait_for_function("() => document.querySelectorAll('main .voce-lista').length >= 50")
+        # v0.87.1: il primo blocco si ferma a 40 voci (resto di U-020) e il seguito arriva scorrendo: la sentinella torna
+        # in vista a ogni controllo finché le voci non bastano
+        pg.wait_for_function("""() => { if (document.querySelectorAll('main .voce-lista').length >= 50) return true;
+            const s = document.querySelector('.agenda-altro'); if (s) s.scrollIntoView(); return false; }""", polling=100)
         cdp = pg.context.new_cdp_session(pg)
         ax = cdp.send('Accessibility.getFullAXTree')['nodes']
         bott = [n for n in ax if (n.get('role') or {}).get('value') == 'button' and not n.get('ignored')]
