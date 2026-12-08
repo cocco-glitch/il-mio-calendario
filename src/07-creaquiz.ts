@@ -460,7 +460,15 @@ const CreaQuiz = (() => {
       svuota(pill); pill.classList.remove('lavora'); pill.classList.add('pronta');
       pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); apri(r); } }, r.domande.length + '/' + Math.max(o.nMcq + o.nFill, r.domande.length) + ' pronte' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' + motivo : '') + ' — Apri'));
       try { Tocco.clic(1); } catch (_) { /* */ }
-    } catch (e) { stato.textContent = '⚠️ ' + maiuscola(IA.leggibile(e)); pill.append(h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕')); } finally { lavori.delete(r.id); }
+    } catch (e) {
+      // U-084 (08/12): i lotti riusciti sono già nel record: la pillola li dice e li apre; «Riprova» riprende la stessa bozza
+      const x = Stato.prendi<QCreato>(r.id) || r, n = x.domande.length, tot = Math.max(o.nMcq + o.nFill, n);
+      pill.querySelector('.audio-giro')?.remove();
+      stato.textContent = '⚠️ ' + (n ? n + '/' + tot + ' pronte · ' + (tot - n) + ' non riuscite. ' : '') + maiuscola(IA.leggibile(e));
+      pill.append(...[n ? h('button', { type: 'button', onclick: () => { pill.remove(); apri(x); } }, 'Apri') : null,
+        h('button', { type: 'button', onclick: () => { pill.remove(); void avvia(o, Stato.prendi<QCreato>(r.id) || x); } }, 'Riprova'),
+        h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕')].filter(Boolean) as HTMLElement[]);
+    } finally { lavori.delete(r.id); }
   }
 
   // ---------- v0.54 (BP3 §3): Creaquiz Leggero — 3 click, zero attrito, zero token per import/cloze/dedup ----------
