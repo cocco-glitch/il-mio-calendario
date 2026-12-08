@@ -22,7 +22,7 @@ def ok(c, m):
 GRIGLIA = """() => { const out = { n: 0, studio: 0, sovrapposti: [], coperti: [] };
   for (const c of document.querySelectorAll('.gr-col')) {
     const r = Array.from(c.querySelectorAll('.gr-ev')).map(e => ({ e, b: e.getBoundingClientRect(), t: e.textContent.trim().slice(0, 30) }));
-    out.n += r.length; out.studio += r.filter(x => x.e.classList.contains('gr-studio')).length;
+    out.n += r.length; out.studio += r.filter(x => !x.e.querySelector('.gr-maniglia')).length;
     for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) {
       const a = r[i].b, b = r[j].b, w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       if (w > 1 && h > 1) out.sovrapposti.push(r[i].t + ' / ' + r[j].t + ' ' + Math.round(w) + 'x' + Math.round(h) + ' (' + Math.round(a.width) + ' ' + Math.round(b.width) + ')');
@@ -67,6 +67,7 @@ with sync_playwright() as p:
         ok(not r['sopra'], '1: nessuna sessione sopra un impegno dell\'app (%d sopra: %s)' % (len(r['sopra']), r['sopra'][:3]))
         ok(r['domani'] > 0, '1: domani c\'è studio (%d min): il «tutto il giorno» e la lezione non chiudono la giornata' % r['domani'])
 
+    # (le sessioni del piano si riconoscono perché non hanno la maniglia: si trascinano solo gli eventi)
     # 2. impegno aggiunto dopo il piano, sopra la prima sessione di domani: nella griglia si affiancano
     s = pg.evaluate("""() => { const dom = ymd(piuGiorni(oggi(), 1)), p = Studio.pkPiani().find(x => x.id === 'ai-u019');
       const g = p && p.giorni.find(g => g.data === dom), v = g && g.voci.find(v => v.ora);

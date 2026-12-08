@@ -766,15 +766,18 @@ await t('testAntiLoopGCal: specchio/app/trasparenti/cancellati non sono occupato
 await t('U-019: impegni dell\'app → occupato; nessuna sessione del piano AI sopra un impegno', async () => {
   const D = (s) => new Date(s);   // ora locale, come le occorrenze dell'app
   const occ = P.occupatoDaApp([
-    { inizio: D('2026-11-19T16:00'), fine: D('2026-11-19T17:30') },
-    { inizio: D('2026-11-20T00:00'), fine: D('2026-11-21T00:00'), tuttoIlGiorno: true },   // tutto il giorno: non occupa ore
-    { inizio: D('2026-11-21T18:00'), fine: D('2026-11-21T18:00') },                         // durata zero: niente
+    { inizio: D('2026-11-19T16:00'), fine: D('2026-11-19T17:30'), ev: {} },
+    { inizio: D('2026-11-20T00:00'), fine: D('2026-11-21T00:00'), ev: { tuttoIlGiorno: true } },   // tutto il giorno: non occupa ore
+    { inizio: D('2026-11-21T18:00'), fine: D('2026-11-21T18:00'), ev: {} },                         // durata zero: niente
   ]);
-  eq(occ, [{ inizio: '2026-11-19T16:00', fine: '2026-11-19T17:30' }], 'intervalli');
+  eq(occ, [{ inizio: '2026-11-19T16:00', fine: '2026-11-19T17:30' }, { inizio: '2026-11-21T18:00', fine: '2026-11-21T18:00' }], 'intervalli (il «tutto il giorno» escluso)');
+  const cap = o => P.capacita(V({ maxOreGiorno: 6 }), OGGI, o).find(x => x.data === '2026-11-21').minuti;
+  vero(cap([]) > 0, 'sabato 21/11 con finestra 15–19'); eq(cap(occ), cap([]), 'durata zero: nessun minuto tolto (finestreLibere salta b <= a)');
+  vero(P.capacita(V({ maxOreGiorno: 6 }), OGGI, occ).find(x => x.data === '2026-11-19').minuti < P.capacita(V({ maxOreGiorno: 6 }), OGGI, []).find(x => x.data === '2026-11-19').minuti, 'l\'impegno delle 16:00 toglie minuti');
   // ogni giorno feriale un impegno 16:00–17:30 dentro la finestra 15:00–19:00
   const imp = [];
   for (let d = new Date(2026, 10, 18); d < new Date(2026, 11, 8); d.setDate(d.getDate() + 1)) {
-    const a = new Date(d); a.setHours(16, 0, 0, 0); const b = new Date(d); b.setHours(17, 30, 0, 0); imp.push({ inizio: a, fine: b });
+    const a = new Date(d); a.setHours(16, 0, 0, 0); const b = new Date(d); b.setHours(17, 30, 0, 0); imp.push({ inizio: a, fine: b, ev: {} });
   }
   const r = await P.creaPiano(V({ finestreSettimanali: finestre('15:00', '21:00', [0, 1, 2, 3, 4, 5, 6]) }), { oggi: OGGI, unita: UNITA, pid: 'ai-u019', occupato: async () => P.occupatoDaApp(imp) });
   vero(r.piano, 'piano creato: ' + r.fatt.stato);
@@ -1682,7 +1685,7 @@ t('B1: vista giorno/settimana — le sessioni con orario stanno nella griglia or
   const v = leggi('08-viste.ts');
   vero(/vociDelGiorno\(g\)\.filter\(x => !\(x\.v as any\)\.ora\)/.test(v), 'fascia solo senza orario');
   // U-019 (08/12): l'orario della sessione diventa un blocco impaginato insieme agli eventi (prima: top calcolato a parte, a tutta larghezza)
-  vero(/if \(!v\.ora\) continue;[\s\S]{0,200}setHours\(\+v\.ora\.slice\(0, 2\), \+v\.ora\.slice\(3, 5\)/.test(v), 'griglia al loro orario');
+  vero(/if \(!v\.ora\) continue;[\s\S]{0,200}daDt\(ymd\(g\) \+ 'T' \+ v\.ora\)/.test(v), 'griglia al loro orario');
   vero(/for \(const b of impagina\(blocchi, g\)\)/.test(v) && /top: \(b\.s \/ 60\) \* ORA_PX/.test(v), 'sessioni ed eventi nella stessa impaginazione');
 });
 

@@ -35,18 +35,13 @@ const PianiAI = (() => {
     }
     return tot;
   }
-  /** U-019 (08/12): impegni dell'app tra due date (estremi inclusi), ricorrenze espanse. Anche le categorie nascoste: nascondere
-   *  dalla vista non libera l'ora. */
-  function occupatoApp(da: string, a: string): IntervalloOcc[] {
-    const d0 = daYmd(da), d1 = piuGiorni(daYmd(a), 1);
-    return Pianificatore.occupatoDaApp(Stato.tutti<Evento>('evento').flatMap(ev => occorrenze(ev, d0, d1).map(o => ({ inizio: o.inizio, fine: o.fine, tuttoIlGiorno: ev.tuttoIlGiorno }))));
-  }
   const idDaLink = (s: string) => { const m = /[-\w]{25,}/.exec(s); return m ? m[0] : ''; };
 
   function dipendenze(o: { usaAI: boolean; testoIndice?: string; unita?: UnitaAI[]; pid?: string; titolo?: string; materia?: string }): DipPianificatore {
     return {
       oggi: ymd(new Date()), adesso: new Date().toTimeString().slice(0, 5),
-      occupato: async (da, a) => occupatoApp(da, a).concat(await GCal.occupatoPrimary(da, a)),   // U-019: anche gli impegni scritti nell'app
+      // U-019 (08/12): anche gli impegni dell'app, ricorrenze espanse e categorie nascoste comprese (nascondere dalla vista non libera l'ora)
+      occupato: async (da, a) => Pianificatore.occupatoDaApp(Stato.tutti<Evento>('evento').flatMap(ev => occorrenze(ev, daYmd(da), piuGiorni(daYmd(a), 1)))).concat(await GCal.occupatoPrimary(da, a)),
       minutiAltriPiani, statq: statqConMateria, leggiFonte: id => Biblioteca.leggiFonte(id, false, undefined, undefined, o.materia),   // C1: chunk biblioteca.js, caricato prima di creaPiano
       ia: o.usaAI && !Dominio.senzaAI() ? (m, x) => IA.testo(m as any, 'genera', { maxOut: x.maxOut, archetipo: x.archetipo } as any).then(r => r.testo) : undefined,
       testoIndice: o.testoIndice, unita: o.unita, pid: o.pid, titolo: o.titolo,
