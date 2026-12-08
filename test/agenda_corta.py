@@ -39,9 +39,12 @@ with sync_playwright() as p:
     alta = pg.evaluate("() => document.querySelector('.agenda').getBoundingClientRect().height > innerHeight")
     ok(alta, '2: con un evento al giorno lo schermo è già pieno dopo il primo disegno')
     # 3. scorrendo in fondo arrivano altri giorni
-    for _ in range(4):
-        pg.evaluate("() => { const s = document.querySelector('.agenda-altro'); if (s) s.scrollIntoView(); }")
-        pg.wait_for_function("n => document.querySelectorAll('.agenda .agenda-giorno').length > n || !document.querySelector('.agenda-altro')", arg=pg.evaluate("() => document.querySelectorAll('.agenda .agenda-giorno').length"), timeout=5000)
+    # 08/12: prima il conteggio si leggeva DOPO lo scorrimento, in una chiamata a parte: se il blocco era già
+    # arrivato, si aspettava un blocco in più che non veniva (rosso in CI 1 volta su 2). Ora a ogni controllo,
+    # finché i giorni non bastano, la sentinella torna in vista: l'esito non dipende da quando si legge il conteggio.
+    pg.wait_for_function("""() => { const s = document.querySelector('.agenda-altro');
+      if (document.querySelectorAll('.agenda .agenda-giorno').length >= 120 || !s) return true;
+      s.scrollIntoView(); return false; }""", polling=100, timeout=10000)
     g = pg.evaluate(GIORNI)
     ok(len(g) >= 120 and len(g) == len(set(g)), '3: scorrendo arrivano tutti i 120 giorni, senza doppioni (%d, unici %d)' % (len(g), len(set(g))))
     titoli = pg.evaluate("() => Array.from(document.querySelectorAll('.agenda .agenda-giorno *')).filter(e => !e.children.length && /^Impegno \\d+$/.test(e.textContent)).map(e => +e.textContent.slice(8))")
