@@ -130,5 +130,17 @@ const PianiAI = (() => {
         { testo: '🗑 Elimina il piano', pericolo: true, azione: () => adatta(A => void A.elimina(p)) }], 'Altre azioni del piano'));
   }
 
-  return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie };
+  /** U-186 (08/12): limite serale detto sotto «Alle» (creazione e «⚙ Ore e livello»). Si vede solo se «Alle» va oltre le 21:30;
+   *  acceso, il piano usa la fascia fino ad «Alle» (`limiteSera`); spento, si ferma alle 21:30 come prima, ma lo dice. */
+  function sceltaSera(alle: HTMLInputElement, acceso: boolean): { el: HTMLElement; limite: () => string | undefined; accendi: () => void } {
+    const c = h('input', { type: 'checkbox', checked: acceso }) as HTMLInputElement, nota = h('span'), eti = h('span');
+    const el = h('div.pai-sera.tenue.piccolo', null, nota, h('label', { style: { display: 'block' } }, c, eti));
+    const oltre = () => { const m = /^(\d\d):(\d\d)/.exec(alle.value); return !!m && +m[1] * 60 + +m[2] > Pianificatore.LIMITE_SERA; };
+    const agg = () => { el.style.display = oltre() ? '' : 'none'; eti.textContent = ' Studia fino alle ' + alle.value;
+      nota.textContent = c.checked ? '🌙 Dormi almeno 7 ore: il sonno dopo lo studio fissa ciò che hai studiato.' : '🌙 Il piano si ferma alle 21:30, prima del ripasso serale e del sonno.'; };
+    alle.addEventListener('input', agg); c.addEventListener('change', agg); agg();
+    return { el, limite: () => oltre() && c.checked ? alle.value : undefined, accendi: () => { c.checked = true; agg(); } };
+  }
+
+  return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera };
 })();

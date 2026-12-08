@@ -447,14 +447,74 @@ const minHM = s => +s.slice(0, 2) * 60 + +s.slice(3, 5);
 const tutteVoci = p => p.giorni.flatMap(g => g.voci.map(v => ({ ...v, data: g.data })));
 const STAT_ILL = [{ sk: 'C-3.1.1-1', n: 3, ok: 1, neuro: { ultimoCaso: 'illusione_competenza', tag: ['illusione_competenza'] } }, { sk: 'C-3.1.1-2', n: 2, ok: 2, ipercorrezioni: 1 }];
 
-await t('testFattibilitaCritica: 40 unità in ~4 h → critico, 3 rimedi, 0 chiamate AI e di rete', async () => {
+await t('testFattibilitaCritica: 40 unità in ~4 h, esame vicino → critico, rimedi senza «più minuti», 0 chiamate AI e di rete', async () => {
   const indice = Array.from({ length: 40 }, (_, i) => (i + 1) + ' Capitolo numero ' + (i + 1) + ' ..... ' + (1 + i * 10)).join('\n');
   let ia = 0; const rete0 = chiamateRete;
   const r = await P.creaPiano(V({ dataTarget: '2026-11-21', finestreSettimanali: finestre('17:00', '19:00'), maxOreGiorno: 2 }),
     { oggi: OGGI, testoIndice: indice, ia: async () => { ia++; return '[]'; } });
-  eq(r.fatt.stato, 'critico', 'stato'); vero(r.piano === null, 'nessun piano'); eq(r.fatt.rimedi.map(x => x.tipo).sort(), ['piu_minuti', 'sopravvivenza', 'sposta_data'], 'rimedi');
+  // U-186 (08/12): esame fra 3 giorni = nessun giorno per argomenti nuovi: «più minuti» non può bastare e non si propone più
+  // (prima si proponeva e il piano restava critico a ogni «Crea»). Il caso con giorni utili è nei test U-186 qui sotto.
+  eq(r.fatt.stato, 'critico', 'stato'); vero(r.piano === null, 'nessun piano'); eq(r.fatt.rimedi.map(x => x.tipo).sort(), ['sopravvivenza', 'sposta_data'], 'rimedi');
   vero(r.fatt.oreDisponibili <= 4.5 && r.fatt.oreNecessarie > 40, 'ore ' + r.fatt.oreDisponibili + '/' + r.fatt.oreNecessarie);
   eq(ia, 0, 'chiamate AI'); eq(r.chiamate, 0, 'chiamate dichiarate'); eq(r.tokenStimati, 0, 'token'); eq(chiamateRete - rete0, 0, 'rete');
+});
+
+// U-186 (08/12): chi studia la sera non creava il piano (finestre tagliate alle 21:30 senza dirlo; «più minuti» alzava solo le ore)
+const U186 = n => Array.from({ length: n }, (_, i) => ({ uid: 'S' + i, titolo: 'Cap ' + i, prereq: [], densita: 3, minutiBase: 90, concettiChiave: [] }));
+const fineFin = f => Math.max(...f.giorni.flatMap(g => g.finestre.map(x => x[1])));
+const applica = (v, r) => ({ ...v, ...(r.maxOreGiorno ? { maxOreGiorno: r.maxOreGiorno } : {}), ...(r.finestre ? { finestreSettimanali: r.finestre } : {}), ...(r.limiteSera ? { limiteSera: r.limiteSera } : {}) });
+await t('U-186: limite serale 21:30 predefinito e detto (taglioSera); scelto, il piano usa la fascia fino ad «Alle» (mai oltre le 24:00)', async () => {
+  const v = V({ finestreSettimanali: finestre('19:00', '23:30'), maxOreGiorno: 4 });
+  const f0 = P.calcolaFattibilita(v, UNITA, { oggi: OGGI }), f1 = P.calcolaFattibilita({ ...v, limiteSera: '23:30' }, UNITA, { oggi: OGGI });
+  eq(fineFin(f0), 21 * 60 + 30, 'predefinito: finestre fino alle 21:30'); eq(f0.taglioSera, '23:30', 'il taglio si dice');
+  eq(fineFin(f1), 23 * 60 + 30, 'scelto: fino alle 23:30'); eq(f1.taglioSera, undefined, 'scelto: nessun taglio');
+  vero(f1.oreDisponibili >= f0.oreDisponibili * 1.5, 'ore disponibili ' + f0.oreDisponibili + ' → ' + f1.oreDisponibili + ' (2,5 → 4 h al giorno)');
+  eq(P.calcolaFattibilita(V({ finestreSettimanali: finestre('15:00', '19:00') }), UNITA, { oggi: OGGI }).taglioSera, undefined, 'finestre entro le 21:30: niente taglio');
+  eq(fineFin(P.calcolaFattibilita({ ...v, finestreSettimanali: finestre('20:00', '24:00'), limiteSera: '25:00' }, UNITA, { oggi: OGGI })), 24 * 60, 'mai oltre le 24:00');
+  eq(fineFin(P.calcolaFattibilita({ ...v, limiteSera: '20:00' }, UNITA, { oggi: OGGI })), 21 * 60 + 30, 'mai sotto le 21:30 (non è un modo di accorciare la fascia)');
+  for (const bio of [{}, { livelloIntensita: 2, profiloBio: { cronotipo: 'serotino', oreSonnoMedie: '7-9', bloccoMin: 45 } }]) {
+    const r = await P.creaPiano({ ...v, limiteSera: '23:30', ...bio }, { oggi: OGGI, unita: U186(10), pid: 'ai-sera' });
+    vero(r.piano, 'piano creato (' + r.fatt.stato + ')'); const voci = tutteVoci(r.piano).filter(x => x.ora && x.min), fine = x => minHM(x.ora) + x.min;
+    vero(voci.some(x => fine(x) > 21 * 60 + 30), (bio.livelloIntensita ? 'con profilo' : 'senza profilo') + ': sessioni dopo le 21:30 (' + voci.filter(x => fine(x) > 21 * 60 + 30).length + ')');
+    vero(voci.every(x => fine(x) <= 23 * 60 + 30), 'nessuna oltre le 23:30: ' + voci.filter(x => fine(x) > 23 * 60 + 30).map(x => x.data + ' ' + x.ora + '+' + x.min).slice(0, 3));
+  }
+});
+t('U-186: piano critico per il taglio serale → rimedio «sera» che lo risolve; senza taglio nessun rimedio «sera»', () => {
+  const v = V({ finestreSettimanali: finestre('19:00', '23:30'), maxOreGiorno: 4 }), f = P.calcolaFattibilita(v, U186(15), { oggi: OGGI });
+  eq(f.stato, 'critico', 'tagliato alle 21:30 è critico (' + f.rapporto + ')');
+  const r = f.rimedi.find(x => x.tipo === 'sera'); vero(r && r.limiteSera === '23:30' && /21:30/.test(r.testo) && /23:30/.test(r.testo), 'rimedio sera: ' + (r && r.testo));
+  vero(P.calcolaFattibilita(applica(v, r), U186(15), { oggi: OGGI }).stato !== 'critico', 'applicato, il piano non è più critico');
+  vero(!P.calcolaFattibilita(V({ finestreSettimanali: finestre('17:00', '19:00') }), U186(15), { oggi: OGGI }).rimedi.some(x => x.tipo === 'sera'), 'senza taglio: niente rimedio sera');
+});
+t('U-186: «più minuti» calcolato sulla capacità vera: allarga le finestre se il tetto è la fascia, le ore se il tetto sono le ore, e applicato esce dal critico', () => {
+  // tetto = fascia (2 h su 4 h permesse): prima il rimedio alzava le ore e il piano restava critico a ogni «Crea»
+  const vf = V({ finestreSettimanali: finestre('17:00', '19:00'), maxOreGiorno: 4 }), ff = P.calcolaFattibilita(vf, U186(15), { oggi: OGGI });
+  const rf = ff.rimedi.find(x => x.tipo === 'piu_minuti'); eq(ff.stato, 'critico', 'fascia corta: critico');
+  vero(rf && rf.finestre && !rf.maxOreGiorno, 'allarga la fascia, non le ore: ' + JSON.stringify(rf && { o: rf.maxOreGiorno, f: rf.finestre && rf.finestre[0] }));
+  vero(rf && rf.finestre.every(x => minHM(x.oraFine) <= 21 * 60 + 30 && minHM(x.oraInizio) >= 7 * 60), 'mai oltre il limite serale né prima delle 7:00');
+  vero(rf && /dalle \d\d:\d\d alle \d\d:\d\d/.test(rf.testo), 'il testo dice la fascia nuova: ' + (rf && rf.testo));
+  vero(P.calcolaFattibilita(applica(vf, rf), U186(15), { oggi: OGGI }).stato !== 'critico', 'applicato: non più critico');
+  const vecchio = { ...vf, maxOreGiorno: Math.min(10, vf.maxOreGiorno + rf.minutiExtra / 60) };   // il rimedio di prima (solo ore)
+  eq(P.calcolaFattibilita(vecchio, U186(15), { oggi: OGGI }).stato, 'critico', 'il rimedio di prima (solo ore) restava critico: ciclo');
+  // tetto = ore (1,5 h in una fascia di 12 h)
+  const vo = V({ finestreSettimanali: finestre('09:00', '21:00'), maxOreGiorno: 1.5 }), fo = P.calcolaFattibilita(vo, U186(15), { oggi: OGGI });
+  const ro = fo.rimedi.find(x => x.tipo === 'piu_minuti');
+  vero(ro && ro.maxOreGiorno > 1.5 && !ro.finestre, 'alza le ore, non la fascia: ' + (ro && ro.testo));
+  vero(P.calcolaFattibilita(applica(vo, ro), U186(15), { oggi: OGGI }).stato !== 'critico', 'applicato: non più critico');
+  // impossibile anche al massimo (7 h, 7:00–21:30): il rimedio non si propone
+  vero(!P.calcolaFattibilita(vf, U186(200), { oggi: OGGI }).rimedi.some(x => x.tipo === 'piu_minuti'), '200 capitoli: niente «più minuti» che non basterebbe');
+  // fascia 19:00–21:00 che deve crescere più di 30′: la fine arriva al limite serale (21:30), poi si anticipa l'inizio
+  const vl = V({ finestreSettimanali: finestre('19:00', '21:00'), maxOreGiorno: 4 }), rl = P.calcolaFattibilita(vl, U186(15), { oggi: OGGI }).rimedi.find(x => x.tipo === 'piu_minuti');
+  const fl = rl && rl.finestre && rl.finestre[0];
+  vero(fl && fl.oraFine === '21:30' && fl.oraInizio < '19:00', 'fine al limite serale, poi inizio anticipato: ' + (fl && fl.oraInizio + '–' + fl.oraFine));
+  vero(rl && P.calcolaFattibilita(applica(vl, rl), U186(15), { oggi: OGGI }).stato !== 'critico', 'applicato: non più critico');
+  // fascia già piena (7:00–21:30) e servono ~4,8 h al giorno: col sonno 7–9 h il rimedio alza le ore oltre 4,5;
+  // sotto le 6 h di sonno il livello massimo è 2 (4,5 h): il rimedio non chiede più di così e qui non si propone
+  const vp = V({ finestreSettimanali: finestre('07:00', '21:30'), maxOreGiorno: 1.5 });
+  const rp = P.calcolaFattibilita(vp, U186(28), { oggi: OGGI }).rimedi.find(x => x.tipo === 'piu_minuti');
+  vero(rp && rp.maxOreGiorno > 4.5 && rp.maxOreGiorno <= 7 && !rp.finestre, 'sonno 7–9 h: ore ' + (rp && rp.maxOreGiorno) + ' (tra 4,5 e 7), fascia invariata');
+  const rs = P.calcolaFattibilita({ ...vp, profiloBio: { cronotipo: 'intermedio', oreSonnoMedie: '<6', bloccoMin: 45 } }, U186(28), { oggi: OGGI }).rimedi.find(x => x.tipo === 'piu_minuti');
+  vero(!rs, 'sonno < 6 h: nessun rimedio oltre le 4,5 h (' + (rs && rs.testo) + ')');
 });
 
 console.log('\n== Mappa del piano: indice come mappa (G1–G4, 02/12) ==');

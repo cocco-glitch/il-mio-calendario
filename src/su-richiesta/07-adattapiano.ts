@@ -94,6 +94,7 @@ const AdattaPiano = (() => {
     const giorni = [1, 2, 3, 4, 5, 6, 0].map(g => { const c = h('input', { type: 'checkbox', checked: v0.finestreSettimanali.some(f => f.giornoSettimana === g) }) as HTMLInputElement; (c as any)._g = g; return c; });
     const da = h('input', { type: 'time', value: f0.oraInizio, 'aria-label': 'Dalle' }) as HTMLInputElement, a = h('input', { type: 'time', value: f0.oraFine, 'aria-label': 'Alle' }) as HTMLInputElement;
     const data = h('input', { type: 'date', value: v0.dataTarget, min: ymd(new Date()), 'aria-label': 'Data obiettivo' }) as HTMLInputElement;
+    const sera = PianiAI.sceltaSera(a, !!v0.limiteSera);   // U-186: stessa scelta della creazione
     let inCorso = false;
     const rigaProf = h('div.prof-riga'), prof = () => PianiAI.profiloSalvato() || v0.profiloBio;
     const disegnaProf = () => { svuota(rigaProf); rigaProf.append(h('span.prof-riga-testo', null, h('b', null, 'Profilo: '), Pianificatore.descriviProfilo(Pianificatore.normalizzaProfilo(prof()))),
@@ -102,7 +103,7 @@ const AdattaPiano = (() => {
     const sh = foglio({ titolo: '⚙ Ore e livello', etichettaSalva: 'Ricalcola',
       corpo: h('div.modulo', null,
         h('div.gruppo', null, riga('Ore max/giorno', ore), riga('Intensità', liv), nota, rigaProf),
-        h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[(c as any)._g])))), riga('Dalle', da), riga('Alle', a), riga('Data obiettivo', data)),
+        h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[(c as any)._g])))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Data obiettivo', data)),
         h('div.tenue.piccolo', null, 'Si ripianifica da oggi solo ciò che manca; le voci già fatte restano dove sono.')),
       salva: () => {
         if (inCorso) return false;
@@ -111,7 +112,7 @@ const AdattaPiano = (() => {
         const gr = Pianificatore.applicaGuardRailBiologici(livelloPerOre(+liv.value, oreN), prof()), cap = Pianificatore.configLivello(gr.livello).oreRealiMax;
         if (oreN > cap) avviso('🛡 Ore ridotte a ' + cap + ' h: tetto del livello ' + gr.livello + '. ' + gr.avvisi.join(' '), 8000);
         const v: VincoliPianoAI = { ...v0, maxOreGiorno: Math.min(oreN, cap), livelloIntensita: gr.livello, dataTarget: data.value,
-          finestreSettimanali: g.map(c => ({ giornoSettimana: (c as any)._g, oraInizio: da.value || '15:00', oraFine: a.value || '19:00' })) };
+          finestreSettimanali: g.map(c => ({ giornoSettimana: (c as any)._g, oraInizio: da.value || '15:00', oraFine: a.value || '19:00' })), limiteSera: sera.limite() };
         inCorso = true;
         void ricalcola(p, v).then(ok => { if (ok) sh.chiudi(); }).finally(() => { inCorso = false; });
         return false;

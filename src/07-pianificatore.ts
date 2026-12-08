@@ -26,6 +26,8 @@ interface VincoliPianoAI {
   profonditaIndice?: 1 | 2 | 3;
   /** A3: programma d'esame o syllabus in qualsiasi forma (testo libero, ≤ 20.000 caratteri): taglia le unità fuori programma. */
   programma?: string;
+  /** U-186 (08/12): limite serale scelto dall'utente sotto «Alle» ('HH:MM', 21:30–24:00). Assente = 21:30 come prima. */
+  limiteSera?: string;
 }
 /** A3: esito dell'abbinamento programma → indice. */
 interface EsitoProgramma { applicato: boolean; argomenti: number; tenute: string[]; escluse: string[]; nonTrovati: string[]; motivo?: string; }
@@ -64,11 +66,15 @@ interface EventoGCal {
   organizer?: { email?: string }; extendedProperties?: { private?: Record<string, string> };
 }
 interface SegnaliIper { illusioni: number; lucky: number; tassoErrore: number; risposte: number; attiva: boolean; topErrori: string[]; }
-interface RimedioAI { tipo: 'sopravvivenza' | 'piu_minuti' | 'sposta_data' | 'finale_breve'; testo: string; livelloObiettivo?: 1 | 2 | 3 | 4; minutiExtra?: number; nuovaData?: string; giorniFinale?: number; }
+/** U-186: `piu_minuti` porta i valori nuovi già calcolati sulla capacità vera (ore al giorno e/o finestre); `sera` il limite serale. */
+interface RimedioAI { tipo: 'sopravvivenza' | 'piu_minuti' | 'sposta_data' | 'finale_breve' | 'sera'; testo: string; livelloObiettivo?: 1 | 2 | 3 | 4; minutiExtra?: number; nuovaData?: string; giorniFinale?: number;
+  maxOreGiorno?: number; finestre?: FinestraSettimanale[]; limiteSera?: string; }
 interface GiornoCapacita { data: string; finestre: [number, number][]; minuti: number; leggero: boolean; }
 interface FattibilitaAI {
   stato: StatoFattibilita; rapporto: number; oreNecessarie: number; oreDisponibili: number; bufferPct: number;
   extraIper: boolean; giorni: GiornoCapacita[]; rimedi: RimedioAI[];
+  /** U-186: fine delle finestre oltre il limite serale ('HH:MM'): quella parte non conta. Assente = nessun taglio. */
+  taglioSera?: string;
 }
 /** pagine = prime pagine del PDF (da 1); coda = ultime pagine, la prima è la pagina codaDa (indice in fondo). */
 interface FonteTesto { fileId: string; nome: string; pagine: string[]; numPagine?: number; coda?: string[]; codaDa?: number; ocr?: boolean; etichette?: Array<string | null> | null; /** 04/12: fonte sintetica dall'indice della Biblioteca. */ bib?: { voci: number; scarto?: number }; }
@@ -136,6 +142,8 @@ const Pianificatore = (() => {
   const hhmm = (m: number) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
   const arr1 = (x: number) => Math.round(x * 100) / 100;
+  /** U-186: limite serale del piano in minuti (21:30 se non scelto, mai oltre le 24:00). */
+  const limite = (v: VincoliPianoAI) => clamp(v.limiteSera ? minDi(v.limiteSera) : LIMITE_SERA, LIMITE_SERA, 24 * 60);
 
   // ---------- Stadio 1a: ipercorrezioni (neuro + legacy) ----------
   /** Legge i segnali di ipercorrezione da record statq: tag/ultimoCaso/daConsolidare di `neuro` (BP3), confidenceLog
@@ -190,11 +198,11 @@ const Pianificatore = (() => {
     return occ.filter(o => !o.ev.tuttoIlGiorno).map(o => ({ inizio: loc(o.inizio), fine: loc(o.fine) }));
   }
 
-  /** Finestre libere del giorno: finestre settimanali ∩ (non occupato), tetto 21:30. */
+  /** Finestre libere del giorno: finestre settimanali ∩ (non occupato), tetto = limite serale (21:30 se non scelto, U-186). */
   function finestreLibere(v: VincoliPianoAI, data: string, occ: IntervalloOcc[]): [number, number][] {
     const gs = d0(data).getUTCDay();
     let lib: [number, number][] = (v.finestreSettimanali || []).filter(f => f && +f.giornoSettimana === gs)
-      .map(f => [minDi(f.oraInizio), Math.min(minDi(f.oraFine), LIMITE_SERA)] as [number, number]).filter(x => x[1] - x[0] >= 15).sort((a, b) => a[0] - b[0]);
+      .map(f => [minDi(f.oraInizio), Math.min(minDi(f.oraFine), limite(v))] as [number, number]).filter(x => x[1] - x[0] >= 15).sort((a, b) => a[0] - b[0]);
     for (const o of occ || []) {
       const di = o.inizio.slice(0, 10), df = o.fine.slice(0, 10);
       if (data < di || data > df) continue;
@@ -241,29 +249,73 @@ const Pianificatore = (() => {
   }
 
   // ---------- Stadio 1: fattibilità (0 token) ----------
-  function calcolaFattibilita(v: VincoliPianoAI, unita: UnitaAI[], ctx: { oggi: string; adesso?: string; occupato?: IntervalloOcc[]; minutiAltriPiani?: (d: string) => number; segnali?: SegnaliIper | null }): FattibilitaAI {
+  type CtxFatt = { oggi: string; adesso?: string; occupato?: IntervalloOcc[]; minutiAltriPiani?: (d: string) => number; segnali?: SegnaliIper | null };
+  /** Ore disponibili per gli argomenti nuovi (fino a fineNuovi, buffer 85%) e capacità giorno per giorno. */
+  function misura(v: VincoliPianoAI, ctx: CtxFatt): { giorni: GiornoCapacita[]; disp: number; n: number } {
     const giorni = capacita(v, ctx.oggi, ctx.occupato || [], ctx.minutiAltriPiani, ctx.adesso), fin = finestraFinale(v.dataTarget, giorniFin(v));
     // blocco 6: il tempo per gli argomenti si conta solo fino a fineNuovi (la settimana finale è per ripasso e simulazioni)
     // B2: un giorno con meno di 30 minuti utili non ospita nessun blocco → non conta come disponibile
-    const disp = arr1(giorni.filter(g => g.data <= fin.fineNuovi && utile(g.minuti, 0.1)).reduce((s, g) => s + g.minuti, 0) / 60 * BUFFER_DISP), nec = oreNecessarie(unita, v, ctx.segnali);
+    const conta = giorni.filter(g => g.data <= fin.fineNuovi && utile(g.minuti, 0.1));
+    return { giorni, disp: arr1(conta.reduce((s, g) => s + g.minuti, 0) / 60 * BUFFER_DISP), n: conta.length };
+  }
+  const SERRATO = 1.15, PRIMA_ORA = 7 * 60;
+  const oreIt = (x: number) => String(arr1(x)).replace('.', ',');
+  /** U-186: finestre allungate di `extra` minuti: prima la fine fino al limite serale, poi l'inizio fino alle 7:00 (il rimedio non
+   *  sposta mai lo studio più tardi del limite scelto: il sonno dopo lo studio aiuta a fissarlo). */
+  function allarga(v: VincoliPianoAI, extra: number): FinestraSettimanale[] {
+    const lim = limite(v);
+    return v.finestreSettimanali.map(f => {
+      const a = minDi(f.oraInizio), b = minDi(f.oraFine), e = Math.min(b, lim), e2 = Math.min(lim, e + extra), a2 = Math.max(Math.min(a, PRIMA_ORA), a - (extra - (e2 - e)));
+      return { ...f, oraInizio: hhmm(a2), oraFine: hhmm(Math.max(b, e2)) };
+    });
+  }
+  /** U-186: rimedio «più minuti» simulato sulla capacità vera. Prima alzava solo le ore al giorno: se il tetto erano le finestre il piano
+   *  restava critico a ogni «Crea» (ciclo senza uscita). Ora prova, per ogni aggiunta, solo ore, solo finestre, entrambe; sceglie la
+   *  più piccola che porta il piano almeno a «serrato». Se nemmeno il massimo (ore del livello più alto concesso, finestre 7:00–limite)
+   *  basta, il rimedio non si propone. */
+  function rimedioMinuti(v: VincoliPianoAI, unita: UnitaAI[], ctx: CtxFatt, disp: number): RimedioAI | null {
+    const nec = oreNecessarie(unita, v, ctx.segnali), cap = Math.min(10, configLivello(applicaGuardRailBiologici(3, v.profiloBio).livello).oreRealiMax);
+    const basta = (x: VincoliPianoAI) => nec / Math.max(0.5, misura(x, ctx).disp) <= SERRATO;
+    const ore = (e: number) => Math.max(v.maxOreGiorno, Math.min(cap, (+v.maxOreGiorno || 2) + e / 60));
+    const prove = (e: number): VincoliPianoAI[] => [{ ...v, maxOreGiorno: ore(e) }, { ...v, finestreSettimanali: allarga(v, e) }, { ...v, maxOreGiorno: ore(e), finestreSettimanali: allarga(v, e) }];
+    const MAX = 17 * 60;
+    if (!prove(MAX).some(basta)) return null;
+    let lo = 0, hi = MAX;   // ricerca binaria del minimo `extra` (a passi di 15′) per cui almeno una prova basta
+    while (hi - lo > 15) { const m = Math.round((lo + hi) / 30) * 15; if (prove(m).some(basta)) hi = m; else lo = m; }
+    const x = prove(hi).find(basta)!, f0 = x.finestreSettimanali[0], mx = misura(x, ctx);
+    const oreN = x.maxOreGiorno !== v.maxOreGiorno, finN = JSON.stringify(x.finestreSettimanali) !== JSON.stringify(v.finestreSettimanali);
+    const guadagno = Math.max(5, Math.round((mx.disp - disp) * 60 / BUFFER_DISP / Math.max(1, mx.n) / 5) * 5);   // minuti in più per giorno di studio
+    return { tipo: 'piu_minuti', minutiExtra: guadagno, ...(oreN ? { maxOreGiorno: x.maxOreGiorno } : {}), ...(finN ? { finestre: x.finestreSettimanali } : {}),
+      testo: 'Studia circa ' + guadagno + ' minuti in più al giorno: ' + [oreN ? 'fino a ' + oreIt(x.maxOreGiorno) + ' h' : '', finN && f0 ? 'dalle ' + f0.oraInizio + ' alle ' + hhmm(Math.min(minDi(f0.oraFine), limite(x))) : ''].filter(Boolean).join(', ') + '.' };
+  }
+
+  // ---------- Stadio 1: fattibilità (0 token) ----------
+  function calcolaFattibilita(v: VincoliPianoAI, unita: UnitaAI[], ctx: CtxFatt): FattibilitaAI {
+    const { giorni, disp } = misura(v, ctx), fin = finestraFinale(v.dataTarget, giorniFin(v)), nec = oreNecessarie(unita, v, ctx.segnali);
     const rapporto = arr1(nec / Math.max(0.5, disp));
     // v0.55.1: data obiettivo oggi, domani o già passata → non c'è nessun giorno di studio nuovo (target−1 è leggero)
     const vicina = v.dataTarget <= piu(ctx.oggi, 1) || fin.fineNuovi < ctx.oggi;   // blocco 6: esame entro la finestra = niente giorni per argomenti nuovi
-    const stato: StatoFattibilita = vicina ? 'critico' : rapporto <= 0.90 ? 'ottimale' : rapporto <= 1.15 ? 'serrato' : 'critico';
+    const stato: StatoFattibilita = vicina ? 'critico' : rapporto <= 0.90 ? 'ottimale' : rapporto <= SERRATO ? 'serrato' : 'critico';
+    // U-186: finestre oltre il limite serale → la parte dopo non conta, e si dice (prima il taglio era silenzioso)
+    const fineMax = Math.max(0, ...(v.finestreSettimanali || []).map(f => minDi(f.oraFine))), taglioSera = fineMax > limite(v) ? hhmm(fineMax) : undefined;
     const rimedi: RimedioAI[] = [];
     if (stato === 'critico') {
       const lavoro = Math.max(1, giorni.filter(g => !g.leggero).length), mancano = Math.max(0, nec - disp);
       const sopr = oreNecessarie(unita, v, ctx.segnali, 1);
       rimedi.push({ tipo: 'sopravvivenza', livelloObiettivo: 1, testo: 'Modalità Sopravvivenza: solo comprensione (L1) + ripassi, circa ' + Math.round(sopr) + ' h invece di ' + Math.round(nec) + ' h.' });
-      const extra = Math.ceil(mancano * 60 / BUFFER_DISP / lavoro / 5) * 5;
-      rimedi.push({ tipo: 'piu_minuti', minutiExtra: extra, testo: 'Aggiungi circa ' + extra + ' minuti al giorno alle finestre di studio.' });
+      if (taglioSera && !vicina) {
+        const piuSera = arr1(misura({ ...v, limiteSera: taglioSera }, ctx).disp - disp);
+        if (piuSera > 0) rimedi.push({ tipo: 'sera', limiteSera: taglioSera, testo: 'Studia anche dopo le ' + hhmm(limite(v)) + ', fino alle ' + taglioSera + ' (+' + oreIt(piuSera) + ' h).' });
+      }
+      const pm = vicina ? null : rimedioMinuti(v, unita, ctx, disp);
+      if (pm) rimedi.push(pm);
       const media = Math.max(0.25, disp / lavoro), giorniInPiu = Math.max(1, Math.ceil(mancano / media));
       const nuova = piu(vicina ? piu(ctx.oggi, 1) : v.dataTarget, giorniInPiu);   // mai una data nel passato
       rimedi.push({ tipo: 'sposta_data', nuovaData: nuova, testo: 'Sposta la data obiettivo al ' + nuova + ' (+' + giorniInPiu + ' giorni).' });
       // blocco 6: emergenza = settimana finale di 3 giorni, mai applicata da sola (decisione utente 26/11)
       if (giorniFin(v) > 3 && v.dataTarget > piu(ctx.oggi, 3)) rimedi.push({ tipo: 'finale_breve', giorniFinale: 3, testo: 'Piano d\'emergenza: settimana finale di 3 giorni invece di ' + giorniFin(v) + ' (solo se confermi).' });
     }
-    return { stato, rapporto, oreNecessarie: nec, oreDisponibili: disp, bufferPct: stato === 'serrato' ? 0.08 : stato === 'ottimale' ? 0.10 : 0, extraIper: !!(ctx.segnali && ctx.segnali.attiva), giorni, rimedi };
+    return { stato, rapporto, oreNecessarie: nec, oreDisponibili: disp, bufferPct: stato === 'serrato' ? 0.08 : stato === 'ottimale' ? 0.10 : 0, extraIper: !!(ctx.segnali && ctx.segnali.attiva), giorni, rimedi, ...(taglioSera ? { taglioSera } : {}) };
   }
 
   // ---------- Stadio 2: struttura delle fonti (indice locale, 0 token) ----------
@@ -371,6 +423,7 @@ const Pianificatore = (() => {
     if (bio) maxB = Math.min(maxB, bio.bloccoMin);   // D19: la pausa preferita decide anche la lunghezza dei blocchi (prima solo la pausa)
     const crono = normalizzaProfilo(v.profiloBio).cronotipo, picchi = bio ? picchiCircadiani(crono) : [];
     const DIP = bio ? dipCronotipo(crono) : DIP_BASE;   // D19 (D): il calo di dopo pranzo segue il cronotipo (±30′)
+    const lim = limite(v);   // U-186
     for (const u of ordine) for (let l = 1; l <= ob; l++) {
       const { n, m } = pezzi(u.minutiBase * molt * QUOTE[l - 1], maxB);
       for (let p = 1; p <= n; p++) coda.push({ u, liv: l as 1 | 2 | 3 | 4, parte: p, parti: n, min: m, ordine: ord++ });
@@ -408,7 +461,7 @@ const Pianificatore = (() => {
       for (const [a, b] of g.finestre) {
         let ini = Math.max(a, c);
         if (bio && !dip && ini < DIP[1] && ini + min > DIP[0]) ini = Math.max(ini, DIP[1]);   // BP5: niente studio vero nel dip
-        if (b - ini >= min && ini + min <= LIMITE_SERA) return ini;
+        if (b - ini >= min && ini + min <= lim) return ini;
       }
       return null;
     }
@@ -435,7 +488,7 @@ const Pianificatore = (() => {
      *  (sposta, non toglie: altrimenti si parte dall'inizio come prima). A parità, il più presto. */
     function inizioNelPicco(g: GiornoCapacita, tetto: number): number | null {
       const serve = Math.round(tetto * (1 + bio!.pausaMin / bio!.bloccoMin));
-      const w = g.finestre.map(([a, b]) => [a, Math.min(b, LIMITE_SERA)]).find(([a, b]) => b - a >= serve); if (!w) return null;
+      const w = g.finestre.map(([a, b]) => [a, Math.min(b, lim)]).find(([a, b]) => b - a >= serve); if (!w) return null;
       let meglio = w[0], top = -1;
       for (let s = w[0]; s < w[1]; s += 15) {
         const e = s + serve + (s < DIP[1] && s + serve > DIP[0] ? DIP[1] - Math.max(s, DIP[0]) : 0);   // il calo di dopo pranzo si salta

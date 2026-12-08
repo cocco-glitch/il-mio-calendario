@@ -21,6 +21,7 @@ const PianoCrea = (() => {
     const obiettivo = selettore([['1', '1 · Comprensione'], ['2', '2 · Elaborazione'], ['3', '3 · Applicazione'], ['4', '4 · Transfer']], '4');
     const giorni = [1, 2, 3, 4, 5, 6, 0].map(g => { const c = h('input', { type: 'checkbox', checked: g !== 0 }) as HTMLInputElement; (c as any)._g = g; return c; });
     const oraDa = h('input', { type: 'time', value: '15:00' }) as HTMLInputElement, oraA = h('input', { type: 'time', value: '19:00' }) as HTMLInputElement;
+    const sera = PianiAI.sceltaSera(oraA, false);   // U-186: limite serale detto sotto «Alle»
     // 04/12 (P1): il livello d'intensità si deduce dalle ore (il più basso che le contiene); si cambia in «Avanzate»
     const oreMax = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: '3', inputMode: 'decimal', 'aria-label': 'Ore al giorno', oninput: () => {
       const o = parseFloat(oreMax.value) || 3, l = Pianificatore.MATRICE_LIVELLI.find(c => o <= c.oreRealiMax); intensita.value = String(l ? l.livello : 3); avvisiBio(); } }) as HTMLInputElement;
@@ -73,6 +74,7 @@ const PianoCrea = (() => {
         maxOreGiorno: parseFloat(oreMax.value) || 3, ...(giorniFinale != null ? { giorniFinale } : {}),
         ...(profondita.value ? { profonditaIndice: +profondita.value as 1 | 2 | 3 } : {}),
         ...(programma.value.trim() ? { programma: programma.value.trim().slice(0, 20000) } : {}),
+        ...(sera.limite() ? { limiteSera: sera.limite() } : {}),
       };
     };
     /** v0.56: vincoli + intensità dopo i guard-rail e il profilo (D19); ore/giorno mai oltre il livello. */
@@ -87,10 +89,14 @@ const PianoCrea = (() => {
     };
     const mostraRimedi = (f: FattibilitaAI) => {
       svuota(esito);
-      esito.append(h('div', null, '⛔ Piano critico: servono ' + f.oreNecessarie + ' h, disponibili ' + f.oreDisponibili + ' h. Nessuna chiamata AI fatta.'));
+      esito.append(h('div', null, '⛔ Piano critico: servono ' + f.oreNecessarie + ' h, disponibili ' + f.oreDisponibili + ' h. Nessuna chiamata AI fatta.' +
+        (f.taglioSera ? ' Le finestre arrivano alle ' + f.taglioSera + ', ma il piano si ferma alle 21:30.' : '')));
       for (const r of f.rimedi) esito.append(h('button.btn.neutro', { onclick: () => {
         if (r.livelloObiettivo) obiettivo.value = String(r.livelloObiettivo);
-        if (r.minutiExtra) oreMax.value = String(Math.min(10, (parseFloat(oreMax.value) || 3) + r.minutiExtra / 60));
+        // U-186: valori già calcolati sulla capacità vera (prima +minuti alle sole ore: con il tetto nelle finestre, ciclo senza uscita)
+        if (r.maxOreGiorno) { oreMax.value = String(r.maxOreGiorno); oreMax.dispatchEvent(new Event('input')); }
+        if (r.finestre && r.finestre[0]) { oraDa.value = r.finestre[0].oraInizio; oraA.value = r.finestre[0].oraFine; oraA.dispatchEvent(new Event('input')); }
+        if (r.limiteSera) sera.accendi();
         if (r.nuovaData) data.value = r.nuovaData;
         if (r.giorniFinale != null) giorniFinale = r.giorniFinale;   // blocco 6: emergenza solo su conferma (questo tocco)
         avviso('Rimedio applicato: premi di nuovo «Crea».');
@@ -147,12 +153,12 @@ const PianoCrea = (() => {
           riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[(c as any)._g])))), rigaProfilo, boxAvvisi),
         h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'),
           h('div.gruppo', null, riga('Intensità', intensita), riga('Partenza', partenza), riga('Obiettivo', obiettivo)),
-          h('div.gruppo', null, riga('Dalle', oraDa), riga('Alle', oraA),
+          h('div.gruppo', null, riga('Dalle', oraDa), riga('Alle', oraA), sera.el,
             riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))),
           libro ? indice : null, fonti, riga('Unità dall’indice', profondita), 
           h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima),
         esito,
-        h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo 3 rimedi e non spendo token.')),
+        h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo i rimedi e non spendo token.')),
       salva: () => { crea(sh); return false; } });
     // 04/12: «dall'indice del libro» senza libri nella Biblioteca → campo indice aperto, niente vicolo cieco
     if (dalLibro && !l0) { const av = indice.closest('details') as HTMLDetailsElement | null; if (av) av.open = true; esito.textContent = 'Nessun libro nella Biblioteca: incolla l’indice qui sotto o aggiungi il libro con 📚 Biblioteca.'; }
