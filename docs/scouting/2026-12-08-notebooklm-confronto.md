@@ -1,6 +1,6 @@
 # Scouting — confronto con NotebookLM / Gemini Notebook (08/12/2026)
 
-> Stato: **proposta**, nessun codice scritto. Le voci NB-1…NB-8 sono in `docs/architettura/tabella-di-marcia.md` (sezione «Ondata 3b — Quaderno di studio») in attesa della conferma dell'utente, una per una.
+> Stato: **decisa dall'utente il 08/12** (vedi «Decisioni prese»), nessun codice scritto. Voci NB-1…NB-9 in `docs/architettura/tabella-di-marcia.md`, sezione «Ondata 3b — Quaderno di studio».
 
 ## Domanda
 Quali meccanismi di NotebookLM (rinominato «Gemini Notebook» il 16/07/2026) aiutano davvero lo studente della nostra app, e quali si possono fare **gratis**: senza server, dal browser, con le chiavi gratuite già nel pool (`src/07-ia.ts:29-35`) o a 0 token? Criterio misurabile per ogni voce: funziona con chiave gratuita o senza AI, ha una prova di efficacia ≥ [B], non crea un doppione (regola ⭐ di allineamento).
@@ -199,7 +199,13 @@ Ordine consigliato: prima ciò che pesa di più sull'apprendimento e costa meno.
 - **Stima (unità della tabella: S 1,5 h, M 5 h, L 12 h):** 2 L + 5 M + 1 S = **50,5 h di piano**, **≈ 12–25 h di orologio** con il rapporto 0,24–0,5 misurato.
 - **Peso:** tutto in chunk su richiesta; `app.js` non sale (margine 3.705 B).
 
-## Decisioni per l'utente
+## Decisioni prese (utente, 08/12/2026)
+1. **Quando:** opzione A, dopo R8 e R10.
+2. **Ordine:** NB-1 → NB-8 confermato.
+3. **Chat:** solo ricerca locale (BM25), **niente embedding**: l'app deve essere il più privata possibile. Le pagine scelte vanno comunque al fornitore AI per la risposta; il ripiego a 0 token (solo brani) resta del tutto locale.
+4. **Fonti di ricerca per materia:** scartata per ora. Al posto della sola medicina, un catalogo per ogni materia (filosofia, storia, lettere, geostoria, geografia…) diventa **NB-9, da fare alla fine**. NB-7 parte con fonti generali (Wikipedia).
+
+## Decisioni per l'utente (testo della proposta, conservato)
 1. **Quando:** (A, consigliata) dopo R8 e R10, perché il Quaderno si appoggia all'archivio unico e alla Biblioteca come sorgente unica: niente lavoro da rifare. (B) Anticipare subito dopo R9 solo NB-2 (mappa) e NB-3 (audio), che dipendono poco dagli archivi.
 2. **Ordine NB-1…NB-8:** confermi o sposti?
 3. **Chat:** solo BM25 (0 costi di indicizzazione) o anche embedding Gemini (funzionano con la tua chiave, ma Gemini gratuito addestra sui dati e Strict Privacy lo esclude)?
