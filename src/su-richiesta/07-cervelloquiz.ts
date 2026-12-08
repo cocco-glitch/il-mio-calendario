@@ -42,7 +42,7 @@ const CervelloQuiz = (() => {
     'Tipi "lv": Sbarramento (teoria), Applicativo, Trabocchetto, Problema (calcoli), Completamento. Mix adeguato a quanto richiesto.',
     'Correzione "e" = array di passaggi DISCORSIVI (come un tutor che spiega a voce): "Cosa chiede: …", "Il concetto: … (dove si trova nella fonte)", poi "Passaggio 1: …", "Passaggio 2: …" (nei calcoli: formula, formula inversa esplicita, da dove viene OGNI numero, conversioni di unità esplicite, unità fino in fondo), infine "In sintesi: …" (la regola da ricordare). Minimo 4 elementi.',
     '"ew" (solo mcq) = 4 testi, uno per ogni distrattore nello stesso ordine di o[1..4]: perché è sbagliato e quale errore di ragionamento c\'è dietro. Per i completamenti "ew" = 1 testo con gli errori più probabili.',
-    '"cit" = 1-2 citazioni copiate PAROLA PER PAROLA dalle FONTI (frase intera, 10-50 parole), nella lingua della fonte, senza tradurre (se la fonte è in inglese la citazione resta in inglese, anche se la domanda è in italiano), con "t" = testo citato e "f" = nome del file e pagina come indicato tra [[ ]]. OGNI domanda ha almeno una citazione. Non riformulare le citazioni. "r" = fonte breve (file, pagina).',
+    '"cit" = 1-2 citazioni copiate PAROLA PER PAROLA dalle FONTI (frase intera, 10-50 parole), nella lingua della fonte, senza tradurre (fonte in inglese = citazione in inglese), "t" = testo e "f" = file e pagina come tra [[ ]]. Almeno una per domanda; non riformularle. "r" = fonte breve (file, pagina).',
     'Niente domande duplicate o quasi uguali tra loro né con quelle elencate come già presenti.',
   ];
   /** 05/12 (simulazione studente): l'elenco «già presenti» cresceva a ogni lotto (fino a 40 × ~150 caratteri) e sforava il budget
