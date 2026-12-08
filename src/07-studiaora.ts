@@ -45,8 +45,8 @@ function widgetStudiaOra(): HTMLElement {
     riassunto,
     h('div.bottoni', null, lungo(btn, () => [
       { t: 'Scegli quanto tempo hai', ic: 'cronometro', f: () => apriStudiaOra() },
-      { t: 'Ripassa le flashcard', ic: 'carte', f: () => { UI.studioVista = 'carte'; UI.studioSub = null; vai('studio'); } },
-      { t: 'Rivedi gli errori', ic: 'avvertenza', f: () => { UI.studioVista = 'errori'; UI.studioSub = null; vai('studio'); } },
+      { t: 'Ripassa le flashcard', ic: 'carte', f: () => vaiStudio('carte') },
+      { t: 'Rivedi gli errori', ic: 'avvertenza', f: () => vaiStudio('errori') },
       { t: 'Studio libero con timer', ic: 'cronometro', f: () => Timer.avvia({ titolo: 'Studio libero' }) },
       { t: 'Simulazione d\'esame', ic: 'quiz', f: () => apriSimulazioni() }], 'Studia ora'),
       h('button.btn-testo', { onclick: apriStudiaOra }, 'Altra durata')),

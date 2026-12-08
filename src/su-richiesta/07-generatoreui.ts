@@ -112,7 +112,7 @@ function apriGeneratoreUI(base?: Partial<OpzGen>, sostituisci?: string): void {
           const sovr = Studio.pianiAttivi().filter(x => x.id !== r.piano.id && (x.modo || '') === (r.piano.modo || '') && x.giorni.some(g => g.data >= ini && g.data <= fin));
           if (sovr.length) setTimeout(() => chiedi('Nascondere ' + sovr.map(x => '«' + x.titolo + '»').join(', ') + '?', [{ testo: 'Sì, nascondi', valore: 'si' }],
             'Copre gli stessi giorni del nuovo piano: in Oggi vedresti gli argomenti due volte. Non viene cancellato: lo rimostri da Studio → Piano.').then(s => { if (s) { sovr.forEach(x => Studio.nascondiPiano(x.id, true)); disegna(); } }), 400);
-          UI.studioVista = 'piano'; UI.studioPiano = r.piano.id; vai('studio');
+          vaiStudio('piano', { piano: r.piano.id });
           avviso((sostituisci ? 'Piano rigenerato: ' : 'Piano creato: ') + r.piano.giorni.length + ' giorni. Lo trovi in Studio → Piano, in Oggi e nel calendario.', 6000);
         } }, sostituisci ? '✓ Sostituisci il piano' : '✓ Crea il piano'));
     corpo.scrollTop = 0;

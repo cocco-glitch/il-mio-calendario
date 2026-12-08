@@ -39,6 +39,14 @@ function vai(scheda: Scheda, vista?: VistaCal, data?: Date): void {
   if (data) UI.data = inizioGiorno(data);
   disegna();
 }
+/** U-058 (R9): unico ingresso a Studio da fuori. Apre la vista `v`, chiude lo step aperto (o apre `o.sub`) e riporta il piano su oggi.
+ *  Il tasto Studio della barra no: chiude lo step e resta sull'ultima vista (09-main.ts). */
+function vaiStudio(v: typeof UI.studioVista, o: { piano?: string; step?: string; sub?: string } = {}): void {
+  UI.studioVista = v; UI.studioSub = o.sub || null; UI.pianoScorso = false;
+  if (o.piano) UI.studioPiano = o.piano;
+  if (o.step) UI.studioStep = o.step;
+  vai('studio');
+}
 
 // ---------- Righe riusabili ----------
 function orarioOcc(o: Occ, giorno?: Date): string {

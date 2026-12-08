@@ -61,7 +61,7 @@ function apriMenuLungo(da: HTMLElement, voci: VoceLungo[], titolo?: string): voi
 // ---------- I menu collegati ----------
 const MenuLungo = {
   sezione(s: Scheda): VoceLungo[] {
-    const vaiStudio = (v: typeof UI.studioVista) => () => { UI.studioVista = v; UI.studioSub = null; vai('studio'); };
+    const vs = (v: typeof UI.studioVista) => () => vaiStudio(v);
     switch (s) {
       case 'oggi': return [
         { t: 'Studia ora', ic: 'play', f: () => apriStudiaOra() },
@@ -71,9 +71,9 @@ const MenuLungo = {
       case 'cal': return (['giorno', 'settimana', 'mese', 'agenda'] as VistaCal[]).map(v => ({ t: maiuscola(v), ic: 'cal', f: () => vai('cal', v) }))   // U-141 (R2): resta sul giorno che si stava guardando
         .concat([{ t: 'Nuovo evento', ic: 'piu', f: () => apriNuovo() }]);
       case 'studio': return [
-        { t: 'Schede dello step', ic: 'quiz', f: vaiStudio('schede') }, { t: 'Flashcard', ic: 'carte', f: vaiStudio('carte') },
-        { t: 'Piano', ic: 'cal', f: vaiStudio('piano') }, { t: 'Errori da rivedere', ic: 'avvertenza', f: vaiStudio('errori') },
-        { t: 'Statistiche', ic: 'grafico', f: vaiStudio('statistiche') }, { t: 'Esami', ic: 'bersaglio', f: vaiStudio('esami') },
+        { t: 'Schede dello step', ic: 'quiz', f: vs('schede') }, { t: 'Flashcard', ic: 'carte', f: vs('carte') },
+        { t: 'Piano', ic: 'cal', f: vs('piano') }, { t: 'Errori da rivedere', ic: 'avvertenza', f: vs('errori') },
+        { t: 'Statistiche', ic: 'grafico', f: vs('statistiche') }, { t: 'Esami', ic: 'bersaglio', f: vs('esami') },
       ];
       case 'biblioteca': return ([['tutti', 'Tutti i materiali'], ['recenti', 'Recenti'], ['preferiti', 'Preferiti'], ['cestino', 'Cestino']] as [string, string][])
         .map(([v, t]) => ({ t, ic: v === 'cestino' ? 'cestino' : 'libri', f: () => { UI.bibVista = v; vai('biblioteca'); } }));   // U-141 (R2)
@@ -98,16 +98,16 @@ const MenuLungo = {
     const mz = Carte.mazzi().filter(m => m.sub === t.sub.k);
     const ap = Appunti.tutti().filter(a => a.sub === t.sub.k);
     return [
-      { t: 'Apri ' + et, ic: 'quiz', f: () => { UI.studioSub = t.sub.k; UI.studioVista = 'schede'; UI.studioStep = t.pk.id; vai('studio'); } },
+      { t: 'Apri ' + et, ic: 'quiz', f: () => vaiStudio('schede', { sub: t.sub.k, step: t.pk.id }) },
       { t: 'Avvia timer', sotto: Timer.durate().studio + ' min su ' + et, ic: 'cronometro', f: () => Timer.avvia({ m: materiaDi(t.sub.k), k: t.sub.k, titolo: et }) },
-      mz.length ? { t: 'Flashcard dello step', sotto: Carte.conta(mz.map(m => m.id)) + ' carte', ic: 'carte', f: () => { UI.studioVista = 'carte'; UI.studioSub = null; vai('studio'); } } : null,
+      mz.length ? { t: 'Flashcard dello step', sotto: Carte.conta(mz.map(m => m.id)) + ' carte', ic: 'carte', f: () => vaiStudio('carte') } : null,
       ap.length ? { t: 'Appunto: ' + (ap[0].titolo || et), ic: 'documento', f: () => apriAppunto(ap[0]) } : { t: 'Nuovo appunto su ' + et, ic: 'piu', f: () => apriAppunto(undefined, { sub: t.sub.k }) },
-      { t: 'Errori di questo step', ic: 'avvertenza', f: () => { UI.studioVista = 'errori'; UI.studioSub = null; vai('studio'); } },
+      { t: 'Errori di questo step', ic: 'avvertenza', f: () => vaiStudio('errori') },
     ].filter(Boolean) as VoceLungo[];
   },
   /** 06/12 sera: con `e` anche le azioni di quell'esame; `modifica` falso dove il tocco normale apre già l'editor (Studio › Esami). */
   esame(e?: Esame, modifica = true): (VoceLungo | null)[] {
-    const vs = (v: typeof UI.studioVista) => () => { UI.studioVista = v; UI.studioSub = null; vai('studio'); };
+    const vs = (v: typeof UI.studioVista) => () => vaiStudio(v);
     return [
       e && modifica ? { t: 'Modifica l\'esame', ic: 'matita', f: () => editorEsame(e) } : null,
       { t: 'Simulazione d\'esame', ic: 'cronometro', f: () => apriSimulazioni() },

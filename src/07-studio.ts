@@ -498,7 +498,7 @@ function rigaStudio(x: VoceGiorno): HTMLElement {
   const raff = x.p.modo === 'raffinamento', fatto = !x.v.speciale && Studio.stepFatto(x.v.k, x.p), t = Studio.trovaSotto(x.v.k.replace(/^G2-/, ''));
   // v0.11: apre la simulazione; fase 12 (27/11): SIM in app (o da Drive), REV e la revisione del Pianificatore riaprono le sbagliate
   const sim = !!x.v.speciale && (/^(SIM|VERIFICA|REV-)/.test(x.v.k) || /~FIN~/.test(x.v.k) && /^(📝|🔍)/.test(x.v.t));
-  const riga = lungo(h('button.voce-lista', { onclick: () => { if (sim) { conMotoreStudio(() => ComponiQuiz.daVoce(x.p, x.v)); return; } if (t) { UI.studioSub = t.sub.k; UI.studioVista = 'schede'; UI.studioStep = t.pk.id; vai('studio'); } else { UI.studioVista = 'piano'; UI.studioPiano = x.p.id; vai('studio'); } } },
+  const riga = lungo(h('button.voce-lista', { onclick: () => { if (sim) { conMotoreStudio(() => ComponiQuiz.daVoce(x.p, x.v)); return; } if (t) vaiStudio('schede', { sub: t.sub.k, step: t.pk.id }); else vaiStudio('piano', { piano: x.p.id }); } },
     h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }),
     h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + (x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + ' · ' + x.v.t)),
       h('span.voce-sotto', null, (x.v as any).ora ? (x.v as any).ora + ' · ' + (x.v as any).min + ' min · ' : '', x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.step(x.v.k), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
@@ -532,7 +532,7 @@ function testoAvanzamento0(k: string, p: PkPiano): string {
 function indicatoreStudio(): HTMLElement | null {
   if (!Studio.pkPiani().length) return null;
   const r = Studio.inRitardo();
-  const ind = h('button.indicatore.' + (r.length ? 'ritardo' : 'pari'), { onclick: () => { UI.studioVista = 'piano'; vai('studio'); } },
+  const ind = h('button.indicatore.' + (r.length ? 'ritardo' : 'pari'), { onclick: () => vaiStudio('piano') },
     h('span.pallino-stato'), r.length ? 'In ritardo di ' + r.length + ' step' : 'In pari con il piano');
   // v0.10: ripianificazione in un tocco (solo piano principale) — v0.34: compatta, sulla stessa riga
   // redesign blocco 4: l'elenco degli step in ritardo si apre a richiesta («Quali»)

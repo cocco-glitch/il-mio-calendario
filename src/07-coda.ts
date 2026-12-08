@@ -105,7 +105,7 @@ const CodaRipasso = (() => {
 })();
 
 /** Apre un piano nella vista Studio → Piano. */
-function apriPianoDi(pid: string): void { UI.studioVista = 'piano'; UI.studioPiano = pid; vai('studio'); }
+function apriPianoDi(pid: string): void { vaiStudio('piano', { piano: pid }); }
 
 /** v0.59 (U6): un solo riquadro in Oggi al posto di «Ripassi di oggi», «Flashcard di oggi» e «Appunti da ripassare». */
 function widgetRipassa(): HTMLElement | null {

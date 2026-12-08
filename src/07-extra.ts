@@ -51,7 +51,7 @@ function vistaErrori(): HTMLElement {
 function widgetErrori(): HTMLElement | null {
   const n = tutteLeSchede().filter(x => daRifare(x.s.id)).length, nr = Domande.ricorrenti().length;
   if (!n && !nr) return null;
-  return scheda('Schede da rifare', h('button.voce-lista', { onclick: () => { UI.studioVista = 'errori'; UI.studioSub = null; vai('studio'); } },
+  return scheda('Schede da rifare', h('button.voce-lista', { onclick: () => vaiStudio('errori') },
     h('span.voce-corpo', null, h('span.voce-titolo', null, n + (n === 1 ? ' scheda da rifare' : ' schede da rifare') + (nr ? ' · ' + nr + (nr === 1 ? ' domanda ricorrente' : ' domande ricorrenti') : '')), h('span.voce-sotto', null, 'Punteggio sotto il ' + sogliaErrori() + '% o segnate a mano' + (nr ? '; domande sbagliate 2+ volte' : ''))), icona('dx', 18)));
 }
 
@@ -217,7 +217,7 @@ function rigaEsami(): HTMLElement | null {
   const modo = modalitaEsame(), nascosti = (imp().widgetNascosti || []).includes('esami');
   const prossimi = nascosti ? [] : esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1).slice(0, 2);
   if (!prossimi.length && modo === null) return null;
-  const apri = () => { UI.studioVista = 'esami'; UI.studioSub = null; vai('studio'); };
+  const apri = () => vaiStudio('esami');
   const quando = (d: number) => d === 0 ? 'oggi' : d === 1 ? 'domani' : 'tra ' + d + ' giorni';
   return h('div.oggi-esami', null,
     prossimi.map(e => { const d = giorniA(e.data); return lungo(h('button.oggi-esame', { onclick: apri },

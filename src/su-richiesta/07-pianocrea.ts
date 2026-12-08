@@ -141,7 +141,7 @@ const PianoCrea = (() => {
         PianiAI.salvaPiano(r.piano);
         void PianiAI.adatta(A => A.annuncia(r));
         // 04/12 (simulazione studente): come il generatore classico, si apre il piano appena creato
-        sh.chiudi(); UI.studioVista = 'piano'; UI.studioPiano = r.piano.id; vai('studio');
+        sh.chiudi(); vaiStudio('piano', { piano: r.piano.id });
       } catch (e) { esito.textContent = 'Piano non creato: ' + IA.leggibile(e) + '.'; }
       finally { inCorso = false; }
     };

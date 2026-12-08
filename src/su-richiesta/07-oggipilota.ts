@@ -10,11 +10,11 @@ const OggiPilota = (() => {
     const voci = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale), fatte = voci.filter(x => Studio.stepFatto(x.v.k, x.p)).length;
     const tessera = (cifra: string, eti: string, f: () => void, pieno = 0) => h('button.og-tessera', { type: 'button', onclick: f },
       h('b', null, cifra), h('span', null, eti), pieno ? h('i.og-barra', { style: { '--og': Math.round(pieno * 100) + '%' } }) : null);
-    const studio = (v: 'esami' | null) => () => { UI.studioVista = v || UI.studioVista; UI.studioSub = null; vai('studio'); };
+    const studio = (v: 'esami' | 'piano') => () => vaiStudio(v);   // U-058: «step di oggi» apre il Piano, non l'ultima vista guardata
     return h('div.og-riepilogo', { role: 'group', 'aria-label': 'Riepilogo di oggi' },
       es ? tessera(giorniA(es.data) === 0 ? 'Oggi' : giorniA(es.data) + ' gg', 'all’esame', studio('esami')) : tessera('—', 'nessun esame', studio('esami')),
       tessera(rip ? String(rip) : '✓', rip === 1 ? 'ripasso' : rip ? 'ripassi' : 'ripassi in pari', () => piega('.ripassa', true)),
-      voci.length ? tessera(fatte + '/' + voci.length, 'step di oggi', studio(null), fatte / voci.length) : tessera('—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', studio(null)));
+      voci.length ? tessera(fatte + '/' + voci.length, 'step di oggi', studio('piano'), fatte / voci.length) : tessera('—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', studio('piano')));
   }
   /** Apre il riquadro piegato che contiene `sel` e lo porta in vista. */
   function piega(sel: string, apri: boolean): void {

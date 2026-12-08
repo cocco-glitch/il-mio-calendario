@@ -1,0 +1,127 @@
+"""U-058 (R9): andare a Studio da fuori non azzerava la sotto-vista. Con uno step aperto (Studio › Corsi › un argomento),
+«In ritardo» / «In pari con il piano» di Oggi riapriva quello step invece del Piano; la tessera «step di oggi» del pilota
+di Oggi riapriva l'ultima vista guardata (per esempio Flashcard); lo stesso per l'assistente («apri piano», «carte»)
+e per «Apri il piano» della coda. Ora ogni ingresso passa da `vaiStudio(vista)`: sceglie la vista, chiude lo step aperto
+e rimette lo scorrimento del piano sul giorno di oggi.
+A) proprietario, 360 px, rete chiusa, 16/11: step aperto o Flashcard → Oggi › «In ritardo»/«In pari» → Piano; riga di uno step → quello step.
+B) pilota di Oggi: step aperto o Flashcard → tessera «step di oggi» → Piano; tessera dell'esame → Esami.
+C) assistente: step aperto → «apri piano» → Piano; «carte» → Flashcard. Coda: apriPianoDi(id) → Piano di quel piano.
+D) controllo: il tasto Studio della barra chiude lo step e resta sull'ultima vista, come prima."""
+import os, sys
+from playwright.sync_api import sync_playwright
+from comune import servi, chiudi_rete, ruolo_url
+
+srv, BASE = servi()
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+
+STATO = """() => { const s = document.querySelector('main .segmenti button.attivo');
+  return { scheda: UI.scheda, vista: UI.studioVista, sub: UI.studioSub, step: !!document.querySelector('main .sub-titolo'),
+           seg: s ? s.textContent.trim() : '', chip: (document.querySelector('main .sotto-viste .chip.attivo') || {}).textContent || '' }; }"""
+
+def stato(pg): return pg.evaluate(STATO)
+
+def tab(pg, nome):
+    pg.locator('.tabbar').get_by_text(nome, exact=True).click()
+    pg.wait_for_function('(n) => UI.scheda === n', arg={'Oggi': 'oggi', 'Studio': 'studio'}[nome])
+
+def apri_step(pg):
+    """Percorso vero: Studio › Corsi › primo argomento → pagina dello step."""
+    tab(pg, 'Studio')
+    pg.locator('main .segmenti').get_by_role('tab', name='Corsi').click()
+    pg.locator('main .voce-lista.sotto').first.click()
+    pg.wait_for_selector('main .sub-titolo')
+
+def apri_flashcard(pg):
+    tab(pg, 'Studio')
+    if pg.locator('main .sub-titolo').count(): pg.locator('main .btn-testo.indietro').first.click()
+    pg.locator('main .segmenti').get_by_role('tab', name='Ripassa').click()
+    pg.wait_for_function("() => UI.studioVista === 'carte'")
+
+def in_studio(pg):
+    pg.wait_for_function("() => UI.scheda === 'studio'", timeout=5000)
+    pg.wait_for_function("() => !!document.querySelector('main .segmenti, main .sub-titolo')", timeout=5000)
+    return stato(pg)
+
+def e_piano(s): return s['vista'] == 'piano' and s['sub'] is None and not s['step'] and s['seg'] == 'Piano'
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
+    chiudi_rete(ctx, forza=True)
+    pg = ctx.new_page(); errori = []
+    pg.on('pageerror', lambda e: errori.append(str(e)))
+    pg.clock.install(time='2026-11-16T10:00:00+01:00')   # dentro il piano del sito (11/11–09/12): oggi ha 2 step con schede (C3.2, B3.2), quindi #piano-oggi esiste
+    pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
+    pg.wait_for_function("() => Studio.pkStep().length >= 3 && Studio.pkPiani().length >= 1", timeout=20000)
+
+    # A) Oggi › «In ritardo» / «In pari con il piano» (riquadro «Studio di oggi»)
+    IND = 'main .indicatore'
+    for prima, fa in (('step aperto', apri_step), ('Flashcard', apri_flashcard)):
+        fa(pg); tab(pg, 'Oggi')
+        ind = pg.locator(IND).first; ind.wait_for()
+        eti = ind.inner_text().strip()
+        ind.click()
+        s = in_studio(pg)
+        ok(e_piano(s), 'A: da «%s», Oggi › «%s» apre il Piano (%s)' % (prima, eti, s))
+    # riga di uno step in «Studio di oggi»: apre quello step (vaiStudio con sub e step), anche se prima si era su Flashcard
+    apri_flashcard(pg); tab(pg, 'Oggi')
+    k = pg.evaluate("Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale)[0].v.k")
+    pg.locator('main section.card', has_text='Studio di oggi').locator('.voce-lista').first.click()
+    s = in_studio(pg)
+    ok(s['sub'] == k and s['step'], 'A: da «Flashcard», Oggi › riga «%s» apre lo step (%s)' % (k, s))
+    # scorrimento: rientrando nel piano da fuori si torna sul giorno di oggi (pianoScorso azzerato)
+    apri_step(pg); pg.evaluate("UI.pianoScorso = true"); tab(pg, 'Oggi')
+    pg.locator(IND).first.click(); in_studio(pg)
+    # vistaPiano scorre su #piano-oggi dopo 30 ms solo se pianoScorso è falso, e allora lo rimette a vero
+    pg.wait_for_function("() => !document.getElementById('piano-oggi') || UI.pianoScorso === true", timeout=3000)
+    ok(pg.evaluate("(() => { const e = document.getElementById('piano-oggi'); return !!e && e.getBoundingClientRect().top < innerHeight; })()"),
+       'A: rientrando da fuori il piano torna sul giorno di oggi (%s)' % pg.evaluate("[UI.pianoScorso, !!document.getElementById('piano-oggi')]"))
+
+    # B) pilota di Oggi: tessere del riepilogo
+    pg.evaluate("UI.altroSez='aspetto'; vai('altro')")
+    pg.locator('.riga', has_text='Nuovo aspetto (prova)').locator('select').select_option('si')
+    TESS = 'main .og-tessera'
+    for prima, fa in (('Flashcard', apri_flashcard), ('step aperto', apri_step)):
+        fa(pg); tab(pg, 'Oggi')
+        pg.wait_for_selector('main .og-riepilogo')
+        t = pg.locator(TESS).nth(2); eti = t.inner_text().replace('\n', ' ')
+        t.click()
+        s = in_studio(pg)
+        ok(e_piano(s), 'B: da «%s», tessera «%s» apre il Piano (%s)' % (prima, eti, s))
+    apri_step(pg); tab(pg, 'Oggi'); pg.wait_for_selector('main .og-riepilogo')
+    pg.locator(TESS).first.click()
+    s = in_studio(pg)
+    ok(s['vista'] == 'esami' and not s['step'] and s['chip'] == 'Esami', 'B: da step aperto, tessera dell\'esame apre Esami (%s)' % s)
+    pg.evaluate("UI.altroSez='aspetto'; vai('altro')")
+    pg.locator('.riga', has_text='Nuovo aspetto (prova)').locator('select').select_option('no')
+
+    # C) assistente e coda
+    pg.evaluate("caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined')")
+    pg.wait_for_function("() => typeof AssistenteAI !== 'undefined'", timeout=10000)
+    apri_step(pg); pg.evaluate("AssistenteAI.esegui({ tipo: 'apri', vista: 'piano' }); 0")
+    s = in_studio(pg); ok(e_piano(s), 'C: da step aperto, assistente «apri piano» apre il Piano (%s)' % s)
+    apri_step(pg); pg.evaluate("AssistenteAI.esegui({ tipo: 'carte' }); 0")
+    s = in_studio(pg); ok(s['vista'] == 'carte' and not s['step'] and s['seg'] == 'Ripassa', 'C: da step aperto, assistente «carte» apre le Flashcard (%s)' % s)
+    apri_step(pg); pg.evaluate("AssistenteAI.esegui({ tipo: 'apri', vista: 'errori' }); 0")
+    s = in_studio(pg); ok(s['vista'] == 'errori' and not s['step'], 'C: da step aperto, assistente «apri errori» apre Errori (%s)' % s)
+    pid = pg.evaluate("Studio.pkPiani()[Studio.pkPiani().length - 1].id")
+    apri_step(pg); pg.evaluate("(id) => { apriPianoDi(id); }", pid)
+    s = in_studio(pg)
+    ok(e_piano(s) and pg.evaluate("UI.studioPiano") == pid, 'C: da step aperto, «Apri il piano» della coda apre quel piano (%s)' % s)
+
+    # D) controllo: il tasto Studio della barra chiude lo step e resta sull'ultima vista (09-main.ts:190, com'era)
+    apri_step(pg); tab(pg, 'Oggi'); tab(pg, 'Studio')
+    s = stato(pg); ok(not s['step'] and s['vista'] == 'schede' and s['seg'] == 'Corsi', 'D: il tasto Studio della barra chiude lo step e resta su Corsi (%s)' % s)
+
+    ok(pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'niente scorrimento orizzontale a 360 px')
+    pg.screenshot(path=os.environ.get('FOTO', 'u058-studio.png')) if '--foto' in sys.argv else None
+    ok(not errori, 'nessun errore di pagina (%s)' % errori[:2])
+    ctx.close(); b.close()
+
+srv.shutdown()
+if err:
+    print('\nFALLITI %d' % len(err)); sys.exit(1)
+print('\nTUTTO OK')

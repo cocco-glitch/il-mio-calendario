@@ -23,7 +23,7 @@ function righeDelGiorno(g: Date): { t: Tabella; r: Riga; col: Colonna }[] {
 }
 function rigaTabellaGiorno(x: { t: Tabella; r: Riga; col: Colonna }): HTMLElement {
   const prima = x.t.colonne.find(c => c.tipo === 'testo');
-  return h('button.voce-lista', { onclick: () => { UI.studioVista = 'tabelle'; UI.tabella = x.t.id; vai('studio'); } },
+  return h('button.voce-lista', { onclick: () => { UI.tabella = x.t.id; vaiStudio('tabelle'); } },
     h('span.barra', { style: { background: 'var(--tenue)' } }),
     h('span.voce-corpo', null, h('span.voce-titolo', null, prima ? String(x.r.c[prima.id] || '(riga)') : '(riga)'), h('span.voce-sotto', null, x.t.nome + ' · ' + x.col.nome)));
 }
