@@ -29,6 +29,8 @@ with sync_playwright() as p:
 
     ctx = br.new_context(viewport={'width': 375, 'height': 760}, bypass_csp=True); ctx.add_init_script("window.__aiutiAuto = true")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+    # U-153: orologio fisso a piano aperto e con posto per i ritardi (prima girava sulla data reale: dopo la chiusura del piano, 03/12, niente «Ripianifica»)
+    pg.clock.install(time='2026-11-14T09:00:00+01:00')
     pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("Studio.pkPiani().length > 0")
     # 2) primo uso su Oggi: un fumetto, ancorato, chiudibile con Esc
     pg.wait_for_selector('.aiuto', timeout=5000)

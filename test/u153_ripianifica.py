@@ -25,10 +25,12 @@ def apri(pg, quando):
     pg.evaluate(COPIA)
 
 def vista(pg, dove, piano=None):
-    pg.evaluate("document.querySelectorAll('.foglio-sfondo, .visore, dialog').forEach(x => x.remove())")
+    # niente attese fisse: si tolgono indicatore e fogli, poi si aspetta l'indicatore ridisegnato
+    pg.evaluate("document.querySelectorAll('.foglio-sfondo, .visore, dialog, .indicatore-riga, .indicatore').forEach(x => x.remove())")
     if dove == 'oggi': pg.evaluate("vai('oggi')")
     else: pg.evaluate("UI.studioPiano = %s; vaiStudio('piano')" % ("'%s'" % piano if piano else 'null'))
-    pg.wait_for_timeout(250)
+    pg.wait_for_function("UI.scheda === '%s' && !!document.querySelector('.indicatore')" % dove)
+    if piano: pg.wait_for_selector('.chip.attivo:has-text("Copia U-153")')
 
 def foglio(pg):
     pg.evaluate("apriRipianifica()"); pg.wait_for_selector('.foglio')
@@ -58,7 +60,7 @@ with sync_playwright() as p:
     t = foglio(pg)
     ok('Chiudi' in t and 'Conferma' not in t, 'A foglio: «Chiudi» al posto di «Conferma» (%s)' % t)
     ok('nessun posto' in pg.inner_text('.foglio'), 'A foglio: l\'anteprima spiega «nessun posto»')
-    pg.locator('.foglio-testa button').last.click(); pg.wait_for_timeout(400)   # il pulsante a destra della testata, qualunque sia la scritta
+    pg.locator('.foglio-testa button').last.click(); pg.wait_for_selector('.foglio', state='detached')   # il pulsante a destra della testata, qualunque sia la scritta
     ok(pg.locator('.foglio').count() == 0, 'A foglio: il pulsante della testata chiude il foglio')
     ok('Spostati' not in pg.locator('#avvisi').inner_text(), 'A foglio: nessun avviso «Spostati 0 step»')
     ok(pg.evaluate("Ripianifica.inRitardo().length") == n, 'A: niente spostato (%d in ritardo)' % n)
@@ -82,7 +84,7 @@ with sync_playwright() as p:
     t = pg.locator('.foglio-testa button').all_inner_texts()
     ok('Conferma' in t, 'B foglio: «Conferma» (%s)' % t)
     ok('nessun posto' in pg.inner_text('.foglio') and 'non trovano posto' in pg.inner_text('.foglio'), 'B foglio: segnala gli step senza posto')
-    pg.click('.foglio button:has-text("Conferma")'); pg.wait_for_timeout(400)
+    pg.click('.foglio button:has-text("Conferma")'); pg.wait_for_selector('#avvisi >> text=Spostati')
     ok(('Spostati %d step' % posti) in pg.locator('#avvisi').inner_text(), 'B: avviso «Spostati %d step»' % posti)
     ok(pg.evaluate("Ripianifica.inRitardo().length") == n - posti, 'B: restano in ritardo %d step' % (n - posti))
     ctx.close()
