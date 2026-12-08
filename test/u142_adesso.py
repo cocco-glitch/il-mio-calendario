@@ -8,7 +8,9 @@ Controlli in tre scenari (A: dati del proprietario 08/12; B: tre schede da rifar
    in cui arrivano nella sessione, ciascuna col suo numero (carte = carte dovute, quiz = al più QuizRifare.MAX);
 2) singolare e plurale giusti; ogni pezzo ha un numero (nessuna etichetta nuda);
 3) l'argomento della prima voce non si ripete in «Poi»; un argomento diverso si nomina una volta;
-4) la card mostra lo stesso testo, senza scorrimento orizzontale a 360 px; nessun errore di pagina."""
+4) la card mostra lo stesso testo, senza scorrimento orizzontale a 360 px; nessun errore di pagina.
+Allineamento 1 (ok dell'utente 08/12): il riquadro «Ripassa» (`widgetRipassa`, src/07-coda.ts) chiama «ripasso/ripassi» i ripassi
+dei sotto-step, come «Adesso», anche nella riga della coda dei prossimi giorni (D: tetto di 10 min → 1 oggi e 1 in coda)."""
 import os, re, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url
@@ -107,6 +109,21 @@ with sync_playwright() as p:
     ok(len({v['tipo'] for v in c['voci']}) >= 6, 'C: scenario con almeno sei tipi di voce (%s)' % [v['tipo'] for v in c['voci']])
     if '--foto' in sys.argv: pg.screenshot(path=os.environ.get('FOTO', 'u142') + '-C.png')
     ok(not errori, 'C: nessun errore di pagina (%s)' % errori[:2])
+    # Allineamento 1: «Ripassa» usa la stessa parola di «Adesso» per i ripassi dei sotto-step
+    RIP = "() => { const c = document.querySelector('.card.ripassa'); return c ? [...c.querySelectorAll(':scope > .tenue.piccolo')].map(e => e.textContent) : null; }"
+    rc = pg.evaluate(RIP) or []
+    ok(bool(rc) and rc[0].startswith('1 ripasso · 3 carte · '), 'C: «Ripassa» conta «1 ripasso» come «Adesso» (%s)' % rc[:1])
+    ok(pg.evaluate("() => !/sotto-step/.test(document.querySelector('.card.ripassa')?.textContent || 'sotto-step')"), 'C: nessun «sotto-step» nel riquadro «Ripassa»')
+    # D) tetto di 10 minuti e due sotto-step scaduti: 1 ripasso oggi, 1 in coda per i prossimi giorni
+    pg.evaluate("""() => { const i = imp(); i.ripassoMinuti = 10; Stato.salva(i);
+      Studio.schedeDi(Studio.trovaSotto('B2.1').sub).filter(x => x.tipo === 'P').forEach((x, n) => Studio.segna(x.id, { fatta: true, data: '2026-11-11', punteggio: n ? 80 : 60 })); }""")
+    ricarica(pg); pg.wait_for_selector('.card.ripassa', state='attached')
+    rd = pg.evaluate(RIP) or []
+    ok(pg.evaluate("() => { const r = Ripassi.delGiorno(ymd(oggi())); return r.oggi.length === 1 && r.coda.length === 1; }"), 'D: scenario con 1 ripasso oggi e 1 in coda')
+    ok(bool(rd) and rd[0].startswith('1 ripasso · '), 'D: «Ripassa» conta «1 ripasso» (%s)' % rd[:1])
+    ok(any(t.startswith('+1 ripasso in coda per i prossimi giorni') for t in rd), 'D: riga della coda «+1 ripasso in coda per i prossimi giorni» (%s)' % rd[1:])
+    ok(pg.evaluate("() => !/sotto-step/.test(document.querySelector('.card.ripassa')?.textContent || 'sotto-step')"), 'D: nessun «sotto-step» nel riquadro «Ripassa»')
+    ok(not errori, 'D: nessun errore di pagina (%s)' % errori[:2])
     ctx.close(); b.close()
 
 srv.shutdown()

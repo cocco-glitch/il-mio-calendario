@@ -31,6 +31,8 @@ with sync_playwright() as p:
     ctx.route('https://**/*', lambda r: r.abort())
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
+    # orologio fisso (08/12): con l'ora reale, di sera le finestre 09-20 non lasciano posto all'anticipo del punto 6 e il test diventava rosso
+    pg.clock.install(time='2026-12-08T10:00:00+01:00')
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     r = pg.evaluate("""async () => {
       const oggi = new Date(); oggi.setHours(0, 0, 0, 0); const k = d => ymd(d);
