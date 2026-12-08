@@ -57,7 +57,7 @@ const AdattaPiano = (() => {
             return false;
         const gm = oggi.slice(8, 10) + '/' + oggi.slice(5, 7);
         if (!r.piano) {
-            avviso((dlo ? '🛌 Servirebbe un de-load di 48 h, ma dal ' + gm + ' il piano non regge: niente de-load. ' : '⛔ Da oggi il piano è critico: ') + r.fatt.rimedi.map(x => x.testo).join(' · '), 9000);
+            avviso((dlo ? '🛌 Servirebbe un de-load di 48 h, ma dal ' + gm + ' il piano non regge: niente de-load. ' : '⛔ Da oggi il piano è critico: ') + r.fatt.rimedi.map(x => x.testo).join(' · '), 12000, undefined, v0 ? undefined : [{ testo: '⚙ Ore e livello', fn: () => modifica(p) }]);
             return false;
         }
         const n = r.piano;

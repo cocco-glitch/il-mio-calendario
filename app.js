@@ -3061,6 +3061,11 @@ const Notifiche = (() => {
     function testoVoci(g) {
         return vociStudio(g).map(x => x.v.speciale ? x.v.t : Studio.etichetta(x.v.k)).join(' + ');
     }
+    function oraSera(g) {
+        const i = imp(), sera = alle(g, i.ntfySera || PRED.sera).getTime(), sil = alle(g, i.ntfySilenzioDa || PRED.silDa).getTime() - 60000;
+        const fine = Math.max(sera, ...vociStudio(g).map(x => { const v = x.v; return v.ora && v.min ? alle(g, v.ora).getTime() + v.min * 60000 : 0; }));
+        return sil > sera ? Math.min(fine, sil) : sera;
+    }
     function calcola(adesso = Date.now()) {
         const fine = adesso + FINESTRA, T = tipi(), i = imp(), out = [];
         const metti = (d) => { d.at = fuoriSilenzio(d.at); if (d.at > adesso + 15000 && d.at <= fine)
@@ -3089,7 +3094,7 @@ const Notifiche = (() => {
             if (T.studio && (voci || rip))
                 metti({ chiave: 'studio:' + k, at: alle(g, i.ntfyMattino || PRED.mattino).getTime(), titolo: '📚 Studio di oggi', testo: [voci, testoRip].filter(Boolean).join(' · '), tag: 'books' });
             if (T.sera && vociStudio(g).some(x => !x.v.speciale))
-                metti({ chiave: 'sera:' + k, at: alle(g, i.ntfySera || PRED.sera).getTime(), titolo: '🌙 Ripasso prima di dormire', testo: '10–15 min: richiama a memoria ' + voci + ', senza aprire il libro. Poi chiudi la giornata nell\'app (2 min).', tag: 'crescent_moon', prio: 2 });
+                metti({ chiave: 'sera:' + k, at: oraSera(g), titolo: '🌙 Ripasso prima di dormire', testo: '10–15 min: richiama a memoria ' + voci + ', senza aprire il libro. Poi chiudi la giornata nell\'app (2 min).', tag: 'crescent_moon', prio: 2 });
             if (T.esami)
                 for (const n of [7, 3, 1]) {
                     const target = new Date(g.getFullYear(), g.getMonth(), g.getDate() + n);
@@ -18764,7 +18769,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const BUILD = 'mxeoo5jh';
+const BUILD = 'mxepkeib';
 const VERSIONE = '0.87.1';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
