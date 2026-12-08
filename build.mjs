@@ -142,6 +142,14 @@ for (const f of readdirSync('studio/banca').filter(f => /^banca-step-\d+\.json$/
     const immagini = Object.fromEntries(Object.entries(b.immagini || {}).filter(([k]) => usate.has(k)));
     writeFileSync('dist/studio/banca/' + f.replace('.json', '-' + m + '.json'), JSON.stringify({ ...b, schede, domande, immagini }));
   }
+  // U-184 (R22): e un file per scheda (mediana 4,7 KB gzip contro 79-170 KB della materia): il primo quiz scarica solo quello
+  mkdirSync('dist/studio/banca/scheda', { recursive: true });
+  for (const sk of Object.keys(b.schede)) {
+    if (!/^[\w.-]+$/.test(sk)) throw new Error('banca: id di scheda non adatto a un nome di file: ' + sk);
+    const domande = b.domande.filter(d => d.sk === sk), usate = new Set(domande.flatMap(d => (d.img || []).map(i => i.i)));
+    const immagini = Object.fromEntries(Object.entries(b.immagini || {}).filter(([k]) => usate.has(k)));
+    writeFileSync('dist/studio/banca/scheda/' + sk + '.json', JSON.stringify({ ...b, schede: { [sk]: b.schede[sk] }, domande, immagini }));
+  }
 }
 
 // Anteprima in un solo file: niente manifest/service worker.

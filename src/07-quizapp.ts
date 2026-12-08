@@ -118,7 +118,10 @@ const Banca = (() => {
   async function scheda(pk: PkStep, m: string, micro: string, s: SchedaS, soloLocale = false): Promise<{ domande: DomB[]; immagini: Record<string, string>; fonte: string; focus?: string }> {
     const imc = Dominio.domandeDi(s.id);   // v0.52: domande importate da un pacchetto .imcpack (record 'bancaimc')
     if (imc) return { domande: applica(imc.map(d => ({ ...d })), s.id), immagini: {}, fonte: 'imcpack' };
-    const B = await carica(parseInt(micro, 10), /^[CBF]-/.test(s.id) ? s.id[0] : undefined);
+    // U-184 (R22): se la banca della materia non è già in memoria basta il file della scheda; se manca, la materia
+    const st = parseInt(micro, 10), mat = /^[CBF]-/.test(s.id) ? s.id[0] : undefined, km = st + '-' + (mat || '');
+    if (!file.has(km) && !file.has(s.id)) file.set(s.id, scarica('scheda/' + s.id));
+    const B = (!file.has(km) && await file.get(s.id)!) || await carica(st, mat);
     if (B && B.schede[s.id]) return { domande: applica(B.domande.filter(d => d.sk === s.id), s.id), immagini: B.immagini, fonte: 'banca', focus: B.schede[s.id].focus };
     const K = 'imc-banca-' + s.id;
     try { const c = localStorage.getItem(K); if (c) { const j = JSON.parse(c); usaCopia(K); return { domande: applica(j.domande, s.id), immagini: j.immagini || {}, fonte: 'copia' }; } } catch (e) { console.warn('Banca: copia locale illeggibile', e); }

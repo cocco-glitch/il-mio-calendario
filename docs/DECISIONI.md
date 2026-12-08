@@ -530,6 +530,12 @@ Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e
 - **U-076**: l'HUD conta le unità spuntate senza lavoro e offre «Genera le N mancanti», che lascia spuntate solo quelle · «Pronti» con unità mai generate era falso; rigenerare tutte avrebbe creato doppioni. Il fixture di `avanzamento_esame` dà ai lavori il `microstep` dell'unità, come `lavoriDaPiano`.
 - **Peso**: `strumenti-quiz.js` era a 100,1 KB gzip (tetto 100). Tolto codice morto invece di alzare il tetto: `DiagnosiQuiz.avvisiUso` (senza chiamanti da f0aa4ec del 03/12, che tolse il pannello di correzione a mano) e `CodaQuizRunner.creaDaPdf`. Ora 99,4 KB.
 
+## v0.87.0 — Agenda corta, avvio leggero, banca per scheda (08/12/2026 notte, delega dell'utente)
+- **Agenda: primo disegno di 14 giorni** (U-020) · il tocco aspetta solo ciò che si vede; il resto arriva al fotogramma dopo, scorrendo o con «Mostra i giorni successivi». Con 120 giorni pieni: 62,5/71,5 → 25,8/28,0 ms (CPU 4×). L'inventario dei controlli carica 74 giorni (⊇ i 60 di prima), così il riferimento non perde voci.
+- **Avvio: font precaricati e pacchetti del sito insieme** (U-183) · un pacchetto che non arriva non ferma più gli altri. NON fatti, con motivo: GSI pigro (script già asincrono, 9 punti di accesso, rischio popup bloccato), `preparazione.js` nel nucleo (`app.js` a 305,7/306 KB).
+- **Banca delle domande per scheda** (U-184) · il primo quiz scarica ~5 KB invece di 79–170 KB; la banca della materia resta il ripiego e, se è già in memoria, si usa quella (niente richieste in più).
+- **Test instabile `regole` corretto alla causa** · non era il carico: `endsWith` sceglieva la risposta giusta «22,2 atm» al posto di «2 atm» in °C (2 combinazioni su 90 di `c-osmotica`, enumerate).
+
 ## v0.86.0 — R22 prestazioni coi dati grandi (08/12/2026 notte, delega dell'utente)
 - **Le serie ricorrenti partono vicino alla finestra** (U-147) · senza `count` si saltano i passi interi prima della finestra (200 serie di 5 anni: 167,8 → 1,6 ms); con `count` si srotola dall'inizio perché serve contare le occorrenze. Sparito il tetto dei 3000 passi, che nascondeva le serie giornaliere più vecchie di ~8 anni.
 - **Promemoria e notifiche dopo il primo fotogramma** (U-147) · l'avvio disegna prima, poi controlla; un promemoria scattato ad app chiusa compare lo stesso, un fotogramma dopo.
