@@ -18,16 +18,6 @@ const CalPilota = (() => {
     function piano(ag) {
         let n = 0;
         ag.querySelectorAll(':scope > .agenda-giorno').forEach(g => {
-            g.querySelectorAll('.voce-lista.task').forEach(r => {
-                const az = Array.from(r.querySelectorAll(':scope > .btn-testo'));
-                if (!az.length)
-                    return;
-                az.forEach(b => b.hidden = true);
-                const t = r.querySelector('.voce-titolo')?.textContent || 'step';
-                const m = tendina('⋯', () => az.map(b => ({ testo: b.textContent || '', azione: () => b.click() })), 'Azioni: ' + t);
-                m.classList.add('cl-azioni');
-                r.append(m);
-            });
             const sp = g.querySelectorAll('.spunta'), on = g.querySelectorAll('.spunta.on').length;
             n += on;
             if (sp.length)

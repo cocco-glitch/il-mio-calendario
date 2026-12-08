@@ -17218,9 +17218,9 @@ function rigaStudio(x) {
         } if (t)
             vaiStudio('schede', { sub: t.sub.k, step: t.pk.id });
         else
-            vaiStudio('piano', { piano: x.p.id }); } }, h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + (x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + ' · ' + x.v.t)), h('span.voce-sotto', null, x.v.ora ? x.v.ora + ' · ' + x.v.min + ' min · ' : '', x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.step(x.v.k), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
-    return x.v.speciale ? riga : h('div', { onclick: (e) => { if (e.target === e.currentTarget)
-            riga.click(); } }, riga, t ? h('button.btn-testo', { onclick: () => conFontiStudio(() => FontiStudioUI.daVoce(x.v)), 'aria-label': 'Studia ' + x.v.t }, 'Inizia a studiare') : null, h('button.btn-testo', { onclick: () => CreaQuiz.dalPiano(x.p, x.v), 'aria-label': 'Quiz su ' + x.v.t }, 'Quiz'), x.v.min && x.p.vincoliAI ? h('button.btn-testo', { onclick: () => Timer.avvia({ m: x.p.vincoliAI.materiaCodice, k: x.v.k, titolo: x.v.t, durata: x.v.min }), 'aria-label': 'Timer su ' + x.v.t }, '▶ Timer') : null);
+            vaiStudio('piano', { piano: x.p.id }); } }, h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + (x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + ' · ' + x.v.t)), h('span.voce-sotto', null, x.v.ora ? x.v.ora + ' · ' + x.v.min + ' min · ' : '', x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.voce(x.v, x.p, x.g), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
+    return x.v.speciale ? riga : h('div.riga-azioni', { onclick: (e) => { if (e.target === e.currentTarget)
+            riga.click(); } }, riga, MenuLungo.tendinaVoce(x.v, x.p, x.g));
 }
 function testoCarte(k) {
     const mz = Carte.mazzi().filter(m => m.sub === k);
@@ -17374,16 +17374,19 @@ function vistaPiano(piano) {
         const g = daYmd(d), gp = piano.giorni.find(x => x.data === d), voci = perData.get(d);
         lista.appendChild(h('div.agenda-giorno' + (d === oggiK ? '.oggi' : ''), { id: d === oggiK ? 'piano-oggi' : null }, h('div.agenda-data', null, h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, fmt(g, { weekday: 'short' }) + ' · ' + fmt(g, { month: 'short' })), gp && gp.n ? h('span.agenda-sett', null, 'g. ' + gp.n + '/' + piano.giorniTeoria) : null), h('div.agenda-voci', null, voci.map(({ v, g: go }) => {
             const fatto = !v.speciale && Studio.stepFatto(v.k, piano), t = Studio.trovaSotto(v.k), tardi = !v.speciale && !fatto && d < oggiK;
+            const menu = v.speciale ? null : MenuLungo.tendinaVoce(v, piano, go);
             return h('div.voce-lista.task' + (fatto ? '.fatto' : ''), null, v.speciale ? h('span.barra', { style: { background: 'var(--tenue)' } })
                 : h('button.spunta' + (fatto ? '.on' : ''), { style: { '--c': coloreChiave(v.k) }, 'aria-label': t ? 'Apri lo step' : fatto ? 'Segna da fare' : 'Segna fatto', onclick: () => { if (t) {
                         UI.studioSub = v.k;
                         disegna();
                     }
                     else
-                        Studio.segnaStepAMano(v.k, piano, !fatto); } }, fatto ? '✓' : ''), h('button.voce-corpo', { onclick: () => { if (t) {
+                        Studio.segnaStepAMano(v.k, piano, !fatto); } }, fatto ? '✓' : ''), lungo(h('button.voce-corpo', { onclick: () => { if (t) {
                     UI.studioSub = v.k;
                     disegna();
-                } } }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.speciale ? v.t : Studio.etichetta(v.k) + ' · ' + v.t), h('span.voce-sotto' + (tardi ? '.scaduto' : ''), { style: { whiteSpace: 'normal' } }, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano), !v.speciale && v.metodi?.length ? ' · ' + v.d : '', tardi ? ' · in ritardo' : '', go.data !== d ? ' · spostato dal ' + fmt(daYmd(go.data), { day: 'numeric', month: 'short' }) : '')), t && !v.speciale ? h('button.btn-testo', { onclick: () => conFontiStudio(() => FontiStudioUI.daVoce(v)), 'aria-label': 'Studia ' + v.t }, 'Studia') : null, v.speciale ? null : h('button.btn-testo', { onclick: () => CreaQuiz.dalPiano(piano, v), 'aria-label': 'Quiz su ' + v.t }, 'Quiz'), v.speciale ? null : h('button.btn-testo', { onclick: () => apriSposta(v, go, piano) }, 'Sposta'));
+                }
+                else
+                    menu?.click(); } }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.speciale ? v.t : Studio.etichetta(v.k) + ' · ' + v.t), h('span.voce-sotto' + (tardi ? '.scaduto' : ''), { style: { whiteSpace: 'normal' } }, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano), !v.speciale && v.metodi?.length ? ' · ' + v.d : '', tardi ? ' · in ritardo' : '', go.data !== d ? ' · spostato dal ' + fmt(daYmd(go.data), { day: 'numeric', month: 'short' }) : '')), () => MenuLungo.voce(v, piano, go), v.t), menu);
         }), !voci.length ? h('div.tenue.piccolo', { style: { padding: '8px 0' } }, 'Step spostati altrove.') : null, gp && gp.nota ? h('div.tenue.piccolo', { style: { padding: '4px 0' } }, gp.nota) : null)));
     }
     setTimeout(() => { const el = document.getElementById('piano-oggi'); if (el && !UI.pianoScorso) {
@@ -17929,20 +17932,26 @@ const MenuLungo = {
         }
         return [];
     },
-    step(k) {
-        const t = Studio.trovaSotto(k.replace(/^G2-/, ''));
-        if (!t)
+    voce(v, p, g) {
+        if (v.speciale)
             return [];
-        const et = Studio.etichetta(t.sub.k);
-        const mz = Carte.mazzi().filter(m => m.sub === t.sub.k);
-        const ap = Appunti.tutti().filter(a => a.sub === t.sub.k);
+        const t = Studio.trovaSotto(v.k.replace(/^G2-/, '')), k = t ? t.sub.k : '', et = t ? Studio.etichetta(k) : v.t;
+        const mz = t ? Carte.mazzi().filter(m => m.sub === k) : [], ap = t ? Appunti.tutti().filter(a => a.sub === k) : [];
         return [
-            { t: 'Apri ' + et, ic: 'quiz', f: () => vaiStudio('schede', { sub: t.sub.k, step: t.pk.id }) },
-            { t: 'Avvia timer', sotto: Timer.durate().studio + ' min su ' + et, ic: 'cronometro', f: () => Timer.avvia({ m: materiaDi(t.sub.k), k: t.sub.k, titolo: et }) },
-            mz.length ? { t: 'Flashcard dello step', sotto: Carte.conta(mz.map(m => m.id)) + ' carte', ic: 'carte', f: () => vaiStudio('carte') } : null,
-            ap.length ? { t: 'Appunto: ' + (ap[0].titolo || et), ic: 'documento', f: () => apriAppunto(ap[0]) } : { t: 'Nuovo appunto su ' + et, ic: 'piu', f: () => apriAppunto(undefined, { sub: t.sub.k }) },
-            { t: 'Errori di questo step', ic: 'avvertenza', f: () => vaiStudio('errori') },
+            t ? { t: 'Studia', sotto: 'le pagine di ' + et, ic: 'libri', f: () => conFontiStudio(() => FontiStudioUI.daVoce(v)) } : null,
+            { t: 'Quiz', sotto: et, ic: 'quiz', f: () => CreaQuiz.dalPiano(p, v) },
+            g ? { t: 'Sposta', sotto: 'a un altro giorno', ic: 'cal', f: () => apriSposta(v, g, p) } : null,
+            { t: 'Avvia timer', sotto: (v.min || Timer.durate().studio) + ' min su ' + et, ic: 'cronometro',
+                f: () => Timer.avvia({ m: p.vincoliAI ? p.vincoliAI.materiaCodice : materiaDi(k || v.k), k: k || v.k, titolo: et, durata: v.min || undefined }) },
+            mz.length ? { t: 'Flashcard dello step', sotto: Carte.conta(mz.map(m => m.id)).totale + ' carte', ic: 'carte', f: () => vaiStudio('carte') } : null,
+            ap.length ? { t: 'Appunto: ' + (ap[0].titolo || et), ic: 'documento', f: () => apriAppunto(ap[0]) }
+                : { t: 'Nuovo appunto su ' + et, ic: 'piu', f: () => apriAppunto(undefined, t ? { sub: k } : { titolo: v.t }) },
         ].filter(Boolean);
+    },
+    tendinaVoce(v, p, g) {
+        const b = tendina('⋯', () => MenuLungo.voce(v, p, g).map(x => ({ testo: x.t, azione: x.f })), 'Azioni: ' + v.t);
+        b.classList.add('st-azioni');
+        return b;
     },
     esame(e, modifica = true) {
         const vs = (v) => () => vaiStudio(v);
@@ -18772,7 +18781,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const BUILD = 'mxeqylhe';
+const BUILD = 'mxet3l34';
 const VERSIONE = '0.87.1';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
