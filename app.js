@@ -6004,7 +6004,7 @@ const CodaRipasso = (() => {
     const conta = (g) => dovuti(g).reduce((s, e) => s + e.n, 0);
     return { dovuti, per, conta, vicinanza };
 })();
-function apriPianoDi(pid) { UI.studioVista = 'piano'; UI.studioPiano = pid; vai('studio'); }
+function apriPianoDi(pid) { vaiStudio('piano', { piano: pid }); }
 function widgetRipassa() {
     const el = CodaRipasso.dovuti(), r = Ripassi.delGiorno();
     if (!el.length)
@@ -7364,7 +7364,7 @@ function widgetErrori() {
     const n = tutteLeSchede().filter(x => daRifare(x.s.id)).length, nr = Domande.ricorrenti().length;
     if (!n && !nr)
         return null;
-    return scheda('Schede da rifare', h('button.voce-lista', { onclick: () => { UI.studioVista = 'errori'; UI.studioSub = null; vai('studio'); } }, h('span.voce-corpo', null, h('span.voce-titolo', null, n + (n === 1 ? ' scheda da rifare' : ' schede da rifare') + (nr ? ' · ' + nr + (nr === 1 ? ' domanda ricorrente' : ' domande ricorrenti') : '')), h('span.voce-sotto', null, 'Punteggio sotto il ' + sogliaErrori() + '% o segnate a mano' + (nr ? '; domande sbagliate 2+ volte' : ''))), icona('dx', 18)));
+    return scheda('Schede da rifare', h('button.voce-lista', { onclick: () => vaiStudio('errori') }, h('span.voce-corpo', null, h('span.voce-titolo', null, n + (n === 1 ? ' scheda da rifare' : ' schede da rifare') + (nr ? ' · ' + nr + (nr === 1 ? ' domanda ricorrente' : ' domande ricorrenti') : '')), h('span.voce-sotto', null, 'Punteggio sotto il ' + sogliaErrori() + '% o segnate a mano' + (nr ? '; domande sbagliate 2+ volte' : ''))), icona('dx', 18)));
 }
 const Timer = (() => {
     const CH = 'imc-timer';
@@ -7566,7 +7566,7 @@ function rigaEsami() {
     const prossimi = nascosti ? [] : esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1).slice(0, 2);
     if (!prossimi.length && modo === null)
         return null;
-    const apri = () => { UI.studioVista = 'esami'; UI.studioSub = null; vai('studio'); };
+    const apri = () => vaiStudio('esami');
     const quando = (d) => d === 0 ? 'oggi' : d === 1 ? 'domani' : 'tra ' + d + ' giorni';
     return h('div.oggi-esami', null, prossimi.map(e => {
         const d = giorniA(e.data);
@@ -16585,8 +16585,8 @@ function widgetStudiaOra() {
     }, 0), (e) => { riassunto.textContent = '⚠️ ' + e.message; });
     return statoOggi(h('section.card.adesso', null, h('div.adesso-testa', null, h('b', null, 'Adesso'), durata), riassunto, h('div.bottoni', null, lungo(btn, () => [
         { t: 'Scegli quanto tempo hai', ic: 'cronometro', f: () => apriStudiaOra() },
-        { t: 'Ripassa le flashcard', ic: 'carte', f: () => { UI.studioVista = 'carte'; UI.studioSub = null; vai('studio'); } },
-        { t: 'Rivedi gli errori', ic: 'avvertenza', f: () => { UI.studioVista = 'errori'; UI.studioSub = null; vai('studio'); } },
+        { t: 'Ripassa le flashcard', ic: 'carte', f: () => vaiStudio('carte') },
+        { t: 'Rivedi gli errori', ic: 'avvertenza', f: () => vaiStudio('errori') },
         { t: 'Studio libero con timer', ic: 'cronometro', f: () => Timer.avvia({ titolo: 'Studio libero' }) },
         { t: 'Simulazione d\'esame', ic: 'quiz', f: () => apriSimulazioni() }
     ], 'Studia ora'), h('button.btn-testo', { onclick: apriStudiaOra }, 'Altra durata')), h('button.btn-testo', { onclick: () => apriPreparazione() }, 'Preparazione')));
@@ -17215,17 +17215,10 @@ function rigaStudio(x) {
     const riga = lungo(h('button.voce-lista', { onclick: () => { if (sim) {
             conMotoreStudio(() => ComponiQuiz.daVoce(x.p, x.v));
             return;
-        } if (t) {
-            UI.studioSub = t.sub.k;
-            UI.studioVista = 'schede';
-            UI.studioStep = t.pk.id;
-            vai('studio');
-        }
-        else {
-            UI.studioVista = 'piano';
-            UI.studioPiano = x.p.id;
-            vai('studio');
-        } } }, h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + (x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + ' · ' + x.v.t)), h('span.voce-sotto', null, x.v.ora ? x.v.ora + ' · ' + x.v.min + ' min · ' : '', x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.step(x.v.k), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
+        } if (t)
+            vaiStudio('schede', { sub: t.sub.k, step: t.pk.id });
+        else
+            vaiStudio('piano', { piano: x.p.id }); } }, h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + (x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + ' · ' + x.v.t)), h('span.voce-sotto', null, x.v.ora ? x.v.ora + ' · ' + x.v.min + ' min · ' : '', x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.step(x.v.k), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
     return x.v.speciale ? riga : h('div', { onclick: (e) => { if (e.target === e.currentTarget)
             riga.click(); } }, riga, t ? h('button.btn-testo', { onclick: () => conFontiStudio(() => FontiStudioUI.daVoce(x.v)), 'aria-label': 'Studia ' + x.v.t }, 'Inizia a studiare') : null, h('button.btn-testo', { onclick: () => CreaQuiz.dalPiano(x.p, x.v), 'aria-label': 'Quiz su ' + x.v.t }, 'Quiz'), x.v.min && x.p.vincoliAI ? h('button.btn-testo', { onclick: () => Timer.avvia({ m: x.p.vincoliAI.materiaCodice, k: x.v.k, titolo: x.v.t, durata: x.v.min }), 'aria-label': 'Timer su ' + x.v.t }, '▶ Timer') : null);
 }
@@ -17258,7 +17251,7 @@ function indicatoreStudio() {
     if (!Studio.pkPiani().length)
         return null;
     const r = Studio.inRitardo();
-    const ind = h('button.indicatore.' + (r.length ? 'ritardo' : 'pari'), { onclick: () => { UI.studioVista = 'piano'; vai('studio'); } }, h('span.pallino-stato'), r.length ? 'In ritardo di ' + r.length + ' step' : 'In pari con il piano');
+    const ind = h('button.indicatore.' + (r.length ? 'ritardo' : 'pari'), { onclick: () => vaiStudio('piano') }, h('span.pallino-stato'), r.length ? 'In ritardo di ' + r.length + ' step' : 'In pari con il piano');
     const quali = r.length ? h('details.ritardo-quali', null, h('summary', null, 'Quali'), h('p.piccolo', null, r.map(v => Studio.etichetta(v.k)).join(', '))) : null;
     const rip = Ripianifica.inRitardo().length ? h('button.btn-testo.ripianifica', { onclick: () => apriRipianifica() }, icona('ripeti', 16), 'Ripianifica') : null;
     return rip || quali ? h('div.indicatore-riga', null, ind, quali, rip) : ind;
@@ -17429,7 +17422,7 @@ function righeDelGiorno(g) {
 }
 function rigaTabellaGiorno(x) {
     const prima = x.t.colonne.find(c => c.tipo === 'testo');
-    return h('button.voce-lista', { onclick: () => { UI.studioVista = 'tabelle'; UI.tabella = x.t.id; vai('studio'); } }, h('span.barra', { style: { background: 'var(--tenue)' } }), h('span.voce-corpo', null, h('span.voce-titolo', null, prima ? String(x.r.c[prima.id] || '(riga)') : '(riga)'), h('span.voce-sotto', null, x.t.nome + ' · ' + x.col.nome)));
+    return h('button.voce-lista', { onclick: () => { UI.tabella = x.t.id; vaiStudio('tabelle'); } }, h('span.barra', { style: { background: 'var(--tenue)' } }), h('span.voce-corpo', null, h('span.voce-titolo', null, prima ? String(x.r.c[prima.id] || '(riga)') : '(riga)'), h('span.voce-sotto', null, x.t.nome + ' · ' + x.col.nome)));
 }
 function csvRighe(testo) {
     const sep = (testo.split('\n')[0].match(/;/g) || []).length > (testo.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
@@ -17906,7 +17899,7 @@ function apriMenuLungo(da, voci, titolo) {
 }
 const MenuLungo = {
     sezione(s) {
-        const vaiStudio = (v) => () => { UI.studioVista = v; UI.studioSub = null; vai('studio'); };
+        const vs = (v) => () => vaiStudio(v);
         switch (s) {
             case 'oggi': return [
                 { t: 'Studia ora', ic: 'play', f: () => apriStudiaOra() },
@@ -17916,9 +17909,9 @@ const MenuLungo = {
             case 'cal': return ['giorno', 'settimana', 'mese', 'agenda'].map(v => ({ t: maiuscola(v), ic: 'cal', f: () => vai('cal', v) }))
                 .concat([{ t: 'Nuovo evento', ic: 'piu', f: () => apriNuovo() }]);
             case 'studio': return [
-                { t: 'Schede dello step', ic: 'quiz', f: vaiStudio('schede') }, { t: 'Flashcard', ic: 'carte', f: vaiStudio('carte') },
-                { t: 'Piano', ic: 'cal', f: vaiStudio('piano') }, { t: 'Errori da rivedere', ic: 'avvertenza', f: vaiStudio('errori') },
-                { t: 'Statistiche', ic: 'grafico', f: vaiStudio('statistiche') }, { t: 'Esami', ic: 'bersaglio', f: vaiStudio('esami') },
+                { t: 'Schede dello step', ic: 'quiz', f: vs('schede') }, { t: 'Flashcard', ic: 'carte', f: vs('carte') },
+                { t: 'Piano', ic: 'cal', f: vs('piano') }, { t: 'Errori da rivedere', ic: 'avvertenza', f: vs('errori') },
+                { t: 'Statistiche', ic: 'grafico', f: vs('statistiche') }, { t: 'Esami', ic: 'bersaglio', f: vs('esami') },
             ];
             case 'biblioteca': return [['tutti', 'Tutti i materiali'], ['recenti', 'Recenti'], ['preferiti', 'Preferiti'], ['cestino', 'Cestino']]
                 .map(([v, t]) => ({ t, ic: v === 'cestino' ? 'cestino' : 'libri', f: () => { UI.bibVista = v; vai('biblioteca'); } }));
@@ -17944,15 +17937,15 @@ const MenuLungo = {
         const mz = Carte.mazzi().filter(m => m.sub === t.sub.k);
         const ap = Appunti.tutti().filter(a => a.sub === t.sub.k);
         return [
-            { t: 'Apri ' + et, ic: 'quiz', f: () => { UI.studioSub = t.sub.k; UI.studioVista = 'schede'; UI.studioStep = t.pk.id; vai('studio'); } },
+            { t: 'Apri ' + et, ic: 'quiz', f: () => vaiStudio('schede', { sub: t.sub.k, step: t.pk.id }) },
             { t: 'Avvia timer', sotto: Timer.durate().studio + ' min su ' + et, ic: 'cronometro', f: () => Timer.avvia({ m: materiaDi(t.sub.k), k: t.sub.k, titolo: et }) },
-            mz.length ? { t: 'Flashcard dello step', sotto: Carte.conta(mz.map(m => m.id)) + ' carte', ic: 'carte', f: () => { UI.studioVista = 'carte'; UI.studioSub = null; vai('studio'); } } : null,
+            mz.length ? { t: 'Flashcard dello step', sotto: Carte.conta(mz.map(m => m.id)) + ' carte', ic: 'carte', f: () => vaiStudio('carte') } : null,
             ap.length ? { t: 'Appunto: ' + (ap[0].titolo || et), ic: 'documento', f: () => apriAppunto(ap[0]) } : { t: 'Nuovo appunto su ' + et, ic: 'piu', f: () => apriAppunto(undefined, { sub: t.sub.k }) },
-            { t: 'Errori di questo step', ic: 'avvertenza', f: () => { UI.studioVista = 'errori'; UI.studioSub = null; vai('studio'); } },
+            { t: 'Errori di questo step', ic: 'avvertenza', f: () => vaiStudio('errori') },
         ].filter(Boolean);
     },
     esame(e, modifica = true) {
-        const vs = (v) => () => { UI.studioVista = v; UI.studioSub = null; vai('studio'); };
+        const vs = (v) => () => vaiStudio(v);
         return [
             e && modifica ? { t: 'Modifica l\'esame', ic: 'matita', f: () => editorEsame(e) } : null,
             { t: 'Simulazione d\'esame', ic: 'cronometro', f: () => apriSimulazioni() },
@@ -18008,6 +18001,16 @@ function vai(scheda, vista, data) {
     if (data)
         UI.data = inizioGiorno(data);
     disegna();
+}
+function vaiStudio(v, o = {}) {
+    UI.studioVista = v;
+    UI.studioSub = o.sub || null;
+    UI.pianoScorso = false;
+    if (o.piano)
+        UI.studioPiano = o.piano;
+    if (o.step)
+        UI.studioStep = o.step;
+    vai('studio');
 }
 function orarioOcc(o, giorno) {
     if (o.ev.tuttoIlGiorno)
@@ -18769,7 +18772,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const BUILD = 'mxepkeib';
+const BUILD = 'mxeqylhe';
 const VERSIONE = '0.87.1';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());

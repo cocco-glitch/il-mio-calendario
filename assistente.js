@@ -2,9 +2,9 @@
 const scegliTra = (t, o, sotto) => chiedi(t, o, sotto);
 const AssistenteAI = (() => {
     const VISTE = {
-        oggi: () => vai('oggi'), calendario: () => vai('cal'), studio: () => { UI.studioVista = 'schede'; vai('studio'); }, piano: () => { UI.studioVista = 'piano'; vai('studio'); },
-        carte: () => { UI.studioVista = 'carte'; vai('studio'); }, errori: () => { UI.studioVista = 'errori'; vai('studio'); }, statistiche: () => { UI.studioVista = 'statistiche'; vai('studio'); },
-        esami: () => { UI.studioVista = 'esami'; vai('studio'); }, syllabus: () => { UI.studioVista = 'syllabus'; vai('studio'); }, tabelle: () => { UI.studioVista = 'tabelle'; vai('studio'); },
+        oggi: () => vai('oggi'), calendario: () => vai('cal'), studio: () => vaiStudio('schede'), piano: () => vaiStudio('piano'),
+        carte: () => vaiStudio('carte'), errori: () => vaiStudio('errori'), statistiche: () => vaiStudio('statistiche'),
+        esami: () => vaiStudio('esami'), syllabus: () => vaiStudio('syllabus'), tabelle: () => vaiStudio('tabelle'),
         appunti: () => vai('appunti'), promemoria: () => vai('task'), note: () => vai('note'), impostazioni: () => vai('altro'), altro: () => vai('altro'),
     };
     const GG = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
@@ -64,8 +64,7 @@ const AssistenteAI = (() => {
                 CreaQuiz.perArgomento(a.argomento || '', a.materia);
                 return null;
             case 'carte':
-                UI.studioVista = 'carte';
-                vai('studio');
+                vaiStudio('carte');
                 return null;
             case 'cerca':
                 UI.q = a.testo;
@@ -83,8 +82,7 @@ const AssistenteAI = (() => {
                 setTimeout(() => document.querySelector('.appunto-barra button[aria-label="Lezione audio"]')?.click(), 700);
                 return null;
             case 'pacchetti':
-                UI.studioVista = 'schede';
-                vai('studio');
+                vaiStudio('schede');
                 Studio.caricaDaDrive().then(n => avviso(n ? '☁︎ Trovati ' + n + ' pacchetti di studio.' : 'Pacchetti già aggiornati.'), () => avviso('Accedi a Google per leggere i pacchetti.'));
                 return null;
             case 'quiz_creati':

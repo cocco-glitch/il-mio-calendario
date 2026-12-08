@@ -7,8 +7,8 @@ const OggiPilota = (() => {
         const rip = CodaRipasso.dovuti().reduce((t, e) => t + e.n, 0);
         const voci = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale), fatte = voci.filter(x => Studio.stepFatto(x.v.k, x.p)).length;
         const tessera = (cifra, eti, f, pieno = 0) => h('button.og-tessera', { type: 'button', onclick: f }, h('b', null, cifra), h('span', null, eti), pieno ? h('i.og-barra', { style: { '--og': Math.round(pieno * 100) + '%' } }) : null);
-        const studio = (v) => () => { UI.studioVista = v || UI.studioVista; UI.studioSub = null; vai('studio'); };
-        return h('div.og-riepilogo', { role: 'group', 'aria-label': 'Riepilogo di oggi' }, es ? tessera(giorniA(es.data) === 0 ? 'Oggi' : giorniA(es.data) + ' gg', 'all’esame', studio('esami')) : tessera('—', 'nessun esame', studio('esami')), tessera(rip ? String(rip) : '✓', rip === 1 ? 'ripasso' : rip ? 'ripassi' : 'ripassi in pari', () => piega('.ripassa', true)), voci.length ? tessera(fatte + '/' + voci.length, 'step di oggi', studio(null), fatte / voci.length) : tessera('—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', studio(null)));
+        const studio = (v) => () => vaiStudio(v);
+        return h('div.og-riepilogo', { role: 'group', 'aria-label': 'Riepilogo di oggi' }, es ? tessera(giorniA(es.data) === 0 ? 'Oggi' : giorniA(es.data) + ' gg', 'all’esame', studio('esami')) : tessera('—', 'nessun esame', studio('esami')), tessera(rip ? String(rip) : '✓', rip === 1 ? 'ripasso' : rip ? 'ripassi' : 'ripassi in pari', () => piega('.ripassa', true)), voci.length ? tessera(fatte + '/' + voci.length, 'step di oggi', studio('piano'), fatte / voci.length) : tessera('—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', studio('piano')));
     }
     function piega(sel, apri) {
         const d = document.querySelector(sel)?.closest('details');

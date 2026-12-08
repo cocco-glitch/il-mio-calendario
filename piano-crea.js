@@ -189,9 +189,7 @@ const PianoCrea = (() => {
                 PianiAI.salvaPiano(r.piano);
                 void PianiAI.adatta(A => A.annuncia(r));
                 sh.chiudi();
-                UI.studioVista = 'piano';
-                UI.studioPiano = r.piano.id;
-                vai('studio');
+                vaiStudio('piano', { piano: r.piano.id });
             }
             catch (e) {
                 esito.textContent = 'Piano non creato: ' + IA.leggibile(e) + '.';

@@ -100,9 +100,7 @@ function apriGeneratoreUI(base, sostituisci) {
                             sovr.forEach(x => Studio.nascondiPiano(x.id, true));
                             disegna();
                         } }), 400);
-                    UI.studioVista = 'piano';
-                    UI.studioPiano = r.piano.id;
-                    vai('studio');
+                    vaiStudio('piano', { piano: r.piano.id });
                     avviso((sostituisci ? 'Piano rigenerato: ' : 'Piano creato: ') + r.piano.giorni.length + ' giorni. Lo trovi in Studio → Piano, in Oggi e nel calendario.', 6000);
                 } }, sostituisci ? '✓ Sostituisci il piano' : '✓ Crea il piano'));
         corpo.scrollTop = 0;
