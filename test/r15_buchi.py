@@ -213,6 +213,12 @@ with sync_playwright() as p:
        'Elimina per sempre: i byte del PDF citato restano')
     pg.evaluate("Stato.scritto()"); pg.reload(); pg.wait_for_selector('.tabbar'); pg.evaluate("vai('biblioteca'); 0"); pg.wait_for_function("() => typeof BibliotecaUI !== 'undefined'", timeout=15000)
     ok(pg.evaluate(stato_bib, ids) == [['cestino', True, True], ['via', False, False]], 'Elimina per sempre: dopo la ricarica resta eliminato, l\'altro resta nel cestino')
+    # 08/12: nel foglio della Biblioteca il Cestino aperto restava aperto solo fino al ridisegno successivo (Cerca, Ripristina, Elimina)
+    pg.evaluate("BibliotecaUI.apri(); 0"); pg.locator('dialog[open] summary', has_text='Cestino (1)').click()
+    pg.locator('dialog[open] input[type=search]').fill('R15')
+    ok(pg.evaluate("() => [...document.querySelectorAll('dialog[open] details')].some(d => d.open && /Cestino/.test(d.querySelector(':scope > summary').textContent))"),
+       'Biblioteca (foglio): il Cestino aperto resta aperto dopo il ridisegno di «Cerca»')
+    pg.keyboard.press('Escape'); pg.wait_for_selector('dialog[open]', state='detached')
 
     ok(not pagina_err, 'nessun errore di pagina (%s)' % pagina_err[:2])
     ok(not bloccati, 'nessuna richiesta verso host esterni veri (%s)' % bloccati[:3])
@@ -233,3 +239,4 @@ sys.exit(1 if err else 0)
 #  07-bibliotecaui  senza il blocco «serve ancora»              → attesa del messaggio scaduta
 #  07-bibliotecaui  senza liberaCache                           → «via dalla cache», «dopo la ricarica»
 #  07-bibliotecaui  eliminaPdf che non toglie                   → «via dal cestino», «dopo la ricarica»
+#  07-bibliotecaui  Cestino senza `open: aperto` (08/12)         → «il Cestino aperto resta aperto dopo il ridisegno di «Cerca»»
