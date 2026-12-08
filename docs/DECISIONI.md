@@ -522,3 +522,10 @@ Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e
 - **Fixture**: nei 66 test `ruolo_url(URL, 'owner')` di `test/comune.py`, con il motivo scritto accanto. I 97 verdi restano senza flag e ora provano il percorso dell'utente qualunque. Script di applicazione fuori dal repository (scratchpad), perché è una modifica una tantum.
 - **`r15_ospite`**: nuovo caso B0 (127.0.0.1 senza flag = ospite) e mutazione documentata (il default di prima lo fa diventare rosso).
 
+
+## v0.84.0 — R19 coda dei quiz affidabile (08/12/2026 notte, delega dell'utente «decidi tu»)
+- **U-085**: `[hidden]` vince sempre con una regola globale, non con toppe per classe · le toppe erano 5 e ogni `display` nuovo ne avrebbe chiesta un'altra. Conseguenza: col piano scelto i microstep a mano non si vedono più (era il design di T5, «a mano solo senza piano»); `quiz_piano` ora sceglie «Microstep scritti a mano» come farebbe l'utente.
+- **U-084**: dopo un errore la pillola riprende la STESSA bozza · niente quiz doppi con le stesse domande.
+- **U-087**: un solo predicato `diCoda` decide cosa appartiene al foglio della coda · i filtri erano 6 copie e la coda in sottofondo prendeva anche i lavori di «Verifica lettura».
+- **U-076**: l'HUD conta le unità spuntate senza lavoro e offre «Genera le N mancanti», che lascia spuntate solo quelle · «Pronti» con unità mai generate era falso; rigenerare tutte avrebbe creato doppioni. Il fixture di `avanzamento_esame` dà ai lavori il `microstep` dell'unità, come `lavoriDaPiano`.
+- **Peso**: `strumenti-quiz.js` era a 100,1 KB gzip (tetto 100). Tolto codice morto invece di alzare il tetto: `DiagnosiQuiz.avvisiUso` (senza chiamanti da f0aa4ec del 03/12, che tolse il pannello di correzione a mano) e `CodaQuizRunner.creaDaPdf`. Ora 99,4 KB.
