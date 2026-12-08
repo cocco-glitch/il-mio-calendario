@@ -176,6 +176,7 @@ avvio_avvisi 2 m
 sync_firma 2 m
 memo_derivati 2 m
 agenda_corta 3 m
+agenda_voci 2 m
 avvio_leggero 2 m
 banca_scheda 2 m
 profilo_studio 10 m

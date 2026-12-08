@@ -366,14 +366,23 @@ function vistaGriglia(nGiorni: number): HTMLElement {
  *  Quanti giorni sono caricati resta in memoria finché non cambia il giorno di partenza: un salvataggio ridisegna senza accorciarla. */
 // U-020 (R3): il primo disegno ha 14 giorni (prima 60 nello stesso compito del tocco: 206–278 ms con CPU 4×);
 // il resto arriva al fotogramma dopo, scorrendo o con «Mostra i giorni successivi»
-const AGENDA_PRIMO = 14, AGENDA_BLOCCO = 60, AGENDA_TETTO = 730;
+// 08/12 (resto di U-020): i blocchi si fermano anche a un tetto di VOCI. Con giornate piene (dataset di `prestazioni`: ~15 voci
+// al giorno) 14 giorni erano 1.700 nodi, 10 schermate: apertura 172 ms di mediana, 3 su 7 oltre 200 (CPU 4×); e un blocco
+// da 60 giorni pieni, scorrendo, ~11.000 nodi in un compito. Il giorno che supera il tetto entra intero; con dati radi
+// comanda il tetto dei giorni, come prima.
+const AGENDA_PRIMO = 14, AGENDA_BLOCCO = 60, AGENDA_TETTO = 730, AGENDA_VOCI_PRIMO = 40, AGENDA_VOCI_BLOCCO = 100;
 let agendaCaricata = { da: '', giorni: AGENDA_PRIMO };
 function vistaAgenda(): HTMLElement {
   const da = UI.data, chiave = ymd(da);
-  if (agendaCaricata.da !== chiave) agendaCaricata = { da: chiave, giorni: AGENDA_PRIMO };
+  // rientro da un'altra vista: la lista riparte dall'alto (lo scorrimento non si conserva), quindi dal primo blocco;
+  // un ridisegno con l'Agenda aperta (salvataggio, sync) tiene invece tutti i giorni già caricati
+  const rientro = (document.querySelector('main') as HTMLElement | null)?.dataset.scheda !== 'calagenda';
+  const nuova = agendaCaricata.da !== chiave || rientro;
+  if (nuova) agendaCaricata = { da: chiave, giorni: AGENDA_PRIMO };
   const lista = h('div.agenda');
-  const blocco = (dal: number, al: number) => {
+  const blocco = (dal: number, al: number, tetto: number) => {
     const mappa = perGiorno(piuGiorni(da, dal), piuGiorni(da, al)), giorni: HTMLElement[] = [];
+    let voci = 0;
     for (let i = dal; i < al; i++) {
       const g = piuGiorni(da, i);
       const occ = mappa.get(ymd(g)) || [], tasks = taskDelGiorno(g), st = Studio.vociDelGiorno(g);
@@ -382,10 +391,14 @@ function vistaAgenda(): HTMLElement {
         h('button.agenda-data', { onclick: () => vai('cal', 'giorno', g) },
           h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, fmt(g, { weekday: 'short' }) + ' · ' + fmt(g, { month: 'short' }))),
         h('div.agenda-voci', null, st.map(rigaStudio), occ.map(o => rigaOcc(o, g)), tasks.map(rigaTask))));
+      voci += st.length + occ.length + tasks.length;
+      if (voci >= tetto) return { giorni, fine: i + 1 };
     }
-    return giorni;
+    return { giorni, fine: al };
   };
-  aggiungi(lista, blocco(0, agendaCaricata.giorni));
+  const primo = blocco(0, agendaCaricata.giorni, nuova ? AGENDA_VOCI_PRIMO : Infinity);
+  agendaCaricata.giorni = primo.fine;
+  aggiungi(lista, primo.giorni);
   const fine = () => {
     const ultimo = fmt(piuGiorni(da, AGENDA_TETTO - 1), { day: 'numeric', month: 'long', year: 'numeric' });
     lista.appendChild(lista.querySelector('.agenda-giorno')
@@ -408,10 +421,10 @@ function vistaAgenda(): HTMLElement {
     : null;
   function carica(): void {
     if (!sentinella.isConnected) return;
-    const dal = agendaCaricata.giorni, al = Math.min(AGENDA_TETTO, dal + AGENDA_BLOCCO);
-    agendaCaricata.giorni = al;
-    for (const g of blocco(dal, al)) lista.insertBefore(g, sentinella);
-    if (al >= AGENDA_TETTO) { if (io) io.disconnect(); removeEventListener('scroll', suScorri, true); sentinella.remove(); fine(); return; }
+    const dal = agendaCaricata.giorni, r = blocco(dal, Math.min(AGENDA_TETTO, dal + AGENDA_BLOCCO), AGENDA_VOCI_BLOCCO);
+    agendaCaricata.giorni = r.fine;
+    for (const g of r.giorni) lista.insertBefore(g, sentinella);
+    if (r.fine >= AGENDA_TETTO) { if (io) io.disconnect(); removeEventListener('scroll', suScorri, true); sentinella.remove(); fine(); return; }
     controlla();   // ancora in vista (blocco vuoto o corto): il prossimo fotogramma carica ancora
   }
   if (io) io.observe(sentinella);
