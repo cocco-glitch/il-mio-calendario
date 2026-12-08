@@ -14564,7 +14564,10 @@ const Banca = (() => {
         const imc = Dominio.domandeDi(s.id);
         if (imc)
             return { domande: applica(imc.map(d => ({ ...d })), s.id), immagini: {}, fonte: 'imcpack' };
-        const B = await carica(parseInt(micro, 10), /^[CBF]-/.test(s.id) ? s.id[0] : undefined);
+        const st = parseInt(micro, 10), mat = /^[CBF]-/.test(s.id) ? s.id[0] : undefined, km = st + '-' + (mat || '');
+        if (!file.has(km) && !file.has(s.id))
+            file.set(s.id, scarica('scheda/' + s.id));
+        const B = (!file.has(km) && await file.get(s.id)) || await carica(st, mat);
         if (B && B.schede[s.id])
             return { domande: applica(B.domande.filter(d => d.sk === s.id), s.id), immagini: B.immagini, fonte: 'banca', focus: B.schede[s.id].focus };
         const K = 'imc-banca-' + s.id;
@@ -16832,11 +16835,11 @@ const Studio = (() => {
             const r = await fetch('studio/indice.json', { cache: 'no-cache' });
             if (!r.ok)
                 return;
-            for (const f of await r.json()) {
-                const p = await fetch('studio/' + f, { cache: 'no-cache' });
-                if (p.ok)
-                    importa(await p.json(), true);
-            }
+            const nomi = await r.json();
+            const pacchi = await Promise.all(nomi.map(f => fetch('studio/' + f, { cache: 'no-cache' }).then(p => p.ok ? p.json() : null).catch(() => null)));
+            for (const p of pacchi)
+                if (p)
+                    importa(p, true);
         }
         catch (_) { }
     }
@@ -18393,12 +18396,12 @@ function vistaGriglia(nGiorni) {
     }));
     return h('div.griglia' + (nGiorni === 1 ? '.uno' : ''), null, testa, fascia, h('div.gr-scroll', null, corpo));
 }
-const AGENDA_BLOCCO = 60, AGENDA_TETTO = 730;
-let agendaCaricata = { da: '', giorni: AGENDA_BLOCCO };
+const AGENDA_PRIMO = 14, AGENDA_BLOCCO = 60, AGENDA_TETTO = 730;
+let agendaCaricata = { da: '', giorni: AGENDA_PRIMO };
 function vistaAgenda() {
     const da = UI.data, chiave = ymd(da);
     if (agendaCaricata.da !== chiave)
-        agendaCaricata = { da: chiave, giorni: AGENDA_BLOCCO };
+        agendaCaricata = { da: chiave, giorni: AGENDA_PRIMO };
     const lista = h('div.agenda');
     const blocco = (dal, al) => {
         const mappa = perGiorno(piuGiorni(da, dal), piuGiorni(da, al)), giorni = [];
@@ -18875,8 +18878,8 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const BUILD = 'mxe4xxmb';
-const VERSIONE = '0.86.0';
+const BUILD = 'mxe9t7nw';
+const VERSIONE = '0.87.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
