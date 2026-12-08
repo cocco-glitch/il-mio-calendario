@@ -115,5 +115,6 @@ with sync_playwright() as p:
     ok(not pagina_err, 'nessun errore di pagina (%s)' % pagina_err[:2])
     b.close()
 srv.shutdown()
-print('u186_sera: ' + ('OK' if not err else '%d FAIL' % len(err)))
-raise SystemExit(1 if err else 0)
+if err:
+    print('FALLITI: %d' % len(err)); raise SystemExit(1)
+print('TUTTO OK u186_sera: chi studia la sera crea il piano (limite serale detto e sceglibile, rimedio che esce dal critico)')
