@@ -1755,7 +1755,12 @@ t('B1: unità mai iniziate per mancanza di spazio → piano «critico» e nota c
 });
 
 t('B1: nel calendario la riga dello studio mostra orario e durata della sessione', () => {
-  vero(/voce-sotto', null, \(x\.v as any\)\.ora \? \(x\.v as any\)\.ora \+ ' · ' \+ \(x\.v as any\)\.min \+ ' min/.test(leggi('07-studio.ts')), 'rigaStudio con ora · min');
+  // U-057 (08/12): ora e durata una volta sola, da `sottoVoce`, in Oggi/Agenda (rigaStudio) e nel Piano; prima il prefisso di rigaStudio
+  // si sommava a quello di testoAvanzamento0 («09:00 · 48 min · 09:00–09:48 · 48 min»)
+  const s = leggi('07-studio.ts'), ta = s.slice(s.indexOf('function testoAvanzamento0'), s.indexOf('function indicatoreStudio'));
+  vero(/function sottoVoce[\s\S]{0,120}v\.ora \+ \(v\.min \? '–' \+ hm2\(v\.ora, v\.min\) \+ ' · ' \+ v\.min \+ ' min'/.test(s), 'sottoVoce: «09:00–09:48 · 48 min»');
+  vero(/voce-sotto', null, sottoVoce\(x\.v, /.test(s) && /voce-sotto' \+ \(tardi[^\n]{0,80}sottoVoce\(v, /.test(s), 'rigaStudio e Piano passano da sottoVoce');
+  vero(ta.length > 100 && !/v\.ora|' min'/.test(ta), 'testoAvanzamento0 senza ora né durata');
 });
 
 t('B1: vista giorno/settimana — le sessioni con orario stanno nella griglia oraria, non nella fascia «giorno»', () => {

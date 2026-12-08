@@ -360,7 +360,7 @@ function vistaGriglia(nGiorni: number): HTMLElement {
         style: { top: (b.s / 60) * ORA_PX + 'px', height: Math.max(20, ((b.e - b.s) / 60) * ORA_PX - 2) + 'px', left: (b.col / b.ncol) * 100 + '%', width: 'calc(' + 100 / b.ncol + '% - 2px)', '--c': o ? coloreEvento(o.ev) : v.speciale ? '#7c8597' : coloreChiave(v.k) },
         onclick: (e: Event) => { e.stopPropagation(); o ? apriEvento(o.ev, o) : rigaStudio(x).click(); },
       }, o ? [h('span.gr-ev-tit', null, o.ev.titolo), breve ? null : h('span.gr-ev-ora', null, hm(o.inizio) + (nGiorni === 1 ? ' – ' + hm(o.fine) : ''), o.ev.luogo && nGiorni === 1 ? ' · ' + o.ev.luogo : null), h('span.gr-maniglia', { 'aria-hidden': 'true' })]
-        : [h('span.gr-ev-tit', null, (breve ? v.ora + ' ' : '') + (v.speciale ? v.t : Studio.etichetta(v.k) + (nGiorni === 1 ? ' · ' + v.t : ''))), breve ? null : h('span.gr-ev-ora', null, v.ora + ' · ' + v.min + ' min')]);
+        : [h('span.gr-ev-tit', null, (breve ? v.ora + ' ' : '') + (nGiorni === 1 ? Studio.nomeVoce(v) : v.speciale ? v.t : Studio.etichetta(v.k))), breve ? null : h('span.gr-ev-ora', null, v.ora + ' · ' + v.min + ' min')]);
       colonna.appendChild(o ? trascinabile(el, o, nGiorni) : el);
     }
     if (stessoGiorno(g, oggi())) {

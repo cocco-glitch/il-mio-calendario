@@ -93,7 +93,7 @@ function apriRipianifica(piano?: PkPiano): void {
         ? 'Mette gli step dove il piano è più leggero (giorni con meno step, Riserve): giornate più sostenibili.'
         : 'Recupera subito: il primo giorno con meno di 3 step. Si torna in pari prima, ma con giornate più piene.'),
       h('div.gruppo', null, prop.length ? prop.map(x => h('div.widget-riga', null,
-        h('span.nome', null, Studio.etichetta(x.k), h('div.tenue.piccolo', null, x.t)),
+        h('span.nome', null, Studio.sigla(x.k), h('div.tenue.piccolo', null, x.t)),
         h('span', { style: { whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } }, giornoBreve(x.da) + ' → ', x.a ? h('b', null, giornoBreve(x.a)) : h('b', { style: { color: 'var(--rosso)' } }, 'nessun posto')))) : h('div.vuoto', null, 'Nessuno step in ritardo: sei in pari. 🎉')),
       prop.some(x => !x.a) ? h('div.tenue.piccolo', { style: { color: 'var(--rosso)' } }, 'Alcuni step non trovano posto prima della chiusura: vanno fatti in un giorno di sprint o accorpati.') : null,
       h('div.tenue.piccolo', null, 'Cambia solo il giorno: le schede fatte e i punteggi restano.'),

@@ -225,9 +225,18 @@ const Studio = (() => {
     const x = indiceSotto().get(k); if (x) return x;
     return null;
   }
-  function etichetta(k: string): string {
-    const a = /^([A-Z]+)~[^~]+~([^~]+)~([^~]+)$/.exec(k); if (a) return infoMateria(a[1]).breve + ' ' + (a[2] === 'BUF' ? 'buffer' : a[2] + ' ' + a[3].replace(/-\d+$/, ''));   // v0.55: chiavi dei piani ai_neuro
+  // U-057 (08/12): chiavi dei piani ai_neuro («COD~piano~uid~L1-2», «COD~piano~FIN~aaaammgg», «COD~piano~RIPOSO») mai mostrate:
+  // `sigla` è il prefisso corto (piano classico «Chi 3.2», piano AI «Chi»), `etichetta` il nome da solo, `nomeVoce` il titolo della riga
+  const titoliAI = memo(() => { const m = new Map<string, string>(); for (const p of pkPianiM()) if (p.origine === 'ai_neuro') for (const g of p.giorni) for (const v of g.voci) m.set(v.k, v.t); return m; });
+  const SPECIALI_AI: Record<string, string> = { BUF: 'buffer', FIN: 'settimana finale', DIP: 'flashcard', OFF: 'offloading', DELOAD: 'de-load', RIPOSO: 'riposo' };
+  function sigla(k: string): string {
+    const a = /^([A-Z]+)~/.exec(k); if (a) return infoMateria(a[1]).breve;
     const m = /^([A-Z]+)(\d.*)$/.exec(k); return m ? infoMateria(m[1]).breve + ' ' + m[2] : k; }
+  function etichetta(k: string): string {
+    const a = /^[A-Z]+~[^~]+~([^~]+)(?:~(\d{4})(\d\d)(\d\d))?/.exec(k); if (!a) return sigla(k);
+    const t = titoliAI().get(k), sp = SPECIALI_AI[a[1]];
+    return sigla(k) + ' · ' + (t || (sp ? sp + (a[2] ? ' ' + fmt(new Date(+a[2], +a[3] - 1, +a[4]), { day: 'numeric', month: 'short' }) : '') : /~R\d+$/.test(k) ? 'ripasso' : 'sessione')); }
+  const nomeVoce = (v: { k: string; t: string; speciale?: boolean }): string => v.speciale ? v.t : sigla(v.k) + ' · ' + v.t;
 
   // ---------- Piano ----------
   // Chiavi degli spostamenti: 'sp-<k>' per il piano principale, 'sp-<idPiano>-<k>' per gli altri.
@@ -290,7 +299,7 @@ const Studio = (() => {
     return { id, pagina: ass - primo + 1, nome: L.nome + ' p. ' + pagLibro };
   }
 
-  return { migraMaterieBase, togliSito, pkStep, pkPiano, pkPiani, pianiAttivi, nascosto, nascondiPiano, pianiVirtuali, segnaStepAMano, importa, caricaDalSito, caricaDaDrive, trovati, prog, fatta, segna, pagineSet, intervalli, numeri, schedeDi, trovaSotto, etichetta,
+  return { migraMaterieBase, togliSito, pkStep, pkPiano, pkPiani, pianiAttivi, nascosto, nascondiPiano, pianiVirtuali, segnaStepAMano, importa, caricaDalSito, caricaDaDrive, trovati, prog, fatta, segna, pagineSet, intervalli, numeri, schedeDi, trovaSotto, etichetta, sigla, nomeVoce,
     dataVoce, stepFatto, vociDelGiorno, inRitardo, sposta, idQuiz, pdfPagina };
 })();
 
@@ -480,7 +489,7 @@ function apriSposta(v: VocePiano, g: GiornoPiano, p: PkPiano): void {
   const data = h('input', { type: 'date', value: attuale }) as HTMLInputElement;
   const riserve = p.giorni.filter(x => x.voci.some(y => /^RISERVA/.test(y.k)) || x.nota && /leggero/i.test(x.nota));
   const f = foglio({
-    titolo: 'Sposta ' + Studio.etichetta(v.k),
+    titolo: 'Sposta ' + Studio.sigla(v.k),
     corpo: h('div.modulo', null,
       h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, v.t), h('div.tenue.piccolo', null, 'Nel piano: ' + dataLunga(daYmd(g.data)))),
       h('div.gruppo', null, riga('Nuovo giorno', data),
@@ -504,8 +513,8 @@ function rigaStudio(x: VoceGiorno): HTMLElement {
   const sim = voceAvviabile(x.v);
   const riga = lungo(h('button.voce-lista', { onclick: () => { if (sim) { conMotoreStudio(() => ComponiQuiz.daVoce(x.p, x.v)); return; } if (t) vaiStudio('schede', { sub: t.sub.k, step: t.pk.id }); else vaiStudio('piano', { piano: x.p.id }); } },
     h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }),
-    h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + (x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + ' · ' + x.v.t)),
-      h('span.voce-sotto', null, (x.v as any).ora ? (x.v as any).ora + ' · ' + (x.v as any).min + ' min · ' : '', x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.voce(x.v, x.p, x.g), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
+    h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + Studio.nomeVoce(x.v)),
+      h('span.voce-sotto', null, sottoVoce(x.v, x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p)), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.voce(x.v, x.p, x.g), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
   // U-056 (08/12): le azioni stanno nel ⋯ accanto alla riga (le stesse del tocco prolungato), non più in fila sotto: nell'Agenda erano 142 «Quiz»
   return x.v.speciale ? riga : h('div.riga-azioni', { onclick: (e: Event) => { if (e.target === e.currentTarget) riga.click(); } }, riga, MenuLungo.tendinaVoce(x.v, x.p, x.g));
 }
@@ -516,12 +525,18 @@ function testoCarte(k: string): string {
   const n = Carte.conta(mz.map(m => m.id));
   return ' · 🃏 ' + (n.nuove + n.ripasso ? (n.nuove + n.ripasso) + ' carte oggi' : n.totale + ' carte');
 }
+/** U-057 (08/12): ora e durata della voce (piani AI) una volta sola, davanti al resto: «09:00–09:48 · 48 min · …». Prima in Oggi e
+ *  nell'Agenda il prefisso di `rigaStudio` si sommava a quello di `testoAvanzamento0`; nel Piano le voci speciali (Buffer) non l'avevano. */
+function sottoVoce(v: VocePiano, resto: string): string {
+  const o = v.ora ? v.ora + (v.min ? '–' + hm2(v.ora, v.min) + ' · ' + v.min + ' min' : '') : '', r = resto.replace(/^ · /, '');
+  return o && r ? o + ' · ' + r : o || r;
+}
 function hm2(ora: string, min: number): string { const [a, b] = ora.split(':').map(Number), t = a * 60 + b + min; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
 function testoAvanzamento(k: string, p: PkPiano): string { return testoAvanzamento0(k, p) + testoCarte(k); }
 function testoAvanzamento0(k: string, p: PkPiano): string {
-  if (p.origine === 'ai_neuro') {   // v0.55 (BP4): ora, durata, fonte
+  if (p.origine === 'ai_neuro') {   // v0.55 (BP4): fonte e ancoraggio; ora e durata le mette `sottoVoce` (U-057)
     const v = p.giorni.reduce<VocePiano | undefined>((r, g) => r || g.voci.find(x => x.k === k), undefined);
-    if (v) return [v.ora ? v.ora + (v.min ? '–' + hm2(v.ora, v.min) : '') : '', v.min ? v.min + ' min' : '', v.sorgenteRef && v.sorgenteRef.pagine.length ? (v.sorgenteRef.nomeFile || 'fonte') + ' ' + pagTesto(v.sorgenteRef.pagine[0], v.sorgenteRef.pagine[v.sorgenteRef.pagine.length - 1]) : '', v.isRipassoFSRS ? 'ancoraggio FSRS' : ''].filter(Boolean).join(' · ');
+    if (v) return [v.sorgenteRef && v.sorgenteRef.pagine.length ? (v.sorgenteRef.nomeFile || 'fonte') + ' ' + pagTesto(v.sorgenteRef.pagine[0], v.sorgenteRef.pagine[v.sorgenteRef.pagine.length - 1]) : '', v.isRipassoFSRS ? 'ancoraggio FSRS' : ''].filter(Boolean).join(' · ');
   }
   const t = Studio.trovaSotto(k);
   if (!t) return p.modo === 'raffinamento' ? 'schede in preparazione' : 'schede da creare';
@@ -685,8 +700,8 @@ function vistaPiano(piano: PkPiano): HTMLElement {
             v.speciale ? h('span.barra', { style: { background: 'var(--tenue)' } })
               : h('button.spunta' + (fatto ? '.on' : ''), { style: { '--c': coloreChiave(v.k) }, 'aria-label': t ? 'Apri lo step' : fatto ? 'Segna da fare' : 'Segna fatto', onclick: () => { if (t) { UI.studioSub = v.k; disegna(); } else Studio.segnaStepAMano(v.k, piano, !fatto); } }, fatto ? '✓' : ''),
             lungo(h('button.voce-corpo', { onclick: () => { if (sim) conMotoreStudio(() => ComponiQuiz.daVoce(piano, v)); else if (t) { UI.studioSub = v.k; disegna(); } else menu?.click(); } },
-              h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.speciale ? v.t : Studio.etichetta(v.k) + ' · ' + v.t),
-              h('span.voce-sotto' + (tardi ? '.scaduto' : ''), { style: { whiteSpace: 'normal' } }, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano),
+              h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, Studio.nomeVoce(v)),
+              h('span.voce-sotto' + (tardi ? '.scaduto' : ''), { style: { whiteSpace: 'normal' } }, sottoVoce(v, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano)),
                 !v.speciale && v.metodi?.length ? ' · ' + v.d : '', tardi ? ' · in ritardo' : '', go.data !== d ? ' · spostato dal ' + fmt(daYmd(go.data), { day: 'numeric', month: 'short' }) : '', sim ? ' · ▶ tocca per iniziare' : '')),
               () => sim ? MenuLungo.esame() : MenuLungo.voce(v, piano, go), v.t),
             menu);

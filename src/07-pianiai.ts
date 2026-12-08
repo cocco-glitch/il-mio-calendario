@@ -55,6 +55,18 @@ const PianiAI = (() => {
   }
 
   function salvaPiano(p: PkPianoAI): boolean { p.aggiornato = new Date().toISOString(); return Studio.importa(p, false, true); }   // K-17
+  /** U-057 (08/12): titolo con la data leggibile («🧠 Chimica entro 29 dic»); prima nasceva con la data ISO. `migraTitoli` sistema i piani
+   *  già salvati (registro MIGRAZIONI, idempotente): solo il titolo automatico, dal record salvato (non dalla vista con gli innesti di Drive). */
+  const entro = (data: string): string => fmt(daYmd(data), { day: 'numeric', month: 'short' });
+  const titolo = (cod: string, data: string): string => '🧠 ' + nomeMateria(cod) + ' entro ' + entro(data);
+  function migraTitoli(): number {
+    let n = 0;
+    for (const r of Stato.tutti<Rec>('pacchetto')) {
+      const c = (r as { contenuto?: PkPianoAI }).contenuto, m = eAI(c) ? /^(🧠 .+ entro )(\d{4}-\d{2}-\d{2})$/.exec(c.titolo || '') : null;
+      if (c && m && salvaPiano({ ...c, titolo: m[1] + entro(m[2]) })) n++;
+    }
+    return n;
+  }
 
   // ---------- v0.56 (BP5): profilo biopsicologico (solo su questo dispositivo) ----------
   const CHIAVE_PROFILO = 'imc-profilo-bio';
@@ -142,5 +154,5 @@ const PianiAI = (() => {
     return { el, limite: () => oltre() && c.checked ? alle.value : undefined, accendi: () => { c.checked = true; agg(); } };
   }
 
-  return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera };
+  return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera, titolo, migraTitoli };
 })();

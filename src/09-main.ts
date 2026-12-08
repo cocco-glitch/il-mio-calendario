@@ -351,6 +351,7 @@ const MIGRAZIONI: [string, () => unknown][] = [
   ['note del giorno → appunti (v0.60)', () => Appunti.migraNoteGiorno()],
   ['materie di base (v0.64.1)', () => Studio.migraMaterieBase()],
   ['pacchetti da Drive → innesti (v0.58.2)', () => ImportaDrive.migraVecchi()],
+  ['titoli dei piani AI senza data ISO (U-057)', () => PianiAI.migraTitoli()],
 ];
 let syncRiuscito = false;
 const migrazioniPronte = () => syncRiuscito || !Drive.stato.email && !Stato.esporta().some(r => (r as { acc?: string }).acc);

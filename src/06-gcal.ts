@@ -124,7 +124,7 @@ const GCal = (() => {
         const vo: VocePianoAI = v, ora = vo.ora || imp().gcalStudioOra || '', dur = vo.ora && vo.min || 60;
         const firma = data + '|' + ora + '|' + v.t + (vo.ora ? '|' + dur : '');
         if (giaInviati[chiave] !== undefined && (nuovi as any)['f:' + chiave] === firma) continue;
-        const titolo = (p.modo === 'raffinamento' && !v.speciale ? 'Raffina ' : '📚 ') + (v.speciale ? v.t : Studio.etichetta(v.k) + ' · ' + v.t);
+        const titolo = (p.modo === 'raffinamento' && !v.speciale ? 'Raffina ' : '📚 ') + Studio.nomeVoce(v);
         const corpo: any = { id: gid, summary: titolo, description: (v.d || g.nota || '') + '\n\n(dal ' + p.titolo + ' — Il mio calendario)' };
         if (ora) { const i = data + 'T' + ora; corpo.start = { dateTime: i + ':00', timeZone: 'Europe/Rome' }; corpo.end = { dateTime: dtStr(piuMinuti(daDt(i), dur)) + ':00', timeZone: 'Europe/Rome' }; corpo.reminders = { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] }; }
         else { corpo.start = { date: data }; corpo.end = { date: ymd(piuGiorni(daYmd(data), 1)) }; corpo.reminders = { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] }; }
