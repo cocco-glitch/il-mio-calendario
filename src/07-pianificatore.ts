@@ -94,7 +94,7 @@ interface DipPianificatore {
   oggi: string;
   /** B1: ora attuale 'HH:MM': oggi si pianifica solo dopo quest'ora. */
   adesso?: string;
-  /** Occupato da Google Calendar `primary` (già filtrato con occupatoDaEventi). */
+  /** Occupato: eventi dell'app (occupatoDaApp, U-019) + Google Calendar `primary` se consentito (occupatoDaEventi). */
   occupato?: (da: string, a: string) => Promise<IntervalloOcc[]>;
   /** Minuti già impegnati da altri piani in quel giorno. */
   minutiAltriPiani?: (data: string) => number;
@@ -180,6 +180,15 @@ const Pianificatore = (() => {
       else if (s.date) { const fine = f.date || piu(s.date, 1); for (let d = s.date; d < fine; d = piu(d, 1)) out.push({ inizio: d + 'T00:00', fine: d + 'T24:00' }); }
     }
     return out;
+  }
+
+  /** U-019 (08/12): occorrenze degli eventi DELL'APP → intervalli occupati (ora locale). Prima il piano AI vedeva solo `primary`
+   *  (e solo con il consenso): metteva le sessioni sopra lezioni e turni scritti nell'app. Gli eventi «tutto il giorno» non
+   *  occupano ore, come in Google Calendar, dove nascono «disponibile» (compleanni, scadenze, ferie si spostano a mano). */
+  function occupatoDaApp(occ: Array<{ inizio: Date; fine: Date; tuttoIlGiorno?: boolean }>): IntervalloOcc[] {
+    const p2 = (n: number) => String(n).padStart(2, '0');
+    const loc = (d: Date) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+    return (occ || []).filter(o => o && !o.tuttoIlGiorno && o.fine.getTime() > o.inizio.getTime()).map(o => ({ inizio: loc(o.inizio), fine: loc(o.fine) }));
   }
 
   /** Finestre libere del giorno: finestre settimanali ∩ (non occupato), tetto 21:30. */
@@ -740,7 +749,7 @@ const Pianificatore = (() => {
     return { piano, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, errore: (m as any).errore };
   }
 
-  return { finestraFinale, segnaliIper, materiaSk, occupatoDaEventi, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
+  return { finestraFinale, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
     unitaDaStruttura, applicazioniDaTitolo, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
     compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, LIMITE_SERA, MAX_TOKEN_MAPPA,
     // v0.56 (BP5)

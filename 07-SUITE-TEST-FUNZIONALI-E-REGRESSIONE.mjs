@@ -763,6 +763,30 @@ await t('testAntiLoopGCal: specchio/app/trasparenti/cancellati non sono occupato
   vero(/gcalLeggiPrimary/.test(fn) && /calendar\.events\.readonly/.test(gc), 'lettura primary opt-in con scope di sola lettura');
 });
 
+await t('U-019: impegni dell\'app → occupato; nessuna sessione del piano AI sopra un impegno', async () => {
+  const D = (s) => new Date(s);   // ora locale, come le occorrenze dell'app
+  const occ = P.occupatoDaApp([
+    { inizio: D('2026-11-19T16:00'), fine: D('2026-11-19T17:30') },
+    { inizio: D('2026-11-20T00:00'), fine: D('2026-11-21T00:00'), tuttoIlGiorno: true },   // tutto il giorno: non occupa ore
+    { inizio: D('2026-11-21T18:00'), fine: D('2026-11-21T18:00') },                         // durata zero: niente
+  ]);
+  eq(occ, [{ inizio: '2026-11-19T16:00', fine: '2026-11-19T17:30' }], 'intervalli');
+  // ogni giorno feriale un impegno 16:00–17:30 dentro la finestra 15:00–19:00
+  const imp = [];
+  for (let d = new Date(2026, 10, 18); d < new Date(2026, 11, 8); d.setDate(d.getDate() + 1)) {
+    const a = new Date(d); a.setHours(16, 0, 0, 0); const b = new Date(d); b.setHours(17, 30, 0, 0); imp.push({ inizio: a, fine: b });
+  }
+  const r = await P.creaPiano(V({ finestreSettimanali: finestre('15:00', '21:00', [0, 1, 2, 3, 4, 5, 6]) }), { oggi: OGGI, unita: UNITA, pid: 'ai-u019', occupato: async () => P.occupatoDaApp(imp) });
+  vero(r.piano, 'piano creato: ' + r.fatt.stato);
+  let n = 0;
+  for (const g of r.piano.giorni) for (const v of g.voci) {
+    if (!v.ora) continue; n++;
+    const s = +v.ora.slice(0, 2) * 60 + +v.ora.slice(3, 5), e = s + (v.min || 0);
+    vero(e <= 16 * 60 || s >= 17 * 60 + 30, g.data + ' ' + v.ora + ' (' + v.min + ' min) sopra l\'impegno 16:00–17:30');
+  }
+  vero(n > 0, 'sessioni con orario');
+});
+
 await t('testFallbackOfflineZeroAI: AI con 429 → indice locale (TOC), piano valido, 0 token', async () => {
   const indice = ['1 Atomo ..... 1', '2 Legami chimici ..... 12', '3 Stechiometria ..... 25', '4 Reazioni ..... 38'].join('\n');
   let viste = 0; const rete0 = chiamateRete;
@@ -1657,7 +1681,9 @@ t('B1: nel calendario la riga dello studio mostra orario e durata della sessione
 t('B1: vista giorno/settimana — le sessioni con orario stanno nella griglia oraria, non nella fascia «giorno»', () => {
   const v = leggi('08-viste.ts');
   vero(/vociDelGiorno\(g\)\.filter\(x => !\(x\.v as any\)\.ora\)/.test(v), 'fascia solo senza orario');
-  vero(/if \(!v\.ora\) continue;[\s\S]{0,200}top: s \/ 60 \* ORA_PX/.test(v), 'griglia al loro orario');
+  // U-019 (08/12): l'orario della sessione diventa un blocco impaginato insieme agli eventi (prima: top calcolato a parte, a tutta larghezza)
+  vero(/if \(!v\.ora\) continue;[\s\S]{0,200}setHours\(\+v\.ora\.slice\(0, 2\), \+v\.ora\.slice\(3, 5\)/.test(v), 'griglia al loro orario');
+  vero(/for \(const b of impagina\(blocchi, g\)\)/.test(v) && /top: \(b\.s \/ 60\) \* ORA_PX/.test(v), 'sessioni ed eventi nella stessa impaginazione');
 });
 
 console.log('\n== 03/12: ore e livello modificabili, timer → ripianificazione ==');

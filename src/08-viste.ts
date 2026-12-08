@@ -288,8 +288,8 @@ function vistaMese(): HTMLElement {
     ));
 }
 
-/** Dispone gli eventi sovrapposti in colonne affiancate. */
-function impagina(occ: Occ[], giorno: Date): { o: Occ; s: number; e: number; col: number; ncol: number }[] {
+/** Dispone gli eventi sovrapposti in colonne affiancate. U-019: generica, così le sessioni del piano entrano nella stessa impaginazione. */
+function impagina<T extends { inizio: Date; fine: Date }>(occ: T[], giorno: Date): { o: T; s: number; e: number; col: number; ncol: number }[] {
   const g0 = inizioGiorno(giorno).getTime();
   const voci = occ.map(o => {
     const s = Math.max(0, (o.inizio.getTime() - g0) / 60000);
@@ -338,18 +338,28 @@ function vistaGriglia(nGiorni: number): HTMLElement {
         apriEvento(undefined, undefined, { inizio: d, tuttoIlGiorno: false });
       },
     });
-    for (const v of impagina((mappa.get(ymd(g)) || []).filter(o => !lungo(o)), g)) {
-      const breve = v.e - v.s < 45;
-      colonna.appendChild(trascinabile(h('button.gr-ev' + (breve ? '.breve' : ''), {
-        style: { top: (v.s / 60) * ORA_PX + 'px', height: Math.max(20, ((v.e - v.s) / 60) * ORA_PX - 2) + 'px', left: (v.col / v.ncol) * 100 + '%', width: 'calc(' + 100 / v.ncol + '% - 2px)', '--c': coloreEvento(v.o.ev) },
-        onclick: (e: Event) => { e.stopPropagation(); apriEvento(v.o.ev, v.o); },
-      }, h('span.gr-ev-tit', null, v.o.ev.titolo), breve ? null : h('span.gr-ev-ora', null, hm(v.o.inizio) + (nGiorni === 1 ? ' – ' + hm(v.o.fine) : ''), v.o.ev.luogo && nGiorni === 1 ? ' · ' + v.o.ev.luogo : null), h('span.gr-maniglia', { 'aria-hidden': 'true' })), v.o, nGiorni));
-    }
+    // U-019 (08/12): eventi e sessioni del piano AI in UNA impaginazione; prima le sessioni erano larghe tutta la colonna
+    // e disegnate dopo, sopra gli eventi che coprivano
+    type Blocco = { inizio: Date; fine: Date; occ?: Occ; st?: ReturnType<typeof Studio.vociDelGiorno>[number] };
+    const blocchi: Blocco[] = (mappa.get(ymd(g)) || []).filter(o => !lungo(o)).map(o => ({ inizio: o.inizio, fine: o.fine, occ: o }));
     for (const x of Studio.vociDelGiorno(g)) {   // B1: sessioni del piano AI al loro orario
       const v: any = x.v; if (!v.ora) continue;
-      const s = +v.ora.slice(0, 2) * 60 + +v.ora.slice(3, 5), breve = v.min < 45;
-      colonna.appendChild(h('button.gr-ev' + (breve ? '.breve' : ''), {
-        style: { top: s / 60 * ORA_PX + 'px', height: Math.max(20, v.min / 60 * ORA_PX - 2) + 'px', left: 0, width: 'calc(100% - 2px)', '--c': v.speciale ? '#7c8597' : coloreChiave(v.k) },
+      const i = new Date(g); i.setHours(+v.ora.slice(0, 2), +v.ora.slice(3, 5), 0, 0);
+      blocchi.push({ inizio: i, fine: new Date(i.getTime() + (v.min || 0) * 60000), st: x });
+    }
+    for (const b of impagina(blocchi, g)) {
+      const breve = b.e - b.s < 45, cl = (breve ? '.breve' : '') + (b.ncol > 2 ? '.stretto' : ''), pos = { top: (b.s / 60) * ORA_PX + 'px', height: Math.max(20, ((b.e - b.s) / 60) * ORA_PX - 2) + 'px', left: (b.col / b.ncol) * 100 + '%', width: 'calc(' + 100 / b.ncol + '% - 2px)' };
+      const o = b.o.occ;
+      if (o) {
+        colonna.appendChild(trascinabile(h('button.gr-ev' + cl, {
+          style: { ...pos, '--c': coloreEvento(o.ev) },
+          onclick: (e: Event) => { e.stopPropagation(); apriEvento(o.ev, o); },
+        }, h('span.gr-ev-tit', null, o.ev.titolo), breve ? null : h('span.gr-ev-ora', null, hm(o.inizio) + (nGiorni === 1 ? ' – ' + hm(o.fine) : ''), o.ev.luogo && nGiorni === 1 ? ' · ' + o.ev.luogo : null), h('span.gr-maniglia', { 'aria-hidden': 'true' })), o, nGiorni));
+        continue;
+      }
+      const x = b.o.st!, v: any = x.v;
+      colonna.appendChild(h('button.gr-ev.gr-studio' + cl, {
+        style: { ...pos, '--c': v.speciale ? '#7c8597' : coloreChiave(v.k) },
         onclick: (e: Event) => { e.stopPropagation(); rigaStudio(x).click(); },
       }, h('span.gr-ev-tit', null, (breve ? v.ora + ' ' : '') + (v.speciale ? v.t : Studio.etichetta(v.k) + (nGiorni === 1 ? ' · ' + v.t : ''))), breve ? null : h('span.gr-ev-ora', null, v.ora + ' · ' + v.min + ' min')));
     }
