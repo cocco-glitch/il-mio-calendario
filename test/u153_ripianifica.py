@@ -2,6 +2,8 @@
 # A) 02/12: chiusura della teoria il 03/12, nessun giorno utile → niente pulsante in Oggi, in Studio › Piano e sul piano scelto;
 #    il foglio aperto da altrove (tocco prolungato sull'esame) dice «Chiudi» e non annuncia «Spostati 0 step».
 # B) 01/12: un solo giorno utile → il pulsante resta e «Conferma» sposta gli step che ci stanno.
+# Allineamento 1: la voce «Ripianifica i ritardi» del tocco prolungato sull'esame segue la stessa regola.
+# Allineamento 2: la chiusura serale promette «potrai ripianificarlo» solo se dopo domani resta un giorno utile (C, 14/11).
 # Orologio fisso: il risultato non dipende dalla data reale.
 import os, http.server
 from playwright.sync_api import sync_playwright
@@ -32,6 +34,18 @@ def vista(pg, dove, piano=None):
     pg.wait_for_function("UI.scheda === '%s' && !!document.querySelector('.indicatore')" % dove)
     if piano: pg.wait_for_selector('.chip.attivo:has-text("Copia U-153")')
 
+def voci_esame(pg):
+    return pg.evaluate("MenuLungo.esame().filter(Boolean).map(v => v.t)")
+
+def chiusura(pg):
+    # serve uno step non fatto oggi: si porta a oggi il primo in ritardo (alla fine dello scenario: cambia i conteggi)
+    pg.evaluate("Studio.sposta(Ripianifica.inRitardo()[0].k, ymd(new Date()), Studio.pkPiano().id)")
+    pg.evaluate("document.querySelectorAll('.foglio-sfondo, .visore, dialog').forEach(x => x.remove()); apriChiusura()"); pg.wait_for_selector('.foglio')
+    t = pg.inner_text('.foglio'); pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(x => x.remove())")
+    return t
+
+PROMESSA, NIENTE = 'potrai ripianificarlo dopo', 'non restano giorni liberi per ripianificarlo'
+
 def foglio(pg):
     pg.evaluate("apriRipianifica()"); pg.wait_for_selector('.foglio')
     return pg.locator('.foglio-testa button').all_inner_texts()
@@ -55,6 +69,7 @@ with sync_playwright() as p:
     vista(pg, 'studio', 'gen-u153')
     ok(pg.locator('.chip.attivo', has_text='Copia U-153').count() == 1, 'A: piano scelto = copia generata')
     ok(pg.locator('button', has_text='Ripianifica i ritardi di questo piano').count() == 0, 'A piano scelto: «Ripianifica i ritardi di questo piano» non proposto')
+    ok('Ripianifica i ritardi' not in voci_esame(pg), 'A menu esame: niente «Ripianifica i ritardi» (%s)' % voci_esame(pg))
     # il foglio resta raggiungibile dal tocco prolungato sull'esame: deve dire la verità
     vista(pg, 'oggi')
     t = foglio(pg)
@@ -65,6 +80,8 @@ with sync_playwright() as p:
     ok('Spostati' not in pg.locator('#avvisi').inner_text(), 'A foglio: nessun avviso «Spostati 0 step»')
     ok(pg.evaluate("Ripianifica.inRitardo().length") == n, 'A: niente spostato (%d in ritardo)' % n)
     pg.screenshot(path='test/u153-a.png')
+    t = chiusura(pg)
+    ok(NIENTE in t and PROMESSA not in t, 'A chiusura serale: niente promessa di ripianificare')
     ctx.close()
 
     # ---------- B: posto per alcuni ----------
@@ -74,6 +91,8 @@ with sync_playwright() as p:
     n = pg.evaluate("Ripianifica.inRitardo().length")
     posti = pg.evaluate("Ripianifica.proponi('presto').filter(x => x.a).length")
     ok(n > posti > 0, 'B: %d in ritardo, %d trovano posto' % (n, posti))
+    ok(pg.evaluate("Ripianifica.proponi('leggeri').filter(x => x.a).length") == posti, 'B: «Giorni leggeri» trova posto per gli stessi %d step' % posti)
+    ok('Ripianifica i ritardi' in voci_esame(pg), 'B menu esame: «Ripianifica i ritardi» presente')
     for dove in ('oggi', 'studio'):
         vista(pg, dove)
         ok(pg.locator('button.ripianifica').count() == 1, 'B %s: «Ripianifica» proposto' % dove)
@@ -87,6 +106,17 @@ with sync_playwright() as p:
     pg.click('.foglio button:has-text("Conferma")'); pg.wait_for_selector('#avvisi >> text=Spostati')
     ok(('Spostati %d step' % posti) in pg.locator('#avvisi').inner_text(), 'B: avviso «Spostati %d step»' % posti)
     ok(pg.evaluate("Ripianifica.inRitardo().length") == n - posti, 'B: restano in ritardo %d step' % (n - posti))
+    t = chiusura(pg)   # 01/12: il 02/12 è l'ultimo giorno utile, quindi ripianificando domani non resta posto
+    ok(NIENTE in t and PROMESSA not in t, 'B chiusura serale: domani non resterà posto, niente promessa')
+    ctx.close()
+
+    # ---------- C: piano aperto, la promessa resta ----------
+    ctx = br.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome')
+    pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+    apri(pg, '2026-11-14T21:00:00+01:00')
+    t = chiusura(pg)
+    ok(PROMESSA in t and NIENTE not in t, 'C chiusura serale (14/11): «potrai ripianificarlo dopo»')
+    ok('Ripianifica i ritardi' in voci_esame(pg), 'C menu esame: «Ripianifica i ritardi» presente')
     ctx.close()
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))

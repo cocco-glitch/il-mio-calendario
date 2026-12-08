@@ -600,7 +600,7 @@ function vistaStudio(): HTMLElement {
       piani.length > 1 ? h('div.chips', null, piani.map(p => h('button.chip' + (p.id === scelto.id ? '.attivo' : ''), { onclick: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } }, p.titolo))) : null,
       scelto.nota ? h('div.tenue.piccolo', null, scelto.nota) : null,
       bottoniGeneratore(scelto),
-      Ripianifica.fattibile(ymd(new Date()), scelto) && scelto.id !== (Studio.pkPiano() || { id: '' }).id ? h('button.btn.neutro', { onclick: () => apriRipianifica(scelto) }, '↻ Ripianifica i ritardi di questo piano') : null,
+      scelto.id !== (Studio.pkPiano() || { id: '' }).id && Ripianifica.fattibile(ymd(new Date()), scelto) ? h('button.btn.neutro', { onclick: () => apriRipianifica(scelto) }, '↻ Ripianifica i ritardi di questo piano') : null,
       vistaPiano(scelto));
   }
   // v0.56.2 (U8): senza pacchetto-piano la vista Piano resta raggiungibile, con i due pulsanti del generatore

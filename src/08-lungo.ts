@@ -121,7 +121,7 @@ const MenuLungo = {
       { t: 'Simulazione d\'esame', ic: 'cronometro', f: () => apriSimulazioni() },
       { t: 'Errori da rivedere', ic: 'avvertenza', f: vs('errori') },
       { t: 'Statistiche', ic: 'grafico', f: vs('statistiche') },
-      { t: 'Ripianifica i ritardi', ic: 'ripeti', f: () => apriRipianifica() },
+      Ripianifica.fattibile() ? { t: 'Ripianifica i ritardi', ic: 'ripeti', f: () => apriRipianifica() } : null,   // U-153: come il pulsante, solo se qualcosa trova posto
       e ? { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaEsame(e) } : null,
     ];
   },

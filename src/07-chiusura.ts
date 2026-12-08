@@ -48,7 +48,10 @@ function apriChiusura(): void {
     [
       h('div.gruppo-titolo', null, 'Step di oggi'),
       voci.length ? h('div.gruppo', null, righe) : h('div.tenue.piccolo', null, 'Nessuno step del piano oggi.'),
-      voci.some(x => !Studio.stepFatto(x.v.k, x.p)) ? h('div.tenue.piccolo', null, 'Se non lo sposti resta «in ritardo» e potrai ripianificarlo dopo.') : null,
+      // U-153: «potrai ripianificarlo» solo se dopo domani resta un giorno utile prima della chiusura del piano
+      voci.some(x => !Studio.stepFatto(x.v.k, x.p)) ? h('div.tenue.piccolo', null, voci.some(x => !Studio.stepFatto(x.v.k, x.p) && Ripianifica.giorniUtili(domani, x.p).length)
+        ? 'Se non lo sposti resta «in ritardo» e potrai ripianificarlo dopo.'
+        : 'Se non lo sposti resta «in ritardo»: prima della chiusura del piano non restano giorni liberi per ripianificarlo.') : null,
       h('div.gruppo-titolo', null, 'Ripasso prima di dormire'),
       h('div.widget-riga', null, h('span.nome', null, '10–15 min di richiamo a memoria di ciò che hai studiato oggi', h('div.tenue.piccolo', null, 'Senza libro: scrivi o ripeti a voce i punti chiave, poi controlla. Il sonno fissa ciò che hai appena richiamato.')),
         h('label.interruttore', null, h('input', { type: 'checkbox', checked: serale, onchange: (e: Event) => { serale = (e.target as HTMLInputElement).checked; } }), h('span'))),
