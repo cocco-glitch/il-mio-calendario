@@ -161,7 +161,7 @@ const PianoCrea = (() => {
                 await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
                 if (v.programma)
                     await caricaChunk('piano-programma.js', () => typeof ProgrammaPiano !== 'undefined');
-                const r = await Pianificatore.creaPiano(v, PianiAI.dipendenze({ usaAI: usaAI.checked, testoIndice: indice.value, materia: nomeMateria(v.materiaCodice), titolo: '🧠 ' + nomeMateria(v.materiaCodice) + ' entro ' + v.dataTarget }));
+                const r = await Pianificatore.creaPiano(v, PianiAI.dipendenze({ usaAI: usaAI.checked, testoIndice: indice.value, materia: nomeMateria(v.materiaCodice), titolo: PianiAI.titolo(v.materiaCodice, v.dataTarget) }));
                 if (!r.piano) {
                     if (r.fatt.stato === 'critico')
                         mostraRimedi(r.fatt);

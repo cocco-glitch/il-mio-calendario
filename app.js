@@ -2844,7 +2844,7 @@ const GCal = (() => {
                             const firma = data + '|' + ora + '|' + v.t + (vo.ora ? '|' + dur : '');
                             if (giaInviati[chiave] !== undefined && nuovi['f:' + chiave] === firma)
                                 continue;
-                            const titolo = (p.modo === 'raffinamento' && !v.speciale ? 'Raffina ' : '📚 ') + (v.speciale ? v.t : Studio.etichetta(v.k) + ' · ' + v.t);
+                            const titolo = (p.modo === 'raffinamento' && !v.speciale ? 'Raffina ' : '📚 ') + Studio.nomeVoce(v);
                             const corpo = { id: gid, summary: titolo, description: (v.d || g.nota || '') + '\n\n(dal ' + p.titolo + ' — Il mio calendario)' };
                             if (ora) {
                                 const i = data + 'T' + ora;
@@ -5860,7 +5860,7 @@ function apriChiusura() {
         svuota(corpo);
         const righe = voci.map(x => {
             const fatto = Studio.stepFatto(x.v.k, x.p), n = Studio.trovaSotto(x.v.k) ? Studio.numeri(Studio.schedeDi(Studio.trovaSotto(x.v.k).sub)) : null;
-            return h('div.widget-riga', null, h('span.nome', null, (fatto ? '✓ ' : '') + Studio.etichetta(x.v.k), h('div.tenue.piccolo', null, n ? n.Pf + '/' + n.P + ' prioritarie' : x.v.t)), fatto ? h('span.tenue.piccolo', null, 'fatto') : h('button.chip' + (sposta.has(x.v.k) ? '.attivo' : ''), { onclick: () => { sposta.has(x.v.k) ? sposta.delete(x.v.k) : sposta.add(x.v.k); disegnaC(); } }, sposta.has(x.v.k) ? '→ domani' : 'Sposta a domani'));
+            return h('div.widget-riga', null, h('span.nome', null, (fatto ? '✓ ' : '') + Studio.sigla(x.v.k), h('div.tenue.piccolo', null, n ? n.Pf + '/' + n.P + ' prioritarie' : x.v.t)), fatto ? h('span.tenue.piccolo', null, 'fatto') : h('button.chip' + (sposta.has(x.v.k) ? '.attivo' : ''), { onclick: () => { sposta.has(x.v.k) ? sposta.delete(x.v.k) : sposta.add(x.v.k); disegnaC(); } }, sposta.has(x.v.k) ? '→ domani' : 'Sposta a domani'));
         });
         [
             h('div.gruppo-titolo', null, 'Step di oggi'),
@@ -13357,6 +13357,17 @@ const PianiAI = (() => {
         };
     }
     function salvaPiano(p) { p.aggiornato = new Date().toISOString(); return Studio.importa(p, false, true); }
+    const entro = (data) => fmt(daYmd(data), { day: 'numeric', month: 'short' });
+    const titolo = (cod, data) => '🧠 ' + nomeMateria(cod) + ' entro ' + entro(data);
+    function migraTitoli() {
+        let n = 0;
+        for (const r of Stato.tutti('pacchetto')) {
+            const c = r.contenuto, m = eAI(c) ? /^(🧠 .+ entro )(\d{4}-\d{2}-\d{2})$/.exec(c.titolo || '') : null;
+            if (c && m && salvaPiano({ ...c, titolo: m[1] + entro(m[2]) }))
+                n++;
+        }
+        return n;
+    }
     const CHIAVE_PROFILO = 'imc-profilo-bio';
     function profiloSalvato() {
         try {
@@ -13449,7 +13460,7 @@ const PianiAI = (() => {
         agg();
         return { el, limite: () => oltre() && c.checked ? alle.value : undefined, accendi: () => { c.checked = true; agg(); } };
     }
-    return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera };
+    return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera, titolo, migraTitoli };
 })();
 
 const Pianificatore = (() => {
@@ -16118,7 +16129,7 @@ function apriRipianifica(piano) {
             h('div.tenue.piccolo', null, modo === 'leggeri'
                 ? 'Mette gli step dove il piano è più leggero (giorni con meno step, Riserve): giornate più sostenibili.'
                 : 'Recupera subito: il primo giorno con meno di 3 step. Si torna in pari prima, ma con giornate più piene.'),
-            h('div.gruppo', null, prop.length ? prop.map(x => h('div.widget-riga', null, h('span.nome', null, Studio.etichetta(x.k), h('div.tenue.piccolo', null, x.t)), h('span', { style: { whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } }, giornoBreve(x.da) + ' → ', x.a ? h('b', null, giornoBreve(x.a)) : h('b', { style: { color: 'var(--rosso)' } }, 'nessun posto')))) : h('div.vuoto', null, 'Nessuno step in ritardo: sei in pari. 🎉')),
+            h('div.gruppo', null, prop.length ? prop.map(x => h('div.widget-riga', null, h('span.nome', null, Studio.sigla(x.k), h('div.tenue.piccolo', null, x.t)), h('span', { style: { whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } }, giornoBreve(x.da) + ' → ', x.a ? h('b', null, giornoBreve(x.a)) : h('b', { style: { color: 'var(--rosso)' } }, 'nessun posto')))) : h('div.vuoto', null, 'Nessuno step in ritardo: sei in pari. 🎉')),
             prop.some(x => !x.a) ? h('div.tenue.piccolo', { style: { color: 'var(--rosso)' } }, 'Alcuni step non trovano posto prima della chiusura: vanno fatti in un giorno di sprint o accorpati.') : null,
             h('div.tenue.piccolo', null, 'Cambia solo il giorno: le schede fatte e i punteggi restano.'),
         ].forEach(el => { if (el)
@@ -16850,13 +16861,28 @@ const Studio = (() => {
             return x;
         return null;
     }
-    function etichetta(k) {
-        const a = /^([A-Z]+)~[^~]+~([^~]+)~([^~]+)$/.exec(k);
+    const titoliAI = memo(() => { const m = new Map(); for (const p of pkPianiM())
+        if (p.origine === 'ai_neuro')
+            for (const g of p.giorni)
+                for (const v of g.voci)
+                    m.set(v.k, v.t); return m; });
+    const SPECIALI_AI = { BUF: 'buffer', FIN: 'settimana finale', DIP: 'flashcard', OFF: 'offloading', DELOAD: 'de-load', RIPOSO: 'riposo' };
+    function sigla(k) {
+        const a = /^([A-Z]+)~/.exec(k);
         if (a)
-            return infoMateria(a[1]).breve + ' ' + (a[2] === 'BUF' ? 'buffer' : a[2] + ' ' + a[3].replace(/-\d+$/, ''));
+            return infoMateria(a[1]).breve;
         const m = /^([A-Z]+)(\d.*)$/.exec(k);
         return m ? infoMateria(m[1]).breve + ' ' + m[2] : k;
     }
+    function etichetta(k) {
+        const a = /^[A-Z]+~[^~]+~([^~]+)(?:~(\d{4})(\d\d)(\d\d))?/.exec(k);
+        if (!a)
+            return sigla(k);
+        const t = titoliAI().get(k), sp = SPECIALI_AI[a[1]];
+        return sigla(k) + ' · ' + (t ? livelloAvanti(t) : (sp ? sp + (a[2] ? ' ' + fmt(new Date(+a[2], +a[3] - 1, +a[4]), { day: 'numeric', month: 'short' }) : '') : /~R\d+$/.test(k) ? 'ripasso' : 'sessione'));
+    }
+    const livelloAvanti = (t) => t.replace(/^(.+) · (L\d [^·(]+?)( \(\d+\/\d+\))?$/, '$2 · $1$3');
+    const nomeVoce = (v) => v.speciale ? v.t : sigla(v.k) + ' · ' + (/~/.test(v.k) ? livelloAvanti(v.t) : v.t);
     const idSp = (k, pid = 'piano') => pid === 'piano' ? 'sp-' + k : 'sp-' + pid + '-' + k;
     function dataVoce(v, g, pid = 'piano') { const sp = Stato.prendi(idSp(v.k, pid)); return sp ? sp.data : g.data; }
     function stepFatto(k, p) {
@@ -16938,7 +16964,7 @@ const Studio = (() => {
         }
         return { id, pagina: ass - primo + 1, nome: L.nome + ' p. ' + pagLibro };
     }
-    return { migraMaterieBase, togliSito, pkStep, pkPiano, pkPiani, pianiAttivi, nascosto, nascondiPiano, pianiVirtuali, segnaStepAMano, importa, caricaDalSito, caricaDaDrive, trovati, prog, fatta, segna, pagineSet, intervalli, numeri, schedeDi, trovaSotto, etichetta,
+    return { migraMaterieBase, togliSito, pkStep, pkPiano, pkPiani, pianiAttivi, nascosto, nascondiPiano, pianiVirtuali, segnaStepAMano, importa, caricaDalSito, caricaDaDrive, trovati, prog, fatta, segna, pagineSet, intervalli, numeri, schedeDi, trovaSotto, etichetta, sigla, nomeVoce,
         dataVoce, stepFatto, vociDelGiorno, inRitardo, sposta, idQuiz, pdfPagina };
 })();
 function visore(titolo, alChiudi) {
@@ -17200,7 +17226,7 @@ function apriSposta(v, g, p) {
     const data = h('input', { type: 'date', value: attuale });
     const riserve = p.giorni.filter(x => x.voci.some(y => /^RISERVA/.test(y.k)) || x.nota && /leggero/i.test(x.nota));
     const f = foglio({
-        titolo: 'Sposta ' + Studio.etichetta(v.k),
+        titolo: 'Sposta ' + Studio.sigla(v.k),
         corpo: h('div.modulo', null, h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, v.t), h('div.tenue.piccolo', null, 'Nel piano: ' + dataLunga(daYmd(g.data)))), h('div.gruppo', null, riga('Nuovo giorno', data), h('div.chips', { style: { margin: '4px 0 10px' } }, riserve.map(r => h('button.chip', { onclick: () => { data.value = r.data; } }, fmt(daYmd(r.data), { day: 'numeric', month: 'short' }) + (r.voci[0].speciale ? ' · ' + r.voci[0].t : ' · leggero'))))), attuale !== g.data ? h('button.btn.neutro', { onclick: () => { Studio.sposta(v.k, null, p.id); f.chiudi(); } }, 'Rimetti al giorno del piano') : null),
         salva: () => { if (data.value)
             Studio.sposta(v.k, data.value === g.data ? null : data.value, p.id); },
@@ -17221,7 +17247,7 @@ function rigaStudio(x) {
         } if (t)
             vaiStudio('schede', { sub: t.sub.k, step: t.pk.id });
         else
-            vaiStudio('piano', { piano: x.p.id }); } }, h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + (x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + ' · ' + x.v.t)), h('span.voce-sotto', null, x.v.ora ? x.v.ora + ' · ' + x.v.min + ' min · ' : '', x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.voce(x.v, x.p, x.g), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
+            vaiStudio('piano', { piano: x.p.id }); } }, h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + Studio.nomeVoce(x.v)), h('span.voce-sotto', null, sottoVoce(x.v, x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p)), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.voce(x.v, x.p, x.g), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
     return x.v.speciale ? riga : h('div.riga-azioni', { onclick: (e) => { if (e.target === e.currentTarget)
             riga.click(); } }, riga, MenuLungo.tendinaVoce(x.v, x.p, x.g));
 }
@@ -17232,13 +17258,17 @@ function testoCarte(k) {
     const n = Carte.conta(mz.map(m => m.id));
     return ' · 🃏 ' + (n.nuove + n.ripasso ? (n.nuove + n.ripasso) + ' carte oggi' : n.totale + ' carte');
 }
+function sottoVoce(v, resto) {
+    const o = v.ora ? v.ora + (v.min ? '–' + hm2(v.ora, v.min) + ' · ' + v.min + ' min' : '') : '', r = resto.replace(/^ · /, '');
+    return o && r ? o + ' · ' + r : o || r;
+}
 function hm2(ora, min) { const [a, b] = ora.split(':').map(Number), t = a * 60 + b + min; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
 function testoAvanzamento(k, p) { return testoAvanzamento0(k, p) + testoCarte(k); }
 function testoAvanzamento0(k, p) {
     if (p.origine === 'ai_neuro') {
         const v = p.giorni.reduce((r, g) => r || g.voci.find(x => x.k === k), undefined);
         if (v)
-            return [v.ora ? v.ora + (v.min ? '–' + hm2(v.ora, v.min) : '') : '', v.min ? v.min + ' min' : '', v.sorgenteRef && v.sorgenteRef.pagine.length ? (v.sorgenteRef.nomeFile || 'fonte') + ' ' + pagTesto(v.sorgenteRef.pagine[0], v.sorgenteRef.pagine[v.sorgenteRef.pagine.length - 1]) : '', v.isRipassoFSRS ? 'ancoraggio FSRS' : ''].filter(Boolean).join(' · ');
+            return [v.sorgenteRef && v.sorgenteRef.pagine.length ? (v.sorgenteRef.nomeFile || 'fonte') + ' ' + pagTesto(v.sorgenteRef.pagine[0], v.sorgenteRef.pagine[v.sorgenteRef.pagine.length - 1]) : '', v.isRipassoFSRS ? 'ancoraggio FSRS' : ''].filter(Boolean).join(' · ');
     }
     const t = Studio.trovaSotto(k);
     if (!t)
@@ -17392,7 +17422,7 @@ function vistaPiano(piano) {
                     disegna();
                 }
                 else
-                    menu?.click(); } }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.speciale ? v.t : Studio.etichetta(v.k) + ' · ' + v.t), h('span.voce-sotto' + (tardi ? '.scaduto' : ''), { style: { whiteSpace: 'normal' } }, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano), !v.speciale && v.metodi?.length ? ' · ' + v.d : '', tardi ? ' · in ritardo' : '', go.data !== d ? ' · spostato dal ' + fmt(daYmd(go.data), { day: 'numeric', month: 'short' }) : '', sim ? ' · ▶ tocca per iniziare' : '')), () => sim ? MenuLungo.esame() : MenuLungo.voce(v, piano, go), v.t), menu);
+                    menu?.click(); } }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, Studio.nomeVoce(v)), h('span.voce-sotto' + (tardi ? '.scaduto' : ''), { style: { whiteSpace: 'normal' } }, sottoVoce(v, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano)), !v.speciale && v.metodi?.length ? ' · ' + v.d : '', tardi ? ' · in ritardo' : '', go.data !== d ? ' · spostato dal ' + fmt(daYmd(go.data), { day: 'numeric', month: 'short' }) : '', sim ? ' · ▶ tocca per iniziare' : '')), () => sim ? MenuLungo.esame() : MenuLungo.voce(v, piano, go), v.t), menu);
         }), !voci.length ? h('div.tenue.piccolo', { style: { padding: '8px 0' } }, 'Step spostati altrove.') : null, gp && gp.nota ? h('div.tenue.piccolo', { style: { padding: '4px 0' } }, gp.nota) : null)));
     }
     setTimeout(() => { const el = document.getElementById('piano-oggi'); if (el && !UI.pianoScorso) {
@@ -18289,7 +18319,7 @@ function vistaGriglia(nGiorni) {
                 style: { top: (b.s / 60) * ORA_PX + 'px', height: Math.max(20, ((b.e - b.s) / 60) * ORA_PX - 2) + 'px', left: (b.col / b.ncol) * 100 + '%', width: 'calc(' + 100 / b.ncol + '% - 2px)', '--c': o ? coloreEvento(o.ev) : v.speciale ? '#7c8597' : coloreChiave(v.k) },
                 onclick: (e) => { e.stopPropagation(); o ? apriEvento(o.ev, o) : rigaStudio(x).click(); },
             }, o ? [h('span.gr-ev-tit', null, o.ev.titolo), breve ? null : h('span.gr-ev-ora', null, hm(o.inizio) + (nGiorni === 1 ? ' – ' + hm(o.fine) : ''), o.ev.luogo && nGiorni === 1 ? ' · ' + o.ev.luogo : null), h('span.gr-maniglia', { 'aria-hidden': 'true' })]
-                : [h('span.gr-ev-tit', null, (breve ? v.ora + ' ' : '') + (v.speciale ? v.t : Studio.etichetta(v.k) + (nGiorni === 1 ? ' · ' + v.t : ''))), breve ? null : h('span.gr-ev-ora', null, v.ora + ' · ' + v.min + ' min')]);
+                : [h('span.gr-ev-tit', null, (breve ? v.ora + ' ' : '') + (nGiorni === 1 ? Studio.nomeVoce(v) : v.speciale ? v.t : Studio.etichetta(v.k))), breve ? null : h('span.gr-ev-ora', null, v.ora + ' · ' + v.min + ' min')]);
             colonna.appendChild(o ? trascinabile(el, o, nGiorni) : el);
         }
         if (stessoGiorno(g, oggi())) {
@@ -18790,7 +18820,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const BUILD = 'mxewfymy';
+const BUILD = 'mxeyqjk8';
 const VERSIONE = '0.87.1';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
@@ -19207,6 +19237,7 @@ const MIGRAZIONI = [
     ['note del giorno → appunti (v0.60)', () => Appunti.migraNoteGiorno()],
     ['materie di base (v0.64.1)', () => Studio.migraMaterieBase()],
     ['pacchetti da Drive → innesti (v0.58.2)', () => ImportaDrive.migraVecchi()],
+    ['titoli dei piani AI senza data ISO (U-057)', () => PianiAI.migraTitoli()],
 ];
 let syncRiuscito = false;
 const migrazioniPronte = () => syncRiuscito || !Drive.stato.email && !Stato.esporta().some(r => r.acc);
