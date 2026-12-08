@@ -49,6 +49,13 @@ with sync_playwright() as p:
     ok(c[0] == [] and c[1] == 'Il punto fisso', 'corretta troppo lunga accorciata in locale: «%s»' % c[1])
     ok(c[2].startswith('Il fulcro è il punto fisso'), 'citazione quasi uguale sostituita con la frase vera della fonte')
     ok('9 m2' in c[4] and c[3] == [], 'risposta con ² resa digitabile: %s' % c[4])
+    # U-212 (08/12): Groq traduceva le citazioni nella lingua della domanda (73%) → scarto «citazione». Un solo prompt: la regola sta in
+    # REGOLE di 07-cervelloquiz.ts e arriva al generatore; la lezione della memoria dice lo stesso
+    pr = pg.evaluate('''async () => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined');
+      let m = null; try { await CervelloQuiz.daPagine({ materia: 'Fisica', argomento: 'onde', extra: '', nome: 'Libro', id: 'f1', n: 2, gia: [], pagine: [{ n: 1, testo: 'Waves transfer energy without transferring matter.' }],
+        chiama: async (x) => { m = m || x; throw new Error('fermo'); } }, () => {}); } catch {}
+      return m ? m[0].content : ''; }''')
+    ok('nella lingua della fonte, senza tradurre' in pr and 'resta in inglese' in pr, 'prompt quiz: citazioni nella lingua della fonte, senza tradurre')
     # D. audio, E. carte, F. spiegazione, G. riassunto
     a = pg.evaluate('''() => [Locale.pulisciParlato('ehm allora la la entalpia è, ehm, una funzione di stato'), Locale.quasiTermini('oggi parliamo di entalpa e di entropia', ['entalpia', 'entropia']).map(x => x.parola + '>' + x.termine)]''')
     ok(a[0] == 'Allora la entalpia è, una funzione di stato' or a[0].startswith('Allora la entalpia'), 'parlato ripulito: «%s»' % a[0])

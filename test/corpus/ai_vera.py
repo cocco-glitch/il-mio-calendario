@@ -39,8 +39,9 @@ REGISTRA = """() => { const base = IA.chiedi; window._chiamate = []; window._gre
   IA.chiedi = async (m, fase, o) => { const t0 = Date.now(), x = { fase: /revisore delle correzioni/.test(m[0].content) ? 'correzioni' : fase, t0, car: m.reduce((s, y) => s + String(y.content).length, 0) };
     window._chiamate.push(x);
     try { const r = await base(m, fase, o); Object.assign(x, { ms: Date.now() - t0, prov: r.prov, modello: r.modello, tokIn: r.uso?.in || 0, tokOut: r.uso?.out || 0 });
-      // citazioni proposte dal modello prima dei controlli (per capire gli scarti «citazione»): solo in locale, mai in CI
-      if (x.fase === 'genera') { const ds = Array.isArray(r.j) ? r.j : (r.j && (r.j.domande || r.j.items)) || []; for (const d of ds) window._grezze.push({ prov: r.prov, q: String(d && d.q || '').slice(0, 160), cit: ((d && d.cit) || []).map(c => typeof c === 'string' ? c : c && c.t) }); }
+      // citazioni proposte dal modello prima dei controlli (per capire gli scarti «citazione»): solo in locale, mai in CI.
+      // U-212: l'oggetto `cit` com'è (stringa, {t}, {text}…) e le chiavi della domanda, per vedere se un fornitore le scrive altrove
+      if (x.fase === 'genera') { const ds = Array.isArray(r.j) ? r.j : (r.j && (r.j.domande || r.j.items)) || []; for (const d of ds) window._grezze.push({ prov: r.prov, q: String(d && d.q || '').slice(0, 160), chiavi: d && typeof d === 'object' ? Object.keys(d) : [], cit: d && d.cit !== undefined ? JSON.parse(JSON.stringify(d.cit)) : null }); }
       return r; }
     catch (e) { Object.assign(x, { ms: Date.now() - t0, errore: String(e && e.message || e).slice(0, 200) }); throw e; } }; }"""
 
