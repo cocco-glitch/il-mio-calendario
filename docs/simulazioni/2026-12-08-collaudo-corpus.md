@@ -79,6 +79,28 @@ Stress a 0 token, seme 1: Farmacologia, 14 pagine, 36.209 caratteri.
 - Seme 2 (Psichiatria): 0 violazioni.
 - Oltre 200 si arriva solo chiamando `CreaQuiz.avvia` direttamente: il modulo (anche i campi avanzati) si ferma a 200 e QuizPiano a 60 (U-211, falso allarme).
 
-## AI vera
+## AI vera (seme 1: Fisica 13.2 «Wave Properties», 6 pagine, 15.330 caratteri, 12 domande a scelta multipla)
 
-Questa sezione è da completare alla fine della misura.
+Chiavi: groq, gemini, cohere. Xkiro è rifiutata (401, U-210); Requesty ha la chiave valida ma il credito è esaurito.
+
+| Giro | Pronte | In revisione | Scartate | Tempo | Chiamate | Token (ingresso + uscita) | Scarti «citazione» |
+|---|---|---|---|---|---|---|---|
+| quiz12 | 1 | 2 | 42 | 821 s | 13 | 41.567 | — |
+| quiz12b | 0 | 3 | 39 | 645 s | 12 | 51.011 | 28 su 39 |
+| quiz12c | 0 | 8 | 51 | 1.249 s | 18 | 67.294 | 42 su 51 |
+
+Le 72 domande grezze di quiz12c, con le citazioni proposte prima dei controlli:
+
+| Fornitore (modello) | Domande | Con citazioni | Nella lingua della fonte | Citazioni grezze che superano il controllo finale |
+|---|---|---|---|---|
+| groq (gpt-oss-120b) | 37 | 37 | 10 (27 tradotte in italiano) | 12 su 72 in totale; 1 in più dopo la riparazione |
+| gemini (3.5-flash-lite) | 19 | 4 | 4 | |
+| cohere (command-a-plus) | 16 | 6 | 6 | |
+
+- **Esclusa la causa ipotizzata in `src/07-creaquiz.ts:108`.** Nessuna citazione passava il confronto senza punteggiatura per poi cadere al controllo finale (0 su 72).
+- **Cause misurate:**
+  - Groq traduce le citazioni nella lingua della domanda (73%) e in 5 chiamate di scrittura su 8 tronca l'uscita a 3.072 token.
+  - Gemini e Cohere spesso non danno citazioni (25 domande su 35). Non è chiaro se le omettano o le scrivano con un'altra chiave: lo strumento legge solo `cit[].t`, come l'app.
+- **La fonte di Fisica è mutilata:** pdf.js perde le formule e restano gli esercizi «a. b. c. d.».
+- **Qualità delle domande in revisione:** buona. Ampiezza, periodo da 50 Hz, distrattori plausibili, citazioni inglesi letterali.
+- **Rampa non lanciata** (5 giri singoli, 4 cumulativi, 200 domande con tutti i fornitori). Con 0 pronte su 12, il costo per domanda pronta non è definito; il primo giro ne dava 1 ogni 41,6k token. Prima va corretta la resa (voce U-212).
