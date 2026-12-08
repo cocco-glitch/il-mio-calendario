@@ -437,6 +437,15 @@ function mescolaU(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) {
     [a[i], a[j]] = [a[j], a[i]];
 } return a; }
 function norm(s) { return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+const NORM_REC = new Map();
+function normRec(chiave, testo) {
+    const c = NORM_REC.get(chiave);
+    if (c && c.t === testo)
+        return c.n;
+    const n = norm(testo);
+    NORM_REC.set(chiave, { t: testo, n });
+    return n;
+}
 
 const SCHEMA_DATI = 2;
 const DB = (() => {
@@ -741,7 +750,7 @@ const Stato = (() => {
         q.then(() => inCorso.delete(q));
         return q;
     };
-    let ver = 0, cacheVer = -1;
+    let ver = 0, cacheVer = -1, gen = 0;
     const perTipo = new Map();
     const ascoltatori = [];
     let inAttesa = false;
@@ -854,6 +863,7 @@ const Stato = (() => {
             }
             if (via.length) {
                 ver++;
+                gen++;
                 DB.rimuovi(via);
                 if (typeof Drive !== 'undefined')
                     Drive.programma();
@@ -862,6 +872,7 @@ const Stato = (() => {
         },
         get riparati() { return riparati; },
         get ver() { return ver; },
+        get generazione() { return gen; },
         esiste(id) { return rec.has(id); },
         prendi(id) {
             const r = rec.get(id);
@@ -946,6 +957,7 @@ const Stato = (() => {
             for (const r of p)
                 rec.set(r.id, r);
             ver++;
+            gen++;
             await DB.rimuovi(ids);
             await DB.salva(p);
             notifica();
@@ -953,7 +965,7 @@ const Stato = (() => {
         async togliLocale(ids) { for (const id of ids) {
             rec.delete(id);
             daRitentare.delete(id);
-        } copiaEmergenza(); ver++; await DB.rimuovi(ids); notifica(); },
+        } copiaEmergenza(); ver++; gen++; await DB.rimuovi(ids); notifica(); },
     };
 })();
 const StatQC = {
@@ -1001,7 +1013,7 @@ function categoriaVisibile(id) {
     const c = Stato.prendi(id);
     return !c || c.visibile;
 }
-function* dateSerie(inizio, rr) {
+function* dateSerie(inizio, rr, da) {
     const intervallo = Math.max(1, rr.interval || 1);
     const fino = rr.until ? piuGiorni(daYmd(rr.until), 1) : null;
     let emesse = 0;
@@ -1015,9 +1027,11 @@ function* dateSerie(inizio, rr) {
         yield d;
     };
     const finita = (d) => (fino != null && d >= fino) || (rr.count != null && rr.count > 0 && emesse >= rr.count);
+    const giorniPrima = da && !rr.count ? Math.floor((inizioGiorno(da).getTime() - inizioGiorno(inizio).getTime()) / 86400000) : 0;
+    const salta = (unita) => Math.max(0, Math.floor(giorniPrima / unita) - 2);
     if (rr.freq === 'W' && rr.byday && rr.byday.length) {
         const giorni = rr.byday.slice().sort((a, b) => a - b);
-        let sett = lunedi(inizio);
+        let sett = piuGiorni(lunedi(inizio), 7 * intervallo * salta(7 * intervallo));
         for (let i = 0; i < 3000; i++) {
             for (const g of giorni) {
                 const d = piuGiorni(sett, g);
@@ -1032,7 +1046,10 @@ function* dateSerie(inizio, rr) {
         }
         return;
     }
-    for (let i = 0; i < 3000; i++) {
+    const mesiPrima = da && !rr.count ? (da.getFullYear() - inizio.getFullYear()) * 12 + da.getMonth() - inizio.getMonth() : 0;
+    const i0 = rr.freq === 'D' ? salta(intervallo) : rr.freq === 'W' ? salta(7 * intervallo)
+        : Math.max(0, Math.floor(mesiPrima / (rr.freq === 'M' ? intervallo : 12 * intervallo)) - 2);
+    for (let i = i0; i < i0 + 3000; i++) {
         let d;
         if (rr.freq === 'D')
             d = piuGiorni(inizio, i * intervallo);
@@ -1064,7 +1081,7 @@ function occorrenze(ev, da, a) {
         return out;
     }
     const esclusi = new Set(ev.exdate || []);
-    for (const d of dateSerie(inizio, ev.rrule)) {
+    for (const d of dateSerie(inizio, ev.rrule, new Date(da.getTime() - durata))) {
         if (d >= a)
             break;
         const fine = new Date(d.getTime() + durata);
@@ -2254,12 +2271,15 @@ const Drive = (() => {
         return cartelle[nome];
     }
     async function carica(nome, parent, contenuto, mime, idEsistente) {
+        return (await caricaMeta(nome, parent, contenuto, mime, idEsistente)).id;
+    }
+    async function caricaMeta(nome, parent, contenuto, mime, idEsistente) {
         const meta = idEsistente ? { name: nome } : { name: nome, parents: [parent] };
         const form = new FormData();
         form.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
         form.append('file', contenuto instanceof Blob ? contenuto : new Blob([contenuto], { type: mime }));
-        const r = await api('files' + (idEsistente ? '/' + idEsistente : ''), { method: idEsistente ? 'PATCH' : 'POST', body: form, query: { uploadType: 'multipart', fields: 'id,name,size,modifiedTime' } }, 'https://www.googleapis.com/upload/drive/v3/');
-        return r.id;
+        const r = await api('files' + (idEsistente ? '/' + idEsistente : ''), { method: idEsistente ? 'PATCH' : 'POST', body: form, query: { uploadType: 'multipart', fields: 'id,name,size,modifiedTime,version' } }, 'https://www.googleapis.com/upload/drive/v3/');
+        return r;
     }
     async function scaricaTesto(id) {
         const r = await api('files/' + id, { query: { alt: 'media' } });
@@ -2338,10 +2358,11 @@ const Drive = (() => {
     }
     const SCHEMA = SCHEMA_DATI;
     let avvisatoVersione = false;
+    const firmaDi = (m) => String(m.version || '') + '|' + String(m.modifiedTime || '');
     async function firmaDati(id) {
-        const m = await api('files/' + id, { query: { fields: 'version,modifiedTime' } });
-        return String(m.version || '') + '|' + String(m.modifiedTime || '');
+        return firmaDi(await api('files/' + id, { query: { fields: 'version,modifiedTime' } }));
     }
+    let noto = null;
     async function sincronizza(forzaLogin = false) {
         if (inCorso)
             return;
@@ -2387,10 +2408,15 @@ const Drive = (() => {
             for (let giro = 0;; giro++) {
                 let remoti = [];
                 let testoRemoto = '', firma = '';
+                const base = giro === 0 && noto && noto.email === stato.email && noto.gen === Stato.generazione
+                    && Privacy.accLocale() === stato.email.toLowerCase() && LS.get('ultimoBackup', '') === ymd(new Date()) ? noto : null;
+                let invariato = false;
                 if (idDati) {
                     try {
                         firma = await firmaDati(idDati);
-                        testoRemoto = await scaricaTesto(idDati);
+                        invariato = !!base && firma === base.firma;
+                        if (!invariato)
+                            testoRemoto = await scaricaTesto(idDati);
                     }
                     catch (e) {
                         if (String(e.message).includes('404')) {
@@ -2414,10 +2440,16 @@ const Drive = (() => {
                     if (!Array.isArray(j) && Number(j.schemaVersion) > SCHEMA)
                         solaLettura = true;
                 }
-                if (Privacy.accLocale() !== stato.email.toLowerCase())
-                    await Privacy.primaDiUnire(stato.email);
+                if (Privacy.accLocale() !== stato.email.toLowerCase() && await Privacy.primaDiUnire(stato.email)) {
+                    await preparaCartelle();
+                    const f = await trovaFile('dati.json', idCartella('dati'));
+                    idDati = f ? f.id : '';
+                    LS.set('idDati', idDati);
+                    continue;
+                }
                 remoti = remoti.filter(r => !r.acc || r.acc === stato.email.toLowerCase());
-                Stato.unisci(remoti);
+                if (!invariato)
+                    Stato.unisci(remoti);
                 if (!(await Privacy.dispositivo(stato.email)))
                     return;
                 await Privacy.pulisciAltrui(stato.email);
@@ -2431,20 +2463,26 @@ const Drive = (() => {
                         console.warn('Allegati: sync rimandata', e);
                     }
                 }
-                if (solaLettura)
+                if (solaLettura) {
+                    noto = null;
                     break;
-                const remotiMap = new Map(remoti.map(r => [r.id, r.updatedAt || 0]));
+                }
+                const remotiMap = invariato && base ? base.agg : new Map(remoti.map(r => [r.id, r.updatedAt || 0]));
                 const miei = Stato.esporta();
                 const daSpedire = miei.some(r => (r.updatedAt || 0) > (remotiMap.get(r.id) || 0));
-                if (!daSpedire && idDati)
+                if (!daSpedire && idDati) {
+                    noto = firma ? { firma, agg: remotiMap, gen: Stato.generazione, email: stato.email } : null;
                     break;
+                }
                 if (idDati && firma && giro < 3 && await firmaDati(idDati) !== firma)
                     continue;
                 if (testoRemoto)
                     await backupSeServe(testoRemoto);
                 const testo = JSON.stringify({ formato: 'il-mio-calendario', versione: 1, schemaVersion: SCHEMA, salvatoIl: new Date().toISOString(), records: miei });
-                idDati = await carica('dati.json', idCartella('dati'), testo, 'application/json', idDati || undefined);
+                const scritto = await caricaMeta('dati.json', idCartella('dati'), testo, 'application/json', idDati || undefined);
+                idDati = scritto.id;
                 LS.set('idDati', idDati);
+                noto = scritto.version && scritto.modifiedTime ? { firma: firmaDi(scritto), agg: new Map(miei.map(r => [r.id, r.updatedAt || 0])), gen: Stato.generazione, email: stato.email } : null;
                 break;
             }
             applicaTema();
@@ -2520,7 +2558,7 @@ const Drive = (() => {
             : 'Finestra di Google chiusa.');
         client.requestAccessToken({ prompt: primaVolta ? 'select_account' : '', scope: scopeAttuale(), login_hint: stato.email || undefined });
     }
-    function dimenticaCartelle() { cartelle = {}; idDati = ''; LS.set('cartelle', {}); LS.set('idDati', ''); }
+    function dimenticaCartelle() { cartelle = {}; idDati = ''; noto = null; LS.set('cartelle', {}); LS.set('idDati', ''); }
     function logout() {
         if (token) {
             try {
@@ -2531,6 +2569,7 @@ const Drive = (() => {
         token = '';
         stato.email = '';
         stato.ultimoSync = 0;
+        noto = null;
         LS.set('email', '');
         LS.set('ultimoSync', 0);
         cambia('spento');
@@ -4119,7 +4158,16 @@ const Appunti = (() => {
     }
     const impronta = (a) => Carte.hash(a.titolo + '\n' + a.testo + (a.riassunto || '') + (a.mano ? a.mano.t.length + ':' + a.mano.t.join('').length : ''));
     const daSalvareSuDrive = (a) => !a.drive || a.drive.h !== impronta(a);
+    const SEZIONI = new Map();
     function sezioni(a) {
+        const t = (a.titolo || '') + '\n' + a.testo, c = SEZIONI.get(a.id);
+        if (c && c.t === t)
+            return c.s.map(x => ({ ...x, spunti: x.spunti.slice() }));
+        const s = calcolaSezioni(a);
+        SEZIONI.set(a.id, { t, s });
+        return s.map(x => ({ ...x, spunti: x.spunti.slice() }));
+    }
+    function calcolaSezioni(a) {
         const out = [];
         let cur = { titolo: a.titolo || 'Appunto', righe: [] };
         const chiudi = () => {
@@ -4164,7 +4212,13 @@ const Appunti = (() => {
         const nato = a.creato || ymd(new Date(a.updatedAt || Date.now()));
         return sezioni(a).filter(s => { const m = Stato.prendi(idMemS(a, s.id)); return m ? m.due <= oggiK : nato < oggiK; });
     }
-    const appuntiDaRipassare = () => tutti().filter(a => daRipassare(a).length);
+    let daRipM = null;
+    const appuntiDaRipassare = () => {
+        const g = ymd(new Date());
+        if (!daRipM || daRipM.v !== Stato.ver || daRipM.g !== g)
+            daRipM = { v: Stato.ver, g, l: tutti().filter(a => daRipassare(a, g).length) };
+        return daRipM.l.slice();
+    };
     function sezionePer(a, testo) {
         const parole = (s) => new Set(norm(s).split(/[^a-z0-9àèéìòù]+/).filter(w => w.length > 3));
         const q = parole(testo);
@@ -4607,7 +4661,7 @@ function miniaturaMano(a) {
 }
 function vistaAppunti() {
     const q = norm(UI.apCerca || '');
-    const tutti = Appunti.tutti().filter(a => !q || norm(a.titolo + ' ' + a.testo).includes(q));
+    const tutti = Appunti.tutti().filter(a => !q || normRec('ap:' + a.id, a.titolo + ' ' + a.testo).includes(q));
     const gruppi = new Map();
     for (const a of tutti) {
         const g = a.sub ? formaMateria(materiaDi(a.sub)) + ' ' + nomeMateria(materiaDi(a.sub)) : 'Senza step';
@@ -5022,7 +5076,12 @@ function calcoliInTesto(campo, dopo, sugg = Calcolo.suggerisci) {
 const Carte = (() => {
     function hash(s) { let h = 5381; for (let i = 0; i < s.length; i++)
         h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
-    const mazzi = () => Stato.tutti('mazzo').sort((a, b) => a.nome.localeCompare(b.nome, 'it', { numeric: true }));
+    let mazziM = null;
+    const mazzi = () => {
+        if (!mazziM || mazziM.v !== Stato.ver)
+            mazziM = { v: Stato.ver, l: Stato.tutti('mazzo').sort((a, b) => a.nome.localeCompare(b.nome, 'it', { numeric: true })) };
+        return mazziM.l.slice();
+    };
     const carte = () => Stato.tutti('carta');
     const figli = (id) => mazzi().filter(m => m.padre === id);
     function albero(id) { const out = [id]; for (const f of figli(id))
@@ -18447,7 +18506,7 @@ function vistaNote() {
         svuota(zonaTag);
         tags.forEach(t => zonaTag.appendChild(h('button.chip' + (UI.tagNote === t ? '.attivo' : ''), { onclick: () => { UI.tagNote = UI.tagNote === t ? '' : t; aggiorna(); } }, '#' + t)));
         const q = norm(UI.qNote);
-        const viste = tutte.filter(n => (!UI.tagNote || n.tag.includes(UI.tagNote)) && (!q || norm(n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q)));
+        const viste = tutte.filter(n => (!UI.tagNote || n.tag.includes(UI.tagNote)) && (!q || normRec('nota:' + n.id, n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q)));
         svuota(lista);
         if (!viste.length)
             lista.appendChild(vuoto(tutte.length ? 'Nessuna nota trovata.' : 'Ancora nessuna nota. Tocca + per scriverne una.'));
@@ -18465,9 +18524,9 @@ function vistaCerca() {
             ris.appendChild(vuoto('Scrivi almeno 2 lettere: cerco in eventi, promemoria, note, impostazioni, step, appunti, concetti e domande.'));
             return;
         }
-        const ev = Stato.tutti('evento').filter(e => norm(e.titolo + ' ' + (e.luogo || '') + ' ' + (e.note || '')).includes(q)).sort((a, b) => a.inizio < b.inizio ? 1 : -1);
-        const tk = Stato.tutti('task').filter(t => norm(t.titolo + ' ' + (t.note || '')).includes(q));
-        const nt = Stato.tutti('nota').filter(n => norm(n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q));
+        const ev = Stato.tutti('evento').filter(e => normRec('ev:' + e.id, e.titolo + ' ' + (e.luogo || '') + ' ' + (e.note || '')).includes(q)).sort((a, b) => a.inizio < b.inizio ? 1 : -1);
+        const tk = Stato.tutti('task').filter(t => normRec('task:' + t.id, t.titolo + ' ' + (t.note || '')).includes(q));
+        const nt = Stato.tutti('nota').filter(n => normRec('nota:' + n.id, n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q));
         if (ev.length)
             ris.appendChild(scheda('Eventi · ' + ev.length, ev.slice(0, 50).map(e => lungo(h('button.voce-lista', { onclick: () => apriEvento(e) }, h('span.barra', { style: { background: coloreEvento(e) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, e.titolo), h('span.voce-sotto', null, fmt(daDt(e.inizio), { day: 'numeric', month: 'short', year: 'numeric' }), e.rrule ? ' · ' + testoRicorrenza(e.rrule) : ''))), () => MenuLungo.evento(e), e.titolo))));
         void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => { const x = Preparazione.cerca(q); if (x && ris.isConnected && norm(UI.q.trim()) === q)
@@ -18816,8 +18875,8 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
     }
 }
 
-const BUILD = 'mxe1qktx';
-const VERSIONE = '0.85.0';
+const BUILD = 'mxe4xxmb';
+const VERSIONE = '0.86.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
@@ -19292,9 +19351,11 @@ async function avvia() {
     if (Drive.collegato && navigator.onLine)
         Drive.sincronizza(false);
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applicaTema);
-    controllaAvvisi();
-    setInterval(controllaAvvisi, 30000);
-    Notifiche.programma();
+    requestAnimationFrame(() => setTimeout(() => {
+        controllaAvvisi();
+        setInterval(controllaAvvisi, 30000);
+        Notifiche.programma();
+    }, 0));
     let giornoMostrato = ymd(new Date());
     document.addEventListener('visibilitychange', () => {
         if (document.hidden)
