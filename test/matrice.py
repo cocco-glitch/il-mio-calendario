@@ -41,7 +41,11 @@ with sync_playwright() as p:
     ok(pg.evaluate("sk => trovaScheda(sk) === null", SK), 'al clic i pacchetti del sito non sono ancora arrivati (scheda senza titolo)')
     scheda.locator('summary').click()
     pg.evaluate("() => window.__apriCancello()")
-    pg.wait_for_function("sk => trovaScheda(sk) !== null", arg=SK, timeout=15000)
+    # tutti i pacchetti, non solo il primo con la scheda: ognuno ridisegna e ricostruisce la matrice (suite locale 08/12: le righe
+    # lette tra due ridisegni erano 0 → IndexError). Il salvataggio notifica in microtask: dopo l'ultimo non arrivano altri ridisegni.
+    n_pk = pg.evaluate("async () => (await (await fetch('studio/indice.json')).json()).length")
+    pg.wait_for_function("n => Stato.tutti('pacchetto').filter(p => p.daSito && !p.deleted).length >= n", arg=n_pk, timeout=15000)
+    ok(pg.evaluate("sk => trovaScheda(sk) !== null", SK), 'arrivati i %d pacchetti del sito: la scheda ha il titolo vero' % n_pk)
     # fine vera del riempimento: righe della matrice oppure riga di stato senza «⏳» (errore della banca). In CI 2 rossi su ~22 giri
     # a 10 s fissi senza sapere perché: ora, se manca, si stampa lo stato completo (scheda aperta, matrice avviata, testo di stato).
     CORPO = """const d = document.querySelector('.pad-scheda'), st = d && d.querySelector('p[role=status]');
