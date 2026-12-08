@@ -176,6 +176,7 @@ avvio_avvisi 2 m
 sync_firma 2 m
 memo_derivati 2 m
 agenda_corta 3 m
+avvio_leggero 2 m
 profilo_studio 10 m
 fonte_per_lotto 50 m
 rigenera_finestra 13 m

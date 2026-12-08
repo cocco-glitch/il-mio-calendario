@@ -139,7 +139,11 @@ const Studio = (() => {
     if (!Drive.eProprietario()) return;   // v0.26: il programma del sito è solo del proprietario
     try {
       const r = await fetch('studio/indice.json', { cache: 'no-cache' }); if (!r.ok) return;
-      for (const f of await r.json() as string[]) { const p = await fetch('studio/' + f, { cache: 'no-cache' }); if (p.ok) importa(await p.json(), true); }
+      // U-183 (R21): si scaricano insieme (prima uno alla volta) e si importano nell'ordine dell'indice;
+      // un pacchetto che non arriva non ferma più gli altri
+      const nomi = await r.json() as string[];
+      const pacchi = await Promise.all(nomi.map(f => fetch('studio/' + f, { cache: 'no-cache' }).then(p => p.ok ? p.json() : null).catch(() => null)));
+      for (const p of pacchi) if (p) importa(p, true);
     } catch (_) { /* offline o anteprima */ }
   }
   /** v0.26: il secondo account non deve ereditare il programma del sito caricato prima dell'accesso. */
