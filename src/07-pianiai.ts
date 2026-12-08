@@ -35,11 +35,18 @@ const PianiAI = (() => {
     return tot;
   }
 
+  /** Sessioni con orario degli altri piani AI attivi (non `pid`), alla loro data reale (voci spostate comprese). */
+  const altriAI = (pid?: string): IntervalloOcc[] => Studio.pianiAttivi().filter(eAI).filter(p => p.id !== pid).flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => v.ora && v.min)
+    .map(v => { const i = daDt(Studio.dataVoce(v, g, p.id) + 'T' + v.ora); return { inizio: dtStr(i), fine: dtStr(piuMinuti(i, v.min!)) }; })));
+  /** Impegni dell'app (U-019) + sessioni degli altri piani AI (allineamento 1) tra due date, estremi inclusi: sincrono. */
+  const occApp = (da: string, a: string, pid?: string): IntervalloOcc[] =>
+    Pianificatore.occupatoDaApp(Stato.tutti<Evento>('evento').flatMap(ev => occorrenze(ev, daYmd(da), piuGiorni(daYmd(a), 1)))).concat(altriAI(pid));
   function dipendenze(o: { usaAI: boolean; testoIndice?: string; unita?: UnitaAI[]; pid?: string; titolo?: string; materia?: string }): DipPianificatore {
     return {
       oggi: ymd(new Date()), adesso: new Date().toTimeString().slice(0, 5),
       // U-019 (08/12): anche gli impegni dell'app, ricorrenze espanse e categorie nascoste comprese (nascondere dalla vista non libera l'ora)
-      occupato: async (da, a) => Pianificatore.occupatoDaApp(Stato.tutti<Evento>('evento').flatMap(ev => occorrenze(ev, daYmd(da), piuGiorni(daYmd(a), 1)))).concat(await GCal.occupatoPrimary(da, a)),
+      // allineamento 1 (08/12): e le sessioni con orario degli altri piani AI attivi (prima due piani si sovrapponevano)
+      occupato: async (da, a) => occApp(da, a, o.pid).concat(await GCal.occupatoPrimary(da, a)),
       minutiAltriPiani, statq: statqConMateria, leggiFonte: id => Biblioteca.leggiFonte(id, false, undefined, undefined, o.materia),   // C1: chunk biblioteca.js, caricato prima di creaPiano
       ia: o.usaAI && !Dominio.senzaAI() ? (m, x) => IA.testo(m as any, 'genera', { maxOut: x.maxOut, archetipo: x.archetipo } as any).then(r => r.testo) : undefined,
       testoIndice: o.testoIndice, unita: o.unita, pid: o.pid, titolo: o.titolo,
@@ -71,7 +78,7 @@ const PianiAI = (() => {
     for (const p of pianiAI()) {
       if (Studio.nascosto(p.id)) continue;
       const copia = JSON.parse(JSON.stringify(p)) as PkPianoAI;
-      const r = Pianificatore.hookIpercorrezione(p, { oggi, sk, caso, materia: materiaDiSk(sk) });
+      const r = Pianificatore.hookIpercorrezione(p, { oggi, sk, caso, materia: materiaDiSk(sk) }, occApp(oggi, ymd(piuGiorni(new Date(), 3)), p.id));   // allineamento 3
       if (!r) continue;
       salvaPiano(r.piano); prima.push(copia);
       avviso('🧠 ' + (caso === 'illusione_competenza' ? 'Illusione di competenza' : 'Risposta fortunata') + ': anticipo l\'applicazione dal ' + r.da.slice(8, 10) + '/' + r.da.slice(5, 7) + ' al ' + r.a.slice(8, 10) + '/' + r.a.slice(5, 7) + '.', 6000);

@@ -101,6 +101,11 @@ with sync_playwright() as p:
     pg.evaluate("(() => { const i = imp(); i.gcalStudio = true; i.gcalStudioOra = '08:30'; i.gcalCategorie = []; Stato.salva(i); })()"); pg.evaluate("GCal.allinea()")
     st = [x for x in pg.evaluate("Object.values(window.__gc.ev)") if x['summary'].startswith(('📚', 'Raffina'))]
     ok(len(st) >= 50 and any(x['summary'] == '📚 Bio 2.2 · Bioenergetica: glicolisi, Krebs, catena respiratoria' and x['start']['dateTime'] == '2026-11-12T08:30:00' for x in st), 'piano di studio copiato con avviso alle 8:30 (%d blocchi)' % len(st))
+    # allineamento 2 (08/12): una sessione del piano AI va su Google al suo orario e con la sua durata, non all'ora fissa dell'avviso
+    pg.evaluate("PianiAI.salvaPiano({ formato: 'pacchetto-studio', versione: 1, tipo: 'piano', id: 'ai-specchio', origine: 'ai_neuro', titolo: 'Specchio AI', aggiornato: '2026-11-11', giorniTeoria: 1, giorni: [{ data: '2026-11-13', voci: [{ k: 'C~specchio~U1~L1', t: 'Sessione specchio', uid: 'U1', livelloCognitivo: 1, ora: '16:20', min: 35 }] }] })")
+    pg.evaluate("GCal.allinea()")
+    sp = [x for x in pg.evaluate("Object.values(window.__gc.ev)") if 'Sessione specchio' in x['summary']]
+    ok(len(sp) == 1 and sp[0]['start'].get('dateTime') == '2026-11-13T16:20:00' and sp[0]['end'].get('dateTime') == '2026-11-13T16:55:00', 'sessione AI nello specchio al suo orario e con la sua durata: %s' % [(x['start'], x['end']) for x in sp])
     pg.evaluate("Studio.sposta('B2.2', '2026-12-01')"); pg.evaluate("GCal.allinea()")
     ok(any(x['summary'].startswith('📚 Bio 2.2') and x['start']['dateTime'].startswith('2026-12-01') for x in pg.evaluate("Object.values(window.__gc.ev)")) and len([x for x in pg.evaluate("Object.values(window.__gc.ev)") if x['summary'].startswith('📚 Bio 2.2')]) == 1, 'step spostato: spostato anche su Google Calendar, senza doppioni')
     pg.evaluate("(() => { const i = imp(); i.gcalStudio = false; Stato.salva(i); })()"); pg.evaluate("GCal.allinea()")

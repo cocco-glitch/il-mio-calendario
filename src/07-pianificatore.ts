@@ -682,7 +682,7 @@ const Pianificatore = (() => {
   const clona = <T>(x: T): T => JSON.parse(JSON.stringify(x));
   /** Dopo un'illusione di competenza (o una risposta fortunata) su una materia del piano ai_neuro: anticipa di 24–48 h
    *  la prossima attività L3/L4 scambiandola con un buffer. Zero token; restituisce il piano nuovo (l'originale resta intatto). */
-  function hookIpercorrezione(piano: any, ctx: { oggi: string; sk?: string; uid?: string; caso: string; materia?: string }): { piano: PkPianoAI; k: string; da: string; a: string } | null {
+  function hookIpercorrezione(piano: any, ctx: { oggi: string; sk?: string; uid?: string; caso: string; materia?: string }, occ: IntervalloOcc[] = []): { piano: PkPianoAI; k: string; da: string; a: string } | null {
     if (!piano || piano.origine !== 'ai_neuro' || piano.pausa) return null;
     if (ctx.caso !== 'illusione_competenza' && ctx.caso !== 'lucky_guess') return null;
     if ((ctx.materia || ctx.sk) && piano.vincoliAI && (ctx.materia || materiaSk({ sk: ctx.sk })) !== piano.vincoliAI.materiaCodice) return null;
@@ -690,7 +690,18 @@ const Pianificatore = (() => {
     const cand = tutte.filter(x => (x.v.livelloCognitivo === 3 || x.v.livelloCognitivo === 4) && !x.v.isRipassoFSRS && !x.v.isBuffer && x.g.data > ctx.oggi && (!ctx.uid || x.v.uid === ctx.uid))
       .sort((a, b) => a.g.data < b.g.data ? -1 : a.g.data > b.g.data ? 1 : (a.v.livelloCognitivo || 0) - (b.v.livelloCognitivo || 0));
     for (const c of cand) {
-      const buf = tutte.find(x => x.v.isBuffer && x.g.data >= ctx.oggi && x.g.data < c.g.data && diff(x.g.data, c.g.data) <= 2);
+      // allineamento 3 (08/12): l'attività va all'inizio del buffer solo se da lì, per tutta la sua durata, il tempo è libero
+      // (finestre di studio, impegni `occ`, altre voci del giorno). Prima un'attività da 45' in un buffer da 20' finiva sopra la
+      // sessione o l'impegno successivo.
+      const ci = (x: { v: VocePianoAI; g: GiornoPianoAI }) => {
+        if (!c.v.ora || !x.v.ora) return true;
+        const s = minDi(x.v.ora), e = s + (c.v.min || 0);
+        if ((x.v.min || 0) >= (c.v.min || 0)) return true;   // entra nello spazio del buffer, libero per costruzione
+        if (!p.vincoliAI) return false;
+        const altre = x.g.voci.filter(y => y !== x.v && y.ora).map(y => ({ inizio: x.g.data + 'T' + y.ora, fine: x.g.data + 'T' + hhmm(minDi(y.ora!) + (y.min || 0)) }));
+        return finestreLibere(p.vincoliAI, x.g.data, occ.concat(altre)).some(([a, b]) => a <= s && e <= b);
+      };
+      const buf = tutte.find(x => x.v.isBuffer && x.g.data >= ctx.oggi && x.g.data < c.g.data && diff(x.g.data, c.g.data) <= 2 && ci(x));
       if (!buf) continue;
       // scambio: l'attività va nel posto del buffer, il buffer prende il suo posto
       const iA = c.g.voci.indexOf(c.v), iB = buf.g.voci.indexOf(buf.v), oraA = c.v.ora, oraB = buf.v.ora;

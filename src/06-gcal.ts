@@ -119,12 +119,14 @@ const GCal = (() => {
       if (imp().gcalStudio) for (const p of [...Studio.pianiAttivi(), ...Studio.pianiVirtuali()]) for (const g of p.giorni) for (const v of g.voci) {
         const data = Studio.dataVoce(v, g, p.id), chiave = 'piano:' + p.id + ':' + v.k, gid = hashHex(chiave);
         vivi.add(chiave);
-        const ora = imp().gcalStudioOra || '';
-        const firma = data + '|' + ora + '|' + v.t;
+        // allineamento 2 (08/12): le sessioni con orario (piani AI) vanno al loro orario e con la loro durata (prima: ora fissa
+        // dell'avviso e 60 min per tutte); le voci senza orario restano come prima, firma compresa (niente reinvii)
+        const vo: VocePianoAI = v, ora = vo.ora || imp().gcalStudioOra || '', dur = vo.ora && vo.min || 60;
+        const firma = data + '|' + ora + '|' + v.t + (vo.ora ? '|' + dur : '');
         if (giaInviati[chiave] !== undefined && (nuovi as any)['f:' + chiave] === firma) continue;
         const titolo = (p.modo === 'raffinamento' && !v.speciale ? 'Raffina ' : '📚 ') + (v.speciale ? v.t : Studio.etichetta(v.k) + ' · ' + v.t);
         const corpo: any = { id: gid, summary: titolo, description: (v.d || g.nota || '') + '\n\n(dal ' + p.titolo + ' — Il mio calendario)' };
-        if (ora) { const i = data + 'T' + ora; corpo.start = { dateTime: i + ':00', timeZone: 'Europe/Rome' }; corpo.end = { dateTime: dtStr(piuMinuti(daDt(i), 60)) + ':00', timeZone: 'Europe/Rome' }; corpo.reminders = { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] }; }
+        if (ora) { const i = data + 'T' + ora; corpo.start = { dateTime: i + ':00', timeZone: 'Europe/Rome' }; corpo.end = { dateTime: dtStr(piuMinuti(daDt(i), dur)) + ':00', timeZone: 'Europe/Rome' }; corpo.reminders = { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] }; }
         else { corpo.start = { date: data }; corpo.end = { date: ymd(piuGiorni(daYmd(data), 1)) }; corpo.reminders = { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] }; }
         try {
           try { await chiama('calendars/' + cal + '/events/' + gid, { method: 'PUT', body: JSON.stringify(corpo) }); }

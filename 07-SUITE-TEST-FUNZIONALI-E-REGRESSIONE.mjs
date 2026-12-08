@@ -792,6 +792,21 @@ await t('U-019: impegni dell\'app → occupato; nessuna sessione del piano AI so
   vero(n > 0, 'sessioni con orario');
 });
 
+await t('Allineamento 3: l\'anticipo dopo un\'illusione va nel buffer solo se l\'attività ci sta (finestre, impegni, altre voci)', async () => {
+  // giovedì 19/11: buffer 18:00 (20') e una sessione alle 18:20; venerdì 20/11: L3 da 45'
+  const piano = (o = {}) => ({ origine: 'ai_neuro', id: 'ai-a3', vincoliAI: V(o.v || {}), giorni: [
+    { data: '2026-11-19', voci: [{ k: 'C~a3~BUF~1', t: 'Buffer', isBuffer: true, speciale: true, ora: '18:00', min: o.buf || 20 }].concat(o.senza ? [] : [{ k: 'C~a3~U9~L1', t: 'x', uid: 'U9', livelloCognitivo: 1, ora: '18:20', min: 30 }]) },
+    { data: '2026-11-20', voci: [{ k: 'C~a3~U1~L3', t: 'L3', uid: 'U1', livelloCognitivo: 3, ora: '15:00', min: 45 }] }] });
+  const ctx = { oggi: OGGI, caso: 'illusione_competenza', materia: 'C' };
+  eq(P.hookIpercorrezione(piano(), ctx), null, 'non ci sta: 18:00–18:45 sopra la sessione delle 18:20');
+  const r = P.hookIpercorrezione(piano({ senza: true }), ctx);
+  vero(r && r.a === '2026-11-19', 'ci sta: anticipata al 19/11');
+  const v = r.piano.giorni[0].voci.find(x => x.k === 'C~a3~U1~L3'); eq([v.ora, v.min], ['18:00', 45], 'all\'inizio del buffer, durata invariata');
+  eq(P.hookIpercorrezione(piano({ senza: true }), ctx, [{ inizio: '2026-11-19T18:30', fine: '2026-11-19T19:00' }]), null, 'impegno alle 18:30: no');
+  eq(P.hookIpercorrezione(piano({ senza: true, v: { finestreSettimanali: finestre('15:00', '18:30') } }), ctx), null, 'finestra che chiude alle 18:30: no');
+  vero(P.hookIpercorrezione(piano({ buf: 60 }), ctx), 'buffer da 60\' ≥ 45\': lo spazio del buffer basta');
+});
+
 await t('testFallbackOfflineZeroAI: AI con 429 → indice locale (TOC), piano valido, 0 token', async () => {
   const indice = ['1 Atomo ..... 1', '2 Legami chimici ..... 12', '3 Stechiometria ..... 25', '4 Reazioni ..... 38'].join('\n');
   let viste = 0; const rete0 = chiamateRete;
@@ -1190,7 +1205,7 @@ t('v0.58: guardie statiche (Adesso, scorciatoie PWA, quiz da appunto, pulsante S
   vero(/'🎯 Quiz da questo appunto'/.test(leggi('07-appunti.ts')) && /appunto\?: string/.test(leggi('07-creaquiz.ts')), 'quiz da appunto');
   vero(/button\.cq-studio/.test(leggi('07-studio.ts')), 'pulsante Quiz in Studio');
   vero(/details\.pai-avanzate/.test(leggi('07-pianiai.ts')), 'wizard: Avanzate chiuso');
-  vero(/hookIpercorrezione\(p, \{ oggi, sk, caso, materia: materiaDiSk\(sk\) \}\)/.test(leggi('07-pianiai.ts')), 'Q4 hook con materia');
+  vero(/hookIpercorrezione\(p, \{ oggi, sk, caso, materia: materiaDiSk\(sk\) \}, occApp\(/.test(leggi('07-pianiai.ts')), 'Q4 hook con materia');
 });
 
 await t('v0.58.2: ImportaDrive — traduci (schema 2 e 0.58) + riconosci (dove va) + innesti', async () => {
