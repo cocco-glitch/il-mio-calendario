@@ -563,3 +563,10 @@ Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e
 - **Il worker risponde «app+build»** (U-170) · l'app confronta la build (non la versione) e mostra il numero vero; con la stessa versione e una build nuova dice «correzioni».
 - **Test**: `page.wait_for_function` con una funzione `async` non aspetta (la promessa conta come «vera»): `attendi_async` in `test/comune.py`, usata dove serviva (coda_studio, coda_verifica, sw_versione).
 - U-183 (avvio leggero) resta aperto in R21.
+
+## R9 sul ramo, in main con 48d9dfd (08/12/2026 sera, ok dell'utente) — versione invariata 0.87.1
+- **De-load di 48 h** (U-187, confermato dall'utente l'08/12) · il de-load ripianifica dalla sua fine; se da lì il piano è critico il de-load NON si applica e l'avviso dice perché, con i rimedi · prima stipava i capitoli dopo la pausa (giorni a 283 min su 180, sovrapposizioni).
+- **Occupato del pianificatore = impegni dell'app + Google primary + sessioni degli altri piani AI** (U-019, allineamento 1) · alla data reale delle voci (spostamenti compresi), mai il piano stesso; «tutto il giorno» non occupa ore.
+- **Specchio Google delle sessioni con orario all'orario e con la durata veri** (allineamento 2) · le voci senza orario restano all'ora dell'avviso, firma invariata (niente reinvii in massa).
+- **Anticipo dopo un'illusione solo se l'attività ci sta** (allineamento 3) · altrimenti nessuno scambio.
+- **Wizard del piano AI nel chunk `piano-crea.js`** · per il tetto di `app.js`; la build nuova arriva lo stesso (cache per build, U-170: «correzioni»).
