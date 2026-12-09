@@ -233,9 +233,11 @@ function vistaCalendario(): HTMLElement {
   const el = h('div.pagina.cal', null, barra, UI.vista === 'agenda' || UI.vista === 'mese' ? campoRapido() : null, corpo);
 
   // Scorrimento orizzontale col dito per cambiare periodo.
-  let x0 = 0, y0 = 0;
-  el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  // U-017: non se lo stesso tocco ha trascinato un evento (prima l'evento si spostava e cambiava anche la settimana)
+  let x0 = 0, y0 = 0, t0 = 0;
+  el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now(); }, { passive: true });
   el.addEventListener('touchend', e => {
+    if (ultimoTrascino >= t0) return;
     const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2) spostaCal(dx < 0 ? 1 : -1);
   }, { passive: true });
@@ -816,6 +818,7 @@ function sezioneStudio(salva: SalvaImp): HTMLElement {
 // Tieni premuto (circa 0,3 s) e trascina per spostare; trascina la lineetta in basso per cambiare la durata.
 // Passi di 15 minuti; nella settimana si può spostare anche di giorno. Le serie chiedono "solo questo / tutta la serie".
 const PASSO = 15;
+let ultimoTrascino = -1;   // U-017: istante dell'ultimo trascinamento partito (lo scorrimento del calendario lo ignora)
 function trascinabile(el: HTMLElement, o: Occ, nGiorni: number): HTMLElement {
   let x0 = 0, y0 = 0, attivo = false, ridim = false, dMin = 0, dGiorni = 0, timer = 0, larg = 0, mosso = false, pid = -1;
   const reset = () => { clearTimeout(timer); el.classList.remove('trascino'); el.style.transform = ''; el.style.height = el.dataset.h || el.style.height; attivo = false; pid = -1; };
@@ -825,7 +828,7 @@ function trascinabile(el: HTMLElement, o: Occ, nGiorni: number): HTMLElement {
     ridim = (e.target as HTMLElement).classList.contains('gr-maniglia');
     larg = (el.parentElement as HTMLElement).getBoundingClientRect().width;
     el.dataset.h = el.style.height;
-    const parti = () => { attivo = true; el.classList.add('trascino'); try { el.setPointerCapture(pid); } catch (_) { /* niente */ } try { navigator.vibrate && navigator.vibrate(15); } catch (_) { /* niente */ } };
+    const parti = () => { attivo = true; ultimoTrascino = performance.now(); el.classList.add('trascino'); try { el.setPointerCapture(pid); } catch (_) { /* niente */ } try { navigator.vibrate && navigator.vibrate(15); } catch (_) { /* niente */ } };
     if (e.pointerType === 'mouse' || ridim) parti(); else timer = window.setTimeout(parti, 300);
   });
   el.addEventListener('pointermove', (e: PointerEvent) => {
