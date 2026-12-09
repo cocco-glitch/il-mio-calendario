@@ -21,7 +21,6 @@ const BibliotecaPagina = (() => {
   const sotto = (l: LibroRec) => [l.pdf.length + ' PDF', pagine(l) ? pagine(l) + ' pagine' : '', dove(l)].filter(Boolean).join(' · ');
   const conCestino = () => Biblioteca.libri().filter(l => !l.deleted && (l.pdfCestino || []).length > 0);
   const vecchi = () => Array.from(Stato.rec.values()).filter(r => r.type === 'libro' && r.deleted) as LibroRec[];
-  const TIPI: Record<string, string> = { pacchetto: 'Piano', qcreato: 'Quiz', carta: 'Flashcard', mazzo: 'Mazzo', appunto: 'Appunto', esame: 'Esame' };
 
   function voci(): Array<[string, string, number | null] | string> {
     const a = attivi(), cart = Array.from(new Set(a.map(cartellaDi))).sort((x, y) => x.localeCompare(y, 'it'));
@@ -119,7 +118,6 @@ const BibliotecaPagina = (() => {
 
   /** Dove il libro è usato: passi del percorso (pagine confermate, letture) ed elementi salvati che citano i suoi file. */
   /** Un solo calcolo per «Usato da» e per il riquadro «Studio» (allineamento 06/12): i piani AI sono gli elementi `pacchetto` con origine ai_neuro. */
-  const etichettaPasso = (k: string) => { try { return Studio.etichetta(k); } catch (_) { return k; } };
   const scheda = (t: string, ...c: Figlio[]) => h('div.bib-scheda', null, h('b', null, t), ...c);
   /** D (06/12): dal libro si arriva al piano e ai quiz dell'esame senza passare da Studio. I piani sono quelli di «Usato da» (`usi`). */
   function studioDelLibro(l: LibroRec, piani: PkPianoAI[]): HTMLElement {
@@ -133,10 +131,12 @@ const BibliotecaPagina = (() => {
     const u = BibliotecaUI.usiLibro(l), prec = l.pdf.reduce((s, p) => s + (p.precedenti || []).length, 0);
     return h('div.bib-schede', null,
       studioDelLibro(l, u.piani),
-      scheda('Identità', h('span', null, l.nome), h('span.bib-sotto', null, nomeMateria(l.materia) + ' · cartella «' + cartellaDi(l) + '»'), h('code.bib-sotto', null, l.id)),
+      scheda('Identità', h('span', null, l.nome), h('span.bib-sotto', null, nomeMateria(l.materia) + ' · cartella «' + cartellaDi(l) + '»')),
       scheda('Disponibilità', h('span', null, dove(l)), h('span.bib-sotto', null, l.pdf.filter(locale).length + ' file' + ' sul dispositivo · ' + l.pdf.filter(p => !locale(p)).length + ' file' + ' su Drive')),
-      scheda('Versione', ...l.pdf.map(p => h('span.bib-sotto', null, p.nome + ': ' + (locale(p) ? 'impronta ' + (p.versione || '').slice(0, 8) : p.driveModificato ? 'Drive del ' + new Date(p.driveModificato).toLocaleDateString('it') : 'Drive'))),
-        prec ? h('span.bib-sotto', null, plur(prec, 'versione precedente conservata', 'versioni precedenti conservate')) : null),
+      // U-095: id e impronte in un dettaglio, non nella vista
+      scheda('Versione', ...l.pdf.map(p => h('span.bib-sotto', null, p.nome + ': ' + (locale(p) ? 'copia su questo dispositivo' : p.driveModificato ? 'Drive del ' + new Date(p.driveModificato).toLocaleDateString('it') : 'Drive'))),
+        prec ? h('span.bib-sotto', null, plur(prec, 'versione precedente conservata', 'versioni precedenti conservate')) : null,
+        h('details.bib-sotto', null, h('summary', null, 'Dettagli tecnici'), l.id, ...l.pdf.map(p => p.versione ? ' · ' + p.nome + ' ' + p.versione.slice(0, 8) : ''))),
       scheda('Usato da', h('span', null, u.passi.length || u.elementi.length ? [u.passi.length ? plur(u.passi.length, 'passo', 'passi') + ' del percorso' : '', u.elementi.length ? plur(u.elementi.length, 'elemento salvato', 'elementi salvati') : ''].filter(Boolean).join(' · ') : 'Ancora nessuno strumento'),
         u.passi.length || u.elementi.length ? h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'collegamenti'; ridisegna(); } }, 'Vedi i collegamenti') : null));
   }
@@ -230,12 +230,6 @@ const BibliotecaPagina = (() => {
         pdf ? h('button.btn.bib-ripara', { type: 'button', onclick: () => ripara(l) }, 'Ripara errori') : null) : null,
       cerca, v.length ? el : h('div.vuoto', null, 'Indice non ancora estratto.'));
   }
-  function collegamenti(l: LibroRec): HTMLElement {
-    const u = BibliotecaUI.usiLibro(l);
-    return h('div.bib-lista', null,
-      h('h3', null, 'Passi del percorso di studio'), u.passi.length ? h('ul', null, u.passi.map(k => h('li', null, etichettaPasso(k)))) : h('p.tenue.piccolo', null, 'Nessun passo usa ancora questo libro.'),
-      h('h3', null, 'Elementi salvati'), u.elementi.length ? h('ul', null, u.elementi.map(r => h('li', null, (TIPI[r.type] || 'Elemento') + ' · ' + String((r as any).titolo || (r as any).nome || r.id)))) : h('p.tenue.piccolo', null, 'Nessun piano, quiz o appunto cita i suoi file.'));
-  }
   function dettaglio(l: LibroRec): HTMLElement {
     const tabs: [string, string][] = [['panoramica', 'Panoramica'], ['file', 'File'], ['indice', 'Indice'], ['collegamenti', 'Usato da']];   // D5.3: a 360 px le 4 sezioni stanno senza scorrere
     return h('section.bib-dettaglio', { 'aria-label': 'Dettaglio di ' + l.nome },
@@ -244,7 +238,7 @@ const BibliotecaPagina = (() => {
         h('div', null, h('h2', null, l.nome), h('span.bib-sotto', null, [nomeMateria(l.materia), l.pdf.length + ' file', pagine(l) ? pagine(l) + ' pagine' : ''].filter(Boolean).join(' · '))),
         h('button.btn-ico', { type: 'button', 'aria-label': l.preferito ? 'Togli dai preferiti' : 'Aggiungi ai preferiti', 'aria-pressed': String(!!l.preferito), onclick: () => void Stato.salva({ ...l, preferito: !l.preferito }) }, l.preferito ? '★' : '☆')),
       h('div.segmenti', { role: 'tablist', 'aria-label': 'Sezioni del libro' }, tabs.map(([k, t]) => h('button' + (S.tab === k ? '.attivo' : ''), { type: 'button', role: 'tab', 'aria-selected': String(S.tab === k), onclick: () => { S.tab = k; ridisegna(); } }, t))),
-      S.tab === 'file' ? fileParti(l) : S.tab === 'indice' ? indice(l) : S.tab === 'collegamenti' ? collegamenti(l) : panoramica(l));
+      S.tab === 'file' ? fileParti(l) : S.tab === 'indice' ? indice(l) : S.tab === 'collegamenti' ? BibliotecaUI.collegamenti(l) : panoramica(l));
   }
 
   function disegna(): void {

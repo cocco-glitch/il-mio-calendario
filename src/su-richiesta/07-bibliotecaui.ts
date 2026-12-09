@@ -237,5 +237,15 @@ const BibliotecaUI = (() => {
     const x = p.some(w => !n(l.nome).includes(w)) && (l.indice || []).find(v => p.some(w => n(v.capitolo).includes(w)));
     return x ? ' · in «' + x.capitolo + '», p. ' + x.pagina : '';
   }
-  return { cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
+  /** «Usato da» del libro (sta qui per il tetto di biblioteca-pagina.js). */
+  const voceUso = (t: string, f: (() => void) | null) => f ? h('button.voce-lista', { type: 'button', onclick: f }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, t), icona('dx', 18)) : h('div.bib-sotto', null, t);
+  function collegamenti(l: LibroRec): HTMLElement {
+    const u = usiLibro(l);
+    return h('div.bib-lista', null,
+      h('h3', null, 'Passi del percorso di studio'), u.passi.length ? h('div.gruppo', null, u.passi.map(k => voceUso((() => { try { return Studio.etichetta(k); } catch (_) { return k; } })(), Studio.trovaSotto(k) ? () => vaiStudio('piano', { sub: k }) : null))) : h('p.tenue.piccolo', null, 'Nessun passo usa ancora questo libro.'),
+      // U-095: ogni elemento si apre; il piano ha il titolo nel contenuto (prima si vedeva l'id)
+      h('h3', null, 'Elementi salvati'), u.elementi.length ? h('div.gruppo', null, u.elementi.map((r: any) => voceUso((({ pacchetto: 'Piano', qcreato: 'Quiz', carta: 'Flashcard', mazzo: 'Mazzo', appunto: 'Appunto', esame: 'Esame' } as Record<string, string>)[r.type] || 'Elemento') + ' · ' + (r.titolo || r.contenuto?.titolo || r.nome || 'senza titolo'),
+        r.contenuto?.tipo === 'piano' ? () => apriPianoDi(r.contenuto.id) : r.type === 'qcreato' ? () => CreaQuiz.apri(r) : r.type === 'appunto' ? () => apriAppunto(r) : /^(mazzo|carta)$/.test(r.type) ? () => vaiStudio('carte') : null))) : h('p.tenue.piccolo', null, 'Nessun piano, quiz o appunto cita i suoi file.'));
+  }
+  return { collegamenti, cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
 })();
