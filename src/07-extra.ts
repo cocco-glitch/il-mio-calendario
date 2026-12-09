@@ -38,7 +38,7 @@ function vistaErrori(): HTMLElement {
       riga('Soglia «da rifare»', soglia)),
     lista.length ? null : vuoto('Nessuna scheda da rifare. 🎉'),
     Array.from(perMat.entries()).map(([m, xs]) => h('section.card', null,
-      h('h2.card-titolo', { style: { color: coloreMateria(m) } }, nomeMateria(m) + ' · ' + xs.length),
+      h('h2.card-titolo', { style: { '--c': coloreMateria(m) } }, nomeMateria(m) + ' · ' + xs.length),
       xs.sort((a, b) => (Studio.prog(a.s.id)!.punteggio ?? 101) - (Studio.prog(b.s.id)!.punteggio ?? 101)).map(x => {
         const p = Studio.prog(x.s.id)!;
         return h('button.voce-lista', { onclick: () => apriScheda(x.pk, x.mat.m, x.mi.n, x.s) },
@@ -203,7 +203,7 @@ function vistaStatistiche(): HTMLElement {
     ...deboli(),
     sezioneSonno(),
     peggiore ? h('div.indicatore.ritardo', null, 'Materia più indietro: ' + nomeMateria(peggiore.m) + ' (' + peggiore.rit + ' step in ritardo)') : null,
-    righe.map(r => h('section.card', null, h('h2.card-titolo', { style: { color: coloreMateria(r.m) } }, nomeMateria(r.m)),
+    righe.map(r => h('section.card', null, h('h2.card-titolo', { style: { '--c': coloreMateria(r.m) } }, nomeMateria(r.m)),
       h('div.numeri', null, numero(r.Pf + '/' + r.P, 'prioritarie'), numero(r.fatte + '/' + r.tot, 'schede fatte'), numero(r.media != null ? r.media + '%' : '—', 'media punteggi')),
       barra(r.fatte, r.tot, coloreMateria(r.m)),
       h('div.tenue.piccolo', null, durata(r.min7) + ' negli ultimi 7 giorni · ' + r.err + ' da rifare' + (r.rit ? ' · ' + r.rit + ' step in ritardo' : '')))));

@@ -26,6 +26,13 @@
   --z-lungo: 60; --z-mano: 90; --z-pillola: 900; --z-menu: 1000; --z-festa: 9999;
   --accento-testo: var(--accento);   /* v0.56.2: lo calcola applicaTema() per il contrasto AA */
   --raggio: 14px;
+  /* D1 (09/12, scelta dell'utente): scala semantica unica. Testo = tinta 55% + --testo, fondo = tinta 16% + --sup: ≥ 5,1:1 nei 4 temi
+     (il peggiore è l'arancio nel chiaro). Voti delle carte, verdetti, priorità, piano nel calendario derivano da qui. */
+  --sem-rosso: color-mix(in srgb, #e03131 55%, var(--testo)); --sem-rosso-bg: color-mix(in srgb, #e03131 16%, var(--sup));
+  --sem-arancio: color-mix(in srgb, #f08c00 55%, var(--testo)); --sem-arancio-bg: color-mix(in srgb, #f08c00 16%, var(--sup));
+  --sem-verde: color-mix(in srgb, #2f9e44 55%, var(--testo)); --sem-verde-bg: color-mix(in srgb, #2f9e44 16%, var(--sup));
+  --sem-blu: color-mix(in srgb, #1c7ed6 55%, var(--testo)); --sem-blu-bg: color-mix(in srgb, #1c7ed6 16%, var(--sup));
+  --sem-viola: color-mix(in srgb, #7950f2 55%, var(--testo)); --sem-viola-bg: color-mix(in srgb, #7950f2 16%, var(--sup));
   /* v0.57 (BP6): scala tipografica (token). --fs-xs/--fw-xs = coppia già usata in Oggi: il Mese non crea istanze di font nuove (−65 ms al primo disegno) */
   --fs-xs: 10px; --fw-xs: 600; --fs-s: 12px; --fs-m: 13px; --fs-l: 16px;
   --bg: #f5f5f4; --sup: #ffffff; --sup2: #ededeb; --linea: #dededa;
@@ -158,7 +165,7 @@ main { grid-area: main; overflow-y: auto; -webkit-overflow-scrolling: touch; min
 .tabbar button.attivo { color: var(--accento-testo); }
 .tab-ico { position: relative; display: flex; }
 .tab-eti { font-size: 11px; font-weight: 600; }
-.badge { position: absolute; top: -5px; right: -11px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--r-s); background: var(--rosso); color: #fff; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; }
+.badge { position: absolute; top: -5px; right: -11px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--r-s); background: var(--rosso); color: var(--bg); font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; }
 
 .fab {
   position: fixed; right: 16px; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px); z-index: 5;
@@ -216,7 +223,7 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 .spunta { width: 26px; height: 26px; margin: 9px 2px; border-radius: 50%; border: 2px solid var(--c, var(--accento)); flex: none; display: grid; place-items: center; font-size: 15px; font-weight: 800; color: #fff; }
 .spunta.on { background: var(--c, var(--accento)); }
 .task.fatto .voce-titolo { text-decoration: line-through; color: var(--tenue); }
-.prio { color: var(--rosso); font-weight: 800; } .prio.p1 { color: var(--tenue); } .prio.p2 { color: #e9a23b; }
+.prio { color: var(--rosso); font-weight: 800; } .prio.p1 { color: var(--tenue); } .prio.p2 { color: var(--sem-arancio); }
 
 /* ---------- Oggi ---------- */
 .oggi-testa { display: flex; align-items: center; gap: 14px; padding: 4px 2px; }
@@ -389,8 +396,8 @@ body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(s
 .etichetta.prior { background: color-mix(in srgb, var(--rosso) 18%, transparent); color: var(--rosso); } .etichetta.raff { background: color-mix(in srgb, #38bdf8 20%, transparent); color: #1d8fc4; }
 .filtro { background: var(--sup); border-radius: var(--raggio); padding: 0 14px; border: 0; }
 .indicatore { width: 100%; text-align: left; padding: 10px 12px; border-radius: var(--r-m); font-weight: 650; font-size: 14px; }
-.indicatore.pari { background: color-mix(in srgb, #2fbf8f 16%, transparent); color: #1f9a71; } .indicatore.ritardo { background: color-mix(in srgb, var(--rosso) 14%, transparent); color: var(--rosso); }
-.mese-chip.studio { background: color-mix(in srgb, var(--c) 85%, #000 0%); color: #fff; border-left-color: transparent; font-weight: var(--fw-xs); }
+.indicatore.pari { background: var(--sem-verde-bg); color: var(--sem-verde); } .indicatore.ritardo { background: color-mix(in srgb, var(--rosso) 14%, transparent); color: var(--rosso); }
+.mese-chip.studio { background: var(--sem-viola-bg); color: var(--sem-viola); border-left: 3px dashed var(--c); font-weight: var(--fw-xs); }   /* D1, U-179: il piano ha il suo colore (prima quello della materia, come la categoria «Uni»), la materia resta sul bordo */
 .visore { position: fixed; inset: 0; z-index: var(--z-visore); background: var(--bg); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
 .visore-testa { display: flex; align-items: center; gap: 6px; padding: 2px 8px; border-bottom: 1px solid var(--linea); }
 .visore-titolo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 14px; }
@@ -504,12 +511,12 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .carte-mostra { min-height: 56px; font-size: 18px; }   /* A127: Mostra risposta grande, a tutta larghezza */
 .carte-voti { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .voto { border-radius: var(--r-m); padding: 8px 2px; min-height: 52px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; color: #fff; }
-.voto small { opacity: .85; font-size: 12px; }
-.voto-1 { background: #e03131; } .voto-2 { background: #e8590c; } .voto-3 { background: #2f9e44; } .voto-4 { background: #1c7ed6; }
+.voto small { font-size: 12px; }
+.voto-1 { background: var(--sem-rosso-bg); color: var(--sem-rosso); } .voto-2 { background: var(--sem-arancio-bg); color: var(--sem-arancio); } .voto-3 { background: var(--sem-verde-bg); color: var(--sem-verde); } .voto-4 { background: var(--sem-blu-bg); color: var(--sem-blu); }
 .carte-opzioni { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .opzione { border-radius: var(--r-m); padding: 12px 10px; min-height: 64px; color: #fff; display: flex; gap: 8px; align-items: center; text-align: left; font-weight: 600; font-size: 15px; transition: opacity var(--mv-breve), transform var(--mv-breve); }
 .opzione .forma { font-size: 18px; flex: none; }
-.op-0 { background: #e03131; } .op-1 { background: #1c7ed6; } .op-2 { background: #f59f00; } .op-3 { background: #2f9e44; }
+.op-0 { background: var(--sem-rosso-bg); color: var(--sem-rosso); } .op-1 { background: var(--sem-blu-bg); color: var(--sem-blu); } .op-2 { background: var(--sem-arancio-bg); color: var(--sem-arancio); } .op-3 { background: var(--sem-verde-bg); color: var(--sem-verde); }
 .opzione:disabled:not(.giusta):not(.sbagliata) { opacity: .35; }
 .opzione.giusta { outline: 4px solid var(--testo); transform: scale(1.03); }
 .opzione.sbagliata { opacity: .5; text-decoration: line-through; }
@@ -519,7 +526,7 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .carte-campo.sbagliata { border-color: #e03131; background: color-mix(in srgb, #e03131 12%, var(--sup)); }
 .carte-fine { text-align: center; padding: 30px 10px; display: flex; flex-direction: column; gap: 8px; }
 .carte-fine-num { font-size: 48px; font-weight: 800; color: var(--accento-testo); }
-.c-nuove { color: #1c7ed6; } .c-rip { color: #2f9e44; }
+.c-nuove { color: var(--sem-blu); } .c-rip { color: var(--sem-verde); }
 .mazzo-riga { display: flex; align-items: center; }
 .mazzo-riga .voce-corpo { flex: 1; text-align: left; }
 .chip-mini { font-size: 11px; background: var(--sup2); border-radius: var(--r-s); padding: 1px 6px; margin-left: 6px; font-weight: 600; color: var(--tenue); }
@@ -559,7 +566,8 @@ canvas.festa { position: fixed; inset: 0; pointer-events: none; z-index: var(--z
    contenuto (barra delle sezioni, fogli, dialoghi, pulsanti neutri); il contenuto resta su superfici
    piene, leggibili. Senza backdrop-filter (o con vetro disattivato) tutto torna pieno.
    ============================================================ */
-.forma-mat { font-size: .8em; margin-right: 5px; display: inline-block; transform: translateY(-1px); }
+.card-titolo[style*="--c"] { color: color-mix(in srgb, var(--c) 55%, var(--testo)); }   /* D1: prima il colore puro della materia, 2,17–2,80:1 */
+.forma-mat { color: color-mix(in srgb, var(--c, var(--testo)) 55%, var(--testo)); font-size: .8em; margin-right: 5px; display: inline-block; transform: translateY(-1px); }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   /* barra delle sezioni che galleggia (telefono) */
@@ -638,7 +646,7 @@ main.entra .card:nth-child(2) { animation-delay: .03s; } main.entra .card:nth-ch
 .qz-box p, .qz-box blockquote { margin: 0; overflow-wrap: anywhere; } .qz-box blockquote { border-left: 3px solid var(--accento); padding-left: 10px; font-style: italic; }
 .qz-chi { display: block; font-style: normal; font-size: 12px; color: var(--tenue); margin-top: 4px; }
 .qz-etich { font-size: 12px; font-weight: 700;  color: var(--tenue); }
-.qz-verdetto { font-weight: 700; } .qz-verdetto.ok { color: #2fa866; } .qz-verdetto.ko { color: var(--rosso); }
+.qz-verdetto { font-weight: 700; } .qz-verdetto.ok { color: var(--sem-verde); } .qz-verdetto.ko { color: var(--rosso); }
 .qz-passi { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .qz-perche { border-top: 1px solid var(--linea); padding-top: 8px; }
 .qz-altre summary { cursor: pointer; font-weight: 600; } .qz-altre p { margin: 6px 0 0; }
@@ -652,7 +660,7 @@ details.qz-altre { background: var(--sup2); border-radius: var(--r-m); padding: 
 .qz-livelli { display: grid; gap: 8px; } .qz-lvriga { display: grid; grid-template-columns: 110px 1fr 40px; gap: 8px; align-items: center; font-size: 13px; }
 .qz-barra { height: 8px; border-radius: var(--r-xs); background: var(--linea); overflow: hidden; } .qz-barra span { display: block; height: 100%; background: var(--accento); }
 .qz h3 { margin: 6px 0 0; font-size: 14px;  color: var(--tenue); }
-.qz-mod { font-size: 11px; font-weight: 700;  color: #d9921a; align-self: center; }
+.qz-mod { font-size: 11px; font-weight: 700;  color: var(--sem-arancio); align-self: center; }
 .ed-opz { display: grid; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--linea); }
 .ed-giusta input { border-color: var(--ok); box-shadow: inset 3px 0 0 var(--ok); }
 body:has(.visore) .foglio-sfondo { z-index: var(--z-foglio-visore); }

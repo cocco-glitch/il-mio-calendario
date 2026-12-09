@@ -67,7 +67,7 @@ const FORME_BASE: Record<string, string> = { C: '◆', B: '●', F: '▲' };
 const FORME = ['■', '★', '⬟', '⬢', '✚', '◗'];
 function formaMateria(code: string): string { if (FORME_BASE[code]) return FORME_BASE[code]; let x = 0; for (const ch of code) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return FORME[x % FORME.length]; }
 const formaChiave = (k: string) => materiaDi(k) ? formaMateria(materiaDi(k)) : '';
-function segnoMateria(k: string): HTMLElement | null { const f = formaChiave(k); return f ? h('span.forma-mat', { style: { color: coloreChiave(k) }, 'aria-hidden': 'true' }, f) : null; }
+function segnoMateria(k: string): HTMLElement | null { const f = formaChiave(k); return f ? h('span.forma-mat', { style: { '--c': coloreChiave(k) }, 'aria-hidden': 'true' }, f) : null; }
 
 /** 04/12: «p. 5» per una pagina sola, «pp. 5–8» per un intervallo (anche testo già scritto come «5–8» o «5»). */
 const pagTesto = (a: number | string, b?: number | string) => b === undefined || String(a) === String(b) ? (/[–,-]/.test(String(a)) ? 'pp. ' : 'p. ') + a : 'pp. ' + a + '–' + b;
@@ -631,7 +631,7 @@ function vistaStudio(): HTMLElement {
       barra(T.Pf, T.P)),
     pk.materie.map(m => {
       const N = Studio.numeri(m.sottostep.flatMap(Studio.schedeDi));
-      return h('section.card', null, h('h2.card-titolo', { style: { color: coloreMateria(m.m) } }, formaMateria(m.m) + ' ' + m.nome + (m.libro ? ' · ' + m.libro : '')),
+      return h('section.card', null, h('h2.card-titolo', { style: { '--c': coloreMateria(m.m) } }, formaMateria(m.m) + ' ' + m.nome + (m.libro ? ' · ' + m.libro : '')),
         m.sottostep.map(s => { const n = Studio.numeri(Studio.schedeDi(s)); return h('button.voce-lista.sotto', { onclick: () => { UI.studioSub = s.k; disegna(); } },
           h('span.voce-corpo', null,
             h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, s.n + ' · ' + s.titolo, chipRicordo(s.k)),
@@ -735,7 +735,7 @@ function vistaCopertura(piano: PkPiano): HTMLElement {
     h('div.chips', null, [['', 'Tutte']].concat(Array.from(new Set(cop.map(c => c.m))).map(m => [m, nomeMateria(m)])).map(([m, t]) => h('button.chip' + (UI.copMateria === m ? '.attivo' : ''), { onclick: () => { UI.copMateria = m; disegna(); } }, t))),
     h('div.chips', null, h('button.chip' + (!UI.copStato ? '.attivo' : ''), { onclick: () => { UI.copStato = ''; disegna(); } }, 'Tutti · ' + (conta('E') + conta('I') + conta('N'))),
       ['E', 'I', 'N'].map(st => h('button.chip' + (UI.copStato === st ? '.attivo' : ''), { onclick: () => { UI.copStato = st; disegna(); } }, ETI[st][0] + ' · ' + conta(st)))),
-    Array.from(new Set(cop.map(c => c.m))).filter(m => filtrate.some(c => c.m === m)).map(m => h('section.card', null, h('h2.card-titolo', { style: { color: coloreMateria(m) } }, nomeMateria(m) + ' — copertura del syllabus'),
+    Array.from(new Set(cop.map(c => c.m))).filter(m => filtrate.some(c => c.m === m)).map(m => h('section.card', null, h('h2.card-titolo', { style: { '--c': coloreMateria(m) } }, nomeMateria(m) + ' — copertura del syllabus'),
       filtrate.filter(c => c.m === m).map(c => {
         const t = Studio.trovaSotto(c.k), fatto = Studio.stepFatto(c.k, piano);
         return h('button.voce-lista', { onclick: () => { if (t) { UI.studioSub = c.k; disegna(); } } },
