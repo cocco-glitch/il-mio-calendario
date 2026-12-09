@@ -79,9 +79,13 @@ const Crea = (() => {
 
       h('div.bottoni', null, h('button.btn', { onclick: () => { v.chiudi(); CreaQuiz.nuovo(); } }, '＋ Crea un quiz')),
       lista.length ? h('div.chips', null, h('span.piccolo', null, 'Esporta:'), ...([['errori', 'Errori'], ['illusione', 'Illusioni'], ['bloom3', 'Bloom ≥ 3']] as const).map(([fx, n]) => h('button.chip', { onclick: () => QuizApp.esporta(lista.flatMap(r => r.domande), fx, 'Quiz creati in app', Dominio.archetipoMateria(lista[0] ? lista[0].materia : '')) }, n))) : null,
-      lista.length ? h('div.lista', null, ...lista.map(r => { const st = QuizApp.stat(r.id); const ultima = st.length ? st[0] : null;
+      lista.length ? h('div.lista', null, ...lista.map(r => { const st = QuizApp.stat(r.id); const ultima = st.length ? { ok: st.filter(x => x.esito).length, n: st.length } : null;   // U-151: StatQ è per domanda (prima si mostrava il conto di una sola domanda: «1/1»)
         return h('div.qc-riga', null, lungo(h('button.voce-lista', { onclick: () => { v.chiudi(); CreaQuiz.apri(r); } }, h('span.voce-corpo', null, h('span.voce-titolo', null, '✨ ' + r.titolo),
-          h('span.voce-sotto', null, r.materia + (r.ripresa ? ' · Generazione da riprendere' : '') + ' · ' + r.domande.length + (r.domande.length === 1 ? ' domanda' : ' domande') + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' : '') + ' · ' + new Date(r.creato).toLocaleDateString('it-IT') + (ultima ? ' · ultima: ' + ultima.ok + '/' + ultima.n : '') + ' · fonti: ' + r.fonti.map(f => f.nome + (f.pagine ? ' p. ' + f.pagine.split(',').slice(0, 4).join(',') + (f.pagine.split(',').length > 4 ? '…' : '') : '')).join('; ')))), () => menu(r), r.titolo),
+          h('span.voce-sotto', null, r.materia + (r.ripresa ? ' · Generazione da riprendere' : '') + ' · ' + r.domande.length + (r.domande.length === 1 ? ' domanda' : ' domande') + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' : '')
+            // U-151: «ultime risposte: 3 giuste su 5» (l'ultimo esito di ogni domanda risposta) invece di «ultima: 1/1»; niente «fonti:» vuoto né data non valida
+            + (r.creato && !isNaN(Date.parse(r.creato)) ? ' · ' + new Date(r.creato).toLocaleDateString('it-IT') : '')
+            + (ultima ? ' · ultime risposte: ' + ultima.ok + (ultima.ok === 1 ? ' giusta' : ' giuste') + ' su ' + ultima.n : '')
+            + (r.fonti.length ? ' · fonti: ' + r.fonti.map(f => f.nome + (f.pagine ? ' p. ' + f.pagine.split(',').slice(0, 4).join(',') + (f.pagine.split(',').length > 4 ? '…' : '') : '')).join('; ') : '')))), () => menu(r), r.titolo),
           tendina('⋯', () => menu(r).map(x => x && { testo: x.t, azione: x.f, pericolo: x.pericolo }), 'Azioni: ' + r.titolo)); })) : vuoto('Nessun quiz creato in app per ora.')));
   }
   return { COSE, fonti, apri, avanzati, quizCreati };

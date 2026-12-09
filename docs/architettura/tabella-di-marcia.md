@@ -189,7 +189,7 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 | U-078 | media | S | «Chiudi» del quiz porta a «Quiz creati in app» | `src/07-creaquiz.ts:244`; `src/su-richiesta/07-quizpiano.ts:88` || ✅ 09/12 notte sul ramo: `CreaQuiz.apri(r, ritorno)`; dal foglio Quiz di una voce del piano «Chiudi» torna al piano; da «Quiz creati in app» ci torna come prima. Test `test/u078_chiudi_quiz.py` 4 controlli, 2 rossi sulla base 450091c |
 | U-082 | media | M | Stesso quiz per tutti i livelli dell'unità (L1–L4 e ripassi) | `src/su-richiesta/07-quizpiano.ts:83,88` |  |
 | U-086 | media | S | Quiz creato da un capitolo intitolato col nome del libro | `src/su-richiesta/07-quizpiano.ts:66,168,170`; `src/07-creaquiz.ts:435` |  |
-| U-151 | bassa | S | «I miei quiz»: «ultima: 1/1» e «fonti:» vuoto | `src/07-creaquiz.ts:253-255` |  |
+| U-151 | bassa | S | «I miei quiz»: «ultima: 1/1» e «fonti:» vuoto | `src/07-creaquiz.ts:253-255` || ✅ 09/12 notte sul ramo: «ultima: 1/1» era il conto di una sola domanda (StatQ è per domanda); ora «ultime risposte: X giuste su Y» sull'ultimo esito di ogni domanda risposta; «fonti:» solo se ci sono; niente «Invalid Date». Codice in `src/su-richiesta/07-crea.ts`. Test `test/u151_elenco_quiz.py` 7 controlli, 4 rossi sulla base c33ae34 |
 
 ### R7 — Archivio PDF a due spazi (3 aperti, 11.5 h)
 
