@@ -22,6 +22,9 @@ const Calcolatrice = (() => {
   const prova = (e: string): number | null => { try { const x = Calcolo.valuta(e.replace(/−/g, '-')); return isFinite(x) ? x : null; } catch (_) { return null; } };
 
   function monta(d: HTMLElement, st: StatoCalcolatrice, cambia: () => void = () => {}): void {
+    // U-195: nel pannello «Calcolo» del quiz, che sul telefono copre la domanda, ne riporta il testo (3 righe) sotto il titolo
+    const pan = d.closest('.qz-pannello'), q = document.querySelector('.qz-domanda')?.textContent?.trim();
+    if (pan && q && !pan.querySelector('.qz-pannello-domanda')) pan.querySelector('.qz-pannello-testa')?.after(h('p.qz-pannello-domanda', { title: q }, q));
     const sopra = h('div.calc-sopra', { 'aria-hidden': 'true' });
     const schermo = h('output.calc-schermo', { 'aria-label': 'Risultato', 'aria-live': 'polite' });
     const tasti = h('div.calc-tasti', { role: 'group', 'aria-label': 'Tasti della calcolatrice' });
