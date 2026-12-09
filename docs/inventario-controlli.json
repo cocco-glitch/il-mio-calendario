@@ -84,7 +84,6 @@
   "button | Calendario e notifiche Categorie, avvisi, Google Calendar e .ics",
   "button | Cerca",
   "button | Dati e backup Google Drive non collegato",
-  "button | Note Nessuna nota",
   "button | Problemi tecnici (#)",
   "button | Promemoria Niente da fare",
   "button | Studio e AI Piano, ripassi, chiave AI, regole",
@@ -100,10 +99,12 @@
   "tab | Inbox"
  ],
  "360 · note": [
-  "button | Altro",
   "button | Cerca",
+  "button | Seleziona",
   "button | Suggerimenti di questa schermata",
-  "input:search | Cerca nelle note…"
+  "button | ⤓ Importa",
+  "button | ＋ Nuovo appunto",
+  "input:search | Cerca negli appunti…"
  ],
  "360 · cerca": [
   "button | Cerca",
@@ -854,7 +855,6 @@
   "button | Calendario e notifiche Categorie, avvisi, Google Calendar e .ics",
   "button | Cerca",
   "button | Dati e backup Google Drive non collegato",
-  "button | Note Nessuna nota",
   "button | Problemi tecnici (#)",
   "button | Promemoria Niente da fare",
   "button | Studio e AI Piano, ripassi, chiave AI, regole",
@@ -871,11 +871,13 @@
   "tab | Inbox"
  ],
  "1280 · note": [
-  "button | Altro",
   "button | Cerca",
   "button | Nuovo",
+  "button | Seleziona",
   "button | Suggerimenti di questa schermata",
-  "input:search | Cerca nelle note…"
+  "button | ⤓ Importa",
+  "button | ＋ Nuovo appunto",
+  "input:search | Cerca negli appunti…"
  ],
  "1280 · cerca": [
   "button | Cerca",

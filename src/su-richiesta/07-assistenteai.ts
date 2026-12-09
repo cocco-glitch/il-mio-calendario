@@ -28,7 +28,7 @@ const AssistenteAI = (() => {
     oggi: () => vai('oggi'), calendario: () => vai('cal'), studio: () => vaiStudio('schede'), piano: () => vaiStudio('piano'),
     carte: () => vaiStudio('carte'), errori: () => vaiStudio('errori'), statistiche: () => vaiStudio('statistiche'),
     esami: () => vaiStudio('esami'), syllabus: () => vaiStudio('syllabus'), tabelle: () => vaiStudio('tabelle'),
-    appunti: () => vai('appunti'), promemoria: () => vai('task'), note: () => vai('note'), impostazioni: () => vai('altro'), altro: () => vai('altro'),
+    appunti: () => vai('appunti'), promemoria: () => vai('task'), note: () => vai('appunti'), impostazioni: () => vai('altro'), altro: () => vai('altro'),
     biblioteca: () => vai('biblioteca'),   // U-062
   };
   const GG = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];

@@ -83,7 +83,7 @@ const MenuLungo = {
           .concat(ult.map((a: any) => ({ t: a.titolo || '(senza titolo)', sotto: 'Ultimo modificato', ic: 'documento', f: () => { vai('appunti'); apriAppunto(a); } })));
       }
       case 'altro': return [
-        { t: 'Promemoria', ic: 'task', f: () => vai('task') }, { t: 'Note', ic: 'note', f: () => vai('note') },
+        { t: 'Promemoria', ic: 'task', f: () => vai('task') },
         { t: 'Aspetto', ic: 'ingranaggio', f: () => { UI.altroSez = 'aspetto'; vai('altro'); } },
         { t: 'Studio e AI', ic: 'ai', f: () => { UI.altroSez = 'studio'; vai('altro'); } },
         Drive.collegato ? { t: 'Sincronizza ora', ic: 'nuvola', f: () => Drive.syncOra() } : { t: 'Collega Google Drive', ic: 'nuvola', f: () => Drive.login() },
@@ -125,9 +125,6 @@ const MenuLungo = {
       e ? { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaEsame(e) } : null,
     ];
   },
-  /** 06/12 sera: note (elenco e Cerca). Oggi la nota non ha altre azioni: niente voci inventate. */
-  nota: (n: Nota): (VoceLungo | null)[] => [n.giorno ? { t: 'Apri il giorno', ic: 'cal', f: () => vai('cal', 'giorno', daYmd(n.giorno!)) } : null,
-    { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaNota(n) }],
   // v0.80.2 (⭐ tasti multifunzione): evento, promemoria, «+», giorno del mese
   // `o` assente (Cerca): si lavora sull'evento intero, come il tocco normale
   evento: (ev: Evento, o?: Occ): VoceLungo[] => [{ t: 'Modifica', ic: 'matita', f: () => apriEvento(ev, o) },
@@ -137,7 +134,7 @@ const MenuLungo = {
     t.fatto ? null : { t: 'Rimanda a domani', ic: 'sveglia', f: () => { Stato.salva({ ...t, scadenza: ymd(piuGiorni(oggi(), 1)) + (t.scadenza || '').slice(10) }); avviso('Rimandato a domani: ' + t.titolo); } },
     { t: 'Modifica', ic: 'matita', f: () => apriTask(t) }, { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaTask(t) }],
   nuovo: (g?: Date): VoceLungo[] => [{ t: 'Evento', ic: 'cal', f: () => apriEvento(undefined, undefined, { inizio: g || oggi() }) },
-    { t: 'Promemoria', ic: 'sveglia', f: () => apriTask(undefined, g ? { scadenza: ymd(g) } : undefined) }, { t: 'Nota', ic: 'documento', f: () => apriNota() },
+    { t: 'Promemoria', ic: 'sveglia', f: () => apriTask(undefined, g ? { scadenza: ymd(g) } : undefined) },
     { t: 'Appunto', ic: 'libro', f: () => apriAppunto() }],
   /** U-056 allineamento 2 (08/12): argomento `i` dell'indice del libro `l` (Biblioteca). Apri e Correggi vivono nel chunk e arrivano già pronte. */
   argomento: (l: LibroRec, i: number, apri: () => void, correggi: () => void): VoceLungo[] => [{ t: 'Apri nel lettore', ic: 'documento', f: apri },

@@ -35,7 +35,7 @@ with sync_playwright() as p:
     pg.locator('.riga', has_text='Effetto vetro').locator('select').select_option('no'); pg.wait_for_timeout(200)
     ok(pg.evaluate("document.documentElement.dataset.vetro") == 'no' and pg.evaluate("getComputedStyle(document.querySelector('.tabbar')).position") != 'fixed', 'disattivato: superfici piene, barra normale')
     ctx2 = b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
-    pg2 = ctx2.new_page(); pg2.goto(URL); pg2.wait_for_selector('.tabbar'); pg2.wait_for_timeout(500); pg2.evaluate("vai('note')")
+    pg2 = ctx2.new_page(); pg2.goto(URL); pg2.wait_for_selector('.tabbar'); pg2.wait_for_timeout(500); pg2.evaluate("vai('task')")
     ok(pg2.evaluate("getComputedStyle(document.querySelector('main.entra > .pagina')).animationName") == 'none', 'movimento ridotto rispettato')
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

@@ -5,7 +5,7 @@
 // (in 07-main.ts) ricostruisce la schermata a ogni cambio di dati.
 // ============================================================
 
-type Scheda = 'oggi' | 'cal' | 'studio' | 'biblioteca' | 'appunti' | 'task' | 'note' | 'altro' | 'cerca';
+type Scheda = 'oggi' | 'cal' | 'studio' | 'biblioteca' | 'appunti' | 'task' | 'altro' | 'cerca';
 type VistaCal = 'giorno' | 'settimana' | 'mese' | 'agenda';
 
 const UI = {
@@ -36,7 +36,7 @@ const UI = {
 const ORA_PX = 52; // altezza di un'ora nella griglia oraria
 
 function vai(scheda: Scheda, vista?: VistaCal, data?: Date): void {
-  UI.scheda = scheda;
+  UI.scheda = scheda as string === 'note' ? 'appunti' : scheda;   // D10: le Note sono negli Appunti (comandi, link e stati vecchi)
   if (vista) UI.vista = vista;
   if (data) UI.data = inizioGiorno(data);
   disegna();
@@ -514,30 +514,6 @@ function vistaTask(): HTMLElement {
 }
 
 // ---------- NOTE ----------
-function vistaNote(): HTMLElement {
-  const lista = h('div');
-  const zonaTag = h('div.chips');
-  function aggiorna(): void {
-    const tutte = Stato.tutti<Nota>('nota').filter(n => (n.testo.trim() || !n.giorno) && !Appunti.notaMigrata(n)).sort((a, b) => b.updatedAt - a.updatedAt);
-    const tags = Array.from(new Set(tutte.flatMap(n => n.tag))).sort();
-    svuota(zonaTag);
-    tags.forEach(t => zonaTag.appendChild(h('button.chip' + (UI.tagNote === t ? '.attivo' : ''), { onclick: () => { UI.tagNote = UI.tagNote === t ? '' : t; aggiorna(); } }, '#' + t)));
-    const q = norm(UI.qNote);
-    const viste = tutte.filter(n => (!UI.tagNote || n.tag.includes(UI.tagNote)) && (!q || normRec('nota:' + n.id, n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q)));
-    svuota(lista);
-    if (!viste.length) lista.appendChild(vuoto(tutte.length ? 'Nessuna nota trovata.' : 'Ancora nessuna nota. Tocca + per scriverne una.'));
-    viste.forEach(n => lista.appendChild(lungo(h('button.card.nota-card', { onclick: () => apriNota(n) },
-      h('span.voce-titolo', null, n.titolo || '(senza titolo)'),
-      h('span.nota-estratto', null, n.testo.replace(/[#*`]/g, '').slice(0, 140)),
-      h('span.voce-sotto', null, n.giorno ? 'Nota del giorno · ' : '', fmt(new Date(n.updatedAt), { day: 'numeric', month: 'short' }), n.tag.map(t => ' #' + t)),
-    ), () => MenuLungo.nota(n), n.titolo)));
-  }
-  aggiorna();
-  return h('div.pagina', null,
-    h('input.rapido', { type: 'search', placeholder: 'Cerca nelle note…', value: UI.qNote, oninput: (e: Event) => { UI.qNote = (e.target as HTMLInputElement).value; aggiorna(); } }),
-    zonaTag, lista);
-}
-
 // ---------- CERCA (globale) ----------
 function vistaCerca(): HTMLElement {
   const ris = h('div');
@@ -547,19 +523,16 @@ function vistaCerca(): HTMLElement {
     if (q.length < 2) { ris.appendChild(vuoto('Scrivi almeno 2 lettere: cerco in eventi, promemoria, note, impostazioni, libri, flashcard, step, appunti, concetti e domande.')); return; }
     const ev = Stato.tutti<Evento>('evento').filter(e => normRec('ev:' + e.id, e.titolo + ' ' + (e.luogo || '') + ' ' + (e.note || '')).includes(q)).sort((a, b) => a.inizio < b.inizio ? 1 : -1);
     const tk = Stato.tutti<Task>('task').filter(t => normRec('task:' + t.id, t.titolo + ' ' + (t.note || '')).includes(q));
-    const nt = Stato.tutti<Nota>('nota').filter(n => normRec('nota:' + n.id, n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q));
     if (ev.length) ris.appendChild(scheda('Eventi · ' + ev.length, ev.slice(0, 50).map(e => lungo(h('button.voce-lista', { onclick: () => apriEvento(e) },
       h('span.barra', { style: { background: coloreEvento(e) } }),
       h('span.voce-corpo', null, h('span.voce-titolo', null, e.titolo), h('span.voce-sotto', null, fmt(daDt(e.inizio), { day: 'numeric', month: 'short', year: 'numeric' }), e.rrule ? ' · ' + testoRicorrenza(e.rrule) : ''))), () => MenuLungo.evento(e), e.titolo))));
     // U-061: «Nessun risultato» solo dopo la ricerca nello studio (prima compariva e restava sotto i risultati arrivati dopo)
-    const nessuno = () => !ev.length && !tk.length && !nt.length && !imps.length;
+    const nessuno = () => !ev.length && !tk.length && !imps.length;
     void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.cerca(q), () => null).then(x => {
       if (!ris.isConnected || norm(UI.q.trim()) !== q) return;
       if (x) ris.prepend(x); else if (nessuno()) ris.appendChild(vuoto('Nessun risultato.'));
     });
     if (tk.length) ris.appendChild(scheda('Promemoria · ' + tk.length, tk.slice(0, 50).map(rigaTask)));
-    if (nt.length) ris.appendChild(scheda('Note · ' + nt.length, nt.slice(0, 50).map(n => lungo(h('button.voce-lista', { onclick: () => apriNota(n) },
-      h('span.voce-corpo', null, h('span.voce-titolo', null, n.titolo || '(senza titolo)'), h('span.voce-sotto', null, n.testo.slice(0, 80)))), () => MenuLungo.nota(n), n.titolo))));
     const imps = GRUPPI_ALTRO.filter(g => norm(g[1] + ' ' + g[2] + ' ' + PAROLE_ALTRO[g[0]]).split(/\s+/).some(p => p.startsWith(q) || q.split(/\s+/).some(w => w.length > 2 && p.startsWith(w))));
     if (imps.length) ris.appendChild(scheda('Impostazioni', imps.map(g => h('button.voce-lista', { onclick: () => { UI.altroSez = g[0]; vai('altro'); } },
       h('span.voce-corpo', null, h('span.voce-titolo', null, g[1]), h('span.voce-sotto', null, 'Altro › ' + g[1] + ' · ' + g[2]))))));
@@ -637,14 +610,12 @@ function vistaAltro(): HTMLElement {
     case 'dati': return h('div.pagina.sotto', null, sezDrive, sezDati, versione);
   }
   const nTask = Stato.tutti<Task>('task').filter(t => !t.fatto).length;
-  const nNote = Stato.tutti<Nota>('nota').filter(n => !Appunti.notaMigrata(n)).length;
   const tessera = (sch: Scheda, ic: string, tit: string, sotto: string, cls: string) =>
     h('button.tessera-altro.' + cls, { onclick: () => vai(sch) }, h('span.tessera-ico', null, icona(ic, 20)), h('span.tessera-tit', null, tit), h('span.tenue.piccolo', null, sotto));
   return h('div.pagina', null,
     Aggiornamento.riga(),
     h('div.tessere-altro', null,
-      tessera('task', 'task', 'Promemoria', nTask ? nTask + ' da fare' : 'Niente da fare', 'arancio'),
-      tessera('note', 'note', 'Note', nNote ? nNote + (nNote === 1 ? ' nota' : ' note') : 'Nessuna nota', 'viola')),
+      tessera('task', 'task', 'Promemoria', nTask ? nTask + ' da fare' : 'Niente da fare', 'arancio')),   // D10: le Note sono negli Appunti
     h('div.gruppo-titolo.fuori', null, 'Impostazioni'),
     h('div.card.lista-gruppi', null, GRUPPI_ALTRO.map(([k, tit, sotto, ic, col]) =>
       h('button.riga-gruppo', { onclick: () => { UI.altroSez = k; disegna(); } },

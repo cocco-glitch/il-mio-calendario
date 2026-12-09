@@ -175,7 +175,7 @@ function disegna(): void {
   const app = document.getElementById('app')!;
   const fuoco = ricordaFuoco(app);
   const aperti = new Set(Array.from(app.querySelectorAll<HTMLDetailsElement>('main details[open]')).map(chiaveDettagli).filter(Boolean));
-  document.documentElement.dataset.sfondo = ['oggi', 'cal', 'altro', 'task', 'note'].includes(UI.scheda) ? 'vivo' : 'fermo';   // redesign blocco 3
+  document.documentElement.dataset.sfondo = ['oggi', 'cal', 'altro', 'task'].includes(UI.scheda) ? 'vivo' : 'fermo';   // redesign blocco 3
   // ricordo lo scorrimento della griglia oraria per non "saltare" a ogni salvataggio
   const vecchiaGriglia = app.querySelector('.gr-scroll');
   const scrollGriglia = vecchiaGriglia ? vecchiaGriglia.scrollTop : -1;
@@ -183,18 +183,18 @@ function disegna(): void {
   const scrollMain = vecchioMain ? vecchioMain.scrollTop : 0;
   const stessaScheda = vecchioMain && vecchioMain.dataset.scheda === UI.scheda + (UI.scheda === 'cal' ? UI.vista : '');
 
-  const titoli: Record<Scheda, string> = { oggi: 'Oggi', cal: 'Calendario', studio: 'Studio', biblioteca: 'Biblioteca', appunti: 'Appunti', task: 'Promemoria', note: 'Note', altro: UI.altroSez ? (GRUPPI_ALTRO.find(g => g[0] === UI.altroSez) || ['', 'Altro'])[1] : 'Altro', cerca: 'Cerca' };
+  const titoli: Record<Scheda, string> = { oggi: 'Oggi', cal: 'Calendario', studio: 'Studio', biblioteca: 'Biblioteca', appunti: 'Appunti', task: 'Promemoria', altro: UI.altroSez ? (GRUPPI_ALTRO.find(g => g[0] === UI.altroSez) || ['', 'Altro'])[1] : 'Altro', cerca: 'Cerca' };
   // U-046: confine d'errore per vista: un dato rotto non blocca più tutta l'app (barra e Altro restano raggiungibili)
   let vista: HTMLElement;
   try { vista = UI.scheda === 'oggi' ? vistaOggi() : UI.scheda === 'cal' ? vistaCalendario() : UI.scheda === 'studio' ? vistaStudio() : UI.scheda === 'biblioteca' ? vistaBiblioteca() : UI.scheda === 'task' ? vistaTask()
-    : UI.scheda === 'note' ? vistaNote() : UI.scheda === 'appunti' ? vistaAppunti() : UI.scheda === 'cerca' ? vistaCerca() : vistaAltro(); }
+    : UI.scheda === 'appunti' ? vistaAppunti() : UI.scheda === 'cerca' ? vistaCerca() : vistaAltro(); }
   catch (e) { Registro.errore('vista', e); vista = vistaGuasta(e); }   // una volta sola: console.error passerebbe anche dal registro
 
   const daFare = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length;
   // v0.34: 5 sezioni in barra; Promemoria e Note vivono in Altro (con scorciatoie in Oggi)
   const schede: [Scheda, string, string][] = [['oggi', 'Oggi', 'oggi'], ['cal', 'Calendario', 'cal'], ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri'], ['appunti', 'Appunti', 'appunti'], ['altro', 'Altro', 'altro']];
   const nascoste = imp().tabNascoste || [];
-  const inAltro = UI.scheda === 'task' || UI.scheda === 'note';
+  const inAltro = UI.scheda === 'task';
   const nav = h('nav.tabbar', { 'aria-label': 'Sezioni' }, schede.filter(([s]) => s === 'oggi' || s === 'altro' || !nascoste.includes(s)).map(([s, t, ic]) => {
     const att = UI.scheda === s || (s === 'altro' && inAltro);
     return lungo(h('button' + (att ? '.attivo' : ''), { onclick: () => transizione(s, () => { if (s === 'studio') UI.studioSub = null; if (s === 'altro') UI.altroSez = null; vai(s); }), 'aria-current': att ? 'page' : null, 'aria-label': s === 'altro' && Aggiornamento.pronto() ? 'Altro · aggiornamento pronto' : null },
@@ -202,14 +202,14 @@ function disegna(): void {
       h('span.tab-eti', null, t)), () => MenuLungo.sezione(s), t);
   }));
   // direzione dell'animazione: verso destra o sinistra secondo la posizione in barra
-  const ordine = ['oggi', 'cal', 'studio', 'biblioteca', 'appunti', 'altro', 'task', 'note', 'cerca'];
+  const ordine = ['oggi', 'cal', 'studio', 'biblioteca', 'appunti', 'altro', 'task', 'cerca'];
   const prima = vecchioMain ? ordine.indexOf((vecchioMain.dataset.scheda || '').replace(/(giorno|settimana|mese|agenda)$/, '')) : -1;
   const dir = prima < 0 ? '' : ordine.indexOf(UI.scheda) >= prima ? '.da-dx' : '.da-sx';
   const indietro = inAltro || (UI.scheda === 'altro' && UI.altroSez)
     ? h('button.indietro', { onclick: () => { if (UI.scheda === 'altro') UI.altroSez = null; vai('altro'); } }, icona('sx', 20), 'Altro') : null;
   // U-060: da Oggi il promemoria nuovo scade oggi, se no non comparirebbe in Oggi (la data si toglie nel modulo)
   const giornoNuovo = UI.scheda === 'cal' ? UI.data : UI.scheda === 'oggi' ? oggi() : undefined;
-  const nuovo = () => UI.scheda === 'task' ? apriTask() : UI.scheda === 'note' ? apriNota() : UI.scheda === 'appunti' ? apriAppunto() : apriNuovo(giornoNuovo);
+  const nuovo = () => UI.scheda === 'task' ? apriTask() : UI.scheda === 'appunti' ? apriAppunto() : apriNuovo(giornoNuovo);
 
   const main = h('main' + (stessaScheda ? '' : '.entra' + dir), { 'data-scheda': UI.scheda + (UI.scheda === 'cal' ? UI.vista : '') }, vista);
   svuota(app);
@@ -363,7 +363,7 @@ function scorciatoiaAvvio(): void {
  *  riuscito. Un record creato qui prende updatedAt = ora e, se girasse prima di aver ricevuto i dati degli altri dispositivi, nell'unione
  *  batterebbe la stessa cosa già migrata e modificata altrove (innesti, appunti del giorno, materie). Dopo ogni sync riuscito rigirano. */
 const MIGRAZIONI: [string, () => unknown][] = [
-  ['note del giorno → appunti (v0.60)', () => Appunti.migraNoteGiorno()],
+  ['note → appunti (v0.60 del giorno, D10 tutte)', () => Appunti.migraNote()],
   ['materie di base (v0.64.1)', () => Studio.migraMaterieBase()],
   ['pacchetti da Drive → innesti (v0.58.2)', () => ImportaDrive.migraVecchi()],
   ['titoli dei piani AI senza data ISO (U-057)', () => PianiAI.migraTitoli()],

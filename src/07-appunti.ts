@@ -187,18 +187,20 @@ const Appunti = (() => {
     Stato.salva(a, true); return a;
   }
   function sincronizzaGiorno(k: string): [number, number] { const a = Stato.prendi<Appunto>(idGiorno(k)); return a ? sincronizzaCarte(a) : [0, 0]; }
-  /** Una tantum, idempotente: ogni vecchia nota del giorno con testo diventa il suo appunto datato (la nota resta intatta). */
-  function migraNoteGiorno(): number {
+  /** Una tantum, idempotente: ogni vecchia nota con testo diventa un appunto e la nota resta intatta (si può tornare indietro).
+   *  N1 (v0.60): la nota del giorno → l'appunto datato di quel giorno. D10 (09/12): le altre note di Altro → `ap-nota-<id>`,
+   *  con i tag in fondo come #tag e la data della nota; un solo archivio di testo libero. */
+  function migraNote(): number {
     let n = 0;
     for (const x of Stato.tutti<Nota>('nota')) {
-      if (!x.giorno || !x.testo.trim() || Stato.esiste(idGiorno(x.giorno))) continue;
-      Stato.salva(nuovo({ id: idGiorno(x.giorno), titolo: titoloGiorno(x.giorno), testo: x.testo, creato: x.giorno, giorno: x.giorno }), true); n++;
+      if (x.giorno ? !x.testo.trim() || Stato.esiste(idGiorno(x.giorno)) : !(x.titolo + x.testo).trim() || Stato.esiste('ap-nota-' + x.id)) continue;
+      Stato.salva(nuovo(x.giorno ? { id: idGiorno(x.giorno), titolo: titoloGiorno(x.giorno), testo: x.testo, creato: x.giorno, giorno: x.giorno }
+        : { id: 'ap-nota-' + x.id, titolo: x.titolo.trim() || x.testo.trim().split('\n')[0].slice(0, 60), creato: ymd(new Date(x.updatedAt || Date.now())),
+          testo: x.testo + (x.tag.length ? '\n\n' + x.tag.map(t => '#' + t).join(' ') : '') }), true); n++;
     }
     if (n) Stato.notifica();
     return n;
   }
-  /** La vecchia nota del giorno è già diventata un appunto (si nasconde dall'elenco Note). */
-  const notaMigrata = (x: Nota) => !!x.giorno && Stato.esiste(idGiorno(x.giorno));
   /** v0.60 (N2): gli step a cui collegare un appunto — prima le voci dei piani attivi, poi i sotto-step dei corsi. */
   function passiCollegabili(): { k: string; t: string }[] {
     const visti = new Set<string>(), out: { k: string; t: string }[] = [];
@@ -207,7 +209,7 @@ const Appunti = (() => {
     for (const pk of Studio.pkStep()) for (const ma of pk.materie) for (const s of ma.sottostep) metti(s.k, s.titolo);
     return out;
   }
-  return { daRichiamo, passiCollegabili, idGiorno, testoGiorno, salvaGiorno, sincronizzaGiorno, migraNoteGiorno, notaMigrata, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
+  return { daRichiamo, passiCollegabili, idGiorno, testoGiorno, salvaGiorno, sincronizzaGiorno, migraNote, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
 })();
 
 /** Chiede conferma e salva la copia su Drive (regola: niente su Drive senza conferma). */

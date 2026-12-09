@@ -58,23 +58,23 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     pg.evaluate("document.querySelectorAll('.visore').forEach(v => v.chiudi && v.chiudi())")
 
-    # --- U-010 ---
-    pg.evaluate("apriNota()"); pg.wait_for_selector('.foglio input')
-    pg.locator('.foglio input').first.fill('Nota importante')
+    # --- U-010 --- (con l'editor del promemoria: dal 09/12, D10, l'editor delle Note non c'è più)
+    pg.evaluate("apriTask()"); pg.wait_for_selector('.foglio input')
+    pg.locator('.foglio input').first.fill('Promemoria importante')
     pg.mouse.click(5, 5)   # sfondo
     pg.wait_for_selector('dialog.dialogo-sfondo[open]')
     ok('Salvare le modifiche?' in pg.inner_text('dialog.dialogo-sfondo[open]'), 'U-010: tocco sullo sfondo con modifiche → «Salvare le modifiche?»')
     pg.locator('dialog.dialogo-sfondo[open]').get_by_role('button', name='Salva', exact=True).click(); pg.wait_for_timeout(200)
-    ok(not pg.locator('.foglio-sfondo').count() and any(n['titolo'] == 'Nota importante' for n in pg.evaluate("Stato.tutti('nota')")), 'U-010: «Salva» salva e chiude')
-    pg.evaluate("apriNota()"); pg.wait_for_selector('.foglio input')
+    ok(not pg.locator('.foglio-sfondo').count() and any(n['titolo'] == 'Promemoria importante' for n in pg.evaluate("Stato.tutti('task')")), 'U-010: «Salva» salva e chiude')
+    pg.evaluate("apriTask()"); pg.wait_for_selector('.foglio input')
     pg.locator('.foglio input').first.fill('Da buttare')
     pg.keyboard.press('Escape'); pg.wait_for_selector('dialog.dialogo-sfondo[open]')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     ok(pg.locator('.foglio-sfondo').count() == 1, 'U-010: Esc sul dialogo = resta nel foglio, niente perso')
     pg.get_by_role('button', name='Annulla').first.click(); pg.wait_for_selector('dialog.dialogo-sfondo[open]')
     pg.locator('dialog.dialogo-sfondo[open]').get_by_role('button', name='Non salvare').click(); pg.wait_for_timeout(200)
-    ok(not pg.locator('.foglio-sfondo').count() and not any(n['titolo'] == 'Da buttare' for n in pg.evaluate("Stato.tutti('nota')")), 'U-010: «Non salvare» chiude senza salvare')
-    pg.evaluate("apriNota()"); pg.wait_for_selector('.foglio input'); pg.get_by_role('button', name='Annulla').first.click(); pg.wait_for_timeout(200)
+    ok(not pg.locator('.foglio-sfondo').count() and not any(n['titolo'] == 'Da buttare' for n in pg.evaluate("Stato.tutti('task')")), 'U-010: «Non salvare» chiude senza salvare')
+    pg.evaluate("apriTask()"); pg.wait_for_selector('.foglio input'); pg.get_by_role('button', name='Annulla').first.click(); pg.wait_for_timeout(200)
     ok(not pg.locator('.foglio-sfondo').count() and not pg.locator('dialog.dialogo-sfondo[open]').count(), 'U-010: senza modifiche Annulla chiude subito')
     # falsi allarmi: cercare non è scrivere; un foglio il cui tasto è «Chiudi» (controlli che si salvano da soli) non chiede
     pg.evaluate("foglio({ titolo: 'Cerca', corpo: h('div', null, h('input', { type: 'search', 'aria-label': 'prova-cerca-u010' })), salva: () => {} }); 0")
@@ -83,13 +83,7 @@ with sync_playwright() as p:
     pg.evaluate("foglio({ titolo: 'Preparazione', etichettaSalva: 'Chiudi', salva: () => {}, corpo: h('div', null, h('input', { 'aria-label': 'prova-minuti-u010' })) }); 0")
     pg.get_by_label('prova-minuti-u010', exact=True).fill('10'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     ok(not pg.locator('.foglio-sfondo').count() and not pg.locator('dialog.dialogo-sfondo[open]').count(), 'U-010: foglio con «Chiudi» (si salva da solo) si chiude senza chiedere')
-    # nota esistente svuotata: eliminata, ma con Annulla
-    nid = pg.evaluate("Stato.tutti('nota').find(n => n.titolo === 'Nota importante').id")
-    pg.evaluate("apriNota(Stato.prendi('%s'))" % nid); pg.wait_for_selector('.foglio input')
-    pg.locator('.foglio input').first.fill(''); pg.locator('.foglio textarea').first.fill('')
-    pg.locator('.foglio').get_by_role('button', name='Salva', exact=True).click()
-    pg.locator('.avviso-azione', has_text='Annulla').click(); pg.wait_for_timeout(300)
-    ok(pg.evaluate("!!Stato.prendi('%s')" % nid), 'U-010: nota svuotata → «Annulla» la riporta')
+    # D10 (09/12): il caso «nota svuotata → eliminata con Annulla» era dell'editor delle Note, tolto (le Note sono negli Appunti)
 
     # --- U-011 ---
     pg.evaluate("Appunti.salva(Object.assign(Appunti.nuovo({ titolo: 'Rene' }), { testo: 'Cos’è il nefrone? :: l’unità del rene\\nIl {{glomerulo}} filtra' }))")

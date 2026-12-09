@@ -26,7 +26,7 @@ SENZA = """(radice) => { const R = radice ? document.querySelector(radice) : doc
     .filter(e => !nome(e)).map(e => e.outerHTML.slice(0, 120)); }"""
 
 SCHERMI = [('Oggi', "vai('oggi')"), ('Calendario', "vai('cal')"), ('Studio', "vai('studio')"), ('Biblioteca', "vai('biblioteca')"), ('Appunti', "vai('appunti')"),
-           ('Promemoria', "vai('task')"), ('Note', "vai('note')"), ('Altro', "UI.altroSez = ''; vai('altro')"),
+           ('Promemoria', "vai('task')"), ('Altro', "UI.altroSez = ''; vai('altro')"),
            ('Altro › Aspetto', "UI.altroSez = 'aspetto'; vai('altro'); document.querySelectorAll('main details').forEach(d => d.open = true)"),
            ('Altro › Studio e AI', "UI.altroSez = 'studio'; vai('altro'); document.querySelectorAll('main details').forEach(d => d.open = true)"),
            ('Altro › Calendario e notifiche', "UI.altroSez = 'calendario'; vai('altro'); document.querySelectorAll('main details').forEach(d => d.open = true)"),

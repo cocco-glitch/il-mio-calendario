@@ -97,14 +97,14 @@ with sync_playwright() as p:
     # 4. «+» Nuovo (FAB): stesse voci del tocco normale
     pg.evaluate("() => { UI.vista = 'giorno'; vai('cal'); }"); pg.wait_for_selector('.fab')
     v = menu(pg, pg.locator('.fab'))
-    ok([x[0] for x in v] == ['Evento', 'Promemoria', 'Nota', 'Appunto'], '4 «+»: Evento · Promemoria · Nota · Appunto (%s)' % v); regole(v, '4 «+»')
+    ok([x[0] for x in v] == ['Evento', 'Promemoria', 'Appunto'], '4 «+»: Evento · Promemoria · Appunto (D10: niente Nota) (%s)' % v); regole(v, '4 «+»')
     scegli(pg, 'Promemoria'); pg.wait_for_selector('dialog.foglio[open], .foglio')
     tit = pg.locator('.foglio h2').first.inner_text().strip()
     ok(tit == 'Nuovo promemoria', '4 «+»: «Promemoria» apre l\'editor del promemoria («%s»)' % tit)
     chiudi_tutto(pg)
     pg.locator('.fab').click(); pg.wait_for_selector('dialog.dialogo-sfondo[open]')
     testi = [t.strip() for t in pg.locator('dialog.dialogo-sfondo[open] button').all_inner_texts()]
-    ok(all(x in testi for x in ['Evento', 'Promemoria', 'Nota', 'Appunto']), '4 «+»: il tocco normale offre le stesse 4 scelte, una sola lista (%s)' % testi)
+    ok(all(x in testi for x in ['Evento', 'Promemoria', 'Appunto']) and 'Nota' not in testi, '4 «+»: il tocco normale offre le stesse 3 scelte, una sola lista (%s)' % testi)
     pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog[open]')")
 
     # 3. libro in Biblioteca
@@ -176,19 +176,7 @@ with sync_playwright() as p:
     # chiudere il quiz riporta a «I miei quiz» (chiudi: elenco): si chiudono entrambi
     pg.keyboard.press('Escape'); pg.wait_for_selector('.qc-riga'); pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog[open]')")
 
-    # 8. nota (elenco Note): Elimina…; per la nota di un giorno anche «Apri il giorno»
-    pg.evaluate("""() => { Stato.salva({ id: 'nt-1', type: 'nota', updatedAt: 0, titolo: 'Lista spesa', testo: 'pane', tag: [] }, true);
-      Stato.salva({ id: 'nt-2', type: 'nota', updatedAt: 0, titolo: 'Diario', testo: 'oggi bene', tag: [], giorno: ymd(new Date()) }, true); vai('note'); }""")
-    pg.wait_for_selector('.nota-card.ha-lungo')
-    v = menu(pg, pg.locator('.nota-card', has_text='Lista spesa').first)
-    ok([x[0] for x in v] == ['Elimina…'] and v[0][1], '8 nota: Elimina… in rosso (%s)' % v)
-    scegli(pg, 'Elimina…'); pg.wait_for_selector('dialog.dialogo-sfondo[open] button.pericolo'); pg.locator('dialog.dialogo-sfondo[open] button.pericolo').click()
-    pg.wait_for_function("() => !Stato.prendi('nt-1')")
-    ok(True, '8 nota: «Elimina…» chiede conferma e la elimina')
-    v = menu(pg, pg.locator('.nota-card', has_text='Diario').first)
-    ok([x[0] for x in v] == ['Apri il giorno', 'Elimina…'], '8 nota del giorno: Apri il giorno · Elimina… (%s)' % v); regole(v, '8 nota')
-    scegli(pg, 'Apri il giorno'); pg.wait_for_function("() => UI.scheda === 'cal' && UI.vista === 'giorno'")
-    ok(True, '8 nota del giorno: «Apri il giorno» apre il calendario su quel giorno')
+    # 8. (tolto il 09/12, D10: l'elenco Note non c'è più; le note sono appunti e hanno il menu degli appunti)
 
     # 9. risultati di Cerca: l'evento intero (come il tocco normale), anche per una serie
     pg.evaluate("() => { UI.q = 'Palestra'; vai('cerca'); }"); pg.wait_for_selector('button.voce-lista.ha-lungo')
@@ -198,10 +186,7 @@ with sync_playwright() as p:
     bt = pg.evaluate("() => Array.from(document.querySelectorAll('dialog.dialogo-sfondo[open] button.pericolo')).map(b => b.textContent)")
     ok(bt == ['Elimina evento'], '9 Cerca: su una serie elimina la serie intera, senza «Solo questo evento» (%s)' % bt)
     pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog.dialogo-sfondo[open]')")
-    pg.evaluate("() => { UI.q = 'Diario'; vai('cerca'); }"); pg.wait_for_selector('button.voce-lista.ha-lungo')
-    v = menu(pg, pg.locator('button.voce-lista.ha-lungo', has_text='Diario').first)
-    ok([x[0] for x in v] == ['Apri il giorno', 'Elimina…'], '9 Cerca, nota: stesse voci dell\'elenco Note (%s)' % v)
-    pg.keyboard.press('Escape'); pg.wait_for_selector('.lungo-sfondo', state='detached')
+    # (la nota in Cerca è tolta il 09/12, D10: le note sono appunti)
 
     # 10. esame: in Studio › Esami il tocco apre l'editor (niente «Modifica» doppione); in Oggi anche «Modifica l'esame»
     pg.evaluate("() => { Stato.salva({ id: 'es-1', type: 'esame', updatedAt: 0, nome: 'Anatomia', data: ymd(piuGiorni(new Date(), 1)) }, true); UI.studioVista = 'esami'; UI.studioSub = null; vai('studio'); }")

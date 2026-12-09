@@ -90,13 +90,12 @@ with sync_playwright() as p:
     ok(pg.locator('.task.fatto').count() == 1, 'promemoria spuntato')
     pg.screenshot(path='test/07-promemoria.png')
 
-    # note + ricerca
-    pg.click('.tabbar >> text=Altro'); pg.click('.tessera-altro >> text=Note'); pg.click('.fab')
-    pg.fill('.titolo-grande', 'Idee'); pg.fill('.nota-testo', '**Ripassare** i gas\n- Boyle\n- Charles')
-    pg.fill('.foglio input[placeholder^="tag"]', 'chimica'); pg.click('.foglio-testa >> text=Salva')
-    ok(pg.locator('.nota-card >> text=Idee').count() == 1, 'nota creata')
+    # appunto + ricerca (D10, 09/12: le Note sono negli Appunti)
+    pg.evaluate("Appunti.salva(Object.assign(Appunti.nuovo({ titolo: 'Idee' }), { testo: '**Ripassare** i gas\\n- Boyle\\n- Charles' }))")
+    pg.click('.tabbar >> text=Appunti')
+    ok(pg.locator('text=Idee').count() >= 1, 'appunto creato')
     pg.click('[aria-label=Cerca]'); pg.fill('.rapido', 'boyle')
-    ok(pg.locator('.card >> text=Idee').count() == 1, 'ricerca globale trova la nota')
+    ok(pg.locator('.card >> text=Idee').count() == 1, 'ricerca globale trova l\'appunto')
 
     # tema chiaro salvato
     pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto'); pg.click('details.personalizza > summary'); pg.locator('.riga', has_text='Tema').locator('select').first.select_option('chiaro')  # v0.60: sotto «Personalizza»

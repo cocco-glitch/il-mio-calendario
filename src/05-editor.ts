@@ -197,9 +197,6 @@ function duplicaEvento(o: Occ): void {
   const c: Evento = JSON.parse(JSON.stringify(o.ev)); c.id = uid(); c.updatedAt = 0; delete c.rrule; delete c.exdate;
   c.inizio = dtStr(o.inizio); c.fine = dtStr(o.fine); Stato.salva(c); apriEvento(c);
 }
-function eliminaNota(n: Nota, poi?: () => void): void {
-  chiedi('Eliminare la nota?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], n.titolo).then(s => { if (s) { Stato.elimina(n.id); if (poi) poi(); } });
-}
 function eliminaEsame(e: Esame, poi?: () => void): void {
   chiedi('Eliminare l\'esame?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], e.nome).then(s => { if (s) { Stato.elimina(e.id); if (poi) poi(); } });
 }
@@ -244,46 +241,6 @@ function apriTask(esistente?: Task, preset?: { scadenza?: string; titolo?: strin
     elimina: nuovo ? undefined : () => eliminaTask(t, f.chiudi),
   });
   if (nuovo) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);
-}
-
-/** Editor nota (con anteprima markdown). */
-function apriNota(esistente?: Nota, preset?: { giorno?: string }): void {
-  const nuovo = !esistente;
-  const n: Nota = esistente ? JSON.parse(JSON.stringify(esistente)) : {
-    id: uid(), type: 'nota', updatedAt: 0, titolo: '', testo: '', tag: [], giorno: preset ? preset.giorno : undefined,
-  };
-  const titolo = h('input.titolo-grande', { type: 'text', placeholder: 'Titolo', value: n.titolo, autocomplete: 'off' }) as HTMLInputElement;
-  const testo = h('textarea.nota-testo', { rows: 12, placeholder: 'Scrivi qui… (markdown)', value: n.testo }) as HTMLTextAreaElement;
-  const tag = h('input', { type: 'text', placeholder: 'tag separati da virgola', value: n.tag.join(', '), autocapitalize: 'off' }) as HTMLInputElement;
-  const anteprima = h('div.md');
-  let mostra = false;
-  const btnAnt = h('button.btn-testo', { type: 'button', onclick: () => {
-    mostra = !mostra;
-    anteprima.innerHTML = mostra ? md(testo.value) : '';
-    testo.style.display = mostra ? 'none' : '';
-    btnAnt.textContent = mostra ? 'Modifica' : 'Anteprima';
-  } }, 'Anteprima');
-
-  const f = foglio({
-    titolo: n.giorno ? 'Nota del ' + fmt(daYmd(n.giorno), { day: 'numeric', month: 'long' }) : (nuovo ? 'Nuova nota' : 'Nota'),
-    corpo: h('div.modulo', null,
-      titolo,
-      h('div.gruppo', null, h('div.gruppo-titolo', null, 'Testo', btnAnt), testo, anteprima),
-      h('div.gruppo', null, riga('Tag', tag)),
-    ),
-    salva: () => {
-      n.titolo = titolo.value.trim();
-      n.testo = testo.value;
-      n.tag = tag.value.split(',').map(s => s.trim().replace(/^#/, '')).filter(Boolean);
-      if (!n.titolo && !n.testo.trim()) { if (!nuovo) { const prima = JSON.parse(JSON.stringify(Stato.prendi(n.id) || null)); Stato.elimina(n.id); if (prima) avviso('Nota vuota eliminata.', 8000, undefined, [{ testo: 'Annulla', fn: () => { delete prima.deleted; Stato.salva(prima); } }]); } return; }   // U-010: con Annulla
-      if (!n.titolo) n.titolo = n.testo.trim().split('\n')[0].slice(0, 60);
-      Stato.salva(n);
-    },
-    elimina: nuovo ? undefined : () => {
-      eliminaNota(n, f.chiudi);
-    },
-  });
-  if (nuovo) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) testo.focus(); }, 50);
 }
 
 /** Menu del pulsante "+": cosa vuoi creare? */
