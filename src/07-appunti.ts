@@ -302,7 +302,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     if (s === 'carte') { salvaOra(); avviaCarte(['mz-ap-' + ap.id.replace(/^ap-/, '')], ap.titolo, { richiesta: true }); }
     if (s === 'del') { const x = Stato.prendi<Appunto>(ap.id); if (x) Appunti.elimina(x); cambiato = false; v.chiudi(); }
   };
-  v.barra.append(tendina('⋯', () => ([['🗣 Spiegamelo (Feynman)', 'feyn'], ['📑 Vista Cornell', 'cornell'], ['🧠 Copri e ricorda', 'copri'], ['✨ Riscontro AI sul riassunto', 'airiass'], ['🎙 Lezione audio', 'audio'], ['☁︎ Salva su Drive', 'drive'], ['🃏 Ripassa le sue carte', 'carte'], ['🎯 Quiz da questo appunto', 'quiz']] as [string, string][]).map(([t, k]) => ({ testo: t, azione: () => k === 'audio' ? audioOra() : azioneTesta(k) }))
+  v.barra.append(tendina('⋯', () => ([['🗣 Spiegamelo (Feynman)', 'feyn'], ['📑 Vista Cornell', 'cornell'], ['🧠 Copri e ricorda', 'copri'], ['✨ Riscontro AI sul riassunto', 'airiass'], ['☁︎ Salva su Drive', 'drive'], ['🃏 Ripassa le sue carte', 'carte'], ['🎯 Quiz da questo appunto', 'quiz']] as [string, string][]).map(([t, k]) => ({ testo: t, azione: () => azioneTesta(k) }))   // U-090: «Lezione audio» resta solo nelle barre (🎙)
     .concat([{ testo: '🗑 Elimina appunto', azione: () => azioneTesta('del'), pericolo: true } as any]), 'Azioni dell\'appunto'));
   const scambio = h('div.segmenti.appunto-modo');
   const leggiOra = () => { salvaOra(); if (!pagina) return; leggiScrittura(pagina.dati(), async (t, come) => {
@@ -374,9 +374,9 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   }
   const opzMano: OpzioniMano = { allaCarta: aggiungiCarta, extra: () => [
     h('span.mano-sep'),
-    h('button', { title: 'Leggi la mia scrittura (AI)', 'aria-label': 'Leggi la mia scrittura con l\'AI', onclick: leggiOra }, '✨'),
+    h('button', { title: 'Leggi la mia scrittura (AI)', 'aria-label': 'Leggi la mia scrittura con l\'AI', onclick: leggiOra }, '⌨'),   // U-090: ✨ è «Domande con l'AI»
     h('button', { title: 'Inserisci PDF, slide, foto o testo', 'aria-label': 'Inserisci PDF, slide, foto o testo', onclick: () => void daBiblioteca() }, '📎'),
-    h('button', { title: 'Lezione audio', 'aria-label': 'Lezione audio', onclick: () => audioOra() }, '🎙'),
+    pieno ? h('button', { title: 'Lezione audio', 'aria-label': 'Lezione audio', onclick: () => audioOra() }, '🎙') : null,   // U-090: fuori dal tutto schermo c'è già nella barra del testo
     pieno ? h('button' + (testoAperto ? '.attivo' : ''), { title: 'Testo e strumenti di scrittura', 'aria-label': 'Mostra il testo', onclick: () => apriTesto(!testoAperto) }, 'Aa') : null,
     h('button', { title: pieno ? 'Esci dal tutto schermo' : 'Tutto schermo', 'aria-label': pieno ? 'Esci dal tutto schermo' : 'Tutto schermo', onclick: () => { if (pieno) history.back(); else mettiPieno(true); } }, pieno ? '⤡' : '⤢')] };
   function mostraModo(): void {
@@ -387,7 +387,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
       if (k === 'mano' && innerWidth >= 700) setTimeout(() => zonaMano.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); } }, t)));
     zonaMano.hidden = modo !== 'mano';
     if (modo === 'mano' && !pagina) pagina = paginaMano(zonaMano, ap.mano, modifica, sfondoModello, opzMano);
-    testo.placeholder = modo === 'mano' ? 'Testo dell\'appunto: scrivilo qui, oppure tocca ✨ nella barra della penna per trascrivere la pagina.' : testo.placeholder;
+    testo.placeholder = modo === 'mano' ? 'Testo dell\'appunto: scrivilo qui, oppure tocca ⌨ nella barra della penna per trascrivere la pagina.' : testo.placeholder;
   }
   mostraModo();
   // v0.33: modelli di pagina (solo per un appunto nuovo e vuoto)
@@ -464,7 +464,7 @@ function rigaAppunti(k: string): HTMLElement {
 function apriCornell(a: Appunto, copri = false): void {
   const v = visore((copri ? '🧠 Copri e ricorda · ' : '📑 ') + (a.titolo || 'Appunto'), () => disegna());
   const sez = copri ? Appunti.daRipassare(a) : Appunti.sezioni(a);
-  if (!sez.length) { if (!manoVuota(a.mano)) v.corpo.append(h('img.cornell-mano', { src: immagineMano(a.mano!, 1200), alt: 'Pagina a mano' }), h('div.tenue.piccolo', null, 'Trascrivi la pagina con «✨ Leggi la mia scrittura» per avere spunti, carte e ripasso.')); v.corpo.append(h('div.vuoto', null, copri ? 'Niente da ripassare oggi in questo appunto. 👍' : 'Appunto vuoto.')); return; }
+  if (!sez.length) { if (!manoVuota(a.mano)) v.corpo.append(h('img.cornell-mano', { src: immagineMano(a.mano!, 1200), alt: 'Pagina a mano' }), h('div.tenue.piccolo', null, 'Trascrivi la pagina con «⌨ Leggi la mia scrittura» per avere spunti, carte e ripasso.')); v.corpo.append(h('div.vuoto', null, copri ? 'Niente da ripassare oggi in questo appunto. 👍' : 'Appunto vuoto.')); return; }
   let fatte = 0;
   const righe = sez.map(s => {
     const testo = h('div.cornell-testo' + (copri ? '.coperto' : ''));
