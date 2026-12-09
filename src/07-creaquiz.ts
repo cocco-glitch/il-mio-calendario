@@ -112,6 +112,11 @@ const CreaQuiz = (() => {
       if (k[0] === 'e' && d[k].length < 3) d[k] = d[k].flatMap((x: unknown) => typeof x === 'string' ? x.split(/\n+/).map(y => y.trim()).filter(Boolean) : [x]);
     }
     if (!d || typeof d.q !== 'string' || d.q.trim().length < 15) return ['testo mancante'];
+    // 09/12 (richiesta dell'utente): domande come dati di fatto, senza «nel testo», «secondo la fonte», «nel capitolo 3» (tolti qui, 0 token)
+    const T = '(?:testo|fonte|brano|capitolo|paragrafo)(?: \\d[\\d.]*)?';
+    d.q = d.q.replace(RegExp('^(?:secondo|stando a|in base a)(?: il| la| al| alla) ' + T + ',?\\s*', 'i'), '').replace(RegExp(',? (?:secondo|stando a|in base a)(?: il| la| al| alla) ' + T, 'gi'), '')
+      .replace(RegExp('(?<!\\b(?:viene|vengono|è|sono|sia|siano|era|erano|stat[oaie])) (?:citat|riportat|descritt|menzionat|indicat)[oaie] (?:nel|nella|dal|dalla) ' + T + '\\b', 'gi'), '').replace(RegExp(' (?:nel|nella|dal|dalla) ' + T + '\\b', 'gi'), '').replace(/^./, (c: string) => c.toUpperCase());
+    if (/\b(capitol[oi]|paragraf[oi]|nel testo|la fonte|il brano)\b/i.test(d.q)) p.push('riferimento al testo: scrivi i fatti, senza citare testo, fonte o capitolo');
     // v0.44 correzioni locali (zero token) prima di giudicare: corretta accorciata, risposte rese digitabili,
     // citazioni sostituite con la frase vera della fonte più simile
     Locale.accorciaCorretta(d);

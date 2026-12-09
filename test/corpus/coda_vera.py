@@ -58,6 +58,7 @@ REGISTRA = """() => { const base = IA.chiedi; window._chiamate = [];
       if (x.fase === 'genera') { const ds = Array.isArray(r.j) ? r.j : (r.j && (r.j.domande || r.j.items)) || [], tipo = v => Array.isArray(v) ? 'array' + v.length + ':' + [...new Set(v.map(y => typeof y))].join('/') : typeof v;
         x.forma = ds.map(d => d && typeof d === 'object' ? { chiavi: Object.keys(d).join(','), o: tipo(d.o), e: tipo(d.e), ew: tipo(d.ew), cit: tipo(d.cit), q: typeof d.q, es: { o: Array.isArray(d.o) ? d.o.slice(0, 5) : d.o, e: Array.isArray(d.e) ? d.e.slice(0, 2) : d.e, ew: Array.isArray(d.ew) ? d.ew.slice(0, 1) : d.ew } } : typeof d); }
       // risposte del revisore cieco (domande come le ha viste, lettere scelte), per misurare quanto sbaglia lui e non la domanda
+      if (x.fase === 'genera') { x.grezzo = r.j; x.arg = (String(m[1] && m[1].content || '').match(/ARGOMENTO: (.*)/) || [])[1]; }   // risposta grezza completa: banco offline del filtro (0 token)
       if (x.fase === 'revisiona') x.rev = { domande: String(m[1].content).split('DOMANDE:')[1]?.split('FONTI:')[0]?.slice(0, 6000) || '', esiti: (r.j && r.j.esiti) || r.j };
       return r; }
     catch (e) { Object.assign(x, { ms: Date.now() - t0, errore: String(e && e.message || e).slice(0, 200) }); throw e; } }; }"""
