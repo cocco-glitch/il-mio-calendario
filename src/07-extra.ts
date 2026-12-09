@@ -7,7 +7,7 @@
 // - esami con conto alla rovescia
 // ============================================================
 
-interface Sessione extends Rec { type: 'sessione'; data: string; inizio: string; minuti: number; m?: string; k?: string; schedaId?: string; titolo?: string; }
+interface Sessione extends Rec { type: 'sessione'; data: string; inizio: string; minuti: number; m?: string; k?: string; schedaId?: string; titolo?: string; sessioneOra?: string; }
 interface Esame extends Rec { type: 'esame'; nome: string; data: string; ora?: string; materie?: string[]; nota?: string; }
 
 function sogliaErrori(): number { const v = (imp() as any).sogliaErrori; return typeof v === 'number' ? v : 70; }
@@ -69,8 +69,12 @@ const Timer = (() => {
   function restano(t: StatoTimer): number { return Math.max(0, t.durata * 60 - trascorsi(t)); }
   function registra(t: StatoTimer, minuti: number): void {
     if (t.fase !== 'studio' || minuti < 1) return;
-    const i = new Date(t.inizio);
-    Stato.salva({ id: 'ses-' + uid(), type: 'sessione', updatedAt: 0, data: ymd(i), inizio: dtStr(i), minuti: Math.round(minuti), m: t.m, k: t.k, schedaId: t.schedaId, titolo: t.titolo } as Sessione);
+    const i = new Date(t.inizio), base = { type: 'sessione', updatedAt: 0, data: ymd(i), inizio: dtStr(i), ...(t.sessioneOra ? { sessioneOra: t.sessioneOra } : {}) };
+    const uno = () => Stato.salva({ id: 'ses-' + uid(), ...base, minuti: Math.round(minuti), m: t.m, k: t.k, schedaId: t.schedaId, titolo: t.titolo } as Sessione);
+    // U-027 C1: con «Studia ora» i minuti vanno alle voci (SessioneStudio.quote, nel motore); motore assente → come prima
+    if (t.sessioneOra) { const ora = t.pausaDa || Date.now(); void caricaMotoreStudio().then(() => { const q = SessioneStudio.quote(t.sessioneOra!, minuti, ora);
+      if (q) for (const x of q) Stato.salva({ id: 'ses-' + uid(), ...base, ...x } as Sessione); else uno(); }, uno); }
+    else uno();
     if (/~/.test(t.k || '') && !t.sessioneOra) void PianiAI.adatta(A => A.dopoTimer(t.k!, Math.round(minuti)));   // 03/12: minuti reali → piano
   }
   function avvia(o: { m?: string; k?: string; schedaId?: string; titolo?: string; durata?: number; sessioneOra?: string }): void {

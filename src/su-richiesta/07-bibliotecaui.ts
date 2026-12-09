@@ -49,6 +49,16 @@ const BibliotecaUI = (() => {
     for (let k = 2; ; k++) { const n = nome + ' (' + k + ')'; if (!esiste(idLibro(materia, n))) return n; }
   }
 
+  /**
+   * U-036: il file è una parte di un libro diviso? Sì se il nome ha un intervallo di pagine credibile: con il numero di pagine
+   * del PDF noto deve combaciare (±5%, almeno ±3); senza, almeno 10 pagine e non due anni («Storia 1914-1918»).
+   */
+  function parteDi(nome: string, pagine?: number): { libro: string; da: number } | null {
+    const g = MappaPagine.segmento(nome); if (!g) return null;
+    const n = g[1] - g[0] + 1, anni = g[0] >= 1800 && g[1] <= 2100, libro = MappaPagine.nomeLibro(nome);
+    if (pagine ? Math.abs(n - pagine) > Math.max(3, pagine * 0.05) : n < 10 || anni) return null;
+    return libro && libro !== nome ? { libro, da: g[0] } : null;
+  }
   type Aggiunta = { ids: string[]; note: string[] };
   /**
    * Un file nella Biblioteca senza doppioni: stesso id → «già presente» (o ripristinato dal cestino); stesso titolo con
@@ -64,7 +74,7 @@ const BibliotecaUI = (() => {
     let nome = pdf.nome.replace(/\.pdf$/i, ''), lid = idLibro(materia, nome);
     // U-036: «Titolo 1-300.pdf» e «Titolo 301-600.pdf» = parti dello stesso libro (nome base, segmentoDa), se quel libro è a parti
     await caricaFontiStudio();
-    const parte = MappaPagine.parteDi(pdf.nome, pdf.pagine), base = parte && Stato.prendi<LibroRec>(idLibro(materia, parte.libro));
+    const parte = parteDi(pdf.nome, pdf.pagine), base = parte && Stato.prendi<LibroRec>(idLibro(materia, parte.libro));
     if (parte && (!base || base.pdf.every(p => p.segmentoDa))) { nome = parte.libro; lid = idLibro(materia, nome); pdf = { ...pdf, segmentoDa: parte.da }; }
     const prec = Stato.prendi<LibroRec>(lid);
     if (prec && prec.pdf.some(p => p.nome === pdf.nome && p.id) && !(await nuovaVersione(nome))) { nome = nomeLibero(id => !!Stato.prendi(id), materia, nome); lid = idLibro(materia, nome); }

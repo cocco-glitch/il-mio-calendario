@@ -140,29 +140,16 @@ const MappaPagine = (() => {
     return pagine.slice(0, k).sort((a, b) => a - b).map(pdf => ({ pdf, stampata: aStampata(m, pdf)! }));
   }
 
-  /** «Fasano 301-350.pdf» → 301 (inizio del segmento), altrimenti null. Fonte unica (U-036): MasterPrompt e Biblioteca. */
-  function segmentoDa(nome: string): number | null {
+  /** «Fasano 301-350.pdf» → [301, 350] (l'ultimo intervallo del nome, crescente), altrimenti null. Fonte unica (U-036). */
+  function segmento(nome: string): [number, number] | null {
     const m = /(\d{1,4})\s*[-–_]\s*(\d{1,4})(?!.*\d{1,4}\s*[-–_]\s*\d)/.exec(String(nome || '').replace(/\.pdf$/i, ''));
-    if (!m) return null;
-    const a = Number(m[1]), b = Number(m[2]);
-    return b > a ? a : null;
+    return m && +m[2] > +m[1] ? [+m[1], +m[2]] : null;
   }
+  const segmentoDa = (nome: string): number | null => (segmento(nome) || [null])[0];
   /** Nome del libro senza estensione, segmento e numeri di contorno: raggruppa i PDF a segmenti. */
   function nomeLibro(nome: string): string {
     return String(nome || '').replace(/\.pdf$/i, '').replace(/\d{1,4}\s*[-–_]\s*\d{1,4}/g, ' ').replace(/[\s_\-–()]+/g, ' ').trim() || String(nome || '');
   }
-  /**
-   * U-036: il file è una parte di un libro diviso? Sì se il nome ha un intervallo di pagine credibile: con il numero di pagine
-   * del PDF noto deve combaciare (±5%, almeno ±3); senza, almeno 10 pagine e non due anni («Storia 1914-1918»).
-   */
-  function parteDi(nome: string, pagine?: number): { libro: string; da: number } | null {
-    const da = segmentoDa(nome), m = /(\d{1,4})\s*[-–_]\s*(\d{1,4})(?!.*\d{1,4}\s*[-–_]\s*\d)/.exec(String(nome || '').replace(/\.pdf$/i, ''));
-    if (da === null || !m) return null;
-    const n = Number(m[2]) - da + 1, anni = da >= 1800 && da <= 2100 && Number(m[2]) <= 2100;
-    if (pagine ? Math.abs(n - pagine) > Math.max(3, pagine * 0.05) : n < 10 || anni) return null;
-    const libro = nomeLibro(nome);
-    return libro && libro !== String(nome || '') ? { libro, da } : null;
-  }
 
-  return { APERTO, aRomano, daRomano, intervallo, dallIndice, daEtichette, daStampati, daMano, aPdf, aStampata, verifica, campioneProva, segmentoDa, nomeLibro, parteDi };
+  return { APERTO, aRomano, daRomano, intervallo, dallIndice, daEtichette, daStampati, daMano, aPdf, aStampata, verifica, campioneProva, segmento, segmentoDa, nomeLibro };
 })();

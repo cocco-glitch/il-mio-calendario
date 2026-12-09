@@ -80,5 +80,26 @@ const SessioneStudio = (() => {
     return c;
   }
   function annullaQuiz(s:SessioneRec,tentativo:string):SessioneRec {const c=copia(s);for(const v of c.voci)if(v.esitoQuiz===tentativo){v.fatto=false;delete v.esitoQuiz;}return c;}
-  return {chiave,inizia,pausa,riprendi,fatto,escludi,riduci,alternative,sostituisci,chiudi,completaQuiz,annullaQuiz};
+  /**
+   * U-027 C1: minuti di un blocco del timer divisi tra le voci in proporzione ai secondi di questa sessione (meno quelli già
+   * accreditati dai blocchi prima, record «sessione» con lo stesso sessioneOra); voci senza argomento → materia della sessione.
+   * Nessun secondo nuovo → null (il Timer mette tutto sulla sua voce, come prima). Il totale resta quello del timer.
+   */
+  function quote(id:string,minuti:number,ora:number):{m?:string;k?:string;titolo?:string;minuti:number}[]|null{
+    const s=Stato.prendi<SessioneRec>(id);if(!s || !Array.isArray(s.voci))return null;
+    const gia=new Map<string,number>(),sec=new Map<string,{m?:string;k?:string;titolo:string;s:number}>();
+    for(const r of Stato.tutti<Sessione>('sessione'))if(!r.deleted && r.sessioneOra===id)gia.set(r.k || '',(gia.get(r.k || '') || 0)+r.minuti*60);
+    for(const v of s.voci){
+      if(v.tipo==='pausa' || v.esclusa)continue;
+      const c=v.k || '',x=sec.get(c) || {m:v.k?materiaDi(v.k) || undefined:s.ambito?.materia,k:v.k,titolo:v.titolo,s:0};
+      x.s+=Math.max(0,(v.sec || 0)+(v.avviata!==undefined?Math.max(0,(ora-v.avviata)/1000):0)-(v.secondiIniziali || 0));sec.set(c,x);
+    }
+    const parti=[...sec].map(([c,x])=>({...x,d:Math.max(0,x.s-(gia.get(c) || 0))})).filter(x=>x.d>0),tot=parti.reduce((n,x)=>n+x.d,0);
+    if(!tot)return null;
+    const n=Math.round(minuti),q=parti.map(x=>({m:x.m,k:x.k,titolo:x.titolo,e:n*x.d/tot,minuti:Math.floor(n*x.d/tot)}));
+    let resto=n-q.reduce((a,x)=>a+x.minuti,0);   // resto ai decimali più grandi
+    for(const x of q.slice().sort((a,b)=>(b.e-b.minuti)-(a.e-a.minuti))){if(resto<=0)break;x.minuti++;resto--;}
+    return q.filter(x=>x.minuti>0).map(({e,...x})=>x);
+  }
+  return {chiave,inizia,pausa,riprendi,fatto,escludi,riduci,alternative,sostituisci,chiudi,completaQuiz,annullaQuiz,quote};
 })();
