@@ -31,6 +31,8 @@ const QuizPiano = (() => {
   }
   /** 04/12 (M1): pagine non trovate → mappa misurata dal PDF o una domanda, mai un vicolo cieco. */
   async function conMappa(l: LibroRec, i: number): Promise<FonteQuizPiano | null> {
+    // 09/12: dalla Biblioteca (tasto Quiz di un argomento, tocco lungo) il chunk fonti-studio può non esserci ancora: daVoceIndice lo usa
+    await caricaFontiStudio();
     l = Stato.prendi<LibroRec>(l.id) || l; const f = daVoceIndice(l, i); if (f) return f;
     await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
     return daVoceIndice(await Biblioteca.assicuraMappa(l, undefined, i), i);
@@ -181,7 +183,7 @@ const QuizPiano = (() => {
     const fg = foglio({ titolo: 'Quiz · ' + (v ? Studio.etichetta(v.k) : c.t), corpo });
     // 04/12 (A2): dalla voce dell'indice della Biblioteca si va diretti alla conferma (pagine dalla mappa del libro)
     const lv = c.voce != null ? Stato.prendi<LibroRec>(c.libro || '') : undefined;
-    if (lv) prova(async () => { const f = await conMappa(lv, c.voce!); if (f) conferma(f); else inizio(); }); else inizio();
+    if (lv) prova(async () => { const f = await conMappa(lv, c.voce!).catch((e: unknown) => { console.warn('Quiz dal capitolo', e); return null; }); if (f) conferma(f); else inizio(); }); else inizio();   // mai un foglio vuoto
   }
   return { tratti, automatica, apri, daLibro, daVoce, perArgomento };
 })();
