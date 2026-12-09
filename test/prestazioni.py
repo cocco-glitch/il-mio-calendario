@@ -1,7 +1,7 @@
 # Prova di carico (v0.17): ~4.600 record simulati, tempi di disegno con CPU rallentata 4x, dimensione dei dati.
 # Uso: node build.mjs && python3 test/prestazioni.py   (codice di uscita 1 se un controllo fallisce)
 # v0.57 (BP6): asserzioni sui budget di CONSTRAINTS.md (tempi, primo disegno < 200 ms di Mese ed Errori, peso app.js).
-import http.server, threading, functools, gzip, os
+import json, http.server, threading, functools, gzip, os
 err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
@@ -71,8 +71,13 @@ print('errori:',errs or 'nessuno'); ok(not errs, 'nessun errore di pagina')
 kb = len(gzip.compress(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', 'app.js'), 'rb').read(), 9)) / 1024
 ok(kb <= 306, 'app.js gzip <= 306 KB (%d KB)' % kb)
 # Divisione del chunk (motore unificato): tetti vincolanti dei due chunk su richiesta
-for nome, tetto in (('motore-studio.js', 30), ('progressi.js', 2), ('tabelle.js', 6), ('strumenti-quiz.js', 100), ('quiz-cervello.js', 12), ('aiuti.js', 5), ('suoni.js', 2), ('lezioni-audio.js', 10), ('quiz-sessione.js', 12), ('quiz-configura.js', 4), ('profilo-studio.js', 4), ('generatore-ui.js', 5), ('assistente.js', 6), ('backup.js', 3), ('ics.js', 4), ('quiz-calcolatrice.js', 3), ('quiz-pilota.js', 2), ('oggi-pilota.js', 2), ('carte-pilota.js', 2), ('cal-pilota.js', 2), ('appunti-pilota.js', 2), ('prog-pilota.js', 2), ('set-pilota.js', 2), ('fonti-studio.js', 12), ('fonti-drive.js', 6), ('fonti-indice.js', 8), ('piano-mappa.js', 6), ('piano-programma.js', 3), ('piano-classico.js', 3), ('piano-adatta.js', 5), ('piano-crea.js', 6), ('ocr-pdf.js', 2), ('biblioteca.js', 4), ('indice-libro.js', 3), ('diagnosi-indice.js', 5), ('biblioteca-ui.js', 6), ('biblioteca-pagina.js', 8), ('lettore.js', 4), ('crea.js', 4), ('quiz-piano.js', 5), ('studio-verifica.js', 24), ('sessione-studio.js', 8), ('preparazione.js', 8), ('carte-ripasso.js', 4)):
+TETTI = (('motore-studio.js', 30), ('progressi.js', 2), ('tabelle.js', 6), ('strumenti-quiz.js', 100), ('quiz-cervello.js', 12), ('aiuti.js', 5), ('suoni.js', 2), ('lezioni-audio.js', 10), ('quiz-sessione.js', 12), ('quiz-configura.js', 4), ('profilo-studio.js', 4), ('generatore-ui.js', 5), ('assistente.js', 6), ('backup.js', 3), ('ics.js', 4), ('quiz-calcolatrice.js', 3), ('quiz-pilota.js', 2), ('oggi-pilota.js', 2), ('carte-pilota.js', 2), ('cal-pilota.js', 2), ('appunti-pilota.js', 2), ('prog-pilota.js', 2), ('set-pilota.js', 2), ('fonti-studio.js', 12), ('fonti-drive.js', 6), ('fonti-indice.js', 8), ('piano-mappa.js', 6), ('piano-programma.js', 3), ('piano-classico.js', 3), ('piano-adatta.js', 5), ('piano-crea.js', 6), ('ocr-pdf.js', 2), ('biblioteca.js', 4), ('indice-libro.js', 3), ('diagnosi-indice.js', 5), ('biblioteca-ui.js', 6), ('biblioteca-pagina.js', 8), ('lettore.js', 4), ('crea.js', 4), ('quiz-piano.js', 5), ('studio-verifica.js', 24), ('sessione-studio.js', 8), ('preparazione.js', 8), ('carte-ripasso.js', 4))
+for nome, tetto in TETTI:
   kc = len(gzip.compress(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', nome), 'rb').read(), 9)) / 1024
   ok(kc <= tetto, '%s gzip <= %d KB (%.1f KB)' % (nome, tetto, kc))
+# U-135 (09/12): ogni chunk di chunks.json (più strumenti-quiz.js, che si forma da solo) ha un tetto qui: un chunk nuovo senza tetto è rosso
+_ch = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'chunks.json'), encoding='utf-8'))
+_senza = sorted((set(_ch['chunk']) | {'strumenti-quiz.js'}) - {n for n, _ in TETTI})
+ok(not _senza, 'ogni chunk di chunks.json ha un tetto (%s)' % (', '.join(_senza) or '%d chunk' % (len(_ch['chunk']) + 1)))
 print('TUTTO OK' if not err else '%d FALLITI' % len(err))
 raise SystemExit(1 if err else 0)   # R15: prima usciva sempre con 0, anche con controlli rossi

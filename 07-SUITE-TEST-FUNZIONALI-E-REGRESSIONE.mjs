@@ -18,9 +18,13 @@ const SRC = path.join(RADICE, 'src');
 function nelWorker(nome) {
   const b = fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8'), sw = fs.readFileSync(path.join(RADICE, 'public', 'sw.js'), 'utf8');
   const fuori = (b.match(/FUORI_DAL_WORKER = new Set\(\[([^\]]*)\]/) || [])[1] || '';
-  const scritto = b.includes("writeFileSync('dist/" + nome + "'") || fs.existsSync(path.join(RADICE, 'public', nome));
+  const scritto = b.includes("writeFileSync('dist/" + nome + "'") || nelChunk(nome) || nome === 'strumenti-quiz.js' || fs.existsSync(path.join(RADICE, 'public', nome));
   return scritto && !fuori.includes("'" + nome + "'") && sw.includes("const FILE = ['__FILE__'];") && /JSON\.stringify\(fileWorker\)/.test(b);
 }
+/** U-135 (09/12): i chunk si registrano solo in chunks.json (file di dist → moduli in ordine); build.mjs li costruisce da lì. */
+const CHUNKS = JSON.parse(fs.readFileSync(path.join(RADICE, 'chunks.json'), 'utf8'));
+const nelChunk = (nome, ...moduli) => !!CHUNKS.chunk[nome] && moduli.every(m => CHUNKS.chunk[nome].moduli.includes(m));
+const moduliTs = nome => CHUNKS.chunk[nome].moduli.map(f => f.replace(/\.js$/, '.ts'));
 const leggi0 = f => fs.readFileSync(path.join(SRC, f), 'utf8').replace(/\r\n/g, '\n');
 // 08/12: il wizard di PianiAI sta nel chunk piano-crea.js (su-richiesta/07-pianocrea.ts): i controlli statici su 07-pianiai.ts lo leggono insieme
 const leggi = f => leggi0(f) + (f === '07-pianiai.ts' ? '\n' + leggi0('su-richiesta/07-pianocrea.ts') : '');
@@ -691,7 +695,7 @@ await t('B3 OCR: si leggono solo le pagine utili all\'indice (prime 15, poi le u
   vero(/^📖 Scan\.pdf: \[OCR ita\+eng\] indice a pag\. 2 del PDF/.test(dl) && /Vuoto\.pdf: \[OCR ita\+eng\] PDF senza testo \(scansione, nulla di leggibile con l’OCR\)/.test(dl), dl);
   const mp = leggi('su-richiesta/07-biblioteca.ts');   // C1: leggiFonte spostata in Biblioteca
   vero(/if \(!pagine\.concat\(coda\)\.some\(piena\)\) try \{\s*await caricaChunk\('ocr-pdf\.js'/.test(mp), 'OCR solo se nessuna pagina ha testo, chunk su richiesta');
-  vero(/OCRPDF=\['07-ocrpdf\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && nelWorker('ocr-pdf.js'), 'build + sw');
+  vero(nelChunk('ocr-pdf.js', '07-ocrpdf.js') && nelWorker('ocr-pdf.js'), 'build + sw');
   // R6 (U-043): createWorker riceve anche il worker verificato (workerPath blob:), quindi la chiamata ha un terzo argomento
   vero(/createWorker\(LINGUE, 1[,)]/.test(srcOcr) && /LINGUE = 'ita\+eng'/.test(srcOcr) && /terminate\(\)/.test(srcOcr) && /Promise\.race\(\[Tesseract\.createWorker/.test(srcOcr), 'ita+eng, worker chiuso a fine lettura, avvio con limite di tempo');
   vero(/s\.integrity = LIB_SRI/.test(srcOcr) && /LIB_SRI = 'sha384-[A-Za-z0-9+/]{64}'/.test(srcOcr) && /workerPath: wp, workerBlobURL: false/.test(srcOcr) && /WORKER_SRI\) throw/.test(srcOcr), 'R6 (U-043): libreria con SRI, worker avviato solo dopo il controllo SHA-384');
@@ -724,7 +728,7 @@ await t('C1 Biblioteca: id come FontiStudio, cartelle, ricerca, cestino, nuova v
   vero(!/function leggiFonte/.test(mp) && /PdfCache\.prendi\(id/.test(srcBib) && /Drive\.scaricaBlob\(id\)/.test(srcBib), 'leggiFonte in Biblioteca: PDF del dispositivo o di Drive');
   const pa = leggi('07-pianiai.ts');
   vero(/leggiFonte: id => Biblioteca\.leggiFonte\(id[,)]/.test(pa) && /Biblioteca\.apri\(fonti, materia\.value\)/.test(pa) && !/MappaPiano\.leggiFonte/.test(pa), 'Crea piano usa la Biblioteca');
-  vero(/BIBLIOTECA=\['07-biblioteca\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && nelWorker('biblioteca.js'), 'build + sw');
+  vero(nelChunk('biblioteca.js', '07-biblioteca.js') && nelWorker('biblioteca.js'), 'build + sw');
 });
 const srcBibUI = leggi('su-richiesta/07-bibliotecaui.ts');
 const BUI = vm.runInContext(crB3(import.meta.url)('typescript').transpileModule(srcBibUI, { compilerOptions: { target: 7 } }).outputText + '\n;BibliotecaUI', vm.createContext({ Map, Array, String, Set, Biblioteca: BIB }));
@@ -751,7 +755,7 @@ await t('P0 Biblioteca: cestino del singolo PDF, ripristino, eliminazione protet
   eq(BIB.unisci(lib, lib.id, 'BIO', 'Anatomia', '', { nome: 'a 1-300.pdf', id: 'D1', versione: 'v1', pagine: 300 }).pdf[0].precedenti, undefined, 'stesso file: nessuna versione nuova');
   vero(/!citato\(resto, id\)\) await liberaCache\(id\)/.test(srcBibUI) && /if \(!id\.startsWith\('locale-'\)\) return;/.test(srcBibUI), 'cache liberata solo per file locali non più citati; Drive mai toccato');
   vero(/if \(usi\.length \|\| piani\)/.test(srcBibUI) && /'↶ Annulla'/.test(srcBibUI) && /spazio del dispositivo esaurito/.test(srcBibUI), 'blocco se in uso, Annulla, quota');
-  vero(/BIBLIOTECAUI=\['07-bibliotecaui\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && nelWorker('biblioteca-ui.js') && /caricaChunk\('biblioteca-ui\.js'/.test(srcBib), 'chunk biblioteca-ui.js: build, sw, caricato da Biblioteca.apri');
+  vero(nelChunk('biblioteca-ui.js', '07-bibliotecaui.js') && nelWorker('biblioteca-ui.js') && /caricaChunk\('biblioteca-ui\.js'/.test(srcBib), 'chunk biblioteca-ui.js: build, sw, caricato da Biblioteca.apri');
   const lib3 = L('lib-bio-p', 'Parti', [{ nome: 'p1.pdf', id: 'P1' }, { nome: 'p2.pdf', id: 'P2' }, { nome: 'p3.pdf', id: 'P3' }]);
   let x = BUI.cestinaPdf(lib3, new Set(['P1', 'P2']), 9); x = BUI.ripristinaPdf(BUI.ripristinaPdf(x, 'P1'), 'P2');
   eq(x.pdf.map(p => p.id), ['P1', 'P2', 'P3'], 'Annulla rimette le parti nel loro ordine');
@@ -770,7 +774,7 @@ await t('Biblioteca come scheda: viste, cartelle, ricerca per libro, ambito libr
   vero(/'Seleziona il libro '/.test(srcBibPag) && /'PDF ' \+ p\.nome/.test(srcBibPag) && /libri selezionati/.test(srcBibPag) && /file selezionati/.test(srcBibPag), 'ambito dichiarato: libri interi nella lista, file nel dettaglio');
   vero(/'↶ Annulla'/.test(srcBibPag) && /BibliotecaUI\.eliminaPerSempre/.test(srcBibPag), 'cestino reversibile ed eliminazione protetta condivisa con il foglio');
   const main = leggi('09-main.ts'), viste = leggi('08-viste.ts');
-  vero(/\['biblioteca', 'Biblioteca', 'libri'\]/.test(main) && /Biblioteca\.pagina\(d\)/.test(viste) && /BIBLIOTECAPAGINA=\['07-bibliotecapagina\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && nelWorker('biblioteca-pagina.js'), 'scheda in barra, chunk in build e sw');
+  vero(/\['biblioteca', 'Biblioteca', 'libri'\]/.test(main) && /Biblioteca\.pagina\(d\)/.test(viste) && nelChunk('biblioteca-pagina.js', '07-bibliotecapagina.js') && nelWorker('biblioteca-pagina.js'), 'scheda in barra, chunk in build e sw');
 });
 await t('Fase C: un solo «Crea» per quiz, flashcard e appunti; strumenti tecnici in «Strumenti avanzati»', async () => {
   const src = leggi('su-richiesta/07-crea.ts'), studio = leggi('07-studio.ts');
@@ -784,7 +788,7 @@ await t('Fase C: un solo «Crea» per quiz, flashcard e appunti; strumenti tecni
   vero(/CodaQuizUI\.apri\(\{ pianoId: f\.id \}\)/.test(src) && /CreaQuiz\.perLibro\(libro\)/.test(src) && /CreaQuiz\.perArgomento\(/.test(src) && /aiDomande\(ap,/.test(src), 'ogni fonte avvia il flusso che genera da solo');
   vero(/crea-btn/.test(studio) && !/'Centro di creazione'\),\s*\/\/ v0\.63/.test(studio) && !/>\s*'Genera quiz in app'\)/.test(studio) && /'🛠 Strumenti avanzati', azione: \(\) => conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(studio) && /CentroUI\.apri\(\)\], \['⚙️ Genera quiz in app'/.test(src) && !/CentroUI\.apri\(\)\]/.test(studio), 'Studio: un pulsante «Crea»; Centro, coda, prompt e diagnostica solo in «Strumenti avanzati»');
   // U-096 (09/12): in Studio il «＋» dell'intestazione non c'è più (era un doppione di «Crea», che resta l'unico)
-  vero(/UI\.scheda === 'altro' \|\| UI\.scheda === 'studio' \|\| UI\.scheda === 'biblioteca' \? null/.test(leggi('09-main.ts')) && /CREA=\['07-crea\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && nelWorker('crea.js'), 'in Studio niente «＋» doppione di «Crea»; chunk nel build e nel service worker');
+  vero(/UI\.scheda === 'altro' \|\| UI\.scheda === 'studio' \|\| UI\.scheda === 'biblioteca' \? null/.test(leggi('09-main.ts')) && nelChunk('crea.js', '07-crea.js') && nelWorker('crea.js'), 'in Studio niente «＋» doppione di «Crea»; chunk nel build e nel service worker');
   vero(/h\('details\.card', null, h\('summary', null, 'Dettagli tecnici/.test(leggi('su-richiesta/07-quoteui.ts')), 'quote dei provider chiuse di default');
 });
 const RV = sandbox.RevisionePagine;
@@ -1177,7 +1181,7 @@ await t('testBurnoutCircuitBreaker48h: errori +30% in 2 giorni → de-load 48 h 
 });
 t('D19 questionario: fuori dal modulo, chunk profilo-studio.js (build + sw), 7 domande (5 rMEQ + sonno + pausa), 0 token, niente pesi', () => {
   const ui = leggi('07-pianiai.ts'), ch = leggi('su-richiesta/07-profilostudio.ts'), pl = leggi('07-pianificatore.ts');
-  vero(/PROFILOSTUDIO=\['07-profilostudio\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && nelWorker('profilo-studio.js'), 'build + sw');
+  vero(nelChunk('profilo-studio.js', '07-profilostudio.js') && nelWorker('profilo-studio.js'), 'build + sw');
   vero(/caricaChunk\('profilo-studio\.js'/.test(ui) && /!(PianiAI\.)?profiloSalvato\(\) && !\(await (PianiAI\.)?chiediProfilo\(true\)\)/.test(ui), 'al primo «Crea» si apre il questionario');
   vero(!/DOMANDE_UNIVERSALI|generaDomandeCalibrazione|applicaRisposte|pesiIniziali|3 domande sulla materia/.test(ui + pl), 'via selettori, calibrazione AI e pesi');
   eq((ch.match(/\{ tit: '/g) || []).length, 7, '7 domande'); eq((ch.match(/perche: R,/g) || []).length, 5, '5 rMEQ');
@@ -1595,7 +1599,7 @@ await t('v0.59.2: quiz in app — confutazioni da spiegazioneDistrattori, sezion
   vero(/sezioniSpiegazione\(d\.e\)/.test(qa) && /function sezioniSpiegazione/.test(sp) && /RISPOSTA ESATTA\|PERCH/.test(qa), 'spiegazione a sezioni, lettere originali omesse');
   vero(/d\.erroreTipico/.test(qa) && /d\.erroreTipico = s\(x\.erroreTipico\)/.test(id), 'erroreTipico importato e mostrato');
   const cr = leggi('su-richiesta/07-crea.ts'); vero(/conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(st) && /fg\.chiudi\(\); conStrumentiQuiz\(f\)/.test(cr) && !/StrumentiQuiz\.(prompt|diagnostica)\(\)/.test(cr), 'voci in Studio «⋯ → Strumenti avanzati» (chunk crea.js), caricate su richiesta; prompt esterno e diagnostica scartati il 03/12');
-  vero(/dist\/strumenti-quiz\.js/.test(bm) && /dist\/motore-studio\.js/.test(bm) && /app \+ '\\n' \+ motore \+ '\\n' \+ extra/.test(bm) && nelWorker('motore-studio.js') && nelWorker('strumenti-quiz.js'), 'strumenti-quiz.js e motore-studio.js costruiti, nell\'anteprima e in cache offline');
+  vero(/codice\['strumenti-quiz\.js'\] = unisci\(suRichiesta\.filter\(f => !posto\.has\(f\)\)\)/.test(bm) && nelChunk('motore-studio.js') && CHUNKS.anteprima.slice(0, 2).join() === 'motore-studio.js,strumenti-quiz.js' && /\[app, \.\.\.CH\.anteprima\.map/.test(bm) && nelWorker('motore-studio.js') && nelWorker('strumenti-quiz.js'), 'strumenti-quiz.js e motore-studio.js costruiti, nell\'anteprima e in cache offline');
   vero(!fs.readdirSync(SRC).some(f => /diagnosiquiz|masterprompt|strumentiquiz/.test(f)), 'strumenti quiz fuori dal pacchetto principale');
   vero(/TestoPdf\.(con|apri)\(/.test(sq) && !/getDocument\(/.test(sq) && !/innerHTML/.test(sq), 'pdf.js solo via TestoPdf (senza eval, U5), niente innerHTML');
 });
@@ -1702,21 +1706,21 @@ await t('fase 12: ogni step ha un set finale (note, flashcard, richiamo dei micr
 
 await t('Divisione del chunk: motore-studio.js non usa la creazione, strumenti-quiz.js lo carica prima, il percorso di studio chiama solo il motore', () => {
   const bm = fs.readFileSync(path.join(SRC, '..', 'build.mjs'), 'utf8'), sp = leggi('07-sezionispiegazione.ts');
-  const MOT = JSON.parse(bm.match(/const MOTORE = (\[[^\]]*\])/)[1].replace(/'/g, '"')).map(f => f.replace(/\.js$/, '.ts'));
+  const MOT = moduliTs('motore-studio.js');
   const tutti = fs.readdirSync(path.join(SRC, 'su-richiesta')).filter(f => f.endsWith('.ts'));
   vero(MOT.length >= 8 && MOT.every(f => tutti.includes(f)), 'lista del motore allineata ai file');
   const nomi = f => [...leggi('su-richiesta/' + f).matchAll(/^(?:const|let|function|class)\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
-  const sessioneUI = JSON.parse(bm.match(/const SESSIONESTUDIOUI = (\[[^\]]*\])/)[1].replace(/'/g, '"')).map(f => f.replace(/\.js$/, '.ts'));
-  const checkpoint = JSON.parse(bm.match(/const SESSIONE = (\[[^\]]*\])/)[1].replace(/'/g, '"')).map(f => f.replace(/\.js$/, '.ts'));
-  const configurazione = JSON.parse(bm.match(/const CONFIGURAQUIZ = (\[[^\]]*\])/)[1].replace(/'/g, '"')).map(f => f.replace(/\.js$/, '.ts'));
+  const sessioneUI = moduliTs('sessione-studio.js');
+  const checkpoint = moduliTs('quiz-sessione.js');
+  const configurazione = moduliTs('quiz-configura.js');
   const creazione = tutti.filter(f => !MOT.includes(f) && !sessioneUI.includes(f) && !checkpoint.includes(f) && !configurazione.includes(f)).flatMap(nomi);
   for (const f of MOT) { const s = leggi('su-richiesta/' + f).replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ''); const usati = creazione.filter(n => new RegExp('\\b' + n + '\\b').test(s)); vero(!usati.length, f + ' usa la creazione: ' + usati.join(', ')); }
   vero(/Promise\.all\(\[caricaMotoreStudio\(\), caricaFontiStudio\(\)\]\)\.then\(\(\) => caricaChunk\('strumenti-quiz\.js'/.test(sp), 'strumenti-quiz.js dopo motore (IndicePagine) e fonti (MappaPagine)');
-  vero(/const FONTI = \['07-mappapagine\.js', '07-fontistudio\.js', '07-fontistudioui\.js'\]/.test(bm) && /!FONTI\.includes\(f\)/.test(bm), 'fonti in un solo chunk su richiesta, senza duplicare MappaPagine');
+  vero(CHUNKS.chunk['fonti-studio.js'].moduli.join() === '07-mappapagine.js,07-fontistudio.js,07-fontistudioui.js' && /posto\.has\(f\)/.test(bm), 'fonti in un solo chunk su richiesta, senza duplicare MappaPagine');
   vero(/caricaControlliSessione\(\)\.then\(\(\)=>SessioneStudioUI\.apri\(\)/.test(leggi('su-richiesta/07-studiaoraui.ts')), 'controlli della sessione caricati soltanto all’apertura, senza creazione');
   vero(/caricaChunk\('quiz-sessione\.js',\(\)=>typeof SessioneQuiz/.test(leggi('su-richiesta/07-studiaoraui.ts')), 'ripresa del quiz su richiesta tramite il checkpoint esistente');
   vero(/caricaChunk\('quiz-configura\.js', \(\) => typeof configuraQuizComposto/.test(leggi('su-richiesta/07-componiquiz.ts'))
-    && /!CONFIGURAQUIZ\.includes\(f\)/.test(bm), 'configurazione del quiz caricata dal proprio chunk quando si apre il foglio');
+    && nelChunk('quiz-configura.js', '07-configuraquiz.js') && /posto\.has\(f\)/.test(bm), 'configurazione del quiz caricata dal proprio chunk quando si apre il foglio');
   for (const [f, re] of [['07-studiaora.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.scegli\(\)\)/], ['07-cattura.ts', /caricaMotoreStudio\(\)\.then\(\(\) => (?:\{\s*if \(ancoraValido\(\)\) return )?FineQuizUI\.dopo/], ['07-extra.ts', /caricaMotoreStudio\(\)\.then\(\(\) => \{ if \(el\.isConnected/], ['07-pianiai.ts', /await caricaMotoreStudio\(\); const c = Copertura/], ['07-quizapp.ts', /if \(focus\) caricaMotoreStudio\(\)/], ['08-viste.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.preferenze/], ['09-main.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.studia\(true\)\)/]]) {
     const s = leggi(f);
     vero(re.test(s), f + ': percorso di studio senza la creazione');
@@ -1855,7 +1859,7 @@ t('Timer → piano: minuti reali al foglio «Fine sessione»; «Avvia timer» su
   vero(/PianiAI\.adatta\(A => A\.dopoTimer\(t\.k!, Math\.round\(minuti\)\)\)/.test(leggi('07-extra.ts')), 'hook in Timer.registra');
   // U-056 (08/12): il «▶ Timer» in fila è diventato «Avvia timer» nel ⋯ della riga (stessa lista del tocco prolungato), con la materia del piano AI e la durata della voce
   vero(/t: 'Avvia timer'[\s\S]{0,160}Timer\.avvia\(\{ m: p\.vincoliAI \? p\.vincoliAI\.materiaCodice : [^,]+, k: k \|\| v\.k, titolo: et, durata: v\.min/.test(leggi('08-lungo.ts')), 'voce Avvia timer');
-  vero(nelWorker('piano-adatta.js') && /ADATTAPIANO/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')), 'sw + build');
+  vero(nelWorker('piano-adatta.js') && nelChunk('piano-adatta.js', '07-adattapiano.js'), 'sw + build');
 });
 
 console.log('\n== B2 (03/12): simulazione dal vivo — giorni corti e apparati del libro ==');
@@ -1897,6 +1901,16 @@ await t('B2: in un giorno corto i ripassi lasciano posto a un blocco di studio; 
   vero(r.piano.giorni.some(g => studio(g) && g.voci.some(v => v.isRipassoFSRS)), 'ripassi e studio nello stesso giorno');
   vero(!/· L1|Ripasso/.test(r.piano.nota || ''), 'nessuna L1 né ripasso fuori calendario: ' + r.piano.nota);
   vero(tutteVoci(r.piano).filter(v => v.isRipassoFSRS).every(v => v.data < r.piano.vincoliAI.dataTarget), 'ripassi prima della data obiettivo');
+});
+await t('U-135/U-137: chunk registrati in chunks.json, un modulo in un posto solo, mappa in docs/MANUTENZIONE.md uguale a quella generata', async () => {
+  const { leggi: leggiMappa, INIZIO, FINE } = await import('./scripts/mappa-chunk.mjs');
+  const { ch, moduli, doc, atteso } = leggiMappa(), js = moduli.map(f => f.replace(/\.ts$/, '.js'));
+  const tuttiI = [...Object.values(ch.chunk).flatMap(c => c.moduli), ...ch.fuori];
+  eq(tuttiI.filter((f, i) => tuttiI.indexOf(f) !== i), [], 'nessun modulo in due chunk');
+  eq(tuttiI.filter(f => !js.includes(f)), [], 'ogni modulo citato esiste in src/su-richiesta');
+  vero(!ch.chunk['strumenti-quiz.js'] && ch.anteprima.every(n => n === 'strumenti-quiz.js' || ch.chunk[n]), 'strumenti-quiz.js si forma da solo; l’anteprima cita chunk che esistono');
+  const i = doc.indexOf(INIZIO), j = doc.indexOf(FINE);
+  vero(i >= 0 && j > i && doc.slice(i, j + FINE.length) === atteso, 'mappa dei chunk allineata a chunks.json (rigenerala con node scripts/mappa-chunk.mjs)');
 });
 fs.rmSync(TMP, { recursive: true, force: true });
 const tot = ok + ko;

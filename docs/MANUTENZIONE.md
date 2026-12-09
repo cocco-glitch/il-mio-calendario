@@ -66,6 +66,59 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 
 **Cache (v0.17):** le letture costose (`Stato.tutti`, pacchetti, indici di sotto-step e schede, pagine, icone, formati di data) sono memorizzate e si invalidano da sole con `Stato.ver`, che cambia a ogni `salva`/`unisci`. Non modificare `rec` senza passare da `Stato.salva`/`unisci`, altrimenti le cache restano vecchie. Le lapidi del registro notifiche si rimuovono dopo 7 giorni (`Stato.pulisci`).
 
+## Codice su richiesta (chunk)
+`src/su-richiesta/*.ts` non entra in `app.js`: `build.mjs` lo unisce in file a parte di `dist/`, che l'app scarica al primo uso con `caricaChunk('<file>', () => typeof Modulo !== 'undefined')` (stessi controlli di tipo di `app.js`; i commenti non pesano: `removeComments`).
+**Registrare un chunk (U-135):** 1) una voce in `chunks.json` (file → moduli in ordine, nota); 2) un tetto in `TETTI` di `test/prestazioni.py` (la prova lo pretende per ogni chunk); 3) `caricaChunk` nel punto d'uso; 4) `node scripts/mappa-chunk.mjs` per questa tabella. Cache offline del worker e `anteprima.html` seguono da soli.
+<!-- mappa-chunk: generata da chunks.json con `node scripts/mappa-chunk.mjs`; la suite la controlla -->
+| File in `dist/` | Moduli (`src/su-richiesta/07-…`) | Nota |
+|---|---|---|
+| `motore-studio.js` | componiquiz, concetti, copertura, finequiz, finequizui, indicepagine, motorestudio, padronanzaui, sessionestudio, studiaoraui, verificaconcetti | percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura); strumenti-quiz.js lo richiede caricato prima |
+| `aiuti.js` | aiuti | redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio |
+| `suoni.js` | suoni | D2 (03/12): suoni di pannelli, quiz e traguardi, al primo suono |
+| `lezioni-audio.js` | audio | 27/11: lezione audio, caricata al primo uso (lezioneAudio) |
+| `quiz-sessione.js` | quizsessione, risultatoquiz, unita |  |
+| `quiz-configura.js` | configuraquiz |  |
+| `quiz-calcolatrice.js` | calcolatrice | v0.72: calcolatrice a tasti del quiz, al primo «Calcolo» |
+| `quiz-pilota.js` | quizpilota | D3 (03/12): pilota del quiz, dietro «Nuovo aspetto (prova)» |
+| `oggi-pilota.js` | oggipilota | D4 (03/12): pilota di Oggi, stesso interruttore |
+| `carte-pilota.js` | cartepilota | D5.1 (03/12): pilota delle Flashcard, caricato da oggi-pilota al primo ripasso |
+| `cal-pilota.js` | calpilota | D5.2 (03/12): pilota di Piani e Calendario, caricato da oggi-pilota |
+| `appunti-pilota.js` | appuntipilota | D5.4 (03/12): pilota degli Appunti, caricato da oggi-pilota all'apertura di un appunto |
+| `prog-pilota.js` | progpilota | D5.6 (03/12): pilota di Statistiche, caricato da oggi-pilota |
+| `set-pilota.js` | setpilota | D5.7 (03/12): pilota delle Impostazioni, caricato da oggi-pilota |
+| `carte-ripasso.js` | ripassocarte | 28/11: ripasso su misura delle flashcard (A129–A133, A140), al primo uso |
+| `fonti-studio.js` | mappapagine, fontistudio, fontistudioui |  |
+| `fonti-drive.js` | fontistudiodrive |  |
+| `fonti-indice.js` | fontiindiceui |  |
+| `piano-mappa.js` | mappapiano |  |
+| `piano-programma.js` | programmapiano | 04/12: vecchio corso dall'indice, fuori da app.js |
+| `piano-classico.js` | pianoclassico |  |
+| `piano-adatta.js` | adattapiano |  |
+| `piano-crea.js` | pianocrea | 08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco |
+| `generatore-ui.js` | generatoreui |  |
+| `assistente.js` | assistenteai | 06/12 (peso di app.js): assistente AI della home, al primo invio dal campo di Oggi |
+| `backup.js` | backup | 06/12 (U-007): esportazione con immagini e importazione con scelta, al primo tocco |
+| `ics.js` | ics | 08/12 (U-013, peso di app.js): import ed export .ics, al primo uso |
+| `progressi.js` | progressi | 09/12 (peso di app.js): «Punti deboli» di Statistiche, all'apertura della vista |
+| `tabelle.js` | tabelleui | 09/12 (peso di app.js): editor delle tabelle, all'apertura di Studio › Tabelle |
+| `ocr-pdf.js` | ocrpdf | 03/12 tappa 2: lettore dei PDF della Biblioteca |
+| `biblioteca.js` | biblioteca |  |
+| `indice-libro.js` | indicelibro | 04/12: indice ad argomenti (Biblioteca, Strumenti quiz) |
+| `diagnosi-indice.js` | diagnosiindice | 04/12: «Ripara errori» dell'indice, al primo uso |
+| `biblioteca-ui.js` | bibliotecaui |  |
+| `biblioteca-pagina.js` | bibliotecapagina |  |
+| `lettore.js` | lettore |  |
+| `crea.js` | crea | 04/12 motore unico: scrittura e revisione dei quiz, al primo «Genera» |
+| `profilo-studio.js` | profilostudio | D19 (06/12): profilo di studio a schede, al primo piano o a «Modifica» |
+| `quiz-piano.js` | quizpiano |  |
+| `quiz-cervello.js` | cervelloquiz |  |
+| `studio-verifica.js` | qualitafontestudio, studioverificaui |  |
+| `sessione-studio.js` | sessionestudioui |  |
+| `preparazione.js` | preparazione |  |
+| `strumenti-quiz.js` | gli altri 16: centro, centroui, codaquiz, codaquizqualita, codaquizrunner, codaquizui, contratto, diagnosiquiz, dossier, masterprompt, pianificazionequiz, profiliai, quoteui, revisionepagine, strumentiquiz, validatore | si forma da solo con i moduli non assegnati |
+| (non pubblicati) | conservati | controllati da tsc, fuori da dist/ |
+<!-- /mappa-chunk -->
+
 ## Dati e sincronizzazione
 - Tutto è un **record** `{ id, type, updatedAt, deleted? }`. Tipi: `evento`, `task`, `nota`, `categoria`, `impostazioni`, `preset`, `pacchetto`, `progresso`, `spostamento`, `tabella`, `materia`, `sessione`, `esame`, `notifica` (registro ntfy), `memoria` (ripassi), `simulazione`, `giorno` (chiusura serale), `pretest`, `domanda`, `spiegazione`, `statq`, `modq`.
 - Eliminare = `deleted: true` (lapide). Unione = per record, vince `updatedAt` più alto.

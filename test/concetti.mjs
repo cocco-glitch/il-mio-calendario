@@ -314,7 +314,7 @@ t('S9 agganci: coda «concetti» (app.js), voce «concetti» in Studia ora, sett
   vero(/if \(v\.tipo === 'concetti' && v\.id\) \{ VerificaConcetti\.avvia\(v\.id, v\.con \|\| \[\]\)/.test(so), 'eseguiVoce');
   vero(/\/\^FINALE-\|~FIN~\/\.test\(x\.v\.k\)/.test(so) && /d >= 1 && d <= 7/.test(so) && /VerificaConcetti\.perFinale\(/.test(so), 'settimana finale: voce del piano o esame tra 1 e 7 giorni');
   vero(/const diagnostica=prova \|\| !!info\?\.diagnostica;/.test(qa) && /if \(gen && !diagnostica && info && info\.verifica\) \{ r\.verifica = true;/.test(qa) && /if \(d\.verifica\) \{/.test(ca), 'QuizApp → Cattura con verifica; prove e diagnostiche escluse');
-  vero(/'07-verificaconcetti\.js'\]/.test(fs.readFileSync(path.join(SRC, '..', 'build.mjs'), 'utf8')), 'nel chunk del motore');
+  vero(JSON.parse(fs.readFileSync(path.join(SRC, '..', 'chunks.json'), 'utf8')).chunk['motore-studio.js'].moduli.includes('07-verificaconcetti.js'), 'nel chunk del motore');   // U-135: chunk in chunks.json
 });
 
 // ---------- fase 9/12 (27/11): quiz manuali sui deboli e cumulativi, simulazione in app ----------
@@ -364,7 +364,7 @@ t('fase 9/12 agganci: QuizApp passa il risultato a `fine` (non a Cattura), `ferm
   // U-056 allineamento 1 (08/12): un solo criterio (voceAvviabile) per Oggi e per il Piano
   vero(/function voceAvviabile\(v: VocePiano\)[^{]*\{\s*return !!v\.speciale && \(\/\^\(SIM\|VERIFICA\|REV-\)\/\.test\(v\.k\)/.test(st) && /const sim = voceAvviabile\(x\.v\)/.test(st) && /const sim = voceAvviabile\(v\)/.test(st)
     && /conMotoreStudio\(\(\) => ComponiQuiz\.daVoce\(x\.p, x\.v\)\)/.test(st) && /conMotoreStudio\(\(\) => ComponiQuiz\.daVoce\(piano, v\)\)/.test(st), 'SIM/REV del piano aprono la simulazione e la revisione, in Oggi e nel Piano');
-  vero(/'07-componiquiz\.js'/.test(fs.readFileSync(path.join(SRC, '..', 'build.mjs'), 'utf8')), 'nel chunk del motore');
+  vero(JSON.parse(fs.readFileSync(path.join(SRC, '..', 'chunks.json'), 'utf8')).chunk['motore-studio.js'].moduli.includes('07-componiquiz.js'), 'nel chunk del motore');
 });
 
 console.log('\nConcetti ' + ok + '/' + (ok + ko) + (ko ? ' — ' + ko + ' falliti' : ''));
