@@ -58,7 +58,8 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Ricomponi la parte rimanente',exact=True).click()
     pg.get_by_text('Salvato',exact=True).wait_for()
     ok(pg.evaluate("StudiaOra.leggi().voci.filter(v=>!v.fatto&&!v.esclusa).map(v=>v.scelta).join(',')")=='c,d','la riduzione sceglie C e D per priorità senza rifare A o includere B')
-    pg.get_by_text('Modifica una sola attività',exact=True).click()
+    # U-201 (09/12): aperto una volta, «Modifica una sola attività» resta aperto dopo esclusione e riduzione (prima si richiudeva)
+    ok(pg.locator('details',has_text='Modifica una sola attività').last.evaluate('d=>d.open'),'U-201: il pannello «Modifica una sola attività» resta aperto dopo il ridisegno')
     pg.get_by_role('button',name='Sostituisci attività',exact=True).click()
     pg.evaluate("() => {window.sessioneDBPrima=DB.salva;DB.salva=rs=>rs.some(r=>r.type==='sessioneora')?Promise.reject(Error('guasto sessione simulato')):window.sessioneDBPrima(rs);}")
     pg.get_by_role('button',name='Usa Alternativa E',exact=True).click()
@@ -81,6 +82,12 @@ with sync_playwright() as p:
        'fase 6: cambio di metodo in corso conserva attività concluse, tempi e motivi di esclusione')
     for w in [360,768,1280]:
         pg.set_viewport_size({'width':w,'height':900});ok(pg.evaluate('document.documentElement.scrollWidth<=innerWidth'),'nessuno sforamento a %d px'%w)
+    # U-201: due attività con lo stesso titolo si distinguono nel selettore
+    pg.evaluate("""()=>{const s=StudiaOra.leggi();s.voci.push({tipo:'quiz',id:'u201a',scelta:'u201a',titolo:'Quiz',sotto:'1.2 Il nucleo',metodo:'quiz',livello:3,min:3},
+      {tipo:'quiz',id:'u201b',scelta:'u201b',titolo:'Quiz',sotto:'2.1 Replicazione',metodo:'quiz',livello:3,min:3});Stato.salva(s);disegna();}""")
+    pg.get_by_label('Attività da modificare').wait_for(state='attached')
+    opz=pg.evaluate("()=>[...document.querySelector('[aria-label=\"Attività da modificare\"]').options].map(o=>o.textContent)")
+    ok('Quiz · 1.2 Il nucleo' in opz and 'Quiz · 2.1 Replicazione' in opz and 'Ripasso D' in opz,'U-201: titoli uguali distinti dal sottoparagrafo, gli altri invariati (%s)'%opz)
     pg.evaluate("() => {DB.salva=rs=>rs.some(r=>r.type==='sessioneora')?Promise.reject(Error('guasto chiusura simulato')):window.sessioneDBPrima(rs);}")
     pg.get_by_role('button',name='Termina',exact=True).click()
     pg.get_by_role('button',name='Riprova salvataggio',exact=True).wait_for()

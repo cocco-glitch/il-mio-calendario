@@ -97,4 +97,12 @@ t('U-193: dopo la prima pausa fatta, «Riduci» tiene le pause che servono e non
   if(!nuove.length)throw Error('nessuna pausa nuova in 90 minuti');
   eq(nuove.filter(k=>fatte.includes(k)),[]);eq(new Set(nuove).size,nuove.length);
 });
+t('U-201: «Riduci» tiene al massimo 20 esclusi, senza doppioni, con le tue esclusioni in testa',()=>{
+  const s=sessione();s.voci[0].esclusa='Già studiato';
+  const tanti=Array.from({length:60},(_,k)=>({id:'x'+k,livello:3,ind:1,metodo:'quiz',min:30,motivo:'nuovo',voce:{tipo:'quiz',id:'x'+k,titolo:'Quiz '+(k%40),sotto:'',min:30}}));
+  let r=S.riduci(s,15,tanti,121000);for(let k=0;k<3;k++)r=S.riduci(r,15,tanti,121000+k);
+  if(r.esclusi.length>20)throw Error('esclusi '+r.esclusi.length);
+  eq(r.esclusi[0],{titolo:'Quiz A',perche:'Già studiato'});
+  eq(new Set(r.esclusi.map(x=>x.titolo)).size,r.esclusi.length);
+});
 console.log(`SessioneStudio ${ok}/${ok+ko}`);if(ko)process.exitCode=1;

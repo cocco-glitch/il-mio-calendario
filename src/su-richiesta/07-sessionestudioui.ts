@@ -144,7 +144,7 @@ const SessioneStudioUI = (() => {
         h('p.tenue.piccolo',null,'S = studio · P = pausa · R = richiamo finale'),
         prossima >= 0 ? h('div.bottoni', null, h('button.btn', { onclick: () => {void esegui(prossima);} }, '▶ ' + s.voci[prossima].titolo.replace(/^[^\p{L}\p{N}]+/u, ''))) : h('div.vuoto', null, 'Non ci sono altre attività nella sessione. Le esclusioni restano indicate nel riepilogo.'),
         elenco,extra,
-        s.esclusi?.length?h('details',null,h('summary',null,'Attività escluse o rimandate ('+s.esclusi.length+')'),...s.esclusi.map(x=>h('p.piccolo',null,x.titolo+' — '+x.perche))):null,
+        s.esclusi?.length?h('details',null,h('summary',null,'Attività escluse o rimandate ('+s.esclusi.length+')'),...s.esclusi.slice(0,20).map(x=>h('p.piccolo',null,x.titolo+' — '+x.perche))):null,
         stato,retry,termina,
       ].forEach(el => {if(el)corpo.appendChild(el);} );
       extra.appendChild(controlli(azione));
@@ -160,11 +160,14 @@ const SessioneStudioUI = (() => {
     });});
   }
 
+  let modificaAperta=false;   // U-201: «Modifica una sola attività» resta aperto dopo un ridisegno
   function controlli(azione:(f:()=>Promise<void>)=>Promise<boolean>):HTMLElement {
     const s=StudiaOra.leggi(),corpo=h('div.sessione-controlli');if(!s)return corpo;
     const pendenti=s.voci.map((v,i)=>({v,i})).filter(x=>!x.v.fatto && !x.v.esclusa && x.v.tipo!=='pausa' && x.v.tipo!=='richiamo');
     let i=pendenti[0]?.i ?? -1;
-    const sel=h('select',{'aria-label':'Attività da modificare'},...pendenti.map(x=>h('option',{value:String(x.i)},x.v.titolo))) as HTMLSelectElement;
+    // U-201: due attività con lo stesso titolo si distinguono dal sottotitolo (sottoparagrafo o metodo)
+    const nome=(v:VoceSessione)=>v.titolo+(pendenti.filter(y=>y.v.titolo===v.titolo).length>1 && v.sotto?' · '+v.sotto.slice(0,60):'');
+    const sel=h('select',{'aria-label':'Attività da modificare'},...pendenti.map(x=>h('option',{value:String(x.i)},nome(x.v)))) as HTMLSelectElement;
     sel.onchange=()=>{i=Number(sel.value);};
     let salvata=false;
     const salva=async(fai:()=>Promise<void>,f:ReturnType<typeof foglio>)=>{if(await azione(StudiaOra.daRitentare()?StudiaOra.riprova:fai)){salvata=true;f.chiudi();}};
@@ -183,7 +186,7 @@ const SessioneStudioUI = (() => {
         const f=foglio({titolo:'Riduci il tempo',allaChiusura,corpo:h('div.modulo',null,h('p',null,'Ricomponiamo solo le attività rimanenti.'),minuti,scelta,
           h('button.btn',{onclick:()=>{if(minuti.reportValidity())void salva(()=>StudiaOra.riduci(Number(minuti.value),StudiaOra.candidati(),metodi),f);}},'Ricomponi la parte rimanente'))});
       });}},'Riduci il tempo')),
-      h('details',null,h('summary',null,'Modifica una sola attività'),h('label',null,'Attività',sel),
+      h('details',{open:modificaAperta,ontoggle:(e:Event)=>{modificaAperta=(e.target as HTMLDetailsElement).open;}},h('summary',null,'Modifica una sola attività'),h('label',null,'Attività',sel),
         h('div.chips',null,h('button.chip',{disabled:i<0,onclick:()=>{void modifica(allaChiusura=>{
           const motivo=h('textarea',{rows:3,'aria-label':'Motivo dell’esclusione',value:'Già studiato'}) as HTMLTextAreaElement;
           const errore=h('p.piccolo',{'role':'status'});

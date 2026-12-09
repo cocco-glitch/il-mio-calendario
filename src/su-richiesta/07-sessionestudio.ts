@@ -54,7 +54,10 @@ const SessioneStudio = (() => {
     });
     const scelte=new Set([...fisse,...nuove].map(chiave));
     c.differite=[...precedenti.values()].filter(v=>!scelte.has(chiave(v)) && v.tipo!=='pausa' && v.tipo!=='richiamo');
-    c.voci=[...fisse,...nuove];c.minutiRimanenti=minuti;c.esclusi=[...fisse.filter(v=>v.esclusa).map(v=>({titolo:v.titolo,perche:v.esclusa!})),...p.esclusi];
+    c.voci=[...fisse,...nuove];c.minutiRimanenti=minuti;
+    // U-201: prima le esclusioni tue, poi quelle della ricomposizione; senza doppioni e al massimo 20 (prima centinaia dopo più «Riduci»)
+    const esc=[...fisse.filter(v=>v.esclusa).map(v=>({titolo:v.titolo,perche:v.esclusa!})),...p.esclusi];
+    c.esclusi=esc.filter((x,k)=>esc.findIndex(y=>y.titolo===x.titolo)===k).slice(0,20);
     delete c.attiva;return c;
   }
   function alternative(s: SessioneRec, i: number, candidati: CandidatoS[], ora?: number): CandidatoS[] {
