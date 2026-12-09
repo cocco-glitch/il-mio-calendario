@@ -131,7 +131,7 @@ REGOLE = """([pid, par, oggiK, adesso]) => {
 VISTE = """async ([pid, oggiK]) => {
   const ko = {}, add = (r, x) => (ko[r] = ko[r] || []).push(x);
   vai('oggi'); await new Promise(r => setTimeout(r, 300));
-  const attese = Studio.vociDelGiorno(oggi()).length, sch = [...document.querySelectorAll('section.card')].find(s => (s.querySelector('.card-titolo') || {}).textContent === 'Studio di oggi');
+  const attese = Studio.vociDelGiorno(oggi()).length, sch = [...document.querySelectorAll('section.card')].find(s => ((s.querySelector('.card-titolo') || s.closest('details')?.querySelector('summary > span') || {}).textContent || '').replace(/\s*\(\d+\)$/, '') === 'Studio di oggi');   // D3 parte 2: col nuovo aspetto il titolo è nel riquadro piegato
   const viste = sch ? sch.querySelectorAll('.voce-lista').length : 0;
   if (viste !== attese) add('O1', viste + ' righe contro ' + attese + ' voci' + (sch ? '' : ' (scheda assente)'));
   vai('cal', 'agenda'); await new Promise(r => setTimeout(r, 300));
