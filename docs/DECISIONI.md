@@ -658,3 +658,7 @@ Scelta dell'utente: togliere il codice morto per liberare app.js (era a 2 B dal 
 - All'avvio il modulo di Oggi si scarica subito e Oggi resta nascosto finché il pilota non l'ha sistemato, al massimo 0,4 s: niente Oggi classico per un istante.
 - Il tasto Indietro del telefono è uno solo per i due aspetti (U-144, `guardiaIndietro`): tolta la cronologia propria del pilota, che col pilota acceso non chiudeva i fogli, da Altro non tornava a Oggi e non avvisava prima di uscire (u144_indietro rosso col pilota acceso, verde ora).
 - I piloti piegano i riquadri, non tolgono funzioni: i 43 test che provano l'aspetto classico lo dichiarano con `classico(ctx)` (test/comune.py); i test `*_pilota` provano l'aspetto nuovo.
+
+## v0.88.0 — rilascio su main (09/12/2026 sera, richiesta dell'utente)
+- Porta su main i 212 commit dal 08/12 sera: «Nuovo aspetto» predefinito (D3), appunti a penna (cache a mattonelle, pizzico, tratto in rAF con curve e perfect-freehand, editor in modulo a parte), Note migrate negli Appunti (D10), Tabelle unificate (D13), testo minimo 12 px (U-175), motore quiz v5 (pagine tagliate alla sezione, testo rimescolato, riparazione nel revisore, copertura dell'unità, 3 riparazioni a 0 token dai giudici v5), FINALE.md (U-101, U-080, U-051, U-178 e precedenti).
+- Motore quiz al rilascio: giro v5 giudicato da Opus 75% [69-81] e Sonnet 81% [76-86], scarto 27%; obiettivo 80-90% non ancora raggiunto (prossimo: giro v6, handoff sezione 24).
