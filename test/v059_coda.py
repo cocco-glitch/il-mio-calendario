@@ -104,10 +104,10 @@ with sync_playwright() as p:
         # --- sola lettura: nessuno stato di ripasso riscritto dalla coda né dal disegno di Oggi ---
         ok(pg.evaluate(STATI) == prima, '%s: stati di ripasso identici prima e dopo (letti, non riscritti)' % nome)
 
-        # --- tocco su «Inizia» apre la voce più urgente (senza i quiz finti, che offline non si ricostruiscono: in cima va il sotto-step) ---
+        # --- tocco su «Ripassa ora» (U-098: era «Inizia», nome già usato da «Adesso») apre la voce più urgente (senza i quiz finti, che offline non si ricostruiscono: in cima va il sotto-step) ---
         pg.evaluate("['sq-coda1', 'sq-coda2'].forEach(id => Stato.elimina(id)); vai('oggi')"); pg.wait_for_timeout(300)
-        pg.click('.card.ripassa button:has-text("Inizia")'); pg.wait_for_timeout(500)
-        ok(pg.locator('.foglio').count() >= 1 and 'Ripasso' in pg.inner_text('.foglio'), '%s: «Inizia» apre il ripasso del sotto-step più a rischio' % nome)
+        pg.click('.card.ripassa button:has-text("Ripassa ora")'); pg.wait_for_timeout(500)
+        ok(pg.locator('.foglio').count() >= 1 and 'Ripasso' in pg.inner_text('.foglio'), '%s: «Ripassa ora» apre il ripasso del sotto-step più a rischio' % nome)
         ctx.close()
     b.close()
 
