@@ -271,12 +271,14 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     // richiesta gentile, non obbligo: solo per appunti lunghi senza riassunto, una volta per appunto
     const x0 = Stato.prendi<Appunto>(ap.id);
     if (x0 && !x0.riassunto && x0.testo.length > 400 && !(x0 as any).riassChiesto) { (x0 as any).riassChiesto = 1; Stato.salva(x0, true); const scrivi = () => apriAppunto(Stato.prendi<Appunto>(ap.id)!, {}, true); setTimeout(() => avviso('✍️ Ti va di scrivere il riassunto in 2-3 frasi?', 7000, scrivi, [{ testo: 'Scrivi', fn: scrivi }]), 1200); } if (r && (r[0] || r[1])) avviso('🃏 ' + (r[0] ? r[0] + ' carte nuove/aggiornate' : '') + (r[0] && r[1] ? ', ' : '') + (r[1] ? r[1] + ' tolte' : '')); const x = Stato.prendi<Appunto>(ap.id); if (x) setTimeout(() => chiediDrive(x), 300); }
+  // U-088: execCommand('insertText') entra nella pila di Annulla del browser (setRangeText no: Ctrl+Z dopo «H» toglieva il testo scritto prima)
+  const scriviIn = (t: string, s: number, e: number) => { testo.focus(); testo.setSelectionRange(s, e); if (!document.execCommand('insertText', false, t)) testo.setRangeText(t, s, e, 'end'); };
   const inserisci = (prima: string, dopo = '', segnaposto = '') => {
-    const s = testo.selectionStart, e = testo.selectionEnd, sel = testo.value.slice(s, e) || segnaposto;
-    testo.setRangeText(prima + sel + dopo, s, e, 'end'); if (!testo.value.slice(s, e)) testo.setSelectionRange(s + prima.length, s + prima.length + sel.length);
-    testo.focus(); modifica();
+    const s = testo.selectionStart, e = testo.selectionEnd, vuota = s === e, sel = testo.value.slice(s, e) || segnaposto;
+    scriviIn(prima + sel + dopo, s, e); if (vuota) testo.setSelectionRange(s + prima.length, s + prima.length + sel.length);
+    modifica();
   };
-  const aCapo = (pref: string) => { const s = testo.selectionStart, ini = testo.value.lastIndexOf('\n', s - 1) + 1; testo.setRangeText(pref, ini, ini, 'end'); testo.focus(); modifica(); };
+  const aCapo = (pref: string) => { const s = testo.selectionStart, e = testo.selectionEnd, ini = testo.value.lastIndexOf('\n', s - 1) + 1; scriviIn(pref, ini, ini); testo.setSelectionRange(s + pref.length, e + pref.length); modifica(); };
   const barra = h('div.appunto-barra', null,
     h('button', { title: 'Titolo', onclick: () => aCapo('# ') }, 'H'),
     h('button', { title: 'Punto', onclick: () => aCapo('- ') }, '•'),
@@ -292,7 +294,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
       { testo: '🧮  Calcolo: risultato della riga', azione: () => {   // U-159: prima era solo un avviso; ora calcola la riga del cursore
         testo.focus(); const v = testo.value, f = v.indexOf('\n', testo.selectionStart) < 0 ? v.length : v.indexOf('\n', testo.selectionStart);
         const riga = v.slice(0, f).replace(/\s+$/, ''), r = Calcolo.suggerisci(riga.replace(/=$/, '') + '=', riga.length + (riga.endsWith('=') ? 0 : 1));
-        if (r) { testo.setRangeText((riga.endsWith('=') ? ' ' : ' = ') + r, riga.length, f, 'end'); modifica(); return; }
+        if (r) { scriviIn((riga.endsWith('=') ? ' ' : ' = ') + r, riga.length, f); modifica(); return; }
         avviso('Scrivi un calcolo e «=»: il risultato appare sopra il testo, Invio per inserirlo. Variabili: «m=2» poi «m*9,81=». Gradi per sin/cos/tan.', 7000); } },
     ], 'Altri strumenti di scrittura'));
   const bollaCalcolo = calcoliInTesto(testo, modifica);
