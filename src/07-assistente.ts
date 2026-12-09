@@ -17,6 +17,8 @@ const Assistente = (() => {
     const n = norm(f), r = interpreta(f);
     if (!r) return false;
     if (/\b(crea|creami|fammi|apri|cerca|trova|quiz|flashcard|carte|appunt|lezione|studia|pacchett|come si|come faccio|dove|cos[ae])\b/.test(n)) return false;
+    // U-063: due richieste nella stessa frase vanno all'assistente, che le mostra separate (prima diventavano un solo promemoria)
+    if ((Locale.capisci(f) || []).length > 1) return false;
     return !!(r.ora || r.dataEsplicita || r.rrule || r.tipo === 'task');
   }
   return { chiedi, capisci, eRapida };

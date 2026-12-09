@@ -142,12 +142,15 @@ const AssistenteAI = (() => {
     else if (!IA.unaChiave) errore = 'manca la chiave AI gratuita (Altro → Spiegazioni AI)';
     else { try { az = await capisci(frase); } catch (e) { errore = IA.leggibile(e); } }
     pill.remove();
+    // U-060/U-063: chiesto da Oggi, un promemoria senza data scade oggi (come il «＋» e l'aggiunta rapida), se no in Oggi non si vedrebbe
+    const daOggi = (a: AzioneA) => { if (a.tipo === 'promemoria' && !a.data && !a.ripeti && UI.scheda === 'oggi') a.data = ymd(oggi()); return a; };
+    az.forEach(daOggi);
     if (!az.length) {
       // mai un vicolo cieco: propongo le interpretazioni più probabili con un tocco
       const f = frase.replace(/^(crea(mi)?|fammi|voglio|vorrei)\s+/i, '');
       const s = await scegliTra(errore ? 'L\'AI non ha risposto (' + errore.slice(0, 80) + '). Cosa vuoi fare?' : 'Cosa vuoi fare con «' + frase.slice(0, 60) + '»?',
         [{ testo: '✨ Crea un quiz su «' + f.slice(0, 40) + '»', valore: 'quiz' }, { testo: '🔎 Cerca «' + f.slice(0, 40) + '»', valore: 'cerca' }, { testo: '🔔 Promemoria «' + f.slice(0, 40) + '»', valore: 'prom' }, { testo: '📝 Nuovo appunto', valore: 'app' }]);
-      const scelta: AzioneA | null = s === 'quiz' ? { tipo: 'quiz', argomento: f } : s === 'cerca' ? { tipo: 'cerca', testo: f } : s === 'prom' ? { tipo: 'promemoria', titolo: f } : s === 'app' ? { tipo: 'appunto', titolo: f } : null;
+      const scelta: AzioneA | null = s === 'quiz' ? { tipo: 'quiz', argomento: f } : s === 'cerca' ? { tipo: 'cerca', testo: f } : s === 'prom' ? daOggi({ tipo: 'promemoria', titolo: f }) : s === 'app' ? { tipo: 'appunto', titolo: f } : null;
       if (scelta) { const r = esegui(scelta); MemoriaIA.nota('assistente', 'esempio', frase, { data: ymd(new Date()), azioni: [scelta] }); if (r) avviso('✓ Creato: ' + descrivi(scelta)); }
       return;
     }
