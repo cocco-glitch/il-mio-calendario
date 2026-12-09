@@ -73,7 +73,7 @@ try:
         carte = pg.evaluate("Carte.carteDi('mz-errori')")
         ok(len(carte) == 1 and carte[0]['tag'] == 'illusione' and carte[0]['mazzo'] == 'mz-err-C3.1' and carte[0]['origine']['domande'] == [d0['id']], 'una carta per la domanda, nel mazzo dello step, con origine (%s)' % json.dumps(carte)[:200])
         if d0['t'] == 'mcq':
-            ok('e non «' in carte[0]['f'] and carte[0]['f'].rstrip().endswith('»?'), 'carta comparativa «Perché X e non Y?»')
+            ok(' o «' in carte[0]['f'] and 'e non «' not in carte[0]['f'] and carte[0]['f'].rstrip().endswith('»? Perché?'), 'carta comparativa «“A” o “B”? Perché?» senza dire quale (D12)')
         ap = pg.evaluate("Stato.tutti('appunto').filter(a => a.origine && a.origine.tipo === 'quiz')")
         ok(len(ap) == 1 and ap[0]['origine']['scheda'] == 'C-3.1.1-1' and ap[0]['sub'] == 'C3.1' and '## Errori e correzioni' in ap[0]['testo'] and '## Con parole mie' in ap[0]['testo'] and '::' not in ap[0]['testo'], 'appunto Cornell con origine quiz e step collegato')
         ok(pg.locator('.appunto-titolo').count() == 1, 'si apre l\'editor dell\'appunto')

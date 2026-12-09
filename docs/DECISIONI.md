@@ -633,3 +633,9 @@ Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e
 
 ## D11 — codice mai eseguito (09/12)
 Scelta dell'utente: togliere il codice morto per liberare app.js (era a 2 B dal tetto). Opzione (a) di D11: `RevisionePagine` tolta (nessun chiamante) e CONSTRAINTS corretto; con lei `MediaStore.comprimiImmagine` e 24 nomi esportati inutilizzati. I test che controllavano solo quel codice sono usciti con lui (2 della suite, 3 controlli di `v050_aggiorna`). Il piano classico resta (chunk mai caricato dall'app, decisione D19).
+
+## Decisioni del 09/12 pomeriggio (D1, D3, D12, D19)
+- **D1 (a):** una sola scala di colori semantici `--sem-*` (fondo chiaro, testo scuro, contrasto ≥ 4,5:1) per tutta l'app; voti delle carte e colore del piano derivano da lì (chiude U-024, U-099, U-179).
+- **D3 (a):** i piloti «in prova» prima diventano robusti (`data-sezione`, evento `imc:esito` invece del testo dei titoli), poi predefiniti.
+- **D12 (a):** carta comparativa con il fronte «“A” o “B”? Perché?» senza dire quale (richiamo attivo).
+- **D19:** il questionario era già stato ridotto il 06/12 (v0.81.0): restano solo domande che cambiano il piano (rMEQ, sonno, pausa); «reazione all'errore» e le 3 domande AI erano già tolte. L'utente chiede di rimandare a fine progetto ogni personalizzazione ulteriore del piano (cronotipo più fine, blocco massimo, reazione all'errore).

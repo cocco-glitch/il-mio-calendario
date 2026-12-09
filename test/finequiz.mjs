@@ -52,9 +52,12 @@ t('domanda senza risposta giusta: scartata (una carta vuota non si ripassa)', ()
   eq(F.candidati([err(1, { giusta: '' })]).length, 0);
 });
 // ---------- tipo di carta ----------
-t('illusione con distrattore scelto → carta comparativa «Perché X e non Y?» con la confutazione', () => {
-  const [c] = F.candidati([ill(1)]);
-  vero(/Perché «Giusta 1» e non «Distrattore 1»\?$/.test(c.f), c.f);
+// D12 (09/12, scelta dell'utente): il fronte non dice qual è la giusta («“A” o “B”? Perché?»), l'ordine cambia con la domanda
+const ordine = (q, g, d) => q.length % 2 ? '«' + d + '» o «' + g + '»? Perché?' : '«' + g + '» o «' + d + '»? Perché?';
+t('illusione con distrattore scelto → carta comparativa «“A” o “B”? Perché?» senza dire quale, con la confutazione sul retro', () => {
+  const [c] = F.candidati([ill(1)]), [c2] = F.candidati([ill(1, { q: 'Domanda 12?' })]);
+  vero(c.f.endsWith(ordine('Domanda 1?', 'Giusta 1', 'Distrattore 1')) && !/e non «/.test(c.f), c.f);
+  vero(c2.f.endsWith('«Distrattore 1» o «Giusta 1»? Perché?'), 'con un\'altra domanda la giusta può stare seconda: ' + c2.f);
   vero(c.r.startsWith('Giusta 1') && c.r.includes('Perché «Distrattore 1» non va: confonde A con B'), c.r);
   eq(c.motivo, 'eri certo ma era sbagliata');
 });
@@ -175,7 +178,7 @@ const con = (k, ripiego = false) => ({ chiave: 'B-1|' + k, etichetta: 'Concetto 
 t('una carta per concetto: 3 domande sullo stesso concetto → 1 candidato, rappresentato dalla peggiore, con tutte le domande', () => {
   const c = F.candidati([err(1, { con: con('a') }), ill(2, { con: con('a') }), fort(3, { con: con('a') }), err(4, { con: con('b') })]);
   eq(c.map(x => [x.qid, x.tipo, x.chiave, x.qids]), [['q2', 'illusione', 'B-1|a', ['q2', 'q1', 'q3']], ['q4', 'errore', 'B-1|b', ['q4']]]);
-  vero(/Perché «Giusta 2» e non «Distrattore 2»/.test(c[0].f), 'l\'illusione dà la carta comparativa');
+  vero(/«Giusta 2»/.test(c[0].f) && /«Distrattore 2»/.test(c[0].f) && / o «/.test(c[0].f), 'l\'illusione dà la carta comparativa');
 });
 t('ripiego (concetto non distinto): resta una carta per domanda, senza chiave', () => {
   const c = F.candidati([err(1, { con: con('*', true) }), err(2, { con: con('*', true) })]);
@@ -208,7 +211,7 @@ t('la carta storica acquisisce la scheda al riuso senza cambiare chiave, storico
 t('unisci: dopo un\'illusione la carta intatta diventa comparativa; testo modificato dall\'utente o carta senza impronta: mai toccato', () => {
   const [c] = F.candidati([ill(2, { con: con('a') })]);
   const u = F.unisci({ ...carta0, gen: imp('Domanda 1?\nGiusta 1') }, c, imp);
-  vero(u.tag === 'illusione' && /Perché «Giusta 2»/.test(u.f) && u.gen === imp(u.f + '\n' + u.r), JSON.stringify(u));
+  vero(u.tag === 'illusione' && /«Giusta 2» o «|» o «Giusta 2»/.test(u.f) && u.gen === imp(u.f + '\n' + u.r), JSON.stringify(u));
   const mod = F.unisci({ ...carta0, r: 'Mia risposta riscritta', gen: imp('Domanda 1?\nGiusta 1') }, c, imp);
   eq([mod.f, mod.r, mod.tag, mod.origine.domande], ['Domanda 1?', 'Mia risposta riscritta', 'errore', ['q1', 'q2']]);
   eq(F.unisci({ ...carta0 }, c, imp).f, 'Domanda 1?');

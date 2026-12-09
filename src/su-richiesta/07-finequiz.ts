@@ -6,7 +6,7 @@
 // le domande in ripiego (concetto non distinto) restano una carta per domanda, come nel blocco 5.
 // foglio solo per i quiz nell'app (i quiz HTML non hanno certezza né distrattore: lì vale solo 'auto').
 // Candidati, in quest'ordine (le risposte giuste e sicure non generano nulla):
-//  1 illusione di competenza (certo ma sbagliato) → carta comparativa «Perché X e non Y?» se c'è il distrattore scelto;
+//  1 illusione di competenza (certo ma sbagliato) → carta comparativa «“X” o “Y”? Perché?» (D12: senza dire quale) se c'è il distrattore scelto;
 //  2 errore → domanda → risposta + spiegazione breve (≤ 300 caratteri);
 //  3 risposta fortunata (giusta tirando a indovinare) → come l'errore, da fissare.
 // «Lascia decidere all'app» è una regola dichiarata, non un peso: molti errori (≥ 6 o < 60%) = lacuna ampia → blocco note
@@ -43,9 +43,11 @@ const FineQuiz = (() => {
   function carta(e: EsitoQ, t: TipoCartaQ): CandCartaQ {
     const giusta = una(e.giusta), spieg = e.spieg ? taglia(e.spieg, MAX_R) : '';
     if (t === 'illusione' && e.scelta) {
-      const sc = una(e.scelta);
+      // D12 (09/12, scelta dell'utente): il fronte non dice qual è la giusta (richiamo attivo); l'ordine cambia con la domanda
+      const sc = una(e.scelta), ab = ['«' + taglia(giusta, 120) + '»', '«' + taglia(sc, 120) + '»'];
+      if (e.q.length % 2) ab.reverse();
       return { qid: e.id, qids: [e.id], tipo: t, q: e.q, motivo: 'eri certo ma era sbagliata',
-        f: e.q + '\n\nPerché «' + taglia(giusta, 120) + '» e non «' + taglia(sc, 120) + '»?',
+        f: e.q + '\n\n' + ab.join(' o ') + '? Perché?',
         r: giusta + '\n\n' + (e.perche ? 'Perché «' + taglia(sc, 120) + '» non va: ' + taglia(e.perche, MAX_R) : spieg) };
     }
     return { qid: e.id, qids: [e.id], tipo: t, q: e.q, motivo: t === 'illusione' ? 'eri certo ma era sbagliata' : t === 'fortunata' ? 'giusta tirando a indovinare: da fissare' : 'sbagliata',
