@@ -43,16 +43,22 @@ with sync_playwright() as p:
     pg.get_by_label('Data esame facoltativa').fill('2027-01-10')
     pg.get_by_role('button', name='Avanti').click()
     pg.get_by_label('AI usata per creare quiz').select_option('chatgpt')
+    pg.evaluate("() => { window.__avvisi = []; const v = window.avviso; window.avviso = (t, ...r) => { __avvisi.push(t); return v(t, ...r); }; }")
     pg.get_by_role('button', name='Completa').click()
-    pg.wait_for_selector('.centro-zona', timeout=10000)
+    pg.wait_for_selector('.inizia-3', timeout=10000)
     salvato = pg.evaluate("""() => {
       const m = Stato.tutti('materia').find(x => !x.deleted && x.nome === 'Diritto privato');
       const e = Stato.tutti('esame').find(x => !x.deleted && x.nome === 'Esame di Diritto privato');
       return [Dominio.profilo().modalita, m && m.archetipo, e && e.data, (Stato.prendi('profiloai') || {}).profilo?.id];
     }""")
     ok(salvato == ['universita_concorsi', 'giuridico_economico', '2027-01-10', 'chatgpt'], 'tre risposte salvano profilo, materia, esame e AI (%s)' % salvato)
-    ok(pg.locator('.centro-zona').count() == 1, 'alla fine si apre il Centro di creazione')
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    # K-11 (09/12): alla fine si va in Oggi, sulla guida «Inizia in 3 passi», con il passo 1 a un tocco (prima: Centro di creazione)
+    ok(pg.locator('.centro-zona').count() == 0 and pg.evaluate("UI.scheda") == 'oggi', 'alla fine si torna in Oggi, non nel Centro di creazione')
+    av = pg.evaluate("__avvisi")
+    ok(any('Passo 1' in a and 'Biblioteca' in a for a in av), 'l’avviso indica il passo 1 della guida (%s)' % av)
+    pg.locator('.avviso button, [role=status] button', has_text='Apri la Biblioteca').first.click()
+    pg.wait_for_function("() => UI.scheda === 'biblioteca'")
+    ok(True, '«Apri la Biblioteca» porta al passo 1')
 
     # Altro → Studio consente la riapertura all'ospite; il proprietario non vede il comando.
     pg.evaluate("UI.scheda='altro'; UI.altroSez='studio'; disegna()")

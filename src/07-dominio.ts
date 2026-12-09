@@ -365,8 +365,12 @@ const Dominio = (() => {
           contesto: grandi ? 'grande' : locale ? 'piccolo' : 'medio', file: grandi, json: grandi ? 'alta' : locale ? 'bassa' : 'media',
           perRisposta: grandi ? 18 : locale ? 6 : 10, maxCaratteri: grandi ? 0 : locale ? 12000 : 40000 } } as ProfiloAIRec, true);
       }
-      completato = true; segnaOnboardingSaltato(false); pannello.chiudi(); avviso('Configurazione completata. Ora puoi creare il primo quiz.');
-      conStrumentiQuiz(() => CentroUI.apri());
+      completato = true; segnaOnboardingSaltato(false); pannello.chiudi();
+      // K-11: si prosegue dalla guida «Inizia in 3 passi» di Oggi (libro → piano → studio), non dal Centro di creazione
+      const libro = Stato.tutti<LibroRec>('libro').some(l => !l.deleted && (l.pdf || []).length);
+      vai('oggi');
+      avviso(libro ? 'Configurazione completata. Passo 2: crea il piano dal tuo libro.' : 'Configurazione completata. Passo 1: aggiungi il libro nella Biblioteca.', 10000, undefined,
+        [libro ? { testo: 'Crea piano', fn: () => scegliPiano() } : { testo: 'Apri la Biblioteca', fn: () => vai('biblioteca') }]);
     };
     salta.onclick = () => { segnaOnboardingSaltato(true); pannello.chiudi(); };
     pannello = foglio({ titolo: '👋 Configurazione iniziale', corpo, allaChiusura: () => { wizardAperto = false; if (!completato) segnaOnboardingSaltato(true); } });

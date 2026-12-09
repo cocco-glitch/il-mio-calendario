@@ -1645,7 +1645,7 @@ t('v0.64.5 T13: onboarding ospite in tre domande, atomico e riapribile', () => {
   const d = leggi('07-dominio.ts'), m = leggi('09-main.ts');
   vero(/Domanda ['"] \+ \(passo \+ 1\) \+ ['"] di 3/.test(d) && /Profilo di studio iniziale/.test(d) && /Prima materia/.test(d) && /AI usata per creare quiz/.test(d), 'tre domande');
   vero(/Salta per ora/.test(d) && /Riapri configurazione iniziale/.test(d) && /p\.ruolo === 'ospite'/.test(d), 'salta, riapri e solo ospite');
-  vero(/if \(data\.value\) Stato\.salva/.test(d) && /id: 'profiloai'/.test(d) && /CentroUI\.apri/.test(d), 'materia, esame facoltativo, AI e Centro');
+  vero(/if \(data\.value\) Stato\.salva/.test(d) && /id: 'profiloai'/.test(d) && /Passo 1: aggiungi il libro/.test(d) && /vai\('oggi'\)/.test(d), 'materia, esame facoltativo, AI e poi la guida di Oggi (K-11)');
   vero(/Dominio\.benvenuto\(\)/.test(m) && !/Drive\.stato\.sync === 'ok' && Dominio\.serveBenvenuto/.test(m), 'parte senza Drive');
 });
 
