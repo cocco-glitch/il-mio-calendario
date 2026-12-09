@@ -85,7 +85,10 @@ const IndiceArgomenti = (() => {
     const punti = (r: Riga[]) => r.filter(x => x.numerata).length * 10 + sale(r);
     let v = gruppi.map(righeDi).filter(r => r.length >= 3).sort((a, b) => punti(b) - punti(a))[0] || [];
     const num = v.filter(x => x.numerata), conNum = num.length >= 3;
-    if (conNum && num.length * 2 >= v.length) v = num;
+    // U-207 (09/12): con sezioni numerate a più livelli (1.1, 1.2) le righe senza numero non sono argomenti, anche se sono la
+    // maggioranza (OpenStax: «Introduction», «Key Terms», «Review Questions» in ogni capitolo): il loro numero è un progressivo
+    // e, riordinato insieme ai veri, le metteva dopo l'ultimo capitolo con pagine all'indietro («35 Critical Thinking Questions → 81»).
+    if (conNum && (num.length * 2 >= v.length || num.filter(x => /^\d+\.\d/.test(x.num)).length >= 3)) v = num;
     const visti = new Set<string>();
     v = v.filter(x => { const k = conNum ? x.num : x.num + '|' + x.titolo + '|' + x.pagina; if (visti.has(k)) return false; visti.add(k); return true; });
     if (conNum) {

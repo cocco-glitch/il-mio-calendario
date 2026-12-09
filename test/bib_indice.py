@@ -173,5 +173,31 @@ with sync_playwright() as p:
         pg.screenshot(path='test/artifacts/bib-indice-%d.png' % w)
     ok(not errors, 'nessun errore di pagina: %s' % (errors or 'nessuno'))
     b.close()
+# U-207 (09/12): impaginato OpenStax. «CHAPTER N» da solo sulla riga, il titolo a capo; in ogni capitolo righe senza numero
+# («Introduction», «Key Terms», «Review Questions», «Problems») più numerose delle sezioni 1.1, 1.2. Prima prendevano un numero
+# progressivo e finivano dopo l'ultimo capitolo («35 Critical Thinking Questions → 81»): pagine all'indietro, capitoli doppi.
+# Testo sintetico (non di un libro vero).
+OS = ['Contents', 'Preface 1']
+for c, (tit, sez, da) in enumerate([('Cells', ['The Membrane', 'The Nucleus'], 3), ('Genes', ['DNA Replication', 'Transcription', 'Translation'], 9), ('Evolution', ['Natural Selection', 'Speciation'], 17)], 1):
+    OS += ['CHAPTER %d' % c, '%s %d' % (tit, da), 'Introduction %d' % da]
+    for i, t in enumerate(sez, 1): OS.append('%d.%d %s %d' % (c, i, t, da + i))
+    f = da + len(sez) + 1
+    OS += ['Key Terms %d' % f, 'Key Concepts and Summary %d' % f, 'Review Questions %d' % (f + 1), 'Critical Thinking Questions %d' % (f + 1), 'Problems %d' % (f + 1)]
+OPENSTAX = pdf([['Biology OpenStax-like'], OS[:16], OS[16:]] + [['Pagina %d' % n] for n in range(1, 24)])
+ATTESO = ['1.1 The Membrane → 4', '1.2 The Nucleus → 5', '2.1 DNA Replication → 10', '2.2 Transcription → 11', '2.3 Translation → 12',
+          '3.1 Natural Selection → 18', '3.2 Speciation → 19']
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_context(service_workers='block').new_page(); errors = []
+    pg.on('pageerror', lambda e: errors.append(str(e)))
+    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
+    voci = pg.evaluate("""async (a) => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+      await PdfCache.conserva('locale-os1', new Uint8Array(a), 'v1');
+      await Stato.salva({ id: 'os1', type: 'libro', updatedAt: 0, nome: 'Biology OpenStax-like', materia: 'Biologia', fonte: 'auto', mappa: null, pdf: [{ nome: 'os.pdf', id: 'locale-os1', versione: 'v1', pagine: 26 }] }, true);
+      return (await Biblioteca.estraiIndice(Stato.prendi('os1'))).map(v => v.capitolo + ' → ' + v.pagina); }""", OPENSTAX)
+    ok(voci == ATTESO, 'U-207 OpenStax: solo le sezioni numerate, in ordine, nessuna «Key Terms»/«Introduction» come argomento (%s)' % voci)
+    pag = [int(v.rsplit('→ ', 1)[1]) for v in voci]
+    ok(all(pag[i] <= pag[i + 1] for i in range(len(pag) - 1)), 'U-207 OpenStax: pagine mai all\'indietro')
+    ok(not errors, 'U-207: nessun errore di pagina (%s)' % (errors or 'nessuno'))
+    b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err))
