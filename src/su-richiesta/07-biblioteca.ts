@@ -40,6 +40,8 @@ const Biblioteca = (() => {
       const v = lista[i], cambia = (v.id || v.versione) && (v.id !== pdf.id || v.versione !== pdf.versione);
       lista[i] = { ...v, ...pdf, ...(cambia ? { precedenti: [{ id: v.id, versione: v.versione, pagine: v.pagine, quando }, ...(v.precedenti || [])].slice(0, 5) } : {}) };
     }
+    // U-036: un libro a parti tiene le parti in ordine di pagina (chi apre «pagina n» prende l'ultima parte che parte prima di n)
+    if (lista.some(p => p.segmentoDa)) lista.sort((a, b) => (a.segmentoDa || 1) - (b.segmentoDa || 1));
     return { ...prec, id, type: 'libro', updatedAt: 0, nome, materia, pdf: lista, fonte: prec ? prec.fonte : 'auto', mappa: prec ? prec.mappa : null, ...(cartella ? { cartella } : {}) } as LibroRec;
   }
   const libri = () => Stato.tutti<LibroRec>('libro');

@@ -52,17 +52,9 @@ const MasterPrompt = (() => {
     for (let i = 0; i < k; i++) out.add(1 + Math.round(i * (totale - 1) / (k - 1)));
     return [...out];
   }
-  /** «Fasano 301-350.pdf» → 301 (inizio del segmento), altrimenti null. */
-  function segmentoDa(nome: string): number | null {
-    const m = /(\d{1,4})\s*[-–_]\s*(\d{1,4})(?!.*\d{1,4}\s*[-–_]\s*\d)/.exec(String(nome || '').replace(/\.pdf$/i, ''));
-    if (!m) return null;
-    const a = Number(m[1]), b = Number(m[2]);
-    return b > a ? a : null;
-  }
-  /** Nome del libro senza estensione, segmento e numeri di contorno: raggruppa i PDF a segmenti. */
-  function nomeLibro(nome: string): string {
-    return String(nome || '').replace(/\.pdf$/i, '').replace(/\d{1,4}\s*[-–_]\s*\d{1,4}/g, ' ').replace(/[\s_\-–()]+/g, ' ').trim() || String(nome || '');
-  }
+  /** U-036: fonte unica in MappaPagine (caricato prima di strumenti-quiz.js). */
+  const segmentoDa = (nome: string): number | null => MappaPagine.segmentoDa(nome);
+  const nomeLibro = (nome: string): string => MappaPagine.nomeLibro(nome);
   /** Numero di pagina stampato in testa o in coda alla pagina (righe brevi), se c'è. */
   function numeroStampato(t: string): number[] {
     const righe = String(t || '').split(/\n+/).map(r => r.trim()).filter(Boolean);

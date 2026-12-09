@@ -62,6 +62,10 @@ const BibliotecaUI = (() => {
       out.ids.push(pdf.id!); return;
     }
     let nome = pdf.nome.replace(/\.pdf$/i, ''), lid = idLibro(materia, nome);
+    // U-036: «Titolo 1-300.pdf» e «Titolo 301-600.pdf» = parti dello stesso libro (nome base, segmentoDa), se quel libro è a parti
+    await caricaFontiStudio();
+    const parte = MappaPagine.parteDi(pdf.nome, pdf.pagine), base = parte && Stato.prendi<LibroRec>(idLibro(materia, parte.libro));
+    if (parte && (!base || base.pdf.every(p => p.segmentoDa))) { nome = parte.libro; lid = idLibro(materia, nome); pdf = { ...pdf, segmentoDa: parte.da }; }
     const prec = Stato.prendi<LibroRec>(lid);
     if (prec && prec.pdf.some(p => p.nome === pdf.nome && p.id) && !(await nuovaVersione(nome))) { nome = nomeLibero(id => !!Stato.prendi(id), materia, nome); lid = idLibro(materia, nome); }
     await Stato.salva(unisci(Stato.prendi<LibroRec>(lid), lid, materia, nome, cartella, pdf, Date.now()));
