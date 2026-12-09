@@ -3,7 +3,9 @@
 // (Impostazioni › Google Calendar e file .ics). Prima stava in 06-gcal.ts dentro app.js.
 // =====================================================================
 function icsEsc(s: string): string { return s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;'); }
-function icsData(s: string, tutto: boolean): string { return tutto ? ';VALUE=DATE:' + s.slice(0, 10).replace(/-/g, '') : ';TZID=Europe/Rome:' + s.replace(/-/g, '').replace(':', '') + '00'; }
+// U-146 parte M: fuori dal fuso di Roma l'ora del dispositivo va in UTC («…Z»): ogni lettore la riporta all'ora giusta
+function icsData(s: string, tutto: boolean): string { return tutto ? ';VALUE=DATE:' + s.slice(0, 10).replace(/-/g, '') : Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Rome'
+  ? ';TZID=Europe/Rome:' + s.replace(/-/g, '').replace(':', '') + '00' : ':' + new Date(s).toISOString().slice(0, 16).replace(/[-:]/g, '') + '00Z'; }
 function esportaIcs(): string {
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Il mio calendario//IT', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Il mio calendario', 'X-WR-TIMEZONE:Europe/Rome',
     // U-146: RFC 5545 §3.6.5, ogni TZID va definito (regole UE: ora legale dall'ultima domenica di marzo a quella di ottobre)

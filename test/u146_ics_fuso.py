@@ -36,6 +36,24 @@ with sync_playwright() as p:
     tutti = pg.evaluate("() => Stato.tutti('evento').filter(e => /1970/.test(e.inizio)).length")
     ok(tutti == 0, 'nessun evento creato dal blocco del fuso (%d)' % tutti)
     ok(not js, 'nessun errore JS: %s' % js[:2])
+    # parte M: un dispositivo fuori da Roma (New York) esporta l'ora vera; Roma la legge spostata del fuso, New York la rilegge uguale
+    def pagina(fuso):
+        q = b.new_page(viewport={'width': 360, 'height': 800}, timezone_id=fuso); q.on('pageerror', lambda e: js.append(str(e)))
+        q.goto(URL); q.wait_for_selector('.tabbar'); q.evaluate("caricaChunk('ics.js', () => typeof importaIcs !== 'undefined')"); return q
+    ny = pagina('America/New_York')
+    ny.evaluate("""() => Stato.salva({ id: 'ev-u146ny', type: 'evento', updatedAt: 0, titolo: 'Lezione NY', inizio: '2026-07-15T09:00', fine: '2026-07-15T11:00', tuttoIlGiorno: false })""")
+    ics2 = ny.evaluate("esportaIcs()").replace('\r\n ', '')
+    ny.evaluate("() => Stato.elimina('ev-u146ny')"); ny.evaluate("(t) => importaIcs(t)", ics2)
+    ev = ny.evaluate("() => Stato.tutti('evento').filter(e => e.titolo === 'Lezione NY').map(e => e.inizio + '/' + e.fine)")
+    ok(ev == ['2026-07-15T09:00/2026-07-15T11:00'], 'fuori Roma: reimportato sullo stesso dispositivo alla stessa ora (%s)' % ev)
+    pg.evaluate("(t) => importaIcs(t)", ics2)
+    ev = pg.evaluate("() => Stato.tutti('evento').filter(e => e.titolo === 'Lezione NY').map(e => e.inizio)")
+    ok(ev == ['2026-07-15T15:00'], 'le 9 di New York sono le 15 a Roma (%s)' % ev)
+    # e un file di Roma letto a New York: 09:00 Europe/Rome d'estate = 03:00 a New York
+    ny.evaluate("(t) => importaIcs(t)", ics)
+    ev = ny.evaluate("() => Stato.tutti('evento').filter(e => e.titolo === 'Lezione estiva').map(e => e.inizio)")
+    ok(ev == ['2026-07-15T03:00'], 'le 9 di Roma sono le 3 a New York (%s)' % ev)
+    ok(not js, 'nessun errore JS fuori Roma: %s' % js[:2])
     b.close()
 print('TUTTO OK' if not err else 'FALLITI: %d' % len(err))
 raise SystemExit(1 if err else 0)
