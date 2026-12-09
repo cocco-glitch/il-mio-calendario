@@ -163,6 +163,10 @@ function zonaAvvisi(): HTMLElement {
   if (zona.parentElement !== radice()) radice().appendChild(zona);
   return zona;
 }
+/** U-104: toglie subito un avviso ancora a schermo (per testo), quando ciò che chiedeva è stato fatto. */
+function chiudiAvviso(testo: string): void {
+  document.querySelectorAll<HTMLElement>('#avvisi .avviso').forEach(a => { if (a.dataset.testo === testo) a.remove(); });
+}
 function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: { testo: string; fn: () => void }[]): void {
   const zona = zonaAvvisi();
   // U-067: «· tocca per annullare/riprovare» diventa un vero pulsante (Tab, lettore di schermo); il tocco sull'avviso resta.

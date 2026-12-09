@@ -143,6 +143,7 @@ const Banca = (() => {
   return { carica, scheda, estraiDaHtml, applica, nascoste, potaCopie, salvaCopia };
 })();
 
+const AVV_CERT = 'Prima dimmi quanto sei sicuro (1, 2 o 3).';
 const QuizApp = (() => {
   const L = ['A', 'B', 'C', 'D', 'E'];
   const esc = (s: any) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');   // v0.56.2: anche negli attributi
@@ -469,7 +470,7 @@ const QuizApp = (() => {
         x.risposta = val; x.ms = (x.ms || 0) + (x.t0 ? Date.now() - x.t0 : 0); x.t0 = Date.now();
         disegnaQ(); return;
       }
-      if (mq === 'neuro' && !x.cert) { avviso('Prima dimmi quanto sei sicuro (1, 2 o 3).'); const c = app.querySelector('.qz-cert'); if (c) c.scrollIntoView({ block: 'nearest' }); return; }
+      if (mq === 'neuro' && !x.cert) { avviso(AVV_CERT); const c = app.querySelector('.qz-cert'); if (c) c.scrollIntoView({ block: 'nearest' }); return; }
       if (mq !== 'neuro') x.cert = null;
       x.ms = (x.ms || 0) + (x.t0 ? Date.now() - x.t0 : 0);
       valuta(x, val);
@@ -622,7 +623,7 @@ const QuizApp = (() => {
       }
       if (b.dataset.voto) { confermaVoto(P[cur], b.dataset.voto === '1'); return; }
       if (b.dataset.ai) { chiediAI(b.dataset.ai, !!b.dataset.forza); return; }
-      if (b.dataset.cert) { const x = P[cur]; if (!fatta(x)) { x.cert = +b.dataset.cert as Certezza; disegnaQ(); } return; }
+      if (b.dataset.cert) { const x = P[cur]; if (!fatta(x)) { x.cert = +b.dataset.cert as Certezza; chiudiAvviso(AVV_CERT); disegnaQ(); } return; }
       if (b.dataset.exp) { esporta(dati.domande, b.dataset.exp as any, info ? info.titolo : s.titolo, archM); return; }
       const az = b.dataset.az, x = P[cur];
       if (az === 'aiuto') { const lib = x.ord.map((oi, k) => oi !== 0 && !x.hid.includes(k) ? k : -1).filter(k => k >= 0); if (lib.length) x.hid.push(lib[Math.floor(Math.random() * lib.length)]); disegnaQ(); }
@@ -672,7 +673,7 @@ const QuizApp = (() => {
       if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName) || finito) return;
       const x = P[cur]; if (!x) return;
       // v0.54: in modo neuro 1–3 = certezza e a–e = risposta; in simulazione esame resta 1–5 / a–e
-      if (mq === 'neuro' && !fatta(x) && /^[1-3]$/.test(e.key)) { x.cert = +e.key as Certezza; disegnaQ(); return; }
+      if (mq === 'neuro' && !fatta(x) && /^[1-3]$/.test(e.key)) { x.cert = +e.key as Certezza; chiudiAvviso(AVV_CERT); disegnaQ(); return; }
       if (x.d.t === 'mcq' && !fatta(x)) { let k = 'abcde'.indexOf(e.key.toLowerCase()); if (k < 0 && mq !== 'neuro' && /^[1-5]$/.test(e.key)) k = +e.key - 1; if (k >= 0 && !x.hid.includes(k)) { rispondi(k); return; } }
       if (e.key === 'ArrowRight' || (e.key === 'Enter' && fatta(x))) (app.querySelector('[data-az=avanti]') as HTMLElement).click();
       else if (e.key === 'ArrowLeft') (app.querySelector('[data-az=prec]') as HTMLElement).click();
