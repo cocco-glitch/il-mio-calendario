@@ -52,19 +52,31 @@ const FiltroQuiz = (() => {
     const f = o.map(forma), v = o.map(num);
     return o.some((_, i) => o.some((__, j) => j > i && ((f[i] && f[i] === f[j]) || (Number.isFinite(v[i]) && Number.isFinite(v[j]) && uguale(v[i], v[j])))));
   }
-  /** Parole inglesi in domanda e opzioni (la citazione resta nella lingua della fonte): parole funzione («the», «of», «and»…) o forme
-   *  che l'italiano non ha (-tion, -ness, -ship, -ity, finale in «y»), poche parole frequenti nei libri (task, skill, outcome), esclusi i prestiti d'uso comune. */
+  /** Parole inglesi in domanda e opzioni (la citazione resta nella lingua della fonte). ⭐ 09/12 (regola dell'universalità): solo la lingua, mai
+   *  il lessico di una materia: parole funzione («the», «of», «and»…), grafie e finali che l'italiano non ha (th, sh, ck, ph, wh, k, w;
+   *  -ing, -ed, -ly, -ment, -ous, -ful, -less, -ness, -ship, -ity, -tion, -sion, finale in «y»), esclusi i prestiti d'uso generale.
+   *  Un termine di disciplina passa tradotto con l'originale tra parentesi («consapevolezza (mindfulness)»). */
   const EN_F = new Set('the of and with for to is are by from on at an or not that this which was were has have its their these those'.split(' '));
-  const EN_T = new Set('task tasks skill skills outcome outcomes'.split(' '));
-  const PRESTITI = new Set(('test force feedback software hardware online offline network marketing training coaching coping priming setting mobbing bullying burnout '
-    + 'screening ranking timing budget leadership partnership privacy hobby lobby party weekend workshop link kit check okay standard performance follow self team '
-    + 'staff stress spray killer bias range trend sport computer file web wifi email kiwi whisky rugby hockey poker jockey jersey yoga yogurt baby sexy body').split(' '));
+  const PRESTITI = new Set(('test feedback software hardware online offline network marketing training setting screening ranking timing budget leadership partnership '
+    + 'privacy hobby lobby party weekend workshop meeting shopping parking jogging camping stalking mobbing burnout lockdown link kit check okay standard performance team staff stress '
+    + 'spray killer bias range trend sport computer smartphone password file web wifi email show flash kiwi whisky rugby hockey poker jockey jersey yoga yogurt baby sexy body').split(' '));
+  // con la maiuscola contano solo i finali che i nomi propri non hanno (Beijing, Reading, Kipling, Washington restano)
+  const morf = (w: string, l: string) => l.length > 5 && /(?:ment|ous|ful|less|ness|ship|ity|tion|sion)s?$/.test(l)
+    || w === l && (l.length > 3 && /th|sh|ck|ph|wh|[kw]/.test(l) || l.length > 4 && /(?:ing|ed|ly)$/.test(l) || /^[a-z]{3,}y$/.test(l));
   function inglesi(s: string): string[] {
     // nomi propri di enti e leggi («Department of Homeland Security», «Human Trafficking Prosecution Unit») restano com'erano
-    s = s.replace(/\b[A-Z][\w'’.-]*(?:\s+(?:(?:of|and|the|for|on)\s+)*[A-Z][\w'’.-]*)+/g, ' ');
+    // e il termine originale tra parentesi dopo la traduzione («fatica da compassione (compassion fatigue)»)
+    // 09/12 (giudici sul collaudo v2): una riga per testo, così le opzioni «Force», «Exploitation»… non sembrano UN nome proprio;
+    // i nomi con il trattino e una maiuscola interna («Goodness-of-Fit», «Chi-Square») sono nomi di test e restano
+    s = s.replace(/\([^)]*\)/g, ' ').replace(/\b[A-Za-z]+(?:-[A-Za-z]+)*-[A-Z][a-z]*\b/g, ' ').replace(/\b[A-Z][\w'’.-]*(?:[ \t]+(?:(?:of|and|the|for|on)[ \t]+)*[A-Z][\w'’.-]*)+/g, ' ');
     return Array.from(new Set((s.match(/[A-Za-zÀ-ÿ]+/g) || []).filter(w => { const l = w.toLowerCase(); if (PRESTITI.has(l)) return false;
-      return EN_F.has(l) && (l.length > 2 || w === l) || /^[a-z]{3,}(?:tion|sion|ness|ship|ity)s?$/.test(l) || (/^[a-z]{3,}y$/.test(l) && !/^[A-Z]/.test(w)) || EN_T.has(l); })));
+      return EN_F.has(l) && (l.length > 2 || w === l) || morf(w, l); })));
   }
+  /** Rimandi alla struttura di un libro qualsiasi (⭐ universalità); «sezione trasversale», «cella della tabella», «grafico di …» sono contenuto. */
+  const RIMANDO = RegExp('\\b(capitol[oi]|paragraf[oi]|nel testo|la fonte|il brano|(?:nella|dalla|questa|seguente) (?:tabella|sezione|figura|appendice|pagina)'
+    + "|(?:nel|dal|questo|seguente) (?:esercizio|riquadro)|nell[’'](?:esercizio|appendice)|(?:capitolo|sezione|tabella|figura|esercizio|esempio|pagina|appendice|lab|unità|lezione|modulo) \\d+"
+    + '|(?:nel|del|al|il|dal|questo) lab(?:oratorio)?|section|table|chapter)\\b', 'i');
+  const ESTREMO = /\b(?:sempre|mai|nessun[oa]?|esclusiv\w*|unicamente|definitiv\w*|assolut\w*|scompars\w*|eliminazion\w*|total(?:e|mente)|completa(?:mente)?|divieto|obbligo)\b/i;
   const NON_DIGITABILE = /[²³¹⁰⁴-⁹⁻⁺·×÷Δδπ→←↔≈≠≤≥√∞°µ±_^]/;
   /** 05/12 (simulazione studente, intervento 5): «corretta più lunga» come nel validatore (`07-validatore.ts`, biasRapporto/biasDifferenza/lungaMax).
    *  Con 5 opzioni la corretta è la più lunga nel 20% dei casi per puro caso: da sola non è un indizio. Lo è se è MARCATA (≥ 1,65 volte e
@@ -88,20 +100,30 @@ const FiltroQuiz = (() => {
       if (!Array.isArray(d[k])) continue;
       d[k] = d[k].map((x: unknown) => typeof x === 'number' ? String(x) : x && typeof x === 'object' && !Array.isArray(x)
         ? Object.entries(x).map(([c, v]) => /^o\d?$/.test(c) ? String(v) : c + ': ' + v).join('\n') : x);
-      if (k[0] === 'e' && d[k].length < 3) d[k] = d[k].flatMap((x: unknown) => typeof x === 'string' ? x.split(/\n+/).map(y => y.trim()).filter(Boolean) : [x]);
+      if (k[0] === 'e' && d[k].length < 3) d[k] = d[k].flatMap((x: unknown) => typeof x === 'string' ? x.split(/\n+|\s+(?=(?:Il concetto|Passaggio \d+|In sintesi):)/).map(y => y.trim()).filter(Boolean) : [x]);   // 09/12: Gemini 3.5 scrive «Cosa chiede: … Il concetto: … Passaggio 1: …» in una frase
     }
     if (!d || typeof d.q !== 'string' || d.q.trim().length < 15) return ['testo mancante'];
+    // 09/12 (giudici sul collaudo v2): refusi di battitura. «ilinfermiere» → «l'infermiere» se «infermiere» c'è altrove nella domanda;
+    // «fuori casa?hanno» (parola rimasta attaccata in fondo) → «fuori casa?»
+    if (typeof d.q === 'string' && Array.isArray(d.o)) { const tutto = [d.q, ...d.o, ...(Array.isArray(d.e) ? d.e : []), ...(Array.isArray(d.ew) ? d.ew : [])].join(' ');
+      const rip = (t: string) => typeof t !== 'string' ? t : t.replace(/([^\s?!]+[?!])[a-zà-ù]+$/, '$1').replace(/\b(il|lo|la|un)([aeiouàèéìòù][a-zà-ù]{3,})\b/gi, (m, a, r) =>
+        RegExp("(?:^|[\\s'’])" + r + '\\b', 'i').test(tutto) ? (a.toLowerCase() === 'un' ? a + ' ' : (a[0] === 'I' || a[0] === 'L' ? 'L' : 'l') + "'") + r : m);
+      d.q = rip(d.q); d.o = d.o.map(rip); }
     // 09/12 (richiesta dell'utente): domande come dati di fatto, senza «nel testo», «secondo la fonte», «nel capitolo 3» (tolti qui, 0 token)
     const T = '(?:testo|fonte|brano|capitolo|paragrafo)(?: \\d[\\d.]*)?';
     d.q = d.q.replace(RegExp('^(?:secondo|stando a|in base a)(?: il| la| al| alla) ' + T + ',?\\s*', 'i'), '').replace(RegExp(',? (?:secondo|stando a|in base a)(?: il| la| al| alla) ' + T, 'gi'), '')
       .replace(RegExp('(?<!\\b(?:viene|vengono|è|sono|sia|siano|era|erano|stat[oaie])) (?:citat|riportat|descritt|menzionat|indicat)[oaie] (?:nel|nella|dal|dalla) ' + T + '\\b', 'gi'), '').replace(RegExp(' (?:nel|nella|dal|dalla) ' + T + '\\b', 'gi'), '').replace(/^./, (c: string) => c.toUpperCase());
-    if (/\b(capitol[oi]|paragraf[oi]|nel testo|la fonte|il brano)\b/i.test(d.q)) p.push('riferimento al testo: scrivi i fatti, senza citare testo, fonte o capitolo');
-    { const en = inglesi([d.q].concat(Array.isArray(d.o) ? d.o : []).join(' ')); if (en.length) p.push('parole inglesi («' + en.slice(0, 3).join('», «') + '»): traduci i termini in italiano, solo la citazione resta in lingua originale'); }
+    // 09/12 (giudici sul collaudo v2; ⭐ universalità): rimandi alla struttura di un libro qualsiasi (sezione, tabella, figura, esercizio, appendice,
+    // pagina, laboratorio, «capitolo 3», «esempio 2»…); «esame di laboratorio», «cella della tabella» sono contenuto e restano
+    if (RIMANDO.test(d.q)) p.push('riferimento al testo: scrivi i fatti, senza citare testo, fonte, capitolo, sezione, tabella o laboratorio');
+    { const en = inglesi([d.q].concat(Array.isArray(d.o) ? d.o : []).join('\n')); if (en.length) p.push('parole inglesi («' + en.slice(0, 3).join('», «') + '»): traduci i termini in italiano, solo la citazione resta in lingua originale'); }
     // v0.44 correzioni locali (zero token) prima di giudicare: corretta accorciata, risposte rese digitabili,
     // citazioni sostituite con la frase vera della fonte più simile
     Locale.accorciaCorretta(d);
     if (d.t === 'fill' && Array.isArray(d.a)) d.a = Locale.digitabili(d.a.map(String));
     if (Array.isArray(d.cit)) d.cit = d.cit.map((c: any) => { if (!c || typeof c.t !== 'string') return c; if (n2(fontiTesto).includes(n2(c.t))) return c; const v = Locale.citazioneVera(c.t, fontiTesto); return v ? { ...c, t: v } : c; });
+    // 09/12 (giudici sul collaudo v2, «Lab 1»): una riga d'esercizio da compilare («X ~ Exp(_____)», «3rd quartile = ____») non sostiene nessuna risposta
+    if (Array.isArray(d.cit) && d.cit.length && d.cit.every((c: { t?: unknown } | null) => !c || typeof c.t !== 'string' || /_{3,}/.test(c.t))) p.push('citazione con spazi da compilare (esercizio): cita una frase della fonte che contiene la risposta');
     if (!LV.includes(d.lv)) d.lv = d.t === 'fill' ? 'Completamento' : 'Applicativo';
     if (!Array.isArray(d.e) || d.e.filter((x: any) => typeof x === 'string' && x.trim()).length < 3) p.push('correzione passo-passo troppo corta');
     if (d.t === 'mcq') {
@@ -111,6 +133,12 @@ const FiltroQuiz = (() => {
         if (correttaLunga(d.o) === 2) p.push('la corretta è la più lunga (marcatamente): accorciala o allunga i distrattori');
         if (d.o.slice(1).some((x: string) => n2(x).includes(n2(d.o[0])) && n2(d.o[0]).length > 3)) p.push('la corretta è contenuta in un distrattore');
         else if (equivalenti(d.o)) p.push('opzioni equivalenti: due opzioni dicono la stessa cosa (stesso valore o stessa formula con i termini in altro ordine)');
+        // 09/12 (giudici, 11.4): la corretta con un formato diverso da TUTTI i distrattori («H0: …» contro «H0: …; Ha: …») si riconosce senza studiare
+        { const f = (y: string) => [':', ';', '='].map(c => y.split(c).length - 1).join(), v = f(d.o[1]); if (d.o.slice(2).every((y: string) => f(y) === v) && f(d.o[0]) !== v) p.push('la corretta ha un formato diverso da tutti i distrattori (segni «:», «;», «=»): si riconosce senza studiare'); }
+        // 09/12 (giudici sul collaudo v2, 27.1): «eliminazione totale», «uso esclusivo», «chiusura definitiva» accanto a una corretta sfumata:
+        // la risposta si indovina senza studiare. Da 3 parole estreme nei distrattori in su, se la corretta non ne ha
+        // (2 «esclusivamente» in una domanda sulle interviste strutturate sono errori plausibili: i giudici la danno buona)
+        { const x = d.o.slice(1).filter((y: string) => ESTREMO.test(y)); if ((d.o.slice(1).join(' ').match(RegExp(ESTREMO.source, 'gi')) || []).length > 2 && !ESTREMO.test(d.o[0])) p.push('distrattori estremi («' + x.slice(0, 2).join('», «') + '»): la risposta si indovina senza studiare, usa errori plausibili dello stesso argomento'); }
       }
       if (!Array.isArray(d.ew) || d.ew.length !== 4 || d.ew.some((x: any) => typeof x !== 'string' || !x.trim())) p.push('servono 4 «perché è sbagliata»');
       else if (!p.length) { const a = allinea(d.o, d.ew); if (a === null) p.push('«perché è sbagliata» non corrisponde alla sua opzione: ogni spiegazione va accanto al suo distrattore'); else d.ew = a; }

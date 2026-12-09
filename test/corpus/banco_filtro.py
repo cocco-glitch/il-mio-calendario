@@ -61,11 +61,11 @@ if a.artefatti:
             if x.get('fase') != 'genera' or not isinstance(x.get('grezzo'), dict): continue
             fonti = fonti_unita(art, x.get('arg') or '')
             for j, d in enumerate((x['grezzo'].get('domande') or [])):
-                if isinstance(d, dict): voci.append({'id': '%s|%d|%d' % (os.path.basename(f), k, j), 'd': dict(d, t=d.get('t') or 'mcq'), 'fonti': fonti,
+                if isinstance(d, dict): voci.append({'id': '%s|%d|%d' % (os.path.basename(f), k, j), 'd': dict(d, t='fill' if isinstance(d.get('a'), (list, str)) and not d.get('o') else 'mcq'), 'fonti': fonti,
                                                      'giudizi': {}, 'origine': 'grezza', 'prov': x.get('prov')})
 print('voci:', len(voci), collections.Counter(v['origine'] for v in voci))
 
-srv, base = servi(os.path.abspath('dist'))
+srv, base = servi(os.environ.get('IMC_TEST_DIST') or os.path.abspath('dist'))
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page()
     pg.goto(base + 'index.html')

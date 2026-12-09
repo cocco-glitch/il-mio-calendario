@@ -1,0 +1,75 @@
+"""Revisori meno rigidi dove sbagliavano (09/12/2026, giudici Opus e Sonnet sulle 29 sospese del collaudo v2: 10 erano buone, 34%).
+- A: il revisore cieco scrive «Le opzioni B, C ed E sono errate o irrilevanti» nominando SOLO distrattori → descrive i distrattori, la domanda resta pronta.
+- B: lo stesso errore che nomina la lettera della corretta → sospesa con «contenuto: …».
+- C: «applicazione_verificata: false» fuori dai lotti per applicazione → la domanda resta pronta e perde l'etichetta dell'applicazione.
+- D: al secondo revisore la citazione arriva come solo testo, senza la pagina («p. 607 contro p. 619» bocciava domande buone).
+- F: il revisore cieco sceglie un distrattore: arbitra il secondo revisore nella stessa chiamata («scelto_alla_cieca»); se conferma che è sbagliato → pronta.
+- G: se il secondo revisore dice che il distrattore scelto è difendibile → sospesa con «altra opzione».
+- E: nessun errore JS. Servizi simulati: mock del cervello (test/mock_cervello.py) con il revisore cieco riscritto qui."""
+import os
+from playwright.sync_api import sync_playwright
+from comune import servi
+from mock_cervello import MOCK_CERVELLO
+
+root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
+srv, _ = servi(root)
+url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+
+# il mock scrive la corretta come «Giusta…»; qui si riscrivono l'esito cieco e si aggiunge l'applicazione alle domande
+RIL = r"""
+window.mockRil = modo => { const base = mockCervello({ prov: 'mock', sbaglia: modo.startsWith('cieca') ? () => true : undefined }); window._corr = '';
+  return async (m, o) => { const sys = m[0].content, us = m[m.length - 1].content;
+    if (sys.includes('revisore delle correzioni')) { window._corr = us;
+      if (modo.startsWith('cieca')) { const v = JSON.parse(us.split('\n')[1]);
+        return { prov: 'mock', modello: 'mock', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: true, perche_ok: [true, true, true, true], passaggi_ok: true, problema: '',
+          distrattori_errati: [1, 2, 3, 4].map(n => modo === 'cieca-si' || n !== d.scelto_alla_cieca) })) } }; } }
+    const r = await base(m, o);
+    if (r.j && Array.isArray(r.j.domande)) { r.j.applicazioni = ['Chi quadrato — calcola il valore critico']; r.j.domande.forEach(d => { d.applicazione = 'Chi quadrato — calcola il valore critico'; }); }
+    if (us.startsWith('Risolvi ogni domanda')) { window._appRev = us.includes('Applicazione da verificare: Chi quadrato');
+      const blocchi = us.split(/\n(?=\d+\) )/).filter(b => /^\d+\) /.test(b));
+      r.j.esiti.forEach(x => { const bl = blocchi.find(b => b.startsWith(x.i + ') ')) || '', g = (bl.match(/\n\s+([A-E])\) Giusta/) || [0, 'A'])[1];
+        const altre = 'ABCDE'.split('').filter(l => l !== g).slice(0, 3);
+        if (modo === 'distrattori') x.errori_contenuto = 'Le opzioni ' + altre[0] + ', ' + altre[1] + ' ed ' + altre[2] + ' sono errate o irrilevanti secondo la fonte.';
+        if (modo === 'corretta') x.errori_contenuto = 'L\'opzione ' + g + ' è errata: la fonte dice altro.';
+        if (modo === 'applicazione') x.applicazione_verificata = false; });
+    }
+    return r; }; };
+0
+"""
+GIRO = """async ([modo]) => { const acc = CodaQuiz.accountAttuale(); await CodaQuiz.svuotaTutto();
+  const l = await CodaQuizRunner.creaDaTesto(acc, 'Il test del chi quadrato confronta frequenze osservate e attese: con 2 gradi di libertà e alfa 0,05 il valore critico è 5,99. Le frequenze attese devono essere almeno 5 in ogni cella.', { quantita: 1, materia: 'Statistica', maxPerBatch: 1 }, 'ril-' + modo);
+  const chiama = mockRil(modo); let r, k = 0;
+  do { r = await CodaQuizRunner.avanza(acc, 'ril', { chiama, soloLavori: [l.id] }); } while (r.esito === 'checkpoint' && ++k < 1);
+  const x = (await CodaQuiz.lista(acc)).find(y => y.id === l.id);
+  return { pronte: (x.risultati || []).length, appRev: window._appRev, app: (x.risultati || []).map(d => d.applicazione || ''), sospese: (x.revisioni || x.sospese || []).map(s => (s.motivi || [s.motivo]).join(' · ')), corr: window._corr }; }"""
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    ctx.route('https://**/*', lambda r: r.abort()); ctx.add_init_script(MOCK_CERVELLO)
+    pg = ctx.new_page(); pagina_err = []
+    pg.on('pageerror', lambda e: pagina_err.append(str(e)))
+    pg.goto(url); pg.wait_for_selector('.tabbar')
+    pg.evaluate("caricaStrumentiQuiz()"); pg.wait_for_function("() => typeof CodaQuiz !== 'undefined' && typeof CodaQuizRunner !== 'undefined'")
+    pg.evaluate(RIL)
+    di = pg.evaluate(GIRO, ['distrattori'])
+    ok(di['pronte'] == 1 and not di['sospese'], 'A: errore che nomina solo distrattori → pronta (%d, %s)' % (di['pronte'], di['sospese']))
+    co = pg.evaluate(GIRO, ['corretta'])
+    ok(co['pronte'] == 0 and any(m.startswith('contenuto:') for m in co['sospese']), 'B: errore sulla lettera della corretta → sospesa (%s)' % co['sospese'])
+    ap = pg.evaluate(GIRO, ['applicazione'])
+    ok(ap['appRev'] and ap['pronte'] == 1 and ap['app'] == [''] and not ap['sospese'], 'C: applicazione non confermata → pronta senza etichetta (revisore l’ha vista: %s; %d, %s, %s)' % (ap['appRev'], ap['pronte'], ap['app'], ap['sospese']))
+    c = di['corr']
+    ok('"citazioni":["' in c and '"f":' not in c, 'D: al secondo revisore solo il testo citato (%s…)' % c[c.find('"citazioni"'):c.find('"citazioni"') + 70])
+    cs = pg.evaluate(GIRO, ['cieca-si'])
+    ok(cs['pronte'] == 1 and '"scelto_alla_cieca":' in cs['corr'] and not cs['sospese'], 'F: il cieco sceglie un distrattore, il secondo revisore conferma che è sbagliato → pronta (%d, %s)' % (cs['pronte'], cs['sospese']))
+    cn = pg.evaluate(GIRO, ['cieca-no'])
+    ok(cn['pronte'] == 0 and any('altra opzione' in m for m in cn['sospese']), 'G: il secondo revisore dà ragione al cieco → sospesa (%s)' % cn['sospese'])
+    ok(not pagina_err, 'E: nessun errore JS (%s)' % pagina_err[:2])
+    b.close()
+srv.shutdown()
+print('TUTTO OK' if not err else 'FALLITI: %d' % len(err))
+raise SystemExit(1 if err else 0)

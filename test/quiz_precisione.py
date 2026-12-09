@@ -4,9 +4,21 @@ Casi veri dalle domande PRONTE del collaudo con AI vera giudicate alla cieca da 
 - B: spiegazioni che rimandano a un'altra opzione senza poterle riordinare (11.4, df di 4×2: «(4 – 1 + 2 – 1)» = 4 accanto a 7) → scartata.
 - C: distrattori equivalenti «y = 20 + 50x» e «y = 50x + 20» → scartata; «0,5» e «0.50» → scartata; formule diverse → nessun problema.
 - D: termini inglesi in domanda/opzioni («Linear regression and correlation», «task») → scartata con «parole inglesi»;
-     nomi propri di enti («U.S. Department of Homeland Security») e prestiti d'uso («word processing», «test», «feedback») → nessun problema.
+     nomi propri di enti («U.S. Department of Homeland Security») e prestiti d'uso generale («test», «feedback») → nessun problema.
+     ⭐ Regola dell'universalità (09/12): il filtro guarda solo la lingua (parole funzione, grafie e finali inglesi), mai il lessico di una materia;
+     i casi coprono chimica, biologia, biochimica, storia, psicologia, statistica. Un termine di disciplina passa tradotto con l'originale tra parentesi.
 - E: spiegazioni testuali scambiate (l'opzione è citata per intero nella spiegazione dell'altra) → riordinate.
-- F: nessun errore JS."""
+- F: passaggi in UNA frase con le etichette («Cosa chiede: … Il concetto: … Passaggio 1: … In sintesi: …», Gemini 3.5) → 4 passaggi, nessun problema.
+- H: rimandi alla struttura del libro («nel lab», «'Lab 1: …'», «nella tabella», «nella figura 3») → scartata; «nel grafico di Lineweaver-Burk», «esami di laboratorio», «ciascuna cella della tabella» → nessun problema.
+- I: opzioni tutte in inglese con l'iniziale maiuscola («Force», «Exploitation», «Debt bondage») → «parole inglesi» (prima le opzioni unite
+     sembravano un solo nome proprio); nome di un test con il trattino («Goodness-of-Fit») → nessun problema.
+- K: distrattori estremi («eliminazione totale», «uso esclusivo», «chiusura definitiva»): la risposta si indovina senza studiare → scartata;
+     «Solo cinque», «tutte le celle» in statistica, due «esclusivamente» plausibili (interviste strutturate) → nessun problema.
+- M: citazione che è una riga d'esercizio da compilare («3rd quartile = ________») → scartata.
+- N: corretta con un formato diverso da tutti i distrattori («H0: …» contro «H0: …; Ha: …») → scartata; «Covalent bonding», «working memory» → parole inglesi;
+     «George Washington», «Kraepelin» → nessun problema.
+- L: refusi di battitura riparati in locale: «ilinfermiere» → «l'infermiere» (la parola c'è altrove nella domanda), «fuori casa?hanno» → «fuori casa?».
+- G: nessun errore JS."""
 import os
 from playwright.sync_api import sync_playwright
 from comune import servi
@@ -44,8 +56,33 @@ CASI = {
               ['È la Teoria Y.', 'È la Teoria Y.', 'È la Teoria Y.', 'È la Teoria Y.']),
     'D3': mcq('Quale agenzia federale coordina la U.S. Department of Homeland Security Investigations Division?', ['Il Dipartimento della Sicurezza Interna', 'Il Dipartimento di Giustizia federale', 'Il Dipartimento della Difesa nazionale', 'Il Dipartimento del Tesoro federale', 'L’Agenzia spaziale nazionale USA'],
               ['Si occupa di processi.', 'Si occupa di difesa.', 'Si occupa di finanze.', 'Si occupa di spazio.']),
-    'D4': mcq('Quanto costa un servizio di word processing con tariffa oraria e costo fisso, dopo il test di feedback?', ['y = 32x + 31,50', 'y = 31,50x + 32', 'y = 32x', 'y = 31,50x', 'y = 63,50x'],
+    'D4': mcq('Quanto costa un servizio di videoscrittura con tariffa oraria e costo fisso, dopo il test di feedback?', ['y = 32x + 31,50', 'y = 31,50x + 32', 'y = 32x', 'y = 31,50x', 'y = 63,50x'],
               ['Scambia i coefficienti.', 'Dimentica il costo fisso.', 'Usa il costo fisso come tariffa.', 'Somma i due valori.']),
+    'F': dict(mcq('Quale strumento misura la forza del legame lineare fra due variabili?', ['La correlazione', 'La media', 'La moda', 'La mediana', 'Il campo di variazione'],
+              ['«La media» descrive una sola variabile.', '«La moda» è il valore più frequente.', '«La mediana» divide i dati a metà.', '«Il campo di variazione» misura la dispersione.']),
+              e=['Cosa chiede: lo strumento per il legame. Il concetto: la correlazione misura la forza. Passaggio 1: escludi le misure di una sola variabile. In sintesi: correlazione = forza del legame.']),
+    'D5': mcq('Che cosa si intende per fatica da compassione (compassion fatigue) e quale pratica di consapevolezza (mindfulness) la riduce?', ['Esaurimento emotivo da empatia', 'Un deficit di memoria', 'Una malattia genetica', 'Un disturbo del sonno', 'Una forma di ansia sociale'],
+              ['È cognitivo, non emotivo.', 'Non è ereditaria.', 'Riguarda il sonno.', 'Riguarda le relazioni sociali.']),
+    'H1': mcq('Durante la fase di analisi esplorativa dei dati nel lab, quanti intervalli sono richiesti?', ['Cinque o sei', 'Dieci', 'Due', 'Venti', 'Tre'], ['Troppi.', 'Troppo pochi.', 'Troppi.', 'Pochi.']),
+    'H2': mcq("Qual è l'obiettivo principale del 'Lab 1: Chi-Square Goodness-of-Fit' descritto nella fonte?", ['Verificare l\'adattamento', 'Stimare la media', 'Calcolare la varianza', 'Ordinare i dati', 'Contare le celle'], ['No.', 'No.', 'No.', 'No.']),
+    'H3': mcq('Quale dei seguenti elementi è elencato nella tabella come segno di traffico di esseri umani?', ['Non avere documenti', 'Avere un lavoro', 'Viaggiare spesso', 'Parlare due lingue', 'Avere figli'], ['No.', 'No.', 'No.', 'No.']),
+    'H4': mcq('Quale esame di laboratorio conferma la diagnosi di ipotiroidismo?', ['Il dosaggio del TSH', 'La glicemia', 'L\'emocromo', 'La creatinina', 'La bilirubina'], ['No.', 'No.', 'No.', 'No.']),
+    'I1': mcq('Come viene definita la violenza fisica o psicologica usata per controllare la vittima?', ['Force', 'Exploitation', 'Vulnerability', 'Debt bondage', 'Trafficking'], ['No.', 'No.', 'No.', 'No.']),
+    'I2': mcq("Qual è l'obiettivo di un test di bontà di adattamento (Goodness-of-Fit)?", ['Verificare la distribuzione dei dati', 'Confrontare due medie note', 'Stimare una varianza ignota', 'Ordinare i dati raccolti', 'Contare le celle vuote'], ['No.', 'No.', 'No.', 'No.']),
+    'K1': mcq('Quale cambiamento ha subito la pratica infermieristica in psichiatria con la pandemia?', ["L'adozione della telemedicina", "L'eliminazione totale dei colloqui clinici", 'La chiusura definitiva dei servizi di crisi', "L'uso esclusivo della corrispondenza postale", 'Un aumento dei ricoveri'], ['No.', 'No.', 'No.', 'No.']),
+    'K2': mcq('Quanti intervalli sono richiesti per i dati?', ['Cinque o sei', 'Solo cinque', 'Solo sei', 'Dieci', 'Il valore medio osservato in tutte le celle'], ['No.', 'No.', 'No.', 'No.']),
+    'K3': mcq("Quale caratteristica definisce un'intervista strutturata rispetto a una non strutturata?", ["L'uso di una valutazione standard per ogni risposta", "La libertà di porre domande diverse a ogni candidato", 'La focalizzazione esclusiva sui segnali non verbali', "L'assenza di domande preparate in anticipo", 'La valutazione basata esclusivamente sulla somiglianza'], ['No.', 'No.', 'No.', 'No.']),
+    'H5': mcq('Quale condizione minima deve valere per ciascuna cella della tabella in un test di omogeneità?', ['Almeno cinque', 'Almeno dieci', 'Maggiore di zero', 'Almeno venti', 'Superiore alla media'], ['No.', 'No.', 'No.', 'No.']),
+    'M': dict(mcq('Durante la preparazione del test, quale percentile corrisponde al terzo quartile?', ['Il 75° percentile', 'Il 25° percentile', 'Il 50° percentile', 'Il 37° percentile', 'Il 63° percentile'], ['No.', 'No.', 'No.', 'No.']),
+              cit=[{'t': 'f. 3 rd quartile = ________'}]),
+    'N1': mcq("Quale coppia di ipotesi definisce il test per l'omogeneità?", ['H0: Le distribuzioni sono uguali', 'H0: Le distribuzioni sono diverse; Ha: sono uguali.', 'H0: Le popolazioni sono indipendenti; Ha: sono dipendenti.', 'H0: Le medie sono uguali; Ha: sono diverse.', 'H0: Le varianze sono uguali; Ha: sono diverse.'], ['No.', 'No.', 'No.', 'No.']),
+    'N2': mcq('Quale legame unisce due atomi che condividono una coppia di elettroni?', ['Legame covalente', 'Covalent bonding', 'Legame ionico', 'Legame metallico', 'Ponte a idrogeno'], ['No.', 'No.', 'No.', 'No.']),
+    'N3': mcq('Quale presidente firmò il Proclama di emancipazione?', ['Abraham Lincoln', 'George Washington', 'Thomas Jefferson', 'Andrew Jackson', 'Kraepelin'], ['No.', 'No.', 'No.', 'No.']),
+    'N4': mcq('Quale sistema di memoria mantiene le informazioni per pochi secondi?', ['La memoria di lavoro', 'Il working memory buffer', 'La memoria semantica', 'La memoria episodica', 'La memoria procedurale'], ['No.', 'No.', 'No.', 'No.']),
+    'H6': mcq('Nella figura 3, quale organulo produce ATP?', ['Il mitocondrio', 'Il ribosoma', 'Il lisosoma', 'Il nucleo', 'Il vacuolo'], ['No.', 'No.', 'No.', 'No.']),
+    'H7': mcq("Nel grafico di Lineweaver-Burk, che cosa indica l'intercetta sull'asse y?", ['Il reciproco di Vmax', 'La Km', 'Il reciproco di Km', 'La Vmax', 'La pendenza'], ['No.', 'No.', 'No.', 'No.']),
+    'L': dict(mcq('Quale domanda ilinfermiere può rivolgere al paziente?', ['Hai subito minacce?', 'Qual è il tuo reddito?', 'Che hobby hai fuori casa?hanno', 'Che studi hai fatto?', 'Quanti anni hai?'], ['No.', 'No.', 'No.', 'No.']),
+              e=["Cosa chiede: la domanda che l'infermiere può fare.", 'Il concetto: indizi di coercizione.', 'Passaggio 1: cerca le minacce.', 'In sintesi: minacce = indizio.']),
     'E': mcq('Che cosa hanno in più le interviste strutturate rispetto a quelle libere?', ['Una validità più alta', 'Un costo più basso', 'Una durata maggiore', 'Meno domande', 'Più candidati'],
              ['«Una durata maggiore» non c’entra: la fonte non ne parla.', '«Un costo più basso» non è indicato dalla fonte.',
               'Il numero di domande non cambia fra i due tipi.', 'Il numero di candidati non dipende dal tipo di intervista.']),
@@ -57,7 +94,7 @@ with sync_playwright() as p:
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
     pg.evaluate("async () => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof FiltroQuiz !== 'undefined'); }")
     r = pg.evaluate("""([casi, fonte]) => Object.fromEntries(Object.entries(casi).map(([k, d]) => { const x = JSON.parse(JSON.stringify(d));
-      return [k, { p: FiltroQuiz.controlla(x, fonte, []), ew: x.ew }]; }))""", [CASI, FONTE])
+      return [k, { p: FiltroQuiz.controlla(x, fonte, []), ew: x.ew, e: x.e, q: x.q, o: x.o }]; }))""", [CASI, FONTE])
     A = r['A']
     ok(not A['p'] and A['ew'] == [CASI['A']['ew'][0], CASI['A']['ew'][1], CASI['A']['ew'][3], CASI['A']['ew'][2]],
        'A: spiegazioni scambiate fra «7» e «6» riordinate in locale, nessun problema (%s · %s)' % (A['p'], [x[:30] for x in A['ew']]))
@@ -68,10 +105,29 @@ with sync_playwright() as p:
     for k, parola in (('D1', 'regression'), ('D2', 'task')):
         ok(any(m.startswith('parole inglesi') and parola in m for m in r[k]['p']), '%s: «%s» → «parole inglesi» (%s)' % (k, parola, r[k]['p']))
     ok(not r['D3']['p'], 'D3: nome proprio di un ente in inglese → nessun problema (%s)' % r['D3']['p'])
-    ok(not r['D4']['p'], 'D4: prestiti d’uso («word processing», «test», «feedback») → nessun problema (%s)' % r['D4']['p'])
+    ok(not r['D5']['p'], 'D5: termini di disciplina tradotti con l’originale tra parentesi → nessun problema (%s)' % r['D5']['p'])
+    ok(not r['D4']['p'], 'D4: prestiti d’uso generale («test», «feedback») → nessun problema (%s)' % r['D4']['p'])
+    for k in ('H1', 'H2', 'H3'):
+        ok(any(m.startswith('riferimento al') for m in r[k]['p']), '%s: rimando al materiale → scartata (%s)' % (k, r[k]['p']))
+    ok(not r['H4']['p'], 'H4: «esame di laboratorio» è contenuto, non rimando → nessun problema (%s)' % r['H4']['p'])
+    ok(any(m.startswith('parole inglesi') for m in r['I1']['p']), 'I1: opzioni inglesi con la maiuscola → «parole inglesi» (%s)' % r['I1']['p'])
+    ok(not r['I2']['p'], 'I2: «Goodness-of-Fit» tra parentesi → nessun problema (%s)' % r['I2']['p'])
+    ok(any(m.startswith('distrattori estremi') for m in r['K1']['p']), 'K1: distrattori estremi → scartata (%s)' % r['K1']['p'])
+    ok(any(m.startswith('citazione con spazi da compilare') for m in r['M']['p']), "M: citazione = riga d'esercizio da compilare → scartata (%s)" % r['M']['p'])
+    ok(any(m.startswith('la corretta ha un formato diverso') for m in r['N1']['p']), 'N1: corretta «H0: …» fra distrattori «H0: …; Ha: …» → scartata (%s)' % r['N1']['p'])
+    ok(any(m.startswith('parole inglesi') for m in r['N2']['p']), 'N2: «Covalent bonding» (chimica) → parole inglesi (%s)' % r['N2']['p'])
+    ok(not r['N3']['p'], 'N3: nomi propri con w, th, k («George Washington», «Kraepelin») → nessun problema (%s)' % r['N3']['p'])
+    ok(any(m.startswith('parole inglesi') for m in r['N4']['p']), 'N4: «working memory buffer» (psicologia) → parole inglesi (%s)' % r['N4']['p'])
+    ok(any(m.startswith('riferimento al') for m in r['H6']['p']), 'H6: «Nella figura 3» (biologia) → scartata (%s)' % r['H6']['p'])
+    ok(not r['H7']['p'], 'H7: «Nel grafico di Lineweaver-Burk» (biochimica) è contenuto → nessun problema (%s)' % r['H7']['p'])
+    ok(not r['K3']['p'], 'K3: due «esclusivamente» plausibili → nessun problema (%s)' % r['K3']['p'])
+    ok(not r['H5']['p'], 'H5: «cella della tabella» è contenuto in statistica → nessun problema (%s)' % r['H5']['p'])
+    ok(not r['K2']['p'], 'K2: «Solo cinque», «tutte le celle» → nessun problema (%s)' % r['K2']['p'])
+    ok("l'infermiere" in r['L']['q'] and r['L']['o'][2] == 'Che hobby hai fuori casa?' and not r['L']['p'], 'L: refusi riparati (%s · %s · %s)' % (r['L']['q'], r['L']['o'][2], r['L']['p']))
     E2 = r['E']
     ok(not E2['p'] and E2['ew'][0] == CASI['E']['ew'][1] and E2['ew'][1] == CASI['E']['ew'][0],
        'E: spiegazioni testuali scambiate («un costo più basso» ↔ «una durata maggiore») riordinate (%s · %s)' % (E2['p'], [x[:25] for x in E2['ew']]))
+    ok(not r['F']['p'], 'F: passaggi in una frase con le etichette → nessun problema (%s)' % r['F']['p'])
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err))

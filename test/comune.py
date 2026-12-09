@@ -11,7 +11,7 @@
 import os, http.server, threading, functools
 from urllib.parse import urlsplit
 
-RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
+RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')  # IMC_TEST_DIST: prova una build fatta altrove (09/12)
 LOCALI = ('127.0.0.1', '127.0.0.2', 'localhost', '[::1]')
 RETE_CHIUSA = os.environ.get('IMC_RETE_CHIUSA') == '1'
 
