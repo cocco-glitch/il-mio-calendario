@@ -14,7 +14,8 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 
-RIEPILOGO = "() => /Padronanza verificata: \\d+ di \\d+ concetti/.test(document.querySelector('.preparazione')?.innerText || '')"
+# riepilogo finale: con schede e concetti (un primo disegno può dire «0 di 0» prima che i dati del piano siano pronti)
+RIEPILOGO = "() => /Programma: \\d+ di [1-9]\\d* schede[\\s\\S]*Padronanza verificata: \\d+ di [1-9]\\d* concetti/.test(document.querySelector('.preparazione')?.innerText || '')"
 CIFRE = "() => document.querySelector('.preparazione').innerText.match(/Programma: .*|Padronanza verificata: .*/g).join(' | ')"
 
 def apri(b, senza_indice=False):
