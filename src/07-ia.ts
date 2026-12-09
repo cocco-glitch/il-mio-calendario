@@ -218,7 +218,8 @@ const IA = (() => {
     const out: Fornitore[] = [];
     // 07/12: con 2+ fornitori il revisore non scende al modello piccolo (gpt-oss-20b dava esiti incompleti → 0 pronte): rivede un altro fornitore.
     // Con la sola Groq resta il 20b (decisione dell'utente: chi ha una chiave sola ha comunque i quiz; la linea guida ne misura la resa).
-    const piccolo = (m: string) => r === 'revisiona' && provs.length > 1 && /-20b/.test(m);
+    // 09/12 (collaudo della coda, 3 giri): anche in scrittura il 20b ha dato 0 pronte su 80 richieste (28 lotti, ~43 s a chiamata)
+    const piccolo = (m: string) => (r === 'revisiona' || r === 'genera') && provs.length > 1 && /-20b/.test(m);
     for (const p of provs) for (const m of scegli(p, r, await disponibili(p))) { provDi.set(m, p); if (m !== evita && !piccolo(m)) out.push({ nome: NOMI[p] + ' ' + m.replace(/^.*\//, ''), prov: p, modello: m, gem: p === 'gemini' }); }
     return out;
   }

@@ -1,7 +1,9 @@
 """07/12 (misura della riparazione con Gemini + Groq): quando la scrittura andava su Groq gpt-oss-120b, il revisore cieco (che deve
 evitare il modello che ha scritto) scendeva a gpt-oss-20b, che dava esiti incompleti e senza applicazione_verificata → 0 pronte.
 Ora, con 2+ fornitori con chiave, il revisore non scende al 20b: se il 120b ha scritto, rivede un altro fornitore (qui Cohere).
-Con la sola Groq resta il 20b (decisione dell'utente 07/12: chi ha una chiave sola ha comunque i quiz). La scrittura conserva il ripiego sul 20b.
+Con la sola Groq resta il 20b (decisione dell'utente 07/12: chi ha una chiave sola ha comunque i quiz).
+09/12 (collaudo della coda con AI vera, 3 giri): in scrittura il 20b ha dato 0 pronte su 80 richieste; con 2+ fornitori nemmeno
+la scrittura scende al 20b. Con la sola Groq la scrittura conserva il ripiego sul 20b.
 Servizi simulati: fetch finto, chiavi Groq + Cohere."""
 import os
 from playwright.sync_api import sync_playwright
@@ -43,7 +45,9 @@ with sync_playwright() as p:
     r = E("async () => { prepara({ groq: %s }); const a = await chiedi('revisiona'); return { a, log: LOG }; }" % G)
     ok(r['a'] == 'openai/gpt-oss-120b', 'revisore Groq normale: il 120b (%s)' % r)
     r = E("async () => { prepara({ groq: %s }, m => m.includes('120b')); const a = await chiedi('genera'); return { a, log: LOG }; }" % G)
-    ok(r['a'] == 'openai/gpt-oss-20b', 'la scrittura conserva il ripiego sul 20b quando il 120b è in pausa (%s)' % r)
+    ok(r['a'] == 'openai/gpt-oss-20b', 'sola Groq: la scrittura conserva il ripiego sul 20b quando il 120b è in pausa (%s)' % r)
+    r = E("async () => { prepara({ groq: %s, cohere: %s }, m => m.includes('120b')); const a = await chiedi('genera'); return { a, log: LOG }; }" % (G, C))
+    ok(r['a'] == 'command-a-03-2025' and 'openai/gpt-oss-20b' not in r['log'], 'Groq + Cohere, 120b in pausa: scrive Cohere, mai il 20b (%s)' % r)
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err))

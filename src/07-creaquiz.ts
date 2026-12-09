@@ -102,7 +102,15 @@ const CreaQuiz = (() => {
     const p: string[] = [];
     // 09/12 (collaudo della coda con AI vera): i modelli scrivono numeri come numeri (opzioni «3.84», passi, risposte): diventano testo.
     // Prima un'opzione numerica faceva crollare il lotto (x.replace in accorciaCorretta) o finiva in «servono 5 opzioni»
-    if (d) for (const k of ['o', 'e', 'ew', 'a']) if (Array.isArray(d[k])) d[k] = d[k].map((x: unknown) => typeof x === 'number' ? String(x) : x);
+    // Stesso collaudo (seme 2, 54% scartate per «passi»): Gemini scrive passaggi e «perché» in UNA stringa con gli a capo, gpt-oss come
+    // oggetti ({"Cosa chiede": …}, {"o": …}, {"o2": …}). Diventano liste di testi; una forma davvero incompleta resta scartata
+    if (d) for (const k of ['o', 'e', 'ew', 'a']) {
+      if (typeof d[k] === 'string' && k[0] === 'e') d[k] = [d[k]];
+      if (!Array.isArray(d[k])) continue;
+      d[k] = d[k].map((x: unknown) => typeof x === 'number' ? String(x) : x && typeof x === 'object' && !Array.isArray(x)
+        ? Object.entries(x).map(([c, v]) => /^o\d?$/.test(c) ? String(v) : c + ': ' + v).join('\n') : x);
+      if (k[0] === 'e' && d[k].length < 3) d[k] = d[k].flatMap((x: unknown) => typeof x === 'string' ? x.split(/\n+/).map(y => y.trim()).filter(Boolean) : [x]);
+    }
     if (!d || typeof d.q !== 'string' || d.q.trim().length < 15) return ['testo mancante'];
     // v0.44 correzioni locali (zero token) prima di giudicare: corretta accorciata, risposte rese digitabili,
     // citazioni sostituite con la frase vera della fonte più simile
