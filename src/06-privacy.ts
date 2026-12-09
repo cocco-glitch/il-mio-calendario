@@ -145,7 +145,9 @@ const Privacy = (() => {
   }
   /** Uscita sicura: scollega l'account e (se scelto) cancella tutto da questo dispositivo. */
   async function esci(cancella: boolean): Promise<void> {
-    if (cancella) { try { await Drive.sincronizza(false); } catch (e) { console.warn('Privacy: ultima sync non riuscita', e); } await svuotaAccount(); }
+    // U-008: l'ultima sincronizzazione anche con «Esci soltanto» (prima le modifiche in attesa restavano solo qui)
+    try { await Drive.sincronizza(false); } catch (e) { console.warn('Privacy: ultima sync non riuscita', e); }
+    if (cancella) await svuotaAccount();
     else pulisciLocalStorage(false);   // A6: le chiavi AI non restano a chi usa il dispositivo dopo
     Drive.logout();
     if (cancella) location.reload();

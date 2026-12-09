@@ -86,6 +86,7 @@ const Drive = (() => {
   let cartelle: Record<string, string> = {};   // nome → id (cache in localStorage)
   let idDati = '';
   let timerSync = 0;
+  let uscito = false;   // U-008: dopo «Esci» niente sincronizzazioni (timer in sospeso, rinnovo silenzioso del token) finché non si riaccede
   let inCorso = false;
   const stato = { sync: 'spento' as StatoSync, messaggio: '', email: '', ultimoSync: 0 };
   const ascoltatori: Array<() => void> = [];
@@ -302,7 +303,7 @@ const Drive = (() => {
    *  Solo in memoria: a ogni apertura il primo sync è completo. */
   let noto: { firma: string; agg: Map<string, number>; gen: number; email: string } | null = null;
   async function sincronizza(forzaLogin = false): Promise<void> {
-    if (inCorso) return;
+    if (inCorso || uscito) return;
     if (!navigator.onLine) { cambia('offline', 'Sei offline: le modifiche partiranno appena torna la rete.'); return; }
     inCorso = true;
     cambia('incorso');
@@ -409,6 +410,7 @@ const Drive = (() => {
   }
   /** DA CHIAMARE DIRETTAMENTE DAL TOCCO (niente await prima): apre il popup Google. */
   function login(): void {
+    uscito = false;
     if (!client) { precarica(); avviso('Sto caricando Google… tocca di nuovo tra un secondo.'); return; }
     const primaVolta = !stato.email;
     client.callback = async (r: any) => {
@@ -426,6 +428,7 @@ const Drive = (() => {
   /** v0.57 (A6): al cambio account le cartelle e dati.json in cache sono dell'account precedente. */
   function dimenticaCartelle(): void { cartelle = {}; idDati = ''; noto = null; LS.set('cartelle', {}); LS.set('idDati', ''); }
   function logout(): void {
+    clearTimeout(timerSync); uscito = true;   // U-008: prima il timer della sync restava vivo e riprendeva il token da solo
     if (token) { try { google.accounts.oauth2.revoke(token, () => { /* ok */ }); } catch (_) { /* niente */ } }
     token = ''; stato.email = ''; stato.ultimoSync = 0; noto = null;
     LS.set('email', ''); LS.set('ultimoSync', 0);

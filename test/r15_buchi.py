@@ -240,6 +240,23 @@ with sync_playwright() as p:
        'Biblioteca (foglio): il Cestino aperto resta aperto dopo il ridisegno di «Cerca»')
     pg.keyboard.press('Escape'); pg.wait_for_selector('dialog[open]', state='detached')
 
+    # ---------- U-008 (09/12): «Esci soltanto» fa l'ultima sincronizzazione, ferma il timer e non si riprende il token da solo ----------
+    pg.wait_for_function("() => { if (!Drive.collegato && Drive.stato.sync !== 'incorso') Drive.login(); return Drive.stato.sync === 'ok'; }", polling=400, timeout=15000)
+    pg.evaluate("UI.altroSez = 'dati'; vai('altro'); 0"); pg.wait_for_selector('button:has-text("Scollega")')
+    pg.evaluate("Stato.salva({ id: 'task-u008', type: 'task', updatedAt: 0, titolo: 'Scritto prima di uscire', priorita: 0, fatto: false }); 0")
+    pg.wait_for_function("() => Drive.stato.sync === 'attesa'")   # timer della sync (3 s) in sospeso
+    n_gis = pg.evaluate('window.__gis.n')
+    pg.get_by_role('button', name='Scollega', exact=True).click()
+    pg.get_by_role('button', name='Esci soltanto').click()
+    pg.wait_for_function("() => !Drive.collegato && Drive.stato.sync === 'spento'", timeout=15000)
+    ok('task-u008' in {r['id'] for r in drive.dati()['records']}, 'U-008: «Esci soltanto» manda su Drive la modifica in attesa')
+    try:
+        pg.wait_for_function("(n) => Drive.collegato || window.__gis.n > n + 1", arg=n_gis, timeout=4500)   # oltre i 3 s del timer
+        rientrato = True
+    except Exception:
+        rientrato = False
+    ok(not rientrato, 'U-008: dopo l\'uscita il timer non riprende il token e non ricollega l\'account (%s, gis %d→%d)' % (pg.evaluate('Drive.stato.email'), n_gis, pg.evaluate('window.__gis.n')))
+
     ok(not pagina_err, 'nessun errore di pagina (%s)' % pagina_err[:2])
     ok(not bloccati, 'nessuna richiesta verso host esterni veri (%s)' % bloccati[:3])
     b.close()
