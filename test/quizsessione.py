@@ -40,6 +40,7 @@ with sync_playwright() as p:
     assert page.evaluate("Stato.tutti('carta').length") == 0
     # v0.72: nota anche a penna (pagina a mano), poi di nuovo tastiera
     page.get_by_role('tab', name='Penna').click()
+    page.locator('.qz-nota-penna canvas').first.wait_for()   # intervento G: l'editor a penna arriva col suo modulo, al primo uso
     assert page.locator('.qz-nota-penna canvas').first.is_visible() and not note.is_visible(), 'penna: pagina a mano al posto del testo'
     page.get_by_role('tab', name='Tastiera').click()
     assert note.input_value().startswith('La mia nota temporanea')

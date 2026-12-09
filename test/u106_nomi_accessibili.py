@@ -71,7 +71,7 @@ with sync_playwright() as p:
     col = pg.evaluate("() => [...document.querySelectorAll('.mano-colori button.mano-colore')].map(b => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed')])")
     ok(len(col) >= 5 and len({c[0] for c in col}) == len(col), 'penna: ogni colore ha un nome diverso (%s)' % [c[0] for c in col])
     ok(sum(c[1] == 'true' for c in col) == 1, 'penna: un solo colore risulta premuto (%s)' % [c[1] for c in col])
-    pg.locator('.mano-colori button.mano-colore[aria-label="Colore rosso"]').click(); pg.wait_for_timeout(100)
+    pg.locator('.mano-colori button.mano-colore[aria-label="Colore rosso"]').click(); pg.wait_for_selector('.mano-colori', state='detached')
     ok('rosso' in pg.evaluate("document.querySelector('.mano-cerchio').getAttribute('aria-label')"), 'penna: il cerchio dice il colore scelto')
     pg.locator('.mano-cerchio').click(); pg.wait_for_selector('.mano-colori .mano-colore')
     pg.wait_for_function("() => (document.querySelector('.mano-colori button.mano-colore[aria-pressed=true]') || {}).ariaLabel === 'Colore rosso'", timeout=5000)

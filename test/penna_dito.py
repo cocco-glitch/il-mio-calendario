@@ -17,6 +17,9 @@ def ok(c, m):
     print(('ok  ' if c else 'KO  ') + m)
     if not c: err.append(m)
 FRAME = "() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r())))"
+STABILE = """sel => new Promise(r => { const e = document.querySelector(sel); let s = e.scrollTop, n = 0; const f = () => { if (e.scrollTop === s) n++; else { n = 0; s = e.scrollTop; } if (n >= 12) r(true); else requestAnimationFrame(f); }; requestAnimationFrame(f); })"""   # scorrimento fermo per 12 fotogrammi
+# la penna rende il dito «palmo» per 500 ms: si aspetta che siano passati dall'ultima penna (condizione sul tempo della pagina, non un tempo fisso del test)
+DOPO_PENNA = "ms => performance.now() - window.__tPenna > ms"
 # trascina un dito sul foglio: passi di dy px, un fotogramma l'uno; raggio = larghezza del contatto
 TRASCINA = """async ([dy, passi, raggio, lascia]) => { const v = document.querySelector('.mano-vivo'), r = v.getBoundingClientRect(), x = r.left + 100; let y = r.top + 300;
   const t = yy => [new Touch({ identifier: 7, target: v, clientX: x, clientY: yy, radiusX: raggio, radiusY: raggio })];
@@ -34,8 +37,8 @@ with sync_playwright() as p:
     pg.evaluate("() => apriAppunto(Stato.prendi('ap-dito'))"); pg.wait_for_selector('.mano-vivo'); pg.evaluate(FRAME)
     # un tocco di penna: da qui in poi il dito non scrive più, scorre (come su un tablet con la penna)
     pg.evaluate("""() => { const v = document.querySelector('.mano-vivo'), r = v.getBoundingClientRect();
-      for (const t of ['pointerdown', 'pointerup']) v.dispatchEvent(new PointerEvent(t, { pointerId: 3, pointerType: 'pen', clientX: r.left + 30, clientY: r.top + 30, pressure: t === 'pointerdown' ? .5 : 0, buttons: t === 'pointerdown' ? 1 : 0, bubbles: true, cancelable: true })); }""")
-    pg.wait_for_timeout(600)
+      for (const t of ['pointerdown', 'pointerup']) v.dispatchEvent(new PointerEvent(t, { pointerId: 3, pointerType: 'pen', clientX: r.left + 30, clientY: r.top + 30, pressure: t === 'pointerdown' ? .5 : 0, buttons: t === 'pointerdown' ? 1 : 0, bubbles: true, cancelable: true })); window.__tPenna = performance.now(); }""")
+    pg.wait_for_function(DOPO_PENNA, arg=520)
     pg.evaluate("() => { const c = document.querySelector('.visore-corpo'); c.appendChild(Object.assign(document.createElement('div'), { style: 'height:2000px' })); }")   # la pagina sotto il foglio scorre anche lei
 
     # 1
@@ -55,14 +58,14 @@ with sync_playwright() as p:
     pg.evaluate(FRAME); pg.evaluate(FRAME); pg.evaluate(FRAME)
     c = pg.evaluate("() => document.querySelector('.mano-foglio').scrollTop")
     ok(c > a + 10, '3: dopo un colpo veloce il foglio continua per inerzia (%d → %d px)' % (a, c))
-    pg.wait_for_function("() => { const f = document.querySelector('.mano-foglio'), s = f.scrollTop; return new Promise(r => setTimeout(() => r(f.scrollTop === s), 120)); }", timeout=8000)
+    pg.wait_for_function(STABILE, arg='.mano-foglio', timeout=8000)
 
     # 4 catena verso la pagina
     pg.evaluate("() => { const f = document.querySelector('.mano-foglio'); f.scrollTop = f.scrollHeight; document.querySelector('.visore-corpo').scrollTop = 0; }"); pg.evaluate(FRAME)
     pg.evaluate(TRASCINA, [10, 10, 4, True]); pg.evaluate(FRAME)
     corpo = pg.evaluate("() => document.querySelector('.visore-corpo').scrollTop")
     ok(corpo >= 60, '4: in fondo al foglio il dito scorre la pagina (%d px)' % corpo)
-    pg.wait_for_timeout(1500)   # l'inerzia agganciata alla pagina si spegne
+    pg.wait_for_function(STABILE, arg='.mano-foglio', timeout=8000); pg.wait_for_function(STABILE, arg='.visore-corpo', timeout=8000)   # l'inerzia agganciata alla pagina si spegne
 
     # 5 penna giù, poi palmo
     pg.evaluate("() => { document.querySelector('.mano-foglio').scrollTop = 200; document.querySelector('.visore-corpo').scrollTop = 0; }"); pg.evaluate(FRAME)
@@ -72,11 +75,11 @@ with sync_playwright() as p:
     s = pg.evaluate("() => [document.querySelector('.mano-foglio').scrollTop, document.querySelector('.visore-corpo').scrollTop]")
     ok(s == [200, 0], '5: con la penna giù il dito non scorre (foglio %d, pagina %d)' % tuple(s))
     pg.evaluate("""() => { const v = document.querySelector('.mano-vivo'), r = v.getBoundingClientRect();
-      v.dispatchEvent(new PointerEvent('pointerup', { pointerId: 8, pointerType: 'pen', clientX: r.left + 210, clientY: r.top + 100, pressure: 0, buttons: 0, bubbles: true, cancelable: true })); }""")
+      v.dispatchEvent(new PointerEvent('pointerup', { pointerId: 8, pointerType: 'pen', clientX: r.left + 210, clientY: r.top + 100, pressure: 0, buttons: 0, bubbles: true, cancelable: true })); window.__tPenna = performance.now(); }""")
     pg.evaluate(TRASCINA, [10, 8, 4, True])
     s = pg.evaluate("() => document.querySelector('.mano-foglio').scrollTop")
     ok(s == 200, '5: subito dopo la penna il palmo non scorre (%d)' % s)
-    pg.wait_for_function("() => new Promise(r => setTimeout(() => r(true), 600))")
+    pg.wait_for_function(DOPO_PENNA, arg=520)
     pg.evaluate(TRASCINA, [10, 8, 40, True])
     s = pg.evaluate("() => document.querySelector('.mano-foglio').scrollTop")
     ok(s == 200, '5: un contatto largo (palmo, raggio 40 px) non scorre (%d)' % s)
@@ -86,10 +89,10 @@ with sync_playwright() as p:
 
     # 6 due trascinamenti di fila che finiscono nello stesso punto non sono un doppio tocco (prima: zoom al 250%); un doppio tocco vero sì
     larg = "() => document.querySelector('.mano-box').clientWidth"
-    w0 = pg.evaluate(larg); pg.wait_for_timeout(600)
-    pg.evaluate(TRASCINA, [10, 6, 4, True]); pg.evaluate(TRASCINA, [10, 6, 4, True]); pg.wait_for_timeout(400)
+    w0 = pg.evaluate(larg); pg.wait_for_function(DOPO_PENNA, arg=520)
+    pg.evaluate(TRASCINA, [10, 6, 4, True]); pg.evaluate(TRASCINA, [10, 6, 4, True]); pg.evaluate("() => { window.__tPenna = performance.now(); }"); pg.wait_for_function(DOPO_PENNA, arg=350)   # uno zoom (240 ms) sarebbe già finito
     ok(pg.evaluate(larg) == w0, '6: due trascinamenti rapidi non cambiano lo zoom (%d → %d px)' % (w0, pg.evaluate(larg)))
-    pg.evaluate(TRASCINA, [0, 0, 4, True]); pg.evaluate(TRASCINA, [0, 0, 4, True]); pg.wait_for_timeout(500)
+    pg.evaluate(TRASCINA, [0, 0, 4, True]); pg.evaluate(TRASCINA, [0, 0, 4, True]); pg.wait_for_function("w => document.querySelector('.mano-box').clientWidth > 2 * w", arg=w0, timeout=3000)
     ok(pg.evaluate(larg) > w0 * 2, '6: un doppio tocco fermo ingrandisce ancora (%d → %d px)' % (w0, pg.evaluate(larg)))
     b.close()
 print('FALLITI %d' % len(err) if err else 'TUTTO OK penna D (dito)')

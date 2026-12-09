@@ -114,7 +114,7 @@ with sync_playwright() as p:
     pg.evaluate(disegna, 'pen')
     pg.locator('.mano-barra > .tendina-btn').click(); pg.wait_for_selector('.tendina-menu button')
     ok(pg.locator('.tendina-menu button', has_text='Penna attiva: il dito scorre').count() == 1, 'Pencil riconosciuta: il dito scorre (voce nel ⋯ della penna)')
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.tendina-menu', state='detached')
     pg.evaluate(disegna, 'touch')
     pg.screenshot(path='test/appunti-mano.png')
     pg.click('.visore-testa button:has-text("Chiudi")'); pg.wait_for_timeout(300)

@@ -41,12 +41,13 @@ with sync_playwright() as p:
     ok(pg.locator('.mano-zoom[hidden]').count() == 1, 'elastico: sotto il 100% torna al 100%')
     # tocco a due dita fermo = annulla (dopo un tratto)
     pg.evaluate('''() => { const c = document.querySelector('.mano-vivo'), r = c.getBoundingClientRect(); const e = (n, x, y) => c.dispatchEvent(new PointerEvent(n, { pointerId: 4, pointerType: 'pen', pressure: .5, clientX: r.left + x, clientY: r.top + y, bubbles: true, cancelable: true }));
-      e('pointerdown', 50, 50); for (let i = 1; i < 10; i++) e('pointermove', 50 + i * 10, 50 + i * 3); e('pointerup', 140, 77); }''')
+      e('pointerdown', 50, 50); for (let i = 1; i < 10; i++) e('pointermove', 50 + i * 10, 50 + i * 3); e('pointerup', 140, 77); window.__tPenna = performance.now(); }''')
     pg.wait_for_timeout(100)
     n0 = pg.evaluate("document.querySelectorAll('.mano-vivo').length")
     touch('touchStart', [(cx - 30, cy + 300), (cx + 30, cy + 300)]); pg.wait_for_timeout(60); touch('touchEnd', []); pg.wait_for_timeout(300)
     ok(pg.locator('.avviso', has_text='Annullato').count() >= 1 or pg.locator('text=Annullato').count() >= 1, 'tocco a due dita = annulla')
-    # dopo la penna il dito scorre: doppio tocco = zoom 2,5×, di nuovo = 100%
+    # dopo la penna il dito scorre: doppio tocco = zoom 2,5×, di nuovo = 100%. Penna D (09/12): nei 500 ms dopo la penna il dito è «palmo», si aspetta che passino
+    pg.wait_for_function("() => performance.now() - window.__tPenna > 520")
     for _ in range(2):
         touch('touchStart', [(cx, cy)]); touch('touchEnd', []); pg.wait_for_timeout(60)
     pg.wait_for_timeout(500)
