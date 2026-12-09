@@ -91,6 +91,13 @@ function daDt(s: string): Date {
 function piuGiorni(d: Date, n: number): Date { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, d.getHours(), d.getMinutes()); }
 function piuMinuti(d: Date, n: number): Date { return new Date(d.getTime() + n * 60000); }
 function inizioGiorno(d: Date): Date { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+/** U-015: minuti d'orologio. +1440 è la stessa ora del giorno dopo anche il giorno del cambio d'ora (con i ms sarebbe un'ora prima o dopo). */
+function piuMinutiOrologio(d: Date, n: number): Date { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes() + n, d.getSeconds()); }
+/** U-015: minuto d'orologio di d nel giorno (0 se prima, 1440 se dopo): la griglia ha 24 righe d'orologio anche il giorno di 23 o 25 ore. */
+function minutoDelGiorno(d: Date, giorno: Date): number {
+  const g = inizioGiorno(giorno); if (d <= g) return 0; if (d >= piuGiorni(g, 1)) return 1440;
+  return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+}
 /** Lunedì della settimana di d (la settimana parte di lunedì). */
 function lunedi(d: Date): Date { const g = (d.getDay() + 6) % 7; return piuGiorni(inizioGiorno(d), -g); }
 function stessoGiorno(a: Date, b: Date): boolean { return ymd(a) === ymd(b); }

@@ -512,8 +512,8 @@ const Serie = {
   /** «Tutta la serie»: inizio e fine di dI/dF minuti; i giorni della settimana, le eccezioni e la data di fine seguono lo spostamento
    *  in giorni (prima si spostava solo `inizio` e la serie settimanale restava sugli stessi giorni). */
   sposta(ev: Evento, dI: number, dF: number): void {
-    const i0 = daDt(ev.inizio), i1 = piuMinuti(i0, dI), g = Math.round((inizioGiorno(i1).getTime() - inizioGiorno(i0).getTime()) / 864e5);
-    ev.inizio = dtStr(i1); ev.fine = dtStr(piuMinuti(daDt(ev.fine), dF));
+    const i0 = daDt(ev.inizio), i1 = piuMinutiOrologio(i0, dI), g = Math.round((inizioGiorno(i1).getTime() - inizioGiorno(i0).getTime()) / 864e5);   // U-015
+    ev.inizio = dtStr(i1); ev.fine = dtStr(piuMinutiOrologio(daDt(ev.fine), dF));
     if (g && ev.rrule) {
       if (ev.rrule.byday) ev.rrule.byday = ev.rrule.byday.map(d => ((d + g) % 7 + 7) % 7).sort((a, b) => a - b);
       if (ev.rrule.until) ev.rrule.until = ymd(piuGiorni(daYmd(ev.rrule.until), g));

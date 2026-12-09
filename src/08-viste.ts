@@ -309,10 +309,8 @@ function vistaMese(): HTMLElement {
 
 /** Dispone gli eventi sovrapposti in colonne affiancate. U-019: generica, così le sessioni del piano entrano nella stessa impaginazione. */
 function impagina<T extends { inizio: Date; fine: Date }>(occ: T[], giorno: Date): { o: T; s: number; e: number; col: number; ncol: number }[] {
-  const g0 = inizioGiorno(giorno).getTime();
   const voci = occ.map(o => {
-    const s = Math.max(0, (o.inizio.getTime() - g0) / 60000);
-    const e = Math.min(1440, (o.fine.getTime() - g0) / 60000);
+    const s = minutoDelGiorno(o.inizio, giorno), e = minutoDelGiorno(o.fine, giorno);   // U-015: minuti d'orologio, non ms dalla mezzanotte
     return { o, s, e: Math.max(e, s + 24), col: 0, ncol: 1 };
   }).sort((a, b) => a.s - b.s || b.e - a.e);
   let gruppo: typeof voci = [], fineGruppo = -1;
@@ -881,7 +879,7 @@ function trascinabile(el: HTMLElement, o: Occ, nGiorni: number): HTMLElement {
 /** Sposta un'occorrenza: deltaInizio (min) sposta tutto, deltaFine (min) allunga/accorcia solo la fine (ridimensionamento). */
 async function spostaOccorrenza(o: Occ, deltaInizio: number, deltaFine: number): Promise<void> {
   const ridim = deltaInizio === 0;
-  const nuovoI = piuMinuti(o.inizio, deltaInizio), nuovaF = piuMinuti(o.fine, ridim ? deltaFine : deltaInizio);
+  const nuovoI = piuMinutiOrologio(o.inizio, deltaInizio), nuovaF = piuMinutiOrologio(o.fine, ridim ? deltaFine : deltaInizio);   // U-015
   if (nuovaF <= nuovoI) return;
   const ev = Stato.prendi<Evento>(o.ev.id); if (!ev) return;
   if (!ev.rrule) { ev.inizio = dtStr(nuovoI); ev.fine = dtStr(nuovaF); Stato.salva(ev); avviso('Spostato: ' + ev.titolo + ' · ' + dataBreve(nuovoI) + ' ' + hm(nuovoI) + '–' + hm(nuovaF)); return; }
