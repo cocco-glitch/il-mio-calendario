@@ -1338,3 +1338,16 @@ summary, input[type=range] { min-height: 24px; }
 .prof-riga { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; padding: 4px 0; } .prof-riga-testo { min-width: 0; }
 @keyframes prof-entra { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .prof-domanda { animation: none; } .prof-punti span { transition: none; } }
+/* K-14 (09/12): stampa. Fondo bianco e testo nero dai token (vale anche per il tema scuro e il Vivace: :not(#_) vince sui temi),
+   via barre, pulsanti flottanti, avvisi e campo rapido; le pagine e la griglia escono intere invece del solo pezzo visibile. */
+@media print {
+  :root:not(#_) { --bg: #fff; --sup: #fff; --sup2: #f2f2f2; --testo: #000; --tenue: #444; --linea: #bbb; --puntino: transparent; --stella: transparent; --luce: transparent;
+    --ombra: none; --ombra-forte: none; --elev-1: none; --elev-2: none; --elev-3: none; --vetro: var(--sup); --vetro-forte: var(--sup); }
+  body { background: var(--bg); }
+  #app { height: auto; display: block; }
+  main, .gr-scroll, .griglia, .pagina.cal { height: auto; overflow: visible; }
+  .tabbar, .fab, .testata-azioni, #avvisi, #timer-barra, .rapido-box, .cal-nav > button:not(.cal-titolo), .segmenti { display: none; }
+  .pagina { padding: 0; max-width: none; }
+  .gr-scroll { padding-bottom: 0; }
+  .card, .voce-lista, .agenda-giorno, .gr-ev, .mese-cella { break-inside: avoid; }
+}
