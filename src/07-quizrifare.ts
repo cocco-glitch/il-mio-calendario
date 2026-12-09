@@ -9,13 +9,22 @@
 const QuizRifare = (() => {
   const MAX = 10;
   const qcreato = (sk: string) => { const r = /^qc-/.test(sk) ? Stato.prendi<QCreato>(sk) : null; return r && !r.deleted ? r : null; };
-  /** La domanda si può ricostruire? (le serie generate 🎲 no: cambiano i numeri a ogni giro) */
-  const risolvibile = (sk: string) => !!sk && (!!qcreato(sk) || !!Dominio.domandeDi(sk) || !!trovaScheda(sk));
+  /** La domanda si può ricostruire? (le serie generate 🎲 no: cambiano i numeri a ogni giro)
+   *  U-077: per i quiz creati in app e i pacchetti la domanda deve esserci ancora: dopo «Modifica» (va in «da rivedere»)
+   *  o «Elimina» la sua statq resta, con lo storico, ma non conta più tra le dovute. Le schede del proprietario si leggono
+   *  solo in modo asincrono: per loro basta la scheda. */
+  const risolvibile = (s: StatQ) => {
+    if (!s.sk) return false;
+    const c = (l: readonly DomB[]) => l.some(d => 'sq-' + d.id === s.id);
+    const qc = qcreato(s.sk); if (qc) return c(qc.domande);
+    const imc = Dominio.domandeDi(s.sk); if (imc) return c(imc);
+    return !!trovaScheda(s.sk);
+  };
   const urgenza = (s: StatQ) => s.neuro && s.neuro.tag && s.neuro.tag.includes('illusione_competenza') ? 0 : 1;
 
   /** Record statq con ripasso scaduto entro `giorno` (incluso), illusioni prima, poi i più vecchi. */
   function dovute(giorno = ymd(new Date())): StatQ[] {
-    return Stato.tutti<StatQ>('statq').filter(s => !s.deleted && s.neuro && s.neuro.due && s.neuro.due <= giorno && risolvibile(s.sk))
+    return Stato.tutti<StatQ>('statq').filter(s => !s.deleted && s.neuro && s.neuro.due && s.neuro.due <= giorno && risolvibile(s))
       .sort((a, b) => urgenza(a) - urgenza(b) || (a.neuro!.due < b.neuro!.due ? -1 : a.neuro!.due > b.neuro!.due ? 1 : 0));
   }
   const conta = (giorno?: string) => dovute(giorno).length;
