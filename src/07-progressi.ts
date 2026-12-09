@@ -11,7 +11,8 @@ function puntiDeboli(): { gruppi: { chiave: string; nome: string; colore: string
     acc[g] = acc[g] || {};
     for (const [tipo, ok, tot] of l) { if (!tipo || !tot) continue; const r = acc[g][tipo] || (acc[g][tipo] = [0, 0]); r[0] += ok; r[1] += tot; }
   };
-  for (const p of Stato.tutti<Progresso>('progresso')) if (p.deboli && p.deboli.length) { quiz++; somma(materiaDi(p.id.slice(5)) || '?', p.deboli); }
+  // U-027 C2: quiz creati («qc-…») nella materia della voce del piano o in quella scritta nel quiz, non in «?»
+  for (const p of Stato.tutti<Progresso>('progresso')) if (p.deboli && p.deboli.length) { quiz++; const q = Stato.prendi<QCreato>(p.id.slice(5)); somma(materiaDi(p.id.slice(5)) || q && (materiaDi(q.voceId || '') || q.materia) || '?', p.deboli); }
   for (const s of Stato.tutti<Simulazione>('simulazione')) if (s.deboli && s.deboli.length) { quiz++; somma('SIM', s.deboli); }
   const gruppi = Object.keys(acc).sort((a, b) => a === 'SIM' ? 1 : b === 'SIM' ? -1 : a.localeCompare(b)).map(g => ({
     chiave: g, nome: g === 'SIM' ? 'Simulazioni' : nomeMateria(g), colore: g === 'SIM' ? 'var(--accento)' : coloreMateria(g),
