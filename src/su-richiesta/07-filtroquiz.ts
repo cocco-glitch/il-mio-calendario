@@ -5,6 +5,66 @@
 const FiltroQuiz = (() => {
   const { n2, parole, LV } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })();   // test in VM senza app.js
   function simile(a: string, b: string): number { const A = parole(a), B = parole(b); if (!A.size || !B.size) return 0; let c = 0; A.forEach(w => { if (B.has(w)) c++; }); return c / (A.size + B.size - c); }
+  // ---------- 09/12 (giudici ciechi sulle pronte: 6 su 41 con «perché è sbagliata» errati o scambiati, 5 con termini inglesi, 1 con distrattori equivalenti) ----------
+  /** Valore di un'opzione numerica («7», «3,84», «12 m/s», «-0,5»), NaN se non è un numero. */
+  const num = (s: string) => { const m = /^\s*([-−–]?\d+(?:[.,]\d+)?)\s*(?:[^\d\s=+*/×÷]\S*\s*)?$/.exec(s); return m ? Number(m[1].replace(',', '.').replace(/[−–]/, '-')) : NaN; };
+  /** Valori delle espressioni aritmetiche di un testo («4 × 2», «(4 – 1) + (2 – 1)», «8 - 1»), senza eval (CSP): + − × * / ÷ e parentesi. */
+  function valori(t: string): number[] {
+    const out: number[] = [];
+    for (const m of t.matchAll(/\(?\s*\d+(?:[.,]\d+)?(?:\s*\)?\s*[-–−+×*/÷]\s*\(?\s*\d+(?:[.,]\d+)?\s*\)?)+/g)) {
+      const s = m[0].replace(/(\d),(\d)/g, '$1.$2').replace(/[–−]/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/\s+/g, '');
+      let i = 0;
+      const somma = (): number => { let v = prod(); while (s[i] === '+' || s[i] === '-') v = s[i++] === '+' ? v + prod() : v - prod(); return v; };
+      const prod = (): number => { let v = atomo(); while (s[i] === '*' || s[i] === '/') v = s[i++] === '*' ? v * atomo() : v / atomo(); return v; };
+      const atomo = (): number => { if (s[i] === '(') { i++; const v = somma(); if (s[i] === ')') i++; return v; } const n = /^\d+(?:\.\d+)?/.exec(s.slice(i)); if (!n) return NaN; i += n[0].length; return Number(n[0]); };
+      const v = somma();
+      if (Number.isFinite(v) && (s.match(/\(/g) || []).length === (s.match(/\)/g) || []).length) out.push(v);
+    }
+    return out;
+  }
+  const uguale = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  /** A quale opzione rimanda la spiegazione di un distrattore: indice 0..4, -1 se non si capisce. La sua (k) vince se è citata. */
+  function rimando(o: string[], t: string, k: number): number {
+    const nums = o.map(num), j = new Set<number>(), T = n2(t);
+    if (nums.every(Number.isFinite)) {
+      if ((t.match(/\d+(?:[.,]\d+)?/g) || []).some(x => uguale(Number(x.replace(',', '.')), nums[k]))) return k;
+      for (const v of valori(t)) nums.forEach((x, i) => { if (uguale(v, x)) j.add(i); });
+    } else {
+      const testo = o.map(x => n2(x));
+      if (testo[k].length >= 6 && T.includes(testo[k])) return k;
+      testo.forEach((x, i) => { if (x.length >= 6 && T.includes(x) && !testo.some((y, h) => h !== i && y.includes(x))) j.add(i); });
+    }
+    return j.size === 1 ? [...j][0] : -1;
+  }
+  /** Le 4 spiegazioni nell'ordine dei distrattori; scambiate = riordinate (0 token); una che spiega un'altra opzione o la corretta = null. */
+  function allinea(o: string[], ew: string[]): string[] | null {
+    const r = ew.map((t, k) => rimando(o, t, k + 1));
+    if (r.every((x, k) => x < 0 || x === k + 1)) return ew;
+    // riordinabili se le spiegazioni riconosciute si scambiano fra loro (le altre restano al loro posto); una che spiega la corretta o due sulla stessa opzione: no
+    const note = r.map((x, k) => [k, x]).filter(([, x]) => x >= 0), da = note.map(([k]) => k + 1).sort().join(), a = note.map(([, x]) => x).sort().join();
+    if (r.includes(0) || da !== a) return null;
+    const z = ew.slice(); for (const [k, x] of note) z[x - 1] = ew[k]; return z;
+  }
+  /** Due opzioni con lo stesso valore («0,5» e «0.50») o la stessa formula con i termini in altro ordine («y = 20 + 50x», «y = 50x + 20»). */
+  function equivalenti(o: string[]): boolean {
+    const forma = (s: string) => { const t = n2(s).replace(/\s+/g, '').replace(/[−–]/g, '-'), q = t.indexOf('='), r = t.slice(q + 1);
+      if (!/[a-z]/.test(r) || !/[+-]/.test(r.slice(1))) return ''; return t.slice(0, q + 1) + r.replace(/(.)-/g, '$1+-').split('+').filter(Boolean).sort().join('+'); };
+    const f = o.map(forma), v = o.map(num);
+    return o.some((_, i) => o.some((__, j) => j > i && ((f[i] && f[i] === f[j]) || (Number.isFinite(v[i]) && Number.isFinite(v[j]) && uguale(v[i], v[j])))));
+  }
+  /** Parole inglesi in domanda e opzioni (la citazione resta nella lingua della fonte): parole funzione («the», «of», «and»…) o forme
+   *  che l'italiano non ha (-tion, -ness, -ship, -ity, finale in «y»), poche parole frequenti nei libri (task, skill, outcome), esclusi i prestiti d'uso comune. */
+  const EN_F = new Set('the of and with for to is are by from on at an or not that this which was were has have its their these those'.split(' '));
+  const EN_T = new Set('task tasks skill skills outcome outcomes'.split(' '));
+  const PRESTITI = new Set(('test force feedback software hardware online offline network marketing training coaching coping priming setting mobbing bullying burnout '
+    + 'screening ranking timing budget leadership partnership privacy hobby lobby party weekend workshop link kit check okay standard performance follow self team '
+    + 'staff stress spray killer bias range trend sport computer file web wifi email kiwi whisky rugby hockey poker jockey jersey yoga yogurt baby sexy body').split(' '));
+  function inglesi(s: string): string[] {
+    // nomi propri di enti e leggi («Department of Homeland Security», «Human Trafficking Prosecution Unit») restano com'erano
+    s = s.replace(/\b[A-Z][\w'’.-]*(?:\s+(?:(?:of|and|the|for|on)\s+)*[A-Z][\w'’.-]*)+/g, ' ');
+    return Array.from(new Set((s.match(/[A-Za-zÀ-ÿ]+/g) || []).filter(w => { const l = w.toLowerCase(); if (PRESTITI.has(l)) return false;
+      return EN_F.has(l) && (l.length > 2 || w === l) || /^[a-z]{3,}(?:tion|sion|ness|ship|ity)s?$/.test(l) || (/^[a-z]{3,}y$/.test(l) && !/^[A-Z]/.test(w)) || EN_T.has(l); })));
+  }
   const NON_DIGITABILE = /[²³¹⁰⁴-⁹⁻⁺·×÷Δδπ→←↔≈≠≤≥√∞°µ±_^]/;
   /** 05/12 (simulazione studente, intervento 5): «corretta più lunga» come nel validatore (`07-validatore.ts`, biasRapporto/biasDifferenza/lungaMax).
    *  Con 5 opzioni la corretta è la più lunga nel 20% dei casi per puro caso: da sola non è un indizio. Lo è se è MARCATA (≥ 1,65 volte e
@@ -36,6 +96,7 @@ const FiltroQuiz = (() => {
     d.q = d.q.replace(RegExp('^(?:secondo|stando a|in base a)(?: il| la| al| alla) ' + T + ',?\\s*', 'i'), '').replace(RegExp(',? (?:secondo|stando a|in base a)(?: il| la| al| alla) ' + T, 'gi'), '')
       .replace(RegExp('(?<!\\b(?:viene|vengono|è|sono|sia|siano|era|erano|stat[oaie])) (?:citat|riportat|descritt|menzionat|indicat)[oaie] (?:nel|nella|dal|dalla) ' + T + '\\b', 'gi'), '').replace(RegExp(' (?:nel|nella|dal|dalla) ' + T + '\\b', 'gi'), '').replace(/^./, (c: string) => c.toUpperCase());
     if (/\b(capitol[oi]|paragraf[oi]|nel testo|la fonte|il brano)\b/i.test(d.q)) p.push('riferimento al testo: scrivi i fatti, senza citare testo, fonte o capitolo');
+    { const en = inglesi([d.q].concat(Array.isArray(d.o) ? d.o : []).join(' ')); if (en.length) p.push('parole inglesi («' + en.slice(0, 3).join('», «') + '»): traduci i termini in italiano, solo la citazione resta in lingua originale'); }
     // v0.44 correzioni locali (zero token) prima di giudicare: corretta accorciata, risposte rese digitabili,
     // citazioni sostituite con la frase vera della fonte più simile
     Locale.accorciaCorretta(d);
@@ -49,8 +110,10 @@ const FiltroQuiz = (() => {
         if (new Set(d.o.map((x: string) => n2(x))).size < 5) p.push('opzioni uguali');
         if (correttaLunga(d.o) === 2) p.push('la corretta è la più lunga (marcatamente): accorciala o allunga i distrattori');
         if (d.o.slice(1).some((x: string) => n2(x).includes(n2(d.o[0])) && n2(d.o[0]).length > 3)) p.push('la corretta è contenuta in un distrattore');
+        else if (equivalenti(d.o)) p.push('opzioni equivalenti: due opzioni dicono la stessa cosa (stesso valore o stessa formula con i termini in altro ordine)');
       }
       if (!Array.isArray(d.ew) || d.ew.length !== 4 || d.ew.some((x: any) => typeof x !== 'string' || !x.trim())) p.push('servono 4 «perché è sbagliata»');
+      else if (!p.length) { const a = allinea(d.o, d.ew); if (a === null) p.push('«perché è sbagliata» non corrisponde alla sua opzione: ogni spiegazione va accanto al suo distrattore'); else d.ew = a; }
     } else if (d.t === 'fill') {
       if (!Array.isArray(d.a) || !d.a.length) p.push('mancano le risposte accettate');
       else if (d.a.some((x: any) => typeof x !== 'string' || NON_DIGITABILE.test(x))) p.push('risposta non digitabile da tastiera');

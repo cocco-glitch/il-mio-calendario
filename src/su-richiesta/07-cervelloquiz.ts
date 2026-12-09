@@ -4,7 +4,7 @@
 // revisore cieco con un modello diverso, crea/rigeneraTutte/lotto e la generazione dalla coda persistente.
 // =====================================================================
 const CervelloQuiz = (() => {
-  const { n2, parole, limiteTesto, leggi, fontiDi } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })(), { controlla, correttaLunga, LUNGA } = FiltroQuiz;   // test in VM senza app.js
+  const { n2, parole, limiteTesto, leggi, fontiDi } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })(), { controlla, correttaLunga, LUNGA } = (() => { try { return FiltroQuiz; } catch { return {} as typeof FiltroQuiz; } })();   // VM dei test: moduli in ordine alfabetico   // test in VM senza app.js
   type Fonte = { nome: string; id: string; testo: string; pagine: string };
   // 06/12: risposta del revisore e link alla fonte stanno qui (servono solo al cervello; prima in app.js)
   const normR = (s: string) => n2(s).replace(',', '.').replace(/[^a-z0-9.\- ]/g, '').trim();
@@ -28,20 +28,24 @@ const CervelloQuiz = (() => {
     [/troppo corta/, 'La correzione deve avere almeno 4 passaggi: Cosa chiede, Il concetto, i Passaggi, In sintesi.'],
     [/^contenuto:/, 'Controlla ogni affermazione sulla fonte prima di scriverla; niente dati che la fonte non contiene.'],
     [/^italiano:/, 'Rileggi l\'italiano: accordi, accenti (è/e, perché, più), apostrofi e punteggiatura.'],
+    [/^parole inglesi/, 'Traduci in italiano i termini inglesi della fonte in domanda e opzioni; in inglese solo citazioni e nomi propri.'],
+    [/non corrisponde alla sua opzione/, 'Ogni «ew» spiega proprio il distrattore nella stessa posizione e inizia con l\'opzione tra «».'],
+    [/opzioni equivalenti/, 'Ogni opzione dice una cosa diversa: niente stesso valore scritto in due modi né la stessa formula con i termini scambiati.'],
   ];
   function impara(problemi: string[], materia: string): void {
     for (const p of problemi) for (const [re, l] of LEZIONE) if (re.test(p)) { MemoriaIA.nota('quiz', 'lezione', l.slice(0, 60), l); if (/^italiano:/.test(p)) MemoriaIA.nota('quiz', 'lezione', 'ita-' + p.slice(9, 60), 'Errore già fatto (' + materia + '): ' + p.slice(9, 160)); }
   }
 
   const REGOLE = [
-    'Adatta il linguaggio, gli esempi e le applicazioni alla materia e alle fonti indicate. Italiano corretto e frasi chiare.',
+    'Adatta il linguaggio, gli esempi e le applicazioni alla materia e alle fonti indicate. Italiano corretto e frasi chiare: traduci i termini tecnici della fonte (es. «Bivariate data» → «dati bivariati», «task» → «compito»); in lingua originale restano solo citazioni e nomi propri.',
+    'La domanda presenta i fatti come veri in sé: mai «secondo il testo», «nel capitolo», «la fonte dice».',
     'Usa SOLO le informazioni delle FONTI: niente dati, numeri o fatti che non ci sono. Se un calcolo serve, i dati devono essere nel testo della domanda.',
     REGOLA_ARGOMENTO,
     'Multiple (t:"mcq"): 5 opzioni in "o", la CORRETTA È SEMPRE LA PRIMA (verranno mescolate). La corretta NON deve essere la più lunga né la più dettagliata: scrivila breve e simile ai distrattori; allunga i distrattori se serve. Ogni distrattore nasce da un errore tipico preciso (formula invertita, unità non convertita, fattore 2, concetti simili confusi, lettura affrettata).',
     'Completamenti (t:"fill", lv:"Completamento"): testo con «……» al posto della risposta; "a" = risposte accettate DIGITABILI da tastiera iPhone (numeri semplici, parole; niente apici, pedici, ², ⁻, ·, Δ, π, →); varianti utili (sinonimi, singolare/plurale, con/senza unità); "show" = risposta da mostrare.',
     'Tipi "lv": Sbarramento (teoria), Applicativo, Trabocchetto, Problema (calcoli), Completamento. Mix adeguato a quanto richiesto.',
     'Correzione "e" = array di passaggi DISCORSIVI (come un tutor che spiega a voce): "Cosa chiede: …", "Il concetto: … (dove si trova nella fonte)", poi "Passaggio 1: …", "Passaggio 2: …" (nei calcoli: formula, formula inversa esplicita, da dove viene OGNI numero, conversioni di unità esplicite, unità fino in fondo), infine "In sintesi: …" (la regola da ricordare). Minimo 4 elementi.',
-    '"ew" (solo mcq) = 4 testi, uno per ogni distrattore nello stesso ordine di o[1..4]: perché è sbagliato e quale errore di ragionamento c\'è dietro. Per i completamenti "ew" = 1 testo con gli errori più probabili.',
+    '"ew" (solo mcq) = 4 testi, uno per ogni distrattore nello stesso ordine di o[1..4], ognuno inizia con l\'opzione tra «»: perché è sbagliata secondo le FONTI e quale errore di ragionamento c\'è dietro. Per i completamenti "ew" = 1 testo con gli errori più probabili.',
     '"cit" = 1-2 citazioni copiate PAROLA PER PAROLA dalle FONTI (frase intera, 10-50 parole), nella lingua della fonte, senza tradurre (fonte in inglese = citazione in inglese), "t" = testo e "f" = file e pagina come tra [[ ]]. Almeno una per domanda; non riformularle. "r" = fonte breve (file, pagina).',
     'Niente domande duplicate o quasi uguali tra loro né con quelle elencate come già presenti.',
   ];
@@ -82,7 +86,8 @@ const CervelloQuiz = (() => {
     [/troppo corta/, 'passi'], [/servono 5 opzioni/, 'opzioni'], [/quasi uguale/, 'doppione'], [/citazione non trovata/, 'citazione'], [/testo mancante/, 'testo'],
     [/tipo sconosciuto/, 'tipo'], [/risposte accettate|non digitabile|manca lo spazio/, 'fill'], [/altra opzione|ha completato con/, 'rev-altra'],
     [/più risposte difendibili/, 'rev-ambigua'], [/^contenuto:/, 'rev-contenuto'], [/^italiano:/, 'rev-italiano'], [/^Correzione:/, 'rev-correzione'],
-    [/Applicazione didattica/, 'rev-applicazione'], [/Copertura/, 'copertura'], [/Esito|incompleto/, 'rev-incompleto'], [/Revisione/, 'rev-pausa']];
+    [/Applicazione didattica/, 'rev-applicazione'], [/Copertura/, 'copertura'], [/Esito|incompleto/, 'rev-incompleto'], [/Revisione/, 'rev-pausa'], [/^parole inglesi/, 'inglese'], [/non corrisponde alla sua opzione/, 'ew-altra'],
+    [/opzioni equivalenti/, 'equivalenti'], [/^riferimento al testo/, 'riferimento']];
   const classe = (m: string) => (CLASSI.find(([re]) => re.test(m)) || [0, 'altro'])[1];
   /** 07/12 (fase C): solo le pagine [[…]] che contengono le citazioni date; '' se nessuna. */
   const citate = (cit: any[], testo: string) => { const ci = cit.map(x => n2(String(x?.t || ''))).filter(x => x.length > 20);
@@ -102,7 +107,7 @@ const CervelloQuiz = (() => {
     const L = 'ABCDE', ordini = ds.map(d => d.t === 'mcq' ? mescolaU([0, 1, 2, 3, 4]) : []);
     const elenco = ds.map((d, i) => (d.t === 'mcq' ? i + ') ' + d.q + '\n' + ordini[i].map((k: number, j: number) => '   ' + L[j] + ') ' + d.o[k]).join('\n') : i + ') [completamento] ' + d.q) + (d.applicazione ? '\nApplicazione da verificare: ' + d.applicazione : ''));
     const r = await chiediMisurato(misure, [{ role: 'system', content: 'Sei un revisore severo di quiz universitari italiani. Hai SOLO le fonti. Rispondi in JSON.' },
-      { role: 'user', content: 'Risolvi ogni domanda basandoti SOLO sulle fonti, poi controllala. JSON: {"esiti":[{"i":numero,"risposta":"lettera A-E oppure testo del completamento","ambigua":bool,"errori_contenuto":"…o vuoto","errori_italiano":"…o vuoto","applicazione_verificata":bool}]}, un esito per OGNI domanda. applicazione_verificata (se è indicata una applicazione): vera solo se la fonte sostiene questa applicazione e rispondere richiede davvero quella capacità. Segnala in errori_contenuto gli indizi da dettaglio, concordanza grammaticale o ripetizione della consegna, i distrattori implausibili e gli scostamenti dalla specifica confermata. ' + specifica + ' Segnala come ambigua una multipla con più opzioni difendibili. Segnala errori di italiano (ortografia, grammatica, concordanze, punteggiatura) anche piccoli.\n\nDOMANDE:\n' + elenco.join('\n\n') + '\n\nFONTI:\n' + fonti.map(f => f.testo).join('\n\n') }], 'revisiona', { evita, temp: 0 });
+      { role: 'user', content: 'Risolvi ogni domanda basandoti SOLO sulle fonti, poi controllala. JSON: {"esiti":[{"i":numero,"risposta":"lettera A-E oppure testo del completamento","ambigua":bool,"errori_contenuto":"…o vuoto","errori_italiano":"…o vuoto","applicazione_verificata":bool}]}, un esito per OGNI domanda. applicazione_verificata (se è indicata una applicazione): vera solo se la fonte sostiene questa applicazione e rispondere richiede davvero quella capacità. Segnala in errori_contenuto gli indizi da dettaglio, concordanza grammaticale o ripetizione della consegna, i distrattori implausibili e gli scostamenti dalla specifica confermata; non segnalare che i distrattori sono sbagliati (è il loro scopo). ' + specifica + ' Segnala come ambigua una multipla con più opzioni difendibili. Segnala errori di italiano (ortografia, grammatica, concordanze, punteggiatura) anche piccoli.\n\nDOMANDE:\n' + elenco.join('\n\n') + '\n\nFONTI:\n' + fonti.map(f => f.testo).join('\n\n') }], 'revisiona', { evita, temp: 0 });
     const esiti = new Map<number, string[]>();
     for (const x of (r.j && r.j.esiti) || []) {
       if (!x || !Number.isInteger(x.i) || !ds[x.i]) continue;
@@ -132,7 +137,10 @@ const CervelloQuiz = (() => {
         { role: 'user', content: 'Verifica sui brani delle fonti la pertinenza delle citazioni, la risposta mostrata, ogni passaggio, formule e unità se pertinenti, e il motivo di ciascun distrattore nel suo ordine. Per i completamenti controlla varianti accettate ed errori tipici. Restituisci {"correzioni":[{"i":numero,"problema":stringa}]}, con problema vuoto solo se tutti i controlli passano.\n' + JSON.stringify(correzioni) + '\nFONTI:\n' + (citate(correzioni.flatMap(x => x.citazioni || []), tutte) || tutte) },
       ], 'revisiona', { evita, temp: 0 });
       // 07/12: Cohere traduce le chiavi («corrections», «issue»): stesso giudizio, nomi diversi
-      const cj = controllo.j || {}, giudizi: unknown[] = (Array.isArray(cj.correzioni) ? cj.correzioni : Array.isArray(cj.corrections) ? cj.corrections : []).map((v: any) => v && v.problema === undefined ? { ...v, problema: v.issue } : v);
+      // 09/12: anche «i» come testo («0»), «problema» nullo (= nessuno; assente resta incompleto), «problem», o un array di problemi: prima diventavano «Esito incompleto» (21 sospese su 92)
+      const cj = controllo.j || {}, giudizi: unknown[] = (Array.isArray(cj.correzioni) ? cj.correzioni : Array.isArray(cj.corrections) ? cj.corrections : Array.isArray(cj) ? cj : []).map((v: any) => {
+        if (!v || typeof v !== 'object') return v; const pr = v.problema !== undefined ? v.problema : v.issue !== undefined ? v.issue : v.problem;
+        return { ...v, i: Number(v.i), problema: pr === null || pr === false ? '' : Array.isArray(pr) ? pr.filter(Boolean).join('; ') : typeof pr === 'string' ? pr : undefined }; });
       for (const { i } of correzioni) {
         const voci = giudizi.filter((v): v is { i: number; problema: string } =>
           typeof v === 'object' && v !== null && 'i' in v && v.i === i);
