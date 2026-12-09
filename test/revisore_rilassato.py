@@ -35,7 +35,10 @@ window.mockRil = modo => { const base = mockCervello({ prov: 'mock', sbaglia: mo
         const altre = 'ABCDE'.split('').filter(l => l !== g).slice(0, 3);
         if (modo === 'distrattori') x.errori_contenuto = 'Le opzioni ' + altre[0] + ', ' + altre[1] + ' ed ' + altre[2] + ' sono errate o irrilevanti secondo la fonte.';
         if (modo === 'corretta') x.errori_contenuto = 'L\'opzione ' + g + ' è errata: la fonte dice altro.';
-        if (modo === 'applicazione') x.applicazione_verificata = false; });
+        if (modo === 'applicazione') x.applicazione_verificata = false;
+        // 09/12 (giudici: 3 buone sospese per «Esito incompleto»): forme diverse dello stesso esito, non difetti della domanda
+        if (modo === 'forme') { x.ambigua = 'false'; x.errori_contenuto = null; delete x.errori_italiano; x.risposta = 'Opzione ' + x.risposta + ') ' + 'testo'; }
+        if (modo === 'senza-risposta') delete x.risposta; });
     }
     return r; }; };
 0
@@ -68,6 +71,10 @@ with sync_playwright() as p:
     ok(cs['pronte'] == 1 and '"scelto_alla_cieca":' in cs['corr'] and not cs['sospese'], 'F: il cieco sceglie un distrattore, il secondo revisore conferma che è sbagliato → pronta (%d, %s)' % (cs['pronte'], cs['sospese']))
     cn = pg.evaluate(GIRO, ['cieca-no'])
     ok(cn['pronte'] == 0 and any('altra opzione' in m for m in cn['sospese']), 'G: il secondo revisore dà ragione al cieco → sospesa (%s)' % cn['sospese'])
+    fo = pg.evaluate(GIRO, ['forme'])
+    ok(fo['pronte'] == 1 and not fo['sospese'], 'H: «false» come testo, errori nulli o assenti, «Opzione B) …» → pronta (%d, %s)' % (fo['pronte'], fo['sospese']))
+    sr = pg.evaluate(GIRO, ['senza-risposta'])
+    ok(sr['pronte'] == 0 and any('incompleto' in m for m in sr['sospese']), 'I: senza la risposta del cieco resta sospesa (%s)' % sr['sospese'])
     ok(not pagina_err, 'E: nessun errore JS (%s)' % pagina_err[:2])
     b.close()
 srv.shutdown()

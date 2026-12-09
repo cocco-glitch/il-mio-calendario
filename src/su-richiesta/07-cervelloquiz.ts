@@ -149,6 +149,10 @@ const CervelloQuiz = (() => {
     for (const x of (r.j && r.j.esiti) || []) {
       if (!x || !Number.isInteger(x.i) || !ds[x.i]) continue;
       const i = x.i, d = ds[i], p: string[] = [];
+      // 09/12 (giudici: 3 buone su 10 sospese per «Esito incompleto»): «false» come testo, errori nulli o assenti, «Opzione B) …» sono lo stesso esito
+      if (typeof x.ambigua === 'string' && /^(?:true|false|s[iì]|no)$/i.test(x.ambigua.trim())) x.ambigua = /^(?:true|s)/i.test(x.ambigua.trim());
+      for (const k of ['errori_contenuto', 'errori_italiano']) if (x[k] == null || x[k] === false) x[k] = '';
+      if (typeof x.risposta === 'string' && d.t === 'mcq') x.risposta = x.risposta.replace(/^\W*(?:[Oo]pzione|[Rr]isposta|[Oo]ption|[Aa]nswer)?\W*([A-E])\b.*$/s, '$1');
       if (esiti.has(i) || typeof x.risposta !== 'string' || !x.risposta.trim() ||
           typeof x.ambigua !== 'boolean' || typeof x.errori_contenuto !== 'string' || typeof x.errori_italiano !== 'string') {
         esiti.set(i, ['Esito incompleto o duplicato.']);
