@@ -39,5 +39,5 @@ const Fsrs = (() => {
    *  difficoltà neutra. Non è un voto: il primo punteggio vero riparte da passo(null, g, 0). */
   function esposizione(): { d: number; s: number } { return { d: d0(3), s: 1 }; }
 
-  return { W, F, DECAY, recuperabilita, intervallo, passo, daSm2, esposizione, d0 };
+  return { W, F, recuperabilita, intervallo, passo, daSm2, esposizione, d0 };
 })();

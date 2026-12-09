@@ -335,5 +335,5 @@ const Locale = (() => {
   }
 
   return { radice, espandi, pulisciPagine, frasiChiave, accorciaCorretta, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, carteDaTesto, spiegazioneBreve, concettiMancanti, capisci, distanza,
-    formula, damerau, diagnosticaPerArchetipo, rubrica, PLUGIN };
+    formula, damerau, diagnosticaPerArchetipo, rubrica};
 })();

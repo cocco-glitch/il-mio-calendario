@@ -1,4 +1,4 @@
-# Test v0.50 → v0.58.5: service worker, aggiornamento senza banner (puntino su Altro, automatico a freddo) + comprimiImmagine (BP1 §6, §7).
+# Test v0.50 → v0.58.5: service worker, aggiornamento senza banner (puntino su Altro, automatico a freddo) + limite delle immagini (BP1 §6, §7).
 import os, sys, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 from comune import servi
@@ -98,21 +98,7 @@ with sync_playwright() as p:
       return { attivo: !!reg.active, ctrl: !!navigator.serviceWorker.controller, c, app }; }""")
     ok(r['attivo'] and r['ctrl'] and r['app'], 'SW installato e attivo senza pdf.js (%s)' % r)
 
-    # --- comprimiImmagine ---
-    r = pg.evaluate("""async () => { const c = document.createElement('canvas'); c.width = 3000; c.height = 2000; const g = c.getContext('2d');
-      for (let i = 0; i < 300; i++) { g.fillStyle = 'hsl(' + i + ',70%,50%)'; g.fillRect((i * 37) % 3000, (i * 53) % 2000, 120, 90); }
-      const png = await new Promise(r => c.toBlob(r, 'image/png'));
-      const out = await MediaStore.comprimiImmagine(png); const bm = await createImageBitmap(out);
-      const piccolo = await MediaStore.comprimiImmagine(png, 800); const bp = await createImageBitmap(piccolo);
-      return { tipo: out.type, w: bm.width, h: bm.height, prima: png.size, dopo: out.size, wp: bp.width }; }""")
-    ok(r['tipo'] == 'image/webp' and r['w'] == 1600 and r['h'] == 1067, 'WebP, lato lungo 1600 (%s)' % r)
-    ok(r['dopo'] < r['prima'] and r['wp'] == 800, 'più leggera dell\'originale; maxLato rispettato')
-    r = pg.evaluate("""async () => { const orig = HTMLCanvasElement.prototype.toBlob;
-      HTMLCanvasElement.prototype.toBlob = function (cb, tipo, q) { return orig.call(this, cb, tipo === 'image/webp' ? 'image/png' : tipo, q); };
-      try { const c = document.createElement('canvas'); c.width = 400; c.height = 300; c.getContext('2d').fillRect(0, 0, 50, 50);
-        const png = await new Promise(r => orig.call(c, r, 'image/png')); const out = await MediaStore.comprimiImmagine(png); return out.type; }
-      finally { HTMLCanvasElement.prototype.toBlob = orig; } }""")
-    ok(r == 'image/jpeg', 'browser senza WebP (Safari): ripiego JPEG (%s)' % r)
+    # comprimiImmagine tolta il 09/12 (D11, U-133: mai chiamata dall'app); il suo controllo con lei
 
     # --- limite visione 20 MB: errore chiaro, nessuna chiamata ---
     r = pg.evaluate("""async () => { let chiamate = 0; const f0 = window.fetch; window.fetch = async (...a) => { chiamate++; return f0(...a); };

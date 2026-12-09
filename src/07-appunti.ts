@@ -207,7 +207,7 @@ const Appunti = (() => {
     for (const pk of Studio.pkStep()) for (const ma of pk.materie) for (const s of ma.sottostep) metti(s.k, s.titolo);
     return out;
   }
-  return { daRichiamo, passiCollegabili, idGiorno, testoGiorno, salvaGiorno, sincronizzaGiorno, migraNoteGiorno, notaMigrata, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, sincronizzaCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
+  return { daRichiamo, passiCollegabili, idGiorno, testoGiorno, salvaGiorno, sincronizzaGiorno, migraNoteGiorno, notaMigrata, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
 })();
 
 /** Chiede conferma e salva la copia su Drive (regola: niente su Drive senza conferma). */

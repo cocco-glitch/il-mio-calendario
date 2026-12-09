@@ -147,5 +147,5 @@ const Regole = (() => {
     aggiornaSezione?.();
   }
 
-  return { get, PREDEFINITE, categoriaDi, perTipo, avvisoRisposta, errModello, scegliModelli, ordina, sezioneTipici, sezioneAltro };
+  return { get, categoriaDi, perTipo, avvisoRisposta, scegliModelli, ordina, sezioneTipici, sezioneAltro };
 })();

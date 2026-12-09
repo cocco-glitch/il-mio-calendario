@@ -94,5 +94,5 @@ const MemoriaIA = (() => {
     disegnaM();
     return h('div.gruppo', null, h('div.piccolo', null, h('b', null, '🧠 Memoria degli assistenti')), box);
   }
-  return { nota, smentisci, migliori, linee, correggi, differenze, simile, sezione, tutte, AMBITI };
+  return { nota, smentisci, migliori, linee, correggi, differenze, simile, sezione, tutte};
 })();

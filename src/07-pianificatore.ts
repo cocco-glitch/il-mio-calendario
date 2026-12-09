@@ -838,6 +838,6 @@ const Pianificatore = (() => {
     unitaDaStruttura, applicazioniDaTitolo, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
     compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, LIMITE_SERA, MAX_TOKEN_MAPPA,
     // v0.56 (BP5)
-    MATRICE_LIVELLI, HARD_CAP_ANALITICO, DIP: DIP_BASE, dipCronotipo, configLivello, sessioniQuiz, normalizzaProfilo, cronotipoDaRmeq, descriviProfilo, applicaGuardRailBiologici,
+    MATRICE_LIVELLI, DIP: DIP_BASE, dipCronotipo, configLivello, sessioniQuiz, normalizzaProfilo, cronotipoDaRmeq, descriviProfilo, applicaGuardRailBiologici,
     picchiCircadiani, modalitaOffloading, monitoraAffaticamento, attivaDeload, livelloEffettivo, aggiornaDeload };
 })();

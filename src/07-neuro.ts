@@ -395,9 +395,8 @@ const Neuro = (() => {
       programma: [{ codiceStep: 'export', titolo: o.titolo, sottostep: Object.keys(per).map(sk => ({ sk, titolo: sk })) }], domande: per, flashcard: [] };
   }
 
-  return { TIPI_DISTR, MAX_LOG, BREAKER, MAX_PAROLE_MICRO, MAX_TOKEN_MICRO, TESTO_FATICA, NOMI_DISTR,
-    bloom, normalizza, aggiungiTentativo, stepDi, argomentoDi, tipoDistrattore, caso, votoCaso, pianifica, piuGiorni,
+  return { MAX_LOG, MAX_TOKEN_MICRO, TESTO_FATICA, NOMI_DISTR,
+    bloom, normalizza, aggiungiTentativo, stepDi, tipoDistrattore, caso, votoCaso, pianifica, piuGiorni,
     interleave, filaMax, fatica, prontaL1, imbuto, promptMicro, parole, serveBreaker, promptGemini,
-    calcola, espandiTemplate, varianti, cloze, riparaJson, parseTollerante, daAlias, importa,
-    normTesto, hashTesto, deduplica, daEsportare, compatto, pacchetto, statoPipe, copertura, prossimoStato };
+    calcola, varianti, cloze, parseTollerante, importa, deduplica, daEsportare, compatto, pacchetto, copertura, prossimoStato };
 })();

@@ -142,7 +142,7 @@ const Timer = (() => {
     clearInterval(tick); tick = 0; aggiorna();   // l'intervallo parte da aggiorna() solo se c'è un timer
     addEventListener('storage', e => { if (e.key === CH) aggiorna(); });   // timer avviato o fermato in un'altra scheda
   }
-  return { avvia, ferma, pausaRiprendi, aggiorna, parti, attivo: () => !!leggi(), durate, inPausa, impostaPausa, riduciSessione, fermaSessione, avviaPausa };
+  return { avvia, ferma, aggiorna, parti, attivo: () => !!leggi(), durate, inPausa, impostaPausa, riduciSessione, fermaSessione, avviaPausa };
 })();
 
 function minutiStudio(da: Date, a: Date, m?: string): number {

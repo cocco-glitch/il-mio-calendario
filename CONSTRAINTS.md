@@ -15,7 +15,6 @@ Scelte di partenza:
 - Nessun taglio della struttura; intervalli chiusi sulla voce successiva di qualsiasi livello; risposte AI di qualità insufficiente (concetti segnaposto, densità a rampa) scartate in favore dell'indice. Conferma umana delle pagine solo facoltativa.
 - Indice del PDF cercato nelle prime pagine (15, fino a 40 finché prosegue) e nelle ultime 10, testo per righe; contano solo le pagine con ≥ 3 voci con pagina. Pagine stampate → pagine del PDF con lo scarto stimato dai numeri di pagina (≥ 3 pagine concordi), altrimenti numeri stampati.
 - Il lettore d'indice non ha regole per libro o materia: numerazione fino a 4 livelli, numeri romani, prefissi italiani e inglesi, «p./pag./pg.», titoli a capo.
-- Revisione AI delle pagine dubbie (`RevisionePagine`, facoltativa): al massimo 2 chiamate per caso; l'AI può solo declassare a presenza, solo con voto 0; risposte copiate o incomplete scartate; mai zero pagine forti; errore = copertura invariata.
 
 ## Indice e ricerca locale del manuale
 

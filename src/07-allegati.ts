@@ -152,5 +152,5 @@ const Allegati = (() => {
     });
   }
 
-  return { eRif, rifDi, metti, subito, risolvi, esternalizzaMano, alleggerisci, migra, caricaInAttesa, svuota, attesa, PREFISSO, CARTELLA };
+  return { eRif, rifDi, metti, subito, risolvi, alleggerisci, migra, caricaInAttesa, svuota, attesa, CARTELLA };
 })();

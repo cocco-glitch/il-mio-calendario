@@ -54,11 +54,10 @@ fs.copyFileSync(path.join(SRC, '07-neuro.ts'), path.join(TMP, 'neuro.ts'));
 fs.copyFileSync(path.join(SRC, '07-pianificatore.ts'), path.join(TMP, 'pianificatore.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-mappapiano.ts'), path.join(TMP, 'mappapiano.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-programmapiano.ts'), path.join(TMP, 'programmapiano.ts'));   // A3: chunk piano-programma.js   // 02/12: chunk piano-mappa.js
-fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-revisionepagine.ts'), path.join(TMP, 'revisionepagine.ts'));   // 02/12: blocco 6
 let ERRORI_TSC = '';   // R15 U-122: prima era solo un avviso nel catch; ora il test «tsc --strict sui moduli puri» fallisce
 try {
   execFileSync(process.execPath, [path.join(RADICE, 'node_modules', 'typescript', 'bin', 'tsc'), '--target', 'es2020', '--lib', 'es2020', '--strict',
-    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'righecarta.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'pianificatore.ts', 'mappapiano.ts', 'programmapiano.ts', 'revisionepagine.ts'], { cwd: TMP, stdio: 'pipe' });
+    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'righecarta.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'pianificatore.ts', 'mappapiano.ts', 'programmapiano.ts'], { cwd: TMP, stdio: 'pipe' });
 } catch (e) { ERRORI_TSC = String(e.stdout || e.message).slice(0, 2000); console.log('⚠️ tsc sui moduli puri:\n' + ERRORI_TSC); }
 t('tsc --strict sui moduli puri caricati dalla suite: 0 errori', () => eq(ERRORI_TSC, '', 'errori di tsc'));
 const JS_JSON = fs.readFileSync(path.join(TMP, 'out', 'json.js'), 'utf8');
@@ -69,7 +68,6 @@ const JS_IDX = fs.readFileSync(path.join(TMP, 'out', 'indicepagine.js'), 'utf8')
 const JS = fs.readFileSync(path.join(TMP, 'out', 'neuro.js'), 'utf8');
 const JS_PIAN = fs.readFileSync(path.join(TMP, 'out', 'pianificatore.js'), 'utf8');
 const JS_MAPPA = fs.readFileSync(path.join(TMP, 'out', 'mappapiano.js'), 'utf8');
-const JS_REV = fs.readFileSync(path.join(TMP, 'out', 'revisionepagine.js'), 'utf8');
 const JS_PROG = fs.readFileSync(path.join(TMP, 'out', 'programmapiano.js'), 'utf8');
 let chiamateRete = 0;
 const sandbox = { console, fetch: async () => { chiamateRete++; throw new Error('rete vietata nei test'); }, Math, Date, JSON, Promise, Set, Map };
@@ -82,7 +80,6 @@ vm.runInContext(JS_IDX + '\n;this.IndicePagine = IndicePagine;', sandbox);
 vm.runInContext(JS + '\n;this.Neuro = Neuro;', sandbox);
 vm.runInContext(JS_PIAN + '\n;this.Pianificatore = Pianificatore;', sandbox);
 vm.runInContext(JS_MAPPA + '\n;this.MappaPiano = MappaPiano;', sandbox);
-vm.runInContext(JS_REV + '\n;this.RevisionePagine = RevisionePagine;', sandbox);
 vm.runInContext(JS_PROG + '\n;this.ProgrammaPiano = ProgrammaPiano;', sandbox);
 const N = sandbox.Neuro, P = sandbox.Pianificatore, M = sandbox.MappaPiano, FS = sandbox.Fsrs, TP = sandbox.TestoPdf, IP = sandbox.IndicePagine;
 const OGGI = '2026-11-18';
@@ -795,38 +792,7 @@ await t('Fase C: un solo «Crea» per quiz, flashcard e appunti; strumenti tecni
   vero(/UI\.scheda === 'altro' \|\| UI\.scheda === 'studio' \|\| UI\.scheda === 'biblioteca' \? null/.test(leggi('09-main.ts')) && nelChunk('crea.js', '07-crea.js') && nelWorker('crea.js'), 'in Studio niente «＋» doppione di «Crea»; chunk nel build e nel service worker');
   vero(/h\('details\.card', null, h\('summary', null, 'Dettagli tecnici/.test(leggi('su-richiesta/07-quoteui.ts')), 'quote dei provider chiuse di default');
 });
-const RV = sandbox.RevisionePagine;
-const ris = (n, classe, punteggio, o = {}) => ({ n, classe, punteggio, occorrenze: 2, inTitolo: false, segnali: { intervallo: false, bm25: true, verificata: false }, estratto: '', motivo: 'bm25', ...o });
-const COP6 = { stato: 'coperto', tau: 2, incertezze: [], tratti: [], riscontri: [ris(10, 'trattazione', 9), ris(11, 'trattazione', 5), ris(12, 'trattazione', 4), ris(40, 'applicazione', 3), ris(41, 'trattazione', 2.5), ris(70, 'trattazione', 2.2), ris(90, 'presenza', 1)] };
-const testoDi6 = n => 'Pagina ' + n + ' del manuale con l\'entalpia di reazione';
-await t('Blocco 6: dubbie = forti non certe, dalla più debole; ≤ 2 chiamate; voto 0 → presenza, tratti ricalcolati', async () => {
-  const d = RV.dubbie(COP6, testoDi6, ['entalpia'], { incluse: [11] });
-  eq(d.map(x => x.n), [70, 41, 40, 12], 'top (10) e inclusa (11) restano fuori');
-  let chiamate = 0;
-  const ia = async (m) => { chiamate++; vero(/ARGOMENTO: Entalpia/.test(m[1].content), 'argomento nel prompt'); return JSON.stringify({ pagine: [{ n: 70, voto: 0 }, { n: 41, voto: 1 }, { n: 40, voto: 2 }, { n: 12, voto: 3 }] }); };
-  const e = await RV.rivedi(COP6, 'Entalpia', ['entalpia'], testoDi6, ia, { incluse: [11] });
-  eq([chiamate, e.declassate, e.scartate], [1, [70], 0], 'solo il voto 0 scende');
-  eq(e.copertura.riscontri.find(r => r.n === 70).classe, 'presenza', 'declassata ma tra i riscontri');
-  eq(e.copertura.tratti.map(x => [x.da, x.a, x.classe]), [[10, 12, 'approfondimento'], [40, 41, 'trattazione']], 'tratti');
-  const molte = { ...COP6, riscontri: Array.from({ length: 20 }, (_, i) => ris(100 + i * 3, 'trattazione', 20 - i)) };
-  let k = 0; await RV.rivedi(molte, 'X', ['x'], testoDi6, async () => { k++; return '{"pagine":[]}'; });
-  eq(k, RV.MAX_CHIAMATE, 'tetto di chiamate');
-});
-await t('Blocco 6: risposte copiate o incomplete scartate, errore = copertura invariata, mai zero pagine forti', async () => {
-  const tutteZero = async (m) => JSON.stringify({ pagine: [70, 41, 40, 12, 11].map(n => ({ n, voto: 0 })) });
-  const a = await RV.rivedi(COP6, 'E', ['entalpia'], testoDi6, tutteZero);
-  eq([a.scartate, a.declassate.length], [1, 0], 'tutte a 0 su ≥ 4 pagine = scartata');
-  const b = await RV.rivedi(COP6, 'E', ['entalpia'], testoDi6, async () => '{"pagine":[{"n":70,"voto":0}]}');
-  eq([b.scartate, b.declassate.length], [1, 0], 'meno di metà giudicate = scartata');
-  const c = await RV.rivedi(COP6, 'E', ['entalpia'], testoDi6, async () => { throw new Error('429'); });
-  vero(c.copertura === COP6 && c.errore === '429', 'errore dichiarato, copertura identica');
-  const due = { ...COP6, riscontri: [ris(10, 'trattazione', 9), ris(30, 'trattazione', 3), ris(31, 'trattazione', 3)] };
-  const z = await RV.rivedi(due, 'E', ['entalpia'], testoDi6, async () => '{"pagine":[{"n":30,"voto":0},{"n":31,"voto":0}]}');
-  eq(z.declassate, [30, 31], 'due pagine a 0 (sotto la soglia di copia) scendono');
-  vero(z.copertura.riscontri.some(r => r.classe === 'trattazione'), 'resta almeno la pagina più forte');
-  const nessuna = await RV.rivedi(COP6, 'E', ['entalpia'], testoDi6, undefined);
-  vero(nessuna.copertura === COP6 && nessuna.chiamate === 0, 'senza AI: niente chiamate');
-});
+// Blocco 6 (RevisionePagine): modulo tolto il 09/12 (D11, U-133: nessun chiamante nell'app), i suoi 2 test con lui
 
 await t('testAntiLoopGCal: specchio/app/trasparenti/cancellati non sono occupato; primary letto solo in GET', async () => {
   const ev = (o) => ({ start: { dateTime: '2026-11-19T16:00:00' }, end: { dateTime: '2026-11-19T17:00:00' }, ...o });

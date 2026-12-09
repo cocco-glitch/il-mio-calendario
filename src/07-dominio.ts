@@ -402,6 +402,6 @@ const Dominio = (() => {
   }
 
   return { ruolo, profilo, impostaModalita, ritenzioneProfilo, indovinaArchetipo, archetipoMateria, impostaArchetipo, catenaPreferita, promptTutor, senzaAI,
-    normalizzaDomanda, valida, importa, esporta, universale, domandeDi, haDomande, importaDaFile, scaricaPacchetto,
-    serveBenvenuto, benvenuto, sezione, NOMI_MODALITA };
+    normalizzaDomanda, valida, importa, esporta, universale, domandeDi, haDomande, importaDaFile,
+    serveBenvenuto, benvenuto, sezione};
 })();
