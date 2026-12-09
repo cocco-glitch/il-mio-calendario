@@ -6,7 +6,7 @@
 interface TrattoQuiz { id: string; nome: string; da: number; a: number; }
 interface FonteQuizPiano { titolo: string; tratti: TrattoQuiz[]; }
 /** Da dove si apre: una voce del piano, un libro della Biblioteca (Crea) o un argomento (Crea, assistente). */
-interface CtxQuizPiano { t: string; mat: string; nome?: string; p?: PkPiano; v?: VocePiano; libro?: string; voce?: number; }
+interface CtxQuizPiano { t: string; mat: string; nome?: string; p?: PkPiano; v?: VocePiano; libro?: string; voce?: number; generico?: boolean; }
 
 const QuizPiano = (() => {
   const MAX_PAGINE = 40, misure = new Map<string, MappaPag | null>();
@@ -63,7 +63,7 @@ const QuizPiano = (() => {
 
   const apri = (p: PkPiano, v: VocePiano) => con({ t: v.t, mat: p.vincoliAI?.materiaCodice || materiaDi(v.k), p, v });
   /** Fuori dal piano (Crea, assistente): stesso foglio, senza le domande già pronte del piano. */
-  const daLibro = (l: LibroRec, t?: string) => con({ t: t || l.nome, mat: l.materia, libro: l.id });
+  const daLibro = (l: LibroRec, t?: string) => con({ t: t || l.nome, mat: l.materia, libro: l.id, generico: !t });
   const daVoce = (l: LibroRec, i: number) => con({ t: l.indice![i].capitolo, mat: l.materia, libro: l.id, voce: i });
   const perArgomento = (t: string, nome?: string) => con({ t, mat: '', nome });
   function con(c: CtxQuizPiano): void {
@@ -162,13 +162,15 @@ const QuizPiano = (() => {
       svuota(corpo);
       const pag = f.tratti.reduce((s, x) => s + x.a - x.da + 1, 0);
       const n = h('input', { type: 'number', min: '1', max: '60', inputmode: 'numeric', value: String(Math.min(30, Math.max(6, pag * 2))), 'aria-label': 'Quante domande' }) as HTMLInputElement;
+      // U-086: aperto dal solo libro, il quiz prende il nome del capitolo (o «Libro, pp. …»), non quello del libro
+      const tit = c.generico ? f.titolo : c.t;
       const via = (scrivo: boolean) => () => prova(async () => {
         const q = Math.min(60, Math.max(1, Math.round(n.valueAsNumber) || 12)), t = (await testo(f.tratti, s => { stato.textContent = s; })).slice(0, IA.gemini ? 120000 : 22000);
         if (!t.replace(/\[p\. \d+\]/g, '').trim()) throw new Error('queste pagine non hanno testo leggibile: fai prima l’OCR dalla Biblioteca');
         fg.chiudi();
-        if (scrivo || !IA.unaChiave || Dominio.senzaAI()) { CreaQuiz.leggero({ titolo: c.t, testo: t, ...base() }); return; }
+        if (scrivo || !IA.unaChiave || Dominio.senzaAI()) { CreaQuiz.leggero({ titolo: tit, testo: t, ...base() }); return; }
         const mcq = Math.round(q * 2 / 3);
-        void CreaQuiz.avvia({ ...base(), argomento: c.t, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: f.titolo, fonti: [], testoIncollato: t, nMcq: mcq, nFill: q - mcq, minuti: v && (v as VocePianoAI).min });
+        void CreaQuiz.avvia({ ...base(), argomento: tit, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: f.titolo, fonti: [], testoIncollato: t, nMcq: mcq, nFill: q - mcq, minuti: v && (v as VocePianoAI).min });
       });
       corpo.append(indietro(), h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, f.titolo),
         h('div.tenue.piccolo', null, pagine(f) + (pag > MAX_PAGINE ? ' · leggo le prime ' + MAX_PAGINE : ''))),
