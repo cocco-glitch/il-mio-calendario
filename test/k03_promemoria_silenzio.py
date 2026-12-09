@@ -1,7 +1,8 @@
 # K-03 (09/12): il promemoria di un evento che cade negli orari silenziosi (predef. 23:00–07:30) slitta alla fine
 # del silenzio. Prima il testo restava quello calcolato all'orario originale: evento alle 07:00 con preavviso di 30 min
 # → notifica alle 07:30 con «tra 30 min», a evento già cominciato; e arrivava anche per eventi già finiti.
-# Ora il testo si calcola sull'orario vero di invio e un evento già finito non manda il promemoria.
+# Ora il testo si calcola sull'orario vero di invio. Un evento già finito alle 07:30 manda comunque il promemoria (scelta del
+# silenzio già presa, test f1: «evento alle 23:30 → arriva alle 7:30»), ma con «era alle …».
 import os, http.server
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
@@ -36,7 +37,8 @@ with sync_playwright() as p:
     ok(a and a[0] == '07:30' and 'tra 30 min' not in a[1] and a[1].startswith('iniziato alle 07:00') and a[1].count('07:00') == 1, 'evento 07:00: notifica alle 07:30 che dice «iniziato», non «tra 30 min» (%r)' % (a,))
     b2 = r.get('ev-k03b')
     ok(b2 and b2[0] == '07:30' and 'tra 15 min' in b2[1], 'evento 07:45: notifica alle 07:30 con «tra 15 min» (%r)' % (b2,))
-    ok('ev-k03c' not in r, 'evento 07:00–07:20 già finito alle 07:30: nessun promemoria (%r)' % (r.get('ev-k03c'),))
+    c = r.get('ev-k03c')
+    ok(c and c[0] == '07:30' and c[1] == 'era alle 07:00', 'evento 07:00–07:20 già finito alle 07:30: «era alle 07:00» (%r)' % (c,))
     d = r.get('ev-k03d')
     ok(d and d[0] == '11:30' and 'tra 30 min' in d[1], 'evento fuori dal silenzio: invariato, 11:30 «tra 30 min» (%r)' % (d,))
     ok(not perr, 'nessun errore di pagina (%r)' % perr[:2])

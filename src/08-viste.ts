@@ -768,7 +768,7 @@ function sezioneNotifiche(salva: SalvaImp): HTMLElement {
   const futuri = Stato.tutti<NotificaReg>('notifica').filter(r => r.at > Date.now()).length;
   return scheda('Notifiche sul telefono',
     h('div.tenue.piccolo', null, 'Avvisi anche ad app chiusa, tramite l\'app gratuita ntfy. L\'app programma le notifiche dei prossimi 3 giorni ogni volta che la apri o modifichi qualcosa.'),
-    h('div.widget-riga', null, h('span.nome', null, 'Notifiche sul telefono'), interr(!!i.ntfy, v => { if (v) { Notifiche.attiva(); avviso('Attivate: segui i 3 passi qui sotto.', 6000); } else salva({ ntfy: false }); })),
+    h('div.widget-riga', null, h('span.nome', null, 'Notifiche sul telefono'), interr(!!i.ntfy, v => { if (v) { Notifiche.attiva(); avviso('Attivate: segui i 3 passi qui sotto.', 6000); } else void Notifiche.spegni().then(f => avviso(f ? 'Notifiche spente. ' + f + ' già programmate non si sono potute annullare (rete): potrebbero arrivare.' : 'Notifiche spente.', f ? 8000 : 3000)); })),
     i.ntfy && i.ntfyTopic ? [
       h('div.gruppo-titolo', null, 'Collega l\'iPhone (una volta sola)'),
       h('ol.tenue.piccolo', { style: { paddingLeft: '18px', margin: '4px 0 8px' } },

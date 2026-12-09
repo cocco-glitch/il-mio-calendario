@@ -68,10 +68,11 @@ const Notifiche = (() => {
       for (const o of occorrenzeTra(new Date(adesso - 86400000), new Date(fine + 86400000))) {
         const priv = privata(o.ev.categoriaId);
         for (const min of o.ev.promemoria || []) {
-          // K-03: il testo si calcola sull'orario vero di invio (dopo il silenzio); se a quell'ora l'evento è già finito, niente
+          // K-03: il testo si calcola sull'orario vero di invio (dopo il silenzio): «tra 15 min», «iniziato alle 7:00», «era alle 23:30 del 12/11».
+          // Che un evento nel silenzio arrivi comunque alla fine del silenzio è una scelta già presa (test f1): resta.
           const at = fuoriSilenzio(o.inizio.getTime() - min * 60000), resta = Math.round((o.inizio.getTime() - at) / 60000);
-          if (!o.ev.tuttoIlGiorno && at >= o.fine.getTime() && o.fine > o.inizio) continue;
-          const quando = o.ev.tuttoIlGiorno ? dataRelativa(o.inizio) : resta < 0 ? 'iniziato alle ' + hm(o.inizio) : (resta === 0 ? 'adesso' : (resta < 60 ? 'tra ' + resta + ' min' : dataRelativa(o.inizio).toLowerCase() + ' alle ' + hm(o.inizio)));
+          const finito = at >= o.fine.getTime() && o.fine > o.inizio, altroGiorno = ymd(new Date(at)) !== ymd(o.inizio);
+          const quando = o.ev.tuttoIlGiorno ? dataRelativa(o.inizio) : resta < 0 ? (finito ? 'era' : 'iniziato') + ' alle ' + hm(o.inizio) + (altroGiorno ? ' del ' + o.inizio.getDate() + '/' + (o.inizio.getMonth() + 1) : '') : (resta === 0 ? 'adesso' : (resta < 60 ? 'tra ' + resta + ' min' : dataRelativa(o.inizio).toLowerCase() + ' alle ' + hm(o.inizio)));
           metti({ chiave: 'ev:' + o.ev.id + ':' + o.chiave + ':' + min,   // U-016: l'id dell'evento nella chiave (due eventi dello stesso giorno con lo stesso preavviso si sovrascrivevano)
              at, titolo: priv ? 'Promemoria' : o.ev.titolo, testo: priv ? 'Hai un impegno ' + quando : quando + (o.ev.tuttoIlGiorno || resta < 0 ? '' : ' · ore ' + hm(o.inizio)) + (o.ev.luogo && !priv ? ' · ' + o.ev.luogo : ''), tag: 'bell' });
         }
@@ -101,8 +102,8 @@ const Notifiche = (() => {
   }
 
   /** Invio a ntfy. mode 'no-cors': la richiesta parte anche se il server non manda le intestazioni CORS. */
-  async function invia(m: { chiave: string; at?: number; titolo: string; testo: string; tag?: string; prio?: number }): Promise<void> {
-    const corpo: any = { topic: imp().ntfyTopic, title: m.titolo, message: m.testo, click: linkApp(), sequence_id: 'imc' + hash(m.chiave) };
+  async function invia(m: { chiave: string; at?: number; titolo: string; testo: string; tag?: string; prio?: number }, topic = imp().ntfyTopic): Promise<void> {
+    const corpo: any = { topic, title: m.titolo, message: m.testo, click: linkApp(), sequence_id: 'imc' + hash(m.chiave) };
     if (m.tag) corpo.tags = [m.tag];
     if (m.prio) corpo.priority = m.prio;
     if (m.at && m.at > Date.now() + 10000) corpo.delay = String(Math.floor(m.at / 1000));
@@ -127,13 +128,13 @@ const Notifiche = (() => {
         // Cambiata e la vecchia è ancora in attesa: subito dopo il vecchio orario la sostituisco in silenzio.
         if (reg && !reg.deleted && reg.at > adesso && reg.at !== d.at) { await invia({ chiave: d.chiave, at: reg.at + 5000, titolo: '↪ ' + reg.titolo, testo: 'Spostato: ' + dataRelativa(new Date(d.at)).toLowerCase() + ' alle ' + hm(new Date(d.at)), prio: 1 }); inviati++; }
         await invia(d); inviati++;
-        Stato.salva({ id, type: 'notifica', updatedAt: 0, at: d.at, h, titolo: d.titolo } as NotificaReg, true);
+        Stato.salva({ id, type: 'notifica', updatedAt: 0, at: d.at, h, titolo: d.titolo, k: d.chiave } as NotificaReg, true);
       }
       // Notifiche registrate in futuro che non servono più: annullo (sostituzione silenziosa) e chiudo il registro.
       for (const reg of Stato.tutti<NotificaReg>('notifica')) {
         if (visti.has(reg.id)) continue;
         if (reg.at > adesso + 15000 && reg.at <= adesso + FINESTRA && inviati < MAX_PER_GIRO) {
-          await invia({ chiave: reg.id, at: reg.at + 5000, titolo: '✕ Annullato', testo: reg.titolo, prio: 1 });
+          await invia({ chiave: reg.k || reg.id, at: reg.at + 5000, titolo: '✕ Annullato', testo: reg.titolo, prio: 1 });   // K-04: stessa chiave = stessa notifica sul telefono
           inviati++; Stato.elimina(reg.id);
         } else if (reg.at < adesso - 86400000) Stato.elimina(reg.id); // vecchie: pulizia
       }
@@ -146,11 +147,30 @@ const Notifiche = (() => {
   function programma(): void { if (!attive()) return; clearTimeout(timer); timer = setTimeout(() => { allinea(); }, 4000) as unknown as number; }
 
   function attiva(): string { const i = imp(); if (!i.ntfyTopic) i.ntfyTopic = nuovoTopic(); i.ntfy = true; Stato.salva(i); return i.ntfyTopic!; }
+  /** K-04: annulla sul vecchio codice le notifiche già programmate (fino a 72 h), che prima arrivavano lo stesso.
+   *  Le registrazioni escono comunque; restituisce quante non è riuscito ad annullare (offline o errore di rete). */
+  async function annullaProgrammate(topic?: string): Promise<number> {
+    const adesso = Date.now(), regs = Stato.tutti<NotificaReg>('notifica'); let falliti = 0;
+    for (const r of regs) Stato.elimina(r.id);
+    if (!topic) return 0;
+    for (const reg of regs) {
+      if (reg.at <= adesso + 15000 || reg.at > adesso + FINESTRA) continue;
+      try { await invia({ chiave: reg.k || reg.id, at: reg.at + 5000, titolo: '✕ Annullato', testo: reg.titolo, prio: 1 }, topic); } catch (e) { falliti++; console.warn('ntfy:', e); }
+    }
+    return falliti;
+  }
+  /** K-04: spegne le notifiche e annulla quelle già programmate. */
+  async function spegni(): Promise<number> {
+    const i = imp(), topic = i.ntfy ? i.ntfyTopic : undefined;
+    clearTimeout(timer); i.ntfy = false; Stato.salva(i);
+    return annullaProgrammate(topic);
+  }
   function rigenera(): string {
-    for (const r of Stato.tutti<NotificaReg>('notifica')) Stato.elimina(r.id); // il nuovo topic riparte da zero
+    const vecchio = imp().ntfy ? imp().ntfyTopic : undefined;
+    void annullaProgrammate(vecchio);   // K-04: sul vecchio codice; il nuovo riparte da zero
     const i = imp(); i.ntfyTopic = nuovoTopic(); Stato.salva(i); return i.ntfyTopic;
   }
   async function prova(): Promise<void> { await invia({ chiave: 'prova:' + Date.now(), titolo: '✅ Notifiche attive', testo: 'Il mio calendario può avvisarti anche ad app chiusa.', tag: 'white_check_mark' }); }
 
-  return { calcola, allinea, programma, attiva, rigenera, prova, attive, server, PRED, nuovoTopic, fuoriSilenzio, get errore() { return errore; } };
+  return { calcola, allinea, programma, attiva, spegni, rigenera, prova, attive, server, PRED, nuovoTopic, fuoriSilenzio, get errore() { return errore; } };
 })();

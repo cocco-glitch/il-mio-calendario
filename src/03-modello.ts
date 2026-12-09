@@ -116,7 +116,7 @@ interface Memoria extends Rec {
   log?: [string, number, number?, number?, string?][]; // [giorno, voto 1–4, sicurezza 1–3, secondi, modo della carta (4a: gira|scelta|scrivi)], ultimi 50
 }
 /** v0.7 — Registro delle notifiche programmate su ntfy (uno per notifica, per non mandarle due volte). */
-interface NotificaReg extends Rec { type: 'notifica'; at: number; h: string; titolo: string; }
+interface NotificaReg extends Rec { type: 'notifica'; at: number; h: string; titolo: string; /** K-04: chiave originale, per sostituire la stessa notifica (sequence_id) */ k?: string; }
 interface Preset extends Rec { type: 'preset'; nome: string; valori: Partial<Impostazioni>; }
 
 /** Una singola occorrenza di un evento (anche non ricorrente). */
