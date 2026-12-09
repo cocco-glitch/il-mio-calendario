@@ -1,5 +1,5 @@
 """U-071 (09/12): il «?» dei suggerimenti c'era solo in Oggi e Studio, ma ogni scheda ha suggerimenti in ELENCO
-(Calendario, Promemoria, Note, Appunti, Biblioteca, Cerca, Altro). Ora il «?» è nella testata di ogni scheda e apre i
+(Calendario, Promemoria, Appunti, Biblioteca, Cerca, Altro). Ora il «?» è nella testata di ogni scheda e apre i
 suggerimenti di quella schermata (o dice che non ce ne sono). I fumetti automatici restano solo in Oggi e Studio.
 A 360 px la testata non scorre di lato."""
 import os
@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: err.append(str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => { const a = window.avviso; window.avviso = (t, ...r) => { (window.__avvisi = window.__avvisi || []).push(String(t)); return a(t, ...r); }; }")
-    for s in ('cal', 'task', 'note', 'appunti', 'biblioteca', 'cerca', 'altro'):
+    for s in ('cal', 'task', 'appunti', 'biblioteca', 'cerca', 'altro'):
         pg.evaluate("(s) => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); window.__avvisi = []; vai(s); }", s)
         pg.wait_for_function("(s) => UI.scheda === s && !!document.querySelector('.testata .aiuti-btn')", arg=s)
         larga = pg.evaluate("() => { const t = document.querySelector('.testata'); return t.scrollWidth > t.clientWidth + 1; }")

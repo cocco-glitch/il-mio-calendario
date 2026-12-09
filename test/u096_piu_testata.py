@@ -1,6 +1,6 @@
 """U-096 (09/12): il «＋» della testata apriva la scelta Evento/Promemoria anche in Biblioteca e Altro, e in Studio
 faceva la stessa cosa di «Crea». Ora non c'è in Altro, Studio e Biblioteca (che hanno «Crea» e «＋ Aggiungi»); resta
-dove crea davvero qualcosa della schermata (Oggi, Calendario, Promemoria, Note, Appunti), invariato. A 1280 px,
+dove crea davvero qualcosa della schermata (Oggi, Calendario, Promemoria, Appunti), invariato. A 1280 px,
 dove il ＋ della testata si vede sempre."""
 import os
 from playwright.sync_api import sync_playwright
@@ -18,7 +18,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1280, 'height': 800})
     pg.on('pageerror', lambda e: err.append(str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
-    for s, atteso in (('altro', 0), ('studio', 0), ('biblioteca', 0), ('oggi', 1), ('cal', 1), ('task', 1), ('note', 1), ('appunti', 1)):
+    for s, atteso in (('altro', 0), ('studio', 0), ('biblioteca', 0), ('oggi', 1), ('cal', 1), ('task', 1), ('appunti', 1)):
         pg.evaluate("(s) => vai(s)", s); pg.wait_for_function("(s) => UI.scheda === s && !!document.querySelector('.testata')", arg=s)
         n = pg.evaluate(PIU)
         ok(n == atteso, '%s: «＋» nella testata %s (%d)' % (s, 'sì' if atteso else 'no', n))

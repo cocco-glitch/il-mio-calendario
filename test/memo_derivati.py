@@ -5,7 +5,7 @@
 Ora: `normRec` ricalcola solo se il testo cambia; sezioni per testo; elenco «da ripassare» per (Stato.ver, giorno);
 mazzi per Stato.ver. Controlli (lavoro contato con spie, non col cronometro):
 1. Cerca: con 400 eventi, il secondo tasto non rinormalizza i record; un evento modificato si trova col testo nuovo;
-2. Note: un nota modificata si trova col testo nuovo e non col vecchio;
+2. appunti in Cerca (D10: le Note sono diventate appunti): un appunto modificato si trova col testo nuovo e non col vecchio;
 3. appunti: a dati fermi la seconda richiesta non ri-analizza; dopo un salvataggio estraneo la lista si ricalcola
    ma le sezioni no; un appunto modificato dà le sezioni nuove; ripassate tutte le sezioni, l'appunto esce dalla lista e torna quando cambia il giorno;
 4. mazzi: a dati fermi nessun nuovo ordinamento; un mazzo nuovo compare al suo posto; la lista restituita è una copia."""
@@ -38,7 +38,7 @@ with sync_playwright() as p:
 
     # 1. Cerca
     pg.evaluate("""() => { const R = []; for (let i = 0; i < 400; i++) R.push({ id: 'evm' + i, type: 'evento', updatedAt: 1, titolo: 'Lezione ' + i + ' di Anatomia', luogo: 'Aula ' + (i % 9), note: 'Note dell\\'evento numero ' + i, inizio: '2026-12-10T09:00', fine: '2026-12-10T10:00', tuttoIlGiorno: false });
-      R.push({ id: 'nt-m1', type: 'nota', updatedAt: 1, titolo: 'Nota memo', testo: 'parola zebra', tag: [], giorno: '' }); Stato.unisci(R); }""")
+      R.push({ id: 'ap-memo1', type: 'appunto', updatedAt: 1, titolo: 'Appunto memo', testo: 'parola zebra', creato: '2026-01-01' }); Stato.unisci(R); }""")
     pg.evaluate("vai('cerca')"); pg.wait_for_selector('input.rapido')
     campo = pg.locator('input.rapido').first
     campo.fill('anat')
@@ -50,13 +50,14 @@ with sync_playwright() as p:
     campo.fill('esercitazione speciale')
     ok(pg.locator('.voce-titolo', has_text='Esercitazione speciale').count() == 1, '1: un evento modificato si trova col testo nuovo')
 
-    # 2. Note
-    pg.evaluate("() => { const n = Stato.prendi('nt-m1'); n.testo = 'parola giraffa'; Stato.salva(n); }")
-    campo.fill('zebra')
-    vecchia = pg.locator('.voce-titolo', has_text='Nota memo').count()
-    campo.fill('giraffa')
-    nuova = pg.locator('.voce-titolo', has_text='Nota memo').count()
-    ok(vecchia == 0 and nuova == 1, '2: nota modificata: trovata col testo nuovo (%d) e non col vecchio (%d)' % (nuova, vecchia))
+    # 2. appunti in Cerca (D10: le Note di Altro sono appunti)
+    trovato = "(t) => Array.from(document.querySelectorAll('.voce-titolo')).some(e => e.textContent === t)"
+    campo.fill('zebra'); pg.wait_for_function(trovato, arg='Appunto memo', timeout=5000)
+    pg.evaluate("() => { const n = Stato.prendi('ap-memo1'); n.testo = 'parola giraffa'; Stato.salva(n); }")
+    campo.fill('giraffa'); pg.wait_for_function(trovato, arg='Appunto memo', timeout=5000)
+    campo.fill('zebra'); pg.wait_for_function("() => !document.querySelector('.voce-titolo') || document.body.textContent.includes('Nessun risultato')", timeout=5000)
+    vecchia = pg.evaluate(trovato, 'Appunto memo')
+    ok(not vecchia, '2: appunto modificato: trovato col testo nuovo e non col vecchio (vecchio %s)' % vecchia)
 
     # 3. appunti
     pg.evaluate("""() => { const R = []; for (let i = 0; i < 60; i++) R.push({ id: 'ap-m' + i, type: 'appunto', updatedAt: 1, titolo: 'Appunto ' + i, creato: '2026-01-01',
