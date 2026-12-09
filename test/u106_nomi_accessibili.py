@@ -64,7 +64,7 @@ with sync_playwright() as p:
 
     # penna: 5 colori con nomi diversi e stato premuto
     pg.evaluate(CHIUDI); pg.evaluate("vai('appunti')")
-    pg.get_by_text('＋ Nuovo appunto').click(); pg.wait_for_selector('.appunto-modo')
+    pg.get_by_role('button', name='＋ Nuovo appunto').first.click()   # U-101: lo stato vuoto nomina il pulsante nel suo testo; pg.wait_for_selector('.appunto-modo')
     pg.locator('.appunto-modo button', has_text='A mano').click(); pg.wait_for_selector('.mano-barra .mano-cerchio')
     ok(pg.evaluate("document.querySelector('.mano-cerchio').getAttribute('aria-label')").startswith('Colori'), 'penna: il cerchio dei colori ha un nome')
     pg.locator('.mano-cerchio').click(); pg.wait_for_selector('.mano-colori .mano-colore')
