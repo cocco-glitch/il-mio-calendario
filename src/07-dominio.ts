@@ -296,6 +296,8 @@ const Dominio = (() => {
     return new Promise(ok => {
       const i = h('input', { type: 'file', multiple: true, accept: accetta, style: { display: 'none' } }) as HTMLInputElement;
       i.onchange = () => { ok(Array.from(i.files || []).sort((a, b) => a.name.localeCompare(b.name, 'it', { numeric: true }))); i.remove(); };   // in ordine di nome: IMG_2 prima di IMG_10
+      // U-053: annullando la scelta la promessa restava aperta per sempre e l'input nella pagina (evento «cancel»: Chrome 113, Safari 16.4, Firefox 91)
+      i.addEventListener('cancel', () => { ok([]); i.remove(); });
       document.body.appendChild(i); i.click();
     });
   }

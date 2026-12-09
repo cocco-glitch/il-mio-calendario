@@ -42,7 +42,7 @@ with sync_playwright() as p:
     # 1. migrazione dei segnalibri salvati con la chiave vecchia
     pg.evaluate("localStorage.setItem('lettore-pagina', JSON.stringify({ 'pdf-k18': 7 }))")
     pg.evaluate("caricaChunk('lettore.js', () => typeof Lettore !== 'undefined')")
-    pg.wait_for_function("typeof Lettore !== 'undefined'")
+    pg.wait_for_function("() => typeof Lettore !== 'undefined'")
     r = pg.evaluate("[Lettore.ultima('pdf-k18'), localStorage.getItem('lettore-pagina'), localStorage.getItem('imc-lettore-pagina')]")
     ok(r[0] == 7 and r[1] is None and r[2] == '{"pdf-k18":7}', 'segnalibri migrati alla chiave con prefisso, la vecchia tolta (%s)' % r)
 
