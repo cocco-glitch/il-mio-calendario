@@ -185,7 +185,7 @@ with sync_playwright() as p:
 
     # ---------- U-128: titoli degli eventi su ntfy ----------
     r = pg.evaluate("""() => { const i = imp(); i.ntfy = true; i.ntfyTopic = 'imc-r6'; delete i.ntfyTitoli; Stato.salva(i, true);
-      const t0 = Date.now() + 3 * 3600000, d = new Date(t0), p2 = n => String(n).padStart(2, '0'), dt = x => x.getFullYear() + '-' + p2(x.getMonth() + 1) + '-' + p2(x.getDate()) + 'T' + p2(x.getHours()) + ':' + p2(x.getMinutes());
+      const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(12, 0, 0, 0); const t0 = d.getTime(),   /* K-03: domani alle 12, fuori dal silenzio (con «tra 3 ore» di notte l'evento finiva prima della fine del silenzio) */ p2 = n => String(n).padStart(2, '0'), dt = x => x.getFullYear() + '-' + p2(x.getMonth() + 1) + '-' + p2(x.getDate()) + 'T' + p2(x.getHours()) + ':' + p2(x.getMinutes());
       Stato.salva({ id: 'ev-r6', type: 'evento', updatedAt: 0, titolo: 'Visita cardiologo', luogo: 'Ospedale', inizio: dt(d), fine: dt(new Date(t0 + 3600000)), tuttoIlGiorno: false, promemoria: [30] }, true);
       Stato.salva({ id: 'tk-r6', type: 'task', updatedAt: 0, titolo: 'Pagare affitto segreto', scadenza: dt(new Date(t0 + 7200000)), priorita: 0, fatto: false }, true);
       const base = JSON.stringify(Notifiche.calcola().filter(x => /^(ev|task):/.test(x.chiave)));

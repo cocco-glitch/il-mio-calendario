@@ -68,10 +68,12 @@ const Notifiche = (() => {
       for (const o of occorrenzeTra(new Date(adesso - 86400000), new Date(fine + 86400000))) {
         const priv = privata(o.ev.categoriaId);
         for (const min of o.ev.promemoria || []) {
-          const at = o.inizio.getTime() - min * 60000;
-          const quando = o.ev.tuttoIlGiorno ? dataRelativa(o.inizio) : (min === 0 ? 'adesso' : (min < 60 ? 'tra ' + min + ' min' : dataRelativa(o.inizio).toLowerCase() + ' alle ' + hm(o.inizio)));
+          // K-03: il testo si calcola sull'orario vero di invio (dopo il silenzio); se a quell'ora l'evento è già finito, niente
+          const at = fuoriSilenzio(o.inizio.getTime() - min * 60000), resta = Math.round((o.inizio.getTime() - at) / 60000);
+          if (!o.ev.tuttoIlGiorno && at >= o.fine.getTime() && o.fine > o.inizio) continue;
+          const quando = o.ev.tuttoIlGiorno ? dataRelativa(o.inizio) : resta < 0 ? 'iniziato alle ' + hm(o.inizio) : (resta === 0 ? 'adesso' : (resta < 60 ? 'tra ' + resta + ' min' : dataRelativa(o.inizio).toLowerCase() + ' alle ' + hm(o.inizio)));
           metti({ chiave: 'ev:' + o.ev.id + ':' + o.chiave + ':' + min,   // U-016: l'id dell'evento nella chiave (due eventi dello stesso giorno con lo stesso preavviso si sovrascrivevano)
-             at, titolo: priv ? 'Promemoria' : o.ev.titolo, testo: priv ? 'Hai un impegno ' + quando : quando + (o.ev.tuttoIlGiorno ? '' : ' · ore ' + hm(o.inizio)) + (o.ev.luogo && !priv ? ' · ' + o.ev.luogo : ''), tag: 'bell' });
+             at, titolo: priv ? 'Promemoria' : o.ev.titolo, testo: priv ? 'Hai un impegno ' + quando : quando + (o.ev.tuttoIlGiorno || resta < 0 ? '' : ' · ore ' + hm(o.inizio)) + (o.ev.luogo && !priv ? ' · ' + o.ev.luogo : ''), tag: 'bell' });
         }
       }
       for (const t of Stato.tutti<Task>('task')) {
