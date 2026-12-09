@@ -8,6 +8,9 @@
 - J-N (09/12, giudici v3): rilievo che nomina solo distrattori anche con «implausibili» → pronta; «l'opzione B è anch'essa corretta» → sospesa;
   rilievo a parole senza lettere → lo decide il secondo revisore (pronta se non trova problemi, sospesa col suo esito se ne trova);
   «la risposta corretta deve essere: <la stessa>» → conferma, pronta.
+- Q-R (09/12, giudici v4): «quale affermazione è falsa…»: i distrattori sono veri apposta; il secondo revisore lo sa («forma: negativa») e un
+  distrattore «non sbagliato» non sospende la domanda se il cieco l'ha risolta; in forma positiva sì.
+- O-P (09/12, giudici v4): il cieco scrive negli errori «…41% di c, corrispondente all'opzione D» (D giusta) → conferma, pronta; con una negazione → sospesa.
 - E: nessun errore JS. Servizi simulati: mock del cervello (test/mock_cervello.py) con il revisore cieco riscritto qui."""
 import os
 from playwright.sync_api import sync_playwright
@@ -27,6 +30,8 @@ RIL = r"""
 window.mockRil = modo => { const base = mockCervello({ prov: 'mock', sbaglia: modo.startsWith('cieca') ? () => true : undefined }); window._corr = '';
   return async (m, o) => { const sys = m[0].content, us = m[m.length - 1].content;
     if (sys.includes('revisore delle correzioni')) { window._corr = us;
+      if (modo === 'negativa' || modo === 'positiva-vero') { const v = JSON.parse(us.split('\n')[1]);   // scambia «sbagliato» con «falso»: i distrattori veri sembrano corretti
+        return { prov: 'mock', modello: 'mock', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: true, perche_ok: [true, true, true, true], passaggi_ok: true, distrattori_errati: [false, true, true, true], problema: '' })) } }; }
       if (modo === 'conferma-no' || modo === 'stessa') { const v = JSON.parse(us.split('\n')[1]);
         return { prov: 'mock', modello: 'mock', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: false, perche_ok: [true, true, true, true], passaggi_ok: true, distrattori_errati: [true, true, true, true],
           problema: modo === 'stessa' ? "La risposta corretta deve essere: '" + d.corretta + "'. La fonte lo conferma." : 'Manca la condizione sulle frequenze attese.' })) } }; }
@@ -34,6 +39,8 @@ window.mockRil = modo => { const base = mockCervello({ prov: 'mock', sbaglia: mo
         return { prov: 'mock', modello: 'mock', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: true, perche_ok: [true, true, true, true], passaggi_ok: true, problema: '',
           distrattori_errati: [1, 2, 3, 4].map(n => modo === 'cieca-si' || n !== d.scelto_alla_cieca) })) } }; } }
     const r = await base(m, o);
+    if (r.j && Array.isArray(r.j.domande) && modo === 'negativa') r.j.domande.forEach(d => { d.q = 'Quale delle seguenti affermazioni sul test del chi quadrato è falsa?'; });
+    if (r.j && Array.isArray(r.j.domande) && modo === 'positiva-vero') r.j.domande.forEach(d => { d.q = 'Quale affermazione sul test del chi quadrato è corretta?'; });
     if (r.j && Array.isArray(r.j.domande)) { r.j.applicazioni = ['Chi quadrato — calcola il valore critico']; r.j.domande.forEach(d => { d.applicazione = 'Chi quadrato — calcola il valore critico'; }); }
     if (us.startsWith('Risolvi ogni domanda')) { window._appRev = us.includes('Applicazione da verificare: Chi quadrato');
       const blocchi = us.split(/\n(?=\d+\) )/).filter(b => /^\d+\) /.test(b));
@@ -43,6 +50,11 @@ window.mockRil = modo => { const base = mockCervello({ prov: 'mock', sbaglia: mo
         if (modo === 'corretta') x.errori_contenuto = 'L\'opzione ' + g + ' è errata: la fonte dice altro.';
         if (modo === 'implausibili') x.errori_contenuto = 'I distrattori ' + altre[0] + ' e ' + altre[1] + ' sono implausibili secondo la fonte.';
         if (modo === 'distrattore-vero') x.errori_contenuto = 'L\'opzione ' + altre[0] + ' è anch\'essa corretta secondo la fonte.';
+        // 09/12 (giudici v4): il cieco ripete la corretta con la sua lettera nel campo errori → conferma; con una negazione resta un rilievo
+        const tg = ((bl.match(new RegExp('\\n\\s+' + g + '\\) ([^\\n]*)')) || [])[1] || '').trim();
+        if (modo === 'conferma-lettera') x.errori_contenuto = 'La fonte indica che ' + tg + ', corrispondente all\'opzione ' + g + '.';
+        if (modo === 'nega-lettera') x.errori_contenuto = 'La fonte non dice che ' + tg + ': l\'opzione ' + g + ' è errata.';
+        if (modo === 'negativa' || modo === 'positiva-vero') x.errori_contenuto = 'La fonte afferma che il valore critico vale 5,99 con due gradi di libertà.';
         if (modo === 'conferma' || modo === 'conferma-no') x.errori_contenuto = 'La fonte afferma che il valore critico vale 5,99 con due gradi di libertà.';
         if (modo === 'applicazione') x.applicazione_verificata = false;
         // 09/12 (giudici: 3 buone sospese per «Esito incompleto»): forme diverse dello stesso esito, non difetti della domanda
@@ -76,6 +88,14 @@ with sync_playwright() as p:
     ok(ap['appRev'] and ap['pronte'] == 1 and ap['app'] == [''] and not ap['sospese'], 'C: applicazione non confermata → pronta senza etichetta (revisore l’ha vista: %s; %d, %s, %s)' % (ap['appRev'], ap['pronte'], ap['app'], ap['sospese']))
     c = di['corr']
     ok('"citazioni":["' in c and '"f":' not in c, 'D: al secondo revisore solo il testo citato (%s…)' % c[c.find('"citazioni"'):c.find('"citazioni"') + 70])
+    cl = pg.evaluate(GIRO, ['conferma-lettera'])
+    ok(cl['pronte'] == 1 and not cl['sospese'], 'O: il cieco ripete la corretta con la sua lettera nel campo errori → conferma, pronta (%d, %s)' % (cl['pronte'], cl['sospese']))
+    nl = pg.evaluate(GIRO, ['nega-lettera'])
+    ok(nl['pronte'] == 0 and any(m.startswith('contenuto:') for m in nl['sospese']), 'P: la stessa frase con una negazione → sospesa (%s)' % nl['sospese'])
+    ng = pg.evaluate(GIRO, ['negativa'])
+    ok(ng['pronte'] == 1 and not ng['sospese'] and '"forma":"negativa"' in ng['corr'] and 'affermazioni VERE' in ng['corr'], 'Q: «quale è falsa…»: il secondo revisore sa che i distrattori sono veri; un distrattore «non sbagliato» non la sospende (%d, %s)' % (ng['pronte'], ng['sospese']))
+    pv = pg.evaluate(GIRO, ['positiva-vero'])
+    ok(pv['pronte'] == 0 and any('anch' in m for m in pv['sospese']) and '"forma"' not in pv['corr'], 'R: la stessa risposta su una domanda in forma positiva → sospesa (%s)' % pv['sospese'])
     cs = pg.evaluate(GIRO, ['cieca-si'])
     ok(cs['pronte'] == 1 and '"scelto_alla_cieca":' in cs['corr'] and not cs['sospese'], 'F: il cieco sceglie un distrattore, il secondo revisore conferma che è sbagliato → pronta (%d, %s)' % (cs['pronte'], cs['sospese']))
     cn = pg.evaluate(GIRO, ['cieca-no'])
