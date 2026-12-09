@@ -100,14 +100,15 @@ const QuizPiano = (() => {
       const ls = libriDi(mat).filter(l => (l.indice || []).length);
       if (!ls.length) { stato.textContent = 'Nessun libro con l’indice letto: aprilo nella Biblioteca, oppure scegli tu le pagine.'; return; }
       svuota(corpo);
-      const sel = selettore(ls.map(l => [l.id, l.nome] as [string, string]), primo(ls), () => disegna());
-      const cerca = h('input', { type: 'search', placeholder: 'Cerca un capitolo', 'aria-label': 'Cerca nell’indice del libro', oninput: () => disegna() }) as HTMLInputElement;
-      const lista = h('div.gruppo.qp-indice');
+      const lista = h('div.gruppo.qp-indice'), nota = h('div.tenue.piccolo', { role: 'status' });   // U-156: argomento non trovato, detto (sparisce cambiando libro o ricerca)
+      const sel = selettore(ls.map(l => [l.id, l.nome] as [string, string]), primo(ls), () => { nota.textContent = ''; disegna(); });
+      const cerca = h('input', { type: 'search', placeholder: 'Cerca un capitolo', 'aria-label': 'Cerca nell’indice del libro', oninput: () => { nota.textContent = ''; disegna(); } }) as HTMLInputElement;
       // parole dell'argomento (≥ 4 lettere): il capitolo che le contiene tutte, se no quello con più parole in comune
       const parole = norm(argomento).split(/[^a-z0-9]+/).filter(w => w.length >= 4);
       if (parole.length) { const l0 = ls.find(x => x.id === sel.value)!, punti = (t: string) => parole.filter(w => norm(t).includes(w)).length;
         const best = l0.indice!.reduce((b, x, i) => punti(x.capitolo) > b.p ? { p: punti(x.capitolo), i } : b, { p: 0, i: -1 });
-        if (best.i >= 0) cerca.value = l0.indice![best.i].capitolo.replace(/^\s*[\d.]+\s*/, ''); }
+        if (best.i >= 0) cerca.value = l0.indice![best.i].capitolo.replace(/^\s*[\d.]+\s*/, '');
+        else nota.textContent = 'Nessun capitolo di questo libro parla di «' + argomento + '»: scegli dall’indice completo o cerca un’altra parola.'; }
       function disegna(): void {
         const l = ls.find(x => x.id === sel.value)!, q = norm(cerca.value);
         svuota(lista);
@@ -115,7 +116,7 @@ const QuizPiano = (() => {
           .map(({ x, i }) => voce(x.capitolo, 'p. ' + x.pagina, () => prova(async () => { stato.textContent = ''; const f = await conMappa(l, i); if (f) conferma(f); else stato.textContent = 'Serve la pagina del PDF dove inizia «' + x.capitolo + '»: riprova e scrivila.'; }))));
         if (!lista.childElementCount) lista.append(h('div.tenue.piccolo', { style: { padding: '10px 14px' } }, 'Nessun capitolo con queste parole.'));
       }
-      corpo.append(indietro(), h('div.gruppo', null, riga('Libro', sel)), cerca, lista, stato); disegna();
+      corpo.append(indietro(), h('div.gruppo', null, riga('Libro', sel)), nota, cerca, lista, stato); disegna();
     }
     function manuale(scelto?: string): void {
       const ls = libriDi(mat); if (!ls.length) { aggiungi(); return; }
