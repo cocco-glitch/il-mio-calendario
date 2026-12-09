@@ -154,6 +154,33 @@ const CodaQuizRunner = (() => {
     for (const originale of pagine) { const p = finestra(originale); if (out.length && caratteri + p.testo.length > max) continue; out.push(p); caratteri += p.testo.length; if (caratteri >= max) break; }
     return out;
   }
+  /** 09/12 (giudici v4: 5 domande su 6 di «16.2 Refraction» sugli specchi, quelle di «30.7» tutte da 30.6): le pagine di un'unità
+   *  iniziano dove inizia la sua pagina, non il suo titolo, e finiscono col riepilogo del capitolo o il titolo della sezione dopo.
+   *  Taglia la prima pagina al titolo dell'unità (numero di sezione + prima parola del titolo; non nell'elenco a inizio capitolo, cioè
+   *  con un'altra sezione entro 120 caratteri) e tutto dal primo titolo di un'altra sezione dello stesso capitolo o del seguente.
+   *  Universale: solo la struttura «N.M Titolo» di un libro; esclusi didascalie e rimandi (figura, tabella, esempio, vedi…), misure
+   *  etichette di riquadri («QR 6.2»), misure («3.0 L») e valori («1.52 Glass»: sezione > 30 o con lo zero davanti). Senza numero nel titolo, o se resterebbe troppo poco, nulla cambia. */
+  function confini(pagine: PaginaSorgenteQuiz[], argomento: string): PaginaSorgenteQuiz[] {
+    const tit = String(argomento || '').split(' · ')[0], m = /^\s*(\d{1,3})((?:\.\d{1,2})+)\s+(\S+)/.exec(tit);
+    if (!m || !pagine.length) return pagine;
+    const proprio = m[1] + m[2], cap = +m[1], prof = m[2].split('.').length - 1, prima = m[3].replace(/[^\p{L}\p{N}]/gu, '');
+    const RIMANDO = /(?:^|[^\p{L}])(?:fig(?:ure|ura)?|tab(?:le|ella)?|eq(?:uation|uazione)?|esempio|example|problema?|exercise|esercizio|capitolo|chapter|sezione|section|par(?:agrafo)?|vedi|see|cfr|box|riquadro|scheda|approfondimento|focus)\.?[\s*_]*$/iu, SIGLA = /(?:^|[^\p{L}])\p{Lu}{1,4}[\s*_]*$/u;   // «QR 6.2», «BOX 3.1»: etichette di riquadri
+    const sezioni = (t: string) => [...t.matchAll(new RegExp('(?<![\\d.,])(\\d{1,3})((?:\\.(?:[1-9]|[12]\\d|30)){' + prof + '})(?![\\d.,])\\.?[\\s*_#]+(\\p{Lu}\\p{L}+)', 'gu'))]
+      .filter(x => (y => !RIMANDO.test(y) && !SIGLA.test(y))(t.slice(Math.max(0, x.index! - 16), x.index!)) && (+x[1] === cap || +x[1] === cap + 1));
+    const dopo = (x: RegExpMatchArray) => { const u = (x[1] + x[2]).split('.').map(Number), v = proprio.split('.').map(Number); const i = u.findIndex((n, k) => n !== v[k]); return i >= 0 && u[i] > v[i]; };
+    // altra sezione da `da`; finché il titolo dell'unità non è stato visto, solo una sezione che viene dopo (mai la coda della precedente)
+    const altra = (t: string, da: number, visto: boolean) => sezioni(t.slice(da)).find(x => x[1] + x[2] !== proprio && (visto || dopo(x)));
+    const t0 = pagine[0].testo, inizio = sezioni(t0).find(x => x[1] + x[2] === proprio && x[3].toLowerCase() === prima.toLowerCase()
+      && !((y => y && y.index! < 120)(altra(t0, x.index! + x[0].length, true))));
+    const out: PaginaSorgenteQuiz[] = [];
+    for (const [i, p] of pagine.entries()) {
+      const da = i === 0 && inizio ? inizio.index! : 0, cerca = i === 0 && inizio ? da + inizio[0].length : 0;
+      const fine = altra(p.testo, cerca, !!inizio), testo = p.testo.slice(da, fine ? cerca + fine.index! : p.testo.length).trim();
+      if (testo) out.push(testo === p.testo ? p : { ...p, testo });
+      if (fine) break;
+    }
+    return out.reduce((n, p) => n + p.testo.length, 0) >= 400 ? out : pagine;
+  }
   /** A1: pagine dell'unità quando il lavoro ne ha l'intervallo; nel libro virtuale contano file e pagina originale.
    *  Intervallo fuori dalla fonte (altro file, PDF diverso) = tutte le pagine, come prima: la coda non resta mai senza fonte. */
   function pagineDelLavoro(l: LavoroQuiz): PaginaSorgenteQuiz[] {
@@ -167,7 +194,7 @@ const CodaQuizRunner = (() => {
       const stesso = !libro || (!f && !nome) || p.fileId === f || (!!nome && p.fileNome === nome);
       return stesso && num >= da && num <= a;
     });
-    return dentro.length ? dentro : tutte;
+    return dentro.length ? confini(dentro, String(s.argomento || '')) : tutte;
   }
   function selezionaPagine(l: LavoroQuiz, batch: number, n = grandezzaBatch(l), budgetCaratteri?: number): PaginaSorgenteQuiz[] {
     const input = l.input, max = limiteFonte(l, n, budgetCaratteri); if (!input) return [];
@@ -342,6 +369,6 @@ const CodaQuizRunner = (() => {
     } finally { await CodaQuiz.rilasciaLease(account, proprietario).catch(e => console.warn('CodaQuizRunner: rilascio lease fallito', e)); }
   }
 
-  return { specifica, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
+  return { specifica, confini, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
     creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza };
 })();

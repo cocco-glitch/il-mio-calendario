@@ -117,6 +117,43 @@ t('A1: ogni lavoro del piano usa solo le pagine della sua unità (PDF singolo e 
   const [d] = CQ.lavoriDaPiano('a@example.it', { tipo: 'pdf', id: 'ALTRO', versione: 'sha256:z' }, {}, { totale: 3, avvisi: [], perMicrostep: [piano.perMicrostep[0]] }, 1, { pagine, pagineVuote: 0 });
   eq(CQR.pagineDelLavoro(d).length, 5, 'PDF diverso dalla fonte dell’unità: tutte le pagine');
 });
+t('09/12 confini dell’unità: dal suo titolo al titolo di un’altra sezione (fisica, economia, farmacologia in inglese; chimica, fisica in italiano)', () => {
+  const f = (n, t) => ({ n, testo: t }), riempi = s => (s + ' ').repeat(12).trim(), testi = ps => ps.map(p => p.n + ':' + p.testo.slice(0, 18));
+  const confini = CQR.confini || ((ps) => ps);   // sul codice di prima: nessun taglio
+  // fisica EN: coda di 16.1 in cima alla prima pagina; didascalie, tabelle e valori non sono titoli; 16.3 chiude
+  const fis = confini([f(517, 'mirror worked example tail. It is virtual and erect. 16.2 Refraction SECTION LEARNING OBJECTIVES ' + riempi('Light bends at a boundary.')),
+    f(518, 'FIGURE 16.17 The change in direction. TABLE 16.2 Indices of Refraction Glass, crown 1.52 Glass 1.66 Ice ' + riempi('Snell law relates angles.')),
+    f(519, riempi('Total internal reflection.') + ' 16.3 Lenses SECTION LEARNING OBJECTIVES lens text'), f(520, 'Lenses only.')], '16.2 Refraction · Snell');
+  eq(testi(fis), ['517:16.2 Refraction SE', '518:FIGURE 16.17 The c', '519:Total internal ref']);
+  vero(!/mirror|Lenses/.test(fis.map(p => p.testo).join(' ')), 'resta testo di 16.1 o 16.3');
+  const [lav] = CQ.lavoriDaPiano('a@example.it', { tipo: 'pdf', id: 'F1', versione: 'sha256:c' }, { maxCaratteriFonte: 20000 },
+    { totale: 3, avvisi: [], perMicrostep: [{ id: 'U', quantita: 3, motivi: [], argomento: '16.2 Refraction', pagine0: [517, 519], fileId: 'F1' }] }, 1,
+    { pagine: [516, 517, 518, 519, 520].map(n => fis.find(p => p.n === n) ? { n, testo: ({ 517: 'mirror worked example tail. It is virtual and erect. ', 519: '' }[n] || '') + fis.find(p => p.n === n).testo + (n === 519 ? ' 16.3 Lenses lens text' : '') } : { n, testo: 'mirror ' + n }), pagineVuote: 0 });
+  vero(!/mirror|Lenses/.test(CQR.pagineDelLavoro(lav).map(p => p.testo).join(' ')), 'il lavoro del piano legge ancora 16.1 o 16.3');
+  // economia EN: il riepilogo del capitolo per sezioni (30.1 è prima, ma viene dopo il titolo) chiude l’unità
+  const eco = CQR.confini([f(758, 'countercyclical efforts. 30.7 The Question of a Balanced Budget ' + riempi('A balanced budget amendment.')),
+    f(760, riempi('Budget deficits in recessions.') + ' Key Concepts and Summary 30.1 Government Spending Fiscal policy is'), f(761, '30.2 Taxation text')], '30.7 The Question of a Balanced Budget');
+  eq(testi(eco), ['758:30.7 The Question ', '760:Budget deficits in']);
+  // farmacologia EN: l’elenco delle sezioni a inizio capitolo non è il titolo
+  const far = CQR.confini([f(843, 'Chapter Outline 31.1 Antacids 31.2 Histamine Blockers and Proton-Pump Inhibitors 31.3 Pepsin Inhibitors intro. 31.1 Antacids LEARNING OUTCOMES ' + riempi('Antacids neutralize gastric acid.')),
+    f(844, riempi('Aluminum hydroxide constipation.'))], '31.1 Antacids');
+  eq(testi(far), ['843:31.1 Antacids LEAR', '844:Aluminum hydroxide']);
+  // chimica IT: figure, esempi e misure («3.00 L», «5.4 La legge» dopo FIGURA) non chiudono; la sezione 5.4 sì
+  const chi = CQR.confini([f(119, '5.3 **Le leggi che regolano il comportamento dei gas** ' + riempi('La pressione di un gas.') + ' FIGURA 5.4 La legge di Boyle. ESEMPIO 5.1 **La legge combinata** un gas occupa 3.00 L alla pressione di 2.00 atm. **QR 5.2** Collegamenti alla chimica'),
+    f(120, riempi('Charles e Gay Lussac.') + ' 5.4 **La teoria cinetica dei gas** testo dopo')], '5.3 Le leggi che regolano il comportamento dei gas');
+  eq(testi(chi), ['119:5.3 **Le leggi che', '120:Charles e Gay Luss']);
+  vero(/3\.00 L/.test(chi[0].testo) && !/teoria cinetica/.test(chi[1].testo), 'misure tagliate o 5.4 rimasta');
+  // fisica IT: titoli in maiuscolo; «§1.6a» non è un titolo
+  const fit = CQR.confini([f(2, '**1.2 INTRODUZIONE**\nLa Fisica è una scienza sperimentale (§1.6a, §1.6g). ' + riempi('Grandezze fisiche e misura.') + '\n**1.3 DEFINIZIONE DI UNA GRANDEZZA FISICA**\naltro'), f(3, '**1.4 SISTEMI DI UNITÀ**')], '1.2 INTRODUZIONE');
+  eq([fit.length, /DEFINIZIONE/.test(fit[0].testo), /§1\.6a/.test(fit[0].testo)], [1, false, true]);
+  // senza numero nel titolo (biologia IT), titolo non trovato con la coda della sezione prima, o troppo poco testo: nessun taglio sbagliato
+  const bio = [f(9, riempi('Componente lipidica e fluidità.')), f(10, 'Figura 2.29 A,B. ' + riempi('Fosfolipidi.'))];
+  eq(CQR.confini(bio, 'La membrana plasmatica: componente lipidica e fluidità'), bio);
+  const senza = CQR.confini([f(1, riempi('coda della sezione prima') + ' 15.1 The Electromagnetic Spectrum review ' + riempi('still unit text') + ' 15.3 Next Section x')], '15.2 Behavior');
+  vero(/15\.1 The Electro/.test(senza[0].testo) && !/15\.3/.test(senza[0].testo), 'senza titolo visto: si taglia solo a una sezione che viene dopo');
+  const poco = [f(1, 'x 4.2 Tema breve. 4.3 Altro ' + riempi('testo della sezione dopo'))];
+  eq(CQR.confini(poco, '4.2 Tema'), poco, 'resterebbe troppo poco: pagine intere');
+});
 t('risposta del router passa dal Contratto e riceve ID deterministici dall’app', () => {
   const l = CQ.nuovo('a@example.it', SRC_CQ, { quantita: 2, step: '3.3' }, 1, { pagine: [{ n: 1, testo: 'x' }], pagineVuote: 0 });
   const qs = CQR.domandeDa({ formato: 'quiz-v4', quiz: [{ tipo: 'mcq', livello: 2, domanda: 'Quale affermazione è corretta?', opzioni: ['A', 'B', 'C', 'D'], spiegazione: 'Spiegazione', erroreTipico: 'Errore', fonte: 'Pagina 1' }] }, l, 1);

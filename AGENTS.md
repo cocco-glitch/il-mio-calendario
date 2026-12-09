@@ -56,3 +56,9 @@ L'handoff va aggiornato prima del clear. Dettagli in `CLAUDE.md`.
 - **Prova:** ogni regola nuova si misura sul banco (`test/corpus/banco_filtro.py`) con fonti di almeno due materie diverse e in entrambe le lingue. Il test che la fissa usa esempi di più materie. Un esempio di una sola fonte è un indizio da generalizzare, non la regola.
 - **Se non si può generalizzare:** la regola non entra. Il caso resta ai revisori AI o al prompt.
 
+
+⭐ Regola dello scarto minimo dell'utente (09/12/2026), vale sempre per il motore quiz: oltre alla precisione, gli scarti devono ridursi al minimo indispensabile.
+- **Obiettivo:** arrivare al tetto di 200 domande per libro, e oltre, con pochissimi scarti. Si butta solo la spazzatura vera: testo illeggibile, fatto assente dalle fonti, domanda senza risposta difendibile.
+- **Prima riparare, poi scartare:** ogni domanda anche lontanamente salvabile va aggiustata, nell'ordine: riparazione locale a 0 token (togliere rimandi, rimettere la citazione dal libro, riordinare opzioni e spiegazioni, togliere il distrattore doppio o assurdo); poi correzione mirata del solo campo difettoso nella stessa chiamata del revisore; solo dopo, rigenerazione della singola domanda. Una sospensione o uno scarto dice sempre quale riparazione è stata tentata.
+- **Misura:** ogni giro riporta, accanto alla precisione (giudici ciechi, IC95%), il tasso di scarto = (candidate − pronte) / candidate e le domande buone bocciate per errore (sospese giudicate buone). Una modifica che alza la precisione ma alza anche lo scarto va giustificata con i numeri.
+- Vale insieme alla regola dell'universalità: le riparazioni sono regole sulla lingua, sulla struttura del libro e sulla forma della domanda.
