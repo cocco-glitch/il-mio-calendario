@@ -46,7 +46,8 @@ with sync_playwright() as p:
     for accento in ('', '#7dd3fc'):
         for nome, tema, stile in TEMI:
             et = nome + (' · accento ' + accento if accento else '')
-            pg.evaluate("([t, s, a]) => { const i = imp(); i.tema = t; i.stile = s; if (a) i.accento = a; else delete i.accento; Stato.salva(i); applicaTema(); vai('oggi'); }", [tema, stile, accento])
+            # 09/12 (CI 48261301067: outline None): si aspetta il salvataggio, così il suo ridisegno arriva prima delle misure e non tra Tab e Maiusc+Tab
+            pg.evaluate("async ([t, s, a]) => { const i = imp(); i.tema = t; i.stile = s; if (a) i.accento = a; else delete i.accento; await Stato.salva(i); applicaTema(); vai('oggi'); }", [tema, stile, accento])
             pg.wait_for_function("t => document.documentElement.dataset.tema === t", arg=tema)
             m = pg.evaluate(MISURA)
             ok(min(m['bordoCampo'], m['bordoScheda'], m['bordoSfondo'], m['bordoSelect']) >= 3,

@@ -63,6 +63,11 @@ with sync_playwright() as p:
         ok(d[0] == d[1] and d[2] == 1, '%s: materia deduplicata per nome (%s)' % (nome, d))
         # v0.59.1: con un piano (o carte/appunti) ma senza agenda, Oggi mostra la guida SOPRA i riquadri soliti, non al loro posto
         pg.evaluate("(() => { const mz = Carte.nuovoMazzo('Vicoli'); Carte.riempi(mz.id, [{ f: 'Osso', r: 'tessuto' }]); vai('oggi'); })()"); pg.wait_for_timeout(200)
+        # 09/12 (U-054): la data d'esame del wizard («Ho una data d'esame», fra 21 giorni) ora vale come esame → modalità esame,
+        # che in Oggi toglie i riquadri superflui (nota, tabelle, domani). Poi i riquadri soliti con la modalità esame spenta.
+        ok(pg.evaluate("modalitaEsame()") == 21 and pg.locator('.inizia-3').count() == 1 and pg.locator('.card.ripassa').count() == 1 and pg.locator('.nota-giorno').count() == 0,
+           '%s: piano con esame fra 21 giorni → modalità esame: guida + «Ripassa (N)», senza la nota del giorno' % nome)
+        pg.evaluate("(() => { imp().modoEsame = 'no'; vai('oggi'); })()"); pg.wait_for_selector('.nota-giorno')
         ok(pg.locator('.inizia-3').count() == 1 and pg.locator('.card.ripassa').count() == 1 and pg.locator('.nota-giorno').count() == 1,
            '%s: piano + carte senza agenda → guida + «Ripassa (N)» + riquadri soliti' % nome)
         pg.evaluate("Stato.tutti('carta').concat(Stato.tutti('mazzo')).forEach(r => Stato.elimina(r.id))")
@@ -72,7 +77,7 @@ with sync_playwright() as p:
         ok(pg.locator('.inizia-3').count() == 1 and pg.locator('.nota-giorno').count() == 1, '%s: con dati ma senza corsi: guida + riquadri soliti' % nome)
         pg.click('.inizia-3 button:has-text("Nascondi")'); pg.wait_for_timeout(150)
         ok(pg.locator('.inizia-3').count() == 0, '%s: «Nascondi» toglie la guida' % nome)
-        pg.evaluate("localStorage.removeItem('imc-guida-3passi'); Stato.elimina('ev-t1')")
+        pg.evaluate("localStorage.removeItem('imc-guida-3passi'); Stato.elimina('ev-t1'); imp().modoEsame = undefined")
 
         # --- U10: il riquadro sparisce al primo corso ---
         pg.evaluate("""(() => { const pk = { tipo: 'step', id: 'corso-t1', step: 1000, titolo: 'Corso T', aggiornato: '2026-11-19', proprio: true, risorse: { libri: {}, quiz: {} }, materie: [] };
