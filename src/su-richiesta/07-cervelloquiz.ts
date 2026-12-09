@@ -254,6 +254,36 @@ const CervelloQuiz = (() => {
     if (nF) { passo('Scrivo i completamenti…'); await blocco(0, nF); }
     return out;
   }
+  /** 09/12 (⭐ scarto minimo: 34% delle candidate scartate nei giri v4, 20-25 su 33 per difetti riparabili): prima di buttare una multipla
+   *  con difetti di forma (inglese, corretta più lunga o contenuta, distrattori estremi, uguali o equivalenti, «perché» mancanti o
+   *  fuori posto, rimandi al testo, passaggi corti, citazione d'esercizio) una sola chiamata per lotto corregge SOLO quei campi; poi il
+   *  filtro la ricontrolla e va al revisore cieco come le altre. Un difetto di sostanza (citazione assente, doppione, testo mancante) resta scarto. */
+  const RIPARABILE = /^(?:la corretta è la più lunga|la corretta è contenuta|opzioni uguali|opzioni equivalenti|la corretta ha un formato|distrattori estremi|parole inglesi|servono 4 «perché|«perché è sbagliata» non corrisponde|riferimento al testo|correzione passo-passo troppo corta|citazione che non afferma)/;
+  async function ripara(c: Cervello, candidate: any[], problemi: Map<any, string[]>, passo: (t: string) => void): Promise<void> {
+    const da = candidate.filter(d => d && d.t === 'mcq' && Array.isArray(d.o) && d.o.length === 5 && problemi.get(d)?.every(m => RIPARABILE.test(m))).slice(0, 6);
+    if (!da.length) return;
+    passo('Correggo ' + da.length + (da.length === 1 ? ' domanda' : ' domande') + ' invece di scartarle…');
+    const voci = da.map((d, i) => ({ i, domanda: d.q, opzioni: d.o, perche: d.ew, passaggi: d.e, citazioni: (d.cit || []).map((x: any) => x?.t || x), correggi: problemi.get(d) }));
+    const tutte = c.fonti.map(f => f.testo).join('\n\n');
+    let r: { j?: { riparate?: unknown } } | undefined; try {
+      r = await chiediMisurato(c.misure, [{ role: 'system', content: 'Sei un redattore di quiz universitari italiani. Le FONTI sono l\'unica verità. Rispondi in JSON.' },
+        { role: 'user', content: 'Ogni domanda ha i difetti scritti in «correggi»: correggi SOLO quelli, cambiando il meno possibile, fedele alle FONTI. La prima opzione resta la risposta corretta. ' +
+          'Restituisci {"riparate":[{"i":numero,"domanda":"…","opzioni":[5, la corretta per prima],"perche":[4, uno per distrattore nell\'ordine],"passaggi":["…"],"citazioni":["frase copiata dalle FONTI"]}]}: metti solo i campi che cambi.\n' + JSON.stringify(voci) + '\nFONTI:\n' + (citate(voci.flatMap(v => v.citazioni), tutte) || tutte) }],
+        'genera', { temp: 0 });
+    } catch { return; }   // senza AI restano scartate come prima
+    const mis = c.misure[c.misure.length - 1]; mis.fase = 'ripara';   // la chiamata va al generatore, ma si misura a parte
+    const lista: Record<string, unknown>[] = Array.isArray(r?.j?.riparate) ? r.j.riparate : [], testi = (x: unknown, n?: number): x is string[] => Array.isArray(x) && x.every(y => typeof y === 'string' && y.trim()) && (!n || x.length === n);
+    let ok = 0;
+    for (const v of lista) {
+      const d = da[Number(v?.i)]; if (!d || !v) continue;
+      const n = { ...d, q: typeof v.domanda === 'string' && v.domanda.trim().length >= 15 ? v.domanda : d.q, o: testi(v.opzioni, 5) ? v.opzioni : d.o, ew: testi(v.perche, 4) ? v.perche : d.ew,
+        e: testi(v.passaggi) && v.passaggi.length >= 3 ? v.passaggi : d.e, cit: testi(v.citazioni) ? v.citazioni.map((t: string) => ({ t, f: (d.cit?.[0] as any)?.f })) : d.cit };
+      const altre = c.banca.concat(c.buone.map(x => x.q), candidate.filter(x => x !== d).map(x => x.q));
+      if (controlla(n, c.testoFonti, altre).length) continue;
+      Object.assign(d, n); problemi.delete(d); ok++;
+    }
+    mis.candidate = da.length; mis.pronte = ok;
+  }
   async function gruppo(c: Cervello, nM: number, nF: number, feedback: string, passo: (t: string) => void, giro = 1): Promise<EsitoGruppo> {
     const candidate = await scrivi(c, nM, nF, feedback, passo);
     passo('Controlli automatici (giro ' + giro + ')…');
@@ -268,6 +298,8 @@ const CervelloQuiz = (() => {
         tot++;
       } }
     { const t: Record<string, number[]> = {}; for (const d of candidate) { const k = String(d._prov || ''); if (!k) continue; (t[k] = t[k] || [0, 0])[1]++; if (!problemi.has(d)) t[k][0]++; } for (const k in t) IA.segnalaQualita('genera', k as any, t[k][0], t[k][1]); }   // FIX E3
+    await ripara(c, candidate, problemi, passo);
+
     const sane = candidate.filter(d => !problemi.has(d));
     if (sane.length) {
       passo('Revisione indipendente: un altro modello risolve le domande alla cieca e controlla l\'italiano…');

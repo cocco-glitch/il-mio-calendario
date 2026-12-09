@@ -33,7 +33,8 @@ with sync_playwright() as p:
       const a = await run({ lunga: true }), c = await run({ sbaglia: i => i === 0 });
       return { a: a.misure, c: c.misure, pronteA: a.pronte.length, pronteC: c.pronte.length }; }""", TESTO)
     chiamate = [m for m in g['a'] if m['fase'] != 'esito']
-    ok([m['fase'] for m in chiamate] == ['genera', 'revisiona', 'revisiona'], 'una misura per chiamata: scrittura, revisore cieco, revisore delle correzioni (%s)' % [m['fase'] for m in chiamate])
+    # 09/12 (⭐ scarto minimo): la domanda con la corretta più lunga va prima alla riparazione (il mock non la corregge), misurata a parte
+    ok([m['fase'] for m in chiamate] == ['genera', 'ripara', 'revisiona', 'revisiona'] and (chiamate[1].get('candidate') or 0) >= 1 and chiamate[1].get('pronte') == 0, 'una misura per chiamata: scrittura, riparazione (le multiple con la corretta più lunga, 0 riparate), revisore cieco, revisore delle correzioni (%s)' % [(m['fase'], m.get('candidate'), m.get('pronte')) for m in chiamate])
     ok(all(m['caratteri'] > 0 and m['uscita'] > 0 and m['ms'] >= 0 for m in chiamate), 'ogni chiamata ha prompt, risposta e durata (%s)' % [(m['caratteri'], m['uscita']) for m in chiamate])
     ok(all(m.get('tokIn') == 100 and m.get('tokOut') == 20 for m in chiamate), 'token veri del fornitore registrati quando dichiarati')
     esito = [m for m in g['a'] if m['fase'] == 'esito']

@@ -61,7 +61,7 @@ UNITA = """async ([sha, titolo, materia, pagine, scelta, k]) => {
 
 FALSE = {'gemini': "'AIza' + 'x'.repeat(35)", 'groq': "'gsk_' + 'x'.repeat(48)"}
 REGISTRA = """() => { const base = IA.chiedi; window._chiamate = [];
-  IA.chiedi = async (m, fase, o) => { const t0 = Date.now(), x = { fase: /revisore delle correzioni/.test(m[0].content) ? 'correzioni' : (o && o.fase) || fase, t0, car: m.reduce((s, y) => s + String(y.content).length, 0) };
+  IA.chiedi = async (m, fase, o) => { const t0 = Date.now(), x = { fase: /revisore delle correzioni/.test(m[0].content) ? 'correzioni' : /redattore di quiz/.test(m[0].content) ? 'ripara' : (o && o.fase) || fase, t0, car: m.reduce((s, y) => s + String(y.content).length, 0) };
     window._chiamate.push(x);
     try { const r = await base(m, fase, o); Object.assign(x, { ms: Date.now() - t0, prov: r.prov, modello: r.modello, tokIn: r.uso?.in || 0, tokOut: r.uso?.out || 0 });
       // forma grezza delle domande scritte (tipi e lunghezze dei campi), per capire gli scarti di forma
@@ -69,6 +69,7 @@ REGISTRA = """() => { const base = IA.chiedi; window._chiamate = [];
         x.forma = ds.map(d => d && typeof d === 'object' ? { chiavi: Object.keys(d).join(','), o: tipo(d.o), e: tipo(d.e), ew: tipo(d.ew), cit: tipo(d.cit), q: typeof d.q, es: { o: Array.isArray(d.o) ? d.o.slice(0, 5) : d.o, e: Array.isArray(d.e) ? d.e.slice(0, 2) : d.e, ew: Array.isArray(d.ew) ? d.ew.slice(0, 1) : d.ew } } : typeof d); }
       // risposte del revisore cieco (domande come le ha viste, lettere scelte), per misurare quanto sbaglia lui e non la domanda
       if (x.fase === 'genera') { x.grezzo = r.j; x.arg = (String(m[1] && m[1].content || '').match(/ARGOMENTO: (.*)/) || [])[1]; }   // risposta grezza completa: banco offline del filtro (0 token)
+      if (x.fase === 'ripara') x.rip = { voci: String(m[1].content).split('\n')[1]?.slice(0, 8000), esiti: r.j };   // 09/12 (⭐ scarto minimo): cosa si è chiesto di riparare e cosa è tornato
       if (x.fase === 'correzioni') x.rev = { domande: String(m[1].content).split('FONTI:')[0].slice(0, 8000), esiti: r.j };   // 09/12: anche il secondo revisore
       if (x.fase === 'revisiona') x.rev = { domande: String(m[1].content).split('DOMANDE:')[1]?.split('FONTI:')[0]?.slice(0, 6000) || '', esiti: (r.j && r.j.esiti) || r.j };
       return r; }
@@ -149,7 +150,9 @@ riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta,
              'resaLotti': round(sum(x['ottenute'] for x in righe) / max(1, sum(x['richieste'] for x in righe)), 3),
              's': round(s), 'oltreTetto': fermo, 'chiamate': len(out['chiamate']), 'errori': len([x for x in out['chiamate'] if x.get('errore')]),
              'tokIn': out['tokIn'], 'tokOut': out['tokOut'], 'tokPerPronta': round((out['tokIn'] + out['tokOut']) / tot_p) if tot_p else None,
-             'C1': ctrl['C1'], 'C2': ctrl['C2'], 'C3': ctrl['C3'], 'controllate': ctrl['n'], 'candidate': ctrl.get('candidate', 0), 'revisionate': ctrl.get('revisionate', 0), 'lottiSenzaEsito': ctrl.get('lottiSenzaEsito', 0), 'motivi': dict(sorted(motivi.items(), key=lambda x: -x[1])[:12]),
+             'C1': ctrl['C1'], 'C2': ctrl['C2'], 'C3': ctrl['C3'], 'controllate': ctrl['n'], 'candidate': ctrl.get('candidate', 0), 'revisionate': ctrl.get('revisionate', 0), 'lottiSenzaEsito': ctrl.get('lottiSenzaEsito', 0),
+             # 09/12 ⭐ scarto minimo: (candidate − pronte) / candidate e chiamate di riparazione
+             'scarto': round(1 - sum(x['pronte'] for x in righe) / ctrl['candidate'], 3) if ctrl.get('candidate') else None, 'riparazioni': len([x for x in out['chiamate'] if x.get('fase') == 'ripara']), 'motivi': dict(sorted(motivi.items(), key=lambda x: -x[1])[:12]),
              'perProv': out['perProv'], 'unitaDett': righe, 'erroriPagina': errori}
 os.makedirs(os.path.join(QUI, '..', 'artifacts'), exist_ok=True)
 json.dump({**riassunto, 'lavori': out['lavori'], 'chiamateTutte': out['chiamate'], 'passi': passi, 'fonti': unita},

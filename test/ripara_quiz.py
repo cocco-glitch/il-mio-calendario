@@ -1,0 +1,69 @@
+"""⭐ Scarto minimo (09/12/2026, utente: «ogni domanda anche lontanamente salvabile va aggiustata»). Giri v4: 34% delle candidate
+scartate, 20-25 su 33 per difetti di forma. Ora una multipla con soli difetti riparabili va a UNA chiamata di riparazione per lotto,
+che corregge solo quei campi; il filtro la ricontrolla e passa al revisore cieco.
+- A: un distrattore in inglese («The sample mean always increases») → riparato in italiano → pronta, nessuno scarto (rosso sul codice di prima).
+- B: la riparazione lascia il difetto → scartata come prima.
+- C: difetto di sostanza (citazione che non c'è nelle fonti) → nessuna chiamata di riparazione, scartata.
+- D: la corretta marcatamente più lunga → riparata accorciandola → pronta.
+- Due materie (statistica, biologia), fonti in italiano. E: nessun errore JS.
+Servizi simulati: mock del cervello (test/mock_cervello.py) con la risposta di riparazione scritta qui."""
+import os
+from playwright.sync_api import sync_playwright
+from comune import servi
+from mock_cervello import MOCK_CERVELLO
+
+root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
+srv, _ = servi(root)
+url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+
+FONTI = {
+  'Statistica': 'Il test del chi quadrato confronta frequenze osservate e attese: con 2 gradi di libertà e alfa 0,05 il valore critico è 5,99. Le frequenze attese devono essere almeno 5 in ogni cella.',
+  'Biologia': 'Le proteine di membrana trasportano ioni attraverso il doppio strato fosfolipidico. Il colesterolo si inserisce tra i fosfolipidi e riduce la fluidità della membrana alle alte temperature.',
+}
+RIP = r"""
+window.mockRip = modo => { window._rip = null;
+  const base = mockCervello({ prov: 'mock', ripara: voci => { window._rip = voci;
+    return voci.map(v => modo === 'male' ? { i: v.i, opzioni: v.opzioni }
+      : modo === 'lunga' ? { i: v.i, opzioni: ['Giusta breve', ...v.opzioni.slice(1)] }
+      : { i: v.i, opzioni: v.opzioni.map(o => /The sample/.test(o) ? 'La media del campione resta costante' : o) }); } });
+  return async (m, o) => { const r = await base(m, o);
+    if (r.j && Array.isArray(r.j.domande)) r.j.domande.forEach(d => {
+      if (modo === 'inglese' || modo === 'male') d.o[1] = 'The sample mean always increases with time';
+      if (modo === 'lunga') d.o[0] = 'Giusta ma scritta in modo molto più lungo e dettagliato di tutte le altre opzioni, con molte parole in più';
+      if (modo === 'sostanza') d.cit = [{ t: 'Questa frase non compare in nessuna delle fonti caricate per il quiz.', f: d.cit[0].f }]; });
+    return r; }; };
+0
+"""
+GIRO = """async ([modo, materia, testo]) => { const acc = CodaQuiz.accountAttuale(); await CodaQuiz.svuotaTutto();
+  const l = await CodaQuizRunner.creaDaTesto(acc, testo, { quantita: 1, materia, maxPerBatch: 1 }, 'rip-' + modo + materia);
+  const chiama = mockRip(modo); let r, k = 0;
+  do { r = await CodaQuizRunner.avanza(acc, 'rip', { chiama, soloLavori: [l.id] }); } while (r.esito === 'checkpoint' && ++k < 1);
+  const x = (await CodaQuiz.lista(acc)).find(y => y.id === l.id);
+  return { pronte: (x.risultati || []).length, o: (x.risultati || []).map(d => d.opzioni || d.o), chiesta: !!window._rip, sospese: (x.revisioni || x.sospese || []).map(s => (s.motivi || [s.motivo]).join(' · ')) }; }"""
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    ctx.route('https://**/*', lambda r: r.abort()); ctx.add_init_script(MOCK_CERVELLO)
+    pg = ctx.new_page(); pagina_err = []
+    pg.on('pageerror', lambda e: pagina_err.append(str(e)))
+    pg.goto(url); pg.wait_for_selector('.tabbar')
+    pg.evaluate("caricaStrumentiQuiz()"); pg.wait_for_function("() => typeof CodaQuiz !== 'undefined' && typeof CodaQuizRunner !== 'undefined'")
+    pg.evaluate(RIP)
+    for mat, testo in FONTI.items():
+        a = pg.evaluate(GIRO, ['inglese', mat, testo])
+        ok(a['pronte'] == 1 and a['chiesta'] and not any('The sample' in str(x) for x in a['o']), 'A (%s): distrattore in inglese riparato → pronta (%d, chiesta %s, %s)' % (mat, a['pronte'], a['chiesta'], a['sospese']))
+        bm = pg.evaluate(GIRO, ['male', mat, testo])
+        ok(bm['pronte'] == 0 and bm['chiesta'], 'B (%s): riparazione che lascia il difetto → scartata (%d)' % (mat, bm['pronte']))
+        c = pg.evaluate(GIRO, ['sostanza', mat, testo])
+        ok(c['pronte'] == 0 and not c['chiesta'], 'C (%s): citazione assente dalle fonti → nessuna riparazione chiesta, scartata (%d, chiesta %s)' % (mat, c['pronte'], c['chiesta']))
+        d = pg.evaluate(GIRO, ['lunga', mat, testo])
+        ok(d['pronte'] == 1 and d['chiesta'], 'D (%s): corretta marcatamente più lunga accorciata → pronta (%d, %s)' % (mat, d['pronte'], d['sospese']))
+    ok(not pagina_err, 'E: nessun errore JS (%s)' % pagina_err[:2])
+    b.close()
+srv.shutdown()
+print('TUTTO OK' if not err else 'FALLITI: %d' % len(err))
