@@ -17,7 +17,9 @@ const Calcolatrice = (() => {
   }
   /** Numero da rimettere nell'espressione (senza punti delle migliaia). */
   const grezzo = (x: number) => String(+x.toPrecision(12)).replace('.', ',').replace('-', '−');
-  const ultimoNumero = (e: string) => /(\(−)?[0-9,]+\)?$/.exec(e);
+  // U-196: anche l'esponente («1,5e+21», «3,3e−11»): prima «±» prendeva solo «21» e cambiava il segno dell'esponente
+  const ultimoNumero = (e: string) => /(\(−)?[0-9,]+(?:e[+−-][0-9]+)?\)?$/.exec(e);
+  const prova = (e: string): number | null => { try { const x = Calcolo.valuta(e.replace(/−/g, '-')); return isFinite(x) ? x : null; } catch (_) { return null; } };
 
   function monta(d: HTMLElement, st: StatoCalcolatrice, cambia: () => void = () => {}): void {
     const sopra = h('div.calc-sopra', { 'aria-hidden': 'true' });
@@ -59,8 +61,12 @@ const Calcolatrice = (() => {
         const n = m[0], senza = n.startsWith('(−') ? n.slice(2, -1) : '(−' + n + ')';
         st.espr = e.slice(0, m.index) + senza; st.fatto = false;
       } else if (k === '%') {
+        // U-196: come l'iPhone, dopo + o − è la percentuale del numero prima («50 + 10 %» = 55); altrimenti diviso 100
         const m = ultimoNumero(e); if (!m) return;
-        try { st.espr = e.slice(0, m.index) + grezzo(Calcolo.valuta(m[0].replace(/−/g, '-')) / 100); } catch (_) { return; }
+        const n = prova(m[0]), prima = e.slice(0, m.index), op = prima.slice(-1);
+        if (n === null) return;
+        const base = (op === '+' || op === '−') && prima.length > 1 ? prova(prima.slice(0, -1)) : null;
+        st.espr = prima + grezzo(base === null ? n / 100 : base * n / 100);
       } else if (k === 'x²') { if (e && !OP.includes(fine) && fine !== '(') st.espr = e + '²'; st.fatto = false; }
       else {
         // cifre, virgola, parentesi, π, e, funzioni: dopo «=» si ricomincia (tranne con una funzione del risultato)
