@@ -315,7 +315,7 @@ const SessioneStudioUI = (() => {
       }
       StudiaOra.avvia(minuti, ob, metodi, ambito()); setTimeout(apri, 50);
     } });
-    if (!navigator.webdriver || (window as any).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('restringi'), true), 700);
+    if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('restringi'), true), 700);
   }
 
   /** Impostazioni → Studio → Metodi di studio (preferenze globali N5). */

@@ -134,7 +134,7 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
     h('div.gruppo', null, riga('Categoria', cat)),
     altri,
   );
-  if (!navigator.webdriver || (window as any).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('evaltri'), true), 700);
+  if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('evaltri'), true), 700);
 
   function raccogli(): Evento | null {
     const v = leggi();
