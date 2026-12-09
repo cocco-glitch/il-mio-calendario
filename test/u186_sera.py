@@ -52,12 +52,17 @@ ORARI = """() => { const p = Studio.pkPiani().find(p => p.id === UI.studioPiano)
   return { n: vo.length, dopo: vo.filter(v => f(v) > 21 * 60 + 30).length, oltre: vo.filter(v => f(v) > 23 * 60 + 30).map(v => v.ora + '+' + v.min),
     limite: p.vincoliAI && p.vincoliAI.limiteSera || null, id: p.id }; }"""
 
+import os
+OROLOGIO = os.environ.get('U186_OROLOGIO', '2026-12-10T09:00:00+01:00')
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     ctx.route('https://**/*', lambda r: r.abort())
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
+    # orologio fisso al mattino: alle 22 la giornata è quasi finita e le ore disponibili calano (CI su main 09/12 alle 22:20: 38,4 h invece di ~41)
+    pg.clock.install(time=OROLOGIO)
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => localStorage.setItem('imc-profilo-bio', JSON.stringify({ cronotipo: 'serotino', oreSonnoMedie: '7-9', bloccoMin: 45 }))")
     # eventi e piani classici di prova del ruolo owner occupano ore (U-019, minutiAltriPiani: ~135 min/giorno da 3 giorni dopo
