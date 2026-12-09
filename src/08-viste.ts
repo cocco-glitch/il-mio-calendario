@@ -18,6 +18,7 @@ const UI = {
   q: '',
   studioVista: 'schede' as 'schede' | 'carte' | 'piano' | 'errori' | 'statistiche' | 'esami' | 'syllabus' | 'tabelle',
   studioPiano: '',
+  bibLibro: '',      // U-061: libro da aprire dalla ricerca, letto una volta al montaggio
   bibVista: '',      // U-141 (R2): vista della Biblioteca scelta dal menu a tocco lungo, letta una volta al montaggio
   domQuante: 20,     // v0.57: «Mostra altre» nell'elenco Errori; K-10 (09/12): pagine da 40 senza tetto (prima si fermava a 60)
   carteQuante: { m: '', n: 200 },   // K-10: carte visibili nel mazzo aperto, «Mostra altre» a pagine da 200 (prima «… e altre N» irraggiungibili)
@@ -514,21 +515,25 @@ function vistaCerca(): HTMLElement {
   function aggiorna(): void {
     svuota(ris);
     const q = norm(UI.q.trim());
-    if (q.length < 2) { ris.appendChild(vuoto('Scrivi almeno 2 lettere: cerco in eventi, promemoria, note, impostazioni, step, appunti, concetti e domande.')); return; }
+    if (q.length < 2) { ris.appendChild(vuoto('Scrivi almeno 2 lettere: cerco in eventi, promemoria, note, impostazioni, libri, flashcard, step, appunti, concetti e domande.')); return; }
     const ev = Stato.tutti<Evento>('evento').filter(e => normRec('ev:' + e.id, e.titolo + ' ' + (e.luogo || '') + ' ' + (e.note || '')).includes(q)).sort((a, b) => a.inizio < b.inizio ? 1 : -1);
     const tk = Stato.tutti<Task>('task').filter(t => normRec('task:' + t.id, t.titolo + ' ' + (t.note || '')).includes(q));
     const nt = Stato.tutti<Nota>('nota').filter(n => normRec('nota:' + n.id, n.titolo + ' ' + n.testo + ' ' + n.tag.join(' ')).includes(q));
     if (ev.length) ris.appendChild(scheda('Eventi · ' + ev.length, ev.slice(0, 50).map(e => lungo(h('button.voce-lista', { onclick: () => apriEvento(e) },
       h('span.barra', { style: { background: coloreEvento(e) } }),
       h('span.voce-corpo', null, h('span.voce-titolo', null, e.titolo), h('span.voce-sotto', null, fmt(daDt(e.inizio), { day: 'numeric', month: 'short', year: 'numeric' }), e.rrule ? ' · ' + testoRicorrenza(e.rrule) : ''))), () => MenuLungo.evento(e), e.titolo))));
-    void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => { const x = Preparazione.cerca(q); if (x && ris.isConnected && norm(UI.q.trim()) === q) ris.prepend(x); });
+    // U-061: «Nessun risultato» solo dopo la ricerca nello studio (prima compariva e restava sotto i risultati arrivati dopo)
+    const nessuno = () => !ev.length && !tk.length && !nt.length && !imps.length;
+    void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.cerca(q), () => null).then(x => {
+      if (!ris.isConnected || norm(UI.q.trim()) !== q) return;
+      if (x) ris.prepend(x); else if (nessuno()) ris.appendChild(vuoto('Nessun risultato.'));
+    });
     if (tk.length) ris.appendChild(scheda('Promemoria · ' + tk.length, tk.slice(0, 50).map(rigaTask)));
     if (nt.length) ris.appendChild(scheda('Note · ' + nt.length, nt.slice(0, 50).map(n => lungo(h('button.voce-lista', { onclick: () => apriNota(n) },
       h('span.voce-corpo', null, h('span.voce-titolo', null, n.titolo || '(senza titolo)'), h('span.voce-sotto', null, n.testo.slice(0, 80)))), () => MenuLungo.nota(n), n.titolo))));
     const imps = GRUPPI_ALTRO.filter(g => norm(g[1] + ' ' + g[2] + ' ' + PAROLE_ALTRO[g[0]]).split(/\s+/).some(p => p.startsWith(q) || q.split(/\s+/).some(w => w.length > 2 && p.startsWith(w))));
     if (imps.length) ris.appendChild(scheda('Impostazioni', imps.map(g => h('button.voce-lista', { onclick: () => { UI.altroSez = g[0]; vai('altro'); } },
       h('span.voce-corpo', null, h('span.voce-titolo', null, g[1]), h('span.voce-sotto', null, 'Altro › ' + g[1] + ' · ' + g[2]))))));
-    if (!ev.length && !tk.length && !nt.length && !imps.length) ris.appendChild(vuoto('Nessun risultato.'));
   }
   aggiorna();
   const campo = h('input.rapido', { type: 'search', placeholder: 'Cerca ovunque…', value: UI.q, oninput: (e: Event) => { UI.q = (e.target as HTMLInputElement).value; aggiorna(); } }) as HTMLInputElement;
@@ -539,7 +544,7 @@ function vistaCerca(): HTMLElement {
 // ---------- ALTRO (impostazioni base; l'editor completo arriva in Fase 4) ----------
 // v0.73: scheda Biblioteca (la pagina è nel chunk biblioteca-pagina.js)
 const vistaBiblioteca = () => { const d = h('div.pagina'); caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.pagina(d))
-  .then(() => { const v = UI.bibVista; if (v) { UI.bibVista = ''; Object.assign(BibliotecaPagina.stato, { vista: v, libro: '' }); BibliotecaPagina.monta(d); } })   // U-141 (R2): vista scelta dal tocco lungo
+  .then(() => { const v = UI.bibVista, l = UI.bibLibro; if (v || l) { UI.bibVista = ''; UI.bibLibro = ''; Object.assign(BibliotecaPagina.stato, { vista: v || 'tutti', libro: l, tab: 'panoramica' }); BibliotecaPagina.monta(d); } })   // U-141 (R2): vista scelta dal tocco lungo
   .catch(e => { d.textContent = e.message; }); return d; };
 function vistaAltro(): HTMLElement {
   const i = imp();
@@ -629,9 +634,9 @@ const GRUPPI_ALTRO: [string, string, string, string, string][] = [
 /** Parole che portano a ciascun gruppo dalla ricerca. */
 const PAROLE_ALTRO: Record<string, string> = {
   aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset suono suoni tap clic animazioni movimento grafica vivace stile',
-  studio: 'studio piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz profilo cronotipo sonno pausa',
+  studio: 'studio piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz profilo cronotipo sonno pausa serale sera silenzio soglia rifare metodi spiegazioni',
   calendario: 'categorie categoria notifiche notifica avvisi promemoria google calendar ics calendari esterni',
-  dati: 'drive google sincronizza sincronizzazione backup esporta importa dati account scollega',
+  dati: 'drive google sincronizza sincronizzazione backup esporta importa dati account scollega problemi tecnici registro versione salvataggio memoria',
 };
 
 function sezioneSuoni(salva: SalvaImp): HTMLElement {
