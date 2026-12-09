@@ -20,11 +20,11 @@ DATI = "Appunti.tutti().find(a => a.titolo === 'Prova riempimento')"
 TRATTI = "() => %s.mano.t.map(decodTratto).map(t => ({ f: t.f || '', n: t.p.length, x: t.p.reduce((s, q) => s + q[0], 0) / t.p.length }))" % DATI
 
 def chiudi_e_leggi(pg):
-    pg.click('.visore-testa button:has-text("Chiudi")'); pg.wait_for_timeout(300)
+    pg.click('.visore-testa button:has-text("Chiudi")'); pg.wait_for_selector('.mano-vivo', state='detached'); pg.evaluate('Stato.scritto()')
     return pg.evaluate(TRATTI)
 
 def riapri(pg):
-    pg.locator('.nota-tessera', has_text='Prova riempimento').first.click(); pg.wait_for_selector('.mano-vivo'); pg.wait_for_timeout(200)
+    pg.locator('.nota-tessera', has_text='Prova riempimento').first.click(); pg.wait_for_selector('.mano-vivo')
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -34,14 +34,14 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => localStorage.removeItem('pref-mano')")
-    pg.locator('.tabbar button', has_text='Appunti').click(); pg.wait_for_timeout(200)
+    pg.locator('.tabbar button', has_text='Appunti').click()
     pg.click('text=＋ Nuovo appunto'); pg.wait_for_selector('.appunto-modo')
-    pg.click('.appunto-modo button:has-text("A mano")'); pg.wait_for_selector('.mano-vivo'); pg.wait_for_timeout(200)
+    pg.click('.appunto-modo button:has-text("A mano")'); pg.wait_for_selector('.mano-vivo')
     pg.fill('.appunto-titolo', 'Prova riempimento')
     # ellisse colorata
     pg.click('.mano-barra button[aria-label^="Forme"]'); pg.click('.mano-barra button[aria-label^="Forme"]'); pg.wait_for_selector('.mano-opzioni .chip:has-text("Ellisse")')
     pg.click('.mano-opzioni .chip:has-text("Ellisse")'); pg.click('.mano-opzioni .chip:has-text("Colorata")')
-    pg.evaluate(EV, [[[100, 300], [200, 360], [300, 420]]]); pg.wait_for_timeout(150)
+    pg.evaluate(EV, [[[100, 300], [200, 360], [300, 420]]])
     t0 = chiudi_e_leggi(pg)
     ok(len(t0) == 1 and t0[0]['f'] and t0[0]['n'] > 40, 'ellisse colorata disegnata (%s)' % t0)
     riapri(pg)
@@ -49,7 +49,7 @@ with sync_playwright() as p:
     # 1. lazo: cerchia e trascina di 120 px a destra
     pg.click('.mano-barra button[aria-label^="Lazo"]')
     pg.evaluate(EV, [[[60, 260], [360, 260], [360, 470], [60, 470], [60, 262]]]); pg.wait_for_selector('.mano-azioni:not([hidden])')
-    pg.evaluate(EV, [[[200, 360], [260, 360], [320, 360]]]); pg.wait_for_timeout(150)
+    pg.evaluate(EV, [[[200, 360], [260, 360], [320, 360]]])
     t1 = chiudi_e_leggi(pg)
     ok(len(t1) == 1 and t1[0]['x'] > t0[0]['x'] + 20, 'il lazo ha spostato l’ellisse (x media %.0f → %.0f)' % (t0[0]['x'], t1[0]['x'] if t1 else 0))
     ok(len(t1) == 1 and t1[0]['f'] == t0[0]['f'], 'spostata con il lazo resta colorata (%s)' % (t1[0]['f'] if t1 else None))
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     dx = max(q[0] for q in prima); yc = sum(q[1] for q in prima) / len(prima)
     # dal foglio allo schermo: l'ellisse disegnata con centro a x = 200 px dello schermo ha centro t0 nel foglio
     scala = 200 / t0[0]['x']
-    pg.evaluate(EV, [[[dx * scala, yc * scala - 4], [dx * scala, yc * scala], [dx * scala, yc * scala + 4]]]); pg.wait_for_timeout(150)
+    pg.evaluate(EV, [[[dx * scala, yc * scala - 4], [dx * scala, yc * scala], [dx * scala, yc * scala + 4]]])
     t3 = chiudi_e_leggi(pg)
     pieni = [x for x in t3 if x['f']]
     ok(t3 and sum(x['n'] for x in t3) < len(prima), 'la gomma parziale ha tagliato l’ellisse (%d → %d punti)' % (len(prima), sum(x['n'] for x in t3)))
