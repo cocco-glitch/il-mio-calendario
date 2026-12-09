@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     barra = pg.evaluate(BARRA)
     pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto')
-    pg.locator('details.personalizza > summary').click()
+    pg.locator('details.personalizza > summary').click(); pg.evaluate("document.querySelectorAll('details.pers-gruppo').forEach(d => d.open = true)")
     pg.wait_for_selector('input[aria-label$="» nella barra"]', state='attached')
     nomi = pg.evaluate(INTERR)
     ok(sorted(nomi) == sorted(barra), 'interruttori = sezioni della barra: %s / %s' % (nomi, barra))

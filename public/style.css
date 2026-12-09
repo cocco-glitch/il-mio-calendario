@@ -1024,6 +1024,8 @@ button, a, .chip, [role=tab], .nota-tessera { touch-action: manipulation; }   /*
 .preset-scheda.attivo { outline: 2px solid var(--accento-testo); }
 details.personalizza { margin-top: 8px; }
 details.personalizza > summary { cursor: pointer; padding: 10px 4px; font-weight: 600; min-height: 44px; }
+.pers-gruppo { margin-top: 8px; }   /* U-068: i 5 gruppi di Personalizza */
+.pers-gruppo > summary small { display: block; font-weight: 400; }
 /* U-113 (R16): una sola interfaccia per le chiavi AI (IA.campoChiave), un fornitore per riga apribile */
 .chiave-ai { border-top: 1px solid var(--linea); }
 .chiave-ai > summary { cursor: pointer; padding: 12px 4px; font-weight: 600; min-height: 44px; }

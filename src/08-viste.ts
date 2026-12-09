@@ -604,7 +604,11 @@ function vistaAltro(): HTMLElement {
 
   // v0.34: Altro = scorciatoie in vista + 4 gruppi di impostazioni (sotto-pagine)
   switch (UI.altroSez) {
-    case 'aspetto': return h('div.pagina.sotto', null, sezionePreset(salvaImp), sezioneSuoni(salvaImp), h('details.personalizza', null, h('summary', null, 'Personalizza'), sezioneAspetto(salvaImp), sezioneLayout(salvaImp), sezionePresetMiei(salvaImp)));   // v0.60 (U8)
+    case 'aspetto': { const [colori, testo] = sezioneAspetto(salvaImp), [schermo, riquadri] = sezioneLayout(salvaImp), g = '.og-piega.pers-gruppo';   // U-068: 25 impostazioni insieme → 5 gruppi
+      return h('div.pagina.sotto', null, sezionePreset(salvaImp), sezioneSuoni(salvaImp), piegato('.personalizza', 'Personalizza', null,
+        piegato(g, 'Colori', 'tema, accento, sfondo, vetro', colori), piegato(g, 'Testo e forme', 'carattere, dimensione, densità, angoli', testo),
+        piegato(g, 'Schermata e barra', 'vista iniziale, sezioni nella barra', schermo), piegato(g, 'Riquadri di Oggi', 'ordine e visibilità', riquadri),
+        piegato(g, 'I miei preset', 'salva e riapplica un aspetto', sezionePresetMiei(salvaImp)))); }   // v0.60 (U8)
     case 'studio': return h('div.pagina.sotto', null, Dominio.sezione(), sezioneStudio(salvaImp), Spiega.sezione(), h('details.personalizza', null, h('summary', null, 'Avanzate'), Regole.sezioneAltro()));   // v0.60: il raro in «Avanzate»   // v0.52: profilo e materie
     case 'calendario': return h('div.pagina.sotto', null, scheda('Categorie', cats, nuovaCat), sezioneNotifiche(salvaImp), sezioneCalendari(salvaImp));
     case 'dati': return h('div.pagina.sotto', null, sezDrive, sezDati, versione);
@@ -663,38 +667,45 @@ const CAMPI_ASPETTO: (keyof Impostazioni)[] = ['tema', 'accento', 'sfondo', 'fon
 
 /** U-114: l'accento in uso, con la stessa migrazione dell'avvio (`09-main.ts`): i vecchi blu valgono il predefinito. */
 const accentoInUso = (i: Impostazioni) => !i.accento || i.accento === '#6c8cff' || i.accento === '#2f6bea' ? '#0f6e78' : i.accento;
-function sezioneAspetto(salva: SalvaImp): HTMLElement {
+/** U-068 (⭐ menu): un gruppo apribile che resta aperto ai ridisegni dopo un salvataggio (prima «Personalizza» si richiudeva a ogni scelta). */
+const persAperte = new Set<string>();
+function piegato(cls: string, t: string, sotto: string | null, ...el: (HTMLElement | null)[]): HTMLDetailsElement {
+  const d = h('details' + cls, { open: persAperte.has(t), ontoggle: () => { d.open ? persAperte.add(t) : persAperte.delete(t); } },
+    h('summary', null, sotto === null ? t : h('span', null, t, h('small.tenue', null, sotto)), sotto === null ? null : icona('dx', 18)), ...el) as HTMLDetailsElement;
+  return d;
+}
+function sezioneAspetto(salva: SalvaImp): HTMLElement[] {
   const i = imp(), sel = (o: [string, string][], v: string, k: keyof Impostazioni, num = false) => selettore(o, v, function (this: HTMLSelectElement) { salva({ [k]: num ? +this.value : this.value, preset: '' } as any); });
-  return scheda('Aspetto',
+  return [scheda('Colori',
     riga('Tema', sel([['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']], i.tema, 'tema')),
     riga('Colore accento', h('span.anteprima-tema', null, ACCENTI.map(c => h('button.campione' + (c === accentoInUso(i) ? '.attivo' : ''), { style: { background: c }, 'aria-label': 'Accento ' + c, onclick: () => salva({ accento: c, preset: '' }) })),
       h('input', { type: 'color', value: accentoInUso(i), 'aria-label': 'Altro colore', onchange: (e: Event) => salva({ accento: (e.target as HTMLInputElement).value, preset: '' }) }))),
     riga('Sfondo', h('input', { type: 'color', value: i.sfondo || (document.documentElement.dataset.tema === 'scuro' ? '#0e1014' : '#f4f5f8'), onchange: (e: Event) => salva({ sfondo: (e.target as HTMLInputElement).value, preset: '' }) }),
       i.sfondo ? h('button.btn-testo', { onclick: () => salva({ sfondo: '', preset: '' }) }, 'Del tema') : null),
-    riga('Effetto vetro', sel([['si', 'Vetro leggero'], ['no', 'Superfici piene']], (i as any).vetro === false || (i as any).vetro === 'no' ? 'no' : 'si', 'vetro' as any), h('span.tenue.piccolo', null, 'Barra e fogli traslucidi')),
-    riga('Carattere', sel([['sistema', 'Sistema'], ['arrotondato', 'Arrotondato'], ['serif', 'Serif'], ['mono', 'Monospazio']], i.font || 'sistema', 'font')),
+    riga('Effetto vetro', sel([['si', 'Vetro leggero'], ['no', 'Superfici piene']], (i as any).vetro === false || (i as any).vetro === 'no' ? 'no' : 'si', 'vetro' as any), h('span.tenue.piccolo', null, 'Barra e fogli traslucidi'))),
+    scheda('Testo e forme', riga('Carattere', sel([['sistema', 'Sistema'], ['arrotondato', 'Arrotondato'], ['serif', 'Serif'], ['mono', 'Monospazio']], i.font || 'sistema', 'font')),
     riga('Dimensione testo', sel([['0.9', 'Piccolo'], ['1', 'Normale'], ['1.1', 'Grande'], ['1.25', 'Molto grande']], String(i.scala || 1), 'scala', true)),
     riga('Densità', sel([['comoda', 'Comoda'], ['compatta', 'Compatta']], i.densita || 'comoda', 'densita')),
-    riga('Angoli', sel([['4', 'Squadrati'], ['10', 'Leggeri'], ['14', 'Arrotondati'], ['22', 'Molto arrotondati']], String(i.raggio != null ? i.raggio : 14), 'raggio', true)));
+    riga('Angoli', sel([['4', 'Squadrati'], ['10', 'Leggeri'], ['14', 'Arrotondati'], ['22', 'Molto arrotondati']], String(i.raggio != null ? i.raggio : 14), 'raggio', true)))];
 }
 
-function sezioneLayout(salva: SalvaImp): HTMLElement {
+function sezioneLayout(salva: SalvaImp): HTMLElement[] {
   const i = imp(), ord = (() => { const o = (i.widget || []).filter(w => WIDGET.some(x => x[0] === w)); for (const [w] of WIDGET) if (!o.includes(w)) (w === 'ripassi' || w === 'chiusura' || w === 'studiaora') ? o.unshift(w) : o.push(w); return o; })();
   const nasc = new Set(i.widgetNascosti || []), tabN = new Set(i.tabNascoste || []);
   const sposta = (idx: number, d: number) => { const o = ord.slice(); const [x] = o.splice(idx, 1); o.splice(idx + d, 0, x); salva({ widget: o, preset: '' }); };
-  return scheda('Layout',
+  return [scheda('Schermata e barra',
     riga('Vista iniziale', selettore([['oggi', 'Oggi'], ['giorno', 'Giorno'], ['settimana', 'Settimana'], ['mese', 'Mese'], ['agenda', 'Agenda']], i.vistaIniziale, function (this: HTMLSelectElement) { salva({ vistaIniziale: this.value as Impostazioni['vistaIniziale'], preset: '' }); })),
     riga('Barra delle sezioni su PC', selettore([['auto', 'Laterale'], ['basso', 'In basso']], i.nav || 'auto', function (this: HTMLSelectElement) { salva({ nav: this.value as Impostazioni['nav'], preset: '' }); })),
-    h('div.gruppo-titolo', null, 'Riquadri di Oggi (ordine e visibilità)'),
+    h('div.gruppo-titolo', null, 'Sezioni nella barra'),
+    // U-115: solo le sezioni che la barra ha davvero (09-main.ts, `schede`): «Promemoria» e «Note» non ci sono, i loro interruttori non facevano nulla
+    [['cal', 'Calendario'], ['studio', 'Studio'], ['biblioteca', 'Biblioteca'], ['appunti', 'Appunti']].map(([s, t]) => h('div.widget-riga', null, h('span.nome', null, t),
+      h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + t + '» nella barra', checked: !tabN.has(s), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? tabN.delete(s) : tabN.add(s); salva({ tabNascoste: Array.from(tabN), preset: '' }); } }), h('span'))))),
+    scheda('Riquadri di Oggi',
     ord.map((w, idx) => h('div.widget-riga', null,
       h('span.nome', null, (WIDGET.find(x => x[0] === w) || [w, w])[1]),
       h('button.btn-ico', { 'aria-label': 'Su', disabled: idx === 0, onclick: () => sposta(idx, -1) }, '↑'),
       h('button.btn-ico', { 'aria-label': 'Giù', disabled: idx === ord.length - 1, onclick: () => sposta(idx, 1) }, '↓'),
-      h('label.interruttore', { title: 'Mostra' }, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + (WIDGET.find(x => x[0] === w) || [w, w])[1] + '» in Oggi', checked: !nasc.has(w), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? nasc.delete(w) : nasc.add(w); salva({ widgetNascosti: Array.from(nasc), preset: '' }); } }), h('span')))),
-    h('div.gruppo-titolo', null, 'Sezioni nella barra'),
-    // U-115: solo le sezioni che la barra ha davvero (09-main.ts, `schede`): «Promemoria» e «Note» non ci sono, i loro interruttori non facevano nulla
-    [['cal', 'Calendario'], ['studio', 'Studio'], ['biblioteca', 'Biblioteca'], ['appunti', 'Appunti']].map(([s, t]) => h('div.widget-riga', null, h('span.nome', null, t),
-      h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + t + '» nella barra', checked: !tabN.has(s), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? tabN.delete(s) : tabN.add(s); salva({ tabNascoste: Array.from(tabN), preset: '' }); } }), h('span')))));
+      h('label.interruttore', { title: 'Mostra' }, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + (WIDGET.find(x => x[0] === w) || [w, w])[1] + '» in Oggi', checked: !nasc.has(w), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? nasc.delete(w) : nasc.add(w); salva({ widgetNascosti: Array.from(nasc), preset: '' }); } }), h('span')))))];
 }
 
 const PRESET_BASE: { nome: string; valori: Partial<Impostazioni> }[] = [

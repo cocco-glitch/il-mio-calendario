@@ -20,6 +20,7 @@ const Aiuti = (() => {
     { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
     { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
     { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'La barra della penna sta su una riga: tocca di nuovo la penna (o l’evidenziatore, la gomma) per tipo e spessore, il cerchio per i colori. In questo menu ⋯: tutto schermo, sfondo del foglio, righello, pagine e lettura della scrittura. ▴ riduce la barra allo strumento attivo con annulla e ripeti.' },
+    { id: 'persgruppi', dove: ['altro'], sel: '.pers-gruppo > summary', testo: 'Personalizza è diviso in gruppi: tocca un titolo per aprirlo. Resta aperto mentre cambi le impostazioni.' },
     { id: 'setpiega', dove: [], sel: '.set-piega > summary', testo: 'Le impostazioni che si cambiano di rado sono chiuse qui: tocca il titolo per aprirle.' },
     { id: 'setcat', dove: [], sel: '.cat-voce', testo: 'Tocca una categoria per cambiarne nome, colore o visibilità, oppure per eliminarla.' },
     { id: 'barra', dove: ['oggi'], sel: '.tabbar button[aria-current="page"]', testo: 'Tieni premuta una sezione della barra per aprire le sue scorciatoie.' },

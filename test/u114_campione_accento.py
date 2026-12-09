@@ -20,7 +20,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: js.append(str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => { UI.altroSez = 'aspetto'; vai('altro'); }"); pg.wait_for_selector('details.personalizza')
-    pg.evaluate("() => document.querySelector('details.personalizza').open = true")
+    pg.evaluate("() => { document.querySelector('details.personalizza').open = true; document.querySelectorAll('details.pers-gruppo').forEach(d => d.open = true); }")
     pg.wait_for_selector('button.campione')
     ok(pg.evaluate(ATT) == ['Accento #0f6e78'], 'con l\'accento predefinito il suo campione è attivo: %s' % pg.evaluate(ATT))
     # ogni campione cambia davvero l'accento
@@ -32,7 +32,7 @@ with sync_playwright() as p:
         pg.reload(); pg.wait_for_selector('.tabbar')
         if pg.evaluate(ACC) != c: fermi.append('%s→%s' % (c, pg.evaluate(ACC)))
         pg.evaluate("() => { UI.altroSez = 'aspetto'; vai('altro'); }"); pg.wait_for_selector('details.personalizza')
-        pg.evaluate("() => document.querySelector('details.personalizza').open = true"); pg.wait_for_selector('button.campione')
+        pg.evaluate("() => { document.querySelector('details.personalizza').open = true; document.querySelectorAll('details.pers-gruppo').forEach(d => d.open = true); }"); pg.wait_for_selector('button.campione')
     ok(not fermi, 'ogni campione resta come accento anche dopo il riavvio: %s' % fermi)
     # preset «Predefinito»: accento del predefinito vero
     ok(pg.evaluate("PRESET_BASE.find(x => x.nome === 'Predefinito').valori.accento") == '#0f6e78', 'il preset «Predefinito» usa #0f6e78')

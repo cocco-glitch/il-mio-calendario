@@ -5,7 +5,7 @@
 import json, re, subprocess, sys, time, socket
 from playwright.sync_api import sync_playwright
 
-from comune import servi, chiudi_rete, ruolo_url   # U-121 (R15): porta scelta dal sistema (prima 8766 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1; K-12: goto con ?ruolo=owner
+from comune import servi, chiudi_rete, ruolo_url, classico   # U-121 (R15): porta scelta dal sistema (prima 8766 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1; K-12: goto con ?ruolo=owner
 srv, BASE = servi()
 err, rete_ai = [], []
 def ok(c, m):
@@ -44,7 +44,7 @@ def giro(pg, sbagliate):
     return prima
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844}); chiudi_rete(pg.context)
+        b = p.chromium.launch(); pg = classico(b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844})).new_page(); chiudi_rete(pg.context)
         pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")
         pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         for host in ['api.groq.com', 'generativelanguage.googleapis.com', 'api.xkiro.com', 'api.cohere.com', 'router.requesty.ai']:

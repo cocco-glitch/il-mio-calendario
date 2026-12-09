@@ -50,7 +50,7 @@ with sync_playwright() as p:
     # 3. preset con un nome già usato, poi uno nuovo, poi eliminato
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto')
-    pg.locator('details.personalizza > summary').click()
+    pg.locator('details.personalizza > summary').click(); pg.evaluate("document.querySelectorAll('details.pers-gruppo').forEach(d => d.open = true)")
     salva_preset = pg.locator('button', has_text='Salva l\'aspetto attuale come preset')
     salva_preset.scroll_into_view_if_needed(); salva_preset.click()
     pg.locator('input[placeholder^="Nome del preset"]').fill('minimal')
@@ -62,7 +62,7 @@ with sync_playwright() as p:
     pg.wait_for_function("() => Stato.tutti('preset').some(p => p.nome === 'Esami') && imp().preset === 'Esami'", timeout=5000)
     ok(True, 'un preset con un nome nuovo si salva ed è attivo')
     pg.wait_for_selector('details.personalizza')
-    if not pg.evaluate("() => document.querySelector('details.personalizza').open"): pg.locator('details.personalizza > summary').click()   # ridisegnata dopo il salvataggio
+    if not pg.evaluate("() => document.querySelector('details.personalizza').open"): pg.locator('details.personalizza > summary').click(); pg.evaluate("document.querySelectorAll('details.pers-gruppo').forEach(d => d.open = true)")   # ridisegnata dopo il salvataggio
     chip = pg.locator('button.chip', has_text='Esami'); chip.wait_for()   # ★ diventa un'icona SVG
     ok('attivo' in (chip.get_attribute('class') or ''), 'il chip «Esami» è acceso')
     chip.click(); pg.locator('dialog button', has_text='Elimina preset').click()
