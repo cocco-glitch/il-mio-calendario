@@ -105,8 +105,13 @@ const FiltroQuiz = (() => {
   /** Rimandi alla struttura di un libro qualsiasi (⭐ universalità); «sezione trasversale», «cella della tabella», «grafico di …» sono contenuto. */
   const RIMANDO = RegExp('\\b(capitol[oi]|paragraf[oi]|nel testo|la fonte|il brano|(?:nella|dalla|questa|seguente) (?:tabella|sezione|figura|appendice|pagina)'
     + "|(?:nel|dal|questo|seguente) (?:esercizio|riquadro)|nell[’'](?:esercizio|appendice)|(?:capitolo|sezione|tabella|figura|esercizio|esempio|pagina|appendice|lab|unità|lezione|modulo) \\d+"
-    + '|(?:nel|del|al|il|dal|questo) lab(?:oratorio)?|section|table|chapter)\\b', 'i');
-  const ESTREMO = /\b(?:sempre|mai|nessun[oa]?|esclusiv\w*|unicamente|definitiv\w*|assolut\w*|scompars\w*|eliminazion\w*|total(?:e|mente)|completa(?:mente)?|divieto|obbligo)\b/i;
+    + '|(?:nel|del|al|il|dal|questo) lab(?:oratorio)?|section|table|chapter'
+    // 09/12 (giudici v3; ⭐ universalità: struttura di un libro qualsiasi): «il testo cita…», «indicato nell'introduzione», «obiettivi della sezione»
+    + "|(?:il|lo|questo) (?:testo|brano|libro|manuale|autore) (?:cita|menziona|descrive|indica|riporta|afferma|dice|elenca|presenta)|(?:cita|menziona|riporta|elenca) (?:il|lo|questo) (?:testo|brano|libro|manuale|autore)\\b|(?:indicat|descritt|riportat|menzionat|citat)[oaie] nell[’']introduzione"
+    + '|obiettiv[oi] (?:di apprendimento|della sezione|del capitolo|didattic[oi])|learning objectives)\\b', 'i');
+  /** 09/12 (giudici v3): una citazione che è una domanda (esercizio, «Grasp Check») o il riquadro degli obiettivi della sezione non afferma un fatto. */
+  const NON_FATTO = /\?\s*$|_{3,}|\b(?:learning objectives|by the end of this (?:section|chapter|module)|you will be able to|obiettivi (?:di apprendimento|della sezione|del capitolo)|al termine (?:di questa|di questo|della|del) (?:sezione|capitolo|unità|lezione)|sarai in grado di)\b/i;
+  const ESTREMO = /\b(?:sempre|mai|nessun[oa]?|esclusiv\w*|unicamente|soltanto|definitiv\w*|assolut\w*|scompars\w*|eliminazion\w*|total(?:e|mente)|completa(?:mente)?|divieto|obbligo)\b/i;
   const NON_DIGITABILE = /[²³¹⁰⁴-⁹⁻⁺·×÷Δδπ→←↔≈≠≤≥√∞°µ±_^]/;
   /** 05/12 (simulazione studente, intervento 5): «corretta più lunga» come nel validatore (`07-validatore.ts`, biasRapporto/biasDifferenza/lungaMax).
    *  Con 5 opzioni la corretta è la più lunga nel 20% dei casi per puro caso: da sola non è un indizio. Lo è se è MARCATA (≥ 1,65 volte e
@@ -142,7 +147,9 @@ const FiltroQuiz = (() => {
       // intestazioni interne copiate nel testo («[[file, p. 3]]», numeri di frase «⟨12⟩», identificativi «cx-6aef489a» anche tra parentesi): per lo studente
       // sono rumore. In domanda e opzioni anche «(file, p. 12)»; nelle spiegazioni il rimando alla pagina resta (lo chiede la regola del «Il concetto»)
       const interne = (t: string) => typeof t !== 'string' ? t : t.replace(/\s*\[\[[^\]]*\]\]/g, '').replace(/\s*⟨\d+⟩/g, '')
-        .replace(/\s*\([^()]*\b[a-z]{2}-[0-9a-f]{8}\b[^()]*\)/g, '').replace(/\s*\b[a-z]{2}-[0-9a-f]{8}\b/g, '');
+        .replace(/\s*\([^()]*\b[a-z]{2}-[0-9a-f]{8}\b[^()]*\)/g, '').replace(/\s*\b[a-z]{2}-[0-9a-f]{8}\b/g, '')
+        // 09/12 (giudici v3): il numero di frase ⟨n⟩ ripreso a parole, «(fonte 10)», «(frasi 36, 37)», «citata nella fonte 28»: è il nostro formato, non del libro
+        .replace(/\s*\((?:font[ei]|fras[ei])\s*\d+(?:\s*(?:,|e|-|–)\s*\d+)*\)/gi, '').replace(/\s+(?:nella|dalla|alla|della|in)\s+(?:fonte|frase)\s+\d+(?:\s*(?:,|e|-|–)\s*\d+)*\b/gi, '');
       const intest = (t: string) => typeof t !== 'string' ? t : interne(t).replace(/\s*\((?:[^()]*,\s*)?pp?\.\s*\d+(?:\s*[-–]\s*\d+)?\)/g, '');
       d.q = intest(d.q); d.o = d.o.map(intest);
       for (const k of ['e', 'ew']) if (Array.isArray(d[k])) d[k] = d[k].map(interne); }
@@ -160,7 +167,12 @@ const FiltroQuiz = (() => {
     if (d.t === 'fill' && Array.isArray(d.a)) d.a = Locale.digitabili(d.a.map(String));
     if (Array.isArray(d.cit)) d.cit = d.cit.map((c: any) => { if (!c || typeof c.t !== 'string') return c; if (n2(fontiTesto).includes(n2(c.t))) return c; const v = Locale.citazioneVera(c.t, fontiTesto); return v ? { ...c, t: v } : c; });
     // 09/12 (giudici sul collaudo v2, «Lab 1»): una riga d'esercizio da compilare («X ~ Exp(_____)», «3rd quartile = ____») non sostiene nessuna risposta
-    if (Array.isArray(d.cit) && d.cit.length && d.cit.every((c: { t?: unknown } | null) => typeof c?.t === 'string' && /_{3,}/.test(c.t))) p.push('citazione con spazi da compilare (esercizio): cita una frase della fonte che contiene la risposta');
+    // una citazione che non afferma un fatto accanto a una che lo afferma si toglie; se restano solo quelle, la domanda torna indietro
+    if (Array.isArray(d.cit) && d.cit.some((c: { t?: unknown } | null) => typeof c?.t === 'string' && !NON_FATTO.test(c.t)))
+      d.cit = d.cit.filter((c: { t?: unknown } | null) => typeof c?.t !== 'string' || !NON_FATTO.test(c.t));
+    else if (Array.isArray(d.cit) && d.cit.length && d.cit.every((c: { t?: unknown } | null) => typeof c?.t === 'string' && NON_FATTO.test(c.t)))
+      p.push(d.cit.some((c: { t: string }) => /_{3,}/.test(c.t)) ? 'citazione con spazi da compilare (esercizio): cita una frase della fonte che contiene la risposta'
+        : 'citazione che non afferma un fatto (domanda d\'esercizio od obiettivi della sezione): cita la frase della fonte che spiega la risposta');
     if (!LV.includes(d.lv)) d.lv = d.t === 'fill' ? 'Completamento' : 'Applicativo';
     if (!Array.isArray(d.e) || d.e.filter((x: any) => typeof x === 'string' && x.trim()).length < 3) p.push('correzione passo-passo troppo corta');
     if (d.t === 'mcq') {

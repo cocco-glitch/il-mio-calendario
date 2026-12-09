@@ -26,8 +26,13 @@ Casi veri dalle domande PRONTE del collaudo con AI vera giudicate alla cieca da 
   opzioni copiate tali e quali da una fonte inglese («Bivariate data», statistica; «Cell membrane», biologia; «Standard Deviation» in maiuscole) → parole
   inglesi; restano «La membrana cellulare», i nomi di enti («Wage and Hour Division», diritto) e i nomi scientifici («Homo sapiens», biologia), le
   derivate da un nome («keynesiane», economia). Fonte mista (appunti italiani + libro inglese): la lingua si decide blocco per blocco.
+- R (09/12, giudici v3): il numero di frase ⟨n⟩ ripreso a parole nelle spiegazioni («(fonte 10)», «(frasi 36, 37)», «citata nella fonte 28»;
+  farmacologia, biologia) → tolto; «fonti di energia», «fonte primaria» (economia) restano.
+- S (09/12, giudici v3): «cita il testo», «come indicato nell'introduzione», «obiettivi della sezione» (fisica, storia, biologia) → riferimento al testo;
+  «l'introduzione dell'euro» (economia) resta.
+- T (09/12, giudici v3): citazioni che non affermano un fatto (domanda d'esercizio, riquadro degli obiettivi, in inglese e in italiano) → scartata.
 - G: nessun errore JS."""
-import os
+import os, re
 from playwright.sync_api import sync_playwright
 from comune import servi
 
@@ -98,6 +103,24 @@ CASI = {
     'Q3': dict(mcq('Quale grandezza si conserva in un urto elastico?', ["L'energia cinetica totale", 'La sola velocità', 'La temperatura', 'La massa di un solo corpo', "L'accelerazione"],
                ['Cambia in modulo (cx-1a2b3c4d, p. 12).', 'Non è in gioco.', 'Non si conserva.', 'Cambia.']),
                e=['Cosa chiede: la grandezza conservata [[Fisica.pdf, p. 40]] ⟨12⟩', 'Il concetto: urto elastico', 'Passaggio 1: niente dissipazione', 'In sintesi: si conserva l\'energia cinetica']),
+    'R': dict(mcq('Quale classe di antiaritmici blocca i canali del sodio con cinetica rapida?', ['La classe IB', 'La classe IC', 'La classe II', 'La classe III', 'La classe IV'],
+              ['Cinetica lenta (fonte 10).', 'Agisce sui recettori beta (frase 3).', 'Prolunga la ripolarizzazione, descritta nella fonte 28.', 'Blocca i canali del calcio.']),
+              e=['Cosa chiede: la cinetica di chinidina (fonte 10) e procainamide (fonte 14)', 'Il concetto: molecola anfipatica inserita nella membrana (fonte 36, 37)',
+                 'Passaggio 1: controindicazione citata nella fonte 28.', 'In sintesi: le fonti di energia rinnovabili e la fonte primaria restano parole normali']),
+    # S (giudici v3): rimandi al libro scritti a parole (fisica, storia, biologia) e, per controllo, contenuto con le stesse parole (economia, medicina)
+    'S1': mcq('Quale settore medico cita il testo tra gli ambiti di applicazione?', ['La diagnostica per immagini', 'La chirurgia', 'La pediatria', 'La dermatologia', 'L\'ortopedia'], ['No.', 'No.', 'No.', 'No.']),
+    'S2': mcq('Qual è lo scopo della storiografia come indicato nell\'introduzione?', ['Ricostruire il passato dalle fonti', 'Prevedere il futuro', 'Giudicare i sovrani', 'Elencare le date', 'Raccontare miti'], ['No.', 'No.', 'No.', 'No.']),
+    'S3': mcq('Quale abilità rientra negli obiettivi della sezione sulla membrana?', ['Descrivere il doppio strato', 'Contare i cromosomi', 'Misurare il pH', 'Sequenziare il DNA', 'Coltivare batteri'], ['No.', 'No.', 'No.', 'No.']),
+    'S4': mcq('Quali effetti ebbe l\'introduzione dell\'euro sui prezzi al consumo?', ['Un aumento percepito dei prezzi', 'Un crollo dei salari', 'La fine del commercio', 'Il ritorno al baratto', 'Nessun cambio di valuta'], ['No.', 'No.', 'No.', 'No.']),
+    # T (giudici v3): citazioni che non affermano un fatto: domanda d'esercizio (fisica), obiettivi della sezione (fisica in inglese, biologia in italiano)
+    'T1': dict(mcq('Qual è la resistenza equivalente di N resistori uguali in parallelo?', ['R/N', 'NR', 'R', 'R²', 'N/R'], ['No.', 'No.', 'No.', 'No.']),
+               cit=[{'t': 'What is the equivalent resistance for this group of parallel resistors?'}]),
+    'T4': dict(mcq('Qual è la resistenza equivalente di N resistori uguali in parallelo?', ['R/N', 'NR', 'R', 'R²', 'N/R'], ['No.', 'No.', 'No.', 'No.']),
+               cit=[{'t': 'What is the equivalent resistance for this group of parallel resistors?'}, {'t': 'The degrees of freedom for the test of homogeneity are (number of columns - 1).'}]),
+    'T2': dict(mcq('A cosa serve un trasformatore?', ['A cambiare la tensione', 'A generare carica', 'A immagazzinare energia', 'A misurare la corrente', 'A isolare i fili'], ['No.', 'No.', 'No.', 'No.']),
+               cit=[{'t': '20.2 Motors, Generators, and Transformers SECTION LEARNING OBJECTIVES By the end of this section, you will be able to do the following: • Explain how transformers work'}]),
+    'T3': dict(mcq('Che cosa forma il doppio strato della membrana?', ['I fosfolipidi', 'Gli zuccheri', 'Gli acidi nucleici', 'Le vitamine', 'I sali minerali'], ['No.', 'No.', 'No.', 'No.']),
+               cit=[{'t': 'Al termine di questa sezione sarai in grado di descrivere la struttura della membrana.'}]),
     'Q4': mcq('Come si chiamano i dati con due variabili per ogni unità?', ['Bivariate data', 'Dati univariati', 'Dati nominali', 'Dati ordinali', 'Dati discreti'], ['No.', 'No.', 'No.', 'No.']),
     'Q5': mcq('Quale struttura circonda la cellula?', ['Cell membrane', 'Il nucleo', 'Il citoplasma', 'Il ribosoma', 'Il mitocondrio'], ['No.', 'No.', 'No.', 'No.']),
     'Q7': mcq('Quale divisione federale tutela i salari minimi?', ['Wage and Hour Division', 'Il Dipartimento della Difesa', 'Il Senato', 'La Corte suprema', 'Il Tesoro'], ['No.', 'No.', 'No.', 'No.']),
@@ -116,7 +139,7 @@ with sync_playwright() as p:
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
     pg.evaluate("async () => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof FiltroQuiz !== 'undefined'); }")
     r = pg.evaluate("""([casi, fonte]) => Object.fromEntries(Object.entries(casi).map(([k, d]) => { const x = JSON.parse(JSON.stringify(d));
-      return [k, { p: FiltroQuiz.controlla(x, fonte, []), ew: x.ew, e: x.e, q: x.q, o: x.o }]; }))""", [CASI, FONTE])
+      return [k, { p: FiltroQuiz.controlla(x, fonte, []), ew: x.ew, e: x.e, q: x.q, o: x.o, cit: x.cit }]; }))""", [CASI, FONTE])
     FONTE_IT = ('Nel Sistema Internazionale la forza si misura in newton, il lavoro in joule, la potenza in watt e la temperatura assoluta in kelvin. '
                 'La pressione è il rapporto fra la forza e la superficie e si misura in pascal. Le proteine hanno una struttura primaria, secondaria e terziaria. '
                 'Lo schermo è formato da pixel. Gli enzimi sono proteine che accelerano le reazioni.')
@@ -132,6 +155,14 @@ with sync_playwright() as p:
     ok(any(m.startswith('parole inglesi') and 'folding' in m for m in ri['P2']), 'P2: fonte italiana di biologia, «folding» assente dalla fonte → parole inglesi (%s)' % ri['P2'])
     ok(not any(m.startswith('parole inglesi') for m in r['P3']['p']), 'P3: fonte inglese, «parkinsoniani» e «300 kelvin» → non inglesi (%s)' % r['P3']['p'])
     ok(r['Q1']['o'][0] == 'Ininfiammabile' and r['Q2']['o'][0] == 'È ininfluente', 'Q1-Q2: «Ininfiammabile», «ininfluente» restano (%s · %s)' % (r['Q1']['o'][0], r['Q2']['o'][0]))
+    ok(not any(re.search(r'\b(?:fonte|frasi?) \d', x) for x in r['R']['e'] + r['R']['ew']) and 'fonti di energia' in r['R']['e'][3] and 'fonte primaria' in r['R']['e'][3]
+       and r['R']['e'][2] == 'Passaggio 1: controindicazione citata.' and r['R']['ew'][0] == 'Cinetica lenta.',
+       'R: numeri di frase ripresi a parole tolti, «fonti di energia» e «fonte primaria» restano (%s · %s)' % (r['R']['e'][0], r['R']['ew'][2]))
+    for k in ('S1', 'S2', 'S3'): ok(any(m.startswith('riferimento al') for m in r[k]['p']), '%s: rimando al libro a parole → scartata (%s)' % (k, r[k]['p']))
+    ok(not any(m.startswith('riferimento al') for m in r['S4']['p']), 'S4: «l\'introduzione dell\'euro» è contenuto, resta (%s)' % r['S4']['p'])
+    for k in ('T1', 'T2', 'T3'): ok(any(m.startswith('citazione che non afferma') for m in r[k]['p']), '%s: citazione che non afferma un fatto → scartata (%s)' % (k, r[k]['p']))
+    ok(not any(m.startswith('citazione che non afferma') for m in r['A']['p'] + r['Q3']['p']), 'T: una citazione che afferma un fatto resta valida')
+    ok(not any(m.startswith('citazione che non afferma') for m in r['T4']['p']) and len(r['T4']['cit']) == 1, 'T4: la domanda d\'esercizio accanto a una frase vera si toglie, la domanda resta (%s · %d citazioni)' % (r['T4']['p'], len(r['T4']['cit'])))
     ok(not any('cx-' in x or 'p. 12' in x for x in r['Q3']['ew']) and not any('[[' in x or '⟨' in x for x in r['Q3']['e']), 'Q3: intestazioni interne tolte (%s · %s)' % (r['Q3']['ew'][0], r['Q3']['e'][0]))
     ok(not any(m.startswith('parole inglesi') for m in r['Q8']['p'] + r['Q11']['p']), 'Q8, Q11: «Homo sapiens» (biologia), «keynesiane» (economia) restano (%s · %s)' % (r['Q8']['p'], r['Q11']['p']))
     ok(any(m.startswith('parole inglesi') for m in r['Q9']['p']), 'Q9: «Standard Deviation» (nella fonte in minuscolo) → parole inglesi (%s)' % r['Q9']['p'])
