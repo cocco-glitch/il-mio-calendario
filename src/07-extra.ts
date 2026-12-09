@@ -28,15 +28,14 @@ function vistaErrori(): HTMLElement {
   const lista = tutteLeSchede().filter(x => daRifare(x.s.id));
   const perMat = new Map<string, typeof lista>();
   for (const x of lista) { if (!perMat.has(x.mat.m)) perMat.set(x.mat.m, []); perMat.get(x.mat.m)!.push(x); }
-  const soglia = h('input', { type: 'number', min: '0', max: '100', value: String(sogliaErrori()), inputMode: 'numeric', onchange: (e: Event) => {
-    const i = imp() as any; i.sogliaErrori = Math.max(0, Math.min(100, parseInt((e.target as HTMLInputElement).value, 10) || 70)); Stato.salva(i);
-  } });
+  // U-169: la soglia si cambia in un posto solo (Altro › Studio e AI); qui si legge e si raggiunge con un tocco
+  const soglia = h('button.btn-testo', { type: 'button', onclick: () => { UI.altroSez = 'studio'; vai('altro'); } }, sogliaErrori() + '% · Cambia');
   return h('div.vista-errori', null,   // v0.57 (BP6 · INP): le card fuori schermo non vengono impaginate (content-visibility)
     sezioneDomande(),
     Regole.sezioneTipici(),
     AIGen.sezione(),
     h('section.card', null, h('div.tenue.piccolo', null, 'Qui ci sono le schede sotto la soglia o segnate «da rifare». Rifalle e inserisci il nuovo punteggio: escono da sole.'),
-      riga('Soglia', soglia, h('span.dopo', null, '%'))),
+      riga('Soglia «da rifare»', soglia)),
     lista.length ? null : vuoto('Nessuna scheda da rifare. 🎉'),
     Array.from(perMat.entries()).map(([m, xs]) => h('section.card', null,
       h('h2.card-titolo', { style: { color: coloreMateria(m) } }, nomeMateria(m) + ' · ' + xs.length),

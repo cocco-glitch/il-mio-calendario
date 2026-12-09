@@ -297,7 +297,7 @@ Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), 
 | U-097 | bassa | S | «Nascondi» e «Pausa del piano» fanno la stessa cosa | `src/07-generatore.ts:296`; `src/07-pianiai.ts:279` |  |
 | U-144 | bassa | M | Senza pilota il tasto Indietro chiude l'app | `src/08-viste.ts:35-40` |  |
 | U-149 | bassa | S | Editor evento con 16 controlli in colonna a 360 | `src/05-editor.ts:122-130` |  |
-| U-169 | bassa | S | «Soglia da rifare» duplicata; 0 non accettato per soglia e pausa | `src/08-viste.ts:739-743`; `src/07-extra.ts:31-33` |  |
+| U-169 | bassa | S | «Soglia da rifare» duplicata; 0 non accettato per soglia e pausa | `src/08-viste.ts:739-743`; `src/07-extra.ts:31-33` || ✅ 09/12: la soglia «da rifare» si cambia solo in Altro › Studio e AI; il Registro errori la mostra con «Cambia» che porta lì; 0 si salva e si vede (`Number.isFinite`, campo vuoto = 70). Nessun campo «pausa» con lo stesso difetto trovato nel codice attuale (`test/u169_soglia.py`) |
 | U-173 | bassa | S | Preset e categorie con nomi doppi; preset eliminato ancora «attivo» | `src/08-viste.ts:469-474,640-655` |  |
 | U-200 | bassa | S | Foglio «Studia ora»: 8 impostazioni visibili con materia e passo scelti | `src/su-richiesta/07-sessionestudioui.ts:236-296` |  |
 

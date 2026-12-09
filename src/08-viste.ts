@@ -811,7 +811,7 @@ function sezioneNotifiche(salva: SalvaImp): HTMLElement {
 
 function sezioneStudio(salva: SalvaImp): HTMLElement {
   const i = imp() as any;
-  const num = (k: string, def: number, min: number, max: number) => h('input', { type: 'number', min: String(min), max: String(max), inputMode: 'numeric', value: String(i[k] || def), onchange: (e: Event) => salva({ [k]: Math.max(min, Math.min(max, parseInt((e.target as HTMLInputElement).value, 10) || def)) } as any) });
+  const num = (k: string, def: number, min: number, max: number) => h('input', { type: 'number', min: String(min), max: String(max), inputMode: 'numeric', value: String(i[k] ?? def), onchange: (e: Event) => { const n = parseInt((e.target as HTMLInputElement).value, 10); salva({ [k]: Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : def } as any); } });   // U-169: 0 è un valore, non «vuoto»
   return scheda('Studio',
     riga('Soglia "da rifare"', num('sogliaErrori', 70, 0, 100), h('span.dopo', null, '%')),
     riga('Ripassi al giorno', num('ripassoMinuti', 30, 10, 240), h('span.dopo', null, 'min')),
