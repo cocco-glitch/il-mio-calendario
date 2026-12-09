@@ -46,7 +46,7 @@
   "crea.js": {"moduli": ["07-crea.js"], "nota": "04/12 motore unico: scrittura e revisione dei quiz, al primo «Genera»"},
   "profilo-studio.js": {"moduli": ["07-profilostudio.js"], "nota": "D19 (06/12): profilo di studio a schede, al primo piano o a «Modifica»"},
   "quiz-piano.js": {"moduli": ["07-quizpiano.js"]},
-  "quiz-cervello.js": {"moduli": ["07-cervelloquiz.js"]},
+  "quiz-cervello.js": {"moduli": ["07-filtroquiz.js", "07-cervelloquiz.js"], "nota": "09/12: anche il filtro locale delle domande (FiltroQuiz), prima in app.js"},
   "studio-verifica.js": {"moduli": ["07-qualitafontestudio.js", "07-studioverificaui.js"]},
   "sessione-studio.js": {"moduli": ["07-sessionestudioui.js"]},
   "preparazione.js": {"moduli": ["07-preparazione.js"]}

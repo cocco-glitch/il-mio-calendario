@@ -41,11 +41,12 @@ with sync_playwright() as p:
     ok(pg.locator('text=Crea un quiz su').count() >= 1, 'se nessuno capisce, propone le scelte (niente più «riscrivi»)')
     pg.keyboard.press('Escape'); pg.evaluate("document.querySelectorAll('.foglio-sfondo,.dialogo-sfondo').forEach(e => e.remove())")
     # C. quiz: correzioni locali
+    pg.evaluate("async () => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof FiltroQuiz !== 'undefined'); }")   # 09/12: il filtro sta in quiz-cervello.js
     c = pg.evaluate('''() => { const F = "Il fulcro è il punto fisso attorno al quale ruota la leva. Nelle leve di terzo genere la forza motrice è tra fulcro e resistenza.";
       const d = { t: 'mcq', lv: 'Sbarramento', q: 'Che cosa è il fulcro in una leva qualsiasi?', o: ['Il punto fisso (attorno al quale ruota tutta la leva rigida)', 'Il punto di forza', 'La resistenza', 'Il braccio lungo', 'La massa totale'], e: ['Cosa chiede: a', 'Il concetto: b', 'Passaggio 1: c', 'In sintesi: d'], ew: ['a','b','c','d'],
         cit: [{ t: 'il fulcro e il punto fisso attorno a cui ruota la leva', f: 'x' }] };
-      const p = CreaQuiz.controlla(d, F, []); const f = { t: 'fill', lv: 'Completamento', q: 'La superficie vale …… se il lato è 3 m.', a: ['9 m²'], e: ['Cosa chiede: a', 'Il concetto: b', 'In sintesi: c'], cit: [{ t: 'Il fulcro è il punto fisso attorno al quale ruota la leva', f: 'x' }] };
-      const pf = CreaQuiz.controlla(f, F, []); return [p, d.o[0], d.cit[0].t, pf, f.a]; }''')
+      const p = FiltroQuiz.controlla(d, F, []); const f = { t: 'fill', lv: 'Completamento', q: 'La superficie vale …… se il lato è 3 m.', a: ['9 m²'], e: ['Cosa chiede: a', 'Il concetto: b', 'In sintesi: c'], cit: [{ t: 'Il fulcro è il punto fisso attorno al quale ruota la leva', f: 'x' }] };
+      const pf = FiltroQuiz.controlla(f, F, []); return [p, d.o[0], d.cit[0].t, pf, f.a]; }''')
     ok(c[0] == [] and c[1] == 'Il punto fisso', 'corretta troppo lunga accorciata in locale: «%s»' % c[1])
     ok(c[2].startswith('Il fulcro è il punto fisso'), 'citazione quasi uguale sostituita con la frase vera della fonte')
     ok('9 m2' in c[4] and c[3] == [], 'risposta con ² resa digitabile: %s' % c[4])

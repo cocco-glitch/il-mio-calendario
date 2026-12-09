@@ -56,13 +56,14 @@ with sync_playwright() as p:
     ok(not any(e.startswith('rimandato') for e in a['esiti']), 'A: nessun lotto rimandato (%s)' % a['esiti'])
     ok(a['stato'] == 'completato' and a['pronte'] == 2, 'A: le forme di Gemini e gpt-oss danno 2/2 pronte (%s, %d, %s, motivi %s)' % (a['stato'], a['pronte'], a['errore'][:80], a['misure']))
     ok(a['tipi'] and all(t == ['string'] for t in a['tipi']), 'B: opzioni, passaggi e «perché» sono testi (%s)' % a['tipi'])
+    pg.evaluate("async () => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof FiltroQuiz !== 'undefined'); }")   # 09/12: il filtro sta in quiz-cervello.js
     c = pg.evaluate("""() => { const d = { t: 'mcq', q: 'Quale valore critico per 2 gradi di libertà?', o: [{ o: '5,99' }, { o: '3,84' }, { o: '7,81' }, { o: '9,49' }, { o: '1,00' }],
         e: [{ 'Cosa chiede': 'il valore critico', 'Il concetto': 'tabella', 'Passaggio 1': 'gl = 2', 'In sintesi': '5,99' }], ew: [{ o2: 'gl 1' }, { o3: 'gl 3' }, { o4: 'gl 4' }, { o5: 'a caso' }],
         cit: [{ t: 'con 2 gradi di libertà e alfa 0,05 il valore critico è 5,99' }] };
       const g = { t: 'mcq', q: 'Quale valore critico per 2 gradi di libertà, alfa 0,05?', o: ['5,99', '3,84', '7,81', '9,49', '1,00'], e: 'Cosa chiede: il valore\\nIl concetto: tabella\\nPassaggio 1: gl = 2\\nIn sintesi: 5,99',
         ew: 'gl 1\\ngl 3\\ngl 4\\na caso', cit: [{ t: 'con 2 gradi di libertà e alfa 0,05 il valore critico è 5,99' }] };
       const f = 'Il test: con 2 gradi di libertà e alfa 0,05 il valore critico è 5,99.';
-      const p1 = CreaQuiz.interni.controlla(d, f, []), p2 = CreaQuiz.interni.controlla(g, f, []);
+      const p1 = FiltroQuiz.controlla(d, f, []), p2 = FiltroQuiz.controlla(g, f, []);
       return { p1, p2, e1: d.e, o1: d.o, ew1: d.ew, e2: g.e, ew2: g.ew }; }""")
     ok(c['p1'] == [] and c['o1'] == ['5,99', '3,84', '7,81', '9,49', '1,00'] and len(c['e1']) == 4 and c['e1'][0].startswith('Cosa chiede') and c['ew1'] == ['gl 1', 'gl 3', 'gl 4', 'a caso'],
        'B: controlla riporta oggetti a testi (%s, %s, %s, %s)' % (c['p1'], c['o1'], c['e1'], c['ew1']))

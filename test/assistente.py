@@ -24,6 +24,7 @@ with sync_playwright() as p:
     ok(r == [True, False, False], 'eventi con data restano locali, il resto va all\'assistente: %s' % r)
     # 2) controlli automatici delle domande
     pg.evaluate("window._F = %s" % json.dumps(FONTE))
+    pg.evaluate("async () => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof FiltroQuiz !== 'undefined'); }")   # 09/12: il filtro sta in quiz-cervello.js
     c = pg.evaluate('''() => { const base = { t: 'mcq', lv: 'Sbarramento', q: 'Dove si trova il fulcro in una leva di primo genere?', e: ['Cosa chiede: x', 'Il concetto: y', 'Passaggio 1: z', 'In sintesi: w'], ew: ['a', 'b', 'c', 'd'],
         cit: [{ t: "Nelle leve di primo genere il fulcro si trova tra la forza motrice e la forza resistente", f: 'Leve, p. 3' }] };
       const lunga = { ...base, o: ['Tra la forza motrice e la forza resistente, sempre e comunque', 'Dopo la resistenza', 'Prima della forza', 'Sul baricentro', 'Fuori asta'] };
@@ -31,7 +32,7 @@ with sync_playwright() as p:
       const inventata = { ...buona, cit: [{ t: 'Il fulcro è sempre al centro della leva come dice il libro', f: 'x' }] };
       const fill = { t: 'fill', lv: 'Completamento', q: 'Il guadagno meccanico è il rapporto tra bracci: vale …… se i bracci sono 20 cm e 5 cm.', a: ['4'], show: '4', e: ['Cosa chiede: a', 'Il concetto: b', 'In sintesi: c'], cit: buona.cit };
       const fillNo = { ...fill, a: ['10²'] };
-      return [lunga, buona, inventata, fill, fillNo].map(d => CreaQuiz.controlla(JSON.parse(JSON.stringify(d)), _F, []).join(' | ')); }''')
+      return [lunga, buona, inventata, fill, fillNo].map(d => FiltroQuiz.controlla(JSON.parse(JSON.stringify(d)), _F, []).join(' | ')); }''')
     ok('la corretta è la più lunga' in c[0], 'scarta la corretta più lunga')
     ok(c[1] == '', 'domanda buona passa: «%s»' % c[1])
     ok('citazione non trovata' in c[2], 'scarta la citazione non presente parola per parola')

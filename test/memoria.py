@@ -62,9 +62,10 @@ with sync_playwright() as p:
       await Assistente.chiedi('mostrami come sto andando'); await Assistente.chiedi('mostrami come sto andando'); const a = chiamate; await Assistente.chiedi('mostrami come sto andando'); return [a, chiamate]; }''')
     ok(c == [2, 2], 'assistente: dalla terza volta la richiesta ricordata non usa token (%s)' % c)
     # 7) quiz: un problema trovato diventa lezione nel prompt del generatore
+    pg.evaluate("async () => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof FiltroQuiz !== 'undefined'); }")   # 09/12: il filtro sta in quiz-cervello.js
     l = pg.evaluate('''async () => { let sys = ''; window.fetch = async (u, o) => { const b = JSON.parse(o.body); sys = b.messages[0].content; return new Response(JSON.stringify({ choices: [{ message: { content: '{"domande":[]}' } }] })); };
       const d = { t: 'mcq', lv: 'Applicativo', q: 'Una domanda di prova sufficientemente lunga?', o: ['Corretta lunghissima e dettagliata', 'b', 'c', 'd', 'e'], e: ['a', 'b', 'c', 'd'], ew: ['a', 'b', 'c', 'd'], cit: [] };
-      const p = CreaQuiz.controlla(d, 'testo', []); try { await CreaQuiz.crea({ argomento: 'prova', materia: 'Fisica', cosa: 'misto', extra: '', nMcq: 1, nFill: 0, fonti: [] }, () => {}); } catch (_) {}
+      const p = FiltroQuiz.controlla(d, 'testo', []); try { await CreaQuiz.crea({ argomento: 'prova', materia: 'Fisica', cosa: 'misto', extra: '', nMcq: 1, nFill: 0, fonti: [] }, () => {}); } catch (_) {}
       return [p.join(' | '), MemoriaIA.linee('quiz')]; }''')
     ok('più lunga' in l[0], 'controllo trova la corretta più lunga')
     pg.evaluate('''() => { MemoriaIA.nota('quiz', 'lezione', 'Scrivi l\\'opzione corretta breve', 'Scrivi l\\'opzione corretta breve quanto i distrattori: mai la più lunga né la più dettagliata.'); }''')

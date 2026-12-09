@@ -1,10 +1,10 @@
 // =====================================================================
 // 07-cervelloquiz.ts — 04/12 motore unico: il «cervello» dei quiz (chunk quiz-cervello.js, caricato al primo uso).
-// Scrittura in lotti da LOTTO_DOMANDE (5 opzioni, correzione passo-passo, ew, citazioni), controlli locali (CreaQuiz.controlla),
+// Scrittura in lotti da LOTTO_DOMANDE (5 opzioni, correzione passo-passo, ew, citazioni), controlli locali (FiltroQuiz.controlla, 07-filtroquiz.ts),
 // revisore cieco con un modello diverso, crea/rigeneraTutte/lotto e la generazione dalla coda persistente.
 // =====================================================================
 const CervelloQuiz = (() => {
-  const { n2, parole, limiteTesto, leggi, controlla, correttaLunga, LUNGA, fontiDi } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })();   // test in VM senza app.js
+  const { n2, parole, limiteTesto, leggi, fontiDi } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })(), { controlla, correttaLunga, LUNGA } = FiltroQuiz;   // test in VM senza app.js
   type Fonte = { nome: string; id: string; testo: string; pagine: string };
   // 06/12: risposta del revisore e link alla fonte stanno qui (servono solo al cervello; prima in app.js)
   const normR = (s: string) => n2(s).replace(',', '.').replace(/[^a-z0-9.\- ]/g, '').trim();

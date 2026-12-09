@@ -1,6 +1,6 @@
 """Domande autonome, senza riferimenti al testo (09/12/2026, richiesta dell'utente: «niente "il capitolo 1 dice": solo i dati di fatto»).
 Casi veri dal collaudo con AI vera (sospese del seme 2): «Come viene definita nel testo la strategia…», «…dati dell'OMS … citati nel testo…».
-- A: `CreaQuiz.interni.controlla` toglie in locale (0 token) «nel testo», «secondo la fonte,», «citati nel testo», «nel capitolo 3» e rimette la maiuscola.
+- A: `FiltroQuiz.controlla` toglie in locale (0 token) «nel testo», «secondo la fonte,», «citati nel testo», «nel capitolo 3» e rimette la maiuscola.
 - B: un riferimento che il riparo non sa togliere («Il brano afferma che…») scarta la domanda con il motivo «riferimento al testo».
 - C: le parole d'uso non si toccano: «sezione trasversale», «il testo unico», «libro mastro».
 - D: nessun errore JS."""
@@ -28,10 +28,11 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_context(service_workers='block').new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
+    pg.evaluate("async () => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof FiltroQuiz !== 'undefined'); }")   # 09/12: il filtro sta in quiz-cervello.js
     r = pg.evaluate("""([casi, intatte, fonte]) => { const d = q => ({ t: 'mcq', q, o: ['Flattening the curve', 'Lockdown totale', 'Vaccinazione', 'Isolamento', 'Tracciamento'],
         e: ['Cosa chiede: la strategia', 'Il concetto: curva', 'Passaggio 1: leggi', 'In sintesi: appiattire'], ew: ['a', 'b', 'c', 'd'],
         cit: [{ t: 'Flattening the curve is a public health strategy to slow the spread of the virus.' }] });
-      const giro = q => { const x = d(q), pr = CreaQuiz.interni.controlla(x, fonte, []); return { q: x.q, pr }; };
+      const giro = q => { const x = d(q), pr = FiltroQuiz.controlla(x, fonte, []); return { q: x.q, pr }; };
       return { casi: casi.map(([q]) => giro(q)), brano: giro('Il brano afferma che quale strategia rallenta la diffusione del virus?'), intatte: intatte.map(giro) }; }""", [CASI, INTATTE, FONTE])
     for (prima, attesa), x in zip(CASI, r['casi']):
         ok(x['q'] == attesa and not any('riferimento' in m for m in x['pr']), 'A: «%s» → «%s» (%s)' % (prima[:50], x['q'], x['pr']))

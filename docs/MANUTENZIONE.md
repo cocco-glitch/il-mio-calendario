@@ -111,7 +111,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `crea.js` | crea | 04/12 motore unico: scrittura e revisione dei quiz, al primo «Genera» |
 | `profilo-studio.js` | profilostudio | D19 (06/12): profilo di studio a schede, al primo piano o a «Modifica» |
 | `quiz-piano.js` | quizpiano |  |
-| `quiz-cervello.js` | cervelloquiz |  |
+| `quiz-cervello.js` | filtroquiz, cervelloquiz | 09/12: anche il filtro locale delle domande (FiltroQuiz), prima in app.js |
 | `studio-verifica.js` | qualitafontestudio, studioverificaui |  |
 | `sessione-studio.js` | sessionestudioui |  |
 | `preparazione.js` | preparazione |  |

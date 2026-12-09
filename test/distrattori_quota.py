@@ -23,7 +23,8 @@ with sync_playwright() as p:
     ctx.add_init_script(MOCK_CERVELLO)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
-    r = pg.evaluate("""() => { const C = CreaQuiz.interni, base = 'Sbagliata con lunghezza media';
+    pg.evaluate("async () => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof FiltroQuiz !== 'undefined'); }")   # 09/12: il filtro sta in quiz-cervello.js
+    r = pg.evaluate("""() => { const C = FiltroQuiz, base = 'Sbagliata con lunghezza media';
       return { no: C.correttaLunga(['Breve', base, base + ' x', base + ' y', base + ' z']), poco: C.correttaLunga([base + ' e tre', base, base + ' x', base + ' y', base + ' z']),
         marcata: C.correttaLunga(['Una risposta corretta molto più lunga e dettagliata di tutte', 'Uno', 'Due', 'Tre', 'Quattro']), costanti: C.LUNGA }; }""")
     ok(r['no'] == 0 and r['poco'] == 1 and r['marcata'] == 2, 'correttaLunga: 0 non è la più lunga, 1 di poco, 2 marcatamente (%s)' % r)
@@ -32,7 +33,7 @@ with sync_playwright() as p:
         cit: [{ t: 'Il trasporto attivo primario usa ATP per spostare ioni contro gradiente', f: 'p. 1' }] }, F = arguments[0];
       const poco = { ...base, o: ['Il trasporto attivo primario', 'La diffusione semplice', 'La diffusione facilitata', 'L\\'osmosi attraverso acquaporine', 'La pinocitosi'] };
       const marcata = { ...base, o: ['Il trasporto attivo primario, che consuma ATP direttamente per ogni ione spostato', 'Diffusione', 'Osmosi', 'Pinocitosi', 'Filtrazione'] };
-      return [poco, marcata].map(d => CreaQuiz.controlla(JSON.parse(JSON.stringify(d)), F, []).join(' | ')); }""".replace('arguments[0]', repr(TESTO)))
+      return [poco, marcata].map(d => FiltroQuiz.controlla(JSON.parse(JSON.stringify(d)), F, []).join(' | ')); }""".replace('arguments[0]', repr(TESTO)))
     ok(v[0] == '', 'controlla: corretta di poco più lunga passa («%s»)' % v[0])
     ok('la corretta è la più lunga' in v[1] and 'marcatamente' in v[1], 'controlla: corretta marcatamente più lunga scartata («%s»)' % v[1])
     g = pg.evaluate("""async (t) => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined');
