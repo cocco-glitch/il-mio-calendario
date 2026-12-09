@@ -19,6 +19,7 @@ const QuizPiano = (() => {
         return t.length ? { titolo: l.indice[i].capitolo, tratti: t } : null;
     }
     async function conMappa(l, i) {
+        await caricaFontiStudio();
         l = Stato.prendi(l.id) || l;
         const f = daVoceIndice(l, i);
         if (f)
@@ -58,7 +59,7 @@ const QuizPiano = (() => {
     }
     const voce = (titolo, sotto, via, eti) => h('button.voce-lista', { type: 'button', onclick: via, 'aria-label': eti || null }, h('span.voce-corpo', null, h('span.voce-titolo', null, titolo), h('span.voce-sotto', null, sotto)));
     const apri = (p, v) => con({ t: v.t, mat: p.vincoliAI?.materiaCodice || materiaDi(v.k), p, v });
-    const daLibro = (l, t) => con({ t: t || l.nome, mat: l.materia, libro: l.id });
+    const daLibro = (l, t) => con({ t: t || l.nome, mat: l.materia, libro: l.id, generico: !t });
     const daVoce = (l, i) => con({ t: l.indice[i].capitolo, mat: l.materia, libro: l.id, voce: i });
     const perArgomento = (t, nome) => con({ t, mat: '', nome });
     function con(c) {
@@ -75,8 +76,12 @@ const QuizPiano = (() => {
             svuota(corpo);
             stato.textContent = '';
             const sessioni = p && v ? CreaQuiz.sessioniDalPiano(p, v).filter(x => x.domande.length) : [];
-            const fatti = p && v ? CreaQuiz.tutti().filter(r => r.pianoId === p.id && (r.voceId === v.k || (!!r.uid && r.uid === v.uid)) && r.domande.length) : [], au = c.libro ? null : automatica(p, v, mat, c.t);
-            corpo.append(h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, c.t), ...(sessioni.length || fatti.length ? [h('div.tenue.piccolo', null, 'Pronti'), h('div.gruppo', null, sessioni.map(x => voce('▶ ' + x.microstep, x.domande.length + '/' + x.richieste + ' pronte · banca ' + x.disponibili, vai(() => CreaQuiz.sessione(p, v, x)), 'Avvia sessione ' + x.microstep + ' con ' + x.domande.length + ' di ' + x.richieste + ' domande pronte; banca ' + x.disponibili)), fatti.map(r => voce('▶ ' + r.titolo, 'Domande: ' + r.domande.length, vai(() => CreaQuiz.apri(r)))))] : []), h('div.tenue.piccolo', null, 'Crea nuove domande'), h('div.gruppo', null, c.libro ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : 'Cerco le pagine nel tuo Drive', au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : vai(nuovo)), voce('Dall’indice del libro', 'Scegli il capitolo: le pagine le trovo io', () => indice()), voce('Scelgo io le pagine', 'Un libro della Biblioteca, da pagina a pagina', () => manuale()), voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file insieme', aggiungi), p ? voce('Quiz già pronti su Drive', 'File «… quiz» fatti fuori dall’app', vai(() => ImportaDrive.apri())) : null), stato);
+            const vu = v && v.uid, fatti = p && v ? CreaQuiz.tutti().filter(r => r.pianoId === p.id && (r.voceId === v.k || !!vu && (r.uid || (r.voceId || '').split('~')[2]) === vu) && r.domande.length) : [], au = c.libro ? null : automatica(p, v, mat, c.t);
+            corpo.append(h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, c.t), ...(sessioni.length || fatti.length ? [h('div.tenue.piccolo', null, 'Pronti'), h('div.gruppo', null, sessioni.map(x => voce('▶ ' + x.microstep, x.domande.length + '/' + x.richieste + ' pronte · banca ' + x.disponibili, vai(() => CreaQuiz.sessione(p, v, x)), 'Avvia sessione ' + x.microstep + ' con ' + x.domande.length + ' di ' + x.richieste + ' domande pronte; banca ' + x.disponibili)), fatti.flatMap(r => {
+                    const x = CreaQuiz.daRifare(r), torna = () => { };
+                    return [x.viste && x.domande.length ? voce('▶ ' + r.titolo + ' · nuove o sbagliate', x.domande.length + ' di ' + r.domande.length + ': prima le mai viste, poi le sbagliate', vai(() => CreaQuiz.tentativo(r, x.domande, 'neuro', torna))) : null,
+                        voce('▶ ' + r.titolo, 'Domande: ' + r.domande.length, vai(() => CreaQuiz.apri(r, torna)))];
+                }))] : []), h('div.tenue.piccolo', null, 'Crea nuove domande'), h('div.gruppo', null, c.libro ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : 'Cerco le pagine nel tuo Drive', au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : vai(nuovo)), voce('Dall’indice del libro', 'Scegli il capitolo: le pagine le trovo io', () => indice()), voce('Scelgo io le pagine', 'Un libro della Biblioteca, da pagina a pagina', () => manuale()), voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file insieme', aggiungi), p ? voce('Quiz già pronti su Drive', 'File «… quiz» fatti fuori dall’app', vai(() => ImportaDrive.apri())) : null), stato);
         }
         function indice(argomento = '') {
             const ls = libriDi(mat).filter(l => (l.indice || []).length);
@@ -85,28 +90,32 @@ const QuizPiano = (() => {
                 return;
             }
             svuota(corpo);
-            const sel = selettore(ls.map(l => [l.id, l.nome]), primo(ls), () => disegna());
-            const cerca = h('input', { type: 'search', placeholder: 'Cerca un capitolo', 'aria-label': 'Cerca nell’indice del libro', oninput: () => disegna() });
-            const lista = h('div.gruppo.qp-indice');
+            const lista = h('div.gruppo.qp-indice'), nota = h('div.tenue.piccolo', { role: 'status' });
+            const sel = selettore(ls.map(l => [l.id, l.nome]), primo(ls), () => { nota.textContent = ''; disegna(); });
+            const cerca = h('input', { type: 'search', placeholder: 'Cerca un capitolo', 'aria-label': 'Cerca nell’indice del libro', oninput: () => { nota.textContent = ''; disegna(); } });
             const parole = norm(argomento).split(/[^a-z0-9]+/).filter(w => w.length >= 4);
             if (parole.length) {
                 const l0 = ls.find(x => x.id === sel.value), punti = (t) => parole.filter(w => norm(t).includes(w)).length;
                 const best = l0.indice.reduce((b, x, i) => punti(x.capitolo) > b.p ? { p: punti(x.capitolo), i } : b, { p: 0, i: -1 });
                 if (best.i >= 0)
                     cerca.value = l0.indice[best.i].capitolo.replace(/^\s*[\d.]+\s*/, '');
+                else
+                    nota.textContent = 'Nessun capitolo di questo libro parla di «' + argomento + '»: scegli dall’indice completo o cerca un’altra parola.';
             }
             function disegna() {
                 const l = ls.find(x => x.id === sel.value), q = norm(cerca.value);
                 svuota(lista);
+                if (indiceVecchio(l))
+                    lista.append(h('div.tenue.piccolo', { role: 'status', style: { padding: '10px 14px' } }, AVVISO_VERSIONE));
                 lista.append(...l.indice.map((x, i) => ({ x, i })).filter(({ x }) => !q || norm(x.capitolo).includes(q)).slice(0, 30)
                     .map(({ x, i }) => voce(x.capitolo, 'p. ' + x.pagina, () => prova(async () => { stato.textContent = ''; const f = await conMappa(l, i); if (f)
                     conferma(f);
                 else
                     stato.textContent = 'Serve la pagina del PDF dove inizia «' + x.capitolo + '»: riprova e scrivila.'; }))));
-                if (!lista.childElementCount)
+                if (!lista.querySelector('.voce-lista'))
                     lista.append(h('div.tenue.piccolo', { style: { padding: '10px 14px' } }, 'Nessun capitolo con queste parole.'));
             }
-            corpo.append(indietro(), h('div.gruppo', null, riga('Libro', sel)), cerca, lista, stato);
+            corpo.append(indietro(), h('div.gruppo', null, riga('Libro', sel)), nota, cerca, lista, stato);
             disegna();
         }
         function manuale(scelto) {
@@ -174,24 +183,25 @@ const QuizPiano = (() => {
             svuota(corpo);
             const pag = f.tratti.reduce((s, x) => s + x.a - x.da + 1, 0);
             const n = h('input', { type: 'number', min: '1', max: '60', inputmode: 'numeric', value: String(Math.min(30, Math.max(6, pag * 2))), 'aria-label': 'Quante domande' });
+            const tit = c.generico ? f.titolo : c.t;
             const via = (scrivo) => () => prova(async () => {
                 const q = Math.min(60, Math.max(1, Math.round(n.valueAsNumber) || 12)), t = (await testo(f.tratti, s => { stato.textContent = s; })).slice(0, IA.gemini ? 120000 : 22000);
                 if (!t.replace(/\[p\. \d+\]/g, '').trim())
                     throw new Error('queste pagine non hanno testo leggibile: fai prima l’OCR dalla Biblioteca');
                 fg.chiudi();
-                if (scrivo || (!Spiega.attiva && !IA.gemini) || Dominio.senzaAI()) {
-                    CreaQuiz.leggero({ titolo: c.t, testo: t, ...base() });
+                if (scrivo || !IA.unaChiave || Dominio.senzaAI()) {
+                    CreaQuiz.leggero({ titolo: tit, testo: t, ...base() });
                     return;
                 }
                 const mcq = Math.round(q * 2 / 3);
-                void CreaQuiz.avvia({ ...base(), argomento: c.t, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: f.titolo, fonti: [], testoIncollato: t, nMcq: mcq, nFill: q - mcq, minuti: v && v.min });
+                void CreaQuiz.avvia({ ...base(), argomento: tit, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: f.titolo, fonti: [], testoIncollato: t, nMcq: mcq, nFill: q - mcq, minuti: v && v.min });
             });
             corpo.append(indietro(), h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, f.titolo), h('div.tenue.piccolo', null, pagine(f) + (pag > MAX_PAGINE ? ' · leggo le prime ' + MAX_PAGINE : ''))), h('div.gruppo', null, riga('Domande', n)), h('div.bottoni', null, h('button.btn', { type: 'button', onclick: via(false) }, 'Genera il quiz'), h('button.btn.neutro', { type: 'button', onclick: via(true) }, 'Le scrivo io')), stato);
         }
         const fg = foglio({ titolo: 'Quiz · ' + (v ? Studio.etichetta(v.k) : c.t), corpo });
         const lv = c.voce != null ? Stato.prendi(c.libro || '') : undefined;
         if (lv)
-            prova(async () => { const f = await conMappa(lv, c.voce); if (f)
+            prova(async () => { const f = await conMappa(lv, c.voce).catch((e) => { console.warn('Quiz dal capitolo', e); return null; }); if (f)
                 conferma(f);
             else
                 inizio(); });

@@ -45,6 +45,7 @@ const AdattaPiano = (() => {
         return { fatti, ritmo, misurati: prev };
     }
     async function ricalcola(p, v0, dl) {
+        await Studio.pronto();
         const oggiV = ymd(new Date()), dlo = dl && p.deload, oggi = dlo ? dlo.fino : oggiV, s = stato(p), rev = (p.rev || 0) + 1, vb = v0 || p.vincoliAI;
         if (dlo)
             for (const { v, g } of voci(p))

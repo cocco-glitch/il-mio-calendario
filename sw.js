@@ -1,10 +1,10 @@
 // Service worker: tiene in cache i file dell'app per aprirla offline.
-// mxf6fwwf viene sostituita da build.mjs: a ogni build la cache si rinnova.
-const CACHE = 'imc-mxf6fwwf';
-// R21 U-170 (08/12): 0.87.1 = versione dell'app (VERSIONE in src/09-main.ts), per l'etichetta «v0.83.0 → v0.84.0».
-const APP = '0.87.1';
+// mxgn884k viene sostituita da build.mjs: a ogni build la cache si rinnova.
+const CACHE = 'imc-mxgn884k';
+// R21 U-170 (08/12): 0.88.0 = versione dell'app (VERSIONE in src/09-main.ts), per l'etichetta «v0.83.0 → v0.84.0».
+const APP = '0.88.0';
 // R21 U-049 (08/12): l'elenco è generato da build.mjs (tutti i file di dist/ meno le esclusioni dichiarate lì), non più a mano.
-const FILE = ["./","aiuti.js","app.js","appunti-pilota.js","assistente.js","backup.js","biblioteca-pagina.js","biblioteca-ui.js","biblioteca.js","cal-pilota.js","carte-pilota.js","carte-ripasso.js","crea.js","diagnosi-indice.js","font/atkinson-hyperlegible-next-latin-400-normal.woff2","font/atkinson-hyperlegible-next-latin-700-normal.woff2","fonti-drive.js","fonti-indice.js","fonti-studio.js","generatore-ui.js","icone/icona-180.png","icone/icona-192.png","icone/icona-512.png","index.html","indice-libro.js","lettore.js","lezioni-audio.js","manifest.webmanifest","motore-studio.js","ocr-pdf.js","oggi-pilota.js","piano-adatta.js","piano-crea.js","piano-mappa.js","piano-programma.js","preparazione.js","profilo-studio.js","prog-pilota.js","quiz-calcolatrice.js","quiz-cervello.js","quiz-configura.js","quiz-host.html","quiz-piano.js","quiz-pilota.js","quiz-sessione.css","quiz-sessione.js","sessione-studio.js","set-pilota.js","strumenti-quiz.js","studio-verifica.js","style.css","suoni.js"];
+const FILE = ["./","aiuti.js","app.js","appunti-pilota.js","assistente.js","backup.js","biblioteca-pagina.js","biblioteca-ui.js","biblioteca.js","cal-pilota.js","carte-pilota.js","carte-ripasso.js","crea.js","diagnosi-indice.js","font/atkinson-hyperlegible-next-latin-400-normal.woff2","font/atkinson-hyperlegible-next-latin-700-normal.woff2","fonti-drive.js","fonti-indice.js","fonti-studio.js","generatore-ui.js","icone/icona-180.png","icone/icona-192.png","icone/icona-512.png","ics.js","index.html","indice-libro.js","lettore.js","lezioni-audio.js","manifest.webmanifest","mano-editor.js","motore-studio.js","ocr-pdf.js","oggi-pilota.js","piano-adatta.js","piano-crea.js","piano-mappa.js","piano-programma.js","preparazione.js","profilo-studio.js","prog-pilota.js","progressi.js","quiz-calcolatrice.js","quiz-cervello.js","quiz-configura.js","quiz-host.html","quiz-piano.js","quiz-pilota.js","quiz-sessione.css","quiz-sessione.js","sessione-studio.js","set-pilota.js","strumenti-quiz.js","studio-verifica.js","style.css","suoni.js","tabelle.js"];
 
 // 05/12 (intervento 8): pdf.js è nell'app (lib/pdfjs-<versione>/, file che non cambiano mai): cache «imc-lib» separata,
 // così non si riscarica (1,4 MB) a ogni nuova versione dell'app.

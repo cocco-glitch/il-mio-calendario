@@ -1,6 +1,6 @@
 "use strict";
 const QuizPilota = (() => {
-    const festeggiate = new WeakSet(), aperte = new WeakSet(), memoria = new WeakMap();
+    const festeggiate = new WeakSet(), memoria = new WeakMap();
     const fatta = (x) => x.picked !== null && !x.daConf;
     function etichetta(x) {
         let e = memoria.get(x);
@@ -57,12 +57,6 @@ const QuizPilota = (() => {
             const premio = h('div.qz-premio' + (nuova ? '.qz-nuovo' : ''), { 'data-pilota': '1', role: 'status' }, h('b.qz-premio-giorni', null, iv ? '+' + iv + (iv === 1 ? ' giorno' : ' giorni') : 'Giusta'), h('span', null, iv ? 'Prossimo ripasso tra ' + iv + (iv === 1 ? ' giorno' : ' giorni') : 'Senza certezza dichiarata il ripasso non cambia'), ...(x.cert === 3 && ora > 1 ? [pillola(ora, 'Serie sicura')] : []));
             app.querySelector('.qz-opz, .qz-fill, .qz-seq, .qz-abb')?.after(premio);
             return;
-        }
-        if (!aperte.has(x)) {
-            aperte.add(x);
-            const b = app.querySelector('[data-az="fonti"]:not(.on)');
-            if (b && (x.d.cit?.length || x.d.cl))
-                queueMicrotask(() => b.isConnected && b.click());
         }
     }
     return { disegna };

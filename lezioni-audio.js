@@ -62,7 +62,7 @@ const Lezioni = (() => {
     }
     const mmss = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
     async function processa(b, contesto, passo) {
-        const prompt = 'Lezione universitaria in italiano (semestre filtro di Medicina: chimica, biologia, fisica). Argomento: ' + contesto.titolo + (contesto.step ? ' (' + contesto.step + ')' : '') + '. ' + contesto.testo.replace(/\s+/g, ' ').slice(0, 300);
+        const prompt = 'Lezione universitaria in italiano. Argomento: ' + contesto.titolo + (contesto.step ? ' (' + contesto.step + ')' : '') + '. ' + contesto.testo.replace(/\s+/g, ' ').slice(0, 300);
         const noti = MemoriaIA.migliori('audio', 'termine', 40).map(x => x.k);
         const promptM = prompt + (noti.length ? ' Termini: ' + noti.join(', ') + '.' : '');
         passo('1/3 Trascrivo…');
@@ -143,12 +143,54 @@ const Lezioni = (() => {
     }
     return { processa, inMarkdown, mmss };
 })();
+const Registrazioni = (() => {
+    let dbp = null;
+    const db = () => dbp || (dbp = dbAudio());
+    async function fai(modo, f) {
+        const d = await db();
+        if (!d)
+            return undefined;
+        return new Promise(ok => {
+            try {
+                const t = d.transaction(['reg', 'pezzi'], modo), q = f(t.objectStore('reg'), t.objectStore('pezzi'));
+                t.oncomplete = () => ok((q ? q.result : true));
+                t.onerror = t.onabort = () => ok(undefined);
+            }
+            catch (_) {
+                ok(undefined);
+            }
+        });
+    }
+    const tra = (id) => IDBKeyRange.bound(id + '|', id + '|~');
+    const aggiungi = async (m, b) => !!await fai('readwrite', (r, p) => { p.put(b, m.id + '|' + String(m.n).padStart(6, '0')); m.n++; r.put(m, m.id); });
+    const elenco = async () => ((await fai('readonly', r => r.getAll())) || []).sort((a, b) => b.quando.localeCompare(a.quando));
+    const audio = async (m) => new Blob((await fai('readonly', (_, p) => p.getAll(tra(m.id)))) || [], { type: m.tipo });
+    const elimina = (id) => fai('readwrite', (r, p) => { r.delete(id); p.delete(tra(id)); });
+    return { aggiungi, elenco, audio, elimina };
+})();
 async function lezioneAudioUI(contesto, aggiungi) {
     if (!await Spiega.pronta()) {
-        avviso('Serve la chiave Groq (gratuita): Altro → Spiegazioni AI.', 6000);
+        avviso('Serve la chiave Groq (gratuita): Altro › Studio e AI › Spiegazioni AI.', 6000);
         return;
     }
-    const s = await chiedi('🎙 Lezione audio', [{ testo: '🎙 Registra ora', valore: 'reg' }, { testo: '📁 Carica un file audio', valore: 'file' }], 'Trascrizione con autocorrezione (gratis con Groq: fino a ~8 ore al giorno).');
+    const salvate = await Registrazioni.elenco();
+    const s = await chiedi('🎙 Lezione audio', [{ testo: '🎙 Registra ora', valore: 'reg' }, { testo: '📁 Carica un file audio', valore: 'file' },
+        ...salvate.slice(0, 2).map(m => ({ testo: '↻ Trascrivi «' + m.nome + '» (salvata, ~' + Math.max(1, Math.round(m.n / 6)) + ' min)', valore: 'rip:' + m.id })),
+        ...(salvate.length ? [{ testo: '🗑 Butta ' + (salvate.length > 1 ? 'le ' + salvate.length + ' registrazioni salvate' : 'la registrazione salvata'), valore: 'butta', pericolo: true }] : [])], 'Trascrizione con autocorrezione (gratis con Groq: fino a ~8 ore al giorno).' + (salvate.length ? ' Le registrazioni salvate restano qui finché non le aggiungi a un appunto.' : ''));
+    if (s && s.startsWith('rip:')) {
+        const m = salvate.find(x => 'rip:' + x.id === s);
+        if (m)
+            elabora(await Registrazioni.audio(m), m.nome, m.id);
+        return;
+    }
+    if (s === 'butta') {
+        if (await chiedi('Buttare l\'audio salvato?', [{ testo: 'Butta, non si recupera', valore: 'si', pericolo: true }], salvate.map(m => m.nome).join(', ')) === 'si') {
+            for (const m of salvate)
+                await Registrazioni.elimina(m.id);
+            avviso('Audio buttato.');
+        }
+        return;
+    }
     if (s === 'file') {
         const inp = h('input', { type: 'file', accept: 'audio/*,.m4a,.mp3,.wav,.ogg,.webm,.aac,.flac,video/mp4' });
         inp.onchange = () => { const f = inp.files && inp.files[0]; if (f)
@@ -172,8 +214,16 @@ async function lezioneAudioUI(contesto, aggiungi) {
     }
     const tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
     const rec = new MediaRecorder(st, { ...(tipo ? { mimeType: tipo } : {}), audioBitsPerSecond: 32000 }), pezzi = [];
-    rec.ondataavailable = e => { if (e.data.size)
-        pezzi.push(e.data); };
+    const m = { id: 'reg-' + Date.now(), nome: 'Lezione ' + new Date().toLocaleDateString('it-IT'), tipo: rec.mimeType || tipo || 'audio/mp4', n: 0, quando: new Date().toISOString() };
+    let salvo = Promise.resolve(true);
+    rec.ondataavailable = e => {
+        if (!e.data.size)
+            return;
+        pezzi.push(e.data);
+        const d = e.data;
+        salvo = salvo.then(ok => Registrazioni.aggiungi(m, d).then(x => { if (ok && !x)
+            avviso('⚠️ Non riesco a salvare l\'audio su questo dispositivo: non chiudere l\'app prima della trascrizione.', 7000); return ok && x; }));
+    };
     const t0 = Date.now(), orologio = h('span.audio-orologio', null, '0:00'), punto = h('span.audio-punto');
     let wake = null;
     try {
@@ -212,13 +262,12 @@ async function lezioneAudioUI(contesto, aggiungi) {
             wake && wake.release();
         }
         catch (_) { }
-        rec.onstop = () => { st.getTracks().forEach(t => t.stop()); if (usa)
-            elabora(new Blob(pezzi, { type: rec.mimeType || 'audio/mp4' }), 'Lezione ' + new Date().toLocaleDateString('it-IT')); };
+        rec.onstop = () => { st.getTracks().forEach(t => t.stop()); void salvo.then(() => usa ? elabora(new Blob(pezzi, { type: m.tipo }), m.nome, m.id) : Registrazioni.elimina(m.id)); };
         rec.stop();
     }
     rec.start(10000);
     avviso('🎙 Registro in sottofondo: continua pure a scrivere. Tocca «Fine» in basso quando la lezione finisce.', 5000);
-    async function elabora(b, nome) {
+    async function elabora(b, nome, id) {
         const stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), stato);
         radice().appendChild(pill);
         try {
@@ -232,14 +281,14 @@ async function lezioneAudioUI(contesto, aggiungi) {
             svuota(pill);
             pill.classList.remove('lavora');
             pill.classList.add('pronta');
-            pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); rivedi(b, nome, r); } }, '✓ Trascrizione pronta' + (r.corr.length ? ' · ' + r.corr.length + ' correzioni' : '') + ' — Rivedi'));
+            pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); rivedi(b, nome, r, id); } }, '✓ Trascrizione pronta' + (r.corr.length ? ' · ' + r.corr.length + ' correzioni' : '') + ' — Rivedi'));
         }
         catch (e) {
-            stato.textContent = '⚠️ ' + (e && e.message || e);
-            pill.append(h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕'));
+            stato.textContent = '⚠️ ' + (e && e.message || e) + (id ? ' · l\'audio resta salvato' : '');
+            pill.append(h('button', { type: 'button', onclick: () => { pill.remove(); void elabora(b, nome, id); } }, '↻ Riprova'), h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕'));
         }
     }
-    function rivedi(b, nome, r) {
+    function rivedi(b, nome, r, id) {
         const url = URL.createObjectURL(b), player = h('audio', { controls: true, src: url, preload: 'metadata', style: { width: '100%' } });
         const lista = h('div.audio-corr', null, r.corr.length ? null : h('div.tenue', null, '✓ Nessun punto dubbio: il testo era coerente.'), ...r.corr.map(c => h('label.audio-c', null, h('input', { type: 'checkbox', checked: true, onchange: (e) => c.ok = e.target.checked }), h('button.btn-testo', { type: 'button', 'aria-label': 'Riascolta', onclick: (e) => { e.preventDefault(); player.currentTime = Math.max(0, r.seg[c.i].s - 1); player.play(); } }, '▶ ' + Lezioni.mmss(r.seg[c.i].s)), h('div', null, h('div.audio-prima', null, c.prima), h('div.audio-dopo', null, c.dopo), c.nota ? h('div.tenue.piccolo', null, c.nota) : null))));
         const fs2 = foglio({ titolo: '🎙 Trascrizione pronta', etichettaSalva: 'Aggiungi', corpo: h('div.modulo', null, h('div.tenue.piccolo', null, r.seg.length + ' frasi · ' + Lezioni.mmss(r.seg[r.seg.length - 1].e) + ' di audio · ' + r.corr.length + ' correzioni dell\'AI (togli la spunta per tenere l\'originale; ▶ per riascoltare).'), player, lista, h('button.btn.neutro', { type: 'button', onclick: async function su() { try {
@@ -264,6 +313,8 @@ async function lezioneAudioUI(contesto, aggiungi) {
                     }
                 const seg = r.seg.map((x, i) => { const c = r.corr.find(z => z.i === i && z.ok); return c ? { ...x, t: c.dopo } : x; });
                 aggiungi(Lezioni.inMarkdown(seg, nome));
+                if (id)
+                    void Registrazioni.elimina(id);
                 setTimeout(() => URL.revokeObjectURL(url), 60000);
             } });
         void fs2;

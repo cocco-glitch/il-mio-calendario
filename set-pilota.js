@@ -9,14 +9,14 @@ const SetPilota = (() => {
         d.append(el);
     }
     function studio(pag) {
-        const mat = pag.querySelector('.gruppo .gruppo-titolo')?.parentElement;
+        const mat = pag.querySelector('#sez-materie');
         if (mat) {
-            mat.querySelector('.gruppo-titolo').remove();
+            mat.querySelector('.gruppo-titolo')?.remove();
             piega(mat, 'Tipo di materia', mat.querySelectorAll('select').length + ' materie · guida AI e controlli');
         }
-        const ai = [...pag.querySelectorAll(':scope > section.card')].find(c => c.querySelector(':scope > h2')?.textContent === 'Spiegazioni AI');
+        const ai = pag.querySelector('#sez-ai');
         if (ai) {
-            ai.querySelector(':scope > h2').remove();
+            ai.querySelector(':scope > h2')?.remove();
             piega(ai, 'Spiegazioni AI', IA.chiave('groq') ? 'chiave salvata' : 'nessuna chiave');
         }
         aiuto('setpiega');

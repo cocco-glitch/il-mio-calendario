@@ -5,12 +5,14 @@ const Aiuti = (() => {
         { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» gli altri riquadri sono chiusi: tocca un titolo per aprirlo. Le tessere in alto aprono esami, ripassi e studio.' },
         { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Studia, Quiz, Sposta, timer, flashcard e appunto di ogni step sono in questo menu, o tieni premuto lo step. Tocca il titolo per aprirlo.' },
         { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'In alto i giorni di fila, i minuti degli ultimi 7 giorni e le schede fatte. Gli approfondimenti sono chiusi: tocca un titolo per aprirlo.' },
-        { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» apre il PDF e riprende dall’ultima pagina. Nel lettore il ⋯ ha indice, ricerca, schermo intero e OCR.' },
+        { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» apre il PDF e riprende dall’ultima pagina. Nel lettore il ⋯ ha indice, ricerca e OCR (e lo schermo intero, se il browser lo consente).' },
         { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: i quiz e i piani lo trovano già pronto.' },
         { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. Nel ⋯: solo da controllare, correggi una pagina, estrai di nuovo.' },
         { id: 'bibripara', dove: ['biblioteca'], sel: '.bib-ripara', testo: 'Ripara errori controlla solo le voci ⚠: cerca ogni argomento nelle pagine del libro e propone la pagina giusta. Spunta e tocca «Applica»; «Annulla» rimette com’era.' },
         { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
-        { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu. Nella scrittura a mano: il cerchio colorato apre i colori, la penna toccata di nuovo sceglie tipo e spessore.' },
+        { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
+        { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'La barra della penna sta su una riga: tocca di nuovo la penna (o l’evidenziatore, la gomma) per tipo e spessore, il cerchio per i colori. In questo menu ⋯: tutto schermo, sfondo del foglio, righello, pagine e lettura della scrittura. ▴ riduce la barra allo strumento attivo con annulla e ripeti.' },
+        { id: 'persgruppi', dove: ['altro'], sel: '.pers-gruppo > summary', testo: 'Personalizza è diviso in gruppi: tocca un titolo per aprirlo. Resta aperto mentre cambi le impostazioni.' },
         { id: 'setpiega', dove: [], sel: '.set-piega > summary', testo: 'Le impostazioni che si cambiano di rado sono chiuse qui: tocca il titolo per aprirle.' },
         { id: 'setcat', dove: [], sel: '.cat-voce', testo: 'Tocca una categoria per cambiarne nome, colore o visibilità, oppure per eliminarla.' },
         { id: 'barra', dove: ['oggi'], sel: '.tabbar button[aria-current="page"]', testo: 'Tieni premuta una sezione della barra per aprire le sue scorciatoie.' },
@@ -18,22 +20,25 @@ const Aiuti = (() => {
         { id: 'ripianifica', dove: ['oggi', 'studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi del piano.' },
         { id: 'ritorno', dove: ['studio'], sel: '.testata .indietro', testo: 'In alto a sinistra trovi sempre dove sei e la strada per tornare. Funziona anche il tasto Indietro del telefono.' },
         { id: 'step', dove: ['studio'], sel: '.selettore-step', testo: 'Qui cambi step o crei un nuovo corso.' },
-        { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: 'Il pulsante con i tre puntini, «Strumenti», apre e chiude gli altri comandi del quiz: segna la domanda, rivedi i dubbi, evidenzia, libro, lettura e schermo pulito. Resta aperto o chiuso come lo lasci.' },
+        { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: 'Il pulsante con i tre puntini, «Strumenti», apre e chiude gli altri comandi del quiz, in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi (i dubbi, comprese le contrassegnate), Fonti (libro, pagina citata) e Vista (schermo pulito, lettura). Resta aperto o chiuso come lo lasci.' },
         { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: '«Prepara i quiz dell’esame» genera i quiz di tutte le unità del piano. Pausa, ore e livello, ricalcolo, programma ed eliminazione sono in questo menu ⋯.' },
         { id: 'crea', dove: ['studio'], sel: '.crea-btn', testo: 'Con «Crea» fai quiz, flashcard e appunti: scegli cosa e da dove (piano, libro o argomento), al resto penso io.', scorri: true },
         { id: 'studioaltro', dove: ['studio'], sel: '.st-riga > .tendina-btn', testo: 'Quiz creati in app, importazione da Drive e Strumenti avanzati sono in questo menu.' },
         { id: 'codarivedere', dove: [], sel: '.coda-scritte > summary', testo: 'Dopo 3 giri a vuoto «Elimina tutte» toglie in un tocco le domande rimaste in coda. Per scriverne o eliminarne una sola, apri questa riga.' },
-        { id: 'chiaviai', dove: [], sel: '[data-guida-chiavi] > summary', scorri: true, testo: 'Qui sotto ogni fornitore AI ha la sua riga: tocca il nome per aprirla. Dentro trovi sempre «Incolla chiave», «Salva» e «Prova», come in Altro › Spiegazioni AI.' },
+        { id: 'chiaviai', dove: [], sel: '[data-guida-chiavi] > summary', scorri: true, testo: 'Qui sotto ogni fornitore AI ha la sua riga: tocca il nome per aprirla. Dentro trovi sempre «Incolla chiave», «Salva» e «Prova», come in Altro › Studio e AI › Spiegazioni AI.' },
+        { id: 'evaltri', dove: [], sel: '.ev-altri > summary', testo: 'Ripetizione, luogo, avvisi, checklist, note e allegati sono in questa riga: toccala per aprirli.' },
+        { id: 'restringi', dove: [], sel: '.studia-restringi > summary', testo: 'Materia, step, concetto e metodi sono piegati in «Restringi»: aprilo per studiare solo una parte. Senza scelte la sessione attinge a tutto il piano.' },
+        { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI sono piegati qui, con i valori di sempre. Tocca la riga per aprirli.' },
+        { id: 'apmodello', dove: [], sel: '.appunto-modelli > summary', testo: 'Il modello della pagina si sceglie in questa riga: Lezione, Cornell, Esercizio, Formula, Definizione e altri. Toccala per aprirla.' },
         { id: 'altreopzioni', dove: [], sel: '.centro-altre > summary, .cq-quantita > summary', testo: 'Le opzioni usate meno spesso sono piegate qui, con i valori di sempre. Tocca la riga per aprirle.' },
         { id: 'lungoevento', dove: ['cal'], sel: 'button.voce-lista.ha-lungo', testo: 'Tieni premuto un impegno per modificarlo, duplicarlo o eliminarlo.' },
         { id: 'lungotask', dove: ['task', 'cal'], sel: '.voce-lista.task .voce-corpo.ha-lungo', testo: 'Tieni premuto un promemoria per segnarlo fatto, rimandarlo a domani, modificarlo o eliminarlo.' },
-        { id: 'lungopiu', dove: ['cal', 'task', 'note', 'appunti'], sel: '.fab.ha-lungo', testo: 'Tieni premuto + per scegliere subito cosa creare: evento, promemoria, nota o appunto.' },
+        { id: 'lungopiu', dove: ['cal', 'task', 'appunti'], sel: '.fab.ha-lungo', testo: 'Tieni premuto + per scegliere subito cosa creare: evento, promemoria o appunto.' },
         { id: 'lungomese', dove: ['cal'], sel: '.mese-cella.ha-lungo', testo: 'Tieni premuto un giorno per aprirlo, vedere l’agenda da lì o aggiungere un evento o un promemoria.' },
         { id: 'lungoindice', dove: ['biblioteca'], sel: '.bib-arg.ha-lungo', testo: 'Tieni premuto un argomento dell’indice per aprirlo nel lettore, farci un quiz o correggerne la pagina.' },
-        { id: 'lungolibro', dove: ['biblioteca'], sel: '.bib-apri.ha-lungo', testo: 'Tieni premuto un libro per leggerlo, aprirne l’indice, metterlo tra i preferiti o nel cestino.' },
+        { id: 'lungolibro', dove: ['biblioteca'], sel: '.bib-apri.ha-lungo', testo: 'Tieni premuto un libro per leggerlo, aprirne l’indice, selezionarlo (per spostarne o cestinarne più insieme), metterlo tra i preferiti o nel cestino. «Seleziona» accanto al numero dei libri mostra le caselle.' },
         { id: 'lungoappunto', dove: ['appunti'], sel: '.voce-lista.ha-lungo, .nota-tessera.ha-lungo', testo: 'Tieni premuto un appunto per aprirlo in Copri e ricorda, in vista Cornell o per ripassarne le carte.' },
         { id: 'lungoquiz', dove: ['studio'], sel: '.qc-riga .ha-lungo', testo: 'Tieni premuto un quiz creato, o tocca ⋯ accanto, per esportarlo, rinominarlo o eliminarlo.' },
-        { id: 'lungonota', dove: ['note'], sel: '.nota-card.ha-lungo', testo: 'Tieni premuta una nota per eliminarla o, se è la nota di un giorno, per aprire quel giorno.' },
         { id: 'lungocerca', dove: ['cerca'], sel: 'button.voce-lista.ha-lungo', testo: 'Tieni premuto un risultato per modificarlo, duplicarlo o eliminarlo senza aprirlo.' },
         { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano.' },
         { id: 'lungoesame', dove: ['oggi', 'studio'], sel: '.oggi-esame.ha-lungo, .ha-lungo:has(> .esame-giorni)', testo: 'Tieni premuto un esame per modificarlo, simularlo, vedere errori e statistiche o eliminarlo.' },
@@ -53,8 +58,8 @@ const Aiuti = (() => {
             return null;
         if (a.scorri)
             el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        const r = el.getBoundingClientRect(), barra = document.querySelector('.tabbar');
-        const basso = barra && !a.sel.startsWith('.tabbar') ? barra.getBoundingClientRect().top : innerHeight;
+        const r = el.getBoundingClientRect(), barra = document.querySelector('.tabbar'), t = barra?.getBoundingClientRect().top || 0;
+        const basso = t > innerHeight / 2 && !a.sel.startsWith('.tabbar') ? t : innerHeight;
         return r.width && r.top >= 0 && r.bottom <= basso && r.left >= 0 && r.right <= innerWidth ? el : null;
     }
     let stacca = () => { };
@@ -129,41 +134,6 @@ const Aiuti = (() => {
             }
             else
                 avviso('Su questa schermata non ci sono suggerimenti.');
-        },
-        problemi() {
-            const extra = () => 'Salvataggio: ' + DB.modo + (IA.rigaDiagnostica() ? ' · AI: ' + IA.rigaDiagnostica() : '');
-            const pre = h('pre.registro-anteprima', { tabindex: '0', 'aria-label': 'Anteprima del registro' });
-            const aggiorna = () => { pre.textContent = Registro.testo(extra()); };
-            aggiorna();
-            const condividi = async () => {
-                const t = Registro.testo(extra());
-                if (navigator.share)
-                    try {
-                        await navigator.share({ text: t });
-                        return;
-                    }
-                    catch (e) {
-                        if (e.name === 'AbortError')
-                            return;
-                    }
-                copia();
-            };
-            const copia = () => navigator.clipboard.writeText(Registro.testo(extra())).then(() => avviso('Registro copiato: incollalo nel messaggio.'), () => avviso('Non riesco a copiarlo: usa «Scarica .txt».'));
-            const scarica = () => {
-                const a = h('a', { href: URL.createObjectURL(new Blob([Registro.testo(extra())], { type: 'text/plain' })), download: 'registro-calendario-' + ymd(oggi()) + '.txt' });
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-            };
-            const svuota = async () => {
-                if (await chiedi('Svuotare il registro?', [{ testo: 'Svuota', valore: 'si', pericolo: true }], 'Problemi e ultime azioni registrati su questo dispositivo verranno cancellati.') !== 'si')
-                    return;
-                Registro.svuota();
-                aggiorna();
-                avviso('Registro svuotato.');
-            };
-            foglio({ titolo: 'Problemi tecnici', senzaBozza: true, corpo: h('div', null, h('p.tenue.piccolo', null, 'Errori e ultime azioni di questo dispositivo. Non contiene testi, appunti o chiavi: restano qui finché non li condividi tu.'), pre, h('div.bottoni.registro-azioni', null, h('button.btn', { type: 'button', onclick: () => void condividi() }, 'Condividi'), h('button.btn.neutro', { type: 'button', onclick: copia }, 'Copia'), h('button.btn.neutro', { type: 'button', onclick: scarica }, 'Scarica .txt'), h('button.btn.neutro', { type: 'button', onclick: () => void svuota() }, 'Svuota'))) });
         },
     };
 })();

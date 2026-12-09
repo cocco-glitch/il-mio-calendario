@@ -173,7 +173,7 @@ const SessioneStudioUI = (() => {
             const esegui = async (i) => {
                 if (!await azione(() => StudiaOra.inizia(i)) || !corpo.isConnected)
                     return;
-                const corrente = StudiaOra.leggi(), v = corrente?.voci.find(v => SessioneStudio.chiave(v) === SessioneStudio.chiave(s.voci[i]));
+                const k = SessioneStudio.chiave(s.voci[i]), corrente = StudiaOra.leggi(), v = corrente && (corrente.voci[i] && SessioneStudio.chiave(corrente.voci[i]) === k ? corrente.voci[i] : corrente.voci.find(v => SessioneStudio.chiave(v) === k));
                 if (corrente?.id !== s.id || !v || v.fatto || v.esclusa)
                     return;
                 f?.chiudi();
@@ -186,12 +186,12 @@ const SessioneStudioUI = (() => {
                 h('div.tenue.piccolo', null, fatte + ' di ' + totale + ' fatte · ' + (s.minutiRimanenti ?? s.minuti) + ' minuti' + (s.minutiRimanenti !== undefined ? ' rimanenti' : '') + ' · iniziata alle ' + hm(new Date(s.inizio))),
                 s.ambito ? h('p.piccolo', null, [nomeMateria(s.ambito.materia), s.ambito.step && Studio.etichetta(s.ambito.step), s.ambito.micro, s.ambito.concetto]
                     .filter(Boolean).join(' · ')) : null,
-                h('p.piccolo', null, s.pausaDal !== undefined ? 'Sessione in pausa' : 'Completare attività resta distinto dalla preparazione verificata.'),
-                h('div.sessione-segmenti', { 'role': 'progressbar', 'aria-label': 'Attività completate', 'aria-valuenow': String(fatte), 'aria-valuemax': String(totale) }, ...s.voci.filter(v => !v.esclusa).map(v => h('span.' + (v.tipo === 'pausa' ? 'segmento-pausa' : v.tipo === 'richiamo' ? 'segmento-richiamo' : 'segmento-studio') + (v.fatto ? '.completato' : ''), { 'title': v.titolo + ' · ' + v.min + ' min', style: { flex: String(v.min) } }, v.fatto ? '✓' : v.tipo === 'pausa' ? 'P' : v.tipo === 'richiamo' ? 'R' : 'S'))),
-                h('p.tenue.piccolo', null, 'S = studio · P = pausa · R = richiamo finale'),
+                h('p.piccolo', null, s.pausaDal !== undefined ? 'Sessione in pausa' : 'Spuntare un’attività non dimostra che la sai: lo dicono quiz e richiamo.'),
+                h('div.sessione-segmenti', { 'role': 'progressbar', 'aria-label': 'Attività completate', 'aria-valuenow': String(fatte), 'aria-valuemax': String(totale) }, ...s.voci.filter(v => !v.esclusa).map(v => h('span.' + (v.tipo === 'pausa' ? 'segmento-pausa' : v.tipo === 'richiamo' ? 'segmento-richiamo' : 'segmento-studio') + (v.fatto ? '.completato' : ''), { 'title': v.titolo + ' · ' + v.min + ' min', style: { flex: String(v.min) } }, v.fatto ? '✓' : v.tipo === 'pausa' ? '☕' : v.tipo === 'richiamo' ? '🧠' : '📖'))),
+                h('p.tenue.piccolo', null, '📖 studio · ☕ pausa · 🧠 richiamo finale · ✓ fatto'),
                 prossima >= 0 ? h('div.bottoni', null, h('button.btn', { onclick: () => { void esegui(prossima); } }, '▶ ' + s.voci[prossima].titolo.replace(/^[^\p{L}\p{N}]+/u, ''))) : h('div.vuoto', null, 'Non ci sono altre attività nella sessione. Le esclusioni restano indicate nel riepilogo.'),
                 elenco, extra,
-                s.esclusi?.length ? h('details', null, h('summary', null, 'Attività escluse o rimandate (' + s.esclusi.length + ')'), ...s.esclusi.map(x => h('p.piccolo', null, x.titolo + ' — ' + x.perche))) : null,
+                s.esclusi?.length ? h('details', null, h('summary', null, 'Attività escluse o rimandate (' + s.esclusi.length + ')'), ...s.esclusi.slice(0, 20).map(x => h('p.piccolo', null, x.titolo + ' — ' + x.perche))) : null,
                 stato, retry, termina,
             ].forEach(el => { if (el)
                 corpo.appendChild(el); });
@@ -230,42 +230,55 @@ const SessioneStudioUI = (() => {
             });
         });
     }
+    let modificaAperta = false;
     function controlli(azione) {
         const s = StudiaOra.leggi(), corpo = h('div.sessione-controlli');
         if (!s)
             return corpo;
         const pendenti = s.voci.map((v, i) => ({ v, i })).filter(x => !x.v.fatto && !x.v.esclusa && x.v.tipo !== 'pausa' && x.v.tipo !== 'richiamo');
         let i = pendenti[0]?.i ?? -1;
-        const sel = h('select', { 'aria-label': 'Attività da modificare' }, ...pendenti.map(x => h('option', { value: String(x.i) }, x.v.titolo)));
+        const nome = (v) => v.titolo + (pendenti.filter(y => y.v.titolo === v.titolo).length > 1 && v.sotto ? ' · ' + v.sotto.slice(0, 60) : '');
+        const sel = h('select', { 'aria-label': 'Attività da modificare' }, ...pendenti.map(x => h('option', { value: String(x.i) }, nome(x.v))));
         sel.onchange = () => { i = Number(sel.value); };
-        const salva = async (fai, f) => { if (await azione(StudiaOra.daRitentare() ? StudiaOra.riprova : fai))
-            f.chiudi(); };
-        const modifica = async (apri) => { if (await azione(StudiaOra.pausa))
-            apri(); };
+        let salvata = false;
+        const salva = async (fai, f) => { if (await azione(StudiaOra.daRitentare() ? StudiaOra.riprova : fai)) {
+            salvata = true;
+            f.chiudi();
+        } };
+        const modifica = async (apri) => {
+            const inCorso = StudiaOra.leggi()?.pausaDal === undefined;
+            if (!await azione(StudiaOra.pausa))
+                return;
+            salvata = false;
+            apri(() => { if (inCorso && !salvata && StudiaOra.leggi()?.pausaDal !== undefined)
+                void azione(StudiaOra.riprendi); });
+        };
         corpo.append(h('div.chips', null, h('button.chip', { onclick: () => { void azione(s.pausaDal !== undefined ? StudiaOra.riprendi : StudiaOra.pausa); } }, s.pausaDal !== undefined ? 'Riprendi sessione' : 'Pausa sessione'), h('button.chip', { onclick: () => {
-                void modifica(() => {
+                void modifica(allaChiusura => {
                     const minuti = h('input', { type: 'number', min: '1', max: String(s.minuti), value: String(Math.min(10, s.minutiRimanenti ?? s.minuti)), 'aria-label': 'Tempo rimanente in minuti' });
                     let metodi = s.pref || StudiaOra.prefGlobali();
                     const scelta = selezioneMetodi(metodi, p => { metodi = p; });
-                    const f = foglio({ titolo: 'Riduci il tempo', corpo: h('div.modulo', null, h('p', null, 'Ricomponiamo solo le attività rimanenti.'), minuti, scelta, h('button.btn', { onclick: () => { if (minuti.reportValidity())
+                    const f = foglio({ titolo: 'Riduci il tempo', allaChiusura, corpo: h('div.modulo', null, h('p', null, 'Ricomponiamo solo le attività rimanenti.'), minuti, scelta, h('button.btn', { onclick: () => { if (minuti.reportValidity())
                                 void salva(() => StudiaOra.riduci(Number(minuti.value), StudiaOra.candidati(), metodi), f); } }, 'Ricomponi la parte rimanente')) });
                 });
-            } }, 'Riduci il tempo')), h('details', null, h('summary', null, 'Modifica una sola attività'), h('label', null, 'Attività', sel), h('div.chips', null, h('button.chip', { disabled: i < 0, onclick: () => {
-                void modifica(() => {
+            } }, 'Riduci il tempo')), h('details', { open: modificaAperta, ontoggle: (e) => { modificaAperta = e.target.open; } }, h('summary', null, 'Modifica una sola attività'), h('label', null, 'Attività', sel), h('div.chips', null, h('button.chip', { disabled: i < 0, onclick: () => {
+                void modifica(allaChiusura => {
                     const motivo = h('textarea', { rows: 3, 'aria-label': 'Motivo dell’esclusione', value: 'Già studiato' });
                     const errore = h('p.piccolo', { 'role': 'status' });
-                    const f = foglio({ titolo: 'Già studiato', corpo: h('div.modulo', null, h('p', null, 'Escludere questa attività non aumenta la padronanza. Conserviamo il motivo.'), motivo, errore, h('button.btn', { onclick: () => { if (!motivo.value.trim()) {
+                    const f = foglio({ titolo: 'Già studiato', allaChiusura, corpo: h('div.modulo', null, h('p', null, 'Escludere questa attività non aumenta la padronanza. Conserviamo il motivo.'), motivo, errore, h('button.btn', { onclick: () => { if (!motivo.value.trim()) {
                                 errore.textContent = 'Indica il motivo.';
                                 return;
                             } void salva(() => StudiaOra.escludi(i, motivo.value), f); } }, 'Escludi attività')) });
                 });
             } }, 'Già studiato'), h('button.chip', { disabled: i < 0, onclick: () => {
-                void modifica(() => {
+                void modifica(allaChiusura => {
                     const corrente = StudiaOra.leggi();
-                    if (!corrente)
+                    if (!corrente) {
+                        allaChiusura();
                         return;
+                    }
                     const alternative = SessioneStudio.alternative(corrente, i, StudiaOra.candidati(), Date.now());
-                    const f = foglio({ titolo: 'Sostituisci attività', corpo: h('div.modulo', null, h('p', null, 'Cambiamo solo questa attività. Le alternative devono entrare nel tempo che le resta.'), ...alternative.map(c => h('button.btn.neutro', { onclick: () => { void salva(() => StudiaOra.sostituisci(i, c), f); }, 'aria-label': 'Usa ' + c.voce.titolo }, c.voce.titolo + ' · ' + c.min + ' min · ' + c.motivo)), !alternative.length ? h('p', null, 'Nessuna alternativa entra nel tempo residuo. Puoi ridurre o rivedere la sessione.') : null) });
+                    const f = foglio({ titolo: 'Sostituisci attività', allaChiusura, corpo: h('div.modulo', null, h('p', null, 'Cambiamo solo questa attività. Le alternative devono entrare nel tempo che le resta.'), ...alternative.map(c => h('button.btn.neutro', { onclick: () => { void salva(() => StudiaOra.sostituisci(i, c), f); }, 'aria-label': 'Usa ' + c.voce.titolo }, c.voce.titolo + ' · ' + c.min + ' min · ' + c.motivo)), !alternative.length ? h('p', null, 'Nessuna alternativa entra nel tempo residuo. Puoi ridurre o rivedere la sessione.') : null) });
                 });
             } }, 'Sostituisci attività'))));
         return corpo;
@@ -308,7 +321,7 @@ const SessioneStudioUI = (() => {
             } }, e => { if (n === numero)
                 errore(e); });
         };
-        const f = foglio({ titolo: 'Richiamo finale', corpo: h('div.modulo', null, h('p', null, v.sotto), h('p.piccolo', null, 'Scrivi senza guardare le fonti. Questo testo resta nella sessione e non aumenta da solo la padronanza.'), campo, stato, retry, h('button.btn', { onclick: async () => {
+        const f = foglio({ titolo: 'Richiamo finale', corpo: h('div.modulo', null, h('p', null, v.sotto), h('p.piccolo', null, 'Scrivi senza guardare le fonti. Alla fine lo ritrovi negli Appunti; non aumenta da solo la padronanza.'), campo, stato, retry, h('button.btn', { onclick: async () => {
                     if (occupato)
                         return;
                     occupato = true;
@@ -328,7 +341,10 @@ const SessioneStudioUI = (() => {
                             throw Error('Attività cambiata.');
                         if (!s.voci[i].fatto)
                             await StudiaOra.segnaFatto(i);
+                        const ap = Appunti.daRichiamo(iniziale.id, campo.value, s.voci.find(x => x.k)?.k);
                         f.chiudi();
+                        if (ap)
+                            avviso('Richiamo salvato negli Appunti.', 6000, () => apriAppunto(ap));
                     }
                     catch (e) {
                         errore(e);
@@ -390,12 +406,14 @@ const SessioneStudioUI = (() => {
         step.onchange = () => { aggiornaMicro(); disegna(); };
         micro.onchange = concetto.onchange = () => disegna();
         const filtri = h('div', null, h('label', null, 'Materia', materia), dettaglio);
+        const restringi = h('details.studia-restringi', { open: !!metodi.solo }, h('summary'), filtri, scelta);
         const conStudio = (p) => p.voci.some(v => v.tipo !== 'pausa' && v.tipo !== 'richiamo');
         const chiusoPoi = (f) => () => { fs.chiudi(); f(); };
         const vuoto = () => Studio.pkPiani().length ? h('p.piccolo', null, 'Nessuna attività disponibile. Cambia ambito, metodo o durata.')
             : h('div.gruppo', null, h('p.piccolo', null, 'Non c\'è ancora niente da studiare: serve un piano, o un libro nella Biblioteca da cui crearlo.'), h('div.bottoni', null, h('button.btn', { type: 'button', onclick: chiusoPoi(() => void scegliPiano()) }, '＋ Crea piano'), h('button.btn.neutro', { type: 'button', onclick: chiusoPoi(() => vai('biblioteca')) }, '📚 Apri la Biblioteca')));
         const disegna = () => {
             svuota(corpo);
+            restringi.firstChild.textContent = 'Restringi: materia, passo, metodi' + (materia.value ? ' · ' + nomeMateria(materia.value) : '');
             const p = StudiaOra.proposta(minuti, oggi(), ob, metodi, ambito());
             [
                 h('div.gruppo-titolo', null, 'Quanto tempo hai?'),
@@ -409,8 +427,7 @@ const SessioneStudioUI = (() => {
                     } })),
                 h('div.gruppo-titolo', null, 'Obiettivo'),
                 h('div.chips', null, OB.map(([o, t]) => chip(o === ob, t, () => { ob = o; disegna(); }))),
-                filtri,
-                scelta,
+                restringi,
                 h('div.gruppo-titolo', null, 'La tua sessione'),
                 conStudio(p) ? h('div.gruppo', null, p.voci.map(v => h('div.widget-riga', null, h('span.nome', null, v.titolo, h('div.tenue.piccolo', null, v.motivo || v.sotto)), h('span.tenue.piccolo', null, v.min + "'"))))
                     : vuoto(),
@@ -427,6 +444,8 @@ const SessioneStudioUI = (() => {
                 StudiaOra.avvia(minuti, ob, metodi, ambito());
                 setTimeout(apri, 50);
             } });
+        if (!navigator.webdriver || window.__aiutiAuto)
+            setTimeout(() => conAiuti(() => Aiuti.uno('restringi'), true), 700);
     }
     function preferenze() {
         const i = imp(), pref = StudiaOra.prefGlobali();

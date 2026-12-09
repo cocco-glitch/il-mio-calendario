@@ -87,7 +87,7 @@ const RipassoCarte = (() => {
     function anteprimaImport(file, padre, fatto) {
         const lotti = file.map(x => ({ x, d: Carte.leggi(x.name, x.testo) }));
         const tot = lotti.reduce((n, l) => n + l.d.carte.length, 0);
-        const f = foglio({ titolo: 'Anteprima import', corpo: h('div.ripasso-misura', null, ...lotti.map(({ x, d }) => h('div', { 'data-anteprima': '' }, h('h3', null, (d.nome || x.name.replace(/.[^.]+$/, '')) + ' · ' + d.carte.length + ' carte'), ...d.carte.slice(0, 5).map(c => h('div.carta-anteprima', { style: { borderTop: '1px solid var(--bordo, #ddd)', padding: '6px 0', overflowWrap: 'anywhere' } }, h('div', { innerHTML: htmlCarta(c.f, 'mostra') }), h('div.tenue', { innerHTML: htmlCarta(c.r) }))), d.carte.length > 5 ? h('p.tenue.piccolo', null, '… e altre ' + (d.carte.length - 5)) : null)), h('div.azioni', null, h('button.btn', { disabled: !tot, onclick: () => { let n = 0; for (const { x, d } of lotti) {
+        const f = foglio({ titolo: 'Anteprima import', corpo: h('div.ripasso-misura', null, ...lotti.map(({ x, d }) => h('div', { 'data-anteprima': '' }, h('h3', null, (d.nome || x.name.replace(/.[^.]+$/, '')) + ' · ' + plurale(d.carte.length, 'carta', 'carte')), ...d.carte.slice(0, 5).map(c => h('div.carta-anteprima', { style: { borderTop: '1px solid var(--bordo, #ddd)', padding: '6px 0', overflowWrap: 'anywhere' } }, h('div', { innerHTML: htmlCarta(c.f, 'mostra') }), h('div.tenue', { innerHTML: htmlCarta(c.r) }))), d.carte.length > 5 ? h('p.tenue.piccolo', null, '… e altre ' + (d.carte.length - 5)) : null)), h('div.azioni', null, h('button.btn', { disabled: !tot, onclick: () => { let n = 0; for (const { x, d } of lotti) {
                     const m = Carte.nuovoMazzo(d.nome || x.name.replace(/.[^.]+$/, ''), padre, d.micro ? Carte.collega(d.micro) : {});
                     n += Carte.riempi(m.id, d.carte);
                 } f.chiudi(); avviso('Importate ' + n + ' carte.'); fatto(); } }, tot ? 'Importa ' + tot + ' carte' : 'Nessuna carta riconosciuta'), h('button.btn.neutro', { onclick: () => f.chiudi() }, 'Annulla'))) });
@@ -114,7 +114,7 @@ const RipassoCarte = (() => {
                 n[livello(v, k)]++;
             livelli.textContent = Object.keys(n).map(l => NOMI_LIV[l] + ' ' + n[l]).join(' · ') + '. Consolidate: stabilità di almeno 21 giorni e ricordo atteso ≥ 90%.';
             const s = scegli(f, k);
-            stima.textContent = s.coda.length ? s.coda.length + ' carte' + (s.libere.size ? ', di cui ' + s.libere.size + ' fuori scadenza: ripasso libero, le date di ripasso non cambiano' : '') + (s.fine ? '. Si chiude dopo 5 minuti.' : '.') : 'Nessuna carta con questi filtri.';
+            stima.textContent = s.coda.length ? plurale(s.coda.length, 'carta', 'carte') + (s.libere.size ? ', di cui ' + s.libere.size + ' fuori scadenza: ripasso libero, le date di ripasso non cambiano' : '') + (s.fine ? '. Si chiude dopo 5 minuti.' : '.') : 'Nessuna carta con questi filtri.';
         };
         [sMat, sMaz, sCon, sLiv, sMod].forEach(s => s.addEventListener('change', aggiorna));
         const riga = (t, s) => h('label.ripasso-filtro', null, h('span', null, t), s);
@@ -129,8 +129,6 @@ const RipassoCarte = (() => {
                 avviaCarte(undefined, NOMI_MODO[f.modo], { coda: s.coda, libere: s.libere, fine: s.fine });
             } });
     }
-    const MODELLI = [['Formula', '# Formula\n- {{formula}}\n\n# Simboli\n- simbolo :: significato\n\n# Unità\n- \n\n# Esempio\n- \n'],
-        ['Definizione', '# Termine\n- Definizione di termine :: \n\n# Esempio\n- \n\n# Differenze\n- Differenza con concetto simile :: \n']];
     function deboli(a, k = oggi()) {
         const o = a.origine;
         if (!o)
@@ -147,9 +145,8 @@ const RipassoCarte = (() => {
             const d = deboli(a, k);
             return h('label.ripasso-filtro', { style: { display: 'flex', gap: '10px', alignItems: 'center', minHeight: '44px' } }, h('input', { type: 'checkbox', style: { width: '22px', height: '22px', flex: 'none' }, 'aria-label': 'Scegli ' + (a.titolo || 'Appunto'), onchange: (e) => { e.target.checked ? scelti.add(a.id) : scelti.delete(a.id); conta(); } }), h('span', null, (a.titolo || 'Appunto') + (mai(a) ? ' · 🔶 mai ripassato' : '') + (d.length ? ' · ⚠️ da consolidare: ' + d.join(', ') : '')));
         });
-        const modelli = h('div.chips', { 'aria-label': 'Nuovo da modello' }, MODELLI.map(([n, t]) => h('button.chip', { onclick: () => { f.chiudi(); apriAppunto(undefined, { titolo: n, testo: t }); } }, n)));
         conta();
-        const f = foglio({ titolo: 'Seleziona appunti', corpo: h('div.ripasso-misura', null, modelli, ...righe, stato), etichettaSalva: 'Quiz cumulativo', senzaBozza: true, salva: () => {
+        const f = foglio({ titolo: 'Seleziona appunti', corpo: h('div.ripasso-misura', null, ...righe, stato), etichettaSalva: 'Quiz cumulativo', senzaBozza: true, salva: () => {
                 if (!conta()) {
                     avviso('Scegli appunti con righe «domanda :: risposta» o {{…}}.');
                     return false;

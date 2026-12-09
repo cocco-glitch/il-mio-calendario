@@ -1,6 +1,15 @@
 "use strict";
 const Lettore = (() => {
-    const CHIAVE = 'lettore-pagina';
+    const CHIAVE = 'imc-lettore-pagina', VECCHIA = 'lettore-pagina';
+    try {
+        const v = localStorage.getItem(VECCHIA);
+        if (v !== null) {
+            if (localStorage.getItem(CHIAVE) === null)
+                localStorage.setItem(CHIAVE, v);
+            localStorage.removeItem(VECCHIA);
+        }
+    }
+    catch (_) { }
     const segni = () => { try {
         return JSON.parse(localStorage.getItem(CHIAVE) || '{}');
     }
@@ -48,6 +57,9 @@ const Lettore = (() => {
             }
             aperto = doc;
             const N = doc.numPages, testi = new Map();
+            const x = l && !pdf.pagine && Stato.prendi(l.id);
+            if (x)
+                void Stato.salva({ ...x, pdf: x.pdf.map(q => q.id === pdf.id ? { ...q, pagine: N } : q) });
             let p = Math.min(Math.max(1, pagina || ultima(id)), N), zoom = 1, giro = 0;
             const tela = h('canvas.pdf-tela'), num = h('span.pdf-num', { 'aria-live': 'polite' });
             const lato = h('aside.lettore-lato', { hidden: true, 'aria-label': 'Indice e ricerca' });
@@ -98,6 +110,16 @@ const Lettore = (() => {
                 area.scrollTop = 0;
                 void mostra();
             } };
+            async function vaiA() {
+                const m = l && l.mappa, s = m ? MappaPagine.aStampata(m, p + offset) : null;
+                const r = await chiedi('Vai a pagina', [{ testo: 'Vai', valore: '' }], m ? 'Il numero stampato sul libro, come nell’indice (es. 35 o xii); per la pagina del file scrivi «pdf 12».' : 'Pagina del PDF, da 1 a ' + N + '.', m ? s != null ? String(s) : 'pdf ' + p : String(p));
+                const t = (r || '').trim(), f = /^pdf\s*(\d+)$/i.exec(t), k = f ? null : m ? MappaPagine.aPdf(m, /^\d+$/.test(t) ? +t : t) : null;
+                const n = f ? +f[1] : k != null ? k - offset : m ? NaN : parseInt(t, 10);
+                if (n >= 1 && n <= N)
+                    vai(n);
+                else if (t)
+                    avviso('Pagina «' + t + '» non trovata in questo PDF' + (m ? ' (per la pagina del file: «pdf 1»–«pdf ' + N + '»).' : ' (pagine 1–' + N + ').'));
+            }
             const salta = (n) => { if (innerWidth <= 600)
                 lato.hidden = true; vai(n); };
             const testo = async (n) => { if (chiuso)
@@ -131,7 +153,7 @@ const Lettore = (() => {
                             return;
                         if (i >= 0) {
                             trovate++;
-                            ris.insertBefore(h('li', null, h('button.btn-testo', { type: 'button', onclick: () => salta(n) }, 'Pagina ' + n, h('span.tenue', null, ' …' + t.slice(Math.max(0, i - 30), i + 40).replace(/\s+/g, ' ') + '…'))), att);
+                            ris.insertBefore(h('li', null, h('button.btn-testo', { type: 'button', onclick: () => salta(n) }, 'Pagina ' + n + stampata(n), h('span.tenue', null, ' …' + t.slice(Math.max(0, i - 30), i + 40).replace(/\s+/g, ' ') + '…'))), att);
                         }
                     }
                     att.textContent = trovate ? '' : 'Nessuna pagina con «' + q.value.trim() + '». Se il PDF è scansionato, prova «Leggi con l’OCR».';
@@ -165,10 +187,9 @@ const Lettore = (() => {
                 h('button.btn-ico', { type: 'button', 'aria-label': 'Pagina successiva', onclick: () => vai(p + 1) }, icona('dx')),
                 tendina('⋯', () => [
                     { testo: 'Indice', azione: () => void indice() }, { testo: 'Cerca nel PDF', azione: cerca },
-                    { testo: 'Vai a pagina…', azione: async () => { const n = parseInt(await chiedi('Vai a pagina', [{ testo: 'Vai', valore: '' }], 'Pagina da 1 a ' + N, String(p)) || '', 10); if (n)
-                            vai(n); } },
+                    { testo: 'Vai a pagina…', azione: () => void vaiA() },
                     { testo: zoom > 1 ? 'Torna alla larghezza' : 'Ingrandisci', azione: () => { zoom = zoom > 1 ? 1 : 2; void mostra(); } },
-                    { testo: document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero', azione: intero },
+                    ...document.fullscreenEnabled ? [{ testo: document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero', azione: intero }] : [],
                     { testo: 'Leggi con l’OCR', azione: () => void ocr() },
                 ], 'Azioni del lettore'),
             ]);

@@ -87,13 +87,17 @@ const Preparazione = (() => {
                     rileggi();
                     return;
                 }
+                if (vuoto && !leggo) {
+                    rileggi();
+                    return;
+                }
                 ver = Stato.ver;
                 giro++;
                 dati.replaceChildren();
                 stato.textContent = 'Dati cambiati: aggiorna il riepilogo.';
             }
         });
-        let leggo = false, rifai = 0;
+        let leggo = false, rifai = 0, vuoto = false;
         const attuale = (n) => n === giro && account() === acc && corpo.isConnected;
         async function aggiorna() {
             const n = ++giro;
@@ -111,7 +115,7 @@ const Preparazione = (() => {
             const senzaSchede = [...chiavi].filter(k => (!sel.value || materiaDi(k) === sel.value) && !schede.some(x => x.sub.k === k)).length;
             const mem = Stato.tutti('memoria').filter(m => m.er?.startsWith('con:'));
             const g = ymd(oggi()), righe = [], domande = new Map();
-            let ignote = 0, senzaConcetti = 0;
+            let ignote = 0, senzaConcetti = 0, primaIgnota;
             for (const x of schede) {
                 if (!attuale(n))
                     return;
@@ -127,12 +131,14 @@ const Preparazione = (() => {
                     rr.forEach(concetto => righe.push({ scheda: x, concetto }));
                 }
                 catch (e) {
-                    console.warn('Preparazione: banca non disponibile', x.s.id, e);
-                    ignote++;
+                    if (!ignote++)
+                        primaIgnota = [x.s.id, e];
                 }
             }
             if (!attuale(n))
                 return;
+            if (primaIgnota)
+                console.warn('Preparazione: ' + ignote + ' schede senza domande disponibili qui (prima: ' + primaIgnota[0] + ')', primaIgnota[1]);
             if (ver !== Stato.ver) {
                 if (rifai++ < 3) {
                     rileggi();
@@ -144,6 +150,7 @@ const Preparazione = (() => {
             }
             leggo = false;
             rifai = 0;
+            vuoto = !schede.length;
             const tot = righe.length, consolidati = righe.filter(r => r.concetto.p.stato === 'consolidato').length;
             const mai = righe.filter(r => r.concetto.p.stato === 'non_verificato').length;
             const deboli = righe.filter(r => ['da_studiare', 'da_consolidare'].includes(r.concetto.p.stato)).length;
@@ -319,15 +326,15 @@ const Preparazione = (() => {
     }
     function cerca(q) {
         const voce = (t, s, f) => h('button.voce-lista', { onclick: f, disabled: !f }, h('span.voce-corpo', null, h('span.voce-titolo', null, t), h('span.voce-sotto', null, s)));
-        const vai = [], ap = [], co = [], dom = [], visti = new Set();
+        const passi = [], ap = [], co = [], dom = [], visti = new Set();
         for (const pk of Studio.pkStep())
             for (const mat of pk.materie)
                 for (const sub of mat.sottostep)
                     for (const mi of sub.microstep) {
                         const nome = nomeMateria(mat.m), et = nome + ' ' + mi.n, s = mi.schede[0];
-                        if (s && vai.length < 8 && !visti.has(et) && norm(et).startsWith(q)) {
+                        if (s && passi.length < 8 && !visti.has(et) && norm(et).startsWith(q)) {
                             visti.add(et);
-                            vai.push(voce('Vai a ' + et, Studio.etichetta(sub.k), () => apriScheda(pk, mat.m, mi.n, s)));
+                            passi.push(voce('Vai a ' + et, Studio.etichetta(sub.k), () => apriScheda(pk, mat.m, mi.n, s)));
                         }
                     }
         for (const a of Stato.tutti('appunto'))
@@ -342,12 +349,18 @@ const Preparazione = (() => {
             for (const d of r.domande || [])
                 if (!r.deleted && dom.length < 30 && norm(d.q || '').includes(q))
                     dom.push(voce(String(d.q).slice(0, 120), r.titolo));
-        const parti = [['Vai a', vai], ['Appunti', ap], ['Concetti', co], ['Domande', dom]].filter(x => x[1].length);
+        const li = [], ca = [];
+        for (const l of Stato.tutti('libro'))
+            if (!l.deleted && (l.pdf || []).length && li.length < 30 && norm(l.nome + ' ' + (l.materia || '')).includes(q))
+                li.push(voce(l.nome, (l.materia ? nomeMateria(l.materia) + ' · ' : '') + (l.pdf || []).length + ' PDF', () => { UI.bibLibro = l.id; vai('biblioteca'); }));
+        if (Carte.mazzi().length)
+            for (const c of Carte.carte())
+                if (ca.length < 30 && norm(c.f + ' ' + c.r).includes(q)) {
+                    const m = Stato.prendi(c.mazzo);
+                    ca.push(voce(c.f.slice(0, 120), (m ? m.nome + ' · ' : '') + c.r.slice(0, 80), () => editorCarta(c.mazzo, c)));
+                }
+        const parti = [['Vai a', passi], ['Appunti', ap], ['Libri', li], ['Flashcard', ca], ['Concetti', co], ['Domande', dom]].filter(x => x[1].length);
         return parti.length ? h('div', { 'data-cerca-studio': '' }, ...parti.map(([t, l]) => scheda(t + ' · ' + l.length, l))) : null;
     }
-    function esporta(m) {
-        const righe = ['#separator:tab', '#html:false', '#columns:Fronte\tRetro'].concat(Carte.carteDi(m.id).map(c => [c.f, c.r].map(x => x.replace(/[\t\r\n]+/g, ' ')).join('\t')));
-        h('a', { href: URL.createObjectURL(new Blob([righe.join('\n')], { type: 'text/plain' })), download: m.nome + '.txt' }).click();
-    }
-    return { apri, secondi, riempiOggi, statistiche, cerca, esporta };
+    return { apri, secondi, riempiOggi, statistiche, cerca };
 })();

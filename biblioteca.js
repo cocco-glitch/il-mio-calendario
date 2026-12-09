@@ -27,6 +27,8 @@ const Biblioteca = (() => {
             const v = lista[i], cambia = (v.id || v.versione) && (v.id !== pdf.id || v.versione !== pdf.versione);
             lista[i] = { ...v, ...pdf, ...(cambia ? { precedenti: [{ id: v.id, versione: v.versione, pagine: v.pagine, quando }, ...(v.precedenti || [])].slice(0, 5) } : {}) };
         }
+        if (lista.some(p => p.segmentoDa))
+            lista.sort((a, b) => (a.segmentoDa || 1) - (b.segmentoDa || 1));
         return { ...prec, id, type: 'libro', updatedAt: 0, nome, materia, pdf: lista, fonte: prec ? prec.fonte : 'auto', mappa: prec ? prec.mappa : null, ...(cartella ? { cartella } : {}) };
     }
     const libri = () => Stato.tutti('libro');
@@ -36,10 +38,7 @@ const Biblioteca = (() => {
                 return p; return undefined; };
     async function file(id) {
         const p = pdfDi(id);
-        if (id.startsWith('locale-'))
-            return { blob: new Blob([await PdfCache.prendi(id, undefined, p && p.versione || id.slice(7))]), nome: p ? p.nome : id };
-        const blob = await Drive.scaricaBlob(id);
-        return { blob, nome: p ? p.nome : blob.name || id };
+        return { blob: new Blob([await PdfCache.prendi(id, undefined, id.startsWith('locale-') ? p && p.versione || id.slice(7) : undefined)]), nome: p ? p.nome : id };
     }
     const ferma = (c) => { if (c && c.fermo())
         throw new Error('Interrotto.'); };
@@ -173,7 +172,7 @@ const Biblioteca = (() => {
         if (!out.length)
             return [];
         const r = Stato.prendi(l.id) || l, m = !(r.mappa && r.mappa.tratti.length) && stampati;
-        await Stato.salva({ ...r, indice: out, indicePdf: id, ...(m ? { mappa: m, misurata: m, fonte: 'auto' } : {}) });
+        await Stato.salva({ ...r, indice: out, indicePdf: id, indiceIl: Date.now(), ...(m ? { mappa: m, misurata: m, fonte: 'auto' } : {}) });
         return out;
     }
     async function estraiIndice(l, ctl) {

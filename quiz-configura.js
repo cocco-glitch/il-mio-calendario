@@ -83,3 +83,13 @@ function apriStoricoSimulazioni() {
     const f = foglio({ titolo: 'Andamento e domande da rifare', corpo });
     corpo.append(h('h3', null, 'Domande da rifare per simulazione'), daRifare.length ? h('ul', null, daRifare.map(s => h('li', null, h('button.btn-testo', { type: 'button', onclick: () => { f.chiudi(); conMotoreStudio(() => void ComponiQuiz.rivediSimulazione(s)); } }, t(s) + ' · ' + s.errate.length + ' da rifare')))) : h('p.tenue', null, 'Nessuna simulazione con domande da rifare registrate.'));
 }
+function pannelloLettura(d, pref, cambia) {
+    const testo = h('select', { 'aria-label': 'Dimensione del testo del quiz', onchange: () => cambia({ testo: +testo.value }) }, ...['Normale', 'Grande', 'Molto grande'].map((t, i) => h('option', { value: String(i), selected: pref.testo === i }, t)));
+    const scelta = (t, k) => {
+        const c = h('input', { type: 'checkbox', checked: pref[k], onchange: () => cambia({ [k]: c.checked }) });
+        return h('label.qz-scelta', null, c, ' ' + t);
+    };
+    aggiungi(d, [h('p.tenue.piccolo', null, 'Solo su questo dispositivo; punteggio e padronanza non cambiano.'), testo,
+        scelta('Nascondi punteggio e tempo medio durante lo studio', 'senzaStat'), scelta('Riduci le animazioni', 'calmo'),
+        'vibrate' in navigator && scelta('Vibrazione leggera alla conferma della risposta', 'vibra'), scelta('Nuovo aspetto', 'pilota')]);
+}

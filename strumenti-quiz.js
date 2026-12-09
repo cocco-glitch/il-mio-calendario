@@ -856,7 +856,7 @@ const CentroUI = (() => {
         }
         function passoObiettivo() {
             const materie = Stato.tutti('materia').filter(m => !m.deleted).sort((a, b) => a.nome.localeCompare(b.nome));
-            const cm = campoMateria(materie.map(m => [m.codice, m.nome]), rec ? rec.materia : '', materiaPerNome);
+            const cm = campoMateria(materie.map(m => [m.codice, m.nome]), rec ? rec.materia : '', materiaPerNome, true);
             const sel = cm.el.querySelector('select');
             if (sel)
                 sel.setAttribute('aria-label', 'Materia');
@@ -1672,7 +1672,8 @@ const CodaQuiz = (() => {
         });
     }
     const pausa = (account, id, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'in_pausa', ora));
-    const riprendi = (account, id, ora = Date.now(), subito = false) => aggiorna(account, id, l => subito ? { ...cambia(l, 'in_coda', ora), prossimoTentativoIl: null } : cambia(l, 'in_coda', ora));
+    const riprendi = (account, id, ora = Date.now(), subito = false) => aggiorna(account, id, l => ({ ...cambia(l, 'in_coda', ora), ...(subito ? { prossimoTentativoIl: null } : {}), prioritaIl: ora,
+        ...(l.stato === 'in_pausa' ? { giroDa: (l.checkpoint || []).length, autoGiri: 0 } : {}) }));
     const annulla = (account, id, ora = Date.now()) => aggiorna(account, id, l => TERMINALI.has(l.stato) ? { ...l } : cambia(l, 'annullato', ora));
     const completa = (account, id, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'completato', ora));
     const segnaRichiesta = (account, id) => aggiorna(account, id, l => l.stato === 'in_esecuzione' ? { ...l, richiestaInCorso: true } : { ...l });
@@ -1735,16 +1736,22 @@ const CodaQuiz = (() => {
                 revisioni.push(rev(x.domanda, 'da_rivedere', [x.motivo]));
             const valide = risultati.length + revisioni.filter(r => r.domanda.daVerificare).length;
             const ultimi = [...cps.slice(l.giroDa || 0), cp].slice(-3), fermo = ultimi.length === 3 && ultimi.every(x => !x.ottenute);
-            const pieno = valide >= Math.max(1, totale), fine = pieno || fermo;
-            const storiche = pieno ? [...(l.revisioniStoriche || []), ...revisioni.filter(sospesa)] : l.revisioniStoriche;
-            if (pieno)
+            const pieno = valide >= Math.max(1, totale);
+            const auto = !pieno && fermo && (l.autoGiri || 0) < AUTO_GIRI;
+            const storiche = pieno || auto ? [...(l.revisioniStoriche || []), ...revisioni.filter(sospesa)] : l.revisioniStoriche;
+            if (pieno || auto)
                 for (let i = revisioni.length - 1; i >= 0; i--)
                     if (sospesa(revisioni[i]))
                         revisioni.splice(i, 1);
-            return { ...cambia(l, pieno ? 'completato' : fermo ? 'in_pausa' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni, revisioniStoriche: storiche,
-                rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora), checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null, ultimoErrore: !pieno && fermo ? '3 lotti di fila senza domande valide: riprendi per riprovare con altri modelli' : null };
+            const pausa = fermo && !pieno && !auto;
+            return { ...cambia(l, pieno ? 'completato' : pausa ? 'in_pausa' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni, revisioniStoriche: storiche,
+                ...(auto ? { autoGiri: (l.autoGiri || 0) + 1, giroDa: cps.length + 1 } : {}),
+                rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora), checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null,
+                ultimoErrore: pausa ? '3 lotti di fila senza domande valide anche dopo ' + AUTO_GIRI + ' giri automatici: «Rigenera» per riprovare con altri modelli'
+                    : auto ? 'Giro automatico ' + ((l.autoGiri || 0) + 1) + ' di ' + AUTO_GIRI + ': rigenero le domande mancanti' : null };
         });
     }
+    const AUTO_GIRI = 2;
     const sospesa = (r) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
     const bocciata = (r) => r.stato === 'da_rivedere' && !r.domanda.daVerificare;
     const valideDi = (risultati, revisioni) => risultati.length + revisioni.filter(r => r.domanda.daVerificare).length;
@@ -1763,7 +1770,7 @@ const CodaQuiz = (() => {
             if (!via.length)
                 throw new Error('nessuna domanda in coda da rigenerare');
             return { ...l, stato: 'in_coda', aggiornatoIl: ora, revisioni: (l.revisioni || []).filter(r => !bocciata(r)), revisioniStoriche: [...(l.revisioniStoriche || []), ...via],
-                rigenerazioni: (l.rigenerazioni || 0) + 1, giroDa: (l.checkpoint || []).length, prossimoTentativoIl: null, ultimoErrore: null };
+                rigenerazioni: (l.rigenerazioni || 0) + 1, giroDa: (l.checkpoint || []).length, prossimoTentativoIl: null, ultimoErrore: null, prioritaIl: ora, autoGiri: 0 };
         });
     }
     function chiudiSospesa(account, id, domandaId, scritta, ora = Date.now()) {
@@ -1789,7 +1796,8 @@ const CodaQuiz = (() => {
             if (i < 0)
                 throw new Error('domanda da rivedere non trovata');
             const [vecchia] = revisioni.splice(i, 1), storiche = [...(l.revisioniStoriche || []), vecchia];
-            return { ...l, stato: 'in_coda', aggiornatoIl: ora, revisioni, revisioniStoriche: storiche, rigenerazioni: (l.rigenerazioni || 0) + 1, prossimoTentativoIl: null, ultimoErrore: null };
+            return { ...l, stato: 'in_coda', aggiornatoIl: ora, revisioni, revisioniStoriche: storiche, rigenerazioni: (l.rigenerazioni || 0) + 1, prossimoTentativoIl: null, ultimoErrore: null,
+                giroDa: (l.checkpoint || []).length, prioritaIl: ora, autoGiri: 0 };
         });
     }
     function riprovaCorrezione(account, id, domandaId, ora = Date.now()) {
@@ -1895,7 +1903,7 @@ const CodaQuiz = (() => {
                     return;
                 tuttiDaStore(sj, xs => {
                     const candidati = xs.filter(x => x.account === acc && (!soloLavori || soloLavori.includes(x.id)) && x.stato === 'in_coda' && (x.prossimoTentativoIl === null || x.prossimoTentativoIl <= ora))
-                        .sort((a, b) => a.creatoIl - b.creatoIl || a.id.localeCompare(b.id));
+                        .sort((a, b) => (b.prioritaIl || 0) - (a.prioritaIl || 0) || a.creatoIl - b.creatoIl || a.id.localeCompare(b.id));
                     if (candidati[0]) {
                         out = cambia(candidati[0], 'in_esecuzione', ora);
                         sj.put(out);
@@ -1985,6 +1993,13 @@ const CodaQuizQualita = (() => {
         if (a.r.size && nr === a.r.size && nr === b.r.size && n >= 0.6 * Math.min(a.t.size, b.t.size))
             return true;
         return n / (a.t.size + b.t.size - n) >= SOGLIA_QUASI;
+    }
+    const citaz = (q) => { const c = q.citazioni?.[0]; return String(c && (c.t || c) || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
+    const jac = (a, b) => { const A = new Set(a), B = new Set(b), n = comuni(A, B); return n / Math.max(1, A.size + B.size - n); };
+    const risDi = (q) => radiciDi(String(q.opzioni?.[Number(q.esatta)] ?? q.risposte?.[0] ?? ''));
+    function gemella(a, b) {
+        const x = citaz(a), y = citaz(b);
+        return Math.min(x.length, y.length) > 15 && (x.includes(y) || y.includes(x)) && (jac(risDi(a), risDi(b)) >= .5 || jac(radiciDi(testo(a.domanda)), radiciDi(testo(b.domanda))) >= .55);
     }
     function pagineCitate(q) {
         const out = new Set(), s = [q.fonte, q.sourceRef, q.spiegazione].map(testo).join(' '), re = /(?:pagina|p\.?)[\s:]*(\d+)/gi;
@@ -2137,7 +2152,7 @@ const CodaQuizQualita = (() => {
             modelli: [...new Set((l.checkpoint || []).map(c => c.modello).filter(Boolean))], scartate: 0, misure: (l.checkpoint || []).flatMap(c => c.misure || []) });
         return l.innestoId === id ? l : CodaQuiz.segnaInnesto(l.account, l.id, id);
     }
-    return { firma, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita };
+    return { firma, gemella, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita };
 })();
 
 const CodaQuizRunner = (() => {
@@ -2262,6 +2277,7 @@ const CodaQuizRunner = (() => {
             : creaPianoDaPaginePdf(account, documenti[0].id, documenti[0].versione, documenti[0].pagine, o, piano);
     }
     const REGOLE_CERVELLO = 3000;
+    const NUMERI_FRASI = 1.08;
     const maxOutPer = (n) => Math.min(4096, Math.max(900, n * 650));
     function limiteDaMessaggi(l, messaggi, budgetCaratteri) {
         const configurato = intero(l.specifica.maxCaratteriFonte, 2000, 24000, FONTE_LOTTO);
@@ -2293,6 +2309,106 @@ const CodaQuizRunner = (() => {
         }
         return out;
     }
+    function confini(pagine, argomento) {
+        const tit = String(argomento || '').split(' · ')[0], m = /^\s*(\d{1,3})((?:\.\d{1,2})+)\s+(\S+)/.exec(tit);
+        if (!m || !pagine.length)
+            return pagine;
+        const proprio = m[1] + m[2], cap = +m[1], prof = m[2].split('.').length - 1, prima = m[3].replace(/[^\p{L}\p{N}]/gu, '');
+        const RIMANDO = /(?:^|[^\p{L}])(?:fig(?:ure|ura)?|tab(?:le|ella)?|eq(?:uation|uazione)?|esempio|example|problema?|exercise|esercizio|capitolo|chapter|sezione|section|par(?:agrafo)?|vedi|see|cfr|box|riquadro|scheda|approfondimento|focus)\.?[\s*_]*$/iu, SIGLA = /(?:^|[^\p{L}])\p{Lu}{1,4}[\s*_]*$/u;
+        const sezioni = (t) => [...t.matchAll(new RegExp('(?<![\\d.,])(\\d{1,3})((?:\\.(?:[1-9]|[12]\\d|30)){' + prof + '})(?![\\d.,])\\.?[\\s*_#]+(\\p{Lu}\\p{L}+)', 'gu'))]
+            .filter(x => (y => !RIMANDO.test(y) && !SIGLA.test(y))(t.slice(Math.max(0, x.index - 16), x.index)) && (+x[1] === cap || +x[1] === cap + 1));
+        const dopo = (x) => { const u = (x[1] + x[2]).split('.').map(Number), v = proprio.split('.').map(Number); const i = u.findIndex((n, k) => n !== v[k]); return i >= 0 && u[i] > v[i]; };
+        const altra = (t, da, visto) => sezioni(t.slice(da)).find(x => x[1] + x[2] !== proprio && (visto || dopo(x)));
+        const t0 = pagine[0].testo, inizio = sezioni(t0).find(x => x[1] + x[2] === proprio && x[3].toLowerCase() === prima.toLowerCase()
+            && !((y => y && y.index < 120)(altra(t0, x.index + x[0].length, true))));
+        const out = [];
+        for (const [i, p] of pagine.entries()) {
+            const da = i === 0 && inizio ? inizio.index : 0, cerca = i === 0 && inizio ? da + inizio[0].length : 0;
+            const fine = altra(p.testo, cerca, !!inizio), testo = p.testo.slice(da, fine ? cerca + fine.index : p.testo.length).trim();
+            if (testo)
+                out.push(testo === p.testo ? p : { ...p, testo });
+            if (fine)
+                break;
+        }
+        return out.reduce((n, p) => n + p.testo.length, 0) >= 400 ? out : pagine;
+    }
+    const ART = new Set('il lo la i gli le un uno una del dello della dei degli delle al allo alla ai agli alle dal dalla dai dalle nel nello nella nei negli nelle sul sulla sui sulle the an'.split(' '));
+    const PREP = new Set('di da in con su per tra fra of to on at by for with from into'.split(' ')), CONG = new Set('e ed o che ma and or but that'.split(' '));
+    const ATTACCO = new Set('di da del dello della dei degli delle la le lo gli per con the of'.split(' ')), PREP_EN = new Set('in to on by for from with into at'.split(' '));
+    const COPPIE_OK = new Set(['il che', 'al di', 'del di', 'of in', 'per di', 'i e', 'i o']);
+    const SEMPLICE = new Set('di da in su'.split(' ')), DET = new Set('il lo la gli le'.split(' ')), ATONO = new Set('si ci vi ne mi ti'.split(' '));
+    const funz = (w) => ART.has(w) || PREP.has(w) || CONG.has(w);
+    function rimescolato(pagine) {
+        const voc = new Map();
+        for (const p of pagine)
+            for (const w of p.testo.match(/[\p{L}’']+/gu) || [])
+                voc.set(w, (voc.get(w) || 0) + 1);
+        const segni = (tok) => {
+            const out = [];
+            for (let k = 1; k < tok.length; k++) {
+                const a = tok[k - 1].toLowerCase(), b = tok[k].toLowerCase();
+                if (COPPIE_OK.has(a + ' ' + b))
+                    continue;
+                if ((ART.has(a) && (ART.has(b) || PREP.has(b) || CONG.has(b) || ATONO.has(b))) || (SEMPLICE.has(a) && DET.has(b)) || (PREP.has(a) && PREP.has(b) && !(PREP_EN.has(b) && (PREP_EN.has(a) || a === 'of'))))
+                    out.push([k - 1, k]);
+            }
+            tok.forEach((t, k) => {
+                const g = t.slice(1);
+                if (/^\p{L}/u.test(t) && g === g.toLowerCase() && !funz(t.toLowerCase())
+                    && ((t.length >= 3 && /^[bcdfghjklmnpqrstvwxz]/i.test(t) && ATTACCO.has(g)) || (t.length >= 5 && voc.get(t) === 1 && (voc.get(g) || 0) >= 1)))
+                    out.push([k, k]);
+            });
+            return out;
+        };
+        return pagine.map(p => {
+            const m = [...p.testo.matchAll(/[\p{L}’']+|[^\s\p{L}’']+/gu)], sig = segni(m.map(x => x[0])), W = 30, P = 15;
+            const nella = (i) => sig.filter(([a]) => a >= i * P && a < i * P + W), fin = [];
+            for (let k = 0; k + W <= Math.max(W, m.length); k += P)
+                fin.push(nella(fin.length).length);
+            const via = fin.map(s => s >= 3);
+            for (let cambia = true; cambia;) {
+                cambia = false;
+                fin.forEach((s, i) => { if (!via[i] && s >= 2 && (via[i - 1] || via[i + 1])) {
+                    via[i] = true;
+                    cambia = true;
+                } });
+            }
+            if (!via.some(Boolean))
+                return p;
+            const tagli = [];
+            via.forEach((v, i) => {
+                const d = v ? nella(i) : [];
+                if (!d.length)
+                    return;
+                const a = Math.min(...d.map(x => x[0])), b = Math.max(...d.map(x => x[1])), u = tagli[tagli.length - 1];
+                if (u && a <= u[1] + 1)
+                    u[1] = Math.max(u[1], b);
+                else
+                    tagli.push([a, b]);
+            });
+            for (const t of tagli)
+                for (let cambia = true; cambia;) {
+                    cambia = false;
+                    for (const [a, b] of sig) {
+                        if (a < t[0] && b >= t[0] - 15) {
+                            t[0] = a;
+                            cambia = true;
+                        }
+                        if (b > t[1] && a <= t[1] + 15) {
+                            t[1] = b;
+                            cambia = true;
+                        }
+                    }
+                }
+            let testo = '', da = 0;
+            for (const [a, b] of tagli) {
+                testo += p.testo.slice(da, m[a].index) + ' ';
+                da = m[b].index + m[b][0].length;
+            }
+            testo = (testo + p.testo.slice(da)).replace(/\s+/g, ' ').trim();
+            return { ...p, testo };
+        }).filter(p => p.testo);
+    }
     function pagineDelLavoro(l) {
         const tutte = (l.input && l.input.pagine) || [], s = l.specifica;
         const da = Math.floor(Number(s.pagineDa)) || 0, a = Math.floor(Number(s.pagineA)) || 0;
@@ -2306,25 +2422,28 @@ const CodaQuizRunner = (() => {
             const stesso = !libro || (!f && !nome) || p.fileId === f || (!!nome && p.fileNome === nome);
             return stesso && num >= da && num <= a;
         });
-        return dentro.length ? dentro : tutte;
+        return dentro.length ? confini(dentro, String(s.argomento || '')) : tutte;
     }
+    const QUOTA_LOTTO = 4000;
     function selezionaPagine(l, batch, n = grandezzaBatch(l), budgetCaratteri) {
         const input = l.input, max = limiteFonte(l, n, budgetCaratteri);
         if (!input)
             return [];
         const chiavi = [...new Set(parole(String(l.specifica.materia || '') + ' ' + String(l.specifica.argomento || '')))];
-        const righe = pagineDelLavoro(l).map(p => ({ p, punti: chiavi.reduce((n, k) => n + (parole(p.testo).includes(k) ? 1 : 0), 0) }))
+        const righe = rimescolato(pagineDelLavoro(l)).map(p => ({ p, punti: chiavi.reduce((n, k) => n + (parole(p.testo).includes(k) ? 1 : 0), 0) }))
             .sort((a, b) => b.punti - a.punti || a.p.n - b.p.n);
         if (!righe.length)
             return [];
         if (max <= 0)
             return [];
-        const blocchi = righe.flatMap(r => r.p.testo.length <= max ? [r.p]
-            : Array.from({ length: Math.ceil(r.p.testo.length / max) }, (_, i) => ({ ...r.p, testo: r.p.testo.slice(i * max, (i + 1) * max).trim() })));
+        const tot = righe.reduce((t, r) => t + r.p.testo.length, 0), parti = Math.max(1, Math.ceil(Number(l.specifica.quantita || 0) / Math.max(1, n)));
+        const m = Math.min(max, Math.max(QUOTA_LOTTO, Math.ceil(tot / parti)));
+        const blocchi = righe.flatMap(r => r.p.testo.length <= m ? [r.p]
+            : Array.from({ length: Math.ceil(r.p.testo.length / m) }, (_, i) => ({ ...r.p, testo: r.p.testo.slice(i * m, (i + 1) * m).trim() })));
         let da = 0;
         for (let k = 0; k < batch; k++)
-            da = finestra(blocchi, da, max).cursore;
-        return finestra(blocchi, da, max).scelti.sort((a, b) => a.n - b.n);
+            da = finestra(blocchi, da, m).cursore;
+        return finestra(blocchi, da, m).scelti.sort((a, b) => a.n - b.n);
     }
     function finestra(blocchi, da, max, extra = () => 0) {
         const scelti = [];
@@ -2440,7 +2559,7 @@ const CodaQuizRunner = (() => {
                     }
                 }
                 if (!piano)
-                    throw new Error('Nessun provider disponibile ha budget sufficiente per una domanda: controlla chiavi e quota oppure aggiungi Gemini.');
+                    throw IA.soloBloccati() ? IA.erroreBlocco() : new Error('Nessun provider disponibile ha budget sufficiente per una domanda: controlla chiavi e quota oppure aggiungi Gemini.');
                 if (!pendenti.length) {
                     const istruzioni = prompt(l, n, []).reduce((t, m) => t + m.content.length, 0) + 80 + REGOLE_CERVELLO, comune = await IA.budgetComune('genera', maxOut, istruzioni + 2000);
                     if (comune !== null)
@@ -2449,7 +2568,7 @@ const CodaQuizRunner = (() => {
             }
             const numeri = new Set(pendenti.flatMap(x => x.pagine));
             let pagine = pendenti.length && l.input
-                ? ritagliaPagine(l.input.pagine.filter(p => numeri.has(p.n)), batch, limiteCorrezione(l, pendenti, piano?.caratteri)) : selezionaPagine(l, batch, n, piano ? Math.max(2000, piano.caratteri - REGOLE_CERVELLO) : undefined);
+                ? ritagliaPagine(l.input.pagine.filter(p => numeri.has(p.n)), batch, limiteCorrezione(l, pendenti, piano?.caratteri)) : selezionaPagine(l, batch, n, piano ? Math.max(2000, Math.floor((piano.caratteri - REGOLE_CERVELLO) / NUMERI_FRASI)) : undefined);
             pagine = adattaPagineAlBudget(pagine, piano?.caratteri, ps => pendenti.length
                 ? CodaQuizQualita.promptCorrezione(pendenti, ps) : [...prompt(l, n, ps), { role: 'system', content: ' '.repeat(REGOLE_CERVELLO) }]);
             if (!pendenti.length && (!n || !pagine.length))
@@ -2491,9 +2610,17 @@ const CodaQuizRunner = (() => {
             const aRisultato = (x, i) => ({ id: 'cv-' + lid.slice(-8) + '-' + (batch + 1) + '-' + (i + 1), motore: 'cervello', tipo: x.t === 'fill' ? 'completamento' : 'mcq', livello: x.lv,
                 domanda: String(x.q).trim(), opzioni: x.t === 'mcq' ? x.o.map((v) => String(v).trim()) : undefined, esatta: x.t === 'mcq' ? 0 : undefined,
                 risposte: x.t === 'fill' ? (x.a || []).map(String) : undefined, show: x.show, passi: (x.e || []).map(String), spiegazione: (x.e || []).map(String).join('\n'),
-                spiegazioneDistrattori: (x.ew || []).map(String), citazioni: x.cit, fonte: String(x.cit?.[0]?.f || x.r || ''), applicazione: x.applicazione, sottoStep: micro });
-            const salvato = await CodaQuiz.salvaCervello(account, l.id, { id: 'cv-' + (batch + 1) + '-' + n + '-r' + (l.rigenerazioni || 0), da: fatti + 1, richieste: n, ottenute: g.pronte.length,
-                provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora(), misure: g.misure }, g.pronte.map(aRisultato), g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x, g.pronte.length + i), motivo: m })), totale, ora());
+                spiegazioneDistrattori: (x.ew || []).map(String), citazioni: x.cit, fonte: String(x.cit?.[0]?.f || x.r || ''), applicazione: x.applicazione, sottoStep: micro, prov: x._da });
+            const nuove = [], mot = g.misure.filter(m => m.fase === 'esito').pop()?.motivi;
+            for (const q of g.pronte.map(aRisultato))
+                if ((l.risultati || []).concat(nuove).some(y => CodaQuizQualita.gemella(q, y))) {
+                    if (mot)
+                        mot.doppione = (mot.doppione || 0) + 1;
+                }
+                else
+                    nuove.push(q);
+            const salvato = await CodaQuiz.salvaCervello(account, l.id, { id: 'cv-' + (batch + 1) + '-' + n + '-r' + (l.rigenerazioni || 0), da: fatti + 1, richieste: n, ottenute: nuove.length,
+                provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora(), misure: g.misure }, nuove, g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x, g.pronte.length + i), motivo: m })), totale, ora());
             if (salvato.stato === 'in_pausa' || salvato.stato === 'annullato')
                 return { esito: 'vuoto', lavoro: salvato.stato === 'in_pausa' ? await CodaQuizQualita.innestaUnita(salvato) : salvato };
             if (salvato.stato === 'completato')
@@ -2505,7 +2632,7 @@ const CodaQuizRunner = (() => {
             const msg = String(e instanceof Error ? e.message : e), quando = riprovaIl > ora() ? riprovaIl : ora() + ritardo(msg, l ? l.tentativi : 0);
             if (!l)
                 throw e;
-            if (/troppo lungo|supera il limite/i.test(msg)) {
+            if (/troppo lungo|supera il limite/i.test(msg) || e?.bloccoRete) {
                 const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora());
                 return { esito: 'vuoto', lavoro: salvato, errore: msg };
             }
@@ -2517,7 +2644,7 @@ const CodaQuizRunner = (() => {
             await CodaQuiz.rilasciaLease(account, proprietario).catch(e => console.warn('CodaQuizRunner: rilascio lease fallito', e));
         }
     }
-    return { specifica, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
+    return { specifica, confini, rimescolato, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
         creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza };
 })();
 
@@ -2526,7 +2653,15 @@ const CodaQuizUI = (() => {
     const diCoda = (l) => l.sorgente.tipo !== 'qcreato' && !l.specifica.studioVerifica;
     const dataOra = (n) => n ? new Date(n).toLocaleString('it-IT', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
     function scarica(l) {
-        const a = document.createElement('a'), blob = new Blob([JSON.stringify({ formato: 'quiz-v2', quiz: l.risultati || [] }, null, 2)], { type: 'application/json' });
+        let j;
+        try {
+            j = CodaQuizQualita.pacchetto(l);
+        }
+        catch (_) {
+            j = { formato: 'quiz-v2', quiz: l.risultati || [] };
+            avviso('Scaricato senza step: per reimportarlo indica lo step del lavoro (per esempio 3.3).', 7000);
+        }
+        const a = document.createElement('a'), blob = new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' });
         a.href = URL.createObjectURL(blob);
         a.download = 'quiz-generato-' + l.id + '.json';
         a.click();
@@ -2548,7 +2683,7 @@ const CodaQuizUI = (() => {
         const elenco = h('div', { 'data-coda-aperta': '1' }), acFoglio = new AbortController(), quote = QuoteUI.pannello(acFoglio.signal);
         let occupato = false, ripresa = 0;
         const aiRiga = h('p.piccolo', { 'data-ai-riga': '' });
-        const guidaChiavi = h('details.cq-chiavi', { 'data-guida-chiavi': '', hidden: true }, h('summary', null, '🔑 Serve una chiave AI gratuita: come averla in 2 minuti'), h('ol.piccolo', null, h('li', null, 'Apri console.groq.com (oppure aistudio.google.com per Gemini) e accedi con un account Google.'), h('li', null, '«API Keys» → «Create API key»: è gratis e senza carta. Copia la chiave intera.'), h('li', null, 'Incollala qui sotto, tocca «Salva» e poi «Prova». Con due chiavi la coda va più veloce e non si ferma per i limiti gratuiti.')), IA.campoChiave('groq', true), IA.campoChiave('gemini'), h('p.tenue.piccolo', null, 'Le chiavi restano su questo dispositivo. Altri fornitori e quote: Altro › Spiegazioni AI.'));
+        const guidaChiavi = h('details.cq-chiavi', { 'data-guida-chiavi': '', hidden: true }, h('summary', null, '🔑 Serve una chiave AI gratuita: come averla in 2 minuti'), h('ol.piccolo', null, h('li', null, 'Apri console.groq.com (oppure aistudio.google.com per Gemini) e accedi con un account Google.'), h('li', null, '«API Keys» → «Create API key»: è gratis e senza carta. Copia la chiave intera.'), h('li', null, 'Incollala qui sotto, tocca «Salva» e poi «Prova». Con due chiavi la coda va più veloce e non si ferma per i limiti gratuiti.')), IA.campoChiave('groq', true), IA.campoChiave('gemini'), h('p.tenue.piccolo', null, 'Le chiavi restano su questo dispositivo. Altri fornitori e quote: Altro › Studio e AI › Spiegazioni AI.'));
         guidaChiavi.addEventListener('click', () => { setTimeout(statoAI, 400); setTimeout(statoAI, 4000); });
         guidaChiavi.addEventListener('toggle', () => { if (guidaChiavi.open && (!navigator.webdriver || window.__aiutiAuto))
             setTimeout(() => conAiuti(() => Aiuti.uno('chiaviai'), true), 500); });
@@ -2608,7 +2743,8 @@ const CodaQuizUI = (() => {
                 h('ul.unita', null, ...vista.map(([t, n]) => h('li', null, h('span.t', null, t), h('span.n', null, n))), righe.length > vista.length ? h('li.tenue', null, 'e altre ' + (righe.length - vista.length) + ' unità') : null),
                 !occupato && !attivi.length && mancanti.length ? h('button.btn', { type: 'button', onclick: () => generaMancanti(mancanti) }, 'Genera le ' + mancanti.length + ' mancanti') : null,
                 !occupato && !inAttesa && attivi.length ? h('button.btn', { type: 'button', onclick: () => esegui(attivi[0]) }, 'Riprendi') : null,
-                !occupato && !attivi.length && pausa.length ? h('button.btn.neutro', { type: 'button', onclick: () => esegui(pausa[0]) }, 'Riprova le unità in pausa') : null,
+                !occupato && !attivi.length && pausa.length ? h('button.btn.neutro', { type: 'button', onclick: async () => { const ora = Date.now(), x = []; for (const l of pausa)
+                        x.push(await CodaQuiz.riprendi(account, l.id, ora)); void esegui(x[0]); } }, 'Riprova le unità in pausa') : null,
                 finito ? h('button.btn' + (pausa.length || mancanti.length ? '.neutro' : ''), { type: 'button', onclick: () => chiudiFoglio() }, 'Torna al piano') : null].filter(Boolean));
         }
         function generaMancanti(ids) {
@@ -2622,7 +2758,7 @@ const CodaQuizUI = (() => {
             const riga = IA.rigaDiagnostica();
             const s = IA.sli();
             guidaChiavi.hidden = pronti || !!quando.length;
-            aiRiga.textContent = pronti ? (s.sottoSlo ? '🟡 AI pronta, qualità sotto l’obiettivo del ' + Math.round(100 * IA.SLO_QUALITA) + '%: i fornitori che sbagliano di più passano in riserva' : '🟢 AI pronta') + (riga ? ' · ' + riga : '') : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: senza, la coda non parte. Guida qui sotto.';
+            aiRiga.textContent = pronti ? (s.sottoSlo ? '🟡 AI pronta, qualità sotto l’obiettivo del ' + Math.round(100 * IA.SLO_QUALITA) + '%: i fornitori che sbagliano di più passano in riserva' : '🟢 AI pronta') + (riga ? ' · ' + riga : '') : IA.soloBloccati() ? '⛔ ' + IA.erroreBlocco().message : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: senza, la coda non parte. Guida qui sotto.';
         };
         statoAI();
         const ascoltaAI = () => { if (aiRiga.isConnected)
@@ -2763,7 +2899,7 @@ const CodaQuizUI = (() => {
                     l = await CodaQuiz.riprendi(account, l.id);
                     QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]'));
                 }
-                stato.textContent = 'Generazione sequenziale in corso · quota gestita dal router AI (misurata dal provider quando disponibile, altrimenti stimata o sconosciuta).';
+                stato.textContent = 'Generazione in corso: il router AI gestisce la quota.';
                 const finiti = new Set();
                 while (elenco.isConnected) {
                     inizioLotto = Date.now();
@@ -2834,8 +2970,9 @@ const CodaQuizUI = (() => {
                 elenco.appendChild(h('div.gruppo', { 'data-rigenera-unita': '' }, h('button.btn', { type: 'button', onclick: async () => {
                         let primo = null;
                         try {
+                            const ora = Date.now();
                             for (const l of daRigenerare) {
-                                const x = await CodaQuiz.rigeneraCoda(account, l.id);
+                                const x = await CodaQuiz.rigeneraCoda(account, l.id, ora);
                                 primo = primo || x;
                             }
                         }
@@ -2939,11 +3076,11 @@ const CodaQuizUI = (() => {
             }
         };
         const qta = [h('div.chips', null, modalita, quantita, intensita, calcolaBtn),
-            h('p.piccolo.tenue', null, 'La proposta è la copertura totale. Ogni microstep avrà un lavoro distinto; i batch del provider non cambiano queste quantità.')];
+            h('p.piccolo.tenue', null, 'La proposta copre tutto: ogni microstep ha il suo lavoro.')];
         const riassunto = h('summary'), testoQta = () => { riassunto.textContent = 'Quantità: ' + (modalita.value === 'manuale' ? quantita.value + ' domande' : 'automatica') + ', ' + intensita.selectedOptions[0].text.toLowerCase(); };
         [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta));
         testoQta();
-        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. OCR e richieste parallele non sono inclusi.'), h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano, h('div.chips', null, materia, argomento), aMano, ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]), senza, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
+        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'), h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano, h('div.chips', null, materia, argomento), aMano, ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]), senza, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
         if (esame) {
             avanzate.open = true;
             avanzate.append(aiRiga, stato, h('h3', null, 'Coda locale'), elenco);
@@ -4035,16 +4172,8 @@ const MasterPrompt = (() => {
             out.add(1 + Math.round(i * (totale - 1) / (k - 1)));
         return [...out];
     }
-    function segmentoDa(nome) {
-        const m = /(\d{1,4})\s*[-–_]\s*(\d{1,4})(?!.*\d{1,4}\s*[-–_]\s*\d)/.exec(String(nome || '').replace(/\.pdf$/i, ''));
-        if (!m)
-            return null;
-        const a = Number(m[1]), b = Number(m[2]);
-        return b > a ? a : null;
-    }
-    function nomeLibro(nome) {
-        return String(nome || '').replace(/\.pdf$/i, '').replace(/\d{1,4}\s*[-–_]\s*\d{1,4}/g, ' ').replace(/[\s_\-–()]+/g, ' ').trim() || String(nome || '');
-    }
+    const segmentoDa = (nome) => MappaPagine.segmentoDa(nome);
+    const nomeLibro = (nome) => MappaPagine.nomeLibro(nome);
     function numeroStampato(t) {
         const righe = String(t || '').split(/\n+/).map(r => r.trim()).filter(Boolean);
         const bordi = righe.slice(0, 3).concat(righe.slice(-3)).filter(r => r.length <= 60);
@@ -4677,115 +4806,6 @@ const QuoteUI = (() => {
     return { pannello, aggiorna };
 })();
 
-const RevisionePagine = (() => {
-    const MAX_CHIAMATE = 2, PER_CHIAMATA = 6, CAR = 700, TESTA = 160, MARGINE_TITOLO = 1.5;
-    const FORTI = new Set(['trattazione', 'approfondimento', 'applicazione']);
-    const n2 = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-    function estrattoLungo(testo, termini) {
-        const t = String(testo || '').replace(/\s+/g, ' ').trim(), low = n2(t);
-        const parole = termini.flatMap(x => n2(x).split(/[^a-z0-9]+/)).filter(w => w.length >= 4).map(w => w.slice(0, Math.max(4, w.length - 2)));
-        let i = -1;
-        for (const w of parole) {
-            const k = low.indexOf(w);
-            if (k >= 0 && (i < 0 || k < i))
-                i = k;
-        }
-        if (t.length <= CAR)
-            return t;
-        const testa = t.slice(0, TESTA), da = Math.max(TESTA, (i < 0 ? TESTA : i) - 120);
-        return testa + ' … ' + t.slice(da, da + CAR - TESTA).trim() + '…';
-    }
-    function dubbie(c, testoDi, termini, o = {}) {
-        const inc = new Set(o.incluse || []), ver = new Set(o.verificate || []);
-        const forti = c.riscontri.filter(r => FORTI.has(r.classe));
-        if (forti.length < 2)
-            return [];
-        const top = forti.reduce((a, b) => b.punteggio > a.punteggio ? b : a);
-        const certa = (r) => r === top || inc.has(r.n) || ver.has(r.n) || r.segnali.verificata || (r.inTitolo && c.tau > 0 && r.punteggio >= MARGINE_TITOLO * c.tau);
-        return forti.filter(r => !certa(r)).sort((a, b) => a.punteggio - b.punteggio || a.n - b.n).slice(0, MAX_CHIAMATE * PER_CHIAMATA)
-            .map(r => ({ n: r.n, punteggio: r.punteggio, estratto: estrattoLungo(testoDi(r.n), termini) }));
-    }
-    function prompt(argomento, pagine) {
-        return [
-            { role: 'system', content: 'Valuti pagine di un manuale per uno studente che deve studiare un ARGOMENTO. Dai a ogni pagina un voto: '
-                    + '3 = lo spiega o lo definisce; 2 = ne tratta una parte o lo applica in un esempio; 1 = lo nomina soltanto (cenno, rimando, elenco); '
-                    + '0 = parla d\'altro. Rispondi SOLO con JSON: {"pagine":[{"n":<numero della pagina>,"voto":<0-3>}]}, una voce per ogni pagina.' },
-            { role: 'user', content: 'ARGOMENTO: ' + argomento + '\n\n' + pagine.map(p => 'PAGINA ' + p.n + ':\n' + p.estratto).join('\n\n') },
-        ];
-    }
-    function verdetti(raw, pagine) {
-        const d = JsonAI.leggi(raw);
-        const lista = Array.isArray(d) ? d : d && Array.isArray(d.pagine) ? d.pagine : JsonAI.recuperaArrayParziale(String(raw || ''), 'pagine');
-        const attese = new Set(pagine.map(p => p.n)), out = new Map();
-        for (const x of lista) {
-            const n = Number(x && (x.n ?? x.pagina)), voto = Number(x && x.voto), t = x && x.tratta;
-            const v = Number.isInteger(voto) && voto >= 0 && voto <= 3 ? voto >= 1 : typeof t === 'boolean' ? t : null;
-            if (attese.has(n) && v !== null && !out.has(n))
-                out.set(n, v);
-        }
-        if (out.size * 2 < pagine.length)
-            return null;
-        if (out.size >= 4 && Array.from(out.values()).every(v => !v))
-            return null;
-        return out;
-    }
-    function ricalcola(c, giu) {
-        let riscontri = c.riscontri.map(r => giu.has(r.n) ? { ...r, classe: 'presenza', motivo: r.motivo + "; AI: parla d'altro" }
-            : r.classe === 'approfondimento' ? { ...r, classe: 'trattazione' } : r);
-        const forti = riscontri.filter(r => FORTI.has(r.classe)).map(r => r.n).sort((a, b) => a - b);
-        const tratti = [];
-        for (const n of forti) {
-            const t = tratti[tratti.length - 1];
-            if (t && n === t.a + 1)
-                t.a = n;
-            else
-                tratti.push({ da: n, a: n, classe: 'trattazione' });
-        }
-        for (const t of tratti)
-            if (t.a - t.da + 1 >= 3) {
-                t.classe = 'approfondimento';
-                riscontri = riscontri.map(r => r.n >= t.da && r.n <= t.a && r.classe === 'trattazione' ? { ...r, classe: 'approfondimento' } : r);
-            }
-        return { ...c, riscontri, tratti };
-    }
-    async function rivedi(c, argomento, termini, testoDi, ia, o = {}) {
-        const d = ia ? dubbie(c, testoDi, termini, o) : [];
-        const esito = { copertura: c, chiamate: 0, rivedute: [], declassate: [], scartate: 0 };
-        if (!d.length || !ia)
-            return esito;
-        const giu = new Set();
-        for (let i = 0; i < d.length && esito.chiamate < MAX_CHIAMATE; i += PER_CHIAMATA) {
-            const lotto = d.slice(i, i + PER_CHIAMATA);
-            let raw = '';
-            try {
-                esito.chiamate++;
-                raw = await ia(prompt(argomento, lotto), { maxOut: 40 + 25 * lotto.length, json: true });
-            }
-            catch (e) {
-                esito.errore = String(e?.message || e);
-                break;
-            }
-            const v = verdetti(raw, lotto);
-            if (!v) {
-                esito.scartate++;
-                continue;
-            }
-            for (const [n, tratta] of v) {
-                esito.rivedute.push(n);
-                if (!tratta)
-                    giu.add(n);
-            }
-        }
-        const restano = c.riscontri.filter(r => FORTI.has(r.classe) && !giu.has(r.n)).length;
-        if (!giu.size || !restano)
-            return esito;
-        esito.declassate = Array.from(giu).sort((a, b) => a - b);
-        esito.copertura = ricalcola(c, giu);
-        return esito;
-    }
-    return { MAX_CHIAMATE, PER_CHIAMATA, dubbie, prompt, verdetti, ricalcola, rivedi, estrattoLungo };
-})();
-
 const StrumentiQuiz = (() => {
     const K_CENTRO_ESCLUSI = 'imc-centro-esclusi', ESCLUSI_BASE = ['Testbusters', 'Alpha Test', 'Editest'];
     function esclusi() {
@@ -5026,9 +5046,9 @@ const StrumentiQuiz = (() => {
                         g.libro.lettura = r.lettura;
                         g.libro.mappa = r.mappa;
                         delete g.libro.offset;
-                        const rec = recordDi(g);
-                        if (rec)
-                            g.libro.mappa = rec.mappa;
+                        const mat = nomeMateria(), prec = mat ? Stato.prendi(Centro.idLibro(mat, g.libro.nome)) : null;
+                        if (prec && !prec.deleted)
+                            g.libro.mappa = Centro.libroDa(mat, g.libro, prec).mappa;
                         esito.textContent = descrivi(g);
                     }
                     catch (e) {

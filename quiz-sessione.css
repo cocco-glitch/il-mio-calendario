@@ -27,6 +27,24 @@
 .qz-pannello .chip { min-height: 44px; padding: 8px 12px; margin: 4px; white-space: normal; }
 .qz-pannello .calcolo-bolla { position: static; }
 .qz-pannello > [role="status"] { display: block; margin-top: 8px; }
+.qz-pannello-domanda { margin: 6px 0 0; font-size: 14px; color: var(--tenue); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* U-195: sul telefono tasti alti 46 px invece che quadrati (a 360×800 «=» finiva a 857 px) e, se lo schermo è basso, pannello più alto:
+   «=» si vede senza scorrere da 360×640 in su */
+@media (max-width: 899px) and (max-height: 760px) { .qz-pannello { max-height: 94dvh; } }
+@media (max-width: 899px) {
+  .qz-pannello { padding-block: 10px; }
+  .calc { padding: 8px 10px 10px; }
+  .calc-schermo { font-size: 2rem; padding-bottom: 4px; }
+  .calc-tasti { gap: 8px; }
+  .calc-tasti:not(.calc-sci) .calc-tasto { aspect-ratio: auto; min-height: 0; height: 46px; }
+}
+/* con «ƒx» (2 righe in più) il pannello prende tutta l'altezza, tasti da 40 px e domanda su una riga: «=» resta visibile a 360×640 */
+@media (max-width: 899px) {
+  .qz-pannello:has(.calc-sci:not([hidden])) { max-height: 100dvh; }
+  .qz-pannello:has(.calc-sci:not([hidden])) .calc-tasti .calc-tasto { height: 40px; min-height: 0; }
+  .qz-pannello:has(.calc-sci:not([hidden])) .qz-pannello-domanda { -webkit-line-clamp: 1; }
+  .qz-pannello:has(.calc-sci:not([hidden])) .calc-schermo { font-size: 1.6rem; }
+}
 .qz-corpo-principale, .qz-libro { min-width: 0; }
 .qz-libro { background: var(--sup); border: 1px solid var(--linea); padding: 12px; overflow: auto; }
 .qz-libro-testa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: 0; background: var(--sup); z-index: 1; }
@@ -99,3 +117,6 @@
 .qz-traguardo b { font-size: 22px; font-variant-numeric: tabular-nums; } .qz-traguardo span { font-size: 12px; color: var(--tenue); line-height: 1.25; }
 :root[data-animazioni="no"] .qz-pilota, :root[data-animazioni="no"] .qz-pilota * { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .qz-pilota, .qz-pilota * { animation: none !important; transition: none !important; } }
+/* U-080: titoli dei gruppi di «⋯ Strumenti», ognuno va a capo */
+.qz-altri .qz-gruppo { flex: 1 1 100%; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--tenue); text-transform: uppercase; letter-spacing: .04em; }
+.qz-altri .qz-gruppo:first-child { margin-top: 0; }

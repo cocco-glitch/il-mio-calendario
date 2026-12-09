@@ -539,9 +539,11 @@ const FineQuiz = (() => {
     function carta(e, t) {
         const giusta = una(e.giusta), spieg = e.spieg ? taglia(e.spieg, MAX_R) : '';
         if (t === 'illusione' && e.scelta) {
-            const sc = una(e.scelta);
+            const sc = una(e.scelta), ab = ['«' + taglia(giusta, 120) + '»', '«' + taglia(sc, 120) + '»'];
+            if (e.q.length % 2)
+                ab.reverse();
             return { qid: e.id, qids: [e.id], tipo: t, q: e.q, motivo: 'eri certo ma era sbagliata',
-                f: e.q + '\n\nPerché «' + taglia(giusta, 120) + '» e non «' + taglia(sc, 120) + '»?',
+                f: e.q + '\n\n' + ab.join(' o ') + '? Perché?',
                 r: giusta + '\n\n' + (e.perche ? 'Perché «' + taglia(sc, 120) + '» non va: ' + taglia(e.perche, MAX_R) : spieg) };
         }
         return { qid: e.id, qids: [e.id], tipo: t, q: e.q, motivo: t === 'illusione' ? 'eri certo ma era sbagliata' : t === 'fortunata' ? 'giusta tirando a indovinare: da fissare' : 'sbagliata',
@@ -1164,12 +1166,12 @@ const MotoreStudio = (() => {
                 nAp++;
         }
         const voci = [];
-        let acc = 0;
+        let acc = 0, np = 0;
         varia(dentro).forEach((c, i, a) => {
             voci.push({ ...c.voce, scelta: c.id, min: c.min, metodo: c.metodo, livello: c.livello, motivo: c.motivo });
             acc += c.min;
             if (acc >= BLOCCO && i < a.length - 1 && minuti >= 50) {
-                voci.push({ tipo: 'pausa', titolo: '☕ Pausa', sotto: 'Alzati, bevi, niente social: il cervello consolida', min: PAUSA });
+                voci.push({ tipo: 'pausa', scelta: 'pausa#' + (++np), titolo: '☕ Pausa', sotto: 'Alzati, bevi, niente social: il cervello consolida', min: PAUSA });
                 acc = 0;
             }
         });
@@ -1354,6 +1356,13 @@ const SessioneStudio = (() => {
             return { ...x, min };
         });
         const p = MotoreStudio.componi(c.obiettivo, minuti, c.pref || { quiz: true, carte: true, appunti: true }, pool);
+        let np = fisse.filter(v => v.tipo === 'pausa').length;
+        for (const v of p.voci)
+            if (v.tipo === 'pausa') {
+                do
+                    v.scelta = 'pausa#' + (++np);
+                while (fatte.has(chiave(v)));
+            }
         const nuove = p.voci.filter(v => !fatte.has(chiave(v))).map(v => {
             const prec = precedenti.get(chiave(v));
             return { ...prec, ...v, budgetVoce: v.min, secondiIniziali: prec?.sec || 0, ...(prec?.sec ? { sec: prec.sec, minPrevisti: prec.minPrevisti || prec.min } : {}) };
@@ -1362,7 +1371,8 @@ const SessioneStudio = (() => {
         c.differite = [...precedenti.values()].filter(v => !scelte.has(chiave(v)) && v.tipo !== 'pausa' && v.tipo !== 'richiamo');
         c.voci = [...fisse, ...nuove];
         c.minutiRimanenti = minuti;
-        c.esclusi = [...fisse.filter(v => v.esclusa).map(v => ({ titolo: v.titolo, perche: v.esclusa })), ...p.esclusi];
+        const esc = [...fisse.filter(v => v.esclusa).map(v => ({ titolo: v.titolo, perche: v.esclusa })), ...p.esclusi];
+        c.esclusi = esc.filter((x, k) => esc.findIndex(y => y.titolo === x.titolo) === k).slice(0, 20);
         delete c.attiva;
         return c;
     }
@@ -1416,7 +1426,35 @@ const SessioneStudio = (() => {
             v.fatto = false;
             delete v.esitoQuiz;
         } return c; }
-    return { chiave, inizia, pausa, riprendi, fatto, escludi, riduci, alternative, sostituisci, chiudi, completaQuiz, annullaQuiz };
+    function quote(id, minuti, ora) {
+        const s = Stato.prendi(id);
+        if (!s || !Array.isArray(s.voci))
+            return null;
+        const gia = new Map(), sec = new Map();
+        for (const r of Stato.tutti('sessione'))
+            if (!r.deleted && r.sessioneOra === id)
+                gia.set(r.k || '', (gia.get(r.k || '') || 0) + r.minuti * 60);
+        for (const v of s.voci) {
+            if (v.tipo === 'pausa' || v.esclusa)
+                continue;
+            const c = v.k || '', x = sec.get(c) || { m: v.k ? materiaDi(v.k) || undefined : s.ambito?.materia, k: v.k, titolo: v.titolo, s: 0 };
+            x.s += Math.max(0, (v.sec || 0) + (v.avviata !== undefined ? Math.max(0, (ora - v.avviata) / 1000) : 0) - (v.secondiIniziali || 0));
+            sec.set(c, x);
+        }
+        const parti = [...sec].map(([c, x]) => ({ ...x, d: Math.max(0, x.s - (gia.get(c) || 0)) })).filter(x => x.d > 0), tot = parti.reduce((n, x) => n + x.d, 0);
+        if (!tot)
+            return null;
+        const n = Math.round(minuti), q = parti.map(x => ({ m: x.m, k: x.k, titolo: x.titolo, e: n * x.d / tot, minuti: Math.floor(n * x.d / tot) }));
+        let resto = n - q.reduce((a, x) => a + x.minuti, 0);
+        for (const x of q.slice().sort((a, b) => (b.e - b.minuti) - (a.e - a.minuti))) {
+            if (resto <= 0)
+                break;
+            x.minuti++;
+            resto--;
+        }
+        return q.filter(x => x.minuti > 0).map(({ e, ...x }) => x);
+    }
+    return { chiave, inizia, pausa, riprendi, fatto, escludi, riduci, alternative, sostituisci, chiudi, completaQuiz, annullaQuiz, quote };
 })();
 
 const StudiaOra = (() => {

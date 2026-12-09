@@ -20,8 +20,6 @@ const OggiPilota = (() => {
     function posizione(main) {
         if (ascolta) {
             ascolta = false;
-            addEventListener('popstate', () => { if (pilotaOn() && !history.state?.imcPos)
-                document.querySelector('.testata .indietro')?.click(); });
             const pilotaDi = (n) => {
                 const q = pilotaOn() && n.querySelector;
                 if (q && n.querySelector('.carte-area'))
@@ -35,22 +33,20 @@ const OggiPilota = (() => {
         const su = main.querySelector(':scope > .pagina > .btn-testo.indietro, :scope > div > .btn-testo.indietro:first-child');
         if (su)
             document.querySelector('.testata-tit h1')?.before(su);
-        const sotto = !!document.querySelector('.testata .indietro'), segnata = history.state?.imcPos;
-        if (sotto && !segnata)
-            history.pushState({ imcPos: 1 }, '');
-        else if (!sotto && segnata)
-            history.back();
     }
     function sezioni(main) {
         const seg = main.querySelector('.segmenti.scorre'), crea = seg?.querySelector('.crea-btn'), piu = document.querySelector('.testata-azioni .solo-pc');
-        if (!seg || !crea || !piu)
+        if (!seg || !crea)
             return;
         const riga = h('div.st-riga');
         seg.before(riga);
         riga.append(seg, ...Array.from(seg.querySelectorAll(':scope > .tendina-btn, .seg-azioni > .tendina-btn')));
         seg.querySelector('.seg-azioni')?.remove();
         seg.classList.remove('scorre');
-        piu.replaceWith(crea);
+        if (piu)
+            piu.replaceWith(crea);
+        else
+            document.querySelector('.testata-azioni')?.append(crea);
     }
     let ascolta = true;
     return {

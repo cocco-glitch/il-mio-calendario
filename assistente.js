@@ -5,7 +5,8 @@ const AssistenteAI = (() => {
         oggi: () => vai('oggi'), calendario: () => vai('cal'), studio: () => vaiStudio('schede'), piano: () => vaiStudio('piano'),
         carte: () => vaiStudio('carte'), errori: () => vaiStudio('errori'), statistiche: () => vaiStudio('statistiche'),
         esami: () => vaiStudio('esami'), syllabus: () => vaiStudio('syllabus'), tabelle: () => vaiStudio('tabelle'),
-        appunti: () => vai('appunti'), promemoria: () => vai('task'), note: () => vai('note'), impostazioni: () => vai('altro'), altro: () => vai('altro'),
+        appunti: () => vai('appunti'), promemoria: () => vai('task'), note: () => vai('appunti'), impostazioni: () => vai('altro'), altro: () => vai('altro'),
+        biblioteca: () => vai('biblioteca'),
     };
     const GG = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
     function ricorrenza(s) {
@@ -94,7 +95,7 @@ const AssistenteAI = (() => {
     function contesto() {
         const d = new Date(), gs = Array.from({ length: 8 }, (_, i) => { const x = piuGiorni(inizioGiorno(d), i); return ymd(x) + ' ' + fmt(x, { weekday: 'long' }); });
         const materie = Array.from(new Set(Stato.tutti('pacchetto').flatMap(r => ((r.contenuto && r.contenuto.materie) || []).map((m) => m.nome)).filter(Boolean)));
-        return 'Oggi è ' + ymd(d) + ' (' + fmt(d, { weekday: 'long' }) + '), ore ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' (fuso Europe/Rome). Prossimi giorni: ' + gs.join(', ') + '.\nMaterie dell\'utente: ' + (materie.join(', ') || 'Chimica, Biologia, Fisica') + '.';
+        return 'Oggi è ' + ymd(d) + ' (' + fmt(d, { weekday: 'long' }) + '), ore ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' (fuso Europe/Rome). Prossimi giorni: ' + gs.join(', ') + '.\nMaterie dell\'utente: ' + (materie.join(', ') || 'nessuna ancora') + '.';
     }
     const SISTEMA = 'Sei l\'assistente dell\'app «Il mio calendario» (calendario, promemoria, studio con quiz e flashcard, appunti a mano e a testo). Trasforma la richiesta in AZIONI JSON: {"azioni":[…]}. Tipi ammessi e campi:\n'
         + '- evento {titolo, data:"YYYY-MM-DD", inizio:"HH:MM"?, fine:"HH:MM"?, tutto_il_giorno?:bool, ripeti?:"ogni giorno|ogni settimana|ogni lun e gio|ogni mese"}\n'
@@ -103,7 +104,7 @@ const AssistenteAI = (() => {
         + '- quiz {argomento (preciso), materia?, cosa?:"misto|teoria|problemi|trabocchetti", parole? (sinonimi/capitolo utili alla ricerca nel Drive)} = CREARE un quiz nuovo con l\'AI\n'
         + '- carte {argomento?} = flashcard / ripasso carte\n'
         + '- cerca {testo} = cercare tra eventi, promemoria, appunti, note\n'
-        + '- apri {vista: oggi|calendario|studio|piano|carte|errori|statistiche|esami|syllabus|tabelle|appunti|promemoria|note|impostazioni}\n'
+        + '- apri {vista: ' + Object.keys(VISTE).filter(k => k !== 'altro').join('|') + '}\n'
         + '- studia_ora {} | lezione_audio {titolo?} | pacchetti {} (aggiorna piani/quiz dal Drive) | quiz_creati {} (elenco dei quiz creati in app)\n'
         + '- risposta {testo} = solo per domande su come si usa l\'app o se la richiesta non è un\'azione (rispondi in italiano, breve).\n'
         + 'Regole: date sempre assolute calcolate dal contesto; «stasera» = oggi 20:00 se manca l\'ora; più azioni se la frase ne chiede più di una; titoli brevi in italiano con l\'iniziale maiuscola; non inventare dettagli non detti.';
@@ -163,8 +164,8 @@ const AssistenteAI = (() => {
         const loc = Locale.capisci(frase);
         if (loc)
             az = loc;
-        else if (!Spiega.attiva && !IA.gemini)
-            errore = 'manca la chiave AI gratuita (Altro → Spiegazioni AI)';
+        else if (!IA.unaChiave)
+            errore = 'manca la chiave AI gratuita (Altro › Studio e AI › Spiegazioni AI)';
         else {
             try {
                 az = await capisci(frase);
@@ -174,10 +175,13 @@ const AssistenteAI = (() => {
             }
         }
         pill.remove();
+        const daOggi = (a) => { if (a.tipo === 'promemoria' && !a.data && !a.ripeti && UI.scheda === 'oggi')
+            a.data = ymd(oggi()); return a; };
+        az.forEach(daOggi);
         if (!az.length) {
             const f = frase.replace(/^(crea(mi)?|fammi|voglio|vorrei)\s+/i, '');
             const s = await scegliTra(errore ? 'L\'AI non ha risposto (' + errore.slice(0, 80) + '). Cosa vuoi fare?' : 'Cosa vuoi fare con «' + frase.slice(0, 60) + '»?', [{ testo: '✨ Crea un quiz su «' + f.slice(0, 40) + '»', valore: 'quiz' }, { testo: '🔎 Cerca «' + f.slice(0, 40) + '»', valore: 'cerca' }, { testo: '🔔 Promemoria «' + f.slice(0, 40) + '»', valore: 'prom' }, { testo: '📝 Nuovo appunto', valore: 'app' }]);
-            const scelta = s === 'quiz' ? { tipo: 'quiz', argomento: f } : s === 'cerca' ? { tipo: 'cerca', testo: f } : s === 'prom' ? { tipo: 'promemoria', titolo: f } : s === 'app' ? { tipo: 'appunto', titolo: f } : null;
+            const scelta = s === 'quiz' ? { tipo: 'quiz', argomento: f } : s === 'cerca' ? { tipo: 'cerca', testo: f } : s === 'prom' ? daOggi({ tipo: 'promemoria', titolo: f }) : s === 'app' ? { tipo: 'appunto', titolo: f } : null;
             if (scelta) {
                 const r = esegui(scelta);
                 MemoriaIA.nota('assistente', 'esempio', frase, { data: ymd(new Date()), azioni: [scelta] });

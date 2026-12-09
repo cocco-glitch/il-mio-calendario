@@ -101,7 +101,7 @@ const IndiceArgomenti = (() => {
         const punti = (r) => r.filter(x => x.numerata).length * 10 + sale(r);
         let v = gruppi.map(righeDi).filter(r => r.length >= 3).sort((a, b) => punti(b) - punti(a))[0] || [];
         const num = v.filter(x => x.numerata), conNum = num.length >= 3;
-        if (conNum && num.length * 2 >= v.length)
+        if (conNum && (num.length * 2 >= v.length || num.filter(x => /^\d+\.\d/.test(x.num)).length >= 3))
             v = num;
         const visti = new Set();
         v = v.filter(x => { const k = conNum ? x.num : x.num + '|' + x.titolo + '|' + x.pagina; if (visti.has(k))
@@ -175,5 +175,11 @@ const IndiceArgomenti = (() => {
             lunghe.add(i); });
         return { dubbie, mancanti, doppie, lunghe, quante };
     }
-    return { scegli, daTesto, fine, vecchio, controlla };
+    function controllaPagina(indice, i, t) {
+        if (!/^(\d{1,4}|[ivxlcdm]{1,8})$/i.test(t))
+            return 'Scrivi la pagina in cifre (es. 35) o in romani (es. xii).';
+        const cifre = (p) => /^\d+$/.test(String(p)), a = indice[i - 1], b = indice[i + 1];
+        return a && b && cifre(a.pagina) === cifre(b.pagina) && cifre(a.pagina) !== cifre(t) ? 'Gli argomenti vicini hanno pagine in ' + (cifre(t) ? 'romani' : 'cifre') + ': scrivila così.' : '';
+    }
+    return { scegli, daTesto, fine, vecchio, controlla, controllaPagina };
 })();

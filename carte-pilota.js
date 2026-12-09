@@ -1,11 +1,6 @@
 "use strict";
 const CartePilota = (() => {
-    function giorni(t) {
-        const n = parseInt(t, 10);
-        if (!n)
-            return [t, 0];
-        return /g$/.test(t) ? ['+' + n + (n === 1 ? ' giorno' : ' giorni'), n] : ['+' + t, /anno/.test(t) ? 365 : n * 30];
-    }
+    const giorni = (d) => !d ? '<10 min' : d < 30 ? '+' + d + (d === 1 ? ' giorno' : ' giorni') : d < 365 ? '+' + Math.round(d / 30) + ' mesi' : '+1 anno';
     function aggancia(v) {
         const area = v.querySelector('.carte-area'), cont = v.querySelector('.carte-contatore');
         if (!area || !cont || v.classList.contains('cp-pilota'))
@@ -18,49 +13,37 @@ const CartePilota = (() => {
         let ora = 0, prima = 0, max = 0, lontano = 0, premio = '';
         const serie = () => { hud.hidden = ora < 2; hud.textContent = String(ora); hud.setAttribute('aria-label', 'Serie di carte ricordate: ' + ora); };
         const pill = (testo) => h('div.cp-premio', { role: 'status' }, h('b', null, testo), ora > 1 ? h('span', null, 'serie ' + ora) : null);
-        function segna(ok, t = '') {
+        let giusta = false;
+        function segna(ok, gg = 0) {
             prima = ora;
             ora = ok ? ora + 1 : 0;
             max = Math.max(max, ora);
-            const [p, gg] = ok && t ? giorni(t) : ['', 0];
-            premio = p;
-            lontano = Math.max(lontano, gg);
+            giusta = ok;
+            premio = ok && gg >= 0 ? giorni(gg) : '';
+            lontano = Math.max(lontano, ok ? gg : 0);
             serie();
             Tocco.suono(ok ? 'giusta' : 'sbagliata');
         }
-        area.addEventListener('click', e => {
-            const b = e.target.closest('button');
-            if (!b || b.disabled)
-                return;
-            const g = /voto-(\d)/.exec(b.className);
-            if (g)
-                segna(+g[1] >= 3, b.querySelector('small')?.textContent || '');
-            else if (b.textContent === 'Era giusta') {
+        const risposte = new WeakSet();
+        area.addEventListener('imc:esito', e => {
+            const d = e.detail, c = area.querySelector('.carta');
+            if ('ok' in d) {
+                if (!c || risposte.has(c))
+                    return;
+                risposte.add(c);
+                segna(d.ok, -1);
+                if (d.ok)
+                    area.querySelector(':scope > .bottoni')?.before(pill('Giusta'));
+            }
+            else if (!c || !risposte.has(c))
+                segna(d.g >= 3, d.gg);
+            else if (d.g >= 3 && !giusta) {
                 ora = prima + 1;
                 max = Math.max(max, ora);
+                giusta = true;
                 serie();
             }
-        }, true);
-        area.addEventListener('pointerup', e => {
-            const c = e.target.closest('.carta.girata'), dx = parseFloat(/translateX\((-?[\d.]+)/.exec(c?.style.transform || '')?.[1] || '0');
-            if (Math.abs(dx) > 90)
-                segna(dx > 0, dx > 0 ? area.querySelector('.voto-3 small')?.textContent || '' : '');
-        }, true);
-        const risposte = new WeakSet();
-        const subito = (ok) => {
-            const c = area.querySelector('.carta');
-            if (!c || risposte.has(c))
-                return;
-            risposte.add(c);
-            segna(ok);
-            if (ok)
-                area.querySelector(':scope > .bottoni')?.before(pill('Giusta'));
-            premio = '';
-        };
-        area.addEventListener('click', e => { const o = e.target.closest('.carte-opzioni .opzione'); if (o && o.closest('.carte-opzioni').querySelector('.giusta'))
-            subito(!o.classList.contains('sbagliata')); });
-        area.addEventListener('submit', () => { const c = area.querySelector('.carte-campo'); if (c?.matches('.giusta, .sbagliata'))
-            subito(c.classList.contains('giusta')); });
+        });
         function dopo() {
             const [i, n] = (cont.textContent || '0/1').split('/').map(Number), fine = area.querySelector('.carte-fine');
             barra.style.setProperty('--cp', Math.round((fine ? 1 : (i - 1) / (n || 1)) * 100) + '%');

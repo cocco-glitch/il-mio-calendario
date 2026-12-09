@@ -49,6 +49,15 @@ const BibliotecaUI = (() => {
                 return n;
         }
     }
+    function parteDi(nome, pagine) {
+        const g = MappaPagine.segmento(nome);
+        if (!g)
+            return null;
+        const n = g[1] - g[0] + 1, anni = g[0] >= 1800 && g[1] <= 2100, libro = MappaPagine.nomeLibro(nome);
+        if (pagine ? Math.abs(n - pagine) > Math.max(3, pagine * 0.05) : n < 10 || anni)
+            return null;
+        return libro && libro !== nome ? { libro, da: g[0] } : null;
+    }
     async function aggiungi(out, materia, cartella, pdf, nuovaVersione) {
         const c = giaPresente(libri(), pdf.id);
         if (c) {
@@ -62,15 +71,28 @@ const BibliotecaUI = (() => {
             return;
         }
         let nome = pdf.nome.replace(/\.pdf$/i, ''), lid = idLibro(materia, nome);
+        await caricaFontiStudio();
+        const parte = parteDi(pdf.nome, pdf.pagine), base = parte && Stato.prendi(idLibro(materia, parte.libro));
+        if (parte && (!base || base.pdf.every(p => p.segmentoDa))) {
+            nome = parte.libro;
+            lid = idLibro(materia, nome);
+            pdf = { ...pdf, segmentoDa: parte.da };
+        }
         const prec = Stato.prendi(lid);
-        if (prec && prec.pdf.some(p => p.nome === pdf.nome && p.id) && !(await nuovaVersione(nome))) {
+        const nv = prec && prec.pdf.some(p => p.nome === pdf.nome && p.id) ? await nuovaVersione(nome) : true;
+        if (nv === null) {
+            await liberaCache(pdf.id);
+            out.note.push(pdf.nome + ': annullato, non aggiunto');
+            return;
+        }
+        if (!nv) {
             nome = nomeLibero(id => !!Stato.prendi(id), materia, nome);
             lid = idLibro(materia, nome);
         }
         await Stato.salva(unisci(Stato.prendi(lid), lid, materia, nome, cartella, pdf, Date.now()));
         out.ids.push(pdf.id);
     }
-    const versione = async (titolo) => await chiedi('«' + titolo + '» è già nella Biblioteca con un altro file', [{ testo: 'È una nuova versione', valore: 's' }, { testo: 'È un libro diverso', valore: '' }], 'Con una nuova versione le pagine già confermate di questo file andranno ricontrollate.') === 's';
+    const versione = async (titolo) => (r => r === null ? null : r === 's')(await chiedi('«' + titolo + '» è già nella Biblioteca con un altro file', [{ testo: 'È una nuova versione', valore: 's' }, { testo: 'È un libro diverso', valore: '' }], 'Con una nuova versione le pagine già confermate di questo file andranno ricontrollate.'));
     async function daDispositivo(files, materia, cartella, nuovaVersione = versione) {
         const out = { ids: [], note: [] };
         for (const f of files) {
@@ -138,12 +160,12 @@ const BibliotecaUI = (() => {
     }
     function moduloAggiungi(materia, cartellaPre, dopo) {
         const mats = Array.from(new Set([...Stato.tutti('materia').filter(m => !m.deleted).map(m => m.codice), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), materia])).filter(Boolean);
-        const mat = campoMateria(mats.map(c => [c, nomeMateria(c)]), mats.includes(materia) ? materia : mats[0] || '', materiaPerNome);
+        const mat = campoMateria(mats.map(c => [c, nomeMateria(c)]), mats.includes(materia) ? materia : '', materiaPerNome, true);
         const cart = h('input', { type: 'text', placeholder: 'Cartella (facoltativa)', 'aria-label': 'Cartella', value: cartellaPre });
         const stato = h('div.tenue.piccolo', { 'aria-live': 'polite' }, mats.length ? 'I PDF restano sul dispositivo o su Drive.' : 'Scrivi la materia del libro, poi scegli il PDF.');
         const fatto = (a, da) => { const n = a.ids.length - a.note.length; dopo(a, [n ? n + ' PDF aggiunt' + (n === 1 ? 'o ' : 'i ') + da + '.' : '', ...a.note.map(x => x + '.')].filter(Boolean).join(' ')); };
         const prova = (f) => { const m = mat.value; if (!m) {
-            stato.textContent = 'Scrivi prima la materia.';
+            stato.textContent = mats.length ? 'Scegli o scrivi prima la materia.' : 'Scrivi prima la materia.';
             return;
         } f(m).catch((e) => { stato.textContent = 'Errore: ' + (e && e.message || e); }); };
         const file = h('input', { type: 'file', accept: 'application/pdf', multiple: true, hidden: true, onchange: () => prova(async (m) => {
@@ -154,7 +176,7 @@ const BibliotecaUI = (() => {
                 stato.textContent = 'Leggo ' + fs.length + ' PDF…';
                 fatto(await daDispositivo(fs, m, cart.value.trim()), 'dal dispositivo');
             }) });
-        return { stato, el: h('div', null, h('div.gruppo', null, riga('Materia', mat.el), riga('Cartella', cart)), h('div.bottoni', null, file, h('button.btn', { type: 'button', onclick: () => file.click() }, '📱 Dal dispositivo'), h('button.btn.neutro', { type: 'button', onclick: () => prova(async (m) => fatto(await daDrive(m, cart.value.trim()), 'da Drive')) }, '☁️ Da Drive')), stato) };
+        return { stato, el: h('div', null, h('div.gruppo', null, riga('Materia', mat.el), riga('Cartella', cart)), h('div.bottoni', null, file, h('button.btn', { type: 'button', onclick: () => prova(async () => file.click()) }, '📱 Dal dispositivo'), h('button.btn.neutro', { type: 'button', onclick: () => prova(async (m) => fatto(await daDrive(m, cart.value.trim()), 'da Drive')) }, '☁️ Da Drive')), stato) };
     }
     function apri(campo, materia = '') {
         const scelti = new Set((campo ? campo.value : '').split(/[,\s]+/).filter(Boolean));
@@ -266,5 +288,20 @@ const BibliotecaUI = (() => {
             .sort((a, b) => String(a.aggiornato || '').localeCompare(String(b.aggiornato || '')));
         return { passi, elementi, piani };
     }
-    return { cestinaPdf, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
+    function capitolo(l, cerca) {
+        const n = (s) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), p = n(cerca).split(/\s+/).filter(Boolean);
+        const x = p.some(w => !n(l.nome).includes(w)) && (l.indice || []).find(v => p.some(w => n(v.capitolo).includes(w)));
+        return x ? ' · in «' + x.capitolo + '», p. ' + x.pagina : '';
+    }
+    const voceUso = (t, f) => f ? h('button.voce-lista', { type: 'button', onclick: f }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, t), icona('dx', 18)) : h('div.bib-sotto', null, t);
+    function collegamenti(l) {
+        const u = usiLibro(l);
+        return h('div.bib-lista', null, h('h3', null, 'Passi del percorso di studio'), u.passi.length ? h('div.gruppo', null, u.passi.map(k => voceUso((() => { try {
+            return Studio.etichetta(k);
+        }
+        catch (_) {
+            return k;
+        } })(), Studio.trovaSotto(k) ? () => vaiStudio('piano', { sub: k }) : null))) : h('p.tenue.piccolo', null, 'Nessun passo usa ancora questo libro.'), h('h3', null, 'Elementi salvati'), u.elementi.length ? h('div.gruppo', null, u.elementi.map((r) => voceUso(({ pacchetto: 'Piano', qcreato: 'Quiz', carta: 'Flashcard', mazzo: 'Mazzo', appunto: 'Appunto', esame: 'Esame' }[r.type] || 'Elemento') + ' · ' + (r.titolo || r.contenuto?.titolo || r.nome || 'senza titolo'), r.contenuto?.tipo === 'piano' ? () => apriPianoDi(r.contenuto.id) : r.type === 'qcreato' ? () => CreaQuiz.apri(r) : r.type === 'appunto' ? () => apriAppunto(r) : /^(mazzo|carta)$/.test(r.type) ? () => vaiStudio('carte') : null))) : h('p.tenue.piccolo', null, 'Nessun piano, quiz o appunto cita i suoi file.'));
+    }
+    return { collegamenti, cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
 })();

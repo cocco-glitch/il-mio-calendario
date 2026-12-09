@@ -11,8 +11,18 @@ const Calcolatrice = (() => {
         return i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (d ? ',' + d : '');
     }
     const grezzo = (x) => String(+x.toPrecision(12)).replace('.', ',').replace('-', '−');
-    const ultimoNumero = (e) => /(\(−)?[0-9,]+\)?$/.exec(e);
+    const ultimoNumero = (e) => /(\(−)?[0-9,]+(?:e[+−-][0-9]+)?\)?$/.exec(e);
+    const prova = (e) => { try {
+        const x = Calcolo.valuta(e.replace(/−/g, '-'));
+        return isFinite(x) ? x : null;
+    }
+    catch (_) {
+        return null;
+    } };
     function monta(d, st, cambia = () => { }) {
+        const pan = d.closest('.qz-pannello'), q = document.querySelector('.qz-domanda')?.textContent?.trim();
+        if (pan && q && !pan.querySelector('.qz-pannello-domanda'))
+            pan.querySelector('.qz-pannello-testa')?.after(h('p.qz-pannello-domanda', { title: q }, q));
         const sopra = h('div.calc-sopra', { 'aria-hidden': 'true' });
         const schermo = h('output.calc-schermo', { 'aria-label': 'Risultato', 'aria-live': 'polite' });
         const tasti = h('div.calc-tasti', { role: 'group', 'aria-label': 'Tasti della calcolatrice' });
@@ -85,12 +95,11 @@ const Calcolatrice = (() => {
                 const m = ultimoNumero(e);
                 if (!m)
                     return;
-                try {
-                    st.espr = e.slice(0, m.index) + grezzo(Calcolo.valuta(m[0].replace(/−/g, '-')) / 100);
-                }
-                catch (_) {
+                const n = prova(m[0]), prima = e.slice(0, m.index), op = prima.slice(-1);
+                if (n === null)
                     return;
-                }
+                const base = (op === '+' || op === '−') && prima.length > 1 ? prova(prima.slice(0, -1)) : null;
+                st.espr = prima + grezzo(base === null ? n / 100 : base * n / 100);
             }
             else if (k === 'x²') {
                 if (e && !OP.includes(fine) && fine !== '(')

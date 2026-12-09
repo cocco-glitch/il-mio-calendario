@@ -157,7 +157,15 @@ const MappaPagine = (() => {
         }
         return pagine.slice(0, k).sort((a, b) => a - b).map(pdf => ({ pdf, stampata: aStampata(m, pdf) }));
     }
-    return { APERTO, aRomano, daRomano, intervallo, dallIndice, daEtichette, daStampati, daMano, aPdf, aStampata, verifica, campioneProva };
+    function segmento(nome) {
+        const m = /(\d{1,4})\s*[-–_]\s*(\d{1,4})(?!.*\d{1,4}\s*[-–_]\s*\d)/.exec(String(nome || '').replace(/\.pdf$/i, ''));
+        return m && +m[2] > +m[1] ? [+m[1], +m[2]] : null;
+    }
+    const segmentoDa = (nome) => (segmento(nome) || [null])[0];
+    function nomeLibro(nome) {
+        return String(nome || '').replace(/\.pdf$/i, '').replace(/\d{1,4}\s*[-–_]\s*\d{1,4}/g, ' ').replace(/[\s_\-–()]+/g, ' ').trim() || String(nome || '');
+    }
+    return { APERTO, aRomano, daRomano, intervallo, dallIndice, daEtichette, daStampati, daMano, aPdf, aStampata, verifica, campioneProva, segmento, segmentoDa, nomeLibro };
 })();
 
 const FontiStudio = (() => {

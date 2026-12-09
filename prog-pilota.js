@@ -38,7 +38,7 @@ const ProgPilota = (() => {
                 const tit = c.querySelector(':scope > h2.card-titolo'), t = tit?.textContent?.trim() || '';
                 if (c === tempo || !t)
                     return;
-                if (tit.style.color) {
+                if (tit.style.getPropertyValue('--c')) {
                     c.classList.add('pr-materia');
                     return;
                 }
