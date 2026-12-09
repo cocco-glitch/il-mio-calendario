@@ -1373,7 +1373,7 @@ summary, input[type=range] { min-height: 24px; }
 .mano-colori .mano-colore { flex: none; min-width: 34px; width: 34px; height: 34px; border-radius: 50%; padding: 0; }
 .mano-colori .mano-colore.attivo { outline: 3px solid var(--accento-testo); outline-offset: 2px; }
 .mano-colori .mano-piu { display: grid; place-items: center; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); color: #fff; font-weight: 700; cursor: pointer; position: relative; overflow: hidden; }
-.mano-zoom { position: absolute; right: 12px; z-index: 6; height: 32px; padding: 0 10px; border-radius: 16px; background: var(--sup); box-shadow: var(--elev-2); font-size: 13px; font-weight: 700; color: var(--accento-testo); }
+.mano-zoom { position: absolute; right: 12px; z-index: 6; height: 32px; padding: 0 10px; border-radius: var(--r-pillola); background: var(--sup); box-shadow: var(--elev-2); font-size: 13px; font-weight: 700; color: var(--accento-testo); }
 .mano-zona.pieno .mano-zoom { right: 18px; }
 .mano-ospite:not(.pieno) { position: relative; }
 .appunto.a-mano { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
