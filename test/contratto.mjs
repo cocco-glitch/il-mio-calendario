@@ -154,6 +154,21 @@ t('09/12 confini dell’unità: dal suo titolo al titolo di un’altra sezione (
   const poco = [f(1, 'x 4.2 Tema breve. 4.3 Altro ' + riempi('testo della sezione dopo'))];
   eq(CQR.confini(poco, '4.2 Tema'), poco, 'resterebbe troppo poco: pagine intere');
 });
+t('09/12 testo rimescolato dal PDF (colonne e figure) tolto prima di generare; pagine normali di più materie intatte (IT, EN)', () => {
+  const rim = CQR.rimescolato || (ps => ps);   // sul codice di prima: nessuna pulizia
+  const chimica = 'La solubilità di un gas in un liquido diminuisce quando la temperatura aumenta, perché le molecole del gas acquistano energia cinetica e sfuggono dalla soluzione. Per questo motivo una bevanda gassata perde anidride carbonica più rapidamente se lasciata al sole. La pressione ha invece un effetto opposto: secondo la legge di Henry, la quantità di gas disciolto è proporzionale alla pressione parziale del gas sopra il liquido.';
+  const storia = 'Nel 1861 il Regno d’Italia fu proclamato a Torino, ma Roma e Venezia restavano fuori dai suoi confini. La questione romana divise per decenni il governo e la Chiesa, e solo nel 1870 le truppe entrarono nella città attraverso la breccia di Porta Pia, che divenne il simbolo della fine del potere temporale dei papi.';
+  const economia = 'Fiscal policy is the use of government spending and taxation to influence the economy. When the economy is in a recession, the government may increase spending or cut taxes to raise aggregate demand. Automatic stabilizers, such as unemployment insurance, work without new legislation because they respond to changes in income on their own.';
+  const psico = 'Classical conditioning occurs when a neutral stimulus is repeatedly paired with an unconditioned stimulus until it alone elicits a response. In Pavlov’s experiments the sound of a metronome, presented just before food, eventually caused dogs to salivate even when no food followed. Extinction happens when the conditioned stimulus is no longer paired with the food.';
+  const misto = 'Le cellule del tessuto si dividono per mitosi. La membrana delle cellule contiene fosfolipidi e proteine; le proteine di membrana trasportano ioni attraverso il doppio strato.';
+  const rimIT = 'orientamento in la piano consente acqua no, del si acqua coda doppio della la ze strato lupiù con doppio teste bdi coda, mentre il un favorevole strato le i asse vdello idrofile formando la di strato esclude efosfolipidi stesso. le ncode di in assunto nel del acqua cui interagire con per questa idrofobe perpendicolare della dei regione dai in disposizione si mdi fosfolipidi la i molecola';
+  const rimEN = 'the of motion wave the an field in of electric tthe magnetic and the the force with to by direction of on the a cfield wave light and or the from of the to speed the in an of ethe charge moves the that of by a with field';
+  const pagine = [{ n: 1, testo: chimica + ' ' + rimIT + ' ' + misto + ' fosfolipidi fosfolipidi' }, { n: 2, testo: storia }, { n: 3, testo: economia + ' ' + rimEN + ' ' + psico }, { n: 4, testo: psico }];
+  const q = rim(pagine), t = n => (q.find(p => p.n === n) || { testo: '' }).testo;
+  vero(t(1).includes('legge di Henry') && t(1).includes('mitosi') && !/del si acqua|bdi coda|vdello|ncode/.test(t(1)), 'IT: rimescolato rimasto o testo buono tolto: ' + t(1).slice(0, 120));
+  vero(t(3).includes('Automatic stabilizers') && t(3).includes('Extinction') && !/the an field|ethe charge|cfield/.test(t(3)), 'EN: rimescolato rimasto o testo buono tolto: ' + t(3).slice(0, 120));
+  eq([t(2), t(4)], [storia, psico], 'pagine normali toccate');
+});
 t('risposta del router passa dal Contratto e riceve ID deterministici dall’app', () => {
   const l = CQ.nuovo('a@example.it', SRC_CQ, { quantita: 2, step: '3.3' }, 1, { pagine: [{ n: 1, testo: 'x' }], pagineVuote: 0 });
   const qs = CQR.domandeDa({ formato: 'quiz-v4', quiz: [{ tipo: 'mcq', livello: 2, domanda: 'Quale affermazione è corretta?', opzioni: ['A', 'B', 'C', 'D'], spiegazione: 'Spiegazione', erroreTipico: 'Errore', fonte: 'Pagina 1' }] }, l, 1);

@@ -181,6 +181,56 @@ const CodaQuizRunner = (() => {
     }
     return out.reduce((n, p) => n + p.testo.length, 0) >= 400 ? out : pagine;
   }
+  /** 09/12 (giudici v4: citazioni «presenti nella pagina ma illeggibili», biologia IT): i PDF a più colonne con figure a volte escono
+   *  rimescolati («l'orientamento in la piano consente biente no, del si acqua coda doppio»). Sono tolti prima di generare: l'AI non ne
+   *  ricava domande da buttare né citazioni illeggibili. Regole della lingua, IT e EN: due parole funzione che non stanno vicine
+   *  («in la», «del si», «the of»: articolo + articolo, preposizione o pronome atono; preposizione semplice + articolo), una lettera incollata a una parola funzione («bdi», «vdello») o a una parola della stessa unità
+   *  («efosfolipidi»). Finestre di 30 parole: ≥ 3 segni = rimescolata; le vicine con ≥ 2 si aggiungono. Sui collaudi v3-v4
+   *  (6 libri, 6123 finestre) segnate solo le due pagine rimescolate. */
+  const ART = new Set('il lo la i gli le un uno una del dello della dei degli delle al allo alla ai agli alle dal dalla dai dalle nel nello nella nei negli nelle sul sulla sui sulle the an'.split(' '));
+  const PREP = new Set('di da in con su per tra fra of to on at by for with from into'.split(' ')), CONG = new Set('e ed o che ma and or but that'.split(' '));
+  const ATTACCO = new Set('di da del dello della dei degli delle la le lo gli per con the of'.split(' ')), PREP_EN = new Set('in to on by for from with into at'.split(' '));
+  const COPPIE_OK = new Set(['il che', 'al di', 'del di', 'of in', 'per di', 'i e', 'i o']);
+  // in italiano «di/da/in/su + il/lo/la/gli/le» si scrive sempre articolata («nella», non «in la»); dopo un articolo non viene un pronome atono
+  const SEMPLICE = new Set('di da in su'.split(' ')), DET = new Set('il lo la gli le'.split(' ')), ATONO = new Set('si ci vi ne mi ti'.split(' '));
+  const funz = (w: string) => ART.has(w) || PREP.has(w) || CONG.has(w);
+  function rimescolato(pagine: PaginaSorgenteQuiz[]): PaginaSorgenteQuiz[] {
+    const voc = new Map<string, number>();
+    for (const p of pagine) for (const w of p.testo.match(/[\p{L}’']+/gu) || []) voc.set(w, (voc.get(w) || 0) + 1);
+    // segni: [prima, ultima] parola di una coppia impossibile o di una lettera incollata
+    const segni = (tok: string[]): [number, number][] => {
+      const out: [number, number][] = [];
+      for (let k = 1; k < tok.length; k++) {
+        const a = tok[k - 1].toLowerCase(), b = tok[k].toLowerCase();
+        if (COPPIE_OK.has(a + ' ' + b)) continue;
+        if ((ART.has(a) && (ART.has(b) || PREP.has(b) || CONG.has(b) || ATONO.has(b))) || (SEMPLICE.has(a) && DET.has(b)) || (PREP.has(a) && PREP.has(b) && !(PREP_EN.has(b) && (PREP_EN.has(a) || a === 'of')))) out.push([k - 1, k]);
+      }
+      // lettera incollata (anche maiuscola: «Vdello», «Vacquoso») davanti a una parola funzione o a una parola della stessa unità
+      tok.forEach((t, k) => { const g = t.slice(1); if (/^\p{L}/u.test(t) && g === g.toLowerCase() && !funz(t.toLowerCase())
+        && ((t.length >= 3 && /^[bcdfghjklmnpqrstvwxz]/i.test(t) && ATTACCO.has(g)) || (t.length >= 5 && voc.get(t) === 1 && (voc.get(g) || 0) >= 1))) out.push([k, k]); });
+      return out;
+    };
+    return pagine.map(p => {
+      const m = [...p.testo.matchAll(/[\p{L}’']+|[^\s\p{L}’']+/gu)], sig = segni(m.map(x => x[0])), W = 30, P = 15;
+      const nella = (i: number) => sig.filter(([a]) => a >= i * P && a < i * P + W), fin: number[] = [];
+      for (let k = 0; k + W <= Math.max(W, m.length); k += P) fin.push(nella(fin.length).length);
+      const via = fin.map(s => s >= 3);
+      for (let cambia = true; cambia;) { cambia = false; fin.forEach((s, i) => { if (!via[i] && s >= 2 && (via[i - 1] || via[i + 1])) { via[i] = true; cambia = true; } }); }
+      if (!via.some(Boolean)) return p;
+      // dal primo all'ultimo segno di ogni tratto di finestre segnate: il testo buono ai bordi resta
+      const tagli: [number, number][] = [];
+      via.forEach((v, i) => { const d = v ? nella(i) : []; if (!d.length) return;
+        const a = Math.min(...d.map(x => x[0])), b = Math.max(...d.map(x => x[1])), u = tagli[tagli.length - 1];
+        if (u && a <= u[1] + 1) u[1] = Math.max(u[1], b); else tagli.push([a, b]); });
+      // i segni a meno di 15 parole dal tratto ne fanno parte (nel testo vero quasi non ce ne sono: 0 su 360 pagine)
+      for (const t of tagli) for (let cambia = true; cambia;) { cambia = false;
+        for (const [a, b] of sig) { if (a < t[0] && b >= t[0] - 15) { t[0] = a; cambia = true; } if (b > t[1] && a <= t[1] + 15) { t[1] = b; cambia = true; } } }
+      let testo = '', da = 0;
+      for (const [a, b] of tagli) { testo += p.testo.slice(da, m[a].index!) + ' '; da = m[b].index! + m[b][0].length; }
+      testo = (testo + p.testo.slice(da)).replace(/\s+/g, ' ').trim();
+      return { ...p, testo };
+    }).filter(p => p.testo);
+  }
   /** A1: pagine dell'unità quando il lavoro ne ha l'intervallo; nel libro virtuale contano file e pagina originale.
    *  Intervallo fuori dalla fonte (altro file, PDF diverso) = tutte le pagine, come prima: la coda non resta mai senza fonte. */
   function pagineDelLavoro(l: LavoroQuiz): PaginaSorgenteQuiz[] {
@@ -199,7 +249,7 @@ const CodaQuizRunner = (() => {
   function selezionaPagine(l: LavoroQuiz, batch: number, n = grandezzaBatch(l), budgetCaratteri?: number): PaginaSorgenteQuiz[] {
     const input = l.input, max = limiteFonte(l, n, budgetCaratteri); if (!input) return [];
     const chiavi = [...new Set<string>(parole(String(l.specifica.materia || '') + ' ' + String(l.specifica.argomento || '')))];
-    const righe = pagineDelLavoro(l).map(p => ({ p, punti: chiavi.reduce((n, k) => n + (parole(p.testo).includes(k) ? 1 : 0), 0) }))
+    const righe = rimescolato(pagineDelLavoro(l)).map(p => ({ p, punti: chiavi.reduce((n, k) => n + (parole(p.testo).includes(k) ? 1 : 0), 0) }))
       .sort((a, b) => b.punti - a.punti || a.p.n - b.p.n);
     if (!righe.length) return [];
     // 07/12: finestre consecutive con lo stesso meccanismo di Crea quiz (prima: rotazione di 1 pagina per lotto, finestre quasi uguali).
@@ -369,6 +419,6 @@ const CodaQuizRunner = (() => {
     } finally { await CodaQuiz.rilasciaLease(account, proprietario).catch(e => console.warn('CodaQuizRunner: rilascio lease fallito', e)); }
   }
 
-  return { specifica, confini, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
+  return { specifica, confini, rimescolato, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
     creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza };
 })();
