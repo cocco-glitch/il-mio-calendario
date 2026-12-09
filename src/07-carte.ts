@@ -332,6 +332,9 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     retro.innerHTML = c.tipo === 'cloze' ? htmlCarta(c.f, 'mostra') + (c.r ? '<hr>' + htmlCarta(c.r) : '') : htmlCarta(x.rev ? c.f : c.r);
     const carta = h('div.carta', { role: 'button', tabindex: '0', 'aria-label': 'Gira la carta' }, h('div.carta-interno', null, fronte, retro));
     const etich = h('div.tenue.piccolo.carta-mazzo', null, (mz ? mz.nome : '') + (c.ctx ? ' › ' + c.ctx : '') + (x.rev ? ' · inversa' : '') + (Carte.mem(x) ? '' : ' · nuova'));
+    // U-163: carte nate da un appunto (mazzo mz-ap-<id>): un tocco riapre l'appunto d'origine, la sessione resta sotto
+    const k = c.mazzo.startsWith('mz-ap-') ? c.mazzo.slice(6) : '', ap = k ? Stato.prendi<Appunto>('ap-' + k) || Stato.prendi<Appunto>(k) : undefined;
+    if (ap && !ap.deleted) etich.append(' · ', h('button.btn-testo.carta-appunto', { type: 'button', onclick: () => apriAppunto(ap) }, 'Apri l’appunto'));
     area.append(etich, carta);
     caricaImmagini(carta);
     const gira = () => { if (girata) return; girata = true; carta.classList.add('girata'); };
