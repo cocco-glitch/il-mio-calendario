@@ -272,7 +272,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     const x0 = Stato.prendi<Appunto>(ap.id);
     if (x0 && !x0.riassunto && x0.testo.length > 400 && !(x0 as any).riassChiesto) { (x0 as any).riassChiesto = 1; Stato.salva(x0, true); const scrivi = () => apriAppunto(Stato.prendi<Appunto>(ap.id)!, {}, true); setTimeout(() => avviso('✍️ Ti va di scrivere il riassunto in 2-3 frasi?', 7000, scrivi, [{ testo: 'Scrivi', fn: scrivi }]), 1200); } if (r && (r[0] || r[1])) avviso('🃏 ' + (r[0] ? r[0] + ' carte nuove/aggiornate' : '') + (r[0] && r[1] ? ', ' : '') + (r[1] ? r[1] + ' tolte' : '')); const x = Stato.prendi<Appunto>(ap.id); if (x) setTimeout(() => chiediDrive(x), 300); }
   // U-088: execCommand('insertText') entra nella pila di Annulla del browser (setRangeText no: Ctrl+Z dopo «H» toglieva il testo scritto prima)
-  const scriviIn = (t: string, s: number, e: number) => { testo.focus(); testo.setSelectionRange(s, e); if (!document.execCommand('insertText', false, t)) testo.setRangeText(t, s, e, 'end'); };
+  const scriviIn = (t: string, s: number, e: number) => { testo.focus(); testo.setSelectionRange(s, e); if (document.activeElement !== testo || !document.execCommand('insertText', false, t)) testo.setRangeText(t, s, e, 'end'); };   // senza fuoco (Anteprima: campo nascosto) execCommand scriverebbe altrove
   const inserisci = (prima: string, dopo = '', segnaposto = '') => {
     const s = testo.selectionStart, e = testo.selectionEnd, vuota = s === e, sel = testo.value.slice(s, e) || segnaposto;
     scriviIn(prima + sel + dopo, s, e); if (vuota) testo.setSelectionRange(s + prima.length, s + prima.length + sel.length);
