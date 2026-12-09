@@ -53,7 +53,11 @@ FALSE = {'gemini': "'AIza' + 'x'.repeat(35)", 'groq': "'gsk_' + 'x'.repeat(48)"}
 REGISTRA = """() => { const base = IA.chiedi; window._chiamate = [];
   IA.chiedi = async (m, fase, o) => { const t0 = Date.now(), x = { fase: /revisore delle correzioni/.test(m[0].content) ? 'correzioni' : (o && o.fase) || fase, t0, car: m.reduce((s, y) => s + String(y.content).length, 0) };
     window._chiamate.push(x);
-    try { const r = await base(m, fase, o); Object.assign(x, { ms: Date.now() - t0, prov: r.prov, modello: r.modello, tokIn: r.uso?.in || 0, tokOut: r.uso?.out || 0 }); return r; }
+    try { const r = await base(m, fase, o); Object.assign(x, { ms: Date.now() - t0, prov: r.prov, modello: r.modello, tokIn: r.uso?.in || 0, tokOut: r.uso?.out || 0 });
+      // forma grezza delle domande scritte (tipi e lunghezze dei campi), per capire gli scarti di forma
+      if (x.fase === 'genera') { const ds = Array.isArray(r.j) ? r.j : (r.j && (r.j.domande || r.j.items)) || [], tipo = v => Array.isArray(v) ? 'array' + v.length + ':' + [...new Set(v.map(y => typeof y))].join('/') : typeof v;
+        x.forma = ds.map(d => d && typeof d === 'object' ? { chiavi: Object.keys(d).join(','), o: tipo(d.o), e: tipo(d.e), ew: tipo(d.ew), cit: tipo(d.cit), q: typeof d.q, es: { o: Array.isArray(d.o) ? d.o.slice(0, 5) : d.o, e: Array.isArray(d.e) ? d.e.slice(0, 2) : d.e, ew: Array.isArray(d.ew) ? d.ew.slice(0, 1) : d.ew } } : typeof d); }
+      return r; }
     catch (e) { Object.assign(x, { ms: Date.now() - t0, errore: String(e && e.message || e).slice(0, 200) }); throw e; } }; }"""
 
 # un passo della coda; se il router dice di aspettare, aspetta in pagina fino all'ora indicata (tetto 3 min a passo)

@@ -100,6 +100,9 @@ const CreaQuiz = (() => {
   }
   function controlla(d: any, fontiTesto: string, altre: string[]): string[] {
     const p: string[] = [];
+    // 09/12 (collaudo della coda con AI vera): i modelli scrivono numeri come numeri (opzioni «3.84», passi, risposte): diventano testo.
+    // Prima un'opzione numerica faceva crollare il lotto (x.replace in accorciaCorretta) o finiva in «servono 5 opzioni»
+    if (d) for (const k of ['o', 'e', 'ew', 'a']) if (Array.isArray(d[k])) d[k] = d[k].map((x: unknown) => typeof x === 'number' ? String(x) : x);
     if (!d || typeof d.q !== 'string' || d.q.trim().length < 15) return ['testo mancante'];
     // v0.44 correzioni locali (zero token) prima di giudicare: corretta accorciata, risposte rese digitabili,
     // citazioni sostituite con la frase vera della fonte più simile

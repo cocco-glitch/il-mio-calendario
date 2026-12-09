@@ -53,7 +53,7 @@ const Locale = (() => {
   // ---------- C. quiz ----------
   /** La corretta è più lunga dei distrattori: prova ad accorciarla togliendo parentesi e incisi finali. */
   function accorciaCorretta(d: any): boolean {
-    if (!d || d.t !== 'mcq' || !Array.isArray(d.o) || d.o.length !== 5) return false;
+    if (!d || d.t !== 'mcq' || !Array.isArray(d.o) || d.o.length !== 5 || d.o.some((x: unknown) => typeof x !== 'string')) return false;   // 09/12: opzioni non testuali → ci pensa `controlla`
     const max = Math.max(...d.o.slice(1).map((x: string) => x.length)); if (d.o[0].length <= max) return false;
     const prove = [(x: string) => x.replace(/\s*\([^)]*\)/g, ''), (x: string) => x.replace(/[,;:]\s*(cioè|ovvero|ossia|quindi|perché|poiché|in quanto|dato che)\b.*$/i, ''), (x: string) => x.replace(/[,;]\s[^,;]*$/, '')];
     let c = d.o[0];
