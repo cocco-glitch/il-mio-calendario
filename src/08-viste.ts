@@ -108,7 +108,12 @@ function rigaTask(t: Task): HTMLElement {
     ), () => MenuLungo.task(t), t.titolo),
   );
 }
-function vuoto(testo: string): HTMLElement { return h('div.vuoto', null, testo); }
+/** U-101 (09/12): stato vuoto unico dell'app. Solo testo = riga tenue (attese, «Cerco…»); con un titolo = blocco centrato `.stato-vuoto`
+ *  (titolo, spiegazione e, se c'è, l'azione principale piena: mai un pulsante pieno disattivato). */
+function vuoto(testo: string, titolo?: string, azione?: [string, () => void]): HTMLElement {
+  return titolo ? h('div.vuoto.stato-vuoto', null, h('strong', null, titolo), h('span', null, testo), azione ? h('button.btn', { type: 'button', onclick: azione[1] }, azione[0]) : null)
+    : h('div.vuoto', null, testo);
+}
 function scheda(titolo: string, ...corpo: Figlio[]): HTMLElement {
   return h('section.card', null, h('h2.card-titolo', null, titolo), corpo);
 }

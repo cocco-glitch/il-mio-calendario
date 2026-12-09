@@ -465,7 +465,7 @@ function vistaAppunti(): HTMLElement {
       ...Array.from(gruppi.entries()).map(([g, l]) => griglia
         ? h('section.note-cartella', null, h('h2.gruppo-titolo.fuori', null, g + ' · ' + l.length), h('div.note-griglia', null, l.sort((x, y) => y.updatedAt - x.updatedAt).map(voce)))
         : h('section.card', null, h('h2.card-titolo', null, g + ' · ' + l.length), l.map(voce)))]
-      : h('section.card', null, h('div.vuoto', null, q ? 'Nessun appunto trovato.' : 'Ancora nessun appunto. Tocca «Nuovo appunto».')));
+      : h('section.card', null, q ? vuoto('Prova con altre parole o togli il filtro.', 'Nessun appunto trovato') : vuoto('Tocca «＋ Nuovo appunto»: testo o a mano, con le carte dentro.', 'Ancora nessun appunto')));
 }
 
 /** Nel sotto-step: appunti collegati + nuovo appunto già collegato. */

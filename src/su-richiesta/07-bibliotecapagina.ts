@@ -104,7 +104,7 @@ const BibliotecaPagina = (() => {
     return h('section.bib-centro', { 'aria-label': titoloVista() },
       h('div.bib-intesta', null, h('h2', null, menuViste()), h('span.tenue.piccolo', null, plur(ls.length, 'libro', 'libri'),
         ls.length ? h('button.btn-testo', { type: 'button', 'aria-pressed': String(selezione()), onclick: () => { if (selezione()) fine(); else S.seleziona = true; ridisegna(); } }, selezione() ? ' · Fine' : ' · Seleziona') : null)),
-      ls.length ? h('div.bib-lista', null, ls.map(rigaLibro)) : h('div.vuoto', null, S.cerca ? 'Nessun materiale trovato per «' + S.cerca + '».' : attivi().length ? 'Nessun libro in questa vista.' : 'Biblioteca vuota: tocca «＋ Aggiungi» per i PDF dal dispositivo o da Drive.'),
+      ls.length ? h('div.bib-lista', null, ls.map(rigaLibro)) : S.cerca ? vuoto('Nessun materiale trovato per «' + S.cerca + '».') : attivi().length ? vuoto('Nessun libro in questa vista.') : vuoto('Tocca «＋ Aggiungi» per i PDF dal dispositivo o da Drive.', 'Biblioteca vuota'),
       sel);
   }
   function cestino(): HTMLElement {
