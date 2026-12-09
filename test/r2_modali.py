@@ -5,7 +5,7 @@
 # tocco lungo in Biblioteca e senza perdere il giorno (U-141). 0 chiamate esterne. IMC_TEST_DIST = altra build (prova rossa).
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, voce_penna
 RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -177,8 +177,8 @@ with sync_playwright() as p:
         # v0.80.1, allineamento 2: Esc esce dal tutto schermo dell'appunto a mano, il visore resta
         pg.evaluate("() => { vai('appunti'); apriAppunto(); }"); pg.wait_for_selector('.appunto-testo')
         pg.locator('.visore').get_by_role('button', name='A mano', exact=True).click()
-        pg.locator('.visore').get_by_role('button', name='Tutto schermo').click(); finche(pg, "() => !!document.querySelector('.mano-zona.pieno')")
-        pg.get_by_role('button', name='Esci dal tutto schermo').focus(); pg.keyboard.press('Escape'); finche(pg, NIENTE('.mano-zona.pieno'))
+        voce_penna(pg, 'Tutto schermo'); finche(pg, "() => !!document.querySelector('.mano-zona.pieno')")
+        pg.locator('.mano-barra > .tendina-btn').focus(); pg.keyboard.press('Escape'); finche(pg, NIENTE('.mano-zona.pieno'))
         ok(pg.locator('.mano-zona.pieno').count() == 0 and pg.locator('.visore').count() == 1 and not pg.evaluate("document.body.classList.contains('mano-pieno')"), 'Esc esce dal tutto schermo della mano; l’appunto resta aperto')
         pg.evaluate("document.querySelector('.visore').chiudi()"); finche(pg, NIENTE('.visore'))
 

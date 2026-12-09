@@ -1263,13 +1263,7 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 @media (min-width: 1250px) { .pagina.bib.bv.con-dettaglio { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
 /* D5.4 (03/12) pilota degli Appunti: barra del testo a 5 pulsanti (✨ e 🎙 nel menu ▾); barra della penna a gruppi,
    colori dietro un solo cerchio, niente più scorrimento orizzontale (va a capo). */
-.appunto-barra > .mp-via, .mano-barra > .mp-via, .mp-gruppo > .mp-via { display: none; }
-.mano-barra.mp:not(.chiusa) { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
-.mp-gruppo { display: flex; align-items: center; gap: 6px; }
-.mp-attrezzi { padding-right: 8px; border-right: 1px solid var(--linea); }
-.mano-barra .mp-colore { min-width: 30px; width: 30px; height: 30px; padding: 0; border-radius: 50%; outline: 2px solid var(--linea); outline-offset: 2px; }
-.mano-barra.chiusa > .mp-gruppo > :not(.attivo):not([aria-label="Annulla"]):not([aria-label="Ripeti"]) { display: none; }
-.mano-barra.chiusa > .mp-extra:not(:has(.attivo)) { display: none; }
+.appunto-barra > .mp-via { display: none; }
 /* D5.5 (03/12) pilota di Studio: 4 sezioni senza scorrimento, «⋯» accanto, «Crea» nella testata (azione primaria, anche sul telefono). */
 .st-riga { display: flex; align-items: center; gap: 6px; }
 .st-riga > .segmenti { flex: 1; min-width: 0; }
@@ -1365,4 +1359,34 @@ summary, input[type=range] { min-height: 24px; }
   .pagina { padding: 0; max-width: none; }
   .gr-scroll { padding-bottom: 0; }
   .card, .voce-lista, .agenda-giorno, .gr-ev, .mese-cella { break-inside: avoid; }
+}
+
+/* F (09/12): barra della penna su una riga anche a 360 px (strumenti · cerchio dei colori · annulla/ripeti · ⋯) e testata compatta in «A mano» */
+.mano-barra:not(.chiusa) { flex-wrap: nowrap; overflow: visible; }
+.mano-gruppo { display: flex; align-items: center; gap: inherit; flex: none; }
+.mano-attrezzi { padding-right: 6px; border-right: 1px solid var(--linea); }
+.mano-barra .mano-cerchio { flex: none; min-width: 30px; width: 30px; height: 30px; padding: 0; border-radius: 50%; outline: 2px solid var(--linea); outline-offset: 2px; margin: 0 4px; }
+.mano-barra > .tendina-btn { margin-left: auto; flex: none; }
+.mano-barra.chiusa > .mano-gruppo > :not(.attivo):not([aria-label="Annulla"]):not([aria-label="Ripeti"]), .mano-barra.chiusa > .mano-cerchio, .mano-barra.chiusa > .tendina-btn { display: none; }
+.mano-barra.chiusa > .mano-attrezzi { border-right: 0; padding-right: 0; }
+.mano-colori { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.mano-colori .mano-colore { flex: none; min-width: 34px; width: 34px; height: 34px; border-radius: 50%; padding: 0; }
+.mano-colori .mano-colore.attivo { outline: 3px solid var(--accento-testo); outline-offset: 2px; }
+.mano-colori .mano-piu { display: grid; place-items: center; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); color: #fff; font-weight: 700; cursor: pointer; position: relative; overflow: hidden; }
+.mano-zoom { position: absolute; right: 12px; z-index: 6; height: 32px; padding: 0 10px; border-radius: 16px; background: var(--sup); box-shadow: var(--elev-2); font-size: 13px; font-weight: 700; color: var(--accento-testo); }
+.mano-zona.pieno .mano-zoom { right: 18px; }
+.mano-ospite:not(.pieno) { position: relative; }
+.appunto.a-mano { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.appunto.a-mano > * { grid-column: 1 / -1; min-width: 0; }
+.appunto.a-mano > .appunto-titolo { grid-column: 1; grid-row: 1; }
+.appunto.a-mano > .appunto-modo { grid-column: 2; grid-row: 1; }
+.appunto.a-mano > .appunto-modo button { white-space: nowrap; padding: 7px 10px; }
+.appunto.a-mano:not(.dettagli) > .appunto-collega, .appunto.a-mano:not(.dettagli) > .appunto-stato { display: none; }
+@media (max-width: 520px) {
+  .appunto.a-mano > .appunto-modo .eti { display: none; }
+  .appunto.a-mano > .appunto-modo button { min-width: 44px; }
+  .mano-barra:not(.chiusa) { gap: 2px; padding: 4px; }
+  .mano-barra button, .mano-barra .tendina-btn, .mano-barra .mano-tendina { min-width: 30px; padding: 0; }   /* 10 bersagli da 30 px stanno anche a tutto schermo (342 px utili) */
+  .mano-attrezzi { padding-right: 4px; }
+  .mano-barra .mano-cerchio { min-width: 28px; width: 28px; height: 28px; margin: 0 3px; }
 }

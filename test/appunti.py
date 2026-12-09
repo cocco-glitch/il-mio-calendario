@@ -1,7 +1,7 @@
 # Test v0.28: appunti — scheda, editor, carte dalla sintassi, collegamento allo step, conferma Drive.
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, voce_penna
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -112,7 +112,9 @@ with sync_playwright() as p:
       const ev = (n, x, y) => c.dispatchEvent(new PointerEvent(n, { pointerId: 7, pointerType: tipo, pressure: .6, clientX: r.left + x, clientY: r.top + y, bubbles: true, cancelable: true }));
       ev('pointerdown', 20, 30); for (let i = 1; i < 12; i++) ev('pointermove', 20 + i * 12, 30 + (i % 3) * 6); ev('pointerup', 160, 40); }'''
     pg.evaluate(disegna, 'pen')
-    ok(pg.locator('text=Penna attiva: il dito scorre').count() == 1, 'Pencil riconosciuta: il dito scorre')
+    pg.locator('.mano-barra > .tendina-btn').click(); pg.wait_for_selector('.tendina-menu button')
+    ok(pg.locator('.tendina-menu button', has_text='Penna attiva: il dito scorre').count() == 1, 'Pencil riconosciuta: il dito scorre (voce nel ⋯ della penna)')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
     pg.evaluate(disegna, 'touch')
     pg.screenshot(path='test/appunti-mano.png')
     pg.click('.visore-testa button:has-text("Chiudi")'); pg.wait_for_timeout(300)
@@ -123,9 +125,9 @@ with sync_playwright() as p:
     pg.evaluate('''() => { localStorage.setItem('imc-groq-chiave', 'gsk_x'); window.fetch = async (u, o) => { const b = JSON.parse(o.body); window._vis = b;
       return new Response(JSON.stringify({ choices: [{ message: { content: '# Moto rettilineo\\n- velocità media :: Δs/Δt\\n- {{accelerazione}} = Δv/Δt' } }] }), { status: 200 }); }; }''')
     pg.evaluate("document.querySelectorAll('.dialogo-sfondo').forEach(e => e.remove())")
-    pg.locator('.nota-tessera', has_text='Fis 1.1 cinematica').first.click(); pg.wait_for_selector('.mano-barra button[aria-label^="Leggi"]')
+    pg.locator('.nota-tessera', has_text='Fis 1.1 cinematica').first.click(); pg.wait_for_selector('.mano-barra > .tendina-btn')
     ok(pg.locator('.appunto-modo button.attivo', has_text='A mano').count() == 1, 'si riapre in modalità a mano')
-    pg.click('.mano-barra button[aria-label^="Leggi"]'); pg.wait_for_selector('.foglio textarea')
+    voce_penna(pg, 'Leggi la mia scrittura'); pg.wait_for_selector('.foglio textarea')
     ok(pg.evaluate("_vis.model").startswith('qwen/qwen3.8') and pg.evaluate("_vis.messages[0].content[1].image_url.url").startswith('data:image/png'), 'immagine della pagina inviata al modello visivo')
     pg.click('.foglio button:has-text("Aggiungi al testo")'); pg.wait_for_timeout(300)
     ok('velocità media :: Δs/Δt' in pg.input_value('.appunto-testo'), 'trascrizione aggiunta al testo')

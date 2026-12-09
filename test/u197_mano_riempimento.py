@@ -5,7 +5,7 @@ una forma chiusa resta un solo pezzo pieno (l'ultimo pezzo continua nel primo), 
 """
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, voce_penna
 
 srv, BASE = servi()
 err = []
@@ -66,7 +66,7 @@ with sync_playwright() as p:
     riapri(pg)
 
     # 3. gomma parziale: un taglio sul bordo destro dell'ellisse
-    pg.click('.mano-barra button[aria-label^="Penna:"]'); pg.click('.mano-opzioni .chip:has-text("Parziale")')
+    voce_penna(pg, 'Penna: tipo'); pg.click('.mano-opzioni .chip:has-text("Parziale")')
     pg.click('.mano-barra button[aria-label^="Gomma"]')
     prima = pg.evaluate("() => %s.mano.t.map(decodTratto)[0].p" % DATI)
     dx = max(q[0] for q in prima); yc = sum(q[1] for q in prima) / len(prima)

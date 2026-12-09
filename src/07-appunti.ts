@@ -252,6 +252,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   const zonaMano = h('div.mano-zona') as HTMLElement & { esc?: () => void };
   zonaMano.esc = () => history.back();   // v0.80.1: Esc esce dal tutto schermo come il tasto Indietro (popstate → mettiPieno(false))
   let pagina: ReturnType<typeof paginaMano> | null = null, sfondoModello: Mano['sf'] | undefined;
+  let scheda: HTMLElement | null = null;
   const aggiungiCarta = (riga: string) => { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n' : '') + riga + '\n'; modifica(); salvaOra(); avviso('🃏 Flashcard aggiunta al testo dell\'appunto.'); };
   const anteprima = h('div.appunto-anteprima', { hidden: true });
   const aggiornaStato = () => {
@@ -312,7 +313,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     if (s === 'carte') { salvaOra(); avviaCarte(['mz-ap-' + ap.id.replace(/^ap-/, '')], ap.titolo, { richiesta: true }); }
     if (s === 'del') { const x = Stato.prendi<Appunto>(ap.id); if (x) Appunti.elimina(x); cambiato = false; v.chiudi(); }
   };
-  v.barra.append(tendina('⋯', () => ([['🗣 Spiegamelo (Feynman)', 'feyn'], ['📑 Vista Cornell', 'cornell'], ['🧠 Copri e ricorda', 'copri'], ['✨ Riscontro AI sul riassunto', 'airiass'], ['☁︎ Salva su Drive', 'drive'], ['🃏 Ripassa le sue carte', 'carte'], ['🎯 Quiz da questo appunto', 'quiz']] as [string, string][]).map(([t, k]) => ({ testo: t, azione: () => azioneTesta(k) }))   // U-090: «Lezione audio» resta solo nelle barre (🎙)
+  v.barra.append(tendina('⋯', () => ([] as VoceTendina[]).concat(modo === 'mano' ? [{ testo: (scheda?.classList.contains('dettagli') ? '✓ ' : '') + '🔗 Step e carte dell’appunto', azione: () => scheda?.classList.toggle('dettagli') }] : []).concat(([['🗣 Spiegamelo (Feynman)', 'feyn'], ['📑 Vista Cornell', 'cornell'], ['🧠 Copri e ricorda', 'copri'], ['✨ Riscontro AI sul riassunto', 'airiass'], ['☁︎ Salva su Drive', 'drive'], ['🃏 Ripassa le sue carte', 'carte'], ['🎯 Quiz da questo appunto', 'quiz']] as [string, string][]).map(([t, k]) => ({ testo: t, azione: () => azioneTesta(k) })))   // U-090: «Lezione audio» resta solo nelle barre (🎙)
     .concat([{ testo: '🗑 Elimina appunto', azione: () => azioneTesta('del'), pericolo: true } as any]), 'Azioni dell\'appunto'));
   const scambio = h('div.segmenti.appunto-modo');
   const leggiOra = () => { salvaOra(); if (!pagina) return; leggiScrittura(pagina.dati(), async (t, come) => {
@@ -383,20 +384,21 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
       avviso('📎 ' + r.pagine.length + (r.pagine.length === 1 ? ' pagina inserita' : ' pagine inserite') + (r.testo.trim() ? ' · testo copiato sotto' : '') + '. Scrivici sopra con la penna.', 6000, crea, crea && [{ testo: '✨ Crea domande e carte', fn: crea }]);
     } catch (e: any) { avviso('Non riesco ad aprire «' + nome + '»: ' + (e && e.message || e), 8000); }
   }
+  // F (09/12): gli strumenti dell'appunto stanno nel ⋯ della barra della penna (prima 5 pulsanti in più in una barra che scorreva)
   const opzMano: OpzioniMano = { allaCarta: aggiungiCarta, extra: () => [
-    h('span.mano-sep'),
-    h('button', { title: 'Leggi la mia scrittura (AI)', 'aria-label': 'Leggi la mia scrittura con l\'AI', onclick: leggiOra }, '⌨'),   // U-090: ✨ è «Domande con l'AI»
-    h('button', { title: 'Inserisci PDF, slide, foto o testo', 'aria-label': 'Inserisci PDF, slide, foto o testo', onclick: () => void daBiblioteca() }, '📎'),
-    pieno ? h('button', { title: 'Lezione audio', 'aria-label': 'Lezione audio', onclick: () => audioOra() }, '🎙') : null,   // U-090: fuori dal tutto schermo c'è già nella barra del testo
-    pieno ? h('button' + (testoAperto ? '.attivo' : ''), { title: 'Testo e strumenti di scrittura', 'aria-label': 'Mostra il testo', onclick: () => apriTesto(!testoAperto) }, 'Aa') : null,
-    h('button', { title: pieno ? 'Esci dal tutto schermo' : 'Tutto schermo', 'aria-label': pieno ? 'Esci dal tutto schermo' : 'Tutto schermo', onclick: () => { if (pieno) history.back(); else mettiPieno(true); } }, pieno ? '⤡' : '⤢')] };
+    { testo: pieno ? '⤡ Esci dal tutto schermo' : '⤢ Tutto schermo', azione: () => { if (pieno) history.back(); else mettiPieno(true); } },
+    { testo: '⌨ Leggi la mia scrittura (AI)', azione: leggiOra },   // U-090: ✨ è «Domande con l'AI»
+    { testo: '📎 Inserisci PDF, slide, foto o testo', azione: () => void daBiblioteca() },
+    pieno ? { testo: '🎙 Lezione audio', azione: () => audioOra() } : null,   // U-090: fuori dal tutto schermo c'è già nella barra del testo
+    pieno ? { testo: (testoAperto ? '✓ ' : '') + 'Aa Testo e strumenti di scrittura', attiva: testoAperto, azione: () => apriTesto(!testoAperto) } : null] };
   function mostraModo(): Promise<void> | void {
     svuota(scambio);
-    scambio.append(...([['testo', '⌨️ Testo'], ['mano', '✍️ A mano']] as const).map(([k, t]) => h('button' + (modo === k ? '.attivo' : ''), { onclick: () => {
+    scambio.append(...([['testo', '⌨️', 'Testo'], ['mano', '✍️', 'A mano']] as const).map(([k, ic, t]) => h('button' + (modo === k ? '.attivo' : ''), { type: 'button', 'aria-label': t, 'aria-pressed': String(modo === k), onclick: () => {
       modo = k; const i = imp() as any; i.modoAppunti = k; Stato.salva(i, true); mostraModo();
       // v0.41.4 tablet: passando a «A mano» la barra della penna va in cima e il foglio occupa lo schermo
-      if (k === 'mano' && innerWidth >= 700) setTimeout(() => zonaMano.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); } }, t)));
-    testo.placeholder = modo === 'mano' ? 'Testo dell\'appunto: scrivilo qui, oppure tocca ⌨ nella barra della penna per trascrivere la pagina.' : testo.placeholder;
+      if (k === 'mano' && innerWidth >= 700) setTimeout(() => zonaMano.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); } }, ic + ' ', h('span.eti', null, t))));
+    scheda?.classList.toggle('a-mano', modo === 'mano');   // F (09/12): testata compatta, il foglio sale
+    testo.placeholder = modo === 'mano' ? 'Testo dell\'appunto: scrivilo qui, oppure ⋯ › ⌨ «Leggi la mia scrittura» nella barra della penna per trascrivere la pagina.' : testo.placeholder;
     zonaMano.hidden = modo !== 'mano';
     // intervento G (09/12): l'editor a penna arriva al primo uso; chi deve scriverci (📎) aspetta la promessa
     if (modo === 'mano' && !pagina) return editorMano().then(() => { if (modo === 'mano' && !pagina) pagina = paginaMano(zonaMano, ap.mano, modifica, sfondoModello, opzMano); }, () => avviso('L’editor a penna non si è caricato: riprova con la connessione.'));
@@ -412,7 +414,8 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     avviso(md.nome + ': ' + md.sotto, 2500);
   } }, md.nome))));
   if (modelli && (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('apmodello'), true), 700);
-  v.corpo.append(h('div.appunto', null, titolo, sceltaStep, stato, modelli, scambio, zonaMano, fileIns, barra, bollaCalcolo, testo, anteprima, riass));
+  scheda = h('div.appunto' + (modo === 'mano' ? '.a-mano' : ''), null, titolo, sceltaStep, stato, modelli, scambio, zonaMano, fileIns, barra, bollaCalcolo, testo, anteprima, riass);
+  v.corpo.append(scheda);
   aggiornaStato();
   setTimeout(() => { if (modo === 'mano' && !alRiassunto && a) return; const el = alRiassunto ? riass : a ? testo : titolo; const att = document.activeElement; if (att && att !== document.body && (att as HTMLElement).matches('input, textarea')) return; el.focus(); if (alRiassunto) el.scrollIntoView({ block: 'center' }); }, 80);
 }

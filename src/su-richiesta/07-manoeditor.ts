@@ -72,7 +72,7 @@ const salvaPrefMano = () => { try { localStorage.setItem('pref-mano', JSON.strin
 
 
 /** Editor a mano dentro un elemento (v0.36: tela «a finestra», zoom fino a 10×, righe di misura fissa, allegati). */
-interface OpzioniMano { allaCarta?: (riga: string) => void; extra?: () => (HTMLElement | null)[]; }
+interface OpzioniMano { allaCarta?: (riga: string) => void; extra?: () => VoceTendina[]; }
 function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia: () => void, sfondo?: Mano['sf'], opz: OpzioniMano | ((riga: string) => void) = {}): { dati: () => Mano; ridisegna: () => void; inserisci: (l: { s: string; w: number; h: number }[]) => void; barra: HTMLElement; aggiornaBarra: () => void } {
   const o: OpzioniMano = typeof opz === 'function' ? { allaCarta: opz } : opz;
   const allaCarta = o.allaCarta;
@@ -97,7 +97,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     vw = pw; vh = Math.min(pag.clientHeight || 400, m.h * scala);
     vista.style.width = vw + 'px'; vista.style.height = vh + 'px';
     for (const c of [cv, vivo]) { c.width = Math.round(vw * d); c.height = Math.round(vh * d); c.style.width = vw + 'px'; c.style.height = vh + 'px'; }
-    if (zoomEti) { zoomEti.hidden = zoom === 1; zoomEti.textContent = Math.round(zoom * 100) + '%'; }
+    if (zoomEti) { zoomEti.hidden = zoom === 1; zoomEti.textContent = Math.round(zoom * 100) + '%'; zoomEti.style.top = pag.offsetTop + 8 + 'px'; }
     ridisegna(); posRighello();
   }
   let rif = 0;
@@ -494,7 +494,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
   }
   vivo.addEventListener('pointerdown', e => {
     if (sospeso) { pulisciVivo(); sospeso = false; }
-    if (e.pointerType === 'pen' && !penna) { penna = true; aggiornaBarra(); }
+    if (e.pointerType === 'pen' && !penna) { penna = true; aggiornaBarra(); avviso('✏️ Penna riconosciuta: ora il dito scorre il foglio', 2000); }   // F: prima una nota fissa nella barra
     if (!scrive(e) || cur || gst) return;
     e.preventDefault(); try { vivo.setPointerCapture(e.pointerId); } catch (_) { /* puntatore sintetico */ } idPuntatore = e.pointerId;
     pulisciVivo();
@@ -610,44 +610,63 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
   const barra = h('div.mano-barra');
   const COLORI = ['#1f2a44', '#1c7ed6', '#e03131', '#2f9e44', '#f59f00'];
   const NOMI_COLORI: Record<string, string> = { '#1f2a44': 'blu notte', '#1c7ed6': 'blu', '#e03131': 'rosso', '#2f9e44': 'verde', '#f59f00': 'arancione' };
+  // F (09/12): la barra sta su una riga anche a 360 px (prima 21 pulsanti in una riga che scorreva). Strumenti, un cerchio per i colori,
+  // annulla/ripeti e ⋯ con il resto (sfondo, righello, pagine, tutto schermo, lettura AI…). Lo strumento attivo toccato di nuovo apre le sue
+  // opzioni; ▴ riduce la barra allo strumento attivo con annulla e ripeti. Tutorial «manobarra». Ha preso il posto del pilota D5.4 sulla penna.
   function aggiornaBarra(): void {
     svuota(barra);
-    const b = (t: string | Node, att: boolean, f: () => void, titolo: string) => h('button' + (att ? '.attivo' : ''), { title: titolo, 'aria-label': titolo, onclick: () => { f(); aggiornaBarra(); } }, t);
+    const b = (t: string | Node, att: boolean, f: () => void, titolo: string) => h('button' + (att ? '.attivo' : ''), { type: 'button', title: titolo, 'aria-label': titolo, onclick: () => { f(); aggiornaBarra(); } }, t);
+    const apri = (k: typeof opzioni) => { opzioni = opzioni === k ? '' : k; };
+    const gruppo = (cl: string, eti: string, ...x: HTMLElement[]) => h('div.mano-gruppo.' + cl, { role: 'group', 'aria-label': eti }, ...x);
     barra.classList.toggle('chiusa', PREF_MANO.barraChiusa);
+    const forme: Record<string, string> = { linea: '╱', freccia: '↗', rett: '▭', ellisse: '◯', triangolo: '△' };
+    const attrezzi = [
+      b('✒️', strumento === 'penna', () => { if (strumento === 'penna') apri('penna'); strumento = 'penna'; annullaSel(); }, 'Penna (tocca di nuovo per tipo e spessore)'),
+      b('🖍', strumento === 'evid', () => { if (strumento === 'evid') apri('penna'); strumento = 'evid'; }, 'Evidenziatore (tocca di nuovo per lo spessore)'),
+      b('🧽', strumento === 'gomma', () => { if (strumento === 'gomma') apri('penna'); strumento = 'gomma'; }, 'Gomma (tocca un tratto; tocca di nuovo per il tipo)'),
+      b('➰', strumento === 'lazo', () => { if (strumento === 'lazo') apri('lazo'); strumento = 'lazo'; }, 'Lazo: cerchia tratti o allegati (tocca di nuovo per scegliere cosa selezionare)'),
+      b(forme[PREF_MANO.forma], strumento === 'forma', () => { if (strumento === 'forma') apri('forma'); strumento = 'forma'; annullaSel(); }, 'Forme: trascina per disegnare (tocca di nuovo per sceglierle)')];
+    attrezzi.forEach(x => x.classList.add('mano-attrezzo'));
+    const voci = (): VoceTendina[] => [
+      ...(o.extra ? o.extra() : []),
+      { testo: '🎚 Penna: tipo, spessore, stabilizzazione', attiva: opzioni === 'penna', azione: () => { opzioni = 'penna'; aggiornaBarra(); } },
+      { testo: '▦ Foglio: sfondo e contrasto', attiva: opzioni === 'foglio', azione: () => { opzioni = 'foglio'; aggiornaBarra(); } },
+      { testo: (rig.on ? '✓ ' : '') + '📏 Righello', attiva: rig.on, azione: () => { rig.on = !rig.on; if (rig.on) { rig.x = pag.scrollLeft / scala + 60; rig.y = pag.scrollTop / scala + 220; rig.L = Math.min(800, (vw / scala) - 120); } posRighello(); aggiornaBarra(); } },
+      { testo: '📑 Pagine', azione: pagine },
+      APPUNTI_MANO ? { testo: '📋 Incolla', azione: incolla } : null,
+      zoom !== 1 ? { testo: '🔍 Torna al 100%', azione: () => impostaZoom(1) } : null,
+      penna ? { testo: '✏️ Penna attiva: il dito scorre', azione: () => avviso('Con la penna il dito scorre il foglio e il palmo appoggiato non scrive.', 2500) }
+        : { testo: dito ? '☝️ Il dito scrive · tocca per farlo scorrere' : '☝️ Il dito scorre · tocca per scrivere col dito', attiva: dito, azione: () => { dito = !dito; pag.classList.toggle('dito', dito); aggiornaBarra(); avviso(dito ? 'Il dito scrive' : 'Il dito scorre la pagina', 1200); } }];
     barra.append(
-      h('button.mano-tendina.sempre', { title: 'Strumenti', 'aria-label': PREF_MANO.barraChiusa ? 'Apri gli strumenti' : 'Chiudi gli strumenti', 'aria-expanded': String(!PREF_MANO.barraChiusa), onclick: () => { PREF_MANO.barraChiusa = !PREF_MANO.barraChiusa; if (PREF_MANO.barraChiusa) opzioni = ''; salvaPrefMano(); aggiornaBarra(); } }, PREF_MANO.barraChiusa ? '▾' : '▴'),
-      b('✒️', strumento === 'penna', () => { strumento = 'penna'; annullaSel(); }, 'Penna'),
-      b('🖍', strumento === 'evid', () => strumento = 'evid', 'Evidenziatore'),
-      b('🧽', strumento === 'gomma', () => strumento = 'gomma', 'Gomma (tocca un tratto)'),
-      b('➰', strumento === 'lazo', () => { if (strumento === 'lazo') opzioni = opzioni === 'lazo' ? '' : 'lazo'; strumento = 'lazo'; }, 'Lazo: cerchia tratti o allegati (tocca di nuovo per scegliere cosa selezionare)'),
-      b(({ linea: '╱', freccia: '↗', rett: '▭', ellisse: '◯', triangolo: '△' } as any)[PREF_MANO.forma], strumento === 'forma', () => { if (strumento === 'forma') opzioni = opzioni === 'forma' ? '' : 'forma'; strumento = 'forma'; annullaSel(); }, 'Forme: trascina per disegnare (tocca di nuovo per sceglierle)'),
-      b(icona('cursori', 18), opzioni === 'penna', () => { opzioni = opzioni === 'penna' ? '' : 'penna'; }, 'Penna: tipo, spessore, stabilizzazione, forme'),
-      h('span.mano-sep'),
-      ...COLORI.concat(PREF_MANO.extra).map(c => h('button.mano-colore' + (c === colore ? '.attivo' : ''), { 'aria-label': 'Colore ' + (NOMI_COLORI[c] || c), 'aria-pressed': String(c === colore), style: { background: c }, onclick: () => { colore = c; if (strumento === 'gomma') strumento = 'penna'; aggiornaBarra(); } })),
-      (() => { const i = h('input', { type: 'color', value: colore, 'aria-label': 'Colore personalizzato', style: { position: 'absolute', opacity: '0', width: '1px', height: '1px' }, onchange: () => { colore = i.value; if (!COLORI.includes(colore) && !PREF_MANO.extra.includes(colore)) { PREF_MANO.extra = [colore, ...PREF_MANO.extra].slice(0, 4); salvaPrefMano(); } if (strumento === 'gomma') strumento = 'penna'; aggiornaBarra(); } }) as HTMLInputElement;
-        return h('label.mano-colore.mano-piu', { title: 'Altro colore' }, '+', i); })(),
-      h('span.mano-sep'),
-      b('↶', false, () => { if (storia.length) { futuro.push(foto()); ripristina(storia.pop()!); ridisegna(); cambia(); } }, 'Annulla'),
-      b('↷', false, () => { if (futuro.length) { storia.push(foto()); ripristina(futuro.pop()!); ridisegna(); cambia(); } }, 'Ripeti'),
-      tendina('⋯', () => [
-        ...(['quadretti', 'righe', 'puntini', 'bianco', 'cornell', 'esercizio'] as Mano['sf'][]).map(k => ({ testo: ({ quadretti: '▦ Quadretti', righe: '☰ Righe', puntini: '⁙ Puntini', bianco: '▢ Bianco', cornell: '◧ Cornell', esercizio: '▤ Esercizio' } as any)[k], attiva: m.sf === k, azione: () => { m.sf = k; ridisegna(); cambia(); } })),
-        { testo: (rig.on ? '✓ ' : '') + '📏 Righello', attiva: rig.on, azione: () => { rig.on = !rig.on; if (rig.on) { rig.x = pag.scrollLeft / scala + 60; rig.y = pag.scrollTop / scala + 220; rig.L = Math.min(800, (vw / scala) - 120); } posRighello(); aggiornaBarra(); } },
-        { testo: '📑 Pagine', azione: pagine },
-        APPUNTI_MANO ? { testo: '📋 Incolla', azione: incolla } : null,
-      ], 'Foglio: sfondo, righello, pagine, incolla'),
-      (zoomEti = h('button.mano-zoom', { title: 'Torna al 100%', 'aria-label': 'Torna al 100%', hidden: zoom === 1, onclick: () => impostaZoom(1) }, Math.round(zoom * 100) + '%')),
-      ...(penna ? [h('span.tenue.piccolo.mano-nota', null, '✏️ Penna attiva: il dito scorre')] : [b('☝️', dito, () => { dito = !dito; pag.classList.toggle('dito', dito); aggiornaBarra(); avviso(dito ? 'Il dito scrive' : 'Il dito scorre la pagina', 1200); }, dito ? 'Il dito scrive (tocca per farlo scorrere)' : 'Il dito scorre (tocca per scrivere col dito)')]),
-      ...(o.extra ? o.extra().filter(Boolean) as HTMLElement[] : []));
+      h('button.mano-tendina.sempre', { type: 'button', title: 'Strumenti', 'aria-label': PREF_MANO.barraChiusa ? 'Apri gli strumenti' : 'Chiudi gli strumenti', 'aria-expanded': String(!PREF_MANO.barraChiusa), onclick: () => { PREF_MANO.barraChiusa = !PREF_MANO.barraChiusa; if (PREF_MANO.barraChiusa) opzioni = ''; salvaPrefMano(); aggiornaBarra(); } }, PREF_MANO.barraChiusa ? '▾' : '▴'),
+      gruppo('mano-attrezzi.sempre', 'Strumenti', ...attrezzi),
+      h('button.mano-cerchio', { type: 'button', title: 'Colori', 'aria-label': 'Colori (ora ' + (NOMI_COLORI[colore] || colore) + ')', 'aria-expanded': String(opzioni === 'colori'), style: { background: colore }, onclick: () => { apri('colori'); aggiornaBarra(); } }),
+      gruppo('mano-storia.sempre', 'Annulla e ripeti',
+        b('↶', false, () => { if (storia.length) { futuro.push(foto()); ripristina(storia.pop()!); ridisegna(); cambia(); } }, 'Annulla'),
+        b('↷', false, () => { if (futuro.length) { storia.push(foto()); ripristina(futuro.pop()!); ridisegna(); cambia(); } }, 'Ripeti')),
+      tendina('⋯', voci, 'Foglio e strumenti: tutto schermo, sfondo, righello, pagine, lettura'));
     pannello();
   }
   // v0.39: pannello opzioni (tipo di penna, spessore, stabilizzazione, gomma, forme)
-  let opzioni: '' | 'penna' | 'forma' | 'lazo' = '';
+  let opzioni: '' | 'penna' | 'forma' | 'lazo' | 'colori' | 'foglio' = '';
   const pan = h('div.mano-opzioni');
   function pannello(): void {
     svuota(pan); pan.hidden = !opzioni; if (!opzioni) return;
     const scelta = (val: string, att: boolean, f: () => void, eti: string) => h('button.chip' + (att ? '.attivo' : ''), { onclick: () => { f(); salvaPrefMano(); aggiornaBarra(); } }, eti);
     const riga = (t: string, ...x: HTMLElement[]) => h('div.mano-riga', null, h('span.tenue.piccolo', null, t), ...x);
     const cursore = (min: number, max: number, step: number, v: number, f: (x: number) => void) => h('input', { type: 'range', min, max, step, value: v, oninput: (e: Event) => { f(+(e.target as HTMLInputElement).value); salvaPrefMano(); } });
+    if (opzioni === 'colori') {
+      const sceglie = (c: string) => { colore = c; if (strumento === 'gomma') strumento = 'penna'; opzioni = ''; aggiornaBarra(); };
+      const i = h('input', { type: 'color', value: colore, 'aria-label': 'Colore personalizzato', style: { position: 'absolute', opacity: '0', width: '1px', height: '1px' }, onchange: () => { if (!COLORI.includes(i.value) && !PREF_MANO.extra.includes(i.value)) { PREF_MANO.extra = [i.value, ...PREF_MANO.extra].slice(0, 4); salvaPrefMano(); } sceglie(i.value); } }) as HTMLInputElement;
+      pan.append(h('div.mano-riga.mano-colori', { role: 'group', 'aria-label': 'Colori' }, ...COLORI.concat(PREF_MANO.extra).map(c => h('button.mano-colore' + (c === colore ? '.attivo' : ''), { type: 'button', 'aria-label': 'Colore ' + (NOMI_COLORI[c] || c), 'aria-pressed': String(c === colore), style: { background: c }, onclick: () => sceglie(c) })),
+        h('label.mano-colore.mano-piu', { title: 'Altro colore' }, '+', i)));
+      return;
+    }
+    if (opzioni === 'foglio') {
+      pan.append(riga('Sfondo', ...(['quadretti', 'righe', 'puntini', 'bianco', 'cornell', 'esercizio'] as Mano['sf'][]).map(k => scelta(k, m.sf === k, () => { m.sf = k; ridisegna(); cambia(); }, ({ quadretti: '▦ Quadretti', righe: '☰ Righe', puntini: '⁙ Puntini', bianco: '▢ Bianco', cornell: '◧ Cornell', esercizio: '▤ Esercizio' } as Record<string, string>)[k]))),
+        riga('Contrasto', ...([['', '▢ Standard'], ['contrasto', '▦ Bianco, griglia scura'], ['scuro', '■ Nero, griglia chiara']] as [string, string][]).map(([k, e]) => scelta(k, (m.tm || '') === k, () => { if (k) m.tm = k as Mano['tm']; else delete m.tm; pag.classList.toggle('scuro', m.tm === 'scuro'); ridisegna(); cambia(); }, e))));
+      return;
+    }
     if (opzioni === 'lazo') { pan.append(riga('Il lazo prende', ...([['tutto', 'Tutto'], ['inchiostro', '✒️ Solo inchiostro'], ['allegati', '🖼 Solo allegati']] as [string, string][]).map(([k, e]) => scelta(k, PREF_MANO.lazo === k, () => { PREF_MANO.lazo = k; annullaSel(); }, e)))); return; }
     if (opzioni === 'forma') {
       pan.append(riga('Forma', ...(['linea', 'freccia', 'rett', 'ellisse', 'triangolo'] as FormaK[]).map(k => scelta(k, PREF_MANO.forma === k, () => { PREF_MANO.forma = k; strumento = 'forma'; }, ({ linea: '╱ Linea', freccia: '↗ Freccia', rett: '▭ Rettangolo', ellisse: '◯ Ellisse', triangolo: '△ Triangolo' } as any)[k]))),
@@ -659,15 +678,17 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
       riga('Spessore', cursore(.4, 4, .1, PREF_MANO.w, x => PREF_MANO.w = x)),
       riga('Stabilizzazione', cursore(0, 10, 1, PREF_MANO.stab, x => PREF_MANO.stab = x)),
       riga('Forme', scelta('t', PREF_MANO.tieni, () => PREF_MANO.tieni = !PREF_MANO.tieni, (PREF_MANO.tieni ? '✓ ' : '') + 'Disegna e tieni premuto'), scelta('a', PREF_MANO.auto, () => PREF_MANO.auto = !PREF_MANO.auto, (PREF_MANO.auto ? '✓ ' : '') + 'Forma automatica')),
-      riga('Foglio', ...([['', '▢ Standard'], ['contrasto', '▦ Bianco, griglia scura'], ['scuro', '■ Nero, griglia chiara']] as [string, string][]).map(([k, e]) => scelta(k, (m.tm || '') === k, () => { if (k) m.tm = k as any; else delete m.tm; pag.classList.toggle('scuro', m.tm === 'scuro'); ridisegna(); cambia(); }, e))),
       riga('Calcoli', scelta('c', PREF_MANO.calcoli, () => PREF_MANO.calcoli = !PREF_MANO.calcoli, (PREF_MANO.calcoli ? '✓ ' : '') + 'Risultato dopo «=» (AI legge, l\'app calcola)')),
       riga('Gomma', scelta('s', PREF_MANO.scarab, () => PREF_MANO.scarab = !PREF_MANO.scarab, (PREF_MANO.scarab ? '✓ ' : '') + 'Scarabocchio cancella'), scelta('g', PREF_MANO.gomma === 'tratto', () => PREF_MANO.gomma = 'tratto', 'Tratto intero'), scelta('g', PREF_MANO.gomma === 'parziale', () => PREF_MANO.gomma = 'parziale', 'Parziale')),
       h('div.tenue.piccolo', null, 'Gesti: due dita toccano = annulla · tre dita = ripeti · scarabocchio = cancella (se attivo) · pizzica = zoom'));
   }
   pag.classList.toggle('dito', dito); pag.classList.toggle('scuro', m.tm === 'scuro');
   aggiornaBarra();
+  if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('manobarra'), true), 900);
   azioni.hidden = true;
-  contenitore.append(barra, pan, azioni, pag);   // v0.36: barra in alto (come Note), mai sopra il testo
+  zoomEti = h('button.mano-zoom', { type: 'button', title: 'Torna al 100%', 'aria-label': 'Torna al 100%', hidden: true, onclick: () => impostaZoom(1) }, '100%');
+  contenitore.classList.add('mano-ospite');   // F: l'etichetta dello zoom si posiziona sul foglio (a tutto schermo resta fixed)
+  contenitore.append(barra, pan, azioni, pag, zoomEti);   // v0.36: barra in alto (come Note), mai sopra il testo; F: lo zoom sta sul foglio
   requestAnimationFrame(dimensiona);
   let ultimaL = 0, ultimaA = 0;
   const ro = new ResizeObserver(() => { const l = pag.clientWidth, a = pag.clientHeight; if (l && (Math.abs(l - ultimaL) > .5 || Math.abs(a - ultimaA) > .5)) { ultimaL = l; ultimaA = a; dimensiona(); } }); ro.observe(pag);

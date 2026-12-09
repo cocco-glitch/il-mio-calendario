@@ -3,7 +3,7 @@ Pronti in cima, 5 modi per crearne di nuovi; PDF dal dispositivo (più file) nel
 finiscono nello stesso passo «Conferma»; il libro su più file si divide nelle pagine giuste di ciascun file."""
 import functools, http.server, os, tempfile, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, voce_penna
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.join(QUI, '..', 'dist'))
@@ -139,7 +139,7 @@ with sync_playwright() as p:
     # T12: il 📎 degli Appunti propone i libri della Biblioteca e inserisce solo le pagine scelte
     pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove()); apriAppunto(undefined, {titolo: 'Appunto T12'}); }")
     pg.get_by_role('button', name='A mano').first.click()
-    pg.locator('button[aria-label="Inserisci PDF, slide, foto o testo"]').first.click()
+    voce_penna(pg, 'Inserisci PDF')
     pg.locator('dialog .dialogo button', has_text=lib).first.click()
     pg.locator('dialog .dialogo input').fill('6-7'); pg.get_by_role('button', name='Inserisci', exact=True).click()
     pg.wait_for_function("[...document.querySelectorAll('textarea')].some(t => t.value.includes('### Pagina 7'))", timeout=30000)

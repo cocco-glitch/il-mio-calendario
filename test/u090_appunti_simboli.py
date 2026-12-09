@@ -42,16 +42,25 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape')
     ok(pg.evaluate(ICONA, ['.appunto-barra button.ai', 'ai']), 'testo: ✨ resta «Domande con l\'AI»')
 
-    # modo a mano: «Leggi la mia scrittura» con ⌨, non con ✨
-    pg.evaluate(APRI, 'mano'); pg.wait_for_selector('[aria-label="Leggi la mia scrittura con l\'AI"]')
-    sel = '[aria-label="Leggi la mia scrittura con l\'AI"]'
-    ok(pg.evaluate(ICONA, [sel, 'tastiera']), 'mano: «Leggi la mia scrittura» ha l\'icona della tastiera')
-    ok(not pg.evaluate(ICONA, [sel, 'ai']), 'mano: «Leggi la mia scrittura» non usa più ✨')
+    # modo a mano: «Leggi la mia scrittura» con ⌨, non con ✨ (F 09/12: sta nel ⋯ della barra della penna)
+    VOCE = """([testo, nome]) => { const b = [...document.querySelectorAll('.tendina-menu button')].find(x => x.textContent.includes(testo)); if (!b) return null;
+      const d = e => e && e.querySelector('path') ? e.querySelector('path').getAttribute('d') : null, i = b.querySelector('.ico');
+      return { tastiera: b.textContent.includes('⌨') || (!!i && d(i) === d(icona('tastiera', 18))), ai: b.textContent.includes('✨') || (!!i && d(i) === d(icona('ai', 18))) }; }"""
+    def menu_penna():
+        pg.locator('.mano-barra > .tendina-btn').click(); pg.wait_for_selector('.tendina-menu button')
+        return [v.strip() for v in pg.locator('.tendina-menu button').all_inner_texts()]
+    pg.evaluate(APRI, 'mano'); pg.wait_for_selector('.mano-barra > .tendina-btn')
+    menu_penna(); r = pg.evaluate(VOCE, ['Leggi la mia scrittura', ''])
+    ok(r and r['tastiera'], 'mano: «Leggi la mia scrittura» ha la tastiera (%s)' % r)
+    ok(r and not r['ai'], 'mano: «Leggi la mia scrittura» non usa più ✨')
+    pg.keyboard.press('Escape')
     ok(pg.evaluate(AUDIO) == 1, 'mano: «Lezione audio» raggiungibile una volta (%d)' % pg.evaluate(AUDIO))
     ok('⌨' in pg.evaluate("() => document.querySelector('.appunto-testo').placeholder"), 'mano: il suggerimento nel testo indica ⌨')
-    pg.get_by_role('button', name='Tutto schermo', exact=True).click()
-    pg.get_by_role('button', name='Esci dal tutto schermo', exact=True).wait_for()
-    ok(pg.evaluate(AUDIO) == 1, 'mano a tutto schermo: «Lezione audio» resta raggiungibile, una volta (%d)' % pg.evaluate(AUDIO))
+    menu_penna(); pg.locator('.tendina-menu button', has_text='Tutto schermo').click(); pg.wait_for_selector('.mano-zona.pieno')
+    voci = menu_penna()
+    ok(any('Esci dal tutto schermo' in v for v in voci), 'a tutto schermo il ⋯ della penna offre l\'uscita')
+    ok(sum('Lezione audio' in v for v in voci) == 1 and pg.evaluate(AUDIO) == 0, 'mano a tutto schermo: «Lezione audio» una volta, nel ⋯ della penna (%d pulsanti)' % pg.evaluate(AUDIO))
+    pg.keyboard.press('Escape')
     ok(not pagina_err, 'nessun errore in pagina (%s)' % pagina_err[:2])
     b.close()
 

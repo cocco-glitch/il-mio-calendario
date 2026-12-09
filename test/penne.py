@@ -1,7 +1,7 @@
 # Test v0.39: blocco note — forme (tieni premuto, strumento), stabilizzazione, gomma parziale, pannello penne, incolla.
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, voce_penna
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -42,14 +42,14 @@ with sync_playwright() as p:
     ok(abs(t['p'][1][0] - t['p'][0][0]) > 250, 'continuando a tenere la linea si allunga seguendo la penna')
     pg.locator('.nota-tessera', has_text='Prova penne').first.click(); pg.wait_for_selector('.mano-vivo'); pg.wait_for_timeout(200)
     # pannello penne
-    pg.click('.mano-barra button[aria-label^="Penna:"]'); pg.wait_for_selector('.mano-opzioni')
+    voce_penna(pg, 'Penna: tipo'); pg.wait_for_selector('.mano-opzioni:not([hidden])')
     ok(pg.locator('.mano-opzioni .chip', has_text='Biro').count() == 1 and pg.locator('.mano-opzioni input[type=range]').count() == 2, 'pannello: tipi di penna, spessore, stabilizzazione')
     pg.click('.mano-opzioni .chip:has-text("Tratteggio")')
     pg.click('.mano-barra button[aria-label^="Forme"]'); pg.click('.mano-barra button[aria-label^="Forme"]'); pg.wait_for_selector('.mano-opzioni .chip:has-text("Ellisse")')
     pg.click('.mano-opzioni .chip:has-text("Ellisse")'); pg.click('.mano-opzioni .chip:has-text("Colorata")')
     pg.evaluate(ev, [[[100, 300], [200, 360], [300, 420]], False]); pg.wait_for_timeout(150)
     # gomma parziale
-    pg.click('.mano-barra button[aria-label^="Penna:"]'); pg.click('.mano-opzioni .chip:has-text("Parziale")')
+    voce_penna(pg, 'Penna: tipo'); pg.click('.mano-opzioni .chip:has-text("Parziale")')
     pg.click('.mano-barra button[aria-label^="Gomma"]')
     pg.evaluate(ev, [[[100, 600], [101, 601]], False])
     pg.click('.mano-opzioni .chip:has-text("Biro")')
@@ -91,7 +91,7 @@ with sync_playwright() as p:
     pg.locator('.nota-tessera', has_text='Prova penne').first.click(); pg.wait_for_selector('.mano-vivo'); pg.wait_for_timeout(200)
     nt0 = len(pg.evaluate("%s.mano.t" % dati))
     pg.evaluate(ev, [[[100 + (i % 2) * 60, 900 + i * 2] for i in range(16)], False])
-    pg.click('.mano-barra button[aria-label^="Penna:"]'); pg.click('.mano-opzioni .chip:has-text("Nero, griglia chiara")')
+    voce_penna(pg, 'Foglio: sfondo'); pg.click('.mano-opzioni .chip:has-text("Nero, griglia chiara")')
     ok(pg.locator('.mano-foglio.scuro').count() == 1, 'foglio nero attivato')
     pg.click('.mano-barra .mano-tendina'); pg.wait_for_timeout(150)
     vis = pg.evaluate("[...document.querySelectorAll('.mano-barra > *')].filter(e => getComputedStyle(e).display !== 'none').length")

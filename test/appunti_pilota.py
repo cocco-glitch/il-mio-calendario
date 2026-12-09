@@ -1,6 +1,6 @@
 """D5.4 pilota degli Appunti: spento = com'era; acceso = barra del testo a 5 pulsanti (✨ Domande con l'AI e 🎙 Lezione audio nel menu ▾,
-stessi pulsanti di prima toccati dal menu), barra della penna a gruppi senza scorrimento, colori dietro un cerchio, tipo di penna
-toccando di nuovo la penna. Testo dell'appunto invariato."""
+stessi pulsanti di prima toccati dal menu). La barra della penna a gruppi (cerchio dei colori, penna toccata di nuovo) è passata
+nella barra vera (F, 09/12): qui si controlla che sia la stessa con e senza interruttore. Testo dell'appunto invariato."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
 from comune import servi
@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pg.evaluate(APRI); pg.wait_for_selector('.appunto-barra'); pg.wait_for_timeout(300)
     ok(pg.evaluate(VIS) == 7, 'senza interruttore la barra del testo resta com\'era (%d pulsanti)' % pg.evaluate(VIS))
     pg.locator('.appunto-modo button').nth(1).click(); pg.wait_for_selector('.mano-barra')
-    ok(pg.locator('.mano-barra .mp-gruppo').count() == 0, 'senza interruttore la barra della penna resta com\'era')
+    ok(pg.locator('.mano-barra .mano-gruppo').count() == 2 and pg.locator('.mano-barra .mp-gruppo').count() == 0, 'senza interruttore la barra della penna è quella a gruppi (F)')
     pg.evaluate("localStorage.setItem('imc-quiz-preferenze', JSON.stringify({ pilota: true })); const i = imp(); i.modoAppunti = 'testo'; Stato.salva(i, true)")
     pg.goto(url); pg.wait_for_function("() => typeof OggiPilota !== 'undefined'")
     pg.evaluate(APRI); pg.wait_for_selector('.appunto-barra.mp'); pg.wait_for_timeout(200)
@@ -40,23 +40,24 @@ with sync_playwright() as p:
     pg.locator('.tendina-menu button').nth(1).click(); pg.wait_for_timeout(150)
     ok(pg.evaluate('window.__cl') == 1 and pg.locator('.tendina-menu').count() == 0, '«Lezione audio» del menu tocca lo stesso pulsante di prima e chiude il menu')
     ok(pg.evaluate("!!document.querySelector('.appunto-barra button[aria-label=\"Lezione audio\"]')"), 'il pulsante resta per l\'assistente vocale')
-    pg.locator('.appunto-modo button').nth(1).click(); pg.wait_for_selector('.mano-barra.mp')
+    pg.locator('.appunto-modo button').nth(1).click(); pg.wait_for_selector('.mano-barra .mano-cerchio')
+    ok(pg.locator('.mano-barra .mp-gruppo').count() == 0, 'il pilota non rimaneggia più la barra della penna (un solo meccanismo)')
     sorelle = pg.evaluate("""() => { let m = 0; for (const c of document.querySelectorAll('.mano-barra, .mano-barra *'))
       m = Math.max(m, [...c.children].filter(x => x.matches('button, [role=button]') && x.getBoundingClientRect().width).length); return m; }""")
     ok(sorelle <= 5, 'barra della penna: al massimo 5 pulsanti per gruppo (%d)' % sorelle)
     ok(pg.evaluate("(b => b.scrollWidth <= b.clientWidth + 2)(document.querySelector('.mano-barra'))"), 'a 360 px la barra della penna non scorre')
-    ok(pg.evaluate("document.querySelector('.mp-colori').hidden"), 'colori chiusi dietro il cerchio')
-    pg.locator('.mp-colore').click(); pg.wait_for_timeout(100)
-    ok(pg.locator('.mp-colori:not([hidden]) button.mano-colore').count() == 5, 'il cerchio apre i 5 colori')
-    rosso = pg.evaluate("document.querySelectorAll('.mp-colori button.mano-colore')[2].style.background")
-    pg.locator('.mp-colori button.mano-colore').nth(2).click(); pg.wait_for_timeout(100)
-    ok(pg.evaluate("document.querySelector('.mp-colori').hidden") and pg.evaluate("document.querySelector('.mp-colore').style.background") == rosso, 'scelto un colore: si richiude e il cerchio lo mostra')
+    ok(pg.locator('.mano-colori').count() == 0, 'colori chiusi dietro il cerchio')
+    pg.locator('.mano-cerchio').click(); pg.wait_for_timeout(100)
+    ok(pg.locator('.mano-colori button.mano-colore').count() == 5, 'il cerchio apre i 5 colori')
+    rosso = pg.evaluate("document.querySelectorAll('.mano-colori button.mano-colore')[2].style.background")
+    pg.locator('.mano-colori button.mano-colore').nth(2).click(); pg.wait_for_timeout(100)
+    ok(pg.locator('.mano-colori').count() == 0 and pg.evaluate("document.querySelector('.mano-cerchio').style.background") == rosso, 'scelto un colore: si richiude e il cerchio lo mostra')
     ok(not pg.evaluate("!document.querySelector('.mano-opzioni').hidden"), 'opzioni della penna chiuse')
-    pg.locator('.mp-attrezzi [aria-label^="Penna"]').click(); pg.wait_for_timeout(100)
+    pg.locator('.mano-attrezzi [aria-label^="Penna"]').click(); pg.wait_for_timeout(100)
     ok(pg.evaluate("!document.querySelector('.mano-opzioni').hidden"), 'penna toccata di nuovo: tipo e spessore')
     pg.locator('[aria-label="Chiudi gli strumenti"]').click(); pg.wait_for_timeout(100)
-    att = pg.evaluate("[...document.querySelectorAll('.mp-attrezzi > *')].filter(x => x.getBoundingClientRect().width).length")
-    ok(att == 1 and pg.locator('.mp-storia [aria-label="Annulla"]').is_visible(), 'barra chiusa: lo strumento attivo, annulla e ripeti')
+    att = pg.evaluate("[...document.querySelectorAll('.mano-attrezzi > *')].filter(x => x.getBoundingClientRect().width).length")
+    ok(att == 1 and pg.locator('.mano-storia [aria-label="Annulla"]').is_visible(), 'barra chiusa: lo strumento attivo, annulla e ripeti')
     pg.locator('[aria-label="Apri gli strumenti"]').click()
     ok(pg.evaluate("Stato.prendi('ap-pilota').testo") == TESTO.replace('\\n', '\n'), 'testo dell\'appunto invariato')
     ok(not errors, 'nessun errore di pagina: %s' % errors)

@@ -63,3 +63,9 @@ def attendi_async(pg, condizione, arg=None, timeout=10000):
         await new Promise(r => setTimeout(r, 100)); } })(); }""" % condizione, [k, arg, timeout])
     pg.wait_for_function('k => window[k] === true', arg=k, timeout=timeout + 1000)
 attendi_async.n = 0
+
+
+def voce_penna(pg, testo):
+    """F (09/12): opzioni della penna, sfondo, tutto schermo, lettura AI e PDF stanno nel ⋯ della barra della penna."""
+    pg.locator('.mano-barra > .tendina-btn').click()
+    pg.locator('.tendina-menu button', has_text=testo).first.click()
