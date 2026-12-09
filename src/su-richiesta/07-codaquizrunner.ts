@@ -133,6 +133,8 @@ const CodaQuizRunner = (() => {
   /** B3: le regole del cervello (5 opzioni, passo-passo, citazioni) pesano ~3.000 caratteri più del prompt quiz-v4;
    *  05/12: l'elenco delle domande già presenti non è qui: il cervello lo adatta allo spazio che resta nel budget (budgetPrompt). */
   const REGOLE_CERVELLO = 3000;
+  /** 09/12: il cervello numera le frasi delle fonti («⟨123⟩ », ~6-8% in più, come finestraLotto): le pagine scelte devono reggerlo (v0642: 8.288 su 8.225). */
+  const NUMERI_FRASI = 1.08;
   const maxOutPer = (n: number) => Math.min(4096, Math.max(900, n * 650));
   function limiteDaMessaggi(l: LavoroQuiz, messaggi: Array<{ content: string }>, budgetCaratteri?: number): number {
     const configurato = intero(l.specifica.maxCaratteriFonte, 2000, 24000, FONTE_LOTTO);
@@ -246,6 +248,8 @@ const CodaQuizRunner = (() => {
     });
     return dentro.length ? confini(dentro, String(s.argomento || '')) : tutte;
   }
+  /** Minimo di testo per lotto quando l'unità si divide fra i lotti (≈ 30 frasi: abbastanza fatti per 6 domande). */
+  const QUOTA_LOTTO = 4000;
   function selezionaPagine(l: LavoroQuiz, batch: number, n = grandezzaBatch(l), budgetCaratteri?: number): PaginaSorgenteQuiz[] {
     const input = l.input, max = limiteFonte(l, n, budgetCaratteri); if (!input) return [];
     const chiavi = [...new Set<string>(parole(String(l.specifica.materia || '') + ' ' + String(l.specifica.argomento || '')))];
@@ -255,10 +259,15 @@ const CodaQuizRunner = (() => {
     // 07/12: finestre consecutive con lo stesso meccanismo di Crea quiz (prima: rotazione di 1 pagina per lotto, finestre quasi uguali).
     // Le pagine più lunghe di max vanno in pezzi; il cursore del lotto `batch` si ricostruisce dai lotti precedenti (nessuno stato nuovo nel lavoro).
     if (max <= 0) return [];
-    const blocchi = righe.flatMap(r => r.p.testo.length <= max ? [r.p]
-      : Array.from({ length: Math.ceil(r.p.testo.length / max) }, (_, i) => ({ ...r.p, testo: r.p.testo.slice(i * max, (i + 1) * max).trim() })));
-    let da = 0; for (let k = 0; k < batch; k++) da = finestra(blocchi, da, max).cursore;
-    return finestra(blocchi, da, max).scelti.sort((a, b) => a.n - b.n);
+    // 09/12 (⭐ copertura; giri v4: 111 citazioni su 154 nel primo quinto del testo dell'unità, sulla membrana nessuna oltre il 19%): un'unità che sta
+    // in una finestra la vedeva intera a ogni lotto e il modello scriveva sempre sulle prime frasi. Ora ogni lotto ne vede una parte: il testo diviso
+    // per i lotti del lavoro, mai sotto QUOTA_LOTTO caratteri; i lotti seguenti ruotano sulle parti. Universale: solo la lunghezza del testo
+    const tot = righe.reduce((t, r) => t + r.p.testo.length, 0), parti = Math.max(1, Math.ceil(Number(l.specifica.quantita || 0) / Math.max(1, n)));
+    const m = Math.min(max, Math.max(QUOTA_LOTTO, Math.ceil(tot / parti)));
+    const blocchi = righe.flatMap(r => r.p.testo.length <= m ? [r.p]
+      : Array.from({ length: Math.ceil(r.p.testo.length / m) }, (_, i) => ({ ...r.p, testo: r.p.testo.slice(i * m, (i + 1) * m).trim() })));
+    let da = 0; for (let k = 0; k < batch; k++) da = finestra(blocchi, da, m).cursore;
+    return finestra(blocchi, da, m).scelti.sort((a, b) => a.n - b.n);
   }
   /** 07/12: finestra di un lotto, unica per la coda dei piani e Crea quiz. Dal blocco `da` prende blocchi consecutivi (dopo l'ultimo si torna al primo)
    *  finché il testo sta in `max` (almeno uno); `cursore` = blocco da cui parte il lotto seguente. `extra`: caratteri in più per blocco (intestazioni). */
@@ -359,7 +368,7 @@ const CodaQuizRunner = (() => {
           comune = await IA.budgetComune('genera', maxOut, istruzioni + 2000); if (comune !== null) piano = { ...piano, caratteri: Math.min(piano.caratteri, comune) }; }
       }
       const numeri = new Set(pendenti.flatMap(x => x.pagine)); let pagine = pendenti.length && l.input
-        ? ritagliaPagine(l.input.pagine.filter(p => numeri.has(p.n)), batch, limiteCorrezione(l, pendenti, piano?.caratteri)) : selezionaPagine(l, batch, n, piano ? Math.max(2000, piano.caratteri - REGOLE_CERVELLO) : undefined);
+        ? ritagliaPagine(l.input.pagine.filter(p => numeri.has(p.n)), batch, limiteCorrezione(l, pendenti, piano?.caratteri)) : selezionaPagine(l, batch, n, piano ? Math.max(2000, Math.floor((piano.caratteri - REGOLE_CERVELLO) / NUMERI_FRASI)) : undefined);
       pagine = adattaPagineAlBudget(pagine, piano?.caratteri, ps => pendenti.length
         ? CodaQuizQualita.promptCorrezione(pendenti, ps) : [...prompt(l as LavoroQuiz, n, ps), { role: 'system', content: ' '.repeat(REGOLE_CERVELLO) }]);
       if (!pendenti.length && (!n || !pagine.length)) throw new Error('la sorgente non contiene testo utilizzabile');

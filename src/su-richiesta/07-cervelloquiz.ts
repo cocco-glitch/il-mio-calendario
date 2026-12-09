@@ -54,6 +54,8 @@ const CervelloQuiz = (() => {
     '"ew" (solo mcq) = 4 testi, uno per ogni distrattore nello stesso ordine di o[1..4], ognuno inizia con l\'opzione tra «»: perché è sbagliata secondo le FONTI e quale errore di ragionamento c\'è dietro. Per i completamenti "ew" = 1 testo con gli errori più probabili.',
     '"cit" = 1-2 frasi delle FONTI che sostengono la risposta, indicate col loro numero: {"s":12} per la frase ⟨12⟩ (l\'app copia la frase). Almeno una per domanda. "r" = fonte breve (file, pagina).',
     'Niente domande duplicate o quasi uguali tra loro né con quelle elencate come già presenti.',
+    // 09/12 (giri v4: 72% delle citazioni nel primo quinto del testo dell\'unità, primacy dei modelli): universale, solo la posizione nel testo
+    'Distribuisci le domande su TUTTO il testo delle FONTI, dall\'inizio alla fine: ogni domanda su un fatto diverso, citazioni da parti diverse (non solo dalle prime frasi).',
   ];
   /** 09/12 (collaudo con AI vera: «servono 5 opzioni», «4 perché», «passi» = ~23% delle candidate): forma imposta al fornitore (json_schema;
    *  senza supporto il router ripiega sulla modalità JSON). Citazioni in testa: prima la prova, poi la domanda. */

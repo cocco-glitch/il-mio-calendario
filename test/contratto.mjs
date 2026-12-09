@@ -101,6 +101,19 @@ t('07/12 finestre consecutive: lotti successivi leggono pagine diverse e dopo l\
   const f = CQR.finestra([{ testo: 'aaaa' }, { testo: 'bbbb' }, { testo: 'cccc' }], 2, 10, () => 1);   // 4+1 caratteri per blocco: due blocchi in 10
   eq([f.scelti.map(x => x.testo), f.cursore], [['cccc', 'aaaa'], 1]);
 });
+t('09/12 copertura: un\'unità che sta in una finestra si divide fra i lotti (giri v4: 72% delle citazioni nel primo quinto)', () => {
+  // ⭐ universalità: biologia (IT) e economia (EN), solo la lunghezza del testo. 15 domande a lotti di 6 = 3 parti; ogni pagina ~3.000 caratteri
+  const pag = (n, w) => ({ n, testo: (w + ' ').repeat(Math.ceil(3000 / (w.length + 1))).slice(0, 3000) });
+  for (const [arg, parole] of [['membrana plasmatica', ['membrana fosfolipidi', 'proteine di membrana', 'fluidità e colesterolo']], ['balanced budget', ['budget deficit', 'national debt', 'balanced budget amendment']]]) {
+    const l = CQ.nuovo('a@example.it', SRC_CQ, { quantita: 15, argomento: arg, maxCaratteriFonte: 60000 }, 1, { pagine: parole.map((w, i) => pag(i + 1, w)), pagineVuote: 0 });
+    const lotti = [0, 1, 2].map(b => CQR.selezionaPagine(l, b, 6, 60000).map(x => x.n));
+    vero(lotti.every(x => x.length < 3), arg + ': nessun lotto vede tutta l\'unità ' + JSON.stringify(lotti));
+    eq([...new Set(lotti.flat())].sort(), [1, 2, 3]);
+  }
+  // pochi caratteri: sotto la quota minima per lotto resta tutta l'unità
+  const corta = CQ.nuovo('a@example.it', SRC_CQ, { quantita: 15, argomento: 'atomo', maxCaratteriFonte: 60000 }, 1, { pagine: [1, 2, 3].map(n => ({ n, testo: 'atomo ' + 'z'.repeat(900) })), pagineVuote: 0 });
+  eq(CQR.selezionaPagine(corta, 1, 6, 60000).map(x => x.n), [1, 2, 3]);
+});
 t('A1: ogni lavoro del piano usa solo le pagine della sua unità (PDF singolo e libro virtuale); intervallo estraneo = tutte le pagine', () => {
   const piano = { totale: 6, avvisi: [], perMicrostep: [
     { id: 'U1', quantita: 3, motivi: [], argomento: 'Atomo', pagine0: [2, 3], fileId: 'F1' },
