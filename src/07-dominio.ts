@@ -401,7 +401,7 @@ const Dominio = (() => {
       senzaAI() ? h('div.tenue.piccolo', null, '🔌 Modalità 100% senza AI: calendario, ripassi FSRS, flashcard, pacchetti e controlli delle risposte funzionano senza chiavi.') : null);
   }
 
-  return { ruolo, profilo, impostaModalita, ritenzioneProfilo, indovinaArchetipo, archetipoMateria, impostaArchetipo, catenaPreferita, promptTutor, senzaAI,
+  return { codiciMaterie, ruolo, profilo, impostaModalita, ritenzioneProfilo, indovinaArchetipo, archetipoMateria, impostaArchetipo, catenaPreferita, promptTutor, senzaAI,
     normalizzaDomanda, valida, importa, esporta, universale, domandeDi, haDomande, importaDaFile,
     serveBenvenuto, benvenuto, sezione};
 })();

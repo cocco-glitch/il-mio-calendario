@@ -319,7 +319,7 @@ function vistaMese(): HTMLElement {
       h('div.card-titolo.riga-tra', null, h('span', null, dataLunga(UI.data)),
         h('button.btn-testo', { onclick: () => vai('cal', 'giorno', UI.data) }, 'Apri giorno')),
       Studio.vociDelGiorno(UI.data).map(rigaStudio), righeDelGiorno(UI.data).map(rigaTabellaGiorno), occSel.map(o => rigaOcc(o, UI.data)), taskSel.map(rigaTask),
-      !occSel.length && !taskSel.length && !Studio.vociDelGiorno(UI.data).length ? vuoto('Niente in programma.') : null,
+      !occSel.length && !taskSel.length && !Studio.vociDelGiorno(UI.data).length && !righeDelGiorno(UI.data).length ? vuoto('Niente in programma.') : null,
     ));
 }
 
@@ -359,7 +359,7 @@ function vistaGriglia(nGiorni: number): HTMLElement {
       Studio.vociDelGiorno(g).filter(x => !(x.v as any).ora).map(x => h('button.mese-chip.studio', { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) }, onclick: () => rigaStudio(x).click() }, x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + (nGiorni === 1 ? ' · ' + x.v.t : ''))),
       occ.map(o => { const q = orariLungo(o, g);   // U-148: un evento di più giorni con orari dice da quando e fino a quando
         return h('button.mese-chip', { style: { '--c': coloreEvento(o.ev) }, title: o.ev.titolo + (o.ev.tuttoIlGiorno ? '' : ' · da ' + dataBreve(o.inizio) + ' ' + hm(o.inizio) + ' a ' + dataBreve(o.fine) + ' ' + hm(o.fine)), onclick: () => apriEvento(o.ev, o) }, o.ev.titolo, q ? h('span.gr-ev-ora', null, ' ' + q) : null); }),
-      taskDelGiorno(g).map(t => h('button.mese-chip.task', { style: { '--c': coloreEvento(t) }, onclick: () => apriTask(t) }, '○ ' + t.titolo)));
+      taskDelGiorno(g).map(t => h('button.mese-chip.task', { style: { '--c': coloreEvento(t) }, onclick: () => apriTask(t) }, '○ ' + t.titolo)), righeDelGiorno(g).map(chipTabella));
   }));
 
   // U-070: colonne per gruppo di sovrapposti che stanno a 24 px (larghezza dalla pagina di adesso; nel giorno nessun limite)
@@ -437,13 +437,13 @@ function vistaAgenda(): HTMLElement {
     let voci = 0;
     for (let i = dal; i < al; i++) {
       const g = piuGiorni(da, i);
-      const occ = mappa.get(ymd(g)) || [], tasks = taskDelGiorno(g), st = Studio.vociDelGiorno(g);
-      if (!occ.length && !tasks.length && !st.length) continue;
+      const occ = mappa.get(ymd(g)) || [], tasks = taskDelGiorno(g), st = Studio.vociDelGiorno(g), tb = righeDelGiorno(g);   // D13: anche le righe datate delle tabelle
+      if (!occ.length && !tasks.length && !st.length && !tb.length) continue;
       giorni.push(h('div.agenda-giorno' + (stessoGiorno(g, oggi()) ? '.oggi' : ''), null,
         h('button.agenda-data', { onclick: () => vai('cal', 'giorno', g) },
           h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, fmt(g, { weekday: 'short' }) + ' · ' + fmt(g, { month: 'short' }))),
-        h('div.agenda-voci', null, st.map(rigaStudio), occ.map(o => rigaOcc(o, g)), tasks.map(rigaTask))));
-      voci += st.length + occ.length + tasks.length;
+        h('div.agenda-voci', null, st.map(rigaStudio), tb.map(rigaTabellaGiorno), occ.map(o => rigaOcc(o, g)), tasks.map(rigaTask))));
+      voci += st.length + occ.length + tasks.length + tb.length;
       if (voci >= tetto) return { giorni, fine: i + 1 };
     }
     return { giorni, fine: al };

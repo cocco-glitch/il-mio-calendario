@@ -93,7 +93,9 @@ with sync_playwright() as p:
     # appunto + ricerca (D10, 09/12: le Note sono negli Appunti)
     pg.evaluate("Appunti.salva(Object.assign(Appunti.nuovo({ titolo: 'Idee' }), { testo: '**Ripassare** i gas\\n- Boyle\\n- Charles' }))")
     pg.click('.tabbar >> text=Appunti')
-    ok(pg.locator('text=Idee').count() >= 1, 'appunto creato')
+    try: pg.wait_for_selector('main >> text=Idee', timeout=10000); visto = True
+    except Exception: visto = False
+    ok(visto, 'appunto creato e visibile negli Appunti')
     pg.click('[aria-label=Cerca]'); pg.fill('.rapido', 'boyle')
     ok(pg.locator('.card >> text=Idee').count() == 1, 'ricerca globale trova l\'appunto')
 

@@ -1,9 +1,11 @@
 // 07-tabelleui.ts — editor delle tabelle personalizzate (Studio › Tabelle): CSV, Google Sheet, colonne e celle.
 // 09/12 (peso di app.js): spostato da 07-tabelle.ts nel chunk tabelle.js; in app.js restano tipi, tabelle() e le righe del giorno.
 
-const TIPI_COL: [TipoCol, string][] = [['testo', 'Testo'], ['numero', 'Numero'], ['data', 'Data'], ['spunta', 'Spunta'], ['selezione', 'Selezione'], ['link', 'Link / file Drive']];
+const TIPI_COL: [TipoCol, string][] = [['testo', 'Testo'], ['numero', 'Numero'], ['data', 'Data'], ['spunta', 'Spunta'], ['selezione', 'Selezione'], ['materia', 'Materia (quelle dell’app)'], ['link', 'Link / file Drive']];
 
 // ---------- CSV ----------
+/** D13: valore come si legge (colonna Materia: il nome, non il codice) per CSV, ricerca e ordinamento. */
+const aVista = (c: Colonna, v: any) => c.tipo === 'materia' && v ? nomeMateria(v) : v;
 function csvRighe(testo: string): string[][] {
   const sep = (testo.split('\n')[0].match(/;/g) || []).length > (testo.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
   const out: string[][] = []; let riga: string[] = [], cella = '', virg = false;
@@ -21,7 +23,7 @@ function csvRighe(testo: string): string[][] {
 function csvDa(t: Tabella): string {
   const link = (x: any): string => x && typeof x === 'object' ? x.url || x.nome || '' : String(x);   // prima un link usciva «[object Object]»
   const q = (v: any) => { const s = v == null ? '' : typeof v === 'boolean' ? (v ? 'sì' : 'no') : Array.isArray(v) ? v.map(link).join(' ') : typeof v === 'object' ? link(v) : String(v); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  return [t.colonne.map(c => q(c.nome)).join(','), ...t.righe.map(r => t.colonne.map(c => q(r.c[c.id])).join(','))].join('\n');
+  return [t.colonne.map(c => q(c.nome)).join(','), ...t.righe.map(r => t.colonne.map(c => q(aVista(c, r.c[c.id]))).join(','))].join('\n');
 }
 /** Aggiunge righe da una tabella di testo (CSV o Google Sheet). Prima riga = intestazioni: crea le colonne mancanti.
  *  K-06: una riga uguale a una già nella tabella (stessi valori nelle colonne importate) si salta, così reimportare lo stesso
@@ -45,6 +47,7 @@ function importaRighe(t: Tabella, dati: string[][]): [number, number] {
       if (col.tipo === 'numero') c[col.id] = v === '' ? '' : parseFloat(v.replace(',', '.'));
       else if (col.tipo === 'spunta') c[col.id] = /^(s[iì]|x|true|1|vero)$/i.test(v.trim());
       else if (col.tipo === 'data') { const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); c[col.id] = m ? m[3] + '-' + pad2(+m[2]) + '-' + pad2(+m[1]) : v; }
+      else if (col.tipo === 'materia') { const k = materiaPerNome(v, false); c[col.id] = Dominio.codiciMaterie().includes(k) ? k : v; }   // D13: nome noto → codice
       else c[col.id] = v;
     });
     if (gia.has(chiave(c))) { saltate++; continue; }
@@ -60,7 +63,18 @@ function dettoImport(r: [number, number], dove = ''): string {
 const sommaImport = (a: [number, number], b: [number, number]): [number, number] => [a[0] + b[0], a[1] + b[1]];
 
 // ---------- Viste ----------
+/** D13 (K-07): una vecchia colonna «Materia» a scelte fisse diventa colonna delle materie dell'app. Un nome che è una materia
+ *  diventa il suo codice; gli altri restano com'erano (niente materie create di nascosto). Idempotente. */
+function materieDellApp(t: Tabella): void {
+  let cambia = false;
+  for (const c of t.colonne) if (c.tipo === 'selezione' && norm(c.nome) === 'materia') {
+    c.tipo = 'materia'; delete c.opzioni; cambia = true;
+    for (const r of t.righe) if (typeof r.c[c.id] === 'string' && r.c[c.id]) { const k = materiaPerNome(r.c[c.id], false); if (Stato.esiste('mat-' + k) || Dominio.codiciMaterie().includes(k)) r.c[c.id] = k; }
+  }
+  if (cambia) Stato.salva(t, true);
+}
 function vistaTabelleUI(): HTMLElement {
+  tabelle().forEach(materieDellApp);
   if (UI.tabella) { const t = Stato.prendi<Tabella>(UI.tabella); if (t) return vistaTabella(t); UI.tabella = null; }
   const lista = tabelle();
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
@@ -73,13 +87,13 @@ function vistaTabelleUI(): HTMLElement {
 
 function apriNuovaTabella(): void {
   const nome = h('input.titolo-grande', { type: 'text', placeholder: 'Nome della tabella' }) as HTMLInputElement;
-  const modello = selettore([['vuota', 'Vuota (Titolo, Data, Fatto)'], ['studio', 'Studio (Argomento, Materia, Data, Fatto, Punteggio, Note)'], ['sheet', 'Da un Google Sheet esistente']], 'vuota');
+  // D13 (K-07): tolto il modello «Studio» a materie fisse (Chimica, Biologia, Fisica): la colonna Materia si aggiunge col suo tipo
+  const modello = selettore([['vuota', 'Vuota (Titolo, Data, Fatto)'], ['sheet', 'Da un Google Sheet esistente']], 'vuota');
   foglio({ titolo: 'Nuova tabella', etichettaSalva: 'Crea', corpo: h('div.modulo', null, nome, h('div.gruppo', null, riga('Modello', modello))),
     salva: () => {
       const t: Tabella = { id: 'tab-' + uid(), type: 'tabella', updatedAt: 0, nome: nome.value.trim() || 'Nuova tabella', colonne: [], righe: [] };
       const col = (n: string, tipo: TipoCol, opzioni?: string[]) => ({ id: uid(), nome: n, tipo, ...(opzioni ? { opzioni } : {}) });
-      if (modello.value === 'studio') t.colonne = [col('Argomento', 'testo'), col('Materia', 'selezione', ['Chimica', 'Biologia', 'Fisica']), col('Data', 'data'), col('Fatto', 'spunta'), col('Punteggio %', 'numero'), col('Note', 'testo')];
-      else t.colonne = [col('Titolo', 'testo'), col('Data', 'data'), col('Fatto', 'spunta')];
+      t.colonne = [col('Titolo', 'testo'), col('Data', 'data'), col('Fatto', 'spunta')];
       if (modello.value === 'sheet') { t.colonne = []; Stato.salva(t); UI.tabella = t.id; collegaSheet(t, true); return; }
       t.righe.push({ id: uid(), c: {} });
       Stato.salva(t); UI.tabella = t.id; disegna();
@@ -127,6 +141,11 @@ function cella(t: Tabella, r: Riga, col: Colonna): HTMLElement {
     case 'spunta': return h('input', { type: 'checkbox', checked: !!v, 'aria-label': col.nome, onchange: (e: Event) => { salva((e.target as HTMLInputElement).checked); } });
     case 'numero': return h('input.cella', { type: 'number', inputMode: 'decimal', value: v == null ? '' : String(v), 'aria-label': col.nome, onchange: (e: Event) => { const x = (e.target as HTMLInputElement).value; salva(x === '' ? '' : parseFloat(x)); } });
     case 'data': return h('input.cella', { type: 'date', value: v || '', 'aria-label': col.nome, onchange: (e: Event) => { salva((e.target as HTMLInputElement).value); Stato.notifica(); } });
+    case 'materia': {   // D13: lo stesso selettore delle altre schermate (campoMateria); nella cella il codice, a vista il nome
+      const cod = Dominio.codiciMaterie(), cm = campoMateria(cod.map(c => [c, nomeMateria(c)] as [string, string]).concat(v && !cod.includes(v) ? [[v, v]] : []), v || '', materiaPerNome, true);
+      cm.el.addEventListener('change', () => { const x = cm.value; if (x) salva(x); });
+      return cm.el;
+    }
     case 'selezione': return selettore([['', '—'] as [string, string]].concat((col.opzioni || []).map(o => [o, o] as [string, string])), v || '', function (this: HTMLSelectElement) { salva(this.value); });
     case 'link': {
       const box = h('span.cella-link');
@@ -153,11 +172,11 @@ function cella(t: Tabella, r: Riga, col: Colonna): HTMLElement {
 function vistaTabella(t: Tabella): HTMLElement {
   const q = norm(UI.tabQ);
   const testoCella = (v: any): string => v == null ? '' : Array.isArray(v) ? v.map(testoCella).join(', ') : typeof v === 'object' ? (v.nome || v.url || '') : String(v);
-  let righe = t.righe.filter(r => !q || t.colonne.some(c => norm(testoCella(r.c[c.id])).includes(q)));
+  let righe = t.righe.filter(r => !q || t.colonne.some(c => norm(testoCella(aVista(c, r.c[c.id]))).includes(q)));
   if (UI.tabOrd) {
     const [cid, dir] = UI.tabOrd.split(':'), col = t.colonne.find(c => c.id === cid);
     if (col) righe = righe.slice().sort((a, b) => {
-      const x = a.c[cid], y = b.c[cid];
+      const x = aVista(col, a.c[cid]), y = aVista(col, b.c[cid]);
       const vx = col.tipo === 'numero' ? (x === '' || x == null ? -Infinity : +x) : col.tipo === 'spunta' ? (x ? 1 : 0) : norm(testoCella(x));
       const vy = col.tipo === 'numero' ? (y === '' || y == null ? -Infinity : +y) : col.tipo === 'spunta' ? (y ? 1 : 0) : norm(testoCella(y));
       return (vx < vy ? -1 : vx > vy ? 1 : 0) * (dir === 'd' ? -1 : 1);
