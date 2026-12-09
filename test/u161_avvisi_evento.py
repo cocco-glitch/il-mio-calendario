@@ -18,6 +18,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: err.append(str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => apriEvento()"); pg.wait_for_selector('.foglio .titolo-grande')
+    pg.locator('.ev-altri > summary').click()   # U-149: avvisi, checklist, note e allegati sono in «Altri dettagli»
     titoli = [t.strip() for t in pg.locator('.foglio .gruppo-titolo').all_inner_texts()]
     ok('Avvisi' in titoli and 'Promemoria' not in titoli, 'editor dell’evento: gruppo «Avvisi», niente «Promemoria» (%s)' % titoli)
     sel = pg.locator('.gruppo:has(.gruppo-titolo:text("Avvisi")) select')

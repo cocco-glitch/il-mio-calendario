@@ -24,7 +24,8 @@ with sync_playwright() as p:
     # evento ricorrente settimanale con promemoria e checklist, creato dall'interfaccia
     pg.click('[aria-label="Nuovo"] >> visible=true'); pg.click('.dialogo >> text=Evento')
     pg.fill('.titolo-grande', 'Palestra')
-    pg.locator('.foglio select').first.select_option('W')
+    pg.locator('.ev-altri > summary').click()   # U-149: ripetizione, avvisi e checklist sono in «Altri dettagli»
+    pg.locator('.ev-altri select').first.select_option('W')
     pg.locator('.gruppo:has(.gruppo-titolo:text("Avvisi")) select').select_option('30')   # U-161: gli avvisi dell'evento
     pg.fill('.checklist + input', 'Scarpe'); pg.keyboard.press('Enter')
     pg.screenshot(path='test/02-editor.png')

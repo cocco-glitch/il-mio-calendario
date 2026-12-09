@@ -64,7 +64,7 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
   const note = h('textarea', { rows: 4, placeholder: 'Note (markdown: **grassetto**, - elenco, # titolo)', value: ev.note || '' }) as HTMLTextAreaElement;
 
   // Promemoria multipli
-  const prom = new Set<number>(ev.promemoria || []);
+  const prom = new Set<number>(ev.promemoria || []), sommAltri = h('summary');
   const zonaProm = h('div.chips');
   const selProm = selettore([['', '+ Aggiungi avviso'] as [string, string]].concat(PROMEMORIA_OPZ.map(p => [String(p[0]), p[1]] as [string, string])), '', () => {
     if (selProm.value !== '') { prom.add(parseInt(selProm.value, 10)); selProm.value = ''; disegnaProm(); }
@@ -72,6 +72,7 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
   selProm.setAttribute('aria-label', 'Aggiungi avviso');   // U-106: un select non prende il nome dall'opzione mostrata
   function disegnaProm(): void {
     svuota(zonaProm);
+    sommAltri.textContent = 'Altri dettagli: ripetizione, luogo, avvisi, note' + (prom.size ? ' · ' + prom.size + (prom.size === 1 ? ' avviso' : ' avvisi') : '');
     Array.from(prom).sort((a, b) => a - b).forEach(m => zonaProm.appendChild(
       h('button.chip.attivo', { type: 'button', title: 'Tocca per togliere', onclick: () => { prom.delete(m); disegnaProm(); } }, testoPromemoria(m), ' ✕')));
   }
@@ -118,15 +119,22 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
     } catch (e: any) { avviso(String(e.message || e), 6000); }
   } }, 'Collega da Drive');
 
-  const corpo = h('div.modulo', null,
-    titolo,
-    h('div.gruppo', null, riga('Tutto il giorno', tutto), zonaDate, rip.el),
-    h('div.gruppo', null, riga('Categoria', cat), riga('Luogo', luogo)),
+  // U-149 (⭐ menu): a 360 px erano 14 impostazioni in colonna. In vista restano titolo, date e categoria (al massimo 7);
+  // il resto sta in «Altri dettagli», aperto se l'evento ne usa già qualcuno. Gli avvisi contati nel titolo si vedono anche da chiuso.
+  const altri = h('details.ev-altri', { open: !!(ev.rrule || ev.luogo || voci.length || ev.note || allegati.length) }, sommAltri,
+    h('div.gruppo', null, rip.el, riga('Luogo', luogo)),
     h('div.gruppo', null, h('div.gruppo-titolo', null, 'Avvisi'), zonaProm, selProm),   // U-161: «Promemoria» è la scheda dei task; per l'evento sono avvisi
     h('div.gruppo', null, h('div.gruppo-titolo', null, 'Checklist'), zonaCheck, nuovaVoce),
     h('div.gruppo', null, h('div.gruppo-titolo', null, 'Note'), note),
     h('div.gruppo', null, h('div.gruppo-titolo', null, 'Allegati Drive'), zonaAll, h('div.bottoni', null, btnCarica, btnCollega), fileInput),
   );
+  const corpo = h('div.modulo', null,
+    titolo,
+    h('div.gruppo', null, riga('Tutto il giorno', tutto), zonaDate),
+    h('div.gruppo', null, riga('Categoria', cat)),
+    altri,
+  );
+  if (!navigator.webdriver || (window as any).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('evaltri'), true), 700);
 
   function raccogli(): Evento | null {
     const v = leggi();
