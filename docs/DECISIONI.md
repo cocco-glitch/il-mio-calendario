@@ -646,3 +646,8 @@ Scelta dell'utente: togliere il codice morto per liberare app.js (era a 2 B dal 
 - **U-175:** testo minimo 12 px (i 10 e 11 px salgono a 12, verificato il Mese a 360 px); «Dimensione testo» resta fino a 1,25 (la scala è uno zoom della pagina: 1,5 richiederebbe di rifarla in rem).
 - **Rilascio:** merge su `main` stasera solo con batteria completa, CI e giri v3 con AI vera verdi, e riepilogo all'utente prima.
 - **U-130 resta aperto:** il proprietario si riconosce dall'hash SHA-256 della sua email; togliere l'indirizzo dai test richiederebbe un hash di prova accettato anche in produzione (una porta laterale).
+
+## Appunti a penna (09/12 sera, scouting `docs/scouting/2026-12-09-penna-appunti.md`)
+- **Approvati, in quest'ordine:** G editor a penna in un chunk (`mano-editor.js`) → A+B cache a mattonelle dei tratti fermi e pizzico sulla bitmap, nitido al rilascio → C tratto vivo una volta per fotogramma, punti predetti solo sul livello vivo (mai salvati), curve sui punti medi → D `touch-action: none` sul foglio con scorrimento a un dito gestito dall'app → F testata compatta in «A mano» e barra della penna su una riga con tendina (⭐ menu + tutorial).
+- **Criterio di fatto:** scorrimento e pizzico a ≤ 16,7 ms a fotogramma con CPU 4× su 400 tratti (oggi 34 ms di mediana, p95 79 ms); foglio ≥ 65% dello schermo a 360 px (oggi parte a 344 px su 780).
+- **perfect-freehand (MIT, ~2 KB):** solo dopo le curve, se il tratto non basta. Il formato dei tratti salvati non cambia in nessun intervento.
