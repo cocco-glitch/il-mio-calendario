@@ -546,7 +546,7 @@ function vistaAltro(): HTMLElement {
   const cats = categorie().map(c => h('div.cat-riga', null,
     h('input', { type: 'color', value: c.colore, 'aria-label': 'Colore di ' + c.nome, onchange: (e: Event) => { c.colore = (e.target as HTMLInputElement).value; Stato.salva(c); } }),
     h('input', { type: 'text', value: c.nome, 'aria-label': 'Nome categoria', onchange: (e: Event) => { const v = (e.target as HTMLInputElement).value.trim(); if (v) { c.nome = v; Stato.salva(c); } } }),
-    h('label.interruttore', { title: 'Mostra/nascondi nel calendario' }, h('input', { type: 'checkbox', checked: c.visibile, onchange: (e: Event) => { c.visibile = (e.target as HTMLInputElement).checked; Stato.salva(c); } }), h('span')),
+    h('label.interruttore', { title: 'Mostra/nascondi nel calendario' }, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + c.nome + '» nel calendario', checked: c.visibile, onchange: (e: Event) => { c.visibile = (e.target as HTMLInputElement).checked; Stato.salva(c); } }), h('span')),
     h('button.btn-ico', { 'aria-label': 'Elimina categoria ' + c.nome, onclick: () => chiedi('Eliminare la categoria?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], c.nome + ' — gli eventi restano, senza categoria.').then(s => { if (s) Stato.elimina(c.id); }) }, icona('x', 18)),
   ));
   const colori = ['#6c8cff', '#2fbf8f', '#f0708a', '#e9a23b', '#a78bfa', '#38bdf8', '#f97316'];
@@ -676,10 +676,10 @@ function sezioneLayout(salva: SalvaImp): HTMLElement {
       h('span.nome', null, (WIDGET.find(x => x[0] === w) || [w, w])[1]),
       h('button.btn-ico', { 'aria-label': 'Su', disabled: idx === 0, onclick: () => sposta(idx, -1) }, '↑'),
       h('button.btn-ico', { 'aria-label': 'Giù', disabled: idx === ord.length - 1, onclick: () => sposta(idx, 1) }, '↓'),
-      h('label.interruttore', { title: 'Mostra' }, h('input', { type: 'checkbox', checked: !nasc.has(w), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? nasc.delete(w) : nasc.add(w); salva({ widgetNascosti: Array.from(nasc), preset: '' }); } }), h('span')))),
+      h('label.interruttore', { title: 'Mostra' }, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + (WIDGET.find(x => x[0] === w) || [w, w])[1] + '» in Oggi', checked: !nasc.has(w), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? nasc.delete(w) : nasc.add(w); salva({ widgetNascosti: Array.from(nasc), preset: '' }); } }), h('span')))),
     h('div.gruppo-titolo', null, 'Sezioni nella barra'),
     [['cal', 'Calendario'], ['studio', 'Studio'], ['biblioteca', 'Biblioteca'], ['appunti', 'Appunti'], ['task', 'Promemoria'], ['note', 'Note']].map(([s, t]) => h('div.widget-riga', null, h('span.nome', null, t),
-      h('label.interruttore', null, h('input', { type: 'checkbox', checked: !tabN.has(s), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? tabN.delete(s) : tabN.add(s); salva({ tabNascoste: Array.from(tabN), preset: '' }); } }), h('span')))));
+      h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + t + '» nella barra', checked: !tabN.has(s), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? tabN.delete(s) : tabN.add(s); salva({ tabNascoste: Array.from(tabN), preset: '' }); } }), h('span')))));
 }
 
 const PRESET_BASE: { nome: string; valori: Partial<Impostazioni> }[] = [
@@ -747,16 +747,16 @@ function sezioneCalendari(salva: SalvaImp): HTMLElement {
   return scheda('Google Calendar e file .ics',
     h('div.tenue.piccolo', null, 'Gli avvisi dentro l\'app arrivano solo ad app aperta. Per le notifiche vere sull\'iPhone attiva lo specchio: gli eventi vengono copiati in un calendario Google dedicato («' + GCal.GCAL_NOME + '») e le notifiche arrivano dall\'app Google Calendar o da Calendario di iOS (aggiungendo il tuo account Google). L\'app può toccare solo quel calendario, non gli altri tuoi.'),
     h('div.widget-riga', null, h('span.nome', null, 'Specchio su Google Calendar'),
-      h('label.interruttore', null, h('input', { type: 'checkbox', checked: !!i.gcal, onchange: (e: Event) => {
+      h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Specchio su Google Calendar', checked: !!i.gcal, onchange: (e: Event) => {
         const on = (e.target as HTMLInputElement).checked;
         salva({ gcal: on });
         if (on) { Drive.login(); setTimeout(() => GCal.allinea(true).then(n => avviso('Specchio attivo: ' + n + ' elementi copiati su Google Calendar.')).catch(erroreGC), 2500); }
       } }), h('span'))),
     i.gcal ? [h('div.gruppo-titolo', null, 'Categorie da copiare (nessuna scelta = tutte)'),
       categorie().map(c => h('div.widget-riga', null, h('span.nome', null, h('span.campione', { style: { background: c.colore, display: 'inline-block', width: '12px', height: '12px', marginRight: '8px', verticalAlign: 'middle' } }), c.nome),
-        h('label.interruttore', null, h('input', { type: 'checkbox', checked: cats.has(c.id), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? cats.add(c.id) : cats.delete(c.id); salva({ gcalCategorie: Array.from(cats) }); GCal.allinea(true).catch(erroreGC); } }), h('span')))),
+        h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Copia «' + c.nome + '» su Google Calendar', checked: cats.has(c.id), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? cats.add(c.id) : cats.delete(c.id); salva({ gcalCategorie: Array.from(cats) }); GCal.allinea(true).catch(erroreGC); } }), h('span')))),
       h('div.widget-riga', null, h('span.nome', null, 'Copia anche il piano di studio'),
-        h('label.interruttore', null, h('input', { type: 'checkbox', checked: !!i.gcalStudio, onchange: (e: Event) => { salva({ gcalStudio: (e.target as HTMLInputElement).checked }); GCal.allinea().then(n => avviso('Specchio aggiornato (' + n + ').')).catch(erroreGC); } }), h('span'))),
+        h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Copia anche il piano di studio', checked: !!i.gcalStudio, onchange: (e: Event) => { salva({ gcalStudio: (e.target as HTMLInputElement).checked }); GCal.allinea().then(n => avviso('Specchio aggiornato (' + n + ').')).catch(erroreGC); } }), h('span'))),
       i.gcalStudio ? riga('Avviso dello studio', h('input', { type: 'time', value: i.gcalStudioOra || '', onchange: (e: Event) => { salva({ gcalStudioOra: (e.target as HTMLInputElement).value }); GCal.allinea().catch(erroreGC); } }), h('span.tenue.piccolo', null, 'vuoto = tutto il giorno')) : null,
       h('div.tenue.piccolo', null, 'Si copiano: eventi delle categorie scelte, promemoria con un orario' + (i.gcalStudio ? ' e blocchi del piano di studio.' : '. Se non vedi nulla su Google Calendar, è probabile che non ci siano ancora eventi da copiare.')),
       h('button.btn.neutro', { onclick: () => GCal.allinea(true).then(n => avviso('Ricopiati ' + n + ' elementi.')).catch(erroreGC) }, 'Ricopia tutto ora')] : null,
@@ -768,14 +768,16 @@ function sezioneCalendari(salva: SalvaImp): HTMLElement {
 function sezioneNotifiche(salva: SalvaImp): HTMLElement {
   const i = imp(), T = Object.assign({ promemoria: true, studio: true, sera: true, esami: true }, i.ntfyTipi || {});
   const priv = new Set(i.ntfyPrivate || []);
-  const interr = (on: boolean, cambia: (v: boolean) => void) => h('label.interruttore', null, h('input', { type: 'checkbox', checked: on, onchange: (e: Event) => cambia((e.target as HTMLInputElement).checked) }), h('span'));
+  const interr = (on: boolean, cambia: (v: boolean) => void, nome: string) => h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': nome, checked: on, onchange: (e: Event) => cambia((e.target as HTMLInputElement).checked) }), h('span'));
   const ora = (k: 'ntfyMattino' | 'ntfySera' | 'ntfySilenzioDa' | 'ntfySilenzioA', def: string) => h('input', { type: 'time', value: (i as any)[k] || def, onchange: (e: Event) => salva({ [k]: (e.target as HTMLInputElement).value || def } as any) });
-  const tipo = (k: keyof typeof T, nome: string, nota: string) => h('div.widget-riga', null, h('span.nome', null, nome, h('div.tenue.piccolo', null, nota)), interr(!!T[k], v => salva({ ntfyTipi: Object.assign({}, T, { [k]: v }) })));
+  const tipo = (k: keyof typeof T, nome: string, nota: string) => h('div.widget-riga', null, h('span.nome', null, nome, h('div.tenue.piccolo', null, nota)), interr(!!T[k], v => salva({ ntfyTipi: Object.assign({}, T, { [k]: v }) }), nome));
   const copia = (t: string) => { try { navigator.clipboard.writeText(t).then(() => avviso('Codice copiato: incollalo nell\'app ntfy.'), () => avviso(t, 15000)); } catch (_) { avviso(t, 15000); } };   // U-047: copia negata → il codice si mostra
   const futuri = Stato.tutti<NotificaReg>('notifica').filter(r => r.at > Date.now()).length;
   return scheda('Notifiche sul telefono',
     h('div.tenue.piccolo', null, 'Avvisi anche ad app chiusa, tramite l\'app gratuita ntfy. L\'app programma le notifiche dei prossimi 3 giorni ogni volta che la apri o modifichi qualcosa.'),
-    h('div.widget-riga', null, h('span.nome', null, 'Notifiche sul telefono'), interr(!!i.ntfy, v => { if (v) { Notifiche.attiva(); avviso('Attivate: segui i 3 passi qui sotto.', 6000); } else void Notifiche.spegni().then(f => avviso(f ? 'Notifiche spente. ' + f + ' già programmate non si sono potute annullare (rete): potrebbero arrivare.' : 'Notifiche spente.', f ? 8000 : 3000)); })),
+    h('div.widget-riga', null, h('span.nome', null, 'Notifiche sul telefono'), interr(!!i.ntfy, v => {
+      if (v) { Notifiche.attiva(); avviso('Attivate: segui i 3 passi qui sotto.', 6000); }
+      else void Notifiche.spegni().then(f => avviso(f ? 'Notifiche spente. ' + f + ' già programmate non si sono potute annullare (rete): potrebbero arrivare.' : 'Notifiche spente.', f ? 8000 : 3000)); }, 'Notifiche sul telefono')),
     i.ntfy && i.ntfyTopic ? [
       h('div.gruppo-titolo', null, 'Collega l\'iPhone (una volta sola)'),
       h('ol.tenue.piccolo', { style: { paddingLeft: '18px', margin: '4px 0 8px' } },
@@ -802,10 +804,10 @@ function sezioneNotifiche(salva: SalvaImp): HTMLElement {
       // R6 (U-128): di base niente titoli né luoghi su ntfy.sh; le categorie private compaiono solo se i titoli sono accesi
       h('div.gruppo-titolo', null, 'Testo delle notifiche'),
       h('div.tenue.piccolo', null, 'I testi passano dal server pubblico ntfy.sh senza cifratura: di base per eventi e task arriva solo «Promemoria», senza titolo né luogo.'),
-      h('div.widget-riga', null, h('span.nome', null, 'Mostra titoli e luoghi', h('div.tenue.piccolo', null, 'visibili a chi gestisce il server ntfy')), interr(!!i.ntfyTitoli, v => salva({ ntfyTitoli: v }))),
+      h('div.widget-riga', null, h('span.nome', null, 'Mostra titoli e luoghi', h('div.tenue.piccolo', null, 'visibili a chi gestisce il server ntfy')), interr(!!i.ntfyTitoli, v => salva({ ntfyTitoli: v }), 'Mostra titoli e luoghi')),
       i.ntfyTitoli ? [h('div.tenue.piccolo', null, 'Categorie private: per queste arriva comunque solo «Promemoria».'),
         categorie().map(c => h('div.widget-riga', null, h('span.nome', null, h('span.campione', { style: { background: c.colore, display: 'inline-block', width: '12px', height: '12px', marginRight: '8px', verticalAlign: 'middle' } }), c.nome),
-          interr(priv.has(c.id), v => { v ? priv.add(c.id) : priv.delete(c.id); salva({ ntfyPrivate: Array.from(priv) }); })))] : null,
+          interr(priv.has(c.id), v => { v ? priv.add(c.id) : priv.delete(c.id); salva({ ntfyPrivate: Array.from(priv) }); }, '«' + c.nome + '» privata')))] : null,
     ] : null);
 }
 

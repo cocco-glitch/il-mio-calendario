@@ -196,7 +196,10 @@ function eliminaConAnnulla(ids: string[], testo: string, dopoRipristino?: () => 
 
 /** Riga di modulo con etichetta. */
 function riga(etichetta: string, ...campo: Figlio[]): HTMLElement {
-  return h('label.riga', null, h('span.riga-eti', null, etichetta), h('span.riga-campo', null, campo));
+  const r = h('label.riga', null, h('span.riga-eti', null, etichetta), h('span.riga-campo', null, campo));
+  // U-106: la <label> dà il nome solo al primo campo che contiene; gli altri («Inizio» data + ora) lo prendono dall'etichetta
+  r.querySelectorAll('input:not([type=hidden]), select, textarea').forEach((c, n) => { if (n && !c.hasAttribute('aria-label')) c.setAttribute('aria-label', etichetta + ({ time: ' (ora)', date: ' (data)' }[(c as HTMLInputElement).type] || ' (' + (n + 1) + ')')); });
+  return r;
 }
 function selettore(opzioni: [string, string][], valore: string, onchange?: (this: HTMLSelectElement, e: Event) => void): HTMLSelectElement {
   const s = h('select', { onchange }) as HTMLSelectElement;

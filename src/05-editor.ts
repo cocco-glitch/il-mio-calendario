@@ -69,6 +69,7 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
   const selProm = selettore([['', '+ Aggiungi avviso'] as [string, string]].concat(PROMEMORIA_OPZ.map(p => [String(p[0]), p[1]] as [string, string])), '', () => {
     if (selProm.value !== '') { prom.add(parseInt(selProm.value, 10)); selProm.value = ''; disegnaProm(); }
   });
+  selProm.setAttribute('aria-label', 'Aggiungi avviso');   // U-106: un select non prende il nome dall'opzione mostrata
   function disegnaProm(): void {
     svuota(zonaProm);
     Array.from(prom).sort((a, b) => a - b).forEach(m => zonaProm.appendChild(

@@ -632,6 +632,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
   // --- barra strumenti ---
   const barra = h('div.mano-barra');
   const COLORI = ['#1f2a44', '#1c7ed6', '#e03131', '#2f9e44', '#f59f00'];
+  const NOMI_COLORI: Record<string, string> = { '#1f2a44': 'blu notte', '#1c7ed6': 'blu', '#e03131': 'rosso', '#2f9e44': 'verde', '#f59f00': 'arancione' };
   function aggiornaBarra(): void {
     svuota(barra);
     const b = (t: string | Node, att: boolean, f: () => void, titolo: string) => h('button' + (att ? '.attivo' : ''), { title: titolo, 'aria-label': titolo, onclick: () => { f(); aggiornaBarra(); } }, t);
@@ -645,7 +646,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
       b(({ linea: '╱', freccia: '↗', rett: '▭', ellisse: '◯', triangolo: '△' } as any)[PREF_MANO.forma], strumento === 'forma', () => { if (strumento === 'forma') opzioni = opzioni === 'forma' ? '' : 'forma'; strumento = 'forma'; annullaSel(); }, 'Forme: trascina per disegnare (tocca di nuovo per sceglierle)'),
       b(icona('cursori', 18), opzioni === 'penna', () => { opzioni = opzioni === 'penna' ? '' : 'penna'; }, 'Penna: tipo, spessore, stabilizzazione, forme'),
       h('span.mano-sep'),
-      ...COLORI.concat(PREF_MANO.extra).map(c => h('button.mano-colore' + (c === colore ? '.attivo' : ''), { 'aria-label': 'Colore', style: { background: c }, onclick: () => { colore = c; if (strumento === 'gomma') strumento = 'penna'; aggiornaBarra(); } })),
+      ...COLORI.concat(PREF_MANO.extra).map(c => h('button.mano-colore' + (c === colore ? '.attivo' : ''), { 'aria-label': 'Colore ' + (NOMI_COLORI[c] || c), 'aria-pressed': String(c === colore), style: { background: c }, onclick: () => { colore = c; if (strumento === 'gomma') strumento = 'penna'; aggiornaBarra(); } })),
       (() => { const i = h('input', { type: 'color', value: colore, 'aria-label': 'Colore personalizzato', style: { position: 'absolute', opacity: '0', width: '1px', height: '1px' }, onchange: () => { colore = i.value; if (!COLORI.includes(colore) && !PREF_MANO.extra.includes(colore)) { PREF_MANO.extra = [colore, ...PREF_MANO.extra].slice(0, 4); salvaPrefMano(); } if (strumento === 'gomma') strumento = 'penna'; aggiornaBarra(); } }) as HTMLInputElement;
         return h('label.mano-colore.mano-piu', { title: 'Altro colore' }, '+', i); })(),
       h('span.mano-sep'),
