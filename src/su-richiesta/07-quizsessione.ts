@@ -17,19 +17,22 @@ const SessioneQuiz = (() => {
       { occh: r.info?.occh || 'Quiz ripreso', titolo: r.info?.titolo || r.scheda.titolo, ...r.info, sessione: r.id, strumenti: r.strumenti });
   }
   let attivo: HTMLElement | null = null, termina: (() => void) | undefined, rilascio = Promise.resolve();
+  let avvisato = 0;
+  /** Tiene «attivo» il quiz finché il suo visore resta nella pagina; `fine` scioglie il blocco. */
+  const tieni = (el: HTMLElement, fine: () => void) => {
+    attivo = el; const o = new MutationObserver(() => { if (!el.isConnected) termina?.(); });
+    termina = () => { o.disconnect(); termina = undefined; attivo = null; fine(); };
+    o.observe(document.body, { childList: true }); return true;
+  };
   async function blocca(el: HTMLElement): Promise<boolean> {
-    if (!navigator.locks) { avviso('La ripresa sicura richiede un browser aggiornato.'); return false; }
     if (termina) { attivo?.remove(); termina(); await rilascio; }
+    // U-203: senza Web Locks (pagina non sicura, iOS < 15.4) il quiz si apre lo stesso; manca solo il controllo tra finestre.
+    if (!navigator.locks) { avvisato++ || avviso('Il browser non vede le altre finestre: un quiz alla volta.'); rilascio = new Promise(f => tieni(el, f)); return true; }
     return new Promise(ok => {
       rilascio = navigator.locks.request('imc-quiz-attivo-' + account(), { ifAvailable: true }, async lock => {
-        if (!lock) { ok(false); return; }
-        attivo = el;
-        await new Promise<void>(fine => {
-          const osserva = new MutationObserver(() => { if (!el.isConnected) termina?.(); });
-          termina = () => { osserva.disconnect(); termina = undefined; attivo = null; fine(); };
-          osserva.observe(document.body, { childList: true }); ok(true);
-        });
-      }).catch(e => { console.warn('Blocco quiz non disponibile', e); ok(false); });
+        if (!lock) return ok(false);
+        await new Promise<void>(f => ok(tieni(el, f)));
+      }).catch(e => { console.warn('Blocco quiz non disponibile', e); termina || ok(tieni(el, () => undefined)); });
     });
   }
   function collega(r: SessioneQuizRec, ctx: { leggi: () => StatoQuiz; vai: (n: number) => void; barra: HTMLElement; consegna: () => void }):
