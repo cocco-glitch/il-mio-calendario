@@ -242,7 +242,15 @@ const Pianificatore = (() => {
   /** B2: minuti di UN ripasso FSRS = quota ripasso di L1 divisa sugli intervalli, minimo 5 (prima 15: 4 ripassi × 15 min per unità
    *  valevano quasi quanto lo studio nuovo e riempivano i giorni corti). */
   const minRipasso = (u: UnitaAI, molt: number) => Math.max(5, Math.round((u.minutiBase || 0) * molt * QUOTE[0] * QUOTA_RIPASSO / 20) * 5);
-  function oreNecessarie(unita: UnitaAI[], v: VincoliPianoAI, seg?: SegnaliIper | null, obiettivo?: number): number {
+  /** U-208 (09/12): con `maxB` (blocco massimo dei giorni veri) le ore si contano come le mette il calendario: ogni livello in
+   *  blocchi da 30 a maxB minuti (`pezzi`). Coi minuti grezzi un'unità di 3 pagine valeva 30′, ma nel calendario 4 blocchi da 30′:
+   *  la stima diceva «ottimale» (115 h su 173) e il piano usciva «critico» con 9 unità mai iniziate. */
+  function oreNecessarie(unita: UnitaAI[], v: VincoliPianoAI, seg?: SegnaliIper | null, obiettivo?: number, maxB?: number): number {
+    if (maxB) {
+      const ob = clamp(obiettivo || v.livelloObiettivo || 4, 1, 4), m2 = (MOLT[v.livelloPartenza] || 1) * (seg && seg.attiva ? 1.2 : 1);   // come compilaTimelineNeuro
+      return arr1((unita || []).reduce((s, u) => s + QUOTE.slice(0, ob).reduce((t, q) => { const x = pezzi(Math.max(0, +u.minutiBase || 0) * m2 * q, maxB); return t + x.n * x.m; }, 0)
+        + minRipasso(u, m2) * 4, 0) / 60);
+    }
     const molt = MOLT[v.livelloPartenza] || 1, fr = frazioneLivelli(obiettivo || v.livelloObiettivo);
     // B2: i ripassi si contano con i minuti reali che avranno nel calendario (minimo 5 ciascuno, 4 per unità), non con la sola quota teorica
     return arr1((unita || []).reduce((s, u) => s + Math.max(0, +u.minutiBase || 0) * molt * fr + minRipasso(u, molt) * 4, 0) / 60 * (seg && seg.attiva ? 1.2 : 1));
@@ -274,7 +282,7 @@ const Pianificatore = (() => {
    *  più piccola che porta il piano almeno a «serrato». Se nemmeno il massimo (ore del livello più alto concesso, finestre 7:00–limite)
    *  basta, il rimedio non si propone. */
   function rimedioMinuti(v: VincoliPianoAI, unita: UnitaAI[], ctx: CtxFatt, disp: number): RimedioAI | null {
-    const nec = oreNecessarie(unita, v, ctx.segnali), cap = Math.min(10, configLivello(applicaGuardRailBiologici(3, v.profiloBio).livello).oreRealiMax);
+    const nec = oreNecessarie(unita, v, ctx.segnali, undefined, bloccoStima(v, misura(v, ctx).giorni)), cap = Math.min(10, configLivello(applicaGuardRailBiologici(3, v.profiloBio).livello).oreRealiMax);
     const basta = (x: VincoliPianoAI) => nec / Math.max(0.5, misura(x, ctx).disp) <= SERRATO;
     const ore = (e: number) => Math.max(v.maxOreGiorno, Math.min(cap, (+v.maxOreGiorno || 2) + e / 60));
     const prove = (e: number): VincoliPianoAI[] => [{ ...v, maxOreGiorno: ore(e) }, { ...v, finestreSettimanali: allarga(v, e) }, { ...v, maxOreGiorno: ore(e), finestreSettimanali: allarga(v, e) }];
@@ -289,9 +297,15 @@ const Pianificatore = (() => {
       testo: 'Studia circa ' + guadagno + ' minuti in più al giorno: ' + [oreN ? 'fino a ' + oreIt(x.maxOreGiorno) + ' h' : '', finN && f0 ? 'dalle ' + f0.oraInizio + ' alle ' + hhmm(Math.min(minDi(f0.oraFine), limite(x))) : ''].filter(Boolean).join(', ') + '.' };
   }
 
+  /** U-208: blocco massimo che userà compilaTimelineNeuro (giorni fino a fineNuovi, buffer 10%, blocco del livello di intensità). */
+  function bloccoStima(v: VincoliPianoAI, giorni: GiornoCapacita[]): number {
+    const fin = finestraFinale(v.dataTarget, giorniFin(v)), m = bloccoMax(giorni.filter(g => g.data <= fin.fineNuovi), 0.10);
+    return v.livelloIntensita ? Math.min(m, applicaGuardRailBiologici(v.livelloIntensita, v.profiloBio).bloccoMin) : m;
+  }
+
   // ---------- Stadio 1: fattibilità (0 token) ----------
   function calcolaFattibilita(v: VincoliPianoAI, unita: UnitaAI[], ctx: CtxFatt): FattibilitaAI {
-    const { giorni, disp } = misura(v, ctx), fin = finestraFinale(v.dataTarget, giorniFin(v)), nec = oreNecessarie(unita, v, ctx.segnali);
+    const { giorni, disp } = misura(v, ctx), fin = finestraFinale(v.dataTarget, giorniFin(v)), mb = bloccoStima(v, giorni), nec = oreNecessarie(unita, v, ctx.segnali, undefined, mb);
     const rapporto = arr1(nec / Math.max(0.5, disp));
     // v0.55.1: data obiettivo oggi, domani o già passata → non c'è nessun giorno di studio nuovo (target−1 è leggero)
     const vicina = v.dataTarget <= piu(ctx.oggi, 1) || fin.fineNuovi < ctx.oggi;   // blocco 6: esame entro la finestra = niente giorni per argomenti nuovi
@@ -301,7 +315,7 @@ const Pianificatore = (() => {
     const rimedi: RimedioAI[] = [];
     if (stato === 'critico') {
       const lavoro = Math.max(1, giorni.filter(g => !g.leggero).length), mancano = Math.max(0, nec - disp);
-      const sopr = oreNecessarie(unita, v, ctx.segnali, 1);
+      const sopr = oreNecessarie(unita, v, ctx.segnali, 1, mb);
       rimedi.push({ tipo: 'sopravvivenza', livelloObiettivo: 1, testo: 'Modalità Sopravvivenza: solo comprensione (L1) + ripassi, circa ' + Math.round(sopr) + ' h invece di ' + Math.round(nec) + ' h.' });
       if (taglioSera && !vicina) {
         const piuSera = arr1(misura({ ...v, limiteSera: taglioSera }, ctx).disp - disp);
@@ -402,7 +416,10 @@ const Pianificatore = (() => {
   }
   interface Compito { u: UnitaAI; liv: 1 | 2 | 3 | 4; parte: number; parti: number; min: number; ordine: number; }
   /** Blocchi da 30–max minuti (max 50; meno se i giorni del piano hanno poco tempo utile: un blocco più lungo non entrerebbe mai). */
-  const pezzi = (min: number, max = 50) => { const n = Math.max(1, Math.round(min / (max - 5))), m = Math.max(30, Math.min(max, Math.round(min / n))); return { n, m }; };
+  /** U-208 (09/12): con n arrotondato per difetto e m tagliato a `max` i minuti si perdevano (L2 da 37,5′ in un blocco da 31′ dopo
+   *  il de-load): se n blocchi da `max` non bastano se ne aggiunge uno. */
+  const pezzi = (min: number, max = 50) => { let n = Math.max(1, Math.round(min / (max - 5))); if (n * max < min) n = Math.ceil(min / max);
+    const m = Math.max(30, Math.min(max, Math.round(min / n))); return { n, m }; };
   /** B2: tempo utile di un giorno (al netto del buffer); sotto i 30 minuti non ci sta nessun blocco e non conta. */
   const utile = (min: number, buffer: number) => (min = Math.floor(min * (1 - buffer))) < 30 ? 0 : min;
   /** B2: blocco massimo = 25° percentile del tempo utile dei giorni di lavoro meno 10 minuti per i ripassi, tra 30 e 50 minuti. */

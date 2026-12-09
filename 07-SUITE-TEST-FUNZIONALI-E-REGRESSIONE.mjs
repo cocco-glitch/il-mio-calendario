@@ -985,6 +985,30 @@ t('P0.67-D: le sessioni quiz usano 5/6/8 pronte e conservano il microstep', () =
 });
 // D19 (C): allocaGiornata tolta (il piano non la chiamava): le stesse regole si provano sul piano vero (creaPiano)
 // programma grande (12 unità da 6 h): serve a riempire 9,5 h al giorno e a superare il tetto analitico, come le 570′ della vecchia allocaGiornata
+// U-208 (09/12): stima e piano concordano. Unità piccole (minutiBase 30): coi minuti grezzi 4 livelli valevano 30′ per unità, nel
+// calendario 4 blocchi da 30′ (120′): la stima diceva «ottimale» e il piano usciva «critico» con unità mai iniziate (corpus, regola P9).
+await t('U-208: stima di fattibilità coi blocchi veri del calendario, nessun «ottimale» che esce «critico», minuti mai troncati', async () => {
+  const dataPiu = n => { const d = new Date(OGGI + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const piccole = Array.from({ length: 60 }, (_, i) => ({ uid: 'S' + i, titolo: 'Sezione ' + (i + 1), prereq: [], densita: 3, minutiBase: 30, concettiChiave: [] }));
+  let visti = 0;
+  for (const [ore, fin, gg] of [[1, '18:00', 30], [2, '19:00', 60], [3, '20:00', 90], [4, '21:00', 120], [4, '21:00', 150], [3, '20:00', 140]]) {
+    const v = V({ maxOreGiorno: ore, finestreSettimanali: finestre('16:00', fin), dataTarget: dataPiu(gg) });
+    const r = await P.creaPiano(v, { oggi: OGGI, unita: piccole, pid: 'ai-u208-' + ore + gg, minutiAltriPiani: () => 0 });
+    if (r.fatt.stato === 'ottimale') { visti++; vero(r.piano && r.piano.statoFattibilita !== 'critico', 'stima ottimale → piano non critico (' + ore + ' h, ' + gg + ' gg: ' + (r.piano && r.piano.nota) + ')'); }
+    if (r.piano) {   // le ore stimate coprono i blocchi che il calendario mette davvero (studio, senza ripassi)
+      const studio = r.piano.giorni.reduce((s, g) => s + g.voci.filter(x => !x.speciale && !x.isRipassoFSRS && x.min).reduce((t, x) => t + x.min, 0), 0) / 60;
+      vero(studio <= r.fatt.oreNecessarie + 0.5, 'ore stimate ' + r.fatt.oreNecessarie + ' ≥ studio messo ' + studio.toFixed(1));
+    }
+  }
+  vero(visti > 0, 'almeno un caso ottimale');
+  // il caso del corpus: coi minuti grezzi (60 × 30′ = 30 h + ripassi) sembrava ottimale su ~60 h; coi blocchi sono 120 h + ripassi
+  const r = await P.creaPiano(V({ maxOreGiorno: 2, finestreSettimanali: finestre('16:00', '19:00'), dataTarget: dataPiu(40) }), { oggi: OGGI, unita: piccole, pid: 'ai-u208c', minutiAltriPiani: () => 0 });
+  vero(r.fatt.oreNecessarie >= 120, 'ore necessarie coi blocchi: ' + r.fatt.oreNecessarie);
+  vero(r.fatt.stato === 'critico' && !r.piano, 'dichiarato critico prima del calendario (' + r.fatt.stato + ')');
+  // pezzi non tronca: un livello da 37,5′ con blocco massimo 31′ non perde minuti (de-load, U-187)
+  const u = [{ uid: 'T', titolo: 'T', prereq: [], densita: 3, minutiBase: 150, concettiChiave: [] }];
+  for (const maxB of [30, 31, 35, 44, 50]) vero(P.oreNecessarie(u, V(), null, 2, maxB) * 60 >= 150 * 0.65 - 1, 'maxB ' + maxB + ': L1+L2 ≥ 97,5′ (' + P.oreNecessarie(u, V(), null, 2, maxB) * 60 + ')');
+});
 const UNITA_GRANDI = Array.from({ length: 12 }, (_, i) => ({ uid: 'G' + i, titolo: 'Capitolo ' + (i + 1), prereq: [], densita: 3, minutiBase: 360, concettiChiave: [] }));
 const pianoBio = async (profiloBio, pid, o = {}, unita = UNITA) => (await P.creaPiano(V({ livelloIntensita: 5, maxOreGiorno: 9.5, finestreSettimanali: finestre('08:00', '21:30'), profiloBio, ...o }), { oggi: OGGI, unita, pid })).piano;
 const studioDi = g => g.voci.filter(v => v.livelloCognitivo && !v.isRipassoFSRS);
