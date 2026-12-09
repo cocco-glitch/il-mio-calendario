@@ -282,7 +282,8 @@ function materiaPerNome(nome: string, crea = true): string {
 }
 /** v0.58.6 (U4): scelta della materia senza vicoli ciechi. Elenco vuoto → campo di testo; altrimenti elenco + «＋ Nuova materia…».
  *  `value` restituisce il valore dell'opzione scelta oppure `perNome(testo scritto)` (che crea la materia se serve); '' se manca. */
-function campoMateria(opzioni: [string, string][], valore: string, perNome: (nome: string) => string): { el: HTMLElement; readonly value: string } {
+/** U-035: `vuota` = senza materia nota si parte da «Scegli la materia…» (prima si preselezionava in silenzio la prima). */
+function campoMateria(opzioni: [string, string][], valore: string, perNome: (nome: string) => string, vuota = false): { el: HTMLElement; readonly value: string } {
   const testo = h('input.campo-materia-nuova', { type: 'text', placeholder: "Nome della materia o dell'esame", 'aria-label': 'Nuova materia', autocomplete: 'off' }) as HTMLInputElement;
   const daTesto = (): string => {
     const t = testo.value.trim(); if (!t) return '';
@@ -291,7 +292,8 @@ function campoMateria(opzioni: [string, string][], valore: string, perNome: (nom
   };
   if (!opzioni.length) return { el: testo, get value() { return daTesto(); } };
   const NUOVA = '__nuova__';
-  const sel = selettore([...opzioni, [NUOVA, '＋ Nuova materia…']], opzioni.some(o => o[0] === valore) ? valore : opzioni[0][0], () => { testo.hidden = sel.value !== NUOVA; if (!testo.hidden) testo.focus(); });
+  const nota = opzioni.some(o => o[0] === valore), primo: [string, string][] = vuota && !nota ? [['', 'Scegli la materia…']] : [];
+  const sel = selettore([...primo, ...opzioni, [NUOVA, '＋ Nuova materia…']], nota ? valore : primo.length ? '' : opzioni[0][0], () => { testo.hidden = sel.value !== NUOVA; if (!testo.hidden) testo.focus(); });
   testo.hidden = true;
   return { el: h('span.campo-materia', null, sel, testo), get value() { return sel.value === NUOVA ? daTesto() : sel.value; } };
 }

@@ -309,7 +309,7 @@ const CentroUI = (() => {
     // ---------- Passo 1: Obiettivo ----------
     function passoObiettivo(): HTMLElement {
       const materie = Stato.tutti<MateriaRec>('materia').filter(m => !m.deleted).sort((a, b) => a.nome.localeCompare(b.nome));
-      const cm = campoMateria(materie.map(m => [m.codice, m.nome] as [string, string]), rec ? rec.materia : '', materiaPerNome);
+      const cm = campoMateria(materie.map(m => [m.codice, m.nome] as [string, string]), rec ? rec.materia : '', materiaPerNome, true);   // U-035
       const sel = cm.el.querySelector('select');
       if (sel) sel.setAttribute('aria-label', 'Materia');
       const step = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'es. 3.3', 'aria-label': 'Step (es. 3.3)', value: rec ? rec.step : '' }) as HTMLInputElement;
