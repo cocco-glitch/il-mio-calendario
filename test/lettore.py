@@ -30,7 +30,7 @@ def pdf(testi):
     return list(d)
 
 TESTI = ['Frontespizio', 'Indice', 'Capitolo uno: le cellule', 'La membrana plasmatica', 'Capitolo due: il DNA', 'Replicazione del DNA']
-PREPARA = """async b => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove()); localStorage.removeItem('lettore-pagina');
+PREPARA = """async b => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove()); localStorage.removeItem('lettore-pagina'); localStorage.removeItem('imc-lettore-pagina');
   await caricaFontiStudio(); await PdfCache.conserva('locale-lt', new Uint8Array(b), 'v1');
   Stato.salva({ id: 'lt', type: 'libro', updatedAt: 0, nome: 'Biologia di prova', materia: 'Biologia', fonte: 'mano', pdf: [{ nome: 'Biologia.pdf', id: 'locale-lt', versione: 'v1', pagine: 6 }],
     mappa: MappaPagine.daMano([{ stampata: 1, pdf: 3 }, { stampata: 3, pdf: 5 }]), indice: [{ capitolo: 'Le cellule', pagina: 1 }, { capitolo: 'Il DNA', pagina: 3 }] }, true);

@@ -44,7 +44,7 @@ const Privacy = (() => {
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i) || '';
-        if (SENSIBILI.includes(k) || (tutto && !TIENI.has(k) && /^(imc-|trova-)/.test(k))) via.push(k);
+        if (SENSIBILI.includes(k) || (tutto && !TIENI.has(k) && (/^(imc-|trova-)/.test(k) || k === 'lettore-pagina'))) via.push(k);   // K-18: segnalibri del lettore salvati prima del prefisso
       }
       via.forEach(k => localStorage.removeItem(k));
     } catch (e) { console.warn('Privacy: localStorage non pulito', e); }

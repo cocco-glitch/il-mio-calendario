@@ -29,7 +29,7 @@ def pdf(testi):
     return list(d)
 
 TESTI = ['Frontespizio', 'Indice', 'Capitolo uno: le cellule', 'La membrana plasmatica', 'Capitolo due: il DNA', 'Replicazione del DNA']
-PREPARA = """async b => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove()); localStorage.removeItem('lettore-pagina');
+PREPARA = """async b => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove()); localStorage.removeItem('lettore-pagina'); localStorage.removeItem('imc-lettore-pagina');
   await caricaFontiStudio(); await PdfCache.conserva('locale-u164', new Uint8Array(b), 'v1');
   const pdf = [{ nome: 'Bio.pdf', id: 'locale-u164', versione: 'v1', pagine: 6 }];
   Stato.salva({ id: 'u164', type: 'libro', updatedAt: 0, nome: 'Bio U164', materia: 'Biologia', fonte: 'mano', pdf,

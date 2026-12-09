@@ -3,7 +3,9 @@
 // OCR della pagina (PDF scansionati). Fuori dalla barra: pagina prec./succ.; il resto nella tendina (regola menu).
 
 const Lettore = (() => {
-  const CHIAVE = 'lettore-pagina';
+  // K-18: con il prefisso dell'account i segnalibri vanno via al cambio account (prima «lettore-pagina» restava a chi entrava dopo)
+  const CHIAVE = 'imc-lettore-pagina', VECCHIA = 'lettore-pagina';
+  try { const v = localStorage.getItem(VECCHIA); if (v !== null) { if (localStorage.getItem(CHIAVE) === null) localStorage.setItem(CHIAVE, v); localStorage.removeItem(VECCHIA); } } catch (_) { /* memoria privata */ }
   const segni = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(CHIAVE) || '{}'); } catch (_) { return {}; } };
   const segna = (k: string, p: number) => { const s = segni(); s[k] = p; try { localStorage.setItem(CHIAVE, JSON.stringify(s)); } catch (_) { /* spazio pieno */ } };
   /** Ultima pagina letta del file (1 se mai aperto). */
