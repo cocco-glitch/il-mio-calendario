@@ -54,6 +54,7 @@ with sync_playwright() as p:
     globali = pg.evaluate('StudiaOra.prefGlobali()')
     pg.get_by_role('button', name='Altra durata', exact=True).click()
     foglio = pg.get_by_role('dialog', name='Studia ora', exact=True)   # R2: nome dall'h2, il ▶ è un'icona nascosta ai lettori di schermo
+    foglio.locator('.studia-restringi > summary').click()   # U-200: ambito e metodi sono piegati in «Restringi»
     foglio.get_by_role('button', name='Scegli metodi', exact=True).click()
     for nome in ('Quiz','Flashcard','Appunti'):
         bottone = foglio.get_by_role('button', name=nome, exact=True)
@@ -113,6 +114,7 @@ with sync_playwright() as p:
     ok(ambito=={'quiz':[campione[0]],'effettive':[campione[0]],'carte':['ambito-carta-C2.1'],'concetto':['ambito-carta-C2.1']},
        'fase 6: il piano e il quiz effettivo filtrano lo step; il concetto usa collegamenti espliciti')
     pg.evaluate('StudiaOraUI.scegli()')
+    if not foglio.locator('.studia-restringi').evaluate('d => d.open'): foglio.locator('.studia-restringi > summary').click()   # U-200
     foglio.get_by_label('Materia della sessione').select_option('C')
     foglio.get_by_label('Step della sessione',exact=True).select_option('C2.1')
     micro = pg.evaluate("Stato.prendi('ambito-mazzo-C2.1').micro")

@@ -277,6 +277,8 @@ const SessioneStudioUI = (() => {
     step.onchange = () => { aggiornaMicro(); disegna(); };
     micro.onchange = concetto.onchange = () => disegna();
     const filtri = h('div', null, h('label', null, 'Materia', materia), dettaglio);
+    // U-200 (⭐ menu): con materia e passo scelti le impostazioni visibili erano 8; ambito e metodi stanno piegati in «Restringi»
+    const restringi = h('details.studia-restringi', { open: !!metodi.solo }, h('summary'), filtri, scelta) as HTMLDetailsElement;
     // U-194: contano solo le voci di studio. Pausa e richiamo finale da soli non sono una sessione (prima: 50' di solo richiamo).
     const conStudio = (p: PropostaS) => p.voci.some(v => v.tipo !== 'pausa' && v.tipo !== 'richiamo');
     const chiusoPoi = (f: () => void) => () => { fs.chiudi(); f(); };
@@ -286,6 +288,7 @@ const SessioneStudioUI = (() => {
           h('button.btn.neutro', { type: 'button', onclick: chiusoPoi(() => vai('biblioteca')) }, '📚 Apri la Biblioteca')));
     const disegna = () => {
       svuota(corpo);
+      restringi.firstChild!.textContent = 'Restringi: materia, passo, metodi' + (materia.value ? ' · ' + nomeMateria(materia.value) : '');
       const p = StudiaOra.proposta(minuti, oggi(), ob, metodi, ambito());
       [
         h('div.gruppo-titolo', null, 'Quanto tempo hai?'),
@@ -295,8 +298,7 @@ const SessioneStudioUI = (() => {
             if (Number.isFinite(n)) minuti = Math.min(180, Math.max(5, Math.round(n))); disegna(); } })),
         h('div.gruppo-titolo', null, 'Obiettivo'),
         h('div.chips', null, OB.map(([o, t]) => chip(o === ob, t, () => { ob = o; disegna(); }))),
-        filtri,
-        scelta,
+        restringi,
         h('div.gruppo-titolo', null, 'La tua sessione'),
         conStudio(p) ? h('div.gruppo', null, p.voci.map(v => h('div.widget-riga', null, h('span.nome', null, v.titolo, h('div.tenue.piccolo', null, v.motivo || v.sotto)), h('span.tenue.piccolo', null, v.min + "'"))))
           : vuoto(),
@@ -313,6 +315,7 @@ const SessioneStudioUI = (() => {
       }
       StudiaOra.avvia(minuti, ob, metodi, ambito()); setTimeout(apri, 50);
     } });
+    if (!navigator.webdriver || (window as any).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('restringi'), true), 700);
   }
 
   /** Impostazioni → Studio → Metodi di studio (preferenze globali N5). */

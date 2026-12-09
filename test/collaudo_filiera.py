@@ -167,6 +167,7 @@ with sync_playwright() as p:
     preparazione.get_by_role('button', name='Chiudi', exact=True).last.click()
     pg.locator('.card.adesso').get_by_role('button', name='Altra durata', exact=True).click()
     proposta = pg.get_by_role('dialog', name='Studia ora', exact=True)   # R2: nome dall'h2, il ▶ è un'icona nascosta ai lettori di schermo
+    proposta.locator('.studia-restringi > summary').click()   # U-200: i metodi sono piegati in «Restringi»
     ok(proposta.get_by_role('button', name='Consigliati', exact=True).get_attribute('aria-pressed')=='true'
        and 'previsto oggi dal piano' in proposta.inner_text(), 'fase 14: i metodi consigliati del profilo espongono la priorità corrente del piano')
     pg.keyboard.press('Escape')
@@ -308,6 +309,7 @@ with sync_playwright() as p:
     c2.set_offline(True); pg.reload(); pg.wait_for_selector('.tabbar', timeout=15000)
     pg.evaluate("conMotoreStudio(() => StudiaOraUI.scegli())")
     pg.get_by_role('dialog', name='Studia ora', exact=True).wait_for()   # R2: nome dall'h2, il ▶ è un'icona nascosta ai lettori di schermo
+    pg.locator('.studia-restringi > summary').click()   # U-200: i metodi sono piegati in «Restringi»
     ok(pg.get_by_role('button', name='Scegli metodi', exact=True).is_visible(), 'offline: Studia ora apre i controlli dal service worker')
     pg.evaluate("document.querySelectorAll('.foglio-sfondo, dialog').forEach(e => e.remove()); conStrumentiQuiz(() => CentroUI.apri())"); pg.wait_for_timeout(1500)
     ok(pg.evaluate("typeof CentroUI") == 'object', 'offline: il Centro si apre (strumenti dal service worker)')
