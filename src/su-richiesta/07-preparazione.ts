@@ -53,9 +53,12 @@ const Preparazione = (() => {
     smetti = Stato.ascolta(() => {
       if (account() !== acc) { fs.chiudi(); return; }
       // 04/12: un salvataggio DURANTE la lettura (sync, statistiche) rilegge da solo (max 3 volte), non lascia il foglio vuoto
-      if (ver !== Stato.ver) { if (leggo && rifai < 3) { rifai++; rileggi(); return; } ver = Stato.ver; giro++; dati.replaceChildren(); stato.textContent = 'Dati cambiati: aggiorna il riepilogo.'; }
+      if (ver !== Stato.ver) { if (leggo && rifai < 3) { rifai++; rileggi(); return; }
+        // 09/12: aperta all'avvio prima che i dati siano caricati, mostrava «Nessuna scheda» e poi restava su «Dati cambiati»: un riepilogo vuoto si rilegge da solo
+        if (vuoto && !leggo) { rileggi(); return; }
+        ver = Stato.ver; giro++; dati.replaceChildren(); stato.textContent = 'Dati cambiati: aggiorna il riepilogo.'; }
     });
-    let leggo = false, rifai = 0;
+    let leggo = false, rifai = 0, vuoto = false;
     const attuale = (n: number) => n === giro && account() === acc && corpo.isConnected;
     async function aggiorna(): Promise<void> {
       const n = ++giro; ver = Stato.ver;
@@ -86,7 +89,7 @@ const Preparazione = (() => {
         if (rifai++ < 3) { rileggi(); return; }
         leggo = false; stato.textContent = 'Le verifiche sono cambiate: aggiorna il riepilogo.'; return;
       }
-      leggo = false; rifai = 0;
+      leggo = false; rifai = 0; vuoto = !schede.length;
       const tot = righe.length, consolidati = righe.filter(r => r.concetto.p.stato === 'consolidato').length;
       const mai = righe.filter(r => r.concetto.p.stato === 'non_verificato').length;
       const deboli = righe.filter(r => ['da_studiare', 'da_consolidare'].includes(r.concetto.p.stato)).length;
