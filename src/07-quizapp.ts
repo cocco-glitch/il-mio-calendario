@@ -427,7 +427,7 @@ const QuizApp = (() => {
       if (!esame) s2 += '<button type="button" class="chip' + (apertaX ? ' on' : '') + '" data-az="fonti">📖 Spiegazione</button>' + (d.gen || nuovoTipo(d) ? '' : '<button type="button" class="chip" data-az="modifica">✏️ Modifica</button>') + (d.mod ? '<span class="qz-mod">modificata</span>' : '') + '</div>';
       if (apertaX && !esame) s2 += spiegFonti(d);
       if (neuroQ && !a) s2 += '<div class="qz-cert" role="group" aria-label="Quanto sei sicuro?"><span class="tenue piccolo">Quanto sei sicuro? (tasti 1–3)</span><div class="chips">'
-        + ([1, 2, 3] as Certezza[]).map(c => '<button type="button" class="chip' + (x.cert === c ? ' on' : '') + '" data-cert="' + c + '">' + c + ' · ' + NOMI_CERT[c] + '</button>').join('') + '</div></div>';
+        + ([1, 2, 3] as Certezza[]).map(c => '<button type="button" class="chip' + (x.cert === c ? ' on' : '') + '" aria-pressed="' + (x.cert === c) + '" data-cert="' + c + '">' + c + ' · ' + NOMI_CERT[c] + '</button>').join('') + '</div></div>';
       if (mc) {
         s2 += '<div class="qz-opz">' + x.ord.map((oi, k) => {
           let c = 'qz-opz-b', tag = ''; const off = x.hid.includes(k);

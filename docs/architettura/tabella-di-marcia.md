@@ -313,7 +313,7 @@ Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), 
 | U-103 | media | L | Layout largo: iPad verticale e PC in una colonna da telefono | `public/style.css:142,330-340` |  |
 | U-104 | media | M | Quiz a 360: testata spezzata, una sola risposta visibile, «Avanti» fuori schermo, avviso vecchio che resta | `src/07-quizapp.ts:407-426`; `src/su-richiesta/07-risultatoquiz.ts:9-10` |  |
 | U-106 | media | S | Campi e interruttori senza nome accessibile (orari dell'evento, chiavi, colori della penna) | `src/04-componenti.ts:116-119`; `src/05-editor.ts:57-58`; `src/07-ia.ts:646,698`; `src/07-mano.ts:647` |  |
-| U-107 | media | S | Stato selezionato o premuto non esposto (tab del calendario, chip della certezza) | `src/08-viste.ts:222-223,410`; `src/07-quizapp.ts:415-416` |  |
+| U-107 | media | S | Stato selezionato o premuto non esposto (tab del calendario, chip della certezza) | `src/08-viste.ts:222-223,410`; `src/07-quizapp.ts:415-416` || ✅ 09/12 (parte S): `aria-selected` sulle schede del Calendario e sui filtri dei Promemoria, `aria-pressed` sui chip della certezza; il componente `segmenti()` unico resta da fare (M) (`test/u107_stato_esposto.py`) |
 | U-109 | media | S | Indicatore di fuoco a 2,89:1 nel tema scuro | `public/style.css:126,181,307,986,988` |  |
 | U-111 | media | S | Campi di testo e select senza bordo visibile (1,14:1) | `public/style.css:179` |  |
 | U-195 | media | S | Calcolatrice del quiz a 360 px: la riga del tasto «=» è fuori schermo e il pannello copre la domanda | `src/su-richiesta/07-quizsessione.ts:132-150`; `src/su-richiesta/07-calcolatrice.ts:77-90` |  |

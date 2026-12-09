@@ -234,7 +234,7 @@ function vistaCalendario(): HTMLElement {
       stessoGiorno(UI.data, oggi()) ? null : h('button.btn-testo', { onclick: () => { UI.data = oggi(); disegna(); } }, 'Oggi'),
     ),
     h('div.segmenti', { role: 'tablist' }, viste.map(([v, t]) =>
-      h('button' + (UI.vista === v ? '.attivo' : ''), { role: 'tab', onclick: () => { UI.vista = v; disegna(); } }, t))),
+      h('button' + (UI.vista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.vista === v), onclick: () => { UI.vista = v; disegna(); } }, t))),
   );
   const corpo = UI.vista === 'mese' ? vistaMese() : UI.vista === 'agenda' ? vistaAgenda() : vistaGriglia(UI.vista === 'giorno' ? 1 : 7);
   const el = h('div.pagina.cal', null, barra, campoRapido(), corpo);   // U-143: lo stesso campo rapido in tutte le viste
@@ -477,7 +477,7 @@ function vistaTask(): HTMLElement {
     if (!aperti.length) corpo.appendChild(vuoto('Tutto fatto. Niente da fare.'));
   }
   return h('div.pagina', null,
-    h('div.segmenti', { role: 'tablist' }, filtri.map(([v, t]) => h('button' + (UI.filtroTask === v ? '.attivo' : ''), { role: 'tab', onclick: () => { UI.filtroTask = v; disegna(); } }, t))),
+    h('div.segmenti', { role: 'tablist' }, filtri.map(([v, t]) => h('button' + (UI.filtroTask === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.filtroTask === v), onclick: () => { UI.filtroTask = v; disegna(); } }, t))),
     rapido, corpo);
 }
 
