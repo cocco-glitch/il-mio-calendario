@@ -4,7 +4,7 @@ Ultima revisione: 2026-12-06 (R15 K-20/U-038/U-120/U-122: numeri rimisurati sull
 Dettaglio delle voci A1–A27 citate sotto: rapporto di audit pre-BP6 (sezione S5 · T10).
 
 Scelte di partenza:
-- Nessuna dipendenza nuova: il progetto ha solo `typescript`; tutto gira con tsc, node, Python+Playwright già presenti.
+- Nessuna dipendenza nuova: il progetto ha solo `typescript`; tutto gira con tsc, node, Python+Playwright già presenti. Eccezione approvata dall'utente il 09/12/2026: perfect-freehand 1.2.3 (MIT, Stephen Ruiz Ltd) incorporata come sorgente in `src/07-manopf.ts`, con l'avviso di licenza in `/*! */` che resta in app.js; nessun pacchetto npm aggiunto.
 - Il floor **blocca**; le soglie numeriche **bloccano** dove oggi passano, il resto è a cricchetto («non peggiorare»).
 - Controllo veloce < 90 s a fine task; `tutti.sh` completo prima di ogni pubblicazione; in CI (dal 06/12, R15) gli stessi test in 4 gruppi paralleli (`GRUPPO=k/4`) a ogni push su main: un rosso blocca il deploy.
 

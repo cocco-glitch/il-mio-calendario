@@ -108,7 +108,7 @@ function disegnaMano(g: CanvasRenderingContext2D, m: Mano, scala: number, sfondo
 /** Sul foglio nero l'inchiostro scuro diventa chiaro (i colori vivi restano). */
 const SCURI = new Set(['#1f2a44', '#000000', '#000', '#111111']);
 function inchiostroScuro(t: Tratto): Tratto { return SCURI.has(t.c.toLowerCase()) ? { ...t, c: '#e9edf6' } : t; }
-function tracciaTratto(g: CanvasRenderingContext2D, t: Tratto, scala: number): void {
+function tracciaTratto(g: CanvasRenderingContext2D, t: Tratto, scala: number, fine = true): void {
   if (!t.p.length) return;
   if (t.f && t.p.length > 2) { g.globalAlpha = .28; g.fillStyle = t.f; g.beginPath(); t.p.forEach((q, i) => i ? g.lineTo(q[0] * scala, q[1] * scala) : g.moveTo(q[0] * scala, q[1] * scala)); g.closePath(); g.fill(); }
   g.globalAlpha = t.k === 'e' ? .32 : t.k === 'm' ? .62 : 1; g.strokeStyle = t.c;
@@ -123,21 +123,25 @@ function tracciaTratto(g: CanvasRenderingContext2D, t: Tratto, scala: number): v
     if (spigolo(i)) { g.lineTo(x, y); return; }
     g.quadraticCurveTo(x, y, (P[i][0] + P[i + 1][0]) / 2 * scala, (P[i][1] + P[i + 1][1]) / 2 * scala);
   };
-  if (t.k !== 'p') {   // tratto a spessore costante: un solo percorso (più veloce, tratteggio continuo)
+  const forma = P.some((q, i) => i > 0 && Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1]) > 24);   // E: forme e righello restano a spessore costante
+  if (t.k !== 'p' || forma) {   // tratto a spessore costante: un solo percorso (più veloce, tratteggio continuo)
     g.lineWidth = Math.max(.6, t.w * scala * (t.k === 'm' ? .8 : t.k === 'e' ? 1 : .95));
     if (t.k === 't') g.setLineDash([t.w * scala * 2.5, t.w * scala * 2.2]);
     g.beginPath(); g.moveTo(P[0][0] * scala, P[0][1] * scala); for (let i = 1; i < n; i++) pezzo(i); g.stroke();
     g.setLineDash([]); g.globalAlpha = 1; return;
   }
-  // v0.41.2: pezzi consecutivi con spessore quasi uguale in un solo percorso (molti meno stroke() per frame)
-  let lw = -1, fx = P[0][0] * scala, fy = P[0][1] * scala; g.beginPath();
-  for (let i = 1; i < n; i++) {
-    const w = Math.round(Math.max(.6, t.w * scala * (.45 + (P[i][2] || 50) / 100)) * 4) / 4;
-    if (w !== lw) { if (lw > 0) g.stroke(); g.beginPath(); g.lineWidth = lw = w; g.moveTo(fx, fy); }
-    pezzo(i);
-    if (i < n - 1 && !spigolo(i)) { fx = (P[i][0] + P[i + 1][0]) / 2 * scala; fy = (P[i][1] + P[i + 1][1]) / 2 * scala; } else { fx = P[i][0] * scala; fy = P[i][1] * scala; }
-  }
-  g.stroke();
+  // Intervento E (09/12): la stilografica è un contorno a spessore variabile (perfect-freehand) riempito, come nelle app native:
+  // la pressione vera della penna, o la velocità per dito e mouse (pressione costante), fa ingrossare e assottigliare il tratto.
+  // Penna (pressione vera): diametro a pressione 0 / ½ / 1 = 0,45 / 0,95 / 1,45 × spessore, come prima (size 0,95·w, thinning 0,53).
+  // Dito e mouse salvano 50 fisso: pressione simulata dalla velocità, più dolce (thinning 0,3, size 1,15·w), perché agli spessori dell'app
+  // quasi ogni movimento conta come «veloce» e il tratto andrebbe sempre al minimo: così va da 0,8 a 1,5 × spessore, in media come prima.
+  const vera = P.some(q => (q[2] || 50) !== 50);
+  const bordo = PerfectFreehand.getStroke(P.map(q => [q[0] * scala, q[1] * scala, (q[2] || 50) / 100]), {
+    size: Math.max(.6, t.w * scala * (vera ? .95 : 1.15)), thinning: vera ? .53 : .3, smoothing: .5, streamline: .2, simulatePressure: !vera, last: fine });
+  if (bordo.length < 3) { g.globalAlpha = 1; return; }
+  g.fillStyle = t.c; g.beginPath(); g.moveTo(bordo[0][0], bordo[0][1]);
+  for (let i = 1; i < bordo.length; i++) { const a = bordo[i], b = bordo[(i + 1) % bordo.length]; g.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+  g.closePath(); g.fill();
   g.globalAlpha = 1;
 }
 /** Immagine PNG (fondo bianco) della pagina, per l'AI o per Drive. */

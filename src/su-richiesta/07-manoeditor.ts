@@ -483,7 +483,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     const rr = rig.on ? lungoRighello(cur) : null;
     mostraVivo(rr || cur.concat(predetti));
   }
-  const mostraVivo = (pts: number[][], f?: string) => { pulisciVivo(); gv.lineCap = 'round'; gv.lineJoin = 'round'; tracciaTratto(gv, { c: inkV(), w: spessore(), k: tipoK(), p: pts, ...(f ? { f } : {}) }, scala); };
+  const mostraVivo = (pts: number[][], f?: string) => { pulisciVivo(); gv.lineCap = 'round'; gv.lineJoin = 'round'; tracciaTratto(gv, { c: inkV(), w: spessore(), k: tipoK(), p: pts, ...(f ? { f } : {}) }, scala, false); };   // E: tratto ancora aperto (punta non chiusa)
   function aggancia(): void {
     if (!cur || tenuta || strumento === 'gomma' || strumento === 'lazo' || strumento === 'forma' || !PREF_MANO.tieni) return;
     const fr = riconosciForma(cur); if (!fr) return;
