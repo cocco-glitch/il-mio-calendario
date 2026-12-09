@@ -639,3 +639,10 @@ Scelta dell'utente: togliere il codice morto per liberare app.js (era a 2 B dal 
 - **D3 (a):** i piloti «in prova» prima diventano robusti (`data-sezione`, evento `imc:esito` invece del testo dei titoli), poi predefiniti.
 - **D12 (a):** carta comparativa con il fronte «“A” o “B”? Perché?» senza dire quale (richiamo attivo).
 - **D19:** il questionario era già stato ridotto il 06/12 (v0.81.0): restano solo domande che cambiano il piano (rMEQ, sonno, pausa); «reazione all'errore» e le 3 domande AI erano già tolte. L'utente chiede di rimandare a fine progetto ogni personalizzazione ulteriore del piano (cronotipo più fine, blocco massimo, reazione all'errore).
+
+## Decisioni del 09/12 sera (D10, D13, U-175, rilascio)
+- **D10 (a):** le Note di Altro si uniscono agli Appunti con una migrazione idempotente (una volta sola, titolo, testo e data conservati); «Nota» apre un appunto. Un solo archivio di testo libero (regola ⭐ di allineamento).
+- **D13 (a, b, c):** Tabelle — le righe con data compaiono anche in Agenda, Giorno e Settimana; tolto il modello «Studio» con materie fisse; la colonna Materia usa il selettore materie dell'app.
+- **U-175:** testo minimo 12 px (i 10 e 11 px salgono a 12, verificato il Mese a 360 px); «Dimensione testo» resta fino a 1,25 (la scala è uno zoom della pagina: 1,5 richiederebbe di rifarla in rem).
+- **Rilascio:** merge su `main` stasera solo con batteria completa, CI e giri v3 con AI vera verdi, e riepilogo all'utente prima.
+- **U-130 resta aperto:** il proprietario si riconosce dall'hash SHA-256 della sua email; togliere l'indirizzo dai test richiederebbe un hash di prova accettato anche in produzione (una porta laterale).
