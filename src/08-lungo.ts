@@ -103,7 +103,7 @@ const MenuLungo = {
       g ? { t: 'Sposta', sotto: 'a un altro giorno', ic: 'cal', f: () => apriSposta(v, g, p) } : null,
       { t: 'Avvia timer', sotto: (v.min || Timer.durate().studio) + ' min su ' + et, ic: 'cronometro',
         f: () => Timer.avvia({ m: p.vincoliAI ? p.vincoliAI.materiaCodice : materiaDi(k || v.k), k: k || v.k, titolo: et, durata: v.min || undefined }) },
-      mz.length ? { t: 'Flashcard dello step', sotto: Carte.conta(mz.map(m => m.id)).totale + ' carte', ic: 'carte', f: () => vaiStudio('carte') } : null,
+      mz.length ? { t: 'Flashcard dello step', sotto: plurale(Carte.conta(mz.map(m => m.id)).totale, 'carta', 'carte'), ic: 'carte', f: () => vaiStudio('carte') } : null,
       ap.length ? { t: 'Appunto: ' + (ap[0].titolo || et), ic: 'documento', f: () => apriAppunto(ap[0]) }
         : { t: 'Nuovo appunto su ' + et, ic: 'piu', f: () => apriAppunto(undefined, t ? { sub: k } : { titolo: v.t }) },
     ].filter(Boolean) as VoceLungo[];

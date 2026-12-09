@@ -347,7 +347,7 @@ Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
 | U-072 | bassa | S | Testi che rimandano a interfacce sparite; «[object Object] carte» | `src/07-locale.ts:133-134`; `src/07-ia.ts:565,611,616,630`; `src/08-lungo.ts:68-71,98`; `src/su-richiesta/07-aiuti.ts:32`; `src/07-importadrive.ts:567`; `src/su-richiesta/07-preparazione.ts:16` |  |
-| U-177 | bassa | S | Plurali sbagliati («1 sezioni», «1 carte») | `src/07-coda.ts:54`; `src/07-appunti.ts:361`; `src/08-viste.ts:272` |  |
+| U-177 | bassa | S | Plurali sbagliati («1 sezioni», «1 carte») | `src/07-coda.ts:54`; `src/07-appunti.ts:361`; `src/08-viste.ts:272` || ✅ 09/12 notte sul ramo: `plurale(n, uno, tanti)` in `src/01-util.ts`, usata nei punti segnalati: coda di Oggi («1 sezione»), Appunti (elenco e avvisi «1 carta»), menu del tasto Studio, etichetta del giorno nel Mese («1 impegno»), ripasso su misura. Restano altri «N domande» con N quasi mai 1 (non toccati). Test `test/u177_plurali.py` 5 controlli, 2 rossi sulla base a8451c1 |
 
 ### singolo — Interventi singoli (21 aperti, 45.5 h; U-212 chiuso sul ramo il 08/12, U-210 il 09/12)
 

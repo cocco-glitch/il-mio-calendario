@@ -299,11 +299,11 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     }
     testo.value = come === 'sostituisci' ? t + '\n' : testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + t + '\n'; modifica(); salvaOra();
     const n = Appunti.estraiCarte(testo.value).length;
-    if (come === 'sostituisci' && prima.trim()) avviso('✓ Testo sostituito' + (n ? ' · 🃏 ' + n + ' carte' : ''), 10000, undefined, [{ testo: 'Annulla', fn: () => {
+    if (come === 'sostituisci' && prima.trim()) avviso('✓ Testo sostituito' + (n ? ' · 🃏 ' + plurale(n, 'carta', 'carte') : ''), 10000, undefined, [{ testo: 'Annulla', fn: () => {
       testo.value = prima; modifica(); salvaOra();
       void Stato.atomico(() => { for (const c of carteP) { delete c.deleted; Stato.salva(c, true); } }).then(() => avviso('Testo e flashcard ripristinati.'));
     } }]);
-    else avviso('✓ Testo aggiunto' + (n ? ' · 🃏 ' + n + ' carte' : ''));
+    else avviso('✓ Testo aggiunto' + (n ? ' · 🃏 ' + plurale(n, 'carta', 'carte') : ''));
   }); };
   // v0.36: tutto schermo (come Note di iPad) con il pannello del testo a scomparsa
   let pieno = false, testoAperto = false;
@@ -408,7 +408,7 @@ function vistaAppunti(): HTMLElement {
     if (griglia) return lungo(h('button.nota-tessera', { onclick: () => apriAppunto(a) },
       h('span.nota-anteprima' + (manoVuota(a.mano) ? '.testo' : ''), null, !manoVuota(a.mano) ? h('img', { src: miniaturaMano(a), alt: '', loading: 'lazy' }) : (anteprima || 'Appunto vuoto')),
       h('span.nota-titolo', null, a.sub ? segnoMateria(a.sub) : null, a.titolo || 'Appunto'),
-      h('span.nota-sotto', null, quando + (a.sub ? ' · ' + Studio.etichetta(a.sub) : '') + (n ? ' · ' + n + ' carte' : ''))), menu, a.titolo || 'Appunto');
+      h('span.nota-sotto', null, quando + (a.sub ? ' · ' + Studio.etichetta(a.sub) : '') + (n ? ' · ' + plurale(n, 'carta', 'carte') : ''))), menu, a.titolo || 'Appunto');
     return lungo(h('button.voce-lista', { onclick: () => apriAppunto(a) }, h('span.voce-corpo', null,
       h('span.voce-titolo', null, a.sub ? segnoMateria(a.sub) : null, (!manoVuota(a.mano) ? '✍️ ' : '') + (a.titolo || 'Appunto')),
       h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, (a.sub ? Studio.etichetta(a.sub) + (a.micro ? ' ' + a.micro : '') + ' · ' : '') + (n ? '🃏 ' + n + ' · ' : '') + (a.drive ? (Appunti.daSalvareSuDrive(a) ? '☁︎ da aggiornare · ' : '☁︎ · ') : '') + quando + (anteprima ? ' — ' + anteprima : '')))), menu, a.titolo || 'Appunto');

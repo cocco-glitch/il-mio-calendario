@@ -71,7 +71,7 @@ const RipassoCarte = (() => {
     const lotti = file.map(x => ({ x, d: Carte.leggi(x.name, x.testo) }));
     const tot = lotti.reduce((n, l) => n + l.d.carte.length, 0);
     const f = foglio({ titolo: 'Anteprima import', corpo: h('div.ripasso-misura', null,
-      ...lotti.map(({ x, d }) => h('div', { 'data-anteprima': '' }, h('h3', null, (d.nome || x.name.replace(/.[^.]+$/, '')) + ' · ' + d.carte.length + ' carte'),
+      ...lotti.map(({ x, d }) => h('div', { 'data-anteprima': '' }, h('h3', null, (d.nome || x.name.replace(/.[^.]+$/, '')) + ' · ' + plurale(d.carte.length, 'carta', 'carte')),
         ...d.carte.slice(0, 5).map(c => h('div.carta-anteprima', { style: { borderTop: '1px solid var(--bordo, #ddd)', padding: '6px 0', overflowWrap: 'anywhere' } }, h('div', { innerHTML: htmlCarta(c.f, 'mostra') }), h('div.tenue', { innerHTML: htmlCarta(c.r) }))),
         d.carte.length > 5 ? h('p.tenue.piccolo', null, '… e altre ' + (d.carte.length - 5)) : null)),
       h('div.azioni', null,
@@ -94,7 +94,7 @@ const RipassoCarte = (() => {
       const n: Record<Livello, number> = { nuova: 0, fragile: 0, recente: 0, consolidata: 0 }; for (const v of base) n[livello(v, k)]++;
       livelli.textContent = (Object.keys(n) as Livello[]).map(l => NOMI_LIV[l] + ' ' + n[l]).join(' · ') + '. Consolidate: stabilità di almeno 21 giorni e ricordo atteso ≥ 90%.';
       const s = scegli(f, k);
-      stima.textContent = s.coda.length ? s.coda.length + ' carte' + (s.libere.size ? ', di cui ' + s.libere.size + ' fuori scadenza: ripasso libero, le date di ripasso non cambiano' : '') + (s.fine ? '. Si chiude dopo 5 minuti.' : '.') : 'Nessuna carta con questi filtri.';
+      stima.textContent = s.coda.length ? plurale(s.coda.length, 'carta', 'carte') + (s.libere.size ? ', di cui ' + s.libere.size + ' fuori scadenza: ripasso libero, le date di ripasso non cambiano' : '') + (s.fine ? '. Si chiude dopo 5 minuti.' : '.') : 'Nessuna carta con questi filtri.';
     };
     [sMat, sMaz, sCon, sLiv, sMod].forEach(s => s.addEventListener('change', aggiorna));
     const riga = (t: string, s: HTMLElement) => h('label.ripasso-filtro', null, h('span', null, t), s);

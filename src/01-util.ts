@@ -77,6 +77,8 @@ function uid(): string {
 // un impegno alle 15:00 resta alle 15:00.
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
+/** U-177: «1 carta», «3 carte» (prima «1 carte», «1 sezioni»). */
+function plurale(n: number, uno: string, tanti: string): string { return n + ' ' + (n === 1 ? uno : tanti); }
 function ymd(d: Date): string { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 function hm(d: Date): string { return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
 function dtStr(d: Date): string { return ymd(d) + 'T' + hm(d); }

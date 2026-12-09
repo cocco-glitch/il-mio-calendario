@@ -278,7 +278,7 @@ function vistaMese(): HTMLElement {
     const nTask = taskDelGiorno(g).length;
     const cls = (g.getMonth() !== primo.getMonth() ? '.fuori' : '') + (stessoGiorno(g, oggi()) ? '.oggi' : '') + (stessoGiorno(g, UI.data) ? '.sel' : '');
     griglia.appendChild(lungo(h('button.mese-cella' + cls, {
-      'aria-label': dataLunga(g) + ', ' + occ.length + ' impegni',
+      'aria-label': dataLunga(g) + ', ' + plurale(occ.length, 'impegno', 'impegni'),
       onclick: () => { if (stessoGiorno(g, UI.data)) vai('cal', 'giorno', g); else { UI.data = g; disegna(); } },
     },
       h('span.mese-num', null, String(g.getDate())),

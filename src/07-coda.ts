@@ -51,7 +51,7 @@ const CodaRipasso = (() => {
   }
   function appunti(g: string): ElemCoda[] {
     return Appunti.appuntiDaRipassare().map(a => {
-      const sotto = 'Copri e ricorda · ' + Appunti.daRipassare(a).length + ' sezioni';
+      const sotto = 'Copri e ricorda · ' + plurale(Appunti.daRipassare(a).length, 'sezione', 'sezioni');
       return { sorgente: 'appunti' as SorgenteCoda, id: a.id, materia: a.sub ? materiaDi(a.sub) : undefined, n: 1, min: 4, rischio: 1 - Ripassi.ritenzione(g), priorita: 0,
         titolo: '🧠 ' + a.titolo, sotto, voce: { tipo: 'appunto' as VoceSessione['tipo'], titolo: '🧠 ' + a.titolo, sotto, min: 4, id: a.id }, apri: () => apriCornell(a, true) };
     });
