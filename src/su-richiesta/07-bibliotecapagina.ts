@@ -13,7 +13,7 @@ const BibliotecaPagina = (() => {
   const attivi = () => Biblioteca.libri().filter(l => !l.deleted && (l.pdf || []).length > 0);
   const cartellaDi = (l: LibroRec) => String(l.cartella || '').trim() || nomeMateria(l.materia);
   const pagine = (l: LibroRec) => l.pdf.reduce((s, p) => s + (p.pagine || 0), 0);
-  const plur = plurale;
+  const plur = (n: number, uno: string, piu: string) => n + ' ' + (n === 1 ? uno : piu);
   function dove(l: LibroRec): string {
     const loc = l.pdf.some(locale), drv = l.pdf.some(p => p.id && !locale(p));
     return loc && drv ? 'Su questo dispositivo + Drive' : loc ? 'Su questo dispositivo' : drv ? 'Su Drive' : 'Solo metadati';
@@ -72,18 +72,13 @@ const BibliotecaPagina = (() => {
     foglio({ titolo: 'Aggiungi materiali', etichettaSalva: 'Fatto', senzaBozza: true, salva: () => undefined, corpo: h('div.modulo', null, m.el) });
   }
 
-  /** U-165: con una ricerca che non sta tutta nel titolo, il primo argomento dell'indice che la contiene. */
-  function capitolo(l: LibroRec): string {
-    const p = norm(S.cerca).split(/\s+/).filter(Boolean), x = p.some(w => !norm(l.nome).includes(w)) && (l.indice || []).find(v => p.some(w => norm(v.capitolo).includes(w)));
-    return x ? ' · in «' + x.capitolo + '», p. ' + x.pagina : '';
-  }
   function rigaLibro(l: LibroRec): HTMLElement {
     const c = h('input', { type: 'checkbox', 'aria-label': 'Seleziona il libro ' + l.nome, checked: S.scelti.has(l.id),
       onchange: () => { if (c.checked) S.scelti.add(l.id); else S.scelti.delete(l.id); ridisegna(); } }) as HTMLInputElement;
     return h('div.bib-riga' + (S.libro === l.id ? '.attivo' : ''), null, c,
       lungo(h('button.bib-apri', { type: 'button', onclick: () => apri(l, 'panoramica') },
         h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'),
-        h('span.bib-testo', null, h('span.bib-tit', null, (l.preferito ? '★ ' : '') + l.nome), h('span.bib-sotto', null, cartellaDi(l) + ' · ' + sotto(l) + capitolo(l)))),
+        h('span.bib-testo', null, h('span.bib-tit', null, (l.preferito ? '★ ' : '') + l.nome), h('span.bib-sotto', null, cartellaDi(l) + ' · ' + sotto(l) + BibliotecaUI.capitolo(l, S.cerca)))),
         // 06/12 (⭐ tasti multifunzione): scorciatoie del libro; ognuna resta raggiungibile dal dettaglio o dalla selezione
         () => [l.pdf[0] ? { t: 'Leggi', ic: 'documento', f: () => leggi(l, l.pdf[0]) } : null, { t: 'Indice', ic: 'libri', f: () => apri(l, 'indice') },
           { t: l.preferito ? 'Togli dai preferiti' : 'Aggiungi ai preferiti', ic: 'stella', f: () => void Stato.salva({ ...l, preferito: !l.preferito }).then(ridisegna) },
@@ -190,7 +185,8 @@ const BibliotecaPagina = (() => {
   async function correggi(l: LibroRec, i: number): Promise<void> {
     const prima = l.indice || [], x = prima[i]; if (!x) return;
     const r = await chiedi('Pagina di «' + x.capitolo + '»', [{ testo: 'Salva', valore: '' }], 'Il numero stampato sul libro, come nell’indice (es. 35 o xii).', String(x.pagina));
-    const t = String(r || '').trim(); if (!/^(\d{1,4}|[ivxlcdm]{1,8})$/i.test(t)) return;
+    if (r == null) return;
+    const t = r.trim(), e = IndiceArgomenti.controllaPagina(prima, i, t); if (e) return avviso(e);   // U-166
     const nuovo = prima.slice(); nuovo[i] = { ...x, pagina: /^\d+$/.test(t) ? +t : t };
     await Stato.salva({ ...(Stato.prendi<LibroRec>(l.id) || l), indice: nuovo });
     avvisa('«' + x.capitolo + '» ora comincia a p. ' + t + '.', async () => { const q = Stato.prendi<LibroRec>(l.id); if (q) await Stato.salva({ ...q, indice: prima }); S.msg = null; ridisegna(); });

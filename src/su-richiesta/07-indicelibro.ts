@@ -148,5 +148,14 @@ const IndiceArgomenti = (() => {
     quante.forEach((x, i) => { if (x > 25 && x > 3 * m && ![i, i + 1].some(j => dubbie.has(j) || doppie.has(j))) lunghe.add(i); });
     return { dubbie, mancanti, doppie, lunghe, quante };
   }
-  return { scegli, daTesto, fine, vecchio, controlla };
+  /**
+   * U-166: pagina scritta a mano per la voce i; '' se va bene, se no il motivo. Un romano tra due vicini in cifre (o il
+   * contrario) è quasi sempre un refuso; ai bordi di una sequenza (prefazione in romani, poi cifre) si accetta tutto.
+   */
+  function controllaPagina(indice: VoceIndice[], i: number, t: string): string {
+    if (!/^(\d{1,4}|[ivxlcdm]{1,8})$/i.test(t)) return 'Scrivi la pagina in cifre (es. 35) o in romani (es. xii).';
+    const cifre = (p: PaginaStampata) => /^\d+$/.test(String(p)), a = indice[i - 1], b = indice[i + 1];
+    return a && b && cifre(a.pagina) === cifre(b.pagina) && cifre(a.pagina) !== cifre(t) ? 'Gli argomenti vicini hanno pagine in ' + (cifre(t) ? 'romani' : 'cifre') + ': scrivila così.' : '';
+  }
+  return { scegli, daTesto, fine, vecchio, controlla, controllaPagina };
 })();

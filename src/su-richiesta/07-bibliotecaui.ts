@@ -228,5 +228,14 @@ const BibliotecaUI = (() => {
       .sort((a, b) => String(a.aggiornato || '').localeCompare(String(b.aggiornato || '')));
     return { passi, elementi, piani };
   }
-  return { cestinaPdf, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
+  /**
+   * U-165 (qui e non in biblioteca-pagina.js, al tetto di 8 KB): con una ricerca della Biblioteca che non sta tutta nel
+   * titolo, il primo argomento dell'indice che la contiene, per la riga del libro.
+   */
+  function capitolo(l: LibroRec, cerca: string): string {
+    const n = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), p = n(cerca).split(/\s+/).filter(Boolean);
+    const x = p.some(w => !n(l.nome).includes(w)) && (l.indice || []).find(v => p.some(w => n(v.capitolo).includes(w)));
+    return x ? ' · in «' + x.capitolo + '», p. ' + x.pagina : '';
+  }
+  return { cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
 })();
