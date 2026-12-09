@@ -5,7 +5,7 @@
 // Stesso archivio del foglio di «Crea piano» (record `libro`): nessuna seconda copia dei dati.
 
 const BibliotecaPagina = (() => {
-  const S = { vista: 'tutti', cerca: '', libro: '', tab: 'panoramica', scelti: new Set<string>(), file: new Set<string>(),
+  const S = { vista: 'tutti', cerca: '', libro: '', tab: 'panoramica', scelti: new Set<string>(), file: new Set<string>(), seleziona: false,
     msg: null as null | { t: string; annulla?: () => Promise<void>; ferma?: () => void } };
   let radice: HTMLElement | null = null;
   const norm = (s: string) => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -57,13 +57,13 @@ const BibliotecaPagina = (() => {
   async function cestinaLibri(ids: Iterable<string> = Array.from(S.scelti)): Promise<void> {
     const m = new Map<string, Set<string>>(); let n = 0;
     for (const id of ids) { const l = Stato.prendi<LibroRec>(id); if (l) { const f = l.pdf.filter(p => p.id).map(p => p.id!); n += f.length; m.set(id, new Set(f)); } }
-    S.scelti.clear(); await cestina(m, plur(m.size, 'libro', 'libri') + ' (' + plur(n, 'PDF', 'PDF') + ')');
+    fine(); await cestina(m, plur(m.size, 'libro', 'libri') + ' (' + plur(n, 'PDF', 'PDF') + ')');
   }
   async function spostaLibri(): Promise<void> {
     const ids = Array.from(S.scelti), dove = await chiedi('Cartella per ' + plur(ids.length, 'libro', 'libri'), [{ testo: 'Sposta', valore: '' }], 'Vuoto = cartella della materia.', S.vista.startsWith('c:') ? S.vista.slice(2) : '');
     if (dove === null) return;
     for (const id of ids) { const l = Stato.prendi<LibroRec>(id); if (!l) continue; const n = { ...l }; if (dove.trim()) n.cartella = dove.trim(); else delete n.cartella; await Stato.salva(n); }
-    S.scelti.clear(); avvisa(plur(ids.length, 'libro spostato', 'libri spostati') + (dove.trim() ? ' in «' + dove.trim() + '»' : ' nella cartella della materia') + '.');
+    fine(); avvisa(plur(ids.length, 'libro spostato', 'libri spostati') + (dove.trim() ? ' in «' + dove.trim() + '»' : ' nella cartella della materia') + '.');
   }
   const btn = (t: string, fn: () => unknown, eti?: string) => h('button.btn.neutro', { type: 'button', 'aria-label': eti || null, onclick: () => { Promise.resolve(fn()).catch((e: any) => avvisa('Errore: ' + (e && e.message || e))); } }, t);
 
@@ -76,17 +76,20 @@ const BibliotecaPagina = (() => {
   function rigaLibro(l: LibroRec): HTMLElement {
     const c = h('input', { type: 'checkbox', 'aria-label': 'Seleziona il libro ' + l.nome, checked: S.scelti.has(l.id),
       onchange: () => { if (c.checked) S.scelti.add(l.id); else S.scelti.delete(l.id); ridisegna(); } }) as HTMLInputElement;
-    return h('div.bib-riga' + (S.libro === l.id ? '.attivo' : ''), null, c,
+    // 09/12 (U-178): le caselle compaiono solo selezionando («Seleziona» in testata o tenendo premuto un libro), non su ogni riga
+    return h('div.bib-riga' + (S.libro === l.id ? '.attivo' : ''), null, selezione() ? c : null,
       lungo(h('button.bib-apri', { type: 'button', onclick: () => apri(l, 'panoramica') },
         h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'),
         h('span.bib-testo', null, h('span.bib-tit', null, (l.preferito ? '★ ' : '') + l.nome), h('span.bib-sotto', null, cartellaDi(l) + ' · ' + sotto(l) + BibliotecaUI.capitolo(l, S.cerca)))),
         // 06/12 (⭐ tasti multifunzione): scorciatoie del libro; ognuna resta raggiungibile dal dettaglio o dalla selezione
         () => [l.pdf[0] ? { t: 'Leggi', ic: 'documento', f: () => leggi(l, l.pdf[0]) } : null, { t: 'Indice', ic: 'libri', f: () => apri(l, 'indice') },
+          { t: 'Seleziona', ic: 'spunta', f: () => { S.seleziona = true; S.scelti.add(l.id); ridisegna(); } },
           { t: l.preferito ? 'Togli dai preferiti' : 'Aggiungi ai preferiti', ic: 'stella', f: () => void Stato.salva({ ...l, preferito: !l.preferito }).then(ridisegna) },
           { t: 'Nel cestino…', ic: 'cestino', pericolo: true, f: () => void chiedi('Spostare nel cestino?', [{ testo: 'Nel cestino', valore: '1', pericolo: true }], l.nome).then(s => { if (s) void cestinaLibri([l.id]); }) }], l.nome));
   }
+  const selezione = () => S.seleziona || S.scelti.size > 0, fine = () => { S.scelti.clear(); S.seleziona = false; };
   function apri(l: LibroRec, tab: string): void { S.libro = l.id; S.tab = tab; S.file.clear(); S.msg = null; ridisegna(); }
-  const scegli = (k: string) => { S.vista = k; S.libro = ''; S.scelti.clear(); S.msg = null; ridisegna(); };
+  const scegli = (k: string) => { S.vista = k; S.libro = ''; fine(); S.msg = null; ridisegna(); };
   /** D5.3 (dal 04/12 per tutti): le viste (fino a 9 con le cartelle) stanno in un menu sul titolo, non in una barra laterale. */
   function menuViste(): HTMLElement {
     const b = tendina(titoloVista() + ' ▾', () => voci().filter(v => typeof v !== 'string').map(v => { const [k, t, n] = v as [string, string, number | null];
@@ -97,9 +100,10 @@ const BibliotecaPagina = (() => {
     if (S.vista === 'cestino') return cestino();
     const ls = filtra(), n = S.scelti.size;
     const sel = n ? h('div.bib-sel', { role: 'region', 'aria-label': 'Libri selezionati' }, h('b', null, plur(n, 'libro selezionato', 'libri selezionati')),
-      btn('📁 Sposta ' + plur(n, 'libro', 'libri'), spostaLibri), btn('🗑 Nel cestino', cestinaLibri, 'Metti nel cestino ' + plur(n, 'libro', 'libri')), btn('Deseleziona', () => { S.scelti.clear(); ridisegna(); })) : null;
+      btn('📁 Sposta ' + plur(n, 'libro', 'libri'), spostaLibri), btn('🗑 Nel cestino', cestinaLibri, 'Metti nel cestino ' + plur(n, 'libro', 'libri')), btn('Deseleziona', () => { fine(); ridisegna(); })) : null;
     return h('section.bib-centro', { 'aria-label': titoloVista() },
-      h('div.bib-intesta', null, h('h2', null, menuViste()), h('span.tenue.piccolo', null, plur(ls.length, 'libro', 'libri'))),
+      h('div.bib-intesta', null, h('h2', null, menuViste()), h('span.tenue.piccolo', null, plur(ls.length, 'libro', 'libri'),
+        ls.length ? h('button.btn-testo', { type: 'button', 'aria-pressed': String(selezione()), onclick: () => { if (selezione()) fine(); else S.seleziona = true; ridisegna(); } }, selezione() ? ' · Fine' : ' · Seleziona') : null)),
       ls.length ? h('div.bib-lista', null, ls.map(rigaLibro)) : h('div.vuoto', null, S.cerca ? 'Nessun materiale trovato per «' + S.cerca + '».' : attivi().length ? 'Nessun libro in questa vista.' : 'Biblioteca vuota: tocca «＋ Aggiungi» per i PDF dal dispositivo o da Drive.'),
       sel);
   }

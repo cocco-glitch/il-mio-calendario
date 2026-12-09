@@ -26,6 +26,8 @@ Object.assign(ICONE, {
   luna: '<path d="M19.5 14.5A7.5 7.5 0 1 1 9.5 4.5a6 6 0 0 0 10 10z"/>',
   cronometro: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5M10 2.5h4M18 6.5l1.5-1.5"/>',
   stella: '<path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>',
+  // 09/12 (U-178): lo stato attivo si vede, stella piena (★); quella vuota (☆) resta il contorno
+  stellapiena: '<path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z" fill="currentColor"/>',
   robot: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4.5V8M9.5 12.5v1.5M14.5 12.5v1.5M2.5 13v2M21.5 13v2"/>',
   tazza: '<path d="M4.5 9h11v5.5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM15.5 10.5h1.8a2.3 2.3 0 0 1 0 4.6h-1.8M8 3.5v2.5M12 3.5v2.5"/>',
   graffetta: '<path d="M19.5 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.5-8.5a3.4 3.4 0 0 1 4.8 4.8l-8.4 8.4a1.8 1.8 0 0 1-2.5-2.5l7.6-7.6"/>',
@@ -93,7 +95,7 @@ const SIMBOLI: Record<string, string | null> = {
   '🔁': 'ripeti', '🔄': 'ripeti', '📎': 'graffetta', '🔗': 'collega', '👁': 'occhio', '🙈': 'nascondi', '📑': 'modello', '📄': 'documento',
   '📁': 'cartella', '📂': 'cartella', '🧩': 'tassello', '📋': 'appunti', '🧪': 'provetta', '☝': 'dito', '⌨': 'tastiera', '💡': 'lampadina',
   '🛟': 'salvagente', '🔎': 'cerca', '🔍': 'cerca', '🎯': 'bersaglio', '📊': 'grafico', '⚙': 'ingranaggio', '☑': 'spunta', '✒': 'penna',
-  '🖍': 'evidenziatore', '🧽': 'gomma', '➰': 'lazo', '🖼': 'immagine', '📱': 'telefono', '📤': 'carica', '🔔': 'campana', '★': 'stella', '⭐': 'stella', '🃏': 'carte', '▶': 'play', '⏸': 'pausa', '⏹': 'stop',
+  '🖍': 'evidenziatore', '🧽': 'gomma', '➰': 'lazo', '🖼': 'immagine', '📱': 'telefono', '📤': 'carica', '🔔': 'campana', '★': 'stellapiena', '☆': 'stella', '⭐': 'stella', '🃏': 'carte', '▶': 'play', '⏸': 'pausa', '⏹': 'stop',
   '🎙': 'microfono', '📏': 'righello', '🧮': 'calcolo', '⧉': 'duplica', '⋯': 'altro', '▾': 'giu', '▴': 'su', '╱': 'linea', '↗': 'freccia', '▭': 'rett', '◯': 'cerchio', '△': 'triangolo', '⁙': 'puntini', '▦': 'griglia', '☰': 'righe', '▢': 'foglio', '◧': 'cornell', '▤': 'esercizio', '■': 'foglionero', '┄': 'tratteggio', '⟳': 'ruota', '↶': 'annulla', '↷': 'rifai', '⤢': 'espandi', '⤡': 'riduci', '🖊': 'penna',
   '😵': null, '😕': null, '😐': null, '🙂': null, '🔥': null, '😌': null,
 };

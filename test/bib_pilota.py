@@ -41,6 +41,7 @@ with sync_playwright() as p:
     ok(pg.locator('.bib-riga').count() == 2, 'una cartella dal menu mostra i suoi libri')
     pg.locator('.bv-viste').click(); pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
     ok(pg.locator('.tendina-menu').count() == 0, 'Esc chiude il menu')
+    pg.get_by_role('button', name='Seleziona').first.click()   # 09/12 (U-178): le caselle compaiono solo selezionando
     pg.locator('.bib-riga input').first.check(); pg.wait_for_timeout(150)
     ok(pg.locator('.bib-sel button').count() == 3, 'la selezione dei libri resta (Sposta, Cestino, Deseleziona)')
     pg.locator('.bv-viste').click(); pg.locator('.tendina-menu button', has_text='Tutti').click(); pg.wait_for_timeout(200)

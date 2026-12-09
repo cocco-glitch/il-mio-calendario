@@ -1,0 +1,50 @@
+"""U-178 (FINALE.md, R13): in Biblioteca la stella dei preferiti era vuota anche sui preferiti («★» diventava il contorno, «☆» restava un
+carattere) e ogni riga mostrava una casella di selezione. Ora: ★ = stella piena (SVG con fill), ☆ = contorno; le caselle compaiono solo
+con «Seleziona» in testata o con «Seleziona» tenendo premuto un libro; «Deseleziona»/«Fine» e il cambio di vista le richiudono.
+Percorso in Chromium a 360 px: Studio › Biblioteca con due libri (uno preferito), dettaglio del preferito. Servizi simulati: nessuno (dati locali)."""
+import os
+from playwright.sync_api import sync_playwright
+from comune import servi
+
+root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
+srv, _ = servi(root)
+url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT')
+    ctx.route('https://**/*', lambda r: r.abort())
+    pg = ctx.new_page(); pe = []
+    pg.on('pageerror', lambda e: pe.append(str(e)))
+    pg.goto(url); pg.wait_for_function("() => typeof Stato !== 'undefined' && !!document.querySelector('main')")
+    pg.evaluate("""() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove());
+      for (const [id, nome, pref] of [['L1', 'Biochimica', true], ['L2', 'Fisiologia', false]])
+        Stato.salva({ id, type: 'libro', updatedAt: 0, nome, materia: 'Biologia', cartella: 'Biologia', preferito: pref, pdf: [{ id: 'drv-' + id, nome: nome + '.pdf', pagine: 10 }], fonte: 'auto', mappa: null }, true);
+      vai('biblioteca'); }""")
+    pg.wait_for_selector('.bib-riga', timeout=8000)
+    ok(pg.locator('.bib-riga input[type=checkbox]').count() == 0, 'A: nessuna casella sulle righe finché non si seleziona (%d)' % pg.locator('.bib-riga input[type=checkbox]').count())
+    piena = pg.evaluate("() => { const r = [...document.querySelectorAll('.bib-riga')].find(x => x.textContent.includes('Biochimica')); const p = r && r.querySelector('.bib-tit svg path'); return p ? p.getAttribute('fill') : null; }")
+    ok(piena == 'currentColor', 'B: il preferito ha la stella piena (fill=%s)' % piena)
+    pg.get_by_role('button', name='Seleziona').first.click(); pg.wait_for_timeout(150)
+    ok(pg.locator('.bib-riga input[type=checkbox]').count() == 2, 'C: «Seleziona» mostra le caselle (%d)' % pg.locator('.bib-riga input[type=checkbox]').count())
+    pg.locator('.bib-riga input').first.check(); pg.wait_for_timeout(150)
+    ok(pg.locator('.bib-sel').count() == 1, 'D: con un libro scelto compare la barra della selezione')
+    pg.locator('.bib-sel').get_by_role('button', name='Deseleziona').click(); pg.wait_for_timeout(150)
+    ok(pg.locator('.bib-riga input[type=checkbox]').count() == 0, 'E: «Deseleziona» chiude la selezione e toglie le caselle')
+    # tieni premuto (tasto destro = contextmenu, gestito da lungo()) → «Seleziona»
+    pg.locator('.bib-apri').nth(1).click(button='right'); pg.wait_for_selector('.lungo-menu .lungo-voce'); pg.wait_for_timeout(700)
+    voci = pg.locator('.lungo-voce').all_inner_texts()
+    pg.locator('.lungo-voce', has_text='Seleziona').click(); pg.wait_for_timeout(600)
+    ok(pg.locator('.bib-riga input:checked').count() == 1 and pg.locator('.bib-sel').count() == 1, 'F: «Seleziona» dal tocco prolungato sceglie quel libro (%s, %d caselle, %d scelte, dettaglio %d)' % (voci, pg.locator('.bib-riga input').count(), pg.locator('.bib-riga input:checked').count(), pg.locator('.bib-dettaglio').count()))
+    pg.locator('.bib-sel').get_by_role('button', name='Deseleziona').click(); pg.wait_for_timeout(150)
+    pg.locator('.bib-apri', has_text='Biochimica').click(); pg.wait_for_timeout(250)
+    st = pg.evaluate("() => { const b = document.querySelector('.bib-testa button[aria-pressed]'); const p = b && b.querySelector('svg path'); return b ? [b.getAttribute('aria-pressed'), p ? p.getAttribute('fill') : b.textContent] : null; }")
+    ok(st == ['true', 'currentColor'], 'G: nel dettaglio il preferito ha la stella piena (%s)' % st)
+    ok(not pe, 'H: nessun errore JS (%s)' % pe[:2])
+    b.close()
+srv.shutdown()
+print('TUTTO OK' if not err else 'FALLITI: %d' % len(err))
