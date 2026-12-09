@@ -8,6 +8,9 @@ pronta, test riparazione_quiz). Il filtro ricontrolla i campi nuovi.
 - D: la corretta marcatamente più lunga → riparata accorciandola → pronta.
 - F-I (stessa chiamata del revisore delle correzioni, 0 chiamate in più): «perché» falso riscritto → pronta; senza testo → sospesa;
   distrattore anch'esso corretto sostituito → pronta; corretta non sostenuta → sospesa comunque.
+- J-L (09/12 notte, giro v5: 16 riparazioni su 33 ignorate): il revisore copia le chiavi dell'ingresso nei «campi_nuovi» → valgono come «opzioni» e «perche»:
+  {corretta, distrattori:[{n, opzione, perche}]} (anche solo i distrattori cambiati), {corretta, opzioni: i 4 distrattori, perche: 4},
+  {opzioni: 5, perche: 5 con il primo vuoto per la corretta}.
 - Due materie (statistica, biologia), fonti in italiano. E: nessun errore JS.
 Servizi simulati: mock del cervello (test/mock_cervello.py) con i campi nuovi del revisore scritti qui."""
 import os
@@ -30,6 +33,11 @@ FONTI = {
 RIP = r"""
 window.mockRip = modo => { window._rip = null;
   const base = mockCervello({ prov: 'mock', ripara: d => { window._rip = d.correggi; const ds = d.distrattori.map(x => x.opzione);
+    const it = o => /The sample/.test(o) ? 'La media del campione resta costante' : o, k = ds.findIndex(o => /The sample/.test(o));
+    // 09/12 notte (giro v5, Cohere): le chiavi dell'ingresso copiate nei campi nuovi
+    if (modo === 'chiavi-cd') return { corretta: d.corretta, distrattori: [{ n: k + 1, opzione: it(ds[k]), perche: '«' + it(ds[k]) + '» è sbagliata: la media non resta costante.' }] };
+    if (modo === 'chiavi-o4') return { corretta: d.corretta, opzioni: ds.map(it), perche: d.distrattori.map(x => x.perche) };
+    if (modo === 'chiavi-p5') return { opzioni: [d.corretta, ...ds.map(it)], perche: ['', ...d.distrattori.map(x => x.perche)] };
     return modo === 'male' ? { opzioni: [d.corretta, ...ds] } : modo === 'lunga' ? { opzioni: ['Giusta breve', ...ds] }
       : { opzioni: [d.corretta, ...ds.map(o => /The sample/.test(o) ? 'La media del campione resta costante' : o)] }; } });
   return async (m, o) => {
@@ -41,7 +49,7 @@ window.mockRip = modo => { window._rip = null;
         ...(modo === 'distrattore' || modo === 'corretta-no' ? { distrattori_nuovi: { 1: { opzione: 'Opzione sbagliata riscritta', perche: 'La fonte descrive un meccanismo diverso da questo.' } } } : {}) })) } }; }
     const r = await base(m, o);
     if (r.j && Array.isArray(r.j.domande)) r.j.domande.forEach(d => {
-      if (modo === 'inglese' || modo === 'male') d.o[1] = 'The sample mean always increases with time';
+      if (modo === 'inglese' || modo === 'male' || modo.startsWith('chiavi')) d.o[1] = 'The sample mean always increases with time';
       if (modo === 'lunga') d.o[0] = 'Giusta ma scritta in modo molto più lungo e dettagliato di tutte le altre opzioni, con molte parole in più';
       if (modo === 'sostanza') d.cit = [{ t: 'Questa frase non compare in nessuna delle fonti caricate per il quiz.', f: d.cit[0].f }]; });
     return r; }; };
@@ -78,6 +86,10 @@ with sync_playwright() as p:
         ok(h['pronte'] == 1 and any('Opzione sbagliata riscritta' in str(x) for x in h['o']), 'H (%s): distrattore anch\'esso corretto sostituito → pronta (%d)' % (mat, h['pronte']))
         i = pg.evaluate(GIRO, ['corretta-no', mat, testo])
         ok(i['pronte'] == 0, 'I (%s): corretta non sostenuta → sospesa anche con i testi nuovi (%d)' % (mat, i['pronte']))
+        for modo in ('chiavi-cd', 'chiavi-o4', 'chiavi-p5'):
+            j = pg.evaluate(GIRO, [modo, mat, testo])
+            ok(j['pronte'] == 1 and j['chiesta'] and not any('The sample' in str(x) for x in j['o']) and len(j['o'][0] if j['o'] else []) == 5,
+               'J-L (%s, %s): campi nuovi con le chiavi dell\'ingresso → riparata, pronta (%d, %s, %s)' % (mat, modo, j['pronte'], j['o'], j['sospese']))
         d = pg.evaluate(GIRO, ['lunga', mat, testo])
         ok(d['pronte'] == 1 and d['chiesta'], 'D (%s): corretta marcatamente più lunga accorciata → pronta (%d, %s)' % (mat, d['pronte'], d['sospese']))
     ok(not pagina_err, 'E: nessun errore JS (%s)' % pagina_err[:2])

@@ -11,6 +11,13 @@
 - Q-R (09/12, giudici v4): «quale affermazione è falsa…»: i distrattori sono veri apposta; il secondo revisore lo sa («forma: negativa») e un
   distrattore «non sbagliato» non sospende la domanda se il cieco l'ha risolta; in forma positiva sì.
 - O-P (09/12, giudici v4): il cieco scrive negli errori «…41% di c, corrispondente all'opzione D» (D giusta) → conferma, pronta; con una negazione → sospesa.
+- S-U (09/12 notte, giudici v5: 7-11 buone su 17 sospese): «Le opzioni A, C, D ed E non descrivono correttamente… L'opzione B è corretta» con B giusta
+  → conferma, pronta; «non descrivono correttamente» non è «anch'essa corretta»; «l'opzione C è corretta» con C distrattore → sospesa.
+- V-X (stesse sospese: «manca l'apostrofo in 'del professionista'»): un rilievo SOLO d'italiano del cieco va al secondo revisore come «correggi»
+  (stessa chiamata): se lo corregge → pronta col testo nuovo; se non trova l'errore e non segnala problemi → pronta; se conferma un problema
+  senza correggerlo → non pronta.
+- Y-Z (09/12 notte, giudici v5: 2 buone su 3 sospese così): il cieco sceglie un distrattore E scrive un rilievo di contenuto → arbitra il secondo
+  revisore, che riceve il rilievo («rilievo_cieco»): pronta se conferma il distrattore sbagliato senza problemi, sospesa se gli dà ragione.
 - E: nessun errore JS. Servizi simulati: mock del cervello (test/mock_cervello.py) con il revisore cieco riscritto qui."""
 import os
 from playwright.sync_api import sync_playwright
@@ -27,17 +34,20 @@ def ok(c, m):
 
 # il mock scrive la corretta come «Giusta…»; qui si riscrivono l'esito cieco e si aggiunge l'applicazione alle domande
 RIL = r"""
-window.mockRil = modo => { const base = mockCervello({ prov: 'mock', sbaglia: modo.startsWith('cieca') ? () => true : undefined }); window._corr = '';
+window.mockRil = modo => { const base = mockCervello({ prov: 'mock', sbaglia: modo.startsWith('cieca') ? () => true : undefined,
+    ripara: modo === 'italiano-vero' ? d => ({ domanda: d.domanda.replace(/ risulta corretta/, ' è corretta') }) : undefined }); window._corr = '';
   return async (m, o) => { const sys = m[0].content, us = m[m.length - 1].content;
     if (sys.includes('revisore delle correzioni')) { window._corr = us;
       if (modo === 'negativa' || modo === 'positiva-vero') { const v = JSON.parse(us.split('\n')[1]);   // scambia «sbagliato» con «falso»: i distrattori veri sembrano corretti
         return { prov: 'mock', modello: 'mock', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: true, perche_ok: [true, true, true, true], passaggi_ok: true, distrattori_errati: [false, true, true, true], problema: '' })) } }; }
+      if (modo === 'italiano-no') { const v = JSON.parse(us.split('\n')[1]);
+        return { prov: 'mock', modello: 'mock', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: true, perche_ok: [true, true, true, true], passaggi_ok: true, distrattori_errati: [true, true, true, true], problema: 'L\'errore di concordanza c\'è.' })) } }; }
       if (modo === 'conferma-no' || modo === 'stessa') { const v = JSON.parse(us.split('\n')[1]);
         return { prov: 'mock', modello: 'mock', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: false, perche_ok: [true, true, true, true], passaggi_ok: true, distrattori_errati: [true, true, true, true],
           problema: modo === 'stessa' ? "La risposta corretta deve essere: '" + d.corretta + "'. La fonte lo conferma." : 'Manca la condizione sulle frequenze attese.' })) } }; }
       if (modo.startsWith('cieca')) { const v = JSON.parse(us.split('\n')[1]);
         return { prov: 'mock', modello: 'mock', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: true, perche_ok: [true, true, true, true], passaggi_ok: true, problema: '',
-          distrattori_errati: [1, 2, 3, 4].map(n => modo === 'cieca-si' || n !== d.scelto_alla_cieca) })) } }; } }
+          distrattori_errati: [1, 2, 3, 4].map(n => modo.startsWith('cieca-si') || n !== d.scelto_alla_cieca) })) } }; } }
     const r = await base(m, o);
     if (r.j && Array.isArray(r.j.domande) && modo === 'negativa') r.j.domande.forEach(d => { d.q = 'Quale delle seguenti affermazioni sul test del chi quadrato è falsa?'; });
     if (r.j && Array.isArray(r.j.domande) && modo === 'positiva-vero') r.j.domande.forEach(d => { d.q = 'Quale affermazione sul test del chi quadrato è corretta?'; });
@@ -57,6 +67,13 @@ window.mockRil = modo => { const base = mockCervello({ prov: 'mock', sbaglia: mo
         if (modo === 'negativa' || modo === 'positiva-vero') x.errori_contenuto = 'La fonte afferma che il valore critico vale 5,99 con due gradi di libertà.';
         if (modo === 'conferma' || modo === 'conferma-no') x.errori_contenuto = 'La fonte afferma che il valore critico vale 5,99 con due gradi di libertà.';
         if (modo === 'applicazione') x.applicazione_verificata = false;
+        if (modo.endsWith('-cont')) x.errori_contenuto = 'La fonte dice che il valore critico vale 5,99 solo con due gradi di libertà.';
+        // 09/12 notte (giudici v5): conferma esplicita della lettera giusta, negazioni di «correttamente», rilievi d'italiano
+        const tutte4 = 'ABCDE'.split('').filter(l => l !== g);
+        if (modo === 'conferma-esplicita') x.errori_contenuto = 'Le opzioni ' + tutte4.slice(0, 3).join(', ') + ' ed ' + tutte4[3] + ' non descrivono correttamente il valore critico. L\'opzione ' + g + ' è corretta perché la fonte lo afferma.';
+        if (modo === 'non-correttamente') x.errori_contenuto = 'Le opzioni ' + altre[0] + ', ' + altre[1] + ' ed ' + altre[2] + ' non descrivono correttamente il test secondo la fonte.';
+        if (modo === 'distrattore-corretto') x.errori_contenuto = 'L\'opzione ' + altre[0] + ' è corretta secondo la fonte.';
+        if (modo.startsWith('italiano')) x.errori_italiano = 'Manca l\'apostrofo in «risulta corretta».';
         // 09/12 (giudici: 3 buone sospese per «Esito incompleto»): forme diverse dello stesso esito, non difetti della domanda
         if (modo === 'forme') { x.ambigua = 'false'; x.errori_contenuto = null; delete x.errori_italiano; x.risposta = 'Opzione ' + x.risposta + ') ' + 'testo'; }
         if (modo === 'senza-risposta') delete x.risposta; });
@@ -69,7 +86,7 @@ GIRO = """async ([modo]) => { const acc = CodaQuiz.accountAttuale(); await CodaQ
   const chiama = mockRil(modo); let r, k = 0;
   do { r = await CodaQuizRunner.avanza(acc, 'ril', { chiama, soloLavori: [l.id] }); } while (r.esito === 'checkpoint' && ++k < 1);
   const x = (await CodaQuiz.lista(acc)).find(y => y.id === l.id);
-  return { pronte: (x.risultati || []).length, appRev: window._appRev, app: (x.risultati || []).map(d => d.applicazione || ''), sospese: (x.revisioni || x.sospese || []).map(s => (s.motivi || [s.motivo]).join(' · ')), corr: window._corr }; }"""
+  return { pronte: (x.risultati || []).length, q: (x.risultati || []).map(d => d.domanda || d.q), appRev: window._appRev, app: (x.risultati || []).map(d => d.applicazione || ''), sospese: (x.revisioni || x.sospese || []).map(s => (s.motivi || [s.motivo]).join(' · ')), corr: window._corr }; }"""
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -115,6 +132,22 @@ with sync_playwright() as p:
     ok(cn2['pronte'] == 0 and any(m.startswith('Correzione:') for m in cn2['sospese']), 'M: rilievo a parole e il secondo revisore trova un problema → sospesa con il suo esito (%s)' % cn2['sospese'])
     st = pg.evaluate(GIRO, ['stessa'])
     ok(st['pronte'] == 1 and not st['sospese'], 'N: «la corretta deve essere: <la stessa>» → è una conferma, pronta (%d, %s)' % (st['pronte'], st['sospese']))
+    ce = pg.evaluate(GIRO, ['conferma-esplicita'])
+    ok(ce['pronte'] == 1 and not ce['sospese'], 'S: «le opzioni … non descrivono correttamente; l\'opzione <giusta> è corretta» → conferma, pronta (%d, %s)' % (ce['pronte'], ce['sospese']))
+    nc = pg.evaluate(GIRO, ['non-correttamente'])
+    ok(nc['pronte'] == 1 and not nc['sospese'], 'T: «i distrattori … non descrivono correttamente» → descrive i distrattori, pronta (%d, %s)' % (nc['pronte'], nc['sospese']))
+    dc = pg.evaluate(GIRO, ['distrattore-corretto'])
+    ok(dc['pronte'] == 0 and any(m.startswith('contenuto:') for m in dc['sospese']), 'U: «l\'opzione <distrattore> è corretta» → sospesa (%s)' % dc['sospese'])
+    itf = pg.evaluate(GIRO, ['italiano-falso'])
+    ok(itf['pronte'] == 1 and not itf['sospese'] and 'italiano:' in itf['corr'], 'V: rilievo d\'italiano che il secondo revisore non conferma → pronta (%d, %s, chiesto: %s)' % (itf['pronte'], itf['sospese'], 'italiano:' in itf['corr']))
+    itv = pg.evaluate(GIRO, ['italiano-vero'])
+    ok(itv['pronte'] == 1 and itv['q'] and ' è corretta' in itv['q'][0], 'W: rilievo d\'italiano corretto dal secondo revisore nella stessa chiamata → pronta col testo nuovo (%d, %s)' % (itv['pronte'], itv['q']))
+    itn = pg.evaluate(GIRO, ['italiano-no'])
+    ok(itn['pronte'] == 0, 'X: errore d\'italiano confermato e non corretto → non pronta (%d, %s)' % (itn['pronte'], itn['sospese']))
+    cc = pg.evaluate(GIRO, ['cieca-si-cont'])
+    ok(cc['pronte'] == 1 and '"rilievo_cieco":' in cc['corr'] and '"scelto_alla_cieca":' in cc['corr'], 'Y: distrattore scelto alla cieca + rilievo di contenuto, il secondo revisore lo smentisce → pronta (%d, %s)' % (cc['pronte'], cc['sospese']))
+    cnc = pg.evaluate(GIRO, ['cieca-no-cont'])
+    ok(cnc['pronte'] == 0 and cnc['sospese'], 'Z: lo stesso, il secondo revisore dà ragione al cieco → sospesa (%s)' % cnc['sospese'])
     ok(not pagina_err, 'E: nessun errore JS (%s)' % pagina_err[:2])
     b.close()
 srv.shutdown()

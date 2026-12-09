@@ -14,9 +14,14 @@ Casi veri dalle domande PRONTE del collaudo con AI vera giudicate alla cieca da 
      sembravano un solo nome proprio); nome di un test con il trattino («Goodness-of-Fit») → nessun problema.
 - K: distrattori estremi («eliminazione totale», «uso esclusivo», «chiusura definitiva»): la risposta si indovina senza studiare → scartata;
      «Solo cinque», «tutte le celle» in statistica, due «esclusivamente» plausibili (interviste strutturate) → nessun problema.
+     K4-K5 (09/12 notte, giudici v5: «tutti i distrattori con Solo/Esclusivamente/Solamente»): «Solo…», «Solamente…», «Only…» contano come estremi
+     (ottica in italiano, biologia in inglese); «non solo… ma anche» no.
 - M: citazione che è una riga d'esercizio da compilare («3rd quartile = ________») → scartata.
 - N: corretta con un formato diverso da tutti i distrattori («H0: …» contro «H0: …; Ha: …») → scartata; «Covalent bonding», «working memory» → parole inglesi;
      «George Washington», «Kraepelin» → nessun problema.
+- P (09/12 notte, giudici v5: «la citazione non contiene il valore 3.00 × 10^8 m/s»): se la corretta ha un numero che nessuna citazione riporta,
+     si aggiunge (0 token) la frase dell'unità che lo contiene, con file e pagina; fisica (fonte inglese) e chimica (fonte italiana). Numero assente
+     dalle fonti → nessuna aggiunta; citazione che ha già il numero → invariata.
 - L: refusi di battitura riparati in locale: «ilinfermiere» → «l'infermiere» (la parola c'è altrove nella domanda), «fuori casa?hanno» → «fuori casa?».
 - P (09/12, libri dell'utente in italiano): con una fonte in italiano le parole che la fonte usa sono italiane («newton», «kelvin», «watt» in fisica,
   «pixel» altrove) → nessun «parole inglesi»; un termine inglese assente dalla fonte («folding», biologia) resta scartato. Con una fonte inglese:
@@ -94,6 +99,9 @@ CASI = {
               cit=[{'t': 'f. 3 rd quartile = ________'}]),
     'N1': mcq("Quale coppia di ipotesi definisce il test per l'omogeneità?", ['H0: Le distribuzioni sono uguali', 'H0: Le distribuzioni sono diverse; Ha: sono uguali.', 'H0: Le popolazioni sono indipendenti; Ha: sono dipendenti.', 'H0: Le medie sono uguali; Ha: sono diverse.', 'H0: Le varianze sono uguali; Ha: sono diverse.'], ['No.', 'No.', 'No.', 'No.']),
     'N2': mcq('Quale legame unisce due atomi che condividono una coppia di elettroni?', ['Legame covalente', 'Covalent bonding', 'Legame ionico', 'Legame metallico', 'Ponte a idrogeno'], ['No.', 'No.', 'No.', 'No.']),
+    'K4': mcq('Come si riflette la luce su uno specchio piano?', ["Con l'angolo di riflessione uguale a quello di incidenza", 'Solo con raggi perpendicolari allo specchio', 'Esclusivamente con luce monocromatica', 'Solamente se lo specchio è curvo verso l’interno', 'Soltanto quando la superficie è bagnata'], ['No.', 'No.', 'No.', 'No.']),
+    'K4b': mcq('Quale molecola attraversa la membrana per diffusione semplice?', ["L'ossigeno", 'Only large proteins', 'Only glucose with a carrier', 'Only charged ions', 'Nessuna molecola'], ['No.', 'No.', 'No.', 'No.']),
+    'K5': mcq('Che cosa compone la membrana plasmatica?', ['Fosfolipidi, proteine e colesterolo', 'Non solo lipidi ma anche acidi nucleici', 'Non solo proteine ma anche amido', 'Solo fosfolipidi senza proteine', 'Cellulosa e lignina'], ['No.', 'No.', 'No.', 'No.']),
     'N3': mcq('Quale presidente firmò il Proclama di emancipazione?', ['Abraham Lincoln', 'George Washington', 'Thomas Jefferson', 'Andrew Jackson', 'Kraepelin'], ['No.', 'No.', 'No.', 'No.']),
     'N4': mcq('Quale sistema di memoria mantiene le informazioni per pochi secondi?', ['La memoria di lavoro', 'Il working memory buffer', 'La memoria semantica', 'La memoria episodica', 'La memoria procedurale'], ['No.', 'No.', 'No.', 'No.']),
     'H6': mcq('Nella figura 3, quale organulo produce ATP?', ['Il mitocondrio', 'Il ribosoma', 'Il lisosoma', 'Il nucleo', 'Il vacuolo'], ['No.', 'No.', 'No.', 'No.']),
@@ -157,6 +165,17 @@ with sync_playwright() as p:
     MISTA = ('[[appunti.pdf, p. 1]]\nNegli appunti del corso la regressione lineare stima la retta che meglio descrive la relazione fra due variabili. '
              'La pendenza della retta indica di quanto cambia la variabile dipendente. Il coefficiente di correlazione misura la forza della relazione.\n\n'
              '[[book.pdf, p. 2]]\nBivariate data has two variables.')
+    NUMF = ('[[fis, p. 492]]\nLight is an electromagnetic wave. It is referred to as the speed of light and is given the symbol c.\n[[fis, p. 493]]\nThe speed of light in a vacuum is c = 3.00 × 10^8 m/s, a fundamental constant.\n'
+            '[[chi, p. 120]]\nUn gas ideale occupa un volume che dipende da pressione e temperatura. A STP il volume molare di un gas ideale vale 22,4 L.\n')
+    NUMQ = [('Qual è la velocità della luce nel vuoto?', ['3.00 × 10^8 m/s', '3.00 × 10^6 m/s', '1.50 × 10^8 m/s', '3.00 × 10^5 km/h', '9.81 m/s'], 'It is referred to as the speed of light and is given the symbol c.', 'The speed of light in a vacuum is c = 3.00 × 10^8 m/s, a fundamental constant.', 'fis, p. 493'),
+            ('Quanto vale il volume molare di un gas ideale a STP?', ['22,4 L', '11,2 L', '44,8 L', '24,5 L', '2,24 L'], 'Un gas ideale occupa un volume che dipende da pressione e temperatura.', 'A STP il volume molare di un gas ideale vale 22,4 L.', 'chi, p. 120'),
+            ('Quanto vale il volume molare di un gas reale a 500 K?', ['37,1 L', '11,2 L', '44,8 L', '24,5 L', '2,24 L'], 'Un gas ideale occupa un volume che dipende da pressione e temperatura.', None, None)]
+    nr = pg.evaluate("""([casi, fonte]) => casi.map(([q, o, c]) => { const d = { t: 'mcq', lv: 'Applicativo', q, o, e: ['Cosa chiede: il valore', 'Il concetto: la costante', 'Passaggio 1: leggi', 'In sintesi: ricorda'],
+        ew: ['«' + o[1] + '» sbaglia la potenza.', '«' + o[2] + '» dimezza.', '«' + o[3] + '» cambia unità.', '«' + o[4] + '» è un\\'altra costante.'], cit: [{ t: c, f: 'x' }] };
+      FiltroQuiz.controlla(d, fonte, []); return d.cit; })""", [NUMQ, NUMF])
+    for (q, o, c, attesa, f), cit in zip(NUMQ, nr):
+        if attesa: ok(len(cit) == 2 and cit[0]['t'] == c and cit[1]['t'] == attesa and cit[1].get('f') == f, 'P: «%s» → aggiunta la frase col numero (%s)' % (o[0], cit))
+        else: ok(len(cit) == 1, 'P: numero assente dalle fonti → nessuna aggiunta (%s)' % cit)
     mi = pg.evaluate("([d, fonte]) => FiltroQuiz.controlla(JSON.parse(JSON.stringify(d)), fonte, [])", [CASI['Q4'], MISTA])
     ok(any(m.startswith('parole inglesi') and 'Bivariate data' in m for m in mi), 'Q10: fonte mista (appunti italiani + libro inglese) → «Bivariate data» resta inglese (%s)' % mi)
     ri = pg.evaluate("([casi, fonte]) => Object.fromEntries(Object.entries(casi).map(([k, d]) => [k, FiltroQuiz.controlla(JSON.parse(JSON.stringify(d)), fonte, [])]))", [PIT, FONTE_IT])
@@ -211,6 +230,9 @@ with sync_playwright() as p:
     ok(not r['H7']['p'], 'H7: «Nel grafico di Lineweaver-Burk» (biochimica) è contenuto → nessun problema (%s)' % r['H7']['p'])
     ok(not r['K3']['p'], 'K3: due «esclusivamente» plausibili → nessun problema (%s)' % r['K3']['p'])
     ok(not r['H5']['p'], 'H5: «cella della tabella» è contenuto in statistica → nessun problema (%s)' % r['H5']['p'])
+    ok(any(m.startswith('distrattori estremi') for m in r['K4']['p']), 'K4: «Solo…», «Esclusivamente…», «Solamente…», «Soltanto…» → distrattori estremi (%s)' % r['K4']['p'])
+    ok(any(m.startswith('distrattori estremi') for m in r['K4b']['p']), 'K4b: «Only…» ×3 + «Nessuna» → distrattori estremi (%s)' % r['K4b']['p'])
+    ok(not any(m.startswith('distrattori estremi') for m in r['K5']['p']), 'K5: «non solo… ma anche» non conta (%s)' % r['K5']['p'])
     ok(not r['K2']['p'], 'K2: «Solo cinque», «tutte le celle» → nessun problema (%s)' % r['K2']['p'])
     ok("l'infermiere" in r['L']['q'] and r['L']['o'][2] == 'Che hobby hai fuori casa?' and not r['L']['p'], 'L: refusi riparati (%s · %s · %s)' % (r['L']['q'], r['L']['o'][2], r['L']['p']))
     E2 = r['E']

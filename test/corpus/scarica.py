@@ -7,15 +7,22 @@ si aggiorna libri.json con una nuova «versione» e se ne prende nota in DECISIO
 Uso: python3 test/corpus/scarica.py [id ...]   → stampa «id percorso» per ogni libro pronto.
      da Python: from scarica import libri, percorso
 """
-import hashlib, json, os, sys, tempfile, urllib.request
+import hashlib, json, os, shutil, sys, tempfile, urllib.request
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 CARTELLA = os.environ.get('IMC_CORPUS') or os.path.join(os.path.expanduser('~'), '.cache', 'imc-corpus')
 
 
 def libri():
+    """Libri del corpus fisso; IMC_LIBRI_EXTRA (file JSON fuori dal repo, stesso formato) aggiunge fonti locali del collaudo:
+    lì una voce può avere «file» (PDF sul disco, per esempio scaricato da Drive) al posto di «url». Mai testo nel repo."""
     with open(os.path.join(QUI, 'libri.json'), encoding='utf-8') as f:
-        return json.load(f)['libri']
+        ls = json.load(f)['libri']
+    extra = os.environ.get('IMC_LIBRI_EXTRA')
+    if extra and os.path.exists(extra):
+        with open(extra, encoding='utf-8') as f:
+            ls = ls + json.load(f)['libri']
+    return ls
 
 
 def _impronta(p):
@@ -36,7 +43,10 @@ def percorso(libro):
     os.makedirs(CARTELLA, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=CARTELLA, suffix='.part'); os.close(fd)
     try:
-        urllib.request.urlretrieve(libro['url'], tmp)
+        if libro.get('file'):
+            shutil.copyfile(libro['file'], tmp)
+        else:
+            urllib.request.urlretrieve(libro['url'], tmp)
         h = _impronta(tmp)
         if h != libro['sha256']:
             raise RuntimeError('%s: impronta %s… invece di %s… (PDF ripubblicato? aggiorna libri.json di proposito)'

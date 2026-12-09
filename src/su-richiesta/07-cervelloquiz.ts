@@ -42,15 +42,17 @@ const CervelloQuiz = (() => {
 
   const REGOLE = [
     'Adatta il linguaggio, gli esempi e le applicazioni alla materia e alle fonti indicate. Italiano corretto e frasi chiare: traduci i termini tecnici della fonte (es. «Bivariate data» → «dati bivariati», «task» → «compito»); in lingua originale restano solo citazioni e nomi propri.',
-    'La domanda presenta i fatti come veri in sé: mai «secondo il testo», «nel capitolo», «la fonte dice», «nel lab», «la tabella», «la sezione».',
+    'La domanda presenta i fatti come veri in sé: mai «secondo il testo», «secondo l\'introduzione», «nel capitolo», «la fonte dice», «quale esempio viene fornito», «nel lab», «la tabella», «la sezione».',
+    // 09/12 notte (giudici v5, economia: «6%», «900 miliardi», «D0/D1» di un grafico presentati come fatti generali): universale, struttura del libro
+    'Un valore di un esempio o grafico del libro (D0, «6%») non è un fatto generale: chiedi il concetto o dai i dati nella domanda.',
     'Usa SOLO le informazioni delle FONTI: niente dati, numeri o fatti che non ci sono. Se un calcolo serve, i dati devono essere nel testo della domanda.',
     REGOLA_ARGOMENTO,
     'Multiple (t:"mcq"): 5 opzioni in "o", la CORRETTA È SEMPRE LA PRIMA (verranno mescolate). La corretta NON deve essere la più lunga né la più dettagliata: scrivila breve e simile ai distrattori; allunga i distrattori se serve. '
       + 'Ogni distrattore nasce da un errore tipico preciso (formula invertita, unità non convertita, fattore 2, concetti simili confusi, lettura affrettata), plausibile per chi ha studiato poco: '
-      + 'mai estremo o assurdo («eliminazione totale», «uso esclusivo»), stesso formato della corretta.',
+      + 'mai estremo o assurdo («eliminazione totale», «uso esclusivo», «Solo…»), stesso formato della corretta.',
     'Completamenti (t:"fill", lv:"Completamento"): testo con «……» al posto della risposta; "a" = risposte accettate DIGITABILI da tastiera iPhone (numeri semplici, parole; niente apici, pedici, ², ⁻, ·, Δ, π, →); varianti utili (sinonimi, singolare/plurale, con/senza unità); "show" = risposta da mostrare.',
     'Tipi "lv": Sbarramento (teoria), Applicativo, Trabocchetto, Problema (calcoli), Completamento. Mix adeguato a quanto richiesto.',
-    'Correzione "e" = array di passaggi DISCORSIVI (come un tutor che spiega a voce): "Cosa chiede: …", "Il concetto: … (dove si trova nella fonte)", poi "Passaggio 1: …", "Passaggio 2: …" (nei calcoli: formula, formula inversa esplicita, da dove viene OGNI numero, conversioni di unità esplicite, unità fino in fondo), infine "In sintesi: …" (la regola da ricordare). Minimo 4 elementi.',
+    'Correzione "e" = array di passaggi DISCORSIVI (come un tutor che spiega a voce): "Cosa chiede: …", "Il concetto: … (p. 12)", poi "Passaggio 1: …", "Passaggio 2: …" (nei calcoli: formula, formula inversa esplicita, da dove viene OGNI numero, conversioni di unità esplicite, unità fino in fondo), infine "In sintesi: …" (la regola da ricordare). Minimo 4 elementi.',
     '"ew" (solo mcq) = 4 testi, uno per ogni distrattore nello stesso ordine di o[1..4], ognuno inizia con l\'opzione tra «»: perché è sbagliata secondo le FONTI e quale errore di ragionamento c\'è dietro. Per i completamenti "ew" = 1 testo con gli errori più probabili.',
     '"cit" = 1-2 frasi delle FONTI che sostengono la risposta, indicate col loro numero: {"s":12} per la frase ⟨12⟩ (l\'app copia la frase). Almeno una per domanda. "r" = fonte breve (file, pagina).',
     'Niente domande duplicate o quasi uguali tra loro né con quelle elencate come già presenti.',
@@ -142,6 +144,24 @@ const CervelloQuiz = (() => {
       .filter(x => x.haChiave && x.ripristinoIl && x.ripristinoIl > ora).map(x => x.ripristinoIl as number);
     return Math.min(90e3, Math.max(1e3, fine.length ? Math.min(...fine) - ora + 500 : 65e3));
   }
+  /** 09/12 notte (giro v5: 16 riparazioni su 33 ignorate, quasi tutte Cohere): il revisore copia nei «campi_nuovi» le chiavi dell'ingresso
+   *  ({corretta, distrattori:[{n, opzione, perche}]}, solo i distrattori cambiati; {corretta, opzioni: i 4 distrattori, perche: 4};
+   *  {opzioni: 5, perche: 5 con la corretta}). Diventano {domanda, opzioni: 5, perche: 4, passaggi}; il filtro li ricontrolla comunque. */
+  type Campi = { [k: string]: unknown; opzioni?: unknown; perche?: unknown; distrattori?: unknown; corretta?: unknown };
+  function campiNuovi(c: unknown, d: { o: string[]; ew?: unknown }): Campi {
+    if (!c || typeof c !== 'object' || Array.isArray(c)) return {};
+    const v = c as Campi, s = (x: unknown) => typeof x === 'string' && x.trim() ? x : '', out: Campi = { ...v };
+    const corr = s(v.corretta) || d.o[0], o: string[] = d.o.slice(), ew: string[] = Array.isArray(d.ew) ? d.ew.slice() : [];
+    if (Array.isArray(v.distrattori) && !Array.isArray(v.opzioni)) {
+      v.distrattori.forEach((x: { n?: unknown; opzione?: unknown; perche?: unknown } | string | null, k: number) => { const y = x && typeof x === 'object' ? x : null;
+        const n = Number(y?.n) || k + 1, t = typeof x === 'string' ? x : s(y?.opzione);
+        if (n >= 1 && n <= 4 && t) { o[n] = t; if (s(y?.perche)) ew[n - 1] = String(y!.perche); } });
+      o[0] = corr; out.opzioni = o; if (!Array.isArray(v.perche)) out.perche = ew;
+    } else if (Array.isArray(v.opzioni) && v.opzioni.length === 4) out.opzioni = [corr, ...v.opzioni];
+    else if (s(v.corretta) && !Array.isArray(v.opzioni)) { o[0] = corr; out.opzioni = o; }
+    if (Array.isArray(out.perche) && out.perche.length === 5 && !s(out.perche[0])) out.perche = out.perche.slice(1);
+    return out;
+  }
   async function revisiona(ds: any[], fonti: Fonte[], evita: string, specifica = '', misure: MisuraQuiz[] = []): Promise<{ esiti: Map<number, string[]>; modello: string; prov?: string }> {
     const L = 'ABCDE', ordini = ds.map(d => d.t === 'mcq' ? mescolaU([0, 1, 2, 3, 4]) : []);
     // 09/12 (giudici v4: «quale affermazione è falsa…» sospesa perché i distrattori sono veri, com'è giusto): domanda in forma negativa, solo dalla forma
@@ -150,7 +170,7 @@ const CervelloQuiz = (() => {
     const elenco = ds.map((d, i) => (d.t === 'mcq' ? i + ') ' + d.q + '\n' + ordini[i].map((k: number, j: number) => '   ' + L[j] + ') ' + d.o[k]).join('\n') : i + ') [completamento] ' + d.q) + (d.applicazione ? '\nApplicazione da verificare: ' + d.applicazione : ''));
     const r = await chiediMisurato(misure, [{ role: 'system', content: 'Sei un revisore severo di quiz universitari italiani. Hai SOLO le fonti. Rispondi in JSON.' },
       { role: 'user', content: 'Risolvi ogni domanda basandoti SOLO sulle fonti, poi controllala. JSON: {"esiti":[{"i":numero,"risposta":"lettera A-E oppure testo del completamento","ambigua":bool,"errori_contenuto":"…o vuoto","errori_italiano":"…o vuoto","applicazione_verificata":bool}]}, un esito per OGNI domanda. applicazione_verificata (se è indicata una applicazione): vera solo se la fonte sostiene questa applicazione e rispondere richiede davvero quella capacità. Segnala in errori_contenuto gli indizi da dettaglio, concordanza grammaticale o ripetizione della consegna, i distrattori implausibili e gli scostamenti dalla specifica confermata; non segnalare che i distrattori sono sbagliati (è il loro scopo). ' + specifica + ' Segnala come ambigua una multipla con più opzioni difendibili. Segnala errori di italiano (ortografia, grammatica, concordanze, punteggiatura) anche piccoli.\n\nDOMANDE:\n' + elenco.join('\n\n') + '\n\nFONTI:\n' + fonti.map(f => f.testo).join('\n\n') }], 'revisiona', { evita, temp: 0 });
-    const esiti = new Map<number, string[]>(), cieca = new Map<number, number>(), verifica = new Set<number>();
+    const esiti = new Map<number, string[]>(), cieca = new Map<number, number>(), verifica = new Set<number>(), italiano = new Set<number>();
     for (const x of (r.j && r.j.esiti) || []) {
       if (!x || !Number.isInteger(x.i) || !ds[x.i]) continue;
       const i = x.i, d = ds[i], p: string[] = [];
@@ -170,14 +190,24 @@ const CervelloQuiz = (() => {
       if (d.applicazione && x.applicazione_verificata !== true) d.appNo = 1;
       if (x.ambigua) p.push('più risposte difendibili');
       // 09/12 (giudici: 2 buone sospese per «le opzioni A, C, D sono errate»): se l'errore nomina solo lettere di distrattori descrive i distrattori, che sono sbagliati apposta
-      { const t = String(x.errori_contenuto || '').trim(), lt = d.t === 'mcq' ? [...t.matchAll(/\b([A-E])\b(?![a-zà-ù'’])/g)].map(m => m[1]) : [];
+      { const t0 = String(x.errori_contenuto || '').trim(), g = d.t === 'mcq' ? L[ordini[i].indexOf(0)] : '', lettere = (y: string) => d.t === 'mcq' ? [...y.matchAll(/\b([A-E])\b(?![a-zà-ù'’])/g)].map(m => m[1]) : [];
+        // 09/12 notte (giudici v5, «…L'opzione B è corretta perché…» con B giusta): la frase che nomina SOLO la lettera giusta e la dice corretta, senza
+        // negazioni, è una conferma: si toglie prima di leggere il resto del rilievo
+        const t = t0.split(/(?<=[.;!?])\s+/).filter(f => { const l = lettere(f); return !(g && l.length && l.every(y => y === g) && /(?:^|\s)(?:è|e'|risulta|is)\s+(?:quella\s+|la\s+risposta\s+|the\s+)?(?:corrett|giust|esatt|correct|right)/i.test(f) && !NEGA.test(f)); }).join(' ');
+        const lt = lettere(t);
         // 09/12 (giudici v3: 6-10 buone su 23 sospese così): lettere dei soli distrattori → descrive i distrattori (anche «implausibili», «non riflettono»),
         // salvo che ne dica uno anch'esso corretto; nessuna lettera → spesso conferma la risposta a parole: decide il secondo revisore (sì/no per punto)
-        const g = L[ordini[i].indexOf(0)], solo = lt.length && !lt.includes(g), vero = /corrett|difendibil|anch[e'’]\s*(?:ess[oa]\s*)?ver|ambigu|equivalent/i.test(t);
+        // 09/12 notte: «non descrivono correttamente» nega, non dice che un distrattore è giusto
+        const solo = lt.length && !lt.includes(g), vero = /difendibil|anch[e'’]\s*(?:ess[oa]\s*)?ver|ambigu|equivalent/i.test(t) || /(?<!\b(?:non|not|né|nor)\s+(?:\S+\s+){0,2})\b(?:corrett[oaie]|correct)\b/i.test(t);
         // 09/12 (giudici v4, «velocità nel diamante: 41% di c, corrispondente all'opzione D», D giusta): ripete la corretta senza negarla → è una conferma
         const co = d.t === 'mcq' ? nn(String(d.o[0])) : '', conferma = co.length >= 3 && nn(t).includes(co) && lt.every(x => x === g) && !NEGA.test(t);
         if (t && !conferma && !(solo && !vero)) { p.push('contenuto: ' + t); if (!lt.length) verifica.add(i); } }
-      if (x.errori_italiano && String(x.errori_italiano).trim().length > 0) p.push('italiano: ' + x.errori_italiano);
+      // 09/12 notte (⭐ scarto minimo; giudici v5: «manca l'apostrofo in 'del professionista'» su domande buone): un rilievo SOLO d'italiano su una
+      // multipla non sospende: va al secondo revisore come «correggi» nella stessa chiamata, che lo corregge o lo scioglie se l'errore non c'è
+      if (x.errori_italiano && String(x.errori_italiano).trim().length > 0) {
+        if (!p.length && d.t === 'mcq') { d._correggi = (d._correggi || []).concat('italiano: ' + String(x.errori_italiano).trim() + ' (correggi solo se l\'errore c\'è davvero, cambiando solo quelle parole)'); italiano.add(i); }
+        else p.push('italiano: ' + x.errori_italiano);
+      }
       esiti.set(i, p);
     }
     // Il primo giudizio resta cieco. Solo dopo la soluzione controlliamo il materiale che leggerà lo studente.
@@ -187,17 +217,21 @@ const CervelloQuiz = (() => {
     const cit = (d: { cit?: unknown }) => Array.isArray(d.cit) ? d.cit.map((c: { t?: string } | string) => typeof c === 'object' && c && c.t || c) : d.cit;
     // 09/12 (giudici: 3 buone su 4 sospese per «altra opzione» alla cieca): se il revisore cieco sceglie un distrattore e non ha altri rilievi, arbitra il
     // secondo revisore (che ha la soluzione) nella STESSA chiamata: resta solo se conferma che quel distrattore è sbagliato e la corretta è sostenuta
-    const arbitra = (i: number) => cieca.has(i) && esiti.get(i)?.length === 1;
+    // 09/12 notte (giudici v5: 2 buone su 3 sospese così): anche con un rilievo di contenuto accanto alla scelta; il rilievo va al secondo revisore
+    const arbitra = (i: number) => cieca.has(i) && !!esiti.get(i)?.length && esiti.get(i)!.slice(1).every(m => m.startsWith('contenuto: '));
+    const rilievo = (i: number) => (esiti.get(i) || []).slice(1).map(m => m.slice(11)).join(' ');
     const daVerificare = (i: number) => verifica.has(i) && !cieca.has(i) && esiti.get(i)?.length === 1;
     const correzioni = ds.flatMap((d, i) => esiti.get(i)?.length === 0 || arbitra(i) || daVerificare(i) ? [d.t === 'mcq'
-      ? { i, ...(d._correggi ? { correggi: d._correggi } : {}), domanda: d.q, ...(NEGATIVA.test(d.q) ? { forma: 'negativa' } : {}), corretta: d.o[0], distrattori: d.o.slice(1).map((o: string, k: number) => ({ n: k + 1, opzione: o, perche: Array.isArray(d.ew) ? d.ew[k] : '' })), passaggi: d.e, citazioni: cit(d), ...(arbitra(i) ? { scelto_alla_cieca: cieca.get(i) } : {}) }
+      ? { i, ...(d._correggi ? { correggi: d._correggi } : {}), domanda: d.q, ...(NEGATIVA.test(d.q) ? { forma: 'negativa' } : {}), corretta: d.o[0],
+        distrattori: d.o.slice(1).map((o: string, k: number) => ({ n: k + 1, opzione: o, perche: Array.isArray(d.ew) ? d.ew[k] : '' })), passaggi: d.e, citazioni: cit(d),
+        ...(arbitra(i) ? { scelto_alla_cieca: cieca.get(i), ...(rilievo(i) ? { rilievo_cieco: rilievo(i) } : {}) } : {}) }
       : { i, domanda: d.q, risposte: d.a, mostrata: d.show, passaggi: d.e, errori_tipici: d.ew, citazioni: cit(d) }] : []);
     let riparate = 0, giudizi: any[] = [];
     const tutte = fonti.map(f => f.testo).join('\n\n');
     if (correzioni.length) {   // 07/12 (fase C): solo le pagine citate, se ci sono
       const controllo = await chiediMisurato(misure, [
         { role: 'system', content: 'Sei un revisore delle correzioni didattiche. Le FONTI sono l\'unica verità. Rispondi in JSON.' },
-        { role: 'user', content: 'Per ogni domanda controlla sulle FONTI: (1) la corretta (o le risposte accettate) è sostenuta e completa; (2) ognuno dei 4 distrattori è davvero sbagliato; (3) il «perche» di ogni distrattore è vero e spiega PROPRIO quell\'opzione; (4) passaggi, formule e unità sono corretti e le citazioni sostengono la risposta. Restituisci {"correzioni":[{"i":numero,"corretta_ok":bool,"distrattori_errati":[4 bool: true se il distrattore n.1..4 è davvero sbagliato],"perche_ok":[4 bool: true se il «perche» del distrattore n.1..4 è vero e riguarda proprio lui],"passaggi_ok":bool,"problema":"breve, vuoto se tutto va","perche_nuovi":{"n":"solo per un «perche» falso: il perché vero di quel distrattore, dalle fonti"},"distrattori_nuovi":{"n":{"opzione":"solo per un distrattore anch\'esso corretto: un errore plausibile dello stesso argomento, lungo come gli altri","perche":"…"}},"passaggi_nuovi":["solo se passaggi_ok è false: i passaggi corretti"],"campi_nuovi":{"domanda":"…","opzioni":["la corretta per prima","…5"],"perche":["…4"],"passaggi":["…"]}}]}, uno per OGNI domanda (completamenti: elenchi vuoti). «scelto_alla_cieca» = distrattore scelto da chi non aveva la soluzione: controlla bene se è davvero sbagliato. «correggi»: difetti di forma da togliere: rispondi anche con «campi_nuovi», solo i campi che cambi, cambiando il meno possibile e fedele alle FONTI. «forma»: «negativa» (quale è falsa, NON, tranne): la corretta è l\'affermazione falsa o esclusa e i distrattori sono affermazioni VERE; «davvero sbagliato» vuol dire che non risponde alla domanda e il «perche» spiega perché è vera.\n' + JSON.stringify(correzioni) + '\nFONTI:\n' + (citate(correzioni.flatMap(x => x.citazioni || []), tutte) || tutte) },
+        { role: 'user', content: 'Per ogni domanda controlla sulle FONTI: (1) la corretta (o le risposte accettate) è sostenuta e completa; (2) ognuno dei 4 distrattori è davvero sbagliato; (3) il «perche» di ogni distrattore è vero e spiega PROPRIO quell\'opzione; (4) passaggi, formule e unità sono corretti e le citazioni sostengono la risposta. Restituisci {"correzioni":[{"i":numero,"corretta_ok":bool,"distrattori_errati":[4 bool: true se il distrattore n.1..4 è davvero sbagliato],"perche_ok":[4 bool: true se il «perche» del distrattore n.1..4 è vero e riguarda proprio lui],"passaggi_ok":bool,"problema":"breve, vuoto se tutto va","perche_nuovi":{"n":"solo per un «perche» falso: il perché vero di quel distrattore, dalle fonti"},"distrattori_nuovi":{"n":{"opzione":"solo per un distrattore anch\'esso corretto: un errore plausibile dello stesso argomento, lungo come gli altri","perche":"…"}},"passaggi_nuovi":["solo se passaggi_ok è false: i passaggi corretti"],"campi_nuovi":{"domanda":"…","opzioni":["la corretta per prima","…5"],"perche":["…4"],"passaggi":["…"]}}]}, uno per OGNI domanda (completamenti: elenchi vuoti). «scelto_alla_cieca» = distrattore scelto da chi non aveva la soluzione: controlla bene se è davvero sbagliato; «rilievo_cieco» = la sua obiezione: se è fondata scrivila in «problema». «correggi»: difetti di forma da togliere: rispondi anche con «campi_nuovi», solo i campi che cambi, cambiando il meno possibile e fedele alle FONTI. «forma»: «negativa» (quale è falsa, NON, tranne): la corretta è l\'affermazione falsa o esclusa e i distrattori sono affermazioni VERE; «davvero sbagliato» vuol dire che non risponde alla domanda e il «perche» spiega perché è vera.\n' + JSON.stringify(correzioni) + '\nFONTI:\n' + (citate(correzioni.flatMap(x => x.citazioni || []), tutte) || tutte) },
       ], 'revisiona', { evita, temp: 0 });
       // 07/12: Cohere traduce le chiavi («corrections», «issue»); 09/12: «i» come testo, «problema» nullo o in array (prima «Esito incompleto», 21 sospese su 92)
       const cj = controllo.j || {}; giudizi = Array.isArray(cj.correzioni) ? cj.correzioni : Array.isArray(cj.corrections) ? cj.corrections : Array.isArray(cj) ? cj : [];
@@ -221,7 +255,7 @@ const CervelloQuiz = (() => {
           if (v.passaggi_ok === false) { if (Array.isArray(v.passaggi_nuovi) && v.passaggi_nuovi.length >= 3 && v.passaggi_nuovi.every(tx)) n.e = v.passaggi_nuovi; else pieno = false; }
           if (pieno && !controlla(n, tutte, []).length) { Object.assign(d, n); esiti.set(i, []); riparate++; continue; }
         }
-        if (cieca.has(i)) { const k = cieca.get(i)!; if (!m.length && v.corretta_ok === true && Array.isArray(v.distrattori_errati) && v.distrattori_errati[k - 1] === true) esiti.set(i, []); continue; }
+        if (cieca.has(i)) { const k = cieca.get(i)!; if (!m.length && (!rilievo(i) || !testo) && v.corretta_ok === true && Array.isArray(v.distrattori_errati) && v.distrattori_errati[k - 1] === true) esiti.set(i, []); continue; }
         // rilievo a parole del cieco: il secondo revisore senza rilievi lo scioglie; con rilievi vale il suo esito; senza esito resta il rilievo del cieco
         if (daVerificare(i)) { if (voci.length === 1 && !m.length && !testo) esiti.set(i, []); else if (voci.length === 1 && (m.length || testo)) esiti.set(i, ['Correzione: ' + (m.length ? m.join('; ') + (testo ? ' (' + testo + ')' : '') : testo)]); continue; }
         if (voci.length !== 1 || (!bool && testo === undefined)) esiti.set(i, ['Esito incompleto o duplicato.']);
@@ -230,11 +264,15 @@ const CervelloQuiz = (() => {
     }
     // domande con «correggi»: valgono solo riparate (campi nuovi ricontrollati dal filtro) e senza altri rilievi; altrimenti tornano scartate (FORMA)
     for (const [i, d] of ds.entries()) { if (!d._correggi) continue;
-      const v = (giudizi.find(x => x && typeof x === 'object' && Number(x.i) === i) || {}).campi_nuovi || {}, tx = (x: unknown, n?: number): x is string[] => Array.isArray(x) && x.every(y => typeof y === 'string' && y.trim()) && (!n || x.length === n);
+      const v = campiNuovi((giudizi.find(x => x && typeof x === 'object' && Number(x.i) === i) || {}).campi_nuovi, d), tx = (x: unknown, n?: number): x is string[] => Array.isArray(x) && x.every(y => typeof y === 'string' && y.trim()) && (!n || x.length === n);
       const n = { ...d, q: typeof v.domanda === 'string' && v.domanda.trim().length >= 15 ? v.domanda : d.q, o: tx(v.opzioni, 5) ? v.opzioni : d.o, ew: tx(v.perche, 4) ? v.perche : d.ew, e: tx(v.passaggi) && v.passaggi.length >= 3 ? v.passaggi : d.e };
       delete n._correggi;
       // riparata = un campo cambiato, il filtro non trova più difetti e, se era la quota delle corrette più lunghe, ora la corretta non lo è
       const cambiato = JSON.stringify([n.q, n.o, n.ew, n.e]) !== JSON.stringify([d.q, d.o, d.ew, d.e]), quota = d._correggi.some((m: string) => /in troppe domande/.test(m));
+      // 09/12 notte: un rilievo solo d'italiano del cieco che il secondo revisore non corregge né conferma (nessun problema) era infondato: la domanda resta com'è
+      const gz = giudizi.find(x => x && typeof x === 'object' && Number(x.i) === i) || {}, pr = [gz.problema, gz.issue, gz.problem].find(x => x !== undefined);
+      const sciolto = !cambiato && italiano.has(i) && d._correggi.every((m: string) => /^italiano:/.test(m)) && !(Array.isArray(pr) ? pr.filter(Boolean).join('') : typeof pr === 'string' ? pr.trim() : '');
+      if (esiti.get(i)?.length === 0 && sciolto) continue;
       if (esiti.get(i)?.length === 0 && cambiato && !controlla(n, tutte, []).length && (!quota || correttaLunga(n.o) === 0)) { Object.assign(d, n); riparate++; } else esiti.set(i, [FORMA]);
     }
     if (riparate) misure[misure.length - 1].riparate = riparate;

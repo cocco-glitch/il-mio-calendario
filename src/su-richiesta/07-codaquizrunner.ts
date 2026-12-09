@@ -248,6 +248,20 @@ const CodaQuizRunner = (() => {
     });
     return dentro.length ? confini(dentro, String(s.argomento || '')) : tutte;
   }
+  /** 09/12 notte (giudici v5: citazioni «li, la pressione…», «and government borrowing.»: il taglio a caratteri fissi spezzava parole e frasi, e il
+   *  pezzo diventava una «frase» numerata da citare): pezzi lunghi al massimo m, tagliati all'ultima fine di frase della seconda metà, altrimenti
+   *  all'ultimo spazio. Universale: solo la punteggiatura della frase. */
+  function pezzi(t: string, m: number): string[] {
+    const out: string[] = []; let i = 0;
+    while (i < t.length) {
+      if (t.length - i <= m) { out.push(t.slice(i).trim()); break; }
+      const w = t.slice(i, i + m); let k = -1;
+      for (const x of w.matchAll(/[.!?…](?=["»”’)]?\s)/g)) if (x.index! >= m / 2) k = x.index! + 1;
+      if (k < 0) { const s = w.lastIndexOf(' '); k = s >= m / 2 ? s : m; }
+      out.push(t.slice(i, i + k).trim()); i += k;
+    }
+    return out.filter(Boolean);
+  }
   /** Minimo di testo per lotto quando l'unità si divide fra i lotti (≈ 30 frasi: abbastanza fatti per 6 domande). */
   const QUOTA_LOTTO = 4000;
   function selezionaPagine(l: LavoroQuiz, batch: number, n = grandezzaBatch(l), budgetCaratteri?: number): PaginaSorgenteQuiz[] {
@@ -264,8 +278,7 @@ const CodaQuizRunner = (() => {
     // per i lotti del lavoro, mai sotto QUOTA_LOTTO caratteri; i lotti seguenti ruotano sulle parti. Universale: solo la lunghezza del testo
     const tot = righe.reduce((t, r) => t + r.p.testo.length, 0), parti = Math.max(1, Math.ceil(Number(l.specifica.quantita || 0) / Math.max(1, n)));
     const m = Math.min(max, Math.max(QUOTA_LOTTO, Math.ceil(tot / parti)));
-    const blocchi = righe.flatMap(r => r.p.testo.length <= m ? [r.p]
-      : Array.from({ length: Math.ceil(r.p.testo.length / m) }, (_, i) => ({ ...r.p, testo: r.p.testo.slice(i * m, (i + 1) * m).trim() })));
+    const blocchi = righe.flatMap(r => r.p.testo.length <= m ? [r.p] : pezzi(r.p.testo, m).map(testo => ({ ...r.p, testo })));
     let da = 0; for (let k = 0; k < batch; k++) da = finestra(blocchi, da, m).cursore;
     return finestra(blocchi, da, m).scelti.sort((a, b) => a.n - b.n);
   }

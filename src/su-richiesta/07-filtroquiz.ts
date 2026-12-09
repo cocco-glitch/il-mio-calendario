@@ -108,10 +108,17 @@ const FiltroQuiz = (() => {
     + '|(?:nel|del|al|il|dal|questo) lab(?:oratorio)?|section|table|chapter'
     // 09/12 (giudici v3; ⭐ universalità: struttura di un libro qualsiasi): «il testo cita…», «indicato nell'introduzione», «obiettivi della sezione»
     + "|(?:il|lo|questo) (?:testo|brano|libro|manuale|autore) (?:cita|menziona|descrive|indica|riporta|afferma|dice|elenca|presenta)|(?:cita|menziona|riporta|elenca) (?:il|lo|questo) (?:testo|brano|libro|manuale|autore)\\b|(?:indicat|descritt|riportat|menzionat|citat)[oaie] nell[’']introduzione"
-    + '|obiettiv[oi] (?:di apprendimento|della sezione|del capitolo|didattic[oi])|learning objectives)\\b', 'i');
+    + '|obiettiv[oi] (?:di apprendimento|della sezione|del capitolo|didattic[oi])|learning objectives'
+    // 09/12 notte (giudici v5): «Quale esempio viene fornito…», «…sono citate come esempio…», «…secondo le convenzioni descritte?» rimandano al testo;
+    // «la terapia indicata», «l'energia fornita dal glucosio» sono contenuto e restano
+    + "|esempi[oi]\\b[^?]{0,30}\\b(?:viene|vengono|è|sono) (?:fornit|citat|propost|riportat|fatt)[oaie]|(?:viene|vengono|è|sono) (?:citat|menzionat)[oaie] (?:come|quale|quali|tra|fra)"
+    + "|secondo (?:le|il|la|i|gli|lo|l['’]) ?[a-zà-ù]+ (?:descritt|illustrat|elencat|riportat|presentat)[oaie])\\b", 'i');
   /** 09/12 (giudici v3): una citazione che è una domanda (esercizio, «Grasp Check») o il riquadro degli obiettivi della sezione non afferma un fatto. */
   const NON_FATTO = /\?\s*$|_{3,}|\b(?:learning objectives|by the end of this (?:section|chapter|module)|you will be able to|obiettivi (?:di apprendimento|della sezione|del capitolo)|al termine (?:di questa|di questo|della|del) (?:sezione|capitolo|unità|lezione)|sarai in grado di)\b/i;
   const ESTREMO = /\b(?:sempre|mai|nessun[oa]?|esclusiv\w*|unicamente|soltanto|definitiv\w*|assolut\w*|scompars\w*|eliminazion\w*|total(?:e|mente)|completa(?:mente)?|divieto|obbligo)\b/i;
+  /** 09/12 notte (giudici v5: «tutti i distrattori con Solo/Esclusivamente/Solamente»): un distrattore che COMINCIA con una restrizione. «solo» in mezzo
+   *  alla frase è spesso un errore plausibile («possono sciogliersi solo se riscaldati»: i giudici la danno buona) e non conta. */
+  const RESTRIZIONE = /^\s*(?:sol(?:o|amente|tanto)|esclusivamente|unicamente|only|solely|exclusively)\b/i;
   const NON_DIGITABILE = /[²³¹⁰⁴-⁹⁻⁺·×÷Δδπ→←↔≈≠≤≥√∞°µ±_^]/;
   /** 05/12 (simulazione studente, intervento 5): «corretta più lunga» come nel validatore (`07-validatore.ts`, biasRapporto/biasDifferenza/lungaMax).
    *  Con 5 opzioni la corretta è la più lunga nel 20% dei casi per puro caso: da sola non è un indizio. Lo è se è MARCATA (≥ 1,65 volte e
@@ -123,6 +130,34 @@ const FiltroQuiz = (() => {
     const c = o[0].length, alt = o.slice(1).map(x => x.length), med = alt.slice().sort((a, b) => a - b)[1] || 1;
     if (c <= Math.max(...alt)) return 0;
     return c / Math.max(1, med) >= LUNGA.rapporto && c - med >= LUNGA.differenza ? 2 : 1;
+  }
+  /** 09/12 notte: rimandi alla fonte in un testo di spiegazione («Dalla fonte si evince che…», «come indicato nel testo», «secondo la fonte»). */
+  const FT = '(?:testo|fonte|brano|libro|manuale|capitolo|paragrafo)(?: \\d[\\d.]*)?', VB = '(?:indicat|riportat|descritt|spiegat|affermat|citat|specificat|dett|precisat|illustrat)[oaie]';
+  const INIZIO = '(^|:\\s+|[.!?;]\\s+)', SEGNO = (m: string, a: string) => a + '\u0001';
+  const MEZZO = '(?:come (?:si legge|' + VB + ')(?: anche)? (?:nel|nella|dal|dalla|in) |(?:secondo|stando a|in base a) (?:il |la |al |alla |quanto ' + VB + ' (?:nel|nella|dal|dalla) ))' + FT;
+  function senzaFonte(t: unknown): unknown {
+    if (typeof t !== 'string') return t;
+    const x = t
+      .replace(RegExp(INIZIO + '(?:come (?:si legge|' + VB + ') (?:nel|nella|dal|dalla|in) ' + FT + '|(?:secondo|stando a|in base a) (?:il|la|al|alla|quanto ' + VB + ' (?:nel|nella|dal|dalla)) ' + FT + '),?\\s*', 'gi'), SEGNO)
+      .replace(RegExp(INIZIO + '(?:dal|dalla|nel|nella|il|la) ' + FT + ' (?:si evince|si legge|si capisce|si deduce|emerge|risulta|afferma|dice|spiega|indica|riporta|precisa|sottolinea|chiarisce|specifica)(?: che)?,?\\s*', 'gi'), SEGNO)
+      .replace(RegExp(',\\s*' + MEZZO + '\\s*,\\s*', 'gi'), ' ')
+      .replace(RegExp(',?\\s*' + MEZZO + '(?=\\s*[,.;:)!?]|$)', 'gi'), '')
+      // «non è indicato dalla fonte» è il motivo stesso: con un participio davanti il complemento resta
+      .replace(RegExp('(?<!(?:' + VB.slice(3, -7) + '|previst|trattat|menzionat)[oaie])\\s+(?:nel|nella|dal|dalla) ' + FT + '(?=\\s*[.;!?]|$)', 'gi'), '');
+    return x === t ? t : x.replace(/\u0001\s*([a-zà-ù])/g, (m, c) => c.toUpperCase()).replace(/\u0001/g, '').replace(/ {2,}/g, ' ');
+  }
+  /** 09/12 notte (giudici v5: «la citazione non contiene il valore 3.00 × 10^8 m/s»): se la corretta ha un numero (con decimali o di 2+ cifre) che
+   *  nessuna citazione riporta, si aggiunge la frase dell'unità che lo contiene (a pari merito quella con più parole della domanda), con file e
+   *  pagina dell'intestazione [[…]]. Universale: numeri e struttura della frase; la virgola decimale vale il punto. 0 token. */
+  function conNumero(d: { q: string; o: string[]; cit: { t: string; f?: string }[] }, fonte: string): void {
+    const num = (t: string) => (t.match(/\d+(?:[.,]\d+)?/g) || []).map(x => x.replace(',', '.')).filter(x => x.includes('.') || x.length >= 2);
+    const ns = num(d.o[0]); if (!ns.length || d.cit.some(c => num(c.t).some(x => ns.includes(x)))) return;
+    const pq = new Set(n2(d.q + ' ' + d.o[0]).split(/[^a-z0-9à-ù]+/).filter(w => w.length > 3).map(w => w.slice(0, 5)));
+    let best: { t: string; f: string; s: number } | null = null, f = '';
+    for (const riga of fonte.split(/\n+/)) { const h = /^\s*\[\[([^\]]+)\]\]\s*/.exec(riga); if (h) f = h[1];
+      for (const t of riga.slice(h ? h[0].length : 0).split(/(?<=[.!?…])\s+/)) { const x = t.trim(); if (x.length <= 20 || !num(x).includes(ns[0])) continue;
+        const sc = n2(x).split(/[^a-z0-9à-ù]+/).filter(w => w.length > 3 && pq.has(w.slice(0, 5))).length; if (!best || sc > best.s) best = { t: x, f, s: sc }; } }
+    if (best && !d.cit.some(c => n2(c.t) === n2(best!.t))) d.cit.push(best.f ? { t: best.t, f: best.f } : { t: best.t });
   }
   function controlla(d: any, fontiTesto: string, altre: string[]): string[] {
     const p: string[] = [];
@@ -161,8 +196,13 @@ const FiltroQuiz = (() => {
       for (const k of ['e', 'ew']) if (Array.isArray(d[k])) d[k] = d[k].map(interne); }
     // 09/12 (richiesta dell'utente): domande come dati di fatto, senza «nel testo», «secondo la fonte», «nel capitolo 3» (tolti qui, 0 token)
     const T = '(?:testo|fonte|brano|capitolo|paragrafo)(?: \\d[\\d.]*)?';
-    d.q = d.q.replace(RegExp('^(?:secondo|stando a|in base a)(?: il| la| al| alla) ' + T + ',?\\s*', 'i'), '').replace(RegExp(',? (?:secondo|stando a|in base a)(?: il| la| al| alla) ' + T, 'gi'), '')
+    // 09/12 notte (giudici v5): anche «secondo l'introduzione,»
+    d.q = d.q.replace(/^(?:secondo|stando a|in base a)(?: al?l['’]\s?| a?l['’]\s?| la | alla | il | al )(?:introduzione|premessa|conclusion[ei]|sommario|riassunto),?\s*/i, '')
+      .replace(RegExp('^(?:secondo|stando a|in base a)(?: il| la| al| alla) ' + T + ',?\\s*', 'i'), '').replace(RegExp(',? (?:secondo|stando a|in base a)(?: il| la| al| alla) ' + T, 'gi'), '')
       .replace(RegExp('(?<!\\b(?:viene|vengono|è|sono|sia|siano|era|erano|stat[oaie])) (?:citat|riportat|descritt|menzionat|indicat)[oaie] (?:nel|nella|dal|dalla) ' + T + '\\b', 'gi'), '').replace(RegExp(' (?:nel|nella|dal|dalla) ' + T + '\\b', 'gi'), '').replace(/^./, (c: string) => c.toUpperCase());
+    // 09/12 notte (giudici v5: 9 pronte con «come indicato nella fonte», «Dalla fonte si evince», «il testo» nella correzione): nei passaggi e nei
+    // «perché» il rimando alla fonte si toglie (0 token) e la frase resta corretta; il rimando alla pagina «(p. 12)» resta. Solo parole della lingua
+    for (const k of ['e', 'ew']) if (Array.isArray(d[k])) d[k] = d[k].map(senzaFonte);
     // 09/12 (giudici sul collaudo v2; ⭐ universalità): rimandi alla struttura di un libro qualsiasi (sezione, tabella, figura, esercizio, appendice,
     // pagina, laboratorio, «capitolo 3», «esempio 2»…); «esame di laboratorio», «cella della tabella» sono contenuto e restano
     if (RIMANDO.test(d.q)) p.push('riferimento al testo: scrivi i fatti, senza citare testo, fonte, capitolo, sezione, tabella o laboratorio');
@@ -193,7 +233,8 @@ const FiltroQuiz = (() => {
         // 09/12 (giudici sul collaudo v2, 27.1): «eliminazione totale», «uso esclusivo», «chiusura definitiva» accanto a una corretta sfumata:
         // la risposta si indovina senza studiare. Da 3 parole estreme nei distrattori in su, se la corretta non ne ha
         // (2 «esclusivamente» in una domanda sulle interviste strutturate sono errori plausibili: i giudici la danno buona)
-        { const x = d.o.slice(1).filter((y: string) => ESTREMO.test(y)); if ((d.o.slice(1).join(' ').match(RegExp(ESTREMO.source, 'gi')) || []).length > 2 && !ESTREMO.test(d.o[0])) p.push('distrattori estremi («' + x.slice(0, 2).join('», «') + '»): la risposta si indovina senza studiare, usa errori plausibili dello stesso argomento'); }
+        { const x = d.o.slice(1).filter((y: string) => ESTREMO.test(y) || RESTRIZIONE.test(y)); if (((d.o.slice(1).join(' ').match(RegExp(ESTREMO.source, 'gi')) || []).length > 2 && !ESTREMO.test(d.o[0])
+            || d.o.slice(1).filter((y: string) => RESTRIZIONE.test(y)).length >= 3 && !RESTRIZIONE.test(d.o[0]))) p.push('distrattori estremi («' + x.slice(0, 2).join('», «') + '»): la risposta si indovina senza studiare, usa errori plausibili dello stesso argomento'); }
       }
       if (!Array.isArray(d.ew) || d.ew.length !== 4 || d.ew.some((x: any) => typeof x !== 'string' || !x.trim())) p.push('servono 4 «perché è sbagliata»');
       else if (!p.length) { const a = allinea(d.o, d.ew); if (a === null) p.push('«perché è sbagliata» non corrisponde alla sua opzione: ogni spiegazione va accanto al suo distrattore'); else d.ew = a; }
@@ -208,6 +249,7 @@ const FiltroQuiz = (() => {
     const ft = n2(fontiTesto);
     d.cit = (Array.isArray(d.cit) ? d.cit : []).filter((c: any) => c && typeof c.t === 'string' && c.t.length > 20 && ft.includes(n2(c.t)));
     if (!d.cit.length) p.push('citazione non trovata parola per parola nelle fonti');
+    else if (d.t === 'mcq' && Array.isArray(d.o) && typeof d.o[0] === 'string') conNumero(d, fontiTesto);
     if (altre.some(q => n2(q) === n2(d.q) || simile(q, d.q) >= .6)) p.push('quasi uguale a un\'altra domanda');
     return p;
   }

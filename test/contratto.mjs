@@ -114,6 +114,15 @@ t('09/12 copertura: un\'unità che sta in una finestra si divide fra i lotti (gi
   const corta = CQ.nuovo('a@example.it', SRC_CQ, { quantita: 15, argomento: 'atomo', maxCaratteriFonte: 60000 }, 1, { pagine: [1, 2, 3].map(n => ({ n, testo: 'atomo ' + 'z'.repeat(900) })), pagineVuote: 0 });
   eq(CQR.selezionaPagine(corta, 1, 6, 60000).map(x => x.n), [1, 2, 3]);
 });
+t('09/12 notte: una pagina lunga divisa fra i lotti si taglia a fine frase (giudici v5: citazioni «li, la pressione…», «and government borrowing.»)', () => {
+  // ⭐ universalità: chimica (IT) ed economia (EN); solo la struttura della frase. Una pagina da ~12.000 caratteri, 15 domande a lotti di 6
+  for (const frase of ['Quando i livelli di mercurio sui due lati sono uguali, la pressione del gas eguaglia la pressione atmosferica. ', 'The two main sources of demand for financial capital are private investment and government borrowing. ']) {
+    const testo = frase.repeat(Math.ceil(12000 / frase.length)).trim();
+    const l = CQ.nuovo('a@example.it', SRC_CQ, { quantita: 15, argomento: 'x', maxCaratteriFonte: 60000 }, 1, { pagine: [{ n: 1, testo }], pagineVuote: 0 });
+    const pezzi = [0, 1, 2].flatMap(b => CQR.selezionaPagine(l, b, 6, 60000).map(x => x.testo));
+    vero(pezzi.length >= 2 && pezzi.every(x => x.length >= 1000 && /[.!?]$/.test(x) && x.startsWith(frase.slice(0, 12))), 'pezzi interi: ' + JSON.stringify(pezzi.map(x => [x.slice(0, 20), x.slice(-20), x.length])));
+  }
+});
 t('A1: ogni lavoro del piano usa solo le pagine della sua unità (PDF singolo e libro virtuale); intervallo estraneo = tutte le pagine', () => {
   const piano = { totale: 6, avvisi: [], perMicrostep: [
     { id: 'U1', quantita: 3, motivi: [], argomento: 'Atomo', pagine0: [2, 3], fileId: 'F1' },
