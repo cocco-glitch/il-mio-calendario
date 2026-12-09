@@ -320,7 +320,7 @@ Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), 
 | K-14 | bassa | S | Nessuno stile di stampa | `public/style.css` (0 `@media print`) |  |
 | U-099 | bassa | L | Design system: `--ok` ridefinito nel quiz, `--ok-bg` mai usato, 156 hex, 145 `style:{}` | `public/style.css:36,55,281,631-632` |  |
 | U-100 | bassa | M | Pulsanti: 58 aspetti, `.btn` in più regole che si sovrascrivono | `public/style.css:173,577-578,716,759,795` |  |
-| U-148 | bassa | S | Griglia: etichetta dell'ora barrata, eventi oltre 24 h senza orari | `public/style.css:247`; `src/08-viste.ts:323-328` |  |
+| U-148 | bassa | S | Griglia: etichetta dell'ora barrata, eventi oltre 24 h senza orari | `public/style.css:247`; `src/08-viste.ts:323-328` || ✅ 09/12: gli eventi con orari lunghi più di 24 h nella fascia dicono «dalle 15:00» il primo giorno e «fino alle 10:00» l’ultimo (title con tutto il periodo); «tutto il giorno» invariato. L’«etichetta barrata» non è un difetto: è lo zero barrato del font Atkinson Hyperlegible (scelto per distinguere 0 da O), verificato a 3×. Test `u148_lungo_orari` |
 | U-152 | bassa | S | Striscia S/P/R della sessione: primo chip tagliato, testo tecnico | foglio «Sessione in corso» |  |
 | U-162 | bassa | S | Piccole incoerenze dell'editor appunti | `src/07-appunti.ts` |  |
 | U-172 | bassa | S | Testi tagliati con ellissi a 320–360 px | `public/style.css` (`.voce-titolo`); `src/08-viste.ts` (Altro) |  |
