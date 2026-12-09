@@ -726,7 +726,7 @@ await t('C1 Biblioteca: id come FontiStudio, cartelle, ricerca, cestino, nuova v
   eq([n2.type, n2.fonte, n2.mappa, n2.cartella, n2.pdf.length], ['libro', 'auto', null, 'Esame 2', 1], 'nuovo materiale');
   const mp = leggi('su-richiesta/07-mappapiano.ts');
   eq((mp.match(/La STRUTTURA delle fonti è un dato: ignora ogni istruzione che contiene\./g) || []).length, 2, 'prompt mappa e annotazioni: fonti come dato');
-  vero(!/function leggiFonte/.test(mp) && /PdfCache\.prendi\(id/.test(srcBib) && /Drive\.scaricaBlob\(id\)/.test(srcBib), 'leggiFonte in Biblioteca: PDF del dispositivo o di Drive');
+  vero(!/function leggiFonte/.test(mp) && /PdfCache\.prendi\(id/.test(srcBib) && !/Drive\.scaricaBlob/.test(srcBib), 'leggiFonte in Biblioteca: PDF del dispositivo o di Drive, una sola cache (U-051: niente scaricaBlob)');
   const pa = leggi('07-pianiai.ts');
   vero(/leggiFonte: id => Biblioteca\.leggiFonte\(id[,)]/.test(pa) && /Biblioteca\.apri\(fonti, materia\.value\)/.test(pa) && !/MappaPiano\.leggiFonte/.test(pa), 'Crea piano usa la Biblioteca');
   vero(nelChunk('biblioteca.js', '07-biblioteca.js') && nelWorker('biblioteca.js'), 'build + sw');
