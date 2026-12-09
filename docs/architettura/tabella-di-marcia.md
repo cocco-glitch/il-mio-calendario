@@ -258,7 +258,7 @@ Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), 
 | U-015 | media | M | Cambio d'ora: griglia sfalsata di un'ora e trascinamento che sposta di un'ora (2 giorni l'anno) | `src/08-viste.ts:294-299,792`; `src/03-modello.ts:366,376`; `src/01-util.ts:69` |  |
 | U-017 | media | S | Trascinare un evento al tocco cambia anche settimana | `src/08-viste.ts:229-234,752-788` |  |
 | U-018 | media | M | Specchio Google Calendar: orfani dopo «Ricopia tutto», id in collisione, 175 chiamate per interruttore | `src/06-gcal.ts:50,96,130-134`; `src/08-viste.ts:684,689` |  |
-| U-066 | media | S | Un evento che finisce alle 00:00 compare il giorno dopo ma non in Oggi | `src/03-modello.ts:370,377,396` |  |
+| U-066 | media | S | Un evento che finisce alle 00:00 compare il giorno dopo ma non in Oggi | `src/03-modello.ts:370,377,396` || ✅ 09/12 notte sul ramo: `occorrenze` tratta la finestra [da, a) aperta a destra; un evento (anche di una serie) finito esattamente alle 00:00 non compare più nel giorno dopo in Settimana, Mese e Agenda; resta l'evento di durata zero che comincia a mezzanotte. Test `test/u066_mezzanotte.py` 7 controlli, 3 rossi prima della correzione |
 | U-070 | media | M | Settimana a 360: 6 eventi sovrapposti larghi 13 px | `src/08-viste.ts:294-311,324-330` |  |
 | U-146 | bassa | M | Esportazione .ics incompleta; fuso Europe/Rome fisso | `src/06-gcal.ts:60,157-171` |  |
 

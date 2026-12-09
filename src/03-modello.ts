@@ -482,14 +482,16 @@ function occorrenze(ev: Evento, da: Date, a: Date): Occ[] {
   const out: Occ[] = [];
   if (!ev.rrule) {
     const fine = new Date(inizio.getTime() + durata);
-    if (inizio < a && fine >= da) out.push({ ev, inizio, fine, chiave: ymd(inizio) });
+    // U-066: [da, a) è aperta a destra; un evento finito esattamente a «da» (22:00 → 00:00) non tocca il giorno dopo.
+    // Resta quello di durata zero che comincia a «da».
+    if (inizio < a && (fine > da || inizio >= da)) out.push({ ev, inizio, fine, chiave: ymd(inizio) });
     return out;
   }
   const esclusi = new Set(ev.exdate || []);
   for (const d of dateSerie(inizio, ev.rrule, new Date(da.getTime() - durata))) {   // U-147: parte vicino alla finestra
     if (d >= a) break;
     const fine = new Date(d.getTime() + durata);
-    if (fine < da) continue;
+    if (fine < da || fine.getTime() === da.getTime() && d < da) continue;   // U-066
     const chiave = ymd(d);
     if (esclusi.has(chiave)) continue;
     out.push({ ev, inizio: d, fine, chiave });
