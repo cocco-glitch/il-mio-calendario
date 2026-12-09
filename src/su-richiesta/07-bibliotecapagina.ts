@@ -158,7 +158,8 @@ const BibliotecaPagina = (() => {
       l.pdf.map((p, i) => {
         const c = h('input', { type: 'checkbox', 'aria-label': 'PDF ' + p.nome, disabled: !p.id, checked: !!p.id && S.file.has(p.id),
           onchange: () => { if (c.checked) S.file.add(p.id!); else S.file.delete(p.id!); ridisegna(); } }) as HTMLInputElement;
-        const stato = h('span.bib-sotto', null, [p.pagine ? p.pagine + ' pagine' : '', p.segmentoDa ? 'parte ' + (i + 1) + ' dal p. ' + p.segmentoDa : '', locale(p) ? 'Su questo dispositivo · impronta ' + (p.versione || '').slice(0, 8) : altrove(p) ? 'Su un altro dispositivo' : 'Su Drive', (p.precedenti || []).length ? plur(p.precedenti!.length, 'versione precedente', 'versioni precedenti') : ''].filter(Boolean).join(' · '));
+        const stato = h('span.bib-sotto', null, [p.pagine ? p.pagine + ' pagine' : '', p.segmentoDa ? 'parte ' + (i + 1) + ' dal p. ' + p.segmentoDa : '', locale(p) ? 'Su questo dispositivo · impronta ' + (p.versione || '').slice(0, 8) : altrove(p) ? 'Su un altro dispositivo' : 'Su Drive',
+          (p.precedenti || []).length ? plur(p.precedenti!.length, 'versione precedente', 'versioni precedenti') : ''].filter(Boolean).join(' · '));
         if (locale(p)) void PdfCache.presente(p.id + '@' + p.versione).then(ok => { if (!ok) stato.textContent += ' · ⚠ non più in cache: aggiungilo di nuovo'; });
         return h('label.bib-file', null, c, h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'), h('span.bib-testo', null, h('span.bib-tit', null, p.nome), stato),
           p.id ? h('button.btn.neutro.bib-leggi', { type: 'button', 'aria-label': 'Leggi ' + p.nome, onclick: (e: Event) => { e.preventDefault(); leggi(l, p); } }, 'Leggi') : null);

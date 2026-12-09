@@ -40,6 +40,22 @@ function vai(scheda: Scheda, vista?: VistaCal, data?: Date): void {
   if (vista) UI.vista = vista;
   if (data) UI.data = inizioGiorno(data);
   disegna();
+  guardia();   // U-144: la guardia del tasto Indietro torna dopo l'uscita mancata da Oggi
+}
+/** U-144: senza pilota il tasto Indietro del telefono chiudeva l'app al primo tocco. Con una voce di guardia nella cronologia
+ *  Indietro chiude il foglio in cima, poi risale di una pagina («‹ …»), poi torna a Oggi; da Oggi avvisa ed esce al secondo. */
+const guardia = () => history.state || history.pushState({ imcG: 1 }, '');
+function guardiaIndietro(): void {
+  guardia();
+  addEventListener('popstate', e => {
+    if (e.state || pilotaOn()) return;   // voci di altri (tutto schermo degli appunti, pilota)
+    const d = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].pop(), su = document.querySelector<HTMLElement>('.indietro');
+    if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); }
+    else if (su) su.click();
+    else if (UI.scheda !== 'oggi') vai('oggi');
+    else return avviso('Ancora Indietro per uscire.');
+    guardia();
+  });
 }
 /** U-058 (R9): unico ingresso a Studio da fuori. Apre la vista `v`, chiude lo step aperto (o apre `o.sub`) e riporta il piano su oggi.
  *  Il tasto Studio della barra no: chiude lo step e resta sull'ultima vista (09-main.ts). */

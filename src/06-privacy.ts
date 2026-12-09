@@ -148,7 +148,7 @@ const Privacy = (() => {
     // U-008: l'ultima sincronizzazione anche con «Esci soltanto» (prima le modifiche in attesa restavano solo qui)
     try { await Drive.sincronizza(false); } catch (e) { console.warn('Privacy: ultima sync non riuscita', e); }
     // U-009: con la sincronizzazione non riuscita le ultime modifiche sono solo qui: «Esci e cancella» si ferma
-    if (cancella && Drive.collegato && Drive.stato.sync !== 'ok') { avviso('⚠️ Drive non raggiungibile: non cancello nulla, le ultime modifiche sono solo qui.', 9000); return; }
+    if (cancella && Drive.collegato && Drive.stato.sync !== 'ok') { avviso('⚠️ Drive non raggiungibile: non cancello nulla.', 9000); return; }
     if (cancella) await svuotaAccount();
     else pulisciLocalStorage(false);   // A6: le chiavi AI non restano a chi usa il dispositivo dopo
     Drive.logout();

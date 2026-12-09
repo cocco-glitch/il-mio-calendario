@@ -415,6 +415,7 @@ async function avvia(): Promise<void> {
   attivaSimboli();
   Tocco.attiva();
   disegna();
+  guardiaIndietro();   // U-144
   scorciatoiaAvvio();   // v0.58: scorciatoie PWA (tocco lungo sull'icona)
   setTimeout(() => { if (!document.querySelector('.foglio-sfondo')) Dominio.benvenuto(); }, 700);   // v0.64.5: onboarding ospite anche senza Drive
   setTimeout(() => { Allegati.migra().catch(e => console.warn('Allegati: migrazione rimandata', e)); }, 1500);   // v0.57 (A14)
