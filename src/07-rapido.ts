@@ -126,21 +126,24 @@ function creaDaRapido(r: Rapido): Rec {
 /** 05/12 (fase4 instabile): Oggi si ridisegna quando finisce di caricare il piano e ricreava il campo vuoto:
  *  il testo che lo studente stava scrivendo spariva (e un Invio subito dopo non creava nulla). La bozza sopravvive al ridisegno. */
 let bozzaRapido = '', bozzaIl = 0;
+/** U-143: l'esempio stava nel segnaposto e a 360 px era tagliato; ora compare sotto il campo, vuoto e attivo. */
+const ESEMPIO = 'Es. «dentista domani alle 15», «ricordami di studiare», «crea un quiz sulle leve».';
 /** Campo di aggiunta rapida con anteprima di ciò che verrà creato. */
 function campoRapido(): HTMLElement {
   // v0.42: lo stesso campo è anche l'ASSISTENTE dell'app (✨): eventi/promemoria con data restano locali e immediati,
   // tutto il resto (quiz, appunti, carte, ricerca, aprire viste, domande sull'app) passa all'assistente AI.
   const anteprima = h('div.rapido-anteprima');
   const invia = () => {
-    const f = campo.value.trim(); if (!f) return; bozzaRapido = '';
+    const f = campo.value.trim(); if (!f) { campo.focus(); anteprima.textContent = ESEMPIO; return; } bozzaRapido = '';   // U-143: ✨ a vuoto spiega cosa scrivere
     if (Assistente.eRapida(f)) { const r = interpreta(f)!; if (r.tipo === 'task' && UI.scheda === 'oggi') r.dataEsplicita = true; const rec = creaDaRapido(r); campo.value = ''; anteprima.textContent = ''; const apri = (): void => { const att = Stato.prendi<Rec>(rec.id); if (att && !att.deleted) { if (att.type === 'task') apriTask(att as Task); else apriEvento(att as Evento); } };
       avviso('Creato: ' + descriviRapido(r), 7000, apri, [{ testo: 'Annulla', fn: () => { Stato.elimina(rec.id); avviso('Annullato.'); } }, { testo: 'Modifica', fn: apri }]); return; }
     campo.value = ''; anteprima.textContent = ''; Assistente.chiedi(f);
   };
-  const campo = h('input.rapido', { type: 'text', placeholder: 'Chiedi o aggiungi… (es. «crea un quiz sulle leve»)', enterKeyHint: 'go', autocomplete: 'off',
+  const campo = h('input.rapido', { type: 'text', placeholder: 'Chiedi o aggiungi…', 'aria-label': 'Chiedi o aggiungi', enterKeyHint: 'go', autocomplete: 'off',
+    onfocus: () => { if (!campo.value.trim()) anteprima.textContent = ESEMPIO; }, onblur: () => { if (!campo.value.trim()) anteprima.textContent = ''; },
     oninput: () => { bozzaRapido = campo.value; bozzaIl = Date.now(); mostra(); },
     onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); invia(); } } }) as HTMLInputElement;
-  const mostra = () => { const f = campo.value.trim(); const r = f ? interpreta(f) : null; anteprima.textContent = !f ? '' : Assistente.eRapida(f) && r ? descriviRapido(r) : '✨ Assistente: Invio per chiedere'; };
+  const mostra = () => { const f = campo.value.trim(); const r = f ? interpreta(f) : null; anteprima.textContent = !f ? (document.activeElement === campo ? ESEMPIO : '') : Assistente.eRapida(f) && r ? descriviRapido(r) : '✨ Assistente: Invio per chiedere'; };
   if (bozzaRapido) {   // ridisegno a metà scrittura: testo, anteprima e cursore tornano dov'erano
     campo.value = bozzaRapido; mostra();
     // il cursore torna solo se si stava scrivendo adesso (< 5 s): tornando a Oggi più tardi la tastiera non si apre da sola

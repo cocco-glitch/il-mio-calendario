@@ -233,7 +233,7 @@ function vistaCalendario(): HTMLElement {
       h('button' + (UI.vista === v ? '.attivo' : ''), { role: 'tab', onclick: () => { UI.vista = v; disegna(); } }, t))),
   );
   const corpo = UI.vista === 'mese' ? vistaMese() : UI.vista === 'agenda' ? vistaAgenda() : vistaGriglia(UI.vista === 'giorno' ? 1 : 7);
-  const el = h('div.pagina.cal', null, barra, UI.vista === 'agenda' || UI.vista === 'mese' ? campoRapido() : null, corpo);
+  const el = h('div.pagina.cal', null, barra, campoRapido(), corpo);   // U-143: lo stesso campo rapido in tutte le viste
 
   // Scorrimento orizzontale col dito per cambiare periodo.
   // U-017: non se lo stesso tocco ha trascinato un evento (prima l'evento si spostava e cambiava anche la settimana)
