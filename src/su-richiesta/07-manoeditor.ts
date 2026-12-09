@@ -436,6 +436,12 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
   // tenuta: forma agganciata mentre la penna resta giù (sposta/ridimensiona/ruota attorno al centro)
   let tenuta: { base: number[][]; c: number[]; r0: number[]; chiusa: boolean } | null = null, timerTieni = 0, ultimoGrezzo: number[] = [0, 0], liscio: number[] | null = null;
   const inkV = () => m.tm === 'scuro' && SCURI.has(colore) ? '#e9edf6' : colore;
+  let rafVivo = 0, vivoDa = false, predetti: number[][] = [];
+  function disegnaVivo(): void {
+    rafVivo = 0; if (!cur || !vivoDa) return; vivoDa = false;
+    const rr = rig.on ? lungoRighello(cur) : null;
+    mostraVivo(rr || cur.concat(predetti));
+  }
   const mostraVivo = (pts: number[][], f?: string) => { pulisciVivo(); gv.lineCap = 'round'; gv.lineJoin = 'round'; tracciaTratto(gv, { c: inkV(), w: spessore(), k: tipoK(), p: pts, ...(f ? { f } : {}) }, scala); };
   function aggancia(): void {
     if (!cur || tenuta || strumento === 'gomma' || strumento === 'lazo' || strumento === 'forma' || !PREF_MANO.tieni) return;
@@ -491,11 +497,15 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
       const p = [arrot(liscio[0]), arrot(liscio[1]), grezzo[2]];
       if (Math.abs(p[0] - u[0]) + Math.abs(p[1] - u[1]) < 2 / zoom) continue;
       if (strumento === 'gomma') { cancellaVicino(p); cur.push(p); continue; }
-      cur.push(p);
-      const rr = rig.on ? lungoRighello(cur) : null;
-      if (rr) { mostraVivo(rr); continue; }
-      if (tipoK() === 'p') { gv.lineCap = 'round'; tracciaTratto(gv, { c: inkV(), w: spessore(), k: tipoK(), p: [u, p] }, scala); }
-      else mostraVivo(cur);
+      cur.push(p); vivoDa = true;
+    }
+    // Penna C (09/12): il tratto vivo si disegna una volta per fotogramma (prima a ogni evento); i punti predetti dal browser
+    // (getPredictedEvents) allungano solo la punta a schermo, passati dalla stessa stabilizzazione, e non si salvano mai
+    if (vivoDa && (strumento === 'penna' || strumento === 'evid') && !tenuta) {
+      const pr = typeof (e as any).getPredictedEvents === 'function' ? ((e as any).getPredictedEvents() as PointerEvent[]) : [], f = 1 - PREF_MANO.stab * .085;
+      let l = liscio ? liscio.slice() : null; predetti = [];
+      for (const ev of pr.slice(0, 3)) { const q = punto(ev); l = l ? [l[0] + (q[0] - l[0]) * f, l[1] + (q[1] - l[1]) * f] : q; predetti.push([arrot(l[0]), arrot(l[1]), q[2]]); }
+      if (!rafVivo) rafVivo = requestAnimationFrame(disegnaVivo);
     }
     if (cur[cur.length - 1][1] > m.h - 150) { m.h = (Math.floor(m.h / PAGINA) + 1) * PAGINA; dimensiona(); }   // arrivato in fondo: nuova pagina
   });
@@ -515,6 +525,9 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
       cur = null; tenuta = null; idPuntatore = -1; ridisegna(); cambia(); return;
     }
     if (!tenuta && strumento === 'penna' && PREF_MANO.scarab && eScarabocchio(cur) && cancellaSotto(cur)) { cur = null; idPuntatore = -1; ridisegna(); cambia(); avviso('Cancellato con lo scarabocchio', 1500); return; }
+    if (rafVivo) { cancelAnimationFrame(rafVivo); rafVivo = 0; } vivoDa = false; predetti = [];
+    // Penna C: la stabilizzazione resta indietro di qualche unità; l'ultimo punto è dove la penna si è alzata
+    if (!tenuta && strumento !== 'gomma' && cur.length > 1) { const u = cur[cur.length - 1], q = punto(e); if (Math.hypot(q[0] - u[0], q[1] - u[1]) > .5) cur.push([q[0], q[1], u[2]]); }
     const sulBordo = !tenuta && strumento !== 'gomma' ? lungoRighello(cur) : null;
     if (sulBordo) cur = sulBordo;
     else if (!tenuta && (PREF_MANO.auto || strumento === 'evid') && strumento !== 'gomma') {   // forma automatica / evidenziatore dritto

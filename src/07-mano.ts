@@ -112,19 +112,30 @@ function tracciaTratto(g: CanvasRenderingContext2D, t: Tratto, scala: number): v
   if (!t.p.length) return;
   if (t.f && t.p.length > 2) { g.globalAlpha = .28; g.fillStyle = t.f; g.beginPath(); t.p.forEach((q, i) => i ? g.lineTo(q[0] * scala, q[1] * scala) : g.moveTo(q[0] * scala, q[1] * scala)); g.closePath(); g.fill(); }
   g.globalAlpha = t.k === 'e' ? .32 : t.k === 'm' ? .62 : 1; g.strokeStyle = t.c;
-  if (t.k !== 'p' && t.p.length > 1) {   // tratto a spessore costante: un solo percorso (più veloce, tratteggio continuo)
+  const P = t.p, n = P.length;
+  if (n === 1) { g.fillStyle = t.c; g.beginPath(); g.arc(P[0][0] * scala, P[0][1] * scala, t.w * scala / 2, 0, 7); g.fill(); g.globalAlpha = 1; return; }
+  // Penna C (09/12): curve sui punti medi. Ogni pezzo va dal punto medio del segmento prima a quello del segmento dopo, con il campione
+  // come controllo: niente spigoli tra un campione e l'altro. Un vertice con un lato lungo (forme, righello: > 24 unità) resta vivo.
+  const spigolo = (i: number) => Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) > 24 || Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]) > 24;
+  const pezzo = (i: number) => {   // da dove arriva il pezzo i-esimo (fine del precedente) al vertice i, poi alla metà dopo
+    const x = P[i][0] * scala, y = P[i][1] * scala;
+    if (i === n - 1) { g.lineTo(x, y); return; }
+    if (spigolo(i)) { g.lineTo(x, y); return; }
+    g.quadraticCurveTo(x, y, (P[i][0] + P[i + 1][0]) / 2 * scala, (P[i][1] + P[i + 1][1]) / 2 * scala);
+  };
+  if (t.k !== 'p') {   // tratto a spessore costante: un solo percorso (più veloce, tratteggio continuo)
     g.lineWidth = Math.max(.6, t.w * scala * (t.k === 'm' ? .8 : t.k === 'e' ? 1 : .95));
     if (t.k === 't') g.setLineDash([t.w * scala * 2.5, t.w * scala * 2.2]);
-    g.beginPath(); t.p.forEach((q, i) => i ? g.lineTo(q[0] * scala, q[1] * scala) : g.moveTo(q[0] * scala, q[1] * scala)); g.stroke();
+    g.beginPath(); g.moveTo(P[0][0] * scala, P[0][1] * scala); for (let i = 1; i < n; i++) pezzo(i); g.stroke();
     g.setLineDash([]); g.globalAlpha = 1; return;
   }
-  if (t.p.length === 1) { g.fillStyle = t.c; g.beginPath(); g.arc(t.p[0][0] * scala, t.p[0][1] * scala, t.w * scala / 2, 0, 7); g.fill(); g.globalAlpha = 1; return; }
-  // v0.41.2: segmenti consecutivi con spessore quasi uguale in un solo percorso (molti meno stroke() per frame)
-  let lw = -1; g.beginPath();
-  for (let i = 1; i < t.p.length; i++) {
-    const a = t.p[i - 1], b = t.p[i], w = Math.round(Math.max(.6, t.w * scala * (.45 + (b[2] || 50) / 100)) * 4) / 4;
-    if (w !== lw) { if (lw > 0) g.stroke(); g.beginPath(); g.lineWidth = lw = w; g.moveTo(a[0] * scala, a[1] * scala); }
-    g.lineTo(b[0] * scala, b[1] * scala);
+  // v0.41.2: pezzi consecutivi con spessore quasi uguale in un solo percorso (molti meno stroke() per frame)
+  let lw = -1, fx = P[0][0] * scala, fy = P[0][1] * scala; g.beginPath();
+  for (let i = 1; i < n; i++) {
+    const w = Math.round(Math.max(.6, t.w * scala * (.45 + (P[i][2] || 50) / 100)) * 4) / 4;
+    if (w !== lw) { if (lw > 0) g.stroke(); g.beginPath(); g.lineWidth = lw = w; g.moveTo(fx, fy); }
+    pezzo(i);
+    if (i < n - 1 && !spigolo(i)) { fx = (P[i][0] + P[i + 1][0]) / 2 * scala; fy = (P[i][1] + P[i + 1][1]) / 2 * scala; } else { fx = P[i][0] * scala; fy = P[i][1] * scala; }
   }
   g.stroke();
   g.globalAlpha = 1;
