@@ -507,7 +507,8 @@ const QuizApp = (() => {
       if (annulla) annulli.set(x, annulla);
       // v0.54 (BP3 §1.3): fatica attentiva — banner non bloccante, al massimo una volta ogni 5 risposte
       storia.push({ ms: x.ms || 0, ok: !!x.ok });
-      if (mostra) Tocco.suono(x.ok ? 'giusta' : 'sbagliata');   // D2: in Esame (risultato a fine prova) nessun suono rivela l'esito
+      if (mostra) Tocco.suono(x.ok ? 'giusta' : 'sbagliata');
+      if (mostra && x.ok === false && pilotaOn() && (x.d.cit?.length || x.d.cl)) apertaX = true;   // D3 (K-21): dopo un errore la spiegazione dalle fonti è già aperta (prima il pilota cliccava il pulsante)   // D2: in Esame (risultato a fine prova) nessun suono rivela l'esito
       if (faticaZitta > 0) faticaZitta--;
       else if (Neuro.fatica(storia.map(z => z.ms), storia.map(z => z.ok)).allarme) { faticaOn = true; faticaZitta = 5; }
       // v0.48: annulla la risposta (tocco sbagliato) per 8 s; un solo avviso alla volta

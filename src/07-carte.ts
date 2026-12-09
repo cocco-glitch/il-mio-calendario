@@ -306,10 +306,12 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     h('button' + (m === modo ? '.attivo' : ''), { onclick: (e: Event) => { modo = m; const i2 = imp() as any; i2.modoCarte = m; Stato.salva(i2, true); sceltaModo.querySelectorAll('button').forEach(b => b.classList.toggle('attivo', b === e.target)); mostra(); } }, t)));
   v.barra.appendChild(contatore);
   const area = h('div.carte-area');
+  // D3 (K-21): l'esito esce come evento, così chi decora (pilota) non legge classi, testi o trascinamenti
+  const esito = (detail: object) => area.dispatchEvent(new CustomEvent('imc:esito', { detail }));
   v.corpo.append(h('div.carte-testa', null, sceltaModo), area);
 
   const avanti = (g: number) => {
-    const x = coda[i]; if (!opz.libere?.has(x)) Carte.valuta(x, g, Math.round((Date.now() - t0) / 1000), modoOra);
+    const x = coda[i]; esito({ g, gg: Carte.anteprima(x)[g - 1] }); if (!opz.libere?.has(x)) Carte.valuta(x, g, Math.round((Date.now() - t0) / 1000), modoOra);
     fatte++; if (g >= 3) giuste++;
     if (g === 1) { const n = (ripetute.get(x.c.id) || 0) + 1; ripetute.set(x.c.id, n); if (n <= 2) coda.splice(Math.min(coda.length, i + 4), 0, x); }
     i++; mostra();
@@ -366,6 +368,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
         const ok = o === giusta; lista.querySelectorAll('button').forEach((b, q) => { (b as HTMLButtonElement).disabled = true; if (opz[q] === giusta) b.classList.add('giusta'); });
         if (!ok) (e.currentTarget as HTMLElement).classList.add('sbagliata');
         gira(); area.appendChild(h('div.bottoni', null, h('button.btn', { onclick: () => avanti(ok ? 3 : 1) }, ok ? '✓ Avanti' : '✗ Avanti (la rivedrai)')));
+        esito({ ok });
       } }, h('span.forma', null, forme[k]), h('span', null, testoPiano(o)))));
       area.appendChild(lista);
     } else {
@@ -378,6 +381,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
         area.appendChild(h('div.bottoni', null,
           h('button.btn', { onclick: () => avanti(ok ? 3 : 1) }, ok ? '✓ Avanti' : '✗ Avanti'),
           ok ? null : h('button.btn.neutro', { onclick: () => avanti(3) }, 'Era giusta')));
+        esito({ ok });
       };
       const form = h('form.carte-scrivi', { onsubmit: (e: Event) => { e.preventDefault(); verifica(); } }, campo, h('button.btn', { type: 'submit' }, 'Verifica'));
       area.appendChild(form); setTimeout(() => campo.focus(), 50);

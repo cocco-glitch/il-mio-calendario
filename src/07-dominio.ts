@@ -392,7 +392,7 @@ const Dominio = (() => {
       h('div.tenue.piccolo', null, p.ruolo === 'owner' ? '👑 Account proprietario: programma di Medicina e cartelle Chimica, Biologia, Fisica.' : '👤 Account personale: dati e cartella Drive separati.'),
       riga('Profilo di studio', mod),
       h('div.tenue.piccolo', null, 'Ritenzione FSRS ' + Math.round(p.ritenzioneTarget * 100) + '% · gruppi da ' + p.dimensioneMicroLotto + ' domande · spiegazioni ' + p.tonoSpiegazioneAI.replace('_', ' ')),
-      materie.length ? h('div.gruppo', null, h('div.gruppo-titolo', null, 'Tipo di materia (guida AI e controlli senza AI)'), ...materie) : null,
+      materie.length ? h('div.gruppo', { id: 'sez-materie' }, h('div.gruppo-titolo', null, 'Tipo di materia (guida AI e controlli senza AI)'), ...materie) : null,
       h('div.bottoni', null,
         h('button.btn.neutro', { onclick: () => scegliPiano() }, '＋ Crea piano'),
         h('button.btn.neutro', { onclick: () => importaDaFile() }, '📦 Importa .imcpack'),

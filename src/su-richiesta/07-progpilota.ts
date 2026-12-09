@@ -39,7 +39,7 @@ const ProgPilota = (() => {
       box.querySelectorAll<HTMLElement>(':scope > section.card').forEach(c => {
         const tit = c.querySelector<HTMLElement>(':scope > h2.card-titolo'), t = tit?.textContent?.trim() || '';
         if (c === tempo || !t) return;
-        if (tit!.style.color) { c.classList.add('pr-materia'); return; }   // le materie (titolo colorato) restano aperte
+        if (tit!.style.getPropertyValue('--c')) { c.classList.add('pr-materia'); return; }   // le materie (titolo con il colore della materia, D1: `--c`) restano aperte
         const d = h('details.og-piega.pr-piega', { open: aperte.has(t), ontoggle: () => { d.open ? aperte.add(t) : aperte.delete(t); } },
           h('summary', null, h('span', null, t), icona('dx', 18))) as HTMLDetailsElement;
         tit!.remove(); c.replaceWith(d); d.append(c); n++;

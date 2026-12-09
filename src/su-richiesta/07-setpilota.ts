@@ -12,10 +12,10 @@ const SetPilota = (() => {
     el.replaceWith(d); d.append(el);
   }
   function studio(pag: HTMLElement): void {
-    const mat = pag.querySelector('.gruppo .gruppo-titolo')?.parentElement;
-    if (mat) { mat.querySelector('.gruppo-titolo')!.remove(); piega(mat, 'Tipo di materia', mat.querySelectorAll('select').length + ' materie · guida AI e controlli'); }
-    const ai = [...pag.querySelectorAll<HTMLElement>(':scope > section.card')].find(c => c.querySelector(':scope > h2')?.textContent === 'Spiegazioni AI');
-    if (ai) { ai.querySelector(':scope > h2')!.remove(); piega(ai, 'Spiegazioni AI', IA.chiave('groq') ? 'chiave salvata' : 'nessuna chiave'); }
+    const mat = pag.querySelector('#sez-materie');   // D3: ganci per id, non per testo o posizione
+    if (mat) { mat.querySelector('.gruppo-titolo')?.remove(); piega(mat, 'Tipo di materia', mat.querySelectorAll('select').length + ' materie · guida AI e controlli'); }
+    const ai = pag.querySelector('#sez-ai');
+    if (ai) { ai.querySelector(':scope > h2')?.remove(); piega(ai, 'Spiegazioni AI', IA.chiave('groq') ? 'chiave salvata' : 'nessuna chiave'); }
     aiuto('setpiega');
   }
   function categorie(pag: HTMLElement): void {

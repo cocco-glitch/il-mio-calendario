@@ -2,7 +2,7 @@
 // Solo UI: legge lo stato del quiz e lo decora dopo ogni disegno; mai logica di quiz, correzione, FSRS o salvataggio.
 // §5: niente punti né XP, solo la serie «sicuro e giusto» e i «+N giorni» del ripasso. In Esame (prima della consegna) nessun esito.
 const QuizPilota = (() => {
-  const festeggiate = new WeakSet<VoceQuiz>(), aperte = new WeakSet<VoceQuiz>(), memoria = new WeakMap<VoceQuiz, string>();
+  const festeggiate = new WeakSet<VoceQuiz>(), memoria = new WeakMap<VoceQuiz, string>();
   const fatta = (x: VoceQuiz) => x.picked !== null && !x.daConf;
   /** Etichetta di memoria della domanda com'era all'inizio della visita (dopo la risposta FSRS la cambia). */
   function etichetta(x: VoceQuiz): string {
@@ -49,12 +49,7 @@ const QuizPilota = (() => {
       app.querySelector('.qz-opz, .qz-fill, .qz-seq, .qz-abb')?.after(premio);
       return;
     }
-    // Errore: feedback sobrio, spiegazione dalle fonti aperta subito (una volta: poi la chiudi tu)
-    if (!aperte.has(x)) {
-      aperte.add(x);
-      const b = app.querySelector<HTMLElement>('[data-az="fonti"]:not(.on)');
-      if (b && (x.d.cit?.length || x.d.cl)) queueMicrotask(() => b.isConnected && b.click());
-    }
+    // Errore: feedback sobrio; la spiegazione dalle fonti la apre il quiz stesso (D3, K-21), non più un clic simulato qui
   }
   return { disegna };
 })();
