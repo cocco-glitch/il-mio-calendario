@@ -236,6 +236,7 @@ with sync_playwright() as p:
         pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove())")
     # 5) ricerca universale dei pacchetti: un JSON in una cartella qualsiasi
     n = pg.evaluate('''async () => {
+      window.chiedi = async () => '1';   // K-19: fuori dalla cartella dell'app si importa dopo «Importa»
       Drive.preparaCartelle = async () => {}; Drive.idCartella = () => 'app'; Drive.elencaTutti = async () => [];
       Drive.scaricaTesto = async id => JSON.stringify({ formato: 'pacchetto-studio', versione: 1, tipo: 'piano', id: 'piano-nicole', titolo: 'Piano di Nicole', aggiornato: '2030-01-01', giorniTeoria: 1, giorni: [] });
       Drive.api = async (perc, o) => { if (perc.startsWith('files/') ) return { name: 'Roba mia varia', parents: [] };

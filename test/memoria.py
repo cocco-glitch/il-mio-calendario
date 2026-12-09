@@ -50,6 +50,7 @@ with sync_playwright() as p:
     ok(q[2] == 'pdfL' and 'già usata' in q[3], 'il file ricordato è in cima: %s · %s' % (q[2], q[3]))
     # 5) pacchetti: il secondo giro non riscarica quelli invariati
     k = pg.evaluate('''async () => { let scaricati = 0; const mod = new Date().toISOString();
+      window.chiedi = async () => '1';   // K-19: fuori dalla cartella dell'app si importa dopo «Importa»
       Drive.preparaCartelle = async () => {}; Drive.idCartella = () => 'app'; Drive.elencaTutti = async () => [];
       Drive.scaricaTesto = async id => { scaricati++; return id === 'pk1' ? JSON.stringify({ formato: 'pacchetto-studio', versione: 1, tipo: 'piano', id: 'p-x', titolo: 'Piano X', aggiornato: '2030-01-01', giorniTeoria: 1, giorni: [] }) : '{"altro":1}'; };
       Drive.api = async (perc, o) => { if (perc.startsWith('files/')) return { name: 'Varie', parents: [] }; const q = o.query.q;
