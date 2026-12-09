@@ -271,13 +271,14 @@ function nuovoCodice(nome: string, anche: string[] = []): string {
   let i = 2; while (usati.has(base.slice(0, 3) + 'X'.repeat(i - 1))) i++; return base.slice(0, 3) + 'X'.repeat(i - 1);
 }
 
-/** v0.58.6 (U4): codice della materia con quel nome (maiuscole e accenti a parte); se non esiste crea il record `materia`. */
-function materiaPerNome(nome: string): string {
+/** v0.58.6 (U4): codice della materia con quel nome (maiuscole e accenti a parte); se non esiste crea il record `materia`.
+ *  K-08: `crea` false = solo il codice che avrà, senza scrivere (il wizard del piano scrive col piano salvato). */
+function materiaPerNome(nome: string, crea = true): string {
   const n = norm(nome.trim()); if (!n) return '';
   const r = Stato.tutti<MateriaRec>('materia').find(m => !m.deleted && norm(m.nome) === n);
   if (r) return r.codice;
   const codice = nuovoCodice(nome);
-  Stato.salva({ id: 'mat-' + codice, type: 'materia', updatedAt: 0, codice, nome: nome.trim(), colore: coloreMateria(codice) } as MateriaRec);
+  if (crea) Stato.salva({ id: 'mat-' + codice, type: 'materia', updatedAt: 0, codice, nome: nome.trim(), colore: coloreMateria(codice) } as MateriaRec);
   return codice;
 }
 /** v0.58.6 (U4): scelta della materia senza vicoli ciechi. Elenco vuoto → campo di testo; altrimenti elenco + «＋ Nuova materia…».

@@ -14,8 +14,10 @@ const PianoCrea = (() => {
     const l0 = typeof dalLibro === 'string' ? libri.find(l => l.id === dalLibro) : dalLibro ? libri.find(l => (l.indice || []).length) || libri[0] : undefined;
     const mats = PianiAI.codiciMaterie(), opz = mats.map(c => [c, nomeMateria(c)] as [string, string]);
     let m0 = mats[0] || '';
-    if (l0 && l0.materia) { const c = mats.find(c => c === l0.materia || norm(nomeMateria(c)) === norm(l0.materia)); if (c) m0 = c; else opz.unshift([m0 = materiaPerNome(l0.materia), l0.materia]); }
-    const materia = campoMateria(opz, m0, materiaPerNome);   // v0.58.6 (U4): mai un elenco vuoto
+    // K-08: una materia nuova ha il suo codice subito, ma il record nasce solo col piano salvato (prima: all'apertura e a ogni tentativo)
+    const nomi = new Map<string, string>(), perNome = (nome: string) => { const c = materiaPerNome(nome, false); if (c && !Stato.prendi('mat-' + c)) nomi.set(c, nome.trim()); return c; };
+    if (l0 && l0.materia) { const c = mats.find(c => c === l0.materia || norm(nomeMateria(c)) === norm(l0.materia)); if (c) m0 = c; else opz.unshift([m0 = perNome(l0.materia), l0.materia]); }
+    const materia = campoMateria(opz, m0, perNome);   // v0.58.6 (U4): mai un elenco vuoto
     const data = h('input', { type: 'date', value: ymd(piuGiorni(new Date(), 21)), min: ymd(piuGiorni(new Date(), 2)) }) as HTMLInputElement;
     const partenza = selettore([['da_zero', 'Da zero'], ['ripasso', 'Ripasso'], ['raffinamento', 'Raffinamento']], 'da_zero');
     const obiettivo = selettore([['1', '1 · Comprensione'], ['2', '2 · Elaborazione'], ['3', '3 · Applicazione'], ['4', '4 · Transfer']], '4');
@@ -138,6 +140,8 @@ const PianoCrea = (() => {
           try { await caricaMotoreStudio(); const c = Copertura.analizza(r.piano.unita, r.struttura, { radice: Locale.radice, espandi: Locale.espandi }); if (c.avvisi.length) r.piano.avvisiCopertura = c.avvisi; }
           catch (e) { console.warn('Copertura non calcolata:', e); }
         }
+        const mc = v.materiaCodice, mn = nomi.get(mc);
+        if (mn && !Stato.prendi('mat-' + mc)) Stato.salva({ id: 'mat-' + mc, type: 'materia', updatedAt: 0, codice: mc, nome: mn, colore: coloreMateria(mc) } as MateriaRec);
         PianiAI.salvaPiano(r.piano);
         void PianiAI.adatta(A => A.annuncia(r));
         // 04/12 (simulazione studente): come il generatore classico, si apre il piano appena creato
