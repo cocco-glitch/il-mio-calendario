@@ -3,7 +3,7 @@ sono alte almeno 24 px anche senza il pilota del Calendario. Prima: 38×15 a 360
 """
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, classico
 
 srv, BASE = servi()
 err = []
@@ -16,7 +16,7 @@ MISURA = "() => [...document.querySelectorAll('.gr-fascia-col .mese-chip')].filt
 with sync_playwright() as p:
     b = p.chromium.launch()
     for larg in (360, 1280):
-        ctx = b.new_context(viewport={'width': larg, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+        ctx = classico(b.new_context(viewport={'width': larg, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome'))
         chiudi_rete(ctx, forza=True)
         pg = ctx.new_page(); pagina_err = []
         pg.on('pageerror', lambda e: pagina_err.append(str(e)))

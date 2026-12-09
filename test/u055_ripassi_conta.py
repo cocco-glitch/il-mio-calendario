@@ -3,7 +3,7 @@
 # con 3 carte, 2 quiz da rifare e 1 appunto la notifica diceva «1 ripasso» mentre Oggi diceva «Ripassa (8)».
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, classico
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist')
 srv, _ = servi(RADICE)
@@ -27,7 +27,7 @@ DATI = """(() => {
 with sync_playwright() as p:
     b = p.chromium.launch()
     for nome, vp in (('telefono', {'width': 360, 'height': 780}), ('desktop', {'width': 1280, 'height': 800})):
-        ctx = b.new_context(bypass_csp=True, viewport=vp, locale='it-IT', timezone_id='Europe/Rome')
+        ctx = classico(b.new_context(bypass_csp=True, viewport=vp, locale='it-IT', timezone_id='Europe/Rome'))
         ctx.route('**/cdnjs.cloudflare.com/**', lambda r: r.abort())
         pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         pg.clock.install(time=G + 'T05:00:00+01:00')

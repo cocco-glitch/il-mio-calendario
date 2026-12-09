@@ -21,12 +21,12 @@ const OggiPilota = (() => {
     const d = document.querySelector(sel)?.closest('details');
     if (d) { d.open = apri; d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   }
-  /** Posizione e ritorno: il «‹ indietro» della pagina sale nella testata, accanto al titolo della sezione; il tasto Indietro
-   *  del telefono torna lì invece di chiudere l'app (una voce di cronologia finché si è in una sotto-pagina). */
+  /** Posizione: il «‹ indietro» della pagina sale nella testata, accanto al titolo della sezione. Il tasto Indietro del telefono
+   *  è uno solo per i due aspetti (U-144, guardiaIndietro in 08-viste.ts): D3 parte 2 ha tolto la cronologia propria del pilota,
+   *  che col pilota acceso non chiudeva i fogli, non tornava a Oggi da Altro e non avvisava prima di uscire. */
   function posizione(main: HTMLElement): void {
     if (ascolta) {
       ascolta = false;
-      addEventListener('popstate', () => { if (pilotaOn() && !history.state?.imcPos) document.querySelector<HTMLElement>('.testata .indietro')?.click(); });
       // D5.1: ripasso delle Flashcard (visore aperto sul body) → pilota delle carte, caricato al primo ripasso
       // D5.4: appunto aperto (visore) → pilota degli Appunti
       const pilotaDi = (n: Node) => { const q = pilotaOn() && (n as Element).querySelector;
@@ -38,9 +38,6 @@ const OggiPilota = (() => {
     }
     const su = main.querySelector<HTMLElement>(':scope > .pagina > .btn-testo.indietro, :scope > div > .btn-testo.indietro:first-child');
     if (su) document.querySelector('.testata-tit h1')?.before(su);
-    const sotto = !!document.querySelector('.testata .indietro'), segnata = history.state?.imcPos;
-    if (sotto && !segnata) history.pushState({ imcPos: 1 }, '');
-    else if (!sotto && segnata) history.back();   // tornati con i pulsanti dell'app: tolgo la voce in più
   }
   /** D5.5: le schede di Studio erano 6 azioni in una barra che scorreva (a 360 px «Crea» tagliato, «⋯» fuori vista).
    *  Restano 4 sezioni; «Crea» sale nella testata al posto del «+» del PC, «⋯» accanto alle sezioni. */

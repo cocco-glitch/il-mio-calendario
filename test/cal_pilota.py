@@ -2,7 +2,7 @@
 conto «fatti/totali» per giorno, suono quando si spunta, griglia del calendario che entra dal lato verso cui si va."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, classico
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -20,7 +20,7 @@ PIANO = """() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').
   UI.studioVista = 'piano'; UI.studioPiano = 'cl-prova'; UI.studioSub = null; vai('studio'); }"""
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block')
+    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block'))
     pg = ctx.new_page()
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))

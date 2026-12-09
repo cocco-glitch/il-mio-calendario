@@ -5,7 +5,7 @@ con il titolo del ripasso più a rischio, che è quello che apre.
 """
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, classico
 
 srv, BASE = servi()
 err = []
@@ -15,7 +15,7 @@ def ok(c, m):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome'))
     chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))

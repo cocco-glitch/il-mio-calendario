@@ -1211,6 +1211,7 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 .og-tessera span { font-size: var(--fs-s); color: var(--tenue); }
 .og-barra { position: absolute; left: 0; bottom: 0; height: 4px; width: var(--og); background: var(--accento); }
 :root[data-stile="vivace"] .og-barra { box-shadow: var(--neon-barra); }
+.pilota-attesa main[data-scheda="oggi"] > .pagina:not(.og-pilota) { visibility: hidden; }   /* D3 parte 2: niente Oggi classico per un istante */
 .og-pilota .card.adesso { margin-bottom: 6px; }
 .og-pilota .oggi-esame { display: none; }   /* il più vicino è nella prima tessera; tutti in Studio › Esami */
 .og-piega { background: var(--sup); border-radius: var(--raggio); box-shadow: var(--ombra); }

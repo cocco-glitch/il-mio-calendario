@@ -5,7 +5,7 @@ menu «⋯» (tendine) e la sessione quiz; per ogni schermata elenca pulsanti, c
 I nomi passano per norm(): cifre → #, così date e contatori non rendono il confronto instabile."""
 import functools, http.server, json, os, re, sys, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, classico
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.join(QUI, '..', 'dist')
@@ -72,7 +72,7 @@ def raccogli():
     with sync_playwright() as p:
         br = p.chromium.launch()
         for misura, vp in [('360', {'width': 360, 'height': 780}), ('1280', {'width': 1280, 'height': 800})]:
-            ctx = br.new_context(viewport=vp, locale='it-IT', service_workers='block', bypass_csp=True)
+            ctx = classico(br.new_context(viewport=vp, locale='it-IT', service_workers='block', bypass_csp=True))
             pg = ctx.new_page(); pg.clock.set_fixed_time('2026-12-03T09:00:00'); pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_timeout(600); pulisci(pg)
             if misura == '360':
                 inv['barra schede'] = pg.evaluate(RACCOGLI, '.tabbar')

@@ -8,7 +8,7 @@
 - U-192: passo 4 del Centro con una riga per domanda e gli avvisi per tipo, col conteggio."""
 import functools, http.server, os, re, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, classico
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
@@ -29,7 +29,7 @@ AVVISI = "() => Array.from(document.querySelectorAll('#avvisi .avviso'), x => x.
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome'))
     modelli = []
     def rete(r):
         if '/models' in r.request.url: modelli.append(r.request.url)
@@ -348,7 +348,7 @@ with sync_playwright() as p:
     pulisci()
 
     # 06-drive: indicatore di sincronizzazione con Drive guasto (servizi simulati: login Google finto, Drive che risponde 503)
-    ctx2 = b.new_context(service_workers='block', locale='it-IT')
+    ctx2 = classico(b.new_context(service_workers='block', locale='it-IT'))
     ctx2.route('https://**/*', lambda r: r.abort())   # prima la regola generale: le route registrate dopo hanno la precedenza
     ctx2.route('https://accounts.google.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
     CORS = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'}

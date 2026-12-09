@@ -1,7 +1,7 @@
 # Test v0.28: appunti — scheda, editor, carte dalla sintassi, collegamento allo step, conferma Drive.
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, voce_penna
+from comune import servi, ruolo_url, voce_penna, classico
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -13,7 +13,7 @@ def ok(c, m):
     if not c: err.append(m)
 TESTO = "# Calore latente\n- serve per il cambio di stato\n- Calore latente di fusione del ghiaccio :: 334 J/g\n## Formule\n  - Q = m·{{L}}\nUna riga normale\n"
 with sync_playwright() as p:
-    ctx = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome')
+    ctx = classico(p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome'))
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time='2026-11-13T17:30:00+01:00')
     pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("Studio.pkStep().length >= 3")

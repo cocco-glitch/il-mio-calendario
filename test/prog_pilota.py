@@ -3,7 +3,7 @@ i 7 giorni prima, schede fatte), colonna di oggi accesa, approfondimenti piegati
 senza il grafico grigio; «?» spiega le sezioni piegate. Errori resta com'era (già sotto soglia)."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, classico
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -16,7 +16,7 @@ STAT = "() => { document.querySelectorAll('.aiuto, .visore, .foglio-sfondo').for
 SESSIONI = "() => [0,1,2,3,4,8,9,11].forEach((n, i) => Stato.salva({ id: 'ses-pp-' + i, type: 'sessione', updatedAt: 0, data: ymd(piuGiorni(oggi(), -n)), inizio: '09:00', minuti: 25 + 10 * i, m: ['C','B','F'][i % 3] }, true))"
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT')
+    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT'))
     pg = ctx.new_page()
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))

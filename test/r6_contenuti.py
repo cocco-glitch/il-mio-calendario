@@ -4,7 +4,7 @@
 # U-043 (07/12): l'OCR è servito dall'app (public/lib/tesseract-5.1.1); i file manomessi si simulano intercettando quei percorsi.
 import os, re, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi as servi_comune, ruolo_url
+from comune import servi as servi_comune, ruolo_url, classico
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.join(QUI, '..')
 DIST = os.environ.get('IMC_TEST_DIST', os.path.join(RADICE, 'dist'))
@@ -35,7 +35,7 @@ MANOMESSO = "window.__manomesso = 1; window.Tesseract = { createWorker: async ()
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome'))
     rete = {'ntfy': [], 'google': [], 'cdn': [], 'altre': []}
     file_ocr = {'tesseract.min.js': 'manomesso', 'worker.min.js': 'manomesso'}
     def instrada(r):

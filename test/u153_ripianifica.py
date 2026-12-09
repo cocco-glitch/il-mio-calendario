@@ -7,7 +7,7 @@
 # Orologio fisso: il risultato non dipende dalla data reale.
 import os, http.server
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, classico
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -53,7 +53,7 @@ def foglio(pg):
 with sync_playwright() as p:
     br = p.chromium.launch()
     # ---------- A: nessun posto ----------
-    ctx = br.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome')
+    ctx = classico(br.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome'))
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     apri(pg, '2026-12-02T09:00:00+01:00')
     n = pg.evaluate("Ripianifica.inRitardo().length")
@@ -85,7 +85,7 @@ with sync_playwright() as p:
     ctx.close()
 
     # ---------- B: posto per alcuni ----------
-    ctx = br.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome')
+    ctx = classico(br.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome'))
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     apri(pg, '2026-12-01T09:00:00+01:00')
     n = pg.evaluate("Ripianifica.inRitardo().length")
@@ -111,7 +111,7 @@ with sync_playwright() as p:
     ctx.close()
 
     # ---------- C: piano aperto, la promessa resta ----------
-    ctx = br.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome')
+    ctx = classico(br.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome'))
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     apri(pg, '2026-11-14T21:00:00+01:00')
     t = chiusura(pg)

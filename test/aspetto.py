@@ -3,7 +3,7 @@
 # nessuna etichetta in maiuscolo tracciato. 0 chiamate di rete esterne.
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, classico
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -23,7 +23,7 @@ COPPIE = [['--testo', '--bg'], ['--testo', '--sup'], ['--testo', '--sup2'], ['--
           ['--serie-testo', '--serie-bg'], ['--su-ok', '--ok'], ['--testo', '--ok-bg']]   # D2: ruoli del gioco
 
 with sync_playwright() as p:
-    ctx = p.chromium.launch().new_context(viewport={'width': 375, 'height': 760})
+    ctx = classico(p.chromium.launch().new_context(viewport={'width': 375, 'height': 760}))
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     accenti = pg.evaluate("ACCENTI")

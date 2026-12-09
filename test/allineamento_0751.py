@@ -7,7 +7,7 @@
    il generatore «van 't Hoff» non restituisce più null con glucosio e NaCl."""
 import functools, http.server, os, threading, time
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, classico
 from mock_cervello import MOCK_CERVELLO
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
@@ -22,7 +22,7 @@ PULISCI = "() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto, .
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome'))
     ctx.add_init_script(MOCK_CERVELLO)
     ctx.route('https://**/*', lambda r: r.abort())
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))

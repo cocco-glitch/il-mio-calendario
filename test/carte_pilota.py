@@ -1,7 +1,7 @@
 """D5.1 pilota delle Flashcard: spento = com'era; acceso = barra, carta che entra, premio «+N giorni», serie, traguardi. Solo UI: voti e FSRS invariati."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, classico
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -21,6 +21,7 @@ def voto(pg, g):
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block')
+    classico(ctx)   # D3 parte 2: prova l'aspetto classico (piloti accesi di predefinito)
     pg = ctx.new_page()
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))

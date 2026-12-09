@@ -662,7 +662,7 @@
   "select | Effetto vetro Vetro leggero Superfici piene Barra e fogli traslucidi",
   "select | Grafica Attuale Vivace (in prova)",
   "select | Modalità esame Automatica (≤ # giorni) Spenta",
-  "select | Nuovo aspetto (prova) Sì No",
+  "select | Nuovo aspetto Sì No",
   "select | Suoni Attivi Spenti",
   "select | Tema Automatico Chiaro Scuro",
   "select | Vista iniziale Oggi Giorno Settimana Mese Agenda",

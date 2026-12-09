@@ -3,7 +3,7 @@ nel gruppo «?»: la materia della voce del piano (voceId «CHI~…») o, senza 
 programma (id «BIO1.1-…») restano come prima. Rosso prima: i quiz qc- finivano tutti in «?»."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, classico
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 err = []
@@ -13,7 +13,7 @@ def ok(c, m):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    pg = b.new_page(viewport={'width': 360, 'height': 800}); errors = []
+    pg = classico(b.new_context(viewport={'width': 360, 'height': 800})).new_page(); errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("() => typeof vai === 'function'")
     g = pg.evaluate("""async () => { await caricaChunk('progressi.js', () => typeof puntiDeboli !== 'undefined');

@@ -1,7 +1,7 @@
 # Test v0.64.2–0.64.4: coda persistente, runner sequenziale, qualità e innesto.
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, classico
 from mock_cervello import MOCK_CERVELLO   # 04/12 B3: la coda genera con il cervello (5 opzioni, revisore cieco)
 
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
@@ -22,7 +22,7 @@ def carica(pg):
     pg.evaluate('caricaStrumentiQuiz()')
 
 with sync_playwright() as p:
-    ctx = p.chromium.launch().new_context(viewport={'width': 375, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome')
+    ctx = classico(p.chromium.launch().new_context(viewport={'width': 375, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome'))
     ctx.add_init_script(MOCK_CERVELLO)
     a = ctx.new_page(); a.on('pageerror', lambda e: err.append('pageerror A: ' + str(e))); carica(a)
     a.evaluate('CodaQuiz.svuotaTutto()')

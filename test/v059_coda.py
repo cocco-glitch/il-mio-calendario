@@ -2,7 +2,7 @@
 # non riscrive gli stati di ripasso, e Oggi mostra un solo riquadro «Ripassa (N)» (U6) a 375 px e 1280 px.
 import os, sys, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, classico
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.join(QUI, '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
@@ -57,7 +57,7 @@ STATI = "JSON.stringify(['memoria', 'statq', 'progresso', 'carta', 'appunto', 'p
 with sync_playwright() as p:
     b = p.chromium.launch()
     for nome, vp in (('telefono', {'width': 375, 'height': 812}), ('desktop', {'width': 1280, 'height': 800})):
-        ctx = b.new_context(bypass_csp=True, viewport=vp, locale='it-IT', timezone_id='Europe/Rome')
+        ctx = classico(b.new_context(bypass_csp=True, viewport=vp, locale='it-IT', timezone_id='Europe/Rome'))
         ctx.route('**/cdnjs.cloudflare.com/**', lambda r: r.abort())
         pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         pg.clock.install(time=G + 'T15:00:00+01:00')

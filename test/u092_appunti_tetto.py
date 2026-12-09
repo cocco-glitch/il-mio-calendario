@@ -3,7 +3,7 @@ ne proponeva 12 in un giorno (48 min) oltre ai ripassi degli step. Ora vale lo s
 4 min ad appunto): con 30 min ne entrano 7, prima i più vecchi; gli altri restano dovuti e Oggi dice quanti aspettano."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, classico
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 URL = ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner')
@@ -29,7 +29,7 @@ APP = "CodaRipasso.dovuti('%s').filter(e => e.sorgente === 'appunti').map(e => e
 with sync_playwright() as p:
     b = p.chromium.launch()
     for nome, vp in (('telefono', {'width': 360, 'height': 780}), ('desktop', {'width': 1280, 'height': 800})):
-        ctx = b.new_context(bypass_csp=True, viewport=vp, locale='it-IT', timezone_id='Europe/Rome')
+        ctx = classico(b.new_context(bypass_csp=True, viewport=vp, locale='it-IT', timezone_id='Europe/Rome'))
         ctx.route('**/cdnjs.cloudflare.com/**', lambda r: r.abort())
         pg = ctx.new_page(); errors = []; pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.clock.install(time=G + 'T09:00:00+01:00')

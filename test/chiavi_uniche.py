@@ -7,7 +7,7 @@ appunti con ripiego, avviso di formato. Regola menu: a schermata appena aperta a
 niente scorrimento laterale nemmeno con tutti i fornitori aperti."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, classico
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
@@ -67,7 +67,7 @@ def prova_offline(pg, radice, attesi, dove, js=False):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', device_scale_factor=1)
+    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', device_scale_factor=1))
     ctx.route('https://**/*', lambda r: r.abort())
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))

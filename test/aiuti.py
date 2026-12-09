@@ -3,7 +3,7 @@
 # fuori da app.js. Nei test automatici i fumetti non si aprono da soli (qui si accendono con window.__aiutiAuto). 0 chiamate esterne.
 import os, re, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, classico
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -17,7 +17,7 @@ def ok(c, m):
 with sync_playwright() as p:
     br = p.chromium.launch()
     # 1) senza __aiutiAuto (come negli altri E2E): nessun fumetto da solo, il «?» c'è
-    pg = br.new_context(viewport={'width': 375, 'height': 760}, bypass_csp=True).new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+    pg = classico(br.new_context(viewport={'width': 375, 'height': 760}, bypass_csp=True)).new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_timeout(900)
     ok(pg.locator('.aiuto').count() == 0 and pg.evaluate("typeof Aiuti") == 'undefined', 'test automatici: chunk non scaricato da solo, nessun fumetto (non tocca gli altri E2E)')
     pg.locator('.aiuti-btn').click(); pg.wait_for_selector('.aiuto')
@@ -27,7 +27,7 @@ with sync_playwright() as p:
     ok('const Aiuti' not in app_js and 'const Aiuti' in chunk and 'aiuti.js' in json.loads(re.search(r"const FILE = (\[.*?\]);", open(os.path.join(RADICE, 'sw.js'), encoding='utf-8').read()).group(1)), 'il modulo sta nel chunk aiuti.js (in cache offline), non in app.js')
     pg.close()
 
-    ctx = br.new_context(viewport={'width': 375, 'height': 760}, bypass_csp=True); ctx.add_init_script("window.__aiutiAuto = true")
+    ctx = classico(br.new_context(viewport={'width': 375, 'height': 760}, bypass_csp=True)); ctx.add_init_script("window.__aiutiAuto = true")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     # U-153: orologio fisso a piano aperto e con posto per i ritardi (prima girava sulla data reale: dopo la chiusura del piano, 03/12, niente «Ripianifica»)
     pg.clock.install(time='2026-11-14T09:00:00+01:00')

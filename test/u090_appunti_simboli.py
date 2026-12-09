@@ -5,7 +5,7 @@ insieme a tutto schermo con «Aa». Ora il ⋯ non ripete la lezione audio e «L
 """
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, classico
 
 srv, BASE = servi()
 err = []
@@ -26,7 +26,7 @@ ICONA = "([sel, nome]) => { const b = document.querySelector(sel); return !!b &&
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    ctx = classico(b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome'))
     chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))

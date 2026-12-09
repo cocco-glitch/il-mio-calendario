@@ -2,7 +2,7 @@
 import json, os, subprocess, sys, time, glob
 from playwright.sync_api import sync_playwright
 
-from comune import servi, chiudi_rete, ruolo_url   # U-121 (R15): porta scelta dal sistema (prima 8765 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
+from comune import servi, chiudi_rete, ruolo_url, classico   # U-121 (R15): porta scelta dal sistema (prima 8765 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
 srv, BASE = servi()
 errori, chiamate = [], []
 def groq(route):
@@ -12,7 +12,7 @@ def groq(route):
     route.fulfill(status=200, body=json.dumps({'choices': [{'message': {'content': 'Spiegazione AI di prova'}}]}), headers={'content-type': 'application/json', 'access-control-allow-origin': '*'})
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844}); chiudi_rete(pg.context)
+        b = p.chromium.launch(); pg = classico(b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844})).new_page(); chiudi_rete(pg.context)
         pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")   # Blocco 3: correzione immediata nel percorso Allenamento; certezza scelta prima della risposta.
         pg.on('pageerror', lambda e: errori.append(str(e)))
         pg.route('https://api.groq.com/**', groq)

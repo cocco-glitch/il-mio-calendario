@@ -8,7 +8,7 @@ B) Ogni voce avviabile del piano (SIM, VERIFICA, REV-, ~FIN~ con 📝/🔍) ha �
 C) Controllo: in Oggi la stessa voce apre lo stesso foglio (comportamento invariato)."""
 import os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, classico
 
 srv, BASE = servi()
 err = []
@@ -29,7 +29,7 @@ def chiudi(pg):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
+    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'))
     chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); errori = []
     pg.on('pageerror', lambda e: errori.append(str(e)))

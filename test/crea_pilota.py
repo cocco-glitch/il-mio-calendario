@@ -3,7 +3,7 @@ acceso = 4 sezioni senza scorrere, «⋯» accanto, «Crea» nella testata; Cent
 7 impostazioni in vista e il resto piegato in «Altre opzioni» / «Quantità», senza perdere campi."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, classico
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -20,7 +20,7 @@ TUTTE = """() => [...document.querySelectorAll('.foglio-sfondo, .visore')].pop()
 SCORRE = "s => { const e = document.querySelector(s); return !!e && e.scrollWidth > e.clientWidth + 1; }"
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block')
+    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block'))
     pg = ctx.new_page()
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))

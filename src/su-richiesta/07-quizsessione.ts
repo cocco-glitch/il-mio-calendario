@@ -308,7 +308,7 @@ const SessioneQuiz = (() => {
     const riprova = bottone('Riprova salvataggio', () => salva());
     // A169/A171/A172/A173: preferenze di lettura del dispositivo, mai sincronizzate né legate alla padronanza.
     type Pref = PrefQuiz;
-    const leggiPref = (): Pref => { let p = {}; try { p = JSON.parse(localStorage.getItem('imc-quiz-preferenze') || '{}'); } catch (_) { /* predefinite */ } return { testo: 0, senzaStat: false, calmo: false, vibra: true, ...p }; };
+    const leggiPref = (): Pref => { let p = {}; try { p = JSON.parse(localStorage.getItem('imc-quiz-preferenze') || '{}'); } catch (_) { /* predefinite */ } return { testo: 0, senzaStat: false, calmo: false, vibra: true, pilota: true, ...p }; };   // D3 parte 2: pilota predefinito
     let pref = leggiPref(), risposte = -1;
     const applica = () => { if (!root) return; for (const k of [1, 2]) root.classList.toggle('qz-testo-' + k, pref.testo === k);
       root.classList.toggle('qz-senza-stat', pref.senzaStat); root.classList.toggle('qz-calmo', pref.calmo); };

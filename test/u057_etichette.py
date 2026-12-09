@@ -11,7 +11,7 @@ E) foglio «Sposta» dal ⋯ e griglia del giorno: niente codici; F) piano class
 G) titolo del piano: nuovo senza data ISO; uno salvato con la data ISO viene migrato all'avvio."""
 import os, re, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, classico
 
 srv, BASE = servi()
 err = []
@@ -38,7 +38,7 @@ RIGHE = """(sel) => [...document.querySelectorAll(sel)].filter(r => /Legami chim
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
+    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'))
     chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); errori = []
     pg.on('pageerror', lambda e: errori.append(str(e)))

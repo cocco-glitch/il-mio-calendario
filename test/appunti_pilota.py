@@ -3,7 +3,7 @@ stessi pulsanti di prima toccati dal menu). La barra della penna a gruppi (cerch
 nella barra vera (F, 09/12): qui si controlla che sia la stessa con e senza interruttore. Testo dell'appunto invariato."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, classico
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -18,7 +18,7 @@ APRI = """() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').f
 VIS = "[...document.querySelectorAll('.appunto-barra > button')].filter(b => b.offsetParent).length"
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block')
+    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block'))
     pg = ctx.new_page()
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))

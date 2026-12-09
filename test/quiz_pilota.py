@@ -1,13 +1,13 @@
 """D3 pilota del quiz: interruttore in Lettura, serie sicura, «+N giorni», etichetta di memoria, fonti aperte sull'errore, traguardi. Solo UI."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, classico
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block')
+    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block'))
     pg = ctx.new_page()
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
@@ -26,7 +26,7 @@ with sync_playwright() as p:
     # Interruttore in Lettura (menu «Strumenti»)
     pg.get_by_role('button', name='Strumenti', exact=True).click()
     pg.get_by_role('button', name='Lettura', exact=True).click()
-    pg.get_by_label('Nuovo aspetto (prova)').check()
+    pg.get_by_label('Nuovo aspetto').check()
     pg.get_by_role('button', name='Chiudi pannello').click()
     pg.click('.qz-cert [data-cert="3"]')
     pg.wait_for_selector('.qz-carta.qz-pilota .qz-memoria')

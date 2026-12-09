@@ -3,7 +3,7 @@
 (stessi campi di prima). Nessuna schermata di Altro mostra più di 7 impostazioni; Aspetto e Dati restano com'erano."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, classico
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -16,7 +16,7 @@ CAMPI = "() => [...document.querySelectorAll('main input:not([type=hidden]), mai
 CAT = "n => Stato.tutti('categoria').find(c => c.nome === n)"
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT')
+    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT'))
     pg = ctx.new_page()
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))

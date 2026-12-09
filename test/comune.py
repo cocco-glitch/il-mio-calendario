@@ -69,3 +69,14 @@ def voce_penna(pg, testo):
     """F (09/12): opzioni della penna, sfondo, tutto schermo, lettura AI e PDF stanno nel ⋯ della barra della penna."""
     pg.locator('.mano-barra > .tendina-btn').click()
     pg.locator('.tendina-menu button', has_text=testo).first.click()
+
+
+CLASSICO = "() => { try { if (!localStorage.getItem('imc-quiz-preferenze')) localStorage.setItem('imc-quiz-preferenze', '{\"pilota\":false}'); } catch (e) {} }"
+
+
+def classico(ctx):
+    """D3 parte 2 (09/12): i piloti («Nuovo aspetto») sono accesi di predefinito. Un test che prova l'aspetto classico lo
+    dichiara con classico(ctx), subito dopo new_context: la preferenza diventa «spento» solo se il test non l'ha già scritta,
+    quindi un interruttore acceso più avanti nel test (o da una sua init script) vale ancora."""
+    ctx.add_init_script('(' + CLASSICO + ')()')
+    return ctx

@@ -1,7 +1,7 @@
 # Test v0.41: calcoli dopo «=» (testo e a mano), lezione audio con autocorrezione, menu a tendina.
 import os, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, classico
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -11,7 +11,7 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 with sync_playwright() as p:
-    pg = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 820, 'height': 1100}, locale='it-IT').new_page()
+    pg = classico(p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 820, 'height': 1100}, locale='it-IT')).new_page()
     pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     r = pg.evaluate('''() => [Calcolo.formatta(Calcolo.valuta('12*3,5')), Calcolo.formatta(Calcolo.valuta('2(3+1)^2')), Calcolo.formatta(Calcolo.valuta('sin(30)')), Calcolo.formatta(Calcolo.valuta('√16 + 10%')),

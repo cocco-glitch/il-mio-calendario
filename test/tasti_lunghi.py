@@ -5,7 +5,7 @@ Allineamento 06/12 sera: 7 quiz creato (I miei quiz), anche dal ⋯ visibile del
 Per ogni menu: voci attese, al massimo 6, quelle pericolose in fondo e in rosso, il tocco normale invariato, l'effetto delle scorciatoie.
 Uso: PYTHONPATH=test python3 test/tasti_lunghi.py   (stampa «TUTTO OK» se verde)"""
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete
+from comune import servi, chiudi_rete, classico
 
 srv, BASE = servi()
 FAIL = []
@@ -45,7 +45,7 @@ def chiudi_tutto(pg):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 390, 'height': 844}, locale='it-IT'); chiudi_rete(ctx)
+    ctx = classico(b.new_context(viewport={'width': 390, 'height': 844}, locale='it-IT')); chiudi_rete(ctx)
     pg = ctx.new_page(); errori = []
     pg.on('pageerror', lambda e: errori.append(str(e)))
     pg.goto(BASE + 'index.html'); pg.wait_for_selector('.tabbar')

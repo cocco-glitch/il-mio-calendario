@@ -2,7 +2,7 @@
 # materia dentro il wizard (U4), voci di «＋ Crea piano» in lingua comune (U5), Annulla/Modifica dopo l'aggiunta rapida (U7).
 import os, sys, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, classico
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.join(QUI, '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
@@ -16,7 +16,7 @@ def ok(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch()
     for nome, vp in (('telefono', {'width': 375, 'height': 812}), ('desktop', {'width': 1280, 'height': 800})):
-        ctx = b.new_context(bypass_csp=True, viewport=vp)
+        ctx = classico(b.new_context(bypass_csp=True, viewport=vp))
         ctx.route('**/cdnjs.cloudflare.com/**', lambda r: r.abort())
         pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_timeout(600)

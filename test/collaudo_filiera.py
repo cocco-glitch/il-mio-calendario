@@ -5,7 +5,7 @@
 # 0 chiamate AI. pdf.js arriva da cdnjs; se la CDN non è raggiungibile (container) PDFJS_DIR indica una copia locale di pdfjs-dist 3.11.174/build.
 import os, re, json, http.server, threading, functools, zlib
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, classico
 
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
@@ -83,7 +83,7 @@ def pagina(ctx, quando):
 
 with sync_playwright() as p:
     br = p.chromium.launch()
-    ctx = br.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome')
+    ctx = classico(br.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome'))
     prepara(ctx)
 
     # ---------- 1. libro mai visto ----------
@@ -296,7 +296,7 @@ with sync_playwright() as p:
 
     # ---------- 7. dati popolati, offline con i due chunk ----------
     print('— 7. Offline: service worker e chunk in cache')
-    c2 = br.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome', service_workers='allow'); prepara(c2)
+    c2 = classico(br.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome', service_workers='allow')); prepara(c2)
     pg = c2.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     print('        service worker: ' + str(pg.evaluate("'serviceWorker' in navigator ? navigator.serviceWorker.getRegistration().then(r => r ? (r.active ? 'attivo' : 'in installazione') : 'non registrato') : 'non supportato'")))

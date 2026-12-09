@@ -9,7 +9,7 @@ C) assistente: step aperto → «apri piano» → Piano; «carte» → Flashcard
 D) controllo: il tasto Studio della barra chiude lo step e resta sull'ultima vista, come prima."""
 import os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, classico
 
 srv, BASE = servi()
 err = []
@@ -49,7 +49,7 @@ def e_piano(s): return s['vista'] == 'piano' and s['sub'] is None and not s['ste
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
+    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'))
     chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); errori = []
     pg.on('pageerror', lambda e: errori.append(str(e)))
@@ -82,7 +82,7 @@ with sync_playwright() as p:
 
     # B) pilota di Oggi: tessere del riepilogo
     pg.evaluate("UI.altroSez='aspetto'; vai('altro')")
-    pg.locator('.riga', has_text='Nuovo aspetto (prova)').locator('select').select_option('si')
+    pg.locator('.riga', has_text='Nuovo aspetto').locator('select').select_option('si')
     TESS = 'main .og-tessera'
     for prima, fa in (('Flashcard', apri_flashcard), ('step aperto', apri_step)):
         fa(pg); tab(pg, 'Oggi')
@@ -96,7 +96,7 @@ with sync_playwright() as p:
     s = in_studio(pg)
     ok(s['vista'] == 'esami' and not s['step'] and s['chip'] == 'Esami', 'B: da step aperto, tessera dell\'esame apre Esami (%s)' % s)
     pg.evaluate("UI.altroSez='aspetto'; vai('altro')")
-    pg.locator('.riga', has_text='Nuovo aspetto (prova)').locator('select').select_option('no')
+    pg.locator('.riga', has_text='Nuovo aspetto').locator('select').select_option('no')
 
     # C) assistente e coda
     pg.evaluate("caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined')")

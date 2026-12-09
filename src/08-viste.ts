@@ -48,7 +48,7 @@ const guardia = () => history.state || history.pushState({ imcG: 1 }, '');
 function guardiaIndietro(): void {
   guardia();
   addEventListener('popstate', e => {
-    if (e.state || pilotaOn()) return;   // voci di altri (tutto schermo degli appunti, pilota)
+    if (e.state) return;   // voci di altri (tutto schermo degli appunti); vale per i due aspetti (D3 parte 2)
     const d = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].pop(), su = document.querySelector<HTMLElement>('.indietro');
     if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); }
     else if (su) su.click();
@@ -649,12 +649,12 @@ function sezioneSuoni(salva: SalvaImp): HTMLElement {
     riga('Suoni', selettore([['si', 'Attivi'], ['no', 'Spenti']], Tocco.attivo() ? 'si' : 'no', function (this: HTMLSelectElement) { salva({ suono: this.value } as any); if (this.value === 'si') Tocco.clic(); })),
     riga('Volume', h('button.btn.neutro.piccolo', { type: 'button', onclick: () => Tocco.conSuoni(() => Suoni.foglioVolumi(salva)) }, 'Volume e prova')),
     riga('Animazioni', selettore([['si', 'Attive'], ['no', 'Ridotte']], i.animazioni === 'no' ? 'no' : 'si', function (this: HTMLSelectElement) { salva({ animazioni: this.value } as any); })),
-    riga('Nuovo aspetto (prova)', selettore([['si', 'Sì'], ['no', 'No']], pilotaOn() ? 'si' : 'no', function (this: HTMLSelectElement) {   // D4: stessa preferenza del quiz (solo dispositivo)
+    riga('Nuovo aspetto', selettore([['si', 'Sì'], ['no', 'No']], pilotaOn() ? 'si' : 'no', function (this: HTMLSelectElement) {   // D4: stessa preferenza del quiz (solo dispositivo)
       const p = JSON.parse(localStorage.getItem(PREF_Q) || '{}'); p.pilota = this.value === 'si'; localStorage.setItem(PREF_Q, JSON.stringify(p)); })),
     h('div.tenue.piccolo', null, 'Su iPhone il suono parte al primo tocco; «Riduci movimento» spegne le animazioni.'));
 }
 const PREF_Q = 'imc-quiz-preferenze';
-const pilotaOn = () => /"pilota":true/.test(localStorage.getItem(PREF_Q) || '');
+const pilotaOn = () => !/"pilota":false/.test(localStorage.getItem(PREF_Q) || '');   // D3 parte 2: il nuovo aspetto è il predefinito; «No» lo spegne
 
 // ---------- Impostazioni: aspetto, layout, preset, calendari esterni ----------
 type SalvaImp = (mod: Partial<Impostazioni>) => void;

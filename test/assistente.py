@@ -1,7 +1,7 @@
 # Test v0.42: assistente della home, ricerca universale dei pacchetti, quiz «creati in app» (AI simulata).
 import os, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, classico
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -15,7 +15,7 @@ FONTE = ("Una leva è una macchina semplice costituita da un'asta rigida che pu�
          "Nelle leve di terzo genere la forza motrice è applicata tra il fulcro e la resistenza: sono svantaggiose ma permettono movimenti ampi e rapidi, come l'avambraccio flesso dal bicipite. "
          "Il guadagno meccanico di una leva è il rapporto tra il braccio della forza motrice e il braccio della forza resistente.")
 with sync_playwright() as p:
-    pg = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 420, 'height': 900}, locale='it-IT').new_page()
+    pg = classico(p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 420, 'height': 900}, locale='it-IT')).new_page()
     pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.evaluate("localStorage.setItem('imc-groq-chiave', 'gsk_test')")
