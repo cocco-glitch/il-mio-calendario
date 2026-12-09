@@ -49,7 +49,9 @@ const PianoCrea = (() => {
     // A3: programma d'esame o syllabus in qualsiasi forma; abbinato all'indice senza AI, taglia le unità fuori programma
     const programma = h('textarea', { rows: 2, 'aria-label': 'Programma d’esame o syllabus', placeholder: 'Programma d’esame o syllabus (facoltativo): incollalo qui' }) as HTMLTextAreaElement;
     const senza = Dominio.senzaAI();
-    const usaAI = h('input', { type: 'checkbox', checked: !senza, disabled: senza }) as HTMLInputElement;
+    const sommAI = h('summary'), scriviAI = () => { sommAI.textContent = 'Indice e AI · ' + (usaAI.checked ? 'mappa con l’AI' : 'senza AI'); };
+    const usaAI = h('input', { type: 'checkbox', checked: !senza, disabled: senza, onchange: () => scriviAI() }) as HTMLInputElement;
+    scriviAI();
     const esito = h('div.tenue.piccolo');
     // v0.56 (BP5) · D19: profilo a schede (chunk profilo-studio.js) · v0.60 «Taglio»: intensità a 3 livelli (Leggero, Standard, Intensivo)
     const intensita = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (' + c.oreRealiMin + '–' + c.oreRealiMax + ' h)'] as [string, string]), '2', function () {
@@ -159,14 +161,16 @@ const PianoCrea = (() => {
           h('div.gruppo', null, riga('Intensità', intensita), riga('Partenza', partenza), riga('Obiettivo', obiettivo)),
           h('div.gruppo', null, riga('Dalle', oraDa), riga('Alle', oraA), sera.el,
             riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))),
-          libro ? indice : null, fonti, riga('Unità dall’indice', profondita), 
-          h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima),
+          // U-188 (⭐ menu): aperte, «Avanzate» mostrava 8 impostazioni (9 con l'indice); indice e AI vanno in una riga piegata che dice se l'AI è accesa
+          h('details.pai-indice', null, sommAI, libro ? indice : null, fonti, riga('Unità dall’indice', profondita),
+            h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima)),
         esito,
         h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo i rimedi e non spendo token.')),
       salva: () => { crea(sh); return false; } });
     // 04/12: «dall'indice del libro» senza libri nella Biblioteca → campo indice aperto, niente vicolo cieco
-    if (dalLibro && !l0) { const av = indice.closest('details') as HTMLDetailsElement | null; if (av) av.open = true; esito.textContent = 'Nessun libro nella Biblioteca: incolla l’indice qui sotto o aggiungi il libro con 📚 Biblioteca.'; }
+    if (dalLibro && !l0) { for (let d = indice.closest('details'); d; d = d.parentElement!.closest('details')) d.open = true; esito.textContent = 'Nessun libro nella Biblioteca: incolla l’indice qui sotto o aggiungi il libro con 📚 Biblioteca.'; }
     avvisiBio();
+    if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('paiavanzate'), true), 700);
   }
 
   return { apri };

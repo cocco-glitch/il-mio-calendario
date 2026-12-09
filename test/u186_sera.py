@@ -31,6 +31,7 @@ def apri(pg, n, da, a, ore):
     pg.locator('.pai-base textarea').first.fill(INDICE(n))
     pg.locator('.pai-base input[aria-label="Ore al giorno"]').fill(str(ore))
     pg.locator('details.pai-avanzate > summary').click()
+    pg.locator('details.pai-indice > summary').click()   # U-188: indice e AI in una riga piegata dentro «Avanzate»
     ai = pg.locator('details.pai-avanzate label:has-text("Mappa gli argomenti") input[type=checkbox]')
     if ai.count() and ai.is_enabled() and ai.is_checked(): ai.uncheck()
     t = pg.locator('details.pai-avanzate input[type=time]')
