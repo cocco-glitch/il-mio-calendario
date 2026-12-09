@@ -51,6 +51,17 @@ const Lettore = (() => {
         } catch (e: any) { if (!chiuso && e?.name !== 'RenderingCancelledException') console.warn('[Lettore] pagina ' + p, e); }
       }
       const vai = (n: number) => { if (n >= 1 && n <= N) { p = n; area.scrollTop = 0; void mostra(); } };
+      /**
+       * U-164: «Vai a pagina» parla come l'indice. Con la mappa il numero è quello stampato sul libro (35, xii) e «pdf 12»
+       * è la pagina del file; senza mappa è la pagina del PDF. Fuori dal file lo dice (prima: niente, in silenzio).
+       */
+      async function vaiA(): Promise<void> {
+        const m = l && l.mappa, s = m ? MappaPagine.aStampata(m, p + offset) : null;
+        const r = await chiedi('Vai a pagina', [{ testo: 'Vai', valore: '' }], m ? 'Il numero stampato sul libro, come nell’indice (es. 35 o xii); per la pagina del file scrivi «pdf 12».' : 'Pagina del PDF, da 1 a ' + N + '.', m ? s != null ? String(s) : 'pdf ' + p : String(p));
+        const t = (r || '').trim(), f = /^pdf\s*(\d+)$/i.exec(t), k = f ? null : m ? MappaPagine.aPdf(m, /^\d+$/.test(t) ? +t : t) : null;
+        const n = f ? +f[1] : k != null ? k - offset : m ? NaN : parseInt(t, 10);
+        if (n >= 1 && n <= N) vai(n); else if (t) avviso('Pagina «' + t + '» non trovata in questo PDF' + (m ? ' (per la pagina del file: «pdf 1»–«pdf ' + N + '»).' : ' (pagine 1–' + N + ').'));
+      }
       const salta = (n: number) => { if (innerWidth <= 600) lato.hidden = true; vai(n); };   // a telefono il pannello copre la pagina
       const testo = async (n: number) => { if (chiuso) throw Error('Lettore chiuso.'); if (!testi.has(n)) testi.set(n, await TestoPdf.pagina(doc, n, 'eol')); return testi.get(n)!; };
       const pannello = (titolo: string, ...corpo: Figlio[]) => { svuota(lato); lato.hidden = false; aggiungi(lato, [h('div.lettore-lato-testa', null, h('b', null, titolo), h('button.btn-ico', { type: 'button', 'aria-label': 'Chiudi il pannello', onclick: () => { lato.hidden = true; void mostra(); } }, '✕')), ...corpo]); void mostra(); };
@@ -71,7 +82,7 @@ const Lettore = (() => {
           const att = h('li.tenue', null, 'Cerco…'); ris.appendChild(att); let trovate = 0;
           for (let n = 1; n <= N && trovate < 50; n++) {
             const t = await testo(n), i = norm(t).indexOf(w); if (!q.isConnected || norm(q.value.trim()) !== w) return;
-            if (i >= 0) { trovate++; ris.insertBefore(h('li', null, h('button.btn-testo', { type: 'button', onclick: () => salta(n) }, 'Pagina ' + n, h('span.tenue', null, ' …' + t.slice(Math.max(0, i - 30), i + 40).replace(/\s+/g, ' ') + '…'))), att); }
+            if (i >= 0) { trovate++; ris.insertBefore(h('li', null, h('button.btn-testo', { type: 'button', onclick: () => salta(n) }, 'Pagina ' + n + stampata(n), h('span.tenue', null, ' …' + t.slice(Math.max(0, i - 30), i + 40).replace(/\s+/g, ' ') + '…'))), att); }
           }
           att.textContent = trovate ? '' : 'Nessuna pagina con «' + q.value.trim() + '». Se il PDF è scansionato, prova «Leggi con l’OCR».';
         };
@@ -94,7 +105,7 @@ const Lettore = (() => {
         h('button.btn-ico', { type: 'button', 'aria-label': 'Pagina successiva', onclick: () => vai(p + 1) }, icona('dx')),
         tendina('⋯', () => [
           { testo: 'Indice', azione: () => void indice() }, { testo: 'Cerca nel PDF', azione: cerca },
-          { testo: 'Vai a pagina…', azione: async () => { const n = parseInt(await chiedi('Vai a pagina', [{ testo: 'Vai', valore: '' }], 'Pagina da 1 a ' + N, String(p)) || '', 10); if (n) vai(n); } },
+          { testo: 'Vai a pagina…', azione: () => void vaiA() },
           { testo: zoom > 1 ? 'Torna alla larghezza' : 'Ingrandisci', azione: () => { zoom = zoom > 1 ? 1 : 2; void mostra(); } },
           { testo: document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero', azione: intero },
           { testo: 'Leggi con l’OCR', azione: () => void ocr() },
