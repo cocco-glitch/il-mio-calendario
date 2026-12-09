@@ -5,6 +5,9 @@
 - D: al secondo revisore la citazione arriva come solo testo, senza la pagina («p. 607 contro p. 619» bocciava domande buone).
 - F: il revisore cieco sceglie un distrattore: arbitra il secondo revisore nella stessa chiamata («scelto_alla_cieca»); se conferma che è sbagliato → pronta.
 - G: se il secondo revisore dice che il distrattore scelto è difendibile → sospesa con «altra opzione».
+- J-N (09/12, giudici v3): rilievo che nomina solo distrattori anche con «implausibili» → pronta; «l'opzione B è anch'essa corretta» → sospesa;
+  rilievo a parole senza lettere → lo decide il secondo revisore (pronta se non trova problemi, sospesa col suo esito se ne trova);
+  «la risposta corretta deve essere: <la stessa>» → conferma, pronta.
 - E: nessun errore JS. Servizi simulati: mock del cervello (test/mock_cervello.py) con il revisore cieco riscritto qui."""
 import os
 from playwright.sync_api import sync_playwright
@@ -24,6 +27,9 @@ RIL = r"""
 window.mockRil = modo => { const base = mockCervello({ prov: 'mock', sbaglia: modo.startsWith('cieca') ? () => true : undefined }); window._corr = '';
   return async (m, o) => { const sys = m[0].content, us = m[m.length - 1].content;
     if (sys.includes('revisore delle correzioni')) { window._corr = us;
+      if (modo === 'conferma-no' || modo === 'stessa') { const v = JSON.parse(us.split('\n')[1]);
+        return { prov: 'mock', modello: 'mock', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: false, perche_ok: [true, true, true, true], passaggi_ok: true, distrattori_errati: [true, true, true, true],
+          problema: modo === 'stessa' ? "La risposta corretta deve essere: '" + d.corretta + "'. La fonte lo conferma." : 'Manca la condizione sulle frequenze attese.' })) } }; }
       if (modo.startsWith('cieca')) { const v = JSON.parse(us.split('\n')[1]);
         return { prov: 'mock', modello: 'mock', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: true, perche_ok: [true, true, true, true], passaggi_ok: true, problema: '',
           distrattori_errati: [1, 2, 3, 4].map(n => modo === 'cieca-si' || n !== d.scelto_alla_cieca) })) } }; } }
@@ -35,6 +41,9 @@ window.mockRil = modo => { const base = mockCervello({ prov: 'mock', sbaglia: mo
         const altre = 'ABCDE'.split('').filter(l => l !== g).slice(0, 3);
         if (modo === 'distrattori') x.errori_contenuto = 'Le opzioni ' + altre[0] + ', ' + altre[1] + ' ed ' + altre[2] + ' sono errate o irrilevanti secondo la fonte.';
         if (modo === 'corretta') x.errori_contenuto = 'L\'opzione ' + g + ' è errata: la fonte dice altro.';
+        if (modo === 'implausibili') x.errori_contenuto = 'I distrattori ' + altre[0] + ' e ' + altre[1] + ' sono implausibili secondo la fonte.';
+        if (modo === 'distrattore-vero') x.errori_contenuto = 'L\'opzione ' + altre[0] + ' è anch\'essa corretta secondo la fonte.';
+        if (modo === 'conferma' || modo === 'conferma-no') x.errori_contenuto = 'La fonte afferma che il valore critico vale 5,99 con due gradi di libertà.';
         if (modo === 'applicazione') x.applicazione_verificata = false;
         // 09/12 (giudici: 3 buone sospese per «Esito incompleto»): forme diverse dello stesso esito, non difetti della domanda
         if (modo === 'forme') { x.ambigua = 'false'; x.errori_contenuto = null; delete x.errori_italiano; x.risposta = 'Opzione ' + x.risposta + ') ' + 'testo'; }
@@ -75,6 +84,17 @@ with sync_playwright() as p:
     ok(fo['pronte'] == 1 and not fo['sospese'], 'H: «false» come testo, errori nulli o assenti, «Opzione B) …» → pronta (%d, %s)' % (fo['pronte'], fo['sospese']))
     sr = pg.evaluate(GIRO, ['senza-risposta'])
     ok(sr['pronte'] == 0 and any('incompleto' in m for m in sr['sospese']), 'I: senza la risposta del cieco resta sospesa (%s)' % sr['sospese'])
+    # 09/12 (giudici v3: 6-10 buone su 23 sospese per rilievi del cieco che confermano la risposta o descrivono i distrattori)
+    im = pg.evaluate(GIRO, ['implausibili'])
+    ok(im['pronte'] == 1 and not im['sospese'], 'J: «i distrattori B e D sono implausibili» (solo distrattori) → pronta (%d, %s)' % (im['pronte'], im['sospese']))
+    dv = pg.evaluate(GIRO, ['distrattore-vero'])
+    ok(dv['pronte'] == 0 and any(m.startswith('contenuto:') for m in dv['sospese']), 'K: «l\'opzione B è anch\'essa corretta» → sospesa (%s)' % dv['sospese'])
+    cf = pg.evaluate(GIRO, ['conferma'])
+    ok(cf['pronte'] == 1 and not cf['sospese'] and '"corretta":' in cf['corr'], 'L: rilievo a parole senza lettere → al secondo revisore, che non trova problemi → pronta (%d, %s)' % (cf['pronte'], cf['sospese']))
+    cn2 = pg.evaluate(GIRO, ['conferma-no'])
+    ok(cn2['pronte'] == 0 and any(m.startswith('Correzione:') for m in cn2['sospese']), 'M: rilievo a parole e il secondo revisore trova un problema → sospesa con il suo esito (%s)' % cn2['sospese'])
+    st = pg.evaluate(GIRO, ['stessa'])
+    ok(st['pronte'] == 1 and not st['sospese'], 'N: «la corretta deve essere: <la stessa>» → è una conferma, pronta (%d, %s)' % (st['pronte'], st['sospese']))
     ok(not pagina_err, 'E: nessun errore JS (%s)' % pagina_err[:2])
     b.close()
 srv.shutdown()
