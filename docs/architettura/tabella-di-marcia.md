@@ -291,7 +291,7 @@ Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), 
 | U-115 | media | S | Interruttori «Promemoria» e «Note» in «Sezioni nella barra» senza effetto | `src/08-viste.ts:617-618,624`; `src/09-main.ts:120-123` |  |
 | U-188 | media | S | Wizard del piano: le domande del questionario escono dal foglio (menu a x = 396–634 a 360 px) e «Avanzate» mostra 15 impostazioni senza aiuto | `public/style.css:295`; `src/07-pianiai.ts:211-218`; `src/su-richiesta/07-aiuti.ts` |  |
 | K-21 | bassa | M | Piloti «solo UI» agganciati a testi e classi del DOM; quello del quiz apre le fonti da solo | `src/su-richiesta/07-cartepilota.ts:30-36`; `src/su-richiesta/07-quizpilota.ts:52-55` |  |
-| U-064 | bassa | S | «Chiudi la giornata» spenta di base (scelta v0.60) ma citata nella notifica serale | `src/03-modello.ts:126`; `src/06-notifiche.ts:78`; `src/08-viste.ts:622` |  |
+| U-064 | bassa | S | «Chiudi la giornata» spenta di base (scelta v0.60) ma citata nella notifica serale | `src/03-modello.ts:126`; `src/06-notifiche.ts:78`; `src/08-viste.ts:622` | ✅ 09/12: l’invito a «chiudere la giornata» compare solo se il riquadro «Chiusura» è acceso. Nello stesso testo: si richiamano solo gli argomenti (niente Riposo/Buffer), una volta ciascuno, senza «(1/3)». Test `u064_sera_chiusura` |
 | U-080 | bassa | M | «⋯ Strumenti» del quiz apre 10 chip in linea; «Contrassegnate» doppione di «Rivedi dubbi» | `src/su-richiesta/07-quizsessione.ts:62-72,159-180,310-311,351-352` |  |
 | U-090 | bassa | S | Editor appunti: «Lezione audio» in 3 posti, ✨ con due significati | `src/07-appunti.ts:234,235,255,312,314` |  |
 | U-097 | bassa | S | «Nascondi» e «Pausa del piano» fanno la stessa cosa | `src/07-generatore.ts:296`; `src/07-pianiai.ts:279` |  |

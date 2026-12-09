@@ -51,6 +51,10 @@ const Notifiche = (() => {
   function testoVoci(g: Date): string {
     return vociStudio(g).map(x => x.v.speciale ? x.v.t : Studio.etichetta(x.v.k)).join(' + ');
   }
+  /** U-064: per il ripasso serale solo gli argomenti (niente Riposo o Buffer), una volta sola ciascuno (senza «(1/3)»). */
+  function daRichiamare(g: Date): string {
+    return [...new Set(vociStudio(g).filter(x => !x.v.speciale).map(x => Studio.etichetta(x.v.k).replace(/ \(\d+\/\d+\)$/, '')))].join(' + ');
+  }
 
   /** Allineamento U-186 (08/12): il ripasso serale arriva dopo l'ultima sessione del giorno (piani AI fino a 24:00), mai prima
    *  dell'ora scelta e mai dentro il silenzio: se lo studio va oltre, un minuto prima che cominci (non alle 7:30 del giorno dopo). */
@@ -89,7 +93,8 @@ const Notifiche = (() => {
       const rip = typeof Ripassi === 'undefined' ? 0 : Ripassi.delGiorno(k).oggi.length;
       const testoRip = rip ? '🧠 ' + rip + ' ripass' + (rip === 1 ? 'o' : 'i') + ' (~' + rip * Ripassi.MIN_SCHEDA + ' min)' : '';
       if (T.studio && (voci || rip)) metti({ chiave: 'studio:' + k, at: alle(g, i.ntfyMattino || PRED.mattino).getTime(), titolo: '📚 Studio di oggi', testo: [voci, testoRip].filter(Boolean).join(' · '), tag: 'books' });
-      if (T.sera && vociStudio(g).some(x => !x.v.speciale)) metti({ chiave: 'sera:' + k, at: oraSera(g), titolo: '🌙 Ripasso prima di dormire', testo: '10–15 min: richiama a memoria ' + voci + ', senza aprire il libro. Poi chiudi la giornata nell\'app (2 min).', tag: 'crescent_moon', prio: 2 });
+      const chiudi = (imp().widgetNascosti || []).includes('chiusura') ? '' : ' Poi chiudi la giornata nell\'app (2 min).';   // U-064: il riquadro «Chiusura» è spento di base
+      if (T.sera && vociStudio(g).some(x => !x.v.speciale)) metti({ chiave: 'sera:' + k, at: oraSera(g), titolo: '🌙 Ripasso prima di dormire', testo: '10–15 min: richiama a memoria ' + daRichiamare(g) + ', senza aprire il libro.' + chiudi, tag: 'crescent_moon', prio: 2 });
       if (T.esami) for (const n of [7, 3, 1]) {
         const target = new Date(g.getFullYear(), g.getMonth(), g.getDate() + n);
         for (const x of vociStudio(target)) {
