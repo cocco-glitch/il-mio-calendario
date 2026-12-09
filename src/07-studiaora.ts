@@ -60,6 +60,9 @@ function esamiNoti(): { id?: string; nome: string; data: string; materie?: strin
   const es: { id?: string; nome: string; data: string; materie?: string[] }[] = Stato.tutti<Esame>('esame').filter(x => !x.deleted).map(x => ({ id: x.id, nome: x.nome, data: x.data, materie: x.materie }));
   for (const p of Studio.pianiAttivi() as (PkPiano & { generato?: { esame?: string } })[]) {
     const d = p.generato && p.generato.esame; if (d && !es.some(e => e.data === d)) es.push({ nome: p.titolo || 'Esame del piano', data: d });
+    // U-054: anche la data d'esame di un piano AI (prima non valeva per Oggi, modalità esame e ritenzione dei ripassi)
+    const v = (p as { origine?: string; vincoliAI?: { dataTarget?: string; materiaCodice?: string } }).origine === 'ai_neuro' ? (p as { vincoliAI?: { dataTarget?: string; materiaCodice?: string } }).vincoliAI : undefined;
+    if (v && v.dataTarget && !es.some(e => e.data === v.dataTarget)) es.push({ nome: v.materiaCodice ? nomeMateria(v.materiaCodice) : p.titolo || 'Esame del piano', data: v.dataTarget, materie: v.materiaCodice ? [v.materiaCodice] : undefined });
   }
   return es;
 }

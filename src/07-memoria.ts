@@ -32,7 +32,7 @@ const Ripassi = (() => {
    *  d'intensità del piano) → 0,95 nei 14 giorni prima di un esame. Sempre in [0,50; 0,99]. */
   function ritenzione(giorno: string, minimo = 0): number {
     const base = Math.max(imp().ritenzione || Dominio.ritenzioneProfilo(), minimo);   // v0.52: senza scelta manuale, la ritenzione del profilo (proprietario: 0,90 come prima)
-    const vicino = Stato.tutti<Esame>('esame').some(e => { const g = giorni(giorno, e.data); return g >= 0 && g <= 14; });
+    const vicino = esamiNoti().some(e => { const g = giorni(giorno, e.data); return g >= 0 && g <= 14; });   // U-054: stessa lista di esami di tutta l'app (piani AI compresi)
     return lim(vicino ? Math.max(base, 0.95) : base, 0.5, 0.99);
   }
 
