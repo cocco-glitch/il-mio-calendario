@@ -101,18 +101,69 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     ridisegna(); posRighello();
   }
   let rif = 0;
+  // ---------- A+B (09/12): mattonelle ----------
+  // I tratti fermi si disegnano una volta in mattonelle di T×T px (alla scala corrente) e scorrendo si copiano soltanto: prima ogni
+  // fotogramma rifaceva ogni tratto visibile (CPU 4×, 400 tratti: 34 ms di mediana). Un tratto aggiunto in coda va solo nelle mattonelle
+  // che tocca; qualsiasi altro cambiamento (gomma, annulla, lazo, sfondo, zoom) le rifà. Nel pizzico si scalano le mattonelle già pronte.
+  const T = 512, MAXM = 10, mat = new Map<string, HTMLCanvasElement>();
+  let matSc = 0, matT: string[] = [], matIm: ImgMano[] = [], matChiave = '';
+  const chiaveMat = () => m.sf + '|' + (m.tm || '') + '|' + m.h + '|' + d;
+  function allinea(): void {
+    const im = m.im || [];
+    if (matSc !== scala || matChiave !== chiaveMat() || im.length !== matIm.length || im.some((x, i) => x !== matIm[i])) {
+      mat.clear(); matSc = scala; matChiave = chiaveMat(); matT = m.t.slice(); matIm = im.slice(); return;
+    }
+    const inCoda = m.t.length >= matT.length && matT.every((x, i) => m.t[i] === x);
+    if (inCoda && m.t.length === matT.length) return;
+    // riquadro di un tratto in px alla scala corrente: le mattonelle che tocca
+    const tocca = (s: string, f: (k: string, c: HTMLCanvasElement, tx: number, ty: number) => void) => {
+      const t = trattoCache(s), pad = t.w * 2 + 2; let x0 = 1e9, x1 = -1e9; for (const q of t.p) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; }
+      for (const [k, c] of Array.from(mat)) { const [i, j] = k.split(',').map(Number), tx = i * T, ty = j * T;
+        if (!((x1 + pad) * scala < tx || (x0 - pad) * scala > tx + T || (t.y1 + pad) * scala < ty || (t.y0 - pad) * scala > ty + T)) f(k, c, tx, ty); }
+    };
+    if (inCoda) {   // tratti aggiunti: si disegnano sopra, solo dove cadono
+      for (const s of m.t.slice(matT.length)) tocca(s, (_k, c, tx, ty) => { const cg = c.getContext('2d')!; cg.setTransform(d, 0, 0, d, -tx * d, -ty * d); cg.lineCap = 'round'; cg.lineJoin = 'round';
+        const t = trattoCache(s); tracciaTratto(cg, m.tm === 'scuro' ? inchiostroScuro(t) : t, scala); });
+    } else {   // gomma, annulla, lazo: si rifanno solo le mattonelle toccate dai tratti tolti o cambiati
+      const ora = new Set(m.t), prima = new Set(matT), cambiati = matT.filter(x => !ora.has(x)).concat(m.t.filter(x => !prima.has(x)));
+      if (cambiati.length > 300) mat.clear(); else for (const s of cambiati) tocca(s, k => mat.delete(k));
+    }
+    matT = m.t.slice();
+  }
+  /** Mattonella (i, j) alla scala corrente; null se non è pronta e il budget di questo fotogramma è finito. */
+  function mattonella(i: number, j: number, budget: { n: number }): HTMLCanvasElement | null {
+    const k = i + ',' + j; let c = mat.get(k);
+    if (c) { mat.delete(k); mat.set(k, c); return c; }   // ultima usata in fondo (LRU)
+    if (budget.n <= 0) return null; budget.n--;
+    c = document.createElement('canvas'); c.width = c.height = Math.ceil(T * d);
+    const cg = c.getContext('2d')!; cg.setTransform(d, 0, 0, d, 0, 0);
+    disegnaMano(cg, m, scala, false, { ox: i * T, oy: j * T, w: T, h: T, passo: 25 * scala }, () => { mat.delete(k); if (!rif) rif = requestAnimationFrame(ridisegna); });
+    mat.set(k, c); while (mat.size > MAXM) mat.delete(mat.keys().next().value as string);
+    return c;
+  }
+  /** Copia sulla tela la finestra (ox, oy) alla scala delle mattonelle × k. Restituisce false se qualche mattonella manca ancora. */
+  function finestra(ox: number, oy: number, k: number, nuove: number): boolean {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    const a = ox / k, b = oy / k, W = LARG * scala, H = m.h * scala, budget = { n: nuove }; let tutte = true;
+    for (let j = Math.max(0, Math.floor(b / T)); j * T < Math.min(H, b + vh / k); j++)
+      for (let i = Math.max(0, Math.floor(a / T)); i * T < Math.min(W, a + vw / k); i++) {
+        const c = mattonella(i, j, budget); if (!c) { tutte = false; continue; }
+        if (k === 1) g.drawImage(c, Math.round((i * T - a) * d), Math.round((j * T - b) * d));   // pixel esatti, niente sfocatura
+        else g.drawImage(c, (i * T - a) * k * d, (j * T - b) * k * d, T * k * d, T * k * d);
+      }
+    return tutte;
+  }
   function ridisegna(): void {
     rif = 0;
-    g.setTransform(d, 0, 0, d, 0, 0);
-    disegnaMano(g, m, scala, false, { ox: pag.scrollLeft, oy: pag.scrollTop, w: vw, h: vh, passo: 25 * scala }, () => { if (!rif) rif = requestAnimationFrame(ridisegna); });
+    allinea(); finestra(pag.scrollLeft, pag.scrollTop, 1, 99);
     disegnaSel();
   }
   pag.addEventListener('scroll', () => { if (!rif) rif = requestAnimationFrame(ridisegna); }, { passive: true });
   const pulisciVivo = () => { gv.setTransform(1, 0, 0, 1, 0, 0); gv.clearRect(0, 0, vivo.width, vivo.height); gv.setTransform(d, 0, 0, d, -pag.scrollLeft * d, -pag.scrollTop * d); };
   let zoomEti: HTMLElement | null = null;
   // ---------- v0.42 GESTI COME FREENOTES/GOODNOTES ----------
-  // Due dita: zoom e trascinamento INSIEME (il punto del foglio sotto le dita resta sotto le dita), ridisegno
-  // nitido a ogni frame (niente anteprima sfocata), elastico oltre i limiti, inerzia al rilascio.
+  // Due dita: zoom e trascinamento INSIEME (il punto del foglio sotto le dita resta sotto le dita); A+B (09/12): durante il gesto si
+  // scalano le mattonelle già pronte e il disegno nitido arriva al rilascio (prima: tutti i tratti a ogni frame), elastico, inerzia.
   // Un dito (quando scorre): scorrimento nativo con inerzia del sistema; doppio tocco = zoom 2,5× ↔ 100%.
   // Tocco a due dita = annulla, a tre = ripeti (solo se le dita non si sono mosse).
   const ZMIN = 1;
@@ -126,8 +177,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     const sc = base * z, W = LARG * sc;
     const ox = W < vw ? -(vw - W) / 2 : Math.max(0, Math.min(W - vw, sx));
     const oy = Math.max(-vh * .15, Math.min(m.h * sc - vh * .85, sy));
-    g.setTransform(d, 0, 0, d, 0, 0);
-    disegnaMano(g, m, sc, false, { ox, oy, w: vw, h: vh, passo: 25 * sc, veloce: m.t.length > 600 });
+    allinea(); if (!finestra(ox, oy, sc / scala, 1)) chiediFrame();   // B: le mattonelle già pronte, scalate; nitido al rilascio (fissa)
     pulisciVivo();
     if (rig.on) righello.style.opacity = '0';
   }
