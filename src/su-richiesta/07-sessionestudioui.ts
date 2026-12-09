@@ -166,26 +166,33 @@ const SessioneStudioUI = (() => {
     let i=pendenti[0]?.i ?? -1;
     const sel=h('select',{'aria-label':'Attività da modificare'},...pendenti.map(x=>h('option',{value:String(x.i)},x.v.titolo))) as HTMLSelectElement;
     sel.onchange=()=>{i=Number(sel.value);};
-    const salva=async(fai:()=>Promise<void>,f:ReturnType<typeof foglio>)=>{if(await azione(StudiaOra.daRitentare()?StudiaOra.riprova:fai))f.chiudi();};
-    const modifica=async(apri:()=>void)=>{if(await azione(StudiaOra.pausa))apri();};
+    let salvata=false;
+    const salva=async(fai:()=>Promise<void>,f:ReturnType<typeof foglio>)=>{if(await azione(StudiaOra.daRitentare()?StudiaOra.riprova:fai)){salvata=true;f.chiudi();}};
+    // U-079: la sessione si ferma mentre si modifica; chiuso il foglio senza salvare (Annulla, Esc, sfondo) riparte se prima correva
+    const modifica=async(apri:(allaChiusura:()=>void)=>void)=>{
+      const inCorso=StudiaOra.leggi()?.pausaDal===undefined;
+      if(!await azione(StudiaOra.pausa))return;
+      salvata=false;
+      apri(()=>{if(inCorso && !salvata && StudiaOra.leggi()?.pausaDal!==undefined)void azione(StudiaOra.riprendi);});
+    };
     corpo.append(h('div.chips',null,h('button.chip',{onclick:()=>{void azione(s.pausaDal!==undefined?StudiaOra.riprendi:StudiaOra.pausa);}},s.pausaDal!==undefined?'Riprendi sessione':'Pausa sessione'),
-      h('button.chip',{onclick:()=>{void modifica(()=>{
+      h('button.chip',{onclick:()=>{void modifica(allaChiusura=>{
         const minuti=h('input',{type:'number',min:'1',max:String(s.minuti),value:String(Math.min(10,s.minutiRimanenti ?? s.minuti)),'aria-label':'Tempo rimanente in minuti'}) as HTMLInputElement;
         let metodi=s.pref || StudiaOra.prefGlobali();
         const scelta=selezioneMetodi(metodi,p=>{metodi=p;});
-        const f=foglio({titolo:'Riduci il tempo',corpo:h('div.modulo',null,h('p',null,'Ricomponiamo solo le attività rimanenti.'),minuti,scelta,
+        const f=foglio({titolo:'Riduci il tempo',allaChiusura,corpo:h('div.modulo',null,h('p',null,'Ricomponiamo solo le attività rimanenti.'),minuti,scelta,
           h('button.btn',{onclick:()=>{if(minuti.reportValidity())void salva(()=>StudiaOra.riduci(Number(minuti.value),StudiaOra.candidati(),metodi),f);}},'Ricomponi la parte rimanente'))});
       });}},'Riduci il tempo')),
       h('details',null,h('summary',null,'Modifica una sola attività'),h('label',null,'Attività',sel),
-        h('div.chips',null,h('button.chip',{disabled:i<0,onclick:()=>{void modifica(()=>{
+        h('div.chips',null,h('button.chip',{disabled:i<0,onclick:()=>{void modifica(allaChiusura=>{
           const motivo=h('textarea',{rows:3,'aria-label':'Motivo dell’esclusione',value:'Già studiato'}) as HTMLTextAreaElement;
           const errore=h('p.piccolo',{'role':'status'});
-          const f=foglio({titolo:'Già studiato',corpo:h('div.modulo',null,h('p',null,'Escludere questa attività non aumenta la padronanza. Conserviamo il motivo.'),motivo,errore,
+          const f=foglio({titolo:'Già studiato',allaChiusura,corpo:h('div.modulo',null,h('p',null,'Escludere questa attività non aumenta la padronanza. Conserviamo il motivo.'),motivo,errore,
             h('button.btn',{onclick:()=>{if(!motivo.value.trim()){errore.textContent='Indica il motivo.';return;}void salva(()=>StudiaOra.escludi(i,motivo.value),f);}},'Escludi attività'))});
-        });}},'Già studiato'),h('button.chip',{disabled:i<0,onclick:()=>{void modifica(()=>{
-          const corrente=StudiaOra.leggi();if(!corrente)return;
+        });}},'Già studiato'),h('button.chip',{disabled:i<0,onclick:()=>{void modifica(allaChiusura=>{
+          const corrente=StudiaOra.leggi();if(!corrente){allaChiusura();return;}
           const alternative=SessioneStudio.alternative(corrente,i,StudiaOra.candidati(),Date.now());
-          const f=foglio({titolo:'Sostituisci attività',corpo:h('div.modulo',null,
+          const f=foglio({titolo:'Sostituisci attività',allaChiusura,corpo:h('div.modulo',null,
             h('p',null,'Cambiamo solo questa attività. Le alternative devono entrare nel tempo che le resta.'),
             ...alternative.map(c=>h('button.btn.neutro',{onclick:()=>{void salva(()=>StudiaOra.sostituisci(i,c),f);},'aria-label':'Usa '+c.voce.titolo},c.voce.titolo+' · '+c.min+' min · '+c.motivo)),
             !alternative.length?h('p',null,'Nessuna alternativa entra nel tempo residuo. Puoi ridurre o rivedere la sessione.'):null)});
