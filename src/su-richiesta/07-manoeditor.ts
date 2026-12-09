@@ -187,7 +187,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     fermaInerzia(); let t = performance.now();
     const passo = (n: number) => { const dt = Math.min(40, n - t); t = n; vx *= Math.pow(.94, dt / 16); vy *= Math.pow(.94, dt / 16);
       if (Math.hypot(vx, vy) < .03) { inerzia = 0; return; }
-      pag.scrollLeft -= vx * dt; pag.scrollTop -= vy * dt; inerzia = requestAnimationFrame(passo); };
+      scorriDi(-vx * dt, -vy * dt); inerzia = requestAnimationFrame(passo); };
     inerzia = requestAnimationFrame(passo);
   }
   /** Fissa zoom e scorrimento finali (layout vero), poi ridisegno nitido. */
@@ -260,11 +260,52 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     requestAnimationFrame(step);
   }
   pag.addEventListener('touchend', fineGesto, { capture: true }); pag.addEventListener('touchcancel', fineGesto, { capture: true });
+  // D (09/12): il foglio non lascia gesti al browser (touch-action: none); un dito lo scorre qui, con inerzia, e ciò che avanza in fondo
+  // passa alla pagina che lo contiene. La penna non scorre mai; il dito si ignora con la penna giù, per 500 ms dopo e se il contatto è largo (palmo).
+  const resto = [0, 0];
+  function scorrevole(): HTMLElement | null {
+    if (pag.closest('.pieno')) return null;
+    for (let e = pag.parentElement; e; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight) return e; }
+    return document.scrollingElement as HTMLElement | null;
+  }
+  function scorriDi(dx: number, dy: number): void {
+    resto[0] += dx; resto[1] += dy; const ix = Math.round(resto[0]), iy = Math.round(resto[1]); resto[0] -= ix; resto[1] -= iy;
+    if (ix) pag.scrollLeft += ix;
+    if (iy) { const y0 = pag.scrollTop; pag.scrollTop += iy; const r = iy - (pag.scrollTop - y0), c = Math.abs(r) >= 1 ? scorrevole() : null; if (c) c.scrollTop += r; }
+  }
+  let ultimaPenna = 0, pennaGiu = false, scorri: { id: number; x: number; y: number; t: number; v: number[] } | null = null;
+  for (const tipo of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'])
+    vivo.addEventListener(tipo, e => { const p = e as PointerEvent; if (p.pointerType !== 'pen') return; ultimaPenna = performance.now(); pennaGiu = tipo === 'pointerdown' || (tipo === 'pointermove' && p.buttons > 0); }, { capture: true });
+  let tap: { x: number; y: number; t: number } | null = null;
+  pag.addEventListener('touchstart', e => {
+    scorri = null; tap = null;
+    const t = e.touches[0] as Touch & { touchType?: string };
+    if (e.touches.length !== 1 || gst || t.touchType === 'stylus' || (dito && !penna)) return;
+    if (pennaGiu || performance.now() - ultimaPenna < 500 || (t.radiusX || 0) > 25) return;   // palmo
+    scorri = { id: t.identifier, x: t.clientX, y: t.clientY, t: performance.now(), v: [0, 0] }; resto[0] = resto[1] = 0;
+    tap = { x: t.clientX, y: t.clientY, t: Date.now() };
+  }, { passive: true, capture: true });
+  pag.addEventListener('touchmove', e => {
+    if (!scorri) return;
+    const t = e.touches[0];
+    if (e.touches.length !== 1 || gst || pennaGiu || t.identifier !== scorri.id) { scorri = null; return; }
+    if (e.cancelable) e.preventDefault();
+    const n = performance.now(), dt = Math.max(1, n - scorri.t), dx = t.clientX - scorri.x, dy = t.clientY - scorri.y;
+    scorri.v = [.7 * dx / dt + .3 * scorri.v[0], .7 * dy / dt + .3 * scorri.v[1]]; scorri.t = n; scorri.x = t.clientX; scorri.y = t.clientY;
+    scorriDi(-dx, -dy);
+  }, { passive: false, capture: true });
+  const fineScorri = (e: TouchEvent) => {
+    if (!scorri || e.touches.length) return;
+    const s0 = scorri; scorri = null;
+    if (performance.now() - s0.t < 60 && Math.hypot(s0.v[0], s0.v[1]) > .25) avviaInerzia(s0.v[0], s0.v[1]);
+  };
+  pag.addEventListener('touchend', fineScorri, { capture: true }); pag.addEventListener('touchcancel', fineScorri, { capture: true });
   // doppio tocco con un dito (quando il dito scorre): zoom 2,5× sul punto, di nuovo per tornare al 100%
   let ultimoTap = { t: 0, x: 0, y: 0 };
   pag.addEventListener('touchend', e => {
     if (e.touches.length || e.changedTouches.length !== 1 || (dito && !penna) || gesto) return;
     const t = e.changedTouches[0], n = Date.now();
+    if (!tap || n - tap.t > 250 || Math.hypot(t.clientX - tap.x, t.clientY - tap.y) > 10) { ultimoTap.t = 0; return; }   // D: un trascinamento o un palmo non sono un tocco
     if (n - ultimoTap.t < 300 && Math.hypot(t.clientX - ultimoTap.x, t.clientY - ultimoTap.y) < 30) { ultimoTap.t = 0; zoomAnimato(zoom > 1.3 ? 1 : 2.5, t.clientX, t.clientY); }
     else ultimoTap = { t: n, x: t.clientX, y: t.clientY };
   }, { passive: true });

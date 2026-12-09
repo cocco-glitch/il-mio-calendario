@@ -722,11 +722,11 @@ body:has(.visore) .foglio-sfondo { z-index: var(--z-foglio-visore); }
 .mano-barra .mano-colore { min-width: 30px; width: 30px; height: 30px; border-radius: 50%; padding: 0; }
 .mano-barra .mano-colore.attivo { outline: 3px solid var(--accento); outline-offset: 2px; }
 .mano-sep { width: 1px; height: 26px; background: var(--linea); flex: none; }
-.mano-foglio { position: relative; width: 100%; background: #fffdf8; border-radius: var(--r-m); border: 1px solid var(--linea); overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.mano-foglio.dito, .mano-foglio.dito canvas { touch-action: none; }
+.mano-foglio { position: relative; width: 100%; background: #fffdf8; border-radius: var(--r-m); border: 1px solid var(--linea); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.mano-foglio canvas { touch-action: none; }   /* D 09/12: lo scorrimento a un dito lo fa l'app (penna mai, palmo ignorato) */
 :root[data-tema="scuro"] .mano-foglio { background: #f6f3ea; }
 .mano-foglio canvas { display: block; width: 100%; }
-.mano-vivo { position: absolute; inset: 0; touch-action: pan-y; }
+.mano-vivo { position: absolute; inset: 0; touch-action: none; }
 .mano-leggi { align-self: flex-start; }
 .cornell-mano { width: 100%; border-radius: var(--r-m); border: 1px solid var(--linea); background: #fff; }
 /* v0.32 collegamenti e errori nell'appunto */
@@ -844,7 +844,7 @@ main { view-transition-name: pagina; }
 .piu-testa { background: var(--accento); color: var(--su-accento); border-radius: 50%; width: 40px; height: 40px; margin-left: 4px; box-shadow: 0 4px 12px color-mix(in srgb, var(--accento) 35%, transparent); }
 
 /* v0.35: note a mano — zoom e barra fluttuante in basso (come Note di iOS) */
-.mano-foglio { overflow: auto hidden; touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
+.mano-foglio { overflow: auto hidden; touch-action: none; overscroll-behavior-x: contain; }
 .mano-box { position: relative; transform-origin: 0 0; will-change: transform; }
 .mano-foglio canvas.mano-tela { width: auto; }
 .mano-barra { position: sticky; top: auto; bottom: calc(env(safe-area-inset-bottom) + 10px); z-index: 4; order: 9; margin: 4px auto 0; max-width: 100%; width: max-content;
@@ -879,7 +879,7 @@ main { view-transition-name: pagina; }
   border-radius: var(--r-m); box-shadow: none; scrollbar-width: none; }
 .mano-barra::-webkit-scrollbar { display: none; }
 .mano-barra button { min-width: 38px; height: 38px; font-size: 16px; }
-.mano-foglio { overflow: auto; height: min(70vh, 900px); touch-action: pan-x pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.mano-foglio { overflow: auto; height: min(70vh, 900px); touch-action: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .mano-box { position: relative; }
 .mano-vista { position: sticky; top: 0; left: 0; transform-origin: 0 0; will-change: transform; }
 .mano-vista canvas { position: absolute; top: 0; left: 0; display: block; }
