@@ -19,7 +19,8 @@ const UI = {
   studioVista: 'schede' as 'schede' | 'carte' | 'piano' | 'errori' | 'statistiche' | 'esami' | 'syllabus' | 'tabelle',
   studioPiano: '',
   bibVista: '',      // U-141 (R2): vista della Biblioteca scelta dal menu a tocco lungo, letta una volta al montaggio
-  domTutte: false,   // v0.57: «Mostra altre» nell'elenco Errori
+  domQuante: 20,     // v0.57: «Mostra altre» nell'elenco Errori; K-10 (09/12): pagine da 40 senza tetto (prima si fermava a 60)
+  carteQuante: { m: '', n: 200 },   // K-10: carte visibili nel mazzo aperto, «Mostra altre» a pagine da 200 (prima «… e altre N» irraggiungibili)
   copMateria: '',
   copStato: '',
   tabella: null as string | null,
