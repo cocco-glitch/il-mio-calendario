@@ -137,7 +137,12 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
 .testata {
   grid-area: testa; display: flex; align-items: center; justify-content: space-between;
   padding: calc(env(safe-area-inset-top) + 10px) 16px 6px;
+  /* U-176: titolo e pulsanti nella stessa colonna del contenuto (.pagina centrata a 860/1200/1400 px + 14 px di margine);
+     prima a 1280 il titolo stava 89 px a sinistra del contenuto */
+  padding-inline: max(16px, calc((100% - var(--colonna, 860px)) / 2 + 14px));
 }
+#app:has(.pagina.cal) { --colonna: 1200px; }
+#app:has(.pagina.bib) { --colonna: 1400px; }
 .testata h1 { font-size: var(--t-5); font-weight: 700; letter-spacing: -.01em; margin: 0; }
 .testata-azioni { display: flex; gap: 4px; }
 main { grid-area: main; overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
