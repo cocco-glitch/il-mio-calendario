@@ -276,9 +276,5 @@ const Preparazione = (() => {
     const parti = ([['Vai a', vai], ['Appunti', ap], ['Concetti', co], ['Domande', dom]] as [string, HTMLElement[]][]).filter(x => x[1].length);
     return parti.length ? h('div', { 'data-cerca-studio': '' }, ...parti.map(([t, l]) => scheda(t + ' · ' + l.length, l))) : null;
   }
-  function esporta(m: Mazzo): void {
-    const righe = ['#separator:tab', '#html:false', '#columns:Fronte\tRetro'].concat(Carte.carteDi(m.id).map(c => [c.f, c.r].map(x => x.replace(/[\t\r\n]+/g, ' ')).join('\t')));
-    (h('a', { href: URL.createObjectURL(new Blob([righe.join('\n')], { type: 'text/plain' })), download: m.nome + '.txt' }) as HTMLAnchorElement).click();
-  }
-  return { apri, secondi, riempiOggi, statistiche, cerca, esporta };
+  return { apri, secondi, riempiOggi, statistiche, cerca };
 })();

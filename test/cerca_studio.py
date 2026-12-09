@@ -62,10 +62,10 @@ with sync_playwright() as p:
     pg.locator('[data-cerca-studio] button', has_text='Vai a ' + nome + ' 3.1.1').click(); pg.wait_for_timeout(300)
     ok(pg.locator('.foglio-sfondo .foglio').count() == 1 and 'Inizia a studiare' in pg.inner_text('.foglio-sfondo'), 'A178: Vai a apre la scheda dello step')
     pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, .dialogo-sfondo').forEach(e => e.remove())")
-    # esportazione del mazzo dal chunk: stesso formato Anki di prima
-    r = pg.evaluate("""async () => { const m = Carte.nuovoMazzo('Esporta'); Carte.riempi(m.id, [{ f: 'uno', r: 'due\\ttre' }]);
+    # esportazione del mazzo dal chunk (K-13: ora backup.js): stesso formato Anki di prima
+    r = pg.evaluate("""async () => { await caricaChunk('backup.js', () => typeof Backup !== 'undefined'); const m = Carte.nuovoMazzo('Esporta'); Carte.riempi(m.id, [{ f: 'uno', r: 'due\\ttre' }]);
       let txt = ''; const o = URL.createObjectURL; URL.createObjectURL = b => { b.text().then(t => txt = t); return 'blob:x'; };
-      HTMLAnchorElement.prototype.click = function () {}; Preparazione.esporta(m); await new Promise(r => setTimeout(r, 50)); URL.createObjectURL = o; return txt; }""")
+      HTMLAnchorElement.prototype.click = function () {}; Backup.esportaMazzo(m); await new Promise(r => setTimeout(r, 50)); URL.createObjectURL = o; return txt; }""")
     ok(r == '#separator:tab\n#html:false\n#columns:Fronte\tRetro\nuno\tdue tre', 'esportazione del mazzo invariata (%r)' % r)
     ok(not ai, 'nessuna richiesta AI')
     b.close()
