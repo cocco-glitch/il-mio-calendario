@@ -545,15 +545,17 @@ function vistaAltro(): HTMLElement {
   const i = imp();
   const salvaImp = (mod: Partial<Impostazioni>) => { Object.assign(i, mod); Stato.salva(i); applicaTema(); };
 
+  // U-173: niente due categorie con lo stesso nome (nel menu dell'evento non si distinguevano)
+  const catDoppia = (n: string, id = ''): boolean => { const c = categorie().find(x => x.id !== id && x.nome.trim().toLocaleLowerCase() === n.toLocaleLowerCase()); if (c) avviso('La categoria «' + c.nome + '» c’è già.'); return !!c; };
   const cats = categorie().map(c => h('div.cat-riga', null,
     h('input', { type: 'color', value: c.colore, 'aria-label': 'Colore di ' + c.nome, onchange: (e: Event) => { c.colore = (e.target as HTMLInputElement).value; Stato.salva(c); } }),
-    h('input', { type: 'text', value: c.nome, 'aria-label': 'Nome categoria', onchange: (e: Event) => { const v = (e.target as HTMLInputElement).value.trim(); if (v) { c.nome = v; Stato.salva(c); } } }),
+    h('input', { type: 'text', value: c.nome, 'aria-label': 'Nome categoria', onchange: (e: Event) => { const el = e.target as HTMLInputElement, v = el.value.trim(); if (!v) return; if (catDoppia(v, c.id)) { el.value = c.nome; return; } c.nome = v; Stato.salva(c); } }),
     h('label.interruttore', { title: 'Mostra/nascondi nel calendario' }, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + c.nome + '» nel calendario', checked: c.visibile, onchange: (e: Event) => { c.visibile = (e.target as HTMLInputElement).checked; Stato.salva(c); } }), h('span')),
     h('button.btn-ico', { 'aria-label': 'Elimina categoria ' + c.nome, onclick: () => chiedi('Eliminare la categoria?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], c.nome + ' — gli eventi restano, senza categoria.').then(s => { if (s) Stato.elimina(c.id); }) }, icona('x', 18)),
   ));
   const colori = ['#6c8cff', '#2fbf8f', '#f0708a', '#e9a23b', '#a78bfa', '#38bdf8', '#f97316'];
   const nuovaCat = h('input', { type: 'text', placeholder: '+ Nuova categoria',
-    onkeydown: invioSalva(t => Stato.salva({ id: uid(), type: 'categoria', updatedAt: 0, nome: t, colore: colori[categorie().length % colori.length], visibile: true, ordine: categorie().length })) }) as HTMLInputElement;
+    onkeydown: invioSalva(t => catDoppia(t) || Stato.salva({ id: uid(), type: 'categoria', updatedAt: 0, nome: t, colore: colori[categorie().length % colori.length], visibile: true, ordine: categorie().length })) }) as HTMLInputElement;
 
   // U-007 (R1, 06/12): esportazione con le immagini e importazione con riepilogo e scelta (D16) nel chunk backup.js
   const conBackup = (f: () => unknown) => caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(f, () => avviso('Backup non disponibile: serve la connessione la prima volta.'));
@@ -711,12 +713,15 @@ function sezionePresetMiei(salva: SalvaImp): HTMLElement {
         const s = await chiedi(p.nome, [{ testo: 'Applica', valore: 'a' }, { testo: 'Sovrascrivi con l\'aspetto attuale', valore: 's' }, { testo: 'Elimina preset', valore: 'd', pericolo: true }]);
         if (s === 'a') applica(p.nome, p.valori);
         else if (s === 's') { p.valori = valoriAttuali(); Stato.salva(p); avviso('Preset aggiornato'); }
-        else if (s === 'd') Stato.elimina(p.id);
+        else if (s === 'd') { Stato.elimina(p.id); if (imp().preset === p.nome) salva({ preset: '' }); }   // U-173: eliminato non resta «attivo»
       } }, '★ ' + p.nome))),
     h('button.btn.neutro', { style: { marginTop: '8px' }, onclick: () => {
-      const nome = h('input.titolo-grande', { type: 'text', placeholder: 'Nome del preset (es. Esami)' }) as HTMLInputElement;
-      foglio({ titolo: 'Salva preset', corpo: h('div.modulo', null, nome, h('div.tenue.piccolo', null, 'Salva tema, colori, carattere, densità e layout attuali.')),
-        salva: () => { const n = nome.value.trim(); if (!n) return false; Stato.salva({ id: 'preset-' + uid(), type: 'preset', updatedAt: 0, nome: n, valori: valoriAttuali() }); salva({ preset: n }); } });
+      const nome = h('input.titolo-grande', { type: 'text', placeholder: 'Nome del preset (es. Esami)' }) as HTMLInputElement, errore = h('div.piccolo', { role: 'alert' });
+      foglio({ titolo: 'Salva preset', corpo: h('div.modulo', null, nome, errore, h('div.tenue.piccolo', null, 'Salva tema, colori, carattere, densità e layout attuali.')),
+        salva: () => { const n = nome.value.trim(); if (!n) return false;
+          // U-173: due preset con lo stesso nome si accendevano insieme; per cambiarne uno: toccalo e «Sovrascrivi»
+          if (PRESET_BASE.concat(miei).some(p => p.nome.toLocaleLowerCase() === n.toLocaleLowerCase())) { errore.textContent = 'C’è già un preset «' + n + '»: scegli un altro nome, oppure tocca il preset e «Sovrascrivi».'; return false; }
+          Stato.salva({ id: 'preset-' + uid(), type: 'preset', updatedAt: 0, nome: n, valori: valoriAttuali() }); salva({ preset: n }); } });
       setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) nome.focus(); }, 50);
     } }, 'Salva l\'aspetto attuale come preset'));
 }
