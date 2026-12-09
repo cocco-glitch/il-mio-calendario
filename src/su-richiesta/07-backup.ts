@@ -99,5 +99,12 @@ const Backup = (() => {
         h('button.btn.neutro', { type: 'button', onclick: scarica }, 'Scarica .txt'),
         h('button.btn.neutro', { type: 'button', onclick: () => void svuota() }, 'Svuota'))) as HTMLElement });
   }
-  return { esporta, importa, riepilogo, esportaMazzo, problemi };
+  /** U-009: senza Drive, cancellare i dati da questo dispositivo (prima si propone il backup: si perdono). */
+  async function cancellaQui(): Promise<void> {
+    const s = await chiedi('Cancellare i dati da questo dispositivo?', [{ testo: 'Esporta prima il backup', valore: 'bk' }, { testo: 'Cancella i dati', valore: 'via', pericolo: true }],
+      'Senza Google Drive eventi, appunti, flashcard, quiz e piani sono solo qui: si perdono. Esporta prima il backup per tenerli.');
+    if (s === 'bk') await esporta();
+    else if (s === 'via') { await Privacy.svuotaAccount(); location.reload(); }
+  }
+  return { esporta, importa, riepilogo, esportaMazzo, problemi, cancellaQui };
 })();
