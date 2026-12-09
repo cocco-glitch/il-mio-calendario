@@ -46,7 +46,9 @@ const GCal = (() => {
     for (let k = 0; k < 4; k++) { let h = 0x811c9dc5 ^ k; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } out += h.toString(16).padStart(8, '0'); }
     return out;
   }
-  function idGoogle(id: string): string { return id.replace(/[^0-9a-f]/gi, '').toLowerCase().padEnd(5, '0'); }
+  // U-018: tenere solo le cifre esadecimali faceva collidere «ev-1x2» e «ev-12»; gli UUID restano com'erano (32 cifre), gli altri id usano l'hash
+  const idVecchio = (id: string) => id.replace(/[^0-9a-f]/gi, '').toLowerCase().padEnd(5, '0');
+  function idGoogle(id: string): string { const x = idVecchio(id); return /^[0-9a-f]{32}$/.test(x) && id.length === 36 ? x : hashHex(id); }
   const dtG = (s: string) => s.length > 10 ? s + ':00' : s;
   function rruleIcs(rr: Ricorrenza): string {
     let r = 'RRULE:FREQ=' + { D: 'DAILY', W: 'WEEKLY', M: 'MONTHLY', Y: 'YEARLY' }[rr.freq] + ';INTERVAL=' + (rr.interval || 1);
@@ -98,20 +100,25 @@ const GCal = (() => {
   async function allineaOra(tutto: boolean): Promise<number> {
     if (!attivo() || !navigator.onLine) return 0;
     try {
-      const cal = encodeURIComponent(await calendario()), giaInviati = tutto ? {} : inviati(), nuovi = { ...giaInviati };
+      // U-018: «Ricopia tutto» rimanda tutto ma parte dalla mappa vera (prima ripartiva vuota: i blocchi del piano spenti restavano orfani su Google).
+      // Il valore è −updatedAt−1 per un record fuori dallo specchio: cambiare categoria manda solo le differenze (prima una chiamata per evento)
+      const cal = encodeURIComponent(await calendario()), vecchi = inviati(), giaInviati = tutto ? {} : vecchi, nuovi: Record<string, number> = { ...vecchi, '~v2': 1 };
+      const del = (g: string) => chiama('calendars/' + cal + '/events/' + g, { method: 'DELETE' }).catch((e: any) => { if (e.status !== 404 && e.status !== 410) throw e; });
       let n = 0;
       for (const r of Stato.esporta()) {
         if (r.type !== 'evento' && r.type !== 'task') continue;
-        if (giaInviati[r.id] === r.updatedAt) continue;
-        const corpo = risorsa(r), gid = idGoogle(r.id);
+        const corpo = risorsa(r), gid = idGoogle(r.id), f = corpo ? r.updatedAt : -r.updatedAt - 1;
+        const migra = !vecchi['~v2'] && vecchi[r.id] !== undefined && idVecchio(r.id) !== gid;
+        if (giaInviati[r.id] === f && !migra || !corpo && giaInviati[r.id] === undefined && !tutto) continue;
         try {
-          if (!corpo) { if (giaInviati[r.id] !== undefined || tutto) { try { await chiama('calendars/' + cal + '/events/' + gid, { method: 'DELETE' }); } catch (e: any) { if (e.status !== 404 && e.status !== 410) throw e; } } }
+          if (migra) await del(idVecchio(r.id));
+          if (!corpo) { if (vecchi[r.id] !== undefined || tutto) await del(gid); }
           else {
             try { await chiama('calendars/' + cal + '/events/' + gid, { method: 'PUT', body: JSON.stringify(corpo) }); }
             catch (e: any) { if (e.status === 404) await chiama('calendars/' + cal + '/events', { method: 'POST', body: JSON.stringify(corpo) }); else throw e; }
             n++;
           }
-          nuovi[r.id] = r.updatedAt;
+          nuovi[r.id] = f;
         } catch (e: any) { if (e.status === 401 || e.status === 403) throw e; annota(e, 'evento non copiato'); }
       }
       // Blocchi del piano di studio (un evento per voce, id derivato da piano+step: stabile).
@@ -136,7 +143,7 @@ const GCal = (() => {
       }
       // Studio disattivato (o voce sparita): tolgo i blocchi copiati prima
       for (const chiave of Object.keys(nuovi)) if (chiave.startsWith('piano:') && !vivi.has(chiave)) {
-        try { await chiama('calendars/' + cal + '/events/' + hashHex(chiave), { method: 'DELETE' }); } catch (e: any) { if (e.status !== 404 && e.status !== 410) throw e; }
+        await del(hashHex(chiave));
         delete nuovi[chiave]; delete (nuovi as any)['f:' + chiave];
       }
       salvaInviati(nuovi);

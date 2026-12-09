@@ -385,7 +385,7 @@ t('nessun riferimento attivo a Mistral/OpenRouter/Cerebras/SambaNova in src/ né
 });
 t('Google Calendar: scritture solo sul calendario specchio (gcalId), mai su primary', () => {
   const g = leggi('06-gcal.ts'), scritture = g.split('\n').filter(r => /method: '(PUT|POST|DELETE|PATCH)'/.test(r));
-  vero(g.includes('i.gcalId'), 'specchio'); eq(scritture.length, 7, 'scritture su Calendar (una nuova va controllata qui: aggiornare il numero)');   // R15 U-122: prima «> 0»
+  vero(g.includes('i.gcalId'), 'specchio'); eq(scritture.length, 6, 'scritture su Calendar (una nuova va controllata qui: aggiornare il numero)');   // R15 U-122: prima «> 0»; 09/12 U-018: le 2 DELETE in un solo `del` (7 → 6)
   for (const r of scritture) { if (/chiama\('calendars', \{ method: 'POST'/.test(r)) continue;   // creazione del calendario specchio stesso
     vero(!/primary/.test(r), 'scrittura su primary: ' + r.trim().slice(0, 80)); vero(/'calendars\/' \+ cal \+/.test(r), 'scrittura fuori dallo specchio: ' + r.trim().slice(0, 80)); }
 });

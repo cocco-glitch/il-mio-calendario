@@ -630,3 +630,6 @@ Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e
 - Il prompt del tutor non ha più un ramo fisso per il proprietario («Sei un tutor di X per il semestre filtro di Medicina»): vale lo stesso prompt per archetipo e tono di chiunque. Cambia la specifica di `test/v052_multidominio.py` (prima: «identico a prima» per il proprietario).
 - Motivo: la regola dell'universalità (09/12) chiede che ciò che lavora sulle fonti valga per qualsiasi libro e materia; un prompt che presume Medicina orienta l'AI su un dominio sbagliato per gli altri utenti e anche per il proprietario fuori da Chimica/Biologia/Fisica.
 - Restano solo nell'interfaccia: il suffisso « semestre filtro» tolto dai nomi degli esami e la riga «Account proprietario» delle impostazioni (descrivono dati reali, non istruiscono l'AI).
+
+## D11 — codice mai eseguito (09/12)
+Scelta dell'utente: togliere il codice morto per liberare app.js (era a 2 B dal tetto). Opzione (a) di D11: `RevisionePagine` tolta (nessun chiamante) e CONSTRAINTS corretto; con lei `MediaStore.comprimiImmagine` e 24 nomi esportati inutilizzati. I test che controllavano solo quel codice sono usciti con lui (2 della suite, 3 controlli di `v050_aggiorna`). Il piano classico resta (chunk mai caricato dall'app, decisione D19).
