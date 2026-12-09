@@ -138,6 +138,10 @@ const FiltroQuiz = (() => {
       if (k[0] === 'e' && d[k].length < 3) d[k] = d[k].flatMap((x: unknown) => typeof x === 'string' ? x.split(/\n+|\s+(?=(?:Il concetto|Passaggio \d+|In sintesi):)/).map(y => y.trim()).filter(Boolean) : [x]);   // 09/12: Gemini 3.5 scrive «Cosa chiede: … Il concetto: … Passaggio 1: …» in una frase
     }
     if (!d || typeof d.q !== 'string' || d.q.trim().length < 15) return ['testo mancante'];
+    // 09/12 (giudici v5): un «perché» scritto senza la sua opzione («: la costante è…», gpt-oss) riprende l'opzione al suo posto;
+    // un «perché» che è un frammento di chiavi («applicazione0», «t0», Gemini) non è una spiegazione: manca, e va riscritto
+    if (Array.isArray(d.ew) && Array.isArray(d.o)) d.ew = d.ew.map((x: unknown, k: number) => typeof x !== 'string' || /^[a-z_]+\d+$/i.test(x.trim()) ? ''
+      : /^\s*[:–-]\s/.test(x) && typeof d.o[k + 1] === 'string' ? '«' + d.o[k + 1] + '»' + x.trim() : x);
     // 09/12 (giudici sul collaudo v2): refusi di battitura. «ilinfermiere» → «l'infermiere» se «infermiere» c'è altrove nella domanda;
     // «fuori casa?hanno» (parola rimasta attaccata in fondo) → «fuori casa?»
     if (typeof d.q === 'string' && Array.isArray(d.o)) { const tutto = [d.q, ...d.o, ...(Array.isArray(d.e) ? d.e : []), ...(Array.isArray(d.ew) ? d.ew : [])].join(' ');
@@ -149,7 +153,9 @@ const FiltroQuiz = (() => {
       const interne = (t: string) => typeof t !== 'string' ? t : t.replace(/\s*\[\[[^\]]*\]\]/g, '').replace(/\s*⟨\d+⟩/g, '')
         .replace(/\s*\([^()]*\b[a-z]{2}-[0-9a-f]{8}\b[^()]*\)/g, '').replace(/\s*\b[a-z]{2}-[0-9a-f]{8}\b/g, '')
         // 09/12 (giudici v3): il numero di frase ⟨n⟩ ripreso a parole, «(fonte 10)», «(frasi 36, 37)», «citata nella fonte 28»: è il nostro formato, non del libro
-        .replace(/\s*\((?:font[ei]|fras[ei])\s*\d+(?:\s*(?:,|e|-|–)\s*\d+)*\)/gi, '').replace(/\s+(?:nella|dalla|alla|della|in)\s+(?:fonte|frase)\s+\d+(?:\s*(?:,|e|-|–)\s*\d+)*\b/gi, '');
+        .replace(/\s*\((?:font[ei]|fras[ei])\s*\d+(?:\s*(?:,|e|-|–)\s*\d+)*\)/gi, '')
+        // 09/12 (giudici v5): «(frase)», «(frase e)», «(cit. 11)», «(fonte)» e «()» rimasti dal numero di frase tolto: per lo studente non rimandano a nulla
+        .replace(/\s*\((?:(?:cit(?:azione|\.)?|fras[ei]|font[ei])\s*(?:e|n\.)?\s*\d*(?:\s*(?:,|e|-|–)\s*\d+)*)?\s*\)/gi, '').replace(/\s+(?:nella|dalla|alla|della|in)\s+(?:fonte|frase)\s+\d+(?:\s*(?:,|e|-|–)\s*\d+)*\b/gi, '');
       const intest = (t: string) => typeof t !== 'string' ? t : interne(t).replace(/\s*\((?:[^()]*,\s*)?pp?\.\s*\d+(?:\s*[-–]\s*\d+)?\)/g, '');
       d.q = intest(d.q); d.o = d.o.map(intest);
       for (const k of ['e', 'ew']) if (Array.isArray(d[k])) d[k] = d[k].map(interne); }

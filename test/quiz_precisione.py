@@ -31,6 +31,9 @@ Casi veri dalle domande PRONTE del collaudo con AI vera giudicate alla cieca da 
 - S (09/12, giudici v3): «cita il testo», «come indicato nell'introduzione», «obiettivi della sezione» (fisica, storia, biologia) → riferimento al testo;
   «l'introduzione dell'euro» (economia) resta.
 - T (09/12, giudici v3): citazioni che non affermano un fatto (domanda d'esercizio, riquadro degli obiettivi, in inglese e in italiano) → scartata.
+- U (09/12, giudici v5): un «perché» senza la sua opzione («: …», fisica) la riprende; frammenti di chiavi («applicazione0», «t0», biologia) non sono
+  spiegazioni → «servono 4 perché»; «(frase)», «(frase e)», «(cit. 11)», «(fonte)», «()» tolti dai passaggi (chimica); «(fonte di finanziamento)» e
+  «(fonte p. 834)» (economia, farmacologia) restano.
 - G: nessun errore JS."""
 import os, re
 from playwright.sync_api import sync_playwright
@@ -128,6 +131,12 @@ CASI = {
     'Q9': mcq('Quale misura descrive la dispersione dei dati?', ['Standard Deviation', 'La media', 'La moda', 'La mediana', 'Il massimo'], ['No.', 'No.', 'No.', 'No.']),
     'Q11': mcq('Quali politiche sostengono la spesa pubblica anticiclica?', ['Le politiche keynesiane', 'Le politiche monetariste', 'Il pareggio di bilancio', 'Il protezionismo', 'Il laissez-faire'], ['No.', 'No.', 'No.', 'No.']),
     'Q6': mcq('Quale struttura circonda la cellula?', ['La membrana cellulare', 'Il nucleo', 'Il citoplasma', 'Il ribosoma', 'Il mitocondrio'], ['No.', 'No.', 'No.', 'No.']),
+    'U1': mcq('Che cosa va definito prima di descrivere un fenomeno fisico?', ['La grandezza fisica', 'La costante di Planck', 'Il modello teorico', "L'unità di misura", "L'esperimento di riferimento"],
+              [': è una costante fondamentale, non la prima definizione.', ': si costruisce dopo le grandezze.', ': viene dopo la grandezza.', ': serve a verificare.']),
+    'U2': mcq('Quale molecola forma il doppio strato della membrana?', ['I fosfolipidi', 'Gli zuccheri', 'Gli acidi nucleici', 'Le vitamine', 'I sali minerali'],
+              ['«Gli zuccheri» stanno sul glicocalice.', '«Gli acidi nucleici» stanno nel nucleo.', 'applicazione0', 't0']),
+    'U3': dict(mcq('Quale soluzione è satura a 20 °C?', ['Quella con 36,2 g di sale in 100 g di acqua', 'Quella con 10 g', 'Quella con 20 g', 'Quella con 30 g', 'Quella con 5 g'], ['No.', 'No.', 'No.', 'No.']),
+               e=['Cosa chiede: la soluzione satura (frase).', 'Il concetto: equilibrio dinamico (frase e) (cit. 11) ().', 'Passaggio 1: il risparmio (fonte di finanziamento) e la dose (fonte p. 834).', 'In sintesi: limite di solubilità (fonte ⟨3⟩).']),
     'E': mcq('Che cosa hanno in più le interviste strutturate rispetto a quelle libere?', ['Una validità più alta', 'Un costo più basso', 'Una durata maggiore', 'Meno domande', 'Più candidati'],
              ['«Una durata maggiore» non c’entra: la fonte non ne parla.', '«Un costo più basso» non è indicato dalla fonte.',
               'Il numero di domande non cambia fra i due tipi.', 'Il numero di candidati non dipende dal tipo di intervista.']),
@@ -158,6 +167,11 @@ with sync_playwright() as p:
     ok(not any(re.search(r'\b(?:fonte|frasi?) \d', x) for x in r['R']['e'] + r['R']['ew']) and 'fonti di energia' in r['R']['e'][3] and 'fonte primaria' in r['R']['e'][3]
        and r['R']['e'][2] == 'Passaggio 1: controindicazione citata.' and r['R']['ew'][0] == 'Cinetica lenta.',
        'R: numeri di frase ripresi a parole tolti, «fonti di energia» e «fonte primaria» restano (%s · %s)' % (r['R']['e'][0], r['R']['ew'][2]))
+    ok(not r['U1']['p'] and r['U1']['ew'][0].startswith('«La costante di Planck»:') and r['U1']['ew'][3].startswith("«L'esperimento di riferimento»:"),
+       'U1: «perché» senza opzione → l’opzione davanti, domanda pronta (%s · %s)' % (r['U1']['p'], r['U1']['ew'][0]))
+    ok(any('servono 4' in m for m in r['U2']['p']), 'U2: «applicazione0», «t0» non sono spiegazioni → servono 4 «perché» (%s)' % r['U2']['p'])
+    ok(r['U3']['e'][0] == 'Cosa chiede: la soluzione satura.' and r['U3']['e'][1] == 'Il concetto: equilibrio dinamico.' and r['U3']['e'][3] == 'In sintesi: limite di solubilità.'
+       and r['U3']['e'][2] == 'Passaggio 1: il risparmio (fonte di finanziamento) e la dose (fonte p. 834).', 'U3: segnaposti di frase e citazione tolti, il resto resta (%s)' % r['U3']['e'])
     for k in ('S1', 'S2', 'S3'): ok(any(m.startswith('riferimento al') for m in r[k]['p']), '%s: rimando al libro a parole → scartata (%s)' % (k, r[k]['p']))
     ok(not any(m.startswith('riferimento al') for m in r['S4']['p']), 'S4: «l\'introduzione dell\'euro» è contenuto, resta (%s)' % r['S4']['p'])
     for k in ('T1', 'T2', 'T3'): ok(any(m.startswith('citazione che non afferma') for m in r[k]['p']), '%s: citazione che non afferma un fatto → scartata (%s)' % (k, r[k]['p']))
