@@ -52,7 +52,7 @@ const CervelloQuiz = (() => {
     'Tipi "lv": Sbarramento (teoria), Applicativo, Trabocchetto, Problema (calcoli), Completamento. Mix adeguato a quanto richiesto.',
     'Correzione "e" = array di passaggi DISCORSIVI (come un tutor che spiega a voce): "Cosa chiede: …", "Il concetto: … (dove si trova nella fonte)", poi "Passaggio 1: …", "Passaggio 2: …" (nei calcoli: formula, formula inversa esplicita, da dove viene OGNI numero, conversioni di unità esplicite, unità fino in fondo), infine "In sintesi: …" (la regola da ricordare). Minimo 4 elementi.',
     '"ew" (solo mcq) = 4 testi, uno per ogni distrattore nello stesso ordine di o[1..4], ognuno inizia con l\'opzione tra «»: perché è sbagliata secondo le FONTI e quale errore di ragionamento c\'è dietro. Per i completamenti "ew" = 1 testo con gli errori più probabili.',
-    '"cit" = 1-2 citazioni copiate PAROLA PER PAROLA dalle FONTI (frase intera, 10-50 parole), nella lingua della fonte, senza tradurre (fonte in inglese = citazione in inglese), "t" = testo e "f" = file e pagina come tra [[ ]]. Almeno una per domanda; non riformularle. "r" = fonte breve (file, pagina).',
+    '"cit" = 1-2 frasi delle FONTI che sostengono la risposta, indicate col loro numero: {"s":12} per la frase ⟨12⟩ (l\'app copia la frase). Almeno una per domanda. "r" = fonte breve (file, pagina).',
     'Niente domande duplicate o quasi uguali tra loro né con quelle elencate come già presenti.',
   ];
   /** 09/12 (collaudo con AI vera: «servono 5 opzioni», «4 perché», «passi» = ~23% delle candidate): forma imposta al fornitore (json_schema;
@@ -61,7 +61,7 @@ const CervelloQuiz = (() => {
     const T = { type: 'string' }, L = (n: number, m?: number) => ({ type: 'array', items: T, minItems: n, ...(m ? { maxItems: m } : {}) });
     const d = mcq ? { o: L(5, 5), e: L(4), ew: L(4, 4) } : { a: L(1), show: T, e: L(4), ew: L(1) };
     return { type: 'object', required: ['domande'], properties: { applicazioni: L(0), domande: { type: 'array', items: { type: 'object', required: ['cit', 'q', ...Object.keys(d)],
-      properties: { cit: { type: 'array', minItems: 1, maxItems: 2, items: { type: 'object', required: ['t', 'f'], properties: { t: T, f: T } } }, lv: T, q: T, ...d, r: T, applicazione: T } } } } };
+      properties: { cit: { type: 'array', minItems: 1, maxItems: 2, items: { type: 'object', required: ['s'], properties: { s: { type: 'integer' } } } }, lv: T, q: T, ...d, r: T, applicazione: T } } } } };
   }
   /** 05/12 (simulazione studente): l'elenco «già presenti» cresceva a ogni lotto (fino a 40 × ~150 caratteri) e sforava il budget
    *  dei modelli gratuiti («testo troppo lungo»). Nel prompt vanno le ultime, accorciate, entro GIA_MAX; i doppioni li ferma comunque
@@ -73,12 +73,35 @@ const CervelloQuiz = (() => {
     return out;
   }
   function msgGenera(o: { argomento: string; materia: string; cosa: string; extra: string }, fonti: Fonte[], nMcq: number, nFill: number, gia: string[], applicazioni: string[], feedback = ''): { role: string; content: string }[] {
-    return [{ role: 'system', content: 'Sei un docente esperto che scrive schede di quiz di ' + o.materia + '. Regole obbligatorie:\n- ' + REGOLE.join('\n- ') + MemoriaIA.linee('quiz', 8) + '\nRispondi SOLO con JSON valido: {"applicazioni":["sottoargomento — azione concreta"],"domande":[{"applicazione","t","lv","q","o","e","ew","a","show","r","cit":[{"t","f"}]}]}.' },
+    return [{ role: 'system', content: 'Sei un docente esperto che scrive schede di quiz di ' + o.materia + '. Regole obbligatorie:\n- ' + REGOLE.join('\n- ') + MemoriaIA.linee('quiz', 8) + '\nRispondi SOLO con JSON valido: {"applicazioni":["sottoargomento — azione concreta"],"domande":[{"applicazione","t","lv","q","o","e","ew","a","show","r","cit":[{"s"}]}]}.' },
       { role: 'user', content: 'ARGOMENTO: ' + o.argomento + '\nCOSA VOGLIO: ' + o.cosa + (o.extra ? '\nINDICAZIONI: ' + o.extra : '') + '\n\nScrivi ' + (nMcq ? nMcq + ' domande a risposta multipla' : '') + (nMcq && nFill ? ' e ' : '') + (nFill ? nFill + ' completamenti' : '') + ' (prima le multiple).'
         + (applicazioni.length ? '\nUsa queste applicazioni, copiando il nome esatto in ogni domanda: ' + JSON.stringify(applicazioni)
           : '\nRicava dalle fonti le applicazioni richieste per questo argomento, incluse quelle che non entrano nel quiz. Elencale in applicazioni. Per ogni domanda copia in applicazione la voce che mette alla prova.')
         + (gia.length ? '\n\nDOMANDE GIÀ PRESENTI (non ripeterle):\n- ' + gia.join('\n- ') : '') + (feedback ? '\n\nCORREGGI QUESTI PROBLEMI:\n' + feedback : '')
-        + '\n\nFONTI:\n' + fonti.map(f => f.testo).join('\n\n') }];
+        + '\n\nFONTI:\n' + numera(fonti).testo }];
+  }
+  /** 09/12 (caso peggiore del collaudo: 25 scarti su 53 per «citazione non trovata», Cohere senza citazioni o tradotte): le frasi delle fonti
+   *  hanno un numero ⟨n⟩; il modello indica il numero e l'app incolla la frase esatta. Universale (qualsiasi lingua e materia), meno token in uscita. */
+  const NUMERATE = new WeakMap<Fonte[], { testo: string; frasi: string[]; pag: string[] }>();
+  function numera(fonti: Fonte[]): { testo: string; frasi: string[]; pag: string[] } {
+    let x = NUMERATE.get(fonti); if (x) return x;
+    const frasi: string[] = [''], pag: string[] = [''];
+    let f0 = '';   // file e pagina dell'ultima intestazione [[…]]: la citazione copiata dall'app li conserva
+    // l'intestazione [[file, p. 3]] contiene «p. 3»: si stacca dalla riga prima di dividere in frasi, altrimenti il punto di «p.» la spezza
+    const testo = fonti.map(f => f.testo.split(/\n+/).map(riga => { const h = /^\s*\[\[([^\]]+)\]\]\s*/.exec(riga), out: string[] = [];
+      if (h) { f0 = h[1]; out.push(h[0].trim()); }
+      for (const t of riga.slice(h ? h[0].length : 0).split(/(?<=[.!?…])\s+/)) { const s = t.trim(); if (s) out.push(s.length > 20 ? (pag.push(f0), '⟨' + (frasi.push(s) - 1) + '⟩ ' + s) : s); }
+      return out.join('\n'); }).join('\n')).join('\n\n');
+    NUMERATE.set(fonti, x = { testo, frasi, pag }); return x;
+  }
+  /** Dal numero alla frase vera; un testo scritto dal modello resta (senza i numeri ⟨n⟩), lo controlla il filtro. */
+  function citDaNumeri(cit: unknown, fonti: Fonte[]): unknown {
+    const { frasi, pag } = numera(fonti);
+    return (Array.isArray(cit) ? cit : cit ? [cit] : []).flatMap((c: { s?: unknown; n?: unknown; t?: unknown } | number | string | null): unknown[] => {
+      const o = c && typeof c === 'object' ? c : null, k = (Array.isArray(o?.s) ? o!.s as unknown[] : [o ? o.s ?? o.n : c]).map(Number).filter(n => frasi[n]);
+      if (k.length) return k.map((n: number) => pag[n] ? { t: frasi[n], f: pag[n] } : { t: frasi[n] });
+      return o && typeof o.t === 'string' ? [{ ...o, t: o.t.replace(/⟨\d+⟩\s*/g, '') }] : [c];
+    });
   }
 
 
@@ -202,7 +225,7 @@ const CervelloQuiz = (() => {
         // il controllo locale voleva «……» e un array e scartava tutti i completamenti. Si riportano alla forma attesa.
         const fill = !multiple && d && typeof d.q === 'string' ? { a: typeof d.a === 'string' ? [d.a] : d.a,
           q: /……|\.\.\.|___/.test(d.q) ? d.q : d.q.replace(/\[\s*…+\s*\]|\(\s*…+\s*\)|_{2,}|…+/, '……') } : {};
-        out.push({ ...d, ...fill, _prov: r.prov, applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
+        out.push({ ...d, ...fill, cit: citDaNumeri(d.cit, c.fonti), _prov: r.prov, applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
           t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento' });
       }
     };

@@ -59,18 +59,34 @@ const FiltroQuiz = (() => {
   const EN_F = new Set('the of and with for to is are by from on at an or not that this which was were has have its their these those'.split(' '));
   const PRESTITI = new Set(('test feedback software hardware online offline network marketing training setting screening ranking timing budget leadership partnership '
     + 'privacy hobby lobby party weekend workshop meeting shopping parking jogging camping stalking mobbing burnout lockdown link kit check okay standard performance team staff stress '
-    + 'spray killer bias range trend sport computer smartphone password file web wifi email show flash kiwi whisky rugby hockey poker jockey jersey yoga yogurt baby sexy body').split(' '));
+    + 'spray killer bias range trend sport computer smartphone password file web wifi email show flash kiwi whisky rugby hockey poker jockey jersey yoga yogurt baby sexy body display').split(' '));
   // con la maiuscola contano solo i finali che i nomi propri non hanno (Beijing, Reading, Kipling, Washington restano)
   const morf = (w: string, l: string) => l.length > 5 && /(?:ment|ous|ful|less|ness|ship|ity|tion|sion)s?$/.test(l)
-    || w === l && (l.length > 3 && /th|sh|ck|ph|wh|[kw]/.test(l) || l.length > 4 && /(?:ing|ed|ly)$/.test(l) || /^[a-z]{3,}y$/.test(l));
-  function inglesi(s: string): string[] {
+    || w === l && (l.length > 3 && /th|sh|ck|ph|wh|[kw]/.test(l) && !/[aio]$/.test(l) || l.length > 4 && /(?:ing|ed|ly)$/.test(l) || /^[a-z]{3,}y$/.test(l));
+  // 09/12 (libri dell'utente in italiano): una fonte in italiano usa già le sue parole come italiane («newton», «kelvin», «watt», «pixel»)
+  const IT_F = /\b(?:il|lo|la|gli|le|di|del|della|che|è|per|una|sono|nel|dei|delle)\b/g, EN_FR = /\b(?:the|of|and|is|are|to|which|that|with)\b/g;
+  function inglesi(s: string, fonte = ''): string[] {
+    const f = fonte.toLowerCase(), it = (f.match(IT_F) || []).length > (f.match(EN_FR) || []).length;
     // nomi propri di enti e leggi («Department of Homeland Security», «Human Trafficking Prosecution Unit») restano com'erano
     // e il termine originale tra parentesi dopo la traduzione («fatica da compassione (compassion fatigue)»)
     // 09/12 (giudici sul collaudo v2): una riga per testo, così le opzioni «Force», «Exploitation»… non sembrano UN nome proprio;
     // i nomi con il trattino e una maiuscola interna («Goodness-of-Fit», «Chi-Square») sono nomi di test e restano
-    s = s.replace(/\([^)]*\)/g, ' ').replace(/\b[A-Za-z]+(?:-[A-Za-z]+)*-[A-Z][a-z]*\b/g, ' ').replace(/\b[A-Z][\w'’.-]*(?:[ \t]+(?:(?:of|and|the|for|on)[ \t]+)*[A-Z][\w'’.-]*)+/g, ' ');
+    // un'unità di misura dopo un numero («300 kelvin», «5 watt») non è una parola inglese; le derivate in -iano/-ismo restano italiane (vedi morf)
+    s = s.replace(/\d[\d.,]*\s*[A-Za-z]+/g, ' ').replace(/\([^)]*\)/g, ' ').replace(/\b[A-Za-z]+(?:-[A-Za-z]+)*-[A-Z][a-z]*\b/g, ' ').replace(/\b[A-Z][\w'’.-]*(?:[ \t]+(?:(?:of|and|the|for|on)[ \t]+)*[A-Z][\w'’.-]*)+/g, ' ');
     return Array.from(new Set((s.match(/[A-Za-zÀ-ÿ]+/g) || []).filter(w => { const l = w.toLowerCase(); if (PRESTITI.has(l)) return false;
+      if (it && new RegExp('\\b' + l + '\\b').test(f)) return false;
       return EN_F.has(l) && (l.length > 2 || w === l) || morf(w, l); })));
+  }
+  /** Opzioni copiate tali e quali da una fonte NON italiana (≥ 2 parole, nessuna parola funzione italiana): «Bivariate data», «Cell membrane».
+   *  I nomi propri di enti in maiuscole restano (come in inglesi()). */
+  const IT_P = /^(?:il|lo|la|i|gli|le|un|una|uno|di|del|della|dei|delle|e|è|che|per|con|in|a|da|su|non|si|al|alla|nel|nella|più)$/i;
+  function nonTradotte(o: unknown[], fonte: string): string[] {
+    const f = fonte.toLowerCase();
+    if ((f.match(IT_F) || []).length >= (f.match(EN_FR) || []).length) return [];
+    return o.filter((x): x is string => typeof x === 'string').map(x => x.replace(/\([^)]*\)/g, ' ').trim()).filter(x => { const w = x.match(/[A-Za-zÀ-ÿ]+/g) || [];
+      // un nome proprio in maiuscole («Wage and Hour Division») resta, se non porta l'articolo inglese («The Department of Justice»)
+      const nome = w.filter(y => y.length >= 4).every(y => /^[A-Z]/.test(y)) && !/^the\b/i.test(x);
+      return !nome && w.length >= 2 && w.filter(y => y.length >= 3).length >= 2 && !w.some(y => IT_P.test(y)) && f.includes(x.toLowerCase().replace(/\s+/g, ' ')); });
   }
   /** Rimandi alla struttura di un libro qualsiasi (⭐ universalità); «sezione trasversale», «cella della tabella», «grafico di …» sono contenuto. */
   const RIMANDO = RegExp('\\b(capitol[oi]|paragraf[oi]|nel testo|la fonte|il brano|(?:nella|dalla|questa|seguente) (?:tabella|sezione|figura|appendice|pagina)'
@@ -108,7 +124,15 @@ const FiltroQuiz = (() => {
     if (typeof d.q === 'string' && Array.isArray(d.o)) { const tutto = [d.q, ...d.o, ...(Array.isArray(d.e) ? d.e : []), ...(Array.isArray(d.ew) ? d.ew : [])].join(' ');
       const rip = (t: string) => typeof t !== 'string' ? t : t.replace(/([^\s?!]+[?!])[a-zà-ù]+$/, '$1').replace(/\b(il|lo|la|un)([aeiouàèéìòù][a-zà-ù]{3,})\b/gi, (m, a, r) =>
         RegExp("(?:^|[\\s'’])" + r + '\\b', 'i').test(tutto) ? (a.toLowerCase() === 'un' ? a + ' ' : (a[0] === 'I' || a[0] === 'L' ? 'L' : 'l') + "'") + r : m);
-      d.q = rip(d.q); d.o = d.o.map(rip); }
+      d.q = rip(d.q); d.o = d.o.map(rip);
+      // parola balbettata («Ininfinite», «Inindicatore»): sillaba ripetuta in testa, il resto c'è altrove (domanda, opzioni, fonte) → si toglie la ripetizione
+      const ovunque = tutto + ' ' + fontiTesto, bal = (t: string) => typeof t !== 'string' ? t : t.replace(/\b([a-zà-ù]{2,3})(\1[a-zà-ù]{3,})\b/gi, (m, a, r) =>
+        RegExp('(?:^|[^a-zà-ù])' + r + '(?![a-zà-ù])', 'i').test(ovunque.replace(m, ' ')) ? (a[0] === a[0].toUpperCase() ? r[0].toUpperCase() + r.slice(1) : r) : m);
+      // intestazioni interne della fonte copiate nel testo («[[file, p. 3]]», «(cx-6aef489a, p. 12)», identificativi «cx-6aef489a»): per lo studente sono rumore
+      const intest = (t: string) => typeof t !== 'string' ? t : t.replace(/\s*\[\[[^\]]*\]\]/g, '').replace(/\s*\((?:[^()]*,\s*)?pp?\.\s*\d+(?:\s*[-–]\s*\d+)?\)/g, '')
+        .replace(/\s*\(?\b[a-z]{2}-[0-9a-f]{8}\b\)?/g, '');
+      d.q = intest(bal(d.q)); d.o = d.o.map((x: string) => intest(bal(x)));
+      for (const k of ['e', 'ew']) if (Array.isArray(d[k])) d[k] = d[k].map((x: string) => intest(bal(x))); }
     // 09/12 (richiesta dell'utente): domande come dati di fatto, senza «nel testo», «secondo la fonte», «nel capitolo 3» (tolti qui, 0 token)
     const T = '(?:testo|fonte|brano|capitolo|paragrafo)(?: \\d[\\d.]*)?';
     d.q = d.q.replace(RegExp('^(?:secondo|stando a|in base a)(?: il| la| al| alla) ' + T + ',?\\s*', 'i'), '').replace(RegExp(',? (?:secondo|stando a|in base a)(?: il| la| al| alla) ' + T, 'gi'), '')
@@ -116,14 +140,14 @@ const FiltroQuiz = (() => {
     // 09/12 (giudici sul collaudo v2; ⭐ universalità): rimandi alla struttura di un libro qualsiasi (sezione, tabella, figura, esercizio, appendice,
     // pagina, laboratorio, «capitolo 3», «esempio 2»…); «esame di laboratorio», «cella della tabella» sono contenuto e restano
     if (RIMANDO.test(d.q)) p.push('riferimento al testo: scrivi i fatti, senza citare testo, fonte, capitolo, sezione, tabella o laboratorio');
-    { const en = inglesi([d.q].concat(Array.isArray(d.o) ? d.o : []).join('\n')); if (en.length) p.push('parole inglesi («' + en.slice(0, 3).join('», «') + '»): traduci i termini in italiano, solo la citazione resta in lingua originale'); }
+    { const en = inglesi([d.q].concat(Array.isArray(d.o) ? d.o : []).join('\n'), fontiTesto).concat(nonTradotte(Array.isArray(d.o) ? d.o : [], fontiTesto)); if (en.length) p.push('parole inglesi («' + en.slice(0, 3).join('», «') + '»): traduci i termini in italiano, solo la citazione resta in lingua originale'); }
     // v0.44 correzioni locali (zero token) prima di giudicare: corretta accorciata, risposte rese digitabili,
     // citazioni sostituite con la frase vera della fonte più simile
     Locale.accorciaCorretta(d);
     if (d.t === 'fill' && Array.isArray(d.a)) d.a = Locale.digitabili(d.a.map(String));
     if (Array.isArray(d.cit)) d.cit = d.cit.map((c: any) => { if (!c || typeof c.t !== 'string') return c; if (n2(fontiTesto).includes(n2(c.t))) return c; const v = Locale.citazioneVera(c.t, fontiTesto); return v ? { ...c, t: v } : c; });
     // 09/12 (giudici sul collaudo v2, «Lab 1»): una riga d'esercizio da compilare («X ~ Exp(_____)», «3rd quartile = ____») non sostiene nessuna risposta
-    if (Array.isArray(d.cit) && d.cit.length && d.cit.every((c: { t?: unknown } | null) => !c || typeof c.t !== 'string' || /_{3,}/.test(c.t))) p.push('citazione con spazi da compilare (esercizio): cita una frase della fonte che contiene la risposta');
+    if (Array.isArray(d.cit) && d.cit.length && d.cit.every((c: { t?: unknown } | null) => typeof c?.t === 'string' && /_{3,}/.test(c.t))) p.push('citazione con spazi da compilare (esercizio): cita una frase della fonte che contiene la risposta');
     if (!LV.includes(d.lv)) d.lv = d.t === 'fill' ? 'Completamento' : 'Applicativo';
     if (!Array.isArray(d.e) || d.e.filter((x: any) => typeof x === 'string' && x.trim()).length < 3) p.push('correzione passo-passo troppo corta');
     if (d.t === 'mcq') {

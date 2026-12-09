@@ -6,6 +6,8 @@ Fonte: K argomenti consecutivi dell'indice di un libro del corpus (seme «<seme>
 Misure per unità: richieste, pronte, stato finale, lotti, giri automatici, motivi delle sospese, fornitori; per giro: token, tempo, errori.
 Controlli a 0 token sulle pronte (come ai_vera.py): C1 citazioni alla lettera nelle pagine dell'unità · C2 ≥ 4 opzioni distinte · C3 nessun doppione.
 Uscita (locale, test/artifacts/ è ignorata da git: contiene testo del libro e domande): test/artifacts/coda-<seme>-<etichetta>.json
+Fonte locale in testo (09/12, libri dell'utente in italiano, mai nel repo): --testo file.json con {id, titolo, materia, lingua, unita: [{argomento, pagine: [{n, testo}]}]};
+le unità sono prese in ordine (le prime --unita), il PDF non serve.
 Uso: IMC_CHIAVI=groq,gemini,cohere,xkiro,requesty python3 test/corpus/coda_vera.py --seme 1 --unita 4 --q 12 --etichetta base
 """
 import argparse, json, os, random, re, sys, time, unicodedata
@@ -21,18 +23,26 @@ a.add_argument('--unita', type=int, default=4)
 a.add_argument('--q', type=int, default=12)
 a.add_argument('--etichetta', default='prova')
 a.add_argument('--libro', default='')
+a.add_argument('--testo', default='')
 a.add_argument('--tetto-min', type=int, default=int(os.environ.get('IMC_TETTO_MIN', '45')))
 arg = a.parse_args()
 CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'groq,gemini,cohere,xkiro,requesty').split(',') if x.strip()]
 r = random.Random('%d:coda' % arg.seme)
-LS = libri(); LIBRO = next((x for x in LS if x['id'] == arg.libro), None) or r.choice(LS); SCELTA = r.random()
+import hashlib
+TESTO = json.load(open(arg.testo, encoding='utf-8')) if arg.testo else None
+if TESTO and len({p['n'] for u in TESTO['unita'] for p in u['pagine']}) < sum(len(u['pagine']) for u in TESTO['unita']):   # numeri di pagina doppi: si rinumera
+    k = 0
+    for u in TESTO['unita']:
+        for p in u['pagine']: k += 1; p['n'] = k
+if TESTO: LIBRO = dict(TESTO, sha256=hashlib.sha256(json.dumps(TESTO['unita']).encode()).hexdigest(), pagine=0); r.random(); SCELTA = 0
+else: LS = libri(); LIBRO = next((x for x in LS if x['id'] == arg.libro), None) or r.choice(LS); SCELTA = r.random()
 print('SEME', arg.seme, 'libro', LIBRO['id'], 'chiavi', CHIAVI, 'unità', arg.unita, 'q', arg.q, flush=True)
 
 RADICE = os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', '..', 'dist')))
 LINK = os.path.join(RADICE, '__corpus')
 if not os.path.islink(LINK): os.symlink(CARTELLA, LINK)
 srv, BASE = servi(RADICE)
-percorso(LIBRO)
+if not TESTO: percorso(LIBRO)
 
 UNITA = """async ([sha, titolo, materia, pagine, scelta, k]) => {
   await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
@@ -68,7 +78,7 @@ REGISTRA = """() => { const base = IA.chiedi; window._chiamate = [];
 PASSO = """async acc => { const r = await CodaQuizRunner.avanza(acc);
   if (r.esito === 'rimandato' || r.esito === 'occupato') { const ms = Math.min(180000, Math.max(2000, (r.prossimoTentativoIl || Date.now() + 15000) - Date.now())); await new Promise(ok => setTimeout(ok, ms)); }
   const ls = await CodaQuiz.lista(acc);
-  return { esito: r.esito, errore: r.errore || (r.lavoro && r.lavoro.ultimoErrore) || '', unita: r.lavoro ? r.lavoro.specifica.argomento : '', inCoda: ls.filter(x => x.stato === 'in_coda' || x.stato === 'in_esecuzione').length,
+  return { attesa: (r.esito === 'rimandato' || r.esito === 'occupato') && r.prossimoTentativoIl ? r.prossimoTentativoIl - Date.now() : 0, esito: r.esito, errore: r.errore || (r.lavoro && r.lavoro.ultimoErrore) || '', unita: r.lavoro ? r.lavoro.specifica.argomento : '', inCoda: ls.filter(x => x.stato === 'in_coda' || x.stato === 'in_esecuzione').length,
     stati: ls.map(x => [x.specifica.argomento, x.stato, CodaQuiz.valideDi(x.risultati || [], x.revisioni || []), x.specifica.quantita, x.autoGiri || 0]) }; }"""
 
 norm = lambda s: re.sub(r'\s+', ' ', re.sub(r'[‐-―­-]', '-', unicodedata.normalize('NFKC', s or ''))).strip().lower()
@@ -80,7 +90,8 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.set_default_timeout(600000); errori = []
     pg.on('pageerror', lambda e: errori.append(str(e)[:200]))
     pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar')
-    unita = pg.evaluate(UNITA, [LIBRO['sha256'], LIBRO['titolo'], LIBRO['materia'], LIBRO['pagine'], SCELTA, arg.unita])
+    unita = [dict(u, voce=i, pagine0=[u['pagine'][0]['n'], u['pagine'][-1]['n']]) for i, u in enumerate(TESTO['unita'][:arg.unita])] if TESTO else \
+        pg.evaluate(UNITA, [LIBRO['sha256'], LIBRO['titolo'], LIBRO['materia'], LIBRO['pagine'], SCELTA, arg.unita])
     for u in unita: print('  unità', u['voce'], u['argomento'][:60], 'pp.', u['pagine0'], sum(len(x['testo']) for x in u['pagine']), 'car', flush=True)
     pg.evaluate("async () => { await caricaStrumentiQuiz(); await CodaQuiz.svuotaTutto(); }")
     for prov in CHIAVI:
@@ -91,12 +102,17 @@ with sync_playwright() as p:
     piano = {'totale': arg.q * len(unita), 'avvisi': [], 'perMicrostep': [{'id': 'u%d' % i, 'quantita': arg.q, 'motivi': [], 'argomento': u['argomento'], 'pagine0': u['pagine0']} for i, u in enumerate(unita)]}
     pg.evaluate("""async ([acc, id, pagine, materia, piano]) => { await CodaQuizRunner.creaPianoDaPaginePdf(acc, id, 'v1', pagine, { materia, pianoId: 'pk-collaudo', quantita: 1 }, piano); }""",
                 [ACC, 'cx-' + LIBRO['sha256'][:8], pagine, LIBRO['materia'], piano])
-    t0 = time.time(); tetto = t0 + 60 * arg.tetto_min; passi = []; fermo = False
+    t0 = time.time(); tetto = t0 + 60 * arg.tetto_min; passi = []; fermo = False; quota = 0
     while True:
         s = pg.evaluate(PASSO, ACC); s['t'] = round(time.time() - t0); passi.append(s)
         print('  %4ds %-11s %-40s %s %s' % (s['t'], s['esito'], s['unita'][:40], ' '.join('%d/%d%s' % (v, q, ('a%d' % g) if g else '') + ('P' if st == 'in_pausa' else '✓' if st == 'completato' else '') for _, st, v, q, g in s['stati']), s['errore'][:90]), flush=True)
         if s['esito'] == 'vuoto' and not s['inCoda']: break
         if time.time() > tetto: fermo = True; break
+        # 09/12: tutti i fornitori in pausa per più di 10 minuti → il giro si chiude (le quote gratuite ripartono a ore)
+        if s['esito'] == 'rimandato' and s.get('attesa', 0) > 600000:
+            quota += 1
+            if quota >= 2: fermo = 'quota'; print('  fermo: tutti i fornitori in pausa per %d min' % (s['attesa'] // 60000), flush=True); break
+        else: quota = 0
     out = pg.evaluate("""async acc => { const ls = await CodaQuiz.lista(acc), c = window._chiamate || [];
       const perProv = {}; for (const x of c) { const k = (x.prov || 'errore') + (x.modello ? ':' + x.modello : ''); const s = perProv[k] = perProv[k] || { chiamate: 0, errori: 0, tokIn: 0, tokOut: 0, ms: 0 };
         s.chiamate++; s.errori += x.errore ? 1 : 0; s.tokIn += x.tokIn || 0; s.tokOut += x.tokOut || 0; s.ms += x.ms || 0; }

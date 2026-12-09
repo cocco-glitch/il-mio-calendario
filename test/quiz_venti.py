@@ -62,7 +62,8 @@ with sync_playwright() as p:
     pg.locator('.audio-fine').click()
     for n in (2, 3):
         pg.get_by_role('button', name='Rigenera tutte (4)').click()
-        pg.wait_for_function("n => CreaQuiz.tutti().find(r => r.argomento === 'asta rigida della leva').daRivedere.every(x => x.tentativi === n)", arg=n, timeout=30000)
+        # 09/12: al terzo giro il limite gratuito stimato dell'unico fornitore (Groq) mette in pausa il revisore per ~1 min e l'app riprende da sola
+        pg.wait_for_function("n => CreaQuiz.tutti().find(r => r.argomento === 'asta rigida della leva').daRivedere.every(x => x.tentativi === n)", arg=n, timeout=120000)
     pg.get_by_role('button', name='Scrivila tu').first.wait_for()
     ok(pg.get_by_role('button', name='Scrivila tu').count() == 4 and pg.get_by_role('button', name='Rigenera tutte (4)').count() == 1, 'dopo 3 tentativi: 4 × «Scrivila tu / Elimina» e «Rigenera tutte (4)» ancora lì (non pronto finché non è 4/4)')
     ok('0/4 pronte · 4 da rigenerare o scrivere a mano' in pg.text_content('.visore'), 'riga compatta: 0/4 pronte, 4 da rigenerare o scrivere a mano')

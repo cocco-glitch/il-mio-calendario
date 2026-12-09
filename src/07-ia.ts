@@ -97,7 +97,9 @@ const IA = (() => {
     cohere: {}, requesty: {},
   };
   const CATENA: Record<Ruolo, Prov[]> = {
-    veloce: ['groq', 'gemini', 'xkiro', 'requesty'], genera: ['gemini', 'groq', 'xkiro', 'cohere', 'requesty'],
+    veloce: ['groq', 'gemini', 'xkiro', 'requesty'],
+    // 09/12 (collaudo con AI vera, banco delle grezze): Cohere scrive 1 domanda valida su 30 (niente citazioni, «perché» in una stringa) → ultimo a scrivere
+    genera: ['gemini', 'groq', 'xkiro', 'requesty', 'cohere'],
     revisiona: ['groq', 'gemini', 'xkiro', 'cohere', 'requesty'], lungo: ['gemini', 'xkiro'], visione: ['gemini', 'groq', 'xkiro'],
     // v0.54 (BP3 §2, imbuto livello 2): micro-spiegazione ≤350 token, solo fascia veloce
     micro: ['gemini', 'groq', 'xkiro'] };

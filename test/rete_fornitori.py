@@ -17,7 +17,7 @@ RETE = MOCK_CERVELLO + r"""
     const b = JSON.parse(o.body), m = b.messages, sys = m[0].content, us = m[m.length - 1].content;
     const fonti = (us.split('FONTI:\n')[1] || ''), corpo = fonti.replace(/^\[\[[^\]]+\]\]\s*/, '');
     const fase = /revisore delle correzioni/.test(sys) ? 'correzioni' : /revisore/.test(sys) ? 'revisiona' : 'genera';
-    const x = { p, modello: b.model, fase, caratteri: m.reduce((t, y) => t + String(y.content).length, 0), fonti: corpo.length, inizio: corpo.slice(0, 60), accorciato: /testo accorciato/.test(us),
+    const x = { p, modello: b.model, fase, caratteri: m.reduce((t, y) => t + String(y.content).length, 0), fonti: corpo.length, inizio: corpo.replace(/⟨\d+⟩\s*/g, '').replace(/\s+/g, ' ').slice(0, 60), accorciato: /testo accorciato/.test(us),
       cit: window._cit ? corpo.replace(/\s+/g, ' ').includes(window._cit) : null };   // la finestra contiene la citazione cercata (test/rigenera_finestra.py)
     window._rete.push(x);
     if (p === 'gemini') { const modo = window._gemini || '503'; x.esito = modo;
