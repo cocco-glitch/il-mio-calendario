@@ -22,10 +22,10 @@ MISURA = """() => {
   const card = document.createElement('section'); card.className = 'card'; const inp = document.createElement('input'); inp.type = 'text'; const sel = document.createElement('select');
   const btn = document.createElement('button'); btn.className = 'btn neutro'; btn.textContent = 'x'; card.append(inp, sel, btn); document.querySelector('main').prepend(card);
   const bordo = getComputedStyle(inp).borderTopColor, bordoSel = getComputedStyle(sel).borderTopColor;
-  inp.focus(); const fuocoCampo = getComputedStyle(inp).borderTopColor, ombra = getComputedStyle(inp).boxShadow;
+  inp.focus(); const fuocoCampo = getComputedStyle(inp).borderTopColor, fs = getComputedStyle(inp), spesso = fs.outlineStyle !== 'none' && fs.outlineColor === fuocoCampo && parseFloat(fs.outlineWidth) + parseFloat(fs.borderTopWidth) >= 2;
   const out = { bordoCampo: cr(bordo, v('--sup2')), bordoScheda: cr(bordo, getComputedStyle(card).backgroundColor), bordoSfondo: cr(bordo, v('--bg')),
     bordoSelect: cr(bordoSel, getComputedStyle(card).backgroundColor), fuocoCampoScheda: cr(fuocoCampo, getComputedStyle(card).backgroundColor),
-    fuocoCampoSpesso: /\\b1px\\b/.test(ombra) };
+    fuocoCampoSpesso: spesso };
   card.remove(); return out; }"""
 # l'outline di :focus-visible: si accende con la tastiera (Tab), non col clic
 FUOCO = """() => { const b = document.activeElement; if (!b || b === document.body) return null;

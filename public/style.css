@@ -180,7 +180,7 @@ main { grid-area: main; overflow-y: auto; -webkit-overflow-scrolling: touch; min
 input[type=text], input[type=password], input[type=search], input[type=number], input[type=date], input[type=time], select, textarea {
   background: var(--sup2); border: 1px solid color-mix(in srgb, var(--tenue) 75%, var(--sup2)); border-radius: var(--r-m); padding: 9px 11px; min-height: 42px; max-width: 100%;
 }   /* U-111: bordo ≥ 3:1 su campo, scheda e sfondo nei 4 temi (prima trasparente: 1,14:1) */
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accento-testo); box-shadow: 0 0 0 1px var(--accento-testo); }   /* U-109: 2 px a ≥ 4,5:1 */
+input:focus, select:focus, textarea:focus { outline: 1px solid var(--accento-testo); outline-offset: 0; border-color: var(--accento-testo); }   /* U-109: bordo + outline = 2 px a ≥ 4,5:1 */
 textarea { width: 100%; resize: vertical; }
 input[type=number] { width: 72px; }
 input[type=date], input[type=time] { padding: 8px 8px; font-size: 15px; min-width: 0; }
