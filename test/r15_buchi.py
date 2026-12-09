@@ -151,7 +151,9 @@ with sync_playwright() as p:
     ok(bk.get('allegati', {}).get(rif) == IMG and set(MIEI) <= {r['id'] for r in bk['records']}, 'Esporta: il file ha i 5 elementi e l\'immagine')
     ok('gsk_prova' not in json.dumps(bk), 'Esporta: la chiave AI non è nel backup')
     pg.evaluate("Stato.salva({ id: 'task-ultimo', type: 'task', updatedAt: 0, titolo: 'Ultima modifica prima di uscire', priorita: 0, fatto: false }); 0")
-    pg.get_by_role('button', name='Scollega').click()
+    esci = pg.get_by_role('button', name='Esci da questo dispositivo', exact=True)
+    ok(esci.count() == 1 and pg.get_by_role('button', name='Scollega', exact=True).count() == 0, 'U-168: un solo comando d\'uscita in Altro › Dati (%d)' % esci.count())
+    esci.click()
     pg.wait_for_selector('dialog[open] .dialogo-titolo:has-text("Uscire dall")')
     with pg.expect_navigation(timeout=20000):
         pg.locator('dialog[open] button', has_text='Esci e cancella i dati da qui').click()
@@ -242,11 +244,11 @@ with sync_playwright() as p:
 
     # ---------- U-008 (09/12): «Esci soltanto» fa l'ultima sincronizzazione, ferma il timer e non si riprende il token da solo ----------
     pg.wait_for_function("() => { if (!Drive.collegato && Drive.stato.sync !== 'incorso') Drive.login(); return Drive.stato.sync === 'ok'; }", polling=400, timeout=15000)
-    pg.evaluate("UI.altroSez = 'dati'; vai('altro'); 0"); pg.wait_for_selector('button:has-text("Scollega")')
+    pg.evaluate("UI.altroSez = 'dati'; vai('altro'); 0"); pg.wait_for_selector('button:has-text("Esci da questo dispositivo")')
     pg.evaluate("Stato.salva({ id: 'task-u008', type: 'task', updatedAt: 0, titolo: 'Scritto prima di uscire', priorita: 0, fatto: false }); 0")
     pg.wait_for_function("() => Drive.stato.sync === 'attesa'")   # timer della sync (3 s) in sospeso
     n_gis = pg.evaluate('window.__gis.n')
-    pg.get_by_role('button', name='Scollega', exact=True).click()
+    pg.get_by_role('button', name='Esci da questo dispositivo', exact=True).click()
     pg.get_by_role('button', name='Esci soltanto').click()
     pg.wait_for_function("() => !Drive.collegato && Drive.stato.sync === 'spento'", timeout=15000)
     ok('task-u008' in {r['id'] for r in drive.dati()['records']}, 'U-008: «Esci soltanto» manda su Drive la modifica in attesa')

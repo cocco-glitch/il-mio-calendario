@@ -161,7 +161,7 @@ const Locale = (() => {
     [/^(come|dove)\b(?=.*\b(registr|lezion|audio))/, 'Apri un appunto e tocca 🎙: registra (anche in sottofondo mentre scrivi) o carica un file; la trascrizione si corregge da sola.'],
     [/^(come|dove)\b(?=.*\b(zoom|ingrand))/, 'Nel foglio a mano: pizzica con due dita (puoi anche trascinare mentre zoomi), doppio tocco per 2,5× e di nuovo per il 100%.'],
     [/^(come|dove)\b(?=.*\b(chiave|groq|gemini))/, 'Altro → Studio e AI → Spiegazioni AI: incolla la chiave Groq (e, se vuoi, quella Gemini).'],
-    [/^(come|dove)\b(?=.*\b(dispositiv|esc|scolleg))/, 'Altro → Dati e backup → Google Drive: «Scollega» per uscire (anche cancellando i dati da qui) e «Dispositivi riconosciuti» per scollegarne altri.'],
+    [/^(come|dove)\b(?=.*\b(dispositiv|esc|scolleg))/, 'Altro → Dati e backup → Google Drive: «Esci da questo dispositivo» (anche cancellando i dati da qui) e «Dispositivi riconosciuti» per scollegarne altri.'],
   ];
   type AzL = { tipo: string; [k: string]: any };
   /** Una frase (anche con più richieste) → azioni, oppure null se serve l'AI. */
