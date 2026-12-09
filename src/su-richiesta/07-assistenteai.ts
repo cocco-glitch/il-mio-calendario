@@ -139,7 +139,7 @@ const AssistenteAI = (() => {
     // v0.44: prima gli algoritmi locali (zero token, immediati); l'AI solo per il resto
     const loc = Locale.capisci(frase) as AzioneA[] | null;
     if (loc) az = loc;
-    else if (!Spiega.attiva && !IA.gemini) errore = 'manca la chiave AI gratuita (Altro → Spiegazioni AI)';
+    else if (!IA.unaChiave) errore = 'manca la chiave AI gratuita (Altro → Spiegazioni AI)';
     else { try { az = await capisci(frase); } catch (e) { errore = IA.leggibile(e); } }
     pill.remove();
     if (!az.length) {

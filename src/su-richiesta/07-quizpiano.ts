@@ -166,7 +166,7 @@ const QuizPiano = (() => {
         const q = Math.min(60, Math.max(1, Math.round(n.valueAsNumber) || 12)), t = (await testo(f.tratti, s => { stato.textContent = s; })).slice(0, IA.gemini ? 120000 : 22000);
         if (!t.replace(/\[p\. \d+\]/g, '').trim()) throw new Error('queste pagine non hanno testo leggibile: fai prima l’OCR dalla Biblioteca');
         fg.chiudi();
-        if (scrivo || (!Spiega.attiva && !IA.gemini) || Dominio.senzaAI()) { CreaQuiz.leggero({ titolo: c.t, testo: t, ...base() }); return; }
+        if (scrivo || !IA.unaChiave || Dominio.senzaAI()) { CreaQuiz.leggero({ titolo: c.t, testo: t, ...base() }); return; }
         const mcq = Math.round(q * 2 / 3);
         void CreaQuiz.avvia({ ...base(), argomento: c.t, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: f.titolo, fonti: [], testoIncollato: t, nMcq: mcq, nFill: q - mcq, minuti: v && (v as VocePianoAI).min });
       });

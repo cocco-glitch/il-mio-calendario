@@ -848,5 +848,6 @@ const IA = (() => {
     soloBloccati, erroreBlocco, budgetComune, USCITA,
     chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, XKIRO_FREE, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
     _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
-    get gemini() { return !!chiave('gemini'); } };
+    get gemini() { return !!chiave('gemini'); },
+    /** U-032: almeno una chiave, di qualunque fornitore (la catena «genera» li usa tutti) */ get unaChiave() { return PROVS.some(p => !!chiave(p)); } };
 })();

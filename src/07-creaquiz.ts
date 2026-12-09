@@ -394,7 +394,7 @@ const CreaQuiz = (() => {
         if (!scelte.length && !testo.value.trim()) { avviso('Incolla un testo o scegli una fonte da Drive.'); return false; }
         if (testo.value.trim().length > TESTO_MAX) { avviso('Riduci il testo a ' + TESTO_MAX.toLocaleString('it-IT') + ' caratteri.'); return false; }   // 07/12: lo leggono i lotti a finestre, con qualsiasi chiave
         if (lettore.occupato()) { avviso('Attendi la lettura del PDF.'); return false; }
-        if ((!Spiega.attiva && !IA.gemini) || Dominio.senzaAI()) { avviso('Per generare configura un provider AI, oppure scegli Scrivi o importa domande.'); return false; }
+        if (!IA.unaChiave || Dominio.senzaAI()) { avviso('Per generare configura un provider AI, oppure scegli Scrivi o importa domande.'); return false; }
         const nM = multiple.valueAsNumber, nF = completamenti.valueAsNumber;
         if (![nM,nF].every(n => Number.isInteger(n) && n >= 0) || nM+nF < 1 || nM+nF > 200) { avviso('Scegli da 1 a 200 domande totali.'); return false; }
         if (!Number.isInteger(minuti.valueAsNumber) || minuti.valueAsNumber < 1 || minuti.valueAsNumber > 480) { avviso('Scegli da 1 a 480 minuti.'); return false; }
@@ -421,7 +421,7 @@ const CreaQuiz = (() => {
   /** All'apertura dell'app riprende da solo i quiz la cui generazione era in coda (non quelli fermati da un errore). */
   async function riprendiInterrotte(): Promise<void> {
     const aperti = tutti().filter(r => r.ripresa && !lavori.has(r.id));
-    if (!aperti.length || !(Object.values(IA.snapshotQuote().provider) as any[]).some(x => x.stato !== 'senza_chiave')) return;
+    if (!aperti.length || !IA.unaChiave) return;
     await caricaStrumentiQuiz();
     const acc = CodaQuiz.accountAttuale();
     await CodaQuiz.recuperaInterrotti(acc);
@@ -432,7 +432,7 @@ const CreaQuiz = (() => {
    *  Qui solo i controlli economici (foglio aperto, nessuna chiave AI); il lavoro sta in CodaQuizUI.prosegui (chunk strumenti-quiz). */
   async function proseguiPiani(): Promise<void> {
     if (document.querySelector('[data-coda-aperta]')) return;
-    if (!(Object.values(IA.snapshotQuote().provider) as any[]).some(x => x.stato !== 'senza_chiave')) return;
+    if (!IA.unaChiave) return;
     try { await caricaStrumentiQuiz(); await CodaQuizUI.prosegui(); } catch (e) { console.warn('Coda dei piani: ripresa rimandata', e); }
   }
   async function avvia(o: RichiestaQuiz, bozza?: QCreato): Promise<void> {
@@ -555,11 +555,11 @@ const CreaQuiz = (() => {
       const n = Math.max(1, Math.min(60, parseInt(nAI.value, 10) || 10)), arg = titolo.value.trim() || step.value.trim() || 'il testo incollato';
       const prompt = Neuro.promptGemini({ argomento: arg, materia: materia.value.trim() || undefined, archetipo: Dominio.archetipoMateria(materia.value.trim()), n, testo: testo.value.trim() || undefined, stepId: step.value.trim() || undefined });
       svuota(breaker);
-      if (Neuro.serveBreaker(n) && !Dominio.senzaAI() && (Spiega.attiva || IA.gemini)) {
+      if (Neuro.serveBreaker(n) && !Dominio.senzaAI() && IA.unaChiave) {
         nuovo({ argomento: arg, materia: materia.value.trim(), testoIncollato: testo.value.trim(), nMcq: n, nFill: 0 });
         return;
       }
-      if (Dominio.senzaAI() || (!Spiega.attiva && !IA.gemini)) {
+      if (Dominio.senzaAI() || !IA.unaChiave) {
         breaker.append(h('div.qz-neuro', null,
           h('b', null, '🛑 AI dell\'app non disponibile: usa Gemini sul web'),
           h('p.piccolo', null, '1) Copia il prompt · 2) incollalo in Gemini · 3) incolla qui sopra il JSON che ti restituisce e premi «Leggi JSON».'),
