@@ -123,7 +123,7 @@ const SessioneStudioUI = (() => {
       const prossima = voceDaRiprendere(s), fatte = s.voci.filter(v => v.fatto).length, totale=s.voci.filter(v=>!v.esclusa).length;
       const esegui = async(i: number) => {
         if(!await azione(()=>StudiaOra.inizia(i)) || !corpo.isConnected)return;
-        const corrente=StudiaOra.leggi(),v=corrente?.voci.find(v=>SessioneStudio.chiave(v)===SessioneStudio.chiave(s.voci[i]));
+        const k=SessioneStudio.chiave(s.voci[i]),corrente=StudiaOra.leggi(),v=corrente && (corrente.voci[i] && SessioneStudio.chiave(corrente.voci[i])===k ? corrente.voci[i] : corrente.voci.find(v=>SessioneStudio.chiave(v)===k));   // U-193: prima la stessa posizione (sessioni salvate con pause senza chiave propria)
         if(corrente?.id!==s.id || !v || v.fatto || v.esclusa)return;
         f?.chiudi();eseguiVoce(v);
       };

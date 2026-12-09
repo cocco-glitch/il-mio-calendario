@@ -45,6 +45,9 @@ const SessioneStudio = (() => {
       return {...x,min};
     });
     const p=MotoreStudio.componi(c.obiettivo as ObiettivoS,minuti,c.pref || {quiz:true,carte:true,appunti:true},pool);
+    // U-193: le pause nuove si numerano dopo quelle già fatte, così non prendono la loro chiave e non spariscono
+    let np=fisse.filter(v=>v.tipo==='pausa').length;
+    for(const v of p.voci)if(v.tipo==='pausa'){do v.scelta='pausa#'+(++np);while(fatte.has(chiave(v)));}
     const nuove=p.voci.filter(v=>!fatte.has(chiave(v))).map(v=>{
       const prec=precedenti.get(chiave(v));
       return {...prec,...v,budgetVoce:v.min,secondiIniziali:prec?.sec || 0,...(prec?.sec ? {sec:prec.sec,minPrevisti:prec.minPrevisti || prec.min} : {})};

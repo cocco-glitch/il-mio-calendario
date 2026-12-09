@@ -79,4 +79,22 @@ t('ripristinare un’attività sostituita recupera tempo e tentativo senza dupli
   eq([r.voci[1].sec,r.voci[1].quizSessione,r.voci[1].min],[120,'qs-parziale',18]);
   eq(r.differite.filter(v=>v.scelta==='b').length,0);
 });
+// U-193 (09/12): tutte le pause avevano la stessa chiave «pausa:☕ Pausa»: la seconda non partiva e «Riduci» le toglieva tutte dopo la prima
+const M=vm.runInContext('typeof MotoreStudio === "undefined" ? null : MotoreStudio',sb);
+const molti=()=>Array.from({length:8},(_,k)=>({id:'q'+k,livello:2,ind:k,metodo:'quiz',min:10,motivo:'ripasso',voce:{tipo:'quiz',id:'q'+k,titolo:'Quiz '+k,sotto:'',min:10}}));
+t('U-193: ogni pausa della proposta ha una chiave sua',()=>{
+  const p=M.componi('ordinaria',120,{quiz:true,carte:true,appunti:true},molti());
+  const k=p.voci.filter(v=>v.tipo==='pausa').map(S.chiave);
+  if(k.length<2)throw Error('servono almeno 2 pause, trovate '+k.length);
+  eq(new Set(k).size,k.length);
+});
+t('U-193: dopo la prima pausa fatta, «Riduci» tiene le pause che servono e non riusa la chiave della prima',()=>{
+  const p=M.componi('ordinaria',120,{quiz:true,carte:true,appunti:true},molti());
+  const s={id:'sor-2',type:'sessioneora',updatedAt:0,inizio:1000,minuti:120,obiettivo:'ordinaria',pref:{quiz:true,carte:true,appunti:true},voci:p.voci};
+  const iP=s.voci.findIndex(v=>v.tipo==='pausa');s.voci.slice(0,iP+1).forEach(v=>{v.fatto=true;});
+  const r=S.riduci(s,90,molti(),121000);
+  const fatte=r.voci.filter(v=>v.fatto && v.tipo==='pausa').map(S.chiave),nuove=r.voci.filter(v=>!v.fatto && v.tipo==='pausa').map(S.chiave);
+  if(!nuove.length)throw Error('nessuna pausa nuova in 90 minuti');
+  eq(nuove.filter(k=>fatte.includes(k)),[]);eq(new Set(nuove).size,nuove.length);
+});
 console.log(`SessioneStudio ${ok}/${ok+ko}`);if(ko)process.exitCode=1;

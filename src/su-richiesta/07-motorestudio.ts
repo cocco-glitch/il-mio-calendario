@@ -71,11 +71,12 @@ const MotoreStudio = (() => {
       if (c.gruppo === 'step') tettoStep -= c.min;
       if (c.gruppo === 'appunti') nAp++;
     }
-    const voci: VoceSessione[] = []; let acc = 0;
+    const voci: VoceSessione[] = []; let acc = 0, np = 0;
     varia(dentro).forEach((c, i, a) => {
       voci.push({ ...c.voce, scelta: c.id, min: c.min, metodo: c.metodo, livello: c.livello, motivo: c.motivo });
       acc += c.min;
-      if (acc >= BLOCCO && i < a.length - 1 && minuti >= 50) { voci.push({ tipo: 'pausa', titolo: '☕ Pausa', sotto: 'Alzati, bevi, niente social: il cervello consolida', min: PAUSA }); acc = 0; }
+      // U-193: chiave propria per ogni pausa (prima tutte «pausa:☕ Pausa»: la seconda non partiva)
+      if (acc >= BLOCCO && i < a.length - 1 && minuti >= 50) { voci.push({ tipo: 'pausa', scelta: 'pausa#' + (++np), titolo: '☕ Pausa', sotto: 'Alzati, bevi, niente social: il cervello consolida', min: PAUSA }); acc = 0; }
     });
     if (finale) voci.push({ tipo: 'richiamo', titolo: '🔁 Richiamo finale', sotto: 'Senza guardare: scrivi i 3 concetti chiave di oggi e una domanda d\'esame che ti faresti', min: FINALE, metodo: 'richiamo' });
     return { obiettivo: ob, minuti, voci, esclusi, margine: minuti - voci.reduce((x, v) => x + v.min, 0) };
