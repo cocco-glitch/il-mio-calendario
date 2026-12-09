@@ -137,11 +137,11 @@ const SessioneStudioUI = (() => {
         h('div.tenue.piccolo', null, fatte + ' di ' + totale + ' fatte · ' + (s.minutiRimanenti ?? s.minuti) + ' minuti'+(s.minutiRimanenti!==undefined?' rimanenti':'')+' · iniziata alle ' + hm(new Date(s.inizio))),
         s.ambito ? h('p.piccolo', null, [nomeMateria(s.ambito.materia), s.ambito.step && Studio.etichetta(s.ambito.step), s.ambito.micro, s.ambito.concetto]
           .filter(Boolean).join(' · ')) : null,
-        h('p.piccolo',null,s.pausaDal!==undefined?'Sessione in pausa':'Completare attività resta distinto dalla preparazione verificata.'),
+        h('p.piccolo',null,s.pausaDal!==undefined?'Sessione in pausa':'Spuntare un’attività non dimostra che la sai: lo dicono quiz e richiamo.'),   // U-152: prima gergo
         h('div.sessione-segmenti',{'role':'progressbar','aria-label':'Attività completate','aria-valuenow':String(fatte),'aria-valuemax':String(totale)},
           ...s.voci.filter(v=>!v.esclusa).map(v=>h('span.'+(v.tipo==='pausa'?'segmento-pausa':v.tipo==='richiamo'?'segmento-richiamo':'segmento-studio')+(v.fatto?'.completato':''),
-            {'title':v.titolo+' · '+v.min+' min',style:{flex:String(v.min)}},v.fatto?'✓':v.tipo==='pausa'?'P':v.tipo==='richiamo'?'R':'S'))),
-        h('p.tenue.piccolo',null,'S = studio · P = pausa · R = richiamo finale'),
+            {'title':v.titolo+' · '+v.min+' min',style:{flex:String(v.min)}},v.fatto?'✓':v.tipo==='pausa'?'☕':v.tipo==='richiamo'?'🧠':'📖'))),
+        h('p.tenue.piccolo',null,'📖 studio · ☕ pausa · 🧠 richiamo finale · ✓ fatto'),
         prossima >= 0 ? h('div.bottoni', null, h('button.btn', { onclick: () => {void esegui(prossima);} }, '▶ ' + s.voci[prossima].titolo.replace(/^[^\p{L}\p{N}]+/u, ''))) : h('div.vuoto', null, 'Non ci sono altre attività nella sessione. Le esclusioni restano indicate nel riepilogo.'),
         elenco,extra,
         s.esclusi?.length?h('details',null,h('summary',null,'Attività escluse o rimandate ('+s.esclusi.length+')'),...s.esclusi.slice(0,20).map(x=>h('p.piccolo',null,x.titolo+' — '+x.perche))):null,

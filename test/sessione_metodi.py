@@ -25,7 +25,9 @@ with sync_playwright() as p:
     barra=pg.get_by_role('progressbar',name='Attività completate')
     ok(barra.get_attribute('aria-valuenow')=='1' and barra.get_attribute('aria-valuemax')=='3'
        and barra.locator('.segmento-studio.completato').count()==1
-       and barra.locator('.segmento-pausa').inner_text()=='P' and barra.locator('.segmento-richiamo').inner_text()=='R',
+       # U-152: al posto delle lettere P/R la pausa ha l'icona della tazza e il richiamo quella del cervello
+       and pg.evaluate("""()=>{const s=c=>document.querySelector('[role=progressbar] .'+c+' .ico')?.innerHTML;
+         return s('segmento-pausa')===icona('tazza',18).innerHTML && s('segmento-richiamo')===icona('cervello',18).innerHTML;}"""),
        'A61: avanzamento con tre segmenti distinti e valore accessibile')
     for w in (360,768,1280):
         pg.set_viewport_size({'width':w,'height':800})
