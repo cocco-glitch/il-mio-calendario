@@ -20,6 +20,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 360, 'height': 800}); errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
+    ok(pg.evaluate("typeof vistaTabelleUI === 'undefined'"), 'peso di app.js: l’editor delle tabelle non è caricato all’avvio')
     pg.evaluate("""() => { Stato.salva({ id: 'tb-k06', type: 'tabella', updatedAt: 0, nome: 'Reni K06', colonne: [], righe: [] });
       UI.tabella = 'tb-k06'; vaiStudio('tabelle'); window.__avvisi = []; const v = window.avviso; window.avviso = (t, ...r) => { __avvisi.push(t); return v(t, ...r); }; }""")
     pg.wait_for_selector('input[type=file][accept*=csv]', state='attached')
