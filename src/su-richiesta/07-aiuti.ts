@@ -28,7 +28,7 @@ const Aiuti = (() => {
     { id: 'ripianifica', dove: ['oggi', 'studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi del piano.' },
     { id: 'ritorno', dove: ['studio'], sel: '.testata .indietro', testo: 'In alto a sinistra trovi sempre dove sei e la strada per tornare. Funziona anche il tasto Indietro del telefono.' },
     { id: 'step', dove: ['studio'], sel: '.selettore-step', testo: 'Qui cambi step o crei un nuovo corso.' },
-    { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: 'Il pulsante con i tre puntini, «Strumenti», apre e chiude gli altri comandi del quiz: segna la domanda, rivedi i dubbi, evidenzia, libro, lettura e schermo pulito. Resta aperto o chiuso come lo lasci.' },
+    { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: 'Il pulsante con i tre puntini, «Strumenti», apre e chiude gli altri comandi del quiz, in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi (i dubbi, comprese le contrassegnate), Fonti (libro, pagina citata) e Vista (schermo pulito, lettura). Resta aperto o chiuso come lo lasci.' },
     { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: '«Prepara i quiz dell’esame» genera i quiz di tutte le unità del piano. Pausa, ore e livello, ricalcolo, programma ed eliminazione sono in questo menu ⋯.' },
     { id: 'crea', dove: ['studio'], sel: '.crea-btn', testo: 'Con «Crea» fai quiz, flashcard e appunti: scegli cosa e da dove (piano, libro o argomento), al resto penso io.', scorri: true },
     { id: 'studioaltro', dove: ['studio'], sel: '.st-riga > .tendina-btn', testo: 'Quiz creati in app, importazione da Drive e Strumenti avanzati sono in questo menu.' },

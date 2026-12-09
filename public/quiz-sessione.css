@@ -117,3 +117,6 @@
 .qz-traguardo b { font-size: 22px; font-variant-numeric: tabular-nums; } .qz-traguardo span { font-size: 12px; color: var(--tenue); line-height: 1.25; }
 :root[data-animazioni="no"] .qz-pilota, :root[data-animazioni="no"] .qz-pilota * { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .qz-pilota, .qz-pilota * { animation: none !important; transition: none !important; } }
+/* U-080: titoli dei gruppi di «⋯ Strumenti», ognuno va a capo */
+.qz-altri .qz-gruppo { flex: 1 1 100%; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--tenue); text-transform: uppercase; letter-spacing: .04em; }
+.qz-altri .qz-gruppo:first-child { margin-top: 0; }

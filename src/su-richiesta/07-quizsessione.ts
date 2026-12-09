@@ -73,16 +73,6 @@ const SessioneQuiz = (() => {
     const bottone = (testo: string, fai: () => void) => h('button.chip', { type: 'button', onclick: fai }, testo) as HTMLButtonElement;
     const corrente = () => ctx.leggi().P[ctx.leggi().cur];
     const segna = bottone('Segna', () => { const x = corrente(); x.segnata = !x.segnata; salva(); aggiorna(); });
-    const revisa = bottone('Contrassegnate', () => {
-      const s = ctx.leggi(), lista = s.P.map((x, i) => ({ x, i })).filter(v => v.x.segnata);
-      if (!lista.length) return;
-      pannello('Domande contrassegnate', d => { for (const { x, i } of lista) {
-        if (s.finito) d.appendChild(h('details', null, h('summary', null, (i + 1) + ' · ' + testoPiano(x.d.q)),
-          h('p', null, 'Risposta corretta: ' + (x.d.t === 'mcq' ? x.d.o![0] : x.d.show || 'Vedi correzione del quiz')),
-          h('p', null, Array.isArray(x.d.e) ? x.d.e.join('\n') : x.d.e)));
-        else d.appendChild(bottone((i + 1) + ' · ' + testoPiano(x.d.q), () => { d.close(); ctx.vai(i); }));
-      } });
-    });
     function pannello(titolo: string, riempi: (d: HTMLDialogElement) => void): void {
       const prima = document.activeElement as HTMLElement | null;
       const d = h('dialog.qz-pannello', { 'aria-label': titolo }) as HTMLDialogElement;
@@ -176,7 +166,7 @@ const SessioneQuiz = (() => {
           const dubbia = x.segnata || x.cert === 1 || x.cert === 2 || !!x.problema;
           if (soloDubbi && !dubbia) return;
           const et = (i + 1) + ' · ' + (risposta(x) ? 'Risposta salvata' : 'Da completare') + (dubbia ? ' · Dubbio' : '');
-          if (!s.finito) d.appendChild(bottone(et, () => { d.close(); ctx.vai(i); }));
+          if (!s.finito) d.appendChild(bottone(et + ' · ' + testoPiano(x.d.q), () => { d.close(); ctx.vai(i); }));
           else {
             const det = h('details', null, h('summary', null, et + ' · ' + testoPiano(x.d.q)),
               h('p', null, x.picked === null ? 'Senza risposta' : x.ok ? 'Risposta corretta' : 'Risposta errata'),
@@ -327,7 +317,7 @@ const SessioneQuiz = (() => {
     if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto)
       setTimeout(() => conAiuti(() => Aiuti.uno('quizstrumenti'), true), 700);
     function aggiorna(): void {
-      const s = ctx.leggi(), n = s.P.filter(x => x.segnata).length;
+      const s = ctx.leggi();
       const fatte = s.P.filter(risposta).length; applica();
       // D3: il pilota decora dopo il disegno (la promessa arriva a disegno finito, anche sul risultato)
       if (pref.pilota && root) caricaChunk('quiz-pilota.js', () => typeof QuizPilota < 'u').then(() => QuizPilota.disegna(root, ctx.leggi()));
@@ -335,7 +325,6 @@ const SessioneQuiz = (() => {
       risposte = fatte;
       segna.textContent = corrente()?.segnata ? 'Togli contrassegno' : 'Segna';
       segna.setAttribute('aria-pressed', String(!!corrente()?.segnata));
-      revisa.textContent = 'Contrassegnate (' + n + ')'; revisa.disabled = !n;
       // v0.72 (decisione utente 03/12): Calcolo e Note sempre visibili, anche in esame
       const ammesso=s.finito || (r.strumenti.fonti ?? s.mq!=='esame');libro.hidden=!ammesso;
       citazione.hidden=!ammesso || !corrente()?.d.sourceRef?.pagina;
@@ -356,11 +345,12 @@ const SessioneQuiz = (() => {
       istruzioneOrale.hidden = s.finito || !!s.consegnato || r.info?.misto?.formato !== 'orale';
       for (const el of [evidenzia, cancellaEvidenze, segnala]) el.hidden = s.finito;
       barra.replaceChildren(calcolo, note, tempo, naviga, svolgimento, riprova, menu, istruzioneOrale);
-      altri.replaceChildren(...(s.finito ? [] : [segna]), dubbi, revisa, evidenzia, cancellaEvidenze, segnala, libro, citazione, aiutoFonte,
-        pulito, lettura, media, stato, guida);
-      if (s.finito && s.P.some(x => conNota(x))) altri.insertBefore(bottone('Rivedi note', () => pannello('Note del quiz', d => {
-        s.P.forEach((x, i) => { if (conNota(x)) d.appendChild(bottone('Domanda ' + (i + 1), () => { d.close(); mostraNota(x, i); })); });
-      })), altri.firstChild);
+      // U-080: 4 gruppi con titolo (≤4 azioni ciascuno, regola ⭐ menu); un gruppo senza azioni visibili non mostra il titolo
+      const g = (t: string, ...x: HTMLElement[]) => x.some(e => !e.hidden) ? [h('span.qz-gruppo', null, t), ...x] : x;
+      altri.replaceChildren(...g('Domanda', ...(s.finito ? [] : [segna]), evidenzia, cancellaEvidenze, segnala),
+        ...g('Rivedi', dubbi, ...(s.finito && s.P.some(x => conNota(x)) ? [bottone('Rivedi note', () => pannello('Note del quiz', d => {
+          s.P.forEach((x, i) => { if (conNota(x)) d.appendChild(bottone('Domanda ' + (i + 1), () => { d.close(); mostraNota(x, i); })); });
+        }))] : [])), ...g('Fonti', libro, citazione), aiutoFonte, ...g('Vista', pulito, lettura, guida), media, stato);
     }
     aggiorna();
     return { salva, aggiorna, disegna, nuova: () => {

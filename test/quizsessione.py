@@ -1,5 +1,5 @@
 """Quiz riprendibile e strumenti locali: reload, bozze, note, contrassegni, isolamento, guasti."""
-import functools, http.server, os, threading, subprocess
+import functools, http.server, os, re, threading, subprocess
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
 
@@ -88,7 +88,7 @@ with sync_playwright() as p:
     assert page.input_value('#qz-ans') == 'risposta incompleta'
     assert page.evaluate("Stato.tutti('statq').map(r=>[r.id,r.n,r.ok]).sort()") == before
     assert page.evaluate("Stato.tutti('quizsessione')[0].stato.P[0].ord") == choices
-    assert page.get_by_role('button', name='Contrassegnate (1)').count() == 1
+    assert page.get_by_role('button', name='Rivedi dubbi (1)').count() == 1, 'U-080: la contrassegnata è tra i dubbi'
     # Un secondo tab non può riaprire lo stesso quiz mentre è già attivo.
     other = ctx.new_page()
     other.goto(url)
@@ -97,8 +97,8 @@ with sync_playwright() as p:
     assert other.locator('.qz-app').count() == 0
     assert 'già aperto' in other.locator('#avvisi').inner_text()
     other.close()
-    page.get_by_role('button', name='Contrassegnate (1)').click()
-    page.get_by_role('dialog', name='Domande contrassegnate').get_by_role('button', name='1 · Quanta energia?').click()
+    page.get_by_role('button', name='Rivedi dubbi (1)').click()
+    page.get_by_role('dialog', name='Revisione dei dubbi').get_by_role('button', name=re.compile(r'^1 · .*Dubbio · Quanta energia\?$')).click()
     page.get_by_role('button', name='Note rapide', exact=True).click()
     assert note.input_value().startswith('La mia nota temporanea')
     page.get_by_role('button', name='Salva come appunto').click()

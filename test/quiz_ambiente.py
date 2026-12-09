@@ -1,5 +1,5 @@
 """Ambiente quiz: consegna differita, annotazioni e ripresa senza effetti anticipati."""
-import functools, http.server, os, threading
+import functools, http.server, os, re, threading
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
 
@@ -75,7 +75,7 @@ with sync_playwright() as p:
     assert pg.get_by_role('button', name='Comprimi o espandi il timer').inner_text() == 'Mostra tempo'
     # Navigazione esplicita, segnalazione di incompletezza e annullamento della consegna.
     pg.get_by_role('button', name='Domande · 1', exact=True).click()
-    pg.get_by_role('button', name='2 · Da completare', exact=True).click()
+    pg.get_by_role('button', name=re.compile(r'^2 · Da completare · ')).click()   # U-080: l'etichetta porta anche il testo della domanda
     pg.click('[data-az="avanti"]')
     pg.get_by_role('button', name='Torna al quiz', exact=True).click()
     assert pg.evaluate('(id)=>!Stato.prendi(id).stato.finito', sid)
