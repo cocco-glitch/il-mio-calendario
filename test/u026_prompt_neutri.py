@@ -16,7 +16,7 @@ hit = [str(p.relative_to(src)) for p, t in testi.items() if "|| 'Chimica, Biolog
 ok(not hit, 'nessun ripiego «Chimica, Biologia, Fisica»: %s' % hit)
 # 3) i prompt di appunti passano dal tutor neutro con la materia dedotta
 ap = testi[src / '07-appunti.ts']
-ok(ap.count('Dominio.promptTutor(Spiega.materia(') >= 3, 'flashcard, riassunto e Feynman partono dal tutor con la materia dedotta')
+ok('const tutorDi = (a: Appunto) => Dominio.promptTutor(Spiega.materia(' in ap and ap.count('content: tutorDi(a)') >= 3, 'flashcard, riassunto e Feynman partono dal tutor con la materia dedotta')
 # 4) il tutor non ha più il ramo del proprietario
 dom = testi[src / '07-dominio.ts']
 corpo = dom[dom.index('function promptTutor'):dom.index('// ---------- §5')]

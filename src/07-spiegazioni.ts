@@ -59,7 +59,7 @@ const Spiega = (() => {
 
   /** U-026: la materia dai dati (materie salvate e dei corsi) citata nel testo, non da un elenco fisso. */
   function materia(t: string): string {
-    const n = norm(t), nomi = [...Stato.tutti<MateriaRec>('materia').filter(m => !m.deleted).map(m => m.nome), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.nome || ''))];
+    const n = norm(t || ''), nomi = [...Stato.tutti<MateriaRec>('materia').filter(m => !m.deleted).map(m => m.nome), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.nome || ''))];
     return nomi.filter(x => x && n.includes(norm(x))).sort((a, b) => b.length - a.length)[0] || 'questa materia';
   }
 
