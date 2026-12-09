@@ -197,7 +197,8 @@ function disegna(): void {
   const dir = prima < 0 ? '' : ordine.indexOf(UI.scheda) >= prima ? '.da-dx' : '.da-sx';
   const indietro = inAltro || (UI.scheda === 'altro' && UI.altroSez)
     ? h('button.indietro', { onclick: () => { if (UI.scheda === 'altro') UI.altroSez = null; vai('altro'); } }, icona('sx', 20), 'Altro') : null;
-  const giornoNuovo = UI.scheda === 'cal' ? UI.data : undefined;
+  // U-060: da Oggi il promemoria nuovo scade oggi, se no non comparirebbe in Oggi (la data si toglie nel modulo)
+  const giornoNuovo = UI.scheda === 'cal' ? UI.data : UI.scheda === 'oggi' ? oggi() : undefined;
   const nuovo = () => UI.scheda === 'task' ? apriTask() : UI.scheda === 'note' ? apriNota() : UI.scheda === 'appunti' ? apriAppunto() : UI.scheda === 'studio' ? apriCrea() : apriNuovo(giornoNuovo);
 
   const main = h('main' + (stessaScheda ? '' : '.entra' + dir), { 'data-scheda': UI.scheda + (UI.scheda === 'cal' ? UI.vista : '') }, vista);
