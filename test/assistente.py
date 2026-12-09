@@ -47,7 +47,7 @@ with sync_playwright() as p:
       let k = 0, indiceParziale = 0;
       window.fetch = async (u, o) => {
         const b = JSON.parse(o.body), sys = b.messages[0].content, us = b.messages[1].content; _chiamate.push(b.model);
-        if (window._provaTesto && us.includes('[[Testo incollato]]') && us.includes(_F)) window._passiTesto.add(sys.includes('revisore') ? 'revisione' : 'generazione');
+        if (window._provaTesto && us.includes('[[Testo incollato]]') && us.replace(/⟨\\d+⟩\\s*/g, '').replace(/\\s+/g, ' ').includes(_F.replace(/\\s+/g, ' '))) window._passiTesto.add(sys.includes('revisore') ? 'revisione' : 'generazione');
         if (window._interrompi && !sys.includes('revisore') && Stato.tutti('qcreato').some(q => q.ripresa && q.domande.length >= 6)) {
           return new Response(JSON.stringify({choices:[{message:{content:'{"domande":[]}'}}]}));
         }

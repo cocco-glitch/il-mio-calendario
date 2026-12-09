@@ -593,7 +593,7 @@ function vistaStudio(): HTMLElement {
     tendina('⋯', () => [{ testo: 'I miei quiz', azione: () => CreaQuiz.elenco() },   // 03/12: «Importa quiz da Drive» solo in Crea
       { testo: '🧭 Sposta quiz importati', azione: () => ImportaDrive.gestisci() }, { testo: '🛠 Strumenti avanzati', azione: () => conCrea(() => Crea.avanzati()) }] as VoceTendina[], 'Altre azioni dei quiz'))),   // regola menu: 4 sezioni + gruppo azioni (prima 6 sorelle a 360 px)
     gr[1].length > 1 ? h('div.chips.sotto-viste', { role: 'tablist', 'aria-label': 'Viste di ' + gr[0] }, gr[1].map((v, k) => h('button.chip' + (UI.studioVista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.studioVista === v), onclick: () => vai(v) }, gr[2][k]))) : null);
-  if (UI.studioVista === 'carte') return h('div.pagina', null, seg, vistaCarte());
+  if (UI.studioVista === 'carte') return h('div.pagina', null, seg, widgetRipassa(), vistaCarte());   // U-055: in cima la stessa coda di «Ripassa (N)» in Oggi
   if (UI.studioVista === 'tabelle') return h('div.pagina', null, seg, vistaTabelle());
   if (UI.studioVista === 'errori') return h('div.pagina', null, seg, vistaErrori());
   if (UI.studioVista === 'statistiche') return h('div.pagina', null, seg, vistaStatistiche());

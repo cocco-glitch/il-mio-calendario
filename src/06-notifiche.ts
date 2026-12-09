@@ -90,8 +90,9 @@ const Notifiche = (() => {
     // Giorni della finestra (oggi compreso)
     for (let g = oggi(); g.getTime() <= fine; g = new Date(g.getFullYear(), g.getMonth(), g.getDate() + 1)) {
       const k = ymd(g), voci = testoVoci(g);
-      const rip = typeof Ripassi === 'undefined' ? 0 : Ripassi.delGiorno(k).oggi.length;
-      const testoRip = rip ? '🧠 ' + rip + ' ripass' + (rip === 1 ? 'o' : 'i') + ' (~' + rip * Ripassi.MIN_SCHEDA + ' min)' : '';
+      // U-055: la stessa coda di «Ripassa (N)» in Oggi (step, carte, quiz, appunti, piano), non solo i ripassi degli step
+      const coda = typeof CodaRipasso === 'undefined' ? [] : CodaRipasso.dovuti(k), rip = coda.reduce((t, e) => t + e.n, 0);
+      const testoRip = rip ? '🧠 ' + rip + ' ripass' + (rip === 1 ? 'o' : 'i') + ' (~' + Math.round(coda.reduce((t, e) => t + e.min, 0)) + ' min)' : '';
       if (T.studio && (voci || rip)) metti({ chiave: 'studio:' + k, at: alle(g, i.ntfyMattino || PRED.mattino).getTime(), titolo: '📚 Studio di oggi', testo: [voci, testoRip].filter(Boolean).join(' · '), tag: 'books' });
       const chiudi = (imp().widgetNascosti || []).includes('chiusura') ? '' : ' Poi chiudi la giornata nell\'app (2 min).';   // U-064: il riquadro «Chiusura» è spento di base
       if (T.sera && vociStudio(g).some(x => !x.v.speciale)) metti({ chiave: 'sera:' + k, at: oraSera(g), titolo: '🌙 Ripasso prima di dormire', testo: '10–15 min: richiama a memoria ' + daRichiamare(g) + ', senza aprire il libro.' + chiudi, tag: 'crescent_moon', prio: 2 });

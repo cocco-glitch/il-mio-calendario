@@ -88,7 +88,10 @@ const QuizPiano = (() => {
         ...(sessioni.length || fatti.length ? [h('div.tenue.piccolo', null, 'Pronti'), h('div.gruppo', null,
           sessioni.map(x => voce('▶ ' + x.microstep, x.domande.length + '/' + x.richieste + ' pronte · banca ' + x.disponibili, vai(() => CreaQuiz.sessione(p!, v!, x)),
             'Avvia sessione ' + x.microstep + ' con ' + x.domande.length + ' di ' + x.richieste + ' domande pronte; banca ' + x.disponibili)),
-          fatti.map(r => voce('▶ ' + r.titolo, 'Domande: ' + r.domande.length, vai(() => CreaQuiz.apri(r, () => { /* U-078: «Chiudi» torna al piano, non a «Quiz creati in app» */ })))))] : []),
+          fatti.flatMap(r => { const x = CreaQuiz.daRifare(r), torna = () => { /* U-078: «Chiudi» torna al piano, non a «Quiz creati in app» */ };
+            // U-082: dopo il primo giro (livelli successivi, ripassi) prima le domande mai viste, poi le sbagliate; il quiz intero resta
+            return [x.viste && x.domande.length ? voce('▶ ' + r.titolo + ' · nuove o sbagliate', x.domande.length + ' di ' + r.domande.length + ': prima le mai viste, poi le sbagliate', vai(() => CreaQuiz.tentativo(r, x.domande, 'neuro', torna))) : null,
+              voce('▶ ' + r.titolo, 'Domande: ' + r.domande.length, vai(() => CreaQuiz.apri(r, torna)))]; }))] : []),
         h('div.tenue.piccolo', null, 'Crea nuove domande'),
         h('div.gruppo', null,
           // 04/12 (intervento 3): senza pagine note, «Automatica» apre l'indice filtrato sull'argomento (il vecchio modulo solo senza indici)

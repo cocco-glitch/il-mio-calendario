@@ -367,8 +367,9 @@ t('pipeline: bozza → pronta → verificata → bozza e copertura Bloom', () =>
 
 console.log('\n== Regressione statica su src/ ==');
 const ia = leggi('07-ia.ts');
-t('catena «genera»: gemini → groq → xkiro → cohere → requesty (v0.60: via cerebras/sambanova)', () => {
-  const m = /genera:\s*\[([^\]]+)\]/.exec(ia.slice(ia.indexOf('const CATENA'))); eq(m[1].replace(/['\s]/g, '').split(','), ['gemini', 'groq', 'xkiro', 'cohere', 'requesty']);
+// 09/12: Cohere ultimo a scrivere (misura sul banco: 1 domanda passata su 30 contro 41/70 di Gemini e 6/6 di Groq)
+t('catena «genera»: gemini → groq → xkiro → requesty → cohere (v0.60: via cerebras/sambanova; 09/12: Cohere ultimo)', () => {
+  const m = /genera:\s*\[([^\]]+)\]/.exec(ia.slice(ia.indexOf('const CATENA'))); eq(m[1].replace(/['\s]/g, '').split(','), ['gemini', 'groq', 'xkiro', 'requesty', 'cohere']);
 });
 t('catena «micro» (livello 2): gemini → groq → xkiro, uscita 350 token', () => {
   const m = /micro:\s*\[([^\]]+)\]\s*\}/.exec(ia.slice(ia.indexOf('const CATENA'))); eq(m[1].replace(/['\s]/g, '').split(','), ['gemini', 'groq', 'xkiro']);

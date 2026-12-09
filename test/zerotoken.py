@@ -63,7 +63,8 @@ with sync_playwright() as p:
       let m = null; try { await CervelloQuiz.daPagine({ materia: 'Fisica', argomento: 'onde', extra: '', nome: 'Libro', id: 'f1', n: 2, gia: [], pagine: [{ n: 1, testo: 'Waves transfer energy without transferring matter.' }],
         chiama: async (x) => { m = m || x; throw new Error('fermo'); } }, () => {}); } catch {}
       return m ? m[0].content : ''; }''')
-    ok('nella lingua della fonte, senza tradurre' in pr and 'citazione in inglese' in pr, 'prompt quiz: citazioni nella lingua della fonte, senza tradurre')
+    # Dal 09/12 la citazione si indica col numero della frase e la copia l'app: tradurla non è più possibile.
+    ok('{"s":12}' in pr and "l'app copia la frase" in pr, 'prompt quiz: citazioni per numero di frase, copiate dall\'app nella lingua della fonte')
     # D. audio, E. carte, F. spiegazione, G. riassunto
     a = pg.evaluate('''() => [Locale.pulisciParlato('ehm allora la la entalpia è, ehm, una funzione di stato'), Locale.quasiTermini('oggi parliamo di entalpa e di entropia', ['entalpia', 'entropia']).map(x => x.parola + '>' + x.termine)]''')
     ok(a[0] == 'Allora la entalpia è, una funzione di stato' or a[0].startswith('Allora la entalpia'), 'parlato ripulito: «%s»' % a[0])
