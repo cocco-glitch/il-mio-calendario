@@ -206,7 +206,7 @@ function titoloCal(): string {
     const a = lunedi(d), b = piuGiorni(a, 6);
     return a.getDate() + (a.getMonth() !== b.getMonth() ? ' ' + fmt(a, { month: 'short' }) : '') + ' – ' + b.getDate() + ' ' + fmt(b, { month: 'short', year: 'numeric' });
   }
-  return 'Agenda';
+  return stessoGiorno(d, oggi()) ? 'Da oggi' : 'Dal ' + fmt(d, { day: 'numeric', month: 'short' });   // U-145: l'Agenda dice da quando parte
 }
 function spostaCal(dir: number): void {
   const d = UI.data;
@@ -219,10 +219,13 @@ function spostaCal(dir: number): void {
 
 function vistaCalendario(): HTMLElement {
   const viste: [VistaCal, string][] = [['giorno', 'Giorno'], ['settimana', 'Settimana'], ['mese', 'Mese'], ['agenda', 'Agenda']];
+  const salta = h('input.cal-salta', { type: 'date', value: ymd(UI.data), tabindex: '-1', 'aria-hidden': 'true', 'aria-label': 'Vai a una data',
+    onchange: () => { if (salta.value) { UI.data = daYmd(salta.value); disegna(); } } }) as HTMLInputElement;
   const barra = h('div.cal-barra', null,
     h('div.cal-nav', null,
       h('button.btn-ico', { 'aria-label': 'Precedente', onclick: () => spostaCal(-1) }, icona('sx')),
-      h('button.cal-titolo', { onclick: () => { UI.data = oggi(); disegna(); }, title: 'Torna a oggi' }, titoloCal()),
+      // U-145: il titolo apre il calendario per andare a una data (prima tornava a oggi, doppione di «Oggi»)
+      h('button.cal-titolo', { title: 'Vai a una data', 'aria-label': titoloCal() + ': vai a una data', onclick: () => { try { salta.showPicker(); } catch (_) { salta.focus(); } } }, titoloCal()), salta,
       h('button.btn-ico', { 'aria-label': 'Successivo', onclick: () => spostaCal(1) }, icona('dx')),
       stessoGiorno(UI.data, oggi()) ? null : h('button.btn-testo', { onclick: () => { UI.data = oggi(); disegna(); } }, 'Oggi'),
     ),
