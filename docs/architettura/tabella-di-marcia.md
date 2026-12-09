@@ -365,7 +365,7 @@ Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), 
 | K-15 | bassa | S | Opzioni di vibrazione e «Schermo intero» che su iPhone/iPad non fanno nulla | `src/su-richiesta/07-quizsessione.ts:308,326`; `src/07-extra.ts:110`; `src/08-viste.ts:761`; `src/su-richiesta/07-lettore.ts:90` |  |
 | K-19 | bassa | M | Ricerca dei pacchetti in tutto il Drive: automatica, in serie, senza conferma | `src/06-trova.ts:80-93`; `src/07-studio.ts:151-176,559-561` |  |
 | U-081 | bassa | S | La carta comparativa mette la risposta giusta sul fronte (scelta dichiarata) | `src/su-richiesta/07-finequiz.ts:9,48` |  |
-| U-139 | bassa | S | L'avviso del timer dice sempre «25 minuti» | `src/07-extra.ts:77` |  |
+| U-139 | bassa | S | L'avviso del timer dice sempre «25 minuti» | `src/07-extra.ts:77` || ✅ 09/12 notte sul ramo: «sempre 25 minuti» era già risolto da D19/v0.15 (durata vera); restava «1.5001 minuti» dopo «Riduci il tempo» (durata frazionaria): ora minuti interi. Test `test/u139_timer_avviso.py` con orologio controllato, 3 controlli, 1 rosso prima |
 | U-145 | bassa | S | Agenda senza intervallo né «vai a data»; doppione «Torna a oggi» | `src/08-viste.ts:202,209,218-220` |  |
 | U-156 | bassa | S | Indice non filtrato quando l'argomento non c'è, senza dirlo | `src/su-richiesta/07-quizpiano.ts:110-115` |  |
 | U-159 | bassa | S | Calcolo in linea solo su righe intere; «Calcolo» del menu è solo un avviso | `src/07-calcolo.ts:74-79`; `src/07-appunti.ts:242` |  |
