@@ -55,9 +55,9 @@ with sync_playwright() as p:
     voto(pg, 1)
     ok(pg.evaluate("document.querySelector('.cp-serie').hidden") and pg.locator('.cp-premio').count() == 0, '«Di nuovo»: serie azzerata, nessun premio')
     # scorrimento a destra sulla carta girata = «Bene»: premio «+N» senza leggere la trasformazione dal DOM
-    pg.locator('.carte-area .carta').click(); pg.wait_for_timeout(80)
+    pg.locator('.carte-area .carta').click(); pg.wait_for_selector('.carta.girata')
     bx = pg.locator('.carte-area .carta').bounding_box(); cx, cy = bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2
-    pg.mouse.move(cx, cy); pg.mouse.down(); pg.mouse.move(cx + 60, cy, steps=3); pg.mouse.move(cx + 140, cy, steps=3); pg.mouse.up(); pg.wait_for_timeout(150)
+    pg.mouse.move(cx, cy); pg.mouse.down(); pg.mouse.move(cx + 60, cy, steps=3); pg.mouse.move(cx + 140, cy, steps=3); pg.mouse.up(); pg.wait_for_function("() => window.__valuta >= 4")
     ok(pg.locator('.cp-premio').count() == 1 and '+' in pg.locator('.cp-premio b').inner_text(), 'scorrimento a destra: premio «+N» (%s)' % (pg.locator('.cp-premio').all_inner_texts() or '—'))
     # Modo Scelta: l'esito si vede subito, premio accanto ad «Avanti»
     pg.locator('.carte-modi button', has_text='Scelta').click(); pg.wait_for_timeout(150)
@@ -67,12 +67,12 @@ with sync_playwright() as p:
         ok(pg.locator('.cp-premio').count() == (1 if giusta >= 0 else 0), 'Scelta: premio subito dopo la risposta giusta')
         pg.locator('.carte-area > .bottoni button').first.click(); pg.wait_for_timeout(120)
     # D3 (K-21): il pilota legge l'evento `imc:esito`, non i testi: «Era giusta» rinominato ripristina comunque la serie
-    pg.locator('.carte-modi button', has_text='Scrivi').click(); pg.wait_for_timeout(150)
+    pg.locator('.carte-modi button', has_text='Scrivi').click(); pg.wait_for_selector('.carte-campo:not([disabled])')
     serie0 = pg.evaluate("document.querySelector('.cp-serie').hidden ? 0 : +document.querySelector('.cp-serie').textContent")
-    pg.locator('.carte-campo').fill('risposta di sicuro sbagliata'); pg.locator('.carte-scrivi button').click(); pg.wait_for_timeout(100)
+    pg.locator('.carte-campo').fill('risposta di sicuro sbagliata'); pg.locator('.carte-scrivi button').click(); pg.wait_for_selector('.carte-area > .bottoni')
     ok(pg.evaluate("document.querySelector('.cp-serie').hidden"), 'Scrivi sbagliata: serie azzerata')
     pg.evaluate("[...document.querySelectorAll('.carte-area > .bottoni button')].pop().textContent = 'Testo cambiato'")
-    pg.locator('.carte-area > .bottoni button').last.click(); pg.wait_for_timeout(120)
+    pg.locator('.carte-area > .bottoni button').last.click(); pg.wait_for_function("() => !document.querySelector('.carte-campo[disabled]')")
     s1 = pg.evaluate("document.querySelector('.cp-serie').hidden ? 0 : +document.querySelector('.cp-serie').textContent")
     ok(serie0 >= 2 and s1 == serie0 + 1, '«Era giusta» (testo cambiato) riporta la serie a %d (ora %d)' % (serie0 + 1, s1))
     pg.locator('.carte-modi button', has_text='Gira').click(); pg.wait_for_timeout(120)

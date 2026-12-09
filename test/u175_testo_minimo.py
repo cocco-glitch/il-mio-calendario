@@ -37,7 +37,8 @@ with sync_playwright() as p:
             pg.evaluate("localStorage.setItem('imc-quiz-preferenze', JSON.stringify({ pilota: true }))"); pg.reload(); pg.wait_for_selector('.tabbar')
         nome = 'pilota' if pilota else 'normale'
         for scheda, vista in [('oggi', None), ('cal', 'mese'), ('cal', 'settimana'), ('cal', 'giorno'), ('cal', 'agenda'), ('studio', None), ('appunti', None), ('altro', None)]:
-            pg.evaluate("([s, v]) => vai(s, v || undefined)", [scheda, vista]); pg.wait_for_timeout(500)
+            pg.evaluate("([s, v]) => vai(s, v || undefined)", [scheda, vista])
+            pg.wait_for_function("([s, v]) => UI.scheda === s && (!v || UI.vista === v) && document.querySelector('main > *')", arg=[scheda, vista])
             dove = scheda + ('/' + vista if vista else '')
             ok(not pg.evaluate(MINIMI) , '%s · %s: nessun testo sotto 12 px (%s)' % (nome, dove, pg.evaluate(MINIMI)))
             ok(pg.evaluate(LARGO) <= 1, '%s · %s: niente scorrimento orizzontale a 360 px (+%d px)' % (nome, dove, pg.evaluate(LARGO)))
