@@ -66,7 +66,7 @@ const Preparazione = (() => {
       const schede = tutteLeSchede().filter(x => (!sel.value || x.mat.m === sel.value) && (!piano || chiavi.has(x.sub.k)));
       const senzaSchede = [...chiavi].filter(k => (!sel.value || materiaDi(k) === sel.value) && !schede.some(x => x.sub.k === k)).length;
       const mem = Stato.tutti<MemoriaCon>('memoria').filter(m => m.er?.startsWith('con:'));
-      const g = ymd(oggi()), righe: Riga[] = [], domande = new Map<string, DomB[]>(); let ignote = 0, senzaConcetti = 0;
+      const g = ymd(oggi()), righe: Riga[] = [], domande = new Map<string, DomB[]>(); let ignote = 0, senzaConcetti = 0, primaIgnota: [string, unknown] | undefined;
       for (const x of schede) {
         if (!attuale(n)) return;
         try {
@@ -77,9 +77,10 @@ const Preparazione = (() => {
             giusta: d.t === 'mcq' && d.o ? d.o[0] : String(d.show || ''), spieg: Array.isArray(d.e) ? d.e.join(' ') : String(d.e || ''), concetto: d.concetto, cit: d.cit })), mem, g, Locale).filter(r => !r.ripiego);
           if (!rr.length) senzaConcetti++;
           rr.forEach(concetto => righe.push({ scheda: x, concetto }));
-        } catch (e) { console.warn('Preparazione: banca non disponibile', x.s.id, e); ignote++; }
+        } catch (e) { if (!ignote++) primaIgnota = [x.s.id, e]; }   // U-140: un solo avviso alla fine, non uno per scheda
       }
       if (!attuale(n)) return;
+      if (primaIgnota) console.warn('Preparazione: ' + ignote + ' schede senza domande disponibili qui (prima: ' + primaIgnota[0] + ')', primaIgnota[1]);
       // I dati possono cambiare durante la lettura della banca: non presentare una fotografia mista.
       if (ver !== Stato.ver) {
         if (rifai++ < 3) { rileggi(); return; }

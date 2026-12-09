@@ -30,6 +30,13 @@ interface StatQ extends Rec { type: 'statq'; sk: string; n: number; ok: number; 
 const Banca = (() => {
   const file = new Map<string, Promise<BancaFile | null>>();
   const scarica = (nome: string) => fetch('studio/banca/' + nome + '.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  /** U-140: schede presenti nella banca pubblicata (schede.json, scritto dal build). Senza indice (file assente, anteprima
+   *  in un solo file) si prova come prima; con l'indice una scheda assente non scarica né il suo file né la banca della materia.
+   *  Lo carica solo la lettura in blocco (soloLocale, Preparazione): il primo quiz scarica sempre e solo la sua scheda (U-184). */
+  let indice: Promise<Set<string> | null> | undefined;
+  const inBanca = async (sk: string, carica: boolean) => {
+    if (carica) indice ??= scarica('schede').then(a => Array.isArray(a) ? new Set<string>(a) : null);
+    const i = indice && await indice; return !i || i.has(sk); };
   /** v0.37: con la materia scarica solo la sua parte (banca-step-N-C.json, ~1/3), altrimenti il file intero. */
   function carica(step: number, mat?: string): Promise<BancaFile | null> {
     const k = step + '-' + (mat || '');
@@ -120,8 +127,9 @@ const Banca = (() => {
     if (imc) return { domande: applica(imc.map(d => ({ ...d })), s.id), immagini: {}, fonte: 'imcpack' };
     // U-184 (R22): se la banca della materia non è già in memoria basta il file della scheda; se manca, la materia
     const st = parseInt(micro, 10), mat = /^[CBF]-/.test(s.id) ? s.id[0] : undefined, km = st + '-' + (mat || '');
-    if (!file.has(km) && !file.has(s.id)) file.set(s.id, scarica('scheda/' + s.id));
-    const B = (!file.has(km) && await file.get(s.id)!) || await carica(st, mat);
+    const pubblicata = await inBanca(s.id, soloLocale);
+    if (pubblicata && !file.has(km) && !file.has(s.id)) file.set(s.id, scarica('scheda/' + s.id));
+    const B = pubblicata ? (!file.has(km) && await file.get(s.id)!) || await carica(st, mat) : null;
     if (B && B.schede[s.id]) return { domande: applica(B.domande.filter(d => d.sk === s.id), s.id), immagini: B.immagini, fonte: 'banca', focus: B.schede[s.id].focus };
     const K = 'imc-banca-' + s.id;
     try { const c = localStorage.getItem(K); if (c) { const j = JSON.parse(c); usaCopia(K); return { domande: applica(j.domande, s.id), immagini: j.immagini || {}, fonte: 'copia' }; } } catch (e) { console.warn('Banca: copia locale illeggibile', e); }

@@ -340,7 +340,7 @@ Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), 
 | U-135 | bassa | S | Registrare un chunk richiede 5–6 modifiche a mano | `build.mjs:27-69,133`; `public/sw.js:4` |  |
 | U-136 | bassa | L | File e funzioni con troppe responsabilità (`CentroUI.apri` 668 righe) | `src/su-richiesta/07-centroui.ts:235`; `src/07-studio.ts` |  |
 | U-137 | bassa | S | Documentazione di architettura ferma a prima dei chunk | `docs/MANUTENZIONE.md:22-55,63` |  |
-| U-140 | bassa | S | «Preparazione»: 238 avvisi e 4 errori 404 a ogni apertura | `src/su-richiesta/07-preparazione.ts`; `src/07-quizapp.ts:121-125` |  |
+| U-140 | bassa | S | «Preparazione»: 238 avvisi e 4 errori 404 a ogni apertura | `src/su-richiesta/07-preparazione.ts`; `src/07-quizapp.ts:121-125` | ✅ 09/12 notte: misurati 248 messaggi (238 avvisi, 10 errori) e 10 risposte 404 all'apertura; ora 1 avviso riassuntivo e 0 errori HTTP. Il build scrive `studio/banca/schede.json` (217 schede pubblicate); la lettura in blocco della Preparazione lo carica e non chiede più file di schede che non esistono (niente file di scheda, banca della materia e banca dello step). Il singolo quiz resta com'era: scarica solo la sua scheda (U-184, `banca_scheda` invariato) e usa l'indice solo se è già in memoria. Senza indice tutto funziona come prima. Test `u140_preparazione_quieta` |
 
 ### R18 — Testi da un'unica fonte (2 aperti, 3.0 h)
 

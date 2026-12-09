@@ -140,8 +140,10 @@ execSync('node studio/genera.mjs', { stdio: 'inherit' });
 cpSync('studio/pacchetti', 'dist/studio', { recursive: true });
 cpSync('studio/banca', 'dist/studio/banca', { recursive: true }); // v0.22: banca domande (Quiz Studio)
 // v0.37: una banca per materia (l'app scarica solo quella della scheda aperta)
+const schedeInBanca = [];   // U-140: indice delle schede presenti, così l'app non chiede file che non esistono (404)
 for (const f of readdirSync('studio/banca').filter(f => /^banca-step-\d+\.json$/.test(f))) {
   const b = JSON.parse(readFileSync('studio/banca/' + f, 'utf8'));
+  schedeInBanca.push(...Object.keys(b.schede));
   for (const m of ['C', 'B', 'F']) {
     const schede = Object.fromEntries(Object.entries(b.schede).filter(([k]) => k.startsWith(m + '-')));
     if (!Object.keys(schede).length) continue;
@@ -159,6 +161,7 @@ for (const f of readdirSync('studio/banca').filter(f => /^banca-step-\d+\.json$/
     writeFileSync('dist/studio/banca/scheda/' + sk + '.json', JSON.stringify({ ...b, schede: { [sk]: b.schede[sk] }, domande, immagini }));
   }
 }
+writeFileSync('dist/studio/banca/schede.json', JSON.stringify(schedeInBanca.sort()));
 
 // Anteprima in un solo file: niente manifest/service worker.
 const html = readFileSync('public/index.html', 'utf8')
