@@ -486,6 +486,19 @@ t('U-186: piano critico per il taglio serale → rimedio «sera» che lo risolve
   vero(P.calcolaFattibilita(applica(v, r), U186(15), { oggi: OGGI }).stato !== 'critico', 'applicato, il piano non è più critico');
   vero(!P.calcolaFattibilita(V({ finestreSettimanali: finestre('17:00', '19:00') }), U186(15), { oggi: OGGI }).rimedi.some(x => x.tipo === 'sera'), 'senza taglio: niente rimedio sera');
 });
+t('Sopravvivenza: niente «circa 12 h invece di 12 h»; con obiettivo già L1 non si propone (non fa risparmiare nulla)', () => {
+  const v = V({ finestreSettimanali: finestre('17:00', '19:00'), maxOreGiorno: 2 });
+  const testi = [];
+  for (const ob of [1, 2, 3, 4]) {
+    const f = P.calcolaFattibilita({ ...v, livelloObiettivo: ob }, U186(80), { oggi: OGGI });
+    eq(f.stato, 'critico', 'obiettivo L' + ob + ' critico (' + f.rapporto + ')');
+    const r = f.rimedi.find(x => x.tipo === 'sopravvivenza');
+    if (ob === 1) { vero(!r, 'obiettivo L1: nessuna sopravvivenza (' + (r && r.testo) + ')'); continue; }
+    vero(r, 'obiettivo L' + ob + ': sopravvivenza proposta');
+    const m = /circa ([\d,]+) h invece di ([\d,]+) h/.exec(r.testo); testi.push(r.testo);
+    vero(m && m[1] !== m[2] && parseFloat(m[1].replace(',', '.')) < parseFloat(m[2].replace(',', '.')), 'numeri diversi e in calo: ' + r.testo);
+  }
+});
 t('U-186: «più minuti» calcolato sulla capacità vera: allarga le finestre se il tetto è la fascia, le ore se il tetto sono le ore, e applicato esce dal critico', () => {
   // tetto = fascia (2 h su 4 h permesse): prima il rimedio alzava le ore e il piano restava critico a ogni «Crea»
   const vf = V({ finestreSettimanali: finestre('17:00', '19:00'), maxOreGiorno: 4 }), ff = P.calcolaFattibilita(vf, U186(15), { oggi: OGGI });

@@ -316,7 +316,9 @@ const Pianificatore = (() => {
     if (stato === 'critico') {
       const lavoro = Math.max(1, giorni.filter(g => !g.leggero).length), mancano = Math.max(0, nec - disp);
       const sopr = oreNecessarie(unita, v, ctx.segnali, 1, mb);
-      rimedi.push({ tipo: 'sopravvivenza', livelloObiettivo: 1, testo: 'Modalità Sopravvivenza: solo comprensione (L1) + ripassi, circa ' + Math.round(sopr) + ' h invece di ' + Math.round(nec) + ' h.' });
+      // obiettivo già L1: la sopravvivenza non toglie nulla e non si propone; se le ore arrotondate coincidono, un decimale
+      const ore = Math.round(sopr) === Math.round(nec) ? oreIt : (x: number) => String(Math.round(x));
+      if (sopr < nec - 0.05) rimedi.push({ tipo: 'sopravvivenza', livelloObiettivo: 1, testo: 'Modalità Sopravvivenza: solo comprensione (L1) + ripassi, circa ' + ore(sopr) + ' h invece di ' + ore(nec) + ' h.' });
       if (taglioSera && !vicina) {
         const piuSera = arr1(misura({ ...v, limiteSera: taglioSera }, ctx).disp - disp);
         if (piuSera > 0) rimedi.push({ tipo: 'sera', limiteSera: taglioSera, testo: 'Studia anche dopo le ' + hhmm(limite(v)) + ', fino alle ' + taglioSera + ' (+' + oreIt(piuSera) + ' h).' });
