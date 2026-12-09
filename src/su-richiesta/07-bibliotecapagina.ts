@@ -9,14 +9,16 @@ const BibliotecaPagina = (() => {
     msg: null as null | { t: string; annulla?: () => Promise<void>; ferma?: () => void } };
   let radice: HTMLElement | null = null;
   const norm = (s: string) => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const locale = (p: PdfLibro) => !!p.id && p.id.startsWith('locale-');
+  // U-050: un PDF «locale-…» viaggia col libro su tutti i dispositivi, i byte no: dove mancano è «su un altro dispositivo»
+  const assenti = new Set<string>(), altrove = (p: PdfLibro) => !!p.id && assenti.has(p.id);
+  const locale = (p: PdfLibro) => !!p.id && p.id.startsWith('locale-') && !assenti.has(p.id), suDrive = (p: PdfLibro) => !!p.id && !p.id.startsWith('locale-');
   const attivi = () => Biblioteca.libri().filter(l => !l.deleted && (l.pdf || []).length > 0);
   const cartellaDi = (l: LibroRec) => String(l.cartella || '').trim() || nomeMateria(l.materia);
   const pagine = (l: LibroRec) => l.pdf.reduce((s, p) => s + (p.pagine || 0), 0);
   const plur = (n: number, uno: string, piu: string) => n + ' ' + (n === 1 ? uno : piu);
   function dove(l: LibroRec): string {
-    const loc = l.pdf.some(locale), drv = l.pdf.some(p => p.id && !locale(p));
-    return loc && drv ? 'Su questo dispositivo + Drive' : loc ? 'Su questo dispositivo' : drv ? 'Su Drive' : 'Solo metadati';
+    const loc = l.pdf.some(locale), drv = l.pdf.some(suDrive);
+    return loc && drv ? 'Su questo dispositivo + Drive' : loc ? 'Su questo dispositivo' : drv ? 'Su Drive' : l.pdf.some(altrove) ? 'Su un altro dispositivo' : 'Solo metadati';
   }
   const sotto = (l: LibroRec) => [l.pdf.length + ' PDF', pagine(l) ? pagine(l) + ' pagine' : '', dove(l)].filter(Boolean).join(' · ');
   const conCestino = () => Biblioteca.libri().filter(l => !l.deleted && (l.pdfCestino || []).length > 0);
@@ -26,7 +28,7 @@ const BibliotecaPagina = (() => {
     const a = attivi(), cart = Array.from(new Set(a.map(cartellaDi))).sort((x, y) => x.localeCompare(y, 'it'));
     const n = conCestino().reduce((s, l) => s + l.pdfCestino!.length, 0) + vecchi().length;
     return [['tutti', 'Tutti i materiali', a.length], ['recenti', 'Recenti', null], ['preferiti', 'Preferiti', a.filter(l => l.preferito).length],
-      ['dispositivo', 'Su questo dispositivo', a.filter(l => l.pdf.some(locale)).length], ['drive', 'Su Drive', a.filter(l => l.pdf.some(p => p.id && !locale(p))).length],
+      ['dispositivo', 'Su questo dispositivo', a.filter(l => l.pdf.some(locale)).length], ['drive', 'Su Drive', a.filter(l => l.pdf.some(suDrive)).length],
       ...(cart.length ? ['Cartelle'] : []), ...cart.map(c => ['c:' + c, c, a.filter(l => cartellaDi(l) === c).length] as [string, string, number]),
       ['cestino', 'Nel cestino', n]];
   }
@@ -36,7 +38,7 @@ const BibliotecaPagina = (() => {
     let ls = attivi().filter(l => parole.every(w => norm([l.nome, cartellaDi(l), nomeMateria(l.materia), l.materia, ...l.pdf.map(p => p.nome), ...(l.indice || []).map(x => x.capitolo)]   /* U-165 */.join(' ')).includes(w)));
     if (v === 'preferiti') ls = ls.filter(l => l.preferito);
     else if (v === 'dispositivo') ls = ls.filter(l => l.pdf.some(locale));
-    else if (v === 'drive') ls = ls.filter(l => l.pdf.some(p => p.id && !locale(p)));
+    else if (v === 'drive') ls = ls.filter(l => l.pdf.some(suDrive));
     else if (v.startsWith('c:')) ls = ls.filter(l => cartellaDi(l) === v.slice(2));
     if (v === 'recenti') return ls.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 12);
     return ls.sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
@@ -134,9 +136,9 @@ const BibliotecaPagina = (() => {
       studioDelLibro(l, u.piani),
       scheda('Identità', h('span', null, l.nome), h('span.bib-sotto', null, nomeMateria(l.materia) + ' · cartella «' + cartellaDi(l) + '»')),
       // U-189: un PDF senza id non è su Drive: è solo il nome salvato
-      scheda('Disponibilità', h('span', null, dove(l)), h('span.bib-sotto', null, l.pdf.filter(locale).length + ' file sul dispositivo · ' + l.pdf.filter(p => p.id && !locale(p)).length + ' file su Drive' + (l.pdf.some(p => !p.id) ? ' · ' + plur(l.pdf.filter(p => !p.id).length, 'file non salvato', 'file non salvati') : ''))),
+      scheda('Disponibilità', h('span', null, dove(l)), h('span.bib-sotto', null, l.pdf.filter(locale).length + ' file sul dispositivo · ' + l.pdf.filter(suDrive).length + ' file su Drive' + (l.pdf.some(p => !p.id) ? ' · ' + plur(l.pdf.filter(p => !p.id).length, 'file non salvato', 'file non salvati') : ''))),
       // U-095: id e impronte in un dettaglio, non nella vista
-      scheda('Versione', ...l.pdf.map(p => h('span.bib-sotto', null, p.nome + ': ' + (locale(p) ? 'copia su questo dispositivo' : p.driveModificato ? 'Drive del ' + new Date(p.driveModificato).toLocaleDateString('it') : 'Drive'))),
+      scheda('Versione', ...l.pdf.map(p => h('span.bib-sotto', null, p.nome + ': ' + (locale(p) ? 'copia su questo dispositivo' : altrove(p) ? 'Su un altro dispositivo' : p.driveModificato ? 'Drive del ' + new Date(p.driveModificato).toLocaleDateString('it') : 'Drive'))),
         prec ? h('span.bib-sotto', null, plur(prec, 'versione precedente conservata', 'versioni precedenti conservate')) : null,
         h('details.bib-sotto', null, h('summary', null, 'Dettagli tecnici'), l.id, ...l.pdf.map(p => p.versione ? ' · ' + p.nome + ' ' + p.versione.slice(0, 8) : ''))),
       scheda('Usato da', h('span', null, u.passi.length || u.elementi.length ? [u.passi.length ? plur(u.passi.length, 'passo', 'passi') + ' del percorso' : '', u.elementi.length ? plur(u.elementi.length, 'elemento salvato', 'elementi salvati') : ''].filter(Boolean).join(' · ') : 'Ancora nessuno strumento'),
@@ -156,7 +158,7 @@ const BibliotecaPagina = (() => {
       l.pdf.map((p, i) => {
         const c = h('input', { type: 'checkbox', 'aria-label': 'PDF ' + p.nome, disabled: !p.id, checked: !!p.id && S.file.has(p.id),
           onchange: () => { if (c.checked) S.file.add(p.id!); else S.file.delete(p.id!); ridisegna(); } }) as HTMLInputElement;
-        const stato = h('span.bib-sotto', null, [p.pagine ? p.pagine + ' pagine' : '', p.segmentoDa ? 'parte ' + (i + 1) + ' dal p. ' + p.segmentoDa : '', locale(p) ? 'Su questo dispositivo · impronta ' + (p.versione || '').slice(0, 8) : 'Su Drive', (p.precedenti || []).length ? plur(p.precedenti!.length, 'versione precedente', 'versioni precedenti') : ''].filter(Boolean).join(' · '));
+        const stato = h('span.bib-sotto', null, [p.pagine ? p.pagine + ' pagine' : '', p.segmentoDa ? 'parte ' + (i + 1) + ' dal p. ' + p.segmentoDa : '', locale(p) ? 'Su questo dispositivo · impronta ' + (p.versione || '').slice(0, 8) : altrove(p) ? 'Su un altro dispositivo' : 'Su Drive', (p.precedenti || []).length ? plur(p.precedenti!.length, 'versione precedente', 'versioni precedenti') : ''].filter(Boolean).join(' · '));
         if (locale(p)) void PdfCache.presente(p.id + '@' + p.versione).then(ok => { if (!ok) stato.textContent += ' · ⚠ non più in cache: aggiungilo di nuovo'; });
         return h('label.bib-file', null, c, h('span.bib-icona', { 'aria-hidden': 'true' }, 'PDF'), h('span.bib-testo', null, h('span.bib-tit', null, p.nome), stato),
           p.id ? h('button.btn.neutro.bib-leggi', { type: 'button', 'aria-label': 'Leggi ' + p.nome, onclick: (e: Event) => { e.preventDefault(); leggi(l, p); } }, 'Leggi') : null);
@@ -255,7 +257,11 @@ const BibliotecaPagina = (() => {
     const d = libro ? dettaglio(libro) : null; if (d && msg) d.insertBefore(msg, d.children[1]);   // col dettaglio aperto il messaggio (e «Annulla») sta lì: su mobile la colonna è nascosta
     el.append(h('div.bib-colonna', null, h('div.bib-barra', null, cerca, h('button.btn', { type: 'button', onclick: aggiungi }, '＋ Aggiungi')), d ? null : msg, centro()), d || '');
   }
-  function monta(el: HTMLElement): void { radice = el; disegna(); }
+  function monta(el: HTMLElement): void {
+    radice = el; disegna();
+    const qui = attivi().flatMap(l => l.pdf).filter(p => p.id?.startsWith('locale-') && !assenti.has(p.id));
+    void Promise.all(qui.map(p => PdfCache.presente(p.id + '@' + p.versione).then(ok => ok || assenti.add(p.id!)))).then(() => { if (assenti.size && radice === el) disegna(); });
+  }
 
   return { monta, filtra, stato: S };
 })();

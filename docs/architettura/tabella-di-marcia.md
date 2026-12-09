@@ -195,7 +195,7 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
-| U-050 | media | M | PDF locali: il libro compare su tutti i dispositivi con l'etichetta falsa «Su questo dispositivo» | `src/su-richiesta/07-biblioteca.ts:1-7,46-51`; `src/07-studio.ts:365` |  |
+| U-050 | media | M | PDF locali: il libro compare su tutti i dispositivi con l'etichetta falsa «Su questo dispositivo» | `src/su-richiesta/07-biblioteca.ts:1-7,46-51`; `src/07-studio.ts:365` | 🟡 09/12 passo S: la Biblioteca controlla con `PdfCache.presente` i PDF «locale-…» all'apertura; dove i byte non ci sono dice «Su un altro dispositivo» (elenco, panoramica, Versione, File) e il filtro «Su questo dispositivo» non li conta, né li conta «Su Drive». Test `u050_pdf_altrove` (rosso 2/3 sulla base). Chunk biblioteca-pagina 8 187 su 8 192. Resta: azione «Carica su Drive» (M) |
 | U-051 | media | M | PDF di Drive senza versione: lettore vecchio, doppio download, pagine non contate | `src/06-drive.ts:441`; `src/su-richiesta/07-bibliotecaui.ts:91`; `src/su-richiesta/07-lettore.ts:28`; `src/su-richiesta/07-biblioteca.ts:51` |  |
 | U-132 | bassa | S | Interni di PdfCache, coda e tipi per account ricopiati in Privacy e Biblioteca | `src/06-privacy.ts:54-57,65-70,124`; `src/su-richiesta/07-bibliotecaui.ts:96-103` |  |
 
