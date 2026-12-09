@@ -33,6 +33,7 @@ window.prepara = (chiavi, rete) => {
     const b = JSON.parse(o.body), x = { p, modello: b.model, stream: !!b.stream, t: Date.now() }; LOG.push(x);
     const c = (RETE[p] || {})[b.model] || 'ok'; x.esito = c.s || c;
     if (c === 'muto') return annullabile(o, 1e9, () => null);
+    if (c === 'ritirato') return new Response(JSON.stringify({ error: { code: 404, message: 'This model models/' + b.model + ' is no longer available to new users. Please update your code to use a newer model.', status: 'NOT_FOUND' } }), { status: 404 });
     if (c === '503') return new Response(JSON.stringify({ error: { code: 503, message: 'The model is overloaded due to high demand. Please try again later.', status: 'UNAVAILABLE' } }), { status: 503 });
     if (c.s === 429) return new Response(JSON.stringify({ error: { message: c.msg, type: 'tokens', code: 'rate_limit_exceeded' } }), { status: 429 });
     if (c.lento && !b.stream) return annullabile(o, c.lento, () => new Response(JSON.stringify(RISPOSTA)));   // come Cohere vero: intestazioni a generazione finita
@@ -194,6 +195,12 @@ with sync_playwright() as pw:
     E("(r) => { prepara(['cohere'], r); IA.impostaTimeout('cohere', { primoByte: 500, risposta: 5000, totale: 6000 }); }", {'cohere': {'command-a-03-2025': 'muto'}})
     r = E("() => chiedi(43700)")
     ok(not r['ok'] and 'timeout' in r['msg'] and r['ms'] < 1500, 'D3: Cohere muto annullato al primo byte (%d ms, %s)' % (r['ms'], r['msg'][:60]))
+    # 09/12 (collaudo della coda): modello ritirato (Gemini «no longer available to new users», 404) → in pausa 24 h solo quel modello, anche fuori da Requesty
+    E("(r) => prepara(['gemini'], r)", {'gemini': {'gemini-3.5-flash-lite': 'ritirato'}})
+    r1 = E("() => chiedi(2000)"); r2 = E("() => chiedi(2000)"); log = E("() => LOG")
+    ritirato = [x for x in log if x['modello'] == 'gemini-3.5-flash-lite']
+    ok(r1['ok'] and r2['ok'] and r1['modello'] != 'gemini-3.5-flash-lite' and len(ritirato) == 1,
+       'modello ritirato: un solo tentativo, poi il router passa al seguente (%d chiamate al ritirato; %s, %s)' % (len(ritirato), r1.get('modello'), r2.get('modello')))
     ctx.close()
     b.close()
 srv.shutdown()

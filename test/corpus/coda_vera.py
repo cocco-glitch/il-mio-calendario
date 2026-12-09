@@ -93,7 +93,7 @@ with sync_playwright() as p:
       const perProv = {}; for (const x of c) { const k = (x.prov || 'errore') + (x.modello ? ':' + x.modello : ''); const s = perProv[k] = perProv[k] || { chiamate: 0, errori: 0, tokIn: 0, tokOut: 0, ms: 0 };
         s.chiamate++; s.errori += x.errore ? 1 : 0; s.tokIn += x.tokIn || 0; s.tokOut += x.tokOut || 0; s.ms += x.ms || 0; }
       return { lavori: ls.map(l => ({ argomento: l.specifica.argomento, quantita: l.specifica.quantita, stato: l.stato, ultimoErrore: l.ultimoErrore, autoGiri: l.autoGiri || 0,
-        lotti: (l.checkpoint || []).map(x => ({ richieste: x.richieste, ottenute: x.ottenute, provider: x.provider, modello: x.modello })), risultati: l.risultati || [],
+        lotti: (l.checkpoint || []).map(x => ({ richieste: x.richieste, ottenute: x.ottenute, provider: x.provider, modello: x.modello, esiti: (x.misure || []).filter(m => m.fase === 'esito') })), risultati: l.risultati || [],
         sospese: [...(l.revisioni || []), ...(l.revisioniStoriche || [])].map(r => ({ motivi: r.motivi, q: String(r.domanda.domanda || '').slice(0, 200), daVerificare: !!r.domanda.daVerificare })),
         pagine0: [l.specifica.pagineDa, l.specifica.pagineA] })),
         chiamate: c, perProv, tokIn: c.reduce((t, x) => t + (x.tokIn || 0), 0), tokOut: c.reduce((t, x) => t + (x.tokOut || 0), 0) }; }""", ACC)
@@ -109,8 +109,12 @@ for l in out['lavori']:
         ctrl['C1'] += bool(cits) and all(norm(c)[:160] in F for c in cits if c)
         o = d.get('opzioni') or []; ctrl['C2'] += (d.get('tipo') != 'mcq') or (len(o) >= 4 and len(set(map(str, o))) == len(o) and bool(str(o[0]).strip()))
         rad = norm(d.get('domanda', ''))[:60]; ctrl['C3'] += rad not in radici; radici.add(rad); ctrl['n'] += 1
-    for s in l['sospese']:
-        for m in s['motivi']: k = re.sub(r'\d+', 'N', m)[:70]; motivi[k] = motivi.get(k, 0) + 1
+    for x in l['lotti']:   # classi dei motivi (controlli locali + revisore) dalle misure del cervello, anche per le scartate che non diventano sospese
+        for e in x.get('esiti') or []:
+            ctrl['candidate'] = ctrl.get('candidate', 0) + (e.get('candidate') or 0); ctrl['revisionate'] = ctrl.get('revisionate', 0) + (e.get('revisionate') or 0)
+            for k, n in (e.get('motivi') or {}).items(): motivi[k] = motivi.get(k, 0) + n
+    lotti_vuoti = sum(1 for x in l['lotti'] if not (x.get('esiti') or []))   # lotto senza esito: nessuna candidata (errore del fornitore o risposta vuota)
+    ctrl['lottiSenzaEsito'] = ctrl.get('lottiSenzaEsito', 0) + lotti_vuoti
     pronte = len(l['risultati']); tot_r += l['quantita']; tot_p += min(pronte, l['quantita'])
     righe.append({'argomento': l['argomento'][:60], 'q': l['quantita'], 'pronte': pronte, 'stato': l['stato'], 'lotti': len(l['lotti']), 'auto': l['autoGiri'],
                   'richieste': sum(x['richieste'] for x in l['lotti']), 'ottenute': sum(x['ottenute'] for x in l['lotti']), 'sospese': len(l['sospese']), 'motivo': l['ultimoErrore']})
@@ -120,7 +124,7 @@ riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta,
              'resaLotti': round(sum(x['ottenute'] for x in righe) / max(1, sum(x['richieste'] for x in righe)), 3),
              's': round(s), 'oltreTetto': fermo, 'chiamate': len(out['chiamate']), 'errori': len([x for x in out['chiamate'] if x.get('errore')]),
              'tokIn': out['tokIn'], 'tokOut': out['tokOut'], 'tokPerPronta': round((out['tokIn'] + out['tokOut']) / tot_p) if tot_p else None,
-             'C1': ctrl['C1'], 'C2': ctrl['C2'], 'C3': ctrl['C3'], 'controllate': ctrl['n'], 'motivi': dict(sorted(motivi.items(), key=lambda x: -x[1])[:12]),
+             'C1': ctrl['C1'], 'C2': ctrl['C2'], 'C3': ctrl['C3'], 'controllate': ctrl['n'], 'candidate': ctrl.get('candidate', 0), 'revisionate': ctrl.get('revisionate', 0), 'lottiSenzaEsito': ctrl.get('lottiSenzaEsito', 0), 'motivi': dict(sorted(motivi.items(), key=lambda x: -x[1])[:12]),
              'perProv': out['perProv'], 'unitaDett': righe, 'erroriPagina': errori}
 os.makedirs(os.path.join(QUI, '..', 'artifacts'), exist_ok=True)
 json.dump({**riassunto, 'lavori': out['lavori'], 'chiamateTutte': out['chiamate'], 'passi': passi, 'fonti': unita},

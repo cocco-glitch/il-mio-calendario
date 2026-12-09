@@ -508,9 +508,11 @@ const IA = (() => {
       notificaDiag(p);
       return;
     }
-    if (p === 'requesty' && (res.status === 404 || res.status === 410 || (res.status === 400
-      && /expired|deprecat|not.?found|no longer|retired/i.test(JSON.stringify(await res.clone().json().catch(() => '')))))) {
-      s.finoA = ora + 24 * 36e5; d.ripristinoIl = s.finoA; notificaDiag(p); return;   // modello sparito o scaduto su Requesty: si passa subito al seguente
+    // 09/12 (collaudo della coda): non solo Requesty. Gemini risponde «gemini-2.5-pro is no longer available to new users» e il revisore
+    // lo riprovava a ogni lotto: modello sparito, scaduto o ritirato → in pausa 24 h solo quel modello, si passa subito al seguente
+    if (res.status === 404 || res.status === 410 || ((res.status === 400 || res.status === 403)
+      && /expired|deprecat|not.?found|no longer (available|supported)|retired|is not supported/i.test(JSON.stringify(await res.clone().json().catch(() => ''))))) {
+      s.finoA = ora + 24 * 36e5; d.ripristinoIl = s.finoA; notificaDiag(p); return;
     }
     if (res.status === 413) { if (tok) s.tpm = Math.min(s.tpm, Math.floor(tok * 0.9)); }
     else if (res.status === 401 || res.status === 403) NO[p] = impronta(k);
