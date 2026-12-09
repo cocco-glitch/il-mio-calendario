@@ -6,6 +6,7 @@
 //  - "giorni leggeri": il giorno utile con meno step (a parità, il più vicino).
 // Giorni utili: da domani all'ultimo giorno prima della chiusura della teoria; esclusi simulazioni,
 // verifica, chiusura, sprint, riposo. Le "Riserva" accettano al massimo 2 step, gli altri 3.
+// U-209 (09/12): nei piani AI conta il tempo, non il numero: uno step entra in un giorno (o in un buffer) solo se ci sta nelle ore massime.
 
 const Ripianifica = (() => {
   const VIETATI = /^(SIM|VERIFICA|CHIUSURA|SPRINT|RIPOSO|FINALE)/;   // v0.19: anche i giorni finali dei piani generati
@@ -22,10 +23,25 @@ const Ripianifica = (() => {
     return out;
   }
 
-  /** Giorni utili con il loro carico attuale (step non speciali che cadono quel giorno). */
-  function giorniUtili(oggiK: string, p: PkPiano | null = Studio.pkPiano()): { data: string; carico: number; max: number }[] {
+  /** U-209 (09/12): nei piani AI il tetto del giorno è in minuti (ore massime; il giorno prima dell'esame 60′), non in numero di step:
+   *  «capienza» contava le voci del giorno più pieno + 1 e lasciava 228 minuti su 120. Negli altri piani resta il conto degli step. */
+  type ConAI = { vincoliAI?: { dataTarget: string; maxOreGiorno?: number }; capienza?: number };
+  const vincoli = (p: PkPiano | null) => p ? (p as unknown as ConAI).vincoliAI : undefined;
+  const minV = (v: unknown): number => +((v as { min?: number }).min || 0);
+  const tettoMin = (p: PkPiano, d: string): number => { const v = vincoli(p); if (!v) return Infinity;
+    return d === piu(v.dataTarget, -1) ? 60 : Math.max(0.5, Number(v.maxOreGiorno) || 2) * 60; };
+  /** Minuti degli step (non speciali) per giorno, alla data in cui cadono adesso (spostamenti compresi). */
+  function minutiPerGiorno(p: PkPiano): Record<string, number> {
+    const m: Record<string, number> = {};
+    for (const g of p.giorni) for (const v of g.voci) if (!v.speciale && minV(v)) { const d = Studio.dataVoce(v, g, p.id); m[d] = (m[d] || 0) + minV(v); }
+    return m;
+  }
+  const minutiDi = (p: PkPiano, k: string): number => { for (const g of p.giorni) for (const v of g.voci) if (v.k === k) return minV(v); return 0; };
+
+  /** Giorni utili con il loro carico attuale (step non speciali che cadono quel giorno; nei piani AI anche i minuti e il tetto). */
+  function giorniUtili(oggiK: string, p: PkPiano | null = Studio.pkPiano()): { data: string; carico: number; max: number; min: number; maxMin: number }[] {
     if (!p) return [];
-    const cap = (p as any).capienza || 3;
+    const cap = vincoli(p) ? Infinity : (p as unknown as ConAI).capienza || 3, mpg = minutiPerGiorno(p);
     const fine = (p.giorni.find(g => g.voci.some(v => /^CHIUSURA/.test(v.k))) || p.giorni[p.giorni.length - 1]).data;
     const carico: Record<string, number> = {}, tipo: Record<string, string> = {};
     for (const g of p.giorni) for (const v of g.voci) {
@@ -34,10 +50,10 @@ const Ripianifica = (() => {
       if (v.speciale) { if (g.data === d) tipo[d] = VIETATI.test(v.k) ? 'no' : (tipo[d] || 'riserva'); }
       else carico[d] = (carico[d] || 0) + 1;
     }
-    const out: { data: string; carico: number; max: number }[] = [];
+    const out: { data: string; carico: number; max: number; min: number; maxMin: number }[] = [];
     for (let d = piu(oggiK, 1); d < fine; d = piu(d, 1)) {
       if (tipo[d] === 'no') continue;
-      out.push({ data: d, carico: carico[d] || 0, max: tipo[d] === 'riserva' ? Math.min(2, cap) : cap });
+      out.push({ data: d, carico: carico[d] || 0, max: tipo[d] === 'riserva' ? Math.min(2, cap) : cap, min: mpg[d] || 0, maxMin: tettoMin(p, d) });
     }
     return out;
   }
@@ -48,14 +64,18 @@ const Ripianifica = (() => {
     // v0.55 (BP4): nei piani ai_neuro prima si usano i buffer futuri; i ripassi FSRS (ancoraggi) non si spostano mai
     const ai = p && (p as any).origine === 'ai_neuro';
     const rit = inRitardo(oggiK, p).filter(x => !ai || !p!.giorni.some(g => g.voci.some(v => v.k === x.k && (v as any).isRipassoFSRS)));
-    const buf = ai ? Pianificatore.riassorbi(p, rit.map(x => x.k), oggiK) : [];
+    // U-209: i minuti già messi in un giorno (anche dai buffer) contano contro le ore massime di quel giorno
+    const mpg = p ? minutiPerGiorno(p) : {};
+    const buf = ai ? Pianificatore.riassorbi(p, rit.map(x => x.k), oggiK,
+      (d, m) => (mpg[d] || 0) + m <= tettoMin(p!, d) && ((mpg[d] = (mpg[d] || 0) + m), true)) : [];
+    for (const g of giorni) g.min = mpg[g.data] || 0;
     return rit.map(x => {
       const b = buf.find(y => y.k === x.k);
       if (b) return { ...x, a: b.a, buffer: b.buffer };
-      const liberi = giorni.filter(g => g.carico < g.max);
+      const m = p ? minutiDi(p, x.k) : 0, liberi = giorni.filter(g => g.carico < g.max && g.min + m <= g.maxMin);
       let scelto = liberi[0];
-      if (modo === 'leggeri' && liberi.length) scelto = liberi.reduce((a, b) => b.carico < a.carico ? b : a);
-      if (scelto) scelto.carico++;
+      if (modo === 'leggeri' && liberi.length) scelto = liberi.reduce((a, b) => (ai ? b.min < a.min : b.carico < a.carico) ? b : a);
+      if (scelto) { scelto.carico++; scelto.min += m; }
       return { ...x, a: scelto ? scelto.data : null };
     });
   }
@@ -76,7 +96,7 @@ const Ripianifica = (() => {
     };
   }
 
-  return { inRitardo, giorniUtili, proponi, fattibile, applica };
+  return { inRitardo, giorniUtili, proponi, fattibile, applica, vincoli };
 })();
 
 const giornoBreve = (k: string) => { const d = daDt(k); return ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'][d.getDay()] + ' ' + k.slice(8, 10) + '/' + k.slice(5, 7); };
@@ -94,8 +114,8 @@ function apriRipianifica(piano?: PkPiano): void {
         h('button' + (modo === 'leggeri' ? '.attivo' : ''), { onclick: () => { modo = 'leggeri'; disegnaProp(); } }, 'Giorni leggeri'),
         h('button' + (modo === 'presto' ? '.attivo' : ''), { onclick: () => { modo = 'presto'; disegnaProp(); } }, 'Prima possibile')),
       h('div.tenue.piccolo', null, modo === 'leggeri'
-        ? 'Mette gli step dove il piano è più leggero (giorni con meno step, Riserve): giornate più sostenibili.'
-        : 'Recupera subito: il primo giorno con meno di 3 step. Si torna in pari prima, ma con giornate più piene.'),
+        ? (Ripianifica.vincoli(pp) ? 'Mette gli step nei giorni con meno minuti di studio, senza superare le ore massime: giornate più sostenibili.' : 'Mette gli step dove il piano è più leggero (giorni con meno step, Riserve): giornate più sostenibili.')
+        : (Ripianifica.vincoli(pp) ? 'Recupera subito: il primo giorno in cui lo step sta nelle ore massime. Si torna in pari prima, ma con giornate più piene.' : 'Recupera subito: il primo giorno con meno di 3 step. Si torna in pari prima, ma con giornate più piene.')),
       h('div.gruppo', null, prop.length ? prop.map(x => h('div.widget-riga', null,
         h('span.nome', null, Studio.sigla(x.k), h('div.tenue.piccolo', null, x.t)),
         h('span', { style: { whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } }, giornoBreve(x.da) + ' → ', x.a ? h('b', null, giornoBreve(x.a)) : h('b', { style: { color: 'var(--rosso)' } }, 'nessun posto')))) : h('div.vuoto', null, 'Nessuno step in ritardo: sei in pari. 🎉')),

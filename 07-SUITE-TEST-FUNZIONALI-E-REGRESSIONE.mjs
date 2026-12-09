@@ -938,9 +938,14 @@ await t('testIsolamentoPianiEsistenti: opt-in ai_neuro, altri piani intatti, buf
   vero(!p.giorni.some(g => g.data === '2026-11-19') && pieno.piano.giorni.some(g => g.data === '2026-11-19'), 'rispetta i minuti degli altri piani');
   vero(/^ai-/.test((await P.creaPiano(V(), { oggi: OGGI, unita: UNITA })).piano.id), 'id ai-…');
   const l1 = tutteVoci(p).find(v => v.livelloCognitivo === 1 && !v.isRipassoFSRS), rip = tutteVoci(p).find(v => v.isRipassoFSRS);
-  const ri = P.riassorbi(p, [l1.k, rip.k], OGGI);
-  eq(ri.length, 1, 'solo l\'attività, non il ripasso FSRS'); vero(ri[0].k === l1.k && /~BUF~/.test(ri[0].buffer), 'nel buffer');
-  vero(!tutteVoci(P.consumaBuffer(p, [ri[0].buffer])).some(v => v.k === ri[0].buffer) && tutteVoci(p).some(v => v.k === ri[0].buffer), 'buffer consumato su copia');
+  // U-209 (09/12): un buffer prende l'attività solo se la contiene (prima un L1 da 60′ entrava in un buffer da 20′ e il giorno superava le ore massime)
+  const minBuf = k => (tutteVoci(p).find(v => v.k === k) || {}).min || 0, piccoli = P.riassorbi(p, [l1.k], OGGI);
+  vero(piccoli.every(x => minBuf(x.buffer) >= l1.min), 'mai in un buffer più piccolo dell\'attività');
+  const largo = JSON.parse(JSON.stringify(p)), bl = largo.giorni.filter(g => g.data >= OGGI).flatMap(g => g.voci).find(v => v.isBuffer); bl.min = l1.min;   // tutteVoci dà copie
+  const ri = P.riassorbi(largo, [l1.k, rip.k], OGGI);
+  eq(ri.length, 1, 'solo l\'attività, non il ripasso FSRS'); vero(ri[0].k === l1.k && ri[0].buffer === bl.k, 'nel buffer che la contiene');
+  vero(!tutteVoci(P.consumaBuffer(largo, [ri[0].buffer])).some(v => v.k === ri[0].buffer) && tutteVoci(largo).some(v => v.k === ri[0].buffer), 'buffer consumato su copia');
+  eq(P.riassorbi(largo, [l1.k], OGGI, () => false), [], 'giorno pieno (entra = false): nessun buffer');
   const rp = leggi('07-ripianifica.ts'), ui = leggi('07-pianiai.ts'), gen = leggi('07-generatore.ts');
   vero(rp.includes('Pianificatore.riassorbi') && rp.includes('Pianificatore.consumaBuffer') && rp.includes('isRipassoFSRS'), 'Ripianifica usa buffer e salta FSRS');
   vero(gen.includes('PianiAI.bottoni(p)') && gen.includes('PianiAI.apri()') && ui.includes('✨ Crea Piano Intelligente'), 'pulsante opt-in (da «＋ Crea piano»)');

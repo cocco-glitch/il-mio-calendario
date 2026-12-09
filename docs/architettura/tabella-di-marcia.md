@@ -129,7 +129,7 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 
 ## Ondata 3 — Un solo archivio
 
-### R9 — Piano AI come cittadino di prima classe (14 aperti, 52.5 h)
+### R9 — Piano AI come cittadino di prima classe (13 aperti, 51.0 h; U-209 chiuso sul ramo il 09/12)
 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
@@ -150,7 +150,7 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 | U-153 | bassa | S | «Ripianifica» proposto quando nessuno step ha posto | indicatore «In ritardo» di Studio › Piano | ✅ 08/12 (sul ramo): misura prima a 360 px (02/12, chiusura del piano il 03/12): 35 step in ritardo, 0 giorni utili, «Ripianifica» in Oggi e Studio, foglio con 35 «nessun posto», «Conferma» → «Spostati 0 step». Ora `Ripianifica.fattibile()` (`src/07-ripianifica.ts`) decide pulsante dell'indicatore (`src/07-studio.ts:560`), pulsante del piano scelto (`:603`), voce del menu esame (`src/08-lungo.ts:124`, allineamento 1) e foglio («Chiudi», niente «Spostati 0 step»); la chiusura serale promette «potrai ripianificarlo» solo se resta posto (`src/07-chiusura.ts:51`, allineamento 2). E2E `u153_ripianifica` (orologio fisso, 29 controlli): base 5 + 3 FAIL, mutazioni 13/13 rosse; `aiuti` con orologio fisso, `inventario` −4 «Ripianifica» del 03/12. |
 | U-206 | bassa | S | L'indicatore «In ritardo di N step» conta tutti i piani attivi, «Ripianifica» sposta solo quelli del piano principale (70 contro 35 con un piano generato) | `src/07-studio.ts:554,560` | scelta di prodotto: scouting (allineamento 3 di U-153) |
 | U-208 | media | M | La stima di fattibilità dice «ottimale», il piano esce «critico»: Psicologia 115 h necessarie su 173 disponibili, eppure 164 attività fuori calendario e le ultime 9 unità mai iniziate (la nota «Piano parziale» lo dice, la stima no). 3 piani su 30 (semi 1-5) | `src/07-pianificatore.ts:245,294-318` (stima) contro `:411-566` (`compilaTimelineNeuro`) | nuovo 08/12, dal collaudo a corpus (`test/corpus/collaudo.py`): regola P9 |
-| U-209 | media | S | Ripianifica dei piani AI supera le ore massime del giorno: lo step entra in un buffer senza confrontarne i minuti, e senza buffer i giorni si contano a step contro `capienza` = voci del giorno più pieno + 1 (es. 108 → 228 minuti su 120). 28 piani su 30 | `src/07-pianificatore.ts:563,768-777`; `src/07-ripianifica.ts:25-41,51-61` | nuovo 08/12, dal collaudo a corpus (`test/corpus/collaudo.py`): regola R3. Parente di U-206 |
+| U-209 | media | S | Ripianifica dei piani AI supera le ore massime del giorno: lo step entra in un buffer senza confrontarne i minuti, e senza buffer i giorni si contano a step contro `capienza` = voci del giorno più pieno + 1 (es. 108 → 228 minuti su 120). 28 piani su 30 | `src/07-pianificatore.ts:563,768-777`; `src/07-ripianifica.ts:25-41,51-61` | ✅ 09/12 notte sul ramo. Nei piani AI il tetto del giorno è in minuti (ore massime; 60′ il giorno prima dell'esame), non in numero di step; un buffer prende lo step solo se lo contiene e se il giorno non supera il tetto (`riassorbi(…, entra)`); «Giorni leggeri» sceglie il giorno con meno minuti; testi del foglio allineati. Corpus: R3 da 6/6 libri rossi (seme 1) a 0 su 42 piani (semi 1–7). `test/u209_ripianifica_ore.py` 12 controlli (rosso su ba144db: 9 FAIL); test Node `testIsolamentoPianiEsistenti` aggiornato al contratto corretto (rosso sulla base) |
 
 ### R10 — Biblioteca e materie come sorgente unica (16 aperti, 76.5 h)
 

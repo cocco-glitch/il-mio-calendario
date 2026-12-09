@@ -765,12 +765,15 @@ const Pianificatore = (() => {
     return null;
   }
   /** Ripianifica: per le attività in ritardo propone prima i buffer futuri; i ripassi FSRS (ancoraggi) non si spostano. */
-  function riassorbi(piano: any, ritardi: string[], oggi: string): { k: string; a: string; buffer: string }[] {
+  /** U-209 (09/12): un buffer prende lo step solo se lo contiene (minuti dello step ≤ minuti del buffer) e se `entra` accetta il giorno
+   *  (ore massime già piene per gli step spostati prima); altrimenti si prova il buffer dopo, non ci si ferma. */
+  function riassorbi(piano: any, ritardi: string[], oggi: string, entra?: (data: string, min: number) => boolean): { k: string; a: string; buffer: string }[] {
     if (!piano || piano.origine !== 'ai_neuro') return [];
     const tutte = vociDi(piano), liberi = tutte.filter(x => x.v.isBuffer && x.g.data >= oggi).sort((a, b) => a.g.data < b.g.data ? -1 : 1), out: { k: string; a: string; buffer: string }[] = [];
     for (const k of ritardi) {
       const x = tutte.find(y => y.v.k === k); if (!x || x.v.isRipassoFSRS || x.v.isBuffer) continue;
-      const b = liberi.shift(); if (!b) break;
+      const m = x.v.min || 0, i = liberi.findIndex(b => (b.v.min || 0) >= m && (!entra || entra(b.g.data, m))); if (i < 0) continue;
+      const b = liberi.splice(i, 1)[0];
       out.push({ k, a: b.g.data, buffer: b.v.k });
     }
     return out;
