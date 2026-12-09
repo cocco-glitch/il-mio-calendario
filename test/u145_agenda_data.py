@@ -15,8 +15,9 @@ def ok(c, m):
 
 def titolo(pg): return pg.locator('.cal-titolo').inner_text().strip()
 def salta(pg, d):
+    pg.locator('.cal-titolo').click(); pg.wait_for_selector('.cal-salta', state='attached')   # l'input data nasce al tocco
     pg.evaluate("(d) => { const i = document.querySelector('.cal-salta'); i.value = d; i.dispatchEvent(new Event('change', { bubbles: true })); }", d)
-    pg.wait_for_function("(d) => ymd(UI.data) === d && document.querySelector('.cal-salta').value === d", arg=d)
+    pg.wait_for_function("(d) => ymd(UI.data) === d && !document.querySelector('.cal-salta')", arg=d)   # il ridisegno toglie l'input
 
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 360, 'height': 800})
@@ -26,8 +27,8 @@ with sync_playwright() as p:
     ok(titolo(pg) == 'Da oggi' and not pg.locator('.cal-nav .btn-testo', has_text='Oggi').count(), 'Agenda da oggi: «Da oggi», niente tasto «Oggi» (%s)' % titolo(pg))
     salta(pg, '2027-03-15')
     ok(pg.evaluate("() => ymd(UI.data)") == '2027-03-15' and titolo(pg) == 'Dal 15 mar', 'il selettore porta l’Agenda al 15 marzo e il titolo lo dice (%s)' % titolo(pg))
-    pg.locator('.cal-titolo').click()
-    ok(pg.evaluate("() => ymd(UI.data)") == '2027-03-15', 'toccare il titolo non torna più a oggi (doppione tolto)')
+    pg.locator('.cal-titolo').click(); pg.wait_for_selector('.cal-salta', state='attached')
+    ok(pg.evaluate("() => ymd(UI.data)") == '2027-03-15' and pg.evaluate("() => document.querySelectorAll('.cal-salta').length") == 1, 'toccare il titolo non torna più a oggi (doppione tolto) e apre un solo selettore')
     larga = pg.evaluate("() => { const b = document.querySelector('.cal-barra'); return b.scrollWidth > b.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1; }")
     ok(not larga, 'a 360 px la barra non scorre di lato')
     pg.locator('.cal-barra .segmenti button', has_text='Mese').click(); pg.wait_for_selector('.cal-barra .segmenti button.attivo:has-text("Mese")')

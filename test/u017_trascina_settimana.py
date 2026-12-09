@@ -23,8 +23,10 @@ with sync_playwright() as p:
       vai('cal', 'settimana', daYmd('2026-12-09'));
     }""")
     ev = pg.locator('.gr-ev', has_text='Lezione U017')
-    ev.wait_for(); ev.scroll_into_view_if_needed()
-    bb = ev.bounding_box(); x = bb['x'] + bb['width'] / 2; y = bb['y'] + bb['height'] / 2
+    for _ in range(3):   # un ridisegno appena dopo vai() può staccare il nodo (CI 48222663191): si riprende il locator
+        try: ev.wait_for(); ev.scroll_into_view_if_needed(); bb = ev.bounding_box(); break
+        except Exception: bb = None
+    x = bb['x'] + bb['width'] / 2; y = bb['y'] + bb['height'] / 2
     cdp = ctx.new_cdp_session(pg)
     tocco = lambda tipo, px, py: cdp.send('Input.dispatchTouchEvent', {'type': tipo, 'touchPoints': [{'x': px, 'y': py}] if tipo != 'touchEnd' else []})
     settimana = lambda: pg.evaluate('ymd(lunedi(UI.data))')
