@@ -783,7 +783,8 @@ await t('Fase C: un solo «Crea» per quiz, flashcard e appunti; strumenti tecni
   eq(C.fonti('quiz', { piani: [], libri: [], appunti: [] }).map(f => f.k), ['argomento', 'importa'], 'senza piani né libri resta l’argomento');
   vero(/CodaQuizUI\.apri\(\{ pianoId: f\.id \}\)/.test(src) && /CreaQuiz\.perLibro\(libro\)/.test(src) && /CreaQuiz\.perArgomento\(/.test(src) && /aiDomande\(ap,/.test(src), 'ogni fonte avvia il flusso che genera da solo');
   vero(/crea-btn/.test(studio) && !/'Centro di creazione'\),\s*\/\/ v0\.63/.test(studio) && !/>\s*'Genera quiz in app'\)/.test(studio) && /'🛠 Strumenti avanzati', azione: \(\) => conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(studio) && /CentroUI\.apri\(\)\], \['⚙️ Genera quiz in app'/.test(src) && !/CentroUI\.apri\(\)\]/.test(studio), 'Studio: un pulsante «Crea»; Centro, coda, prompt e diagnostica solo in «Strumenti avanzati»');
-  vero(/UI\.scheda === 'studio' \? apriCrea\(\)/.test(leggi('09-main.ts')) && /CREA=\['07-crea\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && nelWorker('crea.js'), '«＋» dell’intestazione in Studio apre Crea; chunk nel build e nel service worker');
+  // U-096 (09/12): in Studio il «＋» dell'intestazione non c'è più (era un doppione di «Crea», che resta l'unico)
+  vero(/UI\.scheda === 'altro' \|\| UI\.scheda === 'studio' \|\| UI\.scheda === 'biblioteca' \? null/.test(leggi('09-main.ts')) && /CREA=\['07-crea\.js'\]/.test(fs.readFileSync(path.join(RADICE, 'build.mjs'), 'utf8')) && nelWorker('crea.js'), 'in Studio niente «＋» doppione di «Crea»; chunk nel build e nel service worker');
   vero(/h\('details\.card', null, h\('summary', null, 'Dettagli tecnici/.test(leggi('su-richiesta/07-quoteui.ts')), 'quote dei provider chiuse di default');
 });
 const RV = sandbox.RevisionePagine;

@@ -802,7 +802,6 @@
   "button | Cerca",
   "button | Crea",
   "button | In ritardo di # step",
-  "button | Nuovo",
   "button | Suggerimenti di questa schermata",
   "summary | Quali",
   "tab | Corsi",
@@ -816,7 +815,6 @@
  ],
  "1280 · biblioteca": [
   "button | Cerca",
-  "button | Nuovo",
   "button | Suggerimenti di questa schermata",
   "button | Vista: Tutti i materiali. Cambia vista",
   "button | ＋ Aggiungi",
@@ -837,7 +835,6 @@
   "button | Cerca",
   "button | Dati e backup Google Drive non collegato",
   "button | Note Nessuna nota",
-  "button | Nuovo",
   "button | Problemi tecnici (#)",
   "button | Promemoria Niente da fare",
   "button | Studio e AI Piano, ripassi, chiave AI, regole",

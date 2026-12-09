@@ -199,7 +199,7 @@ function disegna(): void {
     ? h('button.indietro', { onclick: () => { if (UI.scheda === 'altro') UI.altroSez = null; vai('altro'); } }, icona('sx', 20), 'Altro') : null;
   // U-060: da Oggi il promemoria nuovo scade oggi, se no non comparirebbe in Oggi (la data si toglie nel modulo)
   const giornoNuovo = UI.scheda === 'cal' ? UI.data : UI.scheda === 'oggi' ? oggi() : undefined;
-  const nuovo = () => UI.scheda === 'task' ? apriTask() : UI.scheda === 'note' ? apriNota() : UI.scheda === 'appunti' ? apriAppunto() : UI.scheda === 'studio' ? apriCrea() : apriNuovo(giornoNuovo);
+  const nuovo = () => UI.scheda === 'task' ? apriTask() : UI.scheda === 'note' ? apriNota() : UI.scheda === 'appunti' ? apriAppunto() : apriNuovo(giornoNuovo);
 
   const main = h('main' + (stessaScheda ? '' : '.entra' + dir), { 'data-scheda': UI.scheda + (UI.scheda === 'cal' ? UI.vista : '') }, vista);
   svuota(app);
@@ -211,7 +211,9 @@ function disegna(): void {
         // U-071: «?» in tutte le schede (ognuna ha voci in ELENCO di 07-aiuti.ts); prima solo in Oggi e Studio
         h('button.btn-ico.aiuti-btn', { 'aria-label': 'Suggerimenti di questa schermata', onclick: () => conAiuti(() => Aiuti.mostra()) }, '?'),
         h('button.btn-ico', { 'aria-label': 'Cerca', onclick: () => vai('cerca') }, icona('cerca')),
-        lungo(h('button.btn-ico' + (UI.scheda === 'oggi' ? '.piu-testa' : '.solo-pc'), { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu')), () => UI.scheda === 'studio' ? [] : MenuLungo.nuovo(giornoNuovo), 'Nuovo'))),
+        // U-096: niente «＋» dove creare un evento non c'entra o c'è già il proprio tasto (Altro; Studio ha «Crea»; Biblioteca «＋ Aggiungi»)
+        UI.scheda === 'altro' || UI.scheda === 'studio' || UI.scheda === 'biblioteca' ? null
+          : lungo(h('button.btn-ico' + (UI.scheda === 'oggi' ? '.piu-testa' : '.solo-pc'), { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu')), () => MenuLungo.nuovo(giornoNuovo), 'Nuovo'))),
     main, nav,   // U-174 (R2): nel DOM il contenuto viene prima della barra (la griglia la mette comunque in basso o a sinistra): il Tab entra nella pagina
     UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' || UI.scheda === 'biblioteca' ? null : lungo(h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)), () => MenuLungo.nuovo(giornoNuovo), 'Nuovo'),
   ]);

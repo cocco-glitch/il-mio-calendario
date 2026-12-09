@@ -46,10 +46,10 @@ const OggiPilota = (() => {
    *  Restano 4 sezioni; «Crea» sale nella testata al posto del «+» del PC, «⋯» accanto alle sezioni. */
   function sezioni(main: HTMLElement): void {
     const seg = main.querySelector<HTMLElement>('.segmenti.scorre'), crea = seg?.querySelector('.crea-btn'), piu = document.querySelector('.testata-azioni .solo-pc');
-    if (!seg || !crea || !piu) return;
+    if (!seg || !crea) return;
     const riga = h('div.st-riga'); seg.before(riga);
     riga.append(seg, ...Array.from(seg.querySelectorAll(':scope > .tendina-btn, .seg-azioni > .tendina-btn'))); seg.querySelector('.seg-azioni')?.remove();
-    seg.classList.remove('scorre'); piu.replaceWith(crea);
+    seg.classList.remove('scorre'); if (piu) piu.replaceWith(crea); else document.querySelector('.testata-azioni')?.append(crea);   // U-096: in Studio il «+» non c'è più
   }
   let ascolta = true;   // l'ascoltatore si aggancia al primo disegno (i test Node caricano il chunk senza finestra)
   return {
