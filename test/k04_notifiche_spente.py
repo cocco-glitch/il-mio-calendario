@@ -37,7 +37,9 @@ with sync_playwright() as p:
             pg.evaluate('1')
     pg.evaluate("UI.altroSez='calendario'; vai('altro')")
     riga = pg.locator('.card', has_text='Notifiche sul telefono').locator('.widget-riga', has_text='Notifiche sul telefono')
-    riga.locator('input').check(force=True)
+    for _ in range(3):   # un ridisegno subito dopo vai('altro') può nascondere la riga per un attimo (visto 1 volta su 4 in gruppo)
+        try: riga.locator('input').check(force=True); break
+        except Exception: riga.wait_for()
     pg.wait_for_function("() => imp().ntfy === true && !!imp().ntfyTopic")
     topic1 = pg.evaluate("imp().ntfyTopic")
     pg.evaluate(EVENTO)

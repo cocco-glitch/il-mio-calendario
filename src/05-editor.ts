@@ -66,7 +66,7 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
   // Promemoria multipli
   const prom = new Set<number>(ev.promemoria || []);
   const zonaProm = h('div.chips');
-  const selProm = selettore([['', '+ Aggiungi promemoria'] as [string, string]].concat(PROMEMORIA_OPZ.map(p => [String(p[0]), p[1]] as [string, string])), '', () => {
+  const selProm = selettore([['', '+ Aggiungi avviso'] as [string, string]].concat(PROMEMORIA_OPZ.map(p => [String(p[0]), p[1]] as [string, string])), '', () => {
     if (selProm.value !== '') { prom.add(parseInt(selProm.value, 10)); selProm.value = ''; disegnaProm(); }
   });
   function disegnaProm(): void {
@@ -121,7 +121,7 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
     titolo,
     h('div.gruppo', null, riga('Tutto il giorno', tutto), zonaDate, rip.el),
     h('div.gruppo', null, riga('Categoria', cat), riga('Luogo', luogo)),
-    h('div.gruppo', null, h('div.gruppo-titolo', null, 'Promemoria'), zonaProm, selProm),
+    h('div.gruppo', null, h('div.gruppo-titolo', null, 'Avvisi'), zonaProm, selProm),   // U-161: «Promemoria» è la scheda dei task; per l'evento sono avvisi
     h('div.gruppo', null, h('div.gruppo-titolo', null, 'Checklist'), zonaCheck, nuovaVoce),
     h('div.gruppo', null, h('div.gruppo-titolo', null, 'Note'), note),
     h('div.gruppo', null, h('div.gruppo-titolo', null, 'Allegati Drive'), zonaAll, h('div.bottoni', null, btnCarica, btnCollega), fileInput),

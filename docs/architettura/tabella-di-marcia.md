@@ -274,7 +274,7 @@ Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), 
 | U-092 | media | M | Ripasso degli appunti senza tetto giornaliero, doppio con le carte | `src/07-appunti.ts:34-49,109-123`; `src/07-coda.ts:52-58,125` |  |
 | U-143 | bassa | S | Campo rapido: ✨ a vuoto non fa nulla, segnaposto tagliato, assente in Giorno e Settimana | `src/07-rapido.ts:133-147`; `src/08-viste.ts:226` || ✅ 09/12: stesso campo rapido in tutte le viste del Calendario; ✨ a vuoto mette il cursore nel campo e mostra un esempio; segnaposto «Chiedi o aggiungi…» intero a 360 px, esempio sotto il campo quando è vuoto e attivo (`test/u143_campo_rapido.py`) |
 | U-158 | bassa | S | «Seleziona» degli Appunti fa un quiz cumulativo con modelli propri | `src/07-appunti.ts:376`; `src/su-richiesta/07-ripassocarte.ts:111-133` |  |
-| U-161 | bassa | S | «Promemoria» indica due cose; promemoria ed evento uguali non si collegano | `src/05-editor.ts:126,215` |  |
+| U-161 | bassa | S | «Promemoria» indica due cose; promemoria ed evento uguali non si collegano | `src/05-editor.ts:126,215` || ✅ 09/12 (la correzione proposta): per l’evento «Avvisi» e «+ Aggiungi avviso», in Notifiche «Avvisi degli eventi e promemoria»; il promemoria (task) resta tale. Il collegamento tra promemoria ed evento uguali NON è fatto: serve una scelta di design (`test/u161_avvisi_evento.py`) |
 | U-163 | bassa | S | Dalla carta non si arriva all'appunto d'origine | `avviaCarte`; mazzi `mz-ap-*` |  |
 | U-199 | bassa | S | Sessione: il «Richiamo finale» scritto si salva ma non si rilegge da nessuna parte | `src/su-richiesta/07-sessionestudioui.ts:195-219` |  |
 

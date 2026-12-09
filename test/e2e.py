@@ -25,7 +25,7 @@ with sync_playwright() as p:
     pg.click('[aria-label="Nuovo"] >> visible=true'); pg.click('.dialogo >> text=Evento')
     pg.fill('.titolo-grande', 'Palestra')
     pg.locator('.foglio select').first.select_option('W')
-    pg.locator('.gruppo:has(.gruppo-titolo:text("Promemoria")) select').select_option('30')
+    pg.locator('.gruppo:has(.gruppo-titolo:text("Avvisi")) select').select_option('30')   # U-161: gli avvisi dell'evento
     pg.fill('.checklist + input', 'Scarpe'); pg.keyboard.press('Enter')
     pg.screenshot(path='test/02-editor.png')
     pg.click('.foglio-testa >> text=Salva')

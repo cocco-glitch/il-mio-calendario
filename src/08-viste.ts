@@ -789,7 +789,7 @@ function sezioneNotifiche(salva: SalvaImp): HTMLElement {
         h('button.btn.neutro', { onclick: async () => { const r = await chiedi('Nuovo codice?', [{ testo: 'Genera nuovo codice', valore: 'si', pericolo: true }], 'Il vecchio smette di ricevere. Dovrai iscriverti in ntfy al nuovo codice.'); if (r) { Notifiche.rigenera(); avviso('Nuovo codice creato.'); } } }, 'Nuovo codice')),
       h('div.tenue.piccolo', null, futuri + ' notifiche programmate nei prossimi giorni.'),
       h('div.gruppo-titolo', null, 'Cosa ricevere'),
-      tipo('promemoria', 'Promemoria di eventi e task', 'quelli impostati negli eventi e nei promemoria con orario'),
+      tipo('promemoria', 'Avvisi degli eventi e promemoria', 'gli avvisi impostati negli eventi e i promemoria con orario'),
       tipo('studio', 'Studio di oggi', 'la mattina: gli step del piano del giorno'),
       tipo('sera', 'Ripasso prima di dormire', 'la sera dei giorni di studio: 10–15 min di richiamo'),
       tipo('esami', 'Esami e simulazioni vicini', '7, 3 e 1 giorno prima'),
