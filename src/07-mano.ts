@@ -26,6 +26,14 @@ function decodTratto(s: string): Tratto {
   return { c, w: +w, k, p: (pts || '').split(' ').filter(Boolean).map(x => x.split(',').map(Number)), ...(f ? { f } : {}) };
 }
 function codTratto(c: string, w: number, k: string, p: number[][], f?: string): string { return c + '|' + w + '|' + k + '|' + p.map(q => q.join(',')).join(' ') + (f ? '|' + f : ''); }
+/** Taglia un tratto togliendo i punti `via` (gomma parziale, pagina eliminata): restano i pezzi da almeno 2 punti, spostati con `sp`, con il
+ *  riempimento. U-197: in una forma chiusa l'ultimo pezzo continua nel primo, così una forma tagliata in un punto resta un solo pezzo pieno. */
+function tagliaTratto(t: Tratto, via: (q: number[]) => boolean, sp = (q: number[]) => q): string[] {
+  const pezzi: number[][][] = [[]]; for (const q of t.p) { if (via(q)) pezzi.push([]); else pezzi[pezzi.length - 1].push(sp(q)); }
+  const a = t.p[0], z = t.p[t.p.length - 1];
+  if (t.f && pezzi.length > 1 && !via(a) && a[0] === z[0] && a[1] === z[1]) pezzi[0] = pezzi.pop()!.concat(pezzi[0].slice(1));
+  return pezzi.filter(x => x.length > 1).map(x => codTratto(t.c, t.w, t.k, x, t.f));
+}
 
 // ---------- v0.39: riconoscimento forme (disegna e tieni premuto, o forma automatica) ----------
 const lungTratto = (p: number[][]) => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
@@ -394,8 +402,9 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
         c.getContext('2d')!.drawImage(cv2, 0, k * PAGINA * s, 150, PAGINA * s, 0, 0, 150, PAGINA * s);
         griglia.append(h('div.mano-mini', null, h('button.mano-mini-pag', { onclick: () => { fs.chiudi(); vaiPagina(k); }, 'aria-label': 'Vai a pagina ' + (k + 1) }, c), h('div.mano-mini-piede', null, h('span', null, String(k + 1)),
           ...(n > 1 ? [h('button.btn-testo', { 'aria-label': 'Elimina pagina ' + (k + 1), onclick: async () => { if (await chiedi('Eliminare la pagina ' + (k + 1) + '?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], 'Puoi annullare con ↶') !== 'si') return; salvaStoria();
-            const y0 = k * PAGINA, y1 = y0 + PAGINA, sposta1 = (y: number) => y >= y1 ? y - PAGINA : y;
-            m.t = m.t.map(decodTratto).filter(t => !t.p.every(q => q[1] >= y0 && q[1] < y1)).map(t => codTratto(t.c, t.w, t.k, t.p.map(q => [q[0], sposta1(q[1]), q[2]]), t.f));
+            const y0 = k * PAGINA, y1 = y0 + PAGINA, sposta1 = (y: number) => y >= y1 ? y - PAGINA : y, inPag = (q: number[]) => q[1] >= y0 && q[1] < y1, sp = (q: number[]) => [q[0], sposta1(q[1]), q[2]];
+            // U-198: un tratto che attraversa il bordo perde la parte sulla pagina eliminata (prima restava intero e finiva sopra la pagina dopo)
+            m.t = m.t.map(decodTratto).flatMap(t => t.p.some(inPag) ? tagliaTratto(t, inPag, sp) : [codTratto(t.c, t.w, t.k, t.p.map(sp), t.f)]);
             m.im = (m.im || []).filter(a => !(a.y >= y0 && a.y < y1)).map(a => ({ ...a, y: sposta1(a.y) }));
             m.h = Math.max(PAGINA, m.h - PAGINA); dimensiona(); cambia(); fs.chiudi(); pagine(); } }, '🗑')] : []))));
       }
@@ -610,11 +619,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     if (PREF_MANO.gomma === 'parziale') {   // gomma parziale: taglia solo dove passa
       const nuovi: string[] = [];
       for (const s of m.t) { const t = decodTratto(s); if (!t.p.some(vic)) { nuovi.push(s); continue; } cambiato = true;
-        const pezzi: number[][][] = [[]]; for (const q of t.p) { if (vic(q)) pezzi.push([]); else pezzi[pezzi.length - 1].push(q); }
-        // U-197: i pezzi tengono il riempimento; in una forma chiusa l'ultimo pezzo continua nel primo, così il riempimento resta uno solo
-        const a = t.p[0], z = t.p[t.p.length - 1];
-        if (t.f && pezzi.length > 1 && !vic(a) && a[0] === z[0] && a[1] === z[1]) pezzi[0] = pezzi.pop()!.concat(pezzi[0].slice(1));
-        for (const x of pezzi) if (x.length > 1) nuovi.push(codTratto(t.c, t.w, t.k, x, t.f)); }
+        nuovi.push(...tagliaTratto(t, vic)); }
       m.t = nuovi;
     } else { const prima = m.t.length; m.t = m.t.filter(s => !decodTratto(s).p.some(vic)); cambiato = m.t.length !== prima; }
     if (cambiato) ridisegna();
