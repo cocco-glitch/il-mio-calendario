@@ -308,13 +308,13 @@ function vistaMese(): HTMLElement {
 }
 
 /** Dispone gli eventi sovrapposti in colonne affiancate. U-019: generica, così le sessioni del piano entrano nella stessa impaginazione. */
-function impagina<T extends { inizio: Date; fine: Date }>(occ: T[], giorno: Date): { o: T; s: number; e: number; col: number; ncol: number }[] {
+function impagina<T extends { inizio: Date; fine: Date }>(occ: T[], giorno: Date): { o: T; s: number; e: number; col: number; ncol: number; gr: number }[] {
   const voci = occ.map(o => {
     const s = minutoDelGiorno(o.inizio, giorno), e = minutoDelGiorno(o.fine, giorno);   // U-015: minuti d'orologio, non ms dalla mezzanotte
-    return { o, s, e: Math.max(e, s + 24), col: 0, ncol: 1 };
+    return { o, s, e: Math.max(e, s + 24), col: 0, ncol: 1, gr: 0 };
   }).sort((a, b) => a.s - b.s || b.e - a.e);
-  let gruppo: typeof voci = [], fineGruppo = -1;
-  const chiudi = () => { const n = Math.max(...gruppo.map(v => v.col)) + 1; gruppo.forEach(v => v.ncol = n); gruppo = []; fineGruppo = -1; };
+  let gruppo: typeof voci = [], fineGruppo = -1, ng = 0;
+  const chiudi = () => { const n = Math.max(...gruppo.map(v => v.col)) + 1; gruppo.forEach(v => { v.ncol = n; v.gr = ng; }); ng++; gruppo = []; fineGruppo = -1; };
   for (const v of voci) {
     if (gruppo.length && v.s >= fineGruppo) chiudi();
     const usate = new Set(gruppo.filter(x => x.e > v.s).map(x => x.col));
@@ -346,6 +346,8 @@ function vistaGriglia(nGiorni: number): HTMLElement {
       taskDelGiorno(g).map(t => h('button.mese-chip.task', { style: { '--c': coloreEvento(t) }, onclick: () => apriTask(t) }, '○ ' + t.titolo)));
   }));
 
+  // U-070: colonne per gruppo di sovrapposti che stanno a 24 px (larghezza dalla pagina di adesso; nel giorno nessun limite)
+  const maxCol = nGiorni === 1 ? Infinity : Math.max(1, Math.floor(((document.querySelector('main')?.clientWidth || innerWidth) - 44) / nGiorni / 24));
   const ore = h('div.gr-ore'); for (let i = 1; i < 24; i++) ore.appendChild(h('span', { style: { top: i * ORA_PX + 'px' } }, pad2(i) + ':00'));
   const corpo = h('div.gr-corpo', { style: { ...col, height: 24 * ORA_PX + 'px', '--ora': ORA_PX + 'px' } }, ore, giorni.map(g => {
     const colonna = h('div.gr-col' + (stessoGiorno(g, oggi()) ? '.oggi' : ''), {
@@ -365,14 +367,27 @@ function vistaGriglia(nGiorni: number): HTMLElement {
       const i = daDt(ymd(g) + 'T' + v.ora);
       blocchi.push({ inizio: i, fine: new Date(+i + v.min * 6e4), x });
     }
+    // U-070: per gruppo di sovrapposti al massimo le colonne larghe 24 px (D5.8); le voci in più vanno in un «+N» che apre il giorno.
+    // A 360 px la colonna della settimana è ~38 px: il gruppo diventa un riquadro col numero (prima 6 eventi = 6 colonne da 6 px)
+    const extra = new Map<number, { s: number; e: number; n: number; tot: number }>();
     for (const b of impagina(blocchi, g)) {
+      const n = Math.min(b.ncol, maxCol);
+      if (b.ncol > n && b.col >= n - 1) { const q = extra.get(b.gr) || { s: b.s, e: b.e, n, tot: 0 }; q.s = Math.min(q.s, b.s); q.e = Math.max(q.e, b.e); q.tot++; extra.set(b.gr, q); continue; }
       const { o, x } = b.o, v = x && x.v, breve = b.e - b.s < 45;
       const el = h('button.gr-ev' + (breve ? '.breve' : ''), {
-        style: { top: (b.s / 60) * ORA_PX + 'px', height: Math.max(20, ((b.e - b.s) / 60) * ORA_PX - 2) + 'px', left: (b.col / b.ncol) * 100 + '%', width: 'calc(' + 100 / b.ncol + '% - 2px)', '--c': o ? coloreEvento(o.ev) : v.speciale ? '#7c8597' : coloreChiave(v.k) },
+        style: { top: (b.s / 60) * ORA_PX + 'px', height: Math.max(20, ((b.e - b.s) / 60) * ORA_PX - 2) + 'px', left: (b.col / n) * 100 + '%', width: 'calc(' + 100 / n + '% - 2px)', '--c': o ? coloreEvento(o.ev) : v.speciale ? '#7c8597' : coloreChiave(v.k) },
         onclick: (e: Event) => { e.stopPropagation(); o ? apriEvento(o.ev, o) : rigaStudio(x).click(); },
       }, o ? [h('span.gr-ev-tit', null, o.ev.titolo), breve ? null : h('span.gr-ev-ora', null, hm(o.inizio) + (nGiorni === 1 ? ' – ' + hm(o.fine) : ''), o.ev.luogo && nGiorni === 1 ? ' · ' + o.ev.luogo : null), h('span.gr-maniglia', { 'aria-hidden': 'true' })]
         : [h('span.gr-ev-tit', null, (breve ? v.ora + ' ' : '') + (nGiorni === 1 ? Studio.nomeVoce(v) : v.speciale ? v.t : Studio.etichetta(v.k))), breve ? null : h('span.gr-ev-ora', null, v.ora + ' · ' + v.min + ' min')]);
       colonna.appendChild(o ? trascinabile(el, o, nGiorni) : el);
+    }
+    for (const q of extra.values()) {
+      const h0 = pad2(Math.floor(q.s / 60)) + ':' + pad2(q.s % 60);
+      colonna.appendChild(h('button.gr-ev.gr-piu', {
+        style: { top: (q.s / 60) * ORA_PX + 'px', height: Math.max(20, ((q.e - q.s) / 60) * ORA_PX - 2) + 'px', left: ((q.n - 1) / q.n) * 100 + '%', width: 'calc(' + 100 / q.n + '% - 2px)' },
+        'aria-label': (q.n === 1 ? q.tot + ' voci sovrapposte' : 'Altre ' + q.tot + ' voci') + ' dalle ' + h0 + ': apri il giorno',
+        onclick: (e: Event) => { e.stopPropagation(); vai('cal', 'giorno', g); },
+      }, (q.n === 1 ? '' : '+') + q.tot));
     }
     if (stessoGiorno(g, oggi())) {
       const ora = new Date();
