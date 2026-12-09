@@ -88,7 +88,7 @@ with sync_playwright() as p:
     importa('4.2', ('', 'piano', '2026-11-23'))
     importa('4.3', ('', 'piano', '2026-11-24'))
     ud4 = pg.evaluate("(Studio.pkStep().find(p => p.id === 'drv-ud-4') || {materie: []}).materie.flatMap(m => m.sottostep.map(s => s.k))")
-    ok(ud4 == ['B4.1', 'B4.2', 'B4.3'], 'B4.1–4.3 insieme nel corso «Step 4 (UD4) · da Drive», in ordine: %s' % ud4)
+    ok(ud4 == ['B4.1', 'B4.2', 'B4.3'], 'B4.1–4.3 insieme nel corso «Step 4 (UD4) · importati», in ordine: %s' % ud4)
     x = [pg.evaluate(CONTA, 'B4.%d' % i)['voci'] for i in (1, 2, 3)]
     ok(x == [['piano@2026-11-21'], ['piano@2026-11-23'], ['piano@2026-11-24']], 'B4.x nel piano nei giorni 21/23/24, senza duplicati: %s' % x)
     ok(pg.evaluate("Stato.tutti('pacchetto').filter(r => /^pk-drv-/.test(r.id)).length") == 0, 'nessun percorso a parte salvato (solo innesti)')
@@ -96,7 +96,7 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Importa ' + NOMI['3.3']).click(); pg.get_by_label('Corso di destinazione per B3.3').wait_for()
     pg.get_by_role('button', name='Inserisci B3.3').click(); pg.wait_for_timeout(300)
     ok(pg.evaluate(CONTA, 'B3.3') == {'corsi': ['step-3'], 'voci': ['piano@' + OGGI]} and pg.evaluate("Stato.tutti('innesto').length") == 5, 'reimportare aggiorna senza duplicare')
-    # cambia percorso: B3.4 al 25/11 nel piano «Importati da Drive»; B4.2 nel corso step-3
+    # cambia percorso: B3.4 al 25/11 nel piano «Quiz importati»; B4.2 nel corso step-3
     pg.get_by_role('button', name='Cambia percorso B3.4').click()
     pg.get_by_label('Piano di destinazione per B3.4').select_option(''); pg.get_by_label('Giorno nel piano per B3.4').fill('2026-11-25')
     pg.get_by_role('button', name='Sposta qui B3.4').click(); pg.wait_for_timeout(300)
@@ -141,7 +141,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function('!!window.__primoDisegno', timeout=5000)
     pd = pg.evaluate('window.__primoDisegno')
     ok(pd == {'inn': True, 'pk': False, 'bq': 'inn-B6.1', 'fogli': 0}, 'avvio: al primo disegno pk-drv-b-6.1 è già innesto (Banca passata), senza aprire fogli: %s' % pd)
-    ok(pg.evaluate("Studio.trovaSotto('B6.1').pk.id") == 'drv-ud-6', 'avvio: B6.1 nel corso «Step 6 (UD6) · da Drive»')
+    ok(pg.evaluate("Studio.trovaSotto('B6.1').pk.id") == 'drv-ud-6', 'avvio: B6.1 nel corso «Step 6 (UD6) · importati»')
     ok(not any('pacchetti da Drive' in (v.get('m') or '') for v in pg.evaluate('Registro.errori()')), 'avvio: nessun avviso di migrazione rimandata nel registro')
 
     # R1 allineamento (06/12), revisione: con Drive COLLEGATO la migrazione aspetta un sync riuscito. Se girasse all'avvio, l'innesto

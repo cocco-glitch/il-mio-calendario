@@ -1368,14 +1368,19 @@ await t('v0.58.2: ImportaDrive — traduci (schema 2 e 0.58) + riconosci (dove v
   vero(/ritardo/.test(r1.piani[0].motivo), 'motivo: in ritardo');
   vero(r1.piani.find(x => x.id === 'raff').punti < r1.piani[0].punti && r1.piani.some(x => x.id === ''), 'raffinamento sotto, piano «a parte» disponibile');
   const r2 = ID.riconosci(t2, corsi, [piano], '2026-11-19');
-  eq([r2.corsi[0].id, r2.corsi[0].punti], ['', 70], 'B4.1 senza corso UD4 → corso «Step 4 · da Drive»');
+  eq([r2.corsi[0].id, r2.corsi[0].punti], ['', 70], 'B4.1 senza corso UD4 → corso «Step 4 · importati»');
   eq([r2.piani[0].id, r2.piani[0].data, r2.piani[0].punti], ['piano', '2026-11-21', 100], 'B4.1 già previsto il 21/11 → resta il 21/11');
   const t3 = Object.assign({}, t2, { k: 'B4.2', sotto: '4.2', dataPacchetto: '2026-11-23' });
   const r3 = ID.riconosci(t3, corsi, [piano], '2026-11-19');
   eq([r3.piani[0].id, r3.piani[0].data, r3.piani[0].punti], ['piano', '2026-11-23', 80], 'B4.2 non previsto: dopo B4.1, nel giorno del pacchetto');
-  const corsoDrv = { tipo: 'step', id: 'drv-ud-4', step: 4, titolo: 'Step 4 (UD4) · da Drive', aggiornato: '', proprio: true, risorse: { libri: {}, quiz: {} }, materie: [{ m: 'B', nome: 'Biologia', libro: '', sottostep: [{ k: 'B4.1', n: '4.1', titolo: '', posizione: '', microstep: [], innesto: true }] }] };
+  const corsoDrv = { tipo: 'step', id: 'drv-ud-4', step: 4, titolo: 'Step 4 (UD4) · importati', aggiornato: '', proprio: true, risorse: { libri: {}, quiz: {} }, materie: [{ m: 'B', nome: 'Biologia', libro: '', sottostep: [{ k: 'B4.1', n: '4.1', titolo: '', posizione: '', microstep: [], innesto: true }] }] };
   const r4 = ID.riconosci(t3, [...corsi, corsoDrv], [piano], '2026-11-19');
   vero(r4.corsi[0].id === '' && r4.corsi.filter(x => x.id === '' || x.id === 'drv-ud-4').length === 1 && /Step 4 \(UD4\)/.test(r4.corsi[0].titolo), 'B4.2 va con B4.1 nel corso UD4 da Drive (un\'opzione sola)');
+  // U-191: un piano già finito non prende la stella; corso e piano a parte non dicono «da Drive» (servono anche al Centro)
+  const r5 = ID.riconosci(t1, corsi, [piano], '2026-12-01');
+  eq(r5.piani[0].id, '', 'B3.3 previsto in un piano finito il 21/11 → la stella va al piano a parte');
+  vero(/piano finito il 21\/11/.test(r5.piani.find(x => x.id === 'piano').motivo), 'il motivo dice che il piano è finito: ' + r5.piani.find(x => x.id === 'piano').motivo);
+  vero(!/da Drive/.test(r2.corsi[0].titolo + r5.piani[0].titolo) && /importati/i.test(r2.corsi[0].titolo) && /importati/i.test(r5.piani[0].titolo), 'nomi neutri: ' + r2.corsi[0].titolo + ' / ' + r5.piani[0].titolo);
   eq(ID.cmpNum('3.10', '3.9') > 0 && ID.cmpNum('4.1', '3.10') > 0, true, 'ordine numerico dei sotto-step');
   vero(/ImportaDrive\.applicaCorsi\(/.test(leggi('07-studio.ts')) && /ImportaDrive\.applicaPiani\(/.test(leggi('07-studio.ts')), 'Studio applica gli innesti in lettura');
   vero(/!x\.innesto/.test(leggi('07-extra.ts')), 'salvaPacchetto non salva gli innesti nel corso');

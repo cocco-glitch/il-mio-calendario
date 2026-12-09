@@ -308,20 +308,23 @@ const ImportaDrive = (() => {
       c.push({ id: pk.id, titolo: pk.titolo, punti, motivo });
     }
     const alto = c.some(x => x.punti >= 75);
-    c.push({ id: '', titolo: drv ? drv.titolo : 'Nuovo corso «Step ' + ud + (t.ud ? ' (' + t.ud + ')' : '') + ' · da Drive»', punti: alto ? 30 : 70,
+    // U-191: corso e piano a parte sono gli stessi per i quiz da Drive e per quelli scritti nel Centro: nome neutro, «importati»
+    c.push({ id: '', titolo: drv ? drv.titolo : 'Nuovo corso «Step ' + ud + (t.ud ? ' (' + t.ud + ')' : '') + ' · importati»', punti: alto ? 30 : 70,
       motivo: alto ? 'Un corso a parte per la UD ' + ud : 'Nessun tuo corso ha la UD ' + ud + ': ' + (drv ? 'va con gli altri ' + t.nome + ' ' + ud + '.x importati' : 'ne crea uno (ci andranno anche gli altri ' + ud + '.x)') });
     const pacchettoOk = t.dataPacchetto && t.dataPacchetto >= oggiK ? t.dataPacchetto : '';
     const p: DestinazioneDrive[] = [];
     for (const pi of piani) {
       if (pi.id === PIANO_DRV) continue;
+      // U-191: un piano già finito (ultimo giorno passato) non prende la stella: allungarlo a oggi non è la scelta migliore
+      const fine = pi.giorni.reduce((m, g) => g.data > m ? g.data : m, ''), finito = !!fine && fine < oggiK, giu = finito ? 70 : 0, cosa = finito ? ' · piano finito il ' + breve(fine) : '';
       const voci = vociDi(pi).filter(x => !x.v.innesto), gia = voci.find(x => x.v.k === t.k), raff = pi.modo === 'raffinamento' ? 25 : 0;
-      if (gia) { p.push({ id: pi.id, titolo: pi.titolo, punti: 100 - raff, data: gia.data >= oggiK ? gia.data : oggiK, motivo: gia.data >= oggiK ? 'Già previsto il ' + breve(gia.data) : 'Era previsto il ' + breve(gia.data) + ' (in ritardo): lo porto a oggi' }); continue; }
+      if (gia) { p.push({ id: pi.id, titolo: pi.titolo, punti: 100 - raff - giu, data: gia.data >= oggiK ? gia.data : oggiK, motivo: (gia.data >= oggiK ? 'Già previsto il ' + breve(gia.data) : 'Era previsto il ' + breve(gia.data) + ' (in ritardo): lo porto a oggi') + cosa }); continue; }
       const stessa = voci.filter(x => materiaDi(x.v.k) === t.cod && /^[A-Z]+\d/.test(x.v.k));
       const prec = stessa.filter(x => cmpNum(numeroK(x.v.k), t.sotto) < 0).sort((a, b) => cmpNum(numeroK(a.v.k), numeroK(b.v.k))).pop();
-      if (prec) { const d = pacchettoOk || [piuGiorni(prec.data, 1), oggiK].sort().pop()!; p.push({ id: pi.id, titolo: pi.titolo, punti: 80 - raff, data: d, motivo: 'Dopo ' + prec.v.k + ' (' + breve(prec.data) + ')' }); continue; }
-      p.push({ id: pi.id, titolo: pi.titolo, punti: (stessa.length ? 60 : 40) - raff, data: pacchettoOk || oggiK, motivo: stessa.length ? 'Piano con ' + t.nome : 'Piano senza ' + t.nome });
+      if (prec) { const d = pacchettoOk || [piuGiorni(prec.data, 1), oggiK].sort().pop()!; p.push({ id: pi.id, titolo: pi.titolo, punti: 80 - raff - giu, data: d, motivo: 'Dopo ' + prec.v.k + ' (' + breve(prec.data) + ')' + cosa }); continue; }
+      p.push({ id: pi.id, titolo: pi.titolo, punti: (stessa.length ? 60 : 40) - raff - giu, data: pacchettoOk || oggiK, motivo: (stessa.length ? 'Piano con ' + t.nome : 'Piano senza ' + t.nome) + cosa });
     }
-    p.push({ id: '', titolo: '📥 Piano «Importati da Drive»', punti: 35, data: pacchettoOk || oggiK, motivo: 'Un piano a parte solo per i quiz importati' });
+    p.push({ id: '', titolo: '📥 Piano «Quiz importati»', punti: 35, data: pacchettoOk || oggiK, motivo: 'Un piano a parte solo per i quiz importati' });
     const ord = (a: DestinazioneDrive, b: DestinazioneDrive) => b.punti - a.punti;
     return { corsi: c.sort(ord), piani: p.sort(ord) };
   }
@@ -336,7 +339,7 @@ const ImportaDrive = (() => {
       let i = x.corso ? out.findIndex(p => p.id === x.corso) : -1;
       if (i < 0) {
         const ud = udDi(numeroK(x.k)), id = CORSO_DRV + ud; i = out.findIndex(p => p.id === id);
-        if (i < 0) { out.push({ tipo: 'step', id, step: ud, titolo: 'Step ' + ud + (x.ud ? ' (' + x.ud + ')' : '') + ' · da Drive', aggiornato: x.aggiornato, proprio: true, descrizione: 'Quiz importati da Drive', risorse: { libri: {}, quiz: {} }, materie: [] }); i = out.length - 1; copiati.add(out[i]); }
+        if (i < 0) { out.push({ tipo: 'step', id, step: ud, titolo: 'Step ' + ud + (x.ud ? ' (' + x.ud + ')' : '') + ' · importati', aggiornato: x.aggiornato, proprio: true, descrizione: 'Quiz importati (Drive o Centro)', risorse: { libri: {}, quiz: {} }, materie: [] }); i = out.length - 1; copiati.add(out[i]); }
       }
       if (!copiati.has(out[i])) { out[i] = { ...out[i], materie: out[i].materie.slice() }; copiati.add(out[i]); }
       const pk = out[i];
@@ -367,7 +370,7 @@ const ImportaDrive = (() => {
     const out = base.slice(), copiati = new Set<PkPiano>();
     const metti = (pid: string, data: string, v: VocePiano) => {
       let i = out.findIndex(p => p.id === pid);
-      if (i < 0) { out.push({ tipo: 'piano', id: PIANO_DRV, titolo: '📥 Importati da Drive', aggiornato: '', giorniTeoria: 0, proprio: true, nota: 'Quiz importati da Drive', giorni: [] }); i = out.length - 1; copiati.add(out[i]); }
+      if (i < 0) { out.push({ tipo: 'piano', id: PIANO_DRV, titolo: '📥 Quiz importati', aggiornato: '', giorniTeoria: 0, proprio: true, nota: 'Quiz importati (Drive o Centro)', giorni: [] }); i = out.length - 1; copiati.add(out[i]); }
       if (!copiati.has(out[i])) { out[i] = { ...out[i], giorni: out[i].giorni.slice() }; copiati.add(out[i]); }
       const p = out[i], gi = p.giorni.findIndex(g => g.data === data);
       if (gi >= 0) p.giorni[gi] = { ...p.giorni[gi], voci: [...p.giorni[gi].voci, v] };
@@ -521,8 +524,8 @@ const ImportaDrive = (() => {
   const proponi = (t: { k: string; cod: string; nome: string; sotto: string; ud: string; dataPacchetto: string }) => riconosci(t, Studio.pkStep(), Studio.pianiAttivi());
 
   // ---------- Interfaccia ----------
-  const nomeCorso = (x: InnestoRec) => { const p = x.corso && Studio.pkStep().find(c => c.id === x.corso); return p ? p.titolo : 'Step ' + udDi(numeroK(x.k)) + ' · da Drive'; };
-  const nomePiano = (x: InnestoRec) => { const p = x.piano && Studio.pkPiani().find(c => c.id === x.piano); return p ? p.titolo : '📥 Importati da Drive'; };
+  const nomeCorso = (x: InnestoRec) => { const p = x.corso && Studio.pkStep().find(c => c.id === x.corso); return p ? p.titolo : 'Step ' + udDi(numeroK(x.k)) + ' · importati'; };
+  const nomePiano = (x: InnestoRec) => { const p = x.piano && Studio.pkPiani().find(c => c.id === x.piano); return p ? p.titolo : '📥 Quiz importati'; };
   const dove = (x: InnestoRec) => nomeCorso(x) + ' · ' + nomePiano(x) + ', ' + (x.data === ymd(oggi()) ? 'oggi' : breve(x.data));
   /** Il pannello «Dove lo metto?»: corso e piano riconosciuti (cambiabili), giorno, conferma. */
   function pannelloScelta(k: string, titolo: string, d: { corsi: DestinazioneDrive[]; piani: DestinazioneDrive[] }, iniziale: SceltaDrive | null, etichetta: string, ok: (sc: SceltaDrive) => void): HTMLElement {
