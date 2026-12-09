@@ -119,7 +119,7 @@ function vistaGuasta(e: unknown): HTMLElement {
     h('div.bottoni', null,
       UI.scheda === 'altro' ? null : h('button.btn', { onclick: () => { UI.altroSez = 'dati'; vai('altro'); } }, 'Apri Dati e backup'),
       h('button.btn.neutro', { onclick: scaricaDatiEmergenza }, 'Scarica una copia dei dati'),
-      h('button.btn.neutro', { onclick: () => conAiuti(() => Aiuti.problemi()) }, 'Segnala il problema'))));
+      h('button.btn.neutro', { onclick: apriProblemi }, 'Segnala il problema'))));
 }
 /** Ricostruisce l'intera schermata (le viste sono leggere: va benissimo così). */
 /** 06/12 (cerca_studio instabile): `Stato.ascolta(disegna)` ridisegna la vista a ogni salvataggio, anche in sottofondo (ripassi, notifiche,

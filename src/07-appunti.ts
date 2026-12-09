@@ -395,12 +395,15 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   }
   mostraModo();
   // v0.33: modelli di pagina (solo per un appunto nuovo e vuoto)
-  const modelli = a || ap.testo ? null : h('div.chips.appunto-modelli', null, h('span.tenue.piccolo', null, 'Modello:'), MODELLI_APPUNTO.map(md => h('button.chip' + (md.id === 'vuoto' ? '.attivo' : ''), { title: md.sotto, onclick: (e: Event) => {
-    modelli!.querySelectorAll('.chip').forEach(c => c.classList.toggle('attivo', c === e.currentTarget));
+  // U-158: un solo elenco di modelli (Formula e Definizione stavano a parte in «Seleziona»); 8 modelli → riga piegata (⭐ menu), tutorial «apmodello»
+  const sommModello = h('summary', null, 'Modello: Vuoto');
+  const modelli = a || ap.testo ? null : h('details.appunto-modelli', null, sommModello, h('div.chips', null, MODELLI_APPUNTO.map(md => h('button.chip' + (md.id === 'vuoto' ? '.attivo' : ''), { title: md.sotto, onclick: (e: Event) => {
+    modelli!.querySelectorAll('.chip').forEach(c => c.classList.toggle('attivo', c === e.currentTarget)); sommModello.textContent = 'Modello: ' + md.nome; (modelli as HTMLDetailsElement).open = false;
     if (!testo.value.trim() || MODELLI_APPUNTO.some(x => x.testo === testo.value)) testo.value = md.testo;
     if (pagina && manoVuota(pagina.dati())) { svuota(zonaMano); pagina = paginaMano(zonaMano, undefined, modifica, md.sf, opzMano); } else if (!pagina) sfondoModello = md.sf;
     avviso(md.nome + ': ' + md.sotto, 2500);
-  } }, md.nome)));
+  } }, md.nome))));
+  if (modelli && (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('apmodello'), true), 700);
   v.corpo.append(h('div.appunto', null, titolo, sceltaStep, stato, modelli, scambio, zonaMano, fileIns, barra, bollaCalcolo, testo, anteprima, riass));
   aggiornaStato();
   setTimeout(() => { if (modo === 'mano' && !alRiassunto && a) return; const el = alRiassunto ? riass : a ? testo : titolo; const att = document.activeElement; if (att && att !== document.body && (att as HTMLElement).matches('input, textarea')) return; el.focus(); if (alRiassunto) el.scrollIntoView({ block: 'center' }); }, 80);
@@ -613,5 +616,7 @@ const MODELLI_APPUNTO: { id: string; nome: string; sotto: string; testo: string;
   { id: 'cornell', nome: 'Cornell', sotto: 'Spunti · appunti · riassunto', testo: '# Argomento\n- \n- domanda-spunto? :: risposta\n\n# Argomento 2\n- \n', sf: 'cornell' },
   { id: 'esercizio', nome: 'Esercizio', sotto: 'Dati · formule · svolgimento · errore', testo: '# Testo e dati\n- \n\n# Formule che servono\n- {{formula}}\n\n# Svolgimento\n1. \n\n# Risultato ed errore fatto\n- Risultato: \n- Errore che ho fatto :: cosa ricordare la prossima volta\n', sf: 'esercizio' },
   { id: 'reazione', nome: 'Reazione', sotto: 'Reagenti · condizioni · meccanismo · prodotti', testo: '# Reazione\n- Reagenti: \n- Condizioni / catalizzatore: \n- Prodotti: \n\n# Meccanismo\n1. \n\n# Da ricordare\n- Prodotto di questa reazione :: \n- Il catalizzatore è {{…}}\n', sf: 'quadretti' },
+  { id: 'formula', nome: 'Formula', sotto: 'Formula · simboli · unità · esempio', testo: '# Formula\n- {{formula}}\n\n# Simboli\n- simbolo :: significato\n\n# Unità\n- \n\n# Esempio\n- \n', sf: 'quadretti' },
+  { id: 'definizione', nome: 'Definizione', sotto: 'Termine · esempio · differenze', testo: '# Termine\n- Definizione di termine :: \n\n# Esempio\n- \n\n# Differenze\n- Differenza con concetto simile :: \n', sf: 'righe' },
   { id: 'confronto', nome: 'Confronto', sotto: 'A vs B: somiglianze e differenze', testo: '# A\n- \n\n# B\n- \n\n# Differenze chiave\n- Differenza tra A e B :: \n', sf: 'righe' },
 ];

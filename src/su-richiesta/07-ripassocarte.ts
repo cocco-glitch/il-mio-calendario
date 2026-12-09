@@ -108,9 +108,8 @@ const RipassoCarte = (() => {
       avviaCarte(undefined, NOMI_MODO[f.modo], { coda: s.coda, libere: s.libere, fine: s.fine });
     } });
   }
-  // A115–A116, A119, A122, A124: modelli formula/definizione, appunti mai ripassati, concetti non consolidati, quiz cumulativo.
-  const MODELLI: [string, string][] = [['Formula', '# Formula\n- {{formula}}\n\n# Simboli\n- simbolo :: significato\n\n# Unità\n- \n\n# Esempio\n- \n'],
-    ['Definizione', '# Termine\n- Definizione di termine :: \n\n# Esempio\n- \n\n# Differenze\n- Differenza con concetto simile :: \n']];
+  // A119, A122, A124: appunti mai ripassati, concetti non consolidati, quiz cumulativo. U-158: i modelli Formula e Definizione (A115–A116)
+  // sono nell'elenco unico dei modelli dell'appunto nuovo (MODELLI_APPUNTO in 07-appunti.ts), non più qui.
   /** Etichette dei concetti dell'appunto (origine del quiz) che non sono consolidati; stato() del motore. */
   function deboli(a: Appunto, k = oggi()): string[] {
     const o = a.origine; if (!o) return [];
@@ -125,9 +124,8 @@ const RipassoCarte = (() => {
     const righe = Appunti.tutti().map(a => { const d = deboli(a, k);
       return h('label.ripasso-filtro', { style: { display: 'flex', gap: '10px', alignItems: 'center', minHeight: '44px' } }, h('input', { type: 'checkbox', style: { width: '22px', height: '22px', flex: 'none' }, 'aria-label': 'Scegli ' + (a.titolo || 'Appunto'), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? scelti.add(a.id) : scelti.delete(a.id); conta(); } }),
         h('span', null, (a.titolo || 'Appunto') + (mai(a) ? ' · 🔶 mai ripassato' : '') + (d.length ? ' · ⚠️ da consolidare: ' + d.join(', ') : ''))); });
-    const modelli = h('div.chips', { 'aria-label': 'Nuovo da modello' }, MODELLI.map(([n, t]) => h('button.chip', { onclick: () => { f.chiudi(); apriAppunto(undefined, { titolo: n, testo: t }); } }, n)));
     conta();
-    const f = foglio({ titolo: 'Seleziona appunti', corpo: h('div.ripasso-misura', null, modelli, ...righe, stato), etichettaSalva: 'Quiz cumulativo', senzaBozza: true, salva: () => {
+    const f = foglio({ titolo: 'Seleziona appunti', corpo: h('div.ripasso-misura', null, ...righe, stato), etichettaSalva: 'Quiz cumulativo', senzaBozza: true, salva: () => {
       if (!conta()) { avviso('Scegli appunti con righe «domanda :: risposta» o {{…}}.'); return false; }
       avviaCarte([...scelti].map(i => 'mz-ap-' + i.replace(/^ap-/, '')), 'Quiz cumulativo');
     } });

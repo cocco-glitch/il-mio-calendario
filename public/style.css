@@ -725,7 +725,7 @@ a.ap-link { color: var(--accento-testo); font-weight: 600; text-decoration: unde
 .dom-appunto { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; padding: 8px 10px; border-radius: var(--r-m); background: color-mix(in srgb, var(--accento) 7%, var(--sup)); }
 .dom-appunto summary { font-size: 13px; font-weight: 600; color: var(--accento-testo); }
 .mano-azioni { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 4px 8px; border-radius: var(--r-m); background: color-mix(in srgb, #4c6ef5 10%, var(--sup)); }
-.appunto-modelli { flex-wrap: wrap; }
+.appunto-modelli > .chips { flex-wrap: wrap; margin-top: 6px; }
 
 /* ==========================================================
    v0.34 — REBRANDING «Mix» (A impaginazione · B aggiungi in alto · C dati in tessere)
@@ -981,7 +981,6 @@ button, a, .chip, [role=tab], .nota-tessera { touch-action: manipulation; }   /*
 }
 @media (min-width: 700px) and (orientation: landscape) and (max-height: 900px) {
   .appunto .appunto-titolo { font-size: var(--t-3); padding: 8px 12px; }
-  .appunto-modelli { flex-wrap: nowrap; overflow-x: auto; }
   .visore-testa { min-height: 52px; }
 }
 /* v0.42 assistente, quiz creati in app */

@@ -51,6 +51,10 @@ function conStrumentiQuiz(fn: () => void): void {
 function conAiuti(fn: () => void, zitto = false): void {
   caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined').then(fn, (e: Error) => { if (zitto) console.warn('aiuti non caricati:', e.message); else avviso('⚠️ Suggerimenti non disponibili: ' + e.message); });
 }
+/** «Problemi tecnici» (registro locale): nel chunk backup.js, con i dati del dispositivo. */
+function apriProblemi(): void {
+  caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(() => Backup.problemi(), (e: Error) => avviso('⚠️ Registro non disponibile: ' + e.message));
+}
 /** K-02 (09/12): archivio delle registrazioni audio ('imc-audio': 'reg' = schede, 'pezzi' = audio a blocchi di 10 s). Unico punto che ne crea lo schema
  *  (lo usano il chunk della lezione audio, l'avviso all'avvio e lo svuotamento al cambio di account). */
 function dbAudio(): Promise<IDBDatabase | null> {

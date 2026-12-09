@@ -35,6 +35,7 @@ const Aiuti = (() => {
     { id: 'evaltri', dove: [], sel: '.ev-altri > summary', testo: 'Ripetizione, luogo, avvisi, checklist, note e allegati sono in questa riga: toccala per aprirli.' },
     { id: 'restringi', dove: [], sel: '.studia-restringi > summary', testo: 'Materia, step, concetto e metodi sono piegati in «Restringi»: aprilo per studiare solo una parte. Senza scelte la sessione attinge a tutto il piano.' },
     { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI sono piegati qui, con i valori di sempre. Tocca la riga per aprirli.' },
+    { id: 'apmodello', dove: [], sel: '.appunto-modelli > summary', testo: 'Il modello della pagina si sceglie in questa riga: Lezione, Cornell, Esercizio, Formula, Definizione e altri. Toccala per aprirla.' },
     { id: 'altreopzioni', dove: [], sel: '.centro-altre > summary, .cq-quantita > summary', testo: 'Le opzioni usate meno spesso sono piegate qui, con i valori di sempre. Tocca la riga per aprirle.' },
     // 06/12 (⭐ tasti multifunzione): un «Tieni premuto per…» per ogni tasto nuovo con il tocco prolungato
     { id: 'lungoevento', dove: ['cal'], sel: 'button.voce-lista.ha-lungo', testo: 'Tieni premuto un impegno per modificarlo, duplicarlo o eliminarlo.' },
@@ -120,36 +121,6 @@ const Aiuti = (() => {
     mostra(): void {
       const lista = ELENCO.filter(a => a.dove.includes(UI.scheda)).map(a => [a, ancora(a)] as [Aiuto, HTMLElement | null]).filter((x): x is [Aiuto, HTMLElement] => !!x[1]);
       if (lista.length) { giaMostrato = true; apri(lista, 0); } else avviso('Su questa schermata non ci sono suggerimenti.');
-    },
-    /** Accorgimento 6 (06/12, decisione 3a): «Problemi tecnici» (Altro › I miei dati). Anteprima del registro locale, poi
-     *  Condividi, Copia, Scarica .txt, Svuota. Nessun invio automatico: esce dal dispositivo solo se lo condividi tu. */
-    problemi(): void {
-      const extra = () => 'Salvataggio: ' + DB.modo + (IA.rigaDiagnostica() ? ' · AI: ' + IA.rigaDiagnostica() : '');
-      const pre = h('pre.registro-anteprima', { tabindex: '0', 'aria-label': 'Anteprima del registro' }) as HTMLElement;
-      const aggiorna = () => { pre.textContent = Registro.testo(extra()); };
-      aggiorna();
-      const condividi = async () => {
-        const t = Registro.testo(extra());
-        if (navigator.share) try { await navigator.share({ text: t }); return; } catch (e: any) { if (e.name === 'AbortError') return; }
-        copia();
-      };
-      const copia = () => navigator.clipboard.writeText(Registro.testo(extra())).then(() => avviso('Registro copiato: incollalo nel messaggio.'), () => avviso('Non riesco a copiarlo: usa «Scarica .txt».'));
-      const scarica = () => {
-        const a = h('a', { href: URL.createObjectURL(new Blob([Registro.testo(extra())], { type: 'text/plain' })), download: 'registro-calendario-' + ymd(oggi()) + '.txt' }) as HTMLAnchorElement;
-        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      };
-      const svuota = async () => {
-        if (await chiedi('Svuotare il registro?', [{ testo: 'Svuota', valore: 'si', pericolo: true }], 'Problemi e ultime azioni registrati su questo dispositivo verranno cancellati.') !== 'si') return;
-        Registro.svuota(); aggiorna(); avviso('Registro svuotato.');
-      };
-      foglio({ titolo: 'Problemi tecnici', senzaBozza: true, corpo: h('div', null,
-        h('p.tenue.piccolo', null, 'Errori e ultime azioni di questo dispositivo. Non contiene testi, appunti o chiavi: restano qui finché non li condividi tu.'),
-        pre,
-        h('div.bottoni.registro-azioni', null,
-          h('button.btn', { type: 'button', onclick: () => void condividi() }, 'Condividi'),
-          h('button.btn.neutro', { type: 'button', onclick: copia }, 'Copia'),
-          h('button.btn.neutro', { type: 'button', onclick: scarica }, 'Scarica .txt'),
-          h('button.btn.neutro', { type: 'button', onclick: () => void svuota() }, 'Svuota'))) as HTMLElement });
     },
   };
 })();

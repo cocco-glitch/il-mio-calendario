@@ -69,11 +69,14 @@ with sync_playwright() as p:
     pg.wait_for_selector('.carte-fine')
     ok(pg.locator('.carte-fine-num').text_content() == '2/2', 'quiz cumulativo: 2 carte da 2 appunti')
     pg.get_by_role('button', name='Fine').click(); pg.wait_for_timeout(150)
-    # A115–A116: modelli
+    # A115–A116: modelli. U-158: stanno nell'elenco unico dei modelli dell'appunto nuovo, non più nel foglio «Seleziona»
+    apri(); ok(pg.locator('.ripasso-misura .chip').count() == 0, 'U-158: «Seleziona» serve solo a scegliere gli appunti (nessun modello lì)')
+    pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, .dialogo-sfondo').forEach(e => e.remove())")
     for nome, attesi in (('Formula', ['# Simboli', '# Unità', '# Esempio']), ('Definizione', ['# Termine', '# Esempio', '# Differenze'])):
-        apri(); pg.locator('.ripasso-misura .chip', has_text=nome).click(); pg.wait_for_selector('.appunto-testo')
+        pg.get_by_role('button', name='＋ Nuovo appunto').click(); pg.wait_for_selector('.appunto-modelli > summary')
+        pg.click('.appunto-modelli > summary'); pg.locator('.appunto-modelli .chip', has_text=nome).click()
         t = pg.input_value('.appunto-testo')
-        ok(all(x in t for x in attesi) and pg.locator('.ripasso-misura').count() == 0, 'A115/A116: modello %s nel nuovo appunto' % nome)
+        ok(all(x in t for x in attesi) and pg.locator('.appunto-modelli > summary').inner_text() == 'Modello: ' + nome, 'A115/A116: modello %s nel nuovo appunto, dall’elenco unico' % nome)
         pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, .dialogo-sfondo').forEach(e => e.remove())"); pg.wait_for_timeout(100)
     ok(not ai, 'nessuna richiesta AI')
     b.close()

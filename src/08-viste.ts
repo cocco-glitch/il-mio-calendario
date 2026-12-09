@@ -590,7 +590,7 @@ function vistaAltro(): HTMLElement {
       h('div.bottoni', null,
         h('button.btn', { onclick: esporta }, 'Esporta backup'),
         h('button.btn.neutro', { onclick: () => fileImport.click() }, 'Importa backup'), fileImport));
-  const versione = h('div.tenue.piccolo.centro', null, 'Il mio calendario · v' + VERSIONE, ' · ', h('button.btn-testo', { type: 'button', onclick: () => conAiuti(() => Aiuti.problemi()) }, 'Problemi tecnici (' + Registro.errori().length + ')'));   // accorgimento 6
+  const versione = h('div.tenue.piccolo.centro', null, 'Il mio calendario · v' + VERSIONE, ' · ', h('button.btn-testo', { type: 'button', onclick: apriProblemi }, 'Problemi tecnici (' + Registro.errori().length + ')'));   // accorgimento 6
 
   // v0.34: Altro = scorciatoie in vista + 4 gruppi di impostazioni (sotto-pagine)
   switch (UI.altroSez) {
