@@ -263,8 +263,9 @@ function salvaPacchetto(pk: PkStep): void {
   if (pk.id.startsWith('drv-ud-')) return;
   pk.materie = pk.materie.filter(m => !m.sottostep.length || m.sottostep.some(x => !x.innesto)).map(m => ({ ...m, sottostep: m.sottostep.filter(x => !x.innesto).map(x => x.microstep.some(z => z.innesto) ? { ...x, microstep: x.microstep.filter(z => !z.innesto) } : x) }));
   pk.aggiornato = ymd(new Date()); const r = pacchettoRec(pk) || { id: 'pk-' + pk.id, type: 'pacchetto', updatedAt: 0 } as Rec; r.contenuto = pk; r.deleted = false; Stato.salva(r); }
-function nuovoCodice(nome: string): string {
-  const usati = new Set([...tutteLeSchede().map(x => x.mat.m), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), ...Stato.tutti<MateriaRec>('materia').map(m => m.codice)]);
+/** K-08: `anche` = codici già scelti e non ancora salvati (le materie nuove dell'editor del corso). */
+function nuovoCodice(nome: string, anche: string[] = []): string {
+  const usati = new Set([...tutteLeSchede().map(x => x.mat.m), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), ...Stato.tutti<MateriaRec>('materia').map(m => m.codice), ...anche]);
   const base = norm(nome).replace(/[^a-z]/g, '').toUpperCase() || 'M';
   for (let l = 2; l <= base.length; l++) if (!usati.has(base.slice(0, l))) return base.slice(0, l);
   let i = 2; while (usati.has(base.slice(0, 3) + 'X'.repeat(i - 1))) i++; return base.slice(0, 3) + 'X'.repeat(i - 1);
@@ -299,11 +300,12 @@ function editorCorso(pk0?: PkStep): void {
   const pk: PkStep = pk0 ? JSON.parse(JSON.stringify(pk0)) : { tipo: 'step', id: 'corso-' + uid().slice(0, 8), step: 1000 + Studio.pkStep().filter(p => p.proprio).length, titolo: '', aggiornato: ymd(new Date()), proprio: true, risorse: { libri: {}, quiz: {} }, materie: [] };
   const titolo = h('input.titolo-grande', { type: 'text', placeholder: 'Es. Anatomia I, Inglese B2, Patente…', value: pk.titolo }) as HTMLInputElement;
   const descr = h('textarea', { rows: 2, placeholder: 'Descrizione (facoltativa)', value: pk.descrizione || '' }) as HTMLTextAreaElement;
-  const zonaMat = h('div');
+  const zonaMat = h('div'), colori = new Map<string, string>();   // K-08: i record `materia` si scrivono solo con «Salva»
+  const codice = (nome: string) => nuovoCodice(nome, pk.materie.map(m => m.m));
   function disegnaMat(): void {
     svuota(zonaMat);
     pk.materie.forEach((m, i) => zonaMat.appendChild(h('div.cat-riga', null,
-      h('input', { type: 'color', value: coloreMateria(m.m), onchange: (e: Event) => { Stato.salva({ id: 'mat-' + m.m, type: 'materia', updatedAt: 0, codice: m.m, nome: m.nome, colore: (e.target as HTMLInputElement).value } as MateriaRec); } }),
+      h('input', { type: 'color', value: coloreMateria(m.m), onchange: (e: Event) => { colori.set(m.m, (e.target as HTMLInputElement).value); } }),
       h('input', { type: 'text', value: m.nome, onchange: (e: Event) => { m.nome = (e.target as HTMLInputElement).value.trim() || m.nome; } }),
       h('input', { type: 'text', value: m.libro, placeholder: 'libro/fonte', style: { maxWidth: '110px' }, onchange: (e: Event) => { m.libro = (e.target as HTMLInputElement).value.trim(); } }),
       h('button.btn-ico', { 'aria-label': 'Togli materia', onclick: () => { if (m.sottostep.length) { avviso('Prima togli gli argomenti di questa materia.'); return; } pk.materie.splice(i, 1); disegnaMat(); } }, icona('x', 18)))));
@@ -311,9 +313,8 @@ function editorCorso(pk0?: PkStep): void {
   disegnaMat();
   const nuovaMat = h('input', { type: 'text', placeholder: '+ Materia (es. Anatomia) e Invio', onkeydown: (e: KeyboardEvent) => {
     if (e.key !== 'Enter' || !nuovaMat.value.trim()) return;
-    const nome = nuovaMat.value.trim(), codice = nuovoCodice(nome);
-    pk.materie.push({ m: codice, nome, libro: '', sottostep: [] });
-    Stato.salva({ id: 'mat-' + codice, type: 'materia', updatedAt: 0, codice, nome, colore: PALETTE_MATERIE[(tutteLeSchede().length + pk.materie.length) % PALETTE_MATERIE.length] } as MateriaRec);
+    const nome = nuovaMat.value.trim(), c = codice(nome);
+    pk.materie.push({ m: c, nome, libro: '', sottostep: [] }); colori.set(c, PALETTE_MATERIE[(tutteLeSchede().length + pk.materie.length) % PALETTE_MATERIE.length]);
     nuovaMat.value = ''; disegnaMat();
   } }) as HTMLInputElement;
   const f = foglio({ titolo: pk0 ? 'Corso' : 'Nuovo corso di studio', corpo: h('div.modulo', null, titolo,
@@ -321,9 +322,11 @@ function editorCorso(pk0?: PkStep): void {
       h('div.gruppo', null, h('div.gruppo-titolo', null, 'Descrizione'), descr)),
     salva: () => {
       if (!titolo.value.trim()) { avviso('Dai un nome al corso'); return false; }
-      if (nuovaMat.value.trim()) { const nome = nuovaMat.value.trim(); pk.materie.push({ m: nuovoCodice(nome), nome, libro: '', sottostep: [] }); }
+      if (nuovaMat.value.trim()) { const nome = nuovaMat.value.trim(); pk.materie.push({ m: codice(nome), nome, libro: '', sottostep: [] }); }
       if (!pk.materie.length) { avviso('Aggiungi almeno una materia'); return false; }
       pk.titolo = titolo.value.trim(); pk.descrizione = descr.value.trim() || undefined;
+      for (const m of pk.materie) { const r = Stato.prendi<MateriaRec>('mat-' + m.m);   // K-08: nuove, rinominate o ricolorate
+        if (!r || r.deleted || r.nome !== m.nome || colori.has(m.m)) Stato.salva({ ...r, id: 'mat-' + m.m, type: 'materia', updatedAt: 0, codice: m.m, nome: m.nome, colore: colori.get(m.m) || r && r.colore || coloreMateria(m.m), deleted: undefined } as MateriaRec); }
       salvaPacchetto(pk); UI.studioStep = pk.id; UI.studioVista = 'schede';
     },
     elimina: pk0 ? () => chiedi('Eliminare il corso?', [{ testo: 'Elimina il corso', valore: 'si', pericolo: true }], pk.titolo + ': i progressi restano salvati ma il corso sparisce.').then(s => { if (s) { Stato.elimina('pk-' + pk.id); UI.studioStep = ''; f.chiudi(); } }) : undefined });
