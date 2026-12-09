@@ -45,6 +45,10 @@ interface LavoroQuiz {
   checkpoint?: CheckpointLavoroQuiz[];
   /** B4: indice del primo checkpoint dopo l'ultimo «Rigenera tutte» (il controllo dei lotti a vuoto riparte da lì) */
   giroDa?: number;
+  /** 09/12 (scelta dell'utente): l'unità toccata con «Rigenera»/«Riprendi» passa in testa alla coda (la più recente prima) */
+  prioritaIl?: number | null;
+  /** 09/12 (scelta dell'utente): giri di rigenerazione automatica già fatti (massimo AUTO_GIRI) */
+  autoGiri?: number;
 }
 interface LeaseCodaQuiz { account: string; proprietario: string; scadeIl: number; aggiornatoIl: number; vivo?: boolean; }
 
@@ -215,7 +219,7 @@ const CodaQuiz = (() => {
   }
   const pausa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'in_pausa', ora));
   /** subito: ripresa chiesta a mano da Crea quiz, senza l'attesa lasciata dall'errore precedente. */
-  const riprendi = (account: string, id: string, ora = Date.now(), subito = false) => aggiorna(account, id, l => subito ? { ...cambia(l, 'in_coda', ora), prossimoTentativoIl: null } : cambia(l, 'in_coda', ora));
+  const riprendi = (account: string, id: string, ora = Date.now(), subito = false) => aggiorna(account, id, l => ({ ...cambia(l, 'in_coda', ora), ...(subito ? { prossimoTentativoIl: null } : {}), prioritaIl: ora }));
   const annulla = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => TERMINALI.has(l.stato) ? { ...l } : cambia(l, 'annullato', ora));
   const completa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'completato', ora));
   const segnaRichiesta = (account: string,id: string) => aggiorna(account,id,l => l.stato==='in_esecuzione' ? { ...l, richiestaInCorso: true } : { ...l });
@@ -263,14 +267,22 @@ const CodaQuiz = (() => {
       for (const x of sospese) revisioni.push(rev(x.domanda, 'da_rivedere', [x.motivo]));
       const valide = risultati.length + revisioni.filter(r => r.domanda.daVerificare).length;
       const ultimi = [...cps.slice(l.giroDa || 0), cp].slice(-3), fermo = ultimi.length === 3 && ultimi.every(x => !x.ottenute);   // 3 lotti di fila senza pronte: la fonte non basta
-      const pieno = valide >= Math.max(1, totale), fine = pieno || fermo;
+      const pieno = valide >= Math.max(1, totale);
+      // 09/12 (scelta dell'utente): fermo a quiz non pieno → fino a AUTO_GIRI «Rigenera» automatici prima della pausa (le sospese in archivio, conteggio da capo)
+      const auto = !pieno && fermo && (l.autoGiri || 0) < AUTO_GIRI;
       // B4: a quiz pieno le sospese avanzate non servono più (come in Crea quiz): vanno in archivio
-      const storiche = pieno ? [...(l.revisioniStoriche || []), ...revisioni.filter(sospesa)] : l.revisioniStoriche;
-      if (pieno) for (let i = revisioni.length - 1; i >= 0; i--) if (sospesa(revisioni[i])) revisioni.splice(i, 1);
-      return { ...cambia(l, pieno ? 'completato' : fermo ? 'in_pausa' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni, revisioniStoriche: storiche,
-        rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora), checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null, ultimoErrore: !pieno && fermo ? '3 lotti di fila senza domande valide: riprendi per riprovare con altri modelli' : null };
+      const storiche = pieno || auto ? [...(l.revisioniStoriche || []), ...revisioni.filter(sospesa)] : l.revisioniStoriche;
+      if (pieno || auto) for (let i = revisioni.length - 1; i >= 0; i--) if (sospesa(revisioni[i])) revisioni.splice(i, 1);
+      const pausa = fermo && !pieno && !auto;
+      return { ...cambia(l, pieno ? 'completato' : pausa ? 'in_pausa' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni, revisioniStoriche: storiche,
+        ...(auto ? { autoGiri: (l.autoGiri || 0) + 1, giroDa: cps.length + 1 } : {}),
+        rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora), checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null,
+        ultimoErrore: pausa ? '3 lotti di fila senza domande valide anche dopo ' + AUTO_GIRI + ' giri automatici: «Rigenera» per riprovare con altri modelli'
+          : auto ? 'Giro automatico ' + ((l.autoGiri || 0) + 1) + ' di ' + AUTO_GIRI + ': rigenero le domande mancanti' : null };
     });
   }
+  /** 09/12 (scelta dell'utente): giri di «Rigenera» automatici di un'unità del cervello prima di fermarsi e chiedere. */
+  const AUTO_GIRI = 2;
   /** B4: domanda del cervello bocciata dal revisore (non quella pronta in attesa della verifica scientifica). */
   const sospesa = (r: RevisioneDomandaQuiz) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
   /** 06/12 (regola dell'utente: «pronta» = tutte le richieste fatte bene). Bocciata = da rivedere e non in attesa della verifica dello studente. */
@@ -292,7 +304,7 @@ const CodaQuiz = (() => {
       const via = (l.revisioni || []).filter(bocciata);   // 06/12: tutte le bocciate (anche del percorso storico), senza tetto di giri
       if (!via.length) throw new Error('nessuna domanda in coda da rigenerare');
       return { ...l, stato: 'in_coda', aggiornatoIl: ora, revisioni: (l.revisioni || []).filter(r => !bocciata(r)), revisioniStoriche: [...(l.revisioniStoriche || []), ...via],
-        rigenerazioni: (l.rigenerazioni || 0) + 1, giroDa: (l.checkpoint || []).length, prossimoTentativoIl: null, ultimoErrore: null };
+        rigenerazioni: (l.rigenerazioni || 0) + 1, giroDa: (l.checkpoint || []).length, prossimoTentativoIl: null, ultimoErrore: null, prioritaIl: ora, autoGiri: 0 };
     });
   }
   /** B4 «Scrivila tu» (domanda scritta a mano, entra tra le pronte) ed «Elimina» (esce dalla coda, resta in archivio). */
@@ -319,7 +331,8 @@ const CodaQuiz = (() => {
       const revisioni = (l.revisioni || []).slice(), i = revisioni.findIndex(x => x.id === domandaId && x.stato === 'da_rivedere');
       if (i < 0) throw new Error('domanda da rivedere non trovata');
       const [vecchia] = revisioni.splice(i, 1), storiche = [...(l.revisioniStoriche || []), vecchia];
-      return { ...l, stato: 'in_coda', aggiornatoIl: ora, revisioni, revisioniStoriche: storiche, rigenerazioni: (l.rigenerazioni || 0) + 1, prossimoTentativoIl: null, ultimoErrore: null };
+      return { ...l, stato: 'in_coda', aggiornatoIl: ora, revisioni, revisioniStoriche: storiche, rigenerazioni: (l.rigenerazioni || 0) + 1, prossimoTentativoIl: null, ultimoErrore: null,
+        giroDa: (l.checkpoint || []).length, prioritaIl: ora, autoGiri: 0 };   // 09/12: in testa alla coda; i lotti a vuoto di prima non la rimettono subito in pausa
     });
   }
   /** Riapre soltanto la correzione dopo un fix della pipeline: conserva domanda e cronologia, senza nuova generazione. */
@@ -392,7 +405,7 @@ const CodaQuiz = (() => {
         if (!lease || lease.proprietario !== proprietario || lease.scadeIl <= ora) return;
         tuttiDaStore(sj, xs => {
           const candidati = xs.filter(x => x.account === acc && (!soloLavori || soloLavori.includes(x.id)) && x.stato === 'in_coda' && (x.prossimoTentativoIl === null || x.prossimoTentativoIl <= ora))
-            .sort((a, b) => a.creatoIl - b.creatoIl || a.id.localeCompare(b.id));
+            .sort((a, b) => (b.prioritaIl || 0) - (a.prioritaIl || 0) || a.creatoIl - b.creatoIl || a.id.localeCompare(b.id));   // 09/12: prima l'unità toccata
           if (candidati[0]) { out = cambia(candidati[0], 'in_esecuzione', ora); sj.put(out); }
         }, e => { console.warn('CodaQuiz: lettura prossimo fallita', e); tx.abort(); });
       };

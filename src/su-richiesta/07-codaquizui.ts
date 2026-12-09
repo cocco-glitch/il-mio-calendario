@@ -290,7 +290,7 @@ const CodaQuizUI = (() => {
         const quante = daRigenerare.reduce((t, l) => t + (l.revisioni || []).filter(CodaQuiz.bocciata).length, 0);
         elenco.appendChild(h('div.gruppo', { 'data-rigenera-unita': '' }, h('button.btn', { type: 'button', onclick: async () => {
           let primo: LavoroQuiz | null = null;
-          try { for (const l of daRigenerare) { const x = await CodaQuiz.rigeneraCoda(account, l.id); primo = primo || x; } } catch (e) { stato.textContent = String(e instanceof Error ? e.message : e); }
+          try { const ora = Date.now(); for (const l of daRigenerare) { const x = await CodaQuiz.rigeneraCoda(account, l.id, ora); primo = primo || x; } }   /* 09/12: stessa priorità → nell'ordine del piano, prima delle unità nuove */ catch (e) { stato.textContent = String(e instanceof Error ? e.message : e); }
           stato.textContent = 'Rigenero ' + quante + ' domande in coda di ' + daRigenerare.length + ' unità…'; await disegna(); if (primo) void esegui(primo);
         } }, 'Rigenera tutte le unità (' + quante + ' domande)')));
       }

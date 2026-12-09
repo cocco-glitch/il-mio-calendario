@@ -1,0 +1,128 @@
+"""Collaudo a corpus · CODA DEL PIANO con AI VERA (09/12/2026). STRUMENTO, non test della suite: chiama i fornitori veri e consuma quota
+(le chiavi le inietta il proxy della sessione; l'app riceve chiavi finte). Percorso reale della coda dei piani:
+CodaQuizRunner.creaPianoDaPaginePdf → CodaQuizRunner.avanza (lease, priorità, giri automatici) → CervelloQuiz (scrittura + revisore cieco).
+
+Fonte: K argomenti consecutivi dell'indice di un libro del corpus (seme «<seme>:coda»), ognuno un'unità del piano con le sue pagine.
+Misure per unità: richieste, pronte, stato finale, lotti, giri automatici, motivi delle sospese, fornitori; per giro: token, tempo, errori.
+Controlli a 0 token sulle pronte (come ai_vera.py): C1 citazioni alla lettera nelle pagine dell'unità · C2 ≥ 4 opzioni distinte · C3 nessun doppione.
+Uscita (locale, test/artifacts/ è ignorata da git: contiene testo del libro e domande): test/artifacts/coda-<seme>-<etichetta>.json
+Uso: IMC_CHIAVI=groq,gemini,cohere,xkiro,requesty python3 test/corpus/coda_vera.py --seme 1 --unita 4 --q 12 --etichetta base
+"""
+import argparse, json, os, random, re, sys, time, unicodedata
+QUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(QUI, '..')); sys.path.insert(0, QUI)
+from playwright.sync_api import sync_playwright
+from comune import servi, ruolo_url
+from scarica import libri, percorso, CARTELLA
+
+a = argparse.ArgumentParser()
+a.add_argument('--seme', type=int, required=True)
+a.add_argument('--unita', type=int, default=4)
+a.add_argument('--q', type=int, default=12)
+a.add_argument('--etichetta', default='prova')
+a.add_argument('--libro', default='')
+a.add_argument('--tetto-min', type=int, default=int(os.environ.get('IMC_TETTO_MIN', '45')))
+arg = a.parse_args()
+CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'groq,gemini,cohere,xkiro,requesty').split(',') if x.strip()]
+r = random.Random('%d:coda' % arg.seme)
+LS = libri(); LIBRO = next((x for x in LS if x['id'] == arg.libro), None) or r.choice(LS); SCELTA = r.random()
+print('SEME', arg.seme, 'libro', LIBRO['id'], 'chiavi', CHIAVI, 'unità', arg.unita, 'q', arg.q, flush=True)
+
+RADICE = os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', '..', 'dist')))
+LINK = os.path.join(RADICE, '__corpus')
+if not os.path.islink(LINK): os.symlink(CARTELLA, LINK)
+srv, BASE = servi(RADICE)
+percorso(LIBRO)
+
+UNITA = """async ([sha, titolo, materia, pagine, scelta, k]) => {
+  await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+  const b = new Uint8Array(await (await fetch('/__corpus/' + sha + '.pdf')).arrayBuffer());
+  await PdfCache.conserva('locale-' + sha, b, 'v1');
+  const lib = { id: 'cx-' + sha.slice(0, 8), type: 'libro', updatedAt: 0, nome: titolo, materia, fonte: 'auto', mappa: null, pdf: [{ nome: titolo + '.pdf', id: 'locale-' + sha, versione: 'v1', pagine }] };
+  await Stato.salva(lib, true);
+  const voci = await Biblioteca.estraiIndice(Stato.prendi(lib.id)), l = Stato.prendi(lib.id), tr = l.mappa && l.mappa.tratti[0], sc = tr ? tr.pdfDa - (+tr.stampDa || 1) : 0;
+  const buone = voci.map((v, i) => [i, v.pagina, i + 1 < voci.length ? voci[i + 1].pagina - 1 : v.pagina]).filter(x => x[2] - x[1] >= 1 && x[2] - x[1] <= 14);
+  const da0 = Math.floor(scelta * Math.max(1, buone.length - k)), scelte = buone.slice(da0, da0 + k), out = [];
+  await TestoPdf.con(new Blob([await PdfCache.prendi('locale-' + sha, undefined, 'v1', true)]), async pdf => {
+    for (const [i, da, a] of scelte) { const ps = []; for (let p = da + sc; p <= a + sc; p++) ps.push({ n: p, testo: await TestoPdf.pagina(pdf, p, 'spazi') });
+      out.push({ voce: i, argomento: voci[i].capitolo, pagine0: [da + sc, a + sc], pagine: ps }); } });
+  return out;
+}"""
+
+FALSE = {'gemini': "'AIza' + 'x'.repeat(35)", 'groq': "'gsk_' + 'x'.repeat(48)"}
+REGISTRA = """() => { const base = IA.chiedi; window._chiamate = [];
+  IA.chiedi = async (m, fase, o) => { const t0 = Date.now(), x = { fase: /revisore delle correzioni/.test(m[0].content) ? 'correzioni' : (o && o.fase) || fase, t0, car: m.reduce((s, y) => s + String(y.content).length, 0) };
+    window._chiamate.push(x);
+    try { const r = await base(m, fase, o); Object.assign(x, { ms: Date.now() - t0, prov: r.prov, modello: r.modello, tokIn: r.uso?.in || 0, tokOut: r.uso?.out || 0 }); return r; }
+    catch (e) { Object.assign(x, { ms: Date.now() - t0, errore: String(e && e.message || e).slice(0, 200) }); throw e; } }; }"""
+
+# un passo della coda; se il router dice di aspettare, aspetta in pagina fino all'ora indicata (tetto 3 min a passo)
+PASSO = """async acc => { const r = await CodaQuizRunner.avanza(acc);
+  if (r.esito === 'rimandato' || r.esito === 'occupato') { const ms = Math.min(180000, Math.max(2000, (r.prossimoTentativoIl || Date.now() + 15000) - Date.now())); await new Promise(ok => setTimeout(ok, ms)); }
+  const ls = await CodaQuiz.lista(acc);
+  return { esito: r.esito, errore: r.errore || (r.lavoro && r.lavoro.ultimoErrore) || '', unita: r.lavoro ? r.lavoro.specifica.argomento : '', inCoda: ls.filter(x => x.stato === 'in_coda' || x.stato === 'in_esecuzione').length,
+    stati: ls.map(x => [x.specifica.argomento, x.stato, CodaQuiz.valideDi(x.risultati || [], x.revisioni || []), x.specifica.quantita, x.autoGiri || 0]) }; }"""
+
+norm = lambda s: re.sub(r'\s+', ' ', re.sub(r'[‐-―­-]', '-', unicodedata.normalize('NFKC', s or ''))).strip().lower()
+
+proxy = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
+with sync_playwright() as p:
+    b = p.chromium.launch(proxy={'server': proxy, 'bypass': '127.0.0.1,localhost'} if proxy else None)
+    ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    pg = ctx.new_page(); pg.set_default_timeout(600000); errori = []
+    pg.on('pageerror', lambda e: errori.append(str(e)[:200]))
+    pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar')
+    unita = pg.evaluate(UNITA, [LIBRO['sha256'], LIBRO['titolo'], LIBRO['materia'], LIBRO['pagine'], SCELTA, arg.unita])
+    for u in unita: print('  unità', u['voce'], u['argomento'][:60], 'pp.', u['pagine0'], sum(len(x['testo']) for x in u['pagine']), 'car', flush=True)
+    pg.evaluate("async () => { await caricaStrumentiQuiz(); await CodaQuiz.svuotaTutto(); }")
+    for prov in CHIAVI:
+        pg.evaluate("p => IA.impostaChiave(p, (%s)[p] || 'x'.repeat(40))" % ('{ ' + ', '.join('%s: %s' % kv for kv in FALSE.items()) + ' }'), prov)
+    pg.evaluate(REGISTRA)
+    ACC = pg.evaluate("CodaQuiz.accountAttuale()")
+    pagine = sorted({x['n']: x for u in unita for x in u['pagine']}.values(), key=lambda x: x['n'])
+    piano = {'totale': arg.q * len(unita), 'avvisi': [], 'perMicrostep': [{'id': 'u%d' % i, 'quantita': arg.q, 'motivi': [], 'argomento': u['argomento'], 'pagine0': u['pagine0']} for i, u in enumerate(unita)]}
+    pg.evaluate("""async ([acc, id, pagine, materia, piano]) => { await CodaQuizRunner.creaPianoDaPaginePdf(acc, id, 'v1', pagine, { materia, pianoId: 'pk-collaudo', quantita: 1 }, piano); }""",
+                [ACC, 'cx-' + LIBRO['sha256'][:8], pagine, LIBRO['materia'], piano])
+    t0 = time.time(); tetto = t0 + 60 * arg.tetto_min; passi = []; fermo = False
+    while True:
+        s = pg.evaluate(PASSO, ACC); s['t'] = round(time.time() - t0); passi.append(s)
+        print('  %4ds %-11s %-40s %s %s' % (s['t'], s['esito'], s['unita'][:40], ' '.join('%d/%d%s' % (v, q, ('a%d' % g) if g else '') + ('P' if st == 'in_pausa' else '✓' if st == 'completato' else '') for _, st, v, q, g in s['stati']), s['errore'][:90]), flush=True)
+        if s['esito'] == 'vuoto' and not s['inCoda']: break
+        if time.time() > tetto: fermo = True; break
+    out = pg.evaluate("""async acc => { const ls = await CodaQuiz.lista(acc), c = window._chiamate || [];
+      const perProv = {}; for (const x of c) { const k = (x.prov || 'errore') + (x.modello ? ':' + x.modello : ''); const s = perProv[k] = perProv[k] || { chiamate: 0, errori: 0, tokIn: 0, tokOut: 0, ms: 0 };
+        s.chiamate++; s.errori += x.errore ? 1 : 0; s.tokIn += x.tokIn || 0; s.tokOut += x.tokOut || 0; s.ms += x.ms || 0; }
+      return { lavori: ls.map(l => ({ argomento: l.specifica.argomento, quantita: l.specifica.quantita, stato: l.stato, ultimoErrore: l.ultimoErrore, autoGiri: l.autoGiri || 0,
+        lotti: (l.checkpoint || []).map(x => ({ richieste: x.richieste, ottenute: x.ottenute, provider: x.provider, modello: x.modello })), risultati: l.risultati || [],
+        sospese: [...(l.revisioni || []), ...(l.revisioniStoriche || [])].map(r => ({ motivi: r.motivi, q: String(r.domanda.domanda || '').slice(0, 200), daVerificare: !!r.domanda.daVerificare })),
+        pagine0: [l.specifica.pagineDa, l.specifica.pagineA] })),
+        chiamate: c, perProv, tokIn: c.reduce((t, x) => t + (x.tokIn || 0), 0), tokOut: c.reduce((t, x) => t + (x.tokOut || 0), 0) }; }""", ACC)
+    b.close()
+
+testo_u = {u['argomento']: norm(' '.join(x['testo'] for x in u['pagine'])) for u in unita}
+tot_r = tot_p = 0; righe = []; motivi = {}; ctrl = {'C1': 0, 'C2': 0, 'C3': 0, 'n': 0}
+for l in out['lavori']:
+    F = testo_u.get(l['argomento'], ''); radici = set()
+    for d in l['risultati']:
+        cits = d.get('citazioni') or []
+        cits = [re.sub(r'^\[\[[^\]]*\]\]\s*', '', str(c if isinstance(c, str) else (c.get('t') or c.get('testo') or c.get('text') or ''))) for c in (cits if isinstance(cits, list) else [cits])]
+        ctrl['C1'] += bool(cits) and all(norm(c)[:160] in F for c in cits if c)
+        o = d.get('opzioni') or []; ctrl['C2'] += (d.get('tipo') != 'mcq') or (len(o) >= 4 and len(set(map(str, o))) == len(o) and bool(str(o[0]).strip()))
+        rad = norm(d.get('domanda', ''))[:60]; ctrl['C3'] += rad not in radici; radici.add(rad); ctrl['n'] += 1
+    for s in l['sospese']:
+        for m in s['motivi']: k = re.sub(r'\d+', 'N', m)[:70]; motivi[k] = motivi.get(k, 0) + 1
+    pronte = len(l['risultati']); tot_r += l['quantita']; tot_p += min(pronte, l['quantita'])
+    righe.append({'argomento': l['argomento'][:60], 'q': l['quantita'], 'pronte': pronte, 'stato': l['stato'], 'lotti': len(l['lotti']), 'auto': l['autoGiri'],
+                  'richieste': sum(x['richieste'] for x in l['lotti']), 'ottenute': sum(x['ottenute'] for x in l['lotti']), 'sospese': len(l['sospese']), 'motivo': l['ultimoErrore']})
+s = time.time() - t0
+riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta, 'chiavi': CHIAVI, 'unita': len(unita), 'q': arg.q,
+             'richieste': tot_r, 'pronte': tot_p, 'tasso': round(tot_p / tot_r, 3) if tot_r else 0, 'complete': sum(1 for x in righe if x['stato'] == 'completato'),
+             'resaLotti': round(sum(x['ottenute'] for x in righe) / max(1, sum(x['richieste'] for x in righe)), 3),
+             's': round(s), 'oltreTetto': fermo, 'chiamate': len(out['chiamate']), 'errori': len([x for x in out['chiamate'] if x.get('errore')]),
+             'tokIn': out['tokIn'], 'tokOut': out['tokOut'], 'tokPerPronta': round((out['tokIn'] + out['tokOut']) / tot_p) if tot_p else None,
+             'C1': ctrl['C1'], 'C2': ctrl['C2'], 'C3': ctrl['C3'], 'controllate': ctrl['n'], 'motivi': dict(sorted(motivi.items(), key=lambda x: -x[1])[:12]),
+             'perProv': out['perProv'], 'unitaDett': righe, 'erroriPagina': errori}
+os.makedirs(os.path.join(QUI, '..', 'artifacts'), exist_ok=True)
+json.dump({**riassunto, 'lavori': out['lavori'], 'chiamateTutte': out['chiamate'], 'passi': passi, 'fonti': unita},
+          open(os.path.join(QUI, '..', 'artifacts', 'coda-%d-%s.json' % (arg.seme, arg.etichetta)), 'w'), ensure_ascii=False, indent=1)
+print(json.dumps({k: v for k, v in riassunto.items() if k not in ('perProv',)}, ensure_ascii=False, indent=1))
