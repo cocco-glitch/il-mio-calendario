@@ -53,6 +53,9 @@ with sync_playwright() as p:
        'nel menu: pausa, ore e livello, ricalcolo, eliminazione (%s)' % voci)
     pg.locator('.tendina-menu button', has_text='Pausa').click(); pg.wait_for_timeout(300)
     ok(pg.evaluate("(id) => Studio.nascosto(id)", r['id']), 'la voce «Pausa del piano» funziona dal menu')
+    ok(pg.get_by_role('button', name='Nascondi').count() == 0 and pg.get_by_role('button', name='Mostra di nuovo').count() == 0,
+       'U-097: nessun «Nascondi»/«Mostra di nuovo» accanto alla pausa del piano AI')
+    ok('Piano in pausa' in pg.inner_text('main') and 'Piano nascosto' not in pg.inner_text('main'), 'U-097: l’avviso dice «in pausa», come il menu')
     pg.get_by_role('button', name='Altre azioni del piano').click(); pg.wait_for_selector('.tendina-menu')
     pg.locator('.tendina-menu button', has_text='Riprendi').click(); pg.wait_for_timeout(300)
     ok(not pg.evaluate("(id) => Studio.nascosto(id)", r['id']), '«Riprendi il piano» dal menu')
