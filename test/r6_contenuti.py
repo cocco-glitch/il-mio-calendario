@@ -165,6 +165,7 @@ with sync_playwright() as p:
     r = pg.evaluate("""typeof urlSicuro === 'function' ? [urlSicuro('javascript:alert(1)'), urlSicuro(' JaVaScRiPt:alert(1)'), urlSicuro('data:text/html,x'), urlSicuro('\\u0001javascript:x'),
       urlSicuro(' https://esempio.it/a?b=1 '), urlSicuro('http://esempio.it'), urlSicuro(null)] : null""")
     ok(r == ['', '', '', '', 'https://esempio.it/a?b=1', 'http://esempio.it', ''], 'U-127: urlSicuro() lascia passare solo http(s) (%s)' % r)
+    pg.evaluate("() => caricaChunk('tabelle.js', () => typeof vistaTabelleUI !== 'undefined')")   # 09/12: l'editor delle tabelle è nel chunk tabelle.js
     r = pg.evaluate("""() => { const col = { id: 'c1', nome: 'Link', tipo: 'link' };
       const t = { id: 'tab-r6', type: 'tabella', updatedAt: 0, nome: 'R6', colonne: [col], righe: [], sheet: { id: 's', nome: 'Foglio', url: 'javascript:window.__x=1' } };
       const r = { id: 'r1', c: { c1: [{ nome: 'Cattivo', url: 'javascript:window.__x=2' }, 'javascript:window.__x=3', { nome: 'Buono', url: 'https://esempio.it/doc' }] } };

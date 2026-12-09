@@ -66,6 +66,7 @@ with sync_playwright() as p:
                                                                      {'name': 'b.csv', 'mimeType': 'text/csv', 'buffer': b'Materia\nBiologia\n'}])
     pg.wait_for_function("Stato.prendi('tab-m').righe.length >= 3", timeout=5000)
     ok(pg.evaluate("Stato.prendi('tab-m').righe.length") == 3, 'tabella: righe da 2 CSV insieme (3)')
+    pg.evaluate("() => caricaChunk('tabelle.js', () => typeof vistaTabelleUI !== 'undefined')")   # 09/12: l'editor delle tabelle è nel chunk tabelle.js
     csv = pg.evaluate("""() => { const t = Stato.prendi('tab-m'); t.righe[0].c.c2 = [{ nome: 'cap1.pdf', url: 'https://x/1' }, { nome: 'cap2.pdf', url: 'https://x/2' }]; Stato.salva(t); return csvDa(t); }""")
     ok('https://x/1 https://x/2' in csv and 'object' not in csv, 'cella link con 2 file, export CSV leggibile')
     pg.wait_for_timeout(200)

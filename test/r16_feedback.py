@@ -243,6 +243,7 @@ with sync_playwright() as p:
     pulisci()
 
     # 07-tabelle: righe dal Google Sheet e file nella cella link con Drive guasto
+    pg.evaluate("() => caricaChunk('tabelle.js', () => typeof vistaTabelleUI !== 'undefined')")   # 09/12: l'editor delle tabelle è nel chunk tabelle.js
     pg.evaluate("""() => { __finto(Drive, 'pronto', true); __finto(Drive, 'esportaCsv', () => Promise.reject(new Error('Drive 429: rateLimitExceeded')));
       __finto(window, 'scegliFileDrive', () => Promise.reject(new TypeError('Failed to fetch')));
       const t = { id: 'r16-tab', type: 'tabella', updatedAt: 0, nome: 'Fonti', colonne: [{ id: 'c1', nome: 'File', tipo: 'link' }], righe: [{ id: 'r1', c: {} }], sheet: { id: 'S1', nome: 'Foglio', url: '' } };
