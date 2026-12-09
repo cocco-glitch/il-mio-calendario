@@ -91,6 +91,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `fonti-drive.js` | fontistudiodrive |  |
 | `fonti-indice.js` | fontiindiceui |  |
 | `piano-mappa.js` | mappapiano |  |
+| `mano-editor.js` | manoeditor | 09/12 intervento G: editor a penna fuori da app.js (disegno e dati restano in app.js) |
 | `piano-programma.js` | programmapiano | 04/12: vecchio corso dall'indice, fuori da app.js |
 | `piano-classico.js` | pianoclassico |  |
 | `piano-adatta.js` | adattapiano |  |

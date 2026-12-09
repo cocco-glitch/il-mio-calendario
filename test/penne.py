@@ -15,6 +15,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     # riconoscimento puro
+    pg.evaluate('() => editorMano()')   # intervento G (09/12): riconosciForma sta nel chunk mano-editor.js
     r = pg.evaluate('''() => { const cerchio = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.3; cerchio.push([200 + 80 * Math.cos(a) + (i % 3), 200 + 78 * Math.sin(a), 50]); }
       const rett = [[0,0],[100,2],[200,0],[201,60],[200,120],[100,121],[0,120],[1,60],[2,3]].map(q => [q[0], q[1], 50]);
       const tri = [[100,0],[150,50],[200,100],[100,100],[0,100],[50,50],[98,3]].map(q => [q[0], q[1], 50]);

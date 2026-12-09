@@ -99,7 +99,7 @@ const SessioneQuiz = (() => {
       const penna = h('div.qz-nota-penna'); let pagina: ReturnType<typeof paginaMano> | null = null;
       const modi = schede('Modo della nota', [['testo', 'Tastiera'], ['penna', 'Penna']], 'imc-nota-modo', k => {
         campo.style.display = k === 'testo' ? '' : 'none'; penna.style.display = k === 'penna' ? '' : 'none';   // display: le regole dei pannelli battono [hidden]
-        if (k === 'penna' && !pagina) pagina = paginaMano(penna, x.notaMano, () => { if (pagina) { x.notaMano = pagina.dati(); salva(); } }, 'quadretti');
+        if (k === 'penna' && !pagina) void editorMano().then(() => { if (!pagina) pagina = paginaMano(penna, x.notaMano, () => { if (pagina) { x.notaMano = pagina.dati(); salva(); } }, 'quadretti'); });   // intervento G: editor al primo uso
       });
       const vuota = () => !campo.value.trim() && (!x.notaMano || manoVuota(x.notaMano));
       const promuovi = bottone('Salva come appunto', () => {

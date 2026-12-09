@@ -370,7 +370,8 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     if (/\.(txt|md)$/i.test(f.name) || f.type.startsWith('text/')) {
       const t = await f.text(); testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + '## ' + nome + '\n' + t.trim() + '\n'; modifica(); salvaOra(); avviso('✓ Testo di «' + nome + '» aggiunto all\'appunto'); return;
     }
-    if (modo !== 'mano') { modo = 'mano'; mostraModo(); }
+    if (modo !== 'mano') modo = 'mano';
+    await mostraModo();
     if (!pagina) return;
     try {
       avviso('📎 Preparo «' + nome + '»…', 20000);
@@ -389,15 +390,16 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     pieno ? h('button', { title: 'Lezione audio', 'aria-label': 'Lezione audio', onclick: () => audioOra() }, '🎙') : null,   // U-090: fuori dal tutto schermo c'è già nella barra del testo
     pieno ? h('button' + (testoAperto ? '.attivo' : ''), { title: 'Testo e strumenti di scrittura', 'aria-label': 'Mostra il testo', onclick: () => apriTesto(!testoAperto) }, 'Aa') : null,
     h('button', { title: pieno ? 'Esci dal tutto schermo' : 'Tutto schermo', 'aria-label': pieno ? 'Esci dal tutto schermo' : 'Tutto schermo', onclick: () => { if (pieno) history.back(); else mettiPieno(true); } }, pieno ? '⤡' : '⤢')] };
-  function mostraModo(): void {
+  function mostraModo(): Promise<void> | void {
     svuota(scambio);
     scambio.append(...([['testo', '⌨️ Testo'], ['mano', '✍️ A mano']] as const).map(([k, t]) => h('button' + (modo === k ? '.attivo' : ''), { onclick: () => {
       modo = k; const i = imp() as any; i.modoAppunti = k; Stato.salva(i, true); mostraModo();
       // v0.41.4 tablet: passando a «A mano» la barra della penna va in cima e il foglio occupa lo schermo
       if (k === 'mano' && innerWidth >= 700) setTimeout(() => zonaMano.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); } }, t)));
-    zonaMano.hidden = modo !== 'mano';
-    if (modo === 'mano' && !pagina) pagina = paginaMano(zonaMano, ap.mano, modifica, sfondoModello, opzMano);
     testo.placeholder = modo === 'mano' ? 'Testo dell\'appunto: scrivilo qui, oppure tocca ⌨ nella barra della penna per trascrivere la pagina.' : testo.placeholder;
+    zonaMano.hidden = modo !== 'mano';
+    // intervento G (09/12): l'editor a penna arriva al primo uso; chi deve scriverci (📎) aspetta la promessa
+    if (modo === 'mano' && !pagina) return editorMano().then(() => { if (modo === 'mano' && !pagina) pagina = paginaMano(zonaMano, ap.mano, modifica, sfondoModello, opzMano); }, () => avviso('L’editor a penna non si è caricato: riprova con la connessione.'));
   }
   mostraModo();
   // v0.33: modelli di pagina (solo per un appunto nuovo e vuoto)

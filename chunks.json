@@ -26,6 +26,7 @@
   "fonti-drive.js": {"moduli": ["07-fontistudiodrive.js"]},
   "fonti-indice.js": {"moduli": ["07-fontiindiceui.js"]},
   "piano-mappa.js": {"moduli": ["07-mappapiano.js"]},
+  "mano-editor.js": {"moduli": ["07-manoeditor.js"], "nota": "09/12 intervento G: editor a penna fuori da app.js (disegno e dati restano in app.js)"},
   "piano-programma.js": {"moduli": ["07-programmapiano.js"], "nota": "04/12: vecchio corso dall'indice, fuori da app.js"},
   "piano-classico.js": {"moduli": ["07-pianoclassico.js"]},
   "piano-adatta.js": {"moduli": ["07-adattapiano.js"]},
