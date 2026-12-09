@@ -169,6 +169,13 @@ function sezionePadronanza(): HTMLElement {
     (e: Error) => { svuota(el); el.append(h('h2.card-titolo', null, '🧩 Padronanza per concetto'), h('p.tenue.piccolo', null, '⚠️ Non disponibile: ' + (e && e.message))); });
   return el;
 }
+/** 09/12 (peso di app.js): «Punti deboli» e «Sotto-step più deboli» stanno nel chunk progressi.js. La prima volta un segnaposto e,
+ *  caricato il chunk, un ridisegno: le schede arrivano nel disegno normale (il pilota di Progressi le piega come prima). */
+function deboli(): (HTMLElement | null)[] {
+  if (typeof puntiDeboli !== 'undefined') return [sezionePuntiDeboli(), sezioneSottostepDeboli()];
+  caricaChunk('progressi.js', () => typeof puntiDeboli !== 'undefined').then(disegnaDaDati, e => console.warn('progressi.js', e));
+  return [h('div.tenue.piccolo', null, 'Carico i punti deboli…')];
+}
 function vistaStatistiche(): HTMLElement {
   const g = oggi(), schede = tutteLeSchede();
   const codici = Array.from(new Set([...schede.map(x => x.mat.m), ...Stato.tutti<Sessione>('sessione').map(s => s.m || '').filter(Boolean)]));
@@ -194,8 +201,7 @@ function vistaStatistiche(): HTMLElement {
         h('span', null, String(giorni[i].getDate()))))),
       ses.length ? null : h('div.tenue.piccolo', null, 'Usa il timer (▶) per registrare il tempo di studio.')),
     sezionePadronanza(),
-    sezionePuntiDeboli(),
-    sezioneSottostepDeboli(),
+    ...deboli(),
     sezioneSonno(),
     peggiore ? h('div.indicatore.ritardo', null, 'Materia più indietro: ' + nomeMateria(peggiore.m) + ' (' + peggiore.rit + ' step in ritardo)') : null,
     righe.map(r => h('section.card', null, h('h2.card-titolo', { style: { color: coloreMateria(r.m) } }, nomeMateria(r.m)),

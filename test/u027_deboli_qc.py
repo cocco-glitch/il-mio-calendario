@@ -15,8 +15,8 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_page(viewport={'width': 360, 'height': 800}); errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
-    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("() => typeof puntiDeboli === 'function'")
-    g = pg.evaluate("""() => {
+    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("() => typeof vai === 'function'")
+    g = pg.evaluate("""async () => { await caricaChunk('progressi.js', () => typeof puntiDeboli !== 'undefined');
       const q = (id, o) => Stato.salva({ id, type: 'qcreato', updatedAt: 0, titolo: id, argomento: id, materia: 'Studio', cosa: 'misto', creato: '', fonti: [], domande: [], scartate: 0, modelli: [], ...o }, true);
       q('qc-piano', { materia: 'Chimica generale', voceId: 'CHI~ai1~U3~L1', pianoId: 'ai1' }); q('qc-libero', { materia: 'Storia' });
       const pr = (sk, d) => Stato.salva({ id: 'prog-' + sk, type: 'progresso', updatedAt: 0, deboli: d }, true);

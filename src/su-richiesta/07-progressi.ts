@@ -1,4 +1,4 @@
-// 07-progressi.ts — Punti deboli (v0.12, F6 ridotta). In Studio → Statistiche.
+// 07-progressi.ts — Punti deboli (v0.12, F6 ridotta). In Studio → Statistiche. Chunk progressi.js (09/12, peso di app.js).
 //
 // 1) Per tipo di domanda (Sbarramento, Applicativo, Trabocchetto, Problema, Completamento…), per materia,
 //    sommando i risultati letti in automatico dai quiz (Progresso.deboli) e dalle simulazioni.
