@@ -32,6 +32,8 @@ const Lettore = (() => {
       if (chiuso) { await TestoPdf.chiudi(doc); return; }   // chiuso mentre si scaricava
       aperto = doc;
       const N = doc.numPages, testi = new Map<number, string>();
+      const x = l && !pdf.pagine && Stato.prendi<LibroRec>(l.id);   // U-051: un PDF di Drive conta le pagine alla prima apertura
+      if (x) void Stato.salva({ ...x, pdf: x.pdf.map(q => q.id === pdf.id ? { ...q, pagine: N } : q) });
       let p = Math.min(Math.max(1, pagina || ultima(id)), N), zoom = 1, giro = 0;
       const tela = h('canvas.pdf-tela') as HTMLCanvasElement, num = h('span.pdf-num', { 'aria-live': 'polite' });
       const lato = h('aside.lettore-lato', { hidden: true, 'aria-label': 'Indice e ricerca' });

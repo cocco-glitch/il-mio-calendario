@@ -410,8 +410,19 @@ const PdfCache = (() => {
     await sfratta(c, u); proteggi();
     segna(u); return true;
   }
+  /** U-051: versione di un PDF di Drive = il suo modifiedTime (una chiamata leggera, ricordata per la sessione); senza rete
+   *  o senza accesso, l'ultima versione già in cache. Così lettore, Biblioteca, quiz e fonti usano una sola chiave. */
+  const versioni = new Map<string, string>();
+  async function versioneDrive(id: string, u: Record<string, number>, rete: boolean): Promise<string | undefined> {
+    if (versioni.has(id)) return versioni.get(id);
+    if (rete) try { const r = await Drive.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=modifiedTime'), m = r.ok ? await r.json() : null; if (m && m.modifiedTime) { versioni.set(id, m.modifiedTime); return m.modifiedTime; } } catch (_) { /* offline o senza accesso */ }
+    const k = Object.keys(u).filter(x => x.startsWith(id + '@')).sort((a, b) => u[b] - u[a])[0];
+    return k ? k.slice(id.length + 1) : undefined;
+  }
   async function prendi(id: string, avanz?: (fatti: number, tot: number) => void, versione?: string, soloLocale=false): Promise<Uint8Array> {
-    const c = await cache(), u = uso(), k = chiave(id, versione);
+    const c = await cache(), u = uso();
+    if (versione === undefined && !id.startsWith('locale-')) versione = await versioneDrive(id, u, !soloLocale && navigator.onLine);
+    const k = chiave(id, versione);
     const vecchia = c && await c.match(url(k));
     if (vecchia) { u[k] = adesso(u); segna(u); return new Uint8Array(await vecchia.arrayBuffer()); }
     if (soloLocale || id.startsWith('locale-')) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
@@ -427,6 +438,7 @@ const PdfCache = (() => {
       try {
         await c.put(url(k), new Response(tutto.slice(0), { headers: { 'content-type': 'application/pdf' } }));
         u[k] = adesso(u);
+        for (const v of Object.keys(u)) if (v !== k && (v === id || v.startsWith(id + '@'))) { await c.delete(url(v)); delete u[v]; }   // U-051: la versione vecchia non resta accanto alla nuova
         await sfratta(c, u);
         segna(u);
       } catch (_) { /* spazio esaurito: lo uso senza salvarlo */ }
