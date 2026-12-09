@@ -618,7 +618,6 @@
  "360 · altro › aspetto": [
   "button | Accento ##b",
   "button | Accento ##bdf#",
-  "button | Accento ##f#bea",
   "button | Accento ##f#e#",
   "button | Accento ##fbf#f",
   "button | Accento #a#bfa",
@@ -743,6 +742,7 @@
  "360 · altro › dati": [
   "button | Accedi con Google",
   "button | Altro",
+  "button | Cancella i dati da qui",
   "button | Cerca",
   "button | Esporta backup",
   "button | Importa backup",
