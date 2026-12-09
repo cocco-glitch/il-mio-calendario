@@ -33,13 +33,12 @@ with sync_playwright() as p:
       const a = await run({ lunga: true }), c = await run({ sbaglia: i => i === 0 });
       return { a: a.misure, c: c.misure, pronteA: a.pronte.length, pronteC: c.pronte.length }; }""", TESTO)
     chiamate = [m for m in g['a'] if m['fase'] != 'esito']
-    # 09/12 (⭐ scarto minimo): la domanda con la corretta più lunga va prima alla riparazione (il mock non la corregge), misurata a parte
-    ok([m['fase'] for m in chiamate] == ['genera', 'ripara', 'revisiona', 'revisiona'] and (chiamate[1].get('candidate') or 0) >= 1 and chiamate[1].get('pronte') == 0, 'una misura per chiamata: scrittura, riparazione (le multiple con la corretta più lunga, 0 riparate), revisore cieco, revisore delle correzioni (%s)' % [(m['fase'], m.get('candidate'), m.get('pronte')) for m in chiamate])
+    ok([m['fase'] for m in chiamate] == ['genera', 'revisiona', 'revisiona'], 'una misura per chiamata: scrittura, revisore cieco, revisore delle correzioni (riparazione dentro la stessa chiamata) (%s)' % [m['fase'] for m in chiamate])
     ok(all(m['caratteri'] > 0 and m['uscita'] > 0 and m['ms'] >= 0 for m in chiamate), 'ogni chiamata ha prompt, risposta e durata (%s)' % [(m['caratteri'], m['uscita']) for m in chiamate])
     ok(all(m.get('tokIn') == 100 and m.get('tokOut') == 20 for m in chiamate), 'token veri del fornitore registrati quando dichiarati')
     esito = [m for m in g['a'] if m['fase'] == 'esito']
-    ok(len(esito) == 1 and esito[0]['candidate'] == 5 and esito[0]['revisionate'] == 1 and esito[0]['pronte'] == g['pronteA'] == 1 and esito[0]['motivi'] == {'lunga': 4} and 'riparate' not in esito[0],
-       'esito del giro: 5 candidate, 1 pronta, 4 bocciate «lunga» (quota della corretta più lunga) (%s)' % esito)
+    ok(len(esito) == 1 and esito[0]['candidate'] == 5 and esito[0]['revisionate'] == 5 and esito[0]['pronte'] == g['pronteA'] == 1 and esito[0]['motivi'] == {'lunga': 4} and 'riparate' not in esito[0],
+       'esito del giro: 5 candidate, 5 ai revisori (4 da riparare, il mock non le ripara), 1 pronta, 4 bocciate «lunga» (quota della corretta più lunga) (%s)' % esito)
     esC = [m for m in g['c'] if m['fase'] == 'esito'][0]
     ok(esC['candidate'] == 5 and esC['revisionate'] == 5 and esC['pronte'] == g['pronteC'] == 4 and esC['motivi'] == {'rev-altra': 1},
        'il revisore che sceglie un\'altra opzione conta come «rev-altra» (%s)' % esC)

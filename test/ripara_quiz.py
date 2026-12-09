@@ -1,12 +1,15 @@
 """⭐ Scarto minimo (09/12/2026, utente: «ogni domanda anche lontanamente salvabile va aggiustata»). Giri v4: 34% delle candidate
-scartate, 20-25 su 33 per difetti di forma. Ora una multipla con soli difetti riparabili va a UNA chiamata di riparazione per lotto,
-che corregge solo quei campi; il filtro la ricontrolla e passa al revisore cieco.
+scartate, 20-25 su 33 per difetti di forma. Ora una multipla con soli difetti riparabili va ai revisori con l'elenco «correggi»: il revisore
+delle correzioni restituisce i campi corretti nella STESSA chiamata (nessuna chiamata in più: la patch separata del 07/12 costava 1,38× token per
+pronta, test riparazione_quiz). Il filtro ricontrolla i campi nuovi.
 - A: un distrattore in inglese («The sample mean always increases») → riparato in italiano → pronta, nessuno scarto (rosso sul codice di prima).
 - B: la riparazione lascia il difetto → scartata come prima.
-- C: difetto di sostanza (citazione che non c'è nelle fonti) → nessuna chiamata di riparazione, scartata.
+- C: difetto di sostanza (citazione che non c'è nelle fonti) → non va ai revisori, nessuna riparazione chiesta, scartata.
 - D: la corretta marcatamente più lunga → riparata accorciandola → pronta.
+- F-I (stessa chiamata del revisore delle correzioni, 0 chiamate in più): «perché» falso riscritto → pronta; senza testo → sospesa;
+  distrattore anch'esso corretto sostituito → pronta; corretta non sostenuta → sospesa comunque.
 - Due materie (statistica, biologia), fonti in italiano. E: nessun errore JS.
-Servizi simulati: mock del cervello (test/mock_cervello.py) con la risposta di riparazione scritta qui."""
+Servizi simulati: mock del cervello (test/mock_cervello.py) con i campi nuovi del revisore scritti qui."""
 import os
 from playwright.sync_api import sync_playwright
 from comune import servi
@@ -26,11 +29,17 @@ FONTI = {
 }
 RIP = r"""
 window.mockRip = modo => { window._rip = null;
-  const base = mockCervello({ prov: 'mock', ripara: voci => { window._rip = voci;
-    return voci.map(v => modo === 'male' ? { i: v.i, opzioni: v.opzioni }
-      : modo === 'lunga' ? { i: v.i, opzioni: ['Giusta breve', ...v.opzioni.slice(1)] }
-      : { i: v.i, opzioni: v.opzioni.map(o => /The sample/.test(o) ? 'La media del campione resta costante' : o) }); } });
-  return async (m, o) => { const r = await base(m, o);
+  const base = mockCervello({ prov: 'mock', ripara: d => { window._rip = d.correggi; const ds = d.distrattori.map(x => x.opzione);
+    return modo === 'male' ? { opzioni: [d.corretta, ...ds] } : modo === 'lunga' ? { opzioni: ['Giusta breve', ...ds] }
+      : { opzioni: [d.corretta, ...ds.map(o => /The sample/.test(o) ? 'La media del campione resta costante' : o)] }; } });
+  return async (m, o) => {
+    // 09/12: il revisore delle correzioni segna un «perché» falso, un distrattore anch'esso corretto o la corretta non sostenuta, con o senza il testo nuovo
+    if (m[0].content.includes('revisore delle correzioni') && /^(perche|distrattore|corretta)/.test(modo)) { const v = JSON.parse(m[1].content.split('\n')[1]);
+      return { prov: 'mock', modello: 'mock', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: modo !== 'corretta-no', passaggi_ok: true, problema: 'da correggere',
+        perche_ok: [true, modo.startsWith('perche') ? false : true, true, true], distrattori_errati: [modo.startsWith('distrattore') || modo === 'corretta-no' ? false : true, true, true, true],
+        ...(modo === 'perche' ? { perche_nuovi: { 2: 'Questo valore non è quello indicato dalla fonte per il caso descritto.' } } : {}),
+        ...(modo === 'distrattore' || modo === 'corretta-no' ? { distrattori_nuovi: { 1: { opzione: 'Opzione sbagliata riscritta', perche: 'La fonte descrive un meccanismo diverso da questo.' } } } : {}) })) } }; }
+    const r = await base(m, o);
     if (r.j && Array.isArray(r.j.domande)) r.j.domande.forEach(d => {
       if (modo === 'inglese' || modo === 'male') d.o[1] = 'The sample mean always increases with time';
       if (modo === 'lunga') d.o[0] = 'Giusta ma scritta in modo molto più lungo e dettagliato di tutte le altre opzioni, con molte parole in più';
@@ -58,9 +67,17 @@ with sync_playwright() as p:
         a = pg.evaluate(GIRO, ['inglese', mat, testo])
         ok(a['pronte'] == 1 and a['chiesta'] and not any('The sample' in str(x) for x in a['o']), 'A (%s): distrattore in inglese riparato → pronta (%d, chiesta %s, %s)' % (mat, a['pronte'], a['chiesta'], a['sospese']))
         bm = pg.evaluate(GIRO, ['male', mat, testo])
-        ok(bm['pronte'] == 0 and bm['chiesta'], 'B (%s): riparazione che lascia il difetto → scartata (%d)' % (mat, bm['pronte']))
+        ok(bm['pronte'] == 0 and bm['chiesta'], 'B (%s): riparazione che lascia il difetto → scartata (%d, %s)' % (mat, bm['pronte'], bm['o']))
         c = pg.evaluate(GIRO, ['sostanza', mat, testo])
         ok(c['pronte'] == 0 and not c['chiesta'], 'C (%s): citazione assente dalle fonti → nessuna riparazione chiesta, scartata (%d, chiesta %s)' % (mat, c['pronte'], c['chiesta']))
+        f = pg.evaluate(GIRO, ['perche', mat, testo])
+        ok(f['pronte'] == 1, 'F (%s): «perché» falso riscritto dal revisore nella stessa chiamata → pronta (%d, %s)' % (mat, f['pronte'], f['sospese']))
+        g = pg.evaluate(GIRO, ['perche-vuoto', mat, testo])
+        ok(g['pronte'] == 0 and g['sospese'], 'G (%s): «perché» falso senza testo nuovo → sospesa come prima (%s)' % (mat, g['sospese']))
+        h = pg.evaluate(GIRO, ['distrattore', mat, testo])
+        ok(h['pronte'] == 1 and any('Opzione sbagliata riscritta' in str(x) for x in h['o']), 'H (%s): distrattore anch\'esso corretto sostituito → pronta (%d)' % (mat, h['pronte']))
+        i = pg.evaluate(GIRO, ['corretta-no', mat, testo])
+        ok(i['pronte'] == 0, 'I (%s): corretta non sostenuta → sospesa anche con i testi nuovi (%d)' % (mat, i['pronte']))
         d = pg.evaluate(GIRO, ['lunga', mat, testo])
         ok(d['pronte'] == 1 and d['chiesta'], 'D (%s): corretta marcatamente più lunga accorciata → pronta (%d, %s)' % (mat, d['pronte'], d['sospese']))
     ok(not pagina_err, 'E: nessun errore JS (%s)' % pagina_err[:2])

@@ -61,7 +61,7 @@ UNITA = """async ([sha, titolo, materia, pagine, scelta, k]) => {
 
 FALSE = {'gemini': "'AIza' + 'x'.repeat(35)", 'groq': "'gsk_' + 'x'.repeat(48)"}
 REGISTRA = """() => { const base = IA.chiedi; window._chiamate = [];
-  IA.chiedi = async (m, fase, o) => { const t0 = Date.now(), x = { fase: /revisore delle correzioni/.test(m[0].content) ? 'correzioni' : /redattore di quiz/.test(m[0].content) ? 'ripara' : (o && o.fase) || fase, t0, car: m.reduce((s, y) => s + String(y.content).length, 0) };
+  IA.chiedi = async (m, fase, o) => { const t0 = Date.now(), x = { fase: /revisore delle correzioni/.test(m[0].content) ? 'correzioni' : (o && o.fase) || fase, t0, car: m.reduce((s, y) => s + String(y.content).length, 0) };
     window._chiamate.push(x);
     try { const r = await base(m, fase, o); Object.assign(x, { ms: Date.now() - t0, prov: r.prov, modello: r.modello, tokIn: r.uso?.in || 0, tokOut: r.uso?.out || 0 });
       // forma grezza delle domande scritte (tipi e lunghezze dei campi), per capire gli scarti di forma
@@ -69,7 +69,6 @@ REGISTRA = """() => { const base = IA.chiedi; window._chiamate = [];
         x.forma = ds.map(d => d && typeof d === 'object' ? { chiavi: Object.keys(d).join(','), o: tipo(d.o), e: tipo(d.e), ew: tipo(d.ew), cit: tipo(d.cit), q: typeof d.q, es: { o: Array.isArray(d.o) ? d.o.slice(0, 5) : d.o, e: Array.isArray(d.e) ? d.e.slice(0, 2) : d.e, ew: Array.isArray(d.ew) ? d.ew.slice(0, 1) : d.ew } } : typeof d); }
       // risposte del revisore cieco (domande come le ha viste, lettere scelte), per misurare quanto sbaglia lui e non la domanda
       if (x.fase === 'genera') { x.grezzo = r.j; x.arg = (String(m[1] && m[1].content || '').match(/ARGOMENTO: (.*)/) || [])[1]; }   // risposta grezza completa: banco offline del filtro (0 token)
-      if (x.fase === 'ripara') x.rip = { voci: String(m[1].content).split('\n')[1]?.slice(0, 8000), esiti: r.j };   // 09/12 (⭐ scarto minimo): cosa si è chiesto di riparare e cosa è tornato
       if (x.fase === 'correzioni') x.rev = { domande: String(m[1].content).split('FONTI:')[0].slice(0, 8000), esiti: r.j };   // 09/12: anche il secondo revisore
       if (x.fase === 'revisiona') x.rev = { domande: String(m[1].content).split('DOMANDE:')[1]?.split('FONTI:')[0]?.slice(0, 6000) || '', esiti: (r.j && r.j.esiti) || r.j };
       return r; }
@@ -119,7 +118,7 @@ with sync_playwright() as p:
       const perProv = {}; for (const x of c) { const k = (x.prov || 'errore') + (x.modello ? ':' + x.modello : ''); const s = perProv[k] = perProv[k] || { chiamate: 0, errori: 0, tokIn: 0, tokOut: 0, ms: 0 };
         s.chiamate++; s.errori += x.errore ? 1 : 0; s.tokIn += x.tokIn || 0; s.tokOut += x.tokOut || 0; s.ms += x.ms || 0; }
       return { lavori: ls.map(l => ({ argomento: l.specifica.argomento, quantita: l.specifica.quantita, stato: l.stato, ultimoErrore: l.ultimoErrore, autoGiri: l.autoGiri || 0,
-        lotti: (l.checkpoint || []).map(x => ({ richieste: x.richieste, ottenute: x.ottenute, provider: x.provider, modello: x.modello, esiti: (x.misure || []).filter(m => m.fase === 'esito') })), risultati: l.risultati || [],
+        lotti: (l.checkpoint || []).map(x => ({ richieste: x.richieste, ottenute: x.ottenute, provider: x.provider, modello: x.modello, esiti: (x.misure || []).filter(m => m.fase === 'esito'), riparate: (x.misure || []).reduce((t, m) => t + (m.riparate || 0), 0) })), risultati: l.risultati || [],
         sospese: [...(l.revisioni || []), ...(l.revisioniStoriche || [])].map(r => ({ motivi: r.motivi, q: String(r.domanda.domanda || '').slice(0, 200), o: r.domanda.opzioni, cit: r.domanda.citazioni, daVerificare: !!r.domanda.daVerificare })),
         pagine0: [l.specifica.pagineDa, l.specifica.pagineA] })),
         chiamate: c, perProv, tokIn: c.reduce((t, x) => t + (x.tokIn || 0), 0), tokOut: c.reduce((t, x) => t + (x.tokOut || 0), 0) }; }""", ACC)
@@ -151,8 +150,8 @@ riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta,
              's': round(s), 'oltreTetto': fermo, 'chiamate': len(out['chiamate']), 'errori': len([x for x in out['chiamate'] if x.get('errore')]),
              'tokIn': out['tokIn'], 'tokOut': out['tokOut'], 'tokPerPronta': round((out['tokIn'] + out['tokOut']) / tot_p) if tot_p else None,
              'C1': ctrl['C1'], 'C2': ctrl['C2'], 'C3': ctrl['C3'], 'controllate': ctrl['n'], 'candidate': ctrl.get('candidate', 0), 'revisionate': ctrl.get('revisionate', 0), 'lottiSenzaEsito': ctrl.get('lottiSenzaEsito', 0),
-             # 09/12 ⭐ scarto minimo: (candidate − pronte) / candidate e chiamate di riparazione
-             'scarto': round(1 - sum(x['pronte'] for x in righe) / ctrl['candidate'], 3) if ctrl.get('candidate') else None, 'riparazioni': len([x for x in out['chiamate'] if x.get('fase') == 'ripara']), 'motivi': dict(sorted(motivi.items(), key=lambda x: -x[1])[:12]),
+             # 09/12 ⭐ scarto minimo: (candidate − pronte) / candidate 
+             'riparate': sum(x.get('riparate', 0) for l in out['lavori'] for x in l['lotti']), 'scarto': round(1 - sum(x['pronte'] for x in righe) / ctrl['candidate'], 3) if ctrl.get('candidate') else None, 'motivi': dict(sorted(motivi.items(), key=lambda x: -x[1])[:12]),
              'perProv': out['perProv'], 'unitaDett': righe, 'erroriPagina': errori}
 os.makedirs(os.path.join(QUI, '..', 'artifacts'), exist_ok=True)
 json.dump({**riassunto, 'lavori': out['lavori'], 'chiamateTutte': out['chiamate'], 'passi': passi, 'fonti': unita},

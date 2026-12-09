@@ -4,15 +4,13 @@
 # citazione copiata dalle FONTI del prompt), revisore cieco (sceglie l'opzione «Giusta») e revisore delle correzioni.
 # opz: { modello, prov, lunga (corretta di poco più lunga), meno: n (domande in meno per lotto, minimo 1), sbaglia: i => bool (il revisore sbaglia la i-esima),
 #        genera: n => void (registro delle richieste), budget: m => void (controllo dei caratteri su ogni chiamata),
-#        doppione (07/12: tutte le domande con lo stesso testo), ripara: voci => riparate (09/12: risposta alla chiamata di riparazione) }
+#        doppione (07/12: tutte le domande con lo stesso testo), ripara: voce => campi_nuovi (09/12: il revisore delle correzioni ripara le domande con «correggi») }
 MOCK_CERVELLO = r"""
 window.mockCervello = (opz = {}) => async (m, o) => {
   if (opz.budget) opz.budget(m, o);
   const sys = m[0].content, us = m[1].content, risposta = j => ({ prov: opz.prov || 'mock', modello: opz.modello || 'mock', j });
   // opz.inglese (07/12): Cohere command-a risponde con le chiavi tradotte («corrections», «issue»)
-  // 09/12 (scarto minimo): la chiamata di riparazione; senza opz.ripara non corregge nulla (come un modello che non risponde)
-  if (sys.includes('redattore')) return risposta({ riparate: opz.ripara ? opz.ripara(JSON.parse(us.split('\n')[1])) : [] });
-  if (sys.includes('revisore delle correzioni')) { const v = JSON.parse(us.split('\n')[1]); return risposta(opz.inglese ? { corrections: v.map(d => ({ i: d.i, issue: '' })) } : { correzioni: v.map(d => ({ i: d.i, problema: '' })) }); }
+  if (sys.includes('revisore delle correzioni')) { const v = JSON.parse(us.split('\n')[1]); return risposta(opz.inglese ? { corrections: v.map(d => ({ i: d.i, issue: '' })) } : { correzioni: v.map(d => ({ i: d.i, problema: '', ...(d.correggi && opz.ripara ? { campi_nuovi: opz.ripara(d) } : {}) })) }); }
   if (sys.includes('revisore')) {
     const blocchi = us.split('DOMANDE:')[1].split('FONTI:')[0].trim().split(/\n\n(?=\d+\))/);
     return risposta({ esiti: blocchi.map(bl => { const i = +bl.match(/^(\d+)\)/)[1], g = (bl.match(/\n\s+([A-E])\) Giusta/) || [0, 'A'])[1];
