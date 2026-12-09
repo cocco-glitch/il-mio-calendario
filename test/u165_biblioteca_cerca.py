@@ -21,7 +21,7 @@ LIBRI = """(ind) => Promise.all([
 
 def cerca(pg, t):
     pg.get_by_label('Cerca nella Biblioteca').fill(t)
-    pg.wait_for_timeout(150)
+    pg.wait_for_function("(t) => document.querySelector('.bib-cerca').value === t && !!document.querySelector('.bib-centro')", arg=t)
     return pg.locator('.bib-centro').inner_text()
 
 with sync_playwright() as p:

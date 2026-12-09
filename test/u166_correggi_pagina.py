@@ -20,7 +20,9 @@ def correggi(pg, arg, t):
     pg.evaluate("() => { window.__avvisi = []; }")
     pg.locator('.bib-indice-menu').click(); pg.locator('.tendina-menu button', has_text='Correggi una pagina').first.click()
     pg.locator('.bib-arg', has_text=arg).click(); pg.wait_for_selector('dialog input')
-    pg.locator('dialog input').fill(t); pg.locator('dialog button', has_text='Salva').click(); pg.wait_for_timeout(250)
+    prima = pg.evaluate(VOCI)
+    pg.locator('dialog input').fill(t); pg.locator('dialog button', has_text='Salva').click()
+    pg.wait_for_function("(p) => window.__avvisi.length > 1 || JSON.stringify((Stato.prendi('lb-u166').indice || []).map(v => v.capitolo + ' → ' + v.pagina)) !== JSON.stringify(p)", arg=prima)
     return ' '.join(pg.evaluate("() => window.__avvisi"))
 
 with sync_playwright() as p:

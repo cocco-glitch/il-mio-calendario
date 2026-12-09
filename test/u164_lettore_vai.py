@@ -47,7 +47,9 @@ def vai(pg, t):
     pg.evaluate("() => { window.__avvisi = []; }")
     pg.locator('button[aria-label="Azioni del lettore"]').click(); pg.locator('.tendina-menu button', has_text='Vai a pagina').click()
     pg.wait_for_selector('dialog input'); campo = pg.locator('dialog input').input_value()
-    pg.locator('dialog input').fill(t); pg.locator('dialog button', has_text='Vai').click(); pg.wait_for_timeout(400)
+    prima = pg.locator('.pdf-num').inner_text()
+    pg.locator('dialog input').fill(t); pg.locator('dialog button', has_text='Vai').click()
+    pg.wait_for_function("(p) => window.__avvisi.length || document.querySelector('.pdf-num').textContent !== p", arg=prima)
     return pg.locator('.pdf-num').inner_text(), ' '.join(pg.evaluate("() => window.__avvisi")), campo
 
 with sync_playwright() as p:
