@@ -86,7 +86,7 @@ const QuizPiano = (() => {
         ...(sessioni.length || fatti.length ? [h('div.tenue.piccolo', null, 'Pronti'), h('div.gruppo', null,
           sessioni.map(x => voce('▶ ' + x.microstep, x.domande.length + '/' + x.richieste + ' pronte · banca ' + x.disponibili, vai(() => CreaQuiz.sessione(p!, v!, x)),
             'Avvia sessione ' + x.microstep + ' con ' + x.domande.length + ' di ' + x.richieste + ' domande pronte; banca ' + x.disponibili)),
-          fatti.map(r => voce('▶ ' + r.titolo, 'Domande: ' + r.domande.length, vai(() => CreaQuiz.apri(r)))))] : []),
+          fatti.map(r => voce('▶ ' + r.titolo, 'Domande: ' + r.domande.length, vai(() => CreaQuiz.apri(r, () => { /* U-078: «Chiudi» torna al piano, non a «Quiz creati in app» */ })))))] : []),
         h('div.tenue.piccolo', null, 'Crea nuove domande'),
         h('div.gruppo', null,
           // 04/12 (intervento 3): senza pagine note, «Automatica» apre l'indice filtrato sull'argomento (il vecchio modulo solo senza indici)

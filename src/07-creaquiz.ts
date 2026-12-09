@@ -145,7 +145,8 @@ const CreaQuiz = (() => {
   async function generaInCoda(o: RichiestaQuiz, r: QCreato, stato: HTMLElement): Promise<QCreato> { await cervello(); return CervelloQuiz.generaInCoda(o, r, stato); }
 
   // ---------- interfaccia ----------
-  function apri(r: QCreato): void {
+  /** U-078: `ritorno` = dove porta «Chiudi» del quiz (dal piano: al piano). Senza, all'elenco «Quiz creati in app» come prima. */
+  function apri(r: QCreato, ritorno?: () => void): void {
     if (r.ripresa) {
       const v = visore(r.titolo);
       v.corpo.append(h('p', null, r.domande.length + ' pronte · ' + (r.daRivedere?.length || 0) + ' in coda'),
@@ -185,7 +186,7 @@ const CreaQuiz = (() => {
         const rigenera = async (b: HTMLButtonElement) => {
           if (occupato) return;
           occupato = true; b.disabled = true;
-          try { const nuovo = await rigeneraTutte(r, t => { stato.textContent = t; }); if (v.corpo.isConnected) { v.chiudi(); apri(nuovo); } }
+          try { const nuovo = await rigeneraTutte(r, t => { stato.textContent = t; }); if (v.corpo.isConnected) { v.chiudi(); apri(nuovo, ritorno); } }
           catch (e) { stato.textContent = maiuscola(IA.leggibile(e)); }
           finally { occupato = false; b.disabled = false; }
         };
@@ -236,18 +237,18 @@ const CreaQuiz = (() => {
         sessioni.length > 1 ? h('label', null, 'Sessione', sessione) : null,
         r.domande.length ? h('button.btn', { onclick: () => { v.chiudi();
           const inizio = Number(sessione.value);
-          avviaTentativo(r, inizio ? r.domande.slice(inizio - 1, inizio - 1 + perSessione) : r.domande, modalita.value === 'esame' ? 'esame' : 'neuro');
+          avviaTentativo(r, inizio ? r.domande.slice(inizio - 1, inizio - 1 + perSessione) : r.domande, modalita.value === 'esame' ? 'esame' : 'neuro', ritorno);
         } }, 'Inizia con ' + r.domande.length + ' domande pronte') : null));
       return;
     }
-    avviaTentativo(r);
+    avviaTentativo(r, r.domande, undefined, ritorno);
   }
-  function avviaTentativo(r: QCreato, domande = r.domande, modo?: 'neuro' | 'esame'): void {
+  function avviaTentativo(r: QCreato, domande = r.domande, modo?: 'neuro' | 'esame', ritorno?: () => void): void {
     // U-028: le domande della coda salvate con v0.74.0 avevano gen:true (trattate come esercizi a numeri)
     domande = domande.map(d => d.gen && d.id.startsWith('q-drv-') ? (({ gen: _g, ...x }) => x as DomB)(d) : d);
     const pk = { tipo: 'step', id: 'qc', step: 0, titolo: '', aggiornato: '', risorse: { libri: {}, quiz: {} }, materie: [] } as unknown as PkStep;
     const s = { id: r.id, k: 1, n: 1, titolo: r.titolo, tipo: 'P', problemi: false, pagine: '', quizFile: '' } as SchedaS;
-    QuizApp.apri(pk, r.materia, r.titolo, s, () => domande, { statiche: true, modo, occh: r.materia + ' · ✨ creato in app · ' + new Date(r.creato).toLocaleDateString('it-IT'), titolo: r.titolo, chiudi: () => elenco() });
+    QuizApp.apri(pk, r.materia, r.titolo, s, () => domande, { statiche: true, modo, occh: r.materia + ' · ✨ creato in app · ' + new Date(r.creato).toLocaleDateString('it-IT'), titolo: r.titolo, chiudi: ritorno || (() => elenco()) });
   }
   // 06/12: l'elenco «I miei quiz» sta nel chunk crea.js (si apre solo a richiesta)
   function elenco(): void { conCrea(() => Crea.quizCreati()); }
