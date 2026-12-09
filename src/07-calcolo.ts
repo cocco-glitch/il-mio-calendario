@@ -74,9 +74,16 @@ const Calcolo = (() => {
     const ini = testo.lastIndexOf('\n', cursore - 1) + 1, riga = testo.slice(ini, cursore);
     const m = /^(?:\s*[-*]\s*)?(.*?)=\s*$/.exec(riga); if (!m) return null;
     let espr = m[1]; const def = /^\s*[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*\s*=(.*)$/.exec(espr); if (def) espr = def[1];   // «F = m*a =»
-    if (!/\d|[A-Za-z]/.test(espr) || /^\s*[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_ ]*$/.test(espr) && !/^\s*(pi|π)\s*$/i.test(espr)) return null;   // solo un nome: è una definizione
-    if (!/[-+*/^×·÷%()√²³]|\b(sqrt|sin|cos|tan|log|ln)\b/.test(espr) && !/[A-Za-z]/.test(espr)) return null;   // un numero solo
-    try { return formatta(valuta(espr, variabili(testo.slice(0, ini).split('\n')))); } catch (_) { return null; }
+    const v = variabili(testo.slice(0, ini).split('\n'));
+    const prova = (e: string): string | null => {
+      if (!/\d|[A-Za-z]/.test(e) || /^\s*[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_ ]*$/.test(e) && !/^\s*(pi|π)\s*$/i.test(e)) return null;   // solo un nome: è una definizione
+      if (!/[-+*/^×·÷%()√²³]|\b(sqrt|sin|cos|tan|log|ln)\b/.test(e) && !/[A-Za-z]/.test(e)) return null;   // un numero solo
+      try { return formatta(valuta(e, v)); } catch (_) { return null; }
+    };
+    // U-159: «La forza è 12*3,5=» → prima la riga intera, poi le sue code dopo ogni spazio o «:», dalla più lunga
+    const inizi = [0, ...[...espr.matchAll(/[\s:]+/g)].map(x => x.index! + x[0].length)];
+    for (const i of inizi) { const r = prova(espr.slice(i)); if (r !== null) return r; }
+    return null;
   }
   return { valuta, variabili, formatta, suggerisci };
 })();

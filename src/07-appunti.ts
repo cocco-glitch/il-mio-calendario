@@ -289,7 +289,11 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
       { testo: '{ }  Completamento', azione: () => inserisci('{{', '}}', 'parola') },
       { testo: '[[ ]]  Collegamento a un appunto', azione: () => inserisci('[[', ']]', 'titolo') },
       { testo: 'B  Grassetto', azione: () => inserisci('**', '**', 'testo') },
-      { testo: '🧮  Calcolo: scrivi «12*3,5=» → risultato', azione: () => { testo.focus(); avviso('Scrivi un calcolo e «=»: il risultato appare sopra il testo, Invio per inserirlo. Variabili: «m=2» poi «m*9,81=». Gradi per sin/cos/tan.', 7000); } },
+      { testo: '🧮  Calcolo: risultato della riga', azione: () => {   // U-159: prima era solo un avviso; ora calcola la riga del cursore
+        testo.focus(); const v = testo.value, f = v.indexOf('\n', testo.selectionStart) < 0 ? v.length : v.indexOf('\n', testo.selectionStart);
+        const riga = v.slice(0, f).replace(/\s+$/, ''), r = Calcolo.suggerisci(riga.replace(/=$/, '') + '=', riga.length + (riga.endsWith('=') ? 0 : 1));
+        if (r) { testo.setRangeText((riga.endsWith('=') ? ' ' : ' = ') + r, riga.length, f, 'end'); modifica(); return; }
+        avviso('Scrivi un calcolo e «=»: il risultato appare sopra il testo, Invio per inserirlo. Variabili: «m=2» poi «m*9,81=». Gradi per sin/cos/tan.', 7000); } },
     ], 'Altri strumenti di scrittura'));
   const bollaCalcolo = calcoliInTesto(testo, modifica);
   const audioOra = () => { salvaOra(); const col = collegato(); lezioneAudio({ titolo: titolo.value.trim(), step: col.sub ? Studio.etichetta(col.sub) : '', testo: testo.value }, md => { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + md; modifica(); salvaOra(); const crea = () => aiDomande(Stato.prendi<Appunto>(ap.id) || ap, rr => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + rr.join('\n') + '\n'; modifica(); salvaOra(); }); avviso('🎙 Trascrizione aggiunta.', 6000, crea, [{ testo: '✨ Crea domande e carte', fn: crea }]); }); };
