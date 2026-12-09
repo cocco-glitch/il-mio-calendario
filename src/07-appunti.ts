@@ -11,7 +11,7 @@
 // 'mz-appunti'), collegato allo stesso sotto-step; una riga cancellata toglie la sua carta.
 // Drive: copia «titolo.md» in «Calendario personale/Appunti», SOLO dopo conferma nell'app.
 
-interface Appunto extends Rec { type: 'appunto'; titolo: string; testo: string; riassunto?: string; mano?: Mano; manoPng?: string; fonte?: { id: string; agg?: string }; creato?: string; giorno?: string; sub?: string; micro?: string; /** v0.60 (N2): step scelto dall'elenco: il titolo non lo cambia più. */ subMano?: 1; drive?: { id: string; agg: number; h?: string }; driveChiesto?: number;
+interface Appunto extends Rec { type: 'appunto'; titolo: string; testo: string; riassunto?: string; mano?: Mano; manoPng?: string; fonte?: { id: string; agg?: string; h?: string }; creato?: string; giorno?: string; sub?: string; micro?: string; /** v0.60 (N2): step scelto dall'elenco: il titolo non lo cambia più. */ subMano?: 1; drive?: { id: string; agg: number; h?: string }; driveChiesto?: number;
   /** U-091 (R2): impronta del testo quando si è risposto no a «Salvare su Drive?». */ driveNo?: string;
   /** blocco 5: appunto nato dal foglio «Fine quiz» (concetti: li assegna il blocco 6). */ origine?: { tipo: 'quiz'; scheda: string; concetti: string[]; modello?: string }; }
 
@@ -58,18 +58,27 @@ const Appunti = (() => {
   function nuovo(extra: Partial<Appunto> = {}): Appunto { return { id: 'ap-' + uid(), type: 'appunto', updatedAt: 0, titolo: '', testo: '', creato: ymd(new Date()), ...extra }; }
   /** Domande sbagliate dei quiz dello stesso sotto-step, ancora aperte. */
   function errori(a: Appunto): Domanda[] { if (!a.sub) return []; return Domande.aperte().filter(d => { const t = d.schedaId.startsWith('sim:') ? null : trovaScheda(d.schedaId); return !!t && t.k === a.sub; }); }
-  /** Importa file .md/.txt da Drive (o una cartella, ricorsiva): un file = un appunto; reimportare aggiorna lo stesso. */
-  async function importaDrive(voci: { id: string; name: string; mimeType?: string }[], percorso = ''): Promise<number> {
+  /** U-094: impronta del testo importato da Drive; se l'appunto non la ha più, è stato modificato nell'app. */
+  const firma = (titolo: string, testo: string) => Carte.hash(titolo + '\n' + testo);
+  /** Importa file .md/.txt da Drive (o una cartella, ricorsiva): un file = un appunto; reimportare aggiorna lo stesso.
+   *  U-094: se l'appunto è stato modificato nell'app dopo l'ultimo import, prima si salva la versione dell'app come appunto a sé
+   *  («… (modifiche nell'app, data)»), poi l'originale prende il testo di Drive. `conflitti[0]` conta queste copie. */
+  async function importaDrive(voci: { id: string; name: string; mimeType?: string }[], percorso = '', conflitti = [0]): Promise<number> {
     let n = 0;
     for (const v of voci) {
-      if (v.mimeType === 'application/vnd.google-apps.folder') { n += await importaDrive(await Drive.elencaCompleti(v.id), percorso + ' ' + v.name); continue; }
+      if (v.mimeType === 'application/vnd.google-apps.folder') { n += await importaDrive(await Drive.elencaCompleti(v.id), percorso + ' ' + v.name, conflitti); continue; }
       if (!/\.(md|markdown|txt)$/i.test(v.name)) continue;
       let testo = (await Drive.scaricaTesto(v.id)).replace(/^\uFEFF/, '').replace(/\r/g, '');
       let titolo = v.name.replace(/\.(md|markdown|txt)$/i, '');
       const t1 = /^#\s+(.+)\n+/.exec(testo); if (t1) { titolo = t1[1].trim(); testo = testo.slice(t1[0].length); }
       let a = tutti().find(x => x.fonte && x.fonte.id === v.id) || nuovo({ fonte: { id: v.id } });
       if (a.testo === testo && a.titolo === titolo) continue;
-      a = { ...a, titolo, testo, fonte: { id: v.id, agg: ymd(new Date()) } };
+      const f = a.fonte!, mio = a.testo.trim() !== '' && (f.h ? f.h !== firma(a.titolo, a.testo) : !!f.agg && a.updatedAt > daYmd(f.agg).getTime() + 864e5);
+      if (mio) {
+        const c = nuovo({ titolo: a.titolo + ' (modifiche nell’app, ' + dataBreve(new Date()) + ')', testo: a.testo, riassunto: a.riassunto, sub: a.sub, micro: a.micro, subMano: a.subMano });
+        Stato.salva(c); sincronizzaCarte(c); conflitti[0]++;
+      }
+      a = { ...a, titolo, testo, fonte: { id: v.id, agg: ymd(new Date()), h: firma(titolo, testo) } };
       const col = Carte.collega(titolo, percorso).sub ? Carte.collega(titolo, percorso) : Carte.collega(v.name.replace(/\.(md|markdown|txt)$/i, ''), percorso); if (col.sub) { a.sub = col.sub; a.micro = col.micro; }
       Stato.salva(a); sincronizzaCarte(a); n++;
     }
@@ -526,7 +535,8 @@ async function importaAppunti(): Promise<void> {
   const sc = await scegliFileDrive(s === 'cart' ? { titolo: 'Cartelle di appunti', mime: 'application/vnd.google-apps.folder', multi: true } : { titolo: 'File di appunti', multi: true });
   if (!sc.length) return;
   avviso('Importo…', 5000);
-  try { const n = await Appunti.importaDrive(sc); avviso(n ? n + ' appunti importati o aggiornati.' : 'Già aggiornati.'); } catch (e) { Drive.avvisa(e, undefined, 'Import non riuscito. '); }
+  try { const k = [0], n = await Appunti.importaDrive(sc, '', k);
+    avviso(n ? plurale(n, 'appunto importato o aggiornato', 'appunti importati o aggiornati') + (k[0] ? '; ' + plurale(k[0], 'appunto modificato nell’app è stato salvato a parte', 'appunti modificati nell’app sono stati salvati a parte') + ' («modifiche nell’app»)' : '') + '.' : 'Già aggiornati.', k[0] ? 10000 : 4000); } catch (e) { Drive.avvisa(e, undefined, 'Import non riuscito. '); }
   disegna();
 }
 

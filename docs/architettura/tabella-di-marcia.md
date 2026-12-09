@@ -224,7 +224,7 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 | ID | Gravità | Effort | Problema | file:riga | Nota |
 |---|---|---|---|---|---|
 | U-048 | media | L | Scritture concorrenti sullo stesso record: vince l'ultimo (due editor, due schede, due dispositivi) | `src/03-modello.ts:133-150,247-262`; `src/07-appunti.ts:189-190` |  |
-| U-094 | media | S | Reimportare un appunto da Drive sovrascrive le modifiche fatte nell'app | `src/07-appunti.ts:69-71` |  |
+| U-094 | media | S | Reimportare un appunto da Drive sovrascrive le modifiche fatte nell'app | `src/07-appunti.ts:69-71` | ✅ 09/12 notte sul ramo (parte S): l'import salva l'impronta del testo (`fonte.h`). Se al reimport l'appunto è stato modificato nell'app (impronta diversa; per i vecchi senza impronta, salvato dopo il giorno dell'ultimo import), la versione dell'app diventa un appunto a sé «… (modifiche nell'app, data)», senza legame con Drive; poi l'originale prende il testo di Drive. L'avviso lo dice. Resta la parte M (dialogo Tieni/Prendi/Entrambe). Limite: un vecchio appunto importato e modificato lo stesso giorno non si riconosce. Test `test/u094_appunti_conflitto.py` (4 rossi più il blocco sulla base 1f7fc13) |
 | U-124 | media | M | Nessun bus d'eventi; con Drive collegato un tocco fa 2 ridisegni completi nello stesso compito | `src/03-modello.ts:144-150,230-234`; `src/06-drive.ts:92,343-348`; `src/09-main.ts:277`; `src/04-componenti.ts:38-60` |  |
 
 ## Ondata 3b — Quaderno di studio (CONFERMATA dall'utente 08/12: dopo R8 e R10, ordine NB-1…NB-8)
