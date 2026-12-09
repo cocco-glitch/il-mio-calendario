@@ -57,6 +57,9 @@ with sync_playwright() as p:
             pg.keyboard.press('Tab'); pg.keyboard.press('Shift+Tab')
             f = pg.evaluate(FUOCO)
             ok(f and f['stile'] != 'none' and min(f['bg'], f['sup']) >= 3, '%s: outline del fuoco da tastiera ≥ 3:1 su sfondo e scheda (%s)' % (et, f))
+            if not accento and not stile:   # 09/12: un ridisegno in sottofondo (salvataggio, sync) non toglie il fuoco da tastiera alla barra
+                fr = pg.evaluate("() => { const prima = document.activeElement; disegna(); const b = document.activeElement; return [prima.closest('.tabbar') ? (prima.textContent || '').trim() : null, b && b.closest('.tabbar') ? (b.textContent || '').trim() : b && b.tagName, b && b.matches(':focus-visible')]; }")
+                ok(fr[0] and fr[0] == fr[1] and fr[2], '%s: dopo un ridisegno il fuoco da tastiera resta sulla stessa scheda della barra, visibile (%s)' % (et, fr))
     ok(not pagina_err, 'nessun errore in pagina (%s)' % pagina_err[:2])
     b.close()
 

@@ -36,7 +36,12 @@ with sync_playwright() as p:
     ok(pg.locator('.griglia, .gr-corpo, main').get_by_text('Festa U066').count() == 0, 'Settimana del 14: la festa non compare')
     pg.evaluate("() => vai('cal', 'settimana', daYmd('2026-12-07'))")
     pg.wait_for_selector('.gr-testa')
-    ok(pg.get_by_text('Festa U066').count() >= 1, 'Settimana del 7: la festa compare (domenica)')
+    # U-070 (09/12): a 360 px Festa e Serie (22-24, sovrapposte) stanno nel riquadro della domenica; a 1280 px si vedono come blocchi
+    piu = pg.locator('.gr-piu').evaluate_all("bs => bs.map(b => b.getAttribute('aria-label'))")
+    ok(any(x and x.startswith('2 ') and '22:00' in x for x in piu), 'Settimana del 7 a 360 px: la festa c’è, nel riquadro delle 2 voci delle 22:00 (%s)' % piu)
+    pg.set_viewport_size({'width': 1280, 'height': 800}); pg.evaluate("() => vai('cal', 'settimana', daYmd('2026-12-07'))")
+    pg.wait_for_selector('.gr-testa')
+    ok(pg.get_by_text('Festa U066').count() >= 1, 'Settimana del 7 a 1280 px: la festa compare (domenica)')
     ok(not perr, 'nessun errore di pagina (%r)' % perr[:2])
     b.close()
 srv.shutdown()

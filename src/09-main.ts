@@ -125,15 +125,25 @@ function vistaGuasta(e: unknown): HTMLElement {
 /** 06/12 (cerca_studio instabile): `Stato.ascolta(disegna)` ridisegna la vista a ogni salvataggio, anche in sottofondo (ripassi, notifiche,
  *  sincronizzazione). Se in quel momento si scriveva in un campo, il campo veniva sostituito: fuoco perso e tasti successivi nel vuoto.
  *  Si ricorda il campo con il fuoco (stesso tag, placeholder ed etichetta) e dopo il ridisegno tornano testo, fuoco e cursore. */
-type FuocoCampo = { tag: string; ph: string; eti: string; valore: string; da: number | null; a: number | null };
+type FuocoCampo = { tag: string; ph: string; eti: string; valore: string; da: number | null; a: number | null; zona?: string; testo?: string; n?: number };
+/** 09/12 (CI 48267443236, u109): anche pulsanti, schede della barra e controlli ritrovano il fuoco dopo un ridisegno in sottofondo.
+ *  Prima solo i campi di testo: chi usa la tastiera finiva su <body> a ogni salvataggio o sincronizzazione (WCAG 2.4.3). */
+const ZONE_FUOCO = ['.tabbar', 'header', 'main'];
+const pariFuoco = (x: Element, f: FuocoCampo) => x.tagName === f.tag && (x.getAttribute('aria-label') || '') === f.eti && (x.textContent || '').trim().slice(0, 80) === f.testo;
 function ricordaFuoco(app: HTMLElement): FuocoCampo | null {
   const e = document.activeElement as HTMLInputElement | HTMLTextAreaElement | null;
-  if (!e || !app.contains(e) || !e.closest('main')) return null;
-  if (!(e instanceof HTMLTextAreaElement || (e instanceof HTMLInputElement && ['text', 'search', 'email', 'url', 'tel', ''].includes(e.type)))) return null;
-  return { tag: e.tagName, ph: e.getAttribute('placeholder') || '', eti: e.getAttribute('aria-label') || '', valore: e.value, da: e.selectionStart, a: e.selectionEnd };
+  if (!e || !app.contains(e)) return null;
+  if (e.closest('main') && (e instanceof HTMLTextAreaElement || (e instanceof HTMLInputElement && ['text', 'search', 'email', 'url', 'tel', ''].includes(e.type))))
+    return { tag: e.tagName, ph: e.getAttribute('placeholder') || '', eti: e.getAttribute('aria-label') || '', valore: e.value, da: e.selectionStart, a: e.selectionEnd };
+  const zona = ZONE_FUOCO.find(z => e.closest(z)); if (!zona) return null;
+  const f: FuocoCampo = { tag: e.tagName, ph: '', eti: e.getAttribute('aria-label') || '', valore: '', da: null, a: null, zona, testo: (e.textContent || '').trim().slice(0, 80) };
+  f.n = Array.from(app.querySelectorAll(zona + ' ' + e.tagName)).filter(x => pariFuoco(x, f)).indexOf(e);
+  return f;
 }
 function ripristinaFuoco(app: HTMLElement, f: FuocoCampo | null): void {
   if (!f || (document.activeElement && document.activeElement !== document.body && app.contains(document.activeElement))) return;
+  if (f.zona) { if (document.activeElement && document.activeElement !== document.body) return;   // un dialogo o un foglio aperto tiene il suo fuoco
+    const n = Array.from(app.querySelectorAll<HTMLElement>(f.zona + ' ' + f.tag)).filter(x => pariFuoco(x, f))[Math.max(0, f.n || 0)]; if (n) n.focus({ preventScroll: true }); return; }
   const n = Array.from(app.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('main input, main textarea'))
     .find(x => x.tagName === f.tag && (x.getAttribute('placeholder') || '') === f.ph && (x.getAttribute('aria-label') || '') === f.eti);
   if (!n) return;
@@ -218,6 +228,7 @@ function disegna(): void {
     UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' || UI.scheda === 'biblioteca' ? null : lungo(h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)), () => MenuLungo.nuovo(giornoNuovo), 'Nuovo'),
   ]);
 
+  if (!stessaScheda && fuoco && fuoco.zona === '.tabbar') ripristinaFuoco(app, fuoco);   // 09/12: cambiata sezione dalla barra con la tastiera, il fuoco resta sulla scheda
   if (stessaScheda) {
     ripristinaFuoco(app, fuoco);
     if (aperti.size) {
