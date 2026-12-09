@@ -57,6 +57,8 @@ REGISTRA = """() => { const base = IA.chiedi; window._chiamate = [];
       // forma grezza delle domande scritte (tipi e lunghezze dei campi), per capire gli scarti di forma
       if (x.fase === 'genera') { const ds = Array.isArray(r.j) ? r.j : (r.j && (r.j.domande || r.j.items)) || [], tipo = v => Array.isArray(v) ? 'array' + v.length + ':' + [...new Set(v.map(y => typeof y))].join('/') : typeof v;
         x.forma = ds.map(d => d && typeof d === 'object' ? { chiavi: Object.keys(d).join(','), o: tipo(d.o), e: tipo(d.e), ew: tipo(d.ew), cit: tipo(d.cit), q: typeof d.q, es: { o: Array.isArray(d.o) ? d.o.slice(0, 5) : d.o, e: Array.isArray(d.e) ? d.e.slice(0, 2) : d.e, ew: Array.isArray(d.ew) ? d.ew.slice(0, 1) : d.ew } } : typeof d); }
+      // risposte del revisore cieco (domande come le ha viste, lettere scelte), per misurare quanto sbaglia lui e non la domanda
+      if (x.fase === 'revisiona') x.rev = { domande: String(m[1].content).split('DOMANDE:')[1]?.split('FONTI:')[0]?.slice(0, 6000) || '', esiti: (r.j && r.j.esiti) || r.j };
       return r; }
     catch (e) { Object.assign(x, { ms: Date.now() - t0, errore: String(e && e.message || e).slice(0, 200) }); throw e; } }; }"""
 
@@ -98,7 +100,7 @@ with sync_playwright() as p:
         s.chiamate++; s.errori += x.errore ? 1 : 0; s.tokIn += x.tokIn || 0; s.tokOut += x.tokOut || 0; s.ms += x.ms || 0; }
       return { lavori: ls.map(l => ({ argomento: l.specifica.argomento, quantita: l.specifica.quantita, stato: l.stato, ultimoErrore: l.ultimoErrore, autoGiri: l.autoGiri || 0,
         lotti: (l.checkpoint || []).map(x => ({ richieste: x.richieste, ottenute: x.ottenute, provider: x.provider, modello: x.modello, esiti: (x.misure || []).filter(m => m.fase === 'esito') })), risultati: l.risultati || [],
-        sospese: [...(l.revisioni || []), ...(l.revisioniStoriche || [])].map(r => ({ motivi: r.motivi, q: String(r.domanda.domanda || '').slice(0, 200), daVerificare: !!r.domanda.daVerificare })),
+        sospese: [...(l.revisioni || []), ...(l.revisioniStoriche || [])].map(r => ({ motivi: r.motivi, q: String(r.domanda.domanda || '').slice(0, 200), o: r.domanda.opzioni, cit: r.domanda.citazioni, daVerificare: !!r.domanda.daVerificare })),
         pagine0: [l.specifica.pagineDa, l.specifica.pagineA] })),
         chiamate: c, perProv, tokIn: c.reduce((t, x) => t + (x.tokIn || 0), 0), tokOut: c.reduce((t, x) => t + (x.tokOut || 0), 0) }; }""", ACC)
     b.close()

@@ -316,8 +316,11 @@ const CodaQuizRunner = (() => {
         domanda: String(x.q).trim(), opzioni: x.t === 'mcq' ? x.o.map((v: unknown) => String(v).trim()) : undefined, esatta: x.t === 'mcq' ? 0 : undefined,
         risposte: x.t === 'fill' ? (x.a || []).map(String) : undefined, show: x.show, passi: (x.e || []).map(String), spiegazione: (x.e || []).map(String).join('\n'),
         spiegazioneDistrattori: (x.ew || []).map(String), citazioni: x.cit, fonte: String(x.cit?.[0]?.f || x.r || ''), applicazione: x.applicazione, sottoStep: micro });
-      const salvato = await CodaQuiz.salvaCervello(account, l.id, { id: 'cv-' + (batch + 1) + '-' + n + '-r' + (l.rigenerazioni || 0), da: fatti + 1, richieste: n, ottenute: g.pronte.length,
-        provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora(), misure: g.misure }, g.pronte.map(aRisultato), g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x, g.pronte.length + i), motivo: m })), totale, ora());
+      // 09/12: le gemelle (stessa frase citata e stessa risposta) di una domanda già presente o del lotto si scartano; contano come «doppione»
+      const nuove: DomAI[] = [], mot = g.misure.filter(m => m.fase === 'esito').pop()?.motivi;
+      for (const q of g.pronte.map(aRisultato)) if ((l.risultati || []).concat(nuove).some(y => CodaQuizQualita.gemella(q, y))) { if (mot) mot.doppione = (mot.doppione || 0) + 1; } else nuove.push(q);
+      const salvato = await CodaQuiz.salvaCervello(account, l.id, { id: 'cv-' + (batch + 1) + '-' + n + '-r' + (l.rigenerazioni || 0), da: fatti + 1, richieste: n, ottenute: nuove.length,
+        provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora(), misure: g.misure }, nuove, g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x, g.pronte.length + i), motivo: m })), totale, ora());
       // 06/12 (scelta dell'utente): un'unità ferma a 8/11 mette già nel quiz le 8 buone e resta «da completare»
       if (salvato.stato === 'in_pausa' || salvato.stato === 'annullato') return { esito: 'vuoto', lavoro: salvato.stato === 'in_pausa' ? await CodaQuizQualita.innestaUnita(salvato) : salvato };
       if (salvato.stato === 'completato') return { esito: 'completato', lavoro: await CodaQuizQualita.innestaUnita(salvato) };   // 05/12: quiz dell'unità, 0 tocchi

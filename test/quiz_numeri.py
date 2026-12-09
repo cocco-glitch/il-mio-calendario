@@ -27,7 +27,7 @@ window.mockNumeri = () => { const base = mockCervello({ prov: 'mock' });
         risposta: (bl.match(/\n\s+([A-E])\) 1\d{3}(?:\.5)?\b/) || [0, 'A'])[1], ambigua: false, errori_contenuto: '', errori_italiano: '' })) } };
     }
     const r = await base(m, o);
-    if (r.j && Array.isArray(r.j.domande)) r.j.domande.forEach((d, i) => { if (d.t !== 'fill' && Array.isArray(d.o)) d.o = [1000.5 + i, 2 + i, 3 + i, 4 + i, 5 + i]; });
+    if (r.j && Array.isArray(r.j.domande)) r.j.domande.forEach((d, i) => { if (d.t !== 'fill' && Array.isArray(d.o)) { const k = window._kn = (window._kn || 0) + 1; d.o = [1000.5 + k, 2 + k, 3 + k, 4 + k, 5 + k]; } });   // 09/12: numeri diversi a ogni domanda (stessa frase + stessa risposta = gemella, test/quiz_gemelle.py)
     return r; }; };
 0
 """

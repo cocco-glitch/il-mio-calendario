@@ -45,6 +45,15 @@ const CodaQuizQualita = (() => {
     if (a.r.size && nr === a.r.size && nr === b.r.size && n >= 0.6 * Math.min(a.t.size, b.t.size)) return true;
     return n / (a.t.size + b.t.size - n) >= SOGLIA_QUASI;
   }
+  /** 09/12 (collaudo con AI vera: 4 doppioni su 18 pronte, es. «in quante parti si divide…» ×2 sulla stessa frase): stessa frase citata
+   *  e stessa risposta, o domanda molto simile, è la stessa domanda parafrasata. Due domande diverse sulla stessa frase restano. */
+  const citaz = (q: DomAI) => { const c = (q.citazioni as { t?: unknown }[] | undefined)?.[0]; return String(c && (c.t || c) || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
+  const jac = (a: string[], b: string[]) => { const A = new Set(a), B = new Set(b), n = comuni(A, B); return n / Math.max(1, A.size + B.size - n); };
+  const risDi = (q: DomAI) => radiciDi(String((q.opzioni as unknown[] | undefined)?.[Number(q.esatta)] ?? (q.risposte as unknown[] | undefined)?.[0] ?? ''));
+  function gemella(a: DomAI, b: DomAI): boolean {
+    const x = citaz(a), y = citaz(b);
+    return Math.min(x.length, y.length) > 15 && (x.includes(y) || y.includes(x)) && (jac(risDi(a), risDi(b)) >= .5 || jac(radiciDi(testo(a.domanda)), radiciDi(testo(b.domanda))) >= .55);
+  }
   function pagineCitate(q: DomAI): number[] {
     const out = new Set<number>(), s = [q.fonte, q.sourceRef, q.spiegazione].map(testo).join(' '), re = /(?:pagina|p\.?)[\s:]*(\d+)/gi;
     let m: RegExpExecArray | null; while ((m = re.exec(s))) out.add(Number(m[1]));
@@ -173,5 +182,5 @@ const CodaQuizQualita = (() => {
       modelli: [...new Set((l.checkpoint || []).map(c => c.modello).filter(Boolean))], scartate: 0, misure: (l.checkpoint || []).flatMap(c => c.misure || []) } as QCreato);   // 07/12: misure dei lotti nel quiz dell'unità
     return l.innestoId === id ? l : CodaQuiz.segnaInnesto(l.account, l.id, id);
   }
-  return { firma, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita };
+  return { firma, gemella, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita };
 })();
