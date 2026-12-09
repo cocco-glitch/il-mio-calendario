@@ -315,7 +315,7 @@ const CodaQuizRunner = (() => {
       const aRisultato = (x: any, i: number): DomAI => ({ id: 'cv-' + lid.slice(-8) + '-' + (batch + 1) + '-' + (i + 1), motore: 'cervello', tipo: x.t === 'fill' ? 'completamento' : 'mcq', livello: x.lv,
         domanda: String(x.q).trim(), opzioni: x.t === 'mcq' ? x.o.map((v: unknown) => String(v).trim()) : undefined, esatta: x.t === 'mcq' ? 0 : undefined,
         risposte: x.t === 'fill' ? (x.a || []).map(String) : undefined, show: x.show, passi: (x.e || []).map(String), spiegazione: (x.e || []).map(String).join('\n'),
-        spiegazioneDistrattori: (x.ew || []).map(String), citazioni: x.cit, fonte: String(x.cit?.[0]?.f || x.r || ''), applicazione: x.applicazione, sottoStep: micro });
+        spiegazioneDistrattori: (x.ew || []).map(String), citazioni: x.cit, fonte: String(x.cit?.[0]?.f || x.r || ''), applicazione: x.applicazione, sottoStep: micro, prov: x._da });   // fornitore:modello che l'ha scritta (resa per modello)
       // 09/12: le gemelle (stessa frase citata e stessa risposta) di una domanda già presente o del lotto si scartano; contano come «doppione»
       const nuove: DomAI[] = [], mot = g.misure.filter(m => m.fase === 'esito').pop()?.motivi;
       for (const q of g.pronte.map(aRisultato)) if ((l.risultati || []).concat(nuove).some(y => CodaQuizQualita.gemella(q, y))) { if (mot) mot.doppione = (mot.doppione || 0) + 1; } else nuove.push(q);

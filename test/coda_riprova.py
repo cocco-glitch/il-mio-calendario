@@ -67,6 +67,8 @@ with sync_playwright() as p:
         except Exception: pass
         s = pg.evaluate(STATI, r['ids'])
         ok(s == [['completato', 2]] * 3, 'A: «Riprova le unità in pausa» riprende e completa tutte e 3 le unità (%s)' % s)
+        pv = pg.evaluate("async (ids) => { const ls = await CodaQuiz.lista(CodaQuiz.accountAttuale()); return [...new Set(ids.flatMap(id => (ls.find(x => x.id === id).risultati || []).map(d => d.prov)))]; }", r['ids'])
+        ok(pv == ['groq:mock'], 'ogni domanda pronta porta fornitore e modello che l\'ha scritta (resa per modello): %s' % pv)
     pg.keyboard.press('Escape')
     # B: un'unità ferma, «Riprendi», un lotto a vuoto: resta in coda (finestra dei 3 lotti ripartita), non torna in pausa
     pg.evaluate(ROTTE)

@@ -225,7 +225,7 @@ const CervelloQuiz = (() => {
         // il controllo locale voleva «……» e un array e scartava tutti i completamenti. Si riportano alla forma attesa.
         const fill = !multiple && d && typeof d.q === 'string' ? { a: typeof d.a === 'string' ? [d.a] : d.a,
           q: /……|\.\.\.|___/.test(d.q) ? d.q : d.q.replace(/\[\s*…+\s*\]|\(\s*…+\s*\)|_{2,}|…+/, '……') } : {};
-        out.push({ ...d, ...fill, cit: citDaNumeri(d.cit, c.fonti), _prov: r.prov, applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
+        out.push({ ...d, ...fill, cit: citDaNumeri(d.cit, c.fonti), _prov: r.prov, _da: r.prov + (r.modello ? ':' + r.modello : ''), applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
           t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento' });
       }
     };
