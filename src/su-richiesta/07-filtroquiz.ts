@@ -62,11 +62,20 @@ const FiltroQuiz = (() => {
     + 'spray killer bias range trend sport computer smartphone password file web wifi email show flash kiwi whisky rugby hockey poker jockey jersey yoga yogurt baby sexy body display').split(' '));
   // con la maiuscola contano solo i finali che i nomi propri non hanno (Beijing, Reading, Kipling, Washington restano)
   const morf = (w: string, l: string) => l.length > 5 && /(?:ment|ous|ful|less|ness|ship|ity|tion|sion)s?$/.test(l)
-    || w === l && (l.length > 3 && /th|sh|ck|ph|wh|[kw]/.test(l) && !/[aio]$/.test(l) || l.length > 4 && /(?:ing|ed|ly)$/.test(l) || /^[a-z]{3,}y$/.test(l));
+    || w === l && (l.length > 3 && /th|sh|ck|ph|wh|[kw]/.test(l) && !/(?:[aio]|(?:an|ist|ism)[ei])$/.test(l) || l.length > 4 && /(?:ing|ed|ly)$/.test(l) || /^[a-z]{3,}y$/.test(l));
   // 09/12 (libri dell'utente in italiano): una fonte in italiano usa già le sue parole come italiane («newton», «kelvin», «watt», «pixel»)
-  const IT_F = /\b(?:il|lo|la|gli|le|di|del|della|che|è|per|una|sono|nel|dei|delle)\b/g, EN_FR = /\b(?:the|of|and|is|are|to|which|that|with)\b/g;
+  const IT_F = /\b(?:il|lo|la|gli|le|di|del|della|che|per|una|sono|nel|dei|delle)\b/g, EN_FR = /\b(?:the|of|and|is|are|to|which|that|with)\b/g;
+  /** Fonti divise per lingua, blocco per blocco ([[file, p. n]]): appunti italiani e libro inglese insieme non si confondono. Cache sull'ultima fonte. */
+  let LINGUE: { fonte: string; it: Set<string>; altro: string } | null = null;
+  function lingue(fonte: string): { it: Set<string>; altro: string } {
+    if (LINGUE && LINGUE.fonte === fonte) return LINGUE;
+    const it = new Set<string>(); let altro = '';
+    for (const b of fonte.toLowerCase().split(/(?=\[\[)/)) {
+      if ((b.match(IT_F) || []).length > (b.match(EN_FR) || []).length) for (const w of b.match(/[a-zà-ÿ]+/g) || []) it.add(w); else altro += ' ' + b; }
+    LINGUE = { fonte, it, altro }; return LINGUE;
+  }
   function inglesi(s: string, fonte = ''): string[] {
-    const f = fonte.toLowerCase(), it = (f.match(IT_F) || []).length > (f.match(EN_FR) || []).length;
+    const L = lingue(fonte);
     // nomi propri di enti e leggi («Department of Homeland Security», «Human Trafficking Prosecution Unit») restano com'erano
     // e il termine originale tra parentesi dopo la traduzione («fatica da compassione (compassion fatigue)»)
     // 09/12 (giudici sul collaudo v2): una riga per testo, così le opzioni «Force», «Exploitation»… non sembrano UN nome proprio;
@@ -74,19 +83,24 @@ const FiltroQuiz = (() => {
     // un'unità di misura dopo un numero («300 kelvin», «5 watt») non è una parola inglese; le derivate in -iano/-ismo restano italiane (vedi morf)
     s = s.replace(/\d[\d.,]*\s*[A-Za-z]+/g, ' ').replace(/\([^)]*\)/g, ' ').replace(/\b[A-Za-z]+(?:-[A-Za-z]+)*-[A-Z][a-z]*\b/g, ' ').replace(/\b[A-Z][\w'’.-]*(?:[ \t]+(?:(?:of|and|the|for|on)[ \t]+)*[A-Z][\w'’.-]*)+/g, ' ');
     return Array.from(new Set((s.match(/[A-Za-zÀ-ÿ]+/g) || []).filter(w => { const l = w.toLowerCase(); if (PRESTITI.has(l)) return false;
-      if (it && new RegExp('\\b' + l + '\\b').test(f)) return false;
+      if (L.it.has(l)) return false;
       return EN_F.has(l) && (l.length > 2 || w === l) || morf(w, l); })));
   }
   /** Opzioni copiate tali e quali da una fonte NON italiana (≥ 2 parole, nessuna parola funzione italiana): «Bivariate data», «Cell membrane».
    *  I nomi propri di enti in maiuscole restano (come in inglesi()). */
   const IT_P = /^(?:il|lo|la|i|gli|le|un|una|uno|di|del|della|dei|delle|e|è|che|per|con|in|a|da|su|non|si|al|alla|nel|nella|più)$/i;
   function nonTradotte(o: unknown[], fonte: string): string[] {
-    const f = fonte.toLowerCase();
-    if ((f.match(IT_F) || []).length >= (f.match(EN_FR) || []).length) return [];
-    return o.filter((x): x is string => typeof x === 'string').map(x => x.replace(/\([^)]*\)/g, ' ').trim()).filter(x => { const w = x.match(/[A-Za-zÀ-ÿ]+/g) || [];
-      // un nome proprio in maiuscole («Wage and Hour Division») resta, se non porta l'articolo inglese («The Department of Justice»)
-      const nome = w.filter(y => y.length >= 4).every(y => /^[A-Z]/.test(y)) && !/^the\b/i.test(x);
-      return !nome && w.length >= 2 && w.filter(y => y.length >= 3).length >= 2 && !w.some(y => IT_P.test(y)) && f.includes(x.toLowerCase().replace(/\s+/g, ' ')); });
+    const { altro } = lingue(fonte), orig = fonte.replace(/\s+/g, ' ');
+    if (!altro.trim()) return [];
+    return o.filter((x): x is string => typeof x === 'string').map(x => x.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim()).filter(x => { const w = x.match(/[A-Za-zÀ-ÿ]+/g) || [];
+      if (w.length < 2 || w.filter(y => y.length >= 3).length < 2 || w.some(y => IT_P.test(y)) || !altro.replace(/\s+/g, ' ').includes(x.toLowerCase())) return false;
+      // un nome scritto con le stesse maiuscole a metà frase nella fonte («Homo sapiens», «Wage and Hour Division») è un nome: resta;
+      // «Standard Deviation» (nella fonte in minuscolo) e «The Department of Justice» (articolo inglese) no
+      const k = x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      // un nome di ente in maiuscole («U.S. Department of Labor») basta che ci sia con le stesse maiuscole; un nome in minuscolo dopo la prima
+      // («Homo sapiens») deve stare a metà frase, perché a inizio frase anche «Cell membrane» avrebbe la maiuscola
+      const titolo = w.filter(y => y.length >= 4).every(y => /^[A-Z]/.test(y));
+      return /^the\b/i.test(x) || !/[A-Z]/.test(x) || !RegExp((titolo ? '' : '[a-z,;:(]\\s') + k).test(orig); });
   }
   /** Rimandi alla struttura di un libro qualsiasi (⭐ universalità); «sezione trasversale», «cella della tabella», «grafico di …» sono contenuto. */
   const RIMANDO = RegExp('\\b(capitol[oi]|paragraf[oi]|nel testo|la fonte|il brano|(?:nella|dalla|questa|seguente) (?:tabella|sezione|figura|appendice|pagina)'
@@ -125,14 +139,13 @@ const FiltroQuiz = (() => {
       const rip = (t: string) => typeof t !== 'string' ? t : t.replace(/([^\s?!]+[?!])[a-zà-ù]+$/, '$1').replace(/\b(il|lo|la|un)([aeiouàèéìòù][a-zà-ù]{3,})\b/gi, (m, a, r) =>
         RegExp("(?:^|[\\s'’])" + r + '\\b', 'i').test(tutto) ? (a.toLowerCase() === 'un' ? a + ' ' : (a[0] === 'I' || a[0] === 'L' ? 'L' : 'l') + "'") + r : m);
       d.q = rip(d.q); d.o = d.o.map(rip);
-      // parola balbettata («Ininfinite», «Inindicatore»): sillaba ripetuta in testa, il resto c'è altrove (domanda, opzioni, fonte) → si toglie la ripetizione
-      const ovunque = tutto + ' ' + fontiTesto, bal = (t: string) => typeof t !== 'string' ? t : t.replace(/\b([a-zà-ù]{2,3})(\1[a-zà-ù]{3,})\b/gi, (m, a, r) =>
-        RegExp('(?:^|[^a-zà-ù])' + r + '(?![a-zà-ù])', 'i').test(ovunque.replace(m, ' ')) ? (a[0] === a[0].toUpperCase() ? r[0].toUpperCase() + r.slice(1) : r) : m);
-      // intestazioni interne della fonte copiate nel testo («[[file, p. 3]]», «(cx-6aef489a, p. 12)», identificativi «cx-6aef489a»): per lo studente sono rumore
-      const intest = (t: string) => typeof t !== 'string' ? t : t.replace(/\s*\[\[[^\]]*\]\]/g, '').replace(/\s*\((?:[^()]*,\s*)?pp?\.\s*\d+(?:\s*[-–]\s*\d+)?\)/g, '')
-        .replace(/\s*\(?\b[a-z]{2}-[0-9a-f]{8}\b\)?/g, '');
-      d.q = intest(bal(d.q)); d.o = d.o.map((x: string) => intest(bal(x)));
-      for (const k of ['e', 'ew']) if (Array.isArray(d[k])) d[k] = d[k].map((x: string) => intest(bal(x))); }
+      // intestazioni interne copiate nel testo («[[file, p. 3]]», numeri di frase «⟨12⟩», identificativi «cx-6aef489a» anche tra parentesi): per lo studente
+      // sono rumore. In domanda e opzioni anche «(file, p. 12)»; nelle spiegazioni il rimando alla pagina resta (lo chiede la regola del «Il concetto»)
+      const interne = (t: string) => typeof t !== 'string' ? t : t.replace(/\s*\[\[[^\]]*\]\]/g, '').replace(/\s*⟨\d+⟩/g, '')
+        .replace(/\s*\([^()]*\b[a-z]{2}-[0-9a-f]{8}\b[^()]*\)/g, '').replace(/\s*\b[a-z]{2}-[0-9a-f]{8}\b/g, '');
+      const intest = (t: string) => typeof t !== 'string' ? t : interne(t).replace(/\s*\((?:[^()]*,\s*)?pp?\.\s*\d+(?:\s*[-–]\s*\d+)?\)/g, '');
+      d.q = intest(d.q); d.o = d.o.map(intest);
+      for (const k of ['e', 'ew']) if (Array.isArray(d[k])) d[k] = d[k].map(interne); }
     // 09/12 (richiesta dell'utente): domande come dati di fatto, senza «nel testo», «secondo la fonte», «nel capitolo 3» (tolti qui, 0 token)
     const T = '(?:testo|fonte|brano|capitolo|paragrafo)(?: \\d[\\d.]*)?';
     d.q = d.q.replace(RegExp('^(?:secondo|stando a|in base a)(?: il| la| al| alla) ' + T + ',?\\s*', 'i'), '').replace(RegExp(',? (?:secondo|stando a|in base a)(?: il| la| al| alla) ' + T, 'gi'), '')

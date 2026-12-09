@@ -88,7 +88,7 @@ const CervelloQuiz = (() => {
     const frasi: string[] = [''], pag: string[] = [''];
     let f0 = '';   // file e pagina dell'ultima intestazione [[…]]: la citazione copiata dall'app li conserva
     // l'intestazione [[file, p. 3]] contiene «p. 3»: si stacca dalla riga prima di dividere in frasi, altrimenti il punto di «p.» la spezza
-    const testo = fonti.map(f => f.testo.split(/\n+/).map(riga => { const h = /^\s*\[\[([^\]]+)\]\]\s*/.exec(riga), out: string[] = [];
+    const testo = fonti.map(f => (f0 = '', f.testo).split(/\n+/).map(riga => { const h = /^\s*\[\[([^\]]+)\]\]\s*/.exec(riga), out: string[] = [];
       if (h) { f0 = h[1]; out.push(h[0].trim()); }
       for (const t of riga.slice(h ? h[0].length : 0).split(/(?<=[.!?…])\s+/)) { const s = t.trim(); if (s) out.push(s.length > 20 ? (pag.push(f0), '⟨' + (frasi.push(s) - 1) + '⟩ ' + s) : s); }
       return out.join('\n'); }).join('\n')).join('\n\n');
@@ -98,7 +98,7 @@ const CervelloQuiz = (() => {
   function citDaNumeri(cit: unknown, fonti: Fonte[]): unknown {
     const { frasi, pag } = numera(fonti);
     return (Array.isArray(cit) ? cit : cit ? [cit] : []).flatMap((c: { s?: unknown; n?: unknown; t?: unknown } | number | string | null): unknown[] => {
-      const o = c && typeof c === 'object' ? c : null, k = (Array.isArray(o?.s) ? o!.s as unknown[] : [o ? o.s ?? o.n : c]).map(Number).filter(n => frasi[n]);
+      const o = c && typeof c === 'object' ? c : null, k = (Array.isArray(o?.s) ? o!.s as unknown[] : [o ? o.s ?? o.n : c]).map(x => typeof x === 'number' ? x : typeof x === 'string' && /^\s*⟨?\d+⟩?\s*$/.test(x) ? +x.replace(/\D/g, '') : NaN).filter(n => frasi[n]);
       if (k.length) return k.map((n: number) => pag[n] ? { t: frasi[n], f: pag[n] } : { t: frasi[n] });
       return o && typeof o.t === 'string' ? [{ ...o, t: o.t.replace(/⟨\d+⟩\s*/g, '') }] : [c];
     });
@@ -300,7 +300,8 @@ const CervelloQuiz = (() => {
   async function finestraLotto(o: RichiestaQuiz, fonti: Fonte[], da: number, vicino?: string): Promise<{ fonti: Fonte[]; cursore: number; budget: number } | null> {
     const base = msgGenera(o, [], o.nMcq, o.nFill, [], [], '').reduce((t, m) => t + m.content.length, 0) + RISERVA_LOTTO;
     const budget = await IA.budgetComune('genera', IA.USCITA.genera, base + 2000); if (budget === null) return null;   // nessun modello regge un lotto: decide il router
-    const max = Math.min(FONTE_LOTTO, budget - base);
+    // 09/12: le FONTI arrivano numerate («⟨123⟩ » davanti a ogni frase, ~6-8% in più): il budget del modello lo deve reggere
+    const max = Math.min(FONTE_LOTTO, Math.floor((budget - base) / 1.08));
     if (fonti.reduce((t, f) => t + f.testo.length, 0) <= max) return null;
     const pagine = fonti.flatMap(f => f.testo.split(/(?=\[\[)/).filter(p => p.trim()).flatMap(p => { const testa = (p.match(/^\[\[[^\]]*\]\]/) || [''])[0];
       return CodaQuizRunner.pagineTesto(p.slice(testa.length), Math.min(5000, max - testa.length - 2)).map(x => ({ f, testa, testo: x.testo })); }));

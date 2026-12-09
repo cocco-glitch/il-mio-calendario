@@ -21,9 +21,11 @@ Casi veri dalle domande PRONTE del collaudo con AI vera giudicate alla cieca da 
 - P (09/12, libri dell'utente in italiano): con una fonte in italiano le parole che la fonte usa sono italiane («newton», «kelvin», «watt» in fisica,
   «pixel» altrove) → nessun «parole inglesi»; un termine inglese assente dalla fonte («folding», biologia) resta scartato. Con una fonte inglese:
   le derivate italiane da un nome («parkinsoniani», psichiatria) e le unità dopo un numero («300 kelvin», chimica) non sono inglesi.
-- Q (09/12, giudici sul collaudo): parola balbettata riparata in locale («Ininfinite» → «Infinite», statistica; «inindicatore» → «indicatore», chimica);
-  intestazioni interne copiate nel testo tolte («(cx-1a2b3c4d, p. 12)», «[[Fisica.pdf, p. 40]]», fisica); opzioni copiate tali e quali da una fonte
-  inglese («Bivariate data», statistica; «Cell membrane», biologia) → parole inglesi; «La membrana cellulare» resta valida.
+- Q (09/12, giudici sul collaudo e revisione indipendente): le parole con in- + in… restano («Ininfiammabile», chimica; «ininfluente», statistica:
+  toglierne un pezzo ne rovescia il senso); intestazioni interne tolte («(cx-1a2b3c4d, p. 12)», «[[Fisica.pdf, p. 40]]», «⟨12⟩», fisica);
+  opzioni copiate tali e quali da una fonte inglese («Bivariate data», statistica; «Cell membrane», biologia; «Standard Deviation» in maiuscole) → parole
+  inglesi; restano «La membrana cellulare», i nomi di enti («Wage and Hour Division», diritto) e i nomi scientifici («Homo sapiens», biologia), le
+  derivate da un nome («keynesiane», economia). Fonte mista (appunti italiani + libro inglese): la lingua si decide blocco per blocco.
 - G: nessun errore JS."""
 import os
 from playwright.sync_api import sync_playwright
@@ -38,7 +40,7 @@ def ok(c, m):
 
 FONTE = ('The degrees of freedom for the test of homogeneity are (number of columns - 1). The cost is a fixed fee plus an hourly rate. '
          'The instructors receive a fixed amount per class and an amount for each student. Structured interviews have higher validity than unstructured ones. '
-         'The Wage and Hour Division enforces wage laws. Bivariate data has two variables. The cell membrane surrounds the cell. The sum of an infinite series can converge. An acid-base indicator changes colour.')
+         'The Wage and Hour Division enforces wage laws. Humans belong to the species Homo sapiens. The standard deviation measures spread. Bivariate data has two variables. The cell membrane surrounds the cell. The sum of an infinite series can converge. An acid-base indicator changes colour.')
 CIT = [{'t': 'The degrees of freedom for the test of homogeneity are (number of columns - 1).'}]
 E = ['Cosa chiede: i gradi di libertà', 'Il concetto: colonne meno uno', 'Passaggio 1: 4 colonne', 'In sintesi: df = colonne - 1']
 
@@ -91,14 +93,17 @@ CASI = {
     'L': dict(mcq('Quale domanda ilinfermiere può rivolgere al paziente?', ['Hai subito minacce?', 'Qual è il tuo reddito?', 'Che hobby hai fuori casa?hanno', 'Che studi hai fatto?', 'Quanti anni hai?'], ['No.', 'No.', 'No.', 'No.']),
               e=["Cosa chiede: la domanda che l'infermiere può fare.", 'Il concetto: indizi di coercizione.', 'Passaggio 1: cerca le minacce.', 'In sintesi: minacce = indizio.']),
     'P3': mcq('Quali effetti collaterali danno gli antipsicotici a 300 kelvin di temperatura ambiente?', ['Sintomi parkinsoniani', 'Ipertensione', 'Febbre', 'Tosse', 'Insonnia'], ['No.', 'No.', 'No.', 'No.']),
-    'Q1': mcq('Quante soluzioni può avere un sistema lineare indeterminato?', ['Ininfinite', 'Una sola', 'Nessuna', 'Due', 'Tre'], ['No.', 'No.', 'No.', 'No.']),
-    'Q2': mcq('Che cosa segnala il cambio di colore di un inindicatore acido-base?', ['Il punto di viraggio', 'La saturazione', "L'ebollizione", 'La fusione', "L'indicatore si è esaurito"], ['No.', 'No.', 'No.', 'No.']),
+    'Q1': mcq('Quale proprietà ha un gas nobile rispetto alla combustione?', ['Ininfiammabile', 'Infiammabile', 'Esplosivo', 'Comburente', 'Ossidante'], ['No.', 'No.', 'No.', 'No.']),
+    'Q2': mcq('Che effetto ha un valore anomalo isolato sulla mediana di un campione grande?', ['È ininfluente', 'È influente', 'La raddoppia', 'La annulla', 'La rende negativa'], ['No.', 'No.', 'No.', 'No.']),
     'Q3': dict(mcq('Quale grandezza si conserva in un urto elastico?', ["L'energia cinetica totale", 'La sola velocità', 'La temperatura', 'La massa di un solo corpo', "L'accelerazione"],
                ['Cambia in modulo (cx-1a2b3c4d, p. 12).', 'Non è in gioco.', 'Non si conserva.', 'Cambia.']),
-               e=['Cosa chiede: la grandezza conservata [[Fisica.pdf, p. 40]]', 'Il concetto: urto elastico', 'Passaggio 1: niente dissipazione', 'In sintesi: si conserva l\'energia cinetica']),
+               e=['Cosa chiede: la grandezza conservata [[Fisica.pdf, p. 40]] ⟨12⟩', 'Il concetto: urto elastico', 'Passaggio 1: niente dissipazione', 'In sintesi: si conserva l\'energia cinetica']),
     'Q4': mcq('Come si chiamano i dati con due variabili per ogni unità?', ['Bivariate data', 'Dati univariati', 'Dati nominali', 'Dati ordinali', 'Dati discreti'], ['No.', 'No.', 'No.', 'No.']),
     'Q5': mcq('Quale struttura circonda la cellula?', ['Cell membrane', 'Il nucleo', 'Il citoplasma', 'Il ribosoma', 'Il mitocondrio'], ['No.', 'No.', 'No.', 'No.']),
     'Q7': mcq('Quale divisione federale tutela i salari minimi?', ['Wage and Hour Division', 'Il Dipartimento della Difesa', 'Il Senato', 'La Corte suprema', 'Il Tesoro'], ['No.', 'No.', 'No.', 'No.']),
+    'Q8': mcq('A quale specie appartiene l\'uomo moderno?', ['Homo sapiens', 'Homo erectus', 'Homo habilis', 'Australopithecus afarensis', 'Pan troglodytes'], ['No.', 'No.', 'No.', 'No.']),
+    'Q9': mcq('Quale misura descrive la dispersione dei dati?', ['Standard Deviation', 'La media', 'La moda', 'La mediana', 'Il massimo'], ['No.', 'No.', 'No.', 'No.']),
+    'Q11': mcq('Quali politiche sostengono la spesa pubblica anticiclica?', ['Le politiche keynesiane', 'Le politiche monetariste', 'Il pareggio di bilancio', 'Il protezionismo', 'Il laissez-faire'], ['No.', 'No.', 'No.', 'No.']),
     'Q6': mcq('Quale struttura circonda la cellula?', ['La membrana cellulare', 'Il nucleo', 'Il citoplasma', 'Il ribosoma', 'Il mitocondrio'], ['No.', 'No.', 'No.', 'No.']),
     'E': mcq('Che cosa hanno in più le interviste strutturate rispetto a quelle libere?', ['Una validità più alta', 'Un costo più basso', 'Una durata maggiore', 'Meno domande', 'Più candidati'],
              ['«Una durata maggiore» non c’entra: la fonte non ne parla.', '«Un costo più basso» non è indicato dalla fonte.',
@@ -117,13 +122,19 @@ with sync_playwright() as p:
                 'Lo schermo è formato da pixel. Gli enzimi sono proteine che accelerano le reazioni.')
     PIT = {'P1': mcq('In quale unità si misura la potenza nel Sistema Internazionale?', ['In watt', 'In newton', 'In kelvin', 'In joule', 'In pascal'], ['No.', 'No.', 'No.', 'No.']),
            'P2': mcq('Come si chiama il ripiegamento della catena di una proteina?', ['Il folding della catena', 'La struttura primaria', 'La denaturazione', 'La traduzione', 'La trascrizione'], ['No.', 'No.', 'No.', 'No.'])}
+    MISTA = ('[[appunti.pdf, p. 1]]\nNegli appunti del corso la regressione lineare stima la retta che meglio descrive la relazione fra due variabili. '
+             'La pendenza della retta indica di quanto cambia la variabile dipendente. Il coefficiente di correlazione misura la forza della relazione.\n\n'
+             '[[book.pdf, p. 2]]\nBivariate data has two variables.')
+    mi = pg.evaluate("([d, fonte]) => FiltroQuiz.controlla(JSON.parse(JSON.stringify(d)), fonte, [])", [CASI['Q4'], MISTA])
+    ok(any(m.startswith('parole inglesi') and 'Bivariate data' in m for m in mi), 'Q10: fonte mista (appunti italiani + libro inglese) → «Bivariate data» resta inglese (%s)' % mi)
     ri = pg.evaluate("([casi, fonte]) => Object.fromEntries(Object.entries(casi).map(([k, d]) => [k, FiltroQuiz.controlla(JSON.parse(JSON.stringify(d)), fonte, [])]))", [PIT, FONTE_IT])
     ok(not any(m.startswith('parole inglesi') for m in ri['P1']), 'P1: fonte italiana di fisica, «watt», «newton», «kelvin» → non inglesi (%s)' % ri['P1'])
     ok(any(m.startswith('parole inglesi') and 'folding' in m for m in ri['P2']), 'P2: fonte italiana di biologia, «folding» assente dalla fonte → parole inglesi (%s)' % ri['P2'])
     ok(not any(m.startswith('parole inglesi') for m in r['P3']['p']), 'P3: fonte inglese, «parkinsoniani» e «300 kelvin» → non inglesi (%s)' % r['P3']['p'])
-    ok(r['Q1']['o'][0] == 'Infinite', 'Q1: «Ininfinite» → «Infinite» (%s)' % r['Q1']['o'][0])
-    ok('inindicatore' not in r['Q2']['q'] and 'indicatore acido-base' in r['Q2']['q'], 'Q2: «inindicatore» → «indicatore» (%s)' % r['Q2']['q'])
-    ok(not any('cx-' in x or 'p. 12' in x for x in r['Q3']['ew']) and not any('[[' in x for x in r['Q3']['e']), 'Q3: intestazioni interne tolte (%s · %s)' % (r['Q3']['ew'][0], r['Q3']['e'][0]))
+    ok(r['Q1']['o'][0] == 'Ininfiammabile' and r['Q2']['o'][0] == 'È ininfluente', 'Q1-Q2: «Ininfiammabile», «ininfluente» restano (%s · %s)' % (r['Q1']['o'][0], r['Q2']['o'][0]))
+    ok(not any('cx-' in x or 'p. 12' in x for x in r['Q3']['ew']) and not any('[[' in x or '⟨' in x for x in r['Q3']['e']), 'Q3: intestazioni interne tolte (%s · %s)' % (r['Q3']['ew'][0], r['Q3']['e'][0]))
+    ok(not any(m.startswith('parole inglesi') for m in r['Q8']['p'] + r['Q11']['p']), 'Q8, Q11: «Homo sapiens» (biologia), «keynesiane» (economia) restano (%s · %s)' % (r['Q8']['p'], r['Q11']['p']))
+    ok(any(m.startswith('parole inglesi') for m in r['Q9']['p']), 'Q9: «Standard Deviation» (nella fonte in minuscolo) → parole inglesi (%s)' % r['Q9']['p'])
     ok(any(m.startswith('parole inglesi') and 'Bivariate data' in m for m in r['Q4']['p']), 'Q4: «Bivariate data» copiata dalla fonte inglese → parole inglesi (%s)' % r['Q4']['p'])
     ok(any(m.startswith('parole inglesi') and 'Cell membrane' in m for m in r['Q5']['p']), 'Q5: «Cell membrane» → parole inglesi (%s)' % r['Q5']['p'])
     ok(not any(m.startswith('parole inglesi') for m in r['Q7']['p']), 'Q7: nome proprio di un ente («Wage and Hour Division», diritto) → resta (%s)' % r['Q7']['p'])
