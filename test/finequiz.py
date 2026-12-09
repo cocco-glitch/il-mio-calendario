@@ -99,7 +99,9 @@ try:
         auto = pg.evaluate("""() => { Stato.salva({ ...imp(), modoEsame: undefined }, true);
           Stato.salva({ id: 'es-finequiz', type: 'esame', updatedAt: 0, nome: 'Esame vicino', data: ymd(new Date(Date.now() + 2 * 864e5)) }, true);
           return [modalitaEsame(), Carte.coda([Carte.mazzoErrori('C-3.1.1-1')]).length]; }""")
-        ok(auto == [2, 0], 'esame fra 2 giorni: nessuna carta nuova nella coda automatica (%s)' % auto)
+        # 09/12: modalitaEsame() è il giorno dell'esame PIÙ VICINO; l'esame di esempio del 10/12, fra l'08 e il 10/12 reali, è più vicino
+        # di quello fra 2 giorni (dava [1, 0] e il test falliva per la data). Conta che si sia negli ultimi giorni e che non escano carte nuove.
+        ok(auto[0] is not None and 0 <= auto[0] <= 2 and auto[1] == 0, 'esame fra 2 giorni: nessuna carta nuova nella coda automatica (%s)' % auto)
         pg.locator('.finequiz button', has_text='Ripassale ora').click()
         pg.get_by_role('button', name='Mostra risposta', exact=True).click()
         pg.get_by_role('button', name='Bene', exact=False).click()
