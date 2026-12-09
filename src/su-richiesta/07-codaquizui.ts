@@ -8,7 +8,11 @@ const CodaQuizUI = (() => {
   const diCoda = (l: LavoroQuiz) => l.sorgente.tipo !== 'qcreato' && !l.specifica.studioVerifica;
   const dataOra = (n: number | null) => n ? new Date(n).toLocaleString('it-IT', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
   function scarica(l: LavoroQuiz): void {
-    const a = document.createElement('a'), blob = new Blob([JSON.stringify({ formato: 'quiz-v2', quiz: l.risultati || [] }, null, 2)], { type: 'application/json' });
+    // U-075: lo stesso pacchetto dell'innesto ({meta, quiz}), che l'import rilegge; senza step numerico resta il solo elenco di domande
+    let j: unknown;
+    try { j = CodaQuizQualita.pacchetto(l); }
+    catch (_) { j = { formato: 'quiz-v2', quiz: l.risultati || [] }; avviso('Scaricato senza step: per reimportarlo indica lo step del lavoro (per esempio 3.3).', 7000); }
+    const a = document.createElement('a'), blob = new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' });
     a.href = URL.createObjectURL(blob); a.download = 'quiz-generato-' + l.id + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   /** `tutte`: da «Prepara i quiz dell'esame» del piano, tutte le unità già spuntate (05/12, intervento 2). */
