@@ -25,7 +25,7 @@ interface Carta extends Rec { type: 'carta'; mazzo: string; f: string; r: string
 type ModoCarte = 'gira' | 'scelta' | 'scrivi';
 
 const Carte = (() => {
-  function hash(s: string): string { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  const hash = impronta;   // U-134: stessa funzione (djb2 in base 36) di 01-util, id invariati
   // U-181 (R22): ordinamento per nome rifatto solo quando cambiano i dati (Stato.ver); fuori sempre una copia
   let mazziM: { v: number; l: Mazzo[] } | null = null;
   const mazzi = (): Mazzo[] => {

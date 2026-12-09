@@ -53,7 +53,7 @@ const Spiega = (() => {
   }
   /** Garantisce la chiave: locale, oppure dal Drive. */
   async function pronta(): Promise<boolean> { return !!chiave() || await recuperaDaDrive(); }
-  function hash(s: string): string { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  const hash = impronta;   // U-134: stessa funzione (djb2 in base 36) di 01-util, id invariati
   const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
   const idDi = (d: DatiDomanda, l: string) => 'sp-' + hash(norm(d.q) + '|' + norm(d.corretta)) + '-' + l;
 

@@ -18,7 +18,7 @@ const AIGen = (() => {
     let c = 0; A.forEach(w => { if (B.has(w)) c++; });
     return c / (A.size + B.size - c);
   }
-  function hash(s: string): string { let x = 5381; for (let i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) | 0; return (x >>> 0).toString(36); }
+  const hash = impronta;   // U-134: stessa funzione (djb2 in base 36) di 01-util, id invariati
   const proposte = (sk?: string) => Stato.tutti<PropQ>('propq').filter(r => !r.deleted && (!sk || r.sk === sk));
 
   /** Controlli automatici: null se va bene, altrimenti il motivo dello scarto. */

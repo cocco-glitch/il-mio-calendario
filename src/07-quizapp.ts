@@ -43,7 +43,7 @@ const Banca = (() => {
     if (!file.has(k)) file.set(k, mat ? scarica('banca-step-' + step + '-' + mat).then(b => b || carica(step)) : scarica('banca-step-' + step));
     return file.get(k)!;
   }
-  const hash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+  const hash = impronta;   // U-134: stessa funzione (djb2 in base 36) di 01-util, id invariati
   const norm = (s: string) => String(s).replace(/\s+/g, ' ').trim().toLowerCase();
 
   /** Estrae le domande da un quiz HTML (qualsiasi versione del motore) in un iframe isolato. */

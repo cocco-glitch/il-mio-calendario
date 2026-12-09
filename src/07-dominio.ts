@@ -89,7 +89,7 @@ interface BancaImcRec extends Rec { type: 'bancaimc'; sk: string; pk: string; do
 const Dominio = (() => {
   const ID_PROFILO = 'profilo';
   const TIPI: TipoDomandaUniversale[] = ['mcq', 'fill', 'sequenza', 'abbinamento', 'risposta_aperta_rubrica'];
-  const hash = (s: string) => { let x = 5381; for (let i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) | 0; return (x >>> 0).toString(36); };
+  const hash = impronta;   // U-134: stessa funzione (djb2 in base 36) di 01-util, id invariati
 
   // ---------- §1 Ruolo e profilo cognitivo ----------
   const ruolo = (): RuoloAccount => Drive.eProprietario() ? 'owner' : 'ospite';

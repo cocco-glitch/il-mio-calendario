@@ -19,7 +19,7 @@ interface Domanda extends Rec {
 }
 
 const Domande = (() => {
-  function hash(s: string): string { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  const hash = impronta;   // U-134: stessa funzione (djb2 in base 36) di 01-util, id invariati
   const norm = (q: string) => q.replace(/\s+/g, ' ').trim().toLowerCase();
   const tutte = () => Stato.tutti<Domanda>('domanda');
 
