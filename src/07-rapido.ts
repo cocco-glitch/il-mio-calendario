@@ -96,6 +96,8 @@ function interpreta(frase: string, rif = new Date()): Rapido | null {
 }
 
 function descriviRapido(r: Rapido): string {
+  // U-060: un promemoria senza data non scade oggi: la conferma lo dice invece di mostrare la data di oggi
+  if (r.tipo === 'task' && !r.dataEsplicita && !r.ora && !r.rrule) return 'Promemoria: «' + r.titolo + '» — senza data, in Promemoria';
   const quando = (r.rrule ? testoRicorrenza(r.rrule) + (r.rrule.byday ? '' : ', da ' + dataBreve(r.giorno)) : dataLunga(r.giorno))
     + (r.ora ? ' · ' + pad2(r.ora[0]) + ':' + pad2(r.ora[1]) + (r.fine ? '–' + pad2(r.fine[0]) + ':' + pad2(r.fine[1]) : '') : r.tipo === 'evento' ? ' · tutto il giorno' : '');
   const cat = r.categoriaId ? Stato.prendi<Categoria>(r.categoriaId) : null;
@@ -131,7 +133,7 @@ function campoRapido(): HTMLElement {
   const anteprima = h('div.rapido-anteprima');
   const invia = () => {
     const f = campo.value.trim(); if (!f) return; bozzaRapido = '';
-    if (Assistente.eRapida(f)) { const r = interpreta(f)!; const rec = creaDaRapido(r); campo.value = ''; anteprima.textContent = ''; const apri = (): void => { const att = Stato.prendi<Rec>(rec.id); if (att && !att.deleted) { if (att.type === 'task') apriTask(att as Task); else apriEvento(att as Evento); } };
+    if (Assistente.eRapida(f)) { const r = interpreta(f)!; if (r.tipo === 'task' && UI.scheda === 'oggi') r.dataEsplicita = true; const rec = creaDaRapido(r); campo.value = ''; anteprima.textContent = ''; const apri = (): void => { const att = Stato.prendi<Rec>(rec.id); if (att && !att.deleted) { if (att.type === 'task') apriTask(att as Task); else apriEvento(att as Evento); } };
       avviso('Creato: ' + descriviRapido(r), 7000, apri, [{ testo: 'Annulla', fn: () => { Stato.elimina(rec.id); avviso('Annullato.'); } }, { testo: 'Modifica', fn: apri }]); return; }
     campo.value = ''; anteprima.textContent = ''; Assistente.chiedi(f);
   };
