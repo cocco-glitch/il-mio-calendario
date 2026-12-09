@@ -130,6 +130,7 @@ const PianoCrea = (() => {
         esito.textContent = 'Calcolo la fattibilità (0 token)…';
         await caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined'); await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
         if (v.programma) await caricaChunk('piano-programma.js', () => typeof ProgrammaPiano !== 'undefined');
+        await Studio.pronto();   // i piani del sito occupano minuti: senza, appena avviata l'app il piano nasceva diverso dal primo «Ricalcola»
         const r = await Pianificatore.creaPiano(v, PianiAI.dipendenze({ usaAI: usaAI.checked, testoIndice: indice.value, materia: nomeMateria(v.materiaCodice), titolo: PianiAI.titolo(v.materiaCodice, v.dataTarget) }));
         if (!r.piano) { if (r.fatt.stato === 'critico') mostraRimedi(r.fatt); else {
           // v0.58.6 (U4): materia nuova senza argomenti → niente vicolo cieco: apro «Avanzate» sul campo indice

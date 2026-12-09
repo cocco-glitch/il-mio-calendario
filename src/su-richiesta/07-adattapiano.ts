@@ -46,6 +46,7 @@ const AdattaPiano = (() => {
    *  Prima attivaDeload incollava i capitoli 2 giorni dopo con il loro orario: giorni oltre le ore, sovrapposizioni, L1 dopo L3.
    *  Se dalla fine del de-load il piano non regge, il de-load non si applica (si dice perché); `vivo` false = annullato nel frattempo. */
   async function ricalcola(p: PkPianoAI, v0?: VincoliPianoAI, dl?: { vivo: () => boolean }): Promise<boolean> {
+    await Studio.pronto();   // 09/12: come la creazione, a pacchetti del sito caricati (contano nei minuti già occupati)
     const oggiV = ymd(new Date()), dlo = dl && p.deload!, oggi = dlo ? dlo.fino : oggiV, s = stato(p), rev = (p.rev || 0) + 1, vb = v0 || p.vincoliAI;
     if (dlo) for (const { v, g } of voci(p)) if (v.isRipassoFSRS && g.data >= oggiV && g.data < oggi) s.fatti[v.uid + '~' + (/R\d+$/.exec(v.k) || [''])[0]] = { data: g.data, quota: 1 };
     // D19 (allineamento A): il ricalcolo usa il profilo di studio attuale, non quello salvato nel piano alla creazione

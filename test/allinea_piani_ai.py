@@ -4,8 +4,8 @@ Controlli (360 px, owner, 0 token, nessuna rete):
 1. piano A (Chimica) e poi piano B (Fisica) con le stesse finestre: nessuna sessione di B sopra una di A;
 2. «Ricalcola da oggi» di A: A non si scansa da sé (ha ancora sessioni, non diventa critico) e non va sopra B;
 3. nella griglia del primo giorno con entrambi, nessun riquadro sopra un altro;
-4. due ricalcoli di fila di A danno gli stessi orari da domani (A non vede le proprie sessioni come impegni). Nota: creazione →
-   primo ricalcolo NON è un'identità (blocchi da 48' diventano da 30' a parti): difetto a parte, segnalato nell'handoff;
+4. due ricalcoli di fila di A danno gli stessi orari da domani (A non vede le proprie sessioni come impegni). Creazione → primo
+   ricalcolo: la differenza annotata l'08/12 (48' → 30') era la gara con i piani del sito, corretta il 09/12 (`piano_ricalcola_avvio`);
 5. una sessione di A spostata a mano conta alla data nuova: un piano C nuovo non ci va sopra;
 6. l'anticipo dopo un'illusione (dopoQuiz, allineamento 3) non va sopra un impegno dell'app."""
 import os
