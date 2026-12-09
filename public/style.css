@@ -1274,8 +1274,8 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 .set-piega > summary small { font-weight: 400; font-size: var(--fs-xs); }
 .set-piega > .gruppo { margin: 0 14px 12px; }
 .set-pilota .cat-voce { width: 100%; }
-/* D5.8 (03/12) U1/U2: voci della fascia «giorno» toccabili (24 px) e «+N» che apre il giorno */
-.cl-pilota .gr-fascia-col .mese-chip { line-height: 22px; }
+/* D5.8 (03/12) U1/U2: voci della fascia «giorno» toccabili (24 px) e «+N» che apre il giorno. U-102 (09/12): 24 px anche senza il pilota (erano 15) */
+.gr-fascia-col .mese-chip { line-height: 22px; }
 .cl-pilota .cl-piu { background: var(--sup2); color: var(--tenue); border-left-color: transparent; text-align: center; font-weight: 700; }
 /* D5.8 (03/12) U3: cursori e titoli piegabili toccabili (almeno 24 px) */
 summary, input[type=range] { min-height: 24px; }
