@@ -543,7 +543,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     // Penna C (09/12): il tratto vivo si disegna una volta per fotogramma (prima a ogni evento); i punti predetti dal browser
     // (getPredictedEvents) allungano solo la punta a schermo, passati dalla stessa stabilizzazione, e non si salvano mai
     if (vivoDa && (strumento === 'penna' || strumento === 'evid') && !tenuta) {
-      const pr = typeof (e as any).getPredictedEvents === 'function' ? ((e as any).getPredictedEvents() as PointerEvent[]) : [], f = 1 - PREF_MANO.stab * .085;
+      const gp = (e as PointerEvent & { getPredictedEvents?: () => PointerEvent[] }).getPredictedEvents, pr = typeof gp === 'function' ? gp.call(e) : [], f = 1 - PREF_MANO.stab * .085;
       let l = liscio ? liscio.slice() : null; predetti = [];
       for (const ev of pr.slice(0, 3)) { const q = punto(ev); l = l ? [l[0] + (q[0] - l[0]) * f, l[1] + (q[1] - l[1]) * f] : q; predetti.push([arrot(l[0]), arrot(l[1]), q[2]]); }
       if (!rafVivo) rafVivo = requestAnimationFrame(disegnaVivo);
