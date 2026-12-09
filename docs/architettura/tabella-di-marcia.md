@@ -217,7 +217,7 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 |---|---|---|---|---|---|
 | K-07 | media | M | Tabelle: archivio parallelo (modello «Studio» con materie fisse) che compare solo nel Mese | `src/07-tabelle.ts:94,209`; `src/08-viste.ts:157,288`; `src/03-modello.ts:126` |  |
 | U-026 | media | M | Dominio fisso nei prompt («semestre filtro di Medicina», Chimica/Biologia/Fisica) in 11 punti | `src/07-appunti.ts:441,467,508`; `src/07-spiegazioni.ts:59-64`; `src/07-rapido.ts:94`; `src/07-simulazioni.ts:110`; `src/07-aigen.ts:37`; `src/su-richiesta/07-audio.ts:51`; `src/07-assistente.ts:83`; `src/07-locale.ts:130`; `src/06-trova.ts:44`; `src/07-dominio.ts:155-156` |  |
-| U-062 | media | S | L'assistente non conosce la Biblioteca | `src/07-assistente.ts:25-28,91-92`; `src/07-locale.ts:128` |  |
+| U-062 | media | S | L'assistente non conosce la Biblioteca | `src/07-assistente.ts:25-28,91-92`; `src/07-locale.ts:128` | ✅ 09/12 notte sul ramo: `biblioteca` nelle viste del riconoscimento locale («apri la biblioteca», «i miei libri», «i manuali», «pdf») e in quelle dell'assistente AI (`src/su-richiesta/07-assistenteai.ts`); l'elenco delle viste nel prompt ora si genera da `Object.keys(VISTE)`, la stessa tabella che le apre. Test `test/u062_assistente_biblioteca.py` (6 rossi sulla base b27d189) |
 
 ### R4 — Bus d'eventi e concorrenza (3 aperti, 18.5 h)
 

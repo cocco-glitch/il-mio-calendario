@@ -29,6 +29,7 @@ const AssistenteAI = (() => {
     carte: () => vaiStudio('carte'), errori: () => vaiStudio('errori'), statistiche: () => vaiStudio('statistiche'),
     esami: () => vaiStudio('esami'), syllabus: () => vaiStudio('syllabus'), tabelle: () => vaiStudio('tabelle'),
     appunti: () => vai('appunti'), promemoria: () => vai('task'), note: () => vai('note'), impostazioni: () => vai('altro'), altro: () => vai('altro'),
+    biblioteca: () => vai('biblioteca'),   // U-062
   };
   const GG = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
   function ricorrenza(s?: string): Ricorrenza | undefined {
@@ -91,7 +92,7 @@ const AssistenteAI = (() => {
     + '- quiz {argomento (preciso), materia?, cosa?:"misto|teoria|problemi|trabocchetti", parole? (sinonimi/capitolo utili alla ricerca nel Drive)} = CREARE un quiz nuovo con l\'AI\n'
     + '- carte {argomento?} = flashcard / ripasso carte\n'
     + '- cerca {testo} = cercare tra eventi, promemoria, appunti, note\n'
-    + '- apri {vista: oggi|calendario|studio|piano|carte|errori|statistiche|esami|syllabus|tabelle|appunti|promemoria|note|impostazioni}\n'
+    + '- apri {vista: ' + Object.keys(VISTE).filter(k => k !== 'altro').join('|') + '}\n'   // U-062: l'elenco segue le viste vere (prima mancava la Biblioteca)
     + '- studia_ora {} | lezione_audio {titolo?} | pacchetti {} (aggiorna piani/quiz dal Drive) | quiz_creati {} (elenco dei quiz creati in app)\n'
     + '- risposta {testo} = solo per domande su come si usa l\'app o se la richiesta non è un\'azione (rispondi in italiano, breve).\n'
     + 'Regole: date sempre assolute calcolate dal contesto; «stasera» = oggi 20:00 se manca l\'ora; più azioni se la frase ne chiede più di una; titoli brevi in italiano con l\'iniziale maiuscola; non inventare dettagli non detti.';
