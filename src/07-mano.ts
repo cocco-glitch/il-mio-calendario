@@ -419,7 +419,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
   }
   function sposta(dx: number, dy: number): void {
     if (!dx && !dy) return; salvaStoria();
-    sel.forEach(i => { const t = decodTratto(m.t[i]); m.t[i] = codTratto(t.c, t.w, t.k, t.p.map(q => [q[0] + dx, q[1] + dy, q[2]])); });
+    sel.forEach(i => { const t = decodTratto(m.t[i]); m.t[i] = codTratto(t.c, t.w, t.k, t.p.map(q => [q[0] + dx, q[1] + dy, q[2]]), t.f); });   // U-197: il riempimento segue la forma
     selIm.forEach(i => { const a = m.im![i]; m.im![i] = { ...a, x: a.x + dx, y: a.y + dy }; });
     ridisegna(); cambia();
   }
@@ -437,7 +437,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
       h('button.btn-testo', { onclick: annullaSel }, 'Fine'));
   }
   async function cartaDaSelezione(): Promise<void> {
-    const r = riquadro()!, parte: Mano = { t: Array.from(sel).map(i => { const t = decodTratto(m.t[i]); return codTratto(t.c, t.w, t.k, t.p.map(q => [q[0] - r[0] + 20, q[1] - r[1] + 20, q[2]])); }), h: r[3] - r[1] + 40, sf: 'bianco' };
+    const r = riquadro()!, parte: Mano = { t: Array.from(sel).map(i => { const t = decodTratto(m.t[i]); return codTratto(t.c, t.w, t.k, t.p.map(q => [q[0] - r[0] + 20, q[1] - r[1] + 20, q[2]]), t.f); }), h: r[3] - r[1] + 40, sf: 'bianco' };
     avviso('✨ Leggo la selezione…', 15000);
     let t = '';
     try { t = await Spiega.vede('Trascrivi fedelmente il testo scritto a mano (italiano, chimica/biologia/fisica). Restituisci solo il testo, su una riga; formule con simboli corretti.' + suggScrittura('scrittura'), immagineMano(parte, 800)); }
@@ -610,8 +610,11 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     if (PREF_MANO.gomma === 'parziale') {   // gomma parziale: taglia solo dove passa
       const nuovi: string[] = [];
       for (const s of m.t) { const t = decodTratto(s); if (!t.p.some(vic)) { nuovi.push(s); continue; } cambiato = true;
-        let pezzo: number[][] = []; for (const q of t.p) { if (vic(q)) { if (pezzo.length > 1) nuovi.push(codTratto(t.c, t.w, t.k, pezzo)); pezzo = []; } else pezzo.push(q); }
-        if (pezzo.length > 1) nuovi.push(codTratto(t.c, t.w, t.k, pezzo)); }
+        const pezzi: number[][][] = [[]]; for (const q of t.p) { if (vic(q)) pezzi.push([]); else pezzi[pezzi.length - 1].push(q); }
+        // U-197: i pezzi tengono il riempimento; in una forma chiusa l'ultimo pezzo continua nel primo, così il riempimento resta uno solo
+        const a = t.p[0], z = t.p[t.p.length - 1];
+        if (t.f && pezzi.length > 1 && !vic(a) && a[0] === z[0] && a[1] === z[1]) pezzi[0] = pezzi.pop()!.concat(pezzi[0].slice(1));
+        for (const x of pezzi) if (x.length > 1) nuovi.push(codTratto(t.c, t.w, t.k, x, t.f)); }
       m.t = nuovi;
     } else { const prima = m.t.length; m.t = m.t.filter(s => !decodTratto(s).p.some(vic)); cambiato = m.t.length !== prima; }
     if (cambiato) ridisegna();
