@@ -276,7 +276,7 @@ Scartati: Video Overview, slide, infografiche (costo e dettagli seduttivi [A]), 
 | U-158 | bassa | S | «Seleziona» degli Appunti fa un quiz cumulativo con modelli propri | `src/07-appunti.ts:376`; `src/su-richiesta/07-ripassocarte.ts:111-133` |  |
 | U-161 | bassa | S | «Promemoria» indica due cose; promemoria ed evento uguali non si collegano | `src/05-editor.ts:126,215` || ✅ 09/12 (la correzione proposta): per l’evento «Avvisi» e «+ Aggiungi avviso», in Notifiche «Avvisi degli eventi e promemoria»; il promemoria (task) resta tale. Il collegamento tra promemoria ed evento uguali NON è fatto: serve una scelta di design (`test/u161_avvisi_evento.py`) |
 | U-163 | bassa | S | Dalla carta non si arriva all'appunto d'origine | `avviaCarte`; mazzi `mz-ap-*` || ✅ 09/12: nella sessione di flashcard le carte nate da un appunto hanno «Apri l’appunto» accanto al nome del mazzo; la sessione resta sotto (`test/u163_carta_appunto.py`) |
-| U-199 | bassa | S | Sessione: il «Richiamo finale» scritto si salva ma non si rilegge da nessuna parte | `src/su-richiesta/07-sessionestudioui.ts:195-219` |  |
+| U-199 | bassa | S | Sessione: il «Richiamo finale» scritto si salva ma non si rilegge da nessuna parte | `src/su-richiesta/07-sessionestudioui.ts:195-219` || ✅ 09/12: «Concludi richiamo» salva il testo anche come appunto «Richiamo finale · data», collegato al primo passo della sessione, con avviso che lo apre; uno per sessione, vuoto = niente appunto (`Appunti.daRichiamo`, `test/u199_richiamo_appunto.py`) |
 
 ### R12 — Regola ⭐ di sistema (18 aperti, 51.5 h)
 

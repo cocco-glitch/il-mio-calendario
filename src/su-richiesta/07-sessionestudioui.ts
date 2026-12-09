@@ -218,12 +218,12 @@ const SessioneStudioUI = (() => {
       ultimo.then(()=>{if(n===numero){stato.textContent='Salvato';retry.hidden=true;}},e=>{if(n===numero)errore(e);});
     };
     const f=foglio({titolo:'Richiamo finale',corpo:h('div.modulo',null,h('p',null,v.sotto),
-      h('p.piccolo',null,'Scrivi senza guardare le fonti. Questo testo resta nella sessione e non aumenta da solo la padronanza.'),campo,stato,retry,
+      h('p.piccolo',null,'Scrivi senza guardare le fonti. Alla fine lo ritrovi negli Appunti; non aumenta da solo la padronanza.'),campo,stato,retry,
       h('button.btn',{onclick:async()=>{
         if(occupato)return;occupato=true;
         try{if(account!==localStorage.getItem('imc-email'))throw Error('Account cambiato.');if(StudiaOra.daRitentare()){await StudiaOra.riprova();ultimo=Promise.resolve();}await ultimo;const s=StudiaOra.leggi();if(!s || s.id!==iniziale.id)throw Error('Sessione cambiata.');
           const i=s.voci.findIndex(v=>SessioneStudio.chiave(v)===chiave);if(i<0)throw Error('Attività cambiata.');
-          if(!s.voci[i].fatto)await StudiaOra.segnaFatto(i);f.chiudi();
+          if(!s.voci[i].fatto)await StudiaOra.segnaFatto(i);const ap=Appunti.daRichiamo(iniziale.id,campo.value,s.voci.find(x=>x.k)?.k);f.chiudi();if(ap)avviso('Richiamo salvato negli Appunti.',6000,()=>apriAppunto(ap));
         }catch(e){errore(e);}finally{occupato=false;}
       }},'Concludi richiamo'))});
   }
