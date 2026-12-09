@@ -58,6 +58,7 @@
  ],
  "360 · biblioteca": [
   "button | Cerca",
+  "button | Suggerimenti di questa schermata",
   "button | Vista: Tutti i materiali. Cambia vista",
   "button | ＋ Aggiungi",
   "input:search | Cerca nella Biblioteca"
@@ -73,6 +74,7 @@
  "360 · appunti": [
   "button | Cerca",
   "button | Seleziona",
+  "button | Suggerimenti di questa schermata",
   "button | ⤓ Importa",
   "button | ＋ Nuovo appunto",
   "input:search | Cerca negli appunti…"
@@ -85,11 +87,13 @@
   "button | Note Nessuna nota",
   "button | Problemi tecnici (#)",
   "button | Promemoria Niente da fare",
-  "button | Studio e AI Piano, ripassi, chiave AI, regole"
+  "button | Studio e AI Piano, ripassi, chiave AI, regole",
+  "button | Suggerimenti di questa schermata"
  ],
  "360 · task": [
   "button | Altro",
   "button | Cerca",
+  "button | Suggerimenti di questa schermata",
   "input:text | + Nuovo promemoria (Invio per salvare in Inbox)",
   "tab | Da fare",
   "tab | Fatti",
@@ -98,10 +102,12 @@
  "360 · note": [
   "button | Altro",
   "button | Cerca",
+  "button | Suggerimenti di questa schermata",
   "input:search | Cerca nelle note…"
  ],
  "360 · cerca": [
   "button | Cerca",
+  "button | Suggerimenti di questa schermata",
   "input:search | Cerca ovunque…"
  ],
  "360 · cal giorno": [
@@ -111,6 +117,7 @@
   "button | Gio # dicembre: vai a una data",
   "button | Precedente",
   "button | Successivo",
+  "button | Suggerimenti di questa schermata",
   "button | gio #",
   "input:text | Chiedi o aggiungi",
   "tab | Agenda",
@@ -129,6 +136,7 @@
   "button | Sprint Chimica",
   "button | Sprint Fisica",
   "button | Successivo",
+  "button | Suggerimenti di questa schermata",
   "button | Verifica globale",
   "button | dom #",
   "button | gio #",
@@ -160,6 +168,7 @@
   "button | Sabato # dicembre, # impegni",
   "button | Sabato # gennaio, # impegni",
   "button | Successivo",
+  "button | Suggerimenti di questa schermata",
   "button | Venerdì # dicembre, # impegni",
   "button | Venerdì # gennaio, # impegni",
   "input:text | Chiedi o aggiungi",
@@ -253,6 +262,7 @@
   "button | Sprint Fisica Full immersion di ripasso (schede di raffinamento di Fisica).",
   "button | Sprint punti deboli Le tre materie, solo ciò che è ancora sbagliato.",
   "button | Successivo",
+  "button | Suggerimenti di questa schermata",
   "button | ▲Raffina Fis #.# · Cinematica # · priorità: rifai le prioritarie sbagliate, rile",
   "button | ▲Raffina Fis #.# · Corpo rigido: centro di massa, momento torcente, equilibrio, ",
   "button | ▲Raffina Fis #.# · Corrente, Ohm, circuiti, effetto Joule, condensatori schede i",
@@ -620,6 +630,7 @@
   "button | Giù",
   "button | Salva l'aspetto attuale come preset",
   "button | Su",
+  "button | Suggerimenti di questa schermata",
   "button | Volume Volume e prova",
   "input:checkbox | on",
   "input:color | Altro colore",
@@ -664,6 +675,7 @@
   "button | Salva chiave Groq",
   "button | Salva chiave Requesty",
   "button | Salva chiave xkiro",
+  "button | Suggerimenti di questa schermata",
   "button | ＋ Crea piano",
   "button | 📦 Importa .imcpack",
   "input:checkbox | Account xkiro verificato con Telegram (#.#.# token al giorno invece di #.#",
@@ -699,6 +711,7 @@
   "button | Elimina categoria Uni",
   "button | Esporta .ics",
   "button | Importa .ics",
+  "button | Suggerimenti di questa schermata",
   "input:checkbox | on",
   "input:color | Colore di Personale",
   "input:color | Colore di Salute",
@@ -713,7 +726,8 @@
   "button | Cerca",
   "button | Esporta backup",
   "button | Importa backup",
-  "button | Problemi tecnici (#)"
+  "button | Problemi tecnici (#)",
+  "button | Suggerimenti di questa schermata"
  ],
  "360 · quiz domanda": [
   "button | # · Abbastanza sicuro",
@@ -803,6 +817,7 @@
  "1280 · biblioteca": [
   "button | Cerca",
   "button | Nuovo",
+  "button | Suggerimenti di questa schermata",
   "button | Vista: Tutti i materiali. Cambia vista",
   "button | ＋ Aggiungi",
   "input:search | Cerca nella Biblioteca"
@@ -811,6 +826,7 @@
   "button | Cerca",
   "button | Nuovo",
   "button | Seleziona",
+  "button | Suggerimenti di questa schermata",
   "button | ⤓ Importa",
   "button | ＋ Nuovo appunto",
   "input:search | Cerca negli appunti…"
@@ -824,12 +840,14 @@
   "button | Nuovo",
   "button | Problemi tecnici (#)",
   "button | Promemoria Niente da fare",
-  "button | Studio e AI Piano, ripassi, chiave AI, regole"
+  "button | Studio e AI Piano, ripassi, chiave AI, regole",
+  "button | Suggerimenti di questa schermata"
  ],
  "1280 · task": [
   "button | Altro",
   "button | Cerca",
   "button | Nuovo",
+  "button | Suggerimenti di questa schermata",
   "input:text | + Nuovo promemoria (Invio per salvare in Inbox)",
   "tab | Da fare",
   "tab | Fatti",
@@ -839,11 +857,13 @@
   "button | Altro",
   "button | Cerca",
   "button | Nuovo",
+  "button | Suggerimenti di questa schermata",
   "input:search | Cerca nelle note…"
  ],
  "1280 · cerca": [
   "button | Cerca",
   "button | Nuovo",
+  "button | Suggerimenti di questa schermata",
   "input:search | Cerca ovunque…"
  ],
  "1280 · cal giorno": [
@@ -854,6 +874,7 @@
   "button | Nuovo",
   "button | Precedente",
   "button | Successivo",
+  "button | Suggerimenti di questa schermata",
   "button | gio #",
   "input:text | Chiedi o aggiungi",
   "tab | Agenda",
@@ -873,6 +894,7 @@
   "button | Sprint Chimica",
   "button | Sprint Fisica",
   "button | Successivo",
+  "button | Suggerimenti di questa schermata",
   "button | Verifica globale",
   "button | dom #",
   "button | gio #",
@@ -905,6 +927,7 @@
   "button | Sabato # dicembre, # impegni",
   "button | Sabato # gennaio, # impegni",
   "button | Successivo",
+  "button | Suggerimenti di questa schermata",
   "button | Venerdì # dicembre, # impegni",
   "button | Venerdì # gennaio, # impegni",
   "input:text | Chiedi o aggiungi",
@@ -999,6 +1022,7 @@
   "button | Sprint Fisica Full immersion di ripasso (schede di raffinamento di Fisica).",
   "button | Sprint punti deboli Le tre materie, solo ciò che è ancora sbagliato.",
   "button | Successivo",
+  "button | Suggerimenti di questa schermata",
   "button | ▲Raffina Fis #.# · Cinematica # · priorità: rifai le prioritarie sbagliate, rile",
   "button | ▲Raffina Fis #.# · Corpo rigido: centro di massa, momento torcente, equilibrio, ",
   "button | ▲Raffina Fis #.# · Corrente, Ohm, circuiti, effetto Joule, condensatori schede i",
