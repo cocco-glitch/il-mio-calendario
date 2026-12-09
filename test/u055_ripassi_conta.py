@@ -32,13 +32,13 @@ with sync_playwright() as p:
         pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         pg.clock.install(time=G + 'T05:00:00+01:00')
         pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano() && Studio.pkStep().length >= 3")
-        pg.evaluate(DATI); pg.wait_for_timeout(200)
+        pg.evaluate(DATI); pg.wait_for_function("CodaRipasso.conta('%s') >= 5" % G)
         n = pg.evaluate("CodaRipasso.conta('%s')" % G)
         sorg = pg.evaluate("[...new Set(CodaRipasso.dovuti('%s').map(e => e.sorgente))].sort()" % G)
         ok(n >= 5 and {'carte', 'quiz', 'appunti'} <= set(sorg), '%s: dati di prova dovuti in più sorgenti (%d: %s)' % (nome, n, sorg))
 
         # Oggi
-        pg.evaluate("vai('oggi')"); pg.wait_for_timeout(300)
+        pg.evaluate("vai('oggi')"); pg.wait_for_selector('.card.ripassa')
         t = pg.locator('.card.ripassa').inner_text()
         ok(('Ripassa (%d)' % n) in t, '%s: Oggi «Ripassa (%d)»' % (nome, n))
 
@@ -50,7 +50,7 @@ with sync_playwright() as p:
         ok(bool(m) and int(m.group(2)) == mins, '%s: notifica con i minuti della coda (%s = %d)' % (nome, m.group(2) if m else '?', mins))
 
         # Studio › Ripassa: la stessa coda in cima, poi le flashcard
-        pg.evaluate("UI.studioVista = 'carte'; vai('studio')"); pg.wait_for_timeout(300)
+        pg.evaluate("UI.studioVista = 'carte'; vai('studio')"); pg.wait_for_selector('[aria-label="Sezioni di Studio"]')
         rip = pg.locator('.pagina .card.ripassa')
         ok(rip.count() == 1 and ('Ripassa (%d)' % n) in rip.inner_text(), '%s: Studio › Ripassa mostra la stessa coda di Oggi (%d)' % (nome, n))
         ok(pg.get_by_role('tab', name='Ripassa').get_attribute('aria-selected') == 'true', '%s: scheda «Ripassa» selezionata' % nome)
@@ -60,7 +60,9 @@ with sync_playwright() as p:
         voce = pg.locator('.pagina .card.ripassa .voce-lista')
         if voce.count():
             prima = pg.evaluate("location.hash + '|' + (UI.studioVista || '') + '|' + document.querySelectorAll('.visore, .foglio, .modale').length")
-            voce.first.click(); pg.wait_for_timeout(400)
+            voce.first.click()
+            try: pg.wait_for_function("p => location.hash + '|' + (UI.studioVista || '') + '|' + document.querySelectorAll('.visore, .foglio, .modale').length !== p", arg=prima, timeout=4000)
+            except Exception: pass
             dopo = pg.evaluate("location.hash + '|' + (UI.studioVista || '') + '|' + document.querySelectorAll('.visore, .foglio, .modale').length")
             ok(dopo != prima, '%s: la voce della coda apre la cosa da ripassare (%s → %s)' % (nome, prima, dopo))
         else: ok(False, '%s: la voce della coda apre la cosa da ripassare (nessuna voce)' % nome)

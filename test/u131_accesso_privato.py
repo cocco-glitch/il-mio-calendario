@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 360, 'height': 780}); errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
-    pg.evaluate("() => { UI.altroSez = 'dati'; vai('altro'); }"); pg.wait_for_timeout(300)
+    pg.evaluate("() => { UI.altroSez = 'dati'; vai('altro'); }"); pg.wait_for_selector('text=Accedi con Google')
     t = pg.locator('.pagina').inner_text()
     ok('Accedi con Google' in t, 'Altro › I miei dati: «Accedi con Google» presente')
     ok('accetta solo gli account autorizzati' in t and 'accesso viene rifiutato' in t, 'il testo dice chi può collegarsi e cosa succede con un altro account')

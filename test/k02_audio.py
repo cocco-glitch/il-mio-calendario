@@ -42,6 +42,8 @@ with sync_playwright() as p:
     # 3) la ripropone «🎙 Lezione audio»; la trascrizione fallisce: l'audio resta, «↻ Riprova»
     pg.evaluate("window._giu = true"); pg.evaluate(APRI)
     voce = pg.get_by_role('button', name='Trascrivi «')
+    try: voce.first.wait_for(timeout=8000)   # il foglio legge l'archivio audio da IndexedDB (asincrono): prima si contava troppo presto
+    except Exception: pass
     ok(voce.count() == 1, '«🎙 Lezione audio» propone di trascrivere la registrazione salvata')
     ok(pg.get_by_role('button', name='Butta la registrazione salvata').count() == 1, 'e di buttarla (ultima voce, con conferma)')
     voce.click(); pg.wait_for_selector('.audio-pillola button:has-text("Riprova")', timeout=8000)
