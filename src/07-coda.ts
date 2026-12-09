@@ -49,11 +49,15 @@ const CodaRipasso = (() => {
     return [{ sorgente: 'quiz', id: 'quiz', ids: d.map(s => s.id), n: d.length, min, rischio: ill ? 0.5 : 1 - Ripassi.ritenzione(g), priorita: 0,
       titolo: '🎯 Quiz da rifare (' + d.length + ')', sotto, voce: { tipo: 'quiz', titolo: '🎯 Quiz da rifare (' + d.length + ')', sotto, min }, apri: () => { QuizRifare.avvia(); } }];
   }
+  /** U-092: gli appunti hanno lo stesso tetto giornaliero dei ripassi (`ripassoMinuti`, 4 min l'uno), prima i più vecchi; gli altri restano dovuti e tornano nei giorni dopo. */
+  const MIN_AP = 4, nato = (a: Appunto) => a.creato || ymd(new Date(a.updatedAt || 0));
+  const appuntiAlGiorno = () => Math.max(1, Math.floor((imp().ripassoMinuti || 30) / MIN_AP));
+  const appuntiInAttesa = () => Math.max(0, Appunti.appuntiDaRipassare().length - appuntiAlGiorno());
   function appunti(g: string): ElemCoda[] {
-    return Appunti.appuntiDaRipassare().map(a => {
+    return Appunti.appuntiDaRipassare().sort((a, b) => nato(a).localeCompare(nato(b))).slice(0, appuntiAlGiorno()).map(a => {
       const sotto = 'Copri e ricorda · ' + plurale(Appunti.daRipassare(a).length, 'sezione', 'sezioni');
-      return { sorgente: 'appunti' as SorgenteCoda, id: a.id, materia: a.sub ? materiaDi(a.sub) : undefined, n: 1, min: 4, rischio: 1 - Ripassi.ritenzione(g), priorita: 0,
-        titolo: '🧠 ' + a.titolo, sotto, voce: { tipo: 'appunto' as VoceSessione['tipo'], titolo: '🧠 ' + a.titolo, sotto, min: 4, id: a.id }, apri: () => apriCornell(a, true) };
+      return { sorgente: 'appunti' as SorgenteCoda, id: a.id, materia: a.sub ? materiaDi(a.sub) : undefined, n: 1, min: MIN_AP, rischio: 1 - Ripassi.ritenzione(g), priorita: 0,
+        titolo: '🧠 ' + a.titolo, sotto, voce: { tipo: 'appunto' as VoceSessione['tipo'], titolo: '🧠 ' + a.titolo, sotto, min: MIN_AP, id: a.id }, apri: () => apriCornell(a, true) };
     });
   }
   function piano(g: string): ElemCoda[] {
@@ -101,7 +105,7 @@ const CodaRipasso = (() => {
     return tutti.sort((a, b) => b.e.priorita - a.e.priorita || a.o - b.o || a.i - b.i).map(x => x.e);
   }
   const conta = (g?: string) => dovuti(g).reduce((s, e) => s + e.n, 0);
-  return { dovuti, per, conta, vicinanza };
+  return { dovuti, per, conta, vicinanza, appuntiInAttesa };
 })();
 
 /** Apre un piano nella vista Studio → Piano. */
@@ -122,6 +126,7 @@ function widgetRipassa(): HTMLElement | null {
     el.slice(0, MAX).map(e => h('button.voce-lista', { onclick: () => e.apri() },
       h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, e.titolo), h('span.voce-sotto', null, e.sotto)), icona('dx', 18))),
     el.length > MAX ? h('div.tenue.piccolo', null, '+' + (el.length - MAX) + ' altri: li trovi in «Studia ora».') : null,
+    CodaRipasso.appuntiInAttesa() ? h('div.tenue.piccolo', null, '+' + plurale(CodaRipasso.appuntiInAttesa(), 'appunto', 'appunti') + ' nei prossimi giorni (tetto: ' + (imp().ripassoMinuti || 30) + ' min al giorno).') : null,
     r.coda.length ? h('div.tenue.piccolo', null, '+' + r.coda.length + (r.coda.length === 1 ? ' ripasso' : ' ripassi') + ' in coda per i prossimi giorni (tetto: ' + (imp().ripassoMinuti || 30) + ' min al giorno).') : null,
     // U-098 (D4, scelta a): un solo pulsante pieno in Oggi («Inizia» di «Adesso»); questo dice cosa apre, il ripasso più a rischio
     h('div.bottoni', null, h('button.btn.neutro.ripassa-ora', { 'aria-label': 'Ripassa ora: ' + el[0].titolo.replace(/^[^\p{L}\p{N}]+/u, '') + ', ' + m0 + ' min', onclick: () => el[0].apri() }, '▶ Ripassa ora (' + m0 + ' min)')));
