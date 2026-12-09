@@ -142,7 +142,7 @@ const Biblioteca = (() => {
     const out = IndiceArgomenti.scegli([f.pagine, f.coda || []]);   // la pagina d'indice ha già ≥ 3 righe: bastano anche 2 argomenti
     if (!out.length) return [];
     const r = Stato.prendi<LibroRec>(l.id) || l, m = !(r.mappa && r.mappa.tratti.length) && stampati;
-    await Stato.salva({ ...r, indice: out, indicePdf: id, ...(m ? { mappa: m, misurata: m, fonte: 'auto' as const } : {}) });
+    await Stato.salva({ ...r, indice: out, indicePdf: id, indiceIl: Date.now(), ...(m ? { mappa: m, misurata: m, fonte: 'auto' as const } : {}) });
     return out;
   }
 

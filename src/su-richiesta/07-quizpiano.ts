@@ -116,10 +116,10 @@ const QuizPiano = (() => {
         else nota.textContent = 'Nessun capitolo di questo libro parla di «' + argomento + '»: scegli dall’indice completo o cerca un’altra parola.'; }
       function disegna(): void {
         const l = ls.find(x => x.id === sel.value)!, q = norm(cerca.value);
-        svuota(lista);
+        svuota(lista); if (indiceVecchio(l)) lista.append(h('div.tenue.piccolo', { role: 'status', style: { padding: '10px 14px' } }, AVVISO_VERSIONE));   // U-204
         lista.append(...l.indice!.map((x, i) => ({ x, i })).filter(({ x }) => !q || norm(x.capitolo).includes(q)).slice(0, 30)
           .map(({ x, i }) => voce(x.capitolo, 'p. ' + x.pagina, () => prova(async () => { stato.textContent = ''; const f = await conMappa(l, i); if (f) conferma(f); else stato.textContent = 'Serve la pagina del PDF dove inizia «' + x.capitolo + '»: riprova e scrivila.'; }))));
-        if (!lista.childElementCount) lista.append(h('div.tenue.piccolo', { style: { padding: '10px 14px' } }, 'Nessun capitolo con queste parole.'));
+        if (!lista.querySelector('.voce-lista')) lista.append(h('div.tenue.piccolo', { style: { padding: '10px 14px' } }, 'Nessun capitolo con queste parole.'));
       }
       corpo.append(indietro(), h('div.gruppo', null, riga('Libro', sel)), nota, cerca, lista, stato); disegna();
     }

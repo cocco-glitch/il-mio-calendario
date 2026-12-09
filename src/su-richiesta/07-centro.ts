@@ -42,7 +42,7 @@ interface LibroRec extends Rec {
   /** Scheda Biblioteca: libro tra i Preferiti. */
   preferito?: boolean;
   fonte: 'auto' | 'mano' | 'indice' | 'nessuna'; cartella?: string; mappa: MappaPag | null; lettura?: LetturaPdfMP;
-  ancore?: Array<{ stampata: PaginaStampata; pdf: number }>; indice?: VoceIndice[]; indicePdf?: string; prova?: { quando: string; ok: number; tot: number };
+  ancore?: Array<{ stampata: PaginaStampata; pdf: number }>; indice?: VoceIndice[]; indicePdf?: string; /** U-204: quando è stato letto l'indice. */ indiceIl?: number; prova?: { quando: string; ok: number; tot: number };
   /** Ultima misura automatica (fonte A), tenuta anche quando lo studente sceglie B/C/D: ci si torna con «A». */
   misurata?: MappaPag | null;
   /** Blocco 2: correzioni a mano di IndicePagine per microstep (pagine PDF assolute); vincono sempre sul calcolo. */

@@ -130,6 +130,7 @@ const BibliotecaPagina = (() => {
   function panoramica(l: LibroRec): HTMLElement {
     const u = BibliotecaUI.usiLibro(l), prec = l.pdf.reduce((s, p) => s + (p.precedenti || []).length, 0);
     return h('div.bib-schede', null,
+      indiceVecchio(l) ? scheda('Da ricontrollare', h('span', null, AVVISO_VERSIONE), h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'indice'; ridisegna(); } }, 'Vai all’indice')) : null,
       studioDelLibro(l, u.piani),
       scheda('Identità', h('span', null, l.nome), h('span.bib-sotto', null, nomeMateria(l.materia) + ' · cartella «' + cartellaDi(l) + '»')),
       scheda('Disponibilità', h('span', null, dove(l)), h('span.bib-sotto', null, l.pdf.filter(locale).length + ' file' + ' sul dispositivo · ' + l.pdf.filter(p => !locale(p)).length + ' file' + ' su Drive')),
@@ -221,7 +222,7 @@ const BibliotecaPagina = (() => {
       pdf ? { testo: 'Estrai di nuovo', azione: () => { const b = menu as HTMLButtonElement; void estrai(l, b); } } : null], 'Azioni dell’indice');
     menu.classList.add('bib-indice-menu');
     const cerca = v.length > 20 ? h('input.bib-cerca.bib-indice-cerca', { type: 'search', value: IX.cerca, placeholder: 'Cerca argomento', 'aria-label': 'Cerca argomento', oninput: () => { IX.cerca = cerca!.value; const n = lista(); el.replaceWith(n); el = n; } }) as HTMLInputElement : null;
-    return h('div.bib-lista', null,
+    return h('div.bib-lista', null, indiceVecchio(l) ? h('p.piccolo', { role: 'status' }, AVVISO_VERSIONE) : null,
       h('p.tenue.piccolo', null, 'Mappa delle pagine: ' + (l.mappa ? fonti[l.fonte] || l.fonte : 'non ancora calcolata (si crea all’estrazione, se il PDF ha i numeri di pagina, o al primo piano)') + (l.ancore && l.ancore.length ? ' · ' + plur(l.ancore.length, 'pagina di riferimento', 'pagine di riferimento') : '') + '.'),
       h('div.bib-intesta', null, h('span.tenue.piccolo', null, v.length ? plur(v.length, 'argomento', 'argomenti') + ': tocca per aprirlo nel lettore.' : 'Estrai l’indice una volta: poi quiz, piani e lettore lo usano senza ricaricare il PDF.'),
         v.length ? menu : h('button.btn.bib-estrai', { type: 'button', disabled: !pdf || undefined, onclick: (e: Event) => void estrai(l, e.currentTarget as HTMLButtonElement) }, 'Estrai indice')),
