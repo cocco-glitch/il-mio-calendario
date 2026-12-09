@@ -97,7 +97,7 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
   const zonaAll = h('div.allegati');
   function disegnaAll(): void {
     svuota(zonaAll);
-    if (!allegati.length) zonaAll.appendChild(h('div.tenue.piccolo', null, Drive.collegato ? 'Nessun allegato.' : 'Collega Google Drive da Altro → Google Drive per usare gli allegati.'));
+    if (!allegati.length) zonaAll.appendChild(h('div.tenue.piccolo', null, Drive.collegato ? 'Nessun allegato.' : 'Collega Google Drive da Altro › Dati e backup › Google Drive per usare gli allegati.'));
     allegati.forEach((a, i) => zonaAll.appendChild(h('div.voce', null,
       h('button.allegato', { type: 'button', onclick: () => apriAllegato(a) }, '📎 ', a.nome),
       h('button.btn-ico', { type: 'button', 'aria-label': 'Togli allegato', onclick: () => { allegati.splice(i, 1); disegnaAll(); } }, icona('x', 18)))));

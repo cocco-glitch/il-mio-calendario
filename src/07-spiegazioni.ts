@@ -92,7 +92,7 @@ const Spiega = (() => {
 
   /** v0.31: legge un'immagine (scrittura a mano) con un modello visivo; restituisce testo. */
   async function vede(istruzioni: string, immagine: string): Promise<string> {
-    if (!await pronta() && !Object.keys(IA.tutteChiavi()).length) throw new Error('Manca la chiave AI: inseriscila in Altro → Spiegazioni AI.');
+    if (!await pronta() && !Object.keys(IA.tutteChiavi()).length) throw new Error('Manca la chiave AI: inseriscila in Altro › Studio e AI › Spiegazioni AI.');
     MediaStore.controllaVisione(immagine);   // v0.50: oltre 20 MB nessun invio
     // v0.46: modello visivo scelto dal gateway (Gemini Flash, poi Qwen visivo di Groq)
     const r = await IA.testo([{ role: 'user', content: [{ type: 'text', text: istruzioni }, { type: 'image_url', image_url: { url: immagine } }] }], 'visione', { temp: 0.1, maxOut: 4096 });
@@ -115,7 +115,7 @@ const Spiega = (() => {
     // U-002: al massimo una chiamata AI ogni 2 s dai quiz (100 richieste di fila non consumano la quota)
     if (Date.now() - ultimaAI < 2000) { rispondi({ errore: 'Un attimo: ho appena chiesto un\'altra spiegazione. Riprova tra qualche secondo.' }); return; }
     ultimaAI = Date.now();
-    if (!await pronta() && !Object.keys(IA.tutteChiavi()).length) { rispondi({ errore: 'Manca la chiave AI: incollala in Altro → Spiegazioni AI.' }); return; }
+    if (!await pronta() && !Object.keys(IA.tutteChiavi()).length) { rispondi({ errore: 'Manca la chiave AI: incollala in Altro › Studio e AI › Spiegazioni AI.' }); return; }
     try {
       const g = await genera(d, l);
       Stato.salva({ id, type: 'spiegazione', updatedAt: 0, q: d.q, giusta: d.corretta, livello: l, testo: g.testo, modello: g.modello, quiz: d.titolo } as Spiegazione, true);

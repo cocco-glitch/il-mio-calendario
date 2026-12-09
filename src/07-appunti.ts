@@ -212,7 +212,7 @@ const Appunti = (() => {
 
 /** Chiede conferma e salva la copia su Drive (regola: niente su Drive senza conferma). */
 async function chiediDrive(a: Appunto, forza = false): Promise<void> {
-  if (!Drive.collegato || !Appunti.daSalvareSuDrive(a)) { if (forza && !Drive.collegato) avviso('Collega Google Drive da Altro.'); return; }
+  if (!Drive.collegato || !Appunti.daSalvareSuDrive(a)) { if (forza && !Drive.collegato) avviso('Collega Google Drive da Altro › Dati e backup › Google Drive.'); return; }
   // U-091 (R2): un «no» vale finché l'appunto non cambia; dal menu (forza) si chiede sempre
   if (!forza && a.driveNo === Appunti.impronta(a)) return;
   const s = await chiedi('Salvare «' + a.titolo + '» su Drive?', [{ testo: a.drive ? '☁︎ Aggiorna la copia' : '☁︎ Salva su Drive', valore: 'si' }],

@@ -76,7 +76,7 @@ with sync_playwright() as p:
     r = E("""async (Q) => { prepara(Q, (h, c, u) => ({ status: 401, body: { error: { message: 'Invalid API Key' } } }));
       const a = await chiedi('a'); const n = LOG.length; const b = await chiedi('a'); const n2 = LOG.length; const st = IA.stato().groq;
       IA.impostaChiave('groq', 'gsk_prova2'); const c = await chiedi('a'); return { a, b, n, n2, st, n3: LOG.length, c }; }""", Q)
-    ok(r['a'] == r['b'] == 'ERR Chiave AI non valida: controllala in Altro → Spiegazioni AI.', '401 → chiave non valida')
+    ok(r['a'] == r['b'] == 'ERR Chiave AI non valida: controllala in Altro › Studio e AI › Spiegazioni AI.', '401 → chiave non valida')
     ok(r['n'] == 1 and r['n2'] == 1, '401: nessun altro modello né chiamata con la stessa chiave (%s, %s)' % (r['n'], r['n2']))
     ok(r['st'] == {'ok': False, 'motivo': 'chiave non valida'}, 'stato: chiave non valida')
     ok(r['n3'] == 2, 'chiave cambiata → si riprova')

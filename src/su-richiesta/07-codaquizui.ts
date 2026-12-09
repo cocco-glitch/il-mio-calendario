@@ -38,7 +38,7 @@ const CodaQuizUI = (() => {
         h('li', null, '«API Keys» → «Create API key»: è gratis e senza carta. Copia la chiave intera.'),
         h('li', null, 'Incollala qui sotto, tocca «Salva» e poi «Prova». Con due chiavi la coda va più veloce e non si ferma per i limiti gratuiti.')),
       IA.campoChiave('groq', true), IA.campoChiave('gemini'),
-      h('p.tenue.piccolo', null, 'Le chiavi restano su questo dispositivo. Altri fornitori e quote: Altro › Spiegazioni AI.')) as HTMLDetailsElement;
+      h('p.tenue.piccolo', null, 'Le chiavi restano su questo dispositivo. Altri fornitori e quote: Altro › Studio e AI › Spiegazioni AI.')) as HTMLDetailsElement;
     guidaChiavi.addEventListener('click', () => { setTimeout(statoAI, 400); setTimeout(statoAI, 4000); });   // dopo Salva/Prova la riga AI si aggiorna
     // U-113 (regola menu): un fornitore aperto alla volta; alla prima apertura della guida il tutorial dice come si usano le righe
     guidaChiavi.addEventListener('toggle', () => { if (guidaChiavi.open && (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('chiaviai'), true), 500); });

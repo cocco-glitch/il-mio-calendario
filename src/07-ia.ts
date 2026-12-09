@@ -336,7 +336,7 @@ const IA = (() => {
    *  dà solo «errore di rete», che passava per transitorio e si ritentava ogni minuto: dal secondo di fila è un blocco, in pausa 5 min, poi 6 h. Tornata la rete, si riprova subito. */
   let RETE: Partial<Record<Prov, number>> = {};
   const BLOCCO = 'non raggiungibile da questo browser (blocco CORS o chiave rifiutata)';
-  const AVVISO_BLOCCO = 'L\'AI non è raggiungibile da questo browser (blocco CORS o chiave rifiutata): controlla la chiave in Altro → Spiegazioni AI o toglila.';
+  const AVVISO_BLOCCO = 'L\'AI non è raggiungibile da questo browser (blocco CORS o chiave rifiutata): controlla la chiave in Altro › Studio e AI › Spiegazioni AI o toglila.';
   const erroreBlocco = (coda = '') => Object.assign(new Error(AVVISO_BLOCCO + coda), { bloccoRete: true });   // la coda quiz lo mette in pausa, non lo rimanda
   /** U-210: ogni fornitore con chiave è rifiutato (chiave non valida) o bloccato dal browser: aspettare non serve. */
   function soloBloccati(): boolean {
@@ -634,7 +634,7 @@ const IA = (() => {
    *  Un esito incerto (timeout, 5xx, JSON illeggibile) mette in pausa breve quel modello; i doppioni li ferma il cervello («già presenti»). */
   async function invia(msgs: Msg[], r: Ruolo, o: Opz, comeJson: boolean): Promise<{ testo: string; j?: any; prov: Prov; modello: string; uso?: Consumo }> {
     await Spiega.pronta();
-    const tutti = await catena(r, o.evita, o.archetipo); if (!tutti.length) throw new Error('Manca la chiave AI gratuita: inseriscila in Altro → Spiegazioni AI (Groq, ed eventualmente Gemini).');
+    const tutti = await catena(r, o.evita, o.archetipo); if (!tutti.length) throw new Error('Manca la chiave AI gratuita: inseriscila in Altro › Studio e AI › Spiegazioni AI (Groq, ed eventualmente Gemini).');
     const out = o.maxOut || USCITA[r], tok = stimaTok(msgs), rota = ROTANTI.includes(r);
     const { forn, pesi } = rota ? ordina(tutti, o.evita ? provDi.get(o.evita) : undefined, true, r) : { forn: tutti, pesi: {} };
     const tetto = new Set(forn.map(f => f.prov)).size;
@@ -688,11 +688,11 @@ const IA = (() => {
     const transitorio = (msg: string): Error => { const e: any = new Error(msg); e.transitorio = true; if (riprovaIl) e.riprovaIl = riprovaIl; return e; };
     if (!provati) {
       if (saltati.length && saltati.every(s => s === 'chiave non valida' || s === BLOCCO)) throw saltati.includes(BLOCCO)
-        ? erroreBlocco() : new Error('Chiave AI non valida: controllala in Altro → Spiegazioni AI.');
+        ? erroreBlocco() : new Error('Chiave AI non valida: controllala in Altro › Studio e AI › Spiegazioni AI.');
       if (!saltati.length) throw new Error('Il testo è troppo lungo per i modelli disponibili: accorcialo, oppure aggiungi la chiave Gemini.');
       throw transitorio('Tutti i modelli AI sono in pausa per i limiti gratuiti' + verso + '.');
     }
-    if (solo401 && ultimo) throw new Error('Chiave AI non valida: controllala in Altro → Spiegazioni AI.');
+    if (solo401 && ultimo) throw new Error('Chiave AI non valida: controllala in Altro › Studio e AI › Spiegazioni AI.');
     if (ultimo && ultimo.stato === 429) throw transitorio('Limite gratuito raggiunto su tutti i modelli' + (verso || ': riprova tra qualche minuto') + '.');
     // pool esaurito: errore normale (niente `consumoIncerto`), così la coda rimanda da sola invece di aspettare l'utente
     const soloBlocco = errori.length > 0 && errori.every(x => x.endsWith(BLOCCO));   // U-210: niente «nessun modello ha risposto», ma cosa fare
@@ -711,7 +711,7 @@ const IA = (() => {
   /** Trascrizione audio con Whisper di Groq. Restituisce la risposta grezza (verbose_json: segments, duration…). */
   async function trascrivi(b: Blob, o: { nome?: string; modello?: string; prompt?: string; lingua?: string } = {}): Promise<any> {
     await Spiega.pronta();
-    const k = chiave('groq'); if (!k) throw new Error('Manca la chiave Groq: inseriscila in Altro → Spiegazioni AI.');
+    const k = chiave('groq'); if (!k) throw new Error('Manca la chiave Groq: inseriscila in Altro › Studio e AI › Spiegazioni AI.');
     const mod = o.modello || 'whisper-large-v3-turbo', b0 = bloccato('groq', mod, 0, k);
     if (b0 === 'chiave non valida') throw new Error('Chiave Groq non valida.');
     /** 07/12 (allineamento 2): ora vera di ripresa (pausa del modello, anche dal corpo del 429; pausa del fornitore; quota) e errore `transitorio` come la chat. */
@@ -773,7 +773,7 @@ const IA = (() => {
     if (/abort|timeout|timed out/i.test(m)) return (g ? 'Google' : 'l\'AI') + ' non ha risposto in tempo: riprova';
     if (!g && /json|unexpected token|syntaxerror/i.test(m)) return 'la risposta dell\'AI non era leggibile: riprova';
     if (s == 429 || g && /rate ?limit|quota/i.test(m)) return (g ? 'troppe richieste a Google' : 'limite gratuito raggiunto') + ': riprova tra qualche minuto';
-    if (s == 401 || s == 403 || g && /^NOLOGIN$|^Accedi a Google/.test(m)) return g ? 'accedi a Google (Altro → Drive) e riprova' : 'chiave AI rifiutata: controllala in Altro → Spiegazioni AI';
+    if (s == 401 || s == 403 || g && /^NOLOGIN$|^Accedi a Google/.test(m)) return g ? 'accedi a Google (Altro › Dati e backup › Google Drive) e riprova' : 'chiave AI rifiutata: controllala in Altro › Studio e AI › Spiegazioni AI';
     if (g && s == 404) return 'file non trovato su Drive: forse è stato spostato o eliminato';
     if (s > 499) return (g ? 'Google' : 'il servizio AI') + ' ha un guasto momentaneo: riprova più tardi';
     return m ? m.charAt(0).toLowerCase() + m.slice(1).replace(/\.$/, '') : 'errore sconosciuto';

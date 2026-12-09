@@ -129,7 +129,7 @@ const Registrazioni = (() => {
 
 /** Interfaccia: registra o carica, trascrivi, rivedi le correzioni con ▶, aggiungi all'appunto. */
 async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: string }, aggiungi: (md: string) => void): Promise<void> {
-  if (!await Spiega.pronta()) { avviso('Serve la chiave Groq (gratuita): Altro → Spiegazioni AI.', 6000); return; }
+  if (!await Spiega.pronta()) { avviso('Serve la chiave Groq (gratuita): Altro › Studio e AI › Spiegazioni AI.', 6000); return; }
   const salvate = await Registrazioni.elenco();   // K-02: al massimo 2 da riprendere + «butta»: 5 voci (regola ⭐ dei troppi pulsanti)
   const s = await chiedi('🎙 Lezione audio', [{ testo: '🎙 Registra ora', valore: 'reg' }, { testo: '📁 Carica un file audio', valore: 'file' },
     ...salvate.slice(0, 2).map(m => ({ testo: '↻ Trascrivi «' + m.nome + '» (salvata, ~' + Math.max(1, Math.round(m.n / 6)) + ' min)', valore: 'rip:' + m.id })),

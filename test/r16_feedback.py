@@ -168,7 +168,7 @@ with sync_playwright() as p:
 
     # Il traduttore unico degli errori di Google (Drive, Calendar)
     D = lambda m, cls='Error': pg.evaluate("([m, c]) => typeof Drive.leggibile === 'function' ? Drive.leggibile(new window[c](m)) : m", [m, cls])
-    for m, cls, atteso in [('Failed to fetch', 'TypeError', 'Connessione assente'), ('NOLOGIN', 'Error', 'Accedi a Google (Altro → Drive)'),
+    for m, cls, atteso in [('Failed to fetch', 'TypeError', 'Connessione assente'), ('NOLOGIN', 'Error', 'Accedi a Google (Altro › Dati e backup › Google Drive)'),
                            ('Drive 403: {"reason":"rateLimitExceeded"}', 'Error', 'Troppe richieste a Google'), ('Drive 429: x', 'Error', 'Troppe richieste a Google'),
                            ('Drive 404: {"reason":"notFound"}', 'Error', 'File non trovato su Drive'), ('Drive 503: backendError', 'Error', 'Google ha un guasto momentaneo')]:
         ok(italiano(D(m, cls), atteso), 'Drive.leggibile: «%s» → «%s» (%s)' % (m, atteso, D(m, cls)))

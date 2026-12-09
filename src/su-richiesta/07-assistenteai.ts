@@ -140,7 +140,7 @@ const AssistenteAI = (() => {
     // v0.44: prima gli algoritmi locali (zero token, immediati); l'AI solo per il resto
     const loc = Locale.capisci(frase) as AzioneA[] | null;
     if (loc) az = loc;
-    else if (!IA.unaChiave) errore = 'manca la chiave AI gratuita (Altro → Spiegazioni AI)';
+    else if (!IA.unaChiave) errore = 'manca la chiave AI gratuita (Altro › Studio e AI › Spiegazioni AI)';
     else { try { az = await capisci(frase); } catch (e) { errore = IA.leggibile(e); } }
     pill.remove();
     // U-060/U-063: chiesto da Oggi, un promemoria senza data scade oggi (come il «＋» e l'aggiunta rapida), se no in Oggi non si vedrebbe
