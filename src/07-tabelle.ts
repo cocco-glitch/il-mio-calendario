@@ -48,9 +48,11 @@ function csvDa(t: Tabella): string {
   const q = (v: any) => { const s = v == null ? '' : typeof v === 'boolean' ? (v ? 'sì' : 'no') : Array.isArray(v) ? v.map(link).join(' ') : typeof v === 'object' ? link(v) : String(v); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   return [t.colonne.map(c => q(c.nome)).join(','), ...t.righe.map(r => t.colonne.map(c => q(r.c[c.id])).join(','))].join('\n');
 }
-/** Aggiunge righe da una tabella di testo (CSV o Google Sheet). Prima riga = intestazioni: crea le colonne mancanti. */
-function importaRighe(t: Tabella, dati: string[][]): number {
-  if (!dati.length) return 0;
+/** Aggiunge righe da una tabella di testo (CSV o Google Sheet). Prima riga = intestazioni: crea le colonne mancanti.
+ *  K-06: una riga uguale a una già nella tabella (stessi valori nelle colonne importate) si salta, così reimportare lo stesso
+ *  file non raddoppia; le righe uguali dentro lo stesso file restano. Restituisce [aggiunte, saltate]. */
+function importaRighe(t: Tabella, dati: string[][]): [number, number] {
+  if (!dati.length) return [0, 0];
   const [testa, ...corpo] = dati;
   const mappa = testa.map(nome => {
     const n = nome.trim() || 'Colonna';
@@ -58,6 +60,9 @@ function importaRighe(t: Tabella, dati: string[][]): number {
     if (!col) { col = { id: uid(), nome: n, tipo: 'testo' }; t.colonne.push(col); }
     return col;
   });
+  const chiave = (c: Record<string, any>) => mappa.map(col => String(c[col.id] ?? '')).join('\u0001');
+  const gia = new Set(t.righe.map(r => chiave(r.c)));
+  let saltate = 0;
   for (const r of corpo) {
     const c: Record<string, any> = {};
     r.forEach((v, i) => {
@@ -67,10 +72,17 @@ function importaRighe(t: Tabella, dati: string[][]): number {
       else if (col.tipo === 'data') { const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); c[col.id] = m ? m[3] + '-' + pad2(+m[2]) + '-' + pad2(+m[1]) : v; }
       else c[col.id] = v;
     });
+    if (gia.has(chiave(c))) { saltate++; continue; }
     t.righe.push({ id: uid(), c });
   }
-  return corpo.length;
+  return [corpo.length - saltate, saltate];
 }
+/** «Importate N righe…», con le righe già presenti saltate (K-06). */
+function dettoImport(r: [number, number], dove = ''): string {
+  if (!r[0] && r[1]) return 'Nessuna riga nuova' + dove + ': ' + plurale(r[1], 'riga era già presente', 'righe erano già presenti') + '.';
+  return 'Importate ' + plurale(r[0], 'riga', 'righe') + dove + (r[1] ? '; ' + plurale(r[1], 'riga già presente saltata', 'righe già presenti saltate') : '') + '.';
+}
+const sommaImport = (a: [number, number], b: [number, number]): [number, number] => [a[0] + b[0], a[1] + b[1]];
 
 // ---------- Viste ----------
 function vistaTabelle(): HTMLElement {
@@ -107,8 +119,8 @@ async function collegaSheet(t: Tabella, importa: boolean): Promise<void> {
     if (!d) return;   // il primo resta collegato alla tabella; le righe si importano da tutti
     t.sheet = { id: d.id, nome: d.name, url: d.url || 'https://docs.google.com/spreadsheets/d/' + d.id };
     if (importa || (await chiedi('Importare le righe?', [{ testo: 'Sì, importa le righe', valore: 'si' }, { testo: 'No, solo collegamento', valore: 'no' }], d.name)) === 'si') {
-      let n = 0; for (const x of sc) n += importaRighe(t, csvRighe(await Drive.esportaCsv(x.id)));
-      avviso('Importate ' + n + ' righe da ' + (sc.length > 1 ? sc.length + ' fogli' : 'il foglio') + ' (primo foglio di ciascuno).');
+      let n: [number, number] = [0, 0]; for (const x of sc) n = sommaImport(n, importaRighe(t, csvRighe(await Drive.esportaCsv(x.id))));
+      avviso(dettoImport(n, ' da ' + (sc.length > 1 ? sc.length + ' fogli' : 'il foglio') + ' (primo foglio di ciascuno)'));
     }
     if (!t.nome || t.nome === 'Nuova tabella') t.nome = d.name;
     Stato.salva(t);
@@ -180,7 +192,7 @@ function vistaTabella(t: Tabella): HTMLElement {
   const freccia = (c: Colonna) => UI.tabOrd === c.id + ':a' ? ' ▲' : UI.tabOrd === c.id + ':d' ? ' ▼' : '';
   const fileCsv = h('input', { type: 'file', multiple: true, accept: '.csv,text/csv,text/plain', style: { display: 'none' }, onchange: () => {
     const fs = Array.from(fileCsv.files || []); if (!fs.length) return;
-    Promise.all(fs.map(f => f.text())).then(tt => { let n = 0; for (const txt of tt) n += importaRighe(t, csvRighe(txt)); Stato.salva(t); avviso('Importate ' + n + ' righe' + (fs.length > 1 ? ' da ' + fs.length + ' file.' : '.')); });
+    Promise.all(fs.map(f => f.text())).then(tt => { let n: [number, number] = [0, 0]; for (const txt of tt) n = sommaImport(n, importaRighe(t, csvRighe(txt))); Stato.salva(t); avviso(dettoImport(n, fs.length > 1 ? ' da ' + fs.length + ' file' : '')); });
   } }) as HTMLInputElement;
   const esporta = () => {
     const a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + csvDa(t)], { type: 'text/csv' })), download: t.nome.replace(/[\\/:*?"<>|]/g, '_') + '.csv' }) as HTMLAnchorElement;
@@ -199,7 +211,7 @@ function vistaTabella(t: Tabella): HTMLElement {
         if (s === 'csv') fileCsv.click();
         else if (s === 'exp') esporta();
         else if (s === 'sheet') collegaSheet(t, false);
-        else if (s === 'sheetimp' && t.sheet) { if (serveGoogle()) return; try { const n = importaRighe(t, csvRighe(await Drive.esportaCsv(t.sheet.id))); Stato.salva(t); avviso('Importate ' + n + ' righe.'); } catch (e) { Drive.avvisa(e, undefined, 'Righe non importate. '); } }
+        else if (s === 'sheetimp' && t.sheet) { if (serveGoogle()) return; try { const n = importaRighe(t, csvRighe(await Drive.esportaCsv(t.sheet.id))); Stato.salva(t); avviso(dettoImport(n)); } catch (e) { Drive.avvisa(e, undefined, 'Righe non importate. '); } }
         else if (s === 'del') { const ok = await chiedi('Eliminare la tabella?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], t.nome); if (ok) { Stato.elimina(t.id); UI.tabella = null; } }
       } }, '⋯'), fileCsv),
     t.sheet && urlSicuro(t.sheet.url) ? h('a.collegamento', { href: urlSicuro(t.sheet.url), target: '_blank', rel: 'noopener noreferrer' }, '📊 Apri il Google Sheet: ' + t.sheet.nome) : null,
