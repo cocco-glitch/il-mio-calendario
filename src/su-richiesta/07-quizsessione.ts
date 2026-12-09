@@ -138,7 +138,7 @@ const SessioneQuiz = (() => {
       const tasti = h('div'), formule = h('div');
       const modi = schede('Modo di calcolo', [['tasti', 'Tasti'], ['formule', 'Formule']], 'imc-calcolo-modo', k => {
         tasti.hidden = k !== 'tasti'; formule.hidden = k !== 'formule';
-        if (k === 'tasti' && !tasti.childElementCount) caricaChunk('quiz-calcolatrice.js', () => typeof Calcolatrice !== 'undefined')
+        if (k === 'tasti' && !tasti.childElementCount) caricaChunk('quiz-calcolatrice.js', () => typeof Calcolatrice < 'u')
           .then(() => Calcolatrice.monta(tasti, statoTasti), (e: Error) => { tasti.textContent = 'Calcolatrice non disponibile: ' + e.message; });
       });
       d.append(modi.barra, tasti, formule, stato); modi.avvia();
@@ -297,19 +297,14 @@ const SessioneQuiz = (() => {
     fineVista.observe(document.body,{childList:true});
     const riprova = bottone('Riprova salvataggio', () => salva());
     // A169/A171/A172/A173: preferenze di lettura del dispositivo, mai sincronizzate né legate alla padronanza.
-    type Pref = { testo: number; senzaStat: boolean; calmo: boolean; vibra: boolean; pilota?: boolean };
+    type Pref = PrefQuiz;
     const leggiPref = (): Pref => { let p = {}; try { p = JSON.parse(localStorage.getItem('imc-quiz-preferenze') || '{}'); } catch (_) { /* predefinite */ } return { testo: 0, senzaStat: false, calmo: false, vibra: true, ...p }; };
     let pref = leggiPref(), risposte = -1;
     const applica = () => { if (!root) return; for (const k of [1, 2]) root.classList.toggle('qz-testo-' + k, pref.testo === k);
       root.classList.toggle('qz-senza-stat', pref.senzaStat); root.classList.toggle('qz-calmo', pref.calmo); };
-    const lettura = bottone('Lettura', () => pannello('Preferenze di lettura', d => {
-      const cambia = (nuove: Partial<Pref>) => { pref = { ...pref, ...nuove }; localStorage.setItem('imc-quiz-preferenze', JSON.stringify(pref)); applica(); };
-      const testo = h('select', { 'aria-label': 'Dimensione del testo del quiz', onchange: () => cambia({ testo: +testo.value }) },
-        ...['Normale', 'Grande', 'Molto grande'].map((t, i) => h('option', { value: String(i), selected: pref.testo === i }, t))) as HTMLSelectElement;
-      const scelta = (t: string, k: 'senzaStat' | 'calmo' | 'vibra' | 'pilota') => { const c = h('input', { type: 'checkbox', checked: pref[k], onchange: () => cambia({ [k]: c.checked }) }) as HTMLInputElement; return h('label.qz-scelta', null, c, ' ' + t); };
-      d.append(h('p.tenue.piccolo', null, 'Solo su questo dispositivo; punteggio e padronanza non cambiano.'), testo,
-        scelta('Nascondi punteggio e tempo medio durante lo studio', 'senzaStat'), scelta('Riduci le animazioni', 'calmo'), scelta('Vibrazione leggera alla conferma della risposta', 'vibra'), scelta('Nuovo aspetto (prova)', 'pilota'));
-    }));
+    // K-15: il contenuto del pannello sta nel chunk quiz-configura (quiz-sessione.js è al tetto di 12 KB)
+    const lettura = bottone('Lettura', () => pannello('Preferenze di lettura', d => void caricaChunk('quiz-configura.js', () => typeof pannelloLettura < 'u')
+      .then(() => pannelloLettura(d, pref, nuove => { pref = { ...pref, ...nuove }; localStorage.setItem('imc-quiz-preferenze', JSON.stringify(pref)); applica(); }))));
     const apriAltri = (si: boolean) => { altri.hidden = !si; menu.setAttribute('aria-expanded', '' + si); localStorage.setItem('imc-quiz-strumenti', si ? '1' : ''); };
     const menu = icona('⋯', 'Strumenti', () => apriAltri(altri.hidden));
     menu.classList.add('qz-menu'); menu.setAttribute('aria-controls', 'qz-altri');

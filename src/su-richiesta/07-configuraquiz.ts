@@ -84,3 +84,17 @@ function apriStoricoSimulazioni():void {
       t(s)+' · '+s.errate!.length+' da rifare')))):h('p.tenue',null,'Nessuna simulazione con domande da rifare registrate.'));
 }
 
+
+/** A169/A171/A172/A173: preferenze di lettura del quiz, solo su questo dispositivo (mai sincronizzate né legate alla padronanza). */
+interface PrefQuiz { testo: number; senzaStat: boolean; calmo: boolean; vibra: boolean; pilota?: boolean }
+/** Contenuto del pannello «Preferenze di lettura» della sessione quiz. K-15: la vibrazione compare solo dove esiste (non su iPhone). */
+function pannelloLettura(d: HTMLElement, pref: PrefQuiz, cambia: (nuove: Partial<PrefQuiz>) => void): void {
+  const testo = h('select', { 'aria-label': 'Dimensione del testo del quiz', onchange: () => cambia({ testo: +testo.value }) },
+    ...['Normale', 'Grande', 'Molto grande'].map((t, i) => h('option', { value: String(i), selected: pref.testo === i }, t))) as HTMLSelectElement;
+  const scelta = (t: string, k: 'senzaStat' | 'calmo' | 'vibra' | 'pilota') => {
+    const c = h('input', { type: 'checkbox', checked: pref[k], onchange: () => cambia({ [k]: c.checked }) }) as HTMLInputElement;
+    return h('label.qz-scelta', null, c, ' ' + t); };
+  aggiungi(d, [h('p.tenue.piccolo', null, 'Solo su questo dispositivo; punteggio e padronanza non cambiano.'), testo,
+    scelta('Nascondi punteggio e tempo medio durante lo studio', 'senzaStat'), scelta('Riduci le animazioni', 'calmo'),
+    'vibrate' in navigator && scelta('Vibrazione leggera alla conferma della risposta', 'vibra'), scelta('Nuovo aspetto (prova)', 'pilota')]);
+}

@@ -107,7 +107,7 @@ const Lettore = (() => {
           { testo: 'Indice', azione: () => void indice() }, { testo: 'Cerca nel PDF', azione: cerca },
           { testo: 'Vai a pagina…', azione: () => void vaiA() },
           { testo: zoom > 1 ? 'Torna alla larghezza' : 'Ingrandisci', azione: () => { zoom = zoom > 1 ? 1 : 2; void mostra(); } },
-          { testo: document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero', azione: intero },
+          ...document.fullscreenEnabled ? [{ testo: document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero', azione: intero }] : [],   // K-15: non su iPhone
           { testo: 'Leggi con l’OCR', azione: () => void ocr() },
         ], 'Azioni del lettore'),
       ]);
