@@ -24,6 +24,7 @@ a.add_argument('--q', type=int, default=12)
 a.add_argument('--etichetta', default='prova')
 a.add_argument('--libro', default='')
 a.add_argument('--testo', default='')
+a.add_argument('--solo-indice', action='store_true', help='estrae indice e unità, le stampa ed esce (0 token)')
 a.add_argument('--tetto-min', type=int, default=int(os.environ.get('IMC_TETTO_MIN', '45')))
 arg = a.parse_args()
 CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'groq,gemini,cohere,xkiro,requesty').split(',') if x.strip()]
@@ -94,6 +95,7 @@ with sync_playwright() as p:
     unita = [dict(u, voce=i, pagine0=[u['pagine'][0]['n'], u['pagine'][-1]['n']]) for i, u in enumerate(TESTO['unita'][:arg.unita])] if TESTO else \
         pg.evaluate(UNITA, [LIBRO['sha256'], LIBRO['titolo'], LIBRO['materia'], LIBRO['pagine'], SCELTA, arg.unita])
     for u in unita: print('  unità', u['voce'], u['argomento'][:60], 'pp.', u['pagine0'], sum(len(x['testo']) for x in u['pagine']), 'car', flush=True)
+    if arg.solo_indice: b.close(); sys.exit(0)
     pg.evaluate("async () => { await caricaStrumentiQuiz(); await CodaQuiz.svuotaTutto(); }")
     for prov in CHIAVI:
         pg.evaluate("p => IA.impostaChiave(p, (%s)[p] || 'x'.repeat(40))" % ('{ ' + ', '.join('%s: %s' % kv for kv in FALSE.items()) + ' }'), prov)
