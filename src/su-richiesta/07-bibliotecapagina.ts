@@ -133,7 +133,8 @@ const BibliotecaPagina = (() => {
       indiceVecchio(l) ? scheda('Da ricontrollare', h('span', null, AVVISO_VERSIONE), h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'indice'; ridisegna(); } }, 'Vai all’indice')) : null,
       studioDelLibro(l, u.piani),
       scheda('Identità', h('span', null, l.nome), h('span.bib-sotto', null, nomeMateria(l.materia) + ' · cartella «' + cartellaDi(l) + '»')),
-      scheda('Disponibilità', h('span', null, dove(l)), h('span.bib-sotto', null, l.pdf.filter(locale).length + ' file' + ' sul dispositivo · ' + l.pdf.filter(p => !locale(p)).length + ' file' + ' su Drive')),
+      // U-189: un PDF senza id non è su Drive: è solo il nome salvato
+      scheda('Disponibilità', h('span', null, dove(l)), h('span.bib-sotto', null, l.pdf.filter(locale).length + ' file sul dispositivo · ' + l.pdf.filter(p => p.id && !locale(p)).length + ' file su Drive' + (l.pdf.some(p => !p.id) ? ' · ' + plur(l.pdf.filter(p => !p.id).length, 'file non salvato', 'file non salvati') : ''))),
       // U-095: id e impronte in un dettaglio, non nella vista
       scheda('Versione', ...l.pdf.map(p => h('span.bib-sotto', null, p.nome + ': ' + (locale(p) ? 'copia su questo dispositivo' : p.driveModificato ? 'Drive del ' + new Date(p.driveModificato).toLocaleDateString('it') : 'Drive'))),
         prec ? h('span.bib-sotto', null, plur(prec, 'versione precedente conservata', 'versioni precedenti conservate')) : null,

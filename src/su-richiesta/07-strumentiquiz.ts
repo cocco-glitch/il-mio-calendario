@@ -194,8 +194,9 @@ const StrumentiQuiz = (() => {
           try {
             const r = await misura(g, m => { esito.textContent = m; });
             g.libro.lettura = r.lettura; g.libro.mappa = r.mappa; delete g.libro.offset;
-            const rec = recordDi(g);
-            if (rec) g.libro.mappa = rec.mappa;   // una fonte B/C/D scelta prima resta
+            // U-189: la misura resta in memoria fino ad «Avanti» del Centro (prima salvava subito un libro senza file, anche annullando)
+            const mat = nomeMateria(), prec = mat ? Stato.prendi<LibroRec>(Centro.idLibro(mat, g.libro.nome)) : null;
+            if (prec && !prec.deleted) g.libro.mappa = Centro.libroDa(mat, g.libro, prec).mappa;   // una fonte B/C/D scelta prima resta
             esito.textContent = descrivi(g);
           } catch (e) { esito.textContent = '⚠️ ' + (e instanceof Error ? e.message : String(e)); }
           b.disabled = false;
