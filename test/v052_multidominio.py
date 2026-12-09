@@ -59,7 +59,8 @@ with sync_playwright() as p:
     r = pg.evaluate("() => [IA.ordinePerArchetipo(['groq','gemini','xkiro','cohere','requesty'], 'umanistico_storico'), IA.ordinePerArchetipo(['groq','gemini','xkiro'], undefined), IA.ordinePerArchetipo(['gemini','groq'], 'lingue_letteratura')]")
     ok(r[0] == ['cohere', 'gemini', 'groq', 'xkiro', 'requesty'] and r[1] == ['groq', 'gemini', 'xkiro'] and r[2] == ['groq', 'gemini'], 'catena AI riordinata per archetipo (senza archetipo invariata): %s' % r)
     r = pg.evaluate("() => [Dominio.promptTutor('Fisica', 'stem_calcolo'), Dominio.promptTutor('Fisica'), Dominio.promptTutor('Diritto', 'giuridico_economico')]")
-    ok(r[0] == r[1] == "Sei un tutor di Fisica per il semestre filtro di Medicina. Rispondi in italiano corretto e semplice, rivolgendoti allo studente con il tu. ", 'prompt del tutor del proprietario identico a prima')
+    # U-026 (09/12): niente ramo fisso «semestre filtro di Medicina» per il proprietario; il prompt vale per chiunque
+    ok(r[0].startswith('Sei un tutor di Fisica (') and r[1].startswith('Sei un tutor di Fisica. ') and all('semestre filtro' not in x and 'Medicina' not in x for x in r), 'prompt del tutor neutro anche per il proprietario: %s' % r[:2])
     ok('Diritto, Economia' in r[2] and 'eccezioni' in r[2] and 'Medicina' not in r[2], 'prompt per altre discipline guidato dall\'archetipo')
 
     # §3 Diagnostica locale (< 3 ms ciascuna)

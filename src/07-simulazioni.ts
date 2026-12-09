@@ -96,6 +96,18 @@ async function avviaSimulazione(fileId: string, nome: string, limite = Simulazio
   } catch (e: any) { svuota(v.corpo); v.corpo.appendChild(h('div.vuoto.centro', null, String(e.message || e))); }
 }
 
+/** U-026: la prossima simulazione del piano (entro 90 giorni), letta dal piano vero e non scritta fissa. */
+function prossimaSim(): string {
+  try {
+    for (let i = 0; i < 90; i++) {
+      const g = new Date(); g.setDate(g.getDate() + i);
+      const x = Studio.vociDelGiorno(g).find(v => v.v.speciale && /^SIM/.test(v.v.k));
+      if (x) return ' La prossima del piano: ' + x.v.t.replace(/^[^\p{L}\d]+/u, '') + ', ' + g.toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: '2-digit' }) + '.';
+    }
+  } catch (_) { /* senza piano */ }
+  return '';
+}
+
 /** Riquadro in Studio → Esami: storico e pulsante. */
 function sezioneSimulazioni(): HTMLElement {
   const s = Simulazioni.tutte();
@@ -107,5 +119,5 @@ function sezioneSimulazioni(): HTMLElement {
       } }, 'Andamento e domande da rifare') : null),
     s.length ? s.slice(0, 12).map(x => h('div.widget-riga', null,
       h('span.nome', null, x.nome, h('div.tenue.piccolo', null, x.data.slice(8) + '/' + x.data.slice(5, 7) + ' · ' + x.minuti + '/' + x.limite + ' min' + (x.debole ? ' · debole: ' + x.debole : ''))),
-      h('b', { style: { fontVariantNumeric: 'tabular-nums' } }, x.pct != null ? x.pct + '%' : '—'))) : h('div.tenue.piccolo', null, 'Nessuna simulazione ancora. La prossima del piano: Simulazione 3, domenica 22/11.'));
+      h('b', { style: { fontVariantNumeric: 'tabular-nums' } }, x.pct != null ? x.pct + '%' : '—'))) : h('div.tenue.piccolo', null, 'Nessuna simulazione ancora.' + prossimaSim()));
 }

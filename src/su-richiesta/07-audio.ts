@@ -48,7 +48,7 @@ const Lezioni = (() => {
   const mmss = (t: number) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   /** Il processo completo. Restituisce i segmenti finali e le correzioni fatte. */
   async function processa(b: Blob, contesto: { titolo: string; step: string; testo: string }, passo: (t: string) => void): Promise<{ seg: Segmento[]; corr: { i: number; prima: string; dopo: string; nota: string; ok: boolean }[] }> {
-    const prompt = 'Lezione universitaria in italiano (semestre filtro di Medicina: chimica, biologia, fisica). Argomento: ' + contesto.titolo + (contesto.step ? ' (' + contesto.step + ')' : '') + '. ' + contesto.testo.replace(/\s+/g, ' ').slice(0, 300);
+    const prompt = 'Lezione universitaria in italiano. Argomento: ' + contesto.titolo + (contesto.step ? ' (' + contesto.step + ')' : '') + '. ' + contesto.testo.replace(/\s+/g, ' ').slice(0, 300);
     // v0.43 memoria: i termini già incontrati entrano nel «prompt» di Whisper, che li usa durante il
     // riconoscimento dei suoni (così una parola corretta più volte viene riconosciuta giusta la volta dopo)
     const noti = MemoriaIA.migliori('audio', 'termine', 40).map(x => x.k);

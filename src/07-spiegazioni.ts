@@ -57,11 +57,10 @@ const Spiega = (() => {
   const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
   const idDi = (d: DatiDomanda, l: string) => 'sp-' + hash(norm(d.q) + '|' + norm(d.corretta)) + '-' + l;
 
+  /** U-026: la materia dai dati (materie salvate e dei corsi) citata nel testo, non da un elenco fisso. */
   function materia(t: string): string {
-    if (/fisic/i.test(t)) return 'Fisica';
-    if (/biolog/i.test(t)) return 'Biologia';
-    if (/chimic/i.test(t)) return 'Chimica';
-    return 'Chimica, Biologia o Fisica';
+    const n = norm(t), nomi = [...Stato.tutti<MateriaRec>('materia').filter(m => !m.deleted).map(m => m.nome), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.nome || ''))];
+    return nomi.filter(x => x && n.includes(norm(x))).sort((a, b) => b.length - a.length)[0] || 'questa materia';
   }
 
   async function chiama(d: DatiDomanda, l: string): Promise<{ testo: string; modello: string }> {

@@ -40,7 +40,7 @@ const AIGen = (() => {
     return Locale.citazioneVera(c, testo);
   }
   function promptGenera(titolo: string, mat: string, cit: string, gia: string[], cat: string, n: number) {
-    const sys = 'Sei un docente che scrive quiz di ' + mat + ' per il semestre filtro di Medicina (stile dei test di ammissione italiani). '
+    const sys = 'Sei un docente che scrive quiz di ' + mat + '. '
       + 'Scrivi in italiano corretto. Usa SOLO le informazioni del TESTO DI RIFERIMENTO: non inventare dati, numeri o fatti che non ci sono. '
       + REGOLA_ARGOMENTO + ' Rispondi solo con JSON valido.';
     const u = 'Scheda: ' + titolo + '\n\nTESTO DI RIFERIMENTO (citazioni dal libro del corso):\n' + cit

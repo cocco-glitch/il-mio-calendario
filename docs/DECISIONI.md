@@ -625,3 +625,8 @@ Nessun secondo meccanismo: `invioSalva` è l'unico gestore per «Invio = salva e
 - **Licenza: CC BY-NC-SA accettata per uso privato** · 4 dei 6 libri OpenStax (Psicologia, Psichiatria, Farmacologia, Economia) sono NC-SA; Fisica e Statistica sono CC BY. Il collaudo non è commerciale. I PDF stanno solo nella cache locale e in quella della CI, verificati con SHA-256 (`test/corpus/libri.json`), mai nel repo. I rapporti della CI contengono solo numeri e id delle regole, mai testo del libro. I quiz con AI vera si fanno solo in sessione, con `test/corpus/ai_vera.py`.
 - **Job CI «Collaudo a corpus» non bloccante** (`continue-on-error`, fuori dai `needs` della pubblicazione): seme = numero della run; resta rosso finché U-207 e U-209 non sono corretti. Scelta tecnica, da confermare.
 - Esiti e regole: `docs/simulazioni/2026-12-08-collaudo-corpus.md`; difetti in tabella di marcia U-207…U-211.
+
+## U-026 prompt neutri (09/12/2026, regola ⭐ dell'universalità)
+- Il prompt del tutor non ha più un ramo fisso per il proprietario («Sei un tutor di X per il semestre filtro di Medicina»): vale lo stesso prompt per archetipo e tono di chiunque. Cambia la specifica di `test/v052_multidominio.py` (prima: «identico a prima» per il proprietario).
+- Motivo: la regola dell'universalità (09/12) chiede che ciò che lavora sulle fonti valga per qualsiasi libro e materia; un prompt che presume Medicina orienta l'AI su un dominio sbagliato per gli altri utenti e anche per il proprietario fuori da Chimica/Biologia/Fisica.
+- Restano solo nell'interfaccia: il suffisso « semestre filtro» tolto dai nomi degli esami e la riga «Account proprietario» delle impostazioni (descrivono dati reali, non istruiscono l'AI).

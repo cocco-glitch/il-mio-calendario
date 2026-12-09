@@ -237,7 +237,7 @@ function rigaEsami(): HTMLElement | null {
 }
 function editorEsame(es?: Esame): void {
   const e: Esame = es ? JSON.parse(JSON.stringify(es)) : { id: 'esame-' + uid(), type: 'esame', updatedAt: 0, nome: '', data: ymd(piuGiorni(oggi(), 30)) };
-  const nome = h('input.titolo-grande', { type: 'text', placeholder: 'Es. Primo appello semestre filtro', value: e.nome }) as HTMLInputElement;
+  const nome = h('input.titolo-grande', { type: 'text', placeholder: 'Es. Primo appello', value: e.nome }) as HTMLInputElement;
   const data = h('input', { type: 'date', value: e.data }) as HTMLInputElement;
   const ora = h('input', { type: 'time', value: e.ora || '' }) as HTMLInputElement;
   const nota = h('textarea', { rows: 2, placeholder: 'Aula, documenti, note…', value: e.nota || '' }) as HTMLTextAreaElement;

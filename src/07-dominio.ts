@@ -149,11 +149,9 @@ const Dominio = (() => {
     lingue_letteratura: 'Spiega la regola grammaticale o lessicale e dai un esempio d\'uso corretto.',
     informatica_coding: 'Ragiona sul codice riga per riga; segnala casi limite e errori off-by-one.',
   };
-  /** Prompt del tutor: per il proprietario (Medicina) resta identico a prima; per gli altri dipende da archetipo e tono. */
+  /** Prompt del tutor: dipende da archetipo e tono, per chiunque (U-026, 09/12: tolto il ramo fisso «semestre filtro di Medicina» del proprietario). */
   function promptTutor(materia: string, archetipo?: string): string {
     const p = profilo(), a = eArchetipo(archetipo) ? archetipo : null;
-    if (p.ruolo === 'owner' && p.modalita === 'universita_concorsi' && (!a || a === 'stem_calcolo' || a === 'scienze_sperimentali'))
-      return 'Sei un tutor di ' + materia + ' per il semestre filtro di Medicina. Rispondi in italiano corretto e semplice, rivolgendoti allo studente con il tu. ';
     return 'Sei un tutor di ' + materia + (a ? ' (' + ARCHETIPI_DISCIPLINARI[a].etichetta + ')' : '') + '. Rispondi in italiano corretto, rivolgendoti allo studente con il tu. '
       + TONI[p.tonoSpiegazioneAI] + ' ' + (a ? STILE_ARCH[a] + ' ' : '');
   }

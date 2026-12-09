@@ -513,7 +513,7 @@ async function aiDomande(a: Appunto, dopo: (righe: string[]) => void, fuoco?: { 
   avviso('✨ Preparo le domande…', 15000);
   let d: any;
   try {
-    d = await Spiega.chat([{ role: 'system', content: 'Sei un tutor di ' + Spiega.materia(a.titolo + ' ' + (a.sub ? nomeMateria(materiaDi(a.sub)) : '')) + ' per il semestre filtro di Medicina. Crei flashcard di ripasso SOLO dal testo dello studente, in italiano. Regole: un\'idea per carta; domanda breve e precisa; risposta di poche parole o una formula; niente domande sì/no; non inventare fatti che non sono nel testo. Rispondi in JSON: {"domande":[{"q":"...","r":"..."}]}' },
+    d = await Spiega.chat([{ role: 'system', content: Dominio.promptTutor(Spiega.materia(a.titolo + ' ' + (a.sub ? nomeMateria(materiaDi(a.sub)) : ''))) + 'Crei flashcard di ripasso SOLO dal testo dello studente, in italiano. Regole: un\'idea per carta; domanda breve e precisa; risposta di poche parole o una formula; niente domande sì/no; non inventare fatti che non sono nel testo. Rispondi in JSON: {"domande":[{"q":"...","r":"..."}]}' },
       fuoco
         ? { role: 'user', content: 'Titolo: ' + a.titolo + '\n\nTesto delle slide/PDF «' + fuoco.nome + '»:\n' + fuoco.testo.slice(0, 12000) + '\n\nCrea da ' + (fuoco.testo.length > 4000 ? '8 a 12' : '4 a 8') + ' flashcard sui concetti, definizioni e formule più importanti di QUESTO testo; ignora intestazioni ripetute, numeri di pagina e diciture legali.' }
         : { role: 'user', content: 'Titolo: ' + a.titolo + '\n\nAppunto:\n' + a.testo.slice(0, 9000) + '\n\nCrea da 4 a 8 flashcard sui concetti più importanti che NON hanno già una riga «domanda :: risposta».' }], 0.3);
@@ -539,7 +539,7 @@ async function aiRiassunto(a: Appunto): Promise<void> {
     // v0.44 locale: concetti dell'appunto assenti nel riassunto trovati con regole; all'AI solo le frasi pertinenti
     const mancaLoc = Locale.concettiMancanti(a.testo, a.riassunto || '');
     const testoAI = a.testo.length > 4000 ? Locale.frasiChiave(a.testo, (a.riassunto || '').split(/\s+/).concat(mancaLoc), 4000) || a.testo.slice(0, 4000) : a.testo;
-    const d = await Spiega.chat([{ role: 'system', content: 'Sei un tutor per il semestre filtro di Medicina. Confronti il riassunto dello studente con il suo appunto. NON riscrivere il riassunto. Rispondi in italiano, con il tu, in JSON: {"ok":"cosa va bene (1 frase)","manca":["concetto chiave mancante", ...],"errori":["affermazione imprecisa e correzione", ...]}' },
+    const d = await Spiega.chat([{ role: 'system', content: Dominio.promptTutor(Spiega.materia(a.titolo + ' ' + (a.sub ? nomeMateria(materiaDi(a.sub)) : ''))) + 'Confronti il riassunto dello studente con il suo appunto. NON riscrivere il riassunto. Rispondi in italiano, con il tu, in JSON: {"ok":"cosa va bene (1 frase)","manca":["concetto chiave mancante", ...],"errori":["affermazione imprecisa e correzione", ...]}' },
       { role: 'user', content: 'Appunto (parti pertinenti):\n' + testoAI + (mancaLoc.length ? '\n\nConcetti che sembrano mancare (verificali): ' + mancaLoc.join(', ') : '') + '\n\nRiassunto dello studente:\n' + a.riassunto }], 0.2);
     foglio({ titolo: '✨ Riscontro sul riassunto', corpo: h('div.modulo', null, d.ok ? h('div', null, '✅ ' + d.ok) : null,
       (d.manca || []).length ? h('div', null, h('b', null, 'Manca:'), (d.manca as string[]).map(x => h('div', null, '• ' + x))) : h('div', null, 'Non manca nulla di importante. 👍'),
@@ -581,7 +581,7 @@ function spiegamelo(a: Appunto, s: { id: string; titolo: string; spunti: string[
       const t = campo.value.trim(); if (t.length < 30) { avviso('Scrivi almeno un paio di frasi.'); return; }
       avviso('✨ Confronto con il tuo appunto…', 15000);
       try {
-        const d = await Spiega.chat([{ role: 'system', content: 'Sei un tutor per il semestre filtro di Medicina. Confronti la spiegazione dello studente (metodo Feynman) con il suo appunto. Sii preciso e incoraggiante, con il tu, in italiano. NON riscrivere la spiegazione. Rispondi in JSON: {"voto":1-4 (1 = gravi lacune o errori, 2 = parziale, 3 = buona, 4 = completa e corretta),"ok":"cosa hai spiegato bene (1 frase)","manca":["concetto dell\'appunto non spiegato", ...],"errori":["affermazione sbagliata → correzione", ...],"domanda":"una domanda per verificare il punto più debole"}' },
+        const d = await Spiega.chat([{ role: 'system', content: Dominio.promptTutor(Spiega.materia(a.titolo + ' ' + (a.sub ? nomeMateria(materiaDi(a.sub)) : ''))) + 'Confronti la spiegazione dello studente (metodo Feynman) con il suo appunto. Sii preciso e incoraggiante, con il tu, in italiano. NON riscrivere la spiegazione. Rispondi in JSON: {"voto":1-4 (1 = gravi lacune o errori, 2 = parziale, 3 = buona, 4 = completa e corretta),"ok":"cosa hai spiegato bene (1 frase)","manca":["concetto dell\'appunto non spiegato", ...],"errori":["affermazione sbagliata → correzione", ...],"domanda":"una domanda per verificare il punto più debole"}' },
           { role: 'user', content: 'Sezione dell\'appunto «' + s.titolo + '»:\n' + s.testo.slice(0, 6000) + '\n\nSpiegazione dello studente:\n' + t }], 0.2);
         const voto = Math.max(1, Math.min(4, Math.round(+d.voto || 2)));
         Appunti.valutaSezione(a, s.id, voto);
