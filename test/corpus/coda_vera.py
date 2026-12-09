@@ -76,6 +76,7 @@ REGISTRA = """() => { const base = IA.chiedi; window._chiamate = [];
 
 # un passo della coda; se il router dice di aspettare, aspetta in pagina fino all'ora indicata (tetto 3 min a passo)
 PASSO = """async acc => { const r = await CodaQuizRunner.avanza(acc);
+  if (r.esito === 'vuoto') await new Promise(ok => setTimeout(ok, 1000));   // 09/12: un lotto in volo o un tentativo più avanti, niente giri a vuoto nel log
   if (r.esito === 'rimandato' || r.esito === 'occupato') { const ms = Math.min(180000, Math.max(2000, (r.prossimoTentativoIl || Date.now() + 15000) - Date.now())); await new Promise(ok => setTimeout(ok, ms)); }
   const ls = await CodaQuiz.lista(acc);
   return { attesa: (r.esito === 'rimandato' || r.esito === 'occupato') && r.prossimoTentativoIl ? r.prossimoTentativoIl - Date.now() : 0, esito: r.esito, errore: r.errore || (r.lavoro && r.lavoro.ultimoErrore) || '', unita: r.lavoro ? r.lavoro.specifica.argomento : '', inCoda: ls.filter(x => x.stato === 'in_coda' || x.stato === 'in_esecuzione').length,
