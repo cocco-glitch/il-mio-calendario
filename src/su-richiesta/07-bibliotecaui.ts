@@ -62,9 +62,11 @@ const BibliotecaUI = (() => {
   type Aggiunta = { ids: string[]; note: string[] };
   /**
    * Un file nella Biblioteca senza doppioni: stesso id → «già presente» (o ripristinato dal cestino); stesso titolo con
-   * un file diverso → `nuovaVersione(titolo)` decide tra nuova versione e libro separato «Titolo (2)».
+   * un file diverso → `nuovaVersione(titolo)` decide tra nuova versione (true), libro separato «Titolo (2)» (false)
+   * e niente (null, U-202: Annulla o Esc non aggiungono il file e ne tolgono i byte dalla cache).
    */
-  async function aggiungi(out: Aggiunta, materia: string, cartella: string, pdf: PdfLibro, nuovaVersione: (titolo: string) => boolean | Promise<boolean>): Promise<void> {
+  type Versione = (titolo: string) => boolean | null | Promise<boolean | null>;
+  async function aggiungi(out: Aggiunta, materia: string, cartella: string, pdf: PdfLibro, nuovaVersione: Versione): Promise<void> {
     const c = giaPresente(libri(), pdf.id!);
     if (c) {
       if (c.cestino) { await Stato.salva(ripristinaPdf(c.libro, pdf.id!)); out.note.push(pdf.nome + ': era nel cestino, ripristinato'); }
@@ -77,13 +79,15 @@ const BibliotecaUI = (() => {
     const parte = parteDi(pdf.nome, pdf.pagine), base = parte && Stato.prendi<LibroRec>(idLibro(materia, parte.libro));
     if (parte && (!base || base.pdf.every(p => p.segmentoDa))) { nome = parte.libro; lid = idLibro(materia, nome); pdf = { ...pdf, segmentoDa: parte.da }; }
     const prec = Stato.prendi<LibroRec>(lid);
-    if (prec && prec.pdf.some(p => p.nome === pdf.nome && p.id) && !(await nuovaVersione(nome))) { nome = nomeLibero(id => !!Stato.prendi(id), materia, nome); lid = idLibro(materia, nome); }
+    const nv = prec && prec.pdf.some(p => p.nome === pdf.nome && p.id) ? await nuovaVersione(nome) : true;
+    if (nv === null) { await liberaCache(pdf.id!); out.note.push(pdf.nome + ': annullato, non aggiunto'); return; }
+    if (!nv) { nome = nomeLibero(id => !!Stato.prendi(id), materia, nome); lid = idLibro(materia, nome); }
     await Stato.salva(unisci(Stato.prendi<LibroRec>(lid), lid, materia, nome, cartella, pdf, Date.now()));
     out.ids.push(pdf.id!);
   }
-  // D5.8: dialogo dell'app al posto di confirm; Annulla = libro diverso, tenuto separato (come prima)
-  const versione = async (titolo: string) => await chiedi('«' + titolo + '» è già nella Biblioteca con un altro file', [{ testo: 'È una nuova versione', valore: 's' }, { testo: 'È un libro diverso', valore: '' }], 'Con una nuova versione le pagine già confermate di questo file andranno ricontrollate.') === 's';
-  async function daDispositivo(files: File[], materia: string, cartella: string, nuovaVersione: (t: string) => boolean | Promise<boolean> = versione): Promise<Aggiunta> {
+  // D5.8: dialogo dell'app al posto di confirm; U-202: Annulla/Esc = null, il file non entra
+  const versione = async (titolo: string) => (r => r === null ? null : r === 's')(await chiedi('«' + titolo + '» è già nella Biblioteca con un altro file', [{ testo: 'È una nuova versione', valore: 's' }, { testo: 'È un libro diverso', valore: '' }], 'Con una nuova versione le pagine già confermate di questo file andranno ricontrollate.'));
+  async function daDispositivo(files: File[], materia: string, cartella: string, nuovaVersione: Versione = versione): Promise<Aggiunta> {
     const out: Aggiunta = { ids: [], note: [] };
     for (const f of files) {
       const dati = new Uint8Array(await f.arrayBuffer());
