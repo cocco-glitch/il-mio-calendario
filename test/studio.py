@@ -109,7 +109,7 @@ with sync_playwright() as p:
     pg.click('.lista-file .voce-lista'); pg.click('.foglio-testa >> text=Aggiungi'); pg.click('.dialogo >> text=No, solo collegamento')   # 27/11: selezione multipla (tocchi i fogli, poi «Aggiungi»); pg.wait_for_timeout(300)
     ok(pg.evaluate("Stato.tutti('tabella')[0].sheet && Stato.tutti('tabella')[0].sheet.id") == 'S1', 'Google Sheet collegato senza chiave API')
     # cache PDF: la seconda apertura non riscarica
-    r = pg.evaluate("""(async () => { let n = 0; const f = window.fetch; window.fetch = (u, o) => { if (String(u).includes('PDFX')) n++; return f(u, o); };
+    r = pg.evaluate("""(async () => { let n = 0; const f = window.fetch; window.fetch = (u, o) => { if (String(u).includes('PDFX') && String(u).includes('alt=media')) n++;   /* U-051: la versione (modifiedTime) è una chiamata a parte, non un download */ return f(u, o); };
       const a = await PdfCache.prendi('PDFX'); const b = await PdfCache.prendi('PDFX'); return [n, a.length === b.length && a.length > 0, await PdfCache.presente('PDFX')]; })()""")
     ok(r == [1, True, True], 'PDF scaricato una volta e poi letto dalla cache: %s' % r)
     pg.reload(); pg.wait_for_selector('.tabbar')

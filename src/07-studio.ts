@@ -416,8 +416,9 @@ const PdfCache = (() => {
   async function versioneDrive(id: string, u: Record<string, number>, rete: boolean): Promise<string | undefined> {
     if (versioni.has(id)) return versioni.get(id);
     if (rete) try { const r = await Drive.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=modifiedTime'), m = r.ok ? await r.json() : null; if (m && m.modifiedTime) { versioni.set(id, m.modifiedTime); return m.modifiedTime; } } catch (_) { /* offline o senza accesso */ }
-    const k = Object.keys(u).filter(x => x.startsWith(id + '@')).sort((a, b) => u[b] - u[a])[0];
-    return k ? k.slice(id.length + 1) : undefined;
+    const k = Object.keys(u).filter(x => x.startsWith(id + '@')).sort((a, b) => u[b] - u[a])[0], v = k ? k.slice(id.length + 1) : undefined;
+    if (rete && v !== undefined) versioni.set(id, v);   // metadati non disponibili: una volta per sessione, non a ogni apertura
+    return v;
   }
   async function prendi(id: string, avanz?: (fatti: number, tot: number) => void, versione?: string, soloLocale=false): Promise<Uint8Array> {
     const c = await cache(), u = uso();
