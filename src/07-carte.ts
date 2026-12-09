@@ -71,8 +71,8 @@ const Carte = (() => {
   }
   function daMarkdown(txt: string): { f: string; r: string }[] {
     const t = txt.replace(/\r/g, '').trim();
-    if (/^.+\s::\s.+$/m.test(t) && !/^\s*---\s*$/m.test(t)) // stile RemNote: "domanda :: risposta"
-      return t.split('\n').map(r => /^(.+?)\s::\s(.+)$/.exec(r.trim())).filter(Boolean).map(m => ({ f: m![1].trim(), r: m![2].trim() }));
+    if (/^.+?(?<!:)::(?!:).+$/m.test(t) && !/^\s*---\s*$/m.test(t)) // stile RemNote: "domanda :: risposta" (U-089: anche «a::b»)
+      return t.split('\n').map(rigaCarta).filter((c): c is { f: string; r: string } => !!c);
     const blocchi = /^\s*(===+|\*\*\*+)\s*$/m.test(t) ? t.split(/^\s*(?:===+|\*\*\*+)\s*$/m) : [t];
     return blocchi.map(b => b.trim()).filter(Boolean).map(b => {
       const lati = b.split(/^\s*---+\s*$/m).map(x => x.trim());

@@ -271,8 +271,9 @@ const Neuro = (() => {
     const GRAFFA = /\{\{(?!\s*=)(?![^}]*:)\s*([^}]+?)\s*\}\}/g;
     for (const riga of String(testo || '').replace(/\r/g, '').split('\n')) {
       const x = riga.trim().replace(/^(?:[-*•]|\d+[.)])\s+/, '').replace(/\*\*/g, '');
-      const qr = /^(.+?)\s::\s(.+)$/.exec(x);
-      if (qr) { aggiungi(qr[1].trim(), qr[2].trim(), 'Domanda', 'Risposta: ' + qr[2].trim()); continue; }
+      const qr = rigaCarta(x);   // U-089: stesso lettore degli appunti
+      if (qr) { aggiungi(qr.f, qr.r, 'Domanda', 'Risposta: ' + qr.r); continue; }
+      if (segnapostoCarta(x)) continue;
       const g = Array.from(x.matchAll(GRAFFA));
       if (g.length) {
         const pulita = x.replace(GRAFFA, '$1');

@@ -25,9 +25,9 @@ const Appunti = (() => {
       if (t) { titoli.length = t[1].length - 1; titoli[t[1].length - 1] = t[2].trim(); continue; }
       const x = riga.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim(); if (!x) continue;
       const ctx = titoli.filter(Boolean).join(' › ');
-      const q = /^(.+?)\s::\s(.+)$/.exec(x);
-      if (q) out.push({ f: q[1].trim(), r: q[2].trim(), ctx });
-      else if (/\{\{[^}]+\}\}/.test(x)) out.push({ f: x, r: '', ctx });
+      const q = rigaCarta(x);   // U-089: anche «a::b»; i segnaposto dei modelli non sono carte
+      if (q) out.push({ ...q, ctx });
+      else if (!segnapostoCarta(x) && /\{\{[^}]+\}\}/.test(x)) out.push({ f: x, r: '', ctx });
     }
     return out;
   }
@@ -128,7 +128,7 @@ const Appunti = (() => {
     const chiudi = () => {
       const testo = cur.righe.join('\n').trim(); if (!testo) return;
       const spunti: string[] = [];
-      for (const r of cur.righe) { const x = r.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim(); const q = /^(.+?)\s::\s/.exec(x); if (q) spunti.push(q[1]); else if (/\?\s*$/.test(x)) spunti.push(x); else if (/\{\{/.test(x)) spunti.push(x.replace(/\{\{[^}]+\}\}/g, '[…]')); }
+      for (const r of cur.righe) { const x = r.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim(); const q = rigaCarta(x); if (q) spunti.push(q.f); else if (/\?\s*$/.test(x)) spunti.push(x); else if (/\{\{/.test(x)) spunti.push(x.replace(/\{\{[^}]+\}\}/g, '[…]')); }
       out.push({ id: Carte.hash(norm(cur.titolo)), titolo: cur.titolo, spunti, testo });
     };
     for (const r of a.testo.split('\n')) { const t = /^#{1,4}\s+(.+)$/.exec(r.trim()); if (t) { chiudi(); cur = { titolo: t[1].trim(), righe: [] }; } else cur.righe.push(r); }
@@ -285,7 +285,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     h('button', { title: 'Domanda :: risposta', onclick: () => inserisci('', ' :: ', '') }, '::'),
     h('button.ai', { title: 'Domande con l\'AI', onclick: () => { salvaOra(); aiDomande(Stato.prendi<Appunto>(ap.id) || ap, r => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + r.join('\n') + '\n'; modifica(); salvaOra(); avviso('🃏 ' + r.length + ' domande aggiunte.'); }); } }, '✨'),
     h('button', { title: 'Registra o carica una lezione audio', 'aria-label': 'Lezione audio', onclick: () => audioOra() }, '🎙'),
-    h('button', { title: 'Anteprima', onclick: (e: Event) => { const on = !!anteprima.hidden; anteprima.hidden = !on; testo.hidden = on; (e.currentTarget as HTMLElement).classList.toggle('attivo', on); if (on) { anteprima.innerHTML = conLink(htmlCarta(testo.value.replace(/\s::\s/g, ' → '), 'mostra')); caricaImmagini(anteprima); attivaLink(anteprima, () => { salvaOra(); cambiato = false; v.chiudi(); }); } } }, '👁'),
+    h('button', { title: 'Anteprima', onclick: (e: Event) => { const on = !!anteprima.hidden; anteprima.hidden = !on; testo.hidden = on; (e.currentTarget as HTMLElement).classList.toggle('attivo', on); if (on) { anteprima.innerHTML = conLink(htmlCarta(testo.value.replace(SEP_CARTA, ' → '), 'mostra')); caricaImmagini(anteprima); attivaLink(anteprima, () => { salvaOra(); cambiato = false; v.chiudi(); }); } } }, '👁'),
     tendina('▾', () => [
       { testo: '⇥  Rientra (sotto-punto)', azione: () => aCapo('  ') },
       { testo: '{ }  Completamento', azione: () => inserisci('{{', '}}', 'parola') },
@@ -477,7 +477,7 @@ function apriCornell(a: Appunto, copri = false): void {
   let fatte = 0;
   const righe = sez.map(s => {
     const testo = h('div.cornell-testo' + (copri ? '.coperto' : ''));
-    testo.innerHTML = conLink(htmlCarta(s.testo.replace(/\s::\s/g, ' → '), 'mostra')); caricaImmagini(testo); attivaLink(testo, v.chiudi);
+    testo.innerHTML = conLink(htmlCarta(s.testo.replace(SEP_CARTA, ' → '), 'mostra')); caricaImmagini(testo); attivaLink(testo, v.chiudi);
     const spunti = h('div.cornell-spunti', null, h('b', null, s.titolo), s.spunti.map(x => h('div.cornell-spunto', null, x)));
     const azioni = h('div.cornell-azioni');
     if (!copri) azioni.append(h('button.btn-testo', { onclick: () => spiegamelo(a, s) }, '🗣 Spiegamelo'));
@@ -495,7 +495,7 @@ function apriCornell(a: Appunto, copri = false): void {
   v.corpo.append(h('div.cornell', null, !manoVuota(a.mano) ? h('img.cornell-mano', { src: immagineMano(a.mano!, 1200), alt: 'Pagina a mano' }) : null, righe,
     err.length ? h('div.cornell-riassunto', null, h('b', null, '⚠️ Sbagliate nei quiz di ' + Studio.etichetta(a.sub!) + ' (' + err.length + ')'),
       err.slice(0, 8).map(d => h('details.dom-voce', null, h('summary', null, d.q), h('div', null, h('b', null, 'Risposta: '), d.giusta), d.spieg ? h('div.tenue.piccolo', null, d.spieg) : null,
-        h('button.btn-testo', { onclick: (e: Event) => { Appunti.aggiungiRiga(a, '- ' + d.q.replace(/\s::\s/g, ' ') + ' :: ' + d.giusta); (e.target as HTMLElement).textContent = '✓ aggiunta come flashcard'; } }, '➕ Aggiungi all\'appunto come flashcard'))),
+        h('button.btn-testo', { onclick: (e: Event) => { Appunti.aggiungiRiga(a, '- ' + d.q.replace(SEP_CARTA, ' ') + ' :: ' + d.giusta); (e.target as HTMLElement).textContent = '✓ aggiunta come flashcard'; } }, '➕ Aggiungi all\'appunto come flashcard'))),
       h('div.tenue.piccolo', null, 'Se una manca dall\'appunto, aggiungila come riga «domanda :: risposta».')) : null,
     (() => { const c = Appunti.citatoDa(a); return c.length ? h('div.cornell-riassunto', null, h('b', null, '🔗 Citato in'), c.map(x => h('button.btn-testo', { onclick: () => { v.chiudi(); apriCornell(x); } }, x.titolo))) : null; })(),
     h('div.cornell-riassunto', null, h('b', null, 'Riassunto'), a.riassunto ? h('div', null, a.riassunto)
@@ -529,7 +529,7 @@ function mostraProposte(lista: { q: string; r: string }[], dopo: (righe: string[
     altreAI ? h('button.btn.neutro', { type: 'button', onclick: () => { document.querySelector('.foglio-sfondo')?.remove(); altreAI(); } }, '✨ Altre con l\'AI') : null,
     lista.map((x, i) => h('label.gen-arg', null, h('input', { type: 'checkbox', checked: true, onchange: (e: Event) => { scelte[i] = (e.target as HTMLInputElement).checked; } }),
       h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, x.q), h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, x.r))))),
-    salva: () => { const r = lista.filter((_x, i) => scelte[i]).map(x => '- ' + x.q.replace(/\s::\s/g, ' ') + ' :: ' + x.r.replace(/\n/g, ' ')); if (r.length) dopo(r); } });
+    salva: () => { const r = lista.filter((_x, i) => scelte[i]).map(x => '- ' + x.q.replace(SEP_CARTA, ' ') + ' :: ' + x.r.replace(/\n/g, ' ')); if (r.length) dopo(r); } });
 }
 /** Riscontro sul riassunto: cosa manca o è impreciso rispetto all'appunto (non lo riscrive). */
 async function aiRiassunto(a: Appunto): Promise<void> {
@@ -606,9 +606,9 @@ function rigaAppuntoErrore(d: Domanda): HTMLElement | null {
   for (const a of aps) { const s = Appunti.sezionePer(a, d.q + ' ' + d.giusta); if (s) { best = { a, s }; break; } }
   const a0 = best ? best.a : aps[0];
   return h('div.dom-appunto', null,
-    best ? h('details', null, h('summary', null, '📝 Nel tuo appunto: ' + best.a.titolo + ' › ' + best.s.titolo), (() => { const el = h('div.tenue.piccolo'); el.innerHTML = htmlCarta(best!.s.testo.replace(/\s::\s/g, ' → '), 'mostra'); return el; })())
+    best ? h('details', null, h('summary', null, '📝 Nel tuo appunto: ' + best.a.titolo + ' › ' + best.s.titolo), (() => { const el = h('div.tenue.piccolo'); el.innerHTML = htmlCarta(best!.s.testo.replace(SEP_CARTA, ' → '), 'mostra'); return el; })())
       : h('div.tenue.piccolo', null, '📝 Il tuo appunto «' + a0.titolo + '» non sembra parlarne.'),
-    h('button.btn-testo', { onclick: (e: Event) => { Appunti.aggiungiRiga(a0, '- ' + d.q.replace(/\s::\s/g, ' ') + ' :: ' + d.giusta); (e.target as HTMLElement).textContent = '✓ aggiunta a «' + a0.titolo + '»'; } }, '➕ Aggiungi all\'appunto come flashcard'));
+    h('button.btn-testo', { onclick: (e: Event) => { Appunti.aggiungiRiga(a0, '- ' + d.q.replace(SEP_CARTA, ' ') + ' :: ' + d.giusta); (e.target as HTMLElement).textContent = '✓ aggiunta a «' + a0.titolo + '»'; } }, '➕ Aggiungi all\'appunto come flashcard'));
 }
 
 // ---------- v0.33: modelli di pagina ----------

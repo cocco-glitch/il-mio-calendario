@@ -45,7 +45,8 @@ fs.writeFileSync(path.join(TMP, 'stub.d.ts'), 'interface Rec { id: string; type:
   + 'declare function caricaPdfJs(): Promise<any>;\ninterface Blob { arrayBuffer(): Promise<ArrayBuffer>; }\ndeclare const console: { warn(...a: unknown[]): void; log(...a: unknown[]): void };\ndeclare const caches: { open(n: string): Promise<{ match(u: string): Promise<{ json(): Promise<unknown> } | undefined>; put(u: string, r: unknown): Promise<void> }> };\ndeclare const location: { origin: string };\ndeclare class Response { constructor(b: string, o?: unknown); }\n'
   + 'declare const localStorage: { getItem(k: string): string | null };\ndeclare function sha256Hex(testo: string): string;\n'   // R15: globali usati da TestoPdf (cache per account, v0.70), prima taciuti dal catch
   + "interface PkPiano { tipo: 'piano'; id: string; modo?: string; titolo: string; aggiornato: string; giorniTeoria: number; nota?: string; giorni: GiornoPiano[]; }\n");
-fs.copyFileSync(path.join(SRC, '01-json.ts'), path.join(TMP, 'json.ts'));   // v0.57 (A15): parser unico usato da Neuro e Pianificatore
+fs.copyFileSync(path.join(SRC, '01-json.ts'), path.join(TMP, 'json.ts'));
+fs.copyFileSync(path.join(SRC, '01-righecarta.ts'), path.join(TMP, 'righecarta.ts'));   // U-089: lettore unico delle righe «domanda :: risposta» usato da Neuro   // v0.57 (A15): parser unico usato da Neuro e Pianificatore
 fs.copyFileSync(path.join(SRC, '07-fsrs.ts'), path.join(TMP, 'fsrs.ts'));
 fs.copyFileSync(path.join(SRC, '07-testopdf.ts'), path.join(TMP, 'testopdf.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-indicepagine.ts'), path.join(TMP, 'indicepagine.ts'));   // blocco 2: indice BM25 per pagina   // blocco 1: punto unico di lettura dei PDF   // blocco 3: nucleo FSRS unico usato da Neuro
@@ -57,10 +58,11 @@ fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-revisionepagine.ts'), path.jo
 let ERRORI_TSC = '';   // R15 U-122: prima era solo un avviso nel catch; ora il test «tsc --strict sui moduli puri» fallisce
 try {
   execFileSync(process.execPath, [path.join(RADICE, 'node_modules', 'typescript', 'bin', 'tsc'), '--target', 'es2020', '--lib', 'es2020', '--strict',
-    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'pianificatore.ts', 'mappapiano.ts', 'programmapiano.ts', 'revisionepagine.ts'], { cwd: TMP, stdio: 'pipe' });
+    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'righecarta.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'pianificatore.ts', 'mappapiano.ts', 'programmapiano.ts', 'revisionepagine.ts'], { cwd: TMP, stdio: 'pipe' });
 } catch (e) { ERRORI_TSC = String(e.stdout || e.message).slice(0, 2000); console.log('⚠️ tsc sui moduli puri:\n' + ERRORI_TSC); }
 t('tsc --strict sui moduli puri caricati dalla suite: 0 errori', () => eq(ERRORI_TSC, '', 'errori di tsc'));
 const JS_JSON = fs.readFileSync(path.join(TMP, 'out', 'json.js'), 'utf8');
+const JS_RIGHE = fs.readFileSync(path.join(TMP, 'out', 'righecarta.js'), 'utf8');
 const JS_FSRS = fs.readFileSync(path.join(TMP, 'out', 'fsrs.js'), 'utf8');
 const JS_TPDF = fs.readFileSync(path.join(TMP, 'out', 'testopdf.js'), 'utf8');
 const JS_IDX = fs.readFileSync(path.join(TMP, 'out', 'indicepagine.js'), 'utf8');
@@ -73,6 +75,7 @@ let chiamateRete = 0;
 const sandbox = { console, fetch: async () => { chiamateRete++; throw new Error('rete vietata nei test'); }, Math, Date, JSON, Promise, Set, Map };
 vm.createContext(sandbox);
 vm.runInContext(JS_JSON + '\n;this.JsonAI = JsonAI;', sandbox);
+vm.runInContext(JS_RIGHE, sandbox);
 vm.runInContext(JS_FSRS + '\n;this.Fsrs = Fsrs;', sandbox);
 vm.runInContext(JS_TPDF + '\n;this.TestoPdf = TestoPdf;', sandbox);
 vm.runInContext(JS_IDX + '\n;this.IndicePagine = IndicePagine;', sandbox);
