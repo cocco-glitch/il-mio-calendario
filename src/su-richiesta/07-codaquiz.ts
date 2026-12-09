@@ -219,7 +219,9 @@ const CodaQuiz = (() => {
   }
   const pausa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'in_pausa', ora));
   /** subito: ripresa chiesta a mano da Crea quiz, senza l'attesa lasciata dall'errore precedente. */
-  const riprendi = (account: string, id: string, ora = Date.now(), subito = false) => aggiorna(account, id, l => ({ ...cambia(l, 'in_coda', ora), ...(subito ? { prossimoTentativoIl: null } : {}), prioritaIl: ora }));
+  // 09/12: da una pausa la finestra dei 3 lotti a vuoto e i giri automatici ripartono (prima un'unità ferma tornava in pausa dopo 1 lotto)
+  const riprendi = (account: string, id: string, ora = Date.now(), subito = false) => aggiorna(account, id, l => ({ ...cambia(l, 'in_coda', ora), ...(subito ? { prossimoTentativoIl: null } : {}), prioritaIl: ora,
+    ...(l.stato === 'in_pausa' ? { giroDa: (l.checkpoint || []).length, autoGiri: 0 } : {}) }));
   const annulla = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => TERMINALI.has(l.stato) ? { ...l } : cambia(l, 'annullato', ora));
   const completa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'completato', ora));
   const segnaRichiesta = (account: string,id: string) => aggiorna(account,id,l => l.stato==='in_esecuzione' ? { ...l, richiestaInCorso: true } : { ...l });

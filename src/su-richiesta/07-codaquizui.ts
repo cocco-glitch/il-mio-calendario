@@ -102,7 +102,8 @@ const CodaQuizUI = (() => {
           righe.length > vista.length ? h('li.tenue', null, 'e altre ' + (righe.length - vista.length) + ' unità') : null),
         !occupato && !attivi.length && mancanti.length ? h('button.btn', { type: 'button', onclick: () => generaMancanti(mancanti) }, 'Genera le ' + mancanti.length + ' mancanti') : null,
         !occupato && !inAttesa && attivi.length ? h('button.btn', { type: 'button', onclick: () => esegui(attivi[0]) }, 'Riprendi') : null,
-        !occupato && !attivi.length && pausa.length ? h('button.btn.neutro', { type: 'button', onclick: () => esegui(pausa[0]) }, 'Riprova le unità in pausa') : null,
+        // 09/12: tutte le unità in pausa, nell'ordine del piano (prima solo la prima)
+        !occupato && !attivi.length && pausa.length ? h('button.btn.neutro', { type: 'button', onclick: async () => { const ora = Date.now(), x: LavoroQuiz[] = []; for (const l of pausa) x.push(await CodaQuiz.riprendi(account, l.id, ora)); void esegui(x[0]); } }, 'Riprova le unità in pausa') : null,
         finito ? h('button.btn' + (pausa.length || mancanti.length ? '.neutro' : ''), { type: 'button', onclick: () => chiudiFoglio() }, 'Torna al piano') : null].filter(Boolean) as HTMLElement[]));
     }
     /** U-076: restano spuntate solo le unità senza lavoro, così la coda non duplica quelle fatte; poi la stessa «Genera nella coda». */
@@ -242,7 +243,7 @@ const CodaQuizUI = (() => {
         if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => diCoda(x) && x.stato === 'in_coda')) { stato.textContent = 'Questo lavoro è già completo: puoi scaricare il JSON dalla coda.'; return; }
         if (l.stato === 'annullato') { stato.textContent = 'Questo lavoro è annullato: eliminalo dalla coda prima di ricrearlo con le stesse opzioni.'; return; }
         if (l.stato === 'in_pausa') { l = await CodaQuiz.riprendi(account, l.id); QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]') as HTMLElement); }
-        stato.textContent = 'Generazione sequenziale in corso · quota gestita dal router AI (misurata dal provider quando disponibile, altrimenti stimata o sconosciuta).';
+        stato.textContent = 'Generazione in corso: il router AI gestisce la quota.';
         const finiti = new Set<string>();   // guardia: mai due prosecuzioni dopo lo stesso lavoro completato
         while (elenco.isConnected) {
           inizioLotto = Date.now(); fase = 0; faseUnita = ''; attesaFino = 0;
@@ -358,10 +359,10 @@ const CodaQuizUI = (() => {
     };
     // D5.5 (pilota): 10 impostazioni visibili → quantità (modalità, numero, intensità) in una sezione piegata, la proposta resta in vista
     const qta = [h('div.chips', null, modalita, quantita, intensita, calcolaBtn),
-      h('p.piccolo.tenue', null, 'La proposta è la copertura totale. Ogni microstep avrà un lavoro distinto; i batch del provider non cambiano queste quantità.')];
+      h('p.piccolo.tenue', null, 'La proposta copre tutto: ogni microstep ha il suo lavoro.')];
     const riassunto = h('summary'), testoQta = () => { riassunto.textContent = 'Quantità: ' + (modalita.value === 'manuale' ? quantita.value + ' domande' : 'automatica') + ', ' + intensita.selectedOptions[0].text.toLowerCase(); };
     [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta)); testoQta();
-    const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera in micro-batch con il router AI già configurato. OCR e richieste parallele non sono inclusi.'),
+    const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'),
       h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano,
       h('div.chips', null, materia, argomento), aMano,
       ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]),
