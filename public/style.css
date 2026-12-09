@@ -204,8 +204,10 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 .card-titolo + .voce-lista, .agenda-voci > .voce-lista:first-child { border-top: 0; }
 .barra { width: 4px; align-self: stretch; border-radius: var(--r-xs); flex: none; }
 .voce-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.voce-titolo { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.voce-sotto { font-size: 13px; color: var(--tenue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* U-172: fino a 2 righe invece di una riga tagliata coi puntini (a 360 px nell'Agenda si tagliavano 61 testi su 61 righe lunghe) */
+.voce-titolo, .voce-sotto { overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.voce-titolo { font-weight: 600; }
+.voce-sotto { font-size: 13px; color: var(--tenue); }
 .spunta { width: 26px; height: 26px; margin: 9px 2px; border-radius: 50%; border: 2px solid var(--c, var(--accento)); flex: none; display: grid; place-items: center; font-size: 15px; font-weight: 800; color: #fff; }
 .spunta.on { background: var(--c, var(--accento)); }
 .task.fatto .voce-titolo { text-decoration: line-through; color: var(--tenue); }
