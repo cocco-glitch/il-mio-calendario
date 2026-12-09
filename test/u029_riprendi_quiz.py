@@ -22,9 +22,7 @@ APERTE = "() => Stato.tutti('quizsessione').filter(r => r.scheda && r.scheda.id 
 TITOLO = "() => document.querySelector('dialog.visore[open] .qz-domanda')?.textContent || ''"
 
 def chiudi(pg):
-    # il visore che contiene il quiz, non l'elenco «Quiz creati in app» che il «Chiudi» precedente apre in modo asincrono
-    # (CI 48253046786: «Chiudi» dopo «Ricomincia» non ha chiuso il quiz; causa non riprodotta in locale, nemmeno a CPU ×6
-    # o con crea.js in ritardo di 2 s)
+    # il visore che contiene il quiz, non l'elenco «Quiz creati in app» aperto dal «Chiudi» precedente
     pg.locator('dialog.visore[open]:has(.qz-domanda) .visore-testa button', has_text='Chiudi').last.click()
     try: pg.wait_for_function("() => !document.querySelector('dialog.visore[open] .qz-domanda')")
     except Exception:   # diagnosi per la CI: quali visori restano aperti e con quali pulsanti
@@ -51,6 +49,9 @@ with sync_playwright() as p:
     seconda = pg.evaluate(TITOLO)
     pg.wait_for_function(APERTE.replace('.map(r => [r.id, r.stato.cur])', '.some(r => r.stato.cur === 1)'))
     chiudi(pg)
+    # «Chiudi» riporta all'elenco «Quiz creati in app» (chunk crea.js, asincrono): se arriva dopo il quiz riaperto gli sta sopra
+    # e intercetta i clic (CI 48254757031), quindi si aspetta che sia aperto prima di riaprire il quiz
+    pg.wait_for_function("() => [...document.querySelectorAll('dialog.visore[open]')].some(d => (d.dataset.titolo || '').includes('Quiz creati in app'))")
     a1 = pg.evaluate(APERTE)
     ok(len(a1) == 1 and a1[0][1] == 1, 'chiuso alla seconda domanda: 1 tentativo aperto, posizione 2 (%s)' % a1)
 

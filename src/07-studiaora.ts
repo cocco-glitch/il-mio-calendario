@@ -12,10 +12,10 @@ interface SessioneRec extends Rec { type: 'sessioneora'; inizio: number; minuti:
 /** Sessione aperta (la più recente non chiusa). */
 function sessioneAperta(): SessioneRec | undefined { return Stato.tutti<SessioneRec>('sessioneora').filter(s => !s.chiusa).sort((a, b) => b.inizio - a.inizio)[0]; }
 function voceDaRiprendere(s:SessioneRec):number {const i=s.attiva,v=i===undefined?undefined:s.voci[i];return v && !v.fatto && !v.esclusa?i!:s.voci.findIndex(v=>!v.fatto && !v.esclusa);}
-function apriStudiaOra(): void { conMotoreStudio(() => StudiaOraUI.scegli()); }
+function apriStudiaOra(): void { void Studio.pronto().then(() => conMotoreStudio(() => StudiaOraUI.scegli())); }
 function apriSessione(): void { conMotoreStudio(() => StudiaOraUI.sessione()); }
 function apriPreparazione(p?: PkPiano): void {
-  conMotoreStudio(() => { void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.apri(p)).catch(e => avviso(String(e))); });
+  conMotoreStudio(() => { void Promise.all([caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined'), Studio.pronto()]).then(() => Preparazione.apri(p)).catch(e => avviso(String(e))); });
 }
 function statoOggi(el: HTMLElement): HTMLElement {
   void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.riempiOggi(el)).catch(e => console.warn('Preparazione', e)); return el;

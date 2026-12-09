@@ -134,8 +134,13 @@ const Studio = (() => {
     for (const e of c.esami || []) if (e && e.id && (!Stato.rec.has(e.id) || (daSito && (Stato.rec.get(e.id) as any).deleted && (Stato.rec.get(e.id) as any).tolto === 'account'))) Stato.salva({ id: e.id, type: 'esame', updatedAt: 0, nome: e.nome, data: e.data, ora: e.ora, daSito: daSito || undefined } as any);
     return true;
   }
+  /** 09/12: «Studia ora» e «Preparazione» aperti appena avviata l'app leggevano le materie prima dei pacchetti del sito e restavano
+   *  vuoti (CI: u200, u140). `pronto()` si risolve a pacchetti caricati, o dopo 1,5 s al massimo (rete lenta). */
+  let sito: Promise<void> = Promise.resolve();
+  const pronto = (): Promise<unknown> => Promise.race([sito, new Promise(ok => setTimeout(ok, 1500))]);
   /** Pacchetti distribuiti col sito (base di partenza). */
-  async function caricaDalSito(): Promise<void> {
+  function caricaDalSito(): Promise<void> { return sito = leggiSito(); }
+  async function leggiSito(): Promise<void> {
     if (!Drive.eProprietario()) return;   // v0.26: il programma del sito è solo del proprietario
     try {
       const r = await fetch('studio/indice.json', { cache: 'no-cache' }); if (!r.ok) return;
@@ -302,7 +307,7 @@ const Studio = (() => {
     return { id, pagina: ass - primo + 1, nome: L.nome + ' p. ' + pagLibro };
   }
 
-  return { migraMaterieBase, togliSito, pkStep, pkPiano, pkPiani, pianiAttivi, nascosto, nascondiPiano, pianiVirtuali, segnaStepAMano, importa, caricaDalSito, caricaDaDrive, trovati, prog, fatta, segna, pagineSet, intervalli, numeri, schedeDi, trovaSotto, etichetta, sigla, nomeVoce,
+  return { pronto, migraMaterieBase, togliSito, pkStep, pkPiano, pkPiani, pianiAttivi, nascosto, nascondiPiano, pianiVirtuali, segnaStepAMano, importa, caricaDalSito, caricaDaDrive, trovati, prog, fatta, segna, pagineSet, intervalli, numeri, schedeDi, trovaSotto, etichetta, sigla, nomeVoce,
     dataVoce, stepFatto, vociDelGiorno, inRitardo, sposta, idQuiz, pdfPagina };
 })();
 
