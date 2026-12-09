@@ -22,8 +22,15 @@ APERTE = "() => Stato.tutti('quizsessione').filter(r => r.scheda && r.scheda.id 
 TITOLO = "() => document.querySelector('dialog.visore[open] .qz-domanda')?.textContent || ''"
 
 def chiudi(pg):
-    pg.locator('dialog.visore[open] .visore-testa button', has_text='Chiudi').last.click()
-    pg.wait_for_function("() => !document.querySelector('dialog.visore[open] .qz-domanda')")
+    # il visore che contiene il quiz, non l'elenco «Quiz creati in app» che il «Chiudi» precedente apre in modo asincrono
+    # (CI 48253046786: «Chiudi» dopo «Ricomincia» non ha chiuso il quiz; causa non riprodotta in locale, nemmeno a CPU ×6
+    # o con crea.js in ritardo di 2 s)
+    pg.locator('dialog.visore[open]:has(.qz-domanda) .visore-testa button', has_text='Chiudi').last.click()
+    try: pg.wait_for_function("() => !document.querySelector('dialog.visore[open] .qz-domanda')")
+    except Exception:   # diagnosi per la CI: quali visori restano aperti e con quali pulsanti
+        print('  STATO', pg.evaluate("() => [...document.querySelectorAll('dialog')].map(d => [d.open, (d.querySelector('.visore-titolo') || {}).textContent, [...d.querySelectorAll('.visore-testa button')].map(b => b.textContent)])"),
+              pg.evaluate("[...document.querySelectorAll('.avviso, .dialogo-sfondo')].map(a => a.textContent.slice(0, 80))"))
+        raise
 
 with sync_playwright() as p:
     b = p.chromium.launch()
