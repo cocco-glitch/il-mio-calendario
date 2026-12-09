@@ -125,7 +125,7 @@ body {
 button, input, select, textarea { font: inherit; color: inherit; }
 input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
-:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }   /* U-109: l'accento puro scendeva a 2,89:1 nel tema scuro; --accento-testo è ≥ 4,5:1 */
 .ico { display: inline-flex; }
 .tenue { color: var(--tenue); } .piccolo { font-size: 13px; } .centro { text-align: center; padding: 16px 0; }
 
@@ -178,9 +178,9 @@ main { grid-area: main; overflow-y: auto; -webkit-overflow-scrolling: touch; min
 .bottoni { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; } .bottoni .btn { flex: 1; }
 
 input[type=text], input[type=password], input[type=search], input[type=number], input[type=date], input[type=time], select, textarea {
-  background: var(--sup2); border: 1px solid transparent; border-radius: var(--r-m); padding: 9px 11px; min-height: 42px; max-width: 100%;
-}
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accento); }
+  background: var(--sup2); border: 1px solid color-mix(in srgb, var(--tenue) 75%, var(--sup2)); border-radius: var(--r-m); padding: 9px 11px; min-height: 42px; max-width: 100%;
+}   /* U-111: bordo ≥ 3:1 su campo, scheda e sfondo nei 4 temi (prima trasparente: 1,14:1) */
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accento-testo); box-shadow: 0 0 0 1px var(--accento-testo); }   /* U-109: 2 px a ≥ 4,5:1 */
 textarea { width: 100%; resize: vertical; }
 input[type=number] { width: 72px; }
 input[type=date], input[type=time] { padding: 8px 8px; font-size: 15px; min-width: 0; }
@@ -316,7 +316,7 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 .interruttore span { position: absolute; inset: 0; border-radius: var(--r-m); background: var(--sup2); transition: background var(--mv-breve); pointer-events: none; }
 .interruttore span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: var(--elev-1); transition: transform var(--mv-breve); }
 .interruttore input:checked + span { background: var(--accento); } .interruttore input:checked + span::after { transform: translateX(20px); }
-.interruttore input:focus-visible + span { outline: 2px solid var(--accento); outline-offset: 2px; }
+.interruttore input:focus-visible + span { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
 
 .dialogo-sfondo { align-items: center; padding: 20px; z-index: var(--z-dialogo); }
 /* v0.57 (A11): chiedi() usa <dialog> modale (top layer): azzero lo stile del browser, lo sfondo scuro resta quello di .dialogo-sfondo */
@@ -677,7 +677,7 @@ body:has(.visore) .foglio-sfondo { z-index: var(--z-foglio-visore); }
 /* ---------- Appunti (v0.21) ---------- */
 .appunto { display: flex; flex-direction: column; gap: 8px; max-width: 760px; margin: 0 auto; width: 100%; height: 100%; }
 .appunto-titolo { font-size: 20px; font-weight: 700; border: 0; background: transparent; padding: 6px 2px; color: var(--testo); }
-.appunto-titolo:focus { outline: none; border-bottom: 2px solid var(--accento); }
+.appunto-titolo:focus { outline: none; border-bottom: 2px solid var(--accento-testo); }
 .appunto-collega { width: 100%; margin: 4px 0; }
 .appunto-stato { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .appunto-barra { display: flex; gap: 6px; overflow-x: auto; position: sticky; top: 0; z-index: 1; padding: 4px 0; }
@@ -702,7 +702,7 @@ body:has(.visore) .foglio-sfondo { z-index: var(--z-foglio-visore); }
 .mano-zona { display: flex; flex-direction: column; gap: 6px; }
 .mano-barra { display: flex; gap: 6px; align-items: center; overflow-x: auto; position: sticky; top: 0; z-index: 2; padding: 6px; border-radius: var(--r-m); background: var(--vetro-forte, var(--sup)); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--linea); }
 .mano-barra button { flex: none; min-width: 40px; height: 40px; border-radius: var(--r-m); background: var(--sup2); display: grid; place-items: center; font-size: 17px; padding: 0 8px; color: var(--testo); }
-.mano-barra button.attivo { background: color-mix(in srgb, var(--accento) 25%, var(--sup2)); outline: 2px solid var(--accento); }
+.mano-barra button.attivo { background: color-mix(in srgb, var(--accento) 25%, var(--sup2)); outline: 2px solid var(--accento-testo); }
 .mano-barra .mano-colore { min-width: 30px; width: 30px; height: 30px; border-radius: 50%; padding: 0; }
 .mano-barra .mano-colore.attivo { outline: 3px solid var(--accento); outline-offset: 2px; }
 .mano-sep { width: 1px; height: 26px; background: var(--linea); flex: none; }
@@ -896,7 +896,7 @@ body.mano-pieno .tabbar, body.mano-pieno .fab { display: none !important; }
 .mano-riga input[type=range] { flex: 1; min-width: 140px; accent-color: var(--accento); }
 .mano-riga .chip { padding: 6px 10px; border-radius: var(--r-pillola); background: var(--sup2); color: var(--testo); font-size: 14px; transition: transform var(--mv-istante); }
 .mano-riga .chip:active { transform: scale(.94); }
-.mano-riga .chip.attivo { background: color-mix(in srgb, var(--accento) 25%, var(--sup2)); outline: 2px solid var(--accento); }
+.mano-riga .chip.attivo { background: color-mix(in srgb, var(--accento) 25%, var(--sup2)); outline: 2px solid var(--accento-testo); }
 .mano-barra .mano-piu { display: grid; place-items: center; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); color: #fff; font-weight: 700; cursor: pointer; flex: none; position: relative; overflow: hidden; }
 .mano-barra button { transition: transform var(--mv-istante) ease; }
 .mano-barra button:active { transform: scale(.9); }
@@ -918,7 +918,7 @@ body.mano-pieno .tabbar, body.mano-pieno .fab { display: none !important; }
 .mano-barra > * { animation: manoApri var(--mv-breve) ease-out; }
 /* v0.41 standard menu a tendina */
 .tendina-btn { min-width: 40px; height: 40px; border-radius: var(--r-m); background: var(--sup2); color: var(--testo); font-size: 17px; display: inline-grid; place-items: center; flex: none; }
-.tendina-btn[aria-expanded="true"] { outline: 2px solid var(--accento); }
+.tendina-btn[aria-expanded="true"] { outline: 2px solid var(--accento-testo); }
 .tendina-menu { position: fixed; z-index: var(--z-menu); min-width: 200px; max-width: min(320px, 92vw); max-height: 60vh; overflow: auto; padding: 6px; border-radius: var(--r-m); background: var(--vetro-forte, var(--sup)); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid var(--linea); box-shadow: var(--elev-3); animation: tendinaApri var(--mv-breve) ease-out; transform-origin: top right; }
 .tendina-menu button { display: block; width: 100%; text-align: left; padding: 11px 12px; border-radius: var(--r-s); font-size: 15px; color: var(--testo); background: none; }
 .tendina-menu button:active, .tendina-menu button:hover { background: var(--sup2); }
@@ -1006,7 +1006,7 @@ button, a, .chip, [role=tab], .nota-tessera { touch-action: manipulation; }   /*
 .preset-schede { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .preset-scheda { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border-radius: var(--raggio); min-height: 72px; padding: 12px; }
 .preset-scheda .preset-nome { font-size: 16px; }
-.preset-scheda.attivo { outline: 2px solid var(--accento); }
+.preset-scheda.attivo { outline: 2px solid var(--accento-testo); }
 details.personalizza { margin-top: 8px; }
 details.personalizza > summary { cursor: pointer; padding: 10px 4px; font-weight: 600; min-height: 44px; }
 /* U-113 (R16): una sola interfaccia per le chiavi AI (IA.campoChiave), un fornitore per riga apribile */
@@ -1266,7 +1266,7 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 /* D5.6 (03/12) pilota di Statistiche: tessere in alto (riuso di Oggi), colonna di oggi accesa, approfondimenti piegati */
 .pr-pilota .pr-riepilogo { margin-top: 10px; }
 .pr-piega > .card > .card-titolo { display: none; }
-.pr-oggi .pila { outline: 2px solid var(--accento); outline-offset: 1px; }
+.pr-oggi .pila { outline: 2px solid var(--accento-testo); outline-offset: 1px; }
 :root[data-stile="vivace"] .pr-oggi .pila { box-shadow: var(--neon-barra); }
 .pr-pilota .pr-materia { scroll-margin-top: 12px; }
 /* D5.7 (03/12) pilota delle Impostazioni: il raro piegato (riuso di Oggi), categorie come righe che aprono un foglio */
@@ -1329,7 +1329,7 @@ summary, input[type=range] { min-height: 24px; }
 .prof-scelta input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
 .prof-scelta:has(input:checked) { border-color: var(--accento); background: color-mix(in srgb, var(--accento) 12%, var(--sup)); }
 .prof-scelta:has(input:checked)::after { content: '✓'; margin-left: auto; color: var(--accento-testo); font-weight: 800; }
-.prof-scelta:has(input:focus-visible) { outline: 2px solid var(--accento); outline-offset: 2px; }
+.prof-scelta:has(input:focus-visible) { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
 .prof-emoji { font-size: 24px; line-height: 1; width: 30px; text-align: center; }
 .prof-azioni { display: flex; align-items: center; gap: 8px; } .prof-azioni > :first-child { margin-right: auto; }
 .prof-chips { display: flex; flex-wrap: wrap; gap: 8px; }
