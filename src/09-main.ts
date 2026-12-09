@@ -357,6 +357,13 @@ const MIGRAZIONI: [string, () => unknown][] = [
   ['pacchetti da Drive → innesti (v0.58.2)', () => ImportaDrive.migraVecchi()],
   ['titoli dei piani AI senza data ISO (U-057)', () => PianiAI.migraTitoli()],
 ];
+/** U-124: testo, title e colore dell'indicatore di sincronizzazione senza ridisegnare la schermata; false se non c'è. */
+function aggiornaSyncInd(): boolean {
+  const b = document.querySelector<HTMLElement>('.sync-ind'); if (!b) return false;
+  const d = descrSync(); b.setAttribute('aria-label', d.testo); b.title = d.testo;
+  const p = b.querySelector('.sync-pallino'); if (p) p.className = 'sync-pallino ' + d.cls;
+  return true;
+}
 let syncRiuscito = false;
 const migrazioniPronte = () => syncRiuscito || !Drive.stato.email && !Stato.esporta().some(r => (r as { acc?: string }).acc);
 function eseguiMigrazioni(): void {
@@ -383,7 +390,17 @@ async function avvia(): Promise<void> {
   Stato.ascolta(() => { Ripassi.inizializza(); }); // v0.7: memoria per le schede fatte (anche da altri dispositivi)
   Stato.ascolta(Notifiche.programma); // v0.7: riallinea le notifiche sul telefono a ogni modifica
   // R1 allineamento: lo stato «ok» si legge una volta (una migrazione che salva rimette il sync in «attesa» e rientra qui)
-  Drive.ascolta(() => { const ok = Drive.stato.sync === 'ok'; if (ok) { syncRiuscito = true; eseguiMigrazioni(); } if (!document.querySelector('.foglio-sfondo')) disegnaDaDati(); if (ok && !Spiega.attiva) Spiega.recuperaDaDrive(); });
+  // U-124: un cambio di stato della sincronizzazione aggiorna solo l'indicatore in testata (prima: 2 ridisegni completi per ogni tocco
+  // con Drive collegato, e altri 2 a ogni sincronizzazione). Tutto si ridisegna se cambia l'account, se l'indicatore compare o sparisce,
+  // al primo sync riuscito (sblocca le migrazioni) e in Altro, che mostra lo stato di Drive.
+  let driveVisto = Drive.stato.email + '|' + (Drive.stato.sync === 'spento');
+  Drive.ascolta(() => {
+    const ok = Drive.stato.sync === 'ok', primo = ok && !syncRiuscito; if (ok) { syncRiuscito = true; eseguiMigrazioni(); }
+    const chi = Drive.stato.email + '|' + (Drive.stato.sync === 'spento'), tutto = primo || chi !== driveVisto || UI.scheda === 'altro' || !aggiornaSyncInd();
+    driveVisto = chi;
+    if (tutto && !document.querySelector('.foglio-sfondo')) disegnaDaDati();
+    if (ok && !Spiega.attiva) Spiega.recuperaDaDrive();
+  });
   attivaSimboli();
   Tocco.attiva();
   disegna();

@@ -102,7 +102,7 @@ const Drive = (() => {
   if (stato.email) stato.sync = 'attesa';
 
   let serveAccesso = false;   // U-116: true solo quando Google chiede di accedere di nuovo (token scaduto e rinnovo silenzioso fallito)
-  function cambia(s: StatoSync, msg = ''): void { stato.sync = s; stato.messaggio = msg; if (s === 'ok') serveAccesso = false; ascoltatori.forEach(f => f()); }
+  function cambia(s: StatoSync, msg = ''): void { if (stato.sync === s && stato.messaggio === msg) return; stato.sync = s; stato.messaggio = msg; if (s === 'ok') serveAccesso = false; ascoltatori.forEach(f => f()); }   // U-124: stesso stato, nessun avviso (ogni salvataggio ripeteva «in attesa»)
 
   function script(src: string): Promise<void> {
     return new Promise((ok, ko) => {
