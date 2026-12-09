@@ -41,8 +41,10 @@ const StudioVerificaUI=(()=>{
       }
       const durata=QualitaFonteStudio.durata(Stato.tutti<SessioneQuizRec>('quizsessione').filter(x=>!x.info?.diagnostica)
         .sort((a,b)=>a.updatedAt-b.updatedAt).flatMap(x=>x.stato.P.filter(p=>p.ok!==null && !p.consultataFonte).map(p=>p.ms || 0)));
+      // U-190: minuti 1–180 e domande per concetto 1–10 anche se scritti a mano (prima 0 o −3 passavano); uscendo dal campo mostra il valore usato
+      const tra=(el:HTMLInputElement,a:number,b:number,d:number)=>{const n=Math.round(Number(el.value));return el.value.trim() && Number.isFinite(n)?Math.min(b,Math.max(a,n)):d;};
       const piano=()=>QualitaFonteStudio.pianifica(domande,fonteAttuale(),pagine,concetti,
-        {minuti:Number(minuti.value),secondiDomanda:durata.secondi,perConcetto:Number(per.value)});
+        {minuti:tra(minuti,1,180,15),secondiDomanda:durata.secondi,perConcetto:tra(per,1,10,3)});
       async function leggiGenerati():Promise<void>{
         const tutti=(await CodaQuiz.lista(CodaQuiz.accountAttuale())).filter(x=>x.specifica.schedaStudio===s.id && x.specifica.firmaFonteStudio===firma);
         lavori=[...new Set([...lavori,...tutti.map(x=>x.id)])];
@@ -65,6 +67,7 @@ const StudioVerificaUI=(()=>{
           fonteAttuale();if(pagine.some(p=>p.incompleta))throw Error('Fonte incompleta: trascrivi e controlla le parti mancanti prima di generare.');
           stato.textContent='Controllo la coda locale…';await caricaStrumentiQuiz();fonteAttuale();
           const acc=CodaQuiz.accountAttuale();await CodaQuiz.recuperaInterrotti(acc);await leggiGenerati();
+          if(riprendi && !lavori.length){stato.textContent='Nessuna generazione da riprendere.';return;}
           if(!riprendi){
             const p=piano(),input:InputLavoroQuiz={pagine:pagine.map((p,i)=>({n:i+1,testo:p.testo,fileNome:p.file,fileId:l.pdf.find(f=>f.nome===p.file)?.id,paginaFile:p.pagina})),
               pagineVuote:0,fonti:r.intervalli.map(it=>{const f=l.pdf.find(f=>f.nome===it.file)!;return{id:f.id!,nome:f.nome,versione:f.versione!,pagine:it.a-it.da+1,pagineVuote:0,primaPagina:it.da,ultimaPagina:it.a};})};
@@ -150,7 +153,7 @@ const StudioVerificaUI=(()=>{
           inizia.disabled=generando || !p.riusate.length;
           azioni.appendChild(inizia);
           if(p.deficit.length)azioni.appendChild(h('button.btn'+(p.riusate.length?'.neutro':''),{disabled:generando || pagine.some(p=>p.incompleta),onclick:()=>{void genera();}},'Genera solo il deficit'));
-          azioni.appendChild(h('button.btn.neutro',{disabled:generando,onclick:()=>{void genera(true);}},'Riprendi generazione locale'));
+          if(lavori.length)azioni.appendChild(h('button.btn.neutro',{disabled:generando,onclick:()=>{void genera(true);}},'Riprendi generazione locale'));   // U-190: solo se c'è un lavoro
           const diagnostiche=domande.filter(q=>QualitaFonteStudio.valuta(q,fonteAttuale(),pagine).formale==='valida');
           if(diagnostiche.length)azioni.appendChild(h('button.btn.neutro',{onclick:()=>{void quiz(diagnostiche,true);}},'Diagnostica senza avanzare la padronanza'));
           if(pagine.some(p=>p.incompleta))quadro.appendChild(h('p',null,'Fonte incompleta: controlla il PDF e trascrivi le parti mancanti prima di generare domande.'));
@@ -164,6 +167,8 @@ const StudioVerificaUI=(()=>{
         }catch(e){stato.textContent=e instanceof Error?e.message:String(e);}
       }
       minuti.oninput=disegna;per.oninput=disegna;
+      const giusto=(el:HTMLInputElement,a:number,b:number,d:number)=>()=>{const v=String(tra(el,a,b,d));if(v!==el.value){el.value=v;disegna();}};   // ridisegna solo se corregge: un ridisegno chiuderebbe i dettagli aperti
+      minuti.onchange=giusto(minuti,1,180,15);per.onchange=giusto(per,1,10,3);
       if(lavori.length){await caricaStrumentiQuiz();await CodaQuiz.recuperaInterrotti(CodaQuiz.accountAttuale());await leggiGenerati();}
       disegna();
     }catch(e){if(vivo())stato.textContent=e instanceof Error?e.message:String(e);}
