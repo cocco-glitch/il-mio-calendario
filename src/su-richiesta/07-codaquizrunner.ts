@@ -275,7 +275,7 @@ const CodaQuizRunner = (() => {
           const uscita = maxOutPer(pendenti.length || candidato), p = await IA.pianificaBudgetCaratteri('genera', uscita, { archetipo });
           if (p) { n = pendenti.length ? n : candidato; maxOut = uscita; piano = p; break; }
         }
-        if (!piano) throw new Error('Nessun provider disponibile ha budget sufficiente per una domanda: controlla chiavi e quota oppure aggiungi Gemini.');
+        if (!piano) throw IA.soloBloccati() ? IA.erroreBlocco() : new Error('Nessun provider disponibile ha budget sufficiente per una domanda: controlla chiavi e quota oppure aggiungi Gemini.');   // U-210
         // 07/12: le pagine stanno anche nel modello più piccolo che regge un lotto minimo (IA.budgetComune), non solo nel primo candidato:
         // con tronca:false un ripiego su un modello più piccolo altrimenti salterebbe il testo «troppo lungo»
         if (!pendenti.length) { const istruzioni = prompt(l, n, []).reduce((t, m) => t + m.content.length, 0) + 80 + REGOLE_CERVELLO,
@@ -331,7 +331,8 @@ const CodaQuizRunner = (() => {
       // se arriva qui, il pool è esaurito: si rimanda con la ripresa automatica. I doppioni li ferma il cervello («già presenti» + banca).
       // 05/12: «testo troppo lungo» non passa aspettando: niente riprova automatica con «limite del provider», il lavoro va in pausa col motivo vero.
       // 07/12 (D1): idem «Il testo supera il limite per queste fonti» (prima conteneva «limite» → ripresa ogni 65 s per sempre, 0 richieste)
-      if (/troppo lungo|supera il limite/i.test(msg)) { const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora()); return { esito: 'vuoto', lavoro: salvato, errore: msg }; }
+      // U-210 (09/12): neanche il blocco del browser (CORS o chiave rifiutata) passa aspettando
+      if (/troppo lungo|supera il limite/i.test(msg) || (e as { bloccoRete?: boolean })?.bloccoRete) { const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora()); return { esito: 'vuoto', lavoro: salvato, errore: msg }; }
       const salvato = await CodaQuiz.rimanda(account, l.id, msg, quando, ora());
       return salvato.stato === 'in_coda' ? { esito: 'rimandato', lavoro: salvato, prossimoTentativoIl: quando, errore: msg, transitorio: !!(x && x.transitorio) }
         : { esito: 'vuoto', lavoro: salvato };

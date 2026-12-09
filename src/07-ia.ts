@@ -332,6 +332,18 @@ const IA = (() => {
   type StatoM = { finoA: number; k: number; tpm: number; rest?: { tok: number; finoA: number } };
   let RM: Record<string, StatoM> = {};                                  // per «fornitore:modello»
   let RP: Partial<Record<Prov, { finoA: number; motivo: string }>> = {};   // pausa dell'intero fornitore
+  /** U-210 (09/12): fetch rifiutati di fila per fornitore. Un fornitore senza CORS (xkiro: preflight 404, 401 senza intestazioni) dal browser
+   *  dà solo «errore di rete», che passava per transitorio e si ritentava ogni minuto: dal secondo di fila è un blocco, in pausa 5 min, poi 6 h. Tornata la rete, si riprova subito. */
+  let RETE: Partial<Record<Prov, number>> = {};
+  const BLOCCO = 'non raggiungibile da questo browser (blocco CORS o chiave rifiutata)';
+  const AVVISO_BLOCCO = 'L\'AI non è raggiungibile da questo browser (blocco CORS o chiave rifiutata): controlla la chiave in Altro → Spiegazioni AI o toglila.';
+  const erroreBlocco = (coda = '') => Object.assign(new Error(AVVISO_BLOCCO + coda), { bloccoRete: true });   // la coda quiz lo mette in pausa, non lo rimanda
+  /** U-210: ogni fornitore con chiave è rifiutato (chiave non valida) o bloccato dal browser: aspettare non serve. */
+  function soloBloccati(): boolean {
+    const ora = Date.now(), con = PROVS.filter(p => chiave(p));
+    return con.length > 0 && con.every(p => (NO[p] && NO[p] === impronta(chiave(p))) || (!!RP[p] && RP[p]!.motivo === BLOCCO && RP[p]!.finoA > ora));
+  }
+  if (typeof addEventListener === 'function') addEventListener('online', () => { RETE = {}; for (const p of PROVS) if (RP[p] && RP[p]!.motivo === BLOCCO) delete RP[p]; });
   let NO: Partial<Record<Prov, string>> = {};                            // impronta della chiave rifiutata
   type Diag = { modello: string | null; aggiornatoIl: number | null; ultimoSuccessoIl: number | null; ripristinoIl: number | null; ultimoErroreHttp: number | null; ultimoErroreRete: string | null; ultimoFailover: string | null; misurata: number | null };
   const diag = Object.fromEntries(PROVS.map(p => [p, { modello: null, aggiornatoIl: null, ultimoSuccessoIl: null, ripristinoIl: null, ultimoErroreHttp: null, ultimoErroreRete: null, ultimoFailover: null, misurata: null }])) as Record<Prov, Diag>;
@@ -349,8 +361,8 @@ const IA = (() => {
   const impronta = (k: string) => k.slice(-6) + k.length;
   function sm(p: Prov, m: string): StatoM { const id = p + ':' + m; return RM[id] || (RM[id] = { finoA: 0, k: 0, tpm: LIMITI[p].tpm }); }
   function azzera(p?: Prov): void {
-    if (!p) { for (const k of Object.keys(ko)) delete ko[k]; qual = {}; RM = {}; RP = {}; NO = {}; passaggi = []; providerAttivo = null; conteggi = {}; erroriSessione = 0; ultimaRipresa = ''; saltatiLunghi = 0; for (const x of PROVS) delete credito[x]; for (const x of PROVS) Object.assign(diag[x], { modello: null, aggiornatoIl: null, ultimoSuccessoIl: null, ripristinoIl: null, ultimoErroreHttp: null, ultimoErroreRete: null, ultimoFailover: null, misurata: null }); lsScrivi(KU, ''); return; }   // azzeramento completo: anche i contatori
-    delete RP[p]; delete NO[p]; for (const k of Object.keys(RM)) if (k.startsWith(p + ':')) delete RM[k];
+    if (!p) { for (const k of Object.keys(ko)) delete ko[k]; qual = {}; RM = {}; RP = {}; NO = {}; RETE = {}; passaggi = []; providerAttivo = null; conteggi = {}; erroriSessione = 0; ultimaRipresa = ''; saltatiLunghi = 0; for (const x of PROVS) delete credito[x]; for (const x of PROVS) Object.assign(diag[x], { modello: null, aggiornatoIl: null, ultimoSuccessoIl: null, ripristinoIl: null, ultimoErroreHttp: null, ultimoErroreRete: null, ultimoFailover: null, misurata: null }); lsScrivi(KU, ''); return; }   // azzeramento completo: anche i contatori
+    delete RP[p]; delete NO[p]; delete RETE[p]; for (const k of Object.keys(RM)) if (k.startsWith(p + ':')) delete RM[k];
     for (const k of Object.keys(ko)) if (k.startsWith(p + ':')) delete ko[k];   // U-155: chiave nuova, si riprova subito
     const t = tuttoUso(); let c = false;   // chiave nuova: via le pause salvate (i conteggi restano)
     for (const k of Object.keys(t)) if ((k === p || k.startsWith(p + ':')) && t[k].q) { delete t[k].q; c = true; }
@@ -520,8 +532,11 @@ const IA = (() => {
   async function manda(p: Prov, m: string, perc: string, k: string, corpo: any, tok: number): Promise<Response> {
     await slot(p);
     let res: Response;
-    try { res = await richiesta(p, perc, k, corpo, m); }
-    catch (e) { const fino = Date.now() + 30e3; RP[p] = { finoA: fino, motivo: 'non raggiungibile' }; diag[p].ripristinoIl = fino; notificaDiag(p); throw e; }
+    try { res = await richiesta(p, perc, k, corpo, m); delete RETE[p]; }
+    catch (e: any) {
+      const n = e && e.fase === 'errore_rete' ? (RETE[p] = (RETE[p] || 0) + 1) : 0, fino = Date.now() + (n >= 3 ? 6 * 36e5 : n === 2 ? 5 * 6e4 : 30e3);
+      RP[p] = { finoA: fino, motivo: n >= 2 ? BLOCCO : 'non raggiungibile' }; diag[p].ripristinoIl = fino; notificaDiag(p); throw e;
+    }
     finally { libera(p); }
     await esito(p, m, res, tok, k);
     return res;
@@ -637,10 +652,11 @@ const IA = (() => {
       } catch (e: any) {
         ultimo = e; erroriSessione++; falliti.add(f.prov); if (rota) paga(f.prov, pesi);   // E3: anche un tentativo fallito paga il turno, se no un fornitore guasto resta sempre primo
         if (e.stato !== 401 && e.stato !== 403) solo401 = false;
-        if (!(e.sovraccarico || e.stato === 429 || e.stato >= 500 || /^(timeout|offline|errore_rete|http_5)/.test(e.fase || ''))) nonTransitori++;   // D5: passa aspettando?
+        const bloccoRete = (RP[f.prov] || { motivo: '' }).motivo === BLOCCO;   // U-210: aspettare non serve
+        if (bloccoRete || !(e.sovraccarico || e.stato === 429 || e.stato >= 500 || /^(timeout|offline|errore_rete|http_5)/.test(e.fase || ''))) nonTransitori++;   // D5: passa aspettando?
         if (!e.sovraccarico && (e.consumoIncerto || !e.stato || e.stato >= 500)) consumati++;   // contano solo i tentativi che possono aver consumato quota (i 4xx e il 503 di sovraccarico dichiarato no)
         if (e.consumoIncerto || e.message === 'risposta vuota') { const s = sm(f.prov, f.modello); s.finoA = Math.max(s.finoA, Date.now() + 60e3); diag[f.prov].ripristinoIl = s.finoA; notificaDiag(f.prov); }   // pausa breve del modello
-        const motivo = String(e.message || e).slice(0, 80); errori.push(f.nome + ': ' + motivo); fallito = { f, motivo }; return null;
+        const motivo = bloccoRete ? BLOCCO : String(e.message || e).slice(0, 80); errori.push(f.nome + ': ' + motivo); fallito = { f, motivo }; return null;
       }
     };
     for (const f of forn) {
@@ -671,16 +687,18 @@ const IA = (() => {
     /** Errore che passa aspettando: `transitorio` e `riprovaIl` dicono alla coda di rimandare all'ora giusta invece di fermarsi. */
     const transitorio = (msg: string): Error => { const e: any = new Error(msg); e.transitorio = true; if (riprovaIl) e.riprovaIl = riprovaIl; return e; };
     if (!provati) {
-      if (saltati.length && saltati.every(s => s === 'chiave non valida')) throw new Error('Chiave AI non valida: controllala in Altro → Spiegazioni AI.');
+      if (saltati.length && saltati.every(s => s === 'chiave non valida' || s === BLOCCO)) throw saltati.includes(BLOCCO)
+        ? erroreBlocco() : new Error('Chiave AI non valida: controllala in Altro → Spiegazioni AI.');
       if (!saltati.length) throw new Error('Il testo è troppo lungo per i modelli disponibili: accorcialo, oppure aggiungi la chiave Gemini.');
       throw transitorio('Tutti i modelli AI sono in pausa per i limiti gratuiti' + verso + '.');
     }
     if (solo401 && ultimo) throw new Error('Chiave AI non valida: controllala in Altro → Spiegazioni AI.');
     if (ultimo && ultimo.stato === 429) throw transitorio('Limite gratuito raggiunto su tutti i modelli' + (verso || ': riprova tra qualche minuto') + '.');
     // pool esaurito: errore normale (niente `consumoIncerto`), così la coda rimanda da sola invece di aspettare l'utente
-    const motivo = navigator.onLine === false ? 'Sei offline.' : 'Nessun modello ha risposto' + (nonTransitori ? '. ' : ' (modelli sovraccarichi o non raggiungibili' + verso + '). ') + errori.slice(0, 3).join(' · ');
+    const soloBlocco = errori.length > 0 && errori.every(x => x.endsWith(BLOCCO));   // U-210: niente «nessun modello ha risposto», ma cosa fare
+    const motivo = navigator.onLine === false ? 'Sei offline.' : soloBlocco ? ' (' + errori.map(x => x.split(':')[0]).slice(0, 3).join(', ') + ')' : 'Nessun modello ha risposto' + (nonTransitori ? '. ' : ' (modelli sovraccarichi o non raggiungibili' + verso + '). ') + errori.slice(0, 3).join(' · ');
     // D5: se ogni errore passa aspettando (sovraccarico dichiarato, 429, 5xx, timeout, rete) la coda rimanda invece di mettere in pausa
-    const fine = nonTransitori ? new Error(motivo) : transitorio(motivo);
+    const fine = soloBlocco && navigator.onLine !== false ? erroreBlocco(motivo) : nonTransitori ? new Error(motivo) : transitorio(motivo);
     Registro.errore('ai', fine);   // accorgimento 6: solo il guasto vero (limiti e pause sono stati normali, non problemi)
     throw fine;
   }
@@ -826,7 +844,8 @@ const IA = (() => {
       via.forEach(k => localStorage.removeItem(k));
     } catch (_) { /* localStorage non disponibile: nulla da pulire */ }
   })();
-  return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, leggibile, provaFornitore, chiedi, testo, json: (msgs: Msg[], r: Ruolo, o?: Opz) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoChiave, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri, budgetComune, USCITA,
+  return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, leggibile, provaFornitore, chiedi, testo, json: (msgs: Msg[], r: Ruolo, o?: Opz) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoChiave, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
+    soloBloccati, erroreBlocco, budgetComune, USCITA,
     chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, XKIRO_FREE, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
     _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
     get gemini() { return !!chiave('gemini'); } };

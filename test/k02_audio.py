@@ -5,18 +5,14 @@
 # e lo svuotamento al cambio di account.
 import os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attendi_async
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 srv, BASE = servi(RADICE)
 URL = ruolo_url(BASE + 'index.html', 'owner')
 err = []
-def aspetta(pg, js, sec):   # wait_for_function non attende le promesse: interrogo io IndexedDB
-    import time
-    t = time.time() + sec
-    while time.time() < t:
-        if pg.evaluate(js): return True
-        pg.wait_for_timeout(300)
-    return False
+def aspetta(pg, js, sec):   # wait_for_function non attende le promesse: attendi_async interroga in pagina (nessuna attesa fissa)
+    try: attendi_async(pg, js, timeout=int(sec * 1000)); return True
+    except Exception: return False
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
