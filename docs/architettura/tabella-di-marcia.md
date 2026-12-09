@@ -205,7 +205,7 @@ Nella stessa versione: assistente AI nel chunk `assistente.js` (app.js −3.641 
 |---|---|---|---|---|---|
 | U-008 | media | S | «Esci soltanto» non sincronizza, il timer resta vivo, il token si riprende da solo | `src/06-privacy.ts:145-150`; `src/06-drive.ts:122-127,345-347,374-379` |  |
 | U-009 | media | M | Cambio account: testo ambiguo, dati ospite cancellati se il dispositivo aveva già un account, nessun «Cancella» senza Drive | `src/06-privacy.ts:36-37,83-94,146,159` |  |
-| U-116 | media | S | «Sincronizza ora» apre il login Google invece di sincronizzare | `src/08-viste.ts:512` (logica giusta in `src/08-lungo.ts:84`) |  |
+| U-116 | media | S | «Sincronizza ora» apre il login Google invece di sincronizzare | `src/08-viste.ts:512` (logica giusta in `src/08-lungo.ts:84`) || ✅ 09/12 notte sul ramo: un solo comando `Drive.syncOra()` per il pulsante di Altro › I miei dati e per il menu del tasto Altro: sincronizza, e apre l'accesso a Google solo se il rinnovo silenzioso è fallito (`serveAccesso`). Prima bastavano modifiche in attesa per aprire il login. Controlli U-116 in `test/r15_buchi.py` (3), 1 rosso sulla base ae06544 |
 | K-18 | bassa | S | Profilo biopsicologico, segnalibri del lettore e fonti escluse solo su un dispositivo e lasciati a chi entra dopo | `src/07-pianiai.ts:54-58`; `src/su-richiesta/07-lettore.ts:6-8`; `src/su-richiesta/07-strumentiquiz.ts:17`; `src/06-privacy.ts:39-47` |  |
 | U-117 | bassa | S | Account corrente letto in 3 modi e 26 punti (debito latente) | `src/03-modello.ts:229`; `src/su-richiesta/07-codaquiz.ts:154-159` |  |
 | U-131 | bassa | S | «Collega il tuo Google Drive» promesso a chiunque, ma l'app ammette 2 account | `src/08-viste.ts:513`; `src/06-drive.ts:29,273-276` |  |

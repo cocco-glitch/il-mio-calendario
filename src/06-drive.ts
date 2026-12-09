@@ -100,7 +100,8 @@ const Drive = (() => {
   stato.ultimoSync = LS.get('ultimoSync', 0);
   if (stato.email) stato.sync = 'attesa';
 
-  function cambia(s: StatoSync, msg = ''): void { stato.sync = s; stato.messaggio = msg; ascoltatori.forEach(f => f()); }
+  let serveAccesso = false;   // U-116: true solo quando Google chiede di accedere di nuovo (token scaduto e rinnovo silenzioso fallito)
+  function cambia(s: StatoSync, msg = ''): void { stato.sync = s; stato.messaggio = msg; if (s === 'ok') serveAccesso = false; ascoltatori.forEach(f => f()); }
 
   function script(src: string): Promise<void> {
     return new Promise((ok, ko) => {
@@ -386,7 +387,7 @@ const Drive = (() => {
       if (typeof GCal !== 'undefined' && GCal.attivo()) GCal.allinea().catch(e => { if (String(e.message).includes('403') || String(e.message) === 'NOLOGIN') cambia('attesa', 'Tocca per autorizzare Google Calendar.'); else GCal.annota(e); });
     } catch (e: any) {
       const m = String(e && e.message || e);
-      if (m === 'NOLOGIN') cambia(stato.email ? 'attesa' : 'spento', stato.email ? 'Tocca per accedere di nuovo a Google.' : '');
+      if (m === 'NOLOGIN') { serveAccesso = !!stato.email; cambia(stato.email ? 'attesa' : 'spento', stato.email ? 'Tocca per accedere di nuovo a Google.' : ''); }
       else if (m.includes('Failed to fetch')) cambia('offline', 'Rete assente o Google non raggiungibile.');
       else { cambia('errore', leggibile(e)); Registro.errore('sync', e); }   // intervento 1 (06/12): il guasto vero entra nel registro (non «non collegato» né offline)
     } finally { inCorso = false; }
@@ -444,6 +445,8 @@ const Drive = (() => {
   return {
     stato, ascolta(f: () => void) { ascoltatori.push(f); },
     sincronizza, programma, login, logout, precarica, ampliaPermessi,
+    /** U-116: «Sincronizza ora» (Altro e menu del tasto Altro): sincronizza; apre l'accesso a Google solo se serve davvero. */
+    syncOra(): void { if (serveAccesso) login(); else void sincronizza(false); },
     caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
     elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
     get collegato() { return !!stato.email; },

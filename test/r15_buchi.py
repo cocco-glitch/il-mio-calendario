@@ -25,7 +25,7 @@ def ok(c, m):
 GIS = """(() => { window.__gis = { n: 0, prompt: [] };
   window.google = { accounts: { oauth2: {
     initTokenClient: (o) => ({ callback: o.callback, requestAccessToken(p) { const n = ++window.__gis.n; window.__gis.prompt.push(p && p.prompt);
-      setTimeout(() => this.callback({ access_token: 'tok' + n + '-' + Date.now(), expires_in: 3600 }), 0); } }),
+      setTimeout(() => this.callback(window.__gis.nega && p && p.prompt === 'none' ? {} : { access_token: 'tok' + n + '-' + Date.now(), expires_in: 3600 }), 0); } }),   /* nega: rinnovo silenzioso rifiutato (U-116) */
     revoke: (t, cb) => cb && cb() } } }; })();"""
 
 
@@ -122,6 +122,26 @@ with sync_playwright() as p:
     gis = pg.evaluate('window.__gis')
     ok(gis['n'] > n_gis and gis['prompt'][-1] == 'none', 'Drive 401: nuovo token chiesto in silenzio (%s)' % gis['prompt'][n_gis:])
     ok('task-dopo401' in {r['id'] for r in drive.dati()['records']} and drive.log[-1][2] != tok1, 'Drive 401: la modifica arriva su Drive con il token nuovo')
+
+    # ---------- U-116 (09/12): «Sincronizza ora» sincronizza; apre l'accesso a Google solo se serve ----------
+    pg.evaluate("UI.altroSez = 'dati'; vai('altro'); 0"); pg.wait_for_selector('button:has-text("Sincronizza ora")')
+    n_gis = pg.evaluate('window.__gis.n')
+    pg.evaluate("Stato.salva({ id: 'task-u116', type: 'task', updatedAt: 0, titolo: 'Modifica in attesa', priorita: 0, fatto: false }); 0")
+    pg.wait_for_function("() => Drive.stato.sync === 'attesa'")
+    pg.get_by_role('button', name='Sincronizza ora', exact=True).click()
+    pg.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=15000)
+    gis = pg.evaluate('window.__gis')
+    ok('' not in gis['prompt'][n_gis:], 'U-116: con modifiche in attesa «Sincronizza ora» non apre l\'accesso a Google (%s)' % gis['prompt'][n_gis:])
+    ok('task-u116' in {r['id'] for r in drive.dati()['records']}, 'U-116: la modifica in attesa arriva su Drive')
+    tok2 = drive.log[-1][2]; drive.scaduti.add(tok2); n_gis = pg.evaluate('window.__gis.n')
+    pg.evaluate("window.__gis.nega = true; Drive.sincronizza()")   # il rinnovo silenzioso fallisce: serve accedere di nuovo
+    pg.wait_for_function("() => Drive.stato.sync === 'attesa' && /accedere/.test(Drive.stato.messaggio)", timeout=15000)
+    pg.evaluate("window.__gis.nega = false")
+    n_gis = pg.evaluate('window.__gis.n')
+    pg.get_by_role('button', name='Sincronizza ora', exact=True).click()
+    pg.wait_for_function("(n) => window.__gis.n > n", arg=n_gis, timeout=15000)
+    ok(pg.evaluate('window.__gis.prompt')[-1] == '', 'U-116: con l\'accesso scaduto «Sincronizza ora» apre l\'accesso a Google')
+    pg.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=15000)
 
     # ---------- 2) Esporta → Esci e cancella → Importa ----------
     pg.evaluate("UI.altroSez = 'dati'; vai('altro'); 0"); pg.wait_for_selector('button:has-text("Esporta backup")')
