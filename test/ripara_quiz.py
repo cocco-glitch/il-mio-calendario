@@ -11,6 +11,8 @@ pronta, test riparazione_quiz). Il filtro ricontrolla i campi nuovi.
 - J-L (09/12 notte, giro v5: 16 riparazioni su 33 ignorate): il revisore copia le chiavi dell'ingresso nei «campi_nuovi» → valgono come «opzioni» e «perche»:
   {corretta, distrattori:[{n, opzione, perche}]} (anche solo i distrattori cambiati), {corretta, opzioni: i 4 distrattori, perche: 4},
   {opzioni: 5, perche: 5 con il primo vuoto per la corretta}.
+- M-N (10/12 notte, giro v6: 6 scarti su 36 per «servono 5 opzioni», gpt-oss-120b ne scrive 4): con 4 opzioni la domanda va al revisore con «correggi»,
+  che aggiunge il quinto distrattore e il suo «perché» nella stessa chiamata → pronta; senza distrattore nuovo → scartata come prima.
 - Due materie (statistica, biologia), fonti in italiano. E: nessun errore JS.
 Servizi simulati: mock del cervello (test/mock_cervello.py) con i campi nuovi del revisore scritti qui."""
 import os
@@ -35,6 +37,9 @@ window.mockRip = modo => { window._rip = null;
   const base = mockCervello({ prov: 'mock', ripara: d => { window._rip = d.correggi; const ds = d.distrattori.map(x => x.opzione);
     const it = o => /The sample/.test(o) ? 'La media del campione resta costante' : o, k = ds.findIndex(o => /The sample/.test(o));
     // 09/12 notte (giro v5, Cohere): le chiavi dell'ingresso copiate nei campi nuovi
+    // 10/12 notte (giro v6, gpt-oss-120b: 6 candidate su 36 con 4 opzioni e 3 «perché»): il revisore aggiunge il distrattore mancante
+    if (modo === 'quattro') return { corretta: d.corretta, distrattori: [{ n: 4, opzione: 'Dipende soltanto dal valore iniziale del sistema', perche: 'La fonte non lega il fenomeno al solo valore iniziale del sistema.' }] };
+    if (modo === 'quattro-no') return {};
     if (modo === 'chiavi-cd') return { corretta: d.corretta, distrattori: [{ n: k + 1, opzione: it(ds[k]), perche: '«' + it(ds[k]) + '» è sbagliata: la media non resta costante.' }] };
     if (modo === 'chiavi-o4') return { corretta: d.corretta, opzioni: ds.map(it), perche: d.distrattori.map(x => x.perche) };
     if (modo === 'chiavi-p5') return { opzioni: [d.corretta, ...ds.map(it)], perche: ['', ...d.distrattori.map(x => x.perche)] };
@@ -50,6 +55,7 @@ window.mockRip = modo => { window._rip = null;
     const r = await base(m, o);
     if (r.j && Array.isArray(r.j.domande)) r.j.domande.forEach(d => {
       if (modo === 'inglese' || modo === 'male' || modo.startsWith('chiavi')) d.o[1] = 'The sample mean always increases with time';
+      if (modo.startsWith('quattro')) { d.o = d.o.slice(0, 4); d.ew = d.ew.slice(0, 3); }
       if (modo === 'lunga') d.o[0] = 'Giusta ma scritta in modo molto più lungo e dettagliato di tutte le altre opzioni, con molte parole in più';
       if (modo === 'sostanza') d.cit = [{ t: 'Questa frase non compare in nessuna delle fonti caricate per il quiz.', f: d.cit[0].f }]; });
     return r; }; };
@@ -90,6 +96,10 @@ with sync_playwright() as p:
             j = pg.evaluate(GIRO, [modo, mat, testo])
             ok(j['pronte'] == 1 and j['chiesta'] and not any('The sample' in str(x) for x in j['o']) and len(j['o'][0] if j['o'] else []) == 5,
                'J-L (%s, %s): campi nuovi con le chiavi dell\'ingresso → riparata, pronta (%d, %s, %s)' % (mat, modo, j['pronte'], j['o'], j['sospese']))
+        q4 = pg.evaluate(GIRO, ['quattro', mat, testo])
+        ok(q4['pronte'] == 1 and q4['chiesta'] and q4['o'] and len(q4['o'][0]) == 5, 'M (%s): 4 opzioni → il revisore aggiunge il quinto distrattore → pronta (%d, chiesta %s, %s)' % (mat, q4['pronte'], q4['chiesta'], q4['sospese']))
+        q4n = pg.evaluate(GIRO, ['quattro-no', mat, testo])
+        ok(q4n['pronte'] == 0 and q4n['chiesta'], 'N (%s): 4 opzioni senza distrattore nuovo → scartata (%d, chiesta %s)' % (mat, q4n['pronte'], q4n['chiesta']))
         d = pg.evaluate(GIRO, ['lunga', mat, testo])
         ok(d['pronte'] == 1 and d['chiesta'], 'D (%s): corretta marcatamente più lunga accorciata → pronta (%d, %s)' % (mat, d['pronte'], d['sospese']))
     ok(not pagina_err, 'E: nessun errore JS (%s)' % pagina_err[:2])

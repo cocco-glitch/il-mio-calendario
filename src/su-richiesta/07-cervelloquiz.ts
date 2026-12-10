@@ -116,6 +116,8 @@ const CervelloQuiz = (() => {
     const [messaggi, fase] = parametri, m: MisuraQuiz = { fase, caratteri: messaggi.reduce((n, x) => n + x.content.length, 0) }, t0 = Date.now();
     misure.push(m);
     if (uscita) parametri[2] = { ...(parametri[2] || {}), maxOut: uscita, tronca: false, prudente: true } as any;
+    // 10/12 notte (giro v6 farmacologia, 0 pronte su 36): il motore lavora in sottofondo, una finestra di token al minuto piena si aspetta (max 70 s)
+    parametri[2] = { attendi: 70e3, ...(parametri[2] || {}) };
     const r = await (chiamata ? chiamata(...parametri) : IA.chiedi(...parametri));
     // 07/12: risposta e token veri (se il fornitore li dichiara) per «token per domanda pronta»
     m.uscita = JSON.stringify(r?.j ?? '').length; m.ms = Date.now() - t0; if (r?.uso) { m.tokIn = r.uso.in; m.tokOut = r.uso.out; }
@@ -280,7 +282,7 @@ const CervelloQuiz = (() => {
   }
 
   // ---------- il «cervello» (04/12, motore unico B1): un gruppo = scrittura + controlli locali + revisore cieco ----------
-  interface Cervello { rilanciaRevisione?: boolean; budgetPrompt?: number; o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
+  interface Cervello { rilanciaRevisione?: boolean; riprendi?: { candidate: any[]; modelli: string[] }; budgetPrompt?: number; o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
     specifica: string; scheda?: SchedaQuiz; applicazioni: string[]; soloApplicazione?: string; imparaApplicazioni: boolean; revisoreInPausa?: boolean; }
   interface EsitoGruppo { pronte: any[]; sospese: [any, string][]; difetti: [any, string][]; scartate: number; }
   async function scrivi(c: Cervello, nM: number, nF: number, feedback: string, passo: (t: string) => void): Promise<any[]> {
@@ -322,7 +324,9 @@ const CervelloQuiz = (() => {
   const FORMA = 'Difetti di forma non riparati dal revisore.';
   const RIPARABILE = /^(?:la corretta è la più lunga|la corretta è contenuta|opzioni uguali|opzioni equivalenti|la corretta ha un formato|distrattori estremi|parole inglesi|servono 4 «perché|«perché è sbagliata» non corrisponde|riferimento al testo|correzione passo-passo troppo corta)/;
   async function gruppo(c: Cervello, nM: number, nF: number, feedback: string, passo: (t: string) => void, giro = 1): Promise<EsitoGruppo> {
-    const candidate = await scrivi(c, nM, nF, feedback, passo);
+    // 10/12 (collaudo notturno: 22 scritture per 24 pronte): nella coda, dopo un revisore caduto, le candidate già scritte tornano qui e si rifà solo la revisione
+    const rip = c.riprendi; if (rip) { rip.modelli.forEach(m => c.modelli.add(m)); delete c.riprendi; }
+    const candidate = rip ? rip.candidate : await scrivi(c, nM, nF, feedback, passo);
     passo('Controlli automatici (giro ' + giro + ')…');
     const problemi = new Map<any, string[]>(), sospese = new Map<any, string>();
     candidate.forEach((d, i) => { const p = controlla(d, c.testoFonti, c.banca.concat(c.buone.map(x => x.q), candidate.filter((_, j) => j !== i).map(x => x.q))); if (p.length) problemi.set(d, p); });
@@ -338,7 +342,11 @@ const CervelloQuiz = (() => {
     // 09/12 (⭐ scarto minimo: prima riparare, poi scartare). Una multipla con soli difetti di forma (corretta più lunga, parole inglesi, «perché» non allineati,
     // rimando al testo…) va avanti con l'elenco dei difetti: il revisore delle correzioni la corregge nella STESSA chiamata in cui la controlla. Niente chiamata
     // in più: la patch di forma separata (07/12) costava 1,38× token per pronta senza ridurre gli scarti. Non riparata: scartata come prima
-    for (const d of candidate) { const p = problemi.get(d); if (p && d.t === 'mcq' && Array.isArray(d.o) && d.o.length === 5 && p.every(m => RIPARABILE.test(m))) { d._correggi = p; problemi.delete(d); } }
+    // 10/12 notte (giro v6, ⭐ scarto minimo: 6 scarti su 36 per «servono 5 opzioni», gpt-oss-120b ne scrive 4 con 3 «perché»): con 4 opzioni valide
+    // manca solo un distrattore, che il revisore delle correzioni aggiunge nella stessa chiamata (n: 4, con il suo «perché»); il filtro lo ricontrolla
+    for (const d of candidate) { const p = problemi.get(d), quattro = Array.isArray(d.o) && d.o.length === 4 && d.o.every((x: unknown) => typeof x === 'string' && x.trim());
+      if (p && d.t === 'mcq' && Array.isArray(d.o) && (d.o.length === 5 || quattro) && p.every(m => RIPARABILE.test(m) || (quattro && /^servono 5 opzioni/.test(m)))) {
+        d._correggi = p.map(m => quattro && /^servono 5 opzioni/.test(m) ? 'servono 5 opzioni: manca un distrattore, aggiungilo come n 4 (sbagliato secondo le FONTI, plausibile, della stessa forma degli altri) con il suo «perché»' : m); problemi.delete(d); } }
 
     const sane = candidate.filter(d => !problemi.has(d));
     if (sane.length) {
@@ -367,7 +375,11 @@ const CervelloQuiz = (() => {
           delete d._correggi;
         });
       } catch (e) {
-        if (c.rilanciaRevisione) throw e;   // 05/12: nella coda un revisore senza quota rimanda il lotto (niente «0 pronte» che chiude il lavoro)
+        if (c.rilanciaRevisione) {   // 05/12: nella coda un revisore senza quota rimanda il lotto (niente «0 pronte» che chiude il lavoro)
+          // 10/12: con le candidate già scritte (senza i segni del giro), così il tentativo dopo non le riscrive
+          if (e && typeof e === 'object') (e as { daRivedere?: unknown }).daRivedere = { candidate: candidate.map(d => { const x = { ...d }; delete x._correggi; return x; }), modelli: Array.from(c.modelli) };
+          throw e;
+        }
         // ancora in pausa: niente altri giri (genererebbero altre domande non revisionate); restano da rivedere col motivo vero
         if (inPausa(e)) c.revisoreInPausa = true;
         passo(c.revisoreInPausa ? 'Revisore ancora in pausa: salvo le domande da rivedere, le rigeneri o le rivedi quando l’AI torna disponibile.' : 'Revisione interrotta. Salvo le domande da rivedere.');
@@ -595,12 +607,12 @@ const CervelloQuiz = (() => {
   /** 04/12 motore unico B3: un lotto della coda dei piani (pagine dell'unità) con lo stesso cervello di Crea quiz:
    *  5 opzioni, correzione passo-passo, ew, citazioni verbatim, controlli locali e revisore cieco. */
   async function daPagine(x: { materia: string; argomento: string; extra: string; nome: string; id: string; n: number; gia: string[]; feedback?: string;
-    pagine: { n: number; testo: string; fileNome?: string; paginaFile?: number }[]; chiama?: (...p: Parameters<typeof IA.chiedi>) => Promise<any>; maxOut?: number; budgetPrompt?: number },
+    pagine: { n: number; testo: string; fileNome?: string; paginaFile?: number }[]; chiama?: (...p: Parameters<typeof IA.chiedi>) => Promise<any>; maxOut?: number; budgetPrompt?: number; riprendi?: { candidate: any[]; modelli: string[] } },
     passo: (t: string) => void): Promise<EsitoGruppo & { modelli: string[]; provider: string[]; misure: MisuraQuiz[] }> {
     const testo = x.pagine.map(p => '[[' + (p.fileNome || x.nome) + ', p. ' + (p.paginaFile || p.n) + ']]\n' + p.testo).join('\n\n');
     const o: RichiestaQuiz = { argomento: x.argomento, materia: x.materia, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: x.extra, fonti: [], nMcq: x.n, nFill: 0 };
     const c: Cervello = { o, fonti: [{ id: x.id, nome: x.nome, pagine: x.pagine.map(p => p.paginaFile || p.n).join(','), testo }], testoFonti: testo, banca: x.gia.slice(-200), gia: x.gia.slice(-40),
-      buone: [], modelli: new Set<string>(), misure: [], specifica: '', applicazioni: [], imparaApplicazioni: true, rilanciaRevisione: true, budgetPrompt: x.budgetPrompt };
+      buone: [], modelli: new Set<string>(), misure: [], specifica: '', applicazioni: [], imparaApplicazioni: true, rilanciaRevisione: true, budgetPrompt: x.budgetPrompt, riprendi: x.riprendi };
     const prima = [chiamata, uscita] as const, base = x.chiama || IA.chiedi, provider = new Set<string>();
     chiamata = async (...p) => { const r = await base(...p); if (r && r.prov) provider.add(String(r.prov)); return r; }; uscita = x.maxOut || 0;
     try { const g = await gruppo(c, x.n, 0, x.feedback || '', passo); return { ...g, modelli: Array.from(c.modelli), provider: Array.from(provider), misure: c.misure }; } finally { [chiamata, uscita] = prima; }

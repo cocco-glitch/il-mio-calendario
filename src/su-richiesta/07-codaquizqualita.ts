@@ -47,12 +47,18 @@ const CodaQuizQualita = (() => {
   }
   /** 09/12 (collaudo con AI vera: 4 doppioni su 18 pronte, es. «in quante parti si divide…» ×2 sulla stessa frase): stessa frase citata
    *  e stessa risposta, o domanda molto simile, è la stessa domanda parafrasata. Due domande diverse sulla stessa frase restano. */
-  const citaz = (q: DomAI) => { const c = (q.citazioni as { t?: unknown }[] | undefined)?.[0]; return String(c && (c.t || c) || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
+  const citaz = (q: DomAI) => ((q.citazioni as { t?: unknown }[] | undefined) || []).map(c => String(c && (c.t || c) || '').toLowerCase().replace(/[^a-z0-9]+/g, '')).filter(x => x.length > 15);
   const jac = (a: string[], b: string[]) => { const A = new Set(a), B = new Set(b), n = comuni(A, B); return n / Math.max(1, A.size + B.size - n); };
   const risDi = (q: DomAI) => radiciDi(String((q.opzioni as unknown[] | undefined)?.[Number(q.esatta)] ?? (q.risposte as unknown[] | undefined)?.[0] ?? ''));
+  /** 10/12 (collaudo notturno, fisica-it v6: 3 coppie su 12 nella stessa unità): la frase in comune può essere una qualsiasi delle citazioni;
+   *  una risposta con almeno 2 parole piene tutte contenute nell'altra è lo stesso fatto. Una risposta di una sola parola piena contro una più
+   *  lunga non basta («Mitochondria» / «Mitochondria matrix»: due fatti). */
   function gemella(a: DomAI, b: DomAI): boolean {
     const x = citaz(a), y = citaz(b);
-    return Math.min(x.length, y.length) > 15 && (x.includes(y) || y.includes(x)) && (jac(risDi(a), risDi(b)) >= .5 || jac(radiciDi(testo(a.domanda)), radiciDi(testo(b.domanda))) >= .55);
+    if (!x.some(u => y.some(v => u.includes(v) || v.includes(u)))) return false;
+    const A = new Set(risDi(a)), B = new Set(risDi(b)), n = comuni(A, B), min = Math.min(A.size, B.size);
+    const stessa = (min >= 2 || A.size === B.size) && n / Math.max(1, A.size + B.size - n) >= .5;
+    return stessa || (min >= 2 && n === min) || jac(radiciDi(testo(a.domanda)), radiciDi(testo(b.domanda))) >= .55;
   }
   function pagineCitate(q: DomAI): number[] {
     const out = new Set<number>(), s = [q.fonte, q.sourceRef, q.spiegazione].map(testo).join(' '), re = /(?:pagina|p\.?)[\s:]*(\d+)/gi;

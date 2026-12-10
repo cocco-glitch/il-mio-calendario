@@ -3,6 +3,10 @@ Il controllo «quasi uguale» guarda solo le parole della domanda: «Quale param
 utilizzato per…», sulla stessa frase citata e con la stessa risposta, passavano entrambe.
 - A: CodaQuizQualita.gemella riconosce le coppie vere del collaudo (stessa frase + stessa risposta, anche «31,50» / «31.50»).
 - B: e non tocca le coppie diverse: stessa frase ma risposta diversa (intercetta / pendenza), frasi diverse.
+- E (10/12, collaudo notturno fisica-it v6: 3 coppie su 12 nella stessa unità): una risposta che contiene tutta l'altra (≥ 2 parole piene)
+     sulla stessa frase citata è lo stesso fatto («Una scienza sperimentale» / «Una scienza sperimentale orientata alla descrizione…»);
+     la frase in comune conta anche se non è la prima citazione. Fisica in italiano, biologia in inglese.
+- F: e non tocca stessa frase con fatti diversi («Grandezze fisiche» / «L'operazione di misurazione»), né risposte di una sola parola piena.
 - C: nella coda la gemella di un lotto si scarta (non entra nel quiz), conta come «doppione» nelle misure e l'unità si completa lo stesso.
 - D: nessun errore JS."""
 import os
@@ -22,6 +26,13 @@ CASI = r"""() => { const D = (domanda, giusta, cit) => ({ domanda, opzioni: [giu
   const ESP = 'Test to see if grocery receipts follow the exponential distribution with decay parameter 0.05.';
   const WP = 'The $31.50 is a fixed cost. If it takes x hours to complete the job, then (32)(x) is the cost of the word processing only.';
   const LIN = 'For the linear equation y = a + bx, b = slope and a = y-intercept.';
+  const DD = (domanda, giusta, cits) => ({ ...D(domanda, giusta, ''), citazioni: cits.map(t => ({ t, f: 'p. 1' })) });
+  const FIS = 'La Fisica è una scienza sperimentale in cui si cerca di dare una descrizione matematica dei fenomeni a partire dall’osservazione.';
+  const AQ = 'Aquaporins are membrane proteins that form selective water channels across the plasma membrane of many cells.';
+  const MAN = 'Partendo da alcune relazioni fondamentali, è possibile manipolare le stesse matematicamente per dedurne altre.';
+  const VAG = 'Queste leggi dedotte dai principi fondamentali debbono essere sottoposte a loro volta al vaglio dell’esperimento.';
+  const OGG = 'Gli oggetti sono le grandezze fisiche e il metodo per quantificare gli stessi è l’operazione di misurazione delle grandezze.';
+  const MIT = 'Mitochondria produce most of the ATP of eukaryotic cells; the citric acid cycle takes place in the mitochondrial matrix.';
   const g = CodaQuizQualita.gemella;
   return {
     param: g(D('Quale parametro è necessario definire per testare se i dati seguono una distribuzione esponenziale?', 'Il parametro di decadimento.', ESP),
@@ -32,7 +43,18 @@ CASI = r"""() => { const D = (domanda, giusta, cit) => ({ domanda, opzioni: [giu
            D('Data l’equazione lineare y = a + bx, quale affermazione descrive il ruolo del coefficiente b?', 'Rappresenta la pendenza della retta.', LIN)),
     altre: g(D('Quale parametro è necessario definire per testare se i dati seguono una distribuzione esponenziale?', 'Il parametro di decadimento.', ESP),
              D('Quale parametro è necessario definire per testare la distribuzione esponenziale dei dati?', 'Il parametro di decadimento.', LIN)),
-    vuote: g(D('Domanda senza citazione qualsiasi', 'Uno', ''), D('Domanda senza citazione qualsiasi', 'Uno', '')) }; }"""
+    vuote: g(D('Domanda senza citazione qualsiasi', 'Uno', ''), D('Domanda senza citazione qualsiasi', 'Uno', '')),
+    // E/F (10/12)
+    contiene: g(D('Che tipo di scienza è la Fisica secondo la sua definizione fondamentale?', 'Una scienza sperimentale', FIS),
+                D('Qual è la natura fondamentale della Fisica in base alle sue caratteristiche costitutive?', 'Una scienza sperimentale orientata alla descrizione matematica dei fenomeni', FIS)),
+    contieneEn: g(D('What is the main function of aquaporins in the cell membrane?', 'Water channels', AQ),
+                  D('Which role do aquaporins play in transport across the plasma membrane?', 'They form selective water channels across the membrane', AQ)),
+    seconda: g(DD('A quale controllo devono essere sottoposte le leggi dedotte dai principi fondamentali?', 'Al vaglio dell’esperimento', [MAN, VAG]),
+               D('Quale passaggio finale devono subire le leggi dedotte per accertarne la validità?', 'Il vaglio dell’esperimento', VAG)),
+    fattiDiversi: g(D('Come vengono definiti gli oggetti osservati nella ricerca fisica?', 'Grandezze fisiche', OGG),
+                    D('Qual è il metodo per associare quantità matematiche agli oggetti osservati?', 'L’operazione di misurazione delle grandezze', OGG)),
+    unaParola: g(D('Which organelle produces most of the ATP of the cell?', 'Mitochondria', MIT),
+                 D('Where does the citric acid cycle take place in eukaryotic cells?', 'Mitochondria matrix', MIT)) }; }"""
 
 # avvolge il mock: la seconda domanda di ogni lotto è la gemella della prima (stessa frase, stessa risposta, domanda parafrasata)
 GEMELLE = r"""
@@ -54,6 +76,8 @@ with sync_playwright() as p:
     c = pg.evaluate(CASI)
     ok(c['param'] and c['wp'], 'A: le gemelle del collaudo sono riconosciute (parametro %s, equazione %s)' % (c['param'], c['wp']))
     ok(not c['lin'] and not c['altre'] and not c['vuote'], 'B: stessa frase con risposta diversa, frasi diverse o senza citazione: non gemelle (%s)' % c)
+    ok(c['contiene'] and c['contieneEn'] and c['seconda'], 'E: risposta contenuta nell’altra sulla stessa frase, anche non prima citazione (IT %s, EN %s, seconda %s)' % (c['contiene'], c['contieneEn'], c['seconda']))
+    ok(not c['fattiDiversi'] and not c['unaParola'], 'F: stessa frase con fatti diversi o risposta di una sola parola piena: non gemelle (%s, %s)' % (c['fattiDiversi'], c['unaParola']))
     pg.evaluate(GEMELLE)
     a = pg.evaluate("""async () => { const acc = CodaQuiz.accountAttuale(); await CodaQuiz.svuotaTutto();
       const l = await CodaQuizRunner.creaDaTesto(acc, 'Il test del chi quadrato confronta frequenze osservate e attese in ogni cella della tabella. Con 2 gradi di libertà e alfa 0,05 il valore critico è 5,99 secondo la tabella.', { quantita: 3, materia: 'Statistica', maxPerBatch: 2 }, 'gemelle');

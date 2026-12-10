@@ -222,7 +222,11 @@ const IA = (() => {
     // Con la sola Groq resta il 20b (decisione dell'utente: chi ha una chiave sola ha comunque i quiz; la linea guida ne misura la resa).
     // 09/12 (collaudo della coda, 3 giri): anche in scrittura il 20b ha dato 0 pronte su 80 richieste (28 lotti, ~43 s a chiamata)
     const piccolo = (m: string) => (r === 'revisiona' || r === 'genera') && provs.length > 1 && /-20b/.test(m);
-    for (const p of provs) for (const m of scegli(p, r, await disponibili(p))) { provDi.set(m, p); if (m !== evita && !piccolo(m)) out.push({ nome: NOMI[p] + ' ' + m.replace(/^.*\//, ''), prov: p, modello: m, gem: p === 'gemini' }); }
+    // 10/12 notte (collaudo: hydrogen, 3.8-flash e 3.7-flash in 429 «PerDay» occupavano i 3 posti del revisore Gemini mentre 3.6 e 3.5-flash rispondevano):
+    // un modello fermo per più di 10 minuti non occupa un posto; se sono tutti fermi resta l'elenco intero (l'errore dice quando riprovare)
+    const fermo = (p: Prov, m: string) => Math.max((RM[p + ':' + m] || { finoA: 0 }).finoA, contatori(quota(p, m).id).finoA) - Date.now() > 10 * 6e4;
+    const vivi = (p: Prov, l: string[] | null) => { const v = l && l.filter(m => !fermo(p, m)); return v && v.length ? v : l; };
+    for (const p of provs) for (const m of scegli(p, r, vivi(p, await disponibili(p)))) { provDi.set(m, p); if (m !== evita && !piccolo(m)) out.push({ nome: NOMI[p] + ' ' + m.replace(/^.*\//, ''), prov: p, modello: m, gem: p === 'gemini' }); }
     return out;
   }
 
@@ -603,7 +607,7 @@ const IA = (() => {
   const consumoDi = (j: any, prima?: Consumo): Consumo | undefined => { const u = j && j.usage; if (!u) return prima;
     return { in: (Number(u.prompt_tokens) || 0) + (prima ? prima.in : 0), out: (Number(u.completion_tokens) || 0) + (prima ? prima.out : 0) }; };
   /** `tronca: false` = non accorciare il testo per farlo stare in un modello piccolo (salta e basta). */
-  type Opz = { temp?: number; evita?: string; maxOut?: number; tronca?: boolean; archetipo?: string; prudente?: boolean; schema?: object };   // 09/12 `schema`: forma JSON imposta al fornitore (json_schema)   // `prudente`: dopo un esito incerto/malformato niente seconda richiesta allo STESSO modello; E1: si passa a un altro fornitore (quota separata)
+  type Opz = { attendi?: number; temp?: number; evita?: string; maxOut?: number; tronca?: boolean; archetipo?: string; prudente?: boolean; schema?: object };   // 09/12 `schema`: forma JSON imposta al fornitore (json_schema)   // `prudente`: dopo un esito incerto/malformato niente seconda richiesta allo STESSO modello; E1: si passa a un altro fornitore (quota separata)
   /** Un tentativo con un modello (più l'eventuale riprova senza modalità JSON / per JSON illeggibile). */
   async function tenta(f: Fornitore, m2: Msg[], o: Opz, comeJson: boolean, tok: number): Promise<{ testo: string; j?: any; prov: Prov; modello: string; uso?: Consumo }> {
     const k = chiave(f.prov);
@@ -691,8 +695,18 @@ const IA = (() => {
       const x = await prova(f, msgs, tok, true); if (x) return x;
     }
     // 07/12 (D4, D5): ora vera di ripresa = la prima pausa che finisce tra i candidati (corpo del 429, sovraccarico, timeout); 0 = non nota
-    const fino = forn.map(f => Math.max(sm(f.prov, f.modello).finoA, (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA)).filter(t => t > Date.now());
+    // 10/12 notte (giro v6 farmacologia, 0 pronte su 36): anche la finestra dei token al minuto (x-ratelimit-remaining-tokens basso) è una pausa con un'ora di fine
+    const finestra = (s: ReturnType<typeof sm>) => s.rest && s.rest.finoA > Date.now() && s.rest.tok < tok + out ? s.rest.finoA : 0;
+    const fino = forn.map(f => Math.max(sm(f.prov, f.modello).finoA, finestra(sm(f.prov, f.modello)), (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA)).filter(t => t > Date.now());
     const riprovaIl = fino.length ? Math.min(...fino) : 0, verso = riprovaIl ? ': riprova verso le ' + ora2(riprovaIl) : '';
+    // 10/12 notte: chi lavora in sottofondo (coda quiz) passa `attendi`: se la prima pausa finisce entro quel tempo si aspetta e si riprova,
+    // invece di buttare il lotto. Prima il revisore cieco su Groq consumava la finestra di 8000 token/min e la correzione, pochi secondi dopo,
+    // trovava tutto «in pausa»: il lotto si rigenerava da capo all'infinito. Le chiamate dell'interfaccia (senza `attendi`) non aspettano.
+    const resta = (o.attendi || 0) - (riprovaIl - Date.now());
+    if (o.attendi && riprovaIl && resta >= 0 && (!provati || (ultimo && ultimo.stato === 429))) {
+      await new Promise(ok => setTimeout(ok, riprovaIl - Date.now() + 250));
+      return invia(msgs, r, { ...o, attendi: Math.max(0, resta - 250) }, comeJson);
+    }
     /** Errore che passa aspettando: `transitorio` e `riprovaIl` dicono alla coda di rimandare all'ora giusta invece di fermarsi. */
     const transitorio = (msg: string): Error => { const e: any = new Error(msg); e.transitorio = true; if (riprovaIl) e.riprovaIl = riprovaIl; return e; };
     if (!provati) {

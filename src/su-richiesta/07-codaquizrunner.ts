@@ -349,7 +349,11 @@ const CodaQuizRunner = (() => {
     return qs.slice(0, n);
   }
   const ritardo = (errore: string, tentativi: number) => /429|limite|quota|pausa/i.test(errore) ? 65e3 : Math.min(15 * 60e3, 30e3 * Math.pow(2, Math.min(5, tentativi)));
+  /** 10/12 (collaudo notturno): candidate scritte ma non revisionate perché il revisore è caduto, per lavoro. Valgono solo per le stesse pagine
+   *  e per 6 ore; in memoria (app chiusa: si riscrive come prima). */
+  const daRivedere = new Map<string, { chiave: string; t: number; candidate: any[]; modelli: string[] }>();
   async function avanza(account: string, proprietario = CodaQuiz.proprietarioTab(), d: DipendenzeRunnerQuiz = {}): Promise<EsitoPassoCodaQuiz> {
+    let chiaveLotto = '';
     const ora = d.ora || (() => Date.now()), t0 = ora();
     if (!await CodaQuiz.acquisisciLease(account, proprietario, t0, 120000)) return { esito: 'occupato' };
     let l: LavoroQuiz | null = null;
@@ -403,11 +407,14 @@ const CodaQuizRunner = (() => {
       await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined');
       const sp = l.specifica as unknown as SpecificaGenerazioneQuiz, archetipo = sp.archetipo ? String(sp.archetipo) : undefined, lid = l.id;
       const gia = [...(l.risultati || []), ...(l.revisioni || []).map(x => x.domanda), ...(l.revisioniStoriche || []).map(x => x.domanda)].map(q => String(q.domanda || '')).filter(Boolean);
+      chiaveLotto = n + '|' + pagine.map(p => p.n + ':' + p.testo.length).join(',');
+      const tenute = daRivedere.get(lid); daRivedere.delete(lid);
+      const riprendi = tenute && tenute.chiave === chiaveLotto && ora() - tenute.t < 6 * 36e5 ? { candidate: tenute.candidate, modelli: tenute.modelli } : undefined;
       const battito = setInterval(() => { CodaQuiz.rinnovaLease(account, proprietario, Date.now(), 120000).catch(e => console.warn('CodaQuizRunner: rinnovo lease fallito', e)); }, 30000);
       let g: Awaited<ReturnType<typeof CervelloQuiz.daPagine>>;
       try {
         g = await CervelloQuiz.daPagine({ materia: String(sp.materia || 'Studio'), argomento: String(sp.argomento || sp.materia || 'contenuto fornito'), extra: [sp.step, sp.microstep].filter(Boolean).join(' · '),
-          nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, pagine, maxOut, budgetPrompt: piano?.caratteri,
+          nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, pagine, maxOut, budgetPrompt: piano?.caratteri, riprendi,
           chiama: d.chiama ? (m, fase, o) => d.chiama!(m as Array<{ role: string; content: string }>, { ...(o as any), archetipo, fase }) : undefined }, d.passo || (() => undefined));
       } finally { clearInterval(battito); }
       const fatti = (l.risultati || []).length, micro = sp.microstep ? String(sp.microstep) : undefined;
@@ -429,6 +436,7 @@ const CodaQuizRunner = (() => {
       const x = e as { transitorio?: boolean; riprovaIl?: number }, riprovaIl = Number(x && x.riprovaIl) || 0;
       const msg = String(e instanceof Error ? e.message : e), quando = riprovaIl > ora() ? riprovaIl : ora() + ritardo(msg, l ? l.tentativi : 0);
       if (!l) throw e;
+      { const dr = (e as { daRivedere?: { candidate: any[]; modelli: string[] } })?.daRivedere; if (dr && chiaveLotto && dr.candidate.length) daRivedere.set(l.id, { chiave: chiaveLotto, t: ora(), ...dr }); }
       // E1 (05/12/2026): un esito incerto non ferma più la coda in attesa dell'utente. Il router ha già provato gli altri fornitori;
       // se arriva qui, il pool è esaurito: si rimanda con la ripresa automatica. I doppioni li ferma il cervello («già presenti» + banca).
       // 05/12: «testo troppo lungo» non passa aspettando: niente riprova automatica con «limite del provider», il lavoro va in pausa col motivo vero.
