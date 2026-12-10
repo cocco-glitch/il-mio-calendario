@@ -33,12 +33,28 @@ async function avviaProvaAFreddo(k: string): Promise<void> {
   const ok = await chiedi('Prova a freddo · ' + Studio.etichetta(k), [{ testo: 'Inizia la prova', valore: 'si' }],
     'Fai la scheda «' + s.titolo + '» SENZA aver studiato: rispondi d\'istinto. Non cambia i punteggi: serve a fissare meglio le risposte quando poi studi.');
   if (!ok) return;
-  apriQuiz(t.pk, t.mat.m, micro, s, d => {
+  const salva = (d: RisultatoQuiz) => {
     if (d.errori) return;
     const r: Pretest = { id: 'pre-' + k, type: 'pretest', updatedAt: 0, k, schedaId: s.id, data: ymd(new Date()), pct: d.pct, giuste: d.giuste, totale: d.totale };
     Stato.salva(r);
     avviso('🧊 Prova a freddo: ' + d.pct + '%. Non conta: ora studia lo step. Alla fine rifai questa scheda e guarda quanto sei migliorato.', 10000);
-  });
+    spuntaFreddo(k);
+  };
+  // U-073 (R8): con le domande già nell'app (banca pubblicata, copia locale, pacchetto) la prova si fa in QuizApp, senza
+  // Google; in modo prova (niente statq, tentativo o carte) e a correzione finale. Solo una scheda che esiste soltanto come
+  // quiz HTML su Drive passa dal quiz di Drive.
+  let locali = false;
+  try { locali = (await Banca.scheda(t.pk, t.mat.m, micro, s, true)).domande.length > 0; } catch (_) { /* solo su Drive */ }
+  if (locali) void QuizApp.apri(t.pk, t.mat.m, micro, s, undefined, { occh: '🧊 Prova a freddo · ' + Studio.etichetta(k) + ' · non conta', titolo: s.titolo,
+    modo: 'esame', prova: true, fine: salva, chiudi: () => disegna() });
+  else apriQuiz(t.pk, t.mat.m, micro, s, salva);
+}
+
+/** U-073 I2: la voce «Prova a freddo» dello step nella sessione aperta si spunta da sola, qualunque sia la strada della prova. */
+function spuntaFreddo(k: string): void {
+  const sx = sessioneAperta(), i = sx ? sx.voci.findIndex(v => v.tipo === 'freddo' && v.k === k && !v.fatto && !v.esclusa) : -1;
+  if (i < 0) return;
+  void caricaMotoreStudio().then(() => StudiaOra.segnaFatto(i)).catch(e => console.warn('Prova a freddo: spunta della sessione', e));
 }
 
 /** Pulsanti "Prova a freddo" per gli step di oggi non ancora iniziati (riquadro Studio di oggi). */

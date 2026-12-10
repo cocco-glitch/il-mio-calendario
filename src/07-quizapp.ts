@@ -597,6 +597,7 @@ const QuizApp = (() => {
       registrato = true;
       r.tentativo = rec.id;r.completo=P.every(fatta);
       if (!gen && !diagnostica) Cattura.salva(s.id, r);
+      if (prova && info && info.fine) info.fine(r);   // U-073: la prova a freddo riceve il risultato (non salvato altrove)
       if (gen && !diagnostica && info && info.verifica) { r.verifica = true; if (info.focus) r.focus = info.focus; if (info.fine) info.fine(r); else Cattura.salva(s.id, r); }   // F1/F2 (S9): mini-verifica dei concetti
       if (gen && !diagnostica && Stato.prendi<QCreato>(s.id)?.type === 'qcreato') {
         toastAnnulla?.remove();

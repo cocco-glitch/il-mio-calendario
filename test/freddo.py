@@ -20,6 +20,8 @@ with sync_playwright() as p:
     pg.clock.install(time='2026-11-12T09:00:00+01:00')
     pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano() && Studio.pkStep().length >= 3")
     pg.evaluate("(q => { window.serveGoogle = () => false; Studio.idQuiz = async () => 'q1'; Drive.scaricaTesto = async () => q; })(%s)" % json.dumps(QUIZ))
+    # U-073: qui si prova la strada del quiz HTML di Drive (scheda non nella banca); quella nell'app è in u073_freddo_locale.py
+    pg.evaluate("() => { const vera = Banca.scheda; Banca.scheda = async (pk, m, micro, s, solo) => { if (solo) throw new Error('solo su Drive'); return vera(pk, m, micro, s, solo); }; }")
     pg.evaluate("vai('oggi')"); pg.wait_for_timeout(200)
     chips = pg.locator('.chip', has_text='Prova a freddo')
     ok(chips.count() == 2 and 'Bio 2.2' in chips.nth(0).inner_text() and 'Chi 2.3' in chips.nth(1).inner_text(), 'Oggi: prova a freddo per Bio 2.2 e Chi 2.3')
