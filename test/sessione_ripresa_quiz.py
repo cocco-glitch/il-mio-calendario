@@ -29,7 +29,7 @@ with sync_playwright() as p:
       Timer.avvia({titolo:'Studia ora · collegamento',durata:25,sessioneOra:'sor-link'});StudiaOraUI.sessione();
     }""")
     pg.get_by_role('button',name='Quiz collegato',exact=True).click()
-    pg.get_by_role('button',name="Quiz nell'app",exact=True).click()
+    pg.get_by_role('button',name="Inizia il quiz",exact=True).click()  # U-073 I4
     pg.wait_for_selector('#qz-ans');pg.fill('#qz-ans','42');pg.locator('.qz-fill button[type=submit]').click()
     pg.click('[data-az="avanti"]');pg.fill('#qz-ans','bozza da riprendere')
     pg.evaluate('() => Stato.scritto()')

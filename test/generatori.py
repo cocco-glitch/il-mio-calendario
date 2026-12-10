@@ -21,7 +21,7 @@ try:
             for k, v in r.items(): print(k, '|', v['es']['q'], '|', v['es']['o'], '|', v['es']['e'][-1])
         # UI: dalla scheda F-3.1.7-1 il pulsante esercizi nuovi
         pg.evaluate("() => { const t = trovaScheda('F-3.1.7-1'); apriScheda(t.pk, t.m, t.micro, t.s); }"); pg.wait_for_timeout(300)
-        pg.click('text=Esercizi nuovi'); pg.wait_for_selector('.qz-domanda')
+        pg.click('.foglio .tendina-btn[aria-label="Altri modi di fare il quiz"]'); pg.click('.tendina-menu >> text=Esercizi nuovi'); pg.wait_for_selector('.qz-domanda')   # U-073 I4: dal ⋯
         assert pg.locator('.qz-metro span').count() == 8
         assert pg.locator('[data-az=modifica]').count() == 0
         pg.click('[data-cert="2"]')

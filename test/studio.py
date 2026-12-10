@@ -61,7 +61,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("Studio.fatta('C-2.2.1-1')"), 'scheda spuntata')
     pg.evaluate("Drive.login()"); pg.wait_for_function("Drive.pronto")
     pg.locator('.voce-corpo', has_text='calcolo del calore').click(); pg.wait_for_selector('.foglio'); pg.screenshot(path='test/24-scheda.png')
-    pg.click('.foglio >> text=Apri il quiz'); pg.wait_for_selector('.visore-frame')
+    pg.click('.foglio .tendina-btn[aria-label="Altri modi di fare il quiz"]'); pg.click('.tendina-menu >> text=Quiz originale su Drive'); pg.wait_for_selector('.visore-frame')   # U-073 I4: il quiz HTML com'è, dal ⋯
     fr = pg.frame_locator('.visore-frame'); fr.locator('#t').wait_for()
     ok(fr.locator('#t').inner_text() == 'QUIZ FINTO ok 1', 'quiz aperto in-app, script e localStorage funzionano: ' + fr.locator('#t').inner_text())
     ok(pg.get_attribute('.visore-frame', 'sandbox').find('allow-same-origin') == -1, 'iframe isolato (niente same-origin)')

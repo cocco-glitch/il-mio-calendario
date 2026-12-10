@@ -96,7 +96,7 @@ with sync_playwright() as p:
     ok(n == '6/108/1', 'reimport con una parte in meno: le schede già importate restano, nessun duplicato: %s' % n)
     # 5) scheda → «🧩 Quiz nell'app» → errore con certezza alta
     pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove()); (() => { const t = trovaScheda('B-3.3.1-1'); apriScheda(t.pk, t.m, t.micro, t.s); })()")
-    pg.get_by_role('button', name="Quiz nell'app").click()
+    pg.get_by_role('button', name="Inizia il quiz").click()   # U-073 I4: un solo pulsante (domande del pacchetto → quiz dell'app)
     pg.wait_for_selector('.qz-domanda', timeout=8000)
     ok(pg.locator('.qz-cert [data-cert]').count() == 3, 'Allenamento Neuro: passo di certezza')
     pg.click('.qz-cert [data-cert="3"]')

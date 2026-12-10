@@ -76,7 +76,7 @@ with sync_playwright() as p:
     # 6) scheda → «🧩 Quiz nell'app»
     sk = banca[0]['sk']
     pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove()); (() => { const t = trovaScheda(%s); apriScheda(t.pk, t.m, t.micro, t.s); })()" % json.dumps(sk))
-    pg.get_by_role('button', name="Quiz nell'app").click()
+    pg.get_by_role('button', name="Inizia il quiz").click()   # U-073 I4: un solo pulsante (domande del pacchetto → quiz dell'app)
     pg.wait_for_selector('.qz-domanda', timeout=8000)
     ok('glicolisi' in pg.inner_text('.qz-domanda'), 'la scheda importata si apre nel quiz in app')
 

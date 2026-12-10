@@ -108,6 +108,17 @@ const MenuLungo = {
         : { t: 'Nuovo appunto su ' + et, ic: 'piu', f: () => apriAppunto(undefined, t ? { sub: k } : { titolo: v.t }) },
     ].filter(Boolean) as VoceLungo[];
   },
+  /** U-073 I4: varianti del quiz di una scheda (tocco prolungato su «Inizia il quiz» e ⋯ accanto); `prima` salva e chiude il foglio. */
+  scheda(pk: PkStep, m: string, micro: string, s: SchedaS, prima: () => void): VoceLungo[] {
+    const vai = (fn: () => void) => () => { prima(); fn(); };
+    const app = !pk.proprio || Dominio.haDomande(s.id), file = !pk.proprio || !!s.file;
+    return [
+      app ? { t: 'Quiz nell\'app', sotto: 'certezza, spiegazioni e ripassi', ic: 'quiz', f: vai(() => void QuizApp.apri(pk, m, micro, s)) } : null,
+      file && app ? { t: pk.proprio ? 'Apri il file' : 'Quiz originale su Drive', sotto: 'il file HTML com\'è', ic: 'documento', f: vai(() => void apriQuiz(pk, m, micro, s)) } : null,
+      Generatori.per(m, micro).length ? { t: 'Esercizi nuovi', sotto: 'numeri diversi a ogni giro', ic: 'ripeti', f: vai(() => void QuizApp.apri(pk, m, micro, s, () => Generatori.serie(m, micro))) } : null,
+      pk.proprio || Dominio.senzaAI() ? null : { t: 'Domande AI', sotto: 'nuove domande sulla scheda', ic: 'ai', f: vai(() => void AIGen.avvia(pk, m, micro, s)) },
+    ].filter(Boolean) as VoceLungo[];
+  },
   /** U-056: il ⋯ visibile accanto alla riga, con le stesse voci del tocco prolungato (regola ⭐: il tocco prolungato non è mai l'unica via). */
   tendinaVoce(v: VocePiano, p: PkPiano, g?: GiornoPiano): HTMLElement {
     const b = tendina('⋯', () => MenuLungo.voce(v, p, g).map(x => ({ testo: x.t, azione: x.f })), 'Azioni: ' + v.t);

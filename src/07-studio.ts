@@ -460,6 +460,16 @@ async function apriPdf(fileId: string, pagina: number, titolo: string): Promise<
   } catch (e: any) { avviso('Lettore non disponibile: ' + String(e.message || e)); }
 }
 
+/** U-073 I4 (R8): il quiz di una scheda con un solo motore. Con le domande già nell'app (banca pubblicata, copia locale,
+ *  pacchetto) QuizApp, senza Google; solo una scheda che esiste soltanto come quiz HTML su Drive (o un file di un corso
+ *  proprio senza domande) si apre com'è. */
+async function avviaQuizScheda(pk: PkStep, m: string, micro: string, s: SchedaS): Promise<void> {
+  if (pk.proprio && !Dominio.haDomande(s.id)) { void apriQuiz(pk, m, micro, s); return; }
+  let locali = false;
+  try { locali = (await Banca.scheda(pk, m, micro, s, true)).domande.length > 0; } catch (_) { /* solo su Drive */ }
+  if (locali) void QuizApp.apri(pk, m, micro, s); else void apriQuiz(pk, m, micro, s);
+}
+
 /** Foglio di una scheda: fatta, data, punteggio, nota errori, quiz, pagine del libro. */
 function apriScheda(pk: PkStep, m: string, micro: string, s: SchedaS, ripasso = false): void {
   const p = Studio.prog(s.id);
@@ -473,6 +483,7 @@ function apriScheda(pk: PkStep, m: string, micro: string, s: SchedaS, ripasso = 
   const L = pk.risorse.libri[m] || { nome: mat0(pk, m).libro || 'libro' } as LibroS;
   const blocchi = Studio.intervalli(Studio.pagineSet(s.pagine)).split(', ').filter(Boolean);
   const apribili = pk.risorse.libri[m] ? blocchi.filter(b => /^\d/.test(b)) : [];
+  const varianti = MenuLungo.scheda(pk, m, micro, s, () => { salva(); f.chiudi(); });
   const f = foglio({
     titolo: (ripasso ? '🧠 Ripasso · ' : '') + micro + ' · scheda ' + s.k + '/' + s.n,
     corpo: h('div.modulo', null,
@@ -480,11 +491,12 @@ function apriScheda(pk: PkStep, m: string, micro: string, s: SchedaS, ripasso = 
         h('div.chips', { style: { marginTop: '8px' } }, h('span.etichetta.' + (s.tipo === 'P' ? 'prior' : 'raff'), null, s.tipo === 'P' ? 'PRIORITARIA' : 'RAFFINAMENTO'), s.problemi ? h('span.etichetta', null, 'Problemi da risolvere') : null)),
       h('div.bottoni', null,
         h('button.btn', { onclick: () => { salva(); f.chiudi(); conFontiStudio(() => FontiStudioUI.apri(pk, m, micro, s)); } }, 'Inizia a studiare'),
-        h('button.btn', { onclick: () => { salva(); f.chiudi(); apriQuiz(pk, m, micro, s); } }, pk.proprio ? (s.file ? 'Apri il file' : 'Nessun file') : 'Apri il quiz'),
-        pk.proprio && !Dominio.haDomande(s.id) ? null : h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); QuizApp.apri(pk, m, micro, s); } }, '🧩 Quiz nell\'app'),   // v0.52: anche corsi propri con domande .imcpack
-        Generatori.per(m, micro).length ? h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); QuizApp.apri(pk, m, micro, s, () => Generatori.serie(m, micro)); } }, '🎲 Esercizi nuovi') : null,
-        pk.proprio || Dominio.senzaAI() ? null : h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); AIGen.avvia(pk, m, micro, s); } }, '🤖 Domande AI'),   // v0.52: nascosto senza chiavi AI
-        h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); Timer.avvia({ m, k: m + micro.split('.').slice(0, 2).join('.'), schedaId: s.id, titolo: s.titolo }); } }, '▶ Timer')),
+        // U-073 I4 (R8): un solo «Inizia il quiz» (nell'app se le domande sono locali, altrimenti il quiz di Drive); le varianti
+        // (app, originale su Drive, esercizi nuovi, domande AI) con il tocco prolungato e nel ⋯ visibile accanto (regola ⭐)
+        lungo(h('button.btn.scheda-quiz', { onclick: () => { salva(); f.chiudi(); void avviaQuizScheda(pk, m, micro, s); } },
+          pk.proprio && !Dominio.haDomande(s.id) ? (s.file ? 'Apri il file' : 'Nessun file') : 'Inizia il quiz'), () => varianti, 'Quiz della scheda'),
+        h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); Timer.avvia({ m, k: m + micro.split('.').slice(0, 2).join('.'), schedaId: s.id, titolo: s.titolo }); } }, '▶ Timer'),
+        varianti.length ? tendina('⋯', () => varianti.map(x => ({ testo: x.t, azione: x.f })), 'Altri modi di fare il quiz') : null),
       pk.proprio ? h('button.btn-testo', { onclick: () => { f.chiudi(); editorSchedaPropria(pk, mat0(pk, m), mat0(pk, m).sottostep.find(ss => ss.microstep.some(mm => mm.schede.some(x => x.id === s.id)))!, s); } }, 'Modifica scheda') : null,
       h('div.gruppo', null, riga('Fatta', fatta), riga('Data', data), riga('Punteggio %', punti), riga('Da rifare', rifare)),
       ripasso ? h('div.tenue.piccolo', null, 'Rifai il quiz senza guardare gli appunti, poi scrivi il nuovo punteggio: l\'app calcola il prossimo ripasso.') : h('div.tenue.piccolo', null, 'Con un punteggio sotto il ' + sogliaErrori() + '% la scheda va da sola in Studio → Errori.'),
