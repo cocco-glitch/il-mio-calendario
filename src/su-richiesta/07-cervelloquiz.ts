@@ -76,14 +76,19 @@ const CervelloQuiz = (() => {
     for (let i = gia.length - 1; i >= 0 && out.length < 40; i--) { const q = gia[i].length > 90 ? gia[i].slice(0, 89) + '…' : gia[i]; if (tot + q.length + 3 > max) break; out.unshift(q); tot += q.length + 3; }
     return out;
   }
-  function msgGenera(o: { argomento: string; materia: string; cosa: string; extra: string }, fonti: Fonte[], nMcq: number, nFill: number, gia: string[], applicazioni: string[], feedback = ''): { role: string; content: string }[] {
-    return [{ role: 'system', content: 'Sei un docente esperto che scrive schede di quiz di ' + o.materia + '. Regole obbligatorie:\n- ' + REGOLE.join('\n- ') + MemoriaIA.linee('quiz', 8) + '\nRispondi SOLO con JSON valido: {"applicazioni":["sottoargomento — azione concreta"],"domande":[{"applicazione","t","lv","q","o","e","ew","a","show","r","cit":[{"s"}]}]}.' },
+  function msgGenera(o: { argomento: string; materia: string; cosa: string; extra: string }, fonti: Fonte[], nMcq: number, nFill: number, gia: string[], applicazioni: string[], feedback = '', fatti = ''): { role: string; content: string }[] {
+    // 10/12 variante B «fatti ancorati»: al posto delle FONTI il blocco dei FATTI già verificati; la citazione la mette l'app dal fatto
+    const regole = fatti ? FattiQuiz.regole(REGOLE) : REGOLE;
+    return [{ role: 'system', content: 'Sei un docente esperto che scrive schede di quiz di ' + o.materia + '. Regole obbligatorie:\n- ' + regole.join('\n- ') + MemoriaIA.linee('quiz', 8) + '\nRispondi SOLO con JSON valido: {"applicazioni":["sottoargomento — azione concreta"],"domande":[{"applicazione","t","lv","q","o","e","ew","a","show","r",' + (fatti ? '"fi"' : '"cit":[{"s"}]') + '}]}.' },
       { role: 'user', content: 'ARGOMENTO: ' + o.argomento + '\nCOSA VOGLIO: ' + o.cosa + (o.extra ? '\nINDICAZIONI: ' + o.extra : '') + '\n\nScrivi ' + (nMcq ? nMcq + ' domande a risposta multipla' : '') + (nMcq && nFill ? ' e ' : '') + (nFill ? nFill + ' completamenti' : '') + ' (prima le multiple).'
         + (applicazioni.length ? '\nUsa queste applicazioni, copiando il nome esatto in ogni domanda: ' + JSON.stringify(applicazioni)
           : '\nRicava dalle fonti le applicazioni richieste per questo argomento, incluse quelle che non entrano nel quiz. Elencale in applicazioni. Per ogni domanda copia in applicazione la voce che mette alla prova.')
         + (gia.length ? '\n\nDOMANDE GIÀ PRESENTI (non ripeterle):\n- ' + gia.join('\n- ') : '') + (feedback ? '\n\nCORREGGI QUESTI PROBLEMI:\n' + feedback : '')
-        + '\n\nFONTI:\n' + numera(fonti).testo }];
+        + (fatti ? '\n\nFATTI:\n' + fatti : '\n\nFONTI:\n' + numera(fonti).testo) }];
   }
+  /** 10/12 variante B «fatti ancorati» (esperimento A/B): logica in su-richiesta/07-cervellofatti.ts, chunk quiz-fatti.js caricato solo se accesa
+   *  (localStorage imc-quiz-variante = 'fatti'; collaudo: coda_vera.py --variante fatti). Spenta = percorso di sempre, nessun peso in più. */
+  const variante = (): string => { try { return localStorage.getItem('imc-quiz-variante') || ''; } catch { return ''; } };
   /** 09/12 (caso peggiore del collaudo: 25 scarti su 53 per «citazione non trovata», Cohere senza citazioni o tradotte): le frasi delle fonti
    *  hanno un numero ⟨n⟩; il modello indica il numero e l'app incolla la frase esatta. Universale (qualsiasi lingua e materia), meno token in uscita. */
   const NUMERATE = new WeakMap<Fonte[], { testo: string; frasi: string[]; pag: string[] }>();
@@ -307,21 +312,29 @@ const CervelloQuiz = (() => {
       // 05/12: l'elenco «già presenti» usa solo lo spazio che resta nel budget del prompt (coda), al massimo GIA_MAX caratteri
       const senza = c.budgetPrompt ? msgGenera(oo, c.fonti, multiple, completamenti, [], applicazioni, feedback).reduce((t, m) => t + m.content.length, 0) : 0;
       const gia = ultimeGia(tutte, c.budgetPrompt ? Math.min(GIA_MAX, c.budgetPrompt - senza) : GIA_MAX);
-      const r = await chiediMisurato(c.misure, msgGenera(oo, c.fonti, multiple, completamenti, gia, applicazioni, feedback), 'genera', { temp: .5, schema: schema(!!multiple) });
+      // 10/12 variante B: prima i fatti (frasi vere, sparsi), poi una multipla per fatto; senza fatti validi il lotto segue il percorso di sempre
+      let fq: { fatti: { s: number }[]; testo: string } | null = null;
+      if (multiple && !completamenti && variante() === 'fatti') {
+        await caricaChunk('quiz-fatti.js', () => typeof FattiQuiz !== 'undefined');
+        fq = await FattiQuiz.prepara((m, op) => chiediMisurato(c.misure, m, 'genera', op), oo, numera(c.fonti), multiple, gia, x => c.modelli.add(x));
+      }
+      const r = await chiediMisurato(c.misure, msgGenera(oo, c.fonti, fq ? fq.fatti.length : multiple, fq ? 0 : completamenti, gia, applicazioni, feedback, fq?.testo), 'genera',
+        { temp: .5, schema: fq ? FattiQuiz.schema(schema(true)) : schema(!!multiple) });
       c.modelli.add(r.modello);
       if (c.imparaApplicazioni && !applicazioni.length && Array.isArray(r.j?.applicazioni)) {
         for (const nome of r.j.applicazioni) {
           if (typeof nome === 'string' && nome.trim() && !applicazioni.includes(nome.trim())) applicazioni.push(nome.trim());
         }
       }
-      for (const d of (r.j?.domande || []).slice(0, multiple + completamenti)) {
+      for (const [i, d] of (r.j?.domande || []).slice(0, multiple + completamenti).entries()) {
         const applicazione = typeof d.applicazione === 'string' ? d.applicazione.trim() : '';
         if (c.soloApplicazione && applicazione !== c.soloApplicazione) continue;
         // 06/12 (quiz da 14 fermo a 8): i modelli scrivono lo spazio come «…», «[...]» o «____» e «a» come testo singolo;
         // il controllo locale voleva «……» e un array e scartava tutti i completamenti. Si riportano alla forma attesa.
         const fill = !multiple && d && typeof d.q === 'string' ? { a: typeof d.a === 'string' ? [d.a] : d.a,
           q: /……|\.\.\.|___/.test(d.q) ? d.q : d.q.replace(/\[\s*…+\s*\]|\(\s*…+\s*\)|_{2,}|…+/, '……') } : {};
-        out.push({ ...d, ...fill, cit: citDaNumeri(d.cit, c.fonti), _prov: r.prov, _da: r.prov + (r.modello ? ':' + r.modello : ''), applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
+        // variante B: la citazione è la frase del fatto (numero «fi», altrimenti lo stesso posto), mai il testo scritto dal modello
+        out.push({ ...d, ...fill, cit: citDaNumeri(fq ? [{ s: FattiQuiz.s(fq.fatti, d, i) }] : d.cit, c.fonti), _prov: r.prov, _da: r.prov + (r.modello ? ':' + r.modello : ''), applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
           t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento' });
       }
     };

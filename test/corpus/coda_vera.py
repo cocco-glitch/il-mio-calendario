@@ -24,6 +24,7 @@ a.add_argument('--q', type=int, default=12)
 a.add_argument('--etichetta', default='prova')
 a.add_argument('--libro', default='')
 a.add_argument('--testo', default='')
+a.add_argument('--variante', default='', help="'fatti' = variante B «fatti ancorati» (A/B, 10/12); vuoto = percorso di sempre")
 a.add_argument('--solo-indice', action='store_true', help='estrae indice e unità, le stampa ed esce (0 token)')
 a.add_argument('--tetto-min', type=int, default=int(os.environ.get('IMC_TETTO_MIN', '45')))
 arg = a.parse_args()
@@ -100,6 +101,7 @@ with sync_playwright() as p:
     for prov in CHIAVI:
         pg.evaluate("p => IA.impostaChiave(p, (%s)[p] || 'x'.repeat(40))" % ('{ ' + ', '.join('%s: %s' % kv for kv in FALSE.items()) + ' }'), prov)
     pg.evaluate(REGISTRA)
+    pg.evaluate("v => v ? localStorage.setItem('imc-quiz-variante', v) : localStorage.removeItem('imc-quiz-variante')", arg.variante)
     ACC = pg.evaluate("CodaQuiz.accountAttuale()")
     pagine = sorted({x['n']: x for u in unita for x in u['pagine']}.values(), key=lambda x: x['n'])
     piano = {'totale': arg.q * len(unita), 'avvisi': [], 'perMicrostep': [{'id': 'u%d' % i, 'quantita': arg.q, 'motivi': [], 'argomento': u['argomento'], 'pagine0': u['pagine0']} for i, u in enumerate(unita)]}
@@ -147,7 +149,7 @@ for l in out['lavori']:
     righe.append({'argomento': l['argomento'][:60], 'q': l['quantita'], 'pronte': pronte, 'stato': l['stato'], 'lotti': len(l['lotti']), 'auto': l['autoGiri'],
                   'richieste': sum(x['richieste'] for x in l['lotti']), 'ottenute': sum(x['ottenute'] for x in l['lotti']), 'sospese': len(l['sospese']), 'motivo': l['ultimoErrore']})
 s = time.time() - t0
-riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta, 'chiavi': CHIAVI, 'unita': len(unita), 'q': arg.q,
+riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta, 'variante': arg.variante, 'chiavi': CHIAVI, 'unita': len(unita), 'q': arg.q,
              'richieste': tot_r, 'pronte': tot_p, 'tasso': round(tot_p / tot_r, 3) if tot_r else 0, 'complete': sum(1 for x in righe if x['stato'] == 'completato'),
              'resaLotti': round(sum(x['ottenute'] for x in righe) / max(1, sum(x['richieste'] for x in righe)), 3),
              's': round(s), 'oltreTetto': fermo, 'chiamate': len(out['chiamate']), 'errori': len([x for x in out['chiamate'] if x.get('errore')]),

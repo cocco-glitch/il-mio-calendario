@@ -48,6 +48,7 @@
   "profilo-studio.js": {"moduli": ["07-profilostudio.js"], "nota": "D19 (06/12): profilo di studio a schede, al primo piano o a «Modifica»"},
   "quiz-piano.js": {"moduli": ["07-quizpiano.js"]},
   "quiz-cervello.js": {"moduli": ["07-filtroquiz.js", "07-cervelloquiz.js"], "nota": "09/12: anche il filtro locale delle domande (FiltroQuiz), prima in app.js"},
+  "quiz-fatti.js": {"moduli": ["07-cervellofatti.js"], "nota": "10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa"},
   "studio-verifica.js": {"moduli": ["07-qualitafontestudio.js", "07-studioverificaui.js"]},
   "sessione-studio.js": {"moduli": ["07-sessionestudioui.js"]},
   "preparazione.js": {"moduli": ["07-preparazione.js"]}
