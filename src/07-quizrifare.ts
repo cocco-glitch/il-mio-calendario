@@ -3,7 +3,7 @@
 // Lo SRS per domanda (statq.neuro.due, BP3) prima era letto solo dentro un quiz già aperto: la promessa
 // «tornano già oggi in cima al ripasso» non si avverava. Qui le domande scadute (illusioni di competenza in testa)
 // diventano un quiz unico, proposto in Studia ora e nella card «Adesso» di Oggi. ~1 minuto a domanda, massimo 10.
-// Sorgenti delle domande: quiz creati in app (qcreato), pacchetti .imcpack (Dominio.domandeDi), schede del proprietario (Banca).
+// Sorgenti delle domande: archivi del dispositivo dalla facciata ArchivioQuiz (U-030), schede del proprietario (Banca).
 // In v0.59 diventa l'adapter di CodaRipasso per questa sorgente.
 
 const QuizRifare = (() => {
@@ -15,10 +15,8 @@ const QuizRifare = (() => {
    *  solo in modo asincrono: per loro basta la scheda. */
   const risolvibile = (s: StatQ) => {
     if (!s.sk) return false;
-    const c = (l: readonly DomB[]) => l.some(d => 'sq-' + d.id === s.id);
-    const qc = qcreato(s.sk); if (qc) return c(qc.domande);
-    const imc = Dominio.domandeDi(s.sk); if (imc) return c(imc);
-    return !!trovaScheda(s.sk);
+    const l = ArchivioQuiz.scheda(s.sk);   // U-030 A1: quiz creati in app e pacchetti dalla facciata (domande nascoste escluse)
+    return l ? l.some(d => 'sq-' + d.id === s.id) : !!trovaScheda(s.sk);
   };
   const urgenza = (s: StatQ) => s.neuro && s.neuro.tag && s.neuro.tag.includes('illusione_competenza') ? 0 : 1;
 
@@ -40,9 +38,8 @@ const QuizRifare = (() => {
       if (ids && !ids.has(s.id)) continue;
       let lista = cache.get(s.sk);
       if (!lista) {
-        const qc = qcreato(s.sk), imc = Dominio.domandeDi(s.sk), t = !qc && !imc ? trovaScheda(s.sk) : null;
-        if (qc) lista = qc.domande;
-        else if (imc) lista = Banca.applica(imc.map(d => ({ ...d })), s.sk);
+        const loc = ArchivioQuiz.scheda(s.sk), t = !loc ? trovaScheda(s.sk) : null;
+        if (loc) lista = loc;
         else if (t) { try { const b = await Banca.scheda(t.pk, t.m, t.micro, t.s); lista = b.domande; Object.assign(imm, b.immagini); } catch (e) { console.warn('QuizRifare: scheda non caricata', s.sk, e); lista = []; } }
         else lista = [];
         cache.set(s.sk, lista);

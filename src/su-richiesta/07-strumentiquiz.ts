@@ -82,8 +82,7 @@ const StrumentiQuiz = (() => {
   function datiDossier(nome: string, codice: string): DatiDossier {
     const ms = MasterPrompt.slug(nome), cod = codice.toLowerCase();
     const testi = new Map<string, DomB>();
-    for (const b of Stato.tutti<BancaImcRec>('bancaimc')) for (const d of b.domande || []) if (d && d.id) testi.set(d.id, d);
-    for (const q of Stato.tutti<QCreato>('qcreato')) for (const d of q.domande || []) if (d && d.id) testi.set(d.id, d);
+    for (const v of ArchivioQuiz.locali()) testi.set(v.d.id, v.d);   // U-030 A2: anche le domande aggiunte e le modifiche ai pacchetti
     const stat: StatD[] = [];
     for (const s of Stato.tutti<StatQ>('statq')) {
       const sk = String(s.sk || '').toLowerCase();

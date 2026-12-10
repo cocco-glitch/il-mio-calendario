@@ -43,8 +43,8 @@ const MappaConcetti = (() => {
     const v = l.indice || [], nomi = new Set([l.nome, ...l.pdf.map(p => p.nome)].map(nrm)), con = typeof Concetti !== 'undefined';
     const pdf = (p: PaginaStampata): number | null => l.mappa && typeof MappaPagine !== 'undefined' ? MappaPagine.aPdf(l.mappa, p) : typeof p === 'number' ? p : /^\d+$/.test(String(p)) ? +p : null;
     const da = v.map(x => pdf(x.pagina)), conti = v.map(() => [0, 0]), mem = v.map(() => new Set<string>());
-    for (const q of Stato.tutti<QCreato>('qcreato')) for (const d of q.domande || []) {
-      const s = Stato.prendi<StatQ>('sq-' + d.id), cc = con && d.concetto ? 'mem-con-' + Carte.hash(Concetti.chiave(q.id, d.concetto)) : '';
+    for (const { d, sk } of ArchivioQuiz.locali()) {   // U-030 A4: anche i pacchetti importati che citano le pagine del libro
+      const s = Stato.prendi<StatQ>('sq-' + d.id), cc = con && d.concetto ? 'mem-con-' + Carte.hash(Concetti.chiave(sk, d.concetto)) : '';
       if ((!s || s.deleted || !s.n) && !cc) continue;
       for (const c of d.cit || []) {
         const m = /\bpp?\.\s*(\d+)/i.exec(String(c.f || '')); if (!m || !nomi.has(nrm(String(c.f).split(/[,(]/)[0]))) continue;

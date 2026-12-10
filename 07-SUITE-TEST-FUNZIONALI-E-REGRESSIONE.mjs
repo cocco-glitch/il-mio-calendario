@@ -1257,7 +1257,8 @@ t('v0.58 Q4: segnaliIper usa materiaQ (quiz creati in app «qc-…» contano per
 await t('v0.58 Q2: QuizRifare.dovute — l\'illusione di oggi torna oggi, in testa', async () => {
   const d = path.join(TMP, 'qr'); fs.mkdirSync(d);
   fs.copyFileSync(path.join(SRC, '07-quizrifare.ts'), path.join(d, 'qr.ts'));
-  try { execFileSync(process.execPath, [path.join(RADICE, 'node_modules', 'typescript', 'bin', 'tsc'), '--target', 'es2020', '--noEmitOnError', 'false', '--outDir', 'out', 'qr.ts'], { cwd: d, stdio: 'pipe' }); }
+  fs.copyFileSync(path.join(SRC, '07-archivioquiz.ts'), path.join(d, 'aq.ts'));   // U-030 A1: QuizRifare legge dalla facciata
+  try { execFileSync(process.execPath, [path.join(RADICE, 'node_modules', 'typescript', 'bin', 'tsc'), '--target', 'es2020', '--noEmitOnError', 'false', '--outDir', 'out', 'aq.ts', 'qr.ts'], { cwd: d, stdio: 'pipe' }); }
   catch (_) { /* tipi globali dell'app assenti: emette comunque */ }
   const recs = [
     { id: 'sq-1', sk: 'C-1-1', neuro: { due: '2026-11-17', tag: [] } },
@@ -1267,7 +1268,7 @@ await t('v0.58 Q2: QuizRifare.dovute — l\'illusione di oggi torna oggi, in tes
     { id: 'sq-5', sk: 'C-1-1', deleted: true, neuro: { due: '2026-11-01', tag: [] } },
   ];
   const sb = { console, Stato: { tutti: () => recs, prendi: () => null }, Dominio: { domandeDi: () => null }, trovaScheda: sk => sk === 'C-1-1' ? { pk: {}, m: 'C' } : null, ymd: () => OGGI };
-  vm.createContext(sb); vm.runInContext(fs.readFileSync(path.join(d, 'out', 'qr.js'), 'utf8') + '\n;this.QuizRifare = QuizRifare;', sb);
+  vm.createContext(sb); vm.runInContext(fs.readFileSync(path.join(d, 'out', 'aq.js'), 'utf8') + '\n' + fs.readFileSync(path.join(d, 'out', 'qr.js'), 'utf8') + '\n;this.QuizRifare = QuizRifare;', sb);
   const ids = sb.QuizRifare.dovute(OGGI).map(s => s.id);
   eq(ids, ['sq-2', 'sq-1'], 'illusione prima, futuro/irrisolvibile/eliminato esclusi');
   eq(sb.QuizRifare.minuti(25), 10, 'massimo 10 minuti');

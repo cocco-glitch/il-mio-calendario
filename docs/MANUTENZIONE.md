@@ -119,6 +119,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `studio-verifica.js` | qualitafontestudio, studioverificaui |  |
 | `sessione-studio.js` | sessionestudioui |  |
 | `preparazione.js` | preparazione |  |
+| `archivio-quiz.js` | archivioquizcerca | U-030 (10/12): Cerca › Domande su tutti gli archivi (facciata ArchivioQuiz in app.js), al primo «Cerca» |
 | `strumenti-quiz.js` | gli altri 15: centro, centroui, codaquiz, codaquizqualita, codaquizrunner, codaquizui, contratto, diagnosiquiz, dossier, masterprompt, pianificazionequiz, profiliai, quoteui, strumentiquiz, validatore | si forma da solo con i moduli non assegnati |
 | (non pubblicati) | conservati | controllati da tsc, fuori da dist/ |
 <!-- /mappa-chunk -->
