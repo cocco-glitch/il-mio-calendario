@@ -11,6 +11,7 @@
 type TipoComposto = 'deboli' | 'cumulativo';
 interface CandidatoQuiz { sk: string; etichette: string[]; materia: string; r: number; peggiore: StatoConcetto; }
 interface OpzComposto { tipo: TipoComposto; materie: string[]; n: number; esame: boolean; minuti: number; titolo?: string; piano?: string; voce?: string;
+  /** U-073: simulazione d'esame anche senza un piano (ingressi generali). */ sim?: boolean;
   strumenti?: StrumentiQ; penalita?: number; formato?: FormatoEsameQ; step?: string; micro?: string; }
 interface SimulazioneApp extends Simulazione { piano?: string; voce?: string; errate?: [string, string][]; }
 
@@ -155,7 +156,7 @@ const ComponiQuiz = (() => {
     if (!lista.length) { avviso(formato === 'quiz' ? '⚠️ Domande non disponibili (serve la connessione la prima volta).' : 'Nessuna domanda disponibile per questo tipo di prova.', 6000); return; }
     if (precedenti.size && lista.every(d => precedenti.has(d.id))) { avviso('Per una nuova combinazione servono altre domande in questo ambito.'); return; }
     if (lista.length < o.n) avviso('Disponibili ' + lista.length + ' domande su ' + o.n + '. Puoi aggiungerne da Studio con «Genera quiz in app».', 8000);
-    const sim = !!o.piano;
+    const sim = !!o.piano || !!o.sim;
     apriMisto(lista, immagini, focus, { occh: (sim ? '📝 Simulazione d\'esame' : o.tipo === 'deboli' ? '🎯 Quiz sui punti deboli' : '📚 Quiz cumulativo') + ' · ' + lista.length + ' domande · '
       + gruppi.length + (gruppi.length === 1 ? ' scheda' : ' schede') + (o.esame ? ' · correzione alla fine' + (o.minuti ? ' · ' + o.minuti + ' min' : '') : ''),
       titolo: o.titolo || (o.materie.length ? o.materie.map(nomeMateria).join(' · ') : 'Tutte le materie'), esame: o.esame, minuti: o.esame ? o.minuti : 0,

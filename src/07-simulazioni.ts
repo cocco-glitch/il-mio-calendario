@@ -34,7 +34,14 @@ const Simulazioni = (() => {
   return { file, tutte, minutiPredefiniti };
 })();
 
-/** Elenco dei file di simulazione da scegliere. */
+/** U-073 (R8): ingresso unico alla simulazione d'esame (Oggi, Studio › Esami, menu dell'esame). Si fa nell'app con le domande
+ *  locali delle schede studiate, senza Google; i file di Drive sono una seconda scelta nello stesso foglio (configuraQuizComposto). */
+function nuovaSimulazione(): void {
+  void caricaMotoreStudio().then(() => ComponiQuiz.apri({ tipo: 'cumulativo', esame: true, n: 27, sim: true }))
+    .catch(e => { console.warn('Simulazione', e); avviso('Simulazione non disponibile: serve la connessione la prima volta.'); });
+}
+
+/** Elenco dei file di simulazione su Drive (seconda scelta della simulazione, e voci VERIFICA del piano). */
 async function apriSimulazioni(): Promise<void> {
   if (serveGoogle()) return;
   const corpo = h('div.modulo', null, h('div.vuoto.centro', null, 'Cerco le simulazioni su Drive…'));
@@ -112,7 +119,7 @@ function prossimaSim(): string {
 function sezioneSimulazioni(): HTMLElement {
   const s = Simulazioni.tutte();
   return h('section.card', null, h('h2.card-titolo', null, 'Simulazioni a tempo'),
-    h('div.bottoni', null, h('button.btn', { onclick: apriSimulazioni }, '▶ Nuova simulazione (' + Simulazioni.minutiPredefiniti() + ' min)'),
+    h('div.bottoni', null, h('button.btn', { onclick: () => nuovaSimulazione() }, '▶ Nuova simulazione (' + Simulazioni.minutiPredefiniti() + ' min)'),
       s.length ? h('button.btn.neutro', { onclick: () => {
         void caricaChunk('quiz-configura.js', () => typeof apriStoricoSimulazioni !== 'undefined').then(() => apriStoricoSimulazioni())
           .catch(e => { console.warn('Storico delle simulazioni',e); avviso('Storico delle simulazioni non disponibile.'); });

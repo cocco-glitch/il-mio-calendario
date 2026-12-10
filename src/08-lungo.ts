@@ -118,7 +118,7 @@ const MenuLungo = {
     const vs = (v: typeof UI.studioVista) => () => vaiStudio(v);
     return [
       e && modifica ? { t: 'Modifica l\'esame', ic: 'matita', f: () => editorEsame(e) } : null,
-      { t: 'Simulazione d\'esame', ic: 'cronometro', f: () => apriSimulazioni() },
+      { t: 'Simulazione d\'esame', ic: 'cronometro', f: () => nuovaSimulazione() },
       { t: 'Errori da rivedere', ic: 'avvertenza', f: vs('errori') },
       { t: 'Statistiche', ic: 'grafico', f: vs('statistiche') },
       Ripianifica.fattibile() ? { t: 'Ripianifica i ritardi', ic: 'ripeti', f: () => apriRipianifica() } : null,   // U-153: come il pulsante, solo se qualcosa trova posto
