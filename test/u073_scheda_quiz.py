@@ -33,7 +33,7 @@ with sync_playwright() as p:
     ok(len(az) <= 5, 'azioni visibili ≤ 5 (regola ⭐ del menu): %s' % az)
     ok(sum('Inizia il quiz' in x for x in az) == 1 and not any(x in ('Apri il quiz', "🧩 Quiz nell'app") for x in az), 'un solo «Inizia il quiz», niente doppioni: %s' % az)
     ok(pg.locator('.foglio .scheda-quiz.ha-lungo').count() == 1, '«Inizia il quiz» ha il tocco prolungato')
-    pg.wait_for_timeout(500); pg.screenshot(path='test/u073-scheda-360.png')
+    pg.wait_for_function("document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path='test/u073-scheda-360.png')
     pg.locator('.foglio .tendina-btn[aria-label="Altri modi di fare il quiz"]').click()
     voci = pg.locator('.tendina-menu [role=menuitem]').all_text_contents()
     ok(any("Quiz nell'app" in v for v in voci) and any('Quiz originale su Drive' in v for v in voci), '⋯: quiz nell\'app e originale su Drive (%s)' % voci)
@@ -43,20 +43,19 @@ with sync_playwright() as p:
     lv = pg.get_by_role('menuitem').all_text_contents()
     ok(any('Quiz originale su Drive' in v for v in lv), 'tocco prolungato: stesse voci del ⋯ (%s)' % lv)
     chiudi_tutto(pg)
+    # 2. scheda che esiste solo come quiz HTML su Drive (step 1): ripiego sul quiz di Drive, che chiede Google
+    pg.evaluate(APRI, 'C-1.1.1-1')
+    sk1 = pg.locator('.foglio', has_text='1.1.1 · scheda').locator('.scheda-quiz'); sk1.wait_for()
+    sk1.click(); pg.wait_for_function('window.__login > 0')
+    ok(pg.evaluate('window.__login') == 1, 'scheda solo su Drive: si chiede l\'accesso a Google (quiz HTML)')
+    ok(pg.locator('dialog.visore[open] .qz-app').count() == 0, 'scheda solo su Drive: nessun quiz vuoto nell\'app')
+    chiudi_tutto(pg)
     pg.evaluate(APRI, 'C-3.1.1-1'); pg.wait_for_selector('.foglio .scheda-quiz')
     pg.locator('.foglio .scheda-quiz').click()
     try: pg.wait_for_selector('dialog.visore[open] .qz-app button', timeout=8000)
     except Exception: pass
     ok(pg.locator('dialog.visore[open] .qz-app button').count() >= 1, 'domande in banca: «Inizia il quiz» apre il quiz dell\'app')
-    ok(pg.evaluate('window.__login') == 0 and pg.locator('dialog.visore[open] iframe').count() == 0, 'senza Google e senza quiz HTML')
-    chiudi_tutto(pg)
-
-    # 2. scheda che esiste solo come quiz HTML su Drive (step 1): ripiego sul quiz di Drive, che chiede Google
-    pg.wait_for_timeout(300); chiudi_tutto(pg)
-    pg.evaluate(APRI, 'C-1.1.1-1'); pg.wait_for_selector('.foglio .scheda-quiz')
-    pg.locator('.foglio .scheda-quiz').last.click(); pg.wait_for_timeout(1200)
-    ok(pg.evaluate('window.__login') == 1, 'scheda solo su Drive: si chiede l\'accesso a Google (quiz HTML)')
-    ok(pg.locator('dialog.visore[open] .qz-app').count() == 0, 'scheda solo su Drive: nessun quiz vuoto nell\'app')
+    ok(pg.evaluate('window.__login') == 1 and pg.locator('dialog.visore[open] iframe').count() == 0, 'senza Google (nessuna richiesta in più) e senza quiz HTML')
 
     ok(not pagina_err, 'nessun errore di pagina %s' % pagina_err[:2])
     b.close()

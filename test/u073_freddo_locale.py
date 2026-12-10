@@ -52,7 +52,7 @@ with sync_playwright() as p:
             pg.fill('#qz-ans', risposta); pg.locator('.qz-fill button[type=submit]').click()
             pg.click('[data-az="avanti"]')
         pg.wait_for_selector('.qz-punti', timeout=5000)
-    pg.wait_for_timeout(300); pg.evaluate('Stato.scritto()')
+    pg.wait_for_function("!!Freddo.rec('B2.2')"); pg.evaluate('Stato.scritto()')
     r = pg.evaluate("Freddo.rec('B2.2')")
     ok(bool(r) and r.get('pct') == 50 and r.get('schedaId') == sid, 'pretest salvato: 50%% sulla scheda %s (%s)' % (sid, r))
     ok(pg.evaluate("Stato.tutti('statq').filter(s => /^sq-u073/.test(s.id)).length") == 0, 'nessuna statq: la prova a freddo non conta')
@@ -64,13 +64,13 @@ with sync_playwright() as p:
     voci = pg.evaluate("Stato.prendi('sor-u073').voci.map(v => !!v.fatto)")
     ok(voci == [True, False], 'I2: voce «Prova a freddo Bio 2.2» spuntata da sola, Chi 2.3 no (%s)' % voci)
     while pg.locator('dialog.visore[open] .visore-testa button', has_text='Chiudi').count():
-        pg.locator('dialog.visore[open] .visore-testa button', has_text='Chiudi').last.click(); pg.wait_for_timeout(200)
+        pg.locator('dialog.visore[open] .visore-testa button', has_text='Chiudi').last.click()
 
     # 2. Scheda solo su Drive (banca senza domande): ripiego sul quiz HTML di Drive, che chiede Google
     login0 = pg.evaluate('window.__login')
     pg.evaluate("() => { Banca.scheda = async () => { throw new Error('Questa scheda non è ancora nella banca: accedi a Google per estrarla dal quiz.'); }; }")
     pg.evaluate("() => { void avviaProvaAFreddo('C2.3'); }")
-    pg.get_by_role('button', name='Inizia la prova', exact=True).click(); pg.wait_for_timeout(400)
+    pg.get_by_role('button', name='Inizia la prova', exact=True).click(); pg.wait_for_function('n => window.__login > n', arg=login0)
     ok(pg.evaluate('window.__login') == login0 + 1, 'scheda solo su Drive: si chiede l\'accesso a Google (ripiego)')
     ok(pg.locator('dialog.visore[open] .qz-domanda').count() == 0, 'scheda solo su Drive: nessun quiz vuoto nell\'app')
 

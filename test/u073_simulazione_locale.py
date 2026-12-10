@@ -14,7 +14,6 @@ def ok(c, m):
 FOGLIO = "() => [...document.querySelectorAll('.foglio')].some(f => f.textContent.includes('Inizia la simulazione'))"
 
 def chiudi_fogli(pg):
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
     pg.evaluate("() => document.querySelectorAll('.foglio, dialog[open]').forEach(d => { try { d.close && d.close(); } catch (_) {} d.remove(); })")
 
 with sync_playwright() as p:
@@ -39,7 +38,7 @@ with sync_playwright() as p:
         t = pg.inner_text('.foglio')
         ok('domani la revisione' not in t, 'senza piano non si promette la revisione del giorno dopo')
         ok(pg.locator('.foglio input[aria-label="Minuti a disposizione"]').count() == 1, 'minuti a scelta')
-        pg.wait_for_timeout(700); pg.screenshot(path='test/u073-simulazione-360.png', full_page=True)
+        pg.wait_for_function("[...document.querySelectorAll('.foglio')].every(f => getComputedStyle(f).opacity === '1')"); pg.screenshot(path='test/u073-simulazione-360.png', full_page=True)
         pg.locator('.foglio button', has_text='Inizia la simulazione').click()
         try: pg.wait_for_selector('dialog.visore[open] .qz-domanda', timeout=8000)
         except Exception: pass
@@ -56,6 +55,7 @@ with sync_playwright() as p:
     chiudi_fogli(pg)
     pg.evaluate("vai('oggi')"); pg.wait_for_selector('.adesso .bottoni button')
     pg.locator('.adesso .bottoni button').first.dispatch_event('contextmenu')
+    pg.wait_for_function("performance.now() - lungoAppena > 500")   # lungo() scarta il clic che segue di poco il tocco prolungato
     pg.get_by_role('menuitem', name="Simulazione d'esame").click()
     try: pg.wait_for_function(FOGLIO, timeout=5000)
     except Exception: pass
