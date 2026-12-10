@@ -263,10 +263,10 @@ const Preparazione = (() => {
       h('label', null, 'Materia', sel), h('button.btn.neutro', { onclick: rileggi }, 'Aggiorna riepilogo'), stato, dati);
     rileggi();
   }
-  /** A177–A178: ricerca globale anche in step («Fisica 4.1»), appunti, concetti e domande. Solo testo locale, nessuna AI. */
+  /** A177–A178: ricerca globale anche in step («Fisica 4.1»), appunti e concetti (le domande da U-030 in ArchivioCerca). Solo testo locale, nessuna AI. */
   function cerca(q: string): HTMLElement | null {
     const voce = (t: string, s: string, f?: () => void) => h('button.voce-lista', { onclick: f, disabled: !f }, h('span.voce-corpo', null, h('span.voce-titolo', null, t), h('span.voce-sotto', null, s)));
-    const passi: HTMLElement[] = [], ap: HTMLElement[] = [], co: HTMLElement[] = [], dom: HTMLElement[] = [], visti = new Set<string>();
+    const passi: HTMLElement[] = [], ap: HTMLElement[] = [], co: HTMLElement[] = [], visti = new Set<string>();
     for (const pk of Studio.pkStep()) for (const mat of pk.materie) for (const sub of mat.sottostep) for (const mi of sub.microstep) {
       const nome = nomeMateria(mat.m), et = nome + ' ' + mi.n, s = mi.schede[0];
       if (s && passi.length < 8 && !visti.has(et) && norm(et).startsWith(q)) { visti.add(et); passi.push(voce('Vai a ' + et, Studio.etichetta(sub.k), () => apriScheda(pk, mat.m, mi.n, s))); }
@@ -275,7 +275,7 @@ const Preparazione = (() => {
     for (const m of Stato.tutti<MemoriaCon>('memoria')) if (!m.deleted && co.length < 30 && m.er?.startsWith('con:') && norm(m.etichetta || '').includes(q)) {
       const t = trovaScheda(m.sk); co.push(voce(m.etichetta, t ? Studio.etichetta(t.k) : m.sk, t ? () => apriScheda(t.pk, t.m, t.micro, t.s) : undefined));
     }
-    for (const r of Stato.tutti<QCreato>('qcreato')) for (const d of r.domande || []) if (!r.deleted && dom.length < 30 && norm(d.q || '').includes(q)) dom.push(voce(String(d.q).slice(0, 120), r.titolo));
+    // U-030: le domande dei quiz le cerca ArchivioCerca (chunk archivio-quiz.js), su tutti gli archivi
     // U-061: anche libri della Biblioteca e flashcard
     const li: HTMLElement[] = [], ca: HTMLElement[] = [];
     for (const l of Stato.tutti<LibroRec>('libro')) if (!l.deleted && (l.pdf || []).length && li.length < 30 && norm(l.nome + ' ' + (l.materia || '')).includes(q))
@@ -283,7 +283,7 @@ const Preparazione = (() => {
     if (Carte.mazzi().length) for (const c of Carte.carte()) if (ca.length < 30 && norm(c.f + ' ' + c.r).includes(q)) {
       const m = Stato.prendi<Mazzo>(c.mazzo); ca.push(voce(c.f.slice(0, 120), (m ? m.nome + ' · ' : '') + c.r.slice(0, 80), () => editorCarta(c.mazzo, c)));
     }
-    const parti = ([['Vai a', passi], ['Appunti', ap], ['Libri', li], ['Flashcard', ca], ['Concetti', co], ['Domande', dom]] as [string, HTMLElement[]][]).filter(x => x[1].length);
+    const parti = ([['Vai a', passi], ['Appunti', ap], ['Libri', li], ['Flashcard', ca], ['Concetti', co]] as [string, HTMLElement[]][]).filter(x => x[1].length);
     return parti.length ? h('div', { 'data-cerca-studio': '' }, ...parti.map(([t, l]) => scheda(t + ' · ' + l.length, l))) : null;
   }
   return { apri, secondi, riempiOggi, statistiche, cerca };

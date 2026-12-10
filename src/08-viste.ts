@@ -533,10 +533,14 @@ function vistaCerca(): HTMLElement {
       h('span.voce-corpo', null, h('span.voce-titolo', null, e.titolo), h('span.voce-sotto', null, fmt(daDt(e.inizio), { day: 'numeric', month: 'short', year: 'numeric' }), e.rrule ? ' · ' + testoRicorrenza(e.rrule) : ''))), () => MenuLungo.evento(e), e.titolo))));
     // U-061: «Nessun risultato» solo dopo la ricerca nello studio (prima compariva e restava sotto i risultati arrivati dopo)
     const nessuno = () => !ev.length && !tk.length && !imps.length;
-    void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.cerca(q), () => null).then(x => {
-      if (!ris.isConnected || norm(UI.q.trim()) !== q) return;
-      if (x) ris.prepend(x); else if (nessuno()) ris.appendChild(vuoto('Nessun risultato.'));
-    });
+    // U-030: le domande di tutti gli archivi (chunk archivio-quiz.js) sotto i risultati dello studio, ognuno nel suo posto
+    const studio = h('div'), domande = h('div'); ris.prepend(studio, domande);
+    const attuale = () => ris.isConnected && norm(UI.q.trim()) === q;
+    void Promise.all([
+      caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.cerca(q), () => null).then(x => { if (x && attuale()) studio.append(x); return x; }),
+      caricaChunk('archivio-quiz.js', () => typeof ArchivioCerca !== 'undefined').then(() => ArchivioCerca.sezione(q)).catch(e => { console.warn('Cerca: domande', e); return null; })
+        .then(x => { if (x && attuale()) domande.append(x); return x; })
+    ]).then(([x, y]) => { if (!x && !y && attuale() && nessuno()) ris.appendChild(vuoto('Nessun risultato.')); });
     if (tk.length) ris.appendChild(scheda('Promemoria · ' + tk.length, tk.slice(0, 50).map(rigaTask)));
     const imps = GRUPPI_ALTRO.filter(g => norm(g[1] + ' ' + g[2] + ' ' + PAROLE_ALTRO[g[0]]).split(/\s+/).some(p => p.startsWith(q) || q.split(/\s+/).some(w => w.length > 2 && p.startsWith(w))));
     if (imps.length) ris.appendChild(scheda('Impostazioni', imps.map(g => h('button.voce-lista', { onclick: () => { UI.altroSez = g[0]; vai('altro'); } },

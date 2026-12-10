@@ -81,6 +81,9 @@ for (const f of readdirSync('studio/banca').filter(f => /^banca-step-\d+\.json$/
   }
 }
 writeFileSync('dist/studio/banca/schede.json', JSON.stringify(schedeInBanca.sort()));
+// U-030: indice per Cerca › Domande (id, scheda, testo): ~104 KB gzip invece dei 4,6 MB della banca, scaricato alla prima ricerca
+writeFileSync('dist/studio/banca/testi.json', JSON.stringify(readdirSync('studio/banca').filter(f => /^banca-step-\d+\.json$/.test(f))
+  .flatMap(f => JSON.parse(readFileSync('studio/banca/' + f, 'utf8')).domande.map(d => [d.id, d.sk, d.q]))));
 
 // Anteprima in un solo file: niente manifest/service worker.
 const html = readFileSync('public/index.html', 'utf8')

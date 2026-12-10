@@ -39,13 +39,13 @@ with sync_playwright() as p:
         pg.fill('input.rapido', t)
         # textContent, non innerText: .voce-lista ha content-visibility:auto e prima del primo layout innerText salta le voci
         # (fallimento intermittente: «Concetti · 1 | Domande · 1» senza le voci, presenti nel DOM)
-        TESTO = '() => { const e = document.querySelector("[data-cerca-studio]"); return e ? [...e.querySelectorAll("h2, .voce-titolo, .voce-sotto")].map(x => x.textContent.trim()).join("\\n") : ""; }'
+        TESTO = '() => [...document.querySelectorAll("[data-cerca-studio], [data-cerca-domande]")].flatMap(e => [...e.querySelectorAll("h2, .voce-titolo, .voce-sotto")].map(x => x.textContent.trim())).join("\\n")'
         try: pg.wait_for_function('(a) => (' + TESTO + ')().includes(a)', arg=atteso, timeout=5000)
         except Exception: pass
         return pg.evaluate(TESTO)
     t = cerca('ossidazione', 'ossidazione del ferro')
     ok('Concetti · 1' in t and 'Ossidazione' in t, 'A177: trovato il concetto (%s)' % t.replace('\n', ' | '))
-    ok('Domande · 1' in t and 'ossidazione del ferro' in t, 'A177: trovata la domanda')
+    ok('Domande · ' in t and 'ossidazione del ferro' in t, 'A177: trovata la domanda (U-030: sezione di ArchivioCerca, anche la banca)')
     ok(len(chunk) == 1, 'preparazione.js scaricato una sola volta')
     t = cerca('osmosi', 'Osmosi cellulare')
     ok('Appunti · 1' in t and 'Osmosi cellulare' in t and 'Concetti' not in t, 'A177: trovato l’appunto, niente concetti estranei')
