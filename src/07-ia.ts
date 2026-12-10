@@ -706,7 +706,11 @@ const IA = (() => {
     // invece di buttare il lotto. Prima il revisore cieco su Groq consumava la finestra di 8000 token/min e la correzione, pochi secondi dopo,
     // trovava tutto «in pausa»: il lotto si rigenerava da capo all'infinito. Le chiamate dell'interfaccia (senza `attendi`) non aspettano.
     const resta = (o.attendi || 0) - (riprovaIl - Date.now());
-    if (o.attendi && riprovaIl && resta >= 0 && (!provati || (ultimo && ultimo.stato === 429))) {
+    // 10/12 (giri v6e/v6f: Groq saltato per la finestra TPM, Gemini 503 «high demand»): anche dopo un sovraccarico (5xx) si aspetta il fornitore che torna libero
+    // solo se il primo a tornare libero è un fornitore saltato (non provato): se tutti i provati sono sovraccarichi la coda rimanda come prima
+    const fermoFino = (f: Fornitore) => Math.max(sm(f.prov, f.modello).finoA, finestra(sm(f.prov, f.modello)), (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA);
+    const libSalt = forn.filter(f => !falliti.has(f.prov)).map(fermoFino).filter(t => t > Date.now()), saltatoPrimo = libSalt.length > 0 && Math.min(...libSalt) === riprovaIl;
+    if (o.attendi && riprovaIl && resta >= 0 && (!provati || (ultimo && (ultimo.stato === 429 || (ultimo.stato >= 500 && saltatoPrimo))))) {
       await new Promise(ok => setTimeout(ok, riprovaIl - Date.now() + 250));
       return invia(msgs, r, { ...o, attendi: Math.max(0, resta - 250) }, comeJson);
     }
