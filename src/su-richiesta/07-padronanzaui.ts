@@ -21,7 +21,7 @@ const PadronanzaUI = (() => {
   }
   function apriQuiz(sk: string): void {
     const t = trovaScheda(sk); if (!t) { avviso('Scheda non trovata nei corsi caricati.'); return; }
-    void QuizApp.apri(t.pk, t.m, t.micro, t.s);
+    void avviaQuizScheda(t.pk, t.m, t.micro, t.s);   // U-073 A1: ingresso unico (app con domande locali, altrimenti Drive)
   }
   const BUCO: Record<BucoCon, string> = { senza_domande: 'nessuna domanda: non si può verificare', poche_domande: 'meno di ' + Concetti.MIN_AFFIDABILE + ' domande: non si può verificare',
     debole: 'debole: verificalo', non_verificato: 'mai verificato', senza_pagine: 'nessuna pagina o slide citata dalle domande' };
