@@ -3,7 +3,7 @@
 sopra la spiegazione (a 360 px copre il fondo dello schermo). Ora sparisce appena la certezza arriva."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attendi_async
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -22,7 +22,8 @@ with sync_playwright() as p:
     pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     # le schede del piano arrivano dopo la tabbar: si aspetta che trovaScheda le conosca (prima: rosso casuale 2/3)
-    pg.wait_for_function("""async () => { const B = await Banca.carica(3); return ['C', 'B', 'F'].every(m => Object.keys(B.schede).some(k => k[0] === m && trovaScheda(k))); }""", timeout=15000)
+    # 10/12: con attendi_async (wait_for_function con una funzione async non aspetta: la promessa conta come vera → CI 48639497501 rosso con 0)
+    attendi_async(pg, """async () => { const B = await Banca.carica(3); return ['C', 'B', 'F'].every(m => Object.keys(B.schede).some(k => k[0] === m && trovaScheda(k))); }""", timeout=15000)
     n = pg.evaluate("""async () => { const B = await Banca.carica(3); let n = 0;
         for (const m of ['C', 'B', 'F']) { const id = Object.keys(B.schede).find(k => k[0] === m && trovaScheda(k) && B.domande.filter(d => d.sk === k).length >= 6); if (id) { Studio.segna(id, { fatta: true, data: '2026-11-20', punteggio: 70 }); n++; } }
         await caricaMotoreStudio(); return n; }""")
