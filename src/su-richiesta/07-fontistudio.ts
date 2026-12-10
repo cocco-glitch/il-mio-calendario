@@ -69,7 +69,7 @@ const FontiStudio = (() => {
     out.motivi.push('titolo esatto nell’indice');
     const codice = (/^\s*(\d+(?:\.\d+)*)/.exec(voce.capitolo) || ['', ''])[1];
     const p = MappaPagine.dallIndice(l.indice!, l.mappa, codice);
-    if (!p || p.pdfDa === null || p.pdfA === null) { out.motivi.push('confini PDF incompleti: conferma la mappa e la fine del capitolo'); return out; }
+    if (!p || p.pdfDa === null || p.pdfA === null) { out.motivi.push('confini PDF incompleti: conferma la corrispondenza delle pagine e la fine del capitolo'); return out; }
     const seg = l.pdf.map(f => ({...f, base:(f.segmentoDa || 1)-1})).sort((a,b) => a.base-b.base);
     seg.forEach((f,i) => {
       const da = Math.max(p.pdfDa!,f.base+1), a = Math.min(p.pdfA!,seg[i+1]?.base ?? p.pdfA!);
@@ -86,7 +86,7 @@ const FontiStudio = (() => {
     if(r.versione!==f.versione)throw Error('La citazione appartiene a un’altra versione del PDF.');
     const t=(r.pagina || '').trim();
     if(!/^(?:[1-9]\d*|[ivxlcdm]+)$/i.test(t))throw Error('La citazione non indica una singola pagina precisa.');
-    if(r.numerazione!=='pdf' && l.mappa?.affidabilita!=='esatta')throw Error('Conferma la mappa delle pagine stampate prima del salto.');
+    if(r.numerazione!=='pdf' && l.mappa?.affidabilita!=='esatta')throw Error('Conferma la corrispondenza delle pagine stampate prima del salto.');
     const assoluta=r.numerazione==='pdf'?Number(t):MappaPagine.aPdf(l.mappa,t);
     const pagina=assoluta===null?NaN:assoluta-(r.numerazione==='pdf'?0:(f.segmentoDa || 1)-1);
     if(!Number.isSafeInteger(pagina) || pagina<1 || !f.pagine || pagina>f.pagine)throw Error('La pagina citata è fuori dal PDF identificato.');

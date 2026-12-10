@@ -309,7 +309,7 @@ const StrumentiQuiz = (() => {
       const avviaProva = () => {
         sezProva.textContent = '';
         const camp = MappaPagine.campioneProva(rec!.mappa, 3, Date.now() % 997 + 1);
-        if (!camp.length) { sezProva.appendChild(h('p.piccolo.tenue', null, 'Prima serve una mappa (misura, ancore o indice).')); return; }
+        if (!camp.length) { sezProva.appendChild(h('p.piccolo.tenue', null, 'Prima serve la corrispondenza delle pagine (misura, ancore o indice).')); return; }
         sezProva.appendChild(h('p.piccolo.tenue', null, 'Apri ogni pagina e correggi il numero se sul libro è diverso.'));
         const campi = camp.map(c => {
           const inp = h('input', { type: 'text', inputmode: 'numeric', value: String(c.stampata), 'aria-label': 'Numero stampato sulla pagina ' + c.pdf + ' del PDF' }) as HTMLInputElement;
@@ -324,7 +324,7 @@ const StrumentiQuiz = (() => {
         } }, '✅ Conferma prova'));
       };
       const corpo = h('div', null, riga, sceltaFonte, sezB, sezC,
-        h('button.chip', { type: 'button', 'aria-label': 'Prova la mappa su 3 pagine', onclick: avviaProva }, '🧪 Prova a 3 pagine'), sezProva);
+        h('button.chip', { type: 'button', 'aria-label': 'Prova la corrispondenza su 3 pagine', onclick: avviaProva }, '🧪 Prova a 3 pagine'), sezProva);
       foglio({ titolo: '📄 Pagine di ' + g.libro.nome, corpo, allaChiusura: () => {
         if (rec) { if (rec.lettura) g.libro.lettura = rec.lettura; g.libro.mappa = rec.mappa; }
         esito.textContent = descrivi(g);

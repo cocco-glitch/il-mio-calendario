@@ -715,7 +715,7 @@ const CentroUI = (() => {
     function bloccoCitazioni(r: CreazioneRec, qs: DomAI[]): HTMLElement {
       const libri = libriVerificabili(r), l = libri[0], c = r.citazioni;
       if (!l) return h('div', null, h('h3.centro-sotto', null, '📖 Citazioni sul libro'),
-        h('p.piccolo.tenue', null, 'Nessun libro con la mappa delle pagine: le citazioni non si possono verificare sul PDF (Obiettivo → Fonti → ⚙️ Pagine).'));
+        h('p.piccolo.tenue', null, 'Nessun libro con la corrispondenza delle pagine: le citazioni non si possono verificare sul PDF (Obiettivo → Fonti → ⚙️ Pagine).'));
       const stato = h('span.piccolo', { role: 'status' }), btn = h('button.chip', { type: 'button', 'aria-label': 'Verifica le citazioni sul PDF di ' + l.nome }, '🔎 Verifica le citazioni sul PDF') as HTMLButtonElement;
       const scegli = h('input', { type: 'file', accept: 'application/pdf', multiple: true, 'aria-label': 'Scegli dal dispositivo il PDF di ' + l.nome }) as HTMLInputElement;
       const altro = h('details', null, h('summary.piccolo', null, 'Usa un altro PDF dal dispositivo'), scegli) as HTMLDetailsElement;

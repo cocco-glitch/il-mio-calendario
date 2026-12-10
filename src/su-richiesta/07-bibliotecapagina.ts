@@ -136,7 +136,18 @@ const BibliotecaPagina = (() => {
         (l.indice || []).length ? lungo(h('button.btn.neutro', { type: 'button', 'data-bib': 'mappa', onclick: () => mappa(l.id) }, '🗺️ Mappa del libro'),
           () => [{ t: 'Guarda la mappa', ic: '🗺️', f: () => mappa(l.id) }, { t: 'Completa la mappa', ic: '✍️', sotto: 'gli argomenti sbagliati vanno nel ripasso', f: () => mappa(l.id, true) }], 'Mappa del libro') : null));
   }
-  const mappa = (id: string, completa = false) => void caricaChunk('mappa-concetti.js', () => typeof MappaConcetti !== 'undefined').then(() => MappaConcetti.apri(id, completa), () => avviso('Mappa non disponibile: controlla la connessione.'));
+  const conMappa = () => caricaChunk('mappa-concetti.js', () => typeof MappaConcetti !== 'undefined').then(() => MappaConcetti.pronto());
+  // allineamento 1 (10/12): dalla mappa, «Apri nel lettore» e «Correggi la pagina» sono quelle della scheda Indice
+  const mappa = (id: string, completa = false) => void conMappa().then(() => MappaConcetti.apri(id, completa, {
+    apri: i => { const l = Stato.prendi<LibroRec>(id); if (l && l.indice && l.indice[i]) apriA(l, l.indice[i].pagina); },
+    correggi: i => { const l = Stato.prendi<LibroRec>(id); if (l) void correggi(l, i); } }), () => avviso('Mappa non disponibile: controlla la connessione.'));
+  /** Allineamento 2 (10/12): segni di padronanza nella scheda Indice, con lo stesso calcolo della mappa (chunk caricato una volta, poi ridisegno). */
+  let padPronta = false;
+  const padDi = (l: LibroRec): Map<number, string> | null => {
+    if (padPronta && typeof MappaConcetti !== 'undefined') return MappaConcetti.padronanza(l);
+    if (!padPronta) { padPronta = true; void conMappa().then(ridisegna, () => undefined); }
+    return null;
+  };
   function panoramica(l: LibroRec): HTMLElement {
     const u = BibliotecaUI.usiLibro(l), prec = l.pdf.reduce((s, p) => s + (p.precedenti || []).length, 0);
     return h('div.bib-schede', null,
@@ -213,6 +224,7 @@ const BibliotecaPagina = (() => {
     const pdf = l.pdf.some(p => p.id), vecchio = IndiceArgomenti.vecchio(v), dubbi = c.dubbie.size + c.doppie.size, errori = dubbi + c.mancanti.length, vedi = dubbi + c.lunghe.size;
     if (IX.l !== l.id) Object.assign(IX, { l: l.id, cerca: '', solo: false, corr: false });
     if (!vedi) IX.solo = false;
+    const pad = v.length ? padDi(l) : null;
     const pp = (i: number) => { const a = IndiceArgomenti.fine(v, i); return String(a) === String(v[i].pagina) ? 'p. ' + a : 'pp. ' + v[i].pagina + '–' + a; };
     const lista = () => {
       const parole = norm(IX.cerca).split(/\s+/).filter(Boolean), righe = v.map((x, i) => i).filter(i => (!IX.solo || c.dubbie.has(i) || c.doppie.has(i) || c.lunghe.has(i)) && parole.every(w => norm(v[i].capitolo).includes(w)));
@@ -220,7 +232,7 @@ const BibliotecaPagina = (() => {
         const d = c.dubbie.has(i) || c.doppie.has(i), lg = c.lunghe.has(i);
         return h('li' + (d || lg ? '.bib-dubbio' : ''), null, lungo(h('button.bib-arg', { type: 'button', title: d ? 'Pagina fuori ordine: tocca per correggerla' : IX.corr ? 'Correggi la pagina' : lg ? 'Argomento molto lungo: controlla che nell’indice non manchi la voce dopo' : 'Apri nel lettore',
           onclick: () => { if (d || IX.corr) { IX.corr = false; void correggi(l, i); } else apriA(l, v[i].pagina); } },
-          h('span', null, v[i].capitolo), h('span.tenue', null, pp(i) + (d ? c.doppie.has(i) ? ' ⚠ ripetuto' : ' ⚠ fuori ordine' : lg ? ' ⚠ ' + c.quante[i] + ' pagine' : ''))),
+          h('span', null, pad && MappaConcetti.segno(pad.get(i) as Parameters<typeof MappaConcetti.segno>[0]), v[i].capitolo), h('span.tenue', null, pp(i) + (d ? c.doppie.has(i) ? ' ⚠ ripetuto' : ' ⚠ fuori ordine' : lg ? ' ⚠ ' + c.quante[i] + ' pagine' : ''))),
           // U-056 allineamento 2 (⭐ tasti multifunzione): scorciatoie dell'argomento, ognuna raggiungibile anche dal tocco, da «Quiz» o dal ⋯ dell'indice
           () => MenuLungo.argomento(l, i, () => apriA(l, v[i].pagina), () => void correggi(l, i)), v[i].capitolo),
           // 04/12 (A2): quiz sull'argomento in 2 tocchi
@@ -235,7 +247,7 @@ const BibliotecaPagina = (() => {
     menu.classList.add('bib-indice-menu');
     const cerca = v.length > 20 ? h('input.bib-cerca.bib-indice-cerca', { type: 'search', value: IX.cerca, placeholder: 'Cerca argomento', 'aria-label': 'Cerca argomento', oninput: () => { IX.cerca = cerca!.value; const n = lista(); el.replaceWith(n); el = n; } }) as HTMLInputElement : null;
     return h('div.bib-lista', null, indiceVecchio(l) ? h('p.piccolo', { role: 'status' }, AVVISO_VERSIONE) : null,
-      h('p.tenue.piccolo', null, 'Mappa delle pagine: ' + (l.mappa ? fonti[l.fonte] || l.fonte : 'non ancora calcolata (si crea all’estrazione, se il PDF ha i numeri di pagina, o al primo piano)') + (l.ancore && l.ancore.length ? ' · ' + plur(l.ancore.length, 'pagina di riferimento', 'pagine di riferimento') : '') + '.'),
+      h('p.tenue.piccolo', null, 'Corrispondenza delle pagine: ' + (l.mappa ? fonti[l.fonte] || l.fonte : 'non ancora calcolata (si crea all’estrazione, se il PDF ha i numeri di pagina, o al primo piano)') + (l.ancore && l.ancore.length ? ' · ' + plur(l.ancore.length, 'pagina di riferimento', 'pagine di riferimento') : '') + '.'),
       h('div.bib-intesta', null, h('span.tenue.piccolo', null, v.length ? plur(v.length, 'argomento', 'argomenti') + ': tocca per aprirlo nel lettore.' : 'Estrai l’indice una volta: poi quiz, piani e lettore lo usano senza ricaricare il PDF.'),
         v.length ? menu : h('button.btn.bib-estrai', { type: 'button', disabled: !pdf || undefined, onclick: (e: Event) => void estrai(l, e.currentTarget as HTMLButtonElement) }, 'Estrai indice')),
       vecchio && pdf ? h('p.bib-dubbio.piccolo', null, '⚠ Questo indice ha ancora le voci dei capitoli. ', h('button.btn-testo', { type: 'button', onclick: (e: Event) => void estrai(l, e.currentTarget as HTMLButtonElement) }, 'Estrai di nuovo'), ' per tenere solo gli argomenti.') : null,

@@ -1403,3 +1403,5 @@ summary, input[type=range] { min-height: 24px; }
 .mc-nodo input { flex: 1; min-width: 0; width: 100%; }
 .mc-legenda { margin: 8px 0; font-size: .85em; }
 .mc-esito { font-weight: 600; }
+button.mc-nodo { width: 100%; border-top: 0; border-right: 0; border-bottom: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.mc-segno { margin-right: 4px; }
