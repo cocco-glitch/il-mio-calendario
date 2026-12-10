@@ -378,6 +378,12 @@ const CervelloQuiz = (() => {
           return revisiona(sane, c.fonti, gen, c.specifica, c.misure);
         });
         c.modelli.add(rv.modello);
+        // 10/12 (giro v6e chimica-it, giudice Opus: 5 sospese su 5 buone, tutte «Esito del revisore mancante»; ⭐ scarto minimo): le sole domande
+        // senza esito tornano al revisore UNA volta (1 chiamata in più, solo quando serve); se manca ancora restano sospese come prima
+        { const manca = sane.map((_, i) => i).filter(i => { const e = rv.esiti.get(i); return !e || e[0] === 'Esito incompleto o duplicato.'; });
+          if (manca.length) {
+            const r2 = await revisiona(manca.map(i => sane[i]), c.fonti, gen, c.specifica, c.misure).catch(() => null);
+            if (r2) { c.modelli.add(r2.modello); manca.forEach((i, k) => { const e = r2.esiti.get(k); if (e && e[0] !== 'Esito incompleto o duplicato.') rv.esiti.set(i, e); }); } } }
         { const mal = sane.filter((_, i) => { const e = rv.esiti.get(i); return !e || e[0] === 'Esito incompleto o duplicato.' || e.some(m => /ha scelto un'altra opzione/.test(m)); }).length; if (rv.prov) IA.segnalaQualita('revisiona', rv.prov as any, sane.length - mal, sane.length); }   // FIX E3
         sane.forEach((d, i) => {
           const p = rv.esiti.get(i);

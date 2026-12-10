@@ -135,6 +135,8 @@ with sync_playwright() as p:
     pg.evaluate("""() => {
       document.querySelectorAll('.visore').forEach(v => v.remove());
       window._parziale = false; window._mirata = false; window._provaTesto = true;
+      // 10/12 (N11: una domanda senza esito torna al revisore una volta): scenario nuovo, la quota simulata consumata dagli scenari prima non conta
+      localStorage.removeItem('imc-ai-uso'); IA.azzera();
       window._passiTesto = new Set(); window._lettureDrive = 0;
       Drive.scaricaTesto = async () => { window._lettureDrive++; throw Error('Drive non disponibile'); };
       CreaQuiz.elenco();
