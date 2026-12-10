@@ -4,10 +4,12 @@
 // Scouting docs/scouting/2026-12-10-cerca-domande.md: la domanda si apre da sola nel motore con la risposta nascosta (pratica di
 // recupero [A]); «Mostra la risposta» resta nel tocco prolungato. Statistiche per domanda sì, punteggio del quiz d'origine no;
 // coda e domande da rivedere in prova (senza statistiche: non sono ancora domande buone). Solo testo locale, nessuna AI.
+// I2: anche gli errori dei quiz HTML (record 'domanda', aperti con la scheda di Studio › Errori) e le domande AI da approvare ('propq',
+// aperte nella loro coda «Da approvare»); un errore già trovato altrove con lo stesso testo e la stessa scheda non si ripete.
 
 const ArchivioCerca = (() => {
   const MAX = 8, TETTO = 30;
-  const NOMI: Record<OrigineQ, string> = { miei: 'Miei', importato: 'Importato', aggiunta: 'Aggiunta', banca: 'Banca', coda: 'In coda' };
+  const NOMI: Record<OrigineQ, string> = { miei: 'Miei', importato: 'Importato', aggiunta: 'Aggiunta', banca: 'Banca', coda: 'In coda', errore: 'Errore', proposta: 'Da approvare' };
   let indice: Promise<[string, string, string][]> | null = null;
   const indiceBanca = () => indice ??= fetch('studio/banca/testi.json').then(r => r.ok ? r.json() : []).then(a => Array.isArray(a) ? a : [])
     .catch(e => { console.warn('ArchivioCerca: indice della banca non disponibile', e); indice = null; return []; });
@@ -30,6 +32,10 @@ const ArchivioCerca = (() => {
     ArchivioQuiz.locali(true).forEach(metti);
     for (const [id, sk, t] of await indiceBanca()) if (ok(t)) { const x = trovaScheda(sk); if (x) metti({ d: { id, sk, q: t } as DomB, origine: 'banca', sk, titolo: x.s.titolo }); }
     (await coda().catch(e => { console.warn('ArchivioCerca: coda non letta', e); return [] as VoceQ[]; })).forEach(metti);
+    for (const p of AIGen.proposte()) metti({ d: { ...(p.campi as DomB), id: p.id, sk: p.sk }, origine: 'proposta', sk: p.sk, titolo: p.titolo });
+    const testi = new Set(out.map(v => v.sk + '|' + norm(v.d.q)));
+    for (const x of Domande.tutte()) if (!x.deleted && !testi.has(x.schedaId + '|' + norm(x.q)))
+      metti({ d: { id: x.id, sk: x.schedaId, q: x.q, show: x.giusta, e: x.spieg || '' } as DomB, origine: 'errore', sk: x.schedaId, titolo: x.titolo });
     return out;
   }
 
@@ -45,6 +51,9 @@ const ArchivioCerca = (() => {
 
   /** Apre la sola domanda nel motore: id di scheda proprio («cerca-…»), così il quiz d'origine non riceve un tentativo. */
   async function apri(v: VoceQ): Promise<void> {
+    if (v.origine === 'proposta') { AIGen.coda(v.sk); return; }
+    const e = v.origine === 'errore' ? Stato.prendi<Domanda>(v.d.id) : null;
+    if (e) { foglio({ titolo: 'Domanda sbagliata', corpo: vocErrore(e) }); return; }
     const c = await completa(v).catch(fallita); if (!c) { avviso('Domanda non più disponibile.'); return; }
     const prova = v.origine === 'coda' || !!v.daRivedere, d = c.d, qc = Stato.prendi<QCreato>(v.sk);
     const pk = c.t ? c.t.pk : { tipo: 'step', id: 'cerca', step: 0, titolo: '', aggiornato: '', risorse: { libri: {}, quiz: {} }, materie: [] } as unknown as PkStep;
@@ -61,6 +70,7 @@ const ArchivioCerca = (() => {
   /** Tocco prolungato: scorciatoie a funzioni che esistono anche altrove (regola ⭐ dei tasti multifunzione). */
   function voci(v: VoceQ): (VoceLungo | null)[] {
     const qc = v.origine === 'miei' ? Stato.prendi<QCreato>(v.sk) : null, t = !qc && v.origine !== 'coda' ? trovaScheda(v.sk) : null;
+    if (v.origine === 'proposta') return [{ t: 'Apri le domande da approvare', sotto: v.titolo, ic: 'dx', f: () => void apri(v) }, { t: 'Mostra la risposta', ic: 'note', f: () => void risposta(v) }];
     return [{ t: 'Rispondi', sotto: 'la risposta resta nascosta', ic: 'studio', f: () => void apri(v) },
       { t: 'Mostra la risposta', ic: 'note', f: () => void risposta(v) },
       qc ? { t: 'Apri il quiz intero', sotto: v.titolo, ic: 'dx', f: () => CreaQuiz.apri(qc, () => vai('cerca')) } : null,

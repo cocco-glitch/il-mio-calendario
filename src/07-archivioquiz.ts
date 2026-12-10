@@ -3,7 +3,7 @@
 // pubblicata, coda di generazione): chi legge domande passa da qui invece di conoscerli uno per uno. La parte sincrona (archivi
 // sul dispositivo) sta in app.js; la ricerca, con la banca pubblicata e la coda, nel chunk archivio-quiz.js (07-archivioquizcerca.ts).
 
-type OrigineQ = 'miei' | 'importato' | 'aggiunta' | 'banca' | 'coda';
+type OrigineQ = 'miei' | 'importato' | 'aggiunta' | 'banca' | 'coda' | 'errore' | 'proposta';   // le ultime due solo in Cerca (I2)
 interface VoceQ { d: DomB; origine: OrigineQ; sk: string; titolo: string; daRivedere?: boolean; lavoro?: string; }
 
 const ArchivioQuiz = (() => {

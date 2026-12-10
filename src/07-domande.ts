@@ -61,6 +61,22 @@ const Domande = (() => {
 
 function gruppoDomanda(x: Domanda): string { return x.schedaId.startsWith('sim:') ? 'Simulazioni' : nomeMateria(materiaDi(x.schedaId)); }
 
+/** Una domanda sbagliata: prima prova a ricordare, poi la risposta e «la sapevo / non la sapevo». Unica scheda, anche per Cerca (U-030 I2). */
+function vocErrore(x: Domanda): HTMLElement {
+  const risp = h('div.dom-risposta', { hidden: true },
+    h('div', null, h('b', null, 'Risposta: '), x.giusta || '—'),
+    x.spieg ? h('div.tenue.piccolo', null, x.spieg) : null,
+    rigaAppuntoErrore(x),
+    x.esito === 'sbagliata' ? h('div.bottoni', null,
+      h('button.btn', { onclick: () => { Domande.segna(x.id, true); avviso('✓ Bene: esce dagli errori aperti.'); } }, '✓ La sapevo'),
+      h('button.btn.neutro', { onclick: () => { Domande.segna(x.id, false); avviso('Resta tra gli errori: la rivedrai.'); } }, '✗ Non la sapevo')) : null);
+  return h('div.dom-voce', null,
+    h('div.tenue.piccolo', null, gruppoDomanda(x) + ' · ' + x.titolo + ' · sbagliata ' + x.volte + (x.volte === 1 ? ' volta' : ' volte') + (x.giuste ? ' · giusta ' + x.giuste : '')),
+    h('div.dom-q', null, x.q),
+    h('button.btn-testo', { onclick: (e: Event) => { risp.hidden = !risp.hidden; (e.target as HTMLElement).textContent = risp.hidden ? 'Prima prova a rispondere, poi mostra la risposta' : 'Nascondi'; } }, 'Prima prova a rispondere, poi mostra la risposta'),
+    risp);
+}
+
 /** Sezione in Studio → Errori. */
 function sezioneDomande(): HTMLElement {
   const filtro = (UI as any).domFiltro || 'ricorrenti';
@@ -70,20 +86,6 @@ function sezioneDomande(): HTMLElement {
   // v0.57 (BP6 · INP): primo disegno con 20 domande (prima 60 → ~730 nodi nel solo Registro errori); le altre su richiesta.
   // K-10 (09/12): «Mostra altre» a pagine da 40 fino in fondo (prima si fermava a 60: dalla 61ª in poi irraggiungibili)
   const quante = Math.max(20, UI.domQuante || 20), PAGINA = 40;
-  const voce = (x: Domanda) => {
-    const risp = h('div.dom-risposta', { hidden: true },
-      h('div', null, h('b', null, 'Risposta: '), x.giusta || '—'),
-      x.spieg ? h('div.tenue.piccolo', null, x.spieg) : null,
-      rigaAppuntoErrore(x),
-      x.esito === 'sbagliata' ? h('div.bottoni', null,
-        h('button.btn', { onclick: () => { Domande.segna(x.id, true); avviso('✓ Bene: esce dagli errori aperti.'); } }, '✓ La sapevo'),
-        h('button.btn.neutro', { onclick: () => { Domande.segna(x.id, false); avviso('Resta tra gli errori: la rivedrai.'); } }, '✗ Non la sapevo')) : null);
-    return h('div.dom-voce', null,
-      h('div.tenue.piccolo', null, gruppoDomanda(x) + ' · ' + x.titolo + ' · sbagliata ' + x.volte + (x.volte === 1 ? ' volta' : ' volte') + (x.giuste ? ' · giusta ' + x.giuste : '')),
-      h('div.dom-q', null, x.q),
-      h('button.btn-testo', { onclick: (e: Event) => { risp.hidden = !risp.hidden; (e.target as HTMLElement).textContent = risp.hidden ? 'Prima prova a rispondere, poi mostra la risposta' : 'Nascondi'; } }, 'Prima prova a rispondere, poi mostra la risposta'),
-      risp);
-  };
   return h('section.card', null, h('h2.card-titolo', null, 'Domande sbagliate'),
     h('div.tenue.piccolo', null, 'Raccolte in automatico dai quiz fatti nell\'app (sezione «Da rivedere»). Ricorrenti = sbagliate almeno 2 volte: ripassale prima delle simulazioni.'),
     h('div.segmenti', null,
@@ -91,6 +93,6 @@ function sezioneDomande(): HTMLElement {
       h('button' + (filtro === 'aperte' ? '.attivo' : ''), { onclick: () => { (UI as any).domFiltro = 'aperte'; UI.domQuante = 20; disegna(); } }, 'Aperte ' + nA),
       h('button' + (filtro === 'risolte' ? '.attivo' : ''), { onclick: () => { (UI as any).domFiltro = 'risolte'; UI.domQuante = 20; disegna(); } }, 'Risolte ' + nG)),
     nA ? h('button.btn.neutro', { onclick: () => { const n = Carte.daErrori(Domande.aperte(), true).length; if (n) avviso(n + ' errori trasformati in flashcard.'); avviaCarte(['mz-errori'], 'Errori dei quiz', { richiesta: true }); } }, '🃏 Ripassa gli errori come flashcard') : null,
-    elenco.length ? elenco.slice(0, quante).map(voce) : h('div.vuoto', null, filtro === 'ricorrenti' ? 'Nessuna domanda sbagliata due volte. 👍' : 'Niente qui per ora.'),
+    elenco.length ? elenco.slice(0, quante).map(vocErrore) : h('div.vuoto', null, filtro === 'ricorrenti' ? 'Nessuna domanda sbagliata due volte. 👍' : 'Niente qui per ora.'),
     elenco.length > quante ? h('button.btn.neutro', { onclick: () => { UI.domQuante = quante + PAGINA; disegna(); } }, 'Mostra altre ' + Math.min(PAGINA, elenco.length - quante) + ' di ' + (elenco.length - quante)) : null);
 }

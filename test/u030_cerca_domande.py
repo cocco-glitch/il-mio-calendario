@@ -24,6 +24,9 @@ DATI = """([o, ew]) => {
     daRivedere: [{ domanda: dom('q-u030-riv', 'qc-u030', 'Lo zebrafish beve acqua di mare? (sospesa)'), motivo: 'prova' }],
     creato: new Date().toISOString(), modelli: [], scartate: 0 }, true);
   Stato.salva({ id: 'bq-IMC-u030-1', type: 'bancaimc', updatedAt: 0, sk: 'IMC-u030-1', pk: 'imc-u030', domande: [dom('q-u030-imp', 'IMC-u030-1', 'Quale organo dello zebrafish regola i sali? (importata)')] }, true);
+  Stato.salva({ id: 'dom-u030', type: 'domanda', updatedAt: 0, schedaId: 'C-3.1.1-1', titolo: 'Scheda HTML', q: 'Errore: lo zebrafish rigenera il cuore?', giusta: 'Sì, in poche settimane',
+    volte: 2, giuste: 0, ultima: '2026-12-01', esito: 'sbagliata' }, true);
+  Stato.salva({ id: 'pq-u030', type: 'propq', updatedAt: 0, sk: 'C-3.1.1-1', titolo: 'Scheda AI', quando: new Date().toISOString(), campi: dom('q-u030-pq', 'C-3.1.1-1', 'Proposta AI: lo zebrafish ha le pinne?') }, true);
   Stato.notifica();
 }"""
 CODA = """async () => { await caricaStrumentiQuiz(); const acc = CodaQuiz.accountAttuale(); await CodaQuiz.svuotaTutto();
@@ -103,6 +106,18 @@ with sync_playwright() as p:
     pg.wait_for_selector('.foglio')
     t = pg.inner_text('.foglio')
     ok('✓ Il gradiente di soluto' in t and 'Spiegazione di q-u030-mio' in t, '«Mostra la risposta» dà la risposta giusta e la spiegazione')
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.foglio', state='detached')
+
+    # 5. (I2) errori dei quiz HTML e domande AI da approvare: si trovano e si aprono nella loro interfaccia di sempre
+    r = cerca('zebrafish', 6)
+    ok(any('rigenera il cuore' in x and 'Errore' in x for x in r) and any('ha le pinne' in x and 'Da approvare' in x for x in r), 'I2: trova l\'errore e la proposta AI (%s)' % r)
+    pg.locator('main [data-cerca-domande] .voce-lista', has_text='rigenera il cuore').first.click()
+    pg.wait_for_selector('.foglio .dom-voce')
+    ok('Prima prova a rispondere' in pg.inner_text('.foglio') and not pg.locator('.foglio .dom-risposta').is_visible(), 'I2: l\'errore si apre nella scheda di Studio › Errori, risposta nascosta')
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.foglio', state='detached')
+    pg.locator('main [data-cerca-domande] .voce-lista', has_text='ha le pinne').first.click()
+    pg.wait_for_selector('.foglio')
+    ok('da approvare' in pg.inner_text('.foglio').lower() and 'ha le pinne' in pg.inner_text('.foglio'), 'I2: la proposta apre la coda «Da approvare» della sua scheda')
     ok(not pagina_err, 'nessun errore JS: %s' % pagina_err[:3])
     b.close()
 srv.shutdown()
