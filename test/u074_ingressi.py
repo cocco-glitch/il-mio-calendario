@@ -1,0 +1,76 @@
+"""U-074 (R8, passo S): ingressi duplicati per generare quiz.
+1. Foglio Quiz di un argomento senza libri con l'indice: «Automatica» non apre più il vecchio modulo da 16 campi (CreaQuiz.nuovo):
+   senza libri porta ad «Aggiungi PDF» (Biblioteca), con un libro alle pagine da scegliere.
+2. «I miei quiz» › «＋ Crea un quiz» apre lo stesso «Crea» di sempre, non il vecchio modulo.
+3. Modulo leggero senza AI: il prompt è per qualsiasi chatbot; con gli appunti negati il prompt va in un riquadro suo e il testo
+   incollato dallo studente resta com'era (prima veniva sovrascritto).
+4. Modulo leggero: senza materia non si salva un quiz «Studio»: chiede la materia.
+Servizi simulati: appunti di sistema negati (navigator.clipboard.writeText rifiuta), nessuna chiave AI, rete esterna chiusa. 360 px."""
+import sys
+from playwright.sync_api import sync_playwright
+from comune import servi, chiudi_rete
+
+srv, BASE = servi()
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+
+VECCHIO = "() => !!document.querySelector('input[placeholder^=\"Argomento preciso\"]')"
+JSON_Q = '[{"q":"Quale organello produce ATP nella cellula eucariote?","o":["Mitocondrio","Ribosoma","Lisosoma","Nucleo","Vacuolo"],"e":"Il mitocondrio."}]'
+
+def chiudi_tutto(pg):
+    pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => { try { d.close(); } catch (_) {} d.remove(); })")
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    chiudi_rete(ctx)
+    pg = ctx.new_page(); pg.set_default_timeout(10000); pagina_err = []
+    pg.on('pageerror', lambda e: pagina_err.append(str(e)))
+    pg.goto(BASE + 'index.html'); pg.wait_for_selector('.tabbar')
+
+    # 1. Automatica senza libri
+    pg.evaluate("() => CreaQuiz.perArgomento('Fotosintesi clorofilliana', 'Biologia')")
+    auto = pg.locator('.foglio .voce-lista', has_text='Automatica').first; auto.wait_for()
+    ok('Aggiungi il PDF' in auto.inner_text(), '1: senza libri «Automatica» dice che si aggiunge il PDF (%s)' % auto.inner_text().replace('\n', ' · '))
+    auto.click()
+    pg.wait_for_function("() => /Vanno nella Biblioteca/.test(document.querySelector('.foglio')?.textContent || '') || " + VECCHIO[6:])
+    ok(not pg.evaluate(VECCHIO) and 'Vanno nella Biblioteca' in pg.inner_text('.foglio'), '1: porta ad «Aggiungi PDF», non al vecchio modulo da 16 campi')
+    chiudi_tutto(pg)
+
+    # 2. «I miei quiz» › «＋ Crea un quiz»
+    pg.evaluate("() => CreaQuiz.elenco()")
+    pg.locator('dialog.visore button', has_text='Crea un quiz').click()
+    pg.wait_for_function("() => /Da dove parto/.test(document.body.textContent) || " + VECCHIO[6:])
+    ok(not pg.evaluate(VECCHIO) and 'Da dove parto' in pg.inner_text('body'), '2: «＋ Crea un quiz» apre «Crea» (fonti), non il vecchio modulo')
+    chiudi_tutto(pg)
+
+    # 3. prompt per un chatbot qualsiasi, appunti negati: il testo dello studente resta
+    pg.evaluate("() => { navigator.clipboard.writeText = () => Promise.reject(new Error('negato')); CreaQuiz.leggero({ titolo: 'Fotosintesi', testo: 'MIO TESTO INCOLLATO' }); }")
+    pg.locator('dialog.visore button.chip', has_text='Genera domande').click()
+    copia = pg.locator('dialog.visore button', has_text='Copia il prompt'); copia.wait_for()
+    ok('Gemini' not in copia.inner_text() and 'chatbot' in pg.inner_text('dialog.visore .qz-neuro'), '3: il prompt è per qualsiasi chatbot (%s)' % copia.inner_text())
+    copia.click()
+    pg.wait_for_selector('dialog.visore textarea[aria-label="Prompt da copiare"]')
+    tx = pg.evaluate("() => [...document.querySelectorAll('dialog.visore textarea')].map(t => t.value)")
+    ok(tx[0] == 'MIO TESTO INCOLLATO', '3: con gli appunti negati il testo incollato resta com\'era (%r)' % tx[0][:40])
+    ok(any('Fotosintesi' in t and t != tx[0] for t in tx[1:]), '3: il prompt sta in un riquadro suo')
+
+    # 4. niente materia «Studio» d'ufficio
+    pg.evaluate("t => { const a = document.querySelector('dialog.visore textarea'); a.value = t; }", JSON_Q)
+    pg.locator('dialog.visore button.chip', has_text='Leggi JSON').click()
+    pg.wait_for_function("() => /Pronte da salvare: 1/.test(document.querySelector('dialog.visore').textContent)")
+    pg.locator('dialog.visore button', has_text='Salva e apri il quiz').click()
+    pg.wait_for_function("() => /Scrivi la materia/.test(document.getElementById('avvisi')?.textContent || '')")
+    ok(pg.evaluate("() => !Stato.tutti('qcreato').some(r => r.materia === 'Studio')") and pg.evaluate("() => Stato.tutti('qcreato').length") == 0,
+       '4: senza materia non salva (niente quiz «Studio»), chiede la materia')
+    pg.fill('dialog.visore input[placeholder^="Materia"]', 'Biologia')
+    pg.locator('dialog.visore button', has_text='Salva e apri il quiz').click()
+    pg.wait_for_function("() => Stato.tutti('qcreato').length === 1")
+    ok(pg.evaluate("() => Stato.tutti('qcreato')[0].materia") == 'Biologia', '4: con la materia scritta il quiz si salva con quella')
+    ok(not pagina_err, 'nessun errore JS: %s' % pagina_err[:3])
+    b.close()
+srv.shutdown()
+print('TUTTO OK' if not err else 'FALLITI: %d' % len(err))
+sys.exit(1 if err else 0)

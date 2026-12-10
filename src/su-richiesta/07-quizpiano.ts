@@ -74,7 +74,9 @@ const QuizPiano = (() => {
     const prova = (f: () => Promise<unknown> | unknown) => Promise.resolve().then(f).catch((e: any) => { stato.textContent = '⚠️ ' + (e && e.message || e); });
     const vai = (f: () => void) => () => { fg.chiudi(); f(); };
     const indietro = () => h('button.btn-testo.crea-indietro', { type: 'button', onclick: inizio }, '‹ Tutti i modi');
-    const base = () => ({ ...(p && v ? { pianoId: p.id, voceId: v.k } : {}), materia: c.nome || nomeMateria(mat) || 'Studio' });
+    // U-074: niente materia «Studio» d'ufficio: quella del piano, poi quella del libro delle pagine scelte; vuota = la sceglie lo studente
+    const diLibro = (f?: FonteQuizPiano) => { const l = f && Stato.tutti<LibroRec>('libro').find(x => !x.deleted && (x.pdf || []).some(d => d.id && f.tratti.some(t => t.id === d.id))); return l ? nomeMateria(l.materia) || l.materia || l.nome : ''; };
+    const base = (f?: FonteQuizPiano) => ({ ...(p && v ? { pianoId: p.id, voceId: v.k } : {}), materia: c.nome || nomeMateria(mat) || diLibro(f) });
     const primo = (ls: LibroRec[]) => (ls.find(l => l.id === c.libro) || ls[0]).id;
     const pagine = (f: FonteQuizPiano) => f.tratti.map(x => x.nome + ' ' + pagTesto(x.da, x.a)).join(' + ');
     const nuovo = () => CreaQuiz.nuovo({ argomento: c.t, ...base() });
@@ -95,7 +97,9 @@ const QuizPiano = (() => {
         h('div.tenue.piccolo', null, 'Crea nuove domande'),
         h('div.gruppo', null,
           // 04/12 (intervento 3): senza pagine note, «Automatica» apre l'indice filtrato sull'argomento (il vecchio modulo solo senza indici)
-          c.libro ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : 'Cerco le pagine nel tuo Drive', au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : vai(nuovo)),
+          // U-074: senza libri con l'indice niente più vecchio modulo da 16 campi: con libri si scelgono le pagine, senza si aggiunge il PDF (Biblioteca)
+          c.libro ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : libriDi(mat).length ? 'Scegli le pagine del libro: il resto lo faccio io' : 'Aggiungi il PDF: va nella Biblioteca, poi scegli le pagine',
+            au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : libriDi(mat).length ? () => manuale() : aggiungi),
           voce('Dall’indice del libro', 'Scegli il capitolo: le pagine le trovo io', () => indice()),
           voce('Scelgo io le pagine', 'Un libro della Biblioteca, da pagina a pagina', () => manuale()),
           voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file insieme', aggiungi),
@@ -174,9 +178,9 @@ const QuizPiano = (() => {
         const q = Math.min(60, Math.max(1, Math.round(n.valueAsNumber) || 12)), t = (await testo(f.tratti, s => { stato.textContent = s; })).slice(0, IA.gemini ? 120000 : 22000);
         if (!t.replace(/\[p\. \d+\]/g, '').trim()) throw new Error('queste pagine non hanno testo leggibile: fai prima l’OCR dalla Biblioteca');
         fg.chiudi();
-        if (scrivo || !IA.unaChiave || Dominio.senzaAI()) { CreaQuiz.leggero({ titolo: tit, testo: t, ...base() }); return; }
-        const mcq = Math.round(q * 2 / 3);
-        void CreaQuiz.avvia({ ...base(), argomento: tit, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: f.titolo, fonti: [], testoIncollato: t, nMcq: mcq, nFill: q - mcq, minuti: v && (v as VocePianoAI).min });
+        if (scrivo || !IA.unaChiave || Dominio.senzaAI()) { CreaQuiz.leggero({ titolo: tit, testo: t, ...base(f) }); return; }
+        const mcq = Math.round(q * 2 / 3), b = base(f);
+        void CreaQuiz.avvia({ ...b, materia: b.materia || 'Generale', argomento: tit, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: f.titolo, fonti: [], testoIncollato: t, nMcq: mcq, nFill: q - mcq, minuti: v && (v as VocePianoAI).min });
       });
       corpo.append(indietro(), h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, f.titolo),
         h('div.tenue.piccolo', null, pagine(f) + (pag > MAX_PAGINE ? ' · leggo le prime ' + MAX_PAGINE : ''))),

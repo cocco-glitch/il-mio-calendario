@@ -504,7 +504,7 @@ const CreaQuiz = (() => {
       if (!c.length) { avviso('Non ho trovato frasi chiave adatte (servono frasi complete; **grassetto** sui termini aiuta).', 6000); return; }
       mostra(c, ['✂️ ' + c.length + ' completamenti dalle frasi chiave (senza AI)']);
     };
-    // Livello 3 (circuit breaker): oltre 15 domande niente chiamate multiple dall'app → prompt per Gemini e incolla
+    // Livello 3 (circuit breaker): oltre 15 domande niente chiamate multiple dall'app → prompt per un chatbot sul web e incolla
     const nAI = h('input.campo', { type: 'number', min: 1, max: 60, value: 10, style: { width: '6em' } }) as HTMLInputElement;
     const breaker = h('div');
     const generaAI = async () => {
@@ -517,9 +517,12 @@ const CreaQuiz = (() => {
       }
       if (Dominio.senzaAI() || !IA.unaChiave) {
         breaker.append(h('div.qz-neuro', null,
-          h('b', null, '🛑 AI dell\'app non disponibile: usa Gemini sul web'),
-          h('p.piccolo', null, '1) Copia il prompt · 2) incollalo in Gemini · 3) incolla qui sopra il JSON che ti restituisce e premi «Leggi JSON».'),
-          h('button.btn', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(prompt); avviso('Prompt copiato: incollalo in Gemini.'); } catch (_) { testo.value = prompt; avviso('Appunti non disponibili: il prompt è nel riquadro, copialo da lì.', 6000); } } }, '📋 Copia Prompt Ottimizzato per Gemini')));
+          h('b', null, '🛑 AI dell\'app non disponibile: usa un chatbot sul web'),
+          h('p.piccolo', null, '1) Copia il prompt · 2) incollalo in un chatbot (Gemini, ChatGPT, Claude…) · 3) incolla qui sopra il JSON che ti restituisce e premi «Leggi JSON».'),
+          // U-074: appunti negati → il prompt va in un riquadro suo, selezionato; il testo incollato dallo studente resta com'era
+          h('button.btn', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(prompt); avviso('Prompt copiato: incollalo nel chatbot.'); } catch (_) {
+            const r = h('textarea.campo', { rows: 4, readOnly: true, 'aria-label': 'Prompt da copiare', value: prompt }) as HTMLTextAreaElement; breaker.querySelector('textarea')?.remove(); breaker.append(r); r.focus(); r.select();
+            avviso('Appunti non disponibili: il prompt è nel riquadro sotto, selezionato: copialo da lì.', 6000); } } }, '📋 Copia il prompt')));
         return;
       }
       breaker.append(h('div.tenue.piccolo', null, 'Genero ' + n + ' domande con una sola chiamata…'));
@@ -534,9 +537,10 @@ const CreaQuiz = (() => {
       if (lettore.occupato()) { avviso('Attendi la lettura delle pagine.'); return; }
       const selezionate = Neuro.deduplica(pronte.filter(d => !escluse.has(d.id)), archivio()).nuove;
       if (!selezionate.length) { avviso('Nessuna domanda nuova da salvare.'); return; }
+      if (!materia.value.trim()) { avviso('Scrivi la materia: serve a ritrovare il quiz e a scegliere il tipo di domande.', 6000); materia.focus(); return; }   // U-074: mai «Studio» d'ufficio
       const t = titolo.value.trim() || 'Quiz leggero ' + new Date().toLocaleDateString('it-IT'), st = step.value.trim();
       const domande = selezionate.map(d => { const x: any = { ...d, sk: idQuiz }; if (st) x.stepId = st; return x as DomB; });
-      const rec: QCreato = { id: idQuiz, type: 'qcreato', updatedAt: 0, titolo: t, pianoId:pre.pianoId, voceId:pre.voceId, materia: materia.value.trim() || 'Studio', argomento: st || t, cosa: 'leggero', testoIncollato: estratti.value.trim(), fonti: estratti.value.trim() ? [{ id: 'testo-incollato', nome: 'Estratti selezionati', pagine: '' }] : [], domande, creato: new Date().toISOString(), modelli: [], scartate: 0 };
+      const rec: QCreato = { id: idQuiz, type: 'qcreato', updatedAt: 0, titolo: t, pianoId:pre.pianoId, voceId:pre.voceId, materia: materia.value.trim(), argomento: st || t, cosa: 'leggero', testoIncollato: estratti.value.trim(), fonti: estratti.value.trim() ? [{ id: 'testo-incollato', nome: 'Estratti selezionati', pagine: '' }] : [], domande, creato: new Date().toISOString(), modelli: [], scartate: 0 };
       salvataggio = true;
       try { await Stato.salva(rec); } catch { salvataggio = false; avviso('Salvataggio interrotto. Riprova.'); return; }
       avviso('✓ Salvato: ' + domande.length + ' domande.');

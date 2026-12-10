@@ -77,7 +77,7 @@ const Crea = (() => {
       { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => void chiedi('Eliminare «' + r.titolo + '»?', [{ testo: 'Elimina', valore: '1', pericolo: true }]).then(s => { if (s) { Stato.elimina(r.id); v.chiudi(); quizCreati(); } }) }];
     v.corpo.append(h('div.pagina', null,
 
-      h('div.bottoni', null, h('button.btn', { onclick: () => { v.chiudi(); CreaQuiz.nuovo(); } }, '＋ Crea un quiz')),
+      h('div.bottoni', null, h('button.btn', { onclick: () => { v.chiudi(); apri('quiz'); } }, '＋ Crea un quiz')),   // U-074: lo stesso «Crea» di sempre, non il vecchio modulo
       lista.length ? h('div.chips', null, h('span.piccolo', null, 'Esporta:'), ...([['errori', 'Errori'], ['illusione', 'Illusioni'], ['bloom3', 'Bloom ≥ 3']] as const).map(([fx, n]) => h('button.chip', { onclick: () => QuizApp.esporta(lista.flatMap(r => r.domande), fx, 'Quiz creati in app', Dominio.archetipoMateria(lista[0] ? lista[0].materia : '')) }, n))) : null,
       lista.length ? h('div.lista', null, ...lista.map(r => { const st = QuizApp.stat(r.id); const ultima = st.length ? { ok: st.filter(x => x.esito).length, n: st.length } : null;   // U-151: StatQ è per domanda (prima si mostrava il conto di una sola domanda: «1/1»)
         return h('div.qc-riga', null, lungo(h('button.voce-lista', { onclick: () => { v.chiudi(); CreaQuiz.apri(r); } }, h('span.voce-corpo', null, h('span.voce-titolo', null, '✨ ' + r.titolo),
