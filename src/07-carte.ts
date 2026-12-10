@@ -300,7 +300,11 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
   if (!coda.length) { avviso('Nessuna carta da ripassare oggi. 🎉'); return; }
   let modo: ModoCarte = ((imp() as any).modoCarte as ModoCarte) || 'gira', modoOra: ModoCarte = modo;
   let i = 0, giuste = 0, fatte = 0, girata = false, t0 = Date.now(), ripetute = new Map<string, number>();
-  const v = visore('🃏 ' + titolo, () => disegna());
+  const v = visore('🃏 ' + titolo, () => { Ascolta.ferma(); disegna(); });
+  // NB-3: «🔊 Ascolta» (stessa preferenza del quiz): la voce legge il fronte e, girata la carta, il retro
+  let leggi = (): string[] => [];
+  if (Ascolta.puo()) v.barra.appendChild(h('button.chip.piccolo' + (Ascolta.on() ? '.on' : ''), { type: 'button', 'data-az': 'ascolta', 'aria-pressed': String(Ascolta.on()), 'aria-label': 'Ascolta', title: 'Leggi ad alta voce',
+    onclick: (e: Event) => { const b = e.currentTarget as HTMLElement, on = Ascolta.cambia(); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); Ascolta.dici(leggi); } }, '🔊'));
   const contatore = h('span.carte-contatore');
   const sceltaModo = h('div.segmenti.carte-modi', null, ([['gira', 'Gira'], ['scelta', 'Scelta'], ['scrivi', 'Scrivi']] as [ModoCarte, string][]).map(([m, t]) =>
     h('button' + (m === modo ? '.attivo' : ''), { onclick: (e: Event) => { modo = m; const i2 = imp() as any; i2.modoCarte = m; Stato.salva(i2, true); sceltaModo.querySelectorAll('button').forEach(b => b.classList.toggle('attivo', b === e.target)); mostra(); } }, t)));
@@ -339,7 +343,8 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     if (ap && !ap.deleted) etich.append(' · ', h('button.btn-testo.carta-appunto', { type: 'button', onclick: () => apriAppunto(ap) }, 'Apri l’appunto'));
     area.append(etich, carta);
     caricaImmagini(carta);
-    const gira = () => { if (girata) return; girata = true; carta.classList.add('girata'); };
+    const gira = () => { if (girata) return; girata = true; carta.classList.add('girata'); leggi = () => [retro.textContent || '']; Ascolta.dici(leggi); };
+    leggi = () => [fronte.textContent || '']; Ascolta.dici(leggi);
     const voti = () => {
       const iv = Carte.anteprima(x), nomi = ['Di nuovo', 'Difficile', 'Bene', 'Facile'];
       const testoIv = (d: number) => d === 0 ? '<10 min' : d < 30 ? d + ' g' : d < 365 ? Math.round(d / 30) + ' mesi' : '1 anno+';

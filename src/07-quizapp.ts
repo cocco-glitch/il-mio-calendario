@@ -245,7 +245,8 @@ const QuizApp = (() => {
     try { await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined'); }
     catch (e) { console.warn('Sessione quiz non disponibile', e); avviso('Quiz non disponibile: serve la connessione la prima volta.'); return; }
     const daSessione = info?.sessione ? SessioneQuiz.leggi(info.sessione) : undefined;
-    const via = (f?: () => void) => () => { toastAnnulla?.remove(); toastAnnulla = null; if (f) f(); };   // U-067 (R16): a quiz chiuso il suo «Annulla» sparisce
+    let detto = '';   // NB-3: ultima lettura ad alta voce (domanda o esito), per non ripeterla a ogni ridisegno
+    const via = (f?: () => void) => () => { Ascolta.ferma(); toastAnnulla?.remove(); toastAnnulla = null; if (f) f(); };   // U-067 (R16): a quiz chiuso il suo «Annulla» sparisce
     const v = info ? visore('✨ ' + info.titolo, via(info.chiudi)) : visore((gen ? '🎲 ' : '🧩 ') + micro + (gen ? ' · esercizi nuovi' : ' · scheda ' + s.k + '/' + s.n), via(() => apriScheda(pk, m, micro, s)));
     v.corpo.classList.add('qz');
     v.corpo.appendChild(h('div.vuoto.centro', null, 'Preparo le domande…'));
@@ -433,7 +434,8 @@ const QuizApp = (() => {
       const neuroQ = mq === 'neuro', esame = differita();
       let s2 = (faticaOn ? '<div class="qz-neuro qz-fatica" role="status">😮‍💨 ' + esc(Neuro.TESTO_FATICA) + '<div class="chips"><button type="button" class="chip" data-az="pausa">⏸ Pausa 3 minuti</button><button type="button" class="chip" data-az="continua">Continua</button><button type="button" class="chip" data-az="chiudisess">Chiudi la sessione</button></div></div>' : '')
         + '<div class="qz-metro" role="img" aria-label="' + esc(metroTesto(esame)) + '" style="--n:' + P.length + '">' + P.map((y, k) => '<span class="' + (esame ? (k === cur ? 'ora' : '') : y.ok === null ? (k === cur ? 'ora' : '') : y.ok ? 'ok' : 'ko') + '"></span>').join('') + '</div>'
-        + '<div class="qz-stat"><span>Domanda <b>' + (cur + 1) + '</b> di ' + P.length + (ripasso ? ' · ripasso errori' : '') + '</span><span><button type="button" class="chip piccolo" data-az="modo" title="Cambia modalità">' + (neuroQ ? '🧠 Allenamento neuro' : '📝 Simulazione esame') + '</button>' + (esame ? ' · Correzione alla consegna' : '<span class="qz-punteggio"> Punteggio <b>' + punti() + '</b></span>') + '</span></div>'
+        + '<div class="qz-stat"><span>Domanda <b>' + (cur + 1) + '</b> di ' + P.length + (ripasso ? ' · ripasso errori' : '') + '</span><span><button type="button" class="chip piccolo" data-az="modo" title="Cambia modalità">' + (neuroQ ? '🧠 Allenamento neuro' : '📝 Simulazione esame') + '</button>'
+        + (Ascolta.puo() ? ' <button type="button" class="chip piccolo' + (Ascolta.on() ? ' on' : '') + '" data-az="ascolta" aria-pressed="' + Ascolta.on() + '" aria-label="Ascolta" title="Leggi ad alta voce">🔊</button>' : '') + (esame ? ' · Correzione alla consegna' : '<span class="qz-punteggio"> Punteggio <b>' + punti() + '</b></span>') + '</span></div>'
         + '<section class="qz-carta"><div class="qz-qtesta"><span class="qz-liv lv-' + esc(d.lv) + '">' + esc(d.lv) + '</span><span>' + (NOMI_TIPO[d.t] || NOMI_TIPO.fill) + '</span></div>';
       for (const g of d.img || []) if (dati.immagini[g.i]) s2 += '<figure class="qz-fig"><button type="button" class="qz-zoom-b" data-zoom="' + esc(g.i) + '" aria-label="Ingrandisci immagine">' + svgSicuro(dati.immagini[g.i]) + '</button><figcaption>' + esc(g.cap) + (g.f ? ' · ' + esc(g.f) : '') + '</figcaption></figure>';
       s2 += '<p class="qz-domanda">' + (d.t === 'fill' ? fmtQ(d.q) : fmt(d.q)) + '</p>' + (esame ? '' : '<div class="chips">');
@@ -461,6 +463,9 @@ const QuizApp = (() => {
       const bozza = app.querySelector<HTMLInputElement | HTMLTextAreaElement>('#qz-ans');
       if (bozza && !a && !x.daConf) bozza.value = x.bozza || '';
       app.querySelectorAll<HTMLSelectElement>('select[data-abb]').forEach((el, i) => { el.value = x.abb?.[i] || ''; });
+      // NB-3: con «Ascolta» la voce legge la domanda (opzioni nell'ordine a schermo) e, dopo la risposta, l'esito; in esame solo la domanda
+      if (detto !== cur + (a ? '+' : '') && (!a || !esame)) { detto = cur + (a ? '+' : '');
+        Ascolta.dici(() => a ? VoceStudio.esito(x.ok, mc ? d.o![0] : String(d.show || ''), Array.isArray(d.e) ? d.e.join(' ') : d.e) : VoceStudio.domanda(d.q, mc ? x.ord.map(oi => d.o![oi]) : [])); }
       if (!a && d.t === 'fill') { const i = app.querySelector('#qz-ans') as HTMLInputElement; if (i && matchMedia('(hover:hover)').matches) i.focus({ preventScroll: true }); }
     }
     function rispondi(val: number | string): void {
@@ -635,6 +640,7 @@ const QuizApp = (() => {
         avviso(mq === 'neuro' ? '🧠 Allenamento neuro: prima di rispondere dici quanto sei sicuro.' : '📝 Simulazione esame: niente certezza, come all\'esame.'); disegnaQ();
       }
       else if (az === 'continua') { faticaOn = false; disegnaQ(); }
+      else if (az === 'ascolta') { Ascolta.cambia(); detto = ''; disegnaQ(); }
       else if (az === 'pausa') { faticaOn = false; disegnaQ(); avviso('⏸ Pausa: alzati, bevi un bicchiere d\'acqua, guarda lontano. Riprendi tra 3 minuti.', 8000); }
       else if (az === 'chiudisess') { faticaOn = false; finito = true; disegnaQ(); }
       else if (az === 'seqreset') { x.sel = []; delete x.risposta; disegnaQ(); }

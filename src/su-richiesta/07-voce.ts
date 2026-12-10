@@ -1,0 +1,55 @@
+// NB-3 (10/12/2026, Ondata 3b «Quaderno di studio»): «🔊 Ascolta», lettura ad alta voce di quiz e flashcard. 0 token, voce del sistema
+// (Web Speech API, `speechSynthesis`, anche offline dove il sistema ha le voci). Chunk voce-studio.js, caricato solo quando si accende.
+// Scelta dell'utente (10/12): niente copione AI a due voci. Ascoltare vale quanto leggere (g ≈ 0,07) [A]; aiuta la domanda in mezzo
+// (test intercalati [B]): per questo la voce legge la domanda, aspetta la risposta toccata dallo studente e poi dice l'esito.
+// Le risposte passano dal quiz e dalle carte di sempre (StatQ, FSRS): nessun lettore o archivio nuovo.
+// Regola universale: la lingua della voce si sceglie dalle parole funzione dell'italiano e dell'inglese, per qualsiasi libro e materia.
+// Test: test/nb3_ascolta.py.
+const VoceStudio = (() => {
+  const IT = new Set('il lo la gli le un una di da del della dei delle che non per con su nel nella è sono come quale quali quando dove perché anche più tra'.split(' '));
+  const EN = new Set('the a an of to in on is are was were which what when where why how with for from by that this these those not and or be does do'.split(' '));
+  /** 'it' o 'en' dalle parole funzione; senza parole funzione (una risposta corta, un'opzione) vale `base`, la lingua del contenuto intorno. */
+  function lingua(t: string, base: 'it' | 'en' = 'it'): 'it' | 'en' {
+    let i = 0, e = 0;
+    for (const w of String(t || '').toLowerCase().split(/[^a-zàèéìòù']+/)) { if (IT.has(w)) i++; if (EN.has(w)) e++; }
+    return e > i ? 'en' : i > e ? 'it' : base;
+  }
+  /** Una frase dell'app (esito, «La risposta è:»): sempre in italiano, e fuori dal calcolo della lingua del contenuto. */
+  type Frase = string | { app: string };
+  /** Testo da dire: niente markup, rimandi [[…]], formule tra $…$ lette come sono, abbreviazioni di pagina sciolte. */
+  function pulisci(s: string): string {
+    const d = document.createElement('div'); d.innerHTML = String(s || '');
+    return (d.textContent || '').replace(/\[\[[^\]]*\]\]/g, '').replace(/\$([^$]+)\$/g, '$1').replace(/[*_`#>|~]+/g, ' ')
+      .replace(/\bpp?\.\s*(\d)/g, 'pagina $1').replace(/\s+/g, ' ').trim();
+  }
+  const disponibile = (): boolean => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+  function voce(l: 'it' | 'en'): SpeechSynthesisVoice | null {
+    const v = speechSynthesis.getVoices().filter(x => x.lang.toLowerCase().startsWith(l));
+    return v.find(x => x.localService) || v[0] || null;
+  }
+  let turno = 0;
+  /** Dice le frasi in fila; la promessa si chiude a fine lettura (o subito se interrotta da una lettura nuova o da ferma()). */
+  function dici(frasi: Frase[]): Promise<void> {
+    if (!disponibile()) return Promise.resolve();
+    const mio = ++turno; speechSynthesis.cancel();
+    const testi = frasi.map(f => typeof f === 'string' ? { t: pulisci(f), app: false } : { t: f.app, app: true }).filter(x => x.t); if (!testi.length) return Promise.resolve();
+    const base = lingua(testi.filter(x => !x.app).map(x => x.t).join(' '));
+    return new Promise(fine => {
+      testi.forEach(({ t, app }, k) => {   // la lingua frase per frase: le parole dell'app in italiano, il contenuto nella lingua del libro
+        const l = app ? 'it' : lingua(t, base), v = voce(l), u = new SpeechSynthesisUtterance(t); u.lang = l === 'en' ? 'en-US' : 'it-IT'; if (v) u.voice = v; u.rate = 1;
+        if (k === testi.length - 1) { u.onend = () => fine(); u.onerror = () => fine(); }
+        if (mio === turno) speechSynthesis.speak(u);
+      });
+    });
+  }
+  function ferma(): void { turno++; if (disponibile()) speechSynthesis.cancel(); }
+  const LETTERE = 'ABCDEFGH';
+  /** Domanda con le opzioni nell'ordine mostrato («A: …»), così si risponde toccando la lettera sentita. */
+  const domanda = (q: string, opzioni: string[] = []): string[] => [q, ...opzioni.map((o, k) => LETTERE[k] + ': ' + pulisci(o) + '.')];
+  /** Esito dopo la risposta: giusto o no, la risposta corretta, la prima frase della spiegazione (il resto si legge a schermo). */
+  function esito(ok: boolean | null, giusta: string, spieg = ''): Frase[] {
+    const s = pulisci(spieg), prima = (s.match(/^.{20,}?[.!?](\s|$)/) || [s])[0].trim();
+    return [{ app: ok == null ? '' : ok ? 'Giusto.' : 'Sbagliato.' }, { app: 'La risposta è:' }, pulisci(giusta) + '.', prima];
+  }
+  return { disponibile, lingua, pulisci, dici, ferma, domanda, esito };
+})();

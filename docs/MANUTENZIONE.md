@@ -114,6 +114,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `quiz-piano.js` | quizpiano |  |
 | `quiz-cervello.js` | filtroquiz, cervelloquiz | 09/12: anche il filtro locale delle domande (FiltroQuiz), prima in app.js |
 | `mappa-concetti.js` | mappaconcetti | 10/12 NB-2: mappa del libro da completare (0 token), dalla Panoramica del libro |
+| `voce-studio.js` | voce | 10/12 NB-3: «🔊 Ascolta», voce del sistema per quiz e flashcard (0 token), caricata solo se accesa |
 | `quiz-fatti.js` | cervellofatti | 10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa |
 | `studio-verifica.js` | qualitafontestudio, studioverificaui |  |
 | `sessione-studio.js` | sessionestudioui |  |

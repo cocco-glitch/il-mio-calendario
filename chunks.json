@@ -49,6 +49,7 @@
   "quiz-piano.js": {"moduli": ["07-quizpiano.js"]},
   "quiz-cervello.js": {"moduli": ["07-filtroquiz.js", "07-cervelloquiz.js"], "nota": "09/12: anche il filtro locale delle domande (FiltroQuiz), prima in app.js"},
   "mappa-concetti.js": {"moduli": ["07-mappaconcetti.js"], "nota": "10/12 NB-2: mappa del libro da completare (0 token), dalla Panoramica del libro"},
+  "voce-studio.js": {"moduli": ["07-voce.js"], "nota": "10/12 NB-3: «🔊 Ascolta», voce del sistema per quiz e flashcard (0 token), caricata solo se accesa"},
   "quiz-fatti.js": {"moduli": ["07-cervellofatti.js"], "nota": "10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa"},
   "studio-verifica.js": {"moduli": ["07-qualitafontestudio.js", "07-studioverificaui.js"]},
   "sessione-studio.js": {"moduli": ["07-sessionestudioui.js"]},
