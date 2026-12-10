@@ -721,10 +721,14 @@ const IA = (() => {
     if (solo401 && ultimo) throw new Error('Chiave AI non valida: controllala in Altro › Studio e AI › Spiegazioni AI.');
     if (ultimo && ultimo.stato === 429) throw transitorio('Limite gratuito raggiunto su tutti i modelli' + (verso || ': riprova tra qualche minuto') + '.');
     // pool esaurito: errore normale (niente `consumoIncerto`), così la coda rimanda da sola invece di aspettare l'utente
-    const soloBlocco = errori.length > 0 && errori.every(x => x.endsWith(BLOCCO));   // U-210: niente «nessun modello ha risposto», ma cosa fare
-    const motivo = navigator.onLine === false ? 'Sei offline.' : soloBlocco ? ' (' + errori.map(x => x.split(':')[0]).slice(0, 3).join(', ') + ')' : 'Nessun modello ha risposto' + (nonTransitori ? '. ' : ' (modelli sovraccarichi o non raggiungibili' + verso + '). ') + errori.slice(0, 3).join(' · ');
+    // 10/12 (giro v6e economia): con Groq e Gemini fermi per la quota, l'unico provato era xkiro (giù) e l'unità finiva «in pausa» per un blocco:
+    // se un altro fornitore è solo in attesa dei limiti (ora di ripresa nota), aspettare serve → transitorio, la coda rimanda
+    const inAttesa = tutti.some(f => { const st = sm(f.prov, f.modello), rp = RP[f.prov];
+      return !errori.some(x => x.startsWith(f.nome + ':')) && !(rp && rp.motivo === BLOCCO) && Math.max(st.finoA, finestra(st), rp ? rp.finoA : 0, contatori(quota(f.prov, f.modello).id).finoA) > Date.now(); });
+    const soloBlocco = errori.length > 0 && errori.every(x => x.endsWith(BLOCCO)) && !inAttesa;   // U-210: niente «nessun modello ha risposto», ma cosa fare
+    const motivo = navigator.onLine === false ? 'Sei offline.' : soloBlocco ? ' (' + errori.map(x => x.split(':')[0]).slice(0, 3).join(', ') + ')' : 'Nessun modello ha risposto' + (nonTransitori && !inAttesa ? '. ' : ' (modelli sovraccarichi o non raggiungibili' + verso + '). ') + errori.slice(0, 3).join(' · ');
     // D5: se ogni errore passa aspettando (sovraccarico dichiarato, 429, 5xx, timeout, rete) la coda rimanda invece di mettere in pausa
-    const fine = soloBlocco && navigator.onLine !== false ? erroreBlocco(motivo) : nonTransitori ? new Error(motivo) : transitorio(motivo);
+    const fine = soloBlocco && navigator.onLine !== false ? erroreBlocco(motivo) : nonTransitori && !inAttesa ? new Error(motivo) : transitorio(motivo);
     Registro.errore('ai', fine);   // accorgimento 6: solo il guasto vero (limiti e pause sono stati normali, non problemi)
     throw fine;
   }

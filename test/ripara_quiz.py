@@ -15,6 +15,9 @@ pronta, test riparazione_quiz). Il filtro ricontrolla i campi nuovi.
   che aggiunge il quinto distrattore e il suo «perché» nella stessa chiamata → pronta; senza distrattore nuovo → scartata come prima.
 - O-P (10/12, giudici Opus: distrattori deboli o assurdi = primo difetto delle pronte bocciate, 25/52 nel v5 e 6/7 nel v6c): il revisore delle correzioni
   segnala i distrattori deboli e li riscrive nella stessa chiamata → pronta col distrattore nuovo; senza testo nuovo resta pronta com'era (ripara, non scarta).
+- Q-R (10/12, giro v6e fisica: 2 sospese su 46 «passaggi errati (Riferimento alla pagina da rimuovere.)», ma il rimando alla pagina nei passaggi
+  lo chiede il prompt di scrittura): un rilievo sui passaggi che chiede solo di togliere il rimando alla pagina non sospende → pronta; un rilievo
+  di sostanza sui passaggi senza passaggi nuovi → sospesa come prima. Rilievo in italiano per statistica, in inglese per biologia.
 - Due materie (statistica, biologia), fonti in italiano. E: nessun errore JS.
 Servizi simulati: mock del cervello (test/mock_cervello.py) con i campi nuovi del revisore scritti qui."""
 import os
@@ -49,8 +52,10 @@ window.mockRip = modo => { window._rip = null;
       : { opzioni: [d.corretta, ...ds.map(o => /The sample/.test(o) ? 'La media del campione resta costante' : o)] }; } });
   return async (m, o) => {
     // 09/12: il revisore delle correzioni segna un «perché» falso, un distrattore anch'esso corretto o la corretta non sostenuta, con o senza il testo nuovo
-    if (m[0].content.includes('revisore delle correzioni') && /^(perche|distrattore|corretta|debole)/.test(modo)) { const v = JSON.parse(m[1].content.split('\n')[1]);
-      return { prov: 'mock', modello: 'mock', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: modo !== 'corretta-no', passaggi_ok: true, problema: 'da correggere',
+    if (m[0].content.includes('revisore delle correzioni') && /^(perche|distrattore|corretta|debole|pagina)/.test(modo)) { const v = JSON.parse(m[1].content.split('\n')[1]);
+      // 10/12 (giro v6e fisica): rilievo sui passaggi che chiede solo di togliere il rimando alla pagina (it/en), oppure di sostanza
+      const pg = modo === 'pagina-it' ? 'Riferimento alla pagina da rimuovere.' : modo === 'pagina-en' ? 'Remove the page reference from the steps.' : modo === 'pagina-calcolo' ? 'Il calcolo del passaggio 2 è errato: il valore critico non è quello della fonte.' : '';
+      return { prov: 'mock', modello: 'mock', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: modo !== 'corretta-no', passaggi_ok: !pg, problema: pg || 'da correggere',
         perche_ok: [true, modo.startsWith('perche') ? false : true, true, true], distrattori_errati: [modo.startsWith('distrattore') || modo === 'corretta-no' ? false : true, true, true, true],
         // 10/12 (giudici Opus v5/v6c: distrattori deboli o assurdi = primo difetto, 25 su 52 e 6 su 7): il revisore li segnala e li riscrive
         ...(modo.startsWith('debole') ? { distrattori_deboli: [true, false, false, false] } : {}),
@@ -105,6 +110,10 @@ with sync_playwright() as p:
         ok(db['pronte'] == 1 and any('Opzione plausibile riscritta' in str(x) for x in db['o']), 'O (%s): distrattore debole riscritto dal revisore nella stessa chiamata → pronta col distrattore nuovo (%d, %s)' % (mat, db['pronte'], db['o']))
         dv = pg.evaluate(GIRO, ['debole-vuoto', mat, testo])
         ok(dv['pronte'] == 1 and not any('Opzione plausibile riscritta' in str(x) for x in dv['o']), 'P (%s): distrattore debole senza testo nuovo → resta pronta com\'era, nessuno scarto (%d, %s)' % (mat, dv['pronte'], dv['sospese']))
+        pq = pg.evaluate(GIRO, ['pagina-it' if mat == 'Statistica' else 'pagina-en', mat, testo])
+        ok(pq['pronte'] == 1, 'Q (%s): rilievo sui passaggi solo per il rimando alla pagina → non sospende, pronta (%d, %s)' % (mat, pq['pronte'], pq['sospese']))
+        pr = pg.evaluate(GIRO, ['pagina-calcolo', mat, testo])
+        ok(pr['pronte'] == 0 and any('passaggi errati' in x for x in pr['sospese']), 'R (%s): passaggi errati nel calcolo senza passaggi nuovi → sospesa come prima (%d, %s)' % (mat, pr['pronte'], pr['sospese']))
         q4 = pg.evaluate(GIRO, ['quattro', mat, testo])
         ok(q4['pronte'] == 1 and q4['chiesta'] and q4['o'] and len(q4['o'][0]) == 5, 'M (%s): 4 opzioni → il revisore aggiunge il quinto distrattore → pronta (%d, chiesta %s, %s)' % (mat, q4['pronte'], q4['chiesta'], q4['sospese']))
         q4n = pg.evaluate(GIRO, ['quattro-no', mat, testo])

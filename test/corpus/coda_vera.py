@@ -127,7 +127,7 @@ with sync_playwright() as p:
     b.close()
 
 testo_u = {u['argomento']: norm(' '.join(x['testo'] for x in u['pagine'])) for u in unita}
-tot_r = tot_p = 0; righe = []; motivi = {}; ctrl = {'C1': 0, 'C2': 0, 'C3': 0, 'n': 0}
+tot_r = tot_p = 0; righe = []; motivi = {}; altri = []; ctrl = {'C1': 0, 'C2': 0, 'C3': 0, 'n': 0}
 for l in out['lavori']:
     F = testo_u.get(l['argomento'], ''); radici = set()
     for d in l['risultati']:
@@ -140,6 +140,7 @@ for l in out['lavori']:
         for e in x.get('esiti') or []:
             ctrl['candidate'] = ctrl.get('candidate', 0) + (e.get('candidate') or 0); ctrl['revisionate'] = ctrl.get('revisionate', 0) + (e.get('revisionate') or 0)
             for k, n in (e.get('motivi') or {}).items(): motivi[k] = motivi.get(k, 0) + n
+            altri.extend(m for m in (e.get('altri') or []) if m not in altri)   # 10/12: testi dei motivi «altro»
     lotti_vuoti = sum(1 for x in l['lotti'] if not (x.get('esiti') or []))   # lotto senza esito: nessuna candidata (errore del fornitore o risposta vuota)
     ctrl['lottiSenzaEsito'] = ctrl.get('lottiSenzaEsito', 0) + lotti_vuoti
     pronte = len(l['risultati']); tot_r += l['quantita']; tot_p += min(pronte, l['quantita'])
@@ -153,7 +154,7 @@ riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta,
              'tokIn': out['tokIn'], 'tokOut': out['tokOut'], 'tokPerPronta': round((out['tokIn'] + out['tokOut']) / tot_p) if tot_p else None,
              'C1': ctrl['C1'], 'C2': ctrl['C2'], 'C3': ctrl['C3'], 'controllate': ctrl['n'], 'candidate': ctrl.get('candidate', 0), 'revisionate': ctrl.get('revisionate', 0), 'lottiSenzaEsito': ctrl.get('lottiSenzaEsito', 0),
              # 09/12 ⭐ scarto minimo: (candidate − pronte) / candidate 
-             'riparate': sum(x.get('riparate', 0) for l in out['lavori'] for x in l['lotti']), 'scarto': round(1 - sum(x['pronte'] for x in righe) / ctrl['candidate'], 3) if ctrl.get('candidate') else None, 'motivi': dict(sorted(motivi.items(), key=lambda x: -x[1])[:12]),
+             'riparate': sum(x.get('riparate', 0) for l in out['lavori'] for x in l['lotti']), 'scarto': round(1 - sum(x['pronte'] for x in righe) / ctrl['candidate'], 3) if ctrl.get('candidate') else None, 'motivi': dict(sorted(motivi.items(), key=lambda x: -x[1])[:12]), 'altri': altri[:20],
              'perProv': out['perProv'], 'unitaDett': righe, 'erroriPagina': errori}
 os.makedirs(os.path.join(QUI, '..', 'artifacts'), exist_ok=True)
 json.dump({**riassunto, 'lavori': out['lavori'], 'chiamateTutte': out['chiamate'], 'passi': passi, 'fonti': unita},

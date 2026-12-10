@@ -139,7 +139,7 @@ const FiltroQuiz = (() => {
     if (typeof t !== 'string') return t;
     const x = t
       .replace(RegExp(INIZIO + '(?:come (?:si legge|' + VB + ') (?:nel|nella|dal|dalla|in) ' + FT + '|(?:secondo|stando a|in base a) (?:il|la|al|alla|quanto ' + VB + ' (?:nel|nella|dal|dalla)) ' + FT + '),?\\s*', 'gi'), SEGNO)
-      .replace(RegExp(INIZIO + '(?:dal|dalla|nel|nella|il|la) ' + FT + ' (?:si evince|si legge|si capisce|si deduce|emerge|risulta|afferma|dice|spiega|indica|riporta|precisa|sottolinea|chiarisce|specifica)(?: che)?,?\\s*', 'gi'), SEGNO)
+      .replace(RegExp(INIZIO + '(?:dal|dalla|nel|nella|il|la) ' + FT + ' (?:si evince|si legge|si capisce|si deduce|emerge|risulta|afferma|dice|spiega|indica|riporta|precisa|sottolinea|chiarisce|specifica)(?: [a-zà-ù]+mente)?(?: che)?,?\\s*', 'gi'), SEGNO)   // 10/12 (giudice Opus v6e): anche «afferma chiaramente che»
       .replace(RegExp(',\\s*' + MEZZO + '\\s*,\\s*', 'gi'), ' ')
       .replace(RegExp(',?\\s*' + MEZZO + '(?=\\s*[,.;:)!?]|$)', 'gi'), '')
       // «non è indicato dalla fonte» è il motivo stesso: con un participio davanti il complemento resta

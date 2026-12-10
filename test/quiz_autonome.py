@@ -37,6 +37,9 @@ PASSI = [  # (prima, dopo): fisica (italiano) e biologia
     ('Passaggio 2: Il testo afferma che la forza peso vale m·g (p. 12).', 'Passaggio 2: La forza peso vale m·g (p. 12).'),
     ('«Lockdown totale» è sbagliata perché, secondo il testo, non è la strategia descritta.', '«Lockdown totale» è sbagliata perché non è la strategia descritta.'),
     ('«Vaccinazione» non riduce i contagi nel breve periodo secondo la fonte.', '«Vaccinazione» non riduce i contagi nel breve periodo.'),
+    # 10/12 (giudice Opus v6e fisica: «Passaggio 2: Chiaramente che…», «Esplicitamente che…»): un avverbio in -mente tra il verbo e «che» va tolto col rimando
+    ('Passaggio 2: Il testo afferma chiaramente che in tali circostanze la luce può cambiare direzione.', 'Passaggio 2: In tali circostanze la luce può cambiare direzione.'),
+    ('Il concetto: La fonte indica esplicitamente che il colesterolo riduce la fluidità della membrana.', 'Il concetto: Il colesterolo riduce la fluidità della membrana.'),
 ]
 INTATTE = ['Quale terapia è indicata nell\'ulcera da stress?', 'Quale energia viene fornita dal glucosio alla cellula?', 'Quanto misura la sezione trasversale del tubo descritto?', 'Quale norma raccoglie il testo unico sulla sicurezza del lavoro?', 'A cosa serve il libro mastro in contabilità generale?']
 
