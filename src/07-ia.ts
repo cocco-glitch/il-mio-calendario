@@ -609,10 +609,13 @@ const IA = (() => {
   /** `tronca: false` = non accorciare il testo per farlo stare in un modello piccolo (salta e basta). */
   type Opz = { attendi?: number; temp?: number; evita?: string; maxOut?: number; tronca?: boolean; archetipo?: string; prudente?: boolean; schema?: object };   // 09/12 `schema`: forma JSON imposta al fornitore (json_schema)   // `prudente`: dopo un esito incerto/malformato niente seconda richiesta allo STESSO modello; E1: si passa a un altro fornitore (quota separata)
   /** Un tentativo con un modello (più l'eventuale riprova senza modalità JSON / per JSON illeggibile). */
+  const RAGIONA_GEMINI = /gemini-.*(pro|hydrogen|flash(?!-lite))/i, MARGINE_RAGIONA = 6000;
   async function tenta(f: Fornitore, m2: Msg[], o: Opz, comeJson: boolean, tok: number): Promise<{ testo: string; j?: any; prov: Prov; modello: string; uso?: Consumo }> {
     const k = chiave(f.prov);
     const corpo: any = { model: f.modello, temperature: o.temp == null ? .3 : o.temp, messages: m2 };
-    if (o.maxOut) corpo[f.prov === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = o.maxOut;
+    // 10/12 (sonda vera, gemini-3.6-flash con max_tokens 1000): ~960 token di ragionamento interno, 39 di risposta, finish «length» → JSON troncato.
+    // I Gemini che ragionano (flash non-lite, pro, hydrogen) contano il ragionamento dentro max_tokens; il loro limite gratuito è in richieste, non in token → margine.
+    if (o.maxOut) corpo[f.prov === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = o.maxOut + (f.prov === 'gemini' && RAGIONA_GEMINI.test(f.modello) ? MARGINE_RAGIONA : 0);
     if (f.prov === 'groq' && /gpt-oss/i.test(f.modello)) { corpo.reasoning_effort = 'low'; corpo.include_reasoning = false; }
     // 09/12 (prova coi fornitori veri): Groq rispetta minItems/maxItems; Cohere li rifiuta (400) e accetta la struttura senza i conteggi
     const sch = o.schema && f.prov === 'cohere' ? JSON.parse(JSON.stringify(o.schema).replace(/,?"(?:min|max)Items":\d+/g, '').replace(/\{,/g, '{')) : o.schema;
