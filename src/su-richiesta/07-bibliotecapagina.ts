@@ -131,8 +131,12 @@ const BibliotecaPagina = (() => {
     return scheda('Studio', h('span', null, piani.length ? 'Piano: ' + p.titolo + (piani.length > 1 ? ' (e altri ' + (piani.length - 1) + ')' : '') : 'Nessun piano usa ancora questo libro.'),
       h('div.bib-azioni', null,
         p ? h('button.btn', { type: 'button', 'data-bib': 'prepara', title: 'Genera i quiz di tutte le unità del piano, in ordine di calendario', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }, 'Prepara i quiz dell’esame') : null,
-        h('button.btn' + (p ? '.neutro' : ''), { type: 'button', 'data-bib': 'piano', onclick: () => PianiAI.apri(l.id) }, p ? 'Crea un altro piano' : 'Crea piano')));
+        h('button.btn' + (p ? '.neutro' : ''), { type: 'button', 'data-bib': 'piano', onclick: () => PianiAI.apri(l.id) }, p ? 'Crea un altro piano' : 'Crea piano'),
+        // NB-2 (10/12): mappa del libro da completare (0 token); ⭐ tasti multifunzione: tenuto premuto, guarda o completa
+        (l.indice || []).length ? lungo(h('button.btn.neutro', { type: 'button', 'data-bib': 'mappa', onclick: () => mappa(l.id) }, '🗺️ Mappa del libro'),
+          () => [{ t: 'Guarda la mappa', ic: '🗺️', f: () => mappa(l.id) }, { t: 'Completa la mappa', ic: '✍️', sotto: 'gli argomenti sbagliati vanno nel ripasso', f: () => mappa(l.id, true) }], 'Mappa del libro') : null));
   }
+  const mappa = (id: string, completa = false) => void caricaChunk('mappa-concetti.js', () => typeof MappaConcetti !== 'undefined').then(() => MappaConcetti.apri(id, completa), () => avviso('Mappa non disponibile: controlla la connessione.'));
   function panoramica(l: LibroRec): HTMLElement {
     const u = BibliotecaUI.usiLibro(l), prec = l.pdf.reduce((s, p) => s + (p.precedenti || []).length, 0);
     return h('div.bib-schede', null,

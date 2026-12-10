@@ -1393,3 +1393,13 @@ summary, input[type=range] { min-height: 24px; }
   .mano-attrezzi { padding-right: 4px; }
   .mano-barra .mano-cerchio { min-width: 28px; width: 28px; height: 28px; margin: 0 3px; }
 }
+
+/* NB-2 (10/12): mappa del libro da completare */
+.mc-albero, .mc-albero ul { list-style: none; margin: 0; padding: 0; }
+.mc-albero ul { padding-left: 12px; margin-left: 4px; border-left: 1px solid var(--linea); }
+.mc-nodo { display: flex; gap: 8px; align-items: baseline; min-width: 0; margin: 4px 0; padding: 4px 8px; border-left: 4px solid var(--linea); border-radius: var(--r-s); background: var(--sup2); overflow-wrap: anywhere; }
+.mc-num { color: var(--tenue, inherit); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mc-t { min-width: 0; }
+.mc-nodo input { flex: 1; min-width: 0; width: 100%; }
+.mc-legenda { margin: 8px 0; font-size: .85em; }
+.mc-esito { font-weight: 600; }
