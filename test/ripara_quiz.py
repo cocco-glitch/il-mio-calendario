@@ -13,6 +13,8 @@ pronta, test riparazione_quiz). Il filtro ricontrolla i campi nuovi.
   {opzioni: 5, perche: 5 con il primo vuoto per la corretta}.
 - M-N (10/12 notte, giro v6: 6 scarti su 36 per «servono 5 opzioni», gpt-oss-120b ne scrive 4): con 4 opzioni la domanda va al revisore con «correggi»,
   che aggiunge il quinto distrattore e il suo «perché» nella stessa chiamata → pronta; senza distrattore nuovo → scartata come prima.
+- O-P (10/12, giudici Opus: distrattori deboli o assurdi = primo difetto delle pronte bocciate, 25/52 nel v5 e 6/7 nel v6c): il revisore delle correzioni
+  segnala i distrattori deboli e li riscrive nella stessa chiamata → pronta col distrattore nuovo; senza testo nuovo resta pronta com'era (ripara, non scarta).
 - Due materie (statistica, biologia), fonti in italiano. E: nessun errore JS.
 Servizi simulati: mock del cervello (test/mock_cervello.py) con i campi nuovi del revisore scritti qui."""
 import os
@@ -47,9 +49,12 @@ window.mockRip = modo => { window._rip = null;
       : { opzioni: [d.corretta, ...ds.map(o => /The sample/.test(o) ? 'La media del campione resta costante' : o)] }; } });
   return async (m, o) => {
     // 09/12: il revisore delle correzioni segna un «perché» falso, un distrattore anch'esso corretto o la corretta non sostenuta, con o senza il testo nuovo
-    if (m[0].content.includes('revisore delle correzioni') && /^(perche|distrattore|corretta)/.test(modo)) { const v = JSON.parse(m[1].content.split('\n')[1]);
+    if (m[0].content.includes('revisore delle correzioni') && /^(perche|distrattore|corretta|debole)/.test(modo)) { const v = JSON.parse(m[1].content.split('\n')[1]);
       return { prov: 'mock', modello: 'mock', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: modo !== 'corretta-no', passaggi_ok: true, problema: 'da correggere',
         perche_ok: [true, modo.startsWith('perche') ? false : true, true, true], distrattori_errati: [modo.startsWith('distrattore') || modo === 'corretta-no' ? false : true, true, true, true],
+        // 10/12 (giudici Opus v5/v6c: distrattori deboli o assurdi = primo difetto, 25 su 52 e 6 su 7): il revisore li segnala e li riscrive
+        ...(modo.startsWith('debole') ? { distrattori_deboli: [true, false, false, false] } : {}),
+        ...(modo === 'debole' ? { distrattori_nuovi: { 1: { opzione: 'Opzione plausibile riscritta', perche: 'La fonte descrive un meccanismo diverso da questo.' } } } : {}),
         ...(modo === 'perche' ? { perche_nuovi: { 2: 'Questo valore non è quello indicato dalla fonte per il caso descritto.' } } : {}),
         ...(modo === 'distrattore' || modo === 'corretta-no' ? { distrattori_nuovi: { 1: { opzione: 'Opzione sbagliata riscritta', perche: 'La fonte descrive un meccanismo diverso da questo.' } } } : {}) })) } }; }
     const r = await base(m, o);
@@ -96,6 +101,10 @@ with sync_playwright() as p:
             j = pg.evaluate(GIRO, [modo, mat, testo])
             ok(j['pronte'] == 1 and j['chiesta'] and not any('The sample' in str(x) for x in j['o']) and len(j['o'][0] if j['o'] else []) == 5,
                'J-L (%s, %s): campi nuovi con le chiavi dell\'ingresso → riparata, pronta (%d, %s, %s)' % (mat, modo, j['pronte'], j['o'], j['sospese']))
+        db = pg.evaluate(GIRO, ['debole', mat, testo])
+        ok(db['pronte'] == 1 and any('Opzione plausibile riscritta' in str(x) for x in db['o']), 'O (%s): distrattore debole riscritto dal revisore nella stessa chiamata → pronta col distrattore nuovo (%d, %s)' % (mat, db['pronte'], db['o']))
+        dv = pg.evaluate(GIRO, ['debole-vuoto', mat, testo])
+        ok(dv['pronte'] == 1 and not any('Opzione plausibile riscritta' in str(x) for x in dv['o']), 'P (%s): distrattore debole senza testo nuovo → resta pronta com\'era, nessuno scarto (%d, %s)' % (mat, dv['pronte'], dv['sospese']))
         q4 = pg.evaluate(GIRO, ['quattro', mat, testo])
         ok(q4['pronte'] == 1 and q4['chiesta'] and q4['o'] and len(q4['o'][0]) == 5, 'M (%s): 4 opzioni → il revisore aggiunge il quinto distrattore → pronta (%d, chiesta %s, %s)' % (mat, q4['pronte'], q4['chiesta'], q4['sospese']))
         q4n = pg.evaluate(GIRO, ['quattro-no', mat, testo])
