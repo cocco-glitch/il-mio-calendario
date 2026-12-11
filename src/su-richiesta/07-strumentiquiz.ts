@@ -273,6 +273,9 @@ const StrumentiQuiz = (() => {
       function disegnaAncore(): void {
         elencoAncore.textContent = '';
         (rec!.ancore || []).forEach(a => elencoAncore.appendChild(h('li', null, 'PDF ' + a.pdf + ' → pagina ' + a.stampata)));
+        // allineamento 3 (11/12): le ancore sospese con una versione vecchia del PDF si riprendono in un posto solo (Biblioteca)
+        const n = rec!.sospesa ? rec!.sospesa.ancore.length : 0;
+        if (n) elencoAncore.appendChild(h('li.tenue', { 'data-sospese': String(n) }, (n === 1 ? '1 pagina confermata' : n + ' pagine confermate') + ' sulla versione precedente del PDF ' + (n === 1 ? 'è sospesa' : 'sono sospese') + ': riprendi o scarta da Biblioteca › libro › Panoramica.'));
       }
       disegnaAncore();
       const righeB = area('Oppure una riga per ancora: «pagina 5 = PDF 9»', 2);

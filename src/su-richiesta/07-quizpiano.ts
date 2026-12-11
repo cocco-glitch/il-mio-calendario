@@ -135,12 +135,14 @@ const QuizPiano = (() => {
       const sel = selettore(ls.map(l => [l.id, l.nome] as [string, string]), scelto || primo(ls), () => nota());
       const num = (eti: string) => h('input', { type: 'number', min: '1', inputmode: 'numeric', 'aria-label': eti }) as HTMLInputElement, da = num('Dalla pagina'), a = num('Alla pagina');
       const testoNota = h('div.tenue.piccolo'), lib = () => ls.find(l => l.id === sel.value)!;
-      const mappa = () => { const m = lib().mappa || misure.get(lib().id); return m && m.tratti.length ? m : null; };
+      // allineamento 2 (11/12): la misura in memoria vale per QUELLA versione del PDF (prima per il libro: dopo una versione nuova restava la vecchia)
+      const chiave = (l: LibroRec) => { const f = l.pdf.find(x => x.id); return f ? f.id + '@' + (f.versione || '') : l.id; };
+      const mappa = () => { const m = lib().mappa || misure.get(chiave(lib())); return m && m.tratti.length ? m : null; };
       // Libro appena aggiunto, senza mappa: le etichette di pagina del primo PDF dicono già i numeri stampati (solo in memoria).
       const nota = () => prova(async () => {
         const l = lib(), f = l.pdf.find(x => x.id);
-        if (!mappa() && f && !misure.has(l.id)) { misure.set(l.id, null); await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
-          misure.set(l.id, await TestoPdf.con((await Biblioteca.file(f.id!)).blob, async d => MappaPagine.daEtichette(await d.getPageLabels() || []))); }
+        if (!mappa() && f && !misure.has(chiave(l))) { misure.set(chiave(l), null); await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+          misure.set(chiave(l), await TestoPdf.con((await Biblioteca.file(f.id!)).blob, async d => MappaPagine.daEtichette(await d.getPageLabels() || []))); }
         if (l === lib()) testoNota.textContent = mappa() ? 'Pagine stampate sul libro.' : 'Pagine del PDF (mappa del libro non pronta).';
       });
       const avanti = () => nota().then(() => {

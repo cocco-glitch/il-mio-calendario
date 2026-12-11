@@ -87,12 +87,15 @@ const MappaLibro = (() => {
   /**
    * U-204 resto: la mappa è di una versione del PDF che non c'è più. Misura e ancore escono dalla mappa (chi la usa rimisura
    * o chiede, come per un libro nuovo); le ancore restano in `sospesa`, con la misura di allora per riconoscere la stessa numerazione.
+   * Prova a 3 pagine e `pagineMano` si tolgono: erano della versione vecchia.
    */
   function sospendi(r: LibroRec): LibroRec {
     r = daVecchio(r);
     const misurata = misurataDi(r), ancore = [...(r.sospesa?.ancore || []).filter(a => !(r.ancore || []).some(x => x.pdf === a.pdf)), ...(r.ancore || [])];
     const out: LibroRec = { ...r, misurata: null, mappa: null };
-    delete out.ancore; delete out.mappaPer; delete out.sospesa;
+    // allineamento 1 e 5 (11/12): anche l'esito della prova a 3 pagine e le pagine corrette a mano per microstep (pagine PDF
+    // assolute, senza firma) erano della versione vecchia: «provata 3/3» non vale per un PDF mai provato
+    delete out.ancore; delete out.mappaPer; delete out.sospesa; delete out.prova; delete out.pagineMano;
     if (ancore.length) out.sospesa = { misurata: misurata && misurata.tratti.length ? misurata : r.sospesa?.misurata || null, ancore: ancore.sort((x, y) => x.pdf - y.pdf) };
     return out;
   }

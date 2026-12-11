@@ -9,6 +9,8 @@ nuova è uguale a quella vecchia (stessa numerazione: PDF annotato, refuso corre
 3. Storia (record di prima, senza firma): la migrazione all'avvio sospende la mappa; «Riprendi» rimette l'ancora.
 4. Chimica, «Collega o aggiorna i PDF da Drive» (Studia › fonti) con byte nuovi: versione precedente conservata, mappa vecchia
    sospesa, misura nuova dalle etichette (prima scriveva la mappa a mano, senza misura né firma).
+Allineamento (11/12): la sospensione toglie anche prova a 3 pagine e `pagineMano` (1, 5); il foglio Quiz tiene la misura in
+memoria per versione del PDF (2, Economia); Centro › ⚙️ Pagine dice delle pagine sospese e rimanda alla Biblioteca (3, Ottica).
 360 px; servizi simulati: solo il download da Drive (route di Playwright); nessuna AI."""
 import os, tempfile
 from playwright.sync_api import sync_playwright
@@ -41,7 +43,7 @@ PREPARA = """async ([id, mat, nome, file, a, b, anc]) => { document.querySelecto
   await caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined');
   const v1 = await BibliotecaUI.daDispositivo([new File([new Uint8Array(a)], file)], mat, '', () => true, { id, nome, materia: mat });
   await Biblioteca.estraiIndice(Stato.prendi(id));
-  const m = Stato.prendi(id); await Stato.salva(MappaLibro.conAncore(m, anc));
+  const m = Stato.prendi(id); await Stato.salva({ ...MappaLibro.conAncore(m, anc), prova: { quando: '2026-12-10', ok: 3, tot: 3 }, pagineMano: { '1.1': { incluse: [5] } } });
   const prima = JSON.parse(JSON.stringify(Stato.prendi(id)));
   await BibliotecaUI.daDispositivo([new File([new Uint8Array(b)], file)], mat, '', () => true, { id, nome, materia: mat });
   return [prima, JSON.parse(JSON.stringify(Stato.prendi(id))), indiceVecchio(Stato.prendi(id))]; }"""
@@ -69,6 +71,7 @@ with sync_playwright() as p:
     ok(dopo.get('mappa') is None and not dopo.get('ancore') and not dopo.get('misurata'), 'v2: la mappa della v1 è sospesa, niente misura né ancore attive (%s)' % ((dopo.get('mappa') or {}).get('tratti'),))
     ok((dopo.get('sospesa') or {}).get('ancore') == [ANC], 'v2: l’ancora a mano resta da riprendere (%s)' % dopo.get('sospesa'))
     ok(vecchio is True, 'v2: l’indice della v1 resta segnato da ricontrollare')
+    ok(prima.get('prova') and 'prova' not in dopo and 'pagineMano' not in dopo, 'allineamento 1 e 5: prova a 3 pagine e pagine corrette per microstep della v1 tolte (%s)' % [k for k in ('prova', 'pagineMano') if k in dopo])
     # lettore: niente «· p. N» presi dalla v1
     t = pg.evaluate("""async () => { await caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'); const l = Stato.prendi('fis');
       await Lettore.apri(l, l.pdf[0], 6); for (let i = 0; i < 50 && !/\\//.test((document.querySelector('.pdf-num') || {}).textContent || ''); i++) await new Promise(r => setTimeout(r, 100));
@@ -135,6 +138,34 @@ with sync_playwright() as p:
     ok(c.get('misurata') and c['misurata']['fonte'] == 'auto-etichette' and c.get('mappaPer') == [['Manuale.pdf', 'drive-chim', v['versione']]], 'Drive: misura nuova dalle etichette, firmata con la versione nuova (%s)' % c.get('mappaPer'))
     ok((c.get('sospesa') or {}).get('ancore') == [{'stampata': 10, 'pdf': 13}] and not c.get('ancore') and not any(x['pdfDa'] == 13 and x['stampDa'] == 10 for x in c['mappa']['tratti']),
        'Drive: l’ancora della versione vecchia è sospesa, non sopra la misura nuova (%s)' % c['mappa']['tratti'])
+
+    # ---------- allineamento 2: foglio Quiz › «Scelgo io le pagine», misura in memoria per versione (Economia) ----------
+    QP = """async () => { document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove()); await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined'); QuizPiano.daLibro(Stato.prendi('eco')); }"""
+    def nota_pagine():
+        pg.evaluate(QP); pg.locator('.qp .voce-lista', has_text='Scelgo io le pagine').click()
+        pg.wait_for_function("[...document.querySelectorAll('.qp .tenue.piccolo')].some(x => /^Pagine (stampate|del PDF)/.test(x.textContent))")
+        return pg.evaluate("[...document.querySelectorAll('.qp .tenue.piccolo')].map(x => x.textContent).find(t => /^Pagine (stampate|del PDF)/.test(t))")
+    pg.evaluate("""async ([a, b]) => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); await caricaFontiStudio();
+      Stato.salva({ id: 'mat-ECO', type: 'materia', updatedAt: 0, codice: 'ECO', nome: 'Economia' });
+      await PdfCache.conserva('locale-eco1', new Uint8Array(a), 'e1'); await PdfCache.conserva('locale-eco2', new Uint8Array(b), 'e2');
+      await Stato.salva({ id: 'eco', type: 'libro', updatedAt: 0, nome: 'Macroeconomia', materia: 'ECO', fonte: 'auto', mappa: null, pdf: [{ nome: 'macro.pdf', id: 'locale-eco1', versione: 'e1', pagine: 24 }] }, true); }""", [list(MANUALE), FIS1])
+    n1 = nota_pagine()
+    pg.evaluate("async b => { const l = Stato.prendi('eco'); await Stato.salva(Biblioteca.unisci(l, 'eco', 'ECO', 'Macroeconomia', '', { nome: 'macro.pdf', id: 'locale-eco2', versione: 'e2', pagine: 13 }, Date.now()), true); }", FIS1)
+    n2 = nota_pagine()
+    ok(n1 == 'Pagine stampate sul libro.' and n2 == 'Pagine del PDF (mappa del libro non pronta).', 'Quiz › Scelgo io le pagine: la v1 con i numeri, la v2 senza (prima la misura della v1 restava in memoria) (%r → %r)' % (n1, n2))
+
+    # ---------- allineamento 3: Centro › Fonti › ⚙️ Pagine dice delle pagine sospese (Ottica, fisica) ----------
+    OTT = os.path.join(tempfile.mkdtemp(), 'Ottica.pdf'); open(OTT, 'wb').write(bytes(FIS1))
+    pg.evaluate("""async () => { document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove()); await caricaStrumentiQuiz(); const id = Centro.idLibro('Fisica', 'Ottica');
+      await Stato.salva({ id, type: 'libro', updatedAt: 0, nome: 'Ottica', materia: 'Fisica', fonte: 'mano', mappa: null, misurata: null, pdf: [{ nome: 'Ottica.pdf' }],
+        sospesa: { misurata: null, ancore: [{ stampata: 3, pdf: 5 }, { stampata: 9, pdf: 11 }] } }, true);
+      const r = StrumentiQuiz.raccoltaFonti(() => 'Fisica'); r.el.id = 'prova-fonti'; document.querySelector('main, .contenuto, body').prepend(r.el); }""")
+    pg.locator('#prova-fonti').get_by_label('Scegli i PDF del libro da misurare').set_input_files(OTT)
+    pg.locator('#prova-fonti').get_by_role('button', name='Pagine di Ottica: fonte, ancore, indice e prova').click()
+    pg.wait_for_selector('.foglio')
+    t = pg.evaluate("(document.querySelector('.foglio [data-sospese]') || {}).textContent || ''")
+    ok('2 pagine confermate sulla versione precedente del PDF sono sospese' in t and 'Biblioteca' in t, 'Centro › ⚙️ Pagine: le pagine sospese sono dette, con il rimando alla Biblioteca (%r)' % t)
+    ok(pg.evaluate("!!(Stato.tutti('libro').find(l => l.nome === 'Ottica') || {}).sospesa"), 'aprire il foglio non cancella le pagine sospese')
 
     ok(pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), '360 px: niente scorrimento orizzontale')
     ok(not errori, 'nessun errore di pagina (%s)' % errori[:2])
