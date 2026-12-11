@@ -31,9 +31,10 @@ const js = FILE.map(f => ts.transpileModule(leggi(f), { compilerOptions: { targe
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const sb = { console, ymd, oggi: () => new Date(), materiaDi: k => { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; } };
 vm.createContext(sb);
-const ESPORTA = ['IndiceArgomenti', 'DiagnosiIndice', 'ImportaParti', 'ImportaDrive', 'Contratto', 'Centro', 'DiagnosiQuiz', 'MasterPrompt', 'ProfiliAI', 'PianificazioneQuiz'];
+const ESPORTA = ['IndiceArgomenti', 'DiagnosiIndice', 'ImportaParti', 'ImportaDrive', 'Contratto', 'Centro', 'MappaLibro', 'DiagnosiQuiz', 'MasterPrompt', 'ProfiliAI', 'PianificazioneQuiz'];
 vm.runInContext(js + '\n;' + ESPORTA.map(n => 'this.' + n + ' = typeof ' + n + " !== 'undefined' ? " + n + ' : undefined;').join(' '), sb);
 const { Contratto: C, ImportaParti: IP, ImportaDrive: ID } = sb;
+const ML = sb.MappaLibro || new Proxy({}, { get: (_, k) => () => { throw new Error('MappaLibro.' + String(k) + ' non esiste ancora'); } });
 const CE = sb.Centro || new Proxy({}, { get: (_, k) => () => { throw new Error('Centro.' + String(k) + ' non esiste ancora'); } });
 const PQ = sb.PianificazioneQuiz || new Proxy({}, { get: (_, k) => () => { throw new Error('PianificazioneQuiz.' + String(k) + ' non esiste ancora'); } });
 
@@ -420,11 +421,13 @@ t('libroDa: libro nuovo misurato → record con fonte auto, mappa e segmenti; ma
   const non = CE.libroDa('Biologia', { nome: 'Dispensa', pdf: ['Dispensa.pdf'] }, null);
   eq([non.fonte, non.mappa, non.pdf], ['auto', null, [{ nome: 'Dispensa.pdf' }]], 'non misurato: niente mappa');
 });
-t('libroDa: la fonte scelta (B a mano) vince sulla misura nuova; mappa, indice e prova precedenti restano', () => {
+// U-052 I3 (11/12): prima la misura nuova era ignorata con la fonte B; ora le ancore stanno SOPRA la misura nuova (una sola regola, MappaLibro).
+t('libroDa: la fonte scelta (B a mano) vince sulla misura nuova dalle sue pagine in poi; indice e prova precedenti restano', () => {
   const mano = { fonte: 'mano', tratti: [{ pdfDa: 7, pdfA: 99999, stampDa: 1 }], affidabilita: 'esatta' };
   const prec = { ...CE.libroDa('Biologia', LIBRO, null), fonte: 'mano', ancore: [{ stampata: 1, pdf: 7 }], mappa: mano, indice: [{ capitolo: '3.3.1 X', pagina: 40 }], prova: { quando: '2026-11-20', ok: 3, tot: 3 }, updatedAt: 5 };
-  const r = CE.libroDa('Biologia', { ...LIBRO, mappa: CE.mappaAuto(null, NUMERI) }, prec);
-  eq([r.fonte, r.mappa, r.ancore, r.indice, r.prova, r.updatedAt], ['mano', mano, prec.ancore, prec.indice, prec.prova, 5]);
+  const misura = CE.mappaAuto(null, NUMERI), r = CE.libroDa('Biologia', { ...LIBRO, mappa: misura }, prec);
+  eq([r.fonte, r.ancore, r.indice, r.prova, r.updatedAt, r.misurata], ['mano', prec.ancore, prec.indice, prec.prova, 5, misura]);
+  eq(r.mappa.tratti.find(t => t.pdfDa === 7), { pdfDa: 7, pdfA: 20, stampDa: 1 }, 'l\'ancora vince sulla misura dalla sua pagina');
   const auto = CE.libroDa('Biologia', LIBRO, { ...prec, fonte: 'auto' });
   eq(auto.mappa, mano, 'senza misura nuova resta la mappa salvata');
 });
@@ -501,41 +504,76 @@ const STIM = { fonte: 'auto-stampati', tratti: [{ pdfDa: 5, pdfA: 20, stampDa: 1
 const LIB1 = { nome: 'Chimica Stampati', pdf: ['Chimica Stampati.pdf'] };
 t('conAncore (B): l\'ancora corregge la mappa misurata da quella pagina in poi, tavole e tratti prima restano; B vince ed è esatta', () => {
   const rec = CE.libroDa('Chimica', { ...LIB1, mappa: STIM }, null);
-  const r = CE.conAncore(rec, { stampata: 20, pdf: 25 });
+  const r = ML.conAncore(rec, { stampata: 20, pdf: 25 });
   eq([r.fonte, r.ancore], ['mano', [{ stampata: 20, pdf: 25 }]]);
   eq(r.mappa, { fonte: 'mano', tratti: [{ pdfDa: 5, pdfA: 20, stampDa: 1 }, { pdfDa: 23, pdfA: 24, stampDa: 17 }, { pdfDa: 25, pdfA: 40, stampDa: 20 }], affidabilita: 'esatta' });
-  eq(CE.conAncore(r, { stampata: 21, pdf: 25 }).ancore, [{ stampata: 21, pdf: 25 }], 'stessa pagina PDF: l\'ancora nuova sostituisce');
+  eq(ML.conAncore(r, { stampata: 21, pdf: 25 }).ancore, [{ stampata: 21, pdf: 25 }], 'stessa pagina PDF: l\'ancora nuova sostituisce');
   eq([rec.fonte, rec.mappa], ['auto', STIM], 'il record di partenza non cambia');
-  eq(CE.conAncore(CE.libroDa('Chimica', LIB1, null), { stampata: 1, pdf: 7 }).mappa.tratti, [{ pdfDa: 7, pdfA: 99999, stampDa: 1 }], 'senza misura: daMano');
+  eq(ML.conAncore(CE.libroDa('Chimica', LIB1, null), { stampata: 1, pdf: 7 }).mappa.tratti, [{ pdfDa: 7, pdfA: 99999, stampDa: 1 }], 'senza misura: daMano');
 });
 t('conFonte: A torna alla misura, C usa la mappa se c\'è, D senza numeri; le ancore restano salvate', () => {
-  const b = CE.conAncore(CE.libroDa('Chimica', { ...LIB1, mappa: STIM }, null), { stampata: 20, pdf: 25 });
-  const a = CE.conFonte(b, 'auto');
+  const b = ML.conAncore(CE.libroDa('Chimica', { ...LIB1, mappa: STIM }, null), { stampata: 20, pdf: 25 });
+  const a = ML.conFonte(b, 'auto');
   eq([a.fonte, a.mappa, a.ancore.length], ['auto', STIM, 1]);
-  eq(CE.conFonte(a, 'indice').mappa, STIM);
-  eq(CE.conFonte(CE.libroDa('Chimica', LIB1, null), 'indice').mappa, null);
-  const d = CE.conFonte(b, 'nessuna');
+  eq(ML.conFonte(a, 'indice').mappa, STIM);
+  eq(ML.conFonte(CE.libroDa('Chimica', LIB1, null), 'indice').mappa, null);
+  const d = ML.conFonte(b, 'nessuna');
   eq(d.mappa, { fonte: 'nessuna', tratti: [], affidabilita: 'nessuna' });
   vero(/capitolo/.test(CE.descriviMappa(d.mappa)));
   eq(CE.libroDa('Chimica', { ...LIB1, mappa: STIM }, d).mappa.fonte, 'nessuna', 'una misura nuova non cambia la fonte D scelta');
 });
 t('conProva: 3 pagine, una sbagliata → ancora B, mappa esatta, esito salvato e a schermo', () => {
   const rec = CE.libroDa('Chimica', { ...LIB1, mappa: STIM }, null);
-  const r = CE.conProva(rec, [{ pdf: 8, stampata: 4, letta: '4' }, { pdf: 25, stampata: 19, letta: '20' }, { pdf: 30, stampata: 24, letta: ' 24 ' }], '2026-11-20');
+  const r = ML.conProva(rec, [{ pdf: 8, stampata: 4, letta: '4' }, { pdf: 25, stampata: 19, letta: '20' }, { pdf: 30, stampata: 24, letta: ' 24 ' }], '2026-11-20');
   eq([r.prova, r.fonte, r.ancore, r.mappa.affidabilita], [{ quando: '2026-11-20', ok: 2, tot: 3 }, 'mano', [{ stampata: 20, pdf: 25 }], 'esatta']);
   vero(/provata il 20\/11\/2026: 2\/3/.test(CE.descriviLibro(r)), CE.descriviLibro(r));
-  const tutte = CE.conProva(rec, [{ pdf: 8, stampata: 4, letta: '4' }], '2026-11-21');
+  const tutte = ML.conProva(rec, [{ pdf: 8, stampata: 4, letta: '4' }], '2026-11-21');
   eq([tutte.fonte, tutte.mappa, tutte.prova.ok], ['auto', STIM, 1], 'tutte giuste: la mappa resta quella misurata');
-  vero(/indice/.test(CE.descriviLibro(CE.conFonte(CE.libroDa('Chimica', LIB1, null), 'indice'))));
+  vero(/indice/.test(CE.descriviLibro(ML.conFonte(CE.libroDa('Chimica', LIB1, null), 'indice'))));
 });
 
 t('libroDa: la mappa scelta (B/D) che torna dal blocco Fonti non diventa la misura; una misura vera sì', () => {
-  const b = CE.conAncore(CE.libroDa('Chimica', { ...LIB1, mappa: STIM }, null), { stampata: 20, pdf: 25 });
+  const b = ML.conAncore(CE.libroDa('Chimica', { ...LIB1, mappa: STIM }, null), { stampata: 20, pdf: 25 });
   const giro = CE.libroDa('Chimica', { ...LIB1, mappa: b.mappa }, b);
   eq([giro.fonte, giro.mappa], ['mano', b.mappa]);
-  eq(CE.conFonte(giro, 'auto').mappa, STIM, 'tornando ad A si ritrova la misura');
+  eq(ML.conFonte(giro, 'auto').mappa, STIM, 'tornando ad A si ritrova la misura');
   const nuova = { fonte: 'auto-etichette', tratti: [{ pdfDa: 1, pdfA: 40, stampDa: 1 }], affidabilita: 'esatta' };
-  eq(CE.conFonte(CE.libroDa('Chimica', { ...LIB1, mappa: nuova }, giro), 'auto').mappa, nuova);
+  eq(ML.conFonte(CE.libroDa('Chimica', { ...LIB1, mappa: nuova }, giro), 'auto').mappa, nuova);
+});
+t('U-052 I3 conMisura: una misura nuova non cancella ancore né la fonte scelta (B sopra la misura nuova, D resta D)', () => {
+  const b = ML.conAncore(CE.libroDa('Chimica', { ...LIB1, mappa: STIM }, null), { stampata: 20, pdf: 25 });
+  const nuova = { fonte: 'auto-etichette', tratti: [{ pdfDa: 3, pdfA: 40, stampDa: 1 }], affidabilita: 'esatta' };
+  const r = ML.conMisura(b, nuova);
+  eq([r.fonte, r.ancore, r.misurata], ['mano', [{ stampata: 20, pdf: 25 }], nuova]);
+  eq(r.mappa.tratti, [{ pdfDa: 3, pdfA: 24, stampDa: 1 }, { pdfDa: 25, pdfA: 40, stampDa: 20 }], 'ancora sopra la misura nuova');
+  eq(ML.conMisura(ML.conFonte(b, 'nessuna'), nuova).mappa.fonte, 'nessuna');
+  eq(ML.conMisura(CE.libroDa('Chimica', LIB1, null), nuova).mappa, nuova, 'fonte A: la misura');
+  eq(CE.libroDa('Chimica', { ...LIB1, mappa: nuova }, b).mappa, r.mappa, 'libroDa usa la stessa regola');
+});
+t('U-052 I3 conAncore: le ancore si sommano e la misura resta (la seconda conferma non cancella la prima)', () => {
+  const rec = CE.libroDa('Chimica', { ...LIB1, mappa: STIM }, null);
+  const r = ML.conAncore(ML.conAncore(rec, { stampata: 20, pdf: 25 }), { stampata: '2', pdf: 6 });
+  eq([r.ancore, r.misurata], [[{ stampata: 2, pdf: 6 }, { stampata: 20, pdf: 25 }], STIM]);
+  eq(r.mappa.tratti, [{ pdfDa: 5, pdfA: 5, stampDa: 1 }, { pdfDa: 6, pdfA: 20, stampDa: 2 }, { pdfDa: 23, pdfA: 24, stampDa: 17 }, { pdfDa: 25, pdfA: 40, stampDa: 20 }]);
+  eq(ML.conAncore(CE.libroDa('Storia', LIB1, null), { stampata: 4, pdf: 6 }).mappa.tratti, [{ pdfDa: 3, pdfA: 99999, stampDa: 1 }], 'senza misura il primo tratto continua all\'indietro fino a p. 1');
+  eq(ML.conAncore(CE.libroDa('Storia', LIB1, null), { stampata: 'xii', pdf: 6 }).mappa.tratti, [{ pdfDa: 6, pdfA: 99999, stampDa: 'xii' }], 'romani: niente');
+  eq([ML.valida({ stampata: 'xii', pdf: 3 }), ML.valida({ stampata: 'boh', pdf: 3 }), ML.valida({ stampata: '4', pdf: 0 })], [true, false, false]);
+});
+t('U-052 I3 record del vecchio «Conferma»: la mappa a mano sotto la fonte A diventa ancore, non una misura', () => {
+  const vecchio = { id: 'lib-x', type: 'libro', nome: 'X', materia: 'Storia', pdf: [{ nome: 'X.pdf' }], fonte: 'auto', mappa: { fonte: 'mano', tratti: [{ pdfDa: 9, pdfA: 99999, stampDa: 5 }], affidabilita: 'esatta' } };
+  eq(ML.misurataDi(vecchio), null, 'non è una misura');
+  const r = ML.conAncore(vecchio, { stampata: 30, pdf: 34 });
+  eq([r.fonte, r.ancore], ['mano', [{ stampata: 5, pdf: 9 }, { stampata: 30, pdf: 34 }]]);
+  const m = ML.conMisura(vecchio, STIM);
+  eq([m.fonte, m.ancore, m.misurata], ['mano', [{ stampata: 5, pdf: 9 }], STIM], 'una misura arriva: la vecchia ancora resta sopra');
+  eq(CE.libroDa('Storia', { nome: 'X', pdf: ['X.pdf'] }, vecchio).ancore, [{ stampata: 5, pdf: 9 }]);
+});
+t('U-204 firma: la misura prende [nome, id, versione] dei PDF; le ancore solo senza misura', () => {
+  const rec = { ...CE.libroDa('Chimica', LIB1, null), pdf: [{ nome: 'Chimica Stampati.pdf', id: 'p1', versione: 'v1' }] };
+  eq(ML.conMisura(rec, STIM).mappaPer, [['Chimica Stampati.pdf', 'p1', 'v1']]);
+  eq(ML.conAncore(rec, { stampata: 1, pdf: 7 }).mappaPer, [['Chimica Stampati.pdf', 'p1', 'v1']], 'senza misura le ancore sono la mappa');
+  const misurato = { ...ML.conMisura(rec, STIM), pdf: [{ nome: 'Chimica Stampati.pdf', id: 'p2', versione: 'v2' }] };
+  eq(ML.conAncore(misurato, { stampata: 20, pdf: 25 }).mappaPer, [['Chimica Stampati.pdf', 'p1', 'v1']], 'con la misura vecchia la firma resta quella vecchia');
 });
 t('paginePer: per ogni microstep le pagine dal primo libro con indice (mappa del libro); senza indice niente', () => {
   const senza = { id: 'lib-a', type: 'libro', nome: 'A', fonte: 'auto', mappa: TRATTI };

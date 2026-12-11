@@ -5,7 +5,7 @@
   "«anteprima» = chunk messi in dist/anteprima.html, in quest'ordine, dopo app.js. Il worker prende i file da dist/ (U-049); test/prestazioni.py vuole un tetto per ogni chunk."
  ],
  "fuori": ["07-conservati.js"],
- "anteprima": ["motore-studio.js", "strumenti-quiz.js", "aiuti.js", "suoni.js", "lezioni-audio.js", "quiz-sessione.js", "quiz-configura.js", "fonti-studio.js", "fonti-drive.js", "sessione-studio.js", "studio-verifica.js", "preparazione.js", "archivio-quiz.js", "fonti-indice.js", "assistente.js"],
+ "anteprima": ["motore-studio.js", "strumenti-quiz.js", "aiuti.js", "suoni.js", "lezioni-audio.js", "quiz-sessione.js", "quiz-configura.js", "fonti-studio.js", "mappa-libro.js", "fonti-drive.js", "sessione-studio.js", "studio-verifica.js", "preparazione.js", "archivio-quiz.js", "fonti-indice.js", "assistente.js"],
  "chunk": {
   "motore-studio.js": {"moduli": ["07-componiquiz.js", "07-concetti.js", "07-copertura.js", "07-finequiz.js", "07-finequizui.js", "07-indicepagine.js", "07-motorestudio.js", "07-padronanzaui.js", "07-sessionestudio.js", "07-studiaoraui.js", "07-verificaconcetti.js"], "nota": "percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura); strumenti-quiz.js lo richiede caricato prima"},
   "aiuti.js": {"moduli": ["07-aiuti.js"], "nota": "redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio"},
@@ -25,6 +25,7 @@
   "fonti-studio.js": {"moduli": ["07-mappapagine.js", "07-fontistudio.js", "07-fontistudioui.js"]},
   "fonti-drive.js": {"moduli": ["07-fontistudiodrive.js"]},
   "fonti-indice.js": {"moduli": ["07-fontiindiceui.js"]},
+  "mappa-libro.js": {"moduli": ["07-mappalibro.js"], "nota": "U-052 I3 (11/12): l'unica regola della mappa delle pagine, caricata con fonti-studio.js (caricaFontiStudio): fuori da lì per il suo tetto"},
   "piano-mappa.js": {"moduli": ["07-mappapiano.js"]},
   "mano-editor.js": {"moduli": ["07-manoeditor.js"], "nota": "09/12 intervento G: editor a penna fuori da app.js (disegno e dati restano in app.js)"},
   "piano-programma.js": {"moduli": ["07-programmapiano.js"], "nota": "04/12: vecchio corso dall'indice, fuori da app.js"},

@@ -174,7 +174,7 @@ const FontiStudioUI = (() => {
       const links=h('div.chips'), storico=h('div'), ultime=h('div.chips',{'aria-label':'Ultime pagine aperte'}), statoPag=h('p.piccolo',{'aria-label':'Stato della pagina'});
       const rif=h('div.piccolo'),origine=h('details.fonti-origine',null,h('summary',null,'Origine della pagina'),rif) as HTMLDetailsElement;
       const aggiornaOrigine=()=>{if(!origine.open)return;void caricaChunk('fonti-indice.js',()=>typeof FontiIndiceUI!=='undefined').then(()=>{
-        if(valido() && origine.open)FontiIndiceUI.mostraRiferimento(rif,attuale() || l,pagine[i],async m=>{const c=attuale();if(!c || !valido())throw Error('Libro non più disponibile.');await salva({...c,mappa:m});aggiornaOrigine();});
+        if(valido() && origine.open)FontiIndiceUI.mostraRiferimento(rif,attuale() || l,pagine[i],async a=>{const c=attuale();if(!c || !valido())throw Error('Libro non più disponibile.');await salva(MappaLibro.conAncore(c,a));aggiornaOrigine();});
       }).catch(messaggio);};
       origine.ontoggle=aggiornaOrigine;
       let cop:Record<string,{citate:number;verificate:number}>={};

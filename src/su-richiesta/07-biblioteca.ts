@@ -68,9 +68,8 @@ const Biblioteca = (() => {
   const mis = new Map<string, MappaPag | null>();
   const bordi = (t: string) => { const r = t.split(/\n+/).map(x => x.trim()).filter(Boolean); return r.slice(0, 3).concat(r.slice(-3)).filter(x => x.length <= 60).flatMap(x => { const m = /^(\d{1,4})(?:\s|$)/.exec(x) || /(?:^|\s)(\d{1,4})$/.exec(x); return m ? [+m[1]] : []; }); };
   function allunga(m: MappaPag | null, N: number): MappaPag | null {
-    const t = m ? m.tratti.map(x => ({ ...x })) : [], s = t[0] && +t[0].stampDa;
-    if (!t.length) return null;
-    if (s > 1) { const k = Math.min(s - 1, t[0].pdfDa - 1); t[0].pdfDa -= k; t[0].stampDa = s - k; }
+    if (!m || !m.tratti.length) return null;
+    const t = MappaLibro.indietro(m).tratti.map(x => ({ ...x }));
     t.forEach((x, i) => { x.pdfA = i + 1 < t.length ? t[i + 1].pdfDa - 1 : Math.max(x.pdfA, N); });
     return { ...m!, tratti: t };
   }
@@ -81,20 +80,22 @@ const Biblioteca = (() => {
     for (let k = 1; k <= 6; k++) for (let n = Math.max(1, Math.round(N * k / 7) - 3), f = n + 7; n < f && n <= N; n++) { ferma(ctl); num[n - 1] = bordi(await TestoPdf.pagina(pdf, n, 'eol')); }
     return allunga(MappaPagine.daStampati(num), N);
   }
-  /** Libro con indice ma senza mappa: la si misura dal PDF; se il PDF non ha numeri leggibili, UNA domanda sulla pagina di un argomento. */
+  /**
+   * Libro con indice ma senza mappa: la si misura dal PDF; se il PDF non ha numeri leggibili, UNA domanda sulla pagina di un argomento.
+   * U-052 I3: misura e risposta passano dall'unica regola della mappa (MappaLibro): le ancore date prima restano, la fonte scelta pure.
+   */
   async function assicuraMappa(l: LibroRec, ctl?: Controllo, i = 0): Promise<LibroRec> {
     const id = l.indicePdf || (l.pdf.find(x => x.id) || {} as PdfLibro).id, v = (l.indice || [])[i];
     if (!id) return l;
-    let m = await TestoPdf.con((await file(id)).blob, async d => { let et = null; try { et = await d.getPageLabels(); } catch (_) { /* nessuna */ } return misura(d, et, ctl); });
-    if (!m && v) {
-      const r = await chiedi('A che pagina del PDF inizia?', [{ testo: 'Salva', valore: '' }], '«' + v.capitolo + '» è a p. ' + v.pagina + ' del libro. Scrivi il numero di pagina del PDF (quello del lettore): le altre pagine si ricavano da qui.', '');
-      const n = parseInt(r || '', 10), a = [{ stampata: v.pagina, pdf: n }]; if (n > 0) m = allunga(MappaPagine.daMano(a), 0);
-      if (m) return salvaMappa(l, { mappa: m, ancore: a, fonte: 'mano' });
-    }
-    return m ? salvaMappa(l, { mappa: m, misurata: m, fonte: 'auto' }) : l;
+    const m = await TestoPdf.con((await file(id)).blob, async d => { let et = null; try { et = await d.getPageLabels(); } catch (_) { /* nessuna */ } return misura(d, et, ctl); });
+    if (m) return salvaMappa(l, r => MappaLibro.conMisura(r, m));
+    if (!v) return l;
+    const r = await chiedi('A che pagina del PDF inizia?', [{ testo: 'Salva', valore: '' }], '«' + v.capitolo + '» è a p. ' + v.pagina + ' del libro. Scrivi il numero di pagina del PDF (quello del lettore): le altre pagine si ricavano da qui.', '');
+    const a = { stampata: v.pagina, pdf: parseInt(r || '', 10) };
+    return a.pdf > 0 && MappaLibro.valida(a) ? salvaMappa(l, x => MappaLibro.conAncore(x, a)) : l;
   }
-  async function salvaMappa(l: LibroRec, x: Partial<LibroRec>): Promise<LibroRec> {
-    const r = { ...(Stato.prendi<LibroRec>(l.id) || l), ...x };
+  async function salvaMappa(l: LibroRec, cambia: (r: LibroRec) => LibroRec): Promise<LibroRec> {
+    const r = cambia(Stato.prendi<LibroRec>(l.id) || l);
     await Stato.salva(r); return r;
   }
   async function leggiFonte(id: string, dalPdf = false, ctl?: Controllo, out?: Map<string, MappaPag | null>, materia = ''): Promise<FonteTesto | null> {
@@ -146,8 +147,9 @@ const Biblioteca = (() => {
     await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');
     const out = IndiceArgomenti.scegli([f.pagine, f.coda || []]);   // la pagina d'indice ha già ≥ 3 righe: bastano anche 2 argomenti
     if (!out.length) return [];
-    const r = Stato.prendi<LibroRec>(l.id) || l, m = !(r.mappa && r.mappa.tratti.length) && stampati;
-    await Stato.salva({ ...r, indice: out, indicePdf: id, indiceIl: Date.now(), ...(m ? { mappa: m, misurata: m, fonte: 'auto' as const } : {}) });
+    // U-204: rileggendo l'indice dopo una versione nuova del PDF si rimisura anche la mappa (prima restava quella vecchia)
+    const r = Stato.prendi<LibroRec>(l.id) || l, m = (!(r.mappa && r.mappa.tratti.length) || indiceVecchio(r)) && stampati, x = { ...r, indice: out, indicePdf: id, indiceIl: Date.now() };
+    await Stato.salva(m ? MappaLibro.conMisura(x, m) : x);
     return out;
   }
 

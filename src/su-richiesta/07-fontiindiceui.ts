@@ -40,7 +40,8 @@ const FontiIndiceUI = (() => {
   }
 
   // K2: ogni pagina dichiara indice, documento e versione; senza mappa esatta lo dice e permette di fissarla da qui.
-  function mostraRiferimento(box:HTMLElement,l:LibroRec,p:{file:string;pagina:number},fissa?:(m:MappaPag)=>Promise<void>):void {
+  // U-052 I3: «Conferma» dà un'ancora; la mappa la ricalcola chi salva con MappaLibro.conAncore (la misura resta).
+  function mostraRiferimento(box:HTMLElement,l:LibroRec,p:{file:string;pagina:number},fissa?:(a:{stampata:string;pdf:number})=>Promise<void>):void {
     const f=l.pdf.find(f=>f.nome===p.file),aff=l.mappa?.affidabilita || 'nessuna';
     const voci=aff!=='nessuna' ? (l.indice || []).filter((_,i)=>FontiStudio.daIndice(l,i).intervalli
       .some(x=>x.file===p.file && p.pagina>=x.da && p.pagina<=x.a)) : [];
@@ -55,10 +56,9 @@ const FontiIndiceUI = (() => {
     const campo=h('input',{'aria-label':'Pagina stampata di questa pagina PDF',placeholder:'es. 23 o xii',size:6}) as HTMLInputElement,esito=h('span',{role:'status'});
     const assoluta=(f.segmentoDa || 1)-1+p.pagina;
     box.appendChild(h('p',null,h('label',null,'Pagina stampata ',campo),' ',h('button.chip',{onclick:async()=>{
-      const ancore=(l.mappa?.fonte==='mano'?l.mappa.tratti:[]).filter(t=>t.pdfDa!==assoluta).map(t=>({stampata:t.stampDa,pdf:t.pdfDa}));
-      const m=MappaPagine.daMano([...ancore,{stampata:campo.value.trim(),pdf:assoluta}]);
-      if(!m.tratti.some(t=>t.pdfDa===assoluta)){esito.textContent=' Pagina stampata non valida.';return;}
-      try{await fissa(m);}catch(e){esito.textContent=' Corrispondenza non salvata: '+(e instanceof Error?e.message:String(e));}
+      const a={stampata:campo.value.trim(),pdf:assoluta};
+      if(!MappaLibro.valida(a)){esito.textContent=' Pagina stampata non valida.';return;}
+      try{await fissa(a);}catch(e){esito.textContent=' Corrispondenza non salvata: '+(e instanceof Error?e.message:String(e));}
     }},'Conferma la corrispondenza'),esito));
   }
   function monta(box:HTMLElement,attuale:()=>LibroRec|undefined,valido:()=>boolean,scegli:(v:IntervalloFonteStudio[])=>void):void {

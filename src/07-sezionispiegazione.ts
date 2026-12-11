@@ -36,7 +36,10 @@ const Ascolta = {
   dici(f: () => Parameters<typeof VoceStudio.dici>[0]): void { if (Ascolta.on() && Ascolta.puo()) caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.dici(f())).catch(() => undefined); },
   ferma(): void { if (typeof VoceStudio !== 'undefined') VoceStudio.ferma(); },
 };
-function caricaFontiStudio(): Promise<void> { return caricaChunk('fonti-studio.js', () => typeof FontiStudioUI !== 'undefined'); }
+/** U-052 I3: con le fonti arriva anche l'unica regola della mappa delle pagine (MappaLibro, chunk mappa-libro.js). */
+function caricaFontiStudio(): Promise<void> {
+  return Promise.all([caricaChunk('fonti-studio.js', () => typeof FontiStudioUI !== 'undefined'), caricaChunk('mappa-libro.js', () => typeof MappaLibro !== 'undefined')]).then(() => undefined);
+}
 /** A108: apre la pagina citata da una domanda (un solo libro corrispondente, stessa versione) senza che il motore usi la creazione. */
 async function apriPaginaCitata(pk: Parameters<typeof FontiStudioUI.apri>[0], m: Parameters<typeof FontiStudioUI.apri>[1], micro: Parameters<typeof FontiStudioUI.apri>[2], sc: Parameters<typeof FontiStudioUI.apri>[3], r: SourceRefN): Promise<void> {
   await caricaFontiStudio();

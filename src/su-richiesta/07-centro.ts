@@ -45,6 +45,8 @@ interface LibroRec extends Rec {
   ancore?: Array<{ stampata: PaginaStampata; pdf: number }>; indice?: VoceIndice[]; indicePdf?: string; /** U-204: quando è stato letto l'indice. */ indiceIl?: number; prova?: { quando: string; ok: number; tot: number };
   /** Ultima misura automatica (fonte A), tenuta anche quando lo studente sceglie B/C/D: ci si torna con «A». */
   misurata?: MappaPag | null;
+  /** U-204 (U-052 I3): [nome, id, versione] dei PDF su cui è stata presa la misura (o messe le ancore, senza misura). Scritta da MappaLibro. */
+  mappaPer?: Array<[string, string, string]>;
   /** Blocco 2: correzioni a mano di IndicePagine per microstep (pagine PDF assolute); vincono sempre sul calcolo. */
   pagineMano?: Record<string, { incluse?: number[]; escluse?: number[] }>;
   /** Risoluzioni confermate nel percorso di lettura, legate alle versioni dei soli PDF utilizzati. */
@@ -347,11 +349,13 @@ const Centro = (() => {
       return { ...noto, nome, ...(sd ? { segmentoDa: sd } : {}) }; });
     if (l.lettura) base.lettura = l.lettura;
     // Una mappa «mano»/«nessuna» è la scelta dello studente tornata dal blocco Fonti, non una misura.
+    // U-052 I3: la misura nuova passa dall'unica regola della mappa (MappaLibro): ancore e fonte scelta restano.
     const misuraNuova = l.mappa && l.mappa.fonte !== 'mano' && l.mappa.fonte !== 'nessuna' ? l.mappa : null;
-    base.misurata = misuraNuova || misurataDi(base);
-    if ((base.fonte === 'auto' || base.fonte === 'indice') && misuraNuova) base.mappa = misuraNuova;
-    if (base.mappa === undefined) base.mappa = null;
-    return base;
+    if (misuraNuova) return MappaLibro.conMisura(base, misuraNuova);
+    const b = MappaLibro.daVecchio(base);
+    b.misurata = MappaLibro.misurataDi(b);
+    if (b.mappa === undefined) b.mappa = null;
+    return b;
   }
 
   /** Mappe dei singoli PDF a segmenti («… 301-600.pdf» → base 300) → una mappa in pagine PDF assolute del libro. */
@@ -363,62 +367,6 @@ const Centro = (() => {
     return { fonte: con.every(x => x.mappa.fonte === 'auto-etichette') ? 'auto-etichette' : 'auto-stampati', tratti, affidabilita: stimata ? 'stimata' : 'esatta' };
   }
 
-
-  /** Misura automatica del record; i record del T10 non la hanno a parte: era la mappa, se la fonte era A. */
-  const misurataDi = (r: LibroRec): MappaPag | null => r.misurata !== undefined ? r.misurata : r.fonte === 'auto' ? r.mappa : null;
-
-  /** Ancore B sopra la misura: ogni ancora apre un tratto esatto dal suo PDF fino alla fine del tratto che la contiene. */
-  function applicaAncore(misurata: MappaPag | null, ancore: Array<{ stampata: PaginaStampata; pdf: number }>): MappaPag {
-    if (!misurata || !misurata.tratti.length) return MappaPagine.daMano(ancore);
-    let tratti = misurata.tratti.map(t => ({ ...t })).sort((a, b) => a.pdfDa - b.pdfDa);
-    for (const a of [...ancore].sort((x, y) => x.pdf - y.pdf)) {
-      const dentro = tratti.find(t => t.pdfDa <= a.pdf && a.pdf <= t.pdfA);
-      const dopo = tratti.find(t => t.pdfDa > a.pdf);
-      const fine = dentro ? dentro.pdfA : dopo ? dopo.pdfDa - 1 : MappaPagine.APERTO;
-      if (dentro) dentro.pdfA = a.pdf - 1;
-      tratti = tratti.filter(t => t.pdfA >= t.pdfDa);
-      tratti.push({ pdfDa: a.pdf, pdfA: fine, stampDa: a.stampata });
-      tratti.sort((x, y) => x.pdfDa - y.pdfDa);
-    }
-    return { fonte: 'mano', tratti, affidabilita: 'esatta' };
-  }
-
-  /** Mappa che conta per la fonte scelta: D senza numeri, B ancore sulla misura, A/C la misura. */
-  function mappaDi(r: LibroRec): MappaPag | null {
-    if (r.fonte === 'nessuna') return { fonte: 'nessuna', tratti: [], affidabilita: 'nessuna' };
-    if (r.fonte === 'mano' && r.ancore && r.ancore.length) return applicaAncore(misurataDi(r), r.ancore);
-    return misurataDi(r);
-  }
-
-  const numeroO = (x: PaginaStampata): PaginaStampata => typeof x === 'string' && /^\s*\d+\s*$/.test(x) ? Number(x) : typeof x === 'string' ? x.trim() : x;
-
-  /** Fonte B: «la pagina PDF n porta stampato s» → ancora (una per PDF, l'ultima vince). Non modifica il record dato. */
-  function conAncore(r: LibroRec, a: { stampata: PaginaStampata; pdf: number }): LibroRec {
-    const ancora = { stampata: numeroO(a.stampata), pdf: a.pdf };
-    const out: LibroRec = { ...r, misurata: misurataDi(r), ancore: [...(r.ancore || []).filter(x => x.pdf !== a.pdf), ancora].sort((x, y) => x.pdf - y.pdf), fonte: 'mano' };
-    out.mappa = mappaDi(out);
-    return out;
-  }
-
-  /** Selettore A–D: cambia fonte senza perdere ancore, indice e misura. */
-  function conFonte(r: LibroRec, fonte: LibroRec['fonte']): LibroRec {
-    const out: LibroRec = { ...r, misurata: misurataDi(r), fonte };
-    out.mappa = mappaDi(out);
-    return out;
-  }
-
-  /** Prova a 3 pagine: le risposte sbagliate diventano ancore B; l'esito «k/n» resta nel record. */
-  function conProva(r: LibroRec, risposte: Array<{ pdf: number; stampata: PaginaStampata; letta: string }>, quando: string): LibroRec {
-    const norma = (x: unknown) => String(x == null ? '' : x).trim().toLowerCase();
-    let out: LibroRec = { ...r, misurata: misurataDi(r) };
-    let ok = 0;
-    for (const x of risposte) {
-      if (norma(x.letta) === norma(x.stampata)) { ok++; continue; }
-      if (norma(x.letta)) out = conAncore(out, { pdf: x.pdf, stampata: x.letta });
-    }
-    out.prova = { quando, ok, tot: risposte.length };
-    return out;
-  }
 
   /** Riga di stato del libro: fonte, mappa ed esito dell'ultima prova. */
   function descriviLibro(r: LibroRec): string {
@@ -571,6 +519,6 @@ const Centro = (() => {
     return parti.map(p => { for (let k = p.da; k <= p.a; k++) if (!ci.has(k)) return false; return true; });
   }
 
-  return { citazioniDubbie, prefisso, nomeParte, unisciDomande, partiIncollate, daPiano, schede, chiusura, passoDi, prossimaScheda, albero, filtra, pagineMicrostep, mappaAuto, descriviMappa, idLibro, libroDa, unisciSegmenti, conAncore, conFonte, conProva, descriviLibro, paginePer, paroleChiave, pagineDaLeggere, verificaCitazioni, terminiMicro, pagineTrovate, descriviTrovate,
+  return { citazioniDubbie, prefisso, nomeParte, unisciDomande, partiIncollate, daPiano, schede, chiusura, passoDi, prossimaScheda, albero, filtra, pagineMicrostep, mappaAuto, descriviMappa, idLibro, libroDa, unisciSegmenti, descriviLibro, paginePer, paroleChiave, pagineDaLeggere, verificaCitazioni, terminiMicro, pagineTrovate, descriviTrovate,
     fonte, gruppi, unisci, dividi, nuovoCodice, minutiMicro, proposte, riallinea, MAX_CONCETTI };
 })();

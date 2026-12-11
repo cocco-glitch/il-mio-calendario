@@ -93,7 +93,9 @@ with sync_playwright() as p:
     origine.get_by_role('button',name='Conferma la corrispondenza',exact=True).click()
     origine.get_by_text('Voci dell’indice: 3 Membrane',exact=True).wait_for()
     m=pg.evaluate("Stato.tutti('libro').find(l=>l.risoluzioniStudio).mappa")
-    ok(m['fonte']=='mano' and m['affidabilita']=='esatta' and m['tratti'][0]['pdfDa']==27 and str(m['tratti'][0]['stampDa'])=='23','K2 storico: conferma sulla pagina assoluta del secondo segmento, mappa esatta salvata')
+    # U-052 I3: senza misura le ancore sono la mappa e il primo tratto continua all'indietro (stessa regola della domanda «A che pagina…»)
+    t27=[t for t in m['tratti'] if t['pdfDa']<=27<=t['pdfA']]
+    ok(m['fonte']=='mano' and m['affidabilita']=='esatta' and len(t27)==1 and int(t27[0]['stampDa'])+27-t27[0]['pdfDa']==23,'K2 storico: conferma sulla pagina assoluta del secondo segmento, mappa esatta salvata (%s)'%m['tratti'])
     ok(pg.evaluate("JSON.stringify(Stato.tutti('libro').find(l=>l.risoluzioniStudio).risoluzioniStudio)")!='null' and pg.get_by_label('Pagina PDF corrente').is_visible(),'K2 storico: lettura e selezione confermata invariate')
     con_mappa(__import__('json').loads(mappa0))
     prima=pg.evaluate("JSON.stringify(Stato.tutti('libro').find(l=>l.risoluzioniStudio).risoluzioniStudio)")

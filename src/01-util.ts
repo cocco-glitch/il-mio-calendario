@@ -195,6 +195,14 @@ function normRec(chiave: string, testo: string): string {
   const n = norm(testo); NORM_REC.set(chiave, { t: testo, n }); return n;
 }
 
-/** U-204: dopo la lettura dell'indice (o della mappa) è arrivata una versione nuova di un PDF del libro: pagine da ricontrollare. */
-const indiceVecchio = (l: LibroRec) => !!((l.indice || []).length || l.mappa) && l.pdf.some(p => (p.precedenti?.[0]?.quando || 0) > (l.indiceIl || 0));
+/**
+ * U-204: dopo la lettura dell'indice è arrivata una versione nuova di un PDF del libro, oppure la mappa delle pagine è stata presa
+ * su un PDF che ora ha un'altra versione (firma `mappaPer`; i record senza firma usano l'ora della lettura dell'indice).
+ * Un id o una versione che allora non si conoscevano non contano come cambiati; un PDF aggiunto dopo neppure.
+ */
+const indiceVecchio = (l: LibroRec): boolean => {
+  const dopo = l.pdf.some(p => (p.precedenti?.[0]?.quando || 0) > (l.indiceIl || 0));
+  const mappa = l.mappaPer ? l.mappaPer.some(([n, i, v]) => l.pdf.some(p => p.nome === n && (!!i && (p.id || '') !== i || !!v && (p.versione || '') !== v))) : dopo;
+  return !!(l.indice || []).length && dopo || !!l.mappa?.tratti.length && mappa;
+};
 const AVVISO_VERSIONE = '⚠️ È arrivata una versione nuova di un PDF: indice e pagine sono ancora della versione precedente. Estrai di nuovo l’indice.';

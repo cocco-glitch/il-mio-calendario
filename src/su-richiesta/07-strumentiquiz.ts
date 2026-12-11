@@ -262,7 +262,7 @@ const StrumentiQuiz = (() => {
       const FONTI: Array<[LibroRec['fonte'], string]> = [['auto', 'A · 📏 automatica (misura del PDF)'], ['mano', 'B · ✍️ guidata: leggo io i numeri stampati'], ['indice', 'C · 📑 dall’indice del libro'], ['nessuna', 'D · ⚪ senza numeri di pagina (capitoli e paragrafi)']];
       const sceltaFonte = h('fieldset', null, h('legend', null, 'Da dove prendo le pagine'), ...FONTI.map(([v, t]) => {
         const r = h('input', { type: 'radio', name: 'fonte-pagine', value: v, checked: rec!.fonte === v || undefined }) as HTMLInputElement;
-        r.addEventListener('change', () => { if (r.checked) salva(Centro.conFonte(rec!, v)); });
+        r.addEventListener('change', () => { if (r.checked) salva(MappaLibro.conFonte(rec!, v)); });
         return h('label.riga', null, r, ' ' + t);
       }));
       // --- B guidata ---
@@ -282,13 +282,13 @@ const StrumentiQuiz = (() => {
         h('div.riga', null, stampata, h('button.chip', { type: 'button', 'aria-label': 'Aggiungi ancora', onclick: () => {
           const p = Number(pagPdf.value), s = stampata.value.trim();
           if (!(p >= 1) || !s) { avviso('Scrivi la pagina del PDF e il numero stampato.'); return; }
-          salva(Centro.conAncore(rec!, { pdf: p, stampata: s })); stampata.value = '';
+          salva(MappaLibro.conAncore(rec!, { pdf: p, stampata: s })); stampata.value = '';
         } }, '➕ Aggiungi ancora')),
         righeB, h('button.chip', { type: 'button', 'aria-label': 'Salva le ancore scritte', onclick: () => {
           let r = rec!, n = 0;
           for (const t of righeB.value.split('\n')) {
             const m = /^\s*(?:pagina|pag\.?|p\.?)?\s*([0-9]+|[ivxlcdm]+)\s*=\s*(?:pdf\s*)?([0-9]+)\s*$/i.exec(t);
-            if (m) { r = Centro.conAncore(r, { stampata: m[1], pdf: Number(m[2]) }); n++; }
+            if (m) { r = MappaLibro.conAncore(r, { stampata: m[1], pdf: Number(m[2]) }); n++; }
           }
           if (!n) { avviso('Nessuna riga «pagina N = PDF M» riconosciuta.'); return; }
           salva(r); righeB.value = '';
@@ -318,7 +318,7 @@ const StrumentiQuiz = (() => {
           return { c, inp };
         });
         sezProva.appendChild(h('button.btn', { type: 'button', 'aria-label': 'Conferma la prova', onclick: () => {
-          salva(Centro.conProva(rec!, campi.map(x => ({ pdf: x.c.pdf, stampata: x.c.stampata, letta: x.inp.value })), ymd(new Date())));
+          salva(MappaLibro.conProva(rec!, campi.map(x => ({ pdf: x.c.pdf, stampata: x.c.stampata, letta: x.inp.value })), ymd(new Date())));
           sezProva.textContent = '';
         } }, '✅ Conferma prova'));
       };

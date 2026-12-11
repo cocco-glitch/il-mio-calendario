@@ -1,0 +1,98 @@
+// =====================================================================
+// 07-mappalibro.ts — R10 U-052 I3 (11/12): UNA sola regola per la mappa delle pagine di un libro (chunk mappa-libro.js).
+// Ogni modifica passa da qui: misura nuova (conMisura), ancora dello studente (conAncore), fonte A–D (conFonte), prova (conProva).
+// La misura resta sempre in `misurata`; le ancore si sommano sopra (una per pagina PDF); `mappa` è sempre calcolata da mappaDi.
+// U-204: `mappaPer` = [nome, id, versione] dei PDF su cui è stata presa la misura (o messe le ancore senza misura);
+// `indiceVecchio` (01-util.ts) la confronta con i PDF di adesso. MODULO PURO: non salva, restituisce il record nuovo.
+// =====================================================================
+const MappaLibro = (() => {
+  type Ancora = { stampata: PaginaStampata; pdf: number };
+  /** Misura automatica del record; i record del T10 non la hanno a parte: era la mappa, se la fonte era A. */
+  const misurataDi = (r: LibroRec): MappaPag | null => r.misurata !== undefined ? r.misurata : r.fonte === 'auto' && r.mappa?.fonte !== 'mano' ? r.mappa : null;
+  /**
+   * Record scritti dal vecchio «Conferma la corrispondenza» (prima di I3): mappa a mano sotto la fonte A, senza misura né ancore.
+   * Le sue pagine diventano ancore B, così non si scambiano per una misura e non si perdono alla prossima modifica.
+   */
+  const daVecchio = (r: LibroRec): LibroRec => !r.ancore && r.fonte !== 'mano' && r.misurata === undefined && r.mappa?.fonte === 'mano'
+    ? { ...r, fonte: 'mano', misurata: null, ancore: r.mappa.tratti.map(t => ({ stampata: t.stampDa, pdf: t.pdfDa })) } : r;
+  /** U-204: versioni dei PDF di adesso, da scrivere in `mappaPer`. */
+  const firma = (r: LibroRec): Array<[string, string, string]> => r.pdf.map(p => [p.nome, p.id || '', p.versione || '']);
+
+  /** Il primo tratto continua all'indietro fino a pagina 1 (numeri arabi): la stessa continuità che le ancore danno in avanti. */
+  function indietro(m: MappaPag): MappaPag {
+    const t = m.tratti[0], s = t ? +t.stampDa : 0, k = Math.min(s - 1, t ? t.pdfDa - 1 : 0);
+    return k > 0 ? { ...m, tratti: [{ ...t, pdfDa: t.pdfDa - k, stampDa: s - k }, ...m.tratti.slice(1)] } : m;
+  }
+
+  /** Ancore B sopra la misura: ogni ancora apre un tratto esatto dal suo PDF fino alla fine del tratto che la contiene. */
+  function applicaAncore(misurata: MappaPag | null, ancore: Ancora[]): MappaPag {
+    if (!misurata || !misurata.tratti.length) return indietro(MappaPagine.daMano(ancore));
+    let tratti = misurata.tratti.map(t => ({ ...t })).sort((a, b) => a.pdfDa - b.pdfDa);
+    for (const a of [...ancore].sort((x, y) => x.pdf - y.pdf)) {
+      const dentro = tratti.find(t => t.pdfDa <= a.pdf && a.pdf <= t.pdfA);
+      const dopo = tratti.find(t => t.pdfDa > a.pdf);
+      const fine = dentro ? dentro.pdfA : dopo ? dopo.pdfDa - 1 : MappaPagine.APERTO;
+      if (dentro) dentro.pdfA = a.pdf - 1;
+      tratti = tratti.filter(t => t.pdfA >= t.pdfDa);
+      tratti.push({ pdfDa: a.pdf, pdfA: fine, stampDa: a.stampata });
+      tratti.sort((x, y) => x.pdfDa - y.pdfDa);
+    }
+    return { fonte: 'mano', tratti, affidabilita: 'esatta' };
+  }
+
+  /** Mappa che conta per la fonte scelta: D senza numeri, B ancore sulla misura, A/C la misura. */
+  function mappaDi(r: LibroRec): MappaPag | null {
+    if (r.fonte === 'nessuna') return { fonte: 'nessuna', tratti: [], affidabilita: 'nessuna' };
+    if (r.fonte === 'mano' && r.ancore && r.ancore.length) return applicaAncore(misurataDi(r), r.ancore);
+    return misurataDi(r);
+  }
+
+  const numeroO = (x: PaginaStampata): PaginaStampata => typeof x === 'string' && /^\s*\d+\s*$/.test(x) ? Number(x) : typeof x === 'string' ? x.trim() : x;
+
+  /** Ancora valida? (numero arabo o romano, pagina PDF ≥ 1) */
+  const valida = (a: Ancora): boolean => MappaPagine.daMano([a]).tratti.length > 0;
+
+  /**
+   * Fonte B: «la pagina PDF n porta stampato s» → ancora (una per PDF, l'ultima vince). Non modifica il record dato.
+   * Senza misura le ancore SONO la mappa: allora prendono la firma dei PDF di adesso (con la misura resta la sua).
+   */
+  function conAncore(r: LibroRec, a: Ancora): LibroRec {
+    r = daVecchio(r);
+    const ancora = { stampata: numeroO(a.stampata), pdf: a.pdf }, misurata = misurataDi(r);
+    const out: LibroRec = { ...r, misurata, ancore: [...(r.ancore || []).filter(x => x.pdf !== a.pdf), ancora].sort((x, y) => x.pdf - y.pdf), fonte: 'mano' };
+    if (!misurata || !misurata.tratti.length) out.mappaPer = firma(r);
+    out.mappa = mappaDi(out);
+    return out;
+  }
+
+  /** Misura nuova dal PDF: diventa `misurata`; la fonte scelta dallo studente (B/C/D) resta, le ancore stanno sopra. */
+  function conMisura(r: LibroRec, m: MappaPag): LibroRec {
+    r = daVecchio(r);
+    const out: LibroRec = { ...r, misurata: m, fonte: r.fonte || 'auto', mappaPer: firma(r) };
+    out.mappa = mappaDi(out);
+    return out;
+  }
+
+  /** Selettore A–D: cambia fonte senza perdere ancore, indice e misura. */
+  function conFonte(r: LibroRec, fonte: LibroRec['fonte']): LibroRec {
+    r = daVecchio(r);
+    const out: LibroRec = { ...r, misurata: misurataDi(r), fonte };
+    out.mappa = mappaDi(out);
+    return out;
+  }
+
+  /** Prova a 3 pagine: le risposte sbagliate diventano ancore B; l'esito «k/n» resta nel record. */
+  function conProva(r: LibroRec, risposte: Array<{ pdf: number; stampata: PaginaStampata; letta: string }>, quando: string): LibroRec {
+    const norma = (x: unknown) => String(x == null ? '' : x).trim().toLowerCase();
+    let out: LibroRec = { ...r, misurata: misurataDi(r) };
+    let ok = 0;
+    for (const x of risposte) {
+      if (norma(x.letta) === norma(x.stampata)) { ok++; continue; }
+      if (norma(x.letta)) out = conAncore(out, { pdf: x.pdf, stampata: x.letta });
+    }
+    out.prova = { quando, ok, tot: risposte.length };
+    return out;
+  }
+
+  return { misurataDi, mappaDi, daVecchio, indietro, valida, conAncore, conMisura, conFonte, conProva };
+})();
