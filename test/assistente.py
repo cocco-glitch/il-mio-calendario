@@ -142,6 +142,10 @@ with sync_playwright() as p:
       CreaQuiz.elenco();
     }""")
     pg.get_by_role('button', name='＋ Crea un quiz').click()
+    # U-074: «＋ Crea un quiz» apre «Crea» (fonti); il modulo completo (testo, appunto o Drive) è «Un argomento» › «Automatica» senza libri
+    pg.locator('.foglio .voce-lista', has_text='Un argomento').click()
+    pg.locator('dialog[open] input').last.fill('Quiz da testo sulle leve'); pg.get_by_role('button', name='Avanti').click()
+    pg.locator('.foglio .voce-lista', has_text='Automatica').click()
     pg.get_by_label('Argomento', exact=True).fill('Quiz da testo sulle leve')
     pg.get_by_label('Testo o appunti da usare come fonte').fill(FONTE)
     ok(pg.locator('.foglio details.cq-avanzate').evaluate('d => !d.open'), 'Crea un quiz: «Avanzate» chiuso, in vista argomento, materia, fonte e quante domande')

@@ -25,16 +25,20 @@ const ArchivioCerca = (() => {
     return out;
   }
 
+  // memo_derivati: il testo normalizzato si calcola una volta per testo, non a ogni tasto (≈ 4.000 domande della banca)
+  const NORM = new Map<string, string>();
+  const nn = (s: string) => { let r = NORM.get(s); if (r === undefined) { r = norm(s); NORM.set(s, r); } return r; };
+
   async function trova(q: string): Promise<VoceQ[]> {
-    const out: VoceQ[] = [], visti = new Set<string>(), ok = (s: unknown) => typeof s === 'string' && norm(s).includes(q);
+    const out: VoceQ[] = [], visti = new Set<string>(), ok = (s: unknown) => typeof s === 'string' && nn(s).includes(q);
     const nascoste = new Set(Stato.tutti<ModQ>('modq').filter(m => m.nascosta && !m.deleted).map(m => m.sk + '|' + m.qid));
     const metti = (v: VoceQ) => { const k = v.sk + '|' + v.d.id; if (!visti.has(k) && !nascoste.has(k) && ok(v.d.q)) { visti.add(k); out.push(v); } };
     ArchivioQuiz.locali(true).forEach(metti);
     for (const [id, sk, t] of await indiceBanca()) if (ok(t)) { const x = trovaScheda(sk); if (x) metti({ d: { id, sk, q: t } as DomB, origine: 'banca', sk, titolo: x.s.titolo }); }
     (await coda().catch(e => { console.warn('ArchivioCerca: coda non letta', e); return [] as VoceQ[]; })).forEach(metti);
     for (const p of AIGen.proposte()) metti({ d: { ...(p.campi as DomB), id: p.id, sk: p.sk }, origine: 'proposta', sk: p.sk, titolo: p.titolo });
-    const testi = new Set(out.map(v => v.sk + '|' + norm(v.d.q)));
-    for (const x of Domande.tutte()) if (!x.deleted && !testi.has(x.schedaId + '|' + norm(x.q)))
+    const testi = new Set(out.map(v => v.sk + '|' + nn(v.d.q)));
+    for (const x of Domande.tutte()) if (!x.deleted && !testi.has(x.schedaId + '|' + nn(x.q)))
       metti({ d: { id: x.id, sk: x.schedaId, q: x.q, show: x.giusta, e: x.spieg || '' } as DomB, origine: 'errore', sk: x.schedaId, titolo: x.titolo });
     return out;
   }

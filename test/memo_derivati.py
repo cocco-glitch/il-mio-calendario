@@ -42,6 +42,9 @@ with sync_playwright() as p:
     pg.evaluate("vai('cerca')"); pg.wait_for_selector('input.rapido')
     campo = pg.locator('input.rapido').first
     campo.fill('anat')
+    # U-030: Cerca cerca anche nelle domande; il primo tasto scarica l'indice della banca (asincrono) e lo normalizza una volta:
+    # si aspetta che quel primo giro finisca, poi si misura il tasto in più (prima la normalizzazione cadeva dopo azzera())
+    pg.evaluate("async () => { await caricaChunk('archivio-quiz.js', () => typeof ArchivioCerca !== 'undefined'); await ArchivioCerca.sezione('anat'); }")
     azzera(); campo.fill('anato'); s = spia()
     ok(s['norm'] <= 20, '1: Cerca: un tasto in più con 400 eventi non rinormalizza i record (norm chiamata %d volte)' % s['norm'])
     campo.fill('lezione 7 di anatomia'); pg.wait_for_function("() => Array.from(document.querySelectorAll('.voce-titolo')).some(e => e.textContent === 'Lezione 7 di Anatomia')", timeout=3000)

@@ -10,7 +10,7 @@ interface CtxQuizPiano { t: string; mat: string; nome?: string; p?: PkPiano; v?:
 
 const QuizPiano = (() => {
   const MAX_PAGINE = 40, misure = new Map<string, MappaPag | null>();
-  const norm = (s: string) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+  const nq = (s: string) => norm(s).replace(/\s+/g, ' ').trim();   // la norm globale + spazi compattati
   const libriDi = (m: string) => { const t = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (l.pdf || []).some(p => p.id)), s = t.filter(l => l.materia === m); return s.length ? s : t; };
   /** Pagine PDF del libro intero (più file in fila) → pagine di ciascun file. Puro: testato nella suite. */
   function tratti(l: LibroRec, da: number, a: number): TrattoQuiz[] {
@@ -41,9 +41,9 @@ const QuizPiano = (() => {
   function automatica(p: PkPiano | undefined, v: VocePiano | undefined, mat: string, tit = v ? v.t : ''): FonteQuizPiano | null {
     const u = p && v && ((p as PkPianoAI).unita || []).find(x => x.uid === (v as VocePianoAI).uid);
     if (u && u.fileId && u.pagine) return { titolo: u.titolo, tratti: [{ id: u.fileId, nome: u.nomeFile || 'PDF del piano', da: u.pagine[0], a: u.pagine[1] }] };
-    const t = norm(tit);
+    const t = nq(tit);
     for (const l of libriDi(mat)) {
-      const i = (l.indice || []).findIndex(x => t.length > 3 && norm(x.capitolo.replace(/^\s*[\d.]+\s*/, '')) === t);
+      const i = (l.indice || []).findIndex(x => t.length > 3 && nq(x.capitolo.replace(/^\s*[\d.]+\s*/, '')) === t);
       const f = i >= 0 ? daVoceIndice(l, i) : null; if (f) return f;
     }
     return null;
@@ -97,9 +97,10 @@ const QuizPiano = (() => {
         h('div.tenue.piccolo', null, 'Crea nuove domande'),
         h('div.gruppo', null,
           // 04/12 (intervento 3): senza pagine note, «Automatica» apre l'indice filtrato sull'argomento (il vecchio modulo solo senza indici)
-          // U-074: senza libri con l'indice niente più vecchio modulo da 16 campi: con libri si scelgono le pagine, senza si aggiunge il PDF (Biblioteca)
-          c.libro ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : libriDi(mat).length ? 'Scegli le pagine del libro: il resto lo faccio io' : 'Aggiungi il PDF: va nella Biblioteca, poi scegli le pagine',
-            au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : libriDi(mat).length ? () => manuale() : aggiungi),
+          // U-074: con un libro senza indice si scelgono le pagine; senza libri il modulo completo (testo, appunto o Drive, fino a 200
+          // domande, legato al piano), detto nel sottotitolo: «Aggiungi PDF» qui sotto c'è già
+          c.libro ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : libriDi(mat).length ? 'Scegli le pagine del libro: il resto lo faccio io' : 'Da un testo, un appunto o dal tuo Drive',
+            au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : libriDi(mat).length ? () => manuale() : vai(nuovo)),
           voce('Dall’indice del libro', 'Scegli il capitolo: le pagine le trovo io', () => indice()),
           voce('Scelgo io le pagine', 'Un libro della Biblioteca, da pagina a pagina', () => manuale()),
           voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file insieme', aggiungi),
@@ -113,15 +114,15 @@ const QuizPiano = (() => {
       const sel = selettore(ls.map(l => [l.id, l.nome] as [string, string]), primo(ls), () => { nota.textContent = ''; disegna(); });
       const cerca = h('input', { type: 'search', placeholder: 'Cerca un capitolo', 'aria-label': 'Cerca nell’indice del libro', oninput: () => { nota.textContent = ''; disegna(); } }) as HTMLInputElement;
       // parole dell'argomento (≥ 4 lettere): il capitolo che le contiene tutte, se no quello con più parole in comune
-      const parole = norm(argomento).split(/[^a-z0-9]+/).filter(w => w.length >= 4);
-      if (parole.length) { const l0 = ls.find(x => x.id === sel.value)!, punti = (t: string) => parole.filter(w => norm(t).includes(w)).length;
+      const parole = nq(argomento).split(/[^a-z0-9]+/).filter(w => w.length >= 4);
+      if (parole.length) { const l0 = ls.find(x => x.id === sel.value)!, punti = (t: string) => parole.filter(w => nq(t).includes(w)).length;
         const best = l0.indice!.reduce((b, x, i) => punti(x.capitolo) > b.p ? { p: punti(x.capitolo), i } : b, { p: 0, i: -1 });
         if (best.i >= 0) cerca.value = l0.indice![best.i].capitolo.replace(/^\s*[\d.]+\s*/, '');
         else nota.textContent = 'Nessun capitolo di questo libro parla di «' + argomento + '»: scegli dall’indice completo o cerca un’altra parola.'; }
       function disegna(): void {
-        const l = ls.find(x => x.id === sel.value)!, q = norm(cerca.value);
+        const l = ls.find(x => x.id === sel.value)!, q = nq(cerca.value);
         svuota(lista); if (indiceVecchio(l)) lista.append(h('div.tenue.piccolo', { role: 'status', style: { padding: '10px 14px' } }, AVVISO_VERSIONE));   // U-204
-        lista.append(...l.indice!.map((x, i) => ({ x, i })).filter(({ x }) => !q || norm(x.capitolo).includes(q)).slice(0, 30)
+        lista.append(...l.indice!.map((x, i) => ({ x, i })).filter(({ x }) => !q || nq(x.capitolo).includes(q)).slice(0, 30)
           .map(({ x, i }) => voce(x.capitolo, 'p. ' + x.pagina, () => prova(async () => { stato.textContent = ''; const f = await conMappa(l, i); if (f) conferma(f); else stato.textContent = 'Serve la pagina del PDF dove inizia «' + x.capitolo + '»: riprova e scrivila.'; }))));
         if (!lista.querySelector('.voce-lista')) lista.append(h('div.tenue.piccolo', { style: { padding: '10px 14px' } }, 'Nessun capitolo con queste parole.'));
       }

@@ -1,6 +1,7 @@
 """U-074 (R8, passo S): ingressi duplicati per generare quiz.
-1. Foglio Quiz di un argomento senza libri con l'indice: «Automatica» non apre più il vecchio modulo da 16 campi (CreaQuiz.nuovo):
-   senza libri porta ad «Aggiungi PDF» (Biblioteca), con un libro alle pagine da scegliere.
+1. Foglio Quiz di un argomento senza libri con l'indice: con un libro «Automatica» porta alle pagine da scegliere, non al modulo
+   completo; senza libri apre il modulo completo (testo, appunto o Drive, legato al piano) e lo dice nel sottotitolo
+   (11/12: prima portava ad «Aggiungi PDF», doppione della voce subito sotto, e il quiz da appunto legato al piano non era più raggiungibile).
 2. «I miei quiz» › «＋ Crea un quiz» apre lo stesso «Crea» di sempre, non il vecchio modulo.
 3. Modulo leggero senza AI: il prompt è per qualsiasi chatbot; con gli appunti negati il prompt va in un riquadro suo e il testo
    incollato dallo studente resta com'era (prima veniva sovrascritto).
@@ -30,13 +31,25 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(BASE + 'index.html'); pg.wait_for_selector('.tabbar')
 
-    # 1. Automatica senza libri
+    # 1a. Automatica con un libro senza indice: pagine da scegliere, non il modulo completo
+    pg.evaluate("() => Stato.salva({ id: 'lib-u074', type: 'libro', updatedAt: 1, nome: 'Biologia generale', materia: 'Biologia', pdf: [{ id: 'pdf-u074', nome: 'bio.pdf', pagine: 300 }] })")
     pg.evaluate("() => CreaQuiz.perArgomento('Fotosintesi clorofilliana', 'Biologia')")
     auto = pg.locator('.foglio .voce-lista', has_text='Automatica').first; auto.wait_for()
-    ok('Aggiungi il PDF' in auto.inner_text(), '1: senza libri «Automatica» dice che si aggiunge il PDF (%s)' % auto.inner_text().replace('\n', ' · '))
+    ok('Scegli le pagine' in auto.inner_text(), '1a: con un libro senza indice «Automatica» dice che si scelgono le pagine (%s)' % auto.inner_text().replace('\n', ' · '))
     auto.click()
-    pg.wait_for_function("() => /Vanno nella Biblioteca/.test(document.querySelector('.foglio')?.textContent || '') || " + VECCHIO[6:])
-    ok(not pg.evaluate(VECCHIO) and 'Vanno nella Biblioteca' in pg.inner_text('.foglio'), '1: porta ad «Aggiungi PDF», non al vecchio modulo da 16 campi')
+    pg.locator('.foglio input[aria-label="Dalla pagina"]').wait_for()
+    ok(not pg.evaluate(VECCHIO), '1a: porta alle pagine del libro, non al modulo completo')
+    chiudi_tutto(pg)
+    pg.evaluate("() => Stato.elimina('lib-u074')")
+
+    # 1b. Automatica senza libri: il modulo completo, detto nel sottotitolo; «Aggiungi PDF» resta una voce sua
+    pg.evaluate("() => CreaQuiz.perArgomento('Fotosintesi clorofilliana', 'Biologia')")
+    auto = pg.locator('.foglio .voce-lista', has_text='Automatica').first; auto.wait_for()
+    ok('testo, un appunto' in auto.inner_text() and pg.locator('.foglio .voce-lista', has_text='Aggiungi PDF').count() == 1,
+       '1b: senza libri «Automatica» dice testo, appunto o Drive; «Aggiungi PDF» è una voce sola (%s)' % auto.inner_text().replace('\n', ' · '))
+    auto.click()
+    pg.wait_for_function(VECCHIO)
+    ok(pg.locator('input[placeholder^="Argomento preciso"]').input_value() == 'Fotosintesi clorofilliana', '1b: il modulo completo parte con l\'argomento scelto')
     chiudi_tutto(pg)
 
     # 2. «I miei quiz» › «＋ Crea un quiz»
