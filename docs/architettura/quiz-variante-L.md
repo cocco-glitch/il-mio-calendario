@@ -1,0 +1,141 @@
+# Variante L e sostegni a 0 token: architettura e collaudo coordinato (11/12/2026 sera)
+
+Decisione dell'utente dell'11/12 sera:
+- B e C subito;
+- tetto di `quiz-cervello.js` a 25 KB;
+- F sì: il «perché» di un distrattore si scrive solo quando lo studente lo sceglie;
+- giudici Opus sì;
+- variante L (domande fatte in locale, AI solo come revisore) impostata insieme a tutti i sostegni a 0 token, con **un solo collaudo coordinato** per spendere meno token.
+
+Scheda di partenza: `docs/scouting/2026-12-11-quiz-pochi-token.md`.
+
+## 1. Dove va il costo oggi (misurato, prova vera int1 dell'11/12)
+| Fase | Chiamate | Token d'ingresso | Token d'uscita | Note |
+|---|---|---|---|---|
+| Scrittura (Groq e Gemini) | 8 | 17.419 | 20.254 | **l'uscita supera l'ingresso**: domande, opzioni, 4 «perché», passaggi |
+| Revisore cieco | 9 | ~15.300 (46.318 car / ~3,0) | piccola | Cohere non contava i token, corretto in f588179 |
+| Controllo delle correzioni | 8 | ~32.400 (97.341 car / ~3,0) | piccola | il JSON di una domanda pesa 1.681 car (perché 485, passaggi 420) |
+
+**Correzione della stima di stamattina:** contando anche l'uscita (Groq conta ingresso + uscita nei 200k token al giorno), la scrittura vale **~40% dei token**, non il 27–32%. Il tetto teorico del risparmio di L sale di conseguenza. I conteggi di Cohere si misurano dal prossimo giro (f588179).
+
+## 2. Variante L: pipeline
+```
+FONTI numerate ⟨n⟩ (numera(), già esiste)
+  │  0 token ─────────────────────────────────────────────────────────────
+  ├─ L1 Frasi candidate (D): punteggio di lingua e struttura, non filtro
+  ├─ L2 Chiave: termine definito, termine nominato, valore con unità
+  ├─ L3 Item: T1 «Come si chiama…?» · T2 «Che cos'è X?» · T3 completamento (E) · T4 valore numerico
+  ├─ L4 Distrattori dal libro: chiavi sorelle dello stesso tipo (stessa unità o capitolo)
+  ├─ L5 Passaggi locali: frase citata ± 1 con «(p. N)»; nessun «perché» dei distrattori (F)
+  ├─ filtro locale esistente (controlla) + riparazioni a 0 token (I)
+  │  AI ────────────────────────────────────────────────────────────────────
+  ├─ L6 Revisore cieco con la finestra B (frasi citate ± 2), non le pagine intere
+  └─ L7 Controllo delle correzioni con finestra B, senza «perché» da controllare:
+        sostituisce i distrattori deboli o anch'essi corretti nella stessa chiamata (I)
+  Ripiego per unità: se L dà meno della quota, il resto lo scrive l'AI (percorso B+C).
+```
+
+### Moduli e file
+| Pezzo | Dove | Token | Note |
+|---|---|---|---|
+| L1–L5 «cantiere» | nuovo `src/su-richiesta/07-cantierequiz.ts`, chunk nuovo `quiz-cantiere.js` (tetto proposto 6 KB) | 0 | funzioni pure, testabili in Node come `FiltroQuiz` |
+| L6–L7 | `revisiona()` di `07-cervelloquiz.ts`, con l'opzione `finestra` (B) e l'opzione `senzaPerche` (F) | AI | nessun terzo revisore: si riusano le 2 chiamate di oggi |
+| B (finestra) | `citate()` → frasi citate ± 2 numerate al posto delle pagine intere | − | vale anche per il percorso AI di oggi |
+| C (regole corte) | `msgGenera()`: si tolgono le regole già imposte dallo schema JSON | − | solo il percorso AI |
+| F (perché su richiesta) | quiz in app: alla risposta sbagliata «Perché è sbagliata?» → 1 chiamata piccola (domanda + distrattore + frase citata), salvata nella domanda | ~300 token per errore, solo quando serve | senza rete si mostra la frase citata (0 token) |
+| Scelta della variante | `localStorage imc-quiz-variante` = 'L' (come 'fatti' per la B) | − | spenta di predefinito fino al collaudo |
+
+### Regole di L1–L4 (⭐ universalità: solo lingua e struttura, IT ed EN)
+- **L1, frase candidata:**
+  - definitoria: «X è/sono…», «si chiama/viene detto/si definisce», «X is/are…», «is called/known as/defined as»;
+  - causale: «perché/poiché/quindi», «because/therefore»;
+  - enumerativa e numerica: valore + unità;
+  - lunghezza 8–45 parole.
+  - Escluse: intestazioni, didascalie («Figura/Tabella/Figure/Table N»), consegne d'esercizio, obiettivi della sezione, rimandi («vedi capitolo»).
+- **L2, chiave:**
+  - il soggetto nominale prima del verbo definitorio, oppure il termine dopo «si chiama/called»;
+  - per T4, numero + unità.
+  - Scartata la chiave che compare nella domanda in un'altra forma (stessa radice).
+- **L4, distrattori:**
+  - chiavi di altre frasi definitorie della stessa unità, poi dello stesso capitolo;
+  - stessa categoria morfologica (suffisso, numero di parole, maiuscola iniziale) e lunghezza simile alla corretta (regola della corretta più lunga);
+  - per T4: valori perturbati con regole (×0,5, ×2, ± un ordine di grandezza, unità sorella).
+  - Servono almeno 4: altrimenti l'item passa a T3 (completamento) o va al ripiego.
+- **Vietato (⭐ universalità):** elenchi di termini di una materia, nomi o pagine di un libro.
+- **Prova:** banco con 6 libri (biologia-it, chimica-it, fisica-it, fisica EN, economia EN, farmacologia EN).
+
+## 3. Sostegni a 0 token messi in gioco e dove agiscono
+| Sostegno | Percorso AI di oggi | Variante L | Misura nel banco offline |
+|---|---|---|---|
+| B finestra ± 2 | revisore e controllo correzioni | revisore e controllo correzioni | caratteri del prompt ricostruito |
+| C regole corte | scrittura | — | caratteri del prompt |
+| D frasi scelte in locale | scrittura (frasi in evidenza, il resto resta) | L1 | frasi per unità, copertura dell'unità |
+| E completamenti locali | — | T3 | item per unità |
+| F perché su richiesta | scrittura senza `ew` | L5 | caratteri d'uscita tolti |
+| I riparare prima di scartare | già attivo | già attivo + L7 | scarto, riparate |
+| Filtro locale `controlla` | già attivo | sugli item di L | item che passano |
+
+## 4. Collaudo coordinato (un giro solo)
+### Passo 1 · banco a 0 token (nessuna chiamata AI)
+- L1–L5 girano sui 6 libri del corpus e producono:
+  - item per unità e per libro → criterio «≥ 200 per libro»;
+  - quota di item che passano il filtro locale;
+  - caratteri dei prompt B, C, F ricostruiti sulle chiamate registrate (`chiamateTutte` di int1, v5, v6e).
+- **Uscita:** stima dei token per pronta di ogni braccio prima di spendere un token.
+- **Se L non arriva a 200 domande per libro su almeno 2 libri, ci si ferma qui** e si discute con l'utente.
+
+### Passo 2 · giro vero A/B/L con gli stessi semi
+| Braccio | Cosa | Libri × unità × domande |
+|---|---|---|
+| A (controllo) | percorso di oggi | 2 × 2 × 12 |
+| BCF | percorso AI con B + C + F | 2 × 4 × 12 |
+| L | L + B + F, ripiego BCF dove L non basta | 2 × 4 × 12 |
+
+- **Libri:** biologia-it (Fasano) e fisica EN.
+- **A ridotto (2 unità):** fa da controllo contemporaneo e il confronto storico resta il v5 (Opus 81%). Una misura in meno di metà, risparmio di ~190k token gratuiti.
+- **Chiavi:** Groq, Gemini e Cohere gratuite; Cohere ha 1.000 chiamate al mese.
+- **Durata:** stima di 1–2 giorni di quota Groq (200k token al giorno per modello): ~95 pronte A, ~95 BCF, ~95 L.
+
+### Passo 3 · giudici ciechi
+- Opus giudica tutte le pronte e le sospese, mescolate senza il braccio.
+- Seconda lettura Sonnet sul 30%, per l'accordo tra giudici.
+- **Misure per braccio:**
+  - precisione con IC95% (Wilson);
+  - scarto = (candidate − pronte) / candidate;
+  - buone bocciate a torto;
+  - token d'ingresso e d'uscita per pronta;
+  - item per unità.
+
+### Soglie pre-registrate (non si spostano dopo)
+- **L si adotta se tutte e quattro valgono:**
+  1. precisione ≥ 80% e limite inferiore dell'IC95% ≥ 70%;
+  2. differenza con BCF ≥ −5 punti;
+  3. scarto ≤ BCF;
+  4. ≥ 200 domande per libro (banco) su un libro IT e uno EN.
+- **BCF sostituisce A se:** precisione non inferiore di oltre 5 punti e token per pronta ≥ 15% in meno.
+- **Limite onesto di potenza:** con ~95 pronte per braccio l'IC95% è ± 8 punti. Si vedono differenze di ~12 punti, non di 3. Lo dico prima di misurare.
+
+## 5. Ordine di lavoro e stime (ritmo del progetto)
+| # | Blocco | Ore stimate | Test |
+|---|---|---|---|
+| 1 | B (finestra) + C (regole corte), con il tetto a 25 KB | 4–5 | Node: prompt senza pagine intere; E2E con il cervello finto; banco_revisore |
+| 2 | F lato motore: scrittura e revisione senza `ew` per la variante | 2 | Node + `quiz_schema` |
+| 3 | F lato quiz: «Perché è sbagliata?» alla risposta sbagliata, salvato nella domanda, senza rete la frase citata | 4–6 | E2E a 360 px, voce tutorial in `ELENCO` |
+| 4 | L1–L5 cantiere (chunk nuovo) + banco a 0 token sui 6 libri | 8–12 | Node con esempi di ≥ 2 materie e 2 lingue |
+| 5 | L6–L7 + ripiego per unità + variante 'L' | 4–6 | E2E con fornitori finti |
+| 6 | Collaudo: passo 1 (0 token), passo 2 (giro vero), passo 3 (giudici) | 1–2 giorni di quota | — |
+
+Totale lavoro: **22–31 ore** prima del giro vero.
+
+## 6. Costi
+- **Giro vero:** solo fornitori gratuiti già configurati, nessuna spesa in denaro. Stima ~700–900k token gratuiti in tutto, su 1–2 giorni.
+- **Giudici Opus:**
+  - ~290 domande × ~900 token letti (domanda + finestra citata) + brief;
+  - ≈ 300–350k token d'ingresso e ~50k d'uscita, in subagenti di questa sessione.
+  - La cifra in dollari si conferma con i prezzi correnti prima del lancio (passo 3).
+
+## 7. Rischi
+- **Domande solo di richiamo:** T1–T4 non coprono applicazione e ragionamento. Il braccio L si giudica anche sul «livello» (Bloom); il ripiego AI resta per le domande di applicazione.
+- **Volume in italiano:** sulla Fasano le frasi candidate sono 2–7 per unità. Con il ripiego per unità L non scende sotto BCF, ma il risparmio si riduce.
+- **F senza rete:** offline non nasce un «perché» nuovo, si mostra la frase citata.
+- **Peso:** chunk nuovo da 6 KB, nessun byte su `app.js` (margine 152 B).
