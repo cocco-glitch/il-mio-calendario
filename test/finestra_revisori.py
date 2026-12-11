@@ -11,6 +11,8 @@ src/su-richiesta/07-cervelloquiz.ts). La scrittura di sole multiple non porta pi
 - G (allineamento): CervelloQuiz.finestra, usata da test/corpus/banco_revisore.py, dà la stessa finestra con le intestazioni «[[p. N]]» del banco.
 - H (blocco 2, F): imc-quiz-perche = 'richiesta' → la scrittura non chiede «ew» (né regola né schema), le correzioni non ricevono né chiedono «perche»;
   il fornitore finto scrive gli «ew» lo stesso e l'app li toglie (nessun revisore li ha controllati); 2 pronte su 2, niente scarti.
+- I (allineamento di F, intervento 2): una sospesa del cervello nata con F (spiegazioneDistrattori = []) non passa mai dal Validatore
+  a 4 confutazioni: riprovaCorrezione la rifiuta («usa Rigenera»), rapporto e rivalidaLocale la saltano, nessuna «confutazione» chiesta.
 - E: nessun errore JS. Servizi simulati: fornitore AI (test/mock_cervello.py, che cita la prima frase della fonte), nessuna rete."""
 import os
 from playwright.sync_api import sync_playwright
@@ -56,6 +58,15 @@ CORREZIONE = """async ([testo, citata, fin]) => { const acc = CodaQuiz.accountAt
   const r = await CodaQuizRunner.avanza(acc, 'fin-corr', { chiama, soloLavori: [l.id] });
   return { esito: r.esito, prompt }; }"""
 
+SOSPESA_F = """async () => { const acc = CodaQuiz.accountAttuale(); await CodaQuiz.svuotaTutto(); localStorage.setItem('imc-quiz-perche', 'richiesta');
+  const l = await CodaQuizRunner.creaDaTesto(acc, 'La membrana plasmatica è formata da un doppio strato di fosfolipidi con proteine integrali. ' + 'Le proteine di trasporto spostano gli ioni attraverso la membrana con un consumo di energia. '.repeat(3), { quantita: 2, materia: 'Biologia', maxPerBatch: 2 }, 'fin-sosp');
+  await CodaQuizRunner.avanza(acc, 'fin-sosp', { chiama: mockCervello({ prov: 'mock', sbaglia: i => i === 0 }), soloLavori: [l.id] });
+  let x = (await CodaQuiz.lista(acc)).find(y => y.id === l.id); const s = (x.revisioni || []).find(r => r.domanda.motore === 'cervello');
+  let rifiuto = ''; try { await CodaQuiz.riprovaCorrezione(acc, l.id, s.id); } catch (e) { rifiuto = String(e.message || e); }
+  const rap = CodaQuizQualita.rapporto(x.risultati || [], x.revisioni || []); x = await CodaQuiz.rivalidaLocale(acc, l.id);
+  const dopo = (x.revisioni || []).find(r => r.id === s.id); localStorage.removeItem('imc-quiz-perche');
+  return { sd: s.domanda.spiegazioneDistrattori, stato: s.stato, rifiuto, pacchetto: rap.problemiPacchetto, motiviDopo: dopo ? dopo.motivi : null, statoDopo: dopo ? dopo.stato : null }; }"""
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
@@ -99,6 +110,9 @@ with sync_playwright() as p:
     g = pg.evaluate("([t, c]) => typeof CervelloQuiz.finestra !== 'function' ? '' : CervelloQuiz.finestra([{ nome: '', id: '', pagine: '', testo: t }], c, t)", [banco, [frasi[5]]])
     ok(g.startswith('[[p. 1]]') and all(x in g for x in frasi[3:8]) and frasi[0] not in g and frasi[9] not in g and len(g) < len(banco) / 4,
        'G: CervelloQuiz.finestra con le pagine del banco «[[p. N]]» (%d car su %d)' % (len(g), len(banco)))
+    i = pg.evaluate(SOSPESA_F)
+    ok(i['sd'] == [] and i['stato'] == 'da_rivedere' and 'Rigenera' in i['rifiuto'] and not any('Distrattori' in m or 'confutazion' in m for m in i['pacchetto'] + (i['motiviDopo'] or []))
+       and i['statoDopo'] == 'da_rivedere', 'I: sospesa del cervello con F fuori dal Validatore (%s)' % {k: (v[:60] if isinstance(v, str) else v) for k, v in i.items()})
     ok(not pagina_err, 'E: nessun errore JS (%s)' % pagina_err[:2])
     b.close()
 srv.shutdown()

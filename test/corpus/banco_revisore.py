@@ -5,8 +5,10 @@ STRUMENTO, non test: consuma quota gratuita (chiavi iniettate dal proxy come in 
 Uso: python3 test/corpus/banco_revisore.py --giudici a.jsonl,b.jsonl --varianti attuale,coppie [--giri 1] [--json out.json] [--finestra no|0-9]
 11/12 (variante L, allineamento di B): le FONTI del lotto sono quelle che darebbe l'app, CervelloQuiz.finestra: le frasi citate ± k
 (predefinito dell'app, 2); --finestra no = tutte le pagine dell'unità, come prima.
+11/12 notte (variante L, allineamento di F): variante «coppieF» = «coppie» senza i «perche» (né nei dati né nel prompt), come le correzioni
+dell'app con imc-quiz-perche = 'richiesta': misura se il revisore ferma ancora le difettose quando non controlla più i «perche».
 """
-import argparse, collections, json, os, sys, time
+import argparse, collections, json, os, re, sys, time
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(QUI, '..')); sys.path.insert(0, QUI)
 from playwright.sync_api import sync_playwright
@@ -48,7 +50,7 @@ def payload(v, var, i):
     if var == 'attuale':
         x = {'i': i, 'domanda': r['domanda'], 'opzioni': o, 'risposta': o[0], 'mostrata': r.get('show'), 'spiegazione': r.get('passi'), 'motivi': ew, 'citazioni': r.get('citazioni')}
         return {k: v for k, v in x.items() if v is not None}   # come JSON.stringify nell'app: le chiavi undefined non partono
-    return {'i': i, 'domanda': r['domanda'], 'corretta': o[0], 'distrattori': [{'n': k + 1, 'opzione': o[k + 1], 'perche': ew[k] if k < len(ew) else ''} for k in range(4)],
+    return {'i': i, 'domanda': r['domanda'], 'corretta': o[0], 'distrattori': [{'n': k + 1, 'opzione': o[k + 1], **({} if var == 'coppieF' else {'perche': ew[k] if k < len(ew) else ''})} for k in range(4)],
             'passaggi': r.get('passi'), 'citazioni': cit}
 
 PROMPT = {
@@ -66,6 +68,10 @@ PROMPT = {
              'Restituisci {"correzioni":[{"i":numero,"corretta_ok":bool,"distrattori_errati":[4 bool: true se il distrattore n.1..4 è davvero sbagliato],'
              '"perche_ok":[4 bool: false solo se il «perche» del distrattore n.1..4 contraddice le fonti, inventa o spiega un\'altra opzione],"passaggi_ok":bool,"nota":"breve, solo se qualcosa non va"}]}, un elemento per OGNI domanda.\n'),
 }
+
+# F: «coppie» senza il punto (3) e senza «perche_ok» (stessi tagli del prompt delle correzioni nell'app)
+PROMPT['coppieF'] = (PROMPT['coppie'][0], re.sub(r'\(3\)[^;]*; |"perche_ok":[^\]]*\],', '', PROMPT['coppie'][1]))
+assert 'perche' not in PROMPT['coppieF'][1], PROMPT['coppieF'][1]
 
 def esito(var, x):
     if not isinstance(x, dict): return None

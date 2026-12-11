@@ -310,6 +310,13 @@ await t('livello 2 solo se mancano 0 e 1 (una sola micro-chiamata)', async () =>
 });
 await t('modalità senza AI → nessuna chiamata, risultato nullo', async () => { let micro = 0; const r = await N.imbuto(vecchia, 1, { senzaAI: true, micro: async () => { micro++; return { testo: '', modello: '' }; } }); eq(r, null); eq(micro, 0); });
 t('prompt micro ≤ 120 parole anche con domanda lunghissima', () => { const p = N.promptMicro({ q: 'parola '.repeat(400), corretta: 'x '.repeat(50), scelta: 'y '.repeat(50), archetipo: 'stem_quantitativo' }); vero(N.parole(p) <= 120, N.parole(p) + ' parole'); });
+t('prompt micro con la frase citata: ≤ 120 parole e la fonte resta (variante L blocco 3, IT ed EN)', () => {
+  for (const cit of ['Il trasporto attivo primario usa ATP per spostare ioni contro gradiente.', 'A price ceiling below equilibrium creates a persistent shortage in the market.']) {
+    const p = N.promptMicro({ q: 'parola '.repeat(400), corretta: 'x '.repeat(50), scelta: 'y '.repeat(50), archetipo: 'umanistico_storico', tono: 'semplice_esempi', tipoDistr: 'confusione_termine', cit });
+    vero(N.parole(p) <= 120, N.parole(p) + ' parole'); vero(p.includes('Fonte: ' + cit), p.slice(-160)); vero(p.includes('secondo la fonte'), 'manca la consegna');
+  }
+  vero(!N.promptMicro({ q: 'q', corretta: 'a', scelta: 'b' }).includes('Fonte'), 'senza citazione niente Fonte');
+});
 t('budget di uscita del livello 2 = 350 token', () => eq(N.MAX_TOKEN_MICRO, 350));
 t('circuit breaker oltre 15 domande', () => { eq(N.serveBreaker(15), false); eq(N.serveBreaker(16), true); });
 t('prompt per Gemini con bloomLevel, distractorTypes e sourceRef', () => { const p = N.promptGemini({ argomento: 'enzimi', n: 30, stepId: 'B-2.1' }); for (const k of ['bloomLevel', 'distractorTypes', 'sourceRef', 'B-2.1', '30']) vero(p.includes(k), 'manca ' + k); });

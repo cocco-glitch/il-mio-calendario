@@ -314,14 +314,16 @@ const SessioneQuiz = (() => {
     riprova.hidden = true;
     ctx.barra.append(barra, altri);
     // Tutorial al primo uso, ancorato a «Strumenti»: Aiuti.uno salta se già visto; nei test automatici solo con __aiutiAuto, come gli altri aiuti
-    if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto)
-      setTimeout(() => conAiuti(() => Aiuti.uno('quizstrumenti'), true), 700);
+    const aiuto = (id: string) => { if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno(id), true), 700); };
+    aiuto('quizstrumenti');
     function aggiorna(): void {
       const s = ctx.leggi();
       const fatte = s.P.filter(risposta).length; applica();
       // D3: il pilota decora dopo il disegno (la promessa arriva a disegno finito, anche sul risultato)
       if (pref.pilota && root) caricaChunk('quiz-pilota.js', () => typeof QuizPilota < 'u').then(() => QuizPilota.disegna(root, ctx.leggi()));
       if (risposte >= 0 && fatte > risposte && pref.vibra && !s.finito) try { navigator.vibrate?.(12); } catch (_) { /* non supportata */ }
+      // 11/12 notte, variante L blocco 3: dopo una risposta il fumetto su «Perché ho sbagliato»; Aiuti.uno salta se il tasto non c'è (risposta giusta) o se è già visto
+      if (risposte >= 0 && fatte > risposte) aiuto('perche');
       risposte = fatte;
       segna.textContent = corrente()?.segnata ? 'Togli contrassegno' : 'Segna';
       segna.setAttribute('aria-pressed', String(!!corrente()?.segnata));

@@ -543,6 +543,8 @@ const QuizApp = (() => {
       // v0.54 (BP3 §2): imbuto AI — livello 0 locale → livello 1 spiegazione già pronta / salvata → livello 2 micro-chiamata (≤350 token)
       if (l === 'perche' || l === 'breve') {
         const oi = mc && typeof x.picked === 'number' ? x.ord[x.picked] : null;
+        // 11/12 notte, variante L blocco 3: senza AI o senza rete la frase citata dal libro, al posto dell'errore
+        const fonte = l === 'perche' && dd.cit ? { l, testo: '«' + dd.cit + '»', modello: 'Dalla fonte, senza AI' } : null;
         x.ai = { l, attesa: true }; disegnaQ();
         try {
           const r = await Neuro.imbuto(d, l === 'perche' ? oi : null, {
@@ -551,14 +553,14 @@ const QuizApp = (() => {
             cache: () => c && !c.deleted ? c.testo : null,
             micro: async () => {
               const tipo = oi != null ? Neuro.tipoDistrattore(d, oi) : null;
-              const p = Neuro.promptMicro({ q: testoPiano(d.q), corretta: testoPiano(dd.corretta), scelta: testoPiano(dd.scelta || ''), archetipo: dd.archetipo, tono: Dominio.profilo().tonoSpiegazioneAI, tipoDistr: tipo });
+              const p = Neuro.promptMicro({ q: testoPiano(d.q), corretta: testoPiano(dd.corretta), scelta: testoPiano(dd.scelta || ''), archetipo: dd.archetipo, tono: Dominio.profilo().tonoSpiegazioneAI, tipoDistr: tipo, cit: testoPiano(dd.cit) });
               const g = await IA.testo([{ role: 'user', content: p }], 'micro', { maxOut: Neuro.MAX_TOKEN_MICRO, temp: 0.3, archetipo: dd.archetipo });
               Stato.salva({ id, type: 'spiegazione', updatedAt: 0, q: dd.q, giusta: dd.corretta, livello: l, testo: g.testo, modello: g.modello, quiz: dd.titolo } as Spiegazione, true);
               return { testo: g.testo, modello: g.modello };
             },
           });
-          x.ai = r ? { l, testo: r.testo, modello: r.modello + (r.livello < 2 ? '' : ' · micro') } : { l, errore: 'Nessuna spiegazione pronta e AI disattivata.' };
-        } catch (e) { x.ai = { l, errore: maiuscola(IA.leggibile(e)) }; }
+          x.ai = r ? { l, testo: r.testo, modello: r.modello + (r.livello < 2 ? '' : ' · micro') } : fonte || { l, errore: 'Nessuna spiegazione pronta e AI disattivata.' };
+        } catch (e) { x.ai = fonte || { l, errore: maiuscola(IA.leggibile(e)) }; }
         if (P[cur] === x) disegnaQ();
         return;
       }

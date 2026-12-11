@@ -17,7 +17,7 @@ const Aiuti = (() => {
     { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: i quiz e i piani lo trovano già pronto.' },
     { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. Nel ⋯: solo da controllare, correggi una pagina, estrai di nuovo.' },
     { id: 'bibripara', dove: ['biblioteca'], sel: '.bib-ripara', testo: 'Ripara errori controlla solo le voci ⚠: cerca ogni argomento nelle pagine del libro e propone la pagina giusta. Spunta e tocca «Applica»; «Annulla» rimette com’era.' },
-    { id: 'mappalibro', dove: ['biblioteca'], sel: '[data-bib="mappa"]', testo: 'La mappa del libro: gli argomenti dell’indice colorati da come vanno i quiz; tocca un argomento per aprirlo, fare il quiz o correggerne la pagina. Tieni premuto per completarla subito: scrivi gli argomenti nascosti, quelli sbagliati vanno nel ripasso.' },
+    { id: 'mappalibro', dove: ['biblioteca'], sel: '[data-bib="mappa"]', testo: 'La mappa del libro: gli argomenti dell’indice colorati da come vanno i quiz; tocca un argomento per aprirlo, fare il quiz o correggerne la pagina. Tieni premuto per completarla: scrivi gli argomenti nascosti; gli sbagliati vanno nel ripasso.' },
     { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta: la voce del telefono legge la domanda e le opzioni; tocca la risposta e senti se è giusta, con la spiegazione. Vale anche per le flashcard. Tocca di nuovo per spegnerla.' },
     { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
     { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
@@ -31,7 +31,8 @@ const Aiuti = (() => {
     { id: 'ripianifica', dove: ['oggi', 'studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi del piano.' },
     { id: 'ritorno', dove: ['studio'], sel: '.testata .indietro', testo: 'In alto a sinistra trovi sempre dove sei e la strada per tornare. Funziona anche il tasto Indietro del telefono.' },
     { id: 'step', dove: ['studio'], sel: '.selettore-step', testo: 'Qui cambi step o crei un nuovo corso.' },
-    { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: 'Il pulsante con i tre puntini, «Strumenti», apre e chiude gli altri comandi del quiz, in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi (i dubbi, comprese le contrassegnate), Fonti (libro, pagina citata) e Vista (schermo pulito, lettura). Resta aperto o chiuso come lo lasci.' },
+    { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre e chiude gli altri comandi, in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi (i dubbi e le contrassegnate), Fonti (libro, pagina citata) e Vista (schermo pulito, lettura). Resta come lo lasci.' },
+    { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato con la frase del libro, anche senza AI.' },
     { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: '«Prepara i quiz dell’esame» genera i quiz di tutte le unità del piano. Pausa, ore e livello, ricalcolo, programma ed eliminazione sono in questo menu ⋯.' },
     { id: 'crea', dove: ['studio'], sel: '.crea-btn', testo: 'Con «Crea» fai quiz, flashcard e appunti: scegli cosa e da dove (piano, libro o argomento), al resto penso io.', scorri: true },
     { id: 'studioaltro', dove: ['studio'], sel: '.st-riga > .tendina-btn', testo: 'Quiz creati in app, importazione da Drive e Strumenti avanzati sono in questo menu.' },
@@ -72,11 +73,12 @@ const Aiuti = (() => {
   function ancora(a: Aiuto): HTMLElement | null {
     const el = document.querySelector(a.sel) as HTMLElement | null;
     if (!el || !el.offsetParent) return null;
-    if (a.scorri) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    const r = el.getBoundingClientRect(), barra = document.querySelector('.tabbar') as HTMLElement | null, t = barra?.getBoundingClientRect().top || 0;
+    if (a.scorri) el.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const r = el.getBoundingClientRect(), barra = document.querySelector('.visore') ? null : document.querySelector('.tabbar') as HTMLElement | null, t = barra?.getBoundingClientRect().top || 0;
+    // 11/12 notte: nel quiz (.visore, sopra la barra) la barra non copre nulla
     // U-200: da 1280 px la barra è laterale (top 0): prima nessun fumetto trovava posto «sopra la barra», quindi niente tutorial su desktop
     const basso = t > innerHeight / 2 && !a.sel.startsWith('.tabbar') ? t : innerHeight;
-    return r.width && r.top >= 0 && r.bottom <= basso && r.left >= 0 && r.right <= innerWidth ? el : null;
+    return r.width && r.top >= 0 && r.bottom <= basso + 1 && r.left >= 0 && r.right <= innerWidth ? el : null;
   }
   let stacca = (): void => { /* niente da staccare */ };
   function chiudi(): void { stacca(); document.querySelectorAll('.aiuto').forEach(x => x.remove()); }

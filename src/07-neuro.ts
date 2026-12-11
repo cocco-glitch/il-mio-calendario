@@ -191,9 +191,10 @@ const Neuro = (() => {
   const TONI: Record<string, string> = { semplice_esempi: 'parole semplici e un esempio concreto', didattico_chiaro: 'tono didattico chiaro', tecnico_accademico: 'lessico tecnico preciso' };
   const LENTI: Record<string, string> = { stem_quantitativo: 'controlla unità, formule e passaggi numerici', biomedico_clinico: 'collega meccanismo e conseguenza clinica', umanistico_storico: 'contesto, cause e date', giuridico_normativo: 'norma, requisito ed eccezione', lingue_letteratura: 'regola grammaticale o lessicale', informatico_tecnico: 'comportamento del codice o del sistema' };
   /** Livello 2: prompt ultra-compatto (≤120 parole) per «Spiegami perché ho sbagliato questa opzione». */
-  function promptMicro(o: { q: string; corretta: string; scelta: string; archetipo?: string; tono?: string; tipoDistr?: TipoDistr | null }): string {
-    const testa = 'Studente ha sbagliato. In max 80 parole, italiano, ' + (TONI[o.tono || ''] || TONI.didattico_chiaro) + ': perché la sua scelta è sbagliata e perché la corretta è giusta' + (LENTI[o.archetipo || ''] ? ' (' + LENTI[o.archetipo!] + ')' : '') + '. Niente preamboli.';
-    const corpo = ' Domanda: ' + taglia(o.q, 40) + ' | Scelta: ' + taglia(o.scelta, 15) + ' | Corretta: ' + taglia(o.corretta, 15) + (o.tipoDistr ? ' | Errore tipo: ' + NOMI_DISTR[o.tipoDistr] : '');
+  function promptMicro(o: { q: string; corretta: string; scelta: string; archetipo?: string; tono?: string; tipoDistr?: TipoDistr | null; cit?: string }): string {
+    const testa = 'Studente ha sbagliato. In max 80 parole, italiano, ' + (TONI[o.tono || ''] || TONI.didattico_chiaro) + ': perché la sua scelta è sbagliata e perché la corretta è giusta' + (o.cit ? ', secondo la fonte' : '') + (LENTI[o.archetipo || ''] ? ' (' + LENTI[o.archetipo!] + ')' : '') + '. Niente preamboli.';
+    // 11/12 notte, variante L blocco 3: la frase citata dal libro ancora la spiegazione (la domanda cede 18 parole per stare in 120)
+    const corpo = ' Domanda: ' + taglia(o.q, o.cit ? 22 : 40) + ' | Scelta: ' + taglia(o.scelta, 15) + ' | Corretta: ' + taglia(o.corretta, 15) + (o.tipoDistr ? ' | Errore tipo: ' + NOMI_DISTR[o.tipoDistr] : '') + (o.cit ? ' | Fonte: ' + taglia(o.cit, 20) : '');
     const p = testa + corpo;
     return parole(p) > MAX_PAROLE_MICRO ? taglia(p, MAX_PAROLE_MICRO) : p;
   }
