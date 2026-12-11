@@ -74,11 +74,27 @@ senza scendere sotto le soglie già decise: precisione ≥ 80% dai giudici ciech
 5. **D ed E** solo se il punto 4 conferma la precisione; F solo su decisione dell'utente.
 Vincolo: `quiz-cervello.js` è a 23,995/24 KB. B e C vanno fatti senza crescere (oppure con il tetto alzato dall'utente).
 
+## Aggiunta 11/12 sera: variante L e prova vera
+**Richiesta dell'utente:** domande fatte senza AI, AI solo come revisore delle regole quiz.
+**Prova vera int1** (Groq, Gemini e Cohere; Biologia Fasano; 3 unità × 8 domande): 24 pronte su 24, 30 candidate, scarto 20%, 9 riparate.
+- Ingresso: 8.213 caratteri per pronta, così ripartiti: correzioni 49%, scrittura 27%, revisore 23%.
+- Conferma il dato v5 (43/32/25): **la voce più cara è il controllo delle correzioni, non la scrittura.**
+- I token di Cohere risultavano 0 su 14 chiamate (streaming senza `include_usage`), corretto in f588179.
+
+**Variante L** = frase, chiave e domanda scelte in locale (citazione `⟨n⟩` esatta) + distrattori candidati presi dai termini dello stesso tipo nel libro + un'unica chiamata AI che revisiona con le regole quiz e ripara il campo difettoso.
+- Tetto teorico del risparmio: −27/−32% (la sola scrittura). Arriva a −50/−75% [?] solo se le domande locali richiedono meno correzioni.
+- Rischi: con le sole regole gli item utili sono il 27–76% [B] e i distrattori problematici il 29% [B]; le frasi candidate sulla Fasano sono 2–7 per unità; le domande sono di richiamo più che di applicazione.
+
+**Soglie pre-registrate** (fissate prima della misura, non si spostano dopo):
+- L si adotta solo con precisione ≥ 80% (giudici ciechi, IC95%), scarto ≤ quello di B+C e volume ≥ 200 domande per libro, su almeno un libro italiano e uno inglese.
+- Altrimenti L resta solo dove regge (per unità), il resto passa a B+C.
+
 ## Decisioni per l'utente
 1. B+C subito (consigliato) o prima l'A/B della variante «fatti ancorati»?
 2. Tetto di `quiz-cervello.js`: 24 → 25 KB, oppure spostare codice in un chunk nuovo?
 3. F («perché» dei distrattori su richiesta): sì o no? Cambia ciò che lo studente vede subito dopo un errore.
 4. Giudici Opus per il giro di misura: costo stimato da confermare prima del lancio.
+5. Variante L come terzo braccio dell'A/B (consigliato) oppure subito al posto della scrittura AI?
 
 ## Fonti
 Heilman & Smith 2010 https://aclanthology.org/N10-1086/ · Becker et al. 2012 https://aclanthology.org/N12-1092/ · Agarwal & Mannem 2011 https://aclanthology.org/W11-1407/ ·
