@@ -7,7 +7,7 @@ Servizi simulati: IA.chiedi = mockCervello (nessuna rete, https bloccato), navig
 document.hidden/visibilityState finti con l'evento visibilitychange."""
 import os, time
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attendi_async
 from mock_cervello import MOCK_CERVELLO
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
@@ -39,12 +39,18 @@ PREP = """async (opz) => {
 STATO = "async (id) => { const l = (await CodaQuiz.lista(CodaQuiz.accountAttuale())).find(x => x.id === id); return [l.stato, (l.risultati || []).length, l.prossimoTentativoIl ? l.prossimoTentativoIl - Date.now() : null]; }"
 
 def aspetta(pg, id, secondi, fine=('completato',)):
-    t0 = time.time(); s = None
-    while time.time() - t0 < secondi:
-        s = pg.evaluate(STATO, id)
-        if s[0] in fine: break
-        pg.wait_for_timeout(250)
-    return s, time.time() - t0
+    t0 = time.time()
+    try: attendi_async(pg, "async ([id, f]) => f.includes((await CodaQuiz.lista(CodaQuiz.accountAttuale())).find(x => x.id === id).stato)", [id, list(fine)], int(secondi * 1000))
+    except Exception: pass   # scaduto: l'esito lo dice il controllo che segue
+    return pg.evaluate(STATO, id), time.time() - t0
+
+def senza_sveglia(pg):
+    try: pg.wait_for_function("() => SVEGLIA.attive === 0", timeout=5000)
+    except Exception: pass
+    return pg.evaluate("() => ({ ...SVEGLIA })")
+
+def chiudi(pg):
+    pg.keyboard.press('Escape'); pg.wait_for_selector('[data-coda-aperta]', state='detached')
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -60,9 +66,9 @@ with sync_playwright() as p:
     w = pg.evaluate("() => ({ ...SVEGLIA })")
     ok(w['attive'] >= 1, 'schermo tenuto acceso mentre la coda genera (%s)' % w)
     s, _ = aspetta(pg, id, 40)
-    pg.wait_for_timeout(500); w2 = pg.evaluate("() => ({ ...SVEGLIA })")
+    w2 = senza_sveglia(pg)
     ok(s[0] == 'completato' and w2['attive'] == 0, 'coda finita: schermo rilasciato (%s, %s)' % (s, w2))
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
+    chiudi(pg)
 
     print('2) Foglio aperto: ripresa appena si torna nell\'app')
     id = pg.evaluate(PREP, {'limite': 600000})   # limite gratuito: il foglio programma la ripresa tra 10 minuti
@@ -78,7 +84,7 @@ with sync_playwright() as p:
     pg.evaluate("() => vista(false)")
     s, dt = aspetta(pg, id, 12)
     ok(s[0] == 'completato', 'tornati nell\'app la coda riparte subito, senza toccare nulla (%s in %.1f s)' % (s, dt))
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
+    chiudi(pg)
 
     print('3) Foglio aperto: un giro che trova il lavoro non ancora scaduto non ferma la coda')
     id = pg.evaluate(PREP, {'limite': 3000})
@@ -88,7 +94,7 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Continua').first.click() if pg.get_by_role('button', name='Continua').count() else None   # anche un tocco in anticipo
     s, dt = aspetta(pg, id, 20)
     ok(s[0] == 'completato', 'la coda riparte da sola alla scadenza (%s in %.1f s)' % (s, dt))
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(600)
+    chiudi(pg)
 
     print('4) Coda in sottofondo (foglio chiuso): ritorno nell\'app prima della scadenza')
     id = pg.evaluate(PREP, {})
@@ -99,7 +105,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { vista(true); vista(false); }")   # il ritorno chiama CreaQuiz.proseguiPiani
     s, dt = aspetta(pg, id, 25)
     ok(s[0] == 'completato', 'la coda in sottofondo riparte da sola alla scadenza (%s in %.1f s)' % (s, dt))
-    pg.wait_for_timeout(600); w = pg.evaluate("() => ({ ...SVEGLIA })")
+    w = senza_sveglia(pg)
     ok(w['attive'] == 0, 'finita la coda in sottofondo lo schermo è rilasciato (%s)' % w)
     pg.screenshot(path='test/artifacts/coda-non-si-ferma-360.png')
     b.close()
