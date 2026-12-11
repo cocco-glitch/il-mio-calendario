@@ -59,14 +59,18 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.add_init_script("window.__aiutiAuto = true")
-    pg.goto(url); pg.wait_for_selector('.tabbar'); pg.wait_for_timeout(1200)
+    pg.goto(url); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => typeof QuizApp !== 'undefined' && !!trovaScheda('C-3.1.1-1')")
     for lingua, d0 in DOMANDE.items():
         pg.evaluate(APRI, [d0, [], True, True, True])
         if lingua == 'it':   # il fumetto di «Strumenti» (primo uso del quiz) chiuso dall'utente: uno alla volta
-            pg.wait_for_selector('.aiuto', timeout=5000); pg.click('.aiuto button'); pg.wait_for_selector('.aiuto', state='detached')
+            for _ in range(3):   # prima può arrivare quello di Oggi (la schermata sotto il quiz)
+                pg.wait_for_selector('.aiuto button', timeout=5000); t = pg.inner_text('.aiuto')
+                pg.evaluate("document.querySelector('.aiuto button').click()"); pg.wait_for_selector('.aiuto', state='detached')
+                if 'Strumenti' in t: break
         sbaglia(pg, d0['o'][0])
         if lingua == 'it':
-            pg.wait_for_timeout(1200)
+            try: pg.wait_for_function("() => /Perché ho sbagliato/.test(document.querySelector('.aiuto')?.textContent || '')", timeout=5000)
+            except Exception: pass
             aiuto = pg.evaluate("() => { const a = document.querySelector('.aiuto'); return a ? a.textContent : ''; }")
             ok('Perché ho sbagliato' in aiuto or 'perché' in aiuto.lower(), 'F: al primo errore il fumetto tutorial sul tasto «Perché ho sbagliato» (%s)' % aiuto[:90])
             pg.screenshot(path='test/artifacts/perche-tutorial-360.png')
