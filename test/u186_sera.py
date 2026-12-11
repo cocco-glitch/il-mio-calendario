@@ -11,7 +11,7 @@ Controlli (360 px, owner, 0 token, nessuna rete):
 6. nessuno scorrimento orizzontale del foglio a 360 px."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, scegli_materia
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, BASE = servi(root)
@@ -26,8 +26,7 @@ ESITO = "() => { const e = [...document.querySelectorAll('.foglio .tenue.piccolo
 def apri(pg, n, da, a, ore):
     pg.evaluate("() => { Studio.pianiAttivi().filter(p => !PianiAI.eAI(p)).forEach(p => Studio.nascondiPiano(p.id, true));\n      document.querySelectorAll('dialog, .visore, .foglio-sfondo').forEach(x => x.remove()); PianiAI.apri(); }")
     pg.wait_for_selector('.pai-base .prof-riga')
-    nuova = pg.locator('.pai-base input.campo-materia-nuova')
-    if nuova.count() and nuova.is_visible(): nuova.fill('Biochimica')
+    scegli_materia(pg, '.pai-base', 'Biochimica')   # U-035 M: niente materia scelta in silenzio
     pg.locator('.pai-base textarea').first.fill(INDICE(n))
     pg.locator('.pai-base input[aria-label="Ore al giorno"]').fill(str(ore))
     pg.locator('details.pai-avanzate > summary').click()

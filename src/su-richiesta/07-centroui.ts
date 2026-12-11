@@ -308,8 +308,7 @@ const CentroUI = (() => {
 
     // ---------- Passo 1: Obiettivo ----------
     function passoObiettivo(): HTMLElement {
-      const materie = Stato.tutti<MateriaRec>('materia').filter(m => !m.deleted).sort((a, b) => a.nome.localeCompare(b.nome));
-      const cm = campoMateria(materie.map(m => [m.codice, m.nome] as [string, string]), rec ? rec.materia : '', materiaPerNome, true);   // U-035
+      const cm = campoMateria(materieScelta(rec ? rec.materia : ''), rec ? rec.materia : '', materiaPerNome, true);   // U-035 M: sorgente unica
       const sel = cm.el.querySelector('select');
       if (sel) sel.setAttribute('aria-label', 'Materia');
       const step = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'es. 3.3', 'aria-label': 'Step (es. 3.3)', value: rec ? rec.step : '' }) as HTMLInputElement;
@@ -322,7 +321,7 @@ const CentroUI = (() => {
       const arch = selettore(opzArch, codiceScelto() ? Dominio.archetipoMateria(codiceScelto()) : 'scienze_sperimentali');
       arch.setAttribute('aria-label', 'Tipo di materia (archetipo)');
       if (sel) sel.addEventListener('change', () => { const c = codiceScelto(); if (c) arch.value = Dominio.archetipoMateria(c); });
-      const nomeMat = () => { const c = codiceScelto(); if (c) return (materie.find(m => m.codice === c) || { nome: '' }).nome;
+      const nomeMat = () => { const c = codiceScelto(); if (c) return nomeMateria(c);
         // senza materie salvate cm.el È il campo di testo (querySelector cerca solo nei discendenti)
         const t = cm.el.matches('input.campo-materia-nuova') ? cm.el as HTMLInputElement : cm.el.querySelector<HTMLInputElement>('input.campo-materia-nuova');
         return t ? t.value.trim() : ''; };
@@ -335,7 +334,7 @@ const CentroUI = (() => {
       const nuovo = rec ? h('button.chip', { type: 'button', onclick: () => { rec = null; vai(1); } }, '＋ Nuovo step') : null;
 
       function avanti(): void {
-        const codice = cm.value;
+        const codice = codiceMateria(cm.value);   // U-035 M: una materia nota solo da un libro (per nome) diventa un codice
         if (!codice) { avviso('Scegli o scrivi la materia.'); return; }
         const st = step.value.trim();
         if (!RE_STEP.test(st)) { avviso('Scrivi lo step come numero, es. 3.3.'); step.focus(); return; }

@@ -17,7 +17,7 @@ const CodaQuizUI = (() => {
   }
   /** `tutte`: da «Prepara i quiz dell'esame» del piano, tutte le unità già spuntate (05/12, intervento 2). */
   function apri(o: { pianoId?: string; tutte?: boolean } = {}): void {
-    const account = CodaQuiz.accountAttuale(), materia = h('input', { type: 'text', placeholder: 'Materia', 'aria-label': 'Materia del quiz' }) as HTMLInputElement;
+    const account = CodaQuiz.accountAttuale(), materia = campoMateria(materieScelta().map(([, n]) => [n, n] as [string, string]), '', n => { materiaPerNome(n); return n.trim(); }, true);   // U-035 M: selettore unico (prima testo libero)
     const argomento = h('input', { type: 'text', placeholder: 'Argomento', 'aria-label': 'Argomento del quiz' }) as HTMLInputElement;
     const step = h('input', { type: 'text', placeholder: 'Step (es. 3.3)', 'aria-label': 'Step di destinazione del quiz' }) as HTMLInputElement;
     const microstep = h('input', { type: 'text', placeholder: 'Microstep, anche più di uno (es. 3.3.1, 3.3.2)', 'aria-label': 'Microstep di destinazione del quiz' }) as HTMLInputElement;
@@ -364,7 +364,7 @@ const CodaQuizUI = (() => {
     [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta)); testoQta();
     const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'),
       h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano,
-      h('div.chips', null, materia, argomento), aMano,
+      h('div.chips', null, materia.el, argomento), aMano,
       ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]),
       senza,
       h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'),

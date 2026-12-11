@@ -8,7 +8,7 @@
 - U-192: passo 4 del Centro con una riga per domanda e gli avvisi per tipo, col conteggio."""
 import functools, http.server, os, re, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url, classico, scegli_materia
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
@@ -274,7 +274,8 @@ with sync_playwright() as p:
     # 07-pianiai: «Crea» del Piano intelligente senza rete
     # D19: profilo già compilato (il questionario del primo piano ha il suo test, profilo_studio.py)
     pg.evaluate("() => { localStorage.setItem('imc-profilo-bio', JSON.stringify({ cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 45 })); __finto(Pianificatore, 'creaPiano', () => Promise.reject(new TypeError('Failed to fetch'))); PianiAI.apri(); }")
-    pg.wait_for_selector('.foglio'); pg.locator('.foglio button', has_text='Crea').last.click()
+    pg.wait_for_selector('.foglio'); scegli_materia(pg, '.pai-base', 'Fisica')   # U-035 M: la materia si sceglie
+    pg.locator('.foglio button', has_text='Crea').last.click()
     attendi("() => /Piano non creato|Errore:/.test(document.querySelector('.foglio').textContent)", None, 15000)
     t = pg.evaluate("() => (Array.from(document.querySelectorAll('.foglio *')).find(x => x.children.length === 0 && /Piano non creato|Errore:/.test(x.textContent)) || {}).textContent || ''")
     ok(italiano(t, 'connessione assente'), 'piano intelligente: «Crea» senza rete → «Piano non creato: connessione assente…» (%s)' % t)

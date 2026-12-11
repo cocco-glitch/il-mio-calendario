@@ -57,9 +57,9 @@ const Spiega = (() => {
   const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
   const idDi = (d: DatiDomanda, l: string) => 'sp-' + hash(norm(d.q) + '|' + norm(d.corretta)) + '-' + l;
 
-  /** U-026: la materia dai dati (materie salvate e dei corsi) citata nel testo, non da un elenco fisso. */
+  /** U-026: la materia dai dati citata nel testo, non da un elenco fisso. U-035 M: dalla sorgente unica (anche i libri). */
   function materia(t: string): string {
-    const n = norm(t || ''), nomi = [...Stato.tutti<MateriaRec>('materia').filter(m => !m.deleted).map(m => m.nome), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.nome || ''))];
+    const n = norm(t || ''), nomi = materieScelta().map(o => o[1]);
     return nomi.filter(x => x && n.includes(norm(x))).sort((a, b) => b.length - a.length)[0] || 'questa materia';
   }
 

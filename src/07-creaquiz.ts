@@ -273,12 +273,12 @@ const CreaQuiz = (() => {
 
   async function nuovo(pre: Partial<RichiestaQuiz> = {}): Promise<void> {
 
-    // v0.57.1 (D2): materie fisse solo per il proprietario; per gli altri solo dai propri dati (corsi + pacchetti)
-    const materie = Array.from(new Set((Drive.eProprietario() ? ['Chimica', 'Biologia', 'Fisica'] : Stato.tutti<MateriaRec>('materia').map(m => m.nome)).concat(Stato.tutti<Rec>('pacchetto').flatMap(r => ((r.contenuto && r.contenuto.materie) || []).map((m: any) => m.nome))).filter(Boolean)));
     const arg = h('input.campo', { type: 'text', value: pre.argomento || '', placeholder: 'Argomento preciso (es. «leve del corpo umano e guadagno meccanico»)' }) as HTMLInputElement;
     // v0.58.6 (U4): niente più «Studio» d'ufficio: elenco vuoto → si scrive il nome, che crea la materia (riappare la volta dopo)
-    if (pre.materia && !materie.includes(pre.materia)) materie.push(pre.materia);
-    const mat = campoMateria(materie.map(m => [m, m] as [string, string]), materie.find(m => pre.materia && n2(pre.materia) === n2(m)) || '', nome => { materiaPerNome(nome); return nome.trim(); });
+    // U-035 M (R10): la sorgente unica (prima Chimica, Biologia, Fisica fisse per il proprietario); senza contesto «Scegli la materia…».
+    // Il quiz salva il nome, come prima (PianiAI.materiaDiSk lo riporta al codice).
+    const mat = campoMateria(materieScelta(pre.materia).map(([, n]) => [n, n] as [string, string]), pre.materia || '', nome => { materiaPerNome(nome); return nome.trim(); }, true);
+    if (pre.materia && !mat.value) mat.value = pre.materia;
     let cosa = pre.cosa || 'misto';
     const cose: [string, string][] = [['misto', 'Misto (come le schede)'], ['teoria', 'Teoria e definizioni'], ['problemi', 'Problemi con calcoli'], ['trabocchetti', 'Trabocchetti']];
     const chips = h('div.chips', null, ...cose.map(([k, t]) => h('button.chip' + (k === cosa ? '.attivo' : ''), { type: 'button', onclick: (e: Event) => { cosa = k; chips.querySelectorAll('.chip').forEach(c => c.classList.remove('attivo')); (e.target as HTMLElement).classList.add('attivo'); } }, t)));
@@ -347,6 +347,7 @@ const CreaQuiz = (() => {
         const scelte: Trovato[] = fonti.filter(f => f.usa);
         if (scelte.some(f => f.mimeType === 'application/pdf')) { avviso('Estrai prima le pagine dei PDF selezionati.'); return false; }
         if (!arg.value.trim()) { avviso('Scrivi l’argomento del quiz.'); return false; }
+        if (!mat.value) { avviso('Scegli la materia del quiz (o scrivine una nuova).'); return false; }   // U-035 M: mai «Studio» d'ufficio
         if (!scelte.length && !testo.value.trim()) { avviso('Incolla un testo o scegli una fonte da Drive.'); return false; }
         if (testo.value.trim().length > TESTO_MAX) { avviso('Riduci il testo a ' + TESTO_MAX.toLocaleString('it-IT') + ' caratteri.'); return false; }   // 07/12: lo leggono i lotti a finestre, con qualsiasi chiave
         if (lettore.occupato()) { avviso('Attendi la lettura del PDF.'); return false; }
@@ -364,7 +365,7 @@ const CreaQuiz = (() => {
         const parti = () => {
         const modello = Stato.prendi<QCreato>(riferimento.value);
         const stile = modello?.domande.slice(0, 2).map(d => JSON.stringify({ q:d.q, lv:d.lv, opzioni:d.o, spiegazione:d.e })).join('\n');
-        avvia({ minuti: minuti.valueAsNumber, pianoId: pre.pianoId, voceId: pre.voceId, argomento: arg.value.trim(), materia: mat.value || 'Studio', cosa: ({ misto: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', teoria: 'soprattutto teoria e definizioni (Sbarramento), qualche applicativa', problemi: 'soprattutto problemi con calcoli (Problema), con passaggi numerici completi', trabocchetti: 'soprattutto trabocchetti sugli errori tipici' } as any)[cosa], extra: [extra.value.trim(), stile && 'Esempi solo di stile, verifica il contenuto sulle fonti: ' + stile.slice(0, 3000), difficolta.value && 'Difficoltà ' + difficolta.value].filter(Boolean).join(' · '), testoIncollato: testo.value.trim(), fonti: scelte, pianoSchede, nMcq: nM * (pianoSchede?.length || 1), nFill: nF * (pianoSchede?.length || 1) });
+        avvia({ minuti: minuti.valueAsNumber, pianoId: pre.pianoId, voceId: pre.voceId, argomento: arg.value.trim(), materia: mat.value, cosa: ({ misto: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', teoria: 'soprattutto teoria e definizioni (Sbarramento), qualche applicativa', problemi: 'soprattutto problemi con calcoli (Problema), con passaggi numerici completi', trabocchetti: 'soprattutto trabocchetti sugli errori tipici' } as any)[cosa], extra: [extra.value.trim(), stile && 'Esempi solo di stile, verifica il contenuto sulle fonti: ' + stile.slice(0, 3000), difficolta.value && 'Difficoltà ' + difficolta.value].filter(Boolean).join(' · '), testoIncollato: testo.value.trim(), fonti: scelte, pianoSchede, nMcq: nM * (pianoSchede?.length || 1), nFill: nF * (pianoSchede?.length || 1) });
         };
         // D5.8: dialogo dell'app al posto di confirm; il foglio resta aperto finché non confermi
         if (pianoSchede) { const n = pianoSchede.length; void chiedi('Confermi ' + n + ' schede e ' + n * (nM + nF) + ' domande?', [{ testo: 'Genera', valore: 's' }], piano.value).then(r => { if (r) { fs.chiudi(); parti(); } }); return false; }
@@ -467,7 +468,10 @@ const CreaQuiz = (() => {
   function leggero(pre: { materia?: string; stepId?: string; titolo?: string; appunto?: string; pianoId?: string; voceId?: string; testo?: string } = {}): void {
     const v = visore('Scrivi o importa domande', () => { /* */ });
     const campo = (nome: string, el: HTMLElement) => h('label.cql-campo', null, h('span', null, nome), el);
-    const materia = h('input.campo', { type: 'text', value: pre.materia || '', placeholder: 'Es. Biologia' }) as HTMLInputElement;
+    // U-035 M (R10): lo stesso selettore delle altre schermate (prima un testo libero «Es. Biologia»); si salva il nome, come prima
+    const materia = campoMateria(materieScelta(pre.materia).map(([, n]) => [n, n] as [string, string]), pre.materia || '', nome => { materiaPerNome(nome); return nome.trim(); }, true);
+    if (pre.materia && !materia.value) materia.value = pre.materia;
+    const codMat = () => codiciMaterie().find(c => stessaMateria(c, materia.value)) || materia.value;   // il tipo di materia scelto dall'utente vale anche qui
     const titolo = h('input.campo', { type: 'text', value: pre.titolo || '', placeholder: 'Es. Enzimi, ripasso lampo' }) as HTMLInputElement;
     const step = h('input.campo', { type: 'text', value: pre.stepId || '', placeholder: 'Facoltativo, es. B-2.1' }) as HTMLInputElement;
     const testo = h('textarea.campo', { rows: 6, value: pre.testo || '', 'aria-label': 'Domande in JSON o testo', placeholder: 'Incolla il JSON delle domande o un testo' }) as HTMLTextAreaElement;
@@ -534,10 +538,10 @@ const CreaQuiz = (() => {
     const breaker = h('div');
     const generaAI = async () => {
       const n = Math.max(1, Math.min(60, parseInt(nAI.value, 10) || 10)), arg = titolo.value.trim() || step.value.trim() || 'il testo incollato';
-      const prompt = Neuro.promptGemini({ argomento: arg, materia: materia.value.trim() || undefined, archetipo: Dominio.archetipoMateria(materia.value.trim()), n, testo: testo.value.trim() || undefined, stepId: step.value.trim() || undefined });
+      const prompt = Neuro.promptGemini({ argomento: arg, materia: materia.value || undefined, archetipo: Dominio.archetipoMateria(codMat()), n, testo: testo.value.trim() || undefined, stepId: step.value.trim() || undefined });
       svuota(breaker);
       if (Neuro.serveBreaker(n) && !Dominio.senzaAI() && IA.unaChiave) {
-        nuovo({ argomento: arg, materia: materia.value.trim(), testoIncollato: testo.value.trim(), nMcq: n, nFill: 0 });
+        nuovo({ argomento: arg, materia: materia.value, testoIncollato: testo.value.trim(), nMcq: n, nFill: 0 });
         return;
       }
       if (Dominio.senzaAI() || !IA.unaChiave) {
@@ -552,7 +556,7 @@ const CreaQuiz = (() => {
       }
       breaker.append(h('div.tenue.piccolo', null, 'Genero ' + n + ' domande con una sola chiamata…'));
       try {
-        const g = await IA.testo([{ role: 'user', content: prompt }], 'genera', { temp: 0.5, archetipo: Dominio.archetipoMateria(materia.value.trim()) });
+        const g = await IA.testo([{ role: 'user', content: prompt }], 'genera', { temp: 0.5, archetipo: Dominio.archetipoMateria(codMat()) });
         svuota(breaker); daTesto(g.testo); breaker.append(h('div.tenue.piccolo', null, 'Generate con ' + g.modello + '. Controllale prima di salvarle.'));
       } catch (e) { svuota(breaker); breaker.append(h('div.tenue.piccolo', null, maiuscola(IA.leggibile(e)))); }
     };
@@ -564,10 +568,10 @@ const CreaQuiz = (() => {
       if (lettore.occupato()) { avviso('Attendi la lettura delle pagine.'); return; }
       const selezionate = Neuro.deduplica(pronte.filter(d => !escluse.has(d.id)), archivio()).nuove;
       if (!selezionate.length) { avviso(pronte.length ? 'Nessuna domanda nuova da salvare.' : 'Prima leggi o scrivi qualche domanda.'); return; }
-      if (!materia.value.trim()) { avviso('Scrivi la materia: serve a ritrovare il quiz e a scegliere il tipo di domande.', 6000); materia.focus(); return; }   // U-074: mai «Studio» d'ufficio
+      if (!materia.value) { avviso('Scegli la materia: serve a ritrovare il quiz e a scegliere il tipo di domande.', 6000); (materia.el.querySelector('select') || materia.el as HTMLElement).focus(); return; }   // U-074: mai «Studio» d'ufficio
       const t = titolo.value.trim() || 'Quiz leggero ' + new Date().toLocaleDateString('it-IT'), st = step.value.trim();
       const domande = selezionate.map(d => { const x: any = { ...d, sk: idQuiz }; if (st) x.stepId = st; return x as DomB; });
-      const rec: QCreato = { id: idQuiz, type: 'qcreato', updatedAt: 0, titolo: t, pianoId:pre.pianoId, voceId:pre.voceId, materia: materia.value.trim(), argomento: st || t, cosa: 'leggero', testoIncollato: estratti.value.trim(), fonti: estratti.value.trim() ? [{ id: 'testo-incollato', nome: 'Estratti selezionati', pagine: '' }] : [], domande, creato: new Date().toISOString(), modelli: [], scartate: 0 };
+      const rec: QCreato = { id: idQuiz, type: 'qcreato', updatedAt: 0, titolo: t, pianoId:pre.pianoId, voceId:pre.voceId, materia: materia.value, argomento: st || t, cosa: 'leggero', testoIncollato: estratti.value.trim(), fonti: estratti.value.trim() ? [{ id: 'testo-incollato', nome: 'Estratti selezionati', pagine: '' }] : [], domande, creato: new Date().toISOString(), modelli: [], scartate: 0 };
       salvataggio = true;
       try { await Stato.salva(rec); } catch { salvataggio = false; avviso('Salvataggio interrotto. Riprova.'); return; }
       avviso('Salvato: ' + domande.length + (domande.length === 1 ? ' domanda.' : ' domande.'));
@@ -593,7 +597,7 @@ const CreaQuiz = (() => {
     altre.classList.add('cql-altre');
     v.corpo.append(h('div.pagina.modulo.cql', null,
       h('p.tenue.piccolo', null, 'Sul dispositivo, senza AI: le domande già presenti vengono saltate. Controlla le altre sulle fonti del corso prima di salvare.'),
-      h('div.cql-campi', null, campo('Materia', materia), campo('Titolo', titolo), campo('Step', step)),
+      h('div.cql-campi', null, campo('Materia', materia.el), campo('Titolo', titolo), campo('Step', step)),
       testo,
       h('div.cql-azioni', null, leggiBtn, altre), breaker,
       elenco,

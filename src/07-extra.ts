@@ -283,20 +283,46 @@ function materiaPerNome(nome: string, crea = true): string {
 /** v0.58.6 (U4): scelta della materia senza vicoli ciechi. Elenco vuoto → campo di testo; altrimenti elenco + «＋ Nuova materia…».
  *  `value` restituisce il valore dell'opzione scelta oppure `perNome(testo scritto)` (che crea la materia se serve); '' se manca. */
 /** U-035: `vuota` = senza materia nota si parte da «Scegli la materia…» (prima si preselezionava in silenzio la prima). */
-function campoMateria(opzioni: [string, string][], valore: string, perNome: (nome: string) => string, vuota = false): { el: HTMLElement; readonly value: string } {
+/** U-035 M (R10): `valore` vale anche come nome o come codice dell'altro lato («ECO» ↔ «Economia politica»); `value` si può
+ *  anche impostare (Coda quiz: la materia del piano scelto), e una materia fuori elenco diventa una voce. */
+function campoMateria(opzioni: [string, string][], valore: string, perNome: (nome: string) => string, vuota = false): { el: HTMLElement; value: string } {
   const testo = h('input.campo-materia-nuova', { type: 'text', placeholder: "Nome della materia o dell'esame", 'aria-label': 'Nuova materia', autocomplete: 'off' }) as HTMLInputElement;
+  const trova = (v: string) => v ? opzioni.find(o => o[0] === v) || opzioni.find(o => stessaMateria(o[0], v) || norm(o[1]) === norm(v)) : undefined;
   const daTesto = (): string => {
     const t = testo.value.trim(); if (!t) return '';
-    const gia = opzioni.find(o => norm(o[1]) === norm(t) || norm(o[0]) === norm(t));
+    const gia = trova(t);
     return gia ? gia[0] : perNome(t);
   };
-  if (!opzioni.length) return { el: testo, get value() { return daTesto(); } };
+  if (!opzioni.length) { testo.value = valore; return { el: testo, get value() { return daTesto(); }, set value(v: string) { testo.value = v; } }; }
   const NUOVA = '__nuova__';
-  const nota = opzioni.some(o => o[0] === valore), primo: [string, string][] = vuota && !nota ? [['', 'Scegli la materia…']] : [];
-  const sel = selettore([...primo, ...opzioni, [NUOVA, '＋ Nuova materia…']], nota ? valore : primo.length ? '' : opzioni[0][0], () => { testo.hidden = sel.value !== NUOVA; if (!testo.hidden) testo.focus(); });
-  testo.hidden = true;
-  return { el: h('span.campo-materia', null, sel, testo), get value() { return sel.value === NUOVA ? daTesto() : sel.value; } };
+  const nota = trova(valore), primo: [string, string][] = vuota && !nota ? [['', 'Scegli la materia…']] : [];
+  const sel = selettore([...primo, ...opzioni, [NUOVA, '＋ Nuova materia…']], nota ? nota[0] : primo.length ? '' : opzioni[0][0], () => { testo.hidden = sel.value !== NUOVA; if (!testo.hidden) testo.focus(); });
+  testo.hidden = true; if (!sel.getAttribute('aria-label')) sel.setAttribute('aria-label', 'Materia');
+  return { el: h('span.campo-materia', null, sel, testo), get value() { return sel.value === NUOVA ? daTesto() : sel.value; },
+    set value(v: string) { const o = trova(v); if (!o && v) { opzioni.push([v, v]); sel.insertBefore(h('option', { value: v }, v), sel.lastElementChild); } sel.value = o ? o[0] : v; testo.hidden = true; } };
 }
+/** U-035 M (R10): l'unica sorgente delle materie per ogni selettore. Materie salvate, dei corsi e dei libri, unite per codice o
+ *  nome (`stessaMateria`): una materia eliminata resta solo se un corso o un libro la usa ancora. Coppie [codice, nome] per nome,
+ *  la materia del contesto (codice o nome) in testa. */
+let materieMemo = { ver: -1, l: [] as [string, string][] };   // ricalcolata solo se i dati cambiano (materiaDiSk la chiede per ogni statq)
+function materieScelta(contesto = ''): [string, string][] {
+  if (materieMemo.ver !== Stato.ver) {
+    const out: [string, string][] = [], add = (c: string, n?: string) => { c = String(c || '').trim();
+      if (c && !out.some(o => o[0] === c || stessaMateria(o[0], c))) out.push([c, n || nomeMateria(c)]); };
+    for (const m of Stato.tutti<MateriaRec>('materia')) add(m.codice, m.nome);
+    for (const p of Studio.pkStep()) for (const m of p.materie) add(m.m);
+    for (const l of Stato.tutti<LibroRec>('libro')) add(l.materia);
+    materieMemo = { ver: Stato.ver, l: out.sort((a, b) => a[1].localeCompare(b[1], 'it')) };
+  }
+  const testa = (o: [string, string]) => contesto && stessaMateria(o[0], contesto) ? 0 : 1;
+  return materieMemo.l.map(o => [o[0], o[1]] as [string, string]).sort((a, b) => testa(a) - testa(b));
+}
+/** U-035 M: il codice di una voce di `materieScelta`; una materia nota solo da un libro, scritta per nome, diventa un codice
+ *  (`perNome`, di norma `materiaPerNome`, che crea il record). */
+function codiceMateria(v: string, perNome: (nome: string) => string = materiaPerNome): string {
+  return !v || /^[A-Z]+$/.test(v) || Stato.esiste('mat-' + v) || Studio.pkStep().some(p => p.materie.some(m => m.m === v)) ? v : perNome(v); }
+/** U-035 M: i codici della sorgente unica (prima due copie, in PianiAI e in Dominio, senza i libri). */
+function codiciMaterie(): string[] { return materieScelta().map(o => o[0]); }
 /** U-052 (R10): stessa materia anche se un lato ha il codice («FIS») e l'altro il nome («Fisica»). */
 function stessaMateria(a: string, b: string): boolean { return !!a && !!b && (norm(a) === norm(b) || norm(nomeMateria(a)) === norm(nomeMateria(b))); }
 /** U-052 (R10): l'unica sorgente dei libri per tutti i punti di scelta. `serve`: 'pdf' (almeno un PDF salvato, con id),

@@ -337,8 +337,8 @@ t('v0.57.1 Q1: cloze da appunto — {{x}} = risposta x, «q :: r» = domanda/ris
 });
 t('v0.57.1 D1/D2/D3/D5/Q3/Q6: guardie statiche', () => {
   vero(!/MATERIE_BASE/.test(leggi('07-studio.ts') + leggi('07-dominio.ts') + leggi('07-extra.ts') + leggi('07-pianiai.ts') + leggi('07-quizapp.ts'))
-    && /Stato\.tutti<MateriaRec>\('materia'\)/.test(leggi('07-pianiai.ts')), 'D1/T11 materie solo dai record');
-  vero(/Drive\.eProprietario\(\) \? \['Chimica'/.test(leggi('07-creaquiz.ts')), 'D2 creaquiz');
+    && /function materieScelta[\s\S]*Stato\.tutti<MateriaRec>\('materia'\)/.test(leggi('07-extra.ts')), 'D1/T11 materie solo dai dati (U-035 M: sorgente unica materieScelta)');
+  vero(!/\['Chimica', 'Biologia', 'Fisica'\]/.test(leggi('07-creaquiz.ts')) && /materieScelta\(pre\.materia\)/.test(leggi('07-creaquiz.ts')), 'D2 → U-035 M: Crea quiz senza materie fisse, dalla sorgente unica');
   vero(/case 'studiaora': return widgetStudiaOra\(\)/.test(leggi('08-viste.ts')), 'D3 Studia ora (v0.58: sempre)');
   vero(/MATRICE_LIVELLI\.map\(/.test(leggi('07-pianiai.ts')) && !/MATRICE_5_LIVELLI/.test(leggi('07-pianiai.ts')), 'D5 → v0.60: wizard 1–3');
   vero(/for \(const c of carteNuove\) Stato\.elimina\(c\)/.test(leggi('07-quizapp.ts')) && /annullaPiani\(\)/.test(leggi('07-quizapp.ts')), 'Q3 annulla completo');

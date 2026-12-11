@@ -101,7 +101,7 @@ with sync_playwright() as p:
     ok(any(x.endswith('scheletrico e cardiaco') for x in t), 'titolo di %d caratteri non troncato a 60 (%s)' % (len(lungo), t))
     r = pg.evaluate("async () => (await Biblioteca.leggiFonte('locale-bv')).bib")
     ok(r == {'voci': 4, 'scarto': 2} or (r and r['scarto'] == 2), 'fonte dall’indice della Biblioteca: voci e scarto per il messaggio «Piano creato» (%s)' % r)
-    pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); Studio.pkStep = () => []; Stato.tutti('materia').forEach(m => Stato.salva({ ...m, deleted: true })); vai('biblioteca'); }")
+    pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); Studio.pkStep = () => []; Stato.tutti('materia').forEach(m => Stato.salva({ ...m, deleted: true })); Stato.tutti('libro').forEach(l => Stato.salva({ ...l, materia: '' })); vai('biblioteca'); }")
     pg.get_by_role('button', name=re.compile('Aggiungi$')).click()
     campo = pg.locator('.foglio .campo-materia-nuova'); campo.wait_for()
     ok(campo.is_visible() and pg.get_by_role('button', name=re.compile('Dal dispositivo')).is_enabled(), 'app senza materie: la materia si scrive nel foglio, niente vicolo cieco')

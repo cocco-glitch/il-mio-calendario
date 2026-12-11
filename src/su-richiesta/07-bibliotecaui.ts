@@ -135,12 +135,13 @@ const BibliotecaUI = (() => {
   /** 04/12 (A5, un solo modulo): materia scrivibile anche con l'app vuota, cartella, dispositivo e Drive. Usato dal foglio qui
    *  sotto e da «＋ Aggiungi» della pagina Biblioteca. `dopo` riceve gli id aggiunti e il testo da mostrare. */
   function moduloAggiungi(materia: string, cartellaPre: string, dopo: (a: Aggiunta, testo: string) => void): { el: HTMLElement; stato: HTMLElement } {
-    const mats = Array.from(new Set<string>([...Stato.tutti<MateriaRec>('materia').filter(m => !m.deleted).map(m => m.codice), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), materia])).filter(Boolean);
-    const mat = campoMateria(mats.map(c => [c, nomeMateria(c)] as [string, string]), mats.includes(materia) ? materia : '', materiaPerNome, true);   // U-035: niente prima materia scelta in silenzio
+    const mats = materieScelta(materia);   // U-035 M (R10): la sorgente unica (anche le materie dei libri)
+    if (materia && !mats.some(o => stessaMateria(o[0], materia))) mats.unshift([materia, nomeMateria(materia)]);
+    const mat = campoMateria(mats, materia, materiaPerNome, true);   // U-035: niente prima materia scelta in silenzio
     const cart = h('input', { type: 'text', placeholder: 'Cartella (facoltativa)', 'aria-label': 'Cartella', value: cartellaPre }) as HTMLInputElement;
     const stato = h('div.tenue.piccolo', { 'aria-live': 'polite' }, mats.length ? 'I PDF restano sul dispositivo o su Drive.' : 'Scrivi la materia del libro, poi scegli il PDF.');
     const fatto = (a: Aggiunta, da: string) => { const n = a.ids.length - a.note.length; dopo(a, [n ? n + ' PDF aggiunt' + (n === 1 ? 'o ' : 'i ') + da + '.' : '', ...a.note.map(x => x + '.')].filter(Boolean).join(' ')); };
-    const prova = (f: (m: string) => Promise<void>) => { const m = mat.value; if (!m) { stato.textContent = mats.length ? 'Scegli o scrivi prima la materia.' : 'Scrivi prima la materia.'; return; } f(m).catch((e: any) => { stato.textContent = 'Errore: ' + (e && e.message || e); }); };
+    const prova = (f: (m: string) => Promise<void>) => { const m = codiceMateria(mat.value); if (!m) { stato.textContent = mats.length ? 'Scegli o scrivi prima la materia.' : 'Scrivi prima la materia.'; return; } f(m).catch((e: any) => { stato.textContent = 'Errore: ' + (e && e.message || e); }); };
     const file = h('input', { type: 'file', accept: 'application/pdf', multiple: true, hidden: true, onchange: () => prova(async m => {
       const fs = Array.from(file.files || []); file.value = ''; if (!fs.length) return;
       stato.textContent = 'Leggo ' + fs.length + ' PDF…'; fatto(await daDispositivo(fs, m, cart.value.trim()), 'dal dispositivo');

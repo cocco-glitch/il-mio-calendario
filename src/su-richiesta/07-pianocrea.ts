@@ -12,12 +12,11 @@ const PianoCrea = (() => {
   function apri(dalLibro: boolean | string = false): void {
     const tutti = () => libriScelta({ serve: 'uno' }), libri = tutti();   // U-052 (R10): l'unica sorgente dei libri
     const l0 = typeof dalLibro === 'string' ? libri.find(l => l.id === dalLibro) : dalLibro ? libri.find(l => (l.indice || []).length) || libri[0] : undefined;
-    const mats = PianiAI.codiciMaterie(), opz = mats.map(c => [c, nomeMateria(c)] as [string, string]);
-    let m0 = mats[0] || '';
     // K-08: una materia nuova ha il suo codice subito, ma il record nasce solo col piano salvato (prima: all'apertura e a ogni tentativo)
     const nomi = new Map<string, string>(), perNome = (nome: string) => { const c = materiaPerNome(nome, false); if (c && !Stato.prendi('mat-' + c)) nomi.set(c, nome.trim()); return c; };
-    if (l0 && l0.materia) { const c = mats.find(c => c === l0.materia || norm(nomeMateria(c)) === norm(l0.materia)); if (c) m0 = c; else opz.unshift([m0 = perNome(l0.materia), l0.materia]); }
-    const materia = campoMateria(opz, m0, perNome);   // v0.58.6 (U4): mai un elenco vuoto
+    // U-035 M (R10): la sorgente unica (anche le materie dei libri); senza un libro di partenza «Scegli la materia…» (prima la prima, in silenzio)
+    const l0m = l0 && l0.materia || '', opz = materieScelta(l0m);
+    const materia = campoMateria(opz, l0m, perNome, true);   // v0.58.6 (U4): mai un elenco vuoto
     const data = h('input', { type: 'date', value: ymd(piuGiorni(new Date(), 21)), min: ymd(piuGiorni(new Date(), 2)) }) as HTMLInputElement;
     const partenza = selettore([['da_zero', 'Da zero'], ['ripasso', 'Ripasso'], ['raffinamento', 'Raffinamento']], 'da_zero');
     const obiettivo = selettore([['1', '1 · Comprensione'], ['2', '2 · Elaborazione'], ['3', '3 · Applicazione'], ['4', '4 · Transfer']], '4');
@@ -71,7 +70,7 @@ const PianoCrea = (() => {
 
     let giorniFinale: number | null = null;
     const vincoli = (): VincoliPianoAI => {
-      const m = materia.value;
+      const m = codiceMateria(materia.value, perNome);   // U-035 M: una materia del libro scritta per nome diventa un codice
       return {
         materiaCodice: m, archetipo: Dominio.archetipoMateria(m), sorgentiDriveIds: fonti.value.split(/[,\s]+/).map(idDaLink).filter(Boolean),
         dataTarget: data.value, livelloPartenza: partenza.value as LivelloPartenzaAI, livelloObiettivo: (+obiettivo.value || 4) as 1 | 2 | 3 | 4,
@@ -112,7 +111,7 @@ const PianoCrea = (() => {
       if (inCorso) return; inCorso = true;
       try {
         const v0 = vincoli();
-        if (!v0.materiaCodice || !v0.dataTarget || !v0.finestreSettimanali.length) { avviso(!v0.materiaCodice ? 'Scrivi il nome della materia.' : 'Scegli la data e almeno un giorno.'); return; }
+        if (!v0.materiaCodice || !v0.dataTarget || !v0.finestreSettimanali.length) { avviso(!v0.materiaCodice ? 'Scegli la materia del piano (o scrivine una nuova).' : 'Scegli la data e almeno un giorno.'); return; }
         // D19: la prima volta il questionario a schede si apre prima del piano, dopo i controlli dei campi (chiuso senza salvare → niente piano)
         if (!PianiAI.profiloSalvato() && !(await PianiAI.chiediProfilo(true))) { esito.textContent = 'Piano non creato: compila il profilo o tocca «Salta» nel questionario.'; return; }
         avvisiBio();

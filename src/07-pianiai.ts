@@ -11,17 +11,12 @@ const PianiAI = (() => {
   const eAI = (p: any): p is PkPianoAI => !!p && p.origine === 'ai_neuro';
   const pianiAI = (): PkPianoAI[] => Studio.pkPiani().filter(eAI) as PkPianoAI[];
 
-  function codiciMaterie(): string[] {
-    const s = new Set<string>([...Stato.tutti<MateriaRec>('materia').map(m => m.codice), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m))]);
-    return Array.from(s).filter(Boolean);
-  }
   /** v0.58 (Q4): codice materia di un quiz creato in app (sk «qc-…»), dal campo materia del record qcreato. */
   function materiaDiSk(sk: string): string | undefined {
     if (/^[A-Z]+-\d/.test(sk || '')) return sk.split('-')[0];   // v0.58.3: schede importate da Drive («B-3.3.1-5»)
     if (!/^qc-/.test(sk || '')) return undefined;
     const r = Stato.prendi<QCreato>(sk); if (!r || r.deleted || !r.materia) return undefined;
-    const n = (x: string) => String(x || '').trim().toLowerCase();
-    return codiciMaterie().find(c => n(c) === n(r.materia) || n(nomeMateria(c)) === n(r.materia)) || r.materia;
+    return codiciMaterie().find(c => stessaMateria(c, r.materia)) || r.materia;
   }
   /** I record statq con la materia dei quiz creati (materiaQ), per segnaliIper/monitoraAffaticamento. */
   const statqConMateria = (): Array<StatQ & { materiaQ?: string }> => Stato.tutti<StatQ>('statq').map(s => { const m = materiaDiSk(s.sk); return m ? { ...s, materiaQ: m } : s; });

@@ -130,6 +130,7 @@ const Dominio = (() => {
     return ind || 'scienze_sperimentali';
   }
   function impostaArchetipo(codice: string, a: ArchetipoDisciplinare): void {
+    codice = codiceMateria(codice);   // U-035 M: una materia nota solo da un libro (per nome) diventa un record con codice
     const r = Stato.prendi<MateriaRec>('mat-' + codice), inf = infoMateria(codice);
     Stato.salva({ ...(r || { id: 'mat-' + codice, type: 'materia', updatedAt: 0, codice, nome: inf.nome, colore: inf.colore }), archetipo: a } as MateriaRec);
   }
@@ -388,10 +389,6 @@ const Dominio = (() => {
   }
 
   // ---------- Impostazioni (Altro → Studio) ----------
-  function codiciMaterie(): string[] {
-    const s = new Set<string>([...Stato.tutti<MateriaRec>('materia').map(m => m.codice), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m))]);
-    return Array.from(s).filter(Boolean);
-  }
   function sezione(): HTMLElement {
     const p = profilo();
     const mod = selettore((Object.keys(NOMI_MODALITA) as ModalitaCognitiva[]).map(k => [k, NOMI_MODALITA[k]] as [string, string]), p.modalita, function () { impostaModalita(this.value as ModalitaCognitiva); avviso('Profilo aggiornato.'); });

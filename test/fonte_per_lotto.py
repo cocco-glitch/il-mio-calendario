@@ -8,7 +8,7 @@ riceve (niente «testo accorciato»); ogni lotto legge una finestra diversa e il
 Misura prima della correzione (0ac93bc): 20/20, ma 4/4 scritture accorciate e 1 finestra su 4; sola Groq: 0 richieste, ripresa ogni 65 s."""
 import os, re, time
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, scegli_materia
 
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 root = os.environ.get('IMC_TEST_DIST', os.path.join(RADICE, 'dist'))
@@ -66,6 +66,7 @@ with sync_playwright() as pw:
         pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
         pg.evaluate("async () => { await caricaStrumentiQuiz(); IA.impostaChiave('groq', 'gsk_' + 'x'.repeat(48)); CreaQuiz.nuovo(); }")
         pg.get_by_label('Argomento').fill('origine e natura del genio secondo Lombroso')
+        scegli_materia(pg, '.foglio', 'Criminologia')   # U-035 M: mai «Studio» d'ufficio
         pg.get_by_label('Testo o appunti da usare come fonte').fill(TESTO)
         pg.get_by_label('Quante domande').fill('12')
         stima = pg.locator('[data-stima-ai]').inner_text()
