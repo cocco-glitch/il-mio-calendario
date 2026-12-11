@@ -1000,6 +1000,21 @@ button, a, .chip, [role=tab], .nota-tessera { touch-action: manipulation; }   /*
 .cq-fonti { display: flex; flex-direction: column; gap: 8px; max-height: 42vh; overflow: auto; }
 .cq-fonte { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px; border-radius: var(--r-m); background: var(--sup2); }
 .cq-fonte b { word-break: break-word; }
+/* U-074 (11/12, redesign unslop): modulo leggero «Scrivi o importa domande». Etichette sopra i campi in una colonna, due azioni
+   in vista, l'elenco delle domande pronte come unica superficie rialzata, il numero da salvare sul tasto principale. */
+.cql-campi { display: grid; gap: 12px; }
+.cql-campo { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-m); color: var(--tenue); }
+.cql-campo > .campo { width: 100%; color: var(--testo); }
+.cql-azioni { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.tendina-btn.cql-altre { height: auto; min-height: 46px; padding: 0 16px; font-size: inherit; font-weight: 600; }
+.cql-elenco { padding: 8px 16px; }
+.cql-testa { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--fs-m); color: var(--tenue); }
+.cql-domanda { display: grid; grid-template-columns: 1fr 44px; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--linea); }
+.cql-domanda label { display: flex; gap: 8px; align-items: flex-start; }
+.cql-domanda input[type=checkbox] { flex: none; width: 24px; height: 24px; margin: 0; }
+.cql-conta { font-variant-numeric: tabular-nums; }
+.cql-pagine > summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-weight: 600; color: var(--tenue); }   /* il triangolo nativo resta: si vede che si apre */
+.cql-elenco .cq-badge { font-size: var(--fs-m); color: var(--tenue); padding-bottom: 8px; }
 /* v0.43 memoria degli assistenti */
 .memia { display: flex; flex-direction: column; gap: 6px; }
 .memia-amb summary { cursor: pointer; padding: 8px 0; font-weight: 600; }

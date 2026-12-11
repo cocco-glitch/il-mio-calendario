@@ -61,7 +61,9 @@ with sync_playwright() as p:
 
     # 3. prompt per un chatbot qualsiasi, appunti negati: il testo dello studente resta
     pg.evaluate("() => { navigator.clipboard.writeText = () => Promise.reject(new Error('negato')); CreaQuiz.leggero({ titolo: 'Fotosintesi', testo: 'MIO TESTO INCOLLATO' }); }")
-    pg.locator('dialog.visore button.chip', has_text='Genera domande').click()
+    pg.locator('dialog.visore .cql-altre').click()   # 11/12 redesign: l'AI sta in «Altre fonti» › «Genera con l'AI…»
+    pg.locator('.tendina-menu [role=menuitem]', has_text='AI').click()
+    pg.locator('.foglio button', has_text='Genera domande').click()
     copia = pg.locator('dialog.visore button', has_text='Copia il prompt'); copia.wait_for()
     ok('Gemini' not in copia.inner_text() and 'chatbot' in pg.inner_text('dialog.visore .qz-neuro'), '3: il prompt è per qualsiasi chatbot (%s)' % copia.inner_text())
     copia.click()
@@ -72,14 +74,14 @@ with sync_playwright() as p:
 
     # 4. niente materia «Studio» d'ufficio
     pg.evaluate("t => { const a = document.querySelector('dialog.visore textarea'); a.value = t; }", JSON_Q)
-    pg.locator('dialog.visore button.chip', has_text='Leggi JSON').click()
+    pg.locator('dialog.visore .cql-leggi').click()
     pg.wait_for_function("() => /Pronte da salvare: 1/.test(document.querySelector('dialog.visore').textContent)")
-    pg.locator('dialog.visore button', has_text='Salva e apri il quiz').click()
+    pg.locator('dialog.visore .cql-salva').click()
     pg.wait_for_function("() => /Scrivi la materia/.test(document.getElementById('avvisi')?.textContent || '')")
     ok(pg.evaluate("() => !Stato.tutti('qcreato').some(r => r.materia === 'Studio')") and pg.evaluate("() => Stato.tutti('qcreato').length") == 0,
        '4: senza materia non salva (niente quiz «Studio»), chiede la materia')
-    pg.fill('dialog.visore input[placeholder^="Materia"]', 'Biologia')
-    pg.locator('dialog.visore button', has_text='Salva e apri il quiz').click()
+    pg.locator('dialog.visore .cql-campo', has_text='Materia').locator('input').fill('Biologia')
+    pg.locator('dialog.visore .cql-salva').click()
     pg.wait_for_function("() => Stato.tutti('qcreato').length === 1")
     ok(pg.evaluate("() => Stato.tutti('qcreato')[0].materia") == 'Biologia', '4: con la materia scritta il quiz si salva con quella')
     ok(not pagina_err, 'nessun errore JS: %s' % pagina_err[:3])

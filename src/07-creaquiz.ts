@@ -434,20 +434,21 @@ const CreaQuiz = (() => {
     const r = Stato.prendi<PipeStep>('ps-' + stepId);
     return r && !r.deleted ? r : { id: 'ps-' + stepId, type: 'pipestep', updatedAt: 0, stepId, schedaProlissa: 'bozza', schedaCondensata: 'bozza' };
   };
-  const ICONA_PIPE: Record<StatoPipe, string> = { bozza: '✏️ bozza', pronta: '✅ pronta', verificata: '🔒 verificata' };
+  const ICONA_PIPE: Record<StatoPipe, string> = { bozza: 'bozza', pronta: 'pronta', verificata: 'verificata' };
   /** BP3 §3.2: indicatori della pipeline di uno step (scheda prolissa → condensata → quiz bank con copertura Bloom). */
   function pannelloPipeline(stepId: string): HTMLElement {
     const box = h('div.gruppo.cq-pipe');
     const disegna = () => {
       svuota(box);
-      if (!stepId) { box.append(h('div.tenue.piccolo', null, 'Scrivi lo step (es. «C-3.2») per vedere la pipeline di studio.')); return; }
+      if (!stepId) { box.hidden = true; return; }
+      box.hidden = false;
       const p = statoPipe(stepId), dom = archivio().filter(d => Neuro.stepDi(d) === stepId || d.sk === stepId || d.subtopic === stepId), cop = Neuro.copertura(dom);
       const giro = (k: 'schedaProlissa' | 'schedaCondensata') => { const r = statoPipe(stepId); (r as any)[k] = Neuro.prossimoStato(r[k]); Stato.salva(r, true); disegna(); };
       box.append(h('div.gruppo-titolo', null, 'Pipeline di studio · ' + stepId),
         h('div.chips', null,
-          h('button.chip', { type: 'button', title: 'Tocca per cambiare stato', onclick: () => giro('schedaProlissa') }, '📚 Scheda prolissa: ' + ICONA_PIPE[p.schedaProlissa]),
-          h('button.chip', { type: 'button', title: 'Tocca per cambiare stato', onclick: () => giro('schedaCondensata') }, '⚡ Scheda condensata: ' + ICONA_PIPE[p.schedaCondensata])),
-        h('div.piccolo', null, '🧩 Quiz bank: ' + cop.quizBankCount + ' domande · Bloom ' + ([1, 2, 3, 4] as BloomN[]).map(b => b + ':' + cop.bloom[b]).join(' ') + ' · copertura ' + cop.pct + '%'
+          h('button.chip', { type: 'button', title: 'Tocca per cambiare stato', onclick: () => giro('schedaProlissa') }, 'Scheda prolissa: ' + ICONA_PIPE[p.schedaProlissa]),
+          h('button.chip', { type: 'button', title: 'Tocca per cambiare stato', onclick: () => giro('schedaCondensata') }, 'Scheda condensata: ' + ICONA_PIPE[p.schedaCondensata])),
+        h('div.piccolo', null, 'Banca quiz: ' + cop.quizBankCount + ' domande · Bloom ' + ([1, 2, 3, 4] as BloomN[]).map(b => b + ':' + cop.bloom[b]).join(' ') + ' · copertura ' + cop.pct + '%'
           + (cop.mancanti.length && cop.quizBankCount ? ' (mancano i livelli ' + cop.mancanti.join(', ') + ')' : '')));
     };
     disegna();
@@ -460,50 +461,74 @@ const CreaQuiz = (() => {
       document.body.appendChild(i); i.click();
     });
   }
+  /** U-074 (11/12, redesign unslop): 4 campi e 2 azioni in vista. «Leggi» importa il JSON o, senza JSON, fa i completamenti;
+   *  le altre fonti (file, Drive, appunto, domanda a mano, AI) stanno in «Altre fonti» e, tenendo premuto «Leggi», nelle scorciatoie.
+   *  Le pagine di riferimento sono piegate. L'export dall'archivio è tolto: era identico a quello di «I miei quiz» (07-crea.ts). */
   function leggero(pre: { materia?: string; stepId?: string; titolo?: string; appunto?: string; pianoId?: string; voceId?: string; testo?: string } = {}): void {
-    const v = visore('⚡ Creaquiz Leggero', () => { /* */ });
-    const titolo = h('input.campo', { type: 'text', value: pre.titolo || '', placeholder: 'Titolo del quiz (es. «Enzimi — ripasso lampo»)' }) as HTMLInputElement;
-    const materia = h('input.campo', { type: 'text', value: pre.materia || '', placeholder: 'Materia (es. Biologia)' }) as HTMLInputElement;
-    const step = h('input.campo', { type: 'text', value: pre.stepId || '', placeholder: 'Step / micro-argomento (facoltativo, es. B-2.1)' }) as HTMLInputElement;
-    const testo = h('textarea.campo', { rows: 8, value: pre.testo || '', placeholder: 'Incolla qui il JSON delle domande (anche «sporco»: blocchi ```json, virgole finali, chiavi question/options/answer) oppure appunti e testo breve per i completamenti automatici.' }) as HTMLTextAreaElement;
-    const app = Appunti.tutti().slice(0, 60);
-    const selApp = h('select.campo', null, h('option', { value: '' }, '— oppure prendi i punti chiave da un appunto —'), ...app.map(a => h('option', { value: a.id }, a.titolo || '(senza titolo)'))) as HTMLSelectElement;
+    const v = visore('Scrivi o importa domande', () => { /* */ });
+    const campo = (nome: string, el: HTMLElement) => h('label.cql-campo', null, h('span', null, nome), el);
+    const materia = h('input.campo', { type: 'text', value: pre.materia || '', placeholder: 'Es. Biologia' }) as HTMLInputElement;
+    const titolo = h('input.campo', { type: 'text', value: pre.titolo || '', placeholder: 'Es. Enzimi, ripasso lampo' }) as HTMLInputElement;
+    const step = h('input.campo', { type: 'text', value: pre.stepId || '', placeholder: 'Facoltativo, es. B-2.1' }) as HTMLInputElement;
+    const testo = h('textarea.campo', { rows: 6, value: pre.testo || '', 'aria-label': 'Domande in JSON o testo', placeholder: 'Incolla il JSON delle domande o un testo' }) as HTMLTextAreaElement;
+    const app = Appunti.tutti().filter(a => (a.testo || '').trim()).slice(0, 60);
     const badge = h('div.cq-badge'), anteprima = h('div.tenue.piccolo');
-    const elencoDomande = h('div'), escluse = new Set<string>();
+    const elencoDomande = h('div.cql-domande'), escluse = new Set<string>();
+    const testa = h('div.cql-testa'), elenco = h('div.gruppo.cql-elenco', { hidden: true }, testa, badge, anteprima, elencoDomande);
     const estratti = h('textarea.campo', { rows: 4, value: pre.testo || '' }) as HTMLTextAreaElement;
     const lettore = paginePdf(estratti);
     const pipe = h('div');
     let pronte: DomB[] = [];
     const idQuiz = 'qc-' + uid();
+    const conta = h('span.cql-conta'), salvaBtn = h('button.btn.cql-salva', { type: 'button', onclick: () => void salva() }, conta) as HTMLButtonElement;
+    const leggiBtn = h('button.btn.cql-leggi', { type: 'button', onclick: () => daTesto(testo.value) }, 'Leggi') as HTMLButtonElement;
     const disegna = () => {
-      svuota(elencoDomande);
+      svuota(elencoDomande); svuota(testa);
       for (const [i, d] of pronte.entries()) {
-        elencoDomande.append(h('div', null, h('label', null, h('input', { type: 'checkbox', checked: !escluse.has(d.id), onchange: (e: Event) => { if ((e.target as HTMLInputElement).checked) escluse.delete(d.id); else escluse.add(d.id); } }), d.q),
-          h('button.chip', { onclick: () => Editor.apri(d, idQuiz, nuova => {
+        elencoDomande.append(h('div.cql-domanda', null,
+          h('label', null, h('input', { type: 'checkbox', checked: !escluse.has(d.id), onchange: (e: Event) => { if ((e.target as HTMLInputElement).checked) escluse.delete(d.id); else escluse.add(d.id); disegna(); } }), h('span', null, d.q)),
+          h('button.btn-ico', { type: 'button', 'aria-label': 'Modifica domanda', title: 'Modifica domanda', onclick: () => Editor.apri(d, idQuiz, nuova => {
             if (!nuova) return;
             if (!Neuro.deduplica([nuova], archivio().concat(pronte.filter(x => x !== d))).nuove.length) { avviso('Domanda già presente.'); return; }
             pronte[i] = { ...nuova, id: d.id }; disegna();
-          }, true) }, 'Modifica domanda')));
+          }, true) }, icona('matita', 18))));
       }
+      const n = pronte.filter(d => !escluse.has(d.id)).length;
+      elenco.hidden = !pronte.length;
+      if (pronte.length) testa.append(h('span', null, 'Pronte da salvare: ', h('span.cql-conta', null, String(n))),
+        h('button.btn-testo', { type: 'button', onclick: async () => { if (await chiedi('Svuotare l’elenco?', [{ testo: 'Svuota', valore: '1', pericolo: true }], 'Le domande non salvate vanno perse.')) { pronte = []; escluse.clear(); badge.textContent = ''; anteprima.textContent = ''; disegna(); } } }, 'Svuota'));
+      // la firma: il numero delle domande pronte sul tasto principale; l'accento passa da «Leggi» a «Salva» quando c'è qualcosa da salvare
+      conta.textContent = n ? 'Salva ' + n + (n === 1 ? ' domanda' : ' domande') + ' e apri' : 'Salva e apri il quiz';
+      leggiBtn.classList.toggle('neutro', !!pronte.length); salvaBtn.classList.toggle('neutro', !pronte.length);
     };
     const mostra = (dom: any[], extra: string[]) => {
       const d = Neuro.deduplica(dom, archivio().concat(pronte));
       pronte = pronte.concat(d.nuove.map(x => ({ ...x, id: idQuiz + '-' + uid(), sk: idQuiz, gen: true })));
-      disegna(); badge.textContent = d.badge;
-      anteprima.textContent = extra.filter(Boolean).join(' · ') + (pronte.length ? (extra.some(Boolean) ? ' · ' : '') + 'Pronte da salvare: ' + pronte.length : '');
+      badge.textContent = d.badge; anteprima.textContent = extra.filter(Boolean).join(' · ');
+      disegna();
     };
     const daTesto = (t: string) => {
       if (!t.trim()) { avviso('Incolla prima qualcosa.'); return; }
       if (!/[[{]/.test(t)) { avviso('Non vedo JSON: uso il testo per i completamenti automatici.'); return daCloze(t); }
       const r = Neuro.importa(t, idQuiz);
-      if (r.errore && !r.domande.length) { avviso('⚠️ ' + r.errore, 6000); return; }
-      mostra(r.domande, [r.riparazioni.length ? '🔧 ' + r.riparazioni.join(', ') : '', r.scartate ? r.scartate + ' scartate (incomplete)' : '']);
+      if (r.errore && !r.domande.length) { avviso(r.errore, 6000); return; }
+      mostra(r.domande, [r.riparazioni.length ? 'Riparato: ' + r.riparazioni.join(', ') : '', r.scartate ? r.scartate + ' scartate (incomplete)' : '']);
     };
     const daCloze = (t: string) => {
+      if (!t.trim()) { avviso('Incolla prima qualcosa.'); return; }
       const c = Neuro.cloze(t, { sk: idQuiz, stepId: step.value.trim() || undefined, max: 12 });
       if (!c.length) { avviso('Non ho trovato frasi chiave adatte (servono frasi complete; **grassetto** sui termini aiuta).', 6000); return; }
-      mostra(c, ['✂️ ' + c.length + ' completamenti dalle frasi chiave (senza AI)']);
+      mostra(c, [c.length + ' completamenti dalle frasi chiave, senza AI']);
     };
+    const caricaFile = async () => { for (const t of await leggiFile('.json,.imcpack,application/json')) if (t) daTesto(t); };
+    const daDrive = async () => { try { for (const f of await scegliFileDrive({ titolo: 'Scegli uno o più quiz JSON o .imcpack', multi: true })) daTesto(await Drive.scaricaTesto(f.id)); } catch { avviso('Impossibile leggere il quiz da Drive.'); } };
+    const usaAppunto = (a: Appunto) => { if (!step.value.trim() && (a.micro || a.sub)) { step.value = String(a.micro || a.sub); aggiornaPipe(); } daCloze(a.testo); };
+    const daAppunto = () => {
+      if (!app.length) { avviso('Nessun appunto con del testo.'); return; }
+      const fg = foglio({ titolo: 'Da un appunto', corpo: h('div.modulo', null, h('div.tenue.piccolo', null, 'Completamenti dai punti chiave dell’appunto, senza AI.'),
+        h('div.gruppo', null, app.map(a => h('button.voce-lista', { type: 'button', onclick: () => { fg.chiudi(); usaAppunto(a); } }, icona('appunti', 18), h('span.voce-corpo', null, h('span.voce-titolo', null, a.titolo || 'Appunto senza titolo')))))) });
+    };
+    const aMano = () => Editor.apri(null, idQuiz, d => { if (d) mostra([d], ['Domanda scritta a mano']); }, true);
     // Livello 3 (circuit breaker): oltre 15 domande niente chiamate multiple dall'app → prompt per un chatbot sul web e incolla
     const nAI = h('input.campo', { type: 'number', min: 1, max: 60, value: 10, style: { width: '6em' } }) as HTMLInputElement;
     const breaker = h('div');
@@ -517,62 +542,71 @@ const CreaQuiz = (() => {
       }
       if (Dominio.senzaAI() || !IA.unaChiave) {
         breaker.append(h('div.qz-neuro', null,
-          h('b', null, '🛑 AI dell\'app non disponibile: usa un chatbot sul web'),
-          h('p.piccolo', null, '1) Copia il prompt · 2) incollalo in un chatbot (Gemini, ChatGPT, Claude…) · 3) incolla qui sopra il JSON che ti restituisce e premi «Leggi JSON».'),
+          h('b', null, 'AI dell\'app non disponibile: usa un chatbot sul web'),
+          h('p.piccolo', null, '1) Copia il prompt · 2) incollalo in un chatbot (Gemini, ChatGPT, Claude…) · 3) incolla qui sopra il JSON che ti restituisce e premi «Leggi».'),
           // U-074: appunti negati → il prompt va in un riquadro suo, selezionato; il testo incollato dallo studente resta com'era
           h('button.btn', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(prompt); avviso('Prompt copiato: incollalo nel chatbot.'); } catch (_) {
             const r = h('textarea.campo', { rows: 4, readOnly: true, 'aria-label': 'Prompt da copiare', value: prompt }) as HTMLTextAreaElement; breaker.querySelector('textarea')?.remove(); breaker.append(r); r.focus(); r.select();
-            avviso('Appunti non disponibili: il prompt è nel riquadro sotto, selezionato: copialo da lì.', 6000); } } }, '📋 Copia il prompt')));
+            avviso('Appunti non disponibili: il prompt è nel riquadro sotto, selezionato: copialo da lì.', 6000); } } }, 'Copia il prompt')));
         return;
       }
       breaker.append(h('div.tenue.piccolo', null, 'Genero ' + n + ' domande con una sola chiamata…'));
       try {
         const g = await IA.testo([{ role: 'user', content: prompt }], 'genera', { temp: 0.5, archetipo: Dominio.archetipoMateria(materia.value.trim()) });
         svuota(breaker); daTesto(g.testo); breaker.append(h('div.tenue.piccolo', null, 'Generate con ' + g.modello + '. Controllale prima di salvarle.'));
-      } catch (e) { svuota(breaker); breaker.append(h('div.tenue.piccolo', null, '⚠️ ' + maiuscola(IA.leggibile(e)))); }
+      } catch (e) { svuota(breaker); breaker.append(h('div.tenue.piccolo', null, maiuscola(IA.leggibile(e)))); }
     };
+    const conAI = () => foglio({ titolo: 'Genera con l’AI', senzaBozza: true, etichettaSalva: 'Genera domande', salva: () => { void generaAI(); },
+      corpo: h('div.modulo', null, h('div.tenue.piccolo', null, 'Sul titolo, la materia e il testo incollato. Le domande arrivano nell’elenco, da controllare prima di salvare.'), campo('Quante domande', nAI)) });
     let salvataggio = false;
     const salva = async () => {
       if (salvataggio) return;
       if (lettore.occupato()) { avviso('Attendi la lettura delle pagine.'); return; }
       const selezionate = Neuro.deduplica(pronte.filter(d => !escluse.has(d.id)), archivio()).nuove;
-      if (!selezionate.length) { avviso('Nessuna domanda nuova da salvare.'); return; }
+      if (!selezionate.length) { avviso(pronte.length ? 'Nessuna domanda nuova da salvare.' : 'Prima leggi o scrivi qualche domanda.'); return; }
       if (!materia.value.trim()) { avviso('Scrivi la materia: serve a ritrovare il quiz e a scegliere il tipo di domande.', 6000); materia.focus(); return; }   // U-074: mai «Studio» d'ufficio
       const t = titolo.value.trim() || 'Quiz leggero ' + new Date().toLocaleDateString('it-IT'), st = step.value.trim();
       const domande = selezionate.map(d => { const x: any = { ...d, sk: idQuiz }; if (st) x.stepId = st; return x as DomB; });
       const rec: QCreato = { id: idQuiz, type: 'qcreato', updatedAt: 0, titolo: t, pianoId:pre.pianoId, voceId:pre.voceId, materia: materia.value.trim(), argomento: st || t, cosa: 'leggero', testoIncollato: estratti.value.trim(), fonti: estratti.value.trim() ? [{ id: 'testo-incollato', nome: 'Estratti selezionati', pagine: '' }] : [], domande, creato: new Date().toISOString(), modelli: [], scartate: 0 };
       salvataggio = true;
       try { await Stato.salva(rec); } catch { salvataggio = false; avviso('Salvataggio interrotto. Riprova.'); return; }
-      avviso('✓ Salvato: ' + domande.length + ' domande.');
+      avviso('Salvato: ' + domande.length + (domande.length === 1 ? ' domanda.' : ' domande.'));
       v.chiudi(); apri(rec);
     };
     const aggiornaPipe = () => { svuota(pipe); pipe.append(pannelloPipeline(step.value.trim())); };
     step.addEventListener('change', aggiornaPipe);
-    v.corpo.append(h('div.pagina.modulo', null,
-      h('div.tenue.piccolo', null, 'Import, riparazione, completamenti e deduplicazione avvengono sul dispositivo, senza AI. Le domande già presenti vengono saltate.'),
-      h('label', null, 'Titolo', titolo), h('label', null, 'Materia', materia), h('label', null, 'Step', step),
+    // ⭐ tasti multifunzione: tocco = leggi (JSON o completamenti); tenuto premuto = le altre fonti, raggiungibili anche da «Altre fonti»
+    lungo(leggiBtn, () => [
+      { t: 'Completamenti dal testo', ic: 'tratteggio', f: () => daCloze(testo.value) },
+      { t: 'Carica file .json o .imcpack', ic: 'cartella', f: () => void caricaFile() },
+      { t: 'Importa quiz da Drive', ic: 'nuvola', f: () => void daDrive() },
+      { t: 'Da un appunto', ic: 'appunti', f: daAppunto },
+    ], 'Leggi');
+    const altre = tendina('Altre fonti', () => [
+      { testo: 'Carica file .json o .imcpack', azione: () => void caricaFile() },
+      { testo: 'Importa quiz da Drive', azione: () => void daDrive() },
+      { testo: 'Da un appunto…', azione: daAppunto },
+      { testo: 'Completamenti dal testo', azione: () => daCloze(testo.value) },
+      { testo: 'Scrivi una domanda', azione: aMano },
+      { testo: 'Genera con l’AI…', azione: conAI },
+    ], 'Altre fonti');
+    altre.classList.add('cql-altre');
+    v.corpo.append(h('div.pagina.modulo.cql', null,
+      h('p.tenue.piccolo', null, 'Sul dispositivo, senza AI: le domande già presenti vengono saltate. Controlla le altre sulle fonti del corso prima di salvare.'),
+      h('div.cql-campi', null, campo('Materia', materia), campo('Titolo', titolo), campo('Step', step)),
       testo,
-      h('div.chips', null,
-        h('button.chip', { type: 'button', onclick: () => daTesto(testo.value) }, '📥 Leggi JSON'),
-        h('button.chip', { type: 'button', onclick: async () => { for (const t of await leggiFile('.json,.imcpack,application/json')) if (t) daTesto(t); } }, '📂 Carica .json / .imcpack'),
-        h('button.chip', { onclick: async () => { try { for (const f of await scegliFileDrive({ titolo: 'Scegli uno o più quiz JSON o .imcpack', multi: true })) daTesto(await Drive.scaricaTesto(f.id)); } catch { avviso('Impossibile leggere il quiz da Drive.'); } } }, 'Importa quiz da Drive'),
-        h('button.chip', { type: 'button', onclick: () => daCloze(testo.value) }, '✂️ Completamenti dal testo')),
-      h('div.chips', null, selApp, h('button.chip', { type: 'button', onclick: () => { const a = app.find(x => x.id === selApp.value); if (!a) { avviso('Scegli un appunto.'); return; } if (!step.value.trim() && (a.micro || a.sub)) { step.value = String(a.micro || a.sub); aggiornaPipe(); } daCloze(a.testo); } }, '✂️ Dai punti chiave')),
-      h('button.chip', { onclick: () => Editor.apri(null, idQuiz, d => { if (d) mostra([d], ['Domanda scritta a mano']); }, true) }, 'Scrivi una domanda'),
-      h('div.tenue.piccolo', null, 'Import e scrittura manuale: il contenuto richiede un controllo sulle fonti del corso.'),
-      badge, anteprima, elencoDomande, h('label', null, 'Pagine o estratti di riferimento', estratti), lettore.el,
-      h('div.chips', null, h('span.piccolo', null, 'Oppure con l\'AI:'), nAI, h('button.chip', { type: 'button', onclick: generaAI }, '✨ Genera domande')), breaker,
-      h('div.bottoni', null, h('button.btn', { type: 'button', onclick: salva }, '💾 Salva e apri il quiz'), h('button.btn.neutro', { type: 'button', onclick: () => { pronte = []; escluse.clear(); disegna(); badge.textContent = ''; anteprima.textContent = 'Svuotato.'; } }, 'Svuota')),
-      h('div.gruppo', null, h('div.gruppo-titolo', null, 'Esporta dall\'archivio (appunti + .imcpack)'),
-        h('div.chips', null, ...([['errori', 'Solo errori'], ['illusione', 'Illusioni di competenza'], ['bloom3', 'Bloom ≥ 3']] as const).map(([f, n]) =>
-          h('button.chip', { type: 'button', onclick: () => QuizApp.esporta(archivio(), f, 'Quiz creati in app', Dominio.archetipoMateria(materia.value.trim())) }, n)))),
+      h('div.cql-azioni', null, leggiBtn, altre), breaker,
+      elenco,
+      h('details.cq-avanzate.cql-pagine', null, h('summary', null, 'Pagine di riferimento (facoltative)'), campo('Pagine o estratti', estratti), lettore.el),
+      h('div.bottoni', null, salvaBtn),
       pipe));
-    aggiornaPipe();
+    disegna(); aggiornaPipe();
     // v0.58 (Q5): «🎯 Quiz da questo appunto» dal menu ⋯ dell'appunto → completamenti già pronti dai suoi punti chiave
     if (pre.appunto) {
       const a = app.find(x => x.id === pre.appunto) || Stato.prendi<Appunto>(pre.appunto);
-      if (a && !a.deleted) { if (app.includes(a)) selApp.value = a.id; if (!step.value.trim() && (a.micro || a.sub)) { step.value = String(a.micro || a.sub); aggiornaPipe(); } daCloze(a.testo); }
+      if (a && !a.deleted) usaAppunto(a);
     }
+    if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno((imp().aiutiVisti || []).includes('cqlaltre') ? 'lungoleggi' : 'cqlaltre'), true), 700);   // un fumetto per visita
   }
 
   function sessioniDalPiano(p: PkPiano, v: VocePiano): SessioneMicroQuiz<DomB>[] {
