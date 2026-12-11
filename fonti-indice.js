@@ -63,14 +63,13 @@ const FontiIndiceUI = (() => {
         const campo = h('input', { 'aria-label': 'Pagina stampata di questa pagina PDF', placeholder: 'es. 23 o xii', size: 6 }), esito = h('span', { role: 'status' });
         const assoluta = (f.segmentoDa || 1) - 1 + p.pagina;
         box.appendChild(h('p', null, h('label', null, 'Pagina stampata ', campo), ' ', h('button.chip', { onclick: async () => {
-                const ancore = (l.mappa?.fonte === 'mano' ? l.mappa.tratti : []).filter(t => t.pdfDa !== assoluta).map(t => ({ stampata: t.stampDa, pdf: t.pdfDa }));
-                const m = MappaPagine.daMano([...ancore, { stampata: campo.value.trim(), pdf: assoluta }]);
-                if (!m.tratti.some(t => t.pdfDa === assoluta)) {
+                const a = { stampata: campo.value.trim(), pdf: assoluta };
+                if (!MappaLibro.valida(a)) {
                     esito.textContent = ' Pagina stampata non valida.';
                     return;
                 }
                 try {
-                    await fissa(m);
+                    await fissa(a);
                 }
                 catch (e) {
                     esito.textContent = ' Corrispondenza non salvata: ' + (e instanceof Error ? e.message : String(e));

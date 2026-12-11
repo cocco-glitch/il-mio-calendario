@@ -460,7 +460,10 @@ const FontiStudioUI = (() => {
                         const corrente = attuale();
                         if (!corrente || JSON.stringify(corrente.pdf) !== JSON.stringify(prima.pdf))
                             throw Error('Il libro è cambiato durante il controllo: riapri le fonti.');
-                        await salva({ ...corrente, pdf: trovati.map(x => x.pdf), mappa: corrente.fonte === 'mano' || trovati.length !== 1 ? corrente.mappa : trovati[0].mappa });
+                        const v = conVersioni(corrente, trovati.map(t => t.pdf), Date.now());
+                        const x = v.cambia ? MappaLibro.sospendi(v.l) : v.l;
+                        const m = trovati.length === 1 ? trovati[0].mappa : null;
+                        await salva(m ? MappaLibro.conMisura(x, m) : x);
                         prepara(true);
                     }
                     catch (e) {
@@ -639,8 +642,8 @@ const FontiStudioUI = (() => {
                     return;
                 void caricaChunk('fonti-indice.js', () => typeof FontiIndiceUI !== 'undefined').then(() => {
                     if (valido() && origine.open)
-                        FontiIndiceUI.mostraRiferimento(rif, attuale() || l, pagine[i], async (m) => { const c = attuale(); if (!c || !valido())
-                            throw Error('Libro non più disponibile.'); await salva({ ...c, mappa: m }); aggiornaOrigine(); });
+                        FontiIndiceUI.mostraRiferimento(rif, attuale() || l, pagine[i], async (a) => { const c = attuale(); if (!c || !valido())
+                            throw Error('Libro non più disponibile.'); await salva(MappaLibro.conAncore(c, a)); aggiornaOrigine(); });
                 }).catch(messaggio);
             };
             origine.ontoggle = aggiornaOrigine;

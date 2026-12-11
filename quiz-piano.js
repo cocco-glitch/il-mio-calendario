@@ -1,6 +1,6 @@
 "use strict";
 const QuizPiano = (() => {
-    const MAX_PAGINE = 40, misure = new Map();
+    const MAX_PAGINE = 40, misure = new WeakMap();
     const nq = (s) => norm(s).replace(/\s+/g, ' ').trim();
     const libriDi = (m) => { const t = libriScelta({ materia: m }), s = t.filter(l => stessaMateria(l.materia, m)); return s.length ? s : t; };
     function tratti(l, da, a) {
@@ -129,13 +129,13 @@ const QuizPiano = (() => {
             const sel = selettore(ls.map(l => [l.id, l.nome]), scelto || primo(ls), () => nota());
             const num = (eti) => h('input', { type: 'number', min: '1', inputmode: 'numeric', 'aria-label': eti }), da = num('Dalla pagina'), a = num('Alla pagina');
             const testoNota = h('div.tenue.piccolo'), lib = () => ls.find(l => l.id === sel.value);
-            const mappa = () => { const m = lib().mappa || misure.get(lib().id); return m && m.tratti.length ? m : null; };
+            const mappa = () => { const m = lib().mappa || misure.get(lib().pdf); return m && m.tratti.length ? m : null; };
             const nota = () => prova(async () => {
-                const l = lib(), f = l.pdf.find(x => x.id);
-                if (!mappa() && f && !misure.has(l.id)) {
-                    misure.set(l.id, null);
+                const l = lib(), f = l.pdf.find(x => x.id), k = l.pdf;
+                if (!mappa() && f && !misure.has(k)) {
+                    misure.set(k, null);
                     await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
-                    misure.set(l.id, await TestoPdf.con((await Biblioteca.file(f.id)).blob, async (d) => MappaPagine.daEtichette(await d.getPageLabels() || [])));
+                    misure.set(k, await TestoPdf.con((await Biblioteca.file(f.id)).blob, async (d) => MappaPagine.daEtichette(await d.getPageLabels() || [])));
                 }
                 if (l === lib())
                     testoNota.textContent = mappa() ? 'Pagine stampate sul libro.' : 'Pagine del PDF (mappa del libro non pronta).';

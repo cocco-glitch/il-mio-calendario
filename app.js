@@ -466,8 +466,53 @@ function normRec(chiave, testo) {
     NORM_REC.set(chiave, { t: testo, n });
     return n;
 }
-const indiceVecchio = (l) => !!((l.indice || []).length || l.mappa) && l.pdf.some(p => (p.precedenti?.[0]?.quando || 0) > (l.indiceIl || 0));
-const AVVISO_VERSIONE = '⚠️ È arrivata una versione nuova di un PDF: indice e pagine sono ancora della versione precedente. Estrai di nuovo l’indice.';
+const versioneDopo = (l) => l.pdf.some(p => (p.precedenti?.[0]?.quando || 0) > (l.indiceIl || 0));
+const mappaVecchia = (l) => !!l.mappa?.tratti.length
+    && (l.mappaPer ? l.mappaPer.some(([n, i, v]) => l.pdf.some(p => p.nome === n && (!!i && (p.id || '') !== i || !!v && (p.versione || '') !== v))) : versioneDopo(l));
+const indiceVecchio = (l) => !!(l.indice || []).length && versioneDopo(l) || mappaVecchia(l);
+const versioneCambiata = (v, pdf) => !!(v.id || v.versione) && (v.id !== pdf.id || v.versione !== pdf.versione);
+function conVersioni(l, nuovi, quando) {
+    let cambia = false, indicePdf = l.indicePdf;
+    const pdf = l.pdf.map(v => {
+        const n = nuovi.find(p => p.nome === v.nome);
+        if (!n)
+            return v;
+        if (!versioneCambiata(v, n))
+            return { ...v, ...n };
+        cambia = true;
+        if (indicePdf && indicePdf === v.id)
+            indicePdf = n.id;
+        return { ...v, ...n, precedenti: [{ id: v.id, versione: v.versione, pagine: v.pagine, quando }, ...(v.precedenti || [])].slice(0, 5) };
+    });
+    return { l: { ...l, pdf, ...(indicePdf ? { indicePdf } : {}) }, cambia };
+}
+const AVVISO_VERSIONE = '⚠️ È arrivata una versione nuova di un PDF: l’indice è ancora della versione precedente. Estrai di nuovo l’indice.';
+const Schermo = (() => {
+    const chi = new Set();
+    let blocco = null;
+    function tieni(c, si = true) {
+        if (c) {
+            if (si)
+                chi.add(c);
+            else
+                chi.delete(c);
+        }
+        const wl = typeof navigator !== 'undefined' && navigator.wakeLock, vecchio = blocco;
+        if (!wl)
+            return;
+        if (!chi.size) {
+            blocco = null;
+            vecchio?.then(b => b && b.release()).catch(e => console.warn('Schermo: rilascio', e));
+            return;
+        }
+        if (!document.hidden)
+            blocco = (vecchio || Promise.resolve(null)).then(b => b && !b.released ? b : wl.request('screen')).catch(e => { console.warn('Schermo: acceso non concesso', e); return null; });
+    }
+    if (typeof document !== 'undefined')
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && chi.size)
+            tieni(); });
+    return { tieni };
+})();
 
 const SCHEMA_DATI = 2;
 const DB = (() => {
@@ -8860,21 +8905,26 @@ const IA = (() => {
             if (Number.isFinite(v[n]) && Number(v[n]) > 0)
                 t[n] = Math.max(10, Number(v[n]));
     }
+    let nascoste = 0;
+    if (typeof document !== 'undefined')
+        document.addEventListener('visibilitychange', () => { if (document.hidden)
+            nascoste++; });
+    const sospesa = (v, fase) => document.hidden || nascoste !== v ? 'sospesa' : fase;
     async function fetchTemporizzato(p, m, url, op) {
-        const ac = new AbortController(), t = tempi[p], iniziata = Date.now(), post = op.method === 'POST';
+        const ac = new AbortController(), t = tempi[p], iniziata = Date.now(), post = op.method === 'POST', v = nascoste;
         let fase = 'timeout_primo_byte';
         const ms = Math.min(t.primoByte, t.totale), timer = setTimeout(() => { fase = t.totale <= t.primoByte ? 'timeout_totale' : 'timeout_primo_byte'; ac.abort(); }, ms);
         try {
             const r = await fetch(url, { ...op, signal: ac.signal });
             clearTimeout(timer);
-            metaRisposta.set(r, { p, m, iniziata, ac, t: { ...t }, post });
+            metaRisposta.set(r, { p, m, iniziata, ac, t: { ...t }, post, v });
             return r;
         }
         catch (x) {
             clearTimeout(timer);
             if (ac.signal.aborted)
-                throw erroreIncerto(p, m, fase, post);
-            throw erroreIncerto(p, m, navigator.onLine === false ? 'offline' : 'errore_rete', post, x);
+                throw erroreIncerto(p, m, sospesa(v, fase), post);
+            throw erroreIncerto(p, m, sospesa(v, navigator.onLine === false ? 'offline' : 'errore_rete'), post, x);
         }
     }
     const FLUSSO = ['cohere'];
@@ -8911,11 +8961,11 @@ const IA = (() => {
         const rimasto = x.t.totale - (Date.now() - x.iniziata), ms = Math.min(x.t.risposta, rimasto);
         if (ms <= 0) {
             x.ac.abort();
-            throw erroreIncerto(x.p, x.m, 'timeout_totale', x.post);
+            throw erroreIncerto(x.p, x.m, sospesa(x.v, 'timeout_totale'), x.post);
         }
         let timer = 0;
         try {
-            return await Promise.race([corpoJson(res), new Promise((_, no) => { timer = window.setTimeout(() => { x.ac.abort(); no(erroreIncerto(x.p, x.m, x.t.risposta <= rimasto ? 'timeout_risposta' : 'timeout_totale', x.post)); }, ms); })]);
+            return await Promise.race([corpoJson(res), new Promise((_, no) => { timer = window.setTimeout(() => { x.ac.abort(); no(erroreIncerto(x.p, x.m, sospesa(x.v, x.t.risposta <= rimasto ? 'timeout_risposta' : 'timeout_totale'), x.post)); }, ms); })]);
         }
         finally {
             clearTimeout(timer);
@@ -9031,6 +9081,7 @@ const IA = (() => {
     }
     const giorno = (t) => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
     const mezzanotte = () => { const d = new Date(Date.now()); d.setHours(24, 0, 0, 0); return d.getTime(); };
+    const meseNuovo = () => { const d = new Date(Date.now()); return new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(); };
     function tuttoUso() { try {
         const j = JSON.parse(ls(KU) || '{}');
         return j && typeof j === 'object' ? j : {};
@@ -9112,7 +9163,7 @@ const IA = (() => {
     }
     catch (_) { } };
     function erroreIncerto(p, m, fase, incerto, causa) {
-        const e = new Error((incerto ? 'Esito incerto: ' : '') + (fase.startsWith('timeout') ? 'timeout della richiesta AI' : fase === 'offline' ? 'dispositivo offline' : fase === 'risposta_malformata' ? 'risposta malformata' : 'errore di rete (causa non determinata)'));
+        const e = new Error((incerto ? 'Esito incerto: ' : '') + (fase.startsWith('timeout') ? 'timeout della richiesta AI' : fase === 'offline' ? 'dispositivo offline' : fase === 'sospesa' ? 'richiesta interrotta con l\'app in sottofondo' : fase === 'risposta_malformata' ? 'risposta malformata' : 'errore di rete (causa non determinata)'));
         e.fase = fase;
         e.consumoIncerto = incerto;
         e.causa = causa;
@@ -9154,6 +9205,7 @@ const IA = (() => {
             for (const x of PROVS)
                 Object.assign(diag[x], { modello: null, aggiornatoIl: null, ultimoSuccessoIl: null, ripristinoIl: null, ultimoErroreHttp: null, ultimoErroreRete: null, ultimoFailover: null, misurata: null });
             lsScrivi(KU, '');
+            lsScrivi(KS, '');
             return;
         }
         delete RP[p];
@@ -9177,8 +9229,15 @@ const IA = (() => {
     }
     const stimaTok = (msgs) => Math.ceil(msgs.reduce((s, x) => s + (typeof x.content === 'string' ? x.content.length
         : Array.isArray(x.content) ? x.content.reduce((a, c) => a + (c && typeof c.text === 'string' ? c.text.length : 0), 0) : 0), 0) / 3.5);
-    const budget = (p, m, out) => Math.min(LIMITI[p].ctx, Math.floor(0.7 * sm(p, m).tpm)) - out;
-    const budgetCaratteriPrudente = (out, p, m = '') => Math.max(0, Math.floor((Math.min(LIMITI[p].ctx, Math.floor(0.7 * (m ? sm(p, m).tpm : LIMITI[p].tpm))) - out) * 3.5));
+    const KS = 'imc-ai-scala', scale = () => { try {
+        return JSON.parse(ls(KS) || '{}') || {};
+    }
+    catch (_) {
+        return {};
+    } };
+    const scala = (p, m) => Math.max(1, +scale()[p + ':' + m] || 1);
+    const budget = (p, m, out) => Math.floor((Math.min(LIMITI[p].ctx, Math.floor(0.7 * sm(p, m).tpm)) - out) / scala(p, m));
+    const budgetCaratteriPrudente = (out, p, m = '') => Math.max(0, Math.floor((Math.min(LIMITI[p].ctx, Math.floor(0.7 * (m ? sm(p, m).tpm : LIMITI[p].tpm))) - out) * 3.5 / scala(p, m)));
     function budgetIngressoDisponibile(p, m, out, lim = SOGLIA) {
         const { id, q } = quota(p, m), c = contatori(id), s = sm(p, m);
         let n = budget(p, m, out);
@@ -9343,7 +9402,7 @@ const IA = (() => {
             if (!att)
                 att = Math.max(ri.resetTokens || 0, ri.resetRequests || 0);
             const cg = contatori(id), giornoPieno = (!!q.rpd && cg.rpdToday >= q.rpd * SOGLIA) || (!!q.tpd && cg.tpdToday >= q.tpd * SOGLIA);
-            const fino = att ? ora + Math.min(att, 6 * 36e5) : giornoPieno ? mezzanotte() : ora + 65e3;
+            const fino = /calls\s*\/\s*month/i.test(JSON.stringify(corpo)) ? meseNuovo() : att ? ora + Math.min(att, 6 * 36e5) : giornoPieno ? mezzanotte() : ora + 65e3;
             s.finoA = fino;
             s.k++;
             d.ripristinoIl = fino;
@@ -9359,7 +9418,14 @@ const IA = (() => {
             return;
         }
         if (res.status === 413) {
-            if (tok)
+            const x = /Limit (\d+), Requested (\d+)/.exec(JSON.stringify(await res.clone().json().catch(() => '')));
+            if (x && tok) {
+                s.tpm = +x[1];
+                const t = scale();
+                t[p + ':' + m] = Math.min(4, Math.max(scala(p, m), +x[2] / tok * 1.05));
+                lsScrivi(KS, JSON.stringify(t));
+            }
+            else if (tok)
                 s.tpm = Math.min(s.tpm, Math.floor(tok * 0.9));
         }
         else if (res.status === 401 || res.status === 403)
@@ -9398,6 +9464,8 @@ const IA = (() => {
             delete RETE[p];
         }
         catch (e) {
+            if (e && e.fase === 'sospesa')
+                throw e;
             const n = e && e.fase === 'errore_rete' ? (RETE[p] = (RETE[p] || 0) + 1) : 0, fino = Date.now() + (n >= 3 ? 6 * 36e5 : n === 2 ? 5 * 6e4 : 30e3);
             RP[p] = { finoA: fino, motivo: n >= 2 ? BLOCCO : 'non raggiungibile' };
             diag[p].ripristinoIl = fino;
@@ -9509,8 +9577,10 @@ const IA = (() => {
         const sch = o.schema && f.prov === 'cohere' ? JSON.parse(JSON.stringify(o.schema).replace(/,?"(?:min|max)Items":\d+/g, '').replace(/\{,/g, '{')) : o.schema;
         if (comeJson)
             corpo.response_format = sch ? { type: 'json_schema', json_schema: { name: 'risposta', schema: sch } } : { type: 'json_object' };
-        if (FLUSSO.includes(f.prov))
+        if (FLUSSO.includes(f.prov)) {
             corpo.stream = true;
+            corpo.stream_options = { include_usage: true };
+        }
         let res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok);
         if (res.status === 400 && corpo.response_format?.type === 'json_schema') {
             corpo.response_format = { type: 'json_object' };
@@ -9590,11 +9660,11 @@ const IA = (() => {
                 if (e.stato !== 401 && e.stato !== 403)
                     solo401 = false;
                 const bloccoRete = (RP[f.prov] || { motivo: '' }).motivo === BLOCCO;
-                if (bloccoRete || !(e.sovraccarico || e.stato === 429 || e.stato >= 500 || /^(timeout|offline|errore_rete|http_5)/.test(e.fase || '')))
+                if (bloccoRete || !(e.sovraccarico || e.stato === 429 || e.stato >= 500 || /^(timeout|offline|errore_rete|http_5|sospesa)/.test(e.fase || '')))
                     nonTransitori++;
                 if (!e.sovraccarico && (e.consumoIncerto || !e.stato || e.stato >= 500))
                     consumati++;
-                if (e.consumoIncerto || e.message === 'risposta vuota') {
+                if (e.fase !== 'sospesa' && (e.consumoIncerto || e.message === 'risposta vuota')) {
                     const s = sm(f.prov, f.modello);
                     s.finoA = Math.max(s.finoA, Date.now() + 60e3);
                     diag[f.prov].ripristinoIl = s.finoA;
@@ -9663,8 +9733,7 @@ const IA = (() => {
             await new Promise(ok => setTimeout(ok, riprovaIl - Date.now() + 250));
             return invia(msgs, r, { ...o, attendi: Math.max(0, resta - 250) }, comeJson);
         }
-        const transitorio = (msg) => { const e = new Error(msg); e.transitorio = true; if (riprovaIl)
-            e.riprovaIl = riprovaIl; return e; };
+        const transitorio = (msg) => { const e = new Error(msg); e.transitorio = true; e.riprovaIl = riprovaIl || (ultimo && ultimo.fase === 'sospesa' ? Date.now() + 2e3 : 0); return e; };
         if (!provati) {
             if (saltati.length && saltati.every(s => s === 'chiave non valida' || s === BLOCCO))
                 throw saltati.includes(BLOCCO)
@@ -9684,7 +9753,8 @@ const IA = (() => {
         const soloBlocco = errori.length > 0 && errori.every(x => x.endsWith(BLOCCO)) && !inAttesa;
         const motivo = navigator.onLine === false ? 'Sei offline.' : soloBlocco ? ' (' + errori.map(x => x.split(':')[0]).slice(0, 3).join(', ') + ')' : 'Nessun modello ha risposto' + (nonTransitori && !inAttesa ? '. ' : ' (modelli sovraccarichi o non raggiungibili' + verso + '). ') + errori.slice(0, 3).join(' · ');
         const fine = soloBlocco && navigator.onLine !== false ? erroreBlocco(motivo) : nonTransitori && !inAttesa ? new Error(motivo) : transitorio(motivo);
-        Registro.errore('ai', fine);
+        if (!(ultimo && ultimo.fase === 'sospesa'))
+            Registro.errore('ai', fine);
         throw fine;
     }
     async function chiedi(msgs, r, o = {}) {
@@ -15949,7 +16019,9 @@ const Ascolta = {
     ferma() { if (typeof VoceStudio !== 'undefined')
         VoceStudio.ferma(); },
 };
-function caricaFontiStudio() { return caricaChunk('fonti-studio.js', () => typeof FontiStudioUI !== 'undefined'); }
+function caricaFontiStudio() {
+    return Promise.all([caricaChunk('fonti-studio.js', () => typeof FontiStudioUI !== 'undefined'), caricaChunk('mappa-libro.js', () => typeof MappaLibro !== 'undefined')]).then(() => undefined);
+}
 async function apriPaginaCitata(pk, m, micro, sc, r) {
     await caricaFontiStudio();
     const l = Stato.tutti('libro').filter(l => !l.deleted && (l.id === r.libro || l.nome.trim().toLowerCase() === r.libro?.trim().toLowerCase()));
@@ -16054,13 +16126,10 @@ async function apriSimulazioni() {
 }
 async function avviaSimulazione(fileId, nome, limite = Simulazioni.minutiPredefiniti()) {
     const inizio = Date.now(), fine = inizio + limite * 60000;
-    let lock = null, tick = 0, avvisato10 = false, scaduto = false;
+    let tick = 0, avvisato10 = false, scaduto = false;
     const orologio = h('span.sim-orologio', { 'aria-live': 'off' }, limite + ':00');
     const barra = h('div.sim-barra', null, h('div.sim-riempi'));
-    const v = visore('⏱ ' + nome, () => { clearInterval(tick); try {
-        lock && lock.release();
-    }
-    catch (_) { } });
+    const v = visore('⏱ ' + nome, () => { clearInterval(tick); Schermo.tieni('simulazione', false); });
     v.barra.appendChild(orologio);
     v.corpo.appendChild(h('div.vuoto.centro', null, 'Scarico la simulazione da Drive…'));
     const aggiorna = () => {
@@ -16085,10 +16154,7 @@ async function avviaSimulazione(fileId, nome, limite = Simulazioni.minutiPredefi
         svuota(v.corpo);
         const fr = iframeQuiz('iframe.visore-frame', { sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals', title: nome }, html);
         v.corpo.append(barra, fr);
-        try {
-            lock = await navigator.wakeLock?.request('screen');
-        }
-        catch (_) { }
+        Schermo.tieni('simulazione');
         tick = window.setInterval(aggiorna, 1000);
         aggiorna();
         Cattura.osserva(fr, 'sim:' + fileId, nome, d => {
@@ -18482,8 +18548,8 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
         Serie.sposta(ev, deltaInizio, ridim ? deltaFine : deltaInizio);
 }
 
-const BUILD = 'mxj1urb2';
-const VERSIONE = '0.89.0';
+const BUILD = 'mxjbkcqu';
+const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
@@ -18918,7 +18984,15 @@ const MIGRAZIONI = [
     ['materie di base (v0.64.1)', () => Studio.migraMaterieBase()],
     ['pacchetti da Drive → innesti (v0.58.2)', () => ImportaDrive.migraVecchi()],
     ['titoli dei piani AI senza data ISO (U-057)', () => PianiAI.migraTitoli()],
+    ['mappe delle pagine di versioni vecchie dei PDF (U-204)', () => sospendiMappeVecchie()],
 ];
+function sospendiMappeVecchie() {
+    const v = Stato.tutti('libro').filter(l => !l.deleted && mappaVecchia(l));
+    if (v.length)
+        return caricaChunk('mappa-libro.js', () => typeof MappaLibro !== 'undefined')
+            .then(() => Promise.all(v.map(l => { const r = Stato.prendi(l.id); return r && mappaVecchia(r) ? Stato.salva(MappaLibro.sospendi(r)) : null; })))
+            .catch(e => Registro.errore('avvio', e, 'avviso', ['mappe delle pagine: sospensione rimandata']));
+}
 function aggiornaSyncInd() {
     const b = document.querySelector('.sync-ind');
     if (!b)

@@ -225,11 +225,7 @@ async function lezioneAudioUI(contesto, aggiungi) {
             avviso('⚠️ Non riesco a salvare l\'audio su questo dispositivo: non chiudere l\'app prima della trascrizione.', 7000); return ok && x; }));
     };
     const t0 = Date.now(), orologio = h('span.audio-orologio', null, '0:00'), punto = h('span.audio-punto');
-    let wake = null;
-    try {
-        wake = await navigator.wakeLock?.request('screen');
-    }
-    catch (_) { }
+    Schermo.tieni('registrazione');
     let pausa = false, inPausa = 0, daPausa = 0;
     const tic = setInterval(() => { orologio.textContent = Lezioni.mmss(((pausa ? daPausa : Date.now()) - t0 - inPausa) / 1000); }, 500);
     const bPausa = h('button', { type: 'button', title: 'Pausa', 'aria-label': 'Pausa', onclick: () => { if (pausa) {
@@ -258,10 +254,7 @@ async function lezioneAudioUI(contesto, aggiungi) {
         clearInterval(tic);
         document.removeEventListener('visibilitychange', avvisoUscita);
         pillola.remove();
-        try {
-            wake && wake.release();
-        }
-        catch (_) { }
+        Schermo.tieni('registrazione', false);
         rec.onstop = () => { st.getTracks().forEach(t => t.stop()); void salvo.then(() => usa ? elabora(new Blob(pezzi, { type: m.tipo }), m.nome, m.id) : Registrazioni.elimina(m.id)); };
         rec.stop();
     }

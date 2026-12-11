@@ -20,16 +20,12 @@ const Biblioteca = (() => {
         return Array.from(gruppi, ([cartella, voci]) => ({ cartella, voci: voci.sort((a, b) => ord(a.titolo + ' ' + a.pdf, b.titolo + ' ' + b.pdf)) })).sort((a, b) => ord(a.cartella, b.cartella));
     }
     function unisci(prec, id, materia, nome, cartella, pdf, quando = 0) {
-        const lista = (prec ? prec.pdf : []).slice(), i = lista.findIndex(p => p.nome === pdf.nome);
-        if (i < 0)
-            lista.push(pdf);
-        else {
-            const v = lista[i], cambia = (v.id || v.versione) && (v.id !== pdf.id || v.versione !== pdf.versione);
-            lista[i] = { ...v, ...pdf, ...(cambia ? { precedenti: [{ id: v.id, versione: v.versione, pagine: v.pagine, quando }, ...(v.precedenti || [])].slice(0, 5) } : {}) };
-        }
+        const v = prec && prec.pdf.some(p => p.nome === pdf.nome) ? conVersioni(prec, [pdf], quando) : { l: { ...prec, pdf: [...(prec ? prec.pdf : []), pdf] }, cambia: false };
+        const lista = v.l.pdf.slice();
         if (lista.some(p => p.segmentoDa))
             lista.sort((a, b) => (a.segmentoDa || 1) - (b.segmentoDa || 1));
-        return { ...prec, id, type: 'libro', updatedAt: 0, nome, materia, pdf: lista, fonte: prec ? prec.fonte : 'auto', mappa: prec ? prec.mappa : null, ...(cartella ? { cartella } : {}) };
+        const out = { ...v.l, id, type: 'libro', updatedAt: 0, nome, materia, pdf: lista, fonte: prec ? prec.fonte : 'auto', mappa: prec ? prec.mappa : null, ...(cartella ? { cartella } : {}) };
+        return v.cambia && (out.mappa?.tratti?.length || out.ancore?.length || out.misurata?.tratti?.length) ? MappaLibro.sospendi(out) : out;
     }
     function parteDi(nome, pagine) {
         const g = MappaPagine.segmento(nome);
@@ -54,14 +50,9 @@ const Biblioteca = (() => {
     const mis = new Map();
     const bordi = (t) => { const r = t.split(/\n+/).map(x => x.trim()).filter(Boolean); return r.slice(0, 3).concat(r.slice(-3)).filter(x => x.length <= 60).flatMap(x => { const m = /^(\d{1,4})(?:\s|$)/.exec(x) || /(?:^|\s)(\d{1,4})$/.exec(x); return m ? [+m[1]] : []; }); };
     function allunga(m, N) {
-        const t = m ? m.tratti.map(x => ({ ...x })) : [], s = t[0] && +t[0].stampDa;
-        if (!t.length)
+        if (!m || !m.tratti.length)
             return null;
-        if (s > 1) {
-            const k = Math.min(s - 1, t[0].pdfDa - 1);
-            t[0].pdfDa -= k;
-            t[0].stampDa = s - k;
-        }
+        const t = MappaLibro.indietro(m).tratti.map(x => ({ ...x }));
         t.forEach((x, i) => { x.pdfA = i + 1 < t.length ? t[i + 1].pdfDa - 1 : Math.max(x.pdfA, N); });
         return { ...m, tratti: t };
     }
@@ -82,22 +73,30 @@ const Biblioteca = (() => {
         const id = l.indicePdf || (l.pdf.find(x => x.id) || {}).id, v = (l.indice || [])[i];
         if (!id)
             return l;
-        let m = await TestoPdf.con((await file(id)).blob, async (d) => { let et = null; try {
-            et = await d.getPageLabels();
-        }
-        catch (_) { } return misura(d, et, ctl); });
-        if (!m && v) {
-            const r = await chiedi('A che pagina del PDF inizia?', [{ testo: 'Salva', valore: '' }], '«' + v.capitolo + '» è a p. ' + v.pagina + ' del libro. Scrivi il numero di pagina del PDF (quello del lettore): le altre pagine si ricavano da qui.', '');
-            const n = parseInt(r || '', 10), a = [{ stampata: v.pagina, pdf: n }];
-            if (n > 0)
-                m = allunga(MappaPagine.daMano(a), 0);
-            if (m)
-                return salvaMappa(l, { mappa: m, ancore: a, fonte: 'mano' });
-        }
-        return m ? salvaMappa(l, { mappa: m, misurata: m, fonte: 'auto' }) : l;
+        const m = await TestoPdf.con((await file(id)).blob, async (d) => misura(d, await etichette(d), ctl));
+        if (m)
+            return salvaMappa(l, r => MappaLibro.conMisura(r, m));
+        if (!v)
+            return l;
+        const r = await chiedi('A che pagina del PDF inizia?', [{ testo: 'Salva', valore: '' }], '«' + v.capitolo + '» è a p. ' + v.pagina + ' del libro. Scrivi il numero di pagina del PDF (quello del lettore): le altre pagine si ricavano da qui.', '');
+        const a = { stampata: v.pagina, pdf: parseInt(r || '', 10) };
+        return a.pdf > 0 && MappaLibro.valida(a) ? salvaMappa(l, x => MappaLibro.conAncore(x, a)) : l;
     }
-    async function salvaMappa(l, x) {
-        const r = { ...(Stato.prendi(l.id) || l), ...x };
+    const etichette = async (d) => { try {
+        return await d.getPageLabels();
+    }
+    catch (_) {
+        return null;
+    } };
+    async function misuraLettore(l, pdf, d, chiuso) {
+        const r = Stato.prendi(l.id) || l;
+        if (r.mappa?.tratti.length || r.fonte === 'nessuna' || pdf.segmentoDa || !pdf.id || pdf.id !== (r.indicePdf || (r.pdf.find(x => x.id) || {}).id))
+            return null;
+        const m = await misura(d, await etichette(d), { fermo: chiuso, passo: () => undefined });
+        return m && !chiuso() ? salvaMappa(r, x => MappaLibro.conMisura(x, m)) : null;
+    }
+    async function salvaMappa(l, cambia) {
+        const r = cambia(Stato.prendi(l.id) || l);
         await Stato.salva(r);
         return r;
     }
@@ -180,8 +179,8 @@ const Biblioteca = (() => {
         const out = IndiceArgomenti.scegli([f.pagine, f.coda || []]);
         if (!out.length)
             return [];
-        const r = Stato.prendi(l.id) || l, m = !(r.mappa && r.mappa.tratti.length) && stampati;
-        await Stato.salva({ ...r, indice: out, indicePdf: id, indiceIl: Date.now(), ...(m ? { mappa: m, misurata: m, fonte: 'auto' } : {}) });
+        const r = Stato.prendi(l.id) || l, m = (!(r.mappa && r.mappa.tratti.length) || indiceVecchio(r)) && stampati, x = { ...r, indice: out, indicePdf: id, indiceIl: Date.now() };
+        await Stato.salva(m ? MappaLibro.conMisura(x, m) : x);
         return out;
     }
     async function estraiIndice(l, ctl) {
@@ -207,5 +206,5 @@ const Biblioteca = (() => {
         BibliotecaPagina.monta(el);
     }
     const perAppunti = () => caricaChunk('biblioteca-appunti.js', () => typeof PdfPerAppunti !== 'undefined').then(() => PdfPerAppunti());
-    return { idLibro, elenco, unisci, parteDi, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, apri, pagina, perAppunti };
+    return { idLibro, elenco, unisci, parteDi, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, misuraLettore, apri, pagina, perAppunti };
 })();

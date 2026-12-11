@@ -199,6 +199,12 @@ const Lettore = (() => {
                 vai(p - 1); };
             document.addEventListener('keydown', tasti);
             await mostra();
+            if (l)
+                void caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.misuraLettore(l, pdf, doc, () => chiuso))
+                    .then(r => { if (r && !chiuso) {
+                    l = r;
+                    num.textContent = p + ' / ' + N + stampata(p);
+                } }, () => undefined);
             if (p > 1 && !pagina)
                 avviso('Riprendi da pagina ' + p + '.', 4000, undefined, [{ testo: 'Dall’inizio', fn: () => vai(1) }]);
         }

@@ -293,12 +293,13 @@ const Centro = (() => {
         if (l.lettura)
             base.lettura = l.lettura;
         const misuraNuova = l.mappa && l.mappa.fonte !== 'mano' && l.mappa.fonte !== 'nessuna' ? l.mappa : null;
-        base.misurata = misuraNuova || misurataDi(base);
-        if ((base.fonte === 'auto' || base.fonte === 'indice') && misuraNuova)
-            base.mappa = misuraNuova;
-        if (base.mappa === undefined)
-            base.mappa = null;
-        return base;
+        if (misuraNuova)
+            return MappaLibro.conMisura(base, misuraNuova);
+        const b = MappaLibro.daVecchio(base);
+        b.misurata = MappaLibro.misurataDi(b);
+        if (b.mappa === undefined)
+            b.mappa = null;
+        return b;
     }
     function unisciSegmenti(segmenti) {
         const con = segmenti.filter(x => x.mappa && x.mappa.tratti.length);
@@ -307,57 +308,6 @@ const Centro = (() => {
         const tratti = con.flatMap(x => x.mappa.tratti.map(t => ({ pdfDa: t.pdfDa + x.base, pdfA: t.pdfA + x.base, stampDa: t.stampDa })));
         const stimata = con.some(x => x.mappa.affidabilita !== 'esatta');
         return { fonte: con.every(x => x.mappa.fonte === 'auto-etichette') ? 'auto-etichette' : 'auto-stampati', tratti, affidabilita: stimata ? 'stimata' : 'esatta' };
-    }
-    const misurataDi = (r) => r.misurata !== undefined ? r.misurata : r.fonte === 'auto' ? r.mappa : null;
-    function applicaAncore(misurata, ancore) {
-        if (!misurata || !misurata.tratti.length)
-            return MappaPagine.daMano(ancore);
-        let tratti = misurata.tratti.map(t => ({ ...t })).sort((a, b) => a.pdfDa - b.pdfDa);
-        for (const a of [...ancore].sort((x, y) => x.pdf - y.pdf)) {
-            const dentro = tratti.find(t => t.pdfDa <= a.pdf && a.pdf <= t.pdfA);
-            const dopo = tratti.find(t => t.pdfDa > a.pdf);
-            const fine = dentro ? dentro.pdfA : dopo ? dopo.pdfDa - 1 : MappaPagine.APERTO;
-            if (dentro)
-                dentro.pdfA = a.pdf - 1;
-            tratti = tratti.filter(t => t.pdfA >= t.pdfDa);
-            tratti.push({ pdfDa: a.pdf, pdfA: fine, stampDa: a.stampata });
-            tratti.sort((x, y) => x.pdfDa - y.pdfDa);
-        }
-        return { fonte: 'mano', tratti, affidabilita: 'esatta' };
-    }
-    function mappaDi(r) {
-        if (r.fonte === 'nessuna')
-            return { fonte: 'nessuna', tratti: [], affidabilita: 'nessuna' };
-        if (r.fonte === 'mano' && r.ancore && r.ancore.length)
-            return applicaAncore(misurataDi(r), r.ancore);
-        return misurataDi(r);
-    }
-    const numeroO = (x) => typeof x === 'string' && /^\s*\d+\s*$/.test(x) ? Number(x) : typeof x === 'string' ? x.trim() : x;
-    function conAncore(r, a) {
-        const ancora = { stampata: numeroO(a.stampata), pdf: a.pdf };
-        const out = { ...r, misurata: misurataDi(r), ancore: [...(r.ancore || []).filter(x => x.pdf !== a.pdf), ancora].sort((x, y) => x.pdf - y.pdf), fonte: 'mano' };
-        out.mappa = mappaDi(out);
-        return out;
-    }
-    function conFonte(r, fonte) {
-        const out = { ...r, misurata: misurataDi(r), fonte };
-        out.mappa = mappaDi(out);
-        return out;
-    }
-    function conProva(r, risposte, quando) {
-        const norma = (x) => String(x == null ? '' : x).trim().toLowerCase();
-        let out = { ...r, misurata: misurataDi(r) };
-        let ok = 0;
-        for (const x of risposte) {
-            if (norma(x.letta) === norma(x.stampata)) {
-                ok++;
-                continue;
-            }
-            if (norma(x.letta))
-                out = conAncore(out, { pdf: x.pdf, stampata: x.letta });
-        }
-        out.prova = { quando, ok, tot: risposte.length };
-        return out;
     }
     function descriviLibro(r) {
         let s = r.fonte === 'indice' ? '📑 capitoli dall’indice · ' + (r.mappa ? descriviMappa(r.mappa) : '🟡 pagine stimate dall’indice (PDF non mappato)') : descriviMappa(r.mappa);
@@ -527,7 +477,7 @@ const Centro = (() => {
             if (!ci.has(k))
                 return false; return true; });
     }
-    return { citazioniDubbie, prefisso, nomeParte, unisciDomande, partiIncollate, daPiano, schede, chiusura, passoDi, prossimaScheda, albero, filtra, pagineMicrostep, mappaAuto, descriviMappa, idLibro, libroDa, unisciSegmenti, conAncore, conFonte, conProva, descriviLibro, paginePer, paroleChiave, pagineDaLeggere, verificaCitazioni, terminiMicro, pagineTrovate, descriviTrovate,
+    return { citazioniDubbie, prefisso, nomeParte, unisciDomande, partiIncollate, daPiano, schede, chiusura, passoDi, prossimaScheda, albero, filtra, pagineMicrostep, mappaAuto, descriviMappa, idLibro, libroDa, unisciSegmenti, descriviLibro, paginePer, paroleChiave, pagineDaLeggere, verificaCitazioni, terminiMicro, pagineTrovate, descriviTrovate,
         fonte, gruppi, unisci, dividi, nuovoCodice, minutiMicro, proposte, riallinea, MAX_CONCETTI };
 })();
 
@@ -1954,14 +1904,15 @@ const CodaQuiz = (() => {
             tx.onabort = () => ko(tx.error || new Error('pulizia della coda annullata'));
         });
     }
+    const sveglia = (chi, si = true) => Schermo.tieni('coda:' + chi, si);
     if (typeof document !== 'undefined') {
-        const riattiva = () => { if (!document.hidden)
-            recuperaInterrotti(accountAttuale()).catch(e => console.warn('CodaQuiz: ripresa non riuscita', e)); };
+        const riattiva = () => { if (document.hidden)
+            return; recuperaInterrotti(accountAttuale()).catch(e => console.warn('CodaQuiz: ripresa non riuscita', e)); };
         document.addEventListener('visibilitychange', riattiva);
         riattiva();
     }
     return { bocciata, valideDi, incompleta, NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
-        acquisisciLease, rinnovaLease, rilasciaLease, prossimo, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
+        acquisisciLease, rinnovaLease, rilasciaLease, prossimo, sveglia, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();
 
 const CodaQuizQualita = (() => {
@@ -2550,6 +2501,7 @@ const CodaQuizRunner = (() => {
         if (!await CodaQuiz.acquisisciLease(account, proprietario, t0, 120000))
             return { esito: 'occupato' };
         let l = null;
+        CodaQuiz.sveglia('lotto');
         try {
             l = await CodaQuiz.prossimo(account, proprietario, t0, d.soloLavori);
             if (!l)
@@ -2676,6 +2628,7 @@ const CodaQuizRunner = (() => {
                 : { esito: 'vuoto', lavoro: salvato };
         }
         finally {
+            CodaQuiz.sveglia('lotto', false);
             await CodaQuiz.rilasciaLease(account, proprietario).catch(e => console.warn('CodaQuizRunner: rilascio lease fallito', e));
         }
     }
@@ -2716,7 +2669,7 @@ const CodaQuizUI = (() => {
         const pdf = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, 'aria-label': 'Uno o più PDF testuali da cui generare il quiz' });
         const stato = h('p.piccolo', { role: 'status', 'aria-live': 'polite' }, 'La coda continua anche a foglio chiuso, finché l’app è aperta, e riprende da sola quando la riapri. Non lavora a browser o dispositivo chiusi.');
         const elenco = h('div', { 'data-coda-aperta': '1' }), acFoglio = new AbortController(), quote = QuoteUI.pannello(acFoglio.signal);
-        let occupato = false, ripresa = 0;
+        let occupato = false, ripresa = 0, guida = false;
         const aiRiga = h('p.piccolo', { 'data-ai-riga': '' });
         const guidaChiavi = h('details.cq-chiavi', { 'data-guida-chiavi': '', hidden: true }, h('summary', null, '🔑 Serve una chiave AI gratuita: come averla in 2 minuti'), h('ol.piccolo', null, h('li', null, 'Apri console.groq.com (oppure aistudio.google.com per Gemini) e accedi con un account Google.'), h('li', null, '«API Keys» → «Create API key»: è gratis e senza carta. Copia la chiave intera.'), h('li', null, 'Incollala qui sotto, tocca «Salva» e poi «Prova». Con due chiavi la coda va più veloce e non si ferma per i limiti gratuiti.')), IA.campoChiave('groq', true), IA.campoChiave('gemini'), h('p.tenue.piccolo', null, 'Le chiavi restano su questo dispositivo. Altri fornitori e quote: Altro › Studio e AI › Spiegazioni AI.'));
         guidaChiavi.addEventListener('click', () => { setTimeout(statoAI, 400); setTimeout(statoAI, 4000); });
@@ -2915,10 +2868,25 @@ const CodaQuizUI = (() => {
             chiudiFoglio();
             void QuizApp.apri(pk, materiaQ, micro, s, () => lista, { occh: 'Prova · coda quiz · senza statistiche', titolo, prova: true, chiudi: () => apri() });
         }
+        async function pianifica() {
+            if (occupato || !guida || !elenco.isConnected)
+                return;
+            const L = (await CodaQuiz.lista(account)).filter(x => diCoda(x) && x.stato === 'in_coda');
+            clearTimeout(ripresa);
+            CodaQuiz.sveglia('foglio', L.length > 0);
+            if (!L.length)
+                return;
+            const l = L.reduce((a, b) => (a.prossimoTentativoIl || 0) <= (b.prossimoTentativoIl || 0) ? a : b);
+            ripresa = window.setTimeout(() => { void esegui(l); }, Math.max(300, (l.prossimoTentativoIl || 0) - Date.now() + 250));
+        }
+        document.addEventListener('visibilitychange', () => { if (!document.hidden)
+            void pianifica(); }, { signal: acFoglio.signal });
         async function esegui(l) {
             if (occupato)
                 return;
-            occupato = true;
+            occupato = guida = true;
+            CodaQuiz.sveglia('foglio');
+            let altrove = false;
             try {
                 QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]'));
                 if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => diCoda(x) && x.stato === 'in_coda')) {
@@ -2975,6 +2943,7 @@ const CodaQuizUI = (() => {
                     else if (r.esito === 'occupato') {
                         stato.textContent = 'Un’altra generazione sta usando la coda: riprendo tra pochi secondi.';
                         clearTimeout(ripresa);
+                        altrove = true;
                         ripresa = window.setTimeout(async () => { if (!elenco.isConnected)
                             return; const x = (await CodaQuiz.lista(account)).find(y => y.id === l.id); if (x)
                             void esegui(x); }, 5000);
@@ -2988,6 +2957,8 @@ const CodaQuizUI = (() => {
             finally {
                 occupato = false;
                 await disegna();
+                if (!altrove)
+                    await pianifica();
             }
         }
         async function disegna() {
@@ -3120,7 +3091,7 @@ const CodaQuizUI = (() => {
             avanzate.append(aiRiga, stato, h('h3', null, 'Coda locale'), elenco);
             corpo.prepend(hud);
         }
-        const fg = foglio({ titolo: 'Genera quiz in app', corpo, allaChiusura: () => { clearTimeout(ripresa); setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 300); } });
+        const fg = foglio({ titolo: 'Genera quiz in app', corpo, allaChiusura: () => { clearTimeout(ripresa); CodaQuiz.sveglia('foglio', false); setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 300); } });
         chiudiFoglio = fg.chiudi;
         fg.segnale.addEventListener('abort', () => acFoglio.abort());
         if (pilotaOn() && (!navigator.webdriver || window.__aiutiAuto))
@@ -3138,9 +3109,19 @@ const CodaQuizUI = (() => {
             return;
         sottofondo = true;
         clearTimeout(ripresaPiani);
+        CodaQuiz.sveglia('sottofondo');
         let tieni = false;
+        const acc = CodaQuiz.accountAttuale();
+        const aspetta = async (q) => {
+            const quando = q || Math.min(...(await CodaQuiz.lista(acc)).filter(l => diCoda(l) && l.stato === 'in_coda').map(l => l.prossimoTentativoIl || 0));
+            if (!isFinite(quando))
+                return;
+            tieni = true;
+            clearTimeout(ripresaPiani);
+            pillolaCoda('Coda in attesa del limite AI · riprende alle ' + new Date(Math.max(quando, Date.now())).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), false);
+            ripresaPiani = window.setTimeout(() => { void CreaQuiz.proseguiPiani(); }, Math.max(quando > Date.now() ? 1000 : 5000, quando - Date.now()));
+        };
         try {
-            const acc = CodaQuiz.accountAttuale();
             await CodaQuiz.recuperaInterrotti(acc);
             const fatti = new Set();
             for (let giri = 0; giri < 500; giri++) {
@@ -3165,10 +3146,7 @@ const CodaQuizUI = (() => {
                 if (r.esito === 'vuoto' && r.lavoro && (r.lavoro.stato === 'in_pausa' || r.lavoro.stato === 'annullato'))
                     continue;
                 if (r.esito === 'rimandato') {
-                    const quando = r.prossimoTentativoIl || Date.now() + 65000;
-                    tieni = true;
-                    pillolaCoda('Coda in attesa del limite AI · riprende alle ' + new Date(quando).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), false);
-                    ripresaPiani = window.setTimeout(() => { void CreaQuiz.proseguiPiani(); }, Math.max(1000, quando - Date.now()));
+                    await aspetta(r.prossimoTentativoIl || Date.now() + 65000);
                     return;
                 }
                 if (r.esito === 'occupato') {
@@ -3176,6 +3154,7 @@ const CodaQuizUI = (() => {
                     ripresaPiani = window.setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 5000);
                     return;
                 }
+                await aspetta();
                 return;
             }
         }
@@ -3184,6 +3163,7 @@ const CodaQuizUI = (() => {
         }
         finally {
             sottofondo = false;
+            CodaQuiz.sveglia('sottofondo', tieni);
             if (!tieni)
                 pillolaCoda(null);
         }
@@ -5175,7 +5155,7 @@ const StrumentiQuiz = (() => {
             const sceltaFonte = h('fieldset', null, h('legend', null, 'Da dove prendo le pagine'), ...FONTI.map(([v, t]) => {
                 const r = h('input', { type: 'radio', name: 'fonte-pagine', value: v, checked: rec.fonte === v || undefined });
                 r.addEventListener('change', () => { if (r.checked)
-                    salva(Centro.conFonte(rec, v)); });
+                    salva(MappaLibro.conFonte(rec, v)); });
                 return h('label.riga', null, r, ' ' + t);
             }));
             const tela = h('canvas.pdf-tela', { hidden: true }), notaB = h('p.piccolo.tenue', { 'aria-live': 'polite' });
@@ -5185,6 +5165,9 @@ const StrumentiQuiz = (() => {
             function disegnaAncore() {
                 elencoAncore.textContent = '';
                 (rec.ancore || []).forEach(a => elencoAncore.appendChild(h('li', null, 'PDF ' + a.pdf + ' → pagina ' + a.stampata)));
+                const n = rec.sospesa ? rec.sospesa.ancore.length : 0;
+                if (n)
+                    elencoAncore.appendChild(h('li.tenue', { 'data-sospese': String(n) }, (n === 1 ? '1 pagina confermata' : n + ' pagine confermate') + ' sulla versione precedente del PDF ' + (n === 1 ? 'è sospesa' : 'sono sospese') + ': riprendi o scarta da Biblioteca › libro › Panoramica.'));
             }
             disegnaAncore();
             const righeB = area('Oppure una riga per ancora: «pagina 5 = PDF 9»', 2);
@@ -5194,14 +5177,14 @@ const StrumentiQuiz = (() => {
                         avviso('Scrivi la pagina del PDF e il numero stampato.');
                         return;
                     }
-                    salva(Centro.conAncore(rec, { pdf: p, stampata: s }));
+                    salva(MappaLibro.conAncore(rec, { pdf: p, stampata: s }));
                     stampata.value = '';
                 } }, '➕ Aggiungi ancora')), righeB, h('button.chip', { type: 'button', 'aria-label': 'Salva le ancore scritte', onclick: () => {
                     let r = rec, n = 0;
                     for (const t of righeB.value.split('\n')) {
                         const m = /^\s*(?:pagina|pag\.?|p\.?)?\s*([0-9]+|[ivxlcdm]+)\s*=\s*(?:pdf\s*)?([0-9]+)\s*$/i.exec(t);
                         if (m) {
-                            r = Centro.conAncore(r, { stampata: m[1], pdf: Number(m[2]) });
+                            r = MappaLibro.conAncore(r, { stampata: m[1], pdf: Number(m[2]) });
                             n++;
                         }
                     }
@@ -5240,7 +5223,7 @@ const StrumentiQuiz = (() => {
                     return { c, inp };
                 });
                 sezProva.appendChild(h('button.btn', { type: 'button', 'aria-label': 'Conferma la prova', onclick: () => {
-                        salva(Centro.conProva(rec, campi.map(x => ({ pdf: x.c.pdf, stampata: x.c.stampata, letta: x.inp.value })), ymd(new Date())));
+                        salva(MappaLibro.conProva(rec, campi.map(x => ({ pdf: x.c.pdf, stampata: x.c.stampata, letta: x.inp.value })), ymd(new Date())));
                         sezProva.textContent = '';
                     } }, '✅ Conferma prova'));
             };
