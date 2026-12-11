@@ -183,3 +183,5 @@ profilo_studio 10 m
 fonte_per_lotto 50 m
 rigenera_finestra 13 m
 router_limiti 5 m
+router_coda_continua 20 m
+coda_non_si_ferma 45 m

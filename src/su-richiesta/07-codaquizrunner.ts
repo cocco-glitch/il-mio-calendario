@@ -356,7 +356,7 @@ const CodaQuizRunner = (() => {
     let chiaveLotto = '';
     const ora = d.ora || (() => Date.now()), t0 = ora();
     if (!await CodaQuiz.acquisisciLease(account, proprietario, t0, 120000)) return { esito: 'occupato' };
-    let l: LavoroQuiz | null = null;
+    let l: LavoroQuiz | null = null; CodaQuiz.sveglia('lotto');   // 11/12: schermo acceso durante il lotto (anche Crea quiz e verifica)
     try {
       l = await CodaQuiz.prossimo(account, proprietario, t0,d.soloLavori);
       if (!l) return { esito: 'vuoto' };
@@ -446,7 +446,7 @@ const CodaQuizRunner = (() => {
       const salvato = await CodaQuiz.rimanda(account, l.id, msg, quando, ora());
       return salvato.stato === 'in_coda' ? { esito: 'rimandato', lavoro: salvato, prossimoTentativoIl: quando, errore: msg, transitorio: !!(x && x.transitorio) }
         : { esito: 'vuoto', lavoro: salvato };
-    } finally { await CodaQuiz.rilasciaLease(account, proprietario).catch(e => console.warn('CodaQuizRunner: rilascio lease fallito', e)); }
+    } finally { CodaQuiz.sveglia('lotto', false); await CodaQuiz.rilasciaLease(account, proprietario).catch(e => console.warn('CodaQuizRunner: rilascio lease fallito', e)); }
   }
 
   return { specifica, confini, rimescolato, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,

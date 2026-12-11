@@ -29,7 +29,7 @@ const CodaQuizUI = (() => {
     const testo = h('textarea', { rows: '8', placeholder: 'Incolla appunti o testo del libro…', 'aria-label': 'Testo da cui generare il quiz' }) as HTMLTextAreaElement;
     const pdf = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, 'aria-label': 'Uno o più PDF testuali da cui generare il quiz' }) as HTMLInputElement;
     const stato = h('p.piccolo', { role: 'status', 'aria-live': 'polite' }, 'La coda continua anche a foglio chiuso, finché l’app è aperta, e riprende da sola quando la riapri. Non lavora a browser o dispositivo chiusi.');
-    const elenco = h('div', { 'data-coda-aperta': '1' }), acFoglio = new AbortController(), quote = QuoteUI.pannello(acFoglio.signal); let occupato = false, ripresa = 0;
+    const elenco = h('div', { 'data-coda-aperta': '1' }), acFoglio = new AbortController(), quote = QuoteUI.pannello(acFoglio.signal); let occupato = false, ripresa = 0, guida = false;
     // 04/12: una riga sola sullo stato dell'AI; provider, chiavi e quote restano in «Dettagli tecnici» in fondo
     const aiRiga = h('p.piccolo', { 'data-ai-riga': '' });
     // 05/12 (simulazione studente, intervento 7): un utente nuovo non ha chiavi e qui si fermava («aggiungila nelle impostazioni»,
@@ -235,8 +235,18 @@ const CodaQuizUI = (() => {
       void QuizApp.apri(pk, materiaQ, micro, s, () => lista, { occh: 'Prova · coda quiz · senza statistiche', titolo, prova: true, chiudi: () => apri() });
     }
 
+    /** 11/12 (iPad): la prossima ripresa la decide l'ora salvata nei lavori in coda, non un timer che iPadOS ferma a schermo spento.
+     *  Si chiama a fine giro e al ritorno nell'app: lavoro scaduto → si riparte subito; altrimenti alla sua ora. Solo dopo il primo avvio. */
+    async function pianifica(): Promise<void> {
+      if (occupato || !guida || !elenco.isConnected) return;
+      const L = (await CodaQuiz.lista(account)).filter(x => diCoda(x) && x.stato === 'in_coda'); clearTimeout(ripresa);
+      CodaQuiz.sveglia('foglio', L.length > 0); if (!L.length) return;
+      const l = L.reduce((a, b) => (a.prossimoTentativoIl || 0) <= (b.prossimoTentativoIl || 0) ? a : b);
+      ripresa = window.setTimeout(() => { void esegui(l); }, Math.max(300, (l.prossimoTentativoIl || 0) - Date.now() + 250));
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) void pianifica(); }, { signal: acFoglio.signal });
     async function esegui(l: LavoroQuiz): Promise<void> {
-      if (occupato) return; occupato = true;
+      if (occupato) return; occupato = guida = true; CodaQuiz.sveglia('foglio'); let altrove = false;
       try {
         QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]') as HTMLElement);
         // 05/12: un lavoro già completo non ferma la coda se altre unità aspettano (la ripresa dopo un limite riparte da qui)
@@ -273,13 +283,13 @@ const CodaQuizUI = (() => {
             ripresa = window.setTimeout(async () => { if (!elenco.isConnected) return; const x = (await CodaQuiz.lista(account)).find(y => y.id === fermo); if (x) void esegui(x); }, attesa);
           }
           else if (r.esito === 'occupato') {   // 05/12: Crea quiz e coda dei piani si alternano lotto per lotto: si riprova da soli
-            stato.textContent = 'Un’altra generazione sta usando la coda: riprendo tra pochi secondi.'; clearTimeout(ripresa);
+            stato.textContent = 'Un’altra generazione sta usando la coda: riprendo tra pochi secondi.'; clearTimeout(ripresa); altrove = true;
             ripresa = window.setTimeout(async () => { if (!elenco.isConnected) return; const x = (await CodaQuiz.lista(account)).find(y => y.id === l.id); if (x) void esegui(x); }, 5000);
           }
           break;
         }
       } catch (e) { stato.textContent = 'Generazione interrotta: ' + String(e instanceof Error ? e.message : e); }
-      finally { occupato = false; await disegna(); }
+      finally { occupato = false; await disegna(); if (!altrove) await pianifica(); }
     }
     async function disegna(): Promise<void> {
       const lavori = (await CodaQuiz.lista(account)).filter(diCoda); elenco.textContent = '';
@@ -370,7 +380,7 @@ const CodaQuizUI = (() => {
       h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'),
       ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
     if (esame) { avanzate.open = true; avanzate.append(aiRiga, stato, h('h3', null, 'Coda locale'), elenco); corpo.prepend(hud); }   // aperta finché non parte la generazione
-    const fg = foglio({ titolo: 'Genera quiz in app', corpo, allaChiusura: () => { clearTimeout(ripresa); setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 300); } }); chiudiFoglio = fg.chiudi; fg.segnale.addEventListener('abort', () => acFoglio.abort());   // U-157 (R2): gli ascoltatori della diagnostica AI se ne vanno con il foglio. U-034: chiuso il foglio, la coda prosegue in sottofondo
+    const fg = foglio({ titolo: 'Genera quiz in app', corpo, allaChiusura: () => { clearTimeout(ripresa); CodaQuiz.sveglia('foglio', false); setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 300); } }); chiudiFoglio = fg.chiudi; fg.segnale.addEventListener('abort', () => acFoglio.abort());   // U-157 (R2): gli ascoltatori della diagnostica AI se ne vanno con il foglio. U-034: chiuso il foglio, la coda prosegue in sottofondo
     if (pilotaOn() && (!navigator.webdriver || (window as any).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
     const pre = o.pianoId && pianiAI().some(p => p.id === o.pianoId) ? o.pianoId : (pianiAI()[0] || { id: '' }).id;
     if (pre) { sceltaPiano.value = pre; mostraPiano(pre, !!o.tutte && pre === o.pianoId); }   // U-052: senza piano nessun libro scelto in silenzio (prima il più recente)
@@ -381,10 +391,16 @@ const CodaQuizUI = (() => {
   let sottofondo = false, ripresaPiani = 0;
   async function prosegui(): Promise<void> {
     if (sottofondo || document.querySelector('[data-coda-aperta]')) return;
-    sottofondo = true; clearTimeout(ripresaPiani);
+    sottofondo = true; clearTimeout(ripresaPiani); CodaQuiz.sveglia('sottofondo');
     let tieni = false;   // la pillola resta (in attesa del limite o di un'altra generazione) solo se è già programmata la ripresa
+    const acc = CodaQuiz.accountAttuale();
+    /** 11/12: in attesa di un limite: pillola, ripresa all'ora del lavoro e schermo acceso (prima, un ritorno nell'app prima della scadenza
+     *  cancellava il timer e non lo rimetteva: la coda restava ferma fino al ritorno successivo). */
+    const aspetta = async (q?: number | null) => { const quando = q || Math.min(...(await CodaQuiz.lista(acc)).filter(l => diCoda(l) && l.stato === 'in_coda').map(l => l.prossimoTentativoIl || 0));
+      if (!isFinite(quando)) return; tieni = true; clearTimeout(ripresaPiani);
+      pillolaCoda('Coda in attesa del limite AI · riprende alle ' + new Date(Math.max(quando, Date.now())).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), false);
+      ripresaPiani = window.setTimeout(() => { void CreaQuiz.proseguiPiani(); }, Math.max(quando > Date.now() ? 1000 : 5000, quando - Date.now())); };   // già scaduto e non preso: niente giro a vuoto ogni secondo
     try {
-      const acc = CodaQuiz.accountAttuale();
       await CodaQuiz.recuperaInterrotti(acc);
       const fatti = new Set<string>();
       for (let giri = 0; giri < 500; giri++) {
@@ -397,14 +413,12 @@ const CodaQuizUI = (() => {
         if (r.esito === 'checkpoint') continue;
         if (r.esito === 'completato') { if (r.lavoro) fatti.add(r.lavoro.id); continue; }
         if (r.esito === 'vuoto' && r.lavoro && (r.lavoro.stato === 'in_pausa' || r.lavoro.stato === 'annullato')) continue;
-        if (r.esito === 'rimandato') { const quando = r.prossimoTentativoIl || Date.now() + 65000; tieni = true;
-          pillolaCoda('Coda in attesa del limite AI · riprende alle ' + new Date(quando).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), false);
-          ripresaPiani = window.setTimeout(() => { void CreaQuiz.proseguiPiani(); }, Math.max(1000, quando - Date.now())); return; }
+        if (r.esito === 'rimandato') { await aspetta(r.prossimoTentativoIl || Date.now() + 65000); return; }
         if (r.esito === 'occupato') { tieni = true; ripresaPiani = window.setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 5000); return; }
-        return;
+        await aspetta(); return;   // 11/12: niente di scaduto ora (giro «vuoto»): si riparte all'ora del primo lavoro in coda
       }
     } catch (e) { console.warn('Coda dei piani: ripresa rimandata', e); }
-    finally { sottofondo = false; if (!tieni) pillolaCoda(null); }
+    finally { sottofondo = false; CodaQuiz.sveglia('sottofondo', tieni); if (!tieni) pillolaCoda(null); }
   }
   /** Allineamento 06/12: la coda che lavora da sola si vede. Toccandola si apre il foglio della coda (che la guida al suo posto). */
   function pillolaCoda(testo: string | null, lavora = true): void {

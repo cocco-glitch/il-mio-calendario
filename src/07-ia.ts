@@ -150,19 +150,24 @@ const IA = (() => {
     xkiro: { primoByte: 45000, risposta: 120000, totale: 165000 }, cohere: { primoByte: 30000, risposta: 90000, totale: 120000 }, requesty: { primoByte: 45000, risposta: 120000, totale: 165000 },
   };
   const tempi: Record<Prov, Tempi> = Object.fromEntries(PROVS.map(p => [p, { ...TEMPI[p] }])) as Record<Prov, Tempi>;
-  const metaRisposta = new WeakMap<Response, { p: Prov; m: string; iniziata: number; ac: AbortController; t: Tempi; post: boolean }>();
+  const metaRisposta = new WeakMap<Response, { p: Prov; m: string; iniziata: number; ac: AbortController; t: Tempi; post: boolean; v: number }>();
   function impostaTimeout(p: Prov, v: Partial<Tempi>): void {
     if (!eProv(p)) return; const t = tempi[p];
     for (const n of ['primoByte', 'risposta', 'totale'] as (keyof Tempi)[]) if (Number.isFinite(v[n]) && Number(v[n]) > 0) t[n] = Math.max(10, Number(v[n]));
   }
+  /** 11/12 (iPad, schermo spento a metà lotto): una richiesta rotta o scaduta mentre la pagina era nascosta è «sospesa»: la rete l'ha
+   *  tolta il sistema, non il fornitore. Non mette in pausa il fornitore, non conta come blocco CORS e passa aspettando. */
+  let nascoste = 0;
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) nascoste++; });
+  const sospesa = (v: number, fase: string) => document.hidden || nascoste !== v ? 'sospesa' : fase;
   async function fetchTemporizzato(p: Prov, m: string, url: string, op: RequestInit): Promise<Response> {
-    const ac = new AbortController(), t = tempi[p], iniziata = Date.now(), post = op.method === 'POST'; let fase = 'timeout_primo_byte';
+    const ac = new AbortController(), t = tempi[p], iniziata = Date.now(), post = op.method === 'POST', v = nascoste; let fase = 'timeout_primo_byte';
     const ms = Math.min(t.primoByte, t.totale), timer = setTimeout(() => { fase = t.totale <= t.primoByte ? 'timeout_totale' : 'timeout_primo_byte'; ac.abort(); }, ms);
     try {
-      const r = await fetch(url, { ...op, signal: ac.signal }); clearTimeout(timer); metaRisposta.set(r, { p, m, iniziata, ac, t: { ...t }, post }); return r;
+      const r = await fetch(url, { ...op, signal: ac.signal }); clearTimeout(timer); metaRisposta.set(r, { p, m, iniziata, ac, t: { ...t }, post, v }); return r;
     } catch (x) {
-      clearTimeout(timer); if (ac.signal.aborted) throw erroreIncerto(p, m, fase, post);
-      throw erroreIncerto(p, m, navigator.onLine === false ? 'offline' : 'errore_rete', post, x);
+      clearTimeout(timer); if (ac.signal.aborted) throw erroreIncerto(p, m, sospesa(v, fase), post);
+      throw erroreIncerto(p, m, sospesa(v, navigator.onLine === false ? 'offline' : 'errore_rete'), post, x);
     }
   }
   /** 07/12 (D3): fornitori chiamati in streaming. Cohere (API di compatibilità) senza streaming manda il primo byte a generazione finita:
@@ -185,10 +190,10 @@ const IA = (() => {
   async function leggiJson(res: Response): Promise<any> {
     const x = metaRisposta.get(res); if (!x) return corpoJson(res);
     const rimasto = x.t.totale - (Date.now() - x.iniziata), ms = Math.min(x.t.risposta, rimasto);
-    if (ms <= 0) { x.ac.abort(); throw erroreIncerto(x.p, x.m, 'timeout_totale', x.post); }
+    if (ms <= 0) { x.ac.abort(); throw erroreIncerto(x.p, x.m, sospesa(x.v, 'timeout_totale'), x.post); }
     let timer = 0;
     try {
-      return await Promise.race([corpoJson(res), new Promise((_, no) => { timer = window.setTimeout(() => { x.ac.abort(); no(erroreIncerto(x.p, x.m, x.t.risposta <= rimasto ? 'timeout_risposta' : 'timeout_totale', x.post)); }, ms); })]);
+      return await Promise.race([corpoJson(res), new Promise((_, no) => { timer = window.setTimeout(() => { x.ac.abort(); no(erroreIncerto(x.p, x.m, sospesa(x.v, x.t.risposta <= rimasto ? 'timeout_risposta' : 'timeout_totale'), x.post)); }, ms); })]);
     } finally { clearTimeout(timer); }
   }
   /** Richiesta con timeout al primo byte; la lettura del corpo è temporizzata da `leggiJson`. */
@@ -295,6 +300,7 @@ const IA = (() => {
   type Uso = { g: string; n: number; w: [number, number][]; q?: number; t?: number };   // t = token di oggi (per `tpd`)
   const giorno = (t: number) => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   const mezzanotte = () => { const d = new Date(Date.now()); d.setHours(24, 0, 0, 0); return d.getTime(); };
+  const meseNuovo = () => { const d = new Date(Date.now()); return new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(); };
   function tuttoUso(): Record<string, Uso> { try { const j = JSON.parse(ls(KU) || '{}'); return j && typeof j === 'object' ? j : {}; } catch (_) { return {}; } }
   function contatori(id: string): { rpm60s: number; tpm60s: number; rpdToday: number; tpdToday: number; finoA: number } {
     const ora = Date.now(), u = tuttoUso()[id], w = u && Array.isArray(u.w) ? u.w.filter(x => ora - x[0] < 6e4) : [], oggi = !!u && u.g === giorno(ora);
@@ -358,7 +364,7 @@ const IA = (() => {
   let passaggi: Passaggio[] = [], providerAttivo: Prov | null = null;
   const notificaDiag = (p?: Prov) => { if (p) diag[p].aggiornatoIl = Date.now(); try { window.dispatchEvent(new CustomEvent('imc-ai-diagnostica')); } catch (_) { /* */ } };
   function erroreIncerto(p: Prov, m: string, fase: string, incerto: boolean, causa?: unknown): Error {
-    const e: any = new Error((incerto ? 'Esito incerto: ' : '') + (fase.startsWith('timeout') ? 'timeout della richiesta AI' : fase === 'offline' ? 'dispositivo offline' : fase === 'risposta_malformata' ? 'risposta malformata' : 'errore di rete (causa non determinata)'));
+    const e: any = new Error((incerto ? 'Esito incerto: ' : '') + (fase.startsWith('timeout') ? 'timeout della richiesta AI' : fase === 'offline' ? 'dispositivo offline' : fase === 'sospesa' ? 'richiesta interrotta con l\'app in sottofondo' : fase === 'risposta_malformata' ? 'risposta malformata' : 'errore di rete (causa non determinata)'));
     e.fase = fase; e.consumoIncerto = incerto; e.causa = causa; const d = diag[p]; d.modello = m || d.modello; d.ultimoErroreRete = fase; notificaDiag(p); return e;
   }
   function registraFailover(da: Fornitore, a: Fornitore, motivo: string): void {
@@ -368,7 +374,7 @@ const IA = (() => {
   const impronta = (k: string) => k.slice(-6) + k.length;
   function sm(p: Prov, m: string): StatoM { const id = p + ':' + m; return RM[id] || (RM[id] = { finoA: 0, k: 0, tpm: LIMITI[p].tpm }); }
   function azzera(p?: Prov): void {
-    if (!p) { for (const k of Object.keys(ko)) delete ko[k]; qual = {}; RM = {}; RP = {}; NO = {}; RETE = {}; passaggi = []; providerAttivo = null; conteggi = {}; erroriSessione = 0; ultimaRipresa = ''; saltatiLunghi = 0; for (const x of PROVS) delete credito[x]; for (const x of PROVS) Object.assign(diag[x], { modello: null, aggiornatoIl: null, ultimoSuccessoIl: null, ripristinoIl: null, ultimoErroreHttp: null, ultimoErroreRete: null, ultimoFailover: null, misurata: null }); lsScrivi(KU, ''); return; }   // azzeramento completo: anche i contatori
+    if (!p) { for (const k of Object.keys(ko)) delete ko[k]; qual = {}; RM = {}; RP = {}; NO = {}; RETE = {}; passaggi = []; providerAttivo = null; conteggi = {}; erroriSessione = 0; ultimaRipresa = ''; saltatiLunghi = 0; for (const x of PROVS) delete credito[x]; for (const x of PROVS) Object.assign(diag[x], { modello: null, aggiornatoIl: null, ultimoSuccessoIl: null, ripristinoIl: null, ultimoErroreHttp: null, ultimoErroreRete: null, ultimoFailover: null, misurata: null }); lsScrivi(KU, ''); lsScrivi(KS, ''); return; }   // azzeramento completo: anche i contatori
     delete RP[p]; delete NO[p]; delete RETE[p]; for (const k of Object.keys(RM)) if (k.startsWith(p + ':')) delete RM[k];
     for (const k of Object.keys(ko)) if (k.startsWith(p + ':')) delete ko[k];   // U-155: chiave nuova, si riprova subito
     const t = tuttoUso(); let c = false;   // chiave nuova: via le pause salvate (i conteggi restano)
@@ -378,9 +384,12 @@ const IA = (() => {
   /** Stima: 3,5 caratteri per token; delle immagini conta solo il testo. */
   const stimaTok = (msgs: Msg[]) => Math.ceil(msgs.reduce((s, x) => s + (typeof x.content === 'string' ? x.content.length
     : Array.isArray(x.content) ? x.content.reduce((a: number, c: any) => a + (c && typeof c.text === 'string' ? c.text.length : 0), 0) : 0), 0) / 3.5);
-  const budget = (p: Prov, m: string, out: number) => Math.min(LIMITI[p].ctx, Math.floor(0.7 * sm(p, m).tpm)) - out;
+  /** 11/12: token veri ÷ stimati per «fornitore:modello», imparato dal 413 (≥ 1; resta anche con una chiave nuova: è del tokenizzatore). */
+  const KS = 'imc-ai-scala', scale = (): Record<string, number> => { try { return JSON.parse(ls(KS) || '{}') || {}; } catch (_) { return {}; } };
+  const scala = (p: Prov, m: string) => Math.max(1, +scale()[p + ':' + m] || 1);
+  const budget = (p: Prov, m: string, out: number) => Math.floor((Math.min(LIMITI[p].ctx, Math.floor(0.7 * sm(p, m).tpm)) - out) / scala(p, m));
   /** Budget d'ingresso del provider/modello indicato; include solo i messaggi, non l'output. */
-  const budgetCaratteriPrudente = (out: number, p: Prov, m = '') => Math.max(0, Math.floor((Math.min(LIMITI[p].ctx, Math.floor(0.7 * (m ? sm(p, m).tpm : LIMITI[p].tpm))) - out) * 3.5));
+  const budgetCaratteriPrudente = (out: number, p: Prov, m = '') => Math.max(0, Math.floor((Math.min(LIMITI[p].ctx, Math.floor(0.7 * (m ? sm(p, m).tpm : LIMITI[p].tpm))) - out) * 3.5 / scala(p, m)));
   function budgetIngressoDisponibile(p: Prov, m: string, out: number, lim = SOGLIA): number {
     const { id, q } = quota(p, m), c = contatori(id), s = sm(p, m); let n = budget(p, m, out);
     if (q.tpm) n = Math.min(n, Math.floor(q.tpm * lim) - c.tpm60s - out);
@@ -508,7 +517,8 @@ const IA = (() => {
       if (!att) att = ritardoCorpo(corpo);
       if (!att) att = Math.max(ri.resetTokens || 0, ri.resetRequests || 0);
       const cg = contatori(id), giornoPieno = (!!q.rpd && cg.rpdToday >= q.rpd * SOGLIA) || (!!q.tpd && cg.tpdToday >= q.tpd * SOGLIA);
-      const fino = att ? ora + Math.min(att, 6 * 36e5) : giornoPieno ? mezzanotte() : ora + 65e3;
+      // 11/12: Cohere «Trial key … 1000 API calls / month» → fuori fino al mese nuovo (prima 65 s, per tutto il mese)
+      const fino = /calls\s*\/\s*month/i.test(JSON.stringify(corpo)) ? meseNuovo() : att ? ora + Math.min(att, 6 * 36e5) : giornoPieno ? mezzanotte() : ora + 65e3;
       s.finoA = fino; s.k++;
       d.ripristinoIl = fino;
       aggiornaUso(id, u => { u.q = Math.max(u.q || 0, fino); });
@@ -521,7 +531,11 @@ const IA = (() => {
       && /expired|deprecat|not.?found|no longer (available|supported)|retired|is not supported/i.test(JSON.stringify(await res.clone().json().catch(() => ''))))) {
       s.finoA = ora + 24 * 36e5; d.ripristinoIl = s.finoA; notificaDiag(p); return;
     }
-    if (res.status === 413) { if (tok) s.tpm = Math.min(s.tpm, Math.floor(tok * 0.9)); }
+    // 11/12 (misura su Groq): «Limit 8000, Requested N» conta solo l'ingresso (max_tokens no); testi densi 1,3–3 caratteri per token, non 3,5.
+    // Resta il limite vero e si impara il rapporto token veri/stimati del modello (prima: tetto a stima×0,9, Groq fuori per i lotti da 6)
+    if (res.status === 413) { const x = /Limit (\d+), Requested (\d+)/.exec(JSON.stringify(await res.clone().json().catch(() => '')));
+      if (x && tok) { s.tpm = +x[1]; const t = scale(); t[p + ':' + m] = Math.min(4, Math.max(scala(p, m), +x[2] / tok * 1.05)); lsScrivi(KS, JSON.stringify(t)); }
+      else if (tok) s.tpm = Math.min(s.tpm, Math.floor(tok * 0.9)); }
     else if (res.status === 401 || res.status === 403) NO[p] = impronta(k);
     else if (res.status === 402) { RP[p] = { finoA: ora + 6 * 36e5, motivo: 'piano non attivo' }; d.ripristinoIl = ora + 6 * 36e5; }   // 05/12/2026: 402 = nessun piano/credito (es. Mistral senza «Experiment»): non si risolve riprovando, fornitore fermo 6 h
     // 07/12: un 503 che DICHIARA il sovraccarico del modello (Gemini «high demand», UNAVAILABLE) è un rifiuto prima dell'elaborazione:
@@ -543,6 +557,7 @@ const IA = (() => {
     let res: Response;
     try { res = await richiesta(p, perc, k, corpo, m); delete RETE[p]; }
     catch (e: any) {
+      if (e && e.fase === 'sospesa') throw e;   // 11/12: il fornitore non c'entra
       const n = e && e.fase === 'errore_rete' ? (RETE[p] = (RETE[p] || 0) + 1) : 0, fino = Date.now() + (n >= 3 ? 6 * 36e5 : n === 2 ? 5 * 6e4 : 30e3);
       RP[p] = { finoA: fino, motivo: n >= 2 ? BLOCCO : 'non raggiungibile' }; diag[p].ripristinoIl = fino; notificaDiag(p); throw e;
     }
@@ -669,9 +684,9 @@ const IA = (() => {
         ultimo = e; erroriSessione++; falliti.add(f.prov); if (rota) paga(f.prov, pesi);   // E3: anche un tentativo fallito paga il turno, se no un fornitore guasto resta sempre primo
         if (e.stato !== 401 && e.stato !== 403) solo401 = false;
         const bloccoRete = (RP[f.prov] || { motivo: '' }).motivo === BLOCCO;   // U-210: aspettare non serve
-        if (bloccoRete || !(e.sovraccarico || e.stato === 429 || e.stato >= 500 || /^(timeout|offline|errore_rete|http_5)/.test(e.fase || ''))) nonTransitori++;   // D5: passa aspettando?
+        if (bloccoRete || !(e.sovraccarico || e.stato === 429 || e.stato >= 500 || /^(timeout|offline|errore_rete|http_5|sospesa)/.test(e.fase || ''))) nonTransitori++;   // D5: passa aspettando?
         if (!e.sovraccarico && (e.consumoIncerto || !e.stato || e.stato >= 500)) consumati++;   // contano solo i tentativi che possono aver consumato quota (i 4xx e il 503 di sovraccarico dichiarato no)
-        if (e.consumoIncerto || e.message === 'risposta vuota') { const s = sm(f.prov, f.modello); s.finoA = Math.max(s.finoA, Date.now() + 60e3); diag[f.prov].ripristinoIl = s.finoA; notificaDiag(f.prov); }   // pausa breve del modello
+        if (e.fase !== 'sospesa' && (e.consumoIncerto || e.message === 'risposta vuota')) { const s = sm(f.prov, f.modello); s.finoA = Math.max(s.finoA, Date.now() + 60e3); diag[f.prov].ripristinoIl = s.finoA; notificaDiag(f.prov); }   // pausa breve del modello
         const motivo = bloccoRete ? BLOCCO : String(e.message || e).slice(0, 80); errori.push(f.nome + ': ' + motivo); fallito = { f, motivo }; return null;
       }
     };
@@ -715,7 +730,7 @@ const IA = (() => {
       return invia(msgs, r, { ...o, attendi: Math.max(0, resta - 250) }, comeJson);
     }
     /** Errore che passa aspettando: `transitorio` e `riprovaIl` dicono alla coda di rimandare all'ora giusta invece di fermarsi. */
-    const transitorio = (msg: string): Error => { const e: any = new Error(msg); e.transitorio = true; if (riprovaIl) e.riprovaIl = riprovaIl; return e; };
+    const transitorio = (msg: string): Error => { const e: any = new Error(msg); e.transitorio = true; e.riprovaIl = riprovaIl || (ultimo && ultimo.fase === 'sospesa' ? Date.now() + 2e3 : 0); return e; };   // 11/12: sospesa → al ritorno subito
     if (!provati) {
       if (saltati.length && saltati.every(s => s === 'chiave non valida' || s === BLOCCO)) throw saltati.includes(BLOCCO)
         ? erroreBlocco() : new Error('Chiave AI non valida: controllala in Altro › Studio e AI › Spiegazioni AI.');
@@ -733,7 +748,7 @@ const IA = (() => {
     const motivo = navigator.onLine === false ? 'Sei offline.' : soloBlocco ? ' (' + errori.map(x => x.split(':')[0]).slice(0, 3).join(', ') + ')' : 'Nessun modello ha risposto' + (nonTransitori && !inAttesa ? '. ' : ' (modelli sovraccarichi o non raggiungibili' + verso + '). ') + errori.slice(0, 3).join(' · ');
     // D5: se ogni errore passa aspettando (sovraccarico dichiarato, 429, 5xx, timeout, rete) la coda rimanda invece di mettere in pausa
     const fine = soloBlocco && navigator.onLine !== false ? erroreBlocco(motivo) : nonTransitori && !inAttesa ? new Error(motivo) : transitorio(motivo);
-    Registro.errore('ai', fine);   // accorgimento 6: solo il guasto vero (limiti e pause sono stati normali, non problemi)
+    if (!(ultimo && ultimo.fase === 'sospesa')) Registro.errore('ai', fine);   // accorgimento 6: solo il guasto vero (limiti e pause sono stati normali, non problemi)
     throw fine;
   }
   /** Chiede JSON al primo modello disponibile del ruolo. Restituisce anche chi ha risposto. */
