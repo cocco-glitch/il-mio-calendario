@@ -326,7 +326,7 @@ const Preparazione = (() => {
     }
     function cerca(q) {
         const voce = (t, s, f) => h('button.voce-lista', { onclick: f, disabled: !f }, h('span.voce-corpo', null, h('span.voce-titolo', null, t), h('span.voce-sotto', null, s)));
-        const passi = [], ap = [], co = [], dom = [], visti = new Set();
+        const passi = [], ap = [], co = [], visti = new Set();
         for (const pk of Studio.pkStep())
             for (const mat of pk.materie)
                 for (const sub of mat.sottostep)
@@ -345,10 +345,6 @@ const Preparazione = (() => {
                 const t = trovaScheda(m.sk);
                 co.push(voce(m.etichetta, t ? Studio.etichetta(t.k) : m.sk, t ? () => apriScheda(t.pk, t.m, t.micro, t.s) : undefined));
             }
-        for (const r of Stato.tutti('qcreato'))
-            for (const d of r.domande || [])
-                if (!r.deleted && dom.length < 30 && norm(d.q || '').includes(q))
-                    dom.push(voce(String(d.q).slice(0, 120), r.titolo));
         const li = [], ca = [];
         for (const l of Stato.tutti('libro'))
             if (!l.deleted && (l.pdf || []).length && li.length < 30 && norm(l.nome + ' ' + (l.materia || '')).includes(q))
@@ -359,7 +355,7 @@ const Preparazione = (() => {
                     const m = Stato.prendi(c.mazzo);
                     ca.push(voce(c.f.slice(0, 120), (m ? m.nome + ' · ' : '') + c.r.slice(0, 80), () => editorCarta(c.mazzo, c)));
                 }
-        const parti = [['Vai a', passi], ['Appunti', ap], ['Libri', li], ['Flashcard', ca], ['Concetti', co], ['Domande', dom]].filter(x => x[1].length);
+        const parti = [['Vai a', passi], ['Appunti', ap], ['Libri', li], ['Flashcard', ca], ['Concetti', co]].filter(x => x[1].length);
         return parti.length ? h('div', { 'data-cerca-studio': '' }, ...parti.map(([t, l]) => scheda(t + ' · ' + l.length, l))) : null;
     }
     return { apri, secondi, riempiOggi, statistiche, cerca };

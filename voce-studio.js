@@ -1,0 +1,61 @@
+"use strict";
+const VoceStudio = (() => {
+    const IT = new Set('il lo la gli le un una di da del della dei delle che non per con su nel nella è sono come quale quali quando dove perché anche più tra'.split(' '));
+    const EN = new Set('the a an of to in on is are was were which what when where why how with for from by that this these those not and or be does do'.split(' '));
+    function lingua(t, base = 'it') {
+        let i = 0, e = 0;
+        for (const w of String(t || '').toLowerCase().split(/[^a-zàèéìòù']+/)) {
+            if (IT.has(w))
+                i++;
+            if (EN.has(w))
+                e++;
+        }
+        return e > i ? 'en' : i > e ? 'it' : base;
+    }
+    function pulisci(s) {
+        const d = document.createElement('div');
+        d.innerHTML = String(s || '');
+        return (d.textContent || '').replace(/\[\[[^\]]*\]\]/g, '').replace(/\$([^$]+)\$/g, '$1').replace(/[*_`#>|~]+/g, ' ')
+            .replace(/\bpp?\.\s*(\d)/g, 'pagina $1').replace(/\s+/g, ' ').trim();
+    }
+    const disponibile = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+    function voce(l) {
+        const v = speechSynthesis.getVoices().filter(x => x.lang.toLowerCase().startsWith(l));
+        return v.find(x => x.localService) || v[0] || null;
+    }
+    let turno = 0;
+    function dici(frasi) {
+        if (!disponibile())
+            return Promise.resolve();
+        const mio = ++turno;
+        speechSynthesis.cancel();
+        const testi = frasi.map(f => typeof f === 'string' ? { t: pulisci(f), app: false } : { t: f.app, app: true }).filter(x => x.t);
+        if (!testi.length)
+            return Promise.resolve();
+        const base = lingua(testi.filter(x => !x.app).map(x => x.t).join(' '));
+        return new Promise(fine => {
+            testi.forEach(({ t, app }, k) => {
+                const l = app ? 'it' : lingua(t, base), v = voce(l), u = new SpeechSynthesisUtterance(t);
+                u.lang = l === 'en' ? 'en-US' : 'it-IT';
+                if (v)
+                    u.voice = v;
+                u.rate = 1;
+                if (k === testi.length - 1) {
+                    u.onend = () => fine();
+                    u.onerror = () => fine();
+                }
+                if (mio === turno)
+                    speechSynthesis.speak(u);
+            });
+        });
+    }
+    function ferma() { turno++; if (disponibile())
+        speechSynthesis.cancel(); }
+    const LETTERE = 'ABCDEFGH';
+    const domanda = (q, opzioni = []) => [q, ...opzioni.map((o, k) => LETTERE[k] + ': ' + pulisci(o) + '.')];
+    function esito(ok, giusta, spieg = '') {
+        const s = pulisci(spieg), prima = (s.match(/^.{20,}?[.!?](\s|$)/) || [s])[0].trim();
+        return [{ app: ok == null ? '' : ok ? 'Giusto.' : 'Sbagliato.' }, { app: 'La risposta è:' }, pulisci(giusta) + '.', prima];
+    }
+    return { disponibile, lingua, pulisci, dici, ferma, domanda, esito };
+})();

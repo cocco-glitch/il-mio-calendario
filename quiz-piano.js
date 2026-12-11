@@ -1,8 +1,8 @@
 "use strict";
 const QuizPiano = (() => {
     const MAX_PAGINE = 40, misure = new Map();
-    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
-    const libriDi = (m) => { const t = Stato.tutti('libro').filter(l => !l.deleted && (l.pdf || []).some(p => p.id)), s = t.filter(l => l.materia === m); return s.length ? s : t; };
+    const nq = (s) => norm(s).replace(/\s+/g, ' ').trim();
+    const libriDi = (m) => { const t = libriScelta({ materia: m }), s = t.filter(l => stessaMateria(l.materia, m)); return s.length ? s : t; };
     function tratti(l, da, a) {
         let fine = 0;
         const seg = l.pdf.filter(f => f.id).map(f => { const base = f.segmentoDa ? f.segmentoDa - 1 : fine; fine = base + (f.pagine || 1e4); return { f, base, fine }; });
@@ -31,9 +31,9 @@ const QuizPiano = (() => {
         const u = p && v && (p.unita || []).find(x => x.uid === v.uid);
         if (u && u.fileId && u.pagine)
             return { titolo: u.titolo, tratti: [{ id: u.fileId, nome: u.nomeFile || 'PDF del piano', da: u.pagine[0], a: u.pagine[1] }] };
-        const t = norm(tit);
+        const t = nq(tit);
         for (const l of libriDi(mat)) {
-            const i = (l.indice || []).findIndex(x => t.length > 3 && norm(x.capitolo.replace(/^\s*[\d.]+\s*/, '')) === t);
+            const i = (l.indice || []).findIndex(x => t.length > 3 && nq(x.capitolo.replace(/^\s*[\d.]+\s*/, '')) === t);
             const f = i >= 0 ? daVoceIndice(l, i) : null;
             if (f)
                 return f;
@@ -68,7 +68,8 @@ const QuizPiano = (() => {
         const prova = (f) => Promise.resolve().then(f).catch((e) => { stato.textContent = '⚠️ ' + (e && e.message || e); });
         const vai = (f) => () => { fg.chiudi(); f(); };
         const indietro = () => h('button.btn-testo.crea-indietro', { type: 'button', onclick: inizio }, '‹ Tutti i modi');
-        const base = () => ({ ...(p && v ? { pianoId: p.id, voceId: v.k } : {}), materia: c.nome || nomeMateria(mat) || 'Studio' });
+        const diLibro = (f) => { const l = f && Stato.tutti('libro').find(x => !x.deleted && (x.pdf || []).some(d => d.id && f.tratti.some(t => t.id === d.id))); return l ? nomeMateria(l.materia) || l.materia || l.nome : ''; };
+        const base = (f) => ({ ...(p && v ? { pianoId: p.id, voceId: v.k } : {}), materia: c.nome || nomeMateria(mat) || diLibro(f) });
         const primo = (ls) => (ls.find(l => l.id === c.libro) || ls[0]).id;
         const pagine = (f) => f.tratti.map(x => x.nome + ' ' + pagTesto(x.da, x.a)).join(' + ');
         const nuovo = () => CreaQuiz.nuovo({ argomento: c.t, ...base() });
@@ -81,7 +82,7 @@ const QuizPiano = (() => {
                     const x = CreaQuiz.daRifare(r), torna = () => { };
                     return [x.viste && x.domande.length ? voce('▶ ' + r.titolo + ' · nuove o sbagliate', x.domande.length + ' di ' + r.domande.length + ': prima le mai viste, poi le sbagliate', vai(() => CreaQuiz.tentativo(r, x.domande, 'neuro', torna))) : null,
                         voce('▶ ' + r.titolo, 'Domande: ' + r.domande.length, vai(() => CreaQuiz.apri(r, torna)))];
-                }))] : []), h('div.tenue.piccolo', null, 'Crea nuove domande'), h('div.gruppo', null, c.libro ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : 'Cerco le pagine nel tuo Drive', au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : vai(nuovo)), voce('Dall’indice del libro', 'Scegli il capitolo: le pagine le trovo io', () => indice()), voce('Scelgo io le pagine', 'Un libro della Biblioteca, da pagina a pagina', () => manuale()), voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file insieme', aggiungi), p ? voce('Quiz già pronti su Drive', 'File «… quiz» fatti fuori dall’app', vai(() => ImportaDrive.apri())) : null), stato);
+                }))] : []), h('div.tenue.piccolo', null, 'Crea nuove domande'), h('div.gruppo', null, c.libro ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : libriDi(mat).length ? 'Scegli le pagine del libro: il resto lo faccio io' : 'Da un testo, un appunto o dal tuo Drive', au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : libriDi(mat).length ? () => manuale() : vai(nuovo)), voce('Dall’indice del libro', 'Scegli il capitolo: le pagine le trovo io', () => indice()), voce('Scelgo io le pagine', 'Un libro della Biblioteca, da pagina a pagina', () => manuale()), voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file insieme', aggiungi), p ? voce('Quiz già pronti su Drive', 'File «… quiz» fatti fuori dall’app', vai(() => ImportaDrive.apri())) : null), stato);
         }
         function indice(argomento = '') {
             const ls = libriDi(mat).filter(l => (l.indice || []).length);
@@ -93,9 +94,9 @@ const QuizPiano = (() => {
             const lista = h('div.gruppo.qp-indice'), nota = h('div.tenue.piccolo', { role: 'status' });
             const sel = selettore(ls.map(l => [l.id, l.nome]), primo(ls), () => { nota.textContent = ''; disegna(); });
             const cerca = h('input', { type: 'search', placeholder: 'Cerca un capitolo', 'aria-label': 'Cerca nell’indice del libro', oninput: () => { nota.textContent = ''; disegna(); } });
-            const parole = norm(argomento).split(/[^a-z0-9]+/).filter(w => w.length >= 4);
+            const parole = nq(argomento).split(/[^a-z0-9]+/).filter(w => w.length >= 4);
             if (parole.length) {
-                const l0 = ls.find(x => x.id === sel.value), punti = (t) => parole.filter(w => norm(t).includes(w)).length;
+                const l0 = ls.find(x => x.id === sel.value), punti = (t) => parole.filter(w => nq(t).includes(w)).length;
                 const best = l0.indice.reduce((b, x, i) => punti(x.capitolo) > b.p ? { p: punti(x.capitolo), i } : b, { p: 0, i: -1 });
                 if (best.i >= 0)
                     cerca.value = l0.indice[best.i].capitolo.replace(/^\s*[\d.]+\s*/, '');
@@ -103,11 +104,11 @@ const QuizPiano = (() => {
                     nota.textContent = 'Nessun capitolo di questo libro parla di «' + argomento + '»: scegli dall’indice completo o cerca un’altra parola.';
             }
             function disegna() {
-                const l = ls.find(x => x.id === sel.value), q = norm(cerca.value);
+                const l = ls.find(x => x.id === sel.value), q = nq(cerca.value);
                 svuota(lista);
                 if (indiceVecchio(l))
                     lista.append(h('div.tenue.piccolo', { role: 'status', style: { padding: '10px 14px' } }, AVVISO_VERSIONE));
-                lista.append(...l.indice.map((x, i) => ({ x, i })).filter(({ x }) => !q || norm(x.capitolo).includes(q)).slice(0, 30)
+                lista.append(...l.indice.map((x, i) => ({ x, i })).filter(({ x }) => !q || nq(x.capitolo).includes(q)).slice(0, 30)
                     .map(({ x, i }) => voce(x.capitolo, 'p. ' + x.pagina, () => prova(async () => { stato.textContent = ''; const f = await conMappa(l, i); if (f)
                     conferma(f);
                 else
@@ -162,7 +163,7 @@ const QuizPiano = (() => {
             const fatto = (r) => {
                 if (r.note.length)
                     avviso(r.note.join('. ') + '.');
-                const l = libriDi(mat).find(x => x.pdf.some(f => f.id && r.ids.includes(f.id)));
+                const ls = libriDi(mat), l = r.ids.map(id => ls.find(x => x.pdf.some(f => f.id === id))).find(Boolean);
                 if (l)
                     manuale(l.id);
                 else
@@ -190,11 +191,11 @@ const QuizPiano = (() => {
                     throw new Error('queste pagine non hanno testo leggibile: fai prima l’OCR dalla Biblioteca');
                 fg.chiudi();
                 if (scrivo || !IA.unaChiave || Dominio.senzaAI()) {
-                    CreaQuiz.leggero({ titolo: tit, testo: t, ...base() });
+                    CreaQuiz.leggero({ titolo: tit, testo: t, ...base(f) });
                     return;
                 }
-                const mcq = Math.round(q * 2 / 3);
-                void CreaQuiz.avvia({ ...base(), argomento: tit, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: f.titolo, fonti: [], testoIncollato: t, nMcq: mcq, nFill: q - mcq, minuti: v && v.min });
+                const mcq = Math.round(q * 2 / 3), b = base(f);
+                void CreaQuiz.avvia({ ...b, materia: b.materia || 'Generale', argomento: tit, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: f.titolo, fonti: [], testoIncollato: t, nMcq: mcq, nFill: q - mcq, minuti: v && v.min });
             });
             corpo.append(indietro(), h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, f.titolo), h('div.tenue.piccolo', null, pagine(f) + (pag > MAX_PAGINE ? ' · leggo le prime ' + MAX_PAGINE : ''))), h('div.gruppo', null, riga('Domande', n)), h('div.bottoni', null, h('button.btn', { type: 'button', onclick: via(false) }, 'Genera il quiz'), h('button.btn.neutro', { type: 'button', onclick: via(true) }, 'Le scrivo io')), stato);
         }

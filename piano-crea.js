@@ -3,20 +3,12 @@ const PianoCrea = (() => {
     const GIORNI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
     const idDaLink = (s) => { const m = /[-\w]{25,}/.exec(s); return m ? m[0] : ''; };
     function apri(dalLibro = false) {
-        const libri = Stato.tutti('libro').filter(l => !l.deleted && ((l.pdf || []).some(p => p.id) || (l.indice || []).length)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        const tutti = () => libriScelta({ serve: 'uno' }), libri = tutti();
         const l0 = typeof dalLibro === 'string' ? libri.find(l => l.id === dalLibro) : dalLibro ? libri.find(l => (l.indice || []).length) || libri[0] : undefined;
-        const mats = PianiAI.codiciMaterie(), opz = mats.map(c => [c, nomeMateria(c)]);
-        let m0 = mats[0] || '';
         const nomi = new Map(), perNome = (nome) => { const c = materiaPerNome(nome, false); if (c && !Stato.prendi('mat-' + c))
             nomi.set(c, nome.trim()); return c; };
-        if (l0 && l0.materia) {
-            const c = mats.find(c => c === l0.materia || norm(nomeMateria(c)) === norm(l0.materia));
-            if (c)
-                m0 = c;
-            else
-                opz.unshift([m0 = perNome(l0.materia), l0.materia]);
-        }
-        const materia = campoMateria(opz, m0, perNome);
+        const l0m = l0 && l0.materia || '', opz = materieScelta(l0m);
+        const materia = campoMateria(opz, l0m, perNome, true);
         const data = h('input', { type: 'date', value: ymd(piuGiorni(new Date(), 21)), min: ymd(piuGiorni(new Date(), 2)) });
         const partenza = selettore([['da_zero', 'Da zero'], ['ripasso', 'Ripasso'], ['raffinamento', 'Raffinamento']], 'da_zero');
         const obiettivo = selettore([['1', '1 · Comprensione'], ['2', '2 · Elaborazione'], ['3', '3 · Applicazione'], ['4', '4 · Transfer']], '4');
@@ -32,13 +24,13 @@ const PianoCrea = (() => {
         const indice = h('textarea', { rows: 6, placeholder: 'Indice del libro (una riga per capitolo):\n1 Introduzione ..... 1\n2 La cellula ..... 15' });
         const fonti = h('input', { type: 'hidden', placeholder: 'PDF dalla Biblioteca, o id/link Drive separati da virgola', oninput: () => {
                 const ids = fonti.value.split(/[,\s]+/).filter(Boolean), dei = Stato.tutti('libro').filter(l => !l.deleted && l.pdf.some(p => ids.includes(p.id)));
-                if (libro && dei.length === 1 && libri.some(l => l.id === dei[0].id))
+                if (libro && dei.length === 1 && tutti().some(l => l.id === dei[0].id))
                     libro.value = dei[0].id;
                 esito.textContent = ids.length ? 'Fonti del piano: ' + (dei.map(l => l.nome).join(', ') || ids.length + ' PDF') + '.' : '';
             } });
         const scegliLibri = h('button.btn.neutro', { type: 'button', 'aria-label': 'Apri la Biblioteca per scegliere o aggiungere libri', onclick: async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); Biblioteca.apri(fonti, materia.value); } }, '📚');
         const usaLibro = (id) => {
-            const l = libri.find(x => x.id === id);
+            const l = tutti().find(x => x.id === id);
             fonti.value = indice.value = '';
             if (!l)
                 return;
@@ -48,9 +40,9 @@ const PianoCrea = (() => {
             else
                 fonti.value = (ids.length ? ids : pdf).join(', ');
         };
-        const libro = libri.length ? selettore([['', 'Nessuno']].concat(libri.map(l => [l.id, l.nome])), l0 ? l0.id : '', function () { usaLibro(this.value); }) : null;
+        const libro = libri.length ? campoLibro(tutti, l0 ? l0.id : '', { vuota: 'Nessuno', etichetta: 'Libro della Biblioteca del piano', materia: () => materia.value }) : null;
         if (libro)
-            libro.setAttribute('aria-label', 'Libro della Biblioteca del piano');
+            libro.addEventListener('change', () => usaLibro(libro.value));
         if (l0)
             usaLibro(l0.id);
         const profondita = selettore([['', 'Tutte le voci (più fini)'], ['1', 'Solo capitoli'], ['2', 'Capitoli e paragrafi'], ['3', 'Fino ai sottoparagrafi']], '');
@@ -76,7 +68,7 @@ const PianoCrea = (() => {
         }
         let giorniFinale = null;
         const vincoli = () => {
-            const m = materia.value;
+            const m = codiceMateria(materia.value, perNome);
             return {
                 materiaCodice: m, archetipo: Dominio.archetipoMateria(m), sorgentiDriveIds: fonti.value.split(/[,\s]+/).map(idDaLink).filter(Boolean),
                 dataTarget: data.value, livelloPartenza: partenza.value, livelloObiettivo: (+obiettivo.value || 4),
@@ -134,7 +126,7 @@ const PianoCrea = (() => {
             try {
                 const v0 = vincoli();
                 if (!v0.materiaCodice || !v0.dataTarget || !v0.finestreSettimanali.length) {
-                    avviso(!v0.materiaCodice ? 'Scrivi il nome della materia.' : 'Scegli la data e almeno un giorno.');
+                    avviso(!v0.materiaCodice ? 'Scegli la materia del piano (o scrivine una nuova).' : 'Scegli la data e almeno un giorno.');
                     return;
                 }
                 if (!PianiAI.profiloSalvato() && !(await PianiAI.chiediProfilo(true))) {

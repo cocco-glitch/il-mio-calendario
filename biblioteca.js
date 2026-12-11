@@ -31,6 +31,15 @@ const Biblioteca = (() => {
             lista.sort((a, b) => (a.segmentoDa || 1) - (b.segmentoDa || 1));
         return { ...prec, id, type: 'libro', updatedAt: 0, nome, materia, pdf: lista, fonte: prec ? prec.fonte : 'auto', mappa: prec ? prec.mappa : null, ...(cartella ? { cartella } : {}) };
     }
+    function parteDi(nome, pagine) {
+        const g = MappaPagine.segmento(nome);
+        if (!g)
+            return null;
+        const n = g[1] - g[0] + 1, anni = g[0] >= 1800 && g[1] <= 2100, libro = MappaPagine.nomeLibro(nome);
+        if (pagine ? Math.abs(n - pagine) > Math.max(3, pagine * 0.05) : n < 10 || anni)
+            return null;
+        return libro && libro !== nome ? { libro, da: g[0] } : null;
+    }
     const libri = () => Stato.tutti('libro');
     const pdfDi = (id) => { for (const l of libri())
         for (const p of l.pdf || [])
@@ -197,25 +206,6 @@ const Biblioteca = (() => {
         await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');
         BibliotecaPagina.monta(el);
     }
-    async function perAppunti() {
-        const pdf = libri().filter(l => !l.deleted).sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0))
-            .flatMap(l => (l.pdf || []).filter(x => x.id).map(x => ({ l, x }))).slice(0, 6);
-        if (!pdf.length)
-            return 'dev';
-        const v = await chiedi('Cosa inserisco?', [{ testo: 'Un file dal dispositivo', valore: 'dev' }, ...pdf.map((c, i) => ({ testo: c.l.nome + (c.l.pdf.length > 1 ? ' · ' + c.x.nome.replace(/\.pdf$/i, '') : ''), valore: String(i) }))], 'PDF, slide, foto o testo dal dispositivo, oppure alcune pagine di un libro della Biblioteca.');
-        const c = v == null ? null : pdf[+v];
-        if (v !== 'dev' && !c)
-            return null;
-        if (!c)
-            return 'dev';
-        const r = await chiedi('Quali pagine del PDF?', [{ testo: 'Inserisci', valore: '' }], 'Numeri del PDF, non quelli stampati. Al massimo 20 pagine, es. 12-18.', '1-5');
-        const m = r && r.match(/(\d+)\s*(?:[-–]\s*(\d+))?/);
-        if (!m)
-            return null;
-        const da = Math.max(1, +m[1]), a = Math.max(da, m[2] ? +m[2] : da);
-        avviso('📎 Prendo «' + c.l.nome + '» dalla Biblioteca…', 20000);
-        const { blob } = await file(c.x.id);
-        return { f: new File([blob], c.l.nome + ' p. ' + da + (a > da ? '-' + a : '') + '.pdf', { type: 'application/pdf' }), da, max: Math.min(20, a - da + 1) };
-    }
-    return { idLibro, elenco, unisci, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, apri, pagina, perAppunti };
+    const perAppunti = () => caricaChunk('biblioteca-appunti.js', () => typeof PdfPerAppunti !== 'undefined').then(() => PdfPerAppunti());
+    return { idLibro, elenco, unisci, parteDi, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, apri, pagina, perAppunti };
 })();

@@ -8,21 +8,28 @@ const Crea = (() => {
     function fonti(cosa, d) {
         const piani = d.piani.map(p => ({ k: 'piano', id: p.id, titolo: p.titolo, sotto: 'Tutte le unità, con pagine e livelli' }));
         const libri = d.libri.map(l => ({ k: 'libro', id: l.id, titolo: l.nome, sotto: 'Libro della Biblioteca · ' + l.materia }));
+        if (d.altri)
+            libri.push({ k: 'altro', titolo: 'Un altro libro…', sotto: 'Tutta la Biblioteca' });
         const appunti = d.appunti.map(a => ({ k: 'appunto', id: a.id, titolo: a.titolo || 'Appunto senza titolo', sotto: 'Dal testo del tuo appunto' }));
         if (cosa === 'quiz')
             return [...piani, ...libri, { k: 'argomento', titolo: 'Un argomento', sotto: 'Dall’indice, dalle pagine o dal tuo Drive' }, { k: 'importa', titolo: 'Quiz già pronti su Drive', sotto: 'File «… quiz» fatti fuori dall’app' }];
         if (cosa === 'carte')
             return [...appunti, { k: 'mazzo', titolo: 'Le scrivo io', sotto: 'Un mazzo nuovo, carta per carta' }, { k: 'importa', titolo: 'Da file', sotto: 'Anki, Quizlet, Markdown o JSON' }];
-        return [{ k: 'vuoto', titolo: 'Pagina nuova', sotto: 'Vuota o da un modello' }, ...libri.map(l => ({ ...l, sotto: 'Appunti sul libro · ' + l.sotto.split(' · ')[1] }))];
+        return [{ k: 'vuoto', titolo: 'Pagina nuova', sotto: 'Vuota o da un modello' }, ...libri.map(l => l.k === 'altro' ? l : ({ ...l, sotto: 'Appunti sul libro · ' + l.sotto.split(' · ')[1] }))];
     }
     const voce = (titolo, sotto, via, ico) => h('button.voce-lista', { type: 'button', onclick: via }, ico ? icona(ico, 20) : null, h('span.voce-corpo', null, h('span.voce-titolo', null, titolo), h('span.voce-sotto', null, sotto)));
     function dati() {
         const piani = Studio.pkPiani().filter(p => p.origine === 'ai_neuro');
-        const libri = Stato.tutti('libro').filter(l => !l.deleted && (l.pdf || []).length).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 6);
+        const tutti = libriScelta(), libri = tutti.slice(0, tutti.length > 6 ? 5 : 6);
         const appunti = Stato.tutti('appunto').filter(a => !a.deleted && a.testo.trim()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 6);
-        return { piani, libri: libri.map(l => ({ id: l.id, nome: l.nome, materia: nomeMateria(l.materia) })), appunti };
+        return { piani, libri: libri.map(l => ({ id: l.id, nome: l.nome, materia: nomeMateria(l.materia) })), appunti, altri: tutti.length > libri.length };
     }
     function esegui(cosa, f) {
+        if (f.k === 'altro') {
+            void scegliLibro('Scegli il libro').then(l => { if (l)
+                esegui(cosa, { k: 'libro', id: l.id, titolo: l.nome, sotto: '' }); });
+            return;
+        }
         const libro = f.id ? Stato.prendi(f.id) : undefined, ap = f.id ? Stato.prendi(f.id) : undefined;
         if (cosa === 'quiz') {
             if (f.k === 'piano')
@@ -88,7 +95,7 @@ const Crea = (() => {
                     quizCreati();
                 } }) }
         ];
-        v.corpo.append(h('div.pagina', null, h('div.bottoni', null, h('button.btn', { onclick: () => { v.chiudi(); CreaQuiz.nuovo(); } }, '＋ Crea un quiz')), lista.length ? h('div.chips', null, h('span.piccolo', null, 'Esporta:'), ...[['errori', 'Errori'], ['illusione', 'Illusioni'], ['bloom3', 'Bloom ≥ 3']].map(([fx, n]) => h('button.chip', { onclick: () => QuizApp.esporta(lista.flatMap(r => r.domande), fx, 'Quiz creati in app', Dominio.archetipoMateria(lista[0] ? lista[0].materia : '')) }, n))) : null, lista.length ? h('div.lista', null, ...lista.map(r => {
+        v.corpo.append(h('div.pagina', null, h('div.bottoni', null, h('button.btn', { onclick: () => { v.chiudi(); apri('quiz'); } }, '＋ Crea un quiz')), lista.length ? h('div.chips', null, h('span.piccolo', null, 'Esporta:'), ...[['errori', 'Errori'], ['illusione', 'Illusioni'], ['bloom3', 'Bloom ≥ 3']].map(([fx, n]) => h('button.chip', { onclick: () => QuizApp.esporta(lista.flatMap(r => r.domande), fx, 'Quiz creati in app', Dominio.archetipoMateria(lista[0] ? lista[0].materia : '')) }, n))) : null, lista.length ? h('div.lista', null, ...lista.map(r => {
             const st = QuizApp.stat(r.id);
             const ultima = st.length ? { ok: st.filter(x => x.esito).length, n: st.length } : null;
             return h('div.qc-riga', null, lungo(h('button.voce-lista', { onclick: () => { v.chiudi(); CreaQuiz.apri(r); } }, h('span.voce-corpo', null, h('span.voce-titolo', null, '✨ ' + r.titolo), h('span.voce-sotto', null, r.materia + (r.ripresa ? ' · Generazione da riprendere' : '') + ' · ' + r.domande.length + (r.domande.length === 1 ? ' domanda' : ' domande') + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' : '')

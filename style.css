@@ -703,7 +703,6 @@ body:has(.visore) .foglio-sfondo { z-index: var(--z-foglio-visore); }
 .appunto-anteprima { background: var(--sup); border-radius: var(--r-m); padding: 14px 16px; line-height: 1.55; min-height: 55vh; border: 1px solid var(--linea); }
 /* Appunti fase 2 (v0.29): Cornell, copri e ricorda, riassunto */
 .appunto-riassunto { border: 1px dashed var(--linea); border-radius: var(--r-m); padding: 10px 12px; font: inherit; background: var(--sup); color: var(--testo); resize: vertical; }
-.appunto-barra button.ai { background: color-mix(in srgb, var(--accento) 18%, var(--sup2)); }
 .cornell { display: flex; flex-direction: column; gap: 10px; max-width: 820px; margin: 0 auto; width: 100%; padding-bottom: 40px; }
 .cornell-riga { display: grid; grid-template-columns: minmax(110px, 34%) 1fr; gap: 12px; background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-m); padding: 12px; }
 .cornell-spunti { border-right: 2px solid color-mix(in srgb, var(--accento) 35%, transparent); padding-right: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
@@ -935,11 +934,13 @@ body.mano-pieno .tabbar, body.mano-pieno .fab { display: none !important; }
 /* v0.41 standard menu a tendina */
 .tendina-btn { min-width: 40px; height: 40px; border-radius: var(--r-m); background: var(--sup2); color: var(--testo); font-size: 17px; display: inline-grid; place-items: center; flex: none; }
 .tendina-btn[aria-expanded="true"] { outline: 2px solid var(--accento-testo); }
-.tendina-menu { position: fixed; z-index: var(--z-menu); min-width: 200px; max-width: min(320px, 92vw); max-height: 60vh; overflow: auto; padding: 6px; border-radius: var(--r-m); background: var(--vetro-forte, var(--sup)); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid var(--linea); box-shadow: var(--elev-3); animation: tendinaApri var(--mv-breve) ease-out; transform-origin: top right; }
+.tendina-menu { position: fixed; z-index: var(--z-menu); min-width: 200px; max-width: min(320px, 92vw); max-height: 75vh; overflow: auto; padding: 6px; border-radius: var(--r-m); background: var(--vetro-forte, var(--sup)); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid var(--linea); box-shadow: var(--elev-3); animation: tendinaApri var(--mv-breve) ease-out; transform-origin: top right; }
 .tendina-menu button { display: block; width: 100%; text-align: left; padding: 11px 12px; border-radius: var(--r-s); font-size: 15px; color: var(--testo); background: none; }
 .tendina-menu button:active, .tendina-menu button:hover { background: var(--sup2); }
 .tendina-menu button.attiva { color: var(--accento-testo); font-weight: 600; }
 .tendina-menu button.pericolo { color: var(--rosso, #e03131); }
+.tendina-gruppo { padding: 8px 12px 4px; font-size: 13px; color: var(--tenue); }   /* 11/12: titoli di gruppo dei menu, come l'indice di un quaderno */
+.tendina-sep { height: 1px; margin: 4px 8px; background: var(--linea); }
 @keyframes tendinaApri { from { opacity: 0; transform: scale(.94) translateY(-4px); } to { opacity: 1; transform: none; } }
 /* calcoli e audio */
 .calcolo-bolla { display: block; margin: 0 0 -4px auto; padding: 6px 12px; border-radius: var(--r-pillola); background: var(--accento); color: #fff; font: 600 15px ui-monospace, monospace; box-shadow: var(--elev-2); animation: tendinaApri var(--mv-breve) ease-out; }
@@ -1000,6 +1001,21 @@ button, a, .chip, [role=tab], .nota-tessera { touch-action: manipulation; }   /*
 .cq-fonti { display: flex; flex-direction: column; gap: 8px; max-height: 42vh; overflow: auto; }
 .cq-fonte { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px; border-radius: var(--r-m); background: var(--sup2); }
 .cq-fonte b { word-break: break-word; }
+/* U-074 (11/12, redesign unslop): modulo leggero «Scrivi o importa domande». Etichette sopra i campi in una colonna, due azioni
+   in vista, l'elenco delle domande pronte come unica superficie rialzata, il numero da salvare sul tasto principale. */
+.cql-campi { display: grid; gap: 12px; }
+.cql-campo { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-m); color: var(--tenue); }
+.cql-campo > .campo { width: 100%; color: var(--testo); }
+.cql-azioni { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.tendina-btn.cql-altre { height: auto; min-height: 46px; padding: 0 16px; font-size: inherit; font-weight: 600; }
+.cql-elenco { padding: 8px 16px; }
+.cql-testa { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--fs-m); color: var(--tenue); }
+.cql-domanda { display: grid; grid-template-columns: 1fr 44px; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--linea); }
+.cql-domanda label { display: flex; gap: 8px; align-items: flex-start; }
+.cql-domanda input[type=checkbox] { flex: none; width: 24px; height: 24px; margin: 0; }
+.cql-conta { font-variant-numeric: tabular-nums; }
+.cql-pagine > summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-weight: 600; color: var(--tenue); }   /* il triangolo nativo resta: si vede che si apre */
+.cql-elenco .cq-badge { font-size: var(--fs-m); color: var(--tenue); padding-bottom: 8px; }
 /* v0.43 memoria degli assistenti */
 .memia { display: flex; flex-direction: column; gap: 6px; }
 .memia-amb summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
@@ -1266,7 +1282,6 @@ body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, tr
 @media (min-width: 1250px) { .pagina.bib.bv.con-dettaglio { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
 /* D5.4 (03/12) pilota degli Appunti: barra del testo a 5 pulsanti (✨ e 🎙 nel menu ▾); barra della penna a gruppi,
    colori dietro un solo cerchio, niente più scorrimento orizzontale (va a capo). */
-.appunto-barra > .mp-via { display: none; }
 /* D5.5 (03/12) pilota di Studio: 4 sezioni senza scorrimento, «⋯» accanto, «Crea» nella testata (azione primaria, anche sul telefono). */
 .st-riga { display: flex; align-items: center; gap: 6px; }
 .st-riga > .segmenti { flex: 1; min-width: 0; }
@@ -1393,3 +1408,15 @@ summary, input[type=range] { min-height: 24px; }
   .mano-attrezzi { padding-right: 4px; }
   .mano-barra .mano-cerchio { min-width: 28px; width: 28px; height: 28px; margin: 0 3px; }
 }
+
+/* NB-2 (10/12): mappa del libro da completare */
+.mc-albero, .mc-albero ul { list-style: none; margin: 0; padding: 0; }
+.mc-albero ul { padding-left: 12px; margin-left: 4px; border-left: 1px solid var(--linea); }
+.mc-nodo { display: flex; gap: 8px; align-items: baseline; min-width: 0; margin: 4px 0; padding: 4px 8px; border-left: 4px solid var(--linea); border-radius: var(--r-s); background: var(--sup2); overflow-wrap: anywhere; }
+.mc-num { color: var(--tenue, inherit); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mc-t { min-width: 0; }
+.mc-nodo input { flex: 1; min-width: 0; width: 100%; }
+.mc-legenda { margin: 8px 0; font-size: .85em; }
+.mc-esito { font-weight: 600; }
+button.mc-nodo { width: 100%; border-top: 0; border-right: 0; border-bottom: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.mc-segno { margin-right: 4px; }

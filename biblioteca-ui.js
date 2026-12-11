@@ -1,6 +1,6 @@
 "use strict";
 const BibliotecaUI = (() => {
-    const { idLibro, unisci, elenco, libri, pdfDi } = Biblioteca;
+    const { idLibro, unisci, elenco, libri, pdfDi, parteDi } = Biblioteca;
     function cestinaPdf(l, ids, quando) {
         const via = l.pdf.filter(p => p.id && ids.has(p.id));
         return via.length ? { ...l, pdf: l.pdf.filter(p => !via.includes(p)), pdfCestino: [...(l.pdfCestino || []), ...via.map(p => ({ ...p, via: quando, pos: l.pdf.indexOf(p) }))] } : l;
@@ -49,16 +49,7 @@ const BibliotecaUI = (() => {
                 return n;
         }
     }
-    function parteDi(nome, pagine) {
-        const g = MappaPagine.segmento(nome);
-        if (!g)
-            return null;
-        const n = g[1] - g[0] + 1, anni = g[0] >= 1800 && g[1] <= 2100, libro = MappaPagine.nomeLibro(nome);
-        if (pagine ? Math.abs(n - pagine) > Math.max(3, pagine * 0.05) : n < 10 || anni)
-            return null;
-        return libro && libro !== nome ? { libro, da: g[0] } : null;
-    }
-    async function aggiungi(out, materia, cartella, pdf, nuovaVersione) {
+    async function aggiungi(out, materia, cartella, pdf, nuovaVersione, dentro) {
         const c = giaPresente(libri(), pdf.id);
         if (c) {
             if (c.cestino) {
@@ -73,7 +64,12 @@ const BibliotecaUI = (() => {
         let nome = pdf.nome.replace(/\.pdf$/i, ''), lid = idLibro(materia, nome);
         await caricaFontiStudio();
         const parte = parteDi(pdf.nome, pdf.pagine), base = parte && Stato.prendi(idLibro(materia, parte.libro));
-        if (parte && (!base || base.pdf.every(p => p.segmentoDa))) {
+        if (dentro) {
+            nome = dentro.nome;
+            materia = dentro.materia || materia;
+            lid = dentro.id || idLibro(materia, nome);
+        }
+        else if (parte && (!base || base.pdf.every(p => p.segmentoDa))) {
             nome = parte.libro;
             lid = idLibro(materia, nome);
             pdf = { ...pdf, segmentoDa: parte.da };
@@ -93,7 +89,7 @@ const BibliotecaUI = (() => {
         out.ids.push(pdf.id);
     }
     const versione = async (titolo) => (r => r === null ? null : r === 's')(await chiedi('«' + titolo + '» è già nella Biblioteca con un altro file', [{ testo: 'È una nuova versione', valore: 's' }, { testo: 'È un libro diverso', valore: '' }], 'Con una nuova versione le pagine già confermate di questo file andranno ricontrollate.'));
-    async function daDispositivo(files, materia, cartella, nuovaVersione = versione) {
+    async function daDispositivo(files, materia, cartella, nuovaVersione = versione, dentro) {
         const out = { ids: [], note: [] };
         for (const f of files) {
             const dati = new Uint8Array(await f.arrayBuffer());
@@ -109,7 +105,7 @@ const BibliotecaUI = (() => {
                     throw new Error('«' + f.name + '» non salvato: spazio del dispositivo esaurito. Libera spazio (Cestino → Elimina per sempre) o usa Drive.');
             }
             const pagine = gia ? undefined : await TestoPdf.con(dati.slice(), async (d) => d.numPages);
-            await aggiungi(out, materia, cartella, { nome: f.name, id, versione: hash, pagine }, nuovaVersione);
+            await aggiungi(out, materia, cartella, { nome: f.name, id, versione: hash, pagine }, nuovaVersione, dentro);
         }
         return out;
     }
@@ -159,12 +155,14 @@ const BibliotecaUI = (() => {
         return true;
     }
     function moduloAggiungi(materia, cartellaPre, dopo) {
-        const mats = Array.from(new Set([...Stato.tutti('materia').filter(m => !m.deleted).map(m => m.codice), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), materia])).filter(Boolean);
-        const mat = campoMateria(mats.map(c => [c, nomeMateria(c)]), mats.includes(materia) ? materia : '', materiaPerNome, true);
+        const mats = materieScelta(materia);
+        if (materia && !mats.some(o => stessaMateria(o[0], materia)))
+            mats.unshift([materia, nomeMateria(materia)]);
+        const mat = campoMateria(mats, materia, materiaPerNome, true);
         const cart = h('input', { type: 'text', placeholder: 'Cartella (facoltativa)', 'aria-label': 'Cartella', value: cartellaPre });
         const stato = h('div.tenue.piccolo', { 'aria-live': 'polite' }, mats.length ? 'I PDF restano sul dispositivo o su Drive.' : 'Scrivi la materia del libro, poi scegli il PDF.');
         const fatto = (a, da) => { const n = a.ids.length - a.note.length; dopo(a, [n ? n + ' PDF aggiunt' + (n === 1 ? 'o ' : 'i ') + da + '.' : '', ...a.note.map(x => x + '.')].filter(Boolean).join(' ')); };
-        const prova = (f) => { const m = mat.value; if (!m) {
+        const prova = (f) => { const m = codiceMateria(mat.value); if (!m) {
             stato.textContent = mats.length ? 'Scegli o scrivi prima la materia.' : 'Scrivi prima la materia.';
             return;
         } f(m).catch((e) => { stato.textContent = 'Errore: ' + (e && e.message || e); }); };

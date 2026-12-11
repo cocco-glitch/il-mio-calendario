@@ -80,7 +80,7 @@ const AssistenteAI = (() => {
             case 'lezione_audio':
                 vai('appunti');
                 setTimeout(() => apriAppunto(undefined, { titolo: a.titolo || 'Lezione ' + new Date().toLocaleDateString('it-IT') }), 150);
-                setTimeout(() => document.querySelector('.appunto-barra button[aria-label="Lezione audio"]')?.click(), 700);
+                setTimeout(() => audioAppunto?.(), 700);
                 return null;
             case 'pacchetti':
                 vaiStudio('schede');

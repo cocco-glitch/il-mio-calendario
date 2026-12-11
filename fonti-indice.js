@@ -54,7 +54,7 @@ const FontiIndiceUI = (() => {
             .some(x => x.file === p.file && p.pagina >= x.da && p.pagina <= x.a)) : [];
         const stampata = aff !== 'nessuna' && f ? MappaPagine.aStampata(l.mappa, (f.segmentoDa || 1) - 1 + p.pagina) : null;
         const indice = !l.indice?.length ? 'Indice del manuale non disponibile: la pagina resta legata solo a documento e versione.' :
-            aff === 'nessuna' ? 'Indice presente, ma manca la mappa delle pagine stampate: la pagina non è ancora legata a una voce.' :
+            aff === 'nessuna' ? 'Indice presente, ma manca la corrispondenza delle pagine stampate: la pagina non è ancora legata a una voce.' :
                 !voci.length ? 'Nessuna voce dell’indice con confini verificabili per questa pagina.' :
                     (aff === 'esatta' ? 'Voci dell’indice: ' : 'Voci dell’indice stimate, da confermare: ') + voci.map(v => v.capitolo).join(' · ');
         box.replaceChildren(h('p', null, l.nome + ' · ' + p.file + ' · pagina PDF ' + p.pagina + (stampata !== null ? ' · pagina stampata ' + stampata + (aff === 'esatta' ? '' : ' (stimata)') : '')), h('p', { style: { overflowWrap: 'anywhere' } }, 'Versione: ' + (f?.versione || 'non identificata: riseleziona il PDF dal dispositivo')), h('p', null, indice));
@@ -73,9 +73,9 @@ const FontiIndiceUI = (() => {
                     await fissa(m);
                 }
                 catch (e) {
-                    esito.textContent = ' Mappa non salvata: ' + (e instanceof Error ? e.message : String(e));
+                    esito.textContent = ' Corrispondenza non salvata: ' + (e instanceof Error ? e.message : String(e));
                 }
-            } }, 'Conferma la mappa'), esito));
+            } }, 'Conferma la corrispondenza'), esito));
     }
     function monta(box, attuale, valido, scegli) {
         const account = localStorage.getItem('imc-email') || '', iniziale = attuale();

@@ -855,8 +855,7 @@ const CentroUI = (() => {
                 primo.focus({ preventScroll: true });
         }
         function passoObiettivo() {
-            const materie = Stato.tutti('materia').filter(m => !m.deleted).sort((a, b) => a.nome.localeCompare(b.nome));
-            const cm = campoMateria(materie.map(m => [m.codice, m.nome]), rec ? rec.materia : '', materiaPerNome, true);
+            const cm = campoMateria(materieScelta(rec ? rec.materia : ''), rec ? rec.materia : '', materiaPerNome, true);
             const sel = cm.el.querySelector('select');
             if (sel)
                 sel.setAttribute('aria-label', 'Materia');
@@ -875,7 +874,7 @@ const CentroUI = (() => {
             const nomeMat = () => {
                 const c = codiceScelto();
                 if (c)
-                    return (materie.find(m => m.codice === c) || { nome: '' }).nome;
+                    return nomeMateria(c);
                 const t = cm.el.matches('input.campo-materia-nuova') ? cm.el : cm.el.querySelector('input.campo-materia-nuova');
                 return t ? t.value.trim() : '';
             };
@@ -884,7 +883,7 @@ const CentroUI = (() => {
             const riprendi = altri.length ? h('div', null, h('p.piccolo.tenue', null, 'Altri step in corso:'), h('div.chips', null, ...altri.slice(0, 8).map(r => h('button.chip', { type: 'button', onclick: () => { rec = r; vai(Centro.passoDi(r)); } }, r.nomeMateria + ' · ' + r.step + ' (passo ' + Centro.passoDi(r) + ')')))) : null;
             const nuovo = rec ? h('button.chip', { type: 'button', onclick: () => { rec = null; vai(1); } }, '＋ Nuovo step') : null;
             function avanti() {
-                const codice = cm.value;
+                const codice = codiceMateria(cm.value);
                 if (!codice) {
                     avviso('Scegli o scrivi la materia.');
                     return;
@@ -1254,7 +1253,7 @@ const CentroUI = (() => {
         function bloccoCitazioni(r, qs) {
             const libri = libriVerificabili(r), l = libri[0], c = r.citazioni;
             if (!l)
-                return h('div', null, h('h3.centro-sotto', null, '📖 Citazioni sul libro'), h('p.piccolo.tenue', null, 'Nessun libro con la mappa delle pagine: le citazioni non si possono verificare sul PDF (Obiettivo → Fonti → ⚙️ Pagine).'));
+                return h('div', null, h('h3.centro-sotto', null, '📖 Citazioni sul libro'), h('p.piccolo.tenue', null, 'Nessun libro con la corrispondenza delle pagine: le citazioni non si possono verificare sul PDF (Obiettivo → Fonti → ⚙️ Pagine).'));
             const stato = h('span.piccolo', { role: 'status' }), btn = h('button.chip', { type: 'button', 'aria-label': 'Verifica le citazioni sul PDF di ' + l.nome }, '🔎 Verifica le citazioni sul PDF');
             const scegli = h('input', { type: 'file', accept: 'application/pdf', multiple: true, 'aria-label': 'Scegli dal dispositivo il PDF di ' + l.nome });
             const altro = h('details', null, h('summary.piccolo', null, 'Usa un altro PDF dal dispositivo'), scegli);
@@ -1994,12 +1993,16 @@ const CodaQuizQualita = (() => {
             return true;
         return n / (a.t.size + b.t.size - n) >= SOGLIA_QUASI;
     }
-    const citaz = (q) => { const c = q.citazioni?.[0]; return String(c && (c.t || c) || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
+    const citaz = (q) => (q.citazioni || []).map(c => String(c && (c.t || c) || '').toLowerCase().replace(/[^a-z0-9]+/g, '')).filter(x => x.length > 15);
     const jac = (a, b) => { const A = new Set(a), B = new Set(b), n = comuni(A, B); return n / Math.max(1, A.size + B.size - n); };
     const risDi = (q) => radiciDi(String(q.opzioni?.[Number(q.esatta)] ?? q.risposte?.[0] ?? ''));
     function gemella(a, b) {
         const x = citaz(a), y = citaz(b);
-        return Math.min(x.length, y.length) > 15 && (x.includes(y) || y.includes(x)) && (jac(risDi(a), risDi(b)) >= .5 || jac(radiciDi(testo(a.domanda)), radiciDi(testo(b.domanda))) >= .55);
+        if (!x.some(u => y.some(v => u.includes(v) || v.includes(u))))
+            return false;
+        const A = new Set(risDi(a)), B = new Set(risDi(b)), n = comuni(A, B), min = Math.min(A.size, B.size);
+        const stessa = (min >= 2 || A.size === B.size) && n / Math.max(1, A.size + B.size - n) >= .5;
+        return stessa || (min >= 2 && n === min) || jac(radiciDi(testo(a.domanda)), radiciDi(testo(b.domanda))) >= .55;
     }
     function pagineCitate(q) {
         const out = new Set(), s = [q.fonte, q.sourceRef, q.spiegazione].map(testo).join(' '), re = /(?:pagina|p\.?)[\s:]*(\d+)/gi;
@@ -2424,6 +2427,28 @@ const CodaQuizRunner = (() => {
         });
         return dentro.length ? confini(dentro, String(s.argomento || '')) : tutte;
     }
+    function pezzi(t, m) {
+        const out = [];
+        let i = 0;
+        while (i < t.length) {
+            if (t.length - i <= m) {
+                out.push(t.slice(i).trim());
+                break;
+            }
+            const w = t.slice(i, i + m);
+            let k = -1;
+            for (const x of w.matchAll(/[.!?…](?=["»”’)]?\s)/g))
+                if (x.index >= m / 2)
+                    k = x.index + 1;
+            if (k < 0) {
+                const s = w.lastIndexOf(' ');
+                k = s >= m / 2 ? s : m;
+            }
+            out.push(t.slice(i, i + k).trim());
+            i += k;
+        }
+        return out.filter(Boolean);
+    }
     const QUOTA_LOTTO = 4000;
     function selezionaPagine(l, batch, n = grandezzaBatch(l), budgetCaratteri) {
         const input = l.input, max = limiteFonte(l, n, budgetCaratteri);
@@ -2438,8 +2463,7 @@ const CodaQuizRunner = (() => {
             return [];
         const tot = righe.reduce((t, r) => t + r.p.testo.length, 0), parti = Math.max(1, Math.ceil(Number(l.specifica.quantita || 0) / Math.max(1, n)));
         const m = Math.min(max, Math.max(QUOTA_LOTTO, Math.ceil(tot / parti)));
-        const blocchi = righe.flatMap(r => r.p.testo.length <= m ? [r.p]
-            : Array.from({ length: Math.ceil(r.p.testo.length / m) }, (_, i) => ({ ...r.p, testo: r.p.testo.slice(i * m, (i + 1) * m).trim() })));
+        const blocchi = righe.flatMap(r => r.p.testo.length <= m ? [r.p] : pezzi(r.p.testo, m).map(testo => ({ ...r.p, testo })));
         let da = 0;
         for (let k = 0; k < batch; k++)
             da = finestra(blocchi, da, m).cursore;
@@ -2519,7 +2543,9 @@ const CodaQuizRunner = (() => {
         return qs.slice(0, n);
     }
     const ritardo = (errore, tentativi) => /429|limite|quota|pausa/i.test(errore) ? 65e3 : Math.min(15 * 60e3, 30e3 * Math.pow(2, Math.min(5, tentativi)));
+    const daRivedere = new Map();
     async function avanza(account, proprietario = CodaQuiz.proprietarioTab(), d = {}) {
+        let chiaveLotto = '';
         const ora = d.ora || (() => Date.now()), t0 = ora();
         if (!await CodaQuiz.acquisisciLease(account, proprietario, t0, 120000))
             return { esito: 'occupato' };
@@ -2596,11 +2622,15 @@ const CodaQuizRunner = (() => {
             await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined');
             const sp = l.specifica, archetipo = sp.archetipo ? String(sp.archetipo) : undefined, lid = l.id;
             const gia = [...(l.risultati || []), ...(l.revisioni || []).map(x => x.domanda), ...(l.revisioniStoriche || []).map(x => x.domanda)].map(q => String(q.domanda || '')).filter(Boolean);
+            chiaveLotto = n + '|' + pagine.map(p => p.n + ':' + p.testo.length).join(',');
+            const tenute = daRivedere.get(lid);
+            daRivedere.delete(lid);
+            const riprendi = tenute && tenute.chiave === chiaveLotto && ora() - tenute.t < 6 * 36e5 ? { candidate: tenute.candidate, modelli: tenute.modelli } : undefined;
             const battito = setInterval(() => { CodaQuiz.rinnovaLease(account, proprietario, Date.now(), 120000).catch(e => console.warn('CodaQuizRunner: rinnovo lease fallito', e)); }, 30000);
             let g;
             try {
                 g = await CervelloQuiz.daPagine({ materia: String(sp.materia || 'Studio'), argomento: String(sp.argomento || sp.materia || 'contenuto fornito'), extra: [sp.step, sp.microstep].filter(Boolean).join(' · '),
-                    nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, pagine, maxOut, budgetPrompt: piano?.caratteri,
+                    nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, pagine, maxOut, budgetPrompt: piano?.caratteri, riprendi,
                     chiama: d.chiama ? (m, fase, o) => d.chiama(m, { ...o, archetipo, fase }) : undefined }, d.passo || (() => undefined));
             }
             finally {
@@ -2632,6 +2662,11 @@ const CodaQuizRunner = (() => {
             const msg = String(e instanceof Error ? e.message : e), quando = riprovaIl > ora() ? riprovaIl : ora() + ritardo(msg, l ? l.tentativi : 0);
             if (!l)
                 throw e;
+            {
+                const dr = e?.daRivedere;
+                if (dr && chiaveLotto && dr.candidate.length)
+                    daRivedere.set(l.id, { chiave: chiaveLotto, t: ora(), ...dr });
+            }
             if (/troppo lungo|supera il limite/i.test(msg) || e?.bloccoRete) {
                 const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora());
                 return { esito: 'vuoto', lavoro: salvato, errore: msg };
@@ -2668,7 +2703,7 @@ const CodaQuizUI = (() => {
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
     function apri(o = {}) {
-        const account = CodaQuiz.accountAttuale(), materia = h('input', { type: 'text', placeholder: 'Materia', 'aria-label': 'Materia del quiz' });
+        const account = CodaQuiz.accountAttuale(), materia = campoMateria(materieScelta().map(([, n]) => [n, n]), '', n => { materiaPerNome(n); return n.trim(); }, true);
         const argomento = h('input', { type: 'text', placeholder: 'Argomento', 'aria-label': 'Argomento del quiz' });
         const step = h('input', { type: 'text', placeholder: 'Step (es. 3.3)', 'aria-label': 'Step di destinazione del quiz' });
         const microstep = h('input', { type: 'text', placeholder: 'Microstep, anche più di uno (es. 3.3.1, 3.3.2)', 'aria-label': 'Microstep di destinazione del quiz' });
@@ -2772,9 +2807,8 @@ const CodaQuizUI = (() => {
         const pianiAI = () => Studio.pkPiani().filter(p => p.origine === 'ai_neuro');
         let unitaPiano = new Map(), pianoScelto = null;
         const sceltaPiano = h('select', { 'aria-label': 'Piano AI da cui prendere i microstep' }, h('option', { value: '' }, 'Microstep scritti a mano'), ...pianiAI().map(p => h('option', { value: p.id }, p.titolo)));
-        const libri = Stato.tutti('libro').filter(l => !l.deleted && (l.pdf || []).length).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-        const nessunLibro = h('option', { value: '' }, 'Nessun libro: testo o PDF qui sotto');
-        const libro = h('select', { 'aria-label': 'Libro della Biblioteca da cui generare il quiz' }, nessunLibro, ...libri.map(l => h('option', { value: l.id }, l.nome)));
+        const libri = libriScelta(), senzaLibro = () => pianoScelto ? 'Le fonti del piano' : 'Nessun libro: testo o PDF qui sotto';
+        const libro = campoLibro(libriScelta, '', { vuota: senzaLibro(), etichetta: 'Libro della Biblioteca da cui generare il quiz' });
         libro.hidden = !libri.length;
         const senza = h('details.cq-senza', { open: !libri.length }, h('summary', null, 'Senza libro: incolla il testo o scegli un PDF'), testo, pdf);
         libro.addEventListener('change', () => { if (!libro.value && !pianoScelto)
@@ -2795,13 +2829,13 @@ const CodaQuizUI = (() => {
             unitaPiano = new Map();
             aMano.hidden = !!pianoScelto;
             dalPiano.hidden = !pianoScelto;
-            nessunLibro.textContent = pianoScelto ? 'Le fonti del piano' : 'Nessun libro: testo o PDF qui sotto';
+            libro.options[0].textContent = senzaLibro();
             if (!pianoScelto) {
                 microstep.value = '';
                 calcolaProposta();
                 return;
             }
-            const fontiPiano = new Set(pianoScelto.vincoliAI.sorgentiDriveIds || []), suo = libri.find(l => l.pdf.some(x => x.id && fontiPiano.has(x.id)));
+            const fontiPiano = new Set(pianoScelto.vincoliAI.sorgentiDriveIds || []), suo = libriScelta().find(l => l.pdf.some(x => x.id && fontiPiano.has(x.id)));
             libro.value = suo ? suo.id : '';
             const lista = PianificazioneQuiz.daPianoAI(pianoScelto, (v, g) => Studio.dataVoce(v, g, pianoScelto.id));
             unitaPiano = new Map(lista.map(x => [x.micro.id, x]));
@@ -3029,7 +3063,7 @@ const CodaQuizUI = (() => {
             if (occupato)
                 return;
             try {
-                const l = libri.find(x => x.id === libro.value);
+                const l = libriScelta().find(x => x.id === libro.value);
                 if (l) {
                     const piano = calcolaProposta();
                     if (!piano)
@@ -3080,7 +3114,7 @@ const CodaQuizUI = (() => {
         const riassunto = h('summary'), testoQta = () => { riassunto.textContent = 'Quantità: ' + (modalita.value === 'manuale' ? quantita.value + ' domande' : 'automatica') + ', ' + intensita.selectedOptions[0].text.toLowerCase(); };
         [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta));
         testoQta();
-        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'), h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano, h('div.chips', null, materia, argomento), aMano, ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]), senza, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
+        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'), h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano, h('div.chips', null, materia.el, argomento), aMano, ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]), senza, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
         if (esame) {
             avanzate.open = true;
             avanzate.append(aiRiga, stato, h('h3', null, 'Coda locale'), elenco);
@@ -3096,8 +3130,6 @@ const CodaQuizUI = (() => {
             sceltaPiano.value = pre;
             mostraPiano(pre, !!o.tutte && pre === o.pianoId);
         }
-        else if (libri[0])
-            libro.value = libri[0].id;
         CodaQuiz.recuperaInterrotti(account).then(disegna).catch(e => { stato.textContent = String(e); });
     }
     let sottofondo = false, ripresaPiani = 0;
@@ -4901,14 +4933,8 @@ const StrumentiQuiz = (() => {
     function datiDossier(nome, codice) {
         const ms = MasterPrompt.slug(nome), cod = codice.toLowerCase();
         const testi = new Map();
-        for (const b of Stato.tutti('bancaimc'))
-            for (const d of b.domande || [])
-                if (d && d.id)
-                    testi.set(d.id, d);
-        for (const q of Stato.tutti('qcreato'))
-            for (const d of q.domande || [])
-                if (d && d.id)
-                    testi.set(d.id, d);
+        for (const v of ArchivioQuiz.locali())
+            testi.set(v.d.id, v.d);
         const stat = [];
         for (const s of Stato.tutti('statq')) {
             const sk = String(s.sk || '').toLowerCase();
@@ -5203,7 +5229,7 @@ const StrumentiQuiz = (() => {
                 sezProva.textContent = '';
                 const camp = MappaPagine.campioneProva(rec.mappa, 3, Date.now() % 997 + 1);
                 if (!camp.length) {
-                    sezProva.appendChild(h('p.piccolo.tenue', null, 'Prima serve una mappa (misura, ancore o indice).'));
+                    sezProva.appendChild(h('p.piccolo.tenue', null, 'Prima serve la corrispondenza delle pagine (misura, ancore o indice).'));
                     return;
                 }
                 sezProva.appendChild(h('p.piccolo.tenue', null, 'Apri ogni pagina e correggi il numero se sul libro è diverso.'));
@@ -5218,7 +5244,7 @@ const StrumentiQuiz = (() => {
                         sezProva.textContent = '';
                     } }, '✅ Conferma prova'));
             };
-            const corpo = h('div', null, riga, sceltaFonte, sezB, sezC, h('button.chip', { type: 'button', 'aria-label': 'Prova la mappa su 3 pagine', onclick: avviaProva }, '🧪 Prova a 3 pagine'), sezProva);
+            const corpo = h('div', null, riga, sceltaFonte, sezB, sezC, h('button.chip', { type: 'button', 'aria-label': 'Prova la corrispondenza su 3 pagine', onclick: avviaProva }, '🧪 Prova a 3 pagine'), sezProva);
             foglio({ titolo: '📄 Pagine di ' + g.libro.nome, corpo, allaChiusura: () => {
                     if (rec) {
                         if (rec.lettura)

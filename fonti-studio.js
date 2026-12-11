@@ -258,7 +258,7 @@ const FontiStudio = (() => {
         const codice = (/^\s*(\d+(?:\.\d+)*)/.exec(voce.capitolo) || ['', ''])[1];
         const p = MappaPagine.dallIndice(l.indice, l.mappa, codice);
         if (!p || p.pdfDa === null || p.pdfA === null) {
-            out.motivi.push('confini PDF incompleti: conferma la mappa e la fine del capitolo');
+            out.motivi.push('confini PDF incompleti: conferma la corrispondenza delle pagine e la fine del capitolo');
             return out;
         }
         const seg = l.pdf.map(f => ({ ...f, base: (f.segmentoDa || 1) - 1 })).sort((a, b) => a.base - b.base);
@@ -285,7 +285,7 @@ const FontiStudio = (() => {
         if (!/^(?:[1-9]\d*|[ivxlcdm]+)$/i.test(t))
             throw Error('La citazione non indica una singola pagina precisa.');
         if (r.numerazione !== 'pdf' && l.mappa?.affidabilita !== 'esatta')
-            throw Error('Conferma la mappa delle pagine stampate prima del salto.');
+            throw Error('Conferma la corrispondenza delle pagine stampate prima del salto.');
         const assoluta = r.numerazione === 'pdf' ? Number(t) : MappaPagine.aPdf(l.mappa, t);
         const pagina = assoluta === null ? NaN : assoluta - (r.numerazione === 'pdf' ? 0 : (f.segmentoDa || 1) - 1);
         if (!Number.isSafeInteger(pagina) || pagina < 1 || !f.pagine || pagina > f.pagine)
@@ -417,13 +417,13 @@ const FontiStudioUI = (() => {
             svuota(v.corpo);
             const corpo = h('div.modulo.fonti-prepara');
             v.corpo.appendChild(corpo);
-            const libri = Stato.tutti('libro').filter(l => !l.deleted && l.materia.toLowerCase() === materia.toLowerCase());
+            const libri = libriScelta({ materia: m, serve: 'uno' }).filter(l => stessaMateria(l.materia, m));
             if (primaApertura) {
                 libro = libri.find(l => l.nome === pk.risorse.libri[m]?.nome) || (libri.length === 1 ? libri[0] : undefined);
                 primaApertura = false;
             }
-            const selezione = h('select', { 'aria-label': 'Libro da studiare' }, h('option', { value: '', selected: !libro || undefined }, 'Nuovo libro dai PDF'), ...libri.map(l => h('option', { value: l.id, selected: l.id === libro?.id || undefined }, l.nome)));
-            selezione.onchange = () => { libro = libri.find(l => l.id === selezione.value); prepara(); };
+            const selezione = campoLibro(() => libriScelta({ materia: m, serve: 'uno' }), libro?.id || '', { vuota: 'Nuovo libro dai PDF', materia: m, etichetta: 'Libro da studiare' });
+            selezione.addEventListener('change', () => { libro = Stato.prendi(selezione.value); prepara(); });
             const nomeLibro = h('input', { type: 'text', value: libro?.nome || '', placeholder: 'Nome del libro', 'aria-label': 'Nome del libro per i PDF' });
             const file = h('input', { type: 'file', accept: 'application/pdf', multiple: true, 'aria-label': 'Scegli il PDF da studiare' });
             const pagine = h('input', { type: 'text', placeholder: '5-8, 12-14', 'aria-label': 'Intervalli di pagine del PDF' });
@@ -539,28 +539,27 @@ const FontiStudioUI = (() => {
                 if (!files.length)
                     return;
                 invalida();
-                const mio = revisione;
+                const mio = revisione, n = nomeLibro.value.trim();
                 occupato(true);
                 try {
-                    const nome = nomeLibro.value.trim() || files[0].name.replace(/\.pdf$/i, ''), id = FontiStudio.idLibro(materia, nome), precedente = Stato.prendi(id);
-                    let pdf = [...precedente?.pdf || []], mappaNuova = null;
-                    for (const f of files) {
-                        stato.textContent = 'Leggo «' + f.name + '»…';
-                        const dati = new Uint8Array(await f.arrayBuffer());
-                        const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', dati))).map(x => x.toString(16).padStart(2, '0')).join('');
-                        const info = await TestoPdf.con(dati.slice(), async (doc) => ({ pagine: doc.numPages, mappa: MappaPagine.daEtichette(await doc.getPageLabels() || []) }));
-                        if (!valido() || !corpo.isConnected || mio !== revisione)
-                            return;
-                        const pdfId = 'locale-' + hash;
-                        if (!await PdfCache.conserva(pdfId, dati, hash))
-                            throw Error('PDF non salvato: spazio locale non disponibile.');
-                        const nuovoPdf = { ...pdf.find(p => p.nome === f.name), nome: f.name, id: pdfId, versione: hash, pagine: info.pagine };
-                        pdf = pdf.some(p => p.nome === f.name) ? pdf.map(p => p.nome === f.name ? nuovoPdf : p) : [...pdf, nuovoPdf];
-                        mappaNuova = info.mappa;
+                    stato.textContent = 'Leggo ' + files.length + ' PDF…';
+                    await caricaBibliotecaUI();
+                    const a = await BibliotecaUI.daDispositivo(files, m, '', undefined, libro && (!n || n === libro.nome) ? libro : { nome: n || files[0].name.replace(/\.pdf$/i, '') });
+                    let l = Stato.tutti('libro').find(x => !x.deleted && x.pdf.some(f => f.id === a.ids[0]));
+                    if (!valido() || !corpo.isConnected || mio !== revisione || !l) {
+                        if (!l)
+                            stato.textContent = a.note.join('. ');
+                        return;
                     }
-                    await salva({ ...precedente, id, type: 'libro', updatedAt: 0, nome, materia, pdf, fonte: precedente?.fonte || 'auto',
-                        mappa: precedente?.fonte === 'mano' || pdf.length > 1 ? precedente?.mappa || null : mappaNuova });
+                    const f = files.find(f => f.name === l.pdf[0].nome && !a.note.some(x => x.startsWith(f.name + ':')));
+                    if (f && l.fonte !== 'mano' && l.pdf.length === 1) {
+                        const mappa = await TestoPdf.con(new Uint8Array(await f.arrayBuffer()), async (doc) => MappaPagine.daEtichette(await doc.getPageLabels() || []));
+                        await salva(l = { ...l, mappa });
+                    }
+                    libro = l;
                     prepara(true, files[0].name);
+                    if (a.note.length)
+                        stato.textContent = a.note.join('. ');
                 }
                 catch (e) {
                     messaggio(e);

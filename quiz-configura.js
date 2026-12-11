@@ -1,7 +1,7 @@
 "use strict";
 function configuraQuizComposto(pre, presenti) {
     const o = { tipo: 'deboli', materie: [], n: 18, esame: false, minuti: Simulazioni.minutiPredefiniti(), ...pre };
-    const sim = !!o.piano;
+    const sim = !!o.piano || !!o.sim;
     const corpo = h('div.modulo');
     const passi = new Map();
     if (!sim)
@@ -36,7 +36,7 @@ function configuraQuizComposto(pre, presenti) {
     function disegna() {
         svuota(corpo);
         const parti = [
-            sim ? h('p.tenue.piccolo', null, 'Domande di tutte le schede studiate, alternate tra le materie. Correzione alla fine; domani la revisione riapre solo le sbagliate.')
+            sim ? h('p.tenue.piccolo', null, 'Domande di tutte le schede studiate, alternate tra le materie. Correzione alla fine' + (o.piano ? '; domani la revisione riapre solo le sbagliate.' : '.'))
                 : riga('Cosa', seg([['deboli', '🎯 Punti deboli'], ['cumulativo', '📚 Cumulativo']], o.tipo, v => { o.tipo = v; })),
             !sim && (!o.step || o.tipo === 'deboli') ? h('p.tenue.piccolo', null, o.tipo === 'deboli' ? 'Concetti da studiare, da consolidare o con la verifica scaduta: 3 domande per concetto, dal più debole.'
                 : 'Una domanda per concetto da tutte le schede studiate, dal ricordo più basso, alternate tra le materie.') : null,

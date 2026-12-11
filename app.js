@@ -1510,7 +1510,21 @@ function tendina(icona, voci, titolo = 'Altro') {
             return;
         }
         const r = b.getBoundingClientRect();
-        const menu = h('div.tendina-menu', { role: 'menu' }, ...voci().filter(Boolean).map(v => h('button' + (v.attiva ? '.attiva' : '') + (v.pericolo ? '.pericolo' : ''), { role: 'menuitem', type: 'button', onclick: (ev) => { ev.stopPropagation(); chiudi(); v.azione(); } }, v.testo)));
+        const menu = h('div.tendina-menu', { role: 'menu' });
+        let box = menu, g = '';
+        for (const v of voci()) {
+            if (!v)
+                continue;
+            if ((v.gruppo || '') !== g) {
+                g = v.gruppo || '';
+                box = g ? h('div', { role: 'group', 'aria-label': g }, h('div.tendina-gruppo', { 'aria-hidden': 'true' }, g)) : menu;
+                if (g)
+                    menu.append(box);
+            }
+            if (v.pericolo && menu.childElementCount)
+                (box = menu).append(h('div.tendina-sep', { role: 'separator' }));
+            box.append(h('button' + (v.attiva ? '.attiva' : '') + (v.pericolo ? '.pericolo' : ''), { role: 'menuitem', type: 'button', onclick: (ev) => { ev.stopPropagation(); chiudi(); v.azione(); } }, v.testo));
+        }
         radice().appendChild(menu);
         const mw = menu.offsetWidth, mh = menu.offsetHeight, W = innerWidth, H = innerHeight;
         menu.style.left = Math.max(8, Math.min(W - mw - 8, r.right - mw)) + 'px';
@@ -4271,7 +4285,7 @@ async function chiediDrive(a, forza = false) {
     }
     if (!forza && a.driveNo === Appunti.impronta(a))
         return;
-    const s = await chiedi('Salvare «' + a.titolo + '» su Drive?', [{ testo: a.drive ? '☁︎ Aggiorna la copia' : '☁︎ Salva su Drive', valore: 'si' }], 'Copia .md' + (!manoVuota(a.mano) ? ' + pagina a mano in PNG' : '') + ' in «Calendario personale/Appunti». L\'appunto resta comunque salvato nell\'app.' + (forza ? '' : ' Se annulli, non te lo richiedo finché non lo modifichi.'));
+    const s = await chiedi('Salvare «' + a.titolo + '» su Drive?', [{ testo: a.drive ? '☁︎ Aggiorna la copia' : '☁ Salva su Drive', valore: 'si' }], 'Copia .md' + (!manoVuota(a.mano) ? ' + pagina a mano in PNG' : '') + ' in «Calendario personale/Appunti». L\'appunto resta comunque salvato nell\'app.' + (forza ? '' : ' Se annulli, non te lo richiedo finché non lo modifichi.'));
     if (s !== 'si') {
         const x = forza ? null : Stato.prendi(a.id);
         if (x) {
@@ -4292,6 +4306,7 @@ async function chiediDrive(a, forza = false) {
     await su();
 }
 const tutorDi = (a) => Dominio.promptTutor(Spiega.materia(a.titolo + ' ' + (a.sub ? nomeMateria(materiaDi(a.sub)) : '')));
+let audioAppunto = null;
 function apriAppunto(a, extra = {}, alRiassunto = false) {
     const ap = a ? { ...a } : Appunti.nuovo(extra);
     let cambiato = false;
@@ -4373,11 +4388,13 @@ function apriAppunto(a, extra = {}, alRiassunto = false) {
         modifica();
     };
     const aCapo = (pref) => { const s = testo.selectionStart, e = testo.selectionEnd, ini = testo.value.lastIndexOf('\n', s - 1) + 1; scriviIn(pref, ini, ini); testo.setSelectionRange(s + pref.length, e + pref.length); modifica(); };
-    const barra = h('div.appunto-barra', null, h('button', { title: 'Titolo', onclick: () => aCapo('# ') }, 'H'), h('button', { title: 'Punto', onclick: () => aCapo('- ') }, '•'), h('button', { title: 'Domanda :: risposta', onclick: () => inserisci('', ' :: ', '') }, '::'), h('button.ai', { title: 'Domande con l\'AI', onclick: () => { salvaOra(); aiDomande(Stato.prendi(ap.id) || ap, r => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + r.join('\n') + '\n'; modifica(); salvaOra(); avviso('🃏 ' + r.length + ' domande aggiunte.'); }); } }, '✨'), h('button', { title: 'Registra o carica una lezione audio', 'aria-label': 'Lezione audio', onclick: () => audioOra() }, '🎙'), h('button', { title: 'Anteprima', onclick: (e) => { const on = !!anteprima.hidden; anteprima.hidden = !on; testo.hidden = on; e.currentTarget.classList.toggle('attivo', on); if (on) {
+    const barra = h('div.appunto-barra', null, h('button', { title: 'Titolo', onclick: () => aCapo('# ') }, 'H'), h('button', { title: 'Punto', onclick: () => aCapo('- ') }, '•'), h('button', { title: 'Domanda :: risposta', onclick: () => inserisci('', ' :: ', '') }, '::'), h('button', { title: 'Anteprima', onclick: (e) => { const on = !!anteprima.hidden; anteprima.hidden = !on; testo.hidden = on; e.currentTarget.classList.toggle('attivo', on); if (on) {
             anteprima.innerHTML = conLink(htmlCarta(testo.value.replace(SEP_CARTA, ' → '), 'mostra'));
             caricaImmagini(anteprima);
             attivaLink(anteprima, () => { salvaOra(); cambiato = false; v.chiudi(); });
         } } }, '👁'), tendina('▾', () => [
+        { testo: '✨  Domande con l’AI', azione: () => { salvaOra(); aiDomande(Stato.prendi(ap.id) || ap, r => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + r.join('\n') + '\n'; modifica(); salvaOra(); avviso('🃏 ' + r.length + ' domande aggiunte.'); }); } },
+        { testo: '🎙  Lezione audio', azione: () => audioOra() },
         { testo: '⇥  Rientra (sotto-punto)', azione: () => aCapo('  ') },
         { testo: '{ }  Completamento', azione: () => inserisci('{{', '}}', 'parola') },
         { testo: '[[ ]]  Collegamento a un appunto', azione: () => inserisci('[[', ']]', 'titolo') },
@@ -4395,7 +4412,9 @@ function apriAppunto(a, extra = {}, alRiassunto = false) {
             } },
     ], 'Altri strumenti di scrittura'));
     const bollaCalcolo = calcoliInTesto(testo, modifica);
-    const audioOra = () => { salvaOra(); const col = collegato(); lezioneAudio({ titolo: titolo.value.trim(), step: col.sub ? Studio.etichetta(col.sub) : '', testo: testo.value }, md => { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + md; modifica(); salvaOra(); const crea = () => aiDomande(Stato.prendi(ap.id) || ap, rr => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + rr.join('\n') + '\n'; modifica(); salvaOra(); }); avviso('🎙 Trascrizione aggiunta.', 6000, crea, [{ testo: '✨ Crea domande e carte', fn: crea }]); }); };
+    if (!navigator.webdriver || window.__aiutiAuto)
+        setTimeout(() => conAiuti(() => Aiuti.uno('apstrumenti'), true), 700);
+    const audioOra = audioAppunto = () => { salvaOra(); const col = collegato(); lezioneAudio({ titolo: titolo.value.trim(), step: col.sub ? Studio.etichetta(col.sub) : '', testo: testo.value }, md => { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + md; modifica(); salvaOra(); const crea = () => aiDomande(Stato.prendi(ap.id) || ap, rr => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + rr.join('\n') + '\n'; modifica(); salvaOra(); }); avviso('🎙 Trascrizione aggiunta.', 6000, crea, [{ testo: '✨ Crea domande e carte', fn: crea }]); }); };
     const azioneTesta = async (s) => {
         if (s === 'drive') {
             salvaOra();
@@ -4458,8 +4477,11 @@ function apriAppunto(a, extra = {}, alRiassunto = false) {
             v.chiudi();
         }
     };
-    v.barra.append(tendina('⋯', () => [].concat(modo === 'mano' ? [{ testo: (scheda?.classList.contains('dettagli') ? '✓ ' : '') + '🔗 Step e carte dell’appunto', azione: () => scheda?.classList.toggle('dettagli') }] : []).concat([['🗣 Spiegamelo (Feynman)', 'feyn'], ['📑 Vista Cornell', 'cornell'], ['🧠 Copri e ricorda', 'copri'], ['✨ Riscontro AI sul riassunto', 'airiass'], ['☁︎ Salva su Drive', 'drive'], ['🃏 Ripassa le sue carte', 'carte'], ['🎯 Quiz da questo appunto', 'quiz']].map(([t, k]) => ({ testo: t, azione: () => azioneTesta(k) })))
-        .concat([{ testo: '🗑 Elimina appunto', azione: () => azioneTesta('del'), pericolo: true }]), 'Azioni dell\'appunto'));
+    const studia = [['🗣 Spiegamelo (Feynman)', 'feyn'], ['📑 Vista Cornell', 'cornell'], ['🧠 Copri e ricorda', 'copri'], ['✨ Riscontro AI sul riassunto', 'airiass'], ['🃏 Ripassa le sue carte', 'carte'], ['🎯 Quiz da questo appunto', 'quiz']];
+    v.barra.append(tendina('⋯', () => [...studia.map(([t, k]) => ({ testo: t, gruppo: 'Studia', azione: () => azioneTesta(k) })),
+        modo === 'mano' ? { testo: (scheda?.classList.contains('dettagli') ? '✓ ' : '') + '🔗 Step e carte dell’appunto', gruppo: 'Collega', azione: () => { scheda?.classList.toggle('dettagli'); } } : null,
+        { testo: '☁ Salva su Drive', gruppo: 'Collega', azione: () => azioneTesta('drive') },
+        { testo: '🗑 Elimina appunto', azione: () => azioneTesta('del'), pericolo: true }], 'Azioni dell\'appunto'));
     const scambio = h('div.segmenti.appunto-modo');
     const leggiOra = () => {
         salvaOra();
@@ -4538,7 +4560,7 @@ function apriAppunto(a, extra = {}, alRiassunto = false) {
                 await allegaFile(f);
         } });
     async function daBiblioteca() {
-        if (!Stato.tutti('libro').some(l => !l.deleted && (l.pdf || []).some(x => x.id))) {
+        if (!libriScelta().length) {
             fileIns.click();
             return;
         }
@@ -4586,14 +4608,14 @@ function apriAppunto(a, extra = {}, alRiassunto = false) {
         }
     }
     const opzMano = { allaCarta: aggiungiCarta, extra: () => [
-            { testo: pieno ? '⤡ Esci dal tutto schermo' : '⤢ Tutto schermo', azione: () => { if (pieno)
+            { testo: pieno ? '⤡ Esci dal tutto schermo' : '⤢ Tutto schermo', gruppo: 'Foglio', azione: () => { if (pieno)
                     history.back();
                 else
                     mettiPieno(true); } },
             { testo: '⌨ Leggi la mia scrittura (AI)', azione: leggiOra },
             { testo: '📎 Inserisci PDF, slide, foto o testo', azione: () => void daBiblioteca() },
             pieno ? { testo: '🎙 Lezione audio', azione: () => audioOra() } : null,
-            pieno ? { testo: (testoAperto ? '✓ ' : '') + 'Aa Testo e strumenti di scrittura', attiva: testoAperto, azione: () => apriTesto(!testoAperto) } : null
+            pieno ? { testo: (testoAperto ? '✓ ' : '') + 'Aa Testo e strumenti di scrittura', gruppo: 'Foglio', attiva: testoAperto, azione: () => apriTesto(!testoAperto) } : null
         ] };
     function mostraModo() {
         svuota(scambio);
@@ -4869,6 +4891,40 @@ const MODELLI_APPUNTO = [
     { id: 'definizione', nome: 'Definizione', sotto: 'Termine · esempio · differenze', testo: '# Termine\n- Definizione di termine :: \n\n# Esempio\n- \n\n# Differenze\n- Differenza con concetto simile :: \n', sf: 'righe' },
     { id: 'confronto', nome: 'Confronto', sotto: 'A vs B: somiglianze e differenze', testo: '# A\n- \n\n# B\n- \n\n# Differenze chiave\n- Differenza tra A e B :: \n', sf: 'righe' },
 ];
+
+const ArchivioQuiz = (() => {
+    const qcreato = (sk) => { const r = /^qc-/.test(sk) ? Stato.prendi(sk) : null; return r && !r.deleted && r.type === 'qcreato' ? r : null; };
+    function scheda(sk) {
+        const qc = qcreato(sk);
+        if (qc)
+            return qc.domande || [];
+        const imc = Dominio.domandeDi(sk);
+        return imc ? Banca.applica(imc.map(d => ({ ...d })), sk) : null;
+    }
+    const domanda = (sk, id) => (scheda(sk) || []).find(d => d.id === id) || null;
+    function locali(daRivedere = false) {
+        const out = [];
+        for (const r of Stato.tutti('qcreato'))
+            if (!r.deleted) {
+                for (const d of r.domande || [])
+                    if (d && d.id)
+                        out.push({ d, origine: 'miei', sk: r.id, titolo: r.titolo });
+                if (daRivedere)
+                    for (const x of r.daRivedere || [])
+                        if (x && x.domanda)
+                            out.push({ d: x.domanda, origine: 'miei', sk: r.id, titolo: r.titolo, daRivedere: true });
+            }
+        for (const b of Stato.tutti('bancaimc'))
+            if (!b.deleted)
+                for (const d of scheda(b.sk) || [])
+                    out.push({ d, origine: d.nuova ? 'aggiunta' : 'importato', sk: b.sk, titolo: trovaScheda(b.sk)?.s.titolo || b.sk });
+        for (const m of Stato.tutti('modq'))
+            if (!m.deleted && m.nuova && !m.nascosta && m.campi && !Dominio.domandeDi(m.sk))
+                out.push({ d: { ...m.campi, id: m.qid, sk: m.sk, mod: true, nuova: true }, origine: 'aggiunta', sk: m.sk, titolo: trovaScheda(m.sk)?.s.titolo || m.sk });
+        return out;
+    }
+    return { scheda, domanda, locali };
+})();
 
 const Assistente = (() => {
     const carica = () => caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined');
@@ -5432,7 +5488,11 @@ function avviaCarte(ids, titolo = 'Flashcard', opz = {}) {
     }
     let modo = imp().modoCarte || 'gira', modoOra = modo;
     let i = 0, giuste = 0, fatte = 0, girata = false, t0 = Date.now(), ripetute = new Map();
-    const v = visore('🃏 ' + titolo, () => disegna());
+    const v = visore('🃏 ' + titolo, () => { Ascolta.ferma(); disegna(); });
+    let leggi = () => [];
+    if (Ascolta.puo())
+        v.barra.appendChild(h('button.chip.piccolo' + (Ascolta.on() ? '.on' : ''), { type: 'button', 'data-az': 'ascolta', 'aria-pressed': String(Ascolta.on()), 'aria-label': 'Ascolta', title: 'Leggi ad alta voce',
+            onclick: (e) => { const b = e.currentTarget, on = Ascolta.cambia(); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); Ascolta.dici(leggi); } }, '🔊'));
     const contatore = h('span.carte-contatore');
     const sceltaModo = h('div.segmenti.carte-modi', null, [['gira', 'Gira'], ['scelta', 'Scelta'], ['scrivi', 'Scrivi']].map(([m, t]) => h('button' + (m === modo ? '.attivo' : ''), { onclick: (e) => { modo = m; const i2 = imp(); i2.modoCarte = m; Stato.salva(i2, true); sceltaModo.querySelectorAll('button').forEach(b => b.classList.toggle('attivo', b === e.target)); mostra(); } }, t)));
     v.barra.appendChild(contatore);
@@ -5481,7 +5541,9 @@ function avviaCarte(ids, titolo = 'Flashcard', opz = {}) {
         area.append(etich, carta);
         caricaImmagini(carta);
         const gira = () => { if (girata)
-            return; girata = true; carta.classList.add('girata'); };
+            return; girata = true; carta.classList.add('girata'); leggi = () => [retro.textContent || '']; Ascolta.dici(leggi); };
+        leggi = () => [fronte.textContent || ''];
+        Ascolta.dici(leggi);
         const voti = () => {
             const iv = Carte.anteprima(x), nomi = ['Di nuovo', 'Difficile', 'Bene', 'Facile'];
             const testoIv = (d) => d === 0 ? '<10 min' : d < 30 ? d + ' g' : d < 365 ? Math.round(d / 30) + ' mesi' : '1 anno+';
@@ -6355,11 +6417,10 @@ const CreaQuiz = (() => {
         return { el, drive, occupato: () => occupato };
     }
     async function nuovo(pre = {}) {
-        const materie = Array.from(new Set((Drive.eProprietario() ? ['Chimica', 'Biologia', 'Fisica'] : Stato.tutti('materia').map(m => m.nome)).concat(Stato.tutti('pacchetto').flatMap(r => ((r.contenuto && r.contenuto.materie) || []).map((m) => m.nome))).filter(Boolean)));
         const arg = h('input.campo', { type: 'text', value: pre.argomento || '', placeholder: 'Argomento preciso (es. «leve del corpo umano e guadagno meccanico»)' });
-        if (pre.materia && !materie.includes(pre.materia))
-            materie.push(pre.materia);
-        const mat = campoMateria(materie.map(m => [m, m]), materie.find(m => pre.materia && n2(pre.materia) === n2(m)) || '', nome => { materiaPerNome(nome); return nome.trim(); });
+        const mat = campoMateria(materieScelta(pre.materia).map(([, n]) => [n, n]), pre.materia || '', nome => { materiaPerNome(nome); return nome.trim(); }, true);
+        if (pre.materia && !mat.value)
+            mat.value = pre.materia;
         let cosa = pre.cosa || 'misto';
         const cose = [['misto', 'Misto (come le schede)'], ['teoria', 'Teoria e definizioni'], ['problemi', 'Problemi con calcoli'], ['trabocchetti', 'Trabocchetti']];
         const chips = h('div.chips', null, ...cose.map(([k, t]) => h('button.chip' + (k === cosa ? '.attivo' : ''), { type: 'button', onclick: (e) => { cosa = k; chips.querySelectorAll('.chip').forEach(c => c.classList.remove('attivo')); e.target.classList.add('attivo'); } }, t)));
@@ -6377,7 +6438,7 @@ const CreaQuiz = (() => {
         const minuti = h('input.campo', { type: 'number', min: 1, max: 480, value: pre.minuti || 20 });
         const riferimento = selettore([['', 'Nessuno'], ...tutti().filter(r => r.domande.length).map(r => [r.id, r.titolo])], '');
         const difficolta = selettore([['', 'Adatta al materiale'], ['base', 'Base'], ['intermedia', 'Intermedia'], ['avanzata', 'Avanzata']], '');
-        const libri = Stato.tutti('libro').filter(l => !l.deleted && (l.pdf || []).some(p => p.id));
+        const libri = libriScelta({ materia: pre.materia });
         const gruppo = (eti, pre, v) => v.length ? h('optgroup', { label: eti }, ...v.map(([id, t]) => h('option', { value: pre + id }, t))) : null;
         const fonte = h('select.campo', { 'aria-label': 'Fonte', onchange: async () => {
                 const [k, id] = [fonte.value.slice(0, 2), fonte.value.slice(2)];
@@ -6454,6 +6515,10 @@ const CreaQuiz = (() => {
                     avviso('Scrivi l’argomento del quiz.');
                     return false;
                 }
+                if (!mat.value) {
+                    avviso('Scegli la materia del quiz (o scrivine una nuova).');
+                    return false;
+                }
                 if (!scelte.length && !testo.value.trim()) {
                     avviso('Incolla un testo o scegli una fonte da Drive.');
                     return false;
@@ -6495,7 +6560,7 @@ const CreaQuiz = (() => {
                 const parti = () => {
                     const modello = Stato.prendi(riferimento.value);
                     const stile = modello?.domande.slice(0, 2).map(d => JSON.stringify({ q: d.q, lv: d.lv, opzioni: d.o, spiegazione: d.e })).join('\n');
-                    avvia({ minuti: minuti.valueAsNumber, pianoId: pre.pianoId, voceId: pre.voceId, argomento: arg.value.trim(), materia: mat.value || 'Studio', cosa: { misto: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', teoria: 'soprattutto teoria e definizioni (Sbarramento), qualche applicativa', problemi: 'soprattutto problemi con calcoli (Problema), con passaggi numerici completi', trabocchetti: 'soprattutto trabocchetti sugli errori tipici' }[cosa], extra: [extra.value.trim(), stile && 'Esempi solo di stile, verifica il contenuto sulle fonti: ' + stile.slice(0, 3000), difficolta.value && 'Difficoltà ' + difficolta.value].filter(Boolean).join(' · '), testoIncollato: testo.value.trim(), fonti: scelte, pianoSchede, nMcq: nM * (pianoSchede?.length || 1), nFill: nF * (pianoSchede?.length || 1) });
+                    avvia({ minuti: minuti.valueAsNumber, pianoId: pre.pianoId, voceId: pre.voceId, argomento: arg.value.trim(), materia: mat.value, cosa: { misto: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', teoria: 'soprattutto teoria e definizioni (Sbarramento), qualche applicativa', problemi: 'soprattutto problemi con calcoli (Problema), con passaggi numerici completi', trabocchetti: 'soprattutto trabocchetti sugli errori tipici' }[cosa], extra: [extra.value.trim(), stile && 'Esempi solo di stile, verifica il contenuto sulle fonti: ' + stile.slice(0, 3000), difficolta.value && 'Difficoltà ' + difficolta.value].filter(Boolean).join(' · '), testoIncollato: testo.value.trim(), fonti: scelte, pianoSchede, nMcq: nM * (pianoSchede?.length || 1), nFill: nF * (pianoSchede?.length || 1) });
                 };
                 if (pianoSchede) {
                     const n = pianoSchede.length;
@@ -6599,18 +6664,19 @@ const CreaQuiz = (() => {
         const r = Stato.prendi('ps-' + stepId);
         return r && !r.deleted ? r : { id: 'ps-' + stepId, type: 'pipestep', updatedAt: 0, stepId, schedaProlissa: 'bozza', schedaCondensata: 'bozza' };
     };
-    const ICONA_PIPE = { bozza: '✏️ bozza', pronta: '✅ pronta', verificata: '🔒 verificata' };
+    const ICONA_PIPE = { bozza: 'bozza', pronta: 'pronta', verificata: 'verificata' };
     function pannelloPipeline(stepId) {
         const box = h('div.gruppo.cq-pipe');
         const disegna = () => {
             svuota(box);
             if (!stepId) {
-                box.append(h('div.tenue.piccolo', null, 'Scrivi lo step (es. «C-3.2») per vedere la pipeline di studio.'));
+                box.hidden = true;
                 return;
             }
+            box.hidden = false;
             const p = statoPipe(stepId), dom = archivio().filter(d => Neuro.stepDi(d) === stepId || d.sk === stepId || d.subtopic === stepId), cop = Neuro.copertura(dom);
             const giro = (k) => { const r = statoPipe(stepId); r[k] = Neuro.prossimoStato(r[k]); Stato.salva(r, true); disegna(); };
-            box.append(h('div.gruppo-titolo', null, 'Pipeline di studio · ' + stepId), h('div.chips', null, h('button.chip', { type: 'button', title: 'Tocca per cambiare stato', onclick: () => giro('schedaProlissa') }, '📚 Scheda prolissa: ' + ICONA_PIPE[p.schedaProlissa]), h('button.chip', { type: 'button', title: 'Tocca per cambiare stato', onclick: () => giro('schedaCondensata') }, '⚡ Scheda condensata: ' + ICONA_PIPE[p.schedaCondensata])), h('div.piccolo', null, '🧩 Quiz bank: ' + cop.quizBankCount + ' domande · Bloom ' + [1, 2, 3, 4].map(b => b + ':' + cop.bloom[b]).join(' ') + ' · copertura ' + cop.pct + '%'
+            box.append(h('div.gruppo-titolo', null, 'Pipeline di studio · ' + stepId), h('div.chips', null, h('button.chip', { type: 'button', title: 'Tocca per cambiare stato', onclick: () => giro('schedaProlissa') }, 'Scheda prolissa: ' + ICONA_PIPE[p.schedaProlissa]), h('button.chip', { type: 'button', title: 'Tocca per cambiare stato', onclick: () => giro('schedaCondensata') }, 'Scheda condensata: ' + ICONA_PIPE[p.schedaCondensata])), h('div.piccolo', null, 'Banca quiz: ' + cop.quizBankCount + ' domande · Bloom ' + [1, 2, 3, 4].map(b => b + ':' + cop.bloom[b]).join(' ') + ' · copertura ' + cop.pct + '%'
                 + (cop.mancanti.length && cop.quizBankCount ? ' (mancano i livelli ' + cop.mancanti.join(', ') + ')' : '')));
         };
         disegna();
@@ -6625,27 +6691,34 @@ const CreaQuiz = (() => {
         });
     }
     function leggero(pre = {}) {
-        const v = visore('⚡ Creaquiz Leggero', () => { });
-        const titolo = h('input.campo', { type: 'text', value: pre.titolo || '', placeholder: 'Titolo del quiz (es. «Enzimi — ripasso lampo»)' });
-        const materia = h('input.campo', { type: 'text', value: pre.materia || '', placeholder: 'Materia (es. Biologia)' });
-        const step = h('input.campo', { type: 'text', value: pre.stepId || '', placeholder: 'Step / micro-argomento (facoltativo, es. B-2.1)' });
-        const testo = h('textarea.campo', { rows: 8, value: pre.testo || '', placeholder: 'Incolla qui il JSON delle domande (anche «sporco»: blocchi ```json, virgole finali, chiavi question/options/answer) oppure appunti e testo breve per i completamenti automatici.' });
-        const app = Appunti.tutti().slice(0, 60);
-        const selApp = h('select.campo', null, h('option', { value: '' }, '— oppure prendi i punti chiave da un appunto —'), ...app.map(a => h('option', { value: a.id }, a.titolo || '(senza titolo)')));
+        const v = visore('Scrivi o importa domande', () => { });
+        const campo = (nome, el) => h('label.cql-campo', null, h('span', null, nome), el);
+        const materia = campoMateria(materieScelta(pre.materia).map(([, n]) => [n, n]), pre.materia || '', nome => { materiaPerNome(nome); return nome.trim(); }, true);
+        if (pre.materia && !materia.value)
+            materia.value = pre.materia;
+        const codMat = () => codiciMaterie().find(c => stessaMateria(c, materia.value)) || materia.value;
+        const titolo = h('input.campo', { type: 'text', value: pre.titolo || '', placeholder: 'Es. Enzimi, ripasso lampo' });
+        const step = h('input.campo', { type: 'text', value: pre.stepId || '', placeholder: 'Facoltativo, es. B-2.1' });
+        const testo = h('textarea.campo', { rows: 6, value: pre.testo || '', 'aria-label': 'Domande in JSON o testo', placeholder: 'Incolla il JSON delle domande o un testo' });
+        const app = Appunti.tutti().filter(a => (a.testo || '').trim()).slice(0, 60);
         const badge = h('div.cq-badge'), anteprima = h('div.tenue.piccolo');
-        const elencoDomande = h('div'), escluse = new Set();
+        const elencoDomande = h('div.cql-domande'), escluse = new Set();
+        const testa = h('div.cql-testa'), elenco = h('div.gruppo.cql-elenco', { hidden: true }, testa, badge, anteprima, elencoDomande);
         const estratti = h('textarea.campo', { rows: 4, value: pre.testo || '' });
         const lettore = paginePdf(estratti);
         const pipe = h('div');
         let pronte = [];
         const idQuiz = 'qc-' + uid();
+        const conta = h('span.cql-conta'), salvaBtn = h('button.btn.cql-salva', { type: 'button', onclick: () => void salva() }, conta);
+        const leggiBtn = h('button.btn.cql-leggi', { type: 'button', onclick: () => daTesto(testo.value) }, 'Leggi');
         const disegna = () => {
             svuota(elencoDomande);
+            svuota(testa);
             for (const [i, d] of pronte.entries()) {
-                elencoDomande.append(h('div', null, h('label', null, h('input', { type: 'checkbox', checked: !escluse.has(d.id), onchange: (e) => { if (e.target.checked)
+                elencoDomande.append(h('div.cql-domanda', null, h('label', null, h('input', { type: 'checkbox', checked: !escluse.has(d.id), onchange: (e) => { if (e.target.checked)
                         escluse.delete(d.id);
                     else
-                        escluse.add(d.id); } }), d.q), h('button.chip', { onclick: () => Editor.apri(d, idQuiz, nuova => {
+                        escluse.add(d.id); disegna(); } }), h('span', null, d.q)), h('button.btn-ico', { type: 'button', 'aria-label': 'Modifica domanda', title: 'Modifica domanda', onclick: () => Editor.apri(d, idQuiz, nuova => {
                         if (!nuova)
                             return;
                         if (!Neuro.deduplica([nuova], archivio().concat(pronte.filter(x => x !== d))).nuove.length) {
@@ -6654,15 +6727,28 @@ const CreaQuiz = (() => {
                         }
                         pronte[i] = { ...nuova, id: d.id };
                         disegna();
-                    }, true) }, 'Modifica domanda')));
+                    }, true) }, icona('matita', 18))));
             }
+            const n = pronte.filter(d => !escluse.has(d.id)).length;
+            elenco.hidden = !pronte.length;
+            if (pronte.length)
+                testa.append(h('span', null, 'Pronte da salvare: ', h('span.cql-conta', null, String(n))), h('button.btn-testo', { type: 'button', onclick: async () => { if (await chiedi('Svuotare l’elenco?', [{ testo: 'Svuota', valore: '1', pericolo: true }], 'Le domande non salvate vanno perse.')) {
+                        pronte = [];
+                        escluse.clear();
+                        badge.textContent = '';
+                        anteprima.textContent = '';
+                        disegna();
+                    } } }, 'Svuota'));
+            conta.textContent = n ? 'Salva ' + n + (n === 1 ? ' domanda' : ' domande') + ' e apri' : 'Salva e apri il quiz';
+            leggiBtn.classList.toggle('neutro', !!pronte.length);
+            salvaBtn.classList.toggle('neutro', !pronte.length);
         };
         const mostra = (dom, extra) => {
             const d = Neuro.deduplica(dom, archivio().concat(pronte));
             pronte = pronte.concat(d.nuove.map(x => ({ ...x, id: idQuiz + '-' + uid(), sk: idQuiz, gen: true })));
-            disegna();
             badge.textContent = d.badge;
-            anteprima.textContent = extra.filter(Boolean).join(' · ') + (pronte.length ? (extra.some(Boolean) ? ' · ' : '') + 'Pronte da salvare: ' + pronte.length : '');
+            anteprima.textContent = extra.filter(Boolean).join(' · ');
+            disegna();
         };
         const daTesto = (t) => {
             if (!t.trim()) {
@@ -6675,52 +6761,87 @@ const CreaQuiz = (() => {
             }
             const r = Neuro.importa(t, idQuiz);
             if (r.errore && !r.domande.length) {
-                avviso('⚠️ ' + r.errore, 6000);
+                avviso(r.errore, 6000);
                 return;
             }
-            mostra(r.domande, [r.riparazioni.length ? '🔧 ' + r.riparazioni.join(', ') : '', r.scartate ? r.scartate + ' scartate (incomplete)' : '']);
+            mostra(r.domande, [r.riparazioni.length ? 'Riparato: ' + r.riparazioni.join(', ') : '', r.scartate ? r.scartate + ' scartate (incomplete)' : '']);
         };
         const daCloze = (t) => {
+            if (!t.trim()) {
+                avviso('Incolla prima qualcosa.');
+                return;
+            }
             const c = Neuro.cloze(t, { sk: idQuiz, stepId: step.value.trim() || undefined, max: 12 });
             if (!c.length) {
                 avviso('Non ho trovato frasi chiave adatte (servono frasi complete; **grassetto** sui termini aiuta).', 6000);
                 return;
             }
-            mostra(c, ['✂️ ' + c.length + ' completamenti dalle frasi chiave (senza AI)']);
+            mostra(c, [c.length + ' completamenti dalle frasi chiave, senza AI']);
         };
+        const caricaFile = async () => { for (const t of await leggiFile('.json,.imcpack,application/json'))
+            if (t)
+                daTesto(t); };
+        const daDrive = async () => { try {
+            for (const f of await scegliFileDrive({ titolo: 'Scegli uno o più quiz JSON o .imcpack', multi: true }))
+                daTesto(await Drive.scaricaTesto(f.id));
+        }
+        catch {
+            avviso('Impossibile leggere il quiz da Drive.');
+        } };
+        const usaAppunto = (a) => { if (!step.value.trim() && (a.micro || a.sub)) {
+            step.value = String(a.micro || a.sub);
+            aggiornaPipe();
+        } daCloze(a.testo); };
+        const daAppunto = () => {
+            if (!app.length) {
+                avviso('Nessun appunto con del testo.');
+                return;
+            }
+            const fg = foglio({ titolo: 'Da un appunto', corpo: h('div.modulo', null, h('div.tenue.piccolo', null, 'Completamenti dai punti chiave dell’appunto, senza AI.'), h('div.gruppo', null, app.map(a => h('button.voce-lista', { type: 'button', onclick: () => { fg.chiudi(); usaAppunto(a); } }, icona('appunti', 18), h('span.voce-corpo', null, h('span.voce-titolo', null, a.titolo || 'Appunto senza titolo')))))) });
+        };
+        const aMano = () => Editor.apri(null, idQuiz, d => { if (d)
+            mostra([d], ['Domanda scritta a mano']); }, true);
         const nAI = h('input.campo', { type: 'number', min: 1, max: 60, value: 10, style: { width: '6em' } });
         const breaker = h('div');
         const generaAI = async () => {
             const n = Math.max(1, Math.min(60, parseInt(nAI.value, 10) || 10)), arg = titolo.value.trim() || step.value.trim() || 'il testo incollato';
-            const prompt = Neuro.promptGemini({ argomento: arg, materia: materia.value.trim() || undefined, archetipo: Dominio.archetipoMateria(materia.value.trim()), n, testo: testo.value.trim() || undefined, stepId: step.value.trim() || undefined });
+            const prompt = Neuro.promptGemini({ argomento: arg, materia: materia.value || undefined, archetipo: Dominio.archetipoMateria(codMat()), n, testo: testo.value.trim() || undefined, stepId: step.value.trim() || undefined });
             svuota(breaker);
             if (Neuro.serveBreaker(n) && !Dominio.senzaAI() && IA.unaChiave) {
-                nuovo({ argomento: arg, materia: materia.value.trim(), testoIncollato: testo.value.trim(), nMcq: n, nFill: 0 });
+                nuovo({ argomento: arg, materia: materia.value, testoIncollato: testo.value.trim(), nMcq: n, nFill: 0 });
                 return;
             }
             if (Dominio.senzaAI() || !IA.unaChiave) {
-                breaker.append(h('div.qz-neuro', null, h('b', null, '🛑 AI dell\'app non disponibile: usa Gemini sul web'), h('p.piccolo', null, '1) Copia il prompt · 2) incollalo in Gemini · 3) incolla qui sopra il JSON che ti restituisce e premi «Leggi JSON».'), h('button.btn', { type: 'button', onclick: async () => { try {
-                        await navigator.clipboard.writeText(prompt);
-                        avviso('Prompt copiato: incollalo in Gemini.');
-                    }
-                    catch (_) {
-                        testo.value = prompt;
-                        avviso('Appunti non disponibili: il prompt è nel riquadro, copialo da lì.', 6000);
-                    } } }, '📋 Copia Prompt Ottimizzato per Gemini')));
+                breaker.append(h('div.qz-neuro', null, h('b', null, 'AI dell\'app non disponibile: usa un chatbot sul web'), h('p.piccolo', null, '1) Copia il prompt · 2) incollalo in un chatbot (Gemini, ChatGPT, Claude…) · 3) incolla qui sopra il JSON che ti restituisce e premi «Leggi».'), h('button.btn', { type: 'button', onclick: async () => {
+                        try {
+                            await navigator.clipboard.writeText(prompt);
+                            avviso('Prompt copiato: incollalo nel chatbot.');
+                        }
+                        catch (_) {
+                            const r = h('textarea.campo', { rows: 4, readOnly: true, 'aria-label': 'Prompt da copiare', value: prompt });
+                            breaker.querySelector('textarea')?.remove();
+                            breaker.append(r);
+                            r.focus();
+                            r.select();
+                            avviso('Appunti non disponibili: il prompt è nel riquadro sotto, selezionato: copialo da lì.', 6000);
+                        }
+                    } }, 'Copia il prompt')));
                 return;
             }
             breaker.append(h('div.tenue.piccolo', null, 'Genero ' + n + ' domande con una sola chiamata…'));
             try {
-                const g = await IA.testo([{ role: 'user', content: prompt }], 'genera', { temp: 0.5, archetipo: Dominio.archetipoMateria(materia.value.trim()) });
+                const g = await IA.testo([{ role: 'user', content: prompt }], 'genera', { temp: 0.5, archetipo: Dominio.archetipoMateria(codMat()) });
                 svuota(breaker);
                 daTesto(g.testo);
                 breaker.append(h('div.tenue.piccolo', null, 'Generate con ' + g.modello + '. Controllale prima di salvarle.'));
             }
             catch (e) {
                 svuota(breaker);
-                breaker.append(h('div.tenue.piccolo', null, '⚠️ ' + maiuscola(IA.leggibile(e))));
+                breaker.append(h('div.tenue.piccolo', null, maiuscola(IA.leggibile(e))));
             }
         };
+        const conAI = () => foglio({ titolo: 'Genera con l’AI', senzaBozza: true, etichettaSalva: 'Genera domande', salva: () => { void generaAI(); },
+            corpo: h('div.modulo', null, h('div.tenue.piccolo', null, 'Sul titolo, la materia e il testo incollato. Le domande arrivano nell’elenco, da controllare prima di salvare.'), campo('Quante domande', nAI)) });
         let salvataggio = false;
         const salva = async () => {
             if (salvataggio)
@@ -6731,13 +6852,18 @@ const CreaQuiz = (() => {
             }
             const selezionate = Neuro.deduplica(pronte.filter(d => !escluse.has(d.id)), archivio()).nuove;
             if (!selezionate.length) {
-                avviso('Nessuna domanda nuova da salvare.');
+                avviso(pronte.length ? 'Nessuna domanda nuova da salvare.' : 'Prima leggi o scrivi qualche domanda.');
+                return;
+            }
+            if (!materia.value) {
+                avviso('Scegli la materia: serve a ritrovare il quiz e a scegliere il tipo di domande.', 6000);
+                (materia.el.querySelector('select') || materia.el).focus();
                 return;
             }
             const t = titolo.value.trim() || 'Quiz leggero ' + new Date().toLocaleDateString('it-IT'), st = step.value.trim();
             const domande = selezionate.map(d => { const x = { ...d, sk: idQuiz }; if (st)
                 x.stepId = st; return x; });
-            const rec = { id: idQuiz, type: 'qcreato', updatedAt: 0, titolo: t, pianoId: pre.pianoId, voceId: pre.voceId, materia: materia.value.trim() || 'Studio', argomento: st || t, cosa: 'leggero', testoIncollato: estratti.value.trim(), fonti: estratti.value.trim() ? [{ id: 'testo-incollato', nome: 'Estratti selezionati', pagine: '' }] : [], domande, creato: new Date().toISOString(), modelli: [], scartate: 0 };
+            const rec = { id: idQuiz, type: 'qcreato', updatedAt: 0, titolo: t, pianoId: pre.pianoId, voceId: pre.voceId, materia: materia.value, argomento: st || t, cosa: 'leggero', testoIncollato: estratti.value.trim(), fonti: estratti.value.trim() ? [{ id: 'testo-incollato', nome: 'Estratti selezionati', pagine: '' }] : [], domande, creato: new Date().toISOString(), modelli: [], scartate: 0 };
             salvataggio = true;
             try {
                 await Stato.salva(rec);
@@ -6747,41 +6873,37 @@ const CreaQuiz = (() => {
                 avviso('Salvataggio interrotto. Riprova.');
                 return;
             }
-            avviso('✓ Salvato: ' + domande.length + ' domande.');
+            avviso('Salvato: ' + domande.length + (domande.length === 1 ? ' domanda.' : ' domande.'));
             v.chiudi();
             apri(rec);
         };
         const aggiornaPipe = () => { svuota(pipe); pipe.append(pannelloPipeline(step.value.trim())); };
         step.addEventListener('change', aggiornaPipe);
-        v.corpo.append(h('div.pagina.modulo', null, h('div.tenue.piccolo', null, 'Import, riparazione, completamenti e deduplicazione avvengono sul dispositivo, senza AI. Le domande già presenti vengono saltate.'), h('label', null, 'Titolo', titolo), h('label', null, 'Materia', materia), h('label', null, 'Step', step), testo, h('div.chips', null, h('button.chip', { type: 'button', onclick: () => daTesto(testo.value) }, '📥 Leggi JSON'), h('button.chip', { type: 'button', onclick: async () => { for (const t of await leggiFile('.json,.imcpack,application/json'))
-                if (t)
-                    daTesto(t); } }, '📂 Carica .json / .imcpack'), h('button.chip', { onclick: async () => { try {
-                for (const f of await scegliFileDrive({ titolo: 'Scegli uno o più quiz JSON o .imcpack', multi: true }))
-                    daTesto(await Drive.scaricaTesto(f.id));
-            }
-            catch {
-                avviso('Impossibile leggere il quiz da Drive.');
-            } } }, 'Importa quiz da Drive'), h('button.chip', { type: 'button', onclick: () => daCloze(testo.value) }, '✂️ Completamenti dal testo')), h('div.chips', null, selApp, h('button.chip', { type: 'button', onclick: () => { const a = app.find(x => x.id === selApp.value); if (!a) {
-                avviso('Scegli un appunto.');
-                return;
-            } if (!step.value.trim() && (a.micro || a.sub)) {
-                step.value = String(a.micro || a.sub);
-                aggiornaPipe();
-            } daCloze(a.testo); } }, '✂️ Dai punti chiave')), h('button.chip', { onclick: () => Editor.apri(null, idQuiz, d => { if (d)
-                mostra([d], ['Domanda scritta a mano']); }, true) }, 'Scrivi una domanda'), h('div.tenue.piccolo', null, 'Import e scrittura manuale: il contenuto richiede un controllo sulle fonti del corso.'), badge, anteprima, elencoDomande, h('label', null, 'Pagine o estratti di riferimento', estratti), lettore.el, h('div.chips', null, h('span.piccolo', null, 'Oppure con l\'AI:'), nAI, h('button.chip', { type: 'button', onclick: generaAI }, '✨ Genera domande')), breaker, h('div.bottoni', null, h('button.btn', { type: 'button', onclick: salva }, '💾 Salva e apri il quiz'), h('button.btn.neutro', { type: 'button', onclick: () => { pronte = []; escluse.clear(); disegna(); badge.textContent = ''; anteprima.textContent = 'Svuotato.'; } }, 'Svuota')), h('div.gruppo', null, h('div.gruppo-titolo', null, 'Esporta dall\'archivio (appunti + .imcpack)'), h('div.chips', null, ...[['errori', 'Solo errori'], ['illusione', 'Illusioni di competenza'], ['bloom3', 'Bloom ≥ 3']].map(([f, n]) => h('button.chip', { type: 'button', onclick: () => QuizApp.esporta(archivio(), f, 'Quiz creati in app', Dominio.archetipoMateria(materia.value.trim())) }, n)))), pipe));
+        lungo(leggiBtn, () => [
+            { t: 'Completamenti dal testo', ic: 'tratteggio', f: () => daCloze(testo.value) },
+            { t: 'Carica file .json o .imcpack', ic: 'cartella', f: () => void caricaFile() },
+            { t: 'Importa quiz da Drive', ic: 'nuvola', f: () => void daDrive() },
+            { t: 'Da un appunto', ic: 'appunti', f: daAppunto },
+        ], 'Leggi');
+        const altre = tendina('Altre fonti', () => [
+            { testo: 'Carica file .json o .imcpack', azione: () => void caricaFile() },
+            { testo: 'Importa quiz da Drive', azione: () => void daDrive() },
+            { testo: 'Da un appunto…', azione: daAppunto },
+            { testo: 'Completamenti dal testo', azione: () => daCloze(testo.value) },
+            { testo: 'Scrivi una domanda', azione: aMano },
+            { testo: 'Genera con l’AI…', azione: conAI },
+        ], 'Altre fonti');
+        altre.classList.add('cql-altre');
+        v.corpo.append(h('div.pagina.modulo.cql', null, h('p.tenue.piccolo', null, 'Sul dispositivo, senza AI: le domande già presenti vengono saltate. Controlla le altre sulle fonti del corso prima di salvare.'), h('div.cql-campi', null, campo('Materia', materia.el), campo('Titolo', titolo), campo('Step', step)), testo, h('div.cql-azioni', null, leggiBtn, altre), breaker, elenco, h('details.cq-avanzate.cql-pagine', null, h('summary', null, 'Pagine di riferimento (facoltative)'), campo('Pagine o estratti', estratti), lettore.el), h('div.bottoni', null, salvaBtn), pipe));
+        disegna();
         aggiornaPipe();
         if (pre.appunto) {
             const a = app.find(x => x.id === pre.appunto) || Stato.prendi(pre.appunto);
-            if (a && !a.deleted) {
-                if (app.includes(a))
-                    selApp.value = a.id;
-                if (!step.value.trim() && (a.micro || a.sub)) {
-                    step.value = String(a.micro || a.sub);
-                    aggiornaPipe();
-                }
-                daCloze(a.testo);
-            }
+            if (a && !a.deleted)
+                usaAppunto(a);
         }
+        if (!navigator.webdriver || window.__aiutiAuto)
+            setTimeout(() => conAiuti(() => Aiuti.uno((imp().aiutiVisti || []).includes('cqlaltre') ? 'lungoleggi' : 'cqlaltre'), true), 700);
     }
     function sessioniDalPiano(p, v) {
         const t = Studio.trovaSotto(v.k.replace(/^G2-/, ''));
@@ -6868,18 +6990,18 @@ const Domande = (() => {
     return { registra, aperte, ricorrenti, tutte, segna };
 })();
 function gruppoDomanda(x) { return x.schedaId.startsWith('sim:') ? 'Simulazioni' : nomeMateria(materiaDi(x.schedaId)); }
+function vocErrore(x) {
+    const risp = h('div.dom-risposta', { hidden: true }, h('div', null, h('b', null, 'Risposta: '), x.giusta || '—'), x.spieg ? h('div.tenue.piccolo', null, x.spieg) : null, rigaAppuntoErrore(x), x.esito === 'sbagliata' ? h('div.bottoni', null, h('button.btn', { onclick: () => { Domande.segna(x.id, true); avviso('✓ Bene: esce dagli errori aperti.'); } }, '✓ La sapevo'), h('button.btn.neutro', { onclick: () => { Domande.segna(x.id, false); avviso('Resta tra gli errori: la rivedrai.'); } }, '✗ Non la sapevo')) : null);
+    return h('div.dom-voce', null, h('div.tenue.piccolo', null, gruppoDomanda(x) + ' · ' + x.titolo + ' · sbagliata ' + x.volte + (x.volte === 1 ? ' volta' : ' volte') + (x.giuste ? ' · giusta ' + x.giuste : '')), h('div.dom-q', null, x.q), h('button.btn-testo', { onclick: (e) => { risp.hidden = !risp.hidden; e.target.textContent = risp.hidden ? 'Prima prova a rispondere, poi mostra la risposta' : 'Nascondi'; } }, 'Prima prova a rispondere, poi mostra la risposta'), risp);
+}
 function sezioneDomande() {
     const filtro = UI.domFiltro || 'ricorrenti';
     const elenco = (filtro === 'ricorrenti' ? Domande.ricorrenti() : filtro === 'aperte' ? Domande.aperte() : Domande.tutte().filter(x => x.esito === 'giusta'))
         .sort((a, b) => b.volte - a.volte || (a.ultima < b.ultima ? 1 : -1));
     const nR = Domande.ricorrenti().length, nA = Domande.aperte().length, nG = Domande.tutte().length - nA;
     const quante = Math.max(20, UI.domQuante || 20), PAGINA = 40;
-    const voce = (x) => {
-        const risp = h('div.dom-risposta', { hidden: true }, h('div', null, h('b', null, 'Risposta: '), x.giusta || '—'), x.spieg ? h('div.tenue.piccolo', null, x.spieg) : null, rigaAppuntoErrore(x), x.esito === 'sbagliata' ? h('div.bottoni', null, h('button.btn', { onclick: () => { Domande.segna(x.id, true); avviso('✓ Bene: esce dagli errori aperti.'); } }, '✓ La sapevo'), h('button.btn.neutro', { onclick: () => { Domande.segna(x.id, false); avviso('Resta tra gli errori: la rivedrai.'); } }, '✗ Non la sapevo')) : null);
-        return h('div.dom-voce', null, h('div.tenue.piccolo', null, gruppoDomanda(x) + ' · ' + x.titolo + ' · sbagliata ' + x.volte + (x.volte === 1 ? ' volta' : ' volte') + (x.giuste ? ' · giusta ' + x.giuste : '')), h('div.dom-q', null, x.q), h('button.btn-testo', { onclick: (e) => { risp.hidden = !risp.hidden; e.target.textContent = risp.hidden ? 'Prima prova a rispondere, poi mostra la risposta' : 'Nascondi'; } }, 'Prima prova a rispondere, poi mostra la risposta'), risp);
-    };
     return h('section.card', null, h('h2.card-titolo', null, 'Domande sbagliate'), h('div.tenue.piccolo', null, 'Raccolte in automatico dai quiz fatti nell\'app (sezione «Da rivedere»). Ricorrenti = sbagliate almeno 2 volte: ripassale prima delle simulazioni.'), h('div.segmenti', null, h('button' + (filtro === 'ricorrenti' ? '.attivo' : ''), { onclick: () => { UI.domFiltro = 'ricorrenti'; UI.domQuante = 20; disegna(); } }, 'Ricorrenti ' + nR), h('button' + (filtro === 'aperte' ? '.attivo' : ''), { onclick: () => { UI.domFiltro = 'aperte'; UI.domQuante = 20; disegna(); } }, 'Aperte ' + nA), h('button' + (filtro === 'risolte' ? '.attivo' : ''), { onclick: () => { UI.domFiltro = 'risolte'; UI.domQuante = 20; disegna(); } }, 'Risolte ' + nG)), nA ? h('button.btn.neutro', { onclick: () => { const n = Carte.daErrori(Domande.aperte(), true).length; if (n)
-            avviso(n + ' errori trasformati in flashcard.'); avviaCarte(['mz-errori'], 'Errori dei quiz', { richiesta: true }); } }, '🃏 Ripassa gli errori come flashcard') : null, elenco.length ? elenco.slice(0, quante).map(voce) : h('div.vuoto', null, filtro === 'ricorrenti' ? 'Nessuna domanda sbagliata due volte. 👍' : 'Niente qui per ora.'), elenco.length > quante ? h('button.btn.neutro', { onclick: () => { UI.domQuante = quante + PAGINA; disegna(); } }, 'Mostra altre ' + Math.min(PAGINA, elenco.length - quante) + ' di ' + (elenco.length - quante)) : null);
+            avviso(n + ' errori trasformati in flashcard.'); avviaCarte(['mz-errori'], 'Errori dei quiz', { richiesta: true }); } }, '🃏 Ripassa gli errori come flashcard') : null, elenco.length ? elenco.slice(0, quante).map(vocErrore) : h('div.vuoto', null, filtro === 'ricorrenti' ? 'Nessuna domanda sbagliata due volte. 👍' : 'Niente qui per ora.'), elenco.length > quante ? h('button.btn.neutro', { onclick: () => { UI.domQuante = quante + PAGINA; disegna(); } }, 'Mostra altre ' + Math.min(PAGINA, elenco.length - quante) + ' di ' + (elenco.length - quante)) : null);
 }
 
 const PRESET_COGNITIVI = {
@@ -6954,6 +7076,7 @@ const Dominio = (() => {
         return ind || 'scienze_sperimentali';
     }
     function impostaArchetipo(codice, a) {
+        codice = codiceMateria(codice);
         const r = Stato.prendi('mat-' + codice), inf = infoMateria(codice);
         Stato.salva({ ...(r || { id: 'mat-' + codice, type: 'materia', updatedAt: 0, codice, nome: inf.nome, colore: inf.colore }), archetipo: a });
     }
@@ -6999,16 +7122,18 @@ const Dominio = (() => {
             return null;
         const d = { id: str(x.id) ? 'q-imc-' + hash(sk + '|' + str(x.id)) : 'q-imc-' + hash(sk + '|' + testo + '|' + i), sk, t: tipo, lv: LV_DIFF[x.diff] || str(x.lv) || 'Applicativo', q: testo,
             e: Array.isArray(x.e) ? lista(x.e) : str(x.e), archetipo: eArchetipo(x.archetipo) ? x.archetipo : arch };
-        let o = lista(x.o);
+        const o = lista(x.o);
         if (tipo === 'mcq') {
-            const c = Number.isInteger(x.c) && x.c > 0 && x.c < o.length ? x.c : 0;
+            let r = Array.isArray(x.o) ? x.o.map(str) : [];
+            const c = Number.isInteger(x.c) && x.c > 0 && x.c < r.length ? x.c : 0;
             if (c)
-                o = [o[c]].concat(o.filter((_, k) => k !== c));
-            if (o.length < 2)
+                r = [r[c]].concat(r.filter((_, k) => k !== c));
+            const f = Neuro.formaMultipla(r, true);
+            if (f.errore)
                 return null;
-            d.o = o;
-            const ew = lista(x.ew);
-            if (ew.length)
+            d.o = f.o;
+            const ew = (Array.isArray(x.ew) ? x.ew.map(str) : []).filter((_, i) => !f.tolti.includes(i + 1));
+            if (ew.some(Boolean))
                 d.ew = ew;
         }
         else if (tipo === 'fill') {
@@ -7180,7 +7305,12 @@ const Dominio = (() => {
     async function importaDaFile() {
         for (const f of await scegliFile('.json,.imcpack,application/json'))
             try {
-                const r = importa(JsonAI.leggiFile(await f.text()));
+                const j = JsonAI.leggiFile(await f.text()), q = j && typeof j === 'object' ? j : null;
+                if (q && Array.isArray(q.quiz) && q.formato !== 'imcpack-v1') {
+                    avviso('«' + f.name + '» è un quiz per uno step, non un corso: si importa da «Quiz già pronti».', 8000, undefined, [{ testo: 'Apri Quiz già pronti', fn: () => ImportaDrive.apri() }]);
+                    continue;
+                }
+                const r = importa(j);
                 avviso('📦 «' + r.pk.titolo + '» importato: ' + r.domande + ' domande' + (r.carte ? ', ' + r.carte + ' flashcard' : '') + (r.scartate ? ' (' + r.scartate + ' scartate perché incomplete)' : '') + '. Lo trovi in Studio.', 7000);
             }
             catch (e) {
@@ -7283,7 +7413,7 @@ const Dominio = (() => {
             completato = true;
             segnaOnboardingSaltato(false);
             pannello.chiudi();
-            const libro = Stato.tutti('libro').some(l => !l.deleted && (l.pdf || []).length);
+            const libro = libriScelta().length > 0;
             vai('oggi');
             avviso(libro ? 'Configurazione completata. Passo 2: crea il piano dal tuo libro.' : 'Configurazione completata. Passo 1: aggiungi il libro nella Biblioteca.', 10000, undefined, [libro ? { testo: 'Crea piano', fn: () => scegliPiano() } : { testo: 'Apri la Biblioteca', fn: () => vai('biblioteca') }]);
         };
@@ -7291,10 +7421,6 @@ const Dominio = (() => {
         pannello = foglio({ titolo: '👋 Configurazione iniziale', corpo, allaChiusura: () => { wizardAperto = false; if (!completato)
                 segnaOnboardingSaltato(true); } });
         mostra();
-    }
-    function codiciMaterie() {
-        const s = new Set([...Stato.tutti('materia').map(m => m.codice), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m))]);
-        return Array.from(s).filter(Boolean);
     }
     function sezione() {
         const p = profilo();
@@ -7624,21 +7750,114 @@ function materiaPerNome(nome, crea = true) {
 }
 function campoMateria(opzioni, valore, perNome, vuota = false) {
     const testo = h('input.campo-materia-nuova', { type: 'text', placeholder: "Nome della materia o dell'esame", 'aria-label': 'Nuova materia', autocomplete: 'off' });
+    const trova = (v) => v ? opzioni.find(o => o[0] === v) || opzioni.find(o => stessaMateria(o[0], v) || norm(o[1]) === norm(v)) : undefined;
     const daTesto = () => {
         const t = testo.value.trim();
         if (!t)
             return '';
-        const gia = opzioni.find(o => norm(o[1]) === norm(t) || norm(o[0]) === norm(t));
+        const gia = trova(t);
         return gia ? gia[0] : perNome(t);
     };
-    if (!opzioni.length)
-        return { el: testo, get value() { return daTesto(); } };
+    if (!opzioni.length) {
+        testo.value = valore;
+        return { el: testo, get value() { return daTesto(); }, set value(v) { testo.value = v; } };
+    }
     const NUOVA = '__nuova__';
-    const nota = opzioni.some(o => o[0] === valore), primo = vuota && !nota ? [['', 'Scegli la materia…']] : [];
-    const sel = selettore([...primo, ...opzioni, [NUOVA, '＋ Nuova materia…']], nota ? valore : primo.length ? '' : opzioni[0][0], () => { testo.hidden = sel.value !== NUOVA; if (!testo.hidden)
+    const nota = trova(valore), primo = vuota && !nota ? [['', 'Scegli la materia…']] : [];
+    const sel = selettore([...primo, ...opzioni, [NUOVA, '＋ Nuova materia…']], nota ? nota[0] : primo.length ? '' : opzioni[0][0], () => { testo.hidden = sel.value !== NUOVA; if (!testo.hidden)
         testo.focus(); });
     testo.hidden = true;
-    return { el: h('span.campo-materia', null, sel, testo), get value() { return sel.value === NUOVA ? daTesto() : sel.value; } };
+    if (!sel.getAttribute('aria-label'))
+        sel.setAttribute('aria-label', 'Materia');
+    return { el: h('span.campo-materia', null, sel, testo), get value() { return sel.value === NUOVA ? daTesto() : sel.value; },
+        set value(v) { const o = trova(v); if (!o && v) {
+            opzioni.push([v, v]);
+            sel.insertBefore(h('option', { value: v }, v), sel.lastElementChild);
+        } sel.value = o ? o[0] : v; testo.hidden = true; } };
+}
+let materieMemo = { ver: -1, l: [] };
+function materieScelta(contesto = '') {
+    if (materieMemo.ver !== Stato.ver) {
+        const out = [], add = (c, n) => {
+            c = String(c || '').trim();
+            if (c && !out.some(o => o[0] === c || stessaMateria(o[0], c)))
+                out.push([c, n || nomeMateria(c)]);
+        };
+        for (const m of Stato.tutti('materia'))
+            add(m.codice, m.nome);
+        for (const p of Studio.pkStep())
+            for (const m of p.materie)
+                add(m.m);
+        for (const l of Stato.tutti('libro'))
+            add(l.materia);
+        materieMemo = { ver: Stato.ver, l: out.sort((a, b) => a[1].localeCompare(b[1], 'it')) };
+    }
+    const testa = (o) => contesto && stessaMateria(o[0], contesto) ? 0 : 1;
+    return materieMemo.l.map(o => [o[0], o[1]]).sort((a, b) => testa(a) - testa(b));
+}
+function codiceMateria(v, perNome = materiaPerNome) {
+    return !v || /^[A-Z]+$/.test(v) || Stato.esiste('mat-' + v) || Studio.pkStep().some(p => p.materie.some(m => m.m === v)) ? v : perNome(v);
+}
+function codiciMaterie() { return materieScelta().map(o => o[0]); }
+function stessaMateria(a, b) { return !!a && !!b && (norm(a) === norm(b) || norm(nomeMateria(a)) === norm(nomeMateria(b))); }
+function libriScelta(opz = {}) {
+    const s = opz.serve || 'pdf', m = opz.materia || '', pdf = (l) => (l.pdf || []).some(p => p.id), ind = (l) => !!(l.indice || []).length;
+    const testa = (l) => m && stessaMateria(l.materia, m) ? 0 : 1;
+    return Stato.tutti('libro').filter(l => !l.deleted && (s === 'pdf' ? pdf(l) : s === 'indice' ? ind(l) : pdf(l) || ind(l)))
+        .sort((a, b) => testa(a) - testa(b) || (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+function campoLibro(fonte, valore, opz = {}) {
+    const AGG = '__aggiungi__', sel = h('select', { 'aria-label': opz.etichetta || 'Libro' });
+    let prima = '';
+    const riempi = (v) => {
+        const ls = fonte(), gr = new Map(), op = (l) => h('option', { value: l.id }, l.nome);
+        for (const l of ls) {
+            const k = nomeMateria(l.materia) || l.materia || 'Senza materia';
+            gr.set(k, [...(gr.get(k) || []), l]);
+        }
+        sel.replaceChildren(h('option', { value: '' }, opz.vuota || 'Scegli il libro…'), ...(gr.size > 1 ? Array.from(gr, ([g, x]) => h('optgroup', { label: g }, ...x.map(op))) : ls.map(op)), h('option', { value: AGG }, '＋ Aggiungi un libro…'));
+        sel.value = prima = ls.some(l => l.id === v) ? v : '';
+    };
+    riempi(valore);
+    sel.addEventListener('change', e => {
+        if (sel.value !== AGG) {
+            prima = sel.value;
+            return;
+        }
+        e.stopImmediatePropagation();
+        sel.value = prima;
+        void aggiungiLibro((typeof opz.materia === 'function' ? opz.materia() : opz.materia) || '').then(l => { if (l) {
+            riempi(l.id);
+            sel.dispatchEvent(new Event('change'));
+        } });
+    });
+    return sel;
+}
+const caricaBibliotecaUI = () => caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined'));
+async function aggiungiLibro(materia) {
+    await caricaBibliotecaUI();
+    return new Promise(ok => {
+        let fatto = null;
+        const m = BibliotecaUI.moduloAggiungi(materia, '', (a, t) => {
+            m.stato.textContent = t;
+            fatto = Stato.tutti('libro').find(l => !l.deleted && a.ids.length > 0 && l.pdf.some(p => p.id === a.ids[0])) || null;
+            if (fatto)
+                fg.chiudi();
+        });
+        const fg = foglio({ titolo: 'Aggiungi un libro', corpo: h('div.modulo', null, m.el), senzaBozza: true, allaChiusura: () => ok(fatto) });
+    });
+}
+function scegliLibro(titolo, opz = {}) {
+    return new Promise(ok => {
+        const sel = campoLibro(() => libriScelta(opz), '', { materia: opz.materia });
+        let scelto = null;
+        const fg = foglio({ titolo, corpo: h('div.modulo', null, h('div.gruppo', null, riga('Libro', sel))), senzaBozza: true, etichettaSalva: 'Scegli',
+            salva: () => { scelto = Stato.prendi(sel.value) || null; return !!scelto; }, allaChiusura: () => ok(scelto) });
+        sel.addEventListener('change', () => { if (sel.value) {
+            scelto = Stato.prendi(sel.value) || null;
+            fg.chiudi();
+        } });
+    });
 }
 function editorCorso(pk0) {
     const pk = pk0 ? JSON.parse(JSON.stringify(pk0)) : { tipo: 'step', id: 'corso-' + uid().slice(0, 8), step: 1000 + Studio.pkStep().filter(p => p.proprio).length, titolo: '', aggiornato: ymd(new Date()), proprio: true, risorse: { libri: {}, quiz: {} }, materie: [] };
@@ -7803,13 +8022,30 @@ async function avviaProvaAFreddo(k) {
     const ok = await chiedi('Prova a freddo · ' + Studio.etichetta(k), [{ testo: 'Inizia la prova', valore: 'si' }], 'Fai la scheda «' + s.titolo + '» SENZA aver studiato: rispondi d\'istinto. Non cambia i punteggi: serve a fissare meglio le risposte quando poi studi.');
     if (!ok)
         return;
-    apriQuiz(t.pk, t.mat.m, micro, s, d => {
+    const salva = (d) => {
         if (d.errori)
             return;
         const r = { id: 'pre-' + k, type: 'pretest', updatedAt: 0, k, schedaId: s.id, data: ymd(new Date()), pct: d.pct, giuste: d.giuste, totale: d.totale };
         Stato.salva(r);
         avviso('🧊 Prova a freddo: ' + d.pct + '%. Non conta: ora studia lo step. Alla fine rifai questa scheda e guarda quanto sei migliorato.', 10000);
-    });
+        spuntaFreddo(k);
+    };
+    let locali = false;
+    try {
+        locali = (await Banca.scheda(t.pk, t.mat.m, micro, s, true)).domande.length > 0;
+    }
+    catch (_) { }
+    if (locali)
+        void QuizApp.apri(t.pk, t.mat.m, micro, s, undefined, { occh: '🧊 Prova a freddo · ' + Studio.etichetta(k) + ' · non conta', titolo: s.titolo,
+            modo: 'esame', prova: true, fine: salva, chiudi: () => disegna() });
+    else
+        apriQuiz(t.pk, t.mat.m, micro, s, salva);
+}
+function spuntaFreddo(k) {
+    const sx = sessioneAperta(), i = sx ? sx.voci.findIndex(v => v.tipo === 'freddo' && v.k === k && !v.fatto && !v.esclusa) : -1;
+    if (i < 0)
+        return;
+    void caricaMotoreStudio().then(() => StudiaOra.segnaFatto(i)).catch(e => console.warn('Prova a freddo: spunta della sessione', e));
 }
 function bottoniFreddo(voci) {
     const ks = voci.filter(x => !x.v.speciale && x.p.modo !== 'raffinamento' && Freddo.possibile(x.v.k) && !Freddo.rec(x.v.k)).map(x => x.v.k);
@@ -8713,8 +8949,10 @@ const IA = (() => {
         const provs = ordinePerArchetipo(CATENA[r], archetipo).filter(p => chiave(p) && !(priv && PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier));
         const out = [];
         const piccolo = (m) => (r === 'revisiona' || r === 'genera') && provs.length > 1 && /-20b/.test(m);
+        const fermo = (p, m) => Math.max((RM[p + ':' + m] || { finoA: 0 }).finoA, contatori(quota(p, m).id).finoA) - Date.now() > 10 * 6e4;
+        const vivi = (p, l) => { const v = l && l.filter(m => !fermo(p, m)); return v && v.length ? v : l; };
         for (const p of provs)
-            for (const m of scegli(p, r, await disponibili(p))) {
+            for (const m of scegli(p, r, vivi(p, await disponibili(p)))) {
                 provDi.set(m, p);
                 if (m !== evita && !piccolo(m))
                     out.push({ nome: NOMI[p] + ' ' + m.replace(/^.*\//, ''), prov: p, modello: m, gem: p === 'gemini' });
@@ -9258,11 +9496,12 @@ const IA = (() => {
             return prima;
         return { in: (Number(u.prompt_tokens) || 0) + (prima ? prima.in : 0), out: (Number(u.completion_tokens) || 0) + (prima ? prima.out : 0) };
     };
+    const RAGIONA_GEMINI = /gemini-.*(pro|hydrogen|flash(?!-lite))/i, MARGINE_RAGIONA = 6000;
     async function tenta(f, m2, o, comeJson, tok) {
         const k = chiave(f.prov);
         const corpo = { model: f.modello, temperature: o.temp == null ? .3 : o.temp, messages: m2 };
         if (o.maxOut)
-            corpo[f.prov === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = o.maxOut;
+            corpo[f.prov === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = o.maxOut + (f.prov === 'gemini' && RAGIONA_GEMINI.test(f.modello) ? MARGINE_RAGIONA : 0);
         if (f.prov === 'groq' && /gpt-oss/i.test(f.modello)) {
             corpo.reasoning_effort = 'low';
             corpo.include_reasoning = false;
@@ -9414,8 +9653,16 @@ const IA = (() => {
             if (x)
                 return x;
         }
-        const fino = forn.map(f => Math.max(sm(f.prov, f.modello).finoA, (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA)).filter(t => t > Date.now());
+        const finestra = (s) => s.rest && s.rest.finoA > Date.now() && s.rest.tok < tok + out ? s.rest.finoA : 0;
+        const fino = forn.map(f => Math.max(sm(f.prov, f.modello).finoA, finestra(sm(f.prov, f.modello)), (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA)).filter(t => t > Date.now());
         const riprovaIl = fino.length ? Math.min(...fino) : 0, verso = riprovaIl ? ': riprova verso le ' + ora2(riprovaIl) : '';
+        const resta = (o.attendi || 0) - (riprovaIl - Date.now());
+        const fermoFino = (f) => Math.max(sm(f.prov, f.modello).finoA, finestra(sm(f.prov, f.modello)), (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA);
+        const libSalt = forn.filter(f => !falliti.has(f.prov)).map(fermoFino).filter(t => t > Date.now()), saltatoPrimo = libSalt.length > 0 && Math.min(...libSalt) === riprovaIl;
+        if (o.attendi && riprovaIl && resta >= 0 && (!provati || (ultimo && (ultimo.stato === 429 || (ultimo.stato >= 500 && saltatoPrimo))))) {
+            await new Promise(ok => setTimeout(ok, riprovaIl - Date.now() + 250));
+            return invia(msgs, r, { ...o, attendi: Math.max(0, resta - 250) }, comeJson);
+        }
         const transitorio = (msg) => { const e = new Error(msg); e.transitorio = true; if (riprovaIl)
             e.riprovaIl = riprovaIl; return e; };
         if (!provati) {
@@ -9430,9 +9677,13 @@ const IA = (() => {
             throw new Error('Chiave AI non valida: controllala in Altro › Studio e AI › Spiegazioni AI.');
         if (ultimo && ultimo.stato === 429)
             throw transitorio('Limite gratuito raggiunto su tutti i modelli' + (verso || ': riprova tra qualche minuto') + '.');
-        const soloBlocco = errori.length > 0 && errori.every(x => x.endsWith(BLOCCO));
-        const motivo = navigator.onLine === false ? 'Sei offline.' : soloBlocco ? ' (' + errori.map(x => x.split(':')[0]).slice(0, 3).join(', ') + ')' : 'Nessun modello ha risposto' + (nonTransitori ? '. ' : ' (modelli sovraccarichi o non raggiungibili' + verso + '). ') + errori.slice(0, 3).join(' · ');
-        const fine = soloBlocco && navigator.onLine !== false ? erroreBlocco(motivo) : nonTransitori ? new Error(motivo) : transitorio(motivo);
+        const inAttesa = tutti.some(f => {
+            const st = sm(f.prov, f.modello), rp = RP[f.prov];
+            return !errori.some(x => x.startsWith(f.nome + ':')) && !(rp && rp.motivo === BLOCCO) && Math.max(st.finoA, finestra(st), rp ? rp.finoA : 0, contatori(quota(f.prov, f.modello).id).finoA) > Date.now();
+        });
+        const soloBlocco = errori.length > 0 && errori.every(x => x.endsWith(BLOCCO)) && !inAttesa;
+        const motivo = navigator.onLine === false ? 'Sei offline.' : soloBlocco ? ' (' + errori.map(x => x.split(':')[0]).slice(0, 3).join(', ') + ')' : 'Nessun modello ha risposto' + (nonTransitori && !inAttesa ? '. ' : ' (modelli sovraccarichi o non raggiungibili' + verso + '). ') + errori.slice(0, 3).join(' · ');
+        const fine = soloBlocco && navigator.onLine !== false ? erroreBlocco(motivo) : nonTransitori && !inAttesa ? new Error(motivo) : transitorio(motivo);
         Registro.errore('ai', fine);
         throw fine;
     }
@@ -10448,8 +10699,12 @@ const ImportaDrive = (() => {
     }
     function daTesto(testo, b) {
         const r = Contratto.pacchetti(testo), ps = r.pacchetti.map(p => p).filter(p => ImportaParti.classifica(p) !== 'ignoto');
-        if (!ps.length)
+        if (!ps.length) {
+            const j = JsonAI.parseTollerante(testo).dati;
+            if (j && typeof j === 'object' && j.formato === 'imcpack-v1' && !Dominio.valida(j))
+                return { voci: [{ ...b, tipo: 'ignoto', step: '', json: null, imcpack: j, errore: 'È un corso .imcpack, senza step' }], lettura: r.lettura };
             return { voci: [{ ...b, tipo: 'ignoto', step: '', json: null, errore: r.lettura.errori[0] || r.lettura.avvisi[0] || 'Non è un pacchetto quiz' }], lettura: r.lettura };
+        }
         return { voci: ps.map((j, k) => ({ ...b, id: ps.length > 1 ? b.id + '#' + (k + 1) : b.id, tipo: ImportaParti.classifica(j), step: ImportaParti.stepDi(j), json: j })), lettura: r.lettura };
     }
     async function leggiTutti(files) {
@@ -10600,9 +10855,26 @@ const ImportaDrive = (() => {
             }
             lista.appendChild(h('div.cat-riga', { 'data-step': g.step }, h('div', { style: { flex: '1', minWidth: '0' } }, h('div.forte', { style: { overflowWrap: 'anywhere' } }, titolo), h('div.tenue.piccolo.drv-stato', null, sotto), prep ? riepilogo(prep.rapporto) : null, esito, zona), btn));
         }
-        for (const x of ignoti)
+        for (const x of ignoti) {
+            if (x.imcpack) {
+                const esito = h('div.tenue.piccolo');
+                const btn = h('button.btn', { type: 'button', 'aria-label': 'Importa come corso ' + x.name, onclick: () => {
+                        try {
+                            const r = Dominio.importa(x.imcpack);
+                            btn.disabled = true;
+                            esito.textContent = '✓ «' + r.pk.titolo + '»: ' + r.domande + ' domande' + (r.scartate ? ' (' + r.scartate + ' scartate perché incomplete)' : '') + '. Lo trovi in Studio.';
+                        }
+                        catch (e) {
+                            esito.textContent = '✗ ' + String(e instanceof Error ? e.message : e);
+                        }
+                    } }, 'Importa come corso');
+                lista.appendChild(h('div.cat-riga', null, h('div', { style: { flex: '1', minWidth: '0' } }, h('div.forte', { style: { overflowWrap: 'anywhere' } }, x.name), h('div.tenue.piccolo', null, '📁 ' + x.cartella + ' · ' + x.errore + ': si importa a sé, con il suo programma.'), esito), btn));
+                continue;
+            }
             lista.appendChild(h('div.cat-riga', null, h('div', { style: { flex: '1', minWidth: '0' } }, h('div.forte', { style: { overflowWrap: 'anywhere' } }, x.name), h('div.tenue.piccolo', null, '📁 ' + x.cartella + ' · ✗ ' + (x.errore || 'non riconosciuto') + ' (saltato)'))));
-        return gruppi.length + (gruppi.length === 1 ? ' pacchetto trovato' : ' pacchetti trovati') + (ignoti.length ? ' (' + ignoti.length + ' non riconosciuti)' : '') + '. «Importa» riconosce dove va nei tuoi programmi: puoi cambiarlo prima di confermare.';
+        }
+        const corsi = ignoti.filter(x => x.imcpack).length, non = ignoti.length - corsi;
+        return gruppi.length + (gruppi.length === 1 ? ' pacchetto trovato' : ' pacchetti trovati') + (corsi ? ', ' + corsi + (corsi === 1 ? ' corso .imcpack' : ' corsi .imcpack') : '') + (non ? ' (' + non + ' non riconosciuti)' : '') + (gruppi.length ? '. «Importa» riconosce dove va nei tuoi programmi: puoi cambiarlo prima di confermare.' : '.');
     }
     function manuale(pronti, gia, f) {
         const stato = h('p.tenue.piccolo', { role: 'status' }), lista = h('div.lista-drv');
@@ -12550,6 +12822,30 @@ const Neuro = (() => {
     const prendi = (x, ...k) => { for (const n of k)
         if (x[n] !== undefined && x[n] !== null && x[n] !== '')
             return x[n]; return undefined; };
+    function formaMultipla(o, ripara = false) {
+        if (!Array.isArray(o) || o.some(v => typeof v !== 'string'))
+            return { o: [], errore: 'Le opzioni devono essere testi.', tolti: [] };
+        const tutte = o.map(v => v.trim()), chiave = (v) => v.toLowerCase().replace(/\s+/g, ' ');
+        if (!tutte[0])
+            return { o: tutte, errore: 'Manca la risposta corretta.', tolti: [] };
+        const viste = new Set(), tenute = [], tolti = [];
+        let errore = '';
+        tutte.forEach((v, k) => {
+            const brutta = !v ? 'Un\'opzione è vuota.' : viste.has(chiave(v)) ? 'Due opzioni sono uguali.' : '';
+            if (brutta && ripara) {
+                tolti.push(k);
+                return;
+            }
+            if (brutta && !errore)
+                errore = brutta;
+            viste.add(chiave(v));
+            tenute.push(v);
+        });
+        if (!errore && tenute.length < 2)
+            errore = 'Servono almeno 2 opzioni.';
+        return { o: tenute, errore, tolti };
+    }
+    const senzaTolti = (ew, tolti) => ew.filter((_, i) => !tolti.includes(i + 1));
     function daAlias(x, sk) {
         if (!x || typeof x !== 'object')
             return null;
@@ -12559,7 +12855,7 @@ const Neuro = (() => {
         let o = prendi(x, 'o', 'opzioni', 'options', 'scelte', 'choices', 'risposte');
         if (o && !Array.isArray(o) && typeof o === 'object')
             o = Object.keys(o).sort().map(k => o[k]);
-        const ans = prendi(x, 'corretta', 'answer', 'correct', 'risposta', 'risposta_corretta', 'c', 'correctIndex');
+        const ans = prendi(x, 'corretta', 'answer', 'correct', 'risposta', 'risposta_corretta', 'c', 'correctIndex', 'esatta');
         const e = prendi(x, 'e', 'spiegazione_passi', 'explanation', 'spiegazione', 'solution') || '';
         const d = { id: '', sk, t: 'mcq', lv: str(prendi(x, 'lv', 'livello', 'level')) || 'Applicativo', q, e: Array.isArray(e) ? e.map(str) : str(e) };
         if (Array.isArray(o) && o.length >= 2) {
@@ -12624,9 +12920,37 @@ const Neuro = (() => {
             d.spiegazioneDistrattori = x.spiegazioneDistrattori;
         const n = normalizza(d);
         n.id = 'q-l-' + hashTesto(q);
-        if (n.t === 'mcq' && (n.o.some((v) => !v) || new Set(n.o.map((v) => v.toLowerCase())).size !== n.o.length))
-            return null;
+        if (n.t === 'mcq') {
+            const f = formaMultipla(n.o, true);
+            if (f.errore)
+                return null;
+            if (f.tolti.length) {
+                n.o = f.o;
+                if (Array.isArray(n.ew))
+                    n.ew = senzaTolti(n.ew, f.tolti);
+                delete n.distractorTypes;
+            }
+        }
         return n;
+    }
+    const TIPI_U = ['mcq', 'fill', 'sequenza', 'abbinamento', 'risposta_aperta_rubrica'];
+    function daUniversale(x) {
+        if (!x || typeof x !== 'object')
+            return x;
+        const g = x, eTipo = (v) => typeof v === 'string' && TIPI_U.includes(v);
+        const tipo = eTipo(g.tipoDomanda) ? g.tipoDomanda : eTipo(g.t) ? g.t : 'mcq';
+        if (tipo !== 'mcq' && tipo !== 'fill')
+            return false;
+        if (g.q != null || typeof g.t !== 'string' || eTipo(g.t))
+            return x;
+        const y = { ...g, q: g.t, t: tipo };
+        if (typeof g.cit === 'string' && !g.r)
+            y.r = g.cit;
+        if (tipo === 'fill') {
+            y.a = Array.isArray(g.a) && g.a.length ? g.a : g.o;
+            delete y.o;
+        }
+        return y;
     }
     function importa(t, sk) {
         const p = parseTollerante(t);
@@ -12635,12 +12959,19 @@ const Neuro = (() => {
         let a = p.dati;
         if (a && !Array.isArray(a))
             a = a.domande || a.questions || a.quiz || (a.banca && a.banca.domande) || (a.q || a.domanda || a.question ? [a] : []);
+        if (a && !Array.isArray(a) && typeof a === 'object')
+            a = Object.values(a).filter(Array.isArray).flat();
         if (!Array.isArray(a))
             a = [];
         const domande = [];
         let scartate = 0;
         const ids = new Set();
-        for (const x of a) {
+        for (const x0 of a) {
+            const x = daUniversale(x0);
+            if (x === false) {
+                scartate++;
+                continue;
+            }
             const d = daAlias(x, sk);
             if (!d) {
                 scartate++;
@@ -12712,16 +13043,12 @@ const Neuro = (() => {
     return { MAX_LOG, MAX_TOKEN_MICRO, TESTO_FATICA, NOMI_DISTR,
         bloom, normalizza, aggiungiTentativo, stepDi, tipoDistrattore, caso, votoCaso, pianifica, piuGiorni,
         interleave, filaMax, fatica, prontaL1, imbuto, promptMicro, parole, serveBreaker, promptGemini,
-        calcola, varianti, cloze, parseTollerante, importa, deduplica, daEsportare, compatto, pacchetto, copertura, prossimoStato };
+        calcola, varianti, cloze, parseTollerante, importa, formaMultipla, deduplica, daEsportare, compatto, pacchetto, copertura, prossimoStato };
 })();
 
 const PianiAI = (() => {
     const eAI = (p) => !!p && p.origine === 'ai_neuro';
     const pianiAI = () => Studio.pkPiani().filter(eAI);
-    function codiciMaterie() {
-        const s = new Set([...Stato.tutti('materia').map(m => m.codice), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m))]);
-        return Array.from(s).filter(Boolean);
-    }
     function materiaDiSk(sk) {
         if (/^[A-Z]+-\d/.test(sk || ''))
             return sk.split('-')[0];
@@ -12730,8 +13057,7 @@ const PianiAI = (() => {
         const r = Stato.prendi(sk);
         if (!r || r.deleted || !r.materia)
             return undefined;
-        const n = (x) => String(x || '').trim().toLowerCase();
-        return codiciMaterie().find(c => n(c) === n(r.materia) || n(nomeMateria(c)) === n(r.materia)) || r.materia;
+        return codiciMaterie().find(c => stessaMateria(c, r.materia)) || r.materia;
     }
     const statqConMateria = () => Stato.tutti('statq').map(s => { const m = materiaDiSk(s.sk); return m ? { ...s, materiaQ: m } : s; });
     function minutiAltriPiani(data) {
@@ -14045,7 +14371,8 @@ const QuizApp = (() => {
             return;
         }
         const daSessione = info?.sessione ? SessioneQuiz.leggi(info.sessione) : undefined;
-        const via = (f) => () => { toastAnnulla?.remove(); toastAnnulla = null; if (f)
+        let detto = '';
+        const via = (f) => () => { Ascolta.ferma(); toastAnnulla?.remove(); toastAnnulla = null; if (f)
             f(); };
         const v = info ? visore('✨ ' + info.titolo, via(info.chiudi)) : visore((gen ? '🎲 ' : '🧩 ') + micro + (gen ? ' · esercizi nuovi' : ' · scheda ' + s.k + '/' + s.n), via(() => apriScheda(pk, m, micro, s)));
         v.corpo.classList.add('qz');
@@ -14302,7 +14629,8 @@ const QuizApp = (() => {
             const neuroQ = mq === 'neuro', esame = differita();
             let s2 = (faticaOn ? '<div class="qz-neuro qz-fatica" role="status">😮‍💨 ' + esc(Neuro.TESTO_FATICA) + '<div class="chips"><button type="button" class="chip" data-az="pausa">⏸ Pausa 3 minuti</button><button type="button" class="chip" data-az="continua">Continua</button><button type="button" class="chip" data-az="chiudisess">Chiudi la sessione</button></div></div>' : '')
                 + '<div class="qz-metro" role="img" aria-label="' + esc(metroTesto(esame)) + '" style="--n:' + P.length + '">' + P.map((y, k) => '<span class="' + (esame ? (k === cur ? 'ora' : '') : y.ok === null ? (k === cur ? 'ora' : '') : y.ok ? 'ok' : 'ko') + '"></span>').join('') + '</div>'
-                + '<div class="qz-stat"><span>Domanda <b>' + (cur + 1) + '</b> di ' + P.length + (ripasso ? ' · ripasso errori' : '') + '</span><span><button type="button" class="chip piccolo" data-az="modo" title="Cambia modalità">' + (neuroQ ? '🧠 Allenamento neuro' : '📝 Simulazione esame') + '</button>' + (esame ? ' · Correzione alla consegna' : '<span class="qz-punteggio"> Punteggio <b>' + punti() + '</b></span>') + '</span></div>'
+                + '<div class="qz-stat"><span>Domanda <b>' + (cur + 1) + '</b> di ' + P.length + (ripasso ? ' · ripasso errori' : '') + '</span><span><button type="button" class="chip piccolo" data-az="modo" title="Cambia modalità">' + (neuroQ ? '🧠 Allenamento neuro' : '📝 Simulazione esame') + '</button>'
+                + (Ascolta.puo() ? ' <button type="button" class="chip piccolo' + (Ascolta.on() ? ' on' : '') + '" data-az="ascolta" aria-pressed="' + Ascolta.on() + '" aria-label="Ascolta" title="Leggi ad alta voce">🔊</button>' : '') + (esame ? ' · Correzione alla consegna' : '<span class="qz-punteggio"> Punteggio <b>' + punti() + '</b></span>') + '</span></div>'
                 + '<section class="qz-carta"><div class="qz-qtesta"><span class="qz-liv lv-' + esc(d.lv) + '">' + esc(d.lv) + '</span><span>' + (NOMI_TIPO[d.t] || NOMI_TIPO.fill) + '</span></div>';
             for (const g of d.img || [])
                 if (dati.immagini[g.i])
@@ -14360,6 +14688,10 @@ const QuizApp = (() => {
             if (bozza && !a && !x.daConf)
                 bozza.value = x.bozza || '';
             app.querySelectorAll('select[data-abb]').forEach((el, i) => { el.value = x.abb?.[i] || ''; });
+            if (detto !== cur + (a ? '+' : '') && (!a || !esame)) {
+                detto = cur + (a ? '+' : '');
+                Ascolta.dici(() => a ? VoceStudio.esito(x.ok, mc ? d.o[0] : String(d.show || ''), Array.isArray(d.e) ? d.e.join(' ') : d.e) : VoceStudio.domanda(d.q, mc ? x.ord.map(oi => d.o[oi]) : []));
+            }
             if (!a && d.t === 'fill') {
                 const i = app.querySelector('#qz-ans');
                 if (i && matchMedia('(hover:hover)').matches)
@@ -14567,6 +14899,8 @@ const QuizApp = (() => {
             r.completo = P.every(fatta);
             if (!gen && !diagnostica)
                 Cattura.salva(s.id, r);
+            if (prova && info && info.fine)
+                info.fine(r);
             if (gen && !diagnostica && info && info.verifica) {
                 r.verifica = true;
                 if (info.focus)
@@ -14666,6 +15000,11 @@ const QuizApp = (() => {
             }
             else if (az === 'continua') {
                 faticaOn = false;
+                disegnaQ();
+            }
+            else if (az === 'ascolta') {
+                Ascolta.cambia();
+                detto = '';
                 disegnaQ();
             }
             else if (az === 'pausa') {
@@ -14825,8 +15164,9 @@ const Editor = (() => {
         tipo.disabled = !nuova;
         const liv = h('select', null, LIV.map(l => h('option', { value: l, selected: d.lv === l }, l)));
         const testo = area(d.q, 3, 'Testo della domanda (per il completamento usa …… dove va la risposta)');
-        const o = (d.o || ['', '', '', '', '']).concat(['', '', '', '', '']).slice(0, 5);
-        const ew = (d.ew || []).concat(['', '', '', '']).slice(0, 4);
+        const nOpz = d.t === 'mcq' && Array.isArray(d.o) && d.o.length >= 2 && d.o.length <= 5 ? d.o.length : 5;
+        const o = (d.o || []).concat(['', '', '', '', '']).slice(0, nOpz);
+        const ew = (d.ew || []).concat(['', '', '', '']).slice(0, nOpz - 1);
         const opz = o.map((v, k) => h('input', { type: 'text', value: v, placeholder: k ? 'Distrattore ' + k : 'Risposta corretta' }));
         const perche = ew.map((v, k) => area(v, 2, 'Perché il distrattore ' + (k + 1) + ' è sbagliato'));
         const acc = h('input', { type: 'text', value: (d.a || []).join(' | '), placeholder: 'Risposte accettate, separate da |' });
@@ -14853,7 +15193,7 @@ const Editor = (() => {
                 return;
             }
             const g = opz[0].value.trim().length, max = Math.max(...opz.slice(1).map(x => x.value.trim().length));
-            const doppie = new Set(opz.map(x => x.value.trim().toLowerCase())).size < 5;
+            const doppie = Neuro.formaMultipla(opz.map(x => x.value).filter(v => v.trim())).errore === 'Due opzioni sono uguali.';
             nota.textContent = doppie ? '⚠️ Due opzioni sono uguali.' : g > max ? '⚠️ La risposta corretta è più lunga di tutti i distrattori: si riconosce a colpo d\'occhio.' : '';
         };
         opz.forEach(x => x.addEventListener('input', controlla));
@@ -14887,11 +15227,12 @@ const Editor = (() => {
                 delete n.a;
                 delete n.show;
                 if (n.o.some(x => !x)) {
-                    avviso('Servono la risposta corretta e 4 distrattori.');
+                    avviso('Servono la risposta corretta e ' + (nOpz - 1) + ' distrattori.');
                     return null;
                 }
-                if (new Set(n.o.map(x => x.toLowerCase())).size < 5) {
-                    avviso('Due opzioni sono uguali.');
+                const forma = Neuro.formaMultipla(n.o);
+                if (forma.errore) {
+                    avviso(forma.errore);
                     return null;
                 }
             }
@@ -14965,14 +15306,8 @@ const QuizRifare = (() => {
     const risolvibile = (s) => {
         if (!s.sk)
             return false;
-        const c = (l) => l.some(d => 'sq-' + d.id === s.id);
-        const qc = qcreato(s.sk);
-        if (qc)
-            return c(qc.domande);
-        const imc = Dominio.domandeDi(s.sk);
-        if (imc)
-            return c(imc);
-        return !!trovaScheda(s.sk);
+        const l = ArchivioQuiz.scheda(s.sk);
+        return l ? l.some(d => 'sq-' + d.id === s.id) : !!trovaScheda(s.sk);
     };
     const urgenza = (s) => s.neuro && s.neuro.tag && s.neuro.tag.includes('illusione_competenza') ? 0 : 1;
     function dovute(giorno = ymd(new Date())) {
@@ -14991,11 +15326,9 @@ const QuizRifare = (() => {
                 continue;
             let lista = cache.get(s.sk);
             if (!lista) {
-                const qc = qcreato(s.sk), imc = Dominio.domandeDi(s.sk), t = !qc && !imc ? trovaScheda(s.sk) : null;
-                if (qc)
-                    lista = qc.domande;
-                else if (imc)
-                    lista = Banca.applica(imc.map(d => ({ ...d })), s.sk);
+                const loc = ArchivioQuiz.scheda(s.sk), t = !loc ? trovaScheda(s.sk) : null;
+                if (loc)
+                    lista = loc;
                 else if (t) {
                     try {
                         const b = await Banca.scheda(t.pk, t.m, t.micro, t.s);
@@ -15606,6 +15939,16 @@ function caricaChunk(file, pronto) {
     }));
 }
 function caricaMotoreStudio() { return caricaChunk('motore-studio.js', () => typeof StudiaOraUI !== 'undefined'); }
+const Ascolta = {
+    puo: () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',
+    on: () => localStorage.getItem('imc-ascolta') === '1',
+    cambia() { const s = !Ascolta.on(); localStorage.setItem('imc-ascolta', s ? '1' : ''); if (!s)
+        Ascolta.ferma(); return s; },
+    dici(f) { if (Ascolta.on() && Ascolta.puo())
+        caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.dici(f())).catch(() => undefined); },
+    ferma() { if (typeof VoceStudio !== 'undefined')
+        VoceStudio.ferma(); },
+};
 function caricaFontiStudio() { return caricaChunk('fonti-studio.js', () => typeof FontiStudioUI !== 'undefined'); }
 async function apriPaginaCitata(pk, m, micro, sc, r) {
     await caricaFontiStudio();
@@ -15682,6 +16025,10 @@ const Simulazioni = (() => {
     const minutiPredefiniti = () => imp().minutiSimulazione || 50;
     return { file, tutte, minutiPredefiniti };
 })();
+function nuovaSimulazione() {
+    void caricaMotoreStudio().then(() => ComponiQuiz.apri({ tipo: 'cumulativo', esame: true, n: 27, sim: true }))
+        .catch(e => { console.warn('Simulazione', e); avviso('Simulazione non disponibile: serve la connessione la prima volta.'); });
+}
 async function apriSimulazioni() {
     if (serveGoogle())
         return;
@@ -15779,7 +16126,7 @@ function prossimaSim() {
 }
 function sezioneSimulazioni() {
     const s = Simulazioni.tutte();
-    return h('section.card', null, h('h2.card-titolo', null, 'Simulazioni a tempo'), h('div.bottoni', null, h('button.btn', { onclick: apriSimulazioni }, '▶ Nuova simulazione (' + Simulazioni.minutiPredefiniti() + ' min)'), s.length ? h('button.btn.neutro', { onclick: () => {
+    return h('section.card', null, h('h2.card-titolo', null, 'Simulazioni a tempo'), h('div.bottoni', null, h('button.btn', { onclick: () => nuovaSimulazione() }, '▶ Nuova simulazione (' + Simulazioni.minutiPredefiniti() + ' min)'), s.length ? h('button.btn.neutro', { onclick: () => {
             void caricaChunk('quiz-configura.js', () => typeof apriStoricoSimulazioni !== 'undefined').then(() => apriStoricoSimulazioni())
                 .catch(e => { console.warn('Storico delle simulazioni', e); avviso('Storico delle simulazioni non disponibile.'); });
         } }, 'Andamento e domande da rifare') : null), s.length ? s.slice(0, 12).map(x => h('div.widget-riga', null, h('span.nome', null, x.nome, h('div.tenue.piccolo', null, x.data.slice(8) + '/' + x.data.slice(5, 7) + ' · ' + x.minuti + '/' + x.limite + ' min' + (x.debole ? ' · debole: ' + x.debole : ''))), h('b', { style: { fontVariantNumeric: 'tabular-nums' } }, x.pct != null ? x.pct + '%' : '—'))) : h('div.tenue.piccolo', null, 'Nessuna simulazione ancora.' + prossimaSim()));
@@ -15860,7 +16207,7 @@ const Spiega = (() => {
     const norm = (s) => s.replace(/\s+/g, ' ').trim().toLowerCase();
     const idDi = (d, l) => 'sp-' + hash(norm(d.q) + '|' + norm(d.corretta)) + '-' + l;
     function materia(t) {
-        const n = norm(t || ''), nomi = [...Stato.tutti('materia').filter(m => !m.deleted).map(m => m.nome), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.nome || ''))];
+        const n = norm(t || ''), nomi = materieScelta().map(o => o[1]);
         return nomi.filter(x => x && n.includes(norm(x))).sort((a, b) => b.length - a.length)[0] || 'questa materia';
     }
     async function chiama(d, l) {
@@ -16059,7 +16406,7 @@ function widgetStudiaOra() {
         { t: 'Ripassa le flashcard', ic: 'carte', f: () => vaiStudio('carte') },
         { t: 'Rivedi gli errori', ic: 'avvertenza', f: () => vaiStudio('errori') },
         { t: 'Studio libero con timer', ic: 'cronometro', f: () => Timer.avvia({ titolo: 'Studio libero' }) },
-        { t: 'Simulazione d\'esame', ic: 'quiz', f: () => apriSimulazioni() }
+        { t: 'Simulazione d\'esame', ic: 'quiz', f: () => nuovaSimulazione() }
     ], 'Studia ora'), h('button.btn-testo', { onclick: apriStudiaOra }, 'Altra durata')), h('button.btn-testo', { onclick: () => apriPreparazione() }, 'Preparazione')));
 }
 function esamiNoti() {
@@ -16681,6 +17028,21 @@ async function apriPdf(fileId, pagina, titolo) {
         avviso('Lettore non disponibile: ' + String(e.message || e));
     }
 }
+async function avviaQuizScheda(pk, m, micro, s) {
+    if (pk.proprio && !Dominio.haDomande(s.id)) {
+        void apriQuiz(pk, m, micro, s);
+        return;
+    }
+    let locali = false;
+    try {
+        locali = (await Banca.scheda(pk, m, micro, s, true)).domande.length > 0;
+    }
+    catch (_) { }
+    if (locali)
+        void QuizApp.apri(pk, m, micro, s);
+    else
+        void apriQuiz(pk, m, micro, s);
+}
 function apriScheda(pk, m, micro, s, ripasso = false) {
     const p = Studio.prog(s.id);
     const fatta = h('input', { type: 'checkbox', checked: !!(p && p.fatta) });
@@ -16693,9 +17055,10 @@ function apriScheda(pk, m, micro, s, ripasso = false) {
     const L = pk.risorse.libri[m] || { nome: mat0(pk, m).libro || 'libro' };
     const blocchi = Studio.intervalli(Studio.pagineSet(s.pagine)).split(', ').filter(Boolean);
     const apribili = pk.risorse.libri[m] ? blocchi.filter(b => /^\d/.test(b)) : [];
+    const varianti = MenuLungo.scheda(pk, m, micro, s, () => { salva(); f.chiudi(); });
     const f = foglio({
         titolo: (ripasso ? '🧠 Ripasso · ' : '') + micro + ' · scheda ' + s.k + '/' + s.n,
-        corpo: h('div.modulo', null, h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, s.titolo), h('div.chips', { style: { marginTop: '8px' } }, h('span.etichetta.' + (s.tipo === 'P' ? 'prior' : 'raff'), null, s.tipo === 'P' ? 'PRIORITARIA' : 'RAFFINAMENTO'), s.problemi ? h('span.etichetta', null, 'Problemi da risolvere') : null)), h('div.bottoni', null, h('button.btn', { onclick: () => { salva(); f.chiudi(); conFontiStudio(() => FontiStudioUI.apri(pk, m, micro, s)); } }, 'Inizia a studiare'), h('button.btn', { onclick: () => { salva(); f.chiudi(); apriQuiz(pk, m, micro, s); } }, pk.proprio ? (s.file ? 'Apri il file' : 'Nessun file') : 'Apri il quiz'), pk.proprio && !Dominio.haDomande(s.id) ? null : h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); QuizApp.apri(pk, m, micro, s); } }, '🧩 Quiz nell\'app'), Generatori.per(m, micro).length ? h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); QuizApp.apri(pk, m, micro, s, () => Generatori.serie(m, micro)); } }, '🎲 Esercizi nuovi') : null, pk.proprio || Dominio.senzaAI() ? null : h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); AIGen.avvia(pk, m, micro, s); } }, '🤖 Domande AI'), h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); Timer.avvia({ m, k: m + micro.split('.').slice(0, 2).join('.'), schedaId: s.id, titolo: s.titolo }); } }, '▶ Timer')), pk.proprio ? h('button.btn-testo', { onclick: () => { f.chiudi(); editorSchedaPropria(pk, mat0(pk, m), mat0(pk, m).sottostep.find(ss => ss.microstep.some(mm => mm.schede.some(x => x.id === s.id))), s); } }, 'Modifica scheda') : null, h('div.gruppo', null, riga('Fatta', fatta), riga('Data', data), riga('Punteggio %', punti), riga('Da rifare', rifare)), ripasso ? h('div.tenue.piccolo', null, 'Rifai il quiz senza guardare gli appunti, poi scrivi il nuovo punteggio: l\'app calcola il prossimo ripasso.') : h('div.tenue.piccolo', null, 'Con un punteggio sotto il ' + sogliaErrori() + '% la scheda va da sola in Studio → Errori.'), h('div.gruppo', null, h('div.gruppo-titolo', null, 'Nota errori'), nota), h('div.gruppo', null, h('div.gruppo-titolo', null, blocchi.length ? 'Libro (' + L.nome + ') — ' + pagTesto(blocchi.join(', ')) : 'Nessuna pagina del libro'), h('div.chips', { style: { margin: '4px 0 10px' } }, apribili.map(b => {
+        corpo: h('div.modulo', null, h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, s.titolo), h('div.chips', { style: { marginTop: '8px' } }, h('span.etichetta.' + (s.tipo === 'P' ? 'prior' : 'raff'), null, s.tipo === 'P' ? 'PRIORITARIA' : 'RAFFINAMENTO'), s.problemi ? h('span.etichetta', null, 'Problemi da risolvere') : null)), h('div.bottoni', null, h('button.btn', { onclick: () => { salva(); f.chiudi(); conFontiStudio(() => FontiStudioUI.apri(pk, m, micro, s)); } }, 'Inizia a studiare'), lungo(h('button.btn.scheda-quiz', { onclick: () => { salva(); f.chiudi(); void avviaQuizScheda(pk, m, micro, s); } }, pk.proprio && !Dominio.haDomande(s.id) ? (s.file ? 'Apri il file' : 'Nessun file') : 'Inizia il quiz'), () => varianti, 'Quiz della scheda'), h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); Timer.avvia({ m, k: m + micro.split('.').slice(0, 2).join('.'), schedaId: s.id, titolo: s.titolo }); } }, '▶ Timer'), varianti.length ? tendina('⋯', () => varianti.map(x => ({ testo: x.t, azione: x.f })), 'Altri modi di fare il quiz') : null), pk.proprio ? h('button.btn-testo', { onclick: () => { f.chiudi(); editorSchedaPropria(pk, mat0(pk, m), mat0(pk, m).sottostep.find(ss => ss.microstep.some(mm => mm.schede.some(x => x.id === s.id))), s); } }, 'Modifica scheda') : null, h('div.gruppo', null, riga('Fatta', fatta), riga('Data', data), riga('Punteggio %', punti), riga('Da rifare', rifare)), ripasso ? h('div.tenue.piccolo', null, 'Rifai il quiz senza guardare gli appunti, poi scrivi il nuovo punteggio: l\'app calcola il prossimo ripasso.') : h('div.tenue.piccolo', null, 'Con un punteggio sotto il ' + sogliaErrori() + '% la scheda va da sola in Studio → Errori.'), h('div.gruppo', null, h('div.gruppo-titolo', null, 'Nota errori'), nota), h('div.gruppo', null, h('div.gruppo-titolo', null, blocchi.length ? 'Libro (' + L.nome + ') — ' + pagTesto(blocchi.join(', ')) : 'Nessuna pagina del libro'), h('div.chips', { style: { margin: '4px 0 10px' } }, apribili.map(b => {
             const pag = parseInt(b, 10);
             return h('button.chip', { onclick: async () => {
                     if (serveGoogle())
@@ -17200,6 +17563,16 @@ const MenuLungo = {
                 : { t: 'Nuovo appunto su ' + et, ic: 'piu', f: () => apriAppunto(undefined, t ? { sub: k } : { titolo: v.t }) },
         ].filter(Boolean);
     },
+    scheda(pk, m, micro, s, prima) {
+        const vai = (fn) => () => { prima(); fn(); };
+        const app = !pk.proprio || Dominio.haDomande(s.id), file = !pk.proprio || !!s.file;
+        return [
+            app ? { t: 'Quiz nell\'app', sotto: 'certezza, spiegazioni e ripassi', ic: 'quiz', f: vai(() => void QuizApp.apri(pk, m, micro, s)) } : null,
+            file && app ? { t: pk.proprio ? 'Apri il file' : 'Quiz originale su Drive', sotto: 'il file HTML com\'è', ic: 'documento', f: vai(() => void apriQuiz(pk, m, micro, s)) } : null,
+            Generatori.per(m, micro).length ? { t: 'Esercizi nuovi', sotto: 'numeri diversi a ogni giro', ic: 'ripeti', f: vai(() => void QuizApp.apri(pk, m, micro, s, () => Generatori.serie(m, micro))) } : null,
+            pk.proprio || Dominio.senzaAI() ? null : { t: 'Domande AI', sotto: 'nuove domande sulla scheda', ic: 'ai', f: vai(() => void AIGen.avvia(pk, m, micro, s)) },
+        ].filter(Boolean);
+    },
     tendinaVoce(v, p, g) {
         const b = tendina('⋯', () => MenuLungo.voce(v, p, g).map(x => ({ testo: x.t, azione: x.f })), 'Azioni: ' + v.t);
         b.classList.add('st-azioni');
@@ -17209,7 +17582,7 @@ const MenuLungo = {
         const vs = (v) => () => vaiStudio(v);
         return [
             e && modifica ? { t: 'Modifica l\'esame', ic: 'matita', f: () => editorEsame(e) } : null,
-            { t: 'Simulazione d\'esame', ic: 'cronometro', f: () => apriSimulazioni() },
+            { t: 'Simulazione d\'esame', ic: 'cronometro', f: () => nuovaSimulazione() },
             { t: 'Errori da rivedere', ic: 'avvertenza', f: vs('errori') },
             { t: 'Statistiche', ic: 'grafico', f: vs('statistiche') },
             Ripianifica.fattibile() ? { t: 'Ripianifica i ritardi', ic: 'ripeti', f: () => apriRipianifica() } : null,
@@ -17403,7 +17776,7 @@ catch (_) {
 } }
 function iniziaIn3Passi(nascondibile = false, extra = null) {
     const conPiano = Studio.pkPiani().length > 0;
-    const conLibro = Stato.tutti('libro').some(l => !l.deleted && (l.pdf || []).length);
+    const conLibro = libriScelta().length > 0;
     const passo = (n, titolo, testo, fatto, azione) => h('li.primo-passo' + (fatto ? '.fatto' : ''), null, h('strong', null, (fatto ? '✓ ' : n + ' ') + titolo), h('div.tenue.piccolo', null, testo), fatto ? null : azione);
     return h('section.scheda.primi-passi.inizia-3', { 'aria-label': 'Inizia in 3 passi' }, h('h2', null, '👋 Inizia in 3 passi'), h('ol', null, passo('1.', 'Aggiungi il libro', 'Il PDF del manuale nella Biblioteca: l’indice e le pagine li leggo io.', conLibro, h('button.btn', { onclick: () => vai('biblioteca') }, '📚 Apri la Biblioteca')), passo('2.', 'Crea il piano', 'Dal libro e dal programma d’esame: scegli data e ore, il resto lo calcolo io.', conPiano, h('button.btn' + (conLibro ? '' : '.neutro'), { onclick: () => scegliPiano() }, '＋ Crea piano')), passo('3.', 'Studia ogni giorno', 'Qui in Oggi trovi la sessione del piano con quiz e ripassi.', false, null)), h('div.bottoni', null, h('button.btn-testo', { onclick: () => editorCorso() }, 'Preferisci i corsi? + Nuovo corso'), nascondibile ? h('button.btn.neutro', { onclick: () => {
             try {
@@ -17733,14 +18106,17 @@ function vistaCerca() {
         if (ev.length)
             ris.appendChild(scheda('Eventi · ' + ev.length, ev.slice(0, 50).map(e => lungo(h('button.voce-lista', { onclick: () => apriEvento(e) }, h('span.barra', { style: { background: coloreEvento(e) } }), h('span.voce-corpo', null, h('span.voce-titolo', null, e.titolo), h('span.voce-sotto', null, fmt(daDt(e.inizio), { day: 'numeric', month: 'short', year: 'numeric' }), e.rrule ? ' · ' + testoRicorrenza(e.rrule) : ''))), () => MenuLungo.evento(e), e.titolo))));
         const nessuno = () => !ev.length && !tk.length && !imps.length;
-        void caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.cerca(q), () => null).then(x => {
-            if (!ris.isConnected || norm(UI.q.trim()) !== q)
-                return;
-            if (x)
-                ris.prepend(x);
-            else if (nessuno())
-                ris.appendChild(vuoto('Nessun risultato.'));
-        });
+        const studio = h('div'), domande = h('div');
+        ris.prepend(studio, domande);
+        const attuale = () => ris.isConnected && norm(UI.q.trim()) === q;
+        void Promise.all([
+            caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined').then(() => Preparazione.cerca(q), () => null).then(x => { if (x && attuale())
+                studio.append(x); return x; }),
+            caricaChunk('archivio-quiz.js', () => typeof ArchivioCerca !== 'undefined').then(() => ArchivioCerca.sezione(q)).catch(e => { console.warn('Cerca: domande', e); return null; })
+                .then(x => { if (x && attuale())
+                domande.append(x); return x; })
+        ]).then(([x, y]) => { if (!x && !y && attuale() && nessuno())
+            ris.appendChild(vuoto('Nessun risultato.')); });
         if (tk.length)
             ris.appendChild(scheda('Promemoria · ' + tk.length, tk.slice(0, 50).map(rigaTask)));
         const imps = GRUPPI_ALTRO.filter(g => norm(g[1] + ' ' + g[2] + ' ' + PAROLE_ALTRO[g[0]]).split(/\s+/).some(p => p.startsWith(q) || q.split(/\s+/).some(w => w.length > 2 && p.startsWith(w))));
@@ -18106,8 +18482,8 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
         Serie.sposta(ev, deltaInizio, ridim ? deltaFine : deltaInizio);
 }
 
-const BUILD = 'mxgn884k';
-const VERSIONE = '0.88.0';
+const BUILD = 'mxj1urb2';
+const VERSIONE = '0.89.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)

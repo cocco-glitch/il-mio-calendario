@@ -173,7 +173,7 @@ const ComponiQuiz = (() => {
         }
         if (lista.length < o.n)
             avviso('Disponibili ' + lista.length + ' domande su ' + o.n + '. Puoi aggiungerne da Studio con «Genera quiz in app».', 8000);
-        const sim = !!o.piano;
+        const sim = !!o.piano || !!o.sim;
         apriMisto(lista, immagini, focus, { occh: (sim ? '📝 Simulazione d\'esame' : o.tipo === 'deboli' ? '🎯 Quiz sui punti deboli' : '📚 Quiz cumulativo') + ' · ' + lista.length + ' domande · '
                 + gruppi.length + (gruppi.length === 1 ? ' scheda' : ' schede') + (o.esame ? ' · correzione alla fine' + (o.minuti ? ' · ' + o.minuti + ' min' : '') : ''),
             titolo: o.titolo || (o.materie.length ? o.materie.map(nomeMateria).join(' · ') : 'Tutte le materie'), esame: o.esame, minuti: o.esame ? o.minuti : 0,
@@ -1200,7 +1200,7 @@ const PadronanzaUI = (() => {
             avviso('Scheda non trovata nei corsi caricati.');
             return;
         }
-        void QuizApp.apri(t.pk, t.m, t.micro, t.s);
+        void avviaQuizScheda(t.pk, t.m, t.micro, t.s);
     }
     const BUCO = { senza_domande: 'nessuna domanda: non si può verificare', poche_domande: 'meno di ' + Concetti.MIN_AFFIDABILE + ' domande: non si può verificare',
         debole: 'debole: verificalo', non_verificato: 'mai verificato', senza_pagine: 'nessuna pagina o slide citata dalle domande' };

@@ -140,8 +140,25 @@ const BibliotecaPagina = (() => {
     const scheda = (t, ...c) => h('div.bib-scheda', null, h('b', null, t), ...c);
     function studioDelLibro(l, piani) {
         const p = piani[piani.length - 1];
-        return scheda('Studio', h('span', null, piani.length ? 'Piano: ' + p.titolo + (piani.length > 1 ? ' (e altri ' + (piani.length - 1) + ')' : '') : 'Nessun piano usa ancora questo libro.'), h('div.bib-azioni', null, p ? h('button.btn', { type: 'button', 'data-bib': 'prepara', title: 'Genera i quiz di tutte le unità del piano, in ordine di calendario', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }, 'Prepara i quiz dell’esame') : null, h('button.btn' + (p ? '.neutro' : ''), { type: 'button', 'data-bib': 'piano', onclick: () => PianiAI.apri(l.id) }, p ? 'Crea un altro piano' : 'Crea piano')));
+        return scheda('Studio', h('span', null, piani.length ? 'Piano: ' + p.titolo + (piani.length > 1 ? ' (e altri ' + (piani.length - 1) + ')' : '') : 'Nessun piano usa ancora questo libro.'), h('div.bib-azioni', null, p ? h('button.btn', { type: 'button', 'data-bib': 'prepara', title: 'Genera i quiz di tutte le unità del piano, in ordine di calendario', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }, 'Prepara i quiz dell’esame') : null, h('button.btn' + (p ? '.neutro' : ''), { type: 'button', 'data-bib': 'piano', onclick: () => PianiAI.apri(l.id) }, p ? 'Crea un altro piano' : 'Crea piano'), (l.indice || []).length ? lungo(h('button.btn.neutro', { type: 'button', 'data-bib': 'mappa', onclick: () => mappa(l.id) }, '🗺️ Mappa del libro'), () => [{ t: 'Guarda la mappa', ic: '🗺️', f: () => mappa(l.id) }, { t: 'Completa la mappa', ic: '✍️', sotto: 'gli argomenti sbagliati vanno nel ripasso', f: () => mappa(l.id, true) }], 'Mappa del libro') : null));
     }
+    const conMappa = () => caricaChunk('mappa-concetti.js', () => typeof MappaConcetti !== 'undefined').then(() => MappaConcetti.pronto());
+    const mappa = (id, completa = false) => void conMappa().then(() => MappaConcetti.apri(id, completa, {
+        apri: i => { const l = Stato.prendi(id); if (l && l.indice && l.indice[i])
+            apriA(l, l.indice[i].pagina); },
+        correggi: i => { const l = Stato.prendi(id); if (l)
+            void correggi(l, i); }
+    }), () => avviso('Mappa non disponibile: controlla la connessione.'));
+    let padPronta = false;
+    const padDi = (l) => {
+        if (padPronta && typeof MappaConcetti !== 'undefined')
+            return MappaConcetti.padronanza(l);
+        if (!padPronta) {
+            padPronta = true;
+            void conMappa().then(ridisegna, () => undefined);
+        }
+        return null;
+    };
     function panoramica(l) {
         const u = BibliotecaUI.usiLibro(l), prec = l.pdf.reduce((s, p) => s + (p.precedenti || []).length, 0);
         return h('div.bib-schede', null, indiceVecchio(l) ? scheda('Da ricontrollare', h('span', null, AVVISO_VERSIONE), h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'indice'; ridisegna(); } }, 'Vai all’indice')) : null, studioDelLibro(l, u.piani), scheda('Identità', h('span', null, l.nome), h('span.bib-sotto', null, nomeMateria(l.materia) + ' · cartella «' + cartellaDi(l) + '»')), scheda('Disponibilità', h('span', null, dove(l)), h('span.bib-sotto', null, l.pdf.filter(locale).length + ' file sul dispositivo · ' + l.pdf.filter(suDrive).length + ' file su Drive' + (l.pdf.some(p => !p.id) ? ' · ' + plur(l.pdf.filter(p => !p.id).length, 'file non salvato', 'file non salvati') : ''))), scheda('Versione', ...l.pdf.map(p => h('span.bib-sotto', null, p.nome + ': ' + (locale(p) ? 'copia su questo dispositivo' : altrove(p) ? 'Su un altro dispositivo' : p.driveModificato ? 'Drive del ' + new Date(p.driveModificato).toLocaleDateString('it') : 'Drive'))), prec ? h('span.bib-sotto', null, plur(prec, 'versione precedente conservata', 'versioni precedenti conservate')) : null, h('details.bib-sotto', null, h('summary', null, 'Dettagli tecnici'), l.id, ...l.pdf.map(p => p.versione ? ' · ' + p.nome + ' ' + p.versione.slice(0, 8) : ''))), scheda('Usato da', h('span', null, u.passi.length || u.elementi.length ? [u.passi.length ? plur(u.passi.length, 'passo', 'passi') + ' del percorso' : '', u.elementi.length ? plur(u.elementi.length, 'elemento salvato', 'elementi salvati') : ''].filter(Boolean).join(' · ') : 'Ancora nessuno strumento'), u.passi.length || u.elementi.length ? h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'collegamenti'; ridisegna(); } }, 'Vedi i collegamenti') : null));
@@ -237,6 +254,7 @@ const BibliotecaPagina = (() => {
             Object.assign(IX, { l: l.id, cerca: '', solo: false, corr: false });
         if (!vedi)
             IX.solo = false;
+        const pad = v.length ? padDi(l) : null;
         const pp = (i) => { const a = IndiceArgomenti.fine(v, i); return String(a) === String(v[i].pagina) ? 'p. ' + a : 'pp. ' + v[i].pagina + '–' + a; };
         const lista = () => {
             const parole = norm(IX.cerca).split(/\s+/).filter(Boolean), righe = v.map((x, i) => i).filter(i => (!IX.solo || c.dubbie.has(i) || c.doppie.has(i) || c.lunghe.has(i)) && parole.every(w => norm(v[i].capitolo).includes(w)));
@@ -248,7 +266,7 @@ const BibliotecaPagina = (() => {
                         void correggi(l, i);
                     }
                     else
-                        apriA(l, v[i].pagina); } }, h('span', null, v[i].capitolo), h('span.tenue', null, pp(i) + (d ? c.doppie.has(i) ? ' ⚠ ripetuto' : ' ⚠ fuori ordine' : lg ? ' ⚠ ' + c.quante[i] + ' pagine' : ''))), () => MenuLungo.argomento(l, i, () => apriA(l, v[i].pagina), () => void correggi(l, i)), v[i].capitolo), h('button.btn-testo.bib-quiz', { type: 'button', 'aria-label': 'Quiz su ' + v[i].capitolo, onclick: () => void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.daVoce(l, i)) }, 'Quiz'));
+                        apriA(l, v[i].pagina); } }, h('span', null, pad && MappaConcetti.segno(pad.get(i)), v[i].capitolo), h('span.tenue', null, pp(i) + (d ? c.doppie.has(i) ? ' ⚠ ripetuto' : ' ⚠ fuori ordine' : lg ? ' ⚠ ' + c.quante[i] + ' pagine' : ''))), () => MenuLungo.argomento(l, i, () => apriA(l, v[i].pagina), () => void correggi(l, i)), v[i].capitolo), h('button.btn-testo.bib-quiz', { type: 'button', 'aria-label': 'Quiz su ' + v[i].capitolo, onclick: () => void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.daVoce(l, i)) }, 'Quiz'));
             })) : h('div.vuoto', null, 'Nessun argomento trovato.');
         };
         let el = lista();
@@ -259,7 +277,7 @@ const BibliotecaPagina = (() => {
         ], 'Azioni dell’indice');
         menu.classList.add('bib-indice-menu');
         const cerca = v.length > 20 ? h('input.bib-cerca.bib-indice-cerca', { type: 'search', value: IX.cerca, placeholder: 'Cerca argomento', 'aria-label': 'Cerca argomento', oninput: () => { IX.cerca = cerca.value; const n = lista(); el.replaceWith(n); el = n; } }) : null;
-        return h('div.bib-lista', null, indiceVecchio(l) ? h('p.piccolo', { role: 'status' }, AVVISO_VERSIONE) : null, h('p.tenue.piccolo', null, 'Mappa delle pagine: ' + (l.mappa ? fonti[l.fonte] || l.fonte : 'non ancora calcolata (si crea all’estrazione, se il PDF ha i numeri di pagina, o al primo piano)') + (l.ancore && l.ancore.length ? ' · ' + plur(l.ancore.length, 'pagina di riferimento', 'pagine di riferimento') : '') + '.'), h('div.bib-intesta', null, h('span.tenue.piccolo', null, v.length ? plur(v.length, 'argomento', 'argomenti') + ': tocca per aprirlo nel lettore.' : 'Estrai l’indice una volta: poi quiz, piani e lettore lo usano senza ricaricare il PDF.'), v.length ? menu : h('button.btn.bib-estrai', { type: 'button', disabled: !pdf || undefined, onclick: (e) => void estrai(l, e.currentTarget) }, 'Estrai indice')), vecchio && pdf ? h('p.bib-dubbio.piccolo', null, '⚠ Questo indice ha ancora le voci dei capitoli. ', h('button.btn-testo', { type: 'button', onclick: (e) => void estrai(l, e.currentTarget) }, 'Estrai di nuovo'), ' per tenere solo gli argomenti.') : null, errori ? h('div.bib-dubbio.bib-errori', null, h('span.piccolo', null, '⚠ ' + plur(errori, 'errore', 'errori') + ' nell’indice' + (c.mancanti.length ? ' (manca ' + c.mancanti.slice(0, 3).join(', ') + (c.mancanti.length > 3 ? '…' : '') + ')' : '') + '.'), pdf ? h('button.btn.bib-ripara', { type: 'button', onclick: () => ripara(l) }, 'Ripara errori') : null) : null, cerca, v.length ? el : h('div.vuoto', null, 'Indice non ancora estratto.'));
+        return h('div.bib-lista', null, indiceVecchio(l) ? h('p.piccolo', { role: 'status' }, AVVISO_VERSIONE) : null, h('p.tenue.piccolo', null, 'Corrispondenza delle pagine: ' + (l.mappa ? fonti[l.fonte] || l.fonte : 'non ancora calcolata (si crea all’estrazione, se il PDF ha i numeri di pagina, o al primo piano)') + (l.ancore && l.ancore.length ? ' · ' + plur(l.ancore.length, 'pagina di riferimento', 'pagine di riferimento') : '') + '.'), h('div.bib-intesta', null, h('span.tenue.piccolo', null, v.length ? plur(v.length, 'argomento', 'argomenti') + ': tocca per aprirlo nel lettore.' : 'Estrai l’indice una volta: poi quiz, piani e lettore lo usano senza ricaricare il PDF.'), v.length ? menu : h('button.btn.bib-estrai', { type: 'button', disabled: !pdf || undefined, onclick: (e) => void estrai(l, e.currentTarget) }, 'Estrai indice')), vecchio && pdf ? h('p.bib-dubbio.piccolo', null, '⚠ Questo indice ha ancora le voci dei capitoli. ', h('button.btn-testo', { type: 'button', onclick: (e) => void estrai(l, e.currentTarget) }, 'Estrai di nuovo'), ' per tenere solo gli argomenti.') : null, errori ? h('div.bib-dubbio.bib-errori', null, h('span.piccolo', null, '⚠ ' + plur(errori, 'errore', 'errori') + ' nell’indice' + (c.mancanti.length ? ' (manca ' + c.mancanti.slice(0, 3).join(', ') + (c.mancanti.length > 3 ? '…' : '') + ')' : '') + '.'), pdf ? h('button.btn.bib-ripara', { type: 'button', onclick: () => ripara(l) }, 'Ripara errori') : null) : null, cerca, v.length ? el : h('div.vuoto', null, 'Indice non ancora estratto.'));
     }
     function dettaglio(l) {
         const tabs = [['panoramica', 'Panoramica'], ['file', 'File'], ['indice', 'Indice'], ['collegamenti', 'Usato da']];
