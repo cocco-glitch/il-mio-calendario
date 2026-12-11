@@ -39,13 +39,15 @@ with sync_playwright() as p:
     ok(any("Quiz nell'app" in v for v in voci) and any('Quiz originale su Drive' in v for v in voci), '⋯: quiz nell\'app e originale su Drive (%s)' % voci)
     pg.keyboard.press('Escape'); chiudi_tutto(pg)
     pg.evaluate(APRI, 'C-3.1.1-1'); pg.wait_for_selector('.foglio .scheda-quiz')
-    pg.locator('.foglio .scheda-quiz').dispatch_event('contextmenu')
+    pg.locator('.foglio .scheda-quiz').dispatch_event('contextmenu'); t_lungo = pg.evaluate('performance.now()')
     lv = pg.get_by_role('menuitem').all_text_contents()
     ok(any('Quiz originale su Drive' in v for v in lv), 'tocco prolungato: stesse voci del ⋯ (%s)' % lv)
     chiudi_tutto(pg)
     # 2. scheda che esiste solo come quiz HTML su Drive (step 1): ripiego sul quiz di Drive, che chiede Google
     pg.evaluate(APRI, 'C-1.1.1-1')
     sk1 = pg.locator('.foglio', has_text='1.1.1 · scheda').locator('.scheda-quiz'); sk1.wait_for()
+    # lungo() ignora per 500 ms il clic che segue un tocco prolungato (src/08-lungo.ts:11): si clicca dopo
+    pg.wait_for_function('t => performance.now() - t > 520', arg=t_lungo)
     sk1.click(); pg.wait_for_function('window.__login > 0')
     ok(pg.evaluate('window.__login') == 1, 'scheda solo su Drive: si chiede l\'accesso a Google (quiz HTML)')
     ok(pg.locator('dialog.visore[open] .qz-app').count() == 0, 'scheda solo su Drive: nessun quiz vuoto nell\'app')
