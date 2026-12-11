@@ -29,6 +29,7 @@ Scheda di partenza: `docs/scouting/2026-12-11-quiz-pochi-token.md`.
 - **C** (regole e lezioni dei completamenti fuori dai lotti di sole multiple, doppione di `REGOLA_ARGOMENTO` tolto): −444 car a chiamata di scrittura, −3.552 su int1 (−1,8%). Le regole di forma restano: servono quando il fornitore non regge lo schema JSON.
 - **B ± 2 + C: −8.424 car misurabili, −4,3% dell'ingresso di int1.** Revisore cieco ± 2 su altri giri: fisica-it v6e −14,1%, economia v6e −10,7%, farmacologia v6e −2,6% (registri parziali).
 - **La leva più grande è F:** i «perché» pesano ≥ 21.731 car nelle correzioni di int1 (11% dell'ingresso) e 17.955 dei 53.889 car d'uscita della scrittura (33%).
+- **F misurato col codice vero (12/12, blocco 2, `banco_prompt.mjs` sezione F):** su int1 l'uscita della scrittura perde gli «ew», 18.043 car su 52.952 (34,1%, ≈ 6.900 token a 0,382 tok/car del giro); l'ingresso perde 24.971 car (12,7% del giro): correzioni 20.539 car di «perche» nel JSON + 348 car d'istruzioni × 8 chiamate (24,0% delle correzioni), scrittura 206 car × 8. Sugli altri registri la quota d'uscita è stabile: fisica-it v6e 32,8%, economia EN v6e 32,9%, biologia-it v6e 33,9% (l'ingresso lì vale 2,4–3,3% perché i registri v6e hanno 1–3 correzioni, troncate).
 - La finestra è un parametro (`imc-quiz-finestra`: 0–9, predefinito 2, `no` = testo di prima per il braccio A): il collaudo può provare ± 1 senza codice nuovo. Sotto ± 2 solo con misura dello scarto.
 
 ## 2. Variante L: pipeline
@@ -132,8 +133,8 @@ FONTI numerate ⟨n⟩ (numera(), già esiste)
 | # | Blocco | Ore stimate | Test |
 |---|---|---|---|
 | 1 | B (finestra) + C (regole corte), con il tetto a 25 KB — **fatto 11/12 notte** (quiz-cervello.js 24.978 B) | 4–5 | `test/finestra.mjs` (41), `test/finestra_revisori.py` (E2E), `test/corpus/banco_prompt.mjs` |
-| 2 | F lato motore: scrittura e revisione senza `ew` per la variante | 2 | Node + `quiz_schema` |
-| 3 | F lato quiz: «Perché è sbagliata?» alla risposta sbagliata, salvato nella domanda, senza rete la frase citata | 4–6 | E2E a 360 px, voce tutorial in `ELENCO` |
+| 2 | F lato motore: scrittura e revisione senza `ew` per la variante — **fatto 12/12** (`FiltroQuiz.senzaPerche`: `imc-quiz-perche` = 'richiesta' o variante 'L'; quiz-cervello.js 25.216 B) | 2 | `test/finestra.mjs` (60), `test/finestra_revisori.py` caso H, `banco_prompt.mjs` sezione F |
+| 3 | F lato quiz: «Perché è sbagliata?» alla risposta sbagliata. **Esiste già** «🎯 Perché ho sbagliato» (`07-quizapp.ts:420` → `Neuro.imbuto`: ew pronto → spiegazione salvata → micro-chiamata ≤ 350 token salvata in `Spiegazione`). Mancano: la frase citata nel prompt della micro-chiamata (oggi non è ancorata alle fonti) e, senza rete, la frase citata al posto di «Nessuna spiegazione pronta» | 1–2 (era 4–6) | E2E a 360 px, voce tutorial in `ELENCO` |
 | 4 | L1–L5 cantiere (chunk nuovo) + banco a 0 token sui 6 libri | 8–12 | Node con esempi di ≥ 2 materie e 2 lingue |
 | 5 | L6–L7 + ripiego per unità + variante 'L' | 4–6 | E2E con fornitori finti |
 | 6 | Collaudo: passo 1 (0 token), passo 2 (giro vero), passo 3 (giudici) | 1–2 giorni di quota | — |

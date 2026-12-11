@@ -236,7 +236,9 @@ const FiltroQuiz = (() => {
         { const x = d.o.slice(1).filter((y: string) => ESTREMO.test(y) || RESTRIZIONE.test(y)); if (((d.o.slice(1).join(' ').match(RegExp(ESTREMO.source, 'gi')) || []).length > 2 && !ESTREMO.test(d.o[0])
             || d.o.slice(1).filter((y: string) => RESTRIZIONE.test(y)).length >= 3 && !RESTRIZIONE.test(d.o[0]))) p.push('distrattori estremi («' + x.slice(0, 2).join('», «') + '»): la risposta si indovina senza studiare, usa errori plausibili dello stesso argomento'); }
       }
-      if (!Array.isArray(d.ew) || d.ew.length !== 4 || d.ew.some((x: any) => typeof x !== 'string' || !x.trim())) p.push('servono 4 «perché è sbagliata»');
+      // 12/12 F (variante L): senza «perché» scritti prima nessuno li controlla, si tolgono (anche se il fornitore li scrive): nascono quando lo studente sbaglia
+      if (senzaPerche()) d.ew = [];
+      else if (!Array.isArray(d.ew) || d.ew.length !== 4 || d.ew.some((x: any) => typeof x !== 'string' || !x.trim())) p.push('servono 4 «perché è sbagliata»');
       else if (!p.length) { const a = allinea(d.o, d.ew); if (a === null) p.push('«perché è sbagliata» non corrisponde alla sua opzione: ogni spiegazione va accanto al suo distrattore'); else d.ew = a; }
     } else if (d.t === 'fill') {
       if (!Array.isArray(d.a) || !d.a.length) p.push('mancano le risposte accettate');
@@ -253,5 +255,8 @@ const FiltroQuiz = (() => {
     if (altre.some(q => n2(q) === n2(d.q) || simile(q, d.q) >= .6)) p.push('quasi uguale a un\'altra domanda');
     return p;
   }
-  return { controlla, correttaLunga, LUNGA, NON_DIGITABILE };
+  /** 12/12 F (variante L, docs/architettura/quiz-variante-L.md): il «perché» dei distrattori delle multiple non si scrive né si revisiona in anticipo.
+   *  Acceso con localStorage imc-quiz-perche = 'richiesta' (braccio BCF del collaudo) o con la variante 'L'; spento = percorso di sempre (braccio A). */
+  function senzaPerche(): boolean { try { return localStorage.getItem('imc-quiz-perche') === 'richiesta' || localStorage.getItem('imc-quiz-variante') === 'L'; } catch { return false; } }
+  return { controlla, correttaLunga, LUNGA, NON_DIGITABILE, senzaPerche };
 })();

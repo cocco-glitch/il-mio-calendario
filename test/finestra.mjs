@@ -31,7 +31,7 @@ function cervello(ls = {}, lezioni = []) {
     MemoriaIA: { linee: () => lezioni.length ? '\nLEZIONI DALLE VOLTE PRECEDENTI (rispettale):\n- ' + lezioni.join('\n- ') : '', nota: () => undefined },
     IA: { segnalaQualita: () => undefined, snapshotQuote: () => ({ provider: {} }), chiedi: async () => { throw new Error('rete vera vietata nel test'); } } };
   vm.createContext(sb);
-  vm.runInContext(js + '\n;this.CervelloQuiz = CervelloQuiz;', sb);
+  vm.runInContext(js + '\n;this.CervelloQuiz = CervelloQuiz; this.FiltroQuiz = FiltroQuiz;', sb);
   return sb;
 }
 
@@ -56,28 +56,30 @@ const LIBRI = [
 ];
 
 /** Fornitore finto: scrive una multipla per citazione (citata per numero ⟨n⟩ dal prompt), il cieco sceglie la giusta, le correzioni approvano. */
-function finto(libro, registro) {
-  return async (m, fase) => {
+function finto(libro, registro, opz = {}) {
+  return async (m, fase, op) => {
     const sys = m[0].content, us = m[1].content;
     if (sys.includes('revisore delle correzioni')) { registro.correzioni = us; const v = JSON.parse(us.split('\n')[1]);
-      return { prov: 'finto2', modello: 'f2', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: true, distrattori_errati: [true, true, true, true], distrattori_deboli: [false, false, false, false], perche_ok: [true, true, true, true], passaggi_ok: true, problema: '' })) } }; }
+      return { prov: 'finto2', modello: 'f2', j: { correzioni: v.map(d => ({ i: d.i, corretta_ok: true, distrattori_errati: [true, true, true, true], distrattori_deboli: [false, false, false, false], perche_ok: [true, true, true, true], passaggi_ok: true, problema: '', ...(opz.giudizio ? opz.giudizio(d) : {}) })) } }; }
     if (sys.includes('revisore')) { registro.cieco = us;
       const bl = us.split('DOMANDE:')[1].split('\n\nFONTI:')[0].trim().split(/\n\n(?=\d+\))/);
       return { prov: 'finto2', modello: 'f2', j: { esiti: bl.map(b => ({ i: +b.match(/^(\d+)\)/)[1], risposta: (b.match(/\n\s+([A-E])\) Vero /) || [0, 'A'])[1], ambigua: false, errori_contenuto: '', errori_italiano: '', applicazione_verificata: true })) } }; }
-    registro.genera = m.map(x => x.content).join('\n');
+    registro.genera = m.map(x => x.content).join('\n'); registro.schema = op && op.schema;
+    // F: un fornitore che rispetta lo schema non scrive «ew» se lo schema non lo chiede; opz.ew = 'sempre' lo scrive comunque (fornitore senza schema)
+    const conEw = opz.ew === 'sempre' || !op || !op.schema || !!JSON.stringify(op.schema).includes('"ew"');
     const num = s => +((registro.genera.split('\n').find(l => l.includes(s) && /^⟨\d+⟩/.test(l)) || '').match(/^⟨(\d+)⟩/) || [0, 0])[1];
         return { prov: 'finto', modello: 'f1', j: { applicazioni: [], domande: libro.cit.map((c, i) => ({ lv: 'Sbarramento', t: 'mcq',
       q: 'Che cosa sai dire su «' + c.split(' ').slice(0, 6).join(' ') + '» in ' + libro.materia.toLowerCase() + '?',
       o: ['Vero ' + i + ' corto', 'Distrattore primo ' + i + ' più lungo', 'Distrattore secondo ' + i + ' più lungo', 'Distrattore terzo ' + i + ' più lungo', 'Distrattore quarto ' + i + ' più lungo'],
       e: ['Cosa chiede: il concetto ' + i, 'Il concetto: quello citato (p. 1)', 'Passaggio 1: confronto delle opzioni', 'In sintesi: vale la frase citata'],
-      ew: ['«Distrattore primo ' + i + ' più lungo» è sbagliato', '«Distrattore secondo ' + i + ' più lungo» è sbagliato', '«Distrattore terzo ' + i + ' più lungo» è sbagliato', '«Distrattore quarto ' + i + ' più lungo» è sbagliato'],
+      ...(conEw ? { ew: ['«Distrattore primo ' + i + ' più lungo» è sbagliato', '«Distrattore secondo ' + i + ' più lungo» è sbagliato', '«Distrattore terzo ' + i + ' più lungo» è sbagliato', '«Distrattore quarto ' + i + ' più lungo» è sbagliato'] } : {}),
       r: 'libro', cit: [{ s: num(c) }] })) } };
   };
 }
-async function giro(libro, ls = {}, lezioni = []) {
+async function giro(libro, ls = {}, lezioni = [], opz = {}) {
   const sb = cervello(ls, lezioni), registro = {};
   const g = await sb.CervelloQuiz.daPagine({ materia: libro.materia, argomento: 'Unità di prova', extra: '', nome: 'Libro ' + libro.materia, id: 'x', n: libro.cit.length, gia: [],
-    pagine: libro.pagine, chiama: finto(libro, registro) }, () => undefined);
+    pagine: libro.pagine, chiama: finto(libro, registro, opz) }, () => undefined);
   const fonti = s => (s || '').split('\nFONTI:\n')[1] || '';
   return { g, registro, cieco: fonti(registro.cieco), corr: fonti(registro.correzioni), sb };
 }
@@ -135,6 +137,45 @@ console.log('\n== C: regole della scrittura accorciate ==');
   const con = msgGenera(o, F, 0, 3, [], [], '').map(x => x.content).join('\n'), senza = msgGenera(o, F, 3, 0, [], [], '').map(x => x.content).join('\n');
   await t('lotto con completamenti: regole, «ew» e chiavi dei completamenti restano', () => vero(/Completamenti \(t:"fill"/.test(con) && /Per i completamenti/.test(con) && con.includes('"a","show"'), 'regole tolte anche ai completamenti'));
   await t('caratteri tolti a un prompt di sole multiple: ' + (con.length - senza.length + ('Scrivi 3 domande a risposta multipla'.length - 'Scrivi 3 completamenti'.length)) + ' (oltre ai doppioni della regola 1)', () => vero(con.length - senza.length > 300, String(con.length - senza.length)));
+}
+
+console.log('\n== F: scrittura e revisione senza «ew» (perché del distrattore su richiesta, blocco 2) ==');
+{
+  const F = { 'imc-quiz-perche': 'richiesta' }, senzaEw = s => !/"ew"|«ew»|"perche|«perche»|perche_/.test(s);
+  const proprieta = s => ((((s || {}).properties || {}).domande || {}).items || {});
+  for (const libro of LIBRI) {
+    const r = await giro(libro, F), a = await giro(libro);
+    await t(libro.materia + ' (' + libro.lingua + '): ' + libro.cit.length + ' pronte senza «perché», nessuna sospesa né scartata (scarto minimo)', () =>
+      vero(r.g.pronte.length === libro.cit.length && !r.g.sospese.length && !r.g.difetti.length && r.g.pronte.every(d => !(d.ew || []).length), JSON.stringify([r.g.pronte.length, r.g.sospese, r.g.difetti, r.g.pronte.map(d => d.ew)])));
+    await t(libro.materia + ' · scrittura: né regola né chiave «ew» nel prompt (' + (a.registro.genera.length - r.registro.genera.length) + ' car in meno)', () => vero(senzaEw(r.registro.genera) && r.registro.genera.includes('CORRETTA È SEMPRE LA PRIMA'), r.registro.genera.match(/.{0,60}"ew".{0,60}/)?.[0]));
+    await t(libro.materia + ' · schema: niente «ew» fra le proprietà né fra gli obbligatori; o = 5 resta', () => { const it = proprieta(r.registro.schema);
+      vero(!('ew' in (it.properties || {})) && !(it.required || []).includes('ew') && it.properties.o.minItems === 5, JSON.stringify(it.required)); });
+    await t(libro.materia + ' · correzioni: nessun «perche» da controllare (' + (a.registro.correzioni.split('\nFONTI:\n')[0].length - r.registro.correzioni.split('\nFONTI:\n')[0].length) + ' car in meno)', () => {
+      const c = r.registro.correzioni.split('\nFONTI:\n')[0], v = JSON.parse(c.split('\n')[1]);
+      vero(senzaEw(c) && v.every(d => d.distrattori.length === 4 && d.distrattori.every(x => x.n && x.opzione && !('perche' in x))) && c.includes('distrattori_nuovi'), c.match(/.{0,60}perche.{0,60}/)?.[0]); });
+  }
+  const libro = LIBRI[1], a = await giro(libro);
+  await t('senza interruttore (braccio A): regola, schema e «perche» delle correzioni come prima', () =>
+    vero(a.registro.genera.includes('"ew" (solo mcq) = 4 testi') && 'ew' in proprieta(a.registro.schema).properties && a.registro.correzioni.includes('"perche_ok"') && a.g.pronte.every(d => d.ew.length === 4), 'braccio A cambiato'));
+  const L = await giro(libro, { 'imc-quiz-variante': 'L' });
+  await t("variante 'L' (blocco 5): anche lei senza «ew»", () => vero(senzaEw(L.registro.genera) && !('ew' in proprieta(L.registro.schema).properties) && L.g.pronte.length === libro.cit.length, 'variante L con ew'));
+  const ost = await giro(libro, F, [], { ew: 'sempre' });
+  await t('fornitore senza schema che scrive «ew» lo stesso: pronte, «ew» tolti (nessun revisore li ha controllati)', () =>
+    vero(ost.g.pronte.length === libro.cit.length && ost.g.pronte.every(d => !(d.ew || []).length), JSON.stringify(ost.g.pronte.map(d => d.ew))));
+  // ⭐ scarto minimo: il distrattore nuovo del revisore senza il suo «perché» ripara la domanda; nel braccio A il «perché» resta obbligatorio
+  const anche = { giudizio: d => ({ distrattori_errati: [true, false, true, true], distrattori_nuovi: { 2: { opzione: 'Distrattore rifatto ' + d.i + ' più lungo' } } }) };
+  const ra = await giro(LIBRI[0], F, [], anche), rA = await giro(LIBRI[0], {}, [], anche);
+  await t('distrattore anch\'esso corretto, nuovo senza «perché» → riparata (' + ra.g.pronte.length + ' pronte; braccio A: ' + rA.g.sospese.length + ' sospese)', () =>
+    vero(ra.g.pronte.length === LIBRI[0].cit.length && ra.g.pronte.every(d => /Distrattore rifatto/.test(d.o.join(' '))) && rA.g.sospese.length === LIBRI[0].cit.length, JSON.stringify([ra.g.sospese, rA.g.sospese.length])));
+  const deb = { giudizio: d => ({ distrattori_deboli: [false, false, true, false], distrattori_nuovi: { 3: { opzione: 'Distrattore plausibile ' + d.i + ' più lungo' } } }) };
+  const rd = await giro(LIBRI[2], F, [], deb);
+  await t('distrattore debole, nuovo senza «perché» → sostituito', () => vero(rd.g.pronte.length === LIBRI[2].cit.length && rd.g.pronte.every(d => /Distrattore plausibile/.test(d.o.join(' '))), JSON.stringify(rd.g.pronte.map(d => d.o))));
+  const sb = cervello(F), { msgGenera } = sb.__cq, o = { argomento: 'Membrane', materia: 'Biologia', cosa: 'mix', extra: '' }, FF = [{ nome: 'L', id: 'x', pagine: '1', testo: LIBRI[0].pagine[0].testo }];
+  const misto = msgGenera(o, FF, 2, 2, [], [], '').map(x => x.content).join('\n');
+  await t('lotto con completamenti: il loro «ew» (errori più probabili) resta, le multiple no', () => vero(/[Cc]ompletamenti[^\n]*"ew" = 1 testo/.test(misto) && !misto.includes('"ew" (solo mcq)') && misto.includes('"ew"'), misto.match(/.{0,80}"ew".{0,80}/g)?.join(' | ')));
+  await t('filtro: multipla senza «ew» → nessun «servono 4 perché»', () => { const d = { t: 'mcq', lv: 'Sbarramento', q: 'Da che cosa è formata la membrana plasmatica delle cellule?', o: ['Doppio strato lipidico', 'Strato di cellulosa rigido', 'Rete di fibre di collagene', 'Strato singolo di zuccheri', 'Guscio di proteine fibrose'],
+    e: ['Cosa chiede: la membrana', 'Il concetto: fosfolipidi (p. 10)', 'Passaggio 1: confronto', 'In sintesi: doppio strato'], cit: [{ t: LIBRI[0].cit[0] }] };
+    const p = sb.FiltroQuiz.controlla(d, LIBRI[0].pagine[0].testo, []); vero(!p.some(x => /perché/.test(x)), p.join(' · ')); });
 }
 
 console.log('\nFinestra ' + ok + '/' + (ok + ko));

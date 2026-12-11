@@ -9,6 +9,8 @@ src/su-richiesta/07-cervelloquiz.ts). La scrittura di sole multiple non porta pi
 - F (allineamento, 11/12): la correzione su richiesta di una domanda sospesa (stato «da_correggere», CodaQuizQualita.promptCorrezione)
   legge le frasi citate ± 2 della domanda con «[[Pagina N]]», non la pagina intera; con 'no' di nuovo «--- PAGINA N ---» e tutta la pagina.
 - G (allineamento): CervelloQuiz.finestra, usata da test/corpus/banco_revisore.py, dà la stessa finestra con le intestazioni «[[p. N]]» del banco.
+- H (blocco 2, F): imc-quiz-perche = 'richiesta' → la scrittura non chiede «ew» (né regola né schema), le correzioni non ricevono né chiedono «perche»;
+  il fornitore finto scrive gli «ew» lo stesso e l'app li toglie (nessun revisore li ha controllati); 2 pronte su 2, niente scarti.
 - E: nessun errore JS. Servizi simulati: fornitore AI (test/mock_cervello.py, che cita la prima frase della fonte), nessuna rete."""
 import os
 from playwright.sync_api import sync_playwright
@@ -27,16 +29,18 @@ def testo(prima, tema):
     return prima + ' ' + ' '.join('%s sentence number %d carries enough words to be numbered by the engine.' % (tema, i) for i in range(1, 15))
 FONTI = [('Biologia', testo('La membrana plasmatica è formata da un doppio strato di fosfolipidi con proteine integrali.', 'Membrana')),
          ('Economics', testo('The law of demand states that quantity demanded falls when the price of a good rises.', 'Demand'))]
-REGISTRA = """() => { window._p = { cieco: '', corr: '', gen: '' }; const base = mockCervello({ prov: 'mock' });
+REGISTRA = """() => { window._p = { cieco: '', corr: '', gen: '', corrTutto: '', schema: null }; const base = mockCervello({ prov: 'mock' });
   window._chiama = async (m, o) => { const s = m[0].content, u = m[1].content;
-    if (s.includes('revisore delle correzioni')) _p.corr = u.split('\\nFONTI:\\n')[1] || ''; else if (s.includes('revisore')) _p.cieco = u.split('\\n\\nFONTI:\\n')[1] || ''; else _p.gen = m.map(x => x.content).join('\\n');
+    if (s.includes('revisore delle correzioni')) { _p.corr = u.split('\\nFONTI:\\n')[1] || ''; _p.corrTutto = u; } else if (s.includes('revisore')) _p.cieco = u.split('\\n\\nFONTI:\\n')[1] || ''; else { _p.gen = m.map(x => x.content).join('\\n'); _p.schema = o && o.schema || null; }
     return base(m, o); }; }"""
-GIRO = """async ([materia, testo, fin]) => { const acc = CodaQuiz.accountAttuale(); await CodaQuiz.svuotaTutto();
+GIRO = """async ([materia, testo, fin, per]) => { const acc = CodaQuiz.accountAttuale(); await CodaQuiz.svuotaTutto();
   fin ? localStorage.setItem('imc-quiz-finestra', fin) : localStorage.removeItem('imc-quiz-finestra');
+  per ? localStorage.setItem('imc-quiz-perche', per) : localStorage.removeItem('imc-quiz-perche');
   const l = await CodaQuizRunner.creaDaTesto(acc, testo, { quantita: 2, materia, maxPerBatch: 2 }, 'fin-' + materia + fin);
   let r, k = 0; do { r = await CodaQuizRunner.avanza(acc, 'fin', { chiama: _chiama, soloLavori: [l.id] }); } while (r.esito === 'checkpoint' && ++k < 3);
   const x = (await CodaQuiz.lista(acc)).find(y => y.id === l.id);
-  return { pronte: (x.risultati || []).length, sospese: (x.revisioni || []).map(s => (s.motivi || []).join(' · ')), cit: (x.risultati || []).map(d => (d.citazioni || []).map(c => c.t || c)), ..._p }; }"""
+  return { pronte: (x.risultati || []).length, sospese: (x.revisioni || []).map(s => (s.motivi || []).join(' · ')), cit: (x.risultati || []).map(d => (d.citazioni || []).map(c => c.t || c)),
+    ew: (x.risultati || []).map(d => d.spiegazioneDistrattori || []), ..._p }; }"""
 
 CORREZIONE = """async ([testo, citata, fin]) => { const acc = CodaQuiz.accountAttuale(); await CodaQuiz.svuotaTutto();
   fin ? localStorage.setItem('imc-quiz-finestra', fin) : localStorage.removeItem('imc-quiz-finestra');
@@ -63,18 +67,26 @@ with sync_playwright() as p:
     pg.evaluate(REGISTRA)
     for materia, t in FONTI:
         frasi = [s.strip() for s in t.replace('. ', '.\n').split('\n') if len(s.strip()) > 20]
-        r = pg.evaluate(GIRO, [materia, t, ''])
+        r = pg.evaluate(GIRO, [materia, t, '', ''])
         citata = r['cit'][0][0] if r['cit'] and r['cit'][0] else ''
         ok(r['pronte'] == 2 and citata == frasi[0], 'A %s: 2 pronte con la prima frase citata (%d, %s, %s)' % (materia, r['pronte'], citata[:40], r['sospese']))
         for nome in ('cieco', 'corr'):
             f = r[nome]
             ok(all(x in f for x in frasi[:3]) and not any(x in f for x in frasi[3:]) and len(f) < len(t) / 3,
                'B %s · %s: frase citata ± 2 e niente oltre (%d car su %d del lotto; decima frase %s)' % (materia, nome, len(f), len(t), 'presente' if frasi[9] in f else 'assente'))
-        a = pg.evaluate(GIRO, [materia, t, 'no'])
+        a = pg.evaluate(GIRO, [materia, t, 'no', ''])
         ok(a['pronte'] == 2 and all(frasi[9] in a[n] and frasi[-1] in a[n] for n in ('cieco', 'corr')), "C %s: 'no' → i revisori leggono tutto il lotto (%d e %d car)" % (materia, len(a['cieco']), len(a['corr'])))
         g = r['gen']
         ok('Completamenti (t:"fill"' not in g and 'Per i completamenti' not in g and '"a","show"' not in g and 'CORRETTA È SEMPRE LA PRIMA' in g and '"ew" (solo mcq) = 4 testi' in g,
            'D %s: scrittura di sole multiple senza le regole dei completamenti (%d car)' % (materia, len(g)))
+        h = pg.evaluate(GIRO, [materia, t, '', 'richiesta'])
+        props = ((((h['schema'] or {}).get('properties') or {}).get('domande') or {}).get('items') or {}).get('properties') or {}
+        ok(h['pronte'] == 2 and not h['sospese'] and all(not e for e in h['ew']) and all(len(e) == 4 for e in r['ew']),
+           "H %s: F → 2 pronte senza «perché» salvati, nessuna sospesa (braccio A: %s «perché» a domanda)" % (materia, [len(e) for e in r['ew']]))
+        ok('"ew"' not in h['gen'] and 'ew' not in props and 'o' in props and 'ew' in ((((r['schema'] or {}).get('properties') or {}).get('domande') or {}).get('items') or {}).get('properties', {}),
+           'H %s: scrittura senza «ew» né nel prompt né nello schema (%d car in meno)' % (materia, len(r['gen']) - len(h['gen'])))
+        ok('perche' not in h['corrTutto'] and '"opzione"' in h['corrTutto'] and '"perche_ok"' in r['corrTutto'],
+           'H %s: correzioni senza «perche» (%d car → %d, FONTI escluse)' % (materia, len(r['corrTutto'].split('\nFONTI:\n')[0]), len(h['corrTutto'].split('\nFONTI:\n')[0])))
     t = FONTI[0][1]
     frasi = [x.strip() for x in t.replace('. ', '.\n').split('\n') if len(x.strip()) > 20]
     c = pg.evaluate(CORREZIONE, [t, frasi[0], ''])
@@ -82,7 +94,7 @@ with sync_playwright() as p:
        'F: correzione su richiesta con le frasi citate ± 2 (%s, %d car)' % (c['esito'], len(c['prompt'])))
     c2 = pg.evaluate(CORREZIONE, [t, frasi[0], 'no'])
     ok('--- PAGINA 1 ---' in c2['prompt'] and frasi[9] in c2['prompt'], "F: 'no' → la pagina intera come prima (%d car)" % len(c2['prompt']))
-    pg.evaluate("localStorage.removeItem('imc-quiz-finestra')")
+    pg.evaluate("localStorage.removeItem('imc-quiz-finestra'); localStorage.removeItem('imc-quiz-perche')")
     banco = '\n\n'.join('[[p. %d]]\n%s' % (n, x) for n, x in ((1, t), (2, FONTI[1][1])))
     g = pg.evaluate("([t, c]) => typeof CervelloQuiz.finestra !== 'function' ? '' : CervelloQuiz.finestra([{ nome: '', id: '', pagine: '', testo: t }], c, t)", [banco, [frasi[5]]])
     ok(g.startswith('[[p. 1]]') and all(x in g for x in frasi[3:8]) and frasi[0] not in g and frasi[9] not in g and len(g) < len(banco) / 4,
