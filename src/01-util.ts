@@ -223,3 +223,18 @@ function conVersioni(l: LibroRec, nuovi: PdfLibro[], quando: number): { l: Libro
   return { l: { ...l, pdf, ...(indicePdf ? { indicePdf } : {}) }, cambia };
 }
 const AVVISO_VERSIONE = '⚠️ È arrivata una versione nuova di un PDF: l’indice è ancora della versione precedente. Estrai di nuovo l’indice.';
+
+/** 11/12 (allineamento della coda quiz): schermo acceso (Screen Wake Lock) condiviso da coda quiz, registrazione e simulazioni.
+ *  `tieni(chi)` lo chiede, `tieni(chi, false)` lo lascia: l'ultimo che lascia lo rilascia. Il sistema lo toglie quando l'app va in
+ *  sottofondo: al ritorno si richiede da solo. Senza supporto (o rifiutato) non cambia nulla. */
+const Schermo = (() => {
+  const chi = new Set<string>(); let blocco: Promise<any> | null = null;
+  function tieni(c?: string, si = true): void {
+    if (c) { if (si) chi.add(c); else chi.delete(c); }
+    const wl = typeof navigator !== 'undefined' && (navigator as any).wakeLock, vecchio = blocco; if (!wl) return;
+    if (!chi.size) { blocco = null; vecchio?.then(b => b && b.release()).catch(e => console.warn('Schermo: rilascio', e)); return; }
+    if (!document.hidden) blocco = (vecchio || Promise.resolve(null)).then(b => b && !b.released ? b : wl.request('screen')).catch(e => { console.warn('Schermo: acceso non concesso', e); return null; });
+  }
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden && chi.size) tieni(); });
+  return { tieni };
+})();

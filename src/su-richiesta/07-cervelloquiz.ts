@@ -620,7 +620,8 @@ const CervelloQuiz = (() => {
     if (l.stato === 'completato' || l.stato === 'annullato') { await CodaQuiz.elimina(acc, l.id); l = await CodaQuiz.aggiungi(acc, src, spec); }
     if (l.stato === 'in_pausa') l = await CodaQuiz.riprendi(acc, l.id, Date.now(), true);
     const maxLotti = Math.ceil(tot / LOTTO_DOMANDE * 2) + 3;   // 07/12: resa minima 50% (prima +3 fissi: con 200 domande si fermava prima)
-    for (let lotti = 1; ; lotti++) {
+    Schermo.tieni('creaquiz');   // 11/12 (allineamento): schermo acceso anche nelle attese tra un lotto e l'altro, non solo durante i lotti
+    try { for (let lotti = 1; ; lotti++) {
       const x = Stato.prendi<QCreato>(r.id) || r;
       if (lotti > maxLotti && x.ripresa) { const y = { ...x }; delete y.ripresa; await Stato.salva(y); }
       const fatti = x.domande.length;
@@ -637,7 +638,7 @@ const CervelloQuiz = (() => {
       const attesa = Math.max(1000, (ll.prossimoTentativoIl || 0) - Date.now());
       stato.textContent = (e.esito !== 'rimandato' ? 'In attesa' : SOVRACCARICO.test(e.errore || '') ? 'Modelli AI sovraccarichi' : 'Limite del provider') + ': riprendo da solo alle ' + new Date(Date.now() + attesa).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
       lotti--; await dorme(attesa);
-    }
+    } } finally { Schermo.tieni('creaquiz', false); }
     return Stato.prendi<QCreato>(r.id) || r;
   }
   /** 04/12 motore unico B3: un lotto della coda dei piani (pagine dell'unità) con lo stesso cervello di Crea quiz:

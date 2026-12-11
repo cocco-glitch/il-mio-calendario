@@ -157,7 +157,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     salvo = salvo.then(ok => Registrazioni.aggiungi(m, d).then(x => { if (ok && !x) avviso('⚠️ Non riesco a salvare l\'audio su questo dispositivo: non chiudere l\'app prima della trascrizione.', 7000); return ok && x; })); };
   // v0.41.1: registrazione IN BACKGROUND: una pillola fissa in alto, puoi continuare a scrivere appunti
   const t0 = Date.now(), orologio = h('span.audio-orologio', null, '0:00'), punto = h('span.audio-punto');
-  let wake: any = null; try { wake = await (navigator as any).wakeLock?.request('screen'); } catch (_) { /* non supportato */ }
+  Schermo.tieni('registrazione');   // 11/12: richiesto di nuovo al ritorno nell'app (prima si perdeva alla prima uscita)
   let pausa = false, inPausa = 0, daPausa = 0;
   const tic = setInterval(() => { orologio.textContent = Lezioni.mmss(((pausa ? daPausa : Date.now()) - t0 - inPausa) / 1000); }, 500);
   const bPausa = h('button', { type: 'button', title: 'Pausa', 'aria-label': 'Pausa', onclick: () => { if (pausa) { rec.resume(); inPausa += Date.now() - daPausa; bPausa.textContent = '⏸'; } else { rec.pause(); daPausa = Date.now(); bPausa.textContent = '▶'; } pausa = !pausa; punto.classList.toggle('fermo', pausa); } }, '⏸');
@@ -171,7 +171,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   let finito = false;
   function fine(usa: boolean): void {
     if (finito) return; finito = true;
-    clearInterval(tic); document.removeEventListener('visibilitychange', avvisoUscita); pillola.remove(); try { wake && wake.release(); } catch (_) { /* */ }
+    clearInterval(tic); document.removeEventListener('visibilitychange', avvisoUscita); pillola.remove(); Schermo.tieni('registrazione', false);
     rec.onstop = () => { st.getTracks().forEach(t => t.stop()); void salvo.then(() => usa ? elabora(new Blob(pezzi, { type: m.tipo }), m.nome, m.id) : Registrazioni.elimina(m.id)); };
     rec.stop();
   }

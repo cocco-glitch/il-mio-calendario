@@ -443,18 +443,11 @@ const CodaQuiz = (() => {
     });
   }
 
-  /** 11/12 (iPad: a schermo spento la pagina si sospende, timer fermi e richieste rotte): schermo acceso (Screen Wake Lock) finché la coda
-   *  lavora o aspetta una ripresa automatica. `chi` = runner, foglio o sottofondo; l'ultimo che lascia rilascia. Il sistema lo toglie
-   *  quando l'app va in sottofondo: al ritorno si richiede. Senza supporto (o rifiutato) non cambia nulla. */
-  const svegli = new Set<string>(); let blocco: Promise<any> | null = null;
-  function sveglia(chi?: string, si = true): void {
-    if (chi) { if (si) svegli.add(chi); else svegli.delete(chi); }
-    const wl = typeof navigator !== 'undefined' && (navigator as any).wakeLock, vecchio = blocco; if (!wl) return;
-    if (!svegli.size) { blocco = null; vecchio?.then(b => b && b.release()).catch(e => console.warn('CodaQuiz: rilascio dello schermo', e)); return; }
-    if (!document.hidden) blocco = (vecchio || Promise.resolve(null)).then(b => b && !b.released ? b : wl.request('screen')).catch(e => { console.warn('CodaQuiz: schermo acceso non concesso', e); return null; });
-  }
+  /** 11/12 (iPad: a schermo spento la pagina si sospende, timer fermi e richieste rotte): schermo acceso finché la coda lavora o aspetta
+   *  una ripresa automatica. `chi` = lotto, foglio o sottofondo. Meccanismo unico `Schermo` (01-util.ts), condiviso con audio e simulazioni. */
+  const sveglia = (chi: string, si = true): void => Schermo.tieni('coda:' + chi, si);
   if (typeof document !== 'undefined') {
-    const riattiva = () => { if (document.hidden) return; if (svegli.size) sveglia(); recuperaInterrotti(accountAttuale()).catch(e => console.warn('CodaQuiz: ripresa non riuscita', e)); };
+    const riattiva = () => { if (document.hidden) return; recuperaInterrotti(accountAttuale()).catch(e => console.warn('CodaQuiz: ripresa non riuscita', e)); };
     document.addEventListener('visibilitychange', riattiva);
     riattiva();
   }

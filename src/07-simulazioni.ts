@@ -66,10 +66,10 @@ async function apriSimulazioni(): Promise<void> {
 /** Esegue una simulazione a tempo. */
 async function avviaSimulazione(fileId: string, nome: string, limite = Simulazioni.minutiPredefiniti()): Promise<void> {
   const inizio = Date.now(), fine = inizio + limite * 60000;
-  let lock: any = null, tick = 0, avvisato10 = false, scaduto = false;
+  let tick = 0, avvisato10 = false, scaduto = false;
   const orologio = h('span.sim-orologio', { 'aria-live': 'off' }, limite + ':00');
   const barra = h('div.sim-barra', null, h('div.sim-riempi'));
-  const v = visore('⏱ ' + nome, () => { clearInterval(tick); try { lock && lock.release(); } catch (_) { /* niente */ } });
+  const v = visore('⏱ ' + nome, () => { clearInterval(tick); Schermo.tieni('simulazione', false); });
   v.barra.appendChild(orologio);
   v.corpo.appendChild(h('div.vuoto.centro', null, 'Scarico la simulazione da Drive…'));
   const aggiorna = () => {
@@ -88,7 +88,7 @@ async function avviaSimulazione(fileId: string, nome: string, limite = Simulazio
     svuota(v.corpo);
     const fr = iframeQuiz('iframe.visore-frame', { sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals', title: nome }, html);   // U-040
     v.corpo.append(barra, fr);
-    try { lock = await (navigator as any).wakeLock?.request('screen'); } catch (_) { /* non supportato */ }
+    Schermo.tieni('simulazione');   // 11/12: richiesto di nuovo al ritorno nell'app (prima si perdeva alla prima uscita)
     tick = window.setInterval(aggiorna, 1000); aggiorna();
     Cattura.osserva(fr, 'sim:' + fileId, nome, d => {
       if (d.errori) { Domande.registra('sim:' + fileId, '🧪 ' + nome, d); avviso('📝 Errori rifatti: ' + (d.giuste ?? '') + '/' + (d.totale ?? '') + ' (non cambia il risultato della simulazione)'); return; }
