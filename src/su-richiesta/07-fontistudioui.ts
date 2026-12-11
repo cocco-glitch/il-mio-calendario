@@ -55,11 +55,11 @@ const FontiStudioUI = (() => {
       ++giro; ridisegna?.disconnect();
       svuota(v.corpo);
       const corpo = h('div.modulo.fonti-prepara'); v.corpo.appendChild(corpo);
-      const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && l.materia.toLowerCase() === materia.toLowerCase());
+      // U-052 I2: libri e selettore della Biblioteca (materia per codice o per nome; «＋ Aggiungi un libro…» in fondo)
+      const libri = libriScelta({materia:m,serve:'uno'}).filter(l=>stessaMateria(l.materia,m));
       if(primaApertura){libro=libri.find(l=>l.nome===pk.risorse.libri[m]?.nome) || (libri.length===1?libri[0]:undefined);primaApertura=false;}
-      const selezione = h('select', {'aria-label':'Libro da studiare'}, h('option',{value:'',selected:!libro || undefined},'Nuovo libro dai PDF'),
-        ...libri.map(l => h('option',{value:l.id,selected:l.id===libro?.id || undefined},l.nome))) as HTMLSelectElement;
-      selezione.onchange = () => {libro=libri.find(l=>l.id===selezione.value); prepara();};
+      const selezione = campoLibro(()=>libriScelta({materia:m,serve:'uno'}),libro?.id || '',{vuota:'Nuovo libro dai PDF',materia:m,etichetta:'Libro da studiare'});
+      selezione.addEventListener('change',() => {libro=Stato.prendi<LibroRec>(selezione.value); prepara();});
       const nomeLibro=h('input',{type:'text',value:libro?.nome || '',placeholder:'Nome del libro','aria-label':'Nome del libro per i PDF'}) as HTMLInputElement;
       const file = h('input',{type:'file',accept:'application/pdf',multiple:true,'aria-label':'Scegli il PDF da studiare'}) as HTMLInputElement;
       const pagine = h('input',{type:'text',placeholder:'5-8, 12-14','aria-label':'Intervalli di pagine del PDF'}) as HTMLInputElement;
@@ -120,26 +120,18 @@ const FontiStudioUI = (() => {
         } catch(e) {messaggio(e);}finally{occupato(false);}
       }},'Controlla queste pagine');
       pagine.addEventListener('input',invalida);fonte.addEventListener('change',invalida);
+      // U-052 I2: i PDF dal dispositivo entrano dall'ingresso della Biblioteca (doppioni, versioni); il libro scelto o quello col nome scritto
       file.onchange=async()=>{
         const files=Array.from(file.files || []); if(!files.length)return;
-        invalida();const mio=revisione;occupato(true);
+        invalida();const mio=revisione,n=nomeLibro.value.trim();occupato(true);
         try {
-          const nome=nomeLibro.value.trim() || files[0].name.replace(/\.pdf$/i,''), id=FontiStudio.idLibro(materia,nome), precedente=Stato.prendi<LibroRec>(id);
-          let pdf=[...precedente?.pdf || []], mappaNuova:MappaPag|null=null;
-          for(const f of files) {
-            stato.textContent='Leggo «'+f.name+'»…'; const dati=new Uint8Array(await f.arrayBuffer());
-            const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',dati))).map(x=>x.toString(16).padStart(2,'0')).join('');
-            const info=await TestoPdf.con(dati.slice(),async doc=>({pagine:doc.numPages,mappa:MappaPagine.daEtichette(await doc.getPageLabels() || [])}));
-            if(!valido() || !corpo.isConnected || mio!==revisione)return;
-            const pdfId='locale-'+hash;
-            if(!await PdfCache.conserva(pdfId,dati,hash))throw Error('PDF non salvato: spazio locale non disponibile.');
-            const nuovoPdf={...pdf.find(p=>p.nome===f.name),nome:f.name,id:pdfId,versione:hash,pagine:info.pagine};
-            pdf=pdf.some(p=>p.nome===f.name)?pdf.map(p=>p.nome===f.name?nuovoPdf:p):[...pdf,nuovoPdf];
-            mappaNuova=info.mappa;
-          }
-          await salva({...precedente,id,type:'libro',updatedAt:0,nome,materia,pdf,fonte:precedente?.fonte || 'auto',
-            mappa:precedente?.fonte==='mano' || pdf.length>1?precedente?.mappa || null:mappaNuova});
-          prepara(true,files[0].name);
+          stato.textContent='Leggo '+files.length+' PDF…';await caricaBibliotecaUI();
+          const a=await BibliotecaUI.daDispositivo(files,m,'',undefined,libro && (!n || n===libro.nome)?libro:{nome:n || files[0].name.replace(/\.pdf$/i,'')});
+          let l=Stato.tutti<LibroRec>('libro').find(x=>!x.deleted && x.pdf.some(f=>f.id===a.ids[0]));
+          if(!valido() || !corpo.isConnected || mio!==revisione || !l){if(!l)stato.textContent=a.note.join('. ');return;}
+          const f=files.find(f=>f.name===l!.pdf[0].nome && !a.note.some(x=>x.startsWith(f.name+':')));   // file nuovo: mappa dalle etichette
+          if(f && l.fonte!=='mano' && l.pdf.length===1){const mappa=await TestoPdf.con(new Uint8Array(await f.arrayBuffer()),async doc=>MappaPagine.daEtichette(await doc.getPageLabels() || []));await salva(l={...l,mappa});}
+          libro=l;prepara(true,files[0].name);if(a.note.length)stato.textContent=a.note.join('. ');
         }catch(e){messaggio(e);}finally{occupato(false);}
       };
       let risoluzione: RisoluzioneFonteStudio | undefined;

@@ -5,7 +5,7 @@
 // tenute in `precedenti`. Le funzioni pure sono qui sopra; Stato/PdfCache/Drive servono solo al foglio.
 
 const BibliotecaUI = (() => {
-  const { idLibro, unisci, elenco, libri, pdfDi } = Biblioteca;
+  const { idLibro, unisci, elenco, libri, pdfDi, parteDi } = Biblioteca;
   /** Granularità P0: solo i PDF scelti vanno nel cestino del libro; gli altri PDF dello stesso libro restano. */
   function cestinaPdf(l: LibroRec, ids: Set<string>, quando: number): LibroRec {
     const via = l.pdf.filter(p => p.id && ids.has(p.id));
@@ -53,12 +53,6 @@ const BibliotecaUI = (() => {
    * U-036: il file è una parte di un libro diviso? Sì se il nome ha un intervallo di pagine credibile: con il numero di pagine
    * del PDF noto deve combaciare (±5%, almeno ±3); senza, almeno 10 pagine e non due anni («Storia 1914-1918»).
    */
-  function parteDi(nome: string, pagine?: number): { libro: string; da: number } | null {
-    const g = MappaPagine.segmento(nome); if (!g) return null;
-    const n = g[1] - g[0] + 1, anni = g[0] >= 1800 && g[1] <= 2100, libro = MappaPagine.nomeLibro(nome);
-    if (pagine ? Math.abs(n - pagine) > Math.max(3, pagine * 0.05) : n < 10 || anni) return null;
-    return libro && libro !== nome ? { libro, da: g[0] } : null;
-  }
   type Aggiunta = { ids: string[]; note: string[] };
   /**
    * Un file nella Biblioteca senza doppioni: stesso id → «già presente» (o ripristinato dal cestino); stesso titolo con
@@ -66,7 +60,9 @@ const BibliotecaUI = (() => {
    * e niente (null, U-202: Annulla o Esc non aggiungono il file e ne tolgono i byte dalla cache).
    */
   type Versione = (titolo: string) => boolean | null | Promise<boolean | null>;
-  async function aggiungi(out: Aggiunta, materia: string, cartella: string, pdf: PdfLibro, nuovaVersione: Versione): Promise<void> {
+  /** `dentro` (U-052 I2, Studia › fonti): il libro dove vanno i file, già esistente (con id) o nuovo (solo nome); niente ricerca delle parti. */
+  type Dentro = { id?: string; nome: string; materia?: string };
+  async function aggiungi(out: Aggiunta, materia: string, cartella: string, pdf: PdfLibro, nuovaVersione: Versione, dentro?: Dentro): Promise<void> {
     const c = giaPresente(libri(), pdf.id!);
     if (c) {
       if (c.cestino) { await Stato.salva(ripristinaPdf(c.libro, pdf.id!)); out.note.push(pdf.nome + ': era nel cestino, ripristinato'); }
@@ -77,7 +73,8 @@ const BibliotecaUI = (() => {
     // U-036: «Titolo 1-300.pdf» e «Titolo 301-600.pdf» = parti dello stesso libro (nome base, segmentoDa), se quel libro è a parti
     await caricaFontiStudio();
     const parte = parteDi(pdf.nome, pdf.pagine), base = parte && Stato.prendi<LibroRec>(idLibro(materia, parte.libro));
-    if (parte && (!base || base.pdf.every(p => p.segmentoDa))) { nome = parte.libro; lid = idLibro(materia, nome); pdf = { ...pdf, segmentoDa: parte.da }; }
+    if (dentro) { nome = dentro.nome; materia = dentro.materia || materia; lid = dentro.id || idLibro(materia, nome); }
+    else if (parte && (!base || base.pdf.every(p => p.segmentoDa))) { nome = parte.libro; lid = idLibro(materia, nome); pdf = { ...pdf, segmentoDa: parte.da }; }
     const prec = Stato.prendi<LibroRec>(lid);
     const nv = prec && prec.pdf.some(p => p.nome === pdf.nome && p.id) ? await nuovaVersione(nome) : true;
     if (nv === null) { await liberaCache(pdf.id!); out.note.push(pdf.nome + ': annullato, non aggiunto'); return; }
@@ -87,7 +84,7 @@ const BibliotecaUI = (() => {
   }
   // D5.8: dialogo dell'app al posto di confirm; U-202: Annulla/Esc = null, il file non entra
   const versione = async (titolo: string) => (r => r === null ? null : r === 's')(await chiedi('«' + titolo + '» è già nella Biblioteca con un altro file', [{ testo: 'È una nuova versione', valore: 's' }, { testo: 'È un libro diverso', valore: '' }], 'Con una nuova versione le pagine già confermate di questo file andranno ricontrollate.'));
-  async function daDispositivo(files: File[], materia: string, cartella: string, nuovaVersione: Versione = versione): Promise<Aggiunta> {
+  async function daDispositivo(files: File[], materia: string, cartella: string, nuovaVersione: Versione = versione, dentro?: Dentro): Promise<Aggiunta> {
     const out: Aggiunta = { ids: [], note: [] };
     for (const f of files) {
       const dati = new Uint8Array(await f.arrayBuffer());
@@ -98,7 +95,7 @@ const BibliotecaUI = (() => {
         if (!ok) throw new Error('«' + f.name + '» non salvato: spazio del dispositivo esaurito. Libera spazio (Cestino → Elimina per sempre) o usa Drive.');
       }
       const pagine = gia ? undefined : await TestoPdf.con(dati.slice(), async d => d.numPages as number);
-      await aggiungi(out, materia, cartella, { nome: f.name, id, versione: hash, pagine }, nuovaVersione);
+      await aggiungi(out, materia, cartella, { nome: f.name, id, versione: hash, pagine }, nuovaVersione, dentro);
     }
     return out;
   }

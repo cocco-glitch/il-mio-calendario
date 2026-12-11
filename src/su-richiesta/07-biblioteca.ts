@@ -44,6 +44,13 @@ const Biblioteca = (() => {
     if (lista.some(p => p.segmentoDa)) lista.sort((a, b) => (a.segmentoDa || 1) - (b.segmentoDa || 1));
     return { ...prec, id, type: 'libro', updatedAt: 0, nome, materia, pdf: lista, fonte: prec ? prec.fonte : 'auto', mappa: prec ? prec.mappa : null, ...(cartella ? { cartella } : {}) } as LibroRec;
   }
+  /** U-036: «Titolo 1-300.pdf» = parte di «Titolo» da pagina 1, se l'intervallo torna con le pagine del file. */
+  function parteDi(nome: string, pagine?: number): { libro: string; da: number } | null {
+    const g = MappaPagine.segmento(nome); if (!g) return null;
+    const n = g[1] - g[0] + 1, anni = g[0] >= 1800 && g[1] <= 2100, libro = MappaPagine.nomeLibro(nome);
+    if (pagine ? Math.abs(n - pagine) > Math.max(3, pagine * 0.05) : n < 10 || anni) return null;
+    return libro && libro !== nome ? { libro, da: g[0] } : null;
+  }
   const libri = () => Stato.tutti<LibroRec>('libro');
   const pdfDi = (id: string) => { for (const l of libri()) for (const p of l.pdf || []) if (p.id === id) return p; return undefined; };
   /** Il PDF di un materiale: dalla cache del dispositivo («locale-…») o da Drive. */
@@ -176,5 +183,5 @@ const Biblioteca = (() => {
   /** 03/12 T12: 📎 degli Appunti (U-052: nel chunk biblioteca-appunti.js, per il tetto di questo). */
   const perAppunti = () => caricaChunk('biblioteca-appunti.js', () => typeof PdfPerAppunti !== 'undefined').then(() => PdfPerAppunti());
 
-  return { idLibro, elenco, unisci, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, apri, pagina, perAppunti };
+  return { idLibro, elenco, unisci, parteDi, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, apri, pagina, perAppunti };
 })();

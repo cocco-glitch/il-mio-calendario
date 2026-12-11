@@ -329,9 +329,9 @@ function campoLibro(fonte: () => LibroRec[], valore: string, opz: { vuota?: stri
   return sel;
 }
 /** U-052 (R10): «＋ Aggiungi un libro…» passa dal solo ingresso della Biblioteca (versioni, parti, doppioni); null se si chiude. */
+const caricaBibliotecaUI = () => caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined'));
 async function aggiungiLibro(materia: string): Promise<LibroRec | null> {
-  await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
-  await caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined');
+  await caricaBibliotecaUI();
   return new Promise(ok => {
     let fatto: LibroRec | null = null;
     const m = BibliotecaUI.moduloAggiungi(materia, '', (a, t) => {
