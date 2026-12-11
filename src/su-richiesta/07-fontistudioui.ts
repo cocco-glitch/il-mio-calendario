@@ -84,7 +84,12 @@ const FontiStudioUI = (() => {
           for(const f of prima.pdf){trovati.push(await FontiStudioDrive.identifica(f));if(!valido() || !corpo.isConnected)return;}
           const corrente=attuale();
           if(!corrente || JSON.stringify(corrente.pdf)!==JSON.stringify(prima.pdf))throw Error('Il libro è cambiato durante il controllo: riapri le fonti.');
-          await salva({...corrente,pdf:trovati.map(x=>x.pdf),mappa:corrente.fonte==='mano' || trovati.length!==1?corrente.mappa:trovati[0].mappa});
+          // U-204 resto: come «Aggiungi» in Biblioteca, la versione sostituita va in `precedenti` e la sua mappa si sospende;
+          // la misura dalle etichette del PDF passa dall'unica regola (prima la mappa si scriveva a mano, senza misura né firma)
+          const v=conVersioni(corrente,trovati.map(t=>t.pdf),Date.now());
+          const x=v.cambia?MappaLibro.sospendi(v.l):v.l;
+          const m=trovati.length===1?trovati[0].mappa:null;
+          await salva(m?MappaLibro.conMisura(x,m):x);
           prepara(true);
         }catch(e){messaggio(e);}finally{occupato(false);}
       }},'Collega o aggiorna i PDF da Drive');

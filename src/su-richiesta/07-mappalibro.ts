@@ -3,7 +3,8 @@
 // Ogni modifica passa da qui: misura nuova (conMisura), ancora dello studente (conAncore), fonte A–D (conFonte), prova (conProva).
 // La misura resta sempre in `misurata`; le ancore si sommano sopra (una per pagina PDF); `mappa` è sempre calcolata da mappaDi.
 // U-204: `mappaPer` = [nome, id, versione] dei PDF su cui è stata presa la misura (o messe le ancore senza misura);
-// `indiceVecchio` (01-util.ts) la confronta con i PDF di adesso. MODULO PURO: non salva, restituisce il record nuovo.
+// `mappaVecchia` (01-util.ts) la confronta con i PDF di adesso. Una versione nuova SOSPENDE la mappa (sospendi): misura e ancore
+// escono, le ancore restano da riprendere (riprendi/scarta, o da sole con la stessa misura). MODULO PURO: non salva.
 // =====================================================================
 const MappaLibro = (() => {
   type Ancora = { stampata: PaginaStampata; pdf: number };
@@ -65,13 +66,44 @@ const MappaLibro = (() => {
     return out;
   }
 
-  /** Misura nuova dal PDF: diventa `misurata`; la fonte scelta dallo studente (B/C/D) resta, le ancore stanno sopra. */
+  /** Stessa numerazione: tratti che partono dalle stesse pagine con gli stessi numeri (la fine dell'ultimo può cambiare). */
+  const inizi = (m: MappaPag | null) => JSON.stringify((m ? m.tratti : []).map(t => [t.pdfDa, String(t.stampDa)]));
+
+  /**
+   * Misura nuova dal PDF: diventa `misurata`; la fonte scelta dallo studente (B/C/D) resta, le ancore stanno sopra.
+   * U-204: ancore sospese con una versione vecchia tornano da sole se la misura è la stessa di allora (stessa numerazione).
+   */
   function conMisura(r: LibroRec, m: MappaPag): LibroRec {
     r = daVecchio(r);
-    const out: LibroRec = { ...r, misurata: m, fonte: r.fonte || 'auto', mappaPer: firma(r) };
+    const out: LibroRec = { ...r, misurata: m, fonte: r.fonte || 'auto', mappaPer: firma(r) }, s = r.sospesa;
+    if (s && s.misurata && s.misurata.tratti.length && inizi(s.misurata) === inizi(m)) {
+      out.ancore = [...s.ancore.filter(a => !(r.ancore || []).some(x => x.pdf === a.pdf)), ...(r.ancore || [])].sort((x, y) => x.pdf - y.pdf);
+      delete out.sospesa;
+    }
     out.mappa = mappaDi(out);
     return out;
   }
+
+  /**
+   * U-204 resto: la mappa è di una versione del PDF che non c'è più. Misura e ancore escono dalla mappa (chi la usa rimisura
+   * o chiede, come per un libro nuovo); le ancore restano in `sospesa`, con la misura di allora per riconoscere la stessa numerazione.
+   */
+  function sospendi(r: LibroRec): LibroRec {
+    r = daVecchio(r);
+    const misurata = misurataDi(r), ancore = [...(r.sospesa?.ancore || []).filter(a => !(r.ancore || []).some(x => x.pdf === a.pdf)), ...(r.ancore || [])];
+    const out: LibroRec = { ...r, misurata: null, mappa: null };
+    delete out.ancore; delete out.mappaPer; delete out.sospesa;
+    if (ancore.length) out.sospesa = { misurata: misurata && misurata.tratti.length ? misurata : r.sospesa?.misurata || null, ancore: ancore.sort((x, y) => x.pdf - y.pdf) };
+    return out;
+  }
+  /** «Riprendi»: le ancore sospese tornano sulla versione di adesso (una per pagina PDF, quelle date dopo vincono). */
+  function riprendi(r: LibroRec): LibroRec {
+    let out: LibroRec = { ...r }; delete out.sospesa;
+    for (const a of r.sospesa?.ancore || []) if (!(r.ancore || []).some(x => x.pdf === a.pdf)) out = conAncore(out, a);
+    return out;
+  }
+  /** «Scarta»: le ancore sospese si tolgono; la mappa di adesso non cambia. */
+  const scarta = (r: LibroRec): LibroRec => { const out = { ...r }; delete out.sospesa; return out; };
 
   /** Selettore A–D: cambia fonte senza perdere ancore, indice e misura. */
   function conFonte(r: LibroRec, fonte: LibroRec['fonte']): LibroRec {
@@ -94,5 +126,5 @@ const MappaLibro = (() => {
     return out;
   }
 
-  return { misurataDi, mappaDi, daVecchio, indietro, valida, conAncore, conMisura, conFonte, conProva };
+  return { misurataDi, mappaDi, daVecchio, indietro, valida, conAncore, conMisura, conFonte, conProva, sospendi, riprendi, scarta };
 })();

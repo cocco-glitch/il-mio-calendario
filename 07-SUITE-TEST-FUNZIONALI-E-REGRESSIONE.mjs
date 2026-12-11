@@ -712,7 +712,9 @@ await t('B3 OCR: si leggono solo le pagine utili all\'indice (prime 15, poi le u
 });
 // C1: Biblioteca local-first (chunk biblioteca.js). Funzioni pure compilate dal sorgente; Stato/Drive servono solo alla UI.
 const srcBib = leggi('su-richiesta/07-biblioteca.ts');
-const BIB = vm.runInContext(crB3(import.meta.url)('typescript').transpileModule(srcBib, { compilerOptions: { target: 7 } }).outputText + '\n;Biblioteca', vm.createContext({ Map, Array, String, Set }));
+// U-204 resto (11/12): Biblioteca.unisci usa la regola unica delle versioni di 01-util.ts (versioneCambiata, conVersioni)
+const srcVer = (s => s.slice(s.indexOf('const versioneCambiata'), s.indexOf('\n}\n', s.indexOf('function conVersioni')) + 3))(leggi('01-util.ts')) + leggi('su-richiesta/07-mappalibro.ts');
+const BIB = vm.runInContext(crB3(import.meta.url)('typescript').transpileModule(srcVer + srcBib, { compilerOptions: { target: 7 } }).outputText + '\n;Biblioteca', vm.createContext({ Map, Array, String, Set }));
 await t('C1 Biblioteca: id come FontiStudio, cartelle, ricerca, cestino, nuova versione, fonti come dato', async () => {
   const srcFS = leggi('su-richiesta/07-fontistudio.ts');
   const idFS = vm.runInContext('(() => {' + srcFS.split('\n').filter(r => /const (slugLibro|idLibro) =/.test(r)).join('\n').replace(/: string/g, '') + '; return idLibro; })()', vm.createContext({}));
@@ -728,9 +730,12 @@ await t('C1 Biblioteca: id come FontiStudio, cartelle, ricerca, cestino, nuova v
   eq(BIB.elenco(libri, 'esame anatomia', nome).flatMap(x => x.voci.map(v => v.id)), ['D1'], 'ogni parola: cartella + titolo');
   eq(BIB.elenco(libri, 'CHIMICA', nome).flatMap(x => x.voci.map(v => v.libro)), ['c'], 'ricerca sul nome della materia, senza maiuscole');
   eq(BIB.elenco(libri, 'zoologìa', nome).length, 1, 'ricerca senza accenti');
-  const prec = L('lib-bio-zoo', 'zoo', 'BIO', [{ nome: 'zoo.pdf', id: 'locale-aa', versione: 'aa', pagine: 10, segmentoDa: 3 }], { fonte: 'mano', mappa: { x: 1 } });
+  // U-204 resto (11/12): prima la mappa della versione vecchia restava ({ x: 1 }); ora si sospende, le ancore restano da riprendere
+  const mv = { fonte: 'mano', affidabilita: 'esatta', tratti: [{ pdfDa: 3, pdfA: 99999, stampDa: 1 }] };
+  const prec = L('lib-bio-zoo', 'zoo', 'BIO', [{ nome: 'zoo.pdf', id: 'locale-aa', versione: 'aa', pagine: 10, segmentoDa: 3 }], { fonte: 'mano', mappa: mv, ancore: [{ stampata: 1, pdf: 3 }], indicePdf: 'locale-aa' });
   const u = BIB.unisci(prec, 'lib-bio-zoo', 'BIO', 'zoo', '', { nome: 'zoo.pdf', id: 'locale-bb', versione: 'bb', pagine: 12 });
-  eq([u.pdf.length, u.pdf[0].id, u.pdf[0].versione, u.pdf[0].segmentoDa, u.fonte, u.mappa, 'cartella' in u], [1, 'locale-bb', 'bb', 3, 'mano', { x: 1 }, false], 'stesso file = nuova versione; percorso fonti conservato');
+  eq([u.pdf.length, u.pdf[0].id, u.pdf[0].versione, u.pdf[0].segmentoDa, u.fonte, 'cartella' in u, u.indicePdf], [1, 'locale-bb', 'bb', 3, 'mano', false, 'locale-bb'], 'stesso file = nuova versione; percorso fonti conservato, l\'indice segue il file');
+  eq([u.mappa, u.ancore, u.sospesa && u.sospesa.ancore, u.pdf[0].precedenti[0].id], [null, undefined, [{ stampata: 1, pdf: 3 }], 'locale-aa'], 'mappa della versione vecchia sospesa, ancora da riprendere');
   const n2 = BIB.unisci(undefined, 'lib-chi-o', 'CHI', 'o', 'Esame 2', { nome: 'o.pdf', id: 'D9' });
   eq([n2.type, n2.fonte, n2.mappa, n2.cartella, n2.pdf.length], ['libro', 'auto', null, 'Esame 2', 1], 'nuovo materiale');
   const mp = leggi('su-richiesta/07-mappapiano.ts');

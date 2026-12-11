@@ -148,10 +148,20 @@ const BibliotecaPagina = (() => {
     if (!padPronta) { padPronta = true; void conMappa().then(ridisegna, () => undefined); }
     return null;
   };
+  /** U-204 resto: pagine confermate a mano su una versione del PDF che non c'è più (MappaLibro.sospendi): si riprendono o si scartano. */
+  const conSospese = (l: LibroRec, f: (r: LibroRec) => LibroRec) => void caricaFontiStudio()   // MappaLibro con MappaPagine
+    .then(async () => { const r = Stato.prendi<LibroRec>(l.id); if (r && r.sospesa) { await Stato.salva(f(r)); ridisegna(); } }, () => avviso('Non disponibile: controlla la connessione.'));
+  function sospese(l: LibroRec): HTMLElement | null {
+    const n = l.sospesa ? l.sospesa.ancore.length : 0;
+    return n ? scheda('Pagine sospese', h('span', null, plur(n, 'pagina confermata', 'pagine confermate') + ' a mano sulla versione precedente del PDF ' + (n === 1 ? 'è sospesa: riprendila' : 'sono sospese: riprendile') + ' se la numerazione non è cambiata.'),
+      h('div.bib-azioni', null, h('button.btn.neutro', { type: 'button', onclick: () => conSospese(l, r => MappaLibro.riprendi(r)) }, 'Riprendi'),
+        h('button.btn.pericolo', { type: 'button', onclick: () => void chiedi('Scartare le pagine sospese?', [{ testo: 'Scarta', valore: '1', pericolo: true }], 'Le pagine della versione nuova restano quelle misurate.').then(x => { if (x) conSospese(l, r => MappaLibro.scarta(r)); }) }, 'Scarta'))) : null;
+  }
   function panoramica(l: LibroRec): HTMLElement {
     const u = BibliotecaUI.usiLibro(l), prec = l.pdf.reduce((s, p) => s + (p.precedenti || []).length, 0);
     return h('div.bib-schede', null,
       indiceVecchio(l) ? scheda('Da ricontrollare', h('span', null, AVVISO_VERSIONE), h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'indice'; ridisegna(); } }, 'Vai all’indice')) : null,
+      sospese(l),
       studioDelLibro(l, u.piani),
       scheda('Identità', h('span', null, l.nome), h('span.bib-sotto', null, nomeMateria(l.materia) + ' · cartella «' + cartellaDi(l) + '»')),
       // U-189: un PDF senza id non è su Drive: è solo il nome salvato

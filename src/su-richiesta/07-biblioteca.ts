@@ -31,18 +31,16 @@ const Biblioteca = (() => {
   /**
    * Nuovo libro o PDF aggiornato (stesso nome di file = nuova versione); i dati del percorso delle fonti restano.
    * La versione sostituita resta in `precedenti` (max 5): le pagine confermate legate a lei (firma con la versione)
-   * risultano da ricontrollare, quelle degli altri PDF del libro no.
+   * risultano da ricontrollare, quelle degli altri PDF del libro no. U-204: la mappa delle pagine si sospende (MappaLibro.sospendi).
    */
   function unisci(prec: LibroRec | undefined, id: string, materia: string, nome: string, cartella: string, pdf: PdfLibro, quando = 0): LibroRec {
-    const lista = (prec ? prec.pdf : []).slice(), i = lista.findIndex(p => p.nome === pdf.nome);
-    if (i < 0) lista.push(pdf);
-    else {
-      const v = lista[i], cambia = (v.id || v.versione) && (v.id !== pdf.id || v.versione !== pdf.versione);
-      lista[i] = { ...v, ...pdf, ...(cambia ? { precedenti: [{ id: v.id, versione: v.versione, pagine: v.pagine, quando }, ...(v.precedenti || [])].slice(0, 5) } : {}) };
-    }
+    const v = prec && prec.pdf.some(p => p.nome === pdf.nome) ? conVersioni(prec, [pdf], quando) : { l: { ...prec, pdf: [...(prec ? prec.pdf : []), pdf] } as LibroRec, cambia: false };
+    const lista = v.l.pdf.slice();
     // U-036: un libro a parti tiene le parti in ordine di pagina (chi apre «pagina n» prende l'ultima parte che parte prima di n)
     if (lista.some(p => p.segmentoDa)) lista.sort((a, b) => (a.segmentoDa || 1) - (b.segmentoDa || 1));
-    return { ...prec, id, type: 'libro', updatedAt: 0, nome, materia, pdf: lista, fonte: prec ? prec.fonte : 'auto', mappa: prec ? prec.mappa : null, ...(cartella ? { cartella } : {}) } as LibroRec;
+    const out = { ...v.l, id, type: 'libro', updatedAt: 0, nome, materia, pdf: lista, fonte: prec ? prec.fonte : 'auto', mappa: prec ? prec.mappa : null, ...(cartella ? { cartella } : {}) } as LibroRec;
+    // U-204 resto: la mappa della versione sostituita non vale per la nuova (MappaLibro è già caricato da chi aggiunge un PDF)
+    return v.cambia && (out.mappa?.tratti?.length || out.ancore?.length || out.misurata?.tratti?.length) ? MappaLibro.sospendi(out) : out;
   }
   /** U-036: «Titolo 1-300.pdf» = parte di «Titolo» da pagina 1, se l'intervallo torna con le pagine del file. */
   function parteDi(nome: string, pagine?: number): { libro: string; da: number } | null {

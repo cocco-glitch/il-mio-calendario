@@ -367,7 +367,15 @@ const MIGRAZIONI: [string, () => unknown][] = [
   ['materie di base (v0.64.1)', () => Studio.migraMaterieBase()],
   ['pacchetti da Drive → innesti (v0.58.2)', () => ImportaDrive.migraVecchi()],
   ['titoli dei piani AI senza data ISO (U-057)', () => PianiAI.migraTitoli()],
+  ['mappe delle pagine di versioni vecchie dei PDF (U-204)', () => sospendiMappeVecchie()],
 ];
+/** U-204 resto: una mappa presa su una versione del PDF che non c'è più (anche arrivata da un altro dispositivo) si sospende. */
+function sospendiMappeVecchie(): Promise<unknown> | void {
+  const v = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && mappaVecchia(l));
+  if (v.length) return caricaChunk('mappa-libro.js', () => typeof MappaLibro !== 'undefined')   // sospendi non usa MappaPagine
+    .then(() => Promise.all(v.map(l => { const r = Stato.prendi<LibroRec>(l.id); return r && mappaVecchia(r) ? Stato.salva(MappaLibro.sospendi(r)) : null; })))
+    .catch(e => Registro.errore('avvio', e, 'avviso', ['mappe delle pagine: sospensione rimandata']));
+}
 /** U-124: testo, title e colore dell'indicatore di sincronizzazione senza ridisegnare la schermata; false se non c'è. */
 function aggiornaSyncInd(): boolean {
   const b = document.querySelector<HTMLElement>('.sync-ind'); if (!b) return false;

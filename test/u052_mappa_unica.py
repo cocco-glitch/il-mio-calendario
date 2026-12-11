@@ -4,8 +4,8 @@
    misura conservata, fonte B; `Centro.libroDa` con una misura nuova non perde l'ancora.
 2. Domanda «A che pagina del PDF inizia?» (libro di storia senza numeri leggibili): prima sovrascriveva le ancore date prima
    con una sola. Ora si sommano; il primo tratto continua all'indietro come prima.
-3. U-204 (libro di fisica): la misura porta la firma dei PDF (`mappaPer`); una versione nuova del PDF accende l'avviso anche se
-   l'indice risulta letto dopo, e «Estrai indice» rimisura la mappa (prima restava quella vecchia). 360 px, nessun servizio esterno."""
+3. U-204 (libro di fisica): la misura porta la firma dei PDF (`mappaPer`); una versione nuova del PDF la sospende (U-204 resto,
+   prima restava attiva con l'avviso) e «Estrai indice» rimisura sul PDF nuovo. 360 px, nessun servizio esterno."""
 import os, tempfile
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
@@ -25,7 +25,6 @@ CORPO = ['Cinematica', 'Moto rettilineo', 'velocita media', 'Moto circolare', 'p
 FIS1 = pdf([['Fisica'], IND_FIS] + [['Capitolo %d  Fisica' % (1 if k < 6 else 2), t, 'testo della pagina', str(k)] for k, t in enumerate(CORPO, 1)])
 FIS2 = pdf([['Fisica'], ['Prefazione'], IND_FIS] + [['Capitolo %d  Fisica' % (1 if k < 6 else 2), t, 'testo della pagina', str(k)] for k, t in enumerate(CORPO, 1)])
 STIM = {'fonte': 'auto-stampati', 'affidabilita': 'stimata', 'tratti': [{'pdfDa': 3, 'pdfA': 20, 'stampDa': 1}, {'pdfDa': 22, 'pdfA': 60, 'stampDa': 19}]}
-AVV = 'versione nuova di un PDF'
 err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
@@ -99,11 +98,14 @@ with sync_playwright() as p:
     # versione nuova (stesso nome) e indice segnato come letto dopo: con la firma la mappa vecchia si vede lo stesso
     r = pg.evaluate("""async a => { await PdfCache.conserva('locale-fis2', new Uint8Array(a), 'v2');
       const l = Stato.prendi('fis'); const u = Biblioteca.unisci(l, 'fis', 'FIS', 'Fisica generale', '', { nome: 'fisica.pdf', id: 'locale-fis2', versione: 'v2', pagine: 14 }, Date.now());
-      await Stato.salva({ ...u, indiceIl: Date.now() + 1000 }, true); return indiceVecchio(Stato.prendi('fis')); }""", FIS2)
-    ok(r is True, 'versione nuova del PDF: la mappa presa sulla vecchia è da ricontrollare anche se l\'indice risulta letto dopo')
+      const vecchia = mappaVecchia({ ...u, mappa: l.mappa, mappaPer: l.mappaPer, indiceIl: Date.now() + 1000 });
+      await Stato.salva({ ...u, indiceIl: Date.now() + 1000 }, true); const x = Stato.prendi('fis'); return [vecchia, x.mappa, x.misurata, x.indicePdf]; }""", FIS2)
+    # U-204 resto (11/12): prima la mappa vecchia restava attiva con l'avviso; ora la versione nuova la sospende
+    ok(r[0] is True, 'firma: la mappa presa sulla v1 risulta vecchia anche con l\'indice letto dopo (la usa la migrazione)')
+    ok(r[1] is None and r[2] is None and r[3] == 'locale-fis2', 'versione nuova: mappa della v1 sospesa, l\'indice segue il file nuovo (%s)' % r)
     pg.evaluate("() => { if (typeof BibliotecaPagina !== 'undefined') BibliotecaPagina.stato.libro = ''; vai('biblioteca'); }")
     pg.wait_for_selector('.bib-riga'); pg.locator('.bib-riga', has_text='Fisica generale').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
-    ok(AVV in pg.locator('.bib-dettaglio').inner_text(), 'Biblioteca › Panoramica: «Da ricontrollare» per la mappa vecchia')
+    ok('Pagine sospese' not in pg.locator('.bib-dettaglio').inner_text(), 'Biblioteca › Panoramica: nessuna ancora da riprendere (la mappa era solo misurata)')
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'u052-mappa-unica-360.png'))
     r = pg.evaluate("""async () => { await Biblioteca.estraiIndice(Stato.prendi('fis')); const l = Stato.prendi('fis'); return [l.mappaPer, l.mappa.tratti[0], indiceVecchio(l)]; }""")
     ok(r[0] == [['fisica.pdf', 'locale-fis2', 'v2']] and r[1]['pdfDa'] - r[1]['stampDa'] == 3 and r[2] is False, 'Estrai di nuovo: mappa rimisurata sul PDF nuovo (scarto +3), avviso spento (%s)' % r)

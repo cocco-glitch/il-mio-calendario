@@ -195,14 +195,31 @@ function normRec(chiave: string, testo: string): string {
   const n = norm(testo); NORM_REC.set(chiave, { t: testo, n }); return n;
 }
 
+/** U-204: un PDF del libro ha avuto una versione nuova dopo la lettura dell'indice. */
+const versioneDopo = (l: LibroRec): boolean => l.pdf.some(p => (p.precedenti?.[0]?.quando || 0) > (l.indiceIl || 0));
 /**
- * U-204: dopo la lettura dell'indice è arrivata una versione nuova di un PDF del libro, oppure la mappa delle pagine è stata presa
- * su un PDF che ora ha un'altra versione (firma `mappaPer`; i record senza firma usano l'ora della lettura dell'indice).
- * Un id o una versione che allora non si conoscevano non contano come cambiati; un PDF aggiunto dopo neppure.
+ * U-204: la mappa delle pagine è stata presa su un PDF che ora ha un'altra versione (firma `mappaPer`; i record senza firma
+ * usano l'ora della lettura dell'indice). Un id o una versione che allora non si conoscevano non contano come cambiati; un PDF aggiunto dopo neppure.
  */
-const indiceVecchio = (l: LibroRec): boolean => {
-  const dopo = l.pdf.some(p => (p.precedenti?.[0]?.quando || 0) > (l.indiceIl || 0));
-  const mappa = l.mappaPer ? l.mappaPer.some(([n, i, v]) => l.pdf.some(p => p.nome === n && (!!i && (p.id || '') !== i || !!v && (p.versione || '') !== v))) : dopo;
-  return !!(l.indice || []).length && dopo || !!l.mappa?.tratti.length && mappa;
-};
-const AVVISO_VERSIONE = '⚠️ È arrivata una versione nuova di un PDF: indice e pagine sono ancora della versione precedente. Estrai di nuovo l’indice.';
+const mappaVecchia = (l: LibroRec): boolean => !!l.mappa?.tratti.length
+  && (l.mappaPer ? l.mappaPer.some(([n, i, v]) => l.pdf.some(p => p.nome === n && (!!i && (p.id || '') !== i || !!v && (p.versione || '') !== v))) : versioneDopo(l));
+/** U-204: indice letto su una versione vecchia, oppure mappa ancora della versione vecchia (prima che la migrazione la sospenda). */
+const indiceVecchio = (l: LibroRec): boolean => !!(l.indice || []).length && versioneDopo(l) || mappaVecchia(l);
+/** U-204: lo stesso PDF in un'altra versione (id o versione diversi da quelli noti): la vecchia va in `precedenti` (max 5). */
+const versioneCambiata = (v: PdfLibro, pdf: PdfLibro): boolean => !!(v.id || v.versione) && (v.id !== pdf.id || v.versione !== pdf.versione);
+/**
+ * U-204: PDF del libro in un'altra versione (stesso nome): la vecchia va in `precedenti` (max 5) e `indicePdf` segue il file
+ * (prima restava l'id della versione vecchia: la misura e il piano leggevano il PDF di prima). `cambia`: almeno uno è cambiato.
+ * Usata da «Aggiungi» della Biblioteca (Biblioteca.unisci) e da «Collega o aggiorna i PDF da Drive» (Studia › fonti).
+ */
+function conVersioni(l: LibroRec, nuovi: PdfLibro[], quando: number): { l: LibroRec; cambia: boolean } {
+  let cambia = false, indicePdf = l.indicePdf;
+  const pdf = l.pdf.map(v => {
+    const n = nuovi.find(p => p.nome === v.nome); if (!n) return v;
+    if (!versioneCambiata(v, n)) return { ...v, ...n };
+    cambia = true; if (indicePdf && indicePdf === v.id) indicePdf = n.id;
+    return { ...v, ...n, precedenti: [{ id: v.id, versione: v.versione, pagine: v.pagine, quando }, ...(v.precedenti || [])].slice(0, 5) };
+  });
+  return { l: { ...l, pdf, ...(indicePdf ? { indicePdf } : {}) }, cambia };
+}
+const AVVISO_VERSIONE = '⚠️ È arrivata una versione nuova di un PDF: l’indice è ancora della versione precedente. Estrai di nuovo l’indice.';

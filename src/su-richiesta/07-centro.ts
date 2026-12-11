@@ -47,6 +47,9 @@ interface LibroRec extends Rec {
   misurata?: MappaPag | null;
   /** U-204 (U-052 I3): [nome, id, versione] dei PDF su cui è stata presa la misura (o messe le ancore, senza misura). Scritta da MappaLibro. */
   mappaPer?: Array<[string, string, string]>;
+  /** U-204 resto (11/12): misura e ancore di una versione del PDF che non c'è più, tolte dalla mappa. Le ancore si riprendono
+   *  da sole se la misura nuova è uguale a `misurata` (stessa numerazione), se no con «Riprendi» o «Scarta» (Biblioteca › Panoramica). */
+  sospesa?: { misurata: MappaPag | null; ancore: Array<{ stampata: PaginaStampata; pdf: number }> };
   /** Blocco 2: correzioni a mano di IndicePagine per microstep (pagine PDF assolute); vincono sempre sul calcolo. */
   pagineMano?: Record<string, { incluse?: number[]; escluse?: number[] }>;
   /** Risoluzioni confermate nel percorso di lettura, legate alle versioni dei soli PDF utilizzati. */
