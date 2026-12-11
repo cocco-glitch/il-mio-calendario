@@ -2,7 +2,9 @@
 alla cieca da Opus e Sonnet. Confronta varianti del prompt: quante difettose (per i giudici) il revisore ferma e quante buone boccia.
 STRUMENTO, non test: consuma quota gratuita (chiavi iniettate dal proxy come in coda_vera.py).
 
-Uso: python3 test/corpus/banco_revisore.py --giudici a.jsonl,b.jsonl --varianti attuale,coppie [--giri 1] [--json out.json]
+Uso: python3 test/corpus/banco_revisore.py --giudici a.jsonl,b.jsonl --varianti attuale,coppie [--giri 1] [--json out.json] [--finestra no|0-9]
+11/12 (variante L, allineamento di B): le FONTI del lotto sono quelle che darebbe l'app, CervelloQuiz.finestra: le frasi citate ± k
+(predefinito dell'app, 2); --finestra no = tutte le pagine dell'unità, come prima.
 """
 import argparse, collections, json, os, sys, time
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -16,6 +18,7 @@ ap.add_argument('--varianti', default='attuale,coppie')
 ap.add_argument('--giri', type=int, default=1)
 ap.add_argument('--lotto', type=int, default=5)
 ap.add_argument('--json', default='')
+ap.add_argument('--finestra', default='', choices=['', 'no'] + [str(k) for k in range(10)])
 a = ap.parse_args()
 CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'gemini,cohere,groq,xkiro,requesty').split(',') if x.strip()]
 FALSE = {'gemini': "'AIza' + 'x'.repeat(35)", 'groq': "'gsk_' + 'x'.repeat(48)"}
@@ -86,6 +89,8 @@ with sync_playwright() as p:
     pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar')
     for prov in CHIAVI:
         pg.evaluate("p => IA.impostaChiave(p, (%s)[p] || 'x'.repeat(40))" % ('{ ' + ', '.join('%s: %s' % kv for kv in FALSE.items()) + ' }'), prov)
+    pg.evaluate("async v => { await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined'); v ? localStorage.setItem('imc-quiz-finestra', v) : localStorage.removeItem('imc-quiz-finestra'); }", a.finestra)
+    FINESTRA = "([t, c]) => CervelloQuiz.finestra([{ nome: '', id: '', pagine: '', testo: t }], c, t)"
     gruppi = collections.defaultdict(list)
     for v in voci: gruppi[v['unita']].append(v)
     for giro in range(a.giri):
@@ -94,7 +99,7 @@ with sync_playwright() as p:
             for u, vs in gruppi.items():
                 for s in range(0, len(vs), a.lotto):
                     lot = vs[s:s + a.lotto]
-                    msgs = [{'role': 'system', 'content': sis}, {'role': 'user', 'content': ist + json.dumps([payload(v, var, i) for i, v in enumerate(lot)], ensure_ascii=False) + '\nFONTI:\n' + lot[0]['fonti']}]
+                    msgs = [{'role': 'system', 'content': sis}, {'role': 'user', 'content': ist + json.dumps([payload(v, var, i) for i, v in enumerate(lot)], ensure_ascii=False) + '\nFONTI:\n' + pg.evaluate(FINESTRA, [lot[0]['fonti'], [c.get('t') if isinstance(c, dict) else c for v in lot for c in (v['r'].get('citazioni') or [])]])}]
                     try:
                         r = pg.evaluate("async m => { const r = await IA.chiedi(m, 'revisiona', { temp: 0 }); return { j: r.j, modello: r.prov + ':' + r.modello, uso: r.uso || null }; }", msgs)
                     except Exception as e:

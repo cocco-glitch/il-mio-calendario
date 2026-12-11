@@ -9,6 +9,7 @@ Uscita (locale, test/artifacts/ è ignorata da git: contiene testo del libro e d
 Fonte locale in testo (09/12, libri dell'utente in italiano, mai nel repo): --testo file.json con {id, titolo, materia, lingua, unita: [{argomento, pagine: [{n, testo}]}]};
 le unità sono prese in ordine (le prime --unita), il PDF non serve.
 Uso: IMC_CHIAVI=groq,gemini,cohere,xkiro,requesty python3 test/corpus/coda_vera.py --seme 1 --unita 4 --q 12 --etichetta base
+11/12 (variante L): --finestra no|0-9 sceglie quante frasi vicine alle citate leggono i revisori (no = braccio A, testo intero del lotto).
 """
 import argparse, json, os, random, re, sys, time, unicodedata
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -25,6 +26,7 @@ a.add_argument('--etichetta', default='prova')
 a.add_argument('--libro', default='')
 a.add_argument('--testo', default='')
 a.add_argument('--variante', default='', help="'fatti' = variante B «fatti ancorati» (A/B, 10/12); vuoto = percorso di sempre")
+a.add_argument('--finestra', default='', choices=['', 'no'] + [str(k) for k in range(10)], help="frasi citate ± k ai revisori (variante L, B): 0-9; 'no' = testo intero del lotto (braccio A del collaudo); vuoto = predefinito dell'app (2)")
 a.add_argument('--solo-indice', action='store_true', help='estrae indice e unità, le stampa ed esce (0 token)')
 a.add_argument('--tetto-min', type=int, default=int(os.environ.get('IMC_TETTO_MIN', '45')))
 arg = a.parse_args()
@@ -102,6 +104,7 @@ with sync_playwright() as p:
         pg.evaluate("p => IA.impostaChiave(p, (%s)[p] || 'x'.repeat(40))" % ('{ ' + ', '.join('%s: %s' % kv for kv in FALSE.items()) + ' }'), prov)
     pg.evaluate(REGISTRA)
     pg.evaluate("v => v ? localStorage.setItem('imc-quiz-variante', v) : localStorage.removeItem('imc-quiz-variante')", arg.variante)
+    pg.evaluate("v => v ? localStorage.setItem('imc-quiz-finestra', v) : localStorage.removeItem('imc-quiz-finestra')", arg.finestra)
     ACC = pg.evaluate("CodaQuiz.accountAttuale()")
     pagine = sorted({x['n']: x for u in unita for x in u['pagine']}.values(), key=lambda x: x['n'])
     piano = {'totale': arg.q * len(unita), 'avvisi': [], 'perMicrostep': [{'id': 'u%d' % i, 'quantita': arg.q, 'motivi': [], 'argomento': u['argomento'], 'pagine0': u['pagine0']} for i, u in enumerate(unita)]}
@@ -149,7 +152,7 @@ for l in out['lavori']:
     righe.append({'argomento': l['argomento'][:60], 'q': l['quantita'], 'pronte': pronte, 'stato': l['stato'], 'lotti': len(l['lotti']), 'auto': l['autoGiri'],
                   'richieste': sum(x['richieste'] for x in l['lotti']), 'ottenute': sum(x['ottenute'] for x in l['lotti']), 'sospese': len(l['sospese']), 'motivo': l['ultimoErrore']})
 s = time.time() - t0
-riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta, 'variante': arg.variante, 'chiavi': CHIAVI, 'unita': len(unita), 'q': arg.q,
+riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta, 'variante': arg.variante, 'finestra': arg.finestra, 'chiavi': CHIAVI, 'unita': len(unita), 'q': arg.q,
              'richieste': tot_r, 'pronte': tot_p, 'tasso': round(tot_p / tot_r, 3) if tot_r else 0, 'complete': sum(1 for x in righe if x['stato'] == 'completato'),
              'resaLotti': round(sum(x['ottenute'] for x in righe) / max(1, sum(x['richieste'] for x in righe)), 3),
              's': round(s), 'oltreTetto': fermo, 'chiamate': len(out['chiamate']), 'errori': len([x for x in out['chiamate'] if x.get('errore')]),

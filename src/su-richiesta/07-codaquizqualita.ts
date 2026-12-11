@@ -130,7 +130,13 @@ const CodaQuizQualita = (() => {
   function promptCorrezione(rs: RevisioneDomandaQuiz[], pagine: PaginaSorgenteQuiz[]): Array<{ role: string; content: string }> {
     const qs = rs.map(r => r.domanda), v = Validatore.valida(qs), problemi = [...v.qualita.filter(p => p.sev === 'err')];
     for (const r of rs) for (const m of r.motivi) problemi.push({ sev: 'err', id: r.id, msg: m } as ProblemaQ);
-    const base = Validatore.promptCorrezione(qs, problemi), fonte = pagine.map(p => '\n--- PAGINA ' + p.n + ' ---\n' + p.testo).join('');
+    const base = Validatore.promptCorrezione(qs, problemi), prima = pagine.map(p => '\n--- PAGINA ' + p.n + ' ---\n' + p.testo).join('');
+    // 11/12 (allineamento della variante L, B): col cervello caricato, le frasi citate ± k delle domande da correggere al posto delle pagine intere
+    // se la finestra non è disponibile o fallisce, le pagine intere: mai una correzione persa per questo (scarto minimo)
+    let w = prima;
+    try { if (typeof CervelloQuiz !== 'undefined' && pagine.length) w = CervelloQuiz.finestra([{ nome: '', id: '', pagine: '', testo: pagine.map(p => '[[Pagina ' + p.n + ']]\n' + p.testo).join('\n\n') }],
+      qs.flatMap(q => Array.isArray(q.citazioni) ? q.citazioni : []), prima); } catch { w = prima; }
+    const fonte = w === prima ? prima : '\n' + w;
     return [{ role: 'system', content: 'Correggi solo le domande elencate. Restituisci esclusivamente un array JSON di patch con id e soli campi modificati. Non riscrivere domande pronte, non contare e non fare riepiloghi.' },
       { role: 'user', content: base + '\n\nOgni fonte/sourceRef deve essere "Pagina N" e la spiegazione deve citare [[Fonte, p. N]], usando solo le pagine seguenti.' + fonte }];
   }

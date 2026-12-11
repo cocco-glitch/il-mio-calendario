@@ -669,5 +669,6 @@ const CervelloQuiz = (() => {
     chiamata = async (...p) => { const r = await base(...p); if (r && r.prov) provider.add(String(r.prov)); return r; }; uscita = x.maxOut || 0;
     try { const g = await gruppo(c, x.n, 0, x.feedback || '', passo); return { ...g, modelli: Array.from(c.modelli), provider: Array.from(provider), misure: c.misure }; } finally { [chiamata, uscita] = prima; }
   }
-  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine };
+  // 11/12 (allineamento di B): la stessa finestra serve alla correzione su richiesta di una sospesa (CodaQuizQualita.promptCorrezione)
+  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine, finestra: perRevisori };
 })();

@@ -392,6 +392,7 @@ const CodaQuizRunner = (() => {
       const pronto = await CodaQuiz.segnaRichiesta(account,l.id);
       if (!pronto.richiestaInCorso) return { esito: 'vuoto', lavoro: pronto };
       if (pendenti.length) {
+        await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined');   // 11/12: la finestra delle frasi citate (CervelloQuiz.finestra)
         const chiama = d.chiama || ((m, o) => IA.chiedi(m as any, 'genera', o)), opzioni = { maxOut, tronca: false as const, prudente: true,
           archetipo: l.specifica.archetipo ? String(l.specifica.archetipo) : undefined };
         const battito = setInterval(() => { CodaQuiz.rinnovaLease(account, proprietario, Date.now(), 120000).catch(e => console.warn('CodaQuizRunner: rinnovo lease fallito', e)); }, 30000);
