@@ -176,13 +176,17 @@ const Dominio = (() => {
     if (!testo) return null;
     const d: DomB = { id: str(x.id) ? 'q-imc-' + hash(sk + '|' + str(x.id)) : 'q-imc-' + hash(sk + '|' + testo + '|' + i), sk, t: tipo, lv: LV_DIFF[x.diff] || str(x.lv) || 'Applicativo', q: testo,
       e: Array.isArray(x.e) ? lista(x.e) : str(x.e), archetipo: eArchetipo(x.archetipo) ? x.archetipo : arch };
-    let o = lista(x.o);
+    const o = lista(x.o);
     if (tipo === 'mcq') {
       // invariante: o[0] è la risposta corretta (se il pacchetto indica `c` = indice giusto, la sposto in testa)
-      const c = Number.isInteger(x.c) && x.c > 0 && x.c < o.length ? x.c : 0;
-      if (c) o = [o[c]].concat(o.filter((_, k) => k !== c));
-      if (o.length < 2) return null;
-      d.o = o; const ew = lista(x.ew); if (ew.length) d.ew = ew;
+      // U-075: stessa forma di editor e Crea quiz (Neuro.formaMultipla) sulle opzioni come sono nel file, così ew[k − 1] resta del distrattore k;
+      // un distrattore vuoto o doppio si toglie col suo «perché» (prima: vuoti tolti senza i loro «perché», doppi tenuti)
+      let r: string[] = Array.isArray(x.o) ? x.o.map(str) : [];
+      const c = Number.isInteger(x.c) && x.c > 0 && x.c < r.length ? x.c : 0;
+      if (c) r = [r[c]].concat(r.filter((_, k) => k !== c));
+      const f = Neuro.formaMultipla(r, true); if (f.errore) return null;
+      d.o = f.o; const ew = (Array.isArray(x.ew) ? x.ew.map(str) : []).filter((_: string, i: number) => !f.tolti.includes(i + 1));
+      if (ew.some(Boolean)) d.ew = ew;
     } else if (tipo === 'fill') {
       const a = lista(x.a).length ? lista(x.a) : o.slice(0, 1); if (!a.length) return null;
       d.a = a; d.show = str(x.show) || a[0]; const ew = lista(x.ew); if (ew.length) d.ew = ew;
@@ -301,7 +305,13 @@ const Dominio = (() => {
   }
   async function importaDaFile(): Promise<void> {
     for (const f of await scegliFile('.json,.imcpack,application/json')) try {   // regola utente 27/11: più pacchetti in una volta
-      const r = importa(JsonAI.leggiFile(await f.text()));
+      const j = JsonAI.leggiFile(await f.text()), q = j && typeof j === 'object' ? j as { quiz?: unknown; formato?: unknown } : null;
+      // U-075: un pacchetto di quiz per uno step ({meta, quiz}: Centro, coda, Drive) si importa da «Quiz già pronti», che lo inserisce nello step
+      if (q && Array.isArray(q.quiz) && q.formato !== 'imcpack-v1') {
+        avviso('«' + f.name + '» è un quiz per uno step, non un corso: si importa da «Quiz già pronti».', 8000, undefined, [{ testo: 'Apri Quiz già pronti', fn: () => ImportaDrive.apri() }]);
+        continue;
+      }
+      const r = importa(j);
       avviso('📦 «' + r.pk.titolo + '» importato: ' + r.domande + ' domande' + (r.carte ? ', ' + r.carte + ' flashcard' : '') + (r.scartate ? ' (' + r.scartate + ' scartate perché incomplete)' : '') + '. Lo trovi in Studio.', 7000);
     } catch (e: any) { avviso('Pacchetto: ' + (e.message || e), 6000); }
   }

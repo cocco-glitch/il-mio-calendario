@@ -720,8 +720,10 @@ const Editor = (() => {
     tipo.disabled = !nuova;
     const liv = h('select', null, LIV.map(l => h('option', { value: l, selected: d.lv === l }, l))) as HTMLSelectElement;
     const testo = area(d.q, 3, 'Testo della domanda (per il completamento usa …… dove va la risposta)');
-    const o = (d.o || ['', '', '', '', '']).concat(['', '', '', '', '']).slice(0, 5);
-    const ew = (d.ew || []).concat(['', '', '', '']).slice(0, 4);
+    // U-075: tante caselle quante opzioni ha la domanda (4 nel Centro e nei quiz da Drive, 5 da Crea quiz); una domanda nuova parte da 5
+    const nOpz = d.t === 'mcq' && Array.isArray(d.o) && d.o.length >= 2 && d.o.length <= 5 ? d.o.length : 5;
+    const o = (d.o || []).concat(['', '', '', '', '']).slice(0, nOpz);
+    const ew = (d.ew || []).concat(['', '', '', '']).slice(0, nOpz - 1);
     const opz = o.map((v, k) => h('input', { type: 'text', value: v, placeholder: k ? 'Distrattore ' + k : 'Risposta corretta' }) as HTMLInputElement);
     const perche = ew.map((v, k) => area(v, 2, 'Perché il distrattore ' + (k + 1) + ' è sbagliato'));
     const acc = h('input', { type: 'text', value: (d.a || []).join(' | '), placeholder: 'Risposte accettate, separate da |' }) as HTMLInputElement;
@@ -742,7 +744,7 @@ const Editor = (() => {
     const controlla = () => {
       if (tipo.value !== 'mcq') { nota.textContent = ''; return; }
       const g = opz[0].value.trim().length, max = Math.max(...opz.slice(1).map(x => x.value.trim().length));
-      const doppie = new Set(opz.map(x => x.value.trim().toLowerCase())).size < 5;
+      const doppie = Neuro.formaMultipla(opz.map(x => x.value).filter(v => v.trim())).errore === 'Due opzioni sono uguali.';
       nota.textContent = doppie ? '⚠️ Due opzioni sono uguali.' : g > max ? '⚠️ La risposta corretta è più lunga di tutti i distrattori: si riconosce a colpo d\'occhio.' : '';
     };
     opz.forEach(x => x.addEventListener('input', controlla));
@@ -762,8 +764,8 @@ const Editor = (() => {
       if (!n.q) { avviso('Scrivi il testo della domanda.'); return null; }
       if (n.t === 'mcq') {
         n.o = opz.map(x => x.value.trim()); n.ew = perche.map(x => x.value.trim()); delete n.a; delete n.show;
-        if (n.o.some(x => !x)) { avviso('Servono la risposta corretta e 4 distrattori.'); return null; }
-        if (new Set(n.o.map(x => x.toLowerCase())).size < 5) { avviso('Due opzioni sono uguali.'); return null; }
+        if (n.o.some(x => !x)) { avviso('Servono la risposta corretta e ' + (nOpz - 1) + ' distrattori.'); return null; }
+        const forma = Neuro.formaMultipla(n.o); if (forma.errore) { avviso(forma.errore); return null; }   // U-075: lo stesso controllo dell'import
       } else {
         n.a = acc.value.split('|').map(x => x.trim()).filter(Boolean); n.show = mostra.value.trim() || n.a[0]; n.ew = ewFill.value.trim() ? [ewFill.value.trim()] : []; delete n.o;
         if (!n.a.length) { avviso('Scrivi almeno una risposta accettata.'); return null; }

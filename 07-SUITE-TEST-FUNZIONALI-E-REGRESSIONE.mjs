@@ -404,6 +404,15 @@ t('schemaVersion invariata (retrocompatibile)', () => {   // U-138 (R1): un solo
 });
 t('QuizApp usa matrice, interleaving, imbuto e fatica', () => { const q = leggi('07-quizapp.ts'); for (const k of ['Neuro.pianifica', 'Neuro.interleave', 'Neuro.imbuto', 'Neuro.fatica', "'micro'", 'qz-cert']) vero(q.includes(k), 'manca ' + k); });
 t('Simulazione Esame senza certezza, Allenamento Neuro predefinito', () => { const q = leggi('07-quizapp.ts'); vero(q.includes("'imc-quiz-modo'") && /esame/.test(q) && /neuro/.test(q)); });
+t('U-075: Neuro.importa rilegge il .imcpack (per scheda e forma universale), «esatta» del Centro e ripara i distrattori doppi', () => {
+  const imc = { formato: 'imcpack-v1', titolo: 'T', domande: { 'sk-a': [{ id: '1', t: 'mcq', q: 'Which enzyme unwinds the DNA double helix during replication?', o: ['Helicase', 'Ligase', 'Primase', 'Polymerase'] }],
+    'sk-b': [{ id: '2', t: 'Quale fiume attraversa Firenze, capoluogo della Toscana?', tipoDomanda: 'mcq', o: ['Arno', 'Tevere', 'Po', 'Adige', 'Arno '] }, { id: '3', t: 'Ordina le fasi', tipoDomanda: 'sequenza', o: ['a', 'b'] }] } };
+  const r = N.importa(JSON.stringify(imc), 'qc');
+  eq(r.domande.map(d => d.o.length).join(','), '4,4', 'due multiple lette, il doppio «Arno » tolto'); eq(r.scartate, 1, 'la sequenza non si importa in Crea quiz');
+  const c = N.importa(JSON.stringify({ meta: {}, quiz: [{ domanda: 'Chi scrisse la Divina Commedia, poema in terzine?', opzioni: ['Petrarca', 'Dante', 'Boccaccio', 'Ariosto'], esatta: 1 }] }), 'qc');
+  eq(c.domande[0].o[0], 'Dante', 'la corretta del formato Centro è quella di «esatta»');
+  eq(N.formaMultipla(['A', 'B', 'C', 'D']).errore, '', '4 opzioni sono una forma valida'); vero(!!N.formaMultipla(['A', 'a']).errore, 'due opzioni uguali senza riparazione: errore');
+});
 t('Creaquiz Leggero esposto e collegato a deduplica/importa/breaker', () => { const c = leggi('07-creaquiz.ts'); for (const k of ['function leggero', 'leggero }', 'Neuro.deduplica', 'Neuro.importa', 'Neuro.serveBreaker', 'Copia il prompt', 'Neuro.copertura']) vero(c.includes(k), 'manca ' + k); });
 t('Neuro concatenato prima dei moduli che lo usano', () => { const f = fs.readdirSync(SRC).filter(x => x.endsWith('.ts')).sort(); vero(f.indexOf('07-neuro.ts') >= 0 && f.indexOf('07-neuro.ts') < f.indexOf('07-quizapp.ts')); });
 t('versione app 0.88.0 (Nuovo aspetto, penna, motore quiz v5, FINALE)', () => vero(/const VERSIONE = '0.88.0'/.test(leggi('09-main.ts'))));

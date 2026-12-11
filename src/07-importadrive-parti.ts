@@ -13,7 +13,7 @@
 
 type TipoFileQuiz = 'intero' | 'parte' | 'chiusura' | 'ignoto';
 /** Un .json delle cartelle «… quiz», già scaricato e riconosciuto. */
-interface FileQuizLetto { id: string; name: string; cartella: string; modificato: string; tipo: TipoFileQuiz; step: string; json: PacchettoDrive | null; errore?: string; }
+interface FileQuizLetto { id: string; name: string; cartella: string; modificato: string; tipo: TipoFileQuiz; step: string; json: PacchettoDrive | null; errore?: string; imcpack?: unknown; }   // U-075: imcpack = corso da Dominio.importa
 /** Una voce dell'elenco: un file intero oppure le parti (+ chiusura) di uno step. */
 interface GruppoQuiz { chiave: string; step: string; tipo: 'intero' | 'parti'; files: FileQuizLetto[]; parti: FileQuizLetto[]; chiusura: FileQuizLetto | null;
   schede: number[]; totaleSchede: number; domande: number; domandeAttese: number; mancanti: number[]; partiAttese: number; stato: 'completo' | 'mancano' | 'senza-chiusura'; }

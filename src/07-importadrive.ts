@@ -496,7 +496,12 @@ const ImportaDrive = (() => {
    *  Serve strumenti-quiz.js già caricato. */
   function daTesto(testo: string, b: { id: string; name: string; cartella: string; modificato: string }): { voci: FileQuizLetto[]; lettura: LetturaAI } {
     const r = Contratto.pacchetti(testo), ps = r.pacchetti.map(p => p as unknown as PacchettoDrive).filter(p => ImportaParti.classifica(p) !== 'ignoto');
-    if (!ps.length) return { voci: [{ ...b, tipo: 'ignoto', step: '', json: null, errore: r.lettura.errori[0] || r.lettura.avvisi[0] || 'Non è un pacchetto quiz' }], lettura: r.lettura };
+    if (!ps.length) {
+      // U-075: un .imcpack (export dell'app, corso intero senza step) non è un quiz da inserire in uno step: si offre «Importa come corso»
+      const j = JsonAI.parseTollerante(testo).dati;
+      if (j && typeof j === 'object' && j.formato === 'imcpack-v1' && !Dominio.valida(j)) return { voci: [{ ...b, tipo: 'ignoto', step: '', json: null, imcpack: j, errore: 'È un corso .imcpack, senza step' }], lettura: r.lettura };
+      return { voci: [{ ...b, tipo: 'ignoto', step: '', json: null, errore: r.lettura.errori[0] || r.lettura.avvisi[0] || 'Non è un pacchetto quiz' }], lettura: r.lettura };
+    }
     return { voci: ps.map((j, k) => ({ ...b, id: ps.length > 1 ? b.id + '#' + (k + 1) : b.id, tipo: ImportaParti.classifica(j), step: ImportaParti.stepDi(j), json: j })), lettura: r.lettura };
   }
   async function leggiTutti(files: FileDrive[]): Promise<FileQuizLetto[]> {
@@ -618,8 +623,21 @@ const ImportaDrive = (() => {
       else { const r = rigaGruppo(g); titolo = r.titolo; sotto = '📁 ' + g.files[0].cartella + ' · ' + r.stato; }
       lista.appendChild(h('div.cat-riga', { 'data-step': g.step }, h('div', { style: { flex: '1', minWidth: '0' } }, h('div.forte', { style: { overflowWrap: 'anywhere' } }, titolo), h('div.tenue.piccolo.drv-stato', null, sotto), prep ? riepilogo(prep.rapporto) : null, esito, zona), btn));
     }
-    for (const x of ignoti) lista.appendChild(h('div.cat-riga', null, h('div', { style: { flex: '1', minWidth: '0' } }, h('div.forte', { style: { overflowWrap: 'anywhere' } }, x.name), h('div.tenue.piccolo', null, '📁 ' + x.cartella + ' · ✗ ' + (x.errore || 'non riconosciuto') + ' (saltato)'))));
-    return gruppi.length + (gruppi.length === 1 ? ' pacchetto trovato' : ' pacchetti trovati') + (ignoti.length ? ' (' + ignoti.length + ' non riconosciuti)' : '') + '. «Importa» riconosce dove va nei tuoi programmi: puoi cambiarlo prima di confermare.';
+    for (const x of ignoti) {
+      if (x.imcpack) {   // U-075: l'export dell'app rientra da qui come corso (Dominio.importa, lo stesso di «Importa .imcpack»)
+        const esito = h('div.tenue.piccolo');
+        const btn = h('button.btn', { type: 'button', 'aria-label': 'Importa come corso ' + x.name, onclick: () => {
+          try { const r = Dominio.importa(x.imcpack); btn.disabled = true; esito.textContent = '✓ «' + r.pk.titolo + '»: ' + r.domande + ' domande' + (r.scartate ? ' (' + r.scartate + ' scartate perché incomplete)' : '') + '. Lo trovi in Studio.'; }
+          catch (e: unknown) { esito.textContent = '✗ ' + String(e instanceof Error ? e.message : e); }
+        } }, 'Importa come corso') as HTMLButtonElement;
+        lista.appendChild(h('div.cat-riga', null, h('div', { style: { flex: '1', minWidth: '0' } }, h('div.forte', { style: { overflowWrap: 'anywhere' } }, x.name),
+          h('div.tenue.piccolo', null, '📁 ' + x.cartella + ' · ' + x.errore + ': si importa a sé, con il suo programma.'), esito), btn));
+        continue;
+      }
+      lista.appendChild(h('div.cat-riga', null, h('div', { style: { flex: '1', minWidth: '0' } }, h('div.forte', { style: { overflowWrap: 'anywhere' } }, x.name), h('div.tenue.piccolo', null, '📁 ' + x.cartella + ' · ✗ ' + (x.errore || 'non riconosciuto') + ' (saltato)'))));
+    }
+    const corsi = ignoti.filter(x => x.imcpack).length, non = ignoti.length - corsi;
+    return gruppi.length + (gruppi.length === 1 ? ' pacchetto trovato' : ' pacchetti trovati') + (corsi ? ', ' + corsi + (corsi === 1 ? ' corso .imcpack' : ' corsi .imcpack') : '') + (non ? ' (' + non + ' non riconosciuti)' : '') + (gruppi.length ? '. «Importa» riconosce dove va nei tuoi programmi: puoi cambiarlo prima di confermare.' : '.');
   }
   /** v0.61: import manuale (anche ospite) — «📋 Incolla testo» o «📁 Scegli file»; una risposta interrotta offre «continua da qui». */
   function manuale(pronti: Promise<void>, gia: HTMLElement, f: { chiudi(): void }): HTMLElement {

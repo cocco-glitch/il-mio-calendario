@@ -303,13 +303,35 @@ const Neuro = (() => {
   const riparaJson = (t: string): string => JsonAI.riparaJson(t);
   const parseTollerante = (t: string) => JsonAI.parseTollerante(t);
   const prendi = (x: any, ...k: string[]) => { for (const n of k) if (x[n] !== undefined && x[n] !== null && x[n] !== '') return x[n]; return undefined; };
+  /** U-075 (11/12): la forma di una multipla, un solo controllo per editor, Crea quiz e .imcpack (o[0] = la corretta).
+   *  Regola di struttura, uguale per ogni libro e materia: opzioni testuali, non vuote e diverse (maiuscole e spazi esclusi), almeno 2.
+   *  4 o 5 sono entrambe valide: le 5 opzioni dei generatori sono una regola di qualità del motore, non del formato.
+   *  `ripara` (scarto minimo, 0 token): toglie i distrattori vuoti o uguali a un'opzione precedente; `tolti` = i loro indici in o,
+   *  così chi chiama toglie anche il «perché» corrispondente (ew[k − 1]). La corretta vuota non si ripara. */
+  function formaMultipla(o: unknown, ripara = false): { o: string[]; errore: string; tolti: number[] } {
+    if (!Array.isArray(o) || o.some(v => typeof v !== 'string')) return { o: [], errore: 'Le opzioni devono essere testi.', tolti: [] };
+    const tutte = (o as string[]).map(v => v.trim()), chiave = (v: string) => v.toLowerCase().replace(/\s+/g, ' ');
+    if (!tutte[0]) return { o: tutte, errore: 'Manca la risposta corretta.', tolti: [] };
+    const viste = new Set<string>(), tenute: string[] = [], tolti: number[] = [];
+    let errore = '';
+    tutte.forEach((v, k) => {
+      const brutta = !v ? 'Un\'opzione è vuota.' : viste.has(chiave(v)) ? 'Due opzioni sono uguali.' : '';
+      if (brutta && ripara) { tolti.push(k); return; }
+      if (brutta && !errore) errore = brutta;
+      viste.add(chiave(v)); tenute.push(v);
+    });
+    if (!errore && tenute.length < 2) errore = 'Servono almeno 2 opzioni.';
+    return { o: tenute, errore, tolti };
+  }
+  /** ew per distrattore (ew[k − 1] spiega o[k]) senza i «perché» delle opzioni tolte da formaMultipla. */
+  const senzaTolti = (ew: string[], tolti: number[]): string[] => ew.filter((_, i) => !tolti.includes(i + 1));
   /** Una domanda in formato qualsiasi (alias it/en) → DomB; null se inutilizzabile. */
   function daAlias(x: any, sk: string): any | null {
     if (!x || typeof x !== 'object') return null;
     const q = str(prendi(x, 'q', 'domanda', 'question', 'testo', 'text', 'prompt')).trim(); if (!q) return null;
     let o = prendi(x, 'o', 'opzioni', 'options', 'scelte', 'choices', 'risposte');
     if (o && !Array.isArray(o) && typeof o === 'object') o = Object.keys(o).sort().map(k => o[k]);
-    const ans = prendi(x, 'corretta', 'answer', 'correct', 'risposta', 'risposta_corretta', 'c', 'correctIndex');
+    const ans = prendi(x, 'corretta', 'answer', 'correct', 'risposta', 'risposta_corretta', 'c', 'correctIndex', 'esatta');   // U-075: «esatta» = indice del formato Centro/Drive (prima la corretta diventava la prima opzione)
     const e = prendi(x, 'e', 'spiegazione_passi', 'explanation', 'spiegazione', 'solution') || '';
     const d: any = { id: '', sk, t: 'mcq', lv: str(prendi(x, 'lv', 'livello', 'level')) || 'Applicativo', q, e: Array.isArray(e) ? e.map(str) : str(e) };
     if (Array.isArray(o) && o.length >= 2) {
@@ -338,17 +360,39 @@ const Neuro = (() => {
     if (str(x.spiegazione) && Array.isArray(e)) d.spiegazione = str(x.spiegazione);
     if (x.spiegazioneDistrattori && !d.spiegazioneDistrattori && !Array.isArray(x.spiegazioneDistrattori)) d.spiegazioneDistrattori = x.spiegazioneDistrattori;
     const n = normalizza(d); n.id = 'q-l-' + hashTesto(q);
-    if (n.t === 'mcq' && (n.o.some((v: string) => !v) || new Set(n.o.map((v: string) => v.toLowerCase())).size !== n.o.length)) return null;
+    if (n.t === 'mcq') {   // U-075: stessa forma dell'editor e del .imcpack; un distrattore doppio o vuoto si toglie invece di scartare la domanda
+      const f = formaMultipla(n.o, true); if (f.errore) return null;
+      if (f.tolti.length) { n.o = f.o; if (Array.isArray(n.ew)) n.ew = senzaTolti(n.ew, f.tolti); delete n.distractorTypes; }
+    }
     return n;
+  }
+  const TIPI_U = ['mcq', 'fill', 'sequenza', 'abbinamento', 'risposta_aperta_rubrica'];
+  /** U-075: domanda nella forma universale di Dominio.esporta (testo in `t`, tipo in `tipoDomanda`, per il completamento le risposte in `o`)
+   *  → forma che daAlias legge. Le altre forme passano com'erano. false: un tipo che Crea quiz non gestisce (sequenza, abbinamento, aperta). */
+  function daUniversale(x: unknown): unknown {
+    if (!x || typeof x !== 'object') return x;
+    const g = x as Record<string, unknown>, eTipo = (v: unknown): v is string => typeof v === 'string' && TIPI_U.includes(v);
+    const tipo = eTipo(g.tipoDomanda) ? g.tipoDomanda : eTipo(g.t) ? g.t : 'mcq';
+    if (tipo !== 'mcq' && tipo !== 'fill') return false;
+    if (g.q != null || typeof g.t !== 'string' || eTipo(g.t)) return x;
+    const y: Record<string, unknown> = { ...g, q: g.t, t: tipo };
+    if (typeof g.cit === 'string' && !g.r) y.r = g.cit;
+    if (tipo === 'fill') { y.a = Array.isArray(g.a) && g.a.length ? g.a : g.o; delete y.o; }
+    return y;
   }
   /** Testo incollato (JSON sporco, pacchetto .imcpack o {domande|questions:[…]}) → domande pulite. */
   function importa(t: string, sk: string): { domande: any[]; scartate: number; riparazioni: string[]; errore?: string } {
     const p = parseTollerante(t);
     if (!p.ok) return { domande: [], scartate: 0, riparazioni: p.riparazioni, errore: 'JSON non leggibile nemmeno dopo la riparazione.' };
     let a = p.dati; if (a && !Array.isArray(a)) a = a.domande || a.questions || a.quiz || (a.banca && a.banca.domande) || (a.q || a.domanda || a.question ? [a] : []);
+    // U-075: nel .imcpack (export dell'app e Dominio.esporta) le domande sono raggruppate per scheda: { sk: [domande] }
+    if (a && !Array.isArray(a) && typeof a === 'object') a = Object.values(a).filter(Array.isArray).flat();
     if (!Array.isArray(a)) a = [];
     const domande: any[] = []; let scartate = 0; const ids = new Set<string>();
-    for (const x of a) { const d = daAlias(x, sk); if (!d) { scartate++; continue; } if (ids.has(d.id)) d.id += '-' + domande.length; ids.add(d.id); domande.push(d); }
+    for (const x0 of a) {
+      const x = daUniversale(x0); if (x === false) { scartate++; continue; }
+      const d = daAlias(x, sk); if (!d) { scartate++; continue; } if (ids.has(d.id)) d.id += '-' + domande.length; ids.add(d.id); domande.push(d);
+    }
     return { domande, scartate, riparazioni: p.riparazioni };
   }
 
@@ -398,5 +442,5 @@ const Neuro = (() => {
   return { MAX_LOG, MAX_TOKEN_MICRO, TESTO_FATICA, NOMI_DISTR,
     bloom, normalizza, aggiungiTentativo, stepDi, tipoDistrattore, caso, votoCaso, pianifica, piuGiorni,
     interleave, filaMax, fatica, prontaL1, imbuto, promptMicro, parole, serveBreaker, promptGemini,
-    calcola, varianti, cloze, parseTollerante, importa, deduplica, daEsportare, compatto, pacchetto, copertura, prossimoStato };
+    calcola, varianti, cloze, parseTollerante, importa, formaMultipla, deduplica, daEsportare, compatto, pacchetto, copertura, prossimoStato };
 })();
