@@ -10,7 +10,7 @@ URL='http://127.0.0.1:%d/index.html'%srv.server_address[1]
 URL = ruolo_url(URL, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
 src=open(os.path.join(QUI,'v063_centro.py'),encoding='utf8').read();ns={};exec(src[src.index('def pdf_libro'):src.index('PDF = os.path')],ns)
 cartella=tempfile.mkdtemp();files=[os.path.join(cartella,n) for n in ['Parte1.pdf','Parte2.pdf']]
-for f in files:ns['pdf_libro'](f)
+for i,f in enumerate(files):ns['pdf_libro'](f,{24:['Fine della parte %d.'%(i+1)]})   # U-052 I2: due file diversi (byte uguali = lo stesso file, «già presente»)
 err=[]
 def ok(c,m):
     print(('  ok  ' if c else ' FAIL ')+m)

@@ -72,6 +72,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("!Stato.tutti('memoria').some(r=>r.id.startsWith('con:') && r.updatedAt>Date.now()-60000)"),'leggere e aggiungere un segnalibro non alza la padronanza')
     pg.get_by_role('button',name='Rivedi le pagine',exact=True).click()
     pg.get_by_label('Scegli il PDF da studiare').set_input_files(PDF2)
+    pg.get_by_role('button',name='È una nuova versione',exact=True).click()   # U-052 I2: stesso nome, altro file = domanda di versione della Biblioteca
     pg.get_by_text('PDF cambiato o non disponibile:',exact=False).wait_for(timeout=20000)
     ok(pg.get_by_label('Pagina PDF corrente').count()==0,'nuova edizione con due premesse in più: nessuna ripresa sulle vecchie pagine')
     pg.get_by_label('Intervalli di pagine del PDF').fill('7-8, 10-11')
