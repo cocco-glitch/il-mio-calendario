@@ -85,6 +85,10 @@ Studia › fonti e nel Centro).
    strada, stesso codice, e oggi quei libri nel lettore non mostrano mai le pagine stampate.
 3. Messaggio: solo il contatore con la riga `aria-live` (consigliato, nessun avviso in più) o anche un avviso a comparsa?
 
+**Decise dall'utente l'11/12:** B, anche per i libri mai misurati, solo il contatore (`aria-live`). Fatto con
+`Biblioteca.misuraLettore` (solo sul PDF della mappa; non su parti di un libro diviso né con «Scelgo io le pagine»);
+E2E `test/u204_lettore_misura.py` (fisica e storia in italiano, Cell Biology in inglese; base 5c0aba2: 5 FAIL).
+
 ## Fonti
 - Delgado P., Vargas C., Ackerman R., Salmerón L. (2018), Don't throw away your printed books, Educational Research Review — https://www.uv.es/lasalgon/papers/Delgado%202018%20dont%20throw%20away%20your%20printed%20books.pdf [A]
 - Adobe, Renumber pages (page labels) — https://helpx.adobe.com/acrobat/desktop/edit-documents/organize-pages/renumber-pages.html [C]

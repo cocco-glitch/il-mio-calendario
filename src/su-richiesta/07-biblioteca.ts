@@ -85,12 +85,24 @@ const Biblioteca = (() => {
   async function assicuraMappa(l: LibroRec, ctl?: Controllo, i = 0): Promise<LibroRec> {
     const id = l.indicePdf || (l.pdf.find(x => x.id) || {} as PdfLibro).id, v = (l.indice || [])[i];
     if (!id) return l;
-    const m = await TestoPdf.con((await file(id)).blob, async d => { let et = null; try { et = await d.getPageLabels(); } catch (_) { /* nessuna */ } return misura(d, et, ctl); });
+    const m = await TestoPdf.con((await file(id)).blob, async d => misura(d, await etichette(d), ctl));
     if (m) return salvaMappa(l, r => MappaLibro.conMisura(r, m));
     if (!v) return l;
     const r = await chiedi('A che pagina del PDF inizia?', [{ testo: 'Salva', valore: '' }], '«' + v.capitolo + '» è a p. ' + v.pagina + ' del libro. Scrivi il numero di pagina del PDF (quello del lettore): le altre pagine si ricavano da qui.', '');
     const a = { stampata: v.pagina, pdf: parseInt(r || '', 10) };
     return a.pdf > 0 && MappaLibro.valida(a) ? salvaMappa(l, x => MappaLibro.conAncore(x, a)) : l;
+  }
+  const etichette = async (d: any): Promise<Array<string | null> | null> => { try { return await d.getPageLabels(); } catch (_) { return null; } };
+  /**
+   * U-204 (allineamento 4, scelte dell'utente 11/12): il lettore misura in sottofondo, sul PDF già aperto e senza domande, un libro senza mappa
+   * (mai misurato o sospeso da una versione nuova del PDF). Solo sul PDF della mappa: non su un altro file del libro, non su una parte di un
+   * libro diviso, non con «Scelgo io le pagine». Restituisce il libro salvato, o null se non c'era niente da misurare o i numeri non si leggono.
+   */
+  async function misuraLettore(l: LibroRec, pdf: PdfLibro, d: any, chiuso: () => boolean): Promise<LibroRec | null> {
+    const r = Stato.prendi<LibroRec>(l.id) || l;
+    if (r.mappa?.tratti.length || r.fonte === 'nessuna' || pdf.segmentoDa || !pdf.id || pdf.id !== (r.indicePdf || (r.pdf.find(x => x.id) || {} as PdfLibro).id)) return null;
+    const m = await misura(d, await etichette(d), { fermo: chiuso, passo: () => undefined });
+    return m && !chiuso() ? salvaMappa(r, x => MappaLibro.conMisura(x, m)) : null;
   }
   async function salvaMappa(l: LibroRec, cambia: (r: LibroRec) => LibroRec): Promise<LibroRec> {
     const r = cambia(Stato.prendi<LibroRec>(l.id) || l);
@@ -183,5 +195,5 @@ const Biblioteca = (() => {
   /** 03/12 T12: 📎 degli Appunti (U-052: nel chunk biblioteca-appunti.js, per il tetto di questo). */
   const perAppunti = () => caricaChunk('biblioteca-appunti.js', () => typeof PdfPerAppunti !== 'undefined').then(() => PdfPerAppunti());
 
-  return { idLibro, elenco, unisci, parteDi, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, apri, pagina, perAppunti };
+  return { idLibro, elenco, unisci, parteDi, libri, pdfDi, file, leggiFonte, estraiIndice, assicuraMappa, misuraLettore, apri, pagina, perAppunti };
 })();

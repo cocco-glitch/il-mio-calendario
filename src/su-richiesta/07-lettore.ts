@@ -118,6 +118,9 @@ const Lettore = (() => {
       tasti = e => { if ((e.target as HTMLElement).tagName === 'INPUT' || document.querySelector('.foglio-sfondo, dialog.dialogo-sfondo[open], .lungo-sfondo')) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') vai(p + 1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') vai(p - 1); };
       document.addEventListener('keydown', tasti);
       await mostra();
+      // U-204 (allineamento 4): libro senza mappa → misura in sottofondo sul PDF aperto; poi il contatore (aria-live) dice anche la pagina stampata
+      if (l) void caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.misuraLettore(l!, pdf, doc, () => chiuso))
+        .then(r => { if (r && !chiuso) { l = r; num.textContent = p + ' / ' + N + stampata(p); } }, () => undefined);
       if (p > 1 && !pagina) avviso('Riprendi da pagina ' + p + '.', 4000, undefined, [{ testo: 'Dall’inizio', fn: () => vai(1) }]);
     } catch (e: any) { if (chiuso) return; svuota(v.corpo); v.corpo.appendChild(stato); stato.textContent = 'Non riesco ad aprire il PDF: ' + String(e.message || e); }
   }
