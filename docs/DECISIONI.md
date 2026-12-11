@@ -663,6 +663,18 @@ Scelta dell'utente: togliere il codice morto per liberare app.js (era a 2 B dal 
 - Porta su main i 212 commit dal 08/12 sera: «Nuovo aspetto» predefinito (D3), appunti a penna (cache a mattonelle, pizzico, tratto in rAF con curve e perfect-freehand, editor in modulo a parte), Note migrate negli Appunti (D10), Tabelle unificate (D13), testo minimo 12 px (U-175), motore quiz v5 (pagine tagliate alla sezione, testo rimescolato, riparazione nel revisore, copertura dell'unità, 3 riparazioni a 0 token dai giudici v5), FINALE.md (U-101, U-080, U-051, U-178 e precedenti).
 - Motore quiz al rilascio: giro v5 giudicato da Opus 75% [69-81] e Sonnet 81% [76-86], scarto 27%; obiettivo 80-90% non ancora raggiunto (prossimo: giro v6, handoff sezione 24).
 
+## v0.90.0 — rilascio su main (11/12/2026 sera, richiesta dell'utente)
+- Porta su main i commit da 4a3112f in poi:
+  - R10 U-052 I3: una sola mappa delle pagine `MappaLibro` con la firma di versione U-204.
+  - R10 U-204 chiuso: la mappa di una versione vecchia resta sospesa; il lettore rimisura in sottofondo le pagine stampate.
+  - Intervento 1 «coda quiz che non si ferma»: schermo acceso durante la generazione, ripresa da sola alla scadenza e al ritorno nell'app, Cohere fuori fino al mese nuovo dopo «Trial key … / month», Groq 413 con il limite vero e la scala token/caratteri imparata.
+  - Cohere in streaming chiede il conteggio dei token.
+  - Allineamento: un solo `Schermo` (01-util.ts) per coda, registrazione, simulazioni e Crea quiz.
+  - Scouting «quiz con il minimo di token» (docs/scouting/2026-12-11-quiz-pochi-token.md).
+- Tetto di `quiz-cervello.js` da 24 a 25 KB (ok dell'utente 11/12 sera).
+- Premessa smentita da chiamate vere: nel 413 di Groq max_tokens non conta. La causa è la sottostima dei token su testo denso (1,3–1,4 caratteri per token).
+- Prova vera int1 (Groq, Gemini e Cohere; Biologia Fasano; 3 unità × 8 domande): 24/24 pronte, scarto 20%, 8.213 caratteri d'ingresso per pronta (correzioni 49%, scrittura 27%, revisore 23%).
+
 ## v0.89.0 — rilascio su main (11/12/2026 pomeriggio, richiesta dell'utente)
 - Porta su main i 42 commit dal 09/12 sera (a1efbe3 → 1168753): motore quiz v6 e N6-N12 (regola ⭐ dello scarto minimo: riparare prima di scartare), variante B «fatti ancorati» solo per l'A/B (spenta di predefinito), NB-2 mappa del libro con i colori di padronanza, NB-3 «🔊 Ascolta» con la voce del sistema, U-073 (quiz e simulazioni nell'app senza Google), U-030 (Cerca trova e apre le domande di tutti gli archivi), U-074 (un ingresso solo per creare quiz, modulo leggero rifatto), U-075 (JSON dei quiz da ogni ingresso), R10 U-052 I1-I2 (un solo selettore dei libri, Fonti dalla Biblioteca), R10 U-035 M (materie da una sola sorgente, niente materie fisse né scelte in silenzio), appunti (blocco d'asse dello scorrimento, editor riordinato), skill unslop e regola ⭐ del redesign.
 - Verifiche al rilascio: CI 48793589611 verde su 1168753 (Node e cricchetti, E2E 4/4, fumo WebKit con blocco_app, collaudo a corpus).
