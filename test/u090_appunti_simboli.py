@@ -18,7 +18,8 @@ APRI = """modo => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto')
   Stato.salva({ id: 'ap-u090', type: 'appunto', updatedAt: 1, titolo: 'Mitocondri', testo: '# Mitocondri\\n- ATP', creato: '2026-12-01' }, true);
   vai('appunti'); apriAppunto(Stato.prendi('ap-u090')); }"""
 # pulsanti «Lezione audio» raggiungibili davvero: portati in vista, non coperti da altro (a tutto schermo la barra del testo resta sotto il foglio)
-AUDIO = """() => [...document.querySelectorAll('button[aria-label="Lezione audio"]')].filter(b => { if (!b.getClientRects().length) return false;
+# 11/12 (riordino appunti): 🎙 e ✨ sono nella ▾ della barra del testo (5 tasti), quindi si conta la ▾ raggiungibile
+AUDIO = """() => [...document.querySelectorAll('.appunto-barra > .tendina-btn')].filter(b => { if (!b.getClientRects().length) return false;
   b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b.getBoundingClientRect();
   return r.bottom > 0 && r.top < innerHeight && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }).length"""
 # confronta l'SVG di un pulsante con l'icona del registro (i simboli emoji diventano SVG in 04-simboli.ts)
@@ -32,20 +33,25 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
 
-    # modo testo: 🎙 nella barra, non nel ⋯
+    VOCE = """([testo, nome]) => { const b = [...document.querySelectorAll('.tendina-menu button')].find(x => x.textContent.includes(testo)); if (!b) return null;
+      const d = e => e && e.querySelector('path') ? e.querySelector('path').getAttribute('d') : null, i = b.querySelector('.ico');
+      return { tastiera: b.textContent.includes('⌨') || (!!i && d(i) === d(icona('tastiera', 18))), ai: b.textContent.includes('✨') || (!!i && d(i) === d(icona('ai', 18))) }; }"""
+    # modo testo: 🎙 nella ▾ della barra, non nel ⋯
     pg.evaluate(APRI, 'testo'); pg.wait_for_selector('.appunto-barra')
-    ok(pg.locator('.appunto-barra button[aria-label="Lezione audio"]').count() == 1 and pg.evaluate(AUDIO) == 1, 'testo: «Lezione audio» una volta, nella barra')
+    pg.locator('.appunto-barra > .tendina-btn').click(); pg.wait_for_selector('.tendina-menu button')
+    v_testo = [v.strip() for v in pg.locator('.tendina-menu button').all_inner_texts()]
+    ok(pg.locator('.appunto-barra button[aria-label="Lezione audio"]').count() == 0 and pg.evaluate(AUDIO) == 1 and sum('Lezione audio' in v for v in v_testo) == 1,
+       'testo: «Lezione audio» una volta, nella ▾ della barra (%s)' % v_testo[:3])
+    r_ai = pg.evaluate(VOCE, ['Domande con l', ''])
+    ok(r_ai and r_ai['ai'], 'testo: ✨ resta «Domande con l\'AI» (nella ▾)')
+    pg.keyboard.press('Escape')
     pg.get_by_role('button', name="Azioni dell'appunto").click(); pg.wait_for_selector('.tendina-menu button')
     voci = [v.strip() for v in pg.locator('.tendina-menu button').all_inner_texts()]
     ok(not any('Lezione audio' in v for v in voci), 'testo: il menu ⋯ non ripete «Lezione audio» (%s)' % voci)
     ok(any('Riscontro AI' in v for v in voci) and any('Elimina' in v for v in voci), 'testo: le altre azioni del ⋯ restano')
     pg.keyboard.press('Escape')
-    ok(pg.evaluate(ICONA, ['.appunto-barra button.ai', 'ai']), 'testo: ✨ resta «Domande con l\'AI»')
 
     # modo a mano: «Leggi la mia scrittura» con ⌨, non con ✨ (F 09/12: sta nel ⋯ della barra della penna)
-    VOCE = """([testo, nome]) => { const b = [...document.querySelectorAll('.tendina-menu button')].find(x => x.textContent.includes(testo)); if (!b) return null;
-      const d = e => e && e.querySelector('path') ? e.querySelector('path').getAttribute('d') : null, i = b.querySelector('.ico');
-      return { tastiera: b.textContent.includes('⌨') || (!!i && d(i) === d(icona('tastiera', 18))), ai: b.textContent.includes('✨') || (!!i && d(i) === d(icona('ai', 18))) }; }"""
     def menu_penna():
         pg.locator('.mano-barra > .tendina-btn').click(); pg.wait_for_selector('.tendina-menu button')
         return [v.strip() for v in pg.locator('.tendina-menu button').all_inner_texts()]

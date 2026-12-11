@@ -217,7 +217,7 @@ async function chiediDrive(a: Appunto, forza = false): Promise<void> {
   if (!Drive.collegato || !Appunti.daSalvareSuDrive(a)) { if (forza && !Drive.collegato) avviso('Collega Google Drive da Altro › Dati e backup › Google Drive.'); return; }
   // U-091 (R2): un «no» vale finché l'appunto non cambia; dal menu (forza) si chiede sempre
   if (!forza && a.driveNo === Appunti.impronta(a)) return;
-  const s = await chiedi('Salvare «' + a.titolo + '» su Drive?', [{ testo: a.drive ? '☁︎ Aggiorna la copia' : '☁︎ Salva su Drive', valore: 'si' }],
+  const s = await chiedi('Salvare «' + a.titolo + '» su Drive?', [{ testo: a.drive ? '☁︎ Aggiorna la copia' : '☁ Salva su Drive', valore: 'si' }],
     'Copia .md' + (!manoVuota(a.mano) ? ' + pagina a mano in PNG' : '') + ' in «Calendario personale/Appunti». L\'appunto resta comunque salvato nell\'app.' + (forza ? '' : ' Se annulli, non te lo richiedo finché non lo modifichi.'));
   if (s !== 'si') {
     const x = forza ? null : Stato.prendi<Appunto>(a.id);
@@ -232,6 +232,8 @@ async function chiediDrive(a: Appunto, forza = false): Promise<void> {
 // ---------- Editor ----------
 /** U-026: prompt del tutor per un appunto, con la materia dedotta da titolo e sottoargomento. */
 const tutorDi = (a: Appunto) => Dominio.promptTutor(Spiega.materia(a.titolo + ' ' + (a.sub ? nomeMateria(materiaDi(a.sub)) : '')));
+/** Lezione audio dell'appunto aperto (assistente vocale; prima toccava il pulsante 🎙 della barra). */
+let audioAppunto: (() => void) | null = null;
 function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = false): void {
   const ap = a ? { ...a } : Appunti.nuovo(extra);
   let cambiato = false;
@@ -288,10 +290,10 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     h('button', { title: 'Titolo', onclick: () => aCapo('# ') }, 'H'),
     h('button', { title: 'Punto', onclick: () => aCapo('- ') }, '•'),
     h('button', { title: 'Domanda :: risposta', onclick: () => inserisci('', ' :: ', '') }, '::'),
-    h('button.ai', { title: 'Domande con l\'AI', onclick: () => { salvaOra(); aiDomande(Stato.prendi<Appunto>(ap.id) || ap, r => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + r.join('\n') + '\n'; modifica(); salvaOra(); avviso('🃏 ' + r.length + ' domande aggiunte.'); }); } }, '✨'),
-    h('button', { title: 'Registra o carica una lezione audio', 'aria-label': 'Lezione audio', onclick: () => audioOra() }, '🎙'),
     h('button', { title: 'Anteprima', onclick: (e: Event) => { const on = !!anteprima.hidden; anteprima.hidden = !on; testo.hidden = on; (e.currentTarget as HTMLElement).classList.toggle('attivo', on); if (on) { anteprima.innerHTML = conLink(htmlCarta(testo.value.replace(SEP_CARTA, ' → '), 'mostra')); caricaImmagini(anteprima); attivaLink(anteprima, () => { salvaOra(); cambiato = false; v.chiudi(); }); } } }, '👁'),
-    tendina('▾', () => [
+    tendina('▾', () => [   // 11/12: ✨ e 🎙 qui (barra a 5 tasti, regola ⭐ dei troppi pulsanti; prima solo nel pilota D5.4)
+      { testo: '✨  Domande con l’AI', azione: () => { salvaOra(); aiDomande(Stato.prendi<Appunto>(ap.id) || ap, r => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + r.join('\n') + '\n'; modifica(); salvaOra(); avviso('🃏 ' + r.length + ' domande aggiunte.'); }); } },
+      { testo: '🎙  Lezione audio', azione: () => audioOra() },
       { testo: '⇥  Rientra (sotto-punto)', azione: () => aCapo('  ') },
       { testo: '{ }  Completamento', azione: () => inserisci('{{', '}}', 'parola') },
       { testo: '[[ ]]  Collegamento a un appunto', azione: () => inserisci('[[', ']]', 'titolo') },
@@ -303,7 +305,8 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
         avviso('Scrivi un calcolo e «=»: il risultato appare sopra il testo, Invio per inserirlo. Variabili: «m=2» poi «m*9,81=». Gradi per sin/cos/tan.', 7000); } },
     ], 'Altri strumenti di scrittura'));
   const bollaCalcolo = calcoliInTesto(testo, modifica);
-  const audioOra = () => { salvaOra(); const col = collegato(); lezioneAudio({ titolo: titolo.value.trim(), step: col.sub ? Studio.etichetta(col.sub) : '', testo: testo.value }, md => { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + md; modifica(); salvaOra(); const crea = () => aiDomande(Stato.prendi<Appunto>(ap.id) || ap, rr => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + rr.join('\n') + '\n'; modifica(); salvaOra(); }); avviso('🎙 Trascrizione aggiunta.', 6000, crea, [{ testo: '✨ Crea domande e carte', fn: crea }]); }); };
+  if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('apstrumenti'), true), 700);   // 11/12: per tutti (prima solo nel pilota)
+  const audioOra = audioAppunto = () => { salvaOra(); const col = collegato(); lezioneAudio({ titolo: titolo.value.trim(), step: col.sub ? Studio.etichetta(col.sub) : '', testo: testo.value }, md => { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + md; modifica(); salvaOra(); const crea = () => aiDomande(Stato.prendi<Appunto>(ap.id) || ap, rr => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + rr.join('\n') + '\n'; modifica(); salvaOra(); }); avviso('🎙 Trascrizione aggiunta.', 6000, crea, [{ testo: '✨ Crea domande e carte', fn: crea }]); }); };
   const azioneTesta = async (s: string) => {
     if (s === 'drive') { salvaOra(); const x = Stato.prendi<Appunto>(ap.id); if (x) { x.drive && !Appunti.daSalvareSuDrive(x) ? avviso('Copia su Drive già aggiornata.') : chiediDrive(x, true); } }
     if (s === 'cornell' || s === 'copri') { salvaOra(); const x = Stato.prendi<Appunto>(ap.id); if (x) { cambiato = false; v.chiudi(); apriCornell(x, s === 'copri'); } }
@@ -313,8 +316,12 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     if (s === 'carte') { salvaOra(); avviaCarte(['mz-ap-' + ap.id.replace(/^ap-/, '')], ap.titolo, { richiesta: true }); }
     if (s === 'del') { const x = Stato.prendi<Appunto>(ap.id); if (x) Appunti.elimina(x); cambiato = false; v.chiudi(); }
   };
-  v.barra.append(tendina('⋯', () => ([] as VoceTendina[]).concat(modo === 'mano' ? [{ testo: (scheda?.classList.contains('dettagli') ? '✓ ' : '') + '🔗 Step e carte dell’appunto', azione: () => scheda?.classList.toggle('dettagli') }] : []).concat(([['🗣 Spiegamelo (Feynman)', 'feyn'], ['📑 Vista Cornell', 'cornell'], ['🧠 Copri e ricorda', 'copri'], ['✨ Riscontro AI sul riassunto', 'airiass'], ['☁︎ Salva su Drive', 'drive'], ['🃏 Ripassa le sue carte', 'carte'], ['🎯 Quiz da questo appunto', 'quiz']] as [string, string][]).map(([t, k]) => ({ testo: t, azione: () => azioneTesta(k) })))   // U-090: «Lezione audio» resta solo nelle barre (🎙)
-    .concat([{ testo: '🗑 Elimina appunto', azione: () => azioneTesta('del'), pericolo: true } as any]), 'Azioni dell\'appunto'));
+  // 11/12: tre gruppi come l'indice di un quaderno (Studia, Collega), «Elimina» da sola in fondo; stesse azioni di prima
+  const studia: [string, string][] = [['🗣 Spiegamelo (Feynman)', 'feyn'], ['📑 Vista Cornell', 'cornell'], ['🧠 Copri e ricorda', 'copri'], ['✨ Riscontro AI sul riassunto', 'airiass'], ['🃏 Ripassa le sue carte', 'carte'], ['🎯 Quiz da questo appunto', 'quiz']];
+  v.barra.append(tendina('⋯', () => [...studia.map(([t, k]) => ({ testo: t, gruppo: 'Studia', azione: () => azioneTesta(k) })),
+    modo === 'mano' ? { testo: (scheda?.classList.contains('dettagli') ? '✓ ' : '') + '🔗 Step e carte dell’appunto', gruppo: 'Collega', azione: () => { scheda?.classList.toggle('dettagli'); } } : null,
+    { testo: '☁ Salva su Drive', gruppo: 'Collega', azione: () => azioneTesta('drive') },
+    { testo: '🗑 Elimina appunto', azione: () => azioneTesta('del'), pericolo: true }], 'Azioni dell\'appunto'));
   const scambio = h('div.segmenti.appunto-modo');
   const leggiOra = () => { salvaOra(); if (!pagina) return; leggiScrittura(pagina.dati(), async (t, come) => {
     // G2B-01: «Sostituisci» cancellava testo battuto e flashcard (con le date di ripasso) senza chiedere, con l'avviso «Testo aggiunto»
@@ -386,11 +393,11 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   }
   // F (09/12): gli strumenti dell'appunto stanno nel ⋯ della barra della penna (prima 5 pulsanti in più in una barra che scorreva)
   const opzMano: OpzioniMano = { allaCarta: aggiungiCarta, extra: () => [
-    { testo: pieno ? '⤡ Esci dal tutto schermo' : '⤢ Tutto schermo', azione: () => { if (pieno) history.back(); else mettiPieno(true); } },
+    { testo: pieno ? '⤡ Esci dal tutto schermo' : '⤢ Tutto schermo', gruppo: 'Foglio', azione: () => { if (pieno) history.back(); else mettiPieno(true); } },
     { testo: '⌨ Leggi la mia scrittura (AI)', azione: leggiOra },   // U-090: ✨ è «Domande con l'AI»
     { testo: '📎 Inserisci PDF, slide, foto o testo', azione: () => void daBiblioteca() },
     pieno ? { testo: '🎙 Lezione audio', azione: () => audioOra() } : null,   // U-090: fuori dal tutto schermo c'è già nella barra del testo
-    pieno ? { testo: (testoAperto ? '✓ ' : '') + 'Aa Testo e strumenti di scrittura', attiva: testoAperto, azione: () => apriTesto(!testoAperto) } : null] };
+    pieno ? { testo: (testoAperto ? '✓ ' : '') + 'Aa Testo e strumenti di scrittura', gruppo: 'Foglio', attiva: testoAperto, azione: () => apriTesto(!testoAperto) } : null] };
   function mostraModo(): Promise<void> | void {
     svuota(scambio);
     scambio.append(...([['testo', '⌨️', 'Testo'], ['mano', '✍️', 'A mano']] as const).map(([k, ic, t]) => h('button' + (modo === k ? '.attivo' : ''), { type: 'button', 'aria-label': t, 'aria-pressed': String(modo === k), onclick: () => {

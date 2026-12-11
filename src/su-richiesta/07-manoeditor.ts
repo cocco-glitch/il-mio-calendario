@@ -635,16 +635,22 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
       b('➰', strumento === 'lazo', () => { if (strumento === 'lazo') apri('lazo'); strumento = 'lazo'; }, 'Lazo: cerchia tratti o allegati (tocca di nuovo per scegliere cosa selezionare)'),
       b(forme[PREF_MANO.forma], strumento === 'forma', () => { if (strumento === 'forma') apri('forma'); strumento = 'forma'; annullaSel(); }, 'Forme: trascina per disegnare (tocca di nuovo per sceglierle)')];
     attrezzi.forEach(x => x.classList.add('mano-attrezzo'));
-    const voci = (): VoceTendina[] => [
-      ...(o.extra ? o.extra() : []),
-      { testo: '🎚 Penna: tipo, spessore, stabilizzazione', attiva: opzioni === 'penna', azione: () => { opzioni = 'penna'; aggiornaBarra(); } },
-      { testo: '▦ Foglio: sfondo e contrasto', attiva: opzioni === 'foglio', azione: () => { opzioni = 'foglio'; aggiornaBarra(); } },
-      { testo: (rig.on ? '✓ ' : '') + '📏 Righello', attiva: rig.on, azione: () => { rig.on = !rig.on; if (rig.on) { rig.x = pag.scrollLeft / scala + 60; rig.y = pag.scrollTop / scala + 220; rig.L = Math.min(800, (vw / scala) - 120); } posRighello(); aggiornaBarra(); } },
-      { testo: '📑 Pagine', azione: pagine },
-      APPUNTI_MANO ? { testo: '📋 Incolla', azione: incolla } : null,
-      zoom !== 1 ? { testo: '🔍 Torna al 100%', azione: () => impostaZoom(1) } : null,
-      penna ? { testo: '✏️ Penna attiva: il dito scorre', azione: () => avviso('Con la penna il dito scorre il foglio e il palmo appoggiato non scrive.', 2500) }
-        : { testo: dito ? '☝️ Il dito scrive · tocca per farlo scorrere' : '☝️ Il dito scorre · tocca per scrivere col dito', attiva: dito, azione: () => { dito = !dito; pag.classList.toggle('dito', dito); aggiornaBarra(); avviso(dito ? 'Il dito scrive' : 'Il dito scorre la pagina', 1200); } }];
+    // 11/12 (riordino appunti): ⋯ a gruppi, Foglio e Inserisci; il dito in fondo con due voci brevi (anche col tocco prolungato su ✒️)
+    const usaDito = (si: boolean) => { dito = si; pag.classList.toggle('dito', dito); aggiornaBarra(); avviso(dito ? 'Il dito scrive' : 'Il dito scorre la pagina', 1200); };
+    const voci = (): VoceTendina[] => { const extra = (o.extra ? o.extra() : []).filter((v): v is NonNullable<VoceTendina> => !!v); return [
+      ...extra.filter(v => v.gruppo === 'Foglio'),
+      { testo: '🎚 Penna: tipo, spessore, stabilizzazione', gruppo: 'Foglio', attiva: opzioni === 'penna', azione: () => { opzioni = 'penna'; aggiornaBarra(); } },
+      { testo: '▦ Foglio: sfondo e contrasto', gruppo: 'Foglio', attiva: opzioni === 'foglio', azione: () => { opzioni = 'foglio'; aggiornaBarra(); } },
+      { testo: (rig.on ? '✓ ' : '') + '📏 Righello', gruppo: 'Foglio', attiva: rig.on, azione: () => { rig.on = !rig.on; if (rig.on) { rig.x = pag.scrollLeft / scala + 60; rig.y = pag.scrollTop / scala + 220; rig.L = Math.min(800, (vw / scala) - 120); } posRighello(); aggiornaBarra(); } },
+      { testo: '📑 Pagine', gruppo: 'Foglio', azione: pagine },
+      zoom !== 1 ? { testo: '🔍 Torna al 100%', gruppo: 'Foglio', azione: () => impostaZoom(1) } : null,
+      APPUNTI_MANO ? { testo: '📋 Incolla', gruppo: 'Inserisci', azione: incolla } : null,
+      ...extra.filter(v => v.gruppo !== 'Foglio').map(v => ({ ...v, gruppo: 'Inserisci' })),
+      ...(penna ? [{ testo: '✏️ Penna attiva: il dito scorre', gruppo: 'Dito', azione: () => avviso('Con la penna il dito scorre il foglio e il palmo appoggiato non scrive.', 2500) }]
+        : [{ testo: (dito ? '✓ ' : '') + '☝️ Dito: scrive', gruppo: 'Dito', attiva: dito, azione: () => usaDito(true) }, { testo: (dito ? '' : '✓ ') + '☝️ Dito: scorre', gruppo: 'Dito', attiva: !dito, azione: () => usaDito(false) }])]; };
+    // tasto multifunzione (regola ⭐ del 06/12): tieni premuto ✒️ per il dito e per tipo e spessore; il tocco resta «penna»
+    lungo(attrezzi[0], () => [penna ? null : { t: (dito ? '✓ ' : '') + 'Scrivi col dito', ic: 'dito', f: () => usaDito(true) }, penna ? null : { t: (dito ? '' : '✓ ') + 'Scorri col dito', ic: 'dito', f: () => usaDito(false) },
+      { t: 'Tipo, spessore e stabilizzazione', ic: 'penna', f: () => { strumento = 'penna'; opzioni = 'penna'; aggiornaBarra(); } }], 'Penna');
     barra.append(
       h('button.mano-tendina.sempre', { type: 'button', title: 'Strumenti', 'aria-label': PREF_MANO.barraChiusa ? 'Apri gli strumenti' : 'Chiudi gli strumenti', 'aria-expanded': String(!PREF_MANO.barraChiusa), onclick: () => { PREF_MANO.barraChiusa = !PREF_MANO.barraChiusa; if (PREF_MANO.barraChiusa) opzioni = ''; salvaPrefMano(); aggiornaBarra(); } }, PREF_MANO.barraChiusa ? '▾' : '▴'),
       gruppo('mano-attrezzi.sempre', 'Strumenti', ...attrezzi),
@@ -692,7 +698,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
   }
   pag.classList.toggle('dito', dito); pag.classList.toggle('scuro', m.tm === 'scuro');
   aggiornaBarra();
-  if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('manobarra'), true), 900);
+  if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => { Aiuti.uno('manobarra'); Aiuti.uno('manopenna'); }, true), 900);   // 11/12: il secondo al giro dopo (uno alla volta)
   azioni.hidden = true;
   zoomEti = h('button.mano-zoom', { type: 'button', title: 'Torna al 100%', 'aria-label': 'Torna al 100%', hidden: true, onclick: () => impostaZoom(1) }, '100%');
   contenitore.classList.add('mano-ospite');   // F: l'etichetta dello zoom si posiziona sul foglio (a tutto schermo resta fixed)

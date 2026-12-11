@@ -71,7 +71,8 @@ with sync_playwright() as p:
         JSON.parse(o.body).messages[0].content.includes('riassunto') ? { ok: 'Bene', manca: ['il valore 334 J/g'], errori: [] } : { domande: [{ q: 'Cosa misura il calore latente?', r: 'energia per il cambio di stato' }, { q: 'Unità del calore latente', r: 'J/g' }] }) } }] }), { status: 200 }); }; }''')
     pg.evaluate("vai('appunti')"); pg.wait_for_timeout(150)
     pg.locator('.nota-tessera', has_text='Calore latente').first.click(); pg.wait_for_selector('.appunto-testo')
-    pg.click('.appunto-barra button.ai'); pg.wait_for_selector('.foglio .gen-arg')
+    pg.click('.appunto-barra > .tendina-btn'); pg.click('.tendina-menu button:has-text("Domande con l")');   # 11/12: ✨ nella ▾
+    pg.wait_for_selector('.foglio .gen-arg')
     ok(pg.evaluate("localStorage.getItem('imc-groq-chiave')") == 'gsk_prova', 'chiave Groq recuperata dal Drive')
     ok(pg.locator('.foglio .gen-arg', has_text='Cosa misura il calore latente').count() == 1 and pg.locator('.foglio .gen-arg', has_text='Unità del calore latente').count() == 1, 'AI: le 2 domande proposte (più quelle ricavate senza AI)')
     pg.locator('.foglio .gen-arg', has_text='Unità del calore latente').locator('input').uncheck(); pg.click('.foglio button:has-text("Aggiungi le scelte")'); pg.wait_for_timeout(300)

@@ -47,7 +47,7 @@ with sync_playwright() as p:
       const b = JSON.parse(o.body), u2 = b.messages[1].content; _chiamate.push('chat');
       const c = u2.includes('Segmenti numerati') ? { dubbi: [{ i: 0, motivo: 'in talpa non ha senso' }], termini: ['entalpia', 'legge di Hess'] } : { correzioni: [{ i: 0, testo: 'Oggi parliamo di entalpia di reazione.', nota: 'in talpa → entalpia' }] };
       return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(c) } }] }), { status: 200 }); }; }''')
-    pg.click('.appunto-barra button[aria-label="Lezione audio"]'); pg.wait_for_selector('.dialogo, .foglio, [role=dialog]')
+    pg.click('.appunto-barra > .tendina-btn'); pg.click('.tendina-menu button:has-text("Lezione audio")'); pg.wait_for_selector('.dialogo, .foglio, [role=dialog]')
     with pg.expect_file_chooser() as fc:
         pg.click('text=Carica un file audio')
     fc.value.set_files({'name': 'finto.m4a', 'mimeType': 'audio/mp4', 'buffer': bytes(2048)})   # file finto in memoria: niente percorsi /tmp (Windows)
@@ -92,7 +92,7 @@ with sync_playwright() as p:
     pg.evaluate('''() => { const st = new MediaStream(); navigator.mediaDevices.getUserMedia = async () => { const c = new AudioContext(), o = c.createOscillator(), d = c.createMediaStreamDestination(); o.connect(d); o.start(); return d.stream; }; }''')
     pg.locator('.nota-tessera', has_text='Termochimica').first.click(); pg.wait_for_selector('.appunto-testo')
     pg.click('.appunto-modo button:has-text("Testo")')
-    pg.click('.appunto-barra button[aria-label="Lezione audio"]'); pg.click('.dialogo button:has-text("Registra ora")')
+    pg.click('.appunto-barra > .tendina-btn'); pg.click('.tendina-menu button:has-text("Lezione audio")'); pg.click('.dialogo button:has-text("Registra ora")')
     pg.wait_for_selector('.audio-pillola')
     pg.click('.appunto-testo'); pg.keyboard.type(' nota presa mentre registro')
     ok('nota presa mentre registro' in pg.input_value('.appunto-testo'), 'si scrive l\'appunto mentre la registrazione va in sottofondo')

@@ -277,14 +277,21 @@ function tastiMenu(menu: HTMLElement, chiudi: (fuoco?: boolean) => void): void {
 /** v0.41 STANDARD «menu a tendina»: un pulsante che apre un piccolo menu accanto a sé.
  *  Regola d'interfaccia: in ogni barra restano in vista le 3-5 azioni frequenti; le rare vanno qui.
  *  Si chiude toccando fuori, con Esc o scegliendo una voce. */
-type VoceTendina = { testo: string; azione: () => void; attiva?: boolean; pericolo?: boolean } | null;
+type VoceTendina = { testo: string; azione: () => void; attiva?: boolean; pericolo?: boolean; gruppo?: string } | null;
 function tendina(icona: string, voci: () => VoceTendina[], titolo = 'Altro'): HTMLElement {
   const b = h('button.tendina-btn', { type: 'button', title: titolo, 'aria-label': titolo, 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icona);
   b.addEventListener('click', e => {
     e.stopPropagation();
     if (document.querySelector('.tendina-menu')) { (document.querySelector('.tendina-menu') as any)._chiudi(); return; }
     const r = b.getBoundingClientRect();
-    const menu = h('div.tendina-menu', { role: 'menu' }, ...voci().filter(Boolean).map(v => h('button' + (v!.attiva ? '.attiva' : '') + (v!.pericolo ? '.pericolo' : ''), { role: 'menuitem', type: 'button', onclick: (ev: Event) => { ev.stopPropagation(); chiudi(); v!.azione(); } }, v!.testo)));
+    // 11/12 (appunti): `gruppo` = titolo grigio sopra voci consecutive (role=group); una voce pericolosa in fondo sta sotto una linea
+    const menu = h('div.tendina-menu', { role: 'menu' }); let box: HTMLElement = menu, g = '';
+    for (const v of voci()) {
+      if (!v) continue;
+      if ((v.gruppo || '') !== g) { g = v.gruppo || ''; box = g ? h('div', { role: 'group', 'aria-label': g }, h('div.tendina-gruppo', { 'aria-hidden': 'true' }, g)) : menu; if (g) menu.append(box); }
+      if (v.pericolo && menu.childElementCount) (box = menu).append(h('div.tendina-sep', { role: 'separator' }));
+      box.append(h('button' + (v.attiva ? '.attiva' : '') + (v.pericolo ? '.pericolo' : ''), { role: 'menuitem', type: 'button', onclick: (ev: Event) => { ev.stopPropagation(); chiudi(); v.azione(); } }, v.testo));
+    }
     radice().appendChild(menu);
     const mw = menu.offsetWidth, mh = menu.offsetHeight, W = innerWidth, H = innerHeight;
     menu.style.left = Math.max(8, Math.min(W - mw - 8, r.right - mw)) + 'px';

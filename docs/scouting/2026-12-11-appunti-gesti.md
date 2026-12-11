@@ -46,3 +46,15 @@ o due dita.
    «Scorri col dito», tipo e spessore. Resta anche nel ⋯ (il tocco prolungato non è mai l'unica via).
 4. ⋯ della penna solo per il foglio: Penna, Foglio, Righello, Pagine, Incolla, 100%.
 Ogni punto ha il tutorial in `ELENCO` di `src/su-richiesta/07-aiuti.ts`; il cambio d'aspetto segue la skill unslop.
+
+## Esito (11/12, scelte dell'utente: A «come iOS» e i 4 riordini; direzione unslop «indice del quaderno», modalità rifinitura)
+- Blocco d'asse: `785bd11`, E2E `test/appunti_asse.py` (rosso sulla base: deriva 28–41 px, 151 con l'inerzia; ora 0).
+- `tendina()` accetta `gruppo` (titolo grigio, `role=group`) e mette una linea sopra la voce pericolosa in fondo; menu alto fino a 75vh
+  (a 60vh il gruppo «Dito» del ⋯ della penna restava tagliato a 360×780).
+- ⋯ dell'appunto: Studia (6), Collega (Step e carte a mano, Drive), linea, Elimina. Barra del testo a 5 tasti per tutti: ✨ e 🎙 in cima
+  alla ▾ (il pilota D5.4 li nascondeva via CSS; ora fa solo il segno «mp»); l'assistente vocale usa `audioAppunto` invece del pulsante.
+- ⋯ della penna: Foglio, Inserisci, Dito («Dito: scrive» / «Dito: scorre» con la spunta). Tieni premuto ✒️ (`lungo`): scrivi o scorri col
+  dito, tipo e spessore; tutorial `manopenna`, `apstrumenti` aperto dall'editor per tutti.
+- Deviazione dalla proposta: la scelta del dito resta anche nel ⋯ (regola ⭐: il tocco prolungato non è mai l'unica via).
+- E2E `test/appunti_riordino.py` (rosso sulla base: 4 KO e arresto); aggiornati senza togliere controlli appunti, appunti_pilota, calcoli, u090.
+- Resta (pre-esistente): l'emoji 🎚 di «Penna: tipo, spessore» non è nel set di icone e si vede come un segno sottile.

@@ -74,7 +74,7 @@ const AssistenteAI = (() => {
       case 'cerca': UI.q = a.testo; vai('cerca'); return null;
       case 'apri': (VISTE[norm(a.vista).split(' ')[0]] || VISTE.oggi)(); return null;
       case 'studia_ora': apriStudiaOra(); return null;
-      case 'lezione_audio': vai('appunti'); setTimeout(() => apriAppunto(undefined, { titolo: a.titolo || 'Lezione ' + new Date().toLocaleDateString('it-IT') } as any), 150); setTimeout(() => (document.querySelector('.appunto-barra button[aria-label="Lezione audio"]') as HTMLElement | null)?.click(), 700); return null;
+      case 'lezione_audio': vai('appunti'); setTimeout(() => apriAppunto(undefined, { titolo: a.titolo || 'Lezione ' + new Date().toLocaleDateString('it-IT') } as any), 150); setTimeout(() => audioAppunto?.(), 700); return null;
       case 'pacchetti': vaiStudio('schede'); Studio.caricaDaDrive().then(n => avviso(n ? '☁︎ Trovati ' + n + ' pacchetti di studio.' : 'Pacchetti già aggiornati.'), () => avviso('Accedi a Google per leggere i pacchetti.')); return null;   // 03/12: il bottone manuale non c'è più
       case 'quiz_creati': CreaQuiz.elenco(); return null;
       case 'risposta': return null;
