@@ -5,7 +5,7 @@
 //    sulle frasi citate dalle domande di quella chiamata (numeri ⟨n⟩ della scrittura riportati all'unità con le citazioni testuali delle correzioni),
 //    tenute solo se più corte, come perRevisori(). I vicini si prendono dall'unità intera: stima prudente (il lotto ne ha al più altrettanti).
 // C: prompt di scrittura di sole multiple con il cervello di `--base` (predefinito ea4a63f) e con quello di oggi, stesse fonti e richiesta, senza lezioni.
-// F (12/12, blocco 2): «perché» dei distrattori su richiesta (imc-quiz-perche = 'richiesta'). Uscita della scrittura: gli «ew» delle risposte registrate
+// F (11/12 notte, blocco 2): «perché» dei distrattori su richiesta (imc-quiz-perche = 'richiesta'). Uscita della scrittura: gli «ew» delle risposte registrate
 //    (tetto: vale se il fornitore segue lo schema); ingresso: regola e chiavi tolte (msgGenera vero, con F e senza) × chiamate di scrittura; correzioni:
 //    i «perche» del JSON registrato + le istruzioni tolte (prompt di revisiona() vero, con F e senza, su una domanda finta) × chiamate. Token = car × tok/car del giro.
 // Uso: node test/corpus/banco_prompt.mjs [test/artifacts/coda-1-int1.json …] [--base ea4a63f]

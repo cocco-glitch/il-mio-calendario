@@ -80,7 +80,7 @@ const CervelloQuiz = (() => {
   function msgGenera(o: { argomento: string; materia: string; cosa: string; extra: string }, fonti: Fonte[], nMcq: number, nFill: number, gia: string[], applicazioni: string[], feedback = '', fatti = ''): { role: string; content: string }[] {
     // 10/12 variante B «fatti ancorati»: al posto delle FONTI il blocco dei FATTI già verificati; la citazione la mette l'app dal fatto
     // 11/12 C (variante L, misura su int1: la coda scrive solo multiple): senza completamenti nel lotto le loro regole e lezioni non vanno nel prompt
-    // 12/12 F (variante L): senza il «perché» dei distrattori (FiltroQuiz.senzaPerche) la regola dell'«ew» resta solo ai completamenti
+    // 11/12 notte F (variante L): senza il «perché» dei distrattori (FiltroQuiz.senzaPerche) la regola dell'«ew» resta solo ai completamenti
     const sp = senzaPerche(), regole = (fatti ? FattiQuiz.regole(REGOLE) : REGOLE).map(r => sp && r.startsWith('"ew"') ? 'Completamenti: "ew" = 1 testo con gli errori più probabili; nelle multiple niente "ew".' : r);
     return [{ role: 'system', content: ('Sei un docente esperto che scrive schede di quiz di ' + o.materia + '. Regole obbligatorie:\n- ' + regole.join('\n- ') + MemoriaIA.linee('quiz', 8) + '\nRispondi SOLO con JSON valido: {"applicazioni":["sottoargomento — azione concreta"],"domande":[{"applicazione","t","lv","q","o","e","ew","a","show","r",' + (fatti ? '"fi"' : '"cit":[{"s"}]') + '}]}.')
       .replace(/ Per i completamenti[^\n]*|\n- (?:Nei c|C)ompletamenti[^\n]*|"a","show",|"ew",/g, x => nFill || x === '"ew",' && !sp ? x : '') },
