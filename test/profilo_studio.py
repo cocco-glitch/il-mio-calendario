@@ -36,7 +36,11 @@ def apri_piano(pg):
     if pg.locator('.pai-base input.campo-materia-nuova').count() and pg.locator('.pai-base input.campo-materia-nuova').is_visible():
         pg.locator('.pai-base input.campo-materia-nuova').fill('Biochimica')
 
+# 11/12 (CI 48837407064 e 48842705192: clic registrato su div.foglio-testa, non sul tasto): si clicca quando il tasto è davvero sotto il punto del clic
+SOTTO = """() => { const t = [...document.querySelectorAll('.foglio-testa button.forte')].filter(x => /Crea/.test(x.textContent)).pop(); if (!t) return false;
+  const r = t.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!e && t.contains(e); }"""
 def crea(pg):
+    pg.wait_for_function(SOTTO, timeout=10000)
     pg.locator('.foglio-testa button.forte', has_text='Crea').last.click()
 
 def passo(pg):
