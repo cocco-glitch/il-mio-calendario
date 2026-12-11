@@ -43,6 +43,7 @@
   "diagnosi-indice.js": {"moduli": ["07-diagnosiindice.js"], "nota": "04/12: «Ripara errori» dell'indice, al primo uso"},
   "biblioteca-ui.js": {"moduli": ["07-bibliotecaui.js"]},
   "biblioteca-pagina.js": {"moduli": ["07-bibliotecapagina.js"]},
+  "biblioteca-appunti.js": {"moduli": ["07-bibliotecaappunti.js"], "nota": "U-052 (11/12): il 📎 di Appunti e Crea quiz (pagine di un libro), fuori da biblioteca.js per il suo tetto"},
   "lettore.js": {"moduli": ["07-lettore.js"]},
   "crea.js": {"moduli": ["07-crea.js"], "nota": "04/12 motore unico: scrittura e revisione dei quiz, al primo «Genera»"},
   "profilo-studio.js": {"moduli": ["07-profilostudio.js"], "nota": "D19 (06/12): profilo di studio a schede, al primo piano o a «Modifica»"},

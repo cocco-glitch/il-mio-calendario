@@ -129,9 +129,9 @@ const CodaQuizUI = (() => {
     const sceltaPiano = h('select', { 'aria-label': 'Piano AI da cui prendere i microstep' }, h('option', { value: '' }, 'Microstep scritti a mano'),
       ...pianiAI().map(p => h('option', { value: p.id }, p.titolo))) as HTMLSelectElement;
     // 03/12 (allineamento T5): la fonte è un libro della Biblioteca; step e microstep arrivano dal piano, a mano solo senza piano
-    const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (l.pdf || []).length).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    const nessunLibro = h('option', { value: '' }, 'Nessun libro: testo o PDF qui sotto') as HTMLOptionElement;
-    const libro = h('select', { 'aria-label': 'Libro della Biblioteca da cui generare il quiz' }, nessunLibro, ...libri.map(l => h('option', { value: l.id }, l.nome))) as HTMLSelectElement;
+    // U-052 (R10): libri dall'unica sorgente e dall'unico selettore (prima anche i PDF «non salvati», senza id)
+    const libri = libriScelta(), senzaLibro = () => pianoScelto ? 'Le fonti del piano' : 'Nessun libro: testo o PDF qui sotto';
+    const libro = campoLibro(libriScelta, '', { vuota: senzaLibro(), etichetta: 'Libro della Biblioteca da cui generare il quiz' });
     libro.hidden = !libri.length;   // regola ≤ 7 impostazioni: il libro solo se c'è da scegliere, testo e PDF piegati quando c'è
     const senza = h('details.cq-senza', { open: !libri.length }, h('summary', null, 'Senza libro: incolla il testo o scegli un PDF'), testo, pdf) as HTMLDetailsElement;
     libro.addEventListener('change', () => { if (!libro.value && !pianoScelto) senza.open = true; });
@@ -145,9 +145,9 @@ const CodaQuizUI = (() => {
     }
     function mostraPiano(id: string, tutte = false): void {
       pianoScelto = pianiAI().find(p => p.id === id) || null; elencoUnita.textContent = ''; unitaPiano = new Map();
-      aMano.hidden = !!pianoScelto; dalPiano.hidden = !pianoScelto; nessunLibro.textContent = pianoScelto ? 'Le fonti del piano' : 'Nessun libro: testo o PDF qui sotto';
+      aMano.hidden = !!pianoScelto; dalPiano.hidden = !pianoScelto; libro.options[0].textContent = senzaLibro();
       if (!pianoScelto) { microstep.value = ''; calcolaProposta(); return; }
-      const fontiPiano = new Set(pianoScelto.vincoliAI.sorgentiDriveIds || []), suo = libri.find(l => l.pdf.some(x => x.id && fontiPiano.has(x.id)));
+      const fontiPiano = new Set(pianoScelto.vincoliAI.sorgentiDriveIds || []), suo = libriScelta().find(l => l.pdf.some(x => x.id && fontiPiano.has(x.id)));
       libro.value = suo ? suo.id : '';
       const lista = PianificazioneQuiz.daPianoAI(pianoScelto, (v, g) => Studio.dataVoce(v, g, pianoScelto!.id));
       unitaPiano = new Map(lista.map(x => [x.micro.id, x]));
@@ -326,7 +326,7 @@ const CodaQuizUI = (() => {
     const avvia = async () => {
       if (occupato) return;
       try {
-        const l = libri.find(x => x.id === libro.value);
+        const l = libriScelta().find(x => x.id === libro.value);
         if (l) {   // T5: i PDF del libro della Biblioteca, con il loro id (le unità del piano li ritrovano per fileId)
           const piano = calcolaProposta(); if (!piano) throw new Error('indica almeno un microstep prima di creare la coda');
           await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
@@ -373,7 +373,7 @@ const CodaQuizUI = (() => {
     const fg = foglio({ titolo: 'Genera quiz in app', corpo, allaChiusura: () => { clearTimeout(ripresa); setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 300); } }); chiudiFoglio = fg.chiudi; fg.segnale.addEventListener('abort', () => acFoglio.abort());   // U-157 (R2): gli ascoltatori della diagnostica AI se ne vanno con il foglio. U-034: chiuso il foglio, la coda prosegue in sottofondo
     if (pilotaOn() && (!navigator.webdriver || (window as any).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
     const pre = o.pianoId && pianiAI().some(p => p.id === o.pianoId) ? o.pianoId : (pianiAI()[0] || { id: '' }).id;
-    if (pre) { sceltaPiano.value = pre; mostraPiano(pre, !!o.tutte && pre === o.pianoId); } else if (libri[0]) libro.value = libri[0].id;
+    if (pre) { sceltaPiano.value = pre; mostraPiano(pre, !!o.tutte && pre === o.pianoId); }   // U-052: senza piano nessun libro scelto in silenzio (prima il più recente)
     CodaQuiz.recuperaInterrotti(account).then(disegna).catch(e => { stato.textContent = String(e); });
   }
   /** U-034 (spostato da 07-creaquiz.ts il 06/12 per il tetto di app.js): la coda dei piani prosegue da sola (all'avvio, al ritorno sull'app, alla chiusura del foglio della coda).

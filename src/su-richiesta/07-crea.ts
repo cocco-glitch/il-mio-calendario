@@ -4,8 +4,8 @@
 // non sono qui: restano in Studio → «⋯» → «Strumenti avanzati».
 
 type CosaCrea = 'quiz' | 'carte' | 'appunti';
-interface FonteCrea { k: 'piano' | 'libro' | 'appunto' | 'argomento' | 'importa' | 'mazzo' | 'vuoto'; id?: string; titolo: string; sotto: string; }
-interface DatiCrea { piani: { id: string; titolo: string }[]; libri: { id: string; nome: string; materia: string }[]; appunti: { id: string; titolo: string }[]; }
+interface FonteCrea { k: 'piano' | 'libro' | 'altro' | 'appunto' | 'argomento' | 'importa' | 'mazzo' | 'vuoto'; id?: string; titolo: string; sotto: string; }
+interface DatiCrea { piani: { id: string; titolo: string }[]; libri: { id: string; nome: string; materia: string }[]; appunti: { id: string; titolo: string }[]; /** U-052: altri libri oltre a quelli in elenco */ altri?: boolean; }
 
 const Crea = (() => {
   const COSE: [CosaCrea, string, string][] = [
@@ -16,21 +16,23 @@ const Crea = (() => {
   /** Le fonti proposte per ciascun tipo, in ordine (modulo puro rispetto al DOM: testato nella suite). */
   function fonti(cosa: CosaCrea, d: DatiCrea): FonteCrea[] {
     const piani = d.piani.map(p => ({ k: 'piano' as const, id: p.id, titolo: p.titolo, sotto: 'Tutte le unità, con pagine e livelli' }));
-    const libri = d.libri.map(l => ({ k: 'libro' as const, id: l.id, titolo: l.nome, sotto: 'Libro della Biblioteca · ' + l.materia }));
+    const libri: FonteCrea[] = d.libri.map(l => ({ k: 'libro' as const, id: l.id, titolo: l.nome, sotto: 'Libro della Biblioteca · ' + l.materia }));
+    if (d.altri) libri.push({ k: 'altro', titolo: 'Un altro libro…', sotto: 'Tutta la Biblioteca' });   // U-052: un libro vecchio resta raggiungibile
     const appunti = d.appunti.map(a => ({ k: 'appunto' as const, id: a.id, titolo: a.titolo || 'Appunto senza titolo', sotto: 'Dal testo del tuo appunto' }));
     if (cosa === 'quiz') return [...piani, ...libri, { k: 'argomento', titolo: 'Un argomento', sotto: 'Dall’indice, dalle pagine o dal tuo Drive' }, { k: 'importa', titolo: 'Quiz già pronti su Drive', sotto: 'File «… quiz» fatti fuori dall’app' }];
     if (cosa === 'carte') return [...appunti, { k: 'mazzo', titolo: 'Le scrivo io', sotto: 'Un mazzo nuovo, carta per carta' }, { k: 'importa', titolo: 'Da file', sotto: 'Anki, Quizlet, Markdown o JSON' }];
-    return [{ k: 'vuoto', titolo: 'Pagina nuova', sotto: 'Vuota o da un modello' }, ...libri.map(l => ({ ...l, sotto: 'Appunti sul libro · ' + l.sotto.split(' · ')[1] }))];
+    return [{ k: 'vuoto', titolo: 'Pagina nuova', sotto: 'Vuota o da un modello' }, ...libri.map(l => l.k === 'altro' ? l : ({ ...l, sotto: 'Appunti sul libro · ' + l.sotto.split(' · ')[1] }))];
   }
   const voce = (titolo: string, sotto: string, via: () => void, ico?: string) => h('button.voce-lista', { type: 'button', onclick: via },
     ico ? icona(ico, 20) : null, h('span.voce-corpo', null, h('span.voce-titolo', null, titolo), h('span.voce-sotto', null, sotto)));
   function dati(): DatiCrea {
     const piani = Studio.pkPiani().filter(p => (p as PkPiano).origine === 'ai_neuro');
-    const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (l.pdf || []).length).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 6);
+    const tutti = libriScelta(), libri = tutti.slice(0, tutti.length > 6 ? 5 : 6);   // U-052: l'unica sorgente (prima anche i PDF senza id)
     const appunti = Stato.tutti<Appunto>('appunto').filter(a => !a.deleted && a.testo.trim()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 6);
-    return { piani, libri: libri.map(l => ({ id: l.id, nome: l.nome, materia: nomeMateria(l.materia) })), appunti };
+    return { piani, libri: libri.map(l => ({ id: l.id, nome: l.nome, materia: nomeMateria(l.materia) })), appunti, altri: tutti.length > libri.length };
   }
   function esegui(cosa: CosaCrea, f: FonteCrea): void {
+    if (f.k === 'altro') { void scegliLibro('Scegli il libro').then(l => { if (l) esegui(cosa, { k: 'libro', id: l.id, titolo: l.nome, sotto: '' }); }); return; }   // U-052
     const libro = f.id ? Stato.prendi<LibroRec>(f.id) : undefined, ap = f.id ? Stato.prendi<Appunto>(f.id) : undefined;
     if (cosa === 'quiz') {
       if (f.k === 'piano') conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: f.id }));

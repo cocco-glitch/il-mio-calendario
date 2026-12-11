@@ -108,6 +108,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `diagnosi-indice.js` | diagnosiindice | 04/12: «Ripara errori» dell'indice, al primo uso |
 | `biblioteca-ui.js` | bibliotecaui |  |
 | `biblioteca-pagina.js` | bibliotecapagina |  |
+| `biblioteca-appunti.js` | bibliotecaappunti | U-052 (11/12): il 📎 di Appunti e Crea quiz (pagine di un libro), fuori da biblioteca.js per il suo tetto |
 | `lettore.js` | lettore |  |
 | `crea.js` | crea | 04/12 motore unico: scrittura e revisione dei quiz, al primo «Genera» |
 | `profilo-studio.js` | profilostudio | D19 (06/12): profilo di studio a schede, al primo piano o a «Modifica» |

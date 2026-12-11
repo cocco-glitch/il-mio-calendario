@@ -359,7 +359,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   } }) as HTMLInputElement;
   /** 03/12 T12: il 📎 propone anche i libri della Biblioteca (poche pagine scelte), oltre ai file del dispositivo. */
   async function daBiblioteca(): Promise<void> {
-    if (!Stato.tutti<LibroRec>('libro').some(l => !l.deleted && (l.pdf || []).some(x => x.id))) { fileIns.click(); return; }
+    if (!libriScelta().length) { fileIns.click(); return; }
     try {
       await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
       const r = await Biblioteca.perAppunti();

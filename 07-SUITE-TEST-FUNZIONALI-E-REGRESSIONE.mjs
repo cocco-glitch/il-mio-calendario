@@ -795,6 +795,7 @@ await t('Fase C: un solo «Crea» per quiz, flashcard e appunti; strumenti tecni
   eq(C.fonti('carte', d).map(f => f.k), ['appunto', 'mazzo', 'importa'], 'flashcard: da un appunto, a mano o da file');
   eq(C.fonti('appunti', d).map(f => f.k + ':' + f.sotto), ['vuoto:Vuota o da un modello', 'libro:Appunti sul libro · Biologia'], 'appunti: pagina nuova o sul libro');
   eq(C.fonti('quiz', { piani: [], libri: [], appunti: [] }).map(f => f.k), ['argomento', 'importa'], 'senza piani né libri resta l’argomento');
+  eq([C.fonti('quiz', { ...d, altri: true }), C.fonti('appunti', { ...d, altri: true })].map(x => x.map(f => f.k).join(',')), ['piano,libro,altro,argomento,importa', 'vuoto,libro,altro'], 'U-052: con altri libri oltre a quelli in elenco, «Un altro libro…» (tutta la Biblioteca)');
   vero(/CodaQuizUI\.apri\(\{ pianoId: f\.id \}\)/.test(src) && /CreaQuiz\.perLibro\(libro\)/.test(src) && /CreaQuiz\.perArgomento\(/.test(src) && /aiDomande\(ap,/.test(src), 'ogni fonte avvia il flusso che genera da solo');
   vero(/crea-btn/.test(studio) && !/'Centro di creazione'\),\s*\/\/ v0\.63/.test(studio) && !/>\s*'Genera quiz in app'\)/.test(studio) && /'🛠 Strumenti avanzati', azione: \(\) => conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(studio) && /CentroUI\.apri\(\)\], \['⚙️ Genera quiz in app'/.test(src) && !/CentroUI\.apri\(\)\]/.test(studio), 'Studio: un pulsante «Crea»; Centro, coda, prompt e diagnostica solo in «Strumenti avanzati»');
   // U-096 (09/12): in Studio il «＋» dell'intestazione non c'è più (era un doppione di «Crea», che resta l'unico)

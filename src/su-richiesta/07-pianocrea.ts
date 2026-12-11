@@ -10,7 +10,7 @@ const PianoCrea = (() => {
   /** `dalLibro` (04/12): «Parto dall'indice del libro» apre questo wizard col libro della Biblioteca già scelto (prima creava un corso). */
   /** `dalLibro`: true = il libro più adatto della Biblioteca; un id = proprio quel libro (D, 06/12: «Crea piano» dalla scheda del libro). */
   function apri(dalLibro: boolean | string = false): void {
-    const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && ((l.pdf || []).some(p => p.id) || (l.indice || []).length)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const tutti = () => libriScelta({ serve: 'uno' }), libri = tutti();   // U-052 (R10): l'unica sorgente dei libri
     const l0 = typeof dalLibro === 'string' ? libri.find(l => l.id === dalLibro) : dalLibro ? libri.find(l => (l.indice || []).length) || libri[0] : undefined;
     const mats = PianiAI.codiciMaterie(), opz = mats.map(c => [c, nomeMateria(c)] as [string, string]);
     let m0 = mats[0] || '';
@@ -32,16 +32,17 @@ const PianoCrea = (() => {
     // 04/12 (intervento 4): un solo modo di scegliere il libro (menu Libro + «📚»); le fonti restano un dato interno
     const fonti = h('input', { type: 'hidden', placeholder: 'PDF dalla Biblioteca, o id/link Drive separati da virgola', oninput: () => {
       const ids = fonti.value.split(/[,\s]+/).filter(Boolean), dei = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && l.pdf.some(p => ids.includes(p.id!)));
-      if (libro && dei.length === 1 && libri.some(l => l.id === dei[0].id)) libro.value = dei[0].id;
+      if (libro && dei.length === 1 && tutti().some(l => l.id === dei[0].id)) libro.value = dei[0].id;
       esito.textContent = ids.length ? 'Fonti del piano: ' + (dei.map(l => l.nome).join(', ') || ids.length + ' PDF') + '.' : ''; } }) as HTMLInputElement;
     const scegliLibri = h('button.btn.neutro', { type: 'button', 'aria-label': 'Apri la Biblioteca per scegliere o aggiungere libri', onclick: async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); Biblioteca.apri(fonti, materia.value); } }, '📚');
     // 04/12: il libro porta il PDF dell'indice (indice salvato + mappa → pagine da–a del PDF); senza PDF, l'indice salvato come testo
-    const usaLibro = (id: string) => { const l = libri.find(x => x.id === id); fonti.value = indice.value = ''; if (!l) return;
+    const usaLibro = (id: string) => { const l = tutti().find(x => x.id === id); fonti.value = indice.value = ''; if (!l) return;
       const pdf = (l.pdf || []).map(p => p.id!).filter(Boolean), ids = l.indicePdf ? [l.indicePdf] : pdf.length === 1 ? pdf : [];
       if (!ids.length && (l.indice || []).length) indice.value = l.indice!.map(v => v.capitolo + ' ..... ' + v.pagina).join('\n');
       else fonti.value = (ids.length ? ids : pdf).join(', '); };
-    const libro = libri.length ? selettore([['', 'Nessuno'] as [string, string]].concat(libri.map(l => [l.id, l.nome] as [string, string])), l0 ? l0.id : '', function () { usaLibro(this.value); }) : null;
-    if (libro) libro.setAttribute('aria-label', 'Libro della Biblioteca del piano');
+    // U-052 (R10): l'unico selettore dei libri (gruppi per materia, «＋ Aggiungi un libro…»)
+    const libro = libri.length ? campoLibro(tutti, l0 ? l0.id : '', { vuota: 'Nessuno', etichetta: 'Libro della Biblioteca del piano', materia: () => materia.value }) : null;
+    if (libro) libro.addEventListener('change', () => usaLibro(libro.value));
     if (l0) usaLibro(l0.id);
     // A2: quanto scendere nell'indice per fare le unità (predefinito: tutte le voci più fini)
     const profondita = selettore([['', 'Tutte le voci (più fini)'], ['1', 'Solo capitoli'], ['2', 'Capitoli e paragrafi'], ['3', 'Fino ai sottoparagrafi']], '');

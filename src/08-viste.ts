@@ -204,7 +204,7 @@ function vistaOggi(): HTMLElement {
 function guidaNascosta(): boolean { try { return localStorage.getItem('imc-guida-3passi') === 'no'; } catch (_) { return false; } }
 function iniziaIn3Passi(nascondibile = false, extra: HTMLElement | null = null): HTMLElement {
   const conPiano = Studio.pkPiani().length > 0;   // anche i piani «ai_neuro» sono pacchetti-piano
-  const conLibro = Stato.tutti<LibroRec>('libro').some(l => !l.deleted && (l.pdf || []).length);
+  const conLibro = libriScelta().length > 0;   // U-052: un PDF «non salvato» non fa il passo 1
   const passo = (n: string, titolo: string, testo: string, fatto: boolean, azione: HTMLElement | null) =>
     h('li.primo-passo' + (fatto ? '.fatto' : ''), null, h('strong', null, (fatto ? '✓ ' : n + ' ') + titolo), h('div.tenue.piccolo', null, testo), fatto ? null : azione);
   return h('section.scheda.primi-passi.inizia-3', { 'aria-label': 'Inizia in 3 passi' },

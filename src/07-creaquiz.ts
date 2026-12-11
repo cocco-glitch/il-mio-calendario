@@ -294,7 +294,7 @@ const CreaQuiz = (() => {
     const riferimento = selettore([['','Nessuno'], ...tutti().filter(r => r.domande.length).map(r => [r.id, r.titolo] as [string,string])], '');
     const difficolta = selettore([['', 'Adatta al materiale'], ['base', 'Base'], ['intermedia', 'Intermedia'], ['avanzata', 'Avanzata']], '');
     // 04/12 (intervento 1): i libri vengono dalla Biblioteca (un solo archivio): si apre il quiz dal libro, con indice e pagine
-    const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (l.pdf || []).some(p => p.id));
+    const libri = libriScelta({ materia: pre.materia });   // U-052 (R10): l'unica sorgente dei libri
     // 04/12 (Q1): un solo selettore «Fonte» al posto di tre (appunto, file del corso, domande di un quiz): ognuna aggiunge al testo
     const gruppo = (eti: string, pre: string, v: [string, string][]) => v.length ? h('optgroup', { label: eti }, ...v.map(([id, t]) => h('option', { value: pre + id }, t))) : null;
     const fonte = h('select.campo', { 'aria-label': 'Fonte', onchange: async () => {

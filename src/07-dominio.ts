@@ -377,7 +377,7 @@ const Dominio = (() => {
       }
       completato = true; segnaOnboardingSaltato(false); pannello.chiudi();
       // K-11: si prosegue dalla guida «Inizia in 3 passi» di Oggi (libro → piano → studio), non dal Centro di creazione
-      const libro = Stato.tutti<LibroRec>('libro').some(l => !l.deleted && (l.pdf || []).length);
+      const libro = libriScelta().length > 0;   // U-052: un libro con un PDF salvato
       vai('oggi');
       avviso(libro ? 'Configurazione completata. Passo 2: crea il piano dal tuo libro.' : 'Configurazione completata. Passo 1: aggiungi il libro nella Biblioteca.', 10000, undefined,
         [libro ? { testo: 'Crea piano', fn: () => scegliPiano() } : { testo: 'Apri la Biblioteca', fn: () => vai('biblioteca') }]);

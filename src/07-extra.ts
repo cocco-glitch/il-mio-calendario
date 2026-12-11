@@ -297,6 +297,61 @@ function campoMateria(opzioni: [string, string][], valore: string, perNome: (nom
   testo.hidden = true;
   return { el: h('span.campo-materia', null, sel, testo), get value() { return sel.value === NUOVA ? daTesto() : sel.value; } };
 }
+/** U-052 (R10): stessa materia anche se un lato ha il codice («FIS») e l'altro il nome («Fisica»). */
+function stessaMateria(a: string, b: string): boolean { return !!a && !!b && (norm(a) === norm(b) || norm(nomeMateria(a)) === norm(nomeMateria(b))); }
+/** U-052 (R10): l'unica sorgente dei libri per tutti i punti di scelta. `serve`: 'pdf' (almeno un PDF salvato, con id),
+ *  'indice' (indice letto), 'uno' (l'uno o l'altro). Ordine: la materia del contesto in testa, poi i più recenti. */
+function libriScelta(opz: { materia?: string; serve?: 'pdf' | 'indice' | 'uno' } = {}): LibroRec[] {
+  const s = opz.serve || 'pdf', m = opz.materia || '', pdf = (l: LibroRec) => (l.pdf || []).some(p => p.id), ind = (l: LibroRec) => !!(l.indice || []).length;
+  const testa = (l: LibroRec) => m && stessaMateria(l.materia, m) ? 0 : 1;
+  return Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (s === 'pdf' ? pdf(l) : s === 'indice' ? ind(l) : pdf(l) || ind(l)))
+    .sort((a, b) => testa(a) - testa(b) || (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+/** U-052 (R10): l'unico selettore dei libri. Parte da `vuota` (mai un libro scelto in silenzio), raggruppa per materia (quella
+ *  del contesto prima) e in fondo «＋ Aggiungi un libro…» apre l'ingresso della Biblioteca: il libro aggiunto diventa la scelta.
+ *  Chi lo usa ascolta `change` con addEventListener (la voce «Aggiungi» non arriva mai). */
+function campoLibro(fonte: () => LibroRec[], valore: string, opz: { vuota?: string; materia?: string | (() => string); etichetta?: string } = {}): HTMLSelectElement {
+  const AGG = '__aggiungi__', sel = h('select', { 'aria-label': opz.etichetta || 'Libro' }) as HTMLSelectElement;
+  let prima = '';
+  const riempi = (v: string) => {
+    const ls = fonte(), gr = new Map<string, LibroRec[]>(), op = (l: LibroRec) => h('option', { value: l.id }, l.nome);
+    for (const l of ls) { const k = nomeMateria(l.materia) || l.materia || 'Senza materia'; gr.set(k, [...(gr.get(k) || []), l]); }
+    sel.replaceChildren(h('option', { value: '' }, opz.vuota || 'Scegli il libro…'),
+      ...(gr.size > 1 ? Array.from(gr, ([g, x]) => h('optgroup', { label: g }, ...x.map(op))) : ls.map(op)), h('option', { value: AGG }, '＋ Aggiungi un libro…'));
+    sel.value = prima = ls.some(l => l.id === v) ? v : '';
+  };
+  riempi(valore);
+  sel.addEventListener('change', e => {
+    if (sel.value !== AGG) { prima = sel.value; return; }
+    e.stopImmediatePropagation(); sel.value = prima;
+    void aggiungiLibro((typeof opz.materia === 'function' ? opz.materia() : opz.materia) || '').then(l => { if (l) { riempi(l.id); sel.dispatchEvent(new Event('change')); } });
+  });
+  return sel;
+}
+/** U-052 (R10): «＋ Aggiungi un libro…» passa dal solo ingresso della Biblioteca (versioni, parti, doppioni); null se si chiude. */
+async function aggiungiLibro(materia: string): Promise<LibroRec | null> {
+  await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+  await caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined');
+  return new Promise(ok => {
+    let fatto: LibroRec | null = null;
+    const m = BibliotecaUI.moduloAggiungi(materia, '', (a, t) => {
+      m.stato.textContent = t;
+      fatto = Stato.tutti<LibroRec>('libro').find(l => !l.deleted && a.ids.length > 0 && l.pdf.some(p => p.id === a.ids[0])) || null;
+      if (fatto) fg.chiudi();
+    });
+    const fg = foglio({ titolo: 'Aggiungi un libro', corpo: h('div.modulo', null, m.el), senzaBozza: true, allaChiusura: () => ok(fatto) });
+  });
+}
+/** U-052 (R10): un libro da tutta la Biblioteca in un foglio (per chi offre solo i più recenti); null se si chiude. */
+function scegliLibro(titolo: string, opz: { materia?: string; serve?: 'pdf' | 'indice' | 'uno' } = {}): Promise<LibroRec | null> {
+  return new Promise(ok => {
+    const sel = campoLibro(() => libriScelta(opz), '', { materia: opz.materia });
+    let scelto: LibroRec | null = null;
+    const fg = foglio({ titolo, corpo: h('div.modulo', null, h('div.gruppo', null, riga('Libro', sel))), senzaBozza: true, etichettaSalva: 'Scegli',
+      salva: () => { scelto = Stato.prendi<LibroRec>(sel.value) || null; return !!scelto; }, allaChiusura: () => ok(scelto) });
+    sel.addEventListener('change', () => { if (sel.value) { scelto = Stato.prendi<LibroRec>(sel.value) || null; fg.chiudi(); } });
+  });
+}
 
 function editorCorso(pk0?: PkStep): void {
   const pk: PkStep = pk0 ? JSON.parse(JSON.stringify(pk0)) : { tipo: 'step', id: 'corso-' + uid().slice(0, 8), step: 1000 + Studio.pkStep().filter(p => p.proprio).length, titolo: '', aggiornato: ymd(new Date()), proprio: true, risorse: { libri: {}, quiz: {} }, materie: [] };

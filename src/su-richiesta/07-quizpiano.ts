@@ -11,7 +11,8 @@ interface CtxQuizPiano { t: string; mat: string; nome?: string; p?: PkPiano; v?:
 const QuizPiano = (() => {
   const MAX_PAGINE = 40, misure = new Map<string, MappaPag | null>();
   const nq = (s: string) => norm(s).replace(/\s+/g, ' ').trim();   // la norm globale + spazi compattati
-  const libriDi = (m: string) => { const t = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (l.pdf || []).some(p => p.id)), s = t.filter(l => l.materia === m); return s.length ? s : t; };
+  // U-052 (R10): l'unica sorgente; la materia si riconosce anche tra codice e nome (prima «FIS» ≠ «Fisica»: tutti i libri)
+  const libriDi = (m: string) => { const t = libriScelta({ materia: m }), s = t.filter(l => stessaMateria(l.materia, m)); return s.length ? s : t; };
   /** Pagine PDF del libro intero (più file in fila) → pagine di ciascun file. Puro: testato nella suite. */
   function tratti(l: LibroRec, da: number, a: number): TrattoQuiz[] {
     let fine = 0;
@@ -158,7 +159,7 @@ const QuizPiano = (() => {
       const ui = () => caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined'));
       const fatto = (r: { ids: string[]; note: string[] }) => {
         if (r.note.length) avviso(r.note.join('. ') + '.');
-        const l = libriDi(mat).find(x => x.pdf.some(f => f.id && r.ids.includes(f.id)));
+        const ls = libriDi(mat), l = r.ids.map(id => ls.find(x => x.pdf.some(f => f.id === id))).find(Boolean);   // U-052: il primo file aggiunto, non il libro più recente
         if (l) manuale(l.id); else stato.textContent = 'Nessun PDF aggiunto.';
       };
       const file = h('input', { type: 'file', accept: 'application/pdf', multiple: true, hidden: true, onchange: () => prova(async () => {
