@@ -55,9 +55,13 @@ Architettura (D5 «(c) subito, (a) obiettivo»): `src/07-archivioquiz.ts` in app
 - **Collaudo a corpus, stress con seme 332** (libro farmacologia, voce 143, 2 pagine, 5.755 caratteri): «pronte 0 su 10», apertura −1. **Preesistente**: rosso uguale sulla base `3135736`. Il seme della CI è il numero del run, quindi il run successivo pesca un altro libro. Riproduzione: `IMC_SEME=332 python3 test/corpus/stress.py --scala 10`. Da analizzare nel motore quiz (regola dell'universalità e dello scarto minimo).
 - **U-074 redesign del modulo leggero** (22 controlli → menu, regola ⭐ del menu): serve la direzione in 5 righe confermata da te (skill unslop).
 - **D5 passo (a)**, un record per domanda con `pianoId`, `uid`, `bloomLevel`: è l'obiettivo, non fatto di notte (migrazione di dati, non reversibile in modo semplice).
-- **`blocco_app` nel fumo WebKit** (CI su `ffaae15`, verde su `8e8ed28`): la «scimmia» a clic casuali (seme 3, 360 px) segna un blocco al passo 79 su 80 con il foglio «Crea Piano Intelligente» aperto. WebKit non è installato in questo container: non riproducibile qui. In Chromium è verde. Da guardare con `IMC_BROWSER=webkit` (o nel job della CI) prima del merge.
-- **`u073_scheda_quiz` intermittente in CI** (gruppo 1/4 su `ffaae15`: attesa di `__login` scaduta dopo il clic sulla scheda «solo Drive»): verde in CI su `8e8ed28` e 3/3 in locale. Ipotesi «finestra anti-clic di lungo()» **smentita** (riprodotta di proposito, il test passa): modifica tolta, causa da trovare.
+- **`blocco_app` nel fumo WebKit** (CI su `ffaae15`, verde su `8e8ed28`): la «scimmia» a clic casuali (seme 3, 360 px) segna un blocco al passo 79 su 80 con il foglio «Crea Piano Intelligente» aperto. WebKit non è installato in questo container: non riproducibile qui. In Chromium è verde. Su `b70af96` è **verde** (anche nel WebKit della CI): intermittente, da tenere d'occhio prima del merge.
+- **`u073_scheda_quiz` intermittente in CI** (gruppo 1/4 su `ffaae15`: attesa di `__login` scaduta dopo il clic sulla scheda «solo Drive»): verde in CI su `8e8ed28` e su `b70af96`, e 3/3 in locale. Ipotesi «finestra anti-clic di lungo()» **smentita** (riprodotta di proposito, il test passa): modifica tolta, causa da trovare.
 
 ## Esito finale
 
-(compilato alla fine della notte)
+- **Ramo** `claude/new-session-gh5h1z`, codice a `b70af96`; main invariato (v0.88.0), niente pubblicazione, `dist-ab` non toccata.
+- **CI** run 48734989409 (n. 335, `b70af96`): **tutto verde**. Tipi, suite Node e cricchetti; E2E 1/4, 2/4, 3/4, 4/4; Collaudo a corpus (seme 335); Fumo WebKit verde **dopo un rilancio** del solo job: il primo giro era rosso su `carte_pilota` «la barra avanza», lo stesso rosso intermittente della voce 32 (flashcard non toccate).
+- **CI precedenti**: run 48655181701 (`8e8ed28`) rossa su `memo_derivati`, `prestazioni` e `assistente` (colpa mia: corretti in `ffaae15`); run 48726179326 (`ffaae15`) rossa su `aspetto` (bomba a orologeria della data: `b70af96`), `u073_scheda_quiz` e `blocco_app` (intermittenti, verdi nel run dopo).
+- **`tutti.sh` in locale** su `ffaae15`: 344 ok, 1 fallito (`aspetto`, poi corretto e verde da solo), 1 saltato.
+- **Drive**: R04, R08 e R00 nuove copie (vecchie in `_archivio`); handoff voce 33.
