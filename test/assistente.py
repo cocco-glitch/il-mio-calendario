@@ -1,7 +1,7 @@
 # Test v0.42: assistente della home, ricerca universale dei pacchetti, quiz «creati in app» (AI simulata).
 import os, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
-from comune import servi, classico
+from comune import servi, classico, scegli_materia
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -155,6 +155,7 @@ with sync_playwright() as p:
     pg.get_by_label('Risposte multiple').fill('30')
     pg.get_by_label('Completamenti', exact=True).fill('0')
     pg.evaluate("window._interrompi = true")
+    scegli_materia(pg, '.foglio', 'Fisica')   # U-035 M: la materia si sceglie (prima la prima in silenzio)
     pg.locator('.foglio').get_by_role('button', name='Crea', exact=True).click()
     pg.wait_for_function("document.querySelector('.audio-pillola')?.textContent.includes('Nessuna domanda')")
     pg.evaluate("window._interrompi = false; CreaQuiz.elenco()")

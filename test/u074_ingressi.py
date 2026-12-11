@@ -9,7 +9,7 @@
 Servizi simulati: appunti di sistema negati (navigator.clipboard.writeText rifiuta), nessuna chiave AI, rete esterna chiusa. 360 px."""
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete
+from comune import servi, chiudi_rete, scegli_materia
 
 srv, BASE = servi()
 err = []
@@ -77,10 +77,10 @@ with sync_playwright() as p:
     pg.locator('dialog.visore .cql-leggi').click()
     pg.wait_for_function("() => /Pronte da salvare: 1/.test(document.querySelector('dialog.visore').textContent)")
     pg.locator('dialog.visore .cql-salva').click()
-    pg.wait_for_function("() => /Scrivi la materia/.test(document.getElementById('avvisi')?.textContent || '')")
+    pg.wait_for_function("() => /Scegli la materia/.test(document.getElementById('avvisi')?.textContent || '')")
     ok(pg.evaluate("() => !Stato.tutti('qcreato').some(r => r.materia === 'Studio')") and pg.evaluate("() => Stato.tutti('qcreato').length") == 0,
        '4: senza materia non salva (niente quiz «Studio»), chiede la materia')
-    pg.locator('dialog.visore .cql-campo', has_text='Materia').locator('input').fill('Biologia')
+    scegli_materia(pg, 'dialog.visore .cql-campo', 'Biologia')   # U-035 M: selettore unico (prima un campo di testo)
     pg.locator('dialog.visore .cql-salva').click()
     pg.wait_for_function("() => Stato.tutti('qcreato').length === 1")
     ok(pg.evaluate("() => Stato.tutti('qcreato')[0].materia") == 'Biologia', '4: con la materia scritta il quiz si salva con quella')

@@ -4,7 +4,7 @@ Ora conta qualunque chiave (IA.unaChiave): la generazione parte e chiama il forn
 Rete: api.xkiro.com finta (page.route), 0 rete esterna. Rosso prima: nessuna richiesta e l'avviso «configura»."""
 import os, json
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, scegli_materia
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 err = []
@@ -18,6 +18,7 @@ def prova(pg, chiavi):
       document.querySelectorAll('.foglio-sfondo, .avviso, .toast').forEach(x => x.remove()); CreaQuiz.nuovo({ argomento: 'Stechiometria' }); }""", chiavi)
     pg.wait_for_selector('.foglio textarea')
     pg.locator('.foglio textarea').first.fill('La stechiometria studia i rapporti quantitativi tra reagenti e prodotti. ' * 8)
+    scegli_materia(pg, '.foglio', 'Chimica')   # U-035 M: la materia si sceglie (prima «Chimica» in silenzio)
     pg.locator('.foglio button', has_text='Crea').last.click()
 
 with sync_playwright() as p:

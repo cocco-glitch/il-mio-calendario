@@ -85,8 +85,8 @@ def scegli_materia(pg, dentro, nome):
     """U-035 M (11/12): i selettori delle materie partono da «Scegli la materia…» (prima la prima, in silenzio).
     Sceglie `nome` se c'è, altrimenti lo scrive come materia nuova (anche quando l'elenco è vuoto e c'è solo il testo)."""
     sel = pg.locator(dentro + ' .campo-materia select')
-    if sel.count():
-        if nome in sel.first.evaluate("s => [...s.options].map(o => o.textContent)"):
-            sel.first.select_option(label=nome); return
-        sel.first.select_option('__nuova__')
-    pg.locator(dentro + ' input.campo-materia-nuova').first.fill(nome)
+    if sel.count():   # l'ultimo: il foglio aperto per ultimo sta in fondo alla pagina
+        if nome in sel.last.evaluate("s => [...s.options].map(o => o.textContent)"):
+            sel.last.select_option(label=nome); return
+        sel.last.select_option('__nuova__')
+    pg.locator(dentro + ' input.campo-materia-nuova').last.fill(nome)
