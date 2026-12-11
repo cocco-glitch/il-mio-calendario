@@ -101,7 +101,10 @@ with sync_playwright() as p:
     ok(pg.evaluate("getComputedStyle(document.body, '::after').display") == 'none', 'riduci movimento: niente accensione dello sfondo')
     # blocco 4: Oggi con una sola card in risalto, esami in una riga, ritardo compatto, timer senza doppioni, selettore dello step
     pg.emulate_media(reduced_motion='no-preference')
-    pg.wait_for_function("Studio.pkPiani().length > 0 && esamiNoti().length >= 2"); pg.evaluate("vai('oggi')"); pg.wait_for_timeout(300)
+    # 11/12: il piano vero ha il primo appello il 10/12: dal giorno dopo resta un solo esame futuro. Un esame di prova a +20 giorni
+    # rende il controllo indipendente dalla data (la riga mostra comunque i 2 più vicini)
+    pg.evaluate("() => { const d = new Date(); d.setDate(d.getDate() + 20); Stato.salva({ id: 'esame-prova-aspetto', type: 'esame', updatedAt: 1, nome: 'Esame di prova', data: ymd(d) }); }")
+    pg.wait_for_function("Studio.pkPiani().length > 0 && esamiNoti().filter(e => giorniA(e.data) >= 0).length >= 2"); pg.evaluate("vai('oggi')"); pg.wait_for_timeout(300)
     ok(pg.locator('.oggi-esami .oggi-esame').count() == 2 and pg.locator('.tessere, .modo-esame').count() == 0, 'Oggi: i 2 esami in una riga sotto la data, niente banner né riquadri')
     ok(pg.locator('.oggi-modo').count() == (1 if pg.evaluate("modalitaEsame() !== null") else 0), 'Modalità esame nella stessa riga, con «Mostra tutto»')
     ok('giorni' not in pg.locator('.adesso-testa').inner_text(), 'card Adesso senza la riga di stato doppia')
