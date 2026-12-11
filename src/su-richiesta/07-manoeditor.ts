@@ -273,7 +273,8 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     if (ix) pag.scrollLeft += ix;
     if (iy) { const y0 = pag.scrollTop; pag.scrollTop += iy; const r = iy - (pag.scrollTop - y0), c = Math.abs(r) >= 1 ? scorrevole() : null; if (c) c.scrollTop += r; }
   }
-  let ultimaPenna = 0, pennaGiu = false, scorri: { id: number; x: number; y: number; t: number; v: number[] } | null = null;
+  // Blocco d'asse (11/12, come iOS): dopo 10 px la passata entro ±25° da un asse scorre solo su quello, inerzia compresa; oltre resta libera.
+  let ultimaPenna = 0, pennaGiu = false, scorri: { id: number; x: number; y: number; t: number; v: number[]; x0: number; y0: number; asse: number[] | null } | null = null;
   for (const tipo of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'])
     vivo.addEventListener(tipo, e => { const p = e as PointerEvent; if (p.pointerType !== 'pen') return; ultimaPenna = performance.now(); pennaGiu = tipo === 'pointerdown' || (tipo === 'pointermove' && p.buttons > 0); }, { capture: true });
   let tap: { x: number; y: number; t: number } | null = null;
@@ -282,7 +283,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     const t = e.touches[0] as Touch & { touchType?: string };
     if (e.touches.length !== 1 || gst || t.touchType === 'stylus' || (dito && !penna)) return;
     if (pennaGiu || performance.now() - ultimaPenna < 500 || (t.radiusX || 0) > 25) return;   // palmo
-    scorri = { id: t.identifier, x: t.clientX, y: t.clientY, t: performance.now(), v: [0, 0] }; resto[0] = resto[1] = 0;
+    scorri = { id: t.identifier, x: t.clientX, y: t.clientY, t: performance.now(), v: [0, 0], x0: t.clientX, y0: t.clientY, asse: null }; resto[0] = resto[1] = 0;
     tap = { x: t.clientX, y: t.clientY, t: Date.now() };
   }, { passive: true, capture: true });
   pag.addEventListener('touchmove', e => {
@@ -292,7 +293,14 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     if (e.cancelable) e.preventDefault();
     const n = performance.now(), dt = Math.max(1, n - scorri.t), dx = t.clientX - scorri.x, dy = t.clientY - scorri.y;
     scorri.v = [.7 * dx / dt + .3 * scorri.v[0], .7 * dy / dt + .3 * scorri.v[1]]; scorri.t = n; scorri.x = t.clientX; scorri.y = t.clientY;
-    scorriDi(-dx, -dy);
+    let k = scorri.asse;
+    if (!k) {   // asse non ancora deciso: si accumula, poi si applica tutto il tratto già fatto lungo l'asse scelto
+      const X = t.clientX - scorri.x0, Y = t.clientY - scorri.y0; if (Math.hypot(X, Y) < 10) return;
+      const g = Math.atan2(Math.abs(Y), Math.abs(X)) * 180 / Math.PI; k = scorri.asse = g <= 25 ? [1, 0] : g >= 65 ? [0, 1] : [1, 1];
+      scorriDi(-X * k[0], -Y * k[1]); return;
+    }
+    scorri.v = [scorri.v[0] * k[0], scorri.v[1] * k[1]];
+    scorriDi(-dx * k[0], -dy * k[1]);
   }, { passive: false, capture: true });
   const fineScorri = (e: TouchEvent) => {
     if (!scorri || e.touches.length) return;
