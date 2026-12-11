@@ -90,6 +90,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `fonti-studio.js` | mappapagine, fontistudio, fontistudioui |  |
 | `fonti-drive.js` | fontistudiodrive |  |
 | `fonti-indice.js` | fontiindiceui |  |
+| `mappa-libro.js` | mappalibro | U-052 I3 (11/12): l'unica regola della mappa delle pagine, caricata con fonti-studio.js (caricaFontiStudio): fuori da lì per il suo tetto |
 | `piano-mappa.js` | mappapiano |  |
 | `mano-editor.js` | manoeditor | 09/12 intervento G: editor a penna fuori da app.js (disegno e dati restano in app.js) |
 | `piano-programma.js` | programmapiano | 04/12: vecchio corso dall'indice, fuori da app.js |
