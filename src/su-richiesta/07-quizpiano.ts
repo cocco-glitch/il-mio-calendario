@@ -9,7 +9,7 @@ interface FonteQuizPiano { titolo: string; tratti: TrattoQuiz[]; }
 interface CtxQuizPiano { t: string; mat: string; nome?: string; p?: PkPiano; v?: VocePiano; libro?: string; voce?: number; generico?: boolean; }
 
 const QuizPiano = (() => {
-  const MAX_PAGINE = 40, misure = new Map<string, MappaPag | null>();
+  const MAX_PAGINE = 40, misure = new WeakMap<object, MappaPag | null>();
   const nq = (s: string) => norm(s).replace(/\s+/g, ' ').trim();   // la norm globale + spazi compattati
   // U-052 (R10): l'unica sorgente; la materia si riconosce anche tra codice e nome (prima «FIS» ≠ «Fisica»: tutti i libri)
   const libriDi = (m: string) => { const t = libriScelta({ materia: m }), s = t.filter(l => stessaMateria(l.materia, m)); return s.length ? s : t; };
@@ -135,14 +135,14 @@ const QuizPiano = (() => {
       const sel = selettore(ls.map(l => [l.id, l.nome] as [string, string]), scelto || primo(ls), () => nota());
       const num = (eti: string) => h('input', { type: 'number', min: '1', inputmode: 'numeric', 'aria-label': eti }) as HTMLInputElement, da = num('Dalla pagina'), a = num('Alla pagina');
       const testoNota = h('div.tenue.piccolo'), lib = () => ls.find(l => l.id === sel.value)!;
-      // allineamento 2 (11/12): la misura in memoria vale per QUELLA versione del PDF (prima per il libro: dopo una versione nuova restava la vecchia)
-      const chiave = (l: LibroRec) => { const f = l.pdf.find(x => x.id); return f ? f.id + '@' + (f.versione || '') : l.id; };
-      const mappa = () => { const m = lib().mappa || misure.get(chiave(lib())); return m && m.tratti.length ? m : null; };
+      // allineamento 2 (11/12): la misura in memoria vale per QUELL'elenco di PDF del record (un salvataggio, quindi una versione nuova,
+      // crea un elenco nuovo; prima la chiave era il libro: dopo una versione nuova restava la misura vecchia)
+      const mappa = () => { const m = lib().mappa || misure.get(lib().pdf); return m && m.tratti.length ? m : null; };
       // Libro appena aggiunto, senza mappa: le etichette di pagina del primo PDF dicono già i numeri stampati (solo in memoria).
       const nota = () => prova(async () => {
-        const l = lib(), f = l.pdf.find(x => x.id);
-        if (!mappa() && f && !misure.has(chiave(l))) { misure.set(chiave(l), null); await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
-          misure.set(chiave(l), await TestoPdf.con((await Biblioteca.file(f.id!)).blob, async d => MappaPagine.daEtichette(await d.getPageLabels() || []))); }
+        const l = lib(), f = l.pdf.find(x => x.id), k = l.pdf;
+        if (!mappa() && f && !misure.has(k)) { misure.set(k, null); await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+          misure.set(k, await TestoPdf.con((await Biblioteca.file(f.id!)).blob, async d => MappaPagine.daEtichette(await d.getPageLabels() || []))); }
         if (l === lib()) testoNota.textContent = mappa() ? 'Pagine stampate sul libro.' : 'Pagine del PDF (mappa del libro non pronta).';
       });
       const avanti = () => nota().then(() => {
