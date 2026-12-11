@@ -10,7 +10,9 @@ Ramo `claude/new-session-gh5h1z`, partito da `3135736` (U-073 A1). Niente merge 
 | `2a8880d` | **U-030 I1** | Cerca › Domande trova le domande di **tutti** gli archivi (quiz creati in app e da rivedere, pacchetti importati, domande aggiunte, banca pubblicata, coda di generazione) e le **apre**: tocco = la sola domanda nel quiz, risposta nascosta; tocco prolungato = Rispondi / Mostra la risposta / Apri il quiz intero (o la scheda, o la coda) |
 | `72ed450` | **U-030 A1, A2, A4** | Quiz da rifare, dossier e padronanza del libro leggono le domande dalla stessa facciata. Una domanda nascosta di un pacchetto non conta più tra i «quiz da rifare» |
 | `3de9c9c` | **U-030 I2** | Cerca trova anche gli errori dei quiz HTML (si aprono nella scheda di Studio › Errori) e le domande AI da approvare (si apre la loro coda) |
-| `65fc743` | **U-074 passo S** | «Automatica» senza libri indicizzati non apre più il modulo da 16 campi; «＋ Crea un quiz» apre «Crea»; prompt per qualsiasi chatbot; appunti negati non cancellano il testo incollato; niente più quiz con materia «Studio» |
+| `65fc743` | **U-074 passo S** | «Automatica» con un libro senza indice porta alle pagine; «＋ Crea un quiz» apre «Crea»; prompt per qualsiasi chatbot; appunti negati non cancellano il testo incollato; niente più quiz con materia «Studio» |
+| `ffaae15` | Rossi della CI su `8e8ed28` | Cerca non rinormalizza le ~3.900 domande della banca a ogni tasto (memoria per testo; mutazione → rosso 3.913 chiamate); `quiz-piano.js` 5.144 → 5.111 B (tetto 5 KB); «Automatica» **senza libri** torna al modulo completo («Da un testo, un appunto o dal tuo Drive»): U-074 aveva reso irraggiungibile il quiz da appunto legato al piano (fino a 200 domande) |
+| `b70af96` | `aspetto` indipendente dalla data | Il piano vero ha il primo appello il 10/12: dall'11/12 il test dei «2 esami in Oggi» era rosso. Esame di prova a +20 giorni, stesso controllo |
 
 Architettura (D5 «(c) subito, (a) obiettivo»): `src/07-archivioquiz.ts` in app.js (`ArchivioQuiz.scheda / domanda / locali`, archivi invariati) + chunk `archivio-quiz.js` (`src/su-richiesta/07-archivioquizcerca.ts`, 2.408 B gzip, tetto 4 KB) + indice `studio/banca/testi.json` scritto da `build.mjs` (3.906 domande, 385 KB, 104 KB gzip, scaricato alla prima ricerca).
 
@@ -44,7 +46,8 @@ Architettura (D5 «(c) subito, (a) obiettivo»): `src/07-archivioquiz.ts` in app
 4. **Coda e domande «da rivedere» in prova** (senza statistiche): non sono ancora domande buone.
 5. **8 risultati + «Mostra altre» fino a 30** (prima il tetto era 30 senza pulsante); l'intestazione dice il totale («Domande · 239»): oltre 30 si raffina la ricerca.
 6. **A3 non fatto**: allargare i doppioni del cervello ai pacchetti di altre materie peggiorerebbe il prompt senza togliere doppioni veri.
-7. **U-074**: «Automatica» senza indice porta alle pagine del libro o ad «Aggiungi PDF», invece della ricerca su Drive del vecchio modulo. Il vecchio modulo resta raggiungibile solo dal «breaker» del modulo leggero (> 15 domande con chiave AI). Senza materia, la generazione automatica usa il nome del libro (poi «Generale»), il modulo leggero la chiede.
+7. **U-074** (rivista alle 07:00 dopo il rosso di `assistente`): con un libro senza indice «Automatica» porta alle pagine del libro; **senza libri apre il modulo completo** e lo dice nel sottotitolo («Da un testo, un appunto o dal tuo Drive»). La prima versione portava ad «Aggiungi PDF», doppione della voce subito sotto, e faceva sparire il quiz da appunto legato al piano: perdere una funzione è peggio di un modulo lungo, che resta da ridisegnare. Senza materia, la generazione automatica usa il nome del libro (poi «Generale»), il modulo leggero la chiede.
+9. **Test resi indipendenti dal tempo**: `memo_derivati` paga prima il primo tasto (indice della banca asincrono) e misura il secondo; `aspetto` usa un esame a +20 giorni. In entrambi il controllo è lo stesso di prima.
 8. La voce tutorial generica `lungocerca` («modificarlo, duplicarlo o eliminarlo») non si aggancia più alle righe delle domande, che hanno la loro voce `lungodomanda`.
 
 ## Bloccati / da decidere al mattino
@@ -52,7 +55,8 @@ Architettura (D5 «(c) subito, (a) obiettivo»): `src/07-archivioquiz.ts` in app
 - **Collaudo a corpus, stress con seme 332** (libro farmacologia, voce 143, 2 pagine, 5.755 caratteri): «pronte 0 su 10», apertura −1. **Preesistente**: rosso uguale sulla base `3135736`. Il seme della CI è il numero del run, quindi il run successivo pesca un altro libro. Riproduzione: `IMC_SEME=332 python3 test/corpus/stress.py --scala 10`. Da analizzare nel motore quiz (regola dell'universalità e dello scarto minimo).
 - **U-074 redesign del modulo leggero** (22 controlli → menu, regola ⭐ del menu): serve la direzione in 5 righe confermata da te (skill unslop).
 - **D5 passo (a)**, un record per domanda con `pianoId`, `uid`, `bloomLevel`: è l'obiettivo, non fatto di notte (migrazione di dati, non reversibile in modo semplice).
-- **Handoff (voce 33) e R08 MANUTENZIONE.md su Drive**: vedi «Esito finale».
+- **`blocco_app` nel fumo WebKit** (CI su `ffaae15`, verde su `8e8ed28`): la «scimmia» a clic casuali (seme 3, 360 px) segna un blocco al passo 79 su 80 con il foglio «Crea Piano Intelligente» aperto. WebKit non è installato in questo container: non riproducibile qui. In Chromium è verde. Da guardare con `IMC_BROWSER=webkit` (o nel job della CI) prima del merge.
+- **`u073_scheda_quiz` intermittente in CI** (gruppo 1/4 su `ffaae15`: attesa di `__login` scaduta dopo il clic sulla scheda «solo Drive»): verde in CI su `8e8ed28` e 3/3 in locale. Ipotesi «finestra anti-clic di lungo()» **smentita** (riprodotta di proposito, il test passa): modifica tolta, causa da trovare.
 
 ## Esito finale
 
