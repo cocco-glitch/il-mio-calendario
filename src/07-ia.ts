@@ -635,7 +635,8 @@ const IA = (() => {
     // 09/12 (prova coi fornitori veri): Groq rispetta minItems/maxItems; Cohere li rifiuta (400) e accetta la struttura senza i conteggi
     const sch = o.schema && f.prov === 'cohere' ? JSON.parse(JSON.stringify(o.schema).replace(/,?"(?:min|max)Items":\d+/g, '').replace(/\{,/g, '{')) : o.schema;
     if (comeJson) corpo.response_format = sch ? { type: 'json_schema', json_schema: { name: 'risposta', schema: sch } } : { type: 'json_object' };
-    if (FLUSSO.includes(f.prov)) corpo.stream = true;
+    // 11/12 (prova vera): senza stream_options Cohere in streaming non manda `usage` → 14 chiamate contate a 0 token
+    if (FLUSSO.includes(f.prov)) { corpo.stream = true; corpo.stream_options = { include_usage: true }; }
     let res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok);
     // modello senza schema (09/12) → modalità JSON semplice; senza modalità JSON → testo
     if (res.status === 400 && corpo.response_format?.type === 'json_schema') { corpo.response_format = { type: 'json_object' }; res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok); }

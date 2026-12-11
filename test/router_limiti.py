@@ -30,7 +30,7 @@ window.prepara = (chiavi, rete) => {
   const RISPOSTA = { choices: [{ message: { content: '{"ok":1,"domande":[]}' } }], usage: { prompt_tokens: 100, completion_tokens: 20 } };
   window.fetch = async (u, o) => { u = String(u); const p = prov(u); if (!p) return new Response('{}', { status: 404 });
     if (/\/models/.test(u)) return new Response(JSON.stringify({ data: MODELLI[p].map(id => ({ id })) }));
-    const b = JSON.parse(o.body), x = { p, modello: b.model, stream: !!b.stream, t: Date.now() }; LOG.push(x);
+    const b = JSON.parse(o.body), x = { p, modello: b.model, stream: !!b.stream, uso: !!(b.stream_options && b.stream_options.include_usage), t: Date.now() }; LOG.push(x);
     const c = (RETE[p] || {})[b.model] || 'ok'; x.esito = c.s || c;
     if (c === 'muto') return annullabile(o, 1e9, () => null);
     if (c === 'ritirato') return new Response(JSON.stringify({ error: { code: 404, message: 'This model models/' + b.model + ' is no longer available to new users. Please update your code to use a newer model.', status: 'NOT_FOUND' } }), { status: 404 });
@@ -43,7 +43,7 @@ window.prepara = (chiavi, rete) => {
         o.signal && o.signal.addEventListener('abort', () => { chiuso = true; try { ctl.error(new DOMException('annullata', 'AbortError')); } catch (_) {} });
         const passo = () => { if (chiuso) return;
           if (i < pezzi.length) { ctl.enqueue(enc.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: pezzi[i++] } }] }) + '\n\n')); setTimeout(passo, c.lento / pezzi.length); }
-          else { ctl.enqueue(enc.encode('data: ' + JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 100, completion_tokens: 20 } }) + '\n\ndata: [DONE]\n\n')); ctl.close(); } };
+          else { ctl.enqueue(enc.encode('data: ' + JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }], ...(b.stream_options && b.stream_options.include_usage ? { usage: { prompt_tokens: 100, completion_tokens: 20 } } : {}) }) + '\n\ndata: [DONE]\n\n')); ctl.close(); } };
         setTimeout(passo, 50); } });
       return new Response(corpo, { status: 200, headers: { 'content-type': 'text/event-stream' } });
     }
@@ -191,6 +191,7 @@ with sync_playwright() as pw:
     r = E("() => chiedi(43700)"); log = E("() => LOG")
     ok(r['ok'] and r['prov'] == 'cohere' and r['j'] == {'ok': 1, 'domande': []}, 'D3: Cohere con generazione da 1,5 s e primo byte a 0,5 s risponde (%s, %d ms)' % (r.get('j') or r.get('msg'), r['ms']))
     ok(log and all(x['stream'] for x in log), 'D3: la richiesta a Cohere è in streaming (%s)' % [x['stream'] for x in log])
+    ok(log and all(x['uso'] for x in log), 'D3: in streaming si chiede il conteggio dei token (stream_options.include_usage)')
     # il primo byte resta un controllo vero: un Cohere che non risponde affatto si annulla al tempo del primo byte, non a quello totale
     E("(r) => { prepara(['cohere'], r); IA.impostaTimeout('cohere', { primoByte: 500, risposta: 5000, totale: 6000 }); }", {'cohere': {'command-a-03-2025': 'muto'}})
     r = E("() => chiedi(43700)")
