@@ -18,6 +18,19 @@ Scheda di partenza: `docs/scouting/2026-12-11-quiz-pochi-token.md`.
 
 **Correzione della stima di stamattina:** contando anche l'uscita (Groq conta ingresso + uscita nei 200k token al giorno), la scrittura vale **~40% dei token**, non il 27–32%. Il tetto teorico del risparmio di L sale di conseguenza. I conteggi di Cohere si misurano dal prossimo giro (f588179).
 
+### 1.1 Misura di B e C prima del codice (11/12 notte, 0 token, `test/corpus/banco_prompt.mjs`)
+**La stima della scheda di scouting (B + C ≈ −16% d'ingresso) era sbagliata.** Contava le pagine intere dell'unità (~10.000 car), ma la coda manda ai revisori solo il pezzo del lotto: 1.500–3.000 car di FONTI a chiamata. Con 5–6 domande le finestre ± 2 si sovrappongono e coprono quasi tutto il pezzo.
+
+| int1 (197.118 car d'ingresso) | FONTI di allora | ± 2 (scelto) | ± 1 | ± 0 |
+|---|---|---|---|---|
+| Revisore cieco, 8 chiamate | 18.899 | −2.722 (−6,7% del prompt) | −6.698 (−16,4%) | −11.897 (−29,2%) |
+| Correzioni, 6 su 8 misurabili (2 registri troncati) | 15.878 | −2.150 (−3,3%) | −5.897 (−9,0%) | −10.253 (−15,6%) |
+
+- **C** (regole e lezioni dei completamenti fuori dai lotti di sole multiple, doppione di `REGOLA_ARGOMENTO` tolto): −444 car a chiamata di scrittura, −3.552 su int1 (−1,8%). Le regole di forma restano: servono quando il fornitore non regge lo schema JSON.
+- **B ± 2 + C: −8.424 car misurabili, −4,3% dell'ingresso di int1.** Revisore cieco ± 2 su altri giri: fisica-it v6e −14,1%, economia v6e −10,7%, farmacologia v6e −2,6% (registri parziali).
+- **La leva più grande è F:** i «perché» pesano ≥ 21.731 car nelle correzioni di int1 (11% dell'ingresso) e 17.955 dei 53.889 car d'uscita della scrittura (33%).
+- La finestra è un parametro (`imc-quiz-finestra`: 0–9, predefinito 2, `no` = testo di prima per il braccio A): il collaudo può provare ± 1 senza codice nuovo. Sotto ± 2 solo con misura dello scarto.
+
 ## 2. Variante L: pipeline
 ```
 FONTI numerate ⟨n⟩ (numera(), già esiste)
@@ -118,7 +131,7 @@ FONTI numerate ⟨n⟩ (numera(), già esiste)
 ## 5. Ordine di lavoro e stime (ritmo del progetto)
 | # | Blocco | Ore stimate | Test |
 |---|---|---|---|
-| 1 | B (finestra) + C (regole corte), con il tetto a 25 KB | 4–5 | Node: prompt senza pagine intere; E2E con il cervello finto; banco_revisore |
+| 1 | B (finestra) + C (regole corte), con il tetto a 25 KB — **fatto 11/12 notte** (quiz-cervello.js 24.978 B) | 4–5 | `test/finestra.mjs` (41), `test/finestra_revisori.py` (E2E), `test/corpus/banco_prompt.mjs` |
 | 2 | F lato motore: scrittura e revisione senza `ew` per la variante | 2 | Node + `quiz_schema` |
 | 3 | F lato quiz: «Perché è sbagliata?» alla risposta sbagliata, salvato nella domanda, senza rete la frase citata | 4–6 | E2E a 360 px, voce tutorial in `ELENCO` |
 | 4 | L1–L5 cantiere (chunk nuovo) + banco a 0 token sui 6 libri | 8–12 | Node con esempi di ≥ 2 materie e 2 lingue |

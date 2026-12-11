@@ -18,6 +18,8 @@ RETE = MOCK_CERVELLO + r"""
     const fonti = (us.split('FONTI:\n')[1] || ''), corpo = fonti.replace(/^\[\[[^\]]+\]\]\s*/, '');
     const fase = /revisore delle correzioni/.test(sys) ? 'correzioni' : /revisore/.test(sys) ? 'revisiona' : 'genera';
     const x = { p, modello: b.model, fase, caratteri: m.reduce((t, y) => t + String(y.content).length, 0), fonti: corpo.length, inizio: corpo.replace(/⟨\d+⟩\s*/g, '').replace(/\s+/g, ' ').slice(0, 60), accorciato: /testo accorciato/.test(us),
+      // 11/12 (variante L, B): frasi lette, senza intestazioni [[…]], «…» e numeri ⟨n⟩: il revisore deve leggere solo frasi della finestra del generatore
+      righe: fonti.split('\n').map(r => r.replace(/⟨\d+⟩\s*/g, '').replace(/\s+/g, ' ').trim()).filter(r => r && r !== '…' && !/^\[\[[^\]]*\]\]$/.test(r)),
       cit: window._cit ? corpo.replace(/\s+/g, ' ').includes(window._cit) : null };   // la finestra contiene la citazione cercata (test/rigenera_finestra.py)
     window._rete.push(x);
     if (p === 'gemini') { const modo = window._gemini || '503'; x.esito = modo;

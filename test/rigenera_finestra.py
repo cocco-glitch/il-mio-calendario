@@ -53,7 +53,8 @@ def scenario(b, nome, chiavi, clic, flag='', testo=TESTO, cit=CIT):
     print('  chiamate %d · fonte per scrittura %s · citazione nella finestra %s' % (len(r['rete']), [x['fonti'] for x in gen], [x['cit'] for x in gen]), flush=True)
     ok(not r['limite'] and gen, 'nessun «supera il limite»: %d scritture partite' % len(gen))
     ok(gen and all(x['fonti'] <= 12000 and not x['accorciato'] for x in gen + rev), 'ogni scrittura e revisione legge una finestra ≤ FONTE_LOTTO, mai accorciata dal router (%s)' % [x['fonti'] for x in gen + rev])
-    ok(len(rev) == len(gen) and all(a['inizio'] == b2['inizio'] for a, b2 in zip(gen, rev)), 'il revisore vede la stessa finestra del generatore')
+    ok(len(rev) == len(gen) and all(b2['righe'] and all(x in ' '.join(a['righe']) for x in b2['righe']) for a, b2 in zip(gen, rev)),
+       'il revisore legge solo frasi della finestra del generatore (11/12, B: le citate ± 2, non la testa del libro)')
     ok(not (r['q'] or {}).get('cursoreFonte'), 'fuori dai lotti il cursore della fonte non si sposta (%s)' % (r['q'] or {}).get('cursoreFonte'))
     ctx.close(); return gen
 

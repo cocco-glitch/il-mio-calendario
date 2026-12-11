@@ -47,7 +47,9 @@ with sync_playwright() as p:
       let k = 0, indiceParziale = 0;
       window.fetch = async (u, o) => {
         const b = JSON.parse(o.body), sys = b.messages[0].content, us = b.messages[1].content; _chiamate.push(b.model);
-        if (window._provaTesto && us.includes('[[Testo incollato]]') && us.replace(/⟨\\d+⟩\\s*/g, '').replace(/\\s+/g, ' ').includes(_F.replace(/\\s+/g, ' '))) window._passiTesto.add(sys.includes('revisore') ? 'revisione' : 'generazione');
+        // 11/12 (variante L, B): il revisore legge le frasi citate ± 2 del testo incollato, non tutto il testo: basta che ogni sua frase venga da lì
+        const nt = x => x.replace(/⟨\\d+⟩\\s*/g, '').replace(/\\s+/g, ' ').trim(), righe = (us.split('FONTI:\\n')[1] || '').split('\\n').filter(x => x.trim() && x.trim() !== '…' && !/^\\[\\[/.test(x));
+        if (window._provaTesto && us.includes('[[Testo incollato]]') && (sys.includes('revisore') ? righe.length && righe.every(x => nt(_F).includes(nt(x))) : nt(us).includes(nt(_F)))) window._passiTesto.add(sys.includes('revisore') ? 'revisione' : 'generazione');
         if (window._interrompi && !sys.includes('revisore') && Stato.tutti('qcreato').some(q => q.ripresa && q.domande.length >= 6)) {
           return new Response(JSON.stringify({choices:[{message:{content:'{"domande":[]}'}}]}));
         }

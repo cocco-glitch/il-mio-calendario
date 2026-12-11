@@ -54,7 +54,8 @@ with sync_playwright() as pw:
         ok(fine and r['pronte'] >= N, 'la run chiude: %d/%d pronte in %d s' % (r['pronte'], N, s))
         ok(gen and not any(x['accorciato'] for x in gen + rev), 'nessuna scrittura né revisione accorciata dal router: la finestra sta nel budget (%d su %d)' % (sum(x['accorciato'] for x in gen + rev), len(gen + rev)))
         ok(len(gen) >= 2 and len(set(x['inizio'] for x in gen)) == len(gen), 'ogni lotto legge una finestra diversa: %d inizi diversi su %d scritture' % (len(set(x['inizio'] for x in gen)), len(gen)))
-        ok(len(rev) == len(gen) and all(a['inizio'] == b2['inizio'] for a, b2 in zip(gen, rev)), 'il revisore vede la stessa finestra del generatore')
+        ok(len(rev) == len(gen) and all(b2['righe'] and all(x in ' '.join(a['righe']) for x in b2['righe']) for a, b2 in zip(gen, rev)),
+       'il revisore legge solo frasi della finestra del generatore (11/12, B: le citate ± 2, non la testa del libro)')
         ok(sum(x['fonti'] for x in gen) < len(TESTO) and (r['cursore'] or 0) > 0, 'finestre consecutive: %d caratteri letti su %d, cursore %s' % (sum(x['fonti'] for x in gen), len(TESTO), r['cursore']))
         ctx.close()
     # Allineamento 1+2 (07/12): dal modulo vero, sola Groq, 117k incollati. Prima: «Riduci il testo a 22000 caratteri» e stima ~276 mila token
