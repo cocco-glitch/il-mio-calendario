@@ -113,5 +113,19 @@ t('daTesto: rispetta il massimo e salta titoli, elenchi corti e righe senza fras
   vero(C.daTesto(t, 5).length <= 5, 'massimo superato');
   vero(C.daTesto('# Capitolo 3\n- ATP\nFigura 2.1 Schema della cellula', 12).length === 0, 'titoli e didascalie diventati domande');
 });
+// allineamento del blocco 4 (2): le flashcard locali degli appunti (prima Locale.carteDaTesto, solo italiano) usano le definizioni del cantiere
+t('carte: glossario, definizioni brevi e formule in italiano (fisica, biologia); niente carta da «si chiama così»', () => {
+  const c = C.carte("**Fulcro**: punto fisso della leva\nL'entalpia è una funzione di stato che misura il calore a pressione costante.\nMomento: forza per braccio\nF = m * a\nIl ribosoma si chiama così per l'RNA ribosomiale.\nLa mitosi è la divisione cellulare");
+  const q = c.map(x => x.q);
+  vero(c.length === 5, JSON.stringify(c));
+  vero(q.includes('Che cos’è Fulcro?') && q.includes('Che cos’è l\'entalpia?') && q.includes('Formula di F?') && q.includes('Che cos’è la mitosi?'), JSON.stringify(q));
+  vero(!q.some(x => /così/.test(x)), 'carta senza senso da «si chiama così»');
+});
+t('carte: definizioni in inglese (economia, biologia), sigle e forma inversa', () => {
+  const c = C.carte('- Opportunity cost is the value of the next best alternative given up.\n- GDP is the market value of final goods produced in a country.\n- The organisms that make their own food are called autotrophs.\n- Osmosis is the diffusion of water across a membrane');
+  const m = Object.fromEntries(c.map(x => [x.q, x.r]));
+  vero(c.length === 4, JSON.stringify(c));
+  vero(m['Che cos’è opportunity cost?'] === 'the value of the next best alternative given up' && /^the market value/.test(m['Che cos’è GDP?'] || '') && m['Come si chiamano the organisms that make their own food?'] === 'autotrophs', JSON.stringify(m));
+});
 console.log('Cantiere ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

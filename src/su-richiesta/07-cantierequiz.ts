@@ -25,9 +25,8 @@ const CantiereQuiz = (() => {
   const NOMINATO = /(?:\b(?:not[oaie] come|denominat[oaie]|prend(?:e|ono) il nome di|known as|called|termed)|,\s*dett[oaie])\s+[«"“]?([A-Za-zÀ-ÿ][\wÀ-ÿ'’-]*(?:\s[A-Za-zÀ-ÿ][\wÀ-ÿ'’-]*){0,2}?)[»"”]?(?=[.,;:)]|\s(?:e|o|and|or|che|which|that|perché|because)\s|$)/gi;
   const PL = /^(?:sono|vengono|si chiamano|si definiscono|consistono|are|refer|prendono)\b/i;
   // soggetti che non sono un termine (pronomi, congiunzioni, preposizioni) e definizioni che non definiscono («un altro…», «an example of…»)
-  const NON_X = RegExp(String.raw`^(?:since|because|although|though|whereas|poiché|perché|sebbene|benché|mentre|explain|describe|calculate|note|notice|recall|remember|spiega|descrivi|calcola|ricorda|nota|osserva|so|thus|therefore|hence|quindi`
-    + String.raw`|dunque|inoltre|however|tuttavia|but|ma|and|e|or|o|then|poi|now|ora|here|qui|also|all|tutt[oaie]|quest[oaie]|quell[oaie]|ciò|ess[oaie]|tal[ei]|ognuno|ciascun[oa]?|it|its|this|that|these|those|they|there|he`
-    + String.raw`|she|we|you|i|which|what|who|one|each|both|such|in|per|a|da|su|con|tra|fra|di|of|for|on|by|with|as|at|from|if|se|quando|when|while|dove|where|anche|also|maggiore|minore|more|less|most|nothing|niente|nulla)\b`, 'i');
+  const NON_X = RegExp(String.raw`^(?:since|because|although|though|whereas|poiché|perché|sebbene|benché|mentre|explain|describe|calculate|note|notice|recall|remember|spiega|descrivi|calcola|ricorda|nota|osserva|thus|therefore|hence|quindi|dunque|inoltre|however|tuttavia|poi|now|ora|here|qui|also`
+    + String.raw`|all|tutt[oaie]|quest[oaie]|quell[oaie]|ciò|ess[oaie]|tal[ei]|ognuno|ciascun[oa]?|these|those|they|there|he|she|we|you|what|who|one|both|such|se|quando|when|while|dove|where|also|maggiore|minore|more|less|most|nothing|niente|nulla)\b`, 'i');
   const X_REL = /\b(?:che|cui|chi|dove|which|that|who|whom|whose|where|when|non|not)\b/i;
   const NON_D = RegExp('^' + ART + "\\s*(?:altr[oaie]|another|other|esempi[oa]?|example|tipo di|kind of|type of|parte|part|modo|way|caso|case|cosa|thing|claim|fatto|fact|motivo|reason|problema|problem|uno|una|one)\\b", 'i');
   // L1: frasi che non affermano un fatto: didascalie, esercizi, domande, spazi da compilare, rimandi, indirizzi, obiettivi, frammenti di riga
@@ -46,7 +45,7 @@ const CantiereQuiz = (() => {
   const n2 = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"“”‘’'*]/g, '').replace(/\s+/g, ' ').trim();
   const radice = (w: string) => { const l = n2(w); return l.length >= 6 ? l.slice(0, 5) : l; };
   const maiuscola = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-  const minuscola = (s: string) => FUNZ.has(s.split(/[\s'’]/)[0].toLowerCase()) && /^[A-ZÀ-Ý][a-zà-ÿ]*$/.test(s.split(/[\s'’]/)[0]) || /^[A-ZÀ-Ý][a-zà-ÿ]/.test(s) && !/[A-Z]/.test(s.slice(1)) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+  const minuscola = (s: string) => /^[A-Z][a-z]{0,3}['’]/.test(s) || FUNZ.has(s.split(/[\s'’]/)[0].toLowerCase()) && /^[A-ZÀ-Ý][a-zà-ÿ]*$/.test(s.split(/[\s'’]/)[0]) || /^[A-ZÀ-Ý][a-zà-ÿ]/.test(s) && !/[A-Z]/.test(s.slice(1)) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
   const senzaPunto = (s: string) => s.replace(/[\s.!…:;,]+$/, '');
   const pagina = (f?: string) => { const m = /pp?\.\s*[\dxivlc]+/i.exec(f || ''); return m ? ' (' + m[0] + ')' : ''; };
 
@@ -59,7 +58,7 @@ const CantiereQuiz = (() => {
   /** Un termine: 1–4 parole di sole lettere (trattino e apostrofo ammessi), almeno una di 4 lettere, nessuna parola funzione in testa o in coda. */
   function termine(y: string): boolean {
     const w = y.split(' ');
-    return y.length >= 3 && y.length <= 40 && w.length <= 4 && /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’ -]*[A-Za-zÀ-ÿ]$/.test(y) && !/^[A-Za-zÀ-ÿ]{1,4}['’]/.test(y) && w.some(z => z.length >= 4)
+    return y.length >= 3 && y.length <= 40 && w.length <= 4 && /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’ -]*[A-Za-zÀ-ÿ]$/.test(y) && !/^[A-Za-zÀ-ÿ]{1,4}['’]/.test(y) && w.some(z => z.length >= 4 || /^[A-Z]{2,6}$/.test(z))
       && !FUNZ.has(w[0].toLowerCase()) && !FUNZ.has(w[w.length - 1].toLowerCase()) && !NON_X.test(y);
   }
   /** «X o Y» / «X or Y» / «X (Y)»: il termine e i suoi sinonimi. */
@@ -70,18 +69,18 @@ const CantiereQuiz = (() => {
   }
   /** L2: definizione della frase, o null. x = termine (senza articolo), d = definizione (con articolo), pl = plurale. */
   const PREP: Record<string, string> = { nel: 'il', nello: 'lo', nella: 'la', nei: 'i', negli: 'gli', nelle: 'le', "nell'": "l'", 'nell’': 'l’' };
-  function definizione(s: string): DefCantiere | null {
+  function definizione(s: string, minD = 4): DefCantiere | null {
     const t = pulisci(s).replace(/\b(consist(?:e|ono)) (?:in )?(nel|nello|nella|nei|negli|nelle|nell['’])\s*/gi, (m, v, a) => v + ' in ' + PREP[a.toLowerCase()] + (/['’]$/.test(a) ? '' : ' '));
-    for (const p of [t, ...t.split(/[;:]\s+/).slice(1)]) { const d = def1(p); if (d) return d; }
+    for (const p of [t, ...t.split(/[;:]\s+/).slice(1)]) { const d = def1(p, minD); if (d) return d; }
     return null;
   }
-  function def1(p: string): DefCantiere | null {
+  function def1(p: string, minD = 4): DefCantiere | null {
     let m = AVANTI.exec(p), x = '', d = '', v = '', inv = false;
     if (m) [, x, v, d] = m; else if ((m = INDIETRO.exec(p))) { [, d, v, x] = m; inv = true; } else return null;
     // titolo ripetuto davanti alla frase («Psyllium Psyllium is…»): resta una volta
     const w = x.trim().split(' '); if (w.length % 2 === 0 && n2(w.slice(0, w.length / 2).join(' ')) === n2(w.slice(w.length / 2).join(' '))) x = w.slice(w.length / 2).join(' ');
     const alt = alternative(x);
-    if (!alt.length || parole(x) > 6 || NON_X.test(x.trim()) || X_REL.test(x) || /\s(?:The|Il|La|Lo|Gli|Le|I|An?)\s/.test(x) || NON_D.test(d) || parole(d) < 4
+    if (!alt.length || parole(x) > 6 || NON_X.test(x.trim()) || X_REL.test(x) || /\s(?:The|Il|La|Lo|Gli|Le|I|An?)\s/.test(x) || NON_D.test(d) || parole(d) < minD
       || /[=<>\d]/.test(d) || !termine(alt[0])) return null;
     return { x: alt[0], xs: x.trim().replace(/^[«"“]|[»"”]$/g, ''), d: senzaPunto(d), pl: PL.test(v), inv, alt };
   }
@@ -155,7 +154,6 @@ const CantiereQuiz = (() => {
       const alt = distrattori(k, K, q), testo = 'Completa: «' + q + '»';
       // le opzioni hanno la maiuscola solo se la chiave ce l'ha nella frase (in testa o nome proprio)
       if (alt.length === 4 && alterna++ % 2 === 0) { mcq('T1', n, testo, k, alt, 'il termine che completa la frase.', 'Sbarramento', /^[a-zà-ÿ]/.test(occ) ? minuscola : maiuscola); return; }
-      if (/[²³¹⁰⁴-⁹⁻⁺·×÷Δδπ→←↔≈≠≤≥√∞°µ±_^]/.test(k)) return;
       out.push({ t: 'fill', lv: 'Completamento', q: testo, a: [k], show: k,
         e: passi('la parola che completa la frase.', frasi, pag, n, k), ew: [], cit: cit(n), tipo: 'T3', n });
     });
@@ -176,5 +174,22 @@ const CantiereQuiz = (() => {
     });
     return out;
   }
-  return { genera, candidata, definizione, chiavi, distrattori, numerici, daTesto };
+  /** Flashcard da un appunto (prima Locale.carteDaTesto, app.js, solo italiano): righe di glossario «**X**: …» e «X: …», definizioni L2
+   *  in italiano e in inglese (anche brevi: 3 parole), formule «X = …». Una carta per riga; le righe «domanda :: risposta» sono già carte. */
+  function carte(testo: string, max = 12): { q: string; r: string }[] {
+    const o: { q: string; r: string }[] = [], visti = new Set<string>();
+    const add = (q: string, r: string) => { q = q.trim().replace(/\s+/g, ' '); r = r.trim().replace(/\s+/g, ' ').replace(/[.;]$/, ''); const k = n2(q);
+      if (q.length >= 8 && r.length >= 2 && r.length <= 140 && !visti.has(k)) { visti.add(k); o.push({ q, r }); } };
+    for (const riga of testo.split('\n')) {
+      const l = riga.replace(/^[-*•\s]+/, '').trim(); if (o.length >= max) break; if (!l || /::/.test(l)) continue;
+      let m = /^\*\*(.{2,60})\*\*\s*[:\-–]\s*(.{3,140})$/.exec(l) || /^([A-ZÀ-Ý][^:]{2,50}):\s+(.{3,140})$/.exec(l);
+      if (m) { add('Che cos’è ' + m[1].replace(/\*/g, '') + '?', m[2]); continue; }
+      const d = definizione(l, 3);
+      if (d) { add(d.inv ? (d.pl ? 'Come si chiamano ' : 'Come si chiama ') + minuscola(d.d) + '?' : (d.pl ? 'Che cosa sono ' : 'Che cos’è ') + minuscola(d.xs) + '?', d.inv ? d.x : d.d); continue; }
+      m = /^([A-Za-zΔρλνμ][\w ]{0,30})\s*=\s*([^=]{2,60})$/.exec(l);
+      if (m && /[a-zA-Z]/.test(m[2])) add('Formula di ' + m[1].trim() + '?', m[1].trim() + ' = ' + m[2].trim());
+    }
+    return o;
+  }
+  return { genera, candidata, definizione, chiavi, distrattori, numerici, daTesto, carte };
 })();

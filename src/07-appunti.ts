@@ -523,8 +523,9 @@ function apriCornell(a: Appunto, copri = false): void {
 /** fuoco (v0.37): testo di un PDF/slide appena inserito → carte su QUEL testo, non sull'inizio dell'appunto. */
 async function aiDomande(a: Appunto, dopo: (righe: string[]) => void, fuoco?: { nome: string; testo: string }): Promise<void> {
   if (!a.testo.trim() && !fuoco) { avviso('Scrivi prima qualcosa.'); return; }
-  // v0.44 locale: prima le carte che si ricavano con regole (definizioni, «Termine: …», formule); l'AI solo se ne servono altre
-  const locali = Locale.carteDaTesto(fuoco ? fuoco.testo : a.testo);
+  // v0.44 locale: prima le carte che si ricavano con regole (definizioni, «Termine: …», formule); l'AI solo se ne servono altre.
+  // Dal 12/12 le regole sono quelle del cantiere (chunk quiz-cantiere.js, italiano e inglese); senza il chunk si passa all'AI.
+  const locali = await caricaChunk('quiz-cantiere.js', () => typeof CantiereQuiz !== 'undefined').then(() => CantiereQuiz.carte(fuoco ? fuoco.testo : a.testo), () => []);
   if (locali.length >= 4 && !(aiDomande as any)._forza) { mostraProposte(locali, dopo, () => { (aiDomande as any)._forza = true; aiDomande(a, dopo, fuoco).finally(() => { (aiDomande as any)._forza = false; }); }); return; }
   avviso('✨ Preparo le domande…', 15000);
   let d: any;

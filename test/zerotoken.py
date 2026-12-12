@@ -69,7 +69,8 @@ with sync_playwright() as p:
     a = pg.evaluate('''() => [Locale.pulisciParlato('ehm allora la la entalpia è, ehm, una funzione di stato'), Locale.quasiTermini('oggi parliamo di entalpa e di entropia', ['entalpia', 'entropia']).map(x => x.parola + '>' + x.termine)]''')
     ok(a[0] == 'Allora la entalpia è, una funzione di stato' or a[0].startswith('Allora la entalpia'), 'parlato ripulito: «%s»' % a[0])
     ok(a[1] == ['entalpa>entalpia'], 'parola quasi uguale a un termine noto: %s' % a[1])
-    k = pg.evaluate('''() => Locale.carteDaTesto("**Fulcro**: punto fisso della leva\\nL'entalpia è una funzione di stato che misura il calore a pressione costante.\\nMomento: forza per braccio\\nF = m * a\\nIl ribosoma si chiama così per l'RNA ribosomiale.")''')
+    # 12/12 (allineamento del blocco 4 della variante L): le flashcard locali le fa il cantiere (chunk), in italiano e in inglese
+    k = pg.evaluate('''async () => { await caricaChunk('quiz-cantiere.js', () => typeof CantiereQuiz !== 'undefined'); return CantiereQuiz.carte("**Fulcro**: punto fisso della leva\\nL'entalpia è una funzione di stato che misura il calore a pressione costante.\\nMomento: forza per braccio\\nF = m * a\\nIl ribosoma si chiama così per l'RNA ribosomiale."); }''')
     ok(len(k) >= 4, 'flashcard ricavate senza AI: %d (%s)' % (len(k), [x['q'] for x in k]))
     b = pg.evaluate("Locale.spiegazioneBreve(['Cosa chiede: x', 'Il concetto: il momento è forza per braccio.', 'Passaggio 1: y', 'In sintesi: più braccio, più momento.'])")
     ok(b and 'forza per braccio' in b and 'più braccio' in b, 'spiegazione breve dalla correzione, senza AI')

@@ -9,7 +9,7 @@
 //     verbatim → si sostituisce con la frase vera più simile della fonte; risposte con simboli → digitabili).
 //  D. AUDIO: pulizia del parlato (intercalari, parole ripetute, maiuscole), segmenti dubbi decisi in locale
 //     (solo quelli vanno all'AI), parole quasi uguali a termini noti (distanza di modifica).
-//  E. FLASHCARD: carte estratte dal testo con regole (definizioni «X è…», «Termine: …», grassetti, formule).
+//  E. FLASHCARD: dal 12/12 in CantiereQuiz.carte (quiz-cantiere.js), con le definizioni del cantiere in italiano e in inglese.
 //  F. SPIEGAZIONE BREVE: dalla correzione passo-passo già scritta (Il concetto + In sintesi), senza AI.
 //  G. RIASSUNTO: concetti chiave dell'appunto che mancano nel riassunto (prima del controllo AI).
 // =====================================================================
@@ -118,22 +118,7 @@ const Locale = (() => {
   function segmentoDubbio(s: { t: string; lp?: number; cr?: number }, termini: string[]): boolean {
     return (s.lp != null && s.lp < -.6) || (s.cr || 0) > 2.4 || s.t.length < 3 || quasiTermini(s.t, termini).length > 0 || /(\b\w+\b)(?:\s+\1\b){2,}/i.test(s.t);
   }
-  // ---------- E. flashcard ----------
-  function carteDaTesto(testo: string, max = 12): { q: string; r: string }[] {
-    const o: { q: string; r: string }[] = [], visti = new Set<string>();
-    const add = (q: string, r: string) => { q = q.trim().replace(/\s+/g, ' '); r = r.trim().replace(/\s+/g, ' ').replace(/[.;]$/, ''); const k = n2(q); if (q.length < 8 || r.length < 2 || r.length > 140 || visti.has(k)) return; visti.add(k); o.push({ q, r }); };
-    for (const riga of testo.split('\n')) {
-      const l = riga.replace(/^[-*•\s]+/, '').trim(); if (!l || /::/.test(l)) continue;
-      let m = /^\*\*(.{2,60})\*\*\s*[:\-–]\s*(.{3,140})$/.exec(l) || /^([A-ZÀ-Ù][^:]{2,50}):\s+(.{3,140})$/.exec(l);
-      if (m) { add('Che cos\'è ' + m[1].replace(/\*/g, '') + '?', m[2]); continue; }
-      m = /^(?:il |lo |la |l'|i |gli |le )?([^,.;:]{3,50}?)\s+(è|sono|si definisce|si chiama|indica|rappresenta)\s+(.{5,140}?)[.;]?$/i.exec(l);
-      if (m && !/^(questo|questa|esso|essa|ciò|che)$/i.test(m[1])) { add(m[2] === 'si chiama' ? 'Come si chiama ' + m[3] + '?' : 'Che cos\'è ' + m[1] + '?', m[2] === 'si chiama' ? m[1] : m[3]); continue; }
-      m = /^([A-Za-zΔρλνμ][\w ]{0,30})\s*=\s*([^=]{2,60})$/.exec(l);
-      if (m && /[a-zA-Z]/.test(m[2])) add('Formula di ' + m[1].trim() + '?', m[1].trim() + ' = ' + m[2].trim());
-      if (o.length >= max) break;
-    }
-    return o.slice(0, max);
-  }
+  // ---------- E. flashcard: dal 12/12 in CantiereQuiz.carte (chunk quiz-cantiere.js, italiano e inglese) ----------
   // ---------- F. spiegazione breve ----------
   function spiegazioneBreve(e: string | string[]): string | null {
     const passi = (Array.isArray(e) ? e : [e]).map(String);
@@ -334,6 +319,6 @@ const Locale = (() => {
     return { punteggio: punti.length ? coperti.length / punti.length : 0, coperti, mancanti };
   }
 
-  return { radice, espandi, pulisciPagine, frasiChiave, accorciaCorretta, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, carteDaTesto, spiegazioneBreve, concettiMancanti, capisci, distanza,
+  return { radice, espandi, pulisciPagine, frasiChiave, accorciaCorretta, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
     formula, damerau, diagnosticaPerArchetipo, rubrica};
 })();
