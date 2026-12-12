@@ -36,8 +36,10 @@ with sync_playwright() as p:
 
     # 2. categoria rinominata con il nome di un'altra
     voce = pg.locator('.cat-voce', has_text='Palestra')
-    if voce.count():   # con il pilota delle impostazioni la riga diventa una voce che apre un foglio
-        voce.first.click()
+    # Con il pilota delle impostazioni la riga diventa una voce che apre un foglio. 12/12: il pilota decora DOPO il ridisegno
+    # (SetPilota.disegna in un .then): senza attesa il test marcava l'input della riga semplice, che il pilota poi staccava (CI, 30 s).
+    try: voce.first.wait_for(timeout=5000); voce.first.click()
+    except Exception: pass   # pilota spento: la riga resta com'è
     pg.wait_for_function("() => [...document.querySelectorAll('input[aria-label=\"Nome categoria\"]')].some(i => i.value === 'Palestra' && i.getClientRects().length)")
     pg.evaluate("() => [...document.querySelectorAll('input[aria-label=\"Nome categoria\"]')].find(i => i.value === 'Palestra' && i.getClientRects().length).dataset.prova = '1'")
     campo = pg.locator('input[data-prova="1"]')
