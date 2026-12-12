@@ -38,7 +38,7 @@ PREPARA = """async () => {
   await caricaStrumentiQuiz(); await CodaQuiz.svuotaTutto(); IA.impostaChiave('groq', 'gsk_' + 'x'.repeat(48));
   window._lotti = 0; window._lunghi = []; window._err = [];
   try { new PerformanceObserver(l => l.getEntries().forEach(e => window._lunghi.push(Math.round(e.duration)))).observe({ type: 'longtask', buffered: false }); } catch (e) { console.warn(e); }
-  const m = mockCervello({ genera: () => { window._lotti++; } });
+  const m = mockCervello({ varia: true, genera: () => { window._lotti++; } });   // 12/12: frasi citate diverse, come un modello vero (FINALE.md, seme 332)
   IA.chiedi = (msg, fase, o) => m(msg, { ...(o || {}), fase });
   document.querySelectorAll('.audio-pillola').forEach(x => x.remove());
 }"""
