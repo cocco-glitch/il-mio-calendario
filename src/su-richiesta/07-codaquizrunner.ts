@@ -415,7 +415,7 @@ const CodaQuizRunner = (() => {
       let g: Awaited<ReturnType<typeof CervelloQuiz.daPagine>>;
       try {
         g = await CervelloQuiz.daPagine({ materia: String(sp.materia || 'Studio'), argomento: String(sp.argomento || sp.materia || 'contenuto fornito'), extra: [sp.step, sp.microstep].filter(Boolean).join(' · '),
-          nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, pagine, maxOut, budgetPrompt: piano?.caratteri, riprendi,
+          nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, pagine, unita: pagineDelLavoro(l), maxOut, budgetPrompt: piano?.caratteri, riprendi,
           chiama: d.chiama ? (m, fase, o) => d.chiama!(m as Array<{ role: string; content: string }>, { ...(o as any), archetipo, fase }) : undefined }, d.passo || (() => undefined));
       } finally { clearInterval(battito); }
       const fatti = (l.risultati || []).length, micro = sp.microstep ? String(sp.microstep) : undefined;

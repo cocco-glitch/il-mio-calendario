@@ -166,5 +166,58 @@ t('carte: definizioni in inglese (economia, biologia), sigle e forma inversa', (
     vero(eco.join('+') === '6+1', 'economia vera, quota 7 → 6 multiple + 1 completamento (tetto 2), ottenute ' + eco.join('+'));
   });
 }
+// 12/12 (passo 2 del collaudo): nella coda il blocco riceve solo una finestra di pagine dell'unità, e lì le definizioni sono troppo poche per i
+// distrattori. Con c.unita il cantiere lavora sull'unità intera: prima le domande citate nella finestra, poi le altre, e le pagine citate fuori
+// finestra si aggiungono alle fonti dei revisori. Biologia in italiano e fisica in inglese, unità di 3 pagine, finestra = quella di mezzo (p. 11).
+{
+  const frasi = s => s.replace(/^\[\[p\. \d+\]\]\n/, '').match(/[^.]+\./g).map(x => x.trim());
+  const pagine = s => { const f = frasi(s); return [f.slice(0, 2), f.slice(2, 4), f.slice(4)].map((r, k) => ({ nome: 'Libro', id: 'b', pagine: String(10 + k), testo: '[[Libro, p. ' + (10 + k) + ']]\n' + r.join(' ') })); };
+  const cervello = (u, unita, q) => ({ o: { argomento: 'x', materia: 'x', cosa: '', extra: '' }, fonti: [u[1]], testoFonti: u[1].testo, ...(unita ? { unita: u } : {}),
+    banca: [], gia: [], buone: [], modelli: new Set(), misure: [], applicazioni: [], specifica: '', imparaApplicazioni: false, ...(q ? { quotaT3: q } : {}) });
+  const esiti = {};
+  for (const [k, s] of [['biologia', BIO], ['fisica', PHY]]) {
+    const u = pagine(s), L = sandbox({ 'imc-quiz-variante': 'L' }), c = cervello(u, true);
+    let r, err = ''; try { r = await L.scrivi(c, 4, 0, '', () => {}); } catch (e) { err = String(e.message || e); }
+    const L2 = sandbox({ 'imc-quiz-variante': 'L' }), c2 = cervello(u, false, 0.3);
+    let r2 = '', err2 = ''; try { r2 = (await L2.scrivi(c2, 4, 0, '', () => {})).length; } catch (e) { err2 = String(e.message || e); }
+    // una domanda la cui citazione non sta né nella finestra né nell'unità si salta (non arriverebbe ai revisori con la sua fonte)
+    const L3 = sandbox({ 'imc-quiz-variante': 'L' }), vere = L3.CantiereQuiz.genera;
+    L3.CantiereQuiz.genera = (fr, pg) => [{ t: 'mcq', q: 'Domanda fuori fonte?', o: ['a', 'b', 'c', 'd', 'e'], a: 0, e: [], ew: [], cit: [{ p: 99, t: 'Una frase che non è in nessuna pagina.' }], tipo: 'T2', n: 0 }].concat(vere(fr, pg));
+    let r3; try { r3 = (await L3.scrivi(cervello(u, true), 4, 0, '', () => {})).map(d => d.q); } catch (e) { r3 = [String(e.message || e)]; }
+    esiti[k] = { r, err, c, u, r2, err2, r3 };
+  }
+  t('variante L con c.unita: il cantiere usa l\'unità intera, prima la finestra, e le pagine citate fuori finestra passano ai revisori (IT + EN)', () => {
+    for (const [k, { r, err, c, u }] of Object.entries(esiti)) {
+      vero(r && r.length === 4 && r.every(d => d.t === 'mcq' && d._prov === 'cantiere'), k + ': 4 multiple dal cantiere attese, ottenute ' + (err || JSON.stringify(r && r.map(d => d.t))));
+      const dove = r.map(d => u.findIndex(p => p.testo.includes(d.cit[0].t)));
+      vero(dove.join() === '1,1,0,0', k + ': prima le 2 della finestra (p. 11), poi 2 della p. 10; indici di pagina ottenuti ' + dove.join());
+      vero(c.fonti.map(f => f.pagine).join() === '11,10', k + ': fonti dei revisori = finestra + p. 10 (non la 12), ottenute ' + c.fonti.map(f => f.pagine).join());
+      vero(r.every(d => c.testoFonti.includes(d.cit[0].t)), k + ': ogni citazione deve stare nel testo dato ai revisori');
+    }
+  });
+  t('senza c.unita il cantiere vede solo la finestra (come prima); una domanda con citazione introvabile si salta (IT + EN)', () => {
+    for (const [k, { r2, err2, r3 }] of Object.entries(esiti)) {
+      vero(/rete vietata/.test(err2), k + ': nella sola finestra (2 frasi) niente multiple, le 4 le scrive l\'AI; ottenuto ' + (err2 || r2));
+      vero(r3.length === 4 && !r3.includes('Domanda fuori fonte?'), k + ': ' + JSON.stringify(r3));
+    }
+  });
+}
+// 12/12 (passo 2 del collaudo): le risposte dei completamenti contano per le parole inglesi. Una domanda tradotta con la risposta rimasta in inglese
+// era pronta solo a metà; ora il filtro la segnala e L7 la ripara nella stessa chiamata (campi_nuovi con «risposte»). Fisica e farmacologia in inglese;
+// biologia ed economia in italiano non si segnalano.
+t('filtro: risposte inglesi dei completamenti segnalate (fisica, farmacologia), risposte italiane no (biologia, economia, e le stesse tradotte)', () => {
+  const fill = (q, a, f) => ({ t: 'fill', lv: 'Completamento', q, a, show: a[0], e: ['x (p. 1)'], ew: [], cit: [{ p: 1, t: f.replace(/^\[\[[^\]]+\]\]\n/, '').split('. ')[0] + '.' }] });
+  const inglese = d => sb.FiltroQuiz.controlla(d, d._f, []).some(x => /^parole inglesi/.test(x));
+  const casi = [[PHY, 'Completa: «La …… è la deviazione della luce quando passa da un mezzo a un altro.»', 'refraction', 'rifrazione'],
+    [PHY, 'Completa: «La rifrazione è …… quando passa da un mezzo a un altro.»', 'the bending of light', 'la deviazione della luce'],
+    [FAR, 'Completa: «Un antiacido è un …… che neutralizza l’acido in eccesso nello stomaco.»', 'medication', 'farmaco'],
+    [FAR, 'Completa: «Un lassativo è un farmaco che favorisce ……»', 'the emptying of the bowel', 'lo svuotamento dell’intestino'],
+    [BIO, 'Completa: «Il …… è l’organulo che produce la maggior parte dell’energia della cellula.»', null, 'mitocondrio'],
+    [ECO, 'Completa: «L’…… è l’aumento generale e persistente del livello dei prezzi.»', null, 'inflazione']];
+  for (const [f, q, en, it] of casi) {
+    if (en) vero(inglese({ ...fill(q, [en], f), _f: f }), 'risposta «' + en + '» non segnalata');
+    vero(!inglese({ ...fill(q, [it], f), _f: f }), 'risposta «' + it + '» segnalata per errore');
+  }
+});
 console.log('Cantiere ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

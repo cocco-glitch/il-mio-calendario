@@ -206,7 +206,7 @@ const FiltroQuiz = (() => {
     // 09/12 (giudici sul collaudo v2; ⭐ universalità): rimandi alla struttura di un libro qualsiasi (sezione, tabella, figura, esercizio, appendice,
     // pagina, laboratorio, «capitolo 3», «esempio 2»…); «esame di laboratorio», «cella della tabella» sono contenuto e restano
     if (RIMANDO.test(d.q)) p.push('riferimento al testo: scrivi i fatti, senza citare testo, fonte, capitolo, sezione, tabella o laboratorio');
-    { const en = inglesi([d.q].concat(Array.isArray(d.o) ? d.o : []).join('\n'), fontiTesto).concat(nonTradotte(Array.isArray(d.o) ? d.o : [], fontiTesto)); if (en.length) p.push('parole inglesi («' + en.slice(0, 3).join('», «') + '»): traduci i termini in italiano, solo la citazione resta in lingua originale'); }
+    { const en = inglesi([d.q].concat(Array.isArray(d.o) ? d.o : [], d.t === 'fill' && Array.isArray(d.a) ? d.a : []).join('\n'), fontiTesto).concat(nonTradotte(Array.isArray(d.o) ? d.o : [], fontiTesto)); if (en.length) p.push('parole inglesi («' + en.slice(0, 3).join('», «') + '»): traduci i termini in italiano, solo la citazione resta in lingua originale'); }
     // v0.44 correzioni locali (zero token) prima di giudicare: corretta accorciata, risposte rese digitabili,
     // citazioni sostituite con la frase vera della fonte più simile
     Locale.accorciaCorretta(d);

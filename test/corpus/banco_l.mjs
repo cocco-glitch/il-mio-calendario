@@ -7,6 +7,9 @@
 // traduzione (domanda, corretta e 4 opzioni) per le domande inglesi. Le domande che il cantiere non copre le scrive il ripiego (BCF): costo =
 // token per pronta di BCF (banco_prompt.mjs --json). Ipotesi ottimista dichiarata: ogni domanda del cantiere che entra diventa pronta (i revisori
 // veri ne bocceranno qualcuna: lo misura il passo 2).
+// 12/12 (passo 2b): la scelta per blocco è CantiereQuiz.scegli, la stessa di scrivi(). Nel passo 1 il banco contava completamenti inglesi
+// traducibili e l'unità intera quando il codice non lo faceva ancora (il giro vero del passo 2 l'ha smentito: 5 pronte dal cantiere su 72);
+// ora il codice fa entrambe le cose (gruppo() manda alle correzioni anche i completamenti con sole «parole inglesi», c.unita in daPagine).
 // Uso: node test/corpus/banco_l.mjs [--bcf riepilogo.json] [--domande 12]   (riepilogo: node test/corpus/banco_prompt.mjs <v6e…> --json riepilogo.json)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,10 +55,9 @@ for (const [id, lingua, file] of LIBRI) {
       if (p.length) { d._correggi = p; st.inglesi++; } altre.push(d.q); buone.push(d);
     }
     st.mPag += buone.filter(d => d.t === 'mcq').length; st.cPag += buone.filter(d => d.t !== 'mcq').length;
-    const mult = buone.filter(d => d.t === 'mcq'), compl = buone.filter(d => d.t !== 'mcq');
-    for (let fatte = 0; fatte < DOMANDE; fatte += LOTTO) {   // blocchi della coda: prima le multiple, poi i completamenti fino al 30% del blocco
-      const n = Math.min(LOTTO, DOMANDE - fatte), lotto = mult.splice(0, n); let t3 = Math.floor(QUOTA * n);
-      while (lotto.length < n && t3-- > 0 && compl.length) lotto.push(compl.shift());
+    const usate = new Set();
+    for (let fatte = 0; fatte < DOMANDE; fatte += LOTTO) {   // blocchi della coda: prima le multiple, poi i completamenti fino al 30% del blocco (scegli di scrivi)
+      const n = Math.min(LOTTO, DOMANDE - fatte), lotto = sb.CantiereQuiz.scegli(buone, testo, undefined, q => !usate.has(q) && !!usate.add(q), n, 0, Math.floor(QUOTA * n)).out;
       st.chiesta += n; st.mult += lotto.filter(d => d.t === 'mcq').length; st.compl += lotto.filter(d => d.t !== 'mcq').length; st.ripiego += n - lotto.length;
       if (!lotto.length) continue;
       risposte = new Map(lotto.map(d => [d.q.trim(), d.t === 'mcq' ? 'A' : d.a[0]]));

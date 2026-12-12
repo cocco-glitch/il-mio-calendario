@@ -191,5 +191,21 @@ const CantiereQuiz = (() => {
     }
     return o;
   }
-  return { genera, candidata, definizione, chiavi, distrattori, numerici, daTesto, carte };
+  /** Variante L, scrittura (scrivi() del cervello): le domande del cantiere per un blocco. Prima le multiple, poi i completamenti (nF, oppure fino a t3
+   *  al posto di multiple: quota della coda); a parità, prima quelle citate nel testo del blocco (resta la copertura dei blocchi). 12/12 (passo 2 del
+   *  collaudo: 17 domande sull'unità, 6 nelle finestre dei blocchi): con `unita` (la coda, una fonte per pagina) valgono anche le frasi fuori dalla
+   *  finestra e la loro pagina va in `extra`, per le fonti dei revisori. `nuova(q)`: la domanda non è già stata provata (e la segna). */
+  function scegli<U extends { testo: string }>(items: ItemCantiere[], testo: string, unita: U[] | undefined, nuova: (q: string) => boolean, nM: number, nF: number, t3: number) {
+    const p = (s: string) => s.toLowerCase().replace(/\s+/g, ' '), tf = p(testo), up = (unita || []).map(u => [u, p(u.testo)] as const), out: ItemCantiere[] = [], extra = new Set<U>();
+    const dove = new Map(items.map(d => { const t = p(d.cit?.[0]?.t || ''); return [d, tf.includes(t) ? 0 : (up.find(u => u[1].includes(t)) || [null])[0]] as const; }));
+    for (const d of items.filter(d => dove.get(d) !== null).sort((a, b) => +(a.t !== 'mcq') - +(b.t !== 'mcq') || +!!dove.get(a) - +!!dove.get(b))) {
+      const f = d.t !== 'mcq', u = dove.get(d);
+      if (!(f ? nF > 0 || t3 > 0 && nM > 0 : nM > 0) || !nuova(d.q)) continue;
+      if (!f) nM--; else if (nF) nF--; else { t3--; nM--; }
+      if (u) extra.add(u);
+      out.push(d);
+    }
+    return { out, nM, nF, extra: [...extra] };
+  }
+  return { genera, candidata, definizione, chiavi, distrattori, numerici, daTesto, carte, scegli };
 })();

@@ -7,6 +7,8 @@ cieco (L6) e revisore delle correzioni (L7) come quelle dell'AI. L'AI scrive sol
   nessuna chiamata di scrittura.
 - C (ripiego): con 3 definizioni il cantiere non fa multiple (servono 4 distrattori): l'AI scrive tutte e 4; con 6 definizioni e quota 8 il cantiere
   ne dà 6 e l'AI scrive le 2 che mancano.
+- G (EN, 12/12): con 3 definizioni inglesi il cantiere dà 1 completamento con la risposta in inglese; L7 lo riceve con «parole inglesi» e
+  traduce domanda e risposta nella stessa chiamata (prima veniva scartato: il 7% delle pronte del giro vero veniva dal cantiere).
 - D: variante spenta → nessuna domanda del cantiere (percorso di sempre).
 - E: nella coda, una domanda del cantiere bocciata dal cieco non torna ai revisori nel lotto dopo; ne entra un'altra del cantiere
   (in Crea quiz, 3 giri sullo stesso Cervello, la memoria delle già provate la prova test/cantiere.mjs).
@@ -33,6 +35,8 @@ BIO3 = ('Il mitocondrio è l’organulo che produce la maggior parte dell’ener
 PHY = ('Refraction is the bending of light as it passes from one medium into another. Diffraction is the spreading of waves around the edges of an obstacle. '
        'Reflection is the return of light from a surface back into the medium it came from. Dispersion is the separation of white light into its component colors by a prism. '
        'Polarization is the restriction of the vibrations of a light wave to a single plane.')
+PHY3 = ('Refraction is the bending of light as it passes from one medium into another. Diffraction is the spreading of waves around the edges of an obstacle. '
+        'Reflection is the return of light from a surface back into the medium it came from. Light travels in straight lines through a uniform medium of any kind.')
 # traduzione del revisore L7 finto (il modello vero traduce; qui un dizionario fisso basta a provare il percorso)
 TRAD = """{ Refraction: ['Rifrazione', 'la deviazione della luce quando passa da un mezzo a un altro'], Diffraction: ['Diffrazione', 'l’allargarsi delle onde attorno ai bordi di un ostacolo'],
   Reflection: ['Riflessione', 'il ritorno della luce da una superficie nel mezzo da cui proviene'], Dispersion: ['Dispersione', 'la separazione della luce bianca nei suoi colori grazie a un prisma'],
@@ -42,7 +46,9 @@ GIRO = """async ([materia, testo, quante, variante, sbaglia]) => { const acc = C
   variante ? localStorage.setItem('imc-quiz-variante', variante) : localStorage.removeItem('imc-quiz-variante');
   await caricaChunk('quiz-cantiere.js', () => typeof CantiereQuiz !== 'undefined');
   if (!CantiereQuiz._g) { CantiereQuiz._g = CantiereQuiz.genera; CantiereQuiz.genera = (...a) => { const r = CantiereQuiz._g(...a); window._fatte += r.length; r.forEach(d => { _corrette[d.q] = d.t === 'mcq' ? d.o[0] : d.a[0]; }); return r; }; }
-  window._fatte = 0; window._corrette = window._corrette || {}; const T = """ + TRAD + """, base = mockCervello({ prov: 'mock', ripara: v => {
+  await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined');
+  if (!CervelloQuiz._d) { CervelloQuiz._d = CervelloQuiz.daPagine; CervelloQuiz.daPagine = (x, ...r) => { window._unita = x.unita ? x.unita.length : -1; return CervelloQuiz._d(x, ...r); }; }
+  window._unita = 0; window._fatte = 0; window._corrette = window._corrette || {}; const T = """ + TRAD + """, base = mockCervello({ prov: 'mock', ripara: v => { if (v.risposte) { const t = T[v.risposte[0]]; return t ? { domanda: 'Completa: «La …… è ' + t[1] + '.»', risposte: [t[0].toLowerCase()] } : {}; }
     const t = T[v.corretta]; return t ? { domanda: 'Come si chiama ' + t[1] + '?', corretta: t[0], opzioni: v.distrattori.map(x => (T[x.opzione] || [x.opzione])[0]) } : {}; } });
   const p = { scritte: 0, correggi: [], cieco: 0, visti: {} };
   const chiama = async (m, o) => { const s = m[0].content, u = m[1].content;
@@ -57,7 +63,7 @@ GIRO = """async ([materia, testo, quante, variante, sbaglia]) => { const acc = C
   let r, k = 0; do { r = await CodaQuizRunner.avanza(acc, 'L', { chiama, soloLavori: [l.id] }); } while (r.esito === 'checkpoint' && ++k < 4);
   const x = (await CodaQuiz.lista(acc)).find(y => y.id === l.id), ris = x.risultati || [];
   localStorage.removeItem('imc-quiz-variante');
-  return { ...p, fatte: _fatte, pronte: ris.length, cantiere: ris.filter(d => d.prov === 'cantiere').length, completamenti: ris.filter(d => d.prov === 'cantiere' && d.tipo === 'completamento').length, sospese: (x.revisioni || []).map(s => (s.motivi || []).join(' · ')),
+  return { ...p, fatte: _fatte, unita: _unita, pagineLavoro: (x.input && x.input.pagine || []).length, pronte: ris.length, cantiere: ris.filter(d => d.prov === 'cantiere').length, completamenti: ris.filter(d => d.prov === 'cantiere' && d.tipo === 'completamento').length, sospese: (x.revisioni || []).map(s => (s.motivi || []).join(' · ')),
     q: ris.map(d => d.domanda), ew: ris.map(d => (d.spiegazioneDistrattori || []).length), cit: ris.map(d => (d.citazioni || []).map(c => c.t || c)[0] || '') }; }"""
 
 with sync_playwright() as p:
@@ -84,6 +90,13 @@ with sync_playwright() as p:
     # 12/12 (utente): nella coda i completamenti del cantiere entrano fino al 30% della quota (qui 1 su 4); le multiple mancanti le scrive l'AI
     ok(c['pronte'] == 4 and c['cantiere'] == 1 and c['completamenti'] == 1 and c['scritte'] == 3,
        'C ripiego: 3 definizioni → nessuna multipla dal cantiere, 1 completamento (30%% di 4) e l\'AI ne scrive 3 (%s)' % {k: c[k] for k in ('pronte', 'cantiere', 'completamenti', 'scritte')})
+    g = pg.evaluate(GIRO, ['Physics', PHY3, 4, 'L', ''])
+    gf = [q for q in g['q'] if '……' in q]
+    ok(g['pronte'] == 4 and g['cantiere'] == 1 and g['completamenti'] == 1 and g['scritte'] == 3,
+       'G EN: 3 definizioni inglesi → 1 completamento del cantiere riparato da L7 e 3 multiple dall\'AI (%s)' % {k: g[k] for k in ('pronte', 'cantiere', 'completamenti', 'scritte', 'sospese')})
+    ok(len(gf) == 1 and gf[0].startswith('Completa: «La …… è ') and not re.search(r'\b(?:the|of|light|is)\b', gf[0]) and any('parole inglesi' in c for c in g['correggi']),
+       'G EN: il completamento arriva a L7 con «parole inglesi» ed esce in italiano (%s · %s)' % (gf, g['correggi'][:1]))
+    ok(g['unita'] >= 1 and g['unita'] == g['pagineLavoro'], 'G: la coda passa al cervello tutte le pagine dell\'unità, non solo la finestra del blocco (%s di %s)' % (g['unita'], g['pagineLavoro']))
     c2 = pg.evaluate(GIRO, ['Biologia', BIO, 8, 'L', ''])
     ok(c2['cantiere'] == 6 and c2['scritte'] == 2 and c2['pronte'] == 8, 'C ripiego: quota 8 → 6 dal cantiere e 2 dall\'AI (%s)' % {k: c2[k] for k in ('pronte', 'cantiere', 'scritte', 'sospese')})
 
