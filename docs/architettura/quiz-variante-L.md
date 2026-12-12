@@ -98,6 +98,24 @@ FONTI numerate ⟨n⟩ (numera(), già esiste)
 - **Uscita:** stima dei token per pronta di ogni braccio prima di spendere un token.
 - **Se L non arriva a 200 domande per libro su almeno 2 libri, ci si ferma qui** e si discute con l'utente.
 
+### Passo 1 · esito (12/12, 0 token)
+Strumenti: `test/corpus/banco_cantiere.mjs` (domande del cantiere per libro), `banco_prompt.mjs --json` (A e BCF in token sui registri v6e), `banco_l.mjs` (L con il `revisiona()` vero e un fornitore finto che registra i prompt; 12 domande per unità in blocchi da 6 come la coda; ripiego = token per pronta di BCF; ipotesi ottimista: ogni domanda del cantiere diventa pronta).
+
+| libro | A tok/pronta | BCF | L | L vs BCF | cantiere su 36 chieste | dal cantiere in coda su 200 |
+|---|---|---|---|---|---|---|
+| biologia-it | 5.955 | 5.193 | 4.728 | −9% | 5 (0 mult + 5 compl) | 34 |
+| chimica-it | 2.839 | 2.449 | 1.874 | −23% | 15 (10 + 5) | 200 |
+| fisica-it | 7.072 | 5.683 | 4.386 | −23% | 10 (7 + 3) | 200 |
+| fisica EN | 3.865 | 3.129 | 2.628 | −16% | 10 (4 + 6) | 131 |
+| economia EN | 7.199 | 6.029 | 5.279 | −12% | 6 (4 + 2) | 200 |
+| farmacologia EN | — (v6e senza pronte) | — | — | — | 36 (35 + 1) | 200 |
+
+- **Soglia di arresto superata:** L arriva a 200 domande per libro (in coda) su 4 libri su 6, uno IT (chimica-it, fisica-it) e uno EN (economia, farmacologia).
+- **BCF vs A:** −13% / −20% di token per pronta (soglia di adozione −15%: al limite, decide il passo 2).
+- **Una domanda del cantiere costa ~1.000–1.300 token** (revisione: cieco + correzioni, più la traduzione per le inglesi) contro ~2.400–6.000 di una pronta BCF: il risparmio di L è proporzionale alla quota coperta dal cantiere.
+- **Quota dei completamenti in pratica:** il 30% di un blocco da 6 per difetto è 1 completamento (16,7%). Su fisica EN (535 completamenti in proiezione, 97 multiple) è il limite che pesa.
+- **Biologia-it non misura L:** il cantiere copre 5 domande su 36 (solo completamenti), il braccio L sarebbe all'86% ripiego BCF.
+
 ### Passo 2 · giro vero A/B/L con gli stessi semi
 | Braccio | Cosa | Libri × unità × domande |
 |---|---|---|

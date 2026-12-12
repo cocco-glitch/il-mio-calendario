@@ -21,7 +21,7 @@ const ESEMPI = +(opz('--esempi') || 0);
 export function sandbox(ls = { 'imc-quiz-perche': 'richiesta' }) {
   const cq = leggi('07-creaquiz.ts'), riga = re => (cq.match(re) || [''])[0];
   const interni = 'const CreaQuiz = { interni: (() => { ' + riga(/const n2 = .*;/) + ' ' + riga(/const parole = .*;/) + " const LV = ['Sbarramento','Applicativo','Trabocchetto','Problema','Completamento']; return { n2, parole, LV, limiteTesto: 1e5, leggi: () => '', fontiDi: () => [] }; })() };";
-  const cv = leggi('su-richiesta/07-cervelloquiz.ts').replace('  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine', '  globalThis.__cq = { numera, scrivi };\n  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine');
+  const cv = leggi('su-richiesta/07-cervelloquiz.ts').replace('  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine', '  globalThis.__cq = { numera, scrivi, revisiona };\n  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine');
   if (!cv.includes('globalThis.__cq')) throw new Error('aggancio di numera non riuscito');
   const js = [leggi('01-json.ts'), interni, leggi('07-locale.ts'), leggi('su-richiesta/07-filtroquiz.ts'), cv, leggi('su-richiesta/07-cantierequiz.ts')]
     .map(s => ts.transpileModule(s, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
@@ -29,11 +29,11 @@ export function sandbox(ls = { 'imc-quiz-perche': 'richiesta' }) {
     mescolaU: a => a.slice(), caricaChunk: async () => undefined, MemoriaIA: { linee: () => '', nota: () => undefined },
     IA: { segnalaQualita: () => undefined, snapshotQuote: () => ({ provider: {} }), chiedi: async () => { throw new Error('rete vietata'); } } };
   vm.createContext(sb);
-  vm.runInContext(js + '\n;this.FiltroQuiz = FiltroQuiz; this.CantiereQuiz = CantiereQuiz; this.numera = globalThis.__cq.numera; this.scrivi = globalThis.__cq.scrivi;', sb);
+  vm.runInContext(js + '\n;this.FiltroQuiz = FiltroQuiz; this.CantiereQuiz = CantiereQuiz; this.numera = globalThis.__cq.numera; this.scrivi = globalThis.__cq.scrivi; this.revisiona = globalThis.__cq.revisiona;', sb);
   return sb;
 }
 
-const LIBRI = [['biologia-it', 'it', 'coda-25-v6e-biologia-it.json'], ['chimica-it', 'it', 'coda-23-v6e-chimica-it.json'], ['fisica-it', 'it', 'coda-21-v6e-fisica-it.json'],
+export const LIBRI = [['biologia-it', 'it', 'coda-25-v6e-biologia-it.json'], ['chimica-it', 'it', 'coda-23-v6e-chimica-it.json'], ['fisica-it', 'it', 'coda-21-v6e-fisica-it.json'],
   ['fisica', 'en', 'coda-26-v6e-fisica.json'], ['economia', 'en', 'coda-24-v6e-economia.json'], ['farmacologia', 'en', 'coda-22-v6e-farmacologia.json']];
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

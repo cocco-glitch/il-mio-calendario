@@ -8,7 +8,7 @@
 // F (11/12 notte, blocco 2): «perché» dei distrattori su richiesta (imc-quiz-perche = 'richiesta'). Uscita della scrittura: gli «ew» delle risposte registrate
 //    (tetto: vale se il fornitore segue lo schema); ingresso: regola e chiavi tolte (msgGenera vero, con F e senza) × chiamate di scrittura; correzioni:
 //    i «perche» del JSON registrato + le istruzioni tolte (prompt di revisiona() vero, con F e senza, su una domanda finta) × chiamate. Token = car × tok/car del giro.
-// Uso: node test/corpus/banco_prompt.mjs [test/artifacts/coda-1-int1.json …] [--base ea4a63f]
+// Uso: node test/corpus/banco_prompt.mjs [test/artifacts/coda-1-int1.json …] [--base ea4a63f] [--json riepilogo.json]  (riepilogo in token per banco_l.mjs)
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 const QUI = path.dirname(fileURLToPath(import.meta.url)), RADICE = path.join(QUI, '..', '..'), SRC = path.join(RADICE, 'src');
 const ts = createRequire(import.meta.url)('typescript'), leggi = f => fs.readFileSync(path.join(SRC, f), 'utf8');
 const argv = process.argv.slice(2), base = argv.includes('--base') ? argv[argv.indexOf('--base') + 1] : 'ea4a63f';
-const file = argv.filter((x, i) => !x.startsWith('--') && argv[i - 1] !== '--base');
+const file = argv.filter((x, i) => !x.startsWith('--') && argv[i - 1] !== '--base' && argv[i - 1] !== '--json');
 if (!file.length) file.push(path.join(RADICE, 'test', 'artifacts', 'coda-1-int1.json'));
 
 const K = { k: null, p: null };
@@ -40,6 +40,7 @@ const S2 = "Sei un revisore delle correzioni didattiche. Le FONTI sono l'unica v
 const P1 = (() => { const s = leggi('su-richiesta/07-cervelloquiz.ts'), m = /content: '(Risolvi ogni domanda[^]*?)' \+ specifica \+ '([^]*?)DOMANDE:\\n'/.exec(s);
   if (!m) throw new Error('prompt del revisore cieco non trovato'); return (m[1] + m[2] + 'DOMANDE:').replace(/\\n/g, '\n').replace(/\\'/g, "'"); })();
 
+const riepilogo = {};
 for (const f of file) {
   const d = JSON.parse(fs.readFileSync(f, 'utf8')), calls = d.chiamateTutte || [];
   const nome = 'cx-' + 'x'.repeat(8);
@@ -53,7 +54,7 @@ for (const f of file) {
   for (const [i, x] of calls.entries()) {
     if (x.fase !== 'correzioni' || !x.rev) continue;
     const dom = x.rev.domande, js = dom.slice(dom.indexOf('\n[{') + 1), tronco = dom.length >= 12000;
-    let arr; try { arr = JSON.parse(js); } catch { arr = [...js.matchAll(/\{"i":\d+,"domanda".*?"citazioni":\[[^\]]*\]\}/g)].map(m => JSON.parse(m[0])); }
+    let arr; try { arr = JSON.parse(js); } catch { arr = [...js.matchAll(/\{"i":\d+,"domanda".*?"citazioni":\[[^\]]*\]\}/g)].flatMap(m => { try { return [JSON.parse(m[0])]; } catch { return []; } }); }   // registro troncato: si salta l'elemento rotto
     const L = lottoDi(arr.map(a => a.domanda)), F = unita.get(L.arg), { frasi } = ora.numera(F);
     for (const a of arr) { const g = gemella(L, a.domanda);
       for (const c of a.citazioni || []) { const j = indice(frasi, typeof c === 'string' ? c : c.t); if (j > 0 && g) for (const k of g.cit || []) if (Number.isInteger(k?.s)) (scarti.get(L.i) || scarti.set(L.i, []).get(L.i)).push(j - k.s); } }
@@ -70,9 +71,11 @@ for (const f of file) {
   console.log('\n== ' + path.basename(f) + ' · ' + calls.length + ' chiamate, ' + calls.reduce((t, x) => t + x.car, 0) + ' caratteri d\'ingresso ==');
   for (const fase of ['genera', 'revisiona', 'correzioni']) console.log('  ' + fase.padEnd(11) + String(calls.filter(x => x.fase === fase).length).padStart(3) + ' chiamate ' + String(calls.filter(x => x.fase === fase).reduce((t, x) => t + x.car, 0)).padStart(7) + ' car');
   console.log('  B · finestra delle frasi citate (solo se più corta, come perRevisori):');
+  let tolteB = 0;   // finestra predefinita ± 2, per il riepilogo in token (--json)
   for (const k of [0, 1, 2]) for (const [fase, rr] of [['revisiona', rev], ['correzioni', corr]]) {
     const mis = rr.filter(r => r.vecchie != null), v = mis.reduce((t, r) => t + r.vecchie, 0), car = mis.reduce((t, r) => t + r.car, 0);
     K.k = String(k); const n = mis.reduce((t, r) => t + ora.perRevisori(r.F, r.cit, 'x'.repeat(r.vecchie)).length, 0); K.k = null;
+    if (k === 2) tolteB += (v - n) * rr.length / Math.max(1, mis.length);   // le non misurabili come la media delle misurabili
     console.log('    ± ' + k + '  ' + fase.padEnd(11) + mis.length + '/' + rr.length + ' misurabili  FONTI ' + String(v).padStart(6) + ' → ' + String(n).padStart(6) + '  tolti ' + String(v - n).padStart(6) + ' = ' + (car ? (100 * (v - n) / car).toFixed(1) : '—').padStart(4) + '% del prompt');
   }
   const gen = calls.filter(x => x.fase === 'genera'), u0 = d.fonti[0], F0 = unita.get(u0.argomento), o0 = { argomento: u0.argomento, materia: 'Biologia', cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: '' };
@@ -95,4 +98,11 @@ for (const f of file) {
   console.log('    correzioni, ingresso: «perche» nel JSON ' + per + ' car (' + cc.length + ' registri) + istruzioni −' + ist + ' × ' + tc + ' = −' + (per + ist * tc) + ' car (' + (100 * (per + ist * tc) / corrCar).toFixed(1) + '% delle correzioni)');
   console.log('    F in tutto: ingresso −' + (regola * gen.length + per + ist * tc) + ' car (' + (100 * (regola * gen.length + per + ist * tc) / totIn).toFixed(1) + '% dell\'ingresso del giro), uscita della scrittura −' + ew + ' car (' + (100 * ew / gu).toFixed(1) + '%)');
   console.log('  C · prompt di scrittura di sole multiple: ' + lun(prima) + ' → ' + lun(ora) + ' car (−' + c + ' a chiamata) × ' + gen.length + ' = −' + c * gen.length + ' (' + (100 * c * gen.length / calls.reduce((t, x) => t + x.car, 0)).toFixed(1) + '% dell\'ingresso del giro)');
+  // riepilogo in token per banco_l.mjs: A = giro registrato; BCF = A meno B (± 2), C e F (ingresso e uscita della scrittura)
+  const tIn = d.tokIn / totIn, bIn = Math.round(tolteB * tIn), cIn = Math.round(c * gen.length * tIn), fIn = Math.round((regola * gen.length + per + ist * tc) * tIn), fOut = Math.round(ew * tokOutCar);
+  riepilogo[path.basename(f)] = { libro: d.libro, pronte: d.pronte, candidate: d.candidate, tokIn: d.tokIn, tokOut: d.tokOut, risparmio: { B: bIn, C: cIn, Fin: fIn, Fout: fOut },
+    BCF: { tokIn: d.tokIn - bIn - cIn - fIn, tokOut: d.tokOut - fOut } };
+  console.log('  in token: A ' + (d.tokIn + d.tokOut) + ' → BCF ' + (d.tokIn + d.tokOut - bIn - cIn - fIn - fOut) + ' (B −' + bIn + ', C −' + cIn + ', F −' + fIn + ' in −' + fOut + ' out); per pronta '
+    + Math.round((d.tokIn + d.tokOut) / d.pronte) + ' → ' + Math.round((d.tokIn + d.tokOut - bIn - cIn - fIn - fOut) / d.pronte));
 }
+if (argv.includes('--json')) fs.writeFileSync(argv[argv.indexOf('--json') + 1], JSON.stringify(riepilogo, null, 1));
