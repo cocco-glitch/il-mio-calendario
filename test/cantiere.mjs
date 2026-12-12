@@ -399,5 +399,43 @@ t('L1-T3 (12/12): niente consegne d’esercizio; niente completamento con due sp
   vero(!Q.some(q => /reagisce violentemente|blocks the proton pump/.test(q)), 'completamento ambiguo: ' + JSON.stringify(Q));
   vero(Q.some(q => /fra i due elettrodi/.test(q)) && Q.some(q => /vitamin B12/.test(q)), 'completamenti buoni persi: ' + JSON.stringify(Q));
 });
+// (8) 12/12 sera, voce 56: fuori dalla categoria della risposta (per completare a 4) un nome astratto (-zione, -ità, -enza, -ismo; -tion, -ity, -ency, -ism)
+// non fa da distrattore a un termine concreto (la «stitichezza» fra i lassativi); la multipla resta, completata con un termine concreto. Controllo: con
+// una risposta astratta i distrattori astratti restano
+const ASTRATTI = [testo([[15, 'Il mitocondrio è un organulo che produce la maggior parte dell’energia della cellula. Il cloroplasto è un organulo che svolge la fotosintesi nelle cellule vegetali. '
+  + 'Il lisosoma è un organulo che digerisce le molecole danneggiate della cellula. Il ribosoma è la struttura cellulare che sintetizza le proteine a partire dall’RNA. '
+  + 'Il nucleo è la regione della cellula che contiene il materiale genetico ereditario. La respirazione è un processo che libera energia dalle molecole di glucosio.']]),
+  testo([[52, 'Ibuprofen is an analgesic that reduces pain and swelling by blocking prostaglandins. Paracetamol is an analgesic that lowers fever and relieves mild headaches. '
+  + 'Morphine is an analgesic that acts on opioid receptors to relieve severe pain. Codeine is an opioid that the liver converts into morphine after an oral dose. '
+  + 'Aspirin is a drug that thins the blood and lowers the risk of a heart attack. Inflammation is a reaction of the tissue that causes redness, heat and swelling. '
+  + 'Dependency is a condition in which the patient cannot stop the drug without withdrawal.']]),
+  testo([[77, 'Refraction is a phenomenon in which light changes direction at the boundary between two media. Diffraction is a phenomenon in which waves spread around the edges of an obstacle. '
+  + 'Dispersion is a phenomenon in which white light separates into its colors inside a prism. Polarization is the restriction of the vibrations of a light wave to a single plane. '
+  + 'Reflection is the return of light from a surface back into the medium it came from. A prism is a block of glass with flat faces that bends and separates the light.']])];
+t('L4 (12/12 sera): fuori dalla categoria niente nome astratto fra i distrattori di un termine concreto, la multipla resta; con la risposta astratta restano (IT e EN, 3 materie)', () => {
+  const d = ASTRATTI.map(T => { const { frasi, pag } = sb.numera([{ testo: T }]); return C.genera(frasi, pag); });
+  for (const [i, x] of [[0, 'Mitocondrio'], [1, 'Ibuprofen']]) {
+    const m = d[i].filter(q => q.t === 'mcq' && q.o[0] === x);
+    vero(m.length >= 1 && m.every(q => q.o.length === 5), x + ': ' + JSON.stringify(d[i].map(q => [q.q, q.o])));
+    for (const q of m) vero(q.o.every(y => !/(?:zione|tion|ency)$/i.test(y)), 'astratto fra i concreti: ' + JSON.stringify(q.o));
+  }
+  const r = d[2].filter(q => q.t === 'mcq' && q.o[0] === 'Refraction');
+  vero(r.length >= 1 && r.every(q => q.o.length === 5 && q.o.every(y => /(?:tion|sion)$/.test(y))), 'Refraction: ' + JSON.stringify(r.map(q => q.o)));
+});
+// (9) consegne senza articolo con i verbi che non sono anche nomi («Explore changes…», «Confronta mitosi…»); controllo: «Design of…», «List prices…» sono nomi
+t('L1 (12/12 sera): consegne senza articolo («Explore changes…», «Confronta mitosi…»); «Design of…» e «List prices…» restano frasi (IT e EN, 3 materie)', () => {
+  for (const f of ['Explore changes in the demand curve when consumer income rises sharply.', 'Compare enzymes and hormones in terms of their speed of action in the body.',
+    'Confronta mitosi e meiosi indicando il numero delle cellule figlie prodotte.', 'Identifica tre esempi di forze che agiscono a distanza nella vita quotidiana.']) vero(!C.candidata(f), 'candidata: ' + f);
+  for (const f of ['Design of the study included two randomized groups of adult patients.', 'List prices of new cars rose faster than average wages during the last year.']) vero(C.candidata(f), 'esclusa per errore: ' + f);
+});
+// (10) flashcard dall'appunto: niente carte dagli enunciati d'esempio o di caso clinico incollati da un libro; prima e dopo la zona restano
+t('carte (12/12 sera): niente flashcard dall’enunciato di un esempio o di un caso clinico; le definizioni fuori dalla zona restano (IT e EN, 3 materie)', () => {
+  const T = ['L’osmosi è il passaggio di acqua attraverso una membrana semipermeabile.', 'ESEMPIO 3.2 Il moto del proiettile', 'Un proiettile è un corpo lanciato in aria che segue una traiettoria parabolica.',
+    'CASE STUDY Mr. Rossi, 68 years old', 'The patient is a retired teacher who reports chest pain after meals.', '', '', '', '', '',
+    'An enzyme is a protein that speeds up chemical reactions in the cell.'].join('\n');
+  const Q = C.carte(T).map(c => c.q);
+  vero(!Q.some(q => /proiettile|patient/i.test(q)), 'enunciato: ' + JSON.stringify(Q));
+  vero(Q.includes('Che cos’è l’osmosi?') && Q.some(q => /enzyme\?$/.test(q)), 'definizioni perse: ' + JSON.stringify(Q));
+});
 console.log('Cantiere ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

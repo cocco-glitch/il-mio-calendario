@@ -43,13 +43,18 @@ const CantiereQuiz = (() => {
   // 12/12 (passo 3, giudici ciechi: 19 domande del cantiere su 37 bocciate erano frasi che non stanno in piedi da sole o righe di tabella):
   // rimando alla frase prima anche a metà frase («ciò», «in questi casi», «infatti», «this», «however»; non «quindi», «thus»: concludono, ma la frase regge), esempio, voce dell'autore («Introdurremo»,
   // «abbiamo visto», «we», «you»), consegna di un esercizio in testa («Design…», «Explore…», «Osserva…»), parte di figura «(b)», riga di tabella («Per X: 400 mg», «2–4 (…) compresse», «(nomi) 1–4», intestazioni incollate)
+  // 12/12 sera (voce 56, rigiudizio: «Explore bending of light…»): i verbi di consegna che non sono anche nomi (explore, observe, compare…) bastano da soli;
+  // quelli che lo sono («Use of antacids…», «Design», «List», «Leggi e principi…») solo con l'articolo o una parola interrogativa dopo
   const CONTESTO = RegExp(String.raw`\b(?:ciò|quest[oaie]|quest['’]\w*|codest\w+|suddett\w+|predett\w+|infatti|invece(?! d)|tuttavia|per esempio|ad esempio|`
     + String.raw`this|these|those|such(?! as)|however|instead(?! of)|indeed|for (?:example|instance)|e\.g|we|our|you|your|`
-    + String.raw`\w{2,}(?:iamo|eremo|iremo)|\w+rremo|siamo|saremo|avremo|potremo|dovremo|vedremo|faremo)(?![\wÀ-ÿ])|\((?:[a-h]|i{1,3}|iv)\)|[A-Za-zÀ-ÿ)]:\s*\d|^(?:design|explore|see|try|use|observe|compare|predict|discuss|list|identify|draw|write|look|click|watch|read|progetta|esplora|osserva|prova|usa|confronta|prevedi|discuti|elenca|identifica|disegna|scrivi|guarda|leggi)\s+(?:l['’]|\d|(?:the|an?|how|what|which|why|whether|your|il|lo|la|i|gli|le|una?|uno|come|quale|quali|perché|se)(?![\wÀ-ÿ]))|^\d[\d.,]*\s*(?:[–-]\s*\d+\s*)?\(|\)\s*\d`, 'i');
+    + String.raw`\w{2,}(?:iamo|eremo|iremo)|\w+rremo|siamo|saremo|avremo|potremo|dovremo|vedremo|faremo)(?![\wÀ-ÿ])|\((?:[a-h]|i{1,3}|iv)\)|[A-Za-zÀ-ÿ)]:\s*\d|^(?:design|see|try|use|list|draw|write|look|click|watch|read|progetta|prova|usa|elenca|disegna|scrivi|guarda|leggi)\s+(?:l['’]|\d|(?:the|an?|how|what|which|why|whether|your|il|lo|la|i|gli|le|una?|uno|come|quale|quali|perché|se)(?![\wÀ-ÿ]))|^(?:explore|observe|compare|predict|discuss|identify|esplora|osserva|confronta|prevedi|discuti|identifica)\s|^\d[\d.,]*\s*(?:[–-]\s*\d+\s*)?\(|\)\s*\d`, 'i');
   const pulisci = (s: string) => s.replace(/\*+|(?<=\s)_+|_+(?=\s)/g, '').replace(RIF, '').replace(/\s+/g, ' ').trim();
   const parole = (s: string) => s.split(' ').filter(Boolean).length;
   const n2 = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"“”‘’'*]/g, '').replace(/\s+/g, ' ').trim();
   const radice = (w: string) => { const l = n2(w); return l.length >= 6 ? l.slice(0, 5) : l; };
+  // nome astratto (morfologia di inglese e italiano): -tion/-sion, -ity, -ency, -ism; -zione/-sione, -ità, -enza, -ismo, con almeno 3 lettere prima
+  // («Prism», «Cation», «City» non lo sono; restano fuori «Station», «Organism»: si perde al più un distrattore)
+  const ASTRATTO = /[a-zà-ÿ]{3}(?:[st]ion|ity|ency|ism|[sz]ione|ità|enza|ismo)$/i;
   const maiuscola = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   const minuscola = (s: string) => /^[A-Z][a-z]{0,3}['’]/.test(s) || FUNZ.has(s.split(/[\s'’]/)[0].toLowerCase()) && /^[A-ZÀ-Ý][a-zà-ÿ]*$/.test(s.split(/[\s'’]/)[0]) || /^[A-ZÀ-Ý][a-zà-ÿ]/.test(s) && !/[A-Z]/.test(s.slice(1)) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
   const senzaPunto = (s: string) => s.replace(/[\s.!…:;,]+$/, '');
@@ -172,7 +177,10 @@ const CantiereQuiz = (() => {
     // l = 0: della stessa categoria (se c'è); l = 1, per completare a 4 (12/12: con 3 organuli su 6 termini spariva una domanda buona): nessuno di un'altra categoria
     const pari = (e: DefCantiere, f?: DefCantiere, l = 0, c = cat(e.x)) => !f || f !== e && f.pl === e.pl && !uguali(f.d, e.d) && (l ? !cat(f.x) || !!GX.get(n2(f.x))?.has(c || '') : !c || !!GX.get(n2(f.x))?.has(c));
     const quattro = (a: string[], b: string[]) => [...a, ...b.filter(y => !a.some(z => radice(z) === radice(y)))].slice(0, 4);
-    const fratelli = (x: string, q: string, e = DX.get(n2(x))) => e ? quattro(...[0, 1].map(l => distrattori(x, K.filter(y => pari(e, DX.get(n2(y)), l)), q)) as [string[], string[]]) : distrattori(x, K, q);
+    // 12/12 sera (voce 56, rigiudizio: «Constipation» fra i lassativi, «Laxative dependency» fra i liquidi): se x ha una categoria, un termine fuori da quella
+    // (senza definizione, o che completa a 4) fa da distrattore solo se è astratto come x (nome di processo, condizione o qualità, o no)
+    const fratelli = (x: string, q: string, e = DX.get(n2(x)), c = cat(x), K2 = K.filter(y => !c || !!GX.get(n2(y))?.has(c) || ASTRATTO.test(y) === ASTRATTO.test(x))) =>
+      e ? quattro(...[0, 1].map(l => distrattori(x, K2.filter(y => pari(e, DX.get(n2(y)), l)), q)) as [string[], string[]]) : distrattori(x, K2, q);
     for (const [n, d] of defs) {
       if (out.length >= (o.max || 1e9)) break;
       if (defs.some(([, e]) => e !== d && uguali(e.d, d.d))) { fatte.add(n); continue; }   // un'altra definizione dice quasi lo stesso: nessuna risposta difendibile, nemmeno da completare
@@ -224,13 +232,13 @@ const CantiereQuiz = (() => {
   /** Flashcard da un appunto (prima Locale.carteDaTesto, app.js, solo italiano): righe di glossario «**X**: …» e «X: …», definizioni L2
    *  in italiano e in inglese (anche brevi: 3 parole), formule «X = …». Una carta per riga; le righe «domanda :: risposta» sono già carte. */
   function carte(testo: string, max = 12): { q: string; r: string }[] {
-    const o: { q: string; r: string }[] = [], visti = new Set<string>();
+    const o: { q: string; r: string }[] = [], visti = new Set<string>(), righe = testo.split('\n'), Z = zona(righe);   // 12/12 sera: niente carte dagli enunciati d'esercizio
     const add = (q: string, r: string) => { q = q.trim().replace(/\s+/g, ' '); r = r.trim().replace(/\s+/g, ' ').replace(/[.;]$/, ''); const k = n2(q);
       if (q.length >= 8 && r.length >= 2 && r.length <= 140 && !visti.has(k)) { visti.add(k); o.push({ q, r }); } };
-    for (const riga of testo.split('\n')) {
+    for (const [i, riga] of righe.entries()) {
       // 12/12: il connettivo in testa («Infatti…», «However,…») si toglie, la definizione sta in piedi da sola; consegne, rimandi e voce dell'autore no
       const l = riga.replace(/^[-*•\s]+/, '').trim().replace(/^(?:infatti|invece|tuttavia|inoltre|quindi|dunque|per esempio|ad esempio|indeed|however|instead|moreover|thus|therefore|for example|for instance),?\s+/i, '');
-      if (o.length >= max) break; if (!l || /::/.test(l)) continue;
+      if (o.length >= max) break; if (!l || /::/.test(l) || Z.has(i)) continue;
       let m = /^\*\*(.{2,60})\*\*\s*[:\-–]\s*(.{3,140})$/.exec(l) || /^([A-ZÀ-Ý][^:]{2,50}):\s+(.{3,140})$/.exec(l);
       if (m && !CONTESTO.test(m[1])) { add('Che cos’è ' + m[1].replace(/\*/g, '') + '?', m[2]); continue; }
       if (CONTESTO.test(l)) continue;
