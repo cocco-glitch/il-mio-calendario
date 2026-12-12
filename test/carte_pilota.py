@@ -47,11 +47,14 @@ with sync_playwright() as p:
     pg.evaluate(APRI); pg.wait_for_selector('.cp-pilota .cp-barra', state='attached')
     ok(pg.locator('.carta.cp-entra').count() == 1, 'la carta entra con il movimento')
     ok(pg.evaluate("getComputedStyle(document.querySelector('.cp-barra')).width") == '0px', 'barra vuota alla prima carta')
+    # 12/12: WebKit in CI può tenere fermo l'orologio della transizione (width 0 per 3 s anche con --cp già al 17%,
+    # visto che il premio, messo dalla stessa dopo(), c'era). Qui si prova la larghezza resa dal CSS, non l'animazione.
+    pg.evaluate("document.querySelector('.cp-barra').style.transition = 'none'")
     voto(pg, 3)
     ok(pg.locator('.cp-premio').count() == 1 and '+' in pg.locator('.cp-premio b').inner_text(), 'dopo «Bene» il premio «+N» (%s)' % pg.locator('.cp-premio').inner_text().replace('\n', ' '))
     try: pg.wait_for_function("parseFloat(getComputedStyle(document.querySelector('.cp-barra')).width) > 0", timeout=3000); avanza = True   # 11/12: la barra si allarga con una transizione (WebKit dà 0 al primo istante)
     except Exception: avanza = False
-    ok(avanza, 'la barra avanza')
+    ok(avanza, 'la barra avanza (%s)' % pg.evaluate("(e => getComputedStyle(e).getPropertyValue('--cp') + ' → ' + getComputedStyle(e).width)(document.querySelector('.cp-barra'))"))
     ok(pg.evaluate("document.querySelector('.cp-serie').hidden"), 'serie nascosta sotto 2')
     voto(pg, 4)
     ok(pg.evaluate("!document.querySelector('.cp-serie').hidden && document.querySelector('.cp-serie').textContent") == '2', 'serie di 2 carte ricordate')
