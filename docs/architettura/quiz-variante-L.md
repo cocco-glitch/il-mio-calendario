@@ -147,6 +147,25 @@ Stesse unità dei registri v6e (`--testo`), semi 23 e 26, 12 domande per unità;
 - **Rumore fra giri:** A chimica-it costa 6.435 tok/pronta qui e 2.839 nel v6e sullo stesso testo (×2,3). Con un giro per braccio le differenze di token del ±20–30% non si distinguono dal rumore: BCF è −67% su chimica-it e +33% su fisica EN rispetto ad A.
 - **Conseguenza:** il braccio L di questo giro è per il 93% ripiego BCF; il passo 3 non può giudicare L. Prima vanno corrette le cause 1 e 2, poi si ripete solo L.
 
+### Passo 2b · solo L, dopo le correzioni delle cause 1 e 2 (12/12, commit 128aa7d)
+Stessi semi e unità del passo 2. Correzioni: i completamenti con sole «parole inglesi» vanno a L7 (domanda e risposte tradotte nella stessa chiamata; il filtro controlla anche le risposte); la coda passa al cervello l'unità intera (`unita`), `CantiereQuiz.scegli` prende prima le domande della finestra e aggiunge ai revisori le pagine citate fuori finestra. 2 giri, 17 min 39 s, 243.442 token, 0 €.
+
+| giro | pronte | dal cantiere (pronte) | cantiere → revisori | candidate | scarto | token | tok/pronta | car d'ingresso/pronta | chiamate genera |
+|---|---|---|---|---|---|---|---|---|---|
+| BCF chimica-it (passo 2) | 36 | — | — | 45 | 20% | 77.388 | 2.150 | 4.558 | 8 |
+| L chimica-it (passo 2) | 36 | 5 | 6/17 | 60 | 40% | 105.095 | 2.919 | 5.850 | 12 |
+| **L chimica-it (2b)** | 36 | **12** (3 completamenti) | **15/17** | 54 | 33% | 107.282 | 2.980 | 6.351 | 11 |
+| BCF fisica EN (passo 2) | 36 | — | — | 62 | 42% | 121.596 | 3.378 | 8.245 | 16 |
+| L fisica EN (passo 2) | 36 | 0 | 0/26 | 61 | 41% | 116.688 | 3.241 | 8.255 | 16 |
+| **L fisica EN (2b)** | 36 | **3, tutte sbagliate** | 6/26 | 83 | 57% | 136.160 | 3.782 | 9.627 | 19 |
+
+- **Chimica-it:** le cause 1 e 2 erano quelle giuste (dal cantiere 5 → 12 pronte, 15 domande su 17 arrivano ai revisori), ma i token non scendono.
+- **Causa 4, ripiego per blocco:** un blocco coperto in parte chiama comunque l'AI con tutta la finestra di pagine; il cantiere risparmia solo l'uscita della scrittura (chimica-it: genera 14.021 token d'uscita contro 15.746 di BCF) e le chiamate di scrittura non calano (11 contro 8). **Tetto strutturale di L:** il cantiere sostituisce solo chi scrive, non i revisori; la scrittura pesa il 31–48% dei token dei giri, quindi a copertura c il risparmio massimo è circa c × 37–47% (chimica-it, c = 33%: −12…−16%; farmacologia, c ≈ 100%: −37…−47%).
+- **Causa 5, domande del cantiere riproposte:** una domanda del cantiere scartata dopo i revisori non entra in `gia` (risultati + sospese) e il blocco dopo la ripropone: su fisica EN 32 passaggi al cieco per 8 domande distinte («The luminous flux of a bulb…» 7 volte), 26 scarti «inglese». Si paga più volte la stessa domanda.
+- **Causa 6, numeri rotti dal PDF (difetto di precisione):** «2,000 lm» letto come 2 lm (separatore delle migliaia preso per decimale), «3.00 10 8 m/s» → «8 m/s» e «the r 2 term» → «2 term» (esponente perso nell'estrazione). Il cieco sceglie l'opzione più vicina e L7 le traduce: sono le 3 pronte del cantiere su fisica EN, tutte sbagliate. L è spenta per difetto (`imc-quiz-variante`), quindi non arrivano all'utente. Nel banco a 0 token sui 6 libri il caso riguarda 2 domande numeriche su 54.
+- **Rumore dei token:** i modelli che ragionano contano il ragionamento nell'uscita (revisiona: command-a-plus circa 2.700 token d'uscita a chiamata, command-a-03 circa 260); quale modello risponde dipende dalle quote. Per confrontare le varianti si usano i caratteri d'ingresso per pronta e le chiamate, non i token d'uscita.
+- **Conseguenza:** il passo 3 non si lancia; prima vanno corrette le cause 6 (precisione) e 5 (spreco), e va decisa la 4 (ripiego per unità) sapendo il tetto.
+
 ### Passo 3 · giudici ciechi
 - Opus giudica tutte le pronte e le sospese, mescolate senza il braccio.
 - Seconda lettura Sonnet sul 30%, per l'accordo tra giudici.
