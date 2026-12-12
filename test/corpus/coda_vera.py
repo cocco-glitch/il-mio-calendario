@@ -156,10 +156,13 @@ for l in out['lavori']:
     righe.append({'argomento': l['argomento'][:60], 'q': l['quantita'], 'pronte': pronte, 'stato': l['stato'], 'lotti': len(l['lotti']), 'auto': l['autoGiri'],
                   'richieste': sum(x['richieste'] for x in l['lotti']), 'ottenute': sum(x['ottenute'] for x in l['lotti']), 'sospese': len(l['sospese']), 'motivo': l['ultimoErrore']})
 s = time.time() - t0
+# 12/12 criterio 8 di «motore quiz pronto» (utente): tempo di creazione. tPrimaSessione = secondi alla 12ª pronta (si può già studiare);
+# minPer200 = proiezione lineare a 200 pronte (ottimistica: a 200 le quote gratuite pesano di più); con oltreTetto il tempo è censurato (vero > misurato)
+t12 = next((x['t'] for x in passi if sum(min(v, q) for _, _, v, q, _ in x['stati']) >= 12), None)
 riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta, 'variante': arg.variante, 'finestra': arg.finestra, 'perche': arg.perche, 'chiavi': CHIAVI, 'unita': len(unita), 'q': arg.q,
              'richieste': tot_r, 'pronte': tot_p, 'tasso': round(tot_p / tot_r, 3) if tot_r else 0, 'complete': sum(1 for x in righe if x['stato'] == 'completato'),
              'resaLotti': round(sum(x['ottenute'] for x in righe) / max(1, sum(x['richieste'] for x in righe)), 3),
-             's': round(s), 'oltreTetto': fermo, 'chiamate': len(out['chiamate']), 'errori': len([x for x in out['chiamate'] if x.get('errore')]),
+             's': round(s), 'oltreTetto': fermo, 'tPrimaSessione': t12, 'sPerPronta': round(s / tot_p, 1) if tot_p else None, 'minPer200': round(s / tot_p * 200 / 60, 1) if tot_p else None, 'chiamate': len(out['chiamate']), 'errori': len([x for x in out['chiamate'] if x.get('errore')]),
              'tokIn': out['tokIn'], 'tokOut': out['tokOut'], 'tokPerPronta': round((out['tokIn'] + out['tokOut']) / tot_p) if tot_p else None,
              'C1': ctrl['C1'], 'C2': ctrl['C2'], 'C3': ctrl['C3'], 'controllate': ctrl['n'], 'candidate': ctrl.get('candidate', 0), 'revisionate': ctrl.get('revisionate', 0), 'lottiSenzaEsito': ctrl.get('lottiSenzaEsito', 0),
              # 09/12 ⭐ scarto minimo: (candidate − pronte) / candidate 
