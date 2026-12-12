@@ -20,7 +20,7 @@ window.prepara = (chiavi, fn, liste) => {
   for (const p in chiavi) IA.impostaChiave(p, chiavi[p]);
   IA.azzera(); window.LOG = [];
   const L = Object.assign({ groq: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], googleapis: ['gemini-3.8-flash', 'gemini-3.1-flash-lite'],
-    requesty: ['google/gemini-2.5-flash', 'openai/gpt-4o-mini'], cohere: ['command-a-03-2025'] }, liste || {});
+    requesty: ['nvidia/nemotron-3-ultra-550b-a55b', 'google/gemma-4-31b-it'], cohere: ['command-a-03-2025'] }, liste || {});
   window.fetch = async (u, o) => { u = String(u); const host = new URL(u).host, chi = host.split('.').slice(-2, -1)[0];
     if (u.endsWith('/models')) return L[chi] ? new Response(JSON.stringify({ data: L[chi].map(id => ({ id })) })) : new Response('{}', { status: 500 });
     const c = JSON.parse(o.body); LOG.push(chi + ' ' + c.model);
@@ -127,15 +127,15 @@ with sync_playwright() as p:
     ok('xkiro' in r['t'] and 'Telegram' in r['t'] and 'Mistral' not in r['t'] and 'OpenRouter' not in r['t'] and 'Strict Privacy' in r['t'] and '(Gemini)' in r['t'], 'impostazioni: spunta Telegram, niente Mistral/OpenRouter; R6 (U-041): Strict Privacy compare, con Gemini marcato')
     ok('mistral' not in r['st'] and 'openrouter' not in r['st'], 'stato fornitori senza Mistral/OpenRouter %s' % r['st'])
 
-    # --- Requesty: 404 / modello scaduto → subito il seguente, senza riprovare ---
-    r = E("""async () => { prepara({ requesty: 'rqKey' }, (h, c) => c.model === 'google/gemini-2.5-flash' ? { status: 404, body: { error: { message: 'model not found' } } } : null);
+    # --- Requesty: 404 / modello scaduto → subito il seguente, senza riprovare (12/12: listino coi modelli gratuiti attuali) ---
+    r = E("""async () => { prepara({ requesty: 'rqKey' }, (h, c) => c.model === 'nvidia/nemotron-3-ultra-550b-a55b' ? { status: 404, body: { error: { message: 'model not found' } } } : null);
       const a = await chiedi('ciao'); const la = LOG.slice(); const b = await chiedi('ciao'); const nb = LOG.length;
-      prepara({ requesty: 'rqKey' }, (h, c) => c.model === 'google/gemini-2.5-flash' ? { status: 400, body: { error: { message: 'Model has expired' } } } : { body: { choices: [{ message: { content: '{"ok":true}' } }] } });
+      prepara({ requesty: 'rqKey' }, (h, c) => c.model === 'nvidia/nemotron-3-ultra-550b-a55b' ? { status: 400, body: { error: { message: 'Model has expired' } } } : { body: { choices: [{ message: { content: '{"ok":true}' } }] } });
       let d; try { d = (await IA.chiedi([{ role: 'user', content: 'json' }], 'genera')).modello; } catch (e) { d = 'ERR ' + e.message; }
       return { a, la, b, nb, lb: LOG.slice(), d }; }""")
-    ok(r['a'] == 'ok openai/gpt-4o-mini' and r['la'] == ['requesty google/gemini-2.5-flash', 'requesty openai/gpt-4o-mini'], 'Requesty 404 → seguente %s' % r['la'])
-    ok(r['b'] == 'ok openai/gpt-4o-mini' and r['nb'] == 3, 'modello sparito poi saltato (%s chiamate)' % r['nb'])
-    ok(r['lb'] == ['requesty google/gemini-2.5-flash', 'requesty openai/gpt-4o-mini'] and r['d'] == 'openai/gpt-4o-mini', '400 «expired» in JSON: nessuna riprova senza response_format %s' % r['lb'])
+    ok(r['a'] == 'ok google/gemma-4-31b-it' and r['la'] == ['requesty nvidia/nemotron-3-ultra-550b-a55b', 'requesty google/gemma-4-31b-it'], 'Requesty 404 → seguente %s' % r['la'])
+    ok(r['b'] == 'ok google/gemma-4-31b-it' and r['nb'] == 3, 'modello sparito poi saltato (%s chiamate)' % r['nb'])
+    ok(r['lb'] == ['requesty nvidia/nemotron-3-ultra-550b-a55b', 'requesty google/gemma-4-31b-it'] and r['d'] == 'google/gemma-4-31b-it', '400 «expired» in JSON: nessuna riprova senza response_format %s' % r['lb'])
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)), *err, sep='\n')
 raise SystemExit(1 if err else 0)
