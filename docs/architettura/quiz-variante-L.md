@@ -183,6 +183,19 @@ Correzioni: niente domande numeriche da esponenti persi, apici dell'unità e mig
 - **Fisica EN, causa 7, completamenti tradotti a metà:** 9 domande del cantiere arrivate a L7, 0 pronte. Il revisore vero traduce la domanda ma non manda «risposte» (la scrive nella riga «In sintesi» dei passaggi o sotto «opzioni»), oppure toglie «……» lasciando la risposta nella domanda; la risposta inglese restava e il filtro scartava. Riparato a 0 token in `campiNuovi` (commit 2c461b1, dopo il giro).
 - **Chimica-it:** il cantiere copre il 39% (14/36) ma i token per pronta restano quelli di BCF (+4%, dentro il rumore): la causa 4 (ripiego per blocco) resta.
 
+### Passo 2d · fisica L dopo la causa 7, farmacologia BCF di riferimento (12/12, commit 4b811f0)
+Fisica EN rifatta con i completamenti tradotti riparati (2c461b1); farmacologia con il braccio BCF che mancava. 2 giri, 5 min 56 s, 162.039 token, 0 €, 0 errori dei fornitori.
+
+| giro | pronte | dal cantiere | candidate | scarto | token | tok/pronta | car d'ingresso/pronta | chiamate genera |
+|---|---|---|---|---|---|---|---|---|
+| BCF fisica EN (passo 2) | 36 | — | 62 | 42% | 121.596 | 3.378 | 8.245 | 16 |
+| **L fisica EN (2d)** | 36 | **4** (completamenti tradotti) | 51 | **29%** | 87.183 | **2.422** | **6.294** | **10** |
+| **BCF farmacologia (2d)** | 36 | — | 42 | **14%** | 74.856 | 2.079 | 4.294 | 8 |
+| L farmacologia (2c) | 36 | 32 | 46 | 22% | 57.763 | 1.605 | 4.037 | 2 |
+
+- **Fisica EN:** la causa 7 è chiusa (4 completamenti del cantiere arrivano tradotti e pronti; nel 2c erano 0). Rispetto a BCF: −24% di caratteri d'ingresso per pronta, 10 chiamate di scrittura invece di 16, scarto 29% contro 42%. Il cantiere copre solo il 4/36: il risparmio viene soprattutto da meno scarti (4 ancora per «inglese»), quindi va confermato con un secondo seme prima di attribuirlo a L.
+- **Farmacologia:** L scrive con 2 chiamate invece di 8 e usa −23% di token per pronta, ma i caratteri d'ingresso calano solo del 6% (i revisori leggono tutto come in BCF, e L7 traduce le domande del cantiere) e lo scarto sale da 14% a 22% (8 scarti «inglese»). Lo scarto peggiore va contro la regola dello scarto minimo: è la prima cosa da guardare dopo i giudici.
+
 ### Passo 3 · giudici ciechi
 - Opus giudica tutte le pronte e le sospese, mescolate senza il braccio.
 - Seconda lettura Sonnet sul 30%, per l'accordo tra giudici.
