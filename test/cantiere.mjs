@@ -347,6 +347,15 @@ t('L2-L4 (12/12): definizioni quasi uguali → nessuna domanda su quei termini; 
   vero(['normal', 'inferior'].every(x => items.inv_en.d.some(q => q.t === 'mcq' && n2l(q.o[0]) === x)), 'più/meno: ' + JSON.stringify(items.inv_en.d.map(q => q.o && q.o[0])));
 });
 function n2l(x) { return String(x).toLowerCase(); }
+t('carte (12/12): flashcard dall’appunto senza connettivo in testa (riparata), senza consegne né voce dell’autore; glossario con numero resta (IT e EN, 4 materie)', () => {
+  const T = ['Infatti l’osmosi è il passaggio di acqua attraverso una membrana semipermeabile.', 'However, an enzyme is a protein that speeds up chemical reactions.',
+    'Osserva la figura: il nucleo è la regione che contiene il DNA.', 'Our model is a simplified description of the market economy.',
+    'In questi casi il naloxone è un antagonista che blocca i recettori oppioidi.', 'Numero di Avogadro: 6,022 × 10^23 particelle per mole.'].join('\n');
+  const Q = C.carte(T).map(c => c.q);
+  vero(Q.includes('Che cos’è l’osmosi?') && Q.some(q => /enzyme\?$/.test(q)), 'riparate: ' + JSON.stringify(Q));
+  vero(!Q.some(q => /infatti|however|osserva|our model|naloxone/i.test(q)), 'senza contesto: ' + JSON.stringify(Q));
+  vero(Q.includes('Che cos’è Numero di Avogadro?'), 'glossario perso: ' + JSON.stringify(Q));
+});
 t('daTesto (12/12): Crea quiz «dal testo» non completa frasi senza contesto né consegne, nemmeno senza definizioni (IT e EN, 3 materie)', () => {
   const T = 'Osserva la figura e descrivi la struttura della membrana della cellula vegetale.\nCiò spiega perché le cellule muscolari contengono moltissimi mitocondri attivi.\n'
     + 'Design an experiment to measure the specific heat of a metal block with a calorimeter.\nThis explains why central banks raise interest rates when inflation persists.\n'

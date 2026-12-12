@@ -222,9 +222,12 @@ const CantiereQuiz = (() => {
     const add = (q: string, r: string) => { q = q.trim().replace(/\s+/g, ' '); r = r.trim().replace(/\s+/g, ' ').replace(/[.;]$/, ''); const k = n2(q);
       if (q.length >= 8 && r.length >= 2 && r.length <= 140 && !visti.has(k)) { visti.add(k); o.push({ q, r }); } };
     for (const riga of testo.split('\n')) {
-      const l = riga.replace(/^[-*•\s]+/, '').trim(); if (o.length >= max) break; if (!l || /::/.test(l)) continue;
+      // 12/12: il connettivo in testa («Infatti…», «However,…») si toglie, la definizione sta in piedi da sola; consegne, rimandi e voce dell'autore no
+      const l = riga.replace(/^[-*•\s]+/, '').trim().replace(/^(?:infatti|invece|tuttavia|inoltre|quindi|dunque|per esempio|ad esempio|indeed|however|instead|moreover|thus|therefore|for example|for instance),?\s+/i, '');
+      if (o.length >= max) break; if (!l || /::/.test(l)) continue;
       let m = /^\*\*(.{2,60})\*\*\s*[:\-–]\s*(.{3,140})$/.exec(l) || /^([A-ZÀ-Ý][^:]{2,50}):\s+(.{3,140})$/.exec(l);
-      if (m) { add('Che cos’è ' + m[1].replace(/\*/g, '') + '?', m[2]); continue; }
+      if (m && !CONTESTO.test(m[1])) { add('Che cos’è ' + m[1].replace(/\*/g, '') + '?', m[2]); continue; }
+      if (CONTESTO.test(l)) continue;
       const d = definizione(l, 3);
       if (d) { add(d.inv ? (d.pl ? 'Come si chiamano ' : 'Come si chiama ') + minuscola(d.d) + '?' : (d.pl ? 'Che cosa sono ' : 'Che cos’è ') + minuscola(d.xs) + '?', d.inv ? d.x : d.d); continue; }
       m = /^([A-Za-zΔρλνμ][\w ]{0,30})\s*=\s*([^=]{2,60})$/.exec(l);
