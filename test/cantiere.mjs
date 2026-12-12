@@ -437,5 +437,53 @@ t('carte (12/12 sera): niente flashcard dall’enunciato di un esempio o di un c
   vero(!Q.some(q => /proiettile|patient/i.test(q)), 'enunciato: ' + JSON.stringify(Q));
   vero(Q.includes('Che cos’è l’osmosi?') && Q.some(q => /enzyme\?$/.test(q)), 'definizioni perse: ' + JSON.stringify(Q));
 });
+
+// 13/12 (prevalenza 0 token, passo 2; voce 56: 11 bocciate su 22 per ambiguità di classe): le frasi che definiscono le altre opzioni vanno ai revisori
+t('_riv (13/12): le multiple e i completamenti del cantiere portano le frasi che definiscono le altre opzioni, mai la propria (IT e EN, 4 materie)', () => {
+  for (const [k] of [...IT, ...EN]) {
+    const { frasi, d } = items[k], m = d.filter(x => x.t === 'mcq' && (x.tipo === 'T1' || x.tipo === 'T2'));
+    vero(m.length && m.every(x => x._riv && x._riv.length), k + ': multiple senza frasi rivali ' + JSON.stringify(m.filter(x => !x._riv).map(x => x.q)));
+    for (const x of m) for (const r of x._riv) {
+      vero(frasi.includes(r.t) && r.t !== x.cit[0].t && r.f === x.cit[0].f, k + ': frase rivale fuori posto ' + JSON.stringify(r));
+      const n = s => s.toLowerCase();
+      vero(x.o.slice(1).some(o => n(r.t).includes(n(o))), k + ': la frase rivale non definisce un distrattore: ' + r.t + ' / ' + JSON.stringify(x.o));
+    }
+  }
+});
+{ // revisori finti: il cieco risponde A (mescolaU della sandbox = identità, la corretta resta prima) senza rilievi, il secondo conferma tutto
+  const LONTANE_IT = ['Nel laboratorio si lavora sempre con guanti e occhiali di protezione adatti al reagente.', 'Le soluzioni si preparano versando lentamente il reagente nell’acqua fredda.',
+    'Ogni contenitore riporta un’etichetta leggibile con la data di preparazione e il nome del reagente.', 'Il banco di lavoro va pulito con cura al termine di ciascuna esercitazione pratica.'];
+  const LONTANE_EN = ['Students should read each chapter before the weekly seminar and bring their notes.', 'The final exam covers every topic discussed during the semester in the main lectures.',
+    'Office hours are held every Tuesday afternoon in the department building next to the library.', 'Late assignments lose ten percent of their grade for each day after the deadline.'];
+  const CASI = [['chimica IT', 5, 'L’acido solforico è un acido forte che si dissocia completamente in acqua liberando due protoni.', 'L’acido nitrico è un acido forte che si dissocia completamente in acqua e ossida molti metalli.', LONTANE_IT,
+      'Come si chiama un acido forte che si dissocia completamente in acqua liberando due protoni?', ['Acido solforico', 'Acido nitrico', 'Acido acetico', 'Acido citrico', 'Acido fosforico'], 'L’acido perclorico è un acido forte che si dissocia completamente in acqua.'],
+    ['economia EN', 40, 'A tariff is a tax that a government places on imported goods to raise their price.', 'A quota is a limit that a government places on the quantity of imported goods.', LONTANE_EN,
+      'What is a tax that a government places on imported goods to raise their price called?', ['Tariff', 'Quota', 'Subsidy', 'Embargo', 'Dumping'], 'An embargo is a ban that a government places on trade with a country.']];
+  for (const [nome, p, def, rivale, lontane, q, o, assente] of CASI) {
+    const nomeT = 'Finestra B (13/12, ' + nome + '): il revisore cieco e quello delle correzioni leggono la frase che definisce l’altra opzione, anche lontana; quella fuori dalle fonti arriva con la sua pagina';
+    try {
+      // la frase rivale sta dopo 4 frasi lontane: fuori dalla finestra ± 2 della citazione, che resta più corta del testo intero
+      const T = testo([[p, [def, ...lontane, rivale].join(' ')]]);
+      const pr = [], vecchia = sb.IA.chiedi;
+      sb.IA.chiedi = async (msg) => { const c = msg[msg.length - 1].content; pr.push(c);
+        return pr.length === 1 ? { j: { esiti: [{ i: 0, risposta: 'A', ambigua: false, errori_contenuto: '', errori_italiano: '', applicazione_verificata: true }] }, modello: 'finto', prov: 'groq' }
+          : { j: { correzioni: [{ i: 0, corretta_ok: true, distrattori_errati: [false, false, false, false], perche_ok: [true, true, true, true], passaggi_ok: true, problema: '' }] }, modello: 'finto', prov: 'groq' }; };
+      const d = { t: 'mcq', lv: 'Sbarramento', q, o, e: ['Il concetto: ' + def, 'Il ragionamento: la definizione nomina proprio ' + o[0] + '.', 'La conclusione: ' + o[0] + '.'], ew: ['a', 'b', 'c', 'd'], cit: [{ t: def, f: 'p. ' + p }],
+        _riv: [{ t: rivale, f: 'p. ' + p }, { t: assente, f: 'p. ' + (p + 50) }], _prov: 'cantiere' };
+      await sb.revisiona([d], [{ nome: 'libro', testo: T }], '', '', []);
+      sb.IA.chiedi = vecchia;
+      const fonti = c => c.slice(c.lastIndexOf('FONTI'));
+      vero(pr.length === 2, 'chiamate ai revisori: ' + pr.length);
+      for (const [k, c] of pr.entries()) {
+        const f = fonti(c);
+        vero(f.includes(def), 'revisore ' + (k + 1) + ': citazione assente');
+        vero(f.includes(rivale), 'revisore ' + (k + 1) + ': frase rivale assente dalla finestra');
+        vero(f.includes('[[p. ' + (p + 50) + ']]') && f.includes(assente), 'revisore ' + (k + 1) + ': frase rivale fuori dalle fonti assente o senza pagina');
+        vero(!f.includes(lontane[3]), 'revisore ' + (k + 1) + ': finestra B non usata (c’è il testo intero)');
+      }
+      ok++; console.log('  ✓ ' + nomeT);
+    } catch (e) { ko++; console.log('  ✗ ' + nomeT + ' — ' + (e && e.message)); }
+  }
+}
 console.log('Cantiere ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

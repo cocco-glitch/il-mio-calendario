@@ -7,7 +7,7 @@
 // ⭐ F: nessun «perché» dei distrattori (nasce quando lo studente sbaglia). Funzioni pure e deterministiche: stesso testo, stesse domande.
 // =====================================================================
 interface ItemCantiere { t: 'mcq' | 'fill'; lv: string; q: string; o?: string[]; a?: string[]; show?: string; e: string[]; ew: string[];
-  cit: { t: string; f?: string }[]; tipo: 'T1' | 'T2' | 'T3' | 'T4'; n: number }
+  cit: { t: string; f?: string }[]; tipo: 'T1' | 'T2' | 'T3' | 'T4'; n: number; _riv?: { t: string; f?: string }[] }
 interface DefCantiere { x: string; xs: string; d: string; pl: boolean; inv: boolean; alt: string[] }
 
 const CantiereQuiz = (() => {
@@ -164,10 +164,14 @@ const CantiereQuiz = (() => {
   function genera(frasi: string[], pag: string[], o: { max?: number } = {}): ItemCantiere[] {
     const out: ItemCantiere[] = [], K = chiavi(frasi), defs: [number, DefCantiere][] = [];
     const Z = zona(frasi); frasi.forEach((s, n) => { const d = s && !Z.has(n) && candidata(s) && definizione(s); if (d) defs.push([n, d]); });
-    const cit = (n: number) => [pag[n] ? { t: frasi[n], f: pag[n] } : { t: frasi[n] }];
+    const c1 = (n: number) => pag[n] ? { t: frasi[n], f: pag[n] } : { t: frasi[n] }, cit = (n: number) => [c1(n)];
+    // 13/12 (prevalenza 0 token, passo 2; voce 56: 11 bocciate su 22 per ambiguità di classe): le frasi che definiscono le altre opzioni (un termine o
+    // una definizione) vanno ai revisori nella finestra B, che così vedono se anche un'altra opzione risponde; lo studente non le legge
+    const NX = new Map<string, number>(); defs.forEach(([n, d]) => { NX.set(n2(d.x), n); NX.set(d.d, n); });
+    const riv = (n: number, alt: string[]) => { const r = [...new Set(alt.map(y => NX.get(y) ?? NX.get(n2(y))))].filter((j): j is number => j !== undefined && j !== n).slice(0, 4).map(c1); return r.length ? { _riv: r } : {}; };
     const mcq = (tipo: ItemCantiere['tipo'], n: number, q: string, c: string, alt: string[], cosa: string, lv = 'Sbarramento', f = maiuscola) => {
       const op = [f(c), ...alt.map(f)];
-      out.push({ t: 'mcq', lv, q, o: op, e: passi(cosa, frasi, pag, n, op[0]), ew: [], cit: cit(n), tipo, n });
+      out.push({ t: 'mcq', lv, q, o: op, e: passi(cosa, frasi, pag, n, op[0]), ew: [], cit: cit(n), ...riv(n, alt), tipo, n });
     };
     // categoria = genere comune ad almeno 3 termini definiti dell'unità («laxative» ×5): se la corretta ne fa parte, niente distrattori definiti come altro
     // (un sintomo fra i farmaci); sempre esclusi quelli di numero diverso e quelli con una definizione quasi uguale (anch'essi veri)
@@ -210,7 +214,7 @@ const CantiereQuiz = (() => {
       // le opzioni hanno la maiuscola solo se la chiave ce l'ha nella frase (in testa o nome proprio)
       if (alt.length === 4 && alterna++ % 2 === 0) { mcq('T1', n, testo, k, alt, 'il termine che completa la frase.', 'Sbarramento', /^[a-zà-ÿ]/.test(occ) ? minuscola : maiuscola); return; }
       out.push({ t: 'fill', lv: 'Completamento', q: testo, a: [k], show: k,
-        e: passi('la parola che completa la frase.', frasi, pag, n, k), ew: [], cit: cit(n), tipo: 'T3', n });
+        e: passi('la parola che completa la frase.', frasi, pag, n, k), ew: [], cit: cit(n), ...riv(n, alt), tipo: 'T3', n });
     });
     return out;
   }
