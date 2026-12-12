@@ -52,7 +52,7 @@ FONTI numerate ⟨n⟩ (numera(), già esiste)
 ### Moduli e file
 | Pezzo | Dove | Token | Note |
 |---|---|---|---|
-| L1–L5 «cantiere» | nuovo `src/su-richiesta/07-cantierequiz.ts`, chunk nuovo `quiz-cantiere.js` (tetto proposto 6 KB) | 0 | funzioni pure, testabili in Node come `FiltroQuiz` |
+| L1–L5 «cantiere» | nuovo `src/su-richiesta/07-cantierequiz.ts`, chunk nuovo `quiz-cantiere.js` (tetto 7 KB: proposto 6, alzato dall'utente il 12/12) | 0 | funzioni pure, testabili in Node come `FiltroQuiz` |
 | L6–L7 | `revisiona()` di `07-cervelloquiz.ts`, con l'opzione `finestra` (B) e l'opzione `senzaPerche` (F) | AI | nessun terzo revisore: si riusano le 2 chiamate di oggi |
 | B (finestra) | `citate()` → frasi citate ± 2 numerate al posto delle pagine intere | − | vale anche per il percorso AI di oggi |
 | C (regole corte) | `msgGenera()`: si tolgono le regole già imposte dallo schema JSON | − | solo il percorso AI |
