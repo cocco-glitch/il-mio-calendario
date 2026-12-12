@@ -86,7 +86,9 @@ const IA = (() => {
     // 12/12: il listino di xkiro cambia (deepseek-pro/kimi/nemotron passati a pagamento); i non disponibili per la chiave li toglie `idModelli`
     xkiro: { micro: [/qwen.*flash/, /nemotron/, /deepseek/], genera: [/qwen.*-max/, /deepseek-v\d.*pro/, /kimi/], revisiona: [/qwen.*-max/, /kimi/, /deepseek/], veloce: [/qwen.*flash/, /nemotron/, /deepseek/], lungo: [/qwen.*-max/, /qwen.*plus/, /kimi/], visione: [/qwen.*vl/, /nemotron.*-vl/, /-vl\b/] },
     cohere: { genera: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/, /command/], revisiona: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/] },
-    requesty: { genera: [/gemini.*flash(?!-lite)/, /gpt-.*mini/, /llama/], revisiona: [/gemini.*flash(?!-lite)/, /gpt-.*mini/], veloce: [/flash-lite|mini|small/] },
+    // 12/12: Requesty solo coi modelli a prezzo 0 (gli altri li toglie `idModelli`). Provati con chiave vera: nemotron-ultra 5 s, JSON e italiano corretti;
+    // gemma ~25 s ma non addestra sui dati (scelto con Strict Privacy). Fuori nemotron «lightning»: il ragionamento consuma tutti i token
+    requesty: { genera: [/nemotron-\d.*ultra/, /gemma/, /llama/], revisiona: [/nemotron-\d.*ultra/, /gemma/], veloce: [/nemotron-\d.*ultra/, /gemma/] },
   };
   /** Modelli gratuiti consigliati su xkiro (ID sempre con prefisso vendor obbligatorio). */
   const XKIRO_FREE = ['qwen/qwen3.8-max:free', 'qwen/qwen3.7-max:free', 'qwen/qwen3.5-plus:free'];
@@ -115,7 +117,8 @@ const IA = (() => {
    *  gemini-flash a 0,75 $/M: credito speso). Prezzo come input_price/output_price o pricing {input, output | prompt, completion}. */
   const aPagamento = (x: any) => { const p = x.pricing && !Array.isArray(x.pricing) ? x.pricing : {};
     return (x.access && x.access.available === false) || [x.input_price, x.output_price, p.input, p.output, p.prompt, p.completion].some(n => +n > 0); };
-  const idModelli = (j: any): string[] => ((j.data || j.models || []) as any[]).filter(x => x && !aPagamento(x))
+  /** Strict Privacy anche per modello: un gateway che dichiara data_used_for_training (Requesty) → con l'opzione attiva quel modello resta fuori. */
+  const idModelli = (j: any): string[] => ((j.data || j.models || []) as any[]).filter(x => x && !aPagamento(x) && !(x.data_used_for_training === true && opzioni().strictPrivacy))
     .map(x => String(x.id || x.name || '').replace(/^models\//, '')).filter(Boolean);
   /** Sceglie fino a 3 modelli per il ruolo, nell'ordine dei pattern; a parità la versione più alta. */
   function scegli(p: Prov, r: Ruolo, lista: string[] | null): string[] {
@@ -140,7 +143,8 @@ const IA = (() => {
   async function disponibili(p: Prov | boolean): Promise<string[] | null> {
     if (typeof p === 'boolean') p = p ? 'gemini' : 'groq';
     const k = chiave(p); if (!k) return [];
-    const ch = p + ':' + k.slice(-6), cl = (p === 'gemini' ? 'g' : p === 'groq' ? 'q' : p) + ':' + k.slice(-6);
+    const pv = opzioni().strictPrivacy ? ':p' : '';   // 12/12: elenco filtrato anche per privacy → memoria separata se l'opzione cambia
+    const ch = p + ':' + k.slice(-6) + pv, cl = (p === 'gemini' ? 'g' : p === 'groq' ? 'q' : p) + ':' + k.slice(-6) + pv;
     const c = disp[ch] || (() => { try { return JSON.parse(ls('imc-modelli-' + cl) || 'null'); } catch (_) { return null; } })();
     if (c && Date.now() - c.t < 12 * 36e5) return c.m;
     if (Date.now() - (ko[ch] || 0) < 12e4) return c ? c.m : null;
@@ -859,9 +863,11 @@ const IA = (() => {
     try { lista = idModelli(await leggiJson(r)); } catch (_) { /* elenco illeggibile: provo con la riserva */ }
     const modello = scegli(p, 'genera', lista)[0] || lista[0];
     if (!modello) return { ok: false, msg: '⚠️ Chiave ' + n + ' accettata, ma nessun modello utilizzabile nell\'elenco.' };
-    try { r = await richiesta(p, '/chat/completions', k, { model: modello, max_tokens: 20, temperature: 0, messages: [{ role: 'user', content: 'Rispondi solo: ok' }] }, modello); } catch (e) { return rete(e); }
+    try { r = await richiesta(p, '/chat/completions', k, { model: modello, max_tokens: 1024, temperature: 0, messages: [{ role: 'user', content: 'Rispondi solo: ok' }] }, modello); } catch (e) { return rete(e); }
     if (!r.ok) return conMotivo(r, 'risposta di ' + modello);
     let txt = ''; try { const j = await leggiJson(r); txt = String(j.choices?.[0]?.message?.content || '').trim(); } catch (_) { /* */ }
+    // 12/12: tetto 1024 (prima 20): i modelli che ragionano (gemma su Requesty) spendevano i 20 token nel ragionamento → «risposto vuoto» a torto;
+    // la risposta resta «ok», 1 token, e la Prova usa solo modelli gratuiti
     if (!txt) return { ok: false, msg: '⚠️ ' + n + ' (' + modello + ') ha risposto vuoto: riprova.' };
     if (RP[p]) { delete RP[p]; diag[p].ripristinoIl = null; notificaDiag(p); }   // prova riuscita (es. piano attivato dopo un 402): niente più pausa
     const priv = PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier && opzioni().strictPrivacy ? ' Attenzione: con Strict Privacy attiva resta escluso dai quiz.' : '';
