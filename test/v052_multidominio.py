@@ -56,8 +56,8 @@ with sync_playwright() as p:
     r = pg.evaluate("() => ['Diritto privato', 'Inglese B2', 'Storia moderna', 'Programmazione in Python', 'Analisi matematica 1', 'Anatomia umana', 'Cucina'].map(Dominio.indovinaArchetipo)")
     ok(r == ['giuridico_economico', 'lingue_letteratura', 'umanistico_storico', 'informatica_coding', 'stem_calcolo', 'scienze_sperimentali', None], 'archetipo dedotto dal nome: %s' % r)
     ok(pg.evaluate("Object.keys(ARCHETIPI_DISCIPLINARI).length") == 6 and pg.evaluate("ARCHETIPI_DISCIPLINARI.giuridico_economico.pluginLocaleId") == 'diagnosticaNormativaEccezioni', 'sei archetipi con plugin locale')
-    r = pg.evaluate("() => [IA.ordinePerArchetipo(['groq','gemini','xkiro','cohere','requesty'], 'umanistico_storico'), IA.ordinePerArchetipo(['groq','gemini','xkiro'], undefined), IA.ordinePerArchetipo(['gemini','groq'], 'lingue_letteratura')]")
-    ok(r[0] == ['cohere', 'gemini', 'groq', 'xkiro', 'requesty'] and r[1] == ['groq', 'gemini', 'xkiro'] and r[2] == ['groq', 'gemini'], 'catena AI riordinata per archetipo (senza archetipo invariata): %s' % r)
+    r = pg.evaluate("() => [IA.ordinePerArchetipo(['groq','gemini','cohere','requesty'], 'umanistico_storico'), IA.ordinePerArchetipo(['groq','gemini','cohere'], undefined), IA.ordinePerArchetipo(['gemini','groq'], 'lingue_letteratura')]")
+    ok(r[0] == ['cohere', 'gemini', 'groq', 'requesty'] and r[1] == ['groq', 'gemini', 'cohere'] and r[2] == ['groq', 'gemini'], 'catena AI riordinata per archetipo (senza archetipo invariata): %s' % r)
     r = pg.evaluate("() => [Dominio.promptTutor('Fisica', 'stem_calcolo'), Dominio.promptTutor('Fisica'), Dominio.promptTutor('Diritto', 'giuridico_economico')]")
     # U-026 (09/12): niente ramo fisso «semestre filtro di Medicina» per il proprietario; il prompt vale per chiunque
     ok(r[0].startswith('Sei un tutor di Fisica (') and r[1].startswith('Sei un tutor di Fisica. ') and all('semestre filtro' not in x and 'Medicina' not in x for x in r), 'prompt del tutor neutro anche per il proprietario: %s' % r[:2])

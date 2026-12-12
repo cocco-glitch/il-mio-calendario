@@ -13,31 +13,33 @@
 //   «visione»   scrittura a mano, immagini  gemini → groq
 // v0.47 (BP1 §4.4–4.5): router con controllo preventivo (token stimati vs limite del modello), lettura delle
 // intestazioni x-ratelimit-*, pause dopo 429 / 5xx, chiave rifiutata (401/403) non più riprovata finché non
-// cambia, massimo 2 richieste in volo per fornitore. Fornitori facoltativi: xkiro, Cohere, Requesty
+// cambia, massimo 2 richieste in volo per fornitore. Fornitori facoltativi: Cohere, Requesty
 // (chiavi solo in 'imc-ai-keys').
 // v0.51 (BP1 §11): PROVIDER_FREE_QUOTAS con soglia di guardia all'85% e contatori locali a finestra mobile
 // ('imc-ai-uso'), perché via CORS le intestazioni x-ratelimit-* spesso non arrivano. Gemini parte da flash-lite.
-// Opzioni in 'imc-ai-opzioni': strictPrivacy (salta i fornitori con trainsOnFreeTier), xkiroTelegramVerified.
+// Opzioni in 'imc-ai-opzioni': strictPrivacy (salta i fornitori con trainsOnFreeTier e i modelli con data_used_for_training).
 // v0.53: tolti Mistral e OpenRouter; nuovo fornitore nativo xkiro (OpenAI Chat Completions, Bearer), subito dopo
 // Gemini e Groq in ogni catena. Chiavi/opzioni/contatori salvati che li citano ancora vengono ignorati e ripuliti.
 // v0.60: tolti anche Cerebras e SambaNova (mai verificati con una chiave vera): stessa pulizia silenziosa.
 // 05/12/2026: Mistral riprovato (E2) e ritirato di nuovo per scelta dell'utente: con una chiave vera l'API risponde sempre 402
 // (nessun piano API/credito), anche con il piano attivo in console. Scheda: docs/scouting/2026-12-05-pool-ai-gratuite.md.
+// 12/12/2026: tolto xkiro per scelta dell'utente. Dal browser non è raggiungibile (CORS solo per l'origine «null») e la sua documentazione
+// (docs.xkiro.com › Authentication) vieta le chiavi «in code that ships to a browser»; i suoi modelli gratuiti erano passati a pagamento.
 // =====================================================================
 
 const IA = (() => {
-  type Prov = 'groq' | 'gemini' | 'xkiro' | 'cohere' | 'requesty';
+  type Prov = 'groq' | 'gemini' | 'cohere' | 'requesty';
   type Ruolo = 'genera' | 'revisiona' | 'veloce' | 'visione' | 'lungo' | 'micro';
   type Msg = { role: string; content: any };
   type Fornitore = { nome: string; prov: Prov; modello: string; gem: boolean };
-  const PROVS: Prov[] = ['groq', 'gemini', 'xkiro', 'cohere', 'requesty'];
-  const ALTRI: Prov[] = ['xkiro', 'cohere', 'requesty'];
-  const NOMI: Record<Prov, string> = { groq: 'Groq', gemini: 'Gemini', xkiro: 'xkiro', cohere: 'Cohere', requesty: 'Requesty' };
-  /** Fornitori tolti (v0.53, v0.60): le loro chiavi, opzioni e contatori salvati si ignorano e si ripuliscono in silenzio. */
-  const RITIRATI = ['mistral', 'openrouter'];
+  const PROVS: Prov[] = ['groq', 'gemini', 'cohere', 'requesty'];
+  const ALTRI: Prov[] = ['cohere', 'requesty'];
+  const NOMI: Record<Prov, string> = { groq: 'Groq', gemini: 'Gemini', cohere: 'Cohere', requesty: 'Requesty' };
+  /** Fornitori tolti (v0.53, v0.60, 12/12 xkiro): le loro chiavi, opzioni e contatori salvati si ignorano e si ripuliscono in silenzio. */
+  const RITIRATI = ['mistral', 'openrouter', 'xkiro'];
   const eProv = (p: string): p is Prov => (PROVS as string[]).includes(p);
   const BASE: Record<Prov, string> = {
-    groq: 'https://api.groq.com/openai/v1', gemini: 'https://generativelanguage.googleapis.com/v1beta/openai', xkiro: 'https://api.xkiro.com/v1',
+    groq: 'https://api.groq.com/openai/v1', gemini: 'https://generativelanguage.googleapis.com/v1beta/openai',
     cohere: 'https://api.cohere.ai/compatibility/v1', requesty: 'https://router.requesty.ai/v1' };
 
   // ---- Chiavi (BP1 §4.1) ----
@@ -81,38 +83,31 @@ const IA = (() => {
     groq: { micro: [/gpt-oss-20b/, /gpt-oss/, /8b-instant/], genera: [/gpt-oss-120b/, /gpt-oss/], revisiona: [/gpt-oss-120b/, /gpt-oss/], veloce: [/gpt-oss-20b/, /gpt-oss/], visione: [/qwen.*(vl|\d\.\d+-\d+b)/, /scout|maverick|vision/] },
     // v0.51: flash-lite di base (500 richieste/giorno gratis contro le 20 di flash); flash resta come riserva
     gemini: { micro: [/flash-lite/], genera: [/flash-lite/, /gemini-\d.*flash(?!-lite)/], veloce: [/flash-lite/, /flash/], lungo: [/flash-lite/, /gemini-\d.*flash(?!-lite)/, /pro/], visione: [/flash-lite/, /gemini-\d.*flash(?!-lite)/], revisiona: [/hydrogen|pro/, /flash(?!-lite)/] },
-    // xkiro: solo ID con prefisso vendor («vendor/modello»), vedi `scegli`
-    // 12/12: il listino di xkiro cambia (deepseek-pro/kimi/nemotron passati a pagamento); i non disponibili per la chiave li toglie `idModelli`
-    xkiro: { micro: [/qwen.*flash/, /nemotron/, /deepseek/], genera: [/qwen.*-max/, /deepseek-v\d.*pro/, /kimi/], revisiona: [/qwen.*-max/, /kimi/, /deepseek/], veloce: [/qwen.*flash/, /nemotron/, /deepseek/], lungo: [/qwen.*-max/, /qwen.*plus/, /kimi/], visione: [/qwen.*vl/, /nemotron.*-vl/, /-vl\b/] },
     cohere: { genera: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/, /command/], revisiona: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/] },
     // 12/12: Requesty solo coi modelli a prezzo 0 (gli altri li toglie `idModelli`). Provati con chiave vera: nemotron-ultra 5 s, JSON e italiano corretti;
     // gemma ~25 s ma non addestra sui dati (scelto con Strict Privacy). Fuori nemotron «lightning»: il ragionamento consuma tutti i token
     requesty: { genera: [/nemotron-\d.*ultra/, /gemma/, /llama/], revisiona: [/nemotron-\d.*ultra/, /gemma/], veloce: [/nemotron-\d.*ultra/, /gemma/] },
   };
-  /** Modelli gratuiti consigliati su xkiro (ID sempre con prefisso vendor obbligatorio). */
-  const XKIRO_FREE = ['qwen/qwen3.8-max:free', 'qwen/qwen3.7-max:free', 'qwen/qwen3.5-plus:free'];
   /** Usati solo se /models non risponde e non c'è nulla in memoria. */
   const RISERVA: Record<Prov, Partial<Record<Ruolo, string[]>>> = {
     groq: { micro: ['openai/gpt-oss-20b', 'llama-3.1-8b-instant'], genera: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], revisiona: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], veloce: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'], visione: ['qwen/qwen3.8-27b'] },
     gemini: { micro: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'], genera: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], veloce: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], lungo: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], visione: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], revisiona: ['gemini-4-hydrogen', 'gemini-3.8-flash'] },
-    xkiro: { micro: ['qwen/qwen3.7-flash:free'], genera: [...XKIRO_FREE], revisiona: ['qwen/qwen3.8-max:free', 'qwen/qwen3.7-max:free'], veloce: ['qwen/qwen3.7-flash:free', 'qwen/qwen3.5-flash:free'],
-      lungo: ['qwen/qwen3.8-max:free', 'qwen/qwen3.5-plus:free'], visione: ['qwen/qwen3-vl-plus:free'] },
     cohere: {}, requesty: {},
   };
   const CATENA: Record<Ruolo, Prov[]> = {
-    veloce: ['groq', 'gemini', 'xkiro', 'requesty'],
+    veloce: ['groq', 'gemini', 'requesty'],
     // 09/12 (collaudo con AI vera, banco delle grezze): Cohere scrive 1 domanda valida su 30 (niente citazioni, «perché» in una stringa) → ultimo a scrivere
-    genera: ['gemini', 'groq', 'xkiro', 'requesty', 'cohere'],
-    revisiona: ['groq', 'gemini', 'xkiro', 'cohere', 'requesty'], lungo: ['gemini', 'xkiro'], visione: ['gemini', 'groq', 'xkiro'],
+    genera: ['gemini', 'groq', 'requesty', 'cohere'],
+    revisiona: ['groq', 'gemini', 'cohere', 'requesty'], lungo: ['gemini'], visione: ['gemini', 'groq'],
     // v0.54 (BP3 §2, imbuto livello 2): micro-spiegazione ≤350 token, solo fascia veloce
-    micro: ['gemini', 'groq', 'xkiro'] };
+    micro: ['gemini', 'groq'] };
   /** 07/12: corpo di un 503 che dichiara il sovraccarico (non elaborato: RFC 9110 §15.6.4; Gemini «high demand», stato UNAVAILABLE). */
   const SOVRACCARICO = /high demand|overloaded|"UNAVAILABLE"/i;
   const ESCLUSI = /guard|whisper|tts|orpheus|playai|embed|imagen|veo|image|audio|live|aqa|learnlm|compound|moderation|ocr|rerank/i;
   const versione = (id: string) => { const m = /(\d+(?:\.\d+)?)/.exec(id.replace(/^.*\//, '')); return m ? parseFloat(m[1]) : 0; };
   const instabile = (id: string) => /preview|exp/i.test(id);
   /** ID dei modelli di /models. 12/12: un gateway elenca anche modelli a pagamento e lo dichiara → esclusi (l'app usa solo quote gratuite):
-   *  access.available false (xkiro: piano o credito richiesto; prima il 403 bloccava la chiave) o un prezzo > 0 (Requesty sceglieva
+   *  access.available false (piano o credito richiesto: il 403 bloccava la chiave) o un prezzo > 0 (Requesty sceglieva
    *  gemini-flash a 0,75 $/M: credito speso). Prezzo come input_price/output_price o pricing {input, output | prompt, completion}. */
   const aPagamento = (x: any) => { const p = x.pricing && !Array.isArray(x.pricing) ? x.pricing : {};
     return (x.access && x.access.available === false) || [x.input_price, x.output_price, p.input, p.output, p.prompt, p.completion].some(n => +n > 0); };
@@ -122,7 +117,6 @@ const IA = (() => {
   /** Sceglie fino a 3 modelli per il ruolo, nell'ordine dei pattern; a parità la versione più alta. */
   function scegli(p: Prov, r: Ruolo, lista: string[] | null): string[] {
     const pat = PATTERN[p][r]; if (!pat) return [];
-    if (p === 'xkiro' && lista) lista = lista.filter(m => m.includes('/'));   // prefisso vendor obbligatorio
     if (!lista || !lista.length) return (RISERVA[p][r] || []).slice();
     const gruppi: string[][] = [];
     for (const re of pat) {
@@ -159,7 +153,7 @@ const IA = (() => {
   type Tempi = { primoByte: number; risposta: number; totale: number };
   const TEMPI: Record<Prov, Tempi> = {
     groq: { primoByte: 30000, risposta: 90000, totale: 120000 }, gemini: { primoByte: 45000, risposta: 120000, totale: 165000 },
-    xkiro: { primoByte: 45000, risposta: 120000, totale: 165000 }, cohere: { primoByte: 30000, risposta: 90000, totale: 120000 }, requesty: { primoByte: 45000, risposta: 120000, totale: 165000 },
+    cohere: { primoByte: 30000, risposta: 90000, totale: 120000 }, requesty: { primoByte: 45000, risposta: 120000, totale: 165000 },
   };
   const tempi: Record<Prov, Tempi> = Object.fromEntries(PROVS.map(p => [p, { ...TEMPI[p] }])) as Record<Prov, Tempi>;
   const metaRisposta = new WeakMap<Response, { p: Prov; m: string; iniziata: number; ac: AbortController; t: Tempi; post: boolean; v: number }>();
@@ -266,7 +260,7 @@ const IA = (() => {
   // ---- Router (BP1 §4.4–4.5, v0.47) ----
   /** Limiti di partenza (token/minuto e contesto); `tpm` si aggiorna dalle intestazioni x-ratelimit-limit-tokens e dopo un 413. */
   const LIMITI: Record<Prov, { tpm: number; ctx: number }> = {
-    groq: { tpm: 8000, ctx: 131072 }, gemini: { tpm: 250000, ctx: 1e6 }, xkiro: { tpm: 100000, ctx: 128000 },
+    groq: { tpm: 8000, ctx: 131072 }, gemini: { tpm: 250000, ctx: 1e6 },
     cohere: { tpm: 20000, ctx: 128000 }, requesty: { tpm: 20000, ctx: 32000 } };
   /** Token di risposta attesi per ruolo: contano solo nel budget (non si inviano: i token di ragionamento li consumerebbero). */
   const USCITA: Record<Ruolo, number> = { genera: 1500, revisiona: 1000, veloce: 500, visione: 4096, lungo: 3000, micro: 350 };
@@ -274,7 +268,7 @@ const IA = (() => {
   // ---- Quote dei piani gratuiti e contatori locali (BP1 §11, v0.51) ----
   /** `rpd` assente = nessun tetto di richieste al giorno; `tpd` = token al giorno. */
   type Quota = { rpm: number; rpd?: number; tpm?: number; tpd?: number };
-  /** `potenziata`: quota più alta se l'utente ha attivato l'opzione indicata (es. xkiro verificato con Telegram). */
+  /** `potenziata`: quota più alta se l'utente ha attivato l'opzione indicata (era usata per xkiro verificato con Telegram). */
   type QuotaProv = { base: Quota; perModello?: boolean; modelli?: { re: RegExp; q: Quota }[]; trainsOnFreeTier?: boolean; potenziata?: { opz: keyof OpzIA; q: Quota } };
   /** Limiti gratuiti noti. `perModello`: la quota è di ogni modello (Gemini, Groq), altrimenti dell'intero account.
    *  Il router si ferma a `SOGLIA` (85%) e passa al fornitore seguente; il resto si usa solo se non c'è alternativa. */
@@ -282,7 +276,6 @@ const IA = (() => {
     // R6 (U-041, decisione D6): sul piano gratuito Google usa prompt e risposte per migliorare i suoi prodotti → Strict Privacy lo esclude
     gemini: { perModello: true, trainsOnFreeTier: true, base: { rpm: 5, rpd: 20, tpm: 250000 }, modelli: [
       { re: /flash-lite/, q: { rpm: 12, rpd: 500, tpm: 250000 } }, { re: /flash/, q: { rpm: 5, rpd: 20, tpm: 250000 } }] },
-    xkiro: { base: { rpm: 20, tpd: 500000 }, potenziata: { opz: 'xkiroTelegramVerified', q: { rpm: 20, tpd: 1000000 } } },
     cohere: { base: { rpm: 20, rpd: 33 } },
     requesty: { base: { rpm: 20, rpd: 200 } },
     // 07/12 (D4): gpt-oss ha anche 200.000 token al giorno per modello: 120b misurato (429 «TPD: Limit 200000»), 20b dalla tabella di Groq, non misurato
@@ -290,11 +283,11 @@ const IA = (() => {
       { re: /gpt-oss-(120|20)b/, q: { rpm: 30, rpd: 1000, tpd: 200000 } }, { re: /8b-instant/, q: { rpm: 30, rpd: 14400 } }, { re: /70b-versatile/, q: { rpm: 30, rpd: 1000 } }, { re: /whisper/, q: { rpm: 20, rpd: 2000 } }] },
   };
   const SOGLIA = 0.85;
-  /** Opzioni AI del dispositivo: Strict Privacy (salta i fornitori con `trainsOnFreeTier`) e account xkiro verificato con Telegram. */
-  type OpzIA = { strictPrivacy?: boolean; xkiroTelegramVerified?: boolean };
-  const OPZ_NOTE: (keyof OpzIA)[] = ['strictPrivacy', 'xkiroTelegramVerified'];
+  /** Opzioni AI del dispositivo: Strict Privacy (salta i fornitori con `trainsOnFreeTier` e i modelli che dichiarano l'addestramento sui dati). */
+  type OpzIA = { strictPrivacy?: boolean };
+  const OPZ_NOTE: (keyof OpzIA)[] = ['strictPrivacy'];
   const KO = 'imc-ai-opzioni', KU = 'imc-ai-uso';
-  /** Solo le opzioni note (v0.53: es. `openrouterHasCredits10Usd` salvata da versioni vecchie si ignora). */
+  /** Solo le opzioni note (v0.53: es. `openrouterHasCredits10Usd`, 12/12 `xkiroTelegramVerified` salvate da versioni vecchie si ignorano). */
   function opzioni(): OpzIA {
     try { const j = JSON.parse(ls(KO) || '{}'), o: OpzIA = {}; if (j && typeof j === 'object') for (const n of OPZ_NOTE) if (j[n] === true) o[n] = true; return o; } catch (_) { return {}; }
   }
@@ -357,7 +350,7 @@ const IA = (() => {
   type StatoM = { finoA: number; k: number; tpm: number; rest?: { tok: number; finoA: number } };
   let RM: Record<string, StatoM> = {};                                  // per «fornitore:modello»
   let RP: Partial<Record<Prov, { finoA: number; motivo: string }>> = {};   // pausa dell'intero fornitore
-  /** U-210 (09/12): fetch rifiutati di fila per fornitore. Un fornitore senza CORS (xkiro: preflight 404, 401 senza intestazioni) dal browser
+  /** U-210 (09/12): fetch rifiutati di fila per fornitore. Un fornitore senza CORS (era xkiro: preflight 404, 401 senza intestazioni) dal browser
    *  dà solo «errore di rete», che passava per transitorio e si ritentava ogni minuto: dal secondo di fila è un blocco, in pausa 5 min, poi 6 h. Tornata la rete, si riprova subito. */
   let RETE: Partial<Record<Prov, number>> = {};
   const BLOCCO = 'non raggiungibile da questo browser (blocco CORS o chiave rifiutata)';
@@ -754,7 +747,7 @@ const IA = (() => {
     if (solo401 && ultimo) throw new Error('Chiave AI non valida: controllala in Altro › Studio e AI › Spiegazioni AI.');
     if (ultimo && ultimo.stato === 429) throw transitorio('Limite gratuito raggiunto su tutti i modelli' + (verso || ': riprova tra qualche minuto') + '.');
     // pool esaurito: errore normale (niente `consumoIncerto`), così la coda rimanda da sola invece di aspettare l'utente
-    // 10/12 (giro v6e economia): con Groq e Gemini fermi per la quota, l'unico provato era xkiro (giù) e l'unità finiva «in pausa» per un blocco:
+    // 10/12 (giro v6e economia): con Groq e Gemini fermi per la quota, l'unico provato era un fornitore bloccato (xkiro, poi ritirato) e l'unità finiva «in pausa»:
     // se un altro fornitore è solo in attesa dei limiti (ora di ripresa nota), aspettare serve → transitorio, la coda rimanda
     const inAttesa = tutti.some(f => { const st = sm(f.prov, f.modello), rp = RP[f.prov];
       return !errori.some(x => x.startsWith(f.nome + ':')) && !(rp && rp.motivo === BLOCCO) && Math.max(st.finoA, finestra(st), rp ? rp.finoA : 0, contatori(quota(f.prov, f.modello).id).finoA) > Date.now(); });
@@ -795,7 +788,6 @@ const IA = (() => {
   const CAMPO: Record<Prov, string[]> = {
     groq: ['gsk_…', 'Gratuita, senza carta: console.groq.com → «API Keys». Serve per spiegazioni, quiz e audio. Con Drive collegato l\'app propone di copiarla per i tuoi altri dispositivi.', 'gsk_'],
     gemini: ['AQ.… o AIza…', 'Facoltativa e gratuita: aistudio.google.com → «Get API key», senza carta. Legge i PDF lunghi quando l\'app crea i quiz; senza, si usa Groq. Vanno bene le nuove «AQ.» e le vecchie «AIza».', 'AQ. o AIza'],
-    xkiro: ['', 'Facoltativa: api.xkiro.com (modelli gratuiti «vendor/modello»).'],
     cohere: ['', 'Facoltativa: dashboard.cohere.com (chiave di prova).'],
     requesty: ['', 'Facoltativa: requesty.ai.'],
   };
@@ -893,8 +885,7 @@ const IA = (() => {
     return h('div.gruppo', null,
       h('details', null, h('summary', null, 'Altri fornitori AI (facoltativi)'),
         h('div.tenue.piccolo', null, 'Per i quiz si usano a turno con Groq e Gemini (più quota gratuita); se uno sbaglia, la richiesta passa da sola a un altro. Chiavi salvate su questo dispositivo (e nella copia sul tuo Drive, se l\'hai accettata). «Prova» controlla subito la chiave incollata.'), ...righe,
-        PROVS.some(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier) ? spunta('strictPrivacy', 'Strict Privacy: non usare fornitori che addestrano i modelli sui dati del piano gratuito (' + PROVS.filter(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier).map(p => NOMI[p]).join(', ') + ')') : null,
-        spunta('xkiroTelegramVerified', 'Account xkiro verificato con Telegram (1.000.000 token al giorno invece di 500.000)')),
+        PROVS.some(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier) ? spunta('strictPrivacy', 'Strict Privacy: non usare fornitori che addestrano i modelli sui dati del piano gratuito (' + PROVS.filter(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier).map(p => NOMI[p]).join(', ') + ') né i modelli di Requesty che lo dichiarano') : null),
       h('div.piccolo', null, 'Stato dei fornitori'), elenco,
       h('div.bottoni', null, h('button.btn.neutro', { onclick: aggiorna }, 'Aggiorna stato')));
   }
@@ -911,7 +902,7 @@ const IA = (() => {
   })();
   return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, leggibile, provaFornitore, chiedi, testo, json: (msgs: Msg[], r: Ruolo, o?: Opz) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoChiave, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
     soloBloccati, erroreBlocco, budgetComune, USCITA,
-    chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, XKIRO_FREE, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
+    chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
     _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
     get gemini() { return !!chiave('gemini'); },
     /** U-032: almeno una chiave, di qualunque fornitore (la catena «genera» li usa tutti) */ get unaChiave() { return PROVS.some(p => !!chiave(p)); } };

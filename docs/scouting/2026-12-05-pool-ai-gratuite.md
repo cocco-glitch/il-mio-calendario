@@ -8,7 +8,19 @@ Criterio misurabile: ogni fornitore nuovo deve (1) accettare chiamate dal browse
 (3) non chiedere carta di credito, (4) aggiungere almeno 200 richieste/giorno o 1M token/giorno, (5) passare una prova con una chiave vera.
 
 ## Già nel progetto
-- Pool attuale (`src/07-ia.ts:30`): Groq, Gemini, xkiro, Cohere, Requesty. Dal 05/12 (E1) a rotazione pesata sulla quota residua, con failover automatico.
+- Pool attuale (`src/07-ia.ts:30`): Groq, Gemini, Cohere, Requesty (xkiro tolto il 12/12, vedi sotto). Dal 05/12 (E1) a rotazione pesata sulla quota residua, con failover automatico.
+
+### Aggiornamento 12/12/2026 sera (prove con chiavi vere, 0 €)
+- **xkiro ritirato** (scelta dell'utente). Dal browser non risponde: preflight CORS 404 da `https://cocco-glitch.github.io` e da `localhost`, risposta CORS solo per l'origine «null». La sua documentazione (docs.xkiro.com › Authentication) dice di non mettere mai la chiave «in code that ships to a browser or mobile app». I tre modelli che l'app usava come gratuiti erano passati a pagamento (403 «premium model requires an active paid plan»); la chiave nuova funzionava solo da server su `qwen/qwen3.8-max:free`.
+- **Requesty solo con modelli a prezzo 0** (`input_price`/`output_price` = 0 in `/models`, costo riportato 0 in ogni risposta). Prima l'app sceglieva `vertex/gemini-3.8-flash` a 0,75 $/M in ingresso e 3,75 $/M in uscita. Banco di 5 domande per modello (IT ed EN; farmacologia, chimica, fisica, psichiatria, storia), `scratchpad/v57/banco_requesty.py`:
+
+| Modello | Tempo (mediana, intervallo) | JSON valido | JSON senza recinto ``` | Token di ragionamento | Addestra sui dati |
+|---|---|---|---|---|---|
+| `nvidia/nemotron-3-ultra-550b-a55b` | 9,6 s (5,8–11,3) | 5/5 | 5/5 | 60–298 | sì (dichiarato) |
+| `google/gemma-4-31b-it` | 30,1 s (27,0–33,1) | 5/5 | 0/5 | 670–861 | no |
+| `nvidia/nemotron-3.5-lightning-30b-a3b` | — | 0/2 | — | tutti i token (testo vuoto) | sì |
+
+Scelta: nemotron-ultra per primo (3 volte più veloce, JSON pulito); gemma di riserva e unico con Strict Privacy attiva (filtro per modello su `data_used_for_training`); lightning escluso. La correttezza delle domande la misurano i giudici ciechi nel giro di misura (voce 57-quater).
 - Ritirati:
   - **Mistral e OpenRouter, v0.53 (18/11).** Nell'handoff il motivo non è scritto: c'è solo «rimossi» [?]. Indizi nel codice:
     - l'opzione `openrouterHasCredits10Usd` dice che la quota utile di OpenRouter richiedeva 10 $ di credito;

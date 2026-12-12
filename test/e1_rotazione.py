@@ -27,11 +27,11 @@ FINTI = r"""
 window.preparaE1 = (opz = {}) => {
   Object.keys(localStorage).filter(k => /^imc-(ai-|groq-chiave|gemini-chiave|modelli-)/.test(k)).forEach(k => localStorage.removeItem(k));
   IA.azzera();
-  const chiavi = { groq: 'gsk_finta', gemini: 'AIza-finta', xkiro: 'xk-finta', cohere: 'co-finta', requesty: 'rq-finta' };
+  const chiavi = { groq: 'gsk_finta', gemini: 'AIza-finta', cohere: 'co-finta', requesty: 'rq-finta' };
   for (const p of IA.PROVS) IA.impostaChiave(p, chiavi[p]);
   for (const p of IA.PROVS) IA.impostaTimeout(p, { primoByte: 400, risposta: 400, totale: 800 });
   const MODELLI = { groq: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], googleapis: ['gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen'],
-    xkiro: ['deepseek/deepseek-v4-pro-0813', 'moonshotai/kimi-k3-agent', 'nvidia/nemotron-3.5-super-vl'], cohere: ['command-a-03-2025'], requesty: ['google/gemini-2.5-flash', 'openai/gpt-4.1-mini'] };
+    cohere: ['command-a-03-2025'], requesty: ['nvidia/nemotron-3-ultra-550b-a55b', 'google/gemma-4-31b-it'] };   // 12/12: xkiro ritirato; Requesty coi modelli gratuiti attuali
   window.E1 = { log: [], guasti: (opz.guasti || []).slice(), gen: 0, k: 0, difettosi: opz.difettosi || [], rotti: opz.rotti || [] };
   const mcq = i => ({ lv: ['Sbarramento','Applicativo','Trabocchetto','Problema'][i % 4],
     q: ['Fulcro','Bicipite','Avambraccio','Testa','Colonna','Braccio','Resistenza','Motrice','Asta','Guadagno','Rotazione','Equilibrio','Momento','Forbici','Carriola','Pinzette','Piede','Caviglia','Gomito','Ginocchio','Mandibola','Remo','Altalena','Martello'][i % 24]
@@ -118,21 +118,21 @@ with sync_playwright() as p:
       try { return await corsaE1('e1-c', 10); } finally { q.cohere.trainsOnFreeTier = prima; IA.impostaOpzione('strictPrivacy', false); } }""")
     ok(r['pronte'] == 10 and 'cohere' not in r['per'], 'C: Strict Privacy esclude il fornitore che addestra (%s)' % r['per'])
 
-    # E) E3: xkiro scrive sempre domande difettose (scartate dai controlli locali) e Cohere risponde sempre 500.
-    #    Il peso per qualità porta xkiro in riserva; il fornitore guasto paga il turno e non resta primo a ogni richiesta.
+    # E) E3 (12/12: prima xkiro, ritirato; ora Requesty, stesso posto nella catena «genera»): requesty scrive sempre domande difettose (scartate dai controlli locali) e Cohere risponde sempre 500.
+    #    Il peso per qualità porta requesty in riserva; il fornitore guasto paga il turno e non resta primo a ogni richiesta.
     #    06/12: lotti da 5 fissati qui. Con il lotto predefinito (6) bastano 7 richieste e la rotazione non dà mai un turno di scrittura
-    #    a xkiro: il controllo della riserva non verrebbe messo alla prova (con 5: 14 richieste, xkiro ne scrive 2 e va in riserva).
-    r = pg.evaluate("async () => { preparaE1({ difettosi: ['xkiro'], rotti: ['cohere'] }); return await corsaE1('e1-e', 30, { maxPerBatch: 5 }); }")
-    gen = [x for x in r['log'] if x[2] == 'genera']; gx = sum(1 for x in gen if x[0] == 'xkiro'); gc = sum(1 for x in gen if x[0] == 'cohere')
+    #    a requesty: il controllo della riserva non verrebbe messo alla prova (con 5: 14 richieste, requesty ne scrive 2 e va in riserva).
+    r = pg.evaluate("async () => { preparaE1({ difettosi: ['requesty'], rotti: ['cohere'] }); return await corsaE1('e1-e', 30, { maxPerBatch: 5 }); }")
+    gen = [x for x in r['log'] if x[2] == 'genera']; gx = sum(1 for x in gen if x[0] == 'requesty'); gc = sum(1 for x in gen if x[0] == 'cohere')
     s = pg.evaluate("() => IA.sli()")
-    print('     E: %s richieste genera · xkiro %d · cohere %d · per fornitore %s · SLI %s · %s' % (len(gen), gx, gc, r['per'], s, r['riga']))
+    print('     E: %s richieste genera · requesty %d · cohere %d · per fornitore %s · SLI %s · %s' % (len(gen), gx, gc, r['per'], s, r['riga']))
     ok(r['stato'] == 'completato' and r['pronte'] == 30, 'E: 30/30 domande anche con un fornitore difettoso e uno guasto (%s, %s)' % (r['stato'], r['pronte']))
     q = {x['prov']: x for x in pg.evaluate("() => IA.qualita()")}
-    ok('xkiro' in q and q['xkiro']['buone'] == 0, 'E: la qualità di xkiro è misurata (0 valide su %s)' % (q.get('xkiro') or {}).get('totali'))
-    rs = pg.evaluate("async () => { IA.azzera(); IA.segnalaQualita('genera', 'xkiro', 0, 8); IA.segnalaQualita('genera', 'groq', 8, 8); const p = await IA.pianificaBudgetCaratteri('genera', 2000); return { riga: IA.rigaDiagnostica(), primo: p && p.prov, x: IA.qualita().find(x => x.prov === 'xkiro'), s: IA.sli() }; }")
-    ok('xkiro in riserva (qualità 0%)' in rs['riga'] and rs['x']['escluso'] and rs['primo'] != 'xkiro', 'E: con 8 domande e 0 valide xkiro passa in riserva («%s», primo %s)' % (rs['riga'], rs['primo']))
+    ok('requesty' in q and q['requesty']['buone'] == 0, 'E: la qualità di requesty è misurata (0 valide su %s)' % (q.get('requesty') or {}).get('totali'))
+    rs = pg.evaluate("async () => { IA.azzera(); IA.segnalaQualita('genera', 'requesty', 0, 8); IA.segnalaQualita('genera', 'groq', 8, 8); const p = await IA.pianificaBudgetCaratteri('genera', 2000); return { riga: IA.rigaDiagnostica(), primo: p && p.prov, x: IA.qualita().find(x => x.prov === 'requesty'), s: IA.sli() }; }")
+    ok('Requesty in riserva (qualità 0%)' in rs['riga'] and rs['x']['escluso'] and rs['primo'] != 'requesty', 'E: con 8 domande e 0 valide requesty passa in riserva («%s», primo %s)' % (rs['riga'], rs['primo']))
     ok(rs['s'] == {'buone': 8, 'totali': 16, 'sottoSlo': True}, 'E: SLI 8/16 = 50%% sotto l\'obiettivo del 90%% %s' % rs['s'])
-    ok(gx <= 12, 'E: dopo la riserva xkiro scrive pochi lotti (%d su %d)' % (gx, len(gen)))
+    ok(gx <= 12, 'E: dopo la riserva requesty scrive pochi lotti (%d su %d)' % (gx, len(gen)))
     ok(gc <= len(gen) // 3, 'E: il fornitore sempre guasto non resta primo: %d tentativi su %d' % (gc, len(gen)))
     ok('domande valide' in r['riga'] and s['totali'] > 0, 'E: SLI «domande valide x/y» nella riga di diagnostica')
 
