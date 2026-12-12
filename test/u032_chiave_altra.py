@@ -1,7 +1,7 @@
-"""U-032: con una sola chiave AI diversa da Groq/Gemini (xkiro, Cohere, Requesty) «Crea» del quiz rifiutava («configura
+"""U-032: con una sola chiave AI diversa da Groq/Gemini (Cohere, Requesty) «Crea» del quiz rifiutava («configura
 un provider AI») e il foglio Quiz del piano apriva in silenzio «Le scrivo io», anche se la catena «genera» li usa tutti.
 Ora conta qualunque chiave (IA.unaChiave): la generazione parte e chiama il fornitore. Senza chiavi il rifiuto resta.
-Rete: api.xkiro.com finta (page.route), 0 rete esterna. Rosso prima: nessuna richiesta e l'avviso «configura»."""
+Rete: api.cohere.ai finta (page.route; 12/12: prima xkiro, ritirato), 0 rete esterna. Rosso prima: nessuna richiesta e l'avviso «configura»."""
 import os, json
 from playwright.sync_api import sync_playwright
 from comune import servi, scegli_materia
@@ -28,18 +28,18 @@ with sync_playwright() as p:
     def finto(route):
         chiamate.append(route.request.url)
         route.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'},
-                      body=json.dumps({'data': [{'id': 'modello-finto-70b'}]} if route.request.url.endswith('/models') else {'choices': [{'message': {'content': '[]'}}]}))
-    pg.route('https://api.xkiro.com/**', finto)
+                      body=json.dumps({'data': [{'id': 'command-a-03-2025'}]} if route.request.url.endswith('/models') else {'choices': [{'message': {'content': '[]'}}]}))
+    pg.route('https://api.cohere.ai/**', finto)
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("() => typeof CreaQuiz !== 'undefined' && typeof IA !== 'undefined'")
 
-    prova(pg, {'xkiro': 'xk-finta'})
+    prova(pg, {'cohere': 'co-finta'})
     pg.wait_for_function("() => /configura un provider|Generazione|lotto|domand/i.test(document.body.innerText)", timeout=10000)
     testo = pg.inner_text('body')
-    ok('configura un provider' not in testo, 'solo xkiro: nessun rifiuto «configura un provider AI»')
+    ok('configura un provider' not in testo, 'solo Cohere: nessun rifiuto «configura un provider AI»')
     if not chiamate:   # la prima richiesta può partire dopo la scritta: si aspetta l'evento, non un tempo fisso
-        try: pg.wait_for_event('request', lambda r: 'api.xkiro.com' in r.url, timeout=8000)
+        try: pg.wait_for_event('request', lambda r: 'api.cohere.ai' in r.url, timeout=8000)
         except Exception: pass
-    ok(len(chiamate) > 0, 'solo xkiro: la generazione chiama il fornitore (%d richieste)' % len(chiamate))
+    ok(len(chiamate) > 0, 'solo Cohere: la generazione chiama il fornitore (%d richieste)' % len(chiamate))
 
     n0 = len(chiamate); prova(pg, None)
     pg.wait_for_function("() => /configura un provider/i.test(document.body.innerText)", timeout=5000)

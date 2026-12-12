@@ -365,11 +365,11 @@ t('pipeline: bozza → pronta → verificata → bozza e copertura Bloom', () =>
 console.log('\n== Regressione statica su src/ ==');
 const ia = leggi('07-ia.ts');
 // 09/12: Cohere ultimo a scrivere (misura sul banco: 1 domanda passata su 30 contro 41/70 di Gemini e 6/6 di Groq)
-t('catena «genera»: gemini → groq → xkiro → requesty → cohere (v0.60: via cerebras/sambanova; 09/12: Cohere ultimo)', () => {
-  const m = /genera:\s*\[([^\]]+)\]/.exec(ia.slice(ia.indexOf('const CATENA'))); eq(m[1].replace(/['\s]/g, '').split(','), ['gemini', 'groq', 'xkiro', 'requesty', 'cohere']);
+t('catena «genera»: gemini → groq → requesty → cohere (v0.60: via cerebras/sambanova; 09/12: Cohere ultimo; 12/12: via xkiro)', () => {
+  const m = /genera:\s*\[([^\]]+)\]/.exec(ia.slice(ia.indexOf('const CATENA'))); eq(m[1].replace(/['\s]/g, '').split(','), ['gemini', 'groq', 'requesty', 'cohere']);
 });
-t('catena «micro» (livello 2): gemini → groq → xkiro, uscita 350 token', () => {
-  const m = /micro:\s*\[([^\]]+)\]\s*\}/.exec(ia.slice(ia.indexOf('const CATENA'))); eq(m[1].replace(/['\s]/g, '').split(','), ['gemini', 'groq', 'xkiro']);
+t('catena «micro» (livello 2): gemini → groq (12/12: via xkiro), uscita 350 token', () => {
+  const m = /micro:\s*\[([^\]]+)\]\s*\}/.exec(ia.slice(ia.indexOf('const CATENA'))); eq(m[1].replace(/['\s]/g, '').split(','), ['gemini', 'groq']);
   vero(/micro:\s*350/.test(ia), 'USCITA.micro'); vero(/gemini:\s*\{\s*micro:\s*\['gemini-3\.5-flash-lite'/.test(ia), 'flash-lite per primo');
 });
 // v0.59.2: anche src/su-richiesta/ (strumenti-quiz.js, caricato al primo uso)

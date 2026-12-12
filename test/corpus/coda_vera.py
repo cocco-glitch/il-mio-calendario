@@ -8,7 +8,7 @@ Controlli a 0 token sulle pronte (come ai_vera.py): C1 citazioni alla lettera ne
 Uscita (locale, test/artifacts/ è ignorata da git: contiene testo del libro e domande): test/artifacts/coda-<seme>-<etichetta>.json
 Fonte locale in testo (09/12, libri dell'utente in italiano, mai nel repo): --testo file.json con {id, titolo, materia, lingua, unita: [{argomento, pagine: [{n, testo}]}]};
 le unità sono prese in ordine (le prime --unita), il PDF non serve.
-Uso: IMC_CHIAVI=groq,gemini,cohere,xkiro,requesty python3 test/corpus/coda_vera.py --seme 1 --unita 4 --q 12 --etichetta base
+Uso: IMC_CHIAVI=groq,gemini,cohere,requesty python3 test/corpus/coda_vera.py --seme 1 --unita 4 --q 12 --etichetta base
 """
 import argparse, json, os, random, re, sys, time, unicodedata
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -28,7 +28,7 @@ a.add_argument('--variante', default='', help="'fatti' = variante B «fatti anco
 a.add_argument('--solo-indice', action='store_true', help='estrae indice e unità, le stampa ed esce (0 token)')
 a.add_argument('--tetto-min', type=int, default=int(os.environ.get('IMC_TETTO_MIN', '45')))
 arg = a.parse_args()
-CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'groq,gemini,cohere,xkiro,requesty').split(',') if x.strip()]
+CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'groq,gemini,cohere,requesty').split(',') if x.strip()]
 r = random.Random('%d:coda' % arg.seme)
 import hashlib
 TESTO = json.load(open(arg.testo, encoding='utf-8')) if arg.testo else None

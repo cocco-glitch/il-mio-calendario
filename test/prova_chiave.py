@@ -1,7 +1,7 @@
-# 05/12/2026: pulsante «Prova» accanto alle chiavi AI (xkiro, Cohere, Requesty) per verificare una chiave senza console (iPad).
+# 05/12/2026: pulsante «Prova» accanto alle chiavi AI (Cohere, Requesty; xkiro ritirato il 12/12) per verificare una chiave senza console (iPad).
 # Casi con fetch finto: chiave ok (elenco modelli + risposta dallo STESSO fornitore), chiave rifiutata (401), blocco CORS (TypeError),
 # quota finita (429), risposta vuota, Strict Privacy. Controlla anche che la chiave non compaia mai nel messaggio e che il layout regga a 360 px.
-# 12/12: listino che cambia (xkiro ha reso a pagamento i suoi modelli «gratuiti»): /models dichiara access.available=false sui modelli
+# 12/12: listino che cambia (un gateway aveva reso a pagamento i suoi modelli «gratuiti»): /models dichiara access.available=false sui modelli
 # che la chiave non può usare, Requesty un prezzo > 0 → l'app non li sceglie (solo quote gratuite); un 403 «modello premium / serve un piano» ferma solo quel modello, non la chiave.
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
@@ -60,7 +60,7 @@ with sync_playwright() as p:
     r = E('429'); ok(not r['ok'] and 'quota' in r['msg'] and 'valida' in r['msg'], 'quota finita (429): %s' % r['msg'])
     r = E('vuoto'); ok(not r['ok'] and 'vuoto' in r['msg'], 'risposta vuota: %s' % r['msg'])
     r = E('senza'); ok(not r['ok'] and 'Incolla prima' in r['msg'] and r['H'] == [], 'senza chiave nessuna richiesta: %s' % r['msg'])
-    # 12/12: listino cambiato. Forma di /models di un gateway (xkiro, simile su altri): access.available false = la chiave non può usare il modello
+    # 12/12: listino cambiato. Forma di /models di un gateway (era xkiro; la regola vale per ogni fornitore): access.available false = la chiave non può usare il modello
     LISTINO = r"""async (cfg) => { const p = cfg.p, k = cfg.k;
       Object.keys(localStorage).filter(x => /^imc-(ai-|modelli-)/.test(x)).forEach(x => localStorage.removeItem(x)); IA.azzera();
       const H = []; const no = m => ({ id: m, access_tier: 'premium', access: { available: false, reason: 'payment_required' } }), si = m => ({ id: m, access_tier: 'free', access: { available: true } });
@@ -75,7 +75,7 @@ with sync_playwright() as p:
       if (cfg.prova) { const r = await IA.provaFornitore(p); return { ...r, H }; }
       let t = '', e = ''; try { t = await IA.testo([{ role: 'user', content: 'ciao' }], 'genera'); } catch (x) { e = x.message; }
       return { t, e, H, s: IA.stato()[p] }; }"""
-    X = { 'p': 'xkiro', 'k': 'xk-SEGRETA-123456', 'caro': 'deepseek/deepseek-v4-pro', 'caro2': 'moonshotai/kimi-k3-agent', 'libero': 'qwen/qwen3.8-max:free', 'vecchio': 'nvidia/nemotron-3.5-super-vl' }
+    X = { 'p': 'cohere', 'k': 'co-SEGRETA-123456', 'caro': 'command-a-plus-08-2026', 'caro2': 'command-r-plus-08-2024', 'libero': 'command-a-03-2025', 'vecchio': 'command-r7b-12-2024' }
     R = { 'p': 'requesty', 'k': 'rq-SEGRETA-123456', 'caro': 'google/gemini-3.8-flash', 'caro2': 'openai/gpt-6-luna', 'libero': 'meta/llama-5-8b:free', 'vecchio': 'mistral/small-4' }
     for cfg in (X, R):
         r = pg.evaluate(LISTINO, dict(cfg, campi=True, prova=True))
@@ -84,11 +84,11 @@ with sync_playwright() as p:
         r = pg.evaluate(LISTINO, dict(cfg, prezzi=True, prova=True))
         ok(r['ok'] and cfg['libero'] in r['msg'] and cfg['caro'] not in r['H'] and cfg['caro2'] not in r['H'],
            '%s, Prova: i modelli con un prezzo > 0 in /models non si usano mai, solo quelli gratuiti (%s · %s)' % (cfg['p'], r['msg'][:90], r['H']))
-    r = pg.evaluate(LISTINO, dict(X, caro='qwen/qwen3.9-max', campi=False, prova=False))   # stesso pattern, versione più alta: si prova per primo
-    ok((r['t'] or {}).get('testo') == 'ok' and r['s']['ok'] and r['s'].get('motivo') != 'chiave non valida' and [m for m in r['H'] if m] == ['qwen/qwen3.9-max', X['libero']],
-       'xkiro senza campi di accesso: il 403 «modello premium, serve un piano» ferma quel modello e si passa al gratuito; la chiave resta valida (%s · %s · %s)' % (r['H'], r['e'], r['s']))
+    r = pg.evaluate(LISTINO, dict(X, caro='command-a-2027', campi=False, prova=False))   # stesso pattern, versione più alta: si prova per primo
+    ok((r['t'] or {}).get('testo') == 'ok' and r['s']['ok'] and r['s'].get('motivo') != 'chiave non valida' and [m for m in r['H'] if m] == ['command-a-2027', X['libero']],
+       'Cohere senza campi di accesso: il 403 «modello premium, serve un piano» ferma quel modello e si passa al gratuito; la chiave resta valida (%s · %s · %s)' % (r['H'], r['e'], r['s']))
     r2 = pg.evaluate("async () => { let t = '', e = ''; try { t = await IA.testo([{ role: 'user', content: 'ciao' }], 'genera'); } catch (x) { e = x.message; } return { t, e }; }")
-    ok((r2['t'] or {}).get('testo') == 'ok' and r2['t'].get('modello') == X['libero'], 'xkiro, richiesta seguente: il modello premium resta in pausa e il gratuito risponde (%s)' % r2)
+    ok((r2['t'] or {}).get('testo') == 'ok' and r2['t'].get('modello') == X['libero'], 'Cohere, richiesta seguente: il modello premium resta in pausa e il gratuito risponde (%s)' % r2)
     # 12/12: Requesty coi suoi modelli a prezzo 0 (forma vera di /models: input_price/output_price, data_used_for_training).
     # Strict Privacy: un modello dichiarato «usa i dati per l'addestramento» non si usa, si passa a quello che non addestra
     RQ = r"""async (stretta) => { Object.keys(localStorage).filter(x => /^imc-(ai-|modelli-)/.test(x)).forEach(x => localStorage.removeItem(x)); IA.azzera();

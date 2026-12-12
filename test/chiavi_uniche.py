@@ -17,9 +17,9 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 
-NOMI = {'groq': 'Groq', 'gemini': 'Gemini', 'xkiro': 'xkiro', 'cohere': 'Cohere', 'requesty': 'Requesty'}
+NOMI = {'groq': 'Groq', 'gemini': 'Gemini', 'cohere': 'Cohere', 'requesty': 'Requesty'}
 # chiavi finte, mai vere: servono solo a riempire i campi
-FINTE = {'groq': 'gsk_' + 'x' * 48, 'gemini': 'AIza' + 'y' * 35, 'xkiro': 'xk-finta-1', 'cohere': 'co-finta-2', 'requesty': 'rq-finta-3'}
+FINTE = {'groq': 'gsk_' + 'x' * 48, 'gemini': 'AIza' + 'y' * 35, 'cohere': 'co-finta-2', 'requesty': 'rq-finta-3'}
 COMPONENTI = """(radice) => { const r = document.querySelector(radice); if (!r) return null;
   const vis = e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && e.checkVisibility(); };
   const comp = [...r.querySelectorAll('details.chiave-ai:not(.chiave-claude)')].map(d => ({
