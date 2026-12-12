@@ -347,6 +347,14 @@ t('L2-L4 (12/12): definizioni quasi uguali → nessuna domanda su quei termini; 
   vero(['normal', 'inferior'].every(x => items.inv_en.d.some(q => q.t === 'mcq' && n2l(q.o[0]) === x)), 'più/meno: ' + JSON.stringify(items.inv_en.d.map(q => q.o && q.o[0])));
 });
 function n2l(x) { return String(x).toLowerCase(); }
+t('daTesto (12/12): Crea quiz «dal testo» non completa frasi senza contesto né consegne, nemmeno senza definizioni (IT e EN, 3 materie)', () => {
+  const T = 'Osserva la figura e descrivi la struttura della membrana della cellula vegetale.\nCiò spiega perché le cellule muscolari contengono moltissimi mitocondri attivi.\n'
+    + 'Design an experiment to measure the specific heat of a metal block with a calorimeter.\nThis explains why central banks raise interest rates when inflation persists.\n'
+    + 'Nelle cellule vegetali il cloroplasto trasforma l’energia della luce in energia chimica.\nCentral banks usually respond to persistent inflation by raising interest rates.';
+  const Q = C.daTesto(T).map(d => d.q);
+  vero(!Q.some(q => /Osserva|Ciò|Design|This explains/.test(q)), 'senza contesto: ' + JSON.stringify(Q));
+  vero(Q.some(q => /cloroplasto|luce/.test(q)) && Q.some(q => /persistent inflation|Central banks/i.test(q)), 'completamenti buoni persi: ' + JSON.stringify(Q));
+});
 // (6) 12/12, secondo giro dopo i giudici: consegna di un esercizio in testa alla frase («Design an…», «Osserva la…»); la chiave due volte (due spazi
 // per una risposta); un'altra frase dell'unità dice lo stesso di un altro termine (la frase si completa con tutti e due). Controlli: «Use of…», «Leggi e…»
 const CONSEGNE = ['Design an experiment to measure the specific heat of a metal block with a calorimeter.', 'Osserva la figura e descrivi la struttura della membrana della cellula vegetale.',

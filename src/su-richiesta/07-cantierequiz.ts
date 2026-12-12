@@ -207,7 +207,7 @@ const CantiereQuiz = (() => {
     const out = genera(frasi, pag, { max }), fatte = new Set(out.map(d => d.n)), freq = new Map<string, number>();
     for (const w of n2(testo).match(/[a-zà-ÿ]{7,}/g) || []) freq.set(w, (freq.get(w) || 0) + 1);
     frasi.forEach((s, n) => {
-      const p = pulisci(s); if (!s || out.length >= max || fatte.has(n) || p.length < 30 || p.length > 260 || NON_FRASE.test(p) || STRUTTURA.test(p)) return;
+      const p = pulisci(s); if (!s || out.length >= max || fatte.has(n) || p.length < 30 || p.length > 260 || NON_FRASE.test(p) || STRUTTURA.test(p) || CONTESTO.test(p)) return;
       const k = (/\*\*([^*]{2,40})\*\*/.exec(s) || [])[1] || (p.match(/[A-Za-zÀ-ÿ]{7,}/g) || []).filter(w => !FUNZ.has(n2(w)) && !NON_X.test(w))
         .sort((a, b) => (freq.get(n2(a)) || 0) - (freq.get(n2(b)) || 0) || b.length - a.length)[0];
       const q = k ? p.replace(k, '……') : p; if (q === p || out.some(d => d.a && n2(d.a[0]) === n2(k))) return;
