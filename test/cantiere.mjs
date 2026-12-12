@@ -234,5 +234,38 @@ t('valori numerici: niente domanda da esponenti persi, apici dell\'unità e migl
   for (const s of rotte) { const r = C.numerici(s); vero(!r, s + ' → ' + JSON.stringify(r && r.o)); }
   for (const [s, v] of buone) { const r = C.numerici(s); vero(r && r.o[0] === v && r.o.length === 5, s + ' → ' + JSON.stringify(r && r.o)); }
 });
+// 12/12 (passo 2c del collaudo): il revisore delle correzioni vero traduce i completamenti ma spesso non manda «risposte» (la scrive nella riga
+// «In sintesi» dei passaggi o sotto «opzioni») o toglie «……» lasciando la risposta nella domanda. Si ripara a 0 token; senza risposta tradotta da
+// nessuna parte la domanda resta scartata. Fisica e farmacologia in inglese (le fonti in italiano non hanno «parole inglesi» da correggere).
+{
+  const sbL = sandbox({ 'imc-quiz-perche': 'richiesta', 'imc-quiz-variante': 'L' });
+  const PHY4 = '[[Libro, p. 30]]\nRefraction is the bending of light as it passes from one medium into another. Diffraction is the spreading of waves around the edges of an obstacle. Reflection is the return of light from a surface back into the medium it came from. Dispersion is the separation of white light into its component colors by a prism.';
+  const FAR2 = '[[Libro, p. 211]]\nAn antacid is a medication that neutralizes excess acid in the stomach. A laxative is a medication that promotes the emptying of the bowel. An analgesic is a medication that relieves pain without loss of consciousness.';
+  const sintesi = x => ['Cosa chiede: la parola che completa la frase.', 'Il concetto: ' + x + ' (p. 30)', 'Passaggio 1: confronta la frase con la fonte.', 'In sintesi: la risposta è «' + x + '».'];
+  const casi = { Refraction: { domanda: 'Completa: «La …… è la deviazione della luce quando passa da un mezzo a un altro.»', passaggi: sintesi('rifrazione') },
+    Diffraction: { domanda: 'Completa: «La …… è l’allargarsi delle onde attorno ai bordi di un ostacolo.»', opzioni: ['diffrazione'] },
+    Reflection: { domanda: 'Completa: «La riflessione è il ritorno della luce da una superficie nel mezzo da cui proviene.»', risposte: ['riflessione'] },
+    Dispersion: { domanda: 'Completa: «La …… è la separazione della luce bianca nei suoi colori grazie a un prisma.»' },
+    antacid: { domanda: 'Completa: «Un …… è un farmaco che neutralizza l’acido in eccesso nello stomaco.»', passaggi: sintesi('antiacido') },
+    laxative: { domanda: 'Completa: «Un lassativo è un farmaco che favorisce lo svuotamento dell’intestino.»', risposte: ['lassativo'] } };
+  const esito = {};
+  for (const t of [PHY4, FAR2]) {
+    const { frasi, pag } = sbL.numera([{ testo: t }]), ds = sbL.CantiereQuiz.genera(frasi, pag).filter(d => d.t === 'fill').map(({ tipo, n, ...d }) => ({ ...d, _correggi: sbL.FiltroQuiz.controlla(JSON.parse(JSON.stringify(d)), t, []) }));
+    sbL.IA.chiedi = async (m) => {
+      if (/revisore delle correzioni/.test(m[0].content)) return { prov: 'finto', modello: 'finto', j: { correzioni: ds.map((d, i) => ({ i, corretta_ok: true, distrattori_errati: [], passaggi_ok: true, problema: '', campi_nuovi: casi[d.a[0]] || {} })) } };
+      const qs = [...m[1].content.slice(m[1].content.indexOf('DOMANDE:')).matchAll(/^(\d+)\) (?:\[completamento\] )?(.*)$/gm)];
+      return { prov: 'finto', modello: 'finto', j: { esiti: qs.map(([, i]) => ({ i: +i, risposta: ds[+i].a[0], ambigua: false, errori_contenuto: '', errori_italiano: '', applicazione_verificata: true })) } };
+    };
+    const chiavi = ds.map(d => d.a[0]), r = await sbL.revisiona(ds, [{ nome: 'Libro', id: 'b', pagine: '', testo: t }], '', '', []);
+    ds.forEach((d, i) => { esito[chiavi[i]] = { problemi: r.esiti.get(i), q: d.q, a: d.a }; });
+  }
+  t('L7 sui completamenti inglesi: risposta presa dai passaggi o da «opzioni», «……» rimesso; senza risposta tradotta resta scartata (fisica, farmacologia)', () => {
+    const atteso = { Refraction: 'rifrazione', Diffraction: 'diffrazione', Reflection: 'riflessione', antacid: 'antiacido', laxative: 'lassativo' };
+    for (const [k, a] of Object.entries(atteso)) {
+      const e = esito[k]; vero(e && e.problemi && !e.problemi.length && e.a[0] === a && e.q.includes('……') && !e.q.toLowerCase().includes(a), k + ': ' + JSON.stringify(e));
+    }
+    vero(esito.Dispersion && esito.Dispersion.problemi.length && esito.Dispersion.a[0] === 'Dispersion', 'senza risposta tradotta: ' + JSON.stringify(esito.Dispersion));
+  });
+}
 console.log('Cantiere ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);
