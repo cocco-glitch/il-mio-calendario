@@ -301,6 +301,24 @@ Il cantiere aveva il 26% [16–40] di domande buone dopo i revisori (passo 3). L
 
 Soglia per riprovare L (circa 70% al giudice): **non raggiunta**. Bocciate che restano: dati di esempi o di problemi nei T4, ambiguità di classe nei T2/T3 («un antiacido…» completato da più farmaci della stessa classe), refusi della fonte, scenari d'esercizio senza consegna in testa. L resta spenta; il cantiere migliora intanto Crea quiz «dal testo» e le flashcard locali.
 
+### Rigiudizio di conferma (12/12, proposta 3 della voce 55, commit 226de2b)
+
+Regole entrate dopo l'ablazione (ognuna tolta da sola sui verdetti già dati): **zona d'esercizio** (niente domande dagli enunciati di esempi svolti, problemi, casi clinici ed esercizi numerati) e **unità di tempo** («2 hours», «1 ora»). Provate e scartate perché toglievano più buone che bocciate: chiave in testa con fratelli, T2 senza categorie.
+
+| Misura | Valore |
+|---|---|
+| Domande del banco (6 libri, 0 token) | 75 → 69 |
+| Lotto | 54 domande del cantiere (chimica-it 8, fisica EN 10, farmacologia 36) + 8 ancore a verdetto noto; 2 giudici Opus ciechi, 236.025 token |
+| Verdetto 1 | 32/54 = **59% [46–71]**; senza le sole bocciate lievi 43/54 = 80% [67–88] |
+| Per libro | chimica-it 4/8 = 50% [22–78]; farmacologia 21/36 = 58% [42–73]; fisica EN 7/10 = 70% [40–89] |
+| Per tipo | T1 6/12 = 50% [25–75]; T2 1/5 = 20% [4–62]; T3 19/28 = 68% [49–82]; T4 6/9 = 67% [35–88] |
+| Ancore | 7/7 (l'ottava esclusa: scelta multipla senza opzioni, errore di preparazione del lotto, lo stesso del rigiudizio precedente) |
+| Ripetibilità del giudice | 49/50 domande con la stessa frase del giro precedente (opzioni solo rimescolate, o completamento ↔ scelta) hanno lo stesso verdetto; l'unica che cambia è l'unità di tempo (0 → 1, «2 hours»). 4 frasi mai giudicate: 2 buone |
+
+**La stima a 0 token (66% [51–78]) non è confermata, per un errore di selezione.** Riconosceva una domanda già giudicata dalla frase più le opzioni nell'ordine: le domande con le opzioni rimescolate dalle regole di categoria finivano tra le «nuove non giudicate», e per lo più erano bocciate (13 su 21). Con la chiave sulla sola frase la stima avrebbe dato 29/50 = 58%; il giudice, sulle stesse 50, 30/50 = 60%. Per le prossime stime la chiave è la frase.
+
+Bocciate che restano (22): **ambiguità di classe 11** (la frase vale anche per un altro termine della stessa classe descritto nelle pagine: H2-bloccanti, inibitori di pompa, antiacidi, lassativi osmotici); **distrattori di un'altra categoria 9** («Constipation» o «Laxative dependency» tra i farmaci, farmaci come distrattori di un disturbo); **frase non autonoma 4** (righe di tabella, scenario d'esercizio, frase monca, consegna senza articolo «Explore …»); **refusi della fonte 2**. Soglia per riprovare L (circa 70%): **non raggiunta**, L resta spenta. Tetto teorico se le 15 bocciate per classe e categoria sparissero senza perdere buone: 32/39 = 82%.
+
 **Il filtro CONTESTO sulle domande scritte dall'AI? No (misura a 0 token, 12/12, proposta 2 della voce 55).** Sulle 242 domande AI giudicate da Opus nel passo 3 solo 4 erano «non autonome», e CONTESTO non ne prende nessuna; ne prende 5 (1 buona, 4 bocciate per altri motivi) dove «questo», «ciò» rimandano al testo della domanda stessa, che è italiano corretto. Richiamo sulle bocciate 4/85 = 5%, al prezzo di una buona: non entra in `FiltroQuiz`. Script: `node` su chiave e lotti del passo 3 (`p5-misura.mjs` nella cartella di lavoro della sessione).
 
 ## 5. Ordine di lavoro e stime (ritmo del progetto)
