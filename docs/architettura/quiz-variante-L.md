@@ -128,6 +128,25 @@ Strumenti: `test/corpus/banco_cantiere.mjs` (domande del cantiere per libro), `b
 - **Chiavi:** Groq, Gemini e Cohere gratuite; Cohere ha 1.000 chiamate al mese.
 - **Durata:** stima di 1–2 giorni di quota Groq (200k token al giorno per modello): ~95 pronte A, ~95 BCF, ~95 L.
 
+### Passo 2 · esito (12/12, giro vero, fornitori gratuiti)
+Stesse unità dei registri v6e (`--testo`), semi 23 e 26, 12 domande per unità; bracci alternati per spartire le quote. 6 giri in 54 min, 0 € di spesa, 636.322 token (ingresso + uscita).
+
+| giro | unità | pronte/chieste | candidate | scarto | token (in+out) | tok/pronta | dal cantiere |
+|---|---|---|---|---|---|---|---|
+| A chimica-it | 2 | 24/24 | 49 | 51% | 154.433 | 6.435 | — |
+| BCF chimica-it | 3 | 36/36 | 45 | 20% | 77.388 | 2.150 | — |
+| L chimica-it | 3 | 36/36 | 60 | 40% | 105.095 | 2.919 | 5 |
+| A fisica EN | 2 | 24/24 | 31 | 23% | 61.122 | 2.547 | — |
+| BCF fisica EN | 3 | 36/36 | 62 | 42% | 121.596 | 3.378 | — |
+| L fisica EN | 3 | 36/36 | 61 | 41% | 116.688 | 3.241 | 0 |
+
+- **Il cantiere ha dato 5 pronte su 72 (7%), non 25 (35%) come nel passo 1.** Percorso delle sue domande (generate sull'unità intera → arrivate ai revisori → pronte): chimica-it 17 → 6 → 5; fisica EN 26 (4 multiple, 22 completamenti) → 0 → 0. Tre cause:
+  1. **completamenti inglesi non riparabili:** la riparazione nella stessa chiamata di L7 (`_correggi`) vale solo per le multiple; un completamento con «parole inglesi» si scarta (motivo «inglese»). Su fisica EN sono 22 su 26. `banco_l.mjs` li contava come traducibili: errore del modello di stima;
+  2. **il cantiere vede solo le pagine del blocco:** la coda passa a ogni blocco una finestra dell'unità (`selezionaPagine` + `adattaPagineAlBudget`, `07-codaquizrunner.ts:387-389`), non l'unità intera come nel banco;
+  3. **1 completamento per blocco da 6** (30% per difetto).
+- **Rumore fra giri:** A chimica-it costa 6.435 tok/pronta qui e 2.839 nel v6e sullo stesso testo (×2,3). Con un giro per braccio le differenze di token del ±20–30% non si distinguono dal rumore: BCF è −67% su chimica-it e +33% su fisica EN rispetto ad A.
+- **Conseguenza:** il braccio L di questo giro è per il 93% ripiego BCF; il passo 3 non può giudicare L. Prima vanno corrette le cause 1 e 2, poi si ripete solo L.
+
 ### Passo 3 · giudici ciechi
 - Opus giudica tutte le pronte e le sospese, mescolate senza il braccio.
 - Seconda lettura Sonnet sul 30%, per l'accordo tra giudici.
