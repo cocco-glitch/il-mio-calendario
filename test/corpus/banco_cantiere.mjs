@@ -21,7 +21,7 @@ const ESEMPI = +(opz('--esempi') || 0);
 export function sandbox(ls = { 'imc-quiz-perche': 'richiesta' }) {
   const cq = leggi('07-creaquiz.ts'), riga = re => (cq.match(re) || [''])[0];
   const interni = 'const CreaQuiz = { interni: (() => { ' + riga(/const n2 = .*;/) + ' ' + riga(/const parole = .*;/) + " const LV = ['Sbarramento','Applicativo','Trabocchetto','Problema','Completamento']; return { n2, parole, LV, limiteTesto: 1e5, leggi: () => '', fontiDi: () => [] }; })() };";
-  const cv = leggi('su-richiesta/07-cervelloquiz.ts').replace('  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine', '  globalThis.__cq = { numera };\n  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine');
+  const cv = leggi('su-richiesta/07-cervelloquiz.ts').replace('  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine', '  globalThis.__cq = { numera, scrivi };\n  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine');
   if (!cv.includes('globalThis.__cq')) throw new Error('aggancio di numera non riuscito');
   const js = [leggi('01-json.ts'), interni, leggi('07-locale.ts'), leggi('su-richiesta/07-filtroquiz.ts'), cv, leggi('su-richiesta/07-cantierequiz.ts')]
     .map(s => ts.transpileModule(s, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
@@ -29,7 +29,7 @@ export function sandbox(ls = { 'imc-quiz-perche': 'richiesta' }) {
     mescolaU: a => a.slice(), caricaChunk: async () => undefined, MemoriaIA: { linee: () => '', nota: () => undefined },
     IA: { segnalaQualita: () => undefined, snapshotQuote: () => ({ provider: {} }), chiedi: async () => { throw new Error('rete vietata'); } } };
   vm.createContext(sb);
-  vm.runInContext(js + '\n;this.FiltroQuiz = FiltroQuiz; this.CantiereQuiz = CantiereQuiz; this.numera = globalThis.__cq.numera;', sb);
+  vm.runInContext(js + '\n;this.FiltroQuiz = FiltroQuiz; this.CantiereQuiz = CantiereQuiz; this.numera = globalThis.__cq.numera; this.scrivi = globalThis.__cq.scrivi;', sb);
   return sb;
 }
 

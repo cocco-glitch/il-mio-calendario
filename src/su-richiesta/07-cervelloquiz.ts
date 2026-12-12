@@ -318,7 +318,7 @@ const CervelloQuiz = (() => {
   }
 
   // ---------- il «cervello» (04/12, motore unico B1): un gruppo = scrittura + controlli locali + revisore cieco ----------
-  interface Cervello { rilanciaRevisione?: boolean; riprendi?: { candidate: any[]; modelli: string[] }; budgetPrompt?: number; o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
+  interface Cervello { cantiere?: Set<string>; rilanciaRevisione?: boolean; riprendi?: { candidate: any[]; modelli: string[] }; budgetPrompt?: number; o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
     specifica: string; scheda?: SchedaQuiz; applicazioni: string[]; soloApplicazione?: string; imparaApplicazioni: boolean; revisoreInPausa?: boolean; }
   interface EsitoGruppo { pronte: any[]; sospese: [any, string][]; difetti: [any, string][]; scartate: number; }
   async function scrivi(c: Cervello, nM: number, nF: number, feedback: string, passo: (t: string) => void): Promise<any[]> {
@@ -354,6 +354,13 @@ const CervelloQuiz = (() => {
           t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento' });
       }
     };
+    // variante L (blocco 5, docs/architettura/quiz-variante-L.md): prima le domande del cantiere (L1–L5, 0 token) dalle fonti del lotto, poi
+    // filtro, cieco (L6) e correzioni (L7, che traduce le domande di una fonte inglese) come le altre; l'AI scrive solo quelle che mancano (ripiego)
+    if (variante() === 'L' && !c.soloApplicazione && await caricaChunk('quiz-cantiere.js', () => typeof CantiereQuiz !== 'undefined').then(() => typeof CantiereQuiz !== 'undefined', () => 0)) {
+      const { frasi, pag } = numera(c.fonti), gia = c.cantiere ||= new Set(c.gia.concat(c.buone.map(d => d.q)).map(n2));   // anche le già provate: un nuovo giro non le ripropone
+      for (const { tipo, n, ...d } of CantiereQuiz.genera(frasi, pag)) if ((d.t === 'mcq' ? nM : nF) > 0 && !gia.has(n2(d.q))) {
+        gia.add(n2(d.q)); d.t === 'mcq' ? nM-- : nF--; out.push({ ...d, _prov: 'cantiere', _da: 'cantiere' }); c.modelli.add('cantiere'); }
+    }
     for (let k = 0; k < nM; k += LOTTO_DOMANDE) {   // E (06/12): stessa grandezza della coda (prima 6)
       passo('Scrivo le multiple ' + (k + 1) + '–' + Math.min(nM, k + LOTTO_DOMANDE) + '…');
       await blocco(Math.min(LOTTO_DOMANDE, nM - k), 0);

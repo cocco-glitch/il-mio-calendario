@@ -127,5 +127,17 @@ t('carte: definizioni in inglese (economia, biologia), sigle e forma inversa', (
   vero(c.length === 4, JSON.stringify(c));
   vero(m['Che cos’è opportunity cost?'] === 'the value of the next best alternative given up' && /^the market value/.test(m['Che cos’è GDP?'] || '') && m['Come si chiamano the organisms that make their own food?'] === 'autotrophs', JSON.stringify(m));
 });
+// blocco 5 (variante L): scrivi() del cervello vero prende le domande dal cantiere; in Crea quiz (fino a 3 giri sullo stesso Cervello) un giro nuovo
+// non ripropone quelle già provate, che i revisori pagherebbero due volte; finite le domande del cantiere scrive l'AI (qui la rete è vietata: errore)
+{
+  const L = sandbox({ 'imc-quiz-variante': 'L' }), c = { o: { argomento: 'cellula', materia: 'Biologia', cosa: '', extra: '' }, fonti: [{ nome: 'Libro', id: 'b', testo: BIO }],
+    testoFonti: BIO, banca: [], gia: [], buone: [], modelli: new Set(), misure: [], applicazioni: [], specifica: '', imparaApplicazioni: false };
+  const giri = []; let ultimo = '';
+  for (let k = 0; k < 12 && !ultimo; k++) try { giri.push((await L.scrivi(c, 2, 0, '', () => {})).map(d => d.q)); } catch (e) { ultimo = String(e.message || e); }
+  t('scrivi con la variante L: giri da 2 domande del cantiere tutte diverse, poi l\'AI (Crea quiz rifà fino a 3 giri)', () => {
+    vero(giri.length >= 3 && giri.every(g => g.length === 2) && new Set(giri.flat()).size === 2 * giri.length, JSON.stringify(giri));
+    vero(/rete vietata/.test(ultimo), 'finito il cantiere doveva scrivere l\'AI: ' + ultimo);
+  });
+}
 console.log('Cantiere ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);
