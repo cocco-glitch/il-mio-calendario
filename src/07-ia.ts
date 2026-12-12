@@ -83,18 +83,19 @@ const IA = (() => {
     // v0.51: flash-lite di base (500 richieste/giorno gratis contro le 20 di flash); flash resta come riserva
     gemini: { micro: [/flash-lite/], genera: [/flash-lite/, /gemini-\d.*flash(?!-lite)/], veloce: [/flash-lite/, /flash/], lungo: [/flash-lite/, /gemini-\d.*flash(?!-lite)/, /pro/], visione: [/flash-lite/, /gemini-\d.*flash(?!-lite)/], revisiona: [/hydrogen|pro/, /flash(?!-lite)/] },
     // xkiro: solo ID con prefisso vendor («vendor/modello»), vedi `scegli`
-    xkiro: { micro: [/nemotron/, /deepseek/], genera: [/deepseek-v\d.*pro/, /kimi/, /nemotron/], revisiona: [/kimi/, /deepseek/], veloce: [/nemotron/, /deepseek/], lungo: [/kimi/, /deepseek/], visione: [/nemotron.*-vl/, /-vl\b/] },
+    // 12/12: il listino di xkiro cambia (deepseek-pro/kimi/nemotron passati a pagamento); i non disponibili per la chiave li toglie `idModelli`
+    xkiro: { micro: [/qwen.*flash/, /nemotron/, /deepseek/], genera: [/qwen.*-max/, /deepseek-v\d.*pro/, /kimi/], revisiona: [/qwen.*-max/, /kimi/, /deepseek/], veloce: [/qwen.*flash/, /nemotron/, /deepseek/], lungo: [/qwen.*-max/, /qwen.*plus/, /kimi/], visione: [/qwen.*vl/, /nemotron.*-vl/, /-vl\b/] },
     cohere: { genera: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/, /command/], revisiona: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/] },
     requesty: { genera: [/gemini.*flash(?!-lite)/, /gpt-.*mini/, /llama/], revisiona: [/gemini.*flash(?!-lite)/, /gpt-.*mini/], veloce: [/flash-lite|mini|small/] },
   };
   /** Modelli gratuiti consigliati su xkiro (ID sempre con prefisso vendor obbligatorio). */
-  const XKIRO_FREE = ['deepseek/deepseek-v4-pro-0813', 'moonshotai/kimi-k3-agent', 'nvidia/nemotron-3.5-super-vl'];
+  const XKIRO_FREE = ['qwen/qwen3.8-max:free', 'qwen/qwen3.7-max:free', 'qwen/qwen3.5-plus:free'];
   /** Usati solo se /models non risponde e non c'è nulla in memoria. */
   const RISERVA: Record<Prov, Partial<Record<Ruolo, string[]>>> = {
     groq: { micro: ['openai/gpt-oss-20b', 'llama-3.1-8b-instant'], genera: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], revisiona: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], veloce: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'], visione: ['qwen/qwen3.8-27b'] },
     gemini: { micro: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'], genera: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], veloce: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], lungo: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], visione: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], revisiona: ['gemini-4-hydrogen', 'gemini-3.8-flash'] },
-    xkiro: { micro: ['nvidia/nemotron-3.5-super-vl'], genera: [...XKIRO_FREE], revisiona: ['moonshotai/kimi-k3-agent', 'deepseek/deepseek-v4-pro-0813'], veloce: ['nvidia/nemotron-3.5-super-vl', 'deepseek/deepseek-v4-pro-0813'],
-      lungo: ['moonshotai/kimi-k3-agent', 'deepseek/deepseek-v4-pro-0813'], visione: ['nvidia/nemotron-3.5-super-vl'] },
+    xkiro: { micro: ['qwen/qwen3.7-flash:free'], genera: [...XKIRO_FREE], revisiona: ['qwen/qwen3.8-max:free', 'qwen/qwen3.7-max:free'], veloce: ['qwen/qwen3.7-flash:free', 'qwen/qwen3.5-flash:free'],
+      lungo: ['qwen/qwen3.8-max:free', 'qwen/qwen3.5-plus:free'], visione: ['qwen/qwen3-vl-plus:free'] },
     cohere: {}, requesty: {},
   };
   const CATENA: Record<Ruolo, Prov[]> = {
@@ -109,6 +110,13 @@ const IA = (() => {
   const ESCLUSI = /guard|whisper|tts|orpheus|playai|embed|imagen|veo|image|audio|live|aqa|learnlm|compound|moderation|ocr|rerank/i;
   const versione = (id: string) => { const m = /(\d+(?:\.\d+)?)/.exec(id.replace(/^.*\//, '')); return m ? parseFloat(m[1]) : 0; };
   const instabile = (id: string) => /preview|exp/i.test(id);
+  /** ID dei modelli di /models. 12/12: un gateway elenca anche modelli a pagamento e lo dichiara → esclusi (l'app usa solo quote gratuite):
+   *  access.available false (xkiro: piano o credito richiesto; prima il 403 bloccava la chiave) o un prezzo > 0 (Requesty sceglieva
+   *  gemini-flash a 0,75 $/M: credito speso). Prezzo come input_price/output_price o pricing {input, output | prompt, completion}. */
+  const aPagamento = (x: any) => { const p = x.pricing && !Array.isArray(x.pricing) ? x.pricing : {};
+    return (x.access && x.access.available === false) || [x.input_price, x.output_price, p.input, p.output, p.prompt, p.completion].some(n => +n > 0); };
+  const idModelli = (j: any): string[] => ((j.data || j.models || []) as any[]).filter(x => x && !aPagamento(x))
+    .map(x => String(x.id || x.name || '').replace(/^models\//, '')).filter(Boolean);
   /** Sceglie fino a 3 modelli per il ruolo, nell'ordine dei pattern; a parità la versione più alta. */
   function scegli(p: Prov, r: Ruolo, lista: string[] | null): string[] {
     const pat = PATTERN[p][r]; if (!pat) return [];
@@ -139,7 +147,7 @@ const IA = (() => {
     try {
       const r = await richiesta(p, '/models', k, undefined);
       if (!r.ok) return c ? c.m : null;   // anche scaduto: meglio di niente (un 429 passa: il prossimo tentativo può riuscire)
-      const j = await leggiJson(r); const m = ((j.data || j.models || []) as any[]).map(x => String(x.id || x.name || '').replace(/^models\//, '')).filter(Boolean);
+      const j = await leggiJson(r); const m = idModelli(j);
       const v = { t: Date.now(), m }; disp[ch] = v; try { localStorage.setItem('imc-modelli-' + cl, JSON.stringify(v)); } catch (_) { /* */ }
       return m;
     } catch (_) { ko[ch] = Date.now(); return c ? c.m : null; }
@@ -527,9 +535,10 @@ const IA = (() => {
       return;
     }
     // 09/12 (collaudo della coda): non solo Requesty. Gemini risponde «gemini-2.5-pro is no longer available to new users» e il revisore
-    // lo riprovava a ogni lotto: modello sparito, scaduto o ritirato → in pausa 24 h solo quel modello, si passa subito al seguente
+    // lo riprovava a ogni lotto: modello sparito, scaduto o ritirato → in pausa 24 h solo quel modello, si passa subito al seguente.
+    // 12/12: anche il 403 di un modello passato a pagamento («premium model requires an active paid plan»): la chiave resta valida
     if (res.status === 404 || res.status === 410 || ((res.status === 400 || res.status === 403)
-      && /expired|deprecat|not.?found|no longer (available|supported)|retired|is not supported/i.test(JSON.stringify(await res.clone().json().catch(() => ''))))) {
+      && /expired|deprecat|not.?found|no longer (available|supported)|retired|is not supported|premium model|paid plan|top up|payment.required|plan.required/i.test(JSON.stringify(await res.clone().json().catch(() => ''))))) {
       s.finoA = ora + 24 * 36e5; d.ripristinoIl = s.finoA; notificaDiag(p); return;
     }
     // 11/12 (misura su Groq): «Limit 8000, Requested N» conta solo l'ingresso (max_tokens no); testi densi 1,3–3 caratteri per token, non 3,5.
@@ -847,7 +856,7 @@ const IA = (() => {
     try { r = await richiesta(p, '/models', k); } catch (e) { return rete(e); }
     if (!r.ok) return conMotivo(r, 'elenco modelli');
     let lista: string[] = [];
-    try { const j = await leggiJson(r); lista = ((j.data || j.models || []) as any[]).map(x => String(x.id || x.name || '').replace(/^models\//, '')).filter(Boolean); } catch (_) { /* elenco illeggibile: provo con la riserva */ }
+    try { lista = idModelli(await leggiJson(r)); } catch (_) { /* elenco illeggibile: provo con la riserva */ }
     const modello = scegli(p, 'genera', lista)[0] || lista[0];
     if (!modello) return { ok: false, msg: '⚠️ Chiave ' + n + ' accettata, ma nessun modello utilizzabile nell\'elenco.' };
     try { r = await richiesta(p, '/chat/completions', k, { model: modello, max_tokens: 20, temperature: 0, messages: [{ role: 'user', content: 'Rispondi solo: ok' }] }, modello); } catch (e) { return rete(e); }
