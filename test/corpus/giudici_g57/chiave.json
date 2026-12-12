@@ -1,0 +1,822 @@
+{
+ "g74c2ad1a": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "5.4 La legge di Avogadro e l’equazione di stato dei gas perfetti",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata"
+  ]
+ },
+ "g94281dd8": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "5.6 I gas reali e l’equazione di van der Waals",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata · contenuto: La fonte non fornisce un metodo diretto per calcolare il volume reale usando l'equazione di van der Waals con i valori dati."
+  ]
+ },
+ "g30c2691f": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "5.6 I gas reali e l’equazione di van der Waals",
+  "i": 1,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Correzione: la risposta corretta non è sostenuta dalle fonti; distrattore 4 anch'esso corretto (La corretta non è supportata dalla fonte. Il distrattore 4 è plausibile ma non errato.)"
+  ]
+ },
+ "g5c62b8e6": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "5.8 Le interazioni deboli: forze attrattive intermolecolari",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata"
+  ]
+ },
+ "g9b17d712": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "5.8 Le interazioni deboli: forze attrattive intermolecolari",
+  "i": 1,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata"
+  ]
+ },
+ "ge4c7ab6b": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "5.8 Le interazioni deboli: forze attrattive intermolecolari",
+  "i": 2,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata · contenuto: La fonte non tratta il tema della solubilità né delle interazioni soluto-solvente nei composti polari e non polari."
+  ]
+ },
+ "g37556fed": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "5.11 Il cambiamento di fase e i diagrammi di fase",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Esito del revisore mancante."
+  ]
+ },
+ "g1539749a": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "5.11 Il cambiamento di fase e i diagrammi di fase",
+  "i": 1,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Esito del revisore mancante."
+  ]
+ },
+ "g804cc49c": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "5.11 Il cambiamento di fase e i diagrammi di fase",
+  "i": 2,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata · italiano: Uso improprio del plurale per le fasi di una sostanza pura (solidi, liquidi, vapori) invece del singolare (fase solida, liquida, vapore) come riportato in fonte."
+  ]
+ },
+ "gd5f8a71c": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "contenuto: I distrattori C e D sono palesemente implausibili (passaggi di stato arbitrari). La risposta A è facilmente individuabile tramite indizio da dettaglio, poiché riporta i valori numerici esatti presenti nel testo della fonte."
+  ]
+ },
+ "ga32d50a0": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.4 La legge di Avogadro e l’equazione di stato dei gas perfetti",
+  "i": 7,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "g11f63c9d": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g2f170161": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.6 I gas reali e l’equazione di van der Waals",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g96b6bddf": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gab4e67cf": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.6 I gas reali e l’equazione di van der Waals",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gd6f2061a": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.11 Il cambiamento di fase e i diagrammi di fase",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "geb0b775f": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.11 Il cambiamento di fase e i diagrammi di fase",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gb2cf09a3": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g0ed649f5": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.4 La legge di Avogadro e l’equazione di stato dei gas perfetti",
+  "i": 6,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "gd812c6d4": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.9 Lo stato liquido: il comportamento a livello molecolare",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g6b19fe13": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.6 I gas reali e l’equazione di van der Waals",
+  "i": 3,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "ga2b430f1": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 9,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "geed91cb9": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.11 Il cambiamento di fase e i diagrammi di fase",
+  "i": 9,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "geb9ca044": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.8 Le interazioni deboli: forze attrattive intermolecolari",
+  "i": 7,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "gae0e1e16": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.6 I gas reali e l’equazione di van der Waals",
+  "i": 1,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "gcebaa03d": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g2d83e58e": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.9 Lo stato liquido: il comportamento a livello molecolare",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gd83dc942": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.4 La legge di Avogadro e l’equazione di stato dei gas perfetti",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g36c2b131": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g5b682e33": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.4 La legge di Avogadro e l’equazione di stato dei gas perfetti",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "ge026e9fc": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g1120c50a": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.11 Il cambiamento di fase e i diagrammi di fase",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gc8e63179": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gdbe11aad": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.8 Le interazioni deboli: forze attrattive intermolecolari",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g3ee449aa": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.9 Lo stato liquido: il comportamento a livello molecolare",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g4cb596f4": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.6 I gas reali e l’equazione di van der Waals",
+  "i": 2,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "g08f1ec0c": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g6440cf16": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "ge23a544c": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.9 Lo stato liquido: il comportamento a livello molecolare",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g5930ea77": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.11 Il cambiamento di fase e i diagrammi di fase",
+  "i": 6,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "gc5700b28": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.6 I gas reali e l’equazione di van der Waals",
+  "i": 0,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "gdc0d8813": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.8 Le interazioni deboli: forze attrattive intermolecolari",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g6beda1c4": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.8 Le interazioni deboli: forze attrattive intermolecolari",
+  "i": 3,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "g286f4228": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.11 Il cambiamento di fase e i diagrammi di fase",
+  "i": 7,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "g49e83b77": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.9 Lo stato liquido: il comportamento a livello molecolare",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g1694ed0a": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "geb87da50": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.4 La legge di Avogadro e l’equazione di stato dei gas perfetti",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g78d10c38": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.6 I gas reali e l’equazione di van der Waals",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g36c8db02": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.4 La legge di Avogadro e l’equazione di stato dei gas perfetti",
+  "i": 5,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "g92abcb31": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g94061740": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.8 Le interazioni deboli: forze attrattive intermolecolari",
+  "i": 5,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "g1d40b3ec": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.6 I gas reali e l’equazione di van der Waals",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g498bf8a0": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.4 La legge di Avogadro e l’equazione di stato dei gas perfetti",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "ge75cd6af": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.9 Lo stato liquido: il comportamento a livello molecolare",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gdea692ba": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g4bbb50a8": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.9 Lo stato liquido: il comportamento a livello molecolare",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g27604247": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.11 Il cambiamento di fase e i diagrammi di fase",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gf198dddc": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.11 Il cambiamento di fase e i diagrammi di fase",
+  "i": 8,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "g8575c243": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.11 Il cambiamento di fase e i diagrammi di fase",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gbffff825": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.9 Lo stato liquido: il comportamento a livello molecolare",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g956fe3db": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.8 Le interazioni deboli: forze attrattive intermolecolari",
+  "i": 8,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "gbe096e9a": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g237bc04e": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.4 La legge di Avogadro e l’equazione di stato dei gas perfetti",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g22f48c46": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.8 Le interazioni deboli: forze attrattive intermolecolari",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "ge88fc853": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.6 I gas reali e l’equazione di van der Waals",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g16f1c100": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.8 Le interazioni deboli: forze attrattive intermolecolari",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g8055b67d": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.8 Le interazioni deboli: forze attrattive intermolecolari",
+  "i": 4,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "gda389ad2": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g03205150": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.4 La legge di Avogadro e l’equazione di stato dei gas perfetti",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g42c905a8": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.11 Il cambiamento di fase e i diagrammi di fase",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g32612893": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g8e7f15d2": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.4 La legge di Avogadro e l’equazione di stato dei gas perfetti",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gfe90900b": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g24e586a2": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g9fdd9460": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g2e3b37b0": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.9 Lo stato liquido: il comportamento a livello molecolare",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "ge665dae0": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.9 Lo stato liquido: il comportamento a livello molecolare",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gbe36d8d4": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g7f1e58c2": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.6 I gas reali e l’equazione di van der Waals",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gcc4bd92d": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.8 Le interazioni deboli: forze attrattive intermolecolari",
+  "i": 6,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ }
+}
