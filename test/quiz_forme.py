@@ -47,6 +47,8 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     ctx.route('https://**/*', lambda r: r.abort()); ctx.add_init_script(MOCK_CERVELLO)
+    # 12/12: F (perché dei distrattori su richiesta) è accesa per difetto; questo test controlla il braccio A, che resta con imc-quiz-perche = 'sempre'
+    ctx.add_init_script("localStorage.setItem('imc-quiz-perche', 'sempre')")
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(url); pg.wait_for_selector('.tabbar')

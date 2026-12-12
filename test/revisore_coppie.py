@@ -3,7 +3,8 @@ Il revisore delle correzioni riceve ogni distrattore col SUO «perché» (prima 
 il verdetto lo decide il codice.
 - A: il prompt porta le coppie {n, opzione, perche} e chiede corretta_ok / distrattori_errati / perche_ok / passaggi_ok.
 - B: tutto sì → domanda pronta; «i» come testo («0») è letto.
-- C: «perche_ok» con un false → sospesa con ««perché» del distrattore 2 falso o di un'altra opzione»; distrattori_errati con un false → «anch'esso corretto».
+- C: «perche_ok» con un false → sospesa con ««perché» del distrattore 2 falso o di un'altra opzione»; distrattori_errati con un false e il motivo → «anch'esso corretto»;
+  12/12: lo stesso segno senza motivo né sostituto, col cieco d'accordo → pronta (proposta 3 del passo 3). Braccio A: imc-quiz-perche = 'sempre'.
 - D: risposta vecchio stile ({"problema": ""}) → pronta; voce mancante → «Esito incompleto».
 - E: nessun errore JS."""
 import os
@@ -26,7 +27,8 @@ window.mockCorr = modo => { const base = mockCervello({ prov: 'mock' }); window.
     window._prompt = m[1].content; const v = JSON.parse(m[1].content.split('\n')[1]);
     const voce = d => modo === 'si' ? { i: String(d.i), corretta_ok: true, distrattori_errati: [true, true, true, true], perche_ok: [true, true, true, true], passaggi_ok: true, problema: '' }
       : modo === 'perche' ? { i: d.i, corretta_ok: true, distrattori_errati: [true, true, true, true], perche_ok: [true, false, true, true], passaggi_ok: true, problema: 'il motivo 2 spiega un\'altra opzione' }
-      : modo === 'difendibile' ? { i: d.i, corretta_ok: true, distrattori_errati: [true, true, false, true], perche_ok: [true, true, true, true], passaggi_ok: true, problema: '' }
+      : modo === 'difendibile' ? { i: d.i, corretta_ok: true, distrattori_errati: [true, true, false, true], perche_ok: [true, true, true, true], passaggi_ok: true, problema: 'anche il distrattore 3 è vero secondo le fonti' }
+      : modo === 'muto' ? { i: d.i, corretta_ok: true, distrattori_errati: [true, true, false, true], perche_ok: [true, true, true, true], passaggi_ok: true, problema: '' }
       : modo === 'vecchio' ? { i: d.i, problema: '' } : null;
     return { prov: 'mock', modello: 'mock', j: { correzioni: v.map(voce).filter(Boolean) } }; }; };
 0
@@ -42,6 +44,8 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     ctx.route('https://**/*', lambda r: r.abort()); ctx.add_init_script(MOCK_CERVELLO)
+    # 12/12: F (perché dei distrattori su richiesta) è accesa per difetto; questo test controlla il braccio A, che resta con imc-quiz-perche = 'sempre'
+    ctx.add_init_script("localStorage.setItem('imc-quiz-perche', 'sempre')")
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(url); pg.wait_for_selector('.tabbar')
@@ -56,6 +60,9 @@ with sync_playwright() as p:
     ok(pe['pronte'] == 0 and any('«perché» del distrattore 2 falso' in m for m in pe['sospese']), 'C: «perche_ok» falso → sospesa col motivo (%s)' % pe['sospese'])
     di = pg.evaluate(GIRO, ['difendibile'])
     ok(di['pronte'] == 0 and any('distrattore 3 anch' in m for m in di['sospese']), 'C: distrattore 3 corretto anch’esso → sospesa (%s)' % di['sospese'])
+    # 12/12 (passo 3, giudici ciechi: 3 sospese «mute» su 4 erano buone): il segno senza motivo né sostituto, col cieco d'accordo, non sospende
+    mu = pg.evaluate(GIRO, ['muto'])
+    ok(mu['pronte'] == 1 and not mu['sospese'], 'C: distrattore 3 segnato senza motivo né sostituto, cieco d’accordo → pronta (%d, %s)' % (mu['pronte'], mu['sospese']))
     ve = pg.evaluate(GIRO, ['vecchio'])
     ok(ve['pronte'] == 1, 'D: risposta vecchio stile {"problema": ""} → pronta (%d, %s)' % (ve['pronte'], ve['sospese']))
     ma = pg.evaluate(GIRO, ['manca'])

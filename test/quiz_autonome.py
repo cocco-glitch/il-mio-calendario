@@ -45,7 +45,9 @@ INTATTE = ['Quale terapia è indicata nell\'ulcera da stress?', 'Quale energia v
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    pg = b.new_context(service_workers='block').new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+    # 12/12: F (perché dei distrattori su richiesta) è accesa per difetto; questo test controlla il braccio A, che resta con imc-quiz-perche = 'sempre'
+    _ctx = b.new_context(service_workers='block'); _ctx.add_init_script("localStorage.setItem('imc-quiz-perche', 'sempre')")
+    pg = _ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
     pg.evaluate("async () => { await caricaStrumentiQuiz(); await caricaChunk('quiz-cervello.js', () => typeof FiltroQuiz !== 'undefined'); }")   # 09/12: il filtro sta in quiz-cervello.js
     r = pg.evaluate("""([casi, intatte, fonte]) => { const d = q => ({ t: 'mcq', q, o: ['Flattening the curve', 'Lockdown totale', 'Vaccinazione', 'Isolamento', 'Tracciamento'],

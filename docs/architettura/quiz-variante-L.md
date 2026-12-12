@@ -276,6 +276,8 @@ Fisica EN rifatta con i completamenti tradotti riparati (2c461b1); farmacologia 
   3. scarto ≤ BCF — ✗ (chimica 28% contro 20%, farmacologia 22% contro 14%; solo fisica 29% contro 42%).
 
   **L non si adotta.** Resta spenta per difetto, come è già.
+
+  **12/12, decisione dell'utente («procedi», proposta 2):** F accesa per difetto (`FiltroQuiz.senzaPerche`: vale per ogni chiave tranne `imc-quiz-perche = 'sempre'`, che rimette il braccio A per i collaudi; `coda_vera.py --perche sempre`). B e C erano già il percorso per difetto, quindi oggi l'app scrive come BCF. Riserva dichiarata: livello «applicazione» 8% in BCF contro 23% in A.
 - **BCF al posto di A:**
   - precisione non inferiore di oltre 5 punti — ✓ (+16 sugli stessi libri);
   - token per pronta ≥ 15% in meno — ✓ sul totale (A 4.491, BCF 2.764: −38%), ma ✗ su fisica da sola (+33%; su chimica −67%).

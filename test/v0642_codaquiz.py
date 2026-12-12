@@ -236,7 +236,13 @@ with sync_playwright() as p:
       const x = CodaQuizQualita.innesta(l), d = Stato.prendi('bq-' + x.banche[0]).domande;
       return [d.length, d[0].o.length, d[0].o[0].startsWith('Giusta'), Array.isArray(d[0].e) ? d[0].e.length : 0, (d[0].ew || []).length, (d[0].cit || []).length, CodaQuizQualita.domandeProva(l).length];
     }""")
-    ok(innesto5 == [2, 5, True, 4, 4, 1, 2], 'B3: innesto nella banca bq- con 5 opzioni (corretta prima), passo-passo, ew e citazione (%s)' % innesto5)
+    ok(innesto5 == [2, 5, True, 4, 0, 1, 2], 'B3: innesto nella banca bq- con 5 opzioni (corretta prima), passo-passo e citazione; nessun «perché» (F per difetto, 12/12) (%s)' % innesto5)
+    innestoA = a.evaluate("""async () => {
+      const fatto = (await CodaQuiz.lista('b@example.test')).find(x => x.sorgente.id === 'cervello-sospese');
+      const l = CodaQuiz.nuovo(CodaQuiz.accountAttuale(), {tipo:'testo',id:'innesto-cervello-a',versione:'v1'}, {quantita:2,materia:'Biologia',step:'3.3',microstep:'3.3.2',argomento:'Membrane'}, 1);
+      l.stato = 'completato'; l.risultati = fatto.risultati.map(d => ({ ...d, spiegazioneDistrattori: ['Il distrattore 1 confonde due grandezze diverse della membrana.', 'Il distrattore 2 confonde due grandezze diverse della membrana.', 'Il distrattore 3 confonde due grandezze diverse della membrana.', 'Il distrattore 4 confonde due grandezze diverse della membrana.'] })); l.revisioni = [];
+      const x = CodaQuizQualita.innesta(l), d = Stato.prendi('bq-' + x.banche[0]).domande; return (d[0].ew || []).length; }""")
+    ok(innestoA == 4, 'B3: una domanda con i «perché» scritti (braccio A) li tiene nella banca (%s)' % innestoA)
 
     # 05/12 (scelta utente): un'unità di un piano AI completata diventa da sola il quiz dell'unità (qcreato con pianoId e uid), idempotente
     unita = a.evaluate("""async acc => {

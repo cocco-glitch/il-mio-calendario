@@ -10,7 +10,8 @@ Fonte locale in testo (09/12, libri dell'utente in italiano, mai nel repo): --te
 le unità sono prese in ordine (le prime --unita), il PDF non serve.
 Uso: IMC_CHIAVI=groq,gemini,cohere,xkiro,requesty python3 test/corpus/coda_vera.py --seme 1 --unita 4 --q 12 --etichetta base
 11/12 (variante L): --finestra no|0-9 sceglie quante frasi vicine alle citate leggono i revisori (no = braccio A, testo intero del lotto).
-11/12 notte (variante L, F): --perche richiesta = niente «perché» dei distrattori in scrittura e revisione (braccio BCF); vuoto = percorso di sempre (braccio A).
+11/12 notte (variante L, F): --perche richiesta = niente «perché» dei distrattori in scrittura e revisione (braccio BCF).
+12/12: F è accesa per difetto nell'app; per rifare il braccio A serve --perche sempre (insieme a --finestra no).
 """
 import argparse, json, os, random, re, sys, time, unicodedata
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -28,7 +29,7 @@ a.add_argument('--libro', default='')
 a.add_argument('--testo', default='')
 a.add_argument('--variante', default='', help="'fatti' = variante B «fatti ancorati» (A/B, 10/12); 'L' = variante L (12/12: domande del cantiere a 0 token, l'AI solo revisore e ripiego); vuoto = percorso di sempre")
 a.add_argument('--finestra', default='', choices=['', 'no'] + [str(k) for k in range(10)], help="frasi citate ± k ai revisori (variante L, B): 0-9; 'no' = testo intero del lotto (braccio A del collaudo); vuoto = predefinito dell'app (2)")
-a.add_argument('--perche', default='', choices=['', 'richiesta'], help="'richiesta' = F: niente «perché» dei distrattori in scrittura e revisione (braccio BCF del collaudo); vuoto = percorso di sempre")
+a.add_argument('--perche', default='', choices=['', 'richiesta', 'sempre'], help="12/12: F è accesa per difetto (vuoto o 'richiesta' = braccio BCF); 'sempre' = «perché» dei distrattori scritti e revisionati in anticipo (braccio A)")
 a.add_argument('--solo-indice', action='store_true', help='estrae indice e unità, le stampa ed esce (0 token)')
 a.add_argument('--tetto-min', type=int, default=int(os.environ.get('IMC_TETTO_MIN', '45')))
 arg = a.parse_args()

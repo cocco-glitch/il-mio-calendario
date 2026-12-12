@@ -78,14 +78,14 @@ with sync_playwright() as p:
     pg.evaluate(REGISTRA)
     for materia, t in FONTI:
         frasi = [s.strip() for s in t.replace('. ', '.\n').split('\n') if len(s.strip()) > 20]
-        r = pg.evaluate(GIRO, [materia, t, '', ''])
+        r = pg.evaluate(GIRO, [materia, t, '', 'sempre'])   # 12/12: F è accesa per difetto; 'sempre' = braccio A
         citata = r['cit'][0][0] if r['cit'] and r['cit'][0] else ''
         ok(r['pronte'] == 2 and citata == frasi[0], 'A %s: 2 pronte con la prima frase citata (%d, %s, %s)' % (materia, r['pronte'], citata[:40], r['sospese']))
         for nome in ('cieco', 'corr'):
             f = r[nome]
             ok(all(x in f for x in frasi[:3]) and not any(x in f for x in frasi[3:]) and len(f) < len(t) / 3,
                'B %s · %s: frase citata ± 2 e niente oltre (%d car su %d del lotto; decima frase %s)' % (materia, nome, len(f), len(t), 'presente' if frasi[9] in f else 'assente'))
-        a = pg.evaluate(GIRO, [materia, t, 'no', ''])
+        a = pg.evaluate(GIRO, [materia, t, 'no', 'sempre'])
         ok(a['pronte'] == 2 and all(frasi[9] in a[n] and frasi[-1] in a[n] for n in ('cieco', 'corr')), "C %s: 'no' → i revisori leggono tutto il lotto (%d e %d car)" % (materia, len(a['cieco']), len(a['corr'])))
         g = r['gen']
         ok('Completamenti (t:"fill"' not in g and 'Per i completamenti' not in g and '"a","show"' not in g and 'CORRETTA È SEMPRE LA PRIMA' in g and '"ew" (solo mcq) = 4 testi' in g,
@@ -98,6 +98,11 @@ with sync_playwright() as p:
            'H %s: scrittura senza «ew» né nel prompt né nello schema (%d car in meno)' % (materia, len(r['gen']) - len(h['gen'])))
         ok('perche' not in h['corrTutto'] and '"opzione"' in h['corrTutto'] and '"perche_ok"' in r['corrTutto'],
            'H %s: correzioni senza «perche» (%d car → %d, FONTI escluse)' % (materia, len(r['corrTutto'].split('\nFONTI:\n')[0]), len(h['corrTutto'].split('\nFONTI:\n')[0])))
+    # 12/12: F accesa per difetto; giri dopo gli altri, perché ogni giro cambia la storia vista dal successivo
+    for materia, t in FONTI:
+        h = pg.evaluate(GIRO, [materia, t, '', 'richiesta']); p = pg.evaluate(GIRO, [materia, t, '', ''])
+        ok(p['pronte'] == 2 and all(not e for e in p['ew']) and p['gen'] == h['gen'] and 'perche' not in p['corrTutto'],
+           "H %s: senza chiave (per difetto) = F: stessa scrittura, nessun «perché» salvato" % materia)
     t = FONTI[0][1]
     frasi = [x.strip() for x in t.replace('. ', '.\n').split('\n') if len(x.strip()) > 20]
     c = pg.evaluate(CORREZIONE, [t, frasi[0], ''])

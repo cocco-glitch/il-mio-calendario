@@ -255,8 +255,9 @@ const FiltroQuiz = (() => {
     if (altre.some(q => n2(q) === n2(d.q) || simile(q, d.q) >= .6)) p.push('quasi uguale a un\'altra domanda');
     return p;
   }
-  /** 11/12 notte F (variante L, docs/architettura/quiz-variante-L.md): il «perché» dei distrattori delle multiple non si scrive né si revisiona in anticipo.
-   *  Acceso con localStorage imc-quiz-perche = 'richiesta' (braccio BCF del collaudo) o con la variante 'L'; spento = percorso di sempre (braccio A). */
-  function senzaPerche(): boolean { try { return localStorage.getItem('imc-quiz-perche') === 'richiesta' || localStorage.getItem('imc-quiz-variante') === 'L'; } catch { return false; } }
+  /** 11/12 notte F (variante L, docs/architettura/quiz-variante-L.md): il «perché» dei distrattori delle multiple non si scrive né si revisiona in anticipo:
+   *  lo chiede lo studente quando sbaglia («Perché ho sbagliato», blocco 3). 12/12 (passo 3, giudici ciechi: BCF 73% contro A 58%, token −38%): acceso per
+   *  difetto; imc-quiz-perche = 'sempre' rimette il percorso di prima (braccio A del collaudo). La variante 'L' lo accende comunque. */
+  function senzaPerche(): boolean { try { return localStorage.getItem('imc-quiz-perche') !== 'sempre' || localStorage.getItem('imc-quiz-variante') === 'L'; } catch { return true; } }
   return { controlla, correttaLunga, LUNGA, NON_DIGITABILE, senzaPerche };
 })();

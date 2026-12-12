@@ -22,7 +22,7 @@ const argv = process.argv.slice(2), base = argv.includes('--base') ? argv[argv.i
 const file = argv.filter((x, i) => !x.startsWith('--') && argv[i - 1] !== '--base' && argv[i - 1] !== '--json');
 if (!file.length) file.push(path.join(RADICE, 'test', 'artifacts', 'coda-1-int1.json'));
 
-const K = { k: null, p: null };
+const K = { k: null, p: 'sempre' };   // 12/12: F è accesa per difetto; 'sempre' = braccio A (perché dei distrattori in anticipo)
 function cervello(sorgente) {
   const cq = leggi('07-creaquiz.ts'), riga = re => (cq.match(re) || [''])[0];
   const interni = 'const CreaQuiz = { interni: (() => { ' + riga(/const n2 = .*;/) + ' ' + riga(/const parole = .*;/) + ' const LV = []; return { n2, parole, LV, limiteTesto: 1e5, leggi: () => \'\', fontiDi: () => [] }; })() };';
@@ -81,7 +81,7 @@ for (const f of file) {
   const gen = calls.filter(x => x.fase === 'genera'), u0 = d.fonti[0], F0 = unita.get(u0.argomento), o0 = { argomento: u0.argomento, materia: 'Biologia', cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: '' };
   const lun = cq => cq.msgGenera(o0, F0, 6, 0, [], [], '').reduce((t, m) => t + m.content.length, 0), c = lun(prima) - lun(ora);
   console.log('  F · perché dei distrattori su richiesta (imc-quiz-perche = richiesta):');
-  const conF = (fn, p) => { K.p = p; try { return fn(); } finally { K.p = null; } }, tg = gen.filter(x => x.grezzo);
+  const conF = (fn, p) => { K.p = p; try { return fn(); } finally { K.p = 'sempre'; } }, tg = gen.filter(x => x.grezzo);
   const gu = tg.reduce((t, x) => t + JSON.stringify(x.grezzo).length, 0), ew = tg.reduce((t, x) => t + (x.grezzo.domande || []).reduce((u, q) => u + (q.ew === undefined ? 0 : JSON.stringify(q.ew).length + 6), 0), 0);
   const tokOutCar = tg.reduce((t, x) => t + (x.tokOut || 0), 0) / gu, tokInCar = tg.reduce((t, x) => t + (x.tokIn || 0), 0) / tg.reduce((t, x) => t + x.car, 0);
   const regola = lun(ora) - conF(() => lun(ora), 'richiesta');
@@ -90,9 +90,9 @@ for (const f of file) {
   const istruz = async p => { let u = ''; ora.chiama(async (m, fase) => { if (m[0].content.includes('correzioni')) { u = m[1].content; return { j: { correzioni: [] } }; }
       return { modello: 'x', j: { esiti: [{ i: 0, risposta: 'A', ambigua: false, errori_contenuto: '', errori_italiano: '' }] } }; });
     const q = { t: 'mcq', q: 'Domanda di prova abbastanza lunga?', o: ['a', 'b', 'c', 'd', 'e'], ew: ['1', '2', '3', '4'], e: ['x'], cit: [{ t: 'frase' }] };
-    K.p = p; try { await ora.revisiona([q], [{ nome: 'x', id: 'x', pagine: '', testo: 'frase' }], '', '', [{}]); } finally { K.p = null; ora.chiama(null); }
+    K.p = p; try { await ora.revisiona([q], [{ nome: 'x', id: 'x', pagine: '', testo: 'frase' }], '', '', [{}]); } finally { K.p = 'sempre'; ora.chiama(null); }
     return u.split('\n')[0].length; };
-  const ist = (await istruz(null)) - (await istruz('richiesta')), cc = calls.filter(x => x.fase === 'correzioni' && x.rev);
+  const ist = (await istruz('sempre')) - (await istruz('richiesta')), cc = calls.filter(x => x.fase === 'correzioni' && x.rev);
   const per = cc.reduce((t, x) => t + [...x.rev.domande.matchAll(/,"perche":"(?:[^"\\]|\\.)*"/g)].reduce((u, m) => u + m[0].length, 0), 0), tc = calls.filter(x => x.fase === 'correzioni').length;
   const corrCar = calls.filter(x => x.fase === 'correzioni').reduce((t, x) => t + x.car, 0), totIn = calls.reduce((t, x) => t + x.car, 0);
   console.log('    correzioni, ingresso: «perche» nel JSON ' + per + ' car (' + cc.length + ' registri) + istruzioni −' + ist + ' × ' + tc + ' = −' + (per + ist * tc) + ' car (' + (100 * (per + ist * tc) / corrCar).toFixed(1) + '% delle correzioni)');

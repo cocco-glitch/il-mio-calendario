@@ -125,9 +125,11 @@ console.log('\n== B: interruttore imc-quiz-finestra (bracci del collaudo) e ripi
 }
 
 console.log('\n== C: regole della scrittura accorciate ==');
+// 12/12: F è accesa per difetto; 'sempre' rimette il «perché» dei distrattori scritto in anticipo (braccio A del collaudo)
+const SEMPRE = { 'imc-quiz-perche': 'sempre' };
 {
   const lez = ['Nei completamenti scrivi «……» nel punto dove va la risposta.', 'Scrivi l\'opzione corretta breve quanto i distrattori: mai la più lunga né la più dettagliata.'];
-  const r = await giro(LIBRI[0], {}, lez), g = r.registro.genera, { msgGenera } = r.sb.__cq;
+  const r = await giro(LIBRI[0], SEMPRE, lez), g = r.registro.genera, { msgGenera } = r.sb.__cq;
   await t('lotto di sole multiple: niente regola, «ew» e chiavi dei completamenti', () => vero(!/Completamenti \(t:"fill"/.test(g) && !/Per i completamenti/.test(g) && !g.includes('"a","show"'), 'regole dei completamenti nel prompt'));
   await t('lotto di sole multiple: niente lezioni dei completamenti, le altre restano', () => vero(!g.includes('- Nei completamenti') && g.includes('- Scrivi l\'opzione corretta breve'), 'lezioni sbagliate'));
   await t('restano le regole che lo schema non impone (corretta prima, 5 opzioni, 4 «ew», ≥ 4 passaggi, citazioni per numero)', () => {
@@ -144,9 +146,11 @@ console.log('\n== F: scrittura e revisione senza «ew» (perché del distrattore
   const F = { 'imc-quiz-perche': 'richiesta' }, senzaEw = s => !/"ew"|«ew»|"perche|«perche»|perche_/.test(s);
   const proprieta = s => ((((s || {}).properties || {}).domande || {}).items || {});
   for (const libro of LIBRI) {
-    const r = await giro(libro, F), a = await giro(libro);
+    const r = await giro(libro, F), a = await giro(libro, SEMPRE), d = await giro(libro);
     await t(libro.materia + ' (' + libro.lingua + '): ' + libro.cit.length + ' pronte senza «perché», nessuna sospesa né scartata (scarto minimo)', () =>
       vero(r.g.pronte.length === libro.cit.length && !r.g.sospese.length && !r.g.difetti.length && r.g.pronte.every(d => !(d.ew || []).length), JSON.stringify([r.g.pronte.length, r.g.sospese, r.g.difetti, r.g.pronte.map(d => d.ew)])));
+    await t(libro.materia + ' · senza chiave (per difetto, 12/12): come F, stesso prompt di scrittura e di correzione', () =>
+      vero(d.registro.genera === r.registro.genera && d.registro.correzioni === r.registro.correzioni && d.g.pronte.every(x => !(x.ew || []).length), 'per difetto diverso da F'));
     await t(libro.materia + ' · scrittura: né regola né chiave «ew» nel prompt (' + (a.registro.genera.length - r.registro.genera.length) + ' car in meno)', () => vero(senzaEw(r.registro.genera) && r.registro.genera.includes('CORRETTA È SEMPRE LA PRIMA'), r.registro.genera.match(/.{0,60}"ew".{0,60}/)?.[0]));
     await t(libro.materia + ' · schema: niente «ew» fra le proprietà né fra gli obbligatori; o = 5 resta', () => { const it = proprieta(r.registro.schema);
       vero(!('ew' in (it.properties || {})) && !(it.required || []).includes('ew') && it.properties.o.minItems === 5, JSON.stringify(it.required)); });
@@ -154,17 +158,17 @@ console.log('\n== F: scrittura e revisione senza «ew» (perché del distrattore
       const c = r.registro.correzioni.split('\nFONTI:\n')[0], v = JSON.parse(c.split('\n')[1]);
       vero(senzaEw(c) && v.every(d => d.distrattori.length === 4 && d.distrattori.every(x => x.n && x.opzione && !('perche' in x))) && c.includes('distrattori_nuovi'), c.match(/.{0,60}perche.{0,60}/)?.[0]); });
   }
-  const libro = LIBRI[1], a = await giro(libro);
-  await t('senza interruttore (braccio A): regola, schema e «perche» delle correzioni come prima', () =>
+  const libro = LIBRI[1], a = await giro(libro, SEMPRE);
+  await t("imc-quiz-perche = 'sempre' (braccio A): regola, schema e «perche» delle correzioni come prima", () =>
     vero(a.registro.genera.includes('"ew" (solo mcq) = 4 testi') && 'ew' in proprieta(a.registro.schema).properties && a.registro.correzioni.includes('"perche_ok"') && a.g.pronte.every(d => d.ew.length === 4), 'braccio A cambiato'));
-  const L = await giro(libro, { 'imc-quiz-variante': 'L' });
-  await t("variante 'L' (blocco 5): anche lei senza «ew»", () => vero(senzaEw(L.registro.genera) && !('ew' in proprieta(L.registro.schema).properties) && L.g.pronte.length === libro.cit.length, 'variante L con ew'));
+  const L = await giro(libro, { 'imc-quiz-variante': 'L', ...SEMPRE });
+  await t("variante 'L' (blocco 5): senza «ew» anche con imc-quiz-perche = 'sempre'", () => vero(senzaEw(L.registro.genera) && !('ew' in proprieta(L.registro.schema).properties) && L.g.pronte.length === libro.cit.length, 'variante L con ew'));
   const ost = await giro(libro, F, [], { ew: 'sempre' });
   await t('fornitore senza schema che scrive «ew» lo stesso: pronte, «ew» tolti (nessun revisore li ha controllati)', () =>
     vero(ost.g.pronte.length === libro.cit.length && ost.g.pronte.every(d => !(d.ew || []).length), JSON.stringify(ost.g.pronte.map(d => d.ew))));
   // ⭐ scarto minimo: il distrattore nuovo del revisore senza il suo «perché» ripara la domanda; nel braccio A il «perché» resta obbligatorio
   const anche = { giudizio: d => ({ distrattori_errati: [true, false, true, true], distrattori_nuovi: { 2: { opzione: 'Distrattore rifatto ' + d.i + ' più lungo' } } }) };
-  const ra = await giro(LIBRI[0], F, [], anche), rA = await giro(LIBRI[0], {}, [], anche);
+  const ra = await giro(LIBRI[0], F, [], anche), rA = await giro(LIBRI[0], SEMPRE, [], anche);
   await t('distrattore anch\'esso corretto, nuovo senza «perché» → riparata (' + ra.g.pronte.length + ' pronte; braccio A: ' + rA.g.sospese.length + ' sospese)', () =>
     vero(ra.g.pronte.length === LIBRI[0].cit.length && ra.g.pronte.every(d => /Distrattore rifatto/.test(d.o.join(' '))) && rA.g.sospese.length === LIBRI[0].cit.length, JSON.stringify([ra.g.sospese, rA.g.sospese.length])));
   const deb = { giudizio: d => ({ distrattori_deboli: [false, false, true, false], distrattori_nuovi: { 3: { opzione: 'Distrattore plausibile ' + d.i + ' più lungo' } } }) };

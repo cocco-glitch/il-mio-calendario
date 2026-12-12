@@ -35,6 +35,8 @@ SCH = "{ type: 'object', properties: { domande: { type: 'array', items: { type: 
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(service_workers='block'); ctx.add_init_script(MOCK_CERVELLO)
+    # 12/12: F (perché dei distrattori su richiesta) è accesa per difetto; questo test controlla il braccio A, che resta con imc-quiz-perche = 'sempre'
+    ctx.add_init_script("localStorage.setItem('imc-quiz-perche', 'sempre')")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar'); pg.evaluate(PREPARA)
     G, C = "'gsk_' + 'x'.repeat(48)", "'co_' + 'x'.repeat(40)"
