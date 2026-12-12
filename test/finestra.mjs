@@ -170,6 +170,24 @@ console.log('\n== F: scrittura e revisione senza «ew» (perché del distrattore
   const deb = { giudizio: d => ({ distrattori_deboli: [false, false, true, false], distrattori_nuovi: { 3: { opzione: 'Distrattore plausibile ' + d.i + ' più lungo' } } }) };
   const rd = await giro(LIBRI[2], F, [], deb);
   await t('distrattore debole, nuovo senza «perché» → sostituito', () => vero(rd.g.pronte.length === LIBRI[2].cit.length && rd.g.pronte.every(d => /Distrattore plausibile/.test(d.o.join(' '))), JSON.stringify(rd.g.pronte.map(d => d.o))));
+  // 12/12 (passo 3, giudici ciechi: 7 sospese buone su 13 in BCF): il revisore scrive il distrattore nuovo come {"n":4,"opzione":…} o come elenco,
+  // oppure segna «non sbagliato» senza motivo né sostituto su una domanda che il cieco ha risolto con la corretta (⭐ scarto minimo; IT+EN, 3 materie)
+  const n4 = d => ({ distrattori_errati: [true, true, true, false], distrattori_nuovi: { n: 4, opzione: 'Distrattore numerato ' + d.i + ' più lungo' } });
+  const el = d => ({ distrattori_errati: [true, true, true, false], distrattori_nuovi: [{ n: 4, opzione: 'Distrattore in elenco ' + d.i + ' più lungo' }] });
+  const muta = () => ({ distrattori_errati: [true, true, true, false], problema: '', distrattori_nuovi: {} });
+  const vera = () => ({ distrattori_errati: [true, true, true, false], problema: 'Il distrattore 4 è anch\'esso corretto secondo le fonti.', distrattori_nuovi: {} });
+  for (const [k, giud, re, nome] of [[1, n4, /Distrattore numerato/, '{"n":4,"opzione"} (Economics EN)'], [0, n4, /Distrattore numerato/, '{"n":4,"opzione"} (Biologia IT)'],
+    [2, el, /Distrattore in elenco/, 'elenco [{n,opzione}] (Fisica IT)'], [1, el, /Distrattore in elenco/, 'elenco [{n,opzione}] (Economics EN)']]) {
+    const r = await giro(LIBRI[k], F, [], { giudizio: giud });
+    await t('distrattore nuovo scritto come ' + nome + ' → riparata', () => vero(r.g.pronte.length === LIBRI[k].cit.length && r.g.pronte.every(d => re.test(d.o[4])), JSON.stringify([r.g.sospese.map(s => s.motivi), r.g.pronte.map(d => d.o[4])])));
+  }
+  for (const k of [0, 1]) {
+    const base = await giro(LIBRI[k], F), r = await giro(LIBRI[k], F, [], { giudizio: muta }), c = await giro(LIBRI[k], F, [], { giudizio: vera });
+    await t(LIBRI[k].materia + ' (' + LIBRI[k].lingua + '): distrattore segnato senza motivo né sostituto, cieco d\'accordo → pronta e invariata', () =>
+      vero(r.g.pronte.length === LIBRI[k].cit.length && JSON.stringify(r.g.pronte.map(d => d.o)) === JSON.stringify(base.g.pronte.map(d => d.o)), JSON.stringify(r.g.sospese.map(s => s.motivi))));
+    await t(LIBRI[k].materia + ' · controllo: stesso segno CON il motivo e senza sostituto → resta sospesa', () =>
+      vero(c.g.sospese.length === LIBRI[k].cit.length && c.g.sospese.every(s => /anch'esso corretto/.test(JSON.stringify(s))), JSON.stringify([c.g.pronte.length, c.g.sospese[0]])));
+  }
   const sb = cervello(F), { msgGenera } = sb.__cq, o = { argomento: 'Membrane', materia: 'Biologia', cosa: 'mix', extra: '' }, FF = [{ nome: 'L', id: 'x', pagine: '1', testo: LIBRI[0].pagine[0].testo }];
   const misto = msgGenera(o, FF, 2, 2, [], [], '').map(x => x.content).join('\n');
   await t('lotto con completamenti: il loro «ew» (errori più probabili) resta, le multiple no', () => vero(/[Cc]ompletamenti[^\n]*"ew" = 1 testo/.test(misto) && !misto.includes('"ew" (solo mcq)') && misto.includes('"ew"'), misto.match(/.{0,80}"ew".{0,80}/g)?.join(' | ')));

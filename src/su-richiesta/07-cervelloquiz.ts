@@ -270,7 +270,14 @@ const CervelloQuiz = (() => {
         // 10/12 (giro v6e fisica, 2 sospese su 46 «passaggi errati (Riferimento alla pagina da rimuovere.)»): il rimando alla pagina nei passaggi lo chiede
         // il prompt di scrittura («Il concetto»); un rilievo che chiede SOLO di toglierlo non è un errore dei passaggi (⭐ scarto minimo; regola di lingua)
         const soloPagina = v.passaggi_ok === false && typeof testo0 === 'string' && SOLO_PAGINA.test(testo0), testo = soloPagina ? '' : testo0;
-        const no = (x: unknown) => Array.isArray(x) ? x.map((y, k) => y === false ? k + 1 : 0).filter(Boolean) : [], de = no(v.distrattori_errati).filter(() => !(NEGATIVA.test(String(ds[i].q)) && !cieca.has(i))), pk = sp ? [] : no(v.perche_ok);   // forma negativa risolta dal cieco: i distrattori veri sono giusti
+        const no = (x: unknown) => Array.isArray(x) ? x.map((y, k) => y === false ? k + 1 : 0).filter(Boolean) : [], pk = sp ? [] : no(v.perche_ok);
+        // 12/12 (passo 3, giudici: 5 buone su 13 sospese di BCF per «distrattore anch'esso corretto»): il revisore scrive anche {"n":4,"opzione":…} o un elenco
+        // invece di {"4":{"opzione":…}}; e un distrattore segnato «non sbagliato» senza motivo né sostituto, su una domanda che il cieco ha risolto con la
+        // corretta, non è una prova: non sospende (⭐ scarto minimo; regola sulla forma della risposta, non sul contenuto)
+        const dn = v.distrattori_nuovi, nd = Array.isArray(dn) ? Object.fromEntries(dn.map((y: any, k: number) => [y && y.n || k + 1, y])) : dn && typeof dn === 'object' && 'n' in dn && 'opzione' in dn ? { [dn.n]: dn } : dn;
+        v.distrattori_nuovi = nd;
+        let de = no(v.distrattori_errati).filter(() => !(NEGATIVA.test(String(ds[i].q)) && !cieca.has(i)));   // forma negativa risolta dal cieco: i distrattori veri sono giusti
+        if (de.length && !testo && v.corretta_ok === true && !cieca.has(i) && !daVerificare(i) && !de.some(k => nd && typeof nd === 'object' && (nd[k] || nd[String(k)]))) de = [];
         // 09/12 (giudici v3, «la risposta corretta deve essere: '<la stessa>'»): se il motivo ripete per intero la corretta, la sta confermando
         const d = ds[i], co = d.t === 'mcq' ? nn(String(d.o[0])) : '';
         const conferma = co.length >= 8 && typeof testo === 'string' && nn(testo).includes(co);
