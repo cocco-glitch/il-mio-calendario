@@ -111,7 +111,7 @@ with sync_playwright() as p:
       IA.impostaChiave('cohere', '');   // E1: con la rotazione la richiesta seguente andrebbe a Cohere (più credito); xkiro unico candidato = prova che non è più saltato
       const c = await chiedi('ciao');
       IA.impostaOpzione('xkiroTelegramVerified', false); return { a, t1, piena, b, piena2, c }; }""")
-    ok(r['a'] == 'ok deepseek/deepseek-v4-pro-0813' and r['t1'] > 0, 'xkiro risponde e conta i token del giorno (%s, %s)' % (r['a'], r['t1']))
+    ok(r['a'] == 'ok qwen/qwen3.8-max:free' and r['t1'] > 0, 'xkiro risponde e conta i token del giorno (%s, %s)' % (r['a'], r['t1']))
     ok(r['piena'] and r['b'] == 'ok command-a-03-2025', '430k/500k token (>85%%) → xkiro saltato, risponde Cohere (%s)' % r['b'])
     ok(not r['piena2'] and r['c'].startswith('ok ') and '/' in r['c'], 'con Telegram 430k/1M → di nuovo xkiro (%s)' % r['c'])
 

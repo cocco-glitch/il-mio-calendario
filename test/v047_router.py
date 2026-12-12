@@ -113,7 +113,7 @@ with sync_playwright() as p:
       window.fetch = (u, o) => { H.push([String(u), (o && o.headers && (o.headers.Authorization || o.headers.authorization)) || '']); return f0(u, o); };
       const a = await chiedi('a'); const ch = IA.tutteChiavi();
       return { a, log: LOG, H: H.filter(x => !x[0].endsWith('/models')), leg: localStorage.getItem('imc-groq-chiave'), ch, f: [IA.formatoOk('cohere', 'qualsiasi'), IA.formatoOk('mistral', 'x')] }; }""")
-    ok(r['a'] == 'ok deepseek/deepseek-v4-pro-0813' and r['log'][0].startswith('xkiro '), 'solo chiave xkiro → api.xkiro.com, modello di riserva %s' % r['log'])
+    ok(r['a'] == 'ok qwen/qwen3.8-max:free' and r['log'][0].startswith('xkiro '), 'solo chiave xkiro → api.xkiro.com, modello di riserva %s' % r['log'])
     ok(r['H'] and r['H'][0][0] == 'https://api.xkiro.com/v1/chat/completions' and r['H'][0][1] == 'Bearer xkProva', 'xkiro: endpoint OpenAI e Bearer %s' % r['H'][:1])
     ok(r['ch'] == {'xkiro': 'xkProva'} and r['leg'] is None, 'chiave xkiro solo in imc-ai-keys')
     ok(r['f'][0] is True, 'formato chiavi %s' % r['f'])
