@@ -543,8 +543,8 @@ const QuizApp = (() => {
       // v0.54 (BP3 §2): imbuto AI — livello 0 locale → livello 1 spiegazione già pronta / salvata → livello 2 micro-chiamata (≤350 token)
       if (l === 'perche' || l === 'breve') {
         const oi = mc && typeof x.picked === 'number' ? x.ord[x.picked] : null;
-        // 11/12 notte, variante L blocco 3: senza AI o senza rete la frase citata dal libro, al posto dell'errore
-        const fonte = l === 'perche' && dd.cit ? { l, testo: '«' + dd.cit + '»', modello: 'Dalla fonte, senza AI' } : null;
+        // 11/12 notte, variante L blocco 3: senza AI o senza rete la frase citata dal libro, al posto dell'errore; 12/12: senza frase, la pagina della fonte
+        const pg = d.sourceRef?.pagina, fonte = l === 'perche' && (dd.cit || pg) ? { l, testo: dd.cit ? '«' + dd.cit + '»' : 'Rileggi p. ' + pg + ': lì c’è la risposta.', modello: 'Dalla fonte, senza AI' } : null;
         x.ai = { l, attesa: true }; disegnaQ();
         try {
           const r = await Neuro.imbuto(d, l === 'perche' ? oi : null, {

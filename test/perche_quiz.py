@@ -6,7 +6,9 @@
 - B: senza AI (nessuna chiave) si mostra la frase citata, non «Nessuna spiegazione pronta».
 - C: rete giù (la micro-chiamata fallisce) → la frase citata, non l'errore.
 - D: domanda con i suoi «perché» scritti prima (braccio A): si mostra quello, nessuna chiamata (livello 1 invariato).
-- E: senza frase citata e senza AI resta il messaggio di prima (nessun testo inventato).
+- E: senza frase citata né pagina e senza AI resta il messaggio di prima (nessun testo inventato).
+- G: senza frase citata ma con la pagina (sourceRef), senza AI → «Rileggi p. N» (allineamento del blocco 3, 3).
+- H: il motivo dell'errore scelto dallo studente non si chiama come il tasto AI (allineamento del blocco 3, 1).
 - F: voce tutorial «perche» in ELENCO (Aiuti), mostrata al primo errore sul tasto (portato in vista: il visore non scorre, overflow: clip);
   a 360 px niente scorrimento orizzontale; nessun errore JS.
 Servizi simulati: IA.testo finto (registra il prompt) o in errore, rete esterna bloccata."""
@@ -28,12 +30,12 @@ DOMANDE = {
     'en': {'q': 'Che cosa crea un prezzo massimo fissato sotto l\'equilibrio?', 'o': ['Una carenza persistente', 'Un eccesso di offerta', 'Un aumento del prezzo', 'Nessun effetto sul mercato', 'Una riduzione della domanda'],
            'cit': 'A price ceiling below equilibrium creates a persistent shortage in the market.'},
 }
-APRI = """([d0, ew, chiave, rete, cit]) => { localStorage.removeItem('imc-groq-chiave'); if (chiave) localStorage.setItem('imc-groq-chiave', 'gsk_x');
+APRI = """([d0, ew, chiave, rete, cit, pag]) => { localStorage.removeItem('imc-groq-chiave'); if (chiave) localStorage.setItem('imc-groq-chiave', 'gsk_x');
   window._chiesto = []; IA.testo = async (m) => { _chiesto.push(m.map(x => x.content).join('\\n')); if (!rete) throw new Error('Failed to fetch');
     return { testo: 'Hai scelto un meccanismo passivo: la fonte dice che serve ATP.', modello: 'finto' }; };
   Stato.tutti('spiegazione').forEach(s => Stato.elimina ? Stato.elimina(s.id) : 0);
   const t = trovaScheda('C-3.1.1-1'), d = { id: 'q-f-' + Math.random().toString(36).slice(2, 7), sk: t.s.id, t: 'mcq', lv: 'Sbarramento', q: d0.q, o: d0.o, ew,
-    e: ['Cosa chiede: il punto', 'Il concetto: la frase citata (p. 11)', 'Passaggio 1: escludi le altre', 'In sintesi: la corretta'], ...(cit ? { cit: [{ t: d0.cit, f: 'Libro, p. 11' }] } : {}) };
+    e: ['Cosa chiede: il punto', 'Il concetto: la frase citata (p. 11)', 'Passaggio 1: escludi le altre', 'In sintesi: la corretta'], ...(cit ? { cit: [{ t: d0.cit, f: 'Libro, p. 11' }] } : {}), ...(pag ? { sourceRef: { pagina: pag } } : {}) };
   QuizApp.apri(t.pk, t.m, t.micro, t.s, () => [d]); }"""
 
 def sbaglia(pg, giusta):
@@ -97,6 +99,14 @@ with sync_playwright() as p:
     chiudi(pg)
     pg.evaluate(APRI, [d0, [], False, True, False]); sbaglia(pg, d0['o'][0]); testo, chiesto = perche(pg)
     ok('Nessuna spiegazione pronta' in testo and not chiesto, 'E: senza citazione e senza AI il messaggio di prima (%s)' % testo[-80:].replace('\n', ' '))
+    nomi = pg.evaluate("[document.querySelector('[data-causa-quiz] p')?.textContent || '', document.querySelector('[data-ai=perche]')?.textContent || '']")
+    ok(nomi[0] and 'Perché ho sbagliato' not in nomi[0], 'H: il motivo scelto dallo studente non si chiama come il tasto AI (%s | %s)' % tuple(nomi))
+    chiudi(pg)
+    for lingua, pag in (('it', '47'), ('en', 'xii')):   # struttura del libro: numero di pagina arabo o romano, nessuna frase citata
+        pg.evaluate(APRI, [DOMANDE[lingua], [], False, True, False, pag]); sbaglia(pg, DOMANDE[lingua]['o'][0]); testo, chiesto = perche(pg)
+        if lingua == 'it': pg.screenshot(path='test/artifacts/perche-pagina-360.png')
+        ok(('p. ' + pag) in testo and 'Nessuna spiegazione pronta' not in testo and not chiesto, 'G %s: senza frase citata ma con la pagina, senza AI → rimanda alla pagina (%s)' % (lingua, testo[-90:].replace('\n', ' ')))
+        chiudi(pg)
     largo = pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     ok(largo, 'F: a 360 px niente scorrimento orizzontale')
     voce = pg.evaluate("(async () => { if (typeof Aiuti === 'undefined') await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); return (Aiuti.ELENCO.find(a => a.id === 'perche') || {}).testo || ''; })()")

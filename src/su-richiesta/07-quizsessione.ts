@@ -243,7 +243,7 @@ const SessioneQuiz = (() => {
         if (campo && x.risposta !== undefined) campo.value = x.bozza || String(x.risposta);
       }
       if (x.picked !== null && x.ok === false && !root?.querySelector('[data-causa-quiz]')) {
-        const box = h('div', { 'data-causa-quiz': '1' }, h('p', null, 'Perché ho sbagliato (facoltativo)')); causa(x, box);
+        const box = h('div', { 'data-causa-quiz': '1' }, h('p', null, 'Cosa ti ha tratto in inganno? (facoltativo)')); causa(x, box);
         root?.querySelector('#qz-why')?.appendChild(box);
       }
       aggiorna();
