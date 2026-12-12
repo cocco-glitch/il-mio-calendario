@@ -334,7 +334,14 @@ t('deduplica con badge «Nuove: X | Già presenti saltate: Y»', () => {
   const r = N.importa(sporco, 'qc-x'), d = N.deduplica(r.domande.concat([{ q: 'QUAL È il pH  neutro??' }]), [{ q: 'Gli enzimi abbassano...' }]);
   eq(d.nuove.length, 1); eq(d.saltate, 2); eq(d.badge, 'Nuove: 1 | Già presenti saltate: 2');
 });
-t('cloze dalle frasi chiave (termine in grassetto)', () => { const c = N.cloze('Il **mitocondrio** è la centrale energetica della cellula eucariotica. Corto.', { sk: 's', stepId: 'B-1' }); eq(c.length, 1); eq(c[0].a, ['mitocondrio']); vero(c[0].q.includes('……')); eq(c[0].stepId, 'B-1'); });
+t('cloze: il testo libero lo fa il cantiere (chunk quiz-cantiere.js, test/cantiere.mjs); qui id, sk, stepId e niente campi interni', () => {
+  const testo = 'Il **mitocondrio** è la centrale energetica della cellula eucariotica. Corto.', chiesti = [];
+  eq(N.cloze(testo, { sk: 's' }).length, 0);   // senza cantiere nessuna euristica in app.js
+  const cantiere = { daTesto: (t, max) => { chiesti.push([t, max]); return [{ t: 'fill', lv: 'Completamento', q: 'Completa: «Il …… è la centrale energetica.»', a: ['mitocondrio'], e: ['x'], ew: [], cit: [{ t: 'Il mitocondrio…' }], tipo: 'T3', n: 1 }]; } };
+  const c = N.cloze(testo, { sk: 's', stepId: 'B-1', max: 7, cantiere });
+  eq(chiesti, [[testo, 7]]); eq(c.length, 1); eq(c[0].a, ['mitocondrio']); eq(c[0].sk, 's'); eq(c[0].stepId, 'B-1'); vero(/^q-cz-/.test(c[0].id) && c[0].gen);
+  vero(!('tipo' in c[0]) && !('n' in c[0]), 'campi interni del cantiere salvati');
+});
 t('v0.57.1 Q1: cloze da appunto — {{x}} = risposta x, «q :: r» = domanda/risposta, niente graffe visibili', () => {
   const c = N.cloze('# Rivoluzione\n- La presa della {{Bastiglia}} avviene nel 1789.\n- Quando inizia la Rivoluzione francese? :: 1789\nIl {{=2+3}} resta un template.', { sk: 's' });
   const g = c.find(x => x.a[0] === 'Bastiglia'), q = c.find(x => x.a[0] === '1789');

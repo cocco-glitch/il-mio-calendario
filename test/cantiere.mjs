@@ -96,5 +96,22 @@ t('Filtro locale: le domande italiane passano tutte (scarto minimo); le inglesi 
 });
 t('Deterministico: stesso testo, stesse domande', () => { const { frasi, pag } = items.economia; vero(JSON.stringify(C.genera(frasi, pag)) === JSON.stringify(items.economia.d)); });
 
+const FUNZIONE = /^(?:della|delle|perché|quando|because|although|however|therefore)$/i;
+// allineamento del blocco 4 (1): i completamenti senza AI di Crea quiz (testo incollato, appunti) passano dal cantiere: Neuro.cloze non ha più un'euristica sua
+t('daTesto: appunto senza pagine (IT, grassetto) → domanda sul termine, nessun rimando a pagine', () => {
+  const d = C.daTesto('Il **mitocondrio** è la centrale energetica della cellula eucariotica.\nCorto.', 12);
+  vero(d.length === 1 && (d[0].a || d[0].o)[0].toLowerCase() === 'mitocondrio', JSON.stringify(d.map(x => [x.q, x.a || x.o])));
+  vero(d.every(x => !/\(pp?\. /.test(x.e.join(' '))), 'rimando a una pagina che non esiste');
+});
+t('daTesto: testo incollato senza definizioni né grassetto (EN e IT) → completamento sulla parola lunga più rara', () => {
+  const en = C.daTesto('Inflation reduces the purchasing power of savings held in cash.\nCentral banks usually respond to persistent inflation by raising interest rates.', 12);
+  const it = C.daTesto('La fotosintesi avviene nei cloroplasti delle cellule vegetali.\nDurante la notte la pianta consuma ossigeno con la respirazione cellulare.', 12);
+  for (const [x, l] of [[en, 'EN'], [it, 'IT']]) { vero(x.length >= 2, l + ': ' + x.length); for (const d of x) vero(d.t === 'fill' && d.q.includes('……') && !FUNZIONE.test(d.a[0]), l + ': ' + d.q + ' → ' + d.a); }
+});
+t('daTesto: rispetta il massimo e salta titoli, elenchi corti e righe senza frase', () => {
+  const t = Array.from({ length: 20 }, (_, i) => 'La proteina numero ' + (i + 1) + ' regola il metabolismo cellulare attraverso fosforilazioni successive.').join('\n');
+  vero(C.daTesto(t, 5).length <= 5, 'massimo superato');
+  vero(C.daTesto('# Capitolo 3\n- ATP\nFigura 2.1 Schema della cellula', 12).length === 0, 'titoli e didascalie diventati domande');
+});
 console.log('Cantiere ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

@@ -78,7 +78,7 @@ with sync_playwright() as p:
     pg.locator(V + ' .cql-altre').click()
     pg.locator('.tendina-menu [role=menuitem]', has_text='Da un appunto').click()
     pg.locator('.foglio .voce-lista', has_text='Respirazione cellulare').click()
-    pg.wait_for_function("s => /completamenti dalle frasi chiave/.test(document.querySelector(s).textContent)", arg=V)
+    pg.wait_for_function("s => /domande dal testo, senza AI/.test(document.querySelector(s).textContent)", arg=V)
     n = pg.locator(V + ' .cql-domanda').count()
     ok(n > 1, '5: «Da un appunto…» aggiunge i completamenti dell\'appunto (%d domande in elenco)' % n)
 

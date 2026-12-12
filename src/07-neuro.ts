@@ -257,9 +257,9 @@ const Neuro = (() => {
     }
     return out;
   }
-  const STOP = new Set('della delle degli dello dalla dalle dagli nella nelle negli sulla sulle questo questa quello quella perché quando mentre anche ancora sempre molto essere hanno viene sono stato stata tutti tutte altri altre loro come dove però quindi infatti'.split(' '));
-  /** Cloze dalle frasi chiave: **termine** se c'è, altrimenti la parola lunga più rara della frase. */
-  function cloze(testo: string, o: { sk?: string; stepId?: string; max?: number } = {}): any[] {
+  /** Domande da un testo senza AI: prima la sintassi degli appunti («domanda :: risposta», {{parola}}), poi, se chi chiama passa il
+   *  cantiere (chunk quiz-cantiere.js, allineamento del blocco 4 della variante L), le domande di CantiereQuiz.daTesto sul resto. */
+  function cloze(testo: string, o: { sk?: string; stepId?: string; max?: number; cantiere?: { daTesto(t: string, max: number): any[] } } = {}): any[] {
     const out: any[] = [], visti = new Set<string>(), max = o.max || 8, resto: string[] = [];
     const aggiungi = (q: string, r: string, lv: string, e: string) => {
       if (out.length >= max || !q || !r || visti.has(n2Cz(q))) return; visti.add(n2Cz(q));
@@ -283,17 +283,9 @@ const Neuro = (() => {
       }
       resto.push(riga);
     }
-    const testoResto = resto.join('\n');
-    const frasi = testoResto.split(/(?<=[.!?])\s+|\n+/).map(x => x.trim().replace(/^[-*•]\s*/, '')).filter(x => x.length >= 30 && x.length <= 260 && !x.includes('{{'));
-    const freq = new Map<string, number>(); for (const w of testoResto.toLowerCase().match(/[a-zà-ù]{7,}/g) || []) freq.set(w, (freq.get(w) || 0) + 1);
-    for (const f of frasi) {
-      if (out.length >= max) break;
-      let term = (/\*\*([^*]{2,40})\*\*/.exec(f) || [])[1] || '';
-      if (!term) { const cand = (f.match(/[A-Za-zÀ-ù]{7,}/g) || []).filter(w => !STOP.has(w.toLowerCase())); cand.sort((a, b) => (freq.get(a.toLowerCase()) || 0) - (freq.get(b.toLowerCase()) || 0) || b.length - a.length); term = cand[0] || ''; }
-      if (!term || visti.has(term.toLowerCase())) continue; visti.add(term.toLowerCase());
-      const pulita = f.replace(/\*\*/g, ''), q = pulita.replace(term, '……');
-      if (q === pulita) continue;
-      aggiungi(q, term, 'Completamento', 'In sintesi: ' + pulita);
+    if (o.cantiere) for (const x of o.cantiere.daTesto(resto.join('\n'), max - out.length)) {
+      const { tipo, n, ...d } = x; if (out.length >= max || visti.has(n2Cz(d.q))) continue; visti.add(n2Cz(d.q));
+      out.push({ ...d, id: 'q-cz-' + hashTesto(d.q), sk: o.sk || '', bloomLevel: 1, gen: true, ...(o.stepId ? { stepId: o.stepId } : {}) });
     }
     return out;
   }

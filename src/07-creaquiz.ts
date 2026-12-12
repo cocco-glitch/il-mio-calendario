@@ -513,16 +513,18 @@ const CreaQuiz = (() => {
     };
     const daTesto = (t: string) => {
       if (!t.trim()) { avviso('Incolla prima qualcosa.'); return; }
-      if (!/[[{]/.test(t)) { avviso('Non vedo JSON: uso il testo per i completamenti automatici.'); return daCloze(t); }
+      if (!/[[{]/.test(t)) { avviso('Non vedo JSON: uso il testo per le domande automatiche.'); return daCloze(t); }
       const r = Neuro.importa(t, idQuiz);
       if (r.errore && !r.domande.length) { avviso(r.errore, 6000); return; }
       mostra(r.domande, [r.riparazioni.length ? 'Riparato: ' + r.riparazioni.join(', ') : '', r.scartate ? r.scartate + ' scartate (incomplete)' : '']);
     };
-    const daCloze = (t: string) => {
+    const daCloze = async (t: string) => {
       if (!t.trim()) { avviso('Incolla prima qualcosa.'); return; }
-      const c = Neuro.cloze(t, { sk: idQuiz, stepId: step.value.trim() || undefined, max: 12 });
-      if (!c.length) { avviso('Non ho trovato frasi chiave adatte (servono frasi complete; **grassetto** sui termini aiuta).', 6000); return; }
-      mostra(c, [c.length + ' completamenti dalle frasi chiave, senza AI']);
+      // le domande dal testo le fa il cantiere (chunk); senza il chunk (offline la prima volta) restano «domanda :: risposta» e {{parola}}
+      const cantiere = await caricaChunk('quiz-cantiere.js', () => typeof CantiereQuiz !== 'undefined').then(() => CantiereQuiz, () => undefined);
+      const c = Neuro.cloze(t, { sk: idQuiz, stepId: step.value.trim() || undefined, max: 12, cantiere });
+      if (!c.length) { avviso(cantiere ? 'Non ho trovato frasi adatte (servono frasi complete; **grassetto** sui termini aiuta).' : 'Per le domande dal testo serve la connessione la prima volta.', 6000); return; }
+      mostra(c, [c.length + ' domande dal testo, senza AI']);
     };
     const caricaFile = async () => { for (const t of await leggiFile('.json,.imcpack,application/json')) if (t) daTesto(t); };
     const daDrive = async () => { try { for (const f of await scegliFileDrive({ titolo: 'Scegli uno o più quiz JSON o .imcpack', multi: true })) daTesto(await Drive.scaricaTesto(f.id)); } catch { avviso('Impossibile leggere il quiz da Drive.'); } };
@@ -581,7 +583,7 @@ const CreaQuiz = (() => {
     step.addEventListener('change', aggiornaPipe);
     // ⭐ tasti multifunzione: tocco = leggi (JSON o completamenti); tenuto premuto = le altre fonti, raggiungibili anche da «Altre fonti»
     lungo(leggiBtn, () => [
-      { t: 'Completamenti dal testo', ic: 'tratteggio', f: () => daCloze(testo.value) },
+      { t: 'Domande dal testo', ic: 'tratteggio', f: () => daCloze(testo.value) },
       { t: 'Carica file .json o .imcpack', ic: 'cartella', f: () => void caricaFile() },
       { t: 'Importa quiz da Drive', ic: 'nuvola', f: () => void daDrive() },
       { t: 'Da un appunto', ic: 'appunti', f: daAppunto },
@@ -590,7 +592,7 @@ const CreaQuiz = (() => {
       { testo: 'Carica file .json o .imcpack', azione: () => void caricaFile() },
       { testo: 'Importa quiz da Drive', azione: () => void daDrive() },
       { testo: 'Da un appunto…', azione: daAppunto },
-      { testo: 'Completamenti dal testo', azione: () => daCloze(testo.value) },
+      { testo: 'Domande dal testo', azione: () => daCloze(testo.value) },
       { testo: 'Scrivi una domanda', azione: aMano },
       { testo: 'Genera con l’AI…', azione: conAI },
     ], 'Altre fonti');
