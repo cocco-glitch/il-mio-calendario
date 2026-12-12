@@ -30,9 +30,12 @@ const FAR = testo([[211, 'An antacid is a medication that neutralizes excess aci
   + 'Most adults take one antacid tablet of 500 mg after meals to control heartburn.']]);
 const IT = [['biologia', BIO], ['economia', ECO]], EN = [['fisica', PHY], ['farmacologia', FAR]];
 // forme inverse al plurale («D si chiamano X», «D are called X»): fisica e biologia in italiano, economia in inglese
-const INV_IT = testo([[8, 'I sistemi di riferimento nei quali vale il principio d’inerzia si chiamano inerziali. Gli organismi che producono da sé il proprio nutrimento si chiamano autotrofi. '
+// 12/12: «nei quali vale il principio d’inerzia … inerziali» rivelava la risposta (radice nella domanda: i giudici ciechi la bocciano); 5 organismi definiti = una
+// categoria, così i distrattori del completamento a scelta multipla sono tutti organismi
+const INV_IT = testo([[8, 'I sistemi di riferimento nei quali un corpo senza forze resta fermo o si muove di moto uniforme si chiamano inerziali. Gli organismi che producono da sé il proprio nutrimento si chiamano autotrofi. '
   + 'Gli organismi che si nutrono di altri esseri viventi si chiamano eterotrofi. Le cellule che non hanno un nucleo delimitato da una membrana si chiamano procarioti. '
-  + 'Gli organismi che decompongono la materia organica morta si chiamano decompositori. Nella catena alimentare gli autotrofi sostengono tutti gli altri livelli trofici.']]);
+  + 'Gli organismi che decompongono la materia organica morta si chiamano decompositori. Gli organismi che mangiano soltanto vegetali si chiamano erbivori. '
+  + 'Gli organismi che vivono a spese di un ospite senza ucciderlo si chiamano parassiti. Nella catena alimentare gli autotrofi sostengono tutti gli altri livelli trofici.']]);
 const INV_EN = testo([[90, 'The goods that people buy more of when income rises are called normal. The goods that people buy less of when income rises are called inferior. '
   + 'The costs that do not change with the quantity produced are called fixed. The costs that change with the quantity produced are called variable. '
   + 'The firms that sell the same product in a market with many sellers are called rivals. During a recession many families switch from normal products to cheaper ones.']]);
@@ -267,5 +270,103 @@ t('valori numerici: niente domanda da esponenti persi, apici dell\'unità e migl
     vero(esito.Dispersion && esito.Dispersion.problemi.length && esito.Dispersion.a[0] === 'Dispersion', 'senza risposta tradotta: ' + JSON.stringify(esito.Dispersion));
   });
 }
+// 12/12 (passo 3, giudici ciechi: 37 domande del cantiere bocciate su 50). Frasi scritte per il test, di più materie, in italiano e in inglese.
+// (1) frasi che non stanno in piedi da sole o righe di tabella: non sono candidate; (2) controllo: «quindi», «thus» e due nomi propri restano
+const SENZA_CONTESTO = [
+  'In questi casi la banca centrale riduce il tasso di interesse di riferimento per sostenere i consumi.',   // economia IT: «in questi casi»
+  'Il tempo necessario perché ciò accada si chiama periodo di incubazione della malattia infettiva.',      // biologia IT: «ciò»
+  'La cellula, infatti, aumenta il proprio volume prima di dividersi in due cellule figlie.',               // biologia IT: «infatti»
+  'Vedremo che il mercato raggiunge l’equilibrio quando la domanda è uguale all’offerta.',                  // economia IT: voce dell'autore (futuro)
+  'Abbiamo visto che la luce cambia direzione quando passa dall’aria all’acqua di una vasca.',              // fisica IT: voce dell'autore (-iamo)
+  'We will show that the market reaches equilibrium when supply equals demand in the long run.',          // economics EN: «we»
+  'The image formed by the thin lens in (b) is virtual and appears upright to the observer.',             // physics EN: parte di figura
+  'The enzyme, however, loses its activity when the temperature rises above the optimum value.',          // biology EN: «however»
+  'Patients taking this drug should avoid alcohol during the whole period of the treatment.',             // pharmacology EN: «this»
+  'Per la tosse secca negli adulti: 15 mg per via orale tre volte al giorno dopo i pasti.',               // farmacologia IT: riga «Per X: dose»
+  'For mild pain in adults: 500 mg orally every six hours as needed with a full glass of water.',         // pharmacology EN: riga «For X: dose»
+  '1–2 (250 mg) tablets orally twice daily with food for the whole duration of the therapy.',             // pharmacology EN: dose senza farmaco
+  'Ibuprofen (Advil, Motrin) 2 tablets orally every six hours with food for adults over twelve.',         // pharmacology EN: «(nomi) 2 compresse»
+  'Dosage Forms Tablets Oral Route Adults should take the medicine with water every morning.'];          // intestazioni incollate (3 maiuscole)
+const CON_CONTESTO = ['La denaturazione, quindi, modifica la forma della proteina senza cambiarne la sequenza.',
+  'The spacecraft used for long trips are very heavy and thus very slow compared with light.', 'Light from the Sun takes about eight minutes to reach the Earth on a clear day.',
+  'Il prezzo di equilibrio si forma quando la quantità domandata è uguale a quella offerta sul mercato.'];
+t('L1 (12/12): niente frasi con rimandi («ciò», «in questi casi», «infatti», «however», «this»), voce dell’autore, parte di figura, righe di tabella (IT e EN, 5 materie)', () => {
+  for (const f of SENZA_CONTESTO) vero(!C.candidata(f), 'candidata: ' + f);
+  for (const f of CON_CONTESTO) vero(C.candidata(f), 'esclusa per errore: ' + f);
+});
+t('T4 (12/12): niente valore dopo un comparativo o in un intervallo, niente doppia unità; distrattori senza ×10 e ÷10 (IT e EN)', () => {
+  for (const f of ['La pressione del gas nella bombola resta superiore a 2 atm durante tutta la prova.', 'La dose del farmaco non deve superare un massimo di 3 g secondo le indicazioni del medico.',
+    'The patient should not take more than 4 g of the drug in a single day.', 'Each coated tablet contains 10 gr/648 mg of the active substance.', 'The water temperature rises between 20 °C and 40 °C during the test.'])
+    vero(!C.numerici(f), 'valore ambiguo: ' + f + ' → ' + JSON.stringify(C.numerici(f)));
+  for (const f of ['In una cellula umana la mitosi dura in genere circa 60 min a temperatura corporea.', 'Most adults take one antacid tablet of 500 mg after meals to control heartburn.']) {
+    const r = C.numerici(f), x = parseFloat(r.o[0]); vero(r && r.o.slice(1).every(y => ![x * 10, x / 10].includes(parseFloat(y))), JSON.stringify(r)); }
+});
+// (3) definizioni: con una categoria nell'unità (5 organi, 5 analgesici) i distrattori sono della categoria; un sintomo e un plurale restano fuori
+const ORGANI = testo([[3, 'Il cuore è un organo che pompa il sangue nelle arterie di tutto il corpo. Il fegato è un organo che produce la bile e immagazzina il glicogeno. '
+  + 'Il rene è un organo che elimina le scorie formando l’urina. Il polmone è un organo che scambia ossigeno e anidride carbonica con l’aria. '
+  + 'Lo stomaco è un organo che digerisce il cibo grazie all’acido e agli enzimi. La febbre è un sintomo che consiste nell’aumento della temperatura corporea. '
+  + 'Gli ormoni sono sostanze che regolano a distanza l’attività degli organi.']]);
+const ANALGESICI = testo([[5, 'Ibuprofen is an analgesic that reduces pain and swelling by blocking prostaglandins. Paracetamol is an analgesic that lowers fever and relieves mild headaches. '
+  + 'Morphine is an analgesic that acts on opioid receptors to relieve severe pain. Codeine is an analgesic that the liver converts into a stronger opioid. '
+  + 'Aspirin is an analgesic that also prevents blood clots by inhibiting platelets. Nausea is a symptom that makes a person feel the urge to vomit. '
+  + 'Analgesics are drugs that relieve pain without causing loss of consciousness.']]);
+t('L4 (12/12): con una categoria nell’unità i distrattori ne fanno parte; niente sintomo fra gli organi o i farmaci, niente plurale fra i singolari (IT e EN)', () => {
+  for (const [T, cat, fuori] of [[ORGANI, ['Cuore', 'Fegato', 'Rene', 'Polmone', 'Stomaco'], ['Febbre', 'Ormoni']], [ANALGESICI, ['Ibuprofen', 'Paracetamol', 'Morphine', 'Codeine', 'Aspirin'], ['Nausea', 'Analgesics']]]) {
+    const { frasi, pag } = sb.numera([{ testo: T }]), m = C.genera(frasi, pag).filter(d => d.t === 'mcq' && cat.includes(d.o[0]));
+    vero(m.length >= 2, 'multiple sulla categoria: ' + m.length);
+    for (const d of m) vero(d.o.every(x => !fuori.includes(x)), JSON.stringify(d.o));
+  }
+});
+// (3b) categoria di soli 3 termini (3 organuli, 3 analgesici): la multipla resta, completata con termini senza categoria e mai con una categoria diversa (sintomi)
+const MISTI = testo([[9, 'Il mitocondrio è un organulo che produce la maggior parte dell’energia della cellula. Il cloroplasto è un organulo che svolge la fotosintesi nelle cellule vegetali. '
+  + 'Il lisosoma è un organulo che digerisce le molecole danneggiate della cellula. Il ribosoma è la struttura cellulare che sintetizza le proteine a partire dall’RNA. '
+  + 'Il nucleo è la regione della cellula che contiene il materiale genetico ereditario. La febbre è un sintomo che consiste nell’aumento della temperatura corporea. '
+  + 'La tosse è un sintomo che libera le vie respiratorie con una espirazione forzata. La nausea è un sintomo che consiste nel bisogno di vomitare dopo i pasti.'],
+  [41, 'Ibuprofen is an analgesic that reduces pain and swelling by blocking prostaglandins. Paracetamol is an analgesic that lowers fever and relieves mild headaches. '
+  + 'Morphine is an analgesic that acts on opioid receptors to relieve severe pain. An antacid is a medication that neutralizes excess acid in the stomach. '
+  + 'A laxative is a medication that promotes the emptying of the bowel. Fever is a symptom that consists of a rise in body temperature. '
+  + 'Cough is a symptom that clears the airways with a forced expiration. Nausea is a symptom that makes a person feel the urge to vomit.']]);
+t('L4 (12/12): categoria di 3 termini → la multipla resta (completata senza un’altra categoria), anche «Che cos’è» (IT e EN)', () => {
+  const { frasi, pag } = sb.numera([{ testo: MISTI }]), d = C.genera(frasi, pag);
+  for (const [x, fuori] of [['Mitocondrio', /febbre|tosse|nausea|sintomo/i], ['Ibuprofen', /fever|cough|nausea|symptom/i]]) {
+    const m = d.filter(q => q.t === 'mcq' && (q.o[0] === x || q.q.includes(x.toLowerCase())));
+    vero(m.length >= 1 && m.every(q => q.o.length === 5), x + ': ' + JSON.stringify(d.map(q => [q.q, q.o])));
+    for (const q of m) vero(q.o.every(y => !fuori.test(y)), 'altra categoria: ' + JSON.stringify(q.o));
+  }
+});
+// (4) due definizioni che dicono quasi lo stesso: nessuna domanda su quei termini (vere entrambe, anche da completare); il controllo
+// «more of» / «less of» (si escludono) dà ancora le multiple. (5) la radice della risposta nella domanda: niente «Come si chiama…?»
+const DOPPI = testo([[7, 'Lansorin is a blocker used short-term to treat heartburn, gastric ulcers and erosive esophagitis. Pantorin is a blocker used short-term to treat erosive esophagitis, heartburn and gastric ulcers. '
+  + 'Il metodo gravimetrico è una tecnica che misura la densità dei liquidi trasparenti pesando un campione noto. Il metodo picnometrico è una tecnica che misura la densità dei liquidi trasparenti pesando un campione noto. '
+  + 'Ferritin is a protein that stores iron in the ferric form inside the cells. Il cloruro di sodio è il sale che si forma quando il sodio reagisce con il cloro.']]);
+t('L2-L4 (12/12): definizioni quasi uguali → nessuna domanda su quei termini; radice della risposta nella domanda → niente «Come si chiama» (IT e EN)', () => {
+  const { frasi, pag } = sb.numera([{ testo: DOPPI }]), d = C.genera(frasi, pag);
+  for (const x of ['Lansorin', 'Pantorin', 'gravimetrico', 'picnometrico']) vero(!d.some(q => q.t === 'mcq' && (q.o[0] === x || q.o[0] === 'Metodo ' + x || q.o[0].endsWith(x))), 'multipla su ' + x + ': ' + JSON.stringify(d.map(q => q.o)));
+  vero(!d.some(q => /Lansorin|Pantorin|gravimetric|picnometric/i.test(JSON.stringify(q.o || q.a))), 'nemmeno da completare: ' + JSON.stringify(d.map(q => [q.t, q.a || q.o])));
+  vero(!d.some(q => /^Come si chiama .*(?:ferric|sodio)/i.test(q.q)), JSON.stringify(d.map(q => q.q)));
+  vero(['normal', 'inferior'].every(x => items.inv_en.d.some(q => q.t === 'mcq' && n2l(q.o[0]) === x)), 'più/meno: ' + JSON.stringify(items.inv_en.d.map(q => q.o && q.o[0])));
+});
+function n2l(x) { return String(x).toLowerCase(); }
+// (6) 12/12, secondo giro dopo i giudici: consegna di un esercizio in testa alla frase («Design an…», «Osserva la…»); la chiave due volte (due spazi
+// per una risposta); un'altra frase dell'unità dice lo stesso di un altro termine (la frase si completa con tutti e due). Controlli: «Use of…», «Leggi e…»
+const CONSEGNE = ['Design an experiment to measure the specific heat of a metal block with a calorimeter.', 'Osserva la figura e descrivi la struttura della membrana della cellula vegetale.',
+  'Explore how the price elasticity of demand changes along a straight demand curve.', 'Confronta le due reazioni e indica quale delle due libera più calore nell’ambiente.'];
+const NON_CONSEGNE = ['Use of antacids for long periods can cause constipation in older adults.', 'Leggi e principi della dinamica spiegano il moto dei corpi sottoposti a forze esterne.'];
+const AMBIGUI = testo([[18, 'Il sodio è un metallo alcalino che si conserva sotto petrolio per evitare l’ossidazione. Il potassio è un metallo alcalino che colora di viola la fiamma del saggio. '
+  + 'Il litio è un metallo alcalino che si usa nelle batterie ricaricabili dei telefoni. Il cesio è un metallo alcalino che serve negli orologi atomici più precisi. '
+  + 'In laboratorio il sodio reagisce violentemente con l’acqua e libera idrogeno gassoso formando un idrossido. In laboratorio il potassio reagisce violentemente con l’acqua e libera idrogeno gassoso formando un idrossido. '
+  + 'Nelle batterie moderne il litio si sposta fra i due elettrodi durante la carica e la scarica. Durante la combustione del cesio il metallo brucia e alla fine il cesio lascia un ossido giallo.'],
+  [64, 'Lansoprazole is a proton pump inhibitor available as orally disintegrating tablets. Pantoprazole is a proton pump inhibitor that can also be given intravenously in hospital. '
+  + 'Omeprazole is a proton pump inhibitor that was the first of its class to be marketed. Rabeprazole is a proton pump inhibitor that is activated faster at a higher gastric pH. '
+  + 'In most patients lansoprazole blocks the proton pump in parietal cells and lowers gastric acid output. In most patients pantoprazole blocks the proton pump in parietal cells and lowers gastric acid output. '
+  + 'Patients who take omeprazole every day for years may absorb less vitamin B12 from their food. During rabeprazole therapy the doctor checks rabeprazole levels only in patients with liver disease.']]);
+t('L1-T3 (12/12): niente consegne d’esercizio; niente completamento con due spazi o che un’altra frase completa con un altro termine (IT e EN, 4 materie)', () => {
+  for (const f of CONSEGNE) vero(!C.candidata(f), 'candidata: ' + f);
+  for (const f of NON_CONSEGNE) vero(C.candidata(f), 'esclusa per errore: ' + f);
+  const { frasi, pag } = sb.numera([{ testo: AMBIGUI }]), d = C.genera(frasi, pag), Q = d.map(q => q.q);
+  vero(Q.every(q => (q.match(/……/g) || []).length <= 1), 'due spazi: ' + JSON.stringify(Q));
+  vero(!Q.some(q => /reagisce violentemente|blocks the proton pump/.test(q)), 'completamento ambiguo: ' + JSON.stringify(Q));
+  vero(Q.some(q => /fra i due elettrodi/.test(q)) && Q.some(q => /vitamin B12/.test(q)), 'completamenti buoni persi: ' + JSON.stringify(Q));
+});
 console.log('Cantiere ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);
