@@ -166,6 +166,23 @@ Stessi semi e unità del passo 2. Correzioni: i completamenti con sole «parole 
 - **Rumore dei token:** i modelli che ragionano contano il ragionamento nell'uscita (revisiona: command-a-plus circa 2.700 token d'uscita a chiamata, command-a-03 circa 260); quale modello risponde dipende dalle quote. Per confrontare le varianti si usano i caratteri d'ingresso per pronta e le chiamate, non i token d'uscita.
 - **Conseguenza:** il passo 3 non si lancia; prima vanno corrette le cause 6 (precisione) e 5 (spreco), e va decisa la 4 (ripiego per unità) sapendo il tetto.
 
+### Passo 2c · L dopo numeri rotti e memoria del cantiere (12/12, commit 6f0598e)
+Correzioni: niente domande numeriche da esponenti persi, apici dell'unità e migliaia ambigue; le domande del cantiere date in un lotto si salvano nel checkpoint e non tornano nei lotti dopo. Farmacologia aggiunta (copertura alta; il suo giro v6e non ha pronte, quindi manca un braccio di riferimento). 3 giri, 14 min 40 s, 251.262 token, 0 €.
+
+| giro | pronte | dal cantiere | candidate | scarto | token | tok/pronta | car d'ingresso/pronta | chiamate genera | passaggi al cieco (ripetuti) |
+|---|---|---|---|---|---|---|---|---|---|
+| BCF chimica-it (passo 2) | 36 | — | 45 | 20% | 77.388 | 2.150 | 4.558 | 8 | 51 |
+| **L chimica-it (2c)** | 36 | **14** (5 completamenti) | 50 | 28% | 80.189 | 2.227 | 5.504 | 9 | 50 (0) |
+| BCF fisica EN (passo 2) | 36 | — | 62 | 42% | 121.596 | 3.378 | 8.245 | 16 | — |
+| **L fisica EN (2c)** | 36 | **0** | 69 | 48% | 113.310 | 3.148 | 8.404 | 16 | 61 (0; nel 2b 78 con 7 ripetute) |
+| **L farmacologia (2c)** | 36 | **32** | 46 | 22% | 57.763 | 1.605 | 4.037 | 2 | 46 (0) |
+
+- **Memoria:** nessuna domanda passa due volte dal cieco (nel 2b su fisica una arrivava 7 volte).
+- **Numeri:** nessuna domanda numerica rotta fra le pronte; nel banco dei 6 libri si perde solo «2 lm» (53 domande numeriche su 54).
+- **Farmacologia (copertura 32/36):** 1.605 tok/pronta, 2 sole chiamate di scrittura, 4 min 25 s; il più basso dei giri del collaudo, ma senza braccio di riferimento sullo stesso testo.
+- **Fisica EN, causa 7, completamenti tradotti a metà:** 9 domande del cantiere arrivate a L7, 0 pronte. Il revisore vero traduce la domanda ma non manda «risposte» (la scrive nella riga «In sintesi» dei passaggi o sotto «opzioni»), oppure toglie «……» lasciando la risposta nella domanda; la risposta inglese restava e il filtro scartava. Riparato a 0 token in `campiNuovi` (commit 2c461b1, dopo il giro).
+- **Chimica-it:** il cantiere copre il 39% (14/36) ma i token per pronta restano quelli di BCF (+4%, dentro il rumore): la causa 4 (ripiego per blocco) resta.
+
 ### Passo 3 · giudici ciechi
 - Opus giudica tutte le pronte e le sospese, mescolate senza il braccio.
 - Seconda lettura Sonnet sul 30%, per l'accordo tra giudici.
