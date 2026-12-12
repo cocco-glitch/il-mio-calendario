@@ -112,6 +112,10 @@ const CantiereQuiz = (() => {
     return out;
   }
   /** T4: il valore con la sua unità e 4 valori sbagliati con gli errori tipici (doppio, metà, triplo, terzo, quadruplo, quarto). */
+  const TEMPO: Record<string, string> = { hour: 'hours', day: 'days', week: 'weeks', year: 'years', ora: 'ore', anno: 'anni', mese: 'mesi' };
+  // 12/12 (rigiudizio): esempio svolto, problema, caso clinico, esercizio numerato («15 .»): le frasi dopo il titolo sono dati dell'enunciato, non fatti (6 frasi; 2 dopo il numero)
+  const TITOLO = /\b(?:ESEMPIO|PROBLEMA|ESERCIZIO|SOLUZIONE|STRATEGIA|EXAMPLE|PROBLEM|EXERCISE|SOLUTION|STRATEGY|CASE STUDY|CASO CLINICO)\b|\s\d{1,3}\s+\.$/;
+  const zona = (frasi: string[], z = new Set<number>()) => { frasi.forEach((s, n) => { if (s && TITOLO.test(s)) for (let k = n; k <= n + (/\d\s+\.$/.test(s) ? 2 : 6); k++) z.add(k); }); return z; };
   const VALORE = /(?<![\w.,])(\d+(?:[.,]\d+)?)\s?(%|°[CF]|[a-zA-Zµ]{1,4}(?:\/[a-zA-Z]{1,4})?)(?![\w])/;
   // 12/12 (passo 2b del collaudo): il testo estratto dai PDF perde apici e pedici («3.00 10 8 m/s», «r 2», «m/s 2») e «2,000» o «1.500»
   // possono essere migliaia o decimali: un numero dopo «10» (il «×» perso) o dopo una lettera sola, un 2 o 3 subito dopo l'unità (m 2, m/s 2) e un valore ambiguo
@@ -125,7 +129,9 @@ const CantiereQuiz = (() => {
       || /^\s*(?:\/\s*\d|(?:e|and|a|to|[–-])\s*(?:i\s|il\s|gli\s|le\s|l['’])?\s*\d)/i.test(s.slice(m.index + m[0].length))) return null;
     const x = Number(m[1].replace(',', '.')), dec = m[1].includes(',') ? ',' : '.', u = m[2] === '%' ? '%' : ' ' + m[2];
     if (!(x > 0) || /^\d{4}$/.test(m[1]) && x >= 1000 && x <= 2100) return null;
-    const f = (y: number) => String(+y.toPrecision(3)).replace('.', dec) + u, c = f(x), o = [c];
+    // 12/12 (rigiudizio: «2 hour», «3 hour» lasciano la sola corretta naturale): le unità di tempo seguono il numero (1 → singolare, altrimenti plurale)
+    const sg = Object.keys(TEMPO).find(k => k === m[2].toLowerCase() || TEMPO[k] === m[2].toLowerCase());
+    const f = (y: number, r = +y.toPrecision(3)) => String(r).replace('.', dec) + (sg ? ' ' + (r === 1 ? sg : TEMPO[sg]) : u), c = f(x), o = [c];
     // 12/12: niente ×10 e ÷10 (giudici ciechi: «meccanici, non plausibili»)
     for (const y of [x * 2, x / 2, x * 3, x / 3, x * 4, x / 4, x * 1.5, x * 5]) { const z = f(y); if (o.length < 5 && !(u === '%' && y > 100) && !o.some(w => w.includes(z) || z.includes(w))) o.push(z); }
     return o.length === 5 ? { v: m[0], o } : null;
@@ -152,7 +158,7 @@ const CantiereQuiz = (() => {
   /** L3: per ogni frase al massimo una domanda; T1/T2 dalle definizioni, T4 dai valori, T3 (o il suo gemello a scelta multipla) dalle frasi con una chiave. */
   function genera(frasi: string[], pag: string[], o: { max?: number } = {}): ItemCantiere[] {
     const out: ItemCantiere[] = [], K = chiavi(frasi), defs: [number, DefCantiere][] = [];
-    frasi.forEach((s, n) => { const d = s && candidata(s) && definizione(s); if (d) defs.push([n, d]); });
+    const Z = zona(frasi); frasi.forEach((s, n) => { const d = s && !Z.has(n) && candidata(s) && definizione(s); if (d) defs.push([n, d]); });
     const cit = (n: number) => [pag[n] ? { t: frasi[n], f: pag[n] } : { t: frasi[n] }];
     const mcq = (tipo: ItemCantiere['tipo'], n: number, q: string, c: string, alt: string[], cosa: string, lv = 'Sbarramento', f = maiuscola) => {
       const op = [f(c), ...alt.map(f)];
@@ -180,7 +186,7 @@ const CantiereQuiz = (() => {
     }
     let alterna = 0; const usate = new Map<string, number>();
     frasi.forEach((s, n) => {
-      if (!s || fatte.has(n) || out.length >= (o.max || 1e9) || !candidata(s)) return;
+      if (!s || fatte.has(n) || Z.has(n) || out.length >= (o.max || 1e9) || !candidata(s)) return;
       const p = pulisci(s), num = numerici(p);
       if (num) { mcq('T4', n, 'Completa: «' + p.replace(num.v, '……') + '»', num.o[0], num.o.slice(1), 'il valore che completa la frase.', 'Applicativo'); return; }
       const P = n2(p), k = K.filter(y => (usate.get(y) || 0) < 2 && RegExp('(?:^|[^a-z0-9])' + n2(y).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:$|[^a-z0-9])').test(P)).sort((a, b) => b.length - a.length)[0];
@@ -204,10 +210,10 @@ const CantiereQuiz = (() => {
    *  le frasi rimaste danno un completamento sul termine in grassetto o sulla parola lunga più rara del testo (prima in Neuro.cloze, app.js). */
   function daTesto(testo: string, max = 12): ItemCantiere[] {
     const frasi = [''].concat(testo.split(/(?<=[.!?])\s+|\n+/).map(x => x.trim().replace(/^(?:[-*•]|\d+[.)]|#+)\s*/, '')).filter(x => x.length >= 20)), pag = frasi.map(() => '');
-    const out = genera(frasi, pag, { max }), fatte = new Set(out.map(d => d.n)), freq = new Map<string, number>();
+    const out = genera(frasi, pag, { max }), fatte = new Set(out.map(d => d.n)), freq = new Map<string, number>(), Z = zona(frasi);
     for (const w of n2(testo).match(/[a-zà-ÿ]{7,}/g) || []) freq.set(w, (freq.get(w) || 0) + 1);
     frasi.forEach((s, n) => {
-      const p = pulisci(s); if (!s || out.length >= max || fatte.has(n) || p.length < 30 || p.length > 260 || NON_FRASE.test(p) || STRUTTURA.test(p) || CONTESTO.test(p)) return;
+      const p = pulisci(s); if (!s || out.length >= max || fatte.has(n) || Z.has(n) || p.length < 30 || p.length > 260 || NON_FRASE.test(p) || STRUTTURA.test(p) || CONTESTO.test(p)) return;
       const k = (/\*\*([^*]{2,40})\*\*/.exec(s) || [])[1] || (p.match(/[A-Za-zÀ-ÿ]{7,}/g) || []).filter(w => !FUNZ.has(n2(w)) && !NON_X.test(w))
         .sort((a, b) => (freq.get(n2(a)) || 0) - (freq.get(n2(b)) || 0) || b.length - a.length)[0];
       const q = k ? p.replace(k, '……') : p; if (q === p || out.some(d => d.a && n2(d.a[0]) === n2(k))) return;
