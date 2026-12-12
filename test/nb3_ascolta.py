@@ -81,7 +81,8 @@ with sync_playwright() as p:
       Carte.riempi('mz-nb3', [{ f: 'Che cosa fa la pompa sodio-potassio?', r: 'Porta fuori 3 ioni sodio e dentro 2 ioni potassio.', tag: 't' }]); __detto.length = 0; avviaCarte(['mz-nb3'], 'NB3'); }""")
     pg.wait_for_function("() => __detto.some(x => x.t && /pompa sodio-potassio/.test(x.t))", timeout=5000)
     ok(pg.locator('.visore [data-az="ascolta"][aria-pressed="true"]').count() == 1, 'F: nelle flashcard «Ascolta» è già acceso (stessa preferenza)')
-    pg.evaluate("() => { __detto.length = 0; }")
+    # 12/12: Stato.salva del mazzo ridisegna la lista «Quiz creati in app» tolta sopra, che a volte ricompariva sopra le carte e prendeva il clic (intermittente)
+    pg.evaluate("() => { document.querySelectorAll('.visore[data-titolo*=\"Quiz creati\"]').forEach(v => v.remove()); __detto.length = 0; }")
     pg.locator('.carte-mostra').click(); pg.wait_for_function("() => __detto.some(x => x.t && /3 ioni sodio/.test(x.t))", timeout=5000)
     ok(True, 'F: dopo «Mostra risposta» la voce legge il retro')
     # G: senza voce di sistema
