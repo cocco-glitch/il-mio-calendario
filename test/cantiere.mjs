@@ -193,6 +193,7 @@ t('carte: definizioni in inglese (economia, biologia), sigle e forma inversa', (
       vero(dove.join() === '1,1,0,0', k + ': prima le 2 della finestra (p. 11), poi 2 della p. 10; indici di pagina ottenuti ' + dove.join());
       vero(c.fonti.map(f => f.pagine).join() === '11,10', k + ': fonti dei revisori = finestra + p. 10 (non la 12), ottenute ' + c.fonti.map(f => f.pagine).join());
       vero(r.every(d => c.testoFonti.includes(d.cit[0].t)), k + ': ogni citazione deve stare nel testo dato ai revisori');
+      vero(JSON.stringify(c.provate) === JSON.stringify(r.map(d => d.q)), k + ': le domande date dal cantiere restano in c.provate (la coda le salva nel checkpoint e non le ripropone)');
     }
   });
   t('senza c.unita il cantiere vede solo la finestra (come prima); una domanda con citazione introvabile si salta (IT + EN)', () => {
@@ -218,6 +219,20 @@ t('filtro: risposte inglesi dei completamenti segnalate (fisica, farmacologia), 
     if (en) vero(inglese({ ...fill(q, [en], f), _f: f }), 'risposta «' + en + '» non segnalata');
     vero(!inglese({ ...fill(q, [it], f), _f: f }), 'risposta «' + it + '» segnalata per errore');
   }
+});
+// 12/12 (passo 2b del collaudo): nel testo estratto dai PDF il «×10^n», gli apici e i pedici si perdono e «2,000» o «1.500» possono essere migliaia
+// o decimali. Nel giro vero le 3 domande numeriche nate così («8 m/s», «2 term», «2 lm») erano sbagliate e passavano i revisori: niente domanda.
+// Fisica e chimica in inglese e in italiano, economia e farmacologia; le frasi con un valore leggibile restano domande.
+t('valori numerici: niente domanda da esponenti persi, apici dell\'unità e migliaia ambigue; restano i valori leggibili (IT + EN)', () => {
+  const rotte = ['The speed of light in a vacuum is 3.00 10 8 m/s.', 'La costante di Planck vale circa 6,63 10 34 J s.', 'The luminous flux of a bulb might be 2,000 lm.',
+    'Il silos della cooperativa contiene 1.500 kg di grano.', 'The illuminance drops because the r 2 term in the denominator is larger.',
+    'La superficie dell’aula misura 60 m 2 circa.', 'The acceleration due to gravity is 9.80 m/s 2 near the surface.', 'The central bank holds 12,500 t of gold.'];
+  const buone = [['La pressione atmosferica standard è pari a 1 atm.', '1 atm'], ['La solubilità del sale da cucina è 36,2 g ogni 100 g di acqua.', '36,2 g'],
+    ['The usual adult dose is 500 mg twice daily.', '500 mg'], ['Taxes offset about 10% of any initial movement in output.', '10%'], ['Il corpo si trova a 2 m dal suolo.', '2 m'],
+    ['A sample of 0.125 mol of gas is heated.', '0.125 mol'], ['Il campione di farmaco ha una massa di 0,520 kg.', '0,52 kg'], ['Docusate sodium: 1–3 100 mg softgels daily.', '100 mg'],
+    ['Aluminum hydroxide: 10 mL 5–6 times daily.', '10 mL']];
+  for (const s of rotte) { const r = C.numerici(s); vero(!r, s + ' → ' + JSON.stringify(r && r.o)); }
+  for (const [s, v] of buone) { const r = C.numerici(s); vero(r && r.o[0] === v && r.o.length === 5, s + ' → ' + JSON.stringify(r && r.o)); }
 });
 console.log('Cantiere ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

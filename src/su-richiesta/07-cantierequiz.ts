@@ -106,9 +106,12 @@ const CantiereQuiz = (() => {
   }
   /** T4: il valore con la sua unità e 4 valori sbagliati con gli errori tipici (fattore 2, metà, un ordine di grandezza in più o in meno). */
   const VALORE = /(?<![\w.,])(\d+(?:[.,]\d+)?)\s?(%|°[CF]|[a-zA-Zµ]{1,4}(?:\/[a-zA-Z]{1,4})?)(?![\w])/;
+  // 12/12 (passo 2b del collaudo): il testo estratto dai PDF perde apici e pedici («3.00 10 8 m/s», «r 2», «m/s 2») e «2,000» o «1.500»
+  // possono essere migliaia o decimali: un numero dopo «10» (il «×» perso) o dopo una lettera sola, un 2 o 3 subito dopo l'unità (m 2, m/s 2) e un valore ambiguo
+  // fra migliaia e decimali non fanno domande (nel giro vero 3 domande su 3 di questo tipo erano sbagliate e passavano i revisori)
   function numerici(s: string): { v: string; o: string[] } | null {
     const m = VALORE.exec(s); if (!m || ESEMPIO.test(s) || /×|\bx\s?10|\(\s*[A-Z]\s?\d\s*\)|\$/.test(s)
-      || /[–-]\s*$/.test(s.slice(0, m.index)) || /^\s*[–-]/.test(s.slice(m.index + m[0].length)) || FUNZ.has(m[2].toLowerCase()) || /^[A-Z][a-z]{2,}/.test(m[2]) || /\b(?:fig\w*|tab\w*|cap\w*|chapter|sez\w*|section|eq\w*|§|p)\.?\s*$/i.test(s.slice(Math.max(0, m.index - 14), m.index))) return null;
+      || /(?:[–-]|\b10|\b[b-df-hj-np-tv-z])\s*$/i.test(s.slice(0, m.index)) || /^\s*(?:[–-]|[23](?![\d.,–-]))/.test(s.slice(m.index + m[0].length)) || /^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1]) || FUNZ.has(m[2].toLowerCase()) || /^[A-Z][a-z]{2,}/.test(m[2]) || /\b(?:fig\w*|tab\w*|cap\w*|chapter|sez\w*|section|eq\w*|§|p)\.?\s*$/i.test(s.slice(Math.max(0, m.index - 14), m.index))) return null;
     const x = Number(m[1].replace(',', '.')), dec = m[1].includes(',') ? ',' : '.', u = m[2] === '%' ? '%' : ' ' + m[2];
     if (!(x > 0) || /^\d{4}$/.test(m[1]) && x >= 1000 && x <= 2100) return null;
     const f = (y: number) => String(+y.toPrecision(3)).replace('.', dec) + u, c = f(x), o = [c];

@@ -9,6 +9,8 @@ cieco (L6) e revisore delle correzioni (L7) come quelle dell'AI. L'AI scrive sol
   ne dà 6 e l'AI scrive le 2 che mancano.
 - G (EN, 12/12): con 3 definizioni inglesi il cantiere dà 1 completamento con la risposta in inglese; L7 lo riceve con «parole inglesi» e
   traduce domanda e risposta nella stessa chiamata (prima veniva scartato: il 7% delle pronte del giro vero veniva dal cantiere).
+- H (EN, 12/12): L7 non traduce una domanda del cantiere, che si scarta; il lotto dopo non la ripropone (memoria del lavoro nei checkpoint),
+  ne entra un'altra del cantiere: ogni domanda passa dal cieco una volta sola.
 - D: variante spenta → nessuna domanda del cantiere (percorso di sempre).
 - E: nella coda, una domanda del cantiere bocciata dal cieco non torna ai revisori nel lotto dopo; ne entra un'altra del cantiere
   (in Crea quiz, 3 giri sullo stesso Cervello, la memoria delle già provate la prova test/cantiere.mjs).
@@ -42,13 +44,13 @@ TRAD = """{ Refraction: ['Rifrazione', 'la deviazione della luce quando passa da
   Reflection: ['Riflessione', 'il ritorno della luce da una superficie nel mezzo da cui proviene'], Dispersion: ['Dispersione', 'la separazione della luce bianca nei suoi colori grazie a un prisma'],
   Polarization: ['Polarizzazione', 'la limitazione delle vibrazioni di un’onda luminosa a un solo piano'] }"""
 
-GIRO = """async ([materia, testo, quante, variante, sbaglia]) => { const acc = CodaQuiz.accountAttuale(); await CodaQuiz.svuotaTutto();
+GIRO = """async ([materia, testo, quante, variante, sbaglia, rifiuta]) => { const acc = CodaQuiz.accountAttuale(); await CodaQuiz.svuotaTutto();
   variante ? localStorage.setItem('imc-quiz-variante', variante) : localStorage.removeItem('imc-quiz-variante');
   await caricaChunk('quiz-cantiere.js', () => typeof CantiereQuiz !== 'undefined');
   if (!CantiereQuiz._g) { CantiereQuiz._g = CantiereQuiz.genera; CantiereQuiz.genera = (...a) => { const r = CantiereQuiz._g(...a); window._fatte += r.length; r.forEach(d => { _corrette[d.q] = d.t === 'mcq' ? d.o[0] : d.a[0]; }); return r; }; }
   await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined');
   if (!CervelloQuiz._d) { CervelloQuiz._d = CervelloQuiz.daPagine; CervelloQuiz.daPagine = (x, ...r) => { window._unita = x.unita ? x.unita.length : -1; return CervelloQuiz._d(x, ...r); }; }
-  window._unita = 0; window._fatte = 0; window._corrette = window._corrette || {}; const T = """ + TRAD + """, base = mockCervello({ prov: 'mock', ripara: v => { if (v.risposte) { const t = T[v.risposte[0]]; return t ? { domanda: 'Completa: «La …… è ' + t[1] + '.»', risposte: [t[0].toLowerCase()] } : {}; }
+  window._unita = 0; window._fatte = 0; window._corrette = window._corrette || {}; const T = """ + TRAD + """, base = mockCervello({ prov: 'mock', ripara: v => { if (rifiuta && String(v.corretta || '').includes(rifiuta)) return {}; if (v.risposte) { const t = T[v.risposte[0]]; return t ? { domanda: 'Completa: «La …… è ' + t[1] + '.»', risposte: [t[0].toLowerCase()] } : {}; }
     const t = T[v.corretta]; return t ? { domanda: 'Come si chiama ' + t[1] + '?', corretta: t[0], opzioni: v.distrattori.map(x => (T[x.opzione] || [x.opzione])[0]) } : {}; } });
   const p = { scritte: 0, correggi: [], cieco: 0, visti: {} };
   const chiama = async (m, o) => { const s = m[0].content, u = m[1].content;
@@ -97,6 +99,9 @@ with sync_playwright() as p:
     ok(len(gf) == 1 and gf[0].startswith('Completa: «La …… è ') and not re.search(r'\b(?:the|of|light|is)\b', gf[0]) and any('parole inglesi' in c for c in g['correggi']),
        'G EN: il completamento arriva a L7 con «parole inglesi» ed esce in italiano (%s · %s)' % (gf, g['correggi'][:1]))
     ok(g['unita'] >= 1 and g['unita'] == g['pagineLavoro'], 'G: la coda passa al cervello tutte le pagine dell\'unità, non solo la finestra del blocco (%s di %s)' % (g['unita'], g['pagineLavoro']))
+    h = pg.evaluate(GIRO, ['Physics', PHY, 4, 'L', '', 'Dispersion'])
+    ok(h['pronte'] == 4 and h['cantiere'] == 4 and max(h['visti'].values()) == 1 and not any('dispersion' in q.lower() or 'separazione della luce' in q for q in h['q']),
+       'H EN: la domanda che L7 non traduce si scarta e il lotto dopo non la ripropone; ne entra un\'altra del cantiere (%s; %s)' % ({k: h[k] for k in ('pronte', 'cantiere', 'scritte')}, {k[:40]: v for k, v in h['visti'].items()}))
     c2 = pg.evaluate(GIRO, ['Biologia', BIO, 8, 'L', ''])
     ok(c2['cantiere'] == 6 and c2['scritte'] == 2 and c2['pronte'] == 8, 'C ripiego: quota 8 → 6 dal cantiere e 2 dall\'AI (%s)' % {k: c2[k] for k in ('pronte', 'cantiere', 'scritte', 'sospese')})
 

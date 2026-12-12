@@ -320,7 +320,7 @@ const CervelloQuiz = (() => {
   }
 
   // ---------- il «cervello» (04/12, motore unico B1): un gruppo = scrittura + controlli locali + revisore cieco ----------
-  interface Cervello { cantiere?: Set<string>; quotaT3?: number; unita?: Fonte[]; rilanciaRevisione?: boolean; riprendi?: { candidate: any[]; modelli: string[] }; budgetPrompt?: number; o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
+  interface Cervello { cantiere?: Set<string>; provate?: string[]; quotaT3?: number; unita?: Fonte[]; rilanciaRevisione?: boolean; riprendi?: { candidate: any[]; modelli: string[] }; budgetPrompt?: number; o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
     specifica: string; scheda?: SchedaQuiz; applicazioni: string[]; soloApplicazione?: string; imparaApplicazioni: boolean; revisoreInPausa?: boolean; }
   interface EsitoGruppo { pronte: any[]; sospese: [any, string][]; difetti: [any, string][]; scartate: number; }
   async function scrivi(c: Cervello, nM: number, nF: number, feedback: string, passo: (t: string) => void): Promise<any[]> {
@@ -365,7 +365,7 @@ const CervelloQuiz = (() => {
       const { frasi, pag } = numera(c.unita || c.fonti), gia = c.cantiere ||= new Set(c.gia.concat(c.buone.map(d => d.q)).map(n2));   // anche le già provate: un nuovo giro non le ripropone
       const s = CantiereQuiz.scegli(CantiereQuiz.genera(frasi, pag), c.testoFonti, c.unita, q => !gia.has(n2(q)) && !!gia.add(n2(q)), nM, nF, nF ? 0 : Math.floor((c.quotaT3 || 0) * nM));
       ({ nM, nF, extra } = s);
-      for (const { tipo, n, ...d } of s.out) { out.push({ ...d, _prov: 'cantiere', _da: 'cantiere' }); c.modelli.add('cantiere'); }
+      for (const { tipo, n, ...d } of s.out) { out.push({ ...d, _prov: 'cantiere', _da: 'cantiere' }); c.modelli.add('cantiere'); (c.provate ||= []).push(d.q); }
     }
     for (let k = 0; k < nM; k += LOTTO_DOMANDE) {   // E (06/12): stessa grandezza della coda (prima 6)
       passo('Scrivo le multiple ' + (k + 1) + '–' + Math.min(nM, k + LOTTO_DOMANDE) + '…');
@@ -678,7 +678,7 @@ const CervelloQuiz = (() => {
    *  5 opzioni, correzione passo-passo, ew, citazioni verbatim, controlli locali e revisore cieco. */
   async function daPagine(x: { materia: string; argomento: string; extra: string; nome: string; id: string; n: number; gia: string[]; feedback?: string;
     pagine: { n: number; testo: string; fileNome?: string; paginaFile?: number }[]; unita?: { n: number; testo: string; fileNome?: string; paginaFile?: number }[]; chiama?: (...p: Parameters<typeof IA.chiedi>) => Promise<any>; maxOut?: number; budgetPrompt?: number; riprendi?: { candidate: any[]; modelli: string[] } },
-    passo: (t: string) => void): Promise<EsitoGruppo & { modelli: string[]; provider: string[]; misure: MisuraQuiz[] }> {
+    passo: (t: string) => void): Promise<EsitoGruppo & { modelli: string[]; provider: string[]; misure: MisuraQuiz[]; cantiere?: string[] }> {
     const intesta = (p: typeof x.pagine[0]) => '[[' + (p.fileNome || x.nome) + ', p. ' + (p.paginaFile || p.n) + ']]\n' + p.testo, testo = x.pagine.map(intesta).join('\n\n');
     const o: RichiestaQuiz = { argomento: x.argomento, materia: x.materia, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: x.extra, fonti: [], nMcq: x.n, nFill: 0 };
     const c: Cervello = { o, fonti: [{ id: x.id, nome: x.nome, pagine: x.pagine.map(p => p.paginaFile || p.n).join(','), testo }], testoFonti: testo, banca: x.gia.slice(-200), gia: x.gia.slice(-40),
@@ -686,7 +686,7 @@ const CervelloQuiz = (() => {
       unita: x.unita?.map(p => ({ nome: x.nome, id: x.id, pagine: String(p.paginaFile || p.n), testo: intesta(p) })) };
     const prima = [chiamata, uscita] as const, base = x.chiama || IA.chiedi, provider = new Set<string>();
     chiamata = async (...p) => { const r = await base(...p); if (r && r.prov) provider.add(String(r.prov)); return r; }; uscita = x.maxOut || 0;
-    try { const g = await gruppo(c, x.n, 0, x.feedback || '', passo); return { ...g, modelli: Array.from(c.modelli), provider: Array.from(provider), misure: c.misure }; } finally { [chiamata, uscita] = prima; }
+    try { const g = await gruppo(c, x.n, 0, x.feedback || '', passo); return { ...g, modelli: Array.from(c.modelli), provider: Array.from(provider), misure: c.misure, cantiere: c.provate }; } finally { [chiamata, uscita] = prima; }
   }
   // 11/12 (allineamento di B): la stessa finestra serve alla correzione su richiesta di una sospesa (CodaQuizQualita.promptCorrezione)
   return { crea, rigeneraTutte, lotto, generaInCoda, daPagine, finestra: perRevisori };

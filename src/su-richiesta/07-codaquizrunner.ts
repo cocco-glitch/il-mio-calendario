@@ -407,7 +407,9 @@ const CodaQuizRunner = (() => {
       // 04/12 motore unico B3: la generazione dei piani usa il cervello di Crea quiz (5 opzioni, passo-passo, revisore cieco)
       await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined');
       const sp = l.specifica as unknown as SpecificaGenerazioneQuiz, archetipo = sp.archetipo ? String(sp.archetipo) : undefined, lid = l.id;
-      const gia = [...(l.risultati || []), ...(l.revisioni || []).map(x => x.domanda), ...(l.revisioniStoriche || []).map(x => x.domanda)].map(q => String(q.domanda || '')).filter(Boolean);
+      // 12/12 (passo 2b): anche le domande del cantiere già provate nei lotti di prima (scartate dopo i revisori non sono né pronte né sospese):
+      // senza, il blocco dopo le riproponeva e i revisori le pagavano di nuovo (fisica EN: 32 passaggi al cieco per 8 domande)
+      const gia = [...(l.risultati || []), ...(l.revisioni || []).map(x => x.domanda), ...(l.revisioniStoriche || []).map(x => x.domanda)].map(q => String(q.domanda || '')).concat((l.checkpoint || []).flatMap(x => x.cantiere || [])).filter(Boolean);
       chiaveLotto = n + '|' + pagine.map(p => p.n + ':' + p.testo.length).join(',');
       const tenute = daRivedere.get(lid); daRivedere.delete(lid);
       const riprendi = tenute && tenute.chiave === chiaveLotto && ora() - tenute.t < 6 * 36e5 ? { candidate: tenute.candidate, modelli: tenute.modelli } : undefined;
@@ -427,7 +429,7 @@ const CodaQuizRunner = (() => {
       const nuove: DomAI[] = [], mot = g.misure.filter(m => m.fase === 'esito').pop()?.motivi;
       for (const q of g.pronte.map(aRisultato)) if ((l.risultati || []).concat(nuove).some(y => CodaQuizQualita.gemella(q, y))) { if (mot) mot.doppione = (mot.doppione || 0) + 1; } else nuove.push(q);
       const salvato = await CodaQuiz.salvaCervello(account, l.id, { id: 'cv-' + (batch + 1) + '-' + n + '-r' + (l.rigenerazioni || 0), da: fatti + 1, richieste: n, ottenute: nuove.length,
-        provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora(), misure: g.misure }, nuove, g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x, g.pronte.length + i), motivo: m })), totale, ora());
+        provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora(), misure: g.misure, cantiere: g.cantiere }, nuove, g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x, g.pronte.length + i), motivo: m })), totale, ora());
       // 06/12 (scelta dell'utente): un'unità ferma a 8/11 mette già nel quiz le 8 buone e resta «da completare»
       if (salvato.stato === 'in_pausa' || salvato.stato === 'annullato') return { esito: 'vuoto', lavoro: salvato.stato === 'in_pausa' ? await CodaQuizQualita.innestaUnita(salvato) : salvato };
       if (salvato.stato === 'completato') return { esito: 'completato', lavoro: await CodaQuizQualita.innestaUnita(salvato) };   // 05/12: quiz dell'unità, 0 tocchi

@@ -2,7 +2,7 @@
 
 Decisione dell'utente dell'11/12 sera:
 - B e C subito;
-- tetto di `quiz-cervello.js` a 25 KB;
+- tetto di `quiz-cervello.js` a 25 KB (12/12: 26 KB, decisione dell'utente, per la memoria del cantiere nel lavoro);
 - F sì: il «perché» di un distrattore si scrive solo quando lo studente lo sceglie;
 - giudici Opus sì;
 - variante L (domande fatte in locale, AI solo come revisore) impostata insieme a tutti i sostegni a 0 token, con **un solo collaudo coordinato** per spendere meno token.
