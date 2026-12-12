@@ -301,6 +301,8 @@ Il cantiere aveva il 26% [16–40] di domande buone dopo i revisori (passo 3). L
 
 Soglia per riprovare L (circa 70% al giudice): **non raggiunta**. Bocciate che restano: dati di esempi o di problemi nei T4, ambiguità di classe nei T2/T3 («un antiacido…» completato da più farmaci della stessa classe), refusi della fonte, scenari d'esercizio senza consegna in testa. L resta spenta; il cantiere migliora intanto Crea quiz «dal testo» e le flashcard locali.
 
+**Il filtro CONTESTO sulle domande scritte dall'AI? No (misura a 0 token, 12/12, proposta 2 della voce 55).** Sulle 242 domande AI giudicate da Opus nel passo 3 solo 4 erano «non autonome», e CONTESTO non ne prende nessuna; ne prende 5 (1 buona, 4 bocciate per altri motivi) dove «questo», «ciò» rimandano al testo della domanda stessa, che è italiano corretto. Richiamo sulle bocciate 4/85 = 5%, al prezzo di una buona: non entra in `FiltroQuiz`. Script: `node` su chiave e lotti del passo 3 (`p5-misura.mjs` nella cartella di lavoro della sessione).
+
 ## 5. Ordine di lavoro e stime (ritmo del progetto)
 | # | Blocco | Ore stimate | Test |
 |---|---|---|---|
