@@ -58,6 +58,16 @@ Architettura (D5 «(c) subito, (a) obiettivo»): `src/07-archivioquiz.ts` in app
 - **`blocco_app` nel fumo WebKit** (CI su `ffaae15`, verde su `8e8ed28`): la «scimmia» a clic casuali (seme 3, 360 px) segna un blocco al passo 79 su 80 con il foglio «Crea Piano Intelligente» aperto. WebKit non è installato in questo container: non riproducibile qui. In Chromium è verde. Su `b70af96` è **verde** (anche nel WebKit della CI): intermittente, da tenere d'occhio prima del merge.
 - **`u073_scheda_quiz` intermittente in CI** (gruppo 1/4 su `ffaae15`: attesa di `__login` scaduta dopo il clic sulla scheda «solo Drive»): verde in CI su `8e8ed28` e su `b70af96`, e 3/3 in locale. Ipotesi «finestra anti-clic di lungo()» **smentita** (riprodotta di proposito, il test passa): modifica tolta, causa da trovare.
 
+### Stato al 12/12/2026 sera
+
+| Voce | Stato |
+|---|---|
+| Seme 332 del collaudo a corpus | ✅ `5d09a42`: il filtro scartava giustamente le citazioni del riquadro degli obiettivi; il cervello finto citava sempre la prima frase del blocco (ora `varia` nello stress, come un modello vero; 10/50/200/400 verdi). Difetto vero trovato e corretto: con 0 domande valide la pillola diceva «0/N pronte — Apri» su un quiz vuoto, ora «Nessuna domanda valida» con Riprova e Chiudi (`test/zero_pronte.py`, IT ed EN, rosso → verde). `tutti.sh` 363 ok / 0 falliti; CI 49021896278 verde 7/7 |
+| U-074 redesign del modulo leggero | ✅ voce 34 dell'handoff (11/12) |
+| `u073_scheda_quiz` intermittente | ✅ `4fed81a` (clic dopo la finestra anti-clic di 500 ms di `lungo()`) |
+| `blocco_app` nel fumo WebKit | ✅ verde nelle CI dopo `b70af96`, anche su `5d09a42` |
+| D5 passo (a), un record per domanda | ⬜ aperto: migrazione di dati, serve la decisione dell'utente |
+
 ## Esito finale
 
 - **Ramo** `claude/new-session-gh5h1z`, codice a `b70af96`; main invariato (v0.88.0), niente pubblicazione, `dist-ab` non toccata.
