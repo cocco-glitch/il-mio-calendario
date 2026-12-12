@@ -82,6 +82,9 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     ctx.route('https://**/*', lambda r: r.abort()); ctx.add_init_script(MOCK_CERVELLO)
+    # 12/12: dal commit bf8d827 F è per difetto (il «perché» dei distrattori non si scrive né si rivede); qui si prova la riparazione
+    # dei «perché» del braccio A, che si accende con 'sempre'. Il caso G2 prova invece il percorso per difetto.
+    ctx.add_init_script("localStorage.setItem('imc-quiz-perche', 'sempre')")
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(url); pg.wait_for_selector('.tabbar')
@@ -98,6 +101,8 @@ with sync_playwright() as p:
         ok(f['pronte'] == 1, 'F (%s): «perché» falso riscritto dal revisore nella stessa chiamata → pronta (%d, %s)' % (mat, f['pronte'], f['sospese']))
         g = pg.evaluate(GIRO, ['perche-vuoto', mat, testo])
         ok(g['pronte'] == 0 and g['sospese'], 'G (%s): «perché» falso senza testo nuovo → sospesa come prima (%s)' % (mat, g['sospese']))
+        pg.evaluate("localStorage.removeItem('imc-quiz-perche')"); g2 = pg.evaluate(GIRO, ['perche-vuoto', mat, testo]); pg.evaluate("localStorage.setItem('imc-quiz-perche', 'sempre')")
+        ok(g2['pronte'] == 1 and not g2['sospese'], 'G2 (%s): con F per difetto il «perché» non si rivede → pronta (%d, %s)' % (mat, g2['pronte'], g2['sospese']))
         h = pg.evaluate(GIRO, ['distrattore', mat, testo])
         ok(h['pronte'] == 1 and any('Opzione sbagliata riscritta' in str(x) for x in h['o']), 'H (%s): distrattore anch\'esso corretto sostituito → pronta (%d)' % (mat, h['pronte']))
         i = pg.evaluate(GIRO, ['corretta-no', mat, testo])
