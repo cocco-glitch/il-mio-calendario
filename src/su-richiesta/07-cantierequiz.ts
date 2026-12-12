@@ -25,7 +25,9 @@ const CantiereQuiz = (() => {
   const NOMINATO = /(?:\b(?:not[oaie] come|denominat[oaie]|prend(?:e|ono) il nome di|known as|called|termed)|,\s*dett[oaie])\s+[«"“]?([A-Za-zÀ-ÿ][\wÀ-ÿ'’-]*(?:\s[A-Za-zÀ-ÿ][\wÀ-ÿ'’-]*){0,2}?)[»"”]?(?=[.,;:)]|\s(?:e|o|and|or|che|which|that|perché|because)\s|$)/gi;
   const PL = /^(?:sono|vengono|si chiamano|si definiscono|consistono|are|refer|prendono)\b/i;
   // soggetti che non sono un termine (pronomi, congiunzioni, preposizioni) e definizioni che non definiscono («un altro…», «an example of…»)
-  const NON_X = /^(?:since|because|although|though|whereas|poiché|perché|sebbene|benché|mentre|explain|describe|calculate|note|notice|recall|remember|spiega|descrivi|calcola|ricorda|nota|osserva|so|thus|therefore|hence|quindi|dunque|inoltre|however|tuttavia|but|ma|and|e|or|o|then|poi|now|ora|here|qui|also|all|tutt[oaie]|quest[oaie]|quell[oaie]|ciò|ess[oaie]|tal[ei]|ognuno|ciascun[oa]?|it|its|this|that|these|those|they|there|he|she|we|you|i|which|what|who|one|each|both|such|in|per|a|da|su|con|tra|fra|di|of|for|on|by|with|as|at|from|if|se|quando|when|while|dove|where|anche|also|maggiore|minore|more|less|most|nothing|niente|nulla)\b/i;
+  const NON_X = RegExp(String.raw`^(?:since|because|although|though|whereas|poiché|perché|sebbene|benché|mentre|explain|describe|calculate|note|notice|recall|remember|spiega|descrivi|calcola|ricorda|nota|osserva|so|thus|therefore|hence|quindi`
+    + String.raw`|dunque|inoltre|however|tuttavia|but|ma|and|e|or|o|then|poi|now|ora|here|qui|also|all|tutt[oaie]|quest[oaie]|quell[oaie]|ciò|ess[oaie]|tal[ei]|ognuno|ciascun[oa]?|it|its|this|that|these|those|they|there|he`
+    + String.raw`|she|we|you|i|which|what|who|one|each|both|such|in|per|a|da|su|con|tra|fra|di|of|for|on|by|with|as|at|from|if|se|quando|when|while|dove|where|anche|also|maggiore|minore|more|less|most|nothing|niente|nulla)\b`, 'i');
   const X_REL = /\b(?:che|cui|chi|dove|which|that|who|whom|whose|where|when|non|not)\b/i;
   const NON_D = RegExp('^' + ART + "\\s*(?:altr[oaie]|another|other|esempi[oa]?|example|tipo di|kind of|type of|parte|part|modo|way|caso|case|cosa|thing|claim|fatto|fact|motivo|reason|problema|problem|uno|una|one)\\b", 'i');
   // L1: frasi che non affermano un fatto: didascalie, esercizi, domande, spazi da compilare, rimandi, indirizzi, obiettivi, frammenti di riga
@@ -37,7 +39,8 @@ const CantiereQuiz = (() => {
   // una frase che non sta in piedi da sola: formula, rimando a un'equazione «(2.23)», numero di sezione in testa, titolo incollato
   // («…-volume La legge…»), connettivo o pronome che rimanda alla frase prima, esempio impostato («Supponiamo…»)
   const INCOLLATO = /[a-zà-ÿ0-9-]\s(?:La|Il|Lo|Le|Gli|I|Un|Una|The|An?)\s[a-zà-ÿ]/;
-  const DIPENDE = /=|\(\d+(?:\.\d+)+\)|^\d+(?:\.\d+)+\s|^(?:pertanto|quindi|dunque|inoltre|infatti|tuttavia|così|perciò|allora|anche|ciò|quest[oaie]|quest['’]|tal[ei]|ess[oaie]|thus|therefore|hence|however|also|moreover|furthermore|this|these|that|those|it|they|such|then|so|consideriamo|supponiamo|immaginiamo|consider|suppose|imagine|let|si (?:calcoli|determini|trovi|dimostri|stimi)|calcola(?:re)?|determina(?:re)?|trova(?:re)?|calculate|determine|find|compute|estimate|show)\b|\([a-h]\)\s*(?:,|e|ed|and)?\s*\([a-h]\)/i;
+  const DIPENDE = RegExp(String.raw`=|\(\d+(?:\.\d+)+\)|^\d+(?:\.\d+)+\s|^(?:pertanto|quindi|dunque|inoltre|infatti|tuttavia|così|perciò|allora|anche|ciò|quest[oaie]|quest['’]|tal[ei]|ess[oaie]|thus|therefore|hence|however|also|moreover|furthermore|this|these|that|those|it|they|such|then`
+    + String.raw`|so|consideriamo|supponiamo|immaginiamo|consider|suppose|imagine|let|si (?:calcoli|determini|trovi|dimostri|stimi)|calcola(?:re)?|determina(?:re)?|trova(?:re)?|calculate|determine|find|compute|estimate|show)\b|\([a-h]\)\s*(?:,|e|ed|and)?\s*\([a-h]\)`, 'i');
   const pulisci = (s: string) => s.replace(/\*+|(?<=\s)_+|_+(?=\s)/g, '').replace(RIF, '').replace(/\s+/g, ' ').trim();
   const parole = (s: string) => s.split(' ').filter(Boolean).length;
   const n2 = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"“”‘’'*]/g, '').replace(/\s+/g, ' ').trim();
@@ -105,7 +108,8 @@ const CantiereQuiz = (() => {
   /** T4: il valore con la sua unità e 4 valori sbagliati con gli errori tipici (fattore 2, metà, un ordine di grandezza in più o in meno). */
   const VALORE = /(?<![\w.,])(\d+(?:[.,]\d+)?)\s?(%|°[CF]|[a-zA-Zµ]{1,4}(?:\/[a-zA-Z]{1,4})?)(?![\w])/;
   function numerici(s: string): { v: string; o: string[] } | null {
-    const m = VALORE.exec(s); if (!m || ESEMPIO.test(s) || /×|\bx\s?10|\(\s*[A-Z]\s?\d\s*\)|\$/.test(s) || /[–-]\s*$/.test(s.slice(0, m.index)) || /^\s*[–-]/.test(s.slice(m.index + m[0].length)) || FUNZ.has(m[2].toLowerCase()) || /^[A-Z][a-z]{2,}/.test(m[2]) || /\b(?:fig\w*|tab\w*|cap\w*|chapter|sez\w*|section|eq\w*|§|p)\.?\s*$/i.test(s.slice(Math.max(0, m.index - 14), m.index))) return null;
+    const m = VALORE.exec(s); if (!m || ESEMPIO.test(s) || /×|\bx\s?10|\(\s*[A-Z]\s?\d\s*\)|\$/.test(s)
+      || /[–-]\s*$/.test(s.slice(0, m.index)) || /^\s*[–-]/.test(s.slice(m.index + m[0].length)) || FUNZ.has(m[2].toLowerCase()) || /^[A-Z][a-z]{2,}/.test(m[2]) || /\b(?:fig\w*|tab\w*|cap\w*|chapter|sez\w*|section|eq\w*|§|p)\.?\s*$/i.test(s.slice(Math.max(0, m.index - 14), m.index))) return null;
     const x = Number(m[1].replace(',', '.')), dec = m[1].includes(',') ? ',' : '.', u = m[2] === '%' ? '%' : ' ' + m[2];
     if (!(x > 0) || /^\d{4}$/.test(m[1]) && x >= 1000 && x <= 2100) return null;
     const f = (y: number) => String(+y.toPrecision(3)).replace('.', dec) + u, c = f(x), o = [c];
