@@ -351,6 +351,25 @@ Banco: le 292 domande del passo 3 (A, BCF, L su chimica-it, fisica EN e farmacol
 - **Bloccanti (criterio 2):** 9 su 108; 7 sono di significato (due risposte difendibili 4, formule equivalenti comprese; risposta non nelle pagine 2; citazione di un'altra parte del capitolo 1) e nessuna regola di lingua o di struttura le separa senza fermare buone. La leva è il revisore AI, che si misura solo con un giro vero.
 - **Conclusione:** a 0 token i criteri 2 e 4 non si spostano oltre 03d739e. Le misure attuali sono anteriori a F accesa per difetto (bf8d827) e a 03d739e: prima di altre modifiche serve un giro unico di misura col codice attuale.
 
+### Giro unico di misura del cancello (voce 57, 12/12 sera): chimica-it col codice attuale (F accesa, 03d739e)
+- **Giro vero:** `coda_vera.py --testo` sul libro intero (pagine 119–234, capitoli 5–8, 28 sezioni, testo da Drive), 20 unità da 10 (il piano accetta al massimo 200 domande: `07-codaquiz.ts:117`), fornitori gratuiti, 0 €.
+- **Fermo per quota:** 70 pronte in 7 unità complete, poi tutti i fornitori in pausa per 341 min (`oltreTetto: "quota"`, 18,6 min di corsa). Le quote non erano fresche: oggi sono girati i passi 2–2d. Hanno risposto solo gemini, groq e cohere; xkiro e requesty nessuna chiamata riuscita.
+- **Giudici:** Opus cieco su tutte le 80 domande (70 pronte + 10 sospese), protocollo del passo 3 (`test/corpus/giudici_g57/`, `calcola.py`), senza seconda lettura Sonnet. Circa 250k token.
+
+| Criterio | Soglia | chimica-it, giro 57 | Esito |
+|---|---|---|---|
+| 1 Precisione delle pronte | ≥ 80%, limite inferiore ≥ 70% | 64% [53–74] su 70 | ❌ |
+| 2 Bloccanti fra le pronte | ≤ 5% | 6 = 8,6% | ❌ |
+| 3 Scarto | ≤ 25% | 31% | ❌ |
+| 4 Sospese giudicate buone | ≤ 1 su 3 | 1 su 10 | ✅ |
+| 5 Applicazione | ≥ 15% | 19% | ✅ |
+| 6 200 pronte, 0 € | sì | 70, poi quota esaurita | ❌ (quote non fresche) |
+| 8 Tempo per 200 | ≤ 30 min | censurato: 70 in 18,6 min; prima sessione da 12 pronta in 55 s | da rifare a quote fresche |
+
+- **Difetti delle pronte (Opus):** distrattori 13%, citazione 10%, univoca 9%, italiano 7%, corretta 6%, autonoma 4%.
+- **Dalle note dei giudici, sulle 80:** risposta indicata falsa 8 (4 calcoli sbagliati senza l'opzione esatta fra le scelte, 3 domande «quale è falsa» con la chiave invertita, 1 «errore comune» inventato); distrattori assurdi 7, tutti lievi; domande che dipendono da figura, tabella o «sistema in esame» 4; fatto assente dalle pagine 4.
+- **Lettura:** le sospese sono giuste (9 su 10 cattive) e le domande di applicazione sono salite al 19% (8% al passo 3), ma la precisione è scesa da 78% [62–88] su 36 a 64% su 70, con il libro intero al posto di 3 sezioni. I calcoli e la forma negativa sono i primi bloccanti da attaccare; i distrattori assurdi sono lievi (riparabili).
+
 ## 5. Ordine di lavoro e stime (ritmo del progetto)
 | # | Blocco | Ore stimate | Test |
 |---|---|---|---|
