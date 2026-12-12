@@ -66,7 +66,7 @@ Architettura (D5 «(c) subito, (a) obiettivo»): `src/07-archivioquiz.ts` in app
 | U-074 redesign del modulo leggero | ✅ voce 34 dell'handoff (11/12) |
 | `u073_scheda_quiz` intermittente | ✅ `4fed81a` (clic dopo la finestra anti-clic di 500 ms di `lungo()`) |
 | `blocco_app` nel fumo WebKit | ✅ verde nelle CI dopo `b70af96`, anche su `5d09a42` |
-| D5 passo (a), un record per domanda | ⬜ aperto: migrazione di dati, serve la decisione dell'utente |
+| D5 passo (a), un record per domanda | ⏸ rinviato dall'utente il 12/12 a dopo il «motore quiz pronto» (non sposta criteri del cancello; migrazione di dati) |
 
 ## Esito finale
 
