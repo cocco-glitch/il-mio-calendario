@@ -125,7 +125,12 @@ const Aiuti = (() => {
     /** Fuori da Oggi e Studio (es. il quiz): l'aiuto `id` al primo uso; `sempre` = rivisto a richiesta («Come si usa»). */
     uno(id: string, sempre = false): void {
       const a = ELENCO.find(x => x.id === id), el = a && ancora(a);
-      if (!a || document.querySelector('.aiuto') || (!sempre && visti().includes(id))) return;
+      if (!a || (!sempre && visti().includes(id))) return;
+      // 12/12: se è aperto l'aiuto della schermata sotto (es. Oggi sotto il quiz) si riprova quando si chiude, finché l'ancora è sulla pagina;
+      // prima si saltava e il tutorial del primo uso andava perso (perche_quiz rosso sulla CI quando il primo aiuto si chiudeva dopo 700 ms).
+      // Con aperto un altro aiuto «uno» (dove vuoto) resta uno per visita: il secondo al giro dopo, come prima.
+      const aperto = document.querySelector<HTMLElement>('.aiuto');
+      if (aperto) { if (el && ELENCO.find(x => x.id === aperto.dataset.aiuto)?.dove.length) setTimeout(() => el.isConnected && Aiuti.uno(id, sempre), 800); return; }
       if (el) apri([[a, el]], 0); else if (sempre) avviso(a.testo, 8000);
     },
     /** «?»: tutti gli aiuti della schermata (visti o no), uno dopo l'altro. */

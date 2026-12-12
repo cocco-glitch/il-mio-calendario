@@ -105,6 +105,25 @@ with sync_playwright() as p:
     pg.evaluate(apri_quiz); pg.wait_for_selector('.qz-menu'); pg.wait_for_timeout(1200)
     ok(pg.locator('.aiuto').count() == 0, 'riaperto il quiz, il fumetto già visto non torna')
     pg.screenshot(path='test/aiuti-quiz.png')
+    pg.close()
+
+    # 10) 12/12 (perche_quiz rosso sulla CI): il quiz si apre mentre è aperto l'aiuto di Oggi, chiuso dopo più di 700 ms.
+    # Prima «Strumenti» si perdeva fino alla visita dopo; ora arriva appena l'aiuto di Oggi si chiude (sempre uno alla volta).
+    # Tra due aiuti «uno» del quiz resta uno per visita: «Perché» non si accoda a «Strumenti».
+    pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!trovaScheda('C-3.1.1-1') && typeof Aiuti == 'object'"); pg.wait_for_timeout(1000)
+    pg.evaluate("() => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); const i = imp(); i.aiutiVisti = []; Stato.salva(i, true); }")
+    # come sulla CI: il tutorial del quiz scatta (Aiuti.uno, 700 ms dopo l'apertura) mentre è aperto l'aiuto di Oggi, la schermata sotto
+    pg.evaluate(apri_quiz); pg.wait_for_selector('.aiuto[data-aiuto="quizstrumenti"]', timeout=5000)
+    pg.evaluate("() => { document.querySelector('.aiuto').remove(); Aiuti.dopo('oggi', true); Aiuti.uno('quizstrumenti'); }"); pg.wait_for_timeout(1500)
+    ok(pg.locator('.aiuto').count() == 1 and pg.locator('.aiuto').get_attribute('data-aiuto') == 'adesso', 'quiz aperto sopra l\'aiuto di Oggi: un fumetto alla volta')
+    pg.evaluate("document.querySelector('.aiuto button').click()")
+    try: pg.wait_for_selector('.aiuto[data-aiuto="quizstrumenti"]', timeout=3000); arrivato = True
+    except Exception: arrivato = False
+    ok(arrivato, 'chiuso l\'aiuto di Oggi dopo 1,5 s, arriva «Strumenti» del quiz (prima si perdeva)')
+    pg.evaluate("() => { const b = document.createElement('button'); b.dataset.ai = 'perche'; b.textContent = 'x'; document.querySelector('.qz-menu').after(b); Aiuti.uno('perche'); }")
+    pg.evaluate("document.querySelector('.aiuto button').click()"); pg.wait_for_timeout(1500)
+    ok(pg.locator('.aiuto').count() == 0, 'tra due aiuti del quiz resta uno per visita: «Perché» non si accoda a «Strumenti»')
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)
