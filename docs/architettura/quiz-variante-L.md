@@ -215,6 +215,73 @@ Fisica EN rifatta con i completamenti tradotti riparati (2c461b1); farmacologia 
 - **BCF sostituisce A se:** precisione non inferiore di oltre 5 punti e token per pronta ≥ 15% in meno.
 - **Limite onesto di potenza:** con ~95 pronte per braccio l'IC95% è ± 8 punti. Si vedono differenze di ~12 punti, non di 3. Lo dico prima di misurare.
 
+### Passo 3 · esito (12/12, giudici ciechi)
+**Protocollo:**
+- 292 domande (264 pronte e 28 sospese) di A, BCF ed L su chimica-it, fisica EN e farmacologia, in 9 lotti per unità.
+- Opus le giudica tutte; Sonnet rilegge il 30% (88).
+- I giudici non sanno né il braccio né se la domanda è pronta o sospesa.
+- Si giudicano domanda, opzioni o risposte e citazioni, senza passaggi e senza «perché»: le sospese non li hanno, e con F esistono solo in A.
+- Verdetto 1 = «la daresti a uno studente così com'è»: un difetto lieve (refuso, distrattore assurdo) basta per lo 0.
+- Brief, script e giudizi sono in `test/corpus/giudici_p3/` (`calcola.py` rifà le tabelle); i lotti con il testo dei libri restano fuori dal repository.
+- **Costo:** 12 subagenti, circa 1,27 milioni di token elaborati, contro i ~370k stimati. La stima contava una lettura del lotto, ma ogni giudice rilegge il suo contesto a ogni passo (7–10 passi). Durata 4 minuti in parallelo.
+
+| Libro | Braccio | Pronte | Verdetto 1 (Opus) | IC95% | Bloccanti | Lievi | Sospese giudicate buone |
+|---|---|---|---|---|---|---|---|
+| chimica-it | A | 24 | 58% | 39–76 | 3 | 7 | 1 su 2 |
+| chimica-it | BCF | 36 | 78% | 62–88 | 4 | 4 | 2 su 5 |
+| chimica-it | L | 36 | 53% | 37–68 | 7 | 10 | 1 su 8 |
+| fisica EN | A | 24 | 58% | 39–76 | 0 | 10 | 0 su 2 |
+| fisica EN | BCF | 36 | 69% | 53–82 | 4 | 7 | 3 su 6 |
+| fisica EN | L | 36 | 67% | 50–80 | 2 | 10 | 0 su 3 |
+| farmacologia | BCF | 36 | 72% | 56–84 | 1 | 9 | 2 su 2 |
+| farmacologia | L | 36 | **31%** | 18–47 | 16 | 9 | — |
+
+- **Per braccio:**
+  - A 58% [44–71] su 48;
+  - BCF 73% [64–81] su 108;
+  - L 50% [41–59] su 108;
+  - sugli stessi due libri (chimica + fisica): A 58%, BCF 74% [62–82], L 60% [48–70].
+- **Senza difetti bloccanti** (i lievi si riparano a 0 token): A 94% [83–98], BCF 92% [85–96], L 77% [68–84].
+- **Dentro L, per provenienza:**
+  - domande del cantiere 26% [16–40] su 50, 56% senza bloccanti;
+  - domande scritte dall'AI 71% [58–81] su 58, 95% senza bloccanti, cioè come BCF.
+
+  Il cantiere è la parte debole; il ripiego AI no.
+- **Livello (Bloom) delle pronte:**
+  - A: richiamo 52%, comprensione 25%, applicazione 23%;
+  - BCF: richiamo 77%, applicazione 8%;
+  - L: richiamo 83%, applicazione 6%.
+
+  BCF fa meno domande di applicazione di A; non si sa ancora se per B, C o F.
+- **Accordo tra giudici:** Opus e Sonnet concordano sull'86% (kappa 0,72, accordo sostanziale). Sonnet è più indulgente su A e BCF (75% e 80% contro 50% e 66% sul campione).
+- **Cause nelle 37 domande del cantiere bocciate:**
+  - distrattori 22;
+  - risposta non univoca 20;
+  - non autonoma 15;
+  - italiano 13.
+
+  Le forme ricorrenti, tutte di struttura e quindi generalizzabili:
+  1. Definizioni («Che cos'è X?», «Come si chiama un Y che…») con i distrattori presi dalle definizioni di voci della stessa classe, che valgono anche per la voce chiesta (farmacologia, 9 bloccanti).
+  2. Frasi senza contesto: anafore («ciò», «In questi casi», «infatti», «La bottiglia») e dati di esempi svolti («1,13 atm», «500 K») che nella frase niente determina.
+  3. Frammenti di tabella (intestazioni incollate, dosi senza il farmaco; «10 gr» letto come grammi).
+  4. Distrattori ×10 o ÷10 implausibili e distrattori di altra categoria («Stitichezza», «lussac», «Sali»).
+  5. Nomi lasciati in inglese dalla traduzione di L7 («Omeprazole») e refusi da PDF («piÜ»).
+
+  I revisori L6 e L7 non le fermano: il cieco trova la parola della frase e la conferma, senza vedere che anche altre opzioni sono vere.
+
+**Verifica delle soglie pre-registrate:**
+- **L:**
+  1. precisione ≥ 80% con limite inferiore ≥ 70% — ✗ (50% [41–59]);
+  2. differenza da BCF ≥ −5 punti — ✗ (−23; −14 sugli stessi due libri);
+  3. scarto ≤ BCF — ✗ (chimica 28% contro 20%, farmacologia 22% contro 14%; solo fisica 29% contro 42%).
+
+  **L non si adotta.** Resta spenta per difetto, come è già.
+- **BCF al posto di A:**
+  - precisione non inferiore di oltre 5 punti — ✓ (+16 sugli stessi libri);
+  - token per pronta ≥ 15% in meno — ✓ sul totale (A 4.491, BCF 2.764: −38%), ma ✗ su fisica da sola (+33%; su chimica −67%).
+
+  Soglia raggiunta sul totale, con due riserve: A ha solo 24 pronte per libro (2 unità), e BCF fa meno domande di applicazione.
+
 ## 5. Ordine di lavoro e stime (ritmo del progetto)
 | # | Blocco | Ore stimate | Test |
 |---|---|---|---|

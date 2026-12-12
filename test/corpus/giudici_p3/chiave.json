@@ -1,0 +1,2978 @@
+{
+ "d80f99b79": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 0,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d02183ad6": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 1,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d25e8b797": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 2,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "daf1477f1": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 3,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d5e066ab3": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 4,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "db44cc85c": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 5,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d7dfaaf24": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 6,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d227f65a0": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 7,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d8d5d49ed": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 8,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d85ba3b9b": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 9,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "de81b3ab4": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 10,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d0b326e8b": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 11,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d443a4a03": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "sospesa",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata · contenuto: La risposta corretta non è supportata dalla fonte. · italiano: Nessun errore di italiano rilevato."
+  ]
+ },
+ "db6fee9c0": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "sospesa",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 1,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata"
+  ]
+ },
+ "dfd3e81f7": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 0,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d1d518e76": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 1,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "da3ea2014": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 2,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d91709612": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d81acd20b": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d691d6f32": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 5,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d31882e2b": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 6,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "defdc75ed": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 7,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dd28990e2": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 8,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "db632a006": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d16f307bd": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 10,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d01927b11": {
+  "libro": "chimica-it",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 11,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d9dc036d6": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d5cab1369": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d6a8440f7": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d519f3478": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d125f60d4": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d44284b6e": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d6e03499d": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 6,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "def3baa34": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 7,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "da565c5a3": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 8,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d1994b118": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 9,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d9187de15": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 10,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d2f911343": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 11,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d987e71c2": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 0,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d97dfcfad": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 1,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d096300a1": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d763290fd": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dfb87f870": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d3c8755cc": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dad53e0ec": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d2b4b1165": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dff637637": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 8,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d413a4b56": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 9,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d20613d29": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 10,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "da6d6dfb0": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 11,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d74468d13": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "contenuto: La soglia numerica dell'opzione C (inferiore a 0,1 g per 100 g di acqua) non è riportata nella fonte, che parla genericamente di 'solubilità molto bassa'. Il distrattore D è eterogeneo rispetto ai valori numerici delle altre opzioni. Inoltre la domanda verifica la definizione di insolubile e non il confronto tra due solidi."
+  ]
+ },
+ "d53616240": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 1,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Correzione: passaggi errati (La fonte non nomina la legge di Henry; afferma solo che i gas sciolti nei liquidi hanno limiti di solubilità simili ai solidi. Quindi la risposta non è sostenuta.)"
+  ]
+ },
+ "d508a1d1c": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 2,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "contenuto: L'opzione C ripete quasi letteralmente il testo della fonte ('sostanzialmente insolubile in acqua'). La fonte non fornisce principi per valutare la miscibilità tra liquidi, ma cita direttamente la benzina in acqua come dato di fatto; rispondere richiede solo il riconoscimento dell'esempio testuale."
+  ]
+ },
+ "d2b4f88e0": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 0,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d53711632": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 1,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d7a9021b9": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 2,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d61c774c1": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 3,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d7004fb68": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 4,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "dc4b2dd62": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 5,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d2b39d95b": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 6,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d658b77f4": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 7,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "de3f44e71": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 8,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d1b52b2c7": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 9,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d72bed1d8": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 10,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d00901c35": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 11,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d65c786d6": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata · contenuto: La variazione di concentrazione da sola non basta per determinare l'ordine senza ulteriori dati."
+  ]
+ },
+ "d73899969": {
+  "libro": "chimica-it",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 1,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata"
+  ]
+ },
+ "d7fdfad5b": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 0,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "deb33b87d": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 1,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "dc365ccc0": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 2,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "dd3a5268b": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 3,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d5736e88e": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 4,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "dd985669f": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 5,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d68f975c0": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 6,
+  "prov": "cantiere",
+  "fill": true,
+  "motivi": null
+ },
+ "d379dcfc7": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 7,
+  "prov": "cohere:command-r-plus-08-2024",
+  "fill": false,
+  "motivi": null
+ },
+ "d0a63c8aa": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 8,
+  "prov": "cantiere",
+  "fill": true,
+  "motivi": null
+ },
+ "d4447d19e": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d2166dd55": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 10,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d537bc939": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 11,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d5600647e": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "sospesa",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata · contenuto: Le opzioni A, B, C, D ed E non corrispondono al valore corretto di 12.0 °C indicato nella fonte."
+  ]
+ },
+ "d36dec96d": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "sospesa",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 1,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata · contenuto: Le opzioni A, B, D ed E non sono coerenti con la legge di Boyle, che afferma che il volume diminuisce se la pressione aumenta."
+  ]
+ },
+ "ddfba3df3": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "sospesa",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 2,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata · contenuto: Le opzioni A, B, C ed E non sono coerenti con la legge di Boyle, che afferma che il volume diminuisce se la pressione aumenta."
+  ]
+ },
+ "db8bb60b7": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "sospesa",
+  "argomento": "5.3 Le leggi che regolano il comportamento dei gas: Boyle, Charles e Gay Lussac",
+  "i": 3,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata · contenuto: Le opzioni A, B, D ed E non sono coerenti con la legge di Boyle, che afferma che il gas si comprime se la pressione aumenta."
+  ]
+ },
+ "d5c910bfd": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 0,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "dcf67a5d9": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 1,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d695072e8": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 2,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d69beef0b": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dbf54617c": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 4,
+  "prov": "cantiere",
+  "fill": true,
+  "motivi": null
+ },
+ "de17b6c2e": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 5,
+  "prov": "cohere:command-r-plus-08-2024",
+  "fill": false,
+  "motivi": null
+ },
+ "d2432e68e": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 6,
+  "prov": "cohere:command-r-plus-08-2024",
+  "fill": false,
+  "motivi": null
+ },
+ "d1f44cfd8": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 7,
+  "prov": "cohere:command-r-plus-08-2024",
+  "fill": false,
+  "motivi": null
+ },
+ "dfd26c4fc": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d60f24506": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d1485d1ce": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 10,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d2bcb63c6": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 11,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dd2f87353": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "sospesa",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 0,
+  "prov": "ai",
+  "fill": true,
+  "motivi": [
+   "Correzione: distrattore 1, 2, 3, 4 anch'esso corretto"
+  ]
+ },
+ "d7d7bb2bf": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "sospesa",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 1,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata"
+  ]
+ },
+ "dabd3f353": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "sospesa",
+  "argomento": "6.4 La solubilità e i fattori che la influenzano",
+  "i": 2,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Correzione: distrattore 1, 4 anch'esso corretto"
+  ]
+ },
+ "d86a93f28": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 0,
+  "prov": "cantiere",
+  "fill": true,
+  "motivi": null
+ },
+ "d5db4a4a0": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dbf1d1407": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d6ea04217": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d371c5090": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "de23ba095": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 5,
+  "prov": "cantiere",
+  "fill": true,
+  "motivi": null
+ },
+ "df89cca3c": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dbf3eb2bb": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dab1b39da": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d71b53aa3": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d62a9a893": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 10,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d807b2510": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 11,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d3ffcb7ce": {
+  "libro": "chimica-it",
+  "braccio": "L",
+  "tipo": "sospesa",
+  "argomento": "7.6 Ordine di una reazione",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Correzione: distrattore 3 anch'esso corretto (Il distrattore 3 è corretto: la pendenza è positiva k, non negativa -k.)"
+  ]
+ },
+ "d29833c27": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d0030aa12": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d42e183cd": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d92414718": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d767839cb": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 4,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dafa936c4": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 5,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dfd056812": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 6,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d118882a5": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 7,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d84c21aab": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 8,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d920f1004": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 9,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "da212e7a1": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 10,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d262ef176": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 11,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "de417a376": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 0,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d2fa5e0d2": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 1,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "db347f2d5": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 2,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "da6d944ac": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 3,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d38366731": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 4,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d5c4ec986": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 5,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "ddc117611": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 6,
+  "prov": "cohere:command-r-plus-08-2024",
+  "fill": false,
+  "motivi": null
+ },
+ "d3222fdf2": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 7,
+  "prov": "cohere:command-r-plus-08-2024",
+  "fill": false,
+  "motivi": null
+ },
+ "d33c1eb59": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d6e672fbe": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d08c6be78": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 10,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "df99c9a99": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 11,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d55dc813b": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "sospesa",
+  "argomento": "16.1 Reflection",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata"
+  ]
+ },
+ "d6507fec2": {
+  "libro": "fisica",
+  "braccio": "A",
+  "tipo": "sospesa",
+  "argomento": "16.1 Reflection",
+  "i": 1,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "più risposte difendibili · contenuto: Sia l'opzione C che la D sono corrette secondo la fonte (linea normale = linea perpendicolare), rendendo la multipla ambigua."
+  ]
+ },
+ "d12a8f7cd": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 0,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "dbf75b68b": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 1,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d5688a2d4": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 2,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "da09f5356": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 3,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "db0d9be68": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 4,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d29c3cd22": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 5,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d7d2b6f5c": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 6,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d0d693c8a": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 7,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "db42ed3ad": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 8,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d4565836d": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 9,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "db143f949": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 10,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d1269b877": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 11,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d829da329": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 0,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d7a856b4b": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 1,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d66764c17": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 2,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dbc220bf0": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 3,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "dd9cc2256": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d48a2cd7c": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d41976de5": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d89139f90": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d51268e6c": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 8,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d58420e3b": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 9,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d53a9a0fc": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 10,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d20c24b15": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 11,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d9fbb179d": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "16.1 Reflection",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "contenuto: La domanda chiede il 'vantaggio principale', ma l'opzione C riporta solo l'effetto ottico ('Produce un'immagine più piccola') senza esplicitare il vantaggio finale indicato dalla fonte (permettere di osservare un'area più ampia migliorando la sicurezza). · italiano: Errore grammaticale nella formulazione: 'di un specchio convesso' al posto di 'di uno specchio convesso'."
+  ]
+ },
+ "d981c310c": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 0,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d80f40471": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 1,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d6da804b7": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 2,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d473f987c": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 3,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d155c89de": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 4,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dd1e55611": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 5,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d2358cdc1": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 6,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d3cccccae": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 7,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d38a6b0e6": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 8,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d816816d7": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 9,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d1a672142": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 10,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d766fd30d": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 11,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d3dca1021": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "16.2 Refraction",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Correzione: distrattore 1 anch'esso corretto"
+  ]
+ },
+ "db91add50": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "16.2 Refraction",
+  "i": 1,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Correzione: distrattore 4 anch'esso corretto"
+  ]
+ },
+ "d88872be8": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "16.2 Refraction",
+  "i": 2,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Correzione: distrattore 4 anch'esso corretto"
+  ]
+ },
+ "d197424a1": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "16.2 Refraction",
+  "i": 3,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata"
+  ]
+ },
+ "daee578d0": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "16.2 Refraction",
+  "i": 4,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Correzione: distrattore 4 anch'esso corretto"
+  ]
+ },
+ "d48717941": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d57de4f5e": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d86136e41": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dae604c65": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 3,
+  "prov": "cantiere",
+  "fill": true,
+  "motivi": null
+ },
+ "dfda42d95": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dda9e605e": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d342df3a1": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d113fad7c": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "ddce93fef": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 8,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d00e5d202": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 9,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d38f2f8b1": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 10,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d0d482a6e": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 11,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "db666a505": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "sospesa",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Correzione: la risposta corretta non è sostenuta dalle fonti; distrattore 1, 2 anch'esso corretto; passaggi errati (La fonte cita la polarizzazione come motivo, non la rifrazione o la riflessione. I distrattori 1 e 2 sono errati ma supportati da versioni modificate della fonte, mentre la corretta è l'unica sostenuta dalla citazione originale.)"
+  ]
+ },
+ "d16bc11df": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 0,
+  "prov": "cantiere",
+  "fill": true,
+  "motivi": null
+ },
+ "db157ce84": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d01662e3f": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "de711c356": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 3,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d0d855c52": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 4,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d4a62ef66": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 5,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "deca67277": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 6,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d6b2ad427": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 7,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "dfbe9b201": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 8,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d11e7a114": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 9,
+  "prov": "groq:openai/gpt-oss-120b",
+  "fill": false,
+  "motivi": null
+ },
+ "d4e670483": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 10,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dc0afab2d": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 11,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d21544e70": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "sospesa",
+  "argomento": "16.1 Reflection",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Correzione: la risposta corretta non è sostenuta dalle fonti; distrattore 1 anch'esso corretto; passaggi errati (La risposta corretta è 60°, non 30°. Il raggio riflesso forma 60° con l'asse ottico.)"
+  ]
+ },
+ "da81e359c": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "sospesa",
+  "argomento": "16.1 Reflection",
+  "i": 1,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "il revisore, risolvendola alla cieca, ha scelto un'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata"
+  ]
+ },
+ "d11e30d98": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 0,
+  "prov": "cantiere",
+  "fill": true,
+  "motivi": null
+ },
+ "d44d9e090": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d8e6d22bd": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dbaf7da4b": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dec7b3fab": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d5d6d81df": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d2e85c642": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 6,
+  "prov": "cantiere",
+  "fill": true,
+  "motivi": null
+ },
+ "d72073a20": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d6847fb65": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d7538d482": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d736a75a2": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 10,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d285f0de9": {
+  "libro": "fisica",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 11,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dee9ab826": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "db7d2ebd3": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d6ffa642f": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d06f369d8": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d35f90c01": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d9fd85d80": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dd912f3ec": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "df3707a9c": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d36df0cd6": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d57c736b1": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "de4b221e0": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 10,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "df668d6e0": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 11,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d81445d43": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d80c3ceee": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dd11068c1": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dd645402c": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "db77f02d7": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d0c28fa8e": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "daa8e3459": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "de70e4758": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d3f3d88d9": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dc4733bf2": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d0b7469f4": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 10,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d6a528f9b": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 11,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d34c268e4": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "31.1 Antacids",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Correzione: distrattore 4 anch'esso corretto (Il distrattore 4 è corretto secondo le fonti (barriera di schiuma fisica))"
+  ]
+ },
+ "df2d1aee5": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "31.1 Antacids",
+  "i": 1,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Correzione: distrattore 1, 2, 4 anch'esso corretto (I distrattori 1 e 4 sono errati ma plausibili, mentre il 2 e il 3 sono corretti secondo le FONTI.)"
+  ]
+ },
+ "dd24d22e8": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "da27751e2": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d9fb513bd": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d5d073556": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "da0de1852": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d694831b5": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d8d823919": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d21170c34": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d00f8f5aa": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "de3b3e2bd": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d762d7d3c": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 10,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d70e730c4": {
+  "libro": "farmacologia",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 11,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d6a842e8b": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 0,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d3be07a61": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 1,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d3203f4a7": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 2,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d7ed472ee": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 3,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d0bc6c367": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 4,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "dec39f54a": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 5,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d38a10e8a": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 6,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d5f27dc6d": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 7,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d015e5968": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 8,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "dd2bc41bf": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 9,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d394a22bd": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 10,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "dc6d56653": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "30.3 Laxatives and Stool Softeners",
+  "i": 11,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d787d8585": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 0,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "dbff65a95": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 1,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d7bdb566b": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 2,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "db2d25f72": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 3,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "dcfb1c210": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 4,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d640764a4": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 5,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d307ecb2d": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 6,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "de12e96f5": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 7,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d45632d68": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 8,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d8112db87": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 9,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "d89b6318e": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 10,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "df2e86021": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.1 Antacids",
+  "i": 11,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "dd38a0295": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 0,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d473e6692": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 1,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "da13623cf": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 2,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d9014fd6c": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 3,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d4a8c3cd1": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 4,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d9324a955": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 5,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d2aa06e87": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 6,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d8566bd47": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 7,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "d4637953d": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 8,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "ddca72028": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 9,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "db6167135": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 10,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ },
+ "dbfff3896": {
+  "libro": "farmacologia",
+  "braccio": "L",
+  "tipo": "pronta",
+  "argomento": "31.2 Histamine Blockers and Proton-Pump Inhibitors",
+  "i": 11,
+  "prov": "cantiere",
+  "fill": false,
+  "motivi": null
+ }
+}
