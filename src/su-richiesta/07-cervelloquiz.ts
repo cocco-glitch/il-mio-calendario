@@ -318,7 +318,7 @@ const CervelloQuiz = (() => {
   }
 
   // ---------- il «cervello» (04/12, motore unico B1): un gruppo = scrittura + controlli locali + revisore cieco ----------
-  interface Cervello { cantiere?: Set<string>; rilanciaRevisione?: boolean; riprendi?: { candidate: any[]; modelli: string[] }; budgetPrompt?: number; o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
+  interface Cervello { cantiere?: Set<string>; quotaT3?: number; rilanciaRevisione?: boolean; riprendi?: { candidate: any[]; modelli: string[] }; budgetPrompt?: number; o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
     specifica: string; scheda?: SchedaQuiz; applicazioni: string[]; soloApplicazione?: string; imparaApplicazioni: boolean; revisoreInPausa?: boolean; }
   interface EsitoGruppo { pronte: any[]; sospese: [any, string][]; difetti: [any, string][]; scartate: number; }
   async function scrivi(c: Cervello, nM: number, nF: number, feedback: string, passo: (t: string) => void): Promise<any[]> {
@@ -358,8 +358,15 @@ const CervelloQuiz = (() => {
     // filtro, cieco (L6) e correzioni (L7, che traduce le domande di una fonte inglese) come le altre; l'AI scrive solo quelle che mancano (ripiego)
     if (variante() === 'L' && !c.soloApplicazione && await caricaChunk('quiz-cantiere.js', () => typeof CantiereQuiz !== 'undefined').then(() => typeof CantiereQuiz !== 'undefined', () => 0)) {
       const { frasi, pag } = numera(c.fonti), gia = c.cantiere ||= new Set(c.gia.concat(c.buone.map(d => d.q)).map(n2));   // anche le già provate: un nuovo giro non le ripropone
-      for (const { tipo, n, ...d } of CantiereQuiz.genera(frasi, pag)) if ((d.t === 'mcq' ? nM : nF) > 0 && !gia.has(n2(d.q))) {
-        gia.add(n2(d.q)); d.t === 'mcq' ? nM-- : nF--; out.push({ ...d, _prov: 'cantiere', _da: 'cantiere' }); c.modelli.add('cantiere'); }
+      // 12/12 (utente): con una quota di sole multiple (la coda: quotaT3) i completamenti del cantiere entrano fino al 30% della quota, al posto
+      // di multiple; prima le multiple, poi i completamenti. Crea quiz con «solo multiple» resta com'è: lì la scelta è dell'utente
+      let t3 = nF ? 0 : Math.floor((c.quotaT3 || 0) * nM);
+      for (const { tipo, n, ...d } of CantiereQuiz.genera(frasi, pag).sort((a, b) => +(a.t !== 'mcq') - +(b.t !== 'mcq'))) {
+        const f = d.t !== 'mcq', posto = !f ? nM > 0 : nF > 0 || t3 > 0 && nM > 0;
+        if (!posto || gia.has(n2(d.q))) continue;
+        gia.add(n2(d.q)); if (!f) nM--; else if (nF) nF--; else { t3--; nM--; }
+        out.push({ ...d, _prov: 'cantiere', _da: 'cantiere' }); c.modelli.add('cantiere');
+      }
     }
     for (let k = 0; k < nM; k += LOTTO_DOMANDE) {   // E (06/12): stessa grandezza della coda (prima 6)
       passo('Scrivo le multiple ' + (k + 1) + '–' + Math.min(nM, k + LOTTO_DOMANDE) + '…');
@@ -672,7 +679,7 @@ const CervelloQuiz = (() => {
     const testo = x.pagine.map(p => '[[' + (p.fileNome || x.nome) + ', p. ' + (p.paginaFile || p.n) + ']]\n' + p.testo).join('\n\n');
     const o: RichiestaQuiz = { argomento: x.argomento, materia: x.materia, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: x.extra, fonti: [], nMcq: x.n, nFill: 0 };
     const c: Cervello = { o, fonti: [{ id: x.id, nome: x.nome, pagine: x.pagine.map(p => p.paginaFile || p.n).join(','), testo }], testoFonti: testo, banca: x.gia.slice(-200), gia: x.gia.slice(-40),
-      buone: [], modelli: new Set<string>(), misure: [], specifica: '', applicazioni: [], imparaApplicazioni: true, rilanciaRevisione: true, budgetPrompt: x.budgetPrompt, riprendi: x.riprendi };
+      buone: [], modelli: new Set<string>(), misure: [], specifica: '', applicazioni: [], imparaApplicazioni: true, rilanciaRevisione: true, budgetPrompt: x.budgetPrompt, riprendi: x.riprendi, quotaT3: 0.3 };
     const prima = [chiamata, uscita] as const, base = x.chiama || IA.chiedi, provider = new Set<string>();
     chiamata = async (...p) => { const r = await base(...p); if (r && r.prov) provider.add(String(r.prov)); return r; }; uscita = x.maxOut || 0;
     try { const g = await gruppo(c, x.n, 0, x.feedback || '', passo); return { ...g, modelli: Array.from(c.modelli), provider: Array.from(provider), misure: c.misure }; } finally { [chiamata, uscita] = prima; }

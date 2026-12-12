@@ -139,5 +139,32 @@ t('carte: definizioni in inglese (economia, biologia), sigle e forma inversa', (
     vero(/rete vietata/.test(ultimo), 'finito il cantiere doveva scrivere l\'AI: ' + ultimo);
   });
 }
+// 12/12 (utente): nella coda (quota di sole multiple, quotaT3 0.3) i completamenti del cantiere entrano fino al 30% della quota, dopo le multiple;
+// Crea quiz con «solo multiple» (senza quotaT3) non li prende. Il cantiere finto dà prima 5 completamenti e poi 7 multiple, di quattro materie e due lingue
+{
+  const cervello = (L, testo, q) => ({ o: { argomento: 'x', materia: 'x', cosa: '', extra: '' }, fonti: [{ nome: 'Libro', id: 'b', testo }], testoFonti: testo,
+    banca: [], gia: [], buone: [], modelli: new Set(), misure: [], applicazioni: [], specifica: '', imparaApplicazioni: false, ...(q ? { quotaT3: q } : {}) });
+  const temi = ['la mitosi', 'l’inflazione', 'refraction', 'an antacid', 'la meiosi', 'deflation', 'diffraction'];
+  const finto = () => temi.slice(0, 5).map((x, i) => ({ t: 'fill', q: 'Completa: «… ' + x + ' ' + i + '»', a: [x], e: [], ew: [], tipo: 'T3', n: i }))
+    .concat(temi.map((x, i) => ({ t: 'mcq', q: 'Che cos’è ' + x + '?', o: ['a', 'b', 'c', 'd', 'e'], e: [], ew: [], tipo: 'T2', n: 10 + i })));
+  const conta = r => [r.filter(d => d.t === 'mcq').length, r.filter(d => d.t === 'fill').length];
+  const L = sandbox({ 'imc-quiz-variante': 'L' }); L.CantiereQuiz.genera = finto;
+  const prova = async (q, n) => { try { return conta(await L.scrivi(cervello(L, BIO, q), n, 0, '', () => {})).join('+'); } catch (e) { return String(e.message || e); } };
+  const coda = (await prova(0.3, 10)).split('+').map(Number), prima = await prova(0.3, 7);
+  // tetto: 2 multiple e 5 completamenti, quota 10 → entrano 2 + 3 (30%) e l'AI riceve le 5 multiple mancanti («Scrivo le multiple 1–5…»)
+  const L3 = sandbox({ 'imc-quiz-variante': 'L' }), passi = []; L3.CantiereQuiz.genera = () => finto().filter(d => d.t === 'fill' || d.n < 12);
+  try { await L3.scrivi(cervello(L3, BIO, 0.3), 10, 0, '', x => passi.push(x)); } catch { /* l'AI: rete vietata */ }
+  const tetto = passi.find(x => /^Scrivo le multiple/.test(x)) || passi.join(' | ');
+  let crea = ''; try { await L.scrivi(cervello(L, BIO), 10, 0, '', () => {}); } catch (e) { crea = String(e.message || e); }
+  const L2 = sandbox({ 'imc-quiz-variante': 'L' });
+  let eco; try { eco = conta(await L2.scrivi(cervello(L2, ECO, 0.3), 7, 0, '', () => {})); } catch (e) { eco = [String(e.message || e)]; }
+  t('coda: completamenti del cantiere fino al 30% della quota di sole multiple, dopo le multiple; Crea quiz «solo multiple» non li prende', () => {
+    vero(coda.join('+') === '7+3', 'quota 10 → 7 multiple + 3 completamenti, ottenute ' + coda.join('+'));
+    vero(/1–5…/.test(tetto), 'tetto del 30%: 2 multiple + 3 completamenti, all\'AI le 5 mancanti; avanzamento: ' + tetto);
+    vero(prima === '7+0', 'quota 7 con 7 multiple: prima le multiple, nessun completamento; ottenute ' + prima);
+    vero(/rete vietata/.test(crea), 'senza quotaT3 i completamenti non entrano e le 3 mancanti le scrive l\'AI: ' + crea);
+    vero(eco.join('+') === '6+1', 'economia vera, quota 7 → 6 multiple + 1 completamento (tetto 2), ottenute ' + eco.join('+'));
+  });
+}
 console.log('Cantiere ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

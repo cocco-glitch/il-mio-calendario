@@ -57,7 +57,7 @@ GIRO = """async ([materia, testo, quante, variante, sbaglia]) => { const acc = C
   let r, k = 0; do { r = await CodaQuizRunner.avanza(acc, 'L', { chiama, soloLavori: [l.id] }); } while (r.esito === 'checkpoint' && ++k < 4);
   const x = (await CodaQuiz.lista(acc)).find(y => y.id === l.id), ris = x.risultati || [];
   localStorage.removeItem('imc-quiz-variante');
-  return { ...p, fatte: _fatte, pronte: ris.length, cantiere: ris.filter(d => d.prov === 'cantiere').length, sospese: (x.revisioni || []).map(s => (s.motivi || []).join(' · ')),
+  return { ...p, fatte: _fatte, pronte: ris.length, cantiere: ris.filter(d => d.prov === 'cantiere').length, completamenti: ris.filter(d => d.prov === 'cantiere' && d.tipo === 'completamento').length, sospese: (x.revisioni || []).map(s => (s.motivi || []).join(' · ')),
     q: ris.map(d => d.domanda), ew: ris.map(d => (d.spiegazioneDistrattori || []).length), cit: ris.map(d => (d.citazioni || []).map(c => c.t || c)[0] || '') }; }"""
 
 with sync_playwright() as p:
@@ -81,7 +81,9 @@ with sync_playwright() as p:
     ok(all(c and c in PHY for c in e['cit']), 'B EN: la citazione resta la frase inglese della fonte (%s)' % e['cit'][:1])
 
     c = pg.evaluate(GIRO, ['Biologia', BIO3, 4, 'L', ''])
-    ok(c['pronte'] == 4 and c['cantiere'] == 0 and c['scritte'] == 4, 'C ripiego: 3 definizioni → nessuna multipla dal cantiere, l\'AI ne scrive 4 (%s)' % {k: c[k] for k in ('pronte', 'cantiere', 'scritte')})
+    # 12/12 (utente): nella coda i completamenti del cantiere entrano fino al 30% della quota (qui 1 su 4); le multiple mancanti le scrive l'AI
+    ok(c['pronte'] == 4 and c['cantiere'] == 1 and c['completamenti'] == 1 and c['scritte'] == 3,
+       'C ripiego: 3 definizioni → nessuna multipla dal cantiere, 1 completamento (30%% di 4) e l\'AI ne scrive 3 (%s)' % {k: c[k] for k in ('pronte', 'cantiere', 'completamenti', 'scritte')})
     c2 = pg.evaluate(GIRO, ['Biologia', BIO, 8, 'L', ''])
     ok(c2['cantiere'] == 6 and c2['scritte'] == 2 and c2['pronte'] == 8, 'C ripiego: quota 8 → 6 dal cantiere e 2 dall\'AI (%s)' % {k: c2[k] for k in ('pronte', 'cantiere', 'scritte', 'sospese')})
 
