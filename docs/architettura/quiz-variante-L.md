@@ -335,6 +335,22 @@ Stima dopo 2 + 3 (chiave sulla frase): **32/53 = 60% [47–72]**; tetto se le 2 
 
 Bocciate che restano (21 su 53): ambiguità di classe 8 (alla portata dei revisori AI, non di una regola sulla lingua); distrattori di un'altra categoria 4 (2 cambiati dalla proposta 2, da rigiudicare; «nome», «lussac» fra le grandezze; farmaci come distrattori di un disturbo); refusi o righe di tabella della fonte 3; sinonimi assenti dall'unità 2 («densità», «lumens»); frasi da scenario o monche 2; completamenti banali o con la risposta nella frase 2 («castor bean» → «Castor oil»: il controllo guarda solo l'ultima parola della chiave). Fra le chiavi dell'unità entrano anche parole che non sono termini («nome», «lussac», «qual», «continua»): danno distrattori assurdi.
 
+### Proposta 1 della voce 57 (12/12 notte): sospese buone e bloccanti di BCF, stima a 0 token sui verdetti del passo 3
+Banco: le 292 domande del passo 3 (A, BCF, L su chimica-it, fisica EN e farmacologia) con i verdetti Opus; per ogni regola si conta chi fermerebbe fra buone, lievi e bloccanti.
+
+| Regola candidata (struttura del libro o della risposta del revisore) | Bloccanti fermate | Buone fermate | Esito |
+|---|---|---|---|
+| Citazione fuori dalla sezione dell'argomento | 0 (la citazione di df668d6e0 è dentro la 30.3) | — | non entra |
+| Citazione = opzione «a./b./c.» di un esercizio dentro il testo | 1 (d981c310c) | 1 (+3 lievi) | non entra: una sola fonte (fisica EN) |
+| Citazione «spazzatura» (≥ 25% di parole numeriche, o «\|») | 1 (d2f911343) | 4 | non entra |
+| Sospesa per «distrattore N anch'esso corretto» senza motivo (03d739e, già nel codice) | — | libera 4 buone su 6 (tutti i bracci; 1 lieve, 1 bloccante) | resta |
+| Sospesa per «distrattore anch'esso corretto» con motivo | — | 2 buone su 5 (2 lievi, 1 bloccante) | non si tocca |
+| Sospesa per rilievo «contenuto» | — | 2 buone su 3 | non si tocca: 3 casi |
+
+- **Sospese buone (criterio 4):** 7 su 13 misurate prima di 03d739e; dopo, la stima è 4 su 9 (IC95% 19–73). Con 9–13 sospese il criterio non si decide: servono almeno 30 sospese giudicate.
+- **Bloccanti (criterio 2):** 9 su 108; 7 sono di significato (due risposte difendibili 4, formule equivalenti comprese; risposta non nelle pagine 2; citazione di un'altra parte del capitolo 1) e nessuna regola di lingua o di struttura le separa senza fermare buone. La leva è il revisore AI, che si misura solo con un giro vero.
+- **Conclusione:** a 0 token i criteri 2 e 4 non si spostano oltre 03d739e. Le misure attuali sono anteriori a F accesa per difetto (bf8d827) e a 03d739e: prima di altre modifiche serve un giro unico di misura col codice attuale.
+
 ## 5. Ordine di lavoro e stime (ritmo del progetto)
 | # | Blocco | Ore stimate | Test |
 |---|---|---|---|
