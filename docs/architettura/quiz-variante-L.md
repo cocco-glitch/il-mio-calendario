@@ -284,6 +284,23 @@ Fisica EN rifatta con i completamenti tradotti riparati (2c461b1); farmacologia 
 
   Soglia raggiunta sul totale, con due riserve: A ha solo 24 pronte per libro (2 unità), e BCF fa meno domande di applicazione.
 
+### Rigiudizio del cantiere dopo i filtri universali (12/12, proposta 1, commit 3b6a725)
+
+Il cantiere aveva il 26% [16–40] di domande buone dopo i revisori (passo 3). Le forme bocciate sono diventate regole di lingua e di struttura (⭐ universalità; `test/cantiere.mjs` 29/29, IT+EN su 6 materie, ogni regola rossa senza il codice nuovo):
+- frase che non sta in piedi da sola (rimandi, voce dell'autore, consegne d'esercizio, parte di figura, righe di tabella);
+- T4 con un comparativo, un intervallo o due unità; distrattori senza ×10 e ÷10;
+- T1/T2: distrattori della stessa categoria (genere comune ad almeno 3 termini), completati senza un'altra categoria; definizioni quasi uguali → nessuna domanda;
+- T3: chiave ripetuta, oppure un'altra frase dell'unità completata da un altro termine.
+
+| Misura | Valore |
+|---|---|
+| Domande del banco (6 libri, 0 token) | 159 → 75 (−53%) |
+| Rigiudizio, 2 giudici Opus, primo giro di regole (77 domande nuove + 8 ancore, 263.512 token) | 35/77 = **45% [35–57]**; ancore 7/8 (l'ottava è un errore di preparazione del lotto) |
+| Stima a 0 token con le regole finali, sui verdetti già dati | 28/48 = **58% [44–71]**; tolte 29 (22 bocciate, 7 buone); 11 nuove non giudicate |
+| Domande buone sui 6 libri (volume × precisione) | ≈ 41 prima (159 × 26%, misurato dopo i revisori: il grezzo non era migliore), ≈ 44 dopo (75 × 58%, grezzo senza revisori): stesse buone, metà della spazzatura |
+
+Soglia per riprovare L (circa 70% al giudice): **non raggiunta**. Bocciate che restano: dati di esempi o di problemi nei T4, ambiguità di classe nei T2/T3 («un antiacido…» completato da più farmaci della stessa classe), refusi della fonte, scenari d'esercizio senza consegna in testa. L resta spenta; il cantiere migliora intanto Crea quiz «dal testo» e le flashcard locali.
+
 ## 5. Ordine di lavoro e stime (ritmo del progetto)
 | # | Blocco | Ore stimate | Test |
 |---|---|---|---|
