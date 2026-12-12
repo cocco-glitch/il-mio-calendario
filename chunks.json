@@ -50,6 +50,7 @@
   "profilo-studio.js": {"moduli": ["07-profilostudio.js"], "nota": "D19 (06/12): profilo di studio a schede, al primo piano o a «Modifica»"},
   "quiz-piano.js": {"moduli": ["07-quizpiano.js"]},
   "quiz-cervello.js": {"moduli": ["07-filtroquiz.js", "07-cervelloquiz.js"], "nota": "09/12: anche il filtro locale delle domande (FiltroQuiz), prima in app.js"},
+  "quiz-cantiere.js": {"moduli": ["07-cantierequiz.js"], "nota": "12/12: variante L, L1–L5 (domande fatte in locale, 0 token), solo con la variante L"},
   "mappa-concetti.js": {"moduli": ["07-mappaconcetti.js"], "nota": "10/12 NB-2: mappa del libro da completare (0 token), dalla Panoramica del libro"},
   "voce-studio.js": {"moduli": ["07-voce.js"], "nota": "10/12 NB-3: «🔊 Ascolta», voce del sistema per quiz e flashcard (0 token), caricata solo se accesa"},
   "quiz-fatti.js": {"moduli": ["07-cervellofatti.js"], "nota": "10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa"},

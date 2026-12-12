@@ -18,6 +18,7 @@ quizsessione.mjs 2 m
 sessionestudio.mjs 2 m
 unita.mjs 2 m
 cricchetti.mjs 2 m
+cantiere.mjs 1 m
 e2e 40 s
 sync 17 l
 studio 14 l

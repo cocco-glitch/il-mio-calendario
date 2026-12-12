@@ -1,0 +1,100 @@
+// test/cantiere.mjs — 12/12/2026, variante L blocco 4 (docs/architettura/quiz-variante-L.md §2): L1–L5 del cantiere, 0 token.
+// CantiereQuiz vero (src/su-richiesta/07-cantierequiz.ts) con numera del cervello e FiltroQuiz veri, nella sandbox di test/corpus/banco_cantiere.mjs.
+// ⭐ Universalità: frasi scritte per il test, di quattro materie (biologia, economia, fisica, farmacologia) in italiano e in inglese;
+// nessun testo di un libro del banco. Ogni regola si prova con almeno due materie e con entrambe le lingue.
+// Uso: node test/cantiere.mjs   (codice di uscita 1 se qualcosa fallisce; ultima riga «Cantiere N/N»)
+import { sandbox } from './corpus/banco_cantiere.mjs';
+
+let ok = 0, ko = 0;
+function t(nome, fn) { try { fn(); ok++; console.log('  ✓ ' + nome); } catch (e) { ko++; console.log('  ✗ ' + nome + ' — ' + (e && e.message)); } }
+function vero(c, m) { if (!c) throw new Error(m || 'condizione falsa'); }
+const sb = sandbox(), C = sb.CantiereQuiz;
+const testo = pagine => pagine.map(([n, s]) => '[[p. ' + n + ']]\n' + s).join('\n\n');
+
+// fonti di prova: due materie per lingua, frasi di definizione, frasi con un termine e frasi con un valore
+const BIO = testo([[12, 'La mitosi è il processo con cui una cellula si divide in due cellule figlie identiche. La meiosi è il processo che dimezza il numero dei cromosomi nelle cellule sessuali. '
+  + 'Il ribosoma è la struttura cellulare che sintetizza le proteine a partire dall’RNA messaggero. Il mitocondrio è l’organulo che produce la maggior parte dell’energia della cellula. '
+  + 'Il cloroplasto è l’organulo che svolge la fotosintesi nelle cellule vegetali. Il nucleo è la regione della cellula che contiene il materiale genetico. '
+  + 'Durante la fase S il nucleo della cellula duplica il DNA prima della divisione. In una cellula umana la mitosi dura in genere circa 60 min a temperatura corporea.']]);
+const ECO = testo([[47, 'L’inflazione è l’aumento generale e persistente del livello dei prezzi in un sistema economico. La deflazione è la diminuzione generale e persistente del livello dei prezzi. '
+  + 'La disoccupazione è la condizione di chi cerca lavoro senza trovarlo nel periodo considerato. Il prodotto interno lordo è il valore dei beni e servizi finali prodotti in un paese. '
+  + 'La banca centrale è l’istituzione che controlla la quantità di moneta in circolazione. Il tasso di interesse è il prezzo pagato per l’uso del denaro preso in prestito. '
+  + 'Quando i prezzi crescono troppo in fretta, la banca centrale alza il tasso di interesse per frenare l’inflazione.']]);
+const PHY = testo([[30, 'Refraction is the bending of light as it passes from one medium into another. Diffraction is the spreading of waves around the edges of an obstacle. '
+  + 'Reflection is the return of light from a surface back into the medium it came from. Dispersion is the separation of white light into its component colors by a prism. '
+  + 'Polarization is the restriction of the vibrations of a light wave to a single plane. Interference is the combination of two waves that overlap in the same region. '
+  + 'In a vacuum light travels at about 300000 km/s, faster than in any other medium. A prism produces dispersion because each color bends by a different amount.']]);
+const FAR = testo([[211, 'An antacid is a medication that neutralizes excess acid in the stomach. A laxative is a medication that promotes the emptying of the bowel. '
+  + 'An analgesic is a medication that relieves pain without causing loss of consciousness. An antibiotic is a medication that kills bacteria or stops their growth. '
+  + 'An antiemetic is a medication that prevents nausea and vomiting after surgery. An anticoagulant is a medication that slows the clotting of the blood. '
+  + 'Most adults take one antacid tablet of 500 mg after meals to control heartburn.']]);
+const IT = [['biologia', BIO], ['economia', ECO]], EN = [['fisica', PHY], ['farmacologia', FAR]];
+// forme inverse al plurale («D si chiamano X», «D are called X»): fisica e biologia in italiano, economia in inglese
+const INV_IT = testo([[8, 'I sistemi di riferimento nei quali vale il principio d’inerzia si chiamano inerziali. Gli organismi che producono da sé il proprio nutrimento si chiamano autotrofi. '
+  + 'Gli organismi che si nutrono di altri esseri viventi si chiamano eterotrofi. Le cellule che non hanno un nucleo delimitato da una membrana si chiamano procarioti. '
+  + 'Gli organismi che decompongono la materia organica morta si chiamano decompositori. Nella catena alimentare gli autotrofi sostengono tutti gli altri livelli trofici.']]);
+const INV_EN = testo([[90, 'The goods that people buy more of when income rises are called normal. The goods that people buy less of when income rises are called inferior. '
+  + 'The costs that do not change with the quantity produced are called fixed. The costs that change with the quantity produced are called variable. '
+  + 'The firms that sell the same product in a market with many sellers are called rivals. During a recession many families switch from normal products to cheaper ones.']]);
+const items = Object.fromEntries([...IT, ...EN, ['inv_it', INV_IT], ['inv_en', INV_EN]].map(([k, s]) => { const { frasi, pag } = sb.numera([{ testo: s }]); return [k, { frasi, pag, d: C.genera(frasi, pag) }]; }));
+
+t('L1: una frase che afferma un fatto è candidata (IT e EN, 4 materie)', () => {
+  for (const s of ['La mitosi è il processo con cui una cellula si divide in due cellule figlie identiche.', 'La banca centrale è l’istituzione che controlla la quantità di moneta in circolazione.',
+    'Refraction is the bending of light as it passes from one medium into another.', 'An antacid is a medication that neutralizes excess acid in the stomach.']) vero(C.candidata(s), s);
+});
+t('L1: esercizi, formule, anafore, rimandi e pannelli di figura non sono candidati (IT e EN)', () => {
+  for (const s of ['Si calcoli il volume del gas quando la pressione è portata a 2 atm a temperatura costante.', 'Calculate the price elasticity of demand when the price rises from 4 to 5 dollars.',
+    'Determina la concentrazione della soluzione dopo aver aggiunto 200 mL di acqua distillata.', 'Find the angle of refraction when the light enters the glass at thirty degrees.',
+    'Questa reazione libera energia sotto forma di calore e di luce nella cellula.', 'This drug is absorbed quickly and reaches the peak concentration within an hour.',
+    'La velocità media è v = d/t e si misura in metri al secondo nel sistema internazionale.', 'Come mostra la figura 3.2, il mercato raggiunge l’equilibrio al prezzo più basso.',
+    '(a) (b) A temperatura costante un aumento di pressione riduce il volume occupato dal gas.', 'Panels (a) and (b) show the demand curve before and after the change in income.', 'La cellula.'])
+    vero(!C.candidata(s), s);
+});
+t('L2: definizioni «X è D» e «X is D» con termine e plurale (IT e EN)', () => {
+  const a = C.definizione('L’inflazione è l’aumento generale e persistente del livello dei prezzi in un sistema economico.'), b = C.definizione('An antibiotic is a medication that kills bacteria or stops their growth.');
+  vero(a && /inflazione/i.test(a.x) && /aumento generale/.test(a.d), JSON.stringify(a)); vero(b && /antibiotic/i.test(b.x) && /medication that kills/.test(b.d), JSON.stringify(b));
+  vero(!C.definizione('Questo è un passaggio importante per capire il resto del capitolo sulla cellula.'), 'un pronome non è un termine');
+});
+t('L3: ogni materia dà domande dei tipi T1/T2/T3 e un T4 dal valore (IT e EN)', () => {
+  for (const k of ['biologia', 'economia', 'fisica', 'farmacologia']) vero(items[k].d.length >= 4, k + ': ' + items[k].d.length + ' domande');
+  for (const k of ['biologia', 'fisica', 'farmacologia']) vero(items[k].d.some(d => d.tipo === 'T4'), k + ': manca il T4');
+  vero([...IT, ...EN].some(([k]) => items[k].d.some(d => d.tipo === 'T1')) && [...IT, ...EN].some(([k]) => items[k].d.some(d => d.tipo === 'T2')), 'mancano T1 o T2');
+});
+t('L3: «Come si chiama…?» con la definizione in minuscolo, anche dopo un articolo di una lettera («I sistemi…»)', () => {
+  const T1 = [...IT, ['inv_it']].flatMap(([k]) => items[k].d).filter(d => d.tipo === 'T1' && /^Come si chiam/.test(d.q));
+  vero(T1.length >= 5, 'T1: ' + T1.length); for (const d of T1) vero(/^Come si chiam(?:a|ano) [a-zà-ÿ]/.test(d.q), d.q);
+  vero(T1.some(d => /^Come si chiamano i sistemi/.test(d.q)), 'manca la domanda sui sistemi');
+});
+t('L4: 4 distrattori diversi dalla corretta, dello stesso tipo, assenti dalla domanda (IT e EN)', () => {
+  for (const [k] of [...IT, ...EN]) for (const d of items[k].d.filter(d => d.t === 'mcq')) {
+    vero(d.o.length === 5 && new Set(d.o.map(x => x.toLowerCase())).size === 5, k + ': opzioni ' + JSON.stringify(d.o));
+    for (const x of d.o.slice(1)) vero(!d.q.toLowerCase().includes(x.toLowerCase()), k + ': «' + x + '» è nella domanda');
+  }
+  vero(C.distrattori('mitosi', ['meiosi', 'ribosoma', 'another', 'stessa', 'nucleo', 'cloroplasto'], 'Completa: «……»').every(x => !/^(?:another|stessa)$/.test(x)), 'parola funzione tra i distrattori');
+});
+t('L4: nel completamento a scelta multipla le opzioni hanno la stessa maiuscola della chiave nella frase (IT e EN)', () => {
+  const C1 = ['inv_it', 'inv_en'].map(k => items[k].d.filter(d => d.t === 'mcq' && /^Completa: «.+\S ……/.test(d.q)));
+  vero(C1.every(x => x.length >= 1), 'completamenti a scelta multipla: ' + C1.map(x => x.length));
+  for (const d of C1.flat()) vero(d.o.every(x => /^[a-zà-ÿ0-9]/.test(x)), JSON.stringify(d.o));
+});
+t('T4: il valore con l’unità e 4 errori tipici, nessuno contenuto in un altro; niente anni, figure, intervalli', () => {
+  const a = C.numerici('In a vacuum light travels at about 300000 km/s, faster than in any other medium.'), b = C.numerici('In una cellula umana la mitosi dura in genere circa 60 min a temperatura corporea.');
+  for (const r of [a, b]) { vero(r && r.o.length === 5 && new Set(r.o).size === 5, JSON.stringify(r)); for (const x of r.o) vero(r.o.every(y => y === x || !y.includes(x)), x); }
+  vero(b.o[0] === '60 min', b.o[0]);
+  for (const s of ['Nel 1929 la crisi colpì le borse di tutto il mondo per diversi anni.', 'As shown in Figure 4 the curve shifts to the right after the change.', 'The dose ranges from 10–20 mg in adults with normal kidney function.'])
+    vero(!C.numerici(s), s);
+});
+t('L5: passaggi con la frase citata e la pagina; nessun «perché» dei distrattori (F); cit con la pagina', () => {
+  for (const [k] of [...IT, ...EN]) for (const d of items[k].d) {
+    vero(Array.isArray(d.ew) && d.ew.length === 0, k + ': ew non vuoto'); vero(d.cit[0] && d.cit[0].t && /p\. \d+/.test(d.cit[0].f || ''), k + ': cit senza pagina');
+    vero(d.e.length >= 3 && /\(p\. \d+\)/.test(d.e[1]), k + ': passaggi ' + JSON.stringify(d.e));
+  }
+});
+t('Filtro locale: le domande italiane passano tutte (scarto minimo); le inglesi hanno solo il problema della lingua', () => {
+  for (const [k, s] of IT) { const altre = []; for (const d of items[k].d) { const p = sb.FiltroQuiz.controlla(JSON.parse(JSON.stringify(d)), s, altre); vero(!p.length, k + ': ' + d.q + ' → ' + p.join(' | ')); altre.push(d.q); } }
+  for (const [k, s] of EN) { const altre = []; for (const d of items[k].d) { const p = sb.FiltroQuiz.controlla(JSON.parse(JSON.stringify(d)), s, altre).filter(x => !/^parole inglesi/.test(x)); vero(!p.length, k + ': ' + d.q + ' → ' + p.join(' | ')); altre.push(d.q); } }
+});
+t('Deterministico: stesso testo, stesse domande', () => { const { frasi, pag } = items.economia; vero(JSON.stringify(C.genera(frasi, pag)) === JSON.stringify(items.economia.d)); });
+
+console.log('Cantiere ' + ok + '/' + (ok + ko));
+process.exit(ko ? 1 : 0);

@@ -1,0 +1,161 @@
+// =====================================================================
+// 07-cantierequiz.ts — 12/12/2026, variante L blocco 4 (docs/architettura/quiz-variante-L.md §2): L1–L5, le domande fatte in locale (0 token).
+// Riceve le frasi numerate dal cervello (numera: frasi[n], pag[n] = «file, p. 3») e restituisce domande nel formato del cervello, che poi passano
+// dal filtro locale (FiltroQuiz.controlla) e, nel blocco 5, dai due revisori (L6–L7). Chunk quiz-cantiere.js, caricato solo con la variante L.
+// ⭐ Universalità: solo regole della lingua (articoli, copule, «si chiama / is called», pronomi, parole funzione di italiano e inglese) e della
+// struttura di un libro qualsiasi (didascalie, esercizi, rimandi, pagine, grassetto). Nessun termine, nome o pagina di una materia o di un libro.
+// ⭐ F: nessun «perché» dei distrattori (nasce quando lo studente sbaglia). Funzioni pure e deterministiche: stesso testo, stesse domande.
+// =====================================================================
+interface ItemCantiere { t: 'mcq' | 'fill'; lv: string; q: string; o?: string[]; a?: string[]; show?: string; e: string[]; ew: string[];
+  cit: { t: string; f?: string }[]; tipo: 'T1' | 'T2' | 'T3' | 'T4'; n: number }
+interface DefCantiere { x: string; xs: string; d: string; pl: boolean; inv: boolean; alt: string[] }
+
+const CantiereQuiz = (() => {
+  const ART = "(?:(?:il|lo|la|i|gli|le|un|uno|una|a|an|the)\\s+|(?:l|un)['’]\\s*)";
+  const ART0 = RegExp('^' + ART, 'i');
+  // parole funzione di italiano e inglese: non sono un termine, né il suo inizio o la sua fine, né un'unità di misura
+  const FUNZ = new Set(('il lo la i gli le un uno una di a da in con su per tra fra e o ma che non si è sono del della dei delle al alla nel nella come anche più '
+    + 'the a an of to in on at by for with from and or but not is are was were be as that this which it its if so than then another other others each every same stesso stessa stessi stesse altro altra altri altre ogni ciascun ciascuno ciascuna').split(' '));
+  // L2: «X è/sono [articolo] D», «X si chiama…», «X is/are [a|an|the] D», «X is called…», e le forme inverse «D si chiama X», «D is called X»
+  const COP = "consist(?:e|ono) in|consists? of|è|sono|(?:viene|vengono|è|sono) (?:dett|chiamat|definit)[oaie]|si (?:chiama|chiamano|definisce|definiscono)|is|are|(?:is|are) (?:called|known as|defined as|termed)|refers? to";
+  const NOME = "(?:si (?:chiama|chiamano)|(?:viene|vengono|è|sono) (?:dett|chiamat|denominat)[oaie]|prend(?:e|ono) il nome di|(?:is|are) (?:called|known as|termed|referred to as))";
+  const AVANTI = RegExp('^([^,;:()]{3,60}?)\\s+(' + COP + ')\\s+(' + ART + ".+?)[.!…]?$", 'i');
+  const INDIETRO = RegExp('^(' + ART + ".{10,}?)\\s+(" + NOME + ')\\s+([^,;:()]{2,50}?)\\s*(?:[.!…]|,\\s.*)?$', 'i');
+  // termine nominato a metà frase («noto come X», «known as X», «prende il nome di X»): va tra le chiavi
+  const NOMINATO = /(?:\b(?:not[oaie] come|denominat[oaie]|prend(?:e|ono) il nome di|known as|called|termed)|,\s*dett[oaie])\s+[«"“]?([A-Za-zÀ-ÿ][\wÀ-ÿ'’-]*(?:\s[A-Za-zÀ-ÿ][\wÀ-ÿ'’-]*){0,2}?)[»"”]?(?=[.,;:)]|\s(?:e|o|and|or|che|which|that|perché|because)\s|$)/gi;
+  const PL = /^(?:sono|vengono|si chiamano|si definiscono|consistono|are|refer|prendono)\b/i;
+  // soggetti che non sono un termine (pronomi, congiunzioni, preposizioni) e definizioni che non definiscono («un altro…», «an example of…»)
+  const NON_X = /^(?:since|because|although|though|whereas|poiché|perché|sebbene|benché|mentre|explain|describe|calculate|note|notice|recall|remember|spiega|descrivi|calcola|ricorda|nota|osserva|so|thus|therefore|hence|quindi|dunque|inoltre|however|tuttavia|but|ma|and|e|or|o|then|poi|now|ora|here|qui|also|all|tutt[oaie]|quest[oaie]|quell[oaie]|ciò|ess[oaie]|tal[ei]|ognuno|ciascun[oa]?|it|its|this|that|these|those|they|there|he|she|we|you|i|which|what|who|one|each|both|such|in|per|a|da|su|con|tra|fra|di|of|for|on|by|with|as|at|from|if|se|quando|when|while|dove|where|anche|also|maggiore|minore|more|less|most|nothing|niente|nulla)\b/i;
+  const X_REL = /\b(?:che|cui|chi|dove|which|that|who|whom|whose|where|when|non|not)\b/i;
+  const NON_D = RegExp('^' + ART + "\\s*(?:altr[oaie]|another|other|esempi[oa]?|example|tipo di|kind of|type of|parte|part|modo|way|caso|case|cosa|thing|claim|fatto|fact|motivo|reason|problema|problem|uno|una|one)\\b", 'i');
+  // L1: frasi che non affermano un fatto: didascalie, esercizi, domande, spazi da compilare, rimandi, indirizzi, obiettivi, frammenti di riga
+  const NON_FRASE = /^(?:fig(?:ura|ure)?|tab(?:ella|le)?|grafico|graph|esempio|example|esercizio|exercise|problema|problem|domanda|question)\b\.?\s*\d|\?\s*$|_{3,}|\b(?:vedi|see|cfr)\b\.?\s+(?:fig|tab|cap|chap|sez|sec|par|p\.)|\b[\w-]+\.(?:org|com|net|edu|it)\b|•|obiettiv[oi] (?:di apprendimento|della sezione)|learning objectives|by the end of this/i;
+  const ESEMPIO = /\b(?:per esempio|ad esempio|esempio|supponiamo|immagin\w+|consideriamo|se|for example|for instance|example|suppose|imagine|consider|if)\b/i;
+  // rimandi alla struttura del libro: tra parentesi si tolgono dalla domanda, nel testo corrente la frase non è candidata
+  const RIF = /\s*\((?:[^()]*\b)?(?:fig(?:ura|ure)?|tab(?:ella|le)?|vedi|see|cfr|eq(?:uazione|uation)?|cap(?:itolo)?|chapter|sez(?:ione)?|section|§)\b[^()]*\)/gi;
+  const STRUTTURA = /\b(?:fig(?:ura|ure)?|tab(?:ella|le)?|grafico|graph|cap(?:itolo)?|chapter|sez(?:ione)?|section|paragrafo|esercizio|exercise|esempio|example|appendice|appendix|eq(?:uazione|uation)?|§)\.?\s*\d/i;
+  // una frase che non sta in piedi da sola: formula, rimando a un'equazione «(2.23)», numero di sezione in testa, titolo incollato
+  // («…-volume La legge…»), connettivo o pronome che rimanda alla frase prima, esempio impostato («Supponiamo…»)
+  const INCOLLATO = /[a-zà-ÿ0-9-]\s(?:La|Il|Lo|Le|Gli|I|Un|Una|The|An?)\s[a-zà-ÿ]/;
+  const DIPENDE = /=|\(\d+(?:\.\d+)+\)|^\d+(?:\.\d+)+\s|^(?:pertanto|quindi|dunque|inoltre|infatti|tuttavia|così|perciò|allora|anche|ciò|quest[oaie]|quest['’]|tal[ei]|ess[oaie]|thus|therefore|hence|however|also|moreover|furthermore|this|these|that|those|it|they|such|then|so|consideriamo|supponiamo|immaginiamo|consider|suppose|imagine|let|si (?:calcoli|determini|trovi|dimostri|stimi)|calcola(?:re)?|determina(?:re)?|trova(?:re)?|calculate|determine|find|compute|estimate|show)\b|\([a-h]\)\s*(?:,|e|ed|and)?\s*\([a-h]\)/i;
+  const pulisci = (s: string) => s.replace(/\*+|(?<=\s)_+|_+(?=\s)/g, '').replace(RIF, '').replace(/\s+/g, ' ').trim();
+  const parole = (s: string) => s.split(' ').filter(Boolean).length;
+  const n2 = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"“”‘’'*]/g, '').replace(/\s+/g, ' ').trim();
+  const radice = (w: string) => { const l = n2(w); return l.length >= 6 ? l.slice(0, 5) : l; };
+  const maiuscola = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const minuscola = (s: string) => FUNZ.has(s.split(/[\s'’]/)[0].toLowerCase()) && /^[A-ZÀ-Ý][a-zà-ÿ]*$/.test(s.split(/[\s'’]/)[0]) || /^[A-ZÀ-Ý][a-zà-ÿ]/.test(s) && !/[A-Z]/.test(s.slice(1)) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+  const senzaPunto = (s: string) => s.replace(/[\s.!…:;,]+$/, '');
+  const pagina = (f?: string) => { const m = /pp?\.\s*[\dxivlc]+/i.exec(f || ''); return m ? ' (' + m[0] + ')' : ''; };
+
+  /** L1: la frase può diventare una domanda (8–45 parole, comincia con la maiuscola e finisce col punto, afferma un fatto). */
+  function candidata(s: string): boolean {
+    const p = pulisci(s), w = parole(p);
+    return w >= 8 && w <= 45 && /^[«"“(]?[A-ZÀ-Ý0-9]/.test(p) && /[.!…][»”"')\]]*$/.test(p) && !NON_FRASE.test(p)
+      && (p.match(/[A-Za-zÀ-ÿ]/g) || []).length / p.length >= .6 && !/\s{3,}|\s[.,;:](?:\s|$)/.test(s) && !STRUTTURA.test(p) && !DIPENDE.test(p) && !INCOLLATO.test(p);
+  }
+  /** Un termine: 1–4 parole di sole lettere (trattino e apostrofo ammessi), almeno una di 4 lettere, nessuna parola funzione in testa o in coda. */
+  function termine(y: string): boolean {
+    const w = y.split(' ');
+    return y.length >= 3 && y.length <= 40 && w.length <= 4 && /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’ -]*[A-Za-zÀ-ÿ]$/.test(y) && !/^[A-Za-zÀ-ÿ]{1,4}['’]/.test(y) && w.some(z => z.length >= 4)
+      && !FUNZ.has(w[0].toLowerCase()) && !FUNZ.has(w[w.length - 1].toLowerCase()) && !NON_X.test(y);
+  }
+  /** «X o Y» / «X or Y» / «X (Y)»: il termine e i suoi sinonimi. */
+  function alternative(x: string): string[] {
+    const k = senzaPunto(x.replace(ART0, '').replace(/^[«"“]|[»"”]$/g, '').trim());
+    const sig = /\(([^)]{2,30})\)\s*$/.exec(k), base = sig ? k.slice(0, sig.index).trim() : k;
+    return [...base.split(/\s+(?:o|oppure|ovvero|or)\s+/i).map(y => y.replace(ART0, '').trim()), ...(sig ? [sig[1]] : [])].filter(y => y.length >= 2);
+  }
+  /** L2: definizione della frase, o null. x = termine (senza articolo), d = definizione (con articolo), pl = plurale. */
+  const PREP: Record<string, string> = { nel: 'il', nello: 'lo', nella: 'la', nei: 'i', negli: 'gli', nelle: 'le', "nell'": "l'", 'nell’': 'l’' };
+  function definizione(s: string): DefCantiere | null {
+    const t = pulisci(s).replace(/\b(consist(?:e|ono)) (?:in )?(nel|nello|nella|nei|negli|nelle|nell['’])\s*/gi, (m, v, a) => v + ' in ' + PREP[a.toLowerCase()] + (/['’]$/.test(a) ? '' : ' '));
+    for (const p of [t, ...t.split(/[;:]\s+/).slice(1)]) { const d = def1(p); if (d) return d; }
+    return null;
+  }
+  function def1(p: string): DefCantiere | null {
+    let m = AVANTI.exec(p), x = '', d = '', v = '', inv = false;
+    if (m) [, x, v, d] = m; else if ((m = INDIETRO.exec(p))) { [, d, v, x] = m; inv = true; } else return null;
+    // titolo ripetuto davanti alla frase («Psyllium Psyllium is…»): resta una volta
+    const w = x.trim().split(' '); if (w.length % 2 === 0 && n2(w.slice(0, w.length / 2).join(' ')) === n2(w.slice(w.length / 2).join(' '))) x = w.slice(w.length / 2).join(' ');
+    const alt = alternative(x);
+    if (!alt.length || parole(x) > 6 || NON_X.test(x.trim()) || X_REL.test(x) || /\s(?:The|Il|La|Lo|Gli|Le|I|An?)\s/.test(x) || NON_D.test(d) || parole(d) < 4
+      || /[=<>\d]/.test(d) || !termine(alt[0])) return null;
+    return { x: alt[0], xs: x.trim().replace(/^[«"“]|[»"”]$/g, ''), d: senzaPunto(d), pl: PL.test(v), inv, alt };
+  }
+  /** Le chiavi dell'unità: termini definiti (L2) e termini in grassetto del libro (**x**), 1–4 parole. */
+  function chiavi(frasi: string[]): string[] {
+    const k = new Map<string, string>();
+    const metti = (t: string) => { const y = senzaPunto(t.replace(ART0, '').trim()); if (termine(y)) k.set(n2(y), y); };
+    for (const s of frasi) { if (!s) continue; const d = definizione(s); if (d) d.alt.forEach(metti);
+      for (const g of s.matchAll(/\*{2,3}([^*]{3,40}?)\*{2,3}/g)) metti(g[1]); for (const g of pulisci(s).matchAll(NOMINATO)) metti(g[1]); }
+    return [...k.values()];
+  }
+  /** L4: 4 distrattori dello stesso tipo della corretta (numero di parole, finale, maiuscola, lunghezza), assenti dalla domanda. */
+  function distrattori(c: string, cand: string[], q: string): string[] {
+    const R = radice(c.split(' ').pop() || c), Q = n2(q), wc = parole(c), su = n2(c).slice(-3), cap = /[A-Z]/.test(c.slice(1));
+    const voti = cand.filter(y => { const Y = n2(y); return Y !== n2(c) && !FUNZ.has(Y) && !Y.includes(n2(c)) && !n2(c).includes(Y) && radice(y.split(' ').pop() || y) !== R
+        && !y.split(' ').some(z => z.length > 3 && Q.includes(radice(z))) && Math.abs(parole(y) - wc) <= 2 && y.length >= c.length / 2 && y.length <= c.length * 2; })
+      .map(y => [y, (parole(y) === wc ? 2 : wc === 1 ? -9 : 1) + (n2(y).slice(-3) === su ? 1 : 0) + (n2(y).slice(-1) === su.slice(-1) ? 1 : 0)
+        - (/[A-Z]/.test(y.slice(1)) !== cap ? 2 : 0), Math.abs(y.length - c.length)] as [string, number, number])
+      .filter(v => v[1] >= 2).sort((a, b) => b[1] - a[1] || a[2] - b[2]);
+    const out: string[] = [];
+    for (const [y] of voti) if (out.length < 4 && !out.some(z => radice(z) === radice(y))) out.push(y);
+    return out;
+  }
+  /** T4: il valore con la sua unità e 4 valori sbagliati con gli errori tipici (fattore 2, metà, un ordine di grandezza in più o in meno). */
+  const VALORE = /(?<![\w.,])(\d+(?:[.,]\d+)?)\s?(%|°[CF]|[a-zA-Zµ]{1,4}(?:\/[a-zA-Z]{1,4})?)(?![\w])/;
+  function numerici(s: string): { v: string; o: string[] } | null {
+    const m = VALORE.exec(s); if (!m || ESEMPIO.test(s) || /×|\bx\s?10|\(\s*[A-Z]\s?\d\s*\)|\$/.test(s) || /[–-]\s*$/.test(s.slice(0, m.index)) || /^\s*[–-]/.test(s.slice(m.index + m[0].length)) || FUNZ.has(m[2].toLowerCase()) || /^[A-Z][a-z]{2,}/.test(m[2]) || /\b(?:fig\w*|tab\w*|cap\w*|chapter|sez\w*|section|eq\w*|§|p)\.?\s*$/i.test(s.slice(Math.max(0, m.index - 14), m.index))) return null;
+    const x = Number(m[1].replace(',', '.')), dec = m[1].includes(',') ? ',' : '.', u = m[2] === '%' ? '%' : ' ' + m[2];
+    if (!(x > 0) || /^\d{4}$/.test(m[1]) && x >= 1000 && x <= 2100) return null;
+    const f = (y: number) => String(+y.toPrecision(3)).replace('.', dec) + u, c = f(x), o = [c];
+    for (const y of [x * 2, x / 2, x * 10, x / 10, x * 4, x / 4, x * 3, x / 3]) { const z = f(y); if (o.length < 5 && !(u === '%' && y > 100) && !o.some(w => w.includes(z) || z.includes(w))) o.push(z); }
+    return o.length === 5 ? { v: m[0], o } : null;
+  }
+  /** L5: passaggi locali (frase citata con la pagina, la frase dopo come contesto), nessun «perché» dei distrattori. */
+  function passi(cosa: string, frasi: string[], pag: string[], n: number, corretta: string): string[] {
+    const dopo = frasi[n + 1] && pag[n + 1] === pag[n] && candidata(frasi[n + 1]) ? pulisci(frasi[n + 1]) : '';
+    return ['Cosa chiede: ' + cosa, 'Il concetto: ' + pulisci(frasi[n]) + pagina(pag[n]),
+      'Passaggio 1: ' + (dopo || 'confronta ogni opzione con la frase: solo «' + corretta + '» la rende vera.'), 'In sintesi: la risposta è «' + corretta + '».'];
+  }
+  /** L3: per ogni frase al massimo una domanda; T1/T2 dalle definizioni, T4 dai valori, T3 (o il suo gemello a scelta multipla) dalle frasi con una chiave. */
+  function genera(frasi: string[], pag: string[], o: { max?: number } = {}): ItemCantiere[] {
+    const out: ItemCantiere[] = [], K = chiavi(frasi), defs: [number, DefCantiere][] = [];
+    frasi.forEach((s, n) => { const d = s && candidata(s) && definizione(s); if (d) defs.push([n, d]); });
+    const D = defs.map(([, d]) => d.d), cit = (n: number) => [pag[n] ? { t: frasi[n], f: pag[n] } : { t: frasi[n] }];
+    const mcq = (tipo: ItemCantiere['tipo'], n: number, q: string, c: string, alt: string[], cosa: string, lv = 'Sbarramento', f = maiuscola) => {
+      const op = [f(c), ...alt.map(f)];
+      out.push({ t: 'mcq', lv, q, o: op, e: passi(cosa, frasi, pag, n, op[0]), ew: [], cit: cit(n), tipo, n });
+    };
+    const fatte = new Set<number>();
+    for (const [n, d] of defs) {
+      if (out.length >= (o.max || 1e9)) break;
+      const q1 = (d.pl ? 'Come si chiamano ' : 'Come si chiama ') + minuscola(d.d) + '?', a1 = distrattori(d.x, K, q1);
+      if (a1.length === 4) { mcq('T1', n, q1, d.x, a1, 'il termine che corrisponde alla definizione.'); fatte.add(n); continue; }
+      if (d.inv) continue;
+      const q2 = (d.pl ? 'Che cosa sono ' : 'Che cos’è ') + minuscola(d.xs) + '?';
+      const a2 = D.filter(y => y !== d.d && !n2(y).includes(n2(d.x)) && !d.alt.some(z => n2(y).includes(n2(z))))
+        .sort((a, b) => Math.abs(a.length - d.d.length) - Math.abs(b.length - d.d.length)).slice(0, 4);
+      if (a2.length === 4) { mcq('T2', n, q2, d.d, a2, 'la definizione di «' + d.x + '».'); fatte.add(n); }
+    }
+    let alterna = 0; const usate = new Map<string, number>();
+    frasi.forEach((s, n) => {
+      if (!s || fatte.has(n) || out.length >= (o.max || 1e9) || !candidata(s)) return;
+      const p = pulisci(s), num = numerici(p);
+      if (num) { mcq('T4', n, 'Completa: «' + p.replace(num.v, '……') + '»', num.o[0], num.o.slice(1), 'il valore che completa la frase.', 'Applicativo'); return; }
+      const P = n2(p), k = K.filter(y => (usate.get(y) || 0) < 2 && RegExp('(?:^|[^a-z0-9])' + n2(y).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:$|[^a-z0-9])').test(P)).sort((a, b) => b.length - a.length)[0];
+      if (!k) return;
+      usate.set(k, (usate.get(k) || 0) + 1);
+      // la chiave (tutte le volte che compare) diventa «……»; se nel resto della frase c'è la sua radice in un'altra forma, la risposta si indovina: niente domanda
+      const re = RegExp('(?<![A-Za-zÀ-ÿ])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-zÀ-ÿ])', 'gi'), occ = (p.match(re) || [''])[0], q = p.replace(re, '……'); if (!q.includes('……') || n2(q).includes(radice(k.split(' ').pop() || k))) return;
+      const alt = distrattori(k, K, q), testo = 'Completa: «' + q + '»';
+      // le opzioni hanno la maiuscola solo se la chiave ce l'ha nella frase (in testa o nome proprio)
+      if (alt.length === 4 && alterna++ % 2 === 0) { mcq('T1', n, testo, k, alt, 'il termine che completa la frase.', 'Sbarramento', /^[a-zà-ÿ]/.test(occ) ? minuscola : maiuscola); return; }
+      if (/[²³¹⁰⁴-⁹⁻⁺·×÷Δδπ→←↔≈≠≤≥√∞°µ±_^]/.test(k)) return;
+      out.push({ t: 'fill', lv: 'Completamento', q: testo, a: [k], show: k,
+        e: passi('la parola che completa la frase.', frasi, pag, n, k), ew: [], cit: cit(n), tipo: 'T3', n });
+    });
+    return out;
+  }
+  return { genera, candidata, definizione, chiavi, distrattori, numerici };
+})();
