@@ -27,7 +27,7 @@ Architettura (D5 «(c) subito, (a) obiettivo»): `src/07-archivioquiz.ts` in app
 | Doppioni del cervello | `src/su-richiesta/07-cervelloquiz.ts:487` | 🟡 solo quiz creati in app (scelta: vedi sotto) | ✅ | — |
 | Studio › Errori | `src/07-domande.ts:64` (`vocErrore`) | ✅ | ✅ | ✅ una scheda sola, anche per Cerca |
 | Banca per scheda | `src/07-quizapp.ts:125` | ✅ | ✅ | ✅ |
-| Modulo leggero (22 controlli) | `src/07-creaquiz.ts:463-580` | ✅ | 🟡 | ❌ oltre 7 impostazioni visibili (redesign da decidere) |
+| Modulo leggero | `src/07-creaquiz.ts:467` | ✅ | ✅ | ✅ 13/12: redesign U-074 fatto l'11/12 (voce 34), 4 campi e 2 azioni in vista |
 
 ## Verifiche
 
