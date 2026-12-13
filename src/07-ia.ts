@@ -180,7 +180,9 @@ const IA = (() => {
   /** 07/12 (D3): fornitori chiamati in streaming. Cohere (API di compatibilità) senza streaming manda il primo byte a generazione finita:
    *  a 43,7k caratteri superava i 30 s del primo byte (4/4 annullate). In streaming le intestazioni arrivano subito e il primo byte torna
    *  a misurare solo connessione e coda; la generazione la misurano `risposta` e `totale`. */
-  const FLUSSO: Prov[] = ['cohere'];
+  // 13/12 notte (giro vero g57-fisica e diagnosi con la sola Requesty): senza streaming gemma manda il primo byte solo a generazione finita (74 s su
+  // 10 domande) e il tempo del primo byte (45 s) annullava 7 generazioni su 8; in streaming il primo byte arriva a 1,1 s
+  const FLUSSO: Prov[] = ['cohere', 'requesty'];
   /** Corpo JSON della risposta; uno stream SSE OpenAI-compatibile («data: {…}», «data: [DONE]») si ricompone nella forma non in streaming. */
   async function corpoJson(res: Response): Promise<any> {
     if (!/event-stream/i.test(res.headers.get('content-type') || '')) return res.json();
