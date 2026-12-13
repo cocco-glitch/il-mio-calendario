@@ -33,7 +33,8 @@ const CartePilota = (() => {
     });
     function dopo(): void {
       const [i, n] = (cont!.textContent || '0/1').split('/').map(Number), fine = area!.querySelector('.carte-fine');
-      barra.style.setProperty('--cp', Math.round((fine ? 1 : (i - 1) / (n || 1)) * 100) + '%');
+      const quota = fine ? 1 : (i - 1) / (n || 1);
+      barra.style.setProperty('--cp', Math.round(quota * 100) + '%'); barra.style.setProperty('--cpn', String(Math.round(quota * 1000) / 1000));   // R13 A: --cpn per scaleX
       if (fine && !visti.has(fine)) {
         visti.add(fine);
         const voci: [string, string][] = [['Serie migliore', String(max)], ['Ripasso più lontano', lontano ? '+' + lontano + ' g' : '—']];

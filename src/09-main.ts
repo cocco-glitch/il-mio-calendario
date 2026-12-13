@@ -47,7 +47,7 @@ function applicaTema(): void {
   const FONT: Record<string, string> = { sistema: '', arrotondato: 'ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif', serif: 'ui-serif, "New York", Georgia, "Times New Roman", serif', mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace' };
   if (i.font && FONT[i.font]) st.setProperty('--font', FONT[i.font]); else st.removeProperty('--font');
   st.setProperty('--scala', String(i.scala || 1));
-  st.setProperty('--raggio', (i.raggio != null ? i.raggio : 14) + 'px');
+  st.setProperty('--raggio', (i.raggio != null ? i.raggio : 12) + 'px');
   r.dataset.densita = i.densita || 'comoda';
   r.dataset.nav = i.nav || 'auto';
   r.dataset.vetro = (i as any).vetro === false || (i as any).vetro === 'no' ? 'no' : 'si';   // v0.20: vetro leggero (disattivabile)
