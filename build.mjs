@@ -47,7 +47,7 @@ writeFileSync('dist/app.js', app.replace('__BUILD__', versione));
 for (const [nome, c] of Object.entries(codice)) writeFileSync('dist/' + nome, c);
 // R21 U-049 (08/12): l'elenco dei file del worker si genera da dist/ (prima era scritto a mano in public/sw.js).
 // Fuori, dichiarati: il worker stesso, .nojekyll, l'anteprima in un file, piano-classico.js (mai caricato dall'app), la licenza dei font.
-const FUORI_DAL_WORKER = new Set(['sw.js', '.nojekyll', 'anteprima.html', 'piano-classico.js', 'font/OFL.txt']);
+const FUORI_DAL_WORKER = new Set(['sw.js', '.nojekyll', 'anteprima.html', 'piano-classico.js', 'font/OFL.txt', 'font/OFL-newsreader.txt']);
 const fileWorker = ['./', ...readdirSync('dist').filter(f => statSync('dist/' + f).isFile()),
   ...['icone', 'font'].flatMap(d => readdirSync('dist/' + d).map(f => d + '/' + f))].filter(f => !FUORI_DAL_WORKER.has(f)).sort();
 const versioneApp = (readFileSync('src/09-main.ts', 'utf8').match(/const VERSIONE = '([^']+)'/) || [])[1];

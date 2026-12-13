@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Il mio calendario</title>
 <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#0e1014">
+  <meta name="theme-color" content="#161513">
 <!-- v0.57 (A13): CSP mirata; nessun 'unsafe-eval' (pdf.js gira con isEvalSupported:false).
      R6 U-040 (07/12): niente 'unsafe-inline' in script-src: uno script iniettato nella pagina non gira. I quiz HTML (script inline)
      non sono più iframe srcdoc, che ereditavano questa politica, ma quiz-host.html con una CSP sua e senza rete (iframeQuiz in 01-util).
@@ -42,7 +42,9 @@
 <link rel="stylesheet" href="style.css">
 <!-- U-183 (R21): i due font dell'interfaccia partono subito, non quando il CSS li chiede -->
 <link rel="preload" href="font/atkinson-hyperlegible-next-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="font/atkinson-hyperlegible-next-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="font/atkinson-hyperlegible-next-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="font/atkinson-hyperlegible-next-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="font/newsreader-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
 <div id="app"></div>

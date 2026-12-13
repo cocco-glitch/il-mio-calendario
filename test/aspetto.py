@@ -50,7 +50,7 @@ with sync_playwright() as p:
     ff = pg.evaluate("getComputedStyle(document.body).fontFamily")
     ok('Atkinson Next' in ff.split(',')[0], 'il corpo usa Atkinson Next (%s)' % ff[:60])
     sw = open(os.path.join(RADICE, 'sw.js'), encoding='utf-8').read()
-    ok('font/atkinson-hyperlegible-next-latin-400-normal.woff2' in sw and 'latin-700' in sw, 'font nella cache del service worker (funziona offline)')
+    ok('font/atkinson-hyperlegible-next-latin-400-normal.woff2' in sw and 'latin-600' in sw and 'newsreader-latin-500' in sw, 'font nella cache del service worker (funziona offline)')
     css = pg.evaluate("[...document.styleSheets].flatMap(s => { try { return [...s.cssRules].map(r => r.cssText); } catch (e) { return []; } }).join('\\n')")
     ok('uppercase' not in css, 'nessuna etichetta in maiuscolo tracciato')
     ok(os.path.exists(os.path.join(RADICE, 'font', 'OFL.txt')), 'licenza OFL distribuita con il font')
