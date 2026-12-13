@@ -262,7 +262,10 @@ const CodaQuizUI = (() => {
           if (r.esito === 'checkpoint' || r.esito === 'completato') tempiLotto.push(Date.now() - inizioLotto);
           await disegna();
           if (r.esito === 'checkpoint') { const q = r.lavoro?.rapportoQualita; stato.textContent = 'Checkpoint salvato: ' + (q ? q.pronte + ' pronte · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere' : (r.lavoro?.risultati || []).length + ' domande') + '. Continuo…'; continue; }
-          if (r.esito === 'completato') { const q = r.lavoro?.rapportoQualita; stato.textContent = 'Completato: ' + ((r.lavoro?.risultati || []).length) + ' pronte' + (q && q.daRivedere ? ' · ' + q.daRivedere + ' da rivedere' : '') + '. Solo le pronte contano nella copertura.';
+          if (r.esito === 'completato') { const q = r.lavoro?.rapportoQualita, n = (r.lavoro?.risultati || []).length;
+            // 13/12 (allineamento di FINALE.md, come la pillola di Crea quiz): un'unità finita senza pronte non è «Completato: 0 pronte»
+            stato.textContent = n ? 'Completato: ' + n + ' pronte' + (q && q.daRivedere ? ' · ' + q.daRivedere + ' da rivedere' : '') + '. Solo le pronte contano nella copertura.'
+              : 'Nessuna domanda pronta da quest’unità' + (q && q.daRivedere ? ': ' + q.daRivedere + ' da rivedere in «Dettagli qualità» qui sotto.' : ': prova con più pagine o un’altra unità.');
             // 05/12 (simulazione): si passa da solo all'unità successiva, se ce n'è una in coda
             if (r.lavoro?.stato === 'completato' && !finiti.has(r.lavoro.id) && finiti.add(r.lavoro.id) && (await CodaQuiz.lista(account)).some(x => diCoda(x) && x.id !== r.lavoro?.id && x.stato === 'in_coda')) continue; }
           // 05/12 (simulazione studente, intervento 6): un'unità in pausa (3 lotti vuoti, testo troppo lungo, tetto di tentativi) o annullata

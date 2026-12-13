@@ -536,7 +536,7 @@ async function aiDomande(a: Appunto, dopo: (righe: string[]) => void, fuoco?: { 
         : { role: 'user', content: 'Titolo: ' + a.titolo + '\n\nAppunto:\n' + a.testo.slice(0, 9000) + '\n\nCrea da 4 a 8 flashcard sui concetti più importanti che NON hanno già una riga «domanda :: risposta».' }], 0.3);
   } catch (e: any) { avviso(String(e.message || e), 8000); return; }
   const lista: { q: string; r: string }[] = locali.concat((d && d.domande || []).filter((x: any) => x && x.q && x.r)).slice(0, 14);
-  if (!lista.length) { avviso('Nessuna domanda proposta.'); return; }
+  if (!lista.length) { avviso('Nessuna domanda da questo testo: aggiungi definizioni o concetti e riprova.'); return; }   // 13/12, allineamento di FINALE.md
   mostraProposte(lista, dopo);
 }
 function mostraProposte(lista: { q: string; r: string }[], dopo: (righe: string[]) => void, altreAI?: () => void): void {

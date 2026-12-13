@@ -67,6 +67,9 @@ Architettura (D5 «(c) subito, (a) obiettivo»): `src/07-archivioquiz.ts` in app
 | `u073_scheda_quiz` intermittente | ✅ `4fed81a` (clic dopo la finestra anti-clic di 500 ms di `lungo()`) |
 | `blocco_app` nel fumo WebKit | ✅ verde nelle CI dopo `b70af96`, anche su `5d09a42` |
 | D5 passo (a), un record per domanda | ⏸ rinviato dall'utente il 12/12 a dopo il «motore quiz pronto» (non sposta criteri del cancello; migrazione di dati) |
+| Allineamento del seme 332: coda dei piani a 0 pronte (`src/su-richiesta/07-codaquizui.ts:265`) | ✅ 13/12: «Nessuna domanda pronta da quest’unità» con le da rivedere in «Dettagli qualità» o «prova con più pagine», non più «Completato: 0 pronte» |
+| Allineamento del seme 332: domande dall'appunto a 0 (`src/07-appunti.ts:535`) | ✅ 13/12: «Nessuna domanda da questo testo: aggiungi definizioni o concetti e riprova» |
+| Doppioni del cervello solo sui quiz creati in app (A3) | ⏸ resta com'è: decisione 6 (allargarli peggiora il prompt senza togliere doppioni veri) |
 
 ## Esito finale
 

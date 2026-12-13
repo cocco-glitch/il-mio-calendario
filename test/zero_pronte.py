@@ -43,6 +43,28 @@ with sync_playwright() as p:
         ok(not any('Apri' in x for x in s['pulsanti']) and not pg.locator('.audio-fine').count(), '%s · niente «Apri» su un quiz vuoto (%s)' % (nome, s['pulsanti']))
         ok('Riprova' in s['pulsanti'] and 'Chiudi' in s['pulsanti'], '%s · azioni: Riprova e Chiudi (%s)' % (nome, s['pulsanti']))
         ok(s['larga'], '%s · la pillola sta nello schermo a 360 px' % nome)
+        # 13/12 (allineamento di FINALE.md): la coda dei piani con un'unità finita a 0 pronte non dice «Completato: 0 pronte»; con domande da
+        # rivedere lo dice e rimanda lì. Avanza è simulato (esito «completato», nessuna domanda pronta)
+        pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, .foglio, .audio-pillola').forEach(v => v.remove())")
+        pg.evaluate("""async t => { const acc = CodaQuiz.accountAttuale(); await CodaQuizRunner.creaDaTesto(acc, t, { quantita: 5, argomento: 'prova' }, 'zero-coda');
+          window._fatto = 0; window._dr = 0; window._vero ||= CodaQuizRunner.avanza;
+          CodaQuizRunner.avanza = async a => { const l = (await CodaQuiz.lista(a)).find(x => x.sorgente.tipo !== 'qcreato'); window._fatto++;
+            return { esito: 'completato', lavoro: { ...l, stato: 'completato', risultati: [], rapportoQualita: { pronte: 0, daCorreggere: 0, daRivedere: window._dr } } }; };
+          CodaQuizUI.apri(); }""", testo)
+        for rivedere in (0, 2):
+            pg.evaluate("dr => { window._dr = dr; window._prima = _fatto; document.querySelector('p.piccolo[role=status]').textContent = ''; }", rivedere)
+            pg.get_by_role('button', name='Continua').first.click()
+            pg.wait_for_function("() => _fatto > _prima && /\\.$/.test(document.querySelector('p.piccolo[role=status]').textContent)", timeout=8000)
+            st = pg.evaluate("document.querySelector('p.piccolo[role=status]').textContent")
+            ok('0 pronte' not in st and 'Completato' not in st and 'Nessuna domanda pronta' in st and (('2 da rivedere' in st) if rivedere else ('più pagine' in st)),
+               '%s · coda, unità finita senza pronte (%d da rivedere): «%s»' % (nome, rivedere, st))
+        pg.evaluate("() => { CodaQuizRunner.avanza = window._vero; }")
+        # appunto senza definizioni e AI senza proposte: il messaggio dice cosa fare
+        pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, .foglio').forEach(v => v.remove())")
+        pg.evaluate("""async t => { Spiega.chat = async () => ({ domande: [] }); await aiDomande({ id: 'z', titolo: 'prova', testo: t.split(' ').slice(0, 6).join(' ') }, () => {}); }""", testo)
+        pg.wait_for_timeout(300)
+        av = pg.evaluate("document.body.innerText")
+        ok('Nessuna domanda da questo testo' in av and 'Nessuna domanda proposta.' not in av, '%s · appunto: 0 domande, il messaggio dice cosa fare' % nome)
         ctx.close()
     b.close()
 srv.shutdown()
