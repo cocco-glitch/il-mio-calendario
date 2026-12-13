@@ -11,6 +11,7 @@ Per ogni file `attesa/<k>.json` elencato sotto:
 3. Scrivi la risposta grezza, cioè solo il JSON, senza testo prima o dopo, in `cache/<k>.txt` con lo strumento Write.
 
 Regole:
+- Usa solo gli strumenti Read e Write. Nessun altro strumento: niente sessioni, agenti, Bash, rete.
 - Leggi solo i file elencati. Non aprire il repository, il codice dell'app o altre cartelle.
 - Una richiesta alla volta: ogni risposta dipende solo dal suo file.
 - Non verificare con strumenti, non cercare sul web: rispondi in un passaggio, come un modello dietro un'API.
