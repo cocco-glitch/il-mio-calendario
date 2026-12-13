@@ -25,6 +25,7 @@ const AiClaude = (() => {
   const oggiK = () => new Date().toISOString().slice(0, 10);
   type Uso = { giorno: string; dollari: number; chiamate: number; tin: number; tout: number };
   function uso(): Uso { try { const u = JSON.parse(ls(KU) || '{}'); if (u.giorno === oggiK()) return u; } catch (_) { /* nuovo giorno */ } return { giorno: oggiK(), dollari: 0, chiamate: 0, tin: 0, tout: 0 }; }
+  /** `tin` = token d'ingresso pesati come li fattura Anthropic: letti dalla cache ×0,1, scritti in cache ×1,25. */
   function conta(mod: string, tin: number, tout: number): void {
     const p = MODELLI.find(m => m[0] === mod) || MODELLI[0], u = uso();
     u.dollari += (tin * p[2] + tout * p[3]) / 1e6; u.chiamate++; u.tin += tin; u.tout += tout;
@@ -32,11 +33,16 @@ const AiClaude = (() => {
   }
   const dollari = (x: number) => x < 0.01 ? '< 0,01 $' : x.toFixed(2).replace('.', ',') + ' $';
 
+  type Parte = { type?: string; text?: string; image_url?: { url?: string } };
+  type MsgC = { role: string; content: unknown };
+  type Schema = { [k: string]: unknown };
+  type RispC = { model?: string; stop_reason?: string; content?: { type?: string; text?: string }[]; usage?: Record<string, number>; error?: { message?: string } };
+  type CorpoC = { model: string; max_tokens: number; messages: MsgC[]; system?: string; fallbacks?: string; cache_control?: { type: 'ephemeral' }; output_config: { effort: string; format?: object } };
   /** Messaggi OpenAI-compatibili dell'app → system + messages di Claude (immagini data: in base64). */
-  function traduci(msgs: { role: string; content: any }[]): { system: string; messages: any[] } {
+  function traduci(msgs: MsgC[]): { system: string; messages: MsgC[] } {
     const system = msgs.filter(m => m.role === 'system').map(m => typeof m.content === 'string' ? m.content : '').join('\n\n');
     const messages = msgs.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user',
-      content: typeof m.content === 'string' ? m.content : (m.content || []).map((c: any) => {
+      content: typeof m.content === 'string' ? m.content : ((m.content || []) as Parte[]).map((c: Parte) => {
         if (c && c.type === 'image_url') { const u = String(c.image_url && c.image_url.url || ''), x = /^data:([^;]+);base64,(.*)$/.exec(u);
           return x ? { type: 'image', source: { type: 'base64', media_type: x[1], data: x[2] } } : { type: 'image', source: { type: 'url', url: u } }; }
         return { type: 'text', text: String(c && c.text || '') }; }) }));
@@ -44,35 +50,37 @@ const AiClaude = (() => {
     return { system, messages };
   }
   /** Lo schema dell'app diventa «stretto» come lo vuole l'output strutturato: oggetti chiusi, tutti i campi richiesti. */
-  function stretto(s: any): any {
+  function stretto(s: unknown): unknown {
     if (Array.isArray(s)) return s.map(stretto);
     if (!s || typeof s !== 'object') return s;
-    const o: any = {}; for (const k of Object.keys(s)) o[k] = k === 'properties' ? Object.fromEntries(Object.entries(s.properties).map(([n, v]) => [n, stretto(v)])) : stretto(s[k]);
-    if (o.type === 'object' && o.properties) { o.additionalProperties = false; o.required = Object.keys(o.properties); }
+    const x = s as Schema, o: Schema = {};
+    for (const k of Object.keys(x)) o[k] = k === 'properties' ? Object.fromEntries(Object.entries(x.properties as Schema).map(([n, v]) => [n, stretto(v)])) : stretto(x[k]);
+    if (o.type === 'object' && o.properties) { o.additionalProperties = false; o.required = Object.keys(o.properties as Schema); }
     return o;
   }
   const errore = (msg: string, extra: object = {}) => Object.assign(new Error(msg), extra);
 
-  async function manda(url: string, corpo: any, k: string): Promise<{ res: Response; j: any }> {
+  async function manda(url: string, corpo: CorpoC, k: string): Promise<{ res: Response; j: RispC }> {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 240e3);
     const intest: Record<string, string> = { 'content-type': 'application/json', 'x-api-key': k, 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' };
     if (corpo.fallbacks) intest['anthropic-beta'] = 'server-side-fallback-2026-07-01';
     try {
       const res = await fetch(url, { method: 'POST', headers: intest, body: JSON.stringify(corpo), signal: ctl.signal });
       return { res, j: await res.json().catch(() => ({})) };
-    } catch (e: any) {
-      throw errore(navigator.onLine === false ? 'Sei offline.' : e && e.name === 'AbortError' ? 'Claude non ha risposto in 4 minuti.' : 'Claude non raggiungibile (rete).', { transitorio: true, riprovaIl: Date.now() + 30e3, fase: 'errore_rete' });
+    } catch (e) {
+      throw errore(navigator.onLine === false ? 'Sei offline.' : e instanceof Error && e.name === 'AbortError' ? 'Claude non ha risposto in 4 minuti.' : 'Claude non raggiungibile (rete).', { transitorio: true, riprovaIl: Date.now() + 30e3, fase: 'errore_rete' });
     } finally { clearTimeout(t); }
   }
 
   /** Una chiamata per l'app: stessa forma di risposta del router (testo, j, prov, modello, uso). */
-  async function invia(url: string, msgs: any[], ruolo: string, o: any, comeJson: boolean, json: (t: string) => any): Promise<any> {
+  async function invia(url: string, msgs: MsgC[], ruolo: string, o: { evita?: string; schema?: object } | undefined, comeJson: boolean, json: (t: string) => unknown): Promise<{ testo: string; prov: 'claude'; modello: string; uso: { in: number; out: number }; j?: unknown }> {
     const k = chiave(); if (!k) throw errore('Manca la chiave Claude: inseriscila in Altro › Studio e AI.');
     const u = uso(); if (u.dollari >= tetto()) throw errore('Tetto di spesa di oggi raggiunto (' + dollari(u.dollari) + ' su ' + dollari(tetto()) + '): alzalo in Altro › Studio e AI › Claude, o riprova domani.', { riprovaIl: new Date(new Date().setHours(24, 0, 5, 0)).getTime() });
     let mod = modello(); if (o && o.evita && o.evita === mod) mod = mod === 'claude-sonnet-5-5' ? 'claude-opus-5-5' : 'claude-sonnet-5-5';   // revisore cieco: un modello diverso dallo scrittore
     const { system, messages } = traduci(msgs);
-    const corpo: any = { model: mod, max_tokens: 16000, messages, output_config: { effort: SFORZO[ruolo] || 'medium' } };
+    const corpo: CorpoC = { model: mod, max_tokens: 16000, messages, output_config: { effort: SFORZO[ruolo] || 'medium' } };
     if (system) corpo.system = system;
+    corpo.cache_control = { type: 'ephemeral' };   // notte 13→14/12: cache dei prompt (system e turni già visti uguali → letti a 1/10 del prezzo)
     if (mod !== 'claude-haiku-5-5') corpo.fallbacks = 'default';   // se un filtro di sicurezza rifiuta, la stessa chiamata passa a un altro modello
     if (comeJson && o && o.schema) corpo.output_config.format = { type: 'json_schema', schema: stretto(o.schema) };
     else if (comeJson) corpo.system = (system ? system + '\n\n' : '') + 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.';
@@ -80,7 +88,7 @@ const AiClaude = (() => {
     // 400: schema non accettato o ripiego non disponibile → stessa richiesta senza (JSON chiesto a parole)
     if (res.status === 400 && (corpo.output_config.format || corpo.fallbacks)) {
       if (corpo.output_config.format) { delete corpo.output_config.format; corpo.system = (system ? system + '\n\n' : '') + 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.'; }
-      delete corpo.fallbacks; ({ res, j } = await manda(url, corpo, k));
+      delete corpo.fallbacks; delete corpo.cache_control; ({ res, j } = await manda(url, corpo, k));
     }
     if (!res.ok) {
       const s = res.status, msg = String(j && j.error && j.error.message || 'errore ' + s), dopo = (parseFloat(res.headers.get('retry-after') || '') || 30) * 1e3;
@@ -90,11 +98,11 @@ const AiClaude = (() => {
       throw errore('Claude: ' + msg.slice(0, 160), { stato: s });
     }
     const us = j.usage || {}, tin = (us.input_tokens || 0) + (us.cache_read_input_tokens || 0) + (us.cache_creation_input_tokens || 0), tout = us.output_tokens || 0;
-    conta(String(j.model || mod), tin, tout);
+    conta(String(j.model || mod), (us.input_tokens || 0) + 0.1 * (us.cache_read_input_tokens || 0) + 1.25 * (us.cache_creation_input_tokens || 0), tout);
     if (j.stop_reason === 'refusal') throw errore('Claude ha rifiutato questa richiesta (filtro di sicurezza).', { stato: 200 });
-    const testo = (j.content || []).filter((b: any) => b && b.type === 'text').map((b: any) => b.text).join('').trim();
+    const testo = (j.content || []).filter(b => b && b.type === 'text').map(b => b.text || '').join('').trim();
     if (!testo) throw errore('risposta vuota', { transitorio: true, riprovaIl: Date.now() + 5e3 });
-    const out: any = { testo, prov: 'claude', modello: String(j.model || mod), uso: { in: tin, out: tout } };
+    const out: { testo: string; prov: 'claude'; modello: string; uso: { in: number; out: number }; j?: unknown } = { testo, prov: 'claude', modello: String(j.model || mod), uso: { in: tin, out: tout } };
     if (comeJson) { try { out.j = json(testo); } catch (_) { throw errore('Claude ha risposto con un JSON illeggibile' + (j.stop_reason === 'max_tokens' ? ' (risposta troncata)' : '') + '.', { transitorio: true, riprovaIl: Date.now() + 2e3 }); } }
     return out;
   }
@@ -118,7 +126,7 @@ const AiClaude = (() => {
     const prova = async (ev: Event) => { const b = ev.currentTarget as HTMLButtonElement; if (inp.value.replace(/\s+/g, '') !== chiave()) salva();
       b.disabled = true; esito.textContent = '… prova in corso';
       try { const x = await invia(url, [{ role: 'user', content: 'Rispondi solo: ok' }], 'micro', {}, false, JSON.parse); esito.textContent = 'Claude risponde (' + x.modello + '): la chiave funziona.'; }
-      catch (e: any) { esito.textContent = String(e && e.message || e); } finally { b.disabled = false; segna(); } };
+      catch (e) { esito.textContent = e instanceof Error ? e.message : String(e); } finally { b.disabled = false; segna(); } };
     const elimina = () => { if (!chiave() || !confirm('Eliminare la chiave Claude da questo dispositivo?')) return; inp.value = ''; salva(); };
     const sel = h('select', { 'aria-label': 'Modello Claude', onchange: (e: Event) => { try { localStorage.setItem(KM, (e.target as HTMLSelectElement).value); } catch (_) { /* pieno */ } } },
       ...MODELLI.map(m => h('option', { value: m[0], selected: m[0] === modello() }, m[1])));

@@ -74,16 +74,19 @@ html.con-mascotte .rapido-box{display:none}
     const nome = ls(KV), v = speechSynthesis.getVoices().find(x => x.name === nome); if (v) u.voice = v;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }
-  function descrivi(a: any): string {
+  type AzioneM = AzioneA | { tipo: 'quiz_pagina' | 'carte_pagina'; n?: number };
+  /** Cosa basta sapere del riconoscimento vocale del browser (non tutti i browser lo hanno; i tipi DOM non lo descrivono). */
+  type Riconoscitore = { lang: string; interimResults: boolean; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null; onerror: (() => void) | null; onend: (() => void) | null };
+  function descrivi(a: AzioneM): string {
     switch (a.tipo) {
       case 'quiz_pagina': return 'Creo ' + (a.n || 10) + ' domande sulla pagina che stai leggendo';
       case 'carte_pagina': return 'Creo ' + (a.n || 8) + ' flashcard sulla pagina che stai leggendo';
-      default: try { return AssistenteAI.descrivi(a); } catch (_) { return a.tipo; }
+      default: try { return AssistenteAI.descrivi(a as AzioneA); } catch (_) { return a.tipo; }
     }
   }
   const CONFERMA = new Set(['quiz_pagina', 'carte_pagina', 'quiz', 'evento', 'promemoria', 'appunto']);
   /** Una scheda-azione: Avvia / Annulla. Ciò che crea dati o spende token parte solo da qui. */
-  function proponi(a: any, ctx: Contesto): void {
+  function proponi(a: AzioneM, ctx: Contesto): void {
     const box = h('div.masc-azione', null, h('b', null, descrivi(a)), h('span.tenue.piccolo', null, a.tipo.endsWith('_pagina') ? 'Fonte: ' + (ctx.pagina ? ctx.pagina.libro + ', p. ' + ctx.pagina.n : 'nessuna pagina aperta') + ' · usa la tua chiave AI' : 'Parte solo se confermi'));
     const fine = (t: string) => { box.querySelector('.bottoni')?.remove(); box.append(h('span.tenue.piccolo', null, t)); };
     box.append(h('div.bottoni', null,
@@ -91,10 +94,10 @@ html.con-mascotte .rapido-box{display:none}
       h('button.btn-testo', { type: 'button', onclick: () => fine('Annullato.') }, 'Annulla')));
     lista?.append(box); lista?.scrollTo({ top: lista.scrollHeight });
   }
-  async function esegui(a: any, ctx: Contesto): Promise<void> {
+  async function esegui(a: AzioneM, ctx: Contesto): Promise<void> {
     if (a.tipo === 'quiz_pagina') {
       if (!ctx.pagina) { messaggio('lei', 'Apri prima una pagina nel lettore dei PDF.'); return; }
-      void CreaQuiz.nuovo({ argomento: ctx.pagina.libro + ', pagina ' + ctx.pagina.n, testoIncollato: ctx.pagina.testo, nMcq: Math.max(1, Math.min(30, +a.n || 10)), nFill: 0 });
+      void CreaQuiz.nuovo({ argomento: ctx.pagina.libro + ', pagina ' + ctx.pagina.n, testoIncollato: ctx.pagina.testo, nMcq: Math.max(1, Math.min(30, a.n || 10)), nFill: 0 });
       return;
     }
     if (a.tipo === 'carte_pagina') {
@@ -102,15 +105,15 @@ html.con-mascotte .rapido-box{display:none}
       umore('pensa'); const att = messaggio('lei', 'Preparo le flashcard…');
       try {
         const r = await IA.chiedi([{ role: 'system', content: 'Crea flashcard di studio fedeli al testo, in italiano. Rispondi SOLO con JSON {"carte":[{"f":fronte (domanda breve),"r":retro (risposta breve)}]}.' },
-          { role: 'user', content: 'Crea ' + Math.max(1, Math.min(30, +a.n || 8)) + ' flashcard da questa pagina (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + '):\n\n' + ctx.pagina.testo }], 'genera');
-        const carte = ((r.j && r.j.carte) || []).filter((c: any) => c && c.f && c.r).map((c: any) => ({ f: String(c.f), r: String(c.r) }));
+          { role: 'user', content: 'Crea ' + Math.max(1, Math.min(30, a.n || 8)) + ' flashcard da questa pagina (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + '):\n\n' + ctx.pagina.testo }], 'genera');
+        const carte = (((r.j && r.j.carte) || []) as { f?: unknown; r?: unknown }[]).filter(c => c && c.f && c.r).map(c => ({ f: String(c.f), r: String(c.r) }));
         if (!carte.length) throw Error('nessuna carta');
         const m = Carte.nuovoMazzo(ctx.pagina.libro + ' · p. ' + ctx.pagina.n), n = Carte.riempi(m.id, carte);
         att.textContent = 'Fatto: ' + n + ' flashcard nel mazzo «' + m.nome + '» (Studio › Flashcard).'; umore('felice');
       } catch (e) { att.textContent = 'Non sono riuscita a creare le flashcard: ' + (e instanceof Error ? e.message : e) + '.'; umore('confusa'); }
       return;
     }
-    try { AssistenteAI.esegui(a); } catch (e) { messaggio('lei', 'Non riesco a farlo: ' + (e instanceof Error ? e.message : e)); }
+    try { AssistenteAI.esegui(a as AzioneA); } catch (e) { messaggio('lei', 'Non riesco a farlo: ' + (e instanceof Error ? e.message : e)); }
   }
   /** Senza chiave: la guida in locale (parole in comune con le voci di ELENCO). */
   function rispostaLocale(f: string): string {
@@ -132,7 +135,9 @@ html.con-mascotte .rapido-box{display:none}
       const ctx = await contesto();
       const extra = 'Oggi è ' + ymd(new Date()) + '. Schermata: ' + ctx.dove + '.' + (ctx.pagina ? '\nPAGINA APERTA (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + '):\n' + ctx.pagina.testo : '') + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
       storia.push({ role: 'user', content: f });
-      const r = await IA.chiedi([{ role: 'system', content: SISTEMA + '\n\nGUIDA DELL\'APP:\n' + guida() + '\n\n' + extra }, ...storia.slice(-8)], 'veloce');
+      // il system resta identico fra un messaggio e l'altro (cache dei prompt): schermata e pagina vanno nell'ultimo messaggio
+      const turni = storia.slice(-8).map((m, i, a) => i === a.length - 1 ? { role: m.role, content: extra + '\n\nRICHIESTA: ' + m.content } : m);
+      const r = await IA.chiedi([{ role: 'system', content: SISTEMA + '\n\nGUIDA DELL\'APP:\n' + guida() }, ...turni], 'veloce');
       const j = r.j || {}, risposta = String(j.risposta || j.testo || '').trim() || 'Fatto.';
       storia.push({ role: 'assistant', content: risposta });
       att.textContent = risposta; leggi(risposta); umore('felice');
@@ -141,14 +146,14 @@ html.con-mascotte .rapido-box{display:none}
   }
 
   // ---------- microfono ----------
-  let ascoltatore: any = null;
+  let ascoltatore: Riconoscitore | null = null;
   function ascolta(): void {
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const w = window as unknown as Record<string, (new () => Riconoscitore) | undefined>, SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) { avviso('Il microfono non è disponibile in questo browser: scrivi la domanda.'); campo?.focus(); return; }
     if (ascoltatore) { ascoltatore.stop(); return; }
     const r = new SR(); r.lang = 'it-IT'; r.interimResults = true; ascoltatore = r; umore('ascolto');
     let finale = '';
-    r.onresult = (e: any) => { let t = ''; for (const x of e.results) { t += x[0].transcript; if (x.isFinal) finale = t; } if (campo) campo.value = t; umore('ascolto'); };
+    r.onresult = e => { let t = ''; for (const x of Array.from(e.results)) { t += x[0].transcript; if (x.isFinal) finale = t; } if (campo) campo.value = t; umore('ascolto'); };
     r.onerror = () => { avviso('Non ti ho sentito: riprova o scrivi.'); };
     r.onend = () => { ascoltatore = null; umore('neutra'); const t = finale || (campo ? campo.value : ''); if (t.trim()) void invia(t); };
     try { r.start(); } catch (_) { ascoltatore = null; umore('neutra'); }

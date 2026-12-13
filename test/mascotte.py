@@ -79,8 +79,9 @@ with sync_playwright() as p:
     pg.get_by_label('Messaggio per la mascotte').fill('dove sono i miei libri?'); pg.keyboard.press('Enter')
     pg.wait_for_function("() => UI.scheda === 'biblioteca'", timeout=15000)
     c = viste[-1]
-    ok('GUIDA DELL\'APP' in c.get('system', '') and 'Tieni premuto' in c.get('system', '') and 'Schermata: oggi' in c.get('system', ''), 'la richiesta porta la guida dell\'app (ELENCO) e la schermata')
-    ok(c['messages'][-1]['content'] == 'dove sono i miei libri?', 'il messaggio dello studente è l\'ultimo della conversazione')
+    ok('GUIDA DELL\'APP' in c.get('system', '') and 'Tieni premuto' in c.get('system', '') and 'Schermata' not in c.get('system', ''), 'system = istruzioni + guida dell\'app (ELENCO), uguale a ogni messaggio (cache dei prompt)')
+    ok(c['messages'][-1]['content'].startswith('Oggi è') and 'Schermata: oggi' in c['messages'][-1]['content'] and c['messages'][-1]['content'].endswith('RICHIESTA: dove sono i miei libri?'), 'schermata e richiesta nell\'ultimo messaggio')
+    ok(c.get('cache_control') == {'type': 'ephemeral'}, 'cache dei prompt accesa (cache_control)')
     ok('Apro la Biblioteca.' in pg.evaluate("[...document.querySelectorAll('.masc-msg.lei')].map(x => x.textContent).join(' | ')"), 'risposta mostrata nella chat')
     ok(True, 'azione innocua «apri biblioteca» eseguita senza conferma')
     # azione che spende token → scheda «Avvia / Annulla»
