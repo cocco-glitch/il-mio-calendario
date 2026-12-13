@@ -16,12 +16,12 @@ function suAccento(hex: string): string {
   const L = 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
   return 1.05 / (L + 0.05) >= (L + 0.05) / 0.0613 ? '#fff' : '#1f1b16';   // R13 A: inchiostro di carta (L = 0,0113)
 }
-function accentoTesto(hex: string, scuro: boolean, vivace = false): string {
+function accentoTesto(hex: string, scuro: boolean): string {
   const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
   if (!m) return hex;
   const rgb = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16));
   const lum = (c: number[]) => { const v = c.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
-  const fondo = lum(vivace ? (scuro ? [0x27, 0x21, 0x50] : [0xe7, 0xe2, 0xfb]) : scuro ? [0x26, 0x24, 0x21] : [0xef, 0xe9, 0xdf]), verso = scuro ? 255 : 0;   // = --sup2 dei due temi (R13 A, 13/12: carta #efe9df, scuro #262421)
+  const fondo = lum(scuro ? [0x26, 0x24, 0x21] : [0xef, 0xe9, 0xdf]), verso = scuro ? 255 : 0;   // = --sup2 dei due temi (R13 A, 13/12: carta #efe9df, scuro #262421)
   const contrasto = (c: number[]) => { const a = lum(c); return (Math.max(a, fondo) + 0.05) / (Math.min(a, fondo) + 0.05); };
   let c = rgb;
   for (let p = 0.05; contrasto(c) < 4.5 && p <= 1.0001; p += 0.05) c = rgb.map(x => Math.round(x + (verso - x) * p));
@@ -35,14 +35,13 @@ function applicaTema(): void {
   document.documentElement.dataset.tema = scuro ? 'scuro' : 'chiaro';
   const r = document.documentElement, st = r.style;
   // v0.34: il vecchio blu predefinito passa al nuovo blu del rebranding; redesign 27/11: i due blu predefiniti → verde petrolio
-  const vivace = (i as any).stile === 'vivace';   // D2 (03/12): stile «Vivace» in prova; l'accento dell'utente resta, il predefinito diventa viola
-  r.dataset.stile = vivace ? 'vivace' : '';
+  delete r.dataset.stile;   // R13 (13/12): lo stile «Vivace» è ritirato; chi l'aveva scelto torna alla combinazione A (il valore salvato è ignorato)
   const predef = !i.accento || i.accento === '#6c8cff' || i.accento === '#2f6bea' || i.accento === '#0f6e78';
   // R13 A (13/12): il petrolio predefinito nello scuro diventa #5fb9c1 (pulsanti chiari con testo scuro, come nel prototipo)
-  const accento = predef && vivace ? '#5b3df5' : predef ? (scuro ? '#5fb9c1' : '#0f6e78') : i.accento;
+  const accento = predef ? (scuro ? '#5fb9c1' : '#0f6e78') : i.accento;
   st.setProperty('--accento', accento);
   st.setProperty('--su-accento', suAccento(accento));   // testo sui pulsanti pieni: bianco o inchiostro, quello col contrasto maggiore
-  st.setProperty('--accento-testo', accentoTesto(accento, scuro, vivace));   // v0.56.2: testo accento ≥ 4,5:1 (WCAG AA) nei due temi
+  st.setProperty('--accento-testo', accentoTesto(accento, scuro));   // v0.56.2: testo accento ≥ 4,5:1 (WCAG AA) nei due temi
   r.dataset.animazioni = (i as any).animazioni === 'no' ? 'no' : 'si';
   if (i.sfondo) st.setProperty('--bg', i.sfondo); else st.removeProperty('--bg');
   const FONT: Record<string, string> = { sistema: '', arrotondato: 'ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif', serif: 'ui-serif, "New York", Georgia, "Times New Roman", serif', mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace' };
@@ -53,7 +52,7 @@ function applicaTema(): void {
   r.dataset.nav = i.nav || 'auto';
   r.dataset.vetro = (i as any).vetro === false || (i as any).vetro === 'no' ? 'no' : 'si';   // v0.20: vetro leggero (disattivabile)
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', i.sfondo || (vivace ? (scuro ? '#120e26' : '#f3f0ff') : scuro ? '#161513' : '#f7f4ee'));
+  if (meta) meta.setAttribute('content', i.sfondo || (scuro ? '#161513' : '#f7f4ee'));
 }
 
 /**

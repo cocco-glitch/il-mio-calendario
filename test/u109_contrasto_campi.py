@@ -1,5 +1,5 @@
-"""U-109 + U-111 (WCAG 1.4.11, contrasto non testuale ≥ 3:1), misurati nel browser nei 4 temi
-(chiaro, scuro, Vivace chiaro, Vivace scuro) con l'accento predefinito e con uno chiaro scelto dall'utente:
+"""U-109 + U-111 (WCAG 1.4.11, contrasto non testuale ≥ 3:1), misurati nel browser nei 2 temi
+(chiaro e scuro; Vivace ritirato il 13/12) con l'accento predefinito e con uno chiaro scelto dall'utente:
 - U-111: il bordo dei campi di testo e dei select si distingue dal riempimento del campo, dalla scheda e dallo sfondo (prima trasparente, 1,14:1);
 - U-109: l'indicatore di fuoco (outline dei pulsanti, bordo dei campi) si distingue dallo sfondo (prima l'accento puro: 2,89:1 nel tema scuro).
 """
@@ -35,7 +35,7 @@ FUOCO = """() => { const b = document.activeElement; if (!b || b === document.bo
   const s = getComputedStyle(b), v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   return { stile: s.outlineStyle, spessore: s.outlineWidth, bg: cr(s.outlineColor, v('--bg')), sup: cr(s.outlineColor, v('--sup')) }; }"""
 
-TEMI = [('chiaro', 'chiaro', ''), ('scuro', 'scuro', ''), ('Vivace chiaro', 'chiaro', 'vivace'), ('Vivace scuro', 'scuro', 'vivace')]
+TEMI = [('chiaro', 'chiaro', ''), ('scuro', 'scuro', '')]   # R13 (13/12): Vivace ritirato
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')

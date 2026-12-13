@@ -1,4 +1,4 @@
-// D4 (03/12/2026) pilota di Oggi e della navigazione, direzione B «Vivace». Dietro lo stesso interruttore del quiz, «Nuovo aspetto (prova)».
+// D4 (03/12/2026) pilota di Oggi e della navigazione, nato in direzione B «Vivace» (ritirata il 13/12/2026: aspetto dai token di A). Dietro lo stesso interruttore del quiz, «Nuovo aspetto (prova)».
 // Solo UI: dopo il disegno di Oggi aggiunge il riepilogo (prossimo esame, ripassi, studio di oggi) e piega i riquadri
 // sotto «Adesso», così resta un solo «Inizia» in vista. Non cambia dati, coda, FSRS né l'ordine scelto dei riquadri.
 const OggiPilota = (() => {
