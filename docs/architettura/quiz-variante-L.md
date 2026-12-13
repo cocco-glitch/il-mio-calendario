@@ -402,6 +402,25 @@ Che i revisori AI usino davvero la frase (e che non sospendano le buone) si vede
 - **Banco.** `coda_vera.py --stallo-min` (22b92a0): senza pronte nuove per 30 minuti il giro si chiude e salva; il tetto va tenuto sotto il limite dei processi in background (105 min con 2 h).
 - **Lettura per il criterio 6** (200 pronte per libro a 0 €): con le chiavi di oggi la capacità gratuita di un giorno basta per un libro solo, non per due di fila. Il secondo libro va misurato a quote azzerate (rilancio programmato alle 08:06 UTC).
 
+### Giro di fisica EN, secondo tentativo, e tabella del cancello su due libri (13/12 mattina)
+- **Giro** (08:06 UTC, quote di Gemini appena azzerate, senza Requesty ritirato in 776d7a1; groq + gemini + cohere): **146/200 pronte in 44,5 min**, 14 unità complete su 20, poi fermo per quota. **Groq: 0 chiamate riuscite** (tetto di 200.000 token al giorno di gpt-oss-120b ancora esaurito dai giri del giorno prima). Chiamate: gemini 91 (7 modelli), cohere 26, errori 10. 2.435 token per pronta, scarto 17,5%, 33 riparate a 0 token, prima sessione (12 pronte) a 232 s.
+- **Giudici ciechi Opus** (protocollo del passo 3, `test/corpus/giudici_g57/`, 4 lotti, 83 domande: 8 sospese + 75 pronte a caso; ≈400k token, 0 €).
+
+| Criterio (soglia) | chimica-it | fisica EN | Totale | Esito |
+|---|---|---|---|---|
+| 1 Precisione (≥ 80%, IC95% inf. ≥ 70%) | 64% [53–74] | 73% [62–82] | **69% [61–76]** | ❌ |
+| 2 Bloccanti (≤ 5%) | 8,6% | 4,0% | **6,2%** | ❌ (fisica ✅) |
+| 3 Scarto per libro (≤ 25%) | 31% | 18% | — | ❌ (fisica ✅) |
+| 4 Sospese buone (≤ 1 su 3) | 1 su 10 | 3 su 8 | **4 su 18** | ✅ |
+| 5 Applicazione (≥ 15%) | 19% | 11% | **14%** | ❌ (chimica ✅) |
+| 6 200 pronte a 0 € in un giro | 70 | 146 | — | ❌ (quota) |
+| 7 Suite, CI, Chromium | — | — | ✅ (75f30ab) | ✅ |
+| 8 Tempo per 200 (≤ 30 min) | censurato | proiezione 61 min | — | ❌ |
+
+- **Lettura.** 2 criteri su 8 verdi in totale (4 e 7). Fisica da sola ne passa 4 su 8 (2, 3, 4, 7): la differenza fra i libri pesa quanto quella fra le varianti. Gli IC95% dei due libri si sovrappongono (53–74 contro 62–82): la differenza di precisione non è dimostrata.
+- **Dove sbaglia.** Criteri falliti sulle pronte giudicate (145): distrattori 16%, univoca 6%, citazione 6%, italiano 6%, corretta 3%, autonoma 3%. In fisica il difetto dominante sono i **distrattori doppioni o assurdi** (8 domande nel solo lotto 2: «raddoppia se la frequenza raddoppia» = «direttamente proporzionale», «N/m²» = «Pa»), quasi tutti lievi, cioè riparabili a 0 token secondo la regola dello scarto minimo.
+- **Capacità (criteri 6 e 8).** Con Gemini fresco e Groq esaurito un giorno dà ≈150 pronte; due libri di fila non stanno in un giorno.
+
 ## 5. Ordine di lavoro e stime (ritmo del progetto)
 | # | Blocco | Ore stimate | Test |
 |---|---|---|---|
