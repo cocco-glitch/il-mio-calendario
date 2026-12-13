@@ -36,13 +36,14 @@ const CodaQuizUI = (() => {
     // senza dire dove né come). Guida in 3 passi con gli STESSI campi di Altro › Spiegazioni AI (Groq con copia su Drive, Gemini):
     // regola di allineamento, una sola interfaccia per le chiavi (U-113: IA.campoChiave, un fornitore aperto alla volta).
     const guidaChiavi = h('details.cq-chiavi', { 'data-guida-chiavi': '', hidden: true },
-      h('summary', null, '🔑 Serve una chiave AI gratuita: come averla in 2 minuti'),
-      h('ol.piccolo', null,
-        h('li', null, 'Apri console.groq.com (oppure aistudio.google.com per Gemini) e accedi con un account Google.'),
-        h('li', null, '«API Keys» → «Create API key»: è gratis e senza carta. Copia la chiave intera.'),
-        h('li', null, 'Incollala qui sotto, tocca «Salva» e poi «Prova». Con due chiavi la coda va più veloce e non si ferma per i limiti gratuiti.')),
-      IA.campoChiave('groq', true), IA.campoChiave('gemini'),
-      h('p.tenue.piccolo', null, 'Le chiavi restano su questo dispositivo. Altri fornitori e quote: Altro › Studio e AI › Spiegazioni AI.')) as HTMLDetailsElement;
+      h('summary', null, '🔑 Serve una chiave AI: come averla in 2 minuti'),
+      h('ol.piccolo', null,   // notte 13→14/12 (utente): la chiave Claude in primo piano, le gratuite nascoste per ora
+        h('li', null, 'Apri platform.claude.com e accedi (in «Billing» si ricarica qualche euro: Claude è a pagamento).'),
+        h('li', null, '«API Keys» → «Create Key». Copia la chiave intera (inizia con sk-ant-).'),
+        h('li', null, 'Incollala qui sotto, tocca «Salva» e poi «Prova».')),
+      Spiega.campoClaude(),
+      h('details.chiavi-gratuite', null, h('summary', null, 'Chiavi gratuite (Groq, Gemini) · nascoste per ora'), IA.campoChiave('groq', true), IA.campoChiave('gemini')),
+      h('p.tenue.piccolo', null, 'Le chiavi restano su questo dispositivo. Stato, quote e privacy: Altro › Studio e AI › Spiegazioni AI.')) as HTMLDetailsElement;
     guidaChiavi.addEventListener('click', () => { setTimeout(statoAI, 400); setTimeout(statoAI, 4000); });   // dopo Salva/Prova la riga AI si aggiorna
     // U-113 (regola menu): un fornitore aperto alla volta; alla prima apertura della guida il tutorial dice come si usano le righe
     guidaChiavi.addEventListener('toggle', () => { if (guidaChiavi.open && (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('chiaviai'), true), 500); });
@@ -113,7 +114,7 @@ const CodaQuizUI = (() => {
     }
     const statoAI = () => { const ps = Object.values(IA.snapshotQuote().provider) as any[];
       const pronti = ps.some(x => ['configurato', 'disponibile', 'guardia_85'].includes(x.stato)), quando = ps.map(x => x.ripristinoIl).filter(Boolean);
-      const riga = IA.rigaDiagnostica();   // E1: «Gemini 4 · Groq 3 · 1 errore → ripresa su Cohere»
+      const riga = IA.rigaDiagnostica();   // E1: «Gemini 4 · Groq 3 · 1 errore → ripresa su Gemini»
       const s = IA.sli();   // E3: allarme se la qualità scende sotto l'obiettivo (SLO 90%)
       guidaChiavi.hidden = pronti || !!quando.length;   // U-210: col blocco del browser la riga dice cosa fare (niente «riprende da sola»)
       aiRiga.textContent = pronti ? (s.sottoSlo ? '🟡 AI pronta, qualità sotto l’obiettivo del ' + Math.round(100 * IA.SLO_QUALITA) + '%: i fornitori che sbagliano di più passano in riserva' : '🟢 AI pronta') + (riga ? ' · ' + riga : '') : IA.soloBloccati() ? '⛔ ' + IA.erroreBlocco().message : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: senza, la coda non parte. Guida qui sotto.'; };
@@ -262,7 +263,10 @@ const CodaQuizUI = (() => {
           if (r.esito === 'checkpoint' || r.esito === 'completato') tempiLotto.push(Date.now() - inizioLotto);
           await disegna();
           if (r.esito === 'checkpoint') { const q = r.lavoro?.rapportoQualita; stato.textContent = 'Checkpoint salvato: ' + (q ? q.pronte + ' pronte · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere' : (r.lavoro?.risultati || []).length + ' domande') + '. Continuo…'; continue; }
-          if (r.esito === 'completato') { const q = r.lavoro?.rapportoQualita; stato.textContent = 'Completato: ' + ((r.lavoro?.risultati || []).length) + ' pronte' + (q && q.daRivedere ? ' · ' + q.daRivedere + ' da rivedere' : '') + '. Solo le pronte contano nella copertura.';
+          if (r.esito === 'completato') { const q = r.lavoro?.rapportoQualita, n = (r.lavoro?.risultati || []).length;
+            // 13/12 (allineamento di FINALE.md, come la pillola di Crea quiz): un'unità finita senza pronte non è «Completato: 0 pronte»
+            stato.textContent = n ? 'Completato: ' + n + ' pronte' + (q && q.daRivedere ? ' · ' + q.daRivedere + ' da rivedere' : '') + '. Solo le pronte contano nella copertura.'
+              : 'Nessuna domanda pronta da quest’unità' + (q && q.daRivedere ? ': ' + q.daRivedere + ' da rivedere in «Dettagli qualità» qui sotto.' : ': prova con più pagine o un’altra unità.');
             // 05/12 (simulazione): si passa da solo all'unità successiva, se ce n'è una in coda
             if (r.lavoro?.stato === 'completato' && !finiti.has(r.lavoro.id) && finiti.add(r.lavoro.id) && (await CodaQuiz.lista(account)).some(x => diCoda(x) && x.id !== r.lavoro?.id && x.stato === 'in_coda')) continue; }
           // 05/12 (simulazione studente, intervento 6): un'unità in pausa (3 lotti vuoti, testo troppo lungo, tetto di tentativi) o annullata

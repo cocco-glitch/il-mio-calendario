@@ -15,7 +15,7 @@ const SetPilota = (() => {
     const mat = pag.querySelector('#sez-materie');   // D3: ganci per id, non per testo o posizione
     if (mat) { mat.querySelector('.gruppo-titolo')?.remove(); piega(mat, 'Tipo di materia', mat.querySelectorAll('select').length + ' materie · guida AI e controlli'); }
     const ai = pag.querySelector('#sez-ai');
-    if (ai) { ai.querySelector(':scope > h2')?.remove(); piega(ai, 'Spiegazioni AI', IA.chiave('groq') ? 'chiave salvata' : 'nessuna chiave'); }
+    if (ai) { ai.querySelector(':scope > h2')?.remove(); piega(ai, 'Spiegazioni AI', IA.claude ? 'chiave Claude salvata' : IA.chiave('groq') ? 'chiave salvata' : 'nessuna chiave'); }
     aiuto('setpiega');
   }
   function categorie(pag: HTMLElement): void {

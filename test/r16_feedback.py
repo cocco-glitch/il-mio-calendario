@@ -97,6 +97,7 @@ with sync_playwright() as p:
     ok('offline' in msg and 'non accetta' not in msg, 'U-113: Prova Gemini offline dice offline (%s)' % msg)
     pg.evaluate("() => { UI.altroSez = 'studio'; vai('altro'); }")   # percorso vero: Altro › Studio › Spiegazioni AI › Gemini › Prova
     gem = pg.locator('details.chiave-ai', has_text='Chiave Gemini')   # U-113 parte M: un componente unico per fornitore, Gemini si apre col suo titolo
+    pg.evaluate("() => document.querySelectorAll('details.chiavi-gratuite').forEach(d => d.open = true)")   # 14/12: gratuite in una riga chiusa sotto Claude
     gem.locator(':scope > summary').click()
     gem.get_by_role('button', name='Prova chiave Gemini', exact=True).click()
     aspetta(pg, "() => Array.from(document.querySelectorAll('#avvisi .avviso')).some(a => /offline|non accetta/.test(a.textContent))", 8000)

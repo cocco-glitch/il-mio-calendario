@@ -22,7 +22,7 @@ NOMI = {'groq': 'Groq', 'gemini': 'Gemini', 'xkiro': 'xkiro', 'cohere': 'Cohere'
 FINTE = {'groq': 'gsk_' + 'x' * 48, 'gemini': 'AIza' + 'y' * 35, 'xkiro': 'xk-finta-1', 'cohere': 'co-finta-2', 'requesty': 'rq-finta-3'}
 COMPONENTI = """(radice) => { const r = document.querySelector(radice); if (!r) return null;
   const vis = e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && e.checkVisibility(); };
-  const comp = [...r.querySelectorAll('details.chiave-ai')].map(d => ({
+  const comp = [...r.querySelectorAll('details.chiave-ai:not(.chiave-claude)')].map(d => ({
     nome: (d.querySelector(':scope > summary') || {}).firstChild?.textContent || '',
     campo: [...d.querySelectorAll('input')].map(i => i.getAttribute('aria-label')),
     bottoni: [...d.querySelectorAll(':scope > .bottoni > button')].map(b => b.getAttribute('aria-label')),
@@ -61,8 +61,8 @@ def prova_offline(pg, radice, attesi, dove, js=False):
         for p in attesi:
             d = pg.locator(radice + ' details.chiave-ai', has=pg.get_by_label('Chiave ' + NOMI[p], exact=True))
             d.get_by_role('button', name='Prova chiave ' + NOMI[p], exact=True).click()
-    pg.wait_for_function("r => [...document.querySelectorAll(r + ' details.chiave-ai [aria-live]')].every(e => e.textContent && !e.textContent.includes('in corso'))", arg=radice, timeout=10000)
-    esiti = dict(zip(attesi, pg.evaluate("r => [...document.querySelectorAll(r + ' details.chiave-ai [aria-live]')].map(e => e.textContent)", radice)))
+    pg.wait_for_function("r => [...document.querySelectorAll(r + ' details.chiave-ai:not(.chiave-claude) [aria-live]')].every(e => e.textContent && !e.textContent.includes('in corso'))", arg=radice, timeout=10000)
+    esiti = dict(zip(attesi, pg.evaluate("r => [...document.querySelectorAll(r + ' details.chiave-ai:not(.chiave-claude) [aria-live]')].map(e => e.textContent)", radice)))
     ok(all('Sei offline' in esiti[p] for p in attesi), '%s: «Prova» offline dice «Sei offline» per ciascun fornitore (%s)' % (dove, {p: v[:40] for p, v in esiti.items()}))
 
 with sync_playwright() as p:
@@ -78,7 +78,17 @@ with sync_playwright() as p:
     pg.evaluate("() => { const s = [...document.querySelectorAll('main section.card')].find(c => /Spiegazioni AI/.test((c.querySelector('h2') || {}).textContent || '')); if (s) s.id = 'sez-chiavi'; }")
     controlla(pg, '#sez-chiavi', list(NOMI), 'Altro › Spiegazioni AI')
     aperti = pg.evaluate("() => [...document.querySelectorAll('#sez-chiavi details.chiave-ai')].filter(d => d.open).map(d => d.querySelector('summary').firstChild.textContent)")
-    ok(aperti == ['Groq'], 'Altro: un fornitore aperto alla volta all’inizio, Groq (%s)' % aperti)
+    ok(aperti[:1] == ['Claude (Anthropic)'] and 'Gemini' not in aperti, 'Altro: Claude aperto per primo, Gemini chiuso all’inizio (%s)' % aperti)
+    # 14/12 (notte): chiave Claude davanti, le gratuite in una riga chiusa «nascoste per ora»
+    cl = pg.evaluate("""() => { const d = document.querySelector('#sez-chiavi details.chiave-claude'); if (!d) return null;
+      const g = document.querySelector('#sez-chiavi details.chiavi-gratuite');
+      return { campi: [...d.querySelectorAll('input')].map(i => [i.getAttribute('aria-label'), i.type]),
+        bottoni: [...d.querySelectorAll('button')].map(b => b.getAttribute('aria-label')).filter(Boolean),
+        gratuiteChiuse: !!g && !g.open, prima: d.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING }; }""")
+    ok(cl and ['Chiave Claude', 'password'] in cl['campi'], 'componente Claude: campo «Chiave Claude» di tipo password (%s)' % (cl and cl['campi']))
+    ok(cl and all(n in cl['bottoni'] for n in ['Incolla chiave Claude', 'Salva chiave Claude', 'Prova chiave Claude', 'Elimina chiave Claude']), 'componente Claude: Incolla/Salva/Prova/Elimina con aria-label (%s)' % (cl and cl['bottoni']))
+    ok(cl and cl['gratuiteChiuse'] and cl['prima'], 'chiavi gratuite dopo Claude, in una riga chiusa')
+    pg.evaluate("() => document.querySelector('#sez-chiavi details.chiavi-gratuite').open = true")
     ok(pg.locator('#sez-chiavi details.chiave-ai', has_text='Gemini').locator(':scope > summary').inner_text().endswith('chiave salvata'), 'il titolo della riga dice se la chiave c’è')
     ctx.set_offline(True)
     prova_offline(pg, '#sez-chiavi', list(NOMI), 'Altro › Spiegazioni AI')

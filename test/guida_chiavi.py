@@ -23,11 +23,15 @@ with sync_playwright() as p:
     g = pg.locator('[data-guida-chiavi]')
     riga = pg.locator('[data-ai-riga]').inner_text()
     ok(g.is_visible() and 'Nessuna chiave AI' in riga and 'Guida qui sotto' in riga, 'senza chiavi: riga AI e guida visibili (%s)' % riga)
-    ok('chiave AI gratuita' in g.locator(':scope > summary').inner_text(), 'titolo della guida: %s' % g.locator(':scope > summary').inner_text())
+    ok('chiave AI' in g.locator(':scope > summary').inner_text(), 'titolo della guida: %s' % g.locator(':scope > summary').inner_text())
     g.locator(':scope > summary').click(); pg.wait_for_timeout(200)
     passi = g.locator('ol li').all_inner_texts()
-    ok(len(passi) == 3 and 'console.groq.com' in passi[0] and 'Prova' in passi[2], 'tre passi con dove andare e cosa toccare (%s)' % [x[:40] for x in passi])
-    ok(g.get_by_label('Chiave Groq', exact=True).count() == 1 and g.get_by_label('Chiave Gemini', exact=True).count() == 1, 'campi Groq e Gemini nella guida')
+    ok(len(passi) == 3 and 'platform.claude.com' in passi[0] and 'Prova' in passi[2], 'tre passi con dove andare e cosa toccare (%s)' % [x[:40] for x in passi])
+    # notte 13→14/12 (utente): la chiave Claude in primo piano (chunk ai-claude.js), le gratuite in «Chiavi gratuite», chiusa
+    g.get_by_label('Chiave Claude', exact=True).wait_for(timeout=10000)
+    ok(all(g.get_by_role('button', name=a + ' chiave Claude', exact=True).count() == 1 for a in ('Incolla', 'Salva', 'Prova')), 'campo Claude nella guida con Incolla, Salva e Prova')
+    g.locator('details.chiavi-gratuite > summary').click(); pg.wait_for_timeout(100)
+    ok(g.get_by_label('Chiave Groq', exact=True).count() == 1 and g.get_by_label('Chiave Gemini', exact=True).count() == 1, 'campi Groq e Gemini nella riga «Chiavi gratuite»')
     # U-113: un fornitore aperto alla volta (Groq); Gemini si apre toccando la sua riga, con gli stessi tre pulsanti
     g.locator('details.chiave-ai', has_text='Gemini').locator(':scope > summary').click(); pg.wait_for_timeout(100)
     ok(all(g.get_by_role('button', name=a + ' chiave ' + n, exact=True).count() == 1 for a in ('Incolla', 'Salva', 'Prova') for n in ('Groq', 'Gemini')),
