@@ -14,7 +14,7 @@ interface RichiestaPianoQuiz {
   modalita: ModalitaQuantitaQuiz; totaleManuale?: number; massimoTotale: number;
   intensita: 1 | 2 | 3; microstep: MicrostepDaCoprire[];
 }
-interface QuotaMicrostepQuiz { id: string; quantita: number; motivi: string[]; argomento?: string; pagine0?: [number, number]; fileId?: string; nomeFile?: string; }
+interface QuotaMicrostepQuiz { id: string; quantita: number; motivi: string[]; argomento?: string; pagine0?: [number, number]; fileId?: string; nomeFile?: string; livello?: number; }
 /** A1: unità di un piano AI pronte per la coda, in ordine di calendario. */
 interface UnitaPianoCoda { micro: MicrostepDaCoprire; titolo: string; primaData: string; }
 interface PianoQuantitaQuiz { totale: number; perMicrostep: QuotaMicrostepQuiz[]; avvisi: string[]; }
@@ -108,6 +108,8 @@ const PianificazioneQuiz = (() => {
     if (x.argomento) o.argomento = String(x.argomento);
     if (x.pagine0 && x.pagine0[0] >= 1 && x.pagine0[1] >= x.pagine0[0]) o.pagine0 = [x.pagine0[0], x.pagine0[1]];
     if (x.fileId) o.fileId = String(x.fileId); if (x.nomeFile) o.nomeFile = String(x.nomeFile);
+    // allineamento U-082 (13/12): unità che il piano porta a L3–L4 → il generatore chiede anche domande di applicazione (07-codaquizrunner.ts, indicazioni)
+    const lv = numero(x.livelliRichiesti, 4); if (lv >= 3) o.livello = lv;
     return o;
   }
   function calcola(r: RichiestaPianoQuiz): PianoQuantitaQuiz {

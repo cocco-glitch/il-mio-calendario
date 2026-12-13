@@ -116,9 +116,9 @@ voce, ripassi esclusi), `:121` (riga «▶ <quiz> · L<n>»); `07-archivioquiz.t
 | Scrittura per record | `su-richiesta/07-archivioquizscrivi.ts:19` | ✅ `uidDi` | ✅ | — |
 | Esporta «Bloom 3-4» | `07-quizapp.ts:227-232`, `07-neuro.ts:409` | ✅ `Neuro.bloom` | ✅ | ✅ |
 | Copertura Bloom della pipeline | `07-neuro.ts:420-424` | ✅ `Neuro.bloom` | ✅ | ✅ |
-| Statistiche per l'analisi degli errori | `su-richiesta/07-strumentiquiz.ts:80,93` | 🟡 secondo calcolo del livello (`LV_NUM`: Trabocchetto 3, Problema 4) diverso da `Neuro.bloom` (2 e 3) | ✅ | ✅ |
-| Coda per unità del piano | `su-richiesta/07-pianificazionequiz.ts:55,95` | ❌ `livelliRichiesti` alza solo la quantità (+2 domande per livello), non chiede domande di livello 3–4: le voci L3/L4 vivono di ripiego | 🟡 | ✅ |
-| Righe «▶ quiz» nel foglio della voce | `su-richiesta/07-quizpiano.ts:121-124` contro `su-richiesta/07-crea.ts:85` | ✅ | ✅ | 🟡 il tocco prolungato c'è in «Quiz creati in app», qui no (preesistente) |
+| Statistiche per l'analisi degli errori | `su-richiesta/07-strumentiquiz.ts:80,93` | ✅ 13/12 `Neuro.bloom` (era `LV_NUM`, Trabocchetto 3, Problema 4); guardia in `test/quizlivello.mjs` | ✅ | ✅ |
+| Coda per unità del piano | `su-richiesta/07-pianificazionequiz.ts:55,95` | ✅ 13/12 il livello L3–L4 va dalla quota (`bersaglio`) al lavoro (`lavoriDaPiano`) al generatore (`CodaQuizRunner.indicazioni`: «almeno un terzo Applicativo o Problema»); **da misurare** con i giudici ciechi (precisione, scarto, quota di applicazione) | ✅ | ✅ |
+| Righe «▶ quiz» nel foglio della voce | `su-richiesta/07-quizpiano.ts:121-124` contro `su-richiesta/07-crea.ts:85` | ✅ | ✅ | ✅ 13/12 tocco prolungato: varianti, Esporta, Elimina in fondo con conferma; tutorial `lungoquizvoce` |
 | Micro-quiz della banca (voci G2) | `07-creaquiz.ts:617-621` | ✅ voci senza livello | ✅ | ✅ |
 | Quiz da rifare, Studia ora | `07-quizrifare.ts`, `su-richiesta/07-sessionestudioui.ts:79-88` | ✅ scelgono per ripasso a intervalli, non per voce | ✅ | ✅ |
 

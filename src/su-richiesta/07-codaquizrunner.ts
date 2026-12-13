@@ -18,6 +18,8 @@ interface SpecificaGenerazioneQuiz {
   pagineDa?: number; pagineA?: number; fileId?: string; fileNome?: string;
   /** 05/12: piano AI d'origine; a lavoro completato le domande diventano il quiz dell'unità (microstep = uid). */
   pianoId?: string;
+  /** Allineamento U-082 (13/12): livello più alto che il piano chiede all'unità (3–4); lo scrive CodaQuiz.lavoriDaPiano. */
+  livello?: number;
 }
 interface DocumentoPdfQuiz { id: string; nome?: string; versione: string; pagine: PaginaSorgenteQuiz[]; }
 interface EsitoPassoCodaQuiz { esito: 'occupato' | 'vuoto' | 'checkpoint' | 'completato' | 'rimandato'; lavoro?: LavoroQuiz; prossimoTentativoIl?: number; errore?: string; transitorio?: boolean; }
@@ -33,6 +35,14 @@ const CodaQuizRunner = (() => {
   const parole = (s: string): string[] => (String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{3,}/g) || []);
   const compatta = (s: string) => String(s || '').replace(/\s+/g, ' ').trim();
   const intero = (v: unknown, min: number, max: number, ripiego: number) => Math.max(min, Math.min(max, Math.floor(Number(v)) || ripiego));
+  /** Indicazioni al generatore: step e microstep; con un'unità che il piano porta a L3–L4, anche la forma delle domande.
+   *  Allineamento U-082 (13/12): le domande pronte erano 77% richiamo e 8% applicazione (piano-spedizione.md, criterio 5): le voci L3/L4
+   *  vivevano di ripiego. Regola sulla forma della domanda, mai su una fonte o una materia (⭐ universalità). */
+  function indicazioni(sp: SpecificaGenerazioneQuiz): string {
+    const L = Number(sp.livello);
+    return [sp.step, sp.microstep].filter(Boolean).join(' · ') + (L >= 3 ? (sp.step || sp.microstep ? '\n' : '') + 'Il piano porta questa unità al livello L' + Math.min(4, Math.floor(L))
+      + ' (applicazione): almeno un terzo delle domande di tipo Applicativo o Problema, cioè un caso, un esempio o un calcolo nuovo da risolvere con le pagine fornite.' : '');
+  }
   function specifica(o: SpecificaGenerazioneQuiz): SpecificaGenerazioneQuiz {
     return { quantita: intero(o && o.quantita, 1, 200, 30), materia: compatta(o && o.materia || '') || undefined,
       argomento: compatta(o && o.argomento || '') || undefined, step: compatta(o && o.step || '') || undefined,
@@ -416,7 +426,7 @@ const CodaQuizRunner = (() => {
       const battito = setInterval(() => { CodaQuiz.rinnovaLease(account, proprietario, Date.now(), 120000).catch(e => console.warn('CodaQuizRunner: rinnovo lease fallito', e)); }, 30000);
       let g: Awaited<ReturnType<typeof CervelloQuiz.daPagine>>;
       try {
-        g = await CervelloQuiz.daPagine({ materia: String(sp.materia || 'Studio'), argomento: String(sp.argomento || sp.materia || 'contenuto fornito'), extra: [sp.step, sp.microstep].filter(Boolean).join(' · '),
+        g = await CervelloQuiz.daPagine({ materia: String(sp.materia || 'Studio'), argomento: String(sp.argomento || sp.materia || 'contenuto fornito'), extra: indicazioni(sp),
           nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, pagine, unita: pagineDelLavoro(l), maxOut, budgetPrompt: piano?.caratteri, riprendi,
           chiama: d.chiama ? (m, fase, o) => d.chiama!(m as Array<{ role: string; content: string }>, { ...(o as any), archetipo, fase }) : undefined }, d.passo || (() => undefined));
       } finally { clearInterval(battito); }
@@ -452,6 +462,6 @@ const CodaQuizRunner = (() => {
     } finally { CodaQuiz.sveglia('lotto', false); await CodaQuiz.rilasciaLease(account, proprietario).catch(e => console.warn('CodaQuizRunner: rilascio lease fallito', e)); }
   }
 
-  return { specifica, confini, rimescolato, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
+  return { specifica, indicazioni, confini, rimescolato, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
     creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza };
 })();

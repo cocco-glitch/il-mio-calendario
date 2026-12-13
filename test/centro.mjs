@@ -31,7 +31,7 @@ const js = FILE.map(f => ts.transpileModule(leggi(f), { compilerOptions: { targe
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const sb = { console, ymd, oggi: () => new Date(), materiaDi: k => { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; } };
 vm.createContext(sb);
-const ESPORTA = ['IndiceArgomenti', 'DiagnosiIndice', 'ImportaParti', 'ImportaDrive', 'Contratto', 'Centro', 'MappaLibro', 'DiagnosiQuiz', 'MasterPrompt', 'ProfiliAI', 'PianificazioneQuiz'];
+const ESPORTA = ['IndiceArgomenti', 'DiagnosiIndice', 'ImportaParti', 'ImportaDrive', 'Contratto', 'Centro', 'MappaLibro', 'DiagnosiQuiz', 'MasterPrompt', 'ProfiliAI', 'PianificazioneQuiz', 'CodaQuiz', 'CodaQuizRunner'];
 vm.runInContext(js + '\n;' + ESPORTA.map(n => 'this.' + n + ' = typeof ' + n + " !== 'undefined' ? " + n + ' : undefined;').join(' '), sb);
 const { Contratto: C, ImportaParti: IP, ImportaDrive: ID } = sb;
 const ML = sb.MappaLibro || new Proxy({}, { get: (_, k) => () => { throw new Error('MappaLibro.' + String(k) + ' non esiste ancora'); } });
@@ -136,6 +136,19 @@ t('A1 piano AI → coda: unità in ordine di calendario con minuti reali, livell
   eq([q.U2.pagine0, q.U2.fileId, q.U2.nomeFile], [[20, 39], 'F1', 'libro.pdf'], 'la quota porta le pagine dell’unità alla coda');
   const m = PQ.calcola({ modalita: 'manuale', totaleManuale: 9, massimoTotale: 200, intensita: 2, microstep: lista.map(x => x.micro) });
   eq(m.perMicrostep.map(x => x.pagine0), [[10, 19], [20, 39], [40, 41]], 'anche il totale manuale conserva le pagine');
+});
+t('allineamento U-082 (2): il livello del piano (L3–L4) arriva dalla quota al lavoro e al generatore come forma della domanda; L1–L2 e manuale senza indicazione', () => {
+  const r = PQ.calcola({ modalita: 'auto', massimoTotale: 200, intensita: 2, microstep: [{ id: 'U1', pagine: 6, livelliRichiesti: 3 }, { id: 'U2', pagine: 6, livelliRichiesti: 2 }, { id: 'U3', pagine: 6, livelliRichiesti: 4 }] });
+  eq(r.perMicrostep.map(x => x.livello), [3, undefined, 4], 'quota: livello solo da L3');
+  const m = PQ.calcola({ modalita: 'manuale', totaleManuale: 9, massimoTotale: 200, intensita: 2, microstep: [{ id: 'U1', livelliRichiesti: 3 }, { id: 'U2' }] });
+  eq(m.perMicrostep.map(x => x.livello), [3, undefined], 'anche il totale manuale conserva il livello');
+  const CQ = sb.CodaQuiz, CR = sb.CodaQuizRunner;
+  const lav = CQ.lavoriDaPiano('a@b.c', { tipo: 'testo', id: 'x', versione: '1' }, { materia: 'Fisica' }, r);
+  eq(lav.map(l => l.specifica.livello), [3, undefined, 4], 'lavoro: il livello nella specifica');
+  const i3 = CR.indicazioni({ quantita: 9, step: 'S', microstep: 'U1', livello: 3 }), i1 = CR.indicazioni({ quantita: 9, step: 'S', microstep: 'U2' });
+  eq(i1, 'S · U2', 'senza livello alto: indicazioni di sempre');
+  vero(i3.startsWith('S · U1') && /almeno un terzo/.test(i3) && /Applicativo o Problema/.test(i3) && /L3/.test(i3), 'L3: almeno un terzo Applicativo o Problema: ' + i3);
+  vero(!/[0-9]+ pagin|capitolo [0-9]/i.test(i3), 'nessun dato di una fonte nell\'indicazione (regola dell\'universalità)');
 });
 t('A1 quantità: le pagine pesano davvero e la densità scala il contenuto (introduzione di 2 pagine < capitolo di 13; denso > leggero)', () => {
   const q = microstep => Object.fromEntries(PQ.calcola({ modalita: 'auto', massimoTotale: 200, intensita: 2, microstep }).perMicrostep.map(x => [x.id, x.quantita]));
