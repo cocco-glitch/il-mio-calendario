@@ -15,9 +15,9 @@ trova ≥ 6 delle 12 bocciate che FiltroQuiz.daTogliere (D1, già nell'app) non 
 
 STRUMENTO, non test: consuma quota gratuita (chiavi iniettate dal proxy come in coda_vera.py). Con --finto nessuna rete: IA.chiedi risponde
 con un modello finto deterministico, per collaudare la catena in Chromium a 0 quota.
-Uso: IMC_CHIAVI=groq,gemini python3 test/corpus/lab/eliminazione.py [--bracci A,C] [--lotto 5] [--etichetta e1] [--finto] [--max N]
+Uso: IMC_CHIAVI=groq,gemini python3 test/corpus/lab/eliminazione.py [--bracci A,C] [--lotto 5] [--lotto-c 10] [--ruolo-c veloce] [--etichetta e1] [--finto] [--max N]
 Uscita: test/artifacts/lab/eliminazione-<etichetta>.json (locale, fuori dal repo) e tabella a schermo."""
-import argparse, collections, json, math, os, re, sys, time
+import argparse, collections, hashlib, json, math, os, re, sys, time
 QUI = os.path.dirname(os.path.abspath(__file__)); R = os.path.abspath(os.path.join(QUI, '..', '..', '..'))
 sys.path.insert(0, os.path.join(R, 'test'))
 from playwright.sync_api import sync_playwright
@@ -29,6 +29,11 @@ ap.add_argument('--lotto', type=int, default=5)
 ap.add_argument('--etichetta', default='e1')
 ap.add_argument('--finto', action='store_true', help='IA.chiedi finto: 0 quota, solo collaudo della catena')
 ap.add_argument('--max', type=int, default=0, help='al massimo N lotti per braccio (0 = tutti)')
+# 13/12 notte (utente: «trovare qualche altro modo per risparmiare token»): C non ha fonti, quindi lotti più grandi e misti fra unità (meno istruzioni
+# ripetute) e ruolo «veloce» (gpt-oss-20b su Groq, poi flash-lite): tetti giornalieri per modello separati da quelli del revisore (gpt-oss-120b, flash)
+ap.add_argument('--lotto-c', type=int, default=10)
+ap.add_argument('--ruolo-a', default='revisiona')
+ap.add_argument('--ruolo-c', default='veloce')
 a = ap.parse_args()
 CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'groq,gemini').split(',') if x.strip()]
 FALSE = {'gemini': "'AIza' + 'x'.repeat(35)", 'groq': "'gsk_' + 'x'.repeat(48)"}
@@ -59,6 +64,8 @@ assert N['bocciata'] == 23 and N['buona'] == 100, N
 gruppi = collections.defaultdict(list)
 for v in voci: gruppi[v['unita']].append(v)
 lotti = [vs[s:s + a.lotto] for vs in gruppi.values() for s in range(0, len(vs), a.lotto)]
+tutte = [v for vs in gruppi.values() for v in vs]; lotti_c = [tutte[s:s + a.lotto_c] for s in range(0, len(tutte), a.lotto_c)]
+CACHE = os.path.join(LAB, 'cache-eliminazione'); os.makedirs(CACHE, exist_ok=True)   # risposte già pagate: un giro interrotto riparte a 0 token
 
 # ---------- braccio A: il prompt del revisore dal sorgente ----------
 SRC = open(os.path.join(R, 'src', 'su-richiesta', '07-cervelloquiz.ts'), encoding='utf-8').read()
@@ -75,7 +82,7 @@ C_IST = ("Per ogni domanda a scelta multipla: (1) «escluse»: le lettere delle 
          "solo col buon senso e con la logica della domanda: un'opzione assurda o impossibile (per esempio un valore nullo o infinito dove non ha senso), "
          "fuori tema rispetto alla domanda, di forma o di tipo diverso dalle altre (un'altra categoria, un'altra unità di misura, una frase sgrammaticata), "
          "oppure contraddetta dalla domanda stessa. NON escludere un'opzione se per scartarla serve sapere qualcosa della materia: in quel caso lasciala, "
-         "anche se sai che è sbagliata. Se non ne escludi nessuna, lascia l'elenco vuoto. (2) «motivi»: per ogni lettera esclusa, il motivo in poche parole. "
+         "anche se sai che è sbagliata. Se non ne escludi nessuna, lascia l'elenco vuoto. (2) «motivi»: per ogni lettera esclusa, il motivo in al massimo 6 parole. "
          "(3) «scelta»: la lettera che sceglieresti tra quelle rimaste. Restituisci {\"risposte\":[{\"i\":numero,\"escluse\":[\"lettera\"],"
          "\"motivi\":{\"lettera\":\"…\"},\"scelta\":\"lettera\"}]}, una per OGNI domanda, nella lingua della domanda.\n")
 
@@ -121,25 +128,29 @@ with sync_playwright() as p:
         k = pg.evaluate("d => FiltroQuiz.daTogliere(d)", {'t': 'mcq', 'q': v['domanda'], 'o': v['app']})
         v['d1'] = v['app'][k] if k else None
 
-    def chiedi(msgs):
-        t0 = time.time()
+    def chiedi(msgs, ruolo):
+        t0 = time.time(); k = hashlib.sha256(json.dumps([msgs, ruolo, a.finto], ensure_ascii=False).encode()).hexdigest()[:24]; f = os.path.join(CACHE, k + '.json')
+        if os.path.exists(f):
+            r = json.load(open(f, encoding='utf-8')); chiamate.append({'braccio': braccio_ora[0], 'modello': r['modello'], 'cache': True, 'in': 0, 'out': 0, 's': 0}); return r
         try:
-            r = pg.evaluate("async m => { const r = await IA.chiedi(m, 'revisiona', { temp: 0, attendi: 70e3 }); return { j: r.j, modello: r.prov + ':' + r.modello, uso: r.uso || null }; }", msgs)
+            r = pg.evaluate("async ([m, ruolo]) => { const r = await IA.chiedi(m, ruolo, { temp: 0, attendi: 70e3 }); return { j: r.j, modello: r.prov + ':' + r.modello, uso: r.uso || null }; }", [msgs, ruolo])
         except Exception as e:
             print('  errore', str(e)[:200], flush=True); chiamate.append({'errore': str(e)[:200], 's': round(time.time() - t0, 1)}); return None
         chiamate.append({'braccio': braccio_ora[0], 'modello': r['modello'], 'in': (r.get('uso') or {}).get('in'), 'out': (r.get('uso') or {}).get('out'), 's': round(time.time() - t0, 1)})
+        if r.get('j'): json.dump(r, open(f, 'w', encoding='utf-8'), ensure_ascii=False)
         return r
 
     braccio_ora = ['']
     for braccio in a.bracci.split(','):
         t0 = time.time(); braccio_ora[0] = braccio
-        for n, lot in enumerate(lotti[:a.max or None]):
+        lb = lotti if braccio == 'A' else lotti_c
+        for n, lot in enumerate(lb[:a.max or None]):
             if braccio == 'A':
                 corr = [{'i': i, 'domanda': v['domanda'], **({'forma': 'negativa'} if neg(v['domanda']) else {}), 'corretta': v['app'][0],
                          'distrattori': [{'n': k + 1, 'opzione': o} for k, o in enumerate(v['app'][1:])], 'passaggi': v['passi'], 'citazioni': v['citazioni']} for i, v in enumerate(lot)]
                 cc = [c for v in lot for c in v['citazioni']]
                 fonti = pg.evaluate("([t, c]) => CervelloQuiz.finestra([{ nome: '', id: '', pagine: '', testo: t }], c, t)", [lot[0]['fonti'], cc])
-                r = chiedi([{'role': 'system', 'content': A_SIS}, {'role': 'user', 'content': A_IST + json.dumps(corr, ensure_ascii=False) + '\nFONTI:\n' + fonti}])
+                r = chiedi([{'role': 'system', 'content': A_SIS}, {'role': 'user', 'content': A_IST + json.dumps(corr, ensure_ascii=False) + '\nFONTI:\n' + fonti}], a.ruolo_a)
                 j = (r or {}).get('j') or {}; arr = j.get('correzioni') or j.get('corrections') or (j if isinstance(j, list) else [])
                 for i, v in enumerate(lot):
                     x = next((y for y in arr if isinstance(y, dict) and str(y.get('i')) == str(i)), None)
@@ -150,7 +161,7 @@ with sync_playwright() as p:
                         'sostituti': x.get('distrattori_nuovi') or None, 'modello': r['modello']}
             else:
                 dom = [{'i': i, 'domanda': v['domanda'], 'opzioni': dict(zip(LETTERE, v['rimescolate']))} for i, v in enumerate(lot)]
-                r = chiedi([{'role': 'system', 'content': C_SIS}, {'role': 'user', 'content': C_IST + json.dumps(dom, ensure_ascii=False)}])
+                r = chiedi([{'role': 'system', 'content': C_SIS}, {'role': 'user', 'content': C_IST + json.dumps(dom, ensure_ascii=False)}], a.ruolo_c)
                 j = (r or {}).get('j') or {}; arr = j.get('risposte') or j.get('answers') or (j if isinstance(j, list) else [])
                 for i, v in enumerate(lot):
                     x = next((y for y in arr if isinstance(y, dict) and str(y.get('i')) == str(i)), None)
@@ -160,7 +171,7 @@ with sync_playwright() as p:
                     sc = lettere(x.get('scelta')) if x.get('scelta') is not None else None
                     ris[v['id']]['C'] = {'segnati': [v['rimescolate'][k] for k in idx if k != v['indicata']], 'corretta_esclusa': v['indicata'] in idx,
                                          'scelta_giusta': sc == v['indicata'], 'motivi': {LETTERE[k]: mot.get(LETTERE[k]) for k in idx}, 'modello': r['modello']}
-            print('  %s lotto %d/%d %s' % (braccio, n + 1, len(lotti), (chiamate[-1].get('modello') or 'ERRORE')), flush=True)
+            print('  %s lotto %d/%d %s' % (braccio, n + 1, len(lb), (chiamate[-1].get('modello') or 'ERRORE')), flush=True)
         print('braccio %s: %ds' % (braccio, time.time() - t0), flush=True)
     b.close()
 srv.shutdown()
@@ -202,7 +213,7 @@ for x in righe:
 print('chiamate per modello [n, token in, token out]:', dict(tok), '| errori pagina:', errori[:3])
 os.makedirs(LAB, exist_ok=True)
 out = os.path.join(LAB, 'eliminazione-%s.json' % a.etichetta)
-json.dump({'etichetta': a.etichetta, 'finto': a.finto, 'chiavi': CHIAVI, 'lotto': a.lotto, 'senzaPerche': sp, 'prompt': {'A': A_IST, 'C': C_IST},
+json.dump({'etichetta': a.etichetta, 'finto': a.finto, 'chiavi': CHIAVI, 'lotto': a.lotto, 'lotto_c': a.lotto_c, 'ruoli': {'A': a.ruolo_a, 'C': a.ruolo_c}, 'senzaPerche': sp, 'prompt': {'A': A_IST, 'C': C_IST},
            'righe': righe, 'd1': [d1b, d1u], 'chiamate': chiamate,
            'voci': [{k: v[k] for k in ('id', 'libro', 'classe', 'domanda', 'rimescolate', 'indicata', 'nota', 'd1')} | {'esiti': ris[v['id']]} for v in voci]},
           open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
