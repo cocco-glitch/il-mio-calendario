@@ -36,6 +36,16 @@ SCHERMATE = [
     ('foglio evento', "vai('oggi'); apriEvento(undefined, undefined, { inizio: oggi() })", '.foglio-sfondo'),
     ('visore appunto', "vai('appunti'); apriAppunto()", '.visore'),
 ]
+# ⭐ Regola della rifinitura (13/12), punto 11: ogni elemento raggiunto con Tab mostra un anello di focus (outline o ombra).
+# Unico sostituto ammesso: il titolo dell'appunto, sottolineato di 2 px nel colore d'accento quando ha il fuoco (style.css:696).
+# Misurato il 13/12: 239 elementi su 9 schermate, 0 senza anello. Tetto 0: un `outline: none` nuovo senza sostituto fa FAIL.
+SOSTITUTI = {'input.appunto-titolo': "s.borderBottomStyle !== 'none' && parseFloat(s.borderBottomWidth) >= 2"}
+SONDA_FUOCO = """() => { const e = document.activeElement; if (!e || e === document.body) return null; const s = getComputedStyle(e);
+  const el = e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/).join('.') : '');
+  const anello = (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 1) || (s.boxShadow && s.boxShadow !== 'none')
+    || (el === 'input.appunto-titolo' && (%s));
+  return { el, testo: (e.getAttribute('aria-label') || e.innerText || e.value || '').trim().slice(0, 30), anello: anello && e.matches(':focus-visible') }; }""" % SOSTITUTI['input.appunto-titolo']
+TETTO_FUOCO = 0
 CONOSCIUTI = {}   # schermata/tema → numero, stampato per aggiornare i tetti
 
 with sync_playwright() as p:
@@ -60,6 +70,21 @@ with sync_playwright() as p:
             tot_c += c; tot_b += b; CONOSCIUTI['%s/%s' % (tema, nome)] = (c, b)
             ok(not r['overflowX'], '%s/%s: niente scorrimento orizzontale a 360 px (largo %d)' % (tema, nome, r['scrollW']))
             if c: print('        contrasto %s/%s: %s' % (tema, nome, '; '.join('%s «%s» %.2f<%.1f' % (x['el'], x['testo'], x['r'], x['soglia']) for x in r['contrasto'][:3])))
+    pg.evaluate("t => { const i = imp(); i.tema = t; applicaTema(); }", 'chiaro')
+    raggiunti, senza = 0, []
+    for nome, js, radice in SCHERMATE:
+        pg.evaluate(PULISCI); pg.evaluate(js)
+        pg.wait_for_function("document.querySelector('main') && document.getAnimations().every(a => a.playState !== 'running')", timeout=10000)
+        if radice: pg.wait_for_selector(radice, timeout=8000)
+        pg.evaluate("document.activeElement && document.activeElement.blur && document.activeElement.blur()")
+        visti = set()
+        for _ in range(70):
+            pg.keyboard.press('Tab'); r = pg.evaluate(SONDA_FUOCO)
+            if not r or (r['el'] + r['testo']) in visti: continue
+            visti.add(r['el'] + r['testo']); raggiunti += 1
+            if not r['anello']: senza.append('%s: %s «%s»' % (nome, r['el'], r['testo']))
+    ok(raggiunti >= 200, 'Tab raggiunge gli elementi delle 9 schermate (%d, misurati 239 il 13/12)' % raggiunti)
+    ok(len(senza) <= TETTO_FUOCO, 'elementi raggiunti con Tab senza anello di focus: %d, tetto %d %s' % (len(senza), TETTO_FUOCO, '; '.join(senza[:5])))
     pg.evaluate(PULISCI)
     print('        totale: contrasto %d, bersagli piccoli e vicini %d' % (tot_c, tot_b))
     if TETTO_CONTRASTO >= 0: ok(tot_c <= TETTO_CONTRASTO, 'testo sotto il contrasto AA (colori calcolati): %d, tetto %d (cricchetto U-024)' % (tot_c, TETTO_CONTRASTO))
