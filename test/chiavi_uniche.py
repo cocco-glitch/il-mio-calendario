@@ -17,9 +17,9 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 
-NOMI = {'groq': 'Groq', 'gemini': 'Gemini', 'cohere': 'Cohere', 'requesty': 'Requesty'}
+NOMI = {'groq': 'Groq', 'gemini': 'Gemini', 'cohere': 'Cohere'}   # 13/12: Requesty ritirato
 # chiavi finte, mai vere: servono solo a riempire i campi
-FINTE = {'groq': 'gsk_' + 'x' * 48, 'gemini': 'AIza' + 'y' * 35, 'cohere': 'co-finta-2', 'requesty': 'rq-finta-3'}
+FINTE = {'groq': 'gsk_' + 'x' * 48, 'gemini': 'AIza' + 'y' * 35, 'cohere': 'co-finta-2'}
 COMPONENTI = """(radice) => { const r = document.querySelector(radice); if (!r) return null;
   const vis = e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && e.checkVisibility(); };
   const comp = [...r.querySelectorAll('details.chiave-ai:not(.chiave-claude)')].map(d => ({
@@ -113,13 +113,13 @@ with sync_playwright() as p:
     ok(pg.evaluate("IA.chiave('cohere')") == '' and 'Chiave Cohere rimossa' in pg.evaluate("() => document.getElementById('avvisi').textContent"), 'campo vuoto + Salva: chiave rimossa, stesso messaggio per tutti')
     pg.evaluate("() => { Spiega.salvaSuDrive = window.__salvaDrive; }")
     ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin='http://127.0.0.1:%d' % srv.server_address[1])
-    pg.evaluate("() => navigator.clipboard.writeText('  rq-dagli-appunti  ')")
-    d = pg.locator('#sez-chiavi details.chiave-ai', has=pg.get_by_label('Chiave Requesty', exact=True))
-    d.get_by_role('button', name='Incolla chiave Requesty', exact=True).click(); pg.wait_for_timeout(300)
-    ok(pg.evaluate("IA.chiave('requesty')") == 'rq-dagli-appunti', 'Incolla legge gli appunti e salva (anche per i fornitori facoltativi)')
+    pg.evaluate("() => navigator.clipboard.writeText('  co-dagli-appunti  ')")
+    d = pg.locator('#sez-chiavi details.chiave-ai', has=pg.get_by_label('Chiave Cohere', exact=True))
+    d.get_by_role('button', name='Incolla chiave Cohere', exact=True).click(); pg.wait_for_timeout(300)
+    ok(pg.evaluate("IA.chiave('cohere')") == 'co-dagli-appunti', 'Incolla legge gli appunti e salva (anche per i fornitori facoltativi)')
     ctx.clear_permissions()
     pg.evaluate("() => { const c = navigator.clipboard; Object.defineProperty(navigator, 'clipboard', { configurable: true, get: () => ({ readText: () => Promise.reject(new Error('negato')) }) }); }")
-    d.get_by_role('button', name='Incolla chiave Requesty', exact=True).click(); pg.wait_for_timeout(300)
+    d.get_by_role('button', name='Incolla chiave Cohere', exact=True).click(); pg.wait_for_timeout(300)
     ok('Tieni premuto nel campo' in pg.evaluate("() => document.getElementById('avvisi').textContent"), 'Incolla senza permesso: ripiego «Tieni premuto nel campo e scegli Incolla»')
 
     # --- guida alle chiavi nel foglio «Genera quiz in app»: stesso componente ---

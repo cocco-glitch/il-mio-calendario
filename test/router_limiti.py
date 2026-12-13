@@ -20,11 +20,11 @@ def ok(c, m):
 PREPARA = r"""
 window.prepara = (chiavi, rete) => {
   Object.keys(localStorage).filter(k => /^imc-(ai-|groq-chiave|gemini-chiave|modelli-)/.test(k)).forEach(k => localStorage.removeItem(k));
-  const K = { gemini: 'AIza' + 'x'.repeat(35), groq: 'gsk_' + 'x'.repeat(48), cohere: 'c'.repeat(40), requesty: 'r'.repeat(40) };
+  const K = { gemini: 'AIza' + 'x'.repeat(35), groq: 'gsk_' + 'x'.repeat(48), cohere: 'c'.repeat(40) };
   for (const p of IA.PROVS) IA.impostaChiave(p, chiavi.includes(p) ? K[p] : '');
   IA.azzera(); window.RETE = rete; window.LOG = [];
-  const MODELLI = { gemini: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'], groq: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], cohere: ['command-a-03-2025'], requesty: ['google/gemma-4-31b-it'] };
-  const prov = u => /generativelanguage/.test(u) ? 'gemini' : /groq\.com/.test(u) ? 'groq' : /cohere/.test(u) ? 'cohere' : /requesty/.test(u) ? 'requesty' : '';
+  const MODELLI = { gemini: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'], groq: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], cohere: ['command-a-03-2025'] };
+  const prov = u => /generativelanguage/.test(u) ? 'gemini' : /groq\.com/.test(u) ? 'groq' : /cohere/.test(u) ? 'cohere' : '';
   const annullabile = (o, ms, fai) => new Promise((si, no) => { const t = setTimeout(() => si(fai()), ms);
     o.signal && o.signal.addEventListener('abort', () => { clearTimeout(t); no(new DOMException('annullata', 'AbortError')); }); });
   const RISPOSTA = { choices: [{ message: { content: '{"ok":1,"domande":[]}' } }], usage: { prompt_tokens: 100, completion_tokens: 20 } };
@@ -192,12 +192,6 @@ with sync_playwright() as pw:
     ok(r['ok'] and r['prov'] == 'cohere' and r['j'] == {'ok': 1, 'domande': []}, 'D3: Cohere con generazione da 1,5 s e primo byte a 0,5 s risponde (%s, %d ms)' % (r.get('j') or r.get('msg'), r['ms']))
     ok(log and all(x['stream'] for x in log), 'D3: la richiesta a Cohere è in streaming (%s)' % [x['stream'] for x in log])
     ok(log and all(x['uso'] for x in log), 'D3: in streaming si chiede il conteggio dei token (stream_options.include_usage)')
-    # 13/12 notte (giro vero g57-fisica + diagnosi con la sola Requesty: 7 generazioni su 8 annullate a 45 s; con lo streaming gemma
-    # manda il primo byte a 1,1 s e finisce a 74 s): anche Requesty in streaming, così il tempo del primo byte non taglia le risposte lunghe
-    E("(r) => { prepara(['requesty'], r); IA.impostaTimeout('requesty', { primoByte: 500, risposta: 5000, totale: 6000 }); }", {'requesty': {'google/gemma-4-31b-it': {'lento': 1500}}})
-    r = E("() => chiedi(2000)"); log = E("() => LOG")
-    ok(r['ok'] and r['prov'] == 'requesty' and r['j'] == {'ok': 1, 'domande': []}, 'D3: Requesty con generazione da 1,5 s e primo byte a 0,5 s risponde (%s, %d ms)' % (r.get('j') or r.get('msg'), r['ms']))
-    ok(log and all(x['stream'] and x['uso'] for x in log), 'D3: la richiesta a Requesty è in streaming e chiede i token (%s)' % [(x['stream'], x['uso']) for x in log])
     # il primo byte resta un controllo vero: un Cohere che non risponde affatto si annulla al tempo del primo byte, non a quello totale
     E("(r) => { prepara(['cohere'], r); IA.impostaTimeout('cohere', { primoByte: 500, risposta: 5000, totale: 6000 }); }", {'cohere': {'command-a-03-2025': 'muto'}})
     r = E("() => chiedi(43700)")
