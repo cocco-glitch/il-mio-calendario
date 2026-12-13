@@ -132,78 +132,82 @@ def wilson(k, m, z=1.96):
     p = k / m; d = 1 + z * z / m; c = (p + z * z / (2 * m)) / d; e = z * math.sqrt(p * (1 - p) / m + z * z / (4 * m * m)) / d; return 100 * p, 100 * (c - e), 100 * (c + e)
 MC = [r for r in R if r['opzioni'] and r['indicata'] is not None and len(r['opzioni']) >= 4]
 def ordina(r): v = list(r['opzioni']); k = r['indicata']; idx = [k] + [i for i in range(len(v)) if i != k]; return [v[i] for i in idx], idx
-S = {}; TOCCHI = []
-for r in MC:
-    v, idx = ordina(r); g = r['giudizio']; ok = g['verdetto'] == 1
-    t1 = da_togliere(r['domanda'], v); b1 = {t1} if t1 else set()
-    v1 = [x for j, x in enumerate(v) if j not in b1]; m1 = [j for j in range(len(v)) if j not in b1]
-    t2 = leva1c(r['domanda'], v1); b2 = b1 | {m1[i] for i in t2}
-    # di una coppia di doppioni il giudice cita spesso entrambi: togliere l'uno risolve anche l'altro
-    pari = {m1[j] for _, j in t2.values() if j is not None}
-    cat = {idx.index(i) for i in citate(r)}; fall = [c for c in CRIT if g.get(c) == 0]
-    S[r['id'] + r['serie']] = (r, ok, fall, cat, b1, b2, pari)
-    if t2: TOCCHI.append((r, ok, fall, cat, {m1[i]: p for i, (p, _) in t2.items()}, v))
-print('Domande a scelta multipla con ≥ 4 opzioni:', len(MC))
-print('\n## Domande toccate dalla 1c (oltre a FiltroQuiz di oggi)\n')
-print('| Libro | Braccio | Verdetto | Difetti | Tolto (motivo) | Citato dal giudice? |'); print('|---|---|---|---|---|---|')
-for r, ok, fall, cat, t, v in TOCCHI:
-    print(f"| {r['libro']} | {'L' if r['braccio'] == 'L' else 'AI'} | {'buona' if ok else 'bocciata'} | {', '.join(fall) or '—'} | "
-          + '; '.join(f'«{v[i][:50]}» ({p})' for i, p in t.items()) + f" | {'sì' if set(t) <= cat and cat else ('in parte' if set(t) & cat else 'no')} |")
+def main():
+    global S
+    S = {}; TOCCHI = []
+    for r in MC:
+        v, idx = ordina(r); g = r['giudizio']; ok = g['verdetto'] == 1
+        t1 = da_togliere(r['domanda'], v); b1 = {t1} if t1 else set()
+        v1 = [x for j, x in enumerate(v) if j not in b1]; m1 = [j for j in range(len(v)) if j not in b1]
+        t2 = leva1c(r['domanda'], v1); b2 = b1 | {m1[i] for i in t2}
+        # di una coppia di doppioni il giudice cita spesso entrambi: togliere l'uno risolve anche l'altro
+        pari = {m1[j] for _, j in t2.values() if j is not None}
+        cat = {idx.index(i) for i in citate(r)}; fall = [c for c in CRIT if g.get(c) == 0]
+        S[r['id'] + r['serie']] = (r, ok, fall, cat, b1, b2, pari)
+        if t2: TOCCHI.append((r, ok, fall, cat, {m1[i]: p for i, (p, _) in t2.items()}, v))
+    print('Domande a scelta multipla con ≥ 4 opzioni:', len(MC))
+    print('\n## Domande toccate dalla 1c (oltre a FiltroQuiz di oggi)\n')
+    print('| Libro | Braccio | Verdetto | Difetti | Tolto (motivo) | Citato dal giudice? |'); print('|---|---|---|---|---|---|')
+    for r, ok, fall, cat, t, v in TOCCHI:
+        print(f"| {r['libro']} | {'L' if r['braccio'] == 'L' else 'AI'} | {'buona' if ok else 'bocciata'} | {', '.join(fall) or '—'} | "
+              + '; '.join(f'«{v[i][:50]}» ({p})' for i, p in t.items()) + f" | {'sì' if set(t) <= cat and cat else ('in parte' if set(t) & cat else 'no')} |")
 
-def misura(filtro, chiave):
-    out = collections.defaultdict(collections.Counter)
-    for r, ok, fall, cat, b1, b2, pari in S.values():
-        if not filtro(r): continue
-        B = b1 if chiave == 'B1' else b2 | pari; c = out[('L' if r['braccio'] == 'L' else 'AI')]
-        c['tot'] += 1; c['prima'] += ok
-        rec = bool(not ok and fall == ['distrattori'] and cat and cat <= B)
-        c['dopo'] += ok or rec; c['rec'] += rec; c['buone_toccate'] += ok and bool(B)
-    return out
-print('\n## Precisione stimata sulle pronte (recupero ottimista), per braccio\n')
-print('| Braccio | Dati giudicati | + FiltroQuiz di oggi (B1) | + 1c (B2) | 1c sopra B1 | Buone toccate dalla 1c |'); print('|---|---|---|---|---|---|')
-pr = lambda r: r['stato'] == 'pronta'
-a, b = misura(pr, 'B1'), misura(pr, 'B2')
-for arm in ('L', 'AI'):
-    x, y = a[arm], b[arm]; p0, p1, p2 = (wilson(z, x['tot']) for z in (x['prima'], x['dopo'], y['dopo']))
-    print(f"| {arm} | {x['prima']}/{x['tot']} = {p0[0]:.1f}% | {x['dopo']} = {p1[0]:.1f}% (+{x['rec']}) | {y['dopo']} = {p2[0]:.1f}% [{p2[1]:.0f}–{p2[2]:.0f}] (+{y['rec']}) | "
-          f"+{p2[0] - p1[0]:.1f} punti | {y['buone_toccate'] - x['buone_toccate']} |")
-print('\n## Per libro e lingua (pronte + sospese; la 1c non ha parametri: è già «lascia fuori un libro»)\n')
-print('| Libro | Lingua | Domande | Recuperate da B1 | in più dalla 1c | Buone toccate dalla 1c |'); print('|---|---|---|---|---|---|')
-for L in sorted({r['libro'] for r in MC}):
-    x, y = misura(lambda r: r['libro'] == L, 'B1'), misura(lambda r: r['libro'] == L, 'B2')
-    tot = sum(c['tot'] for c in x.values()); r1 = sum(c['rec'] for c in x.values()); r2 = sum(c['rec'] for c in y.values())
-    bt = sum(c['buone_toccate'] for c in y.values()) - sum(c['buone_toccate'] for c in x.values())
-    print(f"| {L} | {next(r['lingua'] for r in MC if r['libro'] == L)} | {tot} | {r1} | {r2 - r1} | {bt} |")
+    def misura(filtro, chiave):
+        out = collections.defaultdict(collections.Counter)
+        for r, ok, fall, cat, b1, b2, pari in S.values():
+            if not filtro(r): continue
+            B = b1 if chiave == 'B1' else b2 | pari; c = out[('L' if r['braccio'] == 'L' else 'AI')]
+            c['tot'] += 1; c['prima'] += ok
+            rec = bool(not ok and fall == ['distrattori'] and cat and cat <= B)
+            c['dopo'] += ok or rec; c['rec'] += rec; c['buone_toccate'] += ok and bool(B)
+        return out
+    print('\n## Precisione stimata sulle pronte (recupero ottimista), per braccio\n')
+    print('| Braccio | Dati giudicati | + FiltroQuiz di oggi (B1) | + 1c (B2) | 1c sopra B1 | Buone toccate dalla 1c |'); print('|---|---|---|---|---|---|')
+    pr = lambda r: r['stato'] == 'pronta'
+    a, b = misura(pr, 'B1'), misura(pr, 'B2')
+    for arm in ('L', 'AI'):
+        x, y = a[arm], b[arm]; p0, p1, p2 = (wilson(z, x['tot']) for z in (x['prima'], x['dopo'], y['dopo']))
+        print(f"| {arm} | {x['prima']}/{x['tot']} = {p0[0]:.1f}% | {x['dopo']} = {p1[0]:.1f}% (+{x['rec']}) | {y['dopo']} = {p2[0]:.1f}% [{p2[1]:.0f}–{p2[2]:.0f}] (+{y['rec']}) | "
+              f"+{p2[0] - p1[0]:.1f} punti | {y['buone_toccate'] - x['buone_toccate']} |")
+    print('\n## Per libro e lingua (pronte + sospese; la 1c non ha parametri: è già «lascia fuori un libro»)\n')
+    print('| Libro | Lingua | Domande | Recuperate da B1 | in più dalla 1c | Buone toccate dalla 1c |'); print('|---|---|---|---|---|---|')
+    for L in sorted({r['libro'] for r in MC}):
+        x, y = misura(lambda r: r['libro'] == L, 'B1'), misura(lambda r: r['libro'] == L, 'B2')
+        tot = sum(c['tot'] for c in x.values()); r1 = sum(c['rec'] for c in x.values()); r2 = sum(c['rec'] for c in y.values())
+        bt = sum(c['buone_toccate'] for c in y.values()) - sum(c['buone_toccate'] for c in x.values())
+        print(f"| {L} | {next(r['lingua'] for r in MC if r['libro'] == L)} | {tot} | {r1} | {r2 - r1} | {bt} |")
 
-# ---- M5: il modello d'errore numerico sui distrattori giudicati (chiave = numero + unità)
-NUM = re.compile(r'^\s*([-−]?\d+(?:[.,]\d+)?)\s*(.*?)\s*$')
-def val(s):
-    m = NUM.match(s.replace(' ', ' '))
-    if not m: return None
-    try: return float(m.group(1).replace(',', '.').replace('−', '-')), m.group(2).strip().lower()
-    except ValueError: return None
-def classe(k, d):
-    if not d: return 'non numerico'
-    (a, u), (b, w) = k, d
-    if u != w: return 'unità diversa'
-    if not a or not b: return 'zero'
-    for nome, x in (('×10 o ÷10', 10), ('×10 o ÷10', .1), ('×100 o più', 100), ('×100 o più', .01), ('×100 o più', 1000), ('×100 o più', .001),
-                    ('×2 o ÷2', 2), ('×2 o ÷2', .5), ('×3–×5 o ÷3–÷5', 3), ('×3–×5 o ÷3–÷5', 1 / 3), ('×3–×5 o ÷3–÷5', 4), ('×3–×5 o ÷3–÷5', .25), ('×3–×5 o ÷3–÷5', 5), ('×3–×5 o ÷3–÷5', .2)):
-        if abs(b / a / x - 1) < .02: return nome
-    if abs(a * b - 1) < .02: return 'inverso'
-    return 'altro valore'
-T = collections.defaultdict(collections.Counter); nk = 0
-for r in MC:
-    k = val(r['opzioni'][r['indicata']])
-    if not k: continue
-    nk += 1; g = r['giudizio']; cat = citate(r)
-    for i, o in enumerate(r['opzioni']):
-        if i == r['indicata']: continue
-        y = 'buono' if g['verdetto'] == 1 else ('cattivo' if g['distrattori'] == 0 and i in cat else None)
-        if y: T[('L' if r['braccio'] == 'L' else 'AI', classe(k, val(o)))][y] += 1
-print(f'\n## M5 — modello d\'errore numerico: classi dei distrattori giudicati ({nk} domande con chiave «numero + unità»)\n')
-print('| Braccio | Classe rispetto alla chiave | Buoni | Cattivi (citati dal giudice) |'); print('|---|---|---|---|')
-for (arm, cl), c in sorted(T.items()): print(f"| {arm} | {cl} | {c['buono']} | {c['cattivo']} |")
-num_dist = [s for s in S.values() if re.search(r'\d', s[0]['opzioni'][s[0]['indicata']]) and s[2] == ['distrattori']]
-print(f'\nDomande a chiave numerica bocciate per i soli distrattori: {len(num_dist)} su {sum(1 for r in MC if re.search(r"[0-9]", r["opzioni"][r["indicata"]]))}:',
-      '; '.join(f"{s[0]['libro']}/{'L' if s[0]['braccio'] == 'L' else 'AI'} «{s[0]['opzioni'][min(s[3]) if s[3] else 0][:30]}»" for s in num_dist))
+    # ---- M5: il modello d'errore numerico sui distrattori giudicati (chiave = numero + unità)
+    NUM = re.compile(r'^\s*([-−]?\d+(?:[.,]\d+)?)\s*(.*?)\s*$')
+    def val(s):
+        m = NUM.match(s.replace(' ', ' '))
+        if not m: return None
+        try: return float(m.group(1).replace(',', '.').replace('−', '-')), m.group(2).strip().lower()
+        except ValueError: return None
+    def classe(k, d):
+        if not d: return 'non numerico'
+        (a, u), (b, w) = k, d
+        if u != w: return 'unità diversa'
+        if not a or not b: return 'zero'
+        for nome, x in (('×10 o ÷10', 10), ('×10 o ÷10', .1), ('×100 o più', 100), ('×100 o più', .01), ('×100 o più', 1000), ('×100 o più', .001),
+                        ('×2 o ÷2', 2), ('×2 o ÷2', .5), ('×3–×5 o ÷3–÷5', 3), ('×3–×5 o ÷3–÷5', 1 / 3), ('×3–×5 o ÷3–÷5', 4), ('×3–×5 o ÷3–÷5', .25), ('×3–×5 o ÷3–÷5', 5), ('×3–×5 o ÷3–÷5', .2)):
+            if abs(b / a / x - 1) < .02: return nome
+        if abs(a * b - 1) < .02: return 'inverso'
+        return 'altro valore'
+    T = collections.defaultdict(collections.Counter); nk = 0
+    for r in MC:
+        k = val(r['opzioni'][r['indicata']])
+        if not k: continue
+        nk += 1; g = r['giudizio']; cat = citate(r)
+        for i, o in enumerate(r['opzioni']):
+            if i == r['indicata']: continue
+            y = 'buono' if g['verdetto'] == 1 else ('cattivo' if g['distrattori'] == 0 and i in cat else None)
+            if y: T[('L' if r['braccio'] == 'L' else 'AI', classe(k, val(o)))][y] += 1
+    print(f'\n## M5 — modello d\'errore numerico: classi dei distrattori giudicati ({nk} domande con chiave «numero + unità»)\n')
+    print('| Braccio | Classe rispetto alla chiave | Buoni | Cattivi (citati dal giudice) |'); print('|---|---|---|---|')
+    for (arm, cl), c in sorted(T.items()): print(f"| {arm} | {cl} | {c['buono']} | {c['cattivo']} |")
+    num_dist = [s for s in S.values() if re.search(r'\d', s[0]['opzioni'][s[0]['indicata']]) and s[2] == ['distrattori']]
+    print(f'\nDomande a chiave numerica bocciate per i soli distrattori: {len(num_dist)} su {sum(1 for r in MC if re.search(r"[0-9]", r["opzioni"][r["indicata"]]))}:',
+          '; '.join(f"{s[0]['libro']}/{'L' if s[0]['braccio'] == 'L' else 'AI'} «{s[0]['opzioni'][min(s[3]) if s[3] else 0][:30]}»" for s in num_dist))
+
+if __name__ == '__main__': main()
