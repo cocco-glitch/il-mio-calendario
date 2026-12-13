@@ -62,7 +62,7 @@ with sync_playwright() as p:
         # appunto senza definizioni e AI senza proposte: il messaggio dice cosa fare
         pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, .foglio').forEach(v => v.remove())")
         pg.evaluate("""async t => { Spiega.chat = async () => ({ domande: [] }); await aiDomande({ id: 'z', titolo: 'prova', testo: t.split(' ').slice(0, 6).join(' ') }, () => {}); }""", testo)
-        pg.wait_for_timeout(300)
+        pg.wait_for_function("() => /Nessuna domanda (da questo testo|proposta)/.test(document.body.innerText)", timeout=5000)
         av = pg.evaluate("document.body.innerText")
         ok('Nessuna domanda da questo testo' in av and 'Nessuna domanda proposta.' not in av, '%s · appunto: 0 domande, il messaggio dice cosa fare' % nome)
         ctx.close()
