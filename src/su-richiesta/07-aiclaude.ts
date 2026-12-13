@@ -100,6 +100,11 @@ const AiClaude = (() => {
   }
 
   /** Riquadro di Altro › Studio e AI: chiave, modello, tetto di spesa, spesa di oggi. Stessi controlli delle altre chiavi. */
+  /** Notte 13→14/12: interruttore del prototipo della mascotte (chunk mascotte.js): sostituisce «Chiedi o aggiungi…» di Oggi. */
+  function mascotte(): HTMLElement {
+    return h('label.interruttore', null, h('input', { type: 'checkbox', checked: !!ls('imc-mascotte'), 'aria-label': 'Mascotte assistente (prova)',
+      onchange: (e: Event) => { const si = (e.target as HTMLInputElement).checked; void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => Mascotte.imposta(si)); } }), h('span'));
+  }
   function campo(url: string): HTMLElement {
     const inp = h('input', { type: 'password', placeholder: 'sk-ant-…', value: chiave(), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, 'aria-label': 'Chiave Claude', style: { fontFamily: 'monospace' } }) as HTMLInputElement;
     const st = h('small.tenue', null), esito = h('div.tenue.piccolo', { 'aria-live': 'polite' }), spesa = h('div.tenue.piccolo', null);
@@ -123,6 +128,7 @@ const AiClaude = (() => {
     return h('details.chiave-ai.chiave-claude', { open: true }, h('summary', null, 'Claude (Anthropic)', st),
       h('div.tenue.piccolo', null, 'A pagamento sul tuo account Anthropic: platform.claude.com › API Keys. Con la chiave, spiegazioni, quiz e assistente usano Claude. La chiave resta solo su questo dispositivo: non viene mai copiata su Drive. Costo indicativo con Opus 5.5: una spiegazione circa 2 centesimi, 10 domande di quiz circa 15-20 centesimi.'),
       riga('Chiave Claude', inp), riga('Modello', sel), riga('Tetto di spesa al giorno ($)', lim), spesa,
+      riga('Mascotte assistente (prova)', mascotte()),
       h('div.bottoni', null, h('button.btn', { onclick: incolla, 'aria-label': 'Incolla chiave Claude' }, 'Incolla chiave'),
         h('button.btn.neutro', { onclick: salva, 'aria-label': 'Salva chiave Claude' }, 'Salva'),
         h('button.btn.neutro', { onclick: prova, 'aria-label': 'Prova chiave Claude' }, 'Prova'),

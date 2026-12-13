@@ -398,6 +398,7 @@ async function avvia(): Promise<void> {
   // e Oggi resta nascosto finché il pilota non lo ha sistemato, al massimo 0,4 s (poi si vede com'è, anche se il chunk tarda)
   if (pilotaOn()) { const via = () => document.body.classList.remove('pilota-attesa'); document.body.classList.add('pilota-attesa');
     caricaChunk('oggi-pilota.js', () => typeof OggiPilota < 'u').then(() => setTimeout(via, 50), via); setTimeout(via, 400); }
+  try { if (localStorage.getItem('imc-mascotte')) void caricaChunk('mascotte.js', () => typeof Mascotte < 'u'); } catch (_) { /* privata */ }   // notte 13→14/12: prototipo della mascotte
   await Stato.carica();
   eseguiMigrazioni();
   // U-005 (R1, 06/12): il ripiego non è più muto

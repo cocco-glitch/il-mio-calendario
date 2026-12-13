@@ -41,7 +41,7 @@ with sync_playwright() as p:
     d = pg.locator('.set-piega', has_text='Tipo di materia'); d.locator(':scope > summary').click(); pg.wait_for_timeout(150)
     ok(d.locator('select').count() >= 1 and d.locator('select').first.is_visible(), 'toccare il titolo mostra i tipi di materia (%d)' % d.locator('select').count())
     pg.locator('.set-piega', has_text='Spiegazioni AI').locator(':scope > summary').click(); pg.wait_for_timeout(150)
-    ok(pg.locator('main input[placeholder^="gsk_"]').is_visible(), 'aperto «Spiegazioni AI» c\'è il campo della chiave')
+    ok(pg.locator('main input[placeholder^="sk-ant-"]').is_visible(), 'aperto «Spiegazioni AI» c\'è il campo della chiave')
     pg.evaluate(VAI, 'studio'); pg.wait_for_selector('.set-piega'); pg.wait_for_timeout(150)
     ok(pg.locator('.set-piega', has_text='Tipo di materia').evaluate('d => d.open'), 'il riquadro aperto resta aperto ai ridisegni')
 
