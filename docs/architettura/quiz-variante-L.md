@@ -370,6 +370,31 @@ Banco: le 292 domande del passo 3 (A, BCF, L su chimica-it, fisica EN e farmacol
 - **Dalle note dei giudici, sulle 80:** risposta indicata falsa 8 (4 calcoli sbagliati senza l'opzione esatta fra le scelte, 3 domande «quale è falsa» con la chiave invertita, 1 «errore comune» inventato); distrattori assurdi 7, tutti lievi; domande che dipendono da figura, tabella o «sistema in esame» 4; fatto assente dalle pagine 4.
 - **Lettura:** le sospese sono giuste (9 su 10 cattive) e le domande di applicazione sono salite al 19% (8% al passo 3), ma la precisione è scesa da 78% [62–88] su 36 a 64% su 70, con il libro intero al posto di 3 sezioni. I calcoli e la forma negativa sono i primi bloccanti da attaccare; i distrattori assurdi sono lievi (riparabili).
 
+### Prevalenza 0 token (12–13/12 notte, scelta dell'utente): passi 1 e 2
+
+Regola fissata prima di misurare (confermata dall'utente): L diventa il motore principale solo se la precisione al giudice cieco è ≥ BCF − 5 punti **e** i token per domanda pronta scendono di almeno il 30%.
+
+**Passo 1, quanto dà il cantiere a 0 token** (`banco_cantiere.mjs` e conteggio per unità, filtro vero, lingua esclusa sui libri EN perché la traduce L7):
+
+| Libro | Unità | Pagine per unità | Buone per unità (mediana; min–max) | Unità con 0 | Coperte (al massimo 10 per unità) |
+|---|---|---|---|---|---|
+| chimica-it (giro g57, 20 unità) | 20 | 4,1 | 3 (0–33) | 6 | 67 su 200 = 34% |
+| biologia-it, chimica-it, fisica-it (banco) | 3 ciascuno | 3,0–4,0 | 2–4 | 0–1 | — |
+| fisica, economia, farmacologia EN (banco) | 3 ciascuno | 4,7–12,0 | 1–9 | 0–1 | — |
+
+Prima del giudice il cantiere copre circa un terzo delle domande di un piano; con la precisione stimata del 60% sono circa il 20% di domande buone a 0 token. Il resto lo scrive l'AI: la prevalenza 0 token, per ora, non c'è.
+
+**Passo 2, ambiguità di classe ai revisori** (commit 7580969). Il cantiere conosce le frasi che definiscono le altre opzioni (`ItemCantiere._riv`, al massimo 4): entrano nella finestra B del revisore cieco e di quello delle correzioni, da sole (± 0), e quelle fuori dalle fonti in coda con la loro pagina. Il prompt del cieco chiede di segnalare come ambigua anche la multipla in cui le fonti descrivono un'altra opzione con le proprietà chieste. Lo studente non le vede (`converti` copia solo i campi della domanda). Universale: frasi e pagine, nessun elenco di parole.
+
+| Misura a 0 token (rigiudizio, chiave = frase) | Esito |
+|---|---|
+| Bocciate per ambiguità di classe che ora portano la frase rivale | **9 su 9** (farmacologia) |
+| Bocciate «non univoche» fuori portata (sinonimi assenti dall'unità: «densità», «lumens»; opzioni nulle) | 3 (chimica-it 2, fisica 1) |
+| Buone che portano frasi rivali (rischio di falsi «ambigua»: sospese buone) | 21 su 35 |
+| Costo | 33–127 token in più per domanda del cantiere (il massimo in farmacologia); `quiz-cantiere.js` 8.479/9.216, `quiz-cervello.js` 26.031/26.624 B gzip |
+
+Che i revisori AI usino davvero la frase (e che non sospendano le buone) si vede solo con l'AI: lo misura il passo 3 (giro vero L contro BCF sulle stesse unità, giudici ciechi). Se il cieco sceglie il distrattore rivale, il secondo revisore arbitra; un distrattore «anch'esso corretto» trovato così oggi sospende e non si ripara (vale per tutte le domande: 17 bocciate e 1 buona fra le 18 sospese «alla cieca» del passo 3 e del giro g57). Ripararlo è il candidato successivo, da decidere sui numeri del passo 3.
+
 ## 5. Ordine di lavoro e stime (ritmo del progetto)
 | # | Blocco | Ore stimate | Test |
 |---|---|---|---|
