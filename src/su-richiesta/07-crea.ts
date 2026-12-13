@@ -76,7 +76,7 @@ const Crea = (() => {
       { t: 'Rinomina', ic: 'matita', f: () => r.ripresa ? avviso('Rinominalo quando la generazione è finita.') : void chiedi('Rinomina il quiz', [{ testo: 'Salva', valore: '' }], '', r.titolo).then(t => {
         const x = Stato.prendi<QCreato>(r.id);   // il record fresco: mai sovrascrivere domande arrivate nel frattempo
         if (x && t?.trim()) { void Stato.salva({ ...x, titolo: t.trim() }); v.chiudi(); quizCreati(); } }) },
-      { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => void chiedi('Eliminare «' + r.titolo + '»?', [{ testo: 'Elimina', valore: '1', pericolo: true }]).then(s => { if (s) { Stato.elimina(r.id); v.chiudi(); quizCreati(); } }) }];
+      { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => void chiedi('Eliminare «' + r.titolo + '»?', [{ testo: 'Elimina', valore: '1', pericolo: true }]).then(s => { if (s) { Stato.elimina(r.id); void ArchivioQuiz.migra(); v.chiudi(); quizCreati(); } }) }];   // D5 (a): via anche le sue domande
     v.corpo.append(h('div.pagina', null,
 
       h('div.bottoni', null, h('button.btn', { onclick: () => { v.chiudi(); apri('quiz'); } }, '＋ Crea un quiz')),   // U-074: lo stesso «Crea» di sempre, non il vecchio modulo

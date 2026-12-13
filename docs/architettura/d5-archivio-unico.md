@@ -1,7 +1,7 @@
 # D5 passo (a) — archivio unico delle domande: mappa, schema, migrazione
 
-Proposta del 13/12/2026 (voce 58 dell'handoff). **Stato: da confermare dall'utente prima del codice.**
-Base: ramo `claude/new-session-gh5h1z` = `5f5cebe`.
+Proposta del 13/12/2026 (voce 58 dell'handoff), base `5f5cebe`. **Stato: confermata dall'utente il 13/12 e fatta sul ramo** (§8).
+Scelte dell'utente: strada **A** (§6), **doppia scrittura** per una versione (§5), **Bloom sempre, con segno «stimato»** (§4).
 
 ## 1. Mappa degli archivi (letta nel codice il 13/12)
 
@@ -29,7 +29,7 @@ Statistiche per domanda (`statq`, id `sq-<id domanda>`) restano come sono: la ch
 
 `spedizione-elenco.md:549` dice che (a) «è l'unico che permette quiz diversi per livello (U-082)». **Non è esatto.** Ogni domanda ha già `bloomLevel` facoltativo (`07-quizapp.ts:19`) e `Neuro.bloom(d)` dà sempre un livello, scritto o stimato (`07-neuro.ts:40-47`); le voci del piano hanno `livelloCognitivo` 1–4 (`07-pianificatore.ts:82`). U-082 si può fare oggi filtrando le domande del quiz dell'unità, in ~2–3 h. (a) serve per i punti 1–3 della §2, non è un prerequisito di U-082.
 
-## 4. Schema proposto
+## 4. Schema (confermato)
 
 ```ts
 interface QDom extends Rec {
@@ -83,7 +83,7 @@ Restano fuori in ogni caso: banca pubblicata (file statici), coda di generazione
 
 Rischi: la differenza tra liste e record va scritta in un solo posto, perché ogni scrittura che la salta riporta il difetto del punto 2; `Stato.atomico` con IndexedDB assente; peso di `app.js`.
 
-## 7. Allineamento (bozza, regola ⭐ del 03/12)
+## 7. Allineamento prima dell'intervento (bozza, regola ⭐ del 03/12)
 
 | Strumento | `file:riga` | Dati | Flusso | Interfaccia |
 |---|---|---|---|---|
@@ -98,3 +98,70 @@ Rischi: la differenza tra liste e record va scritta in un solo posto, perché og
 | Biblioteca, ComponiQuiz, Preparazione | `07-bibliotecaui.ts:246`; `07-componiquiz.ts:81`; `07-preparazione.ts:234` | ✅ (aprono il quiz o leggono `statq`) | ✅ | ✅ |
 
 Nessuna schermata cambia aspetto: regole del menu, dei tasti multifunzione e del redesign non entrano.
+
+## 8. Fatto (13/12)
+
+**Dove sta.** Lettura in `app.js`: `src/07-archivioquiz.ts` (tipo `QDom`, indice per quiz `:21`, firma e coerenza `:33`, riempimento
+`:40`, `quiz`/`quizTutti`, `salvaQuiz` `:47`, cancello della migrazione `:54`). Scrittura e migrazione nel chunk `archivio-quiz.js`:
+`src/su-richiesta/07-archivioquizscrivi.ts` (`salva` `:16`, `migra` `:51`, lapide leggera `:14`). Spostate nel chunk perché in
+`app.js` sforavano il tetto: 307.798 B contro 307.200. Il chunk si precarica all'apertura di un quiz (`07-creaquiz.ts:106`), prima
+di generare (`07-creaquiz.ts:96`, con il cervello), in «leggero» e nell'innesto dell'unità dalla coda (`07-codaquizqualita.ts:190`).
+Senza chunk (offline al primo uso) `salvaQuiz` salva il contenitore come prima, senza firma: valgono le liste finché la
+migrazione non le riporta nei record. Nessuna domanda si perde.
+
+**Come scrive.** Contenitore con le liste più i soli record cambiati, in una transazione (`Stato.atomico`; con `DB.modo === 'mem'`
+uno per uno). L'ordine di una domanda resta quello di prima finché la sequenza resta crescente: inserire, togliere o sostituire una
+domanda non riscrive le altre. Una domanda tolta diventa una **lapide leggera** (`id`, `type`, `quiz`, `deleted`, ~100 B invece di
+~1,1 KB per sempre in `dati.json`): la domanda resta comunque nella lapide del quiz e nelle liste del contenitore.
+
+**Quando migra.** In `MIGRAZIONI` (`09-main.ts:371`): all'avvio se non c'è un account Drive, altrimenti dopo il primo sync riuscito
+e poi a ogni sync. Lo stesso accade dopo «Elimina quiz» (`07-crea.ts:79`). Il chunk si carica solo se c'è lavoro:
+- liste non coerenti con la firma (quiz di prima, app vecchia, salvataggio senza chunk): valgono le liste;
+- liste coerenti ma record diversi (unione da due dispositivi): valgono i record e si riscrivono le liste;
+- domande di quiz eliminati: diventano lapidi.
+
+**Misure.**
+- Pesi gzip -9: `app.js` 307.044 / 307.200 B (margine 156 B); `archivio-quiz.js` 3.611 / 4.096 B; `quiz-cervello.js` 26.604 / 26.624 B.
+- Node, 2.000 domande (10 quiz × 200): migrazione una tantum 141 ms; modifica di una domanda 3,4 ms; lettura di tutti i quiz 12,6 ms;
+  unione più lettura su un secondo dispositivo 42 ms. I tetti del test sono un quarto di quelli di `CONSTRAINTS.md` (CPU 4× nel browser).
+- Quiz da rifare (card di Oggi, `07-coda.ts:45`) chiede la scheda una volta per ogni domanda dovuta. 2.000 richieste: 19,4 ms senza
+  la copia per versione dei dati, cioè ~78 ms a CPU 4× sui 130 ms di Oggi; 0,8 ms con la copia. Soglia del test: 8 ms.
+
+**Test.**
+- `test/archiviounico.mjs`, 17 casi: migrazione, doppia scrittura, stesso id due volte, idempotenza, scrittura per differenze,
+  lapide che non rinasce, cambio da rivedere → pronta, migrazione rimandata, voce senza domanda, app vecchia, chunk offline,
+  due dispositivi, quiz eliminato, record illeggibile, prestazioni, guardie statiche, più un controllo che riproduce il difetto
+  di prima. Sulla base `0407107`: 1/15, passa solo il controllo; ora 17/17; senza la copia per versione 16/17.
+- `test/archivio_unico.py`, Chromium a 360 px: migrazione al riavvio, Studio › Quiz creati in app › «Elimina» della domanda sospesa
+  (si scrivono solo il contenitore e la lapide), riavvio, Cerca › Domande. Sulla build della base: rosso, la migrazione non crea record.
+
+**Casi limite coperti.**
+- Una migrazione rimandata ricontrolla il quiz prima di scriverlo: se nel frattempo si è riallineato non lo riscrive, perché un
+  `updatedAt` nuovo farebbe dire al cervello «Il quiz è cambiato».
+- Una voce senza domanda in una lista non ferma il salvataggio delle altre.
+- `salva` non rifiuta, come `Stato.salva`: una scrittura fallita resta da ritentare, con l'avviso «modifiche non salvate».
+- Il modulo del chunk si valuta anche senza `app.js` (test dei chunk), perché legge `ArchivioQuiz` solo quando scrive.
+
+**Comportamenti da sapere.**
+- Ripristino di un backup fatto dopo la migrazione: una domanda aggiunta dopo il backup resta, perché i record si uniscono uno
+  per uno. Prima spariva con il quiz intero. Un backup fatto prima della migrazione si comporta come prima.
+- `dati.json` porta per una versione due copie di ogni domanda (~1,3 KB in più per domanda). Svuotare le liste dei contenitori è il
+  passo successivo e si fa solo con l'ok dell'utente.
+
+## 9. Allineamento dopo l'intervento
+
+| Strumento | `file:riga` | Dati | Flusso | Interfaccia |
+|---|---|---|---|---|
+| Crea quiz: apri, approva, modifica, scrivila tu/elimina | `07-creaquiz.ts:105-172` | ✅ `salvaQuiz` | ✅ | ✅ invariata |
+| Crea quiz: avvia, coda, leggero | `07-creaquiz.ts:404-431,583` | ✅ | ✅ | ✅ |
+| Cervello di Crea quiz | `su-richiesta/07-cervelloquiz.ts:536-691` | ✅ | ✅ | ✅ |
+| Quiz dell'unità dalla coda | `su-richiesta/07-codaquizqualita.ts:190-192` | ✅ | ✅ | ✅ |
+| Lotto della coda (runner) | `su-richiesta/07-codaquizrunner.ts:364` | ✅ legge dall'archivio | ✅ | ✅ |
+| Sessione di Studia ora | `su-richiesta/07-sessionestudioui.ts:79` | ✅ prima leggeva `qc.domande` grezzo | ✅ | ✅ |
+| Quiz da rifare | `07-quizrifare.ts:18,41` | ✅ facciata e indice | ✅ | ✅ |
+| Quiz creati: elenco, Esporta, Rinomina, Elimina | `su-richiesta/07-crea.ts:72-79` | ✅ Elimina toglie anche le domande | ✅ | ✅ |
+| Cerca › Domande | `su-richiesta/07-archivioquizcerca.ts:76` | ✅ | ✅ | ✅ |
+| Biblioteca › elementi salvati | `su-richiesta/07-bibliotecaui.ts:246` | ✅ apre con `CreaQuiz.apri`, che riempie | ✅ | ✅ |
+| Quiz del piano (voce) | `su-richiesta/07-quizpiano.ts:89` | 🟡 legge dall'archivio ma cerca `uid` in due modi (campo o `voceId`) | ✅ | ✅ |
+| Quiz per livello (U-082, resto) | `su-richiesta/07-quizpiano.ts:83-97` | ❌ non filtra ancora per `bloomLevel` | 🟡 | ✅ |
+| Pacchetti, modifiche, proposte AI | `07-dominio.ts:87`; `07-quizapp.ts:24`; `07-aigen.ts:11` | 🟡 fuori dall'ambito A (scelta dell'utente), dietro la facciata | ✅ | ✅ |

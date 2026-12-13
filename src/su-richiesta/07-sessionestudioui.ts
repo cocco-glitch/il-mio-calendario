@@ -76,7 +76,7 @@ const SessioneStudioUI = (() => {
       }
       if (v.tipo === 'quiz') {
         const domande = QuizRifare.dovute(giorno).filter(q => {
-          const t = trovaScheda(q.sk), qc = Stato.prendi<QCreato>(q.sk);
+          const t = trovaScheda(q.sk), qc = ArchivioQuiz.quiz(q.sk);
           if (!corrisponde(t?.k, t?.m || qc?.materia, t?.micro)) return false;
           if (!concetto) return true;
           const domanda = (qc?.domande || Dominio.domandeDi(q.sk) || []).find(d => 'sq-' + d.id === q.id);

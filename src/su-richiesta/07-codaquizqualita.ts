@@ -187,8 +187,9 @@ const CodaQuizQualita = (() => {
     if (!pianoId || !uid || !['completato', 'in_pausa'].includes(l.stato) || !(l.risultati || []).length) return l;
     const id = 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24), step = testo(l.specifica.step) || uid;
     const domande = (l.risultati || []).map(q => ImportaDrive.domanda(q as QuizDrive, id, step)).filter((q): q is DomB => !!q).map(q => ({ ...q, sk: id }));
-    const prima = Stato.prendi<QCreato>(id), fonte = testo(l.specifica.fileNome);
-    await Stato.salva({ ...(prima || {}), id, type: 'qcreato', updatedAt: prima?.updatedAt || 0, titolo: testo(l.specifica.argomento) || uid, argomento: testo(l.specifica.argomento) || uid,
+    await ArchivioQuiz.pronto();
+    const prima = ArchivioQuiz.quiz(id), fonte = testo(l.specifica.fileNome);
+    await ArchivioQuiz.salvaQuiz({ ...(prima || {}), id, type: 'qcreato', updatedAt: prima?.updatedAt || 0, titolo: testo(l.specifica.argomento) || uid, argomento: testo(l.specifica.argomento) || uid,
       materia: testo(l.specifica.materia) || 'Studio', cosa: 'coda del piano', pianoId, uid, codaId: l.id, fonti: fonte ? [{ id: testo(l.specifica.fileId) || fonte, nome: fonte,
       pagine: l.specifica.pagineDa ? String(l.specifica.pagineDa) + '–' + String(l.specifica.pagineA) : '' }] : [], domande, creato: prima?.creato || new Date().toISOString(),
       modelli: [...new Set((l.checkpoint || []).map(c => c.modello).filter(Boolean))], scartate: 0, misure: (l.checkpoint || []).flatMap(c => c.misure || []) } as QCreato);   // 07/12: misure dei lotti nel quiz dell'unità

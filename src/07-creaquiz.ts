@@ -25,7 +25,7 @@ interface MisuraQuiz { fase: string; caratteri: number; uscita?: number; tokIn?:
 interface DestinazioneQuiz { quiz: QCreato; applicazione?: string; sostituisci?: string; lotto?: boolean; rigenera?: string[] }
 interface SchedaQuiz { micro: string; priorita: string; copertura: string; multiple: number; completamenti: number; }
 interface RichiestaQuiz { pianoSchede?: SchedaQuiz[]; scheda?: number; argomento: string; materia: string; cosa: string; extra: string; testoIncollato?: string; fonti: Trovato[]; nMcq: number; nFill: number; vuotiF?: number; pianoId?: string; voceId?: string; minuti?: number; }
-interface QCreato extends Rec { cursoreFonte?: number; uid?: string; codaId?: string; misure?: MisuraQuiz[]; pianoSchede?: SchedaQuiz[]; type: 'qcreato'; ripresa?: RichiestaQuiz; pianoId?: string; voceId?: string; minuti?: number; titolo: string; materia: string; argomento: string; cosa: string; fonti: { nome: string; id: string; pagine: string; mimeType?: string }[]; testoIncollato?: string; applicazioni?: string[]; domande: DomB[]; daRivedere?: { domanda: DomB; motivo: string; tentativi?: number }[]; creato: string; modelli: string[]; scartate: number; }
+interface QCreato extends Rec { firmaQD?: string; cursoreFonte?: number; uid?: string; codaId?: string; misure?: MisuraQuiz[]; pianoSchede?: SchedaQuiz[]; type: 'qcreato'; ripresa?: RichiestaQuiz; pianoId?: string; voceId?: string; minuti?: number; titolo: string; materia: string; argomento: string; cosa: string; fonti: { nome: string; id: string; pagine: string; mimeType?: string }[]; testoIncollato?: string; applicazioni?: string[]; domande: DomB[]; daRivedere?: { domanda: DomB; motivo: string; tentativi?: number }[]; creato: string; modelli: string[]; scartate: number; }
 
 /** E (allineamento 06/12): domande per richiesta all'AI, una sola costante per Crea quiz (cervello) e coda dei piani.
  *  06/12: 6 è il valore che costa meno. quiz_venti (20 domande, 25% difettose): 6+6 richieste con 6, 7+7 con 5, 8+8 con 4.
@@ -41,7 +41,7 @@ const CreaQuiz = (() => {
   const LV = ['Sbarramento', 'Applicativo', 'Trabocchetto', 'Problema', 'Completamento'];
   const n2 = (s: string) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"“”‘’']/g, '').replace(/\s+/g, ' ').trim();
   const parole = (s: string) => new Set(n2(s).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(w => w.length > 3));
-  const tutti = () => Stato.tutti<QCreato>('qcreato').filter(r => !r.deleted).sort((a, b) => b.creato < a.creato ? -1 : 1);
+  const tutti = () => ArchivioQuiz.quizTutti().sort((a, b) => b.creato < a.creato ? -1 : 1);
 
   // ---------- 2) lettura delle fonti ----------
   type Fonte = { nome: string; id: string; testo: string; pagine: string };
@@ -93,7 +93,7 @@ const CreaQuiz = (() => {
   }));
   const MAX_TENTATIVI = 3;
   // 04/12 motore unico: scrittura, revisore cieco, crea, rigenera e coda stanno nel chunk quiz-cervello.js (al primo uso)
-  const cervello = () => caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined');
+  const cervello = () => ArchivioQuiz.pronto().then(() => caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined'));   // D5 (a): prima la scrittura per record
   async function crea(o: RichiestaQuiz, passo: (t: string) => void, destinazione?: DestinazioneQuiz): Promise<QCreato> { await cervello(); return CervelloQuiz.crea(o, passo, destinazione); }
   async function rigeneraTutte(r: QCreato, passo: (t: string) => void): Promise<QCreato> { await cervello(); return CervelloQuiz.rigeneraTutte(r, passo); }
   async function lotto(r: QCreato, passo: (t: string) => void): Promise<QCreato> { await cervello(); return CervelloQuiz.lotto(r, passo); }
@@ -102,6 +102,8 @@ const CreaQuiz = (() => {
   // ---------- interfaccia ----------
   /** U-078: `ritorno` = dove porta «Chiudi» del quiz (dal piano: al piano). Senza, all'elenco «Quiz creati in app» come prima. */
   function apri(r: QCreato, ritorno?: () => void): void {
+    r = ArchivioQuiz.quiz(r.id) || r;   // D5 (a): le domande dai loro record, da qualsiasi ingresso (Cerca, Biblioteca, piano)
+    void ArchivioQuiz.pronto();         // la scrittura per record (chunk archivio-quiz.js) arriva prima di approva/modifica
     if (r.ripresa) {
       const v = visore(r.titolo);
       v.corpo.append(h('p', null, r.domande.length + ' pronte · ' + (r.daRivedere?.length || 0) + ' in coda'),
@@ -133,10 +135,10 @@ const CreaQuiz = (() => {
         if (!tutte.length) return [];
         const coda = tutte.filter(x => (x.tentativi || 0) < MAX_TENTATIVI), mano = tutte.filter(x => (x.tentativi || 0) >= MAX_TENTATIVI);
         const salva = (via: string, nuova?: DomB) => {
-          const attuale = Stato.prendi<QCreato>(r.id);
+          const attuale = ArchivioQuiz.quiz(r.id);
           if (!attuale || attuale.updatedAt !== r.updatedAt) { avviso('Riapri il quiz aggiornato.'); return; }
           const aggiornato = { ...attuale, domande: nuova ? attuale.domande.concat(nuova) : attuale.domande, daRivedere: (attuale.daRivedere || []).filter(x => x.domanda.id !== via) };
-          Stato.salva(aggiornato); v.chiudi(); apri(aggiornato);
+          void ArchivioQuiz.salvaQuiz(aggiornato); v.chiudi(); apri(aggiornato);
         };
         const rigenera = async (b: HTMLButtonElement) => {
           if (occupato) return;
@@ -167,7 +169,7 @@ const CreaQuiz = (() => {
         if (Stato.prendi(r.id)?.updatedAt !== r.updatedAt) { avviso('Riapri il quiz aggiornato.'); return; }
         const aggiornato = { ...r, domande: r.domande.filter(x => x.id !== d.id),
           daRivedere: [...(r.daRivedere || []), { domanda: nuova, motivo: 'Contenuto modificato manualmente.' }] };
-        Stato.salva(aggiornato); v.chiudi(); apri(aggiornato);
+        void ArchivioQuiz.salvaQuiz(aggiornato); v.chiudi(); apri(aggiornato);
       }, true);
       v.corpo.append(h('div.pagina', null, stato,
         r.misure?.length ? h('details', null, h('summary', null, 'Richieste AI · ' + r.misure.reduce((n, m) => n + m.caratteri, 0) + ' caratteri totali · circa ' + r.misure.reduce((n, m) => n + Math.ceil(m.caratteri / 4), 0) + ' token'), ...r.misure.map((m, i) => h('p', null, (i + 1) + '. ' + m.fase + ' · ' + m.caratteri + ' caratteri · circa ' + Math.ceil(m.caratteri / 4) + ' token'))) : null,
@@ -299,7 +301,7 @@ const CreaQuiz = (() => {
     const gruppo = (eti: string, pre: string, v: [string, string][]) => v.length ? h('optgroup', { label: eti }, ...v.map(([id, t]) => h('option', { value: pre + id }, t))) : null;
     const fonte = h('select.campo', { 'aria-label': 'Fonte', onchange: async () => {
       const [k, id] = [fonte.value.slice(0, 2), fonte.value.slice(2)]; fonte.value = '';
-      if (k === 'q:') { const q = Stato.prendi<QCreato>(id); if (q) testo.value = [testo.value, '[[' + q.titolo + ']]', ...q.domande.map(d =>
+      if (k === 'q:') { const q = ArchivioQuiz.quiz(id); if (q) testo.value = [testo.value, '[[' + q.titolo + ']]', ...q.domande.map(d =>
         [d.q, d.o?.[0] || d.show || d.a?.join(' / '), Array.isArray(d.e) ? d.e.join(' ') : d.e].filter(Boolean).join('\n'))].filter(Boolean).join('\n\n'); }
       if (k === 'a:') { const a = Stato.prendi<Appunto>(id); if (a) { testo.value = [testo.value, '[[' + a.titolo + ']]\n' + a.testo].filter(Boolean).join('\n\n'); if (!arg.value) arg.value = a.titolo; } }
       if (k === 'b:') { const l = Stato.prendi<LibroRec>(id); if (l) { fs.chiudi(); await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined'); QuizPiano.daLibro(l, arg.value.trim()); } }
@@ -363,7 +365,7 @@ const CreaQuiz = (() => {
           pianoSchede = righe.map(([micro, priorita, copertura]) => ({ micro, priorita, copertura, multiple: nM, completamenti: nF }));
         }
         const parti = () => {
-        const modello = Stato.prendi<QCreato>(riferimento.value);
+        const modello = ArchivioQuiz.quiz(riferimento.value);
         const stile = modello?.domande.slice(0, 2).map(d => JSON.stringify({ q:d.q, lv:d.lv, opzioni:d.o, spiegazione:d.e })).join('\n');
         avvia({ minuti: minuti.valueAsNumber, pianoId: pre.pianoId, voceId: pre.voceId, argomento: arg.value.trim(), materia: mat.value, cosa: ({ misto: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', teoria: 'soprattutto teoria e definizioni (Sbarramento), qualche applicativa', problemi: 'soprattutto problemi con calcoli (Problema), con passaggi numerici completi', trabocchetti: 'soprattutto trabocchetti sugli errori tipici' } as any)[cosa], extra: [extra.value.trim(), stile && 'Esempi solo di stile, verifica il contenuto sulle fonti: ' + stile.slice(0, 3000), difficolta.value && 'Difficoltà ' + difficolta.value].filter(Boolean).join(' · '), testoIncollato: testo.value.trim(), fonti: scelte, pianoSchede, nMcq: nM * (pianoSchede?.length || 1), nFill: nF * (pianoSchede?.length || 1) });
         };
@@ -399,7 +401,8 @@ const CreaQuiz = (() => {
         ...o.fonti.map(f => ({id:f.id, nome:f.name, mimeType:f.mimeType, pagine:''}))], domande: [], scartate: 0, modelli: [] };
     if (lavori.has(r.id)) { avviso('Generazione già in corso.'); return; }
     lavori.add(r.id);
-    if (!bozza) await Stato.salva(r);
+    await ArchivioQuiz.pronto();
+    if (!bozza) await ArchivioQuiz.salvaQuiz(r);
     const stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), stato);
     radice().appendChild(pill);
     try {
@@ -409,11 +412,11 @@ const CreaQuiz = (() => {
         return x.t === 'mcq' ? s?.multiple ?? o.nMcq : s?.completamenti ?? o.nFill; };
       r.domande.forEach(d => { const c = d.schedaQuiz + d.t; quante.set(c, (quante.get(c) || 0) + 1); });
       const coda = (r.daRivedere || []).filter(x => { const c = x.domanda.schedaQuiz + x.domanda.t, n = quante.get(c) || 0; if (n >= serve(x.domanda)) return false; quante.set(c, n + 1); return true; });
-      if (coda.length !== (r.daRivedere || []).length) { r = { ...r, daRivedere: coda }; await Stato.salva(r); r = Stato.prendi<QCreato>(r.id) || r; }
+      if (coda.length !== (r.daRivedere || []).length) { r = { ...r, daRivedere: coda }; await ArchivioQuiz.salvaQuiz(r); r = ArchivioQuiz.quiz(r.id) || r; }
       // 04/12: un giro automatico di «Rigenera tutte» prima di avvisare; se fallisce restano in coda col pulsante.
       // 07/12 (allineamento 4): il motivo del fallimento va nella pillola (prima l'errore era inghiottito e la coda restava senza spiegazione)
       const inCoda = (r.daRivedere || []).length; let motivo = '';
-      if (inCoda) try { r = await rigeneraTutte(r, t => { stato.textContent = 'Rigenero le ' + inCoda + ' in coda · ' + t; }); } catch (e) { r = Stato.prendi<QCreato>(r.id) || r; motivo = ' · ' + IA.leggibile(e); }
+      if (inCoda) try { r = await rigeneraTutte(r, t => { stato.textContent = 'Rigenero le ' + inCoda + ' in coda · ' + t; }); } catch (e) { r = ArchivioQuiz.quiz(r.id) || r; motivo = ' · ' + IA.leggibile(e); }
       // 12/12 (FINALE.md, seme 332): tutte scartate e nessuna in coda → «0/N pronte — Apri» apriva un quiz vuoto; ora il motivo, Riprova e Chiudi
       if (!r.domande.length && !(r.daRivedere || []).length) throw new Error('Nessuna domanda valida da questo testo: prova con più pagine o un altro paragrafo');
       svuota(pill); pill.classList.remove('lavora'); pill.classList.add('pronta');
@@ -421,11 +424,11 @@ const CreaQuiz = (() => {
       try { Tocco.clic(1); } catch (_) { /* */ }
     } catch (e) {
       // U-084 (08/12): i lotti riusciti sono già nel record: la pillola li dice e li apre; «Riprova» riprende la stessa bozza
-      const x = Stato.prendi<QCreato>(r.id) || r, n = x.domande.length, tot = Math.max(o.nMcq + o.nFill, n);
+      const x = ArchivioQuiz.quiz(r.id) || r, n = x.domande.length, tot = Math.max(o.nMcq + o.nFill, n);
       pill.querySelector('.audio-giro')?.remove();
       stato.textContent = '⚠️ ' + (n ? n + '/' + tot + ' pronte · ' + (tot - n) + ' non riuscite. ' : '') + maiuscola(IA.leggibile(e));
       pill.append(...[n ? h('button', { type: 'button', onclick: () => { pill.remove(); apri(x); } }, 'Apri') : null,
-        h('button', { type: 'button', onclick: () => { pill.remove(); void avvia(o, Stato.prendi<QCreato>(r.id) || x); } }, 'Riprova'),
+        h('button', { type: 'button', onclick: () => { pill.remove(); void avvia(o, ArchivioQuiz.quiz(r.id) || x); } }, 'Riprova'),
         h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕')].filter(Boolean) as HTMLElement[]);
     } finally { lavori.delete(r.id); }
   }
@@ -577,7 +580,7 @@ const CreaQuiz = (() => {
       const domande = selezionate.map(d => { const x: any = { ...d, sk: idQuiz }; if (st) x.stepId = st; return x as DomB; });
       const rec: QCreato = { id: idQuiz, type: 'qcreato', updatedAt: 0, titolo: t, pianoId:pre.pianoId, voceId:pre.voceId, materia: materia.value, argomento: st || t, cosa: 'leggero', testoIncollato: estratti.value.trim(), fonti: estratti.value.trim() ? [{ id: 'testo-incollato', nome: 'Estratti selezionati', pagine: '' }] : [], domande, creato: new Date().toISOString(), modelli: [], scartate: 0 };
       salvataggio = true;
-      try { await Stato.salva(rec); } catch { salvataggio = false; avviso('Salvataggio interrotto. Riprova.'); return; }
+      try { await ArchivioQuiz.pronto(); await ArchivioQuiz.salvaQuiz(rec); } catch { salvataggio = false; avviso('Salvataggio interrotto. Riprova.'); return; }
       avviso('Salvato: ' + domande.length + (domande.length === 1 ? ' domanda.' : ' domande.'));
       v.chiudi(); apri(rec);
     };

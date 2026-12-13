@@ -533,7 +533,7 @@ const CervelloQuiz = (() => {
     const tutteFonti = fonti.slice(), finestra = q ? await finestraLotto(o, fonti, q.cursoreFonte || 0, d0?.cit?.[0]?.t) : null;
     if (finestra) fonti.splice(0, fonti.length, ...finestra.fonti);
     const testoFonti = fonti.map(f => f.testo).join('\n');
-    const banca = Stato.tutti<QCreato>('qcreato').flatMap(r => r.domande.map(d => d.q)).slice(-200);
+    const banca = ArchivioQuiz.quizTutti().flatMap(r => r.domande.map(d => d.q)).slice(-200);
     if (destinazione) banca.push(...destinazione.quiz.domande.map(d => d.q), ...(destinazione.quiz.daRivedere || []).map(x => x.domanda.q));
     const specifica = scheda ? 'Scheda confermata: ' + JSON.stringify(scheda) : '';
     const c: Cervello = { o, fonti, testoFonti, banca, gia: (destinazione?.quiz.domande || []).map(d => d.q), buone: [], modelli: new Set<string>(), misure, specifica, scheda,
@@ -581,7 +581,7 @@ const CervelloQuiz = (() => {
       .map(([d, motivo], i) => ({ domanda: converti(d, domande.length + (tipo === 'fill' ? o.nMcq : 0) + i), motivo })));
     if (destinazione) {
       const precedente = destinazione.quiz;
-      const attuale = Stato.prendi<QCreato>(id);
+      const attuale = ArchivioQuiz.quiz(id);
       if (!attuale || attuale.deleted || attuale.acc !== precedente.acc || attuale.updatedAt !== precedente.updatedAt) {
         throw new Error('Il quiz è cambiato. Riapri la mappa per aggiornarlo.');
       }
@@ -621,12 +621,12 @@ const CervelloQuiz = (() => {
         const mancanoF = presF < rip.nFill;
         if (!mancanoM && !mancanoF) delete aggiornato.ripresa;
       }
-      await Stato.salva(aggiornato);
+      await ArchivioQuiz.salvaQuiz(aggiornato);
       return aggiornato;
     }
     const rec: QCreato = { id, misure, type: 'qcreato', updatedAt: 0, titolo: o.argomento.charAt(0).toUpperCase() + o.argomento.slice(1), materia: o.materia, argomento: o.argomento, cosa: o.cosa,
       fonti: fonti.map(f => ({ nome: f.nome, id: f.id, pagine: f.pagine, mimeType: o.fonti.find(x => x.id === f.id)?.mimeType })), testoIncollato, applicazioni, domande, daRivedere, creato: new Date().toISOString(), modelli: Array.from(modelli), scartate };
-    Stato.salva(rec);
+    void ArchivioQuiz.salvaQuiz(rec);
     // v0.43 memoria: dove stava cosa (argomento → file) e quali pagine hanno dato citazioni buone
     Trova.ricordaPosto(o.argomento, o.fonti.filter(f => fonti.some(x => x.id === f.id)));
     for (const f of fonti) { const pp = new Set<string>(); for (const d of domande) for (const c of d.cit || []) { const m = /p\.\s*(\d+)/.exec(c.f); if (m && n2(c.f).includes(n2(f.nome).slice(0, 15))) pp.add(m[1]); } if (pp.size) MemoriaIA.nota('ricerca', 'pagine', f.id + '|' + o.argomento, Array.from(pp).join(',')); }
@@ -642,7 +642,7 @@ const CervelloQuiz = (() => {
     for (const [scheda, coda] of gruppi) {
       const nMcq = coda.filter(x => x.domanda.t === 'mcq').length;
       const extra = 'Riscrivi queste domande correggendo il problema indicato:\n' + coda.slice(0, 12).map(x => '- «' + x.domanda.q.slice(0, 120) + '»' + (x.domanda.applicazione ? ' (applicazione: ' + x.domanda.applicazione + ')' : '') + ': ' + x.motivo).join('\n');
-      r = await crea({ ...r, scheda, fonti, extra, nMcq, nFill: coda.length - nMcq }, passo, { quiz: Stato.prendi<QCreato>(r.id) || r, rigenera: coda.map(x => x.domanda.id) });
+      r = await crea({ ...r, scheda, fonti, extra, nMcq, nFill: coda.length - nMcq }, passo, { quiz: ArchivioQuiz.quiz(r.id) || r, rigenera: coda.map(x => x.domanda.id) });
     }
     return r;
   }
@@ -671,8 +671,8 @@ const CervelloQuiz = (() => {
     const maxLotti = Math.ceil(tot / LOTTO_DOMANDE * 2) + 3;   // 07/12: resa minima 50% (prima +3 fissi: con 200 domande si fermava prima)
     Schermo.tieni('creaquiz');   // 11/12 (allineamento): schermo acceso anche nelle attese tra un lotto e l'altro, non solo durante i lotti
     try { for (let lotti = 1; ; lotti++) {
-      const x = Stato.prendi<QCreato>(r.id) || r;
-      if (lotti > maxLotti && x.ripresa) { const y = { ...x }; delete y.ripresa; await Stato.salva(y); }
+      const x = ArchivioQuiz.quiz(r.id) || r;
+      if (lotti > maxLotti && x.ripresa) { const y = { ...x }; delete y.ripresa; await ArchivioQuiz.salvaQuiz(y); }
       const fatti = x.domande.length;
       const e = await CodaQuizRunner.avanza(acc, undefined, { soloLavori: [l.id], passo: t => { stato.textContent = fatti + '/' + tot + ' · ' + t; } });
       if (e.esito === 'completato') break;
@@ -688,7 +688,7 @@ const CervelloQuiz = (() => {
       stato.textContent = (e.esito !== 'rimandato' ? 'In attesa' : SOVRACCARICO.test(e.errore || '') ? 'Modelli AI sovraccarichi' : 'Limite del provider') + ': riprendo da solo alle ' + new Date(Date.now() + attesa).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
       lotti--; await dorme(attesa);
     } } finally { Schermo.tieni('creaquiz', false); }
-    return Stato.prendi<QCreato>(r.id) || r;
+    return ArchivioQuiz.quiz(r.id) || r;
   }
   /** 04/12 motore unico B3: un lotto della coda dei piani (pagine dell'unità) con lo stesso cervello di Crea quiz:
    *  5 opzioni, correzione passo-passo, ew, citazioni verbatim, controlli locali e revisore cieco. */

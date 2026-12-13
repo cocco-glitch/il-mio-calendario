@@ -361,7 +361,7 @@ const CodaQuizRunner = (() => {
       l = await CodaQuiz.prossimo(account, proprietario, t0,d.soloLavori);
       if (!l) return { esito: 'vuoto' };
       if (l.sorgente.tipo === 'qcreato') {   // 04/12 motore unico B2: un lotto del cervello di Crea quiz
-        const r = Stato.prendi<QCreato>(l.sorgente.id);
+        const r = ArchivioQuiz.quiz(l.sorgente.id);
         if (!r || r.deleted) { await CodaQuiz.annulla(account, l.id, ora()); return { esito: 'vuoto' }; }
         if (r.ripresa) { await CodaQuiz.segnaRichiesta(account, l.id); await CreaQuiz.lotto(r, d.passo || (() => undefined)); }
         const fatto = !Stato.prendi<QCreato>(r.id)?.ripresa, salvato = await CodaQuiz.passoEsterno(account, l.id, fatto, ora());

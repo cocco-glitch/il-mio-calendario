@@ -368,6 +368,7 @@ const MIGRAZIONI: [string, () => unknown][] = [
   ['pacchetti da Drive → innesti (v0.58.2)', () => ImportaDrive.migraVecchi()],
   ['titoli dei piani AI senza data ISO (U-057)', () => PianiAI.migraTitoli()],
   ['mappe delle pagine di versioni vecchie dei PDF (U-204)', () => sospendiMappeVecchie()],
+  ['domande dei quiz creati in app in record propri (D5 a)', () => ArchivioQuiz.migra().catch(e => Registro.errore('avvio', e, 'avviso', ['domande dei quiz: migrazione rimandata']))],
 ];
 /** U-204 resto: una mappa presa su una versione del PDF che non c'è più (anche arrivata da un altro dispositivo) si sospende. */
 function sospendiMappeVecchie(): Promise<unknown> | void {

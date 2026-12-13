@@ -3,6 +3,7 @@
 # (attese esplicite + caricamenti di pagina, scalate a un totale di ~55 min). Si aggiornano con le durate vere
 # stampate dal job «e2e» della CI (artefatto «durate-gruppo-k»): una voce che manca vale 20 s.
 suite-node 4 m
+archiviounico.mjs 1 m
 centro.mjs 2 m
 concetti.mjs 2 m
 contratto.mjs 2 m
@@ -72,6 +73,7 @@ matrice 18 s
 preparazione 7 l
 statistiche_quiz 4 l
 cerca_studio 20 s
+archivio_unico 4 m
 aspetto 30 s
 aiuti 12 l
 file_multipli 25 s

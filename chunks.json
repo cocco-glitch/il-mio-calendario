@@ -57,6 +57,6 @@
   "studio-verifica.js": {"moduli": ["07-qualitafontestudio.js", "07-studioverificaui.js"]},
   "sessione-studio.js": {"moduli": ["07-sessionestudioui.js"]},
   "preparazione.js": {"moduli": ["07-preparazione.js"]},
-  "archivio-quiz.js": {"moduli": ["07-archivioquizcerca.js"], "nota": "U-030 (10/12): Cerca › Domande su tutti gli archivi (facciata ArchivioQuiz in app.js), al primo «Cerca»"}
+  "archivio-quiz.js": {"moduli": ["07-archivioquizcerca.js", "07-archivioquizscrivi.js"], "nota": "U-030 (10/12): Cerca › Domande su tutti gli archivi (facciata ArchivioQuiz in app.js), al primo «Cerca»; D5 (a) (13/12): scrittura per record e migrazione delle domande dei quiz creati in app, all'apertura di un quiz o prima di generarne"}
  }
 }

@@ -73,7 +73,7 @@ const ArchivioCerca = (() => {
   }
   /** Tocco prolungato: scorciatoie a funzioni che esistono anche altrove (regola ⭐ dei tasti multifunzione). */
   function voci(v: VoceQ): (VoceLungo | null)[] {
-    const qc = v.origine === 'miei' ? Stato.prendi<QCreato>(v.sk) : null, t = !qc && v.origine !== 'coda' ? trovaScheda(v.sk) : null;
+    const qc = v.origine === 'miei' ? ArchivioQuiz.quiz(v.sk) : null, t = !qc && v.origine !== 'coda' ? trovaScheda(v.sk) : null;
     if (v.origine === 'proposta') return [{ t: 'Apri le domande da approvare', sotto: v.titolo, ic: 'dx', f: () => void apri(v) }, { t: 'Mostra la risposta', ic: 'note', f: () => void risposta(v) }];
     return [{ t: 'Rispondi', sotto: 'la risposta resta nascosta', ic: 'studio', f: () => void apri(v) },
       { t: 'Mostra la risposta', ic: 'note', f: () => void risposta(v) },
