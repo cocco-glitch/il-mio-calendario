@@ -5,7 +5,8 @@
 # opz: { modello, prov, lunga (corretta di poco più lunga), meno: n (domande in meno per lotto, minimo 1), sbaglia: i => bool (il revisore sbaglia la i-esima),
 #        genera: n => void (registro delle richieste), budget: m => void (controllo dei caratteri su ogni chiamata),
 #        doppione (07/12: tutte le domande con lo stesso testo), ripara: voce => campi_nuovi (09/12: il revisore delle correzioni ripara le domande con «correggi»),
-#        varia (12/12: ogni domanda cita una frase diversa del blocco), assurdo (13/12: il distrattore C afferma un estremo nullo, «si azzera del tutto») }
+#        varia (12/12: ogni domanda cita una frase diversa del blocco), assurdo (13/12: il distrattore C afferma un estremo nullo, «si azzera del tutto»),
+#        scala (13/12, leva 1c: il distrattore C ripete B sulla stessa scala, «diminuisce» e «diminuisce leggermente») }
 MOCK_CERVELLO = r"""
 window.mockCervello = (opz = {}) => async (m, o) => {
   if (opz.budget) opz.budget(m, o);
@@ -30,7 +31,7 @@ window.mockCervello = (opz = {}) => async (m, o) => {
     return { lv: ['Sbarramento', 'Applicativo', 'Trabocchetto', 'Problema'][k % 4], q: opz.doppione ? 'Quale affermazione sul brano risulta corretta secondo la fonte?' : 'Quale affermazione su tok' + k + 'a tok' + k + 'b tok' + k + 'c tok' + k + 'd risulta corretta nel brano?',
       // opz.lunga (05/12, intervento 5): corretta di poco più lunga dei distrattori (non «marcatamente»)
       o: opz.lunga ? ['Giusta ' + k + ' più lunga di poco', 'Sbagliata A' + k + ' più lunga', 'Sbagliata B' + k + ' più lunga', 'Sbagliata C' + k + ' più lunga', 'Sbagliata D' + k + ' più lunga']
-        : ['Giusta ' + k, 'Sbagliata A' + k + ' più lunga', 'Sbagliata B' + k + ' più lunga', 'Sbagliata C' + k + (opz.assurdo ? ' si azzera del tutto' : ' più lunga'), 'Sbagliata D' + k + ' più lunga'],
+        : ['Giusta ' + k, 'Sbagliata A' + k + ' più lunga', 'Sbagliata B' + k + (opz.scala ? ' diminuisce più lunga' : ' più lunga'), opz.scala ? 'Sbagliata B' + k + ' diminuisce leggermente più lunga' : 'Sbagliata C' + k + (opz.assurdo ? ' si azzera del tutto' : ' più lunga'), 'Sbagliata D' + k + ' più lunga'],
       e: ['Cosa chiede: il punto del brano', 'Il concetto: quello citato', 'Passaggio 1: confronta le opzioni', 'In sintesi: vale la citazione'],
       ew: ['A errata', 'B errata', 'C errata', 'D errata'], r: f, cit: [{ t: fraseDi(k), f }] }; });
   localStorage.setItem('_mockCervello', String(k));

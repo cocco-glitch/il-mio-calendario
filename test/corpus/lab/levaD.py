@@ -26,8 +26,8 @@ def centralita(v):
     S = [piene(x) for x in v]
     return [sum(len(S[i] & S[j]) / max(1, len(S[i] | S[j])) for j in range(len(v)) if j != i) for i in range(len(v))]
 def centro(v):   # indice dell'opzione centrale unica, o None
-    c = centralita(v); m = max(c)
-    return c.index(m) if m > 0 and c.count(m) == 1 else None
+    c = centralita(v); m = max(c)   # pari entro 1e-9, come in 07-filtroquiz.ts (JavaScript non compensa le somme)
+    return c.index(m) if m > 1e-9 and sum(m - x < 1e-9 for x in c) == 1 else None
 def convergenza(v):
     """v[0] = corretta. Indice del distrattore da togliere perché la corretta non sia più il centro unico, o 0."""
     if len(v) < 4 or centro(v) != 0: return 0
@@ -59,11 +59,11 @@ def quota(gruppo):
     ne restano più di quante ne darebbe il caso (Σ 1/numero di opzioni sulle domande con un centro unico). Così la forma non dice né «scegli il centro»
     né «evita il centro». Restituisce gli id ammessi alla riparazione."""
     att = 0; cand = []
-    for r in gruppo:
+    for pos, r in enumerate(gruppo):
         v, idx, via, pari = passi(r, False); w = [x for j, x in enumerate(v) if j not in {i for _, i in via}]
         att += (centro(w) is not None) / len(w); m = margine(r)
-        if m is not None: cand.append((m, r['id'] + r['serie']))
-    cand.sort(reverse=True); return {k for _, k in cand[:max(0, len(cand) - round(att))]}
+        if m is not None: cand.append((-round(m, 9), pos, r['id'] + r['serie']))   # a pari margine conta l'ordine nel lotto, come convergenti()
+    cand.sort(); return {k for _, _, k in cand[:max(0, len(cand) - round(att))]}
 AMMESSE = set()
 def main():
     arm = lambda r: 'L' if r['braccio'] == 'L' else 'AI'

@@ -136,15 +136,91 @@ const FiltroQuiz = (() => {
    *  - estremo nullo o infinito detto a parole («si azzera», «pari a zero», «annulla completamente», «istantaneamente», «drops to zero»…), parente dei
    *    determinanti assoluti («sempre», «mai») che le linee guida sugli item sconsigliano; non se domanda o corretta ne parlano, né nelle domande negative;
    *  - doppione: le stesse frasi coordinate in altro ordine («A cambia, ma B resta» e «B resta, ma A cambia»), anche rispetto alla corretta.
-   *  Numero del distrattore (1..4) da togliere, 0 se nessuno. Uno solo: restano 4 opzioni; mai se la corretta diventerebbe la più lunga. */
+   *  13/12 (laboratorio a 0 token, leva 1c + scale, test/corpus/lab/leva1c.py: 0 buone toccate su 445 giudicate): anche con 4 opzioni, purché ne restino 3,
+   *  - doppione di scala: stessa posizione su direzione, multipli o proporzionalità, tolti gli avverbi di grado («Si dimezza linearmente» = «Diventa la metà»);
+   *  - formula equivalente: «R = f / 2» = «f = 2R» (stesso rapporto fra i due simboli);
+   *  - relazione fuori scala: la corretta e ≥ 2 distrattori confrontano gli stessi due simboli («n1 > n2»), uno confronta altro («n2 = 0»).
+   *  Numero del distrattore da togliere, 0 se nessuno; si richiama finché dà 0 (al massimo 2 volte: mai sotto 3 opzioni); mai se la corretta diventerebbe la più lunga. */
   const NULLO = /\b(?:azzer\w*|(?:pari|ugual[ei]|scend\w*) a(?:llo)? zero|esattamente zero|annull\w* (?:complet|total|del tutto|istantan|qualsiasi|ogni)\w*|(?:complet|total)\w* annullamento|istantaneamente|(?<!tende )allinfinito|(?:becomes?|(?:drop|fall)s? to|exactly) zero|instant(?:ly|aneously)|infinitely|vanish\w* completely|completely cancel\w*)\b/;
+  /** Scale (⭐ universalità: verbi e quantificatori di italiano e inglese, nessun termine di materia); i multipli prima della direzione. */
+  const SCALA: [string, RegExp][] = ([
+    ['«/2»', '(?:si )?dimezz\\w*|(?:diventa|si riduce a|scende a|cala a|ridott\\w* a|pari a|e) (?:la |alla )?meta|(?:diminuisce|cala|si riduce) di (?:meta|due volte)|(?:is |gets )?halved|halves|(?:becomes |drops to |falls to )?(?:one )?half'],
+    ['«x2»', 'raddopp\\w*|(?:diventa |e )?(?:il )?doppio|(?:aumenta|cresce) di due volte|doubles?d?|twice'],
+    ['«/3»', '(?:diventa |si riduce a |e )?un terzo|(?:becomes |drops to )?(?:one|a) third'], ['«x3»', 'triplic\\w*|tripl\\w*'],
+    ['«/4»', '(?:diventa |si riduce a |e )?un quarto|(?:becomes |drops to )?(?:one|a) (?:quarter|fourth)'], ['«x4»', 'quadrupl\\w*'],
+    ['«dir»', 'direttamente proporzional\\w*|directly proportional'], ['«inv»', 'inversamente proporzional\\w*|inversely proportional'],
+    ['«=»', '(?:rimane|resta|si mantiene) (?:invariat\\w*|costante|uguale|lo stesso|la stessa)|invariat\\w*|non (?:cambia|varia)|(?:remains?|stays?) (?:the same|constant|unchanged)|unchanged|does not change|is constant'],
+    ['«+»', 'aument\\w*|cresc\\w*|(?:si )?innalz\\w*|sal(?:e|gono)|increas\\w*|rises?|grows?|goes up'],
+    ['«-»', 'diminu\\w*|(?:si )?riduc\\w*|cal(?:a|ano)|scend\\w*|decreas\\w*|declines?|drops?|falls?|goes down|reduc\\w*'],
+  ] as [string, string][]).map(([t, p]) => [t, RegExp('\\b(?:' + p + ')\\b', 'g')]);
+  const GRADO = /\b(?:lievemente|leggermente|di poco|notevolmente|sensibilmente|nettamente|fortemente|molto|poco|linearmente|proporzionalmente|in modo (?:lineare|proporzionale)|costantemente|slightly|significantly|greatly|sharply|considerably|linearly|proportionally|steadily|a little|much|(?:si|it|the|il|lo|la|l)\b)/g;
+  function ridotta(x: string): string {
+    let s = n2(x).replace(/^[ .;:]+|[ .;:]+$/g, ''), t = 0;
+    for (const [k, re] of SCALA) s = s.replace(re, () => { t++; return ' ' + k + ' '; });
+    return t ? s.replace(GRADO, ' ').split(/\s+/).filter(Boolean).join(' ') : '';
+  }
+  const FORMULA = /^\s*([a-z][a-z0-9]?)\s*=\s*(?:(\d+(?:[.,]\d+)?)\s*[*·]?\s*([a-z][a-z0-9]?)|([a-z][a-z0-9]?)\s*\/\s*(\d+(?:[.,]\d+)?))\s*$/i;
+  function formula(x: string): string {   // «R = 2f» → «f|r|0.5»: rapporto fra i due simboli in ordine alfabetico
+    const m = FORMULA.exec(x); if (!m) return '';
+    const a = m[1].toLowerCase(), b = (m[3] || m[4]).toLowerCase(), k = m[3] ? Number(m[2].replace(',', '.')) : 1 / Number(m[5].replace(',', '.'));
+    if (a === b || !k) return '';
+    const r = (y: number) => String(Math.round(y * 1e6) / 1e6);
+    return a < b ? a + '|' + b + '|' + r(k) : b + '|' + a + '|' + r(1 / k);
+  }
+  const REL = /^\s*([a-z]\w{0,3})\s*(>=|<=|>|<|=|≥|≤|≠)\s*([a-z0-9]\w{0,3})\s*$/i;
+  const coppia = (m: RegExpExecArray) => [m[1].toLowerCase(), m[3].toLowerCase()].sort().join('|');
   function daTogliere(d: { t?: string; q?: unknown; o?: unknown }): number {
-    const v = d.o as string[], o = d.t === 'mcq' && Array.isArray(v) && v.length === 5 && v.every(x => typeof x === 'string') ? v.map(n2) : 0;
+    const v = d.o as string[], o = d.t === 'mcq' && Array.isArray(v) && v.length >= 4 && v.length <= 5 && v.every(x => typeof x === 'string') ? v.map(n2) : 0;
     if (!o) return 0;
     const ok = (k: number) => k > 0 && (!correttaLunga(v.filter((_, j) => j !== k)) || correttaLunga(v) > 0) ? k : 0, q = n2(String(d.q || '')), z = o.map((x, k) => k && NULLO.test(x) ? k : 0).filter(Boolean);
-    if (z.length && z.length < 3 && !/\b(?:non|tranne|eccetto|falsa|errata|sbagliata|not|except|false|incorrect)\b/.test(q) && !NULLO.test(q + ' ' + o[0])) return ok(z[0]);
-    const c = o.map(x => { const y = x.replace(/[.!?]+$/, '').split(/\s*(?:[,;:]|\b(?:e|ed|ma|mentre|pero|and|but|while|whereas)\b)\s*/).filter(Boolean); return y[1] ? y.sort().join('|') : ''; });
-    return ok(c.findIndex((x, i) => x && c.indexOf(x) < i));
+    if (v.length === 5) {
+      if (z.length && z.length < 3 && !/\b(?:non|tranne|eccetto|falsa|errata|sbagliata|not|except|false|incorrect)\b/.test(q) && !NULLO.test(q + ' ' + o[0])) { const k = ok(z[0]); if (k) return k; }
+      else { const c = o.map(x => { const y = x.replace(/[.!?]+$/, '').split(/\s*(?:[,;:]|\b(?:e|ed|ma|mentre|pero|and|but|while|whereas)\b)\s*/).filter(Boolean); return y[1] ? y.sort().join('|') : ''; });
+        const k = ok(c.findIndex((x, i) => x && c.indexOf(x) < i)); if (k) return k; }
+    }
+    // 1c: doppioni di scala e di formula (il primo che ripete un'opzione prima di lui), poi relazioni fuori scala
+    const r = v.map(ridotta), f = v.map(formula);
+    for (let i = 1; i < v.length; i++) for (let j = 0; j < i; j++) if ((r[i] && r[i] === r[j]) || (f[i] && f[i] === f[j])) { const k = ok(i); if (k) return k; break; }
+    const rk = REL.exec(v[0]);
+    if (rk && !/^\d/.test(rk[1]) && !/^\d/.test(rk[3])) {
+      const rel = v.map(x => REL.exec(x)), cp = coppia(rk), stessi = rel.filter((m, i) => i && m && coppia(m) === cp).length;
+      if (stessi >= 2) for (let i = 1; i < v.length; i++) { const m = rel[i]; if (m && coppia(m) !== cp) { const k = ok(i); if (k) return k; } }
+    }
+    return 0;
+  }
+  /** 13/12 (laboratorio a 0 token, leva D1, test/corpus/lab/levaD.py): convergenza. La corretta è l'opzione «centrale», quella che condivide più parole
+   *  piene con le altre: gli studenti la scelgono per forma (giudicate: 43 domande su 117 con un centro unico, contro 23,4 attese a caso). Parole piene
+   *  = ≥ 3 lettere, tolte le parole funzione IT/EN, ridotte alle prime 6 lettere (⭐ universalità). Restituisce se c'è un centro unico, se è la corretta,
+   *  il margine sulla seconda e il distrattore da togliere perché non lo sia più (0 se nessuno: ne restano ≥ 3 e la corretta non diventa la più lunga).
+   *  Si applica a quota sul lotto (`convergenti`), come LUNGA.quota: togliere sempre capovolgerebbe l'indizio («evita il centro»). */
+  const FUNZ_C = new Set(('il lo la i gli le un uno una di a da in con su per tra fra e ed o od ma che non si sono del dello della dei degli delle al allo alla ai agli alle '
+    + 'nel nello nella nei negli nelle dal dalla dai dalle sul sulla sui sulle come anche piu meno suo sua suoi sue loro questo questa quello quella '
+    + 'the a an of to in on at by for with from and or is are be been as that this these those it its their into than').split(' '));
+  const piene = (s: string) => new Set((n2(s).match(/[a-z0-9]+/g) || []).filter(w => w.length > 2 && !FUNZ_C.has(w)).map(w => w.slice(0, 6)));
+  function centralita(v: string[]): number[] {
+    const S = v.map(piene);
+    return S.map((A, i) => S.reduce((t, B, j) => { if (j === i) return t; let c = 0; A.forEach(w => { if (B.has(w)) c++; }); return t + c / Math.max(1, A.size + B.size - c); }, 0));
+  }
+  function centro(v: string[]): number {   // pari entro 1e-9: le somme in virgola mobile dipendono dall'ordine (Python le compensa, JavaScript no)
+    const c = centralita(v), m = Math.max(...c); return m > 1e-9 && c.filter(x => m - x < 1e-9).length === 1 ? c.indexOf(m) : -1; }
+  function convergenza(o: string[]): { unico: boolean; margine: number; via: number } {
+    const k = centro(o); if (k !== 0) return { unico: k > 0, margine: -1, via: 0 };
+    const c = centralita(o), margine = c[0] - Math.max(...c.slice(1));
+    let via = 0, meglio = Infinity;
+    if (o.length >= 4) for (let i = 1; i < o.length; i++) {
+      const w = o.filter((_, j) => j !== i);
+      if (centro(w) === 0 || (correttaLunga(w) && !correttaLunga(o))) continue;
+      const cw = centralita(w), dist = cw[0] - Math.max(...cw.slice(1)); if (dist < meglio) { meglio = dist; via = i; }
+    }
+    return { unico: true, margine, via };
+  }
+  /** Le domande del lotto (o[0] = corretta) da riparare per la convergenza, con il distrattore da togliere: le più marcate, solo finché la corretta resta
+   *  al centro più spesso di quanto darebbe il caso (Σ 1/opzioni sulle domande con un centro unico). */
+  function convergenti(lotto: string[][]): Map<number, number> {
+    let attese = 0; const cand: [number, number, number][] = [];
+    lotto.forEach((o, i) => { const r = convergenza(o); if (r.unico) attese += 1 / o.length; if (r.margine >= 0) cand.push([r.margine, i, r.via]); });
+    cand.sort((a, b) => Math.round(b[0] * 1e9) - Math.round(a[0] * 1e9) || a[1] - b[1]);   // a pari margine (entro 1e-9) conta l'ordine nel lotto
+    return new Map(cand.slice(0, Math.max(0, cand.length - Math.round(attese))).filter(x => x[2]).map(x => [x[1], x[2]]));
   }
   /** 09/12 notte: rimandi alla fonte in un testo di spiegazione («Dalla fonte si evince che…», «come indicato nel testo», «secondo la fonte»). */
   const FT = '(?:testo|fonte|brano|libro|manuale|capitolo|paragrafo)(?: \\d[\\d.]*)?', VB = '(?:indicat|riportat|descritt|spiegat|affermat|citat|specificat|dett|precisat|illustrat)[oaie]';
@@ -274,5 +350,5 @@ const FiltroQuiz = (() => {
    *  lo chiede lo studente quando sbaglia («Perché ho sbagliato», blocco 3). 12/12 (passo 3, giudici ciechi: BCF 73% contro A 58%, token −38%): acceso per
    *  difetto; imc-quiz-perche = 'sempre' rimette il percorso di prima (braccio A del collaudo). La variante 'L' lo accende comunque. */
   function senzaPerche(): boolean { try { return localStorage.getItem('imc-quiz-perche') !== 'sempre' || localStorage.getItem('imc-quiz-variante') === 'L'; } catch { return true; } }
-  return { controlla, correttaLunga, daTogliere, LUNGA, NON_DIGITABILE, senzaPerche };
+  return { controlla, correttaLunga, daTogliere, convergenza, convergenti, LUNGA, NON_DIGITABILE, senzaPerche };
 })();

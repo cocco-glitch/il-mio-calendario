@@ -4,7 +4,7 @@
 // revisore cieco con un modello diverso, crea/rigeneraTutte/lotto e la generazione dalla coda persistente.
 // =====================================================================
 const CervelloQuiz = (() => {
-  const { n2, parole, limiteTesto, leggi, fontiDi } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })(), { controlla, correttaLunga, daTogliere, LUNGA, senzaPerche } = (() => { try { return FiltroQuiz; } catch { return {} as typeof FiltroQuiz; } })();   // VM dei test: moduli in ordine alfabetico   // test in VM senza app.js
+  const { n2, parole, limiteTesto, leggi, fontiDi } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })(), { controlla, correttaLunga, daTogliere, convergenti, LUNGA, senzaPerche } = (() => { try { return FiltroQuiz; } catch { return {} as typeof FiltroQuiz; } })();   // VM dei test: moduli in ordine alfabetico   // test in VM senza app.js
   type Fonte = { nome: string; id: string; testo: string; pagine: string };
   // 06/12: risposta del revisore e link alla fonte stanno qui (servono solo al cervello; prima in app.js)
   const normR = (s: string) => n2(s).replace(',', '.').replace(/[^a-z0-9.\- ]/g, '').trim();
@@ -468,8 +468,14 @@ const CervelloQuiz = (() => {
     problemi.forEach(p => impara(p, c.o.materia));
     // 13/12 (giro g57, giudici Opus: distrattori doppioni o assurdi = primo difetto delle pronte; ⭐ scarto minimo, riparazione locale a 0 token):
     // nelle pronte si toglie il distrattore che afferma un estremo nullo o infinito o che ripete un'altra opzione in altro ordine (FiltroQuiz.daTogliere)
-    let ridotte = 0;
-    for (const d of sane) if (!sospese.has(d) && !problemi.has(d)) { const k = daTogliere(d); if (k) { d.o.splice(k, 1); if (Array.isArray(d.ew) && d.ew.length === 4) d.ew.splice(k - 1, 1); ridotte++; } }
+    // 13/12 (laboratorio a 0 token, leve 1c e D1): anche i doppioni di scala o di formula e le relazioni fuori scala (fino a 2 tolti, mai sotto 3 opzioni),
+    // poi la convergenza a quota sul lotto: la corretta non deve essere l'opzione «centrale» più spesso di quanto darebbe il caso
+    const ridotteD = new Set<(typeof sane)[number]>(), pronte = sane.filter(d => !sospese.has(d) && !problemi.has(d));
+    const togli = (d: (typeof sane)[number], k: number) => { const m = d.o.length; d.o.splice(k, 1); if (Array.isArray(d.ew) && d.ew.length === m - 1) d.ew.splice(k - 1, 1); ridotteD.add(d); };
+    for (const d of pronte) for (let n = 0, k = 0; n < 2 && Array.isArray(d.o) && d.o.length > 3 && (k = daTogliere(d)); n++) togli(d, k);
+    const scelte = pronte.filter(d => d.t === 'mcq' && Array.isArray(d.o) && d.o.every((x: unknown) => typeof x === 'string'));
+    if (convergenti) convergenti(scelte.map(d => d.o as string[])).forEach((k, i) => togli(scelte[i], k));
+    const ridotte = ridotteD.size;
     { const motivi: Record<string, number> = {};   // 07/12: ogni classe conta una volta per domanda
       for (const d of candidate) if (problemi.has(d) || sospese.has(d)) for (const k of new Set((problemi.get(d) || [sospese.get(d)!]).map(classe))) motivi[k] = (motivi[k] || 0) + 1;
       // 10/12 (giro v6e fisica: 6 scarti su 16 «altro», senza testo): i primi motivi non classificati, per il collaudo
