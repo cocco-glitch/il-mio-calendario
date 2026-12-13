@@ -66,7 +66,9 @@ Architettura (D5 «(c) subito, (a) obiettivo»): `src/07-archivioquiz.ts` in app
 | U-074 redesign del modulo leggero | ✅ voce 34 dell'handoff (11/12) |
 | `u073_scheda_quiz` intermittente | ✅ `4fed81a` (clic dopo la finestra anti-clic di 500 ms di `lungo()`) |
 | `blocco_app` nel fumo WebKit | ✅ verde nelle CI dopo `b70af96`, anche su `5d09a42` |
-| D5 passo (a), un record per domanda | ⏸ rinviato dall'utente il 12/12 a dopo il «motore quiz pronto» (non sposta criteri del cancello; migrazione di dati) |
+| D5 passo (a), un record per domanda | ✅ 13/12 sul ramo per i quiz creati in app (strada A scelta dall'utente): un record `qdom` per domanda con `pianoId`, `uid`, `bloomLevel` (`d81041e`, `8a357fe`; `docs/architettura/d5-archivio-unico.md` §8–9). Migrazione reversibile: doppia scrittura, le liste dei contenitori restano. Sbloccato il quiz per livello di U-082 (`b6b343b`, allineamenti `c3a330a`, `e025518`) |
+| D5, svuotare le liste dei contenitori `qcreato` | ⏸ solo con l'ok dell'utente, in una versione successiva al rilascio (`d5-archivio-unico.md` §5): finché restano, `dati.json` porta ~1,3 KB in più per domanda |
+| D5, pacchetti, modifiche e proposte AI nell'archivio unico | ⏸ fuori dalla strada A per scelta dell'utente, restano dietro la facciata `ArchivioQuiz` (§9) |
 | Allineamento del seme 332: coda dei piani a 0 pronte (`src/su-richiesta/07-codaquizui.ts:268`) | ✅ 13/12: «Nessuna domanda pronta da quest’unità» con le da rivedere in «Dettagli qualità» o «prova con più pagine», non più «Completato: 0 pronte» |
 | Allineamento del seme 332: domande dall'appunto a 0 (`src/07-appunti.ts:539`) | ✅ 13/12: «Nessuna domanda da questo testo: aggiungi definizioni o concetti e riprova» |
 | Doppioni del cervello solo sui quiz creati in app (A3) | ⏸ resta com'è: decisione 6 (allargarli peggiora il prompt senza togliere doppioni veri) |
