@@ -11,6 +11,8 @@ cieco (L6) e revisore delle correzioni (L7) come quelle dell'AI. L'AI scrive sol
   traduce domanda e risposta nella stessa chiamata (prima veniva scartato: il 7% delle pronte del giro vero veniva dal cantiere).
 - H (EN, 12/12): L7 non traduce una domanda del cantiere, che si scarta; il lotto dopo non la ripropone (memoria del lavoro nei checkpoint),
   ne entra un'altra del cantiere: ogni domanda passa dal cieco una volta sola.
+- I (13/12, ambiguità di classe): definizioni lontane fra loro; il revisore cieco legge le frasi che definiscono tutte le opzioni del cantiere
+  (ItemCantiere._riv) e non il testo intero (finestra B). IT ed EN; rosso sul codice di prima (2 FAIL).
 - D: variante spenta → nessuna domanda del cantiere (percorso di sempre).
 - E: nella coda, una domanda del cantiere bocciata dal cieco non torna ai revisori nel lotto dopo; ne entra un'altra del cantiere
   (in Crea quiz, 3 giri sullo stesso Cervello, la memoria delle già provate la prova test/cantiere.mjs).
@@ -52,10 +54,10 @@ GIRO = """async ([materia, testo, quante, variante, sbaglia, rifiuta]) => { cons
   if (!CervelloQuiz._d) { CervelloQuiz._d = CervelloQuiz.daPagine; CervelloQuiz.daPagine = (x, ...r) => { window._unita = x.unita ? x.unita.length : -1; return CervelloQuiz._d(x, ...r); }; }
   window._unita = 0; window._fatte = 0; window._corrette = window._corrette || {}; const T = """ + TRAD + """, base = mockCervello({ prov: 'mock', ripara: v => { if (rifiuta && String(v.corretta || '').includes(rifiuta)) return {}; if (v.risposte) { const t = T[v.risposte[0]]; return t ? { domanda: 'Completa: «La …… è ' + t[1] + '.»', risposte: [t[0].toLowerCase()] } : {}; }
     const t = T[v.corretta]; return t ? { domanda: 'Come si chiama ' + t[1] + '?', corretta: t[0], opzioni: v.distrattori.map(x => (T[x.opzione] || [x.opzione])[0]) } : {}; } });
-  const p = { scritte: 0, correggi: [], cieco: 0, visti: {} };
+  const p = { scritte: 0, correggi: [], cieco: 0, visti: {}, fonti: [], domande: [] };
   const chiama = async (m, o) => { const s = m[0].content, u = m[1].content;
     if (s.includes('revisore delle correzioni')) { JSON.parse(u.split('\\n')[1]).forEach(v => v.correggi && p.correggi.push(v.correggi.join(' '))); return base(m, o); }
-    if (s.includes('revisore')) { p.cieco++; const bl = u.split('DOMANDE:')[1].split('FONTI:')[0].trim().split(/\\n\\n(?=\\d+\\))/);
+    if (s.includes('revisore')) { p.cieco++; p.fonti.push(u.split('FONTI:')[1] || ''); p.domande.push(u.split('DOMANDE:')[1].split('FONTI:')[0]); const bl = u.split('DOMANDE:')[1].split('FONTI:')[0].trim().split(/\\n\\n(?=\\d+\\))/);
       return { prov: 'mock', modello: 'mock', j: { esiti: bl.map(b => { const righe = b.split('\\n'), i = +righe[0].match(/^(\\d+)\\)/)[1], q = righe[0].replace(/^\\d+\\)\\s*(?:\\[completamento\\]\\s*)?/, '');
         const op = righe.slice(1).map(r => r.match(/^\\s+([A-E])\\) (.*)$/)).filter(Boolean), c = _corrette[q]; let x = op.find(r => r[2] === c) || op.find(r => /^Giusta/.test(r[2])) || ['', 'A'];
         p.visti[q] = (p.visti[q] || 0) + 1; if (sbaglia && q.includes(sbaglia)) x = op.find(r => r[2] !== c);
@@ -65,7 +67,7 @@ GIRO = """async ([materia, testo, quante, variante, sbaglia, rifiuta]) => { cons
   let r, k = 0; do { r = await CodaQuizRunner.avanza(acc, 'L', { chiama, soloLavori: [l.id] }); } while (r.esito === 'checkpoint' && ++k < 4);
   const x = (await CodaQuiz.lista(acc)).find(y => y.id === l.id), ris = x.risultati || [];
   localStorage.removeItem('imc-quiz-variante');
-  return { ...p, fatte: _fatte, unita: _unita, pagineLavoro: (x.input && x.input.pagine || []).length, pronte: ris.length, cantiere: ris.filter(d => d.prov === 'cantiere').length, completamenti: ris.filter(d => d.prov === 'cantiere' && d.tipo === 'completamento').length, sospese: (x.revisioni || []).map(s => (s.motivi || []).join(' · ')),
+  return { ...p, fonti: p.fonti, domande: p.domande, fatte: _fatte, unita: _unita, pagineLavoro: (x.input && x.input.pagine || []).length, pronte: ris.length, cantiere: ris.filter(d => d.prov === 'cantiere').length, completamenti: ris.filter(d => d.prov === 'cantiere' && d.tipo === 'completamento').length, sospese: (x.revisioni || []).map(s => (s.motivi || []).join(' · ')),
     q: ris.map(d => d.domanda), ew: ris.map(d => (d.spiegazioneDistrattori || []).length), cit: ris.map(d => (d.citazioni || []).map(c => c.t || c)[0] || '') }; }"""
 
 with sync_playwright() as p:
@@ -104,6 +106,23 @@ with sync_playwright() as p:
        'H EN: la domanda che L7 non traduce si scarta e il lotto dopo non la ripropone; ne entra un\'altra del cantiere (%s; %s)' % ({k: h[k] for k in ('pronte', 'cantiere', 'scritte')}, {k[:40]: v for k, v in h['visti'].items()}))
     c2 = pg.evaluate(GIRO, ['Biologia', BIO, 8, 'L', ''])
     ok(c2['cantiere'] == 6 and c2['scritte'] == 2 and c2['pronte'] == 8, 'C ripiego: quota 8 → 6 dal cantiere e 2 dall\'AI (%s)' % {k: c2[k] for k in ('pronte', 'cantiere', 'scritte', 'sospese')})
+
+    # I (13/12, ambiguità di classe): definizioni lontane fra loro (5 frasi in mezzo); il revisore cieco riceve, oltre alle citazioni ± 2, le frasi che
+    # definiscono le altre opzioni, e non il testo intero (la frase centrale fra due definizioni resta fuori). IT (biologia) ed EN (fisica)
+    for materia, base in (('Biologia', BIO), ('Physics', PHY)):
+        defs = [x.strip() + '.' for x in base.split('. ') if x.strip()]
+        defs = [x[:-1] if x.endswith('..') else x for x in defs]
+        it = materia == 'Biologia'
+        pos = ['alto', 'basso', 'centrale', 'laterale', 'finale'] if it else ['upper', 'lower', 'central', 'side', 'final']
+        ordn = ['primo', 'secondo', 'terzo', 'quarto', 'quinto', 'sesto'] if it else ['first', 'second', 'third', 'fourth', 'fifth', 'sixth']
+        riempi = lambda k, j: ('Nel %s riquadro %s si ripassano con calma gli esempi visti a lezione.' % (ordn[k], pos[j])) if it else ('In the %s %s box students review the examples seen in class.' % (ordn[k], pos[j]))
+        T = ' '.join(d + ' ' + ' '.join(riempi(k, j) for j in range(5)) for k, d in enumerate(defs))
+        r = pg.evaluate(GIRO, [materia, T, 4, 'L', ''])
+        F = '\n'.join(r['fonti']); D = '\n'.join(r['domande'])
+        mancano = [d for d in defs if d not in F]
+        centrali = [riempi(k, 2) for k in range(len(defs))]
+        ok(r['cantiere'] >= 4 and not mancano, 'I %s: il cieco legge le definizioni di tutte le opzioni del cantiere (%d domande, mancano %s)' % (materia, r['cantiere'], mancano[:2]))
+        ok(not any(c in F for c in centrali), 'I %s: finestra B, non il testo intero (frasi centrali presenti: %s)' % (materia, [c for c in centrali if c in F][:1]))
 
     d = pg.evaluate(GIRO, ['Biologia', BIO, 4, '', ''])
     ok(d['cantiere'] == 0 and d['fatte'] == 0 and d['scritte'] == 4 and d['pronte'] == 4, 'D variante spenta: percorso di sempre, il cantiere non gira (%s)' % {k: d[k] for k in ('pronte', 'cantiere', 'scritte', 'fatte')})
