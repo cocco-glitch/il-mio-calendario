@@ -32,6 +32,9 @@ a.add_argument('--finestra', default='', choices=['', 'no'] + [str(k) for k in r
 a.add_argument('--perche', default='', choices=['', 'richiesta', 'sempre'], help="12/12: F è accesa per difetto (vuoto o 'richiesta' = braccio BCF); 'sempre' = «perché» dei distrattori scritti e revisionati in anticipo (braccio A)")
 a.add_argument('--solo-indice', action='store_true', help='estrae indice e unità, le stampa ed esce (0 token)')
 a.add_argument('--tetto-min', type=int, default=int(os.environ.get('IMC_TETTO_MIN', '45')))
+# 13/12 notte (giro g57-fisica: quote esaurite dopo 20 min, poi 1 h 40 min a 0 pronte in più e dati persi alla chiusura forzata):
+# senza pronte nuove per --stallo-min minuti il giro si chiude e salva quel che ha (fermo = 'stallo')
+a.add_argument('--stallo-min', type=int, default=int(os.environ.get('IMC_STALLO_MIN', '30')))
 arg = a.parse_args()
 CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'groq,gemini,cohere,requesty').split(',') if x.strip()]
 r = random.Random('%d:coda' % arg.seme)
@@ -114,12 +117,15 @@ with sync_playwright() as p:
     piano = {'totale': arg.q * len(unita), 'avvisi': [], 'perMicrostep': [{'id': 'u%d' % i, 'quantita': arg.q, 'motivi': [], 'argomento': u['argomento'], 'pagine0': u['pagine0']} for i, u in enumerate(unita)]}
     pg.evaluate("""async ([acc, id, pagine, materia, piano]) => { await CodaQuizRunner.creaPianoDaPaginePdf(acc, id, 'v1', pagine, { materia, pianoId: 'pk-collaudo', quantita: 1 }, piano); }""",
                 [ACC, 'cx-' + LIBRO['sha256'][:8], pagine, LIBRO['materia'], piano])
-    t0 = time.time(); tetto = t0 + 60 * arg.tetto_min; passi = []; fermo = False; quota = 0
+    t0 = time.time(); tetto = t0 + 60 * arg.tetto_min; passi = []; fermo = False; quota = 0; ultime = (-1, t0)
     while True:
         s = pg.evaluate(PASSO, ACC); s['t'] = round(time.time() - t0); passi.append(s)
         print('  %4ds %-11s %-40s %s %s' % (s['t'], s['esito'], s['unita'][:40], ' '.join('%d/%d%s' % (v, q, ('a%d' % g) if g else '') + ('P' if st == 'in_pausa' else '✓' if st == 'completato' else '') for _, st, v, q, g in s['stati']), s['errore'][:90]), flush=True)
         if s['esito'] == 'vuoto' and not s['inCoda']: break
         if time.time() > tetto: fermo = True; break
+        np = sum(min(v, q) for _, _, v, q, _ in s['stati'])
+        if np > ultime[0]: ultime = (np, time.time())
+        elif time.time() - ultime[1] > 60 * arg.stallo_min: fermo = 'stallo'; print('  fermo: nessuna pronta nuova da %d min (%d pronte)' % (arg.stallo_min, np), flush=True); break
         # 09/12: tutti i fornitori in pausa per più di 10 minuti → il giro si chiude (le quote gratuite ripartono a ore)
         if s['esito'] == 'rimandato' and s.get('attesa', 0) > 600000:
             quota += 1
