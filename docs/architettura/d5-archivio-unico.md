@@ -121,7 +121,10 @@ e poi a ogni sync. Lo stesso accade dopo «Elimina quiz» (`07-crea.ts:79`). Il 
 - domande di quiz eliminati: diventano lapidi.
 
 **Misure.**
-- Pesi gzip -9: `app.js` 307.044 / 307.200 B (margine 156 B); `archivio-quiz.js` 3.611 / 4.096 B; `quiz-cervello.js` 26.604 / 26.624 B.
+- Pesi gzip -9: `app.js` 307.079 / 307.200 B (margine 121 B); `archivio-quiz.js` 3.680 / 4.096 B; `quiz-cervello.js` 26.604 / 26.624 B;
+  `sessione-studio.js` 8.190 / 8.192 B (base 8.187: il margine era già di 5 B).
+- Oggi in `test/prestazioni.py` (CPU 4×), 3 coppie alternate sulla stessa macchina: base 96/90/94 ms, nuova 95/95/88 ms; nessuna differenza
+  (il dataset non ha quiz creati in app né `statq`, il disegno di Oggi non passa dall'archivio).
 - Node, 2.000 domande (10 quiz × 200): migrazione una tantum 141 ms; modifica di una domanda 3,4 ms; lettura di tutti i quiz 12,6 ms;
   unione più lettura su un secondo dispositivo 42 ms. I tetti del test sono un quarto di quelli di `CONSTRAINTS.md` (CPU 4× nel browser).
 - Quiz da rifare (card di Oggi, `07-coda.ts:45`) chiede la scheda una volta per ogni domanda dovuta. 2.000 richieste: 19,4 ms senza

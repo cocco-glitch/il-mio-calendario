@@ -59,7 +59,7 @@ with sync_playwright() as p:
     scritti = pg.evaluate("""() => { window.__scritti = []; const o = DB.salva.bind(DB); DB.salva = l => { window.__scritti.push(...l.map(r => r.id + (r.deleted ? ' †' + (r.d ? ' con domanda' : '') : ''))); return o(l); }; return true; }""")
     pg.locator('button.chip', has_text='Elimina').click()
     pg.wait_for_function("Stato.prendi('qc-e2e').daRivedere.length === 0")
-    pg.evaluate("Stato.scritto()"); pg.wait_for_timeout(200)
+    pg.evaluate("Stato.scritto()")   # evaluate attende la promessa: scritture IndexedDB confermate
     s = sorted(set(pg.evaluate("window.__scritti")))
     ok(s == ['qc-e2e', 'qd-qc-e2e~e4 †'], 'Elimina: scritti solo il contenitore e la lapide leggera della domanda (%s)' % s)
     # 3) riavvio: il quiz si riapre con le sue 3 domande, nessuna sospesa; Cerca lo trova
