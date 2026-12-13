@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="it" data-tema="chiaro" data-moto="pieno">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>R13 · A «Carta ed evidenziatore» · movimento, sfondi e suoni</title>
+<meta name="description" content="Catalogo statico a 360 px: effetti di movimento, sfondi della schermata Oggi e set di suoni sintetizzati per la combinazione A del redesign R13.">
+<meta property="og:title" content="Movimento, sfondi e suoni · combinazione A">
+<meta property="og:description" content="Prove di movimento, 13 sfondi di Oggi e 9 set di suoni in Web Audio per il redesign R13.">
+<meta property="og:type" content="website">
+<!-- Prototipo statico (notte 13-14/12/2026): non fa parte dell'app e non aggiunge byte a dist/.
+     Riusa token e font di design/r13 (combinazione A). Foto e controlli: python3 design/notte-1314/effetti/foto.py -->
+<style>
+@font-face { font-family: "Atkinson Next"; font-weight: 400; font-display: swap; src: url(../../r13/font/atkinson-hyperlegible-next-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Atkinson Next"; font-weight: 500; font-display: swap; src: url(../../r13/font/atkinson-hyperlegible-next-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Atkinson Next"; font-weight: 600; font-display: swap; src: url(../../r13/font/atkinson-hyperlegible-next-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Newsreader"; font-weight: 400; font-display: swap; src: url(../../r13/font/newsreader-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Newsreader"; font-weight: 500; font-display: swap; src: url(../../r13/font/newsreader-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Plex Mono"; font-weight: 400; font-display: swap; src: url(../../r13/font/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Plex Mono"; font-weight: 500; font-display: swap; src: url(../../r13/font/ibm-plex-mono-latin-500-normal.woff2) format("woff2"); }
+
+/* ---------- Token della combinazione A (da design/r13) ---------- */
+:root {
+  --ui: "Atkinson Next", system-ui, sans-serif; --tit: "Newsreader", Georgia, serif; --num: "Newsreader", Georgia, serif; --mono: "Plex Mono", ui-monospace, monospace;
+  --t-1: 13px; --t-2: 16px; --t-3: 20px; --t-4: 25px; --t-6: 48px;
+  --breve: 180ms; --medio: 280ms;
+  --curva: cubic-bezier(.2, .8, .2, 1); --molla: cubic-bezier(.2, .9, .3, 1.12); --uscita: cubic-bezier(.4, 0, 1, 1);
+  --r-ctl: 8px; --r-card: 12px;
+}
+[data-tema="chiaro"] {
+  color-scheme: light;
+  --bg: #f7f4ee; --sup: #fdfbf7; --sup2: #efe9df; --linea: rgba(31, 27, 22, .11);
+  --t1: #1f1b16; --t2: #5e554a; --t3: #6c6357;
+  --acc: #0f6e78; --su-acc: #ffffff; --acc-testo: #0f6e78;
+  --evid: #ffe27a; --evid-forte: #ffd84a; --su-evid: #1f1b16;
+  --pre: #ffe27a; --su-pre: #1f1b16; --pre-ombra: 0 10px 28px -12px rgba(150, 110, 0, .45);
+  --serie: #8a5a00; --ok: #1d7a4f; --ok-bg: #e4f0e6; --err: #b3261e; --err-bg: #f7e3df;
+  --puntino: rgba(31, 27, 22, .13); --riga: rgba(15, 110, 120, .17); --mm: rgba(15, 110, 120, .07); --mm-forte: rgba(15, 110, 120, .15);
+  --margine: rgba(179, 38, 30, .40); --grana1: rgba(31, 27, 22, .07); --grana2: rgba(120, 88, 30, .07);
+  --fase-tinta: rgba(214, 160, 40, .055);
+  --luce-mattina: rgba(120, 175, 215, .17); --luce-pomeriggio: rgba(255, 200, 120, .20); --luce-sera: rgba(232, 140, 50, .15);
+  --scrim: rgba(31, 27, 22, .32); --ombra-menu: 0 14px 30px -12px rgba(60, 45, 20, .38);
+  --avviso: #1f1b16; --su-avviso: #f7f4ee; --avviso-acc: #ffe27a;
+  --c1: #ffd84a; --c2: #0f6e78; --c3: #8fc9cd; --c4: #c8a86a;
+}
+[data-tema="scuro"] {
+  color-scheme: dark;
+  --bg: #161513; --sup: #1c1a18; --sup2: #262421; --linea: rgba(239, 233, 222, .10);
+  --t1: #efe9de; --t2: #aaa398; --t3: #958e83;
+  --acc: #5fb9c1; --su-acc: #0b1f22; --acc-testo: #6cc3ca;
+  --evid: rgba(255, 214, 90, .30); --evid-forte: rgba(255, 214, 90, .32); --su-evid: #efe9de;
+  --pre: #f3cf63; --su-pre: #1f1b16; --pre-ombra: 0 10px 28px -12px rgba(0, 0, 0, .7);
+  --serie: #f3cf63; --ok: #73d3a1; --ok-bg: #18281f; --err: #ff8f84; --err-bg: #33201d;
+  --puntino: rgba(239, 233, 222, .10); --riga: rgba(108, 195, 202, .13); --mm: rgba(108, 195, 202, .05); --mm-forte: rgba(108, 195, 202, .11);
+  --margine: rgba(255, 143, 132, .30); --grana1: rgba(239, 233, 222, .05); --grana2: rgba(243, 207, 99, .04);
+  --fase-tinta: rgba(243, 207, 99, .06);
+  --luce-mattina: rgba(110, 165, 210, .09); --luce-pomeriggio: rgba(255, 200, 120, .07); --luce-sera: rgba(240, 150, 60, .09);
+  --scrim: rgba(0, 0, 0, .5); --ombra-menu: 0 14px 30px -12px rgba(0, 0, 0, .75);
+  --avviso: #efe9de; --su-avviso: #161513; --avviso-acc: #0f6e78;
+  --c1: #f3cf63; --c2: #5fb9c1; --c3: #2f7d84; --c4: #a88b55;
+}
+
+/* ---------- Pagina ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { background: var(--bg); }
+body { font-family: var(--ui); font-size: var(--t-2); line-height: 1.45; background: var(--bg); color: var(--t1); -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums slashed-zero; }
+h1, h2, h3, h4, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+.pagina { max-width: 360px; margin: 0 auto; padding: 0 16px 48px; }
+:focus-visible { outline: 2px solid var(--acc-testo); outline-offset: 2px; border-radius: 4px; }
+.meta { font-size: var(--t-1); color: var(--t2); }
+.sotto { font-size: 15px; color: var(--t2); }
+.titolo { font-family: var(--tit); font-size: var(--t-4); font-weight: 500; line-height: 1.15; }
+.h2 { font-family: var(--tit); font-size: var(--t-3); font-weight: 500; line-height: 1.25; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums lining-nums slashed-zero; }
+.icona { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.testa { padding: 20px 0 12px; display: grid; gap: 8px; }
+.indice { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.indice a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--r-ctl); background: var(--sup2); color: var(--t1); text-decoration: none; font-size: 15px; font-weight: 500; }
+.comandi { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 16px; margin: 0 -16px; background: var(--bg); border-bottom: 1px solid var(--linea); }
+.comandi button { font: inherit; font-size: 14px; font-weight: 500; min-height: 44px; border-radius: var(--r-ctl); border: 1px solid var(--linea); background: var(--sup); color: var(--t1); display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; padding: 0 6px; }
+.comandi button[aria-pressed="true"] { background: var(--t1); color: var(--bg); border-color: var(--t1); }
+.sez { padding-top: 28px; scroll-margin-top: 64px; }
+.sez > h2 { font-family: var(--tit); font-size: 28px; font-weight: 500; line-height: 1.15; }
+.sez > .intro { margin: 6px 0 16px; font-size: 15px; color: var(--t2); }
+.sez > .intro b { color: var(--t1); font-weight: 600; }
+
+/* pulsanti */
+.btn { font: inherit; font-weight: 500; font-size: var(--t-2); min-height: 48px; padding: 0 18px; border-radius: var(--r-ctl); border: 0; cursor: pointer;
+  background: var(--acc); color: var(--su-acc); display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: transform var(--breve) var(--curva); }
+.btn:active, .btn.giu { transform: scale(.97); transition-duration: 100ms; }
+.btn.testo { background: transparent; color: var(--acc-testo); padding: 0 10px; }
+.btn.tenue { background: var(--sup2); color: var(--t1); }
+.btn.piccolo { min-height: 44px; font-size: 15px; padding: 0 12px; }
+.ico-btn { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 0; background: transparent; color: var(--t2); border-radius: var(--r-ctl); cursor: pointer; padding: 0; }
+.carta { position: relative; background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-card); padding: 16px; }
+
+/* ---------- Schede degli effetti ---------- */
+.fx { margin-bottom: 16px; padding: 14px 12px; }
+.fx > h3 { font-family: var(--tit); font-size: var(--t-3); font-weight: 500; line-height: 1.25; }
+.fx > .quando { font-size: 15px; color: var(--t2); margin-top: 4px; }
+.fx > .quando b, .fx > .rid b { color: var(--t1); font-weight: 600; }
+.fx > .rid { font-size: var(--t-1); color: var(--t2); margin-top: 4px; }
+.var { border-top: 1px solid var(--linea); margin-top: 12px; padding-top: 12px; }
+.var-testa { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.var-nome { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.var-dur { font-size: var(--t-1); color: var(--t2); }
+.rip { flex: none; }
+.st { position: relative; height: var(--h, 120px); overflow: hidden; border-radius: 10px; border: 1px solid var(--linea); padding: 12px;
+  background-color: var(--bg); background-image: radial-gradient(var(--puntino) 1.1px, transparent 1.3px); background-size: 20px 20px; background-position: 10px 10px; }
+.st.nudo { padding: 0; }
+.nota-st { font-size: var(--t-1); color: var(--t2); margin-top: 8px; }
+.centro { display: grid; place-items: center; height: 100%; }
+
+/* 1 · numero */
+.g-giorni { display: flex; align-items: flex-end; gap: 8px; }
+.grande { font-size: var(--t-6); line-height: 1; font-weight: 500; display: inline-flex; }
+.g-giorni .sotto, .sc-gg { padding-bottom: 6px; }
+.cifra { display: inline-block; height: 1.1em; line-height: 1.1; overflow: hidden; }
+.nastro { display: block; transition: transform var(--medio) var(--curva); }
+.nastro i { display: block; font-style: normal; height: 1.1em; }
+.cifra.giu .nastro { transform: translateY(-50%); }
+.via .cifra.giu .nastro { transform: none; }
+.via .cifra.su .nastro { transform: translateY(-50%); }
+.chip-premio { display: inline-flex; align-items: baseline; gap: 8px; background: var(--pre); color: var(--su-pre); border-radius: 14px; padding: 10px 18px; box-shadow: var(--pre-ombra); }
+.chip-premio .num { font-size: 40px; line-height: 1; font-weight: 500; display: inline-block; }
+.salta { animation: salta 260ms var(--molla); }
+@keyframes salta { 50% { transform: scale(1.08); } }
+.scambio { display: inline-grid; vertical-align: bottom; }
+.scambio > * { grid-area: 1 / 1; display: block; }
+.esce { animation: esce var(--breve) var(--curva) both; }
+.entra-s { animation: entra-s var(--breve) var(--curva) both; }
+@keyframes esce { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes entra-s { from { opacity: 0; transform: translateY(6px); } }
+.riga-mini { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--sup); border: 1px solid var(--linea); border-radius: 10px; padding: 12px 14px; }
+.riga-mini .num-m { font-family: var(--num); font-size: 24px; font-weight: 500; line-height: 1.1; min-width: 2ch; text-align: right; }
+
+/* 2 · stato */
+.btn-stato { min-width: 216px; justify-content: flex-start; }
+.ico-sw { display: inline-grid; width: 20px; height: 20px; flex: none; }
+.ico-sw svg { grid-area: 1 / 1; transition: transform var(--breve) var(--curva), opacity var(--breve) var(--curva); }
+.ico-sw .i-b { opacity: 0; transform: scale(.6); }
+.alt .ico-sw .i-a { opacity: 0; transform: rotate(90deg) scale(.6); }
+.alt .ico-sw .i-b { opacity: 1; transform: none; }
+.ico-sw .disegna path { stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset var(--medio) var(--curva) 60ms; }
+.alt .ico-sw .disegna path { stroke-dashoffset: 0; }
+.riga-imp { display: grid; grid-template-columns: 20px 1fr 48px; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; font: inherit; font-size: 15px; color: var(--t1); text-align: left;
+  background: var(--sup); border: 1px solid var(--linea); border-radius: 10px; cursor: pointer; }
+.interr { position: relative; width: 48px; height: 28px; border-radius: 14px; background: var(--sup2); border: 1px solid var(--linea); }
+.interr .acceso { position: absolute; inset: -1px; border-radius: 14px; background: var(--acc); opacity: 0; transition: opacity var(--breve) var(--curva); }
+.interr .pomello { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(31, 27, 22, .3); transition: transform var(--breve) var(--curva); }
+.on .interr .acceso { opacity: 1; }
+.on .interr .pomello { transform: translateX(20px); }
+.adesso-mini { background: var(--sup); border: 1px solid var(--linea); border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; }
+.adesso-mini .riga-btn { display: flex; gap: 8px; }
+.adesso-mini .riga-btn .btn:first-child { flex: 1; }
+
+/* 3 · spunta e righe del quiz (foglio d'esame) */
+.righe-q { border-top: 1px solid var(--linea); }
+.rq { position: relative; z-index: 0; display: grid; grid-template-columns: 28px 1fr 20px; gap: 10px; align-items: center; min-height: 52px; padding: 8px 10px; border-bottom: 1px solid var(--linea); font-size: 15px; }
+.rq::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity var(--breve) var(--curva); }
+.rq .lett { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--t3); font-size: var(--t-1); font-weight: 500; color: var(--t2); }
+.spunta { width: 20px; height: 20px; fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.spunta path { stroke-dasharray: 24; stroke-dashoffset: 24; }
+.play .rq.ok::before { background: var(--evid); opacity: 1; }
+.play .rq.ok .lett { border-color: var(--t1); color: var(--t1); }
+.play .rq.ok .spunta { opacity: 1; }
+.play .rq.ok .spunta path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--medio) var(--curva) var(--rit, 60ms); }
+[data-tema="chiaro"] .rq .spunta { stroke: #1d6b45; }
+.rq.ev::before { background: var(--evid-forte); opacity: 1; transform: scaleX(0); transform-origin: left center; transition: transform var(--medio) var(--curva); }
+.play .rq.ev::before { transform: none; }
+.ag { display: grid; grid-template-columns: 44px 48px 1fr; align-items: center; gap: 6px; padding: 4px 0; border-top: 1px solid var(--linea); }
+.ag:first-child { border-top: 0; }
+.ag .ora { font-size: 15px; color: var(--t2); }
+.ag .cosa { font-size: 15px; line-height: 1.3; }
+.ag .cosa small { display: block; color: var(--t2); font-size: var(--t-1); }
+.casella { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; padding: 0; cursor: pointer; }
+.casella > * { grid-area: 1 / 1; }
+.casella .bordo { width: 24px; height: 24px; border-radius: 50%; border: 1.6px solid var(--t3); }
+.casella .pieno { width: 24px; height: 24px; border-radius: 50%; background: var(--acc); transform: scale(0); transition: transform var(--breve) var(--molla); }
+.casella svg { width: 16px; height: 16px; fill: none; stroke: var(--su-acc); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.casella svg path { stroke-dasharray: 24; stroke-dashoffset: 24; }
+.play .casella .pieno { transform: none; }
+.play .casella svg path { stroke-dashoffset: 0; transition: stroke-dashoffset 220ms var(--curva) 100ms; }
+.barrato { position: relative; display: inline-block; }
+.barrato::after { content: ""; position: absolute; left: -2px; right: -2px; top: 55%; height: 1.5px; border-radius: 1px; background: var(--t1); transform: scaleX(0); transform-origin: left center; transition: transform 240ms var(--curva) 120ms; }
+.play .barrato::after { transform: none; }
+.tondo { width: 56px; height: 56px; border-radius: 50%; background: var(--pre); color: var(--su-pre); display: grid; place-items: center; transform: scale(.6); opacity: 0;
+  transition: transform var(--breve) var(--molla), opacity var(--breve) var(--curva); box-shadow: var(--pre-ombra); }
+.tondo svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.tondo path { stroke-dasharray: 24; stroke-dashoffset: 24; }
+.play .tondo { transform: none; opacity: 1; }
+.play .tondo path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--medio) var(--curva) 120ms; }
+.premio-riga { display: flex; align-items: center; gap: 14px; height: 100%; }
+
+/* 4 · scossa */
+@keyframes scossa { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+@keyframes scossa-p { 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
+.play .rq.no { animation: scossa 240ms ease-in-out; }
+.play .rq.no::before { background: var(--err-bg); opacity: 1; }
+.play .rq.no .lett { border-color: var(--err); color: var(--err); }
+.esito-no { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--err); font-weight: 600; font-size: 15px; opacity: 0; transition: opacity var(--breve) var(--curva) 120ms; }
+.play .esito-no { opacity: 1; }
+.campo-et { font-size: 14px; font-weight: 500; margin-bottom: 6px; display: block; }
+.campo { font-family: var(--mono); font-size: 18px; letter-spacing: .06em; padding: 10px 12px; min-height: 48px; border: 1.5px solid var(--t3); border-radius: var(--r-ctl); background: var(--sup); color: var(--t1); font-variant-numeric: slashed-zero; font-feature-settings: "zero" 1; }
+.play .campo { border-color: var(--err); animation: scossa-p 200ms ease-in-out; }
+.errore { display: flex; gap: 6px; align-items: center; color: var(--err); font-size: 14px; font-weight: 500; margin-top: 6px; opacity: 0; transition: opacity var(--breve) var(--curva); }
+.play .errore { opacity: 1; }
+
+/* 5 · scheletro */
+.stack { display: grid; }
+.stack > * { grid-area: 1 / 1; }
+.sch { display: grid; gap: 10px; align-content: start; transition: opacity 240ms var(--curva) var(--r, 0ms); }
+.sch i { display: block; height: 12px; border-radius: 6px; background: var(--sup2); }
+.cont { opacity: 0; transform: translateY(4px); transition: opacity 240ms var(--curva) var(--r, 0ms), transform 240ms var(--curva) var(--r, 0ms); }
+.pronto .sch { opacity: 0; }
+.pronto .cont { opacity: 1; transform: none; }
+.lista-sch li { padding: 8px 0; border-top: 1px solid var(--linea); }
+.lista-sch li:first-child { border-top: 0; }
+.lista-sch .sch { grid-template-columns: 44px 1fr; gap: 12px; padding-top: 4px; }
+.lista-sch .cont { display: grid; grid-template-columns: 44px 1fr; gap: 12px; font-size: 15px; }
+.lista-sch .cont .ora { color: var(--t2); }
+
+/* 6 · menu e avvisi dal pulsante */
+.ev-carta { display: flex; align-items: center; justify-content: space-between; background: var(--sup); border: 1px solid var(--linea); border-radius: 10px; padding: 6px 4px 6px 14px; }
+.ev-carta p:first-child { font-size: 15px; font-weight: 500; }
+.menu { position: absolute; z-index: 4; min-width: 200px; background: var(--sup); border: 1px solid var(--linea); border-radius: 12px; padding: 4px; box-shadow: var(--ombra-menu);
+  opacity: 0; transform: scale(.92); pointer-events: none; transition: opacity 120ms var(--uscita), transform 120ms var(--uscita); }
+.menu.aperto { opacity: 1; transform: none; pointer-events: auto; transition: opacity 160ms var(--curva), transform 160ms var(--curva); }
+.menu .voce { display: flex; gap: 10px; align-items: center; width: 100%; min-height: 44px; padding: 0 12px; border: 0; background: none; font: inherit; font-size: 15px; color: var(--t1); border-radius: 8px; text-align: left; cursor: pointer; }
+.menu .voce.peric { color: var(--err); }
+.menu hr { border: 0; border-top: 1px solid var(--linea); margin: 4px 0; }
+.menu .titolo-m { font-size: var(--t-1); color: var(--t2); padding: 6px 12px 2px; }
+.avviso { position: absolute; left: 12px; right: 12px; bottom: 72px; z-index: 4; background: var(--avviso); color: var(--su-avviso); border-radius: 10px; padding: 6px 6px 6px 12px; display: flex; gap: 8px; align-items: center; font-size: 15px;
+  opacity: 0; transform: translateY(8px) scale(.9); transform-origin: var(--ox, 50%) 100%; transition: transform 200ms var(--curva), opacity 200ms var(--curva); pointer-events: none; }
+.avviso p { flex: 1; }
+.avviso .btn.testo { color: var(--avviso-acc); min-height: 44px; }
+.avviso.su { opacity: 1; transform: none; pointer-events: auto; }
+.avviso.sparisce { opacity: 0; transform: none; transition: opacity 160ms var(--uscita); }
+.voti { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.voti .v { font: inherit; font-size: 14px; min-height: 52px; border-radius: var(--r-ctl); border: 1px solid var(--linea); background: var(--sup); color: var(--t1); display: grid; align-content: center; justify-items: center; padding: 2px; cursor: pointer; line-height: 1.2; }
+.voti .v small { font-size: 12px; color: var(--t2); }
+.voti .v.bene { border-color: var(--acc); }
+.in-basso { position: absolute; left: 12px; right: 12px; bottom: 12px; }
+
+/* 7 · foglio dal basso */
+.scrim { position: absolute; inset: 0; z-index: 3; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity 200ms var(--curva); }
+.foglio { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; background: var(--sup); border-radius: 16px 16px 0 0; padding: 8px 16px 14px;
+  transform: translateY(100%); transition: transform 200ms var(--uscita); }
+.aperto .scrim { opacity: 1; pointer-events: auto; }
+.aperto .foglio { transform: none; transition: transform var(--medio) var(--curva); }
+.maniglia { width: 36px; height: 4px; border-radius: 2px; background: var(--t3); opacity: .5; margin: 0 auto 10px; }
+.foglio .riga-v { display: grid; grid-template-columns: 1fr 120px; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
+.binario { height: 6px; border-radius: 3px; background: var(--sup2); position: relative; }
+.binario i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 3px; background: var(--acc); transform-origin: left; }
+.binario b { position: absolute; top: -7px; width: 20px; height: 20px; border-radius: 50%; background: var(--sup); border: 2px solid var(--acc); margin-left: -10px; }
+.verd { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--sup); border-top: 1px solid var(--linea); padding: 12px 14px 14px;
+  transform: translateY(100%); opacity: 0; transition: transform var(--medio) var(--curva), opacity var(--breve) var(--curva); }
+.verd.su { transform: none; opacity: 1; }
+.verd .esito { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ok); }
+.verd p { font-size: 14px; color: var(--t2); margin: 2px 0 10px; }
+
+/* 8 · mazzo e 9 · girata */
+.mazzo { position: relative; height: 170px; margin: 4px 6px 0; }
+.mazzo .dietro { position: absolute; left: 12px; right: 12px; top: 18px; bottom: -6px; border-radius: 12px; background: var(--sup2); border: 1px solid var(--linea); }
+.mazzo .dietro.d2 { left: 24px; right: 24px; top: 26px; bottom: -14px; opacity: .6; }
+.fc { position: absolute; inset: 0 0 8px; background: var(--sup); border: 1px solid var(--linea); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.fc .q { font-size: 15px; color: var(--t2); }
+.fc .a { font-family: var(--tit); font-size: 18px; line-height: 1.35; font-weight: 500; }
+.fc.nuova { opacity: 0; }
+.play .fc.via { animation: via 220ms var(--uscita) both; }
+@keyframes via { to { transform: translateX(-115%) rotate(-5deg); opacity: 0; } }
+.play .fc.nuova { animation: arriva 260ms var(--molla) 120ms both; }
+@keyframes arriva { from { opacity: 0; transform: translateY(12px) scale(.95); } to { opacity: 1; transform: none; } }
+.play .dietro { animation: rimbalza 300ms var(--molla) 120ms both; }
+.play .dietro.d2 { animation-delay: 160ms; }
+@keyframes rimbalza { from { transform: translateY(-14px); } }
+.play .cade { animation: cade 260ms var(--molla) var(--r, 0ms) both; }
+@keyframes cade { from { opacity: 0; transform: translateY(-18px); } }
+.giro { position: relative; height: 150px; perspective: 900px; cursor: pointer; }
+.giro-in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform var(--medio) var(--curva); }
+.giro.girata .giro-in { transform: rotateY(180deg); }
+.faccia { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--sup); border: 1px solid var(--linea); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.faccia.retro { transform: rotateY(180deg); }
+.faccia .meta-f { margin-top: auto; font-size: var(--t-1); color: var(--t2); }
+.piatta .faccia { backface-visibility: visible; }
+.piatta .fronte { transition: transform 130ms var(--curva) 130ms; }
+.piatta .retro { transform: scaleX(0); transition: transform 130ms var(--uscita) 0ms; }
+.piatta.girata .fronte { transform: scaleX(0); transition: transform 130ms var(--uscita) 0ms; }
+.piatta.girata .retro { transform: none; transition: transform 130ms var(--curva) 130ms; }
+
+/* 10 · evidenziatore */
+.spieg { font-size: 15px; line-height: 1.6; background: var(--sup); border: 1px solid var(--linea); border-radius: 10px; padding: 12px 14px; }
+.ev-m { position: relative; z-index: 0; display: inline-block; white-space: nowrap; color: var(--su-evid); padding: 0 2px; }
+.ev-m::before { content: ""; position: absolute; inset: 2px -1px 0; z-index: -1; background: var(--evid-forte); border-radius: 3px 8px 4px 9px / 8px 3px 9px 4px;
+  transform: rotate(-.8deg) scaleX(0); transform-origin: left center; transition: transform 240ms var(--curva) 80ms; }
+.play .ev-m::before { transform: rotate(-.8deg) scaleX(1); }
+
+/* 11 · premio */
+.premio { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 3; border-radius: 16px; background: var(--pre); color: var(--su-pre); padding: 14px 16px; box-shadow: var(--pre-ombra);
+  opacity: 0; transform: translateY(32px); transition: transform var(--medio) var(--curva), opacity var(--breve) var(--curva); }
+.premio.da-btn { transform: translateY(16px) scale(.6); transform-origin: var(--ox, 50%) 100%; transition: transform var(--medio) var(--molla), opacity var(--breve) var(--curva); }
+.play .premio { opacity: 1; transform: none; }
+.premio .alto { display: flex; align-items: center; justify-content: space-between; font-size: 15px; }
+.premio .giorni { display: flex; align-items: baseline; gap: 8px; margin: 2px 0; }
+.premio .giorni .num { font-size: 44px; line-height: 1; font-weight: 500; display: inline-block; }
+.premio .giorni span:last-child { font-size: 18px; }
+.premio p.p-nota { font-size: 14px; }
+.spunta-g { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(31, 27, 22, .12); }
+.spunta-g svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.spunta-g path { stroke-dasharray: 24; stroke-dashoffset: 24; }
+.play .spunta-g path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--medio) var(--curva) 120ms; }
+
+/* 12 · linguetta */
+.carta-l { position: relative; background: var(--sup); border: 1px solid var(--linea); border-radius: 12px; padding: 30px 14px 14px; }
+.carta-l .q { font-size: 15px; }
+.clip { position: absolute; top: -1px; right: 16px; overflow: hidden; padding: 0 6px 6px; margin-right: -6px; }
+.lingua { display: block; padding: 4px 10px 6px; background: var(--evid); color: var(--su-evid); border-radius: 0 0 6px 6px; font-size: var(--t-1); font-weight: 500; white-space: nowrap; }
+.clip .lingua { transform: translateY(-100%); transition: transform 220ms var(--curva) 100ms; }
+.play .clip .lingua { transform: none; }
+.entra-c { opacity: 0; transform: translateY(6px); transition: opacity var(--breve) var(--curva), transform var(--breve) var(--curva); }
+.play .entra-c { opacity: 1; transform: none; }
+.lingua-b { position: absolute; top: -1px; right: 10px; border: 0; background: none; padding: 0 6px 14px; min-width: 44px; min-height: 44px; font: inherit; color: inherit; cursor: pointer; transform-origin: 6px 0; transition: transform 160ms var(--curva); }
+.staccata .lingua-b { transform: rotate(-6deg) translate(-2px, 3px); }
+.fonte-pop { position: absolute; top: 34px; right: 10px; z-index: 3; width: 214px; background: var(--sup); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 12px; box-shadow: var(--ombra-menu);
+  transform-origin: top right; opacity: 0; transform: scale(.92); pointer-events: none; transition: opacity 120ms var(--uscita), transform 120ms var(--uscita); }
+.staccata .fonte-pop { opacity: 1; transform: none; pointer-events: auto; transition: opacity var(--breve) var(--curva) 80ms, transform var(--breve) var(--curva) 80ms; }
+.fonte-pop p { font-size: 14px; }
+.fonte-pop .btn { margin-top: 6px; width: 100%; }
+
+/* 13 · righello (barra esame + step) */
+.righello { position: relative; height: 40px; }
+.righello .passi { position: absolute; left: 0; right: 0; top: 2px; height: 14px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.righello .passo { border-radius: 3px; background: var(--sup2); position: relative; overflow: hidden; }
+.righello .passo i { position: absolute; inset: 0; background: var(--evid-forte); transform-origin: left center; transition: transform var(--medio) var(--curva); }
+.righello .tacche { position: absolute; left: 0; right: 0; top: 22px; height: 18px; display: flex; justify-content: space-between; }
+.righello .tacche s { width: 1px; height: 6px; background: var(--t3); text-decoration: none; transform-origin: top center; }
+.righello .tacche s.lunga { height: 10px; background: var(--t1); }
+.righello .binario-oggi { position: absolute; inset: 0; pointer-events: none; transform: translateX(calc(var(--oggi, 0) * 100%)); transition: transform var(--medio) var(--curva); }
+.righello .oggi-segno { position: absolute; left: -1px; top: -4px; bottom: 14px; width: 2px; background: var(--t1); border-radius: 2px; }
+.play .tacche s.pop { animation: pop 200ms var(--molla) 240ms; }
+@keyframes pop { 50% { transform: scaleY(1.7); } }
+.et-step { position: absolute; top: -26px; font-size: var(--t-1); font-weight: 600; color: var(--serie); opacity: 0; transform: translateY(4px); transition: opacity var(--breve) var(--curva) 240ms, transform var(--breve) var(--curva) 240ms; white-space: nowrap; }
+.play .et-step { opacity: 1; transform: none; }
+.righello-nota { font-size: 15px; color: var(--t2); margin-top: 8px; }
+.righello-nota b { color: var(--t1); font-weight: 600; }
+
+/* 14 · coriandoli */
+.cor { position: absolute; left: 0; top: 0; width: 6px; height: 10px; border-radius: 1px; pointer-events: none; z-index: 5; }
+.traguardo { display: flex; align-items: center; gap: 12px; background: var(--sup); border: 1px solid var(--linea); border-radius: 12px; padding: 14px; }
+.traguardo .bandiera { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--pre); color: var(--su-pre); flex: none; }
+.traguardo .t-testo p:first-child { font-weight: 600; }
+.badge { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: var(--t-1); font-weight: 600; color: var(--ok); opacity: 0; transition: opacity var(--breve) var(--curva) 200ms; }
+.play .badge { opacity: 1; }
+
+/* 15 · schede */
+.mini-app { position: relative; height: 100%; display: grid; grid-template-rows: 1fr auto; background: var(--sup); }
+.pannelli { position: relative; overflow: hidden; }
+.pannello { position: absolute; inset: 0; padding: 14px; }
+.pannello .titolo { font-size: 22px; }
+.pannello p + p { margin-top: 6px; }
+.tab-bar { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--linea); padding: 4px; }
+.tab-bar .indic { position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc((100% - 8px) / 5); background: var(--sup2); border-radius: 8px; transform: translateX(calc(var(--i, 0) * 100%)); transition: transform 200ms var(--curva); }
+.tab-bar button { position: relative; font: inherit; font-size: 12px; font-weight: 500; color: var(--t2); background: none; border: 0; min-height: 48px; display: grid; justify-items: center; align-content: center; gap: 2px; cursor: pointer; padding: 0; }
+.tab-bar button[aria-current="page"] { color: var(--acc-testo); }
+@keyframes esce-sx { to { opacity: 0; transform: translateX(-16px); } }
+@keyframes esce-dx { to { opacity: 0; transform: translateX(16px); } }
+@keyframes entra-dx { from { opacity: 0; transform: translateX(16px); } }
+@keyframes entra-sx { from { opacity: 0; transform: translateX(-16px); } }
+@keyframes esce-f { to { opacity: 0; } }
+@keyframes entra-f { from { opacity: 0; transform: translateY(6px); } }
+.p-esce-sx { animation: esce-sx 120ms var(--uscita) both; } .p-esce-dx { animation: esce-dx 120ms var(--uscita) both; }
+.p-entra-dx { animation: entra-dx 200ms var(--curva) both; } .p-entra-sx { animation: entra-sx 200ms var(--curva) both; }
+.p-esce-f { animation: esce-f 100ms var(--uscita) both; } .p-entra-f { animation: entra-f 180ms var(--curva) both; }
+
+/* ---------- Sfondi: scena Oggi ridotta ---------- */
+.scena { position: relative; width: 328px; height: 596px; overflow: hidden; background: var(--bg); color: var(--t1); border-radius: 16px; border: 1px solid var(--linea); display: grid; grid-template-rows: 1fr auto; font-size: var(--t-2); }
+.strati, .motivi, .luci, .f-fase, .m, .l { position: absolute; inset: 0; pointer-events: none; }
+.motivi, .f-fase, .m, .l { transition: opacity var(--medio) var(--curva); }
+.m.nascosto, .l.nascosto { opacity: 0; }
+.f-fase { background: var(--fase-tinta); opacity: 0; }
+.scena[data-fase="finale"] .f-fase { opacity: 1; }
+.scena[data-fase="vigilia"] .motivi { opacity: 0; }
+.m-puntini { background-image: radial-gradient(var(--puntino) 1.1px, transparent 1.3px); background-size: 20px 20px; background-position: 10px 10px; }
+.m-righe { background-image: linear-gradient(transparent 23px, var(--riga) 23px); background-size: 100% 24px; background-position: 0 8px; }
+.m-quadretti { background-image: linear-gradient(var(--riga) 1px, transparent 1px), linear-gradient(90deg, var(--riga) 1px, transparent 1px); background-size: 20px 20px; background-position: 3px 3px; }
+.m-millimetrata { background-image: linear-gradient(var(--mm-forte) 1px, transparent 1px), linear-gradient(90deg, var(--mm-forte) 1px, transparent 1px), linear-gradient(var(--mm) 1px, transparent 1px), linear-gradient(90deg, var(--mm) 1px, transparent 1px);
+  background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px; background-position: 3px 3px; }
+.m-grana { background-image: radial-gradient(var(--grana1) .7px, transparent 1px), radial-gradient(var(--grana2) .7px, transparent 1px), radial-gradient(var(--grana1) .6px, transparent .9px), radial-gradient(var(--grana2) .8px, transparent 1.1px);
+  background-size: 7px 7px, 11px 13px, 17px 19px, 23px 29px; background-position: 0 0, 3px 5px, 9px 2px, 13px 17px; }
+.m-margine { background-image: linear-gradient(90deg, transparent 8px, var(--margine) 8px 9px, transparent 9px 11px, var(--margine) 11px 12px, transparent 12px), linear-gradient(transparent 23px, var(--riga) 23px);
+  background-size: 100% 100%, 100% 24px; background-position: 0 0, 0 8px; }
+.l-mattina { background: linear-gradient(160deg, var(--luce-mattina), transparent 58%); }
+.l-pomeriggio { background: linear-gradient(205deg, var(--luce-pomeriggio), transparent 62%); }
+.l-sera { background: linear-gradient(0deg, var(--luce-sera), transparent 66%); }
+.sc-vista { position: relative; padding: 14px 16px 12px; overflow: hidden; }
+.sc-testata { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.sc-testata .azioni { margin: -6px -10px 0 0; display: flex; }
+.esame-alto { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.esame-giorni { display: flex; align-items: flex-end; gap: 8px; }
+.sc-gg { color: var(--t2); font-size: 15px; }
+.esame { margin-bottom: 14px; }
+.esame .righello { margin-top: 12px; }
+.esame-nota { margin-top: 6px; font-size: 15px; color: var(--t2); }
+.adesso-s { margin-bottom: 14px; }
+.adesso-s .lingua { position: absolute; top: -1px; right: 16px; }
+.adesso-s .sotto { margin: 2px 0 12px; }
+.adesso-s .riga-btn { display: flex; gap: 8px; }
+.adesso-s .riga-btn .btn:first-child { flex: 1; }
+.sezione { font-size: var(--t-1); color: var(--t2); font-weight: 500; margin-bottom: 2px; }
+.agenda li { display: grid; grid-template-columns: 48px 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid var(--linea); align-items: baseline; font-size: 15px; }
+.agenda li:first-child { border-top: 0; }
+.agenda .ora { color: var(--t2); }
+.agenda small { display: block; color: var(--t2); font-size: var(--t-1); }
+.schede { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--sup); border-top: 1px solid var(--linea); padding: 4px; z-index: 1; }
+.schede > * { font: inherit; font-size: 12px; font-weight: 500; color: var(--t2); background: none; border: 0; display: grid; justify-items: center; gap: 2px; padding: 6px 0; border-radius: var(--r-ctl); }
+.schede > .attiva { color: var(--acc-testo); background: var(--sup2); }
+.scena-box { display: grid; justify-items: center; }
+.ctl { display: grid; gap: 6px; margin-top: 14px; }
+.ctl > label, .ctl > .et { font-size: 14px; font-weight: 600; }
+.ctl .aiuto { font-size: var(--t-1); color: var(--t2); }
+.sel-riga { display: grid; grid-template-columns: 44px 1fr 44px; gap: 6px; align-items: center; }
+select, .sel { font: inherit; font-size: 16px; min-height: 48px; width: 100%; padding: 0 10px; border-radius: var(--r-ctl); border: 1px solid var(--t3); background: var(--sup); color: var(--t1); }
+.seg { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); background: var(--sup2); border-radius: var(--r-ctl); padding: 3px; gap: 3px; }
+.seg button { font: inherit; font-size: 14px; font-weight: 500; min-height: 44px; border: 0; border-radius: 6px; background: transparent; color: var(--t2); cursor: pointer; padding: 0 4px; }
+.seg button[aria-pressed="true"] { background: var(--sup); color: var(--t1); box-shadow: 0 1px 2px rgba(31, 27, 22, .14); }
+.sf-nome { font-family: var(--tit); font-size: 19px; font-weight: 500; margin-top: 10px; }
+.sf-nota { font-size: 15px; color: var(--t2); }
+.galleria { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; margin-top: 12px; }
+.mini { font: inherit; color: var(--t1); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; display: grid; gap: 4px; }
+.mini-scala { width: 158px; height: 287px; overflow: hidden; border-radius: 9px; }
+.mini-scala .scena { transform: scale(.4817); transform-origin: top left; }
+.mini[aria-pressed="true"] .mini-scala { outline: 2px solid var(--acc-testo); outline-offset: 2px; }
+.mini-nome { font-size: 14px; font-weight: 500; line-height: 1.3; }
+
+/* ---------- Suoni ---------- */
+.eventi li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--linea); }
+.eventi li:first-child { border-top: 0; }
+.ev-nome { font-size: 15px; font-weight: 600; }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 6px; border-radius: 4px; margin-left: 4px; vertical-align: 1px; }
+.tag.app { background: var(--sup2); color: var(--t2); }
+.tag.prop { background: var(--evid); color: var(--su-evid); }
+.ev-misure { font-size: var(--t-1); color: var(--t2); font-variant-numeric: tabular-nums slashed-zero; }
+.vol-riga { display: grid; grid-template-columns: 1fr 52px; gap: 10px; align-items: center; }
+input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--acc); }
+.vol-out { font-family: var(--mono); font-size: 14px; text-align: right; }
+.stato-suoni { font-size: 14px; font-weight: 500; }
+.stato-suoni.spenti { color: var(--err); }
+.conf-ora { font-size: 15px; min-height: 22px; }
+.gr-vol { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.gr-vol th, .gr-vol td { text-align: left; padding: 6px 4px; border-top: 1px solid var(--linea); vertical-align: top; }
+.gr-vol th { font-weight: 600; font-size: var(--t-1); color: var(--t2); }
+.carta + .carta { margin-top: 12px; }
+
+/* ---------- Sintesi ---------- */
+.sintesi { width: 100%; border-collapse: collapse; font-size: 14px; }
+.sintesi th, .sintesi td { text-align: left; vertical-align: top; padding: 8px 4px; border-top: 1px solid var(--linea); }
+.sintesi th { font-weight: 600; width: 92px; }
+.sintesi td b { font-weight: 600; }
+.piede { margin-top: 24px; font-size: var(--t-1); color: var(--t2); }
+
+/* foglio di confronto (anteprima.png) */
+body.foglio .pagina { display: none; }
+#foglio { display: none; }
+body.foglio #foglio { display: block; padding: 20px 24px 24px; width: max-content; background: var(--bg); }
+#foglio h1 { font-family: var(--tit); font-size: 26px; font-weight: 500; }
+#foglio > p { font-size: 15px; color: var(--t2); margin: 4px 0 14px; }
+#foglio .griglia { display: grid; grid-template-columns: repeat(5, 328px); gap: 16px 14px; }
+#foglio .mini-scala { width: 328px; height: 318px; border-radius: 12px; }
+#foglio .mini-scala .scena { transform: none; }
+#foglio .mini-nome { font-size: 15px; }
+
+/* ---------- Movimento ridotto (reale o simulato): solo cambi di stato ---------- */
+:root[data-moto="ridotto"] *, :root[data-moto="ridotto"] *::before, :root[data-moto="ridotto"] *::after {
+  animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; transition-delay: 0ms !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; transition-delay: 0ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header class="testa" id="inizio">
+    <p class="meta">Redesign R13 · combinazione A «Carta ed evidenziatore»</p>
+    <h1 class="titolo">Movimento, sfondi e suoni</h1>
+    <p class="sotto">Catalogo di prova a 360 px. Ogni effetto ha «Riproduci»; con «Ridotto» vedi cosa resta a chi chiede meno movimento.</p>
+    <nav class="indice" aria-label="Sezioni del catalogo">
+      <a href="#movimento">Movimento</a><a href="#sfondi">Sfondi</a><a href="#suoni">Suoni</a><a href="#sintesi">Sintesi</a>
+    </nav>
+  </header>
+  <div class="comandi" role="group" aria-label="Comandi del catalogo">
+    <button type="button" id="c-tema" aria-pressed="false" aria-label="Tema scuro"></button>
+    <button type="button" id="c-moto" aria-pressed="false" aria-label="Movimento ridotto (simulato)"></button>
+    <button type="button" id="c-suoni" aria-pressed="true" aria-label="Suoni: interruttore generale"></button>
+  </div>
+
+  <section class="sez" id="movimento" aria-labelledby="t-mov">
+    <h2 id="t-mov">1 · Movimento</h2>
+    <p class="intro">Solo <b>transform</b> e <b>opacity</b> (la spunta usa anche stroke-dashoffset), <b>al massimo 300 ms per passo</b>, curva che rallenta all'arrivo. Niente passaggio del mouse, aloni o luccichii. Se i suoni sono accesi, «Riproduci» suona l'evento con il set scelto più giù.</p>
+    <div id="fx-lista"></div>
+  </section>
+
+  <section class="sez" id="sfondi" aria-labelledby="t-sf">
+    <h2 id="t-sf">2 · Sfondi di Oggi</h2>
+    <p class="intro">Lo sfondo <b>cambia con lo stato e poi sta fermo</b>: dissolvenza di 280 ms, nessun ciclo. Le carte restano su fondo pieno, quindi il testo non perde contrasto. Solo motivi in CSS, niente filtri SVG.</p>
+    <div class="scena-box" id="scena-box"></div>
+    <div class="ctl">
+      <label for="sf-sel">Sfondo</label>
+      <div class="sel-riga">
+        <button type="button" class="ico-btn" id="sf-prec" aria-label="Sfondo precedente"></button>
+        <select id="sf-sel"></select>
+        <button type="button" class="ico-btn" id="sf-succ" aria-label="Sfondo successivo"></button>
+      </div>
+      <p class="sf-nome" id="sf-nome"></p>
+      <p class="sf-nota" id="sf-nota" aria-live="polite"></p>
+    </div>
+    <div class="ctl">
+      <p class="et" id="et-fase">Fase dell'esame</p>
+      <div class="seg" style="--n:3" role="group" aria-labelledby="et-fase" id="seg-fase">
+        <button type="button" data-fase="lontano">28 giorni</button><button type="button" data-fase="finale">12 giorni</button><button type="button" data-fase="vigilia">Vigilia</button>
+      </div>
+      <p class="aiuto">Lontano: quaderno neutro. Ultime 2 settimane: tinta calda al 5,5 %. Vigilia: spariscono i puntini.</p>
+    </div>
+    <div class="ctl">
+      <p class="et" id="et-luce">Luce dell'ora del giorno</p>
+      <div class="seg" style="--n:4" role="group" aria-labelledby="et-luce" id="seg-luce">
+        <button type="button" data-luce="">Spenta</button><button type="button" data-luce="mattina">Mattino</button><button type="button" data-luce="pomeriggio">Pomer.</button><button type="button" data-luce="sera">Sera</button>
+      </div>
+      <button type="button" class="btn tenue piccolo" id="luce-ora"></button>
+      <p class="aiuto">Si sceglie una volta all'apertura dall'ora del telefono, poi resta ferma: mattino 5-12, pomeriggio 12-18, sera 18-5.</p>
+    </div>
+    <h3 class="h2" style="margin-top:20px">Tutti insieme</h3>
+    <p class="sf-nota">Tocca una miniatura per provarla sopra.</p>
+    <div class="galleria" id="galleria"></div>
+  </section>
+
+  <section class="sez" id="suoni" aria-labelledby="t-su">
+    <h2 id="t-su">3 · Suoni</h2>
+    <p class="intro">Tutti <b>sintetizzati in Web Audio</b>: nessun file, nessuna rete. Stessi eventi e stessi volumi dell'app (<b>Pannelli 0,3 · Quiz 0,5 · Fine quiz 0,6 · Tocco 0,35</b>). Ogni suono è allineato in intensità al suono attuale dello stesso evento; durata e picco sono misurati al volume predefinito.</p>
+    <div class="carta">
+      <p class="stato-suoni" id="stato-suoni" aria-live="polite"></p>
+      <div class="ctl" style="margin-top:8px">
+        <label for="vol">Volume generale</label>
+        <div class="vol-riga"><input type="range" id="vol" min="0" max="1" step="0.05" value="1"><output class="vol-out" id="vol-out" for="vol">100%</output></div>
+      </div>
+      <div class="ctl">
+        <label for="set-sel">Set di timbri</label>
+        <select id="set-sel"></select>
+        <p class="sf-nota" id="set-descr"></p>
+      </div>
+      <ul class="eventi" id="eventi" style="margin-top:8px"></ul>
+    </div>
+    <div class="carta">
+      <h3 class="h2">Confronta un evento</h3>
+      <div class="ctl">
+        <label for="conf-sel">Evento</label>
+        <select id="conf-sel"></select>
+        <button type="button" class="btn piccolo" id="conf-via"></button>
+        <p class="conf-ora" id="conf-ora" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="carta">
+      <h3 class="h2">Volumi dell'app</h3>
+      <table class="gr-vol">
+        <thead><tr><th>Gruppo</th><th>Volume</th><th>Eventi</th></tr></thead>
+        <tbody>
+          <tr><td>Tocco</td><td>0,35</td><td>ogni pulsante (04-tocco.ts)</td></tr>
+          <tr><td>Pannelli</td><td>0,3</td><td>apertura di un pannello; proposte apri e chiudi</td></tr>
+          <tr><td>Quiz</td><td>0,5</td><td>giusta, sbagliata</td></tr>
+          <tr><td>Fine quiz</td><td>0,6</td><td>traguardo; proposta premio</td></tr>
+        </tbody>
+      </table>
+      <p class="meta" style="margin-top:8px">Le proposte usano il volume del gruppo indicato, così restano nel foglio «Volume e prova» senza cursori nuovi.</p>
+    </div>
+  </section>
+
+  <section class="sez" id="sintesi" aria-labelledby="t-si">
+    <h2 id="t-si">Sintesi e raccomandazione</h2>
+    <p class="intro">Cosa portare nell'app con la combinazione A, e perché.</p>
+    <div class="carta">
+      <table class="sintesi">
+        <tbody>
+          <tr><th>Numeri</th><td><b>Rullo delle cifre</b> per giorni e step; «conta e salta» solo nel premio. Il numero che scorre dice che è cambiato, non decora.</td></tr>
+          <tr><th>Stato</th><td><b>Testo e icona in dissolvenza verticale</b>, larghezza fissa: la voce attiva non sposta niente.</td></tr>
+          <tr><th>Quiz</th><td><b>Evidenziatore sulla riga giusta + spunta che si disegna</b>; scossa di 240 ms sull'errore sempre con la parola «Sbagliata».</td></tr>
+          <tr><th>Caricamento</th><td><b>Scheletro fermo che si dissolve</b> (240 ms), mai il luccichio.</td></tr>
+          <tr><th>Menu e fogli</th><td>Menu e avvisi <b>nascono dal loro pulsante</b> (160-200 ms); foglio dal basso 280 ms, chiude in 200.</td></tr>
+          <tr><th>Flashcard</th><td><b>Girata piatta</b> (2 × 130 ms) di predefinito: niente 3D che stanca su telefoni lenti; mazzo con rimbalzo alla carta dopo.</td></tr>
+          <tr><th>Premio</th><td><b>Sale dal basso</b> con «+3» che conta: è il solo colore pieno della schermata.</td></tr>
+          <tr><th>Coriandoli</th><td><b>Versione sobria</b> (10 pezzi, 0,7 s) solo per esame superato o programma finito; mai per una risposta.</td></tr>
+          <tr><th>Schede</th><td><b>Dissolvenza con 6 px</b>: la direzionale fa sembrare le schede una fila da scorrere, e non lo sono.</td></tr>
+          <tr><th>Sfondo</th><td><b>Quaderno a puntini con le 3 fasi</b> di predefinito; luce dell'ora spenta di predefinito, attivabile in Aspetto. Righe e quadretti come scelte in una tendina.</td></tr>
+          <tr><th>Suoni</th><td><b>Matita e carta · Tratto e nota</b>: la nota tiene chiaro giusto/sbagliato anche a volume basso. «Minimal» come alternativa sobria.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="piede">Prototipo statico: non entra in dist/. Token, font e righello da design/r13, combinazione A.</p>
+  </section>
+</div>
+<div id="foglio" aria-label="Foglio di confronto degli sfondi"></div>
+
+<script>
+'use strict';
+/* ---------- Icone (set dell'app, più poche aggiunte nello stesso tratto) ---------- */
+const ICO = {
+  oggi: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  studio: '<path d="M3 8.5l9-4.5 9 4.5-9 4.5z"/><path d="M7 11v5c1.5 1.6 3.2 2.3 5 2.3s3.5-.7 5-2.3v-5M21 8.5V14"/>',
+  appunti: '<path d="M5 4.5h11.5l2.5 2.5v12.5H5z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/><path d="M14 3v3"/>',
+  altro: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  cerca: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  piu: '<path d="M12 5v14M5 12h14"/>',
+  sx: '<path d="M14.5 5l-7 7 7 7"/>',
+  dx: '<path d="M9.5 5l7 7-7 7"/>',
+  ripeti: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>',
+  campana: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>',
+  campanaNo: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  spunta: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  sole: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  luna: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
+  onda: '<path d="M3 12h3l2.5-5 4 10 2.5-5h6"/>',
+  linea: '<path d="M3 12h18"/>',
+  suono: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  muto: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  tre: '<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',
+  libro: '<path d="M4 5.5c2.5-1 5.5-1 8 .5v13c-2.5-1.5-5.5-1.5-8-.5zM20 5.5c-2.5-1-5.5-1-8 .5v13c2.5-1.5 5.5-1.5 8-.5z"/>',
+  bandiera: '<path d="M5 21V4M5 4.5h11l-2 4 2 4H5"/>',
+  carte: '<rect x="4" y="7" width="12" height="13" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v11"/>',
+  orologio: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>',
+  matita: '<path d="M4 20l1-4 11-11 3 3-11 11zM14 7l3 3"/>',
+  duplica: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
+  cestino: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>',
+  apri: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+};
+const ico = (n, cls = '') => '<svg class="icona ' + cls + '" viewBox="0 0 24 24" aria-hidden="true">' + ICO[n] + '</svg>';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const ROOT = document.documentElement;
+const R = () => ROOT.dataset.moto === 'ridotto';
+const frame2 = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+const attendi = (ms) => new Promise(r => setTimeout(r, ms));
+const dopo = (ms) => attendi(R() ? 0 : ms);
+const q = new URLSearchParams(location.search);
+
+/* ---------- Aiuti di movimento ---------- */
+function cifre(el, n) { el.innerHTML = [...String(n)].map(c => '<span class="cifra">' + c + '</span>').join(''); el.setAttribute('aria-label', n); }
+function rullo(el, da, a) {
+  const s1 = String(da), s2 = String(a), n = Math.max(s1.length, s2.length), p1 = s1.padStart(n, ' '), p2 = s2.padStart(n, ' '), su = a > da;
+  const c = ch => ch === ' ' ? '&nbsp;' : ch;
+  el.classList.remove('via');
+  el.innerHTML = [...p2].map((ch, i) => p1[i] === ch ? '<span class="cifra">' + c(ch) + '</span>'
+    : '<span class="cifra ' + (su ? 'su' : 'giu') + '"><span class="nastro"><i>' + c(su ? p1[i] : ch) + '</i><i>' + c(su ? ch : p1[i]) + '</i></span></span>').join('');
+  el.setAttribute('aria-label', a);
+  void el.offsetWidth;
+  requestAnimationFrame(() => el.classList.add('via'));
+  setTimeout(() => cifre(el, a), R() ? 30 : 330);
+}
+function scambia(el, testo) {
+  const vecchi = $$(':scope > *', el), nuovo = document.createElement('span');
+  nuovo.className = 'entra-s'; nuovo.textContent = testo;
+  vecchi.forEach(v => { v.className = 'esce'; v.setAttribute('aria-hidden', 'true'); setTimeout(() => v.remove(), R() ? 0 : 200); });
+  el.appendChild(nuovo);
+}
+function contaSu(el, a, ms = 280) {
+  if (R()) { el.textContent = '+' + a; return; }
+  const t0 = performance.now();
+  const passo = (t) => { const k = Math.min(1, (t - t0) / ms); el.textContent = '+' + Math.round(a * k);
+    if (k < 1) requestAnimationFrame(passo); else { el.classList.remove('salta'); void el.offsetWidth; el.classList.add('salta'); } };
+  el.textContent = '+0'; requestAnimationFrame(passo);
+}
+function coriandoli(st, ox, oy, n, durata, sobri) {
+  if (R()) return;
+  const col = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)'];
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('i'); p.className = 'cor'; p.style.background = col[i % 4];
+    if (i % 3 === 0) { p.style.width = '7px'; p.style.height = '7px'; }
+    st.appendChild(p);
+    const ang = (-90 + (Math.random() * 2 - 1) * (sobri ? 48 : 68)) * Math.PI / 180, v = sobri ? 55 + Math.random() * 45 : 85 + Math.random() * 75;
+    const dx = Math.cos(ang) * v, dy = Math.sin(ang) * v, rot = (Math.random() * 2 - 1) * (sobri ? 240 : 540);
+    const T = (x, y, r) => 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + r.toFixed(0) + 'deg)';
+    const kf = sobri
+      ? [{ transform: T(ox, oy, 0), opacity: 1 }, { transform: T(ox + dx, oy + dy, rot), opacity: 1, offset: .7 }, { transform: T(ox + dx * 1.1, oy + dy * 1.05, rot * 1.1), opacity: 0 }]
+      : [{ transform: T(ox, oy, 0), opacity: 1 }, { transform: T(ox + dx * .8, oy + dy, rot * .5), opacity: 1, offset: .4 }, { transform: T(ox + dx * 1.25, oy + dy + 120, rot), opacity: 0 }];
+    const a = p.animate(kf, { duration: durata * (.85 + Math.random() * .15), easing: 'cubic-bezier(.2,.75,.35,1)', fill: 'forwards' });
+    a.onfinish = () => p.remove();
+  }
+}
+const centro = (st, el) => { const a = st.getBoundingClientRect(), b = el.getBoundingClientRect(); return [b.left - a.left + b.width / 2, b.top - a.top + b.height / 2]; };
+
+/* ---------- Pezzi ricorrenti ---------- */
+const rq = (l, t, cls = '') => '<div class="rq ' + cls + '"><span class="lett">' + l + '</span><span>' + t + '</span><svg class="spunta" viewBox="0 0 24 24" aria-hidden="true">' + ICO.spunta + '</svg></div>';
+function righello(passi, oggi, opz = {}) {
+  const seg = Array.from({ length: 7 }, (_, i) => '<span class="passo"><i style="transform:scaleX(' + Math.max(0, Math.min(1, passi - i)) + ')"></i></span>').join('');
+  const tac = Array.from({ length: 29 }, (_, i) => '<s class="' + (i % 4 === 0 ? 'lunga' : '') + (opz.pop === i ? ' pop' : '') + '"></s>').join('');
+  return '<div class="righello" role="img" aria-label="Programma: step ' + Math.ceil(passi) + ' di 7"><div class="passi">' + seg + '</div><div class="tacche">' + tac + '</div>' +
+    '<div class="binario-oggi" style="--oggi:' + oggi + '"><span class="oggi-segno"></span></div>' + (opz.et || '') + '</div>';
+}
+const VOTI = (bene = 'bene') => '<div class="voti" role="group" aria-label="Come è andata"><button type="button" class="v">Di nuovo<small>1 min</small></button><button type="button" class="v">Difficile<small>1 g</small></button><button type="button" class="v ' + bene + '">Bene<small>3 g</small></button><button type="button" class="v">Facile<small>8 g</small></button></div>';
+const PREMIO = (cls = '') => '<section class="premio ' + cls + '" aria-label="Ricompensa"><div class="alto"><p>Ripasso spostato</p><span class="spunta-g"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICO.spunta + '</svg></span></div>' +
+  '<div class="giorni"><span class="num" data-piu>+3</span><span>giorni</span></div><p class="p-nota">Prossimo ripasso mercoledì 16 dicembre</p></section>';
+const SCHEDE = [['oggi', 'Oggi'], ['cal', 'Calendario'], ['studio', 'Studio'], ['appunti', 'Appunti'], ['altro', 'Altro']];
+const PANNELLI = [
+  ['Oggi', '28 giorni all\'esame di Chimica', 'Adesso: Equilibrio chimico, 25 min'],
+  ['Dicembre', 'Lunedì 14: lezione di biologia', 'Venerdì 18: simulazione di fisica'],
+  ['Studio', 'Chimica · 12 quiz pronti', '14 flashcard in scadenza oggi'],
+  ['Appunti', 'Le Chatelier e la pressione', 'Costante di equilibrio K'],
+  ['Altro', 'Aspetto, suoni e promemoria', 'Dati e copia di sicurezza'],
+];
+function miniApp() {
+  return '<div class="mini-app"><div class="pannelli">' + pannello(0) + '</div><nav class="tab-bar" aria-label="Sezioni"><span class="indic" style="--i:0"></span>' +
+    SCHEDE.map(([k, n], i) => '<button type="button" data-tab="' + i + '"' + (i === 0 ? ' aria-current="page"' : '') + '>' + ico(k) + '<span>' + n + '</span></button>').join('') + '</nav></div>';
+}
+const pannello = (i, cls = '') => '<div class="pannello ' + cls + '" data-p="' + i + '"><p class="titolo">' + PANNELLI[i][0] + '</p><p class="sotto">' + PANNELLI[i][1] + '</p><p class="sotto">' + PANNELLI[i][2] + '</p></div>';
+function vaiScheda(st, n, direz) {
+  const box = $('.pannelli', st), bar = $('.tab-bar', st), vecchio = $('.pannello:not(.via-p)', box), da = +vecchio.dataset.p;
+  if (n === da) return;
+  const avanti = n > da;
+  bar.querySelector('.indic').style.setProperty('--i', n);
+  $$('button', bar).forEach((b, i) => i === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  vecchio.classList.add('via-p', direz ? (avanti ? 'p-esce-sx' : 'p-esce-dx') : 'p-esce-f');
+  box.insertAdjacentHTML('beforeend', pannello(n, direz ? (avanti ? 'p-entra-dx' : 'p-entra-sx') : 'p-entra-f'));
+  setTimeout(() => vecchio.remove(), R() ? 0 : 130);
+  suonaEvento('nav');
+}
+
+/* ---------- Catalogo degli effetti ---------- */
+const FX = [
+{ nome: 'Numero che cambia', quando: 'giorni all\'esame in Oggi, «+3 giorni» del premio, carte in scadenza, step del righello.', rid: 'il numero nuovo compare subito, senza scorrere.', var: [
+  { nome: 'Rullo delle cifre', dur: '280 ms', h: 104, stato: true,
+    html: '<div class="g-giorni"><span class="num grande" data-rullo="28"></span><span class="sotto">giorni all\'esame</span></div><p class="nota-st">Scorre solo la cifra che cambia; il conto alla rovescia scende dall\'alto.</p>',
+    init: st => cifre($('[data-rullo]', st), 28),
+    play: st => { const el = $('[data-rullo]', st), da = +el.dataset.rullo, a = da > 1 ? (da === 20 ? 19 : da - 1) : 28; el.dataset.rullo = a; rullo(el, da, a); } },
+  { nome: 'Conta e salta', dur: '280 + 260 ms', h: 104, suono: 'premio',
+    html: '<div class="centro"><div class="chip-premio"><span class="num" data-piu>+3</span><span>giorni</span></div></div>',
+    play: st => contaSu($('[data-piu]', st), 3) },
+  { nome: 'Piccolo contatore', dur: '180 ms', h: 80, stato: true,
+    html: '<div class="riga-mini"><span>Flashcard in scadenza</span><span class="scambio num-m" data-n="14" aria-live="polite"><span>14</span></span></div>',
+    play: st => { const el = $('[data-n]', st), n = +el.dataset.n, a = n > 1 ? n - 1 : 14; el.dataset.n = a; scambia(el, String(a)); } },
+]},
+{ nome: 'Testo e icona che cambiano stato', quando: 'pulsanti che diventano «fatto», interruttori, salvataggi, pressione di ogni pulsante.', rid: 'testo e icona cambiano al volo; l\'interruttore scatta.', var: [
+  { nome: 'Pulsante che diventa «fatto»', dur: '180 ms', h: 80, stato: true, suono: 'tocco',
+    html: '<button type="button" class="btn btn-stato" data-sw><span class="ico-sw">' + ico('piu', 'i-a') + '<svg class="icona i-b disegna" viewBox="0 0 24 24" aria-hidden="true">' + ICO.spunta + '</svg></span><span class="scambio"><span>Aggiungi al piano</span></span></button>',
+    play: st => { const b = $('[data-sw]', st), on = b.classList.toggle('alt'); scambia($('.scambio', b), on ? 'Nel piano di oggi' : 'Aggiungi al piano'); } },
+  { nome: 'Interruttore con icona', dur: '180 ms', h: 84, stato: true, suono: 'tocco',
+    html: '<button type="button" class="riga-imp on" role="switch" aria-checked="true" data-sw><span class="ico-sw">' + ico('campana', 'i-a') + ico('campanaNo', 'i-b') + '</span><span class="scambio"><span>Promemoria alle 18:00</span></span><span class="interr"><span class="acceso"></span><span class="pomello"></span></span></button>',
+    play: st => { const b = $('[data-sw]', st), on = !b.classList.contains('on'); b.classList.toggle('on', on); b.classList.toggle('alt', !on); b.setAttribute('aria-checked', on); scambia($('.scambio', b), on ? 'Promemoria alle 18:00' : 'Promemoria spento'); } },
+  { nome: 'Pressione del pulsante', dur: '100 ms giù, 180 su', h: 126, stato: true, suono: 'tocco',
+    html: '<div class="adesso-mini"><p class="meta">Adesso · 25 min</p><div class="riga-btn"><button type="button" class="btn" data-premi>Studia</button><button type="button" class="btn testo">Altra durata</button></div></div>',
+    play: async st => { const b = $('[data-premi]', st); b.classList.add('giu'); await attendi(140); b.classList.remove('giu'); } },
+]},
+{ nome: 'Spunta che si disegna', quando: 'risposta giusta, voce dell\'agenda fatta, premio della flashcard.', rid: 'la spunta appare già disegnata.', var: [
+  { nome: 'Nella risposta del quiz', dur: '280 ms (+60 ms)', h: 132, suono: 'giusta',
+    html: '<div class="righe-q">' + rq('C', 'Aggiungere un catalizzatore') + rq('D', 'Aumentare la pressione', 'ok') + '</div>' },
+  { nome: 'Voce dell\'agenda fatta', dur: '180 + 220 ms', h: 132, suono: 'tocco',
+    html: '<div><div class="ag"><button type="button" class="casella" aria-label="Segna come fatta: Lezione di biologia"><span class="bordo"></span><span class="pieno"></span><svg viewBox="0 0 24 24" aria-hidden="true">' + ICO.spunta + '</svg></button><span class="ora">09:00</span><span class="cosa"><span class="barrato">Lezione di biologia</span><small>Aula 3 · fino alle 11:00</small></span></div>' +
+      '<div class="ag"><span class="casella"><span class="bordo"></span></span><span class="ora">15:30</span><span class="cosa">Flashcard<small>14 in scadenza oggi</small></span></div></div>' },
+  { nome: 'Nel tondo del premio', dur: '180 + 280 ms', h: 92, suono: 'premio',
+    html: '<div class="premio-riga"><span class="tondo"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICO.spunta + '</svg></span><div><p style="font-weight:600">Ripasso spostato</p><p class="sotto">5 risposte sicure di fila</p></div></div>' },
+]},
+{ nome: 'Scossa sull\'errore', quando: 'risposta sbagliata, codice o data non validi. Sempre con la parola e l\'icona: mai solo il colore.', rid: 'niente scossa; restano colore, icona e parola.', var: [
+  { nome: 'Risposta sbagliata', dur: '240 ms', h: 150, suono: 'sbagliata',
+    html: '<div class="righe-q">' + rq('A', 'Aumentare la temperatura', 'no') + rq('B', 'Diminuire la pressione') + '</div><p class="esito-no">' + ico('x') + 'Sbagliata: è la D</p>' },
+  { nome: 'Campo non valido', dur: '200 ms', h: 132, suono: 'sbagliata',
+    html: '<span class="campo-et" id="et-cod">Codice di abbinamento</span><div class="campo" role="textbox" aria-readonly="true" aria-labelledby="et-cod">K7Q0-24M0</div><p class="errore">' + ico('x') + 'Codice non valido: manca una cifra</p>' },
+]},
+{ nome: 'Scheletro che si dissolve', quando: 'Oggi e Studio mentre leggono i dati; elenco del calendario.', rid: 'il contenuto sostituisce lo scheletro in un colpo.', var: [
+  { nome: 'Carta «Adesso»', dur: '240 ms (dopo 700 ms di attesa finta)', h: 148,
+    html: '<div class="stack carta" style="padding:14px"><div class="sch" aria-hidden="true"><i style="width:40%"></i><i style="width:75%;height:18px"></i><i style="width:60%"></i><i style="height:40px;border-radius:8px"></i></div>' +
+      '<div class="cont"><p class="meta">Adesso · 25 min</p><p class="h2">Equilibrio chimico</p><p class="sotto">Le Chatelier · 12 domande</p><button type="button" class="btn" style="width:100%;margin-top:8px;min-height:44px">Studia</button></div></div>',
+    play: async st => { await attendi(700); $('.stack', st).classList.add('pronto'); } },
+  { nome: 'Agenda a cascata', dur: '200 ms, 40 ms tra le righe', h: 150,
+    html: '<ul class="lista-sch">' + [['09:00', 'Lezione di biologia'], ['15:30', 'Flashcard · 14 in scadenza'], ['18:00', 'Simulazione di fisica']].map(([o, c], i) =>
+      '<li class="stack" style="--r:' + (i * 40) + 'ms"><div class="sch" aria-hidden="true"><i></i><i style="width:' + (80 - i * 12) + '%"></i></div><div class="cont"><span class="ora">' + o + '</span><span>' + c + '</span></div></li>').join('') + '</ul>',
+    play: async st => { await attendi(700); $$('.stack', st).forEach(s => s.classList.add('pronto')); } },
+]},
+{ nome: 'Menu e avvisi che nascono dal pulsante', quando: 'tendine (tendina()), menu del tasto tenuto premuto (lungo()), avvisi dopo un\'azione.', rid: 'compaiono e spariscono senza ingrandirsi.', var: [
+  { nome: 'Tendina dal «⋯» di un evento', dur: '160 ms apre, 120 chiude', h: 268, stato: true,
+    html: '<div class="ev-carta"><div><p>Lezione di biologia</p><p class="meta">09:00-11:00 · Aula 3</p></div><button type="button" class="ico-btn" aria-label="Azioni dell\'evento" aria-expanded="false" data-apri>' + ico('tre') + '</button></div>' +
+      '<div class="menu" style="top:62px;right:12px;transform-origin:top right" inert><button type="button" class="voce">' + ico('apri') + 'Apri</button><button type="button" class="voce">' + ico('matita') + 'Modifica</button><button type="button" class="voce">' + ico('duplica') + 'Duplica</button><hr><button type="button" class="voce peric">' + ico('cestino') + 'Elimina…</button></div>',
+    init: st => { $('[data-apri]', st).onclick = () => apriMenu(st); },
+    play: st => apriMenu(st) },
+  { nome: 'Tieni premuto «Studia»', dur: '400 ms di pressione, 180 ms il menu', h: 316, suono: 'apri',
+    html: '<div class="menu" style="left:12px;bottom:84px;transform-origin:bottom left" inert><p class="titolo-m">Tieni premuto per…</p><button type="button" class="voce">' + ico('orologio') + 'Studia 25 minuti</button><button type="button" class="voce">' + ico('carte') + 'Solo flashcard</button><button type="button" class="voce">' + ico('ripeti') + 'Ripassa gli errori</button><button type="button" class="voce">' + ico('bandiera') + 'Simulazione d\'esame</button></div>' +
+      '<div class="adesso-mini in-basso"><div class="riga-btn"><button type="button" class="btn" data-premi>Studia</button><button type="button" class="btn testo">Altra durata</button></div></div>',
+    play: async st => { const b = $('[data-premi]', st), m = $('.menu', st); b.classList.add('giu'); await dopo(400); b.classList.remove('giu'); m.classList.add('aperto'); m.inert = false; } },
+  { nome: 'Avviso dal pulsante «Bene»', dur: '200 ms, sparisce in 160', h: 160, suono: 'tocco',
+    html: '<div class="avviso" role="status"><p>Ripasso spostato a mercoledì</p><button type="button" class="btn testo">Annulla</button></div><div class="in-basso">' + VOTI() + '</div>',
+    play: async st => { const a = $('.avviso', st), b = $('.bene', st), ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
+      a.style.setProperty('--ox', (br.left + br.width / 2 - ar.left) + 'px'); await frame2(); a.classList.add('su'); await attendi(2400); a.classList.add('sparisce'); } },
+]},
+{ nome: 'Foglio dal basso', quando: 'fogli (foglio()): «Volume e prova», scelte rapide; fascia del verdetto nel quiz.', rid: 'il foglio è subito al suo posto.', var: [
+  { nome: 'Foglio con velo', dur: '280 ms apre, 200 chiude', h: 260, stato: true,
+    html: '<div class="adesso-mini"><p class="meta">Altro › Aspetto</p><p>Volume e prova</p></div><div class="scrim" data-chiudi></div><div class="foglio" role="dialog" aria-label="Volume e prova" inert><div class="maniglia"></div><p class="h2" style="margin-bottom:6px">Volume e prova</p>' +
+      '<div class="riga-v"><span>Pannelli</span><span class="binario"><i style="transform:scaleX(.3)"></i><b style="left:30%"></b></span></div><div class="riga-v"><span>Quiz</span><span class="binario"><i style="transform:scaleX(.5)"></i><b style="left:50%"></b></span></div>' +
+      '<button type="button" class="btn tenue piccolo" style="width:100%;margin-top:8px" data-chiudi>Chiudi</button></div>',
+    init: st => { $$('[data-chiudi]', st).forEach(b => b.onclick = () => foglio(st, false)); },
+    play: st => foglio(st, !st.classList.contains('aperto')) },
+  { nome: 'Fascia del verdetto', dur: '280 ms', h: 236, suono: 'giusta',
+    html: '<div class="righe-q">' + rq('C', 'Aggiungere un catalizzatore') + rq('D', 'Aumentare la pressione', 'ok') + '</div><div class="verd" role="status"><p class="esito">' + ico('spunta') + 'Giusta</p><p>Più pressione favorisce il lato con meno moli di gas.</p><button type="button" class="btn piccolo" style="width:100%">Avanti</button></div>',
+    play: st => { st.classList.add('play'); $('.verd', st).classList.add('su'); } },
+]},
+{ nome: 'Mazzo di carte con rimbalzo', quando: 'flashcard: carta successiva e apertura della sessione.', rid: 'la carta nuova sostituisce la vecchia.', var: [
+  { nome: 'Carta successiva', dur: '220 ms via, 260-300 ms arrivo', h: 222, suono: 'nav',
+    html: '<div class="mazzo"><div class="dietro d2"></div><div class="dietro"></div><article class="fc nuova"><p class="q">Che cos\'è la costante di equilibrio K?</p><p class="meta">Chimica · cap. 9</p></article>' +
+      '<article class="fc via"><p class="q">Che cosa prevede il principio di Le Chatelier?</p><p class="meta">Chimica · cap. 9</p></article></div>' },
+  { nome: 'Apertura della sessione', dur: '260 ms, 50 ms tra le carte', h: 222, suono: 'nav',
+    html: '<div class="mazzo"><div class="dietro d2 cade" style="--r:100ms"></div><div class="dietro cade" style="--r:50ms"></div><article class="fc cade"><p class="q">Che cosa prevede il principio di Le Chatelier?</p><p class="meta" style="margin-top:auto">Flashcard 1 di 14</p></article></div>' },
+]},
+{ nome: 'Girata della flashcard', quando: 'tocco sulla carta per vedere la risposta. Si può toccare anche la carta.', rid: 'la risposta sostituisce la domanda in un colpo.', var: [
+  { nome: 'Girata 3D', dur: '280 ms', h: 176, stato: true, suono: 'tocco',
+    html: '<div class="giro" data-giro><div class="giro-in"><div class="faccia fronte"><p class="sotto">Domanda</p><p class="h2">Che cosa prevede il principio di Le Chatelier?</p><p class="meta-f">Tocca per girare</p></div>' +
+      '<div class="faccia retro"><p class="sotto">Risposta</p><p class="h2" style="font-size:18px">Il sistema si sposta dove riduce la perturbazione.</p><p class="meta-f">Libro, p. 216</p></div></div></div>',
+    init: st => { $('[data-giro]', st).onclick = () => { $('[data-giro]', st).classList.toggle('girata'); suonaEvento('tocco'); }; },
+    play: st => $('[data-giro]', st).classList.toggle('girata') },
+  { nome: 'Girata piatta', dur: '130 + 130 ms', h: 176, stato: true, suono: 'tocco',
+    html: '<div class="giro piatta" data-giro><div class="faccia fronte"><p class="sotto">Domanda</p><p class="h2">Che cosa prevede il principio di Le Chatelier?</p><p class="meta-f">Tocca per girare</p></div>' +
+      '<div class="faccia retro"><p class="sotto">Risposta</p><p class="h2" style="font-size:18px">Il sistema si sposta dove riduce la perturbazione.</p><p class="meta-f">Libro, p. 216</p></div></div>',
+    init: st => { $('[data-giro]', st).onclick = () => { $('[data-giro]', st).classList.toggle('girata'); suonaEvento('tocco'); }; },
+    play: st => $('[data-giro]', st).classList.toggle('girata') },
+]},
+{ nome: 'Evidenziatore sulla risposta giusta', quando: 'verdetto del quiz; fatto chiave nella spiegazione e nella domanda.', rid: 'l\'evidenziatore è già steso.', var: [
+  { nome: 'Sulla riga intera', dur: '280 ms, poi la spunta', h: 132, suono: 'giusta',
+    html: '<div class="righe-q" style="--rit:180ms">' + rq('C', 'Aggiungere un catalizzatore') + rq('D', 'Aumentare la pressione', 'ev ok') + '</div>' },
+  { nome: 'Solo sulle parole chiave', dur: '240 ms (+80 ms)', h: 120,
+    html: '<p class="spieg">Più pressione favorisce il lato con <span class="ev-m">meno moli di gas</span>: 2 contro 4, quindi l\'equilibrio va verso l\'ammoniaca.</p>' },
+]},
+{ nome: 'Premio che sale dal basso', quando: 'flashcard: «Bene» sposta il ripasso di 3 giorni.', rid: 'il premio è subito lì, con il numero finale.', var: [
+  { nome: 'Dal bordo in basso', dur: '280 ms, +3 conta in 280', h: 230, suono: 'premio',
+    html: '<p class="sotto">Flashcard · 8 di 14</p><div class="in-basso">' + VOTI() + '</div>' + PREMIO(),
+    play: st => { st.classList.add('play'); contaSu($('[data-piu]', st), 3); } },
+  { nome: 'Dal pulsante «Bene»', dur: '280 ms con molla', h: 230, suono: 'premio',
+    html: '<p class="sotto">Flashcard · 8 di 14</p><div class="in-basso">' + VOTI() + '</div>' + PREMIO('da-btn'),
+    play: async st => { const p = $('.premio', st), b = $('.bene', st), pr = p.getBoundingClientRect(), br = b.getBoundingClientRect();
+      p.style.setProperty('--ox', (br.left + br.width / 2 - pr.left) + 'px'); await frame2(); st.classList.add('play'); contaSu($('[data-piu]', st), 3); } },
+]},
+{ nome: 'Linguetta «p. 42» che si stacca', quando: 'domande e flashcard con la pagina del libro; tocco sulla linguetta.', rid: 'la linguetta è già al suo posto; la fonte si apre senza rotazione.', var: [
+  { nome: 'Spunta dal bordo', dur: '180 ms la carta, 220 la linguetta', h: 132,
+    html: '<div class="carta-l entra-c"><span class="clip"><span class="lingua">p. 42</span></span><p class="meta">Chimica · Equilibrio chimico</p><p class="q">Quale cambiamento sposta l\'equilibrio verso i prodotti?</p></div>' },
+  { nome: 'Si stacca al tocco', dur: '160 ms + 180 la fonte', h: 196, stato: true,
+    html: '<div class="carta-l" data-l><button type="button" class="lingua-b" aria-expanded="false" aria-label="Fonte: pagina 42"><span class="lingua">p. 42</span></button><p class="meta">Chimica · Equilibrio chimico</p><p class="q">Quale cambiamento sposta l\'equilibrio verso i prodotti?</p>' +
+      '<div class="fonte-pop" inert><p>' + ico('libro') + ' Chimica generale, p. 42</p><button type="button" class="btn tenue piccolo">Apri la pagina</button></div></div>',
+    init: st => { $('.lingua-b', st).onclick = () => linguetta(st); },
+    play: st => linguetta(st) },
+]},
+{ nome: 'Righello che avanza di uno step', quando: 'Oggi: quando un blocco del programma è finito.', rid: 'il passo è pieno e la scritta cambia senza movimento.', var: [
+  { nome: 'Riempimento e segno di oggi', dur: '280 ms', h: 110, stato: true, suono: 'tocco',
+    html: '<div data-r="4"></div><p class="righello-nota"><span class="scambio"><span>Step 4 di 7 · un giorno avanti</span></span></p>',
+    init: st => { $('[data-r]', st).innerHTML = righello(4, .5); },
+    play: st => { const box = $('[data-r]', st); let n = +box.dataset.r;
+      if (n >= 7) { n = 4; box.innerHTML = righello(4, .5); box.dataset.r = 4; scambia($('.scambio', st), 'Step 4 di 7 · un giorno avanti'); return; }
+      const i = $$('.passo i', box)[n]; i.style.transform = 'scaleX(1)'; $('.binario-oggi', box).style.setProperty('--oggi', (.5 + (n - 3) * .12).toFixed(2));
+      box.dataset.r = n + 1; scambia($('.scambio', st), n + 1 === 7 ? 'Step 7 di 7 · programma finito' : 'Step ' + (n + 1) + ' di 7 · un giorno avanti'); } },
+  { nome: 'Con scatto della tacca', dur: '240 ms + 200 di scatto', h: 110, suono: 'tocco',
+    html: '<div style="margin-top:22px" data-r2></div>',
+    init: st => { $('[data-r2]', st).innerHTML = righello(4, .5, { pop: 20, et: '<span class="et-step" style="left:57%">+1 step</span>' }); },
+    play: st => { st.classList.add('play'); $$('.passo i', st)[4].style.transform = 'scaleX(1)'; } },
+]},
+{ nome: 'Coriandoli per un traguardo vero', quando: 'solo esame superato, programma finito, 30 giorni di fila. Mai per una risposta o una carta.', rid: 'niente coriandoli: resta la scritta «Traguardo».', var: [
+  { nome: 'Carta colorata', dur: '1,1 s, 22 pezzi', h: 200, suono: 'traguardo',
+    html: '<div class="traguardo" style="margin-top:64px"><span class="bandiera">' + ico('bandiera') + '</span><div class="t-testo"><p>Programma finito</p><p class="sotto">7 step su 7 · 4 giorni prima</p><p class="badge">' + ico('spunta') + 'Traguardo</p></div></div>',
+    play: st => { st.classList.add('play'); const [x, y] = centro(st, $('.bandiera', st)); coriandoli(st, x, y, 22, 1100, false); } },
+  { nome: 'Sobria', dur: '0,7 s, 10 pezzi', h: 200, suono: 'traguardo',
+    html: '<div class="traguardo" style="margin-top:64px"><span class="bandiera">' + ico('bandiera') + '</span><div class="t-testo"><p>Esame superato</p><p class="sotto">Chimica · 10 gennaio</p><p class="badge">' + ico('spunta') + 'Traguardo</p></div></div>',
+    play: st => { st.classList.add('play'); const [x, y] = centro(st, $('.bandiera', st)); coriandoli(st, x, y, 10, 700, true); } },
+]},
+{ nome: 'Transizione tra schede', quando: 'barra in basso: Oggi, Calendario, Studio, Appunti, Altro. Si possono toccare anche le schede.', rid: 'la scheda nuova compare subito; l\'indicatore salta.', var: [
+  { nome: 'Direzionale', dur: '120 ms esce, 200 entra', h: 236, stato: true, nudo: true, suono: '',
+    html: miniApp(),
+    init: st => { $$('[data-tab]', st).forEach(b => b.onclick = () => vaiScheda(st, +b.dataset.tab, true)); },
+    play: st => vaiScheda(st, (+$('.pannello:not(.via-p)', st).dataset.p + 1) % 5, true) },
+  { nome: 'Dissolvenza con 6 px', dur: '100 ms esce, 180 entra', h: 236, stato: true, nudo: true, suono: '',
+    html: miniApp(),
+    init: st => { $$('[data-tab]', st).forEach(b => b.onclick = () => vaiScheda(st, +b.dataset.tab, false)); },
+    play: st => vaiScheda(st, (+$('.pannello:not(.via-p)', st).dataset.p + 1) % 5, false) },
+]},
+];
+function apriMenu(st) { const m = $('.menu', st), b = $('[data-apri]', st), ap = !m.classList.contains('aperto'); m.classList.toggle('aperto', ap); m.inert = !ap; b.setAttribute('aria-expanded', ap); suonaEvento(ap ? 'apri' : 'chiudi'); }
+function foglio(st, ap) { st.classList.toggle('aperto', ap); $('.foglio', st).inert = !ap; suonaEvento(ap ? 'apri' : 'chiudi'); }
+function linguetta(st) { const c = $('[data-l]', st), ap = !c.classList.contains('staccata'); c.classList.toggle('staccata', ap); $('.fonte-pop', st).inert = !ap; $('.lingua-b', st).setAttribute('aria-expanded', ap); suonaEvento(ap ? 'apri' : 'chiudi'); }
+
+async function riproduci(v, st) {
+  if (!v.stato) { st.classList.remove('play', 'aperto'); st.innerHTML = v.html; v.init && v.init(st); await frame2(); }
+  if (v.suono) suonaEvento(v.suono);
+  if (v.play) await v.play(st); else st.classList.add('play');
+}
+function disegnaFx() {
+  const box = $('#fx-lista');
+  FX.forEach((fx, k) => {
+    const art = document.createElement('article'); art.className = 'fx carta'; art.id = 'fx-' + (k + 1);
+    art.innerHTML = '<h3>' + (k + 1) + ' · ' + fx.nome + '</h3><p class="quando"><b>Quando:</b> ' + fx.quando + '</p><p class="rid"><b>Ridotto:</b> ' + fx.rid + '</p>';
+    fx.var.forEach((v, j) => {
+      const d = document.createElement('div'); d.className = 'var';
+      d.innerHTML = '<div class="var-testa"><div><p class="var-nome">' + 'ABC'[j] + ' · ' + v.nome + '</p><p class="var-dur">' + v.dur + '</p></div>' +
+        '<button type="button" class="btn tenue piccolo rip">' + ico('play') + 'Riproduci</button></div><div class="st' + (v.nudo ? ' nudo' : '') + '" style="--h:' + v.h + 'px">' + v.html + '</div>';
+      const st = $('.st', d); v.init && v.init(st);
+      $('.rip', d).setAttribute('aria-label', 'Riproduci: ' + fx.nome + ', ' + v.nome);
+      $('.rip', d).onclick = () => riproduci(v, st);
+      art.appendChild(d);
+    });
+    box.appendChild(art);
+  });
+}
+
+/* ---------- Sfondi ---------- */
+const FASI = {
+  lontano: { giorni: 28, passi: 3.5, oggi: .46, nota: 'Step 4 di 7 · un giorno avanti sul piano' },
+  finale: { giorni: 12, passi: 5.6, oggi: .8, nota: 'Step 6 di 7 · ultime due settimane' },
+  vigilia: { giorni: 1, passi: 7, oggi: .98, nota: 'Tutto fatto · domani l\'esame' },
+};
+const SFONDI = [
+  { id: 'puntini', nome: 'Quaderno a puntini', nota: 'Predefinito della combinazione A. Esame lontano: quaderno neutro.', motivo: 'puntini' },
+  { id: 'righe', nome: 'Quaderno a righe', nota: 'Righe da 24 px in petrolio chiaro, allineate al passo del testo.', motivo: 'righe' },
+  { id: 'quadretti', nome: 'Quadretti da 5 mm', nota: 'Il quaderno di matematica: bene per chi studia materie con calcoli.', motivo: 'quadretti' },
+  { id: 'millimetrata', nome: 'Carta millimetrata', nota: 'Griglia fine ogni 8 px e più marcata ogni 40, leggerissima.', motivo: 'millimetrata' },
+  { id: 'liscia', nome: 'Carta liscia', nota: 'Solo il colore della carta: la scelta più calma.', motivo: 'liscia' },
+  { id: 'grana', nome: 'Carta con grana', nota: 'Quattro trame di puntini con passi diversi (7, 11, 17, 23 px): sembra fibra, è solo CSS.', motivo: 'grana' },
+  { id: 'margine', nome: 'Righe con margine rosso', nota: 'Doppio margine rosso del quaderno di scuola, nello spazio vuoto a sinistra.', motivo: 'margine' },
+  { id: 'finale', nome: 'Esame: ultime 2 settimane', nota: 'Tinta calda al 5,5 % sopra i puntini: si accende da sola a 14 giorni.', motivo: 'puntini', fase: 'finale' },
+  { id: 'vigilia', nome: 'Esame: vigilia', nota: 'Spariscono i puntini: il giorno prima il foglio è calmo e fermo.', motivo: 'puntini', fase: 'vigilia' },
+  { id: 'mattina', nome: 'Luce del mattino', nota: 'Luce fredda dall\'alto a sinistra, al 17 %.', motivo: 'puntini', luce: 'mattina' },
+  { id: 'pomeriggio', nome: 'Luce del pomeriggio', nota: 'Luce calda dall\'alto a destra, al 20 %.', motivo: 'puntini', luce: 'pomeriggio' },
+  { id: 'sera', nome: 'Luce della sera', nota: 'Luce ambrata dal basso, come una lampada da scrivania.', motivo: 'puntini', luce: 'sera' },
+  { id: 'scuro', nome: 'Scuro con puntini', nota: 'Tema scuro della combinazione A: puntini al 10 %.', motivo: 'puntini', tema: 'scuro' },
+];
+const LUCE_NOME = { '': 'spenta', mattina: 'del mattino', pomeriggio: 'del pomeriggio', sera: 'della sera' };
+function scena(p, statico) {
+  const B = statico ? 'span' : 'button', fase = p.fase || 'lontano', g = FASI[fase], tipo = statico ? '' : ' type="button"';
+  const ag = [['09:00', 'Lezione di biologia', 'Aula 3 · fino alle 11:00'], ['15:30', 'Flashcard', '14 in scadenza oggi'], ['18:00', 'Simulazione di fisica', '30 domande · 45 min']];
+  return '<div class="scena" data-fase="' + fase + '"' + (p.tema ? ' data-tema="' + p.tema + '"' : '') + '>' +
+    '<div class="strati" aria-hidden="true"><div class="motivi"><div class="m m-' + p.motivo + '" data-m="' + p.motivo + '"></div></div><div class="f-fase"></div><div class="luci">' + (p.luce ? '<div class="l l-' + p.luce + '" data-l="' + p.luce + '"></div>' : '') + '</div></div>' +
+    '<div class="sc-vista">' +
+      '<div class="sc-testata"><div><p class="meta">Domenica 13 dicembre</p><p class="titolo">Oggi</p></div><div class="azioni"><' + B + tipo + ' class="ico-btn"' + (statico ? '' : ' aria-label="Cerca"') + '>' + ico('cerca') + '</' + B + '><' + B + tipo + ' class="ico-btn"' + (statico ? '' : ' aria-label="Promemoria"') + '>' + ico('campana') + '</' + B + '></div></div>' +
+      '<div class="esame"><div class="esame-alto"><div class="esame-giorni"><span class="num grande" data-giorni>' + [...String(g.giorni)].map(c => '<span class="cifra">' + c + '</span>').join('') + '</span><span class="sc-gg">' + (g.giorni === 1 ? 'giorno' : 'giorni') + ' all\'esame</span></div><p class="meta" style="padding-bottom:6px">Chimica · 10 gen</p></div>' +
+        righello(g.passi, g.oggi) + '<p class="esame-nota"><span class="scambio"><span>' + g.nota + '</span></span></p></div>' +
+      '<div class="carta adesso-s"><p class="meta">Adesso · 25 min</p><span class="lingua">p. 214</span><p class="h2">' + (fase === 'vigilia' ? 'Ripasso degli errori' : 'Equilibrio chimico') + '</p><p class="sotto">' + (fase === 'vigilia' ? '18 domande sbagliate questo mese' : 'Le Chatelier · 12 domande dal libro') + '</p>' +
+        '<div class="riga-btn"><' + B + tipo + ' class="btn">Studia</' + B + '><' + B + tipo + ' class="btn testo">Altra durata</' + B + '></div></div>' +
+      '<p class="sezione">In calendario</p><ul class="agenda">' + ag.map(([o, c, s]) => '<li><span class="ora">' + o + '</span><span>' + c + '<small>' + s + '</small></span></li>').join('') + '</ul>' +
+    '</div>' +
+    '<div class="schede">' + SCHEDE.map(([k, n], i) => '<' + B + tipo + (i === 0 ? ' class="attiva"' + (statico ? '' : ' aria-current="page"') : '') + '>' + ico(k) + '<span>' + n + '</span></' + B + '>').join('') + '</div></div>';
+}
+const SF = { preset: 'puntini', motivo: 'puntini', fase: 'lontano', luce: '', tema: '' };
+function strato(box, cls, chiave, val) {
+  const vecchi = $$(':scope > *', box);
+  if (vecchi.length && vecchi[vecchi.length - 1].dataset[chiave] === val) return;
+  vecchi.forEach(v => { v.classList.add('nascosto'); setTimeout(() => v.remove(), R() ? 0 : 320); });
+  if (!val) return;
+  const n = document.createElement('div'); n.className = cls + ' nascosto'; n.dataset[chiave] = val; box.appendChild(n);
+  requestAnimationFrame(() => requestAnimationFrame(() => n.classList.remove('nascosto')));
+}
+function aggiornaScena() {
+  const sc = $('#scena-box .scena');
+  if (SF.tema) sc.dataset.tema = SF.tema; else delete sc.dataset.tema;
+  strato($('.motivi', sc), 'm m-' + SF.motivo, 'm', SF.motivo);
+  strato($('.luci', sc), 'l l-' + SF.luce, 'l', SF.luce);
+  if (sc.dataset.fase !== SF.fase) {
+    const da = FASI[sc.dataset.fase], g = FASI[SF.fase]; sc.dataset.fase = SF.fase;
+    rullo($('[data-giorni]', sc), da.giorni, g.giorni);
+    $('.sc-gg', sc).textContent = (g.giorni === 1 ? 'giorno' : 'giorni') + ' all\'esame';
+    $$('.righello .passo i', sc).forEach((i, k) => i.style.transform = 'scaleX(' + Math.max(0, Math.min(1, g.passi - k)) + ')');
+    $('.binario-oggi', sc).style.setProperty('--oggi', g.oggi);
+    scambia($('.esame-nota .scambio', sc), g.nota);
+    $('.adesso-s .h2', sc).textContent = SF.fase === 'vigilia' ? 'Ripasso degli errori' : 'Equilibrio chimico';
+    $('.adesso-s .sotto', sc).textContent = SF.fase === 'vigilia' ? '18 domande sbagliate questo mese' : 'Le Chatelier · 12 domande dal libro';
+  }
+  const p = SFONDI.find(s => s.id === SF.preset);
+  $('#sf-sel').value = SF.preset; $('#sf-nome').textContent = p.nome;
+  $('#sf-nota').textContent = p.nota + (SF.fase !== (p.fase || 'lontano') || SF.luce !== (p.luce || '') ? ' Fase: ' + ({ lontano: '28 giorni', finale: '12 giorni', vigilia: 'vigilia' })[SF.fase] + '; luce ' + LUCE_NOME[SF.luce] + '.' : '');
+  $$('#seg-fase button').forEach(b => b.setAttribute('aria-pressed', b.dataset.fase === SF.fase));
+  $$('#seg-luce button').forEach(b => b.setAttribute('aria-pressed', b.dataset.luce === SF.luce));
+  $$('#galleria .mini').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === SF.preset));
+}
+function scegliPreset(id) { const p = SFONDI.find(s => s.id === id); Object.assign(SF, { preset: id, motivo: p.motivo, fase: p.fase || 'lontano', luce: p.luce || '', tema: p.tema || '' }); suonaEvento('tocco'); aggiornaScena(); }
+const luceDiAdesso = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'mattina' : h >= 12 && h < 18 ? 'pomeriggio' : 'sera'; };
+function disegnaSfondi() {
+  $('#scena-box').innerHTML = scena(SFONDI[0], false);
+  $('#sf-sel').innerHTML = SFONDI.map((s, i) => '<option value="' + s.id + '">' + (i + 1) + ' · ' + s.nome + '</option>').join('');
+  $('#sf-sel').onchange = e => scegliPreset(e.target.value);
+  $('#sf-prec').innerHTML = ico('sx'); $('#sf-succ').innerHTML = ico('dx');
+  const sposta = d => { const i = SFONDI.findIndex(s => s.id === SF.preset); scegliPreset(SFONDI[(i + d + SFONDI.length) % SFONDI.length].id); };
+  $('#sf-prec').onclick = () => sposta(-1); $('#sf-succ').onclick = () => sposta(1);
+  $$('#seg-fase button').forEach(b => b.onclick = () => { SF.fase = b.dataset.fase; suonaEvento('tocco'); aggiornaScena(); });
+  $$('#seg-luce button').forEach(b => b.onclick = () => { SF.luce = b.dataset.luce; suonaEvento('tocco'); aggiornaScena(); });
+  const ora = new Date(), hh = String(ora.getHours()).padStart(2, '0') + ':' + String(ora.getMinutes()).padStart(2, '0');
+  $('#luce-ora').innerHTML = ico('orologio') + 'Usa l\'ora attuale (' + hh + ')';
+  $('#luce-ora').onclick = () => { SF.luce = luceDiAdesso(); suonaEvento('tocco'); aggiornaScena(); };
+  $('#galleria').innerHTML = SFONDI.map((s, i) => '<button type="button" class="mini" data-p="' + s.id + '" aria-pressed="false"><span class="mini-scala" aria-hidden="true">' + scena(s, true) + '</span><span class="mini-nome">' + (i + 1) + ' · ' + s.nome + '</span></button>').join('');
+  $$('#galleria .mini').forEach(b => b.onclick = () => { scegliPreset(b.dataset.p); $('#scena-box').scrollIntoView({ behavior: R() ? 'auto' : 'smooth', block: 'start' }); });
+  aggiornaScena();
+}
+
+/* ---------- Suoni (Web Audio sintetizzato: nessun file, nessuna rete) ---------- */
+const EVENTI = [
+  { id: 'tocco', nome: 'Tocco', gruppo: 'Tocco', vol: '0,35', app: '04-tocco.ts' },
+  { id: 'nav', nome: 'Apertura di un pannello', gruppo: 'Pannelli', vol: '0,3', app: '07-suoni.ts' },
+  { id: 'giusta', nome: 'Risposta giusta', gruppo: 'Quiz', vol: '0,5', app: '07-suoni.ts' },
+  { id: 'sbagliata', nome: 'Risposta sbagliata', gruppo: 'Quiz', vol: '0,5', app: '07-suoni.ts' },
+  { id: 'traguardo', nome: 'Fine quiz', gruppo: 'Fine quiz', vol: '0,6', app: '07-suoni.ts' },
+  { id: 'premio', nome: 'Premio «+3 giorni»', gruppo: 'Fine quiz', vol: '0,6' },
+  { id: 'apri', nome: 'Apri foglio o menu', gruppo: 'Pannelli', vol: '0,3' },
+  { id: 'chiudi', nome: 'Chiudi foglio o menu', gruppo: 'Pannelli', vol: '0,3' },
+];
+/* volumi dell'app: Suoni.suona usa volume × 0,22; Tocco.clic usa volumeTap × 0,9 */
+const GR = { tocco: .35 * .9, nav: .3 * .22, apri: .3 * .22, chiudi: .3 * .22, giusta: .5 * .22, sbagliata: .5 * .22, traguardo: .6 * .22, premio: .6 * .22 };
+function nota(c, d, f, t, dur, tipo = 'sine', vol = 1, att = .004, f2 = 0) {
+  const o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(d); o.start(t); o.stop(t + dur + .02);
+}
+function buffer(c, dur, forma, grana) {
+  const n = Math.max(1, Math.ceil(c.sampleRate * dur)), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0), passo = Math.max(1, Math.round(c.sampleRate * .004));
+  let g = 1, gT = 1;
+  for (let i = 0; i < n; i++) {
+    const k = i / n;
+    let e = forma === 'colpo' ? Math.pow(1 - k, 4) : forma === 'cresce' ? Math.min(1, k / .6) * Math.min(1, (1 - k) / .15) : Math.min(1, k / .15) * Math.min(1, (1 - k) / .35);
+    if (grana) { if (i % passo === 0) gT = 1 - grana * Math.random(); g += (gT - g) * .02; e *= g; }
+    x[i] = (Math.random() * 2 - 1) * e;
+  }
+  return b;
+}
+function rumore(c, d, t, dur, o) {
+  const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = buffer(c, dur, o.forma || 'colpo', o.grana || 0);
+  fl.type = o.tipo || 'bandpass'; fl.frequency.setValueAtTime(o.f, t); if (o.f2) fl.frequency.exponentialRampToValueAtTime(o.f2, t + dur); fl.Q.value = o.q ?? 1;
+  g.gain.value = o.vol ?? 1; s.connect(fl); fl.connect(g); g.connect(d); s.start(t);
+}
+const APP = { nav: [[740, 0, .05]], giusta: [[660, 0, .09], [990, .075, .16]], sbagliata: [[330, 0, .12], [262, .1, .2]], traguardo: [[523, 0, .1], [659, .09, .1], [784, .18, .1], [1047, .27, .3]] };
+const appNote = (c, d, t, k) => { for (const [f, ini, dur] of APP[k]) nota(c, d, f, t + ini, dur, k === 'sbagliata' ? 'triangle' : 'sine', 1, .012); };
+const mar = (c, d, f, t, v = 1, dur = .28) => { nota(c, d, f, t, dur, 'sine', v, .002); nota(c, d, f * 4, t, Math.min(.06, dur), 'sine', v * .22, .002); };
+const vet = (c, d, f, t, v = 1) => { nota(c, d, f, t, .5, 'sine', v, .003); nota(c, d, f * 2.76, t, .22, 'sine', v * .25, .003); nota(c, d, f * 5.4, t, .08, 'sine', v * .08, .003); };
+const eco = (c, d) => { const e = c.createDelay(), r = c.createGain(); e.delayTime.value = .13; r.gain.value = .25; e.connect(r); r.connect(e); r.connect(d); return e; };
+function legno(c, d, f, t, v = 1) {
+  const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + .012);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .002); g.gain.exponentialRampToValueAtTime(.0001, t + .09);
+  o.connect(g); g.connect(d); o.start(t); o.stop(t + .12); rumore(c, d, t, .01, { f: f * 2.2, q: 2, forma: 'colpo', vol: v * .6 });
+}
+function campana(c, d, f, t, dur, v = 1, ind = 2) {
+  const car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), g = c.createGain();
+  car.frequency.setValueAtTime(f, t); mod.frequency.setValueAtTime(f * 3.5, t);
+  mg.gain.setValueAtTime(f * ind, t); mg.gain.exponentialRampToValueAtTime(f * .02, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  mod.connect(mg); mg.connect(car.frequency); car.connect(g); g.connect(d); car.start(t); mod.start(t); car.stop(t + dur + .02); mod.stop(t + dur + .02);
+}
+function tasto(c, d, t, v = 1) { rumore(c, d, t, .012, { tipo: 'highpass', f: 1800, q: .7, forma: 'colpo', vol: v }); rumore(c, d, t + .004, .03, { f: 900, q: 1.2, forma: 'colpo', vol: v * .6 }); nota(c, d, 140, t, .035, 'sine', v * .5, .001); }
+function ding(c, d, t, v = 1) { nota(c, d, 2350, t, .55, 'sine', v, .002); nota(c, d, 2350 * 2.42, t, .2, 'sine', v * .25, .002); }
+function cricchetto(c, d, t, n, passo, v = 1) { for (let i = 0; i < n; i++) rumore(c, d, t + i * passo, .008, { tipo: 'highpass', f: 2500, q: .7, forma: 'colpo', vol: v }); }
+
+const SET = {
+  attuale: { nome: 'Attuale (app di oggi)', descr: 'I suoni di oggi, copiati da 07-suoni.ts e 04-tocco.ts: riferimento per i volumi. Non ha premio, apri e chiudi.', ev: {
+    tocco: (c, d, t) => rumore(c, d, t, .012, { f: 1800, q: .9, forma: 'colpo' }),
+    nav: (c, d, t) => appNote(c, d, t, 'nav'), giusta: (c, d, t) => appNote(c, d, t, 'giusta'), sbagliata: (c, d, t) => appNote(c, d, t, 'sbagliata'), traguardo: (c, d, t) => appNote(c, d, t, 'traguardo') } },
+  matitaA: { nome: 'Matita e carta A (consigliato)', descr: 'Fruscio di matita filtrato con grana, tocco di carta, spunta in due tratti più una nota morbida: giusta sale, sbagliata scende. Pagina che gira a fine quiz.', ev: {
+    tocco: (c, d, t) => { rumore(c, d, t, .022, { f: 3400, q: 1.1, forma: 'colpo' }); nota(c, d, 170, t, .035, 'sine', .22, .002); },
+    nav: (c, d, t) => rumore(c, d, t, .12, { f: 1100, f2: 2900, q: .8, forma: 'tratto', grana: .5 }),
+    giusta: (c, d, t) => { rumore(c, d, t, .045, { f: 2600, f2: 3600, q: 1.3, forma: 'tratto', grana: .6 }); rumore(c, d, t + .06, .11, { f: 3000, f2: 5200, q: 1.3, forma: 'tratto', grana: .6, vol: .85 }); nota(c, d, 784, t + .05, .14, 'triangle', .3); nota(c, d, 1175, t + .12, .24, 'triangle', .28); },
+    sbagliata: (c, d, t) => { rumore(c, d, t, .07, { tipo: 'lowpass', f: 900, q: .7, forma: 'tratto', grana: .8 }); rumore(c, d, t + .09, .08, { tipo: 'lowpass', f: 780, q: .7, forma: 'tratto', grana: .8, vol: .85 }); nota(c, d, 262, t + .02, .24, 'sine', .4, .012, 220); },
+    traguardo: (c, d, t) => { rumore(c, d, t, .24, { f: 700, f2: 3600, q: .7, forma: 'tratto', grana: .4, vol: .8 }); [523, 659, 784].forEach((f, i) => nota(c, d, f, t + .14 + i * .08, .2, 'triangle', .26)); nota(c, d, 1047, t + .38, .5, 'triangle', .28); },
+    premio: (c, d, t) => { rumore(c, d, t, .2, { f: 1500, f2: 2100, q: 1.6, forma: 'tratto', grana: .25, vol: .8 }); nota(c, d, 659, t + .12, .18, 'triangle', .26); nota(c, d, 988, t + .2, .32, 'triangle', .26); },
+    apri: (c, d, t) => rumore(c, d, t, .09, { f: 1400, f2: 3400, q: .7, forma: 'cresce', grana: .3 }),
+    chiudi: (c, d, t) => { rumore(c, d, t, .08, { f: 2400, f2: 900, q: .7, forma: 'tratto', grana: .3 }); nota(c, d, 120, t + .06, .07, 'sine', .35, .003); } } },
+  matitaB: { nome: 'Matita e carta B · solo carta', descr: 'Solo rumori di scrivania, nessuna nota: spunta che sale, gomma che sfrega tre volte, pennarello con il tappo. Più discreto, meno chiaro a volume basso.', ev: {
+    tocco: (c, d, t) => rumore(c, d, t, .018, { f: 4200, q: 1.4, forma: 'colpo' }),
+    nav: (c, d, t) => rumore(c, d, t, .1, { f: 1600, f2: 2600, q: .9, forma: 'tratto', grana: .5 }),
+    giusta: (c, d, t) => { rumore(c, d, t, .04, { f: 3000, f2: 3400, q: 1.4, forma: 'tratto', grana: .7 }); rumore(c, d, t + .055, .13, { f: 2800, f2: 6000, q: 1.6, forma: 'tratto', grana: .7 }); rumore(c, d, t + .19, .015, { f: 4500, q: 1.4, forma: 'colpo', vol: .6 }); },
+    sbagliata: (c, d, t) => [0, .075, .15].forEach((o, i) => rumore(c, d, t + o, .065, { tipo: 'lowpass', f: i % 2 ? 650 : 820, q: .8, forma: 'tratto', grana: .9 })),
+    traguardo: (c, d, t) => { rumore(c, d, t, .26, { f: 600, f2: 3800, q: .7, forma: 'tratto', grana: .4 }); rumore(c, d, t + .3, .22, { f: 2600, f2: 3200, q: 1.4, forma: 'tratto', grana: .6, vol: .8 }); rumore(c, d, t + .54, .02, { f: 3800, q: 1.3, forma: 'colpo', vol: .7 }); },
+    premio: (c, d, t) => { rumore(c, d, t, .22, { f: 1800, f2: 2000, q: 2, forma: 'tratto', grana: .2 }); rumore(c, d, t + .26, .02, { f: 2500, q: 1.2, forma: 'colpo', vol: .7 }); },
+    apri: (c, d, t) => rumore(c, d, t, .09, { f: 1600, f2: 3600, q: .7, forma: 'cresce', grana: .3 }),
+    chiudi: (c, d, t) => rumore(c, d, t, .08, { f: 2600, f2: 1000, q: .7, forma: 'tratto', grana: .3 }) } },
+  marimba: { nome: 'Marimba', descr: 'Legno intonato, caldo: la proposta della combinazione B.', ev: {
+    tocco: (c, d, t) => mar(c, d, 1760, t, .5, .07), nav: (c, d, t) => mar(c, d, 880, t, .6),
+    giusta: (c, d, t) => { mar(c, d, 1047, t, .7); mar(c, d, 1568, t + .085, .7); }, sbagliata: (c, d, t) => { mar(c, d, 330, t, .6); mar(c, d, 294, t + .11, .5); },
+    traguardo: (c, d, t) => [784, 988, 1175, 1568].forEach((f, i) => mar(c, d, f, t + i * .075, .6)),
+    premio: (c, d, t) => { mar(c, d, 988, t, .6); mar(c, d, 1319, t + .09, .6); mar(c, d, 1976, t + .18, .35, .4); },
+    apri: (c, d, t) => { mar(c, d, 659, t, .5, .18); mar(c, d, 988, t + .05, .4, .18); }, chiudi: (c, d, t) => { mar(c, d, 988, t, .5, .18); mar(c, d, 659, t + .05, .4, .18); } } },
+  vetro: { nome: 'Vetro', descr: 'Bicchiere toccato col dito, con un\'eco corta nei premi: la proposta della combinazione C.', ev: {
+    tocco: (c, d, t) => nota(c, d, 2400, t, .025, 'sine', .4, .001), nav: (c, d, t) => vet(c, d, 1760, t, .4),
+    giusta: (c, d, t) => { vet(c, d, 880, t, .55); vet(c, d, 1320, t + .09, .5); }, sbagliata: (c, d, t) => nota(c, d, 392, t, .3, 'sine', .45, .01, 330),
+    traguardo: (c, d, t) => { const e = eco(c, d); [659, 880, 1319, 1760].forEach((f, i) => { vet(c, d, f, t + i * .09, .5); vet(c, e, f, t + i * .09, .3); }); },
+    premio: (c, d, t) => { const e = eco(c, d); [1319, 1760].forEach((f, i) => { vet(c, d, f, t + i * .1, .5); vet(c, e, f, t + i * .1, .3); }); },
+    apri: (c, d, t) => vet(c, d, 1568, t, .35), chiudi: (c, d, t) => vet(c, d, 1175, t, .35) } },
+  legno: { nome: 'Legno', descr: 'Blocchetto di legno secco, senza coda: il più corto di tutti.', ev: {
+    tocco: (c, d, t) => legno(c, d, 1800, t, .4), nav: (c, d, t) => legno(c, d, 1200, t, .6),
+    giusta: (c, d, t) => { legno(c, d, 1000, t, .7); legno(c, d, 1500, t + .08, .7); }, sbagliata: (c, d, t) => { legno(c, d, 480, t, .7); legno(c, d, 400, t + .1, .6); },
+    traguardo: (c, d, t) => { [800, 1000, 1200, 1600].forEach((f, i) => legno(c, d, f, t + i * .08, .65)); legno(c, d, 400, t + .32, .5); },
+    premio: (c, d, t) => { legno(c, d, 1200, t, .6); legno(c, d, 1600, t + .07, .6); legno(c, d, 2000, t + .14, .5); },
+    apri: (c, d, t) => { legno(c, d, 900, t, .5); legno(c, d, 1300, t + .05, .4); }, chiudi: (c, d, t) => { legno(c, d, 1300, t, .5); legno(c, d, 900, t + .05, .4); } } },
+  campanella: { nome: 'Campanella morbida', descr: 'Campanella in FM con attacco morbido e coda lunga: dolce, ma i suoni durano di più.', ev: {
+    tocco: (c, d, t) => nota(c, d, 1568, t, .05, 'sine', .4, .003), nav: (c, d, t) => campana(c, d, 1319, t, .35, .5, 1.2),
+    giusta: (c, d, t) => { campana(c, d, 1047, t, .6, .6); campana(c, d, 1568, t + .09, .7, .6); }, sbagliata: (c, d, t) => { campana(c, d, 392, t, .45, .6, .8); campana(c, d, 330, t + .12, .55, .5, .8); },
+    traguardo: (c, d, t) => { [784, 988, 1175].forEach((f, i) => campana(c, d, f, t + i * .09, .5, .5)); campana(c, d, 1568, t + .27, .9, .55); },
+    premio: (c, d, t) => { campana(c, d, 1175, t, .5, .55); campana(c, d, 1760, t + .1, .7, .5); },
+    apri: (c, d, t) => campana(c, d, 1568, t, .25, .4, 1), chiudi: (c, d, t) => campana(c, d, 1175, t, .25, .4, 1) } },
+  macchina: { nome: 'Macchina da scrivere', descr: 'Tasti, cricchetto del rullo e campanello di fine riga. Simpatica, ma rumorosa sui tocchi frequenti.', ev: {
+    tocco: (c, d, t) => tasto(c, d, t, .8),
+    nav: (c, d, t) => { rumore(c, d, t, .16, { tipo: 'lowpass', f: 400, f2: 1600, q: .8, forma: 'tratto', grana: .7 }); cricchetto(c, d, t, 4, .035, .4); },
+    giusta: (c, d, t) => { tasto(c, d, t, .8); tasto(c, d, t + .07, .8); ding(c, d, t + .12, .35); },
+    sbagliata: (c, d, t) => { rumore(c, d, t, .05, { tipo: 'lowpass', f: 500, q: .7, forma: 'colpo' }); nota(c, d, 110, t, .07, 'sine', .7, .001); rumore(c, d, t + .11, .05, { tipo: 'lowpass', f: 450, q: .7, forma: 'colpo' }); nota(c, d, 98, t + .11, .08, 'sine', .6, .001); },
+    traguardo: (c, d, t) => { cricchetto(c, d, t, 7, .028, .5); rumore(c, d, t, .22, { f: 600, f2: 2400, q: .7, forma: 'tratto', grana: .5, vol: .6 }); ding(c, d, t + .24, .45); },
+    premio: (c, d, t) => { tasto(c, d, t); tasto(c, d, t + .06); tasto(c, d, t + .12); ding(c, d, t + .18, .4); },
+    apri: (c, d, t) => cricchetto(c, d, t, 5, .03, .6),
+    chiudi: (c, d, t) => { rumore(c, d, t, .12, { f: 2200, f2: 900, q: .7, forma: 'tratto', grana: .5 }); cricchetto(c, d, t + .1, 1, .03, .5); } } },
+  minimal: { nome: 'Minimal (sinusoidi)', descr: 'Solo sinusoidi con attacco di 8 ms: la versione pulita dei suoni di oggi.', ev: {
+    tocco: (c, d, t) => nota(c, d, 1500, t, .025, 'sine', .5, .008), nav: (c, d, t) => nota(c, d, 880, t, .06, 'sine', 1, .008),
+    giusta: (c, d, t) => { nota(c, d, 660, t, .1, 'sine', 1, .008); nota(c, d, 990, t + .08, .18, 'sine', 1, .008); },
+    sbagliata: (c, d, t) => { nota(c, d, 392, t, .13, 'sine', 1, .008); nota(c, d, 311, t + .11, .22, 'sine', 1, .008); },
+    traguardo: (c, d, t) => { [523, 659, 784].forEach((f, i) => nota(c, d, f, t + i * .09, .11, 'sine', 1, .008)); nota(c, d, 1047, t + .27, .32, 'sine', 1, .008); },
+    premio: (c, d, t) => { nota(c, d, 784, t, .1, 'sine', 1, .008); nota(c, d, 1175, t + .08, .24, 'sine', 1, .008); },
+    apri: (c, d, t) => nota(c, d, 600, t, .09, 'sine', 1, .008, 900), chiudi: (c, d, t) => nota(c, d, 900, t, .09, 'sine', 1, .008, 600) } },
+};
+const S = { set: 'matitaA', suoni: true, vol: 1, ultimo: {} };
+let AC = null;
+function ac() {
+  if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+  if (AC.state === 'suspended') AC.resume().catch(() => {});
+  return AC;
+}
+/* Analisi: ogni suono si rende in un OfflineAudioContext; il livello (RMS su 30 ms, il massimo)
+   si allinea a quello del suono attuale dello stesso evento al volume dell'app. Picco massimo −3 dBFS. */
+const ANALISI = {};
+async function rendi(fn) {
+  const sr = 44100, oc = new OfflineAudioContext(1, Math.ceil(sr * 1.6), sr), g = oc.createGain(); g.gain.value = 1; g.connect(oc.destination);
+  fn(oc, g, 0); const b = await oc.startRendering(), x = b.getChannelData(0), w = Math.round(sr * .03);
+  let picco = 0, rms = 0, s = 0;
+  for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > picco) picco = a; s += x[i] * x[i]; if (i >= w) s -= x[i - w] * x[i - w]; if (i >= w - 1) rms = Math.max(rms, Math.sqrt(Math.max(0, s) / w)); }
+  return { x, picco, rms, sr };
+}
+const pronta = (async () => {
+  if (!window.OfflineAudioContext) return false;
+  const rif = {};
+  for (const ev of ['tocco', 'nav', 'giusta', 'sbagliata', 'traguardo']) { const r = await rendi(SET.attuale.ev[ev]); rif[ev] = r.rms * GR[ev]; }
+  rif.premio = rif.traguardo * .9; rif.apri = rif.nav; rif.chiudi = rif.nav * .8;
+  for (const [id, set] of Object.entries(SET)) {
+    ANALISI[id] = {};
+    for (const ev of EVENTI.map(e => e.id)) {
+      if (!set.ev[ev]) continue;
+      const r = await rendi(set.ev[ev]);
+      let f = id === 'attuale' ? GR[ev] : rif[ev] / Math.max(r.rms, 1e-6);
+      f = Math.min(f, .708 / Math.max(r.picco, 1e-6));
+      let ult = 0; for (let i = 0; i < r.x.length; i++) if (Math.abs(r.x[i]) * f > .00316) ult = i;
+      ANALISI[id][ev] = { f, durata: Math.round(ult / r.sr * 1000), picco: 20 * Math.log10(r.picco * f) };
+    }
+  }
+  return true;
+})().catch(e => { console.error(e); return false; });
+window.analisiPronta = pronta;
+function suona(setId, ev) {
+  if (!S.suoni) return false;
+  const set = SET[setId]; if (!set || !set.ev[ev]) return false;
+  const adesso = performance.now(), k = setId + ev; if ((S.ultimo[k] || 0) > adesso - 120) return false; S.ultimo[k] = adesso;
+  const c = ac(); if (!c) return false;
+  const a = ANALISI[setId] && ANALISI[setId][ev], g = c.createGain();
+  g.gain.value = (a ? a.f : GR[ev]) * S.vol; g.connect(c.destination);
+  try { set.ev[ev](c, g, c.currentTime + .01); } catch (e) { console.error(e); return false; }
+  return true;
+}
+function suonaEvento(ev) { if (ev) suona(S.set, ev); }
+window.provaTuttiISuoni = () => { const err = [], c = ac(); for (const [id, set] of Object.entries(SET)) for (const [ev, fn] of Object.entries(set.ev)) { try { const g = c.createGain(); g.gain.value = 0; g.connect(c.destination); fn(c, g, c.currentTime + .01); } catch (e) { err.push(id + '/' + ev + ': ' + e.message); } } return { err, stato: c.state }; };
+const fmt = (n) => String(n).replace('.', ',');
+function disegnaEventi() {
+  const set = SET[S.set], an = ANALISI[S.set] || {};
+  $('#set-descr').textContent = set.descr;
+  $('#eventi').innerHTML = EVENTI.map(e => {
+    const a = an[e.id], esiste = !!set.ev[e.id];
+    return '<li><div><p class="ev-nome">' + e.nome + '<span class="tag ' + (e.app ? 'app' : 'prop') + '">' + (e.app ? 'app' : 'proposta') + '</span></p>' +
+      '<p class="meta">' + e.gruppo + ' · volume ' + e.vol + '</p>' +
+      '<p class="ev-misure">' + (esiste ? (a ? a.durata + ' ms · picco ' + fmt(a.picco.toFixed(1)).replace('-', '−') + ' dBFS' : 'misura in corso…') : 'non c\'è nell\'app di oggi') + '</p></div>' +
+      '<button type="button" class="btn tenue piccolo" data-ev="' + e.id + '"' + (esiste ? '' : ' disabled') + ' aria-label="Riproduci: ' + e.nome + ', ' + set.nome + '">' + ico('play') + 'Riproduci</button></li>';
+  }).join('');
+  $$('#eventi [data-ev]').forEach(b => b.onclick = () => suona(S.set, b.dataset.ev));
+}
+function statoSuoni() {
+  const b = $('#c-suoni'); b.setAttribute('aria-pressed', S.suoni); b.innerHTML = ico(S.suoni ? 'suono' : 'muto') + (S.suoni ? 'Suoni' : 'Muti');
+  const p = $('#stato-suoni'); p.textContent = S.suoni ? 'Suoni accesi. L\'interruttore generale è in alto, accanto a tema e movimento.' : 'Suoni spenti: accendili con «Muti» in alto.'; p.classList.toggle('spenti', !S.suoni);
+}
+function disegnaSuoni() {
+  $('#set-sel').innerHTML = Object.entries(SET).map(([id, s]) => '<option value="' + id + '">' + s.nome + '</option>').join('');
+  $('#set-sel').value = S.set; $('#set-sel').onchange = e => { S.set = e.target.value; disegnaEventi(); };
+  $('#vol').oninput = e => { S.vol = +e.target.value; $('#vol-out').textContent = Math.round(S.vol * 100) + '%'; };
+  $('#vol').onchange = () => suona(S.set, 'giusta');
+  $('#conf-sel').innerHTML = EVENTI.map(e => '<option value="' + e.id + '">' + e.nome + '</option>').join('');
+  $('#conf-sel').value = 'giusta';
+  $('#conf-via').innerHTML = ico('play') + 'Riproduci in tutti i set';
+  let giro = 0;
+  $('#conf-via').onclick = async () => {
+    const ev = $('#conf-sel').value, mio = ++giro, ids = Object.keys(SET).filter(id => SET[id].ev[ev]);
+    if (!S.suoni) { $('#conf-ora').textContent = 'Suoni spenti: accendili in alto.'; return; }
+    for (const id of ids) { if (mio !== giro) return; $('#conf-ora').textContent = 'Ora: ' + SET[id].nome; suona(id, ev); await attendi(1000); }
+    if (mio === giro) $('#conf-ora').textContent = 'Fatto: ' + ids.length + ' set.';
+  };
+  disegnaEventi(); statoSuoni();
+  pronta.then(() => disegnaEventi());
+}
+
+/* ---------- Comandi ---------- */
+function tema(t) { ROOT.dataset.tema = t; const b = $('#c-tema'); b.setAttribute('aria-pressed', t === 'scuro'); b.innerHTML = ico(t === 'scuro' ? 'luna' : 'sole') + (t === 'scuro' ? 'Scuro' : 'Chiaro'); }
+function moto(r) { ROOT.dataset.moto = r ? 'ridotto' : 'pieno'; const b = $('#c-moto'); b.setAttribute('aria-pressed', r); b.innerHTML = ico(r ? 'linea' : 'onda') + (r ? 'Ridotto' : 'Movimento'); }
+$('#c-tema').onclick = () => { tema(ROOT.dataset.tema === 'scuro' ? 'chiaro' : 'scuro'); suonaEvento('tocco'); };
+$('#c-moto').onclick = () => { moto(!R()); suonaEvento('tocco'); };
+$('#c-suoni').onclick = () => { S.suoni = !S.suoni; statoSuoni(); suonaEvento('tocco'); };
+const mq = matchMedia('(prefers-reduced-motion: reduce)');
+moto(mq.matches || q.get('rid') === '1'); mq.addEventListener('change', e => moto(e.matches));
+tema(q.get('tema') === 'scuro' ? 'scuro' : 'chiaro');
+disegnaFx(); disegnaSfondi(); disegnaSuoni();
+
+/* foglio di confronto per anteprima.png */
+if (q.get('foglio')) {
+  document.body.classList.add('foglio'); tema('chiaro');
+  $('#foglio').innerHTML = '<h1>Sfondi di Oggi · combinazione A</h1><p>13 varianti in scala 1:1, parte alta di Oggi: motivi, fasi dell\'esame, luce dell\'ora del giorno, scuro. Le carte restano su fondo pieno.</p><div class="griglia">' +
+    SFONDI.map((s, i) => '<div class="mini"><span class="mini-scala">' + scena(s, true) + '</span><span class="mini-nome">' + (i + 1) + ' · ' + s.nome + '</span></div>').join('') + '</div>';
+}
+</script>
+</body>
+</html>
