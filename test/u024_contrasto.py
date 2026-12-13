@@ -1,4 +1,4 @@
-"""U-024, U-179 (D1, 09/12): contrasto AA (≥ 4,5:1) dei colori semantici e di materia nei 4 temi (chiaro, scuro, vivace chiaro e scuro).
+"""U-024, U-179 (D1, 09/12): contrasto AA (≥ 4,5:1) dei colori semantici e di materia nei 2 temi (chiaro e scuro; Vivace ritirato il 13/12).
 Misura in Chromium il colore calcolato di: voti delle flashcard (Ripeti, Difficile, Bene, Facile), opzioni colorate delle carte,
 verdetto «Corretto», priorità «!!», titoli di materia (10 colori della tavolozza), chip del piano nel Mese, badge di Altro.
 Il piano nel calendario ha un colore suo (non quello della materia, che coincideva con la categoria «Uni»)."""
@@ -41,7 +41,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_page(viewport={'width': 360, 'height': 800}); pg.on('pageerror', lambda e: js.append(str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
-    for tema, stile in [('chiaro', ''), ('scuro', ''), ('chiaro', 'vivace'), ('scuro', 'vivace')]:
+    for tema, stile in [('chiaro', ''), ('scuro', '')]:   # R13 (13/12): Vivace ritirato
         r = pg.evaluate(MISURA, [tema, stile])
         sotto = {k: v for k, v in r['out'].items() if v < 4.5}
         nome = tema + (' ' + stile if stile else '')

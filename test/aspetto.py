@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     accenti = pg.evaluate("ACCENTI")
     ok(accenti[0] == '#0f6e78', 'accento predefinito: verde petrolio (%s)' % accenti[0])
-    for stile in ['', 'vivace']:   # D2 (03/12): anche lo stile «Vivace» in prova
+    for stile in ['']:   # R13 (13/12): lo stile «Vivace» è ritirato, resta solo la combinazione A
       for tema in ['chiaro', 'scuro']:
         peggiori = []
         for a in accenti + ['#5b3df5']:
@@ -36,10 +36,10 @@ with sync_playwright() as p:
             for nome, c in pg.evaluate(CONTRASTO, COPPIE):
                 if c < 4.5: peggiori.append('%s %s %.2f' % (a, nome, c))
         ok(not peggiori, 'stile %s, tema %s: tutte le coppie ≥ 4,5:1 con i %d accenti %s' % (stile or 'attuale', tema, len(accenti) + 1, peggiori[:4]))
-    pg.evaluate("() => { const i = imp(); i.stile = 'vivace'; delete i.accento; applicaTema(); }")
-    ok(pg.evaluate("[document.documentElement.dataset.stile, getComputedStyle(document.documentElement).getPropertyValue('--accento').trim()]") == ['vivace', '#5b3df5'], 'Vivace senza accento scelto: viola #5b3df5')
+    pg.evaluate("() => { const i = imp(); i.stile = 'vivace'; i.tema = 'chiaro'; delete i.accento; applicaTema(); }")
+    ok(pg.evaluate("[document.documentElement.dataset.stile || '', getComputedStyle(document.documentElement).getPropertyValue('--accento').trim()]") == ['', '#0f6e78'], 'Vivace ritirato (13/12): uno stile «vivace» salvato è ignorato, accento petrolio')
     pg.evaluate("() => { const i = imp(); i.accento = '#e9a23b'; applicaTema(); }")
-    ok(pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accento').trim()") == '#e9a23b', "Vivace: l'accento scelto dall'utente resta")
+    ok(pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accento').trim()") == '#e9a23b', "l'accento scelto dall'utente resta")
     pg.evaluate("() => { const i = imp(); i.stile = ''; applicaTema(); }")
     pg.evaluate("() => { const i = imp(); delete i.accento; i.tema = 'chiaro'; applicaTema(); }")
     ok(pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accento').trim()") == '#0f6e78', 'senza scelta (o col vecchio blu predefinito) l\'accento è il nuovo')

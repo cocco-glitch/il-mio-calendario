@@ -649,7 +649,7 @@ const GRUPPI_ALTRO: [string, string, string, string, string][] = [
 ];
 /** Parole che portano a ciascun gruppo dalla ricerca. */
 const PAROLE_ALTRO: Record<string, string> = {
-  aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset suono suoni tap clic animazioni movimento grafica vivace stile',
+  aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset suono suoni tap clic animazioni movimento stile',
   studio: 'studio piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz profilo cronotipo sonno pausa serale sera silenzio soglia rifare metodi spiegazioni',
   calendario: 'categorie categoria notifiche notifica avvisi promemoria google calendar ics calendari esterni',
   dati: 'drive google sincronizza sincronizzazione backup esporta importa dati account scollega problemi tecnici registro versione salvataggio memoria',
@@ -731,7 +731,6 @@ function sezionePreset(salva: SalvaImp): HTMLElement {
     h('div.preset-schede', { role: 'radiogroup', 'aria-label': 'Preset' },
       PRESET_BASE.map(p => h('button.preset-scheda.chip' + (i.preset === p.nome ? '.attivo' : ''), { role: 'radio', 'aria-checked': String(i.preset === p.nome), onclick: () => applicaPreset(salva, p.nome, p.valori) },
         h('span.preset-nome', null, p.nome), h('span.tenue.piccolo', null, DESC_PRESET[p.nome] || '')))),
-    riga('Grafica', selettore([['', 'Attuale'], ['vivace', 'Vivace (in prova)']], (i as any).stile || '', function (this: HTMLSelectElement) { salva({ stile: this.value } as any); })),
     riga('Modalità esame', selettore([['auto', 'Automatica (≤ 21 giorni)'], ['no', 'Spenta']], i.modoEsame === 'no' ? 'no' : 'auto', function (this: HTMLSelectElement) { salva({ modoEsame: this.value as Impostazioni['modoEsame'] }); })));
 }
 function sezionePresetMiei(salva: SalvaImp): HTMLElement {

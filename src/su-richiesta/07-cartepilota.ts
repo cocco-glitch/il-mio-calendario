@@ -1,4 +1,4 @@
-// D5.1 (03/12/2026) pilota delle Flashcard, direzione B «Vivace». Dietro «Nuovo aspetto (prova)», agganciato da oggi-pilota.js
+// D5.1 (03/12/2026) pilota delle Flashcard, nato in direzione B «Vivace» (ritirata il 13/12/2026: aspetto dai token di A). Dietro «Nuovo aspetto (prova)», agganciato da oggi-pilota.js
 // quando si apre un ripasso. Solo UI: legge l'esito dall'evento `imc:esito` della vista e decora dopo ogni carta; mai coda, voti, FSRS o salvataggi.
 // §5: niente punti, solo la serie di carte ricordate e i «+N giorni» del prossimo ripasso.
 const CartePilota = (() => {

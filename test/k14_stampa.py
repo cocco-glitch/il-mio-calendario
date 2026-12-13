@@ -1,5 +1,5 @@
 """K-14: stile di stampa. Con media «print» (come quando si stampa o si salva in PDF):
-- fondo bianco e testo nero anche col tema scuro e col Vivace scuro;
+- fondo bianco e testo nero anche col tema scuro;
 - niente barra delle schede, «＋» flottante, avvisi, campo rapido, frecce e schede del Calendario (il titolo con le date resta);
 - la pagina e la griglia oraria escono intere (prima: solo il pezzo visibile nello schermo, il resto tagliato dallo scorrimento interno).
 Il PDF della settimana si genera davvero (Chromium) e occupa più di una pagina A4.
@@ -22,7 +22,7 @@ STATO = """() => { const vis = s => { const e = document.querySelector(s); retur
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for tema, stile in (('chiaro', ''), ('scuro', ''), ('scuro', 'vivace')):
+    for tema, stile in (('chiaro', ''), ('scuro', '')):   # R13 (13/12): Vivace ritirato
         et = tema + (' ' + stile if stile else '')
         ctx = b.new_context(viewport={'width': 800, 'height': 900}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
         chiudi_rete(ctx, forza=True)
