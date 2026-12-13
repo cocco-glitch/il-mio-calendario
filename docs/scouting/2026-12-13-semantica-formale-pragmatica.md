@@ -61,3 +61,6 @@ XL-AMR 2020 https://iris.uniroma1.it/bitstream/11573/1494222/1/Bolloshmi_XL-AMR_
 Textbook to triples 2021 https://arxiv.org/abs/2111.10692 · Zou 2022 https://aclanthology.org/2022.bea-1.10 · This is not a Dataset 2023 https://arxiv.org/abs/2310.15941 · TFDG 2024 https://aclanthology.org/2024.inlg-main.16 ·
 RSA domande-risposte https://escholarship.org/uc/item/4423w5kp · Pragmatically informative generation 2019 https://arxiv.org/abs/1904.01301 · IMPPRES 2020 https://arxiv.org/abs/2004.03066 ·
 Little & Bjork https://bjorklab.psych.ucla.edu/wp-content/uploads/sites/13/2017/01/LittleBjorkMC2014.pdf · DISTO 2023 https://arxiv.org/abs/2304.04881
+
+## Decise dall'utente (13/12/2026)
+Tutte e tre le opzioni consigliate: (1) logica completa e RSA restano teoria, non motore; (2) scale semantiche fuse nella leva 1c; (3) la convergenza entra come regola di forma misurata a 0 token, senza giudice.
