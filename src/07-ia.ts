@@ -102,7 +102,8 @@ const IA = (() => {
     micro: ['gemini', 'groq'] };
   /** 07/12: corpo di un 503 che dichiara il sovraccarico (non elaborato: RFC 9110 §15.6.4; Gemini «high demand», stato UNAVAILABLE). */
   const SOVRACCARICO = /high demand|overloaded|"UNAVAILABLE"/i;
-  const ESCLUSI = /guard|whisper|tts|orpheus|playai|embed|imagen|veo|image|audio|live|aqa|learnlm|compound|moderation|ocr|rerank/i;
+  // 13/12 (giro U-082): lyria (musica) e nano-banana (immagini) stanno nell'elenco di Gemini e prendevano il posto del revisore («pro»)
+  const ESCLUSI = /guard|whisper|tts|orpheus|playai|embed|imagen|veo|image|audio|live|aqa|learnlm|compound|moderation|ocr|rerank|lyria|banana/i;
   const versione = (id: string) => { const m = /(\d+(?:\.\d+)?)/.exec(id.replace(/^.*\//, '')); return m ? parseFloat(m[1]) : 0; };
   const instabile = (id: string) => /preview|exp/i.test(id);
   /** ID dei modelli di /models. 12/12: un gateway elenca anche modelli a pagamento e lo dichiara → esclusi (l'app usa solo quote gratuite):
@@ -626,7 +627,7 @@ const IA = (() => {
   const consumoDi = (j: any, prima?: Consumo): Consumo | undefined => { const u = j && j.usage; if (!u) return prima;
     return { in: (Number(u.prompt_tokens) || 0) + (prima ? prima.in : 0), out: (Number(u.completion_tokens) || 0) + (prima ? prima.out : 0) }; };
   /** `tronca: false` = non accorciare il testo per farlo stare in un modello piccolo (salta e basta). */
-  type Opz = { attendi?: number; temp?: number; evita?: string; maxOut?: number; tronca?: boolean; archetipo?: string; prudente?: boolean; schema?: object };   // 09/12 `schema`: forma JSON imposta al fornitore (json_schema)   // `prudente`: dopo un esito incerto/malformato niente seconda richiesta allo STESSO modello; E1: si passa a un altro fornitore (quota separata)
+  type Opz = { attendi?: number; temp?: number; evita?: string; maxOut?: number; tronca?: boolean; archetipo?: string; prudente?: boolean; schema?: object; rifatta?: boolean };   // 09/12 `schema`: forma JSON imposta al fornitore (json_schema)   // `prudente`: dopo un esito incerto/malformato niente seconda richiesta allo STESSO modello; E1: si passa a un altro fornitore (quota separata)
   /** Un tentativo con un modello (più l'eventuale riprova senza modalità JSON / per JSON illeggibile). */
   const RAGIONA_GEMINI = /gemini-.*(pro|hydrogen|flash(?!-lite))/i, MARGINE_RAGIONA = 6000;
   async function tenta(f: Fornitore, m2: Msg[], o: Opz, comeJson: boolean, tok: number): Promise<{ testo: string; j?: any; prov: Prov; modello: string; uso?: Consumo }> {
@@ -717,6 +718,11 @@ const IA = (() => {
       if ((b && !(b === 'quota' && !quotaPiena(f.prov, f.modello, tok + out, 1))) || tok > budget(f.prov, f.modello, out)) continue;
       const x = await prova(f, msgs, tok, true); if (x) return x;
     }
+    // 13/12 (giro U-082, voce 62): la catena si sceglie PRIMA dei tentativi (3 posti). Se questo giro ha fermato per ore i 3 modelli (429 del giorno),
+    // la pausa si calcolava solo su di loro: «riprova verso le …» dopo 6 h e la coda ferma l'unità, con altri modelli del ruolo liberi.
+    // Una volta sola si rifà la catena (`catena` lascia fuori i modelli fermi da più di 10 minuti): se porta modelli non ancora provati, si provano subito.
+    if (!o.rifatta && provati) { const nuovi = (await catena(r, o.evita, o.archetipo)).some(f => !tutti.some(t => t.prov === f.prov && t.modello === f.modello));
+      if (nuovi) return invia(msgs, r, { ...o, rifatta: true }, comeJson); }
     // 07/12 (D4, D5): ora vera di ripresa = la prima pausa che finisce tra i candidati (corpo del 429, sovraccarico, timeout); 0 = non nota
     // 10/12 notte (giro v6 farmacologia, 0 pronte su 36): anche la finestra dei token al minuto (x-ratelimit-remaining-tokens basso) è una pausa con un'ora di fine
     const finestra = (s: ReturnType<typeof sm>) => s.rest && s.rest.finoA > Date.now() && s.rest.tok < tok + out ? s.rest.finoA : 0;
