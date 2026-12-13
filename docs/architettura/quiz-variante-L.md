@@ -395,6 +395,13 @@ Prima del giudice il cantiere copre circa un terzo delle domande di un piano; co
 
 Che i revisori AI usino davvero la frase (e che non sospendano le buone) si vede solo con l'AI: lo misura il passo 3 (giro vero L contro BCF sulle stesse unità, giudici ciechi). Se il cieco sceglie il distrattore rivale, il secondo revisore arbitra; un distrattore «anch'esso corretto» trovato così oggi sospende e non si ripara (vale per tutte le domande: 17 bocciate e 1 buona fra le 18 sospese «alla cieca» del passo 3 e del giro g57). Ripararlo è il candidato successivo, da decidere sui numeri del passo 3.
 
+### Giro di fisica EN, primo tentativo (13/12 notte, assetto overnight): fermato dalle quote, nessun dato
+- **Cosa è successo.** Partito alle 01:12 UTC (seme 26, 20 unità × 10, groq + gemini + cohere + requesty). In 20 minuti ≈ 50 pronte (5 unità), poi 1 h 40 min senza pronte nuove: «Limite gratuito raggiunto su tutti i modelli» (429 veri) e «Nessun modello ha risposto». Chiuso dal limite dei processi in background (2 h) prima del salvataggio, che avviene solo a fine giro: **dati persi**.
+- **Perché.** Le quote non erano fresche: Gemini «flash» azzera alle 08:00 UTC (mezzanotte del Pacifico), non a mezzanotte italiana; gpt-oss-120b di Groq ha 200.000 token al giorno; il giro di chimica-it (12/12 sera) ne aveva già usato la maggior parte. Prova diretta alle 03:20 UTC: gemini-3.5-flash e 3.6-flash 429, 3.5-flash-lite 200, Groq 200, Cohere 200.
+- **Requesty da sola** (fisica EN, 2 unità × 5, 12 min): 0/10 pronte. Senza streaming 7 generazioni su 8 annullate al primo byte (45 s): gemma manda tutto a generazione finita (74 s per 10 domande, prova curl). **Con lo streaming** (e9ac4ff) il primo byte arriva a 1,1 s e gemma genera 2 volte su 5, ma restano i 429 di Requesty e nemotron come revisore dà JSON malformato: 0/10 pronte anche dopo. Il contributo di Requesty alla capacità gratuita è marginale.
+- **Banco.** `coda_vera.py --stallo-min` (22b92a0): senza pronte nuove per 30 minuti il giro si chiude e salva; il tetto va tenuto sotto il limite dei processi in background (105 min con 2 h).
+- **Lettura per il criterio 6** (200 pronte per libro a 0 €): con le chiavi di oggi la capacità gratuita di un giorno basta per un libro solo, non per due di fila. Il secondo libro va misurato a quote azzerate (rilancio programmato alle 08:06 UTC).
+
 ## 5. Ordine di lavoro e stime (ritmo del progetto)
 | # | Blocco | Ore stimate | Test |
 |---|---|---|---|
