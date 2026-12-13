@@ -83,6 +83,12 @@ Conflitto da notare: emotivo [A, positivo] contro seducente [A, negativo]. Pesa 
 3. **Sfondo:** la proposta «cambia con lo stato, poi fermo» va bene, o lo sfondo resta fisso?
 4. **Suoni:** il timbro della combinazione scelta sostituisce gli attuali 4 suoni, con gli stessi volumi e lo stesso interruttore?
 
+## Decisioni prese (utente, 13/12/2026, 22:50)
+1. **Combinazione A · Carta ed evidenziatore.** Neutri caldi, accento petrolio, giallo evidenziatore solo sul fatto chiave e sul premio, Newsreader per titoli, domanda e numeri, barra a righello, suoni di matita e carta.
+2. **Vivace ritirato.** Si toglie con la tabella di allineamento: 20 selettori `data-stile="vivace"`, token `--neon-*`, voce in Aspetto.
+3. **Sfondo che cambia con la fase dell'esame e poi resta fermo: approvato.**
+4. **Suoni: approvati.** Il timbro «matita e carta» sostituisce i 4 suoni di `src/su-richiesta/07-suoni.ts`, con gli stessi volumi e lo stesso interruttore.
+
 ## Fonti
 - Brom, Stárková, D'Mello 2018, meta-analisi design emotivo: https://artemis.ms.mff.cuni.cz/main/papers/emodesign_manuscript_1rev_180928_FINAL_norev.pdf · revisione 2024: https://slejournal.springeropen.com/counter/pdf/10.1186/s40561-024-00332-7.pdf
 - Gnambs 2020, rosso e prestazione cognitiva: https://pmc.ncbi.nlm.nih.gov/articles/PMC7704521/ · replica Mehta & Zhu: https://www.psychologicalscience.org/video/failure-to-replicate-the-mehta-and-zhu-2009-color-effect.html
