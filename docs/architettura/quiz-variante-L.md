@@ -460,6 +460,22 @@ Che i revisori AI usino davvero la frase (e che non sospendano le buone) si vede
   - un criterio più netto nel prompt del revisore delle correzioni (`distrattori_deboli`), qualche token nella stessa chiamata;
   - un controllo «parole del distrattore assenti dalle fonti» non vale per i libri inglesi, perché le domande sono in italiano: per la ⭐ universalità non entra.
 
+### La fonte come dizionario del motore (13/12, idea dell'utente): misura a 0 token, non entra come regola
+- **Idea:** usare la fonte caricata come dizionario, così le parole proprie del libro valgono come vere invece di essere sospettate.
+- **Universalità:** il dizionario si costruisce mentre l'app gira, da qualunque fonte carichi l'utente, quindi è universale per costruzione. La regola ⭐ vieta solo gli elenchi scritti a mano nel codice e presi da una fonte o da una materia.
+- **Esiste già dove serve:** `lingue(fonte)` (`07-filtroquiz.ts`, 09/12) raccoglie le parole delle parti italiane della fonte e non le segnala come inglesi: è il caso dei prestiti di disciplina, come «craving» e «coping». `nonTradotte` usa la fonte per riconoscere i nomi propri. `impara(p, materia)` tiene la memoria degli errori per materia.
+- **Quanto scarta oggi il motore per parole vere** (g57): filtro «inglese» 2 casi, revisore «italiano» 3, su 279 candidate (1,8%). È il tetto del guadagno possibile sullo scarto.
+- **L'altra direzione, «parole assenti dalla fonte = distrattore sospetto»** (`test/corpus/banco_dizionario.py`; g57 + passo 3, giudice Opus):
+
+  | Libri | Distrattori assurdi con metà o più delle parole assenti | Distrattori di domande buone, stessa condizione |
+  |---|---|---|
+  | italiani | 15 su 30 (50%) | 72 su 306 (24%) |
+  | inglesi | 59 su 62 (95%) | 463 su 542 (85%): le domande sono in italiano, la fonte no |
+
+  - **Rapporto di verosimiglianza positivo** (italiano): 0,50 / 0,24 = **2,1**, un test debole. Con il 9% di distrattori assurdi, uno segnalato è assurdo solo nel 17% dei casi: per ogni assurdo preso si toccherebbero circa 5 distrattori buoni.
+  - **Esito:** non entra come regola.
+- **Il punto di metodo:** essere presente nella fonte è un fatto di lessico, non la verità di una frase. «lussac», «nome» e «continua» (distrattori del cantiere) erano parole della fonte e i giudici li hanno bocciati; «la pressione si azzera» usa parole del capitolo e resta assurda. Le assurdità di contenuto restano al revisore AI, che legge le fonti.
+
 ## 5. Ordine di lavoro e stime (ritmo del progetto)
 | # | Blocco | Ore stimate | Test |
 |---|---|---|---|
