@@ -1,0 +1,74 @@
+# Scouting — laboratorio a 0 token per il motore quiz (13/12/2026)
+
+## Domanda
+Ridurre al minimo lo scarto e i compiti dell'AI nel motore quiz: distrattori, citazione, numeri e traduzione EN→IT fatti da codice deterministico o da modelli locali (0 €), per qualsiasi libro in italiano o in inglese.
+**Criterio di fatto:** ogni leva misurata nel laboratorio Python lasciando fuori un libro (IT+EN, almeno 2 materie), poi confermata dai giudici ciechi: precisione con IC95%, scarto, buone bocciate per errore.
+Base: `docs/architettura/analisi-giri-0token.md` (51 giri, 455 giudizi).
+
+## Già nel progetto
+- La letteratura sulla generazione a regole è già coperta da `2026-12-11-quiz-pochi-token.md`: nessun metodo solo a regole supera l'80%, per i distrattori dal testo il 29% è problematico [B]. Non si ripete qui.
+- Cantiere (variante L): 59% al giudice, 0 domande sui libri inglesi, 6% di applicazione.
+- `FiltroQuiz.daTogliere` (13/12): una domanda con un distrattore assurdo esce con 4 opzioni invece di essere scartata.
+- Il motore chiede **5 opzioni**: `07-filtroquiz.ts:240` ne accetta 5; `07-cervelloquiz.ts:404,415-422` accetta anche 4 come riparazione.
+- Precedente per i modelli scaricati a richiesta: l'OCR con Tesseract.js in WASM da cdn.jsdelivr.net al primo uso, con CSP `wasm-unsafe-eval` (CONSTRAINTS, voce 164).
+- Vincolo: nessuna dipendenza nuova senza l'approvazione dell'utente (`CONSTRAINTS.md:7`).
+- Punteggio locale per saltare il revisore: AUC 0,64, 0,59 lasciando fuori un libro (handoff 28).
+
+## Come lo fanno le app e gli strumenti
+| Strumento | Soluzione | Punti forti | Punti deboli | Fonte [livello] |
+|---|---|---|---|---|
+| Firefox Translations (Bergamot) | traduzione locale in WASM, modelli «studente» | ~17 MB per coppia (en-pt: BLEU 50,7 contro 52,5 del modello maestro da 798 MB); WASM ~6,5 MB | dimensione e qualità per en-it non trovate | Mozilla Hacks 2022 [C] |
+| OPUS-MT en-it (Helsinki) | Marian; ONNX per transformers.js, CTranslate2 per Python | BLEU 30,9–31,9 (news), 48,2 (Tatoeba); CT2 int8 ~62 MB | ~130 MB in ONNX per il browser; testo tecnico non misurato | HF [C] |
+| Chrome Translator API | modello del browser | 0 MB per l'app | solo Chrome ed Edge desktop: **niente Safari/iPad** | developer.chrome.com [C] |
+| WikDict en-it | dizionario da Wiktionary in SQLite | CC BY-SA 4.0 | numero di voci non trovato | github karlb/wikdict-gen [C] |
+| IATE | terminologia UE, ~7 M termini in 24 lingue | forte su medicina e scienza | login UE; licenza di ridistribuzione da verificare | iate.europa.eu [C] |
+| LTR-DG (Liang 2018) | distrattori come ranking con feature (Random Forest, LambdaMART) | batte le baseline non supervisionate | numeri esatti non letti | ACL W18-0533 [B] |
+| Questgen | sense2vec per i distrattori | open source | qualità non dichiarata | [D] |
+
+## Cosa dice la ricerca
+- **3 opzioni bastano.** Togliere i distrattori più deboli fino a 3 lascia invariate o quasi difficoltà, discriminazione e affidabilità; toglierli a caso peggiora — Rodriguez 2005, meta-analisi di 27 studi [A] (letta di seconda mano).
+- **Negli esami veri metà dei distrattori non funziona:** 52,2% funzionanti, 10,2% mai scelti; più distrattori funzionanti rendono l'item più discriminante — Tarrant 2009, BMC Med Educ [B].
+- **Lunghezze omogenee e distrattori plausibili** sono linee guida — Haladyna, Downing & Rodriguez 2002 [C]. Dimensione dell'effetto dell'«opzione più lunga»: non trovata [?].
+- **Distrattori numerici:** gli LLM li scrivono validi ma prevedono male gli errori veri degli studenti — Feng 2024 [B]. Nessuno studio trovato sul generare problemi numerici dalle formule di un libro [?].
+- **Filtri locali sulle domande:** il filtro con un QA estrattivo non migliora in modo significativo il giudizio umano (155 + 155 item) — Offerijns 2020 [B]. La coerenza di andata e ritorno serve a ripulire i dati sintetici — Alberti 2019 [B]. NLI multilingue: mDeBERTa-xnli, 339 MB quantizzato, ~0,80 su XNLI (italiano non riportato) [C].
+- **Filtro dei distrattori «fratelli» anch'essi veri:** nessuno studio trovato. È una lacuna della ricerca [?]: va misurato sul nostro banco.
+- **Memoria su iPad:** Safari chiude la scheda in silenzio sotto pressione di memoria; bug WebKit con ONNX/WASM su iOS 26 [D]. Prima di portare un modello nel browser serve una prova su un iPad vero.
+
+## Valutazione
+| Leva | Efficacia [livello] | Costo | Peso/token | Rischi |
+|---|---|---|---|---|
+| 1a. Opzioni 3–4: togliere i distrattori peggiori invece di scartare | [A] Rodriguez; sui nostri dati 24 bocciate su 74 hanno solo il difetto «distrattori»: tetto +9,5 punti | lab 2–3 h, porting ~2 h | 0 token | serve un riconoscitore del distrattore peggiore (oggi LR+ 2,1 sull'italiano); fedeltà alle simulazioni d'esame a 5 opzioni |
+| 1b. Distrattori dalla struttura del libro (elenchi, stessa sezione, stessa forma) con filtro «fratelli veri» | [B] Liang 2018; il filtro [?] | lab 4–6 h | 0 | ambiguità di classe: 11 bocciate nel cantiere |
+| 1c. Numerici con il modello d'errore (×10, ÷10, inverso, unità) sulla chiave numerica | [B] Feng 2024 (in negativo per gli LLM) | lab 2 h | 0 | solo dove la chiave è un numero con unità |
+| 2. Citazione riancorata con BM25 | nessuno studio [?]; i nostri 17 scarti e 10 bocciate | lab 1–2 h | 0 | frase sbagliata scelta: si misura |
+| 3. Numeri all'italiana | regola di lingua; 9 bocciate tra numeri e calcoli | 1 h | 0 | — |
+| 4. Traduzione EN→IT locale | Bergamot [C]; OPUS-MT BLEU ~31 [C] | lab 2–3 h; browser 1–2 giorni + prova su iPad | 17–130 MB scaricati a richiesta | memoria iOS; dipendenza nuova |
+| 5. Verifica locale per saltare il revisore (NLI, QA) | Offerijns: non significativo [B]; AUC 0,64 nostra | — | 339 MB | **scartata per ora** |
+
+## Proposta di fusione
+- **Da Rodriguez:** meno opzioni ma buone. Nella pratica la riparazione tiene 3–4 opzioni togliendo le peggiori, invece di scartare la domanda.
+- **Da Liang:** ranking dei distrattori con feature universali: tipo, forma, lunghezza, presenza nella fonte, distanza dalla chiave.
+- **Da Bergamot/OPUS-MT:** traduzione locale, prima nel laboratorio per misurare la qualità sulle frasi dei nostri libri, poi nel browser solo se regge e se l'iPad la sostiene.
+- **Nostro:** il filtro «fratelli veri» (un candidato che il libro afferma come vero nello stesso elenco o nella stessa frase della chiave non è un distrattore), la citazione riancorata con BM25 e i numeri all'italiana.
+- **Scartati:** NLI e QA locali (pesanti, effetto non dimostrato) e la Chrome Translator API (assente su iPad).
+
+## Piano e tattiche
+1. **Dataset unico** (`test/corpus/lab/`, Python, 0 token): le 455 domande giudicate con verdetto, criteri e note, più pronte e sospese dei 51 giri, con le pagine delle unità.
+2. **Leve 1a, 2, 3** nel laboratorio, con la validazione «lascia fuori un libro». Soglie fissate prima: una leva entra se fa +≥ 2 punti di precisione stimata o −≥ 2 punti di scarto, con ≤ 1 buona bocciata in più, su IT ed EN.
+3. **Leve 1b e 1c** con le stesse soglie.
+4. **Traduzione:** OPUS-MT CT2 contro Argos su 200 frasi dei libri inglesi, misurata dal giudice (~50k token Opus) o con il ritorno EN→IT→EN; poi una prova di Bergamot su iPad vero, che fa l'utente.
+5. **Porting in TypeScript** delle leve che passano (FiltroQuiz o cantiere), poi test, cricchetti, CI, Chromium a 360 px, e un giro dei giudici di conferma (~250k Opus).
+
+## Decisioni per l'utente
+1. Opzioni nei quiz di pratica: 3–4 ammesse come riparazione (consigliato), con le simulazioni d'esame solo a 5? Oppure 5 sempre?
+2. Laboratorio: posso scaricare nel container OPUS-MT CT2 (~62 MB) e WikDict (CC BY-SA) per misurare la traduzione? Solo nel laboratorio, nessuna dipendenza nell'app per ora.
+3. Ordine: 1a → 2 → 3 → 1b/1c → 4 (consigliato), oppure prima la traduzione, che sblocca il cantiere sui libri inglesi?
+
+## Fonti
+Rodriguez 2005 (sintesi) https://u.osu.edu/cvmofficeofteachingandlearning/2018/02/02/how-many-options-should-a-multiple-choice-question-have-maybe-just-3/ ·
+Tarrant 2009 https://link.springer.com/article/10.1186/1472-6920-9-40 · Liang 2018 https://aclanthology.org/W18-0533/ · Ha & Yaneva 2018 https://aclanthology.org/W18-0548/ ·
+Feng 2024 https://arxiv.org/abs/2404.02124 · Alhazmi 2024 https://arxiv.org/abs/2402.01512 · Alberti 2019 https://aclanthology.org/P19-1620/ · Offerijns 2020 https://arxiv.org/abs/2010.09598 ·
+DisGeM 2024 https://arxiv.org/abs/2409.18263 · Mozilla Hacks 2022 https://hacks.mozilla.org/2022/06/training-efficient-neural-network-models-for-firefox-translations/ ·
+https://huggingface.co/Helsinki-NLP/opus-mt-en-it · https://huggingface.co/Xenova/opus-mt-en-it · https://huggingface.co/playto-mt/opus-mt-en-it-ct2 · https://developer.chrome.com/docs/ai/translator-api ·
+https://github.com/karlb/wikdict-gen · https://kaikki.org/dictionary/rawdata.html · https://online-help.iate.europa.eu/technical-info/iate-download/ ·
+https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7 · https://bugs.webkit.org/show_bug.cgi?id=304810 [D]
