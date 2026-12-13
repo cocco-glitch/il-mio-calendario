@@ -9,10 +9,11 @@ QUI = os.path.dirname(os.path.abspath(__file__)); R = os.path.abspath(os.path.jo
 SIM = os.path.join(R, 'test', 'artifacts', 'sim')
 CAMPIONE = [('chimica-it', ['--seme', '57', '--testo', 'test/artifacts/chimica-it-intero.json']), ('fisica', ['--seme', '26', '--libro', 'fisica'])]
 a = argparse.ArgumentParser(); a.add_argument('--variante', required=True); a.add_argument('--unita', type=int, default=4); a.add_argument('--q', type=int, default=10)
+a.add_argument('--chiavi', default='gemini,cohere', help="chiavi finte che l'app vede: decidono il budget delle finestre (g57 fisica: Groq esaurito → gemini,cohere)")
 a.add_argument('--extra', default='', help='opzioni in più per coda_vera.py (es. --perche sempre)'); a.add_argument('--dist', default='')
 arg = a.parse_args()
 os.makedirs(os.path.join(SIM, 'log'), exist_ok=True)
-env = dict(os.environ, IMC_CHIAVI='groq', PYTHONUNBUFFERED='1')
+env = dict(os.environ, IMC_CHIAVI=arg.chiavi, PYTHONUNBUFFERED='1')
 if arg.dist: env['IMC_TEST_DIST'] = arg.dist
 for libro, opz in CAMPIONE:
     for i in range(arg.unita):
