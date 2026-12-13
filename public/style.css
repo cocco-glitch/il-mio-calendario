@@ -503,7 +503,7 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .opzione.sbagliata { opacity: .5; text-decoration: line-through; }
 .carte-scrivi { display: flex; gap: 8px; }
 .carte-campo { flex: 1; font-size: 17px; }
-.carte-campo.giusta { border-color: #2f9e44; background: color-mix(in srgb, #2f9e44 12%, var(--sup)); }
+.carte-campo.giusta { border-color: var(--ok); background: var(--ok-bg); }   /* R13 A: verde dai token */
 .carte-campo.sbagliata { border-color: #e03131; background: color-mix(in srgb, #e03131 12%, var(--sup)); }
 .carte-fine { text-align: center; padding: 30px 10px; display: flex; flex-direction: column; gap: 8px; }
 .carte-fine-num { font-size: 48px; font-family: var(--font-tit); font-weight: 500; color: var(--accento-testo); }
@@ -606,8 +606,8 @@ main.entra .card:nth-child(2) { animation-delay: .03s; } main.entra .card:nth-ch
 .qz-carta { position: relative; background: var(--sup); border: 1px solid var(--linea); border-radius: var(--raggio); padding: 16px; display: grid; gap: 14px; }
 .qz-qtesta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12px;  color: var(--tenue); } .qz-qtesta .linguetta { margin-left: auto; }
 .qz-liv { padding: 4px 9px; border-radius: var(--r-pillola); border: 1px solid var(--linea); color: var(--testo); }
-.qz-liv.lv-Applicativo { border-color: var(--accento); color: var(--accento-testo); } .qz-liv.lv-Trabocchetto { border-color: #d9921a; color: #d9921a; }
-.qz-liv.lv-Problema { border-color: #2fa866; color: #2fa866; } .qz-liv.lv-Completamento { background: var(--accento); border-color: var(--accento); color: var(--su-accento); }
+.qz-liv.lv-Applicativo { border-color: var(--accento); color: var(--accento-testo); } .qz-liv.lv-Trabocchetto { border-color: var(--sem-arancio); color: var(--sem-arancio); }
+.qz-liv.lv-Problema { border-color: var(--sem-verde); color: var(--sem-verde); } .qz-liv.lv-Completamento { background: var(--accento); border-color: var(--accento); color: var(--su-accento); }
 .qz-domanda { font-size: var(--t-3); font-family: var(--font-tit); font-weight: 500; line-height: 1.35; margin: 0; overflow-wrap: anywhere; }
 .qz-buco { white-space: nowrap; }
 .qz-opz { display: grid; gap: 0; border-top: 1px solid var(--linea); }
@@ -656,7 +656,7 @@ body:has(.visore) .foglio-sfondo { z-index: var(--z-foglio-visore); }
 /* v0.54 (BP3): quiz neuro — certezza, esito della matrice, fatica, export */
 .qz-cert { margin: 10px 0 4px; } .qz-cert .chips { margin-top: 4px; }
 .qz-neuro { background: color-mix(in srgb, var(--acc, #3b7ddd) 10%, var(--sup)); border: 1px solid color-mix(in srgb, var(--acc, #3b7ddd) 45%, transparent); border-radius: var(--r-m); padding: 10px 12px; margin: 8px 0; font-size: 15px; line-height: 1.45; }
-.qz-neuro.ko { background: color-mix(in srgb, #d0453a 12%, var(--sup)); border-color: #d0453a; } .qz-neuro.ok { background: color-mix(in srgb, #2e9e5b 12%, var(--sup)); border-color: #2e9e5b; }
+.qz-neuro.ko { background: color-mix(in srgb, var(--rosso) 12%, var(--sup)); border-color: var(--rosso); } .qz-neuro.ok { background: var(--ok-bg); border-color: var(--ok); }   /* R13 A: dai token */
 .qz-neuro ul { margin: 6px 0 0 18px; padding: 0; } .qz-contrasto { margin-top: 8px; display: grid; gap: 4px; } .qz-contrasto p { margin: 0; }
 .finequiz { background: var(--sup2); border: 1px solid var(--linea); border-radius: var(--r-m); padding: 10px 12px; margin: 8px 0; display: grid; gap: 6px; } .finequiz-opzioni { display: grid; gap: 6px; } .finequiz-opzioni .btn { text-align: left; } .qz-solido { margin: 8px 0; }
 .qz-fatica .chips { margin-top: 6px; } .qz-export { margin: 10px 0; align-items: center; }
