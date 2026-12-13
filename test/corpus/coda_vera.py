@@ -31,6 +31,8 @@ a.add_argument('--variante', default='', help="'fatti' = variante B «fatti anco
 a.add_argument('--finestra', default='', choices=['', 'no'] + [str(k) for k in range(10)], help="frasi citate ± k ai revisori (variante L, B): 0-9; 'no' = testo intero del lotto (braccio A del collaudo); vuoto = predefinito dell'app (2)")
 a.add_argument('--perche', default='', choices=['', 'richiesta', 'sempre'], help="12/12: F è accesa per difetto (vuoto o 'richiesta' = braccio BCF); 'sempre' = «perché» dei distrattori scritti e revisionati in anticipo (braccio A)")
 a.add_argument('--livello', type=int, default=0, choices=[0, 3, 4], help="13/12 (misura U-082, intervento 2): livello L3/L4 che il piano dà a ogni unità → CodaQuizRunner.indicazioni chiede domande di applicazione; 0 = come prima")
+a.add_argument('--sim', default='', help="13/12 sera, simulatore (test/corpus/sim/): cartella del ponte; IA.chiedi risponde dalla cache della cartella o mette la richiesta in attesa del modello simulato (sottoagente). Rete chiusa, 0 quota dei fornitori")
+a.add_argument('--sel', type=int, default=-1, help="13/12 sera: tiene solo l'unità i della scelta (stesse unità del giro con --unita N, una per processo: più processi in parallelo = più richieste per lotto del simulatore)")
 a.add_argument('--solo-indice', action='store_true', help='estrae indice e unità, le stampa ed esce (0 token)')
 a.add_argument('--tetto-min', type=int, default=int(os.environ.get('IMC_TETTO_MIN', '45')))
 # 13/12 notte (giro g57-fisica: quote esaurite dopo 20 min, poi 1 h 40 min a 0 pronte in più e dati persi alla chiusura forzata):
@@ -95,20 +97,49 @@ PASSO = """async acc => { const r = await CodaQuizRunner.avanza(acc);
 
 norm = lambda s: re.sub(r'\s+', ' ', re.sub(r'[‐-―­-]', '-', unicodedata.normalize('NFKC', s or ''))).strip().lower()
 
-proxy = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
+proxy = None if arg.sim else (os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy'))
+# 13/12 sera, simulatore: IA.chiedi passa da /__sim/ (route di Playwright, nessun file servito); Math.random con seme (seme, unità) per richieste uguali tra varianti
+SIM_JS = """() => { IA.chiedi = async (m, fase, o) => {
+  const corpo = JSON.stringify({ m, fase, o: o ? { maxOut: o.maxOut || 0, schema: o.schema || null, temp: o.temp } : {} });
+  let r = await fetch('/__sim/chiedi', { method: 'POST', body: corpo }), t = await r.text();
+  if (r.status === 202) { const k = t; for (;;) { await new Promise(ok => setTimeout(ok, 1500)); r = await fetch('/__sim/r/' + k, { cache: 'no-store' });
+    if (r.status === 200) { t = await r.text(); break; } if (r.status === 410) throw new Error('simulatore fermato'); } }
+  return { j: IA.parseJsonSicuro(t), modello: 'sim-modello', prov: 'groq', uso: { in: Math.round(corpo.length / 4), out: Math.round(t.length / 4) } }; }; }"""
+def ponte_sim(route):
+    req = route.request; u = req.url; D = arg.sim
+    if u.endswith('/__sim/chiedi'):
+        corpo = req.post_data or ''; k = hashlib.sha256(corpo.encode()).hexdigest()[:24]; f = os.path.join(D, 'cache', k + '.txt')
+        if os.path.exists(f): route.fulfill(status=200, body=open(f, encoding='utf-8').read()); return
+        a_ = os.path.join(D, 'attesa', k + '.json')
+        if not os.path.exists(a_):
+            x = json.loads(corpo); json.dump({'k': k, 'etichetta': arg.etichetta, 'fase': x['fase'], 'o': x['o'], 'm': x['m']}, open(a_ + '.tmp', 'w', encoding='utf-8'), ensure_ascii=False); os.replace(a_ + '.tmp', a_)
+        route.fulfill(status=202, body=k); return
+    k = u.rsplit('/', 1)[-1]; f = os.path.join(D, 'cache', k + '.txt')
+    if os.path.exists(f): route.fulfill(status=200, body=open(f, encoding='utf-8').read())
+    elif os.path.exists(os.path.join(D, 'STOP')): route.fulfill(status=410, body='')
+    else: route.fulfill(status=404, body='')
+if arg.sim:
+    for c in ('cache', 'attesa'): os.makedirs(os.path.join(arg.sim, c), exist_ok=True)
 with sync_playwright() as p:
     b = p.chromium.launch(proxy={'server': proxy, 'bypass': '127.0.0.1,localhost'} if proxy else None)
     ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    if arg.sim:
+        from comune import chiudi_rete
+        ctx.route('**/__sim/**', ponte_sim); chiudi_rete(ctx, forza=True)
+        sm = int(hashlib.sha256(('%d:%d' % (arg.seme, arg.sel)).encode()).hexdigest()[:8], 16)
+        ctx.add_init_script("(() => { let a = %d; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })()" % sm)
     pg = ctx.new_page(); pg.set_default_timeout(600000); errori = []
     pg.on('pageerror', lambda e: errori.append(str(e)[:200]))
     pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar')
     unita = [dict(u, voce=i, pagine0=[u['pagine'][0]['n'], u['pagine'][-1]['n']]) for i, u in enumerate(TESTO['unita'][:arg.unita])] if TESTO else \
         pg.evaluate(UNITA, [LIBRO['sha256'], LIBRO['titolo'], LIBRO['materia'], LIBRO['pagine'], SCELTA, arg.unita])
+    if arg.sel >= 0: unita = [unita[arg.sel]]
     for u in unita: print('  unità', u['voce'], u['argomento'][:60], 'pp.', u['pagine0'], sum(len(x['testo']) for x in u['pagine']), 'car', flush=True)
     if arg.solo_indice: b.close(); sys.exit(0)
     pg.evaluate("async () => { await caricaStrumentiQuiz(); await CodaQuiz.svuotaTutto(); }")
     for prov in CHIAVI:
         pg.evaluate("p => IA.impostaChiave(p, (%s)[p] || 'x'.repeat(40))" % ('{ ' + ', '.join('%s: %s' % kv for kv in FALSE.items()) + ' }'), prov)
+    if arg.sim: pg.evaluate(SIM_JS)
     pg.evaluate(REGISTRA)
     pg.evaluate("v => v ? localStorage.setItem('imc-quiz-variante', v) : localStorage.removeItem('imc-quiz-variante')", arg.variante)
     pg.evaluate("v => v ? localStorage.setItem('imc-quiz-finestra', v) : localStorage.removeItem('imc-quiz-finestra')", arg.finestra)
