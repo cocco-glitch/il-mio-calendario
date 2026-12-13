@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Redesign R13 · tre combinazioni attorno al petrolio</title>
+<meta name="claude:search" content="Prototipo statico di un'app calendario di studio, a 360 px. Si confrontano tre combinazioni di colori, caratteri e suoni (carta ed evidenziatore, petrolio e corallo, notte petrolio) su tre schermate: Oggi, quiz a risposta multipla e premio della flashcard, in tema chiaro e scuro. Si tocca una risposta per vedere il verdetto e ascoltare i suoni sintetizzati.">
+<!-- Prototipo statico (13/12/2026): non fa parte dell'app e non aggiunge byte a dist/.
+     Scheda: docs/scouting/2026-12-13-redesign-radicale.md · Istruzioni: design/r13/README.md -->
+<style>
+@font-face { font-family: "Atkinson Next"; font-weight: 400; font-display: swap; src: url(font/atkinson-hyperlegible-next-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Atkinson Next"; font-weight: 500; font-display: swap; src: url(font/atkinson-hyperlegible-next-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Atkinson Next"; font-weight: 600; font-display: swap; src: url(font/atkinson-hyperlegible-next-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Newsreader"; font-weight: 400; font-display: swap; src: url(font/newsreader-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Newsreader"; font-weight: 500; font-display: swap; src: url(font/newsreader-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Plex Mono"; font-weight: 400; font-display: swap; src: url(font/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Plex Mono"; font-weight: 500; font-display: swap; src: url(font/ibm-plex-mono-latin-500-normal.woff2) format("woff2"); }
+
+/* ---------- Token comuni ---------- */
+:root {
+  --ui: "Atkinson Next", system-ui, sans-serif;
+  --t-1: 13px; --t-2: 16px; --t-3: 20px; --t-4: 25px; --t-5: 31px; --t-6: 48px;
+  --breve: 180ms; --medio: 280ms;
+  --curva: cubic-bezier(.2, .8, .2, 1); --molla: cubic-bezier(.2, .9, .3, 1.12);
+  --r-ctl: 10px; --r-card: 16px; --r-pill: 999px;
+}
+
+/* ---------- A · Carta ed evidenziatore ---------- */
+[data-combo="a"] {
+  --tit: "Newsreader", Georgia, serif; --num: "Newsreader", Georgia, serif; --meta-f: var(--ui);
+  --bg: #f7f4ee; --sup: #fdfbf7; --sup2: #efe9df; --linea: rgba(31, 27, 22, .11);
+  --t1: #1f1b16; --t2: #5e554a; --t3: #6c6357;
+  --acc: #0f6e78; --su-acc: #ffffff; --acc-testo: #0f6e78; --acc-bordo: #0f6e78;
+  --evid: #ffe27a; --su-evid: #1f1b16;
+  --pre: #ffe27a; --su-pre: #1f1b16; --pre-ombra: 0 10px 28px -12px rgba(150, 110, 0, .45);
+  --serie: #8a5a00;
+  --ok: #1d7a4f; --ok-bg: #e4f0e6; --err: #b3261e; --err-bg: #f7e3df;
+  --puntino: rgba(31, 27, 22, .13); --fase-tinta: rgba(214, 160, 40, .055);
+  --r-ctl: 8px; --r-card: 12px;
+}
+[data-combo="a"][data-tema="scuro"] {
+  --bg: #161513; --sup: #1c1a18; --sup2: #262421; --linea: rgba(239, 233, 222, .10);
+  --t1: #efe9de; --t2: #aaa398; --t3: #958e83;
+  --acc: #5fb9c1; --su-acc: #0b1f22; --acc-testo: #6cc3ca; --acc-bordo: #5fb9c1;
+  --evid: rgba(255, 214, 90, .30); --su-evid: #efe9de;
+  --pre: #f3cf63; --su-pre: #1f1b16; --pre-ombra: 0 10px 28px -12px rgba(0, 0, 0, .7);
+  --serie: #f3cf63;
+  --ok: #73d3a1; --ok-bg: #18281f; --err: #ff8f84; --err-bg: #33201d;
+  --puntino: rgba(239, 233, 222, .10); --fase-tinta: rgba(243, 207, 99, .06);
+}
+/* ---------- B · Petrolio e corallo ---------- */
+[data-combo="b"] {
+  --tit: var(--ui); --num: var(--ui); --meta-f: var(--ui);
+  --bg: #f5f6f6; --sup: #ffffff; --sup2: #eceff0; --linea: rgba(21, 24, 25, .10);
+  --t1: #151819; --t2: #4f5658; --t3: #626b6e;
+  --acc: #0f6e78; --su-acc: #ffffff; --acc-testo: #0f6e78; --acc-bordo: #094a51;
+  --evid: #ffe6df; --su-evid: #151819;
+  --pre: #ff7a5c; --su-pre: #2b0e06; --pre-bordo: #c9492c; --pre-ombra: 0 12px 26px -12px rgba(201, 73, 44, .55);
+  --serie: #b8401f;
+  --ok: #17784a; --ok-bg: #e0f3e8; --err: #b3261e; --err-bg: #fbe4e1;
+  --puntino: transparent; --fase-tinta: rgba(255, 122, 92, .04);
+  --r-ctl: 14px; --r-card: 20px;
+}
+[data-combo="b"][data-tema="scuro"] {
+  --bg: #141415; --sup: #1b1c1d; --sup2: #26282a; --linea: rgba(237, 237, 237, .10);
+  --t1: #ededed; --t2: #a6a8ab; --t3: #8f9296;
+  --acc: #3fb3bc; --su-acc: #062326; --acc-testo: #5cc3cb; --acc-bordo: #1f7c84;
+  --evid: #3a2621; --su-evid: #ededed;
+  --pre: #ff8a70; --su-pre: #2b0e06; --pre-bordo: #c75a42; --pre-ombra: 0 12px 26px -12px rgba(0, 0, 0, .7);
+  --serie: #ff9d86;
+  --ok: #6fd3a0; --ok-bg: #16291f; --err: #ff8f84; --err-bg: #34201d;
+  --fase-tinta: rgba(255, 138, 112, .05);
+}
+/* ---------- C · Notte petrolio ---------- */
+[data-combo="c"] {
+  --tit: var(--ui); --num: "Plex Mono", ui-monospace, monospace; --meta-f: "Plex Mono", ui-monospace, monospace;
+  --bg: #0b1213; --sup: #111a1b; --sup2: #192425; --linea: rgba(232, 239, 239, .10);
+  --t1: #e8efef; --t2: #a3b2b3; --t3: #8b9c9e;
+  --acc: #e8efef; --su-acc: #0b1213; --acc-testo: #6dd3ce; --acc-bordo: #6dd3ce;
+  --evid: #16302f; --su-evid: #e8efef;
+  --pre: #f2b45a; --su-pre: #2a1a05; --pre-ombra: 0 14px 30px -12px rgba(242, 180, 90, .32);
+  --serie: #f2b45a;
+  --ok: #6fd3a0; --ok-bg: #12261d; --err: #ff8f84; --err-bg: #2e1c1b;
+  --puntino: rgba(232, 239, 239, .045); --fase-tinta: rgba(242, 180, 90, .05);
+  --r-ctl: 8px; --r-card: 14px;
+}
+[data-combo="c"][data-tema="chiaro"] {
+  --bg: #f4f7f7; --sup: #ffffff; --sup2: #e9efef; --linea: rgba(15, 26, 27, .10);
+  --t1: #0f1a1b; --t2: #4a5a5c; --t3: #5d6e70;
+  --acc: #0f1a1b; --su-acc: #ffffff; --acc-testo: #0f6e78; --acc-bordo: #0f6e78;
+  --evid: #e1f0ef; --su-evid: #0f1a1b;
+  --pre: #f2b45a; --su-pre: #2a1a05; --pre-ombra: 0 14px 30px -12px rgba(176, 111, 18, .45);
+  --serie: #8f5506;
+  --ok: #17784a; --ok-bg: #e0f3e8; --err: #b3261e; --err-bg: #fbe4e1;
+  --puntino: rgba(15, 26, 27, .05); --fase-tinta: rgba(233, 162, 59, .08);
+}
+
+/* ---------- Pagina del visore (non fa parte dei prototipi) ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: var(--ui); background: #d9dcdc; color: #151819; -webkit-font-smoothing: antialiased; }
+.visore { max-width: 760px; margin: 0 auto; padding: 12px 12px 4px; display: grid; gap: 8px; }
+.visore h1 { font-size: 16px; font-weight: 600; margin: 0; }
+.visore p { margin: 0; font-size: 13px; color: #3c4345; }
+.gruppo { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.gruppo > span { font-size: 13px; color: #3c4345; min-width: 92px; }
+.gruppo button { font: inherit; font-size: 14px; border: 1px solid rgba(0,0,0,.18); background: #fff; color: #151819; border-radius: 8px; min-height: 36px; padding: 0 12px; cursor: pointer; }
+.gruppo button[aria-pressed="true"] { background: #151819; color: #fff; border-color: #151819; }
+.suoni-prova { display: none; gap: 4px; flex-wrap: wrap; }
+.suoni-prova.aperto { display: flex; }
+.palco { display: flex; justify-content: center; padding: 8px 0 32px; }
+body.foto { background: transparent; }
+body.foto .visore { display: none; }
+body.foto .palco { padding: 0; }
+:focus-visible { outline: 2px solid var(--acc-bordo, #0f6e78); outline-offset: 2px; }
+
+/* ---------- Telefono ---------- */
+.tel { position: relative; width: 360px; height: 780px; overflow: hidden; background: var(--bg); color: var(--t1);
+  font-family: var(--ui); font-size: var(--t-2); line-height: 1.45; display: grid; grid-template-rows: 1fr auto;
+  font-variant-numeric: tabular-nums slashed-zero; }
+body:not(.foto) .tel { border-radius: 28px; box-shadow: 0 1px 2px rgba(0,0,0,.1), 0 20px 50px -20px rgba(0,0,0,.35); }
+.fondo, .fondo-fase { position: absolute; inset: 0; pointer-events: none; }
+.fondo { background-image: radial-gradient(var(--puntino) 1.1px, transparent 1.3px); background-size: 20px 20px; background-position: 10px 10px; transition: opacity var(--medio) var(--curva); }
+[data-combo="c"] .fondo { background-image: linear-gradient(var(--puntino) 1px, transparent 1px), linear-gradient(90deg, var(--puntino) 1px, transparent 1px); background-size: 24px 24px; }
+.fondo-fase { background: var(--fase-tinta); opacity: 0; transition: opacity var(--medio) var(--curva); }
+.tel[data-fase="finale"] .fondo-fase { opacity: 1; }
+.tel[data-fase="vigilia"] .fondo { opacity: 0; }
+.tel[data-schermata="quiz"] .fondo-fase, .tel[data-schermata="premio"] .fondo-fase { opacity: 0; }
+.vista { position: relative; overflow-y: auto; padding: 16px 16px 24px; }
+.entra { animation: entra var(--breve) var(--curva) both; }
+@keyframes entra { from { opacity: 0; transform: translateY(8px); } }
+
+/* testo */
+h1, h2, h3, p { margin: 0; }
+.meta { font-family: var(--meta-f); font-size: var(--t-1); color: var(--t2); }
+[data-combo="c"] .meta { letter-spacing: 0; }
+.titolo { font-family: var(--tit); font-size: var(--t-4); font-weight: 500; line-height: 1.15; }
+.h2 { font-family: var(--tit); font-size: var(--t-3); font-weight: 500; line-height: 1.25; }
+.sotto { color: var(--t2); font-size: 15px; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums lining-nums slashed-zero; }
+.icona { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* pulsanti */
+.btn { font: inherit; font-weight: 500; font-size: var(--t-2); min-height: 48px; padding: 0 20px; border-radius: var(--r-ctl); border: 0; cursor: pointer;
+  background: var(--acc); color: var(--su-acc); transition: transform var(--breve) var(--curva), opacity var(--breve) var(--curva); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn:active { transform: scale(.97); }
+.btn.testo { background: transparent; color: var(--acc-testo); padding: 0 12px; }
+.btn.tenue { background: var(--sup2); color: var(--t1); }
+.btn.largo { width: 100%; }
+.ico-btn { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 0; background: transparent; color: var(--t2); border-radius: var(--r-ctl); cursor: pointer; }
+[data-combo="b"] .btn:not(.testo) { box-shadow: 0 3px 0 var(--acc-bordo); margin-bottom: 3px; }
+[data-combo="b"] .btn.tenue { box-shadow: 0 3px 0 color-mix(in srgb, var(--t1) 18%, var(--sup2)); }
+[data-combo="b"] .btn:not(.testo):active { transform: translateY(3px); box-shadow: 0 0 0 var(--acc-bordo); }
+
+/* firma: linguetta di pagina */
+.pagina { font-family: var(--meta-f); font-size: var(--t-1); font-weight: 500; font-variant-numeric: tabular-nums slashed-zero; white-space: nowrap; }
+[data-combo="a"] .pagina { position: absolute; top: -1px; right: 16px; padding: 4px 10px 6px; background: var(--evid); color: var(--su-evid); border-radius: 0 0 6px 6px; }
+[data-combo="b"] .pagina { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); background: var(--evid); color: var(--serie); }
+[data-combo="c"] .pagina { color: var(--acc-testo); padding: 2px 0; border-bottom: 1px solid currentColor; }
+
+/* ---------- Oggi ---------- */
+.testata { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+.testata .azioni { display: flex; margin: -8px -10px 0 0; }
+.esame { margin-bottom: 16px; }
+.esame-alto { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.esame-giorni { display: flex; align-items: baseline; gap: 8px; }
+.esame-giorni .num { font-size: var(--t-6); line-height: 1; font-weight: 500; }
+.esame-giorni span:last-child { color: var(--t2); font-size: 15px; }
+.esame-nota { margin-top: 8px; font-size: 15px; color: var(--t2); }
+.esame-nota b { color: var(--t1); font-weight: 600; }
+/* barra unica: step del programma sul tempo che manca */
+.barra { position: relative; margin-top: 12px; }
+.barra .oggi-segno { position: absolute; top: -6px; bottom: -6px; width: 2px; background: var(--t1); border-radius: 2px; }
+/* A: righello con l'evidenziatore */
+[data-combo="a"] .barra { height: 40px; }
+[data-combo="a"] .barra .passi { position: absolute; left: 0; right: 0; top: 2px; height: 14px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+[data-combo="a"] .barra .passo { border-radius: 3px; background: var(--sup2); position: relative; overflow: hidden; }
+[data-combo="a"] .barra .passo i { position: absolute; inset: 0; background: var(--evid); transform-origin: left; }
+[data-combo="a"][data-tema="chiaro"] .barra .passo i { background: #ffd84a; }
+[data-combo="a"] .barra .tacche { position: absolute; left: 0; right: 0; top: 22px; height: 18px; display: flex; justify-content: space-between; }
+[data-combo="a"] .barra .tacche s { width: 1px; height: 6px; background: var(--t3); text-decoration: none; }
+[data-combo="a"] .barra .tacche s.lunga { height: 10px; background: var(--t1); }
+[data-combo="a"] .barra .oggi-segno { top: -4px; bottom: 14px; }
+/* B: binario spesso con la bandierina */
+[data-combo="b"] .barra { height: 28px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+[data-combo="b"] .barra .passo { border-radius: 8px; background: var(--sup2); position: relative; overflow: hidden; box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--t1) 8%, transparent); }
+[data-combo="b"] .barra .passo i { position: absolute; inset: 0; background: var(--acc); transform-origin: left; box-shadow: inset 0 -3px 0 var(--acc-bordo); }
+[data-combo="b"] .barra .oggi-segno { width: 4px; margin-left: -1px; background: var(--pre); top: -8px; bottom: -8px; }
+[data-combo="b"] .barra .oggi-segno::after { content: ""; position: absolute; top: 0; left: 4px; width: 14px; height: 10px; background: var(--pre); border-radius: 0 3px 3px 0; }
+/* C: orizzonte con i nodi */
+[data-combo="c"] .barra { height: 22px; }
+[data-combo="c"] .barra::before { content: ""; position: absolute; left: 6px; right: 6px; top: 10px; height: 2px; background: var(--linea); }
+[data-combo="c"] .barra .nodi { position: absolute; inset: 0; display: flex; justify-content: space-between; }
+[data-combo="c"] .barra .nodo { width: 14px; height: 14px; margin-top: 4px; border-radius: 50%; border: 2px solid var(--t3); background: var(--bg); position: relative; }
+[data-combo="c"] .barra .nodo.fatto { background: var(--acc-testo); border-color: var(--acc-testo); }
+[data-combo="c"] .barra .nodo.ora { border-color: var(--acc-testo); }
+[data-combo="c"] .barra .nodo.ora::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: var(--acc-testo); transform: scale(.55); }
+[data-combo="c"] .barra .oggi-segno { width: 2px; background: var(--pre); top: -2px; bottom: -2px; }
+[data-combo="c"] .barra .scala { position: absolute; left: 0; right: 0; top: 26px; height: 16px; font-family: var(--meta-f); font-size: 12px; color: var(--t3); }
+[data-combo="c"] .barra .scala span { position: absolute; top: 0; white-space: nowrap; }
+[data-combo="c"] .barra .scala .s-oggi { transform: translateX(-50%); color: var(--serie); }
+[data-combo="c"] .esame-nota { margin-top: 28px; }
+[data-combo="c"] .esame { margin-bottom: 20px; }
+
+.carta { position: relative; background: var(--sup); border-radius: var(--r-card); padding: 16px; }
+[data-combo="a"] .carta { border: 1px solid var(--linea); }
+[data-combo="b"] .carta { box-shadow: 0 1px 0 var(--linea), 0 8px 20px -14px rgba(0, 0, 0, .25); }
+[data-combo="c"] .carta { border: 1px solid var(--linea); }
+.adesso { margin-bottom: 20px; }
+.adesso .meta { margin-bottom: 4px; }
+.adesso .sotto { margin: 4px 0 16px; }
+.adesso .riga-btn { display: flex; gap: 8px; align-items: center; }
+.adesso .riga-btn .btn:first-child { flex: 1; }
+[data-combo="b"] .adesso .testa-b { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+[data-combo="c"] .adesso .testa-b { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.sezione { font-size: var(--t-1); color: var(--t2); margin: 0 0 4px; font-weight: 500; }
+[data-combo="c"] .sezione { font-family: var(--meta-f); font-weight: 400; }
+.agenda { list-style: none; margin: 0; padding: 0; }
+.agenda li { display: grid; grid-template-columns: 52px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea); align-items: baseline; }
+.agenda li:first-child { border-top: 0; }
+.agenda .ora { font-family: var(--meta-f); font-size: 15px; color: var(--t2); }
+.agenda .cosa { font-size: 15px; }
+.agenda .cosa small { display: block; color: var(--t2); font-size: var(--t-1); }
+[data-combo="b"] .agenda { background: var(--sup); border-radius: var(--r-card); padding: 4px 16px; box-shadow: 0 1px 0 var(--linea); }
+[data-combo="c"] .agenda li { border-top: 0; position: relative; padding-left: 0; }
+[data-combo="c"] .agenda { border-left: 1px solid var(--linea); margin-left: 4px; padding-left: 12px; }
+[data-combo="c"] .agenda li::before { content: ""; position: absolute; left: -17px; top: 18px; width: 9px; height: 9px; border-radius: 50%; background: var(--bg); border: 1px solid var(--t3); }
+
+/* barra delle schede */
+.schede { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--sup); border-top: 1px solid var(--linea); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); position: relative; z-index: 2; }
+.schede button { font: inherit; font-size: 12px; background: none; border: 0; color: var(--t2); display: grid; justify-items: center; gap: 2px; padding: 6px 0; border-radius: var(--r-ctl); cursor: pointer; }
+.schede button[aria-current="page"] { color: var(--acc-testo); background: var(--sup2); }
+[data-combo="c"] .schede button[aria-current="page"] { color: var(--t1); }
+
+/* ---------- Quiz ---------- */
+.q-testa { display: flex; align-items: center; gap: 8px; margin: -8px -8px 12px; }
+.q-avanz { flex: 1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.q-avanz i { height: 6px; border-radius: 3px; background: var(--sup2); }
+.q-avanz i.fatto { background: var(--acc-testo); }
+.q-avanz i.ora { background: var(--t3); }
+[data-combo="a"] .q-avanz i { height: 10px; border-radius: 1px; width: 1px; justify-self: center; background: var(--t3); }
+[data-combo="a"] .q-avanz i.fatto { background: var(--t1); height: 10px; box-shadow: 0 0 0 4px var(--evid); }
+[data-combo="a"] .q-avanz i.ora { height: 14px; background: var(--acc); }
+[data-combo="b"] .q-avanz i { height: 12px; border-radius: 4px; }
+[data-combo="c"] .q-avanz { display: block; height: 2px; background: var(--linea); position: relative; }
+[data-combo="c"] .q-avanz i { display: none; }
+[data-combo="c"] .q-avanz::after { content: ""; position: absolute; left: 0; top: 0; height: 2px; width: 41.6%; background: var(--acc-testo); transform-origin: left; }
+.q-conto { font-family: var(--meta-f); font-size: var(--t-1); color: var(--t2); min-width: 36px; text-align: right; }
+.serie { font-size: var(--t-1); font-weight: 600; color: var(--serie); white-space: nowrap; }
+.q-dove { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; position: relative; }
+[data-combo="a"] .q-dove .pagina { position: static; border-radius: 4px; padding: 2px 8px; }
+.domanda { font-family: var(--tit); font-size: 19px; line-height: 1.35; font-weight: 500; margin-bottom: 14px; }
+[data-combo="a"] .domanda { font-size: 20px; }
+.domanda mark { background: var(--evid); color: var(--su-evid); padding: 0 2px; border-radius: 2px; }
+[data-combo="b"] .domanda mark, [data-combo="c"] .domanda mark { background: none; color: inherit; padding: 0; }
+.risposte { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.risp { font: inherit; font-size: 15px; width: 100%; text-align: left; display: grid; grid-template-columns: 28px 1fr 20px; align-items: center; gap: 10px;
+  min-height: 52px; padding: 8px 12px; border-radius: var(--r-ctl); border: 1px solid var(--linea); background: var(--sup); color: var(--t1); cursor: pointer;
+  transition: transform var(--breve) var(--curva), opacity var(--breve) var(--curva); }
+.risp .lett { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--t3); font-size: var(--t-1); font-weight: 500; color: var(--t2); font-family: var(--meta-f); }
+[data-combo="a"] .risposte { gap: 0; border-top: 1px solid var(--linea); }
+[data-combo="a"] .risp { border: 0; border-bottom: 1px solid var(--linea); border-radius: 0; background: transparent; }
+[data-combo="b"] .risp { border: 0; box-shadow: 0 2px 0 color-mix(in srgb, var(--t1) 10%, transparent), 0 0 0 1px var(--linea); margin-bottom: 2px; }
+[data-combo="b"] .risp:active { transform: translateY(2px); }
+[data-combo="c"] .risp .lett { border-radius: 5px; border-bottom-width: 2px; }
+.risp:active { transform: scale(.985); }
+.risp .spunta { width: 20px; height: 20px; fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.risp .spunta path { stroke-dasharray: 24; stroke-dashoffset: 24; }
+.risp.giusta { background: var(--ok-bg); border-color: transparent; }
+[data-combo="a"] .risp.giusta { background: var(--evid); }
+.risp.giusta .lett { border-color: var(--ok); color: var(--ok); }
+[data-combo="a"] .risp.giusta .lett { border-color: var(--t1); color: var(--t1); }
+.risp.giusta .spunta { opacity: 1; }
+.risp.giusta .spunta path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--medio) var(--curva) 60ms; }
+.risp.sbagliata { background: var(--err-bg); }
+.risp.sbagliata .lett { border-color: var(--err); color: var(--err); }
+.risp.scossa { animation: scossa 240ms ease-in-out; }
+@keyframes scossa { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+.risp.spenta { opacity: .55; }
+.certezza { display: grid; gap: 6px; }
+.certezza .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--sup2); border-radius: var(--r-ctl); padding: 3px; gap: 3px; }
+.certezza button { font: inherit; font-size: 14px; min-height: 40px; border: 0; border-radius: calc(var(--r-ctl) - 3px); background: transparent; color: var(--t2); cursor: pointer; }
+.certezza button[aria-pressed="true"] { background: var(--sup); color: var(--t1); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+/* fascia del verdetto: sale dal basso */
+.verdetto { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--sup); border-top: 1px solid var(--linea); padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  transform: translateY(100%); opacity: 0; transition: transform var(--medio) var(--curva), opacity var(--breve) var(--curva); box-shadow: 0 -12px 30px -18px rgba(0, 0, 0, .35); }
+.verdetto.su { transform: none; opacity: 1; }
+.verdetto .esito { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 4px; }
+.verdetto.ok .esito { color: var(--ok); }
+.verdetto.no .esito { color: var(--err); }
+.verdetto p { font-size: 15px; color: var(--t2); margin-bottom: 12px; }
+.verdetto .riga-btn { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.verdetto .riga-btn .btn { flex: 1; }
+
+/* ---------- Flashcard e premio ---------- */
+.mazzo { position: relative; margin: 8px 4px 0; height: 300px; }
+.mazzo .dietro { position: absolute; left: 12px; right: 12px; top: 24px; bottom: 8px; border-radius: var(--r-card); background: var(--sup2); border: 1px solid var(--linea); }
+.mazzo .dietro.d2 { left: 26px; right: 26px; bottom: 0; opacity: .6; }
+.mazzo.rimbalza .dietro { animation: rimbalza 300ms var(--molla) both; }
+.mazzo.rimbalza .dietro.d2 { animation-delay: 40ms; }
+@keyframes rimbalza { from { transform: translateY(-14px); } }
+.fc { position: absolute; inset: 0 0 16px; background: var(--sup); border-radius: var(--r-card); border: 1px solid var(--linea); padding: 20px 16px; display: flex; flex-direction: column; gap: 12px; }
+[data-combo="b"] .fc { border: 0; box-shadow: 0 1px 0 var(--linea), 0 14px 30px -18px rgba(0, 0, 0, .35); }
+.fc .pagina { align-self: flex-start; }
+.fc .q { font-size: 15px; color: var(--t2); padding-bottom: 12px; border-bottom: 1px solid var(--linea); }
+.fc .a { font-family: var(--tit); font-size: var(--t-3); line-height: 1.35; font-weight: 500; }
+.fc .piede { margin-top: auto; display: flex; justify-content: space-between; align-items: center; }
+[data-combo="a"] .fc .pagina { top: -1px; }
+.voti { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 16px; }
+.voti button { font: inherit; font-size: 14px; min-height: 56px; border-radius: var(--r-ctl); border: 1px solid var(--linea); background: var(--sup); color: var(--t1); display: grid; align-content: center; cursor: pointer; padding: 4px 2px; }
+.voti button small { font-family: var(--meta-f); font-size: 12px; color: var(--t2); }
+[data-combo="b"] .voti button { border: 0; box-shadow: 0 3px 0 color-mix(in srgb, var(--t1) 12%, transparent), 0 0 0 1px var(--linea); margin-bottom: 3px; }
+.voti button.bene { border-color: var(--acc-bordo); }
+.premio { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 3; border-radius: calc(var(--r-card) + 4px); background: var(--pre); color: var(--su-pre); padding: 20px; box-shadow: var(--pre-ombra);
+  transform: translateY(32px); opacity: 0; transition: transform var(--medio) var(--curva), opacity var(--breve) var(--curva); }
+[data-combo="b"] .premio { box-shadow: 0 4px 0 var(--pre-bordo), var(--pre-ombra); }
+.premio.su { transform: none; opacity: 1; }
+.premio .alto { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.premio .giorni { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 4px; }
+.premio .giorni .num { font-size: 56px; line-height: 1; font-weight: 500; display: inline-block; }
+.premio .giorni .num.salta { animation: salta 260ms var(--molla); }
+@keyframes salta { 50% { transform: scale(1.08); } }
+.premio .giorni span:last-child { font-size: var(--t-3); }
+.premio p { font-size: 15px; }
+.premio .spunta-g { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--su-pre) 12%, transparent); }
+.premio .spunta-g svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.premio .spunta-g path { stroke-dasharray: 24; stroke-dashoffset: 24; }
+.premio.su .spunta-g path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--medio) var(--curva) 120ms; }
+.premio .riga-btn { display: flex; gap: 8px; margin-top: 16px; }
+.premio .btn { flex: 1; background: var(--su-pre); color: var(--pre); }
+.premio .btn.testo { flex: none; background: transparent; color: var(--su-pre); text-decoration: underline; text-underline-offset: 3px; }
+[data-combo="b"] .premio .btn:not(.testo) { box-shadow: 0 3px 0 #000; }
+
+/* movimento ridotto: niente spostamenti, solo cambi di stato */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="visore" aria-label="Comandi del prototipo">
+  <h1>Redesign R13 · tre combinazioni attorno al petrolio</h1>
+  <p id="descr"></p>
+  <div class="gruppo" role="group" aria-label="Combinazione"><span>Combinazione</span>
+    <button data-c="a">A · Carta</button><button data-c="b">B · Corallo</button><button data-c="c">C · Notte</button></div>
+  <div class="gruppo" role="group" aria-label="Schermata"><span>Schermata</span>
+    <button data-s="oggi">Oggi</button><button data-s="quiz">Quiz</button><button data-s="premio">Premio</button></div>
+  <div class="gruppo" role="group" aria-label="Tema"><span>Tema</span>
+    <button data-t="chiaro">Chiaro</button><button data-t="scuro">Scuro</button></div>
+  <div class="gruppo" role="group" aria-label="Fase dell'esame (sfondo di Oggi)"><span>Sfondo di Oggi</span>
+    <button data-f="lontano">28 giorni</button><button data-f="finale">Ultime 2 settimane</button><button data-f="vigilia">Vigilia</button></div>
+  <div class="gruppo" role="group" aria-label="Suoni"><span>Suoni</span>
+    <button id="suoni-on" aria-pressed="true">Accesi</button><button id="suoni-apri" aria-expanded="false">Prova i suoni</button></div>
+  <div class="suoni-prova" id="suoni-prova" role="group" aria-label="Prova dei suoni">
+    <button data-suono="tocco">Tocco</button><button data-suono="nav">Cambio schermata</button><button data-suono="giusta">Giusta</button><button data-suono="sbagliata">Sbagliata</button><button data-suono="premio">Premio</button></div>
+</div>
+<div class="palco"><div class="tel" id="tel"></div></div>
+
+<script>
+'use strict';
+const ICO = {
+  oggi: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  studio: '<path d="M3 8.5l9-4.5 9 4.5-9 4.5z"/><path d="M7 11v5c1.5 1.6 3.2 2.3 5 2.3s3.5-.7 5-2.3v-5M21 8.5V14"/>',
+  appunti: '<path d="M5 4.5h11.5l2.5 2.5v12.5H5z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/><path d="M14 3v3"/>',
+  altro: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  cerca: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  dx: '<path d="M9.5 5l7 7-7 7"/>',
+  campana: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>',
+  ripeti: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>',
+};
+const SPUNTA = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+const ico = (n, etichetta) => '<svg class="icona" viewBox="0 0 24 24" aria-hidden="true">' + ICO[n] + '</svg>' + (etichetta ? '<span>' + etichetta + '</span>' : '');
+
+const COMBO = {
+  a: { nome: 'A · Carta ed evidenziatore', tema: 'chiaro', descr: 'Carta calda, inchiostro petrolio, giallo evidenziatore solo sul fatto chiave e sul premio. Titoli e numeri in Newsreader (libro), barra a righello. Suoni di matita e carta.' },
+  b: { nome: 'B · Petrolio e corallo', tema: 'chiaro', descr: 'Grigio neutro, petrolio per agire, corallo solo per serie e premio. Tasti fisici che si abbassano, angoli più tondi, binario spesso con la bandierina di oggi. Suoni di marimba.' },
+  c: { nome: 'C · Notte petrolio', tema: 'scuro', descr: 'Inchiostro appena petrolio, numeri e pagine in carattere a spaziatura fissa (strumento), luce di lampada ambra solo sul premio. Pensata per la sera; «alba» di giorno. Suoni di vetro.' },
+};
+const FASE_NOTA = {
+  lontano: '<b>Step 4 di 7</b> · un giorno avanti sul piano',
+  finale: '<b>Step 6 di 7</b> · ultime due settimane: si ripassa più spesso',
+  vigilia: '<b>Tutto fatto</b> · domani l\'esame: oggi solo un ripasso leggero',
+};
+const FASE_GIORNI = { lontano: 28, finale: 12, vigilia: 1 };
+const FASE_PASSI = { lontano: 3.5, finale: 5.6, vigilia: 7 };
+const FASE_OGGI = { lontano: .46, finale: .8, vigilia: .98 };
+
+const q = new URLSearchParams(location.search);
+const S = { c: q.get('c') || 'a', s: q.get('s') || 'oggi', t: q.get('t') || '', f: q.get('f') || 'lontano', stato: q.get('stato') || '', suoni: true };
+if (!S.t) S.t = COMBO[S.c].tema;
+if (q.get('foto')) document.body.classList.add('foto');
+
+/* ---------- Suoni (Web Audio, sintetizzati: nessun file) ---------- */
+let AC = null;
+function ac() { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); } if (AC.state === 'suspended') AC.resume(); return AC; }
+function uscita(c, vol) { const g = c.createGain(); g.gain.value = vol; g.connect(c.destination); return g; }
+function nota(c, dest, f, t, dur, tipo = 'sine', vol = 1, att = .004) {
+  const o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .02);
+}
+function rumore(c, dest, t, dur, filtro, f, qv, vol, f2) {
+  const n = Math.ceil(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = b; fl.type = filtro; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = qv;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(fl); fl.connect(g); g.connect(dest); s.start(t);
+}
+const marimba = (c, d, f, t, v = 1) => { nota(c, d, f, t, .28, 'sine', v, .002); nota(c, d, f * 4, t, .06, 'sine', v * .22, .002); };
+const vetro = (c, d, f, t, v = 1) => { nota(c, d, f, t, .5, 'sine', v, .003); nota(c, d, f * 2.76, t, .22, 'sine', v * .25, .003); nota(c, d, f * 5.4, t, .08, 'sine', v * .08, .003); };
+const SUONI = {
+  a: { // matita e carta
+    tocco: (c, d) => rumore(c, d, c.currentTime, .035, 'bandpass', 3800, 1.4, .9),
+    nav: (c, d) => rumore(c, d, c.currentTime, .09, 'bandpass', 1400, .9, .5, 3200),
+    giusta: (c, d) => { const t = c.currentTime; rumore(c, d, t, .03, 'bandpass', 4200, 1.5, .7); nota(c, d, 784, t + .01, .12, 'triangle', .5); nota(c, d, 1175, t + .08, .2, 'triangle', .45); },
+    sbagliata: (c, d) => { const t = c.currentTime; rumore(c, d, t, .14, 'lowpass', 900, .7, .5); nota(c, d, 233, t + .02, .26, 'sine', .55); },
+    premio: (c, d) => { const t = c.currentTime; rumore(c, d, t, .22, 'bandpass', 900, .8, .55, 4200); [523, 659, 784].forEach((f, i) => nota(c, d, f, t + .16 + i * .08, .22, 'triangle', .45)); },
+  },
+  b: { // marimba
+    tocco: (c, d) => { const t = c.currentTime; nota(c, d, 1900, t, .03, 'sine', .5, .001); },
+    nav: (c, d) => marimba(c, d, 880, c.currentTime, .45),
+    giusta: (c, d) => { const t = c.currentTime; marimba(c, d, 1047, t, .7); marimba(c, d, 1568, t + .085, .7); },
+    sbagliata: (c, d) => { const t = c.currentTime; marimba(c, d, 330, t, .6); marimba(c, d, 294, t + .11, .5); },
+    premio: (c, d) => { const t = c.currentTime; [784, 988, 1175, 1568].forEach((f, i) => marimba(c, d, f, t + i * .075, .65)); },
+  },
+  c: { // vetro
+    tocco: (c, d) => nota(c, d, 2400, c.currentTime, .025, 'sine', .3, .001),
+    nav: (c, d) => vetro(c, d, 1760, c.currentTime, .25),
+    giusta: (c, d) => { const t = c.currentTime; vetro(c, d, 880, t, .55); vetro(c, d, 1320, t + .09, .5); },
+    sbagliata: (c, d) => { const t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(392, t); o.frequency.exponentialRampToValueAtTime(330, t + .26);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.45, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .3); o.connect(g); g.connect(d); o.start(t); o.stop(t + .32); },
+    premio: (c, d) => { const t = c.currentTime, eco = c.createDelay(), rit = c.createGain(); eco.delayTime.value = .13; rit.gain.value = .25; eco.connect(rit); rit.connect(eco); rit.connect(d);
+      [659, 880, 1319].forEach((f, i) => { vetro(c, d, f, t + i * .09, .5); vetro(c, eco, f, t + i * .09, .3); }); },
+  },
+};
+function suona(nome, forza) { if (!S.suoni && !forza) return; const c = ac(); if (!c) return; try { SUONI[S.c][nome](c, uscita(c, .28)); } catch (_) {} }
+
+/* ---------- Schermate ---------- */
+function barra() {
+  const p = FASE_PASSI[S.f], oggi = (FASE_OGGI[S.f] * 100).toFixed(1) + '%';
+  const segm = Array.from({ length: 7 }, (_, i) => {
+    const r = Math.max(0, Math.min(1, p - i));
+    return '<span class="passo"><i style="transform:scaleX(' + r + ')"></i></span>';
+  }).join('');
+  const label = 'Programma: step ' + Math.ceil(p) + ' di 7; oggi al ' + Math.round(FASE_OGGI[S.f] * 100) + '% del tempo verso l\'esame';
+  if (S.c === 'a') return '<div class="barra" role="img" aria-label="' + label + '"><div class="passi">' + segm + '</div><div class="tacche">' +
+    Array.from({ length: 29 }, (_, i) => '<s class="' + (i % 7 === 0 ? 'lunga' : '') + '"></s>').join('') + '</div><span class="oggi-segno" style="left:' + oggi + '"></span></div>';
+  if (S.c === 'b') return '<div class="barra" role="img" aria-label="' + label + '">' + segm + '<span class="oggi-segno" style="left:' + oggi + '"></span></div>';
+  const nodi = Array.from({ length: 7 }, (_, i) => '<span class="nodo ' + (i + 1 <= Math.floor(p) ? 'fatto' : (i < p ? 'ora' : '')) + '"></span>').join('');
+  return '<div class="barra" role="img" aria-label="' + label + '"><div class="nodi">' + nodi + '</div><span class="oggi-segno" style="left:' + oggi + '"></span>' +
+    '<div class="scala"><span style="left:0">1 dic</span>' + (FASE_OGGI[S.f] > .85 ? '<span class="s-oggi" style="right:0;transform:none">oggi · 10 gen</span>' : '<span class="s-oggi" style="left:' + oggi + '">oggi</span><span style="right:0">10 gen</span>') + '</div></div>';
+}
+function schede() {
+  const v = [['oggi', 'Oggi'], ['cal', 'Calendario'], ['studio', 'Studio'], ['appunti', 'Appunti'], ['altro', 'Altro']];
+  return '<nav class="schede" aria-label="Sezioni">' + v.map(([k, n]) => '<button type="button"' + (k === 'oggi' && S.s === 'oggi' ? ' aria-current="page"' : '') + '>' + ico(k, n) + '</button>').join('') + '</nav>';
+}
+function oggi() {
+  const g = FASE_GIORNI[S.f], pag = '<span class="pagina">p. 214</span>';
+  const testaAdesso = S.c === 'a' ? '<p class="meta">Adesso · 25 min</p>' + pag : '<div class="testa-b"><p class="meta">Adesso · 25 min</p>' + pag + '</div>';
+  return '<div class="vista entra">' +
+    '<header class="testata"><div><p class="meta">Domenica 13 dicembre</p><h1 class="titolo">Oggi</h1></div>' +
+    '<div class="azioni"><button class="ico-btn" aria-label="Cerca">' + ico('cerca') + '</button><button class="ico-btn" aria-label="Promemoria">' + ico('campana') + '</button></div></header>' +
+    '<section class="esame" aria-label="Esame di Chimica">' +
+      '<div class="esame-alto"><div class="esame-giorni"><span class="num" data-conta="' + g + '">' + g + '</span><span>' + (g === 1 ? 'giorno' : 'giorni') + ' all\'esame</span></div><p class="meta">Chimica · 10 gen</p></div>' +
+      barra() + '<p class="esame-nota">' + FASE_NOTA[S.f] + '</p></section>' +
+    '<section class="carta adesso" aria-label="Adesso">' + testaAdesso +
+      '<h2 class="h2">' + (S.f === 'vigilia' ? 'Ripasso degli errori' : 'Equilibrio chimico') + '</h2>' +
+      '<p class="sotto">' + (S.f === 'vigilia' ? '18 domande sbagliate questo mese' : 'Principio di Le Chatelier · 12 domande dal libro') + '</p>' +
+      '<div class="riga-btn"><button class="btn" data-va="quiz">Studia</button><button class="btn testo">Altra durata</button></div></section>' +
+    '<h3 class="sezione">In calendario</h3><ul class="agenda">' +
+      '<li><span class="ora">09:00</span><span class="cosa">Lezione di biologia<small>Aula 3 · fino alle 11:00</small></span></li>' +
+      '<li><span class="ora">15:30</span><span class="cosa">Flashcard<small>14 in scadenza oggi</small></span></li>' +
+      '<li><span class="ora">18:00</span><span class="cosa">Simulazione di fisica<small>30 domande · 45 min</small></span></li>' +
+    '</ul></div>' + schede();
+}
+const RISPOSTE = ['Aumentare la temperatura', 'Diminuire la pressione', 'Aggiungere un catalizzatore', 'Aumentare la pressione', 'Togliere idrogeno dal sistema'];
+const GIUSTA = 3;
+function quiz() {
+  const avanz = Array.from({ length: 12 }, (_, i) => '<i class="' + (i < 5 ? 'fatto' : i === 5 ? 'ora' : '') + '"></i>').join('');
+  return '<div class="vista entra">' +
+    '<div class="q-testa"><button class="ico-btn" aria-label="Chiudi il quiz">' + ico('x') + '</button><div class="q-avanz" role="progressbar" aria-valuemin="0" aria-valuemax="12" aria-valuenow="6" aria-label="Domanda 6 di 12">' + avanz + '</div>' +
+      '<span class="q-conto">6/12</span><span class="serie">serie 4</span></div>' +
+    '<div class="q-dove"><p class="meta">Chimica · Equilibrio chimico</p><span class="pagina">p. 214</span></div>' +
+    '<h2 class="domanda">Nella reazione N₂ + 3H₂ ⇌ 2NH₃, con ΔH &lt; 0, quale cambiamento sposta l\'equilibrio <mark>verso i prodotti</mark>?</h2>' +
+    '<ol class="risposte">' + RISPOSTE.map((r, i) => '<li><button class="risp" data-i="' + i + '"><span class="lett">' + 'ABCDE'[i] + '</span><span>' + r + '</span><svg class="spunta" viewBox="0 0 24 24" aria-hidden="true">' + SPUNTA + '</svg></button></li>').join('') + '</ol>' +
+    '<div class="certezza"><p class="meta" id="cert-l">Quanto sei sicuro</p><div class="seg" role="group" aria-labelledby="cert-l"><button aria-pressed="false">Tiro</button><button aria-pressed="true">Abbastanza</button><button aria-pressed="false">Certo</button></div></div>' +
+    '</div>' +
+    '<div class="verdetto" id="verdetto" aria-live="polite"></div>';
+}
+function premio() {
+  return '<div class="vista entra">' +
+    '<div class="q-testa"><button class="ico-btn" aria-label="Chiudi le flashcard">' + ico('x') + '</button><p class="meta" style="flex:1">Flashcard · 8 di 14</p><span class="serie">5 di fila</span></div>' +
+    '<div class="mazzo rimbalza" id="mazzo"><div class="dietro d2"></div><div class="dietro"></div>' +
+      '<article class="fc"><span class="pagina">p. 216</span><p class="q">Che cosa prevede il principio di Le Chatelier?</p>' +
+      '<p class="a">Un sistema all\'equilibrio, se perturbato, si sposta nella direzione che riduce la perturbazione.</p>' +
+      '<div class="piede"><p class="meta">Chimica · cap. 9</p></div></article></div>' +
+    '<div class="voti" id="voti" role="group" aria-label="Come è andata">' +
+      '<button>Di nuovo<small>1 min</small></button><button>Difficile<small>1 g</small></button><button class="bene" data-bene>Bene<small>3 g</small></button><button>Facile<small>8 g</small></button></div>' +
+    '</div>' +
+    '<section class="premio" id="premio" aria-live="polite" aria-label="Ricompensa">' +
+      '<div class="alto"><p>Ripasso spostato</p><span class="spunta-g"><svg viewBox="0 0 24 24" aria-hidden="true">' + SPUNTA + '</svg></span></div>' +
+      '<div class="giorni"><span class="num" id="piu">+3</span><span>giorni</span></div>' +
+      '<p>Prossimo ripasso mercoledì 16 dicembre · 5 risposte sicure di fila</p>' +
+      '<div class="riga-btn"><button class="btn" id="avanti">Prossima carta</button><button class="btn testo" id="rivedi">Rivedi</button></div></section>';
+}
+
+/* ---------- Interazioni ---------- */
+const tel = document.getElementById('tel');
+function contaSu(el, a, ms = 280) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = '+' + a; return; }
+  const t0 = performance.now(); const passo = (t) => { const k = Math.min(1, (t - t0) / ms); el.textContent = '+' + Math.round(a * k); if (k < 1) requestAnimationFrame(passo); else { el.classList.remove('salta'); void el.offsetWidth; el.classList.add('salta'); } };
+  requestAnimationFrame(passo);
+}
+function rispondi(i, silenzio) {
+  const bott = [...tel.querySelectorAll('.risp')], v = document.getElementById('verdetto'), ok = i === GIUSTA;
+  bott.forEach((b, k) => { b.disabled = true; if (k === GIUSTA) b.classList.add('giusta'); else if (k === i) b.classList.add('sbagliata', 'scossa'); else b.classList.add('spenta'); });
+  v.className = 'verdetto ' + (ok ? 'ok' : 'no');
+  v.innerHTML = '<p class="esito">' + (ok ? '<svg class="icona" viewBox="0 0 24 24" aria-hidden="true">' + SPUNTA + '</svg>Giusta' : ico('x') + 'Non è questa: è la D') + '</p>' +
+    '<p>Più pressione favorisce il lato con meno moli di gas: 2 contro 4, quindi l\'equilibrio va verso l\'ammoniaca. Libro, p. 214.</p>' +
+    '<div class="riga-btn"><button class="btn" id="dopo">Avanti</button><button class="btn testo" id="riprova">Rifai</button></div>';
+  requestAnimationFrame(() => requestAnimationFrame(() => v.classList.add('su')));
+  if (!silenzio) suona(ok ? 'giusta' : 'sbagliata');
+  v.querySelector('#riprova').onclick = () => { suona('tocco'); disegna(); };
+  v.querySelector('#dopo').onclick = () => { S.s = 'premio'; suona('nav'); disegna(); };
+}
+function mostraPremio(silenzio) {
+  const p = document.getElementById('premio'), v = document.getElementById('voti');
+  v.querySelector('[data-bene]').setAttribute('aria-pressed', 'true');
+  p.classList.add('su'); contaSu(document.getElementById('piu'), 3);
+  if (!silenzio) suona('premio');
+}
+function lega() {
+  if (S.s === 'quiz') {
+    tel.querySelectorAll('.risp').forEach(b => b.onclick = () => rispondi(+b.dataset.i));
+    tel.querySelectorAll('.certezza button').forEach(b => b.onclick = () => { suona('tocco'); tel.querySelectorAll('.certezza button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  }
+  if (S.s === 'premio') {
+    tel.querySelector('[data-bene]').onclick = () => mostraPremio();
+    document.getElementById('rivedi').onclick = () => { suona('tocco'); S.stato = 'prima'; disegna(); };
+    document.getElementById('avanti').onclick = () => { suona('nav'); S.stato = 'prima'; disegna(); };
+  }
+  tel.querySelectorAll('[data-va]').forEach(b => b.onclick = () => { S.s = b.dataset.va; S.stato = ''; suona('nav'); aggiorna(); });
+  tel.querySelectorAll('.schede button, .ico-btn, .btn.testo').forEach(b => { if (!b.onclick) b.onclick = () => suona('tocco'); });
+}
+function disegna() {
+  tel.dataset.combo = S.c; tel.dataset.tema = S.t; tel.dataset.fase = S.f; tel.dataset.schermata = S.s;
+  document.documentElement.dataset.combo = S.c; document.documentElement.dataset.tema = S.t;
+  tel.innerHTML = '<div class="fondo"></div><div class="fondo-fase"></div>' + (S.s === 'oggi' ? oggi() : S.s === 'quiz' ? quiz() : premio());
+  lega();
+  if (S.s === 'quiz' && S.stato === 'giusta') rispondi(GIUSTA, true);
+  if (S.s === 'quiz' && S.stato === 'sbagliata') rispondi(0, true);
+  if (S.s === 'premio' && S.stato !== 'prima') { if (q.get('foto')) document.getElementById('premio').classList.add('su'); else setTimeout(() => mostraPremio(true), 220); }
+  aggiorna(false);
+}
+/* la fase cambia solo lo sfondo e i testi di Oggi: gli strati di fondo restano, dissolvenza di 280 ms, poi fermo */
+function cambiaFase(f) {
+  S.f = f; tel.dataset.fase = f;
+  if (S.s === 'oggi') { const v = tel.querySelector('.vista'), y = v.scrollTop, t = document.createElement('div'); t.innerHTML = oggi();
+    const nv = t.querySelector('.vista'); nv.classList.remove('entra'); v.replaceWith(nv); nv.scrollTop = y; lega(); }
+}
+function aggiorna(ridisegna = true) {
+  document.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === S.c));
+  document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === S.s));
+  document.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === S.t));
+  document.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === S.f));
+  document.getElementById('descr').textContent = COMBO[S.c].descr;
+  if (ridisegna) disegna();
+}
+document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { S.c = b.dataset.c; S.t = COMBO[S.c].tema; S.stato = ''; suona('nav'); aggiorna(); });
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { S.s = b.dataset.s; S.stato = ''; suona('nav'); aggiorna(); });
+document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { S.t = b.dataset.t; suona('tocco'); aggiorna(); });
+document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { suona('tocco'); cambiaFase(b.dataset.f); aggiorna(false); });
+document.getElementById('suoni-on').onclick = (e) => { S.suoni = !S.suoni; e.currentTarget.setAttribute('aria-pressed', S.suoni); e.currentTarget.textContent = S.suoni ? 'Accesi' : 'Spenti'; };
+document.getElementById('suoni-apri').onclick = (e) => { const p = document.getElementById('suoni-prova'), a = !p.classList.contains('aperto'); p.classList.toggle('aperto', a); e.currentTarget.setAttribute('aria-expanded', a); };
+document.querySelectorAll('[data-suono]').forEach(b => b.onclick = () => suona(b.dataset.suono, true));
+disegna();
+</script>
+</body>
+</html>
