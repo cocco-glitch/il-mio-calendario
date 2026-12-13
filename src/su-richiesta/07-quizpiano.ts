@@ -123,7 +123,7 @@ const QuizPiano = (() => {
               : x.viste && x.domande.length ? ['Nuove o sbagliate', ' · nuove o sbagliate', x.domande.length + ' di ' + r.domande.length + ': prima le mai viste, poi le sbagliate', vai(() => CreaQuiz.tentativo(r, x.domande, 'neuro', torna))] : null,
               ['Tutto il quiz', '', 'Domande: ' + r.domande.length, vai(() => CreaQuiz.apri(r, torna))]].filter(Boolean)) as [string, string, string, () => void][];
             // allineamento U-082 (⭐ tasti multifunzione): tieni premuto un quiz → le stesse righe, Esporta (anche in «Quiz creati in app») ed Elimina in fondo
-            const m = (): VoceLungo[] => [...rr.map(([t, , s, g]) => ({ t, sotto: s, ic: 'quiz', f: g })),
+            const m = (): VoceLungo[] => [...rr.map(([t, , , g]) => ({ t, f: g })),
               { t: 'Esporta quiz', ic: 'carica', f: () => QuizApp.esporta(r.domande, 'tutti', r.titolo, Dominio.archetipoMateria(r.materia)) },
               { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => void chiedi('Eliminare «' + r.titolo + '»?', [{ testo: 'Elimina', valore: '1', pericolo: true }]).then(z => { if (z) { Stato.elimina(r.id); void ArchivioQuiz.migra(); inizio(); } }) }];
             return rr.map(([, e, s, g]) => lungo(voce('▶ ' + r.titolo + e, s, g), m, r.titolo)); }))] : []),
@@ -136,7 +136,7 @@ const QuizPiano = (() => {
             au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : libriDi(mat).length ? () => manuale() : vai(nuovo)),
           voce('Dall’indice del libro', 'Scegli il capitolo: le pagine le trovo io', () => indice()),
           voce('Scelgo io le pagine', 'Un libro della Biblioteca, da pagina a pagina', () => manuale()),
-          voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file insieme', aggiungi),
+          voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file', aggiungi),
           p ? voce('Quiz già pronti su Drive', 'File «… quiz» fatti fuori dall’app', vai(() => ImportaDrive.apri())) : null), stato);
       if (fatti.length && (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('lungoquizvoce'), true), 700);
     }
@@ -152,7 +152,7 @@ const QuizPiano = (() => {
       if (parole.length) { const l0 = ls.find(x => x.id === sel.value)!, punti = (t: string) => parole.filter(w => nq(t).includes(w)).length;
         const best = l0.indice!.reduce((b, x, i) => punti(x.capitolo) > b.p ? { p: punti(x.capitolo), i } : b, { p: 0, i: -1 });
         if (best.i >= 0) cerca.value = l0.indice![best.i].capitolo.replace(/^\s*[\d.]+\s*/, '');
-        else nota.textContent = 'Nessun capitolo di questo libro parla di «' + argomento + '»: scegli dall’indice completo o cerca un’altra parola.'; }
+        else nota.textContent = 'Nessun capitolo di questo libro parla di «' + argomento + '»: scegli dall’indice o cerca un’altra parola.'; }
       function disegna(): void {
         const l = ls.find(x => x.id === sel.value)!, q = nq(cerca.value);
         svuota(lista); if (indiceVecchio(l)) lista.append(h('div.tenue.piccolo', { role: 'status', style: { padding: '10px 14px' } }, AVVISO_VERSIONE));   // U-204
@@ -201,7 +201,7 @@ const QuizPiano = (() => {
         const fs = Array.from(file.files || []); file.value = ''; if (!fs.length) return;
         stato.textContent = 'Leggo ' + fs.length + ' PDF…'; await ui(); fatto(await BibliotecaUI.daDispositivo(fs, mat, ''));
       }) }) as HTMLInputElement;
-      corpo.append(indietro(), h('div.tenue.piccolo', null, 'Vanno nella Biblioteca' + (mat ? ' (' + (nomeMateria(mat) || mat) + ')' : '') + ' e restano pronti per i prossimi quiz.'),
+      corpo.append(indietro(), h('div.tenue.piccolo', null, 'Vanno nella Biblioteca' + (mat ? ' (' + (nomeMateria(mat) || mat) + ')' : '') + ' e restano pronti per altri quiz.'),
         h('div.bottoni', null, file, h('button.btn', { type: 'button', onclick: () => file.click() }, 'Dal dispositivo'),
           h('button.btn.neutro', { type: 'button', onclick: () => prova(async () => { await ui(); fatto(await BibliotecaUI.daDrive(mat, '')); }) }, 'Da Drive')), stato);
     }
