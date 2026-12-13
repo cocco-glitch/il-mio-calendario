@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="it" data-tema="chiaro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mascotte «Bussola» — catalogo</title>
+<meta name="description" content="La mascotte-assistente dell'app: forme, rese, palette, espressioni e regole di movimento.">
+<meta property="og:title" content="Mascotte «Bussola» — catalogo">
+<meta property="og:description" content="Forme, rese, 11 palette, 15 espressioni animate e specifica.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="anteprima.png">
+<link rel="stylesheet" href="mascotte.css">
+<style>
+@font-face{font-family:Atk;src:url(../../r13/font/atkinson-hyperlegible-next-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Atk;src:url(../../r13/font/atkinson-hyperlegible-next-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Atk;src:url(../../r13/font/atkinson-hyperlegible-next-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:News;src:url(../../r13/font/newsreader-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:News;src:url(../../r13/font/newsreader-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Mono;src:url(../../r13/font/ibm-plex-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{--fondo:#f7f4ee;--sup:#fdfbf7;--sup2:#efe9df;--linea:#dfdcd6;--testo:#1f1b16;--tenue:#5e554a;--accento:#0f6e78;--su-accento:#fff;--evid:#ffe27a;--r:12px;color-scheme:light}
+[data-tema=scuro]{--fondo:#161513;--sup:#1c1a18;--sup2:#262421;--linea:#3a3733;--testo:#efe9de;--tenue:#b5ab9d;--accento:#5fb9c1;--su-accento:#161513;color-scheme:dark}
+*{box-sizing:border-box}
+html{background:var(--fondo)}
+body{margin:0;font:400 16px/1.5 Atk,system-ui,sans-serif;color:var(--testo);background:var(--fondo);-webkit-text-size-adjust:100%}
+.pagina{max-width:720px;margin:0 auto;padding:0 16px 48px}
+h1,h2,h3{font-family:News,Georgia,serif;font-weight:500;line-height:1.2;margin:0}
+h2{font-size:26px;margin:0 0 6px}
+h3{font-size:19px}
+p{margin:0 0 12px}
+.tenue{color:var(--tenue)}
+.num{font-family:Mono,ui-monospace,monospace;font-variant-numeric:slashed-zero;font-size:14px}
+section{padding:32px 0 8px;border-top:1px solid var(--linea);scroll-margin-top:64px}
+section:first-of-type{border-top:0}
+.occhiello{font-size:14px;font-weight:500;color:var(--accento);margin:0 0 4px}
+:focus-visible{outline:3px solid var(--accento);outline-offset:2px;border-radius:6px}
+button,select,input,summary{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 14px;border:1px solid var(--linea);border-radius:10px;background:var(--sup);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:500;cursor:pointer;touch-action:manipulation}
+.btn svg{width:20px;height:20px;flex:none}
+.btn[aria-pressed=true]{border-color:var(--accento);box-shadow:inset 0 0 0 1px var(--accento);background:var(--sup2)}
+.btn--pieno{background:var(--accento);color:var(--su-accento);border-color:var(--accento)}
+.btn--icona{width:44px;padding:0}
+.ico{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* testata */
+.testata{position:sticky;top:0;z-index:5;background:var(--fondo);border-bottom:1px solid var(--linea)}
+.testata .riga{max-width:720px;margin:0 auto;padding:8px 12px;display:flex;align-items:center;gap:6px}
+.testata .btn{flex:none}
+.menu summary.btn{padding:0 12px;gap:6px}
+.testata h1{font-size:19px;min-width:0;flex:1;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.menu{position:relative}
+.menu summary{list-style:none}
+.menu summary::-webkit-details-marker{display:none}
+.menu .tendina{position:absolute;right:0;top:50px;width:240px;background:var(--sup);border:1px solid var(--linea);border-radius:var(--r);padding:6px;box-shadow:0 8px 24px rgba(31,27,22,.16);transform-origin:top right}
+.menu[open] .tendina{animation:nasce 180ms ease-out}
+@keyframes nasce{from{opacity:0;transform:scale(.92)}}
+.tendina a{display:flex;align-items:center;min-height:44px;padding:0 10px;border-radius:8px;color:var(--testo);text-decoration:none}
+.tendina a:active{background:var(--sup2)}
+.tendina .aiuto{font-size:14px;color:var(--tenue);padding:6px 10px 4px;margin:0}
+/* schede */
+.griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.scheda{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r);padding:12px;min-width:0}
+.scheda h3{font-size:17px;margin:6px 0 2px}
+.scheda p{font-size:14px;margin:0;color:var(--tenue)}
+.scheda .palco{display:flex;justify-content:center;align-items:center;min-height:104px}
+.eroe{display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--sup);border:1px solid var(--linea);border-radius:var(--r);padding:20px 12px 16px}
+.scala{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:12px}
+.scala figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.scala figcaption{font-size:14px;color:var(--tenue)}
+/* rese */
+.rese{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.resa{border-radius:var(--r);padding:14px 8px 12px;text-align:center;min-width:0}
+.resa h3{font-size:17px;margin-top:6px}
+.resa p{font-size:14px;margin:2px 0 0}
+.resa--neon{background:#120c22;color:#f3eeff}
+.resa--neon p{color:#cfc4ea}
+.resa--carta{background:var(--sup);border:1px solid var(--linea)}
+.resa .mini{display:flex;justify-content:center;gap:8px;margin-top:8px}
+/* palette */
+.pal{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;min-height:44px;border-radius:var(--r);border:2px solid transparent;padding:10px 6px;cursor:pointer;text-align:center;font-weight:500;font-size:15px}
+.pal[aria-pressed=true]{border-color:var(--testo);box-shadow:0 0 0 2px var(--fondo) inset}
+.pal .etic{display:flex;align-items:center;gap:6px}
+.pal .n{font-family:Mono,monospace;font-variant-numeric:slashed-zero;font-size:13px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.85);color:#1f1b16}
+.campioni{display:flex;gap:3px}
+.campioni i{width:18px;height:18px;border-radius:5px;border:1px solid rgba(0,0,0,.25)}
+.consigliata{font-size:13px;font-weight:600;background:var(--evid);color:#1f1b16;border-radius:6px;padding:1px 6px}
+.su-misura{display:grid;gap:12px;margin-top:14px}
+.su-misura .anteprima{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px;border-radius:var(--r);background:var(--sup);border:1px solid var(--linea)}
+.su-misura .anteprima.neon{background:#120c22}
+.campo{display:flex;align-items:center;gap:10px;min-height:48px}
+.campo label{flex:1;min-width:0}
+.campo label b{display:block;font-weight:500}
+.campo label span{font-size:14px;color:var(--tenue)}
+.campo input[type=color]{width:52px;height:44px;border:1px solid var(--linea);border-radius:10px;background:var(--sup);padding:3px;cursor:pointer}
+.campo .num{width:74px}
+.azioni{display:flex;gap:8px;flex-wrap:wrap}
+.azioni .btn{flex:1}
+.segmenti{display:flex;border:1px solid var(--linea);border-radius:10px;overflow:hidden}
+.segmenti .btn{border:0;border-radius:0;flex:1}
+.segmenti .btn+.btn{border-left:1px solid var(--linea)}
+/* espressioni */
+.espr .palco{min-height:112px;cursor:pointer;border-radius:10px;background:var(--fondo)}
+.espr dl{margin:6px 0 8px;font-size:14px}
+.espr dt{color:var(--tenue);font-weight:500;margin-top:4px}
+.espr dd{margin:0}
+.espr .btn{width:100%}
+.etichetta-loop{display:block;width:fit-content;font-size:13px;font-weight:600;background:var(--evid);color:#1f1b16;border-radius:6px;padding:1px 6px;margin-top:4px;font-family:Atk,sans-serif}
+.nota{background:var(--sup2);border-radius:var(--r);padding:12px 14px;font-size:15px;margin:12px 0}
+.nota b{font-weight:600}
+ul.regole{padding-left:20px;margin:8px 0 12px}
+ul.regole li{margin:4px 0}
+.interruttore{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--sup);border:1px solid var(--linea);border-radius:var(--r);padding:8px 8px 8px 14px;margin:12px 0}
+.prova{display:flex;align-items:center;gap:14px;background:var(--sup);border:1px solid var(--linea);border-radius:var(--r);padding:12px}
+.prova .testo{flex:1;min-width:0}
+/* tabelle */
+.tab{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;margin:8px 0 16px}
+.tab th,.tab td{text-align:left;vertical-align:top;padding:8px 6px;border-bottom:1px solid var(--linea);overflow-wrap:anywhere}
+.tab th{font-weight:600;color:var(--tenue)}
+/* finti pezzi d'app */
+.finto{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r);padding:10px;margin:8px 0}
+.barra{display:flex;align-items:center;gap:8px}
+.barra .tasto-masc{width:48px;height:48px;border-radius:50%;border:1px solid var(--linea);background:var(--fondo);display:grid;place-items:center;flex:none;cursor:pointer;padding:0}
+.barra .campo-finto{flex:1;min-height:48px;border-radius:24px;border:1px solid var(--linea);background:var(--fondo);display:flex;align-items:center;padding:0 14px;color:var(--tenue);font-size:15px;min-width:0}
+.fumetto{background:var(--fondo);border:1px solid var(--linea);border-radius:12px 12px 12px 4px;padding:8px 10px;font-size:14px;flex:1;min-width:0}
+.ridotto .masc,.ridotto .masc *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.menu[open] .tendina{animation:none}}
+</style>
+</head>
+<body>
+<template id="tpl-masc"><svg class="masc" viewBox="-10 -8 120 114" role="img" aria-label="Mascotte">
+<g class="m-g">
+<path class="m-arco" d="M15 42.2A38 38 0 0 1 85 42.2"/>
+<circle class="m-bordo" cx="50" cy="57" r="29"/>
+<circle class="m-viso" cx="50" cy="57" r="26"/>
+<circle class="m-anello" cx="50" cy="57" r="29"/>
+<path class="m-luce" d="M24.9 42.5A29 29 0 0 1 40.1 29.8"/>
+<g class="m-rombo m-rs"><path class="m-f1" d="M11 57 21 50.5 29 57 21 63.5Z"/><path class="m-f2" d="M11 57H29L21 63.5Z"/></g>
+<g class="m-rombo m-rd"><path class="m-f1" d="M89 57 79 50.5 71 57 79 63.5Z"/><path class="m-f2" d="M89 57H71L79 63.5Z"/></g>
+<g class="m-rombo m-rb"><path class="m-f1" d="M50 78 56 87.5 50 97 44 87.5Z"/><path class="m-f2" d="M44 87.5H56L50 97Z"/></g>
+<g class="m-stella"><path class="m-st" d="M50 9Q52.4 28.6 66 31Q52.4 33.4 50 49Q47.6 33.4 34 31Q47.6 28.6 50 9Z"/><path class="m-sf" d="M50 9V31H34Q47.6 28.6 50 9ZM66 31H50V49Q52.4 33.4 66 31Z"/></g>
+<g class="m-occhi">
+<path class="m-oc oc-arco" data-v="neutra curiosa felice festeggia incoraggia ascolto parla saluta confusa" d="M32 61Q39 50.5 46 61"/>
+<path class="m-oc oc-arco" data-v="neutra felice festeggia incoraggia ascolto parla saluta" d="M54 61Q61 50.5 68 61"/>
+<circle class="m-oc pieno oc-tondo" data-v="attenzione indica lettura" cx="39" cy="58" r="4.2"/>
+<circle class="m-oc pieno oc-tondo" data-v="curiosa attenzione indica lettura" cx="61" cy="58" r="4.2"/>
+<path class="m-oc oc-chev" data-v="concentrata" d="M33 53.5 42 58.5 33 63.5M67 53.5 58 58.5 67 63.5"/>
+<path class="m-oc" data-v="sonno" d="M32 59Q39 64 46 59M54 59Q61 64 68 59"/>
+<path class="m-oc oc-o" data-v="sorpresa" d="M44.5 57.5a5.5 5.5 0 1 1-11 0a5.5 5.5 0 1 1 11 0M66.5 57.5a5.5 5.5 0 1 1-11 0a5.5 5.5 0 1 1 11 0"/>
+<path class="m-oc" data-v="confusa" d="M54 59q3.5-5 7 0t7 0"/>
+<path class="m-x" data-v="lettura" d="M31.5 58a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0M53.5 58a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0M46.5 57h7"/>
+</g>
+<ellipse class="m-oc pieno m-bocca" data-v="parla sorpresa" cx="50" cy="70" rx="3.4" ry="2.8"/>
+<path class="m-guance" data-v="felice festeggia incoraggia saluta" d="M29 67a4.5 2.6 0 1 0 9 0a4.5 2.6 0 1 0-9 0M62 67a4.5 2.6 0 1 0 9 0a4.5 2.6 0 1 0-9 0"/>
+</g>
+<path class="m-x x-tratti" data-v="curiosa" d="M8 14 2 10M13 8 10 2M20 5V-1"/>
+<g class="x-domanda" data-v="curiosa"><path class="m-x" d="M86.5 5c0-6 10-6 10 0 0 4-5 4.5-5 8.5"/><circle class="m-x pieno" cx="91.5" cy="18.5" r="1.9"/></g>
+<circle class="m-x pieno x-p" data-v="concentrata" cx="82" cy="13" r="2.6"/>
+<circle class="m-x pieno x-p x-p2" data-v="concentrata" cx="90" cy="8" r="3"/>
+<circle class="m-x pieno x-p x-p3" data-v="concentrata" cx="99" cy="2" r="3.4"/>
+<path class="m-sc x-s x-s1" data-v="felice festeggia" d="M6 15Q7.3 20.7 13 22Q7.3 23.3 6 29Q4.7 23.3 -1 22Q4.7 20.7 6 15Z"/>
+<path class="m-sc x-s x-s2" data-v="felice festeggia" d="M93 1Q94.4 7.6 101 9Q94.4 10.4 93 17Q91.6 10.4 85 9Q91.6 7.6 93 1Z"/>
+<path class="m-sc x-s x-s3" data-v="felice festeggia" d="M103 31Q103.9 35.1 108 36Q103.9 36.9 103 41Q102.1 36.9 98 36Q102.1 35.1 103 31Z"/>
+<rect class="x-cor c1" data-v="festeggia" x="-0.3999999999999999" y="32.6" width="4.8" height="2.8" rx=".6" style="--dx:33.6px;--dy:4.2px"/><circle class="x-cor c2" data-v="festeggia" cx="12" cy="6" r="2" style="--dx:26.6px;--dy:23.8px"/><rect class="x-cor c3" data-v="festeggia" x="27.6" y="-5.4" width="4.8" height="2.8" rx=".6" style="--dx:14.0px;--dy:30.8px"/><circle class="x-cor c1" data-v="festeggia" cx="70" cy="-5" r="2" style="--dx:-14.0px;--dy:31.5px"/><rect class="x-cor c2" data-v="festeggia" x="87.6" y="20.6" width="4.8" height="2.8" rx=".6" style="--dx:-28.0px;--dy:12.6px"/><circle class="x-cor c3" data-v="festeggia" cx="104" cy="50" r="2" style="--dx:-37.8px;--dy:-7.0px"/><rect class="x-cor c1" data-v="festeggia" x="94.6" y="78.6" width="4.8" height="2.8" rx=".6" style="--dx:-32.9px;--dy:-28.0px"/><circle class="x-cor c2" data-v="festeggia" cx="3" cy="78" r="2" style="--dx:32.9px;--dy:-26.6px"/>
+<path class="m-x x-onda" data-v="ascolto" d="M5 48Q.5 57 5 66M95 48Q99.5 57 95 66"/>
+<path class="m-x x-onda x-onda2" data-v="ascolto" d="M-2 42Q-8.5 57-2 72M102 42Q108.5 57 102 72"/>
+<g class="x-esclama" data-v="attenzione"><path class="m-bolla" d="M85.9 12.1 80 20 89.6 14.4A10 10 0 1 0 85.9 12.1Z"/><path class="m-x" d="M93-.5v6"/><circle class="m-x pieno" cx="93" cy="10" r="1.7"/></g>
+<path class="m-x x-z" data-v="sonno" d="M78 12h6l-6 7h6"/>
+<path class="m-x x-z x-z2" data-v="sonno" d="M89-3h8.5L89 7h8.5"/>
+<path class="m-x x-saluto" data-v="saluta" d="M95 45q4 4 1.5 9M100 41q6.5 6.5 2.5 15"/>
+<path class="m-x x-freccia" data-v="indica" d="M43 100l7 5 7-5"/>
+<path class="m-sc x-cuore" data-v="incoraggia" d="M92 19C85 14.5 82 11 82 7.2A5 5 0 0 1 92 5.6A5 5 0 0 1 102 7.2C102 11 99 14.5 92 19Z"/>
+<path class="m-x x-grov" data-v="confusa" d="M80 6c3-6 7 4 10-1s7 4 10-1"/>
+</svg></template>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-menu" viewBox="0 0 24 24"><path class="ico" d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-sole" viewBox="0 0 24 24"><g class="ico"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></symbol>
+<symbol id="i-luna" viewBox="0 0 24 24"><path class="ico" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
+<symbol id="i-moto" viewBox="0 0 24 24"><path class="ico" d="M3 12h3l2-5 4 10 2-5h7"/></symbol>
+<symbol id="i-fermo" viewBox="0 0 24 24"><path class="ico" d="M3 12h18"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5Z" fill="currentColor"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></symbol>
+<symbol id="i-dado" viewBox="0 0 24 24"><g class="ico"><rect x="4" y="4" width="16" height="16" rx="3"/></g><g fill="currentColor"><circle cx="9" cy="9" r="1.5"/><circle cx="15" cy="15" r="1.5"/><circle cx="15" cy="9" r="1.5"/><circle cx="9" cy="15" r="1.5"/></g></symbol>
+<symbol id="i-indietro" viewBox="0 0 24 24"><path class="ico" d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><g class="ico"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></g></symbol>
+</svg>
+
+<header class="testata">
+ <div class="riga">
+  <h1><span data-masc="neutra" data-misura="28" data-piccola></span>Mascotte</h1>
+  <details class="menu" id="menu">
+   <summary class="btn" aria-label="Sezioni"><svg aria-hidden="true"><use href="#i-menu"/></svg>Sezioni</summary>
+   <nav class="tendina" aria-label="Sezioni del catalogo">
+    <p class="aiuto">Tocca una sezione per saltarci; il menu si chiude da solo.</p>
+    <a href="#personaggio">Il personaggio</a><a href="#forme">Varianti di forma</a><a href="#rese">Neon e Carta</a><a href="#palette">Palette e colori</a><a href="#espressioni">Espressioni</a><a href="#movimento">Movimento</a><a href="#specifica">Specifica</a>
+   </nav>
+  </details>
+  <button class="btn btn--icona" id="b-tema" aria-pressed="false" aria-label="Tema scuro"><svg aria-hidden="true"><use href="#i-luna"/></svg></button>
+  <button class="btn btn--icona" id="b-moto" aria-pressed="false" aria-label="Simula movimento ridotto"><svg aria-hidden="true"><use href="#i-moto"/></svg></button>
+ </div>
+</header>
+
+<main class="pagina">
+
+<section id="personaggio">
+ <p class="occhiello">a · Il personaggio</p>
+ <h2>Bussola, la tua guida di studio</h2>
+ <p class="tenue">Un anello che fa da corpo, una stella a quattro punte come cresta, tre punte a rombo da bussola e due occhi a mezzaluna che sorridono. Disegnata a mano in SVG: un solo disegno dai 24 ai 160 px.</p>
+ <div class="eroe">
+  <span data-masc="neutra" data-misura="160" data-stretta data-gioca-tocco></span>
+  <p class="tenue" style="margin:0;font-size:14px">Toccala: sbatte le palpebre.</p>
+ </div>
+ <div class="scala" aria-label="Scala delle misure">
+  <figure><span data-masc="neutra" data-misura="24" data-piccola></span><figcaption class="num">24</figcaption></figure>
+  <figure><span data-masc="neutra" data-misura="28" data-piccola></span><figcaption class="num">28</figcaption></figure>
+  <figure><span data-masc="neutra" data-misura="40" data-piccola></span><figcaption class="num">40</figcaption></figure>
+  <figure><span data-masc="neutra" data-misura="64" data-stretta></span><figcaption class="num">64</figcaption></figure>
+  <figure><span data-masc="neutra" data-misura="96" data-stretta></span><figcaption class="num">96</figcaption></figure>
+ </div>
+ <p class="tenue" style="font-size:14px;margin-top:10px">Sotto i 40 px la mascotte usa la versione «piccola»: inquadratura stretta, occhi e contorni più spessi, niente riflessi.</p>
+</section>
+
+<section id="forme">
+ <p class="occhiello">b · Varianti di forma</p>
+ <h2>Otto modi di disegnarla</h2>
+ <p class="tenue">Stesso concept, proporzioni diverse. Tutte nella resa Carta e nella palette scelta.</p>
+ <div class="griglia" id="forme-griglia"></div>
+</section>
+
+<section id="rese">
+ <p class="occhiello">c · Due rese</p>
+ <h2>Neon contro Carta</h2>
+ <div class="rese">
+  <div class="resa resa--neon" style="--m-viso:#4B0F8F;--m-corpo:#C9A6FF;--m-occhi:#F8F7FF;--m-acc:#B8FF3B;--m-dett:#C85DFF">
+   <span data-masc="felice" data-misura="120" data-cls="masc--neon" data-gioca-tocco></span>
+   <h3>Neon</h3><p>Fedele al concept: facce, riflessi, arco e bagliore.</p>
+   <div class="mini"><span data-masc="neutra" data-misura="28" data-cls="masc--neon" data-piccola></span><span data-masc="neutra" data-misura="40" data-cls="masc--neon" data-piccola></span></div>
+  </div>
+  <div class="resa resa--carta">
+   <span data-masc="felice" data-misura="120" data-gioca-tocco></span>
+   <h3>Carta</h3><p class="tenue">Per l'app: colori piatti, contorno d'inchiostro.</p>
+   <div class="mini"><span data-masc="neutra" data-misura="28" data-piccola></span><span data-masc="neutra" data-misura="40" data-piccola></span></div>
+  </div>
+ </div>
+ <p class="nota"><b>Differenza.</b> Neon vive di luce: bagliori, facce chiare e scure, l'arco verde sopra la testa. Carta è inchiostro su carta: tinte piatte e un contorno #1f1b16, senza aloni né sfumature, come vogliono le regole dell'app (niente luccichii).</p>
+</section>
+
+<section id="palette">
+ <p class="occhiello">d · Palette e colori</p>
+ <h2>Undici palette, più la tua</h2>
+ <p class="tenue">Tocca una palette: ricolora tutte le mascotte della pagina.</p>
+ <div class="griglia" id="pal-griglia"></div>
+ <p class="nota"><b>Predefinita: 11 Carta petrolio.</b> Il viola della 01 è stato ritirato dall'app: la palette nuova usa l'accento petrolio, il giallo evidenziatore e l'inchiostro del tema «Carta ed evidenziatore». In tema scuro corpo e dettagli si scambiano, per restare leggibili. Nell'app le palette stanno in un foglio a tendina («Colori della mascotte»), non tutte in vista.</p>
+ <div class="su-misura">
+  <h3>Riquadro di personalizzazione</h3>
+  <div class="anteprima" id="su-anteprima">
+   <span data-masc="neutra" data-misura="120" id="masc-su" data-gioca-tocco></span>
+   <div class="segmenti" role="group" aria-label="Resa dell'anteprima" style="width:100%">
+    <button class="btn" data-resa="carta" aria-pressed="true">Carta</button><button class="btn" data-resa="neon" aria-pressed="false">Neon</button>
+   </div>
+  </div>
+  <div class="campo"><label for="c-corpo"><b>Colore principale</b><span>anello e corpo</span></label><input type="color" id="c-corpo" data-var="corpo"><span class="num" id="h-corpo"></span></div>
+  <div class="campo"><label for="c-dett"><b>Colore secondario</b><span>dettagli e rombi</span></label><input type="color" id="c-dett" data-var="dett"><span class="num" id="h-dett"></span></div>
+  <div class="campo"><label for="c-acc"><b>Colore accento</b><span>stella e guance</span></label><input type="color" id="c-acc" data-var="acc"><span class="num" id="h-acc"></span></div>
+  <div class="azioni">
+   <button class="btn" id="b-caso"><svg aria-hidden="true"><use href="#i-dado"/></svg>Casuale</button>
+   <button class="btn" id="b-ripristina"><svg aria-hidden="true"><use href="#i-indietro"/></svg>Ripristina</button>
+  </div>
+  <p class="tenue" style="font-size:14px;margin:0" id="pal-stato" aria-live="polite"></p>
+ </div>
+</section>
+
+<section id="espressioni">
+ <p class="occhiello">e · Espressioni e reazioni</p>
+ <h2>Quindici stati d'animo</h2>
+ <p class="tenue">Tocca la mascotte o «Riproduci». Gli stati che durano (segnati «finché dura») si ripetono finché non premi «Ferma».</p>
+ <div class="griglia" id="espr-griglia"></div>
+</section>
+
+<section id="movimento">
+ <p class="occhiello">f · Regole di movimento</p>
+ <h2>Si muove poco, e solo per dire qualcosa</h2>
+ <ul class="regole">
+  <li>Le reazioni brevi usano solo <b>transform</b> e <b>opacity</b>, al massimo <b>300 ms per passo</b>; si concatenano 2 o 3 passi (es. Festeggia: salto su, salto giù, stella che gira).</li>
+  <li>Gli stati che durano (In ascolto, Parla, Concentrata, Lettura, Sonno) si ripetono <b>solo finché lo stato dura</b>: si fermano appena il microfono si spegne o la risposta è pronta.</li>
+  <li>Sonno e Lettura fanno passi brevi (≤ 300 ms) separati da pause ferme: niente moto continuo.</li>
+  <li>Con <b>movimento ridotto</b> attivo nel sistema nessuna animazione: l'espressione cambia all'istante e il testo accanto dice cosa succede.</li>
+  <li>Coriandoli solo in Festeggia, per i traguardi veri. Niente effetti al passaggio del mouse, niente aloni nella resa Carta.</li>
+ </ul>
+ <div class="interruttore">
+  <span><b style="font-weight:500">Simula movimento ridotto</b><br><span class="tenue" style="font-size:14px" id="moto-stato">Spento: le animazioni partono.</span></span>
+  <button class="btn" id="b-moto2" aria-pressed="false">Attiva</button>
+ </div>
+ <div class="prova">
+  <span data-masc="neutra" data-misura="88" id="masc-prova"></span>
+  <div class="testo"><p style="margin:0 0 8px;font-size:15px" id="prova-testo" aria-live="polite">Neutra: pronta.</p><button class="btn btn--pieno" id="b-prova">Cambia espressione</button></div>
+ </div>
+</section>
+
+<section id="specifica">
+ <p class="occhiello">g · Specifica</p>
+ <h2>Misure, posti, eventi</h2>
+ <h3 style="margin-top:12px">Dove compare</h3>
+ <div class="finto" aria-label="Esempio: barra della home">
+  <div class="barra"><button class="tasto-masc" aria-label="Chiedi alla mascotte" data-gioca-tocco-figlio><span data-masc="neutra" data-misura="28" data-piccola></span></button><div class="campo-finto">Chiedi o aggiungi…</div><button class="btn btn--icona" aria-label="Detta"><svg aria-hidden="true"><use href="#i-mic"/></svg></button></div>
+  <p class="tenue" style="font-size:14px;margin:8px 0 0">Barra home: la mascotte (28 px in un tasto da 48) prende il posto dell'icona del campo «Chiedi o aggiungi…». Tocco: apre la richiesta. Tieni premuto: scorciatoie (Chiedi, Detta, Studia, Colori).</p>
+ </div>
+ <div class="finto" aria-label="Esempio: quiz">
+  <div class="barra"><span data-masc="incoraggia" data-misura="48" data-piccola data-gioca-tocco></span><div class="fumetto">Quasi! La risposta giusta è la B. Ci riprovi tra poco.</div></div>
+ </div>
+ <table class="tab">
+  <colgroup><col style="width:22%"><col style="width:48%"><col style="width:30%"></colgroup>
+  <thead><tr><th>Misura</th><th>Dove</th><th>Versione</th></tr></thead>
+  <tbody>
+   <tr><td class="num">24</td><td>Notifiche, voci di menu, schede compatte</td><td>Piccola o monolinea</td></tr>
+   <tr><td class="num">28</td><td>Barra home al posto dell'icona di «Chiedi o aggiungi…»</td><td>Piccola, tasto 48</td></tr>
+   <tr><td class="num">40</td><td>Angolo del reader PDF, quiz e flashcard</td><td>Piccola</td></tr>
+   <tr><td class="num">64</td><td>Studio (intestazione), risposte dell'assistente</td><td>Normale</td></tr>
+   <tr><td class="num">120</td><td>Impostazioni › Mascotte, benvenuto, stati vuoti</td><td>Normale</td></tr>
+  </tbody>
+ </table>
+ <h3>Eventi e reazioni</h3>
+ <table class="tab" id="tab-eventi">
+  <colgroup><col style="width:36%"><col style="width:34%"><col style="width:30%"></colgroup>
+  <thead><tr><th>Evento</th><th>Reazione</th><th>Durata</th></tr></thead>
+  <tbody></tbody>
+ </table>
+ <h3>Per gli sviluppatori</h3>
+ <ul class="regole">
+  <li><span class="num">mascotte.css</span>: colori <span class="num">--m-*</span>, espressioni con <span class="num">data-espr</span>, animazione con la classe <span class="num">.gioca</span>.</li>
+  <li><span class="num">mascotte.svg</span>: simboli statici (<span class="num">#masc</span>, <span class="num">#masc-mono</span>) e la struttura completa da copiare.</li>
+  <li>Una sola mascotte, un solo componente: nell'app va in <span class="num">src/04-componenti.ts</span> accanto a <span class="num">icona()</span>, con <span class="num">lungo()</span> per le scorciatoie e una voce in <span class="num">ELENCO</span> degli aiuti.</li>
+  <li>Accessibilità: <span class="num">role="img"</span> con nome; lo stato si dice anche a parole nel testo vicino, mai solo con la faccia.</li>
+ </ul>
+</section>
+</main>
+
+<script>
+(function(){
+const tpl=document.getElementById('tpl-masc');
+const NOMI={neutra:'Neutra',curiosa:'Curiosa',concentrata:'Concentrata',felice:'Felice',festeggia:'Festeggia',incoraggia:'Incoraggia',ascolto:'In ascolto',parla:'Parla',attenzione:'Attenzione',sonno:'Sonno',saluta:'Saluta',indica:'Indica',sorpresa:'Sorpresa',lettura:'Lettura',confusa:'Confusa'};
+// durata in ms (0 = stato che dura)
+const ESPR=[
+ ['neutra','A riposo; sbatte le palpebre se la tocchi.','2 passi · 300 ms',300],
+ ['saluta','Prima apertura della giornata.','3 passi · 580 ms',580],
+ ['curiosa','Scrivi nel campo «Chiedi»; domanda da chiarire.','2 passi · 380 ms',380],
+ ['concentrata','L\'AI genera quiz, riassunto o piano.','finché genera',0],
+ ['felice','Evento salvato, sessione di studio finita.','2 passi · 400 ms',400],
+ ['festeggia','Risposta giusta di fila, obiettivo del giorno, premio.','3 passi · 560 ms',560],
+ ['incoraggia','Risposta sbagliata nel quiz o nella flashcard.','2 passi · 500 ms',500],
+ ['ascolto','Microfono attivo durante la dettatura.','finché ascolta',0],
+ ['parla','Legge ad alta voce una risposta.','finché parla',0],
+ ['attenzione','Scadenza vicina, conflitto in calendario, dato mancante.','2 passi · 340 ms',340],
+ ['indica','Tutorial: mostra un pulsante sotto di sé.','2 passi · 400 ms',400],
+ ['sorpresa','Nuovo record, import di un libro grande.','2 passi · 400 ms',400],
+ ['lettura','Reader PDF aperto: l\'AI legge le pagine.','finché legge',0],
+ ['sonno','Due minuti senza attività sulla schermata.','finché inattiva',0],
+ ['confusa','Rete assente o chiave AI mancante; lo dice anche a parole.','2 passi · 560 ms',560]
+];
+const DUR=Object.fromEntries(ESPR.map(e=>[e[0],e[3]]));
+
+function nuova(espr,o={}){
+ const s=tpl.content.firstElementChild.cloneNode(true);
+ s.dataset.espr=espr||'neutra';
+ s.style.setProperty('--m-misura',(o.misura||64)+'px');
+ s.setAttribute('aria-label','Mascotte, '+(NOMI[espr]||'Neutra').toLowerCase());
+ if(o.cls)s.classList.add(...o.cls.split(' '));
+ if(o.piccola){s.classList.add('masc--piccola');s.setAttribute('viewBox','8 6 84 94');}
+ else if(o.stretta)s.setAttribute('viewBox','8 4 84 100');
+ return s;
+}
+const ridotto=()=>document.documentElement.classList.contains('ridotto')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const timer=new WeakMap();
+function gioca(svg,on){
+ clearTimeout(timer.get(svg));
+ svg.classList.remove('gioca');
+ if(on===false)return;
+ svg.getBoundingClientRect();
+ svg.classList.add('gioca');
+ const d=DUR[svg.dataset.espr];
+ if(d)timer.set(svg,setTimeout(()=>svg.classList.remove('gioca'),d+120));
+}
+function monta(root){
+ root.querySelectorAll('[data-masc]').forEach(el=>{
+  const s=nuova(el.dataset.masc,{misura:+el.dataset.misura,cls:el.dataset.cls,piccola:el.hasAttribute('data-piccola'),stretta:el.hasAttribute('data-stretta')});
+  el.replaceChildren(s);el.style.display='inline-flex';
+  if(el.hasAttribute('data-gioca-tocco')){el.addEventListener('click',()=>gioca(s));}
+ });
+ root.querySelectorAll('[data-gioca-tocco-figlio]').forEach(b=>b.addEventListener('click',()=>{const s=b.querySelector('.masc');s.dataset.espr='curiosa';gioca(s);}));
+}
+
+// b · varianti di forma
+const FORME=[
+ ['originale','Originale','Il concept com\'è: anello, stella, tre rombi.',''],
+ ['leggera','Leggera','Anello sottile e stella grande: più elegante, per le misure grandi.','v-leggera'],
+ ['robusta','Robusta','Anello spesso e stella piccola: tiene bene a 24–28 px.','v-robusta'],
+ ['tondi','Occhi tondi','Occhi aperti al posto delle mezzelune: più attenta, meno sorniona.','v-tondi'],
+ ['segnalibro','Segnalibro','Il rombo sotto diventa un nastro: richiama il libro e la carta.','v-segnalibro'],
+ ['matita','Punta di matita','Il rombo sotto diventa una matita: perfetta per appunti ed evidenze.','v-matita'],
+ ['manine','Manine','Due mani al posto dei rombi laterali, per indicare i pulsanti.','v-manine'],
+ ['mono','Monolinea','Un solo tratto in currentColor: icona da 24 px per menu e barre.','']
+];
+const EXTRA={
+ 'v-segnalibro':'<path class="m-nastro" d="M43 78h14v26l-7-5.5-7 5.5Z"/>',
+ 'v-matita':'<path class="m-legno" d="M43.5 84 56.5 84 50 101Z"/><path class="m-mina" d="M47.9 95.5h4.2L50 101Z"/><rect class="m-ghiera" x="42.5" y="80" width="15" height="5" rx="1.5"/>',
+ 'v-manine':'<g transform="translate(83 47) rotate(-42)"><rect class="m-mano" x="1" y="-6" width="13" height="4.6" rx="2.3"/><rect class="m-mano" x="-6.5" y="-6" width="12" height="12" rx="4.5"/><path class="m-dito" d="M-1 6V2.5"/></g><g transform="translate(16 68) rotate(18)"><rect class="m-mano" x="-6" y="-6" width="12" height="12" rx="4.5"/><path class="m-dito" d="M-6 0H-1"/></g>'
+};
+const MONO='<svg class="masc-mono" viewBox="8 6 84 94" width="96" role="img" aria-label="Mascotte monolinea"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="58" r="26"/><path d="M33 62q6-8 12 0M55 62q6-8 12 0"/></g><g fill="currentColor" stroke="var(--fondo,#fff)" stroke-width="2.5" stroke-linejoin="round"><path d="M50 10Q52.4 29 66 31.5Q52.4 34 50 50Q47.6 34 34 31.5Q47.6 29 50 10Z"/><path d="M12 58l9-6.5 7 6.5-7 6.5zM88 58l-9-6.5-7 6.5 7 6.5zM50 79l6 9-6 9-6-9z"/></g></svg>';
+const fg=document.getElementById('forme-griglia');
+FORME.forEach(([id,nome,perche,cls])=>{
+ const c=document.createElement('article');c.className='scheda';
+ c.innerHTML='<div class="palco"></div><h3>'+nome+'</h3><p>'+perche+'</p>';
+ const palco=c.firstChild;
+ if(id==='mono'){palco.innerHTML=MONO+MONO.replace('width="96"','width="40"')+MONO.replace('width="96"','width="24"');palco.style.color='var(--testo)';palco.style.gap='12px';palco.style.alignItems='flex-end';}
+ else{const s=nuova('neutra',{misura:84,cls,stretta:true});
+  if(EXTRA[cls]){const g=s.querySelector('.m-g');g.insertAdjacentHTML(cls==='v-segnalibro'?'afterbegin':'beforeend',EXTRA[cls]);}
+  palco.append(s);palco.addEventListener('click',()=>gioca(s));}
+ fg.append(c);
+});
+
+// d · palette
+const PAL=[
+ {n:'11',nome:'Carta petrolio',sw:['#0f6e78','#5fb9c1','#ffe27a','#1f1b16','#f7f4ee'],v:{viso:'#fdfbf7',corpo:'#0f6e78',occhi:'#1f1b16',acc:'#ffe27a',dett:'#5fb9c1',linea:'#1f1b16',segno:'#0f6e78',bolla:'#fdfbf7'},fondo:'#f7f4ee',
+  scuro:{viso:'#262421',corpo:'#5fb9c1',occhi:'#efe9de',acc:'#ffe27a',dett:'#0f6e78',linea:'#0b0a09',segno:'#5fb9c1',bolla:'#262421'}},
+ {n:'01',nome:'Viola Lime',sw:['#4B0F8F','#C9A6FF','#F8F7FF','#B8FF3B','#C85DFF']},
+ {n:'02',nome:'Blu Ciano',sw:['#0B2A6F','#3D7EFF','#D9F3FF','#33E0FF','#8CEAFF']},
+ {n:'03',nome:'Verde Smeraldo',sw:['#0B4F45','#22C7A8','#E6FFFA','#A8FF6A','#5EF7C6']},
+ {n:'04',nome:'Ambra Arancio',sw:['#5A2B00','#FF8A00','#FFF4E0','#FFD34D','#FFB347']},
+ {n:'05',nome:'Rosa Magenta',sw:['#6A006A','#FF4DB8','#FFE6F7','#FF9BE5','#FF2FA9']},
+ {n:'06',nome:'Rosso Rubino',sw:['#6A0008','#FF3B3B','#FFE8EB','#FFB351','#FF6B6B']},
+ {n:'07',nome:'Teal Petrolio',sw:['#003B4D','#00A5A8','#E0FFFF','#B3FFE6','#58E0D0']},
+ {n:'08',nome:'Dorato',sw:['#4A3B00','#FFD700','#FFF8D6','#FFF49A','#FFC94D']},
+ {n:'09',nome:'Positivo',sw:['#EDE6FF','#C9A6FF','#FFFFFF','#B8FF3B','#7A3CFF'],v:{viso:'#5a2bc4',corpo:'#C9A6FF',occhi:'#FFFFFF',acc:'#B8FF3B',dett:'#7A3CFF',linea:'#2a1260',segno:'#5a2bc4',bolla:'#FFFFFF'},fondo:'#EDE6FF'},
+ {n:'10',nome:'Negativo',sw:['#0B0619','#6A00FF','#C9A6FF','#B8FF3B','#E6E6FF'],v:{viso:'#0B0619',corpo:'#C9A6FF',occhi:'#E6E6FF',acc:'#B8FF3B',dett:'#6A00FF',linea:'#0B0619',segno:'#B8FF3B',bolla:'#0B0619'},fondo:'#0B0619'}
+];
+PAL.forEach(p=>{if(!p.v){const[a,b,c,d,e]=p.sw;p.v={viso:a,corpo:b,occhi:c,acc:d,dett:e,linea:a,segno:d,bolla:a};p.fondo=a;}});
+function lum(h){const n=parseInt(h.slice(1),16),c=[n>>16,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2];}
+const stileVar=v=>Object.entries(v).map(([k,x])=>'--m-'+k+':'+x).join(';');
+let attiva=PAL[0],suMisura={};
+const pg=document.getElementById('pal-griglia');
+PAL.forEach(p=>{
+ const b=document.createElement('button');b.className='pal';b.dataset.n=p.n;
+ const chiaro=lum(p.fondo)>.4;
+ b.style.cssText='background:'+p.fondo+';color:'+(chiaro?'#1f1b16':'#fff')+';'+stileVar(p.v)+(chiaro?';border-color:var(--linea)':'');
+ b.innerHTML='<span class="etic"><span class="n">'+p.n+'</span>'+p.nome+'</span>'+(p.n==='11'?'<span class="consigliata">Predefinita</span>':'')+'<span class="campioni" aria-hidden="true">'+p.sw.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>';
+ b.insertBefore(nuova('neutra',{misura:60,stretta:true}),b.firstChild);
+ b.addEventListener('click',()=>{attiva=p;suMisura={};applica();annuncia('Palette '+p.n+' '+p.nome+' applicata.');const s=document.querySelector('#masc-su .masc');s.dataset.espr='felice';gioca(s);});
+ pg.append(b);
+});
+const scuro=()=>document.documentElement.dataset.tema==='scuro';
+function valori(){return Object.assign({},(scuro()&&attiva.scuro)||attiva.v,suMisura);}
+function applica(){
+ const v=valori(),r=document.documentElement.style;
+ Object.entries(v).forEach(([k,x])=>r.setProperty('--m-'+k,x));
+ ['corpo','dett','acc'].forEach(k=>{document.getElementById('c-'+k).value=v[k].toLowerCase();document.getElementById('h-'+k).textContent=v[k].toUpperCase();});
+ pg.querySelectorAll('.pal').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.n===attiva.n);b.style.borderColor=b.dataset.n===attiva.n?(lum(PAL.find(p=>p.n===b.dataset.n).fondo)>.4?'#1f1b16':'#fff'):''});
+}
+const annuncia=t=>document.getElementById('pal-stato').textContent=t;
+document.querySelectorAll('.campo input[type=color]').forEach(i=>i.addEventListener('input',()=>{suMisura[i.dataset.var]=i.value;applica();annuncia('Colore personalizzato: '+i.value.toUpperCase()+'.');}));
+document.getElementById('b-caso').addEventListener('click',()=>{
+ const h=Math.floor(Math.random()*360),hsl=(h,s,l)=>{l/=100;const a=s*Math.min(l,1-l)/100,f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)};
+ suMisura={corpo:hsl(h,60,36),dett:hsl(h,50,64),acc:hsl((h+150)%360,95,70)};applica();annuncia('Colori casuali: '+suMisura.corpo.toUpperCase()+', '+suMisura.dett.toUpperCase()+', '+suMisura.acc.toUpperCase()+'.');
+ const s=document.querySelector('#masc-su .masc');s.dataset.espr='sorpresa';gioca(s);
+});
+document.getElementById('b-ripristina').addEventListener('click',()=>{attiva=PAL[0];suMisura={};applica();annuncia('Ripristinata la predefinita: 11 Carta petrolio.');});
+document.querySelectorAll('[data-resa]').forEach(b=>b.addEventListener('click',()=>{
+ const neon=b.dataset.resa==='neon';document.querySelectorAll('[data-resa]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+ document.querySelector('#masc-su .masc').classList.toggle('masc--neon',neon);document.getElementById('su-anteprima').classList.toggle('neon',neon);
+}));
+
+// e · espressioni
+const eg=document.getElementById('espr-griglia'),tb=document.querySelector('#tab-eventi tbody');
+ESPR.forEach(([id,quando,durata,ms])=>{
+ const c=document.createElement('article');c.className='scheda espr';
+ const loop=!ms;
+ c.innerHTML='<div class="palco" role="button" tabindex="0" aria-label="Riproduci '+NOMI[id]+'"></div><h3>'+NOMI[id]+(loop?'<span class="etichetta-loop">finché dura</span>':'')+'</h3><dl><dt>Quando</dt><dd>'+quando+'</dd><dt>Durata</dt><dd>'+durata+'</dd></dl><button class="btn"'+(loop?' aria-pressed="false"':'')+'><svg aria-hidden="true"><use href="#i-play"/></svg><span>Riproduci</span></button>';
+ const s=nuova(id,{misura:96});c.firstChild.append(s);
+ const b=c.querySelector('.btn'),pal=c.firstChild;
+ const via=()=>{
+  if(loop){const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'Ferma':'Riproduci';b.querySelector('use').setAttribute('href',on?'#i-stop':'#i-play');gioca(s,on);}
+  else gioca(s);
+ };
+ b.addEventListener('click',via);pal.addEventListener('click',via);pal.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();via();}});
+ eg.append(c);
+ tb.insertAdjacentHTML('beforeend','<tr><td>'+quando+'</td><td>'+NOMI[id]+'</td><td>'+durata+'</td></tr>');
+});
+
+// f · movimento ridotto e prova
+function moto(on){
+ document.documentElement.classList.toggle('ridotto',on);
+ ['b-moto','b-moto2'].forEach(i=>document.getElementById(i).setAttribute('aria-pressed',on));
+ document.getElementById('b-moto2').textContent=on?'Disattiva':'Attiva';
+ document.querySelector('#b-moto use').setAttribute('href',on?'#i-fermo':'#i-moto');
+ document.getElementById('moto-stato').textContent=on?'Acceso: solo cambio di espressione.':'Spento: le animazioni partono.';
+}
+document.getElementById('b-moto').addEventListener('click',e=>moto(e.currentTarget.getAttribute('aria-pressed')!=='true'));
+document.getElementById('b-moto2').addEventListener('click',e=>moto(e.currentTarget.getAttribute('aria-pressed')!=='true'));
+const GIRO=['felice','incoraggia','curiosa','attenzione','festeggia','sorpresa','saluta','neutra'];
+const FRASI={felice:'Felice: evento salvato.',incoraggia:'Incoraggia: quasi giusta, riprova.',curiosa:'Curiosa: che cosa intendi?',attenzione:'Attenzione: scadenza domani.',festeggia:'Festeggia: obiettivo raggiunto.',sorpresa:'Sorpresa: nuovo record.',saluta:'Saluta: buongiorno.',neutra:'Neutra: pronta.'};
+let gi=0;
+document.getElementById('b-prova').addEventListener('click',()=>{const s=document.querySelector('#masc-prova .masc');const e=GIRO[gi++%GIRO.length];s.dataset.espr=e;s.setAttribute('aria-label','Mascotte, '+NOMI[e].toLowerCase());gioca(s);document.getElementById('prova-testo').textContent=FRASI[e];});
+
+// tema
+document.getElementById('b-tema').addEventListener('click',e=>{
+ const on=document.documentElement.dataset.tema!=='scuro';document.documentElement.dataset.tema=on?'scuro':'chiaro';
+ e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.setAttribute('aria-label',on?'Tema chiaro':'Tema scuro');
+ e.currentTarget.querySelector('use').setAttribute('href',on?'#i-sole':'#i-luna');applica();
+});
+// menu: si chiude dopo la scelta o toccando fuori
+const menu=document.getElementById('menu');
+menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>menu.open=false));
+document.addEventListener('click',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;});
+
+monta(document);applica();
+if(location.hash==='#scuro')document.getElementById('b-tema').click();
+})();
+</script>
+<style>
+/* varianti di forma (solo per questo catalogo) */
+.v-leggera .m-anello{stroke-width:4.4}.v-leggera .m-bordo{stroke-width:7.6}.v-leggera .m-stella{transform:scale(1.18)}
+.v-robusta .m-anello{stroke-width:10}.v-robusta .m-bordo{stroke-width:13.2}.v-robusta .m-stella{transform:scale(.8) translateY(3px)}.v-robusta .m-oc{stroke-width:5.6}
+.v-tondi .oc-arco{display:none!important}.v-tondi .oc-tondo{display:inline!important}
+.v-segnalibro .m-rb,.v-matita .m-rb,.v-manine .m-rs,.v-manine .m-rd{display:none}
+.masc .m-nastro{fill:var(--m-acc);stroke:var(--m-linea);stroke-width:1.6;stroke-linejoin:round}
+.masc .m-legno{fill:#f2d9b0;stroke:var(--m-linea);stroke-width:1.6;stroke-linejoin:round}
+.masc .m-mina{fill:var(--m-linea)}
+.masc .m-ghiera{fill:var(--m-dett);stroke:var(--m-linea);stroke-width:1.6}
+.masc .m-mano{fill:var(--m-dett);stroke:var(--m-linea);stroke-width:1.6}
+.masc .m-dito{fill:none;stroke:var(--m-linea);stroke-width:1.4;stroke-linecap:round}
+</style>
+</body>
+</html>
