@@ -161,7 +161,7 @@ r15_buchi 60 s
 r15_ospite 30 s
 cricchetto_attese 1 s
 r2_modali 45 s
-a11y 60 s
+a11y 75 s
 appunto_ricarica 20 s
 agenda_elimina 15 s
 scorrimento_ridisegno 8 s
@@ -193,3 +193,4 @@ perche_quiz 8 m
 variante_l 10 m
 distrattori.mjs 1 m
 distrattori_pronte 4 m
+rifinitura 5 m
