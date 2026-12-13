@@ -67,6 +67,25 @@ with sync_playwright() as p:
         ok(pg.locator('main .btn-testo.indietro').count() == 0, 'sotto-step: il ritorno sale nella testata')
         pg.go_back(); pg.wait_for_function("UI.studioSub === null")
         ok(pg.evaluate("UI.scheda") == 'studio', 'Indietro del telefono: dal sotto-step torna a Studio')
+    # R13 A, allineamento 2 (14/12): righello del piano sotto le tessere (celle step ≤ 7, tacche dei giorni, segno di oggi)
+    pg.evaluate("""() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove());
+      const d = g => ymd(piuGiorni(oggi(), g));
+      const giorni = [-4, -2, 0, 2, 4, 6].map((g, i) => ({ data: d(g), n: i + 1, voci: [{ k: 'R13.' + i + 'a', t: 'Argomento ' + i }, { k: 'R13.' + i + 'b', t: 'Argomento ' + i + 'b' }] }));
+      Stato.salva({ id: 'pk-r13-righello', type: 'pacchetto', contenuto: { tipo: 'piano', id: 'r13-righello', titolo: 'Piano righello', aggiornato: '', giorniTeoria: 2, giorni }, updatedAt: 0 }, true);
+      Studio.segna('step-R13.0a', { fatta: true }); Studio.segna('step-R13.0b', { fatta: true }); Studio.segna('step-R13.1a', { fatta: true });
+      vai('oggi'); }""")
+    pg.wait_for_selector('.og-riepilogo .righello', timeout=8000)
+    rg = pg.evaluate("""() => { const r = document.querySelector('.og-riepilogo .righello'), b = r.getBoundingClientRect();
+      return { celle: r.querySelectorAll('.righello-passi i').length, piene: [...r.querySelectorAll('.righello-passi i')].map(i => +i.style.getPropertyValue('--p')),
+        tacche: r.querySelectorAll('.righello-tacche s').length, lunghe: r.querySelectorAll('.righello-tacche s.lunga').length,
+        oggi: parseFloat(r.querySelector('.righello-oggi').style.getPropertyValue('--oggi')), label: r.getAttribute('aria-label'),
+        largo: b.width, dentro: b.right <= innerWidth + 1, sotto: b.top > document.querySelector('.og-tessera').getBoundingClientRect().bottom - 1 }; }""")
+    ok(rg['celle'] == 7 and rg['piene'][0] > 0 and rg['piene'][-1] == 0, 'righello: 12 step in 7 celle, la prima piena, l\'ultima vuota (%s)' % rg['piene'])
+    ok(rg['tacche'] == 11 and rg['lunghe'] == 2, 'righello: una tacca per giorno del piano, lunga ogni 7 (%d, %d)' % (rg['tacche'], rg['lunghe']))
+    ok(35 <= rg['oggi'] <= 45, 'righello: oggi al 40%% del tempo del piano (%.1f)' % rg['oggi'])
+    ok('3 step fatti su 12' in (rg['label'] or ''), 'righello: etichetta per i lettori di schermo (%s)' % rg['label'])
+    ok(rg['dentro'] and rg['sotto'] and pg.evaluate("innerWidth >= document.documentElement.scrollWidth"), 'righello: sotto le tessere, dentro i 360 px')
+    pg.locator('.og-riepilogo').screenshot(path='test/artifacts/r13-righello-oggi.png')
     # Spento: Oggi torna com'era
     pg.evaluate("localStorage.setItem('imc-quiz-preferenze', '{\"pilota\":false}'); disegna()")
     ok(pg.locator('.og-riepilogo, .og-piega').count() == 0, 'spento: Oggi torna com\'era')

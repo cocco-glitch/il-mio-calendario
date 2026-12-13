@@ -50,7 +50,7 @@
   --ok: #1d7a4f; --su-ok: #ffffff; --ok-bg: #e4f0e6;                      /* D2: ruoli del gioco (giusto, serie, luce); D3 li usa nel quiz */
   --serie: #d99a0b; --serie-bg: #fbefc8; --serie-testo: #8a5a00;
   /* R13 A: evidenziatore (fatto chiave, risposta giusta, linguetta «p. 42»), premio (carta-ricompensa), tinta di fase dello sfondo */
-  --evid: #ffe27a; --su-evid: #1f1b16; --evid-forte: #ffd84a;
+  --evid: #ffe27a; --su-evid: #1f1b16; --evid-forte: #ffd84a; --evid-segno: #ffd84a;
   --pre: #ffe27a; --su-pre: #1f1b16; --pre-ombra: 0 10px 28px -12px rgba(150, 110, 0, .45);
   --fase-tinta: rgba(214, 160, 40, .055);
   --font-tit: "Newsreader", Georgia, "Times New Roman", serif;   /* titoli, domanda, numeri grandi: sempre a 500 */
@@ -71,7 +71,7 @@
   --elev-3: 0 12px 32px rgba(0, 0, 0, .5);
   --bio: #34d399; --chi: #fbbf24; --fis: #a78bfa;
   --ok: #73d3a1; --su-ok: #0b2e1c; --ok-bg: #18281f; --serie: #f3cf63; --serie-bg: #33280f; --serie-testo: #f3cf63;
-  --evid: rgba(255, 214, 90, .30); --su-evid: #efe9de; --evid-forte: rgba(255, 214, 90, .30);
+  --evid: rgba(255, 214, 90, .30); --su-evid: #efe9de; --evid-forte: rgba(255, 214, 90, .30); --evid-segno: rgb(255, 214, 90);
   --pre: #f3cf63; --su-pre: #1f1b16; --pre-ombra: 0 10px 28px -12px rgba(0, 0, 0, .7);
   --fase-tinta: rgba(243, 207, 99, .06);
   --puntino: color-mix(in srgb, var(--testo) 10%, transparent);
@@ -596,11 +596,14 @@ main.entra .card:nth-child(2) { animation-delay: .03s; } main.entra .card:nth-ch
 .qz-testa, .qz-app { max-width: 680px; margin: 0 auto; }
 .qz-occhiello { font-size: 12px; letter-spacing: .06em; color: var(--accento-testo); font-weight: 600; }
 .qz-h1 { font-size: 24px; font-family: var(--font-tit); font-weight: 500; line-height: 1.15; margin: 4px 0 12px; }
-.qz-metro { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 3px; }
-.qz-metro span { height: 8px; border-radius: var(--r-xs); background: var(--linea); }
-.qz-metro .ora { background: var(--accento); outline: 2px solid var(--testo); outline-offset: 1px; } .qz-metro .ok { background: var(--ok); }
-/* R3 U-022: oltre al colore anche la forma (WCAG 1.4.1): sbagliata = vuota con bordo, attuale = cerchiata */
-.qz-metro .ko { background: transparent; outline: 2px solid var(--rosso); outline-offset: -2px; }
+.qz-metro { display: grid; grid-template-columns: repeat(var(--n), 1fr); height: 18px; align-items: end; border-bottom: 1px solid var(--muto); }
+/* R13 A, allineamento 4 (14/12): righello a tacche. Una tacca per domanda; fatta giusta = tacca piena d'evidenziatore,
+   sbagliata = tacca vuota col bordo rosso, attuale = tacca alta d'inchiostro. R3 U-022: oltre al colore anche la forma (WCAG 1.4.1). */
+.qz-metro span { position: relative; height: 8px; }
+.qz-metro span::before { content: ""; position: absolute; left: 50%; bottom: 0; width: 2px; height: 100%; transform: translateX(-50%); border-radius: var(--r-xs); background: var(--muto); }
+.qz-metro .ok::before { width: min(6px, 70%); height: 12px; background: var(--evid-segno); }   /* segno sottile: giallo pieno anche in scuro */
+.qz-metro .ko::before { width: min(6px, 70%); height: 12px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--rosso); }
+.qz-metro .ora::before { width: 3px; height: 17px; background: var(--testo); }
 .solo-lettori { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 .qz-stat { display: flex; justify-content: space-between; font-size: 13px; color: var(--tenue); margin: 8px 0; font-variant-numeric: tabular-nums; }
 .qz-carta { position: relative; background: var(--sup); border: 1px solid var(--linea); border-radius: var(--raggio); padding: 16px; display: grid; gap: 14px; }
@@ -1206,6 +1209,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 
 /* D4 (03/12/2026) pilota di Oggi (oggi-pilota.js, dietro «Nuovo aspetto (prova)»): riepilogo in 3 tessere e riquadri piegati sotto «Adesso» */
 .og-riepilogo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 10px; }
+.og-riepilogo > .righello { grid-column: 1 / -1; order: 1; margin-top: 2px; }   /* R13 A: righello del piano sotto le tessere */
 .og-tessera { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 10px 12px; border-radius: var(--r-m); background: var(--sup); box-shadow: var(--ombra); text-align: left; overflow: hidden; color: var(--testo); }
 .og-tessera b { font-size: 20px; font-family: var(--font-tit); font-weight: 500; line-height: 1.1; color: var(--accento-testo); }
 .og-tessera span { font-size: var(--fs-s); color: var(--tenue); }
