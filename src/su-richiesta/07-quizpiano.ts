@@ -118,10 +118,15 @@ const QuizPiano = (() => {
             'Avvia sessione ' + x.microstep + ' con ' + x.domande.length + ' di ' + x.richieste + ' domande pronte; banca ' + x.disponibili)),
           fatti.flatMap(r => { const x = daRifare(r), y = L > 0 && L < 5 ? perLivello(r.domande, L) : null, f = y && y.fascia, n = y && y.domande.length, torna = () => { /* U-078: «Chiudi» torna al piano, non a «Quiz creati in app» */ };
             // U-082: voce L1–L4 con più di 20 domande → 20 per livello; se no, dopo il primo giro prima le mai viste, poi le sbagliate; il quiz intero resta
-            return [y && n! < r.domande.length ? voce('▶ ' + r.titolo + ' · L' + L, n + ' domande: ' + f + ' di ' + BLOOM[y.a] + ' o ' + BLOOM[y.b] + (f! < n! ? ', ' + (n! - f!) + ' di altri livelli' : '')
-                + (y.stimate ? ' · ' + y.stimate + ' a livello stimato' : ''), vai(() => CreaQuiz.tentativo(r, y.domande, 'neuro', torna)))
-              : x.viste && x.domande.length ? voce('▶ ' + r.titolo + ' · nuove o sbagliate', x.domande.length + ' di ' + r.domande.length + ': prima le mai viste, poi le sbagliate', vai(() => CreaQuiz.tentativo(r, x.domande, 'neuro', torna))) : null,
-              voce('▶ ' + r.titolo, 'Domande: ' + r.domande.length, vai(() => CreaQuiz.apri(r, torna)))]; }))] : []),
+            const rr = ([y && n! < r.domande.length ? ['Livello L' + L, ' · L' + L, n + ' domande: ' + f + ' di ' + BLOOM[y.a] + ' o ' + BLOOM[y.b] + (f! < n! ? ', ' + (n! - f!) + ' di altri livelli' : '')
+                + (y.stimate ? ' · ' + y.stimate + ' a livello stimato' : ''), vai(() => CreaQuiz.tentativo(r, y.domande, 'neuro', torna))]
+              : x.viste && x.domande.length ? ['Nuove o sbagliate', ' · nuove o sbagliate', x.domande.length + ' di ' + r.domande.length + ': prima le mai viste, poi le sbagliate', vai(() => CreaQuiz.tentativo(r, x.domande, 'neuro', torna))] : null,
+              ['Tutto il quiz', '', 'Domande: ' + r.domande.length, vai(() => CreaQuiz.apri(r, torna))]].filter(Boolean)) as [string, string, string, () => void][];
+            // allineamento U-082 (⭐ tasti multifunzione): tieni premuto un quiz → le stesse righe, Esporta (anche in «Quiz creati in app») ed Elimina in fondo
+            const m = (): VoceLungo[] => [...rr.map(([t, , s, g]) => ({ t, sotto: s, ic: 'quiz', f: g })),
+              { t: 'Esporta quiz', ic: 'carica', f: () => QuizApp.esporta(r.domande, 'tutti', r.titolo, Dominio.archetipoMateria(r.materia)) },
+              { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => void chiedi('Eliminare «' + r.titolo + '»?', [{ testo: 'Elimina', valore: '1', pericolo: true }]).then(z => { if (z) { Stato.elimina(r.id); void ArchivioQuiz.migra(); inizio(); } }) }];
+            return rr.map(([, e, s, g]) => lungo(voce('▶ ' + r.titolo + e, s, g), m, r.titolo)); }))] : []),
         h('div.tenue.piccolo', null, 'Crea nuove domande'),
         h('div.gruppo', null,
           // 04/12 (intervento 3): senza pagine note, «Automatica» apre l'indice filtrato sull'argomento (il vecchio modulo solo senza indici)
@@ -133,6 +138,7 @@ const QuizPiano = (() => {
           voce('Scelgo io le pagine', 'Un libro della Biblioteca, da pagina a pagina', () => manuale()),
           voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file insieme', aggiungi),
           p ? voce('Quiz già pronti su Drive', 'File «… quiz» fatti fuori dall’app', vai(() => ImportaDrive.apri())) : null), stato);
+      if (fatti.length && (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('lungoquizvoce'), true), 700);
     }
     function indice(argomento = ''): void {
       const ls = libriDi(mat).filter(l => (l.indice || []).length);

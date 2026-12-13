@@ -108,5 +108,12 @@ t('niente secondo selettore delle statistiche: CreaQuiz non esporta più daRifar
   vero(!/\bdaRifare\b/.test(leggi('07-creaquiz.ts')), '07-creaquiz.ts nomina ancora daRifare');
 });
 
+// allineamento 1 (13/12): il livello di Bloom di una domanda si calcola in un modo solo (Neuro.bloom)
+t('livello di Bloom calcolato in un modo solo: niente tabella lv → numero fuori da 07-neuro.ts', () => {
+  const dove = tutti.filter(p => /\b(Sbarramento|Applicativo|Trabocchetto|Problema)\s*:\s*[1-4]\b/.test(fs.readFileSync(p, 'utf8'))).map(p => path.relative(SRC, p));
+  eq(dove, []);
+  vero(/livello:\s*d\s*\?\s*Neuro\.bloom\(d\)/.test(leggi('su-richiesta/07-strumentiquiz.ts')), 'il dossier legge il livello con Neuro.bloom');
+});
+
 console.log((ko ? 'FALLITI ' + ko + ' — ' : '') + 'Quiz per livello ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

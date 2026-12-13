@@ -45,6 +45,23 @@ with sync_playwright() as p:
     ok(not any('Quiz piccolo U082 · L' in x for x in r) and any('Quiz piccolo U082' in x for x in r), 'quiz da 4 domande: niente riga del livello (sarebbe il quiz intero)')
     ok(not any('nuove o sbagliate' in x for x in r), 'una sola riga in testa per quiz: niente «nuove o sbagliate» accanto a quella del livello')
     ok(not pg.evaluate(TAGLIATE), '360 px: titoli e sottotitoli interi (%s)' % pg.evaluate(TAGLIATE))
+    # allineamento 3 (⭐ tasti multifunzione): tieni premuto (qui tasto destro, stesso evento) una riga «▶ quiz» → le stesse righe,
+    # Esporta ed Elimina in fondo, in rosso; stesso menu sulle due righe dello stesso quiz; voce tutorial «Tieni premuto…»
+    VOCI = "() => [...document.querySelectorAll('.lungo-menu .lungo-voce')].map(x => x.querySelector('.lungo-t').textContent + (x.classList.contains('pericolo') ? '!' : ''))"
+    CHIUDI = "() => document.querySelectorAll('.lungo-sfondo').forEach(x => x.remove())"
+    pg.locator('.qp .voce-lista', has_text='Quiz livelli U082 · L3').click(button='right'); pg.wait_for_selector('.lungo-menu')
+    v1 = pg.evaluate(VOCI); pg.evaluate(CHIUDI)
+    ok(v1 == ['Livello L3', 'Tutto il quiz', 'Esporta quiz', 'Elimina…!'], 'tieni premuto la riga del livello: varianti, Esporta, Elimina in rosso in fondo (%s)' % v1)
+    pg.locator('.qp .voce-lista.ha-lungo').filter(has_text='Quiz livelli U082').filter(has_not_text='· L').click(button='right'); pg.wait_for_selector('.lungo-menu')
+    v2 = pg.evaluate(VOCI); pg.evaluate(CHIUDI)
+    ok(v2 == v1 and len(v1) <= 6, 'stesso menu sulla riga del quiz intero, al massimo 6 voci')
+    ok(pg.evaluate("() => document.querySelectorAll('.qp .voce-lista.ha-lungo').length") == 3, 'il selettore del tutorial «lungoquizvoce» trova le 3 righe dei quiz')
+    pg.locator('.qp .voce-lista', has_text='Quiz piccolo U082').click(button='right'); pg.wait_for_selector('.lungo-menu')
+    ok(pg.evaluate(VOCI) == ['Tutto il quiz', 'Esporta quiz', 'Elimina…!'], 'quiz senza varianti: solo il quiz intero, Esporta ed Elimina (%s)' % pg.evaluate(VOCI))
+    pg.locator('.lungo-menu .lungo-voce.pericolo').click()
+    pg.locator('dialog.dialogo-sfondo[open]').get_by_role('button', name='Elimina').click()
+    pg.wait_for_function("() => ![...document.querySelectorAll('.qp .voce-lista')].some(x => x.textContent.includes('Quiz piccolo U082'))", timeout=5000)
+    ok(not pg.evaluate("() => !!Stato.prendi('qc-lv82p')") and pg.evaluate(RIGHE) and any('Quiz livelli U082' in x for x in pg.evaluate(RIGHE)), 'Elimina, dopo la conferma: quiz cancellato, il foglio si aggiorna e resta aperto con gli altri')
     pg.evaluate("() => { const o = CreaQuiz.tentativo; window._presi = null; CreaQuiz.tentativo = (q, d, m, t) => { window._presi = d.map(x => x.id); return o(q, d, m, t); }; }")
     pg.locator('.qp .voce-lista', has_text='Quiz livelli U082 · L3').click()
     pg.wait_for_function("() => !!window._presi")

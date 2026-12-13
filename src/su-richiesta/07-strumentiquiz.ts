@@ -77,7 +77,6 @@ const StrumentiQuiz = (() => {
     try { const x = JSON.parse(localStorage.getItem(K_ESCLUSE) || '[]'); return Array.isArray(x) ? x.filter(v => typeof v === 'string') : []; }
     catch (e) { console.warn('[dossier] voci escluse illeggibili', e); return []; }
   }
-  const LV_NUM: Record<string, number> = { Sbarramento: 1, Completamento: 1, Applicativo: 2, Trabocchetto: 3, Problema: 4 };
   /** Legge da Stato solo ciò che serve al dossier di questa materia (niente identificativi: qid e sk sono id didattici). */
   function datiDossier(nome: string, codice: string): DatiDossier {
     const ms = MasterPrompt.slug(nome), cod = codice.toLowerCase();
@@ -90,7 +89,8 @@ const StrumentiQuiz = (() => {
       const qid = s.id.replace(/^sq-/, ''), d = testi.get(qid), nr = s.neuro;
       stat.push({ qid, sk: s.sk, n: s.n || 0, ok: s.ok || 0, scelte: s.scelte, testo: d ? d.q : undefined,
         caso: nr && nr.ultimoCaso, tag: nr && nr.tag, ease: nr && nr.ease, reps: nr && nr.reps,
-        livello: d ? (d.bloomLevel || LV_NUM[d.lv]) : undefined, aperta: d && d.t === 'risposta_aperta_rubrica' ? true : undefined,
+        livello: d ? Neuro.bloom(d) : undefined,   // un solo calcolo del livello (allineamento U-082, 13/12)
+        aperta: d && d.t === 'risposta_aperta_rubrica' ? true : undefined,
         log: (s.confidenceLog || []).map(t => ({ ts: t.ts, corretto: t.corretto, certezza: t.livelloCertezza, ms: t.tempoRispostaMs })) });
     }
     const oggiY = ymd(new Date()), t0 = Date.parse(oggiY + 'T00:00:00');
