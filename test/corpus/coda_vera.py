@@ -172,7 +172,8 @@ riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta,
              'tokIn': out['tokIn'], 'tokOut': out['tokOut'], 'tokPerPronta': round((out['tokIn'] + out['tokOut']) / tot_p) if tot_p else None,
              'C1': ctrl['C1'], 'C2': ctrl['C2'], 'C3': ctrl['C3'], 'controllate': ctrl['n'], 'candidate': ctrl.get('candidate', 0), 'revisionate': ctrl.get('revisionate', 0), 'lottiSenzaEsito': ctrl.get('lottiSenzaEsito', 0),
              # 09/12 ⭐ scarto minimo: (candidate − pronte) / candidate 
-             'riparate': sum(x.get('riparate', 0) for l in out['lavori'] for x in l['lotti']), 'scarto': round(1 - sum(x['pronte'] for x in righe) / ctrl['candidate'], 3) if ctrl.get('candidate') else None, 'motivi': dict(sorted(motivi.items(), key=lambda x: -x[1])[:12]), 'altri': altri[:20],
+             'riparate': sum(x.get('riparate', 0) for l in out['lavori'] for x in l['lotti']),
+             'ridotte': sum(e.get('ridotte', 0) for l in out['lavori'] for x in l['lotti'] for e in x['esiti']), 'scarto': round(1 - sum(x['pronte'] for x in righe) / ctrl['candidate'], 3) if ctrl.get('candidate') else None, 'motivi': dict(sorted(motivi.items(), key=lambda x: -x[1])[:12]), 'altri': altri[:20],
              'perProv': out['perProv'], 'unitaDett': righe, 'erroriPagina': errori}
 os.makedirs(os.path.join(QUI, '..', 'artifacts'), exist_ok=True)
 json.dump({**riassunto, 'lavori': out['lavori'], 'chiamateTutte': out['chiamate'], 'passi': passi, 'fonti': unita},

@@ -421,6 +421,45 @@ Che i revisori AI usino davvero la frase (e che non sospendano le buone) si vede
 - **Dove sbaglia.** Criteri falliti sulle pronte giudicate (145): distrattori 16%, univoca 6%, citazione 6%, italiano 6%, corretta 3%, autonoma 3%. In fisica il difetto dominante sono i **distrattori doppioni o assurdi** (8 domande nel solo lotto 2: «raddoppia se la frequenza raddoppia» = «direttamente proporzionale», «N/m²» = «Pa»), quasi tutti lievi, cioè riparabili a 0 token secondo la regola dello scarto minimo.
 - **Capacità (criteri 6 e 8).** Con Gemini fresco e Groq esaurito un giorno dà ≈150 pronte; due libri di fila non stanno in un giorno.
 
+### Riparazione a 0 token dei distrattori assurdi e doppioni (13/12, voce 57-quinquies proposta 1)
+- **Perché:** nel giro g57 il difetto più frequente delle pronte bocciate da Opus sono i distrattori (16% delle pronte). Ho letto le 75 pronte del g57 e del passo 3 con `distrattori = 0`. Le classi sono tre:
+  - estremi nulli o infiniti detti a parole («si azzera», «pari a zero», «annulla completamente», «istantaneamente»);
+  - doppioni (stesse frasi in altro ordine, stessa relazione scritta in due modi);
+  - assurdità di contenuto («effetto fotoelettrico galattico»), che a 0 token non si riconoscono.
+- **Cosa fa:** `FiltroQuiz.daTogliere` (`src/su-richiesta/07-filtroquiz.ts`) e, nel cervello, la riga prima delle misure di `gruppo()`. Nelle domande **pronte** a 5 opzioni toglie al massimo un distrattore:
+  - un **estremo nullo o infinito detto a parole**, se la domanda e la corretta non ne parlano, la domanda non è negativa e i distrattori nulli sono al massimo 2 (con 3 o più è il tema della domanda);
+  - un **doppione**: le stesse frasi coordinate in altro ordine («A cambia, ma B resta» / «B resta, ma A cambia»), anche rispetto alla corretta. Le coppie scambiate («alte T e basse P» / «basse T e alte P») non sono doppioni.
+  - **Mai** se dopo la rimozione la corretta diventerebbe la più lunga, perché sarebbe un indizio.
+  - Restano 4 opzioni: il quiz, l'editor (U-075) e il «Suggerimento» accettano da 2 a 5 opzioni. I «perché» restano allineati. Le misure dell'esito contano le `ridotte`, e `coda_vera.py` le riporta.
+- **⭐ Universalità:** solo regole di lingua (avverbi ed espressioni di annullamento, IT e EN) e di forma (frasi coordinate), nessun lessico di materia. Termini come «velocità istantanea», «zero assoluto», «si annullano a vicenda» e «tende all'infinito» non sono toccati.
+- **Banco** (`test/corpus/banco_distrattori.mjs`, 0 token): pronte giudicate da Opus del g57 e del passo 3; chimica, fisica e farmacologia; libri IT e EN.
+
+  | Classe (Opus) | Pronte | Toccate |
+  |---|---|---|
+  | distrattori bocciati, BCF/A | 44 | 14 |
+  | distrattori bocciati, L | 31 | 3 |
+  | buone, BCF/A | 207 | 6 |
+  | buone, L | 51 | 3 |
+  | bocciate per altro | 67 | 2 |
+
+  Nelle 9 buone toccate il distrattore tolto è anch'esso assurdo, e il giudice lo aveva tollerato: restano buone con 4 opzioni. Le 2 «per altro» erano già difettose: in una il tolto era «angolo di incidenza pari a zero», un caso sensato. È il rischio della regola, e costa solo un'opzione in meno.
+- **Stima sul cancello** (verdetti g57, chiave = frase): diventano buone solo le pronte in cui il giudice citava **soltanto** il distrattore tolto, cioè 3 su 145.
+  - Precisione da 69% [61–76] a **71% [63–78]** (chimica da 64% a 66%, fisica da 73% a 76%).
+  - Distrattori falliti da 16% a 14%.
+  - Bloccanti 6,2% e scarto invariati: non si scarta nulla.
+  - Le altre 14 toccate migliorano, ma hanno anche un altro difetto.
+  - Nessun criterio del cancello cambia colore: resta **2 su 8**.
+- **Perché togliere invece di sostituire:** è la riparazione locale della ⭐ regola dello scarto minimo. Sostituire costa token nel revisore, e lo fa già `distrattori_deboli`, che queste non le aveva prese.
+  - La meta-analisi di Rodriguez (2005, *Educational Measurement: Issues and Practice* 24(2)) trova 3 opzioni buone quanto 4–5: il quarto e il quinto distrattore sono spesso «non funzionali».
+  - Il prezzo: la probabilità di indovinare passa dal 20% al 25%.
+- **Test:**
+  - `test/distrattori.mjs`: 19 casi su 4 materie, IT e EN, rosso senza la funzione.
+  - `test/distrattori_pronte.py`: Crea quiz con il cervello finto (opzione `assurdo`) in economia IT e fisica EN. Le pronte hanno 4 opzioni senza «si azzera», i «perché» sono allineati, il quiz mostra A–D a 360 px; nel controllo restano 5. Sulla build di prima fallisce in 10 punti.
+- **Peso:** `quiz-cervello.js` da 26.031 a 26.593 B gzip, su un tetto di 26.624.
+- **Cosa resta** (assurdità di contenuto, 58 delle 75): non si riconosce con regole di forma senza lessico di materia. Strade possibili:
+  - un criterio più netto nel prompt del revisore delle correzioni (`distrattori_deboli`), qualche token nella stessa chiamata;
+  - un controllo «parole del distrattore assenti dalle fonti» non vale per i libri inglesi, perché le domande sono in italiano: per la ⭐ universalità non entra.
+
 ## 5. Ordine di lavoro e stime (ritmo del progetto)
 | # | Blocco | Ore stimate | Test |
 |---|---|---|---|

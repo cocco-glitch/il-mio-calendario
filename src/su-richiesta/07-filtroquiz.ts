@@ -131,6 +131,21 @@ const FiltroQuiz = (() => {
     if (c <= Math.max(...alt)) return 0;
     return c / Math.max(1, med) >= LUNGA.rapporto && c - med >= LUNGA.differenza ? 2 : 1;
   }
+  /** 13/12 (giro g57, giudici Opus: distrattori doppioni o assurdi = primo difetto delle pronte, 16%; ⭐ scarto minimo: «togliere il distrattore doppio
+   *  o assurdo» a 0 token). Solo regole di lingua e di forma, nessun lessico di materia:
+   *  - estremo nullo o infinito detto a parole («si azzera», «pari a zero», «annulla completamente», «istantaneamente», «drops to zero»…), parente dei
+   *    determinanti assoluti («sempre», «mai») che le linee guida sugli item sconsigliano; non se domanda o corretta ne parlano, né nelle domande negative;
+   *  - doppione: le stesse frasi coordinate in altro ordine («A cambia, ma B resta» e «B resta, ma A cambia»), anche rispetto alla corretta.
+   *  Numero del distrattore (1..4) da togliere, 0 se nessuno. Uno solo: restano 4 opzioni; mai se la corretta diventerebbe la più lunga. */
+  const NULLO = /\b(?:azzer\w*|(?:pari|ugual[ei]|scend\w*) a(?:llo)? zero|esattamente zero|annull\w* (?:complet|total|del tutto|istantan|qualsiasi|ogni)\w*|(?:complet|total)\w* annullamento|istantaneamente|(?<!tende )allinfinito|(?:becomes?|(?:drop|fall)s? to|exactly) zero|instant(?:ly|aneously)|infinitely|vanish\w* completely|completely cancel\w*)\b/;
+  function daTogliere(d: { t?: string; q?: unknown; o?: unknown }): number {
+    const v = d.o as string[], o = d.t === 'mcq' && Array.isArray(v) && v.length === 5 && v.every(x => typeof x === 'string') ? v.map(n2) : 0;
+    if (!o) return 0;
+    const ok = (k: number) => k > 0 && (!correttaLunga(v.filter((_, j) => j !== k)) || correttaLunga(v) > 0) ? k : 0, q = n2(String(d.q || '')), z = o.map((x, k) => k && NULLO.test(x) ? k : 0).filter(Boolean);
+    if (z.length && z.length < 3 && !/\b(?:non|tranne|eccetto|falsa|errata|sbagliata|not|except|false|incorrect)\b/.test(q) && !NULLO.test(q + ' ' + o[0])) return ok(z[0]);
+    const c = o.map(x => { const y = x.replace(/[.!?]+$/, '').split(/\s*(?:[,;:]|\b(?:e|ed|ma|mentre|pero|and|but|while|whereas)\b)\s*/).filter(Boolean); return y[1] ? y.sort().join('|') : ''; });
+    return ok(c.findIndex((x, i) => x && c.indexOf(x) < i));
+  }
   /** 09/12 notte: rimandi alla fonte in un testo di spiegazione («Dalla fonte si evince che…», «come indicato nel testo», «secondo la fonte»). */
   const FT = '(?:testo|fonte|brano|libro|manuale|capitolo|paragrafo)(?: \\d[\\d.]*)?', VB = '(?:indicat|riportat|descritt|spiegat|affermat|citat|specificat|dett|precisat|illustrat)[oaie]';
   const INIZIO = '(^|:\\s+|[.!?;]\\s+)', SEGNO = (m: string, a: string) => a + '\u0001';
@@ -259,5 +274,5 @@ const FiltroQuiz = (() => {
    *  lo chiede lo studente quando sbaglia («Perché ho sbagliato», blocco 3). 12/12 (passo 3, giudici ciechi: BCF 73% contro A 58%, token −38%): acceso per
    *  difetto; imc-quiz-perche = 'sempre' rimette il percorso di prima (braccio A del collaudo). La variante 'L' lo accende comunque. */
   function senzaPerche(): boolean { try { return localStorage.getItem('imc-quiz-perche') !== 'sempre' || localStorage.getItem('imc-quiz-variante') === 'L'; } catch { return true; } }
-  return { controlla, correttaLunga, LUNGA, NON_DIGITABILE, senzaPerche };
+  return { controlla, correttaLunga, daTogliere, LUNGA, NON_DIGITABILE, senzaPerche };
 })();

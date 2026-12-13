@@ -4,7 +4,7 @@
 // revisore cieco con un modello diverso, crea/rigeneraTutte/lotto e la generazione dalla coda persistente.
 // =====================================================================
 const CervelloQuiz = (() => {
-  const { n2, parole, limiteTesto, leggi, fontiDi } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })(), { controlla, correttaLunga, LUNGA, senzaPerche } = (() => { try { return FiltroQuiz; } catch { return {} as typeof FiltroQuiz; } })();   // VM dei test: moduli in ordine alfabetico   // test in VM senza app.js
+  const { n2, parole, limiteTesto, leggi, fontiDi } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })(), { controlla, correttaLunga, daTogliere, LUNGA, senzaPerche } = (() => { try { return FiltroQuiz; } catch { return {} as typeof FiltroQuiz; } })();   // VM dei test: moduli in ordine alfabetico   // test in VM senza app.js
   type Fonte = { nome: string; id: string; testo: string; pagine: string };
   // 06/12: risposta del revisore e link alla fonte stanno qui (servono solo al cervello; prima in app.js)
   const normR = (s: string) => n2(s).replace(',', '.').replace(/[^a-z0-9.\- ]/g, '').trim();
@@ -401,7 +401,7 @@ const CervelloQuiz = (() => {
     const problemi = new Map<any, string[]>(), sospese = new Map<any, string>();
     candidate.forEach((d, i) => { const p = controlla(d, c.testoFonti, c.banca.concat(c.buone.map(x => x.q), candidate.filter((_, j) => j !== i).map(x => x.q))); if (p.length) problemi.set(d, p); });
     // 05/12 (intervento 5): quota della corretta «di poco» più lunga sull'insieme delle domande pronte (≤ 25%, una su quattro)
-    { const mcq = (x: any) => x && x.t === 'mcq' && Array.isArray(x.o) && x.o.length === 5;
+    { const mcq = (x: any) => x && x.t === 'mcq' && Array.isArray(x.o) && x.o.length >= 4;   // 13/12: anche le pronte da 4 (distrattore assurdo tolto)
       let tot = c.buone.filter(mcq).length, lunghe = c.buone.filter(x => mcq(x) && correttaLunga(x.o) > 0).length;
       for (const d of candidate) {
         if (problemi.has(d) || !mcq(d)) continue;
@@ -466,11 +466,15 @@ const CervelloQuiz = (() => {
       }
     }
     problemi.forEach(p => impara(p, c.o.materia));
+    // 13/12 (giro g57, giudici Opus: distrattori doppioni o assurdi = primo difetto delle pronte; ⭐ scarto minimo, riparazione locale a 0 token):
+    // nelle pronte si toglie il distrattore che afferma un estremo nullo o infinito o che ripete un'altra opzione in altro ordine (FiltroQuiz.daTogliere)
+    let ridotte = 0;
+    for (const d of sane) if (!sospese.has(d) && !problemi.has(d)) { const k = daTogliere(d); if (k) { d.o.splice(k, 1); if (Array.isArray(d.ew) && d.ew.length === 4) d.ew.splice(k - 1, 1); ridotte++; } }
     { const motivi: Record<string, number> = {};   // 07/12: ogni classe conta una volta per domanda
       for (const d of candidate) if (problemi.has(d) || sospese.has(d)) for (const k of new Set((problemi.get(d) || [sospese.get(d)!]).map(classe))) motivi[k] = (motivi[k] || 0) + 1;
       // 10/12 (giro v6e fisica: 6 scarti su 16 «altro», senza testo): i primi motivi non classificati, per il collaudo
       const altri = Array.from(new Set(candidate.flatMap(d => problemi.get(d) || (sospese.has(d) ? [sospese.get(d)!] : [])).filter(m => classe(m) === 'altro'))).slice(0, 4).map(m => m.slice(0, 160));
-      c.misure.push({ fase: 'esito', caratteri: 0, candidate: candidate.length, revisionate: sane.length, pronte: sane.filter(d => !sospese.has(d) && !problemi.has(d)).length, motivi, ...(altri.length ? { altri } : {}) }); }
+      c.misure.push({ fase: 'esito', caratteri: 0, candidate: candidate.length, revisionate: sane.length, pronte: sane.filter(d => !sospese.has(d) && !problemi.has(d)).length, motivi, ...(ridotte ? { ridotte } : {}), ...(altri.length ? { altri } : {}) }); }
     return { pronte: sane.filter(d => !sospese.has(d) && !problemi.has(d)), sospese: Array.from(sospese), scartate: candidate.filter(d => problemi.has(d) && !sospese.has(d)).length,
       difetti: candidate.filter(d => problemi.has(d) || sospese.has(d)).map(d => [d, (problemi.get(d) || [sospese.get(d)!]).join('; ')]) };
   }

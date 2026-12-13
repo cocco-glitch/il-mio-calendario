@@ -189,3 +189,5 @@ coda_non_si_ferma 45 m
 schermo_acceso 15 m
 perche_quiz 8 m
 variante_l 10 m
+distrattori.mjs 1 m
+distrattori_pronte 4 m
