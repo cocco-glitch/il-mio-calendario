@@ -109,3 +109,15 @@ https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7
   In inglese il revisore AI (L7) deve tradurre 88 domande su 91, a token. Con la traduzione locale non ne deve tradurre nessuna.
 - **Difetti visti a campione:** un refuso della traduzione si propaga ai distrattori («Pantiprazolo»); termini rari tradotti male (sopra); distrattori di un'altra categoria («Stitichezza» fra i farmaci), che è un difetto del cantiere già noto e non della traduzione.
 - **Limite della misura:** il ritorno misura la coerenza fra due modelli, non la fedeltà; il filtro locale non vede un termine sbagliato. La qualità delle domande italiane si misura solo con il giudice.
+
+## Esito leva 4, seconda parte: giudice Opus cieco (13/12/2026, `test/corpus/lab/leva4_giudice.py`, scelta dell'utente)
+- **Lotto:** 40 domande nuove (cantiere sulle frasi tradotte in locale, 20 farmacologia + 20 fisica, prese fra le 100 che passano il filtro) mescolate a 12 controlli del braccio L sui libri inglesi (cantiere, poi traduzione e revisione AI). Stesso brief del passo 3, con un estratto di ±700 caratteri al posto delle pagine. Regola fissata prima: regge se le nuove hanno verdetto 1 ≥ 37% (47% storico − 10 punti) e italiano corretto ≥ 80%.
+- **Taratura:** i controlli concordano con il giudizio di prima in 10 casi su 12, quindi vale il riferimento storico del 47%. In questo giro i controlli hanno 6/12 = 50% [25–75].
+- **Nuove: 6/40 = 15% [7–29]** (farmacologia 1/20, fisica 5/20); italiano corretto 16/40 = 40%; 0 risposte false. **NON regge.**
+- **Cause, per criterio (una domanda può averne più d'una):** italiano 24, distrattori 16, univocità 15, autonomia 5.
+  - Traduzione: calchi («rate» → «velocità», «actual» → «attuali», «media» → «mezzi di comunicazione»), inglese rimasto («defecating», «antisecretory», «up-and-down»), refusi che diventano distrattori («Pantiprazolo», «Psillium», «Meticellulosa»), senso alterato («energia prodotta dal calore»).
+  - Cantiere, già noti: ambiguità di classe (un farmaco fra gli altri della stessa classe), soggetto o contesto mancante, età nei casi clinici, «Stitichezza» e «Trattamento» fra i farmaci.
+- **Tetto con una traduzione perfetta:** le domande bocciate solo per l'italiano sono 9. Con quelle e i distrattori nati da un refuso si arriverebbe al 38–45%: circa quanto il braccio L di oggi (47%). La traduzione locale, nel caso migliore, risparmierebbe i token di L7 senza alzare la precisione; con OPUS-MT base la abbassa di ~30 punti.
+- **Lezione di metodo:** il ritorno EN→IT→EN (chrF mediano 83) non vedeva calchi e falsi amici, che sopravvivono al ritorno. Era un cancello necessario, non sufficiente, come era scritto nel limite della misura.
+- **Costo:** il giudice ha usato 126k token, contro i ~50k stimati. Il lotto (102k caratteri) e il ragionamento per domanda pesano ~2,5× la mia stima.
+- **Decisione proposta:** la leva 4 non entra. La traduzione dei libri inglesi resta al revisore AI (L7). Modelli più grandi (opus-mt-tc-big, ~240 MB int8) non hanno senso nel browser dell'iPad. Gli script restano nel laboratorio per una prova futura.

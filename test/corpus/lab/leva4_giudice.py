@@ -15,7 +15,8 @@ REGOLA DI DECISIONE fissata prima del giudizio (13/12, 17:50):
   si legge con il tasso dei controlli di questo giro al posto di quello storico.
 Limiti: 40 domande → IC95% largo (±15 punti); le nuove non sono passate dal revisore cieco L6 (nell'app ci passerebbero), i controlli sì;
 l'estratto di ±700 caratteri può nascondere un'altra opzione vera altrove nell'unità (vale per tutte allo stesso modo).
-Uso: python3 test/corpus/lab/leva4_giudice.py prepara | calcola    (uscite in test/artifacts/lab/leva4-giudice/, locali)"""
+Uso: python3 test/corpus/lab/leva4_giudice.py prepara | calcola    (uscite in test/artifacts/lab/leva4-giudice/, locali)
+Esito 13/12: nuove 6/40 = 15% [7–29], italiano 40%; controlli 6/12 = 50%, accordo 10/12 → NON regge (scheda, seconda parte)."""
 import json, os, re, sys, random, hashlib, math, collections
 QUI = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(QUI, '..', '..', 'artifacts', 'lab'); G = os.path.join(A, 'leva4-giudice')
 jl = lambda f: [json.loads(l) for l in open(f, encoding='utf-8') if l.strip()]
