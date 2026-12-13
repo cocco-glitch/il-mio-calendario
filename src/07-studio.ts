@@ -764,7 +764,7 @@ function vistaCopertura(piano: PkPiano): HTMLElement {
       filtrate.filter(c => c.m === m).map(c => {
         const t = Studio.trovaSotto(c.k), fatto = Studio.stepFatto(c.k, piano);
         return h('button.voce-lista', { onclick: () => { if (t) { UI.studioSub = c.k; disegna(); } } },
-          h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal', fontWeight: '550' } }, (fatto ? '✓ ' : '') + c.a),
+          h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal', fontWeight: '500' } }, (fatto ? '✓ ' : '') + c.a),
             h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, h('span.etichetta.' + ETI[c.stato][1], null, ETI[c.stato][0]), ' ' + c.ud + ' · Step ' + c.k.slice(1) + ' · ' + c.quando)));
       }))));
 }

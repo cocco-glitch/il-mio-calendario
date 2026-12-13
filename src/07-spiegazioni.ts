@@ -179,7 +179,7 @@ const Spiega = (() => {
     });
     const st = D.createElement('style');
     st.textContent = '.ai-box{margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.35)}'
-      + '.ai-box .label{display:block;font-weight:700;margin-bottom:8px}.ai-btns{display:flex;gap:6px;flex-wrap:wrap}'
+      + '.ai-box .label{display:block;font-weight:600;margin-bottom:8px}.ai-btns{display:flex;gap:6px;flex-wrap:wrap}'
       + '.ai-btns .tool.on{outline:2px solid currentColor}.ai-testo{white-space:pre-wrap;margin-top:10px;line-height:1.55}'
       + '.ai-piede{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:.8em;opacity:.8}.ai-nota{margin:10px 0 0;opacity:.85}';
     D.head.appendChild(st);
