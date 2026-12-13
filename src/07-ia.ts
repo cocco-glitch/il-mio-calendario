@@ -647,7 +647,7 @@ const IA = (() => {
    *  Tetto: tanti tentativi che possono aver consumato quota (5xx, timeout, rete, risposta illeggibile o vuota) quanti sono i fornitori
    *  candidati; i rifiuti 4xx (429, 401/403, 404, 413) non consumano e non contano.
    *  Un esito incerto (timeout, 5xx, JSON illeggibile) mette in pausa breve quel modello; i doppioni li ferma il cervello («già presenti»). */
-  async function invia(msgs: Msg[], r: Ruolo, o: Opz, comeJson: boolean): Promise<{ testo: string; j?: any; prov: Prov; modello: string; uso?: Consumo }> {
+  async function invia(msgs: Msg[], r: Ruolo, o: Opz, comeJson: boolean): Promise<{ testo: string; j?: any; prov: Prov | 'claude'; modello: string; uso?: Consumo }> {
     // notte 13→14/12: con la chiave Claude dell'utente si va diretti a Claude (chunk ai-claude.js); se fallisce si ripiega sui gratuiti, solo se hanno una chiave
     if (claude() && !o.rifatta) try { await caricaChunk('ai-claude.js', () => typeof AiClaude !== 'undefined'); return await AiClaude.invia(CLAUDE, msgs, r, o, comeJson, json); } catch (e) { if (!PROVS.some(p => chiave(p))) throw e; }
     await Spiega.pronta();
@@ -743,7 +743,7 @@ const IA = (() => {
     throw fine;
   }
   /** Chiede JSON al primo modello disponibile del ruolo. Restituisce anche chi ha risposto. */
-  async function chiedi(msgs: Msg[], r: Ruolo, o: Opz = {}): Promise<{ j: any; modello: string; prov: Prov; uso?: Consumo }> {
+  async function chiedi(msgs: Msg[], r: Ruolo, o: Opz = {}): Promise<{ j: any; modello: string; prov: Prov | 'claude'; uso?: Consumo }> {
     const x = await invia(msgs, r, o, true); return { j: x.j, modello: x.modello, prov: x.prov, uso: x.uso };
   }
   /** Testo libero (spiegazioni) o visione (content con image_url). */
