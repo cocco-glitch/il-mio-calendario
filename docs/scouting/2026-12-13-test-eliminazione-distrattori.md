@@ -63,3 +63,9 @@ Haladyna, Downing & Rodriguez 2002, Applied Measurement in Education 15(3):309-3
 1. Controllo: **C, risolutore a libro chiuso.**
 2. Distrattore eliminabile senza sostituto valido: **si toglie** (5 → 4 opzioni).
 3. Banco: **dopo U-082** (14/12, dopo il giro delle 10:00 UTC), con la quota gratuita.
+
+## Aggiornamento (13/12 notte, prima dei dati)
+- Misura a 0 token: `FiltroQuiz.daTogliere` (D1, nell'app dal 13/12, assente nel giro g57) toglie già un distrattore in **11/23** bocciate e **5/100** buone.
+- **Criterio secondario (utente):** il braccio C deve trovare **≥ 6 delle 12** bocciate che D1 non prende. Il criterio principale resta quello della scheda.
+- Il banco usa le chiavi **groq,gemini**, perché Cohere esce dall'app (scelta dell'utente). In g57 Cohere serviva gran parte delle correzioni: il braccio A rifatto oggi è il confronto equo, non lo 0/23 di g57.
+- **Momento (utente):** domani mattina, 14/12. Script: `test/corpus/lab/eliminazione.py`.

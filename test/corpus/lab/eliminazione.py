@@ -10,11 +10,12 @@ Bracci, stesse domande negli stessi lotti (5 per unità), stesso ruolo del route
      senza conoscere la materia. Segnala la domanda se esclude almeno un distrattore (soglia ≥ 1; la tabella dà anche ≥ 2).
 Misura per braccio: sensibilità (bocciate segnate / 23) e falsi allarmi (buone segnate / 100) con IC95% di Wilson; per lingua; quante volte il
 distrattore segnato è proprio quello citato dal giudice («centrati»); sovrapposizione con FiltroQuiz.daTogliere (D1, già a 0 token).
-Soglia della scheda: sensibilità ≥ 12/23 e falsi allarmi ≤ 10/100. ⭐ Universalità: i prompt non nominano materie, termini o fonti.
+Soglia della scheda: sensibilità ≥ 12/23 e falsi allarmi ≤ 10/100. Criterio secondario (utente, 13/12 sera, fissato PRIMA dei dati): il braccio
+trova ≥ 6 delle 12 bocciate che FiltroQuiz.daTogliere (D1, già nell'app) non prende, perché D1 da solo fa 11/23 e 5/100. ⭐ Universalità: i prompt non nominano materie, termini o fonti.
 
 STRUMENTO, non test: consuma quota gratuita (chiavi iniettate dal proxy come in coda_vera.py). Con --finto nessuna rete: IA.chiedi risponde
 con un modello finto deterministico, per collaudare la catena in Chromium a 0 quota.
-Uso: IMC_CHIAVI=gemini,cohere python3 test/corpus/lab/eliminazione.py [--bracci A,C] [--lotto 5] [--etichetta e1] [--finto] [--max N]
+Uso: IMC_CHIAVI=groq,gemini python3 test/corpus/lab/eliminazione.py [--bracci A,C] [--lotto 5] [--etichetta e1] [--finto] [--max N]
 Uscita: test/artifacts/lab/eliminazione-<etichetta>.json (locale, fuori dal repo) e tabella a schermo."""
 import argparse, collections, json, math, os, re, sys, time
 QUI = os.path.dirname(os.path.abspath(__file__)); R = os.path.abspath(os.path.join(QUI, '..', '..', '..'))
@@ -29,7 +30,7 @@ ap.add_argument('--etichetta', default='e1')
 ap.add_argument('--finto', action='store_true', help='IA.chiedi finto: 0 quota, solo collaudo della catena')
 ap.add_argument('--max', type=int, default=0, help='al massimo N lotti per braccio (0 = tutti)')
 a = ap.parse_args()
-CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'gemini,cohere').split(',') if x.strip()]
+CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'groq,gemini').split(',') if x.strip()]
 FALSE = {'gemini': "'AIza' + 'x'.repeat(35)", 'groq': "'gsk_' + 'x'.repeat(48)"}
 LAB, ART = os.path.join(R, 'test', 'artifacts', 'lab'), os.path.join(R, 'test', 'artifacts')
 LETTERE = 'ABCDE'
@@ -191,7 +192,13 @@ for x in righe:
     print('%-3s %-2d %-5s | %2d/%-3d %5.1f%% [%4.1f–%5.1f] | %3d/%-3d %5.1f%% [%4.1f–%5.1f] | %5d | %8d | %9d | %4d/%-3d | %d/%d , %d/%d' % (
         x['braccio'], x['soglia'], x['lingua'], x['segnate'], x['bocciate'], *x['sens'], x['falsi'], x['buone'], *x['fa'], x['centrati'], x['senza_esito'], x['corretta_esclusa'], x['oltre_d1'], x['senza_d1'],
         x['unione_d1'], x['bocciate'], x['unione_d1_falsi'], x['buone']))
-print('soglia della scheda: sensibilità ≥ 12/23 e falsi allarmi ≤ 10/100')
+print('soglia della scheda: sensibilità ≥ 12/23 e falsi allarmi ≤ 10/100; secondario: ≥ 6 delle 12 bocciate che D1 non prende')
+for x in righe:
+    if x['lingua'] != 'tutte': continue
+    p1, p2 = x['segnate'] >= 12 and x['falsi'] <= 10, x['oltre_d1'] >= 6
+    x['verdetto'] = {'principale': p1, 'secondario': p2}
+    print('VERDETTO braccio %s ≥%d: principale %s (%d/23, %d/100) · secondario %s (%d/%d oltre D1)%s' % (x['braccio'], x['soglia'], 'PASSA' if p1 else 'NON PASSA',
+          x['segnate'], x['falsi'], 'PASSA' if p2 else 'NON PASSA', x['oltre_d1'], x['senza_d1'], '' if x['senza_esito'] == 0 else ' — ATTENZIONE: %d senza esito' % x['senza_esito']))
 print('chiamate per modello [n, token in, token out]:', dict(tok), '| errori pagina:', errori[:3])
 os.makedirs(LAB, exist_ok=True)
 out = os.path.join(LAB, 'eliminazione-%s.json' % a.etichetta)
