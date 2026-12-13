@@ -52,7 +52,7 @@ const Spiega = (() => {
     await su();
   }
   /** Garantisce la chiave: locale, oppure dal Drive. */
-  async function pronta(): Promise<boolean> { return !!chiave() || await recuperaDaDrive(); }
+  async function pronta(): Promise<boolean> { return !!chiave() || IA.claude || await recuperaDaDrive(); }   // notte 13→14/12: anche la sola chiave Claude
   const hash = impronta;   // U-134: stessa funzione (djb2 in base 36) di 01-util, id invariati
   const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
   const idDi = (d: DatiDomanda, l: string) => 'sp-' + hash(norm(d.q) + '|' + norm(d.corretta)) + '-' + l;
@@ -191,16 +191,25 @@ const Spiega = (() => {
   function inietta(html: string): string { return /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, SCRIPT + '</body>') : html + SCRIPT; }
 
   // ---- Altro → Spiegazioni AI ----
+  /** Riquadro della chiave Claude: vive nel chunk ai-claude.js, qui solo il posto. */
+  function campoClaude(): HTMLElement {
+    const posto = h('div.tenue.piccolo', null, '… chiave Claude');
+    caricaChunk('ai-claude.js', () => typeof AiClaude !== 'undefined').then(() => posto.replaceWith(AiClaude.campo(IA.CLAUDE)), () => { posto.textContent = 'Il riquadro della chiave Claude non si è caricato: serve la connessione la prima volta.'; });
+    return posto;
+  }
   function sezione(): HTMLElement {
     const n = Stato.tutti<Spiegazione>('spiegazione').length;
     return Object.assign(scheda('Spiegazioni AI',
-      h('div.tenue.piccolo', null, 'Nei quiz, sotto la correzione c\'è «✨ Spiegazione AI» (breve, media o dettagliata), con Groq o Gemini, gratuiti. Le chiavi restano su questo dispositivo; dopo il salvataggio della chiave Groq l\'app chiede se farne una copia sul tuo Drive (file privato, per gli altri tuoi dispositivi). Le spiegazioni si salvano su Drive.'),
-      IA.campoChiave('groq', true),   // U-113 (R16): una sola interfaccia per le chiavi, la stessa della guida nel foglio della coda
-      IA.campoChiave('gemini'),
-      IA.campoAltri(),
+      h('div.tenue.piccolo', null, 'Spiegazioni, quiz e assistente usano l\'AI. Con la tua chiave Claude (Anthropic) l\'app usa Claude. Le spiegazioni si salvano su Drive.'),
+      campoClaude(),   // notte 13→14/12 (utente): chiave Claude in primo piano, le gratuite nascoste per ora (funzionano ancora se salvate)
+      h('details.chiavi-gratuite', null, h('summary', null, 'Chiavi gratuite (Groq, Gemini) · nascoste per ora'),
+        h('div.tenue.piccolo', null, 'Se lo accetti, la chiave Groq ha una copia sul tuo Drive (file privato). La chiave Claude resta su questo dispositivo.'),
+        IA.campoChiave('groq'),   // U-113 (R16): una sola interfaccia per le chiavi, la stessa della guida nel foglio della coda
+        IA.campoChiave('gemini'),
+        IA.campoAltri()),
       h('div.tenue.piccolo', null, n ? 'Spiegazioni salvate: ' + n + '.' : 'Nessuna spiegazione salvata finora.'),
       MemoriaIA.sezione()), { id: 'sez-ai' });   // D3: gancio stabile del pilota, non il testo del titolo
   }
 
-  return { vede, inietta, sezione, genera, idDi, chat, materia, pronta, recuperaDaDrive, salvaSuDrive, get attiva() { return !!chiave(); } };
+  return { vede, inietta, sezione, campoClaude, genera, idDi, chat, materia, pronta, recuperaDaDrive, salvaSuDrive, get attiva() { return !!chiave() || IA.claude; } };
 })();

@@ -1,0 +1,132 @@
+// =====================================================================
+// 07-aiclaude.ts — notte 13→14/12/2026: fornitore Claude (Anthropic) con la chiave API dell'utente. Chunk ai-claude.js.
+// Si carica solo se c'è la chiave (07-ia.ts › invia) o quando si apre Altro › Studio e AI.
+// - Messages API in fetch diretto dal browser (niente SDK: l'app non ha bundler né dipendenze, CONSTRAINTS).
+//   Intestazioni: x-api-key, anthropic-version 2026-10-21 (niente temperature), accesso diretto dal browser.
+// - Modello scelto dall'utente; predefinito Opus 5.5. Il revisore cieco vuole un modello diverso (`evita`): gli si dà l'altro.
+// - Sforzo per ruolo (output_config.effort): basso per le risposte veloci, medio per scrivere e rivedere.
+// - JSON: output_config.format json_schema se il chiamante passa lo schema; se il fornitore lo rifiuta (400) si chiede JSON a parole.
+// - Spesa: token veri da `usage`, prezzo del modello, tetto giornaliero in dollari (predefinito 2 $) che ferma le chiamate.
+// - La chiave resta in localStorage `imc-claude-chiave`, separata dalle chiavi gratuite: non va mai nella copia su Drive.
+// =====================================================================
+
+const AiClaude = (() => {
+  const KC = 'imc-claude-chiave', KM = 'imc-claude-modello', KU = 'imc-claude-uso', KT = 'imc-claude-tetto';
+  /** [id, nome, $ per milione in ingresso, $ per milione in uscita] (listino Anthropic, 11/2026). */
+  const MODELLI: [string, string, number, number][] = [
+    ['claude-opus-5-5', 'Opus 5.5 · il migliore', 4, 20],
+    ['claude-sonnet-5-5', 'Sonnet 5.5 · metà costo', 2, 10],
+    ['claude-haiku-5-5', 'Haiku 5.5 · economico', 0.1, 0.5]];
+  const SFORZO: Record<string, string> = { genera: 'medium', revisiona: 'medium', lungo: 'medium', visione: 'medium', veloce: 'low', micro: 'low' };
+  const ls = (k: string) => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } };
+  const chiave = () => ls(KC).trim();
+  const modello = () => MODELLI.some(m => m[0] === ls(KM)) ? ls(KM) : MODELLI[0][0];
+  const tetto = () => { const n = parseFloat(ls(KT)); return isFinite(n) && n >= 0 ? n : 2; };
+  const oggiK = () => new Date().toISOString().slice(0, 10);
+  type Uso = { giorno: string; dollari: number; chiamate: number; tin: number; tout: number };
+  function uso(): Uso { try { const u = JSON.parse(ls(KU) || '{}'); if (u.giorno === oggiK()) return u; } catch (_) { /* nuovo giorno */ } return { giorno: oggiK(), dollari: 0, chiamate: 0, tin: 0, tout: 0 }; }
+  function conta(mod: string, tin: number, tout: number): void {
+    const p = MODELLI.find(m => m[0] === mod) || MODELLI[0], u = uso();
+    u.dollari += (tin * p[2] + tout * p[3]) / 1e6; u.chiamate++; u.tin += tin; u.tout += tout;
+    try { localStorage.setItem(KU, JSON.stringify(u)); } catch (_) { /* pieno */ }
+  }
+  const dollari = (x: number) => x < 0.01 ? '< 0,01 $' : x.toFixed(2).replace('.', ',') + ' $';
+
+  /** Messaggi OpenAI-compatibili dell'app → system + messages di Claude (immagini data: in base64). */
+  function traduci(msgs: { role: string; content: any }[]): { system: string; messages: any[] } {
+    const system = msgs.filter(m => m.role === 'system').map(m => typeof m.content === 'string' ? m.content : '').join('\n\n');
+    const messages = msgs.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user',
+      content: typeof m.content === 'string' ? m.content : (m.content || []).map((c: any) => {
+        if (c && c.type === 'image_url') { const u = String(c.image_url && c.image_url.url || ''), x = /^data:([^;]+);base64,(.*)$/.exec(u);
+          return x ? { type: 'image', source: { type: 'base64', media_type: x[1], data: x[2] } } : { type: 'image', source: { type: 'url', url: u } }; }
+        return { type: 'text', text: String(c && c.text || '') }; }) }));
+    if (!messages.length || messages[0].role !== 'user') messages.unshift({ role: 'user', content: '…' });
+    return { system, messages };
+  }
+  /** Lo schema dell'app diventa «stretto» come lo vuole l'output strutturato: oggetti chiusi, tutti i campi richiesti. */
+  function stretto(s: any): any {
+    if (Array.isArray(s)) return s.map(stretto);
+    if (!s || typeof s !== 'object') return s;
+    const o: any = {}; for (const k of Object.keys(s)) o[k] = k === 'properties' ? Object.fromEntries(Object.entries(s.properties).map(([n, v]) => [n, stretto(v)])) : stretto(s[k]);
+    if (o.type === 'object' && o.properties) { o.additionalProperties = false; o.required = Object.keys(o.properties); }
+    return o;
+  }
+  const errore = (msg: string, extra: object = {}) => Object.assign(new Error(msg), extra);
+
+  async function manda(url: string, corpo: any, k: string): Promise<{ res: Response; j: any }> {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 240e3);
+    const intest: Record<string, string> = { 'content-type': 'application/json', 'x-api-key': k, 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' };
+    if (corpo.fallbacks) intest['anthropic-beta'] = 'server-side-fallback-2026-07-01';
+    try {
+      const res = await fetch(url, { method: 'POST', headers: intest, body: JSON.stringify(corpo), signal: ctl.signal });
+      return { res, j: await res.json().catch(() => ({})) };
+    } catch (e: any) {
+      throw errore(navigator.onLine === false ? 'Sei offline.' : e && e.name === 'AbortError' ? 'Claude non ha risposto in 4 minuti.' : 'Claude non raggiungibile (rete).', { transitorio: true, riprovaIl: Date.now() + 30e3, fase: 'errore_rete' });
+    } finally { clearTimeout(t); }
+  }
+
+  /** Una chiamata per l'app: stessa forma di risposta del router (testo, j, prov, modello, uso). */
+  async function invia(url: string, msgs: any[], ruolo: string, o: any, comeJson: boolean, json: (t: string) => any): Promise<any> {
+    const k = chiave(); if (!k) throw errore('Manca la chiave Claude: inseriscila in Altro › Studio e AI.');
+    const u = uso(); if (u.dollari >= tetto()) throw errore('Tetto di spesa di oggi raggiunto (' + dollari(u.dollari) + ' su ' + dollari(tetto()) + '): alzalo in Altro › Studio e AI › Claude, o riprova domani.', { riprovaIl: new Date(new Date().setHours(24, 0, 5, 0)).getTime() });
+    let mod = modello(); if (o && o.evita && o.evita === mod) mod = mod === 'claude-sonnet-5-5' ? 'claude-opus-5-5' : 'claude-sonnet-5-5';   // revisore cieco: un modello diverso dallo scrittore
+    const { system, messages } = traduci(msgs);
+    const corpo: any = { model: mod, max_tokens: 16000, messages, output_config: { effort: SFORZO[ruolo] || 'medium' } };
+    if (system) corpo.system = system;
+    if (mod !== 'claude-haiku-5-5') corpo.fallbacks = 'default';   // se un filtro di sicurezza rifiuta, la stessa chiamata passa a un altro modello
+    if (comeJson && o && o.schema) corpo.output_config.format = { type: 'json_schema', schema: stretto(o.schema) };
+    else if (comeJson) corpo.system = (system ? system + '\n\n' : '') + 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.';
+    let { res, j } = await manda(url, corpo, k);
+    // 400: schema non accettato o ripiego non disponibile → stessa richiesta senza (JSON chiesto a parole)
+    if (res.status === 400 && (corpo.output_config.format || corpo.fallbacks)) {
+      if (corpo.output_config.format) { delete corpo.output_config.format; corpo.system = (system ? system + '\n\n' : '') + 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.'; }
+      delete corpo.fallbacks; ({ res, j } = await manda(url, corpo, k));
+    }
+    if (!res.ok) {
+      const s = res.status, msg = String(j && j.error && j.error.message || 'errore ' + s), dopo = (parseFloat(res.headers.get('retry-after') || '') || 30) * 1e3;
+      if (s === 401 || s === 403) throw errore('Chiave Claude non valida o senza permessi: controllala in Altro › Studio e AI.', { stato: s });
+      if (s === 402 || /credit|billing/i.test(msg)) throw errore('Credito Anthropic esaurito: ricarica su platform.claude.com › Billing.', { stato: s });
+      if (s === 429 || s === 529 || s >= 500) throw errore((s === 429 ? 'Limite di Claude raggiunto' : 'Claude è sovraccarico') + ': riprovo tra poco.', { stato: s, transitorio: true, riprovaIl: Date.now() + dopo });
+      throw errore('Claude: ' + msg.slice(0, 160), { stato: s });
+    }
+    const us = j.usage || {}, tin = (us.input_tokens || 0) + (us.cache_read_input_tokens || 0) + (us.cache_creation_input_tokens || 0), tout = us.output_tokens || 0;
+    conta(String(j.model || mod), tin, tout);
+    if (j.stop_reason === 'refusal') throw errore('Claude ha rifiutato questa richiesta (filtro di sicurezza).', { stato: 200 });
+    const testo = (j.content || []).filter((b: any) => b && b.type === 'text').map((b: any) => b.text).join('').trim();
+    if (!testo) throw errore('risposta vuota', { transitorio: true, riprovaIl: Date.now() + 5e3 });
+    const out: any = { testo, prov: 'claude', modello: String(j.model || mod), uso: { in: tin, out: tout } };
+    if (comeJson) { try { out.j = json(testo); } catch (_) { throw errore('Claude ha risposto con un JSON illeggibile' + (j.stop_reason === 'max_tokens' ? ' (risposta troncata)' : '') + '.', { transitorio: true, riprovaIl: Date.now() + 2e3 }); } }
+    return out;
+  }
+
+  /** Riquadro di Altro › Studio e AI: chiave, modello, tetto di spesa, spesa di oggi. Stessi controlli delle altre chiavi. */
+  function campo(url: string): HTMLElement {
+    const inp = h('input', { type: 'password', placeholder: 'sk-ant-…', value: chiave(), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, 'aria-label': 'Chiave Claude', style: { fontFamily: 'monospace' } }) as HTMLInputElement;
+    const st = h('small.tenue', null), esito = h('div.tenue.piccolo', { 'aria-live': 'polite' }), spesa = h('div.tenue.piccolo', null);
+    const segna = () => { st.textContent = ' · ' + (chiave() ? 'chiave salvata' : 'nessuna chiave'); const x = uso();
+      spesa.textContent = 'Oggi: ' + x.chiamate + ' richieste, spesa stimata ' + dollari(x.dollari) + ' su un tetto di ' + dollari(tetto()) + '.'; };
+    const salva = () => { const v = inp.value.replace(/\s+/g, ''); inp.value = v;
+      try { if (v) localStorage.setItem(KC, v); else localStorage.removeItem(KC); } catch (_) { /* pieno */ }
+      segna(); avviso(!v ? 'Chiave Claude rimossa.' : /^sk-ant-/.test(v) ? 'Chiave Claude salvata su questo dispositivo.' : 'Salvata, ma non sembra una chiave Claude (inizia con sk-ant-).', 5000); };
+    const incolla = async () => { try { const t = await navigator.clipboard.readText(); if (!t) { avviso('Gli appunti sono vuoti.'); return; } inp.value = t; salva(); }
+      catch (_) { inp.focus(); avviso('Tieni premuto nel campo e scegli «Incolla».', 6000); } };
+    const prova = async (ev: Event) => { const b = ev.currentTarget as HTMLButtonElement; if (inp.value.replace(/\s+/g, '') !== chiave()) salva();
+      b.disabled = true; esito.textContent = '… prova in corso';
+      try { const x = await invia(url, [{ role: 'user', content: 'Rispondi solo: ok' }], 'micro', {}, false, JSON.parse); esito.textContent = 'Claude risponde (' + x.modello + '): la chiave funziona.'; }
+      catch (e: any) { esito.textContent = String(e && e.message || e); } finally { b.disabled = false; segna(); } };
+    const elimina = () => { if (!chiave() || !confirm('Eliminare la chiave Claude da questo dispositivo?')) return; inp.value = ''; salva(); };
+    const sel = h('select', { 'aria-label': 'Modello Claude', onchange: (e: Event) => { try { localStorage.setItem(KM, (e.target as HTMLSelectElement).value); } catch (_) { /* pieno */ } } },
+      ...MODELLI.map(m => h('option', { value: m[0], selected: m[0] === modello() }, m[1])));
+    const lim = h('input', { type: 'number', min: '0', step: '0.5', inputmode: 'decimal', value: String(tetto()), 'aria-label': 'Tetto di spesa giornaliero in dollari', style: { width: '6em' },
+      onchange: (e: Event) => { try { localStorage.setItem(KT, String(Math.max(0, parseFloat((e.target as HTMLInputElement).value) || 0))); } catch (_) { /* pieno */ } segna(); } });
+    segna();
+    return h('details.chiave-ai.chiave-claude', { open: true }, h('summary', null, 'Claude (Anthropic)', st),
+      h('div.tenue.piccolo', null, 'A pagamento sul tuo account Anthropic: platform.claude.com › API Keys. Con la chiave, spiegazioni, quiz e assistente usano Claude. La chiave resta solo su questo dispositivo: non viene mai copiata su Drive. Costo indicativo con Opus 5.5: una spiegazione circa 2 centesimi, 10 domande di quiz circa 15-20 centesimi.'),
+      riga('Chiave Claude', inp), riga('Modello', sel), riga('Tetto di spesa al giorno ($)', lim), spesa,
+      h('div.bottoni', null, h('button.btn', { onclick: incolla, 'aria-label': 'Incolla chiave Claude' }, 'Incolla chiave'),
+        h('button.btn.neutro', { onclick: salva, 'aria-label': 'Salva chiave Claude' }, 'Salva'),
+        h('button.btn.neutro', { onclick: prova, 'aria-label': 'Prova chiave Claude' }, 'Prova'),
+        h('button.btn.neutro.pericolo', { onclick: elimina, 'aria-label': 'Elimina chiave Claude' }, 'Elimina')), esito);
+  }
+  return { invia, campo, uso, get attiva() { return !!chiave(); } };
+})();

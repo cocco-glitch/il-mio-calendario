@@ -33,6 +33,7 @@
   "piano-adatta.js": {"moduli": ["07-adattapiano.js"]},
   "piano-crea.js": {"moduli": ["07-pianocrea.js"], "nota": "08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco"},
   "generatore-ui.js": {"moduli": ["07-generatoreui.js"]},
+  "ai-claude.js": {"moduli": ["07-aiclaude.js"], "nota": "notte 13→14/12: fornitore Claude con la chiave dell'utente (Messages API, spesa, riquadro della chiave), al primo uso"},
   "assistente.js": {"moduli": ["07-assistenteai.js"], "nota": "06/12 (peso di app.js): assistente AI della home, al primo invio dal campo di Oggi"},
   "backup.js": {"moduli": ["07-backup.js"], "nota": "06/12 (U-007): esportazione con immagini e importazione con scelta, al primo tocco"},
   "ics.js": {"moduli": ["07-ics.js"], "nota": "08/12 (U-013, peso di app.js): import ed export .ics, al primo uso"},

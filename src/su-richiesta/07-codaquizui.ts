@@ -36,12 +36,13 @@ const CodaQuizUI = (() => {
     // senza dire dove né come). Guida in 3 passi con gli STESSI campi di Altro › Spiegazioni AI (Groq con copia su Drive, Gemini):
     // regola di allineamento, una sola interfaccia per le chiavi (U-113: IA.campoChiave, un fornitore aperto alla volta).
     const guidaChiavi = h('details.cq-chiavi', { 'data-guida-chiavi': '', hidden: true },
-      h('summary', null, '🔑 Serve una chiave AI gratuita: come averla in 2 minuti'),
-      h('ol.piccolo', null,
-        h('li', null, 'Apri console.groq.com (oppure aistudio.google.com per Gemini) e accedi con un account Google.'),
-        h('li', null, '«API Keys» → «Create API key»: è gratis e senza carta. Copia la chiave intera.'),
-        h('li', null, 'Incollala qui sotto, tocca «Salva» e poi «Prova». Con due chiavi la coda va più veloce e non si ferma per i limiti gratuiti.')),
-      IA.campoChiave('groq', true), IA.campoChiave('gemini'),
+      h('summary', null, '🔑 Serve una chiave AI: come averla in 2 minuti'),
+      h('ol.piccolo', null,   // notte 13→14/12 (utente): la chiave Claude in primo piano, le gratuite nascoste per ora
+        h('li', null, 'Apri platform.claude.com e accedi (in «Billing» si ricarica qualche euro: Claude è a pagamento).'),
+        h('li', null, '«API Keys» → «Create Key». Copia la chiave intera (inizia con sk-ant-).'),
+        h('li', null, 'Incollala qui sotto, tocca «Salva» e poi «Prova».')),
+      Spiega.campoClaude(),
+      h('details.chiavi-gratuite', null, h('summary', null, 'Chiavi gratuite (Groq, Gemini) · nascoste per ora'), IA.campoChiave('groq', true), IA.campoChiave('gemini')),
       h('p.tenue.piccolo', null, 'Le chiavi restano su questo dispositivo. Stato, quote e privacy: Altro › Studio e AI › Spiegazioni AI.')) as HTMLDetailsElement;
     guidaChiavi.addEventListener('click', () => { setTimeout(statoAI, 400); setTimeout(statoAI, 4000); });   // dopo Salva/Prova la riga AI si aggiorna
     // U-113 (regola menu): un fornitore aperto alla volta; alla prima apertura della guida il tutorial dice come si usano le righe
