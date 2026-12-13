@@ -64,5 +64,18 @@
 - Stati vuoti con titolo e testo (Biblioteca, Appunti).
 - Voti delle flashcard su scala semantica (`--sem-*`).
 
-## Direzione proposta (5 righe, da confermare)
-Vedi la risposta in chat del 13/12. Dopo la conferma va riportata qui con la data.
+## Direzione confermata dall'utente (13/12/2026)
+1. **Prodotto:** il calendario di studio di chi prepara gli esami di Medicina (chimica, biologia, fisica). Dice cosa studiare adesso, lo verifica con quiz e flashcard tratti dal libro e lo rimette in calendario.
+2. **Carattere:** preciso, paziente, un po' caldo.
+3. **Mondo:** la scrivania d'esame: quaderno a puntini, libro di testo con le pagine numerate, inchiostro petrolio. Neutri grigi appena caldi, accento petrolio #0f6e78, puntini fermi.
+4. **Momenti:**
+   - la carta-ricompensa di quiz e flashcard («+N giorni», serie, traguardi): l'unico posto con colore pieno e luce, per l'eccezione neon dell'utente;
+   - il conto alla rovescia dell'esame insieme al progresso dello step in Oggi: una sola barra, disegnata con cura.
+5. **Firma:** la linguetta di pagina «p. 42», con cifre tabellari e zero barrato, su domande, schede, step e libri.
+
+**Altre decisioni dell'utente (13/12):**
+- **Base petrolio.** Vivace non è la base.
+- **Redesign radicale, non semplice rifinitura.** L'utente vuole provare altre combinazioni di colori, layout, icone, animazioni, suoni e sfondi, e chiede nuovi spunti. Quindi si fa il processo completo di unslop, non la modalità rifinitura.
+- Prima di U-099 si fanno lo scouting e i prototipi a 360 px da scegliere.
+- Le richieste che urtano le regole ⭐ (sfondi animati in loop) si propongono in una forma compatibile: vedi la risposta in chat del 13/12.
+- **Cohere si chiude dopo il redesign** (confermato).
