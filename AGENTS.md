@@ -68,3 +68,9 @@ L'handoff va aggiornato prima del clear. Dettagli in `CLAUDE.md`.
 - Le regole ⭐ del progetto prevalgono dove la skill dice altro: menu a tendina, tasti multifunzione, allineamento, 360 px, token di `public/style.css` e cricchetti di `test/metriche_css.py`.
 - Le emoji usate come icone diventano icone del set dell'app (`icona()`, `src/04-componenti.ts`) durante il redesign della schermata, non con un cambio generale fuori da un redesign.
 - Copia ferma alla versione letta (commit `8091f22`, `PROVENIENZA.md`): un aggiornamento si rilegge prima di copiarlo. Codex non ha la skill: legge lo stesso `SKILL.md` e lo segue a mano.
+
+⭐ Regola della rifinitura e del movimento dell'utente (13/12/2026), vale sempre per ogni schermata nuova o ridisegnata (passate «dettagli» e «movimento» di unslop):
+- **Rifinitura:** bordi d'allineamento condivisi; colori della stessa famiglia dai token; pulsanti su una riga a 360 px; anello di focus sempre visibile; niente testo piccolo e sottile; urgenza detta anche a parole, mai solo col colore; schermi interi in `svh`/`dvh`, mai `100vh`; ombre tinte sui fondi colorati; zeri barrati nei codici; la voce attiva non sposta il contenuto; anteprima del link (`og:`) in `index.html`.
+- **Movimento:** solo `transform` e `opacity`, al massimo 300 ms, sempre con `prefers-reduced-motion`; si usano le transizioni che danno un'informazione (numero che cambia, testo e icona che cambiano stato, spunta che si disegna, scossa sull'errore, scheletro che si dissolve, menu e avvisi che nascono dal loro pulsante, mazzo di carte con rimbalzo); coriandoli solo per traguardi veri.
+- **Esclusi:** effetti al passaggio del mouse (su telefono non esiste: se servono, vanno sul tocco), luccichii e aloni (segni di app fatta in automatico), filtri SVG decorativi.
+- Elenco completo, stato attuale e dove si applica ogni punto: «⭐ Regola della rifinitura e del movimento» in `CLAUDE.md` (R03 su Drive).
