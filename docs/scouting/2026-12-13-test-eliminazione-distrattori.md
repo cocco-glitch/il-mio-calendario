@@ -58,3 +58,8 @@ Criterio di riuscita: sul banco, il nuovo controllo segna ≥ 12 delle 23 boccia
 
 ## Fonti
 Haladyna, Downing & Rodriguez 2002, Applied Measurement in Education 15(3):309-333 · Rodriguez 2005 (tre opzioni, meta-analisi) · [Tarrant, Ware & Mohammed 2009, BMC Med Educ](https://link.springer.com/article/10.1186/1472-6920-9-40) · [Balepur et al. 2024, arXiv 2402.12483](https://arxiv.org/html/2402.12483v1) · [BenchMarker, arXiv 2602.06221](https://arxiv.org/pdf/2602.06221) · [SAQUET/QA, arXiv 2610.04267](https://arxiv.org/pdf/2610.04267) · [MCQG-SRefine, arXiv 2410.13191](https://arxiv.org/html/2410.13191) · [Distrattori multimodali, MDPI Computers 2026](https://www.mdpi.com/2073-431x/15/2/130) · [UMich 2024](https://websites.umich.edu/~kevynct/pubs/L_S_2024_WorkInProgress_Question_Generation_CRFinal2.pdf) · [Distrattori matematica LLM, arXiv 2404.02124](https://arxiv.org/html/2404.02124) · [Aila, Chartered College](https://my.chartered.college/?p=37752) · [Aila, CEUR 3994](https://ceur-ws.org/Vol-3994/short2.pdf) · [Qualità docimologica MCQ LLM](https://scispace.com/pdf/docimological-quality-analysis-of-llm-generated-multiple-hhhelzpsgq.pdf) · Kamoi et al. 2024, TACL (arXiv 2406.01297) · Little & Bjork 2015.
+
+## Decisioni dell'utente (13/12 sera)
+1. Controllo: **C, risolutore a libro chiuso.**
+2. Distrattore eliminabile senza sostituto valido: **si toglie** (5 → 4 opzioni).
+3. Banco: **dopo U-082** (14/12, dopo il giro delle 10:00 UTC), con la quota gratuita.
