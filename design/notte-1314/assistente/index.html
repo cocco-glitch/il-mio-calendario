@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="it" data-tema="chiaro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Assistente-mascotte · mockup interattivi (notte 13-14/12)</title>
+<!-- Prototipo statico (13/12/2026): non fa parte dell'app e non aggiunge byte a dist/.
+     Combinazione A «Carta ed evidenziatore» da design/r13/index.html. Nessuna rete, nessuna chiamata AI. -->
+<style>
+@font-face { font-family: "Atkinson Next"; font-weight: 400; font-display: swap; src: url(../../r13/font/atkinson-hyperlegible-next-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Atkinson Next"; font-weight: 500; font-display: swap; src: url(../../r13/font/atkinson-hyperlegible-next-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Atkinson Next"; font-weight: 600; font-display: swap; src: url(../../r13/font/atkinson-hyperlegible-next-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Newsreader"; font-weight: 400; font-display: swap; src: url(../../r13/font/newsreader-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Newsreader"; font-weight: 500; font-display: swap; src: url(../../r13/font/newsreader-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Plex Mono"; font-weight: 400; font-display: swap; src: url(../../r13/font/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Plex Mono"; font-weight: 500; font-display: swap; src: url(../../r13/font/ibm-plex-mono-latin-500-normal.woff2) format("woff2"); }
+
+/* ---------- Token (combinazione A di r13) ---------- */
+:root {
+  --ui: "Atkinson Next", system-ui, sans-serif; --tit: "Newsreader", Georgia, serif; --num: "Newsreader", Georgia, serif; --mono: "Plex Mono", ui-monospace, monospace;
+  --t-1: 13px; --t-2: 16px; --t-3: 20px; --t-4: 25px; --t-6: 48px;
+  --breve: 180ms; --medio: 260ms; --curva: cubic-bezier(.2, .8, .2, 1);
+  --r-ctl: 8px; --r-card: 12px; --r-pill: 999px;
+  /* mascotte: palette «Carta petrolio», cambiabile da Aspetto */
+  --m-corpo: #0f6e78; --m-dett: #5fb9c1; --m-stella: #ffe27a; --m-viso: #fbf6ea; --m-occhi: #1f1b16;
+}
+[data-combo="a"] {
+  --bg: #f7f4ee; --sup: #fdfbf7; --sup2: #efe9df; --linea: rgba(31, 27, 22, .11); --linea-forte: rgba(31, 27, 22, .22);
+  --t1: #1f1b16; --t2: #5e554a; --t3: #6c6357;
+  --acc: #0f6e78; --su-acc: #ffffff; --acc-testo: #0f6e78; --acc-bordo: #0f6e78; --acc-tenue: #e3efef;
+  --evid: #ffe27a; --su-evid: #1f1b16; --serie: #8a5a00;
+  --ok: #1d7a4f; --ok-bg: #e4f0e6; --err: #b3261e; --err-bg: #f7e3df;
+  --puntino: rgba(31, 27, 22, .13); --velo: rgba(31, 27, 22, .5); --ombra: 0 12px 30px -16px rgba(60, 45, 20, .45);
+  --hl-giallo: #ffe27a; --hl-verde: #c6e8c9; --hl-rosa: #f8cdd9; --hl-azzurro: #c8e4f4; --hl-arancio: #ffd2a6; --su-hl: #1f1b16;
+  --pt-giallo: #d9a800; --pt-verde: #2e8a4f; --pt-rosa: #c2477a; --pt-azzurro: #2f7fae; --pt-arancio: #c9661b;
+}
+[data-combo="a"][data-tema="scuro"] {
+  --bg: #161513; --sup: #1c1a18; --sup2: #262421; --linea: rgba(239, 233, 222, .10); --linea-forte: rgba(239, 233, 222, .22);
+  --t1: #efe9de; --t2: #aaa398; --t3: #958e83;
+  --acc: #5fb9c1; --su-acc: #0b1f22; --acc-testo: #6cc3ca; --acc-bordo: #5fb9c1; --acc-tenue: #1d2c2d;
+  --evid: rgba(255, 214, 90, .30); --su-evid: #efe9de; --serie: #f3cf63;
+  --ok: #73d3a1; --ok-bg: #18281f; --err: #ff8f84; --err-bg: #33201d;
+  --puntino: rgba(239, 233, 222, .10); --velo: rgba(0, 0, 0, .62); --ombra: 0 14px 30px -14px rgba(0, 0, 0, .8);
+  --hl-giallo: rgba(255, 214, 90, .34); --hl-verde: rgba(115, 211, 161, .28); --hl-rosa: rgba(255, 143, 175, .28); --hl-azzurro: rgba(108, 190, 235, .28); --hl-arancio: rgba(255, 165, 90, .30); --su-hl: #efe9de;
+  --pt-giallo: #f3cf63; --pt-verde: #73d3a1; --pt-rosa: #ff9cbc; --pt-azzurro: #7cc4ef; --pt-arancio: #ffb070;
+  --m-corpo: #3fa3ac; --m-dett: #9ad6db;
+}
+
+/* ---------- Pagina della galleria ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: var(--ui); background: #e7e2d8; color: #1f1b16; -webkit-font-smoothing: antialiased; }
+html[data-tema="scuro"] body { background: #0e0d0c; color: #efe9de; }
+.gal-testa, .gal-fondo { max-width: 780px; margin: 0 auto; padding: 16px 12px; }
+.gal-testa h1 { font-family: var(--tit); font-weight: 500; font-size: 26px; line-height: 1.15; margin: 0 0 8px; }
+.gal-testa p, .gal-fondo p, .gal-fondo li { font-size: 15px; line-height: 1.5; margin: 0 0 8px; color: inherit; }
+.gal-dir { margin: 8px 0 12px; padding: 12px; border-radius: 10px; background: rgba(255, 255, 255, .55); border: 1px solid rgba(31, 27, 22, .12); }
+html[data-tema="scuro"] .gal-dir { background: #1c1a18; border-color: rgba(239, 233, 222, .12); }
+.gal-dir ol { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.5; }
+.gal-comandi { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0 4px; }
+.gal-comandi button { font: inherit; font-size: 15px; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid rgba(31, 27, 22, .25); background: #fdfbf7; color: #1f1b16; cursor: pointer; }
+.gal-comandi button[aria-pressed="true"] { background: #1f1b16; color: #fdfbf7; border-color: #1f1b16; }
+html[data-tema="scuro"] .gal-comandi button { background: #1c1a18; color: #efe9de; border-color: rgba(239, 233, 222, .25); }
+html[data-tema="scuro"] .gal-comandi button[aria-pressed="true"] { background: #efe9de; color: #161513; }
+.gal-indice { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0; margin: 8px 0 0; list-style: none; font-size: 14px; }
+.gal-indice a { color: inherit; text-underline-offset: 3px; display: inline-block; padding: 6px 0; }
+.galleria { display: grid; grid-template-columns: repeat(auto-fill, 360px); justify-content: center; gap: 40px 28px; padding: 8px 0 40px; }
+.scheda-gal { margin: 0; width: 360px; }
+.scheda-gal figcaption { padding: 0 12px 10px; min-height: 96px; }
+.scheda-gal figcaption h2 { font-family: var(--tit); font-weight: 500; font-size: 20px; line-height: 1.25; margin: 0 0 4px; }
+.scheda-gal figcaption p { margin: 0; font-size: 14px; line-height: 1.45; color: #4f473d; }
+html[data-tema="scuro"] .scheda-gal figcaption p { color: #b9b2a6; }
+.scheda-gal.lampo .tel { animation: lampo 300ms var(--curva); }
+@keyframes lampo { 50% { transform: scale(.985); } }
+.gal-fondo h2 { font-family: var(--tit); font-weight: 500; font-size: 22px; margin: 24px 0 8px; }
+.gal-fondo h3 { font-size: 16px; font-weight: 600; margin: 16px 0 6px; }
+.gal-fondo ol, .gal-fondo ul { padding-left: 20px; margin: 0 0 8px; }
+.tab-strumenti { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tab-strumenti th, .tab-strumenti td { text-align: left; vertical-align: top; padding: 8px 6px; border-top: 1px solid rgba(127, 120, 110, .3); }
+.tab-strumenti code { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.tab-strumenti .si { color: #8a3a00; font-weight: 600; }
+html[data-tema="scuro"] .tab-strumenti .si { color: #ffb070; }
+.stati-masc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }
+.stati-masc figure { margin: 0; text-align: center; font-size: 14px; }
+.stati-masc svg { width: 64px; height: 64px; }
+:focus-visible { outline: 2px solid var(--acc-bordo, #0f6e78); outline-offset: 2px; }
+body.foto .gal-testa, body.foto .gal-fondo, body.foto figcaption { display: none; }
+
+/* ---------- Telefono ---------- */
+.tel { position: relative; width: 360px; height: 780px; overflow: hidden; background: var(--bg); color: var(--t1);
+  font-family: var(--ui); font-size: var(--t-2); line-height: 1.45; display: flex; flex-direction: column;
+  font-variant-numeric: tabular-nums slashed-zero; border-radius: 24px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 20px 50px -24px rgba(60,45,20,.45); }
+html[data-tema="scuro"] .tel { box-shadow: 0 0 0 1px rgba(239,233,222,.08); }
+body.foto .tel { border-radius: 0; box-shadow: none; }
+.fondo { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(var(--puntino) 1.1px, transparent 1.3px); background-size: 20px 20px; background-position: 10px 10px; }
+.vista { position: relative; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 16px 16px 24px; }
+.entra { animation: entra var(--breve) var(--curva) both; }
+@keyframes entra { from { opacity: 0; transform: translateY(8px); } }
+h1, h2, h3, p, ul, ol, dl, dd, blockquote { margin: 0; }
+.meta { font-size: var(--t-1); color: var(--t2); }
+.titolo { font-family: var(--tit); font-size: var(--t-4); font-weight: 500; line-height: 1.15; }
+.h2 { font-family: var(--tit); font-size: var(--t-3); font-weight: 500; line-height: 1.25; }
+.sotto { color: var(--t2); font-size: 15px; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums lining-nums slashed-zero; }
+.icona { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.btn { font: inherit; font-weight: 500; font-size: var(--t-2); min-height: 44px; padding: 0 16px; border-radius: var(--r-ctl); border: 0; cursor: pointer;
+  background: var(--acc); color: var(--su-acc); transition: transform var(--breve) var(--curva), opacity var(--breve) var(--curva); display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.testo { background: transparent; color: var(--acc-testo); padding: 0 10px; }
+.btn.tenue { background: var(--sup2); color: var(--t1); }
+.btn.rosso { background: transparent; color: var(--err); padding: 0 10px; }
+.btn.rosso-pieno { background: var(--err); color: #fff; }
+[data-tema="scuro"] .btn.rosso-pieno { color: #2a0f0c; }
+.btn.largo { width: 100%; }
+.ico-btn { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 0; background: transparent; color: var(--t2); border-radius: var(--r-ctl); cursor: pointer; flex: none; padding: 0; }
+.ico-btn[aria-pressed="true"] { color: var(--acc-testo); background: var(--acc-tenue); }
+.pagina-tag { font-size: var(--t-1); font-weight: 500; padding: 2px 8px; background: var(--evid); color: var(--su-evid); border-radius: 4px; white-space: nowrap; }
+.carta { position: relative; background: var(--sup); border-radius: var(--r-card); padding: 16px; border: 1px solid var(--linea); }
+
+/* ---------- Mascotte (SVG inline, resa piatta) ---------- */
+.masc { display: block; overflow: visible; }
+.masc .anello { fill: var(--m-viso); stroke: var(--m-corpo); stroke-width: 5.5; }
+.masc .anello2 { fill: none; stroke: var(--m-dett); stroke-width: 1.3; }
+.masc .punta { fill: var(--m-dett); stroke: var(--m-corpo); stroke-width: 1.5; stroke-linejoin: round; }
+.masc .stella { fill: var(--m-stella); stroke: var(--m-corpo); stroke-width: 1.5; stroke-linejoin: round; }
+.masc .occhi { fill: none; stroke: var(--m-occhi); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.masc .segno { fill: var(--m-corpo); font: 600 15px var(--ui); }
+.masc .onde { fill: none; stroke: var(--m-corpo); stroke-width: 2.2; stroke-linecap: round; opacity: 0; transform-origin: 32px 35px; }
+.masc[data-umore="ascolto"] .onde { opacity: 1; }
+.masc.batte .onde { animation: batte 240ms var(--curva); }
+@keyframes batte { 40% { transform: scale(1.12); } }
+
+/* ---------- Oggi (da r13) ---------- */
+.testata { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+.testata .azioni { display: flex; align-items: center; margin: -8px -10px 0 0; }
+.esame { margin-bottom: 16px; }
+.esame-alto { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.esame-giorni { display: flex; align-items: baseline; gap: 8px; }
+.esame-giorni .num { font-size: var(--t-6); line-height: 1; font-weight: 500; }
+.esame-giorni span:last-child { color: var(--t2); font-size: 15px; }
+.esame-nota { margin-top: 8px; font-size: 15px; color: var(--t2); }
+.esame-nota b { color: var(--t1); font-weight: 600; }
+.barra { position: relative; margin-top: 12px; height: 40px; }
+.barra .passi { position: absolute; left: 0; right: 0; top: 2px; height: 14px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.barra .passo { border-radius: 3px; background: var(--sup2); position: relative; overflow: hidden; }
+.barra .passo i { position: absolute; inset: 0; background: var(--evid); transform-origin: left; }
+[data-tema="chiaro"] .barra .passo i { background: #ffd84a; }
+.barra .tacche { position: absolute; left: 0; right: 0; top: 22px; height: 18px; display: flex; justify-content: space-between; }
+.barra .tacche s { width: 1px; height: 6px; background: var(--t3); text-decoration: none; }
+.barra .tacche s.lunga { height: 10px; background: var(--t1); }
+.barra .oggi-segno { position: absolute; top: -4px; bottom: 14px; width: 2px; background: var(--t1); border-radius: 2px; }
+.adesso { margin-bottom: 20px; }
+.adesso .alto { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.adesso .sotto { margin: 4px 0 16px; }
+.adesso .riga-btn { display: flex; gap: 8px; align-items: center; }
+.adesso .riga-btn .btn:first-child { flex: 1; }
+.sezione { font-size: var(--t-1); color: var(--t2); margin: 0 0 4px; font-weight: 500; }
+.agenda { list-style: none; padding: 0; }
+.agenda li { display: grid; grid-template-columns: 52px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea); align-items: baseline; }
+.agenda li:first-child { border-top: 0; }
+.agenda .ora { font-size: 15px; color: var(--t2); }
+.agenda .cosa { font-size: 15px; }
+.agenda .cosa small { display: block; color: var(--t2); font-size: var(--t-1); }
+.schede { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--sup); border-top: 1px solid var(--linea); padding: 6px 4px; position: relative; z-index: 2; flex: none; }
+.schede button { font: inherit; font-size: 12px; font-weight: 500; background: none; border: 0; color: var(--t2); display: grid; justify-items: center; gap: 2px; padding: 6px 0; min-height: 48px; border-radius: var(--r-ctl); cursor: pointer; }
+.schede button[aria-current="page"] { color: var(--acc-testo); background: var(--sup2); }
+
+/* ---------- Dock della mascotte (sostituisce «Chiedi o aggiungi…» + stella) ---------- */
+.dock { flex: none; display: grid; grid-template-columns: 56px 1fr 48px; gap: 8px; align-items: center; padding: 8px 12px; background: var(--bg); border-top: 1px solid var(--linea); position: relative; z-index: 2; }
+.masc-btn { width: 56px; height: 56px; border: 0; background: transparent; padding: 2px; cursor: pointer; border-radius: 50%; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
+.masc-btn svg { width: 52px; height: 52px; }
+.masc-btn:active svg { transform: scale(.94); transition: transform var(--breve) var(--curva); }
+.dock-campo { font: inherit; text-align: left; min-height: 52px; border: 1px solid var(--linea-forte); background: var(--sup); color: var(--t1); border-radius: var(--r-ctl); padding: 6px 12px; cursor: text; display: grid; align-content: center; min-width: 0; }
+.dock-campo span { font-size: 15px; }
+.dock-campo small { font-size: var(--t-1); color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mic { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--acc); color: var(--su-acc); display: grid; place-items: center; cursor: pointer; }
+.mic .icona { width: 22px; height: 22px; }
+.masc-mini { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 0; background: transparent; cursor: pointer; padding: 0; border-radius: 50%; flex: none; }
+.masc-mini svg { width: 32px; height: 32px; }
+
+/* ---------- Sovrapposizioni ---------- */
+.sovra { position: absolute; inset: 0; z-index: 8; background: var(--bg); display: flex; flex-direction: column; animation: sale var(--medio) var(--curva) both; }
+@keyframes sale { from { opacity: 0; transform: translateY(16px); } }
+.velo { position: absolute; inset: 0; z-index: 9; background: var(--velo); animation: appare var(--breve) var(--curva) both; }
+@keyframes appare { from { opacity: 0; } }
+.foglio { position: absolute; left: 0; right: 0; bottom: 0; z-index: 9; background: var(--sup); border-radius: 16px 16px 0 0; padding: 8px 16px 16px; box-shadow: var(--ombra);
+  max-height: 86%; overflow-y: auto; animation: sale var(--medio) var(--curva) both; transform-origin: 40px 100%; }
+.foglio .maniglia { width: 36px; height: 4px; border-radius: 2px; background: var(--linea-forte); margin: 0 auto 8px; }
+.foglio-testa { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.foglio-testa h3 { flex: 1; font-family: var(--tit); font-size: 20px; font-weight: 500; }
+.voci { list-style: none; padding: 0; }
+.voci button { font: inherit; font-size: 16px; width: 100%; min-height: 52px; display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: center; text-align: left; background: none; border: 0; border-top: 1px solid var(--linea); color: var(--t1); cursor: pointer; padding: 4px 4px; }
+.voci li:first-child button { border-top: 0; }
+.voci button small { display: block; font-size: var(--t-1); color: var(--t2); }
+.voci .icona { color: var(--acc-testo); }
+.avviso { position: absolute; left: 12px; right: 12px; bottom: 76px; z-index: 12; background: var(--t1); color: var(--bg); border-radius: 10px; padding: 8px 8px 8px 14px; display: flex; align-items: center; gap: 8px; font-size: 15px; box-shadow: var(--ombra); animation: sale var(--breve) var(--curva) both; }
+.avviso span { flex: 1; }
+.avviso .btn.testo { color: var(--bg); text-decoration: underline; text-underline-offset: 3px; min-height: 40px; }
+[data-tema="scuro"] .avviso { background: #efe9de; color: #161513; }
+[data-tema="scuro"] .avviso .btn.testo { color: #0f5a62; }
+
+/* ---------- Chat ---------- */
+.chat { display: flex; flex-direction: column; height: 100%; min-height: 0; position: relative; }
+.chat-testa { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-bottom: 1px solid var(--linea); background: var(--bg); flex: none; }
+.chat-testa .masc { width: 40px; height: 40px; flex: none; }
+.chat-nome { flex: 1; min-width: 0; }
+.chat-nome b { font-weight: 600; font-size: 16px; display: block; }
+.chat-nome .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-nome .meta i { font-style: normal; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; }
+.chat-nome .meta i.spento { background: var(--t3); }
+.chat-flusso { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 12px 12px 8px; display: flex; flex-direction: column; gap: 12px; }
+.msg { max-width: 100%; animation: entra var(--breve) var(--curva) both; }
+.msg.utente { align-self: flex-end; max-width: 84%; background: var(--sup2); border-radius: 14px 14px 4px 14px; padding: 8px 12px; font-size: 15px; }
+.msg.masc-msg { display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: start; }
+.msg.masc-msg > .masc { width: 28px; height: 28px; margin-top: 2px; }
+.bolla { background: var(--sup); border: 1px solid var(--linea); border-radius: 4px 14px 14px 14px; padding: 10px 12px; font-size: 15px; display: grid; gap: 8px; min-width: 0; }
+.bolla b { font-weight: 600; }
+.bolla .lista { padding-left: 18px; display: grid; gap: 2px; }
+.bolla .passi-howto { padding-left: 0; list-style: none; counter-reset: p; display: grid; gap: 6px; }
+.bolla .passi-howto li { counter-increment: p; position: relative; padding-left: 32px; min-height: 24px; }
+.bolla .passi-howto li::before { content: counter(p); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--t3); display: grid; place-items: center; font-size: var(--t-1); font-weight: 500; color: var(--t2); }
+.bolla blockquote { font-family: var(--tit); font-size: 16px; line-height: 1.4; padding: 4px 0 4px 10px; border-left: 3px solid var(--evid); }
+[data-tema="chiaro"] .bolla blockquote { border-left-color: #e2b700; }
+.bolla cite { display: block; font-style: normal; font-family: var(--ui); font-size: var(--t-1); color: var(--t2); margin-top: 2px; }
+.bolla .fonte { font-size: var(--t-1); color: var(--t2); display: flex; align-items: center; gap: 6px; }
+.bolla .fonte .icona { width: 16px; height: 16px; }
+.bolla .riga { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.bolla .btn { min-height: 44px; font-size: 15px; padding: 0 14px; }
+.bolla .btn.testo { padding: 0 8px; }
+.pensa { display: flex; align-items: center; gap: 8px; color: var(--t2); font-size: 15px; }
+.chat-sugg { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 12px 8px; }
+.chip { font: inherit; font-size: 14px; min-height: 40px; padding: 6px 12px; border-radius: 20px; border: 1px solid var(--linea-forte); background: var(--sup); color: var(--t1); cursor: pointer; text-align: left; max-width: 100%; }
+.chip.altre { color: var(--acc-testo); display: inline-flex; align-items: center; gap: 4px; }
+.chat-riga { flex: none; display: grid; grid-template-columns: 1fr 44px 44px; gap: 4px; align-items: center; padding: 8px 8px 10px 12px; border-top: 1px solid var(--linea); background: var(--sup); }
+.chat-riga input { font: inherit; font-size: 16px; min-height: 44px; border: 1px solid var(--linea-forte); border-radius: 22px; padding: 0 14px; background: var(--bg); color: var(--t1); min-width: 0; }
+.chat-riga input::placeholder { color: var(--t3); }
+.chat-riga .invia { background: var(--acc); color: var(--su-acc); border-radius: 50%; }
+.chat-riga .ascoltando { grid-column: 1 / 2; min-height: 44px; display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--t1); padding: 0 4px; overflow: hidden; }
+.chat-riga .ascoltando .masc { width: 32px; height: 32px; flex: none; }
+.chat-riga .ascoltando span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-riga [data-mic][aria-pressed="true"] { background: var(--err); color: #fff; border-radius: 50%; }
+.contesto { align-self: flex-start; font-size: var(--t-1); color: var(--t2); background: var(--sup2); border-radius: 6px; padding: 4px 8px; }
+
+/* scheda-azione */
+.azione { border: 1px solid var(--linea-forte); border-radius: var(--r-card); background: var(--bg); padding: 12px; display: grid; gap: 8px; }
+.azione[data-stato="attesa"], .azione[data-stato="modifica"] { border-color: var(--acc-bordo); border-width: 1.5px; }
+.az-meta { font-size: var(--t-1); color: var(--t2); display: flex; align-items: center; gap: 6px; }
+.az-meta .icona { width: 16px; height: 16px; color: var(--acc-testo); }
+.az-tit { font-family: var(--tit); font-size: 19px; font-weight: 500; line-height: 1.3; }
+.az-righe { display: grid; gap: 4px; font-size: 14px; }
+.az-righe div { display: grid; grid-template-columns: 72px 1fr; gap: 8px; }
+.az-righe dt { color: var(--t2); }
+.az-btn { display: flex; gap: 6px; align-items: center; }
+.az-btn .btn { padding: 0 14px; font-size: 15px; }
+.az-btn .btn:first-child { flex: 1; }
+.az-campi { display: grid; gap: 8px; }
+.az-campi label { display: grid; gap: 2px; font-size: var(--t-1); color: var(--t2); }
+.az-campi input, .az-campi textarea, .campo-txt { font: inherit; font-size: 16px; color: var(--t1); background: var(--sup); border: 1px solid var(--linea-forte); border-radius: var(--r-ctl); min-height: 44px; padding: 8px 10px; width: 100%; }
+.az-campi textarea { min-height: 64px; resize: vertical; }
+.az-barra { height: 6px; border-radius: 3px; background: var(--sup2); overflow: hidden; }
+.az-barra i { display: block; height: 100%; background: var(--acc); transform: scaleX(0); transform-origin: left; transition: transform var(--medio) var(--curva); }
+.azione[data-stato="fatto"] .az-meta { color: var(--ok); }
+.azione[data-stato="fatto"] .az-meta .icona { color: var(--ok); }
+.azione[data-stato="annullata"] { opacity: .75; }
+.azione[data-stato="annullata"] .az-tit { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--t2); }
+.spunta-d path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: disegna var(--medio) var(--curva) 60ms forwards; }
+@keyframes disegna { to { stroke-dashoffset: 0; } }
+
+/* ---------- Voce ---------- */
+.voce { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.voce-corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.voce:not(.risposto) .voce-corpo { justify-content: center; padding-bottom: 48px; }
+.voce-centro { display: grid; justify-items: center; gap: 8px; padding: 20px 0 8px; }
+.voce-centro .masc { width: 120px; height: 120px; }
+.voce-stato { font-size: 15px; color: var(--t2); text-align: center; min-height: 22px; }
+.trascritto { font-family: var(--tit); font-size: 24px; line-height: 1.3; font-weight: 500; text-align: center; min-height: 64px; padding: 0 4px; }
+.trascritto .provv { color: var(--t3); }
+.voce.risposto .voce-centro { grid-template-columns: 56px 1fr; justify-items: start; align-items: center; padding: 4px 0; }
+.voce.risposto .voce-centro .masc { width: 56px; height: 56px; grid-row: span 2; }
+.voce.risposto .trascritto { font-size: 18px; text-align: left; min-height: 0; }
+.voce.risposto .voce-stato { text-align: left; }
+.voce-esempi { font-size: 14px; color: var(--t2); text-align: center; }
+.voce-piede { flex: none; display: grid; grid-template-columns: 1fr 72px 1fr; align-items: center; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--linea); }
+.voce-piede .btn { font-size: 15px; justify-self: start; }
+.voce-piede .btn:last-child { justify-self: end; }
+.mic-grande { width: 72px; height: 72px; border-radius: 50%; border: 0; background: var(--acc); color: var(--su-acc); display: grid; place-items: center; cursor: pointer; }
+.mic-grande .icona { width: 28px; height: 28px; }
+.mic-grande[aria-pressed="true"] { background: var(--err); color: #fff; }
+[data-tema="scuro"] .mic-grande[aria-pressed="true"], [data-tema="scuro"] .chat-riga [data-mic][aria-pressed="true"] { color: #2a0f0c; }
+.nota-sim { font-size: var(--t-1); color: var(--t2); text-align: center; }
+
+/* ---------- Guida «Fammelo vedere» ---------- */
+.guida { position: absolute; inset: 0; z-index: 10; }
+.guida-app { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+.faro { position: absolute; left: 0; top: 0; border-radius: 12px; border: 2px solid #ffe27a; box-shadow: 0 0 0 999px var(--velo); transition: transform var(--medio) var(--curva); pointer-events: none; z-index: 3; }
+.fumetto { position: absolute; left: 12px; right: 12px; z-index: 4; background: var(--sup); border-radius: 14px; padding: 12px; display: grid; grid-template-columns: 40px 1fr; gap: 10px; box-shadow: var(--ombra); animation: entra var(--breve) var(--curva) both; }
+.fumetto .masc { width: 40px; height: 40px; }
+.fumetto p { font-size: 15px; }
+.fumetto .riga { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.tendina-finta { position: absolute; left: 16px; width: 220px; z-index: 2; background: var(--sup); border-radius: 12px; box-shadow: var(--ombra); padding: 4px; list-style: none; animation: entra var(--breve) var(--curva) both; transform-origin: 30px 100%; }
+.tendina-finta li { min-height: 44px; display: flex; align-items: center; padding: 0 12px; font-size: 15px; border-radius: 8px; }
+
+/* ---------- Lettore PDF ---------- */
+.lett-testa { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 4px; border-bottom: 1px solid var(--linea); background: var(--bg); }
+.lett-testa .tit { flex: 1; min-width: 0; }
+.lett-testa .tit b { display: block; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lett-corpo { position: relative; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 12px 10px 80px; background: var(--sup2); }
+.pdf { background: #fffdf8; color: #1f1b16; border-radius: 4px; padding: 18px 16px 24px; box-shadow: 0 1px 2px rgba(0,0,0,.08); font-family: var(--tit); font-size: 16.5px; line-height: 1.55; user-select: text; -webkit-user-select: text; position: relative; }
+[data-tema="scuro"] .pdf { background: #22201d; color: #e9e3d8; }
+.pdf h3 { font-family: var(--tit); font-weight: 500; font-size: 20px; margin-bottom: 8px; }
+.pdf p + p { margin-top: 10px; }
+.pdf .num-pag { position: absolute; right: 12px; top: 8px; font-family: var(--ui); font-size: 12px; color: #6c6357; }
+[data-tema="scuro"] .pdf .num-pag { color: #958e83; }
+mark.ev { color: inherit; border-radius: 2px; padding: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+mark.ev[data-c="giallo"] { background: var(--hl-giallo); }
+mark.ev[data-c="verde"] { background: var(--hl-verde); }
+mark.ev[data-c="rosa"] { background: var(--hl-rosa); }
+mark.ev[data-c="azzurro"] { background: var(--hl-azzurro); }
+mark.ev[data-c="arancio"] { background: var(--hl-arancio); }
+[data-tema="chiaro"] .pdf mark.ev { color: #1f1b16; }
+.sel-finta { background: rgba(15, 110, 120, .22); outline: 1px solid rgba(15, 110, 120, .5); border-radius: 2px; }
+[data-tema="scuro"] .sel-finta { background: rgba(95, 185, 193, .3); outline-color: rgba(95, 185, 193, .6); }
+.sel-menu { position: absolute; left: 8px; right: 8px; z-index: 6; background: var(--sup); border: 1px solid var(--linea-forte); border-radius: 14px; box-shadow: var(--ombra); padding: 6px; animation: sbocca var(--breve) var(--curva) both; }
+@keyframes sbocca { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+.sel-colori { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.sel-colori button, .sel-azioni button { font: inherit; font-size: 12px; font-weight: 500; background: none; border: 0; color: var(--t1); min-height: 52px; display: grid; justify-items: center; align-content: center; gap: 3px; cursor: pointer; border-radius: 8px; padding: 2px 0; }
+.sel-colori i { width: 22px; height: 22px; border-radius: 50%; display: block; border: 1px solid var(--linea-forte); }
+.sel-azioni { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; border-top: 1px solid var(--linea); margin-top: 4px; padding-top: 4px; }
+.sel-azioni .icona { color: var(--acc-testo); }
+.pt { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.pt[data-c="giallo"], .sel-colori [data-col="giallo"] i { background: var(--hl-giallo); }
+.pt[data-c="verde"], .sel-colori [data-col="verde"] i { background: var(--hl-verde); }
+.pt[data-c="rosa"], .sel-colori [data-col="rosa"] i { background: var(--hl-rosa); }
+.pt[data-c="azzurro"], .sel-colori [data-col="azzurro"] i { background: var(--hl-azzurro); }
+.pt[data-c="arancio"], .sel-colori [data-col="arancio"] i { background: var(--hl-arancio); }
+.pt { box-shadow: inset 0 0 0 1px var(--linea-forte); }
+.masc-angolo { position: absolute; z-index: 5; right: 12px; bottom: 72px; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--linea); background: var(--sup); display: grid; place-items: center; cursor: grab; touch-action: none; box-shadow: 0 6px 16px -10px rgba(0,0,0,.5); transition: transform var(--medio) var(--curva), opacity var(--breve) var(--curva); padding: 0; }
+.masc-angolo svg { width: 38px; height: 38px; pointer-events: none; }
+.masc-angolo.via { opacity: .0; pointer-events: none; }
+.masc-angolo.trascina { transition: none; cursor: grabbing; }
+.lett-piede { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 6px; border-top: 1px solid var(--linea); background: var(--bg); }
+.lett-piede .meta { font-size: 14px; }
+.evid-btn { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; min-height: 44px; padding: 0 10px; border: 1px solid var(--linea-forte); border-radius: 22px; background: var(--sup); color: var(--t1); cursor: pointer; }
+
+/* ---------- Le mie evidenziazioni ---------- */
+.filtri { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.filtro { font: inherit; font-size: 14px; min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--linea-forte); background: var(--sup); color: var(--t1); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.filtro[aria-pressed="true"] { background: var(--t1); color: var(--bg); border-color: var(--t1); }
+.filtro small { font-size: 13px; color: inherit; opacity: .8; }
+.evlista { list-style: none; padding: 0; display: grid; gap: 0; }
+.evlista li { display: grid; grid-template-columns: 4px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea); animation: entra var(--breve) var(--curva) both; }
+.evlista li:first-child { border-top: 0; }
+.evlista .bar { border-radius: 2px; }
+.evlista .bar[data-c="giallo"] { background: var(--pt-giallo); } .evlista .bar[data-c="verde"] { background: var(--pt-verde); }
+.evlista .bar[data-c="rosa"] { background: var(--pt-rosa); } .evlista .bar[data-c="azzurro"] { background: var(--pt-azzurro); } .evlista .bar[data-c="arancio"] { background: var(--pt-arancio); }
+.evlista q { font-family: var(--tit); font-size: 16px; line-height: 1.4; quotes: "«" "»"; display: block; }
+.evlista .meta { margin-top: 2px; }
+.piede-az { flex: none; padding: 10px 16px 14px; border-top: 1px solid var(--linea); background: var(--bg); display: grid; gap: 4px; }
+
+/* ---------- Quiz e flashcard (da r13) ---------- */
+.q-testa { display: flex; align-items: center; gap: 8px; margin: -8px -8px 12px; }
+.q-avanz { flex: 1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.q-avanz i { height: 10px; width: 1px; justify-self: center; background: var(--t3); border-radius: 1px; }
+.q-avanz i.fatto { background: var(--t1); box-shadow: 0 0 0 4px var(--evid); }
+.q-avanz i.ora { height: 14px; background: var(--acc); }
+.q-conto { font-size: var(--t-1); color: var(--t2); min-width: 36px; text-align: right; }
+.q-dove { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.domanda { font-family: var(--tit); font-size: 20px; line-height: 1.35; font-weight: 500; margin-bottom: 12px; }
+.domanda mark { background: var(--evid); color: var(--su-evid); padding: 0 2px; border-radius: 2px; }
+.risposte { list-style: none; margin: 0 0 12px; padding: 0; display: grid; border-top: 1px solid var(--linea); }
+.risp { font: inherit; font-size: 15px; width: 100%; text-align: left; display: grid; grid-template-columns: 28px 1fr 20px; align-items: center; gap: 10px;
+  min-height: 50px; padding: 6px 8px; border: 0; border-bottom: 1px solid var(--linea); background: transparent; color: var(--t1); cursor: pointer; transition: transform var(--breve) var(--curva), opacity var(--breve) var(--curva); }
+.risp .lett { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--t3); font-size: var(--t-1); font-weight: 500; color: var(--t2); }
+.risp:active { transform: scale(.985); }
+.risp .icona { opacity: 0; color: var(--ok); }
+.risp.giusta { background: var(--evid); }
+.risp.giusta .lett { border-color: var(--t1); color: var(--t1); }
+.risp.giusta .icona { opacity: 1; }
+.risp.sbagliata { background: var(--err-bg); }
+.risp.sbagliata .lett { border-color: var(--err); color: var(--err); }
+.risp.scossa { animation: scossa 240ms ease-in-out; }
+@keyframes scossa { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+.risp.spenta { opacity: .6; }
+.lez-apri { display: flex; align-items: center; gap: 10px; width: 100%; font: inherit; font-size: 15px; font-weight: 500; min-height: 52px; padding: 4px 12px 4px 6px; border-radius: var(--r-ctl); border: 1px dashed var(--linea-forte); background: var(--sup); color: var(--t1); cursor: pointer; text-align: left; }
+.lez-apri .masc { width: 36px; height: 36px; flex: none; }
+.lez-apri small { display: block; color: var(--t2); font-size: var(--t-1); font-weight: 400; }
+.esito-riga { margin-top: 10px; font-size: 15px; display: flex; gap: 8px; align-items: flex-start; }
+.esito-riga.ok { color: var(--ok); } .esito-riga.no { color: var(--err); }
+.lezione { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; background: var(--sup); border-top: 1px solid var(--linea-forte); border-radius: 16px 16px 0 0; box-shadow: 0 -14px 30px -18px rgba(0,0,0,.4);
+  padding: 10px 16px 14px; display: grid; gap: 10px; animation: sale var(--medio) var(--curva) both; }
+.tel.con-lezione .vista { padding-bottom: 380px; }
+.lez-testa { display: flex; align-items: center; gap: 10px; }
+.lez-testa .masc { width: 44px; height: 44px; flex: none; }
+.lez-testa .tit { flex: 1; }
+.lez-testa .tit b { display: block; font-weight: 600; }
+.lez-passi { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; align-items: center; }
+.lez-passi i { height: 6px; border-radius: 3px; background: var(--sup2); position: relative; }
+.lez-passi i.fatto { background: var(--acc-testo); }
+.lez-passi i.ora { background: var(--t1); }
+.lez-passi i.chiuso { background: repeating-linear-gradient(90deg, var(--t3) 0 3px, transparent 3px 6px); opacity: .7; }
+.lez-corpo { min-height: 128px; }
+.lez-corpo h4 { margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--t2); }
+.lez-corpo p { font-family: var(--tit); font-size: 18px; line-height: 1.4; }
+.lez-corpo .chiuso-msg { display: flex; gap: 8px; align-items: center; font-family: var(--ui); font-size: 15px; color: var(--t2); padding: 10px 12px; background: var(--sup2); border-radius: var(--r-ctl); margin-top: 8px; }
+.lez-corpo.cambia { animation: scorre var(--breve) var(--curva) both; }
+@keyframes scorre { from { opacity: 0; transform: translateX(12px); } }
+.lez-corpo.cambia.indietro { animation-name: scorreind; }
+@keyframes scorreind { from { opacity: 0; transform: translateX(-12px); } }
+.lez-piede { display: flex; gap: 6px; align-items: center; }
+.lez-piede .btn { font-size: 15px; padding: 0 12px; }
+.lez-piede .btn.avanti { margin-left: auto; min-width: 104px; }
+.fc { background: var(--sup); border-radius: var(--r-card); border: 1px solid var(--linea); padding: 18px 16px; display: grid; gap: 12px; position: relative; min-height: 240px; align-content: start; }
+.fc .q { font-family: var(--tit); font-size: 21px; line-height: 1.35; font-weight: 500; }
+.fc .a { font-size: 16px; padding-top: 12px; border-top: 1px solid var(--linea); animation: entra var(--breve) var(--curva) both; }
+.fc .piede { display: flex; justify-content: space-between; align-items: center; }
+.voti { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+.voti button { font: inherit; font-size: 14px; min-height: 56px; border-radius: var(--r-ctl); border: 1px solid var(--linea); background: var(--sup); color: var(--t1); display: grid; align-content: center; cursor: pointer; padding: 4px 2px; }
+.voti button small { font-size: 12px; color: var(--t2); }
+
+/* ---------- Studio e impostazioni ---------- */
+.sotto-testa { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 4px; background: var(--bg); border-bottom: 1px solid var(--linea); }
+.sotto-testa .tit { flex: 1; min-width: 0; }
+.sotto-testa .tit b { display: block; font-family: var(--tit); font-weight: 500; font-size: 20px; line-height: 1.2; }
+.step-lista { list-style: none; padding: 0; }
+.step-lista li { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--linea); font-size: 15px; }
+.step-lista li:first-child { border-top: 0; }
+.step-lista .n { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--t3); display: grid; place-items: center; font-size: 13px; color: var(--t2); }
+.step-lista li.fatto .n { background: var(--t1); color: var(--bg); border-color: var(--t1); }
+.step-lista li.ora .n { border: 2px solid var(--acc); color: var(--acc-testo); font-weight: 600; }
+.step-lista small { display: block; font-size: 13px; color: var(--t2); }
+.nota-masc { display: grid; grid-template-columns: 28px 1fr 44px; gap: 8px; align-items: center; padding: 6px 0 6px 10px; border-left: 3px solid var(--evid); background: var(--sup); border-radius: 0 8px 8px 0; margin: 0 0 16px; }
+[data-tema="chiaro"] .nota-masc { border-left-color: #e2b700; }
+.nota-masc .masc { width: 28px; height: 28px; }
+.nota-masc p { font-size: 14px; }
+.nota-masc .btn.testo { min-height: 36px; padding: 0; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.imp { display: grid; gap: 4px; margin-bottom: 18px; }
+.imp > h3 { font-size: var(--t-1); font-weight: 500; color: var(--t2); margin-bottom: 2px; }
+.imp-box { background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-card); padding: 4px 12px; }
+.imp-riga { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--linea); font-size: 15px; }
+.imp-riga:first-child { border-top: 0; }
+.imp-riga .et { flex: 1; min-width: 0; }
+.imp-riga .et small { display: block; color: var(--t2); font-size: 13px; }
+.imp-riga.colonna { flex-direction: column; align-items: stretch; gap: 6px; }
+.imp-riga a, .imp-riga button.link { font: inherit; color: var(--t1); text-decoration: none; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.radio { appearance: none; -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--t3); margin: 0; display: grid; place-items: center; flex: none; cursor: pointer; }
+.radio:checked { border-color: var(--acc); }
+.radio:checked::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
+.radio-riga { display: flex; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid var(--linea); cursor: pointer; font-size: 15px; }
+.radio-riga:first-child { border-top: 0; }
+.radio-riga small { display: block; color: var(--t2); font-size: 13px; }
+input[type="range"] { width: 100%; accent-color: var(--acc); min-height: 32px; }
+.cursore-testa { display: flex; justify-content: space-between; font-size: 15px; }
+.cursore-testa output { font-variant-numeric: tabular-nums; color: var(--t2); }
+.interr { width: 52px; height: 32px; border-radius: 16px; border: 0; background: var(--sup2); box-shadow: inset 0 0 0 1px var(--linea-forte); position: relative; cursor: pointer; flex: none; padding: 0; }
+.interr::after { content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--t3); transition: transform var(--breve) var(--curva); }
+.interr[aria-checked="true"] { background: var(--acc); box-shadow: none; }
+.interr[aria-checked="true"]::after { transform: translateX(20px); background: var(--su-acc); }
+.scarica-riga { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--linea); }
+.scarica-riga:first-child { border-top: 0; }
+.scarica-riga b { font-weight: 600; font-size: 15px; }
+.scarica-riga .meta { grid-column: 1; }
+.scarica-riga .btn { grid-row: 1 / span 2; grid-column: 2; font-size: 15px; padding: 0 12px; }
+.scarica-riga .az-barra { grid-column: 1 / -1; }
+.nota-tec { font-size: 14px; color: var(--t2); background: var(--sup2); border-radius: var(--r-ctl); padding: 10px 12px; }
+.nota-tec b { color: var(--t1); font-weight: 600; }
+.palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.palette button { font: inherit; font-size: 12px; font-weight: 500; background: none; border: 1px solid transparent; border-radius: 10px; color: var(--t1); display: grid; justify-items: center; gap: 2px; padding: 6px 0; cursor: pointer; min-height: 72px; }
+.palette button[aria-pressed="true"] { border-color: var(--acc-bordo); background: var(--acc-tenue); }
+.palette svg { width: 40px; height: 40px; }
+.chiave-campo { display: grid; grid-template-columns: 1fr 44px; gap: 4px; align-items: center; }
+.chiave-campo input { font-family: var(--mono); font-size: 15px; letter-spacing: 0; }
+.stato-chiave { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; padding: 4px 10px; border-radius: 6px; background: var(--sup2); color: var(--t1); }
+.stato-chiave i { width: 8px; height: 8px; border-radius: 50%; background: var(--t3); }
+.stato-chiave.ok i { background: var(--ok); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--sup2); border-radius: var(--r-ctl); padding: 3px; gap: 3px; }
+.seg button { font: inherit; font-size: 14px; min-height: 44px; border: 0; border-radius: 6px; background: transparent; color: var(--t2); cursor: pointer; display: grid; align-content: center; line-height: 1.2; }
+.seg button small { font-size: 12px; }
+.seg button[aria-pressed="true"] { background: var(--sup); color: var(--t1); box-shadow: 0 1px 2px rgba(0,0,0,.14); font-weight: 500; }
+.conferma-el { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--err-bg); margin-top: 6px; font-size: 15px; animation: entra var(--breve) var(--curva) both; }
+.conferma-el .riga { display: flex; gap: 8px; }
+.esito-prova { font-size: 14px; color: var(--t2); min-height: 20px; }
+.esito-prova.ok { color: var(--ok); } .esito-prova.no { color: var(--err); }
+.masc-grande-msg { display: grid; justify-items: center; gap: 4px; padding: 8px 0 0; }
+.masc-grande-msg .masc { width: 88px; height: 88px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
+}
+</style>
+</head>
+<body>
+<header class="gal-testa">
+  <h1>Assistente-mascotte · mockup interattivi</h1>
+  <p>Combinazione A «Carta ed evidenziatore» di R13. Ogni telefono è 360×780 e si può toccare: la chat risponde a 8 domande di esempio, le schede-azione si avviano, l'evidenziatore lavora sulla selezione, la lezione va avanti e indietro. Nessuna rete e nessuna chiamata AI: il microfono e la voce usano il browser se li ha, altrimenti un testo dimostrativo.</p>
+  <div class="gal-dir">
+    <p><b>Direzione (5 righe)</b></p>
+    <ol>
+      <li>La mascotte è un oggetto della scrivania, non un'app nell'app: piatta, petrolio e giallo evidenziatore, nessun alone.</li>
+      <li>In Oggi è il centro operativo in basso, al posto del campo con la stella; altrove è piccola in testata, sempre nello stesso punto.</li>
+      <li>Parla come un tutor sintetico: passi numerati, la pagina del libro citata, mai la risposta prima che tu risponda.</li>
+      <li>Ogni azione che cambia dati passa da una scheda con Avvia, Modifica e Annulla; aprire e mostrare non chiedono conferma.</li>
+      <li>Senza chiave Claude fa tutto ciò che è locale (guida, comandi, sezioni) e lo dice chiaramente.</li>
+    </ol>
+  </div>
+  <div class="gal-comandi" role="group" aria-label="Tema">
+    <button data-tema-btn="chiaro" aria-pressed="true">Chiaro</button><button data-tema-btn="scuro" aria-pressed="false">Scuro</button>
+  </div>
+  <ul class="gal-indice" id="indice" aria-label="Schermate"></ul>
+</header>
+<main class="galleria" id="galleria"></main>
+<section class="gal-fondo" id="fondo"></section>
+
+<script>
+'use strict';
+/* ---------- Icone: set dell'app (ICONE in src/04-componenti.ts) + nuove nello stesso stile ---------- */
+const ICO = {
+  oggi: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  studio: '<path d="M3 8.5l9-4.5 9 4.5-9 4.5z"/><path d="M7 11v5c1.5 1.6 3.2 2.3 5 2.3s3.5-.7 5-2.3v-5M21 8.5V14"/>',
+  task: '<path d="M4 6.5l2 2 3.5-4M4 16.5l2 2 3.5-4M13 7h7M13 17h7"/>',
+  note: '<path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 20z"/><path d="M9 12h7M9 16h5"/>',
+  appunti: '<path d="M5 4.5h11.5l2.5 2.5v12.5H5z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/><path d="M14 3v3"/>',
+  altro: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  cerca: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  piu: '<path d="M12 5v14M5 12h14"/>',
+  sx: '<path d="M14.5 5l-7 7 7 7"/>',
+  dx: '<path d="M9.5 5l7 7-7 7"/>',
+  ripeti: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>',
+  campana: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  /* nuove (da aggiungere a ICONE se si realizza) */
+  mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/>',
+  stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
+  invia: '<path d="M4.5 12h14M12.5 6l6 6-6 6"/>',
+  voce: '<path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  evid: '<path d="M14.5 4.5l5 5-8 8h-5v-5z"/><path d="M4 20.5h9"/>',
+  libro: '<path d="M4 5.5c2.5-1 5.5-1 8 .8 2.5-1.8 5.5-1.8 8-.8v13c-2.5-1-5.5-1-8 .8-2.5-1.8-5.5-1.8-8-.8z"/><path d="M12 6.3v13"/>',
+  quiz: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.3M12 16.5v.1"/>',
+  carte: '<rect x="3.5" y="7.5" width="13" height="12" rx="2"/><path d="M7.5 4.5h11a2 2 0 0 1 2 2v9"/>',
+  spiega: '<path d="M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.6h5v-.6c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.5z"/>',
+  chiedi: '<path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5a2 2 0 0 1-2-2z"/>',
+  chiave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.5 2.5M14 9l2 2"/>',
+  occhio: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  cestino: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  scarica: '<path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/>',
+  lucchetto: '<rect x="5.5" y="10.5" width="13" height="10" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+  tastiera: '<rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17.5 10h.01M8 14h8"/>',
+  aiuto: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.3M12 16.5v.1"/>',
+  elenco: '<path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/>',
+  giu: '<path d="M6 9.5l6 6 6-6"/>',
+  spunta: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  silenzio: '<path d="M6 16.5V11a6 6 0 0 1 9.5-4.9M18 11v5.5l1.5 2h-12M10 20.5a2 2 0 0 0 4 0M4 4l16 16"/>',
+};
+const ico = (n, cls) => '<svg class="icona' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICO[n] || '') + '</svg>';
+
+/* ---------- Mascotte: anello, stella a 4 punte sopra, punte a rombo ai lati e sotto, occhi a mezzaluna ---------- */
+const OCCHI = {
+  neutra: '<path class="occhi" d="M23.5 37q3-4.6 6 0M34.5 37q3-4.6 6 0"/>',
+  felice: '<path class="occhi" d="M23.5 36.5q3-5 6 0M34.5 36.5q3-5 6 0M29.2 41.5q2.8 2.4 5.6 0"/>',
+  ascolto: '<path class="occhi" d="M23.5 37q3-4.6 6 0M34.5 37q3-4.6 6 0"/>',
+  pensa: '<path class="occhi" d="M24 32.6l4.6 3.2-4.6 3.2M40 32.6l-4.6 3.2 4.6 3.2"/>',
+  confusa: '<path class="occhi" d="M23.5 37q3-4.6 6 0M34.8 35.4h5.6M29.4 42.2q1.3-1.3 2.6 0t2.6 0"/>',
+  attenzione: '<path class="occhi" d="M24.5 35.6h4.5M35 35.6h4.5"/><circle cx="32" cy="41" r="1.4" fill="var(--m-occhi)"/>',
+};
+const SEGNO = { confusa: '<text class="segno" x="50" y="19">?</text>', attenzione: '<text class="segno" x="51" y="19">!</text>' };
+function masc(umore = 'neutra', etichetta) {
+  return '<svg class="masc" viewBox="0 0 64 64" data-umore="' + umore + '" ' + (etichetta ? 'role="img" aria-label="' + etichetta + '"' : 'aria-hidden="true"') + '>' +
+    '<g class="onde"><path d="M2 29q-3 6 0 12M-3.5 25.5q-5 9.5 0 19M62 29q3 6 0 12M67.5 25.5q5 9.5 0 19"/></g>' +
+    '<path class="punta" d="M8 35l5-5 5 5-5 5z"/><path class="punta" d="M46 35l5-5 5 5-5 5z"/><path class="punta" d="M32 49.5l4.2 4.6-4.2 4.6-4.2-4.6z"/>' +
+    '<circle class="anello" cx="32" cy="35" r="16.5"/><circle class="anello2" cx="32" cy="35" r="12.2"/>' +
+    '<path class="stella" d="M32 2.5l2.7 9.6 9.6 2.7-9.6 2.7L32 27.1l-2.7-9.6-9.6-2.7 9.6-2.7z"/>' +
+    (OCCHI[umore] || OCCHI.neutra) + (SEGNO[umore] || '') + '</svg>';
+}
+function umore(svgEl, u) { if (!svgEl) return; const t = document.createElement('div'); t.innerHTML = masc(u); const n = t.firstChild; n.setAttribute('class', svgEl.getAttribute('class')); svgEl.replaceWith(n); return n; }
+
+/* ---------- Servizi del browser (con ripiego silenzioso) ---------- */
+const RicVoce = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const VOCE = { rate: 1, pitch: 1, voce: null, leggi: true };
+function parla(testo) {
+  try { const s = window.speechSynthesis; if (!s || !window.SpeechSynthesisUtterance || !testo) return false;
+    s.cancel(); const u = new SpeechSynthesisUtterance(testo); u.lang = 'it-IT'; u.rate = VOCE.rate; u.pitch = VOCE.pitch; if (VOCE.voce) u.voice = VOCE.voce; s.speak(u); return true;
+  } catch (_) { return false; }
+}
+function taci() { try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {} }
+function vociIt() { try { return (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^it/i.test(v.lang)); } catch (_) { return []; } }
+/** Ascolta con SpeechRecognition se c'è; se manca, è negato o tace per 2,5 s, simula con il testo dimostrativo. */
+function ascolta(o) {
+  let chiuso = false, sim = false, ric = null, timer = null, attesa = null;
+  const simula = () => {
+    if (sim || chiuso) return; sim = true; try { ric && ric.abort(); } catch (_) {}
+    o.simulato && o.simulato();
+    const parole = o.demo.split(' '); let i = 0;
+    timer = setInterval(() => { if (chiuso) return clearInterval(timer); i++; o.parziale(parole.slice(0, i).join(' '), parole.slice(i, i + 1).join(' '));
+      if (i >= parole.length) { clearInterval(timer); chiuso = true; o.finale(o.demo); } }, 230);
+  };
+  if (RicVoce && !o.soloDemo) {
+    try {
+      ric = new RicVoce(); ric.lang = 'it-IT'; ric.interimResults = true; ric.continuous = false; let preso = false;
+      ric.onresult = e => { preso = true; clearTimeout(attesa); let fin = '', prov = '', finito = false;
+        for (let k = 0; k < e.results.length; k++) { const r = e.results[k]; if (r.isFinal) { fin += r[0].transcript; finito = true; } else prov += r[0].transcript; }
+        if (!chiuso) o.parziale(fin, prov); if (finito && !chiuso) { chiuso = true; o.finale((fin || prov).trim()); } };
+      ric.onerror = () => { if (!preso) simula(); };
+      ric.onend = () => { if (!preso) simula(); };
+      ric.start(); attesa = setTimeout(() => { if (!preso) simula(); }, 5000);
+    } catch (_) { simula(); }
+  } else simula();
+  return { ferma() { if (chiuso) return; chiuso = true; clearInterval(timer); clearTimeout(attesa); try { ric && ric.abort(); } catch (_) {} } };
+}
+
+/* ---------- Dati realistici (studente di medicina) ---------- */
+const OGGI_DATA = 'Domenica 13 dicembre';
+const HL = [
+  { c: 'giallo', t: 'Il potenziale di riposo di un neurone è di circa −70 mV', p: 42 },
+  { c: 'verde', t: 'periodo refrattario assoluto: nessuno stimolo, per quanto intenso, può generare un nuovo potenziale d\'azione', p: 42 },
+  { c: 'rosa', t: 'iperpolarizzazione postuma', p: 42 },
+  { c: 'azzurro', t: 'scambia 3 Na⁺ in uscita con 2 K⁺ in entrata a spese di ATP', p: 42 },
+  { c: 'arancio', t: 'non produce direttamente il potenziale d\'azione', p: 42 },
+  { c: 'giallo', t: 'La soglia si raggiunge intorno a −55 mV', p: 42 },
+  { c: 'giallo', t: 'Le sinapsi chimiche sono unidirezionali', p: 45 },
+  { c: 'giallo', t: 'La velocità di conduzione cresce con il diametro dell\'assone e con la mielina', p: 44 },
+  { c: 'verde', t: 'Conduzione saltatoria: il potenziale salta da un nodo di Ranvier al successivo', p: 44 },
+  { c: 'giallo', t: 'L\'acetilcolina è il neurotrasmettitore della placca motrice', p: 51 },
+  { c: 'azzurro', t: 'Esempio: la lidocaina blocca i canali del Na⁺ e ferma la conduzione del dolore', p: 46 },
+  { c: 'giallo', t: 'Il calcio entra nel terminale presinaptico e fa liberare le vescicole', p: 50 },
+  { c: 'rosa', t: 'sommazione temporale e spaziale', p: 48 },
+];
+const COLORI = { giallo: 'Da ricordare', verde: 'Definizione', rosa: 'Dubbio', azzurro: 'Esempio', arancio: 'Da chiedere' };
+const COLORI_BREVE = { giallo: 'Ricorda', verde: 'Definizione', rosa: 'Dubbio', azzurro: 'Esempio', arancio: 'Chiedi' };
+const AGGETT = { giallo: 'gialle', verde: 'verdi', rosa: 'rosa', azzurro: 'azzurre', arancio: 'arancioni' };
+
+/* ---------- Pezzi comuni ---------- */
+function barraEsame() {
+  const p = 3.5, oggi = '46%';
+  const segm = Array.from({ length: 7 }, (_, i) => '<span class="passo"><i style="transform:scaleX(' + Math.max(0, Math.min(1, p - i)) + ')"></i></span>').join('');
+  return '<div class="barra" role="img" aria-label="Programma: step 4 di 7; oggi al 46% del tempo verso l\'esame"><div class="passi">' + segm + '</div><div class="tacche">' +
+    Array.from({ length: 29 }, (_, i) => '<s class="' + (i % 7 === 0 ? 'lunga' : '') + '"></s>').join('') + '</div><span class="oggi-segno" style="left:' + oggi + '"></span></div>';
+}
+function schede(attiva) {
+  const v = [['oggi', 'Oggi'], ['cal', 'Calendario'], ['studio', 'Studio'], ['appunti', 'Appunti'], ['altro', 'Altro']];
+  return '<nav class="schede" aria-label="Sezioni">' + v.map(([k, n]) => '<button type="button" data-tab="' + k + '"' + (k === attiva ? ' aria-current="page"' : '') + '>' + ico(k) + '<span>' + n + '</span></button>').join('') + '</nav>';
+}
+function oggiCorpo() {
+  return '<header class="testata"><div><p class="meta">' + OGGI_DATA + '</p><h1 class="titolo">Oggi</h1></div>' +
+    '<div class="azioni"><button class="ico-btn" aria-label="Cerca">' + ico('cerca') + '</button><button class="ico-btn" aria-label="Promemoria">' + ico('campana') + '</button></div></header>' +
+    '<section class="esame" aria-label="Esame di Fisiologia"><div class="esame-alto"><div class="esame-giorni"><span class="num">28</span><span>giorni all\'esame</span></div><p class="meta">Fisiologia · 10 gen</p></div>' +
+    barraEsame() + '<p class="esame-nota"><b>Step 4 di 7</b> · un giorno avanti sul piano</p></section>' +
+    '<section class="carta adesso" aria-label="Adesso"><div class="alto"><p class="meta">Adesso · 25 min</p><span class="pagina-tag">p. 42</span></div>' +
+    '<h2 class="h2">Potenziale d\'azione</h2><p class="sotto">Fisiologia, cap. 4 · 12 domande dal libro</p>' +
+    '<div class="riga-btn"><button class="btn btn-studia">Studia</button><button class="btn testo">Altra durata</button></div></section>' +
+    '<h3 class="sezione">In calendario</h3><ul class="agenda">' +
+    '<li><span class="ora">09:00</span><span class="cosa">Lezione di anatomia<small>Aula 3 · fino alle 11:00</small></span></li>' +
+    '<li><span class="ora">15:30</span><span class="cosa">Flashcard<small>14 in scadenza oggi</small></span></li>' +
+    '<li><span class="ora">18:00</span><span class="cosa">Ripasso di biochimica<small>Glicolisi · 40 min</small></span></li></ul>';
+}
+function dock() {
+  return '<div class="dock"><button class="masc-btn ha-lungo" aria-label="Mascotte: apri la chat. Tieni premuto per le scorciatoie">' + masc('neutra') + '</button>' +
+    '<button class="dock-campo" aria-label="Chiedi, aggiungi o parla"><span>Chiedi, aggiungi o parla</span><small>Es. «sposta il ripasso a giovedì»</small></button>' +
+    '<button class="mic" aria-label="Parla con la mascotte">' + ico('mic') + '</button></div>';
+}
+function schermoOggi() { return '<div class="fondo"></div><div class="vista">' + oggiCorpo() + '</div>' + dock() + schede('oggi'); }
+function avviso(tel, testo, azioni = [], ms = 5000) {
+  tel.querySelectorAll('.avviso').forEach(a => a.remove());
+  const a = document.createElement('div'); a.className = 'avviso'; a.setAttribute('role', 'status');
+  a.innerHTML = '<span>' + testo + '</span>' + azioni.map((x, i) => '<button class="btn testo" data-i="' + i + '">' + x.testo + '</button>').join('');
+  a.querySelectorAll('button').forEach(b => b.onclick = () => { a.remove(); azioni[+b.dataset.i].fn(); });
+  tel.appendChild(a); setTimeout(() => a.remove(), ms);
+}
+function foglio(tel, titolo, contenuto, opz = {}) {
+  chiudiFoglio(tel);
+  const v = document.createElement('div'); v.className = 'velo'; v.onclick = () => chiudiFoglio(tel);
+  const f = document.createElement('section'); f.className = 'foglio'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', titolo);
+  f.innerHTML = '<div class="maniglia"></div><div class="foglio-testa">' + (opz.masc ? '<span style="width:36px;height:36px;display:block">' + masc(opz.masc) + '</span>' : '') + '<h3>' + titolo + '</h3><button class="ico-btn" data-chiudi aria-label="Chiudi">' + ico('x') + '</button></div>';
+  if (typeof contenuto === 'string') f.insertAdjacentHTML('beforeend', contenuto); else f.appendChild(contenuto);
+  f.querySelector('[data-chiudi]').onclick = () => chiudiFoglio(tel);
+  tel.appendChild(v); tel.appendChild(f); return f;
+}
+function chiudiFoglio(tel) { tel.querySelectorAll(':scope > .velo, :scope > .foglio').forEach(e => e.remove()); }
+function vai(id) { const f = document.getElementById('s-' + id); if (!f) return; f.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); f.classList.remove('lampo'); void f.offsetWidth; f.classList.add('lampo'); }
+function orario(min) { const d = new Date(Date.now() + min * 60000); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/* ---------- Tocco prolungato (come lungo() di src/08-lungo.ts: anche tasto destro e tasto Menu) ---------- */
+function lungo(el, fn, tocco) {
+  let t = null, fatto = false;
+  el.addEventListener('pointerdown', () => { fatto = false; t = setTimeout(() => { fatto = true; fn(); }, 500); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => el.addEventListener(e, () => clearTimeout(t)));
+  el.addEventListener('contextmenu', e => { e.preventDefault(); clearTimeout(t); fatto = true; fn(); });
+  el.addEventListener('click', e => { if (fatto) { e.preventDefault(); fatto = false; return; } tocco && tocco(e); });
+}
+
+/* ---------- Scheda-azione confermabile ---------- */
+function cartaAzione(tel, o) {
+  const v = Object.assign({}, o.valori || {}); const c = document.createElement('div'); c.className = 'azione';
+  c.dataset.strumento = o.strumento;
+  const testa = (txt, icona = 'lucchetto') => '<p class="az-meta">' + ico(icona) + txt + '</p>';
+  const righe = () => '<dl class="az-righe">' + o.righe(v).map(([k, x]) => '<div><dt>' + k + '</dt><dd>' + x + '</dd></div>').join('') + '</dl>';
+  function stato(s) {
+    c.dataset.stato = s;
+    if (s === 'attesa') c.innerHTML = testa('Da confermare · non parte da sola') + '<h3 class="az-tit">' + o.titolo(v) + '</h3>' + righe() +
+      '<div class="az-btn"><button class="btn" data-a="avvia">' + (o.verbo || 'Avvia') + '</button>' + (o.campi ? '<button class="btn tenue" data-a="modifica">Modifica</button>' : '') + '<button class="btn testo" data-a="annulla">Annulla</button></div>';
+    if (s === 'modifica') c.innerHTML = testa('Modifica prima di avviare', 'evid') + '<div class="az-campi">' + o.campi.map(f => '<label>' + f.label +
+      (f.tipo === 'area' ? '<textarea data-k="' + f.k + '">' + esc(v[f.k]) + '</textarea>' : '<input data-k="' + f.k + '" type="' + (f.tipo || 'text') + '" value="' + esc(v[f.k]) + '"' + (f.min ? ' min="' + f.min + '" max="' + f.max + '" inputmode="numeric"' : '') + '>') + '</label>').join('') + '</div>' +
+      '<div class="az-btn"><button class="btn" data-a="avvia">' + (o.verbo || 'Avvia') + '</button><button class="btn testo" data-a="indietro">Indietro</button></div>';
+    if (s === 'corso') { c.innerHTML = testa(o.corso || 'In corso…', 'ripeti') + '<h3 class="az-tit">' + o.titolo(v) + '</h3><div class="az-barra" role="progressbar" aria-label="Avanzamento"><i></i></div>';
+      const i = c.querySelector('.az-barra i'); [.3, .65, 1].forEach((k, n) => setTimeout(() => { i.style.transform = 'scaleX(' + k + ')'; }, 120 + n * 300)); setTimeout(() => stato('fatto'), 1150); }
+    if (s === 'fatto') { c.innerHTML = '<p class="az-meta"><svg class="icona spunta-d" viewBox="0 0 24 24" aria-hidden="true">' + ICO.spunta + '</svg>Fatto</p><h3 class="az-tit">' + o.esito(v) + '</h3>' +
+      '<div class="az-btn">' + (o.apri ? '<button class="btn" data-a="apri">' + o.apri.testo + '</button>' : '') + '<button class="btn testo" data-a="disfa">Annulla</button></div>';
+      o.parlaEsito && VOCE.leggi && c.closest('[data-legge="1"]') && parla(o.esito(v).replace(/<[^>]+>/g, '')); }
+    if (s === 'annullata') c.innerHTML = testa('Annullata · non ho cambiato nulla', 'x') + '<h3 class="az-tit">' + o.titolo(v) + '</h3><div class="az-btn"><button class="btn tenue" data-a="rifai">Rifai la proposta</button></div>';
+    c.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+      const a = b.dataset.a;
+      if (a === 'avvia') { c.querySelectorAll('[data-k]').forEach(f => { v[f.dataset.k] = f.type === 'number' ? Math.max(+f.min || 1, Math.min(+f.max || 999, +f.value || 1)) : f.value.trim() || v[f.dataset.k]; }); stato('corso'); }
+      if (a === 'modifica') { stato('modifica'); const f = c.querySelector('[data-k]'); f && f.focus(); }
+      if (a === 'indietro' || a === 'rifai') stato('attesa');
+      if (a === 'annulla') stato('annullata');
+      if (a === 'disfa') { stato('annullata'); avviso(tel, o.disfatto || 'Annullato: tutto com\'era prima.'); }
+      if (a === 'apri') o.apri.fn();
+    });
+  }
+  stato(o.stato || 'attesa'); return c;
+}
+
+/* ---------- Motore delle risposte preimpostate ---------- */
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const SUGG = [
+  'Cosa ho oggi?', 'Come faccio a studiare solo un capitolo?', 'Crea 10 domande sulla pagina 42 di Fisiologia', 'Sposta il ripasso di Biochimica a giovedì',
+  'Fammi una flashcard sulla soglia', 'Studia 25 minuti', 'Apri la Biblioteca', 'Perché ho sbagliato la domanda sul potassio?', 'Come si usa l\'evidenziatore?',
+];
+const SERVE_CHIAVE = { domande: 1, flashcard: 1, qgialle: 1, spiega: 1 };
+function capisci(t) {
+  const n = norm(t);
+  if (/gialle|verdi|evidenziazion/.test(n) && /quiz/.test(n)) return 'qgialle';
+  if (/evidenzi|colori/.test(n)) return 'evidenz';
+  if (/capitolo|solo una parte|restring/.test(n)) return 'capitolo';
+  if (/scorciatoi|tieni premut/.test(n)) return 'scorciatoie';
+  if (/perche|sbagliat/.test(n)) return 'perche';
+  if (/dove .*chiave|chiave/.test(n)) return 'dovechiave';
+  if (/domande|quiz/.test(n)) return 'domande';
+  if (/sposta|rimanda/.test(n)) return 'sposta';
+  if (/flashcard|carta su|carta sulla/.test(n)) return 'flashcard';
+  if (/studia|sessione|minuti/.test(n)) return 'studia';
+  if (/(^|\s)(apri|vai|portami)\b/.test(n)) return 'apri';
+  if (/oggi|programma|agenda|cosa ho/.test(n)) return 'oggi';
+  if (/spieg|cos.e |parole semplici|come funziona|pompa/.test(n)) return 'spiega';
+  if (/ciao|grazie|buongiorno|buonasera/.test(n)) return 'saluto';
+  return null;
+}
+const MATERIE = ['fisiologia', 'biochimica', 'anatomia', 'istologia', 'chimica'];
+const maiusc = s => s.charAt(0).toUpperCase() + s.slice(1);
+function materia(n, d) { const m = MATERIE.find(x => n.includes(x)); return maiusc(m || d); }
+const GIORNI = ['domenica', 'lunedi', 'martedi', 'mercoledi', 'giovedi', 'venerdi', 'sabato'];
+const GIORNI_OK = { lunedi: 'lunedì 14', martedi: 'martedì 15', mercoledi: 'mercoledì 16', giovedi: 'giovedì 17', venerdi: 'venerdì 18', sabato: 'sabato 19', domenica: 'domenica 20', domani: 'lunedì 14' };
+/** Restituisce {umore, html, parlato, lega(el)} */
+function risposta(testo, ctx) {
+  const id = capisci(testo), n = norm(testo), tel = ctx.tel;
+  if (!ctx.chiave && SERVE_CHIAVE[id]) return senzaChiave(testo, ctx);
+  const fonteGuida = (v) => '<p class="fonte">' + ico('libro') + 'Dalla guida dell\'app · voce «' + v + '» · funziona senza chiave</p>';
+  switch (id) {
+    case 'oggi': return { umore: 'felice', parlato: 'Oggi hai la lezione di anatomia alle 9, quattordici flashcard alle 15 e 30 e il ripasso di biochimica alle 18. Adesso nel piano c\'è il potenziale d\'azione.',
+      html: '<p>Oggi hai:</p><ul class="lista"><li><b>09:00</b> lezione di anatomia, aula 3</li><li><b>15:30</b> 14 flashcard in scadenza</li><li><b>18:00</b> ripasso di biochimica</li></ul><p>Adesso nel piano: <b>Potenziale d\'azione</b>, 25 minuti.</p><div class="riga"><button class="btn" data-x="studia">Studia ora</button><button class="btn testo" data-x="cal">Apri il calendario</button></div>',
+      lega: el => { el.querySelector('[data-x="studia"]').onclick = () => ctx.chiedi('Studia 25 minuti'); el.querySelector('[data-x="cal"]').onclick = () => ctx.chiedi('Apri il calendario'); } };
+    case 'capitolo': return { umore: 'neutra', parlato: 'Tieni premuto Studia in Oggi, poi apri Restringi e scegli materia, step o capitolo.',
+      html: '<p>Per studiare solo una parte:</p><ol class="passi-howto"><li>In Oggi <b>tieni premuto «Studia»</b>.</li><li>Scegli durata o tipo: flashcard, errori, simulazione.</li><li>Apri <b>«Restringi»</b> e scegli materia, step o capitolo.</li><li>Tocca «Inizia». Senza scelte attingo a tutto il piano.</li></ol>' + fonteGuida('restringi') +
+        '<div class="riga"><button class="btn" data-x="vedi">' + ico('occhio') + 'Fammelo vedere</button></div>',
+      lega: el => { el.querySelector('[data-x="vedi"]').onclick = () => guida(tel, 'studia'); } };
+    case 'scorciatoie': return { umore: 'neutra', parlato: 'Tieni premuta una sezione della barra in basso: si apre la tendina con le sue scorciatoie.',
+      html: '<p>Tieni premuta una sezione della barra in basso: si apre la tendina con le sue scorciatoie. Funziona anche con il tasto destro.</p>' + fonteGuida('barra') + '<div class="riga"><button class="btn" data-x="vedi">' + ico('occhio') + 'Fammelo vedere</button></div>',
+      lega: el => { el.querySelector('[data-x="vedi"]').onclick = () => guida(tel, 'barra'); } };
+    case 'evidenz': return { umore: 'felice', parlato: 'Nel lettore seleziona una frase e scegli un colore. Giallo da ricordare, verde definizione, rosa dubbio, azzurro esempio, arancio da chiedere.',
+      html: '<ol class="passi-howto"><li>Nel lettore <b>seleziona una frase</b>.</li><li>Scegli il colore: <span class="pt" data-c="giallo"></span> da ricordare, <span class="pt" data-c="verde"></span> definizione, <span class="pt" data-c="rosa"></span> dubbio, <span class="pt" data-c="azzurro"></span> esempio, <span class="pt" data-c="arancio"></span> da chiedere.</li><li>Le ritrovi in <b>«Le mie evidenziazioni»</b>, anche per farci un quiz.</li></ol>' +
+        '<div class="riga"><button class="btn" data-x="lett">' + ico('libro') + 'Apri il lettore</button></div>',
+      lega: el => { el.querySelector('[data-x="lett"]').onclick = () => vai('lettore'); } };
+    case 'perche': return { umore: 'pensa', parlato: 'Hai scelto l\'ingresso di sodio, ma dopo il picco il sodio si inattiva: è l\'uscita di potassio a riportare la membrana negativa. Pagina 42.',
+      html: '<p>Hai scelto <b>ingresso di Na⁺</b>. Il sodio entra nella fase ascendente; dopo il picco i suoi canali si inattivano. Il libro dice:</p><blockquote>«L\'uscita di K⁺ riporta la membrana verso valori negativi: è la ripolarizzazione.»<cite>Fisiologia, cap. 4 · p. 42</cite></blockquote>' +
+        '<p class="fonte">' + ico('libro') + 'Spiegato dalla frase del libro · anche senza AI</p><div class="riga"><button class="btn" data-x="lez">Lezione passo passo</button><button class="btn testo" data-x="rifai">Rifai la domanda</button></div>',
+      lega: el => { el.querySelector('[data-x="lez"]').onclick = () => vai('quiz'); el.querySelector('[data-x="rifai"]').onclick = () => vai('quiz'); } };
+    case 'domande': {
+      const nn = +((n.match(/(\d+)\s*domand/) || [])[1] || 10), pg = (n.match(/pagin[ae]\s*(\d+(?:\s*-\s*\d+)?)/) || [])[1] || '42', m = materia(n, 'fisiologia');
+      return { umore: 'felice', parlato: 'Creo ' + nn + ' domande sulla pagina ' + pg + ' di ' + m + '. Tocca Avvia per confermare.', html: '<p>Ecco cosa farei. Parte solo se confermi.</p>', carta: cartaAzione(tel, {
+        strumento: 'genera_domande', valori: { n: nn, pag: pg, m },
+        titolo: v => 'Creo ' + v.n + ' domande sulla pagina ' + v.pag + ' di ' + v.m, righe: v => [['Fonte', v.m + ', cap. 4 · p. ' + v.pag], ['Tipo', 'Scelta multipla, 5 opzioni'], ['Livello', 'Misto, con la frase del libro'], ['Costo', 'circa 1 centesimo con Claude']],
+        campi: [{ k: 'n', label: 'Quante domande', tipo: 'number', min: 1, max: 50 }, { k: 'pag', label: 'Pagine' }],
+        corso: 'Scrivo le domande e controllo le fonti…', esito: v => v.n + ' domande pronte su p. ' + v.pag, apri: { testo: 'Inizia il quiz', fn: () => vai('quiz') }, parlaEsito: true }) };
+    }
+    case 'sposta': {
+      const g = (GIORNI.find(x => n.includes(x)) || (n.includes('domani') ? 'domani' : 'giovedi')), m = materia(n, 'biochimica');
+      return { umore: 'neutra', parlato: 'Sposto il ripasso di ' + m + ' a ' + GIORNI_OK[g].replace(/ \d+/, '') + ' alle 18. Confermi?', html: '<p>Giovedì alle 18 sei libero. Sposto così?</p>', carta: cartaAzione(tel, {
+        strumento: 'sposta_ripasso', valori: { m, g: GIORNI_OK[g] },
+        titolo: v => 'Sposto il ripasso di ' + v.m + ' a ' + v.g + ' dicembre', righe: v => [['Ora', 'Oggi, 18:00'], ['Dopo', maiusc(v.g) + ', 18:00 · libero'], ['Effetto', 'Le carte di glicolisi slittano di 4 giorni; l\'esame resta il 10 gen']],
+        campi: [{ k: 'g', label: 'Nuovo giorno' }], verbo: 'Sposta', corso: 'Sposto e ricalcolo i ripassi…', esito: v => 'Ripasso spostato a ' + v.g + ' dicembre, 18:00', apri: { testo: 'Vedi nel calendario', fn: () => avviso(tel, 'Nel prototipo: qui si apre il Calendario su giovedì.') }, disfatto: 'Ripasso rimesso a oggi alle 18:00.' }) };
+    }
+    case 'flashcard': if (/pompa/.test(n)) return { umore: 'felice', parlato: 'Ecco una flashcard sulla pompa sodio potassio.', html: '<p>Bozza dalla pagina 42.</p>', carta: cartaAzione(tel, { strumento: 'crea_flashcard', valori: { f: 'Che cosa scambia la pompa Na⁺/K⁺-ATPasi a ogni ciclo?', r: '3 Na⁺ in uscita e 2 K⁺ in entrata, consumando 1 ATP.' }, titolo: () => 'Creo questa flashcard', righe: v => [['Fronte', esc(v.f)], ['Retro', esc(v.r)], ['Mazzo', 'Fisiologia · cap. 4 · p. 42']], campi: [{ k: 'f', label: 'Fronte', tipo: 'area' }, { k: 'r', label: 'Retro', tipo: 'area' }], verbo: 'Salva', corso: 'Salvo nel mazzo…', esito: () => 'Flashcard salvata nel mazzo di Fisiologia' }) };
+      return { umore: 'felice', parlato: 'Ho preparato una flashcard sulla soglia. Controllala e salvala.', html: '<p>Bozza dalla pagina 42. Controllala prima di salvarla.</p>', carta: cartaAzione(tel, {
+      strumento: 'crea_flashcard', valori: { f: 'A quale potenziale di membrana si raggiunge la soglia in un neurone?', r: 'Circa −55 mV: si aprono i canali del Na⁺ voltaggio-dipendenti.' },
+      titolo: () => 'Creo questa flashcard', righe: v => [['Fronte', esc(v.f)], ['Retro', esc(v.r)], ['Mazzo', 'Fisiologia · cap. 4 · p. 42']],
+      campi: [{ k: 'f', label: 'Fronte', tipo: 'area' }, { k: 'r', label: 'Retro', tipo: 'area' }], verbo: 'Salva', corso: 'Salvo nel mazzo…', esito: () => 'Flashcard salvata nel mazzo di Fisiologia', apri: { testo: 'Vedi il mazzo', fn: () => vai('flashcard') } }) };
+    case 'studia': {
+      const min = +((n.match(/(\d+)\s*min/) || [])[1] || 25);
+      return { umore: 'felice', parlato: 'Avvio Studia per ' + min + ' minuti sul potenziale d\'azione. Tocca Avvia.', html: '<p>Lo prendo dal piano di oggi.</p>', carta: cartaAzione(tel, {
+        strumento: 'avvia_sessione', valori: { min },
+        titolo: v => 'Avvio «Studia» per ' + v.min + ' minuti', righe: v => [['Cosa', 'Potenziale d\'azione · 12 domande'], ['Fine', 'alle ' + orario(v.min)], ['Avvisi', 'silenziati fino alla fine']],
+        campi: [{ k: 'min', label: 'Minuti', tipo: 'number', min: 5, max: 120 }], corso: 'Preparo la sessione…', esito: v => 'Sessione di ' + v.min + ' minuti avviata', apri: { testo: 'Vai alla domanda 1', fn: () => vai('quiz') } }) };
+    }
+    case 'apri': {
+      const viste = { biblioteca: 'Biblioteca', calendario: 'Calendario', studio: 'Studio', appunti: 'Appunti', impostazioni: 'Impostazioni', lettore: 'Lettore', errori: 'Errori' };
+      const k = Object.keys(viste).find(x => n.includes(x)) || 'biblioteca';
+      return { umore: 'neutra', parlato: 'Ho aperto ' + viste[k] + '.', html: '<p class="az-meta"><svg class="icona spunta-d" viewBox="0 0 24 24" aria-hidden="true">' + ICO.spunta + '</svg>Fatto, senza conferma</p><p>Ho aperto <b>' + viste[k] + '</b>. Aprire una sezione non cambia i tuoi dati, quindi non chiedo conferma.</p><div class="riga"><button class="btn tenue" data-x="torna">' + ico('sx') + 'Torna qui</button></div>',
+        lega: el => { el.querySelector('[data-x="torna"]').onclick = () => avviso(tel, 'Sei di nuovo nella chat.'); } };
+    }
+    case 'qgialle': {
+      const col = /verdi/.test(n) ? 'verde' : 'giallo', k = HL.filter(h => h.c === col).length;
+      return { umore: 'felice', parlato: 'Creo un quiz dalle tue ' + k + ' frasi ' + AGGETT[col] + '.', html: '<p>Uso solo le frasi che hai evidenziato.</p>', carta: cartaAzione(tel, {
+        strumento: 'quiz_da_evidenziazioni', valori: { n: k * 2 },
+        titolo: v => 'Creo ' + v.n + ' domande dalle tue ' + k + ' frasi ' + AGGETT[col], righe: () => [['Fonte', 'Fisiologia · p. 42–51'], ['Colore', COLORI[col]], ['Tipo', 'Scelta multipla e completamento']],
+        campi: [{ k: 'n', label: 'Quante domande', tipo: 'number', min: 1, max: 40 }], corso: 'Scrivo le domande dalle evidenziazioni…', esito: v => v.n + ' domande pronte dalle frasi ' + AGGETT[col], apri: { testo: 'Inizia il quiz', fn: () => vai('quiz') } }) };
+    }
+    case 'dovechiave': return { umore: 'neutra', parlato: 'Altro, Studio e AI, Assistente AI. Incolla la chiave, tocca Prova e poi Salva.',
+      html: '<ol class="passi-howto"><li>Apri <b>Altro › Studio e AI › Assistente AI</b>.</li><li>Incolla la chiave Claude (inizia con sk-ant-).</li><li>Tocca <b>Prova</b>, poi <b>Salva</b>.</li></ol><div class="riga"><button class="btn" data-x="k">' + ico('chiave') + 'Apri Assistente AI</button></div>',
+      lega: el => { el.querySelector('[data-x="k"]').onclick = () => vai('chiave'); } };
+    case 'spiega': return { umore: 'pensa', parlato: 'In parole semplici: la pompa sodio potassio è il riordinatore della cellula.',
+      html: '<p>In parole semplici: la pompa sodio-potassio è il <b>riordinatore</b> della cellula. Non fa partire il segnale, ma dopo ogni scarica rimette i ioni al loro posto, 3 Na⁺ fuori e 2 K⁺ dentro, pagando con ATP.</p><blockquote>«…mantiene nel tempo i gradienti su cui si basa tutto il processo.»<cite>Fisiologia, cap. 4 · p. 42</cite></blockquote><p class="fonte">' + ico('chiedi') + 'Con Claude · cita sempre la pagina</p><div class="riga"><button class="btn tenue" data-x="fc">Fanne una flashcard</button></div>',
+      lega: el => { el.querySelector('[data-x="fc"]').onclick = () => ctx.chiedi('Fammi una flashcard sulla pompa'); } };
+    case 'saluto': return { umore: 'felice', parlato: 'Ciao. Chiedimi di studiare, di creare domande o come si usa l\'app.', html: '<p>Ciao. Posso avviare lo studio, creare domande e flashcard, spostare ripassi o spiegarti come si usa l\'app.</p>' };
+    default: return { umore: 'confusa', parlato: 'Nel prototipo rispondo solo ad alcune domande. Prova una di quelle qui sotto.',
+      html: '<p>Nel prototipo so rispondere solo ad alcune domande: «' + esc(testo) + '» non è tra queste. Nell\'app vera, con la chiave, ci penserebbe Claude.</p><p>Prova «Altre domande» qui sotto.</p>' };
+  }
+}
+function senzaChiave(testo, ctx) {
+  return { umore: 'confusa', parlato: 'Per questo mi serve la tua chiave Claude. Senza, so ancora guidarti nell\'app, aprire sezioni e avviare lo studio.',
+    html: '<div class="masc-grande-msg">' + masc('confusa') + '</div><p>Per <b>scrivere domande, flashcard o spiegazioni nuove</b> mi serve la tua chiave Claude. Senza chiave so ancora:</p>' +
+      '<ul class="lista"><li>dirti come si usa l\'app, passo per passo</li><li>aprire sezioni e avviare «Studia»</li><li>creare eventi e promemoria</li><li>«Perché ho sbagliato» con la frase del libro</li></ul>' +
+      '<div class="riga"><button class="btn" data-x="k">' + ico('chiave') + 'Metti la chiave</button><button class="btn testo" data-x="dove">Dove si mette?</button></div>',
+    lega: el => { el.querySelector('[data-x="k"]').onclick = () => vai('chiave'); el.querySelector('[data-x="dove"]').onclick = () => ctx.chiedi('Dove metto la chiave?'); } };
+}
+
+/* ---------- Chat ---------- */
+function montaChat(box, cfg) {
+  const tel = cfg.tel || box.closest('.tel');
+  const ctx = { tel, chiave: cfg.chiave !== false, chiedi: null };
+  const c = document.createElement('div'); c.className = 'chat'; c.dataset.legge = cfg.legge ? '1' : '0';
+  c.innerHTML = '<header class="chat-testa">' + masc(ctx.chiave ? 'neutra' : 'confusa') +
+    '<div class="chat-nome"><b>Mascotte</b><p class="meta">' + (ctx.chiave ? '<i></i>Claude · Haiku 5.5' : '<i class="spento"></i>Senza chiave · comandi dell\'app') + (cfg.contesto ? ' · ' + cfg.contesto : '') + '</p></div>' +
+    '<button class="ico-btn" data-voce aria-pressed="' + (cfg.legge ? 'true' : 'false') + '" aria-label="Leggi le risposte ad alta voce">' + ico('voce') + '</button>' +
+    (cfg.chiudi ? '<button class="ico-btn" data-chiudi aria-label="Chiudi la chat">' + ico('x') + '</button>' : '') + '</header>' +
+    '<div class="chat-flusso" aria-live="polite"></div><div class="chat-sugg"></div>' +
+    '<form class="chat-riga"><input type="text" enterkeyhint="send" autocomplete="off" placeholder="Scrivi o tocca il microfono" aria-label="Messaggio per la mascotte"><button type="button" class="ico-btn" data-mic aria-pressed="false" aria-label="Parla">' + ico('mic') + '</button><button type="submit" class="ico-btn invia" aria-label="Invia">' + ico('invia') + '</button></form>';
+  box.appendChild(c);
+  const flusso = c.querySelector('.chat-flusso'), form = c.querySelector('form'), inp = form.querySelector('input'), sugg = c.querySelector('.chat-sugg');
+  const chiesti = new Set();
+  const testaMasc = () => c.querySelector('.chat-testa .masc');
+  function msgUtente(t) { const m = document.createElement('div'); m.className = 'msg utente'; m.textContent = t; flusso.appendChild(m); }
+  function msgMasc(r) {
+    const m = document.createElement('div'); m.className = 'msg masc-msg'; m.innerHTML = masc(r.umore || 'neutra') + '<div class="bolla">' + r.html + '</div>';
+    if (r.carta) m.querySelector('.bolla').appendChild(r.carta); r.lega && r.lega(m); flusso.appendChild(m); return m;
+  }
+  function scorri() { flusso.scrollTop = flusso.scrollHeight; }
+  function chiedi(t, subito) {
+    t = t.trim(); if (!t) return; chiesti.add(t); msgUtente(t); disegnaSugg();
+    const r = risposta(t, ctx);
+    if (subito) { msgMasc(r); scorri(); return; }
+    const p = document.createElement('div'); p.className = 'msg masc-msg'; p.innerHTML = masc('pensa') + '<div class="pensa">Ci penso…</div>'; flusso.appendChild(p); scorri();
+    umore(testaMasc(), 'pensa');
+    setTimeout(() => { p.remove(); const m = msgMasc(r); umore(testaMasc(), r.umore === 'confusa' ? 'confusa' : 'neutra'); flusso.scrollTop = Math.max(0, m.offsetTop - 8);
+      if (c.querySelector('[data-voce]').getAttribute('aria-pressed') === 'true') parla(r.parlato); }, 550);
+  }
+  ctx.chiedi = t => chiedi(t);
+  function disegnaSugg() {
+    const liberi = SUGG.filter(s => !chiesti.has(s)).sort((a, b) => a.length - b.length).slice(0, 2);
+    sugg.innerHTML = liberi.map(s => '<button type="button" class="chip">' + s + '</button>').join('') + '<button type="button" class="chip altre" aria-haspopup="dialog">Altre domande' + ico('giu') + '</button>';
+    sugg.querySelectorAll('.chip:not(.altre)').forEach(b => b.onclick = () => chiedi(b.textContent));
+    sugg.querySelector('.altre').onclick = () => {
+      const f = foglio(tel, 'Prova a chiedere', '<ul class="voci">' + SUGG.map((s, i) => '<li><button data-i="' + i + '">' + ico(i % 3 === 1 ? 'aiuto' : i % 3 === 2 ? 'evid' : 'chiedi') + '<span>' + s + '</span></button></li>').join('') + '</ul>', { masc: 'felice' });
+      f.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { chiudiFoglio(tel); chiedi(SUGG[+b.dataset.i]); });
+    };
+  }
+  form.onsubmit = e => { e.preventDefault(); const t = inp.value; inp.value = ''; chiedi(t); };
+  c.querySelector('[data-voce]').onclick = e => { const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); if (!on) taci(); avviso(tel, on ? 'Leggo ad alta voce le risposte.' : 'Risposte solo scritte.', [], 2200); };
+  const chiudiBtn = c.querySelector('[data-chiudi]'); if (chiudiBtn) chiudiBtn.onclick = () => { taci(); cfg.chiudi(); };
+  // microfono nella riga: trascrizione dentro la riga stessa
+  let sess = null;
+  const micBtn = form.querySelector('[data-mic]');
+  micBtn.onclick = () => {
+    if (sess) { sess.ferma(); sess = null; finisciAscolto(); return; }
+    micBtn.setAttribute('aria-pressed', 'true'); micBtn.setAttribute('aria-label', 'Ferma');
+    inp.hidden = true; const a = document.createElement('div'); a.className = 'ascoltando'; a.innerHTML = masc('ascolto') + '<span>Ti ascolto…</span>'; form.prepend(a);
+    umore(testaMasc(), 'ascolto');
+    sess = ascolta({ demo: cfg.demoVoce || 'Fammi una flashcard sulla soglia',
+      parziale: (f, p) => { a.querySelector('span').textContent = (f + ' ' + (p || '')).trim() || 'Ti ascolto…'; const m = a.querySelector('.masc'); m.classList.remove('batte'); void m.getBoundingClientRect(); m.classList.add('batte'); },
+      finale: t => { sess = null; finisciAscolto(); chiedi(t); },
+      simulato: () => avviso(tel, 'Microfono non disponibile qui: uso una frase dimostrativa.', [], 2600) });
+  };
+  function finisciAscolto() { micBtn.setAttribute('aria-pressed', 'false'); micBtn.setAttribute('aria-label', 'Parla'); form.querySelector('.ascoltando')?.remove(); inp.hidden = false; umore(testaMasc(), ctx.chiave ? 'neutra' : 'confusa'); }
+  (cfg.saluto ? [cfg.saluto] : []).forEach(h => msgMasc({ umore: 'felice', html: h }));
+  (cfg.iniziali || []).forEach(t => chiedi(t, true));
+  disegnaSugg();
+  flusso.scrollTop = cfg.scorriInizio ? 0 : flusso.scrollHeight;
+  return { chiedi, flusso };
+}
+
+/* ---------- Voce ---------- */
+function montaVoce(box, cfg) {
+  const tel = box.closest('.tel');
+  const v = document.createElement('div'); v.className = 'voce'; v.dataset.legge = '1';
+  v.innerHTML = '<header class="chat-testa"><div class="chat-nome"><b>Parla con la mascotte</b><p class="meta" data-lettura><i></i>Risposte lette ad alta voce</p></div>' +
+    (cfg.chiudi ? '<button class="ico-btn" data-chiudi aria-label="Chiudi">' + ico('x') + '</button>' : '') + '</header>' +
+    '<div class="voce-corpo"><div class="voce-centro">' + masc('ascolto', 'Mascotte in ascolto') + '<p class="voce-stato" aria-live="polite">Ti ascolto…</p></div>' +
+    '<p class="trascritto" aria-live="polite"></p><p class="voce-esempi">Prova: «sposta il ripasso a giovedì» · «come si usa l\'evidenziatore»</p><div class="voce-risp"></div></div>' +
+    '<div class="voce-piede"><button class="btn tenue" data-scrivi>' + ico('tastiera') + 'Scrivi</button><button class="mic-grande" aria-pressed="true" aria-label="Ferma l\'ascolto">' + ico('stop') + '</button><button class="btn tenue" data-leggi aria-pressed="true">' + ico('voce') + 'Voce</button></div>';
+  box.appendChild(v);
+  const mic = v.querySelector('.mic-grande'), stato = v.querySelector('.voce-stato'), tr = v.querySelector('.trascritto'), risp = v.querySelector('.voce-risp');
+  const ctx = { tel, chiave: true, chiedi: t => { avvia(t); } };
+  let sess = null, demoAttivo = cfg.demo !== false;
+  const DEMO = cfg.frase || 'Avvia Studia per 25 minuti di fisiologia';
+  function mostraParziale(f, p) { tr.innerHTML = esc(f) + (p ? ' <span class="provv">' + esc(p) + '</span>' : ''); const m = v.querySelector('.voce-centro .masc'); m.classList.remove('batte'); void m.getBoundingClientRect(); m.classList.add('batte'); }
+  function rispondi(t) {
+    v.classList.add('risposto'); mic.setAttribute('aria-pressed', 'false'); mic.setAttribute('aria-label', 'Parla di nuovo'); mic.innerHTML = ico('mic');
+    tr.textContent = '«' + t + '»'; stato.textContent = 'Hai detto:'; v.querySelector('.voce-esempi').hidden = true;
+    umore(v.querySelector('.voce-centro .masc'), 'felice');
+    const r = risposta(t, ctx); risp.innerHTML = '';
+    const m = document.createElement('div'); m.className = 'msg masc-msg'; m.innerHTML = masc(r.umore) + '<div class="bolla">' + r.html + '<p class="meta" data-sta>' + (VOCE.leggi ? 'Sto leggendo la risposta…' : '') + '</p></div>';
+    if (r.carta) m.querySelector('.bolla').insertBefore(r.carta, m.querySelector('[data-sta]')); r.lega && r.lega(m); risp.appendChild(m);
+    if (VOCE.leggi) { const ok = parla(r.parlato); m.querySelector('[data-sta]').textContent = ok ? 'Leggo la risposta ad alta voce · puoi dire «sì, avvia»' : 'Sintesi vocale non disponibile qui: risposta solo scritta'; }
+  }
+  function avvia(frase) {
+    if (frase) { rispondi(frase); return; }
+    v.classList.remove('risposto'); risp.innerHTML = ''; tr.innerHTML = ''; v.querySelector('.voce-esempi').hidden = false;
+    mic.setAttribute('aria-pressed', 'true'); mic.setAttribute('aria-label', 'Ferma l\'ascolto'); mic.innerHTML = ico('stop'); stato.textContent = 'Ti ascolto…';
+    umore(v.querySelector('.voce-centro .masc'), 'ascolto'); taci();
+    sess = ascolta({ demo: DEMO, parziale: mostraParziale, finale: t => { sess = null; rispondi(t); },
+      simulato: () => { stato.textContent = 'Ti ascolto… (simulato: qui il microfono non c\'è)'; } });
+  }
+  mic.onclick = () => {
+    if (demoAttivo) { demoAttivo = false; rispondi(DEMO); return; }
+    if (sess) { sess.ferma(); sess = null; const t = tr.textContent.trim(); if (t) rispondi(t); else { mic.setAttribute('aria-pressed', 'false'); mic.innerHTML = ico('mic'); stato.textContent = 'Tocca il microfono e parla'; umore(v.querySelector('.voce-centro .masc'), 'neutra'); } return; }
+    avvia();
+  };
+  v.querySelector('[data-leggi]').onclick = e => { VOCE.leggi = !VOCE.leggi; e.currentTarget.setAttribute('aria-pressed', VOCE.leggi); v.querySelector('[data-lettura]').innerHTML = VOCE.leggi ? '<i></i>Risposte lette ad alta voce' : '<i class="spento"></i>Risposte solo scritte'; if (!VOCE.leggi) taci(); };
+  v.querySelector('[data-scrivi]').onclick = () => { taci(); sess && sess.ferma(); cfg.scrivi ? cfg.scrivi() : vai('chat'); };
+  const ch = v.querySelector('[data-chiudi]'); if (ch) ch.onclick = () => { taci(); sess && sess.ferma(); cfg.chiudi(); };
+  if (demoAttivo) mostraParziale('Avvia Studia per 25 minuti', 'di fisiologia');
+  else avvia();
+}
+
+/* ---------- Guida «Fammelo vedere»: evidenzia il controllo vero ---------- */
+const GUIDE = {
+  studia: [
+    { sel: '.btn-studia', testo: 'Tieni premuto «Studia». Il tocco normale avvia subito 25 minuti.' },
+    { sel: '.tendina-finta [data-v="r"]', testo: 'Nel menu scegli «Restringi…»: lì indichi materia, step o capitolo.', prima: g => {
+      const b = g.querySelector('.btn-studia'), t = g.getBoundingClientRect(), r = b.getBoundingClientRect();
+      const ul = document.createElement('ul'); ul.className = 'tendina-finta'; ul.innerHTML = '<li>25 minuti</li><li>Flashcard</li><li>Errori</li><li>Simulazione</li><li data-v="r">Restringi…</li>';
+      ul.style.top = (r.top - t.top - 236) + 'px'; g.querySelector('.guida-app').appendChild(ul); } },
+  ],
+  barra: [{ sel: '.schede [data-tab="studio"]', testo: 'Tieni premuta «Studio»: si apre la tendina con Piano, Crea, Quiz creati e Biblioteca.' }],
+};
+function guida(tel, chi, passo = 0) {
+  tel.querySelectorAll(':scope > .guida').forEach(g => g.remove());
+  const g = document.createElement('div'); g.className = 'guida'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', 'Fammelo vedere');
+  g.innerHTML = '<div class="guida-app">' + schermoOggi() + '</div><div class="faro"></div>';
+  tel.appendChild(g);
+  const passi = GUIDE[chi];
+  function mostra(i) {
+    g.querySelectorAll('.fumetto').forEach(f => f.remove());
+    const p = passi[i]; p.prima && !g.querySelector('.tendina-finta') && p.prima(g);
+    const el = g.querySelector(p.sel), t = g.getBoundingClientRect(), r = el.getBoundingClientRect(), faro = g.querySelector('.faro');
+    faro.style.width = (r.width + 12) + 'px'; faro.style.height = (r.height + 12) + 'px';
+    faro.style.transform = 'translate(' + (r.left - t.left - 6) + 'px,' + (r.top - t.top - 6) + 'px)';
+    const f = document.createElement('div'); f.className = 'fumetto'; f.setAttribute('aria-live', 'polite');
+    f.innerHTML = masc('felice') + '<p>' + p.testo + '</p><div class="riga"><span class="meta">' + (i + 1) + ' di ' + passi.length + '</span><span>' +
+      (i > 0 ? '<button class="btn testo" data-g="ind">Indietro</button>' : '') + (i < passi.length - 1 ? '<button class="btn" data-g="av">Avanti</button>' : '<button class="btn" data-g="fine">Ho capito</button>') + '</span></div>';
+    const sotto = (r.top - t.top) < t.height / 2;
+    if (sotto) f.style.top = (r.bottom - t.top + 18) + 'px'; else f.style.bottom = (t.bottom - r.top + 18) + 'px';
+    if (i === 1 && chi === 'studia') { f.style.top = (r.bottom - t.top + 60) + 'px'; f.style.bottom = ''; }
+    g.appendChild(f);
+    f.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const a = b.dataset.g; if (a === 'fine') g.remove(); else { if (a === 'ind') g.querySelector('.tendina-finta')?.remove(); mostra(i + (a === 'av' ? 1 : -1)); } });
+  }
+  requestAnimationFrame(() => mostra(passo)); return g;
+}
+
+/* ---------- Dock: tocco, microfono, tocco prolungato ---------- */
+function apriChat(tel, cfg = {}) {
+  const s = document.createElement('div'); s.className = 'sovra'; tel.appendChild(s);
+  montaChat(s, Object.assign({ tel, chiudi: () => s.remove() }, cfg));
+  if (cfg.focus) setTimeout(() => s.querySelector('input')?.focus(), 50);
+  return s;
+}
+function apriVoce(tel) { const s = document.createElement('div'); s.className = 'sovra'; tel.appendChild(s); montaVoce(s, { chiudi: () => s.remove(), demo: false, scrivi: () => { s.remove(); apriChat(tel, { focus: true }); } }); }
+function scorciatoie(tel) {
+  const voci = [['mic', 'Parla', 'La mascotte ti ascolta subito', () => apriVoce(tel)], ['tastiera', 'Scrivi', 'Apre la chat con la tastiera', () => apriChat(tel, { focus: true })],
+    ['aiuto', 'Come faccio a…', 'Le domande sull\'app, con «Fammelo vedere»', () => apriChat(tel, { iniziali: ['Come faccio a studiare solo un capitolo?'] })],
+    ['voce', 'Leggimi la giornata', 'Riassunto di Oggi ad alta voce', () => { parla('Oggi hai la lezione di anatomia alle 9, quattordici flashcard e il ripasso di biochimica alle 18.'); avviso(tel, 'Leggo il riassunto di oggi…'); }],
+    ['altro', 'Voce e aspetto', 'Voce, velocità, colori della mascotte', () => vai('voce')], ['silenzio', 'Silenzia fino a domani', 'Niente suggerimenti, resta il tocco', () => avviso(tel, 'Mascotte in silenzio fino a domani.', [{ testo: 'Annulla', fn: () => {} }])]];
+  const f = foglio(tel, 'Mascotte', '<ul class="voci">' + voci.map((x, i) => '<li><button data-i="' + i + '">' + ico(x[0]) + '<span>' + x[1] + '<small>' + x[2] + '</small></span></button></li>').join('') + '</ul>', { masc: 'felice' });
+  f.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { chiudiFoglio(tel); voci[+b.dataset.i][3](); });
+}
+function legaDock(tel) {
+  const d = tel.querySelector('.dock'); if (!d) return;
+  lungo(d.querySelector('.masc-btn'), () => scorciatoie(tel), () => apriChat(tel, { saluto: 'Ciao. Scrivi o parla: posso <b>agire nell\'app</b> (studio, quiz, ripassi) o spiegarti <b>come si usa</b>.' }));
+  d.querySelector('.dock-campo').onclick = () => apriChat(tel, { focus: true, saluto: 'Dimmi pure. Eventi e promemoria con una data li creo subito, il resto te lo propongo.' });
+  d.querySelector('.mic').onclick = () => apriVoce(tel);
+}
+function legaMini(tel, contesto, saluto) {
+  tel.querySelectorAll('.masc-mini').forEach(b => lungo(b, () => scorciatoie(tel), () => apriChat(tel, { contesto, saluto })));
+}
+
+/* ---------- Lettore PDF con evidenziatore ---------- */
+const TESTO_PDF = '<span class="num-pag">p. 42</span><h3>4.3 Il potenziale d\'azione</h3>' +
+  '<p><mark class="ev" data-c="giallo">Il potenziale di riposo di un neurone è di circa −70 mV</mark>. Dipende soprattutto dalla diversa permeabilità della membrana: a riposo i canali di dispersione del potassio sono molto più numerosi di quelli del sodio, e il K⁺ tende a uscire secondo il suo gradiente.</p>' +
+  '<p>Quando uno stimolo porta la membrana alla soglia, intorno a −55 mV, si aprono i canali del sodio voltaggio-dipendenti. <span class="sel-finta">L\'ingresso rapido di Na⁺ depolarizza la cellula fino a circa +30 mV</span>: è la fase ascendente del potenziale d\'azione.</p>' +
+  '<p>Dopo meno di un millisecondo i canali del sodio si inattivano e si aprono, più lentamente, i canali del potassio voltaggio-dipendenti. L\'uscita di K⁺ riporta la membrana verso valori negativi: è la ripolarizzazione. Per un breve tempo la membrana supera il valore di riposo (<mark class="ev" data-c="rosa">iperpolarizzazione postuma</mark>).</p>' +
+  '<p>Durante il <mark class="ev" data-c="verde">periodo refrattario assoluto nessuno stimolo, per quanto intenso, può generare un nuovo potenziale d\'azione</mark>, perché i canali del sodio sono ancora inattivati. Nel periodo refrattario relativo serve invece uno stimolo più forte del normale.</p>' +
+  '<p>La pompa sodio-potassio (Na⁺/K⁺-ATPasi) <mark class="ev" data-c="arancio">non produce direttamente il potenziale d\'azione</mark>: <mark class="ev" data-c="azzurro">scambia 3 Na⁺ in uscita con 2 K⁺ in entrata a spese di ATP</mark> e mantiene nel tempo i gradienti su cui si basa tutto il processo.</p>';
+function montaLettore(tel) {
+  tel.innerHTML = '<header class="lett-testa"><button class="ico-btn" aria-label="Indietro">' + ico('sx') + '</button><div class="tit"><b>Fisiologia medica</b><p class="meta">Cap. 4 · Il neurone</p></div>' +
+    '<button class="ico-btn" data-ev aria-label="Le mie evidenziazioni">' + ico('elenco') + '</button><button class="ico-btn" aria-label="Cerca nel libro">' + ico('cerca') + '</button></header>' +
+    '<div class="lett-corpo"><article class="pdf">' + TESTO_PDF + '</article></div>' +
+    '<button class="masc-angolo" aria-label="Chiedi alla mascotte su questa pagina. Trascinala in un altro angolo">' + masc('neutra') + '</button>' +
+    '<footer class="lett-piede"><button class="ico-btn" aria-label="Pagina precedente">' + ico('sx') + '</button><span class="meta">p. 42 di 610</span><button class="evid-btn" data-colore aria-label="Colore dell\'evidenziatore: giallo, da ricordare"><span class="pt" data-c="giallo"></span>Da ricordare</button><button class="ico-btn" aria-label="Pagina successiva">' + ico('dx') + '</button></footer>';
+  const corpo = tel.querySelector('.lett-corpo'), pdf = tel.querySelector('.pdf'), mA = tel.querySelector('.masc-angolo');
+  let menu = null, range = null;
+  function chiudiMenu() { menu && menu.remove(); menu = null; mA.classList.remove('via'); }
+  function apriMenu(rect) {
+    chiudiMenu();
+    menu = document.createElement('div'); menu.className = 'sel-menu'; menu.setAttribute('role', 'toolbar'); menu.setAttribute('aria-label', 'Azioni sulla selezione');
+    menu.innerHTML = '<div class="sel-colori">' + Object.keys(COLORI).map(c => '<button data-col="' + c + '" aria-label="Evidenzia: ' + COLORI[c] + '"><i></i>' + COLORI_BREVE[c] + '</button>').join('') + '</div>' +
+      '<div class="sel-azioni"><button data-az="quiz" aria-label="Quiz su questa frase">' + ico('quiz') + 'Quiz</button><button data-az="fc">' + ico('carte') + 'Flashcard</button><button data-az="spiega">' + ico('spiega') + 'Spiegami</button><button data-az="chiedi" aria-label="Chiedi alla mascotte">' + ico('chiedi') + 'Chiedi</button></div>';
+    tel.appendChild(menu);
+    const t = tel.getBoundingClientRect(), h = menu.offsetHeight;
+    let top = rect.bottom - t.top + 10; if (top + h > t.height - 60) top = rect.top - t.top - h - 10; menu.style.top = Math.max(56, top) + 'px';
+    mA.classList.add('via');
+    menu.querySelectorAll('[data-col]').forEach(b => b.onclick = () => evidenzia(b.dataset.col));
+    menu.querySelectorAll('[data-az]').forEach(b => b.onclick = () => azione(b.dataset.az));
+  }
+  function testoSel() { const f = pdf.querySelector('.sel-finta'); if (f) return f.textContent; return range ? range.toString() : ''; }
+  function evidenzia(col) {
+    const finta = pdf.querySelector('.sel-finta'); let m;
+    if (finta) { m = document.createElement('mark'); m.className = 'ev'; m.dataset.c = col; m.textContent = finta.textContent; finta.replaceWith(m); }
+    else if (range && !range.collapsed) { m = document.createElement('mark'); m.className = 'ev'; m.dataset.c = col; m.appendChild(range.extractContents()); range.insertNode(m); }
+    else return;
+    window.getSelection().removeAllRanges(); range = null; chiudiMenu();
+    HL.unshift({ c: col, t: m.textContent.trim(), p: 42 }); EVENTI.dispatchEvent(new Event('hl'));
+    avviso(tel, 'Evidenziato · ' + COLORI[col].toLowerCase(), [{ testo: 'Annulla', fn: () => { m.replaceWith(document.createTextNode(m.textContent)); HL.shift(); EVENTI.dispatchEvent(new Event('hl')); } }]);
+    tel.querySelector('[data-colore]').innerHTML = '<span class="pt" data-c="' + col + '"></span>' + COLORI[col];
+  }
+  function azione(a) {
+    const frase = testoSel().trim(); chiudiMenu(); const corta = frase.length > 70 ? frase.slice(0, 68) + '…' : frase;
+    if (a === 'quiz') { const f = foglio(tel, 'Quiz su questa frase', '<p class="meta" style="margin-bottom:8px">«' + esc(corta) + '» · p. 42</p>');
+      f.appendChild(cartaAzione(tel, { strumento: 'genera_domande', valori: { n: 3 }, titolo: v => 'Creo ' + v.n + ' domande su questa frase', righe: () => [['Fonte', 'Fisiologia · p. 42'], ['Tipo', 'Scelta multipla']], campi: [{ k: 'n', label: 'Quante', tipo: 'number', min: 1, max: 10 }], corso: 'Scrivo le domande…', esito: v => v.n + ' domande pronte', apri: { testo: 'Fai il quiz', fn: () => vai('quiz') } })); }
+    if (a === 'fc') { const f = foglio(tel, 'Flashcard dalla frase', '');
+      f.appendChild(cartaAzione(tel, { strumento: 'crea_flashcard', valori: { f: 'Fino a quale potenziale arriva la depolarizzazione dovuta all\'ingresso di Na⁺?', r: frase }, titolo: () => 'Creo questa flashcard', righe: v => [['Fronte', esc(v.f)], ['Retro', esc(v.r)]], campi: [{ k: 'f', label: 'Fronte', tipo: 'area' }, { k: 'r', label: 'Retro', tipo: 'area' }], verbo: 'Salva', corso: 'Salvo…', esito: () => 'Flashcard salvata in Fisiologia · cap. 4' })); }
+    if (a === 'spiega') foglio(tel, 'Spiegami', '<div class="bolla" style="border:0;padding:0"><p class="meta">«' + esc(corta) + '»</p><p>Al picco entrano tanti ioni positivi in pochissimo tempo, così l\'interno della cellula passa da negativo a positivo: è il «colpo» del segnale. Subito dopo i canali del sodio si chiudono da soli.</p><p class="fonte">' + ico('chiedi') + 'Con Claude · dalla pagina 42</p><div class="riga"><button class="btn tenue" data-x="lez">Spiegamelo passo passo</button></div></div>', { masc: 'pensa' })
+      .querySelector('[data-x="lez"]').onclick = () => vai('quiz');
+    if (a === 'chiedi') { chiudiFoglio(tel); apriChat(tel, { contesto: 'p. 42', saluto: 'Sulla frase <b>«' + esc(corta) + '»</b> · chiedimi pure.' }); }
+  }
+  // selezione vera: mouse, tocco, tastiera
+  const controlla = () => setTimeout(() => {
+    const s = window.getSelection(); if (!s || s.rangeCount === 0 || s.isCollapsed) return;
+    const r = s.getRangeAt(0); if (!pdf.contains(r.commonAncestorContainer)) return;
+    range = r.cloneRange(); pdf.querySelector('.sel-finta')?.classList.remove('sel-finta'); apriMenu(r.getBoundingClientRect());
+  }, 10);
+  pdf.addEventListener('mouseup', controlla); pdf.addEventListener('touchend', controlla); pdf.addEventListener('keyup', controlla);
+  corpo.addEventListener('scroll', () => { if (menu && !pdf.querySelector('.sel-finta')) chiudiMenu(); });
+  tel.querySelector('[data-ev]').onclick = () => vai('evidenziazioni');
+  // mascotte d'angolo: si trascina e torna nell'angolo libero più vicino
+  let x0, y0, dx = 0, dy = 0, base = { x: 0, y: 0 }, mosso = false;
+  mA.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; mosso = false; mA.setPointerCapture(e.pointerId); mA.classList.add('trascina'); });
+  mA.addEventListener('pointermove', e => { if (x0 == null) return; dx = e.clientX - x0; dy = e.clientY - y0; if (Math.abs(dx) + Math.abs(dy) > 6) mosso = true; mA.style.transform = 'translate(' + (base.x + dx) + 'px,' + (base.y + dy) + 'px)'; });
+  mA.addEventListener('pointerup', () => { mA.classList.remove('trascina'); if (x0 == null) return; x0 = null;
+    if (!mosso) { apriChat(tel, { contesto: 'p. 42', saluto: 'Sono sulla <b>pagina 42</b> con te. Chiedimi di spiegare, fare domande o flashcard.' }); return; }
+    const sx = (base.x + dx) < -140, su = (base.y + dy) < -300; base = { x: sx ? -284 : 0, y: su ? -566 : 0 }; mA.style.transform = 'translate(' + base.x + 'px,' + base.y + 'px)'; });
+  apriMenu(pdf.querySelector('.sel-finta').getBoundingClientRect());
+  document.fonts && document.fonts.ready.then(() => { const f = pdf.querySelector('.sel-finta'); if (f && menu) apriMenu(f.getBoundingClientRect()); });
+}
+
+/* ---------- Le mie evidenziazioni ---------- */
+const EVENTI = new EventTarget();
+function montaEvidenziazioni(tel) {
+  let filtro = 'giallo';
+  tel.innerHTML = '<header class="sotto-testa"><button class="ico-btn" aria-label="Indietro">' + ico('sx') + '</button><div class="tit"><p class="meta">Fisiologia medica</p><b>Le mie evidenziazioni</b></div><button class="masc-mini" aria-label="Mascotte">' + masc('neutra') + '</button></header>' +
+    '<div class="vista" style="padding-top:12px"><div class="filtri" role="group" aria-label="Filtra per colore"></div><ul class="evlista"></ul></div>' +
+    '<div class="piede-az"><button class="btn largo" data-quiz></button><button class="btn testo" data-fc>Flashcard da queste frasi</button></div>';
+  function disegna() {
+    const conta = c => HL.filter(h => !c || h.c === c).length;
+    tel.querySelector('.filtri').innerHTML = '<button class="filtro" data-f="" aria-pressed="' + (filtro === '') + '">Tutte <small>' + conta('') + '</small></button>' +
+      Object.keys(COLORI).map(c => '<button class="filtro" data-f="' + c + '" aria-pressed="' + (filtro === c) + '"><span class="pt" data-c="' + c + '"></span>' + COLORI[c] + ' <small>' + conta(c) + '</small></button>').join('');
+    tel.querySelectorAll('.filtro').forEach(b => b.onclick = () => { filtro = b.dataset.f; disegna(); });
+    const lista = HL.filter(h => !filtro || h.c === filtro);
+    tel.querySelector('.evlista').innerHTML = lista.map(h => '<li><span class="bar" data-c="' + h.c + '"></span><div><q>' + esc(h.t) + '</q><p class="meta">p. ' + h.p + ' · ' + COLORI[h.c] + '</p></div></li>').join('') || '<li><span></span><p class="meta">Nessuna frase di questo colore.</p></li>';
+    const q = tel.querySelector('[data-quiz]'); q.disabled = !lista.length;
+    q.textContent = filtro ? 'Quiz su tutte le ' + AGGETT[filtro] + ' (' + lista.length + ')' : 'Quiz su tutte (' + lista.length + ')';
+  }
+  tel.querySelector('[data-quiz]').onclick = () => {
+    const lista = HL.filter(h => !filtro || h.c === filtro), f = foglio(tel, 'Quiz dalle evidenziazioni', '');
+    f.appendChild(cartaAzione(tel, { strumento: 'quiz_da_evidenziazioni', valori: { n: lista.length * 2 }, titolo: v => 'Creo ' + v.n + ' domande da ' + lista.length + ' frasi' + (filtro ? ' ' + AGGETT[filtro] : ''), righe: () => [['Fonte', 'Fisiologia · p. ' + Math.min(...lista.map(h => h.p)) + '–' + Math.max(...lista.map(h => h.p))], ['Tipo', 'Scelta multipla e completamento'], ['Ordine', 'Prima le frasi più vecchie']],
+      campi: [{ k: 'n', label: 'Quante domande', tipo: 'number', min: 1, max: 40 }], corso: 'Scrivo le domande dalle tue frasi…', esito: v => v.n + ' domande pronte', apri: { testo: 'Inizia il quiz', fn: () => vai('quiz') } }));
+  };
+  tel.querySelector('[data-fc]').onclick = () => avviso(tel, 'Proposta di flashcard da ' + HL.filter(h => !filtro || h.c === filtro).length + ' frasi: si conferma come le altre azioni.');
+  EVENTI.addEventListener('hl', disegna); disegna(); legaMini(tel, 'evidenziazioni', 'Posso fare un quiz o delle flashcard dalle frasi che vedi.');
+}
+
+/* ---------- Lezione passo passo (quiz e flashcard) ---------- */
+function lezione(tel, cfg) {
+  let i = cfg.passo || 0, sbloccato = false, el = null;
+  function apri() {
+    el && el.remove(); el = document.createElement('section'); el.className = 'lezione'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Lezione passo passo');
+    tel.appendChild(el); tel.classList.add('con-lezione'); disegna();
+  }
+  function disegna(dir) {
+    const p = cfg.passi[i], tot = cfg.passi.length, chiuso = i >= cfg.bloccoDa && !sbloccato;
+    el.innerHTML = '<div class="lez-testa">' + masc(chiuso ? 'attenzione' : p.umore || 'neutra') + '<div class="tit"><b>Lezione passo passo</b><span class="meta">Passo ' + (i + 1) + ' di ' + tot + ' · ' + cfg.dove + '</span></div><button class="ico-btn" data-l="x" aria-label="Chiudi la lezione">' + ico('x') + '</button></div>' +
+      '<div class="lez-passi" aria-hidden="true">' + cfg.passi.map((_, k) => '<i class="' + (k < i ? 'fatto' : k === i ? 'ora' : (k >= cfg.bloccoDa && !sbloccato ? 'chiuso' : '')) + '"></i>').join('') + '</div>' +
+      '<div class="lez-corpo' + (dir ? ' cambia' + (dir < 0 ? ' indietro' : '') : '') + '" aria-live="polite"><h4>' + p.t + '</h4>' +
+      (chiuso ? '<p>' + cfg.bloccoTitolo + '</p><div class="chiuso-msg">' + ico('lucchetto') + cfg.bloccoTesto + '</div>' : '<p>' + p.testo + '</p>') + '</div>' +
+      '<div class="lez-piede"><button class="btn testo" data-l="ind"' + (i === 0 ? ' disabled' : '') + '>Indietro</button><button class="btn tenue" data-l="ok">Ho capito</button>' +
+      '<button class="btn avanti" data-l="' + (i === tot - 1 ? 'ok' : 'av') + '">' + (i === tot - 1 ? 'Fine' : 'Avanti') + '</button></div>';
+    el.querySelectorAll('[data-l]').forEach(b => b.onclick = () => {
+      const a = b.dataset.l;
+      if (a === 'x' || a === 'ok') { el.remove(); el = null; tel.classList.remove('con-lezione'); cfg.chiusa && cfg.chiusa(a); return; }
+      if (a === 'ind' && i > 0) { i--; disegna(-1); }
+      if (a === 'av' && i < tot - 1) { i++; disegna(1); }
+    });
+  }
+  if (cfg.aperta) apri();
+  return { apri: () => { if (!el) apri(); }, sblocca(vaiUltimo) { sbloccato = true; if (vaiUltimo && el) { i = cfg.passi.length - 1; disegna(1); } else if (el) disegna(); }, aperta: () => !!el };
+}
+const RISP_Q = ['Ingresso di Na⁺', 'Uscita di K⁺', 'Ingresso di Ca²⁺', 'Uscita di Cl⁻', 'Ingresso di K⁺'];
+function montaQuiz(tel) {
+  const avanz = Array.from({ length: 12 }, (_, i) => '<i class="' + (i < 5 ? 'fatto' : i === 5 ? 'ora' : '') + '"></i>').join('');
+  tel.innerHTML = '<div class="fondo"></div><div class="vista">' +
+    '<div class="q-testa"><button class="ico-btn" aria-label="Chiudi il quiz">' + ico('x') + '</button><div class="q-avanz" role="progressbar" aria-valuemin="0" aria-valuemax="12" aria-valuenow="6" aria-label="Domanda 6 di 12">' + avanz + '</div><span class="q-conto">6/12</span><button class="masc-mini" aria-label="Mascotte">' + masc('neutra') + '</button></div>' +
+    '<div class="q-dove"><p class="meta">Fisiologia · Potenziale d\'azione</p><span class="pagina-tag">p. 42</span></div>' +
+    '<h2 class="domanda">Durante la <mark>ripolarizzazione</mark> del potenziale d\'azione di un neurone, quale flusso ionico prevale?</h2>' +
+    '<ol class="risposte">' + RISP_Q.map((r, i) => '<li><button class="risp" data-i="' + i + '"><span class="lett">' + 'ABCDE'[i] + '</span><span>' + r + '</span>' + ico('spunta') + '</button></li>').join('') + '</ol>' +
+    '<button class="lez-apri">' + masc('felice') + '<span>Lezione passo passo<small>La mascotte ti guida senza dirti la risposta</small></span></button><div class="esito-q"></div></div>';
+  const lez = lezione(tel, { aperta: true, passo: 1, dove: 'domanda 6', bloccoDa: 4, bloccoTitolo: 'La risposta, spiegata.', bloccoTesto: 'Si apre quando rispondi: prima prova tu.',
+    passi: [
+      { t: 'Cosa chiede', umore: 'neutra', testo: 'La domanda parla della ripolarizzazione: il momento in cui, dopo il picco a circa +30 mV, la membrana torna negativa.' },
+      { t: 'Il principio', umore: 'pensa', testo: 'Perché l\'interno torni negativo, cariche positive devono uscire dalla cellula. Quale ione positivo è molto più concentrato dentro che fuori?' },
+      { t: 'Il tempo dei canali', umore: 'pensa', testo: 'Al picco i canali del sodio si inattivano. Quali canali voltaggio-dipendenti si aprono in ritardo, più lentamente?' },
+      { t: 'Tocca a te', umore: 'felice', testo: 'Scarta le opzioni che renderebbero l\'interno più positivo, poi scegli. L\'ultimo passo si apre dopo la tua risposta.' },
+      { t: 'La risposta', umore: 'felice', testo: 'B · Uscita di K⁺. I canali del potassio voltaggio-dipendenti si aprono in ritardo e il K⁺ esce secondo gradiente: l\'interno torna negativo. Fisiologia, p. 42.' },
+    ] });
+  tel.querySelector('.lez-apri').onclick = () => lez.apri();
+  tel.querySelectorAll('.risp').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, ok = i === 1;
+    tel.querySelectorAll('.risp').forEach((x, k) => { x.disabled = true; if (k === 1) x.classList.add('giusta'); else if (k === i) x.classList.add('sbagliata', 'scossa'); else x.classList.add('spenta'); });
+    tel.querySelector('.esito-q').innerHTML = '<p class="esito-riga ' + (ok ? 'ok' : 'no') + '">' + ico(ok ? 'spunta' : 'x') + (ok ? 'Giusta. L\'ultimo passo della lezione ora è aperto.' : 'Non è questa: è la B. L\'ultimo passo ti spiega perché.') + '</p>';
+    lez.sblocca(lez.aperta());
+  });
+  legaMini(tel, 'domanda 6', 'Posso darti un indizio o aprire la lezione passo passo. La risposta la vedi solo dopo aver risposto.');
+}
+function montaFlashcard(tel) {
+  tel.innerHTML = '<div class="fondo"></div><div class="vista">' +
+    '<div class="q-testa"><button class="ico-btn" aria-label="Chiudi le flashcard">' + ico('x') + '</button><p class="meta" style="flex:1">Flashcard · 8 di 14</p><button class="masc-mini" aria-label="Mascotte">' + masc('neutra') + '</button></div>' +
+    '<article class="fc"><span class="pagina-tag" style="justify-self:start">p. 42</span><p class="q">Perché durante il periodo refrattario assoluto non può partire un nuovo potenziale d\'azione?</p><div class="retro"></div><div class="piede"><p class="meta">Fisiologia · cap. 4</p></div></article>' +
+    '<div style="display:grid;gap:8px;margin-top:12px"><button class="btn largo" data-gira>Mostra risposta</button><button class="lez-apri">' + masc('felice') + '<span>Lezione passo passo<small>Indizi in 3 passi, la risposta dopo aver girato</small></span></button></div><div class="voti-box"></div></div>';
+  const lez = lezione(tel, { aperta: true, passo: 0, dove: 'carta 8', bloccoDa: 3, bloccoTitolo: 'Il perché, con la risposta.', bloccoTesto: 'Si apre quando giri la carta.',
+    passi: [
+      { t: 'Ricorda il canale', umore: 'neutra', testo: 'Il canale del sodio voltaggio-dipendente ha tre stati: chiuso, aperto e inattivato.' },
+      { t: 'Una domanda guida', umore: 'pensa', testo: 'Un canale inattivato può riaprirsi subito se arriva un nuovo stimolo, anche molto forte?' },
+      { t: 'Dillo con parole tue', umore: 'felice', testo: 'Prova a rispondere ad alta voce o nella testa. Poi gira la carta e confronta.' },
+      { t: 'Il perché', umore: 'felice', testo: 'I canali del Na⁺ sono inattivati: finché non tornano «chiusi», nessuno stimolo li riapre. Per questo il segnale va in una sola direzione. p. 42.' },
+    ] });
+  tel.querySelector('.lez-apri').onclick = () => lez.apri();
+  tel.querySelector('[data-gira]').onclick = e => {
+    e.currentTarget.hidden = true;
+    tel.querySelector('.retro').innerHTML = '<p class="a">Perché i canali del sodio sono ancora inattivati: nessuno stimolo, per quanto intenso, li riapre finché non tornano chiusi.</p>';
+    tel.querySelector('.voti-box').innerHTML = '<div class="voti" role="group" aria-label="Come è andata"><button>Di nuovo<small>1 min</small></button><button>Difficile<small>1 g</small></button><button>Bene<small>3 g</small></button><button>Facile<small>8 g</small></button></div>';
+    lez.sblocca(lez.aperta());
+  };
+  legaMini(tel, 'carta 8', 'Vuoi un indizio? Te lo do senza svelare il retro della carta.');
+}
+
+/* ---------- Studio ---------- */
+function montaStudio(tel) {
+  tel.innerHTML = '<div class="fondo"></div><div class="vista">' +
+    '<header class="testata"><div><p class="meta">Piano di Fisiologia · esame 10 gen</p><h1 class="titolo">Studio</h1></div><div class="azioni"><button class="ico-btn" aria-label="Cerca">' + ico('cerca') + '</button><button class="masc-mini" aria-label="Mascotte: chiedi sul piano. Tieni premuto per le scorciatoie">' + masc('neutra') + '</button></div></header>' +
+    '<div class="nota-masc" role="note">' + masc('attenzione') + '<p>3 step indietro sul piano. <button class="btn testo" data-rip>Ripianifico?</button></p><button class="ico-btn" data-chiudi-nota aria-label="Nascondi il suggerimento">' + ico('x') + '</button></div>' +
+    '<h3 class="sezione">Step del piano</h3><ul class="step-lista">' +
+    '<li class="fatto"><span class="n">1</span><span>Membrana e trasporti<small>cap. 2 · fatto</small></span><span class="meta">100%</span></li>' +
+    '<li class="fatto"><span class="n">2</span><span>Potenziale di riposo<small>cap. 3 · fatto</small></span><span class="meta">92%</span></li>' +
+    '<li class="fatto"><span class="n">3</span><span>Canali ionici<small>cap. 3 · fatto</small></span><span class="meta">81%</span></li>' +
+    '<li class="ora"><span class="n">4</span><span>Potenziale d\'azione<small>cap. 4 · oggi, 12 domande</small></span><span class="meta">40%</span></li>' +
+    '<li><span class="n">5</span><span>Sinapsi<small>cap. 5 · da martedì</small></span><span class="meta"></span></li>' +
+    '<li><span class="n">6</span><span>Muscolo scheletrico<small>cap. 6</small></span><span class="meta"></span></li>' +
+    '<li><span class="n">7</span><span>Ripasso e simulazioni<small>dal 3 gen</small></span><span class="meta"></span></li></ul>' +
+    '<div class="riga-btn" style="display:flex;gap:8px;margin-top:16px"><button class="btn" style="flex:1">Studia lo step 4</button><button class="btn tenue">Crea</button></div></div>' + schede('studio');
+  tel.querySelector('[data-chiudi-nota]').onclick = () => { const n = tel.querySelector('.nota-masc'); n.remove(); avviso(tel, 'Suggerimento nascosto. La mascotte resta in alto.', [{ testo: 'Annulla', fn: () => montaStudio(tel) }]); };
+  tel.querySelector('[data-rip]').onclick = () => { const f = foglio(tel, 'Ripianifica', '', { masc: 'neutra' });
+    f.appendChild(cartaAzione(tel, { strumento: 'ripianifica', valori: {}, titolo: () => 'Sposto i 3 step indietro nei prossimi giorni liberi', righe: () => [['Step', '4, 5 e 6'], ['Giorni', 'lun 14, mer 16, sab 19'], ['Esame', 'resta il 10 gennaio']], verbo: 'Ripianifica', corso: 'Ricalcolo il piano…', esito: () => 'Piano ricalcolato: sei in pari al 19 dicembre' })); };
+  legaMini(tel, 'Studio', 'Sei nel piano di <b>Fisiologia</b>. Posso spostare step, avviare lo studio o creare domande su uno step.');
+}
+
+/* ---------- Impostazioni: voce ---------- */
+function testaImp(tel, sopra, titolo) {
+  return '<header class="sotto-testa"><button class="ico-btn" aria-label="Indietro">' + ico('sx') + '</button><div class="tit"><p class="meta">' + sopra + '</p><b>' + titolo + '</b></div><button class="masc-mini" aria-label="Mascotte">' + masc('neutra') + '</button></header>';
+}
+function montaVoceImp(tel) {
+  tel.innerHTML = testaImp(tel, 'Altro › Assistente', 'Voce dell\'assistente') + '<div class="vista">' +
+    '<section class="imp"><h3>Voce del sistema · italiano</h3><div class="imp-box" data-voci></div></section>' +
+    '<section class="imp"><h3>Come parla</h3><div class="imp-box">' +
+    '<div class="imp-riga colonna"><div class="cursore-testa"><label for="vel">Velocità</label><output data-o="vel">1,0×</output></div><input id="vel" type="range" min="0.7" max="1.5" step="0.1" value="1"></div>' +
+    '<div class="imp-riga colonna"><div class="cursore-testa"><label for="ton">Tono</label><output data-o="ton">medio</output></div><input id="ton" type="range" min="0.6" max="1.4" step="0.1" value="1"></div>' +
+    '<div class="imp-riga"><span class="et">Leggi le risposte ad alta voce<small>Anche durante quiz e flashcard</small></span><button class="interr" role="switch" aria-checked="true" aria-label="Leggi le risposte ad alta voce"></button></div></div>' +
+    '<button class="btn largo" data-prova style="margin-top:8px">' + ico('voce') + 'Prova la voce</button><p class="esito-prova" data-esito aria-live="polite"></p></section>' +
+    '<section class="imp"><h3>Altro</h3><div class="imp-box">' +
+    '<div class="imp-riga"><button class="link" data-va="scarica">' + ico('scarica') + '<span class="et">Scarica altre voci<small>Voci naturali che funzionano offline</small></span>' + ico('dx') + '</button></div>' +
+    '<div class="imp-riga"><button class="link" data-va="scarica">' + ico('evid') + '<span class="et">Aspetto della mascotte<small>Palette «Carta petrolio»</small></span>' + ico('dx') + '</button></div></div></section></div>';
+  const box = tel.querySelector('[data-voci]');
+  function elenco() {
+    const vv = vociIt().slice(0, 4);
+    const lista = vv.length ? vv.map(v => ({ n: v.name.replace(/\s*\(.*\)$/, ''), d: (v.localService ? 'sul telefono' : 'online') + ' · ' + v.lang, v })) :
+      [{ n: 'Alice', d: 'esempio · italiano · sul telefono' }, { n: 'Luca', d: 'esempio · italiano · sul telefono' }, { n: 'Federica', d: 'esempio · italiano · online' }];
+    box.innerHTML = lista.map((x, i) => '<label class="radio-riga"><input class="radio" type="radio" name="voce-' + tel.dataset.n + '" value="' + i + '"' + (i === 0 ? ' checked' : '') + '><span>' + esc(x.n) + '<small>' + esc(x.d) + '</small></span></label>').join('') +
+      (vv.length ? '' : '<p class="meta" style="padding:0 0 10px">Il browser non ha voci italiane: nomi di esempio. Sul telefono qui compaiono le voci di sistema.</p>');
+    box.querySelectorAll('input').forEach(r => r.onchange = () => { VOCE.voce = (lista[+r.value] || {}).v || null; });
+    VOCE.voce = lista[0].v || null;
+  }
+  elenco(); try { window.speechSynthesis && speechSynthesis.addEventListener('voiceschanged', elenco); } catch (_) {}
+  const vel = tel.querySelector('#vel'), ton = tel.querySelector('#ton');
+  vel.id = ton.id = ''; vel.oninput = () => { VOCE.rate = +vel.value; tel.querySelector('[data-o="vel"]').textContent = (+vel.value).toFixed(1).replace('.', ',') + '×'; };
+  ton.oninput = () => { VOCE.pitch = +ton.value; tel.querySelector('[data-o="ton"]').textContent = ton.value < .9 ? 'basso' : ton.value > 1.1 ? 'alto' : 'medio'; };
+  tel.querySelectorAll('.cursore-testa label').forEach((l, k) => { l.removeAttribute('for'); l.onclick = () => (k ? ton : vel).focus(); });
+  vel.setAttribute('aria-label', 'Velocità'); ton.setAttribute('aria-label', 'Tono');
+  const sw = tel.querySelector('.interr'); sw.onclick = () => { const on = sw.getAttribute('aria-checked') !== 'true'; sw.setAttribute('aria-checked', on); VOCE.leggi = on; };
+  tel.querySelector('[data-prova]').onclick = () => { const ok = parla('Ciao, sono la tua mascotte. Oggi hai quattordici flashcard e il potenziale d\'azione da studiare.'); const e = tel.querySelector('[data-esito]');
+    e.className = 'esito-prova ' + (ok ? 'ok' : 'no'); e.textContent = ok ? 'Sto parlando con la voce scelta.' : 'Qui la sintesi vocale non c\'è: sul telefono sentiresti la frase di prova.'; };
+  tel.querySelectorAll('[data-va]').forEach(b => b.onclick = () => vai(b.dataset.va));
+  legaMini(tel, 'Voce', 'Dimmi «più lenta» o «voce più bassa» e la cambio io.');
+}
+const PALETTE = [
+  { n: 'Petrolio', c: '#0f6e78', d: '#5fb9c1', s: '#ffe27a', cs: '#3fa3ac', ds: '#9ad6db' },
+  { n: 'Ambra', c: '#8f5506', d: '#f2b45a', s: '#fff1b8', cs: '#d9933a', ds: '#f7cf8e' },
+  { n: 'Salvia', c: '#2f6b4f', d: '#8cc7a4', s: '#ffe27a', cs: '#5fae84', ds: '#b5dcc4' },
+  { n: 'Inchiostro', c: '#2b3a67', d: '#8fa3d9', s: '#ffe27a', cs: '#7d92d6', ds: '#bccaf0' },
+  { n: 'Corallo', c: '#b8401f', d: '#ff9d86', s: '#ffe27a', cs: '#ff8a70', ds: '#ffc2b3' },
+];
+function applicaPalette(i) {
+  const p = PALETTE[i], scuro = document.documentElement.dataset.tema === 'scuro';
+  document.querySelectorAll('.tel').forEach(t => { t.style.setProperty('--m-corpo', scuro ? p.cs : p.c); t.style.setProperty('--m-dett', scuro ? p.ds : p.d); t.style.setProperty('--m-stella', p.s); });
+  window.PAL = i;
+}
+function montaScarica(tel) {
+  const VOCI = [{ n: 'Voce naturale · Chiara', mb: 60, d: 'scaricata una volta, funziona offline' }, { n: 'Voce naturale · Marco', mb: 63, d: 'calda e più lenta, offline' }, { n: 'Voce leggera · Ada', mb: 22, d: 'qualità media, per telefoni vecchi' }];
+  tel.innerHTML = testaImp(tel, 'Altro › Assistente › Voce', 'Voci e aspetto') + '<div class="vista">' +
+    '<section class="imp"><h3>Scarica altre voci</h3><div class="imp-box">' + VOCI.map((v, i) => '<div class="scarica-riga" data-i="' + i + '"><b>' + v.n + '</b><span class="meta">' + v.mb + ' MB · ' + v.d + '</span><button class="btn tenue" data-sc>' + ico('scarica') + 'Scarica</button></div>').join('') + '</div>' +
+    '<p class="nota-tec" style="margin-top:8px"><b>Come si farebbe:</b> un modello di sintesi vocale gira dentro il browser (Piper o Kokoro, in WebAssembly con ONNX Runtime Web). Si scarica una volta nella cache dell\'app; poi legge anche senza rete e il testo non esce dal telefono. Peso tipico 20–90 MB per voce; la prima frase può tardare 1–2 s. Nel prototipo lo scaricamento è simulato.</p></section>' +
+    '<section class="imp"><h3>Aspetto della mascotte</h3><div class="imp-box" style="padding:8px"><div class="palette" role="group" aria-label="Palette della mascotte">' +
+    PALETTE.map((p, i) => '<button data-p="' + i + '" aria-pressed="' + (i === 0) + '" style="--m-corpo:' + p.c + ';--m-dett:' + p.d + ';--m-stella:' + p.s + '">' + masc('felice') + p.n + '</button>').join('') + '</div>' +
+    '<p class="meta" style="padding:6px 4px 2px">Cambia colore a tutte le mascotte della pagina. Forma ed espressioni restano le stesse.</p></div></section></div>';
+  tel.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => {
+    const r = b.closest('.scarica-riga'), v = VOCI[+r.dataset.i], m = r.querySelector('.meta');
+    b.disabled = true; b.innerHTML = 'Attendi'; r.insertAdjacentHTML('beforeend', '<div class="az-barra" role="progressbar" aria-label="Scaricamento"><i></i></div>');
+    const i = r.querySelector('.az-barra i'); let k = 0;
+    const t = setInterval(() => { k++; i.style.transform = 'scaleX(' + (k / 5) + ')'; m.textContent = 'Scarico ' + Math.round(v.mb * k / 5) + ' di ' + v.mb + ' MB';
+      if (k >= 5) { clearInterval(t); setTimeout(() => { r.querySelector('.az-barra').remove(); m.textContent = v.mb + ' MB · scaricata, funziona offline'; b.disabled = false; b.className = 'btn'; b.innerHTML = 'Usa'; b.onclick = () => { b.innerHTML = ico('spunta') + 'In uso'; b.disabled = true; avviso(tel, 'Ora parlo con ' + v.n.split('· ')[1] + '.'); }; }, 300); } }, 260);
+  });
+  tel.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { tel.querySelectorAll('[data-p]').forEach(x => x.setAttribute('aria-pressed', x === b)); applicaPalette(+b.dataset.p); });
+  legaMini(tel, 'Aspetto', 'Scegli un colore: lo uso in tutta l\'app.');
+}
+
+/* ---------- Chiave API ---------- */
+const COSTI = { haiku: ['Haiku 5.5', 'circa 0,04 centesimi di dollaro a messaggio'], sonnet: ['Sonnet 5.5', 'circa 0,7 centesimi di dollaro a messaggio'], opus: ['Opus 5.5', 'circa 1,4 centesimi di dollaro a messaggio'] };
+function montaChiave(tel) {
+  tel.innerHTML = testaImp(tel, 'Altro › Studio e AI', 'Assistente AI') + '<div class="vista">' +
+    '<p style="margin-bottom:12px"><span class="stato-chiave" data-stato><i></i>Nessuna chiave · solo comandi dell\'app</span></p>' +
+    '<section class="imp"><h3>Chiave Claude (Anthropic)</h3><div class="imp-box" style="padding:12px">' +
+    '<div class="chiave-campo"><input class="campo-txt" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" aria-label="Chiave Claude"><button class="ico-btn" data-occhio aria-pressed="false" aria-label="Mostra la chiave">' + ico('occhio') + '</button></div>' +
+    '<p class="meta" style="margin:6px 0 10px">La crei su console.anthropic.com › API keys. Resta su questo telefono e non va nei backup.</p>' +
+    '<div style="display:flex;gap:8px"><button class="btn tenue" data-prova style="flex:1">Prova</button><button class="btn" data-salva style="flex:1">Salva</button></div>' +
+    '<p class="esito-prova" data-esito aria-live="polite" style="margin-top:6px"></p></div></section>' +
+    '<section class="imp"><h3>Modello</h3><div class="seg" role="group" aria-label="Modello">' +
+    Object.keys(COSTI).map((k, i) => '<button data-m="' + k + '" aria-pressed="' + (i === 0) + '">' + COSTI[k][0].split(' ')[0] + '<small>' + ['economico', 'equilibrato', 'il più bravo'][i] + '</small></button>').join('') + '</div>' +
+    '<p class="meta" data-costo style="margin-top:6px"></p></section>' +
+    '<section class="imp"><div class="imp-box"><div class="imp-riga"><span class="et">Chiedi conferma prima di agire<small>Eliminare chiede sempre conferma</small></span><button class="interr" role="switch" aria-checked="true" aria-label="Chiedi conferma prima di agire"></button></div></div></section>' +
+    '<button class="btn rosso" data-elimina>' + ico('cestino') + 'Elimina la chiave</button><div data-conf></div></div>';
+  const inp = tel.querySelector('input'), es = tel.querySelector('[data-esito]'), st = tel.querySelector('[data-stato]');
+  const costo = k => { tel.querySelector('[data-costo]').textContent = COSTI[k][0] + ': ' + COSTI[k][1] + ' (2.000 token letti, 300 scritti; listino Anthropic, da ricontrollare). Lo paghi sul tuo account.'; };
+  costo('haiku');
+  tel.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { tel.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-pressed', x === b)); costo(b.dataset.m); });
+  tel.querySelector('[data-occhio]').onclick = e => { const on = inp.type === 'password'; inp.type = on ? 'text' : 'password'; e.currentTarget.setAttribute('aria-pressed', on); e.currentTarget.setAttribute('aria-label', on ? 'Nascondi la chiave' : 'Mostra la chiave'); };
+  const valida = () => /^sk-ant-[A-Za-z0-9_-]{12,}$/.test(inp.value.trim());
+  tel.querySelector('[data-prova]').onclick = () => { es.className = 'esito-prova'; es.textContent = 'Provo…';
+    setTimeout(() => { if (valida()) { es.className = 'esito-prova ok'; es.textContent = 'Formato giusto. Nel prototipo non parte nessuna chiamata: nell\'app qui arriverebbe «Chiave valida».'; }
+      else { es.className = 'esito-prova no'; es.textContent = inp.value ? 'Non sembra una chiave Claude: deve iniziare con sk-ant-.' : 'Incolla prima la chiave.'; } }, 400); };
+  tel.querySelector('[data-salva]').onclick = () => { if (!valida()) { es.className = 'esito-prova no'; es.textContent = 'Prima incolla una chiave che inizia con sk-ant-.'; return; }
+    st.className = 'stato-chiave ok'; st.innerHTML = '<i></i>Chiave salvata · ' + inp.value.trim().slice(0, 10) + '…' + inp.value.trim().slice(-4); inp.value = ''; es.className = 'esito-prova ok'; es.textContent = 'Salvata. La mascotte ora risponde con Claude.'; };
+  tel.querySelector('[data-elimina]').onclick = () => { const c = tel.querySelector('[data-conf]');
+    c.innerHTML = '<div class="conferma-el" role="alertdialog" aria-label="Conferma eliminazione"><p>Eliminare la chiave da questo telefono? La mascotte tornerà ai soli comandi dell\'app.</p><div class="riga"><button class="btn rosso-pieno" data-si>Elimina</button><button class="btn testo" data-no>No, tienila</button></div></div>';
+    c.querySelector('[data-no]').onclick = () => c.innerHTML = '';
+    c.querySelector('[data-si]').onclick = () => { c.innerHTML = ''; st.className = 'stato-chiave'; st.innerHTML = '<i></i>Nessuna chiave · solo comandi dell\'app'; avviso(tel, 'Chiave eliminata.'); }; };
+  tel.querySelector('.interr').onclick = e => { const s = e.currentTarget, on = s.getAttribute('aria-checked') !== 'true'; s.setAttribute('aria-checked', on); if (!on) avviso(tel, 'Aprire e mostrare restano senza conferma; spostare, creare e avviare partono subito con «Annulla».', [], 5000); };
+  legaMini(tel, 'Assistente AI', 'Ti spiego la chiave: si crea sul sito di Anthropic, la incolli qui, tocchi Prova e poi Salva.');
+}
+
+/* ---------- Le schermate della galleria ---------- */
+const SCHERMATE = [
+  { id: 'oggi', t: 'Oggi: la mascotte al posto di «Chiedi o aggiungi…»', n: 'Il campo con la stella diventa il dock in basso, alla portata del pollice: mascotte, campo, microfono. Tocca la mascotte per la chat, il microfono per parlare, tienila premuta per le scorciatoie.',
+    fa: t => { t.innerHTML = schermoOggi(); legaDock(t); } },
+  { id: 'scorciatoie', t: 'Tieni premuta la mascotte', n: 'Tasto multifunzione con lungo(): 6 voci, tutte raggiungibili anche altrove, nessuna pericolosa. Funziona con tasto destro e tasto Menu. Voce tutorial proposta: «lungomascotte».',
+    fa: t => { t.innerHTML = schermoOggi(); legaDock(t); scorciatoie(t); } },
+  { id: 'chat', t: 'La chat', n: 'Risposte brevi, la fonte sempre dichiarata («dalla guida dell\'app», «con Claude», pagina del libro). Due suggerimenti e «Altre domande» in una tendina: niente barra che scorre. Scrivi una domanda o usa il microfono nella riga.',
+    fa: t => montaChat(t, { tel: t, iniziali: ['Cosa ho oggi?', 'Perché ho sbagliato la domanda sul potassio?'], demoVoce: 'Fammi una flashcard sulla soglia' }) },
+  { id: 'ascolto', t: 'Assistente vocale: in ascolto', n: 'La mascotte mostra le onde e la trascrizione arriva parola per parola (grigia finché è provvisoria). Le onde si muovono solo quando arriva una parola, 240 ms. Usa SpeechRecognition se c\'è; altrimenti simula. Tocca il quadrato per finire.',
+    fa: t => montaVoce(t, { demo: true }) },
+  { id: 'comefaccio', t: '«Come faccio a…»: la guida dentro la chat', n: 'Al posto del tutorial: passi numerati presi dall\'elenco degli aiuti (ELENCO), senza AI e senza chiave. «Fammelo vedere» evidenzia il controllo vero.',
+    fa: t => montaChat(t, { tel: t, iniziali: ['Come faccio a studiare solo un capitolo?', 'Come apro le scorciatoie di una sezione?'], scorriInizio: true }) },
+  { id: 'fammelo', t: '«Fammelo vedere»', n: 'Un faro sul controllo vero (qui «Studia»), il resto velato, la mascotte spiega in un fumetto. 2 passi, Avanti e «Ho capito». Il faro si sposta con transform.',
+    fa: t => { t.innerHTML = schermoOggi(); setTimeout(() => guida(t, 'studia'), 30); } },
+  { id: 'azione', t: 'Scheda-azione da confermare', n: 'Chi cambia dati o spende token passa da qui: cosa faccio, su cosa, quanto costa. Avvia, Modifica (campi in linea) o Annulla. Dopo: esito, «Inizia il quiz» e un Annulla che rimette com\'era.',
+    fa: t => montaChat(t, { tel: t, iniziali: ['Crea 10 domande sulla pagina 42 di Fisiologia'] }) },
+  { id: 'azioni', t: 'Più azioni: sposta, flashcard, apri', n: 'Spostare un ripasso e creare una flashcard chiedono conferma; aprire una sezione no, e lo dice. Ogni scheda ha lo stesso schema, così si impara una volta.',
+    fa: t => montaChat(t, { tel: t, iniziali: ['Apri la Biblioteca', 'Sposta il ripasso di Biochimica a giovedì', 'Fammi una flashcard sulla soglia'] }) },
+  { id: 'lettore', t: 'Lettore PDF con evidenziatore a 5 colori', n: 'Seleziona del testo: menu con 5 colori che hanno un nome (non solo un colore) e 4 azioni: Quiz, Flashcard, Spiegami, Chiedi. La mascotte sta in un angolo libero, si sposta trascinandola e si toglie quando compare il menu.',
+    fa: t => montaLettore(t) },
+  { id: 'evidenziazioni', t: 'Le mie evidenziazioni', n: 'Filtro per colore (si va a capo, niente scorrimento laterale), frase, pagina e significato. Il pulsante in basso segue il filtro: «Quiz su tutte le gialle». Le frasi evidenziate nel lettore compaiono qui: un solo archivio.',
+    fa: t => montaEvidenziazioni(t) },
+  { id: 'quiz', t: 'Quiz: lezione passo passo', n: 'La mascotte guida in 5 passi; i primi 4 non nominano mai un\'opzione. L\'ultimo è chiuso col lucchetto finché non rispondi: poi si apre da solo. Indietro, Avanti, «Ho capito».',
+    fa: t => montaQuiz(t) },
+  { id: 'flashcard', t: 'Flashcard: lezione passo passo', n: 'Stessa lezione, adattata alla carta: indizi e una domanda guida, poi «dillo con parole tue». Il perché si apre solo dopo aver girato la carta.',
+    fa: t => montaFlashcard(t) },
+  { id: 'studio', t: 'Studio con la mascotte piccola', n: 'In tutte le altre schermate la mascotte è un tasto da 44 px in testata, sempre a destra. Parla solo con una riga utile e chiudibile, e l\'urgenza è detta a parole.',
+    fa: t => montaStudio(t) },
+  { id: 'voce', t: 'Voce dell\'assistente', n: 'Le voci italiane del sistema (getVoices filtrate per «it»), velocità, tono, lettura automatica e «Prova la voce». 4 impostazioni visibili; download e aspetto stanno un livello sotto.',
+    fa: t => montaVoceImp(t) },
+  { id: 'scarica', t: 'Scarica altre voci e aspetto', n: 'Voci naturali scaricate una volta e usate offline (Piper o Kokoro in WebAssembly). Le 5 palette ricolorano tutte le mascotte della pagina.',
+    fa: t => montaScarica(t) },
+  { id: 'senzachiave', t: 'Senza chiave: la mascotte confusa', n: 'Non è un errore: dice cosa non può fare (scrivere cose nuove), cosa sa fare lo stesso e dove mettere la chiave. «Dove si mette?» risponde senza AI.',
+    fa: t => montaChat(t, { tel: t, chiave: false, iniziali: ['Spiegami la pompa sodio-potassio in parole semplici'] }) },
+  { id: 'chiave', t: 'Impostazioni › Assistente AI', n: 'Campo chiave oscurato con l\'occhio, Prova e Salva, stato a parole, modello con costo stimato per messaggio. Elimina è in fondo, in rosso, con conferma.',
+    fa: t => montaChiave(t) },
+];
+
+/* ---------- Fondo: stati, flussi, strumenti ---------- */
+const STRUMENTI = [
+  ['apri_vista', '{vista, sotto?}', 'no', 'Oggi, Calendario, Studio, Biblioteca, Lettore (libro, pagina), Impostazioni'],
+  ['mostra_controllo', '{controllo, passi?}', 'no', '«Fammelo vedere»: faro sul controllo vero, dai selettori di ELENCO'],
+  ['come_faccio', '{domanda}', 'no', 'Cerca in ELENCO (07-aiuti.ts): funziona senza chiave'],
+  ['stato_oggi', '{}', 'no', 'Agenda, step di oggi, carte in scadenza (sola lettura)'],
+  ['cerca', '{testo, dove?}', 'no', 'Eventi, appunti, domande, libri'],
+  ['crea_evento', '{titolo, inizio, fine?, ripeti?}', 'no · Annulla 7 s', 'Come il campo rapido di oggi: crea subito con Annulla'],
+  ['crea_promemoria', '{titolo, quando}', 'no · Annulla 7 s', 'Idem'],
+  ['avvia_sessione', '{minuti, tipo, restringi?}', 'sì', 'Studia: durata, flashcard, errori, simulazione'],
+  ['avvia_quiz', '{quiz_id | filtro}', 'no', 'Domande già pronte: si esce quando vuoi'],
+  ['genera_domande', '{fonte, pagine, n, tipo?}', 'sì', 'Consuma token: costo stimato nella scheda'],
+  ['quiz_da_evidenziazioni', '{colore?, libro?, n?}', 'sì', '«Quiz su tutte le gialle»'],
+  ['crea_flashcard', '{fronte, retro, mazzo, pagina?}', 'sì', 'Bozza modificabile prima di salvare'],
+  ['sposta_ripasso', '{elemento, a_data}', 'sì', 'Ricalcola le scadenze collegate'],
+  ['ripianifica', '{piano, da?}', 'sì', 'Sposta gli step indietro nei giorni liberi'],
+  ['evidenzia', '{libro, pagina, testo, colore}', 'no · Annulla', '5 colori con significato'],
+  ['elenca_evidenziazioni', '{libro?, colore?}', 'no', 'Sola lettura'],
+  ['spiega', '{testo | domanda_id, livello?}', 'no', 'Con Claude; cita la pagina'],
+  ['lezione_passo_passo', '{domanda_id | carta_id}', 'no', 'Mai la risposta prima della risposta dello studente'],
+  ['leggi_ad_alta_voce', '{testo | schermata}', 'no', 'speechSynthesis o voce scaricata'],
+  ['imposta_voce', '{voce?, velocita?, tono?}', 'no', 'Reversibile'],
+  ['segna_fatto', '{promemoria_id}', 'no · Annulla', ''],
+  ['elimina', '{tipo, id}', 'sì, sempre, in rosso', 'Mai senza conferma, nemmeno con la conferma spenta'],
+];
+function fondo() {
+  const stati = [['neutra', 'Neutra'], ['ascolto', 'In ascolto'], ['pensa', 'Concentrata'], ['felice', 'Felice'], ['confusa', 'Confusa · senza chiave'], ['attenzione', 'Attenzione']];
+  document.getElementById('fondo').innerHTML =
+    '<h2>Stati della mascotte</h2><p>Sei espressioni, tutte con la stessa forma: cambiano solo occhi, bocca e un segno. Le onde compaiono solo in ascolto.</p>' +
+    '<div class="stati-masc">' + stati.map(([u, n]) => '<figure>' + masc(u) + '<figcaption>' + n + '</figcaption></figure>').join('') + '</div>' +
+    '<h2>Mappa dei flussi</h2>' +
+    '<p>Un solo assistente, tre ingressi: il dock in Oggi, la mascotte piccola in testata (porta con sé il contesto della schermata) e la mascotte d\'angolo nel lettore. Ogni richiesta segue lo stesso percorso.</p>' +
+    '<ol><li><b>Ingresso.</b> Tocco: chat. Microfono: ascolto. Tieni premuto: scorciatoie (Parla, Scrivi, Come faccio a…, Leggimi la giornata, Voce e aspetto, Silenzia).</li>' +
+    '<li><b>Smistamento locale, prima dell\'AI.</b> Evento o promemoria con una data: creato subito con «Annulla» (come il campo rapido di oggi). «Come faccio a…»: risposta da ELENCO con «Fammelo vedere». «Apri…»: eseguito subito. Tutto questo funziona senza chiave.</li>' +
+    '<li><b>Claude con strumenti</b> (solo con la chiave): risponde in testo o propone una scheda-azione.</li>' +
+    '<li><b>Scheda-azione.</b> Avvia: barra di avanzamento, esito, «Apri» e «Annulla». Modifica: campi in linea, poi Avvia. Annulla: riga «non ho cambiato nulla» e «Rifai la proposta». A voce si conferma dicendo «sì, avvia».</li>' +
+    '<li><b>Senza chiave.</b> Richiesta libera: mascotte confusa, cosa sa fare lo stesso, «Metti la chiave»: Impostazioni › Assistente AI, Prova, Salva, ritorno alla chat.</li>' +
+    '<li><b>Voce.</b> Microfono: ascolto con trascrizione, poi lo stesso percorso; la risposta è letta ad alta voce se la voce è accesa. Senza riconoscimento vocale si scrive.</li>' +
+    '<li><b>Lettore.</b> Selezione: colore, Quiz, Flashcard, Spiegami, Chiedi. Le mie evidenziazioni: filtro per colore, «Quiz su tutte le gialle», scheda-azione.</li>' +
+    '<li><b>Quiz e flashcard.</b> «Lezione passo passo»: indizi senza opzioni, ultimo passo chiuso finché non rispondi o giri la carta.</li></ol>' +
+    '<h3>Da allineare (regola dell\'allineamento)</h3><ul><li>Il campo rapido (src/07-rapido.ts) diventa il dock: stessa logica eRapida, stessa bozza.</li><li>ELENCO (07-aiuti.ts) diventa la base di «Come faccio a…»; il tutorial a bolle resta per chi lo vuole.</li><li>«Ascolta» nei quiz usa la stessa voce scelta qui.</li><li>Le chiavi AI restano in un solo posto (Altro › Studio e AI).</li></ul>' +
+    '<h2>Azioni (strumenti) dell\'assistente</h2><p>La conferma segue una regola sola: chi cambia dati o spende token chiede conferma; aprire, mostrare e leggere no. Eliminare chiede sempre conferma.</p>' +
+    '<table class="tab-strumenti"><thead><tr><th>Strumento</th><th>Parametri</th><th>Conferma</th></tr></thead><tbody>' +
+    STRUMENTI.map(([n, p, c, d]) => '<tr><td><code>' + n + '</code>' + (d ? '<br><span style="font-size:13px">' + d + '</span>' : '') + '</td><td><code>' + p + '</code></td><td class="' + (c.startsWith('sì') ? 'si' : '') + '">' + c + '</td></tr>').join('') + '</tbody></table>' +
+    '<h2>Cosa manca</h2><ul><li>Mascotte definitiva: qui una versione SVG semplice; da sostituire con i file di design/notte-1314/mascotte/ quando ci sono.</li><li>Chiamate vere a Claude, dettatura offline e voci scaricate: solo simulate.</li><li>Lettore su PDF vero (qui una pagina HTML); selezione su più pagine.</li></ul>';
+}
+
+/* ---------- Avvio ---------- */
+const gal = document.getElementById('galleria'), indice = document.getElementById('indice');
+const q = new URLSearchParams(location.search);
+const tema0 = q.get('t') === 'scuro' ? 'scuro' : 'chiaro';
+document.documentElement.dataset.tema = tema0;
+if (q.get('foto')) document.body.classList.add('foto');
+SCHERMATE.forEach((s, i) => {
+  const f = document.createElement('figure'); f.className = 'scheda-gal'; f.id = 's-' + s.id;
+  f.innerHTML = '<figcaption><h2>' + (i + 1) + ' · ' + s.t + '</h2><p>' + s.n + '</p></figcaption><div class="tel" data-combo="a" data-tema="' + tema0 + '" data-n="' + (i + 1) + '"></div>';
+  gal.appendChild(f); indice.insertAdjacentHTML('beforeend', '<li><a href="#s-' + s.id + '">' + (i + 1) + ' · ' + s.t.split(':')[0].replace(/«|»/g, '') + '</a></li>');
+});
+SCHERMATE.forEach(s => { try { s.fa(document.querySelector('#s-' + s.id + ' .tel')); } catch (e) { console.error('Schermata ' + s.id, e); throw e; } });
+fondo();
+document.querySelectorAll('[data-tema-btn]').forEach(b => {
+  b.setAttribute('aria-pressed', b.dataset.temaBtn === tema0);
+  b.onclick = () => { const t = b.dataset.temaBtn; document.documentElement.dataset.tema = t; document.querySelectorAll('.tel').forEach(x => x.dataset.tema = t);
+    document.querySelectorAll('[data-tema-btn]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (window.PAL) applicaPalette(window.PAL); };
+});
+</script>
+</body>
+</html>
