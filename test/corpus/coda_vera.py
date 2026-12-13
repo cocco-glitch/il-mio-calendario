@@ -30,6 +30,7 @@ a.add_argument('--testo', default='')
 a.add_argument('--variante', default='', help="'fatti' = variante B «fatti ancorati» (A/B, 10/12); 'L' = variante L (12/12: domande del cantiere a 0 token, l'AI solo revisore e ripiego); vuoto = percorso di sempre")
 a.add_argument('--finestra', default='', choices=['', 'no'] + [str(k) for k in range(10)], help="frasi citate ± k ai revisori (variante L, B): 0-9; 'no' = testo intero del lotto (braccio A del collaudo); vuoto = predefinito dell'app (2)")
 a.add_argument('--perche', default='', choices=['', 'richiesta', 'sempre'], help="12/12: F è accesa per difetto (vuoto o 'richiesta' = braccio BCF); 'sempre' = «perché» dei distrattori scritti e revisionati in anticipo (braccio A)")
+a.add_argument('--livello', type=int, default=0, choices=[0, 3, 4], help="13/12 (misura U-082, intervento 2): livello L3/L4 che il piano dà a ogni unità → CodaQuizRunner.indicazioni chiede domande di applicazione; 0 = come prima")
 a.add_argument('--solo-indice', action='store_true', help='estrae indice e unità, le stampa ed esce (0 token)')
 a.add_argument('--tetto-min', type=int, default=int(os.environ.get('IMC_TETTO_MIN', '45')))
 # 13/12 notte (giro g57-fisica: quote esaurite dopo 20 min, poi 1 h 40 min a 0 pronte in più e dati persi alla chiusura forzata):
@@ -114,9 +115,13 @@ with sync_playwright() as p:
     pg.evaluate("v => v ? localStorage.setItem('imc-quiz-perche', v) : localStorage.removeItem('imc-quiz-perche')", arg.perche)
     ACC = pg.evaluate("CodaQuiz.accountAttuale()")
     pagine = sorted({x['n']: x for u in unita for x in u['pagine']}.values(), key=lambda x: x['n'])
-    piano = {'totale': arg.q * len(unita), 'avvisi': [], 'perMicrostep': [{'id': 'u%d' % i, 'quantita': arg.q, 'motivi': [], 'argomento': u['argomento'], 'pagine0': u['pagine0']} for i, u in enumerate(unita)]}
+    piano = {'totale': arg.q * len(unita), 'avvisi': [], 'perMicrostep': [{'id': 'u%d' % i, 'quantita': arg.q, 'motivi': [], 'argomento': u['argomento'], 'pagine0': u['pagine0'], **({'livello': arg.livello} if arg.livello else {})} for i, u in enumerate(unita)]}
     pg.evaluate("""async ([acc, id, pagine, materia, piano]) => { await CodaQuizRunner.creaPianoDaPaginePdf(acc, id, 'v1', pagine, { materia, pianoId: 'pk-collaudo', quantita: 1 }, piano); }""",
                 [ACC, 'cx-' + LIBRO['sha256'][:8], pagine, LIBRO['materia'], piano])
+    # 13/12 (U-082): il livello deve arrivare ai lavori e alle indicazioni del prompt, prima di spendere quota
+    lv = pg.evaluate("async acc => (await CodaQuiz.lista(acc)).map(x => [x.specifica.livello || 0, /livello L[34]/.test(CodaQuizRunner.indicazioni(x.specifica))])", ACC)
+    print('  livello dei lavori', lv, flush=True)
+    if arg.livello and not all(v and ok for v, ok in lv): print('ERRORE: livello non arrivato ai lavori'); b.close(); sys.exit(3)
     t0 = time.time(); tetto = t0 + 60 * arg.tetto_min; passi = []; fermo = False; quota = 0; ultime = (-1, t0)
     while True:
         s = pg.evaluate(PASSO, ACC); s['t'] = round(time.time() - t0); passi.append(s)
@@ -165,7 +170,7 @@ s = time.time() - t0
 # 12/12 criterio 8 di «motore quiz pronto» (utente): tempo di creazione. tPrimaSessione = secondi alla 12ª pronta (si può già studiare);
 # minPer200 = proiezione lineare a 200 pronte (ottimistica: a 200 le quote gratuite pesano di più); con oltreTetto il tempo è censurato (vero > misurato)
 t12 = next((x['t'] for x in passi if sum(min(v, q) for _, _, v, q, _ in x['stati']) >= 12), None)
-riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta, 'variante': arg.variante, 'finestra': arg.finestra, 'perche': arg.perche, 'chiavi': CHIAVI, 'unita': len(unita), 'q': arg.q,
+riassunto = {'seme': arg.seme, 'libro': LIBRO['id'], 'etichetta': arg.etichetta, 'variante': arg.variante, 'finestra': arg.finestra, 'perche': arg.perche, 'livello': arg.livello, 'chiavi': CHIAVI, 'unita': len(unita), 'q': arg.q,
              'richieste': tot_r, 'pronte': tot_p, 'tasso': round(tot_p / tot_r, 3) if tot_r else 0, 'complete': sum(1 for x in righe if x['stato'] == 'completato'),
              'resaLotti': round(sum(x['ottenute'] for x in righe) / max(1, sum(x['richieste'] for x in righe)), 3),
              's': round(s), 'oltreTetto': fermo, 'tPrimaSessione': t12, 'sPerPronta': round(s / tot_p, 1) if tot_p else None, 'minPer200': round(s / tot_p * 200 / 60, 1) if tot_p else None, 'chiamate': len(out['chiamate']), 'errori': len([x for x in out['chiamate'] if x.get('errore')]),
