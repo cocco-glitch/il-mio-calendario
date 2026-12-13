@@ -84,7 +84,7 @@ const QuizPiano = (() => {
     for (let j = 0, ia = 0, ib = 0; j < t; j++) out.push(ib < nb && Math.floor((j + 1) * nb / t) > ib ? B[ib++].d : A[ia++].d);   // ripiego sparso
     return { domande: out, fascia: nf, stimate: A.slice(0, nf).filter(y => y.v !== Number(y.d.bloomLevel)).length, a, b };
   }
-  const voce = (titolo: string, sotto: string, via: () => void, eti?: string) => h('button.voce-lista', { type: 'button', onclick: via, 'aria-label': eti || null },
+  const voce = (titolo: string, sotto: string | Node, via: () => void, eti?: string) => h('button.voce-lista', { type: 'button', onclick: via, 'aria-label': eti || null },
     h('span.voce-corpo', null, h('span.voce-titolo', null, titolo), h('span.voce-sotto', null, sotto)));
 
   const apri = (p: PkPiano, v: VocePiano) => con({ t: v.t, mat: p.vincoliAI?.materiaCodice || materiaDi(v.k), p, v });
@@ -157,7 +157,7 @@ const QuizPiano = (() => {
         const l = ls.find(x => x.id === sel.value)!, q = nq(cerca.value);
         svuota(lista); if (indiceVecchio(l)) lista.append(h('div.tenue.piccolo', { role: 'status', style: { padding: '10px 14px' } }, AVVISO_VERSIONE));   // U-204
         lista.append(...l.indice!.map((x, i) => ({ x, i })).filter(({ x }) => !q || nq(x.capitolo).includes(q)).slice(0, 30)
-          .map(({ x, i }) => voce(x.capitolo, 'p. ' + x.pagina, () => prova(async () => { stato.textContent = ''; const f = await conMappa(l, i); if (f) conferma(f); else stato.textContent = 'Serve la pagina del PDF dove inizia «' + x.capitolo + '»: riprova e scrivila.'; }))));
+          .map(({ x, i }) => voce(x.capitolo, h('span.linguetta', { title: 'Pagina del libro' }, 'p. ' + x.pagina), () => prova(async () => { stato.textContent = ''; const f = await conMappa(l, i); if (f) conferma(f); else stato.textContent = 'Serve la pagina del PDF dove inizia «' + x.capitolo + '»: riprova e scrivila.'; }))));
         if (!lista.querySelector('.voce-lista')) lista.append(h('div.tenue.piccolo', { style: { padding: '10px 14px' } }, 'Nessun capitolo con queste parole.'));
       }
       corpo.append(indietro(), h('div.gruppo', null, riga('Libro', sel)), nota, cerca, lista, stato); disegna();
