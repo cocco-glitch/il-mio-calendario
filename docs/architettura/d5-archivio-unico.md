@@ -165,6 +165,6 @@ e poi a ogni sync. Lo stesso accade dopo «Elimina quiz» (`07-crea.ts:79`). Il 
 | Quiz creati: elenco, Esporta, Rinomina, Elimina | `su-richiesta/07-crea.ts:72-79` | ✅ Elimina toglie anche le domande | ✅ | ✅ |
 | Cerca › Domande | `su-richiesta/07-archivioquizcerca.ts:76` | ✅ | ✅ | ✅ |
 | Biblioteca › elementi salvati | `su-richiesta/07-bibliotecaui.ts:246` | ✅ apre con `CreaQuiz.apri`, che riempie | ✅ | ✅ |
-| Quiz del piano (voce) | `su-richiesta/07-quizpiano.ts:89` | 🟡 legge dall'archivio ma cerca `uid` in due modi (campo o `voceId`) | ✅ | ✅ |
-| Quiz per livello (U-082, resto) | `su-richiesta/07-quizpiano.ts:83-97` | ❌ non filtra ancora per `bloomLevel` | 🟡 | ✅ |
+| Quiz del piano (voce) | `su-richiesta/07-quizpiano.ts:89` | ✅ 13/12: `uid` da `ArchivioQuiz.uidDi`, un solo punto (anche in `07-archivioquizscrivi.ts`) | ✅ | ✅ |
+| Quiz per livello (U-082, resto) | `su-richiesta/07-quizpiano.ts` (`perLivello`) | ✅ 13/12: fascia del livello + misto + ripiego, livello = `Neuro.bloom` = `bloomLevel` del record | ✅ | ✅ |
 | Pacchetti, modifiche, proposte AI | `07-dominio.ts:87`; `07-quizapp.ts:24`; `07-aigen.ts:11` | 🟡 fuori dall'ambito A (scelta dell'utente), dietro la facciata | ✅ | ✅ |

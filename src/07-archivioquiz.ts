@@ -46,6 +46,8 @@ const ArchivioQuiz = (() => {
   };
   const qcreato = (sk: string) => { const r = /^qc-/.test(sk) ? Stato.prendi<QCreato>(sk) : null; return r && r.type === 'qcreato' ? riempi(r) : null; };
   const quizTutti = () => Stato.tutti<QCreato>('qcreato').map(riempi);
+  /** U-031: l'uid dell'unità del piano sta nel campo o, nei quiz di prima, nel terzo pezzo di «COD~pid~uid~L…». Un solo punto (U-082). */
+  const uidDi = (r: QCreato): string | undefined => r.uid || (r.voceId || '').split('~')[2] || undefined;
 
   const pronto = (): Promise<void> => caricaChunk('archivio-quiz.js', () => typeof ArchivioScrivi !== 'undefined').catch(e => console.warn('ArchivioQuiz: scrittura per record rimandata', e));
   /** Salva un quiz creato in app. Con il chunk: contenitore e soli record cambiati, in una transazione. Senza (non ancora
@@ -88,5 +90,5 @@ const ArchivioQuiz = (() => {
       out.push({ d: { ...(m.campi as DomB), id: m.qid, sk: m.sk, mod: true, nuova: true }, origine: 'aggiunta', sk: m.sk, titolo: trovaScheda(m.sk)?.s.titolo || m.sk });
     return out;
   }
-  return { scheda, locali, quiz: qcreato, quizTutti, salvaQuiz, migra, pronto, interni: { indice, firmaDi } };
+  return { scheda, locali, quiz: qcreato, quizTutti, uidDi, salvaQuiz, migra, pronto, interni: { indice, firmaDi } };
 })();

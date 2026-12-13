@@ -16,7 +16,7 @@ const ArchivioScrivi = (() => {
 
   function salva(r: QCreato): Promise<void> {
     const prima = new Map((indice().get(r.id) || []).map(x => [x.id, x] as [string, QDom])), visti = new Set<string>(), nuovi: QDom[] = [];
-    const uid = r.uid || (r.voceId || '').split('~')[2] || undefined;   // U-031: l'uid dell'unità sta a volte solo in «COD~pid~uid~L…»
+    const uid = ArchivioQuiz.uidDi(r);
     const metti = (lista: DaRivedereQ[], stato: QDom['stato']) => {
       const v = lista.filter(x => x && x.domanda && x.domanda.id).map(x => {   // una voce senza domanda non ferma il salvataggio
         let id = 'qd-' + r.id + '~' + x.domanda.id;

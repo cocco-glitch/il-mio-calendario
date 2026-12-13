@@ -61,6 +61,29 @@ const QuizPiano = (() => {
     }
     return out.join('\n');
   }
+  // U-082: statistiche della domanda (record 'statq'), un solo punto per le due scelte qui sotto
+  const st = (d: DomB) => { const x = Stato.prendi<StatQ>('sq-' + d.id); return x && !x.deleted && x.n ? x : null; };
+  /** U-082 (09/12): ripassi e voci senza livello: prima le domande mai viste, poi le sbagliate l'ultima volta (come ComponiQuiz). */
+  function daRifare(r: { domande: DomB[] }): { domande: DomB[]; viste: number } {
+    const viste = r.domande.filter(st).length, mai = r.domande.filter(d => !st(d)), errate = r.domande.filter(d => st(d) && !st(d)!.esito);
+    return { domande: [...mai, ...errate], viste };
+  }
+  const BLOOM = ['', 'richiamo', 'comprensione', 'applicazione', 'analisi'];
+  /** U-082 resto (13/12, docs/scouting/2026-12-13-quiz-per-livello.md, scelte dell'utente): n domande per la voce di livello L.
+   *  Fascia in testa (L1 Bloom 1–2, L2 2–3, L3 3–4, L4 4 poi 3) fino al 70%; il resto da altri livelli, i più vicini prima, alternati
+   *  alla fascia (quiz misti, Agarwal 2019); se la fascia ne ha poche, il ripiego riempie. In ogni gruppo: mai viste, sbagliate,
+   *  giuste (la più vecchia prima). Livello = Neuro.bloom, lo stesso del record qdom; `stimate` = della fascia senza livello scritto.
+   *  Puro: test/quizlivello.mjs. */
+  function perLivello(dom: DomB[], L: number, n = 20) {
+    const a = L < 4 ? L : 4, b = L < 4 ? L + 1 : 3, c = L < 4 ? L + .5 : 3.75;
+    const x = dom.map((d, i) => { const v = Neuro.bloom(d), s = st(d); return { d, i, v, k: Math.abs(v - c), f: v === a || v === b, s: s ? s.esito ? 2 : 1 : 0, u: s ? s.ultima : '' }; });
+    type X = typeof x[0];
+    const ord = (p: X, q: X) => p.s - q.s || (p.u < q.u ? -1 : p.u > q.u ? 1 : 0) || p.i - q.i;
+    const A = x.filter(y => y.f).sort((p, q) => p.s - q.s || p.k - q.k || ord(p, q)), B = x.filter(y => !y.f).sort((p, q) => p.k - q.k || p.v - q.v || ord(p, q));
+    const nf = Math.min(A.length, Math.max(Math.ceil(n * .7), n - B.length)), nb = Math.min(B.length, n - nf), t = nf + nb, out: DomB[] = [];
+    for (let j = 0, ia = 0, ib = 0; j < t; j++) out.push(ib < nb && Math.floor((j + 1) * nb / t) > ib ? B[ib++].d : A[ia++].d);   // ripiego sparso
+    return { domande: out, fascia: nf, stimate: A.slice(0, nf).filter(y => y.v !== Number(y.d.bloomLevel)).length, a, b };
+  }
   const voce = (titolo: string, sotto: string, via: () => void, eti?: string) => h('button.voce-lista', { type: 'button', onclick: via, 'aria-label': eti || null },
     h('span.voce-corpo', null, h('span.voce-titolo', null, titolo), h('span.voce-sotto', null, sotto)));
 
@@ -86,14 +109,18 @@ const QuizPiano = (() => {
       svuota(corpo); stato.textContent = '';
       // U-031: i quiz restano legati all'unità del piano AI (uid, o terzo pezzo di «COD~pid~uid~L…»): «Ricalcola» rinumera le voci
       const sessioni = p && v ? CreaQuiz.sessioniDalPiano(p, v).filter(x => x.domande.length) : [];
-      const vu = v && (v as VocePianoAI).uid, fatti = p && v ? CreaQuiz.tutti().filter(r => r.pianoId === p.id && (r.voceId === v.k || !!vu && (r.uid || (r.voceId || '').split('~')[2]) === vu) && r.domande.length) : [], au = c.libro ? null : automatica(p, v, mat, c.t);
+      const vu = v && (v as VocePianoAI).uid, fatti = p && v ? CreaQuiz.tutti().filter(r => r.pianoId === p.id && (r.voceId === v.k || !!vu && ArchivioQuiz.uidDi(r) === vu) && r.domande.length) : [], au = c.libro ? null : automatica(p, v, mat, c.t);
+      // U-082 resto: livello della voce (L1–L4); i ripassi (livello 1 per costruzione) restano «nuove o sbagliate»
+      const L = v && !(v as VocePianoAI).isRipassoFSRS && Number((v as VocePianoAI).livelloCognitivo) || 0;
       corpo.append(h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, c.t),
         ...(sessioni.length || fatti.length ? [h('div.tenue.piccolo', null, 'Pronti'), h('div.gruppo', null,
           sessioni.map(x => voce('▶ ' + x.microstep, x.domande.length + '/' + x.richieste + ' pronte · banca ' + x.disponibili, vai(() => CreaQuiz.sessione(p!, v!, x)),
             'Avvia sessione ' + x.microstep + ' con ' + x.domande.length + ' di ' + x.richieste + ' domande pronte; banca ' + x.disponibili)),
-          fatti.flatMap(r => { const x = CreaQuiz.daRifare(r), torna = () => { /* U-078: «Chiudi» torna al piano, non a «Quiz creati in app» */ };
-            // U-082: dopo il primo giro (livelli successivi, ripassi) prima le domande mai viste, poi le sbagliate; il quiz intero resta
-            return [x.viste && x.domande.length ? voce('▶ ' + r.titolo + ' · nuove o sbagliate', x.domande.length + ' di ' + r.domande.length + ': prima le mai viste, poi le sbagliate', vai(() => CreaQuiz.tentativo(r, x.domande, 'neuro', torna))) : null,
+          fatti.flatMap(r => { const x = daRifare(r), y = L > 0 && L < 5 ? perLivello(r.domande, L) : null, f = y && y.fascia, n = y && y.domande.length, torna = () => { /* U-078: «Chiudi» torna al piano, non a «Quiz creati in app» */ };
+            // U-082: voce L1–L4 con più di 20 domande → 20 per livello; se no, dopo il primo giro prima le mai viste, poi le sbagliate; il quiz intero resta
+            return [y && n! < r.domande.length ? voce('▶ ' + r.titolo + ' · L' + L, n + ' domande: ' + f + ' di ' + BLOOM[y.a] + ' o ' + BLOOM[y.b] + (f! < n! ? ', ' + (n! - f!) + ' di altri livelli' : '')
+                + (y.stimate ? ' · ' + y.stimate + ' a livello stimato' : ''), vai(() => CreaQuiz.tentativo(r, y.domande, 'neuro', torna)))
+              : x.viste && x.domande.length ? voce('▶ ' + r.titolo + ' · nuove o sbagliate', x.domande.length + ' di ' + r.domande.length + ': prima le mai viste, poi le sbagliate', vai(() => CreaQuiz.tentativo(r, x.domande, 'neuro', torna))) : null,
               voce('▶ ' + r.titolo, 'Domande: ' + r.domande.length, vai(() => CreaQuiz.apri(r, torna)))]; }))] : []),
         h('div.tenue.piccolo', null, 'Crea nuove domande'),
         h('div.gruppo', null,
@@ -196,5 +223,5 @@ const QuizPiano = (() => {
     const lv = c.voce != null ? Stato.prendi<LibroRec>(c.libro || '') : undefined;
     if (lv) prova(async () => { const f = await conMappa(lv, c.voce!).catch((e: unknown) => { console.warn('Quiz dal capitolo', e); return null; }); if (f) conferma(f); else inizio(); }); else inizio();   // mai un foglio vuoto
   }
-  return { tratti, automatica, apri, daLibro, daVoce, perArgomento };
+  return { tratti, automatica, apri, daLibro, daVoce, perArgomento, interni: { perLivello, daRifare } };
 })();
