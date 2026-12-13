@@ -11,13 +11,13 @@ const Lettore = (() => {
   /** Ultima pagina letta del file (1 se mai aperto). */
   const ultima = (id: string) => segni()[id] || 1;
   /** 04/12 (blocco su iPad): un solo lettore alla volta; chiuderlo libera il PDF (prima restava aperto in memoria a ogni «Leggi»). */
-  let corrente: (() => void) | null = null;
+  let corrente: (() => void) | null = null, ora: { libro: string; pagina: () => number; testo: () => Promise<string> } | null = null;
 
   async function apri(l: LibroRec | null, pdf: PdfLibro, pagina?: number): Promise<void> {
     if (corrente) corrente();
     let chiuso = false, aperto: { destroy?: () => unknown } | null = null, compito: { cancel(): void; promise: Promise<unknown> } | null = null, tasti: ((e: KeyboardEvent) => void) | null = null;
     const libera = () => {
-      if (chiuso) return; chiuso = true; if (corrente === v.chiudi) corrente = null;
+      if (chiuso) return; chiuso = true; ora = null; if (corrente === v.chiudi) corrente = null;
       if (tasti) document.removeEventListener('keydown', tasti);
       try { if (compito) compito.cancel(); } catch (_) { /* già finito */ }
       if (aperto) void TestoPdf.chiudi(aperto); aperto = null;
@@ -68,6 +68,7 @@ const Lettore = (() => {
       }
       const salta = (n: number) => { if (innerWidth <= 600) lato.hidden = true; vai(n); };   // a telefono il pannello copre la pagina
       const testo = async (n: number) => { if (chiuso) throw Error('Lettore chiuso.'); if (!testi.has(n)) testi.set(n, await TestoPdf.pagina(doc, n, 'eol')); return testi.get(n)!; };
+      ora = { libro: pdf.nome.replace(/\.pdf$/i, ''), pagina: () => p + offset, testo: () => testo(p) };   // notte 13→14/12: la mascotte legge la pagina aperta
       const pannello = (titolo: string, ...corpo: Figlio[]) => { svuota(lato); lato.hidden = false; aggiungi(lato, [h('div.lettore-lato-testa', null, h('b', null, titolo), h('button.btn-ico', { type: 'button', 'aria-label': 'Chiudi il pannello', onclick: () => { lato.hidden = true; void mostra(); } }, '✕')), ...corpo]); void mostra(); };
       async function indice(): Promise<void> {
         // 04/12: gli argomenti della Biblioteca con l'intervallo, calcolato come nella scheda Indice (IndiceArgomenti.fine)
@@ -124,5 +125,5 @@ const Lettore = (() => {
       if (p > 1 && !pagina) avviso('Riprendi da pagina ' + p + '.', 4000, undefined, [{ testo: 'Dall’inizio', fn: () => vai(1) }]);
     } catch (e: any) { if (chiuso) return; svuota(v.corpo); v.corpo.appendChild(stato); stato.textContent = 'Non riesco ad aprire il PDF: ' + String(e.message || e); }
   }
-  return { apri, ultima };
+  return { apri, ultima, ora: () => ora };
 })();

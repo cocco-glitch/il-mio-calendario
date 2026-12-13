@@ -157,7 +157,8 @@ main { grid-area: main; overflow-y: auto; -webkit-overflow-scrolling: touch; min
 .bottoni { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; } .bottoni .btn { flex: 1; min-width: fit-content; }   /* U-025: con overflow:hidden il pulsante si stringeva fino a tagliare il testo («Selez|iona»); ora la riga va a capo */
 /* R13 A (13/12) — firma: linguetta di pagina «p. 42» (giallo evidenziatore, cifre tabellari, zero barrato).
    .linguetta in riga; .linguetta.bordo appesa al bordo alto di una carta (la carta ha position: relative). */
-.linguetta { display: inline-block; padding: 2px 8px; border-radius: var(--r-xs); background: var(--evid); color: var(--su-evid); font-size: var(--t-1); font-weight: 500; font-variant-numeric: tabular-nums slashed-zero; white-space: nowrap; }
+.linguetta, .qp-indice .voce-sotto { display: inline-block;   /* la pagina dei capitoli nel piano del quiz: linguetta dal CSS (peso di quiz-piano.js) */
+   padding: 2px 8px; border-radius: var(--r-xs); background: var(--evid); color: var(--su-evid); font-size: var(--t-1); font-weight: 500; font-variant-numeric: tabular-nums slashed-zero; white-space: nowrap; }
 .linguetta.bordo { position: absolute; top: -1px; right: 16px; padding: 4px 10px 6px; border-radius: 0 0 var(--r-s) var(--r-s); }
 /* R13 A — barra unica «esame + step» a righello: celle degli step riempite d'evidenziatore (--p da 0 a 1), tacche dei giorni,
    segno di oggi (--oggi in %). Il riempimento cresce in transform, mai in larghezza. */
