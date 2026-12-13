@@ -1,0 +1,51 @@
+<?xml-stylesheet href="mascotte.css" type="text/css"?>
+<svg xmlns="http://www.w3.org/2000/svg" class="masc" data-espr="neutra" width="120" height="114" viewBox="-10 -8 120 114" role="img" aria-label="Mascotte">
+<!-- Struttura completa: copiala inline e cambia data-espr; classe .gioca per animare (mascotte.css).
+     Simboli statici per <use href="mascotte.svg#masc">: #masc (Carta, colori m-*) e #masc-mono (currentColor). -->
+<defs>
+<symbol id="masc" viewBox="8 4 84 100"><circle cx="50" cy="57" r="29" style="fill:none;stroke:var(--m-linea,#1f1b16);stroke-width:10.2"/><circle cx="50" cy="57" r="26" style="fill:var(--m-viso,#fdfbf7)"/><circle cx="50" cy="57" r="29" style="fill:none;stroke:var(--m-corpo,#0f6e78);stroke-width:7"/><g style="fill:var(--m-dett,#5fb9c1);stroke:var(--m-linea,#1f1b16);stroke-width:1.6;stroke-linejoin:round"><path d="M11 57 21 50.5 29 57 21 63.5ZM89 57 79 50.5 71 57 79 63.5ZM50 78 56 87.5 50 97 44 87.5Z"/><path d="M44 87.5H56L50 97Z" style="fill:var(--m-acc,#ffe27a)"/><path d="M50 9Q52.4 28.6 66 31Q52.4 33.4 50 49Q47.6 33.4 34 31Q47.6 28.6 50 9Z" style="fill:var(--m-acc,#ffe27a)"/></g><path d="M32 61Q39 50.5 46 61M54 61Q61 50.5 68 61" style="fill:none;stroke:var(--m-occhi,#1f1b16);stroke-width:4.4;stroke-linecap:round"/></symbol>
+<symbol id="masc-mono" viewBox="8 6 84 94"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="58" r="26"/><path d="M33 62q6-8 12 0M55 62q6-8 12 0"/></g><g fill="currentColor" style="stroke:var(--fondo,#fff)" stroke-width="2.5" stroke-linejoin="round"><path d="M50 10Q52.4 29 66 31.5Q52.4 34 50 50Q47.6 34 34 31.5Q47.6 29 50 10Z"/><path d="M12 58l9-6.5 7 6.5-7 6.5zM88 58l-9-6.5-7 6.5 7 6.5zM50 79l6 9-6 9-6-9z"/></g></symbol>
+</defs>
+<g class="m-g">
+<path class="m-arco" d="M15 42.2A38 38 0 0 1 85 42.2"/>
+<circle class="m-bordo" cx="50" cy="57" r="29"/>
+<circle class="m-viso" cx="50" cy="57" r="26"/>
+<circle class="m-anello" cx="50" cy="57" r="29"/>
+<path class="m-luce" d="M24.9 42.5A29 29 0 0 1 40.1 29.8"/>
+<g class="m-rombo m-rs"><path class="m-f1" d="M11 57 21 50.5 29 57 21 63.5Z"/><path class="m-f2" d="M11 57H29L21 63.5Z"/></g>
+<g class="m-rombo m-rd"><path class="m-f1" d="M89 57 79 50.5 71 57 79 63.5Z"/><path class="m-f2" d="M89 57H71L79 63.5Z"/></g>
+<g class="m-rombo m-rb"><path class="m-f1" d="M50 78 56 87.5 50 97 44 87.5Z"/><path class="m-f2" d="M44 87.5H56L50 97Z"/></g>
+<g class="m-stella"><path class="m-st" d="M50 9Q52.4 28.6 66 31Q52.4 33.4 50 49Q47.6 33.4 34 31Q47.6 28.6 50 9Z"/><path class="m-sf" d="M50 9V31H34Q47.6 28.6 50 9ZM66 31H50V49Q52.4 33.4 66 31Z"/></g>
+<g class="m-occhi">
+<path class="m-oc oc-arco" data-v="neutra curiosa felice festeggia incoraggia ascolto parla saluta confusa" d="M32 61Q39 50.5 46 61"/>
+<path class="m-oc oc-arco" data-v="neutra felice festeggia incoraggia ascolto parla saluta" d="M54 61Q61 50.5 68 61"/>
+<circle class="m-oc pieno oc-tondo" data-v="attenzione indica lettura" cx="39" cy="58" r="4.2"/>
+<circle class="m-oc pieno oc-tondo" data-v="curiosa attenzione indica lettura" cx="61" cy="58" r="4.2"/>
+<path class="m-oc oc-chev" data-v="concentrata" d="M33 53.5 42 58.5 33 63.5M67 53.5 58 58.5 67 63.5"/>
+<path class="m-oc" data-v="sonno" d="M32 59Q39 64 46 59M54 59Q61 64 68 59"/>
+<path class="m-oc oc-o" data-v="sorpresa" d="M44.5 57.5a5.5 5.5 0 1 1-11 0a5.5 5.5 0 1 1 11 0M66.5 57.5a5.5 5.5 0 1 1-11 0a5.5 5.5 0 1 1 11 0"/>
+<path class="m-oc" data-v="confusa" d="M54 59q3.5-5 7 0t7 0"/>
+<path class="m-x" data-v="lettura" d="M31.5 58a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0M53.5 58a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0M46.5 57h7"/>
+</g>
+<ellipse class="m-oc pieno m-bocca" data-v="parla sorpresa" cx="50" cy="70" rx="3.4" ry="2.8"/>
+<path class="m-guance" data-v="felice festeggia incoraggia saluta" d="M29 67a4.5 2.6 0 1 0 9 0a4.5 2.6 0 1 0-9 0M62 67a4.5 2.6 0 1 0 9 0a4.5 2.6 0 1 0-9 0"/>
+</g>
+<path class="m-x x-tratti" data-v="curiosa" d="M8 14 2 10M13 8 10 2M20 5V-1"/>
+<g class="x-domanda" data-v="curiosa"><path class="m-x" d="M86.5 5c0-6 10-6 10 0 0 4-5 4.5-5 8.5"/><circle class="m-x pieno" cx="91.5" cy="18.5" r="1.9"/></g>
+<circle class="m-x pieno x-p" data-v="concentrata" cx="82" cy="13" r="2.6"/>
+<circle class="m-x pieno x-p x-p2" data-v="concentrata" cx="90" cy="8" r="3"/>
+<circle class="m-x pieno x-p x-p3" data-v="concentrata" cx="99" cy="2" r="3.4"/>
+<path class="m-sc x-s x-s1" data-v="felice festeggia" d="M6 15Q7.3 20.7 13 22Q7.3 23.3 6 29Q4.7 23.3 -1 22Q4.7 20.7 6 15Z"/>
+<path class="m-sc x-s x-s2" data-v="felice festeggia" d="M93 1Q94.4 7.6 101 9Q94.4 10.4 93 17Q91.6 10.4 85 9Q91.6 7.6 93 1Z"/>
+<path class="m-sc x-s x-s3" data-v="felice festeggia" d="M103 31Q103.9 35.1 108 36Q103.9 36.9 103 41Q102.1 36.9 98 36Q102.1 35.1 103 31Z"/>
+<rect class="x-cor c1" data-v="festeggia" x="-0.3999999999999999" y="32.6" width="4.8" height="2.8" rx=".6" style="--dx:33.6px;--dy:4.2px"/><circle class="x-cor c2" data-v="festeggia" cx="12" cy="6" r="2" style="--dx:26.6px;--dy:23.8px"/><rect class="x-cor c3" data-v="festeggia" x="27.6" y="-5.4" width="4.8" height="2.8" rx=".6" style="--dx:14.0px;--dy:30.8px"/><circle class="x-cor c1" data-v="festeggia" cx="70" cy="-5" r="2" style="--dx:-14.0px;--dy:31.5px"/><rect class="x-cor c2" data-v="festeggia" x="87.6" y="20.6" width="4.8" height="2.8" rx=".6" style="--dx:-28.0px;--dy:12.6px"/><circle class="x-cor c3" data-v="festeggia" cx="104" cy="50" r="2" style="--dx:-37.8px;--dy:-7.0px"/><rect class="x-cor c1" data-v="festeggia" x="94.6" y="78.6" width="4.8" height="2.8" rx=".6" style="--dx:-32.9px;--dy:-28.0px"/><circle class="x-cor c2" data-v="festeggia" cx="3" cy="78" r="2" style="--dx:32.9px;--dy:-26.6px"/>
+<path class="m-x x-onda" data-v="ascolto" d="M5 48Q.5 57 5 66M95 48Q99.5 57 95 66"/>
+<path class="m-x x-onda x-onda2" data-v="ascolto" d="M-2 42Q-8.5 57-2 72M102 42Q108.5 57 102 72"/>
+<g class="x-esclama" data-v="attenzione"><path class="m-bolla" d="M85.9 12.1 80 20 89.6 14.4A10 10 0 1 0 85.9 12.1Z"/><path class="m-x" d="M93-.5v6"/><circle class="m-x pieno" cx="93" cy="10" r="1.7"/></g>
+<path class="m-x x-z" data-v="sonno" d="M78 12h6l-6 7h6"/>
+<path class="m-x x-z x-z2" data-v="sonno" d="M89-3h8.5L89 7h8.5"/>
+<path class="m-x x-saluto" data-v="saluta" d="M95 45q4 4 1.5 9M100 41q6.5 6.5 2.5 15"/>
+<path class="m-x x-freccia" data-v="indica" d="M43 100l7 5 7-5"/>
+<path class="m-sc x-cuore" data-v="incoraggia" d="M92 19C85 14.5 82 11 82 7.2A5 5 0 0 1 92 5.6A5 5 0 0 1 102 7.2C102 11 99 14.5 92 19Z"/>
+<path class="m-x x-grov" data-v="confusa" d="M80 6c3-6 7 4 10-1s7 4 10-1"/>
+</svg>

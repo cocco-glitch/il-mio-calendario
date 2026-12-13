@@ -1,0 +1,111 @@
+/* Mascotte «Bussola» — classi riusabili (mockup notte 13/14 dicembre).
+   Uso: <svg class="masc" data-espr="felice"> con la struttura di mascotte.svg (#tpl).
+   Colori: proprietà --m-* (palette 11 «Carta petrolio» predefinita).
+   Animazione: aggiungi la classe .gioca; gli stati lunghi si ripetono finché resta. */
+:root{--m-viso:#fdfbf7;--m-corpo:#0f6e78;--m-occhi:#1f1b16;--m-acc:#ffe27a;--m-dett:#5fb9c1;--m-linea:#1f1b16;--m-segno:#0f6e78;--m-bolla:#fdfbf7}
+.masc{width:var(--m-misura,64px);height:auto;overflow:visible;vertical-align:middle;flex:none}
+.masc *{transform-box:fill-box;transform-origin:center}
+.masc [data-v],.masc .m-luce,.masc .m-sf,.masc .m-arco,.masc .m-rs .m-f2,.masc .m-rd .m-f2{display:none}
+.masc .m-viso{fill:var(--m-viso)}
+.masc .m-bordo{fill:none;stroke:var(--m-linea);stroke-width:10.2}
+.masc .m-anello{fill:none;stroke:var(--m-corpo);stroke-width:7}
+.masc .m-f1{fill:var(--m-dett)}
+.masc .m-f2{fill:var(--m-corpo)}
+.masc .m-rb .m-f2{fill:var(--m-acc)}
+.masc .m-st{fill:var(--m-acc)}
+.masc .m-f1,.masc .m-f2,.masc .m-st{stroke:var(--m-linea);stroke-width:1.6;stroke-linejoin:round}
+.masc .m-sf{fill:#fff;fill-opacity:.5}
+.masc .m-luce{fill:none;stroke:#fff;stroke-opacity:.6;stroke-width:2;stroke-linecap:round}
+.masc .m-arco{fill:none;stroke:var(--m-acc);stroke-width:2.4;stroke-linecap:round}
+.masc .m-oc{fill:none;stroke:var(--m-occhi);stroke-width:4.4;stroke-linecap:round;stroke-linejoin:round}
+.masc .pieno{fill:var(--m-occhi);stroke:none}
+.masc .m-guance{fill:var(--m-acc);opacity:.75}
+.masc .m-x{fill:none;stroke:var(--m-segno);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.masc .m-x.pieno{fill:var(--m-segno);stroke:none}
+.masc .m-sc{fill:var(--m-acc);stroke:var(--m-linea);stroke-width:1.2;stroke-linejoin:round}
+.masc .m-bolla{fill:var(--m-bolla);stroke:var(--m-segno);stroke-width:2;stroke-linejoin:round}
+.masc .c1{fill:var(--m-acc)}.masc .c2{fill:var(--m-dett)}.masc .c3{fill:var(--m-corpo)}
+/* Resa «Neon» (fedele al concept): facce, luci, arco e bagliore */
+.masc--neon{--m-linea:var(--m-viso);--m-segno:var(--m-acc);--m-bolla:var(--m-viso)}
+.masc--neon .m-luce,.masc--neon .m-sf,.masc--neon .m-arco,.masc--neon .m-rs .m-f2,.masc--neon .m-rd .m-f2{display:inline}
+.masc--neon .m-rs .m-f2,.masc--neon .m-rd .m-f2{fill:#000;fill-opacity:.22;stroke:none}
+.masc--neon .m-bordo{stroke:var(--m-viso);stroke-width:9.4}
+.masc--neon .m-viso{fill:color-mix(in srgb,var(--m-viso) 45%,#07040f)}
+.masc--neon .m-g{filter:drop-shadow(0 0 1px var(--m-dett)) drop-shadow(0 0 4px var(--m-dett))}
+.masc--neon .m-occhi{filter:drop-shadow(0 0 1.5px var(--m-occhi))}
+/* Misure piccole (24–40 px): tratti più spessi, niente dettagli fini */
+.masc--piccola .m-oc{stroke-width:6.2}
+.masc--piccola .pieno{stroke:var(--m-occhi);stroke-width:1.6}
+.masc--piccola .m-f1,.masc--piccola .m-f2,.masc--piccola .m-st{stroke-width:2.4}
+.masc--piccola .m-bordo{stroke-width:11.4}
+.masc--piccola .m-luce,.masc--piccola .m-sf{display:none}
+/* Espressioni: ogni parte dichiara in data-v dove compare */
+.masc:not([data-espr]) [data-v~=neutra],.masc[data-espr=neutra] [data-v~=neutra],.masc[data-espr=curiosa] [data-v~=curiosa],.masc[data-espr=concentrata] [data-v~=concentrata],.masc[data-espr=felice] [data-v~=felice],.masc[data-espr=festeggia] [data-v~=festeggia],.masc[data-espr=incoraggia] [data-v~=incoraggia],.masc[data-espr=ascolto] [data-v~=ascolto],.masc[data-espr=parla] [data-v~=parla],.masc[data-espr=attenzione] [data-v~=attenzione],.masc[data-espr=sonno] [data-v~=sonno],.masc[data-espr=saluta] [data-v~=saluta],.masc[data-espr=indica] [data-v~=indica],.masc[data-espr=sorpresa] [data-v~=sorpresa],.masc[data-espr=lettura] [data-v~=lettura],.masc[data-espr=confusa] [data-v~=confusa]{display:inline}
+.masc .x-cor{display:none!important}
+.masc.gioca[data-espr=festeggia] .x-cor{display:inline!important}
+/* Pose ferme (valgono anche col movimento ridotto) */
+.masc .m-g{transform-origin:50% 90%}
+.masc[data-espr=curiosa] .m-g{transform:rotate(-7deg)}
+.masc[data-espr=indica] .m-occhi{transform:translateY(3px)}
+.masc[data-espr=sonno] .m-g{transform:translateY(2px)}
+.masc[data-espr=confusa] .m-stella{transform:rotate(14deg)}
+.masc .x-domanda,.masc .x-esclama{transform-origin:0 100%}
+.masc .m-rd{transform-origin:0 50%}
+/* Passi brevi: solo transform e opacity, ≤ 300 ms ciascuno */
+@keyframes m-batti{to{transform:scaleY(.12)}}
+@keyframes m-entra{from{opacity:0;transform:scale(.4)}}
+@keyframes m-appari{from{opacity:0;transform:scale(.7)}}
+@keyframes m-inclina{from{transform:none}}
+@keyframes m-strizza{to{transform:scaleX(.78)}}
+@keyframes m-su{to{transform:translateY(-2px)}}
+@keyframes m-salto{to{transform:translateY(-8px)}}
+@keyframes m-gira{from{transform:rotate(-90deg)}}
+@keyframes m-scoppia{from{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}40%{opacity:1}to{opacity:0}}
+@keyframes m-annuisci{to{transform:translateY(3px)}}
+@keyframes m-pulsa{from{opacity:.2;transform:scale(.85)}}
+@keyframes m-bocca{to{transform:scaleY(.3)}}
+@keyframes m-scuoti{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@keyframes m-onda{to{transform:rotate(-28deg)}}
+@keyframes m-giu{to{transform:translateY(4px)}}
+@keyframes m-pop{to{transform:scale(1.08)}}
+@keyframes m-salta-st{to{transform:translateY(-5px)}}
+@keyframes m-oscilla{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+/* Stati lunghi: passi ≤ 300 ms separati da pause ferme */
+@keyframes m-zeta{0%{opacity:0;transform:translateY(3px)}12%,70%{opacity:1;transform:none}82%,100%{opacity:0;transform:translateY(-3px)}}
+@keyframes m-leggi{0%,100%{transform:translateX(-3px)}10%,33%{transform:translateX(-1px)}43%,66%{transform:translateX(1px)}76%,90%{transform:translateX(3px)}}
+.gioca[data-espr=neutra] .m-occhi{animation:m-batti 150ms ease-in 2 alternate}
+.gioca[data-espr=curiosa] .m-g{animation:m-inclina 240ms ease-out}
+.gioca[data-espr=curiosa] .x-domanda,.gioca[data-espr=curiosa] .x-tratti{animation:m-entra 220ms 160ms ease-out backwards}
+.gioca[data-espr=concentrata] .oc-chev{animation:m-strizza 200ms ease-out 2 alternate}
+.gioca[data-espr=concentrata] .x-p{animation:m-pulsa 300ms ease-in-out infinite alternate}
+.gioca[data-espr=concentrata] .x-p2{animation-delay:150ms}
+.gioca[data-espr=concentrata] .x-p3{animation-delay:300ms}
+.gioca[data-espr=felice] .m-occhi{animation:m-su 160ms ease-out 2 alternate}
+.gioca[data-espr=felice] .x-s,.gioca[data-espr=festeggia] .x-s{animation:m-entra 240ms ease-out backwards}
+.gioca[data-espr=felice] .x-s2{animation-delay:80ms}.gioca[data-espr=felice] .x-s3{animation-delay:160ms}
+.gioca[data-espr=festeggia] .m-g{animation:m-salto 220ms ease-out 2 alternate}
+.gioca[data-espr=festeggia] .m-stella{animation:m-gira 300ms ease-out}
+.gioca[data-espr=festeggia] .x-cor{animation:m-scoppia 300ms 120ms ease-out both}
+.gioca[data-espr=festeggia] .x-s1{animation-delay:200ms}.gioca[data-espr=festeggia] .x-s2{animation-delay:260ms}.gioca[data-espr=festeggia] .x-s3{animation-delay:320ms}
+.gioca[data-espr=incoraggia] .m-g{animation:m-annuisci 180ms ease-in-out 2 alternate}
+.gioca[data-espr=incoraggia] .x-cuore{animation:m-entra 240ms 200ms ease-out backwards}
+.gioca[data-espr=ascolto] .x-onda{animation:m-pulsa 300ms ease-in-out infinite alternate}
+.gioca[data-espr=ascolto] .x-onda2{animation-delay:150ms}
+.gioca[data-espr=parla] .m-bocca{animation:m-bocca 180ms ease-in-out infinite alternate}
+.gioca[data-espr=parla] .m-occhi{animation:m-su 270ms ease-in-out infinite alternate}
+.gioca[data-espr=attenzione] .m-g{animation:m-scuoti 280ms ease-in-out}
+.gioca[data-espr=attenzione] .x-esclama{animation:m-entra 220ms 120ms ease-out backwards}
+.gioca[data-espr=sonno] .x-z{animation:m-zeta 2.4s ease-in-out infinite}
+.gioca[data-espr=sonno] .x-z2{animation-delay:1.2s}
+.gioca[data-espr=saluta] .m-g{animation:m-appari 220ms ease-out}
+.gioca[data-espr=saluta] .m-rd{animation:m-onda 180ms 220ms ease-in-out 2 alternate}
+.gioca[data-espr=saluta] .x-saluto{animation:m-entra 180ms 220ms ease-out backwards}
+.gioca[data-espr=indica] .m-g,.gioca[data-espr=indica] .x-freccia{animation:m-giu 200ms ease-in-out 2 alternate}
+.gioca[data-espr=sorpresa] .m-g{animation:m-pop 120ms ease-out 2 alternate}
+.gioca[data-espr=sorpresa] .m-stella{animation:m-salta-st 200ms ease-out 2 alternate}
+.gioca[data-espr=sorpresa] .oc-o{animation:m-entra 160ms ease-out}
+.gioca[data-espr=lettura] .oc-tondo{animation:m-leggi 2.4s ease-in-out infinite}
+.gioca[data-espr=confusa] .m-g{animation:m-oscilla 280ms ease-in-out 2}
+.gioca[data-espr=confusa] .x-grov{animation:m-entra 220ms 100ms ease-out backwards}
+/* Movimento ridotto: solo cambio di espressione, istantaneo */
+@media (prefers-reduced-motion:reduce){.masc,.masc *{animation:none!important;transition:none!important}}
