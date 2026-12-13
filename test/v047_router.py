@@ -131,7 +131,7 @@ with sync_playwright() as p:
       Drive.preparaCartelle = async () => {}; Drive.idCartella = () => 'dati'; Drive.trovaFile = async n => n === 'chiave-ai.json' ? { id: 'k1' } : null;
       Drive.scaricaTesto = async () => JSON.stringify({ groq: 'gsk_g', v: 2, chiavi: { groq: 'gsk_g', mistral: 'mKey', openrouter: 'oKey', xkiro: 'xKey' } });
       const fatto = await Spiega.recuperaDaDrive(); return { t, fatto, x: IA.chiave('xkiro'), ch: Object.keys(IA.tutteChiavi()).sort() }; }""")
-    ok(all(x in r['t'] for x in ['Stato dei fornitori', 'Groq: ✅ pronto', 'Requesty', 'Cohere']) and not any(x in r['t'] for x in ['OpenRouter', 'Mistral', 'xkiro']), 'impostazioni: stato e campi fornitori (niente Mistral/OpenRouter/xkiro)')
+    ok(all(x in r['t'] for x in ['Stato dei fornitori', 'Groq: ✅ pronto', 'Cohere']) and not any(x in r['t'] for x in ['OpenRouter', 'Mistral', 'xkiro', 'Requesty']), 'impostazioni: stato e campi fornitori (niente Mistral/OpenRouter/xkiro)')
     ok(r['fatto'] and r['x'] == '' and r['ch'] == ['groq'], 'Drive: recupera Groq, ignora Mistral/OpenRouter/xkiro ritirati %s' % r['ch'])
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))

@@ -6,7 +6,7 @@ Uscita (locale, test/artifacts/ è ignorata da git: contiene testo del libro e d
 chiamate (fase, fornitore, modello, token, ms, errori), domande complete e controlli a 0 token:
   C1 citazioni (`cit`) presenti alla lettera nella fonte (spazi e trattini normalizzati) · C2 ≥ 4 opzioni distinte, la prima (la giusta) non vuota
   C3 nessun doppione (stessa radice della domanda).
-Uso: IMC_CHIAVI=groq,gemini,cohere,requesty python3 test/corpus/ai_vera.py --seme N --n 12 --etichetta quiz12
+Uso: IMC_CHIAVI=groq,gemini,cohere python3 test/corpus/ai_vera.py --seme N --n 12 --etichetta quiz12
      --n 30 --etichetta groq (con IMC_CHIAVI=groq) per i giri della rampa.
 """
 import argparse, json, os, random, re, sys, time, unicodedata
@@ -23,7 +23,7 @@ a.add_argument('--n', type=int, default=12)
 a.add_argument('--etichetta', default='prova')
 a.add_argument('--tetto-min', type=int, default=int(os.environ.get('IMC_TETTO_MIN', '60')))
 arg = a.parse_args()
-CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'groq,gemini,cohere,requesty').split(',') if x.strip()]
+CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'groq,gemini,cohere').split(',') if x.strip()]
 r = random.Random('%d:quiz' % arg.seme)
 LIBRO = r.choice(libri()); SCELTA = r.random()
 print('SEME', arg.seme, 'libro', LIBRO['id'], 'chiavi', CHIAVI, 'n', arg.n, flush=True)

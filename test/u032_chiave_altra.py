@@ -1,4 +1,4 @@
-"""U-032: con una sola chiave AI diversa da Groq/Gemini (Cohere, Requesty) «Crea» del quiz rifiutava («configura
+"""U-032: con una sola chiave AI diversa da Groq/Gemini (Cohere; Requesty ritirato il 13/12) «Crea» del quiz rifiutava («configura
 un provider AI») e il foglio Quiz del piano apriva in silenzio «Le scrivo io», anche se la catena «genera» li usa tutti.
 Ora conta qualunque chiave (IA.unaChiave): la generazione parte e chiama il fornitore. Senza chiavi il rifiuto resta.
 Rete: api.cohere.ai finta (page.route; 12/12: prima xkiro, ritirato), 0 rete esterna. Rosso prima: nessuna richiesta e l'avviso «configura»."""

@@ -8,7 +8,7 @@ Criterio misurabile: ogni fornitore nuovo deve (1) accettare chiamate dal browse
 (3) non chiedere carta di credito, (4) aggiungere almeno 200 richieste/giorno o 1M token/giorno, (5) passare una prova con una chiave vera.
 
 ## Già nel progetto
-- Pool attuale (`src/07-ia.ts:30`): Groq, Gemini, Cohere, Requesty (xkiro tolto il 12/12, vedi sotto). Dal 05/12 (E1) a rotazione pesata sulla quota residua, con failover automatico.
+- Pool attuale (`src/07-ia.ts:30`): Groq, Gemini, Cohere (xkiro tolto il 12/12, Requesty il 13/12, vedi sotto). Dal 05/12 (E1) a rotazione pesata sulla quota residua, con failover automatico.
 
 ### Aggiornamento 12/12/2026 sera (prove con chiavi vere, 0 €)
 - **xkiro ritirato** (scelta dell'utente). Dal browser non risponde: preflight CORS 404 da `https://cocco-glitch.github.io` e da `localhost`, risposta CORS solo per l'origine «null». La sua documentazione (docs.xkiro.com › Authentication) dice di non mettere mai la chiave «in code that ships to a browser or mobile app». I tre modelli che l'app usava come gratuiti erano passati a pagamento (403 «premium model requires an active paid plan»); la chiave nuova funzionava solo da server su `qwen/qwen3.8-max:free`.
@@ -105,3 +105,9 @@ Se compare «CORS bloccato» (TypeError), il fornitore non si può usare senza s
 - NVIDIA, CORS e limiti: https://forums.developer.nvidia.com/t/please-handle-cors-to-make-it-possible-to-make-calls-from-the-browser/310061 · https://forums.developer.nvidia.com/t/is-nim-free/369368 [D]
 - CORS di OpenRouter e Mistral (di terzi): https://llmapicheck.dev/docs/providers [D]
 - Confronto generale: https://openrouter.ai/blog/tutorials/free-llm-apis-compared/ [D]
+
+### Aggiornamento 13/12/2026 (misura vera, 0 €): Requesty ritirato
+- **Scelta dell'utente**, dopo la misura con la coda vera (fisica EN, 2 unità × 5, sola Requesty, Chromium): **0/10 pronte** senza streaming (7 generazioni su 8 annullate al primo byte, 45 s: gemma manda tutto a generazione finita, 74 s per 10 domande) e **0/10 anche con lo streaming** (gemma genera 2 volte su 5; poi 429 di Requesty dopo pochi minuti e nemotron come revisore con JSON malformato).
+- Il banco del 12/12 (5 domande brevi per modello) non prevedeva questo: con i prompt veri (≈3.700 token in ingresso, 10 domande in uscita) i tempi e i limiti cambiano. Lezione di metodo: un fornitore si giudica sul carico vero, non su un banco di prompt corti.
+- Chiave e contatori salvati si ripuliscono in silenzio (`RITIRATI`), come per xkiro.
+

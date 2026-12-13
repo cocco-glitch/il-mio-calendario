@@ -13,7 +13,7 @@
 //   «visione»   scrittura a mano, immagini  gemini → groq
 // v0.47 (BP1 §4.4–4.5): router con controllo preventivo (token stimati vs limite del modello), lettura delle
 // intestazioni x-ratelimit-*, pause dopo 429 / 5xx, chiave rifiutata (401/403) non più riprovata finché non
-// cambia, massimo 2 richieste in volo per fornitore. Fornitori facoltativi: Cohere, Requesty
+// cambia, massimo 2 richieste in volo per fornitore. Fornitore facoltativo: Cohere
 // (chiavi solo in 'imc-ai-keys').
 // v0.51 (BP1 §11): PROVIDER_FREE_QUOTAS con soglia di guardia all'85% e contatori locali a finestra mobile
 // ('imc-ai-uso'), perché via CORS le intestazioni x-ratelimit-* spesso non arrivano. Gemini parte da flash-lite.
@@ -25,22 +25,24 @@
 // (nessun piano API/credito), anche con il piano attivo in console. Scheda: docs/scouting/2026-12-05-pool-ai-gratuite.md.
 // 12/12/2026: tolto xkiro per scelta dell'utente. Dal browser non è raggiungibile (CORS solo per l'origine «null») e la sua documentazione
 // (docs.xkiro.com › Authentication) vieta le chiavi «in code that ships to a browser»; i suoi modelli gratuiti erano passati a pagamento.
+// 13/12/2026: tolto Requesty per scelta dell'utente, dopo la misura vera (fisica EN, 2 unità × 5, solo Requesty): 0/10 pronte sia senza
+// sia con lo streaming; 429 dopo pochi minuti, nemotron revisore con JSON malformato. Chiave e contatori salvati ripuliti in silenzio.
 // =====================================================================
 
 const IA = (() => {
-  type Prov = 'groq' | 'gemini' | 'cohere' | 'requesty';
+  type Prov = 'groq' | 'gemini' | 'cohere';
   type Ruolo = 'genera' | 'revisiona' | 'veloce' | 'visione' | 'lungo' | 'micro';
   type Msg = { role: string; content: any };
   type Fornitore = { nome: string; prov: Prov; modello: string; gem: boolean };
-  const PROVS: Prov[] = ['groq', 'gemini', 'cohere', 'requesty'];
-  const ALTRI: Prov[] = ['cohere', 'requesty'];
-  const NOMI: Record<Prov, string> = { groq: 'Groq', gemini: 'Gemini', cohere: 'Cohere', requesty: 'Requesty' };
-  /** Fornitori tolti (v0.53, v0.60, 12/12 xkiro): le loro chiavi, opzioni e contatori salvati si ignorano e si ripuliscono in silenzio. */
-  const RITIRATI = ['mistral', 'openrouter', 'xkiro'];
+  const PROVS: Prov[] = ['groq', 'gemini', 'cohere'];
+  const ALTRI: Prov[] = ['cohere'];
+  const NOMI: Record<Prov, string> = { groq: 'Groq', gemini: 'Gemini', cohere: 'Cohere' };
+  /** Fornitori tolti (v0.53, v0.60, 12/12 xkiro, 13/12 Requesty): le loro chiavi, opzioni e contatori salvati si ignorano e si ripuliscono in silenzio. */
+  const RITIRATI = ['mistral', 'openrouter', 'xkiro', 'requesty'];
   const eProv = (p: string): p is Prov => (PROVS as string[]).includes(p);
   const BASE: Record<Prov, string> = {
     groq: 'https://api.groq.com/openai/v1', gemini: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    cohere: 'https://api.cohere.ai/compatibility/v1', requesty: 'https://router.requesty.ai/v1' };
+    cohere: 'https://api.cohere.ai/compatibility/v1' };
 
   // ---- Chiavi (BP1 §4.1) ----
   const KK = 'imc-ai-keys', LEG: Partial<Record<Prov, string>> = { groq: 'imc-groq-chiave', gemini: 'imc-gemini-chiave' };
@@ -84,21 +86,18 @@ const IA = (() => {
     // v0.51: flash-lite di base (500 richieste/giorno gratis contro le 20 di flash); flash resta come riserva
     gemini: { micro: [/flash-lite/], genera: [/flash-lite/, /gemini-\d.*flash(?!-lite)/], veloce: [/flash-lite/, /flash/], lungo: [/flash-lite/, /gemini-\d.*flash(?!-lite)/, /pro/], visione: [/flash-lite/, /gemini-\d.*flash(?!-lite)/], revisiona: [/hydrogen|pro/, /flash(?!-lite)/] },
     cohere: { genera: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/, /command/], revisiona: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/] },
-    // 12/12: Requesty solo coi modelli a prezzo 0 (gli altri li toglie `idModelli`). Provati con chiave vera: nemotron-ultra 5 s, JSON e italiano corretti;
-    // gemma ~25 s ma non addestra sui dati (scelto con Strict Privacy). Fuori nemotron «lightning»: il ragionamento consuma tutti i token
-    requesty: { genera: [/nemotron-\d.*ultra/, /gemma/, /llama/], revisiona: [/nemotron-\d.*ultra/, /gemma/], veloce: [/nemotron-\d.*ultra/, /gemma/] },
   };
   /** Usati solo se /models non risponde e non c'è nulla in memoria. */
   const RISERVA: Record<Prov, Partial<Record<Ruolo, string[]>>> = {
     groq: { micro: ['openai/gpt-oss-20b', 'llama-3.1-8b-instant'], genera: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], revisiona: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], veloce: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'], visione: ['qwen/qwen3.8-27b'] },
     gemini: { micro: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'], genera: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], veloce: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], lungo: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], visione: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], revisiona: ['gemini-4-hydrogen', 'gemini-3.8-flash'] },
-    cohere: {}, requesty: {},
+    cohere: {},
   };
   const CATENA: Record<Ruolo, Prov[]> = {
-    veloce: ['groq', 'gemini', 'requesty'],
+    veloce: ['groq', 'gemini'],
     // 09/12 (collaudo con AI vera, banco delle grezze): Cohere scrive 1 domanda valida su 30 (niente citazioni, «perché» in una stringa) → ultimo a scrivere
-    genera: ['gemini', 'groq', 'requesty', 'cohere'],
-    revisiona: ['groq', 'gemini', 'cohere', 'requesty'], lungo: ['gemini'], visione: ['gemini', 'groq'],
+    genera: ['gemini', 'groq', 'cohere'],
+    revisiona: ['groq', 'gemini', 'cohere'], lungo: ['gemini'], visione: ['gemini', 'groq'],
     // v0.54 (BP3 §2, imbuto livello 2): micro-spiegazione ≤350 token, solo fascia veloce
     micro: ['gemini', 'groq'] };
   /** 07/12: corpo di un 503 che dichiara il sovraccarico (non elaborato: RFC 9110 §15.6.4; Gemini «high demand», stato UNAVAILABLE). */
@@ -111,7 +110,7 @@ const IA = (() => {
    *  gemini-flash a 0,75 $/M: credito speso). Prezzo come input_price/output_price o pricing {input, output | prompt, completion}. */
   const aPagamento = (x: any) => { const p = x.pricing && !Array.isArray(x.pricing) ? x.pricing : {};
     return (x.access && x.access.available === false) || [x.input_price, x.output_price, p.input, p.output, p.prompt, p.completion].some(n => +n > 0); };
-  /** Strict Privacy anche per modello: un gateway che dichiara data_used_for_training (Requesty) → con l'opzione attiva quel modello resta fuori. */
+  /** Strict Privacy anche per modello: un elenco che dichiara data_used_for_training (era Requesty) → con l'opzione attiva quel modello resta fuori. */
   const idModelli = (j: any): string[] => ((j.data || j.models || []) as any[]).filter(x => x && !aPagamento(x) && !(x.data_used_for_training === true && opzioni().strictPrivacy))
     .map(x => String(x.id || x.name || '').replace(/^models\//, '')).filter(Boolean);
   /** Sceglie fino a 3 modelli per il ruolo, nell'ordine dei pattern; a parità la versione più alta. */
@@ -153,7 +152,7 @@ const IA = (() => {
   type Tempi = { primoByte: number; risposta: number; totale: number };
   const TEMPI: Record<Prov, Tempi> = {
     groq: { primoByte: 30000, risposta: 90000, totale: 120000 }, gemini: { primoByte: 45000, risposta: 120000, totale: 165000 },
-    cohere: { primoByte: 30000, risposta: 90000, totale: 120000 }, requesty: { primoByte: 45000, risposta: 120000, totale: 165000 },
+    cohere: { primoByte: 30000, risposta: 90000, totale: 120000 },
   };
   const tempi: Record<Prov, Tempi> = Object.fromEntries(PROVS.map(p => [p, { ...TEMPI[p] }])) as Record<Prov, Tempi>;
   const metaRisposta = new WeakMap<Response, { p: Prov; m: string; iniziata: number; ac: AbortController; t: Tempi; post: boolean; v: number }>();
@@ -179,9 +178,7 @@ const IA = (() => {
   /** 07/12 (D3): fornitori chiamati in streaming. Cohere (API di compatibilità) senza streaming manda il primo byte a generazione finita:
    *  a 43,7k caratteri superava i 30 s del primo byte (4/4 annullate). In streaming le intestazioni arrivano subito e il primo byte torna
    *  a misurare solo connessione e coda; la generazione la misurano `risposta` e `totale`. */
-  // 13/12 notte (giro vero g57-fisica e diagnosi con la sola Requesty): senza streaming gemma manda il primo byte solo a generazione finita (74 s su
-  // 10 domande) e il tempo del primo byte (45 s) annullava 7 generazioni su 8; in streaming il primo byte arriva a 1,1 s
-  const FLUSSO: Prov[] = ['cohere', 'requesty'];
+  const FLUSSO: Prov[] = ['cohere'];
   /** Corpo JSON della risposta; uno stream SSE OpenAI-compatibile («data: {…}», «data: [DONE]») si ricompone nella forma non in streaming. */
   async function corpoJson(res: Response): Promise<any> {
     if (!/event-stream/i.test(res.headers.get('content-type') || '')) return res.json();
@@ -263,7 +260,7 @@ const IA = (() => {
   /** Limiti di partenza (token/minuto e contesto); `tpm` si aggiorna dalle intestazioni x-ratelimit-limit-tokens e dopo un 413. */
   const LIMITI: Record<Prov, { tpm: number; ctx: number }> = {
     groq: { tpm: 8000, ctx: 131072 }, gemini: { tpm: 250000, ctx: 1e6 },
-    cohere: { tpm: 20000, ctx: 128000 }, requesty: { tpm: 20000, ctx: 32000 } };
+    cohere: { tpm: 20000, ctx: 128000 } };
   /** Token di risposta attesi per ruolo: contano solo nel budget (non si inviano: i token di ragionamento li consumerebbero). */
   const USCITA: Record<Ruolo, number> = { genera: 1500, revisiona: 1000, veloce: 500, visione: 4096, lungo: 3000, micro: 350 };
 
@@ -279,7 +276,6 @@ const IA = (() => {
     gemini: { perModello: true, trainsOnFreeTier: true, base: { rpm: 5, rpd: 20, tpm: 250000 }, modelli: [
       { re: /flash-lite/, q: { rpm: 12, rpd: 500, tpm: 250000 } }, { re: /flash/, q: { rpm: 5, rpd: 20, tpm: 250000 } }] },
     cohere: { base: { rpm: 20, rpd: 33 } },
-    requesty: { base: { rpm: 20, rpd: 200 } },
     // 07/12 (D4): gpt-oss ha anche 200.000 token al giorno per modello: 120b misurato (429 «TPD: Limit 200000»), 20b dalla tabella di Groq, non misurato
     groq: { perModello: true, base: { rpm: 30, rpd: 1000 }, modelli: [
       { re: /gpt-oss-(120|20)b/, q: { rpm: 30, rpd: 1000, tpd: 200000 } }, { re: /8b-instant/, q: { rpm: 30, rpd: 14400 } }, { re: /70b-versatile/, q: { rpm: 30, rpd: 1000 } }, { re: /whisper/, q: { rpm: 20, rpd: 2000 } }] },
@@ -648,7 +644,7 @@ const IA = (() => {
     let res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok);
     // modello senza schema (09/12) → modalità JSON semplice; senza modalità JSON → testo
     if (res.status === 400 && corpo.response_format?.type === 'json_schema') { corpo.response_format = { type: 'json_object' }; res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok); }
-    if (res.status === 400 && corpo.response_format && !(f.prov === 'requesty' && sm(f.prov, f.modello).finoA > Date.now())) { delete corpo.response_format; res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok); }   // modello senza modalità JSON
+    if (res.status === 400 && corpo.response_format) { delete corpo.response_format; res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok); }   // modello senza modalità JSON
     const j = await leggiJson(res).catch((e: any) => { if (e && e.consumoIncerto) throw e; return {}; });
     if (!res.ok) throw erroreRisposta(j, res.status, o.prudente);
     const t = contenuto(j);
@@ -791,7 +787,6 @@ const IA = (() => {
     groq: ['gsk_…', 'Gratuita, senza carta: console.groq.com → «API Keys». Serve per spiegazioni, quiz e audio. Con Drive collegato l\'app propone di copiarla per i tuoi altri dispositivi.', 'gsk_'],
     gemini: ['AQ.… o AIza…', 'Facoltativa e gratuita: aistudio.google.com → «Get API key», senza carta. Legge i PDF lunghi quando l\'app crea i quiz; senza, si usa Groq. Vanno bene le nuove «AQ.» e le vecchie «AIza».', 'AQ. o AIza'],
     cohere: ['', 'Facoltativa: dashboard.cohere.com (chiave di prova).'],
-    requesty: ['', 'Facoltativa: requesty.ai.'],
   };
   /** U-113 (R16, 06/12): UNA sola interfaccia per le chiavi AI, in Altro › Spiegazioni AI e nella guida del foglio «Genera quiz in app».
    *  Stessi controlli (campo con aria-label, Incolla, Salva, Prova), stessa validazione (formatoOk), stessi messaggi, stessa prova
@@ -887,7 +882,7 @@ const IA = (() => {
     return h('div.gruppo', null,
       h('details', null, h('summary', null, 'Altri fornitori AI (facoltativi)'),
         h('div.tenue.piccolo', null, 'Per i quiz si usano a turno con Groq e Gemini (più quota gratuita); se uno sbaglia, la richiesta passa da sola a un altro. Chiavi salvate su questo dispositivo (e nella copia sul tuo Drive, se l\'hai accettata). «Prova» controlla subito la chiave incollata.'), ...righe,
-        PROVS.some(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier) ? spunta('strictPrivacy', 'Strict Privacy: non usare fornitori che addestrano i modelli sui dati del piano gratuito (' + PROVS.filter(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier).map(p => NOMI[p]).join(', ') + ') né i modelli di Requesty che lo dichiarano') : null),
+        PROVS.some(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier) ? spunta('strictPrivacy', 'Strict Privacy: non usare fornitori che addestrano i modelli sui dati del piano gratuito (' + PROVS.filter(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier).map(p => NOMI[p]).join(', ') + ')') : null),
       h('div.piccolo', null, 'Stato dei fornitori'), elenco,
       h('div.bottoni', null, h('button.btn.neutro', { onclick: aggiorna }, 'Aggiorna stato')));
   }

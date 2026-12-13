@@ -1,6 +1,6 @@
 // P0.65: vista diagnostica del router. I dati restano in IA; qui solo presentazione/eventi, senza polling.
 const QuoteUI = (() => {
-  const nomi: Record<string, string> = { groq: 'Groq', gemini: 'Gemini', cohere: 'Cohere', requesty: 'Requesty' };
+  const nomi: Record<string, string> = { groq: 'Groq', gemini: 'Gemini', cohere: 'Cohere' };
   /** R16 (U-154): stati del router in parole, non in codice. */
   const STATI: Record<string, string> = { configurato: 'pronto', disponibile: 'funziona', guardia_85: 'quasi al limite', cooldown: 'in pausa', non_raggiungibile: 'non raggiungibile',
     esaurito: 'quota finita', senza_chiave: 'senza chiave', autenticazione_fallita: 'chiave rifiutata', errore_temporaneo: 'guasto momentaneo' };

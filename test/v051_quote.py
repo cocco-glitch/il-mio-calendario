@@ -1,6 +1,6 @@
 # Test v0.51: quote gratuite (PROVIDER_FREE_QUOTAS, guardia 85%), contatori locali a finestra mobile,
 # parseRateLimitInfo senza intestazioni (CORS), 429 con retryDelay Gemini / 65 s / mezzanotte, Strict Privacy,
-# guardia 85% sui token del giorno (Groq gpt-oss 200k; prima xkiro, ritirato il 12/12), pulizia dati Mistral/OpenRouter/xkiro, Requesty 404 → fallback immediato.
+# guardia 85% sui token del giorno (Groq gpt-oss 200k; prima xkiro, ritirato il 12/12), pulizia dati Mistral/OpenRouter/xkiro, 404 → fallback immediato (Requesty, poi Cohere dal 13/12).
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 from comune import servi
@@ -20,7 +20,7 @@ window.prepara = (chiavi, fn, liste) => {
   for (const p in chiavi) IA.impostaChiave(p, chiavi[p]);
   IA.azzera(); window.LOG = [];
   const L = Object.assign({ groq: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], googleapis: ['gemini-3.8-flash', 'gemini-3.1-flash-lite'],
-    requesty: ['nvidia/nemotron-3-ultra-550b-a55b', 'google/gemma-4-31b-it'], cohere: ['command-a-03-2025'] }, liste || {});
+    cohere: ['command-a-03-2025', 'command-r-plus-08-2024'] }, liste || {});
   window.fetch = async (u, o) => { u = String(u); const host = new URL(u).host, chi = host.split('.').slice(-2, -1)[0];
     if (u.endsWith('/models')) return L[chi] ? new Response(JSON.stringify({ data: L[chi].map(id => ({ id })) })) : new Response('{}', { status: 500 });
     const c = JSON.parse(o.body); LOG.push(chi + ' ' + c.model);
@@ -42,15 +42,15 @@ with sync_playwright() as p:
     # --- tabella delle quote ---
     q = E("""() => { const Q = IA.PROVIDER_FREE_QUOTAS, f = (p, m) => IA._r.quota(p, m).q;
       return { fl: f('gemini', 'gemini-3.1-flash-lite'), fx: f('gemini', 'gemini-3.8-flash'), co: f('cohere', 'x'),
-        rq: f('requesty', 'x'), g8: f('groq', 'llama-3.1-8b-instant'), g70: f('groq', 'llama-3.3-70b-versatile'), via: Object.keys(Q).filter(k => /mistral|openrouter|xkiro/.test(k)),
-        idG: IA._r.quota('gemini', 'gemini-3.8-flash').id, idX: IA._r.quota('requesty', 'nvidia/nemotron-3-ultra-550b-a55b').id }; }""")
+        rq: Object.keys(Q).includes('requesty'), g8: f('groq', 'llama-3.1-8b-instant'), g70: f('groq', 'llama-3.3-70b-versatile'), via: Object.keys(Q).filter(k => /mistral|openrouter|xkiro/.test(k)),
+        idG: IA._r.quota('gemini', 'gemini-3.8-flash').id, idX: IA._r.quota('cohere', 'command-a-03-2025').id }; }""")
     ok(q['fl'] == {'rpm': 12, 'rpd': 500, 'tpm': 250000} and q['fx'] == {'rpm': 5, 'rpd': 20, 'tpm': 250000}, 'gemini flash-lite 12/250k/500, flash 5/250k/20')
-    ok(q['co'] == {'rpm': 20, 'rpd': 33} and q['rq'] == {'rpm': 20, 'rpd': 200}, 'cohere 20/33, requesty 20/200')
+    ok(q['co'] == {'rpm': 20, 'rpd': 33} and q['rq'] is False, 'cohere 20/33; Requesty tolto dalle quote (13/12)')
     ok(q['via'] == [], 'Mistral, OpenRouter e xkiro tolti dalle quote')
     ok(q['g8'] == {'rpm': 30, 'rpd': 14400} and q['g70'] == {'rpm': 30, 'rpd': 1000}, 'groq 8b-instant 30/14400, 70b-versatile 30/1000')
-    ok(q['idG'] == 'gemini:gemini-3.8-flash' and q['idX'] == 'requesty', 'contatori per modello (Gemini/Groq) o per account (altri)')
+    ok(q['idG'] == 'gemini:gemini-3.8-flash' and q['idX'] == 'cohere', 'contatori per modello (Gemini/Groq) o per account (altri)')
     r = E("() => [IA.PROVS, IA._r.CATENA ? IA._r.CATENA.genera : null]")
-    ok(r[0] == ['groq', 'gemini', 'cohere', 'requesty'] and (r[1] is None or 'xkiro' not in r[1]), 'fornitori: Groq, Gemini, Cohere, Requesty (xkiro ritirato il 12/12) %s' % r)
+    ok(r[0] == ['groq', 'gemini', 'cohere'] and (r[1] is None or not {'xkiro', 'requesty'} & set(r[1])), 'fornitori: Groq, Gemini, Cohere (xkiro ritirato il 12/12, Requesty il 13/12) %s' % r)
 
     # --- Gemini di base su flash-lite; contatori rpm60s / rpdToday / tpm60s salvati ---
     r = E("""async (G) => { prepara(G); const a = await chiedi('ciao'); const c = IA._r.contatori('gemini:gemini-3.1-flash-lite');
@@ -110,27 +110,24 @@ with sync_playwright() as p:
     ok(r['piena'] and r['b'] == 'ok command-a-03-2025', '175k/200k token (>85%%) → Groq gpt-oss saltato, risponde Cohere (%s)' % r['b'])
     ok(not r['piena2'] and r['c'] == 'ok openai/gpt-oss-120b', '100k/200k → di nuovo Groq (%s)' % r['c'])
 
-    # --- dati vecchi Mistral/OpenRouter/xkiro: ignorati in silenzio e ripuliti ---
+    # --- dati vecchi Mistral/OpenRouter/xkiro/Requesty (13/12): ignorati in silenzio e ripuliti ---
     r = E("""() => { localStorage.setItem('imc-ai-opzioni', JSON.stringify({ openrouterHasCredits10Usd: true, xkiroTelegramVerified: true }));
-      localStorage.setItem('imc-ai-keys', JSON.stringify({ v: 2, chiavi: { mistral: 'mKey', openrouter: 'oKey', xkiro: 'xKey', groq: 'gsk_x' } })); localStorage.setItem('imc-groq-chiave', 'gsk_x');
+      localStorage.setItem('imc-ai-keys', JSON.stringify({ v: 2, chiavi: { mistral: 'mKey', openrouter: 'oKey', xkiro: 'xKey', requesty: 'rqKey', groq: 'gsk_x' } })); localStorage.setItem('imc-groq-chiave', 'gsk_x');
       const o = IA.opzioni(), ch = Object.keys(IA.tutteChiavi()), k = JSON.parse(localStorage.getItem('imc-ai-keys')).chiavi;
       IA.impostaChiave('mistral', 'nuova'); const t = IA.campoAltri().textContent; const st = Object.keys(IA.stato());
       IA.impostaChiave('groq', '');
       return { o, ch, k: Object.keys(k), dopo: IA.chiave('mistral'), t, st }; }""")
     ok(r['o'] == {}, 'opzioni vecchie di OpenRouter e xkiro (Telegram) ignorate %s' % r['o'])
-    ok(r['ch'] == ['groq'] and r['k'] == ['groq'] and not r['dopo'], 'chiavi Mistral/OpenRouter/xkiro ignorate e tolte da imc-ai-keys %s %s' % (r['ch'], r['k']))
-    ok(not any(x in r['t'] for x in ['xkiro', 'Telegram', 'Mistral', 'OpenRouter']) and 'Strict Privacy' in r['t'] and '(Gemini)' in r['t'], 'impostazioni: niente xkiro/Telegram/Mistral/OpenRouter; R6 (U-041): Strict Privacy compare, con Gemini marcato')
-    ok(not any(x in r['st'] for x in ['mistral', 'openrouter', 'xkiro']), 'stato fornitori senza Mistral/OpenRouter/xkiro %s' % r['st'])
+    ok(r['ch'] == ['groq'] and r['k'] == ['groq'] and not r['dopo'], 'chiavi Mistral/OpenRouter/xkiro/Requesty ignorate e tolte da imc-ai-keys %s %s' % (r['ch'], r['k']))
+    ok(not any(x in r['t'] for x in ['xkiro', 'Telegram', 'Mistral', 'OpenRouter', 'Requesty']) and 'Strict Privacy' in r['t'] and '(Gemini)' in r['t'], 'impostazioni: niente xkiro/Telegram/Mistral/OpenRouter; R6 (U-041): Strict Privacy compare, con Gemini marcato')
+    ok(not any(x in r['st'] for x in ['mistral', 'openrouter', 'xkiro', 'requesty']), 'stato fornitori senza Mistral/OpenRouter/xkiro/Requesty %s' % r['st'])
 
-    # --- Requesty: 404 / modello scaduto → subito il seguente, senza riprovare (12/12: listino coi modelli gratuiti attuali) ---
-    r = E("""async () => { prepara({ requesty: 'rqKey' }, (h, c) => c.model === 'nvidia/nemotron-3-ultra-550b-a55b' ? { status: 404, body: { error: { message: 'model not found' } } } : null);
+    # --- 404 / modello sparito → subito il seguente, senza riprovare (12/12 su Requesty; 13/12 Requesty ritirato: su Cohere) ---
+    r = E("""async () => { prepara({ cohere: 'coKey' }, (h, c) => c.model === 'command-a-03-2025' ? { status: 404, body: { error: { message: 'model not found' } } } : null);
       const a = await chiedi('ciao'); const la = LOG.slice(); const b = await chiedi('ciao'); const nb = LOG.length;
-      prepara({ requesty: 'rqKey' }, (h, c) => c.model === 'nvidia/nemotron-3-ultra-550b-a55b' ? { status: 400, body: { error: { message: 'Model has expired' } } } : { body: { choices: [{ message: { content: '{"ok":true}' } }] } });
-      let d; try { d = (await IA.chiedi([{ role: 'user', content: 'json' }], 'genera')).modello; } catch (e) { d = 'ERR ' + e.message; }
-      return { a, la, b, nb, lb: LOG.slice(), d }; }""")
-    ok(r['a'] == 'ok google/gemma-4-31b-it' and r['la'] == ['requesty nvidia/nemotron-3-ultra-550b-a55b', 'requesty google/gemma-4-31b-it'], 'Requesty 404 → seguente %s' % r['la'])
-    ok(r['b'] == 'ok google/gemma-4-31b-it' and r['nb'] == 3, 'modello sparito poi saltato (%s chiamate)' % r['nb'])
-    ok(r['lb'] == ['requesty nvidia/nemotron-3-ultra-550b-a55b', 'requesty google/gemma-4-31b-it'] and r['d'] == 'google/gemma-4-31b-it', '400 «expired» in JSON: nessuna riprova senza response_format %s' % r['lb'])
+      return { a, la, b, nb }; }""")
+    ok(r['la'] == ['cohere command-a-03-2025', 'cohere command-r-plus-08-2024'] and not r['a'].startswith('ERR'), 'Cohere 404 → seguente %s %s' % (r['la'], r['a'][:60]))
+    ok(not r['b'].startswith('ERR') and r['nb'] == 3, 'modello sparito poi saltato (%s chiamate)' % r['nb'])
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)), *err, sep='\n')
 raise SystemExit(1 if err else 0)

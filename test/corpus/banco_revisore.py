@@ -22,7 +22,7 @@ ap.add_argument('--lotto', type=int, default=5)
 ap.add_argument('--json', default='')
 ap.add_argument('--finestra', default='', choices=['', 'no'] + [str(k) for k in range(10)])
 a = ap.parse_args()
-CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'gemini,cohere,groq,requesty').split(',') if x.strip()]
+CHIAVI = [x.strip() for x in os.environ.get('IMC_CHIAVI', 'gemini,cohere,groq').split(',') if x.strip()]
 FALSE = {'gemini': "'AIza' + 'x'.repeat(35)", 'groq': "'gsk_' + 'x'.repeat(48)"}
 ART = os.path.join(QUI, '..', 'artifacts')
 

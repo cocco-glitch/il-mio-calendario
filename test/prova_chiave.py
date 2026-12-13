@@ -1,4 +1,4 @@
-# 05/12/2026: pulsante «Prova» accanto alle chiavi AI (Cohere, Requesty; xkiro ritirato il 12/12) per verificare una chiave senza console (iPad).
+# 05/12/2026: pulsante «Prova» accanto alle chiavi AI (Cohere; xkiro ritirato il 12/12, Requesty il 13/12) per verificare una chiave senza console (iPad).
 # Casi con fetch finto: chiave ok (elenco modelli + risposta dallo STESSO fornitore), chiave rifiutata (401), blocco CORS (TypeError),
 # quota finita (429), risposta vuota, Strict Privacy. Controlla anche che la chiave non compaia mai nel messaggio e che il layout regga a 360 px.
 # 12/12: listino che cambia (un gateway aveva reso a pagamento i suoi modelli «gratuiti»): /models dichiara access.available=false sui modelli
@@ -76,8 +76,7 @@ with sync_playwright() as p:
       let t = '', e = ''; try { t = await IA.testo([{ role: 'user', content: 'ciao' }], 'genera'); } catch (x) { e = x.message; }
       return { t, e, H, s: IA.stato()[p] }; }"""
     X = { 'p': 'cohere', 'k': 'co-SEGRETA-123456', 'caro': 'command-a-plus-08-2026', 'caro2': 'command-r-plus-08-2024', 'libero': 'command-a-03-2025', 'vecchio': 'command-r7b-12-2024' }
-    R = { 'p': 'requesty', 'k': 'rq-SEGRETA-123456', 'caro': 'google/gemini-3.8-flash', 'caro2': 'openai/gpt-6-luna', 'libero': 'meta/llama-5-8b:free', 'vecchio': 'mistral/small-4' }
-    for cfg in (X, R):
+    for cfg in (X,):   # 13/12: Requesty ritirato, il filtro su /models resta generico
         r = pg.evaluate(LISTINO, dict(cfg, campi=True, prova=True))
         ok(r['ok'] and cfg['libero'] in r['msg'] and cfg['caro'] not in r['H'] and cfg['caro2'] not in r['H'],
            '%s, Prova: i modelli che /models dichiara non disponibili per la chiave non si provano (%s · %s)' % (cfg['p'], r['msg'][:90], r['H']))
@@ -89,23 +88,23 @@ with sync_playwright() as p:
        'Cohere senza campi di accesso: il 403 «modello premium, serve un piano» ferma quel modello e si passa al gratuito; la chiave resta valida (%s · %s · %s)' % (r['H'], r['e'], r['s']))
     r2 = pg.evaluate("async () => { let t = '', e = ''; try { t = await IA.testo([{ role: 'user', content: 'ciao' }], 'genera'); } catch (x) { e = x.message; } return { t, e }; }")
     ok((r2['t'] or {}).get('testo') == 'ok' and r2['t'].get('modello') == X['libero'], 'Cohere, richiesta seguente: il modello premium resta in pausa e il gratuito risponde (%s)' % r2)
-    # 12/12: Requesty coi suoi modelli a prezzo 0 (forma vera di /models: input_price/output_price, data_used_for_training).
+    # 12/12 (forma vera di /models di Requesty, ritirato il 13/12: input_price/output_price, data_used_for_training), qui su Cohere.
     # Strict Privacy: un modello dichiarato «usa i dati per l'addestramento» non si usa, si passa a quello che non addestra
     RQ = r"""async (stretta) => { Object.keys(localStorage).filter(x => /^imc-(ai-|modelli-)/.test(x)).forEach(x => localStorage.removeItem(x)); IA.azzera();
       if (stretta) IA.impostaOpzione('strictPrivacy', true);
-      const H = []; const elenco = [{ id: 'vertex/gemini-3.8-flash', input_price: 7.5e-7, output_price: 3.75e-6, data_used_for_training: false },
-        { id: 'google/gemma-4-31b-it', input_price: 0, output_price: 0, data_used_for_training: false },
-        { id: 'nvidia/nemotron-3-ultra-550b-a55b', input_price: 0, output_price: 0, data_used_for_training: true }];
+      const H = []; const elenco = [{ id: 'command-a-plus-08-2026', input_price: 7.5e-7, output_price: 3.75e-6, data_used_for_training: false },
+        { id: 'command-a-03-2025', input_price: 0, output_price: 0, data_used_for_training: false },
+        { id: 'command-a-2027', input_price: 0, output_price: 0, data_used_for_training: true }];
       if (stretta) elenco.reverse();   // ordine opposto: la scelta non deve dipendere dalla posizione nell'elenco
       window.fetch = async (u, o = {}) => { u = String(u); if (!/^https:/.test(u)) return window.fetch0(u, o); if (o.body) H.push(JSON.parse(o.body).model);
         if (u.endsWith('/models')) return new Response(JSON.stringify({ data: elenco }));
-        // modello che ragiona: con un tetto piccolo il ragionamento consuma tutto e il testo resta vuoto (come gemma su Requesty)
+        // modello che ragiona: con un tetto piccolo il ragionamento consuma tutto e il testo resta vuoto (come gemma su Requesty, 12/12)
         return new Response(JSON.stringify({ choices: [{ message: { content: JSON.parse(o.body).max_tokens >= 600 ? 'ok' : '' } }] })); };
-      IA.impostaChiave('requesty', 'rq-SEGRETA-123456'); const r = await IA.provaFornitore('requesty'); IA.impostaOpzione('strictPrivacy', false); return { ...r, H }; }"""
+      IA.impostaChiave('cohere', 'co-SEGRETA-123456'); const r = await IA.provaFornitore('cohere'); IA.impostaOpzione('strictPrivacy', false); return { ...r, H }; }"""
     r = pg.evaluate(RQ, False)
-    ok(r['ok'] and r['H'] == ['nvidia/nemotron-3-ultra-550b-a55b'], 'Requesty: sceglie il modello gratuito preferito, mai quello a pagamento (%s · %s)' % (r['msg'][:80], r['H']))
+    ok(r['ok'] and r['H'] == ['command-a-2027'], 'Cohere: sceglie il modello gratuito preferito, mai quello a pagamento (%s · %s)' % (r['msg'][:80], r['H']))
     r = pg.evaluate(RQ, True)
-    ok(r['ok'] and r['H'] == ['google/gemma-4-31b-it'], 'Requesty con Strict Privacy: il modello che addestra sui dati è escluso, risponde quello che non addestra (%s · %s)' % (r['msg'][:80], r['H']))
+    ok(r['ok'] and r['H'] == ['command-a-03-2025'], 'Cohere con Strict Privacy: il modello che addestra sui dati è escluso, risponde quello che non addestra (%s · %s)' % (r['msg'][:80], r['H']))
     tutti = [E(m)['msg'] for m in ('ok', '401', '402', 'cors', '429', 'vuoto')]
     ok(not any('SEGRETA' in m or '123456' in m for m in tutti), 'il valore della chiave non compare mai nei messaggi')
     r = pg.evaluate("async () => { const q = IA.PROVIDER_FREE_QUOTAS.cohere, prima = q.trainsOnFreeTier; q.trainsOnFreeTier = true; try { return await provaCon('ok', 'cohere', true); } finally { q.trainsOnFreeTier = prima; IA.impostaOpzione('strictPrivacy', false); } }")
