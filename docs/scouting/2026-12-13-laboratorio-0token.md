@@ -72,3 +72,9 @@ DisGeM 2024 https://arxiv.org/abs/2409.18263 · Mozilla Hacks 2022 https://hacks
 https://huggingface.co/Helsinki-NLP/opus-mt-en-it · https://huggingface.co/Xenova/opus-mt-en-it · https://huggingface.co/playto-mt/opus-mt-en-it-ct2 · https://developer.chrome.com/docs/ai/translator-api ·
 https://github.com/karlb/wikdict-gen · https://kaikki.org/dictionary/rawdata.html · https://online-help.iate.europa.eu/technical-info/iate-download/ ·
 https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7 · https://bugs.webkit.org/show_bug.cgi?id=304810 [D]
+
+## Esito leva 1c + scale (13/12/2026, `test/corpus/lab/leva1c.py`, 0 token)
+- **Base onesta:** i dati giudicati sono di prima di `FiltroQuiz.daTogliere` (estremo nullo e doppione in altro ordine). Replicato: recupera da solo +1 (cantiere) e +3 (AI) pronte. La 1c conta solo ciò che aggiunge sopra.
+- **Regole (lingua IT/EN e forma):** doppioni sulla stessa posizione di scala (direzione, multipli, proporzionalità, avverbi di grado tolti), formule equivalenti («R = 2f» = «f = R/2» per rapporto), relazioni fuori scala («n2 = 0» quando la corretta e ≥ 2 distrattori confrontano n1 e n2). Al massimo 2 distrattori tolti, mai sotto 3 opzioni.
+- **Numeri:** AI 69,8% → 71,1% (+1,3 punti, IC95% 66–76), cantiere +0,0; **0 buone toccate** su 445; scarto invariato. Sotto la soglia (+2): **non entra da sola**, nessun giudice speso.
+- **Modello d'errore numerico (M5):** ×10/÷10 nel cantiere 9 distrattori cattivi e 7 buoni (già tolti il 12/12), ×2/÷2 2 e 14; nell'AI nessuna classe citata come cattiva. Delle 103 domande a chiave numerica, 5 sono bocciate per i soli distrattori, e nessuna per un rapporto sbagliato: doppioni, valori fuori scala, unità equivalenti, opzioni non numeriche. Il generatore ×10/÷10/inverso/unità non ha margine sul banco.
