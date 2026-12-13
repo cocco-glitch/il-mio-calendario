@@ -14,7 +14,7 @@ Esito 13/12:
   D1 convergenza: la corretta è il centro unico in 43 domande su 117 (37%) contro 23,4 attese a caso (z ≈ 4,5). Riparando sempre si scende a 10 contro
      21,6: il segnale si capovolge («evita il centro»). A quota per lotto: 28 contro 22,5 (z ≈ 1,3), 17 domande toccate (11 buone), 1 bocciata recuperata.
   D2 accordo: margine 0 (i 2 casi sono del cantiere p3, già coperti dal filtro di numero del 12/12). D3 ripetizione: LR+ 2,3, 6 buone su 15: non si ripara a 0 token.
-  Pacchetto B1 → 1c → D1: cantiere +1,0 punti, AI +1,3 sopra FiltroQuiz di oggi: sotto la soglia di +2 (scelta A dell'utente). Scarto invariato.
+  Pacchetto B1 → 1c → D1: cantiere +1,0 punti, AI +1,3 sopra FiltroQuiz di oggi: sotto la soglia di +2 (scelta A dell'utente). Scarto invariato."""
 import re, os, sys, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from leva1c import n2, da_togliere, leva1c, lunga, citate, wilson, MC, ordina, CRIT
