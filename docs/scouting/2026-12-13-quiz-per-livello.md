@@ -103,3 +103,28 @@ azzeramento; c'è quasi sempre un filtro manuale. **Nessuna fonte descrive il ri
 - Anki: https://docs.ankiweb.net/manual/filtered-decks
 - Moodle Adaptive Quiz: https://github.com/middlebury/moodle-mod_adaptivequiz/wiki/Assigning-Tags-to-Questions
 - OpenEduCat: https://openeducat.org/ai-powered-quiz-generator/
+
+## Fatto (13/12, commit b6b343b) e allineamento
+Scelte dell'utente: fascia + misto, 20 domande, ripassi invariati, tetto `quiz-piano.js` 5 → 6 KB (oggi 5.827 B).
+Codice: `su-richiesta/07-quizpiano.ts:65` (`st`), `:67` (`daRifare`, spostato da `app.js`), `:77` (`perLivello`), `:114` (livello della
+voce, ripassi esclusi), `:121` (riga «▶ <quiz> · L<n>»); `07-archivioquiz.ts:50` (`uidDi`), usato in `07-quizpiano.ts:112` e
+`07-archivioquizscrivi.ts:19`. Test: `test/quizlivello.mjs` 13/13 (base 0/13), `test/u082_livello.py` a 360 px (base: interrotto).
+
+| Strumento | `file:riga` | Dati | Flusso | Interfaccia |
+|---|---|---|---|---|
+| Foglio Quiz della voce | `su-richiesta/07-quizpiano.ts:65-86,112-124` | ✅ livello = `Neuro.bloom` = `bloomLevel` del record | ✅ | ✅ 2 righe per quiz, come prima |
+| Scrittura per record | `su-richiesta/07-archivioquizscrivi.ts:19` | ✅ `uidDi` | ✅ | — |
+| Esporta «Bloom 3-4» | `07-quizapp.ts:227-232`, `07-neuro.ts:409` | ✅ `Neuro.bloom` | ✅ | ✅ |
+| Copertura Bloom della pipeline | `07-neuro.ts:420-424` | ✅ `Neuro.bloom` | ✅ | ✅ |
+| Statistiche per l'analisi degli errori | `su-richiesta/07-strumentiquiz.ts:80,93` | 🟡 secondo calcolo del livello (`LV_NUM`: Trabocchetto 3, Problema 4) diverso da `Neuro.bloom` (2 e 3) | ✅ | ✅ |
+| Coda per unità del piano | `su-richiesta/07-pianificazionequiz.ts:55,95` | ❌ `livelliRichiesti` alza solo la quantità (+2 domande per livello), non chiede domande di livello 3–4: le voci L3/L4 vivono di ripiego | 🟡 | ✅ |
+| Righe «▶ quiz» nel foglio della voce | `su-richiesta/07-quizpiano.ts:121-124` contro `su-richiesta/07-crea.ts:85` | ✅ | ✅ | 🟡 il tocco prolungato c'è in «Quiz creati in app», qui no (preesistente) |
+| Micro-quiz della banca (voci G2) | `07-creaquiz.ts:617-621` | ✅ voci senza livello | ✅ | ✅ |
+| Quiz da rifare, Studia ora | `07-quizrifare.ts`, `su-richiesta/07-sessionestudioui.ts:79-88` | ✅ scelgono per ripasso a intervalli, non per voce | ✅ | ✅ |
+
+Interventi proposti, in ordine (dati, flusso, interfaccia), ognuno da confermare:
+1. `07-strumentiquiz.ts:80,93`: livello da `Neuro.bloom` (un solo calcolo del livello). ~10–15 min, 0 token.
+2. Coda per unità: quando il piano ha voci L3/L4, chiedere al generatore una quota di domande di livello 3–4. Tocca il prompt del
+   motore quiz: va misurato con i giudici ciechi (criterio 5 del cancello, ≥ 15% applicazione; oggi 8%). ~2–4 h più un giro di misura.
+3. Tocco prolungato sulle righe «▶ quiz» del foglio della voce, con le voci di «Quiz creati in app» e la voce tutorial in `ELENCO`.
+   ~30–45 min.
