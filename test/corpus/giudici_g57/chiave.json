@@ -818,5 +818,851 @@
   "prov": "groq:openai/gpt-oss-120b",
   "fill": false,
   "motivi": null
+ },
+ "ga066c2e6": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "11.1 Temperature and Thermal Energy",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "contenuto: L'opzione corretta B definisce solamente il calore anziché esplicitare direttamente la differenza rispetto alla temperatura, a differenza dei distrattori che confrontano entrambi i concetti."
+  ]
+ },
+ "g24475da3": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "11.2 Heat, Specific Heat, and Heat Transfer",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Correzione: la risposta corretta non è sostenuta dalle fonti; distrattore 1, 3 anch'esso corretto; passaggi errati (La risposta corretta e i passaggi sono in contraddizione con le FONTI.)"
+  ]
+ },
+ "g1ef6f066": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "12.3 Second Law of Thermodynamics: Entropy",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "più risposte difendibili · contenuto: La domanda chiede se sia possibile trasferire calore 'violando' il secondo principio della termodinamica, formulazione errata perché secondo la fonte il trasferimento da un oggetto più freddo a uno più caldo è possibile compiendo lavoro senza violare il secondo principio. Inoltre l'opzione D indica erroneamente di compiere lavoro 'sul sistema esterno', mentre la fonte specifica che il lavoro viene compiuto sul sistema ('do work on a system'). Anche l'opzione E risulta ambigua rispetto alla formulazione del quesito: nessuna opzione è rigorosamente corretta."
+  ]
+ },
+ "g85810349": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "12.3 Second Law of Thermodynamics: Entropy",
+  "i": 1,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "contenuto: Nell'opzione A si afferma che 'la variazione di entropia del resto dell'universo aumenta di un ammontare maggiore', confondendo la grandezza (l'entropia) con la sua variazione (che, secondo la fonte, deve essere positiva e maggiore in modulo rispetto alla diminuzione locale). · italiano: Nell'opzione A l'espressione 'la variazione di entropia [...] aumenta' è imprecisa: è l'entropia ad aumentare, non la sua variazione."
+  ]
+ },
+ "gf85bdbd3": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "14.1 Speed of Sound, Frequency, and Wavelength",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "contenuto: La risposta corretta C contiene l'attenuatore 'quasi' a fronte dell'assoluto 'sempre' in E (indizio da dettaglio); inoltre D è un caso particolare di A. La domanda non verifica l'applicazione indicata, limitandosi a una nozione teorica."
+  ]
+ },
+ "gdf0c9da3": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "14.1 Speed of Sound, Frequency, and Wavelength",
+  "i": 1,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "contenuto: La risposta corretta C presenta l'indizio dell'avverbio attenuativo 'solitamente' in contrapposizione a 'sempre' in A; il distrattore E ('si azzera') è implausibile. La domanda non richiede né riguarda l'applicazione indicata."
+  ]
+ },
+ "g16b75d15": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "14.1 Speed of Sound, Frequency, and Wavelength",
+  "i": 2,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "Correzione: passaggi errati (Il Passaggio 2 fa riferimento a un esperimento con «il foglio di carta» non presente nelle FONTI e non introdotto nella domanda.)"
+  ]
+ },
+ "gb68a4614": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "sospesa",
+  "argomento": "14.2 Sound Intensity and Sound Level",
+  "i": 0,
+  "prov": "ai",
+  "fill": false,
+  "motivi": [
+   "contenuto: Indizio da ripetizione della consegna: l'opzione E riprende il termine 'intensità' presente nella domanda ('intensità lineare'), a differenza di tutti i distrattori. Inoltre, definire 'grandezza fisica' il logaritmo dell'intensità è fisicamente impreciso."
+  ]
+ },
+ "g94309931": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "13.2 Wave Properties: Speed, Amplitude, Frequency, and Period",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g1a67edf2": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "17.1 Understanding Diffraction and Interference",
+  "i": 0,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g3ccc8047": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g98e65111": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "17.1 Understanding Diffraction and Interference",
+  "i": 2,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "ga6545f50": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "13.2 Wave Properties: Speed, Amplitude, Frequency, and Period",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g8b2551ea": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "13.1 Types of Waves",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g9c7a53f2": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "13.1 Types of Waves",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "ga9b8bb65": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.3 Second Law of Thermodynamics: Entropy",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g949bb913": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.1 The Electromagnetic Spectrum",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gb50cdf82": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.1 The Electromagnetic Spectrum",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gf00b24c3": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "14.1 Speed of Sound, Frequency, and Wavelength",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g0df24e6a": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.1 The Electromagnetic Spectrum",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g0b142cfd": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.1 Zeroth Law of Thermodynamics: Thermal Equilibrium",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "geeea5591": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "14.2 Sound Intensity and Sound Level",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "ge14a7e9c": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 3,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g54c28370": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.1 Zeroth Law of Thermodynamics: Thermal Equilibrium",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g05f9f189": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "14.1 Speed of Sound, Frequency, and Wavelength",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gfeb0b756": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 5,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g6d233638": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.2 First law of Thermodynamics: Thermal Energy and Work",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g80e7135b": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "14.3 Doppler Effect and Sonic Booms",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g63b3fed1": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 0,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g7eea99b2": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 8,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g617bd6cb": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.1 Zeroth Law of Thermodynamics: Thermal Equilibrium",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g12c7fac9": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "13.2 Wave Properties: Speed, Amplitude, Frequency, and Period",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "ga0bcfa3b": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.3 Second Law of Thermodynamics: Entropy",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g1757081e": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "14.2 Sound Intensity and Sound Level",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g95ee4e1c": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.1 The Electromagnetic Spectrum",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gaa0033bf": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "14.2 Sound Intensity and Sound Level",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g52c22c38": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.3 Second Law of Thermodynamics: Entropy",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gd8522a32": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "14.2 Sound Intensity and Sound Level",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g245f7c23": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "14.2 Sound Intensity and Sound Level",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g361de7a3": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "13.1 Types of Waves",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g54ca9593": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 4,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g947a3cac": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "11.1 Temperature and Thermal Energy",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "ga18925ee": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "17.1 Understanding Diffraction and Interference",
+  "i": 3,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g15b653b9": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gccc86925": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.3 Second Law of Thermodynamics: Entropy",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gd0d989ca": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 1,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g913a6fe9": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.2 First law of Thermodynamics: Thermal Energy and Work",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "geed47477": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.2 First law of Thermodynamics: Thermal Energy and Work",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gbcfe811e": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 6,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g5a63448f": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 9,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gd12c6031": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gdbd88954": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.2 First law of Thermodynamics: Thermal Energy and Work",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g525446ad": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "11.2 Heat, Specific Heat, and Heat Transfer",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g3b928ea4": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "13.2 Wave Properties: Speed, Amplitude, Frequency, and Period",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gc16cbf78": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 9,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g35898250": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.1 The Electromagnetic Spectrum",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g882e14e3": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.1 The Electromagnetic Spectrum",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g0256614b": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "14.3 Doppler Effect and Sonic Booms",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gd9873487": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 7,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g4adca3ba": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "14.3 Doppler Effect and Sonic Booms",
+  "i": 9,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g15694596": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 9,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gd45a587d": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "13.1 Types of Waves",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gb09d2591": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "14.2 Sound Intensity and Sound Level",
+  "i": 7,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g2327ac70": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.1 Reflection",
+  "i": 5,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g08197201": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "17.1 Understanding Diffraction and Interference",
+  "i": 1,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g5b516bf0": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.1 Zeroth Law of Thermodynamics: Thermal Equilibrium",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g1dc95f8d": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 8,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g2d8875b1": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.2 First law of Thermodynamics: Thermal Energy and Work",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gdd475c23": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "13.1 Types of Waves",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g5da90365": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "14.1 Speed of Sound, Frequency, and Wavelength",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g31e1befb": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "14.1 Speed of Sound, Frequency, and Wavelength",
+  "i": 0,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g369da497": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "11.1 Temperature and Thermal Energy",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "ge3efc06d": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "14.1 Speed of Sound, Frequency, and Wavelength",
+  "i": 1,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g7e52f947": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.2 First law of Thermodynamics: Thermal Energy and Work",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g40f65eef": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.2 First law of Thermodynamics: Thermal Energy and Work",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g72b88db8": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "13.2 Wave Properties: Speed, Amplitude, Frequency, and Period",
+  "i": 3,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g41ed90b3": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 5,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g073e82af": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.2 First law of Thermodynamics: Thermal Energy and Work",
+  "i": 8,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g7185f51e": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 2,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gd0a04e83": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "17.1 Understanding Diffraction and Interference",
+  "i": 4,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gefa08bba": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "16.2 Refraction",
+  "i": 2,
+  "prov": "gemini:gemini-3.1-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "g3c0e5854": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "15.2 The Behavior of Electromagnetic Radiation",
+  "i": 4,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
+ },
+ "gf9461d24": {
+  "libro": "fisica",
+  "braccio": "BCF",
+  "tipo": "pronta",
+  "argomento": "12.3 Second Law of Thermodynamics: Entropy",
+  "i": 6,
+  "prov": "gemini:gemini-3.5-flash-lite",
+  "fill": false,
+  "motivi": null
  }
 }
