@@ -84,3 +84,28 @@ https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7
 - **D2 accordo:** margine 0 (i 2 casi «un alcol zuccherino» → «Sali» sono del cantiere p3, già coperti dal filtro di numero del 12/12). **D3 ripetizione:** LR+ 2,3, ma 6 buone su 15: non si ripara a 0 token e resta al revisore.
 - **Pacchetto B1 → 1c → D1:** cantiere +1,0 punti, AI +1,3 punti sopra FiltroQuiz di oggi. **Sotto la soglia di +2**; scarto invariato.
 - **Peso:** `quiz-cervello.js` è a 26.604/26.624 B gzip: ogni porting richiede di alzare il tetto (decisione dell'utente).
+
+## Esito leva 4, traduzione EN→IT locale, prima parte (13/12/2026, `test/corpus/lab/leva4*.py|mjs`, 0 token)
+- **Modelli:** pesi originali OPUS-MT en-it (opus-2019-12-04) e it-en (opus-2019-12-18) dal server degli autori (CSC), MD5 = ETag, SHA-256 in `leva4_prepara.py`; licenza **CC BY 4.0** (file nello zip; la scheda HF dice Apache 2.0). Convertiti in CTranslate2 int8 con il convertitore ufficiale: **90,5 MB** ciascuno non compressi (la stima di 62 MB era il pacchetto compresso). I pacchetti CT2 già pronti su HF sono stati scartati: autore senza storia (playto-mt) o `model.bin` mancante (gaudi). WikDict en-it: 83.523 voci, 15,6 MB, CC BY-SA 4.0.
+- **Velocità (CPU del container, 4 fili):** 2.866 frasi delle 18 unità inglesi in 193 s (**14,8 frasi/s**).
+- **Campione:** 200 frasi del cantiere (100 farmacologia, 100 fisica): 91 frasi delle domande, 55 definizioni, 14 elenchi, 40 candidate.
+- **Soglie fissate prima:** R1 chrF2 mediano del ritorno ≥ 60; R2 termine chiave conservato in italiano ≥ 80%; R3 il cantiere sulle frasi tradotte fa ≥ 50% delle domande dell'inglese, e ≥ 70% senza «parole inglesi».
+- **R1 passa:** chrF2 mediano **83,4** (IQR 74,3–89,9; farmacologia 82,2, fisica 84,8); 1 frase su 200 sotto 40.
+- **R2, misura automatica (WikDict, affini, numeri): 107/136 = 79% → non passa di 0,6 punti.** Audit a mano dello strumento, su positivi e negativi:
+  - 22 dei 29 «persi» sono tradotti bene, ma WikDict non ha il composto («onda di impulso», «fronte d'onda», «idrossido di alluminio», MRI → «risonanza magnetica»);
+  - 1 chiave è un errore del cantiere («Whenever there»);
+  - errori veri: «hearing» sparito, Rarefaction → «rarità», «by heat» → «dal calore», Gauge pressure → «pressione del calibro»;
+  - 5 falsi positivi: «Rarefaction» lasciato in inglese 3 volte, «luminous flux» → «flusso più luminoso», «Pantiprazolo».
+  - **Conservazione reale: 120–124 su 135 (89–92%)**, a seconda dei casi dubbi («boom sonoro», «Psillium»).
+- **R3 passa:**
+
+  | | domande | pronte al filtro | «parole inglesi» |
+  |---|---|---|---|
+  | farmacologia, inglese | 36 | 0 | 34 |
+  | farmacologia, tradotta | 44 | 44 | 0 |
+  | fisica, inglese | 55 | 0 | 54 |
+  | fisica, tradotta | 58 | 56 | 0 |
+
+  In inglese il revisore AI (L7) deve tradurre 88 domande su 91, a token. Con la traduzione locale non ne deve tradurre nessuna.
+- **Difetti visti a campione:** un refuso della traduzione si propaga ai distrattori («Pantiprazolo»); termini rari tradotti male (sopra); distrattori di un'altra categoria («Stitichezza» fra i farmaci), che è un difetto del cantiere già noto e non della traduzione.
+- **Limite della misura:** il ritorno misura la coerenza fra due modelli, non la fedeltà; il filtro locale non vede un termine sbagliato. La qualità delle domande italiane si misura solo con il giudice.
