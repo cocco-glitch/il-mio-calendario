@@ -64,8 +64,8 @@
   .qz-pannello { width: 400px; max-height: calc(100dvh - 32px); margin: 16px 16px auto auto; border-radius: var(--r-l); }
 }
 /* Preferenze di lettura (A171–A173): solo presentazione. */
-.qz-testo-1 .qz-domanda { font-size: 21px; } .qz-testo-1 .qz-opz-b, .qz-testo-1 #qz-ans { font-size: 18px; }
-.qz-testo-2 .qz-domanda { font-size: 24px; } .qz-testo-2 .qz-opz-b, .qz-testo-2 #qz-ans { font-size: 21px; }
+.qz-testo-1 .qz-domanda { font-size: 23px; } .qz-testo-1 .qz-opz-b, .qz-testo-1 #qz-ans { font-size: 18px; }
+.qz-testo-2 .qz-domanda { font-size: 26px; }   /* R13 A: la base della domanda è 20 px (era 18): stessi scatti +3 e +6 */ .qz-testo-2 .qz-opz-b, .qz-testo-2 #qz-ans { font-size: 21px; }
 .qz-senza-stat .qz-punteggio, .qz-senza-stat .qz-media { display: none; }
 .qz-calmo *, .qz-calmo *::before, .qz-calmo *::after { animation: none !important; transition: none !important; }
 .qz-scelta { display: flex; gap: 8px; align-items: center; min-height: 44px; }
