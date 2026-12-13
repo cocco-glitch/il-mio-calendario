@@ -42,7 +42,7 @@ const CodaQuizUI = (() => {
         h('li', null, '«API Keys» → «Create API key»: è gratis e senza carta. Copia la chiave intera.'),
         h('li', null, 'Incollala qui sotto, tocca «Salva» e poi «Prova». Con due chiavi la coda va più veloce e non si ferma per i limiti gratuiti.')),
       IA.campoChiave('groq', true), IA.campoChiave('gemini'),
-      h('p.tenue.piccolo', null, 'Le chiavi restano su questo dispositivo. Altri fornitori e quote: Altro › Studio e AI › Spiegazioni AI.')) as HTMLDetailsElement;
+      h('p.tenue.piccolo', null, 'Le chiavi restano su questo dispositivo. Stato, quote e privacy: Altro › Studio e AI › Spiegazioni AI.')) as HTMLDetailsElement;
     guidaChiavi.addEventListener('click', () => { setTimeout(statoAI, 400); setTimeout(statoAI, 4000); });   // dopo Salva/Prova la riga AI si aggiorna
     // U-113 (regola menu): un fornitore aperto alla volta; alla prima apertura della guida il tutorial dice come si usano le righe
     guidaChiavi.addEventListener('toggle', () => { if (guidaChiavi.open && (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('chiaviai'), true), 500); });
@@ -113,7 +113,7 @@ const CodaQuizUI = (() => {
     }
     const statoAI = () => { const ps = Object.values(IA.snapshotQuote().provider) as any[];
       const pronti = ps.some(x => ['configurato', 'disponibile', 'guardia_85'].includes(x.stato)), quando = ps.map(x => x.ripristinoIl).filter(Boolean);
-      const riga = IA.rigaDiagnostica();   // E1: «Gemini 4 · Groq 3 · 1 errore → ripresa su Cohere»
+      const riga = IA.rigaDiagnostica();   // E1: «Gemini 4 · Groq 3 · 1 errore → ripresa su Gemini»
       const s = IA.sli();   // E3: allarme se la qualità scende sotto l'obiettivo (SLO 90%)
       guidaChiavi.hidden = pronti || !!quando.length;   // U-210: col blocco del browser la riga dice cosa fare (niente «riprende da sola»)
       aiRiga.textContent = pronti ? (s.sottoSlo ? '🟡 AI pronta, qualità sotto l’obiettivo del ' + Math.round(100 * IA.SLO_QUALITA) + '%: i fornitori che sbagliano di più passano in riserva' : '🟢 AI pronta') + (riga ? ' · ' + riga : '') : IA.soloBloccati() ? '⛔ ' + IA.erroreBlocco().message : quando.length ? '⏸️ AI in pausa fino alle ' + dataOra(Math.min(...quando)) + ': la coda riprende da sola' : '⚪ Nessuna chiave AI: senza, la coda non parte. Guida qui sotto.'; };

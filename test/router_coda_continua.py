@@ -1,6 +1,7 @@
 # Intervento 1 «coda quiz che non si ferma» (11/12/2026), parte router. Uso dell'utente su iPad (65 domande di Biologia): 47 tentativi falliti su 62.
 # 1) Cohere con la chiave di prova finita («Trial key … 1000 API calls / month») si riprovava ogni 65 s: ora resta fuori fino al mese nuovo.
-#    Il limite al minuto della stessa chiave («20 API calls / minute») resta una pausa breve.
+#    Il limite al minuto della stessa chiave («20 API calls / minute») resta una pausa breve. 13/12 notte: Cohere ritirato; la regola vale per
+#    qualsiasi fornitore che dichiari un tetto al mese, qui simulato su Groq (un solo modello, così la pausa è del fornitore intero).
 # 2) Groq 413 «Request too large … Limit 8000, Requested N»: prima il tetto del modello scendeva a stima×0,9 e un lotto da 6 domande
 #    (max 3.900 token) non entrava più per tutta la sessione. Misura vera (11/12): il «Requested» è solo l'ingresso, max_tokens non conta;
 #    i testi densi stanno sotto i 3,5 caratteri per token stimati. Ora resta il limite vero e si impara il rapporto reale.
@@ -22,7 +23,7 @@ window.prepara = (chiavi, rispondi) => {
   for (const [p, k] of Object.entries(chiavi)) IA.impostaChiave(p, k);
   IA.azzera(); window.LOG = [];
   window.fetch = async (u, o) => { u = String(u);
-    if (u.endsWith('/models')) return new Response(JSON.stringify({ data: (u.includes('groq') ? ['openai/gpt-oss-120b'] : ['command-a-03-2025']).map(id => ({ id })) }));
+    if (u.endsWith('/models')) return new Response(JSON.stringify({ data: (u.includes('groq') ? ['openai/gpt-oss-120b'] : ['gemini-3.1-flash-lite']).map(id => ({ id })) }));
     const c = JSON.parse(o.body), testo = c.messages.map(x => x.content).join('\\n'); LOG.push(c.model);
     return rispondi(u, c, testo);
   };
@@ -33,10 +34,9 @@ window.chiedi = async (testo, maxOut) => { try { return (await IA.chiedi([{ role
 window.meseNuovo = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(); };
 """
 MESE = ("You are using a Trial key, which is limited to 1000 API calls / month. You can continue to use the Trial key for free or upgrade "
-        "to a Production key with higher rate limits at 'https://dashboard.cohere.com/api-keys'. Contact us on 'https://discord.gg/XW44jPfYJu' "
-        "or email us at support@cohere.com with any questions")
+        "to a Production key with higher rate limits.")
 MINUTO = MESE.replace('1000 API calls / month', '20 API calls / minute')
-COHERE = "(msg) => prepara({ cohere: 'co' + 'x'.repeat(38) }, (u, c) => json(429, { id: 'x', message: msg }))"
+MENSILE = "(msg) => prepara({ groq: 'gsk_' + 'x'.repeat(48) }, (u, c) => json(429, { id: 'x', message: msg }))"
 # Groq: 1,4 caratteri per token, misurato su Groq l'11/12 con testo scientifico denso (⟨n⟩, apici, frecce, greco: 1,31–1,40; italiano piano 2,7–3,4).
 # Oltre 8.000 token d'ingresso → 413 col messaggio vero
 GROQ = """() => prepara({ groq: 'gsk_' + 'x'.repeat(48) }, (u, c, t) => { const n = Math.ceil(t.length / 1.4);
@@ -49,14 +49,14 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.evaluate(PREPARA)
     E = lambda js, arg=None: pg.evaluate(js, arg)
 
-    print('1) Cohere, chiave di prova finita per il mese')
-    r = E("async (m) => { (%s)(m); const e = await chiedi('ciao', 300); const s = IA.stato().cohere, c = IA._r.contatori('cohere');"
-          " const e2 = await chiedi('ciao', 300); return { e, ok: s.ok, fino: s.finoA || 0, persist: c.finoA, mese: meseNuovo(), chiamate: LOG.length, e2 }; }" % COHERE, MESE)
+    print('1) Fornitore con la chiave di prova finita per il mese (era Cohere; qui Groq)')
+    r = E("async (m) => { (%s)(m); const e = await chiedi('ciao', 300); const s = IA.stato().groq, c = IA._r.contatori('groq:openai/gpt-oss-120b');"
+          " const e2 = await chiedi('ciao', 300); return { e, ok: s.ok, fino: s.finoA || 0, persist: c.finoA, mese: meseNuovo(), chiamate: LOG.length, e2 }; }" % MENSILE, MESE)
     print('   ', {k: v for k, v in r.items() if k not in ('e', 'e2')}, r['e'][:90])
-    ok(not r['ok'] and r['fino'] >= r['mese'] - 36e5, 'Cohere fuori fino al mese nuovo, non 65 s (fino a %s, mese nuovo %s)' % (r['fino'], r['mese']))
+    ok(not r['ok'] and r['fino'] >= r['mese'] - 36e5, 'tetto al mese: fornitore fuori fino al mese nuovo, non 65 s (fino a %s, mese nuovo %s)' % (r['fino'], r['mese']))
     ok(r['persist'] >= r['mese'] - 36e5, 'la pausa del mese è salvata nei contatori (resta dopo un riavvio dell\'app)')
-    ok(r['chiamate'] == 1, 'la seconda richiesta non richiama Cohere (%d chiamate)' % r['chiamate'])
-    r = E("async (m) => { (%s)(m); await chiedi('ciao', 300); const s = IA.stato().cohere; return (s.finoA || 0) - Date.now(); }" % COHERE, MINUTO)
+    ok(r['chiamate'] == 1, 'la seconda richiesta non richiama il fornitore (%d chiamate)' % r['chiamate'])
+    r = E("async (m) => { (%s)(m); await chiedi('ciao', 300); const s = IA.stato().groq; return (s.finoA || 0) - Date.now(); }" % MENSILE, MINUTO)
     ok(0 < r < 5 * 6e4, 'limite al minuto della chiave di prova: pausa breve (%d s)' % (r / 1000))
 
     print('2) Groq 413 «Request too large»')

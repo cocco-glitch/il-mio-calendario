@@ -1,7 +1,7 @@
-"""U-032: con una sola chiave AI diversa da Groq/Gemini (Cohere; Requesty ritirato il 13/12) «Crea» del quiz rifiutava («configura
+"""U-032: con una sola chiave AI diversa da Groq (era Cohere; Requesty e Cohere ritirati il 13/12, ora Gemini) «Crea» del quiz rifiutava («configura
 un provider AI») e il foglio Quiz del piano apriva in silenzio «Le scrivo io», anche se la catena «genera» li usa tutti.
 Ora conta qualunque chiave (IA.unaChiave): la generazione parte e chiama il fornitore. Senza chiavi il rifiuto resta.
-Rete: api.cohere.ai finta (page.route; 12/12: prima xkiro, ritirato), 0 rete esterna. Rosso prima: nessuna richiesta e l'avviso «configura»."""
+Rete: Gemini finto (page.route; 12/12: prima xkiro, poi Cohere, ritirati), 0 rete esterna. Rosso prima: nessuna richiesta e l'avviso «configura»."""
 import os, json
 from playwright.sync_api import sync_playwright
 from comune import servi, scegli_materia
@@ -15,6 +15,7 @@ def ok(c, m):
 def prova(pg, chiavi):
     pg.evaluate("""(c) => { ['imc-ai-keys', 'imc-groq-chiave', 'imc-gemini-chiave'].forEach(k => localStorage.removeItem(k));
       if (c) localStorage.setItem('imc-ai-keys', JSON.stringify({ v: 2, chiavi: c }));
+      if (c && c.gemini) localStorage.setItem('imc-gemini-chiave', c.gemini);   // per Groq e Gemini fa fede la chiave storica (IA.allinea), come la scrive l'app
       document.querySelectorAll('.foglio-sfondo, .avviso, .toast').forEach(x => x.remove()); CreaQuiz.nuovo({ argomento: 'Stechiometria' }); }""", chiavi)
     pg.wait_for_selector('.foglio textarea')
     pg.locator('.foglio textarea').first.fill('La stechiometria studia i rapporti quantitativi tra reagenti e prodotti. ' * 8)
@@ -28,18 +29,18 @@ with sync_playwright() as p:
     def finto(route):
         chiamate.append(route.request.url)
         route.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'},
-                      body=json.dumps({'data': [{'id': 'command-a-03-2025'}]} if route.request.url.endswith('/models') else {'choices': [{'message': {'content': '[]'}}]}))
-    pg.route('https://api.cohere.ai/**', finto)
+                      body=json.dumps({'data': [{'id': 'gemini-3.1-flash-lite'}]} if route.request.url.endswith('/models') else {'choices': [{'message': {'content': '[]'}}]}))
+    pg.route('https://generativelanguage.googleapis.com/**', finto)
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("() => typeof CreaQuiz !== 'undefined' && typeof IA !== 'undefined'")
 
-    prova(pg, {'cohere': 'co-finta'})
+    prova(pg, {'gemini': 'AIza' + 'x' * 35})
     pg.wait_for_function("() => /configura un provider|Generazione|lotto|domand/i.test(document.body.innerText)", timeout=10000)
     testo = pg.inner_text('body')
-    ok('configura un provider' not in testo, 'solo Cohere: nessun rifiuto «configura un provider AI»')
+    ok('configura un provider' not in testo, 'solo Gemini: nessun rifiuto «configura un provider AI»')
     if not chiamate:   # la prima richiesta può partire dopo la scritta: si aspetta l'evento, non un tempo fisso
-        try: pg.wait_for_event('request', lambda r: 'api.cohere.ai' in r.url, timeout=8000)
+        try: pg.wait_for_event('request', lambda r: 'generativelanguage' in r.url, timeout=8000)
         except Exception: pass
-    ok(len(chiamate) > 0, 'solo Cohere: la generazione chiama il fornitore (%d richieste)' % len(chiamate))
+    ok(len(chiamate) > 0, 'solo Gemini: la generazione chiama il fornitore (%d richieste)' % len(chiamate))
 
     n0 = len(chiamate); prova(pg, None)
     pg.wait_for_function("() => /configura un provider/i.test(document.body.innerText)", timeout=5000)

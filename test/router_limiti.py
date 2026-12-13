@@ -3,7 +3,7 @@ router, contatori di quota e coda veri. Difetti misurati con le sonde vere del 0
 - D4: Groq gpt-oss-120b 429 «tokens per day (TPD): Limit 200000, Used 198765 … Please try again in 7m12.48s» (senza retry-after leggibile
   via CORS). Il router non conosceva il TPD, metteva il modello in pausa 65 s invece di 7 min e la coda riprovava ogni 65 s.
 - D5: sola Gemini, 3 modelli su 3 in 503 «high demand» → «Nessun modello ha risposto» non era transitorio → coda in pausa con errore.
-- D3: Cohere command-a a 43,7k caratteri annullata a 30.001 ms: la richiesta non era in streaming, il primo byte arriva a fine generazione.
+- D3: Cohere command-a a 43,7k caratteri annullata a 30.001 ms (risolta con lo streaming; Cohere e streaming ritirati il 13/12 notte): resta il primo byte.
   Qui i tempi del router sono ridotti (primo byte 500 ms) e la generazione finta dura 1,5 s: stessa proporzione, test breve."""
 import os, time
 from playwright.sync_api import sync_playwright
@@ -185,17 +185,13 @@ with sync_playwright() as pw:
        'A2: audio in 429 → «riprova verso le HH:MM» con l\'ora del corpo (7m12s), errore transitorio (%s; tra %.0f s)' % (r.get('msg', '')[:100], tra))
     ctx.close()
 
-    print('— D3 · Cohere: risposta lunga oltre il tempo del primo byte', flush=True)
+    # 13/12 notte: Cohere ritirato e con lui lo streaming (serviva solo a lui). Resta il controllo del primo byte, qui su Groq
+    print('— D3 · primo byte: fornitore muto annullato al tempo del primo byte; nessuna richiesta in streaming', flush=True)
     ctx, pg = pagina(); E = pg.evaluate
-    E("(r) => { prepara(['cohere'], r); IA.impostaTimeout('cohere', { primoByte: 500, risposta: 5000, totale: 6000 }); }", {'cohere': {'command-a-03-2025': {'lento': 1500}}})
-    r = E("() => chiedi(43700)"); log = E("() => LOG")
-    ok(r['ok'] and r['prov'] == 'cohere' and r['j'] == {'ok': 1, 'domande': []}, 'D3: Cohere con generazione da 1,5 s e primo byte a 0,5 s risponde (%s, %d ms)' % (r.get('j') or r.get('msg'), r['ms']))
-    ok(log and all(x['stream'] for x in log), 'D3: la richiesta a Cohere è in streaming (%s)' % [x['stream'] for x in log])
-    ok(log and all(x['uso'] for x in log), 'D3: in streaming si chiede il conteggio dei token (stream_options.include_usage)')
-    # il primo byte resta un controllo vero: un Cohere che non risponde affatto si annulla al tempo del primo byte, non a quello totale
-    E("(r) => { prepara(['cohere'], r); IA.impostaTimeout('cohere', { primoByte: 500, risposta: 5000, totale: 6000 }); }", {'cohere': {'command-a-03-2025': 'muto'}})
-    r = E("() => chiedi(43700)")
-    ok(not r['ok'] and 'timeout' in r['msg'] and r['ms'] < 1500, 'D3: Cohere muto annullato al primo byte (%d ms, %s)' % (r['ms'], r['msg'][:60]))
+    E("(r) => { prepara(['groq'], r); IA.impostaTimeout('groq', { primoByte: 500, risposta: 5000, totale: 6000 }); }", {'groq': {'openai/gpt-oss-120b': 'muto', 'openai/gpt-oss-20b': 'muto'}})
+    r = E("() => chiedi(2000)"); log = E("() => LOG")
+    ok(not r['ok'] and 'timeout' in r['msg'] and r['ms'] < 1500 * max(1, len(log)), 'D3: Groq muto annullato al primo byte (%d ms su %d richieste, %s)' % (r['ms'], len(log), r['msg'][:60]))
+    ok(log and not any(x['stream'] for x in log), 'D3: nessuna richiesta in streaming dopo il ritiro di Cohere (%s)' % [x['stream'] for x in log])
     # 09/12 (collaudo della coda): modello ritirato (Gemini «no longer available to new users», 404) → in pausa 24 h solo quel modello, anche fuori da Requesty
     E("(r) => prepara(['gemini'], r)", {'gemini': {'gemini-3.5-flash-lite': 'ritirato'}})
     r1 = E("() => chiedi(2000)"); r2 = E("() => chiedi(2000)"); log = E("() => LOG")

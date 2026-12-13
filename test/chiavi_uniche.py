@@ -1,5 +1,5 @@
 """U-113 parte M (R16, 06/12/2026): UNA sola interfaccia per le chiavi AI, IA.campoChiave(p).
-In Altro › Spiegazioni AI (5 fornitori) e nella guida del foglio «Genera quiz in app» (Groq, Gemini) ogni fornitore ha
+In Altro › Spiegazioni AI (Groq e Gemini dal 13/12) e nella guida del foglio «Genera quiz in app» (Groq, Gemini) ogni fornitore ha
 lo stesso componente: riga apribile, campo con aria-label «Chiave X», Incolla/Salva/Prova con aria-label «… chiave X»,
 stessa struttura, nessun campo o «Prova» fuori dal componente (niente doppioni). «Prova» offline dice «Sei offline» per
 ciascuno. Comportamenti conservati: copia su Drive proposta solo dopo il Salva di una chiave Groq valida, «Incolla» dagli
@@ -17,9 +17,9 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 
-NOMI = {'groq': 'Groq', 'gemini': 'Gemini', 'cohere': 'Cohere'}   # 13/12: Requesty ritirato
+NOMI = {'groq': 'Groq', 'gemini': 'Gemini'}   # 13/12: Requesty e Cohere ritirati
 # chiavi finte, mai vere: servono solo a riempire i campi
-FINTE = {'groq': 'gsk_' + 'x' * 48, 'gemini': 'AIza' + 'y' * 35, 'cohere': 'co-finta-2'}
+FINTE = {'groq': 'gsk_' + 'x' * 48, 'gemini': 'AIza' + 'y' * 35}
 COMPONENTI = """(radice) => { const r = document.querySelector(radice); if (!r) return null;
   const vis = e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && e.checkVisibility(); };
   const comp = [...r.querySelectorAll('details.chiave-ai')].map(d => ({
@@ -73,7 +73,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
 
-    # --- Altro › Studio e AI › Spiegazioni AI: 5 fornitori, stesso componente ---
+    # --- Altro › Studio e AI › Spiegazioni AI: Groq e Gemini (13/12), stesso componente ---
     pg.evaluate("ch => { for (const k in ch) IA.impostaChiave(k, ch[k]); UI.altroSez = 'studio'; vai('altro'); }", FINTE); pg.wait_for_timeout(300)
     pg.evaluate("() => { const s = [...document.querySelectorAll('main section.card')].find(c => /Spiegazioni AI/.test((c.querySelector('h2') || {}).textContent || '')); if (s) s.id = 'sez-chiavi'; }")
     controlla(pg, '#sez-chiavi', list(NOMI), 'Altro › Spiegazioni AI')
@@ -99,17 +99,17 @@ with sync_playwright() as p:
     av = pg.evaluate("() => [...document.querySelectorAll('#avvisi .avviso')].map(a => a.textContent).join(' | ')")
     ok(pg.evaluate("window.__drive") == 1 and pg.evaluate("IA.chiave('groq')") == 'abcdef' and 'non sembra una chiave Groq' in av and 'gsk_' in av,
        'chiave Groq di formato strano: spazi tolti, avviso di formato, niente Drive')
-    salva('cohere', '')
-    ok(pg.evaluate("IA.chiave('cohere')") == '' and 'Chiave Cohere rimossa' in pg.evaluate("() => document.getElementById('avvisi').textContent"), 'campo vuoto + Salva: chiave rimossa, stesso messaggio per tutti')
+    salva('gemini', '')
+    ok(pg.evaluate("IA.chiave('gemini')") == '' and 'Chiave Gemini rimossa' in pg.evaluate("() => document.getElementById('avvisi').textContent"), 'campo vuoto + Salva: chiave rimossa, stesso messaggio per tutti')
     pg.evaluate("() => { Spiega.salvaSuDrive = window.__salvaDrive; }")
     ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin='http://127.0.0.1:%d' % srv.server_address[1])
-    pg.evaluate("() => navigator.clipboard.writeText('  co-dagli-appunti  ')")
-    d = pg.locator('#sez-chiavi details.chiave-ai', has=pg.get_by_label('Chiave Cohere', exact=True))
-    d.get_by_role('button', name='Incolla chiave Cohere', exact=True).click(); pg.wait_for_timeout(300)
-    ok(pg.evaluate("IA.chiave('cohere')") == 'co-dagli-appunti', 'Incolla legge gli appunti e salva (anche per i fornitori facoltativi)')
+    pg.evaluate("() => navigator.clipboard.writeText('  AIza-dagli-appunti  ')")
+    d = pg.locator('#sez-chiavi details.chiave-ai', has=pg.get_by_label('Chiave Gemini', exact=True))
+    d.get_by_role('button', name='Incolla chiave Gemini', exact=True).click(); pg.wait_for_timeout(300)
+    ok(pg.evaluate("IA.chiave('gemini')") == 'AIza-dagli-appunti', 'Incolla legge gli appunti e salva (anche per Gemini)')
     ctx.clear_permissions()
     pg.evaluate("() => { const c = navigator.clipboard; Object.defineProperty(navigator, 'clipboard', { configurable: true, get: () => ({ readText: () => Promise.reject(new Error('negato')) }) }); }")
-    d.get_by_role('button', name='Incolla chiave Cohere', exact=True).click(); pg.wait_for_timeout(300)
+    d.get_by_role('button', name='Incolla chiave Gemini', exact=True).click(); pg.wait_for_timeout(300)
     ok('Tieni premuto nel campo' in pg.evaluate("() => document.getElementById('avvisi').textContent"), 'Incolla senza permesso: ripiego «Tieni premuto nel campo e scegli Incolla»')
 
     # --- guida alle chiavi nel foglio «Genera quiz in app»: stesso componente ---

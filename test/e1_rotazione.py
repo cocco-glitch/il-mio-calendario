@@ -1,6 +1,7 @@
 # E1 (05/12/2026): rotazione AI su tutti i fornitori e failover automatico.
 # Coda reale (CodaQuizRunner.avanza → cervello → IA.chiedi) con 5 fornitori finti, nessun `chiama` iniettato.
-#  A) 30 domande con le 5 chiavi: almeno 3 fornitori usati, nessuno oltre il 60% delle richieste.
+#  A) 30 domande con le 5 chiavi: almeno 3 fornitori usati, nessuno oltre il 60% delle richieste. 13/12 notte (Cohere ritirato, restano
+#     Groq e Gemini): entrambi usati, nessuno oltre il 75% (la quota equa è 50%; prima 60% su 3 fornitori, quota equa 33%).
 #  B) 30 domande con 1 timeout, 1 HTTP 500 e 1 JSON malformato iniettati: 30/30, 0 tocchi, 0 pause incerte, 0 doppioni.
 #  C) Strict Privacy: un fornitore con trainsOnFreeTier non riceve richieste.
 #  D) riga di diagnostica compatta («Gemini 4 · Groq 3 · … · 1 errore → ripresa su …»).
@@ -27,11 +28,10 @@ FINTI = r"""
 window.preparaE1 = (opz = {}) => {
   Object.keys(localStorage).filter(k => /^imc-(ai-|groq-chiave|gemini-chiave|modelli-)/.test(k)).forEach(k => localStorage.removeItem(k));
   IA.azzera();
-  const chiavi = { groq: 'gsk_finta', gemini: 'AIza-finta', cohere: 'co-finta' };
+  const chiavi = { groq: 'gsk_finta', gemini: 'AIza-finta' };
   for (const p of IA.PROVS) IA.impostaChiave(p, chiavi[p]);
   for (const p of IA.PROVS) IA.impostaTimeout(p, { primoByte: 400, risposta: 400, totale: 800 });
-  const MODELLI = { groq: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], googleapis: ['gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen'],
-    cohere: ['command-a-03-2025'] };   // 12/12 xkiro e 13/12 Requesty ritirati
+  const MODELLI = { groq: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], googleapis: ['gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen'] };   // 12/12 xkiro, 13/12 Requesty e Cohere ritirati
   window.E1 = { log: [], guasti: (opz.guasti || []).slice(), gen: 0, k: 0, difettosi: opz.difettosi || [], rotti: opz.rotti || [] };
   const mcq = i => ({ lv: ['Sbarramento','Applicativo','Trabocchetto','Problema'][i % 4],
     q: ['Fulcro','Bicipite','Avambraccio','Testa','Colonna','Braccio','Resistenza','Motrice','Asta','Guadagno','Rotazione','Equilibrio','Momento','Forbici','Carriola','Pinzette','Piede','Caviglia','Gomito','Ginocchio','Mandibola','Remo','Altalena','Martello'][i % 24]
@@ -96,8 +96,8 @@ with sync_playwright() as p:
     quota = {k: round(v / r['tot'], 2) for k, v in r['per'].items()}
     print('     A: %s richieste · per fornitore %s · quote %s' % (r['tot'], r['per'], quota))
     ok(r['stato'] == 'completato' and r['pronte'] == 30, 'A: 30/30 domande pronte (%s, %s)' % (r['stato'], r['pronte']))
-    ok(len(r['per']) >= 3, 'A: almeno 3 fornitori usati (%d: %s)' % (len(r['per']), sorted(r['per'])))
-    ok(max(quota.values()) <= 0.6, 'A: nessun fornitore oltre il 60%% (massimo %.0f%%)' % (100 * max(quota.values())))
+    ok(sorted(r['per']) == ['gemini', 'groq'], 'A: entrambi i fornitori usati (%d: %s)' % (len(r['per']), sorted(r['per'])))
+    ok(max(quota.values()) <= 0.75, 'A: nessun fornitore oltre il 75%% (massimo %.0f%%)' % (100 * max(quota.values())))
     rev = [x for x in r['log'] if x[2] == 'revisione']; gen = [x for x in r['log'] if x[2] == 'genera']
     ok(len(rev) == len(gen) and all(rv[0] != g[0] for g, rv in zip(gen, rev)), 'A: il revisore cieco usa sempre un fornitore diverso dal generatore')
 
@@ -114,27 +114,32 @@ with sync_playwright() as p:
     ok(r['riga'] and '3 tentativi falliti' in r['riga'] and '→ ripresa su' in r['riga'], 'D: riga di diagnostica compatta: «%s»' % r['riga'])
 
     # C) Strict Privacy: i fornitori che addestrano sul piano gratuito restano esclusi
-    r = pg.evaluate("""async () => { preparaE1(); const q = IA.PROVIDER_FREE_QUOTAS, prima = q.cohere.trainsOnFreeTier; q.cohere.trainsOnFreeTier = true; IA.impostaOpzione('strictPrivacy', true);
-      try { return await corsaE1('e1-c', 10); } finally { q.cohere.trainsOnFreeTier = prima; IA.impostaOpzione('strictPrivacy', false); } }""")
-    ok(r['pronte'] == 10 and 'cohere' not in r['per'], 'C: Strict Privacy esclude il fornitore che addestra (%s)' % r['per'])
+    r = pg.evaluate("""async () => { preparaE1(); IA.impostaOpzione('strictPrivacy', true);
+      try { return await corsaE1('e1-c', 10); } finally { IA.impostaOpzione('strictPrivacy', false); } }""")
+    ok(r['pronte'] == 10 and 'gemini' not in r['per'], 'C: Strict Privacy esclude il fornitore che addestra, Gemini (%s)' % r['per'])
 
-    # E) E3 (prima xkiro e poi Requesty, ritirati il 12 e il 13/12; ora Cohere difettoso e Gemini guasto): cohere scrive sempre domande difettose (scartate dai controlli locali) e Gemini risponde sempre 500.
-    #    Il peso per qualità porta cohere in riserva; il fornitore guasto paga il turno e non resta primo a ogni richiesta.
+    # E) E3 (prima xkiro e Requesty, poi Cohere, ritirati il 12 e il 13/12). Con due fornitori i casi sono due corse:
+    #    E1 Gemini scrive sempre domande difettose (scartate dai controlli locali): il peso per qualità lo porta in riserva;
+    #    E2 Gemini risponde sempre 500: il fornitore guasto paga il turno e non resta primo a ogni richiesta.
     #    06/12: lotti da 5 fissati qui. Con il lotto predefinito (6) bastano 7 richieste e la rotazione non dà mai un turno di scrittura
     #    al fornitore difettoso: il controllo della riserva non verrebbe messo alla prova.
-    r = pg.evaluate("async () => { preparaE1({ difettosi: ['cohere'], rotti: ['gemini'] }); return await corsaE1('e1-e', 30, { maxPerBatch: 5 }); }")
-    gen = [x for x in r['log'] if x[2] == 'genera']; gx = sum(1 for x in gen if x[0] == 'cohere'); gc = sum(1 for x in gen if x[0] == 'gemini')
+    r = pg.evaluate("async () => { preparaE1({ difettosi: ['gemini'] }); return await corsaE1('e1-e', 30, { maxPerBatch: 5 }); }")
+    gen = [x for x in r['log'] if x[2] == 'genera']; gx = sum(1 for x in gen if x[0] == 'gemini')
     s = pg.evaluate("() => IA.sli()")
-    print('     E: %s richieste genera · cohere %d · gemini %d · per fornitore %s · SLI %s · %s' % (len(gen), gx, gc, r['per'], s, r['riga']))
-    ok(r['stato'] == 'completato' and r['pronte'] == 30, 'E: 30/30 domande anche con un fornitore difettoso e uno guasto (%s, %s)' % (r['stato'], r['pronte']))
+    print('     E1: %s richieste genera · gemini %d · per fornitore %s · SLI %s · %s' % (len(gen), gx, r['per'], s, r['riga']))
+    ok(r['stato'] == 'completato' and r['pronte'] == 30, 'E1: 30/30 domande anche con un fornitore difettoso (%s, %s)' % (r['stato'], r['pronte']))
     q = {x['prov']: x for x in pg.evaluate("() => IA.qualita()")}
-    ok('cohere' in q and q['cohere']['buone'] == 0, 'E: la qualità di cohere è misurata (0 valide su %s)' % (q.get('cohere') or {}).get('totali'))
-    rs = pg.evaluate("async () => { IA.azzera(); IA.segnalaQualita('genera', 'cohere', 0, 8); IA.segnalaQualita('genera', 'groq', 8, 8); const p = await IA.pianificaBudgetCaratteri('genera', 2000); return { riga: IA.rigaDiagnostica(), primo: p && p.prov, x: IA.qualita().find(x => x.prov === 'cohere'), s: IA.sli() }; }")
-    ok('Cohere in riserva (qualità 0%)' in rs['riga'] and rs['x']['escluso'] and rs['primo'] != 'cohere', 'E: con 8 domande e 0 valide cohere passa in riserva («%s», primo %s)' % (rs['riga'], rs['primo']))
-    ok(rs['s'] == {'buone': 8, 'totali': 16, 'sottoSlo': True}, 'E: SLI 8/16 = 50%% sotto l\'obiettivo del 90%% %s' % rs['s'])
-    ok(gx <= 12, 'E: dopo la riserva cohere scrive pochi lotti (%d su %d)' % (gx, len(gen)))
-    ok(gc <= len(gen) // 3, 'E: il fornitore sempre guasto non resta primo: %d tentativi su %d' % (gc, len(gen)))
-    ok('domande valide' in r['riga'] and s['totali'] > 0, 'E: SLI «domande valide x/y» nella riga di diagnostica')
+    ok('gemini' in q and q['gemini']['buone'] == 0, 'E1: la qualità di Gemini è misurata (0 valide su %s)' % (q.get('gemini') or {}).get('totali'))
+    ok(gx <= 12, 'E1: dopo la riserva Gemini scrive pochi lotti (%d su %d)' % (gx, len(gen)))
+    ok('domande valide' in r['riga'] and s['totali'] > 0, 'E1: SLI «domande valide x/y» nella riga di diagnostica')
+    rs = pg.evaluate("async () => { IA.azzera(); IA.segnalaQualita('genera', 'gemini', 0, 8); IA.segnalaQualita('genera', 'groq', 8, 8); const p = await IA.pianificaBudgetCaratteri('genera', 2000); return { riga: IA.rigaDiagnostica(), primo: p && p.prov, x: IA.qualita().find(x => x.prov === 'gemini'), s: IA.sli() }; }")
+    ok('Gemini in riserva (qualità 0%)' in rs['riga'] and rs['x']['escluso'] and rs['primo'] != 'gemini', 'E1: con 8 domande e 0 valide Gemini passa in riserva («%s», primo %s)' % (rs['riga'], rs['primo']))
+    ok(rs['s'] == {'buone': 8, 'totali': 16, 'sottoSlo': True}, 'E1: SLI 8/16 = 50%% sotto l\'obiettivo del 90%% %s' % rs['s'])
+    r = pg.evaluate("async () => { preparaE1({ rotti: ['gemini'] }); return await corsaE1('e1-e2', 30, { maxPerBatch: 5 }); }")
+    gen = [x for x in r['log'] if x[2] == 'genera']; gc = sum(1 for x in gen if x[0] == 'gemini')
+    print('     E2: %s richieste genera · gemini %d · per fornitore %s · %s' % (len(gen), gc, r['per'], r['riga']))
+    ok(r['stato'] == 'completato' and r['pronte'] == 30, 'E2: 30/30 domande anche con un fornitore sempre guasto (%s, %s)' % (r['stato'], r['pronte']))
+    ok(gc <= len(gen) // 3, 'E2: il fornitore sempre guasto non resta primo: %d tentativi su %d' % (gc, len(gen)))
 
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err))
 for e in err: print('  ' + e)

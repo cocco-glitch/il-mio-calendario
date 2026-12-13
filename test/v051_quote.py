@@ -1,6 +1,6 @@
 # Test v0.51: quote gratuite (PROVIDER_FREE_QUOTAS, guardia 85%), contatori locali a finestra mobile,
 # parseRateLimitInfo senza intestazioni (CORS), 429 con retryDelay Gemini / 65 s / mezzanotte, Strict Privacy,
-# guardia 85% sui token del giorno (Groq gpt-oss 200k; prima xkiro, ritirato il 12/12), pulizia dati Mistral/OpenRouter/xkiro, 404 → fallback immediato (Requesty, poi Cohere dal 13/12).
+# guardia 85% sui token del giorno (Groq gpt-oss 200k; prima xkiro, ritirato il 12/12), pulizia dati Mistral/OpenRouter/xkiro, 404 → fallback immediato (Requesty, poi Cohere; dal 13/12 notte su Gemini, unico altro fornitore).
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 from comune import servi
@@ -19,8 +19,7 @@ window.prepara = (chiavi, fn, liste) => {
   Object.keys(localStorage).filter(k => /^imc-(ai-|groq-chiave|gemini-chiave|modelli-)/.test(k)).forEach(k => localStorage.removeItem(k));
   for (const p in chiavi) IA.impostaChiave(p, chiavi[p]);
   IA.azzera(); window.LOG = [];
-  const L = Object.assign({ groq: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], googleapis: ['gemini-3.8-flash', 'gemini-3.1-flash-lite'],
-    cohere: ['command-a-03-2025', 'command-r-plus-08-2024'] }, liste || {});
+  const L = Object.assign({ groq: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], googleapis: ['gemini-3.8-flash', 'gemini-3.1-flash-lite'] }, liste || {});
   window.fetch = async (u, o) => { u = String(u); const host = new URL(u).host, chi = host.split('.').slice(-2, -1)[0];
     if (u.endsWith('/models')) return L[chi] ? new Response(JSON.stringify({ data: L[chi].map(id => ({ id })) })) : new Response('{}', { status: 500 });
     const c = JSON.parse(o.body); LOG.push(chi + ' ' + c.model);
@@ -41,16 +40,16 @@ with sync_playwright() as p:
 
     # --- tabella delle quote ---
     q = E("""() => { const Q = IA.PROVIDER_FREE_QUOTAS, f = (p, m) => IA._r.quota(p, m).q;
-      return { fl: f('gemini', 'gemini-3.1-flash-lite'), fx: f('gemini', 'gemini-3.8-flash'), co: f('cohere', 'x'),
-        rq: Object.keys(Q).includes('requesty'), g8: f('groq', 'llama-3.1-8b-instant'), g70: f('groq', 'llama-3.3-70b-versatile'), via: Object.keys(Q).filter(k => /mistral|openrouter|xkiro/.test(k)),
-        idG: IA._r.quota('gemini', 'gemini-3.8-flash').id, idX: IA._r.quota('cohere', 'command-a-03-2025').id }; }""")
+      return { fl: f('gemini', 'gemini-3.1-flash-lite'), fx: f('gemini', 'gemini-3.8-flash'),
+        rq: Object.keys(Q).filter(k => /requesty|cohere/.test(k)), g8: f('groq', 'llama-3.1-8b-instant'), g70: f('groq', 'llama-3.3-70b-versatile'), via: Object.keys(Q).filter(k => /mistral|openrouter|xkiro/.test(k)),
+        idG: IA._r.quota('gemini', 'gemini-3.8-flash').id, idQ: IA._r.quota('groq', 'openai/gpt-oss-120b').id }; }""")
     ok(q['fl'] == {'rpm': 12, 'rpd': 500, 'tpm': 250000} and q['fx'] == {'rpm': 5, 'rpd': 20, 'tpm': 250000}, 'gemini flash-lite 12/250k/500, flash 5/250k/20')
-    ok(q['co'] == {'rpm': 20, 'rpd': 33} and q['rq'] is False, 'cohere 20/33; Requesty tolto dalle quote (13/12)')
+    ok(q['rq'] == [], 'Requesty e Cohere tolti dalle quote (13/12) %s' % q['rq'])
     ok(q['via'] == [], 'Mistral, OpenRouter e xkiro tolti dalle quote')
     ok(q['g8'] == {'rpm': 30, 'rpd': 14400} and q['g70'] == {'rpm': 30, 'rpd': 1000}, 'groq 8b-instant 30/14400, 70b-versatile 30/1000')
-    ok(q['idG'] == 'gemini:gemini-3.8-flash' and q['idX'] == 'cohere', 'contatori per modello (Gemini/Groq) o per account (altri)')
+    ok(q['idG'] == 'gemini:gemini-3.8-flash' and q['idQ'] == 'groq:openai/gpt-oss-120b', 'contatori per modello (Gemini e Groq) %s %s' % (q['idG'], q['idQ']))
     r = E("() => [IA.PROVS, IA._r.CATENA ? IA._r.CATENA.genera : null]")
-    ok(r[0] == ['groq', 'gemini', 'cohere'] and (r[1] is None or not {'xkiro', 'requesty'} & set(r[1])), 'fornitori: Groq, Gemini, Cohere (xkiro ritirato il 12/12, Requesty il 13/12) %s' % r)
+    ok(r[0] == ['groq', 'gemini'] and (r[1] is None or not {'xkiro', 'requesty', 'cohere'} & set(r[1])), 'fornitori: Groq e Gemini (xkiro ritirato il 12/12, Requesty e Cohere il 13/12) %s' % r)
 
     # --- Gemini di base su flash-lite; contatori rpm60s / rpdToday / tpm60s salvati ---
     r = E("""async (G) => { prepara(G); const a = await chiedi('ciao'); const c = IA._r.contatori('gemini:gemini-3.1-flash-lite');
@@ -100,33 +99,33 @@ with sync_playwright() as p:
 
     # --- guardia 85% sui token del giorno (12/12: prima su xkiro, ritirato; ora Groq gpt-oss, 200.000 token al giorno per modello) ---
     r = E("""async () => { const g = (d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate())(new Date()), id = 'groq:openai/gpt-oss-120b';
-      prepara({ groq: 'gsk_' + 'x'.repeat(48) }, null, { groq: ['openai/gpt-oss-120b'] }); const a = await chiedi('ciao'); const t1 = (uso()[id] || {}).t || 0;
+      prepara({ groq: 'gsk_' + 'x'.repeat(48) }, null, { groq: ['openai/gpt-oss-120b'], googleapis: ['gemini-3.8-flash'] }); const a = await chiedi('ciao', 'revisiona'); const t1 = (uso()[id] || {}).t || 0;
       localStorage.setItem('imc-ai-uso', JSON.stringify({ [id]: { g, n: 5, w: [], t: 175000 } }));
-      const piena = IA._r.quotaPiena('groq', 'openai/gpt-oss-120b', 0, 0.85); IA.impostaChiave('cohere', 'coKey'); const b = await chiedi('ciao');
+      const piena = IA._r.quotaPiena('groq', 'openai/gpt-oss-120b', 0, 0.85); IA.impostaChiave('gemini', 'AIzaProva'); const b = await chiedi('ciao', 'revisiona');
       localStorage.setItem('imc-ai-uso', JSON.stringify({ [id]: { g, n: 5, w: [], t: 100000 } }));
-      const piena2 = IA._r.quotaPiena('groq', 'openai/gpt-oss-120b', 0, 0.85); IA.impostaChiave('cohere', ''); const c = await chiedi('ciao');
+      const piena2 = IA._r.quotaPiena('groq', 'openai/gpt-oss-120b', 0, 0.85); IA.impostaChiave('gemini', ''); const c = await chiedi('ciao', 'revisiona');
       return { a, t1, piena, b, piena2, c }; }""")
     ok(r['a'] == 'ok openai/gpt-oss-120b' and r['t1'] > 0, 'Groq risponde e conta i token del giorno (%s, %s)' % (r['a'], r['t1']))
-    ok(r['piena'] and r['b'] == 'ok command-a-03-2025', '175k/200k token (>85%%) → Groq gpt-oss saltato, risponde Cohere (%s)' % r['b'])
+    ok(r['piena'] and r['b'] == 'ok gemini-3.8-flash', '175k/200k token (>85%%) → Groq gpt-oss saltato, risponde Gemini (%s)' % r['b'])
     ok(not r['piena2'] and r['c'] == 'ok openai/gpt-oss-120b', '100k/200k → di nuovo Groq (%s)' % r['c'])
 
     # --- dati vecchi Mistral/OpenRouter/xkiro/Requesty (13/12): ignorati in silenzio e ripuliti ---
     r = E("""() => { localStorage.setItem('imc-ai-opzioni', JSON.stringify({ openrouterHasCredits10Usd: true, xkiroTelegramVerified: true }));
-      localStorage.setItem('imc-ai-keys', JSON.stringify({ v: 2, chiavi: { mistral: 'mKey', openrouter: 'oKey', xkiro: 'xKey', requesty: 'rqKey', groq: 'gsk_x' } })); localStorage.setItem('imc-groq-chiave', 'gsk_x');
+      localStorage.setItem('imc-ai-keys', JSON.stringify({ v: 2, chiavi: { mistral: 'mKey', openrouter: 'oKey', xkiro: 'xKey', requesty: 'rqKey', cohere: 'coKey', groq: 'gsk_x' } })); localStorage.setItem('imc-groq-chiave', 'gsk_x');
       const o = IA.opzioni(), ch = Object.keys(IA.tutteChiavi()), k = JSON.parse(localStorage.getItem('imc-ai-keys')).chiavi;
       IA.impostaChiave('mistral', 'nuova'); const t = IA.campoAltri().textContent; const st = Object.keys(IA.stato());
       IA.impostaChiave('groq', '');
       return { o, ch, k: Object.keys(k), dopo: IA.chiave('mistral'), t, st }; }""")
     ok(r['o'] == {}, 'opzioni vecchie di OpenRouter e xkiro (Telegram) ignorate %s' % r['o'])
-    ok(r['ch'] == ['groq'] and r['k'] == ['groq'] and not r['dopo'], 'chiavi Mistral/OpenRouter/xkiro/Requesty ignorate e tolte da imc-ai-keys %s %s' % (r['ch'], r['k']))
-    ok(not any(x in r['t'] for x in ['xkiro', 'Telegram', 'Mistral', 'OpenRouter', 'Requesty']) and 'Strict Privacy' in r['t'] and '(Gemini)' in r['t'], 'impostazioni: niente xkiro/Telegram/Mistral/OpenRouter; R6 (U-041): Strict Privacy compare, con Gemini marcato')
-    ok(not any(x in r['st'] for x in ['mistral', 'openrouter', 'xkiro', 'requesty']), 'stato fornitori senza Mistral/OpenRouter/xkiro/Requesty %s' % r['st'])
+    ok(r['ch'] == ['groq'] and r['k'] == ['groq'] and not r['dopo'], 'chiavi Mistral/OpenRouter/xkiro/Requesty/Cohere ignorate e tolte da imc-ai-keys %s %s' % (r['ch'], r['k']))
+    ok(not any(x in r['t'] for x in ['xkiro', 'Telegram', 'Mistral', 'OpenRouter', 'Requesty', 'Cohere']) and 'Strict Privacy' in r['t'] and '(Gemini)' in r['t'], 'impostazioni: niente xkiro/Telegram/Mistral/OpenRouter; R6 (U-041): Strict Privacy compare, con Gemini marcato')
+    ok(not any(x in r['st'] for x in ['mistral', 'openrouter', 'xkiro', 'requesty', 'cohere']), 'stato fornitori senza Mistral/OpenRouter/xkiro/Requesty/Cohere %s' % r['st'])
 
-    # --- 404 / modello sparito → subito il seguente, senza riprovare (12/12 su Requesty; 13/12 Requesty ritirato: su Cohere) ---
-    r = E("""async () => { prepara({ cohere: 'coKey' }, (h, c) => c.model === 'command-a-03-2025' ? { status: 404, body: { error: { message: 'model not found' } } } : null);
+    # --- 404 / modello sparito → subito il seguente, senza riprovare (12/12 su Requesty, poi Cohere; 13/12 notte: su Gemini) ---
+    r = E("""async () => { prepara({ gemini: 'AIzaProva' }, (h, c) => c.model === 'gemini-3.1-flash-lite' ? { status: 404, body: { error: { message: 'model not found' } } } : null);
       const a = await chiedi('ciao'); const la = LOG.slice(); const b = await chiedi('ciao'); const nb = LOG.length;
       return { a, la, b, nb }; }""")
-    ok(r['la'] == ['cohere command-a-03-2025', 'cohere command-r-plus-08-2024'] and not r['a'].startswith('ERR'), 'Cohere 404 → seguente %s %s' % (r['la'], r['a'][:60]))
+    ok(r['la'] == ['googleapis gemini-3.1-flash-lite', 'googleapis gemini-3.8-flash'] and not r['a'].startswith('ERR'), 'Gemini 404 → seguente %s %s' % (r['la'], r['a'][:60]))
     ok(not r['b'].startswith('ERR') and r['nb'] == 3, 'modello sparito poi saltato (%s chiamate)' % r['nb'])
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)), *err, sep='\n')

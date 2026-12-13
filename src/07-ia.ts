@@ -13,8 +13,7 @@
 //   «visione»   scrittura a mano, immagini  gemini → groq
 // v0.47 (BP1 §4.4–4.5): router con controllo preventivo (token stimati vs limite del modello), lettura delle
 // intestazioni x-ratelimit-*, pause dopo 429 / 5xx, chiave rifiutata (401/403) non più riprovata finché non
-// cambia, massimo 2 richieste in volo per fornitore. Fornitore facoltativo: Cohere
-// (chiavi solo in 'imc-ai-keys').
+// cambia, massimo 2 richieste in volo per fornitore (chiavi solo in 'imc-ai-keys').
 // v0.51 (BP1 §11): PROVIDER_FREE_QUOTAS con soglia di guardia all'85% e contatori locali a finestra mobile
 // ('imc-ai-uso'), perché via CORS le intestazioni x-ratelimit-* spesso non arrivano. Gemini parte da flash-lite.
 // Opzioni in 'imc-ai-opzioni': strictPrivacy (salta i fornitori con trainsOnFreeTier e i modelli con data_used_for_training).
@@ -27,22 +26,25 @@
 // (docs.xkiro.com › Authentication) vieta le chiavi «in code that ships to a browser»; i suoi modelli gratuiti erano passati a pagamento.
 // 13/12/2026: tolto Requesty per scelta dell'utente, dopo la misura vera (fisica EN, 2 unità × 5, solo Requesty): 0/10 pronte sia senza
 // sia con lo streaming; 429 dopo pochi minuti, nemotron revisore con JSON malformato. Chiave e contatori salvati ripuliti in silenzio.
+// 13/12/2026 notte: tolto Cohere per scelta dell'utente («solo Groq e Gemini, lo stretto necessario»). Piano di prova a 1000 chiamate al mese
+// finito l'11/12; in g57 scriveva 1 domanda valida su 30. Restano Groq e Gemini; chiave e contatori salvati ripuliti in silenzio. Con lui escono
+// lo streaming (serviva solo a Cohere) e il taglio di minItems/maxItems negli schemi.
 // =====================================================================
 
 const IA = (() => {
-  type Prov = 'groq' | 'gemini' | 'cohere';
+  type Prov = 'groq' | 'gemini';
   type Ruolo = 'genera' | 'revisiona' | 'veloce' | 'visione' | 'lungo' | 'micro';
   type Msg = { role: string; content: any };
   type Fornitore = { nome: string; prov: Prov; modello: string; gem: boolean };
-  const PROVS: Prov[] = ['groq', 'gemini', 'cohere'];
-  const ALTRI: Prov[] = ['cohere'];
-  const NOMI: Record<Prov, string> = { groq: 'Groq', gemini: 'Gemini', cohere: 'Cohere' };
-  /** Fornitori tolti (v0.53, v0.60, 12/12 xkiro, 13/12 Requesty): le loro chiavi, opzioni e contatori salvati si ignorano e si ripuliscono in silenzio. */
-  const RITIRATI = ['mistral', 'openrouter', 'xkiro', 'requesty'];
+  const PROVS: Prov[] = ['groq', 'gemini'];
+  /** Fornitori facoltativi oltre Groq e Gemini: dal 13/12 nessuno (il pannello «Altri fornitori» mostra solo stato e privacy). */
+  const ALTRI: Prov[] = [];
+  const NOMI: Record<Prov, string> = { groq: 'Groq', gemini: 'Gemini' };
+  /** Fornitori tolti (v0.53, v0.60, 12/12 xkiro, 13/12 Requesty e Cohere): le loro chiavi, opzioni e contatori salvati si ignorano e si ripuliscono in silenzio. */
+  const RITIRATI = ['mistral', 'openrouter', 'xkiro', 'requesty', 'cohere'];
   const eProv = (p: string): p is Prov => (PROVS as string[]).includes(p);
   const BASE: Record<Prov, string> = {
-    groq: 'https://api.groq.com/openai/v1', gemini: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    cohere: 'https://api.cohere.ai/compatibility/v1' };
+    groq: 'https://api.groq.com/openai/v1', gemini: 'https://generativelanguage.googleapis.com/v1beta/openai' };
 
   // ---- Chiavi (BP1 §4.1) ----
   const KK = 'imc-ai-keys', LEG: Partial<Record<Prov, string>> = { groq: 'imc-groq-chiave', gemini: 'imc-gemini-chiave' };
@@ -85,19 +87,16 @@ const IA = (() => {
     groq: { micro: [/gpt-oss-20b/, /gpt-oss/, /8b-instant/], genera: [/gpt-oss-120b/, /gpt-oss/], revisiona: [/gpt-oss-120b/, /gpt-oss/], veloce: [/gpt-oss-20b/, /gpt-oss/], visione: [/qwen.*(vl|\d\.\d+-\d+b)/, /scout|maverick|vision/] },
     // v0.51: flash-lite di base (500 richieste/giorno gratis contro le 20 di flash); flash resta come riserva
     gemini: { micro: [/flash-lite/], genera: [/flash-lite/, /gemini-\d.*flash(?!-lite)/], veloce: [/flash-lite/, /flash/], lungo: [/flash-lite/, /gemini-\d.*flash(?!-lite)/, /pro/], visione: [/flash-lite/, /gemini-\d.*flash(?!-lite)/], revisiona: [/hydrogen|pro/, /flash(?!-lite)/] },
-    cohere: { genera: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/, /command/], revisiona: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/] },
   };
   /** Usati solo se /models non risponde e non c'è nulla in memoria. */
   const RISERVA: Record<Prov, Partial<Record<Ruolo, string[]>>> = {
     groq: { micro: ['openai/gpt-oss-20b', 'llama-3.1-8b-instant'], genera: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], revisiona: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], veloce: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'], visione: ['qwen/qwen3.8-27b'] },
     gemini: { micro: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'], genera: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], veloce: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], lungo: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], visione: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], revisiona: ['gemini-4-hydrogen', 'gemini-3.8-flash'] },
-    cohere: {},
   };
   const CATENA: Record<Ruolo, Prov[]> = {
     veloce: ['groq', 'gemini'],
-    // 09/12 (collaudo con AI vera, banco delle grezze): Cohere scrive 1 domanda valida su 30 (niente citazioni, «perché» in una stringa) → ultimo a scrivere
-    genera: ['gemini', 'groq', 'cohere'],
-    revisiona: ['groq', 'gemini', 'cohere'], lungo: ['gemini'], visione: ['gemini', 'groq'],
+    genera: ['gemini', 'groq'],
+    revisiona: ['groq', 'gemini'], lungo: ['gemini'], visione: ['gemini', 'groq'],
     // v0.54 (BP3 §2, imbuto livello 2): micro-spiegazione ≤350 token, solo fascia veloce
     micro: ['gemini', 'groq'] };
   /** 07/12: corpo di un 503 che dichiara il sovraccarico (non elaborato: RFC 9110 §15.6.4; Gemini «high demand», stato UNAVAILABLE). */
@@ -153,7 +152,6 @@ const IA = (() => {
   type Tempi = { primoByte: number; risposta: number; totale: number };
   const TEMPI: Record<Prov, Tempi> = {
     groq: { primoByte: 30000, risposta: 90000, totale: 120000 }, gemini: { primoByte: 45000, risposta: 120000, totale: 165000 },
-    cohere: { primoByte: 30000, risposta: 90000, totale: 120000 },
   };
   const tempi: Record<Prov, Tempi> = Object.fromEntries(PROVS.map(p => [p, { ...TEMPI[p] }])) as Record<Prov, Tempi>;
   const metaRisposta = new WeakMap<Response, { p: Prov; m: string; iniziata: number; ac: AbortController; t: Tempi; post: boolean; v: number }>();
@@ -176,23 +174,8 @@ const IA = (() => {
       throw erroreIncerto(p, m, sospesa(v, navigator.onLine === false ? 'offline' : 'errore_rete'), post, x);
     }
   }
-  /** 07/12 (D3): fornitori chiamati in streaming. Cohere (API di compatibilità) senza streaming manda il primo byte a generazione finita:
-   *  a 43,7k caratteri superava i 30 s del primo byte (4/4 annullate). In streaming le intestazioni arrivano subito e il primo byte torna
-   *  a misurare solo connessione e coda; la generazione la misurano `risposta` e `totale`. */
-  const FLUSSO: Prov[] = ['cohere'];
-  /** Corpo JSON della risposta; uno stream SSE OpenAI-compatibile («data: {…}», «data: [DONE]») si ricompone nella forma non in streaming. */
-  async function corpoJson(res: Response): Promise<any> {
-    if (!/event-stream/i.test(res.headers.get('content-type') || '')) return res.json();
-    const t = await res.text(); let testo = '', usage: any, errore: any;
-    for (const riga of t.split(/\r?\n/)) {
-      const d = /^data:\s*(.*)$/.exec(riga); if (!d || d[1] === '[DONE]') continue;
-      let j: any; try { j = JSON.parse(d[1]); } catch (_) { continue; }
-      if (j.error) errore = j.error;
-      const c = j.choices && j.choices[0]; if (c && c.delta && typeof c.delta.content === 'string') testo += c.delta.content;
-      if (j.usage) usage = j.usage;
-    }
-    return errore && !testo ? { error: errore } : { choices: [{ message: { content: testo } }], ...(usage ? { usage } : {}) };
-  }
+  /** Corpo JSON della risposta. Lo streaming SSE (D3, 07/12) serviva solo a Cohere ed è uscito con lui il 13/12. */
+  const corpoJson = (res: Response): Promise<any> => res.json();
   async function leggiJson(res: Response): Promise<any> {
     const x = metaRisposta.get(res); if (!x) return corpoJson(res);
     const rimasto = x.t.totale - (Date.now() - x.iniziata), ms = Math.min(x.t.risposta, rimasto);
@@ -260,8 +243,7 @@ const IA = (() => {
   // ---- Router (BP1 §4.4–4.5, v0.47) ----
   /** Limiti di partenza (token/minuto e contesto); `tpm` si aggiorna dalle intestazioni x-ratelimit-limit-tokens e dopo un 413. */
   const LIMITI: Record<Prov, { tpm: number; ctx: number }> = {
-    groq: { tpm: 8000, ctx: 131072 }, gemini: { tpm: 250000, ctx: 1e6 },
-    cohere: { tpm: 20000, ctx: 128000 } };
+    groq: { tpm: 8000, ctx: 131072 }, gemini: { tpm: 250000, ctx: 1e6 } };
   /** Token di risposta attesi per ruolo: contano solo nel budget (non si inviano: i token di ragionamento li consumerebbero). */
   const USCITA: Record<Ruolo, number> = { genera: 1500, revisiona: 1000, veloce: 500, visione: 4096, lungo: 3000, micro: 350 };
 
@@ -276,7 +258,6 @@ const IA = (() => {
     // R6 (U-041, decisione D6): sul piano gratuito Google usa prompt e risposte per migliorare i suoi prodotti → Strict Privacy lo esclude
     gemini: { perModello: true, trainsOnFreeTier: true, base: { rpm: 5, rpd: 20, tpm: 250000 }, modelli: [
       { re: /flash-lite/, q: { rpm: 12, rpd: 500, tpm: 250000 } }, { re: /flash/, q: { rpm: 5, rpd: 20, tpm: 250000 } }] },
-    cohere: { base: { rpm: 20, rpd: 33 } },
     // 07/12 (D4): gpt-oss ha anche 200.000 token al giorno per modello: 120b misurato (429 «TPD: Limit 200000»), 20b dalla tabella di Groq, non misurato
     groq: { perModello: true, base: { rpm: 30, rpd: 1000 }, modelli: [
       { re: /gpt-oss-(120|20)b/, q: { rpm: 30, rpd: 1000, tpd: 200000 } }, { re: /8b-instant/, q: { rpm: 30, rpd: 14400 } }, { re: /70b-versatile/, q: { rpm: 30, rpd: 1000 } }, { re: /whisper/, q: { rpm: 20, rpd: 2000 } }] },
@@ -521,7 +502,7 @@ const IA = (() => {
       if (!att) att = ritardoCorpo(corpo);
       if (!att) att = Math.max(ri.resetTokens || 0, ri.resetRequests || 0);
       const cg = contatori(id), giornoPieno = (!!q.rpd && cg.rpdToday >= q.rpd * SOGLIA) || (!!q.tpd && cg.tpdToday >= q.tpd * SOGLIA);
-      // 11/12: Cohere «Trial key … 1000 API calls / month» → fuori fino al mese nuovo (prima 65 s, per tutto il mese)
+      // 11/12 (era Cohere, «Trial key … 1000 API calls / month»): un tetto al mese tiene il fornitore fuori fino al mese nuovo, per chiunque lo dichiari
       const fino = /calls\s*\/\s*month/i.test(JSON.stringify(corpo)) ? meseNuovo() : att ? ora + Math.min(att, 6 * 36e5) : giornoPieno ? mezzanotte() : ora + 65e3;
       s.finoA = fino; s.k++;
       d.ripristinoIl = fino;
@@ -637,11 +618,7 @@ const IA = (() => {
     // I Gemini che ragionano (flash non-lite, pro, hydrogen) contano il ragionamento dentro max_tokens; il loro limite gratuito è in richieste, non in token → margine.
     if (o.maxOut) corpo[f.prov === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = o.maxOut + (f.prov === 'gemini' && RAGIONA_GEMINI.test(f.modello) ? MARGINE_RAGIONA : 0);
     if (f.prov === 'groq' && /gpt-oss/i.test(f.modello)) { corpo.reasoning_effort = 'low'; corpo.include_reasoning = false; }
-    // 09/12 (prova coi fornitori veri): Groq rispetta minItems/maxItems; Cohere li rifiuta (400) e accetta la struttura senza i conteggi
-    const sch = o.schema && f.prov === 'cohere' ? JSON.parse(JSON.stringify(o.schema).replace(/,?"(?:min|max)Items":\d+/g, '').replace(/\{,/g, '{')) : o.schema;
-    if (comeJson) corpo.response_format = sch ? { type: 'json_schema', json_schema: { name: 'risposta', schema: sch } } : { type: 'json_object' };
-    // 11/12 (prova vera): senza stream_options Cohere in streaming non manda `usage` → 14 chiamate contate a 0 token
-    if (FLUSSO.includes(f.prov)) { corpo.stream = true; corpo.stream_options = { include_usage: true }; }
+    if (comeJson) corpo.response_format = o.schema ? { type: 'json_schema', json_schema: { name: 'risposta', schema: o.schema } } : { type: 'json_object' };
     let res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok);
     // modello senza schema (09/12) → modalità JSON semplice; senza modalità JSON → testo
     if (res.status === 400 && corpo.response_format?.type === 'json_schema') { corpo.response_format = { type: 'json_object' }; res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok); }
@@ -792,7 +769,6 @@ const IA = (() => {
   const CAMPO: Record<Prov, string[]> = {
     groq: ['gsk_…', 'Gratuita, senza carta: console.groq.com → «API Keys». Serve per spiegazioni, quiz e audio. Con Drive collegato l\'app propone di copiarla per i tuoi altri dispositivi.', 'gsk_'],
     gemini: ['AQ.… o AIza…', 'Facoltativa e gratuita: aistudio.google.com → «Get API key», senza carta. Legge i PDF lunghi quando l\'app crea i quiz; senza, si usa Groq. Vanno bene le nuove «AQ.» e le vecchie «AIza».', 'AQ. o AIza'],
-    cohere: ['', 'Facoltativa: dashboard.cohere.com (chiave di prova).'],
   };
   /** U-113 (R16, 06/12): UNA sola interfaccia per le chiavi AI, in Altro › Spiegazioni AI e nella guida del foglio «Genera quiz in app».
    *  Stessi controlli (campo con aria-label, Incolla, Salva, Prova), stessa validazione (formatoOk), stessi messaggi, stessa prova
@@ -886,8 +862,9 @@ const IA = (() => {
     };
     aggiorna();
     return h('div.gruppo', null,
-      h('details', null, h('summary', null, 'Altri fornitori AI (facoltativi)'),
-        h('div.tenue.piccolo', null, 'Per i quiz si usano a turno con Groq e Gemini (più quota gratuita); se uno sbaglia, la richiesta passa da sola a un altro. Chiavi salvate su questo dispositivo (e nella copia sul tuo Drive, se l\'hai accettata). «Prova» controlla subito la chiave incollata.'), ...righe,
+      // 13/12 notte (Cohere tolto): senza fornitori facoltativi il riquadro tiene solo la privacy, con il suo nome
+      h('details', null, h('summary', null, righe.length ? 'Altri fornitori AI (facoltativi)' : 'Privacy dei fornitori AI'),
+        righe.length ? h('div.tenue.piccolo', null, 'Per i quiz si usano a turno con Groq e Gemini (più quota gratuita); se uno sbaglia, la richiesta passa da sola a un altro. Chiavi salvate su questo dispositivo (e nella copia sul tuo Drive, se l\'hai accettata). «Prova» controlla subito la chiave incollata.') : null, ...righe,
         PROVS.some(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier) ? spunta('strictPrivacy', 'Strict Privacy: non usare fornitori che addestrano i modelli sui dati del piano gratuito (' + PROVS.filter(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier).map(p => NOMI[p]).join(', ') + ')') : null),
       h('div.piccolo', null, 'Stato dei fornitori'), elenco,
       h('div.bottoni', null, h('button.btn.neutro', { onclick: aggiorna }, 'Aggiorna stato')));

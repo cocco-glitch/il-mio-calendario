@@ -116,7 +116,7 @@ with sync_playwright() as p:
 
     # ---------- U-044: chiavi in campi password, testo onesto sulla copia su Drive ----------
     tipi = pg.evaluate("[...document.querySelectorAll('#sez-ai details.chiave-ai input')].map(i => i.type)")
-    ok(len(tipi) == 3 and all(t == 'password' for t in tipi), 'U-044: i 3 campi chiave (Groq, Gemini, Cohere; xkiro ritirato il 12/12, Requesty il 13/12) sono di tipo password (%s)' % tipi)
+    ok(len(tipi) == 2 and all(t == 'password' for t in tipi), 'U-044: i 2 campi chiave (Groq, Gemini; xkiro ritirato il 12/12, Requesty e Cohere il 13/12) sono di tipo password (%s)' % tipi)
     testo = pg.evaluate("document.querySelector('#sez-ai').textContent")
     ok('La chiave resta su questo dispositivo;' not in testo and 'salvate solo su questo dispositivo' not in testo, 'U-044: la scheda non dice più che le chiavi restano solo sul dispositivo')
     ok('copia sul tuo Drive' in testo, 'U-044: la scheda dice che, se lo accetti, le chiavi hanno una copia sul tuo Drive')
