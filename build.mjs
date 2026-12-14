@@ -12,8 +12,12 @@ process.chdir(qui);
 rmSync('build-tmp', { recursive: true, force: true });
 rmSync('dist', { recursive: true, force: true });
 // v0.44.2: se tsc non è installato globalmente (es. Windows) si usa la versione fissata via npx
+// 14/12: prima la versione fissata in node_modules (5.6.3); un tsc globale più nuovo (6.x nel cloud) dà errori di tipo diversi
+const tscLocale = qui + 'node_modules/.bin/tsc' + (process.platform === 'win32' ? '.cmd' : '');
 let tsc = 'tsc';
-try { execSync('tsc -v', { stdio: 'ignore' }); } catch (_) { tsc = 'npx -y -p typescript@5.6.3 tsc'; }
+try { statSync(tscLocale); tsc = JSON.stringify(tscLocale); } catch (_) {
+  try { execSync('tsc -v', { stdio: 'ignore' }); } catch (_) { tsc = 'npx -y -p typescript@5.6.3 tsc'; }
+}
 execSync(tsc + ' -p tsconfig.json', { stdio: 'inherit' });
 
 // 27/11: fine riga sempre LF (su Windows tsc e i checkout CRLF aggiungevano ~1 KB gzip: il PC misurava un app.js diverso da quello pubblicato)

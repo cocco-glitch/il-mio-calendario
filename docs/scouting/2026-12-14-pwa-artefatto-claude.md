@@ -174,6 +174,39 @@ Banco AI: riga «Piano: Pro · Max», che cambia solo i predefiniti dei punti 1 
   - (a, consigliata) Chiave API Anthropic come credenziale dell'ambiente cloud, solo per il banco, con tetto di spesa (stima: ~1–3 $ a giro di banco);
   - (b) misure solo dall'utente nell'artefatto.
 
+## Esito del blocco 0 (14/12/2026, ~20:45–21:00 UTC): PASSA
+
+Prova fatta con la `dist/` attuale (build del commit `dfdea80`), senza riscritture, in due posti:
+- **emulatore** del visore artefatti (contratto 0.2.110, Chromium, 1200 px e 390 px);
+- **artefatto privato vero**: «Il mio calendario (prova artefatto)», slug `c93d8ce0-dab7-4d8d-8128-3fb7f78b11fe`, con `sample` e `db` dichiarati.
+
+Pubblicati 92 file (17 MB) in una chiamata, senza `studio/banca` (15 MB, 12 file) né `anteprima.html`. Con la banca restano comunque sotto i limiti (≤ 256 file, 64 MiB): basta una chiamata.
+
+| Cosa | Esito | Dato misurato | Cosa serve |
+|---|---|---|---|
+| Apertura | ❌ → ✅ | La guardia anti-clickjacking `src/00-cornice.ts:6` ferma tutto: l'artefatto è sempre dentro un iframe. Spenta nella copia di prova, l'app si apre (Oggi, barra in basso a 390 px) | Build `--artefatto` senza guardia (nuovo intervento 21) |
+| Chunk su richiesta | ✅ | `mappe.js` 4 ms, `ocr-pdf.js` 2 ms, caricati con `caricaChunk` | Nulla |
+| pdf.js + worker | ✅ | PDF di prova aperto, testo estratto, 86 ms | Nulla |
+| WebAssembly | ✅ | Modulo minimo istanziato; il motore di Tesseract si avvia | Nulla |
+| Tesseract OCR | 🟡 | Il servizio rifiuta `.gz`, `.bin`, `.traineddata` e `.data` (415 nell'emulatore, 400 alla pubblicazione: «rinominare non converte»). Con la lingua messa nella cache IndexedDB di Tesseract (`keyval-store`), «HELLO 2026» viene riconosciuto in 1,35 s | Lingue convertite in un tipo servito (base64 in `.js`, circa 6,2 MB per ita + eng) e caricate nella cache prima di `createWorker` (nuovo intervento 22) |
+| localStorage | ✅ | Scrittura e lettura | Nulla |
+| IndexedDB | ✅ | Apertura, scrittura e lettura. Sull'iPhone non è ancora misurato: il pulsante di prova conta le visite | Prova dell'utente dall'app Claude per iPhone |
+| Service worker | – | 0 registrazioni nel frame (bloccato, come previsto) | Intervento 18 |
+| Google (GIS) | ❌ previsto | `accounts.google.com/gsi/client` bloccato dal CSP | D2 (connettore `mcp` + `db`) |
+| CSP del `<meta>` dell'app | ✅ | Convive con quello dell'artefatto, nessun conflitto | Nella build artefatto si sfoltisce |
+| `sample`: presenza e consenso | ✅ | `claude.use("sample")` presente. Il primo invio apre «Allow use of Claude». Risposta con `text`, `truncated` e `modelTierApplied`. `limits()` = `maxPromptBytes` 262.144, `tools.maxCount` 16, livelli default/complex/quick/inherit | Nulla |
+| `sample`: modello vero | ⏳ | **Nell'emulatore nessun modello gira** («canned completion»): le misure di qualità non si possono fare dalla sessione cloud | Pulsante «Prova motore Claude» nell'artefatto di prova: l'utente lo tocca, l'esito va in `db` (`prove/p<ora>`) e si legge con `db_query` |
+| Tipi di file serviti | dato | html, css, js/mjs/wasm, csv/json/md/txt/xml/webmanifest, immagini, woff/woff2/ttf/otf, mp3/mp4/ogg/wav/webm, pdf. Nomi che iniziano con `_` riservati | `LICENSE` senza estensione → `.txt` |
+| `<meta name="claude:search">` | dato | Richiesto dal servizio per ogni pagina | In `index.html` della build artefatto |
+
+Trappola trovata e corretta: `build.mjs` usava il `tsc` globale del cloud (6.0.2), più nuovo della versione fissata (5.6.3), e la build falliva con 2 errori di tipo. Ora usa prima `node_modules/.bin/tsc`.
+
+Interventi nuovi da aggiungere alla tabella di allineamento (blocco 7):
+- **21:** guardia `00-cornice.ts`, spenta solo nella build `--artefatto`;
+- **22:** lingue di Tesseract in un tipo servito, precaricate nella cache.
+
+Costo del blocco 0: circa 20 minuti; nessun token del piano dell'utente (l'emulatore non chiama modelli).
+
 ## Fonti
 
 - Contratto runtime artefatti 0.2.110: `describe_capabilities` (sample, mcp, db) e guida «pages» del server claude-artifacts, letti il 14/12/2026 [C]
