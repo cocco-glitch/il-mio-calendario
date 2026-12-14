@@ -58,5 +58,5 @@ with sync_playwright() as p:
     ok(not perr, 'nessun errore in pagina (%s)' % perr[:2])
     b.close()
 srv.shutdown()
-print('\nFALLITI %d' % len(err) if err else '\nTUTTI OK')
+print('\nFALLITI %d' % len(err) if err else '\nTUTTO OK')
 raise SystemExit(1 if err else 0)
