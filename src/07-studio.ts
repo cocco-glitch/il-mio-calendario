@@ -816,8 +816,8 @@ function vistaPiano(piano: PkPiano): HTMLElement {
       h('div.agenda.piano-lista', null, corpi)));
   }
   for (const d of date.slice(passate.length)) lista.appendChild(giorno(d));
-  // con i giorni passati chiusi la lista parte da oggi: niente scorrimento automatico, il righello resta in vista
-  if (!passate.length) setTimeout(() => { const el = document.getElementById('piano-oggi'); if (el && !UI.pianoScorso) { UI.pianoScorso = true; el.scrollIntoView({ block: 'start' }); } }, 30);
+  // con i giorni passati chiusi la lista parte da oggi: si scorre solo se oggi resta sotto lo schermo, così il righello resta in vista
+  setTimeout(() => { const el = document.getElementById('piano-oggi'); if (el && !UI.pianoScorso) { UI.pianoScorso = true; if (!passate.length || el.getBoundingClientRect().top > innerHeight - 160) el.scrollIntoView({ block: 'start' }); } }, 30);
   return lista;
 }
 
