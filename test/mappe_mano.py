@@ -34,7 +34,7 @@ SEME = """() => { const n = Date.now();
            { id: 'n4', t: 'Canali Na+', padre: 'n2', rel: 'si apre con' }] });
   const riga = y => codTratto('#1f2a44', 3, 'p', [[100, y, .5], [300, y + 6, .5], [600, y, .5]]);
   Stato.salva({ id: 'ap-m', type: 'appunto', updatedAt: n, titolo: 'Fisiologia a mano', creato: '2026-12-14', testo: '',
-    mano: { t: [riga(100), riga(300), riga(600)], h: 1414, sf: 'righe' } });
+    mano: { t: [riga(100), riga(300), riga(600), codTratto('#1f2a44', 3, 'p', [[700, 480, .5], [720, 520, .5], [700, 560, .5]])], h: 1414, sf: 'righe' } });   // una lettera alta proprio dove guardi
   vai('appunti'); apriAppunto(Stato.prendi('ap-m')); }"""
 DATI = "() => { const m = Stato.prendi('ap-m').mano; return { y: m.t.map(s => decodTratto(s).p.map(q => q[1])), mp: m.mp || [], h: m.h }; }"
 SALVATO = "() => JSON.stringify(Stato.prendi('ap-m').mano.mp || []) !== %r"
@@ -70,12 +70,16 @@ with sync_playwright() as p:
     pg.locator('.dialogo .btn', has_text='Potenziale').click()
     pg.wait_for_selector('.mano-mappa .mp-nodo')
     d = leggi(pg, '[]'); r = righe(d); mp = d['mp']
-    ok(len(mp) == 1 and 308 < mp[0]['y'] < 592 and mp[0]['h'] > 80, 'A la mappa entra fra la 2ª e la 3ª riga, mai dentro un tratto (%s)' % mp)
+    alta = d['y'][3]
+    ok(len(mp) == 1 and 308 < mp[0]['y'] < 592 and mp[0]['h'] > 80 and not any(mp[0]['y'] < y < mp[0]['y'] + mp[0]['h'] for y in alta),
+       'A la mappa entra fra la 2ª e la 3ª riga, mai dentro un tratto: la lettera alta resta intera fuori dalla fascia (%s, %s)' % (mp, alta))
     ok(r[0] == (0, True) and r[1] == (0, True), 'A le righe sopra restano dov’erano (%s)' % r[:2])
     ok(mp and r[2][1] and abs(r[2][0] - mp[0]['h']) < .01, 'A la riga sotto scende esattamente dell’altezza della fascia, intera (%s, h %s)' % (r[2], mp and mp[0]['h']))
     n = pg.eval_on_selector('.mano-mappa', 'e => e.querySelectorAll(".mp-nodo").length')
     geo = pg.evaluate("() => { const e = document.querySelector('.mano-mappa'), v = document.querySelector('.mano-vivo'); return { top: e.offsetTop, w: e.offsetWidth, s: v.clientWidth / 1000 }; }")
     ok(n == 4 and abs(geo['top'] - mp[0]['y'] * geo['s']) < 2 and abs(geo['w'] - 920 * geo['s']) < 2, 'A la mappa vera (4 rettangoli) occupa la sua fascia a tutta larghezza (%s, %s)' % (n, geo))
+    alto = pg.evaluate("() => { const e = document.querySelector('.mano-mappa'), n = [...e.querySelectorAll('.mp-nodo')].map(x => x.getBoundingClientRect()); return (Math.max(...n.map(r => r.bottom)) - Math.min(...n.map(r => r.top))) / (document.querySelector('.mano-vivo').clientWidth / 1000); }")
+    ok(mp and 0 <= mp[0]['h'] - alto <= 40 + 2, 'A la fascia è alta quanto la mappa, più i margini (%.0f su %s)' % (alto, mp and mp[0]['h']))
     leggibile = pg.eval_on_selector('.mano-mappa .mp-nodo', 'e => e.getBoundingClientRect().height')
     ok(leggibile >= 24, 'A a 360 px i rettangoli restano leggibili (%.0f px di altezza)' % leggibile)
 
@@ -83,9 +87,9 @@ with sync_playwright() as p:
     fy0, fy1 = mp[0]['y'], mp[0]['y'] + mp[0]['h']
     prima = str(len(d['y']))
     pg.evaluate(EV, [[[800, fy0 - 60 + (fy1 - fy0 + 120) * i / 30] for i in range(31)]])   # una riga verticale che attraversa la fascia
-    aspetta(pg, "() => Stato.prendi('ap-m').mano.t.length > 3")
-    d = leggi(pg); dentro = [y for ys in d['y'][3:] for y in ys if fy0 < y < fy1]
-    ok(len(d['y']) > 3 and not dentro, 'B una riga scritta attraverso la fascia perde solo la parte dentro (%d pezzi, %d punti dentro)' % (len(d['y']) - 3, len(dentro)))
+    aspetta(pg, "() => Stato.prendi('ap-m').mano.t.length > 4")
+    d = leggi(pg); dentro = [y for ys in d['y'][4:] for y in ys if fy0 < y < fy1]
+    ok(len(d['y']) > 4 and not dentro, 'B una riga scritta attraverso la fascia perde solo la parte dentro (%d pezzi, %d punti dentro)' % (len(d['y']) - 4, len(dentro)))
     pg.click('.mano-barra button[aria-label^="Lazo"]')
     pg.evaluate(EV, [[[60, 60], [700, 60], [700, 140], [60, 140], [60, 62]]]); pg.wait_for_selector('.mano-azioni:not([hidden])')
     pg.evaluate(EV, [[[300, 100], [300, (fy0 + fy1) / 2 - 100], [300, (fy0 + fy1) / 2 - 20]]])

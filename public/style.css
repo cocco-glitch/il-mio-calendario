@@ -1509,3 +1509,7 @@ button.mc-nodo { width: 100%; border-top: 0; border-right: 0; border-bottom: 0; 
 .mano-mappa.mp-sposta { z-index: 4; border-color: transparent; background: none; overflow: visible; }
 .mano-posto { position: absolute; z-index: 2; border: 1px dashed var(--linea); border-radius: var(--r-m); pointer-events: none; }
 .mano-linea { position: absolute; z-index: 4; height: 0; border-top: 2px solid var(--accento); pointer-events: none; }
+/* la mappa segue la carta: sul foglio chiaro (anche col tema scuro dell'app) resta chiara, sul foglio nero si scurisce */
+.mano-foglio:not(.scuro) .mano-mappa { --elev-2: 0 6px 16px -6px rgba(60, 45, 20, .3); --sup: #fdfbf7; --sup2: #efe9df; --linea: #dfdcd6; --testo: #1f1b16; --tenue: #5e554a; --muto: #6c6357; color: var(--testo); }
+.mano-foglio.scuro .mano-mappa { --sup: #1c1a18; --sup2: #262421; --linea: #2c2a27; --testo: #efe9de; --tenue: #aaa398; --muto: #958e83; color: var(--testo); }
+.mano-mappa.mp-sposta .mp-statico { overflow: visible; }
