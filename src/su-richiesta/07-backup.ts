@@ -15,7 +15,7 @@ const Backup = (() => {
     for (const r of recs) if (r && !r.deleted) { if (NOMI[r.type]) c.set(r.type, (c.get(r.type) || 0) + 1); else altri++; }
     const parti = Object.keys(NOMI).filter(k => c.get(k)).map(k => c.get(k) + ' ' + NOMI[k][c.get(k) === 1 ? 0 : 1]);
     if (altri) parti.push(altri + (altri === 1 ? ' altro dato' : ' altri dati'));
-    return parti.length ? parti.length > 1 ? parti.slice(0, -1).join(', ') + ' e ' + parti[parti.length - 1] : parti[0] : 'nessun elemento';
+    return parti.join(', ').replace(/, ([^,]*)$/, ' e $1') || 'nessun elemento';   // «a, b e c» (14/12: più corta, spazio per le mappe nel tetto di 3 KB)
   }
   const immagini = (n: number) => n + (n === 1 ? ' immagine' : ' immagini');
 
