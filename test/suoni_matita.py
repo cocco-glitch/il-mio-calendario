@@ -72,7 +72,8 @@ with sync_playwright() as p:
     # +1 sorgente: il clic di tocco sul pulsante «Prova»; giusta 2 tratti + 2 note, sbagliata 2 + 1; fine quiz: pagina + 4 note
     ATTESI = {'Pannelli': [2, 0], 'Quiz': [5, 3], 'Fine quiz': [2, 4]}
     for nome, attesi in ATTESI.items():
-        pg.evaluate('window.__n = [0, 0]'); pg.get_by_role('button', name='Prova: ' + nome).click(); pg.wait_for_timeout(700)
+        pg.evaluate('window.__n = [0, 0]'); pg.get_by_role('button', name='Prova: ' + nome).click()
+        pg.wait_for_function('([a, b]) => __n[0] >= a && __n[1] >= b', arg=attesi)   # «Quiz» suona la sbagliata dopo 420 ms
         n = pg.evaluate('window.__n')
         ok(n == attesi, 'E: «Prova» di %s crea %d sorgenti di rumore e %d note (attesi %s)' % (nome, n[0], n[1], attesi))
     stato = pg.evaluate('Tocco.contesto().state')
