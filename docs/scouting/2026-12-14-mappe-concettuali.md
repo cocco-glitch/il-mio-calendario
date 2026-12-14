@@ -1,6 +1,6 @@
 # Scouting — Mappe concettuali sul modello di NotebookLM (14/12/2026)
 
-> Stato: **proposta, in attesa delle decisioni dell'utente**. Nessun codice scritto.
+> Stato: **decisa dall'utente il 14/12** (vedi «Decisioni prese»). Nessun codice scritto. La proposta C qui sotto è superata dall'idea dell'utente: la mappa la **costruisce lo studente**.
 
 ## Domanda
 Lo studente vuole una mappa che mostri **i concetti del libro e come si collegano**, non solo i titoli dell'indice, generata dalle fonti
@@ -93,6 +93,43 @@ Un libro di 20 capitoli fa circa **75.000 token** in tutto, dai fornitori gratui
 2. Forma: **albero espandibile con «↔ collegato a» (consigliata)** · grafo SVG con zoom.
 3. Concetti AI: **su richiesta, per capitolo, salvati (consigliata)** · tutto il libro in una volta · mai (solo 0 token).
 4. Tocco sul nodo, finché NB-1 non c'è: **spiegazione con le frasi del libro, 0 token (consigliata)** · 1 chiamata AI ogni volta.
+
+## Decisioni prese (14/12/2026, utente)
+L'idea dell'utente sostituisce la proposta C. La mappa è **uno strumento degli Appunti**:
+- si crea a parte o dentro un appunto;
+- se ne può selezionare una parte da riportare in un appunto;
+- è un albero di rettangoli come in NotebookLM, ma **i testi li scrive lo studente**: si costruisce, non si guarda (g 0,72 contro 0,43 [A]);
+- la **mascotte la revisiona** sul materiale a cui appartiene, con voto e correzioni (riscontro d = 0,48, Wisniewski, Zierer e Hattie, *Front Psychol* 2020 [A]).
+
+Scelte:
+1. **Rami:** tocco = scrivi nel rettangolo; il rettangolo scelto mostra un **«+»** che aggiunge un ramo; tenuto premuto = `lungo()` con Aggiungi ramo, Aggiungi accanto, Collega a…, Chiedi alla mascotte, Elimina (in fondo, in rosso, con conferma). Regola ⭐ dei tasti multifunzione.
+2. **Aspetto:** come NotebookLM, rettangoli da sinistra a destra uniti da linee curve, rami che si aprono e chiudono, zoom con due dita e un tasto «rimetti in vista». Lo spostamento è sul foglio della mappa, non su una barra: la regola dei 360 px vale per barre e testi.
+3. **NB-2:** diventa un **punto di partenza** dello strumento unico. «Nuova mappa» parte vuota, oppure «dai titoli dell'indice», con `MappaConcetti.albero` riusato; in quel caso i concetti li scrive lo studente. Colori della padronanza e modo «completa» (che diventa «Ricostruisci») passano alla mappa nuova. L'ingresso della Panoramica del libro apre le Mappe.
+4. **Revisione:**
+   - **voto in trentesimi**, dalla griglia di Novak (concetti giusti, legami corretti, gerarchia, collegamenti trasversali), con il dettaglio per criterio;
+   - **note sui rettangoli** con la pagina del libro, che lo studente accetta o scarta (la mappa resta sua);
+   - circa 4.500 token per revisione, fornitori gratuiti, 0 €;
+   - la revisione si chiede anche dal ⋯ della mappa: la mascotte è un prototipo dietro un interruttore e il tocco prolungato non è mai l'unica via.
+   - Avvertenza: l'affidabilità di un voto dato dall'AI a una mappa non è misurata [?]; il punteggio relazionale con una mappa di riferimento è il più affidabile fra quelli umani (McClure, Sonak e Suen, *J Res Sci Teach* 1999 [B]). Il voto va misurato sul banco con i giudici ciechi prima di mostrarlo come definitivo.
+
+## Piano aggiornato (circa 24 ore in 5 blocchi)
+1. **Modello ed editor** (~8 h, chunk nuovo `mappe.js`).
+   - Record `mappa` `{titolo, nodi[{id, t, padre, rel?}], legami[], fonte?{libro, capitolo}, revisione?}`.
+   - Albero da sinistra a destra in SVG con zoom e trascinamento (pointer events), apri/chiudi, «+», `lungo()`, annulla.
+   - Test: mutazioni, 360 px in chiaro e in scuro, 0 errori.
+2. **Negli Appunti** (~4 h).
+   - Elenco e «Nuova mappa» (anche da «Crea»).
+   - Mappa dentro un appunto: `[[🗺 titolo]]` con anteprima.
+   - Selezione di un ramo → «Riporta nell'appunto» (testo a elenco).
+3. **Punti di partenza e padronanza** (~4 h).
+   - Vuota, dai titoli dell'indice (NB-2), dai concetti dei quiz.
+   - Colori della padronanza; «Ricostruisci» a memoria → ripasso FSRS.
+   - L'ingresso NB-2 punta qui; `nb2_mappa.py` va adattato, non buttato.
+4. **Revisione della mascotte** (~6 h).
+   - Contratto JSON `{voto30, criteri{concetti, legami, gerarchia, trasversali}, note[{nodo, tipo, testo, p}]}`.
+   - Brani BM25 delle pagine della fonte; citazioni verificate, riparate prima di scartare.
+   - Ingressi: mascotte e ⋯. Test di contratto con mutazione; banco con 2 materie, in italiano e in inglese.
+5. **Tutorial, allineamento e foto** (~2 h). Voci in `ELENCO` (mappa, «+», tenuto premuto, revisione); tabella ✅/🟡/❌ con Appunti, Biblioteca, Concetti, mascotte e Crea.
 
 ## Fonti
 - Google, «Use Mind Maps in NotebookLM», https://support.google.com/notebooklm/answer/16212283 [C]
