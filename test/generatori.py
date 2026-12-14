@@ -10,6 +10,11 @@ try:
         pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")   # Blocco 3: correzione immediata nel percorso Allenamento; certezza scelta prima della risposta.
         pg.on('pageerror', lambda e: errori.append(str(e)))
         pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_timeout(1500)
+        # 14/12: i modelli stanno nel chunk esercizi.js, caricato al primo uso; in app.js solo la facciata EserciziGen
+        assert pg.evaluate("typeof Generatori") == 'undefined', 'Generatori non deve stare in app.js'
+        pg.evaluate("EserciziGen.carica()")
+        chiavi = pg.evaluate("[EserciziGen.chiavi().sort(), [...new Set(Generatori.MODELLI.flatMap(M => M.micro.map(x => M.m + ':' + x)))].sort()]")
+        assert chiavi[0] == chiavi[1], 'CHIAVI di 07-esercizigen.ts diverse dai modelli: %s' % sorted(set(chiavi[0]) ^ set(chiavi[1]))
         r = pg.evaluate("""() => { const out = {}; for (const M of Generatori.MODELLI) { let ok = 0, err = []; for (let i = 0; i < 300; i++) { const d = Generatori.genera(M);
             if (!d) { err.push('null'); continue; }
             if (d.o.length !== 5 || new Set(d.o).size !== 5) err.push('opzioni'); else if (d.ew.length !== 4) err.push('ew');
@@ -38,7 +43,7 @@ try:
         pg.click('text=Numeri nuovi'); pg.wait_for_selector('.qz-domanda')
         assert pg.locator('.qz-metro span').count() == 8
         # nessun modello per un microstep di sola teoria
-        assert pg.evaluate("Generatori.per('B','3.1.3').length") == 0
+        assert pg.evaluate("Generatori.per('B','3.1.3').length") == 0 and not pg.evaluate("EserciziGen.ha('B','3.1.3')")
         assert not errori, errori
         print('TUTTO OK generatori: ' + str(len(r)) + ' modelli x 300, interfaccia, statistiche per modello')
         b.close()

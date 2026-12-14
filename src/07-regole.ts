@@ -99,9 +99,14 @@ const Regole = (() => {
 
   // ---- Studio → Errori: errori tipici ----
   function sezioneTipici(): HTMLElement | null {
+    // 14/12: i modelli stanno in esercizi.js; se ci sono statistiche di esercizi generati la sezione si completa al caricamento
+    if (typeof Generatori === 'undefined' && Stato.tutti<StatQ>('statq').some(x => x.id.startsWith('sq-g-'))) {
+      const posto = h('div'); void EserciziGen.carica().then(() => { const s = sezioneTipici(); if (s) posto.replaceWith(s); else posto.remove(); }, () => posto.remove());
+      return posto;
+    }
     const t = perTipo(), R = get();
     const voci = Object.entries(t).filter(([c]) => R.categorie[c]).sort((a, b) => b[1] - a[1]);
-    const modelli = Generatori.MODELLI.map(m => ({ m, e: errModello(m.id), s: Stato.prendi<StatQ>('sq-g-' + m.id) })).filter(x => x.e !== null && x.e >= 0.5).sort((a, b) => b.e! - a.e!);
+    const modelli = (typeof Generatori === 'undefined' ? [] : Generatori.MODELLI).map(m => ({ m, e: errModello(m.id), s: Stato.prendi<StatQ>('sq-g-' + m.id) })).filter(x => x.e !== null && x.e >= 0.5).sort((a, b) => b.e! - a.e!);
     if (!voci.length && !modelli.length) return null;
     return h('section.card', null, h('h2.card-titolo', null, 'I tuoi errori tipici'),
       h('div.tenue.piccolo', null, 'Dagli esercizi generati (🎲): che tipo di errore fai più spesso e come evitarlo.'),

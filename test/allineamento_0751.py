@@ -97,6 +97,7 @@ with sync_playwright() as p:
     ok(pg.locator('.pad-matrice').first.is_visible(), '6: la matrice dei concetti è ancora visibile')
 
     # --- 6c: generatore van 't Hoff con glucosio e NaCl ---
+    pg.evaluate("EserciziGen.carica()")   # 14/12: modelli nel chunk esercizi.js
     g = pg.evaluate("""() => { const M = Generatori.MODELLI.find(x => x.id === 'c-vanthoff'), r = Math.random, out = [];
       try { for (const k of [0.99, 0.01]) { Math.random = () => k; const d = Generatori.genera(M); out.push(d ? [d.o.length, new Set(d.o).size] : null); } } finally { Math.random = r; }
       return out; }""")

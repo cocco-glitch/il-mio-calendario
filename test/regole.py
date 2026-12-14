@@ -11,6 +11,7 @@ try:
         pg.on('pageerror', lambda e: errori.append(str(e)))
         pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_timeout(1500)
         pg.wait_for_function("() => !!trovaScheda('C-2.3.7-1')")
+        pg.evaluate("EserciziGen.carica()")   # 14/12: modelli nel chunk esercizi.js
         # ogni chiave di errore dei modelli ha una categoria
         senza = pg.evaluate("Generatori.MODELLI.flatMap(m => m.d.map(x => x[0]).filter(k => Regole.categoriaDi(k) === 'altro').map(k => m.id + ':' + k))")
         assert not senza, senza
@@ -54,6 +55,12 @@ try:
         # JSON rotto -> predefinite
         pg.evaluate("Stato.salva({ id: 'regole-quiz', type: 'regole', updatedAt: 0, json: '{rotto' }, true)")
         assert pg.evaluate("Regole.get().ordineQuiz") == 'scheda'
+        # 14/12: dopo un riavvio i modelli non sono in memoria (chunk esercizi.js): la sezione si completa al caricamento
+        pg.reload(); pg.wait_for_function("() => !!trovaScheda('C-2.3.7-1')")
+        assert pg.evaluate("typeof Generatori") == 'undefined'
+        el = pg.evaluate("""async () => { const box = document.createElement('div'); document.body.appendChild(box); box.appendChild(Regole.sezioneTipici());
+          const prima = box.textContent; await EserciziGen.carica(); await new Promise(r => setTimeout(r, 50)); const dopo = box.textContent; box.remove(); return [prima, dopo]; }""")
+        assert el[0] == '' and 'Molarità' in el[1], el
         assert not errori, errori
         print('TUTTO OK regole: categorie, avviso per tipo, quota deboli, ordine, errori tipici, JSON')
         b.close()

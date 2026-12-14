@@ -1,11 +1,13 @@
-// 07-genesercizi.ts — Quiz Studio Q3 (v0.24): esercizi numerici generati a regole, offline.
+// su-richiesta/07-genesercizi.ts — Quiz Studio Q3 (v0.24): esercizi numerici generati a regole, offline.
+// 14/12: nel chunk esercizi.js, caricato al primo «Esercizi nuovi» (EserciziGen.carica in 07-esercizigen.ts).
 //
 // Ogni modello ha: dati casuali entro intervalli realistici, la formula del risultato e 4+ distrattori
 // calcolati con formule che riproducono un errore preciso (unità non convertite, rapporto invertito,
 // fattore dimenticato…), ciascuno con il suo «perché è sbagliato». Idee da Moodle «calculated multichoice».
 // Le domande generate hanno id fisso per modello ('g-<modello>'): le statistiche (record statq) si
 // accumulano per modello e, per i distrattori, per TIPO di errore (chiave dk) — è la base di Q4.
-// Per aggiungere un modello: un oggetto in MODELLI (m = C/B/F, micro = microstep dove compare).
+// Per aggiungere un modello: un oggetto in MODELLI (m = C/B/F, micro = microstep dove compare) e le sue chiavi
+// «m:micro» in CHIAVI di 07-esercizigen.ts (test/generatori.py controlla che coincidano).
 
 type V = Record<string, any>;
 interface ModelloEs {
