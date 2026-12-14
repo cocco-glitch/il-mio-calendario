@@ -8,9 +8,10 @@
 interface FoglioMano { m: Mano; box: HTMLElement; pag: HTMLElement; scala: () => number; salvaStoria: () => void; cambia: () => void; ridisegna: () => void; opz: OpzMappa }
 
 const ManoMappe = (() => {
-  const X = 40, W = LARG - 80, MARG = 16, PIU = 2.2;   // fascia da X a X+W; MARG sopra e sotto; PIU = ingrandimento massimo (testo leggibile a 360 px)
+  const X = 40, MARG = 16, PIU = 2.2;   // fascia da X a X+W; MARG sopra e sotto; PIU = ingrandimento massimo (testo leggibile a 360 px)
 
   function collega(f: FoglioMano) {
+    const W = LARG - 80;   // qui e non al caricamento: i test Node caricano il modulo senza app.js (contratto.mjs)
     const fasce = () => f.m.mp || [];
     let visti: MappaMano[] | undefined, sc = 0, mossa: (() => void) | null = null;
 

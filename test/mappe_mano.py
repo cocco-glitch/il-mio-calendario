@@ -129,6 +129,24 @@ with sync_playwright() as p:
     d = leggi(pg, s0)
     ok(d['mp'] and d['mp'][0]['y'] == 0, '↶ riporta la mappa in cima (%s)' % d['mp'])
 
+    # E0 allineamento: esportazione con la mappa disegnata; «Leggi la mia scrittura» lascia la mappa collegata nel testo
+    px = pg.evaluate("""() => new Promise(ok => { const m = Stato.prendi('ap-m').mano, b = m.mp[0], img = new Image();
+      img.onload = () => { const c = document.createElement('canvas'); c.width = 1000; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const d = g.getImageData(500, b.y + 20, 440, b.h - 40).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 200) n++; ok(n); };
+      img.src = immagineMano(m, 1000); })""")
+    ok(px > 300, 'E l’esportazione del foglio disegna la mappa (rettangoli e curve) dentro la fascia (%d punti scuri nella metà destra)' % px)
+    pg.evaluate("() => { window.__visto = null; Spiega.vede = async (_p, img) => { window.__visto = img; return 'Riga letta a mano'; }; }")
+    pg.locator('.mano-barra > .tendina-btn').click(); pg.locator('.tendina-menu button', has_text='Leggi la mia scrittura').first.click()
+    pg.locator('button', has_text='Aggiungi al testo').click()
+    aspetta(pg, "() => (Stato.prendi('ap-m').testo || '').includes('Riga letta')")
+    tx = pg.evaluate("() => Stato.prendi('ap-m').testo")
+    ok('Riga letta a mano' in tx and '[[🗺 Potenziale d’azione]]' in tx, 'E «Leggi la mia scrittura»: il testo letto e la mappa collegata nel testo (%r)' % tx)
+    vis = pg.evaluate("""() => new Promise(ok => { const b = Stato.prendi('ap-m').mano.mp[0], img = new Image();
+      img.onload = () => { const c = document.createElement('canvas'), s = img.width / 1000; c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const d = g.getImageData(60 * s, (b.y + 12) * s, 880 * s, (b.h - 24) * s).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 200) n++; ok(n); };
+      img.src = window.__visto; })""")
+    ok(vis == 0, 'E all’AI arriva la pagina senza i rettangoli della mappa, che resta collegata a parte (%d punti scuri nella fascia)' % vis)
+
     # E: Togli dal foglio, miniatura delle pagine, errori
     s0 = pg.evaluate("() => JSON.stringify(Stato.prendi('ap-m').mano.mp)")
     pg.evaluate("() => { const m = Stato.prendi('ap-m').mano; window.__img = immagineMano(m, 300).length; }")
@@ -137,6 +155,17 @@ with sync_playwright() as p:
     d = leggi(pg, s0); r = righe(d)
     ok(not d['mp'] and r == [(0, True)] * 3 and not pg.query_selector('.mano-mappa'), 'E Togli dal foglio: la scrittura risale dov’era (%s)' % r)
     ok(not perr, 'E nessun errore JS (%s)' % perr[:3])
+
+    # F allineamento: il backup conta le mappe col loro nome; chi ha solo mappe non vede «Inizia in 3 passi» in Oggi
+    rie = pg.evaluate("() => caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(() => Backup.riepilogo([Stato.prendi('mp-1')]))")
+    ok('1 mappa' in rie and 'altri' not in rie, 'F il riepilogo del backup nomina la mappa (%r)' % rie)
+    c2 = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); p2 = c2.new_page()
+    p2.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); p2.wait_for_selector('.tabbar')
+    ok(p2.locator('.inizia-3 button', has_text='Nascondi').count() == 0, 'F senza dati Oggi mostra la guida di benvenuto, non nascondibile (controllo di partenza)')
+    p2.evaluate("() => { Stato.salva({ id: 'mp-9', type: 'mappa', updatedAt: Date.now(), titolo: 'Sola', creato: '2026-12-14', legami: [], nodi: [{ id: 'n1', t: 'Sola', padre: null }] }); vai('oggi'); }")
+    p2.wait_for_selector('.oggi-testa')
+    ok(p2.locator('.inizia-3 button', has_text='Nascondi').count() == 1, 'F con una sola mappa salvata, Oggi non la tratta come «nessun dato»: pagina normale e guida nascondibile')
+    c2.close()
     b.close()
 
 print('Mappe sul foglio a mano: ' + ('TUTTO OK' if not err else '%d FALLITI' % len(err)))

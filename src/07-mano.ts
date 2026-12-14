@@ -97,11 +97,7 @@ function disegnaMano(g: CanvasRenderingContext2D, m: Mano, scala: number, sfondo
     else { g.fillStyle = 'rgba(120,130,160,.12)'; g.fillRect(im.x * scala, im.y * scala, im.w * scala, im.h * scala); }
     if (!im.r) { g.strokeStyle = 'rgba(120,130,160,.35)'; g.lineWidth = 1; g.strokeRect(im.x * scala, im.y * scala, im.w * scala, im.h * scala); }
   }
-  if (sfondoPieno) for (const b of m.mp || []) {   // miniature ed esportazione: al posto della mappa, la sua cornice col titolo
-    const r = Stato.prendi<Rec & { titolo?: string }>(b.id);
-    g.strokeStyle = 'rgba(70,100,220,.55)'; g.lineWidth = 2; g.strokeRect(40 * scala, (b.y + 8) * scala, (LARG - 80) * scala, (b.h - 16) * scala);
-    g.fillStyle = '#1f2a44'; g.font = Math.round(26 * scala) + 'px system-ui, sans-serif'; g.fillText('Mappa: ' + (r && r.titolo || '—'), 60 * scala, (b.y + 50) * scala);
-  }
+  if (sfondoPieno) for (const b of m.mp || []) disegnaMappaMano(g, b, scala);   // miniature ed esportazione: la mappa disegnata dentro la sua fascia
   g.lineCap = 'round'; g.lineJoin = 'round';
   const y0 = oy / scala - 40, y1 = (oy + vh) / scala + 40;
   for (const s of m.t) {
@@ -111,6 +107,25 @@ function disegnaMano(g: CanvasRenderingContext2D, m: Mano, scala: number, sfondo
     tracciaTratto(g, scuro ? inchiostroScuro(tv) : tv, scala);
   }
   g.restore();
+}
+/** Mappa del foglio per miniature ed esportazione: rettangoli col testo e curve (misure stimate); senza il chunk mappe.js, cornice col titolo. */
+function disegnaMappaMano(g: CanvasRenderingContext2D, b: MappaMano, scala: number): void {
+  const r = Stato.prendi<MappaRec>(b.id), x0 = 40, w0 = LARG - 80;
+  g.strokeStyle = 'rgba(120,130,160,.45)'; g.lineWidth = 1; g.strokeRect(x0 * scala, (b.y + 4) * scala, w0 * scala, (b.h - 8) * scala);
+  g.fillStyle = '#1f1b16'; g.font = Math.round(13 * Math.max(scala, .6)) + 'px system-ui, sans-serif';
+  if (!r || typeof MappaModello === 'undefined') { g.fillText('Mappa: ' + (r ? r.titolo : '—'), (x0 + 16) * scala, (b.y + 40) * scala); return; }
+  const pos = MappaModello.disponi(r, k => MappaModello.stima(MappaModello.nodo(r, k)!));
+  let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9; pos.forEach(p => { x1 = Math.min(x1, p.x); y1 = Math.min(y1, p.y); x2 = Math.max(x2, p.x + p.w); y2 = Math.max(y2, p.y + p.h); });
+  const k = Math.min(2.2, (w0 - 32) / Math.max(1, x2 - x1), (b.h - 32) / Math.max(1, y2 - y1));
+  g.save(); g.translate((x0 + 16 - x1 * k) * scala, (b.y + 16 - y1 * k) * scala); g.scale(k * scala, k * scala);
+  g.lineWidth = 1.5; g.strokeStyle = '#8a8378'; g.font = '13px system-ui, sans-serif'; g.textBaseline = 'middle';
+  for (const n of MappaModello.visibili(r)) { const p = pos.get(n.id)!; if (n.padre !== null && pos.get(n.padre)) g.stroke(new Path2D(MappaModello.curva(pos.get(n.padre)!, p, 0))); }
+  for (const n of MappaModello.visibili(r)) {
+    const p = pos.get(n.id)!, max = Math.max(4, Math.floor((p.w - 24) / 7));
+    g.fillStyle = '#fdfbf7'; g.fillRect(p.x, p.y, p.w, p.h); g.strokeStyle = n.padre === null ? '#1d6f78' : '#b9b2a6'; g.strokeRect(p.x, p.y, p.w, p.h);
+    g.fillStyle = '#1f1b16'; g.fillText(n.t.length > max ? n.t.slice(0, max - 1) + '…' : n.t, p.x + 12, p.y + p.h / 2);
+  }
+  g.restore(); g.textBaseline = 'alphabetic';
 }
 /** Sul foglio nero l'inchiostro scuro diventa chiaro (i colori vivi restano). */
 const SCURI = new Set(['#1f2a44', '#000000', '#000', '#111111']);

@@ -7,7 +7,7 @@
 const Backup = (() => {
   const NOMI: Record<string, [string, string]> = {
     evento: ['evento', 'eventi'], task: ['promemoria', 'promemoria'], appunto: ['appunto', 'appunti'], nota: ['nota', 'note'],
-    carta: ['flashcard', 'flashcard'], mazzo: ['mazzo', 'mazzi'], esame: ['esame', 'esami'], categoria: ['categoria', 'categorie'],
+    carta: ['flashcard', 'flashcard'], mazzo: ['mazzo', 'mazzi'], mappa: ['mappa', 'mappe'], esame: ['esame', 'esami'], categoria: ['categoria', 'categorie'],
   };
   /** «120 eventi, 40 promemoria, 12 appunti e 300 altri dati» (solo elementi non eliminati). */
   function riepilogo(recs: Rec[]): string {

@@ -358,7 +358,10 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     { testo: '☁ Salva su Drive', gruppo: 'Collega', azione: () => azioneTesta('drive') },
     { testo: '🗑 Elimina appunto', azione: () => azioneTesta('del'), pericolo: true }], 'Azioni dell\'appunto'));
   const scambio = h('div.segmenti.appunto-modo');
-  const leggiOra = () => { salvaOra(); if (!pagina) return; leggiScrittura(pagina.dati(), async (t, come) => {
+  const leggiOra = () => { salvaOra(); if (!pagina) return; const dati = pagina.dati(); leggiScrittura(dati, async (t, come) => {
+    // 14/12 allineamento: le mappe del foglio restano collegate nel testo, nell'ordine in cui stanno (in Lettura sono la mappa vera)
+    const mappe = (dati.mp || []).slice().sort((a, b) => a.y - b.y).map(b => Stato.prendi<Rec & { titolo: string }>(b.id)).filter(x => x && !x.deleted);
+    if (mappe.length) t = t.replace(/\s*$/, '') + '\n\n' + mappe.map(m => '[[🗺 ' + m!.titolo + ']]').join('\n\n');
     // G2B-01: «Sostituisci» cancellava testo battuto e flashcard (con le date di ripasso) senza chiedere, con l'avviso «Testo aggiunto»
     const prima = testo.value, mz = 'mz-ap-' + ap.id.replace(/^ap-/, '');
     const carteP = Carte.carte().filter(c => c.mazzo === mz).map(c => JSON.parse(JSON.stringify(c)) as Rec);

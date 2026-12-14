@@ -162,7 +162,7 @@ function vistaOggi(): HTMLElement {
   const senzaCorsi = !Studio.pkStep().length;
   // v0.59.1: conta anche lo studio (piani, carte, appunti): chi ha solo quelli deve vedere «Ripassa (N)» e i riquadri soliti.
   const vuotoTotale = senzaCorsi && !Studio.pkPiani().length && !CodaRipasso.conta()
-    && !['evento', 'task', 'nota', 'appunto', 'mazzo'].some(t => Stato.tutti<Rec>(t).some(r => !r.deleted));
+    && !['evento', 'task', 'nota', 'appunto', 'mazzo', 'mappa'].some(t => Stato.tutti<Rec>(t).some(r => !r.deleted));
   if (vuotoTotale) return h('div.pagina', null,
     quizDaRiprendere(),
     h('div.oggi-testa', null, maiuscola(fmt(g, { weekday: 'long', day: 'numeric', month: 'long' }))),
