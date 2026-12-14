@@ -17,8 +17,8 @@ SEME = """() => { const d = new Date();
   Stato.salva({ id: 'ev-palestra', type: 'evento', updatedAt: 0, titolo: 'Palestra', inizio: ymd(d) + 'T18:00', fine: ymd(d) + 'T19:00', rrule: { freq: 'W', interval: 1 } });
   for (const n of [10, 100, 200, 400]) { const g = piuGiorni(d, n); Stato.salva({ id: 'ev-l' + n, type: 'evento', updatedAt: 0, titolo: 'Lontano ' + n + ' giorni', inizio: ymd(g) + 'T09:00', fine: ymd(g) + 'T10:00' }); } }"""
 
-# il giorno (testo di .agenda-data) di ogni voce «Palestra» dell'agenda, in ordine
-GIORNI_PALESTRA = "() => Array.from(document.querySelectorAll('.agenda .voce-lista')).filter(v => v.textContent.includes('Palestra')).map(v => v.closest('.agenda-giorno').querySelector('.agenda-data').textContent)"
+# il giorno (data-data, AAAA-MM-GG) di ogni voce «Palestra» dell'agenda, in ordine
+GIORNI_PALESTRA = "() => Array.from(document.querySelectorAll('.agenda .voce-lista')).filter(v => v.textContent.includes('Palestra')).map(v => v.closest('.agenda-giorno').dataset.data)"   # 14/12: il mese non è più in ogni giorno, la data intera sta in data-data
 
 def presente(pg, t): return pg.locator('.agenda .voce-lista', has_text=t).count() > 0
 

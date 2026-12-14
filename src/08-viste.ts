@@ -446,7 +446,7 @@ function vistaAgenda(): HTMLElement {
       const occ = mappa.get(ymd(g)) || [], tasks = taskDelGiorno(g), st = Studio.vociDelGiorno(g), tb = righeDelGiorno(g);   // D13: anche le righe datate delle tabelle
       if (!occ.length && !tasks.length && !st.length && !tb.length) continue;
       giorni.push(h('div.agenda-giorno' + (stessoGiorno(g, oggi()) ? '.oggi' : ''), { 'data-data': ymd(g) },   // come nel Piano
-        h('button.agenda-data', { onclick: () => vai('cal', 'giorno', g) },
+        h('button.agenda-data', { 'aria-label': fmt(g, { weekday: 'long', day: 'numeric', month: 'long' }), onclick: () => vai('cal', 'giorno', g) },
           h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, fmt(g, { weekday: 'short' })),
           // allineamento al Piano (14/12): il mese solo al primo giorno della lista e quando cambia, non ripetuto in ogni giorno
           g.getMonth() !== agendaMese ? h('span.agenda-mese', null, fmt(g, { month: 'short' })) : null),
