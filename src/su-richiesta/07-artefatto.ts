@@ -51,8 +51,9 @@ const Artefatto = (() => {
   // ---------------- F2: motore `sample` ----------------
   const KM = 'imc-motore-claude', LIVELLI: LivelloSample[] = ['quick', 'default', 'complex'];
   const NOME: Record<LivelloSample, string> = { quick: 'Veloce', default: 'Standard', complex: 'Avanzato' };
-  /** Profilo Claude Pro (scheda dello scouting): Standard per scrivere e rivedere, Veloce per le risposte brevi; Avanzato solo a mano. */
-  const AUTO: ScelteMotore = { modo: 'auto', genera: 'default', revisione: 'default', rapide: 'quick', paralleli: 2 };
+  /** Profilo Claude Pro (scheda dello scouting, «Regole del profilo Pro»): Standard per scrivere e rivedere, Veloce per le risposte brevi,
+   *  Avanzato solo a mano; un lavoro alla volta («Subagenti: predefinito 1 con Pro»), fino a 4 in Manuale. */
+  const AUTO: ScelteMotore = { modo: 'auto', genera: 'default', revisione: 'default', rapide: 'quick', paralleli: 1 };
   /** Contratto 0.2.110: maxPromptBytes 262.144; si tiene un margine per le opzioni e la busta. */
   const MAX_BYTE = 250000;
   const livello = (x: unknown, d: LivelloSample): LivelloSample => LIVELLI.includes(x as LivelloSample) ? x as LivelloSample : d;
@@ -111,7 +112,7 @@ const Artefatto = (() => {
     return { turni, immagini, accorciato };
   }
 
-  // Lavori in volo: al massimo `paralleli` (il contratto dice ~2 per persona); con rate_limited tutti aspettano 20 s.
+  // Lavori in volo: al massimo `paralleli` (il contratto dice ~2 in volo per persona); con rate_limited tutti aspettano 20 s.
   let inVolo = 0, pausaFino = 0;
   const coda: (() => void)[] = [];
   function pompa(): void {
@@ -190,7 +191,7 @@ const Artefatto = (() => {
       const s = scelte();
       corpo.replaceChildren(
         scegli('Modalità', [['auto', 'Automatica'], ['manuale', 'Manuale']], s.modo, v => salvaScelte({ modo: v === 'manuale' ? 'manuale' : 'auto' })),
-        ...(s.modo === 'auto' ? [h('div.tenue.piccolo', null, 'Standard per quiz, spiegazioni e revisioni; Veloce per le risposte brevi; 2 lavori alla volta.')] : [
+        ...(s.modo === 'auto' ? [h('div.tenue.piccolo', null, 'Standard per quiz, spiegazioni e revisioni; Veloce per le risposte brevi; un lavoro alla volta.')] : [
           scegli('Quiz e spiegazioni', livelli, s.genera, v => salvaScelte({ genera: livello(v, AUTO.genera) })),
           scegli('Revisione dei quiz', livelli, s.revisione, v => salvaScelte({ revisione: livello(v, AUTO.revisione) })),
           scegli('Risposte brevi', livelli, s.rapide, v => salvaScelte({ rapide: livello(v, AUTO.rapide) })),

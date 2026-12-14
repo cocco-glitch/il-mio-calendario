@@ -254,12 +254,12 @@ const CodaQuizUI = (() => {
         if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => diCoda(x) && x.stato === 'in_coda')) { stato.textContent = 'Questo lavoro è già completo: puoi scaricare il JSON dalla coda.'; return; }
         if (l.stato === 'annullato') { stato.textContent = 'Questo lavoro è annullato: eliminalo dalla coda prima di ricrearlo con le stesse opzioni.'; return; }
         if (l.stato === 'in_pausa') { l = await CodaQuiz.riprendi(account, l.id); QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]') as HTMLElement); }
-        stato.textContent = 'Generazione in corso: il router AI gestisce la quota.';
+        stato.textContent = IA.paralleli > 1 ? 'Generazione in corso con Claude: ' + IA.paralleli + ' lavori insieme al massimo.' : 'Generazione in corso: il router AI gestisce la quota.';
         const finiti = new Set<string>();   // guardia: mai due prosecuzioni dopo lo stesso lavoro completato
         while (elenco.isConnected) {
           inizioLotto = Date.now(); fase = 0; faseUnita = ''; attesaFino = 0;
           const soloLavori = (await CodaQuiz.lista(account)).filter(diCoda).map(x => x.id);   // U-087: la corsa del foglio non prende i lavori di altri fogli
-          const r = await CodaQuizRunner.avanza(account, undefined, { soloLavori, ...(esame ? { passo: (x: string) => { segnaFase(x); void CodaQuiz.lista(account).then(disegnaHud); } } : {}) });
+          const r = await CodaQuizRunner.avanzaN(account, undefined, { soloLavori, ...(esame ? { passo: (x: string) => { segnaFase(x); void CodaQuiz.lista(account).then(disegnaHud); } } : {}) });
           if (r.esito === 'checkpoint' || r.esito === 'completato') tempiLotto.push(Date.now() - inizioLotto);
           await disegna();
           if (r.esito === 'checkpoint') { const q = r.lavoro?.rapportoQualita; stato.textContent = 'Checkpoint salvato: ' + (q ? q.pronte + ' pronte · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere' : (r.lavoro?.risultati || []).length + ' domande') + '. Continuo…'; continue; }
@@ -413,7 +413,8 @@ const CodaQuizUI = (() => {
         if (!ids.length) { if (fatti.size) avviso('Coda dei piani completata: ' + fatti.size + (fatti.size === 1 ? ' unità pronta.' : ' unità pronte.')); return; }
         const tot = L.filter(l => l.stato !== 'annullato').length, pronte = L.filter(l => l.stato === 'completato').length;
         pillolaCoda('Coda in corso · ' + pronte + '/' + tot + ' unità', true);
-        const r = await CodaQuizRunner.avanza(acc, undefined, { soloLavori: ids });
+        const r = await CodaQuizRunner.avanzaN(acc, undefined, { soloLavori: ids });
+        for (const x of r.tutti || []) if (x.esito === 'completato' && x.lavoro) fatti.add(x.lavoro.id);   // 14/12 F2: più unità finite nello stesso giro
         if (r.esito === 'checkpoint') continue;
         if (r.esito === 'completato') { if (r.lavoro) fatti.add(r.lavoro.id); continue; }
         if (r.esito === 'vuoto' && r.lavoro && (r.lavoro.stato === 'in_pausa' || r.lavoro.stato === 'annullato')) continue;

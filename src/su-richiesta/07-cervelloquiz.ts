@@ -133,10 +133,14 @@ const CervelloQuiz = (() => {
   }
 
   // ---------- 5) revisione indipendente ----------
-  /** B3: chiamata sostituibile (iniettori dei test della coda); il percorso reale usa IA.chiedi. */
-  let chiamata: ((...p: Parameters<typeof IA.chiedi>) => Promise<any>) | null = null, uscita = 0;   // uscita: maxOut deciso dal pianificatore della coda
+  /** B3: chiamata sostituibile (iniettori dei test della coda); il percorso reale usa IA.chiedi. `uscita`: maxOut deciso dal pianificatore della coda.
+   *  14/12 fusione F2: una per lotto, legata alle misure del suo Cervello (`c.misure`). Prima erano due variabili del modulo rimesse a posto
+   *  alla fine di daPagine: con due lotti in parallelo (CodaQuizRunner.avanzaN) il primo che finiva toglieva al secondo chiamata e maxOut. */
+  type ContestoChiamata = { chiamata: (...p: Parameters<typeof IA.chiedi>) => Promise<any>; uscita: number };
+  const contesti = new WeakMap<MisuraQuiz[], ContestoChiamata>();
   async function chiediMisurato(misure: MisuraQuiz[], ...parametri: Parameters<typeof IA.chiedi>): Promise<any> {
     const [messaggi, fase] = parametri, m: MisuraQuiz = { fase, caratteri: messaggi.reduce((n, x) => n + x.content.length, 0) }, t0 = Date.now();
+    const ctx = contesti.get(misure), uscita = ctx ? ctx.uscita : 0, chiamata = ctx ? ctx.chiamata : null;
     misure.push(m);
     if (uscita) parametri[2] = { ...(parametri[2] || {}), maxOut: uscita, tronca: false, prudente: true } as any;
     // 10/12 notte (giro v6 farmacologia, 0 pronte su 36): il motore lavora in sottofondo, una finestra di token al minuto piena si aspetta (max 70 s)
@@ -706,9 +710,9 @@ const CervelloQuiz = (() => {
     const c: Cervello = { o, fonti: [{ id: x.id, nome: x.nome, pagine: x.pagine.map(p => p.paginaFile || p.n).join(','), testo }], testoFonti: testo, banca: x.gia.slice(-200), gia: x.gia.slice(-40),
       buone: [], modelli: new Set<string>(), misure: [], specifica: '', applicazioni: [], imparaApplicazioni: true, rilanciaRevisione: true, budgetPrompt: x.budgetPrompt, riprendi: x.riprendi, quotaT3: 0.3,
       unita: x.unita?.map(p => ({ nome: x.nome, id: x.id, pagine: String(p.paginaFile || p.n), testo: intesta(p) })) };
-    const prima = [chiamata, uscita] as const, base = x.chiama || IA.chiedi, provider = new Set<string>();
-    chiamata = async (...p) => { const r = await base(...p); if (r && r.prov) provider.add(String(r.prov)); return r; }; uscita = x.maxOut || 0;
-    try { const g = await gruppo(c, x.n, 0, x.feedback || '', passo); return { ...g, modelli: Array.from(c.modelli), provider: Array.from(provider), misure: c.misure, cantiere: c.provate }; } finally { [chiamata, uscita] = prima; }
+    const base = x.chiama || IA.chiedi, provider = new Set<string>();
+    contesti.set(c.misure, { chiamata: async (...p) => { const r = await base(...p); if (r && r.prov) provider.add(String(r.prov)); return r; }, uscita: x.maxOut || 0 });
+    const g = await gruppo(c, x.n, 0, x.feedback || '', passo); return { ...g, modelli: Array.from(c.modelli), provider: Array.from(provider), misure: c.misure, cantiere: c.provate };
   }
   // 11/12 (allineamento di B): la stessa finestra serve alla correzione su richiesta di una sospesa (CodaQuizQualita.promptCorrezione)
   return { crea, rigeneraTutte, lotto, generaInCoda, daPagine, finestra: perRevisori };

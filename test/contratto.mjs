@@ -204,7 +204,10 @@ t('gli ID della coda avanzano oltre 18 senza creare una nuova scheda storica', (
 });
 t('runner usa solo IA.chiedi in sequenza: nessun fetch, Promise.all o racing proprio', () => {
   const s = leggi('su-richiesta/07-codaquizrunner.ts');
-  vero(/IA\.chiedi\(m as any, 'genera'/.test(s) && !/\bfetch\s*\(|Promise\.(?:all|race|any)\s*\(/.test(s), 'confine del router violato');
+  // 14/12 fusione F2 (intervento 3, D3 = a): Promise.all solo in avanzaN (lavori diversi, al massimo IA.paralleli); race/any/fetch mai
+  const n = (s.match(/async function avanzaN[\s\S]*?\n  }\n/) || [''])[0];
+  vero(/IA\.chiedi\(m as any, 'genera'/.test(s) && !/\bfetch\s*\(|Promise\.(?:race|any)\s*\(/.test(s) && !/Promise\.all\s*\(/.test(s.replace(n, '')), 'confine del router violato');
+  vero(/IA\.paralleli/.test(n) && /Math\.min\(p, dovuti\)/.test(n), 'parallelo di avanzaN senza limite');
 });
 
 console.log('\n== P0-C qualità, correzione e innesto ==');

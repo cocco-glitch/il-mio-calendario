@@ -1661,7 +1661,11 @@ t('v0.64.3 P0-B: ingresso UI alla coda, nessun OCR o racing, risultati scaricabi
   vero(/CodaQuizRunner\.creaPianoDaPdf/.test(ui) && /CodaQuizRunner\.creaPianoDaTesto/.test(ui) && /CodaQuizRunner\.avanza/.test(ui), 'testo/PDF → piano quantità → runner');
   vero(/Pausa/.test(ui) && /Riprendi/.test(ui) && /Annulla/.test(ui) && /Scarica JSON/.test(ui), 'controlli della coda');
   vero(/conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(studio) && /CodaQuizUI\.apri\(\)/.test(leggi('su-richiesta/07-crea.ts')), 'ingresso da Studio (⋯ → Strumenti avanzati, chunk crea.js)');
-  vero(/IA\.chiedi\(m as any, 'genera'/.test(runner) && !/Promise\.(?:all|race|any)\s*\(/.test(runner), 'router esistente e sequenziale');
+  // 14/12 fusione F2 (intervento 3 confermato dall'utente, D3 = a): l'unico parallelo ammesso è avanzaN, su lavori diversi e limitato da
+  // IA.paralleli e dai lavori dovuti; fuori da avanzaN il runner resta sequenziale, e race/any/fetch restano vietati ovunque.
+  const avanzaN = (runner.match(/async function avanzaN[\s\S]*?\n  }\n/) || [''])[0], resto = runner.replace(avanzaN, '');
+  vero(/IA\.chiedi\(m as any, 'genera'/.test(runner) && !/Promise\.(?:all|race|any)\s*\(/.test(resto) && !/Promise\.(?:race|any)\s*\(/.test(runner), 'router esistente e sequenziale');
+  vero(/IA\.paralleli/.test(avanzaN) && /Math\.min\(p, dovuti\)/.test(avanzaN) && /CodaQuizRunner\.avanza\(/.test(avanzaN), 'parallelo solo in avanzaN, limitato e passo per passo');
 });
 
 t('v0.64.4 P0-C: valida domanda/pacchetto, corregge solo bocciate per tre tentativi e innesta idempotente', () => {
@@ -1670,7 +1674,7 @@ t('v0.64.4 P0-C: valida domanda/pacchetto, corregge solo bocciate per tre tentat
   vero(/tentativi >= 3 \? 'da_rivedere'/.test(q) && /filter\(x => x\.stato === 'da_correggere'\)/.test(r), 'solo bocciate, massimo tre tentativi');
   vero(/DiagnosiQuiz\.applicaPatch/.test(q) && /Restituisci esclusivamente un array JSON di patch/.test(q), 'patch chirurgiche');
   vero(/ImportaDrive\.salva\(t, sc, 'coda:' \+ l\.id, \{ accumula: true/.test(q) && /Innestalo nel piano/.test(ui), 'innesto idempotente esposto');
-  vero(!/\bfetch\s*\(|Promise\.(?:all|race|any)\s*\(/.test(r), 'nessun OCR o racing parallelo');
+  vero(!/\bfetch\s*\(|Promise\.(?:race|any)\s*\(/.test(r) && !/Promise\.all\s*\(/.test(r.replace((r.match(/async function avanzaN[\s\S]*?\n  }\n/) || [''])[0], '')), 'nessun OCR o racing parallelo (14/12: Promise.all solo in avanzaN)');
 });
 
 t('v0.64.5 T13: onboarding ospite in tre domande, atomico e riapribile', () => {

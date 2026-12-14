@@ -22,9 +22,11 @@ interface SpecificaGenerazioneQuiz {
   livello?: number;
 }
 interface DocumentoPdfQuiz { id: string; nome?: string; versione: string; pagine: PaginaSorgenteQuiz[]; }
-interface EsitoPassoCodaQuiz { esito: 'occupato' | 'vuoto' | 'checkpoint' | 'completato' | 'rimandato'; lavoro?: LavoroQuiz; prossimoTentativoIl?: number; errore?: string; transitorio?: boolean; }
+interface EsitoPassoCodaQuiz { esito: 'occupato' | 'vuoto' | 'checkpoint' | 'completato' | 'rimandato'; lavoro?: LavoroQuiz; prossimoTentativoIl?: number; errore?: string; transitorio?: boolean;
+  /** 14/12 fusione F2: con più passi in parallelo (avanzaN), l'esito di ognuno. */ tutti?: EsitoPassoCodaQuiz[]; }
 interface DipendenzeRunnerQuiz {
   soloLavori?:string[];
+  /** 14/12 F2: passi insieme in avanzaN (i test lo fissano; altrimenti IA.paralleli, o 1 con `chiama` iniettato). */ paralleli?: number;
   chiama?: (messaggi: Array<{ role: string; content: string }>, opzioni: { maxOut: number; tronca: false; archetipo?: string }) => Promise<{ j: unknown; prov: string; modello: string }>;
   ora?: () => number;
   /** testo di avanzamento per i lavori «Crea quiz» */
@@ -362,10 +364,14 @@ const CodaQuizRunner = (() => {
   /** 10/12 (collaudo notturno): candidate scritte ma non revisionate perché il revisore è caduto, per lavoro. Valgono solo per le stesse pagine
    *  e per 6 ore; in memoria (app chiusa: si riscrive come prima). */
   const daRivedere = new Map<string, { chiave: string; t: number; candidate: any[]; modelli: string[] }>();
+  /** 14/12 fusione F2 (intervento 3): passi in volo per scheda. Il lease è uno per account e scheda (rientrante per lo stesso proprietario):
+   *  con più passi in parallelo lo rilascia solo l'ultimo che finisce. */
+  const passiInVolo = new Map<string, number>();
   async function avanza(account: string, proprietario = CodaQuiz.proprietarioTab(), d: DipendenzeRunnerQuiz = {}): Promise<EsitoPassoCodaQuiz> {
     let chiaveLotto = '';
-    const ora = d.ora || (() => Date.now()), t0 = ora();
+    const ora = d.ora || (() => Date.now()), t0 = ora(), chiaveVolo = account + '|' + proprietario;
     if (!await CodaQuiz.acquisisciLease(account, proprietario, t0, 120000)) return { esito: 'occupato' };
+    passiInVolo.set(chiaveVolo, (passiInVolo.get(chiaveVolo) || 0) + 1);
     let l: LavoroQuiz | null = null; CodaQuiz.sveglia('lotto');   // 11/12: schermo acceso durante il lotto (anche Crea quiz e verifica)
     try {
       l = await CodaQuiz.prossimo(account, proprietario, t0,d.soloLavori);
@@ -459,9 +465,33 @@ const CodaQuizRunner = (() => {
       const salvato = await CodaQuiz.rimanda(account, l.id, msg, quando, ora());
       return salvato.stato === 'in_coda' ? { esito: 'rimandato', lavoro: salvato, prossimoTentativoIl: quando, errore: msg, transitorio: !!(x && x.transitorio) }
         : { esito: 'vuoto', lavoro: salvato };
-    } finally { CodaQuiz.sveglia('lotto', false); await CodaQuiz.rilasciaLease(account, proprietario).catch(e => console.warn('CodaQuizRunner: rilascio lease fallito', e)); }
+    } finally {
+      const resta = (passiInVolo.get(chiaveVolo) || 1) - 1;
+      if (resta) passiInVolo.set(chiaveVolo, resta);
+      else { passiInVolo.delete(chiaveVolo); CodaQuiz.sveglia('lotto', false); await CodaQuiz.rilasciaLease(account, proprietario).catch(e => console.warn('CodaQuizRunner: rilascio lease fallito', e)); }
+    }
+  }
+  /** 14/12 fusione F2 (intervento 3, D3 = a): fino a `IA.paralleli` passi insieme, ognuno su un lavoro diverso: prossimo() lo marca
+   *  in_esecuzione nella stessa transazione IndexedDB, quindi due passi non prendono mai lo stesso lavoro. Partenze sfalsate di 400 ms.
+   *  Con un solo lavoro dovuto, o con `chiama` iniettato (test), è avanza(). Esito scelto: completato > checkpoint > il rimandato che
+   *  riprova prima > vuoto con lavoro > occupato; in `tutti` ci sono gli esiti di ogni passo. */
+  async function avanzaN(account: string, proprietario = CodaQuiz.proprietarioTab(), d: DipendenzeRunnerQuiz = {}): Promise<EsitoPassoCodaQuiz> {
+    const p = d.paralleli ?? (d.chiama ? 1 : IA.paralleli), ora = (d.ora || (() => Date.now()))();
+    const dovuti = p > 1 ? (await CodaQuiz.lista(account)).filter(x => (!d.soloLavori || d.soloLavori.includes(x.id)) && x.stato === 'in_coda'
+      && (x.prossimoTentativoIl === null || x.prossimoTentativoIl <= ora)).length : 1;
+    const k = Math.max(1, Math.min(p, dovuti));
+    // ogni passo passa dall'avanza pubblico: chi lo osserva o lo sostituisce (test U-034, diagnostica) vede tutti i passi
+    if (k === 1) return CodaQuizRunner.avanza(account, proprietario, d);
+    const tutti = await Promise.all(Array.from({ length: k }, (_, i) => new Promise(r => setTimeout(r, i * 400)).then(() => CodaQuizRunner.avanza(account, proprietario, d))
+      .catch((e): EsitoPassoCodaQuiz => ({ esito: 'rimandato', errore: String(e instanceof Error ? e.message : e), transitorio: true }))));
+    return { ...sceltoTra(tutti), tutti };
+  }
+  function sceltoTra(tutti: EsitoPassoCodaQuiz[]): EsitoPassoCodaQuiz {
+    const primo = (es: EsitoPassoCodaQuiz['esito']) => tutti.find(x => x.esito === es);
+    return primo('completato') || primo('checkpoint') || tutti.filter(x => x.esito === 'rimandato').sort((a, b) => (a.prossimoTentativoIl || 0) - (b.prossimoTentativoIl || 0))[0]
+      || tutti.find(x => x.esito === 'vuoto' && x.lavoro) || primo('vuoto') || primo('occupato') || tutti[0];
   }
 
   return { specifica, indicazioni, confini, rimescolato, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
-    creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza };
+    creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza, avanzaN, sceltoTra };
 })();

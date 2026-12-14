@@ -58,9 +58,9 @@ await t('componi: oltre 250.000 byte si accorcia il turno più lungo dalla coda,
   vero(c.accorciato && n <= 250000, String(n)); vero(c.turni[0].content.startsWith('ISTRUZIONI:\nRegola\n\nINIZIO'));
   vero(!A.componi(MSG, false).accorciato);
 });
-await t('livelli Automatica: Standard per scrivere e rivedere, Veloce per le risposte brevi; revisore cieco = livello della revisione', () => {
+await t('livelli Automatica: Standard per scrivere e rivedere, Veloce per le risposte brevi, 1 lavoro alla volta; revisore cieco = livello della revisione', () => {
   const { A } = sandbox();
-  vero(A.scelte().modo === 'auto' && A.scelte().paralleli === 2);
+  vero(A.scelte().modo === 'auto' && A.scelte().paralleli === 1);
   vero(A.livelloDi('genera', {}) === 'default' && A.livelloDi('lungo', {}) === 'default' && A.livelloDi('visione', {}) === 'default');
   vero(A.livelloDi('veloce', {}) === 'quick' && A.livelloDi('micro', {}) === 'quick');
   vero(A.livelloDi('revisiona', {}) === 'default' && A.livelloDi('genera', { evita: 'claude-default' }) === 'default');
@@ -68,7 +68,7 @@ await t('livelli Automatica: Standard per scrivere e rivedere, Veloce per le ris
 await t('livelli Manuale: scelte per gruppo; valori fuori elenco tornano ai predefiniti', () => {
   const { A } = sandbox([], { 'imc-motore-claude': JSON.stringify({ modo: 'manuale', genera: 'complex', revisione: 'quick', rapide: 'boh', paralleli: 9 }) });
   const s = A.scelte();
-  vero(s.genera === 'complex' && s.revisione === 'quick' && s.rapide === 'quick' && s.paralleli === 2, JSON.stringify(s));
+  vero(s.genera === 'complex' && s.revisione === 'quick' && s.rapide === 'quick' && s.paralleli === 1, JSON.stringify(s));
   vero(A.livelloDi('genera', {}) === 'complex' && A.livelloDi('genera', { evita: 'x' }) === 'quick');
   const { A: B } = sandbox([], { 'imc-motore-claude': '{non json' }); vero(B.scelte().modo === 'auto');
 });
@@ -113,10 +113,10 @@ await t('JSON non valido: un solo nuovo tentativo senza cache con la risposta da
   let e = null; try { await b.A.invia(MSG, 'genera', {}, true, JSON.parse); } catch (y) { e = y; }
   vero(e && e.transitorio && b.chiamate.length === 2);
 });
-await t('lavori in parallelo: mai più di quelli scelti (2 in Automatica, 3 in Manuale)', async () => {
+await t('lavori in parallelo: mai più di quelli scelti (1 in Automatica, profilo Pro; 3 in Manuale)', async () => {
   const a = sandbox();
   await Promise.all(Array.from({ length: 6 }, () => a.A.invia(MSG, 'micro', {}, false, JSON.parse)));
-  vero(a.massimo() === 2 && a.chiamate.length === 6, String(a.massimo()));
+  vero(a.massimo() === 1 && a.chiamate.length === 6, String(a.massimo()));
   const b = sandbox([], { 'imc-motore-claude': JSON.stringify({ modo: 'manuale', paralleli: 3 }) });
   await Promise.all(Array.from({ length: 6 }, () => b.A.invia(MSG, 'micro', {}, false, JSON.parse)));
   vero(b.massimo() === 3, String(b.massimo()));

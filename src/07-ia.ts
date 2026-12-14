@@ -890,5 +890,7 @@ const IA = (() => {
     chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
     _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
     get gemini() { return !!chiave('gemini'); },
-    /** U-032: almeno una chiave, di qualunque fornitore (la catena «genera» li usa tutti) */ get unaChiave() { return PROVS.some(p => !!chiave(p)) || claude(); }, CLAUDE, get claude() { return claude(); } };
+    /** U-032: almeno una chiave, di qualunque fornitore (la catena «genera» li usa tutti) */ get unaChiave() { return PROVS.some(p => !!chiave(p)) || claude(); }, CLAUDE, get claude() { return claude(); },
+    /** 14/12 fusione F2: passi della coda quiz insieme (CodaQuizRunner.avanzaN): solo dentro claude.ai, dalle scelte del motore; altrove 1. */
+    get paralleli(): number { return claudeRuntime() && typeof Artefatto !== 'undefined' ? Artefatto.scelte().paralleli : 1; } };
 })();
