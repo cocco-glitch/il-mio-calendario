@@ -62,11 +62,11 @@ with sync_playwright() as p:
     # Tetto 2 s = la chiusura forzata di transizione() a 1,5 s (src/09-main.ts) più margine: oltre, il segno è davvero rimasto
     try: pg.wait_for_function("() => window._vt === 1 && !('vt' in document.documentElement.dataset)", timeout=2000); finita = True
     except Exception: finita = False
-    ok(pg.evaluate("window._vt") == 1 and pg.evaluate("document.documentElement.dataset.verso") == 'avanti' and pg.evaluate("UI.scheda") == 'studio', 'tocco sulla barra: View Transition verso destra, poi la vista giusta')
+    ok(pg.evaluate("window._vt") == 1 and 'verso' not in pg.evaluate("Object.keys(document.documentElement.dataset)") and pg.evaluate("UI.scheda") == 'studio', 'tocco sulla barra: View Transition in dissolvenza (14/12: senza verso), poi la vista giusta')
     ok(finita, 'a transizione finita nessun segno residuo (niente doppia animazione; tolto dopo %s ms dal clic, tetto 2000)'
        % (round(pg.evaluate("window._vtFine") - t0) if pg.evaluate("window._vtFine") else 'mai'))
     pg.locator('.tabbar button', has_text='Oggi').click(); pg.wait_for_timeout(500)
-    ok(pg.evaluate("document.documentElement.dataset.verso") == 'indietro', 'verso sinistra tornando a Oggi')
+    ok(pg.evaluate("UI.scheda") == 'oggi' and pg.evaluate("window._vt") == 2, 'tornando a Oggi la stessa dissolvenza (nessun verso)')
     pg.evaluate("vai('studio')")
     ok(pg.evaluate("UI.scheda") == 'studio' and pg.evaluate("window._vt") == 2, 'vai() dal codice resta sincrono (nessuna transizione)')
     b = pg.locator('.btn:visible, .chip:visible, .btn-testo:visible').first; b.scroll_into_view_if_needed(); bb = b.bounding_box()   # 03/12: il vecchio primo .btn (pacchetti da Drive) non c'è più

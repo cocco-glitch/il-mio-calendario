@@ -163,17 +163,19 @@ function sezionePadronanza(): HTMLElement {
   const el = h('section.card.pad-sezione', { 'aria-live': 'polite' });
   const ci = Stato.tutti<Memoria>('memoria').some(m => !m.deleted && String(m.er || '').startsWith('con:'));
   if (!ci) { el.append(h('h2.card-titolo', null, '🧩 Padronanza per concetto'), h('p.tenue.piccolo', null, 'Nessun concetto verificato: fai il quiz di una scheda della banca. Lettura e appunti non contano.')); return el; }
-  el.append(h('h2.card-titolo', null, '🧩 Padronanza per concetto'), h('p.tenue.piccolo', null, 'Carico…'));
-  caricaMotoreStudio().then(() => { if (el.isConnected || el.parentNode) PadronanzaUI.riempi(el); },
+  el.append(h('h2.card-titolo', null, '🧩 Padronanza per concetto'), scheletro('Carico la padronanza per concetto'));   // 14/12: scheletro fermo
+  caricaMotoreStudio().then(() => { if (el.isConnected || el.parentNode) { PadronanzaUI.riempi(el); arrivato(el); } },
     (e: Error) => { svuota(el); el.append(h('h2.card-titolo', null, '🧩 Padronanza per concetto'), h('p.tenue.piccolo', null, '⚠️ Non disponibile: ' + (e && e.message))); });
   return el;
 }
 /** 09/12 (peso di app.js): «Punti deboli» e «Sotto-step più deboli» stanno nel chunk progressi.js. La prima volta un segnaposto e,
  *  caricato il chunk, un ridisegno: le schede arrivano nel disegno normale (il pilota di Progressi le piega come prima). */
+let debInArrivo = false;   // 14/12: dopo lo scheletro le schede arrivano in dissolvenza, una volta
 function deboli(): (HTMLElement | null)[] {
-  if (typeof puntiDeboli !== 'undefined') return [sezionePuntiDeboli(), sezioneSottostepDeboli()];
+  if (typeof puntiDeboli !== 'undefined') { const r = [sezionePuntiDeboli(), sezioneSottostepDeboli()]; if (debInArrivo) { debInArrivo = false; r.forEach(arrivato); } return r; }
+  debInArrivo = true;
   caricaChunk('progressi.js', () => typeof puntiDeboli !== 'undefined').then(disegnaDaDati, e => console.warn('progressi.js', e));
-  return [h('div.tenue.piccolo', null, 'Carico i punti deboli…')];
+  return [scheletro('Carico i punti deboli', 2)];
 }
 function vistaStatistiche(): HTMLElement {
   const g = oggi(), schede = tutteLeSchede();

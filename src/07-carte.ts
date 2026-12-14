@@ -329,7 +329,6 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
         h('div.tenue.piccolo', null, 'Le sbagliate torneranno domani: la fatica di ricordare è ciò che le fissa.'),
         opz.libere?.size ? h('div.tenue.piccolo', null, 'Ripasso libero: le carte fuori scadenza non hanno spostato le date.') : null,
         h('div.bottoni', null, h('button.btn', { onclick: v.chiudi }, 'Fine'))));
-      if (giuste === fatte && fatte >= 5) festa();
       return;
     }
     const x = coda[i], c = x.c, mz = Stato.prendi<Mazzo>(c.mazzo);
@@ -393,17 +392,6 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     }
   }
   mostra();
-}
-
-/** Piccola celebrazione (rispetta "riduci movimento"). */
-function festa(): void {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const cv = h('canvas.festa') as HTMLCanvasElement; radice().appendChild(cv);   // R2: sopra il visore modale
-  cv.width = innerWidth; cv.height = innerHeight; const g = cv.getContext('2d')!;
-  const col = ['#6c8cff', '#2f9e44', '#f59f00', '#e8590c', '#7048e8'];
-  const p = Array.from({ length: 60 }, () => ({ x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - .5) * 9, vy: -Math.random() * 9 - 3, c: col[Math.floor(Math.random() * 5)], r: Math.random() * 6 + 3 }));
-  let t = 0; const passo = () => { g.clearRect(0, 0, cv.width, cv.height); for (const q of p) { q.x += q.vx; q.y += q.vy; q.vy += .35; g.fillStyle = q.c; g.fillRect(q.x, q.y, q.r, q.r * .6); } if (++t < 55) requestAnimationFrame(passo); else cv.remove(); };
-  requestAnimationFrame(passo);
 }
 
 // ---------- Viste ----------

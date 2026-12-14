@@ -62,9 +62,7 @@ function applicaTema(): void {
  */
 function transizione(verso: Scheda, fai: () => void): void {
   const d = document as Document & { startViewTransition?: (f: () => void) => unknown }, r = document.documentElement;
-  const ordine: string[] = ['oggi', 'cal', 'studio', 'biblioteca', 'appunti', 'altro'];
   if (!d.startViewTransition || r.dataset.animazioni === 'no' || matchMedia('(prefers-reduced-motion: reduce)').matches || verso === UI.scheda) { fai(); return; }
-  r.dataset.verso = ordine.indexOf(verso) >= ordine.indexOf(UI.scheda) ? 'avanti' : 'indietro';
   r.dataset.vt = '1';   // la vecchia animazione .entra non si somma alla transizione
   // 04/12 (blocco su iPad): durante la transizione la pagina non riceve i tocchi; dopo 1,5 s si chiude comunque
   const t = d.startViewTransition(fai) as { finished?: Promise<unknown>; ready?: Promise<unknown>; updateCallbackDone?: Promise<unknown>; skipTransition?(): void };
@@ -172,8 +170,19 @@ function disegnaDaDati(): void {
  *  08/12: `data-chiave` prima del testo del summary, per i pannelli il cui titolo cambia tra due disegni (la scheda di Padronanza
  *  mostra l'id finché non arrivano i pacchetti del sito, poi il titolo vero: con il solo testo non si riapriva). */
 const chiaveDettagli = (d: HTMLDetailsElement) => d.dataset.chiave || ((d.querySelector(':scope > summary') as HTMLElement | null)?.textContent || '').trim().slice(0, 80);
+/** 14/12 effetti: un piano che in questa visita arriva a tutti gli step fatti è un traguardo vero: coriandoli sobri e la parola
+ *  nell'avviso (con movimento ridotto resta l'avviso). Una volta per piano; un piano già finito all'apertura non festeggia. */
+const pianiAperti = new Set<string>(), pianiFesteggiati = new Set<string>();
+function traguardoPiani(): void {
+  for (const p of Studio.pianiAttivi()) {
+    const v = p.giorni.flatMap(g => g.voci.filter(x => !x.speciale)); if (!v.length) continue;
+    if (!v.every(x => Studio.stepFatto(x.k, p))) pianiAperti.add(p.id);
+    else if (pianiAperti.delete(p.id) && !pianiFesteggiati.has(p.id)) { pianiFesteggiati.add(p.id); coriandoli(); avviso('Piano «' + (p.titolo || 'di studio') + '» finito: tutti gli step fatti', 6000); }
+  }
+}
 function disegna(): void {
   const app = document.getElementById('app')!;
+  try { traguardoPiani(); } catch (_) { /* dati in caricamento: al prossimo disegno */ }
   const fuoco = ricordaFuoco(app);
   const aperti = new Set(Array.from(app.querySelectorAll<HTMLDetailsElement>('main details[open]')).map(chiaveDettagli).filter(Boolean));
   document.documentElement.dataset.sfondo = ['oggi', 'cal', 'altro', 'task'].includes(UI.scheda) ? 'vivo' : 'fermo';   // redesign blocco 3
@@ -205,17 +214,13 @@ function disegna(): void {
       h('span.tab-ico', null, icona(ic), s === 'altro' && daFare ? h('span.badge', null, String(daFare)) : s === 'altro' && Aggiornamento.pronto() ? h('span.punto-agg', { title: 'Aggiornamento pronto' }) : null),
       h('span.tab-eti', null, t)), () => MenuLungo.sezione(s), t);
   }));
-  // direzione dell'animazione: verso destra o sinistra secondo la posizione in barra
-  const ordine = ['oggi', 'cal', 'studio', 'biblioteca', 'appunti', 'altro', 'task', 'cerca'];
-  const prima = vecchioMain ? ordine.indexOf((vecchioMain.dataset.scheda || '').replace(/(giorno|settimana|mese|agenda)$/, '')) : -1;
-  const dir = prima < 0 ? '' : ordine.indexOf(UI.scheda) >= prima ? '.da-dx' : '.da-sx';
   const indietro = inAltro || (UI.scheda === 'altro' && UI.altroSez)
     ? h('button.indietro', { onclick: () => { if (UI.scheda === 'altro') UI.altroSez = null; vai('altro'); } }, icona('sx', 20), 'Altro') : null;
   // U-060: da Oggi il promemoria nuovo scade oggi, se no non comparirebbe in Oggi (la data si toglie nel modulo)
   const giornoNuovo = UI.scheda === 'cal' ? UI.data : UI.scheda === 'oggi' ? oggi() : undefined;
   const nuovo = () => UI.scheda === 'task' ? apriTask() : UI.scheda === 'appunti' ? apriAppunto() : apriNuovo(giornoNuovo);
 
-  const main = h('main' + (stessaScheda ? '' : '.entra' + dir), { 'data-scheda': UI.scheda + (UI.scheda === 'cal' ? UI.vista : '') }, vista);
+  const main = h('main' + (stessaScheda ? '' : '.entra'), { 'data-scheda': UI.scheda + (UI.scheda === 'cal' ? UI.vista : '') }, vista);
   svuota(app);
   aggiungi(app, [
     h('header.testata', null,

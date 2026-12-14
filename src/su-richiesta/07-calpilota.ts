@@ -22,7 +22,8 @@ const CalPilota = (() => {
       // U-056 (08/12): il ⋯ delle azioni ora nasce con la riga (MenuLungo.tendinaVoce), per tutti: qui resta solo il conteggio
       const sp = g.querySelectorAll('.spunta'), on = g.querySelectorAll('.spunta.on').length;
       n += on;
-      if (sp.length) g.querySelector('.agenda-data')?.append(h('span.cl-conto' + (on === sp.length ? '.ok' : ''), null, on === sp.length ? '✓ fatto' : on + '/' + sp.length));
+      // 14/12 effetti: il conto «fatti/totali» del giorno scorre quando una spunta lo cambia (rullo)
+      if (sp.length) g.querySelector('.agenda-data')?.append(h('span.cl-conto' + (on === sp.length ? '.ok' : ''), null, rullo('cl-' + (UI.studioPiano || '') + (g.dataset.data || g.querySelector('.agenda-data')?.textContent || ''), on === sp.length ? '✓ fatto' : on + '/' + sp.length)));
     });
     const p = UI.studioPiano || '';
     if (fatti && fatti.p === p && n > fatti.n) Tocco.suono('giusta');

@@ -185,7 +185,48 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
   if (azioni && azioni.length) el.appendChild(h('span.avviso-azioni', null, azioni.map(a =>
     h('button.avviso-azione', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); el.remove(); a.fn(); } }, a.testo))));
   zona.appendChild(el);
+  // 14/12 effetti: l'avviso nasce sopra il punto appena toccato (il pulsante che l'ha chiesto), non dal centro
+  if (Date.now() - ultimoTocco.t < 1000) { const b = el.getBoundingClientRect(); el.style.setProperty('--ox', Math.round(Math.max(0, Math.min(b.width, ultimoTocco.x - b.left))) + 'px'); }
   if (durataMs > 0) setTimeout(() => el.remove(), durataMs);
+}
+let ultimoTocco = { x: 0, t: 0 };
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', e => { ultimoTocco = { x: e.clientX, t: Date.now() }; }, true);
+/** 14/12 effetti: il movimento è permesso (né «riduci movimento» del sistema né Animazioni: no). */
+const muovi = (): boolean => !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.animazioni !== 'no';
+/** Scheletro fermo al posto di un contenuto in arrivo; il lettore di schermo sente `testo`. Chi lo sostituisce usa `arrivato()`. */
+const scheletro = (testo: string, righe = 3): HTMLElement => h('div', { role: 'status', 'aria-label': testo },
+  ...Array.from({ length: righe }, (_, i) => h('span.scheletro' + (i === 0 ? '.titolo' : i === righe - 1 ? '.corto' : ''))));
+/** Il contenuto arrivato dopo uno scheletro si dissolve dentro (240 ms, 4 px). */
+function arrivato<T extends Element | null>(e: T): T { e?.classList.add('arrivato'); return e; }
+/** 14/12 effetti: rullo delle cifre. `chiave` = cosa si conta; se dall'ultimo disegno il testo è cambiato, il vecchio esce e il nuovo entra dal verso del cambio. */
+const rulli = new Map<string, string>();
+function rullo(chiave: string, testo: string): HTMLElement {
+  const prima = rulli.get(chiave), el = h('span.rullo', null, h('span', null, testo)); rulli.set(chiave, testo);
+  if (prima !== undefined && prima !== testo && muovi()) {
+    el.dataset.via = prima;
+    el.classList.add('cambia', (parseFloat(testo) || 0) < (parseFloat(prima) || 0) ? 'scende' : 'sale');
+  }
+  return el;
+}
+/** «Conta e salta» del premio: il numero sale da 1 ad `a` in 280 ms; `el` ha già il testo finale, che resta. */
+function conta(el: HTMLElement, a: number, testo: (n: number) => string): void {
+  if (a < 2 || !muovi()) return;   // il testo finale c'è già
+  const t0 = performance.now(), passo = (t: number) => { const f = Math.min(1, (t - t0) / 280); el.textContent = testo(Math.max(1, Math.round(a * (1 - (1 - f) ** 3)))); if (f < 1) requestAnimationFrame(passo); };
+  requestAnimationFrame(passo);
+}
+/** 14/12 effetti: coriandoli sobri (10 pezzi, 0,7 s, colori dei token), solo per traguardi veri: mai per una risposta. */
+function coriandoli(): void {
+  if (!muovi()) return;
+  const cs = getComputedStyle(document.documentElement), col = ['--accento', '--evid-segno', '--ok', '--serie'].map(v => cs.getPropertyValue(v).trim() || '#888');
+  const cv = h('canvas.festa', { 'aria-hidden': 'true' }) as HTMLCanvasElement; radice().appendChild(cv);
+  cv.width = innerWidth; cv.height = innerHeight; const g = cv.getContext('2d'); if (!g) { cv.remove(); return; }
+  const p = Array.from({ length: 10 }, (_, i) => ({ x: innerWidth / 2, y: innerHeight / 3, vx: (i - 4.5) * 1.1, vy: -6 - (i % 3), c: col[i % col.length], a: i }));
+  const t0 = performance.now(), passo = (t: number) => {
+    const f = (t - t0) / 700; g.clearRect(0, 0, cv.width, cv.height); g.globalAlpha = Math.max(0, 1 - f * f);
+    for (const q of p) { q.x += q.vx; q.y += q.vy; q.vy += .35; q.a += .15; g.save(); g.translate(q.x, q.y); g.rotate(q.a); g.fillStyle = q.c; g.fillRect(-4, -2.5, 8, 5); g.restore(); }
+    if (f < 1) requestAnimationFrame(passo); else cv.remove();
+  };
+  requestAnimationFrame(passo);
 }
 
 /** U-011 (spedizione 05/12): elimina dei record (lapidi) e offre «Annulla» per 10 s, che li rimette com'erano (contenuto e memorie). */
@@ -296,6 +337,8 @@ function tendina(icona: string, voci: () => VoceTendina[], titolo = 'Altro'): HT
     const mw = menu.offsetWidth, mh = menu.offsetHeight, W = innerWidth, H = innerHeight;
     menu.style.left = Math.max(8, Math.min(W - mw - 8, r.right - mw)) + 'px';
     menu.style.top = (r.bottom + mh + 8 < H ? r.bottom + 6 : Math.max(8, r.top - mh - 6)) + 'px';
+    // 14/12 effetti: il menu nasce dal suo pulsante (origine della scala sul centro del pulsante, sopra o sotto)
+    menu.style.setProperty('--ox', Math.round(r.left + r.width / 2 - parseFloat(menu.style.left)) + 'px'); menu.style.setProperty('--oy', parseFloat(menu.style.top) >= r.bottom ? '0' : '100%');
     b.setAttribute('aria-expanded', 'true');
     const fuori = (ev: Event) => { if (!menu.contains(ev.target as Node)) chiudi(); };
     const tasto = (ev: KeyboardEvent) => { if (ev.key === 'Escape' && !ev.defaultPrevented) { ev.preventDefault(); chiudi(true); } };

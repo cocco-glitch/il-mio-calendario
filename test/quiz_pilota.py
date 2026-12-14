@@ -44,7 +44,9 @@ with sync_playwright() as p:
     pg.locator('.qz-opz-b', has_text='Sbagliata uno').click()
     pg.wait_for_selector('[data-az="fonti"].on')
     assert pg.locator('.qz-premio').count() == 0
-    assert pg.locator('.qz-opz-b.ko').evaluate('e => getComputedStyle(e).animationName') == 'none', 'errore sobrio, senza scosse'
+    # 14/12 (decisione dell'utente, effetti): l'errore trema una volta per 240 ms e lo dice a parole; un ridisegno non lo ripete
+    ko = pg.locator('.qz-opz-b.ko').evaluate('e => { const c = getComputedStyle(e); return [c.animationName, c.animationDuration, c.animationIterationCount, e.innerText]; }')
+    assert ko[0] in ('scossa', 'none') and ko[2] == '1' and (ko[0] == 'none' or ko[1] == '0.24s') and 'Sbagliata' in ko[3], ko
     pg.click('[data-az="avanti"]')
     pg.click('.qz-cert [data-cert="3"]')
     pg.locator('.qz-opz-b', has_text='Giusta').click()

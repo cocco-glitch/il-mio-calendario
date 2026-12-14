@@ -8,14 +8,15 @@ const OggiPilota = (() => {
     const es = esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1)[0];
     const rip = CodaRipasso.dovuti().reduce((t, e) => t + e.n, 0);
     const voci = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale), fatte = voci.filter(x => Studio.stepFatto(x.v.k, x.p)).length;
-    const tessera = (cifra: string, eti: string, f: () => void, pieno = 0) => h('button.og-tessera', { type: 'button', onclick: f },
-      h('b', null, cifra), h('span', null, eti), pieno ? h('i.og-barra', { style: { '--og': Math.round(pieno * 100) + '%' } }) : null);
+    // 14/12 effetti: la cifra cambiata dall'ultimo disegno scorre (rullo); la chiave è la tessera
+    const tessera = (cifra: string, eti: string, f: () => void, pieno = 0, k = eti) => h('button.og-tessera', { type: 'button', onclick: f },
+      h('b', null, rullo('og-' + k, cifra)), h('span', null, eti), pieno ? h('i.og-barra', { style: { '--og': Math.round(pieno * 100) + '%' } }) : null);
     const studio = (v: 'esami' | 'piano') => () => vaiStudio(v);   // U-058: «step di oggi» apre il Piano, non l'ultima vista guardata
     const rg = righello();
     return h('div.og-riepilogo', { role: 'group', 'aria-label': 'Riepilogo di oggi' }, rg,
-      es ? tessera(giorniA(es.data) === 0 ? 'Oggi' : giorniA(es.data) + ' gg', 'all’esame', studio('esami')) : tessera('—', 'nessun esame', studio('esami')),
-      tessera(rip ? String(rip) : '✓', rip === 1 ? 'ripasso' : rip ? 'ripassi' : 'ripassi in pari', () => piega('.ripassa', true)),
-      voci.length ? tessera(fatte + '/' + voci.length, 'step di oggi', studio('piano'), fatte / voci.length) : tessera('—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', studio('piano')));
+      es ? tessera(giorniA(es.data) === 0 ? 'Oggi' : giorniA(es.data) + ' gg', 'all’esame', studio('esami'), 0, 'esame') : tessera('—', 'nessun esame', studio('esami')),
+      tessera(rip ? String(rip) : '✓', rip === 1 ? 'ripasso' : rip ? 'ripassi' : 'ripassi in pari', () => piega('.ripassa', true), 0, 'ripassi'),
+      voci.length ? tessera(fatte + '/' + voci.length, 'step di oggi', studio('piano'), fatte / voci.length, 'step') : tessera('—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', studio('piano')));
   }
   /** R13 A, allineamento 2 (14/12): barra unica «piano + giorni» a righello. Celle = gli step del piano in corso raggruppati in
    *  al massimo 7, riempite d'evidenziatore per la parte fatta; tacche = i giorni del piano (al massimo 29, lunga ogni 7);

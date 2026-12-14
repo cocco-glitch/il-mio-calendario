@@ -13,7 +13,10 @@ const CartePilota = (() => {
     const visti = new WeakSet<Element>();
     let ora = 0, prima = 0, max = 0, lontano = 0, premio = '';
     const serie = () => { hud.hidden = ora < 2; hud.textContent = String(ora); hud.setAttribute('aria-label', 'Serie di carte ricordate: ' + ora); };
-    const pill = (testo: string) => h('div.cp-premio', { role: 'status' }, h('b', null, testo), ora > 1 ? h('span', null, 'serie ' + ora) : null);
+    // 14/12 effetti: il premio sale dal basso e il suo numero conta fino al valore («conta e salta» solo qui)
+    const pill = (testo: string) => { const b = h('b', null, testo), n = /^\+\d/.test(testo) ? parseInt(testo.slice(1), 10) : 0;   // «<10 min» non conta
+      conta(b, n, k => testo.replace(/\d+/, String(k)));
+      return h('div.cp-premio', { role: 'status', 'aria-label': testo }, b, ora > 1 ? h('span', null, 'serie ' + ora) : null); };
     let giusta = false;   // esito dell'ultima carta: «Era giusta» corregge solo un errore
     function segna(ok: boolean, gg = 0): void {
       prima = ora; ora = ok ? ora + 1 : 0; max = Math.max(max, ora); giusta = ok;

@@ -2,7 +2,7 @@
 // Solo UI: legge lo stato del quiz e lo decora dopo ogni disegno; mai logica di quiz, correzione, FSRS o salvataggio.
 // §5: niente punti né XP, solo la serie «sicuro e giusto» e i «+N giorni» del ripasso. In Esame (prima della consegna) nessun esito.
 const QuizPilota = (() => {
-  const festeggiate = new WeakSet<VoceQuiz>(), memoria = new WeakMap<VoceQuiz, string>();
+  const festeggiate = new WeakMap<VoceQuiz, number>(), memoria = new WeakMap<VoceQuiz, string>();
   const fatta = (x: VoceQuiz) => x.picked !== null && !x.daConf;
   /** Etichetta di memoria della domanda com'era all'inizio della visita (dopo la risposta FSRS la cambia). */
   function etichetta(x: VoceQuiz): string {
@@ -41,11 +41,14 @@ const QuizPilota = (() => {
     app.querySelector('.qz-qtesta')?.append(h('span.qz-memoria', { 'data-pilota': '1' }, etichetta(x)));
     if (!fatta(x) || nascondi) return;
     if (x.ok) {
-      const iv = x.srs ? Math.max(1, Math.round(x.srs.iv)) : 0, nuova = !festeggiate.has(x); festeggiate.add(x);
+      // 14/12: il quiz ridisegna due volte nello stesso istante; il premio resta «nuovo» per 200 ms dal primo disegno (prima il secondo lo spegneva)
+      const iv = x.srs ? Math.max(1, Math.round(x.srs.iv)) : 0, t0 = festeggiate.get(x) ?? performance.now(), nuova = performance.now() - t0 < 200; festeggiate.set(x, t0);
       const premio = h('div.qz-premio' + (nuova ? '.qz-nuovo' : ''), { 'data-pilota': '1', role: 'status' },
         h('b.qz-premio-giorni', null, iv ? '+' + iv + (iv === 1 ? ' giorno' : ' giorni') : 'Giusta'),
         h('span', null, iv ? 'Prossimo ripasso tra ' + iv + (iv === 1 ? ' giorno' : ' giorni') : 'Senza certezza dichiarata il ripasso non cambia'),
         ...(x.cert === 3 && ora > 1 ? [pillola(ora, 'Serie sicura')] : []));
+      // 14/12 effetti: il premio nuovo sale dal basso e il «+N» conta fino al valore (solo la prima volta)
+      const gb = premio.querySelector<HTMLElement>('.qz-premio-giorni'); if (nuova && iv > 1 && gb) conta(gb, iv, k => '+' + k + ' giorni');
       app.querySelector('.qz-opz, .qz-fill, .qz-seq, .qz-abb')?.after(premio);
       return;
     }

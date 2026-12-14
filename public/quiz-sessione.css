@@ -98,9 +98,7 @@
 .qz-pilota .qz-opz-b:not(:disabled):active { transform: scale(.97); }
 .qz-pilota.qz-entra .qz-opz-b { animation: qzp-entra var(--mv-medio) var(--curva) both; }
 .qz-pilota.qz-entra .qz-opz-b:nth-child(2) { animation-delay: 40ms; } .qz-pilota.qz-entra .qz-opz-b:nth-child(3) { animation-delay: 80ms; } .qz-pilota.qz-entra .qz-opz-b:nth-child(n+4) { animation-delay: 120ms; }
-.qz-pilota .qz-opz-b.ok { animation: qzp-rimbalzo var(--mv-festa) var(--curva-molla); }
-@keyframes qzp-rimbalzo { 30% { transform: scale(1.04); } 60% { transform: scale(.99); } }
-.qz-pilota .qz-opz-b.ko { animation: none; }
+/* 14/12 effetti: la giusta la segnano evidenziatore e spunta (style.css, .qz-appena); niente rimbalzo di 700 ms */
 .qz-pilota .qz-cert .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .qz-pilota .qz-cert .chip { min-height: 48px; justify-content: center; text-align: center; white-space: normal; border-radius: var(--r-m); }
 .qz-pilota .qz-cert .chip.on { background: var(--accento); color: var(--su-accento); border-color: var(--accento); }
@@ -109,8 +107,7 @@
 .qz-premio-giorni { font-size: 26px; line-height: 1.1; font-family: var(--font-tit); font-weight: 500; color: var(--su-pre); font-variant-numeric: tabular-nums slashed-zero; }
 .qz-premio > span:not(.pillola-serie) { grid-column: 1; color: var(--su-pre); font-size: 14px; }
 .qz-premio > .pillola-serie { grid-column: 2; grid-row: 1 / span 2; }
-.qz-premio.qz-nuovo { animation: qzp-premio var(--mv-festa) var(--curva-molla) both; }
-@keyframes qzp-premio { from { opacity: 0; transform: scale(.85); } }
+.qz-premio.qz-nuovo { animation: premio-sale var(--mv-medio) var(--curva) both; }   /* 14/12: sale dal basso, 280 ms */
 .qz-traguardi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
 .qz-traguardo { display: grid; gap: 2px; padding: 12px 8px; border-radius: var(--r-m); background: var(--sup2); text-align: center; animation: qzp-entra var(--mv-medio) var(--curva) both; }
 .qz-traguardo:nth-child(2) { animation-delay: 80ms; } .qz-traguardo:nth-child(3) { animation-delay: 160ms; }

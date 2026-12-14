@@ -32,8 +32,10 @@ const chipTabella = (x: { t: Tabella; r: Riga; col: Colonna }) => h('button.mese
 
 /** 09/12 (peso di app.js): l'editor delle tabelle (CSV, Google Sheet, colonne, celle) sta nel chunk tabelle.js, caricato
  *  all'apertura di Studio › Tabelle. La prima volta un segnaposto e, caricato il chunk, un ridisegno. Qui restano i dati del giorno. */
+let tabInArrivo = false;   // 14/12: dopo lo scheletro la vista arriva in dissolvenza, una volta
 function vistaTabelle(): HTMLElement {
-  if (typeof vistaTabelleUI !== 'undefined') return vistaTabelleUI();
+  if (typeof vistaTabelleUI !== 'undefined') { const v = vistaTabelleUI(); if (tabInArrivo) { tabInArrivo = false; arrivato(v); } return v; }
+  tabInArrivo = true;
   caricaChunk('tabelle.js', () => typeof vistaTabelleUI !== 'undefined').then(() => disegna(), e => console.warn('tabelle.js', e));
-  return h('div.tenue.piccolo', { role: 'status' }, 'Carico le tabelle…');
+  return scheletro('Carico le tabelle');
 }

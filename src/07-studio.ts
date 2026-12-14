@@ -536,7 +536,7 @@ function apriSposta(v: VocePiano, g: GiornoPiano, p: PkPiano): void {
 }
 
 function barra(fatte: number, tot: number, colore?: string): HTMLElement {
-  return h('div.barra-av', { role: 'progressbar', 'aria-valuenow': String(fatte), 'aria-valuemax': String(tot) }, h('div', { style: { width: (tot ? (fatte / tot) * 100 : 0) + '%', background: colore || 'var(--accento)' } }));
+  return h('div.barra-av', { role: 'progressbar', 'aria-valuenow': String(fatte), 'aria-valuemax': String(tot) }, h('div', { style: { transform: 'scaleX(' + (tot ? fatte / tot : 0).toFixed(3) + ')', background: colore || 'var(--accento)' } }));
 }
 /** Voce speciale che si avvia al tocco, in Oggi e nel Piano. v0.11: apre la simulazione; fase 12 (27/11): SIM in app (o da Drive),
  *  REV e la revisione del Pianificatore riaprono le sbagliate. U-056 allineamento (08/12): un solo criterio per le due viste. */

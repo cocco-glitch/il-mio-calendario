@@ -75,7 +75,7 @@ async function avviaSimulazione(fileId: string, nome: string, limite = Simulazio
   const aggiorna = () => {
     const resta = Math.max(0, fine - Date.now()), m = Math.floor(resta / 60000), s = Math.floor(resta / 1000) % 60;
     orologio.textContent = m + ':' + String(s).padStart(2, '0');
-    (barra.firstChild as HTMLElement).style.width = (100 - resta / (limite * 600)) + '%';
+    (barra.firstChild as HTMLElement).style.transform = 'scaleX(' + ((100 - resta / (limite * 600)) / 100).toFixed(4) + ')';   // 14/12: transform, non larghezza
     orologio.classList.toggle('ultimi', resta <= 10 * 60000);
     if (!avvisato10 && resta <= 10 * 60000 && limite > 10) { avvisato10 = true; avviso('⏱ Mancano 10 minuti.', 6000); }
     if (!scaduto && resta === 0) { scaduto = true; avviso('⏰ Tempo scaduto: chiudi il quiz e guarda il risultato (come all\'esame, le domande senza risposta contano sbagliate).', 12000); }
