@@ -9,7 +9,9 @@
 // Dati: Appunto.mano = { t: tratti, h: altezza, sf: sfondo }. Coordinate su una larghezza logica di 1000.
 // Tratto compatto: "colore|spessore|tipo|x,y,p x,y,p …" (tipo: p = penna, e = evidenziatore).
 
-interface Mano { t: string[]; h: number; sf: 'quadretti' | 'righe' | 'puntini' | 'bianco' | 'cornell' | 'esercizio'; im?: ImgMano[]; tm?: 'contrasto' | 'scuro'; }
+interface Mano { t: string[]; h: number; sf: 'quadretti' | 'righe' | 'puntini' | 'bianco' | 'cornell' | 'esercizio'; im?: ImgMano[]; tm?: 'contrasto' | 'scuro'; mp?: MappaMano[]; }
+/** 14/12 mappe sul foglio a mano: fascia riservata a tutta larghezza da y a y+h (unità del foglio); dentro non si scrive (chunk mappe-mano.js). */
+interface MappaMano { id: string; y: number; h: number }
 const LARG = 1000, PAGINA = 1414;   // v0.39.1: pagine A4 (1000 × 1414) una sotto l'altra
 
 // v0.39 tipi: p = stilografica (pressione), b = biro, m = matita, t = tratteggio, e = evidenziatore; 5° campo facoltativo = riempimento.
@@ -95,6 +97,11 @@ function disegnaMano(g: CanvasRenderingContext2D, m: Mano, scala: number, sfondo
     else { g.fillStyle = 'rgba(120,130,160,.12)'; g.fillRect(im.x * scala, im.y * scala, im.w * scala, im.h * scala); }
     if (!im.r) { g.strokeStyle = 'rgba(120,130,160,.35)'; g.lineWidth = 1; g.strokeRect(im.x * scala, im.y * scala, im.w * scala, im.h * scala); }
   }
+  if (sfondoPieno) for (const b of m.mp || []) {   // miniature ed esportazione: al posto della mappa, la sua cornice col titolo
+    const r = Stato.prendi<Rec & { titolo?: string }>(b.id);
+    g.strokeStyle = 'rgba(70,100,220,.55)'; g.lineWidth = 2; g.strokeRect(40 * scala, (b.y + 8) * scala, (LARG - 80) * scala, (b.h - 16) * scala);
+    g.fillStyle = '#1f2a44'; g.font = Math.round(26 * scala) + 'px system-ui, sans-serif'; g.fillText('Mappa: ' + (r && r.titolo || '—'), 60 * scala, (b.y + 50) * scala);
+  }
   g.lineCap = 'round'; g.lineJoin = 'round';
   const y0 = oy / scala - 40, y1 = (oy + vh) / scala + 40;
   for (const s of m.t) {
@@ -151,7 +158,7 @@ function immagineMano(m: Mano, larghezza = 1000): string {
   disegnaMano(cv.getContext('2d')!, m, s, true);
   return cv.toDataURL('image/png');
 }
-const manoVuota = (m?: Mano) => !m || (!m.t.length && !(m.im && m.im.length));
+const manoVuota = (m?: Mano) => !m || (!m.t.length && !(m.im && m.im.length) && !(m.mp && m.mp.length));
 
 // ---------- v0.36: allegati (PDF, slide, foto) ----------
 // PDF.js (Mozilla) viene caricato solo la prima volta che inserisci un PDF; le pagine diventano immagini

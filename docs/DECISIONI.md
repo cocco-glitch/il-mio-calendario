@@ -696,3 +696,11 @@ Scelta dell'utente: togliere il codice morto per liberare app.js (era a 2 B dal 
 - **Riporta in un appunto** · ramo → elenco con rientri, frase del legame davanti al figlio, collegamenti in fondo; destinazione: l'appunto di partenza, i recenti o uno nuovo.
 - **Ingressi** · «Mappa» nel «+» (Crea), «Nuova mappa» stabile nel tenuto premuto di Appunti, l'assistente capisce «crea una mappa su …».
 - Chunk: l'editor passa in `mappe-editor.js` (8 KB come `mappe.js`), così lista e Lettura non lo caricano.
+
+## Mappe sul foglio a mano (14/12/2026, richiesta dell'utente: «molto importante»)
+- **Stessa funzione della Lettura, sul foglio a mano** · la mappa vera a tutta larghezza sopra il foglio, che segue zoom e scorrimento; si collega da ⋯ › Inserisci › «Collega una mappa» (nessun tasto nuovo in barra).
+- **La scrittura sotto scende a blocco** · i tagli passano solo fra due righe (mai dentro un tratto, un allegato o un'altra mappa); tutto ciò che sta sotto si sposta intero dell'altezza della mappa, senza deformarsi; togliendola o spostandola, il buco si richiude.
+- **Fascia riservata** · dentro non si scrive (la parte di un tratto che ci entra si toglie) e non entra altro: lazo, Duplica, Incolla e allegati che ci finiscono ne escono in blocco dal lato più vicino.
+- **Tenuto premuto** · `lungo()`: Apri la mappa, Sposta (richiusa nel primo rettangolo, vibra, una linea mostra dove andrà; frecce, Invio, Esc), In cima al foglio, In fondo al foglio, Riporta in un appunto, Togli dal foglio. ↶ annulla tutto.
+- **Se la mappa cambia** · alla riapertura del foglio la fascia prende la nuova altezza e la scrittura sotto si adatta in blocco. Nelle miniature e nell'esportazione c'è una cornice col titolo.
+- Chunk nuovo `mappe-mano.js` ≤ 4 KB (`mano-editor.js` era a 19,3/20 KB), caricato solo se il foglio ha una mappa o se ne collega una.

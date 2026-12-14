@@ -199,3 +199,4 @@ suoni_matita 11 s
 piano_redesign 9 m
 mappe_editor 11 m
 mappe_appunti 9 m
+mappe_mano 10 m

@@ -427,7 +427,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     } catch (e: any) { avviso('Non riesco ad aprire «' + nome + '»: ' + (e && e.message || e), 8000); }
   }
   // F (09/12): gli strumenti dell'appunto stanno nel ⋯ della barra della penna (prima 5 pulsanti in più in una barra che scorreva)
-  const opzMano: OpzioniMano = { allaCarta: aggiungiCarta, extra: () => [
+  const opzMano: OpzioniMano = { allaCarta: aggiungiCarta, mappe: { da: ap.id, inserisci: t => aggiungiTesto(t) }, extra: () => [
     { testo: pieno ? '⤡ Esci dal tutto schermo' : '⤢ Tutto schermo', gruppo: 'Foglio', azione: () => { if (pieno) history.back(); else mettiPieno(true); } },
     { testo: '⌨ Leggi la mia scrittura (AI)', azione: leggiOra },   // U-090: ✨ è «Domande con l'AI»
     { testo: '📎 Inserisci PDF, slide, foto o testo', azione: () => void daBiblioteca() },

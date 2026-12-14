@@ -72,15 +72,16 @@ const salvaPrefMano = () => { try { localStorage.setItem('pref-mano', JSON.strin
 
 
 /** Editor a mano dentro un elemento (v0.36: tela «a finestra», zoom fino a 10×, righe di misura fissa, allegati). */
-interface OpzioniMano { allaCarta?: (riga: string) => void; extra?: () => VoceTendina[]; }
+interface OpzioniMano { allaCarta?: (riga: string) => void; extra?: () => VoceTendina[]; mappe?: OpzMappa; }   // mappe: le mappe concettuali sul foglio (solo Appunti, 14/12)
 function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia: () => void, sfondo?: Mano['sf'], opz: OpzioniMano | ((riga: string) => void) = {}): { dati: () => Mano; ridisegna: () => void; inserisci: (l: { s: string; w: number; h: number }[]) => void; barra: HTMLElement; aggiornaBarra: () => void } {
   const o: OpzioniMano = typeof opz === 'function' ? { allaCarta: opz } : opz;
   const allaCarta = o.allaCarta;
-  const m: Mano = iniziale ? { t: iniziale.t.slice(), h: iniziale.h, sf: iniziale.sf, im: (iniziale.im || []).slice(), ...(iniziale.tm ? { tm: iniziale.tm } : {}) } : { t: [], h: PAGINA, sf: sfondo || 'quadretti', im: [] };
-  type Foto = { t: string[]; im: ImgMano[] };
+  const m: Mano = iniziale ? { t: iniziale.t.slice(), h: iniziale.h, sf: iniziale.sf, im: (iniziale.im || []).slice(), ...(iniziale.tm ? { tm: iniziale.tm } : {}), ...(iniziale.mp ? { mp: iniziale.mp.slice() } : {}) } : { t: [], h: PAGINA, sf: sfondo || 'quadretti', im: [] };
+  type Foto = { t: string[]; im: ImgMano[]; mp?: MappaMano[] };
+  let fm: ReturnType<typeof ManoMappe.collega> | null = null;   // mappe sul foglio (chunk mappe-mano.js, conFm più sotto)
   const storia: Foto[] = [], futuro: Foto[] = [];
-  const foto = (): Foto => ({ t: m.t.slice(), im: (m.im || []).slice() });
-  const ripristina = (f: Foto) => { m.t = f.t; m.im = f.im; };
+  const foto = (): Foto => ({ t: m.t.slice(), im: (m.im || []).slice(), mp: m.mp });
+  const ripristina = (f: Foto) => { m.t = f.t; m.im = f.im; m.mp = f.mp; };
   let strumento: 'penna' | 'evid' | 'gomma' | 'lazo' | 'forma' = 'penna', colore = '#1f2a44', dito = !matchMedia('(pointer: fine), (hover: hover)').matches && !('ontouchstart' in window && navigator.maxTouchPoints > 1 && /iPad|Macintosh/.test(navigator.userAgent));
   let penna = false;   // diventa true alla prima Pencil vista: da lì il dito scorre soltanto
   const cv = h('canvas.mano-tela') as HTMLCanvasElement, g = cv.getContext('2d', { alpha: true })!;
@@ -156,7 +157,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
   function ridisegna(): void {
     rif = 0;
     allinea(); finestra(pag.scrollLeft, pag.scrollTop, 1, 99);
-    disegnaSel();
+    disegnaSel(); if (fm) fm.mostra();
   }
   pag.addEventListener('scroll', () => { if (!rif) rif = requestAnimationFrame(ridisegna); }, { passive: true });
   const pulisciVivo = () => { gv.setTransform(1, 0, 0, 1, 0, 0); gv.clearRect(0, 0, vivo.width, vivo.height); gv.setTransform(d, 0, 0, d, -pag.scrollLeft * d, -pag.scrollTop * d); };
@@ -370,6 +371,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
             // U-198: un tratto che attraversa il bordo perde la parte sulla pagina eliminata (prima restava intero e finiva sopra la pagina dopo)
             m.t = m.t.map(decodTratto).flatMap(t => t.p.some(inPag) ? tagliaTratto(t, inPag, sp) : [codTratto(t.c, t.w, t.k, t.p.map(sp), t.f)]);
             m.im = (m.im || []).filter(a => !(a.y >= y0 && a.y < y1)).map(a => ({ ...a, y: sposta1(a.y) }));
+            if (m.mp) m.mp = m.mp.filter(a => !(a.y >= y0 && a.y < y1)).map(a => ({ ...a, y: sposta1(a.y) }));
             m.h = Math.max(PAGINA, m.h - PAGINA); dimensiona(); cambia(); fs.chiudi(); pagine(); } }, '🗑')] : []))));
       }
     });
@@ -394,6 +396,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     if (!dx && !dy) return; salvaStoria();
     sel.forEach(i => { const t = decodTratto(m.t[i]); m.t[i] = codTratto(t.c, t.w, t.k, t.p.map(q => [q[0] + dx, q[1] + dy, q[2]]), t.f); });   // U-197: il riempimento segue la forma
     selIm.forEach(i => { const a = m.im![i]; m.im![i] = { ...a, x: a.x + dx, y: a.y + dy }; });
+    if (fm) fm.libera(Array.from(sel), Array.from(selIm));
     ridisegna(); cambia();
   }
   function annullaSel(): void { sel = new Set(); selIm = new Set(); poligono = null; spost = [0, 0]; disegnaSel(); aggiornaAzioni(); }
@@ -404,7 +407,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
       h('button.btn-testo', { onclick: () => { salvaStoria(); m.t = m.t.filter((_s, i) => !sel.has(i)); m.im = (m.im || []).filter((_s, i) => !selIm.has(i)); ridisegna(); cambia(); annullaSel(); } }, '🗑 Elimina'),
       h('button.btn-testo', { onclick: () => { APPUNTI_MANO = { t: Array.from(sel).map(i => m.t[i]), im: Array.from(selIm).map(i => m.im![i]) }; avviso('Copiato: incollalo con 📋 anche in un altro appunto', 2000); aggiornaBarra(); } }, '📄 Copia'),
       h('button.btn-testo', { onclick: () => { salvaStoria(); const nt = Array.from(sel).map(i => { const t = decodTratto(m.t[i]); return codTratto(t.c, t.w, t.k, t.p.map(q => [q[0] + 24, q[1] + 24, q[2]]), t.f); }); const ni = Array.from(selIm).map(i => ({ ...m.im![i], x: m.im![i].x + 24, y: m.im![i].y + 24 }));
-        const a = m.t.length, b = (m.im || []).length; m.t.push(...nt); m.im = (m.im || []).concat(ni); sel = new Set(nt.map((_x, k) => a + k)); selIm = new Set(ni.map((_x, k) => b + k)); ridisegna(); cambia(); aggiornaAzioni(); } }, '⧉ Duplica'),
+        const a = m.t.length, b = (m.im || []).length; m.t.push(...nt); m.im = (m.im || []).concat(ni); sel = new Set(nt.map((_x, k) => a + k)); selIm = new Set(ni.map((_x, k) => b + k)); if (fm) fm.libera(Array.from(sel), Array.from(selIm)); ridisegna(); cambia(); aggiornaAzioni(); } }, '⧉ Duplica'),
       ...(sel.size ? COLORI.concat(PREF_MANO.extra).map(c => h('button.mano-colore.piccolo', { 'aria-label': 'Ricolora', style: { background: c, width: '22px', height: '22px', minWidth: '22px', borderRadius: '50%' }, onclick: () => { salvaStoria(); sel.forEach(i => { const t = decodTratto(m.t[i]); m.t[i] = codTratto(c, t.w, t.k, t.p, t.f ? c : undefined); }); ridisegna(); cambia(); } })) : []),
       ...(allaCarta && sel.size ? [h('button.btn-testo', { onclick: () => cartaDaSelezione() }, '🃏 Diventa flashcard')] : []),
       h('button.btn-testo', { onclick: annullaSel }, 'Fine'));
@@ -570,7 +573,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     clearTimeout(timerTieni);
     if (strumento === 'forma') {
       const pts = formaDa(PREF_MANO.forma, puntoInizio || cur[0], ultimoGrezzo);
-      if (lungTratto(pts) > 6) m.t.push(codTratto(colore, spessore(), tipoK(), pts, riempi())); else storia.pop();
+      if (lungTratto(pts) > 6) { m.t.push(codTratto(colore, spessore(), tipoK(), pts, riempi())); if (fm) fm.taglia(); } else storia.pop();
       cur = null; tenuta = null; idPuntatore = -1; ridisegna(); cambia(); return;
     }
     if (!tenuta && strumento === 'penna' && PREF_MANO.scarab && eScarabocchio(cur) && cancellaSotto(cur)) { cur = null; idPuntatore = -1; ridisegna(); cambia(); avviso('Cancellato con lo scarabocchio', 1500); return; }
@@ -582,7 +585,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     else if (!tenuta && (PREF_MANO.auto || strumento === 'evid') && strumento !== 'gomma') {   // forma automatica / evidenziatore dritto
       const fr = riconosciForma(cur); if (fr && (strumento !== 'evid' || fr.nome === 'linea')) cur = fr.pts;
     }
-    if (strumento !== 'gomma') m.t.push(codTratto(colore, spessore(), tipoK(), cur));
+    if (strumento !== 'gomma') { m.t.push(codTratto(colore, spessore(), tipoK(), cur)); if (fm) fm.taglia(); }
     cur = null; tenuta = null; idPuntatore = -1; ridisegna(); cambia();
     clearTimeout(timerUguale); if (strumento === 'penna' && PREF_MANO.calcoli && Spiega.attiva) timerUguale = window.setTimeout(controllaUguale, 800);
   };
@@ -608,12 +611,13 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
     const occ = (m.im || []).reduce((mx, a) => Math.max(mx, a.y + a.h), 0);
     if (occ > y) y = occ + 20;
     m.im = m.im || [];
-    for (const x of l) { const w = LARG - 80, hh = Math.round(w * x.h / x.w); m.im.push({ s: x.s, x: 40, y, w, h: hh }); y += hh + 24; }
+    for (const x of l) { const w = LARG - 80, hh = Math.round(w * x.h / x.w); m.im.push({ s: x.s, x: 40, y, w, h: hh }); if (fm) fm.libera([], [m.im.length - 1]); y = m.im[m.im.length - 1].y + hh + 24; }
     if (y + 200 > m.h) m.h = Math.ceil((y + 400) / 100) * 100;
     dimensiona(); cambia();
   }
   const incolla = () => { const c = APPUNTI_MANO!; salvaStoria(); const dy = Math.round(pag.scrollTop / scala) + 40; const ys = c.t.flatMap(s => decodTratto(s).p.map(q => q[1])).concat(c.im.map(a => a.y)); const y0 = ys.length ? Math.min(...ys) : 0;
-        m.t.push(...c.t.map(s => { const t = decodTratto(s); return codTratto(t.c, t.w, t.k, t.p.map(q => [q[0], q[1] - y0 + dy, q[2]]), t.f); })); m.im = (m.im || []).concat(c.im.map(a => ({ ...a, y: a.y - y0 + dy }))); ridisegna(); cambia(); };
+        m.t.push(...c.t.map(s => { const t = decodTratto(s); return codTratto(t.c, t.w, t.k, t.p.map(q => [q[0], q[1] - y0 + dy, q[2]]), t.f); })); m.im = (m.im || []).concat(c.im.map(a => ({ ...a, y: a.y - y0 + dy })));
+        if (fm) fm.libera(c.t.map((_x, k) => m.t.length - c.t.length + k), c.im.map((_x, k) => m.im!.length - c.im.length + k)); ridisegna(); cambia(); };
   // --- barra strumenti ---
   const barra = h('div.mano-barra');
   const COLORI = ['#1f2a44', '#1c7ed6', '#e03131', '#2f9e44', '#f59f00'];
@@ -645,6 +649,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
       { testo: '📑 Pagine', gruppo: 'Foglio', azione: pagine },
       zoom !== 1 ? { testo: '🔍 Torna al 100%', gruppo: 'Foglio', azione: () => impostaZoom(1) } : null,
       APPUNTI_MANO ? { testo: '📋 Incolla', gruppo: 'Inserisci', azione: incolla } : null,
+      o.mappe ? { testo: '🗺 Collega una mappa', gruppo: 'Inserisci', azione: () => void conFm().then(x => x.inserisci()) } : null,
       ...extra.filter(v => v.gruppo !== 'Foglio').map(v => ({ ...v, gruppo: 'Inserisci' })),
       ...(penna ? [{ testo: '✏️ Penna attiva: il dito scorre', gruppo: 'Dito', azione: () => avviso('Con la penna il dito scorre il foglio e il palmo appoggiato non scrive.', 2500) }]
         : [{ testo: (dito ? '✓ ' : '') + '☝️ Dito: scrive', gruppo: 'Dito', attiva: dito, azione: () => usaDito(true) }, { testo: (dito ? '' : '✓ ') + '☝️ Dito: scorre', gruppo: 'Dito', attiva: !dito, azione: () => usaDito(false) }])]; };
@@ -704,9 +709,17 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
   contenitore.classList.add('mano-ospite');   // F: l'etichetta dello zoom si posiziona sul foglio (a tutto schermo resta fixed)
   contenitore.append(barra, pan, azioni, pag, zoomEti);   // v0.36: barra in alto (come Note), mai sopra il testo; F: lo zoom sta sul foglio
   requestAnimationFrame(dimensiona);
+  // 14/12 mappe sul foglio (chunk mappe-mano.js): si carica solo se il foglio ne ha una o quando se ne collega una
+  function conFm(): Promise<NonNullable<typeof fm>> {
+    return caricaChunk('mappe.js', () => typeof Mappe !== 'undefined').then(() => caricaChunk('mappe-mano.js', () => typeof ManoMappe !== 'undefined')).then(() => {
+      if (!fm) { fm = ManoMappe.collega({ m, box, pag, scala: () => scala, salvaStoria, cambia, ridisegna, opz: o.mappe || {} }); ridisegna(); }
+      return fm;
+    });
+  }
+  if (m.mp && m.mp.length) void conFm().catch((e: Error) => avviso('Le mappe del foglio non si caricano: ' + e.message));
   let ultimaL = 0, ultimaA = 0;
   const ro = new ResizeObserver(() => { const l = pag.clientWidth, a = pag.clientHeight; if (l && (Math.abs(l - ultimaL) > .5 || Math.abs(a - ultimaA) > .5)) { ultimaL = l; ultimaA = a; dimensiona(); } }); ro.observe(pag);
-  return { dati: () => ({ t: m.t.slice(), h: Math.max(1400, m.h), sf: m.sf, ...(m.tm ? { tm: m.tm } : {}), ...(m.im && m.im.length ? { im: m.im.slice() } : {}) }), ridisegna: dimensiona, inserisci, barra, aggiornaBarra };
+  return { dati: () => ({ t: m.t.slice(), h: Math.max(1400, m.h), sf: m.sf, ...(m.tm ? { tm: m.tm } : {}), ...(m.im && m.im.length ? { im: m.im.slice() } : {}), ...(m.mp && m.mp.length ? { mp: m.mp.slice() } : {}) }), ridisegna: dimensiona, inserisci, barra, aggiornaBarra };
 }
 
 /** ✨ Trascrive la pagina a mano: mostra il testo da controllare, poi lo aggiunge o sostituisce. */

@@ -1503,3 +1503,9 @@ button.mc-nodo { width: 100%; border-top: 0; border-right: 0; border-bottom: 0; 
 .mp-trascina { margin: 4px 8px 0; }
 @keyframes mpVibra { from { transform: rotate(-1deg); } to { transform: rotate(1deg); } }
 @media (prefers-reduced-motion: reduce) { .mp-sposta .mp-nodo { animation: none; outline: 2px dashed var(--accento); outline-offset: 3px; } }
+/* 14/12 mappe sul foglio a mano (chunk mappe-mano.js): fascia riservata a tutta larghezza, sopra l'inchiostro */
+.mano-mappa { position: absolute; z-index: 3; margin: 0; border-radius: var(--r-m); background: var(--sup); border: 1px solid var(--linea); overflow: hidden; }
+.mano-mappa .mp-statico { padding: 0; height: 100%; }
+.mano-mappa.mp-sposta { z-index: 4; border-color: transparent; background: none; overflow: visible; }
+.mano-posto { position: absolute; z-index: 2; border: 1px dashed var(--linea); border-radius: var(--r-m); pointer-events: none; }
+.mano-linea { position: absolute; z-index: 4; height: 0; border-top: 2px solid var(--accento); pointer-events: none; }

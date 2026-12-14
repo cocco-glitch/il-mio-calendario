@@ -256,11 +256,11 @@ const Mappe = (() => {
   }
 
   /** «Collega una mappa» dall'editor di un appunto: rende il titolo scelto (o quello della mappa nuova, alla chiusura). */
-  function scegli(): Promise<string | null> {
+  function scegli(sotto = 'Nell’appunto la vedi in Lettura; tienila premuta per spostarla.'): Promise<string | null> {
     const l = Stato.tutti<MappaRec>('mappa').sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 6);
-    return chiedi('Collega una mappa', [...l.map(x => ({ testo: x.titolo, valore: x.id })), { testo: 'Nuova mappa', valore: 'nuova' }], 'Nell’appunto la vedi in Lettura; tienila premuta per spostarla.').then(v =>
+    return chiedi('Collega una mappa', [...l.map(x => ({ testo: x.titolo, valore: x.id })), { testo: 'Nuova mappa', valore: 'nuova' }], sotto).then(v =>
       v === 'nuova' ? new Promise<string | null>(ok => apriMappa(undefined, { fine: x => ok(x ? x.titolo : null) })) : v ? Stato.prendi<MappaRec>(v)?.titolo || null : null);
   }
 
-  return { svgN, traccia, bordi, LEGGIBILE, riporta, miniatura, incorpora, scegli };
+  return { svgN, traccia, bordi, LEGGIBILE, riporta, miniatura, incorpora, scegli, statico, trova };
 })();
