@@ -41,9 +41,10 @@ try:
         ok(pg.evaluate("() => window.__zona === document.querySelector('.qz [role=status].solo-lettori') && window.__zona.isConnected"),
            'la zona sopravvive al ridisegno (stesso nodo: altrimenti il lettore non annuncia)')
         ok(pg.get_attribute('.qz-metro', 'aria-label') == '0 corrette, 1 sbagliate, %d da fare' % (n - 1), 'puntini con testo dopo l\'errore')
-        st = pg.evaluate("""() => { const ko = getComputedStyle(document.querySelector('.qz-metro .ko')), ora = getComputedStyle(document.querySelector('.qz-metro .ora') || document.querySelector('.qz-metro span'));
-            return { sfondo: ko.backgroundColor, bordo: ko.outlineStyle + ' ' + ko.outlineWidth + ' ' + ko.outlineOffset }; }""")
-        ok(st['sfondo'] in ('rgba(0, 0, 0, 0)', 'transparent') and st['bordo'] == 'solid 2px -2px', 'sbagliata = puntino vuoto con bordo interno (non solo colore): ' + str(st))
+        # R13 A, allineamento 4 (14/12): righello a tacche; la forma resta: sbagliata = tacca vuota con bordo interno
+        st = pg.evaluate("""() => { const ko = getComputedStyle(document.querySelector('.qz-metro .ko'), '::before');
+            return { sfondo: ko.backgroundColor, bordo: ko.boxShadow }; }""")
+        ok(st['sfondo'] in ('rgba(0, 0, 0, 0)', 'transparent') and 'inset' in st['bordo'], 'sbagliata = tacca vuota con bordo interno (non solo colore): ' + str(st))
         # la zona è invisibile ma non display:none (altrimenti non viene letta)
         r = pg.evaluate("() => { const z = document.querySelector('.qz [role=status].solo-lettori'), s = getComputedStyle(z), q = z.getBoundingClientRect(); return [s.display, s.visibility, q.width, q.height]; }")
         ok(r[0] != 'none' and r[1] != 'hidden' and r[2] <= 1 and r[3] <= 1, 'zona nascosta alla vista ma leggibile: ' + str(r))
@@ -51,8 +52,8 @@ try:
         # seconda domanda: l'annuncio cambia di nuovo
         pg.click('[data-az=avanti]'); pg.wait_for_selector('.qz-domanda')
         ok(pg.evaluate("() => !!document.querySelector('.qz-metro .ora')"), 'puntino attuale presente')
-        st2 = pg.evaluate("() => getComputedStyle(document.querySelector('.qz-metro .ora')).outlineStyle")
-        ok(st2 == 'solid', 'puntino attuale cerchiato: ' + st2)
+        st2 = pg.evaluate("() => { const o = getComputedStyle(document.querySelector('.qz-metro .ora'), '::before'), v = getComputedStyle(document.querySelector('.qz-metro span:not(.ora):not(.ok):not(.ko)') || document.querySelector('.qz-metro span'), '::before'); return [parseFloat(o.height), parseFloat(v.height)]; }")
+        ok(st2[0] > st2[1], 'tacca attuale più alta delle altre (forma, non solo colore): %s' % st2)
         pg.click('[data-cert="2"]')
         if pg.locator('.qz-opz-b').count():
             pg.locator('.qz-opz-b').first.click()
