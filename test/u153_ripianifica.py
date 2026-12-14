@@ -27,12 +27,13 @@ def apri(pg, quando):
     pg.evaluate(COPIA)
 
 def vista(pg, dove, piano=None):
-    # niente attese fisse: si tolgono indicatore e fogli, poi si aspetta l'indicatore ridisegnato
-    pg.evaluate("document.querySelectorAll('.foglio-sfondo, .visore, dialog, .indicatore-riga, .indicatore').forEach(x => x.remove())")
+    # niente attese fisse: si tolgono indicatore, righello e fogli, poi si aspetta quello ridisegnato
+    # (dal passo 3 del redesign il Piano mostra il righello del piano scelto, con i ritardi di quel piano soltanto)
+    pg.evaluate("document.querySelectorAll('.foglio-sfondo, .visore, dialog, .indicatore-riga, .indicatore, .piano-righello').forEach(x => x.remove())")
     if dove == 'oggi': pg.evaluate("vai('oggi')")
     else: pg.evaluate("UI.studioPiano = %s; vaiStudio('piano')" % ("'%s'" % piano if piano else 'null'))
-    pg.wait_for_function("UI.scheda === '%s' && !!document.querySelector('.indicatore')" % dove)
-    if piano: pg.wait_for_selector('.chip.attivo:has-text("Copia U-153")')
+    pg.wait_for_function("UI.scheda === '%s' && !!document.querySelector('%s')" % (dove, '.indicatore' if dove == 'oggi' else '.piano-righello'))
+    if piano: pg.wait_for_selector('.piano-testa .piano-nome:has-text("Copia U-153")')
 
 def voci_esame(pg):
     return pg.evaluate("MenuLungo.esame().filter(Boolean).map(v => v.t)")
@@ -63,12 +64,16 @@ with sync_playwright() as p:
     for dove in ('oggi', 'studio'):
         vista(pg, dove)
         ok(pg.locator('button.ripianifica').count() == 0, 'A %s: «Ripianifica» non proposto' % dove)
-        ind = pg.locator('.indicatore.ritardo').first.inner_text() if pg.locator('.indicatore.ritardo').count() else ''
-        ok(('In ritardo di %d step' % tutti) in ind and pg.locator('.ritardo-quali').count() == 1, 'A %s: restano «In ritardo di %d step» e «Quali»' % (dove, tutti))
+        if dove == 'oggi':
+            ind = pg.locator('.indicatore.ritardo').first.inner_text() if pg.locator('.indicatore.ritardo').count() else ''
+            ok(('In ritardo di %d step' % tutti) in ind and pg.locator('.ritardo-quali').count() == 1, 'A oggi: restano «In ritardo di %d step» e «Quali»' % tutti)
+        else:   # il righello del Piano conta i ritardi del piano principale
+            ind = pg.locator('.piano-righello .righello-stato').inner_text()
+            ok(('Indietro di %d step' % n) in ind and pg.locator('.piano-righello .ritardo-quali').count() == 1, 'A studio: righello «Indietro di %d step» e «Quali» (%s)' % (n, ind))
     ok(pg.evaluate("Ripianifica.inRitardo(ymd(new Date()), Studio.pkPiani().find(p => p.id === 'gen-u153')).length") > 0, 'A: la copia generata ha step in ritardo')
     vista(pg, 'studio', 'gen-u153')
-    ok(pg.locator('.chip.attivo', has_text='Copia U-153').count() == 1, 'A: piano scelto = copia generata')
-    ok(pg.locator('button', has_text='Ripianifica i ritardi di questo piano').count() == 0, 'A piano scelto: «Ripianifica i ritardi di questo piano» non proposto')
+    ok(pg.locator('.piano-testa .piano-nome', has_text='Copia U-153').count() == 1, 'A: piano scelto = copia generata')
+    ok(pg.locator('.piano-righello button.ripianifica').count() == 0, 'A piano scelto: «Ripianifica» del righello non proposto')
     ok('Ripianifica i ritardi' not in voci_esame(pg), 'A menu esame: niente «Ripianifica i ritardi» (%s)' % voci_esame(pg))
     # il foglio resta raggiungibile dal tocco prolungato sull'esame: deve dire la verità
     vista(pg, 'oggi')
@@ -97,7 +102,7 @@ with sync_playwright() as p:
         vista(pg, dove)
         ok(pg.locator('button.ripianifica').count() == 1, 'B %s: «Ripianifica» proposto' % dove)
     vista(pg, 'studio', 'gen-u153')
-    ok(pg.locator('button', has_text='Ripianifica i ritardi di questo piano').count() == 1, 'B piano scelto: «Ripianifica i ritardi di questo piano» proposto')
+    ok(pg.locator('.piano-righello button.ripianifica').count() == 1, 'B piano scelto: «Ripianifica» del righello proposto')
     vista(pg, 'oggi')
     pg.locator('button.ripianifica').click(); pg.wait_for_selector('.foglio')
     t = pg.locator('.foglio-testa button').all_inner_texts()

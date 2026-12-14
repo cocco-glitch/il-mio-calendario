@@ -756,7 +756,7 @@ function righelloPiano(p: PkPiano): HTMLElement {
   const dove = !N ? 'Piano senza giorni' : oggiK < date[0] ? 'Inizia il ' + breve(date[0]) : oggiK > date[N - 1] ? 'Finito il ' + breve(date[N - 1]) : 'Giorno ' + i + ' di ' + N;
   const stato = tardi.length ? (tardi.length === 1 ? 'Indietro di 1 step' : 'Indietro di ' + tardi.length + ' step') : oggiK < (date[0] || '') ? 'Non ancora iniziato' : 'In pari con il piano';
   const principale = p.id === (Studio.pkPiano() || { id: '' }).id;
-  const rip = tardi.length && Ripianifica.fattibile(oggiK, p) ? h('button.btn-testo', { type: 'button', onclick: () => apriRipianifica(principale ? undefined : p) }, icona('ripeti', 16), 'Ripianifica') : null;
+  const rip = tardi.length && Ripianifica.fattibile(oggiK, p) ? h('button.btn-testo.ripianifica', { type: 'button', onclick: () => apriRipianifica(principale ? undefined : p) }, icona('ripeti', 16), 'Ripianifica') : null;
   return h('section.piano-righello', { 'aria-label': 'Andamento del piano' },
     h('div.righello-testa', null, h('strong', null, dove), N ? h('span.tenue', null, breve(date[0]) + ' → ' + breve(date[N - 1])) : null),
     barraRighello(p),

@@ -1125,7 +1125,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .voce-sotto .sync-pallino { display: inline-block; margin-right: 6px; vertical-align: 1px; }
 .ritardo-quali { order: 0; flex-basis: auto; }
 .ritardo-quali[open] { order: 3; flex-basis: 100%; }
-.ritardo-quali summary, .indicatore-riga .ripianifica, .oggi-modo .btn-testo { min-height: 44px; }
+.ritardo-quali summary, .indicatore-riga .ripianifica, .piano-righello .ripianifica, .oggi-modo .btn-testo { min-height: 44px; }
 .cq-studio .ico { vertical-align: -3px; margin-right: 4px; }
 .fonti-prepara { max-width: 760px; margin: auto; padding: 12px; }
 .fonti-prepara input, .fonti-prepara select { max-width: 100%; }
