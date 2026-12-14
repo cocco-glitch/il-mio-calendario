@@ -69,7 +69,7 @@ with sync_playwright() as p:
             ok(('In ritardo di %d step' % tutti) in ind and pg.locator('.ritardo-quali').count() == 1, 'A oggi: restano «In ritardo di %d step» e «Quali»' % tutti)
         else:   # il righello del Piano conta i ritardi del piano principale
             ind = pg.locator('.piano-righello .righello-stato').inner_text()
-            ok(('Indietro di %d step' % n) in ind and pg.locator('.piano-righello .ritardo-quali').count() == 1, 'A studio: righello «Indietro di %d step» e «Quali» (%s)' % (n, ind))
+            ok(('In ritardo di %d step' % n) in ind and pg.locator('.piano-righello .ritardo-quali').count() == 1, 'A studio: righello «In ritardo di %d step» e «Quali» (%s)' % (n, ind))
     ok(pg.evaluate("Ripianifica.inRitardo(ymd(new Date()), Studio.pkPiani().find(p => p.id === 'gen-u153')).length") > 0, 'A: la copia generata ha step in ritardo')
     vista(pg, 'studio', 'gen-u153')
     ok(pg.locator('.piano-testa .piano-nome', has_text='Copia U-153').count() == 1, 'A: piano scelto = copia generata')

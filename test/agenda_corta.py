@@ -18,7 +18,7 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 
-GIORNI = "() => Array.from(document.querySelectorAll('.agenda .agenda-giorno'), g => g.querySelector('.agenda-num').textContent + '|' + g.querySelector('.agenda-sett').textContent)"
+GIORNI = "() => Array.from(document.querySelectorAll('.agenda .agenda-giorno'), g => g.dataset.data)"
 
 with sync_playwright() as p:
     b = p.chromium.launch()

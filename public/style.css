@@ -922,7 +922,7 @@ body.mano-pieno .tabbar, body.mano-pieno .fab { display: none !important; }
 .mano-barra.chiusa { width: max-content; max-width: 100%; }
 .mano-barra > * { animation: manoApri var(--mv-breve) ease-out; }
 /* v0.41 standard menu a tendina */
-.tendina-btn { min-width: 40px; height: 40px; border-radius: var(--r-m); background: var(--sup2); color: var(--testo); font-size: 17px; display: inline-grid; place-items: center; flex: none; }
+.tendina-btn { min-width: 44px; height: 44px; border-radius: var(--r-m); background: var(--sup2); color: var(--testo); font-size: 17px; display: inline-grid; place-items: center; flex: none; }
 .tendina-btn[aria-expanded="true"] { outline: 2px solid var(--accento-testo); }
 .tendina-menu { position: fixed; z-index: var(--z-menu); min-width: 200px; max-width: min(320px, 92vw); max-height: 75vh; overflow: auto; padding: 6px; border-radius: var(--r-m); background: var(--vetro-forte, var(--sup)); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid var(--linea); box-shadow: var(--elev-3); animation: tendinaApri var(--mv-breve) var(--curva); transform-origin: var(--ox, 100%) var(--oy, 0); }
 .tendina-menu button { display: block; width: 100%; text-align: left; padding: 11px 12px; border-radius: var(--r-s); font-size: 15px; color: var(--testo); background: none; }
@@ -1108,7 +1108,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .ritardo-quali summary { cursor: pointer; min-height: 32px; display: inline-flex; align-items: center; color: var(--accento-testo); font-weight: 600; }
 .ritardo-quali p { margin: 2px 0 4px; color: var(--tenue); line-height: 1.5; }
 .titolo-step { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.tendina-btn.selettore-step { display: inline-flex; height: auto; min-height: 40px; padding: 0 14px; white-space: nowrap; font-weight: 600; font-size: inherit; }
+.tendina-btn.selettore-step { display: inline-flex; height: auto; min-height: 44px; padding: 0 14px; white-space: nowrap; font-weight: 600; font-size: inherit; }
 /* Redesign blocco 5 (27/11): fumetto degli aiuti, ancorato al pulsante (--freccia = punta verso il centro dell'àncora). */
 .aiuti-btn { font-weight: 600; font-size: var(--t-3); color: var(--accento-testo); }
 .aiuto { position: fixed; z-index: var(--z-avvisi); width: min(300px, calc(100vw - 16px)); padding: 12px 14px; border-radius: var(--r-m);
@@ -1431,8 +1431,9 @@ button.mc-nodo { width: 100%; border-top: 0; border-right: 0; border-bottom: 0; 
 .agenda-mese { font-size: 12px; color: var(--tenue); }
 .piano-lista .agenda-giorno.oggi { box-shadow: inset 3px 0 0 var(--accento), var(--ombra); }
 .piano-lista .agenda-giorno.oggi .agenda-sett { color: var(--accento-testo); }
-.piano-lista .voce-pagine { display: block; margin-top: 4px; }
-.piano-lista .st-azioni { min-width: 44px; height: 44px; background: none; color: var(--tenue); }
+/* allineamento (14/12): linguetta delle pagine e ⋯ di riga quieto anche in Oggi e nell'Agenda (rigaStudio) */
+.voce-pagine { display: block; margin-top: 4px; }
+.st-azioni { min-width: 44px; height: 44px; background: none; color: var(--tenue); }
 .piano-lista .spunta { position: relative; }
 .piano-lista .spunta::before { content: ""; position: absolute; inset: -9px; }   /* bersaglio di 44 px, il cerchio resta di 26 */
 .piano-lista .cl-conto { margin-top: 4px; padding: 0; background: none; font-weight: 400; }

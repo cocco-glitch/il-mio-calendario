@@ -437,6 +437,7 @@ function vistaAgenda(): HTMLElement {
   const nuova = agendaCaricata.da !== chiave || rientro;
   if (nuova) agendaCaricata = { da: chiave, giorni: AGENDA_PRIMO };
   const lista = h('div.agenda');
+  let agendaMese = -1;   // mese dell'ultimo giorno disegnato: i blocchi successivi proseguono la stessa lista
   const blocco = (dal: number, al: number, tetto: number) => {
     const mappa = perGiorno(piuGiorni(da, dal), piuGiorni(da, al)), giorni: HTMLElement[] = [];
     let voci = 0;
@@ -444,10 +445,13 @@ function vistaAgenda(): HTMLElement {
       const g = piuGiorni(da, i);
       const occ = mappa.get(ymd(g)) || [], tasks = taskDelGiorno(g), st = Studio.vociDelGiorno(g), tb = righeDelGiorno(g);   // D13: anche le righe datate delle tabelle
       if (!occ.length && !tasks.length && !st.length && !tb.length) continue;
-      giorni.push(h('div.agenda-giorno' + (stessoGiorno(g, oggi()) ? '.oggi' : ''), null,
+      giorni.push(h('div.agenda-giorno' + (stessoGiorno(g, oggi()) ? '.oggi' : ''), { 'data-data': ymd(g) },   // come nel Piano
         h('button.agenda-data', { onclick: () => vai('cal', 'giorno', g) },
-          h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, fmt(g, { weekday: 'short' }) + ' · ' + fmt(g, { month: 'short' }))),
+          h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, fmt(g, { weekday: 'short' })),
+          // allineamento al Piano (14/12): il mese solo al primo giorno della lista e quando cambia, non ripetuto in ogni giorno
+          g.getMonth() !== agendaMese ? h('span.agenda-mese', null, fmt(g, { month: 'short' })) : null),
         h('div.agenda-voci', null, st.map(rigaStudio), tb.map(rigaTabellaGiorno), occ.map(o => rigaOcc(o, g)), tasks.map(rigaTask))));
+      agendaMese = g.getMonth();
       voci += st.length + occ.length + tasks.length + tb.length;
       if (voci >= tetto) return { giorni, fine: i + 1 };
     }

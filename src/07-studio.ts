@@ -546,11 +546,12 @@ function voceAvviabile(v: VocePiano): boolean {
 /** Riga "blocco studio" per Oggi / calendario. */
 function rigaStudio(x: VoceGiorno): HTMLElement {
   const raff = x.p.modo === 'raffinamento', fatto = !x.v.speciale && Studio.stepFatto(x.v.k, x.p), t = Studio.trovaSotto(x.v.k.replace(/^G2-/, ''));
-  const sim = voceAvviabile(x.v);
+  const sim = voceAvviabile(x.v), pag = x.v.speciale ? '' : pagineStep(x.v.k);   // allineamento al Piano (14/12): le pagine in linguetta
   const riga = lungo(h('button.voce-lista', { onclick: () => { if (sim) { conMotoreStudio(() => ComponiQuiz.daVoce(x.p, x.v)); return; } if (t) vaiStudio('schede', { sub: t.sub.k, step: t.pk.id }); else vaiStudio('piano', { piano: x.p.id }); } },
     h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }),
     h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + Studio.nomeVoce(x.v)),
-      h('span.voce-sotto', null, sottoVoce(x.v, x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p)), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''))), () => sim ? MenuLungo.esame() : MenuLungo.voce(x.v, x.p, x.g), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
+      h('span.voce-sotto', null, sottoVoce(x.v, x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p)), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''),
+      pag ? h('span.voce-pagine', null, h('span.linguetta', { title: 'Pagine del libro' }, pag)) : null)), () => sim ? MenuLungo.esame() : MenuLungo.voce(x.v, x.p, x.g), x.v.speciale ? x.v.t : Studio.etichetta(x.v.k));
   // U-056 (08/12): le azioni stanno nel ⋯ accanto alla riga (le stesse del tocco prolungato), non più in fila sotto: nell'Agenda erano 142 «Quiz»
   return x.v.speciale ? riga : h('div.riga-azioni', { onclick: (e: Event) => { if (e.target === e.currentTarget) riga.click(); } }, riga, MenuLungo.tendinaVoce(x.v, x.p, x.g));
 }
@@ -754,7 +755,7 @@ function righelloPiano(p: PkPiano): HTMLElement {
   const date = Array.from(giorni.keys()).sort(), N = date.length, i = date.filter(d => d <= oggiK).length;
   const breve = (d: string) => fmt(daYmd(d), { day: 'numeric', month: 'short' });
   const dove = !N ? 'Piano senza giorni' : oggiK < date[0] ? 'Inizia il ' + breve(date[0]) : oggiK > date[N - 1] ? 'Finito il ' + breve(date[N - 1]) : 'Giorno ' + i + ' di ' + N;
-  const stato = tardi.length ? (tardi.length === 1 ? 'Indietro di 1 step' : 'Indietro di ' + tardi.length + ' step') : oggiK < (date[0] || '') ? 'Non ancora iniziato' : 'In pari con il piano';
+  const stato = tardi.length ? 'In ritardo di ' + tardi.length + ' step' : oggiK < (date[0] || '') ? 'Non ancora iniziato' : 'In pari con il piano';
   const principale = p.id === (Studio.pkPiano() || { id: '' }).id;
   const rip = tardi.length && Ripianifica.fattibile(oggiK, p) ? h('button.btn-testo.ripianifica', { type: 'button', onclick: () => apriRipianifica(principale ? undefined : p) }, icona('ripeti', 16), 'Ripianifica') : null;
   return h('section.piano-righello', { 'aria-label': 'Andamento del piano' },

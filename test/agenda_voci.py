@@ -56,7 +56,7 @@ with sync_playwright() as p:
     pg.wait_for_function("""g => { const s = document.querySelector('.agenda-altro');
       if (document.querySelectorAll('.agenda .agenda-giorno').length >= g || !s) return true;
       s.scrollIntoView(); return false; }""", arg=GIORNI, polling=100, timeout=15000)
-    titoli = pg.evaluate("() => Array.from(document.querySelectorAll('.agenda .agenda-giorno'), g => g.querySelector('.agenda-num').textContent + '|' + g.querySelector('.agenda-sett').textContent)")
+    titoli = pg.evaluate("() => Array.from(document.querySelectorAll('.agenda .agenda-giorno'), g => g.dataset.data)")
     ok(len(titoli) >= GIORNI and len(titoli) == len(set(titoli)), '5: arrivano tutti i %d giorni senza doppioni (%d, unici %d)' % (GIORNI, len(titoli), len(set(titoli))))
     primi = pg.evaluate("() => Array.from(document.querySelectorAll('.agenda .agenda-giorno'), g => { const t = Array.from(g.querySelectorAll('*')).find(e => !e.children.length && /^Fitto \\d+\\.\\d+$/.test(e.textContent)); return t ? +t.textContent.slice(6).split('.')[0] : -1; })")
     ok(primi[:GIORNI] == list(range(GIORNI)), '5: giorni in ordine (%s…)' % primi[:6])
