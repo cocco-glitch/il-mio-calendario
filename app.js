@@ -3202,7 +3202,7 @@ const Privacy = (() => {
         const br = /Edg\//.test(u) ? 'Edge' : /CriOS|Chrome/.test(u) ? 'Chrome' : /FxiOS|Firefox/.test(u) ? 'Firefox' : /Safari/.test(u) ? 'Safari' : '';
         return tipo + (br ? ' · ' + br : '');
     }
-    const SENSIBILI = ['imc-ai-keys', 'imc-groq-chiave', 'imc-gemini-chiave', 'imc-ai-uso', 'imc-gcal-inviati'];
+    const SENSIBILI = ['imc-ai-keys', 'imc-groq-chiave', 'imc-gemini-chiave', 'imc-ai-uso', 'imc-gcal-inviati', 'imc-claude-chiave', 'imc-claude-uso'];
     const TIENI = new Set([KDEV, 'imc-records', 'pref-mano', 'imc-quiz-modo']);
     function pulisciLocalStorage(tutto) {
         const via = [];
@@ -7064,11 +7064,11 @@ const ARCHETIPI_DISCIPLINARI = {
         modelliConsigliati: ['openai/gpt-oss-120b', 'qwen/qwen3-32b', 'DeepSeek-R1-Distill-Llama-70B'], modalitaDomandaAbilitate: ['mcq', 'fill', 'sequenza'], pluginLocaleId: 'diagnosticaStemDimensionale' },
     scienze_sperimentali: { id: 'scienze_sperimentali', etichetta: 'Scienze Sperimentali & Mediche', catenaProviderPreferita: ['gemini', 'groq', 'cohere', 'github'],
         modelliConsigliati: ['gemini-2.5-flash', 'qwen/qwen3-32b', 'command-a-03-2025'], modalitaDomandaAbilitate: ['mcq', 'fill', 'abbinamento', 'sequenza'], pluginLocaleId: 'diagnosticaScienzeCompartimenti' },
-    umanistico_storico: { id: 'umanistico_storico', etichetta: 'Storia, Filosofia & Scienze Umane', catenaProviderPreferita: ['cohere', 'gemini', 'github', 'groq', 'xkiro'],
+    umanistico_storico: { id: 'umanistico_storico', etichetta: 'Storia, Filosofia & Scienze Umane', catenaProviderPreferita: ['cohere', 'gemini', 'github', 'groq'],
         modelliConsigliati: ['command-a-03-2025', 'gemini-2.5-flash', 'gpt-4o'], modalitaDomandaAbilitate: ['mcq', 'sequenza', 'abbinamento', 'risposta_aperta_rubrica'], pluginLocaleId: 'diagnosticaCronologiaCausalita' },
-    giuridico_economico: { id: 'giuridico_economico', etichetta: 'Diritto, Economia & Concorsi', catenaProviderPreferita: ['gemini', 'groq', 'xkiro', 'cohere', 'github'],
+    giuridico_economico: { id: 'giuridico_economico', etichetta: 'Diritto, Economia & Concorsi', catenaProviderPreferita: ['gemini', 'groq', 'cohere', 'github'],
         modelliConsigliati: ['gemini-2.5-flash', 'moonshotai/kimi-k3-agent', 'command-a-03-2025'], modalitaDomandaAbilitate: ['mcq', 'fill', 'abbinamento'], pluginLocaleId: 'diagnosticaNormativaEccezioni' },
-    lingue_letteratura: { id: 'lingue_letteratura', etichetta: 'Lingue Straniere & Letteratura', catenaProviderPreferita: ['groq', 'gemini', 'xkiro', 'cohere'],
+    lingue_letteratura: { id: 'lingue_letteratura', etichetta: 'Lingue Straniere & Letteratura', catenaProviderPreferita: ['groq', 'gemini', 'cohere'],
         modelliConsigliati: ['moonshotai/kimi-k3-agent', 'llama-3.3-70b-versatile', 'gemini-2.5-flash'], modalitaDomandaAbilitate: ['fill', 'mcq', 'abbinamento', 'risposta_aperta_rubrica'], pluginLocaleId: 'diagnosticaMorfologiaLevenshtein' },
     informatica_coding: { id: 'informatica_coding', etichetta: 'Informatica, Coding & Sistemi', catenaProviderPreferita: ['groq', 'github', 'gemini'],
         modelliConsigliati: ['qwen/qwen3-32b', 'gpt-4o', 'gemini-2.5-flash'], modalitaDomandaAbilitate: ['mcq', 'fill', 'sequenza'], pluginLocaleId: 'diagnosticaSintassiAST' },
@@ -8722,14 +8722,14 @@ const Generatori = (() => {
 })();
 
 const IA = (() => {
-    const PROVS = ['groq', 'gemini', 'xkiro', 'cohere', 'requesty'];
-    const ALTRI = ['xkiro', 'cohere', 'requesty'];
-    const NOMI = { groq: 'Groq', gemini: 'Gemini', xkiro: 'xkiro', cohere: 'Cohere', requesty: 'Requesty' };
-    const RITIRATI = ['mistral', 'openrouter'];
+    const PROVS = ['groq', 'gemini', 'cohere'];
+    const ALTRI = ['cohere'];
+    const NOMI = { groq: 'Groq', gemini: 'Gemini', cohere: 'Cohere' };
+    const RITIRATI = ['mistral', 'openrouter', 'xkiro', 'requesty'];
     const eProv = (p) => PROVS.includes(p);
     const BASE = {
-        groq: 'https://api.groq.com/openai/v1', gemini: 'https://generativelanguage.googleapis.com/v1beta/openai', xkiro: 'https://api.xkiro.com/v1',
-        cohere: 'https://api.cohere.ai/compatibility/v1', requesty: 'https://router.requesty.ai/v1'
+        groq: 'https://api.groq.com/openai/v1', gemini: 'https://generativelanguage.googleapis.com/v1beta/openai',
+        cohere: 'https://api.cohere.ai/compatibility/v1'
     };
     const KK = 'imc-ai-keys', LEG = { groq: 'imc-groq-chiave', gemini: 'imc-gemini-chiave' };
     const ls = (k) => { try {
@@ -8738,6 +8738,7 @@ const IA = (() => {
     catch (_) {
         return null;
     } };
+    const CLAUDE = 'https://api.anthropic.com/v1/messages', claude = () => !!ls('imc-claude-chiave');
     const lsScrivi = (k, v) => { try {
         if (v)
             localStorage.setItem(k, v);
@@ -8805,34 +8806,33 @@ const IA = (() => {
     const PATTERN = {
         groq: { micro: [/gpt-oss-20b/, /gpt-oss/, /8b-instant/], genera: [/gpt-oss-120b/, /gpt-oss/], revisiona: [/gpt-oss-120b/, /gpt-oss/], veloce: [/gpt-oss-20b/, /gpt-oss/], visione: [/qwen.*(vl|\d\.\d+-\d+b)/, /scout|maverick|vision/] },
         gemini: { micro: [/flash-lite/], genera: [/flash-lite/, /gemini-\d.*flash(?!-lite)/], veloce: [/flash-lite/, /flash/], lungo: [/flash-lite/, /gemini-\d.*flash(?!-lite)/, /pro/], visione: [/flash-lite/, /gemini-\d.*flash(?!-lite)/], revisiona: [/hydrogen|pro/, /flash(?!-lite)/] },
-        xkiro: { micro: [/nemotron/, /deepseek/], genera: [/deepseek-v\d.*pro/, /kimi/, /nemotron/], revisiona: [/kimi/, /deepseek/], veloce: [/nemotron/, /deepseek/], lungo: [/kimi/, /deepseek/], visione: [/nemotron.*-vl/, /-vl\b/] },
         cohere: { genera: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/, /command/], revisiona: [/command-a(?!.*(vision|reasoning|translate))/, /command-r-plus/] },
-        requesty: { genera: [/gemini.*flash(?!-lite)/, /gpt-.*mini/, /llama/], revisiona: [/gemini.*flash(?!-lite)/, /gpt-.*mini/], veloce: [/flash-lite|mini|small/] },
     };
-    const XKIRO_FREE = ['deepseek/deepseek-v4-pro-0813', 'moonshotai/kimi-k3-agent', 'nvidia/nemotron-3.5-super-vl'];
     const RISERVA = {
         groq: { micro: ['openai/gpt-oss-20b', 'llama-3.1-8b-instant'], genera: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], revisiona: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], veloce: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'], visione: ['qwen/qwen3.8-27b'] },
         gemini: { micro: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'], genera: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], veloce: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], lungo: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], visione: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'], revisiona: ['gemini-4-hydrogen', 'gemini-3.8-flash'] },
-        xkiro: { micro: ['nvidia/nemotron-3.5-super-vl'], genera: [...XKIRO_FREE], revisiona: ['moonshotai/kimi-k3-agent', 'deepseek/deepseek-v4-pro-0813'], veloce: ['nvidia/nemotron-3.5-super-vl', 'deepseek/deepseek-v4-pro-0813'],
-            lungo: ['moonshotai/kimi-k3-agent', 'deepseek/deepseek-v4-pro-0813'], visione: ['nvidia/nemotron-3.5-super-vl'] },
-        cohere: {}, requesty: {},
+        cohere: {},
     };
     const CATENA = {
-        veloce: ['groq', 'gemini', 'xkiro', 'requesty'],
-        genera: ['gemini', 'groq', 'xkiro', 'requesty', 'cohere'],
-        revisiona: ['groq', 'gemini', 'xkiro', 'cohere', 'requesty'], lungo: ['gemini', 'xkiro'], visione: ['gemini', 'groq', 'xkiro'],
-        micro: ['gemini', 'groq', 'xkiro']
+        veloce: ['groq', 'gemini'],
+        genera: ['gemini', 'groq', 'cohere'],
+        revisiona: ['groq', 'gemini', 'cohere'], lungo: ['gemini'], visione: ['gemini', 'groq'],
+        micro: ['gemini', 'groq']
     };
     const SOVRACCARICO = /high demand|overloaded|"UNAVAILABLE"/i;
     const ESCLUSI = /guard|whisper|tts|orpheus|playai|embed|imagen|veo|image|audio|live|aqa|learnlm|compound|moderation|ocr|rerank/i;
     const versione = (id) => { const m = /(\d+(?:\.\d+)?)/.exec(id.replace(/^.*\//, '')); return m ? parseFloat(m[1]) : 0; };
     const instabile = (id) => /preview|exp/i.test(id);
+    const aPagamento = (x) => {
+        const p = x.pricing && !Array.isArray(x.pricing) ? x.pricing : {};
+        return (x.access && x.access.available === false) || [x.input_price, x.output_price, p.input, p.output, p.prompt, p.completion].some(n => +n > 0);
+    };
+    const idModelli = (j) => (j.data || j.models || []).filter(x => x && !aPagamento(x) && !(x.data_used_for_training === true && opzioni().strictPrivacy))
+        .map(x => String(x.id || x.name || '').replace(/^models\//, '')).filter(Boolean);
     function scegli(p, r, lista) {
         const pat = PATTERN[p][r];
         if (!pat)
             return [];
-        if (p === 'xkiro' && lista)
-            lista = lista.filter(m => m.includes('/'));
         if (!lista || !lista.length)
             return (RISERVA[p][r] || []).slice();
         const gruppi = [];
@@ -8861,7 +8861,8 @@ const IA = (() => {
         const k = chiave(p);
         if (!k)
             return [];
-        const ch = p + ':' + k.slice(-6), cl = (p === 'gemini' ? 'g' : p === 'groq' ? 'q' : p) + ':' + k.slice(-6);
+        const pv = opzioni().strictPrivacy ? ':p' : '';
+        const ch = p + ':' + k.slice(-6) + pv, cl = (p === 'gemini' ? 'g' : p === 'groq' ? 'q' : p) + ':' + k.slice(-6) + pv;
         const c = disp[ch] || (() => { try {
             return JSON.parse(ls('imc-modelli-' + cl) || 'null');
         }
@@ -8877,7 +8878,7 @@ const IA = (() => {
             if (!r.ok)
                 return c ? c.m : null;
             const j = await leggiJson(r);
-            const m = (j.data || j.models || []).map(x => String(x.id || x.name || '').replace(/^models\//, '')).filter(Boolean);
+            const m = idModelli(j);
             const v = { t: Date.now(), m };
             disp[ch] = v;
             try {
@@ -8893,7 +8894,7 @@ const IA = (() => {
     }
     const TEMPI = {
         groq: { primoByte: 30000, risposta: 90000, totale: 120000 }, gemini: { primoByte: 45000, risposta: 120000, totale: 165000 },
-        xkiro: { primoByte: 45000, risposta: 120000, totale: 165000 }, cohere: { primoByte: 30000, risposta: 90000, totale: 120000 }, requesty: { primoByte: 45000, risposta: 120000, totale: 165000 },
+        cohere: { primoByte: 30000, risposta: 90000, totale: 120000 },
     };
     const tempi = Object.fromEntries(PROVS.map(p => [p, { ...TEMPI[p] }]));
     const metaRisposta = new WeakMap();
@@ -9035,23 +9036,21 @@ const IA = (() => {
         return out;
     }
     const LIMITI = {
-        groq: { tpm: 8000, ctx: 131072 }, gemini: { tpm: 250000, ctx: 1e6 }, xkiro: { tpm: 100000, ctx: 128000 },
-        cohere: { tpm: 20000, ctx: 128000 }, requesty: { tpm: 20000, ctx: 32000 }
+        groq: { tpm: 8000, ctx: 131072 }, gemini: { tpm: 250000, ctx: 1e6 },
+        cohere: { tpm: 20000, ctx: 128000 }
     };
     const USCITA = { genera: 1500, revisiona: 1000, veloce: 500, visione: 4096, lungo: 3000, micro: 350 };
     const PROVIDER_FREE_QUOTAS = {
         gemini: { perModello: true, trainsOnFreeTier: true, base: { rpm: 5, rpd: 20, tpm: 250000 }, modelli: [
                 { re: /flash-lite/, q: { rpm: 12, rpd: 500, tpm: 250000 } }, { re: /flash/, q: { rpm: 5, rpd: 20, tpm: 250000 } }
             ] },
-        xkiro: { base: { rpm: 20, tpd: 500000 }, potenziata: { opz: 'xkiroTelegramVerified', q: { rpm: 20, tpd: 1000000 } } },
         cohere: { base: { rpm: 20, rpd: 33 } },
-        requesty: { base: { rpm: 20, rpd: 200 } },
         groq: { perModello: true, base: { rpm: 30, rpd: 1000 }, modelli: [
                 { re: /gpt-oss-(120|20)b/, q: { rpm: 30, rpd: 1000, tpd: 200000 } }, { re: /8b-instant/, q: { rpm: 30, rpd: 14400 } }, { re: /70b-versatile/, q: { rpm: 30, rpd: 1000 } }, { re: /whisper/, q: { rpm: 20, rpd: 2000 } }
             ] },
     };
     const SOGLIA = 0.85;
-    const OPZ_NOTE = ['strictPrivacy', 'xkiroTelegramVerified'];
+    const OPZ_NOTE = ['strictPrivacy'];
     const KO = 'imc-ai-opzioni', KU = 'imc-ai-uso';
     function opzioni() {
         try {
@@ -9411,7 +9410,7 @@ const IA = (() => {
             return;
         }
         if (res.status === 404 || res.status === 410 || ((res.status === 400 || res.status === 403)
-            && /expired|deprecat|not.?found|no longer (available|supported)|retired|is not supported/i.test(JSON.stringify(await res.clone().json().catch(() => ''))))) {
+            && /expired|deprecat|not.?found|no longer (available|supported)|retired|is not supported|premium model|paid plan|top up|payment.required|plan.required/i.test(JSON.stringify(await res.clone().json().catch(() => ''))))) {
             s.finoA = ora + 24 * 36e5;
             d.ripristinoIl = s.finoA;
             notificaDiag(p);
@@ -9586,7 +9585,7 @@ const IA = (() => {
             corpo.response_format = { type: 'json_object' };
             res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok);
         }
-        if (res.status === 400 && corpo.response_format && !(f.prov === 'requesty' && sm(f.prov, f.modello).finoA > Date.now())) {
+        if (res.status === 400 && corpo.response_format) {
             delete corpo.response_format;
             res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok);
         }
@@ -9619,10 +9618,19 @@ const IA = (() => {
         return { testo: t2, j: json(t2), prov: f.prov, modello: f.modello, uso: consumoDi(j2, consumoDi(j)) };
     }
     async function invia(msgs, r, o, comeJson) {
+        if (claude())
+            try {
+                await caricaChunk('ai-claude.js', () => typeof AiClaude !== 'undefined');
+                return await AiClaude.invia(CLAUDE, msgs, r, o, comeJson, json);
+            }
+            catch (e) {
+                if (!PROVS.some(p => chiave(p)))
+                    throw e;
+            }
         await Spiega.pronta();
         const tutti = await catena(r, o.evita, o.archetipo);
         if (!tutti.length)
-            throw new Error('Manca la chiave AI gratuita: inseriscila in Altro › Studio e AI › Spiegazioni AI (Groq, ed eventualmente Gemini).');
+            throw new Error('Manca la chiave AI: inseriscila in Altro › Studio e AI › Spiegazioni AI (Claude; le gratuite Groq e Gemini sono nascoste per ora).');
         const out = o.maxOut || USCITA[r], tok = stimaTok(msgs), rota = ROTANTI.includes(r);
         const { forn, pesi } = rota ? ordina(tutti, o.evita ? provDi.get(o.evita) : undefined, true, r) : { forn: tutti, pesi: {} };
         const tetto = new Set(forn.map(f => f.prov)).size;
@@ -9798,9 +9806,7 @@ const IA = (() => {
     const CAMPO = {
         groq: ['gsk_…', 'Gratuita, senza carta: console.groq.com → «API Keys». Serve per spiegazioni, quiz e audio. Con Drive collegato l\'app propone di copiarla per i tuoi altri dispositivi.', 'gsk_'],
         gemini: ['AQ.… o AIza…', 'Facoltativa e gratuita: aistudio.google.com → «Get API key», senza carta. Legge i PDF lunghi quando l\'app crea i quiz; senza, si usa Groq. Vanno bene le nuove «AQ.» e le vecchie «AIza».', 'AQ. o AIza'],
-        xkiro: ['', 'Facoltativa: api.xkiro.com (modelli gratuiti «vendor/modello»).'],
         cohere: ['', 'Facoltativa: dashboard.cohere.com (chiave di prova).'],
-        requesty: ['', 'Facoltativa: requesty.ai.'],
     };
     function campoChiave(p, aperto = false, dopo) {
         const n = NOMI[p], [seg, aiuto, inizio] = CAMPO[p], c = 'chiave ' + n;
@@ -9902,15 +9908,14 @@ const IA = (() => {
             return conMotivo(r, 'elenco modelli');
         let lista = [];
         try {
-            const j = await leggiJson(r);
-            lista = (j.data || j.models || []).map(x => String(x.id || x.name || '').replace(/^models\//, '')).filter(Boolean);
+            lista = idModelli(await leggiJson(r));
         }
         catch (_) { }
         const modello = scegli(p, 'genera', lista)[0] || lista[0];
         if (!modello)
             return { ok: false, msg: '⚠️ Chiave ' + n + ' accettata, ma nessun modello utilizzabile nell\'elenco.' };
         try {
-            r = await richiesta(p, '/chat/completions', k, { model: modello, max_tokens: 20, temperature: 0, messages: [{ role: 'user', content: 'Rispondi solo: ok' }] }, modello);
+            r = await richiesta(p, '/chat/completions', k, { model: modello, max_tokens: 1024, temperature: 0, messages: [{ role: 'user', content: 'Rispondi solo: ok' }] }, modello);
         }
         catch (e) {
             return rete(e);
@@ -9955,7 +9960,7 @@ const IA = (() => {
             return h('label.riga', null, cb, h('span', null, testo));
         };
         aggiorna();
-        return h('div.gruppo', null, h('details', null, h('summary', null, 'Altri fornitori AI (facoltativi)'), h('div.tenue.piccolo', null, 'Per i quiz si usano a turno con Groq e Gemini (più quota gratuita); se uno sbaglia, la richiesta passa da sola a un altro. Chiavi salvate su questo dispositivo (e nella copia sul tuo Drive, se l\'hai accettata). «Prova» controlla subito la chiave incollata.'), ...righe, PROVS.some(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier) ? spunta('strictPrivacy', 'Strict Privacy: non usare fornitori che addestrano i modelli sui dati del piano gratuito (' + PROVS.filter(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier).map(p => NOMI[p]).join(', ') + ')') : null, spunta('xkiroTelegramVerified', 'Account xkiro verificato con Telegram (1.000.000 token al giorno invece di 500.000)')), h('div.piccolo', null, 'Stato dei fornitori'), elenco, h('div.bottoni', null, h('button.btn.neutro', { onclick: aggiorna }, 'Aggiorna stato')));
+        return h('div.gruppo', null, h('details', null, h('summary', null, 'Altri fornitori AI (facoltativi)'), h('div.tenue.piccolo', null, 'Per i quiz si usano a turno con Groq e Gemini (più quota gratuita); se uno sbaglia, la richiesta passa da sola a un altro. Chiavi salvate su questo dispositivo (e nella copia sul tuo Drive, se l\'hai accettata). «Prova» controlla subito la chiave incollata.'), ...righe, PROVS.some(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier) ? spunta('strictPrivacy', 'Strict Privacy: non usare fornitori che addestrano i modelli sui dati del piano gratuito (' + PROVS.filter(p => PROVIDER_FREE_QUOTAS[p].trainsOnFreeTier).map(p => NOMI[p]).join(', ') + ')') : null), h('div.piccolo', null, 'Stato dei fornitori'), elenco, h('div.bottoni', null, h('button.btn.neutro', { onclick: aggiorna }, 'Aggiorna stato')));
     }
     (function ripulisci() {
         try {
@@ -9984,10 +9989,10 @@ const IA = (() => {
     })();
     return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, leggibile, provaFornitore, chiedi, testo, json: (msgs, r, o) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoChiave, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
         soloBloccati, erroreBlocco, budgetComune, USCITA,
-        chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, XKIRO_FREE, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
+        chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
         _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
         get gemini() { return !!chiave('gemini'); },
-        get unaChiave() { return PROVS.some(p => !!chiave(p)); } };
+        get unaChiave() { return PROVS.some(p => !!chiave(p)) || claude(); }, CLAUDE, get claude() { return claude(); } };
 })();
 
 const ImportaParti = (() => {
@@ -11238,7 +11243,7 @@ const Locale = (() => {
         [/^(come|dove)\b(?=.*\b(flashcard|carte|card))(?=.*\b(cre|fa))/, 'In un appunto scrivi «domanda :: risposta» oppure {{parola}}: diventa una flashcard. Con ✨ l\'app ne propone altre dal testo.'],
         [/^(come|dove)\b(?=.*\b(registr|lezion|audio))/, 'Apri un appunto e tocca 🎙: registra (anche in sottofondo mentre scrivi) o carica un file; la trascrizione si corregge da sola.'],
         [/^(come|dove)\b(?=.*\b(zoom|ingrand))/, 'Nel foglio a mano: pizzica con due dita (puoi anche trascinare mentre zoomi), doppio tocco per 2,5× e di nuovo per il 100%.'],
-        [/^(come|dove)\b(?=.*\b(chiave|groq|gemini))/, 'Altro → Studio e AI → Spiegazioni AI: incolla la chiave Groq (e, se vuoi, quella Gemini).'],
+        [/^(come|dove)\b(?=.*\b(chiave|groq|gemini|claude|anthropic))/, 'Altro → Studio e AI → Spiegazioni AI: incolla la chiave Claude (Anthropic). Le chiavi gratuite Groq e Gemini sono nella riga «Chiavi gratuite».'],
         [/^(come|dove)\b(?=.*\b(dispositiv|esc|scolleg))/, 'Altro → Dati e backup → Google Drive: «Esci da questo dispositivo» (anche cancellando i dati da qui) e «Dispositivi riconosciuti» per scollegarne altri.'],
     ];
     function capisci(frase) {
@@ -14654,7 +14659,8 @@ const QuizApp = (() => {
                 return '';
             const d = x.d, mc = d.t === 'mcq', oi = mc && typeof x.picked === 'number' ? x.ord[x.picked] : null;
             const giustaT = mc ? d.o[0] : String(d.show || (d.a || [''])[0]), tuaT = oi != null ? d.o[oi] : String(x.picked || '');
-            const rif = d.sourceRef ? [d.sourceRef.libro, d.sourceRef.capitolo && 'cap. ' + d.sourceRef.capitolo, d.sourceRef.pagina && 'p. ' + d.sourceRef.pagina].filter(Boolean).join(', ') : '';
+            const rif = d.sourceRef ? [d.sourceRef.libro, d.sourceRef.capitolo && 'cap. ' + d.sourceRef.capitolo].filter(Boolean).join(', ') : '';
+            const pag = d.sourceRef && d.sourceRef.pagina ? ' <span class="linguetta" title="Pagina del libro">p. ' + esc(String(d.sourceRef.pagina)) + '</span>' : '';
             const dove = rif || d.r || Neuro.stepDi(d) || '';
             if (x.caso === 'illusione_competenza') {
                 const l1 = Neuro.prontaL1(d, oi), tipo = oi != null ? Neuro.tipoDistrattore(d, oi) : null;
@@ -14667,7 +14673,7 @@ const QuizApp = (() => {
                 return '<div class="qz-neuro">🍀 <b>Risposta fortunata</b> — giusta ma tirata a indovinare: non la considero imparata, torna entro domani.</div>';
             if (x.caso === 'padronanza')
                 return '<div class="qz-neuro ok">🎯 <b>Padronanza</b> — certa e corretta: il prossimo ripasso si allontana (×1,25).</div>';
-            return '<div class="qz-neuro">📌 <b>Lacuna nota</b> — sapevi di non saperlo: ripasso domani' + (dove ? '. Torna alla teoria: <b>' + esc(dove) + '</b>' : ' e rileggi la scheda di teoria') + '.</div>';
+            return '<div class="qz-neuro">📌 <b>Lacuna nota</b> — sapevi di non saperlo: ripasso domani' + (dove || pag ? '. Torna alla teoria: ' + (dove ? '<b>' + esc(dove) + '</b>' : '') + pag : ' e rileggi la scheda di teoria') + '.</div>';
         }
         function riquadroAI(x) {
             const nessunaAI = Dominio.senzaAI();
@@ -14701,7 +14707,8 @@ const QuizApp = (() => {
                 + '<div class="qz-metro" role="img" aria-label="' + esc(metroTesto(esame)) + '" style="--n:' + P.length + '">' + P.map((y, k) => '<span class="' + (esame ? (k === cur ? 'ora' : '') : y.ok === null ? (k === cur ? 'ora' : '') : y.ok ? 'ok' : 'ko') + '"></span>').join('') + '</div>'
                 + '<div class="qz-stat"><span>Domanda <b>' + (cur + 1) + '</b> di ' + P.length + (ripasso ? ' · ripasso errori' : '') + '</span><span><button type="button" class="chip piccolo" data-az="modo" title="Cambia modalità">' + (neuroQ ? '🧠 Allenamento neuro' : '📝 Simulazione esame') + '</button>'
                 + (Ascolta.puo() ? ' <button type="button" class="chip piccolo' + (Ascolta.on() ? ' on' : '') + '" data-az="ascolta" aria-pressed="' + Ascolta.on() + '" aria-label="Ascolta" title="Leggi ad alta voce">🔊</button>' : '') + (esame ? ' · Correzione alla consegna' : '<span class="qz-punteggio"> Punteggio <b>' + punti() + '</b></span>') + '</span></div>'
-                + '<section class="qz-carta"><div class="qz-qtesta"><span class="qz-liv lv-' + esc(d.lv) + '">' + esc(d.lv) + '</span><span>' + (NOMI_TIPO[d.t] || NOMI_TIPO.fill) + '</span></div>';
+                + '<section class="qz-carta"><div class="qz-qtesta"><span class="qz-liv lv-' + esc(d.lv) + '">' + esc(d.lv) + '</span><span>' + (NOMI_TIPO[d.t] || NOMI_TIPO.fill) + '</span>'
+                + (!esame && d.sourceRef?.pagina ? '<span class="linguetta" title="Pagina del libro">p. ' + esc(String(d.sourceRef.pagina)) + '</span>' : '') + '</div>';
             for (const g of d.img || [])
                 if (dati.immagini[g.i])
                     s2 += '<figure class="qz-fig"><button type="button" class="qz-zoom-b" data-zoom="' + esc(g.i) + '" aria-label="Ingrandisci immagine">' + svgSicuro(dati.immagini[g.i]) + '</button><figcaption>' + esc(g.cap) + (g.f ? ' · ' + esc(g.f) : '') + '</figcaption></figure>';
@@ -16268,7 +16275,7 @@ const Spiega = (() => {
         };
         await su();
     }
-    async function pronta() { return !!chiave() || await recuperaDaDrive(); }
+    async function pronta() { return !!chiave() || IA.claude || await recuperaDaDrive(); }
     const hash = impronta;
     const norm = (s) => s.replace(/\s+/g, ' ').trim().toLowerCase();
     const idDi = (d, l) => 'sp-' + hash(norm(d.q) + '|' + norm(d.corretta)) + '-' + l;
@@ -16422,7 +16429,7 @@ const Spiega = (() => {
         });
         const st = D.createElement('style');
         st.textContent = '.ai-box{margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid rgba(127,127,127,.35)}'
-            + '.ai-box .label{display:block;font-weight:700;margin-bottom:8px}.ai-btns{display:flex;gap:6px;flex-wrap:wrap}'
+            + '.ai-box .label{display:block;font-weight:600;margin-bottom:8px}.ai-btns{display:flex;gap:6px;flex-wrap:wrap}'
             + '.ai-btns .tool.on{outline:2px solid currentColor}.ai-testo{white-space:pre-wrap;margin-top:10px;line-height:1.55}'
             + '.ai-piede{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:.8em;opacity:.8}.ai-nota{margin:10px 0 0;opacity:.85}';
         D.head.appendChild(st);
@@ -16431,11 +16438,16 @@ const Spiega = (() => {
     }
     const SCRIPT = '<script>(' + spiaAI.toString() + ')();<\/script>';
     function inietta(html) { return /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, SCRIPT + '</body>') : html + SCRIPT; }
+    function campoClaude() {
+        const posto = h('div.tenue.piccolo', null, '… chiave Claude');
+        caricaChunk('ai-claude.js', () => typeof AiClaude !== 'undefined').then(() => posto.replaceWith(AiClaude.campo(IA.CLAUDE)), () => { posto.textContent = 'Il riquadro della chiave Claude non si è caricato: serve la connessione la prima volta.'; });
+        return posto;
+    }
     function sezione() {
         const n = Stato.tutti('spiegazione').length;
-        return Object.assign(scheda('Spiegazioni AI', h('div.tenue.piccolo', null, 'Nei quiz, sotto la correzione c\'è «✨ Spiegazione AI» (breve, media o dettagliata), con Groq o Gemini, gratuiti. Le chiavi restano su questo dispositivo; dopo il salvataggio della chiave Groq l\'app chiede se farne una copia sul tuo Drive (file privato, per gli altri tuoi dispositivi). Le spiegazioni si salvano su Drive.'), IA.campoChiave('groq', true), IA.campoChiave('gemini'), IA.campoAltri(), h('div.tenue.piccolo', null, n ? 'Spiegazioni salvate: ' + n + '.' : 'Nessuna spiegazione salvata finora.'), MemoriaIA.sezione()), { id: 'sez-ai' });
+        return Object.assign(scheda('Spiegazioni AI', h('div.tenue.piccolo', null, 'Spiegazioni, quiz e assistente usano l\'AI. Con la tua chiave Claude (Anthropic) l\'app usa Claude. Le spiegazioni si salvano su Drive.'), campoClaude(), h('details.chiavi-gratuite', null, h('summary', null, 'Chiavi gratuite (Groq, Gemini) · nascoste per ora'), h('div.tenue.piccolo', null, 'Se lo accetti, la chiave Groq ha una copia sul tuo Drive (file privato). La chiave Claude resta su questo dispositivo.'), IA.campoChiave('groq'), IA.campoChiave('gemini'), IA.campoAltri()), h('div.tenue.piccolo', null, n ? 'Spiegazioni salvate: ' + n + '.' : 'Nessuna spiegazione salvata finora.'), MemoriaIA.sezione()), { id: 'sez-ai' });
     }
-    return { vede, inietta, sezione, genera, idDi, chat, materia, pronta, recuperaDaDrive, salvaSuDrive, get attiva() { return !!chiave(); } };
+    return { vede, inietta, sezione, campoClaude, genera, idDi, chat, materia, pronta, recuperaDaDrive, salvaSuDrive, get attiva() { return !!chiave() || IA.claude; } };
 })();
 
 function sessioneAperta() { return Stato.tutti('sessioneora').filter(s => !s.chiusa).sort((a, b) => b.inizio - a.inizio)[0]; }
@@ -17314,7 +17326,7 @@ function vistaSottostep(pk, mat, sub) {
         const mn = Studio.numeri(mi.schede);
         return h('section.card', null, h('h2.card-titolo.riga-tra', null, h('span', null, 'Microstep ' + mi.n), h('span.tenue.piccolo', null, (mn.Pf + mn.Rf) + '/' + mi.schede.length + ' · ' + mn.pagT.size + ' pag.')), barra(mn.Pf + mn.Rf, mi.schede.length, col), lista.map(s => {
             const p = Studio.prog(s.id), ok = !!(p && p.fatta);
-            return h('div.voce-lista.task' + (ok ? '.fatto' : ''), null, h('button.spunta' + (ok ? '.on' : ''), { 'aria-label': ok ? 'Segna da fare' : 'Segna fatta', style: { '--c': col }, onclick: () => Studio.segna(s.id, { fatta: !ok }) }, ok ? '✓' : ''), h('button.voce-corpo', { onclick: () => apriScheda(pk, mat.m, mi.n, s) }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, s.titolo, h('span.tenue', null, ' (' + s.k + '/' + s.n + ')')), h('span.voce-sotto', null, h('span.etichetta.' + (s.tipo === 'P' ? 'prior' : 'raff'), null, s.tipo === 'P' ? 'PRIOR.' : 'RAFF.'), s.problemi ? ' problemi ·' : '', ' ' + pagTesto(Studio.intervalli(Studio.pagineSet(s.pagine))), p && p.punteggio != null ? ' · ' + p.punteggio + '%' : '', p && p.nota ? ' · 📝' : '')));
+            return h('div.voce-lista.task' + (ok ? '.fatto' : ''), null, h('button.spunta' + (ok ? '.on' : ''), { 'aria-label': ok ? 'Segna da fare' : 'Segna fatta', style: { '--c': col }, onclick: () => Studio.segna(s.id, { fatta: !ok }) }, ok ? '✓' : ''), h('button.voce-corpo', { onclick: () => apriScheda(pk, mat.m, mi.n, s) }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, s.titolo, h('span.tenue', null, ' (' + s.k + '/' + s.n + ')')), h('span.voce-sotto', null, h('span.etichetta.' + (s.tipo === 'P' ? 'prior' : 'raff'), null, s.tipo === 'P' ? 'PRIOR.' : 'RAFF.'), s.problemi ? ' problemi ·' : '', ' ', h('span.linguetta', { title: 'Pagine del libro' }, pagTesto(Studio.intervalli(Studio.pagineSet(s.pagine)))), p && p.punteggio != null ? ' · ' + p.punteggio + '%' : '', p && p.nota ? ' · 📝' : '')));
         }));
     }));
 }
@@ -17372,7 +17384,7 @@ function vistaCopertura(piano) {
         return h('button.voce-lista', { onclick: () => { if (t) {
                 UI.studioSub = c.k;
                 disegna();
-            } } }, h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal', fontWeight: '550' } }, (fatto ? '✓ ' : '') + c.a), h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, h('span.etichetta.' + ETI[c.stato][1], null, ETI[c.stato][0]), ' ' + c.ud + ' · Step ' + c.k.slice(1) + ' · ' + c.quando)));
+            } } }, h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal', fontWeight: '500' } }, (fatto ? '✓ ' : '') + c.a), h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, h('span.etichetta.' + ETI[c.stato][1], null, ETI[c.stato][0]), ' ' + c.ud + ' · Step ' + c.k.slice(1) + ' · ' + c.quando)));
     }))));
 }
 function mat0(pk, m) { return pk.materie.find(x => x.m === m) || { m, nome: nomeMateria(m), libro: '', sottostep: [] }; }
@@ -18267,7 +18279,7 @@ const GRUPPI_ALTRO = [
     ['dati', 'Dati e backup', 'Google Drive, esporta, importa', 'nuvola', '#64748B'],
 ];
 const PAROLE_ALTRO = {
-    aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset suono suoni tap clic animazioni movimento grafica vivace stile',
+    aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset suono suoni tap clic animazioni movimento stile',
     studio: 'studio piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz profilo cronotipo sonno pausa serale sera silenzio soglia rifare metodi spiegazioni',
     calendario: 'categorie categoria notifiche notifica avvisi promemoria google calendar ics calendari esterni',
     dati: 'drive google sincronizza sincronizzazione backup esporta importa dati account scollega problemi tecnici registro versione salvataggio memoria',
@@ -18293,8 +18305,8 @@ function piegato(cls, t, sotto, ...el) {
 }
 function sezioneAspetto(salva) {
     const i = imp(), sel = (o, v, k, num = false) => selettore(o, v, function () { salva({ [k]: num ? +this.value : this.value, preset: '' }); });
-    return [scheda('Colori', riga('Tema', sel([['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']], i.tema, 'tema')), riga('Colore accento', h('span.anteprima-tema', null, ACCENTI.map(c => h('button.campione' + (c === accentoInUso(i) ? '.attivo' : ''), { style: { background: c }, 'aria-label': 'Accento ' + c, onclick: () => salva({ accento: c, preset: '' }) })), h('input', { type: 'color', value: accentoInUso(i), 'aria-label': 'Altro colore', onchange: (e) => salva({ accento: e.target.value, preset: '' }) }))), riga('Sfondo', h('input', { type: 'color', value: i.sfondo || (document.documentElement.dataset.tema === 'scuro' ? '#0e1014' : '#f4f5f8'), onchange: (e) => salva({ sfondo: e.target.value, preset: '' }) }), i.sfondo ? h('button.btn-testo', { onclick: () => salva({ sfondo: '', preset: '' }) }, 'Del tema') : null), riga('Effetto vetro', sel([['si', 'Vetro leggero'], ['no', 'Superfici piene']], i.vetro === false || i.vetro === 'no' ? 'no' : 'si', 'vetro'), h('span.tenue.piccolo', null, 'Barra e fogli traslucidi'))),
-        scheda('Testo e forme', riga('Carattere', sel([['sistema', 'Sistema'], ['arrotondato', 'Arrotondato'], ['serif', 'Serif'], ['mono', 'Monospazio']], i.font || 'sistema', 'font')), riga('Dimensione testo', sel([['0.9', 'Piccolo'], ['1', 'Normale'], ['1.1', 'Grande'], ['1.25', 'Molto grande']], String(i.scala || 1), 'scala', true)), riga('Densità', sel([['comoda', 'Comoda'], ['compatta', 'Compatta']], i.densita || 'comoda', 'densita')), riga('Angoli', sel([['4', 'Squadrati'], ['10', 'Leggeri'], ['14', 'Arrotondati'], ['22', 'Molto arrotondati']], String(i.raggio != null ? i.raggio : 14), 'raggio', true)))];
+    return [scheda('Colori', riga('Tema', sel([['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']], i.tema, 'tema')), riga('Colore accento', h('span.anteprima-tema', null, ACCENTI.map(c => h('button.campione' + (c === accentoInUso(i) ? '.attivo' : ''), { style: { background: c }, 'aria-label': 'Accento ' + c, onclick: () => salva({ accento: c, preset: '' }) })), h('input', { type: 'color', value: accentoInUso(i), 'aria-label': 'Altro colore', onchange: (e) => salva({ accento: e.target.value, preset: '' }) }))), riga('Sfondo', h('input', { type: 'color', value: i.sfondo || (document.documentElement.dataset.tema === 'scuro' ? '#161513' : '#f7f4ee'), onchange: (e) => salva({ sfondo: e.target.value, preset: '' }) }), i.sfondo ? h('button.btn-testo', { onclick: () => salva({ sfondo: '', preset: '' }) }, 'Del tema') : null), riga('Effetto vetro', sel([['si', 'Vetro leggero'], ['no', 'Superfici piene']], i.vetro === false || i.vetro === 'no' ? 'no' : 'si', 'vetro'), h('span.tenue.piccolo', null, 'Barra e fogli traslucidi'))),
+        scheda('Testo e forme', riga('Carattere', sel([['sistema', 'Sistema'], ['arrotondato', 'Arrotondato'], ['serif', 'Serif'], ['mono', 'Monospazio']], i.font || 'sistema', 'font')), riga('Dimensione testo', sel([['0.9', 'Piccolo'], ['1', 'Normale'], ['1.1', 'Grande'], ['1.25', 'Molto grande']], String(i.scala || 1), 'scala', true)), riga('Densità', sel([['comoda', 'Comoda'], ['compatta', 'Compatta']], i.densita || 'comoda', 'densita')), riga('Angoli', sel([['4', 'Squadrati'], ['10', 'Leggeri'], ['12', 'Carta (predefinito)'], ['14', 'Arrotondati'], ['22', 'Molto arrotondati']], String(i.raggio != null ? i.raggio : 12), 'raggio', true)))];
 }
 function sezioneLayout(salva) {
     const i = imp(), ord = (() => { const o = (i.widget || []).filter(w => WIDGET.some(x => x[0] === w)); for (const [w] of WIDGET)
@@ -18306,7 +18318,7 @@ function sezioneLayout(salva) {
         scheda('Riquadri di Oggi', ord.map((w, idx) => h('div.widget-riga', null, h('span.nome', null, (WIDGET.find(x => x[0] === w) || [w, w])[1]), h('button.btn-ico', { 'aria-label': 'Su', disabled: idx === 0, onclick: () => sposta(idx, -1) }, '↑'), h('button.btn-ico', { 'aria-label': 'Giù', disabled: idx === ord.length - 1, onclick: () => sposta(idx, 1) }, '↓'), h('label.interruttore', { title: 'Mostra' }, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + (WIDGET.find(x => x[0] === w) || [w, w])[1] + '» in Oggi', checked: !nasc.has(w), onchange: (e) => { e.target.checked ? nasc.delete(w) : nasc.add(w); salva({ widgetNascosti: Array.from(nasc), preset: '' }); } }), h('span')))))];
 }
 const PRESET_BASE = [
-    { nome: 'Predefinito', valori: { tema: 'auto', accento: '#0f6e78', sfondo: '', font: 'sistema', scala: 1, densita: 'comoda', raggio: 14, widget: [], widgetNascosti: ['nota', 'tabelle', 'chiusura'], tabNascoste: [], nav: 'auto', vistaIniziale: 'oggi' } },
+    { nome: 'Predefinito', valori: { tema: 'auto', accento: '#0f6e78', sfondo: '', font: 'sistema', scala: 1, densita: 'comoda', raggio: 12, widget: [], widgetNascosti: ['nota', 'tabelle', 'chiusura'], tabNascoste: [], nav: 'auto', vistaIniziale: 'oggi' } },
     { nome: 'Studio intenso', valori: { tema: 'scuro', accento: '#e9a23b', sfondo: '', font: 'sistema', scala: 1, densita: 'compatta', raggio: 10, widget: ['studio', 'impegni', 'promemoria', 'tabelle', 'nota', 'domani'], widgetNascosti: ['domani'], tabNascoste: [], nav: 'auto', vistaIniziale: 'oggi' } },
     { nome: 'Minimal', valori: { tema: 'chiaro', accento: '#64748b', sfondo: '#ffffff', font: 'sistema', scala: 1, densita: 'comoda', raggio: 4, widget: ['impegni', 'promemoria', 'studio', 'nota', 'tabelle', 'domani'], widgetNascosti: ['tabelle', 'domani'], tabNascoste: ['note'], nav: 'auto', vistaIniziale: 'oggi' } },
 ];
@@ -18314,7 +18326,7 @@ const DESC_PRESET = { 'Predefinito': 'Tema automatico, riquadri essenziali', 'St
 const applicaPreset = (salva, nome, v) => { salva({ ...JSON.parse(JSON.stringify(v)), preset: nome }); Stato.scritto().then(() => avviso('Preset «' + nome + '» applicato')); };
 function sezionePreset(salva) {
     const i = imp();
-    return scheda('Stile', h('div.preset-schede', { role: 'radiogroup', 'aria-label': 'Preset' }, PRESET_BASE.map(p => h('button.preset-scheda.chip' + (i.preset === p.nome ? '.attivo' : ''), { role: 'radio', 'aria-checked': String(i.preset === p.nome), onclick: () => applicaPreset(salva, p.nome, p.valori) }, h('span.preset-nome', null, p.nome), h('span.tenue.piccolo', null, DESC_PRESET[p.nome] || '')))), riga('Grafica', selettore([['', 'Attuale'], ['vivace', 'Vivace (in prova)']], i.stile || '', function () { salva({ stile: this.value }); })), riga('Modalità esame', selettore([['auto', 'Automatica (≤ 21 giorni)'], ['no', 'Spenta']], i.modoEsame === 'no' ? 'no' : 'auto', function () { salva({ modoEsame: this.value }); })));
+    return scheda('Stile', h('div.preset-schede', { role: 'radiogroup', 'aria-label': 'Preset' }, PRESET_BASE.map(p => h('button.preset-scheda.chip' + (i.preset === p.nome ? '.attivo' : ''), { role: 'radio', 'aria-checked': String(i.preset === p.nome), onclick: () => applicaPreset(salva, p.nome, p.valori) }, h('span.preset-nome', null, p.nome), h('span.tenue.piccolo', null, DESC_PRESET[p.nome] || '')))), riga('Modalità esame', selettore([['auto', 'Automatica (≤ 21 giorni)'], ['no', 'Spenta']], i.modoEsame === 'no' ? 'no' : 'auto', function () { salva({ modoEsame: this.value }); })));
 }
 function sezionePresetMiei(salva) {
     const i = imp(), miei = Stato.tutti('preset').sort((a, b) => a.nome.localeCompare(b.nome));
@@ -18548,7 +18560,7 @@ async function spostaOccorrenza(o, deltaInizio, deltaFine) {
         Serie.sposta(ev, deltaInizio, ridim ? deltaFine : deltaInizio);
 }
 
-const BUILD = 'mxjbkcqu';
+const BUILD = 'mxmytgfn';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
@@ -18556,15 +18568,15 @@ function suAccento(hex) {
         return '#fff';
     const l = [0, 2, 4].map(i => { const x = parseInt(m[1].slice(i, i + 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
     const L = 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
-    return 1.05 / (L + 0.05) >= (L + 0.05) / 0.0599 ? '#fff' : '#18191c';
+    return 1.05 / (L + 0.05) >= (L + 0.05) / 0.0613 ? '#fff' : '#1f1b16';
 }
-function accentoTesto(hex, scuro, vivace = false) {
+function accentoTesto(hex, scuro) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m)
         return hex;
     const rgb = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16));
     const lum = (c) => { const v = c.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
-    const fondo = lum(vivace ? (scuro ? [0x27, 0x21, 0x50] : [0xe7, 0xe2, 0xfb]) : scuro ? [0x24, 0x26, 0x2a] : [0xed, 0xed, 0xeb]), verso = scuro ? 255 : 0;
+    const fondo = lum(scuro ? [0x26, 0x24, 0x21] : [0xef, 0xe9, 0xdf]), verso = scuro ? 255 : 0;
     const contrasto = (c) => { const a = lum(c); return (Math.max(a, fondo) + 0.05) / (Math.min(a, fondo) + 0.05); };
     let c = rgb;
     for (let p = 0.05; contrasto(c) < 4.5 && p <= 1.0001; p += 0.05)
@@ -18576,12 +18588,12 @@ function applicaTema() {
     const scuro = i.tema === 'scuro' || (i.tema === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.dataset.tema = scuro ? 'scuro' : 'chiaro';
     const r = document.documentElement, st = r.style;
-    const vivace = i.stile === 'vivace';
-    r.dataset.stile = vivace ? 'vivace' : '';
-    const accento = !i.accento || i.accento === '#6c8cff' || i.accento === '#2f6bea' || i.accento === '#0f6e78' && vivace ? (vivace ? '#5b3df5' : '#0f6e78') : i.accento;
+    delete r.dataset.stile;
+    const predef = !i.accento || i.accento === '#6c8cff' || i.accento === '#2f6bea' || i.accento === '#0f6e78';
+    const accento = predef ? (scuro ? '#5fb9c1' : '#0f6e78') : i.accento;
     st.setProperty('--accento', accento);
     st.setProperty('--su-accento', suAccento(accento));
-    st.setProperty('--accento-testo', accentoTesto(accento, scuro, vivace));
+    st.setProperty('--accento-testo', accentoTesto(accento, scuro));
     r.dataset.animazioni = i.animazioni === 'no' ? 'no' : 'si';
     if (i.sfondo)
         st.setProperty('--bg', i.sfondo);
@@ -18593,13 +18605,13 @@ function applicaTema() {
     else
         st.removeProperty('--font');
     st.setProperty('--scala', String(i.scala || 1));
-    st.setProperty('--raggio', (i.raggio != null ? i.raggio : 14) + 'px');
+    st.setProperty('--raggio', (i.raggio != null ? i.raggio : 12) + 'px');
     r.dataset.densita = i.densita || 'comoda';
     r.dataset.nav = i.nav || 'auto';
     r.dataset.vetro = i.vetro === false || i.vetro === 'no' ? 'no' : 'si';
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta)
-        meta.setAttribute('content', i.sfondo || (vivace ? (scuro ? '#120e26' : '#f3f0ff') : scuro ? '#111214' : '#f5f5f4'));
+        meta.setAttribute('content', i.sfondo || (scuro ? '#161513' : '#f7f4ee'));
 }
 function transizione(verso, fai) {
     const d = document, r = document.documentElement;
@@ -18731,6 +18743,8 @@ function disegna() {
     const fuoco = ricordaFuoco(app);
     const aperti = new Set(Array.from(app.querySelectorAll('main details[open]')).map(chiaveDettagli).filter(Boolean));
     document.documentElement.dataset.sfondo = ['oggi', 'cal', 'altro', 'task'].includes(UI.scheda) ? 'vivo' : 'fermo';
+    const ggEsame = esamiNoti().map(e => giorniA(e.data)).filter(n => n >= 0), ggMin = ggEsame.length ? Math.min(...ggEsame) : Infinity;
+    document.documentElement.dataset.fase = ggMin <= 1 ? 'vigilia' : ggMin <= 14 ? 'finale' : '';
     const vecchiaGriglia = app.querySelector('.gr-scroll');
     const scrollGriglia = vecchiaGriglia ? vecchiaGriglia.scrollTop : -1;
     const vecchioMain = app.querySelector('main');
@@ -19025,6 +19039,11 @@ async function avvia() {
         caricaChunk('oggi-pilota.js', () => typeof OggiPilota < 'u').then(() => setTimeout(via, 50), via);
         setTimeout(via, 400);
     }
+    try {
+        if (localStorage.getItem('imc-mascotte'))
+            void caricaChunk('mascotte.js', () => typeof Mascotte < 'u');
+    }
+    catch (_) { }
     await Stato.carica();
     eseguiMigrazioni();
     const dati = () => { UI.altroSez = 'dati'; vai('altro'); };

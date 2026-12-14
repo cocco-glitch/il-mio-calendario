@@ -165,7 +165,7 @@ const AssistenteAI = (() => {
         if (loc)
             az = loc;
         else if (!IA.unaChiave)
-            errore = 'manca la chiave AI gratuita (Altro › Studio e AI › Spiegazioni AI)';
+            errore = 'manca la chiave AI (Altro › Studio e AI › Spiegazioni AI: Claude)';
         else {
             try {
                 az = await capisci(frase);

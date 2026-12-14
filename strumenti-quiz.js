@@ -2671,7 +2671,7 @@ const CodaQuizUI = (() => {
         const elenco = h('div', { 'data-coda-aperta': '1' }), acFoglio = new AbortController(), quote = QuoteUI.pannello(acFoglio.signal);
         let occupato = false, ripresa = 0, guida = false;
         const aiRiga = h('p.piccolo', { 'data-ai-riga': '' });
-        const guidaChiavi = h('details.cq-chiavi', { 'data-guida-chiavi': '', hidden: true }, h('summary', null, '🔑 Serve una chiave AI gratuita: come averla in 2 minuti'), h('ol.piccolo', null, h('li', null, 'Apri console.groq.com (oppure aistudio.google.com per Gemini) e accedi con un account Google.'), h('li', null, '«API Keys» → «Create API key»: è gratis e senza carta. Copia la chiave intera.'), h('li', null, 'Incollala qui sotto, tocca «Salva» e poi «Prova». Con due chiavi la coda va più veloce e non si ferma per i limiti gratuiti.')), IA.campoChiave('groq', true), IA.campoChiave('gemini'), h('p.tenue.piccolo', null, 'Le chiavi restano su questo dispositivo. Altri fornitori e quote: Altro › Studio e AI › Spiegazioni AI.'));
+        const guidaChiavi = h('details.cq-chiavi', { 'data-guida-chiavi': '', hidden: true }, h('summary', null, '🔑 Serve una chiave AI: come averla in 2 minuti'), h('ol.piccolo', null, h('li', null, 'Apri platform.claude.com e accedi (in «Billing» si ricarica qualche euro: Claude è a pagamento).'), h('li', null, '«API Keys» → «Create Key». Copia la chiave intera (inizia con sk-ant-).'), h('li', null, 'Incollala qui sotto, tocca «Salva» e poi «Prova».')), Spiega.campoClaude(), h('details.chiavi-gratuite', null, h('summary', null, 'Chiavi gratuite (Groq, Gemini) · nascoste per ora'), IA.campoChiave('groq', true), IA.campoChiave('gemini')), h('p.tenue.piccolo', null, 'Le chiavi restano su questo dispositivo. Stato, quote e privacy: Altro › Studio e AI › Spiegazioni AI.'));
         guidaChiavi.addEventListener('click', () => { setTimeout(statoAI, 400); setTimeout(statoAI, 4000); });
         guidaChiavi.addEventListener('toggle', () => { if (guidaChiavi.open && (!navigator.webdriver || window.__aiutiAuto))
             setTimeout(() => conAiuti(() => Aiuti.uno('chiaviai'), true), 500); });
@@ -2919,8 +2919,9 @@ const CodaQuizUI = (() => {
                         continue;
                     }
                     if (r.esito === 'completato') {
-                        const q = r.lavoro?.rapportoQualita;
-                        stato.textContent = 'Completato: ' + ((r.lavoro?.risultati || []).length) + ' pronte' + (q && q.daRivedere ? ' · ' + q.daRivedere + ' da rivedere' : '') + '. Solo le pronte contano nella copertura.';
+                        const q = r.lavoro?.rapportoQualita, n = (r.lavoro?.risultati || []).length;
+                        stato.textContent = n ? 'Completato: ' + n + ' pronte' + (q && q.daRivedere ? ' · ' + q.daRivedere + ' da rivedere' : '') + '. Solo le pronte contano nella copertura.'
+                            : 'Nessuna domanda pronta da quest’unità' + (q && q.daRivedere ? ': ' + q.daRivedere + ' da rivedere in «Dettagli qualità» qui sotto.' : ': prova con più pagine o un’altra unità.');
                         if (r.lavoro?.stato === 'completato' && !finiti.has(r.lavoro.id) && finiti.add(r.lavoro.id) && (await CodaQuiz.lista(account)).some(x => diCoda(x) && x.id !== r.lavoro?.id && x.stato === 'in_coda'))
                             continue;
                     }
@@ -4783,7 +4784,7 @@ const ProfiliAI = (() => {
 })();
 
 const QuoteUI = (() => {
-    const nomi = { groq: 'Groq', gemini: 'Gemini', xkiro: 'xkiro', cohere: 'Cohere', requesty: 'Requesty' };
+    const nomi = { groq: 'Groq', gemini: 'Gemini', cohere: 'Cohere' };
     const STATI = { configurato: 'pronto', disponibile: 'funziona', guardia_85: 'quasi al limite', cooldown: 'in pausa', non_raggiungibile: 'non raggiungibile',
         esaurito: 'quota finita', senza_chiave: 'senza chiave', autenticazione_fallita: 'chiave rifiutata', errore_temporaneo: 'guasto momentaneo' };
     const ora = (n) => n ? new Date(n).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';

@@ -8,7 +8,29 @@ const OggiPilota = (() => {
         const voci = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale), fatte = voci.filter(x => Studio.stepFatto(x.v.k, x.p)).length;
         const tessera = (cifra, eti, f, pieno = 0) => h('button.og-tessera', { type: 'button', onclick: f }, h('b', null, cifra), h('span', null, eti), pieno ? h('i.og-barra', { style: { '--og': Math.round(pieno * 100) + '%' } }) : null);
         const studio = (v) => () => vaiStudio(v);
-        return h('div.og-riepilogo', { role: 'group', 'aria-label': 'Riepilogo di oggi' }, es ? tessera(giorniA(es.data) === 0 ? 'Oggi' : giorniA(es.data) + ' gg', 'all’esame', studio('esami')) : tessera('—', 'nessun esame', studio('esami')), tessera(rip ? String(rip) : '✓', rip === 1 ? 'ripasso' : rip ? 'ripassi' : 'ripassi in pari', () => piega('.ripassa', true)), voci.length ? tessera(fatte + '/' + voci.length, 'step di oggi', studio('piano'), fatte / voci.length) : tessera('—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', studio('piano')));
+        const rg = righello();
+        return h('div.og-riepilogo', { role: 'group', 'aria-label': 'Riepilogo di oggi' }, rg, es ? tessera(giorniA(es.data) === 0 ? 'Oggi' : giorniA(es.data) + ' gg', 'all’esame', studio('esami')) : tessera('—', 'nessun esame', studio('esami')), tessera(rip ? String(rip) : '✓', rip === 1 ? 'ripasso' : rip ? 'ripassi' : 'ripassi in pari', () => piega('.ripassa', true)), voci.length ? tessera(fatte + '/' + voci.length, 'step di oggi', studio('piano'), fatte / voci.length) : tessera('—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', studio('piano')));
+    }
+    function righello() {
+        const oggiK = ymd(oggi()), estremi = (q) => q.giorni.map(g => g.data).filter(Boolean).sort();
+        const p = Studio.pianiAttivi().filter(q => { const e = estremi(q); return e.length > 1 && e[e.length - 1] >= oggiK; })
+            .sort((a, b) => { const x = estremi(a), y = estremi(b); return x[x.length - 1] < y[y.length - 1] ? -1 : 1; })[0];
+        if (!p)
+            return null;
+        const date = estremi(p);
+        const passi = p.giorni.flatMap(g => g.voci.filter(v => !v.speciale));
+        if (!passi.length)
+            return null;
+        const n = Math.min(7, passi.length), fatti = passi.map(v => Studio.stepFatto(v.k, p));
+        const celle = Array.from({ length: n }, (_, i) => {
+            const a = Math.floor(i * passi.length / n), b = Math.floor((i + 1) * passi.length / n);
+            const f = fatti.slice(a, b);
+            return f.filter(Boolean).length / Math.max(1, f.length);
+        });
+        const t0 = new Date(date[0]).getTime(), t1 = new Date(date[date.length - 1]).getTime(), gg = Math.round((t1 - t0) / 864e5) + 1;
+        const fr = Math.max(0, Math.min(1, (oggi().getTime() - t0) / Math.max(1, t1 - t0)));
+        const tacche = Math.min(29, gg), tot = fatti.filter(Boolean).length;
+        return h('div.righello', { role: 'img', 'aria-label': 'Piano «' + (p.titolo || 'di studio') + '»: ' + tot + ' step fatti su ' + passi.length + '; oggi al ' + Math.round(fr * 100) + '% del tempo del piano' }, h('div.righello-passi', null, ...celle.map(c => h('i', { style: { '--p': c.toFixed(3) } }))), h('div.righello-tacche', null, ...Array.from({ length: tacche }, (_, i) => h(i % 7 === 0 ? 's.lunga' : 's'))), h('span.righello-oggi', { style: { '--oggi': (fr * 100).toFixed(1) + '%' } }));
     }
     function piega(sel, apri) {
         const d = document.querySelector(sel)?.closest('details');

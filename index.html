@@ -5,16 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Il mio calendario</title>
 <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#0e1014">
+  <meta name="theme-color" content="#161513">
 <!-- v0.57 (A13): CSP mirata; nessun 'unsafe-eval' (pdf.js gira con isEvalSupported:false).
      R6 U-040 (07/12): niente 'unsafe-inline' in script-src: uno script iniettato nella pagina non gira. I quiz HTML (script inline)
      non sono più iframe srcdoc, che ereditavano questa politica, ma quiz-host.html con una CSP sua e senza rete (iframeQuiz in 01-util).
      Un nuovo provider AI o host esterno va aggiunto a connect-src (lo controlla la suite Node).
      R6 (U-040, U-043): dal 07/12 l'OCR (tesseract.js 5.1.1, motore e lingue) è servito dall'app da lib/: jsDelivr è uscito del tutto;
      il worker OCR parte da blob: dopo il controllo SHA-384. frame-ancestors in un meta è ignorato: il clickjacking lo ferma src/00-cornice.ts. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com https://apis.google.com; connect-src 'self' data: blob: https://www.googleapis.com https://content.googleapis.com https://oauth2.googleapis.com https://accounts.google.com https://generativelanguage.googleapis.com https://api.groq.com https://api.cohere.ai https://router.requesty.ai https://api.xkiro.com https://ntfy.sh; worker-src 'self' blob:; frame-src 'self' blob: data: https://accounts.google.com https://content.googleapis.com https://docs.google.com https://drive.google.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com https://apis.google.com; connect-src 'self' data: blob: https://www.googleapis.com https://content.googleapis.com https://oauth2.googleapis.com https://accounts.google.com https://generativelanguage.googleapis.com https://api.anthropic.com https://api.groq.com https://api.cohere.ai https://ntfy.sh; worker-src 'self' blob:; frame-src 'self' blob: data: https://accounts.google.com https://content.googleapis.com https://docs.google.com https://drive.google.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
+<!-- 13/12, ⭐ regola della rifinitura (punto 2): anteprima del link quando si condivide l'indirizzo. Solo il nome e la
+     descrizione pubblica del manifest, niente dati personali; l'immagine è assoluta perché WhatsApp e simili non risolvono i
+     percorsi relativi. robots resta noindex: l'anteprima non rende il sito indicizzabile. Test: test/rifinitura.py -->
+<meta name="description" content="Calendario personale: vita e studio.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cocco-glitch.github.io/il-mio-calendario/">
+<meta property="og:site_name" content="Il mio calendario">
+<meta property="og:title" content="Il mio calendario">
+<meta property="og:description" content="Calendario personale: vita e studio.">
+<meta property="og:locale" content="it_IT">
+<meta property="og:image" content="https://cocco-glitch.github.io/il-mio-calendario/icone/icona-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="Icona dell'app Il mio calendario">
+<meta name="twitter:card" content="summary">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -27,7 +42,9 @@
 <link rel="stylesheet" href="style.css">
 <!-- U-183 (R21): i due font dell'interfaccia partono subito, non quando il CSS li chiede -->
 <link rel="preload" href="font/atkinson-hyperlegible-next-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="font/atkinson-hyperlegible-next-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="font/atkinson-hyperlegible-next-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="font/atkinson-hyperlegible-next-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="font/newsreader-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
 <div id="app"></div>
