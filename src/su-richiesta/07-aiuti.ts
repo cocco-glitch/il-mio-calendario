@@ -9,7 +9,7 @@ interface Aiuto { id: string; dove: Scheda[]; sel: string; testo: string; scorri
 
 const Aiuti = (() => {
   const ELENCO: Aiuto[] = [
-    { id: 'mascotte', dove: ['oggi', 'studio', 'biblioteca', 'altro'], sel: '.masc-tasto', testo: 'Questa è la mascotte: tocca per scrivere o parlare. Tieni premuto per le scorciatoie: quiz o flashcard sulla pagina che leggi, Studia, guida.' },
+    { id: 'mascotte', dove: ['oggi', 'studio', 'biblioteca', 'altro'], sel: '.masc-tasto', testo: 'Questa è la mascotte: tocca e chiedile quello che vuoi; col microfono detti nel campo e invii tu. Tieni premuto per le scorciatoie: nel lettore, quiz su questa o su più pagine e flashcard.' },
     { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per le altre scelte: flashcard, errori, simulazione.' },
     { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» gli altri riquadri sono chiusi: tocca un titolo per aprirlo. Le tessere in alto aprono esami, ripassi e studio.' },
     { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Studia, Quiz, Sposta, timer, flashcard e appunto di ogni step sono in questo menu, o tieni premuto lo step. Tocca il titolo per aprirlo.' },
@@ -41,7 +41,7 @@ const Aiuti = (() => {
     { id: 'chiaviai', dove: [], sel: '[data-guida-chiavi] > summary', scorri: true, testo: 'Qui sotto c\'è la riga della chiave Claude: «Incolla chiave», «Salva» e «Prova», come in Altro › Studio e AI. Le chiavi gratuite sono nella riga «Chiavi gratuite», chiusa.' },
     { id: 'evaltri', dove: [], sel: '.ev-altri > summary', testo: 'Ripetizione, luogo, avvisi, checklist, note e allegati sono in questa riga: toccala per aprirli.' },
     { id: 'restringi', dove: [], sel: '.studia-restringi > summary', testo: 'Materia, step, concetto e metodi sono piegati in «Restringi»: aprilo per studiare solo una parte. Senza scelte la sessione attinge a tutto il piano.' },
-    { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI sono piegati qui, con i valori di sempre. Tocca la riga per aprirli.' },
+    { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI sono piegati qui, con i valori di sempre. Tocca la riga per aprirli. «4 · Personalizzata»: le ore le scegli tu, anche oltre 7.' },
     { id: 'apmodello', dove: [], sel: '.appunto-modelli > summary', testo: 'Il modello della pagina si sceglie in questa riga: Lezione, Cornell, Esercizio, Formula, Definizione e altri. Toccala per aprirla.' },
     { id: 'altreopzioni', dove: [], sel: '.centro-altre > summary, .cq-quantita > summary', testo: 'Le opzioni usate meno spesso sono piegate qui, con i valori di sempre. Tocca la riga per aprirle.' },
     // 06/12 (⭐ tasti multifunzione): un «Tieni premuto per…» per ogni tasto nuovo con il tocco prolungato
@@ -116,6 +116,13 @@ const Aiuti = (() => {
 
   return {
     ELENCO,
+    /** 14/12: la guida dell'app in una riga per voce, il «cervello» della mascotte (system della chat, stabile per la cache dei prompt). */
+    guida: () => ELENCO.map(a => '- [' + a.dove.join('/') + '] ' + a.testo).join('\n'),
+    /** 14/12: la voce con più parole in comune con la domanda (la mascotte senza chiave AI); '' se nessuna. */
+    simile(f: string): string {
+      const p = norm(f).split(/\W+/).filter(x => x.length > 3), m = ELENCO.map(a => ({ a, s: p.filter(x => norm(a.testo).includes(x)).length })).sort((x, y) => y.s - x.s)[0];
+      return m && m.s ? m.a.testo : '';
+    },
     /** Dopo ogni disegno di Oggi o Studio: al massimo un aiuto non ancora visto per visita della schermata.
      *  `nuova` = disegno di una schermata appena aperta (non un ridisegno della stessa); un timer di una schermata già lasciata non mostra nulla. */
     dopo(s: Scheda, nuova: boolean): void {
