@@ -197,3 +197,4 @@ distrattori_pronte 4 m
 rifinitura 5 m
 suoni_matita 11 s
 piano_redesign 9 m
+mappe_editor 14 m
