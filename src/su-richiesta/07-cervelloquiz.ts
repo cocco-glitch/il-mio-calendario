@@ -150,6 +150,29 @@ const CervelloQuiz = (() => {
     m.uscita = JSON.stringify(r?.j ?? '').length; m.ms = Date.now() - t0; if (r?.uso) { m.tokIn = r.uso.in; m.tokOut = r.uso.out; }
     return r;
   }
+  /** F2b (D3 = a, profilo Pro): con 3 o più lavori in parallelo (solo nell'artefatto) le domande sospese per un DUBBIO DI RISPOSTA (scelta alla cieca diversa,
+   *  completamento diverso, più risposte difendibili, rilievo di contenuto) passano a 3 giudici indipendenti, livello complex e senza cache; con almeno 2 voti
+   *  pieni (nessun rilievo, domanda non ritoccata) tornano pronte. ⭐ scarto minimo: chi resta sospesa dice il voto tentato. Forma e italiano non si votano. */
+  const DUBBIO = /ha scelto un'altra opzione|il revisore ha completato con|più risposte difendibili|^contenuto: /;
+  async function votoGiudici(sane: any[], esiti: Map<number, string[]>, c: { fonti: Fonte[]; specifica: string; misure: MisuraQuiz[] }, evita: string,
+    sospese: Map<any, string>, problemi: Map<any, string[]>, passo: (t: string) => void): Promise<void> {
+    if (IA.paralleli < 3) return;
+    const dubbie = sane.filter((d, i) => { const p = esiti.get(i); return sospese.has(d) && !!p && p.length > 0 && p.every(m => DUBBIO.test(m)); });
+    if (!dubbie.length) return;
+    passo('Voto di 3 giudici su ' + dubbie.length + (dubbie.length === 1 ? ' domanda in dubbio…' : ' domande in dubbio…'));
+    const voti = await Promise.all([0, 1, 2].map(async () => {
+      const copie = dubbie.map(d => JSON.parse(JSON.stringify(d)));
+      const r = await revisiona(copie, c.fonti, evita, c.specifica, c.misure, { rifatta: true, livello: 'complex' }).catch(() => null);
+      return dubbie.map((d, k) => !!r && r.esiti.get(k)?.length === 0 && JSON.stringify(copie[k]) === JSON.stringify(d));
+    }));
+    let tornate = 0;
+    dubbie.forEach((d, k) => {
+      const si = voti.filter(v => v[k]).length;
+      if (si >= 2) { sospese.delete(d); problemi.delete(d); tornate++; }
+      else sospese.set(d, sospese.get(d) + ' · voto di 3 giudici: ' + si + ' su 3 a favore');
+    });
+    passo('Voto dei giudici: ' + tornate + ' su ' + dubbie.length + ' tornano pronte.');
+  }
   /** 07/12: classe di un motivo di bocciatura (per la misura). La patch di forma prima del revisore (fase A) è stata tolta: nell'A/B del 07/12
    *  costava 1,38× token per pronta (docs/scouting/2026-12-07-riparazione-quiz.md). */
   const CLASSI: [RegExp, string][] = [[/^la corretta è la più lunga/, 'lunga'], [/^la corretta è contenuta/, 'contenuta'], [/opzioni uguali/, 'uguali'], [/4 «perché/, 'ew'],
@@ -197,7 +220,7 @@ const CervelloQuiz = (() => {
     if (Array.isArray(out.perche) && out.perche.length === 5 && !s(out.perche[0])) out.perche = out.perche.slice(1);
     return out;
   }
-  async function revisiona(ds: any[], fonti: Fonte[], evita: string, specifica = '', misure: MisuraQuiz[] = []): Promise<{ esiti: Map<number, string[]>; modello: string; prov?: string }> {
+  async function revisiona(ds: any[], fonti: Fonte[], evita: string, specifica = '', misure: MisuraQuiz[] = [], extra: { rifatta?: boolean; livello?: 'complex' } = {}): Promise<{ esiti: Map<number, string[]>; modello: string; prov?: string }> {
     const L = 'ABCDE', ordini = ds.map(d => d.t === 'mcq' ? mescolaU([0, 1, 2, 3, 4]) : []), tutte = fonti.map(f => f.testo).join('\n\n');
     // 09/12 (giudici: «la citazione indica p. 607 mentre la fonte è p. 619»): al secondo revisore va solo il testo citato, la pagina no
     const cit = (d: { cit?: unknown }) => Array.isArray(d.cit) ? d.cit.map((c: { t?: string } | string) => typeof c === 'object' && c && c.t || c) : d.cit;
@@ -206,7 +229,7 @@ const CervelloQuiz = (() => {
     const nn = (x: string) => x.toLowerCase().replace(/[^a-z0-9à-ù]+/g, ' ').trim(), NEGA = /(?:^|[^a-zà-ù])(?:non|né|ma|invece|tuttavia|not|no|but|however|instead)(?![a-zà-ù])|errat|sbagliat|fals[aoei]|incorrett|wrong|incorrect/i;
     const elenco = ds.map((d, i) => (d.t === 'mcq' ? i + ') ' + d.q + '\n' + ordini[i].map((k: number, j: number) => '   ' + L[j] + ') ' + d.o[k]).join('\n') : i + ') [completamento] ' + d.q) + (d.applicazione ? '\nApplicazione da verificare: ' + d.applicazione : ''));
     const r = await chiediMisurato(misure, [{ role: 'system', content: 'Sei un revisore severo di quiz universitari italiani. Hai SOLO le fonti. Rispondi in JSON.' },
-      { role: 'user', content: 'Risolvi ogni domanda basandoti SOLO sulle fonti, poi controllala. JSON: {"esiti":[{"i":numero,"risposta":"lettera A-E oppure testo del completamento","ambigua":bool,"errori_contenuto":"…o vuoto","errori_italiano":"…o vuoto","applicazione_verificata":bool}]}, un esito per OGNI domanda. applicazione_verificata (se è indicata una applicazione): vera solo se la fonte sostiene questa applicazione e rispondere richiede davvero quella capacità. Segnala in errori_contenuto gli indizi da dettaglio, concordanza grammaticale o ripetizione della consegna, i distrattori implausibili e gli scostamenti dalla specifica confermata; non segnalare che i distrattori sono sbagliati (è il loro scopo). ' + specifica + ' Segnala come ambigua una multipla con più opzioni difendibili, anche quando le fonti descrivono un\'altra opzione con le stesse proprietà che la domanda chiede. Segnala errori di italiano (ortografia, grammatica, concordanze, punteggiatura) anche piccoli.\n\nDOMANDE:\n' + elenco.join('\n\n') + '\n\nFONTI:\n' + perRevisori(fonti, ds.flatMap(d => cit(d) || []), tutte, ds.flatMap(d => d._riv || [])) }], 'revisiona', { evita, temp: 0 });
+      { role: 'user', content: 'Risolvi ogni domanda basandoti SOLO sulle fonti, poi controllala. JSON: {"esiti":[{"i":numero,"risposta":"lettera A-E oppure testo del completamento","ambigua":bool,"errori_contenuto":"…o vuoto","errori_italiano":"…o vuoto","applicazione_verificata":bool}]}, un esito per OGNI domanda. applicazione_verificata (se è indicata una applicazione): vera solo se la fonte sostiene questa applicazione e rispondere richiede davvero quella capacità. Segnala in errori_contenuto gli indizi da dettaglio, concordanza grammaticale o ripetizione della consegna, i distrattori implausibili e gli scostamenti dalla specifica confermata; non segnalare che i distrattori sono sbagliati (è il loro scopo). ' + specifica + ' Segnala come ambigua una multipla con più opzioni difendibili, anche quando le fonti descrivono un\'altra opzione con le stesse proprietà che la domanda chiede. Segnala errori di italiano (ortografia, grammatica, concordanze, punteggiatura) anche piccoli.\n\nDOMANDE:\n' + elenco.join('\n\n') + '\n\nFONTI:\n' + perRevisori(fonti, ds.flatMap(d => cit(d) || []), tutte, ds.flatMap(d => d._riv || [])) }], 'revisiona', { evita, temp: 0, ...extra });
     const esiti = new Map<number, string[]>(), cieca = new Map<number, number>(), verifica = new Set<number>(), italiano = new Set<number>();
     for (const x of (r.j && r.j.esiti) || []) {
       if (!x || !Number.isInteger(x.i) || !ds[x.i]) continue;
@@ -267,7 +290,7 @@ const CervelloQuiz = (() => {
       const controllo = await chiediMisurato(misure, [
         { role: 'system', content: 'Sei un revisore delle correzioni didattiche. Le FONTI sono l\'unica verità. Rispondi in JSON.' },
         { role: 'user', content: 'Per ogni domanda controlla sulle FONTI: (1) la corretta (o le risposte accettate) è sostenuta e completa; (2) ognuno dei 4 distrattori è davvero sbagliato; (3) il «perche» di ogni distrattore è vero e spiega PROPRIO quell\'opzione; (4) passaggi, formule e unità sono corretti e le citazioni sostengono la risposta (il rimando alla pagina «(p. 12)» nei passaggi e nei «perche» è voluto, non è un errore); (5) ogni distrattore è plausibile per chi ha studiato poco: stesso argomento e stessa forma della corretta, non assurdo, non casuale, non palesemente fuori tema. Restituisci {"correzioni":[{"i":numero,"corretta_ok":bool,"distrattori_errati":[4 bool: true se il distrattore n.1..4 è davvero sbagliato],"distrattori_deboli":[4 bool: true se il distrattore n.1..4 è assurdo o non plausibile],"perche_ok":[4 bool: true se il «perche» del distrattore n.1..4 è vero e riguarda proprio lui],"passaggi_ok":bool,"problema":"breve, vuoto se tutto va","perche_nuovi":{"n":"solo per un «perche» falso: il perché vero di quel distrattore, dalle fonti"},"distrattori_nuovi":{"n":{"opzione":"solo per un distrattore anch\'esso corretto o debole: un errore plausibile dello stesso argomento, sbagliato secondo le FONTI, lungo come gli altri","perche":"…"}},"passaggi_nuovi":["solo se passaggi_ok è false: i passaggi corretti"],"campi_nuovi":{"domanda":"…","opzioni":["la corretta per prima","…5"],"perche":["…4"],"passaggi":["…"]}}]}, uno per OGNI domanda (completamenti: elenchi vuoti). «scelto_alla_cieca» = distrattore scelto da chi non aveva la soluzione: controlla bene se è davvero sbagliato; «rilievo_cieco» = la sua obiezione: se è fondata scrivila in «problema». «correggi»: difetti di forma da togliere: rispondi anche con «campi_nuovi» (completamenti: «domanda» con «……» al posto della risposta e sempre «risposte», tradotte), solo i campi che cambi, cambiando il meno possibile e fedele alle FONTI. «forma»: «negativa» (quale è falsa, NON, tranne): la corretta è l\'affermazione falsa o esclusa e i distrattori sono affermazioni VERE; «davvero sbagliato» vuol dire che non risponde alla domanda e il «perche» spiega perché è vera.\n'.replace(sp ? /\(3\)[^;]*; | e nei «perche»|"perche_ok":[^\]]*\],|"perche_nuovi":\{[^}]*\},|,"perche":"…"|"perche":\["…4"\],| e il «perche»[^.]*/g : /^$/, '') + JSON.stringify(correzioni) + '\nFONTI:\n' + perRevisori(fonti, cc, citate(cc, tutte) || tutte, correzioni.flatMap(x => ds[x.i]._riv || [])) },
-      ], 'revisiona', { evita, temp: 0 });
+      ], 'revisiona', { evita, temp: 0, ...extra });
       // 07/12: Cohere traduce le chiavi («corrections», «issue»); 09/12: «i» come testo, «problema» nullo o in array (prima «Esito incompleto», 21 sospese su 92)
       const cj = controllo.j || {}; giudizi = Array.isArray(cj.correzioni) ? cj.correzioni : Array.isArray(cj.corrections) ? cj.corrections : Array.isArray(cj) ? cj : [];
       for (const { i } of correzioni) {
@@ -457,6 +480,7 @@ const CervelloQuiz = (() => {
           if (d.appNo) { if (!c.soloApplicazione) delete d.applicazione; delete d.appNo; }
           delete d._correggi;
         });
+        await votoGiudici(sane, rv.esiti, c, gen, sospese, problemi, passo);
       } catch (e) {
         if (c.rilanciaRevisione) {   // 05/12: nella coda un revisore senza quota rimanda il lotto (niente «0 pronte» che chiude il lavoro)
           // 10/12: con le candidate già scritte (senza i segni del giro), così il tentativo dopo non le riscrive

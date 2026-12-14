@@ -70,7 +70,8 @@ const Artefatto = (() => {
     pompa(); return scelte();
   }
   /** Ruolo del gateway → livello: chi rivede (o un revisore cieco, `evita`) usa il livello della revisione; risposte brevi il veloce. */
-  function livelloDi(ruolo: string, o: { evita?: string }, s: ScelteMotore = scelte()): LivelloSample {
+  function livelloDi(ruolo: string, o: { evita?: string; livello?: string }, s: ScelteMotore = scelte()): LivelloSample {
+    if (LIVELLI.includes(o.livello as LivelloSample)) return o.livello as LivelloSample;   // F2b: chi chiama sceglie (giudici = complex, profilo Pro)
     if (o.evita || ruolo === 'revisiona') return s.revisione;
     return ruolo === 'veloce' || ruolo === 'micro' ? s.rapide : s.genera;
   }
@@ -150,7 +151,7 @@ const Artefatto = (() => {
     }
   }
   /** Stessa forma di risposta di AiClaude.invia e dei fornitori del gateway. */
-  async function invia(msgs: { role: string; content: unknown }[], ruolo: string, o: { evita?: string; schema?: object; rifatta?: boolean; tronca?: boolean },
+  async function invia(msgs: { role: string; content: unknown }[], ruolo: string, o: { evita?: string; schema?: object; rifatta?: boolean; tronca?: boolean; livello?: string },
     comeJson: boolean, json: (t: string) => unknown): Promise<{ testo: string; prov: 'claude'; modello: string; uso: { in: number; out: number }; j?: unknown }> {
     const f = await prendiMotore();
     if (!f) throw errore('Claude non è disponibile in questa pagina.', { stato: 403 });

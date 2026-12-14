@@ -609,7 +609,8 @@ const IA = (() => {
   const consumoDi = (j: any, prima?: Consumo): Consumo | undefined => { const u = j && j.usage; if (!u) return prima;
     return { in: (Number(u.prompt_tokens) || 0) + (prima ? prima.in : 0), out: (Number(u.completion_tokens) || 0) + (prima ? prima.out : 0) }; };
   /** `tronca: false` = non accorciare il testo per farlo stare in un modello piccolo (salta e basta). */
-  type Opz = { attendi?: number; temp?: number; evita?: string; maxOut?: number; tronca?: boolean; archetipo?: string; prudente?: boolean; schema?: object; rifatta?: boolean };   // 09/12 `schema`: forma JSON imposta al fornitore (json_schema)   // `prudente`: dopo un esito incerto/malformato niente seconda richiesta allo STESSO modello; E1: si passa a un altro fornitore (quota separata)
+  type Opz = { attendi?: number; temp?: number; evita?: string; maxOut?: number; tronca?: boolean; archetipo?: string; prudente?: boolean; schema?: object; rifatta?: boolean;
+    livello?: 'quick' | 'default' | 'complex' };   // 09/12 `schema`; F2b `livello` (solo nell'artefatto): forma JSON imposta al fornitore (json_schema)   // `prudente`: dopo un esito incerto/malformato niente seconda richiesta allo STESSO modello; E1: si passa a un altro fornitore (quota separata)
   /** Un tentativo con un modello (più l'eventuale riprova senza modalità JSON / per JSON illeggibile). */
   const RAGIONA_GEMINI = /gemini-.*(pro|hydrogen|flash(?!-lite))/i, MARGINE_RAGIONA = 6000;
   async function tenta(f: Fornitore, m2: Msg[], o: Opz, comeJson: boolean, tok: number): Promise<{ testo: string; j?: any; prov: Prov; modello: string; uso?: Consumo }> {

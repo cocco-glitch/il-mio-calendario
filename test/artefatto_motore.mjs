@@ -79,6 +79,12 @@ await t('invia: risposta normale con cache, livello mostrato al posto del modell
   vero(chiamate.length === 1 && chiamate[0].o.cache === true && chiamate[0].o.modelTier === 'default');
   vero(chiamate[0].turni[0].content.startsWith('ISTRUZIONI:\nSei un tutor.'));
 });
+await t('F2b: il livello scelto da chi chiama vince (giudici = complex, senza cache), un valore fuori elenco no', async () => {
+  const { A, chiamate } = sandbox();
+  vero(A.livelloDi('revisiona', { livello: 'complex' }) === 'complex' && A.livelloDi('revisiona', { livello: 'enorme' }) === 'default');
+  await A.invia(MSG, 'revisiona', { evita: 'claude-default', rifatta: true, livello: 'complex' }, false, JSON.parse);
+  vero(chiamate[0].o.modelTier === 'complex' && chiamate[0].o.cache === false, JSON.stringify(chiamate[0].o));
+});
 await t('invia: «Rigenera» (rifatta) chiede senza cache', async () => {
   const { A, chiamate } = sandbox();
   await A.invia(MSG, 'genera', { rifatta: true }, false, JSON.parse); vero(chiamate[0].o.cache === false);
