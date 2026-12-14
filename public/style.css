@@ -1497,7 +1497,7 @@ button.mc-nodo { width: 100%; border-top: 0; border-right: 0; border-bottom: 0; 
 .mp-statico .mp-piano { position: relative; transform-origin: 0 0; }
 .mp-statico .mp-nodo { cursor: inherit; }
 .mp-posto { margin: 12px 0; border: 1px dashed var(--linea); border-radius: var(--r-m); }
-.mp-sposta { position: absolute; left: 0; right: 0; z-index: 2; margin: 0; background: none; touch-action: none; cursor: grabbing; }
+.mp-sposta { position: absolute; z-index: 2; margin: 0; background: none; touch-action: none; cursor: grabbing; }
 .mp-sposta .mp-statico { height: auto; }
 .mp-sposta .mp-nodo { position: relative; animation: mpVibra 125ms ease-in-out infinite alternate; box-shadow: var(--elev-2); }
 .mp-trascina { margin: 4px 8px 0; }

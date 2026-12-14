@@ -220,7 +220,8 @@ const Mappe = (() => {
     fig.before(posto); fig.classList.add('mp-sposta');
     const tela = fig.querySelector<HTMLElement>('.mp-statico')!; tela.style.height = ''; tela.classList.remove('largo'); statico(tela, m, true);
     fig.append(h('div.mp-trascina.tenue.piccolo', null, 'Trascina su o giù, poi lascia'));
-    fig.style.top = posto.offsetTop + 'px'; fig.focus({ preventScroll: true });
+    // stesso bordo sinistro e stessa larghezza del posto tratteggiato (il contenitore ha il suo margine interno)
+    fig.style.top = posto.offsetTop + 'px'; fig.style.left = posto.offsetLeft + 'px'; fig.style.width = posto.offsetWidth + 'px'; fig.focus({ preventScroll: true });
     const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let j = da, y0 = 0, top0 = posto.offsetTop, dito: number | null = null;
     const altri = () => k0.filter(x => x.el !== fig);
