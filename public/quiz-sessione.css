@@ -8,12 +8,13 @@
 /* ⭐ Regola menu + tutorial: pannello «Strumenti» sotto la barra, a capo e mai a scorrimento orizzontale. */
 .qz-altri { flex: 1 1 100%; padding-top: 0; }
 .qz-altri[hidden] { display: none; }
-.qz-strumenti .qz-menu[aria-expanded="true"] { background: var(--accento); color: var(--su-accento); border-color: transparent; }
+.qz-menu[aria-expanded="true"] { background: var(--accento); color: var(--su-accento); border-color: transparent; }
 .qz-domanda mark { background: var(--testo); color: var(--sup); border-radius: var(--r-s); }
 .qz-pannello select { width: 100%; min-height: 44px; margin-block: 8px; }
 .qz-pannello details { margin-block: 12px; overflow-wrap: anywhere; }
 .qz-pannello summary { cursor: pointer; }
 .visore:has(.qz-app) .visore-testa { flex-wrap: wrap; }
+.visore-testa > .qz-menu { flex: none; }
 .visore:has(.qz-app) .visore-strumenti { max-width: 100%; min-width: 0; flex: 1 1 100%; flex-wrap: wrap; }
 .qz-pannello {
   width: 100%; max-width: 100%; max-height: 75dvh; margin: auto 0 0;
@@ -70,7 +71,7 @@
 .qz-calmo *, .qz-calmo *::before, .qz-calmo *::after { animation: none !important; transition: none !important; }
 .qz-scelta { display: flex; gap: 8px; align-items: center; min-height: 44px; }
 /* v0.72: Calcolo e Note sempre a portata (icone), calcolatrice a tasti tipo iPhone, note anche a penna. */
-.qz-strumenti .qz-icona { min-width: 44px; min-height: 44px; padding: 8px 10px; font-size: 20px; line-height: 1; border-radius: 999px; }
+.qz-icona { min-width: 44px; min-height: 44px; padding: 8px 10px; font-size: 20px; line-height: 1; border-radius: 999px; }
 .qz-schede { display: flex; gap: 4px; margin-block: 12px 4px; padding: 3px; border-radius: 999px; background: var(--sup2); }
 .qz-schede button { flex: 1; min-height: 40px; border: 0; border-radius: 999px; background: none; color: var(--testo); font: inherit; display: flex; align-items: center; justify-content: center; text-align: center; }
 .qz-schede button[aria-selected="true"] { background: var(--sup); box-shadow: 0 1px 3px rgb(0 0 0 / .2); font-weight: 600; }

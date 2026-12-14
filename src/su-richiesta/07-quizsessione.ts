@@ -313,6 +313,8 @@ const SessioneQuiz = (() => {
     for (const el of [naviga, dubbi, pulito, tempo, stato, riprova, segna, note, calcolo, libro, citazione, svolgimento, menu, guida, lettura]) el.classList.add('qz-essenziale');
     riprova.hidden = true;
     ctx.barra.append(barra, altri);
+    // 14/12 (voce 79): «⋯» sulla riga del titolo, come il menu di una barra d'app: con timer oltre 10:00 o domande a 3 cifre andava a capo
+    ctx.barra.before(menu);
     // Tutorial al primo uso, ancorato a «Strumenti»: Aiuti.uno salta se già visto; nei test automatici solo con __aiutiAuto, come gli altri aiuti
     const aiuto = (id: string) => { if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno(id), true), 700); };
     aiuto('quizstrumenti');
@@ -346,7 +348,7 @@ const SessioneQuiz = (() => {
       svolgimento.hidden = s.finito || !!s.consegnato || r.info?.misto?.formato !== 'scritta';
       istruzioneOrale.hidden = s.finito || !!s.consegnato || r.info?.misto?.formato !== 'orale';
       for (const el of [evidenzia, cancellaEvidenze, segnala]) el.hidden = s.finito;
-      barra.replaceChildren(calcolo, note, tempo, naviga, svolgimento, riprova, menu, istruzioneOrale);
+      barra.replaceChildren(calcolo, note, tempo, naviga, svolgimento, riprova, istruzioneOrale);
       // U-080: 4 gruppi con titolo (≤4 azioni ciascuno, regola ⭐ menu); un gruppo senza azioni visibili non mostra il titolo
       const g = (t: string, ...x: HTMLElement[]) => x.some(e => !e.hidden) ? [h('span.qz-gruppo', null, t), ...x] : x;
       altri.replaceChildren(...g('Domanda', ...(s.finito ? [] : [segna]), evidenzia, cancellaEvidenze, segnala),

@@ -39,6 +39,12 @@ with sync_playwright() as p:
     assert barra.evaluate('e => e.scrollWidth <= e.clientWidth + 1'), 'la barra del quiz non scorre in orizzontale a 360 px'
     assert pg.locator('.qz-strumenti:not(.qz-altri) > :is(button, a):not([hidden])').count() <= 5, 'al massimo 5 comandi nella barra'
     assert barra.evaluate("e => new Set([...e.children].filter(c => c.offsetParent).map(c => Math.round(c.getBoundingClientRect().top))).size") == 1, 'a 360 px i comandi principali stanno su una riga sola'
+    # 14/12 (voce 79): «⋯» sta sulla riga del titolo, accanto a «Chiudi», anche con timer oltre l'ora, domande a 3 cifre e «Riprova salvataggio»
+    stress = '''() => { const b = document.querySelector('.qz-strumenti:not(.qz-altri)');
+      for (const x of b.querySelectorAll('button')) { if (/^\\d+:\\d\\d$/.test(x.textContent)) x.textContent = '1:12:34'; if (/^Domande/.test(x.textContent)) x.textContent = 'Domande · 120'; if (/^Riprova/.test(x.textContent)) x.hidden = false; }
+      const m = document.querySelector('.qz-menu').getBoundingClientRect(), c = document.querySelector('.visore-testa > .btn-testo').getBoundingClientRect();
+      return Math.abs((m.top + m.bottom) / 2 - (c.top + c.bottom) / 2) < 3 && m.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }'''
+    assert pg.evaluate(stress), '«⋯» resta sulla riga del titolo a 360 px, qualunque sia la larghezza dei tasti'
     assert not pg.get_by_role('button', name='Segna', exact=True).is_visible(), 'Segna è nel menu, chiuso di base'
     menu = pg.get_by_role('button', name='Strumenti', exact=True)
     assert menu.get_attribute('aria-expanded') == 'false'
