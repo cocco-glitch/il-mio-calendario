@@ -7,7 +7,7 @@ Stato: **decisioni parziali dell'utente (14/12 sera)**:
 - D5: misure da dentro l'artefatto, senza chiave API;
 - vincolo «funziona bene con Claude Pro».
 
-Aperte D2–D4. Nessun codice dell'app toccato.
+Poi, sempre il 14/12 sera, **D2 = a, D3 = a, D4 = a**: tutte le decisioni sono prese. Nessun codice dell'app toccato.
 
 ## Domanda
 
