@@ -35,7 +35,7 @@ with sync_playwright() as p:
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => localStorage.removeItem('pref-mano')")
     pg.locator('.tabbar button', has_text='Appunti').click()
-    pg.click('text=＋ Nuovo appunto'); pg.wait_for_selector('.appunto-modo')
+    pg.click('.ap-comandi button[aria-label="Nuovo appunto"]'); pg.wait_for_selector('.appunto-modo')
     pg.click('.appunto-modo button:has-text("A mano")'); pg.wait_for_selector('.mano-vivo')
     pg.fill('.appunto-titolo', 'Prova riempimento')
     # ellisse colorata

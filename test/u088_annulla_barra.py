@@ -42,9 +42,9 @@ with sync_playwright() as p:
     t.focus(); pg.keyboard.press('Control+z')
     ok(val() == '# ciao x', 'Ctrl+Z dopo Completamento lo toglie (%r)' % val())
     # in Anteprima il campo è nascosto: «H» scrive comunque nel campo, non nel pulsante o altrove
-    pg.locator('.appunto-barra button[title="Anteprima"]').click()
+    pg.locator('.appunto-barra button[title="Lettura"]').click()
     pg.locator('.appunto-barra button[title="Titolo"]').click()
-    pg.locator('.appunto-barra button[title="Anteprima"]').click()
+    pg.locator('.appunto-barra button[title="Lettura"]').click()
     ok(val() == '# # ciao x' and pg.locator('.appunto-titolo').input_value() == '', 'in Anteprima H scrive nel testo, il titolo resta vuoto (%r)' % val())
     t.focus(); pg.keyboard.press('Control+z')
     ok(val() in ('# ciao x', '# # ciao x'), 'Ctrl+Z dopo l\'Anteprima non rompe il testo (%r)' % val())

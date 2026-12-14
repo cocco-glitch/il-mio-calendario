@@ -29,7 +29,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     pg.locator('.tabbar button', has_text='Appunti').click()
-    pg.click('text=＋ Nuovo appunto'); pg.wait_for_selector('.appunto-modo')
+    pg.click('.ap-comandi button[aria-label="Nuovo appunto"]'); pg.wait_for_selector('.appunto-modo')
     pg.click('.appunto-modo button:has-text("A mano")'); pg.wait_for_selector('.mano-vivo')
     pg.fill('.appunto-titolo', 'Prova pagine')
     pg.evaluate("() => { const c = document.querySelector('.mano-vivo'), r = c.getBoundingClientRect(); const e = (n, x) => c.dispatchEvent(new PointerEvent(n, { pointerId: 9, pointerType: 'pen', pressure: .6, clientX: r.left + x, clientY: r.top + 50, bubbles: true, cancelable: true })); e('pointerdown', 50); e('pointermove', 90); e('pointerup', 130); }")

@@ -82,8 +82,8 @@ with sync_playwright() as p:
     pg.evaluate(SEME); pg.wait_for_selector('.mp-tessera .mp-mini svg')
     cartelle = pg.eval_on_selector_all('main .note-cartella', 'c => c.map(x => x.querySelector("h2").textContent)')
     ok(cartelle[:1] == ['Mappe · 2'], 'B la cartella «Mappe» viene prima degli appunti (%s)' % cartelle)
-    rett = pg.eval_on_selector_all('.mp-tessera', 't => t.map(x => x.querySelectorAll(".mp-mini-r").length)')
-    ok(sorted(rett) == [2, 4], 'B miniatura: un rettangolo per concetto (%s)' % rett)
+    rett = pg.eval_on_selector_all('.mp-tessera', 't => t.map(x => [x.querySelectorAll(".mp-mini-r").length, x.querySelectorAll(".mp-mini-l").length])')
+    ok(sorted(rett) == [[2, 1], [4, 3]], 'B miniatura: un rettangolo per concetto e una curva per ramo (%s)' % rett)
     com = pg.eval_on_selector_all('.ap-comandi > *', 'b => b.map(x => [x.textContent.trim(), Math.round(x.getBoundingClientRect().top)])')
     ok(len(com) <= 5 and [c[0] for c in com][:2] == ['＋ Appunto', '＋ Mappa'] and len({c[1] for c in com}) == 1,
        'B comandi: ≤ 5, «＋ Appunto» e «＋ Mappa» con il ⋯ su una riga a 360 px (%s)' % com)
@@ -157,9 +157,11 @@ with sync_playwright() as p:
     ok('- Depolarizzazione\n  - si apre con → Canali Na+' in pg.evaluate("document.querySelector('.appunto-testo').value"), 'E il ramo entra nell’appunto aperto, come elenco')
     pg.keyboard.press('Escape'); pg.wait_for_selector('dialog.mp-sfondo', state='detached')
     pg.click('.appunto-barra button[aria-label="Lettura"]'); pg.wait_for_selector('.appunto-testo:visible')
+    pg.evaluate("() => { const t = document.querySelector('.appunto-testo'), i = t.value.indexOf('La membrana si depolarizza.') + 27; t.focus(); t.setSelectionRange(i, i); }")   # cursore a fine riga piena
     pg.click('.appunto-barra > .tendina-btn'); pg.click('.tendina-menu button:has-text("Collega una mappa")'); pg.wait_for_selector('.dialogo')
     pg.locator('.dialogo .btn', has_text='Elasticity').click(); pg.wait_for_selector('.dialogo', state='detached')
-    ok(pg.evaluate(RIGHE).count('[[🗺 Elasticity of demand]]') == 1, '«Collega una mappa» scrive [[🗺 titolo]] su una riga sua'.join(['E ', '']))
+    r = pg.evaluate(RIGHE); i = r.index('La membrana si depolarizza.') if 'La membrana si depolarizza.' in r else -1
+    ok(i >= 0 and r[i + 1] == '[[🗺 Elasticity of demand]]', 'E «Collega una mappa» scrive [[🗺 titolo]] su una riga sua, sotto quella del cursore (%s)' % r[max(0, i):i + 2])
 
     # F: Crea e assistente
     ok([x['t'] for x in pg.evaluate("MenuLungo.nuovo().map(x => ({ t: x.t }))")][-1] == 'Mappa', 'F «Mappa» nel + (Crea)')

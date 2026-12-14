@@ -34,11 +34,11 @@ with sync_playwright() as p:
             t = pg.evaluate(TAGLIATI)
             ok(not t, '%d · %s: nessun pulsante con il testo tagliato (%s)' % (larg, n, t[:3]))
             ok(not pg.evaluate(LARGA), '%d · %s: la pagina non scorre in orizzontale' % (larg, n))
-        # Appunti: i tre pulsanti restano interi e «Seleziona» va a capo sotto gli altri due
+        # Appunti: i pulsanti restano interi (TAGLIATI); dal 14/12 a 360 px stanno su una riga («＋ Appunto» · «＋ Mappa» · ⋯, rifinitura ⭐)
         pg.evaluate("() => { document.querySelectorAll('dialog').forEach(d => d.remove()); vai('appunti'); }")
         pg.wait_for_selector('main .bottoni .btn')
         righe = pg.evaluate("() => new Set([...document.querySelector('main .bottoni').children].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().top))).size")
-        ok(righe >= 2, '%d · Appunti: i pulsanti vanno su %d righe invece di stringersi' % (larg, righe))
+        ok(righe == 1 if larg >= 360 else righe >= 1, '%d · Appunti: i pulsanti su %d righe, interi (una a 360 px)' % (larg, righe))
         ok(not pagina_err, '%d: nessun errore in pagina (%s)' % (larg, pagina_err[:2]))
         ctx.close()
     b.close()

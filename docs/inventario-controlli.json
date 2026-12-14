@@ -72,12 +72,16 @@
   "menuitem | Tutti i materiali · #"
  ],
  "360 · appunti": [
+  "button | Altro degli appunti",
   "button | Cerca",
-  "button | Seleziona",
+  "button | Nuova mappa",
+  "button | Nuovo appunto",
   "button | Suggerimenti di questa schermata",
-  "button | ⤓ Importa",
-  "button | ＋ Nuovo appunto",
-  "input:search | Cerca negli appunti…"
+  "input:search | Cerca negli appunti e nelle mappe"
+ ],
+ "360 · appunti › ⋯ Altro degli appunti": [
+  "menuitem | Seleziona",
+  "menuitem | ⤓ Importa"
  ],
  "360 · altro": [
   "button | Aspetto Tema, colori, carattere, suoni e animazioni, layout",
@@ -99,12 +103,16 @@
   "tab | Inbox"
  ],
  "360 · note": [
+  "button | Altro degli appunti",
   "button | Cerca",
-  "button | Seleziona",
+  "button | Nuova mappa",
+  "button | Nuovo appunto",
   "button | Suggerimenti di questa schermata",
-  "button | ⤓ Importa",
-  "button | ＋ Nuovo appunto",
-  "input:search | Cerca negli appunti…"
+  "input:search | Cerca negli appunti e nelle mappe"
+ ],
+ "360 · note › ⋯ Altro degli appunti": [
+  "menuitem | Seleziona",
+  "menuitem | ⤓ Importa"
  ],
  "360 · cerca": [
   "button | Cerca",
@@ -842,13 +850,13 @@
   "input:search | Cerca nella Biblioteca"
  ],
  "1280 · appunti": [
+  "button | Altro degli appunti",
   "button | Cerca",
+  "button | Nuova mappa",
   "button | Nuovo",
-  "button | Seleziona",
+  "button | Nuovo appunto",
   "button | Suggerimenti di questa schermata",
-  "button | ⤓ Importa",
-  "button | ＋ Nuovo appunto",
-  "input:search | Cerca negli appunti…"
+  "input:search | Cerca negli appunti e nelle mappe"
  ],
  "1280 · altro": [
   "button | Aspetto Tema, colori, carattere, suoni e animazioni, layout",
@@ -871,13 +879,13 @@
   "tab | Inbox"
  ],
  "1280 · note": [
+  "button | Altro degli appunti",
   "button | Cerca",
+  "button | Nuova mappa",
   "button | Nuovo",
-  "button | Seleziona",
+  "button | Nuovo appunto",
   "button | Suggerimenti di questa schermata",
-  "button | ⤓ Importa",
-  "button | ＋ Nuovo appunto",
-  "input:search | Cerca negli appunti…"
+  "input:search | Cerca negli appunti e nelle mappe"
  ],
  "1280 · cerca": [
   "button | Cerca",

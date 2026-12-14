@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => { imp().aiutiVisti = ['adesso', 'oggipiega', 'pianoazioni', 'barra', 'modoesame', 'ripianifica', 'lungoappunto', 'lungopiu', 'apstrumenti']; }")
     pg.locator('.tabbar button', has_text='Appunti').click()
-    pg.get_by_role('button', name='＋ Nuovo appunto').click(); pg.wait_for_selector('.appunto-modelli > summary')
+    pg.get_by_role('button', name='Nuovo appunto', exact=True).click(); pg.wait_for_selector('.appunto-modelli > summary')
 
     # 1. tutorial al primo uso sulla riga dei modelli
     try:
