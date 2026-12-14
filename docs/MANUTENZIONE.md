@@ -121,6 +121,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `quiz-cantiere.js` | cantierequiz | 12/12: variante L, L1–L5 (domande fatte in locale, 0 token), solo con la variante L |
 | `mappe.js` | mappe | 14/12 mappe concettuali: modello, disegno, miniature della lista, mappa dentro un appunto (Lettura, Sposta), Riporta; alla lista con mappe o al primo «Nuova mappa» |
 | `mappe-editor.js` | mappeeditor | 14/12 mappe concettuali: l'editor a tutto schermo (rettangoli, zoom, annulla), dopo mappe.js, solo quando si apre una mappa |
+| `mappe-revisione.js` | mapperevisione | 14/12 mappe blocco 4: revisione della mascotte (giudizi dell'AI sui brani del libro, voto in trentesimi calcolato in locale, note da accettare o scartare), al primo «Revisione» |
 | `mappe-mano.js` | mappemano | 14/12 mappe sul foglio a mano: fascia riservata, scrittura che scende a blocco, Sposta; dopo mappe.js e mano-editor.js, solo se il foglio ha una mappa o se ne collega una |
 | `mappa-concetti.js` | mappaconcetti | 10/12 NB-2: mappa del libro da completare (0 token), dalla Panoramica del libro |
 | `voce-studio.js` | voce | 10/12 NB-3: «🔊 Ascolta», voce del sistema per quiz e flashcard (0 token), caricata solo se accesa |

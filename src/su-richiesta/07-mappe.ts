@@ -8,7 +8,7 @@
 // Test: test/mappe_editor.py (modello con mutazioni, editor a 360 px), test/mappe_appunti.py (lista, Lettura, Sposta, Riporta).
 interface NodoMappa { id: string; t: string; padre: string | null; /** frase di collegamento col padre (Novak) */ rel?: string; p?: number; chiuso?: 1; /** intervento 7: «c:concetto» o «v:voce dell'indice», per i colori e per aggiungere i concetti nuovi */ con?: string }
 interface LegameMappa { da: string; a: string; t?: string }
-interface MappaRec extends Rec { type: 'mappa'; titolo: string; nodi: NodoMappa[]; legami: LegameMappa[]; fonte?: { libro: string; capitolo?: string; /** intervento 7: nata dai concetti dei quiz */ concetti?: 1; /** nata dai titoli dell'indice (blocco 3): «Mappa del libro» riapre questa */ indice?: 1 }; creato?: string }
+interface MappaRec extends Rec { type: 'mappa'; titolo: string; nodi: NodoMappa[]; legami: LegameMappa[]; fonte?: { libro: string; capitolo?: string; /** intervento 7: nata dai concetti dei quiz */ concetti?: 1; /** nata dai titoli dell'indice (blocco 3): «Mappa del libro» riapre questa */ indice?: 1 }; creato?: string; /** blocco 4: l'ultima revisione della mascotte (voto, note da accettare o scartare) */ revisione?: RevisioneMappa }
 interface PosMappa { x: number; y: number; w: number; h: number }
 
 /** Il modello, puro: nessun DOM, provato in test/mappe_editor.py. */

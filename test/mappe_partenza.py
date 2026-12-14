@@ -199,7 +199,7 @@ with sync_playwright() as p:
     ok(tq.split('\n') == ['- Elasticity of demand', '  - Elastic', '    - for example → Luxury goods', '  - Inelastic', '    - for example → Insulin'] and 'Elasticity of demand' in arg,
        'F: quiz da una mappa: il testo della mappa è l’unica fonte del modulo, l’argomento è il titolo (%r)' % tq)
     grp = pg.evaluate("() => { const g = [...document.querySelectorAll('select.campo optgroup')].find(o => o.label === 'Mappe'); return g ? [...g.children].map(o => o.textContent) : null; }")
-    ok(grp is not None and 'Elasticity of demand' in grp and 'Fisiologia MP3' in grp, 'F: il selettore «Fonte» di Crea quiz ha il gruppo «Mappe» (%s)' % grp)
+    ok(grp is not None and 'Elasticity of demand · non revisionata' in grp and 'Fisiologia MP3 · non revisionata' in grp, 'F: il selettore «Fonte» di Crea quiz ha il gruppo «Mappe» (%s)' % grp)
     pg.evaluate("() => document.querySelectorAll('dialog').forEach(d => d.close())")
     pg.evaluate("() => apriCrea('carte')"); pg.wait_for_selector('.crea-indietro')
     pg.locator('.crea .voce-lista', has_text='Elasticity of demand').click()

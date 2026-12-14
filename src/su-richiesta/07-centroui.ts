@@ -179,30 +179,15 @@ const CentroUI = (() => {
     }
     return null;
   }
-  /** Blocco 2: testo di TUTTE le pagine del libro in pagine PDF assolute; dalla cache locale «imc-testo-pdf» se già letto. */
-  async function testoLibro(l: LibroRec): Promise<PaginaTestoIdx[]> {
-    const out: PaginaTestoIdx[] = [];
-    const seg = l.pdf.map(f => ({ nome: f.nome, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).sort((a, b) => a.base - b.base);
-    for (const sg of seg) {
-      const loc = pdfScelti.get(chiavePdf(l, sg.nome)), bib = pdfBiblioteca(l, sg.nome);
-      let chiave: string, dati: () => Promise<Blob>;
-      if (loc) { chiave = 'loc:' + l.id + ':' + sg.nome + ':' + loc.versione; dati = async () => loc.file; }
-      else if (bib) { chiave = 'bib:' + bib; dati = () => bloboBiblioteca(bib); }
-      else {
-        const f = await pdfDrive(sg.nome);
-        chiave = 'drv:' + f.id + '@' + f.modificato; dati = async () => new Blob([await PdfCache.prendi(f.id, undefined, f.modificato) as unknown as BlobPart]);   // cast: tsc recenti tipizzano Uint8Array<ArrayBufferLike>
-      }
-      (await TestoPdf.tutte(dati, chiave, 'eol')).forEach((testo, i) => out.push({ n: sg.base + i + 1, testo }));
-    }
-    return out;
-  }
+  /** Blocco 2: testo di TUTTE le pagine del libro (intervento 9 delle mappe: la funzione condivisa `testoLibro` di app.js, col PDF scelto qui). */
+  const testoLibroCentro = (l: LibroRec) => testoLibro(l, nome => pdfScelti.get(chiavePdf(l, nome)));
   const trovatePer = new Map<string, PagineTrovate>();   // r.id|microstep → pagine trovate da IndicePagine (per il prompt e la riga di stato)
   /** Senza indice del libro: IndicePagine cerca il microstep in tutto il testo (primo libro della materia con PDF). */
   async function trovaPagine(r: CreazioneRec, ms: string): Promise<{ trovate: PagineTrovate; testi: PaginaTestoIdx[] } | null> {
     for (const lf of r.fonti ? r.fonti.libri : []) {
       const l = Stato.prendi<LibroRec>(Centro.idLibro(r.nomeMateria, lf.nome));
       if (!l || l.deleted || !l.pdf.length) continue;
-      const testi = await testoLibro(l);
+      const testi = await testoLibroCentro(l);
       const sc = r.piano ? r.piano.schede.find(x => Centro.fonte(x) === ms) : undefined;
       const termini = Centro.terminiMicro(l.indice, ms, [sc ? sc.blocco : undefined]);
       const verificate = r.citazioni && r.citazioni.libro === l.nome ? r.citazioni.verificate || [] : [];

@@ -310,7 +310,7 @@ const CreaQuiz = (() => {
     } }, h('option', { value: '' }, 'Testo qui sotto (incolla o scrivi)'),
       gruppo('Appunti', 'a:', Appunti.tutti().map(a => [a.id, a.titolo] as [string, string])),
       gruppo('Libri della Biblioteca (indice e pagine)', 'b:', libri.map(l => [l.id, l.nome] as [string, string])),
-      gruppo('Mappe', 'm:', Stato.tutti<MappaRec>('mappa').filter(m => !m.deleted && m.nodi.length > 1).map(m => [m.id, m.titolo] as [string, string])),
+      gruppo('Mappe', 'm:', Stato.tutti<MappaRec>('mappa').filter(m => !m.deleted && m.nodi.length > 1).map(m => [m.id, m.titolo + (m.revisione ? ' · revisionata ' + m.revisione.voto + '/30' : ' · non revisionata')] as [string, string])),   // blocco 4, intervento 7
       gruppo('Domande di un quiz', 'q:', tutti().filter(q => q.domande.length).map(q => [q.id, q.titolo] as [string, string]))) as HTMLSelectElement;
     // «Quante domande»: 2/3 risposte multiple e 1/3 completamenti; le due quantità si regolano a parte in «Avanzate»
     const quante = h('input.campo', { type: 'number', min: 1, max: 200, value: (pre.nMcq ?? 12) + (pre.nFill ?? 6), 'aria-label': 'Quante domande', oninput: () => {

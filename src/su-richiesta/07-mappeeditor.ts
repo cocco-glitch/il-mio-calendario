@@ -32,6 +32,8 @@ const MappeEditor = (() => {
       MappaModello.vuota(m) ? null : { testo: 'Riporta in un appunto', azione: () => { salva(true); void Mappe.riporta(m, undefined, opz); } },
       m.nodi.filter(n => n.padre !== null && n.t.trim()).length > 1 ? { testo: 'Ricostruisci a memoria', azione: () => ricostruisci() } : null,
       libro() ? { testo: 'Pagina del rettangolo', azione: () => void pagina() } : null,
+      m.revisione ? { testo: 'Revisione · ' + m.revisione.voto + '/30', azione: () => revisione(undefined, true) } : null,
+      { testo: m.revisione ? 'Nuova revisione' : 'Revisione della mascotte', azione: () => revisione() },
       esiste ? { testo: 'Elimina la mappa', pericolo: true, azione: () => void eliminaMappa() } : null], 'Altro della mappa');
     const d = h('dialog.foglio-sfondo.mp-sfondo', { 'aria-labelledby': tit.id },
       h('div.foglio.mp', null,
@@ -73,7 +75,7 @@ const MappeEditor = (() => {
       return el;
     }
     function disegna(): void {
-      const vis = MappaModello.visibili(m), visti = new Set(vis.map(n => n.id));
+      const vis = MappaModello.visibili(m), visti = new Set(vis.map(n => n.id)), nt = new Set((m.revisione ? m.revisione.note : []).filter(x => !x.stato).map(x => x.nodo));
       els.forEach((el, k) => { if (!visti.has(k)) { el.remove(); els.delete(k); } });
       for (const n of vis) {
         const el = elemento(n), t = el.querySelector<HTMLElement>('.mp-t')!, f = MappaModello.figli(m, n.id).length;
@@ -85,7 +87,7 @@ const MappeEditor = (() => {
         const giusto = parte(el, '.mp-giusto-t', es === false, () => h('span.mp-giusto-t'));
         if (giusto) giusto.textContent = 'Giusto: ' + n.t;
         void segno;
-        el.classList.toggle('scelto', scelto === n.id);
+        el.classList.toggle('scelto', scelto === n.id); el.classList.toggle('mp-nota', !rc && nt.has(n.id));   // blocco 4: segno a margine della nota aperta
         // blocco 3: la padronanza è un bordo colorato e anche una parola (nel nome per il lettore di schermo e nella legenda): mai solo il colore
         const sp = st && !rc && n.padre !== null ? st.get(n.id) : undefined,   // in «Ricostruisci» il rosso è solo dell'errore
           ver = !!sp && sp !== 'non_verificato';
@@ -93,7 +95,7 @@ const MappeEditor = (() => {
         else if (el.dataset.stato) { delete el.dataset.stato; el.style.removeProperty('--mp-st'); }
         el.setAttribute('aria-label', bu ? (es === true ? 'Giusto: ' + n.t : es === false ? 'Sbagliato, hai scritto «' + (rc!.scritto.get(n.id) || '') + '». Giusto: ' + n.t : 'Concetto nascosto' + (vis ? ', hai scritto ' + vis : ', da scrivere'))
           : (n.t || (n.padre === null ? 'Argomento centrale' : 'Concetto vuoto')) + (f ? ', ' + plurale(f, 'ramo', 'rami') + (n.chiuso ? ' chiusi' : '') : '')
-          + (ver ? ', ' + MappaConcetti.NOME[sp as keyof typeof MappaConcetti.NOME].toLowerCase() : ''));
+          + (ver ? ', ' + MappaConcetti.NOME[sp as keyof typeof MappaConcetti.NOME].toLowerCase() : '') + (!rc && nt.has(n.id) ? ', con una nota della revisione' : ''));
         // pulsanti aggiornati al loro posto, non ricreati: il fuoco della tastiera resta dov'è (e i gestori leggono il nodo per id, dopo un annulla è un altro oggetto)
         // blocco 3, intervento 2: con il libro nell'app la linguetta apre il lettore a quella pagina (la stessa funzione della scheda Indice)
         const pag = parte(el, '.linguetta', !!n.p, () => libro() ? h('button.linguetta.bordo', { type: 'button', onclick: (e: Event) => {
@@ -324,12 +326,18 @@ const MappeEditor = (() => {
       rc = null; rcBarra.hidden = true; legenda.hidden = !legenda.childElementCount;
       disegna(); inquadra();
     }
-    /** Tenuto premuto (regola ⭐ dei tasti multifunzione): scorciatoie; «Elimina» in fondo, in rosso, con conferma. Il blocco 4 aggiunge «Chiedi alla mascotte». */
+    /** Blocco 4: revisione della mascotte (chunk mappe-revisione.js); `vedi` = la revisione salvata, senza chiamate. */
+    function revisione(ramo?: string, vedi = false): void {
+      if (scrive) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur(); if (rc) esciRc();
+      const o = { ramo, cambia, vai: (k: string) => { for (let x = MappaModello.nodo(m, k); x; x = x.padre ? MappaModello.nodo(m, x.padre) : undefined) if (x.id !== k) delete x.chiuso; scelto = k; disegna(); mostra(k); els.get(k)?.focus(); } };
+      salva(true); caricaChunk('mappe-revisione.js', () => typeof MappaRevisione !== 'undefined').then(() => void MappaRevisione.apri(m, o, vedi), () => avviso('Revisione non disponibile: controlla la connessione.'));
+    }
+    /** Tenuto premuto (regola ⭐ dei tasti multifunzione): scorciatoie; «Elimina» in fondo, in rosso, con conferma. «Chiedi alla mascotte» (blocco 4) al posto di «Aggiungi ramo», che resta col «+». */
     function voci(k: string): (VoceLungo | null)[] {
       const n = MappaModello.nodo(m, k); if (!n || rc) return [];
       const r = n.padre === null;
       return [
-        { t: 'Aggiungi ramo', ic: 'piu', f: () => aggiungi(k) },
+        { t: 'Chiedi alla mascotte', sotto: r ? 'Revisione della mappa' : 'Revisione di questo ramo', ic: 'penna', f: () => revisione(r ? undefined : k) },   // blocco 4: «Aggiungi ramo» resta col «+»
         r ? null : { t: 'Aggiungi accanto', ic: 'piu', f: () => accanto(k) },
         r ? null : { t: 'Frase del legame', sotto: n.rel || 'Con il concetto sopra', ic: 'matita', f: () => void frase(k) },
         m.nodi.length > 2 ? { t: 'Collega a…', ic: 'collega', f: () => iniziaCollega(k) } : null,

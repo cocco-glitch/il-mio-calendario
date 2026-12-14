@@ -1536,3 +1536,29 @@ button.linguetta::after { content: ""; position: absolute; inset: -8px -4px 0; }
 .mp-segno .segno-spunta path { animation: traccia var(--mv-medio) var(--curva) var(--mv-istante) both; }
 .mp-giusto-t { display: block; margin-top: 4px; color: var(--testo); font-size: var(--t-1); font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .mp-sbagliato, .mp-segno .segno-spunta path { animation: none; } }
+/* Mappe blocco 4 (14/12): revisione della mascotte. Direzione unslop confermata: il compito corretto a penna. Segno a margine sul
+   rettangolo con una nota aperta (tratto petrolio a sinistra, detto anche nel nome); foglio con voto in cifre tabellari, quattro criteri
+   a barra (riempimento in transform, una volta) detti anche a parole, note a margine con la linguetta «p. N»; rosso solo su «Sbagliato». */
+.mp-nodo.mp-nota::before { content: ''; position: absolute; left: -7px; top: 8px; bottom: 8px; width: 3px; border-radius: var(--r-xs); background: var(--accento); }
+.mr-stato { margin: 16px 0; color: var(--tenue); }
+.mr-stato.mr-errore { color: var(--rosso); }
+.mr-testa { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 12px; }
+.mr-voto { margin: 0; font-family: var(--font-tit); font-weight: 500; font-variant-numeric: tabular-nums slashed-zero; }
+.mr-voto b { font-size: 48px; font-weight: 500; line-height: 1; }
+.mr-voto span { font-size: var(--t-3); color: var(--tenue); }
+.mr-crit { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.mr-crit li { display: grid; grid-template-columns: 104px 1fr; gap: 2px 12px; align-items: center; }
+.mr-crit li > .tenue { grid-column: 2; font-size: var(--t-1); font-variant-numeric: tabular-nums slashed-zero; }
+.mr-barra { display: block; height: 8px; border-radius: var(--r-xs); background: var(--sup2); overflow: hidden; }
+.mr-barra i { display: block; height: 100%; background: var(--accento); transform-origin: left; animation: evidenzia var(--mv-medio) var(--curva) both; }
+.mr-note { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.mr-nota { padding: 4px 0 4px 12px; border-left: 3px solid var(--accento); }
+.mr-nota[data-tipo="sbagliato"] { border-left-color: var(--rosso); }
+.mr-nota p { margin: 4px 0; }
+.mr-tipo { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 500; }
+.mr-nota[data-tipo="sbagliato"] .mr-tipo { color: var(--rosso); }
+.mr-dove { padding: 0; min-height: 44px; border: 0; background: none; color: var(--testo); font: inherit; font-family: var(--font-tit); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.mr-cit { margin: 4px 0; padding: 0; font-family: var(--font-tit); font-style: italic; color: var(--tenue); }
+.mr-nota .bottoni { margin-top: 8px; }
+.mr-tipo .linguetta { position: relative; }   /* il bersaglio allargato (button.linguetta::after) resta attorno alla linguetta: 44 px */
+.mr-tipo .linguetta::after { inset: -11px -6px; }
