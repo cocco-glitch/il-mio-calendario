@@ -32,7 +32,7 @@ interface AlberoCartella { cartella: string; steps: AlberoStep[]; }
 interface VoceIndice { capitolo: string; pagina: PaginaStampata; }
 /** Le pagine di un microstep: stampate dall'indice, PDF dalla mappa (null se non note); stampA null = fino a fine libro. */
 /** Un PDF del libro; `precedenti` = versioni sostituite (Biblioteca), le più recenti prima. */
-interface PdfLibro { nome: string; segmentoDa?: number; id?: string; versione?: string; pagine?: number; driveModificato?: string;
+interface PdfLibro { nome: string; segmentoDa?: number; id?: string; versione?: string; pagine?: number; driveModificato?: string; /** intervento A: copia su Drive di un PDF «locale-…» */ drive?: string;
   precedenti?: Array<{ id?: string; versione?: string; pagine?: number; quando: number }>; }
 /** Record `libro` (v0.63.1): fonte delle pagine scelta per il libro; solo nomi dei PDF e misure, mai il PDF né il testo. */
 interface LibroRec extends Rec {

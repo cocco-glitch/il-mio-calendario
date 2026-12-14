@@ -34,7 +34,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { UI.altroSez = 'dati'; vai('altro'); }")
     pg.wait_for_function("() => /solo su questo dispositivo/.test(document.querySelector('.spazio')?.innerText || '')")
     t = pg.inner_text('.spazio')
-    ok('1 PDF della Biblioteca è solo su questo dispositivo' in t, 'il PDF locale è contato, quello di Drive no (%r)' % t[-140:])
+    ok('1 PDF della Biblioteca è solo su questo dispositivo: collega Google Drive' in t, 'il PDF locale è contato, quello di Drive no (%r)' % t[-140:])
     larga = pg.evaluate("() => document.documentElement.scrollWidth")
     ok(larga <= 360, '360 px: niente scorrimento orizzontale (%d)' % larga)
     # errore qualsiasi: non è memoria piena

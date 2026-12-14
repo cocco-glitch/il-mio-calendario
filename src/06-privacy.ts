@@ -149,6 +149,9 @@ const Privacy = (() => {
     try { await Drive.sincronizza(false); } catch (e) { console.warn('Privacy: ultima sync non riuscita', e); }
     // U-009: con la sincronizzazione non riuscita le ultime modifiche sono solo qui: «Esci e cancella» si ferma
     if (cancella && Drive.collegato && Drive.stato.sync !== 'ok') { avviso('⚠️ Drive non raggiungibile: non cancello nulla.', 9000); return; }
+    // intervento A: i PDF scelti dal dispositivo senza copia su Drive sono l'unica copia: si prova a copiarli, poi si chiede
+    if (cancella && pdfDaCopiare() && await conCopiaPdf() !== 0 && await chiedi('PDF solo su questo dispositivo', [{ testo: 'Esci e cancellali', valore: 'si', pericolo: true }],
+      'Alcuni PDF della Biblioteca non sono stati copiati su Drive: uscendo e cancellando i dati da qui si perdono. Riprova con la connessione, oppure scegli di cancellarli.') !== 'si') return;
     if (cancella) await svuotaAccount();
     else pulisciLocalStorage(false);   // A6: le chiavi AI non restano a chi usa il dispositivo dopo
     Drive.logout();

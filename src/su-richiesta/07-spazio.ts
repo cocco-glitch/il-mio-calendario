@@ -9,7 +9,9 @@ const Spazio = (() => {
   /** 312 MB, 18,4 GB (unità decimali, come le Impostazioni di iPhone). */
   const peso = (b: number) => b >= 1e9 ? num(b / 1e9, 1) + ' GB' : num(Math.max(0.1, b / 1e6), b < 1e7 ? 1 : 0) + ' MB';
   async function pdfSoloQui(): Promise<number> {
-    try { return (await (await caches.open('imc-pdf')).keys()).filter(r => r.url.includes('/__pdf/locale-')).length; } catch (_) { return 0; }
+    try {   // intervento A: chi ha già la copia in «Biblioteca app» non è più «solo qui»
+      return (await (await caches.open('imc-pdf')).keys()).map(r => decodeURIComponent(r.url.split('/__pdf/')[1] || '').split('@')[0]).filter(id => id.startsWith('locale-') && !copiaDrive(id)).length;
+    } catch (_) { return 0; }
   }
   function allegatiInAttesa(): number { try { const v = JSON.parse(localStorage.getItem('imc-allegati-attesa') || '[]'); return Array.isArray(v) ? v.length : 0; } catch (_) { return 0; } }
   /** Stato a parole (l'urgenza non è detta solo dal colore). */
@@ -27,7 +29,7 @@ const Spazio = (() => {
     } else righe.push(h('div.tenue.piccolo', null, 'Questo browser non dice quanto spazio concede all\'app.'));
     righe.push(h('div.tenue.piccolo', null, prot ? 'Protetto: il sistema non cancella da solo i dati salvati qui.'
       : 'Non protetto: con il telefono pieno il sistema può cancellare i dati salvati qui (non quelli su Drive).'));
-    if (nPdf) righe.push(h('div.piccolo', null, h('strong', null, nPdf + (nPdf === 1 ? ' PDF della Biblioteca è' : ' PDF della Biblioteca sono') + ' solo su questo dispositivo'), nPdf === 1 ? ': non arriva sugli altri e si perde se esci dall\'account.' : ': non arrivano sugli altri e si perdono se esci dall\'account.'));
+    if (nPdf) righe.push(h('div.piccolo', null, h('strong', null, nPdf + (nPdf === 1 ? ' PDF della Biblioteca è' : ' PDF della Biblioteca sono') + ' solo su questo dispositivo'), IN_ARTEFATTO ? ': per averli anche altrove, caricali dall\'app installata.' : Drive.collegato ? ': li copio su Drive alla prossima sincronizzazione.' : ': collega Google Drive per averne una copia.'));
     if (nAtt) righe.push(h('div.tenue.piccolo', null, nAtt + (nAtt === 1 ? ' immagine aspetta' : ' immagini aspettano') + ' di essere caricate su Drive.'));
     if (IN_ARTEFATTO && typeof Artefatto !== 'undefined') {   // F3: la copia di Claude ha un tetto suo (64 pacchi da 250.000 caratteri)
       const usato = JSON.stringify(Stato.esporta()).length;

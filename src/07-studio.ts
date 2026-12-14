@@ -384,6 +384,11 @@ const PDFJS = 'lib/pdfjs-3.11.174/';
  * mostrando l'avanzamento, le successive sono istantanee e funzionano anche offline.
  * Tiene al massimo MAX file (i meno usati escono per primi).
  */
+/** Intervento A (14/12): id della copia su Drive di un PDF scelto dal dispositivo («locale-…»), '' se non c'è. */
+function copiaDrive(id: string): string { for (const l of Stato.tutti<LibroRec>('libro')) for (const p of l.pdf || []) if (p.id === id && p.drive) return p.drive; return ''; }
+/** Intervento A: c'è un PDF del dispositivo ancora senza copia su Drive? (senza caricare copia-pdf.js) */
+const pdfDaCopiare = (): boolean => Stato.tutti<LibroRec>('libro').some(l => !l.deleted && (l.pdf || []).some(p => !!p.id && p.id.startsWith('locale-') && !p.drive));
+const conCopiaPdf = (): Promise<number> => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined').then(() => CopiaPdf.copiaTutti(), () => -1);
 const PdfCache = (() => {
   const NOME = 'imc-pdf', MAX = 10, CH = 'imc-pdf-uso';
   const chiave = (id: string, versione?: string) => versione ? id + '@' + versione : id;
@@ -426,9 +431,10 @@ const PdfCache = (() => {
     const k = chiave(id, versione);
     const vecchia = c && await c.match(url(k));
     if (vecchia) { u[k] = adesso(u); segna(u); return new Uint8Array(await vecchia.arrayBuffer()); }
-    if (soloLocale || id.startsWith('locale-')) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
+    const sorg = id.startsWith('locale-') ? copiaDrive(id) : id;   // intervento A: un PDF del dispositivo con la copia in «Biblioteca app» si riscarica da lì
+    if (soloLocale || !sorg) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
     let r: Response;   // R6 (U-042): richiesta firmata dentro Drive, il token non passa di qui
-    try { r = await Drive.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media'); }
+    try { r = await Drive.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(sorg) + '?alt=media'); }
     catch (e) { if (String((e as Error)?.message) === 'NOLOGIN') throw new Error('Accedi a Google per scaricare il PDF.'); throw e; }
     if (!r.ok || !r.body) throw new Error('Download non riuscito (' + r.status + ').');
     const tot = parseInt(r.headers.get('content-length') || '0', 10), pezzi: Uint8Array[] = [], lettore = r.body.getReader();
