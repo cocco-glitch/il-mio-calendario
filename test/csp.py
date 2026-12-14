@@ -27,7 +27,7 @@ ok('*' not in csp.get('connect-src', []) and 'https:' not in csp.get('connect-sr
 ia = open(os.path.join(QUI, '..', 'src', '07-ia.ts'), encoding='utf-8').read()
 host_ia = sorted(set(re.findall(r"'(https://[a-z0-9.-]+)/", ia)))
 # 12/12: xkiro ritirato → 4 fornitori; 13/12 Requesty ritirato → 3; elenco esatto (prima «almeno 5»): un endpoint nuovo o tolto deve passare da qui
-ok(host_ia == ['https://api.cohere.ai', 'https://api.groq.com', 'https://generativelanguage.googleapis.com'], 'endpoint AI in 07-ia.ts: esattamente i 3 fornitori (13/12: Requesty ritirato) (%s)' % host_ia)
+ok(host_ia == ['https://api.anthropic.com', 'https://api.cohere.ai', 'https://api.groq.com', 'https://generativelanguage.googleapis.com'], 'endpoint AI in 07-ia.ts: esattamente i 4 fornitori (13/12: Requesty ritirato; 14/12: Claude con la chiave dell\'utente) (%s)' % host_ia)
 ok(not {'https://api.xkiro.com', 'https://router.requesty.ai'} & set(csp.get('connect-src', [])), 'fornitori ritirati (xkiro, Requesty) fuori da connect-src')
 mancanti = [x for x in host_ia if x not in csp.get('connect-src', [])]
 ok(not mancanti, 'ogni endpoint AI è in connect-src (%s)' % (mancanti or 'tutti'))
