@@ -213,5 +213,153 @@ const Artefatto = (() => {
       corpo, h('div.bottoni', null, h('button.btn.neutro', { onclick: prova, 'aria-label': 'Prova il motore Claude' }, 'Prova')), esito);
   }
 
-  return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi };
+  // ---------------- F3 (A3, D2 = a): Nuvola privata ----------------
+  // I record dell'app in `data/users/<id>/p0…p63`: lo spazio di chi guarda, privato anche per il proprietario. Un documento per pacco
+  // (hash dell'id), non per record: la sync legge 1 pagina (≤ 64 documenti) e riscrive solo i pacchi cambiati; 64 × 250 KB bastano per
+  // il dati.json vero (7,7 MB al 14/12). Unione = Stato.unisci (vince l'updatedAt più alto, come la sync di Drive). Si migra una volta
+  // `rec/` dell'artefatto di prima (collezione condivisa, un documento per record): si copia, non si cancella.
+  type CorpoPacco = { v?: number; r?: Record<string, Rec> };
+  type Snap = { id: string; data(): CorpoPacco | undefined };
+  type RifDoc = { get(): Promise<{ exists: boolean; data(): CorpoPacco | undefined }>; set(d: object): Promise<void> };
+  type Raccolta = { get(): Promise<{ docs: Snap[]; metadata: { fromCache: boolean } }>; doc(id: string): RifDoc };
+  type NuvolaDb = { collection(p: string): Raccolta };
+  type UtenteClaude = { id(): Promise<string | null>; isOwner(): Promise<boolean> };
+  const PACCHI = 64, TETTO = 250000, KR = 'imc-nuvola-rec';
+  const nuvola = { stato: 'spenta', ultimo: 0, scartati: 0, migrati: 0, messaggio: '' };
+  const paccoDi = (id: string): string => { let x = 0; for (let i = 0; i < id.length; i++) x = (x * 31 + id.charCodeAt(i)) >>> 0; return 'p' + (x % PACCHI); };
+  const valido = (r: unknown): r is Rec => !!r && typeof (r as Rec).id === 'string' && typeof (r as Rec).type === 'string';
+  const conTempo = <T>(p: Promise<T>, ms: number): Promise<T | null> => Promise.race([p, new Promise<null>(ok => setTimeout(() => ok(null), ms))]).catch(() => null);
+  let spazio: Promise<{ db: NuvolaDb; coll: string; utente: UtenteClaude } | null> | null = null;
+  function prendiSpazio(): Promise<{ db: NuvolaDb; coll: string; utente: UtenteClaude } | null> {
+    const c = claudeRuntime();
+    if (!c) return Promise.resolve(null);
+    return spazio || (spazio = (async () => {
+      const [db, utente] = await Promise.all([conTempo(c.use('db') as Promise<NuvolaDb | null>, 20e3), conTempo(c.use('user') as Promise<UtenteClaude | null>, 20e3)]);
+      const id = db && utente ? await conTempo(utente.id(), 20e3) : null;
+      return db && utente && id ? { db, coll: 'data/users/' + id, utente } : null;
+    })());
+  }
+  /** Una scrittura con al più un nuovo tentativo: budget di chiamate (4 s) o guasto passeggero (1–2 s). */
+  async function scrivi(ref: RifDoc, corpo: object): Promise<void> {
+    try { await ref.set(corpo); }
+    catch (e) { const c = String((e as { code?: string })?.code || ''); if (c !== 'resource_exhausted' && c !== 'unavailable') throw e;
+      await new Promise(ok => setTimeout(ok, c === 'unavailable' ? 1000 + Math.random() * 1000 : 4000)); await ref.set(corpo); }
+  }
+  let inCorso = false, ancora = false, timer = 0;
+  const segna = (s: string, m = ''): void => { nuvola.stato = s; nuvola.messaggio = m; if (typeof Drive !== 'undefined') Drive.cambia(s === 'ok' ? 'ok' : s === 'incorso' ? 'incorso' : s === 'errore' ? 'errore' : 'attesa', m); };
+  async function sincronizza(): Promise<void> {
+    if (inCorso) { ancora = true; return; }
+    inCorso = true;
+    try {
+      const sp = await prendiSpazio();
+      if (!sp) { segna('assente', 'Copia nella tua area di Claude non disponibile qui: i dati restano su questo dispositivo.'); return; }
+      segna('incorso');
+      const r = sp.db.collection(sp.coll), snap = await r.get(), remoti = new Map<string, Record<string, Rec>>(), agg = new Map<string, Rec>();
+      for (const d of snap.docs) { const o = d.data()?.r; if (o && typeof o === 'object') { remoti.set(d.id, o); for (const k in o) if (valido(o[k])) agg.set(k, o[k]); } }
+      const esterni = Array.from(agg.values());
+      let daRec = 0;
+      const migrata = (() => { try { return !!localStorage.getItem(KR); } catch (_) { return true; } })();
+      if (!migrata && await sp.utente.isOwner()) {   // migrazione da `rec/` (una volta per dispositivo; solo il proprietario l'aveva scritta)
+        const q = await sp.db.collection('rec').get().catch(() => null);
+        if (q && !q.metadata.fromCache) { const v = q.docs.map(d => d.data() as unknown).filter(valido); esterni.push(...v); daRec = v.length + 1; }   // +1: letta anche se vuota
+      }
+      if (esterni.length) Stato.unisci(esterni.map(x => JSON.parse(JSON.stringify(x)) as Rec));
+      if (snap.metadata.fromCache) { segna('attesa', 'Copia di Claude non confermata: riprovo alla prossima modifica.'); return; }
+      const miei = Stato.esporta(), locali = new Map(miei.map(x => [x.id, x])), sporchi = new Set<string>();
+      for (const x of miei) { const y = agg.get(x.id); if (!y || (x.updatedAt || 0) > (y.updatedAt || 0) || (x.type === 'statq' && JSON.stringify(x) !== JSON.stringify(y))) sporchi.add(paccoDi(x.id)); }
+      for (const p of sporchi) {
+        const ref = r.doc(p), fresco = await ref.get().catch(() => null), base: Record<string, Rec> = { ...((fresco && fresco.exists && fresco.data()?.r) || remoti.get(p) || {}) };
+        for (const k in base) if (!locali.has(k) && base[k].deleted) delete base[k];   // lapide già ripulita qui
+        for (const x of miei) if (paccoDi(x.id) === p) base[x.id] = x;
+        let testo = JSON.stringify({ v: 1, r: base });
+        while (testo.length > TETTO) {   // pacco pieno: fuori il record più grande (resta su questo dispositivo), contato e detto
+          const k = Object.keys(base).reduce((a, b) => JSON.stringify(base[b]).length > JSON.stringify(base[a]).length ? b : a);
+          delete base[k]; nuvola.scartati++; testo = JSON.stringify({ v: 1, r: base });
+        }
+        await scrivi(ref, JSON.parse(testo));
+      }
+      if (daRec) { nuvola.migrati = daRec - 1; try { localStorage.setItem(KR, '1'); } catch (_) { /* si ricopierà: Stato.unisci non duplica */ } }
+      nuvola.ultimo = Date.now(); Drive.stato.ultimoSync = nuvola.ultimo;
+      segna('ok', nuvola.scartati ? nuvola.scartati + ' record troppo grandi restano solo su questo dispositivo.' : '');
+    } catch (e) {
+      const c = String((e as { code?: string })?.code || '');
+      segna('errore', c === 'quota_exceeded' ? 'Spazio di Claude pieno: i dati restano su questo dispositivo.' : 'Copia di Claude non aggiornata: ' + String((e as Error)?.message || e).slice(0, 120));
+    } finally { inCorso = false; if (ancora) { ancora = false; programma(); } }
+  }
+  /** Dopo una modifica: 3 s per raggruppare, come la sync di Drive. */
+  function programma(): void { clearTimeout(timer); timer = setTimeout(() => { void sincronizza(); }, 3000) as unknown as number; }
+
+  // ---------------- F3 (A4): Drive in sola lettura dal connettore di Claude ----------------
+  // Nell'iframe di claude.ai Google Identity è bloccato: le letture di Drive (elenchi, metadati, contenuto, export) passano dal connettore
+  // «Google Drive» di chi guarda. Unico aggancio: Drive.firma (06-drive.ts), da cui passano api() e le letture dirette. Scrivere no.
+  /** Risposta di un tool del connettore (contratto: `payload`, oppure `content` con testo o risorse incorporate). */
+  type RispMcp = { payload?: unknown; content?: unknown[] };
+  type FileDrive = { id: string; title?: string; name?: string; mimeType?: string; modifiedTime?: string; fileSize?: string; size?: string; viewUrl?: string; webViewLink?: string; parentId?: string; parents?: string[] };
+  type Mcp = { callTool(server: string, tool: string, input: object): Promise<RispMcp> };
+  let mcp: Promise<Mcp | null> | null = null;
+  const prendiMcp = (): Promise<Mcp | null> => { const c = claudeRuntime(); return !c ? Promise.resolve(null) : mcp || (mcp = conTempo(c.use('mcp') as Promise<Mcp | null>, 20e3)); };
+  const SPIEGA: Record<string, string> = { server_not_connected: 'Google Drive non è collegato a Claude: collegalo dai connettori di Claude e riprova',
+    needs_reauth: 'Ricollega Google Drive dai connettori di Claude e riprova', not_granted: 'Accesso a Google Drive non concesso a questa pagina', rate_limited: 'Troppe richieste a Drive: riprova tra un minuto' };
+  async function strumento(nome: string, input: object): Promise<RispMcp> {
+    const m = await prendiMcp();
+    if (!m) throw errore('Il connettore Google Drive non è disponibile in questa pagina', { codice: 'assente' });
+    try { return await m.callTool('Google Drive', nome, input); }
+    catch (e) { const c = String((e as { code?: string })?.code || ''); throw errore(SPIEGA[c] || 'Drive ha rifiutato la richiesta: ' + String((e as Error)?.message || c || e).slice(0, 160), { codice: c }); }
+  }
+  /** Risposta del connettore → oggetto: `payload` se c'è, altrimenti il primo testo JSON. */
+  function oggetto<T>(r: RispMcp): Partial<T> {
+    if (r && r.payload && typeof r.payload === 'object') return r.payload as Partial<T>;
+    for (const c of (r && r.content) || []) { const x = c as { type?: string; text?: string }; if (x && x.type === 'text' && x.text) { try { return JSON.parse(x.text); } catch (_) { /* testo libero */ } } }
+    return {};
+  }
+  /** Contenuto scaricato: risorsa incorporata (base64 in `blob`, o `text`). Vista sul vero download_file_content del 14/12. */
+  function contenuto(r: RispMcp, tipo: string): Blob {
+    let b: Blob | null = null;
+    type Nodo = { blob?: unknown; mimeType?: string; type?: string; resource?: { text?: unknown; mimeType?: string } } & Record<string, unknown>;
+    const visita = (n: unknown, prof: number): void => {
+      if (b || !n || typeof n !== 'object' || prof > 5) return;
+      const x = n as Nodo;
+      if (typeof x.blob === 'string') { const s = atob(x.blob.replace(/\s/g, '')), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); b = new Blob([u], { type: x.mimeType || tipo }); return; }
+      if (x.type === 'resource' && x.resource && typeof x.resource.text === 'string') { b = new Blob([x.resource.text], { type: x.resource.mimeType || tipo }); return; }
+      for (const k of Object.keys(x)) visita(x[k], prof + 1);
+    };
+    visita(r && r.content, 0); if (!b) visita(r && r.payload, 0);
+    if (!b) throw errore('Drive non ha restituito il contenuto del file', { codice: 'vuoto' });
+    return b;
+  }
+  /** Sintassi di ricerca di Drive v3 → quella del connettore (vista nel suo schema: title, parentId). */
+  const traduci = (q: string): string => q.replace(/\bname\s+contains\b/g, 'title contains').replace(/\bname\s*(!?=)\s*/g, 'title $1 ')
+    .replace(/'([^'\\]*(?:\\.[^'\\]*)*)'\s+in\s+parents/g, "parentId = '$1'");
+  const daFile = (f: Partial<FileDrive>) => ({ id: f.id, name: f.title ?? f.name ?? '', mimeType: f.mimeType || '', modifiedTime: f.modifiedTime || '', size: f.fileSize ?? f.size,
+    webViewLink: f.viewUrl || f.webViewLink || 'https://drive.google.com/file/d/' + f.id + '/view', parents: f.parentId ? [f.parentId] : f.parents });
+  const json = (x: unknown): Response => new Response(JSON.stringify(x), { headers: { 'content-type': 'application/json' } });
+  /** Una richiesta a www.googleapis.com/drive/v3 resa dal connettore, con la stessa Response che darebbe Google. */
+  async function drive(indirizzo: string | URL, opz: RequestInit = {}): Promise<Response> {
+    const u = new URL(String(indirizzo)), q = Object.fromEntries(u.searchParams), metodo = (opz.method || 'GET').toUpperCase();
+    const m = /^\/drive\/v3\/files(?:\/([^/]+))?(\/export)?$/.exec(u.pathname);
+    if (u.hostname !== 'www.googleapis.com' || !m || metodo !== 'GET') throw errore('In Claude Google Drive è in sola lettura: per salvare su Drive usa l’app dal sito.', { codice: 'sola_lettura' });
+    const id = m[1] && decodeURIComponent(m[1]);
+    if (!id) {
+      const voluti = Math.min(Number(q.pageSize) || 100, 1000), out: ReturnType<typeof daFile>[] = [];
+      let token = q.pageToken || '', giri = 0;
+      do {
+        const r = oggetto<{ files: FileDrive[]; nextPageToken: string }>(await strumento('search_files', { query: traduci(q.q || 'trashed = false'), pageSize: Math.min(voluti - out.length, 100), excludeContentSnippets: true,
+          ...(/modifiedTime/.test(q.orderBy || '') ? { orderBy: 'modifiedTime desc' } : {}), ...(token ? { pageToken: token } : {}) }));
+        out.push(...(r.files || []).map(daFile)); token = r.nextPageToken || '';
+      } while (token && out.length < voluti && ++giri < 10);
+      if (/^name/.test(q.orderBy || '')) out.sort((a, b) => a.name.localeCompare(b.name, 'it', { numeric: true }));
+      return json({ files: out, nextPageToken: token && out.length >= voluti ? token : undefined });
+    }
+    if (m[2] || q.alt === 'media') return new Response(contenuto(await strumento('download_file_content', { fileId: id, ...(m[2] ? { exportMimeType: q.mimeType || 'text/plain' } : {}) }), q.mimeType || 'application/octet-stream'));
+    return json(daFile(oggetto<FileDrive>(await strumento('get_file_metadata', { fileId: id, excludeContentSnippets: true }))));
+  }
+  /** «Collega Google Drive» dentro Claude: una ricerca di prova, che fa chiedere al visore il permesso del connettore. */
+  async function provaDrive(): Promise<void> {
+    try { await strumento('search_files', { query: 'trashed = false', pageSize: 1, excludeContentSnippets: true }); avviso('Google Drive collegato tramite Claude (sola lettura).'); }
+    catch (e) { avviso(String((e as Error).message) + '.', 8000); }
+  }
+  // all'avvio dentro Claude: prima unione con la Nuvola (i test Node caricano il modulo senza runtime: lì non parte)
+  if (typeof Stato !== 'undefined' && claudeRuntime()) setTimeout(() => { void sincronizza(); }, 1500);
+
+  return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, provaDrive, paccoDi, nuvola };
 })();

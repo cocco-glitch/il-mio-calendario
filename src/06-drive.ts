@@ -144,6 +144,8 @@ const Drive = (() => {
    *  l'origine dell'URL già interpretato, non il testo (es. «www.googleapis.com.altro.it» è un altro sito). */
   const GOOGLE_API = 'https://www.googleapis.com';
   async function firma(indirizzo: string | URL, opz: RequestInit = {}): Promise<Response> {
+    // 14/12 fusione F3: dentro Claude niente token Google; le letture di Drive passano dal connettore (artefatto.js)
+    if (IN_ARTEFATTO) { await caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined'); return Artefatto.drive(indirizzo, opz); }
     const u = new URL(String(indirizzo));
     if (u.origin !== GOOGLE_API) throw new Error('Richiesta con l\'accesso Google verso un altro sito rifiutata (' + u.origin + ').');
     const t = await tokenValido(false);
@@ -303,6 +305,7 @@ const Drive = (() => {
    *  Solo in memoria: a ogni apertura il primo sync è completo. */
   let noto: { firma: string; agg: Map<string, number>; gen: number; email: string } | null = null;
   async function sincronizza(forzaLogin = false): Promise<void> {
+    if (IN_ARTEFATTO) { await caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined'); return Artefatto.sincronizza(); }   // F3
     if (inCorso || uscito) return;
     if (!navigator.onLine) { cambia('offline', 'Sei offline: le modifiche partiranno appena torna la rete.'); return; }
     inCorso = true;
@@ -396,6 +399,7 @@ const Drive = (() => {
 
   /** Sync "a breve": dopo una modifica aspetto 3 s per raggruppare. */
   function programma(): void {
+    if (IN_ARTEFATTO) { if (typeof Artefatto !== 'undefined') Artefatto.programma(); return; }   // F3: la copia va nella Nuvola di Claude
     if (!stato.email) return;
     clearTimeout(timerSync);
     if (stato.sync !== 'incorso') cambia('attesa');
@@ -404,12 +408,14 @@ const Drive = (() => {
 
   /** Precarica la libreria Google, così al tocco il popup si apre subito. */
   function precarica(): void {
+    if (IN_ARTEFATTO) return;   // F3: Google Identity è bloccato dal visore
     script('https://accounts.google.com/gsi/client').then(() => {
       if (!client) client = google.accounts.oauth2.initTokenClient({ client_id: G_CLIENT_ID, scope: G_SCOPE, callback: () => { /* impostata dopo */ } });
     }).catch(() => { /* offline */ });
   }
   /** DA CHIAMARE DIRETTAMENTE DAL TOCCO (niente await prima): apre il popup Google. */
   function login(): void {
+    if (IN_ARTEFATTO) { void caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined').then(() => Artefatto.provaDrive()); return; }
     uscito = false;
     if (!client) { precarica(); avviso('Sto caricando Google… tocca di nuovo tra un secondo.'); return; }
     const primaVolta = !stato.email;
@@ -447,7 +453,7 @@ const Drive = (() => {
 
   return {
     stato, ascolta(f: () => void) { ascoltatori.push(f); },
-    sincronizza, programma, login, logout, precarica, ampliaPermessi,
+    sincronizza, programma, login, logout, precarica, ampliaPermessi, cambia,
     /** U-116: «Sincronizza ora» (Altro e menu del tasto Altro): sincronizza; apre l'accesso a Google solo se serve davvero. */
     syncOra(): void { if (serveAccesso) login(); else void sincronizza(false); },
     caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
@@ -456,7 +462,7 @@ const Drive = (() => {
     /** v0.26: proprietario dell'app, o nessun account ancora collegato (anteprima, primo avvio). */
     eProprietario(): boolean { return stato.email ? hashEmail(stato.email) === HASH_PROPRIETARIO : (['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:') && /[?&]ruolo=owner(&|$)/.test(location.search); },  // v0.26.2: senza account solo in prova locale; K-12 (R15, 07/12): e solo se chiesto con ?ruolo=owner, altrimenti la prova locale è un utente qualunque
     /** true se c'è un token valido adesso (senza aprire finestre). */
-    get pronto() { return !!token && Date.now() < scadenzaToken; },
+    get pronto() { return IN_ARTEFATTO || !!token && Date.now() < scadenzaToken; },
   };
 })();
 
