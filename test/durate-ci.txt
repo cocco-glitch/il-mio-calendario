@@ -195,3 +195,4 @@ variante_l 10 m
 distrattori.mjs 1 m
 distrattori_pronte 4 m
 rifinitura 5 m
+suoni_matita 11 s
