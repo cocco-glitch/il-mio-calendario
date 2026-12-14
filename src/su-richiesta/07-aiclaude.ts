@@ -75,7 +75,7 @@ const AiClaude = (() => {
   /** Una chiamata per l'app: stessa forma di risposta del router (testo, j, prov, modello, uso). */
   async function invia(url: string, msgs: MsgC[], ruolo: string, o: { evita?: string; schema?: object } | undefined, comeJson: boolean, json: (t: string) => unknown): Promise<{ testo: string; prov: 'claude'; modello: string; uso: { in: number; out: number }; j?: unknown }> {
     const k = chiave(); if (!k) throw errore('Manca la chiave Claude: inseriscila in Altro › Studio e AI.');
-    const u = uso(); if (u.dollari >= tetto()) throw errore('Tetto di spesa di oggi raggiunto (' + dollari(u.dollari) + ' su ' + dollari(tetto()) + '): alzalo in Altro › Studio e AI › Claude, o riprova domani.', { riprovaIl: new Date(new Date().setHours(24, 0, 5, 0)).getTime() });
+    const u = uso(); if (u.dollari >= tetto()) throw errore('Tetto di spesa di oggi raggiunto (' + dollari(u.dollari) + ' su ' + dollari(tetto()) + '): riprova domani, o alza il tetto in Altro › Studio e AI › Spiegazioni AI', { riprovaIl: new Date(new Date().setHours(24, 0, 5, 0)).getTime() });
     let mod = modello(); if (o && o.evita && o.evita === mod) mod = mod === 'claude-sonnet-5-5' ? 'claude-opus-5-5' : 'claude-sonnet-5-5';   // revisore cieco: un modello diverso dallo scrittore
     const { system, messages } = traduci(msgs);
     const corpo: CorpoC = { model: mod, max_tokens: 16000, messages, output_config: { effort: SFORZO[ruolo] || 'medium' } };

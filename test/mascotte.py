@@ -34,7 +34,7 @@ with sync_playwright() as p:
     ctx.route('https://api.anthropic.com/**', anthropic)
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
-    pg.goto(ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner')); pg.wait_for_selector('.tabbar'); pg.wait_for_timeout(800)
+    pg.goto(ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner')); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => { document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); Object.keys(IA.tutteChiavi()).forEach(k => IA.impostaChiave(k, '')); localStorage.removeItem('imc-claude-chiave'); }")
 
     # --- interruttore nel riquadro Claude ---
@@ -45,7 +45,7 @@ with sync_playwright() as p:
     ok(not sw.is_checked(), 'interruttore spento di predefinito')
     sw.check(); pg.wait_for_selector('body > .masc-tasto', timeout=8000)
     ok(pg.evaluate("localStorage.getItem('imc-mascotte')") == '1', 'acceso: preferenza salvata sul dispositivo')
-    pg.evaluate("vai('oggi')"); pg.wait_for_timeout(500)
+    pg.evaluate("vai('oggi')"); pg.wait_for_function("() => UI.scheda === 'oggi' && !!document.querySelector('main .card')")
     ok(pg.evaluate("(e => !e || getComputedStyle(e).display === 'none')(document.querySelector('.rapido-box'))"), 'Oggi: «Chiedi o aggiungi…» lascia il posto alla mascotte')
     t = pg.locator('body > .masc-tasto')
     bb = t.bounding_box()
@@ -53,25 +53,25 @@ with sync_playwright() as p:
     ok(pg.evaluate("innerWidth >= document.documentElement.scrollWidth"), 'Oggi a 360 px: nessuno scorrimento laterale')
 
     # --- tenuto premuto: scorciatoie ---
-    t.dispatch_event('contextmenu'); pg.wait_for_timeout(400)
+    t.dispatch_event('contextmenu'); pg.wait_for_selector('.lungo-menu button')
     voci = pg.evaluate("[...document.querySelectorAll('.menu-lungo button, [role=menu] button, .lungo-menu button')].map(b => b.textContent.trim()).filter(Boolean)")
     ok(2 <= len(voci) <= 6 and any('Parla' in v for v in voci), 'tenuto premuto: scorciatoie (≤ 6) con «Parla» (%s)' % voci)
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.keyboard.press('Escape')
     pg.evaluate("document.querySelectorAll('.foglio-sfondo, dialog[open]').forEach(d => d.close ? d.close() : d.remove())")
 
     # --- senza chiave: guida locale ---
     t.click(); pg.wait_for_selector('.masc-chat', timeout=5000)
-    pg.get_by_label('Messaggio per la mascotte').fill('come aggiungo una chiave?'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+    pg.get_by_label('Messaggio per la mascotte').fill('come aggiungo una chiave?'); pg.keyboard.press('Enter'); pg.wait_for_function("() => document.querySelectorAll('.masc-msg.lei').length >= 2")
     ultimo = pg.evaluate("[...document.querySelectorAll('.masc-msg.lei')].pop().textContent")
     ok('chiave' in ultimo.lower() and 'Claude' in ultimo, 'senza chiave: risposta dalla guida e dove mettere la chiave (%s)' % ultimo[:80])
     ok(not viste, 'senza chiave nessuna chiamata all\'API')
     # microfono: in Chromium di prova il riconoscimento non c'è → avviso
-    pg.get_by_label('Parla alla mascotte').click(); pg.wait_for_timeout(300)
+    pg.get_by_label('Parla alla mascotte').click(); pg.wait_for_function("() => !document.querySelector('.masc.ascolto') || /microfono/i.test(document.getElementById('avvisi').textContent)", timeout=8000)
     av = pg.evaluate("document.getElementById('avvisi').textContent")
     ok('microfono' in av.lower() or pg.evaluate("!!(window.SpeechRecognition || window.webkitSpeechRecognition)"), 'microfono assente: avviso chiaro (%s)' % av[-80:])
     # evento con data: come il campo di Oggi, subito e annullabile
     n0 = pg.evaluate("Stato.tutti('evento').length")
-    pg.get_by_label('Messaggio per la mascotte').fill('dentista domani alle 15'); pg.keyboard.press('Enter'); pg.wait_for_timeout(400)
+    pg.get_by_label('Messaggio per la mascotte').fill('dentista domani alle 15'); pg.keyboard.press('Enter'); pg.wait_for_function("n => Stato.tutti('evento').length > n", arg=n0, timeout=5000)
     ok(pg.evaluate("Stato.tutti('evento').length") == n0 + 1 and not viste, 'evento con data: creato subito, in locale (%d → %d)' % (n0, pg.evaluate("Stato.tutti('evento').length")))
 
     # --- con la chiave Claude (simulata) ---
@@ -90,24 +90,24 @@ with sync_playwright() as p:
     pg.wait_for_selector('.masc-azione', timeout=15000)
     sch = pg.locator('.masc-azione').last
     ok('10 domande' in sch.inner_text() and sch.get_by_role('button', name='Avvia').count() == 1, 'quiz sulla pagina: chiede conferma con «Avvia» (%s)' % sch.inner_text()[:80])
-    sch.get_by_role('button', name='Annulla').click(); pg.wait_for_timeout(200)
+    sch.get_by_role('button', name='Annulla').click(); pg.wait_for_function("() => /Annullato/.test([...document.querySelectorAll('.masc-azione')][0].textContent)")
     ok('Annullato' in sch.inner_text() and sch.get_by_role('button', name='Avvia').count() == 0, '«Annulla»: niente parte')
     risposta['j'] = {'risposta': 'Ecco.', 'azioni': [{'tipo': 'quiz_pagina', 'n': 5}]}
     pg.get_by_label('Messaggio per la mascotte').fill('quiz su questa pagina'); pg.keyboard.press('Enter')
     pg.wait_for_function("() => document.querySelectorAll('.masc-azione').length >= 2", timeout=15000)
-    pg.locator('.masc-azione').last.get_by_role('button', name='Avvia').click(); pg.wait_for_timeout(300)
+    pg.locator('.masc-azione').last.get_by_role('button', name='Avvia').click(); pg.wait_for_function("() => /Apri prima/.test([...document.querySelectorAll('.masc-msg.lei')].pop().textContent)", timeout=5000)
     ok('Apri prima una pagina' in pg.evaluate("[...document.querySelectorAll('.masc-msg.lei')].pop().textContent"), 'senza PDF aperto: dice di aprire una pagina')
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.keyboard.press('Escape')
 
     # --- dentro il lettore (dialog modale) ---
-    pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); visore('Libro di prova'); }"); pg.wait_for_timeout(400)
+    pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); visore('Libro di prova'); }"); pg.wait_for_selector('dialog.visore[open] .masc-tasto', timeout=5000)
     ok(pg.locator('dialog.visore[open] .masc-tasto').count() == 1, 'lettore/visore aperto: la mascotte c\'è anche lì')
     pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
 
     ok(pg.evaluate("Aiuti.ELENCO.some(a => a.id === 'mascotte' && /Tieni premuto/.test(a.testo))"), 'tutorial «mascotte» in ELENCO (tasti multifunzione)')
 
     # --- spento ---
-    pg.evaluate("Mascotte.imposta(false); vai('oggi')"); pg.wait_for_timeout(400)
+    pg.evaluate("Mascotte.imposta(false); vai('oggi')"); pg.wait_for_function("() => !document.querySelector('.masc-tasto') && !!document.querySelector('.rapido-box')")
     ok(pg.locator('.masc-tasto').count() == 0 and pg.evaluate("(e => !!e && getComputedStyle(e).display !== 'none')(document.querySelector('.rapido-box'))"), 'spento: tasto via, campo di Oggi di nuovo visibile')
     ok(not pagina_err, 'nessun errore di pagina (%s)' % pagina_err[:2])
     b.close()

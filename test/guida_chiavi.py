@@ -30,7 +30,7 @@ with sync_playwright() as p:
     # notte 13→14/12 (utente): la chiave Claude in primo piano (chunk ai-claude.js), le gratuite in «Chiavi gratuite», chiusa
     g.get_by_label('Chiave Claude', exact=True).wait_for(timeout=10000)
     ok(all(g.get_by_role('button', name=a + ' chiave Claude', exact=True).count() == 1 for a in ('Incolla', 'Salva', 'Prova')), 'campo Claude nella guida con Incolla, Salva e Prova')
-    g.locator('details.chiavi-gratuite > summary').click(); pg.wait_for_timeout(100)
+    g.locator('details.chiavi-gratuite > summary').click(); pg.wait_for_function("() => document.querySelector('[data-guida-chiavi] details.chiavi-gratuite').open")
     ok(g.get_by_label('Chiave Groq', exact=True).count() == 1 and g.get_by_label('Chiave Gemini', exact=True).count() == 1, 'campi Groq e Gemini nella riga «Chiavi gratuite»')
     # U-113: un fornitore aperto alla volta (Groq); Gemini si apre toccando la sua riga, con gli stessi tre pulsanti
     g.locator('details.chiave-ai', has_text='Gemini').locator(':scope > summary').click(); pg.wait_for_timeout(100)
