@@ -1,0 +1,91 @@
+# Fusione dei due artefatti (14/12/2026)
+
+Richiesta dell'utente: confronto veloce tra l'artefatto «Il mio calendario» (slug `39bdc108-…`, lavorato a parte) e il ramo `claude/new-session-gh5h1z`, poi fusione «il meglio di entrambe» in un solo artefatto, poi lavoro dentro quell'artefatto sui commit ancora da portare su main.
+
+## 1. Confronto (dati misurati)
+
+| | Altro artefatto | Ramo (10479b4) |
+|---|---|---|
+| Base | build del 14/12 12:45 UTC, v0.90.0, costruita su `522cbdc` (13/12 20:16): 46 file su 66 identici alla build di `522cbdc` | 66 commit dopo `522cbdc` (56 file `src`, +2355/−471) |
+| Sorgente | solo JS compilato: nessun TS, nessun test | TS + suite + CI |
+| Diff rispetto alla base | +1.078/−57 righe in `app.js` (~77 KB di testo), +57 `strumenti-quiz.js`, +57 `motore-studio.js`, +36/−76 `ocr-pdf.js`, +13 `sessione-studio.js`, +8 `quiz-piano.js`, +6 `quiz-cervello.js`, 1–5 righe in 8 file | Mappe blocchi 1–4, mascotte, redesign con effetti, Piano, blocco 0 (build con tsc fissato) |
+| Merge a tre vie del JS | conflitti: `app.js` 4, `style.css` 1, `aiuti.js` 1, `set-pilota.js` 1; gli altri 10 file si fondono puliti | — |
+| Peso `app.js` gzip | 326.245 B (318,6 KB): **oltre il tetto di 300 KB** di `test/prestazioni.py:72` | 303.871 B (296,7 KB), margine 3,3 KB |
+
+Conseguenza del peso: il codice dell'altro artefatto non può entrare in `app.js` così com'è. Va in chunk caricati al primo uso (`artefatto.js` solo dentro claude.ai, `rituali.js`, il resto nei chunk di studio già esistenti).
+
+## 2. Cosa ha l'altro artefatto
+
+**A. Infrastruttura per claude.ai** (si sovrappone ai blocchi 1–7 del piano in `2026-12-14-pwa-artefatto-claude.md`)
+
+| # | Funzione | Valutazione |
+|---|---|---|
+| A1 | Guardia anti-cornice spenta (`if (false)`) | Giusta, ma va fatta solo nella build `--artefatto` (intervento 21): nella PWA la guardia resta |
+| A2 | Download tramite `claude.use('downloads')` | Da prendere |
+| A3 | **Nuvola**: specchio dei record in `db.doc('rec/'+id)`, unione per `updatedAt`, ≤240.000 caratteri, nuovo tentativo dopo 4 s su `rate_limited` | Idea giusta, posto sbagliato: `rec/` è una collezione condivisa. D2 = a chiede `data/users/<id>` privata. Da correggere e migrare i record già scritti |
+| A4 | **ConnDrive**: Drive in sola lettura con il connettore (`mcp` → `search_files`, `download_file_content`, `get_file_metadata`) al posto di GIS, che nell'artefatto è bloccato | Da prendere |
+| A5 | Trasporto Claude dentro `IA` (`inviaClaude`): sistema nel primo turno, turni uniti, immagini, 1 nuovo tentativo su JSON non valido, `rate_limited` +20 s, `usage_limit` +30 min, livello per funzione, 5 modelli, 8 menu per funzione, sforzo, paralleli 1–4, revisore diverso | Da prendere come base del blocco 1. Due correzioni: (1) un solo provider, `AiClaude` (`src/su-richiesta/07-aiclaude.ts`), non un secondo canale dentro `IA`; (2) 8 menu + sforzo + paralleli = 10 impostazioni (> 7, regola ⭐ tendina) → Automatica di default con i predefiniti del profilo Pro (quick per i rapidi, default per generare, complex solo a mano), Manuale in una tendina |
+| A6 | `avanzaN`: k lavoratori in parallelo sulla coda quiz | Da prendere; manca il voto a maggioranza sulle domande in dubbio con ≥3 agenti (D3 = a): da aggiungere |
+| A7 | OCR con Claude che legge le immagini delle pagine | Solo come alternativa facoltativa. Principale resta Tesseract locale: 0 token, provato nell'artefatto (1,35 s) |
+| A8 | pdf.js da cdnjs | No: quello locale funziona nell'artefatto (86 ms) |
+| A9 | Font da Google Fonts | No: i woff2 locali funzionano; la CDN è una dipendenza in più |
+| A10 | `index.html` senza CSP e senza PWA; `claude:search` con un nome di persona | CSP e PWA restano nella PWA; nella build `--artefatto` si tolgono solo i link PWA; il nome esce da `claude:search` (regola della guida) |
+| A11 | **CalendarioIphone**: `.ics` dei blocchi del piano (avviso 5 min, solo le novità, «PAUSA STUDIO», guida al blocco dei social) | Da prendere, dentro `esportaIcs` (`src/07-ics.ts:9`), non come secondo esportatore |
+| A12 | Messaggio audio e Spiegazioni con `IA.claude` | Viene da sé con A5 |
+
+**B. Funzioni di studio** (valgono anche nella PWA)
+
+| # | Funzione | Valutazione |
+|---|---|---|
+| B13 | **CategoriaQuiz**: P prioritaria/essenziale contro R raffinamento; campo `cat` nello schema; filtro in Crea quiz, coda, piano, avvio; stima da `lv` se manca | Da prendere. Universalità: la stima usa i nomi dei livelli dell'app (`analit|valut|problem|trabocc|sintes`), non parole di una fonte → ammessa |
+| B14 | **Rituali**: check-in del mattino, richiamo serale, serie con 2 giorni salvati al mese, voto di concentrazione → durata e fascia consigliate | Da prendere, con due fusioni (vedi tabella) |
+| B15 | **PagineMemoria**: «A memoria» delle pagine con FSRS | Da prendere |
+| B16 | Ripassi: carte per sotto-passo con %, rischio dei quiz da FSRS, alternanza, tetto | Da prendere |
+| B17 | Studia ora: alternanza; pausa tranquilla 5' (≥25'), attiva 10' (≥90') | Da prendere, sulle pause che esistono già |
+| B18 | Carte: modo «Auto» | Da prendere |
+| B19 | Quiz: «In una frase: perché è giusta?» sul ~20% delle giuste | Da prendere |
+| B20 | Richiamo finale → carta | Da fondere con U-199 (oggi diventa un appunto) |
+| B21 | Festa a fine passo | Da prendere con `coriandoli()` esistente |
+| B22 | Tutorial e CSS | Da riscrivere nel sistema attuale |
+
+## 3. Tabella di allineamento (regola ⭐): strumenti vecchi contro il nuovo
+
+Assi: D = collegamento ai dati, F = flusso, I = interfaccia.
+
+| Strumento esistente | D | F | I | Intervento proposto |
+|---|---|---|---|---|
+| Gateway IA `src/07-ia.ts:34` + `AiClaude` `src/su-richiesta/07-aiclaude.ts` | 🟡 | ❌ | 🟡 | 1. Il trasporto di A5 entra in `AiClaude`; `IA` resta l'unico ingresso; il pannello va in tendina (Automatica/Manuale) |
+| Sincronizzazione Drive `src/06-drive.ts:82` | ❌ | ❌ | 🟡 | 2. Nell'artefatto: Nuvola privata in `data/users/<id>` + ConnDrive per leggere; nella PWA nulla cambia |
+| Coda quiz `CodaQuizRunner.avanza` (`src/su-richiesta/07-cervelloquiz.ts:683`) | ✅ | 🟡 | ✅ | 3. `avanzaN` con k da 1 a 4 + voto a maggioranza da 3 agenti |
+| Crea quiz `src/su-richiesta/07-crea.ts`, quiz-piano, avvio del tentativo | 🟡 | 🟡 | 🟡 | 4. Categoria P/R: un solo selettore condiviso, usato nei 4 punti |
+| Chiusura della giornata `src/07-chiusura.ts:56` («10–15 min di richiamo a memoria») | ❌ | ❌ | 🟡 | 5. Il richiamo serale dei Rituali diventa questa riga della chiusura: niente secondo richiamo |
+| Profilo del piano (sonno, `src/su-richiesta/07-adattapiano.ts:93`) | ❌ | 🟡 | ✅ | 6. Il check-in del mattino scrive il sonno nello stesso profilo che legge il piano |
+| Widget di Oggi `src/08-viste.ts:126` | 🟡 | ✅ | 🟡 | 7. Widget «rituali» nella lista esistente |
+| Ripassi `src/07-memoria.ts:21` | 🟡 | 🟡 | 🟡 | 8. Adattatore `pagine` + gruppi per sotto-passo + alternanza + tetto |
+| «Ricostruisci a memoria» degli appunti `src/07-appunti.ts:519` | 🟡 | ✅ | 🟡 | 9. «A memoria» delle pagine usa la stessa memoria FSRS e la stessa voce, non un'altra schermata |
+| Pause `src/07-extra.ts:92` (`avviaPausa`) e pausa fatica `src/07-quizapp.ts:654` | ✅ | 🟡 | ✅ | 10. Le pause di Studia ora chiamano `avviaPausa` |
+| Carte `src/07-carte.ts:25` (`gira`/`scelta`/`scrivi`) | ✅ | 🟡 | 🟡 | 11. Modo `auto` nel segmentato: da verificare a 360 px con 4 voci |
+| Richiamo finale `src/07-appunti.ts:59` (U-199, appunto) | 🟡 | ❌ | ✅ | 12. La domanda d'esame scritta diventa carta; il resto resta appunto |
+| Esportazione `.ics` `src/07-ics.ts:9` | 🟡 | ❌ | 🟡 | 13. CalendarioIphone come opzione «solo blocchi del piano, con avvisi» di `esportaIcs` |
+| Coriandoli `src/04-componenti.ts:240` | ✅ | ✅ | ✅ | 14. La festa di fine passo chiama `coriandoli()` |
+| Menu lungo di Studia `src/07-studiaora.ts:46` | ✅ | 🟡 | ✅ | 15. Voce «Richiamo serale» → porta alla chiusura (max 6 voci) |
+| OCR `ocr-pdf.js` (Tesseract) | ✅ | ✅ | ✅ | 16. Claude vision solo come alternativa se Tesseract non trova testo |
+
+## 4. Quale artefatto diventa quello fuso
+
+Consigliato: **nuova versione dell'artefatto `39bdc108-…`**. Motivi: tiene l'URL che l'utente usa e i dati che Nuvola ha già scritto in `rec/` (da migrare nello spazio privato); le versioni precedenti restano nella cronologia, quindi è reversibile. L'artefatto di prova `c93d8ce0-…` resta per gli esperimenti.
+
+## 5. Piano a blocchi e stima
+
+Base della stima: blocco 0 ≈ 5 $ e ≈ 2 h; il tasso tarato nello scouting è 10–12 $ per blocco di porting con test.
+
+| Blocco | Contenuto | Tempo agente | Costo |
+|---|---|---|---|
+| F1 | Build `--artefatto` (guardia, link PWA, `claude:search`, download, tipi serviti), chunk `artefatto.js`, pubblicazione su `39bdc108` | 1,5–2 h | 8–10 $ |
+| F2 | Trasporto Claude in `AiClaude` + tendina Automatica/Manuale + `avanzaN` con voto (interventi 1, 3) | 2–3 h | 10–14 $ |
+| F3 | Nuvola privata + migrazione `rec/` + ConnDrive (2) | 2 h | 10–12 $ |
+| F4 | Categoria P/R + perché-è-giusta + carte Auto + richiamo finale → carta (4, 11, 12) | 2 h | 10–12 $ |
+| F5 | Rituali, PagineMemoria, Ripassi, pause, festa, `.ics` (5–10, 13–15) | 3 h | 12–15 $ |
+| Totale | | **10,5–12 h** | **50–63 $** |
+
+Ogni blocco: test che fissa il comportamento, suite, `prestazioni.py` (tetto 300 KB), CI sul ramo, emulatore, ripubblicazione. Merge su main solo con l'ok esplicito dell'utente.
