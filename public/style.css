@@ -368,6 +368,7 @@ body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(s
 
 /* ---------- Studio ---------- */
 .tab-eti { white-space: nowrap; } @media (max-width: 420px) { .tab-eti { font-size: var(--fs-xs); } }
+.spazio { display: grid; gap: 4px; margin: 6px 0; } .spazio .barra-av { margin: 0; }   /* intervento C (14/12): spazio del dispositivo in Dati e backup */
 .barra-av { height: 6px; border-radius: var(--r-xs); background: var(--sup2); overflow: hidden; margin: 6px 0 2px; } .barra-av > div { height: 100%; border-radius: var(--r-xs); transform-origin: left; transition: transform var(--mv-breve) var(--curva); }
 .numeri { display: flex; gap: 8px; } .numero { flex: 1; display: flex; flex-direction: column; } .numero strong { font-size: 20px; font-family: var(--font-tit); font-weight: 500; font-variant-numeric: tabular-nums; } .numero span { font-size: 12px; color: var(--tenue); }
 .voce-lista.sotto { align-items: center; padding: 10px 0; } .totale-riga { border-top: 1px solid var(--linea); padding-top: 8px; font-size: 13px; font-weight: 600; }

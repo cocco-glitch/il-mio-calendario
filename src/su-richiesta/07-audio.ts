@@ -114,7 +114,7 @@ const Registrazioni = (() => {
   async function fai<T>(modo: IDBTransactionMode, f: (r: IDBObjectStore, p: IDBObjectStore) => IDBRequest | void): Promise<T | undefined> {
     const d = await db(); if (!d) return undefined;
     return new Promise(ok => {
-      try { const t = d.transaction(['reg', 'pezzi'], modo), q = f(t.objectStore('reg'), t.objectStore('pezzi')); t.oncomplete = () => ok((q ? q.result : true) as T); t.onerror = t.onabort = () => ok(undefined); }
+      try { const t = d.transaction(['reg', 'pezzi'], modo), q = f(t.objectStore('reg'), t.objectStore('pezzi')); t.oncomplete = () => ok((q ? q.result : true) as T); t.onerror = t.onabort = () => { segnalaPiena(t.error, "l'audio"); ok(undefined); }; }
       catch (_) { ok(undefined); }
     });
   }

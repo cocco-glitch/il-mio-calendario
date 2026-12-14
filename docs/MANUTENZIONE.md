@@ -103,6 +103,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `ai-claude.js` | aiclaude | notte 13→14/12: fornitore Claude con la chiave dell'utente (Messages API, spesa, riquadro della chiave), al primo uso |
 | `mascotte.js` | mascotte | 14/12 notte: prototipo della mascotte assistente, dietro interruttore (Altro › Studio e AI › Claude) |
 | `assistente.js` | assistenteai | 06/12 (peso di app.js): assistente AI della home, al primo invio dal campo di Oggi |
+| `spazio.js` | spazio | 14/12 intervento C: spazio del dispositivo, protezione e PDF solo qui, in Dati e backup |
 | `backup.js` | backup | 06/12 (U-007): esportazione con immagini e importazione con scelta, al primo tocco |
 | `ics.js` | ics | 08/12 (U-013, peso di app.js): import ed export .ics, al primo uso |
 | `progressi.js` | progressi | 09/12 (peso di app.js): «Punti deboli» di Statistiche, all'apertura della vista |

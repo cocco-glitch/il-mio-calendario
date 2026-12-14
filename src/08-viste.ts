@@ -604,8 +604,11 @@ function vistaAltro(): HTMLElement {
          h('div.bottoni', null, h('button.btn', { onclick: () => Drive.login() }, 'Accedi con Google'))],
   );
 
+  // intervento C (14/12): spazio usato, protezione e ciò che esiste solo qui (chunk spazio.js)
+  const boxSpazio = h('div', { 'aria-live': 'polite' }, scheletro('Misuro lo spazio del dispositivo', 2));
+  void caricaChunk('spazio.js', () => typeof Spazio !== 'undefined').then(() => Spazio.disegna(boxSpazio), () => boxSpazio.replaceChildren());
   const sezDati = scheda('I miei dati',
-      h('div.tenue.piccolo', null, 'Salvataggio: ' + memoria + '.'),
+      h('div.tenue.piccolo', null, 'Salvataggio: ' + memoria + '.'), boxSpazio,
       anteprima ? h('div.tenue.piccolo', null, 'Questa è l\'anteprima di prova: i dati restano solo in questo browser e possono andare persi.') : null,
       h('div.tenue.piccolo', null, 'Il backup contiene eventi, promemoria, appunti, flashcard, quiz, piani, impostazioni e immagini dei fogli a mano. Non contiene le chiavi AI né i PDF della Biblioteca.'),   // U-007
       h('div.bottoni', null,

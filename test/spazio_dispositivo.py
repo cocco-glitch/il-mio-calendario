@@ -1,0 +1,62 @@
+"""Intervento C (14/12): spazio del dispositivo in Altro → Dati e backup e avviso di memoria piena.
+- il misuratore dice spazio usato e concesso a parole, con la barra (progressbar) e lo stato della protezione;
+- un PDF scelto dal dispositivo (cache imc-pdf, id locale-…) è contato come «solo su questo dispositivo»;
+- «memoria piena» (QuotaExceededError) nel salvataggio dei record → avviso con «Apri» che porta a Dati e backup, una volta al minuto;
+- un errore qualsiasi non è scambiato per memoria piena; 360 px senza scorrimento orizzontale.
+"""
+from playwright.sync_api import sync_playwright
+from comune import servi, chiudi_rete, ruolo_url
+
+srv, BASE = servi()
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    chiudi_rete(ctx, forza=True)
+    pg = ctx.new_page(); perr = []
+    pg.on('pageerror', lambda e: perr.append(str(e)))
+    pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
+    pg.evaluate("() => { UI.altroSez = 'dati'; vai('altro'); }")
+    pg.wait_for_selector('.spazio')
+    t = pg.inner_text('.spazio')
+    ok('Usati ' in t and 'concessi all' in t and 'Spazio sufficiente' in t, 'spazio usato e concesso detto a parole (%r)' % t[:90])
+    barra = pg.evaluate("() => { const b = document.querySelector('.spazio [role=progressbar]'); return b && [b.getAttribute('aria-valuenow'), b.firstElementChild.style.transform]; }")
+    ok(bool(barra) and barra[1].startswith('scaleX('), 'barra con valore e scaleX (%s)' % (barra,))
+    ok('Protetto' in t or 'Non protetto' in t, 'stato della protezione detto')
+    ok('solo su questo dispositivo' not in t, 'nessun PDF locale: niente avviso dei PDF')
+    # un PDF scelto dal dispositivo
+    pg.evaluate("""async () => { const c = await caches.open('imc-pdf'); await c.put(location.origin + '/__pdf/locale-abc@abc', new Response(new Uint8Array(10), { headers: { 'content-type': 'application/pdf' } }));
+      await c.put(location.origin + '/__pdf/drive1@2026', new Response(new Uint8Array(10))); }""")
+    pg.evaluate("() => { UI.altroSez = 'dati'; vai('altro'); }")
+    pg.wait_for_function("() => /solo su questo dispositivo/.test(document.querySelector('.spazio')?.innerText || '')")
+    t = pg.inner_text('.spazio')
+    ok('1 PDF della Biblioteca è solo su questo dispositivo' in t, 'il PDF locale è contato, quello di Drive no (%r)' % t[-140:])
+    larga = pg.evaluate("() => document.documentElement.scrollWidth")
+    ok(larga <= 360, '360 px: niente scorrimento orizzontale (%d)' % larga)
+    # errore qualsiasi: non è memoria piena
+    r = pg.evaluate("() => [segnalaPiena(new Error('rete'), 'x'), segnalaPiena(null, 'x'), memoriaPiena({ code: 22 }), memoriaPiena({ name: 'NS_ERROR_DOM_QUOTA_REACHED' })]")
+    ok(r == [False, False, True, True], 'riconosce solo la memoria piena (%s)' % r)
+    ok(pg.locator('#avvisi .avviso', has_text='Memoria del dispositivo piena').count() == 0, 'nessun avviso per un errore qualsiasi')
+    # memoria piena nel salvataggio dei record (transazione IndexedDB annullata con QuotaExceededError)
+    pg.evaluate("""() => { const orig = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (...a) { const tx = orig.apply(this, a);
+        if (a[0] === 'records' && a[1] === 'readwrite') { Object.defineProperty(tx, 'error', { get: () => new DOMException('pieno', 'QuotaExceededError') }); setTimeout(() => { try { tx.abort(); } catch (_) {} }, 0); }
+        return tx; };
+      vai('oggi'); Stato.salva({ id: 'prova-piena', type: 'task', updatedAt: 0, titolo: 'prova', fatto: false }); }""")
+    pg.wait_for_selector('#avvisi .avviso:has-text("Memoria del dispositivo piena")', timeout=8000)
+    av = pg.locator('#avvisi .avviso', has_text='Memoria del dispositivo piena')
+    ok('non riesco a salvare qui le modifiche' in av.inner_text(), 'avviso dice cosa non è salvato (%r)' % av.inner_text()[:100])
+    pg.evaluate("() => segnalaPiena(new DOMException('pieno', 'QuotaExceededError'), 'il PDF scaricato')")
+    ok(pg.locator('#avvisi .avviso', has_text='Memoria del dispositivo piena').count() == 1, 'una volta al minuto: niente secondo avviso')
+    av.locator('.avviso-azione').click()
+    pg.wait_for_selector('.spazio')
+    ok(True, '«Apri» porta allo spazio in Dati e backup')
+    ok(not perr, 'nessun errore in pagina (%s)' % perr[:2])
+    b.close()
+srv.shutdown()
+print('\nFALLITI %d' % len(err) if err else '\nTUTTI OK')
+raise SystemExit(1 if err else 0)

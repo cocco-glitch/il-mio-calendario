@@ -1,0 +1,44 @@
+// =====================================================================
+// 07-spazio.ts — intervento C (14/12, utente: «prosegui nell'ordine proposto»): quanto spazio usa l'app su questo dispositivo,
+// se è protetta dalla pulizia automatica del sistema e che cosa esiste solo qui (chunk spazio.js, in Dati e backup).
+// Perché: l'app non misurava mai lo spazio (nessun navigator.storage.estimate) e i PDF scelti dal dispositivo sono l'unica copia.
+// Scheda: docs/scouting/2026-12-14-spazio-dispositivo.md. Il 15 % / 60 % del disco di WebKit si legge qui, sul telefono vero.
+// =====================================================================
+const Spazio = (() => {
+  const num = (x: number, cifre: number) => x.toLocaleString('it-IT', { maximumFractionDigits: cifre });
+  /** 312 MB, 18,4 GB (unità decimali, come le Impostazioni di iPhone). */
+  const peso = (b: number) => b >= 1e9 ? num(b / 1e9, 1) + ' GB' : num(Math.max(0.1, b / 1e6), b < 1e7 ? 1 : 0) + ' MB';
+  async function pdfSoloQui(): Promise<number> {
+    try { return (await (await caches.open('imc-pdf')).keys()).filter(r => r.url.includes('/__pdf/locale-')).length; } catch (_) { return 0; }
+  }
+  function allegatiInAttesa(): number { try { const v = JSON.parse(localStorage.getItem('imc-allegati-attesa') || '[]'); return Array.isArray(v) ? v.length : 0; } catch (_) { return 0; } }
+  /** Stato a parole (l'urgenza non è detta solo dal colore). */
+  const stato = (f: number): [string, string] => f < 0.7 ? ['Spazio sufficiente', 'var(--accento)'] : f < 0.9 ? ['Spazio in esaurimento', 'var(--sem-arancio)'] : ['Quasi pieno: libera spazio', 'var(--rosso)'];
+
+  async function disegna(box: HTMLElement): Promise<void> {
+    const sm = navigator.storage as StorageManager | undefined;
+    const [st, prot, nPdf] = await Promise.all([sm && sm.estimate ? sm.estimate().catch(() => null) : null, sm && sm.persisted ? sm.persisted().catch(() => false) : false, pdfSoloQui()]);
+    const nAtt = allegatiInAttesa(), righe: Node[] = [];
+    if (st && st.quota) {
+      const f = Math.min(1, (st.usage || 0) / st.quota), [parola, colore] = stato(f);
+      righe.push(h('div.piccolo', null, 'Usati ' + peso(st.usage || 0) + ' su ' + peso(st.quota) + ' concessi all\'app · ', h('strong', null, parola)),
+        h('div.barra-av', { role: 'progressbar', 'aria-label': 'Spazio usato', 'aria-valuenow': String(Math.round(f * 100)), 'aria-valuemin': '0', 'aria-valuemax': '100' },
+          h('div', { style: { transform: 'scaleX(' + f.toFixed(3) + ')', background: colore } })));
+    } else righe.push(h('div.tenue.piccolo', null, 'Questo browser non dice quanto spazio concede all\'app.'));
+    righe.push(h('div.tenue.piccolo', null, prot ? 'Protetto: il sistema non cancella da solo i dati salvati qui.'
+      : 'Non protetto: con il telefono pieno il sistema può cancellare i dati salvati qui (non quelli su Drive).'));
+    if (nPdf) righe.push(h('div.piccolo', null, h('strong', null, nPdf + (nPdf === 1 ? ' PDF della Biblioteca è' : ' PDF della Biblioteca sono') + ' solo su questo dispositivo'), nPdf === 1 ? ': non arriva sugli altri e si perde se esci dall\'account.' : ': non arrivano sugli altri e si perdono se esci dall\'account.'));
+    if (nAtt) righe.push(h('div.tenue.piccolo', null, nAtt + (nAtt === 1 ? ' immagine aspetta' : ' immagini aspettano') + ' di essere caricate su Drive.'));
+    if (IN_ARTEFATTO && typeof Artefatto !== 'undefined') {   // F3: la copia di Claude ha un tetto suo (64 pacchi da 250.000 caratteri)
+      const usato = JSON.stringify(Stato.esporta()).length;
+      righe.push(h('div.tenue.piccolo', null, 'Copia di Claude: ' + peso(usato) + ' su ' + peso(Artefatto.capienza) + ' (' + Math.round(usato / Artefatto.capienza * 100) + ' %).'));
+    }
+    if (!prot && sm && sm.persist) righe.push(h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: async () => {
+      const ok = await sm.persist().catch(() => false);
+      avviso(ok ? 'Protezione attiva.' : 'Il sistema non ha concesso la protezione: tieni i dati importanti su Drive.', 6000);
+      void disegna(box);
+    } }, 'Chiedi protezione')));
+    box.replaceChildren(arrivato(h('div.spazio', null, righe)));
+  }
+  return { disegna, peso };
+})();

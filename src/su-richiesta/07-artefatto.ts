@@ -361,5 +361,5 @@ const Artefatto = (() => {
   // all'avvio dentro Claude: prima unione con la Nuvola (i test Node caricano il modulo senza runtime: lì non parte)
   if (typeof Stato !== 'undefined' && claudeRuntime()) setTimeout(() => { void sincronizza(); }, 1500);
 
-  return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, provaDrive, paccoDi, nuvola };
+  return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, provaDrive, paccoDi, nuvola, capienza: PACCHI * TETTO };
 })();

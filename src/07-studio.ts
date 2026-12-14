@@ -442,7 +442,7 @@ const PdfCache = (() => {
         for (const v of Object.keys(u)) if (v !== k && (v === id || v.startsWith(id + '@'))) { await c.delete(url(v)); delete u[v]; }   // U-051: la versione vecchia non resta accanto alla nuova
         await sfratta(c, u);
         segna(u);
-      } catch (_) { /* spazio esaurito: lo uso senza salvarlo */ }
+      } catch (e) { segnalaPiena(e, 'il PDF scaricato'); /* lo uso senza salvarlo */ }
     }
     return tutto;
   }

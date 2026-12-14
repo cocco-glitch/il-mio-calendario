@@ -52,7 +52,7 @@ const Allegati = (() => {
     return new Promise(ok => {
       try {
         const tx = d.transaction('img', 'readwrite'); tx.objectStore('img').put(dataUrl, rif);
-        tx.oncomplete = () => ok(true); tx.onerror = () => ok(false); tx.onabort = () => ok(false);
+        tx.oncomplete = () => ok(true); tx.onerror = () => ok(false); tx.onabort = () => { segnalaPiena(tx.error, "l'immagine"); ok(false); };
       } catch (e) { console.warn('Allegati: scrittura fallita', e); ok(false); }
     });
   }

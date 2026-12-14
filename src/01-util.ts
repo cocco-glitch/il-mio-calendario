@@ -7,6 +7,16 @@
 
 type Figlio = Node | string | number | null | undefined | false | Figlio[];
 
+/** Intervento C (14/12): memoria del dispositivo piena? Safari e Chrome: QuotaExceededError (codice 22); Firefox: NS_ERROR_DOM_QUOTA_REACHED (1014). */
+function memoriaPiena(e: unknown): boolean { const x = e as { name?: string; code?: number } | null; return !!x && (x.name === 'QuotaExceededError' || x.name === 'NS_ERROR_DOM_QUOTA_REACHED' || x.code === 22 || x.code === 1014); }
+let pienaDetta = 0;
+/** Se `e` è «memoria piena» lo dice (al massimo una volta al minuto), con «Apri» verso lo spazio in Dati e backup; `cosa` = ciò che non si è salvato. */
+function segnalaPiena(e: unknown, cosa: string): boolean {
+  if (!memoriaPiena(e)) return false;
+  if (Date.now() - pienaDetta > 60000 && typeof avviso === 'function') { pienaDetta = Date.now(); avviso('Memoria del dispositivo piena: non riesco a salvare qui ' + cosa + '.', 0, () => { UI.altroSez = 'dati'; vai('altro'); }); }
+  return true;
+}
+
 /** Crea un elemento: h('div.card.big', {onclick: fn}, figli...) */
 function h(tag: string, attrs?: Record<string, any> | null, ...figli: Figlio[]): HTMLElement {
   const parti = tag.split('.');

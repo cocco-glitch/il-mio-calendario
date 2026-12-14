@@ -95,7 +95,7 @@ const DB = (() => {
         return new Promise((ok, rifiuta) => {
           // accorgimento 6: il guasto va nel registro una volta sola (dopo onerror IndexedDB chiama anche onabort)
           let detto = false;
-          const ko = (e: unknown) => { if (!detto) { detto = true; Registro.errore('salvataggio', e, 'errore', [recs.length + ' record']); } rifiuta(e); };
+          const ko = (e: unknown) => { if (!detto) { detto = true; segnalaPiena(e, 'le modifiche'); Registro.errore('salvataggio', e, 'errore', [recs.length + ' record']); } rifiuta(e); };
           const tx = idb!.transaction('records', 'readwrite');
           const st = tx.objectStore('records');
           try { for (const r of recs) st.put(r); } catch (e) { ko(e); try { tx.abort(); } catch (_) { /* già chiusa */ } return; }   // dato non clonabile: niente scrittura a metà

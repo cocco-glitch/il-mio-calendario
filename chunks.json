@@ -38,6 +38,7 @@
   "ai-claude.js": {"moduli": ["07-aiclaude.js"], "nota": "notte 13→14/12: fornitore Claude con la chiave dell'utente (Messages API, spesa, riquadro della chiave), al primo uso"},
   "mascotte.js": {"moduli": ["07-mascotte.js"], "nota": "14/12 notte: prototipo della mascotte assistente, dietro interruttore (Altro › Studio e AI › Claude)"},
   "assistente.js": {"moduli": ["07-assistenteai.js"], "nota": "06/12 (peso di app.js): assistente AI della home, al primo invio dal campo di Oggi"},
+  "spazio.js": {"moduli": ["07-spazio.js"], "nota": "14/12 intervento C: spazio del dispositivo, protezione e PDF solo qui, in Dati e backup"},
   "backup.js": {"moduli": ["07-backup.js"], "nota": "06/12 (U-007): esportazione con immagini e importazione con scelta, al primo tocco"},
   "ics.js": {"moduli": ["07-ics.js"], "nota": "08/12 (U-013, peso di app.js): import ed export .ics, al primo uso"},
   "progressi.js": {"moduli": ["07-progressi.js"], "nota": "09/12 (peso di app.js): «Punti deboli» di Statistiche, all'apertura della vista"},
