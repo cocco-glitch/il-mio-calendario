@@ -663,6 +663,7 @@ main.entra .card:nth-child(2) { animation-delay: .03s; } main.entra .card:nth-ch
 .qz-verdetto { font-weight: 600; } .qz-verdetto.ok { color: var(--sem-verde); } .qz-verdetto.ko { color: var(--rosso); }
 .qz-passi { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .qz-perche { border-top: 1px solid var(--linea); padding-top: 8px; }
+.qz-elabora textarea { width: 100%; box-sizing: border-box; font: inherit; }   /* F4 fusione: «perché è giusta?» */
 .qz-altre summary { cursor: pointer; font-weight: 600; } .qz-altre p { margin: 6px 0 0; }
 details.qz-altre { background: var(--sup2); border-radius: var(--r-m); padding: 10px 12px; }
 .qz-ai-testo { white-space: pre-wrap; line-height: 1.55; -webkit-user-select: text; user-select: text; }

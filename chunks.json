@@ -5,7 +5,7 @@
   "«anteprima» = chunk messi in dist/anteprima.html, in quest'ordine, dopo app.js. Il worker prende i file da dist/ (U-049); test/prestazioni.py vuole un tetto per ogni chunk."
  ],
  "fuori": ["07-conservati.js"],
- "anteprima": ["motore-studio.js", "strumenti-quiz.js", "aiuti.js", "suoni.js", "lezioni-audio.js", "quiz-sessione.js", "quiz-configura.js", "fonti-studio.js", "mappa-libro.js", "fonti-drive.js", "sessione-studio.js", "richiamo.js", "studio-verifica.js", "preparazione.js", "archivio-quiz.js", "fonti-indice.js", "assistente.js"],
+ "anteprima": ["motore-studio.js", "strumenti-quiz.js", "aiuti.js", "suoni.js", "lezioni-audio.js", "quiz-sessione.js", "quiz-configura.js", "fonti-studio.js", "mappa-libro.js", "fonti-drive.js", "sessione-studio.js", "richiamo.js", "quiz-perche.js", "studio-verifica.js", "preparazione.js", "archivio-quiz.js", "fonti-indice.js", "assistente.js"],
  "chunk": {
   "motore-studio.js": {"moduli": ["07-componiquiz.js", "07-concetti.js", "07-copertura.js", "07-finequiz.js", "07-finequizui.js", "07-indicepagine.js", "07-motorestudio.js", "07-padronanzaui.js", "07-sessionestudio.js", "07-studiaoraui.js", "07-verificaconcetti.js"], "nota": "percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura); strumenti-quiz.js lo richiede caricato prima"},
   "artefatto.js": {"moduli": ["07-artefatto.js"], "nota": "14/12 fusione F1: solo nella build per claude.ai (build-artefatto.mjs), caricato da 09-main se IN_ARTEFATTO: download dal visore; poi Claude e db (F2–F3)"},
@@ -66,6 +66,7 @@
   "quiz-fatti.js": {"moduli": ["07-cervellofatti.js"], "nota": "10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa"},
   "studio-verifica.js": {"moduli": ["07-qualitafontestudio.js", "07-studioverificaui.js"]},
   "sessione-studio.js": {"moduli": ["07-sessionestudioui.js"]},
+  "quiz-perche.js": {"moduli": ["07-quizperche.js"], "nota": "14/12 fusione F4: «In una frase: perché è giusta?» dopo ~1 risposta giusta su 5 (auto-spiegazione)"},
   "richiamo.js": {"moduli": ["07-richiamo.js"], "nota": "14/12 fusione F4: foglio del richiamo finale (uscito da sessione-studio.js) con la domanda d'esame che diventa flashcard"},
   "preparazione.js": {"moduli": ["07-preparazione.js"]},
   "archivio-quiz.js": {"moduli": ["07-archivioquizcerca.js", "07-archivioquizscrivi.js"], "nota": "U-030 (10/12): Cerca › Domande su tutti gli archivi (facciata ArchivioQuiz in app.js), al primo «Cerca»; D5 (a) (13/12): scrittura per record e migrazione delle domande dei quiz creati in app, all'apertura di un quiz o prima di generarne"}

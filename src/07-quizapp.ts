@@ -339,6 +339,9 @@ const QuizApp = (() => {
     };
     const fatta = (x: Voce) => x.picked !== null && !x.daConf;
     const differita = () => mq === 'esame' && !consegnato;
+    // F4 (fusione, B19): «perché è giusta?» su ~1 giusta su 5 (scelta fissa per domanda); riquadro e tasti nel chunk quiz-perche.js
+    const perche = new Map<string, StatoPerche>(), toccaPerche = (d: DomB) => parseInt(Carte.hash(String(d.id || d.q)), 36) % 5 === 0;
+    const boxPerche = (d: DomB): string => typeof QuizPerche !== 'undefined' ? QuizPerche.box(d, perche) : (void caricaChunk('quiz-perche.js', () => typeof QuizPerche !== 'undefined').then(disegnaQ, () => {}), '');
     function sposta(n: number): void {
       const x = P[cur];
       if (!fatta(x) && x.t0) { x.ms = (x.ms || 0) + Date.now() - x.t0; delete x.t0; }
@@ -461,7 +464,7 @@ const QuizApp = (() => {
         }).join('') + '</div>';
       } else if (nuovoTipo(d)) s2 += areaNuoviTipi(x, a);
       else s2 += '<form class="qz-fill" autocomplete="off"><input id="qz-ans" type="text" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="La tua risposta"' + (a ? ' disabled class="' + (x.ok ? 'ok' : 'ko') + '" value="' + esc(x.picked) + '"' : '') + '>' + (a ? (x.ok ? '' : '<p class="qz-esito-no">Sbagliata</p>') : '<button type="submit" class="btn">Verifica</button><p class="tenue piccolo">Maiuscole e accenti non contano.</p>') + '</form>';
-      if (a) s2 += correzione(x) + riquadroAI(x);
+      if (a) s2 += correzione(x) + (x.ok && !esame && toccaPerche(d) ? boxPerche(d) : '') + riquadroAI(x);
       if (esame) s2 = s2.replace(/>Verifica<\/button>/g, '>Salva risposta</button>');
       const ultima = cur === P.length - 1;
       s2 += '<div class="qz-nav"><button type="button" class="btn neutro" data-az="prec"' + (cur === 0 ? ' disabled' : '') + '>◀ Indietro</button><button type="button" class="btn' + (a ? '' : ' neutro') + '" data-az="avanti">' + (ultima ? 'Vedi il risultato' : a ? 'Avanti ▶' : 'Salta ▶') + '</button></div></section>';
@@ -642,6 +645,7 @@ const QuizApp = (() => {
       if (b.dataset.cert) { const x = P[cur]; if (!fatta(x)) { x.cert = +b.dataset.cert as Certezza; chiudiAvviso(AVV_CERT); disegnaQ(); } return; }
       if (b.dataset.exp) { esporta(dati.domande, b.dataset.exp as any, info ? info.titolo : s.titolo, archM); return; }
       const az = b.dataset.az, x = P[cur];
+      if (az && /^pq/.test(az) && typeof QuizPerche !== 'undefined') { void QuizPerche.azione(az, x.d, perche, app, disegnaQ); return; }
       if (az === 'aiuto') { const lib = x.ord.map((oi, k) => oi !== 0 && !x.hid.includes(k) ? k : -1).filter(k => k >= 0); if (lib.length) x.hid.push(lib[Math.floor(Math.random() * lib.length)]); disegnaQ(); }
       else if (az === 'fonti') { apertaX = !apertaX; disegnaQ(); }
       else if (az === 'modo') {
