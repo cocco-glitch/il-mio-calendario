@@ -239,6 +239,25 @@ const conMappe = () => caricaChunk('mappe.js', () => typeof Mappe !== 'undefined
 function apriMappa(id?: string, opz?: OpzMappa): void {
   conMappe().then(() => caricaChunk('mappe-editor.js', () => typeof MappeEditor !== 'undefined')).then(() => MappeEditor.apri(id, opz), (e: Error) => avviso('La mappa non si apre: ' + e.message));
 }
+/** Blocco 3 (intervento 1): la mappa del libro è una mappa come le altre. La riapre se c'è, se no la crea dai titoli dell'indice.
+ *  Un solo ingresso per Biblioteca e Crea. Il chunk mappa-concetti.js porta anche i colori della padronanza e «Ricostruisci». */
+const conMappaConcetti = () => caricaChunk('mappa-concetti.js', () => typeof MappaConcetti !== 'undefined').then(() => MappaConcetti.pronto());
+function apriMappaLibro(id: string, ricostruisci = false): void {
+  const l = Stato.prendi<LibroRec>(id);
+  if (!l || !(l.indice || []).length) { avviso('Estrai prima l’indice del libro: la mappa nasce da lì.'); return; }
+  conMappaConcetti().then(async () => {
+    let m = MappaConcetti.delLibro(id);
+    if (!m) { m = MappaConcetti.daLibro(l); await Stato.salva(m); }
+    apriMappa(m.id, { ricostruisci });
+  }, () => avviso('Mappa non disponibile: controlla la connessione.'));
+}
+/** Il libro aperto nel lettore alla pagina stampata `pag` (con la corrispondenza delle pagine, se c'è): Biblioteca e linguetta «p. N» delle mappe. */
+const apriLibroA = (l: LibroRec, pag: PaginaStampata) => void caricaFontiStudio().then(() => {
+  const n = (l.mappa && l.mappa.tratti.length ? MappaPagine.aPdf(l.mappa, pag) : null) ?? (parseInt(String(pag), 10) || 1), ps = l.pdf.filter(x => x.id), seg = ps.some(x => x.segmentoDa);
+  const p = (seg ? ps.filter(x => (x.segmentoDa || 1) <= n).pop() : ps.find(x => x.id === l.indicePdf)) || ps[0];
+  if (!p) { avviso('Il libro non ha un PDF da aprire.'); return; }
+  return caricaChunk('lettore.js', () => typeof Lettore !== 'undefined').then(() => Lettore.apri(l, p, n - (seg ? (p.segmentoDa || 1) - 1 : 0)));
+}).catch(() => avviso('Lettore non disponibile: controlla la connessione.'));
 /** [[🗺 titolo]] da solo su una riga: in Lettura diventa la mappa (blocco 2). */
 const RIGA_MAPPA = /^\s*\[\[🗺\s*([^\]]+?)\s*\]\]\s*$/u;
 /** Lettura di un appunto: pezzi di testo (un paragrafo ciascuno) e mappe; ognuno sa da che riga parte, per spostare una mappa fra i pezzi. */
@@ -486,6 +505,7 @@ function vistaAppunti(): HTMLElement {
   const voceMappa = (m: MappaRec) => {
     const quando = fmt(new Date(m.updatedAt), { day: 'numeric', month: 'short' }), sotto = quando + ' · ' + plurale(m.nodi.length, 'concetto', 'concetti');
     const menu = () => [{ t: 'Apri', ic: 'mappa', f: () => apriMappa(m.id) },
+      m.nodi.filter(n => n.padre !== null && n.t.trim()).length > 1 ? { t: 'Ricostruisci a memoria', sotto: 'I sbagliati vanno nel ripasso', ic: 'matita', f: () => apriMappa(m.id, { ricostruisci: true }) } : null,   // blocco 3
       { t: 'Riporta in un appunto', sotto: 'La mappa come elenco', ic: 'appunti', f: () => void conMappe().then(() => Mappe.riporta(m)) },
       { t: 'Elimina', ic: 'cestino', pericolo: true, f: async () => {
         if (await chiedi('Eliminare la mappa «' + m.titolo + '»?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], 'Negli appunti che la mostrano resta il suo titolo.') !== 'si') return;

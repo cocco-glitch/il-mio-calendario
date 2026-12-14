@@ -7,6 +7,9 @@ li scrive, quelli sbagliati entrano nel ripasso come flashcard (mazzo «Mappe de
 - C: dalla Panoramica del libro («Mappa del libro») si apre a 360 px senza scorrimento orizzontale né argomenti sovrapposti.
 - D: «Completa la mappa» nasconde 1–8 argomenti, il più debole incluso; un refuso piccolo è giusto, una risposta sbagliata va nel ripasso,
      le giuste no; il riepilogo dice quante giuste.
+Blocco 3 delle mappe concettuali (14/12, interventi confermati dall'utente): la vista ad albero di NB-2 non c'è più. «Mappa del libro»
+crea un record 'mappa' e lo apre nell'editor delle mappe; «Completa» si chiama «Ricostruisci a memoria» (nel ⋯ dell'editor).
+B, C e D provano le stesse cose sulla mappa nuova (rettangoli con data-stato, .mp-buco); il resto del blocco 3 è in mappe_partenza.py.
 - E: voce tutorial in ELENCO (07-aiuti.ts). F: nessun errore JS.
 Servizi simulati: nessuno (tutto locale)."""
 import os, re
@@ -52,31 +55,34 @@ with sync_playwright() as p:
        'A (IT): albero dalla numerazione, padri mancanti creati, voce senza numero in cima (%s)' % [(n['num'], n['t'], len(n['f'])) for n in it])
     ok([n['num'] for n in en] == ['1', '2', ''] and en[0]['t'] == 'Introduction to fiscal policy' and [x['num'] for x in en[0]['f']] == ['1.1', '1.2'] and en[2]['t'] == 'Index',
        'A (EN): la voce «1 …» è il padre di 1.1 e 1.2, «Index» resta in cima (%s)' % [(n['num'], n['t'], len(n['f'])) for n in en])
-    # C: dalla pagina del libro
+    # C: dalla pagina del libro: la mappa nasce nell'editor
     pg.evaluate("() => vai('biblioteca')"); pg.wait_for_selector('.bib-cerca')
     pg.get_by_text('Fisiologia NB2').first.click()
     pg.wait_for_selector('[data-bib="mappa"]', timeout=8000)
-    pg.click('[data-bib="mappa"]'); pg.wait_for_selector('.mc-albero', timeout=8000)
-    st = pg.evaluate("""() => Object.fromEntries([...document.querySelectorAll('.mc-nodo[data-i]')].map(e => [e.dataset.i, e.dataset.stato]))""")
-    ok(st.get('2') == 'da_studiare' and st.get('4') == 'consolidato' and st.get('1') == 'non_verificato', 'B (IT): colori della padronanza 1/4, 5/5, nessuna (%s)' % st)
-    geo = pg.evaluate("""() => { const f = document.querySelector('.mc-albero'), r = [...document.querySelectorAll('.mc-nodo')].map(e => e.getBoundingClientRect()).filter(x => x.width);
+    pg.click('[data-bib="mappa"]'); pg.wait_for_selector('.mp-tela .mp-nodo', timeout=8000)
+    pg.wait_for_function("() => document.querySelector('.mp-nodo[data-stato]')", timeout=8000)
+    st = pg.evaluate("() => Object.fromEntries([...document.querySelectorAll('.mp-tela .mp-nodo')].map(e => [e.querySelector('.mp-t').textContent, e.dataset.stato || 'non_verificato']))")
+    ok(st.get('Pompa sodio-potassio') == 'da_studiare' and st.get("Potenziale d'azione") == 'consolidato' and st.get('La membrana plasmatica') == 'non_verificato',
+       'B (IT): colori della padronanza 1/4, 5/5, nessuna (%s)' % st)
+    geo = pg.evaluate("""() => { const r = [...document.querySelectorAll('.mp-tela .mp-nodo')].map(e => e.getBoundingClientRect()).filter(x => x.width);
       let sov = 0; for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (r[i].left < r[j].right && r[j].left < r[i].right && r[i].top < r[j].bottom && r[j].top < r[i].bottom) sov++;
-      const scorre = [...document.querySelectorAll('.mc-albero, .mc-albero *')].some(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible') || document.documentElement.scrollWidth > 361;
-      return { n: r.length, sov, scorre, destra: Math.max(...r.map(x => x.right)) }; }""")
-    ok(geo['n'] >= 9 and geo['sov'] == 0 and not geo['scorre'] and geo['destra'] <= 360, 'C: a 360 px tutti gli argomenti visibili, nessuno sovrapposto, niente scorrimento orizzontale (%s)' % geo)
-    # D: completa
-    pg.get_by_role('button', name='Completa la mappa').click(); pg.wait_for_selector('.mc-buco input')
-    buchi = pg.evaluate("() => [...document.querySelectorAll('.mc-buco')].map(e => +e.dataset.i)")
-    ok(1 <= len(buchi) <= 8 and 2 in buchi, 'D: da 1 a 8 argomenti nascosti, il più debole («Pompa sodio-potassio») incluso (%s)' % buchi)
-    titoli = {i: re.sub(r'^\d+(\.\d+)*\s+', '', LIBRI['lb-nb2-it'][3][i][0]) for i in range(len(LIBRI['lb-nb2-it'][3]))}
-    sbagliato = [i for i in buchi if i != 2][:1]
-    for i in buchi:
-        v = 'Pompa sodio potasio' if i == 2 else ('Mitocondrio' if i in sbagliato else titoli[i])
-        pg.fill('.mc-buco[data-i="%d"] input' % i, v)
-    pg.get_by_role('button', name='Controlla').click(); pg.wait_for_selector('.mc-esito')
-    esito = pg.locator('.mc-esito').inner_text()
+      return { n: r.length, sov, scorre: document.documentElement.scrollWidth > 361 }; }""")
+    ok(geo['n'] >= 9 and geo['sov'] == 0 and not geo['scorre'], 'C: a 360 px tutti gli argomenti, nessuno sovrapposto, niente scorrimento orizzontale della pagina (%s)' % geo)
+    # D: Ricostruisci (era «Completa») dal ⋯ dell'editor
+    pg.click('.mp-azioni .tendina-btn'); pg.locator('.tendina-menu button', has_text='Ricostruisci a memoria').click()
+    pg.wait_for_selector('.mp-buco', timeout=8000)
+    nodi = pg.evaluate("() => Object.fromEntries(Stato.tutti('mappa').find(m => m.fonte && m.fonte.libro === 'lb-nb2-it').nodi.map(n => [n.id, n.t]))")
+    buchi = pg.evaluate("() => [...document.querySelectorAll('.mp-buco')].map(e => e.dataset.id)")
+    pompa = next(k for k, x in nodi.items() if x == 'Pompa sodio-potassio')
+    ok(1 <= len(buchi) <= 8 and pompa in buchi, 'D: da 1 a 8 argomenti nascosti, il più debole («Pompa sodio-potassio») incluso (%s)' % [nodi[k] for k in buchi])
+    sbagliato = [k for k in buchi if k != pompa][:1]
+    for k in buchi:
+        pg.click('.mp-nodo[data-id="%s"] .mp-t' % k)
+        pg.keyboard.type('Pompa sodio potasio' if k == pompa else ('Mitocondrio' if k in sbagliato else nodi[k])); pg.keyboard.press('Enter')
+    pg.get_by_role('button', name='Controlla').click(); pg.wait_for_selector('.mp-giusto, .mp-sbagliato')
+    esito = pg.locator('.mp-rc-stato').inner_text()
     carte = pg.evaluate("() => Carte.carte().filter(c => /^mz-mp-/.test(c.mazzo)).map(c => ({ r: c.r, f: c.f, m: Stato.prendi(c.mazzo) && Stato.prendi(c.mazzo).padre }))")
-    attese = [titoli[i] for i in sbagliato]
+    attese = [nodi[k] for k in sbagliato]
     ok(sorted(c['r'] for c in carte) == sorted(attese) and all(c['m'] == 'mz-mappe' for c in carte) and all('Fisiologia NB2' in c['f'] for c in carte),
        'D: solo la risposta sbagliata entra nel ripasso, il refuso piccolo è giusto (%s)' % carte)
     ok(('%d su %d' % (len(buchi) - len(sbagliato), len(buchi))) in esito, 'D: il riepilogo dice quante giuste (%s)' % esito.replace('\n', ' ')[:160])

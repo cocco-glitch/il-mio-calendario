@@ -1513,3 +1513,26 @@ button.mc-nodo { width: 100%; border-top: 0; border-right: 0; border-bottom: 0; 
 .mano-foglio:not(.scuro) .mano-mappa { --elev-2: 0 6px 16px -6px rgba(60, 45, 20, .3); --sup: #fdfbf7; --sup2: #efe9df; --linea: #dfdcd6; --testo: #1f1b16; --tenue: #5e554a; --muto: #6c6357; color: var(--testo); }
 .mano-foglio.scuro .mano-mappa { --sup: #1c1a18; --sup2: #262421; --linea: #2c2a27; --testo: #efe9de; --tenue: #aaa398; --muto: #958e83; color: var(--testo); }
 .mano-mappa.mp-sposta .mp-statico { overflow: visible; }
+/* Mappe, blocco 3 (14/12): padronanza sul rettangolo (bordo colorato + parola nella legenda e nel nome), linguetta «p. N» che apre il libro,
+   «Ricostruisci a memoria» (direzione confermata: vuoti tratteggiati a matita con «?»; spunta che si disegna sui giusti, scossa breve sui
+   sbagliati con «Giusto: …» sotto; con movimento ridotto restano colore e parole). */
+.mp-nodo[data-stato] { border-left: 4px solid var(--mp-st); }
+button.linguetta { border: 0; font: inherit; font-size: var(--t-1); cursor: pointer; }
+button.linguetta::after { content: ""; position: absolute; inset: -8px -4px 0; }
+.mp-nodo.con-pag { padding-top: 28px; }   /* il testo parte sotto la linguetta: il tocco sul testo scrive, quello sulla linguetta apre il libro */
+.mp-legenda { position: absolute; left: 16px; right: 76px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 10px;
+  background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-m); color: var(--tenue); font-size: var(--t-1); pointer-events: none; width: max-content; max-width: calc(100% - 92px); }
+.mp-legenda i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: var(--r-xs); vertical-align: -1px; }
+.mp-rc .mp-vista, .mp-rc .mp-legenda { display: none; }
+.mp-rc-barra { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--sup); border-top: 1px solid var(--linea); }
+.mp-rc-barra .bottoni { margin-top: 8px; flex-wrap: nowrap; }
+.mp-rc-stato { margin: 0; color: var(--tenue); font-size: var(--t-2); font-variant-numeric: tabular-nums; }
+.mp-buco { border: 1.5px dashed var(--muto); background: var(--bg); }
+.mp-buco .mp-t:empty::before { color: var(--tenue); }
+.mp-giusto { border: 1.5px solid var(--accento); }
+.mp-sbagliato { border: 1.5px solid var(--rosso); animation: scossa var(--mv-esito) var(--curva); }
+.mp-segno { position: absolute; left: -8px; top: -8px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--r-pillola); background: var(--accento); color: var(--su-accento); }
+.mp-segno .segno-spunta { width: 14px; height: 14px; }
+.mp-segno .segno-spunta path { animation: traccia var(--mv-medio) var(--curva) var(--mv-istante) both; }
+.mp-giusto-t { display: block; margin-top: 4px; color: var(--testo); font-size: var(--t-1); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .mp-sbagliato, .mp-segno .segno-spunta path { animation: none; } }

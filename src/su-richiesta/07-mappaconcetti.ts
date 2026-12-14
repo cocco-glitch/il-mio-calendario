@@ -1,10 +1,13 @@
-// NB-2 (10/12/2026, Ondata 3b «Quaderno di studio»): mappa del libro da completare, 0 token. Chunk mappa-concetti.js, aperto dalla Panoramica
-// del libro in Biblioteca («Mappa del libro»; tenuto premuto: guarda o completa). Regole universali, per qualsiasi libro e materia:
+// NB-2 (10/12/2026, Ondata 3b «Quaderno di studio»): la mappa del libro, 0 token. Chunk mappa-concetti.js.
+// Mappe concettuali, blocco 3 (14/12, «punti di partenza e padronanza», interventi 1-4 confermati dall'utente): qui non c'è più una vista
+// propria. «Mappa del libro» crea (o riapre) un record 'mappa' dai titoli dell'indice, che si apre nell'editor delle mappe; lo stesso chunk
+// dà all'editor i colori della padronanza e «Ricostruisci a memoria» per qualsiasi mappa. Regole universali, per qualsiasi libro e materia:
 // - l'albero viene dalla numerazione dell'indice (1 → 1.2 → 1.2.3): i padri mancanti nascono («Capitolo 1», «1.2»), le voci senza numero stanno in cima;
 // - il colore è la padronanza: risposte ai quiz (StatQ) delle domande che citano una pagina dell'argomento (citazione «file, p. N»);
-// - «Completa la mappa» nasconde fino a 8 argomenti, prima i più deboli: lo studente li scrive; i sbagliati entrano nel ripasso (FSRS) come flashcard
-//   nel mazzo «🗺️ Mappe dei libri». Prova: costruire una mappa g = 0,72 contro studiarla g = 0,43 (Schroeder et al. 2018) [A].
-// Test: test/nb2_mappa.py.
+// - «Ricostruisci» nasconde fino a 8 rettangoli, prima i più deboli: lo studente li riscrive; i sbagliati entrano nel ripasso (FSRS) come
+//   flashcard nel mazzo della mappa. Prova: costruire una mappa g = 0,72 contro studiarla g = 0,43 (Schroeder et al. 2018) [A].
+// Le carte nascono solo dalla mappa (rettangoli, legami, posizione): nessuna AI, nessun fatto che non sia già nell'app.
+// Test: test/nb2_mappa.py, test/mappe_partenza.py.
 const MappaConcetti = (() => {
   interface Nodo { num: string; titolo: string; i: number; figli: Nodo[] }
   type St = 'da_studiare' | 'da_consolidare' | 'in_consolidamento' | 'consolidato' | 'non_verificato';
@@ -36,20 +39,22 @@ const MappaConcetti = (() => {
   }
 
   const nrm = (s: string) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\.[a-z0-9]{2,4}$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  /** Pagina stampata → pagina del file (con la corrispondenza delle pagine, se c'è). */
+  const aPdf = (l: LibroRec, p: PaginaStampata): number | null => l.mappa && typeof MappaPagine !== 'undefined' ? MappaPagine.aPdf(l.mappa, p) : typeof p === 'number' ? p : /^\d+$/.test(String(p)) ? +p : null;
+  /** La voce dell'indice che contiene la pagina `p` del file: l'ultima che comincia a `p` o prima. */
+  const voceDi = (da: (number | null)[], p: number): number => { let k = -1; da.forEach((x, i) => { if (x != null && x <= p && (k < 0 || (da[k] as number) <= x)) k = i; }); return k; };
   /** Padronanza per voce dell'indice: risposte alle domande che citano una pagina della voce (pagina del file; con la corrispondenza delle pagine, convertita).
    *  Allineamento 3 (10/12): una sola misura. Se le domande della voce portano un concetto con la sua memoria FSRS ('con:', FineQuizUI.padronanza),
    *  lo stato è quello di Concetti (il più debole fra i verificati); la % di risposte giuste resta il ripiego. */
   function padronanza(l: LibroRec): Map<number, St> {
     const v = l.indice || [], nomi = new Set([l.nome, ...l.pdf.map(p => p.nome)].map(nrm)), con = typeof Concetti !== 'undefined';
-    const pdf = (p: PaginaStampata): number | null => l.mappa && typeof MappaPagine !== 'undefined' ? MappaPagine.aPdf(l.mappa, p) : typeof p === 'number' ? p : /^\d+$/.test(String(p)) ? +p : null;
-    const da = v.map(x => pdf(x.pagina)), conti = v.map(() => [0, 0]), mem = v.map(() => new Set<string>());
+    const da = v.map(x => aPdf(l, x.pagina)), conti = v.map(() => [0, 0]), mem = v.map(() => new Set<string>());
     for (const { d, sk } of ArchivioQuiz.locali()) {   // U-030 A4: anche i pacchetti importati che citano le pagine del libro
       const s = Stato.prendi<StatQ>('sq-' + d.id), cc = con && d.concetto ? 'mem-con-' + Carte.hash(Concetti.chiave(sk, d.concetto)) : '';
       if ((!s || s.deleted || !s.n) && !cc) continue;
       for (const c of d.cit || []) {
         const m = /\bpp?\.\s*(\d+)/i.exec(String(c.f || '')); if (!m || !nomi.has(nrm(String(c.f).split(/[,(]/)[0]))) continue;
-        const p = +m[1]; let k = -1;
-        da.forEach((x, i) => { if (x != null && x <= p && (k < 0 || (da[k] as number) <= x)) k = i; });
+        const k = voceDi(da, +m[1]);
         if (k < 0) continue;
         if (s && !s.deleted && s.n) { conti[k][0] += s.ok; conti[k][1] += s.n; }
         if (cc) mem[k].add(cc);
@@ -69,11 +74,6 @@ const MappaConcetti = (() => {
     ? caricaMotoreStudio().catch(() => undefined) : Promise.resolve();
   /** Allineamento 2 (10/12): lo stesso segno della mappa, per la lista della scheda Indice (niente segno se non verificato). */
   const segno = (s: St): HTMLElement | null => s === 'non_verificato' ? null : h('span.mc-segno', { 'data-stato': s, title: NOME[s], 'aria-label': NOME[s], style: { color: COL[s] } }, ICO[s]);
-  /** Un padre ha lo stato del figlio verificato più debole (come Concetti.insieme). */
-  function statoDi(n: Nodo, st: Map<number, St>): St {
-    const tutti = [n.i >= 0 ? st.get(n.i)! : null, ...n.figli.map(f => statoDi(f, st))].filter((x): x is St => !!x && x !== 'non_verificato');
-    return tutti.length ? tutti.sort((a, b) => DEBOLE.indexOf(a) - DEBOLE.indexOf(b))[0] : 'non_verificato';
-  }
   /** Damerau-Levenshtein ristretta: un refuso piccolo (≤ 20% delle lettere, almeno 1) conta giusto. */
   function simile(a: string, b: string): boolean {
     const x = nrm(a), y = nrm(b); if (!x) return false; if (x === y) return true;
@@ -85,75 +85,66 @@ const MappaConcetti = (() => {
     }
     return d[x.length][y.length] <= Math.max(1, Math.floor(y.length * .2));
   }
-  /** Gli argomenti da nascondere: prima i più deboli, poi sparsi nell'indice (ordine fisso, così riaprendo si ritrova la stessa prova). */
-  function scegliBuchi(rad: Nodo[], st: Map<number, St>): Set<number> {
-    const voci: Nodo[] = []; const visita = (n: Nodo) => { if (n.i >= 0) voci.push(n); n.figli.forEach(visita); }; rad.forEach(visita);
-    const k = Math.min(MAX_BUCHI, Math.max(1, Math.round(voci.length * .3)));
-    return new Set(voci.map((n, j) => ({ n, r: DEBOLE.indexOf(st.get(n.i)!), o: (j * 7919) % voci.length })).sort((a, b) => a.r - b.r || a.o - b.o).slice(0, k).map(x => x.n.i));
-  }
-  /** Le risposte sbagliate diventano flashcard nel mazzo del libro (figlio di «🗺️ Mappe dei libri»): entrano nel ripasso FSRS da sole. */
-  function inRipasso(l: LibroRec, voci: { f: string; r: string }[]): void {
-    if (!voci.length) return;
-    if (!Stato.prendi<Mazzo>('mz-mappe')) Stato.salva({ id: 'mz-mappe', type: 'mazzo', updatedAt: 0, nome: '🗺️ Mappe dei libri' } as Mazzo, true);
-    const idM = 'mz-mp-' + Carte.hash(l.id), nome = '🗺️ ' + l.nome, m = Stato.prendi<Mazzo>(idM);
-    if (!m || m.nome !== nome) Stato.salva({ ...(m || {}), id: idM, type: 'mazzo', updatedAt: 0, nome, padre: 'mz-mappe' } as Mazzo, true);
-    Carte.riempi(idM, voci.map(x => ({ ...x, tag: 'mappa' })));
-  }
+  const debole = (t: (St | null)[]): St => { const x = t.filter((s): s is St => !!s && s !== 'non_verificato'); return x.length ? x.sort((a, b) => DEBOLE.indexOf(a) - DEBOLE.indexOf(b))[0] : 'non_verificato'; };
 
-  /** Azioni dell'argomento che vivono in Biblioteca (lettore, correzione della pagina): arrivano da chi apre la mappa. */
-  interface Azioni { apri: (i: number) => void; correggi: (i: number) => void }
-  function apri(id: string, completa = false, az?: Azioni): void {
-    const l = Stato.prendi<LibroRec>(id);
-    if (!l || !(l.indice || []).length) { avviso('Estrai prima l’indice del libro: la mappa nasce da lì.'); return; }
-    const rad = albero(l.indice!), st = padronanza(l), corpo = h('div.mc');
-    let buchi: Set<number> | null = completa ? scegliBuchi(rad, st) : null;
-    const risposte = new Map<number, HTMLInputElement>();
-    const riga = (n: Nodo): HTMLElement => {
-      const s = statoDi(n, st), buco = !!buchi && n.i >= 0 && buchi.has(n.i);
-      let campo: HTMLInputElement | null = null;
-      if (buco) { campo = h('input', { type: 'text', autocomplete: 'off', 'aria-label': 'Argomento ' + (n.num || 'senza numero') }) as HTMLInputElement; risposte.set(n.i, campo); }
-      // allineamento 1 (10/12): fuori dal modo «completa», toccare un argomento apre il suo menu (MenuLungo.argomento, lo stesso della scheda Indice)
-      const tocca = !buchi && n.i >= 0 && az ? (e: Event) => apriMenuLungo(e.currentTarget as HTMLElement, MenuLungo.argomento(l, n.i, () => az.apri(n.i), () => az.correggi(n.i))
-        .map(x => ({ ...x, f: () => { fg.chiudi(); x.f(); } })), n.titolo || n.num) : null;
-      return h('li', null, h((tocca ? 'button' : 'div') + '.mc-nodo' + (buco ? '.mc-buco' : ''), { type: tocca ? 'button' : null, onclick: tocca, 'data-i': n.i >= 0 ? String(n.i) : null, 'data-stato': s, title: NOME[s], style: { borderLeftColor: COL[s] } },
-        h('span.mc-ico', { style: { color: COL[s] }, 'aria-hidden': 'true' }, ICO[s]), n.num && (n.i >= 0 || !n.titolo) ? h('span.mc-num', null, n.num) : null, campo || (n.titolo ? h('span.mc-t', null, n.titolo) : null)),
-        n.figli.length ? h('ul', null, n.figli.map(riga)) : null);
+  /** La mappa del libro, se esiste già (la più recente): «Mappa del libro» la riapre, non ne crea un'altra. */
+  const delLibro = (id: string): MappaRec | undefined => Stato.tutti<MappaRec>('mappa').filter(m => !m.deleted && m.fonte && m.fonte.libro === id && m.fonte.indice).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  const numero = (p: PaginaStampata): number | undefined => typeof p === 'number' ? p : /^\s*\d+\s*$/.test(String(p)) ? +p : undefined;
+  /** Intervento 1 (blocco 3): la mappa nasce dai titoli dell'indice. Il libro al centro, i capitoli come rami, ogni argomento con la sua pagina
+   *  (linguetta «p. N»: solo le pagine in cifre). Con più di 15 argomenti i capitoli partono chiusi, così la mappa si legge a 360 px.
+   *  I concetti sotto i titoli li scrive lo studente: la mappa è sua e non si rigenera se l'indice cambia. */
+  function daLibro(l: LibroRec): MappaRec {
+    const nodi: NodoMappa[] = [{ id: 'n1', t: l.nome.slice(0, 200), padre: null }], rad = albero(l.indice || []);
+    let k = 1; const molti = (l.indice || []).length > 15;
+    const metti = (n: Nodo, padre: string, liv: number) => {
+      const x: NodoMappa = { id: 'n' + (++k), t: (n.titolo || n.num).slice(0, 200), padre }, p = n.i >= 0 ? numero(l.indice![n.i].pagina) : undefined;
+      if (p) x.p = p;
+      if (molti && liv === 0 && n.figli.length) x.chiuso = 1;
+      nodi.push(x); n.figli.forEach(f => metti(f, x.id, liv + 1));
     };
-    const controlla = () => {
-      const voce = new Map<number, Nodo>(), padre = new Map<number, Nodo | null>();
-      const visita = (n: Nodo, p: Nodo | null) => { if (n.i >= 0) { voce.set(n.i, n); padre.set(n.i, p); } n.figli.forEach(f => visita(f, n)); }; rad.forEach(n => visita(n, null));
-      const sbagliate: { f: string; r: string }[] = []; let giuste = 0;
-      risposte.forEach((campo, i) => {
-        const n = voce.get(i)!, p = padre.get(i), bene = simile(campo.value, n.titolo);
-        if (bene) giuste++;
-        else {   // la domanda della carta porta i vicini: senza la mappa davanti deve restare risolvibile
-          const fr = p ? p.figli : rad, k = fr.indexOf(n), nome = (x?: Nodo) => x && (x.titolo || x.num), prima = nome(fr[k - 1]), dopo = nome(fr[k + 1]);
-          sbagliate.push({ f: '🗺️ «' + l.nome + '»' + (p ? ', in «' + (p.titolo || p.num) + '»' : '') + ': quale argomento ' + (n.num ? '(' + n.num + ') ' : '')
-            + (prima && dopo ? 'sta tra «' + prima + '» e «' + dopo + '»' : prima ? 'viene dopo «' + prima + '»' : dopo ? 'viene prima di «' + dopo + '»' : 'apre il libro') + '?', r: n.titolo });
-        }
-        campo.replaceWith(h('span.mc-t', null, (bene ? '✔ ' : '✘ ') + n.titolo + (bene || !campo.value.trim() ? '' : ' (hai scritto «' + campo.value.trim() + '»)')));
-      });
-      inRipasso(l, sbagliate);
-      const tot = risposte.size; risposte.clear();
-      const esito = h('p.mc-esito', { role: 'status' }, giuste + ' su ' + tot + ' giuste.' + (sbagliate.length ? ' ' + plurale(sbagliate.length, 'argomento è andato', 'argomenti sono andati') + ' nel ripasso (Flashcard › 🗺️ Mappe dei libri).' : ' Ottimo, niente da ripassare.'));
-      bottoni.replaceChildren(h('button.btn.neutro', { type: 'button', onclick: () => { buchi = null; disegna(); } }, 'Mostra tutta la mappa'));
-      corpo.insertBefore(esito, bottoni);
-    };
-    const bottoni = h('div.bottoni');
-    const disegna = () => {
-      risposte.clear();
-      const usati = new Set<St>(); st.forEach(s => usati.add(s));
-      bottoni.replaceChildren(buchi
-        ? h('button.btn', { type: 'button', onclick: controlla }, 'Controlla')
-        : h('button.btn', { type: 'button', onclick: () => { buchi = scegliBuchi(rad, st); disegna(); } }, 'Completa la mappa'),
-        ...(buchi ? [h('button.btn.neutro', { type: 'button', onclick: () => { buchi = null; disegna(); } }, 'Mostra tutta la mappa')] : []));
-      corpo.replaceChildren(
-        h('p.tenue.piccolo', null, buchi ? 'Scrivi gli argomenti mancanti, poi tocca «Controlla»: quelli sbagliati vanno nel ripasso.' : 'Gli argomenti dell’indice, colorati da come vanno i quiz sulle loro pagine.'),
-        h('div.pad-legenda.mc-legenda', null, DEBOLE.filter(s => usati.has(s)).map(s => h('span', null, h('span', { style: { color: COL[s] } }, ICO[s] + ' '), NOME[s]))),
-        bottoni, h('ul.mc-albero', null, rad.map(riga)));
-    };
-    disegna();
-    const fg = foglio({ titolo: 'Mappa di «' + l.nome + '»', corpo, senzaBozza: true });
+    rad.forEach(n => metti(n, 'n1', 0));
+    return { id: 'mp-' + uid(), type: 'mappa', updatedAt: 0, titolo: l.nome.slice(0, 200), nodi, legami: [], fonte: { libro: l.id, indice: 1 }, creato: ymd(new Date()) };
   }
-  return { albero, padronanza, pronto, segno, simile, apri };
+  /** Intervento 3: la padronanza di ogni rettangolo con una pagina (lo stesso calcolo della scheda Indice); un rettangolo senza pagina
+   *  prende il più debole fra i suoi rami verificati, come un padre in Concetti.insieme. */
+  function stati(m: MappaRec, l: LibroRec): Map<string, St> {
+    const st = padronanza(l), da = (l.indice || []).map(x => aPdf(l, x.pagina)), out = new Map<string, St>();
+    const giro = (n: NodoMappa): St => {
+      const q = n.p != null ? aPdf(l, n.p) : null, k = q != null ? voceDi(da, q) : -1;
+      const s = debole([k >= 0 ? st.get(k) || null : null, ...m.nodi.filter(f => f.padre === n.id).map(giro)]);
+      out.set(n.id, s); return s;
+    };
+    const r = m.nodi.find(n => n.padre === null); if (r) giro(r);
+    return out;
+  }
+  /** Intervento 4: i rettangoli da nascondere in «Ricostruisci»: prima i più deboli, poi sparsi nella mappa (ordine fisso: riaprendo si ritrova
+   *  la stessa prova). Mai il centro, mai i rettangoli vuoti, mai un'etichetta di sola numerazione («Capitolo 3», «2.2»: la mette l'app
+   *  quando l'indice non ha il titolo, non c'è niente da ricordare). */
+  const soloNumero = (t: string) => /^(capitolo\s+)?\d{1,3}(\.\d{1,3})*\.?$/i.test(t.trim());
+  function buchi(m: MappaRec, st?: Map<string, St>): string[] {
+    const voci = m.nodi.filter(n => n.padre !== null && n.t.trim() && !soloNumero(n.t));
+    const k = Math.min(MAX_BUCHI, Math.max(1, Math.round(voci.length * .3)));
+    return voci.map((n, j) => ({ n, r: st ? DEBOLE.indexOf(st.get(n.id) || 'non_verificato') : 0, o: (j * 7919) % voci.length }))
+      .sort((a, b) => a.r - b.r || a.o - b.o).slice(0, voci.length ? k : 0).map(x => x.n.id);
+  }
+  /** La carta di un rettangolo, solo dalla mappa: la domanda porta i vicini (o la frase del legame), così resta risolvibile senza la mappa davanti. */
+  function carta(m: MappaRec, n: NodoMappa): { f: string; r: string } {
+    const p = m.nodi.find(x => x.id === n.padre), fr = m.nodi.filter(x => x.padre === n.padre && x.t.trim()), j = fr.indexOf(n);
+    const t = (x?: NodoMappa) => x && x.t.trim(), prima = t(fr[j - 1]), dopo = t(fr[j + 1]), su = p && p.padre !== null ? t(p) : '';
+    const q = n.rel && p && t(p) ? '«' + t(p) + '» ' + n.rel + ': quale concetto?'
+      : 'quale concetto ' + (prima && dopo ? 'sta tra «' + prima + '» e «' + dopo + '»' : prima ? 'viene dopo «' + prima + '»' : dopo ? 'viene prima di «' + dopo + '»' : su ? 'sta sotto «' + su + '»' : 'si lega al centro') + '?';
+    return { f: 'Mappa «' + m.titolo + '»' + (su && !n.rel ? ', in «' + su + '»' : '') + ': ' + q + (n.p ? ' (p. ' + n.p + ')' : ''), r: n.t.trim() };
+  }
+  /** Le carte entrano nel mazzo della mappa (figlio di «Mappe»), quindi nel ripasso FSRS. La mappa di un libro tiene il mazzo che aveva NB-2. */
+  function ricorda(m: MappaRec, ids: string[]): number {
+    const voci = ids.map(id => m.nodi.find(n => n.id === id)).filter((n): n is NodoMappa => !!n && !!n.t.trim() && n.padre !== null).map(n => ({ ...carta(m, n), tag: 'mappa' }));
+    if (!voci.length) return 0;
+    const pa = Stato.prendi<Mazzo>('mz-mappe');   // il nome vecchio di NB-2 diventa «Mappe»: ora ci sono anche le mappe dello studente
+    if (!pa || pa.nome === '🗺️ Mappe dei libri') Stato.salva({ ...(pa || {}), id: 'mz-mappe', type: 'mazzo', updatedAt: 0, nome: 'Mappe' } as Mazzo, true);
+    const idM = 'mz-mp-' + Carte.hash(m.fonte ? m.fonte.libro : m.id), x = Stato.prendi<Mazzo>(idM), nome = m.titolo || 'Mappa';
+    if (!x || x.nome !== nome) Stato.salva({ ...(x || {}), id: idM, type: 'mazzo', updatedAt: 0, nome, padre: 'mz-mappe' } as Mazzo, true);
+    Carte.riempi(idM, voci);
+    return voci.length;
+  }
+  return { albero, padronanza, pronto, segno, simile, delLibro, daLibro, stati, buchi, carta, ricorda, NOME, COL };
 })();

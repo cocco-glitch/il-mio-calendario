@@ -9,6 +9,13 @@ const MappeEditor = (() => {
     const salvato = id ? Stato.prendi<MappaRec>(id) : undefined;
     if (id && !salvato) { avviso('Questa mappa non c’è più.'); return; }
     const m: MappaRec = salvato ? JSON.parse(JSON.stringify(salvato)) : MappaModello.nuova((opz.titolo || '').trim().slice(0, 200));
+    if (!salvato && opz.libro) m.fonte = { libro: opz.libro };
+    /** Blocco 3: il libro della mappa (linguetta «p. N» che apre il lettore) e la padronanza dei rettangoli con una pagina. */
+    const libro = () => m.fonte ? Stato.prendi<LibroRec>(m.fonte.libro) : undefined;
+    let st: ReturnType<typeof MappaConcetti.stati> | null = null;
+    /** Blocco 3, intervento 4: «Ricostruisci a memoria». I rettangoli nascosti, quello che lo studente scrive, i rami chiusi da riaprire alla fine
+     *  (durante la prova la mappa è tutta aperta, ma non si salva nulla) e l'esito dopo «Controlla». */
+    let rc: { buchi: Set<string>; scritto: Map<string, string>; chiusi: string[]; esito: Map<string, boolean> | null } | null = null;
     let esiste = !!salvato, scelto: string | null = null, scrive: string | null = null, collegaDa: string | null = null, nato: string | null = null, prima = '';
     let tx = 0, ty = 0, s = 1, pos = new Map<string, PosMappa>(), timer = 0;
     const storia: string[] = [], els = new Map<string, HTMLElement>();
@@ -16,22 +23,27 @@ const MappeEditor = (() => {
     const piano = h('div.mp-piano', null, linee), tela = h('div.mp-tela', { role: 'application', 'aria-label': 'Mappa concettuale' }, piano);
     const annullaB = h('button.btn-ico', { type: 'button', 'aria-label': 'Annulla', title: 'Annulla', disabled: true, onclick: () => annulla() }, icona('annulla', 20)) as HTMLButtonElement;
     const tit = titoloModale('');
+    const legenda = h('div.mp-legenda', { hidden: true, 'aria-hidden': 'true' });   // blocco 3: i colori della padronanza detti a parole
+    const rcStato = h('p.mp-rc-stato', { role: 'status', 'aria-live': 'polite' }), rcBottoni = h('div.bottoni');
+    const rcBarra = h('div.mp-rc-barra', { hidden: true }, rcStato, rcBottoni);
     const vista = h('button.mp-vista', { type: 'button', 'aria-label': 'Rimetti in vista', title: 'Rimetti in vista', onclick: () => inquadra(true) }, icona('espandi', 20));
     const altro = tendina('⋯', () => [
       { testo: 'Apri tutti i rami', azione: () => tutti(false) }, { testo: 'Chiudi tutti i rami', azione: () => tutti(true) },
       MappaModello.vuota(m) ? null : { testo: 'Riporta in un appunto', azione: () => { salva(true); void Mappe.riporta(m, undefined, opz); } },
+      m.nodi.filter(n => n.padre !== null && n.t.trim()).length > 1 ? { testo: 'Ricostruisci a memoria', azione: () => ricostruisci() } : null,
+      libro() ? { testo: 'Pagina del rettangolo', azione: () => void pagina() } : null,
       esiste ? { testo: 'Elimina la mappa', pericolo: true, azione: () => void eliminaMappa() } : null], 'Altro della mappa');
     const d = h('dialog.foglio-sfondo.mp-sfondo', { 'aria-labelledby': tit.id },
       h('div.foglio.mp', null,
         h('div.foglio-testa', null, h('button.btn-testo', { type: 'button', onclick: () => chiudi() }, 'Chiudi'), tit, h('div.mp-azioni', null, annullaB, altro)),
-        h('div.mp-corpo', null, tela, vista))) as HTMLDialogElement;
-    const md = modale(d, () => { if (scrive) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur(); else if (collegaDa) finisciCollega(); else chiudi(); });
+        h('div.mp-corpo', null, tela, legenda, vista, rcBarra))) as HTMLDialogElement;
+    const md = modale(d, () => { if (rc && !scrive) esciRc(); else if (scrive) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur(); else if (collegaDa) finisciCollega(); else chiudi(); });
 
     // ---------- salvataggio e annulla ----------
     const salva = (subito = false) => {
       clearTimeout(timer);
       const fai = () => {
-        if (!esiste && MappaModello.vuota(m)) return;
+        if (rc || (!esiste && MappaModello.vuota(m))) return;   // durante «Ricostruisci» la mappa è aperta tutta solo per la prova
         m.titolo = MappaModello.radice(m).t.trim() || 'Mappa senza titolo';
         void Stato.salva(JSON.parse(JSON.stringify(m)), !subito); esiste = true;
       };
@@ -53,7 +65,7 @@ const MappeEditor = (() => {
       let el = els.get(n.id);
       if (!el) {
         el = h('div.mp-nodo' + (n.padre === null ? '.mp-radice' : ''), { tabindex: '0', role: 'button', 'data-id': n.id }, h('span.mp-t', { 'data-vuoto': n.padre === null ? 'Argomento centrale' : 'Concetto' }));
-        el.addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Enter' && e.target === el) { e.preventDefault(); scrivi(n.id); } });
+        el.addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Enter' && e.target === el && (!rc || rc.buchi.has(n.id) && !rc.esito)) { e.preventDefault(); scrivi(n.id); } });
         lungo(el, () => voci(n.id), 'Concetto');
         els.set(n.id, el); piano.append(el);
         if (storia.length) el.classList.add('mp-nuovo');   // il ramo nato adesso esce dal padre; all'apertura nessuna entrata
@@ -65,19 +77,36 @@ const MappeEditor = (() => {
       els.forEach((el, k) => { if (!visti.has(k)) { el.remove(); els.delete(k); } });
       for (const n of vis) {
         const el = elemento(n), t = el.querySelector<HTMLElement>('.mp-t')!, f = MappaModello.figli(m, n.id).length;
-        if (scrive !== n.id && t.textContent !== n.t) t.textContent = n.t;
+        const bu = !!rc && rc.buchi.has(n.id), es = bu && rc!.esito ? rc!.esito.get(n.id) : undefined, vis = bu ? (es ? n.t : rc!.scritto.get(n.id) || '') : n.t;
+        if (scrive !== n.id && t.textContent !== vis) t.textContent = vis;
+        t.dataset.vuoto = bu ? (es === false ? 'Vuoto' : '?') : n.padre === null ? 'Argomento centrale' : 'Concetto';
+        el.classList.toggle('mp-buco', bu); el.classList.toggle('mp-giusto', es === true); el.classList.toggle('mp-sbagliato', es === false);
+        const segno = parte(el, '.mp-segno', es === true, () => h('span.mp-segno', { 'aria-hidden': 'true' }, segnoSpunta()));
+        const giusto = parte(el, '.mp-giusto-t', es === false, () => h('span.mp-giusto-t'));
+        if (giusto) giusto.textContent = 'Giusto: ' + n.t;
+        void segno;
         el.classList.toggle('scelto', scelto === n.id);
-        el.setAttribute('aria-label', (n.t || (n.padre === null ? 'Argomento centrale' : 'Concetto vuoto')) + (f ? ', ' + plurale(f, 'ramo', 'rami') + (n.chiuso ? ' chiusi' : '') : ''));
+        // blocco 3: la padronanza è un bordo colorato e anche una parola (nel nome per il lettore di schermo e nella legenda): mai solo il colore
+        const sp = st && !rc && n.padre !== null ? st.get(n.id) : undefined,   // in «Ricostruisci» il rosso è solo dell'errore
+          ver = !!sp && sp !== 'non_verificato';
+        if (ver) { el.dataset.stato = sp; el.style.setProperty('--mp-st', MappaConcetti.COL[sp as keyof typeof MappaConcetti.COL]); }
+        else if (el.dataset.stato) { delete el.dataset.stato; el.style.removeProperty('--mp-st'); }
+        el.setAttribute('aria-label', bu ? (es === true ? 'Giusto: ' + n.t : es === false ? 'Sbagliato, hai scritto «' + (rc!.scritto.get(n.id) || '') + '». Giusto: ' + n.t : 'Concetto nascosto' + (vis ? ', hai scritto ' + vis : ', da scrivere'))
+          : (n.t || (n.padre === null ? 'Argomento centrale' : 'Concetto vuoto')) + (f ? ', ' + plurale(f, 'ramo', 'rami') + (n.chiuso ? ' chiusi' : '') : '')
+          + (ver ? ', ' + MappaConcetti.NOME[sp as keyof typeof MappaConcetti.NOME].toLowerCase() : ''));
         // pulsanti aggiornati al loro posto, non ricreati: il fuoco della tastiera resta dov'è (e i gestori leggono il nodo per id, dopo un annulla è un altro oggetto)
-        const pag = parte(el, '.linguetta', !!n.p, () => h('span.linguetta.bordo', { title: 'Pagina del libro' }));
-        if (pag) pag.textContent = 'p. ' + n.p;
-        const giro = parte(el, '.mp-giro', !!f, () => h('button.mp-giro', { type: 'button', onclick: (e: Event) => {
+        // blocco 3, intervento 2: con il libro nell'app la linguetta apre il lettore a quella pagina (la stessa funzione della scheda Indice)
+        const pag = parte(el, '.linguetta', !!n.p, () => libro() ? h('button.linguetta.bordo', { type: 'button', onclick: (e: Event) => {
+          e.stopPropagation(); const x = MappaModello.nodo(m, n.id), l = libro(); if (x && x.p && l) { salva(true); apriLibroA(l, x.p); } } }) : h('span.linguetta.bordo', { title: 'Pagina del libro' }));
+        el.classList.toggle('con-pag', !!pag);
+        if (pag) { pag.textContent = 'p. ' + n.p; if (pag.tagName === 'BUTTON') pag.setAttribute('aria-label', 'Apri il libro a pagina ' + n.p); }
+        const giro = parte(el, '.mp-giro', !!f && !rc, () => h('button.mp-giro', { type: 'button', onclick: (e: Event) => {
           e.stopPropagation(); const x = MappaModello.nodo(m, n.id); if (x) cambia(() => { if (x.chiuso) delete x.chiuso; else x.chiuso = 1; }); } }));
         if (giro && giro.dataset.st !== (n.chiuso ? 'c' : 'a') + f) {
           giro.dataset.st = (n.chiuso ? 'c' : 'a') + f; giro.setAttribute('aria-expanded', n.chiuso ? 'false' : 'true'); giro.setAttribute('aria-label', n.chiuso ? 'Apri il ramo' : 'Chiudi il ramo');
           giro.replaceChildren(n.chiuso ? String(MappaModello.sotto(m, n.id).size) : icona('sx', 14));
         }
-        parte(el, '.mp-piu', scelto === n.id, () => h('button.mp-piu', { type: 'button', 'aria-label': 'Aggiungi un ramo', title: 'Aggiungi un ramo',
+        parte(el, '.mp-piu', scelto === n.id && !rc, () => h('button.mp-piu', { type: 'button', 'aria-label': 'Aggiungi un ramo', title: 'Aggiungi un ramo',
           onclick: (e: Event) => { e.stopPropagation(); aggiungi(n.id); } }, icona('piu', 18)));
       }
       pos = MappaModello.disponi(m, k => { const el = els.get(k)!; return { w: el.offsetWidth, h: el.offsetHeight }; });
@@ -87,6 +116,8 @@ const MappeEditor = (() => {
       Mappe.traccia(linee, m, vis, pos);
       tit.textContent = MappaModello.radice(m).t.trim() || 'Nuova mappa';
       tela.classList.toggle('mp-collega', !!collegaDa);
+      d.classList.toggle('mp-rc', !!rc); annullaB.hidden = altro.hidden = !!rc;
+      if (rc) tit.textContent = 'Ricostruisci · ' + (rc.esito ? [...rc.esito.values()].filter(Boolean).length : [...rc.scritto.values()].filter(x => x.trim()).length) + ' di ' + rc.buchi.size;
     }
     /** La parte `sel` del rettangolo: creata se serve e manca, tolta se non serve più. */
     function parte(el: HTMLElement, sel: string, serve: boolean, crea: () => HTMLElement): HTMLElement | null {
@@ -152,6 +183,7 @@ const MappeEditor = (() => {
       const el = (e.target as HTMLElement).closest<HTMLElement>('.mp-nodo');
       if (!el) { if (scelto && !scrive) { scelto = null; disegna(); } return; }
       const k = el.dataset.id!;
+      if (rc) { if (rc.buchi.has(k) && !rc.esito && scrive !== k) scrivi(k); return; }
       if (collegaDa) { collegaCon(k); return; }
       if (scrive !== k) scrivi(k);
     });
@@ -169,17 +201,21 @@ const MappeEditor = (() => {
     }
     piano.addEventListener('input', e => {
       const t = e.target as HTMLElement, n = scrive ? MappaModello.nodo(m, scrive) : null; if (!n || !t.classList.contains('mp-t')) return;
+      if (rc) { rc.scritto.set(n.id, (t.textContent || '').replace(/\s+/g, ' ').slice(0, 200)); requestAnimationFrame(disegna); return; }
       n.t = (t.textContent || '').replace(/\s+/g, ' ').replace(/^ /, '').slice(0, 200);
       requestAnimationFrame(disegna); salva();
     });
     piano.addEventListener('keydown', e => {
       const t = e.target as HTMLElement; if (!t.isContentEditable) return;
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); t.blur(); }
-      else if (e.key === 'Tab' && scrive) { e.preventDefault(); const k = scrive; t.blur(); e.shiftKey ? accanto(k) : aggiungi(k); }
+      else if (e.key === 'Tab' && scrive && rc) {   // Ricostruisci: Tab passa al rettangolo nascosto dopo (o prima)
+        e.preventDefault(); const b = [...rc.buchi], i = b.indexOf(scrive), k = b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length]; t.blur(); scrivi(k);
+      } else if (e.key === 'Tab' && scrive) { e.preventDefault(); const k = scrive; t.blur(); e.shiftKey ? accanto(k) : aggiungi(k); }
     });
     piano.addEventListener('focusout', e => {
       const t = e.target as HTMLElement; if (!t.isContentEditable || !scrive) return;
       const k = scrive, n = MappaModello.nodo(m, k), nuovo = nato === k; t.contentEditable = 'false'; scrive = null; nato = null;
+      if (rc) { scelto = null; disegna(); return; }
       if (n) { n.t = n.t.trim(); t.textContent = n.t; }
       // ramo nuovo e il suo testo = un solo passo di annulla; un ramo nuovo lasciato vuoto sparisce (con il suo passo)
       if (n && nuovo && !n.t) { MappaModello.elimina(m, k); storia.pop(); annullaB.disabled = !storia.length; if (scelto === k) scelto = null; salva(); }
@@ -231,9 +267,66 @@ const MappeEditor = (() => {
       if (ok !== 'si') return;
       clearTimeout(timer); Stato.elimina(m.id); esiste = false; md.chiudi(); opz.fine?.(null); avviso('Mappa eliminata.');
     }
+    /** Blocco 3, intervento 2: la pagina del libro del rettangolo scelto (vuota = nessuna). Dal ⋯: il tenuto premuto ha già 6 voci. */
+    async function pagina(): Promise<void> {
+      const n = scelto ? MappaModello.nodo(m, scelto) : null;
+      if (!n) { avviso('Tocca prima un rettangolo, poi torna qui.'); return; }
+      const t = await chiedi('Pagina del libro', [{ testo: 'Salva', valore: 'ok' }], 'A che pagina di «' + (libro()?.nome || 'libro') + '» si trova «' + (n.t || 'questo concetto') + '»? Vuota per toglierla.', n.p ? String(n.p) : '');
+      if (t === null) return;
+      const v = parseInt(t, 10);
+      if (t.trim() && !(v > 0)) { avviso('Scrivi il numero della pagina, per esempio 42.'); return; }
+      cambia(() => { if (v > 0) n.p = v; else delete n.p; }); padronanza();
+    }
+    /** Blocco 3, intervento 3: colori della padronanza dal chunk mappa-concetti.js (stesso calcolo della scheda Indice), con la legenda a parole. */
+    function padronanza(): void {
+      if (!libro()) return;
+      conMappaConcetti().then(() => {
+        const l = libro(); if (!l) return;
+        st = MappaConcetti.stati(m, l); disegna();
+        const usati = (['da_studiare', 'da_consolidare', 'in_consolidamento', 'consolidato'] as const).filter(s => [...st!.entries()].some(([k, x]) => x === s && MappaModello.nodo(m, k)?.padre !== null));
+        legenda.replaceChildren(...usati.map(s => h('span', null, h('i', { style: { background: MappaConcetti.COL[s] } }), MappaConcetti.NOME[s])));
+        legenda.hidden = !usati.length;
+      }, () => undefined);
+    }
+    /** Intervento 4 (direzione unslop confermata dall'utente): i rettangoli nascosti diventano vuoti tratteggiati a matita con «?»,
+     *  si toccano e si scrivono; «Controlla» li confronta (un refuso piccolo è giusto) e manda i sbagliati nel ripasso. Vale per qualsiasi mappa. */
+    function ricostruisci(): void {
+      if (scrive) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur();
+      conMappaConcetti().then(() => {
+        const b = MappaConcetti.buchi(m, st || undefined);
+        if (!b.length) { avviso('Scrivi prima qualche concetto nella mappa.'); return; }
+        const chiusi = rc ? rc.chiusi : m.nodi.filter(n => n.chiuso).map(n => n.id);
+        m.nodi.forEach(n => { delete n.chiuso; });
+        rc = { buchi: new Set(b), scritto: new Map(), chiusi, esito: null }; scelto = null; collegaDa = null;
+        rcStato.textContent = 'Scrivi i concetti che mancano, poi tocca «Controlla».';
+        rcBottoni.replaceChildren(h('button.btn', { type: 'button', onclick: controlla }, 'Controlla'), h('button.btn.neutro', { type: 'button', onclick: esciRc }, 'Esci'));
+        rcBarra.hidden = false; legenda.hidden = true;
+        disegna(); inquadra(); mostra(b[0]);
+        if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('mapparicostruisci'), true), 600);
+      }, () => avviso('Ricostruisci non disponibile: controlla la connessione.'));
+    }
+    function controlla(): void {
+      if (!rc) return;
+      if (scrive) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur();
+      const esito = new Map<string, boolean>(), sbagliati: string[] = [];
+      rc.buchi.forEach(k => { const n = MappaModello.nodo(m, k)!, ok = MappaConcetti.simile(rc!.scritto.get(k) || '', n.t); esito.set(k, ok); if (!ok) sbagliati.push(k); });
+      rc.esito = esito;
+      const nr = MappaConcetti.ricorda(m, sbagliati);
+      rcStato.textContent = (rc.buchi.size - sbagliati.length) + ' su ' + rc.buchi.size + ' giuste' + (nr ? ' · ' + nr + ' nel ripasso' : '');
+      rcBottoni.replaceChildren(h('button.btn', { type: 'button', onclick: esciRc }, 'Fine'), h('button.btn.neutro', { type: 'button', onclick: ricostruisci }, 'Rifai'));
+      disegna();
+    }
+    /** Fine della prova: i rami chiusi tornano chiusi e la mappa riprende com'era (nessun salvataggio durante la prova). */
+    function esciRc(): void {
+      if (!rc) return;
+      if (scrive) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur();
+      const c = new Set(rc.chiusi); m.nodi.forEach(n => { if (c.has(n.id)) n.chiuso = 1; });
+      rc = null; rcBarra.hidden = true; legenda.hidden = !legenda.childElementCount;
+      disegna(); inquadra();
+    }
     /** Tenuto premuto (regola ⭐ dei tasti multifunzione): scorciatoie; «Elimina» in fondo, in rosso, con conferma. Il blocco 4 aggiunge «Chiedi alla mascotte». */
     function voci(k: string): (VoceLungo | null)[] {
-      const n = MappaModello.nodo(m, k); if (!n) return [];
+      const n = MappaModello.nodo(m, k); if (!n || rc) return [];
       const r = n.padre === null;
       return [
         { t: 'Aggiungi ramo', ic: 'piu', f: () => aggiungi(k) },
@@ -247,11 +340,12 @@ const MappeEditor = (() => {
     document.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !(e.target as HTMLElement).isContentEditable && !document.querySelector('dialog.dialogo-sfondo')) { e.preventDefault(); annulla(); }
     }, { signal: md.segnale });
-    function chiudi(): void { if (scrive) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur(); salva(true); md.chiudi(); opz.fine?.(esiste ? Stato.prendi<MappaRec>(m.id) || null : null); }
+    function chiudi(): void { if (rc) esciRc(); if (scrive) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur(); salva(true); md.chiudi(); opz.fine?.(esiste ? Stato.prendi<MappaRec>(m.id) || null : null); }
 
-    disegna(); inquadra();
-    if (!esiste) scrivi(MappaModello.radice(m).id);
-    if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('mappe'), true), 900);
+    disegna(); inquadra(); padronanza();
+    if (opz.ricostruisci) ricostruisci();
+    else if (!esiste) scrivi(MappaModello.radice(m).id);
+    if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => { Aiuti.uno('mappe'); Aiuti.uno('mappapagina'); }, true), 900);   // il secondo al giro dopo (uno per visita)
   }
   return { apri };
 })();

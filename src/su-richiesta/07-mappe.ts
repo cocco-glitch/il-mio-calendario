@@ -8,7 +8,7 @@
 // Test: test/mappe_editor.py (modello con mutazioni, editor a 360 px), test/mappe_appunti.py (lista, Lettura, Sposta, Riporta).
 interface NodoMappa { id: string; t: string; padre: string | null; /** frase di collegamento col padre (Novak) */ rel?: string; p?: number; chiuso?: 1 }
 interface LegameMappa { da: string; a: string; t?: string }
-interface MappaRec extends Rec { type: 'mappa'; titolo: string; nodi: NodoMappa[]; legami: LegameMappa[]; fonte?: { libro: string; capitolo?: string }; creato?: string }
+interface MappaRec extends Rec { type: 'mappa'; titolo: string; nodi: NodoMappa[]; legami: LegameMappa[]; fonte?: { libro: string; capitolo?: string; /** nata dai titoli dell'indice (blocco 3): «Mappa del libro» riapre questa */ indice?: 1 }; creato?: string }
 interface PosMappa { x: number; y: number; w: number; h: number }
 
 /** Il modello, puro: nessun DOM, provato in test/mappe_editor.py. */
@@ -84,13 +84,13 @@ const MappaModello = (() => {
   /** Copia senza i campi di servizio, per l'annulla. */
   const foto = (m: MappaRec): string => JSON.stringify({ nodi: m.nodi, legami: m.legami });
   const vuota = (m: MappaRec): boolean => m.nodi.length === 1 && !radice(m).t.trim();
-  /** «Riporta in un appunto»: il ramo `da` (o tutta la mappa) come elenco con rientri; la frase del legame davanti al figlio,
+  /** «Riporta in un appunto» e fonte di Crea quiz (blocco 3): il ramo `da` (o tutta la mappa) come elenco con rientri; la frase del legame davanti al figlio,
    *  i collegamenti trasversali interni al ramo in fondo. I rettangoli vuoti non si riportano (i loro rami sì, un livello più su). */
   function testo(m: MappaRec, da = radice(m).id): string {
     const r: string[] = [], dentro = sotto(m, da); dentro.add(da);
     const giro = (n: NodoMappa, l: number) => {
       const t = n.t.trim();
-      if (t) r.push('  '.repeat(l) + '- ' + (n.rel && n.id !== da ? n.rel + ' → ' : '') + t);
+      if (t) r.push('  '.repeat(l) + '- ' + (n.rel && n.id !== da ? n.rel + ' → ' : '') + t + (n.p ? ' (p. ' + n.p + ')' : ''));   // blocco 3: la pagina del libro resta
       figli(m, n.id).forEach(f => giro(f, t ? l + 1 : l));
     };
     const n0 = nodo(m, da); if (n0) giro(n0, 0);
@@ -105,7 +105,7 @@ const MappaModello = (() => {
 
 /** Da dove si apre una mappa: `da` = appunto di partenza (primo nella scelta di «Riporta»), `inserisci` = l'editor di quell'appunto è aperto
  *  e il testo va nel suo campo (salvarlo a parte lo farebbe sovrascrivere), `fine` = alla chiusura, con la mappa salvata o null. */
-interface OpzMappa { titolo?: string; da?: string; inserisci?: (t: string) => void; fine?: (m: MappaRec | null) => void }
+interface OpzMappa { titolo?: string; da?: string; inserisci?: (t: string) => void; fine?: (m: MappaRec | null) => void; /** blocco 3: mappa nuova legata a un libro; apri in «Ricostruisci» */ libro?: string; ricostruisci?: boolean }
 
 /** Disegno condiviso (editor, miniatura, mappa dentro un appunto), «Riporta», «Sposta». L'editor è nel chunk mappe-editor.js (MappeEditor). */
 const Mappe = (() => {

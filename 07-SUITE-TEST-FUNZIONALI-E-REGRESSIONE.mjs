@@ -815,7 +815,11 @@ await t('Fase C: un solo «Crea» per quiz, flashcard e appunti; strumenti tecni
   const src = leggi('su-richiesta/07-crea.ts'), studio = leggi('07-studio.ts');
   const C = vm.runInContext(crB3(import.meta.url)('typescript').transpileModule(src, { compilerOptions: { target: 7 } }).outputText + '\n;Crea', vm.createContext({ Array }));
   const d = { piani: [{ id: 'p1', titolo: 'Chimica gen.' }], libri: [{ id: 'l1', nome: 'Anatomia', materia: 'Biologia' }], appunti: [{ id: 'a1', titolo: 'Cellula' }] };
-  eq(C.COSE.map(c => c[0]), ['quiz', 'carte', 'appunti'], 'tre cose da creare');
+  eq(C.COSE.map(c => c[0]), ['quiz', 'carte', 'appunti', 'mappe'], 'quattro cose da creare (14/12, mappe blocco 3: «Mappa»)');
+  const dm = { ...d, libri: [{ ...d.libri[0], indice: true }, { id: 'l2', nome: 'Senza indice', materia: 'Fisica' }], mappe: [{ id: 'mp1', titolo: 'Potenziale d’azione' }] };
+  eq(C.fonti('quiz', dm).map(f => f.k + (f.id ? ':' + f.id : '')), ['piano:p1', 'libro:l1', 'libro:l2', 'mappa:mp1', 'argomento', 'importa'], 'mappe blocco 3: una mappa è fonte di un quiz, dopo i libri');
+  eq(C.fonti('carte', dm).map(f => f.k + ':' + f.sotto), ['appunto:Dal testo del tuo appunto', 'mappa:Un concetto per carta, senza AI', 'mazzo:Un mazzo nuovo, carta per carta', 'importa:Anki, Quizlet, Markdown o JSON'], 'mappe blocco 3: flashcard dalla mappa, senza AI');
+  eq(C.fonti('mappe', dm).map(f => f.k + (f.id ? ':' + f.id : '') + ':' + f.sotto), ['vuoto:Parti dall’argomento centrale', 'libro:l1:Dai titoli dell’indice · Biologia'], 'mappe blocco 3: vuota o dai titoli dell’indice (solo libri con indice)');
   eq(C.fonti('quiz', d).map(f => f.k + (f.id ? ':' + f.id : '')), ['piano:p1', 'libro:l1', 'argomento', 'importa'], 'quiz: piano, libro, argomento, poi i quiz già pronti');
   eq(C.fonti('carte', d).map(f => f.k), ['appunto', 'mazzo', 'importa'], 'flashcard: da un appunto, a mano o da file');
   eq(C.fonti('appunti', d).map(f => f.k + ':' + f.sotto), ['vuoto:Vuota o da un modello', 'libro:Appunti sul libro · Biologia'], 'appunti: pagina nuova o sul libro');

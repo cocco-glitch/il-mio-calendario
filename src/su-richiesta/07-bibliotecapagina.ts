@@ -132,15 +132,13 @@ const BibliotecaPagina = (() => {
       h('div.bib-azioni', null,
         p ? h('button.btn', { type: 'button', 'data-bib': 'prepara', title: 'Genera i quiz di tutte le unità del piano, in ordine di calendario', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }, 'Prepara i quiz dell’esame') : null,
         h('button.btn' + (p ? '.neutro' : ''), { type: 'button', 'data-bib': 'piano', onclick: () => PianiAI.apri(l.id) }, p ? 'Crea un altro piano' : 'Crea piano'),
-        // NB-2 (10/12): mappa del libro da completare (0 token); ⭐ tasti multifunzione: tenuto premuto, guarda o completa
-        (l.indice || []).length ? lungo(h('button.btn.neutro', { type: 'button', 'data-bib': 'mappa', onclick: () => mappa(l.id) }, '🗺️ Mappa del libro'),
-          () => [{ t: 'Guarda la mappa', ic: '🗺️', f: () => mappa(l.id) }, { t: 'Completa la mappa', ic: '✍️', sotto: 'gli argomenti sbagliati vanno nel ripasso', f: () => mappa(l.id, true) }], 'Mappa del libro') : null));
+        // NB-2 → blocco 3 (14/12): la mappa del libro è un record 'mappa' che si apre nell'editor; ⭐ tasti multifunzione: tenuto premuto
+        (l.indice || []).length ? lungo(h('button.btn.neutro', { type: 'button', 'data-bib': 'mappa', onclick: () => apriMappaLibro(l.id) }, icona('mappa', 18), 'Mappa del libro'),
+          () => [{ t: 'Apri la mappa del libro', ic: 'mappa', f: () => apriMappaLibro(l.id) },
+            { t: 'Ricostruisci a memoria', ic: 'matita', sotto: 'I concetti sbagliati vanno nel ripasso', f: () => apriMappaLibro(l.id, true) },
+            { t: 'Nuova mappa vuota sul libro', ic: 'piu', f: () => apriMappa(undefined, { titolo: l.nome, libro: l.id }) }], 'Mappa del libro') : null));
   }
-  const conMappa = () => caricaChunk('mappa-concetti.js', () => typeof MappaConcetti !== 'undefined').then(() => MappaConcetti.pronto());
-  // allineamento 1 (10/12): dalla mappa, «Apri nel lettore» e «Correggi la pagina» sono quelle della scheda Indice
-  const mappa = (id: string, completa = false) => void conMappa().then(() => MappaConcetti.apri(id, completa, {
-    apri: i => { const l = Stato.prendi<LibroRec>(id); if (l && l.indice && l.indice[i]) apriA(l, l.indice[i].pagina); },
-    correggi: i => { const l = Stato.prendi<LibroRec>(id); if (l) void correggi(l, i); } }), () => avviso('Mappa non disponibile: controlla la connessione.'));
+  const conMappa = () => conMappaConcetti();   // funzione, non costante: i test Node caricano il chunk senza app.js
   /** Allineamento 2 (10/12): segni di padronanza nella scheda Indice, con lo stesso calcolo della mappa (chunk caricato una volta, poi ridisegno). */
   let padPronta = false;
   const padDi = (l: LibroRec): Map<number, string> | null => {
@@ -175,11 +173,7 @@ const BibliotecaPagina = (() => {
   }
   const leggi = (l: LibroRec, p: PdfLibro, n?: number) => void caricaFontiStudio().then(() => caricaChunk('lettore.js', () => typeof Lettore !== 'undefined')).then(() => Lettore.apri(l, p, n), () => avviso('Lettore non disponibile: controlla la connessione.'));
   /** 04/12: argomento dell'indice → lettore alla sua pagina (pagina PDF dalla mappa; libro diviso in parti: la parte giusta). */
-  const apriA = (l: LibroRec, pag: PaginaStampata) => void caricaFontiStudio().then(() => {
-    const n = (l.mappa && l.mappa.tratti.length ? MappaPagine.aPdf(l.mappa, pag) : null) ?? (parseInt(String(pag), 10) || 1), ps = l.pdf.filter(x => x.id), seg = ps.some(x => x.segmentoDa);
-    const p = (seg ? ps.filter(x => (x.segmentoDa || 1) <= n).pop() : ps.find(x => x.id === l.indicePdf)) || ps[0];
-    if (p) leggi(l, p, n - (seg ? (p.segmentoDa || 1) - 1 : 0));
-  });
+  const apriA = (l: LibroRec, pag: PaginaStampata) => apriLibroA(l, pag);   // blocco 3: una sola funzione, anche per la linguetta «p. N» delle mappe
   function fileParti(l: LibroRec): HTMLElement {
     const n = Array.from(S.file).filter(id => l.pdf.some(p => p.id === id)).length;
     return h('div.bib-lista', null,

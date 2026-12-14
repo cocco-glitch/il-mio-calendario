@@ -305,9 +305,12 @@ const CreaQuiz = (() => {
         [d.q, d.o?.[0] || d.show || d.a?.join(' / '), Array.isArray(d.e) ? d.e.join(' ') : d.e].filter(Boolean).join('\n'))].filter(Boolean).join('\n\n'); }
       if (k === 'a:') { const a = Stato.prendi<Appunto>(id); if (a) { testo.value = [testo.value, '[[' + a.titolo + ']]\n' + a.testo].filter(Boolean).join('\n\n'); if (!arg.value) arg.value = a.titolo; } }
       if (k === 'b:') { const l = Stato.prendi<LibroRec>(id); if (l) { fs.chiudi(); await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined'); QuizPiano.daLibro(l, arg.value.trim()); } }
+      // blocco 3 (14/12): una mappa concettuale come fonte, col suo testo (elenco con legami e pagine): il motore usa solo le FONTI
+      if (k === 'm:') { const m = Stato.prendi<MappaRec>(id); if (m) { await conMappe(); testo.value = [testo.value, '[[' + m.titolo + ']]\n' + MappaModello.testo(m)].filter(Boolean).join('\n\n'); if (!arg.value) arg.value = m.titolo; stimaCosto(); } }
     } }, h('option', { value: '' }, 'Testo qui sotto (incolla o scrivi)'),
       gruppo('Appunti', 'a:', Appunti.tutti().map(a => [a.id, a.titolo] as [string, string])),
       gruppo('Libri della Biblioteca (indice e pagine)', 'b:', libri.map(l => [l.id, l.nome] as [string, string])),
+      gruppo('Mappe', 'm:', Stato.tutti<MappaRec>('mappa').filter(m => !m.deleted && m.nodi.length > 1).map(m => [m.id, m.titolo] as [string, string])),
       gruppo('Domande di un quiz', 'q:', tutti().filter(q => q.domande.length).map(q => [q.id, q.titolo] as [string, string]))) as HTMLSelectElement;
     // «Quante domande»: 2/3 risposte multiple e 1/3 completamenti; le due quantità si regolano a parte in «Avanzate»
     const quante = h('input.campo', { type: 'number', min: 1, max: 200, value: (pre.nMcq ?? 12) + (pre.nFill ?? 6), 'aria-label': 'Quante domande', oninput: () => {

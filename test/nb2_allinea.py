@@ -1,6 +1,8 @@
 """NB-2 allineamento (10/12/2026, ⭐ regola di allineamento, 4 interventi confermati dall'utente).
 - G1: nella mappa del libro, toccare un argomento apre il suo menu (le stesse voci di MenuLungo.argomento: Apri nel lettore, Quiz,
       Correggi la pagina); scegliere una voce chiude prima il foglio della mappa.
+      Blocco 3 delle mappe (14/12): la mappa del libro si apre nell'editor delle mappe, dove il tocco scrive nel rettangolo; il lettore
+      si apre dalla linguetta «p. N» (provata in mappe_partenza.py C). «Correggi la pagina» resta nella scheda Indice (MenuLungo.argomento).
 - G2: la lista della scheda Indice mostra lo stesso segno di padronanza della mappa (un solo calcolo: MappaConcetti.padronanza).
 - G3: una sola misura: se la domanda porta un concetto con la sua memoria FSRS ('con:'), lo stato viene da Concetti.stato
       (qui «da consolidare»: verificato in un solo giorno), non dalla % di risposte giuste (5/5); senza concetto resta la %.
@@ -49,21 +51,13 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => vai('biblioteca')"); pg.wait_for_selector('.bib-cerca')
     pg.get_by_text('Fisiologia NB2').first.click(); pg.wait_for_selector('[data-bib="mappa"]', timeout=8000)
-    pg.click('[data-bib="mappa"]'); pg.wait_for_selector('.mc-albero', timeout=8000)
-    st = pg.evaluate("() => Object.fromEntries([...document.querySelectorAll('.mc-nodo[data-i]')].map(e => [e.dataset.i, e.dataset.stato]))")
-    ok(st.get('4') == 'da_consolidare' and st.get('2') == 'da_studiare', 'G3: il concetto con memoria FSRS decide (5/5 ma verificato in un giorno = da consolidare); senza concetto resta la %% (%s)' % st)
-    # G1: tocco su un argomento → menu dell'argomento
-    pg.click('.mc-nodo[data-i="2"]')
-    voci = pg.locator('.lungo-menu .lungo-t').all_inner_texts() if pg.locator('.lungo-menu').count() else []
-    ok(voci == ['Apri nel lettore', 'Quiz', 'Correggi la pagina'], 'G1: toccare un argomento della mappa apre il suo menu (%s)' % voci)
-    if voci:
-        pg.locator('.lungo-voce', has_text='Correggi la pagina').click()
-        pg.get_by_text('Pagina di «1.2 Pompa sodio-potassio»').first.wait_for(timeout=5000)
-        pg.wait_for_selector('.mc-albero', state='detached', timeout=5000)
-        chiusa = pg.locator('.mc-albero').count() == 0
-        dlg = pg.get_by_text('Pagina di «1.2 Pompa sodio-potassio»').count() > 0
-        ok(chiusa and dlg, 'G1: «Correggi la pagina» chiude la mappa e chiede la pagina dell’argomento giusto (chiusa=%s, domanda=%s)' % (chiusa, dlg))
-        pg.keyboard.press('Escape')
+    pg.click('[data-bib="mappa"]'); pg.wait_for_selector('.mp-tela .mp-nodo', timeout=8000)
+    pg.wait_for_function("() => document.querySelector('.mp-nodo[data-stato]')", timeout=8000)
+    st = pg.evaluate("() => Object.fromEntries([...document.querySelectorAll('.mp-tela .mp-nodo')].map(e => [e.querySelector('.mp-t').textContent, e.dataset.stato || null]))")
+    ok(st.get("Potenziale d'azione") == 'da_consolidare' and st.get('Pompa sodio-potassio') == 'da_studiare', 'G3: il concetto con memoria FSRS decide (5/5 ma verificato in un giorno = da consolidare); senza concetto resta la %% (%s)' % st)
+    lin = pg.locator('.mp-nodo button.linguetta[aria-label="Apri il libro a pagina 5"]').count()
+    ok(lin == 1, 'G1 (blocco 3): l’argomento porta la linguetta «p. 5» che apre il lettore')
+    pg.evaluate("() => { const d = document.querySelector('dialog.mp-sfondo'); if (d) d.querySelector('.foglio-testa .btn-testo').click(); }")
     # G2: la lista dell'indice mostra la padronanza
     pg.evaluate("() => { document.querySelectorAll('.foglio-sfondo, .lungo-sfondo').forEach(x => x.remove()); }")
     pg.get_by_role('tab', name=re.compile('Indice')).click() if pg.get_by_role('tab', name=re.compile('Indice')).count() else pg.get_by_text('Indice', exact=True).first.click()
