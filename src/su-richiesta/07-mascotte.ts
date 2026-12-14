@@ -57,7 +57,8 @@ html.con-mascotte .rapido-box{display:none}
   /** Il lettore dei PDF aperto, se c'è: la mascotte «vede» la sua pagina. */
   const lettore = () => typeof Lettore !== 'undefined' && document.querySelector('dialog.visore[open]') ? Lettore.ora() : null;
   // cambio pagina nel lettore: sguardo in basso, breve (solo se non sta ascoltando, pensando o parlando)
-  document.addEventListener('lettore-pagina', () => {
+  // 14/12: solo nel browser; i test Node (centro.mjs, v067) caricano i moduli in una vm senza document (stesso schema di 07-codaquiz.ts)
+  if (typeof document !== 'undefined') document.addEventListener('lettore-pagina', () => {
     if (/ascolto|pensa|parla/.test(faccia)) return;
     umore('legge'); clearTimeout(tLegge); tLegge = window.setTimeout(() => faccia === 'legge' && umore('neutra'), 1200);
   });
