@@ -196,7 +196,10 @@ const Artefatto = (() => {
           scegli('Quiz e spiegazioni', livelli, s.genera, v => salvaScelte({ genera: livello(v, AUTO.genera) })),
           scegli('Revisione dei quiz', livelli, s.revisione, v => salvaScelte({ revisione: livello(v, AUTO.revisione) })),
           scegli('Risposte brevi', livelli, s.rapide, v => salvaScelte({ rapide: livello(v, AUTO.rapide) })),
-          scegli('Lavori in parallelo', ['1', '2', '3', '4'].map(n => [n, n] as [string, string]), String(s.paralleli), v => salvaScelte({ paralleli: Number(v) }))]),
+          scegli('Lavori in parallelo', ['1', '2', '3', '4'].map(n => [n, n] as [string, string]), String(s.paralleli), v => salvaScelte({ paralleli: Number(v) })),
+          // F2b: il voto costa chiamate Avanzate sul piano; si dice a parole quando è acceso
+          h('div.tenue.piccolo', null, s.paralleli >= 3 ? 'Con 3 o più lavori, le domande in dubbio passano a 3 giudici (livello Avanzato): con 2 voti su 3 tornano pronte.'
+            : 'Da 3 lavori in su, 3 giudici votano le domande in dubbio.')]),
         h('div.tenue.piccolo', null, stato.chiamate ? 'In questa visita: ' + stato.chiamate + (stato.chiamate === 1 ? ' risposta' : ' risposte') + ', ultima con ' + stato.ultimo + ' in ' + (stato.ms / 1000).toFixed(1).replace('.', ',') + ' s.' : 'Nessuna risposta ancora in questa visita.'));
     }
     const prova = async (ev: Event) => {
