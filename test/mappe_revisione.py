@@ -103,7 +103,7 @@ with sync_playwright() as p:
     ok(bool(rev) and rev['voto'] == 26 and rev['prova'] == 1 and rev['libro'] == 'lb-rv-it' and len(rev['note']) == 4, 'A: la revisione è salvata nella mappa (%s)' % (rev and rev['voto']))
     nota0 = pg.locator('.mr-nota').nth(0)
     ok(nota0.locator('.mr-tipo').inner_text().startswith('Sbagliato') and nota0.locator('blockquote.mr-cit').inner_text() == CIT, 'B: «Sbagliato» detto a parole, con la citazione del libro')
-    pg.wait_for_timeout(400); foto(pg, 'revisione-chiaro')
+    pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); foto(pg, 'revisione-chiaro')
     r = pg.evaluate("() => { const b = [...document.querySelectorAll('.mr-nota')][0].querySelectorAll('.bottoni button'); return [...b].map(x => [x.textContent, Math.round(x.getBoundingClientRect().top)]); }")
     ok(len(r) == 2 and r[0][1] == r[1][1] and pg.evaluate(LARGO) <= 360, 'F: Accetta e Scarta su una riga, niente scorrimento orizzontale (%s, %s)' % (r, pg.evaluate(LARGO)))
 
@@ -148,15 +148,16 @@ with sync_playwright() as p:
     t0 = pg.locator('.mr-nota').nth(0).inner_text()
     ok(t0.startswith('Da verificare') and 'Non trovo la pagina nel libro' in t0 and t0.count('Da verificare') == 1 and pg.inner_text('.mr-voto').replace('\n', '') == '24/30',
        'E (EN): «wrong» senza citazione → «Da verificare», non pesa: concetti 4/4, trasversali 0 → 24/30 (%s / %s)' % (t0[:60], pg.inner_text('.mr-voto')))
-    pg.evaluate("() => document.documentElement.dataset.tema = 'scuro'"); pg.wait_for_timeout(400); foto(pg, 'revisione-scuro')
+    pg.evaluate("() => document.documentElement.dataset.tema = 'scuro'"); pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); foto(pg, 'revisione-scuro')
     pg.evaluate(CHIUDI_FOGLIO); aspetta(pg, "() => !document.querySelector('.mr-voto')")
-    pg.wait_for_timeout(400); foto(pg, 'mappa-segni-scuro'); pg.evaluate("() => document.documentElement.dataset.tema = 'chiaro'")
+    pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); foto(pg, 'mappa-segni-scuro'); pg.evaluate("() => document.documentElement.dataset.tema = 'chiaro'")
     pg.evaluate("() => document.querySelector('dialog.mp-sfondo .foglio-testa .btn-testo').click()"); aspetta(pg, "() => !document.querySelector('dialog.mp-sfondo')")
     n = len(pg.evaluate("() => window.__chieste"))
     pg.evaluate("() => apriMappa('mp-rv-nolib')"); pg.wait_for_selector('.mp-radice')
     menu(pg, 'Revisione della mascotte'); aspetta(pg, "() => [...document.querySelectorAll('dialog.foglio-sfondo[open] h2, dialog.foglio-sfondo[open] .foglio-testa')].some(x => /Su quale libro/.test(x.textContent))")
     chiede = pg.evaluate("() => [...document.querySelectorAll('dialog.foglio-sfondo[open]')].some(d => /Su quale libro la correggo/.test(d.textContent))")
-    pg.evaluate(CHIUDI_FOGLIO); pg.wait_for_timeout(300)
+    pg.evaluate(CHIUDI_FOGLIO); aspetta(pg, "() => ![...document.querySelectorAll('dialog.foglio-sfondo[open]')].some(d => /Su quale libro/.test(d.textContent))")
+    pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")   # una chiamata spuria partirebbe qui
     ok(chiede and len(pg.evaluate("() => window.__chieste")) == n and not pg.query_selector('.mr-voto'), 'E: mappa senza libro → chiede il libro; chiuso senza scelta, nessuna chiamata')
     pg.evaluate("() => document.querySelector('dialog.mp-sfondo .foglio-testa .btn-testo').click()"); aspetta(pg, "() => !document.querySelector('dialog.mp-sfondo')")
     pg.evaluate("() => apriMappa('mp-rv-poco')"); pg.wait_for_selector('.mp-radice')
