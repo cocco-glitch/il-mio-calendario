@@ -40,10 +40,19 @@ with sync_playwright() as p:
     # --- interruttore nel riquadro Claude ---
     pg.evaluate("() => { UI.altroSez = 'studio'; vai('altro'); }")
     pg.wait_for_selector('[aria-label="Mascotte assistente (prova)"]', state='attached', timeout=10000)
-    pg.evaluate("(i => { for (let d = i.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; })(document.querySelector('[aria-label=\"Mascotte assistente (prova)\"]'))")   # percorso vero: si apre la sezione piegata
-    sw = pg.get_by_label('Mascotte assistente (prova)', exact=True); sw.wait_for(timeout=10000)
+    # percorso vero: si apre la sezione piegata. All'avvio la vista Altro può ridisegnarsi (moduli caricati dopo)
+    # e richiudere la sezione: si riapre e si riprova, con un'attesa su condizione invece di un tempo fisso
+    APRI = """() => { const i = document.querySelector('[aria-label="Mascotte assistente (prova)"]'); if (!i) return false; for (let d = i.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; return i.getBoundingClientRect().width > 0; }"""
+    sw = pg.get_by_label('Mascotte assistente (prova)', exact=True)
+    pg.wait_for_function(APRI, timeout=10000)
     ok(not sw.is_checked(), 'interruttore spento di predefinito')
-    sw.check(); pg.wait_for_selector('body > .masc-tasto', timeout=8000)
+    for prova in range(4):
+        pg.wait_for_function(APRI, timeout=10000)
+        try:
+            sw.check(timeout=3000); break
+        except Exception:
+            if prova == 3: raise
+    pg.wait_for_selector('body > .masc-tasto', timeout=8000)
     ok(pg.evaluate("localStorage.getItem('imc-mascotte')") == '1', 'acceso: preferenza salvata sul dispositivo')
     pg.evaluate("vai('oggi')"); pg.wait_for_function("() => UI.scheda === 'oggi' && !!document.querySelector('main .card')")
     ok(pg.evaluate("(e => !e || getComputedStyle(e).display === 'none')(document.querySelector('.rapido-box'))"), 'Oggi: «Chiedi o aggiungi…» lascia il posto alla mascotte')
@@ -58,6 +67,8 @@ with sync_playwright() as p:
     ok(2 <= len(voci) <= 6 and any('Parla' in v for v in voci), 'tenuto premuto: scorciatoie (≤ 6) con «Parla» (%s)' % voci)
     pg.keyboard.press('Escape')
     pg.evaluate("document.querySelectorAll('.foglio-sfondo, dialog[open]').forEach(d => d.close ? d.close() : d.remove())")
+    # lungo() scarta i clic che arrivano entro 500 ms da un tocco prolungato: si aspetta quella finestra
+    pg.wait_for_function("() => !document.querySelector('.lungo-sfondo') && performance.now() - lungoAppena >= 500")
 
     # --- senza chiave: guida locale ---
     t.click(); pg.wait_for_selector('.masc-chat', timeout=5000)
@@ -66,7 +77,7 @@ with sync_playwright() as p:
     ok('chiave' in ultimo.lower() and 'Claude' in ultimo, 'senza chiave: risposta dalla guida e dove mettere la chiave (%s)' % ultimo[:80])
     ok(not viste, 'senza chiave nessuna chiamata all\'API')
     # microfono: in Chromium di prova il riconoscimento non c'è → avviso
-    pg.get_by_label('Parla alla mascotte').click(); pg.wait_for_function("() => !document.querySelector('.masc.ascolto') || /microfono/i.test(document.getElementById('avvisi').textContent)", timeout=8000)
+    pg.get_by_label('Parla alla mascotte').click(); pg.wait_for_function("() => !!document.querySelector('.masc.ascolto') || /microfono|sentito/i.test(document.getElementById('avvisi').textContent)", timeout=8000)   # il tocco ha un effetto: faccia «in ascolto» o avviso
     av = pg.evaluate("document.getElementById('avvisi').textContent")
     ok('microfono' in av.lower() or pg.evaluate("!!(window.SpeechRecognition || window.webkitSpeechRecognition)"), 'microfono assente: avviso chiaro (%s)' % av[-80:])
     # evento con data: come il campo di Oggi, subito e annullabile
