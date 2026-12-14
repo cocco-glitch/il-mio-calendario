@@ -1,6 +1,13 @@
 # Scouting — PWA come artefatto Claude, banco AI con modello Automatico/Manuale e subagenti 1–4 (14/12/2026)
 
-Stato: **proposta, in attesa delle decisioni dell'utente** (D1–D5 in fondo). Nessun codice dell'app toccato.
+Stato: **decisioni parziali dell'utente (14/12 sera)**:
+- D1 = a;
+- interventi 1–20 approvati;
+- API solo facoltativa;
+- D5: misure da dentro l'artefatto, senza chiave API;
+- vincolo «funziona bene con Claude Pro».
+
+Aperte D2–D4. Nessun codice dell'app toccato.
 
 ## Domanda
 
@@ -124,6 +131,28 @@ Token della sessione di lavoro, tarati sul consumo vero di questa sessione cloud
 **9 blocchi ≈ 90–110 $ a listino** (con l'abbonamento: consumo dei limiti d'uso). Il 58% del costo è rilettura della cache, cioè contesto lungo: un `/clear` a ogni blocco è il risparmio più grande.
 
 Uso dell'app (piano dell'utente), dato misurato: una revisione di mappa costa 1.918 token in ingresso + 1.149 in uscita (banco b4w, voce 88). Il quiz con Claude si misura nel blocco 4.
+
+## Claude Pro: le spese agentiche (vincolo dell'utente, 14/12 sera)
+
+Fatti:
+- con Pro i limiti d'uso sono più bassi di Max e si azzerano a finestre di 5 ore, con un tetto settimanale. Il numero preciso di messaggi non è pubblicato per i modelli attuali [?];
+- il livello `complex` può non essere concesso: in quel caso `modelTierApplied` riporta il livello che ha risposto [C].
+
+Regole del «profilo Pro», predefinito:
+1. **Automatica sobria.**
+   - quick per assistente, mascotte, comandi, micro-spiegazioni;
+   - default per generare e rivedere;
+   - complex solo se scelto a mano o per la seconda prova di una domanda sospesa.
+2. **Poche chiamate grandi invece di tante piccole.** Un lotto = una chiamata che restituisce un array JSON di domande (consiglio esplicito del contratto di `sample`). Il revisore lavora per lotto, non per domanda. Niente `tools` (ogni giro è una richiesta in più).
+3. **Subagenti.** Predefinito 1 con Pro. Il voto a 3 riguarda solo le domande in dubbio (D3).
+4. **Cache.** Per le risposte stabili (spiegazione della stessa domanda, revisione di una mappa invariata) `cache:{gcTime: 24 h}`, così una ripetizione costa 0. `cache:false` solo per «Rigenera».
+5. **Contatore e tetto.**
+   - L'app conta chiamate e token stimati (caratteri/4) per finestra di 5 ore e per settimana. L'utente può fissare un tetto («al massimo N chiamate ogni 5 ore»).
+   - Prima di un lavoro grande l'app mostra la stima, per esempio «200 domande ≈ 20 lotti + 20 revisioni ≈ 40–44 chiamate».
+   - Al primo `rate_limited` con `reason:"usage_limit"` registra il totale della finestra come limite osservato: la stima si tara da sola.
+6. **La coda persistente fa il resto.** Su `usage_limit` la coda quiz si ferma e riprende quando l'utente riapre l'app, dopo l'azzeramento. Mai tentativi in ciclo, come vuole il contratto.
+
+Banco AI: riga «Piano: Pro · Max», che cambia solo i predefiniti dei punti 1 e 3.
 
 ## Decisioni per l'utente
 
