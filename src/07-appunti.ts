@@ -252,6 +252,17 @@ function apriMappaLibro(id: string, ricostruisci = false): void {
   }, () => avviso('Mappa non disponibile: controlla la connessione.'));
 }
 /** Il libro aperto nel lettore alla pagina stampata `pag` (con la corrispondenza delle pagine, se c'è): Biblioteca e linguetta «p. N» delle mappe. */
+/** Intervento 7 (blocco 3): la mappa dai concetti dei quiz che citano il libro, 0 token. Riaprendola entrano i concetti nuovi. */
+function apriMappaConcetti(id: string): void {
+  const l = Stato.prendi<LibroRec>(id); if (!l) return;
+  conMappaConcetti().then(() => MappaConcetti.pronto()).then(async () => {
+    let m = MappaConcetti.delConcetti(id), n = 0;
+    if (m) { n = MappaConcetti.aggiungiConcetti(m, l); if (n) await Stato.salva(m); }
+    else { const x = MappaConcetti.daConcetti(l); if (!x) { avviso('Nessun quiz su questo libro porta ancora i concetti: fanne uno, poi riprova.'); return; } m = x; await Stato.salva(m); }
+    apriMappa(m.id);
+    if (n) avviso(plurale(n, 'concetto nuovo', 'concetti nuovi') + ' dai quiz.');
+  }, () => avviso('Mappa non disponibile: controlla la connessione.'));
+}
 const apriLibroA = (l: LibroRec, pag: PaginaStampata) => void caricaFontiStudio().then(() => {
   const n = (l.mappa && l.mappa.tratti.length ? MappaPagine.aPdf(l.mappa, pag) : null) ?? (parseInt(String(pag), 10) || 1), ps = l.pdf.filter(x => x.id), seg = ps.some(x => x.segmentoDa);
   const p = (seg ? ps.filter(x => (x.segmentoDa || 1) <= n).pop() : ps.find(x => x.id === l.indicePdf)) || ps[0];

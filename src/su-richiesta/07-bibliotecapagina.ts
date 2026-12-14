@@ -136,6 +136,7 @@ const BibliotecaPagina = (() => {
         (l.indice || []).length ? lungo(h('button.btn.neutro', { type: 'button', 'data-bib': 'mappa', onclick: () => apriMappaLibro(l.id) }, icona('mappa', 18), 'Mappa del libro'),
           () => [{ t: 'Apri la mappa del libro', ic: 'mappa', f: () => apriMappaLibro(l.id) },
             { t: 'Ricostruisci a memoria', ic: 'matita', sotto: 'I concetti sbagliati vanno nel ripasso', f: () => apriMappaLibro(l.id, true) },
+            { t: 'Mappa dai concetti dei quiz', ic: 'quiz', sotto: 'Già colorata: rosso = da studiare', f: () => apriMappaConcetti(l.id) },
             { t: 'Nuova mappa vuota sul libro', ic: 'piu', f: () => apriMappa(undefined, { titolo: l.nome, libro: l.id }) }], 'Mappa del libro') : null));
   }
   const conMappa = () => conMappaConcetti();   // funzione, non costante: i test Node caricano il chunk senza app.js

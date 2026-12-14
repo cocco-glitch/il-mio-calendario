@@ -6,6 +6,8 @@
 // - il colore è la padronanza: risposte ai quiz (StatQ) delle domande che citano una pagina dell'argomento (citazione «file, p. N»);
 // - «Ricostruisci» nasconde fino a 8 rettangoli, prima i più deboli: lo studente li riscrive; i sbagliati entrano nel ripasso (FSRS) come
 //   flashcard nel mazzo della mappa. Prova: costruire una mappa g = 0,72 contro studiarla g = 0,43 (Schroeder et al. 2018) [A].
+// Intervento 7 (14/12, confermato dall'utente): «Mappa dai concetti dei quiz» = il libro al centro, le voci dell'indice e sotto i `concetto` delle
+// domande che citano il libro, ognuno col suo colore (memoria FSRS 'con:' o risposte). Solo campi delle domande già nell'app, 0 token.
 // Le carte nascono solo dalla mappa (rettangoli, legami, posizione): nessuna AI, nessun fatto che non sia già nell'app.
 // Test: test/nb2_mappa.py, test/mappe_partenza.py.
 const MappaConcetti = (() => {
@@ -46,27 +48,41 @@ const MappaConcetti = (() => {
   /** Padronanza per voce dell'indice: risposte alle domande che citano una pagina della voce (pagina del file; con la corrispondenza delle pagine, convertita).
    *  Allineamento 3 (10/12): una sola misura. Se le domande della voce portano un concetto con la sua memoria FSRS ('con:', FineQuizUI.padronanza),
    *  lo stato è quello di Concetti (il più debole fra i verificati); la % di risposte giuste resta il ripiego. */
-  function padronanza(l: LibroRec): Map<number, St> {
-    const v = l.indice || [], nomi = new Set([l.nome, ...l.pdf.map(p => p.nome)].map(nrm)), con = typeof Concetti !== 'undefined';
-    const da = v.map(x => aPdf(l, x.pagina)), conti = v.map(() => [0, 0]), mem = v.map(() => new Set<string>());
+  /** Le domande che citano una pagina del libro (la prima citazione che lo nomina): voce dell'indice, pagina del file, risultati, memoria del concetto. */
+  function citate(l: LibroRec): { k: number; pf: number; s: StatQ | undefined; cc: string; con: string }[] {
+    const nomi = new Set([l.nome, ...l.pdf.map(p => p.nome)].map(nrm)), con = typeof Concetti !== 'undefined', da = (l.indice || []).map(x => aPdf(l, x.pagina)), out = [];
     for (const { d, sk } of ArchivioQuiz.locali()) {   // U-030 A4: anche i pacchetti importati che citano le pagine del libro
-      const s = Stato.prendi<StatQ>('sq-' + d.id), cc = con && d.concetto ? 'mem-con-' + Carte.hash(Concetti.chiave(sk, d.concetto)) : '';
-      if ((!s || s.deleted || !s.n) && !cc) continue;
-      for (const c of d.cit || []) {
-        const m = /\bpp?\.\s*(\d+)/i.exec(String(c.f || '')); if (!m || !nomi.has(nrm(String(c.f).split(/[,(]/)[0]))) continue;
-        const k = voceDi(da, +m[1]);
-        if (k < 0) continue;
-        if (s && !s.deleted && s.n) { conti[k][0] += s.ok; conti[k][1] += s.n; }
-        if (cc) mem[k].add(cc);
-        break;
+      const s = Stato.prendi<StatQ>('sq-' + d.id), c = String(d.concetto || '').replace(/\s+/g, ' ').trim(), cc = con && c ? 'mem-con-' + Carte.hash(Concetti.chiave(sk, c)) : '';
+      for (const x of d.cit || []) {
+        const m = /\bpp?\.\s*(\d+)/i.exec(String(x.f || '')); if (!m || !nomi.has(nrm(String(x.f).split(/[,(]/)[0]))) continue;
+        out.push({ k: voceDi(da, +m[1]), pf: +m[1], s: s && !s.deleted && s.n ? s : undefined, cc, con: c.slice(0, 120) }); break;
       }
     }
-    const out = new Map<number, St>(), g = ymd(new Date());
-    conti.forEach(([ok, n], i) => {
-      const fsrs = con ? [...mem[i]].map(id => Stato.prendi<MemoriaCon>(id)).filter((m): m is MemoriaCon => !!m && !m.deleted).map(m => Concetti.stato(m, g)).filter(x => x.stato !== 'non_verificato') : [];
-      if (fsrs.length) { out.set(i, Concetti.insieme(fsrs).stato); return; }
-      const a = n ? ok / n : -1; out.set(i, a < 0 ? 'non_verificato' : a < .5 ? 'da_studiare' : a < .7 ? 'da_consolidare' : a < .85 ? 'in_consolidamento' : 'consolidato');
-    });
+    return out;
+  }
+  /** Lo stato di un gruppo di domande: la memoria FSRS dei concetti se verificata (Concetti.insieme), se no la % di risposte giuste. */
+  function misura(q: { s?: StatQ; cc: string }[]): St {
+    const g = ymd(new Date()), fsrs = typeof Concetti !== 'undefined' ? [...new Set(q.map(x => x.cc).filter(Boolean))].map(id => Stato.prendi<MemoriaCon>(id))
+      .filter((m): m is MemoriaCon => !!m && !m.deleted).map(m => Concetti.stato(m, g)).filter(x => x.stato !== 'non_verificato') : [];
+    if (fsrs.length) return Concetti.insieme(fsrs).stato;
+    let ok = 0, n = 0; for (const x of q) if (x.s) { ok += x.s.ok; n += x.s.n; }
+    const a = n ? ok / n : -1; return a < 0 ? 'non_verificato' : a < .5 ? 'da_studiare' : a < .7 ? 'da_consolidare' : a < .85 ? 'in_consolidamento' : 'consolidato';
+  }
+  function padronanza(l: LibroRec): Map<number, St> {
+    const per = (l.indice || []).map(() => [] as ReturnType<typeof citate>);
+    for (const x of citate(l)) if (x.k >= 0 && (x.s || x.cc)) per[x.k].push(x);
+    return new Map(per.map((q, i) => [i, misura(q)] as [number, St]));
+  }
+  /** Intervento 7: i concetti delle domande che citano il libro, raggruppati per nome (maiuscole e accenti a parte), con la voce dell'indice
+   *  e la prima pagina citata. Solo campi delle domande già nell'app: 0 token, qualsiasi libro e lingua. */
+  function concetti(l: LibroRec): Map<string, { t: string; k: number; pf: number; q: ReturnType<typeof citate> }> {
+    const out = new Map<string, { t: string; k: number; pf: number; q: ReturnType<typeof citate> }>();
+    for (const x of citate(l)) {
+      const key = nrm(x.con + ' '); if (!key) continue;   // lo spazio: «v1.20» resta intero (nrm toglie le estensioni dei file)
+      const c = out.get(key) || { t: x.con, k: x.k, pf: x.pf, q: [] }; c.q.push(x);
+      if (x.pf < c.pf) { c.pf = x.pf; c.k = x.k; }
+      out.set(key, c);
+    }
     return out;
   }
   /** Prima di calcolare: il motore dei concetti (motore-studio.js) serve solo se esiste almeno una memoria 'con:'. */
@@ -105,13 +121,41 @@ const MappaConcetti = (() => {
     rad.forEach(n => metti(n, 'n1', 0));
     return { id: 'mp-' + uid(), type: 'mappa', updatedAt: 0, titolo: l.nome.slice(0, 200), nodi, legami: [], fonte: { libro: l.id, indice: 1 }, creato: ymd(new Date()) };
   }
+  /** Intervento 7: la mappa dai concetti dei quiz. Il libro al centro, le voci dell'indice che hanno concetti come rami, i concetti sotto,
+   *  ognuno con la pagina citata e il suo colore (la sua memoria FSRS, se no le sue risposte). Concetti senza voce: sotto il centro.
+   *  Riaprendola entrano i concetti nuovi (aggiungiConcetti); quello che lo studente ha scritto resta. */
+  const stamp = (l: LibroRec, pf: number): number | undefined => l.mappa && typeof MappaPagine !== 'undefined' ? numero(MappaPagine.aStampata(l.mappa, pf) as PaginaStampata) : pf;
+  function aggiungiConcetti(m: MappaRec, l: LibroRec): number {
+    const c = concetti(l), ci = new Set(m.nodi.map(n => n.con).filter(Boolean)), molti = c.size > 15;
+    let k = m.nodi.reduce((a, n) => Math.max(a, +n.id.slice(1) || 0), 0), nuovi = 0;
+    for (const [key, x] of [...c].sort((a, b) => a[1].k - b[1].k || a[1].pf - b[1].pf)) {
+      if (ci.has('c:' + key)) continue;
+      let padre = m.nodi[0].id;
+      if (x.k >= 0) {
+        const v = l.indice![x.k], vk = 'v:' + nrm(v.capitolo + ' '), n = m.nodi.find(y => y.con === vk);
+        if (n) padre = n.id;
+        else { const y: NodoMappa = { id: 'n' + (++k), t: String(v.capitolo).replace(/^\s*\d{1,3}(\.\d{1,3})*\.?\s+/, '').trim().slice(0, 200) || String(v.capitolo).trim(), padre, con: vk }, p = numero(v.pagina);
+          if (p) y.p = p; if (molti) y.chiuso = 1; m.nodi.push(y); padre = y.id; }
+      }
+      const z: NodoMappa = { id: 'n' + (++k), t: x.t, padre, con: 'c:' + key }, p = stamp(l, x.pf);
+      if (p) z.p = p;
+      m.nodi.push(z); nuovi++;
+    }
+    return nuovi;
+  }
+  const delConcetti = (id: string): MappaRec | undefined => Stato.tutti<MappaRec>('mappa').filter(m => !m.deleted && m.fonte && m.fonte.libro === id && m.fonte.concetti).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  function daConcetti(l: LibroRec): MappaRec | null {
+    const t = ('Concetti · ' + l.nome).slice(0, 200);   // il centro dà il titolo (editor): diverso dalla mappa dall'indice nella lista Appunti
+    const m: MappaRec = { id: 'mp-' + uid(), type: 'mappa', updatedAt: 0, titolo: t, nodi: [{ id: 'n1', t, padre: null }], legami: [], fonte: { libro: l.id, concetti: 1 }, creato: ymd(new Date()) };
+    return aggiungiConcetti(m, l) ? m : null;
+  }
   /** Intervento 3: la padronanza di ogni rettangolo con una pagina (lo stesso calcolo della scheda Indice); un rettangolo senza pagina
    *  prende il più debole fra i suoi rami verificati, come un padre in Concetti.insieme. */
   function stati(m: MappaRec, l: LibroRec): Map<string, St> {
-    const st = padronanza(l), da = (l.indice || []).map(x => aPdf(l, x.pagina)), out = new Map<string, St>();
+    const st = padronanza(l), da = (l.indice || []).map(x => aPdf(l, x.pagina)), out = new Map<string, St>(), c = m.nodi.some(n => n.con) ? concetti(l) : null;
     const giro = (n: NodoMappa): St => {
-      const q = n.p != null ? aPdf(l, n.p) : null, k = q != null ? voceDi(da, q) : -1;
-      const s = debole([k >= 0 ? st.get(k) || null : null, ...m.nodi.filter(f => f.padre === n.id).map(giro)]);
+      const q = n.p != null ? aPdf(l, n.p) : null, k = q != null ? voceDi(da, q) : -1, x = c && n.con && n.con.startsWith('c:') ? c.get(n.con.slice(2)) : undefined;
+      const s = debole([x ? misura(x.q) : k >= 0 ? st.get(k) || null : null, ...m.nodi.filter(f => f.padre === n.id).map(giro)]);
       out.set(n.id, s); return s;
     };
     const r = m.nodi.find(n => n.padre === null); if (r) giro(r);
@@ -146,5 +190,5 @@ const MappaConcetti = (() => {
     Carte.riempi(idM, voci);
     return voci.length;
   }
-  return { albero, padronanza, pronto, segno, simile, delLibro, daLibro, stati, buchi, carta, ricorda, NOME, COL };
+  return { albero, padronanza, pronto, segno, simile, delLibro, daLibro, delConcetti, daConcetti, aggiungiConcetti, stati, buchi, carta, ricorda, NOME, COL };
 })();

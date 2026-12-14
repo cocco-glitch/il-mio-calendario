@@ -4,7 +4,7 @@
 // non sono qui: restano in Studio → «⋯» → «Strumenti avanzati».
 
 type CosaCrea = 'quiz' | 'carte' | 'appunti' | 'mappe';
-interface FonteCrea { k: 'piano' | 'libro' | 'altro' | 'appunto' | 'argomento' | 'importa' | 'mazzo' | 'vuoto' | 'mappa'; id?: string; titolo: string; sotto: string; }
+interface FonteCrea { k: 'piano' | 'libro' | 'altro' | 'appunto' | 'argomento' | 'importa' | 'mazzo' | 'vuoto' | 'mappa' | 'concetti'; id?: string; titolo: string; sotto: string; }
 interface DatiCrea { piani: { id: string; titolo: string }[]; libri: { id: string; nome: string; materia: string; /** blocco 3: la mappa nasce dall'indice */ indice?: boolean }[]; /** blocco 3: le mappe più recenti, fonte di quiz e flashcard */ mappe?: { id: string; titolo: string }[]; appunti: { id: string; titolo: string }[]; /** U-052: altri libri oltre a quelli in elenco */ altri?: boolean; }
 
 const Crea = (() => {
@@ -23,7 +23,7 @@ const Crea = (() => {
     // blocco 3: una mappa è una fonte come un appunto. Quiz: l'AI usa solo il testo della mappa (la regola «solo le FONTI» del motore quiz);
     // flashcard: nascono dai rettangoli e dai legami, senza AI.
     const mappe = (s: string) => (d.mappe || []).map(m => ({ k: 'mappa' as const, id: m.id, titolo: m.titolo || 'Mappa senza titolo', sotto: s }));
-    if (cosa === 'mappe') return [{ k: 'vuoto', titolo: 'Mappa vuota', sotto: 'Parti dall’argomento centrale' },
+    if (cosa === 'mappe') return [{ k: 'vuoto', titolo: 'Mappa vuota', sotto: 'Parti dall’argomento centrale' }, { k: 'concetti', titolo: 'Dai concetti dei quiz', sotto: 'Scegli il libro: la mappa nasce già colorata' },
       ...libri.filter(l => l.k === 'altro' || d.libri.some(x => x.id === l.id && x.indice)).map(l => l.k === 'altro' ? l : ({ ...l, sotto: 'Dai titoli dell’indice · ' + l.sotto.split(' · ')[1] }))];
     if (cosa === 'quiz') return [...piani, ...libri, ...mappe('Dal testo della tua mappa'), { k: 'argomento', titolo: 'Un argomento', sotto: 'Dall’indice, dalle pagine o dal tuo Drive' }, { k: 'importa', titolo: 'Quiz già pronti su Drive', sotto: 'File «… quiz» fatti fuori dall’app' }];
     if (cosa === 'carte') return [...appunti, ...mappe('Un concetto per carta, senza AI'), { k: 'mazzo', titolo: 'Le scrivo io', sotto: 'Un mazzo nuovo, carta per carta' }, { k: 'importa', titolo: 'Da file', sotto: 'Anki, Quizlet, Markdown o JSON' }];
@@ -42,6 +42,7 @@ const Crea = (() => {
   function esegui(cosa: CosaCrea, f: FonteCrea): void {
     if (f.k === 'altro') { void scegliLibro('Scegli il libro').then(l => { if (l) esegui(cosa, { k: 'libro', id: l.id, titolo: l.nome, sotto: '' }); }); return; }   // U-052
     const libro = f.id ? Stato.prendi<LibroRec>(f.id) : undefined, ap = f.id ? Stato.prendi<Appunto>(f.id) : undefined, mp = f.k === 'mappa' && f.id ? Stato.prendi<MappaRec>(f.id) : undefined;
+    if (cosa === 'mappe' && f.k === 'concetti') { void scegliLibro('Concetti di quale libro?').then(l => { if (l) { vai('appunti'); apriMappaConcetti(l.id); } }); return; }   // intervento 7
     if (cosa === 'mappe') { vai('appunti'); if (f.k === 'libro' && libro) apriMappaLibro(libro.id); else apriMappa(); return; }
     if (mp) { daMappa(cosa, mp); return; }
     if (cosa === 'quiz') {
