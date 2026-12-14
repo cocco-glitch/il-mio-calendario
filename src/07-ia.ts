@@ -667,7 +667,7 @@ const IA = (() => {
    *  Un esito incerto (timeout, 5xx, JSON illeggibile) mette in pausa breve quel modello; i doppioni li ferma il cervello («già presenti»). */
   async function invia(msgs: Msg[], r: Ruolo, o: Opz, comeJson: boolean): Promise<{ testo: string; j?: any; prov: Prov | 'claude'; modello: string; uso?: Consumo }> {
     // notte 13→14/12: con la chiave Claude dell'utente si va diretti a Claude (chunk ai-claude.js); se fallisce si ripiega sui gratuiti, solo se hanno una chiave
-    if (claude() && !o.rifatta) try { await caricaChunk('ai-claude.js', () => typeof AiClaude !== 'undefined'); return await AiClaude.invia(CLAUDE, msgs, r, o, comeJson, json); } catch (e) { if (!PROVS.some(p => chiave(p))) throw e; }
+    if (claude()) try { await caricaChunk('ai-claude.js', () => typeof AiClaude !== 'undefined'); return await AiClaude.invia(CLAUDE, msgs, r, o, comeJson, json); } catch (e) { if (!PROVS.some(p => chiave(p))) throw e; }
     await Spiega.pronta();
     const tutti = await catena(r, o.evita, o.archetipo); if (!tutti.length) throw new Error('Manca la chiave AI: inseriscila in Altro › Studio e AI › Spiegazioni AI (Claude; le gratuite Groq e Gemini sono nascoste per ora).');
     const out = o.maxOut || USCITA[r], tok = stimaTok(msgs), rota = ROTANTI.includes(r);
