@@ -159,6 +159,7 @@ const Dominio = (() => {
 
   // ---------- §5 «100% senza AI» ----------
   function senzaAI(): boolean {
+    if (IA.claude) return false;   // 14/12 fusione F2: la chiave Claude (o, dentro claude.ai, il piano) conta come AI
     try { const k = IA.tutteChiavi() as Record<string, string>; return !Object.keys(k).some(p => !!k[p]); } catch (_) { return true; }
   }
 

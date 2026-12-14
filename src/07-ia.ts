@@ -49,7 +49,7 @@ const IA = (() => {
   // ---- Chiavi (BP1 §4.1) ----
   const KK = 'imc-ai-keys', LEG: Partial<Record<Prov, string>> = { groq: 'imc-groq-chiave', gemini: 'imc-gemini-chiave' };
   const ls = (k: string): string | null => { try { return localStorage.getItem(k); } catch (_) { return null; } };
-  const CLAUDE = 'https://api.anthropic.com/v1/messages', claude = () => !!ls('imc-claude-chiave');   // notte 13→14/12: fornitore Claude a pagamento, chiave a parte (mai su Drive)
+  const CLAUDE = 'https://api.anthropic.com/v1/messages', claude = () => !!ls('imc-claude-chiave') || !!claudeRuntime();   // 14/12 F2: dentro claude.ai il motore è `sample` (chunk artefatto.js), senza chiave   // notte 13→14/12: fornitore Claude a pagamento, chiave a parte (mai su Drive)
   const lsScrivi = (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (_) { /* */ } };
   function archivio(): { v: 2; chiavi: Partial<Record<Prov, string>> } | null {
     try { const j = JSON.parse(ls(KK) || 'null'); return j && j.v === 2 && j.chiavi ? j : null; } catch (_) { return null; }
@@ -649,6 +649,8 @@ const IA = (() => {
    *  Un esito incerto (timeout, 5xx, JSON illeggibile) mette in pausa breve quel modello; i doppioni li ferma il cervello («già presenti»). */
   async function invia(msgs: Msg[], r: Ruolo, o: Opz, comeJson: boolean): Promise<{ testo: string; j?: any; prov: Prov | 'claude'; modello: string; uso?: Consumo }> {
     // notte 13→14/12: con la chiave Claude dell'utente si va diretti a Claude (chunk ai-claude.js); se fallisce si ripiega sui gratuiti, solo se hanno una chiave
+    // 14/12 fusione F2: dentro claude.ai l'unico motore è `sample` (i gratuiti sono bloccati dal visore); «Rigenera» passa di qui senza cache
+    if (claudeRuntime()) { await caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined'); return await Artefatto.invia(msgs, r, o, comeJson, json); }
     if (claude() && !o.rifatta) try { await caricaChunk('ai-claude.js', () => typeof AiClaude !== 'undefined'); return await AiClaude.invia(CLAUDE, msgs, r, o, comeJson, json); } catch (e) { if (!PROVS.some(p => chiave(p))) throw e; }
     await Spiega.pronta();
     const tutti = await catena(r, o.evita, o.archetipo); if (!tutti.length) throw new Error('Manca la chiave AI: inseriscila in Altro › Studio e AI › Spiegazioni AI (Claude; le gratuite Groq e Gemini sono nascoste per ora).');

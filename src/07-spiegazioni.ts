@@ -193,6 +193,11 @@ const Spiega = (() => {
   // ---- Altro → Spiegazioni AI ----
   /** Riquadro della chiave Claude: vive nel chunk ai-claude.js, qui solo il posto. */
   function campoClaude(): HTMLElement {
+    if (IN_ARTEFATTO) {   // 14/12 fusione F2: dentro claude.ai niente chiave, il riquadro del motore `sample` (chunk artefatto.js)
+      const p = h('div.tenue.piccolo', null, '… motore Claude');
+      caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined').then(() => p.replaceWith(Artefatto.pannello()), () => { p.textContent = 'Il riquadro del motore Claude non si è caricato.'; });
+      return p;
+    }
     const posto = h('div.tenue.piccolo', null, '… chiave Claude');
     caricaChunk('ai-claude.js', () => typeof AiClaude !== 'undefined').then(() => posto.replaceWith(AiClaude.campo(IA.CLAUDE)), () => { posto.textContent = 'Il riquadro della chiave Claude non si è caricato: serve la connessione la prima volta.'; });
     return posto;
@@ -200,9 +205,9 @@ const Spiega = (() => {
   function sezione(): HTMLElement {
     const n = Stato.tutti<Spiegazione>('spiegazione').length;
     return Object.assign(scheda('Spiegazioni AI',
-      h('div.tenue.piccolo', null, 'Spiegazioni, quiz e assistente usano l\'AI. Con la tua chiave Claude (Anthropic) l\'app usa Claude. Le spiegazioni si salvano su Drive.'),
+      h('div.tenue.piccolo', null, IN_ARTEFATTO ? 'Spiegazioni, quiz e assistente usano Claude, dal tuo piano.' : 'Spiegazioni, quiz e assistente usano l\'AI. Con la tua chiave Claude (Anthropic) l\'app usa Claude. Le spiegazioni si salvano su Drive.'),
       campoClaude(),   // notte 13→14/12 (utente): chiave Claude in primo piano, le gratuite nascoste per ora (funzionano ancora se salvate)
-      h('details.chiavi-gratuite', null, h('summary', null, 'Chiavi gratuite (Groq, Gemini) · nascoste per ora'),
+      IN_ARTEFATTO ? null : h('details.chiavi-gratuite', null, h('summary', null, 'Chiavi gratuite (Groq, Gemini) · nascoste per ora'),
         h('div.tenue.piccolo', null, 'Se lo accetti, la chiave Groq ha una copia sul tuo Drive (file privato). La chiave Claude resta su questo dispositivo.'),
         IA.campoChiave('groq'),   // U-113 (R16): una sola interfaccia per le chiavi, la stessa della guida nel foglio della coda
         IA.campoChiave('gemini'),
