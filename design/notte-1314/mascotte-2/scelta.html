@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="it" data-tema="chiaro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forma definitiva · Mascotte</title>
+<meta name="description" content="Tre candidate per la forma definitiva della mascotte Bussola, con tutte le reazioni a 24, 56 e 96 px in chiaro e scuro.">
+<meta property="og:title" content="Mascotte «Bussola» · forma definitiva">
+<meta property="og:description" content="Segnalibro, Robusta e Manine a confronto, pro e contro, e la raccomandazione.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="foto/scelta-1280.png">
+<!-- Mockup statico (14/12/2026): non fa parte dell'app. -->
+<link rel="stylesheet" href="m2.css">
+<style>
+.tre{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:12px}
+.cand{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r-card);padding:16px;display:flex;flex-direction:column;gap:8px;color:var(--t1);text-decoration:none}
+.cand.consigliata{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.cand .testa-c{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.cand h3{font-size:21px}
+.cand .lett{font-family:var(--mono);font-size:13px;color:var(--t2)}
+.duo{display:grid;grid-template-columns:1fr 1fr;border-radius:10px;overflow:hidden;border:1px solid var(--linea)}
+.duo>div{display:grid;place-items:center;padding:16px 4px 8px;background:var(--bg)}
+.campioni{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.campioni i{width:20px;height:20px;border-radius:5px;border:1px solid var(--linea-forte)}
+.campioni span{font-size:13px;color:var(--t2);margin-left:4px}
+.consiglio{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start;background:var(--sup);border:1px solid var(--acc);border-radius:var(--r-card);padding:16px;margin-top:12px;max-width:820px}
+@media (max-width:520px){.consiglio{grid-template-columns:1fr}.consiglio>.m2-posto{justify-self:center}}
+.consiglio h3{font-size:22px;margin-bottom:6px}
+.consiglio ol,.consiglio ul{padding-left:20px;margin:6px 0 8px}
+.consiglio li{margin:4px 0}
+.pc{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0}
+.pc>div{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r-card);padding:12px 16px}
+.pc h3{font-size:17px;display:flex;align-items:center;gap:6px}
+.pc .pro h3 .icona{color:var(--ok)}
+.pc .contro h3 .icona{color:var(--err)}
+.pc ul{padding-left:20px;margin:6px 0 4px;font-size:15px}
+.pc li{margin:4px 0}
+.nel-tasto{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.nel-tasto>div{display:flex;align-items:center;gap:8px;background:var(--bg);color:var(--t1);border:1px solid var(--linea-forte);border-radius:var(--r-card);padding:6px 12px 6px 6px;font-size:14px}
+.nel-tasto .bt{width:48px;height:48px;border-radius:50%;border:1px solid var(--linea-forte);background:var(--sup);display:grid;place-items:center}
+.pannelli{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.pannello{background:var(--bg);color:var(--t1);border:1px solid var(--linea-forte);border-radius:var(--r-card);padding:12px}
+.pannello h3{font-size:17px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.pannello h3 span{font-family:var(--ui);font-size:13px;color:var(--t2);font-weight:400}
+.celle{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:8px}
+.cella{display:grid;grid-template-columns:96px 56px 24px;grid-template-rows:auto 1fr;gap:4px 12px;align-items:end;justify-content:start;background:var(--sup);border:1px solid var(--linea);border-radius:10px;padding:8px 12px 12px;text-align:left;cursor:pointer;color:var(--t1);width:100%;min-height:44px}
+.cella b{grid-column:1 / -1;font-weight:500;font-size:14px}
+.cella .m2-posto{display:grid;place-items:end center;padding-top:14px}
+.cella:active{background:var(--sup2)}
+.sez-cand{padding:32px 0 8px;border-top:1px solid var(--linea)}
+.sez-cand h2{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.azioni-c{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+</style>
+</head>
+<body>
+<header class="testata"><div class="riga">
+ <a class="btn btn--ico" href="index.html" aria-label="Indice del catalogo" data-ico="indietro"></a>
+ <h1><span data-m2="neutra" data-misura="28" data-decor></span><span class="tt">Forma definitiva</span></h1>
+ <button class="btn btn--ico" id="b-tema" aria-pressed="false" aria-label="Tema scuro"></button>
+ <button class="btn btn--ico" id="b-moto" aria-pressed="false" aria-label="Movimento ridotto"></button>
+</div></header>
+
+<main class="pagina">
+<section>
+ <p class="occhiello">4 · Forma definitiva</p>
+ <h2>Tre candidate, una scelta</h2>
+ <p class="intro">Ogni candidata è una forma con una palette. Sotto, per ognuna, tutte le reazioni in chiaro e in scuro, a 96, 56 e 24 px. Tocca una cella per vederla muoversi.</p>
+ <div class="tre" id="tre"></div>
+</section>
+
+<section>
+ <h2>La mia raccomandazione</h2>
+ <div class="consiglio">
+  <span data-m2="traguardo" data-misura="96" data-tocco></span>
+  <div>
+   <h3>A · Segnalibro in Carta petrolio</h3>
+   <ol>
+    <li><b>È riconoscibile come «nostra»:</b> il nastro giallo è il segnalibro dei PDF e l'evidenziatore dell'app. Le altre due potrebbero stare in qualsiasi app.</li>
+    <li><b>Si legge a 24 px</b> con l'inquadratura «piccola» (tratti spessi della Robusta, nastro pieno): la sagoma resta una bussola con la coda.</li>
+    <li><b>Colori già nei token</b> di «Carta ed evidenziatore»: niente palette nuova da aggiungere e provare.</li>
+    <li><b>Una sola parte in più</b> da muovere (il nastro), contro due mani con 10 pose: meno da disegnare, meno da tenere coerente.</li>
+   </ol>
+   <p class="tenue" style="margin:0">Da Robusta prende i tratti spessi sotto i 40 px; da Manine niente: per «Fammelo vedere» basta la freccia dello stato «Indica».</p>
+  </div>
+ </div>
+</section>
+<div id="candidate"></div>
+</main>
+<script src="m2.js"></script>
+<script>
+(function () {
+  const I = M2.ico;
+  const CAND = [
+    { k: 'A', forma: 'segnalibro', pal: 'petrolio', nome: 'Segnalibro in Carta petrolio', consigliata: true,
+      pro: ['Dice «studio» da sola: il nastro è il segnalibro dei PDF, giallo come l\'evidenziatore.', 'Il nastro si muove (dondola quando è felice, cade quando dorme): espressione in più senza segni in più.', 'Palette già allineata ai token: petrolio come l\'accento, giallo come il premio.', 'Nel lettore PDF sta bene accanto alla linguetta «p. 42».'],
+      contro: ['A 24 px il nastro allunga la sagoma: serve l\'inquadratura «piccola», già prevista.', 'Stella e nastro sono due gialli vicini a quello della linguetta: nel lettore va controllato che non si confondano.', 'In scuro il giallo è l\'unico colore pieno sullo schermo: il tasto va tenuto a 56 px, non di più.'] },
+    { k: 'B', forma: 'robusta', pal: 'inchiostro', nome: 'Robusta in Inchiostro',
+      pro: ['La più leggibile a 24 px: anello spesso, nessun dettaglio fine.', 'L\'anello d\'inchiostro non compete con il petrolio dei pulsanti: sta bene su ogni schermata.', 'Nessuna parte in più da animare: la più economica da tenere coerente.'],
+      contro: ['Sembra un\'icona più che un personaggio: meno calore.', 'In scuro l\'anello chiaro pesa più del testo vicino.', 'Palette nuova (12): va aggiunta alle 11 e provata in tutte le schermate.'] },
+    { k: 'C', forma: 'manine', pal: 'teal', nome: 'Manine in Teal petrolio',
+      pro: ['La più espressiva: mano all\'orecchio quando ascolta, al mento quando pensa, indica nel «Fammelo vedere».', 'Il teal chiaro è allegro e resta nella famiglia del petrolio.'],
+      contro: ['A 24 px le mani diventano due puntini: le pose non si leggono più.', 'La sagoma cambia a ogni stato: il tasto «balla» di più, e ci sono 10 pose da disegnare e controllare.', 'La stella menta perde il legame con il giallo dell\'evidenziatore; il teal chiaro ha poco contrasto sulla carta.'] },
+  ];
+  const sw = (p, t) => { const v = M2.PALETTE[p][t]; return ['corpo', 'dett', 'acc', 'viso', 'linea'].map(k => '<i style="background:' + v[k] + '" title="' + k + ' ' + v[k] + '"></i>').join(''); };
+
+  document.getElementById('tre').innerHTML = CAND.map(c =>
+    '<a class="cand' + (c.consigliata ? ' consigliata' : '') + '" href="#cand-' + c.k + '"><div class="testa-c"><h3>' + c.k + ' · ' + c.nome + '</h3>' + (c.consigliata ? '<span class="etichetta">consigliata</span>' : '') + '</div>' +
+    '<div class="duo"><div data-tema="chiaro" data-pal="' + c.pal + '"><span data-m2="felice" data-forma="' + c.forma + '" data-misura="80" data-decor></span></div><div data-tema="scuro" data-pal="' + c.pal + '"><span data-m2="felice" data-forma="' + c.forma + '" data-misura="80" data-decor></span></div></div>' +
+    '<div class="campioni" aria-label="Palette ' + M2.PALETTE[c.pal].nome + '">' + sw(c.pal, 'chiaro') + '<span>' + M2.PALETTE[c.pal].nome + ' · ' + M2.PALETTE[c.pal].nota + '</span></div></a>').join('');
+
+  document.getElementById('candidate').innerHTML = CAND.map(c => {
+    const pannello = t => '<div class="pannello" data-tema="' + t + '" data-pal="' + c.pal + '"><h3>' + (t === 'chiaro' ? 'Chiaro' : 'Scuro') + '<span>96 · 56 · 24 px</span></h3><div class="celle">' +
+      M2.STATI.map(s => '<button class="cella" type="button" aria-label="Riproduci ' + s.nome + ', ' + c.nome + ', tema ' + t + '"><b>' + s.nome + '</b>' +
+        [96, 56, 24].map(n => '<span data-m2="' + s.id + '" data-forma="' + c.forma + '" data-misura="' + n + '" data-decor></span>').join('') + '</button>').join('') + '</div></div>';
+    return '<section class="sez-cand" id="cand-' + c.k + '"><p class="occhiello">Candidata ' + c.k + (c.consigliata ? ' · consigliata' : '') + '</p><h2>' + c.nome + '</h2>' +
+      '<div class="campioni">' + sw(c.pal, 'chiaro') + '<span>chiaro</span>' + sw(c.pal, 'scuro') + '<span>scuro · ' + M2.PALETTE[c.pal].nome + '</span></div>' +
+      '<div class="pc"><div class="pro"><h3>' + I('spunta') + 'Pro</h3><ul>' + c.pro.map(x => '<li>' + x + '</li>').join('') + '</ul></div><div class="contro"><h3>' + I('x') + 'Contro</h3><ul>' + c.contro.map(x => '<li>' + x + '</li>').join('') + '</ul></div></div>' +
+      '<div class="nel-tasto">' + ['chiaro', 'scuro'].map(t => '<div data-tema="' + t + '" data-pal="' + c.pal + '"><span class="bt"><span data-m2="neutra" data-forma="' + c.forma + '" data-misura="28" data-decor></span></span>Nel tasto di Oggi · ' + t + '</div>').join('') + '</div>' +
+      '<div class="azioni-c"><button class="btn" type="button" data-tutte="' + c.k + '">' + I('play') + 'Riproduci tutte</button></div>' +
+      '<div class="pannelli">' + pannello('chiaro') + pannello('scuro') + '</div></section>';
+  }).join('');
+
+  // palette per tema: valori espliciti sul contenitore (non dipendono dal tema della pagina)
+  document.querySelectorAll('[data-pal]').forEach(el => M2.palette(el, el.dataset.pal, el.dataset.tema));
+  M2.avvia();
+
+  function suona(cella) {
+    M2.gioca(cella);
+    const id = cella.querySelector('.m2').dataset.stato;
+    if (!M2.PER_ID[id].ms) setTimeout(() => M2.gioca(cella, false), 1600);
+  }
+  document.addEventListener('click', e => {
+    const c = e.target.closest('.cella'); if (c) suona(c);
+    const t = e.target.closest('[data-tutte]'); if (t) document.querySelectorAll('#cand-' + t.dataset.tutte + ' .cella').forEach(suona);
+  });
+})();
+</script>
+</body>
+</html>

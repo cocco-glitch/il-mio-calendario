@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="it" data-tema="chiaro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La mascotte nelle schermate · Mascotte</title>
+<meta name="description" content="La mascotte Bussola dentro Oggi, Studio, Biblioteca, lettore PDF, quiz, flashcard e impostazioni, in chiaro e scuro.">
+<meta property="og:title" content="Mascotte «Bussola» · nelle schermate">
+<meta property="og:description" content="Dove sta il tasto, come non copre i contenuti, il menu tenuto premuto.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="foto/schermate-oggi.png">
+<!-- Mockup statico (14/12/2026): non fa parte dell'app. -->
+<link rel="stylesheet" href="m2.css">
+<style>
+.comandi{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:12px 0 0}
+.indice{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.indice a{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--linea-forte);border-radius:var(--r-pill);text-decoration:none;color:var(--t1);background:var(--sup)}
+.schermata{padding:32px 0 8px;border-top:1px solid var(--linea);scroll-margin-top:64px}
+.schermata h2{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.schermata .intro b{color:var(--t1)}
+.misure{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+
+/* ---------- dentro il telefono ---------- */
+.tel{grid-template-rows:1fr auto}
+.tel.con-dock{grid-template-rows:1fr auto auto}
+.tel.lettore{grid-template-rows:auto 1fr auto}
+.tel .vista{padding:16px 16px 88px}
+.tel.con-dock .vista,.tel.lettore .vista,.tel.senza-tasto .vista{padding-bottom:16px}
+.meta{font-size:var(--t-1);color:var(--t2)}
+.titolo{font-family:var(--tit);font-size:var(--t-4);font-weight:500;line-height:1.15}
+.h2{font-family:var(--tit);font-size:var(--t-3);font-weight:500;line-height:1.25}
+.sotto{color:var(--t2);font-size:15px}
+.ico-btn{width:44px;height:44px;display:inline-grid;place-items:center;border:0;background:transparent;color:var(--t2);border-radius:var(--r-ctl);cursor:pointer;flex:none}
+.tel .btn{min-height:48px;border:0;background:var(--acc);color:var(--su-acc);padding:0 20px}
+.tel .btn.testo{background:transparent;color:var(--acc-testo);padding:0 12px}
+.tel .btn.tenue{background:var(--sup2);color:var(--t1)}
+.testa-app{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:16px}
+.testa-app .azioni{display:flex;margin:-8px -10px 0 0}
+.carta{position:relative;background:var(--sup);border:1px solid var(--linea);border-radius:var(--r-card);padding:16px}
+.linguetta{position:absolute;top:-1px;right:16px;padding:4px 10px 6px;background:var(--evid);color:var(--su-evid);border-radius:0 0 6px 6px;font-size:var(--t-1);font-weight:500;font-variant-numeric:tabular-nums}
+.sezione{font-size:var(--t-1);color:var(--t2);margin:0 0 4px;font-weight:500}
+.agenda{list-style:none;margin:0;padding:0}
+.agenda li{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--linea);align-items:baseline}
+.agenda li:first-child{border-top:0}
+.agenda .ora{font-size:15px;color:var(--t2)}
+.agenda .cosa{font-size:15px}
+.agenda small{display:block;color:var(--t2);font-size:var(--t-1)}
+.esame-alto{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.esame-giorni{display:flex;align-items:baseline;gap:8px}
+.esame-giorni .n{font-family:var(--tit);font-size:var(--t-6);line-height:1;font-weight:500}
+.righello{position:relative;height:40px;margin-top:12px}
+.righello .passi{position:absolute;left:0;right:0;top:2px;height:14px;display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.righello .passo{border-radius:3px;background:var(--sup2);overflow:hidden;position:relative}
+.righello .passo i{position:absolute;inset:0;background:var(--evid);transform-origin:left}
+[data-tema=chiaro] .righello .passo i{background:#ffd84a}
+.righello .tacche{position:absolute;left:0;right:0;top:22px;height:18px;display:flex;justify-content:space-between}
+.righello .tacche s{width:1px;height:6px;background:var(--t3);text-decoration:none}
+.righello .tacche s.lunga{height:10px;background:var(--t1)}
+.righello .oggi{position:absolute;top:-4px;bottom:14px;width:2px;background:var(--t1);border-radius:2px;left:46%}
+.schede{display:grid;grid-template-columns:repeat(5,1fr);background:var(--sup);border-top:1px solid var(--linea);padding:6px 4px 8px;position:relative;z-index:2}
+.schede span{font-size:12px;color:var(--t2);display:grid;justify-items:center;gap:2px;padding:6px 0;border-radius:var(--r-ctl)}
+.schede span[aria-current=page]{color:var(--acc-testo);background:var(--sup2)}
+/* dock di Oggi: la mascotte prende il posto della barra «Chiedi o aggiungi…» */
+.dock{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg);border-top:1px solid var(--linea);position:relative;z-index:3}
+.dock .masc-tasto{position:static;box-shadow:none;width:52px;height:52px}
+.dock .campo{flex:1;min-width:0;min-height:52px;border:1px solid var(--linea-forte);border-radius:var(--r-card);background:var(--sup);padding:6px 12px;display:flex;flex-direction:column;justify-content:center}
+.dock .campo b{font-weight:500;font-size:15px}
+.dock .campo span{font-size:12px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock .mic{width:52px;height:52px;border-radius:50%;border:0;background:var(--acc);color:var(--su-acc);display:grid;place-items:center;flex:none}
+/* Studio */
+.step{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--linea)}
+.step:first-of-type{border-top:0}
+.step .pall{width:24px;height:24px;border-radius:50%;border:2px solid var(--t3);display:grid;place-items:center}
+.step.fatto .pall{background:var(--acc);border-color:var(--acc);color:var(--su-acc)}
+.step.fatto .pall svg{width:14px;height:14px;stroke-width:2.4}
+.step.ora .pall{border-color:var(--acc)}
+.step.ora .pall::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.step small{display:block;font-size:var(--t-1);color:var(--t2)}
+.tessere{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.tessera{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r-card);padding:12px;min-height:88px;display:flex;flex-direction:column;gap:4px}
+.tessera .icona{color:var(--acc-testo)}
+.tessera b{font-weight:500}
+.tessera span{font-size:var(--t-1);color:var(--t2)}
+/* Biblioteca */
+.filtri{display:flex;gap:6px;margin-bottom:12px}
+.filtri span{min-height:36px;display:inline-flex;align-items:center;padding:0 12px;border-radius:var(--r-pill);border:1px solid var(--linea-forte);font-size:14px}
+.filtri span[aria-current=true]{background:var(--t1);color:var(--bg);border-color:var(--t1)}
+.libro{display:grid;grid-template-columns:40px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--linea);align-items:center}
+.libro:first-of-type{border-top:0}
+.dorso{width:40px;height:56px;border-radius:3px 6px 6px 3px;border:1px solid var(--linea-forte);position:relative}
+.dorso::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:1px;background:rgba(0,0,0,.18)}
+.libro b{font-weight:500;font-size:15px;display:block;line-height:1.3}
+.libro small{font-size:var(--t-1);color:var(--t2);display:block}
+.avanz{height:4px;border-radius:2px;background:var(--sup2);margin-top:6px;overflow:hidden}
+.avanz i{display:block;height:100%;background:var(--acc);transform-origin:left}
+/* Lettore */
+.barra-lett{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 4px;background:var(--sup);border-bottom:1px solid var(--linea)}
+.barra-lett .tt{flex:1;min-width:0}
+.barra-lett b{display:block;font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foglio-pdf{position:relative;background:var(--sup);margin:12px;border-radius:4px;border:1px solid var(--linea);padding:16px 16px;font-family:var(--tit);font-size:17px;line-height:1.55;height:calc(100% - 24px);overflow:hidden}
+.foglio-pdf h3{font-family:var(--tit);font-size:20px;font-weight:500;margin:0 0 8px}
+.foglio-pdf p{margin:0 0 10px}
+.foglio-pdf .pg{position:absolute;top:8px;right:12px;font-family:var(--ui);font-size:12px;color:var(--t2)}
+.foglio-pdf mark{background:var(--evid);color:var(--su-evid);padding:1px 0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.foglio-pdf .sel{position:relative}
+.maniglia{position:absolute;width:2px;height:22px;background:var(--acc)}
+.maniglia::after{content:"";position:absolute;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.maniglia.a{left:-2px;top:0}.maniglia.a::after{top:-8px}
+.maniglia.b{right:-2px;bottom:-2px}.maniglia.b::after{bottom:-8px}
+.selbar{position:absolute;left:12px;right:12px;z-index:5;background:var(--sup);border:1px solid var(--linea-forte);border-radius:var(--r-card);box-shadow:var(--ombra);font-family:var(--ui);font-size:14px;transform-origin:top center;animation:m2-nasce 180ms var(--curva)}
+.selbar .azz{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--linea)}
+.selbar .azz span{min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--t1)}
+.selbar .propone{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 10px}
+.selbar .propone .btn{flex:1;min-height:44px;padding:0 12px;font-size:15px}
+.selbar .nota-sel{margin:0;padding:0 10px 8px 46px;font-size:13px;color:var(--t2);line-height:1.3}
+.piede-lett{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;background:var(--sup);border-top:1px solid var(--linea)}
+.piede-lett .pp{font-size:14px;color:var(--t2)}
+.tel.lettore .masc-tasto{bottom:76px}
+/* Quiz */
+.q-testa{display:flex;align-items:center;gap:8px;margin:-8px -8px 12px}
+.q-avanz{flex:1;display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.q-avanz i{height:10px;width:1px;justify-self:center;background:var(--t3)}
+.q-avanz i.fatto{background:var(--t1);box-shadow:0 0 0 4px var(--evid)}
+.q-avanz i.ora{height:14px;background:var(--acc)}
+.q-conto{font-size:var(--t-1);color:var(--t2)}
+.q-dove{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.q-dove .linguetta{position:static;border-radius:4px;padding:2px 8px}
+.domanda{font-family:var(--tit);font-size:19px;line-height:1.35;font-weight:500;margin-bottom:12px}
+.domanda mark{background:var(--evid);color:var(--su-evid);padding:0 2px;border-radius:2px}
+.risposte{list-style:none;margin:0 0 12px;padding:0;border-top:1px solid var(--linea)}
+.risp{display:grid;grid-template-columns:28px 1fr;align-items:center;gap:10px;min-height:48px;padding:6px 4px;border-bottom:1px solid var(--linea);font-size:15px}
+.risp .lett{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--t3);font-size:var(--t-1);font-weight:500;color:var(--t2)}
+.certezza .seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--sup2);border-radius:var(--r-ctl);padding:3px;gap:3px;margin-top:4px}
+.certezza span{min-height:44px;display:grid;place-items:center;border-radius:5px;font-size:14px;color:var(--t2)}
+.certezza span[aria-pressed=true]{background:var(--sup);color:var(--t1);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.spiega{margin-top:12px;width:100%;display:flex;align-items:center;gap:10px;min-height:48px;border:1px dashed var(--acc);border-radius:var(--r-ctl);background:var(--acc-tenue);color:var(--t1);padding:0 12px;font-size:15px;font-weight:500;cursor:pointer}
+.spiega .tenue{margin-left:auto;font-weight:400;font-size:13px}
+/* Flashcard */
+.fumetto-riga{display:flex;align-items:center;gap:8px;background:var(--sup2);border-radius:var(--r-card);padding:8px 12px 8px 8px;font-size:15px;margin-bottom:12px}
+.fc{position:relative;background:var(--sup);border:1px solid var(--linea);border-radius:var(--r-card);padding:20px 16px;display:flex;flex-direction:column;gap:12px;min-height:300px}
+.fc .q{font-size:15px;color:var(--t2);padding-bottom:12px;border-bottom:1px solid var(--linea)}
+.fc .a{font-family:var(--tit);font-size:var(--t-3);line-height:1.35;font-weight:500}
+.fc .linguetta{position:static;align-self:flex-start;border-radius:4px;padding:2px 8px}
+.fc .piede{margin-top:auto}
+.voti{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:16px}
+.voti span{font-size:14px;min-height:56px;border-radius:var(--r-ctl);border:1px solid var(--linea);background:var(--sup);display:grid;align-content:center;justify-items:center;padding:4px 2px}
+.voti span small{font-size:12px;color:var(--t2)}
+.voti span[aria-pressed=true]{border-color:var(--t1);box-shadow:inset 0 0 0 1px var(--t1)}
+/* Impostazioni */
+.gruppo{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r-card);margin-bottom:16px}
+.gruppo .tit-g{display:flex;align-items:center;gap:10px;padding:12px 16px 4px;font-weight:500}
+.voce-imp{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 16px;border-top:1px solid var(--linea)}
+.gruppo .tit-g+.voce-imp,.gruppo .presenta+.voce-imp{border-top:1px solid var(--linea)}
+.voce-imp .t{flex:1;min-width:0}
+.voce-imp .t small{display:block;font-size:var(--t-1);color:var(--t2)}
+.voce-imp .val{font-size:14px;color:var(--t2);text-align:right}
+.voce-imp>.icona{color:var(--t2)}
+.presenta{display:flex;gap:12px;align-items:center;padding:4px 16px 12px;font-size:14px;color:var(--t2)}
+.chiave{font-family:var(--mono);font-size:13px;font-variant-numeric:slashed-zero}
+.stato-ok{display:inline-flex;align-items:center;gap:4px;color:var(--ok);font-weight:500}
+.stato-ok svg{width:16px;height:16px;stroke-width:2.2}
+/* area riservata al tasto (si accende con «Mostra l'area del tasto») */
+.zona,.fascia{display:none;position:absolute;pointer-events:none;z-index:4}
+.mostra-area .zona,.mostra-area .fascia{display:block}
+.zona{right:8px;bottom:8px;width:72px;height:72px;border:2px dashed var(--err);border-radius:50%}
+.fascia{left:0;right:0;bottom:0;height:88px;background:repeating-linear-gradient(-45deg,transparent 0 8px,color-mix(in srgb,var(--err) 14%,transparent) 8px 10px);border-top:1px dashed var(--err)}
+.fascia span{position:absolute;left:12px;top:6px;font-size:12px;font-weight:500;color:var(--err);background:var(--bg);padding:0 4px;border-radius:4px}
+.tel.lettore .zona{bottom:68px}
+.tel.lettore .fascia,.tel.con-dock .fascia,.tel.senza-tasto .fascia,.tel.con-dock .zona,.tel.senza-tasto .zona{display:none}
+/* avviso dentro il telefono */
+.avviso{position:absolute;left:12px;right:12px;bottom:12px;z-index:8;background:var(--t1);color:var(--bg);border-radius:var(--r-card);padding:12px 14px;font-size:14px;display:flex;gap:10px;align-items:center;animation:m2-nasce 180ms var(--curva);transform-origin:bottom right}
+</style>
+</head>
+<body>
+<header class="testata"><div class="riga">
+ <a class="btn btn--ico" href="index.html" aria-label="Indice del catalogo" data-ico="indietro"></a>
+ <h1><span data-m2="neutra" data-misura="28" data-decor></span><span class="tt">Nelle schermate</span></h1>
+ <button class="btn btn--ico" id="b-tema" aria-pressed="false" aria-label="Tema scuro"></button>
+ <button class="btn btn--ico" id="b-moto" aria-pressed="false" aria-label="Movimento ridotto"></button>
+</div></header>
+
+<main class="pagina">
+<section>
+ <p class="occhiello">2 · La mascotte nelle schermate</p>
+ <h2>Un tasto, sempre nello stesso posto</h2>
+ <p class="intro">Forma Segnalibro, palette 11 Carta petrolio. Ogni schermata è in chiaro e in scuro, a 360 × 740. Tocca il tasto della mascotte: risponde. Tienilo premuto (o tasto destro, o Maiusc+F10): si apre il menu delle scorciatoie.</p>
+ <div class="misure"><span class="etichetta etichetta--tenue">tasto 56 px</span><span class="etichetta etichetta--tenue">16 px dai bordi</span><span class="etichetta etichetta--tenue">88 px liberi in fondo alle liste</span><span class="etichetta etichetta--tenue">quiz e flashcard: nell'intestazione, 44 px</span></div>
+ <div class="comandi">
+  <button class="btn" id="b-area" aria-pressed="false" data-ico="occhio">Mostra l'area del tasto</button>
+ </div>
+ <nav class="indice" aria-label="Schermate">
+  <a href="#oggi">Oggi</a><a href="#studio">Studio</a><a href="#biblioteca">Biblioteca</a><a href="#lettore">Lettore PDF</a><a href="#quiz">Quiz</a><a href="#flashcard">Flashcard</a><a href="#impostazioni">Impostazioni</a><a href="#menu">Menu tenuto premuto</a>
+ </nav>
+</section>
+<div id="schermate"></div>
+</main>
+<script src="m2.js"></script>
+<script>
+(function () {
+  const I = M2.ico;
+  const m = (stato, misura, extra) => '<span data-m2="' + stato + '" data-misura="' + misura + '"' + (extra || '') + '></span>';
+  const tasto = (stato) => '<button class="masc-tasto" type="button" aria-label="Mascotte: tocca per chiedere, tieni premuto per le scorciatoie">' + m(stato || 'neutra', 44, ' data-decor') + '</button>';
+  const tastoTesta = (stato) => '<button class="masc-tasto masc-tasto--testa" type="button" aria-label="Mascotte: tocca per chiedere, tieni premuto per le scorciatoie">' + m(stato || 'neutra', 36, ' data-decor data-piccola="si"') + '</button>';
+  const zona = '<span class="zona" aria-hidden="true"></span><span class="fascia" aria-hidden="true"><span>88 px liberi</span></span>';
+  function schede(att) {
+    return '<nav class="schede" aria-label="Sezioni">' + [['oggi', 'Oggi'], ['cal', 'Calendario'], ['studio', 'Studio'], ['appunti', 'Appunti'], ['altro', 'Altro']]
+      .map(([k, n]) => '<span' + (k === att ? ' aria-current="page"' : '') + '>' + I(k) + n + '</span>').join('') + '</nav>';
+  }
+  const testa = (meta, titolo, icone) => '<header class="testa-app"><div><p class="meta">' + meta + '</p><h3 class="titolo">' + titolo + '</h3></div><div class="azioni">' + (icone || []).map(([n, l]) => '<span class="ico-btn" aria-label="' + l + '">' + I(n) + '</span>').join('') + '</div></header>';
+
+  const SCHERMATE = [
+    { id: 'oggi', nome: 'Oggi', note: 'La barra «Chiedi o aggiungi…» diventa la <b>barra della mascotte</b>: stella a sinistra, campo al centro, microfono a destra. Qui non c\'è il tasto che galleggia: un solo ingresso per schermata.',
+      fn: () => '<div class="tel con-dock">' +
+        '<div class="vista"><div class="fondo"></div><div style="position:relative">' + testa('Lunedì 14 dicembre', 'Oggi', [['cerca', 'Cerca'], ['campana', 'Promemoria']]) +
+        '<section style="margin-bottom:16px"><div class="esame-alto"><div class="esame-giorni"><span class="n">27</span><span class="sotto">giorni all\'esame</span></div><p class="meta">Fisiologia · 10 gen</p></div>' +
+        '<div class="righello" role="img" aria-label="Step 4 di 7"><div class="passi">' + [1, 1, 1, .5, 0, 0, 0].map(r => '<span class="passo"><i style="transform:scaleX(' + r + ')"></i></span>').join('') + '</div><div class="tacche">' + Array.from({ length: 29 }, (_, i) => '<s class="' + (i % 7 ? '' : 'lunga') + '"></s>').join('') + '</div><span class="oggi"></span></div>' +
+        '<p class="sotto"><b style="color:var(--t1)">Step 4 di 7</b> · un giorno avanti sul piano</p></section>' +
+        '<section class="carta" style="margin-bottom:20px"><p class="meta">Adesso · 25 min</p><span class="linguetta">p. 42</span><h3 class="h2">Potenziale d\'azione</h3><p class="sotto" style="margin:4px 0 16px">Fisiologia, cap. 4 · 12 domande dal libro</p><div style="display:flex;gap:8px"><span class="btn" style="flex:1">Studia</span><span class="btn testo">Altra durata</span></div></section>' +
+        '<h3 class="sezione">In calendario</h3><ul class="agenda"><li><span class="ora">09:00</span><span class="cosa">Lezione di anatomia<small>Aula 3 · fino alle 11:00</small></span></li><li><span class="ora">15:30</span><span class="cosa">Flashcard<small>14 in scadenza oggi</small></span></li><li><span class="ora">18:00</span><span class="cosa">Ripasso di biochimica<small>Glicolisi · 40 min</small></span></li></ul>' +
+        '</div></div>' +
+        '<div class="dock">' + tasto() + '<div class="campo"><b>Chiedi, aggiungi o parla</b><span>Es. «sposta il ripasso a giovedì»</span></div><button class="mic" type="button" aria-label="Parla alla mascotte">' + I('mic') + '</button></div>' +
+        schede('oggi') + '</div>' },
+    { id: 'studio', nome: 'Studio', note: 'Il tasto galleggia in basso a destra, 16 px sopra la barra delle schede. L\'elenco finisce con <b>88 px liberi</b>: scorrendo fino in fondo, l\'ultima tessera resta sempre sopra il tasto.',
+      fn: () => '<div class="tel"><div class="vista"><div class="fondo"></div><div style="position:relative">' + testa('Fisiologia · esame tra 27 giorni', 'Studio', [['cerca', 'Cerca']]) +
+        '<section class="carta" style="padding:8px 16px"><p class="sezione" style="margin-top:4px">Step del piano</p>' +
+        '<div class="step fatto"><span class="pall">' + I('spunta') + '</span><span>Membrana e trasporti<small>Fatto · 9 dic</small></span><span class="meta">3/3</span></div>' +
+        '<div class="step fatto"><span class="pall">' + I('spunta') + '</span><span>Potenziale di riposo<small>Fatto · 12 dic</small></span><span class="meta">2/2</span></div>' +
+        '<div class="step ora"><span class="pall"></span><span>Potenziale d\'azione<small>Oggi · 25 min</small></span><span class="meta">1/3</span></div>' +
+        '<div class="step"><span class="pall"></span><span>Sinapsi<small>Da mercoledì</small></span><span class="meta">0/4</span></div></section>' +
+        '<div class="tessere"><div class="tessera">' + I('quiz') + '<b>Quiz</b><span>12 domande pronte</span></div><div class="tessera">' + I('carte') + '<b>Flashcard</b><span>14 da ripassare</span></div>' +
+        '<div class="tessera">' + I('errori') + '<b>Errori</b><span>18 da rivedere</span></div><div class="tessera">' + I('timer') + '<b>Simulazione</b><span>30 domande · 45 min</span></div></div>' +
+        '</div>' + tasto() + zona + '</div>' + schede('studio') + '</div>' },
+    { id: 'biblioteca', nome: 'Biblioteca', note: 'Stesso tasto, stesso posto. Nella lista dei libri il tasto copre solo i 88 px vuoti in fondo; la percentuale di lettura resta allineata a sinistra, lontana dal tasto.',
+      fn: () => {
+        const libri = [['Fisiologia medica', 'Conti · cap. 4 di 12', 42, 610, '#0f6e78'], ['Principi di biochimica', 'Nelson, Cox · cap. 14', 318, 1120, '#b5651d'], ['Anatomia umana', 'Martini · cap. 2', 64, 980, '#6b4e9b'],
+          ['Istologia', 'Ross, Pawlina · finito', 540, 540, '#2f6f3e'], ['Chimica', 'Kotz · cap. 9', 211, 760, '#8a2b2b']];
+        return '<div class="tel"><div class="vista"><div class="fondo"></div><div style="position:relative">' + testa('5 libri · 2 in lettura', 'Biblioteca', [['cerca', 'Cerca'], ['piu', 'Aggiungi un PDF']]) +
+          '<div class="filtri"><span aria-current="true">Tutti</span><span>In lettura</span><span>Finiti</span></div>' +
+          libri.map(([t, a, p, n, c]) => '<div class="libro"><span class="dorso" style="background:' + c + '"></span><span><b>' + t + '</b><small>' + a + '</small><span class="avanz"><i style="transform:scaleX(' + (p / n).toFixed(2) + ')"></i></span><small>p. ' + p + ' di ' + n + '</small></span></div>').join('') +
+          '</div>' + tasto() + zona + '</div>' + schede('studio') + '</div>';
+      } },
+    { id: 'lettore', nome: 'Lettore PDF', note: 'Dopo una selezione la mascotte <b>non apre un secondo fumetto</b>: si aggiunge alla barra della selezione con «Quiz su questa frase». Il tasto sale sopra la barra delle pagine (76 px dal fondo).',
+      fn: () => '<div class="tel lettore">' +
+        '<div class="barra-lett"><span class="ico-btn" aria-label="Indietro">' + I('sx') + '</span><span class="tt"><b>Fisiologia medica</b><span class="meta">Cap. 4 · Il neurone</span></span><span class="ico-btn" aria-label="Indice">' + I('lista') + '</span><span class="ico-btn" aria-label="Cerca">' + I('cerca') + '</span></div>' +
+        '<div class="vista" style="padding:0"><div class="foglio-pdf"><span class="pg">p. 42</span><h3>4.3 Il potenziale d\'azione</h3>' +
+        '<p>Il potenziale di riposo di un neurone è di circa −70 mV e dipende soprattutto dalla diversa permeabilità della membrana al sodio e al potassio.</p>' +
+        '<p>Quando uno stimolo porta la membrana alla soglia, intorno a −55 mV, <span class="sel"><mark>si aprono i canali del sodio voltaggio-dipendenti e la cellula si depolarizza fino a circa +30 mV</mark><span class="maniglia a"></span><span class="maniglia b"></span></span>: è la fase ascendente del potenziale d\'azione.</p>' +
+        '<div class="selbar" role="dialog" aria-label="Frase selezionata"><div class="azz"><span>' + I('evidenzia') + 'Evidenzia</span><span>' + I('libro') + 'Definizione</span><span>' + I('copia') + 'Copia</span></div>' +
+        '<div class="propone">' + m('indica', 28, ' data-decor data-piccola="si"') + '<span class="btn">Quiz su questa frase</span></div><p class="nota-sel">3 domande dalla frase · parte solo se confermi</p></div>' +
+        '<p>Subito dopo i canali del sodio si inattivano e si aprono, più lentamente, quelli del potassio: la membrana torna verso valori negativi.</p></div>' +
+        tasto() + zona + '</div>' +
+        '<div class="piede-lett"><span class="ico-btn" aria-label="Pagina precedente">' + I('sx') + '</span><span class="pp">p. 42 di 610</span><span class="ico-btn" aria-label="Pagina successiva">' + I('dx') + '</span></div></div>' },
+    { id: 'quiz', nome: 'Quiz', note: 'Durante una domanda il tasto <b>sale nell\'intestazione</b> (44 px): non copre risposte né la fascia del verdetto. Sotto la certezza, «Spiegamelo passo passo» apre la lezione senza dire la risposta.',
+      fn: () => '<div class="tel senza-tasto"><div class="vista"><div style="position:relative">' +
+        '<div class="q-testa"><span class="ico-btn" aria-label="Chiudi il quiz">' + I('x') + '</span><div class="q-avanz" role="img" aria-label="Domanda 6 di 12">' + Array.from({ length: 12 }, (_, i) => '<i class="' + (i < 5 ? 'fatto' : i === 5 ? 'ora' : '') + '"></i>').join('') + '</div><span class="q-conto">6/12</span>' + tastoTesta() + '</div>' +
+        '<div class="q-dove"><p class="meta">Fisiologia · Potenziale d\'azione</p><span class="linguetta">p. 42</span></div>' +
+        '<h3 class="domanda">Durante la <mark>ripolarizzazione</mark> del potenziale d\'azione di un neurone, quale flusso ionico prevale?</h3>' +
+        '<ol class="risposte">' + ['Ingresso di Na⁺', 'Uscita di K⁺', 'Ingresso di Ca²⁺', 'Uscita di Cl⁻', 'Ingresso di K⁺'].map((r, i) => '<li class="risp"><span class="lett">' + 'ABCDE'[i] + '</span><span>' + r + '</span></li>').join('') + '</ol>' +
+        '<div class="certezza"><p class="meta">Quanto sei sicuro</p><div class="seg"><span>Tiro</span><span aria-pressed="true">Abbastanza</span><span>Certo</span></div></div>' +
+        '<button class="spiega" type="button">' + m('pensa', 24, ' data-decor') + 'Spiegamelo passo passo<span class="tenue">3 passi</span></button>' +
+        '</div></div>' + schede('studio') + '</div>' },
+    { id: 'flashcard', nome: 'Flashcard', note: 'Dopo «Di nuovo» la mascotte nell\'intestazione fa <b>Incoraggia</b> e lascia una riga sopra la carta, che sparisce alla carta seguente. Nessun fumetto sopra il testo.',
+      fn: () => '<div class="tel senza-tasto"><div class="vista"><div style="position:relative">' +
+        '<div class="q-testa"><span class="ico-btn" aria-label="Chiudi le flashcard">' + I('x') + '</span><p class="meta" style="flex:1">Flashcard · 8 di 14</p>' + tastoTesta('incoraggia') + '</div>' +
+        '<p class="fumetto-riga" role="status">' + m('incoraggia', 28, ' data-decor data-piccola="si"') + 'Succede. Te la ripropongo tra 1 minuto.</p>' +
+        '<article class="fc"><span class="linguetta">p. 44</span><p class="q">Perché dopo il picco la membrana torna negativa?</p><p class="a">Si chiudono i canali del sodio e si aprono quelli del potassio: il K⁺ esce e la carica interna scende.</p><p class="meta piede">Fisiologia · cap. 4</p></article>' +
+        '<div class="voti" role="group" aria-label="Come è andata"><span aria-pressed="true">Di nuovo<small>1 min</small></span><span>Difficile<small>1 g</small></span><span>Bene<small>3 g</small></span><span>Facile<small>8 g</small></span></div>' +
+        '</div></div>' + schede('studio') + '</div>' },
+    { id: 'impostazioni', nome: 'Impostazioni', note: 'Altro › Studio e AI › Claude. Sei impostazioni in vista (sotto il limite di 7): chiave, modello, interruttore della mascotte, lettura ad alta voce, voce e aspetto. Il resto sta dentro «Aspetto» e «Voce».',
+      fn: () => '<div class="tel"><div class="vista"><div style="position:relative">' +
+        '<header class="testa-app" style="align-items:center;justify-content:flex-start;gap:4px;margin-left:-8px"><span class="ico-btn" aria-label="Indietro">' + I('sx') + '</span><div><p class="meta">Altro › Studio e AI</p><h3 class="titolo">Claude</h3></div></header>' +
+        '<div class="gruppo"><div class="tit-g">' + I('chiave') + 'Chiave e modello</div>' +
+        '<div class="voce-imp"><span class="t">Chiave Claude<small class="chiave">sk-ant-…4f2a</small></span><span class="stato-ok">' + I('spunta') + 'Collegata</span></div>' +
+        '<div class="voce-imp"><span class="t">Modello<small>Per chat e lezioni</small></span><span class="val">Veloce</span>' + I('dx') + '</div></div>' +
+        '<div class="gruppo"><div class="voce-imp" style="border-top:0"><span class="t"><b style="font-weight:500">Mascotte assistente</b><small>Prova · si spegne quando vuoi</small></span><button class="interr" role="switch" aria-checked="true" aria-label="Mascotte assistente"></button></div>' +
+        '<div class="presenta">' + m('felice', 56) + '<span>Un tasto in ogni schermata. Tocca per chiedere, tieni premuto per le scorciatoie.</span></div>' +
+        '<div class="voce-imp"><span class="t">Leggi le risposte ad alta voce</span><button class="interr" role="switch" aria-checked="false" aria-label="Leggi le risposte ad alta voce"></button></div>' +
+        '<div class="voce-imp"><span class="t">Voce</span><span class="val">Alice · sistema</span>' + I('dx') + '</div>' +
+        '<div class="voce-imp"><span class="t">Aspetto</span><span class="val">Segnalibro · Carta petrolio</span>' + I('dx') + '</div></div>' +
+        '</div>' + tasto() + zona + '</div>' + schede('altro') + '</div>' },
+  ];
+
+  const VOCI_BASE = [{ t: 'Scrivi', ic: 'matita' }, { t: 'Parla', ic: 'mic' }, { t: 'Studia ora', ic: 'play' }, { t: 'Come si usa l\'app?', ic: 'salvagente' }];
+  const VOCI_PDF = [{ t: 'Scrivi', ic: 'matita' }, { t: 'Parla', ic: 'mic' }, { t: 'Quiz su questa pagina', ic: 'quiz' }, { t: 'Flashcard da questa pagina', ic: 'carte' }, { t: 'Studia ora', ic: 'play' }, { t: 'Come si usa l\'app?', ic: 'salvagente' }];
+  const menuFisso = (voci, stile, da) => '<div class="menu-lungo" role="menu" aria-label="Scorciatoie della mascotte" style="' + stile + ';--da:' + da + '"><div class="tit">' + M2.svg('neutra', { misura: 24, decor: true }) + 'Scorciatoie · tieni premuto</div>' +
+    voci.map(v => '<button type="button" role="menuitem">' + I(v.ic) + v.t + '</button>').join('') + '</div>';
+
+  const box = document.getElementById('schermate');
+  let html = '';
+  SCHERMATE.forEach(s => {
+    html += '<section class="schermata" id="' + s.id + '"><h2>' + s.nome + '</h2><p class="intro">' + s.note + '</p><div class="coppia">' +
+      ['chiaro', 'scuro'].map(t => '<div class="tel-box" data-schermata="' + s.id + '" data-voci="' + (s.id === 'lettore' ? 'pdf' : 'base') + '"><span class="didascalia">' + s.nome + ' · ' + t + '</span>' + s.fn().replace('<div class="tel', '<div data-tema="' + t + '" aria-label="' + s.nome + ', tema ' + t + '" role="group" class="tel') + '</div>').join('') +
+      '</div></section>';
+  });
+  // menu tenuto premuto: lettore (6 voci, il massimo) e Oggi (4 voci)
+  const lett = SCHERMATE[3].fn().replace(/<div class="selbar"[\s\S]*?<\/p><\/div>/, '').replace('<div class="tel', '<div data-tema="chiaro" role="group" aria-label="Menu nel lettore, tema chiaro" class="tel');
+  const oggi = SCHERMATE[0].fn().replace('<div class="tel', '<div data-tema="scuro" role="group" aria-label="Menu in Oggi, tema scuro" class="tel');
+  html += '<section class="schermata" id="menu"><h2>Menu tenuto premuto</h2><p class="intro">Le voci sono scorciatoie a cose che si fanno anche dalla chat: il tocco prolungato non si vede, quindi non è mai l\'unica strada. <b>Al massimo 6 voci</b>; nel lettore compaiono le due della pagina aperta. Il menu nasce dal tasto e si chiude con Esc o toccando fuori.</p><div class="coppia">' +
+    '<div class="tel-box"><span class="didascalia">Lettore PDF · 6 voci</span>' + lett.replace(/(<div class="piede-lett">)/, menuFisso(VOCI_PDF, 'right:16px;bottom:140px', 'bottom right') + '$1') + '</div>' +
+    '<div class="tel-box"><span class="didascalia">Oggi · 4 voci</span>' + oggi.replace(/(<div class="dock">)/, menuFisso(VOCI_BASE, 'left:12px;bottom:146px', 'bottom left') + '$1') + '</div>' +
+    '</div></section>';
+  box.innerHTML = html;
+  M2.avvia();
+
+  // menu fissi: niente animazione all'avvio delle foto
+  // tasti veri: tocco = reazione + avviso; tenuto premuto = menu
+  function avviso(tel, testo) {
+    tel.querySelectorAll('.avviso').forEach(a => a.remove());
+    const a = document.createElement('div'); a.className = 'avviso'; a.setAttribute('role', 'status');
+    a.innerHTML = M2.svg('felice', { misura: 28, decor: true, piccola: true }) + '<span>' + testo + '</span>';
+    tel.append(a); setTimeout(() => a.remove(), 2600);
+  }
+  document.querySelectorAll('.tel-box[data-schermata]').forEach(b => {
+    const tel = b.querySelector('.tel'), voci = b.dataset.voci === 'pdf' ? VOCI_PDF : VOCI_BASE;
+    tel.querySelectorAll('.masc-tasto').forEach(t => {
+      t.addEventListener('click', () => { M2.cambia(t, 'felice'); setTimeout(() => M2.cambia(t, t.closest('.q-testa') && b.dataset.schermata === 'flashcard' ? 'incoraggia' : 'neutra', false), 700); avviso(tel, 'Qui si apre la chat della mascotte (pagina «Centro operativo»).'); });
+      M2.lungo(t, voci.map(v => ({ t: v.t, ic: v.ic, f: () => avviso(tel, 'Scorciatoia: ' + v.t + '.') })), 'Scorciatoie · tieni premuto');
+    });
+    tel.querySelectorAll('.interr').forEach(x => x.addEventListener('click', () => x.setAttribute('aria-checked', x.getAttribute('aria-checked') !== 'true')));
+    const sp = tel.querySelector('.spiega');
+    if (sp) sp.addEventListener('click', () => avviso(tel, 'Si apre la lezione: «Passo 1 di 3» (pagina «Centro operativo»).'));
+    const qz = tel.querySelector('.selbar .btn');
+    if (qz) qz.addEventListener('click', () => avviso(tel, 'Proposta: 3 domande su questa frase. Parte solo se confermi.'));
+  });
+  // la barra della selezione nasce sotto la fine della frase selezionata
+  document.querySelectorAll('.foglio-pdf').forEach(f => {
+    const bar = f.querySelector('.selbar'), fine = f.querySelector('.maniglia.b');
+    if (!bar || !fine) return;
+    const rf = f.getBoundingClientRect(), rm = fine.getBoundingClientRect();
+    bar.style.top = Math.round(rm.bottom - rf.top + 14) + 'px';
+  });
+  const ba = document.getElementById('b-area');
+  ba.addEventListener('click', () => {
+    const on = ba.getAttribute('aria-pressed') !== 'true';
+    ba.setAttribute('aria-pressed', on); document.querySelectorAll('.tel').forEach(t => t.classList.toggle('mostra-area', on));
+  });
+  if (new URLSearchParams(location.search).get('area')) ba.click();
+})();
+</script>
+</body>
+</html>

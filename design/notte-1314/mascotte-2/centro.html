@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="it" data-tema="chiaro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Centro operativo · Mascotte</title>
+<meta name="description" content="La chat della mascotte Bussola come centro dell'app: scrivere, parlare, confermare azioni, lezioni passo passo, guida dell'app e voce.">
+<meta property="og:title" content="Mascotte «Bussola» · centro operativo">
+<meta property="og:description" content="Sette scenari interattivi della chat: conversazione, microfono, schede-azione, lezione passo passo, «Fammelo vedere», voce, senza chiave.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="foto/centro-3-azioni.png">
+<!-- Mockup statico (14/12/2026): non fa parte dell'app. Nessuna rete, nessuna chiamata AI, nessun audio: tutto simulato. -->
+<link rel="stylesheet" href="m2.css">
+<style>
+.palco{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:32px;align-items:start;margin-top:16px}
+@media (max-width:760px){.palco{grid-template-columns:minmax(0,1fr);gap:16px}}
+@media (max-width:392px){.palco>.tel{width:calc(100% + 32px);max-width:none;margin:0 -16px;border-radius:0;border-left:0;border-right:0}}
+.comandi{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.comandi .tendina summary{min-width:0;max-width:100%}
+.comandi .tendina summary .val{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spiega-sc{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r-card);padding:16px;max-width:560px}
+.spiega-sc h3{font-size:21px;margin-bottom:4px}
+.spiega-sc dl{margin:8px 0 0;display:grid;gap:2px}
+.spiega-sc dt{font-size:13px;color:var(--t2);font-weight:500;margin-top:8px}
+.spiega-sc dd{margin:0;font-size:15px}
+.regole-c{padding-left:20px;margin:12px 0 0;color:var(--t2);font-size:15px;max-width:560px}
+.regole-c li{margin:4px 0}
+
+/* ---------- la chat dentro il telefono ---------- */
+.tel.chat{grid-template-rows:auto 1fr auto auto}
+.c-testa{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 12px;border-bottom:1px solid var(--linea);background:var(--sup);position:relative;z-index:2}
+.c-testa .chi{flex:1;min-width:0}
+.c-testa .chi b{display:block;font-weight:500}
+.c-testa .chi span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-testa .chi span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.c-testa[data-allarme] .chi span{color:var(--err)}
+.c-testa[data-allarme] .chi span::before{background:var(--err)}
+.ib{width:44px;height:44px;display:inline-grid;place-items:center;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--t2);cursor:pointer;flex:none}
+.ib[aria-pressed=true]{background:var(--acc-tenue);color:var(--acc-testo)}
+.c-log{overflow-y:auto;overscroll-behavior:contain;padding:16px 12px 12px;display:flex;flex-direction:column;gap:10px;position:relative}
+.msg{max-width:86%;padding:10px 12px;border-radius:var(--r-card);line-height:1.45;font-size:15px;animation:entra 180ms var(--curva) both}
+.msg.io{align-self:flex-end;background:var(--sup2);border-bottom-right-radius:4px}
+.riga-lei{display:flex;gap:8px;align-items:flex-end;max-width:94%;animation:entra 180ms var(--curva) both}
+.riga-lei>.m2-posto{flex:none;margin-bottom:2px}
+.msg.lei{max-width:100%;background:var(--sup);border:1px solid var(--linea);border-bottom-left-radius:4px;animation:none}
+.msg.lei p{margin:0 0 6px}.msg.lei p:last-child{margin:0}
+.msg.lei ol,.msg.lei ul{margin:4px 0 6px;padding-left:20px}
+.msg.lei .fonte{display:block;font-size:13px;color:var(--t2);margin-top:4px}
+.msg.lei blockquote{margin:6px 0;padding:2px 0 2px 10px;border-left:3px solid var(--evid);font-family:var(--tit);font-size:16px}
+[data-tema=scuro] .msg.lei blockquote{border-left-color:#f3cf63}
+.riga-az{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tel .btn{min-height:44px;padding:0 14px;border-radius:var(--r-ctl);font-size:15px}
+.tel .btn--pieno{border:0}
+.puntini{display:inline-flex;gap:4px;padding:4px 0}
+.puntini i{width:7px;height:7px;border-radius:50%;background:var(--t2);animation:m2-pulsa 300ms ease-in-out infinite alternate}
+.puntini i:nth-child(2){animation-delay:150ms}.puntini i:nth-child(3){animation-delay:300ms}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}}
+.c-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0}
+.chip{min-height:44px;padding:0 12px;border:1px solid var(--linea-forte);border-radius:var(--r-pill);background:var(--sup);color:var(--t1);font-size:14px;cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-piede{display:flex;gap:6px;align-items:center;padding:8px 12px 12px}
+.c-piede input{flex:1;min-width:0;min-height:48px;border:1px solid var(--linea-forte);border-radius:var(--r-pill);background:var(--sup);padding:0 16px;font-size:15px}
+.c-piede input::placeholder{color:var(--t3)}
+.tondo{width:48px;height:48px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;flex:none}
+.tondo.mic{background:var(--sup2);color:var(--t1)}
+.tondo.mic[aria-pressed=true]{background:var(--acc);color:var(--su-acc)}
+.tondo.invia{background:var(--acc);color:var(--su-acc)}
+/* scheda-azione */
+.azione{border:1px solid var(--acc);border-radius:var(--r-card);background:var(--sup);padding:12px;display:flex;flex-direction:column;gap:8px;animation:entra 180ms var(--curva) both;margin-left:32px}
+.azione .att{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--t2)}
+.azione h4{margin:0;font-family:var(--tit);font-weight:500;font-size:18px;line-height:1.25}
+.azione dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
+.azione dt{color:var(--t2)}.azione dd{margin:0}
+.azione .esito{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px}
+.azione .esito.ok{color:var(--ok);font-weight:500}
+.azione .esito .icona{stroke-width:2.2}
+.azione.chiusa{border-color:var(--linea)}
+/* lezione passo passo */
+.lezione{border:1px solid var(--linea-forte);border-radius:var(--r-card);background:var(--sup);padding:12px;margin-left:32px;animation:entra 180ms var(--curva) both}
+.lezione .barre{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:8px}
+.lezione .barre i{height:4px;border-radius:2px;background:var(--sup2)}
+.lezione .barre i.fatto{background:var(--acc)}
+.lezione h4{margin:2px 0 4px;font-family:var(--tit);font-weight:500;font-size:18px}
+.lezione .corpo{font-size:15px;transition:opacity var(--breve) var(--curva)}
+.lezione .corpo.via{opacity:0}
+.lezione .riga-az{justify-content:space-between}
+.lezione .riga-az .btn--pieno{flex:1}
+.contesto{border:1px dashed var(--linea-forte);border-radius:var(--r-card);padding:8px 12px;font-size:14px;color:var(--t2)}
+.contesto b{color:var(--t1);font-weight:500;font-family:var(--tit);font-size:16px;display:block}
+/* microfono */
+.ascolto{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--sup);border-top:1px solid var(--linea-forte);border-radius:20px 20px 0 0;box-shadow:var(--ombra);padding:16px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;animation:sale 240ms var(--curva) both}
+@keyframes sale{from{transform:translateY(40px);opacity:0}}
+.ascolto .stato-a{font-size:14px;color:var(--acc-testo);font-weight:500}
+.ascolto .trascr{font-family:var(--tit);font-size:21px;line-height:1.3;min-height:56px}
+.ascolto .trascr .prov{color:var(--t3)}
+.ascolto .riga-az{width:100%}
+.ascolto .riga-az .btn{flex:1}
+/* «Fammelo vedere» */
+.mostra{position:absolute;inset:0;z-index:7;background:var(--bg);display:grid;grid-template-rows:auto 1fr}
+.mostra .cal-testa{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+.mostra .cal-testa h4{margin:0;font-family:var(--tit);font-weight:500;font-size:25px}
+.mostra .giorni{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 12px;text-align:center;font-size:13px;color:var(--t2)}
+.mostra .giorni b{display:block;font-size:17px;color:var(--t1);font-weight:500;padding:6px 0;border-radius:var(--r-ctl)}
+.mostra .giorni .oggi b{background:var(--acc);color:var(--su-acc)}
+.mostra ul{list-style:none;margin:12px;padding:0}
+.mostra li{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:10px 4px;border-top:1px solid var(--linea);font-size:15px}
+.mostra li span:first-child{color:var(--t2)}
+.mostra .velo{position:absolute;inset:0;background:var(--velo);z-index:2;animation:appare 200ms var(--curva) both}
+@keyframes appare{from{opacity:0}}
+.fab{position:absolute;right:16px;bottom:24px;width:56px;height:56px;border-radius:16px;border:0;background:var(--acc);color:var(--su-acc);display:grid;place-items:center;z-index:3;cursor:pointer}
+.fab .icona{width:24px;height:24px;stroke-width:2}
+.fab::after{content:"";position:absolute;inset:-7px;border:3px solid #ffe27a;border-radius:21px;animation:anello 260ms var(--molla) both}
+@keyframes anello{from{transform:scale(1.4);opacity:0}}
+.guida{position:absolute;right:12px;bottom:96px;z-index:4;width:268px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.guida .fum{background:var(--sup);color:var(--t1);border-radius:var(--r-card);padding:12px;box-shadow:var(--ombra);font-size:15px;transform-origin:bottom right;animation:m2-nasce 200ms 120ms var(--curva) both}
+.guida .fum .riga-az{margin-top:10px}
+.guida .m2-posto{margin-right:10px}
+/* voce */
+.voce-imp{display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 0;border-top:1px solid var(--linea)}
+.voce-imp .t{flex:1;min-width:0;font-size:15px}
+.voce-imp .t small{display:block;font-size:13px;color:var(--t2)}
+.voce-imp input[type=radio]{width:22px;height:22px;accent-color:var(--acc);margin:0 4px 0 2px;flex:none}
+.sez-voce{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r-card);padding:4px 12px;animation:entra 180ms var(--curva) both}
+.sez-voce h4{margin:8px 0 4px;font-size:13px;color:var(--t2);font-weight:500;font-family:var(--ui)}
+.sez-voce details summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;font-size:15px;font-weight:500;color:var(--acc-testo)}
+.sez-voce details summary::-webkit-details-marker{display:none}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);background:var(--sup2);border-radius:var(--r-ctl);padding:3px;gap:3px;margin:4px 0 12px}
+.seg3 button{min-height:44px;border:0;border-radius:5px;background:transparent;color:var(--t2);font-size:14px;cursor:pointer}
+.seg3 button[aria-pressed=true]{background:var(--sup);color:var(--t1);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+/* senza chiave */
+.allarme{border-radius:var(--r-card);background:var(--err-bg);color:var(--t1);padding:12px;display:flex;flex-direction:column;gap:6px;animation:entra 180ms var(--curva) both}
+.allarme .tit-a{display:flex;align-items:center;gap:8px;color:var(--err);font-weight:600}
+.allarme p{margin:0;font-size:15px}
+</style>
+</head>
+<body>
+<header class="testata"><div class="riga">
+ <a class="btn btn--ico" href="index.html" aria-label="Indice del catalogo" data-ico="indietro"></a>
+ <h1><span data-m2="neutra" data-misura="28" data-decor></span><span class="tt">Centro operativo</span></h1>
+ <button class="btn btn--ico" id="b-tema" aria-pressed="false" aria-label="Tema scuro"></button>
+ <button class="btn btn--ico" id="b-moto" aria-pressed="false" aria-label="Movimento ridotto"></button>
+</div></header>
+
+<main class="pagina">
+<section>
+ <p class="occhiello">3 · Centro operativo</p>
+ <h2>La chat fa da centro dell'app</h2>
+ <p class="intro">Tocchi la mascotte e si apre questa chat, in qualunque schermata. Scrivi o parli; lei risponde, apre le schermate e propone azioni che partono solo se confermi. Sette scenari, tutti simulati: niente rete, niente audio, niente chiamate a Claude.</p>
+ <div class="comandi">
+  <details class="tendina" id="scenari">
+   <summary class="btn" aria-label="Scegli lo scenario"><span data-ico="lista"></span><span class="val" id="sc-nome">Scenario</span><span data-ico="giu"></span></summary>
+   <div class="foglio-t" role="menu" aria-label="Scenari">
+    <p class="aiuto">Scegli cosa mostrare nella chat. Le frecce accanto passano allo scenario prima o dopo.</p>
+    <div id="sc-voci"></div>
+   </div>
+  </details>
+  <button class="btn btn--ico" id="sc-prima" aria-label="Scenario precedente" style="border-color:var(--linea-forte)" data-ico="sx"></button>
+  <button class="btn btn--ico" id="sc-dopo" aria-label="Scenario successivo" style="border-color:var(--linea-forte)" data-ico="dx"></button>
+ </div>
+ <div class="palco">
+  <div class="tel chat" id="tel" data-segue-tema data-tema="chiaro" role="group" aria-label="Chat della mascotte">
+   <header class="c-testa" id="testa">
+    <span id="masc-testa" data-m2="neutra" data-misura="40"></span>
+    <div class="chi"><b>Bussola</b><span id="stato" aria-live="polite">Pronta</span></div>
+    <button class="ib" id="b-voce" type="button" aria-pressed="false" aria-label="Leggi le risposte ad alta voce" data-ico="voce"></button>
+    <button class="ib" type="button" aria-label="Chiudi la chat" data-ico="x"></button>
+   </header>
+   <div class="c-log" id="log" role="log" aria-label="Conversazione con la mascotte"></div>
+   <div class="c-chips" id="chips"></div>
+   <form class="c-piede" id="piede">
+    <input id="campo" type="text" placeholder="Scrivi o tocca il microfono" aria-label="Messaggio per la mascotte" enterkeyhint="send" autocomplete="off">
+    <button class="tondo mic" id="b-mic" type="button" aria-pressed="false" aria-label="Parla alla mascotte" data-ico="mic"></button>
+    <button class="tondo invia" type="submit" aria-label="Invia" data-ico="invia"></button>
+   </form>
+  </div>
+  <div>
+   <article class="spiega-sc" id="spiega" aria-live="polite"></article>
+   <ul class="regole-c">
+    <li><b>Regola delle conferme:</b> ciò che crea dati o spende la chiave chiede un tocco (Avvia/Annulla); aprire una schermata no.</li>
+    <li>La mascotte nell'intestazione cambia stato con la chat, e la riga sotto il nome lo dice a parole.</li>
+    <li>Nelle lezioni non nomina mai l'opzione giusta prima che tu risponda.</li>
+    <li>Senza chiave non si blocca: guida dell'app, eventi con data e aperture funzionano lo stesso.</li>
+   </ul>
+  </div>
+ </div>
+</section>
+</main>
+<script src="m2.js"></script>
+<script>
+(function () {
+  'use strict';
+  M2.avvia();
+  const I = M2.ico, $ = id => document.getElementById(id);
+  const log = $('log'), chips = $('chips'), campo = $('campo'), tel = $('tel'), testa = $('testa');
+  const masc = () => $('masc-testa').firstChild;
+  let timer = [];
+  const dopo = (ms, f) => { const t = setTimeout(f, M2.ridotto() ? Math.min(ms, 60) : ms); timer.push(t); return t; };
+  const STATO_TESTO = { neutra: 'Pronta', ascolto: 'Ti ascolto…', pensa: 'Ci penso…', parla: 'Sto leggendo la risposta', felice: 'Fatto', confusa: 'Non ho capito', errore: 'Errore', incoraggia: 'Pronta', traguardo: 'Fatto', dorme: 'In pausa', indica: 'Ti faccio vedere' };
+  function umore(stato, testo, allarme) {
+    M2.cambia(masc(), stato);
+    $('stato').textContent = testo || STATO_TESTO[stato];
+    if (allarme) testa.setAttribute('data-allarme', ''); else testa.removeAttribute('data-allarme');
+  }
+  function giu() { log.scrollTop = log.scrollHeight; }
+  function io(t) { const d = document.createElement('div'); d.className = 'msg io'; d.textContent = t; log.append(d); giu(); return d; }
+  function lei(html, stato) {
+    const r = document.createElement('div'); r.className = 'riga-lei';
+    r.innerHTML = M2.svg(stato || 'neutra', { misura: 24, decor: true }) + '<div class="msg lei">' + html + '</div>';
+    log.append(r); giu(); return r.querySelector('.msg');
+  }
+  function blocco(html) { const d = document.createElement('div'); d.innerHTML = html; const el = d.firstElementChild; log.append(el); giu(); return el; }
+  function ponChips(lista) { chips.innerHTML = lista.map((c, i) => '<button class="chip" type="button" data-i="' + i + '">' + c + '</button>').join(''); chips.onclick = e => { const b = e.target.closest('.chip'); if (b) invia(lista[+b.dataset.i]); }; }
+  function leggiAdAltaVoce() {
+    if ($('b-voce').getAttribute('aria-pressed') !== 'true') { dopo(900, () => umore('neutra')); return; }
+    dopo(500, () => umore('parla')); dopo(2300, () => umore('neutra'));
+  }
+  function pensaPoi(ms, f) {
+    umore('pensa');
+    const att = lei('<span class="puntini" aria-label="Sta scrivendo"><i></i><i></i><i></i></span>', 'pensa');
+    dopo(ms, () => { att.closest('.riga-lei').remove(); f(); });
+  }
+
+  // ---------- schede-azione ----------
+  const AZIONI = {
+    quiz: { ic: 'quiz', tit: 'Creo 10 domande sulla pagina 42', righe: [['Fonte', 'Fisiologia medica, p. 42'], ['Tipo', 'Scelta multipla, 5 opzioni'], ['Costo', 'Usa la tua chiave Claude']], fatto: 'Pronte 10 domande sulla pagina 42.', apri: 'Apri il quiz', lento: true },
+    carte: { ic: 'carte', tit: 'Creo 8 flashcard dalla pagina 42', righe: [['Mazzo', 'Fisiologia · p. 42'], ['Fonte', 'Fisiologia medica, p. 42'], ['Costo', 'Usa la tua chiave Claude']], fatto: '8 flashcard nel mazzo «Fisiologia · p. 42».', apri: 'Apri il mazzo', lento: true },
+    evento: { ic: 'cal', tit: 'Aggiungo «Ripasso di fisiologia»', righe: [['Quando', 'Giovedì 17 dicembre, 16:00–17:00'], ['Dove', 'Calendario · Studio'], ['Costo', 'Nessuno']], fatto: 'Aggiunto giovedì 17 dicembre alle 16:00.', apri: 'Annulla l\'evento' },
+    sposta: { ic: 'cal', tit: 'Sposto «Ripasso di biochimica»', righe: [['Da', 'Oggi, 18:00'], ['A', 'Giovedì 17 dicembre, 18:00'], ['Costo', 'Nessuno']], fatto: 'Spostato a giovedì 17 dicembre alle 18:00.', apri: 'Annulla lo spostamento' },
+    ricorrente: { ic: 'ripeti', tit: 'Aggiungo un ripasso settimanale', righe: [['Quando', 'Ogni giovedì, 16:00–17:00'], ['Da', 'Giovedì 17 dicembre'], ['Costo', 'Nessuno']], fatto: 'Fatto: ogni giovedì alle 16:00.', apri: 'Annulla' },
+  };
+  function azione(id) {
+    const a = AZIONI[id];
+    const el = blocco('<div class="azione" role="group" aria-label="' + a.tit + '"><span class="att">' + I('chiave') + 'Da confermare · non parte da sola</span><h4>' + a.tit + '</h4><dl>' +
+      a.righe.map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') + '</dl><div class="riga-az"><button class="btn btn--pieno" type="button" data-f="avvia">Avvia</button><button class="btn btn--testo" type="button" data-f="annulla">Annulla</button></div></div>');
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const fine = html => { el.querySelector('.riga-az').outerHTML = html; };
+      if (b.dataset.f === 'annulla') { fine('<p class="esito">Annullata. Non ho creato niente.</p>'); el.classList.add('chiusa'); umore('neutra'); return; }
+      if (b.dataset.f === 'avvia') {
+        if (a.lento) {
+          fine('<p class="esito">' + M2.svg('pensa', { misura: 24, decor: true, gioca: true }) + 'In corso…</p>'); umore('pensa', 'Preparo le domande…');
+          dopo(1400, () => { el.querySelector('.esito').outerHTML = '<p class="esito ok">' + I('spunta') + a.fatto + '</p><div class="riga-az"><button class="btn" type="button">' + a.apri + '</button></div>'; el.classList.add('chiusa'); umore('felice', 'Fatto'); dopo(900, () => umore('neutra')); });
+        } else { fine('<p class="esito ok">' + I('spunta') + a.fatto + '</p><div class="riga-az"><button class="btn btn--testo" type="button">' + a.apri + '</button></div>'); el.classList.add('chiusa'); umore('felice', 'Fatto'); dopo(900, () => umore('neutra')); }
+      }
+    });
+    return el;
+  }
+
+  // ---------- risposte simulate ----------
+  function rispondi(t) {
+    const s = t.toLowerCase();
+    if (/sposta|gioved/.test(s) && !/quiz|flashcard/.test(s)) { lei('Sposto il ripasso di biochimica a giovedì, stessa ora. Parte solo se confermi.', 'neutra'); azione('sposta'); umore('neutra'); return; }
+    if (/quiz|domande/.test(s)) { lei('Ecco cosa farei. Parte solo se confermi.'); azione('quiz'); if (/flashcard/.test(s)) azione('carte'); umore('neutra'); return; }
+    if (/flashcard/.test(s)) { lei('Ecco cosa farei. Parte solo se confermi.'); azione('carte'); umore('neutra'); return; }
+    if (/potassio|sbagliat/.test(s)) {
+      const m = lei('<p>Hai scelto l\'ingresso di Na⁺. Nella ripolarizzazione i canali del sodio sono già chiusi. Il libro dice:</p><blockquote>«L\'uscita di K⁺ riporta la membrana verso valori negativi.»</blockquote><span class="fonte">Fisiologia medica, cap. 4 · p. 42</span><div class="riga-az"><button class="btn btn--pieno" type="button">Lezione passo passo</button></div>');
+      m.querySelector('button').addEventListener('click', () => vai(3));
+      umore('felice'); leggiAdAltaVoce(); return;
+    }
+    if (/oggi/.test(s)) { lei('<p>Oggi: lezione di anatomia alle 9:00, flashcard alle 15:30 (14 in scadenza) e ripasso di biochimica alle 18:00.</p><p>Adesso nel piano c\'è «Potenziale d\'azione», 25 minuti.</p><div class="riga-az"><button class="btn btn--pieno" type="button">Studia ora</button><button class="btn btn--testo" type="button">Apri il calendario</button></div>', 'felice'); umore('felice'); leggiAdAltaVoce(); return; }
+    if (/studia/.test(s)) { lei('Avvio Studia per 25 minuti su «Potenziale d\'azione». Ti apro la schermata.'); umore('felice'); leggiAdAltaVoce(); return; }
+    if (/evidenz/.test(s)) { const m = lei('<p>Nel lettore tieni premuta una parola e trascina fino alla fine della frase, poi tocca «Evidenzia».</p><span class="fonte">Dalla guida dell\'app</span><div class="riga-az"><button class="btn btn--pieno" type="button" data-f="vedi">Fammelo vedere</button></div>', 'felice'); m.querySelector('button').addEventListener('click', () => { umore('indica', 'Nell\'app: illumino «Evidenzia» nel lettore'); dopo(1400, () => umore('neutra')); }); umore('felice'); leggiAdAltaVoce(); return; }
+    if (/ripete|settiman|come /.test(s)) { comeSiFa(); return; }
+    lei('Ho capito «' + t.replace(/[<>&]/g, '') + '». Qui è una prova: nell\'app risponde Claude, con la guida e la schermata che hai aperto.'); umore('felice'); leggiAdAltaVoce();
+  }
+  let senzaChiave = false;
+  function invia(t) {
+    t = (t || '').trim(); if (!t) return;
+    io(t); campo.value = '';
+    if (senzaChiave) { rispondiSenzaChiave(t); return; }
+    pensaPoi(1000, () => rispondi(t));
+  }
+  // pulsanti che «aprono» (nessuna conferma): solo un segno nello stato
+  log.addEventListener('click', e => {
+    const b = e.target.closest('.msg .btn, .allarme .btn, .azione.chiusa .btn');
+    if (!b || b.dataset.f || b.closest('.lezione')) return;
+    if (/Lezione passo passo/.test(b.textContent)) return;
+    umore('felice', 'Apro: ' + b.textContent.trim().toLowerCase() + ' (simulato)'); dopo(1200, () => umore(senzaChiave ? 'errore' : 'neutra', senzaChiave ? 'Chiave Claude mancante' : undefined, senzaChiave));
+  });
+  $('piede').addEventListener('submit', e => { e.preventDefault(); invia(campo.value); });
+
+  // ---------- microfono ----------
+  let pannello = null;
+  function ascolta(frase) {
+    if (pannello) return;
+    frase = frase || 'Crea un quiz di 10 domande sulla pagina 42';
+    $('b-mic').setAttribute('aria-pressed', 'true');
+    umore('ascolto');
+    pannello = document.createElement('div'); pannello.className = 'ascolto'; pannello.setAttribute('role', 'dialog'); pannello.setAttribute('aria-label', 'Microfono acceso');
+    pannello.innerHTML = M2.svg('ascolto', { misura: 96, gioca: true }) + '<p class="stato-a">Ti ascolto… parla pure</p><p class="trascr" aria-live="polite"><span class="detto"></span> <span class="prov"></span></p>' +
+      '<div class="riga-az"><button class="btn btn--pieno" type="button" data-f="ok">' + I('stop') + 'Ferma e invia</button><button class="btn btn--testo" type="button" data-f="no">Annulla</button></div>' +
+      '<p class="piccolo tenue">Se il telefono non ha il microfono nel browser, la mascotte lo dice e ti fa scrivere.</p>';
+    tel.append(pannello);
+    const parole = frase.split(' '); let i = 0;
+    const scrivi = () => {
+      if (!pannello) return;
+      pannello.querySelector('.detto').textContent = parole.slice(0, i).join(' ');
+      pannello.querySelector('.prov').textContent = parole[i] || '';
+      if (i++ < parole.length) dopo(260, scrivi);
+    };
+    scrivi();
+    pannello.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const detto = (pannello.querySelector('.detto').textContent + ' ' + pannello.querySelector('.prov').textContent).trim();
+      chiudiMic();
+      if (b.dataset.f === 'ok' && detto) invia(detto); else { lei('Ok, niente. Puoi anche scrivere qui sotto.'); umore('neutra'); }
+    });
+    pannello.querySelector('[data-f=ok]').focus();
+  }
+  function chiudiMic() { if (pannello) { pannello.remove(); pannello = null; } $('b-mic').setAttribute('aria-pressed', 'false'); }
+  $('b-mic').addEventListener('click', () => { if (pannello) chiudiMic(), umore('neutra'); else ascolta(); });
+  $('b-voce').addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); $('stato').textContent = on ? 'Leggo le risposte ad alta voce' : 'Pronta'; });
+
+  // ---------- lezione passo passo ----------
+  const PASSI = [
+    ['Cosa succede al picco', 'Nella salita i canali del sodio si aprono e l\'interno diventa positivo. Al picco si chiudono da soli e restano inattivi per un po\'.'],
+    ['Chi si apre dopo', 'Si aprono, più lentamente, i canali del potassio. Il potassio è molto più concentrato dentro la cellula che fuori: dove va, se trova la porta aperta?'],
+    ['Ora tocca a te', 'Se una carica positiva esce, l\'interno diventa meno positivo. Quale ione, muovendosi, riporta la membrana verso il negativo? Torna alla domanda e scegli tu.'],
+  ];
+  function lezione() {
+    let p = 0;
+    const el = blocco('<div class="lezione" role="group" aria-label="Lezione passo passo"><div class="barre" aria-hidden="true"><i></i><i></i><i></i></div><p class="meta" aria-live="polite"></p><div class="corpo"><h4></h4><p style="margin:0"></p></div>' +
+      '<div class="riga-az"><button class="btn" type="button" data-f="capito">Ho capito</button><button class="btn btn--pieno" type="button" data-f="avanti">Avanti</button></div></div>');
+    const mostra = () => {
+      el.querySelectorAll('.barre i').forEach((b, i) => b.classList.toggle('fatto', i <= p));
+      el.querySelector('.meta').textContent = 'Passo ' + (p + 1) + ' di 3';
+      el.querySelector('h4').textContent = PASSI[p][0]; el.querySelector('.corpo p').textContent = PASSI[p][1];
+      el.querySelector('[data-f=avanti]').textContent = p === 2 ? 'Torna alla domanda' : 'Avanti';
+    };
+    mostra();
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.f === 'avanti' && p < 2) {
+        const c = el.querySelector('.corpo'); c.classList.add('via');
+        dopo(180, () => { p++; mostra(); c.classList.remove('via'); umore('neutra', 'Lezione · passo ' + (p + 1) + ' di 3'); giu(); });
+        return;
+      }
+      el.querySelector('.riga-az').outerHTML = '<p class="esito tenue" style="margin:8px 0 0;font-size:14px">Lezione chiusa al passo ' + (p + 1) + ' di 3.</p>';
+      const m = lei('Bene. La risposta la scegli tu: torna alla domanda quando vuoi.<div class="riga-az"><button class="btn" type="button">Torna alla domanda 6</button></div>', 'felice');
+      umore('felice'); leggiAdAltaVoce();
+    });
+  }
+
+  // ---------- come si usa l'app / Fammelo vedere ----------
+  function comeSiFa() {
+    const m = lei('<p>Si fa dal Calendario, in tre tocchi:</p><ol><li>Tocca <b>+</b> in basso a destra.</li><li>Scrivi il titolo e scegli il giorno.</li><li>In «Si ripete» scegli «Ogni settimana».</li></ol><span class="fonte">Dalla guida dell\'app · funziona anche senza chiave</span>' +
+      '<div class="riga-az"><button class="btn btn--pieno" type="button" data-f="vedi">' + I('occhio') + 'Fammelo vedere</button><button class="btn btn--testo" type="button" data-f="fai">Fallo tu</button></div>', 'felice');
+    m.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.f === 'vedi') fammeloVedere(); else { io('Fallo tu'); pensaPoi(700, () => { lei('Ecco cosa farei. Parte solo se confermi.'); azione('ricorrente'); umore('neutra'); }); }
+    });
+    umore('felice'); leggiAdAltaVoce();
+  }
+  let ov = null;
+  function fammeloVedere() {
+    if (ov) return;
+    ov = document.createElement('div'); ov.className = 'mostra'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Ti faccio vedere dove si tocca');
+    ov.innerHTML = '<div class="cal-testa"><h4>Dicembre</h4><span class="meta">Settimana 51</span></div><div>' +
+      '<div class="giorni">' + [['L', 14], ['M', 15], ['M', 16], ['G', 17], ['V', 18], ['S', 19], ['D', 20]].map(([g, n], i) => '<span class="' + (i ? '' : 'oggi') + '">' + g + '<b>' + n + '</b></span>').join('') + '</div>' +
+      '<ul><li><span>09:00</span><span>Lezione di anatomia</span></li><li><span>15:30</span><span>Flashcard · 14 in scadenza</span></li><li><span>18:00</span><span>Ripasso di biochimica</span></li></ul></div>' +
+      '<div class="velo"></div><button class="fab" type="button" aria-label="Aggiungi un evento (illuminato)">' + I('piu') + '</button>' +
+      '<div class="guida"><div class="fum" role="status"><b style="font-weight:600">Tocca qui</b> per aggiungere un evento. Poi scegli «Si ripete».<div class="riga-az"><button class="btn btn--pieno" type="button" data-f="ok">Ho visto</button></div></div>' + M2.svg('indica', { misura: 56, gioca: true }) + '</div>';
+    tel.append(ov); umore('indica');
+    ov.querySelector('[data-f=ok]').focus();
+    ov.addEventListener('click', e => {
+      if (!e.target.closest('[data-f=ok],.fab')) return;
+      ov.remove(); ov = null;
+      lei('Quando l\'hai creato, il ripasso compare ogni settimana in Oggi. Se vuoi lo creo io: scrivi titolo e ora.', 'felice'); umore('felice'); dopo(900, () => umore('neutra'));
+    });
+  }
+
+  // ---------- scelta della voce ----------
+  function voce() {
+    const el = blocco('<div class="sez-voce" role="group" aria-label="Voce della mascotte">' +
+      '<div class="voce-imp" style="border-top:0"><span class="t">Leggi le risposte ad alta voce<small>Anche il tasto con l\'altoparlante in alto</small></span><button class="interr" type="button" role="switch" aria-checked="true" aria-label="Leggi le risposte ad alta voce"></button></div>' +
+      '<h4>Voci del telefono</h4>' +
+      [['Predefinita del telefono', 'Quella scelta nelle impostazioni del sistema'], ['Alice', 'Italiano · sistema'], ['Luca', 'Italiano · sistema'], ['Federica', 'Italiano · sistema']].map(([n, d], i) =>
+        '<label class="voce-imp"><input type="radio" name="voce" value="' + n + '"' + (i === 1 ? ' checked' : '') + '><span class="t">' + n + '<small>' + d + '</small></span><button class="ib" type="button" data-ascolta="' + n + '" aria-label="Ascolta ' + n + '">' + I('play') + '</button></label>').join('') +
+      '<h4 id="l-vel">Velocità</h4><div class="seg3" role="group" aria-labelledby="l-vel"><button type="button" aria-pressed="false">Lenta</button><button type="button" aria-pressed="true">Normale</button><button type="button" aria-pressed="false">Svelta</button></div>' +
+      '<details><summary>' + I('scarica') + 'Altre voci da scaricare <span class="etichetta">da valutare</span></summary>' +
+      [['Paola', 'Piper · circa 60 MB · anche senza rete'], ['Riccardo', 'Piper · circa 30 MB · anche senza rete']].map(([n, d]) =>
+        '<div class="voce-imp"><span class="t">' + n + '<small>' + d + '</small></span><button class="btn" type="button" data-scarica="' + n + '">Scarica</button></div>').join('') +
+      '<p class="piccolo tenue" style="margin:4px 0 8px">Da valutare prima: peso, licenza, qualità in italiano. Non sono ancora nell\'app.</p></details></div>');
+    el.addEventListener('click', e => {
+      const a = e.target.closest('[data-ascolta]'), s = e.target.closest('[data-scarica]'), sw = e.target.closest('.interr'), sg = e.target.closest('.seg3 button');
+      if (a) { e.preventDefault(); umore('parla', 'Leggo con ' + a.dataset.ascolta + ': «Ciao, sono Bussola.»'); dopo(1800, () => umore('neutra')); }
+      if (s) { s.disabled = true; s.textContent = 'Da valutare'; umore('confusa', 'Voce non ancora disponibile'); dopo(1400, () => umore('neutra')); }
+      if (sw) { const on = sw.getAttribute('aria-checked') !== 'true'; sw.setAttribute('aria-checked', on); $('b-voce').setAttribute('aria-pressed', on); }
+      if (sg) el.querySelectorAll('.seg3 button').forEach(x => x.setAttribute('aria-pressed', x === sg));
+    });
+  }
+
+  // ---------- senza chiave ----------
+  function rispondiSenzaChiave(t) {
+    const s = t.toLowerCase();
+    if (/rete/.test(s)) { lei('<b style="color:var(--err)">Errore: non c\'è rete.</b> Riprovo da sola quando torna; intanto quello che scrivi resta qui.', 'errore'); umore('errore', 'Errore: rete assente', true); return; }
+    if (/domani|alle \d/.test(s)) { lei('Fatto: «Ripasso di anatomia» domani, lunedì 15 dicembre, alle 10:00.<div class="riga-az"><button class="btn btn--testo" type="button">Annulla</button></div>', 'felice'); umore('felice', 'Fatto'); dopo(900, () => umore('errore', 'Chiave Claude mancante', true)); return; }
+    if (/evidenz|come /.test(s)) { lei('<p>Nel lettore tieni premuta una parola e trascina fino alla fine della frase, poi tocca «Evidenzia».</p><span class="fonte">Dalla guida dell\'app</span>', 'felice'); umore('felice', 'Rispondo con la guida'); dopo(900, () => umore('errore', 'Chiave Claude mancante', true)); return; }
+    lei('Per spiegarti un argomento mi serve la chiave Claude. Intanto posso aprirti il capitolo nella Biblioteca.<div class="riga-az"><button class="btn" type="button">Apri la Biblioteca</button></div>', 'confusa');
+    umore('confusa', 'Mi serve la chiave per questo'); dopo(1400, () => umore('errore', 'Chiave Claude mancante', true));
+  }
+
+  // ---------- scenari ----------
+  const SCENARI = [
+    { nome: 'Conversazione scritta', quando: 'Tocchi la mascotte in qualunque schermata.', mostra: 'La chat con le risposte brevi, una fonte citata e i pulsanti per aprire. Prova le proposte sotto o scrivi tu: la mascotte pensa (puntini) e risponde.',
+      via: () => { lei('Ciao, sono Bussola. Cosa facciamo?'); io('Cosa ho oggi?'); const m = lei('<p>Oggi: lezione di anatomia alle 9:00, flashcard alle 15:30 (14 in scadenza) e ripasso di biochimica alle 18:00.</p><p>Adesso nel piano c\'è «Potenziale d\'azione», 25 minuti.</p><div class="riga-az"><button class="btn btn--pieno" type="button">Studia ora</button><button class="btn btn--testo" type="button">Apri il calendario</button></div>', 'felice');
+        ponChips(['Sposta il ripasso a giovedì', 'Perché ho sbagliato sul potassio?', 'Studia 25 minuti']); } },
+    { nome: 'Microfono in ascolto', quando: '«Parla» dal menu tenuto premuto, o il microfono della chat.', mostra: 'Il pannello del microfono con la trascrizione che cresce mentre parli (le parole ancora incerte sono più chiare). «Ferma e invia» manda la frase; poi arriva la scheda da confermare.',
+      via: () => { lei('Ti ascolto. Dimmi pure.'); ponChips(['Sposta il ripasso a giovedì', 'Cosa ho oggi?']); dopo(200, () => ascolta()); } },
+    { nome: 'Schede da confermare', quando: 'Ogni richiesta che crea dati (quiz, flashcard, eventi) o usa la chiave.', mostra: 'Tre schede: quiz di 10 domande sulla p. 42, 8 flashcard, un evento. «Avvia» mostra l\'attesa e poi l\'esito; «Annulla» lo dice e non crea niente.',
+      via: () => { io('Fammi un quiz di 10 domande sulla pagina 42, 8 flashcard e il ripasso giovedì alle 16'); lei('Ecco cosa farei. Ognuna parte solo se confermi.'); azione('quiz'); azione('carte'); azione('evento'); log.scrollTop = 0; ponChips(['Cosa ho oggi?']); } },
+    { nome: 'Lezione passo passo', quando: '«Spiegamelo passo passo» durante un quiz o una flashcard.', mostra: 'Una lezione di 3 passi che porta alla risposta senza dirla. «Avanti» passa al passo dopo; «Ho capito» chiude subito e torna alla domanda.',
+      via: () => { blocco('<div class="contesto">Dal quiz · domanda 6 di 12<b>Durante la ripolarizzazione, quale flusso ionico prevale?</b></div>'); io('Spiegamelo passo passo'); lei('Va bene: tre passi, e la risposta la scegli tu.'); lezione(); ponChips(['Perché ho sbagliato sul potassio?']); } },
+    { nome: 'Come si usa l\'app?', quando: '«Come si usa l\'app?» dal menu, o una domanda su un comando.', mostra: 'La risposta viene dalla guida dell\'app (le voci degli aiuti) e prende il posto del tutorial a tappe. «Fammelo vedere» illumina il controllo vero e la mascotte lo indica.',
+      via: () => { io('Come aggiungo un ripasso che si ripete ogni settimana?'); comeSiFa(); ponChips(['Come si evidenzia?']); } },
+    { nome: 'Scelta della voce', quando: 'Impostazioni › Claude › Voce, o «Leggi le risposte» dall\'altoparlante.', mostra: 'Voci del telefono con «Ascolta» (la mascotte passa a «Parla»), velocità, e le voci scaricabili chiuse in una tendina, segnate «da valutare». Sei impostazioni in vista, sotto il limite di 7.',
+      via: () => { io('Voglio cambiare la voce'); lei('Ecco le voci. «Ascolta» per provarle.'); voce(); log.scrollTop = 0; ponChips([]); } },
+    { nome: 'Senza chiave', quando: 'Chiave Claude mancante o rifiutata; rete assente.', mostra: 'La mascotte è in «Errore» e la riga lo dice a parole, in rosso. Non si blocca: guida dell\'app ed eventi con data funzionano. Prova anche «Rete assente».',
+      via: () => { senzaChiave = true; umore('errore', 'Chiave Claude mancante', true);
+        blocco('<div class="allarme" role="alert"><span class="tit-a">' + I('chiave') + 'Attenzione: manca la chiave Claude</span><p>Senza chiave rispondo con la guida dell\'app. Per lezioni, quiz e flashcard serve la chiave.</p><div class="riga-az"><button class="btn btn--pieno" type="button">Aggiungi la chiave</button><button class="btn btn--testo" type="button">Più tardi</button></div></div>');
+        lei('<p>Intanto posso:</p><ul><li>aprire le schermate;</li><li>aggiungere eventi con data e ora;</li><li>spiegarti come si usa l\'app.</li></ul>', 'errore');
+        ponChips(['Come si evidenzia?', 'Domani alle 10 anatomia', 'Spiegami la sinapsi', 'Rete assente']); } },
+  ];
+  let attuale = 0;
+  function vai(i) {
+    timer.forEach(clearTimeout); timer = []; chiudiMic(); if (ov) { ov.remove(); ov = null; }
+    attuale = (i + SCENARI.length) % SCENARI.length; senzaChiave = false;
+    log.innerHTML = ''; chips.innerHTML = ''; umore('neutra');
+    const s = SCENARI[attuale];
+    $('sc-nome').textContent = (attuale + 1) + ' · ' + s.nome;
+    document.querySelectorAll('#sc-voci .voce').forEach((v, k) => v.setAttribute('aria-current', k === attuale));
+    $('spiega').innerHTML = '<p class="occhiello">Scenario ' + (attuale + 1) + ' di ' + SCENARI.length + '</p><h3>' + s.nome + '</h3><dl><dt>Quando compare</dt><dd>' + s.quando + '</dd><dt>Cosa guardare</dt><dd>' + s.mostra + '</dd></dl>';
+    s.via();
+    history.replaceState(null, '', '?' + new URLSearchParams(Object.assign(Object.fromEntries(new URLSearchParams(location.search)), { s: attuale + 1 })));
+  }
+  $('sc-voci').innerHTML = SCENARI.map((s, i) => '<button class="voce" type="button" role="menuitem" data-i="' + i + '">' + (i + 1) + ' · ' + s.nome + '</button>').join('');
+  $('sc-voci').addEventListener('click', e => { const b = e.target.closest('.voce'); if (b) vai(+b.dataset.i); });
+  $('sc-prima').addEventListener('click', () => vai(attuale - 1));
+  $('sc-dopo').addEventListener('click', () => vai(attuale + 1));
+  vai((+new URLSearchParams(location.search).get('s') || 1) - 1);
+})();
+</script>
+</body>
+</html>

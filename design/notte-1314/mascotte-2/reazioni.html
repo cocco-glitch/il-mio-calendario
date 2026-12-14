@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="it" data-tema="chiaro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reazioni e animazioni · Mascotte</title>
+<meta name="description" content="Dieci stati animati della mascotte Bussola nelle tre forme scelte, con quando compaiono nell'app.">
+<meta property="og:title" content="Mascotte «Bussola» · reazioni e animazioni">
+<meta property="og:description" content="Neutra, ascolto, pensa, parla, felice, confusa, errore, incoraggia, traguardo, dorme: in Segnalibro, Robusta e Manine.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="foto/reazioni-360.png">
+<!-- Mockup statico (14/12/2026): non fa parte dell'app. -->
+<link rel="stylesheet" href="m2.css">
+<style>
+.forme{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px}
+.forma{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r-card);padding:16px;display:grid;grid-template-columns:96px 1fr;gap:4px 16px;align-items:start}
+.forma .m2-posto{grid-row:1 / span 3;display:grid;place-items:center;padding-top:4px}
+.forma h3{font-size:21px}
+.forma .breve{font-size:15px;font-weight:500}
+.forma p{font-size:15px;color:var(--t2)}
+.scartate{margin-top:12px}
+.scartate summary{min-height:44px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--acc-testo);font-weight:500;list-style:none}
+.scartate summary::-webkit-details-marker{display:none}
+.scartate ul{padding-left:20px;margin:4px 0;color:var(--t2);max-width:72ch}
+.comandi{display:grid;gap:12px;background:var(--sup);border:1px solid var(--linea);border-radius:var(--r-card);padding:12px 16px;margin-top:12px;max-width:720px}
+.comandi .riga{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.comandi .riga>span{font-weight:500}
+.comandi .stato-moto{font-size:14px;color:var(--t2);margin:0}
+.stati{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;margin-top:16px}
+.stato{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r-card);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.stato .testa{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.stato h3{font-size:21px}
+.tris{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg);border-radius:10px;padding:16px 4px 8px}
+.tris figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.tris figcaption{font-size:13px;color:var(--t2)}
+.dice{display:flex;align-items:center;gap:8px;font-size:15px;background:var(--sup2);border-radius:var(--r-pill);padding:4px 14px 4px 6px;align-self:flex-start;max-width:100%}
+.dice .m2-posto{flex:none}
+.stato dl{margin:0;font-size:15px;display:grid;gap:2px}
+.stato dt{font-size:13px;color:var(--t2);font-weight:500;margin-top:4px}
+.stato dd{margin:0}
+.stato .btn{align-self:stretch}
+.stato.in-corso{border-color:var(--acc)}
+</style>
+</head>
+<body>
+<header class="testata"><div class="riga">
+ <a class="btn btn--ico" href="index.html" aria-label="Indice del catalogo" data-ico="indietro"></a>
+ <h1><span data-m2="neutra" data-misura="28" data-decor></span><span class="tt">Reazioni e animazioni</span></h1>
+ <button class="btn btn--ico" id="b-tema" aria-pressed="false" aria-label="Tema scuro"></button>
+ <button class="btn btn--ico" id="b-moto" aria-pressed="false" aria-label="Movimento ridotto"></button>
+</div></header>
+
+<main class="pagina">
+<section>
+ <p class="occhiello">1 · Le tre forme</p>
+ <h2>Tre forme dal primo catalogo</h2>
+ <p class="intro">Ho scelto le tre che fanno cose diverse: una dice «libro», una si legge anche minuscola, una gesticola. Tutte nella palette 11 Carta petrolio.</p>
+ <div class="forme" id="forme"></div>
+ <details class="scartate"><summary data-ico="giu">Perché non le altre cinque</summary><ul id="scartate"></ul></details>
+</section>
+
+<section>
+ <p class="occhiello">2 · Gli stati</p>
+ <h2>Dieci stati, ognuno con un perché</h2>
+ <p class="intro">Ogni stato ha una frase che compare accanto alla mascotte: la faccia aiuta, ma lo stato si dice sempre anche a parole. Gli stati che durano si ripetono finché c'è la causa (microfono acceso, risposta in arrivo, lettura, pausa).</p>
+ <div class="comandi" role="group" aria-label="Comandi della pagina">
+  <div class="riga"><span id="l-tema">Tema</span><div class="segmenti" role="group" aria-labelledby="l-tema"><button class="btn" data-scegli-tema="chiaro" aria-pressed="true">Chiaro</button><button class="btn" data-scegli-tema="scuro" aria-pressed="false">Scuro</button></div></div>
+  <div class="riga"><span id="l-moto">Movimento</span><div class="segmenti" role="group" aria-labelledby="l-moto"><button class="btn" data-scegli-moto="normale" aria-pressed="true">Normale</button><button class="btn" data-scegli-moto="ridotto" aria-pressed="false">Ridotto</button></div></div>
+  <p class="stato-moto" data-moto-stato aria-live="polite"></p>
+  <button class="btn btn--pieno" id="tutti" data-ico="play">Riproduci tutti in fila</button>
+ </div>
+ <div class="stati" id="stati"></div>
+</section>
+
+<section>
+ <p class="occhiello">3 · Regole</p>
+ <h2>Come si muove</h2>
+ <ul class="intro" style="padding-left:20px">
+  <li>Solo <span class="num">transform</span> e <span class="num">opacity</span>; ogni passo dura al massimo 300 ms. Le reazioni brevi sono 2–4 passi in fila.</li>
+  <li>Gli stati lunghi fanno passi brevi con pause ferme in mezzo (le «z» del sonno, lo sguardo che pensa): niente moto continuo.</li>
+  <li>Coriandoli solo nel <b>traguardo</b>, e solo mentre si anima: a riposo e col movimento ridotto restano le tre stelline.</li>
+  <li>Col movimento ridotto la faccia e la posa cambiano all'istante; la frase accanto dice cosa succede.</li>
+  <li>Le mani di Manine e il nastro di Segnalibro cambiano posa per stato: sono pose ferme, quindi valgono anche col movimento ridotto.</li>
+ </ul>
+</section>
+</main>
+<script src="m2.js"></script>
+<script>
+(function () {
+  const fo = document.getElementById('forme');
+  M2.FORME.forEach(f => {
+    fo.insertAdjacentHTML('beforeend', '<article class="forma"><span data-m2="neutra" data-forma="' + f.id + '" data-misura="96" data-tocco></span><h3>' + f.nome + '</h3><p class="breve">' + f.breve + '</p><p>' + f.perche + '</p></article>');
+  });
+  document.getElementById('scartate').innerHTML = M2.SCARTATE.map(([n, p]) => '<li><b>' + n + '</b>: ' + p + '.</li>').join('');
+
+  const box = document.getElementById('stati');
+  M2.STATI.forEach(s => {
+    const loop = !s.ms;
+    box.insertAdjacentHTML('beforeend',
+      '<article class="stato" id="s-' + s.id + '">' +
+      '<div class="testa"><h3>' + s.nome + '</h3>' + (loop ? '<span class="etichetta">finché dura</span>' : '') + (s.id === 'traguardo' ? '<span class="etichetta etichetta--tenue">coriandoli</span>' : '') + '</div>' +
+      '<div class="tris">' + M2.FORME.map(f => '<figure><span data-m2="' + s.id + '" data-forma="' + f.id + '" data-misura="80"></span><figcaption>' + f.nome + '</figcaption></figure>').join('') + '</div>' +
+      '<p class="dice"><span data-m2="' + s.id + '" data-misura="24" data-decor></span><span>«' + s.dice + '»</span></p>' +
+      '<dl><dt>Quando compare</dt><dd>' + s.quando + '</dd><dt>Movimento</dt><dd>' + s.passi + '</dd></dl>' +
+      '<button class="btn" type="button"' + (loop ? ' aria-pressed="false"' : '') + ' aria-label="Riproduci ' + s.nome + '">' + M2.ico('play') + '<span>Riproduci</span></button>' +
+      '</article>');
+  });
+  M2.avvia();
+
+  function suona(card, on) {
+    const s = M2.PER_ID[card.id.slice(2)], b = card.querySelector('.btn'), tris = card.querySelector('.tris');
+    if (!s.ms) {
+      const acceso = on != null ? on : b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', acceso);
+      b.querySelector('span').textContent = acceso ? 'Ferma' : 'Riproduci';
+      b.querySelector('svg').outerHTML = M2.ico(acceso ? 'stop' : 'play');
+      b.setAttribute('aria-label', (acceso ? 'Ferma ' : 'Riproduci ') + s.nome);
+      card.classList.toggle('in-corso', acceso);
+      M2.gioca(tris, acceso); M2.gioca(card.querySelector('.dice'), acceso);
+    } else { M2.gioca(tris); M2.gioca(card.querySelector('.dice')); }
+  }
+  box.addEventListener('click', e => { const b = e.target.closest('.btn'); if (b) suona(b.closest('.stato')); });
+
+  // in fila: ogni stato 1,1 s; quelli che durano si fermano da soli
+  let fila = null;
+  const bt = document.getElementById('tutti');
+  bt.addEventListener('click', () => {
+    if (fila) { clearTimeout(fila); fila = null; bt.lastChild.textContent = 'Riproduci tutti in fila'; return; }
+    const carte = Array.from(document.querySelectorAll('.stato')); let i = 0;
+    bt.lastChild.textContent = 'Ferma la fila';
+    const passo = () => {
+      if (i > 0) { const p = carte[i - 1]; if (!M2.PER_ID[p.id.slice(2)].ms) suona(p, false); p.classList.remove('in-corso'); }
+      if (i >= carte.length) { fila = null; bt.lastChild.textContent = 'Riproduci tutti in fila'; return; }
+      const c = carte[i++]; c.classList.add('in-corso'); suona(c, true);
+      fila = setTimeout(passo, 1100);
+    };
+    passo();
+  });
+})();
+</script>
+</body>
+</html>

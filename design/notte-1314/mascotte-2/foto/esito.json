@@ -1,0 +1,204 @@
+{
+ "pagine": {
+  "index-360": {
+   "errori": [],
+   "scrollWidth": 360,
+   "larghezza": 360,
+   "tocchi_piccoli": 0,
+   "esempi_piccoli": [],
+   "pesi": [
+    "500",
+    "400",
+    "600"
+   ],
+   "fuori": []
+  },
+  "index-360-scuro": {
+   "errori": [],
+   "scrollWidth": 360,
+   "larghezza": 360,
+   "tocchi_piccoli": 0,
+   "esempi_piccoli": [],
+   "pesi": [
+    "500",
+    "400",
+    "600"
+   ],
+   "fuori": []
+  },
+  "index-1280": {
+   "errori": [],
+   "scrollWidth": 1280,
+   "larghezza": 1280,
+   "tocchi_piccoli": 0,
+   "esempi_piccoli": [],
+   "pesi": [
+    "500",
+    "400",
+    "600"
+   ],
+   "fuori": []
+  },
+  "reazioni-360": {
+   "errori": [],
+   "scrollWidth": 360,
+   "larghezza": 360,
+   "tocchi_piccoli": 0,
+   "esempi_piccoli": [],
+   "pesi": [
+    "500",
+    "400",
+    "600"
+   ],
+   "fuori": []
+  },
+  "reazioni-360-scuro": {
+   "errori": [],
+   "scrollWidth": 360,
+   "larghezza": 360,
+   "tocchi_piccoli": 0,
+   "esempi_piccoli": [],
+   "pesi": [
+    "500",
+    "400",
+    "600"
+   ],
+   "fuori": []
+  },
+  "reazioni-1280": {
+   "errori": [],
+   "scrollWidth": 1280,
+   "larghezza": 1280,
+   "tocchi_piccoli": 0,
+   "esempi_piccoli": [],
+   "pesi": [
+    "500",
+    "400",
+    "600"
+   ],
+   "fuori": []
+  },
+  "schermate-360": {
+   "errori": [],
+   "scrollWidth": 360,
+   "larghezza": 360,
+   "tocchi_piccoli": 0,
+   "esempi_piccoli": [],
+   "pesi": [
+    "500",
+    "400",
+    "600"
+   ],
+   "fuori": []
+  },
+  "schermate-360-scuro": {
+   "errori": [],
+   "scrollWidth": 360,
+   "larghezza": 360,
+   "tocchi_piccoli": 0,
+   "esempi_piccoli": [],
+   "pesi": [
+    "500",
+    "400",
+    "600"
+   ],
+   "fuori": []
+  },
+  "schermate-1280": {
+   "errori": [],
+   "scrollWidth": 1280,
+   "larghezza": 1280,
+   "tocchi_piccoli": 0,
+   "esempi_piccoli": [],
+   "pesi": [
+    "500",
+    "400",
+    "600"
+   ],
+   "fuori": []
+  },
+  "centro-360": {
+   "errori": [],
+   "scrollWidth": 360,
+   "larghezza": 360,
+   "tocchi_piccoli": 0,
+   "esempi_piccoli": [],
+   "pesi": [
+    "500",
+    "400",
+    "600"
+   ],
+   "fuori": []
+  },
+  "centro-360-scuro": {
+   "errori": [],
+   "scrollWidth": 360,
+   "larghezza": 360,
+   "tocchi_piccoli": 0,
+   "esempi_piccoli": [],
+   "pesi": [
+    "500",
+    "400",
+    "600"
+   ],
+   "fuori": []
+  },
+  "centro-1280": {
+   "errori": [],
+   "scrollWidth": 1280,
+   "larghezza": 1280,
+   "tocchi_piccoli": 0,
+   "esempi_piccoli": [],
+   "pesi": [
+    "500",
+    "400",
+    "600"
+   ],
+   "fuori": []
+  },
+  "scelta-360": {
+   "errori": [],
+   "scrollWidth": 360,
+   "larghezza": 360,
+   "tocchi_piccoli": 0,
+   "esempi_piccoli": [],
+   "pesi": [
+    "500",
+    "400",
+    "600"
+   ],
+   "fuori": []
+  },
+  "scelta-360-scuro": {
+   "errori": [],
+   "scrollWidth": 360,
+   "larghezza": 360,
+   "tocchi_piccoli": 0,
+   "esempi_piccoli": [],
+   "pesi": [
+    "500",
+    "400",
+    "600"
+   ],
+   "fuori": []
+  },
+  "scelta-1280": {
+   "errori": [],
+   "scrollWidth": 1280,
+   "larghezza": 1280,
+   "tocchi_piccoli": 0,
+   "esempi_piccoli": [],
+   "pesi": [
+    "500",
+    "400",
+    "600"
+   ],
+   "fuori": []
+  }
+ },
+ "problemi": [],
+ "animazioni_reazioni": 134,
+ "ridotto_sistema_animazioni": 0,
+ "ridotto_interruttore_animazioni": 0,
+ "menu_lungo_voci_studio": 4
+}

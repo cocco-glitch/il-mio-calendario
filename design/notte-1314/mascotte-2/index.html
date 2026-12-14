@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="it" data-tema="chiaro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mascotte · secondo catalogo</title>
+<meta name="description" content="Reazioni, schermate, centro operativo e scelta della forma definitiva della mascotte Bussola.">
+<meta property="og:title" content="Mascotte «Bussola» · secondo catalogo">
+<meta property="og:description" content="10 reazioni animate in 3 forme, la mascotte nelle schermate dell'app, la chat come centro operativo e la scelta della forma.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="anteprima.png">
+<!-- Mockup statico (14/12/2026): non fa parte dell'app e non aggiunge byte a dist/. Nessuna rete, nessuna chiamata AI. -->
+<link rel="stylesheet" href="m2.css">
+<style>
+.capitoli{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:16px}
+.capitolo{display:grid;grid-template-columns:72px 1fr;gap:4px 12px;align-items:center;background:var(--sup);border:1px solid var(--linea);border-radius:var(--r-card);padding:16px;color:var(--t1);text-decoration:none;min-height:120px}
+.capitolo .num{grid-row:1;grid-column:2;font-size:13px;color:var(--t2)}
+.capitolo .m2-posto{grid-row:1 / span 3;display:grid;place-items:center}
+.capitolo h2{font-size:21px;margin:0;grid-column:2}
+.capitolo p{grid-column:2;font-size:15px;color:var(--t2)}
+.capitolo:active{background:var(--sup2)}
+.decidi{padding-left:20px;margin:8px 0;max-width:72ch}
+.decidi li{margin:6px 0}
+.altri{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.regole{padding-left:20px;margin:8px 0;max-width:72ch;color:var(--t2)}
+.regole li{margin:4px 0}
+</style>
+</head>
+<body>
+<header class="testata"><div class="riga">
+ <h1><span data-m2="neutra" data-misura="28" data-decor></span><span class="tt">Secondo catalogo</span></h1>
+ <button class="btn btn--ico" id="b-tema" aria-pressed="false" aria-label="Tema scuro"></button>
+ <button class="btn btn--ico" id="b-moto" aria-pressed="false" aria-label="Movimento ridotto"></button>
+</div></header>
+
+<main class="pagina">
+<section>
+ <p class="occhiello">Notte 13–14 dicembre · seguito del primo catalogo</p>
+ <h2>Come si muove, dove sta, che faccia avrà</h2>
+ <p class="intro">Quattro pagine per decidere la mascotte dell'assistente. Partono dal primo catalogo (8 forme, 11 palette) e dai mockup dell'assistente; colori e caratteri sono quelli della combinazione «Carta ed evidenziatore». Tutto è finto: niente rete, niente chiamate a Claude.</p>
+ <nav class="capitoli" aria-label="Pagine del catalogo">
+  <a class="capitolo" href="reazioni.html"><span data-m2="felice" data-misura="64" data-decor></span><span class="num">1</span><h2>Reazioni e animazioni</h2><p>10 stati per le 3 forme scelte, con quando compaiono e cosa dicono a parole.</p></a>
+  <a class="capitolo" href="schermate.html"><span data-m2="neutra" data-forma="robusta" data-misura="64" data-decor></span><span class="num">2</span><h2>La mascotte nelle schermate</h2><p>Oggi, Studio, Biblioteca, lettore PDF, quiz, flashcard e impostazioni, in chiaro e scuro.</p></a>
+  <a class="capitolo" href="centro.html"><span data-m2="parla" data-forma="manine" data-misura="64" data-decor></span><span class="num">3</span><h2>Centro operativo</h2><p>La chat: scrivere, parlare, confermare un'azione, lezione passo passo, «Fammelo vedere», voce.</p></a>
+  <a class="capitolo" href="scelta.html"><span data-m2="traguardo" data-misura="64" data-decor></span><span class="num">4</span><h2>Forma definitiva</h2><p>Tre candidate a 24, 56 e 96 px, pro e contro, e la raccomandazione.</p></a>
+ </nav>
+</section>
+
+<section>
+ <h2>Da confermare</h2>
+ <p class="intro">Scelte fatte da me durante la notte. Ognuna si cambia senza rifare il resto.</p>
+ <ol class="decidi">
+  <li><b>Le 3 forme in gara:</b> Segnalibro, Robusta, Manine. Scartate Originale, Leggera, Occhi tondi, Punta di matita e Monolinea (motivi in «Reazioni»).</li>
+  <li><b>Raccomandazione:</b> Segnalibro in palette 11 Carta petrolio, con i tratti della Robusta sotto i 40 px.</li>
+  <li><b>Palette 12 Inchiostro</b> (anello color inchiostro): è nuova, non era nel primo catalogo.</li>
+  <li><b>Stato «Errore»</b> separato da «Confusa»: confusa = non ho capito; errore = qualcosa non va (rete, chiave). Il punto esclamativo usa il rosso degli errori dell'app, e la frase lo dice sempre a parole.</li>
+  <li><b>Nel quiz e nelle flashcard</b> il tasto sale nell'intestazione (44 px) invece di galleggiare: così non copre mai risposte e voti.</li>
+  <li><b>Voci scaricabili</b> (Piper «Paola» e «Riccardo») solo come esempio, segnate «da valutare»: peso, licenza e qualità vanno controllati prima.</li>
+ </ol>
+</section>
+
+<section>
+ <h2>Regole rispettate</h2>
+ <ul class="regole">
+  <li>Movimento solo con <span class="num">transform</span> e <span class="num">opacity</span>, al massimo 300 ms a passo; con «movimento ridotto» le facce cambiano all'istante.</li>
+  <li>Coriandoli solo nel traguardo; niente bagliori, aloni, luccichii o effetti al passaggio del mouse.</li>
+  <li>Larghezza 360 px senza scorrimento laterale, tocchi di almeno 44 px, anello di focus visibile.</li>
+  <li>Più di 5 azioni dello stesso livello vanno in una tendina con una riga d'aiuto; il menu tenuto premuto ha al massimo 6 voci.</li>
+ </ul>
+ <div class="altri">
+  <a class="btn" href="../mascotte/index.html">Primo catalogo</a>
+  <a class="btn" href="../assistente/index.html">Mockup dell'assistente</a>
+ </div>
+</section>
+</main>
+<script src="m2.js"></script>
+<script>M2.avvia();</script>
+</body>
+</html>
