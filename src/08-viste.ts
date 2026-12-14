@@ -101,7 +101,7 @@ function rigaTask(t: Task): HTMLElement {
       'aria-label': t.fatto ? 'Segna da fare' : 'Segna fatto',
       style: { '--c': coloreEvento(t) },
       onclick: () => spuntaTask(t),
-    }, t.fatto ? '✓' : ''),
+    }, t.fatto ? segnoSpunta() : ''),
     lungo(h('button.voce-corpo', { onclick: () => apriTask(t) },
       h('span.voce-titolo', null, t.priorita ? h('span.prio.p' + t.priorita, null, '!'.repeat(t.priorita) + ' ') : null, t.titolo),
       (t.scadenza || t.rrule) ? h('span.voce-sotto' + (scad ? '.scaduto' : ''), null, etichettaScadenza(t), t.rrule ? ' · ' + testoRicorrenza(t.rrule) : null) : null,

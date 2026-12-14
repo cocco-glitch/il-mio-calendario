@@ -602,7 +602,12 @@ main.entra .card:nth-child(2) { animation-delay: .03s; } main.entra .card:nth-ch
 .btn, .chip, .voce-lista, .opzione, .voto, .gen-giorno, .segmenti button { transition: transform var(--mv-breve) var(--dolce), background-color var(--mv-breve), box-shadow var(--mv-breve); }
 .btn:active, .chip:active, .opzione:active, .voto:active, .gen-giorno:active { transform: scale(.96); }
 .voce-lista:active { transform: scale(.985); }
-.spunta { transition: background-color var(--mv-breve), transform var(--mv-medio) var(--molla); } .spunta.on { animation: spunta var(--mv-medio) var(--molla); }
+.spunta { transition: background-color var(--mv-breve); }
+/* 14/12 allineamento 1: la spunta appena toccata si riempie e il segno si disegna (prima rimbalzavano a 1,15 tutte le spunte a ogni ridisegno) */
+.segno-spunta { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.segno-spunta path { stroke-dasharray: 1; }
+.spunta.appena { animation: spunta var(--mv-breve) var(--curva); }
+.spunta.appena .segno-spunta path { animation: traccia var(--mv-medio) var(--curva) var(--mv-istante) both; }
 
 @media (prefers-reduced-motion: reduce) { main.entra > .pagina, main.entra .card { animation: none !important; } }
 /* v0.22 Quiz nativo (Quiz Studio) */
@@ -639,14 +644,14 @@ main.entra .card:nth-child(2) { animation-delay: .03s; } main.entra .card:nth-ch
 .qz-opz-b.spento { opacity: .6; } .qz-opz-b.escluso { opacity: .35; text-decoration: line-through; }
 .qz-tag { display: block; font-size: 12px; font-weight: 600;  margin-top: 3px; }
 .qz-spunta { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.qz-spunta path { stroke-dasharray: 24; }
+.qz-spunta path { stroke-dasharray: 1; }
 .qz-esito-no { color: var(--rosso); font-weight: 600; }
 /* 14/12 effetti, solo sulla risposta appena data (.qz-appena): l'evidenziatore passa sulla giusta e la spunta si disegna; la sbagliata trema 240 ms e lo dice a parole */
 .qz-appena .qz-opz-b.ok::before { animation: evidenzia var(--mv-esito) var(--curva) both; }
 .qz-appena .qz-spunta path { animation: traccia var(--mv-medio) var(--curva) var(--mv-istante) both; }
 .qz-appena .qz-opz-b.ko, .qz-appena .qz-fill input.ko { animation: scossa var(--mv-esito) var(--curva); }
 @keyframes evidenzia { from { transform: scaleX(0); } }
-@keyframes traccia { from { stroke-dashoffset: 24; } }
+@keyframes traccia { from { stroke-dashoffset: 1; } }   /* tratti con pathLength=1: quiz e spunte */
 @keyframes scossa { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
 .qz-fill { display: grid; gap: 8px; } .qz-fill input { font-size: 17px; padding: 12px; }
 .qz-fill input.ok { border-color: #2fa866; } .qz-fill input.ko { border-color: var(--rosso); }
@@ -802,21 +807,17 @@ button, .chip, .tessera, .tessera-altro, .card[role=button], a { transition: tra
 button:active:not(:disabled), .chip:active { transform: scale(.97); }
 .btn:active:not(:disabled), .tessera:active, .tessera-altro:active { transform: scale(.955); }
 .tabbar button:active .tab-ico { transform: scale(.86); }
-.tab-ico { transition: transform var(--mv-medio) var(--molla); }
-.tabbar button.attivo .tab-ico { animation: tab-salta var(--mv-medio) var(--molla); }
-@keyframes tab-salta { 0% { transform: scale(.8); } 55% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.tab-ico { transition: transform var(--mv-istante) var(--curva); }   /* 14/12 allineamento 5: niente salto della scheda attiva, resta la pressione */
 .fab:active { transform: scale(.9) rotate(90deg); }
-/* il pulsante principale di Studia ora "respira" una volta all'arrivo */
-/* spunta che si disegna */
-input[type=checkbox]:checked { animation: spunta var(--mv-medio) var(--molla); }
-@keyframes spunta { 0% { transform: scale(.7); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+/* casella appena spuntata: si posa senza rimbalzo (la casella del sistema non si può disegnare) */
+input[type=checkbox].appena { animation: spunta var(--mv-breve) var(--curva); }
+@keyframes spunta { from { transform: scale(.85); } }
 
 /* ---------- TRANSIZIONI TRA PAGINE ---------- */
 @keyframes da-dx { from { opacity: 0; transform: translateX(28px); } }
 @keyframes da-sx { from { opacity: 0; transform: translateX(-28px); } }
 /* Redesign 27/11 (blocco 2): tolta la «cascata» su ogni sezione (effetto generico, ritardava il contenuto fino a 150 ms).
    Cambio di sezione: View Transitions native, solo la pagina si muove (barra e testata ferme), 200 ms in uscita e 300 ms in entrata. */
-@keyframes cascata { from { opacity: 0; transform: translateY(8px); } }   /* resta per il menu lungo */
 main { view-transition-name: pagina; }
 :root[data-vt] main.entra > .pagina { animation: none; }
 .tabbar { view-transition-name: barra; }
@@ -825,14 +826,9 @@ main { view-transition-name: pagina; }
 /* 14/12 effetti: le schede si cambiano in dissolvenza con 6 px, senza verso (non sono una fila da scorrere) */
 @keyframes vt-esce { to { opacity: 0; } }
 @keyframes vt-entra { from { opacity: 0; transform: translateY(6px); } }
-/* onda dal punto toccato (posizione da --ox/--oy, impostate al pointerdown) */
 .btn, .chip, .piu-testa, .tabbar button, .btn-testo { position: relative; isolation: isolate; }
 .btn, .chip, .piu-testa, .fab { overflow: hidden; }
-.onda::after { content: ""; position: absolute; left: var(--ox, 50%); top: var(--oy, 50%); width: 14px; height: 14px; margin: -7px; border-radius: 50%;
-  background: currentColor; opacity: .22; pointer-events: none; z-index: -1; animation: onda var(--dur-3) var(--curva) forwards; }
-.tabbar button.onda::after { opacity: .12; }
-@keyframes onda { to { transform: scale(26); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { ::view-transition-old(pagina), ::view-transition-new(pagina) { animation: none; } .onda::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(pagina), ::view-transition-new(pagina) { animation: none; } }
 :root[data-animazioni="no"] *, :root[data-animazioni="no"] *::before { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { button:active, .tessera:active { transform: none !important; } }
 .piu-testa { background: var(--accento); color: var(--su-accento); border-radius: 50%; width: 40px; height: 40px; margin-left: 4px; }
@@ -851,10 +847,9 @@ main { view-transition-name: pagina; }
 .ha-lungo.premendo { transform: scale(.94) !important; transition: transform var(--mv-medio) var(--curva) !important; }
 .lungo-sfondo { position: fixed; inset: 0; z-index: var(--z-lungo); background: rgba(10, 14, 24, .22); -webkit-backdrop-filter: blur(6px) saturate(1.1); backdrop-filter: blur(6px) saturate(1.1); animation: appare var(--mv-breve) ease-out; }
 .lungo-sfondo.esce { opacity: 0; transition: opacity var(--mv-breve); pointer-events: none; }
-.lungo-menu { position: fixed; background: color-mix(in srgb, var(--sup) 92%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: var(--r-l); box-shadow: 0 16px 48px rgba(10, 14, 24, .28), 0 0 0 1px color-mix(in srgb, var(--linea) 70%, transparent); overflow: hidden; animation: lungo-apre var(--mv-medio) var(--curva-molla); }
-@keyframes lungo-apre { from { transform: scale(.7); opacity: 0; } }
+.lungo-menu { position: fixed; background: color-mix(in srgb, var(--sup) 92%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: var(--r-l); box-shadow: 0 16px 48px rgba(10, 14, 24, .28), 0 0 0 1px color-mix(in srgb, var(--linea) 70%, transparent); overflow: hidden; animation: tendinaApri var(--mv-breve) var(--curva); }   /* 14/12 allineamento 2: come tendina(), dal pulsante, senza molla */
 .lungo-tit { font-size: var(--fs-m); font-weight: 600; color: var(--tenue); padding: 10px 14px 6px; }
-.lungo-voce { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 14px; min-height: 46px; border-top: 1px solid var(--linea); text-align: left; animation: cascata var(--mv-medio) both; }
+.lungo-voce { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 14px; min-height: 46px; border-top: 1px solid var(--linea); text-align: left; }
 .lungo-voce:first-of-type { border-top: 0; } .lungo-tit + .lungo-voce { border-top: 1px solid var(--linea); }
 .lungo-voce:active { background: var(--sup2); transform: none; }
 .lungo-voce .ico { color: var(--accento-testo); }
@@ -1248,7 +1243,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .cp-serie { padding: 2px 10px; border-radius: var(--r-l); background: var(--serie-bg); color: var(--serie-testo); font-weight: 600; font-variant-numeric: tabular-nums; animation: pillola var(--mv-medio) var(--curva-molla); }
 .cp-pilota .carta-faccia { border-radius: var(--r-l); box-shadow: var(--elev-2); }
 .cp-pilota .carta-mazzo { align-self: center; padding: 2px 10px; border-radius: var(--r-l); background: var(--sup2); }
-.cp-entra { animation: da-dx var(--mv-medio) var(--curva) backwards; }
+.cp-entra { animation: entra-pagina var(--mv-medio) var(--curva) backwards; }   /* 14/12 allineamento 6: dissolvenza, non da destra */
 .cp-premio { display: flex; justify-content: center; align-items: baseline; gap: 10px; padding: 12px 16px; border-radius: var(--r-m); background: var(--pre); color: var(--su-pre); box-shadow: var(--pre-ombra); animation: premio-sale var(--mv-medio) var(--curva) both; }
 @keyframes premio-sale { from { opacity: 0; transform: translateY(32px); } }   /* 14/12 effetti: il premio sale dal basso (quiz e flashcard) */
 .cp-premio b { font-size: 24px; font-family: var(--font-tit); font-weight: 500; color: var(--su-pre); font-variant-numeric: tabular-nums slashed-zero; }
@@ -1342,7 +1337,7 @@ summary, input[type=range] { min-height: 24px; }
 .prof-testa { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .prof-punti { display: flex; gap: 5px; } .prof-punti span { width: 7px; height: 7px; border-radius: var(--r-xs); background: var(--linea); transition: background var(--mv-breve); }
 .prof-punti .fatto { background: color-mix(in srgb, var(--accento) 55%, var(--linea)); } .prof-punti .attuale { width: 20px; background: var(--accento); }
-.prof-domanda { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; animation: prof-entra var(--mv-medio) var(--curva); }
+.prof-domanda { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; animation: entra-pagina var(--mv-medio) var(--curva); }
 .prof-tit { font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; padding: 0; margin: 0; outline: none; }
 .prof-perche { margin: 0; font-size: 13px; color: var(--tenue); background: var(--sup2); border-radius: var(--r-m); padding: 8px 10px; }
 .prof-scelte { display: flex; flex-direction: column; gap: 8px; }
@@ -1358,7 +1353,6 @@ summary, input[type=range] { min-height: 24px; }
 .prof-chip { min-height: 44px; padding: 8px 12px; border-radius: var(--r-l); background: color-mix(in srgb, var(--accento) 12%, var(--sup)); border: 1px solid color-mix(in srgb, var(--accento) 35%, transparent); font-weight: 600; text-align: left; }
 .prof-effetti { background: var(--sup2); border-radius: var(--r-m); padding: 10px 12px; font-size: 14px; } .prof-effetti ul { margin: 6px 0 0; padding-left: 18px; } .prof-effetti li + li { margin-top: 4px; }
 .prof-riga { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; padding: 4px 0; } .prof-riga-testo { min-width: 0; }
-@keyframes prof-entra { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .prof-domanda { animation: none; } .prof-punti span { transition: none; } }
 /* K-14 (09/12): stampa. Fondo bianco e testo nero dai token (vale anche per il tema scuro: :not(#_) vince sui temi),
    via barre, pulsanti flottanti, avvisi e campo rapido; le pagine e la griglia escono intere invece del solo pezzo visibile. */

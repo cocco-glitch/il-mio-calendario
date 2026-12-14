@@ -74,14 +74,6 @@ function transizione(verso: Scheda, fai: () => void): void {
 }
 // Il registro delle azioni e dei problemi tecnici sta in 01-registro.ts (accorgimento 6, 06/12).
 // R2 (06/12): Esc del visore, dei fogli e dei dialoghi sta in modale() (04-componenti) e in visore() (07-studio).
-/** Redesign 27/11 (blocco 2): onda dal punto toccato sui pulsanti (un solo ascoltatore per tutta l'app). */
-document.addEventListener('pointerdown', e => {
-  const b = (e.target as Element).closest && (e.target as Element).closest('.btn, .chip, .fab, .piu-testa, .tabbar button, .btn-testo') as HTMLElement | null;
-  if (!b || (b as HTMLButtonElement).disabled) return;
-  const q = b.getBoundingClientRect();
-  b.style.setProperty('--ox', (e.clientX - q.left) + 'px'); b.style.setProperty('--oy', (e.clientY - q.top) + 'px');
-  b.classList.remove('onda'); void b.offsetWidth; b.classList.add('onda');
-}, { passive: true });
 /** Redesign 27/11 (blocco 3): tocco su uno spazio vuoto fuori dallo studio → i puntini dello sfondo si accendono intorno al dito. */
 document.addEventListener('pointerdown', e => {
   const r = document.documentElement, t = e.target as Element;

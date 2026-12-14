@@ -28,9 +28,10 @@ const PadronanzaUI = (() => {
   /** Fase 5: obiettivo → concetto → pagine → domande → risultato, con l'azione per il buco. Sola lettura. */
   async function matrice(det: HTMLDetailsElement, t: NonNullable<ReturnType<typeof trovaScheda>>, giorno: string): Promise<void> {
     const ul = det.querySelector('ul.pad-concetti'); if (!ul) return;
-    const stato = h('p.tenue.piccolo', { role: 'status' }, '⏳ Carico le domande della scheda…'); ul.before(stato);
+    // 14/12 allineamento 4: scheletro fermo finché arrivano le domande; poi la riga di stato e l'elenco in dissolvenza
+    const stato = h('p.tenue.piccolo', { role: 'status' }), sk = scheletro('Carico le domande della scheda'); ul.before(sk);
     let b: Awaited<ReturnType<typeof Banca.scheda>>;
-    try { b = await Banca.scheda(t.pk, t.m, t.micro, t.s); } catch (e) { console.warn('Padronanza: banca', e); stato.textContent = 'Domande non disponibili: resta l\'elenco dei concetti verificati.'; return; }
+    try { b = await Banca.scheda(t.pk, t.m, t.micro, t.s); } catch (e) { console.warn('Padronanza: banca', e); sk.replaceWith(stato); stato.textContent = 'Domande non disponibili: resta l\'elenco dei concetti verificati.'; return; }
     const righe = Concetti.matrice(t.s.id, t.s.titolo, b.focus || '', b.domande.map(d => ({ id: d.id, q: d.q, giusta: d.t === 'mcq' && d.o ? d.o[0] : String(d.show || ''),
       spieg: Array.isArray(d.e) ? d.e.join(' ') : String(d.e || ''), concetto: (d as DomB & { concetto?: string }).concetto, cit: d.cit })), Stato.tutti<MemoriaCon>('memoria'), giorno, Locale);
     // A108: concetto → pagina citata da una sua domanda (stesso controllo di libro, file e versione del quiz)
@@ -39,6 +40,7 @@ const PadronanzaUI = (() => {
       try { await apriPaginaCitata(t.pk, t.m, t.micro, t.s, r); } catch (e) { avviso(e instanceof Error ? e.message : String(e)); }
     }
     const buchi = righe.filter(x => x.buco && x.buco !== 'senza_pagine').length, ai = !t.pk.proprio && !Dominio.senzaAI();
+    sk.replaceWith(arrivato(stato)); arrivato(ul);
     stato.textContent = buchi ? '⚠️ ' + buchi + (buchi === 1 ? ' concetto da sistemare' : ' concetti da sistemare') + ' su ' + righe.filter(x => !x.ripiego).length : '✔ Ogni concetto ha domande sufficienti ed è verificato';
     // poche domande: prima crearne altre (AI, se c'è) ma la verifica resta possibile con quelle che ci sono; nessun buco senza azione se ci sono domande
     const azione = (x: RigaMatrice) => h('span.chips', null,

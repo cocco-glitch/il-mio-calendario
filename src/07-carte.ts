@@ -300,6 +300,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
   if (!coda.length) { avviso('Nessuna carta da ripassare oggi. 🎉'); return; }
   let modo: ModoCarte = ((imp() as any).modoCarte as ModoCarte) || 'gira', modoOra: ModoCarte = modo;
   let i = 0, giuste = 0, fatte = 0, girata = false, t0 = Date.now(), ripetute = new Map<string, number>();
+  rulli.delete('carte');   // un ripasso nuovo parte da 1 senza scorrere
   const v = visore('🃏 ' + titolo, () => { Ascolta.ferma(); disegna(); });
   // NB-3: «🔊 Ascolta» (stessa preferenza del quiz): la voce legge il fronte e, girata la carta, il retro
   let leggi = (): string[] => [];
@@ -323,7 +324,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
   function mostra(): void {
     svuota(area); girata = false; t0 = Date.now();
     if (opz.fine && Date.now() > opz.fine) coda.length = i;
-    contatore.textContent = Math.min(i + 1, coda.length) + '/' + coda.length;
+    svuota(contatore); contatore.append(rullo('carte', Math.min(i + 1, coda.length) + '/' + coda.length));   // 14/12 allineamento 3
     if (i >= coda.length) {
       area.append(h('div.carte-fine', null, h('div.carte-fine-num', null, giuste + '/' + fatte), h('div', null, 'carte ricordate al primo colpo o dopo il ripasso'),
         h('div.tenue.piccolo', null, 'Le sbagliate torneranno domani: la fatica di ricordare è ciò che le fissa.'),

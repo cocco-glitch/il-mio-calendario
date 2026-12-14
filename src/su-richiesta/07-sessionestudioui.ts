@@ -104,7 +104,7 @@ const SessioneStudioUI = (() => {
   }
 
   function apri(): void {
-    const corpo = h('div.modulo'), stato=h('p.piccolo',{'role':'status'}), account=localStorage.getItem('imc-email');
+    const corpo = h('div.modulo'), stato=h('p.piccolo',{role:'status'}), account=localStorage.getItem('imc-email');
     let f:ReturnType<typeof foglio>|undefined, elencoAperto=false, occupato=false, smetti=()=>{}, ultima='';
     const retry=h('button.btn.neutro',{hidden:true,onclick:()=>{void azione(StudiaOra.riprova);}},'Riprova salvataggio') as HTMLButtonElement;
     const termina=h('button.btn.neutro',{onclick:()=>{void azione(StudiaOra.chiudi);}},'Termina') as HTMLButtonElement;
@@ -130,7 +130,7 @@ const SessioneStudioUI = (() => {
       const extra=h('div');
       const elenco=h('details',{open:elencoAperto || undefined},h('summary',null,'Mostra attività ('+s.voci.length+')'),
         h('div.gruppo', null, s.voci.map((v, i) => h('div.voce-lista.task' + (v.fatto ? '.fatto' : '') + (i === prossima ? '.sessione-ora' : ''), null,
-          h('button.spunta' + (v.fatto ? '.on' : ''), { disabled:!!v.esclusa, 'aria-label': v.esclusa?'Esclusa':v.fatto ? 'Da fare' : 'Fatto', onclick: () => {void azione(()=>StudiaOra.segnaFatto(i));} }, v.esclusa?'—':v.fatto ? '✓' : ''),
+          h('button.spunta' + (v.fatto ? '.on' : ''), { disabled:!!v.esclusa, 'aria-label': v.esclusa?'Esclusa':v.fatto ? 'Da fare' : 'Fatto', onclick: () => {void azione(()=>StudiaOra.segnaFatto(i));} }, v.esclusa?'—':v.fatto&&segnoSpunta()),
           h('button.voce-corpo', { disabled:!!v.esclusa, onclick: () => {void esegui(i);} }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.titolo), h('span.voce-sotto', null, (v.esclusa?'Esclusa: '+v.esclusa:v.motivo || v.sotto) + ' · ' + v.min + "'")))))) as HTMLDetailsElement;
       elenco.addEventListener('toggle',()=>{elencoAperto=elenco.open;});
       [
@@ -138,9 +138,9 @@ const SessioneStudioUI = (() => {
         s.ambito ? h('p.piccolo', null, [nomeMateria(s.ambito.materia), s.ambito.step && Studio.etichetta(s.ambito.step), s.ambito.micro, s.ambito.concetto]
           .filter(Boolean).join(' · ')) : null,
         h('p.piccolo',null,s.pausaDal!==undefined?'Sessione in pausa':'Spuntare un’attività non dimostra che la sai: lo dicono quiz e richiamo.'),   // U-152: prima gergo
-        h('div.sessione-segmenti',{'role':'progressbar','aria-label':'Attività completate','aria-valuenow':String(fatte),'aria-valuemax':String(totale)},
+        h('div.sessione-segmenti',{role:'progressbar','aria-label':'Attività completate','aria-valuenow':String(fatte),'aria-valuemax':String(totale)},
           ...s.voci.filter(v=>!v.esclusa).map(v=>h('span.'+(v.tipo==='pausa'?'segmento-pausa':v.tipo==='richiamo'?'segmento-richiamo':'segmento-studio')+(v.fatto?'.completato':''),
-            {'title':v.titolo+' · '+v.min+' min',style:{flex:String(v.min)}},v.fatto?'✓':v.tipo==='pausa'?'☕':v.tipo==='richiamo'?'🧠':'📖'))),
+            {title:v.titolo+' · '+v.min+' min',style:{flex:String(v.min)}},v.fatto?'✓':v.tipo==='pausa'?'☕':v.tipo==='richiamo'?'🧠':'📖'))),
         h('p.tenue.piccolo',null,'📖 studio · ☕ pausa · 🧠 richiamo finale · ✓ fatto'),
         prossima >= 0 ? h('div.bottoni', null, h('button.btn', { onclick: () => {void esegui(prossima);} }, '▶ ' + s.voci[prossima].titolo.replace(/^[^\p{L}\p{N}]+/u, ''))) : h('div.vuoto', null, 'Non ci sono altre attività nella sessione. Le esclusioni restano indicate nel riepilogo.'),
         elenco,extra,
@@ -189,7 +189,7 @@ const SessioneStudioUI = (() => {
       h('details',{open:modificaAperta,ontoggle:(e:Event)=>{modificaAperta=(e.target as HTMLDetailsElement).open;}},h('summary',null,'Modifica una sola attività'),h('label',null,'Attività',sel),
         h('div.chips',null,h('button.chip',{disabled:i<0,onclick:()=>{void modifica(allaChiusura=>{
           const motivo=h('textarea',{rows:3,'aria-label':'Motivo dell’esclusione',value:'Già studiato'}) as HTMLTextAreaElement;
-          const errore=h('p.piccolo',{'role':'status'});
+          const errore=h('p.piccolo',{role:'status'});
           const f=foglio({titolo:'Già studiato',allaChiusura,corpo:h('div.modulo',null,h('p',null,'Escludere questa attività non aumenta la padronanza. Conserviamo il motivo.'),motivo,errore,
             h('button.btn',{onclick:()=>{if(!motivo.value.trim()){errore.textContent='Indica il motivo.';return;}void salva(()=>StudiaOra.escludi(i,motivo.value),f);}},'Escludi attività'))});
         });}},'Già studiato'),h('button.chip',{disabled:i<0,onclick:()=>{void modifica(allaChiusura=>{
@@ -206,7 +206,7 @@ const SessioneStudioUI = (() => {
     const iniziale=StudiaOra.leggi();if(!iniziale)return;
     const chiave=SessioneStudio.chiave(v),account=localStorage.getItem('imc-email');
     const campo=h('textarea',{rows:8,value:v.richiamo || '',style:{width:'100%'},'aria-label':'Testo del richiamo finale'}) as HTMLTextAreaElement;
-    const stato=h('p.piccolo',{'role':'status'}),retry=h('button.btn.neutro',{hidden:true,onclick:async()=>{
+    const stato=h('p.piccolo',{role:'status'}),retry=h('button.btn.neutro',{hidden:true,onclick:async()=>{
       try{if(account!==localStorage.getItem('imc-email'))throw Error('Account cambiato.');await StudiaOra.riprova();ultimo=Promise.resolve();retry.hidden=true;stato.textContent='Salvato';if(attuale()?.fatto)f.chiudi();}catch(e){errore(e);}
     }},'Riprova salvataggio');
     let ultimo:Promise<void>=Promise.resolve(),numero=0,occupato=false;

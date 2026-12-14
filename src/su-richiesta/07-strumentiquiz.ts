@@ -236,6 +236,7 @@ const StrumentiQuiz = (() => {
       const x = conBase.filter(c => c.base < pdf).pop();
       if (!x) { nota.textContent = 'Apri tu il PDF alla pagina ' + pdf + ' e leggi il numero stampato.'; tela.hidden = true; return; }
       nota.textContent = 'Carico la pagina ' + pdf + '…';
+      const sk = h('span.scheletro.blocco', { 'aria-hidden': 'true' }); tela.before(sk);   // 14/12 allineamento 4: posto della pagina, fermo
       try {
         let b = x.f.file || blobLibro.get(x.f.id);
         if (!b) { b = await Drive.scaricaBlob(x.f.id); blobLibro.set(x.f.id, b); }
@@ -246,11 +247,12 @@ const StrumentiQuiz = (() => {
           const pag = await doc.getPage(n), base = pag.getViewport({ scale: 1 });
           const dpr = Math.min(window.devicePixelRatio || 1, 2), larg = Math.min(560, (tela.parentElement?.clientWidth || 320) - 8);
           const vp = pag.getViewport({ scale: (larg / base.width) * dpr });
-          tela.width = vp.width; tela.height = vp.height; tela.style.width = vp.width / dpr + 'px'; tela.hidden = false;
+          tela.width = vp.width; tela.height = vp.height; tela.style.width = vp.width / dpr + 'px'; sk.remove(); tela.hidden = false; arrivato(tela);
           await pag.render({ canvasContext: tela.getContext('2d'), viewport: vp }).promise;
           nota.textContent = 'Pagina ' + pdf + ' del PDF: quale numero è stampato (in alto o in basso)?';
         } finally { await TestoPdf.chiudi(doc); }
       } catch (e) { nota.textContent = '⚠️ Pagina non mostrata: ' + (e instanceof Error ? e.message : String(e)); tela.hidden = true; }
+      finally { sk.remove(); }
     }
     /** Foglio «Pagine» di un libro: fonte A–D, ancore B guidate, indice C, prova a 3 pagine. */
     function foglioPagine(g: GruppoLibroSQ, esito: HTMLElement): void {

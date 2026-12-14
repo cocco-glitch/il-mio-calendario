@@ -200,14 +200,36 @@ const scheletro = (testo: string, righe = 3): HTMLElement => h('div', { role: 's
 function arrivato<T extends Element | null>(e: T): T { e?.classList.add('arrivato'); return e; }
 /** 14/12 effetti: rullo delle cifre. `chiave` = cosa si conta; se dall'ultimo disegno il testo è cambiato, il vecchio esce e il nuovo entra dal verso del cambio. */
 const rulli = new Map<string, string>();
+/** Classi e valore uscente del rullo; null se il numero non è cambiato (o il movimento è spento). */
+function cambioRullo(chiave: string, testo: string): { cls: string; via: string } | null {
+  const prima = rulli.get(chiave); rulli.set(chiave, testo);
+  return prima !== undefined && prima !== testo && muovi() ? { cls: 'cambia ' + ((parseFloat(testo) || 0) < (parseFloat(prima) || 0) ? 'scende' : 'sale'), via: prima } : null;
+}
 function rullo(chiave: string, testo: string): HTMLElement {
-  const prima = rulli.get(chiave), el = h('span.rullo', null, h('span', null, testo)); rulli.set(chiave, testo);
-  if (prima !== undefined && prima !== testo && muovi()) {
-    el.dataset.via = prima;
-    el.classList.add('cambia', (parseFloat(testo) || 0) < (parseFloat(prima) || 0) ? 'scende' : 'sale');
-  }
+  const c = cambioRullo(chiave, testo), el = h('span.rullo', null, h('span', null, testo));
+  if (c) { el.dataset.via = c.via; el.className += ' ' + c.cls; }
   return el;
 }
+/** Lo stesso rullo per chi disegna con stringhe HTML (il quiz); `testo` sono solo cifre e simboli, senza markup. */
+function rulloHtml(chiave: string, testo: string): string {
+  const c = cambioRullo(chiave, testo), e = (x: string) => x.replace(/[&<>"]/g, m => '&#' + m.charCodeAt(0) + ';');
+  return '<span class="rullo' + (c ? ' ' + c.cls + '" data-via="' + e(c.via) : '') + '"><span>' + e(testo) + '</span></span>';
+}
+/** 14/12 allineamento 1: il segno della spunta è un tratto che si disegna (solo sulla spunta appena toccata, classe .appena). */
+const SEGNO_SPUNTA = '<svg class="segno-spunta" viewBox="0 0 20 20" aria-hidden="true"><path pathLength="1" d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>';
+function segnoSpunta(): Element { const t = document.createElement('template'); t.innerHTML = SEGNO_SPUNTA; return t.content.firstElementChild!; }
+/** Dopo un tocco su una spunta o una casella, la stessa (anche ridisegnata) riceve .appena per un solo giro di animazione. */
+if (typeof document !== 'undefined') document.addEventListener('click', e => {
+  const t = (e.target as Element).closest?.('.spunta, input[type=checkbox]'); if (!t || !muovi()) return;
+  // riconosciuta dalla posizione fra le spunte (dito o tastiera), perché il ridisegno la sostituisce
+  const tutte = () => Array.from(document.querySelectorAll<HTMLElement>('.spunta, input[type=checkbox]')), i = tutte().indexOf(t as HTMLElement);
+  let n = 0; const cerca = () => {
+    const el = tutte()[i];
+    if (el && el.matches('.spunta.on, input:checked')) { el.classList.add('appena'); el.addEventListener('animationend', () => el.classList.remove('appena'), { once: true }); }
+    else if (++n < 5) setTimeout(cerca, 40);
+  };
+  requestAnimationFrame(cerca);
+}, true);   // in cattura: la posizione si legge prima che il clic ridisegni la pagina
 /** «Conta e salta» del premio: il numero sale da 1 ad `a` in 280 ms; `el` ha già il testo finale, che resta. */
 function conta(el: HTMLElement, a: number, testo: (n: number) => string): void {
   if (a < 2 || !muovi()) return;   // il testo finale c'è già
