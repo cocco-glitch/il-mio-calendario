@@ -59,5 +59,5 @@ Il resoconto completo, con foto, mockup navigabili e tabelle, è l'artefatto «N
 Verificati sul commit di partenza 3f53e74, oppure su 85f4c4f dove indicato:
 - `e1_rotazione`, `rigenera_finestra`, `fonte_per_lotto`: motore quiz.
 - `k14_stampa`: dipende dalla data.
-- `quiz-piano.js`: 6.156 B su un tetto di 6.144, identico al commit di partenza.
+- `prestazioni` è verde: `quiz-piano.js` misura 6,0 KB su 6 col metodo del test, mentre gzip -9 dà 6.156 B.
 - `cricchetto_attese`: 21 attese vengono dalla `.venv` ignorata in `test/artifacts`, 1 c'era già.
