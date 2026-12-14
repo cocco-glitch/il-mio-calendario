@@ -24,7 +24,7 @@ with sync_playwright() as p:
       return [cerchio, rett, tri, linea, sc].map(x => { const f = riconosciForma(x); return f ? f.nome : null; }); }''')
     ok(r == ['cerchio', 'rettangolo', 'triangolo', 'linea', None], 'riconosce cerchio, rettangolo, triangolo, linea; lascia lo scarabocchio: %s' % r)
     pg.locator('.tabbar button', has_text='Appunti').click(); pg.wait_for_timeout(200)
-    pg.click('text=＋ Nuovo appunto'); pg.wait_for_selector('.appunto-modo')
+    pg.click('.ap-comandi button[aria-label="Nuovo appunto"]'); pg.wait_for_selector('.appunto-modo')
     pg.click('.appunto-modo button:has-text("A mano")'); pg.wait_for_selector('.mano-vivo'); pg.wait_for_timeout(200)
     pg.fill('.appunto-titolo', 'Prova penne')
     ev = '''([pts, tieni]) => new Promise(res => { const c = document.querySelector('.mano-vivo'), r = c.getBoundingClientRect();

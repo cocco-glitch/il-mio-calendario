@@ -234,9 +234,24 @@ async function chiediDrive(a: Appunto, forza = false): Promise<void> {
 const tutorDi = (a: Appunto) => Dominio.promptTutor(Spiega.materia(a.titolo + ' ' + (a.sub ? nomeMateria(materiaDi(a.sub)) : '')));
 /** Lezione audio dell'appunto aperto (assistente vocale; prima toccava il pulsante 🎙 della barra). */
 let audioAppunto: (() => void) | null = null;
-/** Mappe concettuali (14/12, blocco 1): l'editor è nel chunk mappe.js, caricato al primo uso. */
-function apriMappa(id?: string): void {
-  caricaChunk('mappe.js', () => typeof Mappe !== 'undefined').then(() => Mappe.apri(id), (e: Error) => avviso('La mappa non si apre: ' + e.message));
+/** Mappe concettuali (14/12): editor, miniature e mappe dentro gli appunti sono nel chunk mappe.js, caricato al primo uso. */
+const conMappe = () => caricaChunk('mappe.js', () => typeof Mappe !== 'undefined');
+function apriMappa(id?: string, opz?: OpzMappa): void {
+  conMappe().then(() => caricaChunk('mappe-editor.js', () => typeof MappeEditor !== 'undefined')).then(() => MappeEditor.apri(id, opz), (e: Error) => avviso('La mappa non si apre: ' + e.message));
+}
+/** [[🗺 titolo]] da solo su una riga: in Lettura diventa la mappa (blocco 2). */
+const RIGA_MAPPA = /^\s*\[\[🗺\s*([^\]]+?)\s*\]\]\s*$/u;
+/** Lettura di un appunto: pezzi di testo (un paragrafo ciascuno) e mappe; ognuno sa da che riga parte, per spostare una mappa fra i pezzi. */
+function htmlLettura(t: string): string {
+  const righe = t.split('\n'); let out = '', buf: string[] = [], da = 0;
+  const chiudi = () => { if (buf.some(x => x.trim())) out += '<div class="ap-pezzo" data-riga="' + da + '">' + conLink(htmlCarta(buf.join('\n').replace(SEP_CARTA, ' → '), 'mostra')) + '</div>'; buf = []; };
+  righe.forEach((r, i) => {
+    const m = RIGA_MAPPA.exec(r);
+    if (m) { chiudi(); out += '<figure class="mp-blocco" data-mappa="' + esc(m[1]) + '" data-riga="' + i + '"></figure>'; }
+    else if (!r.trim()) chiudi();
+    else { if (!buf.length) da = i; buf.push(r); }
+  });
+  chiudi(); return out;
 }
 function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = false): void {
   const ap = a ? { ...a } : Appunti.nuovo(extra);
@@ -290,17 +305,33 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     modifica();
   };
   const aCapo = (pref: string) => { const s = testo.selectionStart, e = testo.selectionEnd, ini = testo.value.lastIndexOf('\n', s - 1) + 1; scriviIn(pref, ini, ini); testo.setSelectionRange(s + pref.length, e + pref.length); modifica(); };
+  // Lettura (👁): il testo com'è, con le mappe [[🗺 …]] disegnate; dentro si spostano (blocco 2 delle mappe, 14/12)
+  const lettura = () => {
+    anteprima.innerHTML = htmlLettura(testo.value); anteprima.dataset.righe = String(testo.value.split('\n').length); caricaImmagini(anteprima);
+    attivaLink(anteprima, () => { salvaOra(); cambiato = false; v.chiudi(); }, { da: ap.id, inserisci: aggiungiTesto, fine: () => { if (!anteprima.hidden) lettura(); },
+      sposta: (da, prima) => {
+        const r = testo.value.split('\n'), [riga] = r.splice(da, 1), prec = testo.value;
+        if (prima !== null) r.splice(prima > da ? prima - 1 : prima, 0, riga);
+        const nuovo = r.join('\n'); if (nuovo !== prec) { testo.value = nuovo; modifica(); } lettura();
+        if (prima === null) avviso('Mappa tolta dall’appunto: resta negli Appunti.', 5000, () => { testo.value = prec; modifica(); lettura(); }, [{ testo: 'Annulla', fn: () => { testo.value = prec; modifica(); lettura(); } }]);
+      } });
+  };
+  const aggiungiTesto = (t: string) => { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + t + '\n'; modifica(); salvaOra(); if (!anteprima.hidden) lettura(); };
+  const occhio = h('button', { title: 'Lettura', 'aria-label': 'Lettura', onclick: (e: Event) => { const on = !!anteprima.hidden; anteprima.hidden = !on; testo.hidden = on; (e.currentTarget as HTMLElement).classList.toggle('attivo', on); if (on) lettura(); } }, '👁');
   const barra = h('div.appunto-barra', null,
     h('button', { title: 'Titolo', onclick: () => aCapo('# ') }, 'H'),
     h('button', { title: 'Punto', onclick: () => aCapo('- ') }, '•'),
     h('button', { title: 'Domanda :: risposta', onclick: () => inserisci('', ' :: ', '') }, '::'),
-    h('button', { title: 'Anteprima', onclick: (e: Event) => { const on = !!anteprima.hidden; anteprima.hidden = !on; testo.hidden = on; (e.currentTarget as HTMLElement).classList.toggle('attivo', on); if (on) { anteprima.innerHTML = conLink(htmlCarta(testo.value.replace(SEP_CARTA, ' → '), 'mostra')); caricaImmagini(anteprima); attivaLink(anteprima, () => { salvaOra(); cambiato = false; v.chiudi(); }); } } }, '👁'),
+    occhio,
     tendina('▾', () => [   // 11/12: ✨ e 🎙 qui (barra a 5 tasti, regola ⭐ dei troppi pulsanti; prima solo nel pilota D5.4)
       { testo: '✨  Domande con l’AI', azione: () => { salvaOra(); aiDomande(Stato.prendi<Appunto>(ap.id) || ap, r => { testo.value = testo.value.replace(/\s*$/, '') + '\n\n## Domande\n' + r.join('\n') + '\n'; modifica(); salvaOra(); avviso('🃏 ' + r.length + ' domande aggiunte.'); }); } },
       { testo: '🎙  Lezione audio', azione: () => audioOra() },
       { testo: '⇥  Rientra (sotto-punto)', azione: () => aCapo('  ') },
       { testo: '{ }  Completamento', azione: () => inserisci('{{', '}}', 'parola') },
       { testo: '[[ ]]  Collegamento a un appunto', azione: () => inserisci('[[', ']]', 'titolo') },
+      { testo: '🗺  Collega una mappa', azione: () => void conMappe().then(() => Mappe.scegli()).then(t => {   // 14/12 mappe, blocco 2: su una riga sua, in Lettura è la mappa
+        if (!t) return; const v0 = testo.value, f = v0.indexOf('\n', testo.selectionEnd) < 0 ? v0.length : v0.indexOf('\n', testo.selectionEnd);
+        scriviIn((v0.slice(0, f).trim() ? '\n' : '') + '[[🗺 ' + t + ']]\n', f, f); modifica(); avviso('Mappa collegata: la vedi in Lettura (👁).'); }) },
       { testo: 'B  Grassetto', azione: () => inserisci('**', '**', 'testo') },
       { testo: '🧮  Calcolo: risultato della riga', azione: () => {   // U-159: prima era solo un avviso; ora calcola la riga del cursore
         testo.focus(); const v = testo.value, f = v.indexOf('\n', testo.selectionStart) < 0 ? v.length : v.indexOf('\n', testo.selectionStart);
@@ -428,6 +459,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   scheda = h('div.appunto' + (modo === 'mano' ? '.a-mano' : ''), null, titolo, sceltaStep, stato, modelli, scambio, zonaMano, fileIns, barra, bollaCalcolo, testo, anteprima, riass);
   v.corpo.append(scheda);
   aggiornaStato();
+  if (a && modo === 'testo' && /^\s*\[\[🗺/mu.test(ap.testo)) occhio.click();   // un appunto con una mappa si apre in Lettura: la mappa si vede subito
   setTimeout(() => { if (modo === 'mano' && !alRiassunto && a) return; const el = alRiassunto ? riass : a ? testo : titolo; const att = document.activeElement; if (att && att !== document.body && (att as HTMLElement).matches('input, textarea')) return; el.focus(); if (alRiassunto) el.scrollIntoView({ block: 'center' }); }, 80);
 }
 
@@ -446,8 +478,23 @@ function vistaAppunti(): HTMLElement {
   const gruppi = new Map<string, Appunto[]>();
   for (const a of tutti) { const g = a.sub ? formaMateria(materiaDi(a.sub)) + ' ' + nomeMateria(materiaDi(a.sub)) : 'Senza step'; if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g)!.push(a); }
   const griglia = (UI as any).apVista !== 'elenco';
+  // 14/12 mappe, blocco 2: le mappe in una cartella in testa, con la miniatura (disegnata dal chunk, dopo); la ricerca legge anche i rettangoli
+  const mappe = Stato.tutti<MappaRec>('mappa').filter(m => !q || norm(m.titolo + ' ' + m.nodi.map(n => n.t).join(' ')).includes(q)).sort((a, b) => b.updatedAt - a.updatedAt);
+  const voceMappa = (m: MappaRec) => {
+    const quando = fmt(new Date(m.updatedAt), { day: 'numeric', month: 'short' }), sotto = quando + ' · ' + plurale(m.nodi.length, 'concetto', 'concetti');
+    const menu = () => [{ t: 'Apri', ic: 'mappa', f: () => apriMappa(m.id) },
+      { t: 'Riporta in un appunto', sotto: 'La mappa come elenco', ic: 'appunti', f: () => void conMappe().then(() => Mappe.riporta(m)) },
+      { t: 'Elimina', ic: 'cestino', pericolo: true, f: async () => {
+        if (await chiedi('Eliminare la mappa «' + m.titolo + '»?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], 'Negli appunti che la mostrano resta il suo titolo.') !== 'si') return;
+        Stato.elimina(m.id); disegna(); avviso('Mappa eliminata.'); } }];
+    return griglia
+      ? lungo(h('button.nota-tessera.mp-tessera', { onclick: () => apriMappa(m.id) }, h('span.nota-anteprima.mp-mini', { 'data-mappa': m.id }), h('span.nota-titolo', null, m.titolo), h('span.nota-sotto', null, sotto)), menu, m.titolo)
+      : lungo(h('button.voce-lista', { onclick: () => apriMappa(m.id) }, h('span.voce-corpo', null, h('span.voce-titolo', null, icona('mappa', 16), m.titolo), h('span.voce-sotto', null, sotto))), menu, m.titolo);
+  };
+  if (mappe.length && griglia) requestAnimationFrame(() => conMappe().then(() => document.querySelectorAll<HTMLElement>('.mp-mini[data-mappa]:empty').forEach(el => {
+    const m = Stato.prendi<MappaRec>(el.dataset.mappa!); if (m) el.append(Mappe.miniatura(m)); }), (e: Error) => console.warn('miniature delle mappe', e)));
   const voce = (a: Appunto) => {
-    const n = Appunti.estraiCarte(a.testo).length, anteprima = a.testo.replace(/[#*_{}>`-]|::/g, ' ').replace(/\s+/g, ' ').trim().slice(0, griglia ? 160 : 110);
+    const n = Appunti.estraiCarte(a.testo).length, anteprima = a.testo.replace(/\[\[(?:🗺\s*)?([^\]]+)\]\]/gu, '$1').replace(SEP_CARTA, ' → ').replace(/[#*_{}>`]|^\s*-\s/gm, ' ').replace(/\s*\n\s*/g, ' · ').replace(/\s+/g, ' ').replace(/^[\s·]+/, '').trim().slice(0, griglia ? 160 : 110);
     const quando = fmt(new Date(a.updatedAt), { day: 'numeric', month: 'short' });
     // 06/12 (⭐ tasti multifunzione): stesse scorciatoie in griglia e in elenco
     const menu = () => [{ t: 'Apri', ic: 'documento', f: () => apriAppunto(a) }, { t: 'Copri e ricorda', ic: 'cervello', f: () => apriCornell(a, true) },
@@ -462,21 +509,26 @@ function vistaAppunti(): HTMLElement {
       h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, (a.sub ? Studio.etichetta(a.sub) + (a.micro ? ' ' + a.micro : '') + ' · ' : '') + (n ? '🃏 ' + n + ' · ' : '') + (a.drive ? (Appunti.daSalvareSuDrive(a) ? '☁︎ da aggiornare · ' : '☁︎ · ') : '') + quando + (anteprima ? ' — ' + anteprima : '')))), menu, a.titolo || 'Appunto');
   };
   const cambiaVista = h('div.segmenti.piccoli', null, [['griglia', 'Griglia'], ['elenco', 'Elenco']].map(([k, t]) => h('button' + ((k === 'griglia') === griglia ? '.attivo' : ''), { onclick: () => { (UI as any).apVista = k; disegna(); } }, t)));
-  const campo = h('input.campo', { type: 'search', placeholder: 'Cerca negli appunti…', value: (UI as any).apCerca || '', oninput: (e: Event) => { (UI as any).apCerca = (e.target as HTMLInputElement).value; clearTimeout((vistaAppunti as any).t); (vistaAppunti as any).t = setTimeout(() => { disegna(); const c = document.querySelector<HTMLInputElement>('main input[type=search]'); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }, 250); } });
+  const campo = h('input.campo', { type: 'search', placeholder: 'Cerca negli appunti e nelle mappe', 'aria-label': 'Cerca negli appunti e nelle mappe', value: (UI as any).apCerca || '', oninput: (e: Event) => { (UI as any).apCerca = (e.target as HTMLInputElement).value; clearTimeout((vistaAppunti as any).t); (vistaAppunti as any).t = setTimeout(() => { disegna(); const c = document.querySelector<HTMLInputElement>('main input[type=search]'); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }, 250); } });
   const nCarte = Carte.conta(['mz-appunti']);
   return h('div.pagina', null,
     h('section.card', null, campo,
-      h('div.bottoni', null, h('button.btn', { onclick: () => apriAppunto() }, '＋ Nuovo appunto'),
-        h('button.btn.neutro', { onclick: () => importaAppunti() }, '⤓ Importa'),
-        h('button.btn.neutro', { onclick: () => caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.appunti()) }, '☑ Seleziona'),
+      // 14/12 (⭐ menu a tendina): «Nuova mappa» entra, Importa e Seleziona passano nel ⋯; al massimo 5 azioni con i due «Ripassa»
+      // a 360 px «Nuovo appunto» + «Nuova mappa» + ⋯ andavano su due righe (373 px su 300): etichette corte e parallele (rifinitura ⭐)
+      h('div.bottoni.ap-comandi', null, h('button.btn', { 'aria-label': 'Nuovo appunto', onclick: () => apriAppunto() }, '＋ Appunto'),
+        h('button.btn.neutro', { 'aria-label': 'Nuova mappa', onclick: () => apriMappa() }, '＋ Mappa'),
+        tendina('⋯', () => [{ testo: '⤓ Importa', azione: () => importaAppunti() },
+          { testo: '☑ Seleziona', azione: () => void caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.appunti()) }], 'Altro degli appunti'),
         Appunti.appuntiDaRipassare().length ? h('button.btn.neutro', { onclick: () => { const l = Appunti.appuntiDaRipassare(); apriCornell(l[0], true); } }, '🧠 Ripassa appunti (' + Appunti.appuntiDaRipassare().length + ')') : null,
         nCarte.nuove + nCarte.ripasso ? h('button.btn.neutro', { onclick: () => avviaCarte(['mz-appunti'], 'Carte dagli appunti') }, '🃏 Ripassa ' + (nCarte.nuove + nCarte.ripasso)) : null),
-      h('div.tenue.piccolo', null, 'Scrivi «domanda :: risposta» o {{parola}} dentro un appunto: diventa una flashcard. Un titolo con il numero dello step lo collega al piano.')),
-    tutti.length ? [h('div.note-testa', null, h('span.tenue.piccolo', null, tutti.length + (tutti.length === 1 ? ' appunto' : ' appunti')), cambiaVista),
+      ),   // 14/12: il consiglio su «domanda :: risposta» è nel tutorial «apcomandi» (07-aiuti.ts)
+    tutti.length || mappe.length ? [h('div.note-testa', null, h('span.tenue.piccolo', null, [tutti.length ? plurale(tutti.length, 'appunto', 'appunti') : '', mappe.length ? plurale(mappe.length, 'mappa', 'mappe') : ''].filter(Boolean).join(' · ')), cambiaVista),
+      mappe.length ? griglia ? h('section.note-cartella', null, h('h2.gruppo-titolo.fuori', null, 'Mappe · ' + mappe.length), h('div.note-griglia', null, mappe.map(voceMappa)))
+        : h('section.card', null, h('h2.card-titolo', null, 'Mappe · ' + mappe.length), mappe.map(voceMappa)) : null,
       ...Array.from(gruppi.entries()).map(([g, l]) => griglia
         ? h('section.note-cartella', null, h('h2.gruppo-titolo.fuori', null, g + ' · ' + l.length), h('div.note-griglia', null, l.sort((x, y) => y.updatedAt - x.updatedAt).map(voce)))
         : h('section.card', null, h('h2.card-titolo', null, g + ' · ' + l.length), l.map(voce)))]
-      : h('section.card', null, q ? vuoto('Prova con altre parole o togli il filtro.', 'Nessun appunto trovato') : vuoto('Tocca «＋ Nuovo appunto»: testo o a mano, con le carte dentro.', 'Ancora nessun appunto')));
+      : h('section.card', null, q ? vuoto('Prova con altre parole o togli il filtro.', 'Nessun appunto trovato') : vuoto('Scrivi il primo appunto, a testo o a mano, oppure disegna una mappa.', 'Ancora nessun appunto')));
 }
 
 /** Nel sotto-step: appunti collegati + nuovo appunto già collegato. */
@@ -497,7 +549,7 @@ function apriCornell(a: Appunto, copri = false): void {
   let fatte = 0;
   const righe = sez.map(s => {
     const testo = h('div.cornell-testo' + (copri ? '.coperto' : ''));
-    testo.innerHTML = conLink(htmlCarta(s.testo.replace(SEP_CARTA, ' → '), 'mostra')); caricaImmagini(testo); attivaLink(testo, v.chiudi);
+    testo.innerHTML = htmlLettura(s.testo); caricaImmagini(testo); attivaLink(testo, v.chiudi, { da: a.id });
     const spunti = h('div.cornell-spunti', null, h('b', null, s.titolo), s.spunti.map(x => h('div.cornell-spunto', null, x)));
     const azioni = h('div.cornell-azioni');
     if (!copri) azioni.append(h('button.btn-testo', { onclick: () => spiegamelo(a, s) }, '🗣 Spiegamelo'));
@@ -582,9 +634,14 @@ async function importaAppunti(): Promise<void> {
 
 // ---------- v0.32: collegamenti [[…]] ----------
 function conLink(html: string): string { return html.replace(/\[\[([^\]]+)\]\]/g, (_t, x) => '<a href="#" class="ap-link" data-ap="' + esc(x) + '">' + esc(x) + '</a>'); }
-function attivaLink(el: HTMLElement, prima?: () => void): void {
+function attivaLink(el: HTMLElement, prima?: () => void, mappe?: Parameters<typeof Mappe.incorpora>[1]): void {
+  const blocchi = el.querySelectorAll<HTMLElement>('figure.mp-blocco');
+  if (blocchi.length) conMappe().then(() => blocchi.forEach(f => { if (f.isConnected) Mappe.incorpora(f, mappe); }), (e: Error) => console.warn('mappe nella Lettura', e));
   el.querySelectorAll<HTMLElement>('a.ap-link').forEach(l => l.addEventListener('click', e => {
-    e.preventDefault(); const x = Appunti.trova(l.dataset.ap || '');
+    e.preventDefault();
+    const tm = /^🗺\s*(.+)$/u.exec(l.dataset.ap || '');
+    if (tm) { conMappe().then(() => { const x = Stato.tutti<MappaRec>('mappa').find(z => norm(z.titolo) === norm(tm[1])); apriMappa(x?.id, x ? mappe : { ...mappe, titolo: tm[1] }); }); return; }
+    const x = Appunti.trova(l.dataset.ap || '');
     if (!x) { const crea = () => apriAppunto(undefined, { titolo: l.dataset.ap || '' }); avviso('Nessun appunto «' + l.dataset.ap + '»: crealo con questo titolo.', 5000, crea, [{ testo: 'Crea', fn: crea }]); return; }
     if (prima) prima(); apriCornell(x);
   }));

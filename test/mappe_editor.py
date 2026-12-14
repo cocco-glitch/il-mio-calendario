@@ -122,8 +122,8 @@ with sync_playwright() as p:
     # C: tenuto premuto
     premi(pg, '.mp-nodo:has-text("Periodo refrattario")')
     voci = pg.eval_on_selector_all('.lungo-voce', 'v => v.map(x => [x.querySelector(".lungo-t").textContent, x.classList.contains("pericolo")])')
-    ok(len(voci) <= 6 and [v[0] for v in voci] == ['Aggiungi ramo', 'Aggiungi accanto', 'Frase del legame', 'Collega a…', 'Elimina'] and voci[-1][1] and not any(v[1] for v in voci[:-1]),
-       'C tenuto premuto: 5 voci, «Elimina» in fondo e in rosso (%s)' % [v[0] for v in voci])
+    ok(len(voci) <= 6 and [v[0] for v in voci] == ['Aggiungi ramo', 'Aggiungi accanto', 'Frase del legame', 'Collega a…', 'Riporta in un appunto', 'Elimina'] and voci[-1][1] and not any(v[1] for v in voci[:-1]),
+       'C tenuto premuto: 6 voci (il massimo), «Riporta in un appunto» dal blocco 2, «Elimina» in fondo e in rosso (%s)' % [v[0] for v in voci])
     pg.locator('.lungo-voce', has_text='Elimina').click(); pg.wait_for_selector('.dialogo')
     pg.locator('.dialogo button', has_text='Annulla').click(); pg.wait_for_selector('.dialogo', state='detached')
     ok(nodo(pg, 'Periodo refrattario').count() == 1, 'C «Elimina» chiede conferma: Annulla lascia il concetto')

@@ -21,7 +21,7 @@ with sync_playwright() as p:
     c = pg.evaluate("Appunti.estraiCarte(%r)" % TESTO)
     ok(len(c) == 2 and c[0]['f'].startswith('Calore latente di fusione') and c[0]['ctx'] == 'Calore latente' and c[1]['ctx'] == 'Calore latente › Formule', 'carte + contesto dai titoli: %s' % c)
     pg.locator('.tabbar button', has_text='Appunti').click(); pg.wait_for_timeout(200)
-    pg.click('text=＋ Nuovo appunto'); pg.wait_for_selector('.appunto-testo')
+    pg.click('.ap-comandi button[aria-label="Nuovo appunto"]'); pg.wait_for_selector('.appunto-testo')
     pg.fill('.appunto-titolo', 'Chi 2.2.4 Calore latente'); pg.fill('.appunto-testo', TESTO)
     pg.wait_for_timeout(100)
     ok('Chi 2.2' in pg.eval_on_selector('.appunto-collega', 'e => e.selectedOptions[0].textContent') and '2 carte' in pg.inner_text('.appunto-stato'), 'stato: step collegato e 2 carte')
@@ -106,7 +106,7 @@ with sync_playwright() as p:
 
     # --- v0.31: scrittura a mano ---
     pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, .dialogo-sfondo').forEach(e => e.remove()); vai('appunti')"); pg.wait_for_timeout(150)
-    pg.click('text=＋ Nuovo appunto'); pg.wait_for_selector('.appunto-modo')
+    pg.click('.ap-comandi button[aria-label="Nuovo appunto"]'); pg.wait_for_selector('.appunto-modo')
     pg.click('.appunto-modo button:has-text("A mano")'); pg.wait_for_selector('.mano-vivo'); pg.wait_for_timeout(150)
     pg.fill('.appunto-titolo', 'Fis 1.1 cinematica')
     disegna = '''(tipo) => { const c = document.querySelector('.mano-vivo'), r = c.getBoundingClientRect();
@@ -161,7 +161,7 @@ with sync_playwright() as p:
     # --- v0.33: modelli, lazo, scarabocchio ---
     pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, .dialogo-sfondo').forEach(e => e.remove()); vai('appunti')"); pg.wait_for_timeout(200)
     pg.evaluate("localStorage.setItem('pref-mano', JSON.stringify({ scarab: true })); PREF_MANO.scarab = true")
-    pg.click('text=＋ Nuovo appunto'); pg.wait_for_selector('.appunto-modelli')
+    pg.click('.ap-comandi button[aria-label="Nuovo appunto"]'); pg.wait_for_selector('.appunto-modelli')
     pg.click('.appunto-modelli > summary')   # U-158: i modelli sono piegati nella riga «Modello: …»
     pg.click('.appunto-modelli .chip:has-text("Esercizio")'); pg.wait_for_timeout(100)
     ok('# Svolgimento' in pg.input_value('.appunto-testo'), 'modello Esercizio nel testo')

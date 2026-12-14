@@ -181,7 +181,7 @@ with sync_playwright() as p:
 
     # ---------- 3) Appunti dopo ricarica ----------
     pg.locator('.tabbar button', has_text='Appunti').click()
-    pg.get_by_role('button', name='＋ Nuovo appunto').click(); pg.wait_for_selector('.appunto-testo')
+    pg.get_by_role('button', name='Nuovo appunto', exact=True).click(); pg.wait_for_selector('.appunto-testo')
     pg.fill('.appunto-titolo', 'Membrane R15'); pg.fill('.appunto-testo', 'La membrana è un doppio strato fosfolipidico.')
     pg.wait_for_function("() => Appunti.tutti().some(a => a.titolo === 'Membrane R15' && a.testo.includes('fosfolipidico'))", timeout=5000)
     pg.evaluate("Stato.scritto()"); pg.reload(); pg.wait_for_selector('.tabbar')

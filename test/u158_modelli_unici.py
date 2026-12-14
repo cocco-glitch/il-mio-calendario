@@ -51,7 +51,7 @@ with sync_playwright() as p:
 
     # 3. «Seleziona»: solo la scelta degli appunti
     pg.evaluate("() => document.querySelectorAll('.visore, .foglio-sfondo, .dialogo-sfondo').forEach(e => e.remove())")
-    pg.get_by_role('button', name='Seleziona').click(); pg.wait_for_selector('.ripasso-misura')
+    pg.click('.ap-comandi .tendina-btn'); pg.click('.tendina-menu button:has-text("Seleziona")'); pg.wait_for_selector('.ripasso-misura')   # 14/12: «Seleziona» nel ⋯ degli Appunti
     ok(pg.locator('.ripasso-misura .chip').count() == 0, '«Seleziona» non ha più modelli propri')
     pg.evaluate("() => document.querySelectorAll('.visore, .foglio-sfondo, .dialogo-sfondo').forEach(e => e.remove())")
 

@@ -1,6 +1,6 @@
 """06/12/2026 · Regola ⭐ dei tasti multifunzione: tenuto premuto (qui: tasto destro = evento contextmenu, già gestito da lungo())
 un tasto con più funzioni apre le sue scorciatoie. Interventi 1–6 nell'ordine dell'utente:
-1 voce evento · 2 voce promemoria · 4 «+» Nuovo · 3 libro in Biblioteca · 5 appunto in vista elenco · 6 giorno del mese.
+1 voce evento · 2 voce promemoria · 4 «+» Nuovo (con Mappa dal 14/12) · 3 libro in Biblioteca · 5 appunto in vista elenco · 6 giorno del mese.
 Allineamento 06/12 sera: 7 quiz creato (I miei quiz), anche dal ⋯ visibile della riga; 8 nota; 9 risultati di Cerca; 10 esame (Studio › Esami e Oggi).
 Per ogni menu: voci attese, al massimo 6, quelle pericolose in fondo e in rosso, il tocco normale invariato, l'effetto delle scorciatoie.
 Uso: PYTHONPATH=test python3 test/tasti_lunghi.py   (stampa «TUTTO OK» se verde)"""
@@ -97,14 +97,14 @@ with sync_playwright() as p:
     # 4. «+» Nuovo (FAB): stesse voci del tocco normale
     pg.evaluate("() => { UI.vista = 'giorno'; vai('cal'); }"); pg.wait_for_selector('.fab')
     v = menu(pg, pg.locator('.fab'))
-    ok([x[0] for x in v] == ['Evento', 'Promemoria', 'Appunto'], '4 «+»: Evento · Promemoria · Appunto (D10: niente Nota) (%s)' % v); regole(v, '4 «+»')
+    ok([x[0] for x in v] == ['Evento', 'Promemoria', 'Appunto', 'Mappa'], '4 «+»: Evento · Promemoria · Appunto · Mappa (D10: niente Nota; 14/12 mappe) (%s)' % v); regole(v, '4 «+»')
     scegli(pg, 'Promemoria'); pg.wait_for_selector('dialog.foglio[open], .foglio')
     tit = pg.locator('.foglio h2').first.inner_text().strip()
     ok(tit == 'Nuovo promemoria', '4 «+»: «Promemoria» apre l\'editor del promemoria («%s»)' % tit)
     chiudi_tutto(pg)
     pg.locator('.fab').click(); pg.wait_for_selector('dialog.dialogo-sfondo[open]')
     testi = [t.strip() for t in pg.locator('dialog.dialogo-sfondo[open] button').all_inner_texts()]
-    ok(all(x in testi for x in ['Evento', 'Promemoria', 'Appunto']) and 'Nota' not in testi, '4 «+»: il tocco normale offre le stesse 3 scelte, una sola lista (%s)' % testi)
+    ok(all(x in testi for x in ['Evento', 'Promemoria', 'Appunto', 'Mappa']) and 'Nota' not in testi, '4 «+»: il tocco normale offre le stesse 4 scelte, una sola lista (%s)' % testi)
     pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog[open]')")
 
     # 3. libro in Biblioteca

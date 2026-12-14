@@ -169,6 +169,12 @@ const Locale = (() => {
     }
     if (/^(?:crea|fammi|genera|ripassa|apri|mostra|fai)?\s*(?:le |delle |mie )?(?:flashcard|carte|card)\b/.test(n)) return [{ tipo: 'carte' }];
     m = /^(?:cerca|trova|ricerca|dov.?e|dove sono)\s+(.+)$/.exec(n); if (m) return [{ tipo: 'cerca', testo: m[1] }];
+    // 14/12 mappe: «crea/fammi/disegna una mappa (concettuale) su …», «nuova mappa …», «mappa concettuale di …» (non «mappa del libro», che è la Biblioteca)
+    m = /^(?:(?:crea|creami|fammi|fai|disegna|nuova|apri una nuova)\s+(?:una\s+)?(?:nuova\s+)?mappa(?:\s+concettuale)?|mappa\s+concettuale)(?:\s+(?:sulle|sulla|sullo|sugli|sui|sul|su|delle|della|dello|degli|dei|del|di|per)\b|\s*:)?\s*(.*)$/.exec(n);
+    if (m && !/^(?:del |dei |della )?libr/.test(m[1])) {
+      const o = p.trim(), coda = m[1] && n2(o.slice(-m[1].length)) === m[1] ? o.slice(-m[1].length) : m[1];   // il titolo con le maiuscole della frase («Krebs»)
+      return [{ tipo: 'mappa', titolo: (coda || '').replace(/^\p{Ll}/u, c => c.toUpperCase()) }];
+    }
     m = /^(?:crea|nuovo|nuova|scrivi|apri)?\s*(?:un |una )?(?:nuovo |nuova )?(?:appunto|nota|pagina di appunti)\s*(a mano)?\s*(?:su|sul|sulla|di|per|:)?\s*(.*)$/.exec(n);
     if (m && /appunto|nota|pagina di appunti/.test(n)) return [{ tipo: 'appunto', titolo: (m[2] || 'Nuovo appunto').replace(/^\w/, c => c.toUpperCase()), modo: m[1] ? 'mano' : undefined }];
     if (/(registra|registrare|dett|trascriv).*(lezion|audio)|lezione audio/.test(n)) return [{ tipo: 'lezione_audio' }];

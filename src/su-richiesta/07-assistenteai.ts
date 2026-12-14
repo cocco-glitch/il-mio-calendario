@@ -13,6 +13,7 @@ type AzioneA =
   | { tipo: 'evento'; titolo: string; data: string; inizio?: string; fine?: string; tutto_il_giorno?: boolean; ripeti?: string }
   | { tipo: 'promemoria'; titolo: string; data?: string; ora?: string; ripeti?: string }
   | { tipo: 'appunto'; titolo: string; testo?: string; modo?: 'testo' | 'mano' }
+  | { tipo: 'mappa'; titolo: string }   // 14/12 mappe concettuali, blocco 2
   | { tipo: 'quiz'; argomento: string; materia?: string; cosa?: string; parole?: string }
   | { tipo: 'carte'; argomento?: string }
   | { tipo: 'cerca'; testo: string }
@@ -48,6 +49,7 @@ const AssistenteAI = (() => {
       case 'evento': return '📅 Evento «' + a.titolo + '» · ' + (giorno(a.data) ? fmt(giorno(a.data)!, { weekday: 'short', day: 'numeric', month: 'short' }) : a.data) + (a.tutto_il_giorno ? ' · tutto il giorno' : a.inizio ? ' · ' + a.inizio + (a.fine ? '–' + a.fine : '') : '') + (a.ripeti ? ' · ' + a.ripeti : '');
       case 'promemoria': return '🔔 Promemoria «' + a.titolo + '»' + (a.data && giorno(a.data) ? ' · ' + fmt(giorno(a.data)!, { weekday: 'short', day: 'numeric', month: 'short' }) : '') + (a.ora ? ' · ' + a.ora : '') + (a.ripeti ? ' · ' + a.ripeti : '');
       case 'appunto': return '📝 Nuovo appunto «' + a.titolo + '»' + (a.modo === 'mano' ? ' (a mano)' : '');
+      case 'mappa': return '🗺 Nuova mappa' + (a.titolo ? ' «' + a.titolo + '»' : '');
       case 'quiz': return '✨ Crea un quiz su «' + a.argomento + '»' + (a.materia ? ' · ' + a.materia : '');
       case 'carte': return '🃏 Flashcard' + (a.argomento ? ' su «' + a.argomento + '»' : '');
       case 'cerca': return '🔎 Cerca «' + a.testo + '»';
@@ -69,6 +71,7 @@ const AssistenteAI = (() => {
         return creaDaRapido(r);
       }
       case 'appunto': { const i = imp() as any; if (a.modo) { i.modoAppunti = a.modo; Stato.salva(i, true); } vai('appunti'); setTimeout(() => apriAppunto(undefined, { titolo: a.titolo, testo: a.testo || '' } as any), 150); return null; }
+      case 'mappa': vai('appunti'); apriMappa(undefined, { titolo: a.titolo }); return null;
       case 'quiz': CreaQuiz.perArgomento(a.argomento || '', a.materia); return null;
       case 'carte': vaiStudio('carte'); return null;
       case 'cerca': UI.q = a.testo; vai('cerca'); return null;
@@ -89,6 +92,7 @@ const AssistenteAI = (() => {
   const AZIONI = '- evento {titolo, data:"YYYY-MM-DD", inizio:"HH:MM"?, fine:"HH:MM"?, tutto_il_giorno?:bool, ripeti?:"ogni giorno|ogni settimana|ogni lun e gio|ogni mese"}\n'
     + '- promemoria {titolo, data?:"YYYY-MM-DD", ora?:"HH:MM", ripeti?}\n'
     + '- appunto {titolo, testo?, modo?:"testo"|"mano"}\n'
+    + '- mappa {titolo} (nuova mappa concettuale: il titolo è l\'argomento centrale)\n'
     + '- quiz {argomento (preciso), materia?, cosa?:"misto|teoria|problemi|trabocchetti", parole? (sinonimi/capitolo utili alla ricerca nel Drive)} = CREARE un quiz nuovo con l\'AI\n'
     + '- carte {argomento?} = flashcard / ripasso carte\n'
     + '- cerca {testo} = cercare tra eventi, promemoria, appunti, note\n'
@@ -110,7 +114,7 @@ const AssistenteAI = (() => {
   // v0.44: i modelli a volte rispondono con nomi diversi ({"actions":…}, "type", "title", un elenco nudo…):
   // tutto viene ricondotto ai nostri tipi, così una risposta valida non viene più scartata.
   const SIN: Record<string, string> = { event: 'evento', evento: 'evento', appuntamento: 'evento', reminder: 'promemoria', task: 'promemoria', todo: 'promemoria', promemoria: 'promemoria',
-    note: 'appunto', nota: 'appunto', appunto: 'appunto', quiz: 'quiz', crea_quiz: 'quiz', test: 'quiz', flashcard: 'carte', flashcards: 'carte', cards: 'carte', carte: 'carte', card: 'carte',
+    note: 'appunto', nota: 'appunto', appunto: 'appunto', mappa: 'mappa', mappa_concettuale: 'mappa', mind_map: 'mappa', mindmap: 'mappa', concept_map: 'mappa', quiz: 'quiz', crea_quiz: 'quiz', test: 'quiz', flashcard: 'carte', flashcards: 'carte', cards: 'carte', carte: 'carte', card: 'carte',
     search: 'cerca', cerca: 'cerca', ricerca: 'cerca', open: 'apri', apri: 'apri', vai: 'apri', naviga: 'apri', answer: 'risposta', reply: 'risposta', risposta: 'risposta', messaggio: 'risposta',
     studia_ora: 'studia_ora', study: 'studia_ora', lezione_audio: 'lezione_audio', audio: 'lezione_audio', pacchetti: 'pacchetti', quiz_creati: 'quiz_creati' };
   function normalizza(j: any): AzioneA[] {
@@ -127,8 +131,9 @@ const AssistenteAI = (() => {
       x.tutto_il_giorno = a.tutto_il_giorno || a.allDay || a.all_day; x.ripeti = a.ripeti || a.ricorrenza || a.repeat;
       x.argomento = a.argomento || a.topic || a.argument || a.testo || a.query || a.titolo; x.materia = a.materia || a.subject; x.cosa = a.cosa || a.tipo_domande; x.parole = a.parole || a.keywords;
       x.testo = a.testo || a.text || a.query || a.risposta || a.answer || a.messaggio; x.vista = a.vista || a.view || a.schermata || a.pagina; x.modo = a.modo || a.mode;
-      if ((t === 'evento' && x.titolo && x.data) || (t === 'promemoria' && x.titolo) || (t === 'appunto') || (t === 'quiz' && x.argomento) || (t === 'cerca' && x.testo) || (t === 'apri' && x.vista) || (t === 'risposta' && x.testo) || ['carte', 'studia_ora', 'lezione_audio', 'pacchetti', 'quiz_creati'].includes(t)) {
+      if ((t === 'evento' && x.titolo && x.data) || (t === 'promemoria' && x.titolo) || (t === 'appunto') || (t === 'mappa') || (t === 'quiz' && x.argomento) || (t === 'cerca' && x.testo) || (t === 'apri' && x.vista) || (t === 'risposta' && x.testo) || ['carte', 'studia_ora', 'lezione_audio', 'pacchetti', 'quiz_creati'].includes(t)) {
         if (t === 'appunto' && !x.titolo) x.titolo = 'Nuovo appunto';
+        if (t === 'mappa') x.titolo = x.titolo || '';
         out.push(x);
       }
     }

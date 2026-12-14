@@ -1479,3 +1479,27 @@ button.mc-nodo { width: 100%; border-top: 0; border-right: 0; border-bottom: 0; 
 .mp-collega .mp-nodo:not(.scelto) { box-shadow: inset 0 0 0 1px var(--muto); }
 .mp-vista { position: absolute; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 44px; height: 44px; display: grid; place-items: center;
   border-radius: var(--r-m); background: var(--sup); border: 1px solid var(--linea); color: var(--testo); }
+/* Mappe, blocco 2 (14/12): miniatura nella lista Appunti, mappa dentro un appunto (Lettura) e «Sposta».
+   La vibrazione è l'unico movimento continuo dell'app: eccezione decisa dall'utente (dice «sei in modalità sposta»); ferma con «movimento ridotto». */
+.ap-comandi .tendina-btn { background: var(--sup2); border-radius: var(--r-m); }
+.nota-anteprima.mp-mini { display: grid; place-items: center; padding: 10px; background: radial-gradient(circle, var(--puntino) 1px, transparent 1.5px) 0 0 / 14px 14px, var(--sup); }
+.mp-mini-svg { width: 100%; height: 100%; overflow: visible; }
+.mp-mini-r { fill: var(--sup); stroke: var(--muto); stroke-width: 3; }
+.mp-mini-radice { stroke: var(--accento); stroke-width: 4; }
+.mp-mini-l { fill: none; stroke: var(--muto); stroke-width: 3; }
+.voce-titolo > svg { vertical-align: -3px; margin-right: 6px; color: var(--tenue); }
+.appunto-anteprima { position: relative; }
+.ap-pezzo + .ap-pezzo { margin-top: .8em; }
+.mp-blocco { position: relative; margin: 12px 0; border-radius: var(--r-m); background: radial-gradient(circle, var(--puntino) 1px, transparent 1.5px) 0 0 / 22px 22px; cursor: pointer; }
+.mp-blocco:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
+.mp-statico { position: relative; overflow: hidden; padding: 8px; }
+.mp-statico.largo { overflow-x: auto; }
+.mp-statico .mp-piano { position: relative; transform-origin: 0 0; }
+.mp-statico .mp-nodo { cursor: inherit; }
+.mp-posto { margin: 12px 0; border: 1px dashed var(--linea); border-radius: var(--r-m); }
+.mp-sposta { position: absolute; left: 0; right: 0; z-index: 2; margin: 0; background: none; touch-action: none; cursor: grabbing; }
+.mp-sposta .mp-statico { height: auto; }
+.mp-sposta .mp-nodo { position: relative; animation: mpVibra 125ms ease-in-out infinite alternate; box-shadow: var(--elev-2); }
+.mp-trascina { margin: 4px 8px 0; }
+@keyframes mpVibra { from { transform: rotate(-1deg); } to { transform: rotate(1deg); } }
+@media (prefers-reduced-motion: reduce) { .mp-sposta .mp-nodo { animation: none; outline: 2px dashed var(--accento); outline-offset: 3px; } }

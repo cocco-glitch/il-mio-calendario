@@ -20,7 +20,7 @@ with sync_playwright() as p:
     ok(r == ['42', '32', '0,5', '4,1', '1,204·10^24', '19,62', 'bloccato', '19,62', None, None], 'valutatore sicuro: %s' % r)
     pg.evaluate("localStorage.setItem('imc-groq-chiave', 'gsk_x')")
     pg.locator('.tabbar button', has_text='Appunti').click(); pg.wait_for_timeout(200)
-    pg.click('text=＋ Nuovo appunto'); pg.wait_for_selector('.appunto-testo')
+    pg.click('.ap-comandi button[aria-label="Nuovo appunto"]'); pg.wait_for_selector('.appunto-testo')
     pg.fill('.appunto-titolo', 'Termochimica')
     pg.click('.appunto-testo'); pg.keyboard.type('v = 3\nv*4 =')
     ok(pg.locator('.calcolo-bolla:not([hidden])', has_text='12').count() == 1, 'bolla col risultato dopo «=»')

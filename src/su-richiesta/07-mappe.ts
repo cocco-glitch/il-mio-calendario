@@ -3,7 +3,9 @@
 // uniti da linee curve, rami che si aprono e chiudono, «+» sul rettangolo scelto, tenuto premuto = lungo(), zoom a due dita, annulla.
 // Record 'mappa' sincronizzato come gli altri. Il campo `p` (pagina) e `fonte` servono ai blocchi 3-4 (punti di partenza, revisione).
 // Movimento: solo transform e opacity (il ramo nuovo nasce dal padre, «rimetti in vista» scorre in 280 ms); niente con «movimento ridotto».
-// Test: test/mappe_editor.py (modello con mutazioni, editor a 360 px).
+// Blocco 2 (14/12): miniatura nella lista Appunti, mappa incorporata in un appunto con [[🗺 titolo]] (in Lettura), «Sposta» (si richiude
+// nella radice, vibra, si trascina; il testo intorno fa posto all'altezza della mappa aperta), «Riporta in un appunto» (ramo → elenco con rientri).
+// Test: test/mappe_editor.py (modello con mutazioni, editor a 360 px), test/mappe_appunti.py (lista, Lettura, Sposta, Riporta).
 interface NodoMappa { id: string; t: string; padre: string | null; /** frase di collegamento col padre (Novak) */ rel?: string; p?: number; chiuso?: 1 }
 interface LegameMappa { da: string; a: string; t?: string }
 interface MappaRec extends Rec { type: 'mappa'; titolo: string; nodi: NodoMappa[]; legami: LegameMappa[]; fonte?: { libro: string; capitolo?: string }; creato?: string }
@@ -82,278 +84,182 @@ const MappaModello = (() => {
   /** Copia senza i campi di servizio, per l'annulla. */
   const foto = (m: MappaRec): string => JSON.stringify({ nodi: m.nodi, legami: m.legami });
   const vuota = (m: MappaRec): boolean => m.nodi.length === 1 && !radice(m).t.trim();
-  return { nuova, radice, nodo, figli, sotto, aggiungi, accanto, elimina, collega, visibili, disponi, curva, foto, vuota };
+  /** «Riporta in un appunto»: il ramo `da` (o tutta la mappa) come elenco con rientri; la frase del legame davanti al figlio,
+   *  i collegamenti trasversali interni al ramo in fondo. I rettangoli vuoti non si riportano (i loro rami sì, un livello più su). */
+  function testo(m: MappaRec, da = radice(m).id): string {
+    const r: string[] = [], dentro = sotto(m, da); dentro.add(da);
+    const giro = (n: NodoMappa, l: number) => {
+      const t = n.t.trim();
+      if (t) r.push('  '.repeat(l) + '- ' + (n.rel && n.id !== da ? n.rel + ' → ' : '') + t);
+      figli(m, n.id).forEach(f => giro(f, t ? l + 1 : l));
+    };
+    const n0 = nodo(m, da); if (n0) giro(n0, 0);
+    const tr = m.legami.filter(l => dentro.has(l.da) && dentro.has(l.a));
+    if (tr.length) r.push('', 'Collegamenti:', ...tr.map(l => '- ' + (nodo(m, l.da)?.t || '') + ' → ' + (l.t ? l.t + ' → ' : '') + (nodo(m, l.a)?.t || '')));
+    return r.join('\n');
+  }
+  /** Misura stimata di un rettangolo (per la miniatura, senza DOM): una riga ogni ~22 caratteri, come .mp-nodo largo al massimo 200 px. */
+  const stima = (n: NodoMappa) => { const c = Math.max(1, n.t.length), w = Math.min(200, Math.max(72, c * 7 + 32)); return { w, h: 44 + 20 * (Math.ceil(c * 7 / 168) - 1) }; };
+  return { nuova, radice, nodo, figli, sotto, aggiungi, accanto, elimina, collega, visibili, disponi, curva, foto, vuota, testo, stima };
 })();
 
-/** L'editor a tutto schermo. Un dito sul foglio sposta, due dita ingrandiscono; il tocco su un rettangolo è per scrivere. */
+/** Da dove si apre una mappa: `da` = appunto di partenza (primo nella scelta di «Riporta»), `inserisci` = l'editor di quell'appunto è aperto
+ *  e il testo va nel suo campo (salvarlo a parte lo farebbe sovrascrivere), `fine` = alla chiusura, con la mappa salvata o null. */
+interface OpzMappa { titolo?: string; da?: string; inserisci?: (t: string) => void; fine?: (m: MappaRec | null) => void }
+
+/** Disegno condiviso (editor, miniatura, mappa dentro un appunto), «Riporta», «Sposta». L'editor è nel chunk mappe-editor.js (MappeEditor). */
 const Mappe = (() => {
-  const MIN = .4, MAX = 2.5, LEGGIBILE = .75, STORIA = 50;
+  const LEGGIBILE = .75;   // sotto il 75% il testo dei rettangoli (16 px) scende sotto i 12 px
   const svgN = (tag: string, a: Record<string, string>) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
-
-  function apri(id?: string): void {
-    const salvato = id ? Stato.prendi<MappaRec>(id) : undefined;
-    if (id && !salvato) { avviso('Questa mappa non c’è più.'); return; }
-    const m: MappaRec = salvato ? JSON.parse(JSON.stringify(salvato)) : MappaModello.nuova();
-    let esiste = !!salvato, scelto: string | null = null, scrive: string | null = null, collegaDa: string | null = null, nato: string | null = null, prima = '';
-    let tx = 0, ty = 0, s = 1, pos = new Map<string, PosMappa>(), timer = 0;
-    const storia: string[] = [], els = new Map<string, HTMLElement>();
-    const linee = svgN('svg', { class: 'mp-linee', 'aria-hidden': 'true' }) as SVGSVGElement;
-    const piano = h('div.mp-piano', null, linee), tela = h('div.mp-tela', { role: 'application', 'aria-label': 'Mappa concettuale' }, piano);
-    const annullaB = h('button.btn-ico', { type: 'button', 'aria-label': 'Annulla', title: 'Annulla', disabled: true, onclick: () => annulla() }, icona('annulla', 20)) as HTMLButtonElement;
-    const tit = titoloModale('');
-    const vista = h('button.mp-vista', { type: 'button', 'aria-label': 'Rimetti in vista', title: 'Rimetti in vista', onclick: () => inquadra(true) }, icona('espandi', 20));
-    const altro = tendina('⋯', () => [
-      { testo: 'Apri tutti i rami', azione: () => tutti(false) }, { testo: 'Chiudi tutti i rami', azione: () => tutti(true) },
-      esiste ? { testo: 'Elimina la mappa', pericolo: true, azione: () => void eliminaMappa() } : null], 'Altro della mappa');
-    const d = h('dialog.foglio-sfondo.mp-sfondo', { 'aria-labelledby': tit.id },
-      h('div.foglio.mp', null,
-        h('div.foglio-testa', null, h('button.btn-testo', { type: 'button', onclick: () => chiudi() }, 'Chiudi'), tit, h('div.mp-azioni', null, annullaB, altro)),
-        h('div.mp-corpo', null, tela, vista))) as HTMLDialogElement;
-    const md = modale(d, () => { if (scrive) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur(); else if (collegaDa) finisciCollega(); else chiudi(); });
-
-    // ---------- salvataggio e annulla ----------
-    const salva = (subito = false) => {
-      clearTimeout(timer);
-      const fai = () => {
-        if (!esiste && MappaModello.vuota(m)) return;
-        m.titolo = MappaModello.radice(m).t.trim() || 'Mappa senza titolo';
-        void Stato.salva(JSON.parse(JSON.stringify(m)), !subito); esiste = true;
-      };
-      if (subito) fai(); else timer = window.setTimeout(fai, 500);
-    };
-    const ricorda = (f = MappaModello.foto(m)) => { storia.push(f); if (storia.length > STORIA) storia.shift(); annullaB.disabled = false; };
-    function annulla(): void {
-      const f = storia.pop(); annullaB.disabled = !storia.length; if (!f) return;
-      if (scrive) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur();
-      const o = JSON.parse(f) as { nodi: NodoMappa[]; legami: LegameMappa[] }; m.nodi = o.nodi; m.legami = o.legami;
-      if (scelto && !MappaModello.nodo(m, scelto)) scelto = null;
-      disegna(); salva();
+  /** Curve dei rami, frasi dei legami e collegamenti trasversali: gli stessi nell'editor e nella mappa dentro un appunto. */
+  function traccia(svg: SVGSVGElement, m: MappaRec, vis: NodoMappa[], pos: Map<string, PosMappa>): void {
+    svg.replaceChildren();
+    const et = (t: string, x: number, y: number) => { const e = svgN('text', { x: String(x), y: String(y), class: 'mp-rel', 'text-anchor': 'middle' }); e.textContent = t; svg.append(e); };
+    for (const n of vis) {
+      if (n.padre === null) continue;
+      const a = pos.get(n.padre)!, c = pos.get(n.id)!;
+      svg.append(svgN('path', { d: MappaModello.curva(a, c, 12), class: 'mp-linea' }));
+      if (n.rel) et(n.rel, (a.x + a.w + 12 + c.x) / 2, (a.y + a.h / 2 + c.y + c.h / 2) / 2 - 6);
     }
-    /** Ogni modifica passa da qui: prima la foto per l'annulla, poi il disegno e il salvataggio. */
-    const cambia = (fn: () => void) => { ricorda(); fn(); disegna(); salva(); };
-
-    // ---------- disegno ----------
-    function elemento(n: NodoMappa): HTMLElement {
-      let el = els.get(n.id);
-      if (!el) {
-        el = h('div.mp-nodo' + (n.padre === null ? '.mp-radice' : ''), { tabindex: '0', role: 'button', 'data-id': n.id }, h('span.mp-t', { 'data-vuoto': n.padre === null ? 'Argomento centrale' : 'Concetto' }));
-        el.addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Enter' && e.target === el) { e.preventDefault(); scrivi(n.id); } });
-        lungo(el, () => voci(n.id), 'Concetto');
-        els.set(n.id, el); piano.append(el);
-        if (storia.length) el.classList.add('mp-nuovo');   // il ramo nato adesso esce dal padre; all'apertura nessuna entrata
-      }
-      return el;
+    for (const l of m.legami) {
+      const a = pos.get(l.da), c = pos.get(l.a); if (!a || !c) continue;
+      const [p, q] = a.x <= c.x ? [a, c] : [c, a];
+      svg.append(svgN('path', { d: MappaModello.curva(p, q), class: 'mp-trasv' }));
+      if (l.t) et(l.t, (p.x + p.w + q.x) / 2, (p.y + p.h / 2 + q.y + q.h / 2) / 2 - 6);
     }
-    function disegna(): void {
-      const vis = MappaModello.visibili(m), visti = new Set(vis.map(n => n.id));
-      els.forEach((el, k) => { if (!visti.has(k)) { el.remove(); els.delete(k); } });
-      for (const n of vis) {
-        const el = elemento(n), t = el.querySelector<HTMLElement>('.mp-t')!, f = MappaModello.figli(m, n.id).length;
-        if (scrive !== n.id && t.textContent !== n.t) t.textContent = n.t;
-        el.classList.toggle('scelto', scelto === n.id);
-        el.setAttribute('aria-label', (n.t || (n.padre === null ? 'Argomento centrale' : 'Concetto vuoto')) + (f ? ', ' + plurale(f, 'ramo', 'rami') + (n.chiuso ? ' chiusi' : '') : ''));
-        // pulsanti aggiornati al loro posto, non ricreati: il fuoco della tastiera resta dov'è (e i gestori leggono il nodo per id, dopo un annulla è un altro oggetto)
-        const pag = parte(el, '.linguetta', !!n.p, () => h('span.linguetta.bordo', { title: 'Pagina del libro' }));
-        if (pag) pag.textContent = 'p. ' + n.p;
-        const giro = parte(el, '.mp-giro', !!f, () => h('button.mp-giro', { type: 'button', onclick: (e: Event) => {
-          e.stopPropagation(); const x = MappaModello.nodo(m, n.id); if (x) cambia(() => { if (x.chiuso) delete x.chiuso; else x.chiuso = 1; }); } }));
-        if (giro && giro.dataset.st !== (n.chiuso ? 'c' : 'a') + f) {
-          giro.dataset.st = (n.chiuso ? 'c' : 'a') + f; giro.setAttribute('aria-expanded', n.chiuso ? 'false' : 'true'); giro.setAttribute('aria-label', n.chiuso ? 'Apri il ramo' : 'Chiudi il ramo');
-          giro.replaceChildren(n.chiuso ? String(MappaModello.sotto(m, n.id).size) : icona('sx', 14));
-        }
-        parte(el, '.mp-piu', scelto === n.id, () => h('button.mp-piu', { type: 'button', 'aria-label': 'Aggiungi un ramo', title: 'Aggiungi un ramo',
-          onclick: (e: Event) => { e.stopPropagation(); aggiungi(n.id); } }, icona('piu', 18)));
-      }
-      pos = MappaModello.disponi(m, k => { const el = els.get(k)!; return { w: el.offsetWidth, h: el.offsetHeight }; });
-      pos.forEach((p, k) => { const st = els.get(k)!.style; st.left = p.x + 'px'; st.top = p.y + 'px'; });
-      const b = limiti();
-      linee.setAttribute('width', String(b.x2 + 40)); linee.setAttribute('height', String(b.y2 + 40));
-      linee.replaceChildren();
-      for (const n of vis) {
-        if (n.padre === null) continue;
-        const a = pos.get(n.padre)!, c = pos.get(n.id)!, path = MappaModello.curva(a, c, 12);
-        linee.append(svgN('path', { d: path, class: 'mp-linea' }));
-        if (n.rel) etichetta(n.rel, (a.x + a.w + 12 + c.x) / 2, (a.y + a.h / 2 + c.y + c.h / 2) / 2 - 6);
-      }
-      for (const l of m.legami) {
-        const a = pos.get(l.da), c = pos.get(l.a); if (!a || !c) continue;
-        const [p, q] = a.x <= c.x ? [a, c] : [c, a];
-        linee.append(svgN('path', { d: MappaModello.curva(p, q), class: 'mp-trasv' }));
-        if (l.t) etichetta(l.t, (p.x + p.w + q.x) / 2, (p.y + p.h / 2 + q.y + q.h / 2) / 2 - 6);
-      }
-      tit.textContent = MappaModello.radice(m).t.trim() || 'Nuova mappa';
-      tela.classList.toggle('mp-collega', !!collegaDa);
-    }
-    function etichetta(t: string, x: number, y: number): void {
-      const e = svgN('text', { x: String(x), y: String(y), class: 'mp-rel', 'text-anchor': 'middle' }); e.textContent = t; linee.append(e);
-    }
-    /** La parte `sel` del rettangolo: creata se serve e manca, tolta se non serve più. */
-    function parte(el: HTMLElement, sel: string, serve: boolean, crea: () => HTMLElement): HTMLElement | null {
-      let x = el.querySelector<HTMLElement>(':scope > ' + sel);
-      if (serve && !x) el.append(x = crea()); else if (!serve && x) { x.remove(); x = null; }
-      return x;
-    }
-    const limiti = () => {
-      let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
-      pos.forEach(p => { x1 = Math.min(x1, p.x); y1 = Math.min(y1, p.y); x2 = Math.max(x2, p.x + p.w); y2 = Math.max(y2, p.y + p.h); });
-      return { x1, y1, x2, y2 };
-    };
-
-    // ---------- vista: spostare, ingrandire, rimettere in vista ----------
-    const applica = (anima = false) => {
-      piano.classList.toggle('mp-anima', anima); piano.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
-      if (anima) setTimeout(() => piano.classList.remove('mp-anima'), 300);
-    };
-    /** Rimette in vista: tutta la mappa se entra, ma mai sotto il 75% (il testo deve restare leggibile, 12 px);
-     *  se non entra, la radice a sinistra e centrata in altezza: il resto si raggiunge spostando il foglio. */
-    function inquadra(anima = false): void {
-      const b = limiti(), vw = tela.clientWidth, vh = tela.clientHeight, bw = b.x2 - b.x1, bh = b.y2 - b.y1, r = pos.get(MappaModello.radice(m).id)!;
-      s = Math.max(LEGGIBILE, Math.min(1, (vw - 48) / bw, (vh - 48) / bh));
-      tx = bw * s <= vw - 48 ? (vw - bw * s) / 2 - b.x1 * s : 24 - b.x1 * s;
-      ty = bh * s <= vh - 48 ? (vh - bh * s) / 2 - b.y1 * s : vh / 2 - (r.y + r.h / 2) * s;
-      applica(anima);
-    }
-    /** Porta in vista il rettangolo (dopo un ramo nuovo fuori dallo schermo). */
-    function mostra(id: string): void {
-      const p = pos.get(id); if (!p) return;
-      const vw = tela.clientWidth, vh = tela.clientHeight, x = p.x * s + tx, y = p.y * s + ty, w = p.w * s, hh = p.h * s;
-      const dx = x < 16 ? 16 - x : x + w > vw - 16 ? vw - 16 - x - w : 0, dy = y < 16 ? 16 - y : y + hh > vh - 72 ? vh - 72 - y - hh : 0;
-      if (dx || dy) { tx += dx; ty += dy; applica(); }
-    }
-    const zoom = (ns: number, cx: number, cy: number) => {
-      ns = Math.max(MIN, Math.min(MAX, ns)); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; applica();
-    };
-    const dita = new Map<number, { x: number; y: number }>();
-    let mosso = false, x0 = 0, y0 = 0, g0: { dist: number; s: number } | null = null;
-    const qui = (e: PointerEvent) => { const r = tela.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-    const coppia = () => { const [a, b] = [...dita.values()]; return { dist: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; };
-    tela.addEventListener('pointerdown', e => {
-      if (e.button > 0 || (e.target as HTMLElement).isContentEditable) return;
-      dita.set(e.pointerId, qui(e));
-      if (dita.size === 1) { mosso = false; x0 = e.clientX; y0 = e.clientY; } else if (dita.size === 2) { mosso = true; g0 = { dist: coppia().dist, s }; }
-    });
-    tela.addEventListener('pointermove', e => {
-      const prima = dita.get(e.pointerId); if (!prima) return;
-      const ora = qui(e); dita.set(e.pointerId, ora);
-      if (dita.size === 2 && g0) { const c = coppia(); zoom(g0.s * c.dist / Math.max(1, g0.dist), c.cx, c.cy); return; }
-      if (!mosso && Math.hypot(e.clientX - x0, e.clientY - y0) < 10) return;
-      if (!mosso) { mosso = true; try { tela.setPointerCapture(e.pointerId); } catch (er) { console.warn('mappa: cattura del dito', er); } }
-      tx += ora.x - prima.x; ty += ora.y - prima.y; applica();
-    });
-    const via = (e: PointerEvent) => { dita.delete(e.pointerId); if (dita.size < 2) g0 = null; };
-    // il fuoco da tastiera (Tab) e scrollIntoView fanno scorrere la tela anche con overflow hidden: diventa uno spostamento del foglio
-    tela.addEventListener('scroll', () => { if (tela.scrollLeft || tela.scrollTop) { tx -= tela.scrollLeft; ty -= tela.scrollTop; tela.scrollLeft = tela.scrollTop = 0; applica(); } });
-    tela.addEventListener('pointerup', via); tela.addEventListener('pointercancel', via);
-    tela.addEventListener('wheel', e => {
-      e.preventDefault(); const r = tela.getBoundingClientRect();
-      if (e.ctrlKey || e.metaKey) zoom(s * Math.exp(-e.deltaY / 300), e.clientX - r.left, e.clientY - r.top); else { tx -= e.deltaX; ty -= e.deltaY; applica(); }
-    }, { passive: false });
-    // il tocco su un rettangolo (il click, che lungo() sopprime dopo un tocco prolungato); dopo uno spostamento no
-    tela.addEventListener('click', e => {
-      if (mosso) { mosso = false; return; }
-      if ((e.target as HTMLElement).closest('button')) return;
-      const el = (e.target as HTMLElement).closest<HTMLElement>('.mp-nodo');
-      if (!el) { if (scelto && !scrive) { scelto = null; disegna(); } return; }
-      const k = el.dataset.id!;
-      if (collegaDa) { collegaCon(k); return; }
-      if (scrive !== k) scrivi(k);
-    });
-
-    // ---------- scrivere ----------
-    function scrivi(k: string): void {
-      if (scrive && scrive !== k) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur();
-      scelto = k; disegna();
-      const el = els.get(k), t = el?.querySelector<HTMLElement>('.mp-t'); if (!el || !t) return;
-      scrive = k; prima = MappaModello.foto(m);
-      try { t.contentEditable = 'plaintext-only'; } catch (er) { t.contentEditable = 'true'; console.warn('mappa: plaintext-only non disponibile', er); }
-      t.focus({ preventScroll: true });
-      const r = document.createRange(); r.selectNodeContents(t); r.collapse(false); const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(r);
-      mostra(k);
-    }
-    piano.addEventListener('input', e => {
-      const t = e.target as HTMLElement, n = scrive ? MappaModello.nodo(m, scrive) : null; if (!n || !t.classList.contains('mp-t')) return;
-      n.t = (t.textContent || '').replace(/\s+/g, ' ').replace(/^ /, '').slice(0, 200);
-      requestAnimationFrame(disegna); salva();
-    });
-    piano.addEventListener('keydown', e => {
-      const t = e.target as HTMLElement; if (!t.isContentEditable) return;
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); t.blur(); }
-      else if (e.key === 'Tab' && scrive) { e.preventDefault(); const k = scrive; t.blur(); e.shiftKey ? accanto(k) : aggiungi(k); }
-    });
-    piano.addEventListener('focusout', e => {
-      const t = e.target as HTMLElement; if (!t.isContentEditable || !scrive) return;
-      const k = scrive, n = MappaModello.nodo(m, k), nuovo = nato === k; t.contentEditable = 'false'; scrive = null; nato = null;
-      if (n) { n.t = n.t.trim(); t.textContent = n.t; }
-      // ramo nuovo e il suo testo = un solo passo di annulla; un ramo nuovo lasciato vuoto sparisce (con il suo passo)
-      if (n && nuovo && !n.t) { MappaModello.elimina(m, k); storia.pop(); annullaB.disabled = !storia.length; if (scelto === k) scelto = null; salva(); }
-      else if (!nuovo && MappaModello.foto(m) !== prima) { ricorda(prima); salva(); }
-      disegna();
-    });
-
-    // ---------- azioni ----------
-    function aggiungi(k: string): void { nuovoRamo(() => MappaModello.aggiungi(m, k)); }
-    function accanto(k: string): void { nuovoRamo(() => MappaModello.accanto(m, k)); }
-    function nuovoRamo(fai: () => NodoMappa): void {
-      if (scrive) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur();
-      ricorda(); const n = fai(); disegna(); scrivi(n.id); nato = n.id;
-    }
-    const tutti = (chiudiTutti: boolean) => cambia(() => m.nodi.forEach(n => {
-      if (chiudiTutti && n.padre !== null && MappaModello.figli(m, n.id).length) n.chiuso = 1; else delete n.chiuso;
-    }));
-    async function frase(k: string): Promise<void> {
-      const n = MappaModello.nodo(m, k), p = n && n.padre ? MappaModello.nodo(m, n.padre) : null; if (!n || !p) return;
-      const t = await chiedi('Frase del legame', [{ testo: 'Salva', valore: 'ok' }], 'Come si lega a «' + (p.t || 'il concetto sopra') + '»? Per esempio «è causato da», «comprende».', n.rel || '');
-      if (t === null) return;
-      cambia(() => { const v = t.trim().slice(0, 60); if (v) n.rel = v; else delete n.rel; });
-    }
-    function iniziaCollega(k: string): void {
-      collegaDa = k; scelto = k; disegna();
-      avviso('Tocca il concetto da collegare. Toccane uno già collegato per togliere il collegamento.', 5000);
-    }
-    function finisciCollega(): void { collegaDa = null; disegna(); }
-    async function collegaCon(k: string): Promise<void> {
-      const da = collegaDa!; collegaDa = null;
-      const f = MappaModello.foto(m), r = MappaModello.collega(m, da, k);
-      if (r === null) { disegna(); avviso(k === da ? 'Scegli un altro concetto.' : 'Sono già uniti dalla linea del ramo.'); return; }
-      ricorda(f); disegna(); salva();
-      if (!r) { avviso('Collegamento tolto.'); return; }
-      const t = await chiedi('Frase del collegamento', [{ testo: 'Salva', valore: 'ok' }], 'Facoltativa: che cosa lega i due concetti?', '');
-      const l = m.legami.find(x => x.da === da && x.a === k);
-      if (l && t && t.trim()) { l.t = t.trim().slice(0, 60); disegna(); salva(); }
-    }
-    async function eliminaNodo(k: string): Promise<void> {
-      const n = MappaModello.nodo(m, k); if (!n) return;
-      const quanti = MappaModello.sotto(m, k).size;
-      const ok = await chiedi('Eliminare «' + (n.t || 'concetto vuoto') + '»?', [{ testo: 'Elimina', valore: 'si', pericolo: true }],
-        quanti ? 'Si eliminano anche ' + plurale(quanti, 'concetto', 'concetti') + ' sotto. Puoi tornare indietro con Annulla.' : 'Puoi tornare indietro con Annulla.');
-      if (ok !== 'si') return;
-      cambia(() => { MappaModello.elimina(m, k); if (scelto && !MappaModello.nodo(m, scelto)) scelto = null; });
-    }
-    async function eliminaMappa(): Promise<void> {
-      const ok = await chiedi('Eliminare la mappa «' + (m.titolo || 'senza titolo') + '»?', [{ testo: 'Elimina', valore: 'si', pericolo: true }]);
-      if (ok !== 'si') return;
-      clearTimeout(timer); Stato.elimina(m.id); esiste = false; md.chiudi(); avviso('Mappa eliminata.');
-    }
-    /** Tenuto premuto (regola ⭐ dei tasti multifunzione): scorciatoie; «Elimina» in fondo, in rosso, con conferma. Il blocco 4 aggiunge «Chiedi alla mascotte». */
-    function voci(k: string): (VoceLungo | null)[] {
-      const n = MappaModello.nodo(m, k); if (!n) return [];
-      const r = n.padre === null;
-      return [
-        { t: 'Aggiungi ramo', ic: 'piu', f: () => aggiungi(k) },
-        r ? null : { t: 'Aggiungi accanto', ic: 'piu', f: () => accanto(k) },
-        r ? null : { t: 'Frase del legame', sotto: n.rel || 'Con il concetto sopra', ic: 'matita', f: () => void frase(k) },
-        m.nodi.length > 2 ? { t: 'Collega a…', ic: 'collega', f: () => iniziaCollega(k) } : null,
-        r ? null : { t: 'Elimina', ic: 'cestino', pericolo: true, f: () => void eliminaNodo(k) },
-      ];
-    }
-    document.addEventListener('keydown', e => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !(e.target as HTMLElement).isContentEditable && !document.querySelector('dialog.dialogo-sfondo')) { e.preventDefault(); annulla(); }
-    }, { signal: md.segnale });
-    function chiudi(): void { if (scrive) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur(); salva(true); md.chiudi(); }
-
-    disegna(); inquadra();
-    if (!esiste) scrivi(MappaModello.radice(m).id);
-    if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('mappe'), true), 900);
   }
-  return { apri };
+  const bordi = (pos: Map<string, PosMappa>) => {
+    let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
+    pos.forEach(p => { x1 = Math.min(x1, p.x); y1 = Math.min(y1, p.y); x2 = Math.max(x2, p.x + p.w); y2 = Math.max(y2, p.y + p.h); });
+    return { x1, y1, x2, y2 };
+  };
+  /** La mappa col titolo `t` (la più recente, se ce n'è più d'una con lo stesso titolo). */
+  const trova = (t: string) => Stato.tutti<MappaRec>('mappa').filter(x => norm(x.titolo) === norm(t)).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+
+  /** «Riporta in un appunto»: si sceglie fra l'appunto di partenza, i più recenti e uno nuovo. */
+  async function riporta(m: MappaRec, da?: string, opz: OpzMappa = {}): Promise<void> {
+    const t = MappaModello.testo(m, da); if (!t) { avviso('Il ramo è vuoto: scrivi prima nei rettangoli.'); return; }
+    const primo = opz.da ? Stato.prendi<Appunto>(opz.da) : undefined;
+    const scelte = [primo, ...Appunti.tutti().filter(a => a.id !== opz.da)].filter(Boolean).slice(0, 5).map(a => ({ testo: a!.titolo || 'Appunto senza titolo', valore: a!.id }));
+    const v = await chiedi('Riporta in un appunto', [...scelte, { testo: 'Nuovo appunto', valore: 'nuovo' }], 'Il ramo diventa un elenco con i rientri, in fondo all’appunto.');
+    if (!v) return;
+    const tit = (da && MappaModello.nodo(m, da)?.t) || m.titolo;
+    if (v === 'nuovo') { apriAppunto(undefined, { titolo: tit, testo: t + '\n' }); return; }
+    if (v === opz.da && opz.inserisci) { opz.inserisci(t); avviso('Riportato nell’appunto aperto.'); return; }
+    const a = Stato.prendi<Appunto>(v); if (!a) return;
+    a.testo = a.testo.replace(/\s*$/, '') + (a.testo.trim() ? '\n\n' : '') + t + '\n'; Appunti.salva(a);
+    const vedi = () => apriAppunto(Stato.prendi<Appunto>(a.id) || a);
+    avviso('Riportato in «' + (a.titolo || 'Appunto') + '».', 5000, vedi, [{ testo: 'Apri', fn: vedi }]);
+  }
+
+  /** Miniatura per la tessera della lista: solo forme (rettangoli e curve), misure stimate, nessun testo da leggere. */
+  function miniatura(m: MappaRec): SVGSVGElement {
+    const pos = MappaModello.disponi(m, k => MappaModello.stima(MappaModello.nodo(m, k)!)), b = bordi(pos), pad = 12;
+    const svg = svgN('svg', { viewBox: (b.x1 - pad) + ' ' + (b.y1 - pad) + ' ' + (b.x2 - b.x1 + 2 * pad) + ' ' + (b.y2 - b.y1 + 2 * pad), class: 'mp-mini-svg', 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMid meet' }) as SVGSVGElement;
+    const r = MappaModello.radice(m);
+    for (const n of MappaModello.visibili(m)) {
+      const p = pos.get(n.id)!;
+      if (n.padre !== null) svg.append(svgN('path', { d: MappaModello.curva(pos.get(n.padre)!, p, 0), class: 'mp-mini-l' }));
+      svg.append(svgN('rect', { x: String(p.x), y: String(p.y), width: String(p.w), height: String(p.h), rx: '10', class: n.id === r.id ? 'mp-mini-r mp-mini-radice' : 'mp-mini-r' }));
+    }
+    return svg;
+  }
+
+  /** Disegno fermo dentro `cont` (stessi rettangoli e curve dell'editor, senza pulsanti); `chiusa` = solo la radice. Rende le misure. */
+  function statico(cont: HTMLElement, m: MappaRec, chiusa = false): { w: number; h: number; piano: HTMLElement } {
+    const v: MappaRec = chiusa ? { ...m, nodi: m.nodi.map(n => n.padre === null ? { ...n, chiuso: 1 as const } : n) } : m;
+    const linee = svgN('svg', { class: 'mp-linee', 'aria-hidden': 'true' }) as SVGSVGElement, piano = h('div.mp-piano', null, linee), els = new Map<string, HTMLElement>();
+    const vis = MappaModello.visibili(v);
+    for (const n of vis) { const el = h('div.mp-nodo' + (n.padre === null ? '.mp-radice' : ''), null, h('span.mp-t', null, n.t)); els.set(n.id, el); piano.append(el); }
+    cont.replaceChildren(piano);
+    const pos = MappaModello.disponi(v, k => ({ w: els.get(k)!.offsetWidth, h: els.get(k)!.offsetHeight }));
+    pos.forEach((p, k) => { const st = els.get(k)!.style; st.left = p.x + 'px'; st.top = p.y + 'px'; });
+    const b = bordi(pos);
+    linee.setAttribute('width', String(b.x2 + 24)); linee.setAttribute('height', String(b.y2 + 24));
+    traccia(linee, v, vis, pos);
+    return { w: b.x2, h: b.y2, piano };
+  }
+
+  /** Opzioni della mappa dentro un appunto (Lettura): `sposta(da, prima)` porta la riga `da` della mappa prima della riga `prima` (null = la toglie). */
+  interface OpzBlocco extends OpzMappa { sposta?: (da: number, prima: number | null) => void }
+  /** [[🗺 titolo]] da solo su una riga, in Lettura: la mappa vera, larga quanto il foglio (mai sotto il 75%: oltre, scorre di lato). */
+  function incorpora(fig: HTMLElement, opz: OpzBlocco = {}): void {
+    const t = fig.dataset.mappa || '', m = trova(t);
+    if (!m) {
+      fig.replaceChildren(h('button.btn-testo', { type: 'button', onclick: () => apriMappa(undefined, { ...opz, titolo: t }) }, icona('mappa', 18), 'La mappa «' + t + '» non c’è: creala'));
+      return;
+    }
+    const tela = h('div.mp-statico'); fig.replaceChildren(tela);
+    const d = statico(tela, m), cw = fig.clientWidth || 320, sc = Math.max(LEGGIBILE, Math.min(1, (cw - 16) / Math.max(1, d.w)));
+    d.piano.style.transform = 'scale(' + sc + ')'; d.piano.style.width = d.w + 'px';
+    tela.style.height = Math.ceil(d.h * sc + 16) + 'px'; tela.classList.toggle('largo', d.w * sc > cw - 16);
+    fig.tabIndex = 0; fig.setAttribute('role', 'button');
+    fig.setAttribute('aria-label', 'Mappa «' + m.titolo + '», ' + plurale(m.nodi.length, 'concetto', 'concetti') + '. Tocca per aprirla, tieni premuto per spostarla.');
+    const aprila = () => apriMappa(m.id, opz), qui = Number(fig.dataset.riga);
+    fig.onclick = () => { if (!fig.classList.contains('mp-sposta')) aprila(); };
+    fig.onkeydown = (e: KeyboardEvent) => { if (e.key === 'Enter' && e.target === fig && !fig.classList.contains('mp-sposta')) { e.preventDefault(); aprila(); } };
+    const passo = (d: number) => { const k = posti(fig), i = k.findIndex(x => x.el === fig); const j = Math.max(0, Math.min(k.length, i + (d > 0 ? 2 : -1))); if (j !== i && j !== i + 1) opz.sposta!(qui, riga(fig.parentElement!, k, j)); };
+    if (opz.sposta && (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('mappasposta'), true), 800);
+    lungo(fig, () => fig.classList.contains('mp-sposta') ? [] : [{ t: 'Apri la mappa', ic: 'mappa', f: aprila },
+      opz.sposta ? { t: 'Sposta', sotto: 'Trascinala su o giù nell’appunto', ic: 'cursori', f: () => sposta(fig, m, opz) } : null,
+      opz.sposta && fig.previousElementSibling ? { t: 'Sposta su', ic: 'su', f: () => passo(-1) } : null,
+      opz.sposta && fig.nextElementSibling ? { t: 'Sposta giù', ic: 'giu', f: () => passo(1) } : null,
+      { t: 'Riporta in un appunto', sotto: 'La mappa come elenco', ic: 'appunti', f: () => void riporta(m, undefined, opz) },
+      opz.sposta ? { t: 'Togli dall’appunto', sotto: 'La mappa resta negli Appunti', ic: 'x', f: () => opz.sposta!(qui, null) } : null], 'Mappa');
+  }
+  /** I pezzi della Lettura che possono stare prima o dopo una mappa (ognuno sa da che riga del testo parte). */
+  const posti = (fig: HTMLElement) => [...fig.parentElement!.children].filter(x => (x as HTMLElement).dataset.riga != null && !x.classList.contains('mp-posto')).map(el => ({ el: el as HTMLElement }));
+  /** Riga del testo davanti a cui va la mappa se finisce nel posto `j` (fra i pezzi `k`; in fondo = numero di righe). */
+  const riga = (cont: HTMLElement, k: { el: HTMLElement }[], j: number) => j < k.length ? Number(k[j].el.dataset.riga) : Number(cont.dataset.righe || 0);
+
+  /** «Sposta» (decisione dell'utente 14/12): la mappa si richiude nel primo rettangolo e vibra; si trascina col dito (o frecce e Invio);
+   *  fra i pezzi di testo si apre un posto alto quanto la mappa aperta, così il testo si scosta prima di lasciarla. Esc o un tocco fuori: annulla. */
+  function sposta(fig: HTMLElement, m: MappaRec, opz: OpzBlocco): void {
+    const cont = fig.parentElement!, alto = fig.offsetHeight, k0 = posti(fig), da = k0.findIndex(x => x.el === fig);
+    const posto = h('div.mp-posto', { 'aria-hidden': 'true' }); posto.style.height = alto + 'px';
+    fig.before(posto); fig.classList.add('mp-sposta');
+    const tela = fig.querySelector<HTMLElement>('.mp-statico')!; tela.style.height = ''; tela.classList.remove('largo'); statico(tela, m, true);
+    fig.append(h('div.mp-trascina.tenue.piccolo', null, 'Trascina su o giù, poi lascia'));
+    fig.style.top = posto.offsetTop + 'px'; fig.focus({ preventScroll: true });
+    const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let j = da, y0 = 0, top0 = posto.offsetTop, dito: number | null = null;
+    const altri = () => k0.filter(x => x.el !== fig);
+    /** Il posto va fra i pezzi: chi si sposta scorre fino al suo nuovo posto (FLIP, solo transform, 180 ms). */
+    const metti = (nj: number) => {
+      nj = Math.max(0, Math.min(altri().length, nj)); if (nj === j) return;
+      const a = altri(), prima = a.map(x => x.el.getBoundingClientRect().top);
+      cont.insertBefore(posto, a[nj] ? a[nj].el : null); j = nj;
+      if (!calmo) a.forEach((x, i) => { const d = prima[i] - x.el.getBoundingClientRect().top; if (d) x.el.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' }); });
+    };
+    const scorre = (() => { let e: HTMLElement | null = cont; while (e && !(e.scrollHeight > e.clientHeight && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement; return e || document.scrollingElement as HTMLElement; })();
+    const fine = (ok: boolean) => {
+      document.removeEventListener('pointerdown', fuori, true);
+      const qui = Number(fig.dataset.riga);
+      opz.sposta!(qui, ok ? riga(cont, altri(), j) : qui);
+    };
+    const fuori = (e: Event) => { if (!fig.contains(e.target as Node)) fine(false); };
+    setTimeout(() => document.addEventListener('pointerdown', fuori, true), 0);
+    fig.onkeydown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); metti(j + (e.key === 'ArrowUp' ? -1 : 1)); fig.style.top = posto.offsetTop + 'px'; }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fine(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fine(false); }
+    };
+    fig.onpointerdown = (e: PointerEvent) => { dito = e.pointerId; y0 = e.clientY; top0 = fig.offsetTop; try { fig.setPointerCapture(e.pointerId); } catch (er) { console.warn('mappa: cattura del dito', er); } };
+    fig.onpointermove = (e: PointerEvent) => {
+      if (e.pointerId !== dito) return;
+      fig.style.top = (top0 + e.clientY - y0) + 'px';
+      const a = altri(); metti(a.filter(x => { const r = x.el.getBoundingClientRect(); return r.top + r.height / 2 < e.clientY; }).length);
+      if (e.clientY < 80) scorre.scrollTop -= 12; else if (e.clientY > innerHeight - 80) scorre.scrollTop += 12;
+    };
+    fig.onpointerup = (e: PointerEvent) => { if (e.pointerId === dito) { dito = null; fine(true); } };
+  }
+
+  /** «Collega una mappa» dall'editor di un appunto: rende il titolo scelto (o quello della mappa nuova, alla chiusura). */
+  function scegli(): Promise<string | null> {
+    const l = Stato.tutti<MappaRec>('mappa').sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 6);
+    return chiedi('Collega una mappa', [...l.map(x => ({ testo: x.titolo, valore: x.id })), { testo: 'Nuova mappa', valore: 'nuova' }], 'Nell’appunto la vedi in Lettura; tienila premuta per spostarla.').then(v =>
+      v === 'nuova' ? new Promise<string | null>(ok => apriMappa(undefined, { fine: x => ok(x ? x.titolo : null) })) : v ? Stato.prendi<MappaRec>(v)?.titolo || null : null);
+  }
+
+  return { svgN, traccia, bordi, LEGGIBILE, riporta, miniatura, incorpora, scegli };
 })();

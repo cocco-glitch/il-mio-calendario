@@ -17,7 +17,7 @@ with sync_playwright() as p:
     def touch(tipo, pts): cdp.send('Input.dispatchTouchEvent', {'type': tipo, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in enumerate(pts)]})
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.locator('.tabbar button', has_text='Appunti').click(); pg.wait_for_timeout(200)
-    pg.click('text=＋ Nuovo appunto'); pg.click('.appunto-modo button:has-text("A mano")'); pg.wait_for_selector('.mano-vivo'); pg.wait_for_timeout(600)
+    pg.click('.ap-comandi button[aria-label="Nuovo appunto"]'); pg.click('.appunto-modo button:has-text("A mano")'); pg.wait_for_selector('.mano-vivo'); pg.wait_for_timeout(600)
     r = pg.evaluate("(() => { const b = document.querySelector('.mano-foglio').getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; })()")
     cx, cy = r[0] + r[2] / 2, r[1] + 250
     # pizzica (×2,5) e intanto trascina di 120 px a sinistra e 80 in alto

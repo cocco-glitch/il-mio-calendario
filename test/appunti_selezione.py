@@ -45,7 +45,7 @@ with sync_playwright() as p:
     ok(pg.locator('main', has_text='1 appunto').count() > 0 and 'Termochimica' not in pg.inner_text('main'), 'A117: la ricerca filtra gli appunti')
     pg.fill('main input[type=search]', ''); pg.clock.run_for(600); pg.wait_for_timeout(200)
     ok('3 appunti' in pg.inner_text('main'), 'ricerca vuota: tutti gli appunti')
-    apri = lambda: (pg.get_by_role('button', name='Seleziona').click(), pg.wait_for_selector('.ripasso-misura'))
+    apri = lambda: (pg.click('.ap-comandi .tendina-btn'), pg.click('.tendina-menu button:has-text("Seleziona")'), pg.wait_for_selector('.ripasso-misura'))   # 14/12: «Seleziona» nel ⋯ degli Appunti
     apri()
     ok(len(chunk) == 1 and pg.evaluate("Concetti.stato(Stato.prendi('mc-entalpia'), '2026-11-12').stato") == 'consolidato', 'chunk caricato al clic; Entalpia consolidato (premessa)')
     riga = lambda t: pg.locator('.ripasso-misura label', has_text=t).inner_text()
@@ -73,7 +73,7 @@ with sync_playwright() as p:
     apri(); ok(pg.locator('.ripasso-misura .chip').count() == 0, 'U-158: «Seleziona» serve solo a scegliere gli appunti (nessun modello lì)')
     pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, .dialogo-sfondo').forEach(e => e.remove())")
     for nome, attesi in (('Formula', ['# Simboli', '# Unità', '# Esempio']), ('Definizione', ['# Termine', '# Esempio', '# Differenze'])):
-        pg.get_by_role('button', name='＋ Nuovo appunto').click(); pg.wait_for_selector('.appunto-modelli > summary')
+        pg.get_by_role('button', name='Nuovo appunto', exact=True).click(); pg.wait_for_selector('.appunto-modelli > summary')
         pg.click('.appunto-modelli > summary'); pg.locator('.appunto-modelli .chip', has_text=nome).click()
         t = pg.input_value('.appunto-testo')
         ok(all(x in t for x in attesi) and pg.locator('.appunto-modelli > summary').inner_text() == 'Modello: ' + nome, 'A115/A116: modello %s nel nuovo appunto, dall’elenco unico' % nome)

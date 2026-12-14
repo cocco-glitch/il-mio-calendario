@@ -687,3 +687,12 @@ Scelta dell'utente: togliere il codice morto per liberare app.js (era a 2 B dal 
 - **NB-2 «Mappa del libro» diventa un punto di partenza** · niente doppioni: «dai titoli dell'indice»; padronanza e «Ricostruisci» passano alla mappa nuova.
 - **Revisione della mascotte** · voto in trentesimi dalla griglia di Novak più note con la pagina, che lo studente accetta o scarta; anche dal ⋯; voto da misurare sul banco prima di mostrarlo come definitivo.
 - Scheda: `docs/scouting/2026-12-14-mappe-concettuali.md`. Piano: 5 blocchi, ~24 h.
+
+## Mappe concettuali, blocco 2: le mappe negli Appunti (14/12/2026, decisioni dell'utente)
+- **Lista** · cartella «Mappe» in testa con la miniatura (rettangoli e curve); comandi «＋ Appunto» · «＋ Mappa» · ⋯ (Importa, Seleziona) su una riga a 360 px; il consiglio su «domanda :: risposta» passa nel tutorial.
+- **Dentro un appunto** · `[[🗺 titolo]]` su una riga sua è la mappa vera in Lettura (strada A: l'editor di testo resta un campo solo); un appunto con una mappa si apre in Lettura.
+- **Spostarla** · tenuto premuto = `lungo()` con «Sposta» (non un ⋯ sul blocco): la mappa si richiude nel primo rettangolo e vibra; si trascina, e fra i paragrafi si apre un posto alto quanto la mappa aperta. Anche «Sposta su/giù» e «Togli dall'appunto».
+- **Vibrazione** · unica eccezione alla regola dei 300 ms (±1° ogni 250 ms, solo in modalità Sposta, ferma con movimento ridotto); scritta in R03.
+- **Riporta in un appunto** · ramo → elenco con rientri, frase del legame davanti al figlio, collegamenti in fondo; destinazione: l'appunto di partenza, i recenti o uno nuovo.
+- **Ingressi** · «Mappa» nel «+» (Crea), «Nuova mappa» stabile nel tenuto premuto di Appunti, l'assistente capisce «crea una mappa su …».
+- Chunk: l'editor passa in `mappe-editor.js` (8 KB come `mappe.js`), così lista e Lettura non lo caricano.
