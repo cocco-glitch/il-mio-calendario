@@ -21,6 +21,8 @@ const Artefatto = (() => {
 
   /** Tutti i download dell'app sono <a download href="blob:|data:"> + click(): nell'iframe dell'artefatto il browser li ignora,
    *  quindi il click di quei link passa dal visore. Gli altri link (e i download senza blob/data) restano come sono. */
+  // I test Node caricano tutti i moduli di su-richiesta in una sandbox senza DOM: lì non si installa nulla.
+  if (typeof HTMLAnchorElement === 'undefined') return { prendiScaricatore };
   const clickOriginale = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement): void {
     const nome = this.getAttribute('download'), href = this.href || '';
