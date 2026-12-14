@@ -89,3 +89,16 @@ Base della stima: blocco 0 ≈ 5 $ e ≈ 2 h; il tasso tarato nello scouting è 
 | Totale | | **10,5–12 h** | **50–63 $** |
 
 Ogni blocco: test che fissa il comportamento, suite, `prestazioni.py` (tetto 300 KB), CI sul ramo, emulatore, ripubblicazione. Merge su main solo con l'ok esplicito dell'utente.
+
+## 6. Conferme dell'utente e avanzamento
+
+14/12, ~22:00 UTC: l'utente conferma tutti i 16 interventi e la destinazione `39bdc108`.
+
+**F1 fatto** (build per claude.ai):
+- `build-artefatto.mjs`: da `dist/` a `dist-artefatto/` (318 file, 2 chiamate di pubblicazione). Tolti `sw.js`, `manifest.webmanifest`, `.nojekyll`, `anteprima.html` e le lingue Tesseract `.gz` (tornano con l'intervento 22); `LICENSE` → `LICENSE.txt`; `claude:search` senza nomi subito dopo `<title>`; segnaposto `'__ARTEFATTO__'` → `'si'` in `app.js`.
+- `src/00-cornice.ts`: `IN_ARTEFATTO` e `claudeRuntime()`; la guardia anti-cornice resta accesa nella PWA (`test/r6_contenuti.py` verde).
+- Chunk `artefatto.js` (`src/su-richiesta/07-artefatto.ts`, tetto 8 KB): i download `<a download>` con `blob:`/`data:` passano da `claude.use('downloads')`.
+- Test `test/artefatto_build.mjs` (10/10) in `test/tutti.sh`.
+- Visore simulato: l'app parte (barra presente, niente guardia, niente service worker), `artefatto.js` caricato, un download apre la finestra del visore «Let this artifact download a file? prova.txt 4 B». Unico errore in console: lo script di Google Identity bloccato dalla CSP del visore, atteso (lo sostituisce ConnDrive in F3).
+
+**Quando si pubblica su `39bdc108`:** solo alla parità con l'artefatto attuale (fine F2 + F3 almeno: trasporto Claude e Nuvola, che legge i record già scritti in `rec/`). Pubblicare F1 lì adesso toglierebbe all'utente l'AI di Claude (la build F1 usa ancora Groq/Gemini, bloccati nel visore), le categorie dei quiz e i rituali; e se la memoria del browser non passa da una versione all'altra dell'artefatto (non misurato), l'app ripartirebbe vuota finché Nuvola non rilegge `rec/`. Intanto F1 va sull'artefatto di prova `c93d8ce0`.

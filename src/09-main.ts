@@ -468,6 +468,8 @@ async function avvia(): Promise<void> {
   if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
     navigator.serviceWorker.register('sw.js').then(reg => Aggiornamento.collega(reg, navigator.serviceWorker)).catch(() => { /* offline non disponibile */ });
   }
+  // 14/12 fusione F1: dentro claude.ai le funzioni del visore (download, poi Claude e db) stanno nel chunk artefatto.js
+  if (IN_ARTEFATTO) caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined').catch(() => undefined);
   // Chiedo al browser di non cancellare i dati locali quando lo spazio scarseggia.
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) { /* niente */ }
 }

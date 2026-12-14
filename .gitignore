@@ -1,4 +1,5 @@
 dist/
+dist-artefatto/
 build-tmp/
 test/*.png
 __pycache__/

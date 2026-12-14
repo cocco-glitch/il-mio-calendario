@@ -73,6 +73,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | File in `dist/` | Moduli (`src/su-richiesta/07-…`) | Nota |
 |---|---|---|
 | `motore-studio.js` | componiquiz, concetti, copertura, finequiz, finequizui, indicepagine, motorestudio, padronanzaui, sessionestudio, studiaoraui, verificaconcetti | percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura); strumenti-quiz.js lo richiede caricato prima |
+| `artefatto.js` | artefatto | 14/12 fusione F1: solo nella build per claude.ai (build-artefatto.mjs), caricato da 09-main se IN_ARTEFATTO: download dal visore; poi Claude e db (F2–F3) |
 | `aiuti.js` | aiuti | redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio |
 | `esercizi.js` | genesercizi | 14/12: esercizi numerici generati (Q3), al primo «Esercizi nuovi» o «I tuoi errori tipici»; facciata EserciziGen in app.js |
 | `suoni.js` | suoni | D2 (03/12): suoni di pannelli, quiz e traguardi, al primo suono |

@@ -1,0 +1,43 @@
+// build-artefatto.mjs — 14/12 fusione F1 (docs/scouting/2026-12-14-fusione-artefatti.md): da dist/ (node build.mjs) a dist-artefatto/,
+// la stessa app pronta per un artefatto di claude.ai. Uso: node build.mjs && node build-artefatto.mjs
+// Regole del visore misurate nel blocco 0 (docs/scouting/2026-12-14-pwa-artefatto-claude.md):
+// - servono solo i tipi in TIPI; .gz, .bin, .traineddata e i file senza estensione sono rifiutati («renaming it does not convert it»);
+// - i nomi che iniziano con «_» sono riservati; al massimo 256 file a chiamata di pubblicazione;
+// - <meta name="claude:search"> subito dopo <title>, senza nomi di persone;
+// - l'app vive sempre nell'iframe del visore: la guardia anti-cornice (src/00-cornice.ts) si spegne solo qui, con IN_ARTEFATTO.
+// Niente service worker né manifest (il visore non li usa); la CSP della PWA resta.
+import { cpSync, existsSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+
+const TIPI = /\.(html|css|js|cjs|jsx|mjs|wasm|csv|json|md|txt|xml|webmanifest|map|ts|png|jpe?g|gif|webp|svg|ico|woff2?|ttf|otf|mp3|mp4|ogg|wav|webm|pdf)$/i;
+// Fuori: file solo della PWA o del sito. Le lingue di Tesseract (.gz) tornano col blocco dell'intervento 22 (base64 in un .js).
+const FUORI = new Set(['sw.js', '.nojekyll', 'anteprima.html', 'manifest.webmanifest']);
+const RICERCA = 'Il mio calendario: calendario personale e studio (agenda, piani dal libro, biblioteca, quiz e flashcard, appunti, ripassi). Versione artefatto della PWA.';
+
+if (!existsSync('dist/app.js')) { console.error('manca dist/: prima node build.mjs'); process.exit(1); }
+rmSync('dist-artefatto', { recursive: true, force: true });
+cpSync('dist', 'dist-artefatto', { recursive: true });
+const elenca = d => readdirSync(d).flatMap(f => statSync(d + '/' + f).isDirectory() ? elenca(d + '/' + f) : [d + '/' + f]);
+const tolti = [], rinominati = [];
+for (const f of elenca('dist-artefatto')) {
+  const rel = f.slice('dist-artefatto/'.length), nome = rel.split('/').pop();
+  if (FUORI.has(rel)) { rmSync(f); tolti.push(rel); continue; }
+  if (rel.split('/').some(p => p.startsWith('_'))) { rmSync(f); tolti.push(rel + ' (nome riservato)'); continue; }
+  if (TIPI.test(nome)) continue;
+  if (!nome.includes('.')) { renameSync(f, f + '.txt'); rinominati.push(rel + ' → ' + rel + '.txt'); continue; } // LICENSE e simili: testo
+  rmSync(f); tolti.push(rel + ' (tipo non servito)');
+}
+
+const app = readFileSync('dist-artefatto/app.js', 'utf8');
+const segnaposto = "'__ARTEFATTO__'";
+if (app.split(segnaposto).length !== 2) { console.error('in app.js il segnaposto ' + segnaposto + ' deve comparire una volta sola'); process.exit(1); }
+writeFileSync('dist-artefatto/app.js', app.replace(segnaposto, "'si'"));
+
+let html = readFileSync('dist-artefatto/index.html', 'utf8').replace(/<!--PWA-->[\s\S]*?<!--\/PWA-->\n/, '');
+html = html.replace(/(<title>[^<]*<\/title>)\n/, (_, t) => t + '\n<meta name="claude:search" content="' + RICERCA + '">\n');
+if (!/<\/title>\n<meta name="claude:search"/.test(html)) { console.error('index.html: <title> non trovato'); process.exit(1); }
+writeFileSync('dist-artefatto/index.html', html);
+
+const n = elenca('dist-artefatto').length;
+console.log('OK: dist-artefatto/ pronta (' + n + ' file, ' + Math.ceil(n / 256) + ' chiamate di pubblicazione)');
+if (tolti.length) console.log('  tolti: ' + tolti.join(', '));
+if (rinominati.length) console.log('  rinominati: ' + rinominati.join(', '));
