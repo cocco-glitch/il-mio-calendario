@@ -190,12 +190,18 @@ Pubblicati 92 file (17 MB) in una chiamata, senza `studio/banca` (15 MB, 12 file
 | WebAssembly | ✅ | Modulo minimo istanziato; il motore di Tesseract si avvia | Nulla |
 | Tesseract OCR | 🟡 | Il servizio rifiuta `.gz`, `.bin`, `.traineddata` e `.data` (415 nell'emulatore, 400 alla pubblicazione: «rinominare non converte»). Con la lingua messa nella cache IndexedDB di Tesseract (`keyval-store`), «HELLO 2026» viene riconosciuto in 1,35 s | Lingue convertite in un tipo servito (base64 in `.js`, circa 6,2 MB per ita + eng) e caricate nella cache prima di `createWorker` (nuovo intervento 22) |
 | localStorage | ✅ | Scrittura e lettura | Nulla |
-| IndexedDB | ✅ | Apertura, scrittura e lettura. Sull'iPhone non è ancora misurato: il pulsante di prova conta le visite | Prova dell'utente dall'app Claude per iPhone |
+| IndexedDB | ✅ | Apertura, scrittura e lettura. **iPhone** (app Claude 1.261209.19, iOS 18.7): il contatore delle visite sale 1 → 3 → 4 in 4 minuti, sia in IndexedDB sia in localStorage, quindi i dati restano fra un'apertura e l'altra. Non è misurato se durano giorni: WebKit può cancellare i dati scritti dagli script dopo 7 giorni senza visite [?] | Backup su `db` (D2) come rete di sicurezza |
 | Service worker | – | 0 registrazioni nel frame (bloccato, come previsto) | Intervento 18 |
 | Google (GIS) | ❌ previsto | `accounts.google.com/gsi/client` bloccato dal CSP | D2 (connettore `mcp` + `db`) |
 | CSP del `<meta>` dell'app | ✅ | Convive con quello dell'artefatto, nessun conflitto | Nella build artefatto si sfoltisce |
 | `sample`: presenza e consenso | ✅ | `claude.use("sample")` presente. Il primo invio apre «Allow use of Claude». Risposta con `text`, `truncated` e `modelTierApplied`. `limits()` = `maxPromptBytes` 262.144, `tools.maxCount` 16, livelli default/complex/quick/inherit | Nulla |
-| `sample`: modello vero | ⏳ | **Nell'emulatore nessun modello gira** («canned completion»): le misure di qualità non si possono fare dalla sessione cloud | Pulsante «Prova motore Claude» nell'artefatto di prova: l'utente lo tocca, l'esito va in `db` (`prove/p<ora>`) e si legge con `db_query` |
+| `sample`: modello vero | ✅ | Nell'emulatore nessun modello gira («canned completion»). **Nell'artefatto vero** (3 giri dall'iPhone, 21:18–21:22 UTC, letti con `db_list` su `prove`):
+- 11 chiamate su 12 riuscite;
+- 1 `upstream_error` su quick, dopo 10,3 s;
+- tempi a domanda corta: quick 683/811 ms, default 743/785/933 ms, complex 1.866/2.012/2.876 ms, `sample.json` 545/546/682 ms;
+- `complex` concesso dal piano, `modelTierApplied` sempre uguale al livello chiesto;
+- `modelApplied` sempre `null` quando si chiede solo il livello, e il modello non sa dire la propria versione;
+- `sample.json` ha restituito l'oggetto esatto 3 volte su 3. | Un solo nuovo tentativo automatico, solo su `upstream_error`. Il banco AI mostra il **livello** (Veloce/Standard/Avanzato), non il nome del modello. Il nome compare solo in Manuale, se `modelApplied` lo riporta: da verificare nel blocco 1 |
 | Tipi di file serviti | dato | html, css, js/mjs/wasm, csv/json/md/txt/xml/webmanifest, immagini, woff/woff2/ttf/otf, mp3/mp4/ogg/wav/webm, pdf. Nomi che iniziano con `_` riservati | `LICENSE` senza estensione → `.txt` |
 | `<meta name="claude:search">` | dato | Richiesto dal servizio per ogni pagina | In `index.html` della build artefatto |
 
