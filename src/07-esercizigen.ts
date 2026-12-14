@@ -2,7 +2,7 @@
 // 07-esercizigen.ts — 14/12: facciata in app.js degli esercizi numerici generati (Q3).
 // I 32 modelli e il generatore stanno nel chunk esercizi.js (su-richiesta/07-genesercizi.ts,
 // ~10 KB gzip fuori da app.js). Qui solo ciò che serve prima di caricarlo: quali microstep hanno
-// esercizi (voce «Esercizi nuovi» del tocco prolungato) e l'apertura della serie.
+// esercizi (voce «Esercizi nuovi» del tocco prolungato), l'apertura della serie e il titolo del quiz.
 // CHIAVI = «materia:microstep» di ogni modello: test/generatori.py controlla che coincidano.
 // ============================================================
 
@@ -17,5 +17,10 @@ const EserciziGen = (() => {
     carica().then(() => QuizApp.apri(pk, m, micro, s, () => Generatori.serie(m, micro)),
       () => avviso('Esercizi non disponibili: il file non si è caricato. Riprova con la rete.'));
   }
-  return { ha, carica, apri, chiavi: () => [...CHIAVI] };
+  /** Titolo del quiz di esercizi nuovi (QuizApp, anche prima che esercizi.js sia caricato): la prima scheda del microstep. */
+  function titoloMicro(pk: PkStep, m: string, micro: string): string {
+    for (const ss of mat0(pk, m).sottostep) for (const mi of ss.microstep) if (mi.n === micro && mi.schede[0]) return mi.schede[0].titolo;
+    return '';
+  }
+  return { ha, carica, apri, titoloMicro, chiavi: () => [...CHIAVI] };
 })();
