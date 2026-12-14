@@ -182,6 +182,7 @@ agenda_corta 3 m
 agenda_voci 2 m
 avvio_leggero 2 m
 banca_scheda 2 m
+intensita_personalizzata 4 m
 profilo_studio 10 m
 fonte_per_lotto 50 m
 rigenera_finestra 13 m

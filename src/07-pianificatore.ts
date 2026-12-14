@@ -28,6 +28,9 @@ interface VincoliPianoAI {
   programma?: string;
   /** U-186 (08/12): limite serale scelto dall'utente sotto «Alle» ('HH:MM', 21:30–24:00). Assente = 21:30 come prima. */
   limiteSera?: string;
+  /** 14/12: intensità 4 «Personalizzata» (AdattaPiano.configPer): le ore al giorno (maxOreGiorno, 0,5–14) le sceglie l'utente e non si
+   *  tagliano mai; livelloIntensita resta il livello più vicino per ore (parametri). I guard-rail avvisano senza abbassare. Assente = 1–3. */
+  personalizzata?: boolean;
 }
 /** A3: esito dell'abbinamento programma → indice. */
 interface EsitoProgramma { applicato: boolean; argomenti: number; tenute: string[]; escluse: string[]; nonTrovati: string[]; motivo?: string; }
@@ -282,7 +285,7 @@ const Pianificatore = (() => {
    *  più piccola che porta il piano almeno a «serrato». Se nemmeno il massimo (ore del livello più alto concesso, finestre 7:00–limite)
    *  basta, il rimedio non si propone. */
   function rimedioMinuti(v: VincoliPianoAI, unita: UnitaAI[], ctx: CtxFatt, disp: number): RimedioAI | null {
-    const nec = oreNecessarie(unita, v, ctx.segnali, undefined, bloccoStima(v, misura(v, ctx).giorni)), cap = Math.min(10, configLivello(applicaGuardRailBiologici(3, v.profiloBio).livello).oreRealiMax);
+    const nec = oreNecessarie(unita, v, ctx.segnali, undefined, bloccoStima(v, misura(v, ctx).giorni)), cap = v.personalizzata ? 14 : Math.min(10, configLivello(applicaGuardRailBiologici(3, v.profiloBio).livello).oreRealiMax);   // 14/12: Personalizzata, rimedi fino a 14 h
     const basta = (x: VincoliPianoAI) => nec / Math.max(0.5, misura(x, ctx).disp) <= SERRATO;
     const ore = (e: number) => Math.max(v.maxOreGiorno, Math.min(cap, (+v.maxOreGiorno || 2) + e / 60));
     const prove = (e: number): VincoliPianoAI[] => [{ ...v, maxOreGiorno: ore(e) }, { ...v, finestreSettimanali: allarga(v, e) }, { ...v, maxOreGiorno: ore(e), finestreSettimanali: allarga(v, e) }];
@@ -300,7 +303,7 @@ const Pianificatore = (() => {
   /** U-208: blocco massimo che userà compilaTimelineNeuro (giorni fino a fineNuovi, buffer 10%, blocco del livello di intensità). */
   function bloccoStima(v: VincoliPianoAI, giorni: GiornoCapacita[]): number {
     const fin = finestraFinale(v.dataTarget, giorniFin(v)), m = bloccoMax(giorni.filter(g => g.data <= fin.fineNuovi), 0.10);
-    return v.livelloIntensita ? Math.min(m, applicaGuardRailBiologici(v.livelloIntensita, v.profiloBio).bloccoMin) : m;
+    return v.livelloIntensita ? Math.min(m, applicaGuardRailBiologici(v.livelloIntensita, v.profiloBio, v.personalizzata).bloccoMin) : m;
   }
 
   // ---------- Stadio 1: fattibilità (0 token) ----------
@@ -433,7 +436,7 @@ const Pianificatore = (() => {
     const cod = String(v.materiaCodice || 'X').toUpperCase().replace(/[^A-Z]/g, '') || 'X', pidC = o.pid.replace(/^ai-/, '');
     const ordine = ordineTopologico(unita), errori = !!(seg && seg.attiva);
     // v0.56 (BP5): con un livello di intensità → hard cap analitico (L1+L3), pause Wakeful Rest BRAC, calo di dopo pranzo (per cronotipo) senza teoria/calcolo
-    const bio = v.livelloIntensita ? applicaGuardRailBiologici(v.livelloIntensita, v.profiloBio) : null;
+    const bio = v.livelloIntensita ? applicaGuardRailBiologici(v.livelloIntensita, v.profiloBio, v.personalizzata) : null;
     const capAnal = bio ? MATRICE_LIVELLI[bio.livello - 1].capSforzoAnaliticoMin : Infinity, pausaBio = bio ? bio.pausaMin : 0;
     const anal = new Map<string, number>(), eAnal = (l: number) => l === 1 || l === 3;
     const ref = (u: UnitaAI): SorgenteRef | undefined => u.fileId ? { fileId: u.fileId, nomeFile: u.nomeFile || '', pagine: u.pagine ? [u.pagine[0], u.pagine[1]] : [] } : undefined;
@@ -646,11 +649,12 @@ const Pianificatore = (() => {
 
   /** §4.1 Guard-rail (0 token). D19: sonno < 6 h → massimo livello 2 (scelta prudente: la restrizione di sonno peggiora la codifica [B],
    *  raccomandazione ≥ 7 h [C]); blocchi della pausa preferita (il piano li tiene comunque ≤ 50′), pausa 5′ dopo 30′, 10′ altrimenti
-   *  (micro-pause: più vigore e meno fatica, Albulescu 2022 [A]). Tolto il tetto per età < 16: nessuna prova. */
-  function applicaGuardRailBiologici(richiesto: number, profilo?: Partial<ProfiloBiopsicologico> | null): GuardRailBio {
+   *  (micro-pause: più vigore e meno fatica, Albulescu 2022 [A]). Tolto il tetto per età < 16: nessuna prova.
+   *  14/12: `pers` = intensità «Personalizzata»: il livello non scende (gli avvisi a parole li aggiunge AdattaPiano.guardia). */
+  function applicaGuardRailBiologici(richiesto: number, profilo?: Partial<ProfiloBiopsicologico> | null, pers?: boolean): GuardRailBio {
     const p = normalizzaProfilo(profilo || {}), req = livelloValido(richiesto), avvisi: string[] = [];
     let livello = req;
-    if (p.oreSonnoMedie === '<6' && req > 2) { livello = 2; avvisi.push('Sotto le 6 ore di sonno la memoria per le cose nuove peggiora: il consiglio è dormirne almeno 7. Intanto il piano resta leggero (livello 2, scelta prudente).'); }
+    if (p.oreSonnoMedie === '<6' && req > 2 && !pers) { livello = 2; avvisi.push('Sotto le 6 ore di sonno la memoria per le cose nuove peggiora: il consiglio è dormirne almeno 7. Intanto il piano resta leggero (livello 2, scelta prudente).'); }
     const bloccoMin = p.bloccoMin, pausaMin = bloccoMin === 30 ? 5 : 10;
     return { livello, richiesto: req, avvisi, bloccoMin, pausaMin };
   }

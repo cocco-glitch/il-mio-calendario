@@ -126,7 +126,7 @@ const PianiAI = (() => {
     // avvisi, programma, pausa, ore, ricalcolo ed eliminazione vanno nel menu «⋯ Altre azioni del piano» (aiuto «pianoaltro»).
     const cop = p.avvisiCopertura && p.avvisiCopertura.length ? p.avvisiCopertura.length : 0;
     return h('span', null,
-      p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : ' L' + p.livelloIntensita + ' ') : null,
+      p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : (p.vincoliAI && p.vincoliAI.personalizzata ? ' Personalizzata · ' + p.vincoliAI.maxOreGiorno + ' h ' : ' L' + p.livelloIntensita + ' ')) : null,
       h('button.btn', { 'aria-label': 'Prepara i quiz dell’esame', title: 'Genera i quiz di tutte le unità del piano, in ordine di calendario', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }, '🧩 Prepara i quiz dell’esame'),
       tendina('⋯', () => [
         cop ? { testo: '🕳 ' + cop + ' avvisi di copertura', azione: () => adatta(A => A.copertura(p)) } : null,

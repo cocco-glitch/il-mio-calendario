@@ -556,6 +556,12 @@ t('U-186: «più minuti» calcolato sulla capacità vera: allarga le finestre se
   vero(rp && rp.maxOreGiorno > 4.5 && rp.maxOreGiorno <= 7 && !rp.finestre, 'sonno 7–9 h: ore ' + (rp && rp.maxOreGiorno) + ' (tra 4,5 e 7), fascia invariata');
   const rs = P.calcolaFattibilita({ ...vp, profiloBio: { cronotipo: 'intermedio', oreSonnoMedie: '<6', bloccoMin: 45 } }, U186(28), { oggi: OGGI }).rimedi.find(x => x.tipo === 'piu_minuti');
   vero(!rs, 'sonno < 6 h: nessun rimedio oltre le 4,5 h (' + (rs && rs.testo) + ')');
+  // 14/12 (allineamento della Personalizzata): le ore le sceglie l'utente fino a 14, e anche il rimedio arriva fin lì (prima si fermava a 7)
+  const N = 55, vx = { ...vp, profiloBio: { cronotipo: 'intermedio', oreSonnoMedie: '<6', bloccoMin: 45 } };
+  vero(!P.calcolaFattibilita(vx, U186(N), { oggi: OGGI }).rimedi.some(x => x.tipo === 'piu_minuti'), N + ' capitoli, livelli 1–3: a 7 h non basta, niente «più minuti»');
+  const rx = P.calcolaFattibilita({ ...vx, personalizzata: true }, U186(N), { oggi: OGGI }).rimedi.find(x => x.tipo === 'piu_minuti');
+  vero(rx && rx.maxOreGiorno > 7 && rx.maxOreGiorno <= 14 && !rx.finestre, 'Personalizzata: «più minuti» oltre 7 h e fino a 14 (anche con poco sonno): ' + (rx && rx.maxOreGiorno));
+  vero(rx && P.calcolaFattibilita(applica({ ...vx, personalizzata: true }, rx), U186(N), { oggi: OGGI }).stato !== 'critico', 'Personalizzata: applicato, non più critico');
 });
 
 console.log('\n== Mappa del piano: indice come mappa (G1–G4, 02/12) ==');
@@ -673,7 +679,7 @@ t('Indice in fondo al PDF e scarto pagina stampata → pagina del PDF', () => {
 });
 // B3: il testo dell'avviso sta nel chunk piano-adatta.js (UI): la funzione pura si estrae dal sorgente e si compila qui
 const { createRequire: crB3 } = await import('node:module');
-const srcB3 = leggi('su-richiesta/07-adattapiano.ts'), iB3 = srcB3.indexOf('  function descriviLetture(');
+const srcB3 = leggi('su-richiesta/07-pianocrea.ts'), iB3 = srcB3.indexOf('  function descriviLetture(');
 const descriviLetture = vm.runInContext('(' + crB3(import.meta.url)('typescript').transpileModule(srcB3.slice(iB3, srcB3.indexOf('\n  }\n', iB3) + 4), { compilerOptions: { target: 7 } }).outputText + ')', vm.createContext({}));
 t('B3: «indice a pag. X, scarto +N»; l\'ultima voce finisce alla Bibliografia o prima dell\'indice in fondo; scansione e indice assente detti', () => {
   const testo = (n, p) => 'Capitolo qualcosa testo della pagina ' + n + '\n' + p;
@@ -1102,6 +1108,18 @@ await t('D19 guard-rail sul piano vero: sonno < 6 h e pausa ogni 30′ → livel
     vero(studioDi(g).reduce((a, v) => a + v.min, 0) <= max, g.data + ': ore entro il livello 2');
     vero(studioDi(g).every(v => v.min <= 30), g.data + ': blocchi da 30'); vero(pauseOk(g, 5), g.data + ': pause da 5');
   }
+});
+await t('Intensità 4 «Personalizzata» (14/12): con `personalizzata` il guard-rail non abbassa il livello e le ore scelte non si tagliano; un vecchio 4 resta 3', async () => {
+  const g = P.applicaGuardRailBiologici(3, { oreSonnoMedie: '<6' }, true);
+  eq([g.livello, g.richiesto, g.avvisi.length], [3, 3, 0], 'Personalizzata: niente L3 → L2 (gli avvisi a parole li scrive AdattaPiano.guardia)');
+  eq(P.applicaGuardRailBiologici(3, { oreSonnoMedie: '<6' }).livello, 2, 'senza Personalizzata come prima');
+  eq([P.applicaGuardRailBiologici(4, {}).livello, P.configLivello(4).livello], [3, 3], 'un 4 vecchio (senza personalizzata) resta 3');
+  const r = await P.creaPiano(V({ livelloIntensita: 3, personalizzata: true, maxOreGiorno: 9, finestreSettimanali: finestre('07:00', '21:30'), profiloBio: { oreSonnoMedie: '<6' } }), { oggi: OGGI, unita: UNITA_GRANDI, pid: 'ai-pers' });
+  vero(r.piano && r.piano.livelloIntensita === 3 && !r.piano.avvisiBio, 'piano a parametri L3 anche con poco sonno');
+  const tot = r.piano.giorni.map(x => studioDi(x).reduce((a, v) => a + v.min, 0)), max = Math.max(...tot);
+  vero(max > P.configLivello(3).oreRealiMax * 60 && max <= 9 * 60, 'giorni oltre il tetto di 7 h, entro le 9 scelte (massimo ' + max + ' min)');
+  const b = await P.creaPiano(V({ livelloIntensita: 3, maxOreGiorno: 9, finestreSettimanali: finestre('07:00', '21:30'), profiloBio: { oreSonnoMedie: '<6' } }), { oggi: OGGI, unita: UNITA_GRANDI, pid: 'ai-nopers' });
+  vero(b.piano && b.piano.livelloIntensita === 2, 'stessi vincoli senza Personalizzata: livello 2 come prima');
 });
 t('D19 rMEQ: punteggio 4–25 → serotino ≤ 11, intermedio 12–17, mattutino ≥ 18; incompleto → intermedio; profili vecchi migrati', () => {
   eq(P.cronotipoDaRmeq([1, 1, 1, 1, 0]), 'serotino'); eq(P.cronotipoDaRmeq([3, 2, 3, 3, 0]), 'serotino', '11');

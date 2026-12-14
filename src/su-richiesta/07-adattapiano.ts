@@ -58,6 +58,7 @@ const AdattaPiano = (() => {
     if (!r.piano) { avviso((dlo ? '🛌 Servirebbe un de-load di 48 h, ma dal ' + gm + ' il piano non regge: niente de-load. ' : '⛔ Da oggi il piano è critico: ') + r.fatt.rimedi.map(x => x.testo).join(' · '), 12000, undefined, v0 ? undefined : [{ testo: '⚙ Ore e livello', fn: () => modifica(p) }]); return false; }   // allineamento U-186: i rimedi si applicano lì (dal foglio stesso no: resta aperto)
     const n = r.piano;
     n.unita = p.unita; n.rev = rev; n.vincoliAI = v === vb ? vb : { ...vb, profiloBio: v.profiloBio }; if (s.ritmo !== 1) n.ritmo = s.ritmo;
+    conAvvisi(n);
     if (p.deload && !v0) n.deload = p.deload;
     if (p.avvisiCopertura) n.avvisiCopertura = p.avvisiCopertura;
     if (p.programma) n.programma = p.programma;
@@ -76,6 +77,29 @@ const AdattaPiano = (() => {
     return true;
   }
 
+  // ---------- 14/12: intensità 4 «Personalizzata» (creatore del piano e «⚙ Ore e livello») ----------
+  const PERS = 4, PERS_VOCE: [string, string] = ['4', '4 · Personalizzata'];
+  /** Config unica per livello e ore: 1–3 come prima (i 4–5 vecchi, senza `personalizzata`, restano 3). Con 4 i parametri del livello
+   *  più vicino per ore (fino a 2,5 h Leggero, fino a 4,5 h Standard, oltre Intensivo) e le ore scelte (0,5–14, passo 0,5) senza tetto. */
+  function configPer(livello: number, ore: number): ConfigLivelloIntensita {
+    if (+livello !== PERS) return Pianificatore.configLivello(livello);
+    const o = Math.min(14, Math.max(0.5, Math.round((+ore || 3) * 2) / 2)), M = Pianificatore.MATRICE_LIVELLI;
+    return { ...(M.find(c => o <= c.oreRealiMax) || M[2]), nome: 'Personalizzata', oreRealiMin: o, oreRealiMax: o };
+  }
+  /** Guard-rail per livello e ore: con la Personalizzata gli avvisi restano, a parole, ma livello e ore non scendono. */
+  function guardia(livello: number, ore: number, profilo?: Partial<ProfiloBiopsicologico> | null): GuardRailBio {
+    if (+livello !== PERS) return Pianificatore.applicaGuardRailBiologici(livello, profilo);
+    const c = configPer(PERS, ore), g = Pianificatore.applicaGuardRailBiologici(c.livello, profilo, true);
+    if (Pianificatore.normalizzaProfilo(profilo).oreSonnoMedie === '<6') g.avvisi.push('Sotto le 6 ore di sonno la memoria per le cose nuove peggiora: il consiglio è dormirne almeno 7. Hai scelto tu: il piano usa le tue ore.');
+    if (c.oreRealiMax > 7) g.avvisi.push('Oltre 7 ore al giorno le prove dicono che la resa per ora cala: il piano usa comunque le tue ore.');
+    return g;
+  }
+  /** Avvisi della Personalizzata salvati nel piano (il Pianificatore non li scrive: nessun livello abbassato). */
+  function conAvvisi(n: PkPianoAI): void {
+    const v = n.vincoliAI; if (!v.personalizzata) return;
+    const a = guardia(PERS, v.maxOreGiorno, v.profiloBio).avvisi; n.avvisiBio = a.length ? a : undefined;
+  }
+
   /** Livello minimo che regge le ore chieste (mai sotto quello scelto). */
   function livelloPerOre(liv: number, ore: number): number {
     while (liv < 3 && ore > Pianificatore.configLivello(liv).oreRealiMax) liv++;
@@ -85,13 +109,17 @@ const AdattaPiano = (() => {
   /** «⚙ Ore e livello» su un piano già creato. */
   function modifica(p: PkPianoAI): void {
     const v0 = p.vincoliAI, f0 = v0.finestreSettimanali[0] || { giornoSettimana: 1, oraInizio: '15:00', oraFine: '19:00' };
-    const ore = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: String(v0.maxOreGiorno), inputMode: 'decimal', 'aria-label': 'Ore massime al giorno' }) as HTMLInputElement;
-    const liv = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (fino a ' + c.oreRealiMax + ' h)'] as [string, string]), String(p.livelloIntensita || v0.livelloIntensita || 2));
+    const ore = h('input', { type: 'number', min: '0.5', max: v0.personalizzata ? '14' : '10', step: '0.5', value: String(v0.maxOreGiorno), inputMode: 'decimal', 'aria-label': 'Ore massime al giorno' }) as HTMLInputElement;
+    // 14/12: un vecchio 4 o 5 senza `personalizzata` si mostra come 3 (configLivello); «4 · Personalizzata» solo se scelta
+    const liv = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (fino a ' + c.oreRealiMax + ' h)'] as [string, string]).concat([PERS_VOCE]),
+      v0.personalizzata ? '4' : String(Pianificatore.configLivello(p.livelloIntensita || v0.livelloIntensita || 2).livello));
     liv.setAttribute('aria-label', 'Intensità');
-    const nota = h('div.tenue.piccolo');
-    const allinea = () => { const l = livelloPerOre(+liv.value, parseFloat(ore.value) || 0); if (l !== +liv.value) { liv.value = String(l); nota.textContent = 'Per ' + ore.value + ' h al giorno serve il livello ' + l + '.'; } else nota.textContent = ''; };
+    const nota = h('div.tenue.piccolo'), pers = () => +liv.value === PERS;
+    // con la Personalizzata le ore non cambiano il livello: la nota dice solo gli avvisi (sonno, oltre 7 h)
+    const allinea = () => { if (pers()) { nota.textContent = guardia(PERS, parseFloat(ore.value), prof()).avvisi.join(' '); return; }
+      const l = livelloPerOre(+liv.value, parseFloat(ore.value) || 0); if (l !== +liv.value) { liv.value = String(l); nota.textContent = 'Per ' + ore.value + ' h al giorno serve il livello ' + l + '.'; } else nota.textContent = ''; };
     ore.oninput = allinea;
-    liv.onchange = () => { const c = Pianificatore.configLivello(+liv.value).oreRealiMax; if ((parseFloat(ore.value) || 0) > c) ore.value = String(c); nota.textContent = ''; };
+    liv.onchange = () => { ore.max = pers() ? '14' : '10'; const c = configPer(+liv.value, parseFloat(ore.value)).oreRealiMax; if ((parseFloat(ore.value) || 0) > c) ore.value = String(c); nota.textContent = ''; allinea(); };
     const giorni = [1, 2, 3, 4, 5, 6, 0].map(g => { const c = h('input', { type: 'checkbox', checked: v0.finestreSettimanali.some(f => f.giornoSettimana === g) }) as HTMLInputElement; (c as any)._g = g; return c; });
     const da = h('input', { type: 'time', value: f0.oraInizio, 'aria-label': 'Dalle' }) as HTMLInputElement, a = h('input', { type: 'time', value: f0.oraFine, 'aria-label': 'Alle' }) as HTMLInputElement;
     const data = h('input', { type: 'date', value: v0.dataTarget, min: ymd(new Date()), 'aria-label': 'Data obiettivo' }) as HTMLInputElement;
@@ -100,7 +128,7 @@ const AdattaPiano = (() => {
     const rigaProf = h('div.prof-riga'), prof = () => PianiAI.profiloSalvato() || v0.profiloBio;
     const disegnaProf = () => { svuota(rigaProf); rigaProf.append(h('span.prof-riga-testo', null, h('b', null, 'Profilo: '), Pianificatore.descriviProfilo(Pianificatore.normalizzaProfilo(prof()))),
       h('button.btn-testo', { type: 'button', onclick: () => void PianiAI.chiediProfilo().then(disegnaProf) }, 'Modifica')); };
-    disegnaProf();
+    disegnaProf(); allinea();
     const sh = foglio({ titolo: '⚙ Ore e livello', etichettaSalva: 'Ricalcola',
       corpo: h('div.modulo', null,
         h('div.gruppo', null, riga('Ore max/giorno', ore), riga('Intensità', liv), nota, rigaProf),
@@ -109,10 +137,10 @@ const AdattaPiano = (() => {
       salva: () => {
         if (inCorso) return false;
         const g = giorni.filter(c => c.checked); if (!g.length || !data.value) { avviso('Scegli almeno un giorno e la data.'); return false; }
-        const oreN = Math.min(10, Math.max(0.5, parseFloat(ore.value) || v0.maxOreGiorno));
-        const gr = Pianificatore.applicaGuardRailBiologici(livelloPerOre(+liv.value, oreN), prof()), cap = Pianificatore.configLivello(gr.livello).oreRealiMax;
-        if (oreN > cap) avviso('🛡 Ore ridotte a ' + cap + ' h: tetto del livello ' + gr.livello + '. ' + gr.avvisi.join(' '), 8000);
-        const v: VincoliPianoAI = { ...v0, maxOreGiorno: Math.min(oreN, cap), livelloIntensita: gr.livello, dataTarget: data.value,
+        const ps = pers(), oreN = ps ? configPer(PERS, parseFloat(ore.value) || v0.maxOreGiorno).oreRealiMax : Math.min(10, Math.max(0.5, parseFloat(ore.value) || v0.maxOreGiorno));
+        const gr = guardia(ps ? PERS : livelloPerOre(+liv.value, oreN), oreN, prof()), cap = configPer(ps ? PERS : gr.livello, oreN).oreRealiMax;
+        if (oreN > cap) avviso('🛡 Ore ridotte a ' + cap + ' h: tetto del livello ' + gr.livello + '. Per tenerle scegli «4 · Personalizzata». ' + gr.avvisi.join(' '), 8000);
+        const v: VincoliPianoAI = { ...v0, maxOreGiorno: Math.min(oreN, cap), livelloIntensita: gr.livello, personalizzata: ps || undefined, dataTarget: data.value,
           finestreSettimanali: g.map(c => ({ giornoSettimana: (c as any)._g, oraInizio: da.value || '15:00', oraFine: a.value || '19:00' })), limiteSera: sera.limite() };
         inCorso = true;
         void ricalcola(p, v).then(ok => { if (ok) sh.chiudi(); }).finally(() => { inCorso = false; });
@@ -155,29 +183,9 @@ const AdattaPiano = (() => {
       + (g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : ''));
   }
 
-  /** B3 (dati da MappaPiano.letture, testo qui per il tetto di piano-mappa.js): «📖 Libro.pdf: indice a pag. 5–7 del PDF, scarto +12, 24 voci; il contenuto finisce a pag. 301 (Bibliografia)». */
-  function descriviLetture(letture: ReturnType<typeof MappaPiano.letture>): string {
-    const rng = (p: number[]) => p.length > 1 ? p[0] + '–' + p[p.length - 1] : String(p[0]);
-    return letture.map(l => '📖 ' + l.nome + ': ' + (l.ocr ? '[OCR ita+eng] ' : '') + (l.esito === 'scansione' ? 'PDF senza testo (scansione' + (l.ocr ? ', nulla di leggibile con l’OCR' : ', OCR non riuscito: serve la connessione la prima volta') + '): incolla l’indice in «Avanzate» per dividerlo in capitoli'
-      : l.esito === 'bib' ? 'indice della Biblioteca, ' + l.voci + ' argomenti' + (l.scarto != null ? ', pagine del PDF = pagine del libro ' + (l.scarto >= 0 ? '+' : '') + l.scarto : '')
-      : l.esito === 'assente' ? 'indice non trovato, piano sull’intero file: incolla l’indice in «Avanzate» per dividerlo in capitoli'
-      : 'indice ' + (l.esito === 'fine' ? 'in fondo, ' : '') + 'a pag. ' + rng(l.pagine!) + ' del PDF, ' + (l.scarto == null ? 'scarto non stimabile (pagine stampate)' : 'scarto ' + (l.scarto >= 0 ? '+' : '') + l.scarto)
-        + ', ' + l.voci + ' voci' + (l.fine ? '; il contenuto finisce a pag. ' + l.fine + ' (' + (l.apparato === 'indice' ? 'poi l’indice' : l.apparato) + ')' : ''))).join(' · ');
-  }
-  /** Esito della creazione dal wizard (spostato da PianiAI.apri per il tetto di app.js). */
-  function annuncia(r: Awaited<ReturnType<typeof Pianificatore.creaPiano>>): void {
-    if (!r.piano) return;
-    const pg = r.piano.programma;
-    // B3: come è stato letto ogni PDF (pagine dell'indice, scarto, fine del contenuto, o perché non si è trovato)
-    const lett = typeof MappaPiano !== 'undefined' ? descriviLetture(MappaPiano.letture()) : '';
-    const testoProg = (pg ? ' · 📋 ' + (pg.applicato ? pg.escluse.length + ' unità fuori programma' : pg.motivo) : '') + (lett ? ' · ' + lett : '');
-    avviso('🧠 Piano creato (' + r.piano.statoFattibilita + (r.piano.nota ? ' · ⚠ ' + r.piano.nota.slice(0, 200) : '') + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + (r.chiamate > 1 ? ' chiamate' : ' chiamata') : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non usata (' + IA.leggibile(r.errore) + '): piano dall\'indice locale' : '')
-      + ' · L' + (r.piano.livelloIntensita || '?') + (r.piano.avvisiBio ? ' · 🛡 ' + r.piano.avvisiBio.join(' ') : '') + testoProg, lett ? 14000 : 9000);
-  }
-
   async function elimina(p: PkPianoAI): Promise<void> {
     if (await chiedi('Eliminare «' + p.titolo + '»?', [{ testo: 'Elimina il piano', valore: 'si', pericolo: true }], 'Le schede fatte e i punteggi restano: sparisce solo questo piano intelligente.') === 'si') { Stato.elimina('pk-' + p.id); disegna(); }
   }
 
-  return { stato, ricalcola, modifica, dopoTimer, livelloPerOre, copertura, programma, elimina, annuncia };
+  return { stato, ricalcola, modifica, dopoTimer, livelloPerOre, copertura, programma, elimina, configPer, guardia, conAvvisi, PERS_VOCE };
 })();

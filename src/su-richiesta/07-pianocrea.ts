@@ -9,7 +9,9 @@ const PianoCrea = (() => {
   // ---------- wizard «✨ Crea Piano Intelligente» ----------
   /** `dalLibro` (04/12): «Parto dall'indice del libro» apre questo wizard col libro della Biblioteca già scelto (prima creava un corso). */
   /** `dalLibro`: true = il libro più adatto della Biblioteca; un id = proprio quel libro (D, 06/12: «Crea piano» dalla scheda del libro). */
-  function apri(dalLibro: boolean | string = false): void {
+  /** 14/12: il wizard usa la config unica delle intensità (AdattaPiano.configPer/guardia, chunk piano-adatta.js): si apre a chunk caricato. */
+  function apri(dalLibro: boolean | string = false): void { void PianiAI.adatta(A => apri0(A, dalLibro)); }
+  function apri0(A: typeof AdattaPiano, dalLibro: boolean | string): void {
     const tutti = () => libriScelta({ serve: 'uno' }), libri = tutti();   // U-052 (R10): l'unica sorgente dei libri
     const l0 = typeof dalLibro === 'string' ? libri.find(l => l.id === dalLibro) : dalLibro ? libri.find(l => (l.indice || []).length) || libri[0] : undefined;
     // K-08: una materia nuova ha il suo codice subito, ma il record nasce solo col piano salvato (prima: all'apertura e a ogni tentativo)
@@ -25,7 +27,7 @@ const PianoCrea = (() => {
     const sera = PianiAI.sceltaSera(oraA, false);   // U-186: limite serale detto sotto «Alle»
     // 04/12 (P1): il livello d'intensità si deduce dalle ore (il più basso che le contiene); si cambia in «Avanzate»
     const oreMax = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: '3', inputMode: 'decimal', 'aria-label': 'Ore al giorno', oninput: () => {
-      const o = parseFloat(oreMax.value) || 3, l = Pianificatore.MATRICE_LIVELLI.find(c => o <= c.oreRealiMax); intensita.value = String(l ? l.livello : 3); avvisiBio(); } }) as HTMLInputElement;
+      const o = parseFloat(oreMax.value) || 3, l = Pianificatore.MATRICE_LIVELLI.find(c => o <= c.oreRealiMax); if (intensita.value !== '4') intensita.value = String(l ? l.livello : 3); avvisiBio(); } }) as HTMLInputElement;
     const primary = h('input', { type: 'checkbox', checked: !!imp().gcalLeggiPrimary }) as HTMLInputElement;
     const indice = h('textarea', { rows: 6, placeholder: 'Indice del libro (una riga per capitolo):\n1 Introduzione ..... 1\n2 La cellula ..... 15' }) as HTMLTextAreaElement;
     // 04/12 (intervento 4): un solo modo di scegliere il libro (menu Libro + «📚»); le fonti restano un dato interno
@@ -54,15 +56,17 @@ const PianoCrea = (() => {
     scriviAI();
     const esito = h('div.tenue.piccolo');
     // v0.56 (BP5) · D19: profilo a schede (chunk profilo-studio.js) · v0.60 «Taglio»: intensità a 3 livelli (Leggero, Standard, Intensivo)
-    const intensita = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (' + c.oreRealiMin + '–' + c.oreRealiMax + ' h)'] as [string, string]), '2', function () {
-      oreMax.value = String(Pianificatore.configLivello(+this.value).oreRealiMax); avvisiBio();
+    // 14/12: «4 · Personalizzata»: le ore le sceglie l'utente (fino a 14) e non cambiano più il livello
+    const intensita = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (' + c.oreRealiMin + '–' + c.oreRealiMax + ' h)'] as [string, string]).concat([A.PERS_VOCE]), '2', function () {
+      oreMax.max = this.value === '4' ? '14' : '10'; oreMax.value = String(A.configPer(+this.value, parseFloat(oreMax.value)).oreRealiMax); avvisiBio();
     });
     // D19 (06/12): il profilo non sta più qui come 6 selettori: una riga con «Modifica»; al primo «Crea» si apre il questionario a schede
     const profilo = (): ProfiloBiopsicologico => PianiAI.profiloSalvato() || Pianificatore.normalizzaProfilo({});
     const boxAvvisi = h('div.tenue.piccolo'), rigaProfilo = h('div.prof-riga');
     function avvisiBio(): void {
-      const g = Pianificatore.applicaGuardRailBiologici(+intensita.value, profilo());
-      boxAvvisi.textContent = (g.livello !== g.richiesto ? '🛡 Livello ' + g.richiesto + ' → ' + g.livello + '. ' : '') + g.avvisi.join(' ');
+      const o = parseFloat(oreMax.value) || 3, g = A.guardia(+intensita.value, o, profilo());
+      boxAvvisi.textContent = (g.livello !== g.richiesto ? '🛡 Livello ' + g.richiesto + ' → ' + g.livello + '. ' : '') + g.avvisi.join(' ')
+        + (intensita.value !== '4' && o > 7 ? ' Oltre 7 h al giorno il piano si ferma a 7: per tenere le tue ore scegli «4 · Personalizzata» in Avanzate.' : '');
       const p = PianiAI.profiloSalvato(); svuota(rigaProfilo);
       rigaProfilo.append(h('span.prof-riga-testo', null, p ? h('b', null, 'Profilo: ') : null, p ? Pianificatore.descriviProfilo(p) : 'Profilo di studio: te lo chiedo prima di creare il piano (7 tocchi, 1 minuto).'),
         h('button.btn-testo', { type: 'button', onclick: () => void PianiAI.chiediProfilo().then(avvisiBio) }, p ? 'Modifica' : 'Compila ora'));
@@ -83,12 +87,13 @@ const PianoCrea = (() => {
     };
     /** v0.56: vincoli + intensità dopo i guard-rail e il profilo (D19); ore/giorno mai oltre il livello. */
     const vincoliBP5 = (): VincoliPianoAI => {
-      const v = vincoli(), p = profilo();
-      let l = +intensita.value; while (l < 3 && v.maxOreGiorno > Pianificatore.configLivello(l).oreRealiMax) l++;   // 03/12: le ore chieste alzano il livello
-      const g = Pianificatore.applicaGuardRailBiologici(l, p), cap = Pianificatore.configLivello(g.livello).oreRealiMax;
-      if (v.maxOreGiorno > cap) avviso('🛡 Ore/giorno ridotte a ' + cap + ' h: tetto del livello ' + g.livello + '. ' + g.avvisi.join(' '), 8000);
+      const v = vincoli(), p = profilo(), pers = intensita.value === '4';
+      let l = +intensita.value; if (!pers) while (l < 3 && v.maxOreGiorno > Pianificatore.configLivello(l).oreRealiMax) l++;   // 03/12: le ore chieste alzano il livello (14/12: non con la Personalizzata)
+      const g = A.guardia(l, v.maxOreGiorno, p), cap = A.configPer(pers ? 4 : g.livello, v.maxOreGiorno).oreRealiMax;
+      if (v.maxOreGiorno > cap && !pers) avviso('🛡 Ore/giorno ridotte a ' + cap + ' h: tetto del livello ' + g.livello + '. Per tenerle scegli «4 · Personalizzata» in Avanzate. ' + g.avvisi.join(' '), 8000);
       v.livelloIntensita = g.livello; v.profiloBio = p;
-      v.maxOreGiorno = Math.min(v.maxOreGiorno, cap);
+      v.maxOreGiorno = pers ? cap : Math.min(v.maxOreGiorno, cap);   // Personalizzata: le ore scelte (0,5–14), mai tagliate
+      if (pers) v.personalizzata = true;
       return v;
     };
     const mostraRimedi = (f: FattibilitaAI) => {
@@ -145,8 +150,9 @@ const PianoCrea = (() => {
         }
         const mc = v.materiaCodice, mn = nomi.get(mc);
         if (mn && !Stato.prendi('mat-' + mc)) Stato.salva({ id: 'mat-' + mc, type: 'materia', updatedAt: 0, codice: mc, nome: mn, colore: coloreMateria(mc) } as MateriaRec);
+        A.conAvvisi(r.piano);
         PianiAI.salvaPiano(r.piano);
-        void PianiAI.adatta(A => A.annuncia(r));
+        annuncia(r);
         // 04/12 (simulazione studente): come il generatore classico, si apre il piano appena creato
         sh.chiudi(); vaiStudio('piano', { piano: r.piano.id });
       } catch (e) { esito.textContent = 'Piano non creato: ' + IA.leggibile(e) + '.'; }
@@ -172,6 +178,26 @@ const PianoCrea = (() => {
     if (dalLibro && !l0) { for (let d = indice.closest('details'); d; d = d.parentElement!.closest('details')) d.open = true; esito.textContent = 'Nessun libro nella Biblioteca: incolla l’indice qui sotto o aggiungi il libro con 📚 Biblioteca.'; }
     avvisiBio();
     if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('paiavanzate'), true), 700);
+  }
+
+  /** B3 (dati da MappaPiano.letture, testo qui per il tetto di piano-mappa.js): «📖 Libro.pdf: indice a pag. 5–7 del PDF, scarto +12, 24 voci; il contenuto finisce a pag. 301 (Bibliografia)». */
+  function descriviLetture(letture: ReturnType<typeof MappaPiano.letture>): string {
+    const rng = (p: number[]) => p.length > 1 ? p[0] + '–' + p[p.length - 1] : String(p[0]);
+    return letture.map(l => '📖 ' + l.nome + ': ' + (l.ocr ? '[OCR ita+eng] ' : '') + (l.esito === 'scansione' ? 'PDF senza testo (scansione' + (l.ocr ? ', nulla di leggibile con l’OCR' : ', OCR non riuscito: serve la connessione la prima volta') + '): incolla l’indice in «Avanzate» per dividerlo in capitoli'
+      : l.esito === 'bib' ? 'indice della Biblioteca, ' + l.voci + ' argomenti' + (l.scarto != null ? ', pagine del PDF = pagine del libro ' + (l.scarto >= 0 ? '+' : '') + l.scarto : '')
+      : l.esito === 'assente' ? 'indice non trovato, piano sull’intero file: incolla l’indice in «Avanzate» per dividerlo in capitoli'
+      : 'indice ' + (l.esito === 'fine' ? 'in fondo, ' : '') + 'a pag. ' + rng(l.pagine!) + ' del PDF, ' + (l.scarto == null ? 'scarto non stimabile (pagine stampate)' : 'scarto ' + (l.scarto >= 0 ? '+' : '') + l.scarto)
+        + ', ' + l.voci + ' voci' + (l.fine ? '; il contenuto finisce a pag. ' + l.fine + ' (' + (l.apparato === 'indice' ? 'poi l’indice' : l.apparato) + ')' : ''))).join(' · ');
+  }
+  /** Esito della creazione dal wizard (spostato da PianiAI.apri per il tetto di app.js; 14/12 da piano-adatta.js, che lo usava solo da qui). */
+  function annuncia(r: Awaited<ReturnType<typeof Pianificatore.creaPiano>>): void {
+    if (!r.piano) return;
+    const pg = r.piano.programma;
+    // B3: come è stato letto ogni PDF (pagine dell'indice, scarto, fine del contenuto, o perché non si è trovato)
+    const lett = typeof MappaPiano !== 'undefined' ? descriviLetture(MappaPiano.letture()) : '';
+    const testoProg = (pg ? ' · 📋 ' + (pg.applicato ? pg.escluse.length + ' unità fuori programma' : pg.motivo) : '') + (lett ? ' · ' + lett : '');
+    avviso('🧠 Piano creato (' + r.piano.statoFattibilita + (r.piano.nota ? ' · ⚠ ' + r.piano.nota.slice(0, 200) : '') + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + (r.chiamate > 1 ? ' chiamate' : ' chiamata') : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non usata (' + IA.leggibile(r.errore) + '): piano dall\'indice locale' : '')
+      + (r.piano.vincoliAI.personalizzata ? ' · Personalizzata, parametri L' : ' · L') + (r.piano.livelloIntensita || '?') + (r.piano.avvisiBio ? ' · 🛡 ' + r.piano.avvisiBio.join(' ') : '') + testoProg, lett ? 14000 : 9000);
   }
 
   return { apri };
