@@ -7,7 +7,11 @@ LIMITE = 566   # 09/12/2026 sera: -1 (D10 tolto il test delle note; i test nuovi
 QUI = os.path.dirname(os.path.abspath(__file__))
 ATTESA = re.compile(r'\b(?:wait_for_timeout|waitForTimeout)\s*\(|\btime\.sleep\s*\(')
 conta = {}
-for radice, _, files in os.walk(QUI):
+# 14/12 (decisione dell'utente, voce 79): si contano solo i test. Fuori test/corpus (strumenti del laboratorio del motore quiz,
+# es. sim/stato.py che interroga i file ogni 3 s) e test/artifacts (prodotti e ambienti locali, es. la .venv con pip e numpy).
+FUORI = {os.path.join(QUI, 'corpus'), os.path.join(QUI, 'artifacts')}
+for radice, cartelle, files in os.walk(QUI):
+    cartelle[:] = [c for c in cartelle if os.path.join(radice, c) not in FUORI]
     for f in files:
         p = os.path.join(radice, f)
         if f.endswith(('.py', '.mjs', '.js')) and os.path.abspath(p) != os.path.abspath(__file__):
