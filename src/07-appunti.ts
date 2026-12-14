@@ -234,6 +234,10 @@ async function chiediDrive(a: Appunto, forza = false): Promise<void> {
 const tutorDi = (a: Appunto) => Dominio.promptTutor(Spiega.materia(a.titolo + ' ' + (a.sub ? nomeMateria(materiaDi(a.sub)) : '')));
 /** Lezione audio dell'appunto aperto (assistente vocale; prima toccava il pulsante 🎙 della barra). */
 let audioAppunto: (() => void) | null = null;
+/** Mappe concettuali (14/12, blocco 1): l'editor è nel chunk mappe.js, caricato al primo uso. */
+function apriMappa(id?: string): void {
+  caricaChunk('mappe.js', () => typeof Mappe !== 'undefined').then(() => Mappe.apri(id), (e: Error) => avviso('La mappa non si apre: ' + e.message));
+}
 function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = false): void {
   const ap = a ? { ...a } : Appunti.nuovo(extra);
   let cambiato = false;

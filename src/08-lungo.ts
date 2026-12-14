@@ -79,7 +79,8 @@ const MenuLungo = {
         .map(([v, t]) => ({ t, ic: v === 'cestino' ? 'cestino' : 'libri', f: () => { UI.bibVista = v; vai('biblioteca'); } }));   // U-141 (R2)
       case 'appunti': {
         const ult = Appunti.tutti().slice().sort((a: any, b: any) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 3);
-        return [{ t: 'Nuovo appunto', ic: 'piu', f: () => { vai('appunti'); apriAppunto(); } } as VoceLungo]
+        return [{ t: 'Nuovo appunto', ic: 'piu', f: () => { vai('appunti'); apriAppunto(); } } as VoceLungo,
+          { t: 'Nuova mappa', sotto: 'Mappa concettuale', ic: 'collega', f: () => apriMappa() }]   // 14/12 blocco 1: ingresso provvisorio, il blocco 2 porta le mappe nella lista
           .concat(ult.map((a: any) => ({ t: a.titolo || '(senza titolo)', sotto: 'Ultimo modificato', ic: 'documento', f: () => { vai('appunti'); apriAppunto(a); } })));
       }
       case 'altro': return [
