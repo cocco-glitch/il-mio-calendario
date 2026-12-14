@@ -116,12 +116,12 @@ Base dei tempi: i 9 blocchi delle Mappe del 14/12 sono durati da 50 a 125 minuti
 | 7 | Build `--artefatto`, pubblicazione da file, dichiarazione delle capacità, emulatore, CI | 1,5 | CI sul ramo, emulatore, prestazioni.py |
 | 8 | Allineamento finale + handoff | 1 | Tabella ✅/🟡/❌ rifatta |
 
-Token della sessione di lavoro (stima, non misura: non ho il consumo reale dei blocchi passati, la taro con `/usage` a fine blocco 0). Per un blocco di 2 h:
-- ~4 M token letti dalla cache;
-- ~0,4 M token d'ingresso nuovi;
-- ~0,12 M token d'uscita.
+Token della sessione di lavoro, tarati sul consumo vero di questa sessione cloud (`get_session`, dal 05/12 al 14/12):
+- 4,49 miliardi di token letti dalla cache, 57,6 M scritti in cache, 5,9 M d'ingresso, 17,3 M d'uscita;
+- 1.592 $ a listino Opus 5.5 su 643 commit, cioè ≈ 2,5 $ a commit;
+- un blocco ha 4–5 commit, quindi costa ≈ 10–12 $.
 
-A listino Opus 5.5 (4/20 $ per milione, cache 0,20) fanno ≈ 4,8 $ per blocco e ≈ 40 $ per i 9 blocchi. Con l'abbonamento non sono dollari ma consumo dei limiti d'uso.
+**9 blocchi ≈ 90–110 $ a listino** (con l'abbonamento: consumo dei limiti d'uso). Il 58% del costo è rilettura della cache, cioè contesto lungo: un `/clear` a ogni blocco è il risparmio più grande.
 
 Uso dell'app (piano dell'utente), dato misurato: una revisione di mappa costa 1.918 token in ingresso + 1.149 in uscita (banco b4w, voce 88). Il quiz con Claude si misura nel blocco 4.
 
