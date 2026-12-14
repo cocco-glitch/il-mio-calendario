@@ -202,31 +202,8 @@ const SessioneStudioUI = (() => {
         });}},'Sostituisci attività'))));
     return corpo;
   }
-  function richiamo(v:VoceSessione):void {
-    const iniziale=StudiaOra.leggi();if(!iniziale)return;
-    const chiave=SessioneStudio.chiave(v),account=localStorage.getItem('imc-email');
-    const campo=h('textarea',{rows:8,value:v.richiamo || '',style:{width:'100%'},'aria-label':'Testo del richiamo finale'}) as HTMLTextAreaElement;
-    const stato=h('p.piccolo',{role:'status'}),retry=h('button.btn.neutro',{hidden:true,onclick:async()=>{
-      try{if(account!==localStorage.getItem('imc-email'))throw Error('Account cambiato.');await StudiaOra.riprova();ultimo=Promise.resolve();retry.hidden=true;stato.textContent='Salvato';if(attuale()?.fatto)f.chiudi();}catch(e){errore(e);}
-    }},'Riprova salvataggio');
-    let ultimo:Promise<void>=Promise.resolve(),numero=0,occupato=false;
-    const attuale=()=>{const s=StudiaOra.leggi();return s?.id===iniziale.id?s.voci.find(v=>SessioneStudio.chiave(v)===chiave):undefined;};
-    const errore=(e:unknown)=>{console.warn('Richiamo non salvato',e);stato.textContent='Non salvato · riprova';retry.hidden=false;};
-    campo.oninput=()=>{
-      if(account!==localStorage.getItem('imc-email')){stato.textContent='Account cambiato: riapri il richiamo.';return;}
-      const n=++numero;stato.textContent='Salvataggio…';ultimo=StudiaOra.annotaRichiamo(iniziale.id,chiave,campo.value);
-      ultimo.then(()=>{if(n===numero){stato.textContent='Salvato';retry.hidden=true;}},e=>{if(n===numero)errore(e);});
-    };
-    const f=foglio({titolo:'Richiamo finale',corpo:h('div.modulo',null,h('p',null,v.sotto),
-      h('p.piccolo',null,'Scrivi senza guardare le fonti. Alla fine lo ritrovi negli Appunti; non aumenta da solo la padronanza.'),campo,stato,retry,
-      h('button.btn',{onclick:async()=>{
-        if(occupato)return;occupato=true;
-        try{if(account!==localStorage.getItem('imc-email'))throw Error('Account cambiato.');if(StudiaOra.daRitentare()){await StudiaOra.riprova();ultimo=Promise.resolve();}await ultimo;const s=StudiaOra.leggi();if(!s || s.id!==iniziale.id)throw Error('Sessione cambiata.');
-          const i=s.voci.findIndex(v=>SessioneStudio.chiave(v)===chiave);if(i<0)throw Error('Attività cambiata.');
-          if(!s.voci[i].fatto)await StudiaOra.segnaFatto(i);const ap=Appunti.daRichiamo(iniziale.id,campo.value,s.voci.find(x=>x.k)?.k);f.chiudi();if(ap)avviso('Richiamo salvato negli Appunti.',6000,()=>apriAppunto(ap));
-        }catch(e){errore(e);}finally{occupato=false;}
-      }},'Concludi richiamo'))});
-  }
+  // F4 (fusione, intervento 12): il foglio del richiamo finale sta in richiamo.js (qui non c'era più spazio: 8.191/8.192 B)
+  const richiamo=(v:VoceSessione)=>void caricaChunk('richiamo.js',()=>typeof RichiamoFinale!=='undefined').then(()=>RichiamoFinale.apri(v),(e:Error)=>avviso('⚠️ Richiamo non disponibile: '+e.message));
   const OB: [ObiettivoS, string][] = [['auto', 'Automatico'], ['breve', 'Breve'], ['consolidamento', 'Solo consolidare']];
   const MET: [MetodoSelezionabile, string][] = [['quiz', 'Quiz'], ['carte', 'Flashcard'], ['appunti', 'Appunti']];
   const chip = (on: boolean, t: string, f: () => void) => h('button.chip' + (on ? '.attivo' : ''), { 'aria-pressed': String(on), onclick: f }, t);

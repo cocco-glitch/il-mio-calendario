@@ -131,6 +131,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `quiz-fatti.js` | cervellofatti | 10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa |
 | `studio-verifica.js` | qualitafontestudio, studioverificaui |  |
 | `sessione-studio.js` | sessionestudioui |  |
+| `richiamo.js` | richiamo | 14/12 fusione F4: foglio del richiamo finale (uscito da sessione-studio.js) con la domanda d'esame che diventa flashcard |
 | `preparazione.js` | preparazione |  |
 | `archivio-quiz.js` | archivioquizcerca, archivioquizscrivi | U-030 (10/12): Cerca › Domande su tutti gli archivi (facciata ArchivioQuiz in app.js), al primo «Cerca»; D5 (a) (13/12): scrittura per record e migrazione delle domande dei quiz creati in app, all'apertura di un quiz o prima di generarne |
 | `strumenti-quiz.js` | gli altri 15: centro, centroui, codaquiz, codaquizqualita, codaquizrunner, codaquizui, contratto, diagnosiquiz, dossier, masterprompt, pianificazionequiz, profiliai, quoteui, strumentiquiz, validatore | si forma da solo con i moduli non assegnati |

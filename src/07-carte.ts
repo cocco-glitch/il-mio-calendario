@@ -298,7 +298,10 @@ type VoceCarta = ReturnType<typeof Carte.coda>[number];
 function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCarta[]; libere?: Set<VoceCarta>; fine?: number; richiesta?: boolean } = {}): void {
   const coda = opz.coda || Carte.coda(ids, undefined, opz.richiesta);
   if (!coda.length) { avviso('Nessuna carta da ripassare oggi. 🎉'); return; }
-  let modo: ModoCarte = ((imp() as any).modoCarte as ModoCarte) || 'gira', modoOra: ModoCarte = modo;
+  // F4 (fusione, intervento 11): «Auto» = il modo segue la memoria della carta: riconoscere (scelta) finché la stabilità FSRS è < 3 giorni,
+  // girare fino a 10, scrivere oltre (dal riconoscimento alla produzione, più difficile e più utile quando la traccia c'è già). Predefinito: Gira.
+  let modo = ((imp() as any).modoCarte as ModoCarte | 'auto') || 'gira', modoOra: ModoCarte = modo === 'auto' ? 'gira' : modo;
+  const modoAuto = (x: VoceCarta): ModoCarte => { const m = Carte.mem(x), s = m && m.ultimo ? m.s : 0; return s < 3 ? 'scelta' : s < 10 ? 'gira' : 'scrivi'; };
   let i = 0, giuste = 0, fatte = 0, girata = false, t0 = Date.now(), ripetute = new Map<string, number>();
   rulli.delete('carte');   // un ripasso nuovo parte da 1 senza scorrere
   const v = visore('🃏 ' + titolo, () => { Ascolta.ferma(); disegna(); });
@@ -307,7 +310,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
   if (Ascolta.puo()) v.barra.appendChild(h('button.chip.piccolo' + (Ascolta.on() ? '.on' : ''), { type: 'button', 'data-az': 'ascolta', 'aria-pressed': String(Ascolta.on()), 'aria-label': 'Ascolta', title: 'Leggi ad alta voce',
     onclick: (e: Event) => { const b = e.currentTarget as HTMLElement, on = Ascolta.cambia(); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); Ascolta.dici(leggi); } }, '🔊'));
   const contatore = h('span.carte-contatore');
-  const sceltaModo = h('div.segmenti.carte-modi', null, ([['gira', 'Gira'], ['scelta', 'Scelta'], ['scrivi', 'Scrivi']] as [ModoCarte, string][]).map(([m, t]) =>
+  const sceltaModo = h('div.segmenti.carte-modi', null, ([['auto', 'Auto'], ['gira', 'Gira'], ['scelta', 'Scelta'], ['scrivi', 'Scrivi']] as [ModoCarte | 'auto', string][]).map(([m, t]) =>
     h('button' + (m === modo ? '.attivo' : ''), { onclick: (e: Event) => { modo = m; const i2 = imp() as any; i2.modoCarte = m; Stato.salva(i2, true); sceltaModo.querySelectorAll('button').forEach(b => b.classList.toggle('attivo', b === e.target)); mostra(); } }, t)));
   v.barra.appendChild(contatore);
   const area = h('div.carte-area');
@@ -350,10 +353,11 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
       const testoIv = (d: number) => d === 0 ? '<10 min' : d < 30 ? d + ' g' : d < 365 ? Math.round(d / 30) + ' mesi' : '1 anno+';
       return h('div.carte-voti', null, [1, 2, 3, 4].map(g => h('button.voto.voto-' + g, { onclick: () => avanti(g) }, h('b', null, nomi[g - 1]), h('small', null, testoIv(iv[g - 1])))));
     };
-    const giustaS = rispostaDi(c, x.rev);
-    const altreS = modo === 'scelta' ? Array.from(new Set(Carte.voci([c.mazzo]).concat(Carte.voci()).filter(y => y.c.id !== c.id).map(y => rispostaDi(y.c, x.rev)).filter(r => r && normRisp(r) !== normRisp(giustaS)))) : [];
-    const modoQui: ModoCarte = modo === 'scelta' && altreS.length < 2 ? 'gira' : modo;   // poche carte simili: questa si gira
+    const giustaS = rispostaDi(c, x.rev), base = modo === 'auto' ? modoAuto(x) : modo;
+    const altreS = base === 'scelta' ? Array.from(new Set(Carte.voci([c.mazzo]).concat(Carte.voci()).filter(y => y.c.id !== c.id).map(y => rispostaDi(y.c, x.rev)).filter(r => r && normRisp(r) !== normRisp(giustaS)))) : [];
+    const modoQui: ModoCarte = base === 'scelta' && altreS.length < 2 ? 'gira' : base;   // poche carte simili: questa si gira
     modoOra = modoQui;   // 4a: nel log va il modo effettivo di questa carta
+    if (modo === 'auto') etich.append(' · ' + modoQui);   // con Auto si vede quale modo tocca a questa carta
     if (modoQui === 'gira') {
       const sotto = h('div.carte-sotto', null, h('button.btn.carte-mostra', { onclick: () => { gira(); svuota(sotto); sotto.appendChild(voti()); } }, 'Mostra risposta'));
       carta.addEventListener('click', () => { if (!girata) { gira(); svuota(sotto); sotto.appendChild(voti()); } });
