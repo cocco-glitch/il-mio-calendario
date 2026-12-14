@@ -18,7 +18,8 @@ const CalPilota = (() => {
   }
   function piano(ag: HTMLElement): void {
     let n = 0;
-    ag.querySelectorAll<HTMLElement>(':scope > .agenda-giorno').forEach(g => {
+    // redesign Piano (14/12): anche i giorni dentro la riga dei giorni passati (details.piano-passati)
+    ag.querySelectorAll<HTMLElement>('.agenda-giorno').forEach(g => {
       // U-056 (08/12): il ⋯ delle azioni ora nasce con la riga (MenuLungo.tendinaVoce), per tutti: qui resta solo il conteggio
       const sp = g.querySelectorAll('.spunta'), on = g.querySelectorAll('.spunta.on').length;
       n += on;
@@ -36,7 +37,7 @@ const CalPilota = (() => {
       if (UI.scheda === 'cal' && pag && !pag.classList.contains('cl-pilota')) { pag.classList.add('cl-pilota'); calendario(pag); }
       if (UI.scheda !== 'studio' || UI.studioVista !== 'piano') return;
       main.querySelectorAll<HTMLElement>('.agenda:not(.cl-piano)').forEach(ag => {
-        if (!ag.querySelector('.voce-lista.task')) return;
+        if (!ag.querySelector('.voce-lista.task') || ag.parentElement?.closest('.agenda')) return;   // l'agenda annidata la conta quella esterna
         ag.classList.add('cl-piano'); piano(ag);
       });
     },

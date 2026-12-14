@@ -20,25 +20,14 @@ const OggiPilota = (() => {
   }
   /** R13 A, allineamento 2 (14/12): barra unica «piano + giorni» a righello. Celle = gli step del piano in corso raggruppati in
    *  al massimo 7, riempite d'evidenziatore per la parte fatta; tacche = i giorni del piano (al massimo 29, lunga ogni 7);
-   *  segno = oggi nel tempo del piano. Solo lettura: niente dati nuovi. */
+   *  segno = oggi nel tempo del piano. Solo lettura: niente dati nuovi. Qui si sceglie il piano, il disegno è barraRighello. */
   function righello(): HTMLElement | null {
     const oggiK = ymd(oggi()), estremi = (q: PkPiano) => q.giorni.map(g => g.data).filter(Boolean).sort();
     // il piano in corso: finisce oggi o dopo; fra più piani, quello che finisce prima (l'esame più vicino)
     const p = Studio.pianiAttivi().filter(q => { const e = estremi(q); return e.length > 1 && e[e.length - 1] >= oggiK; })
       .sort((a, b) => { const x = estremi(a), y = estremi(b); return x[x.length - 1] < y[y.length - 1] ? -1 : 1; })[0];
-    if (!p) return null;
-    const date = estremi(p);
-    const passi = p.giorni.flatMap(g => g.voci.filter(v => !v.speciale)); if (!passi.length) return null;
-    const n = Math.min(7, passi.length), fatti = passi.map(v => Studio.stepFatto(v.k, p));
-    const celle = Array.from({ length: n }, (_, i) => { const a = Math.floor(i * passi.length / n), b = Math.floor((i + 1) * passi.length / n);
-      const f = fatti.slice(a, b); return f.filter(Boolean).length / Math.max(1, f.length); });
-    const t0 = new Date(date[0]).getTime(), t1 = new Date(date[date.length - 1]).getTime(), gg = Math.round((t1 - t0) / 864e5) + 1;
-    const fr = Math.max(0, Math.min(1, (oggi().getTime() - t0) / Math.max(1, t1 - t0)));
-    const tacche = Math.min(29, gg), tot = fatti.filter(Boolean).length;
-    return h('div.righello', { role: 'img', 'aria-label': 'Piano «' + (p.titolo || 'di studio') + '»: ' + tot + ' step fatti su ' + passi.length + '; oggi al ' + Math.round(fr * 100) + '% del tempo del piano' },
-      h('div.righello-passi', null, ...celle.map(c => h('i', { style: { '--p': c.toFixed(3) } }))),
-      h('div.righello-tacche', null, ...Array.from({ length: tacche }, (_, i) => h(i % 7 === 0 ? 's.lunga' : 's'))),
-      h('span.righello-oggi', { style: { '--oggi': (fr * 100).toFixed(1) + '%' } }));
+    // redesign Piano (14/12, allineamento): il disegno è uno solo, barraRighello in 07-studio.ts, usato anche nel Piano
+    return p ? barraRighello(p) : null;
   }
   /** Apre il riquadro piegato che contiene `sel` e lo porta in vista. */
   function piega(sel: string, apri: boolean): void {

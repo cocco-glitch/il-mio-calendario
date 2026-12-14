@@ -1,7 +1,7 @@
 # Blocco 4: dati del corso e banca sintetici, moduli/DOM/IndexedDB/Concetti reali, nessun provider.
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, azione_piano
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist'))
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
@@ -156,7 +156,7 @@ with sync_playwright() as p:
     ok(pg.locator('.preparazione').count() == 0, 'azione lacuna apre lo stesso percorso di studio del piano')
     pg.keyboard.press('Escape')
     pg.evaluate("UI.studioVista='piano';UI.studioPiano='prep-piano';UI.studioSub=null;vai('studio')")
-    pg.get_by_role('button', name='Preparazione del piano', exact=True).click()
+    azione_piano(pg, 'Preparazione del piano')   # redesign 14/12: nel ⋯ unico del piano
     pg.locator('[data-prep=programma]').wait_for()
     ok('Programma del piano: Piano prossimo esame' in pg.locator('.preparazione').inner_text(), 'stesso riepilogo circoscritto al piano')
     ok('argomenti pianificati senza schede: 1' in pg.locator('[data-prep=incompleta]').inner_text(), 'argomento pianificato senza schede dichiarato non valutabile')

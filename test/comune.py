@@ -90,3 +90,13 @@ def scegli_materia(pg, dentro, nome):
             sel.last.select_option(label=nome); return
         sel.last.select_option('__nuova__')
     pg.locator(dentro + ' input.campo-materia-nuova').last.fill(nome)
+
+def azione_piano(pg, testo):
+    """Redesign Piano (14/12): le azioni del piano stanno nel menu unico «⋯ Altre azioni del piano».
+    Senza piano resta il pulsante «＋ Crea piano» dello stato vuoto."""
+    menu = pg.get_by_role('button', name='Altre azioni del piano')
+    if menu.count():
+        menu.first.click(); pg.wait_for_selector('.tendina-menu')
+        pg.locator('.tendina-menu button', has_text=testo).first.click()
+    else:
+        pg.locator('button', has_text=testo).first.click()

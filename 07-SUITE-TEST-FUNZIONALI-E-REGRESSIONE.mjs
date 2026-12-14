@@ -1829,7 +1829,7 @@ t('B1: nel calendario la riga dello studio mostra orario e durata della sessione
   // si sommava a quello di testoAvanzamento0 («09:00 · 48 min · 09:00–09:48 · 48 min»)
   const s = leggi('07-studio.ts'), ta = s.slice(s.indexOf('function testoAvanzamento0'), s.indexOf('function indicatoreStudio'));
   vero(/function sottoVoce[\s\S]{0,120}v\.ora \+ \(v\.min \? '–' \+ hm2\(v\.ora, v\.min\) \+ ' · ' \+ v\.min \+ ' min'/.test(s), 'sottoVoce: «09:00–09:48 · 48 min»');
-  vero(/voce-sotto', null, sottoVoce\(x\.v, /.test(s) && /voce-sotto' \+ \(tardi[^\n]{0,80}sottoVoce\(v, /.test(s), 'rigaStudio e Piano passano da sottoVoce');
+  vero(/voce-sotto', null, sottoVoce\(x\.v, /.test(s) && /voce-sotto', null, tardi \? [\s\S]{0,200}sottoVoce\(v, /.test(s)   /* redesign Piano 14/12: «In ritardo» in testa */, 'rigaStudio e Piano passano da sottoVoce');
   vero(ta.length > 100 && !/v\.ora|' min'/.test(ta), 'testoAvanzamento0 senza ora né durata');
 });
 

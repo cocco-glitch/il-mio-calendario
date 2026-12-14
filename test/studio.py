@@ -74,7 +74,8 @@ with sync_playwright() as p:
     pg.evaluate("(() => { const c = JSON.parse(JSON.stringify(PK2())); c.aggiornato = '2099-01-01'; Studio.importa(c); })()")
     ok(pg.evaluate("Studio.fatta('C-2.2.1-1') && Studio.prog('C-2.2.4-2').punteggio === 83 && PK2().aggiornato === '2099-01-01'"), 'pacchetto aggiornato, progressi intatti')
     # piano: sposto C2.2 sulla Riserva 1
-    pg.click('.tabbar >> text=Studio'); pg.click('.segmenti >> text=Piano'); pg.wait_for_selector('.agenda-giorno'); pg.screenshot(path='test/25-piano.png')
+    pg.click('.tabbar >> text=Studio'); pg.click('.segmenti >> text=Piano'); pg.wait_for_selector('.pagina > .piano-lista > .agenda-giorno')   # redesign 14/12: i giorni passati stanno nella riga chiusa
+    pg.screenshot(path='test/25-piano.png')
     pg.evaluate("Studio.sposta('C2.2', '2026-12-01')")
     ok(sorted(pg.evaluate("Studio.vociDelGiorno(daYmd('2026-12-01')).map(x => x.v.k)")) == ['C2.2', 'RISERVA1'] and pg.evaluate("Studio.inRitardo().map(v => v.k)") == ['F2.2'], 'step spostato sulla Riserva; ritardo ricalcolato')
     ok(pg.evaluate("Studio.fatta('C-2.2.1-1')"), 'progressi conservati dopo lo spostamento')

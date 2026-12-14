@@ -554,7 +554,7 @@ function rigaStudio(x: VoceGiorno): HTMLElement {
   // U-056 (08/12): le azioni stanno nel ⋯ accanto alla riga (le stesse del tocco prolungato), non più in fila sotto: nell'Agenda erano 142 «Quiz»
   return x.v.speciale ? riga : h('div.riga-azioni', { onclick: (e: Event) => { if (e.target === e.currentTarget) riga.click(); } }, riga, MenuLungo.tendinaVoce(x.v, x.p, x.g));
 }
-/** "3/9 prioritarie · 19 pag." (teoria) oppure "1 · priorità ... 2 · raffina ..." (raffinamento). */
+/** "3/9 prioritarie · 19 pag." (teoria) oppure "rifai le sbagliate · rileggi 13 pag. · raffina 0/5" (raffinamento, dal 14/12). */
 /** v0.20.2: flashcard collegate al sotto-step, da aggiungere al sottotitolo delle voci del piano. */
 function testoCarte(k: string): string {
   const mz = Carte.mazzi().filter(m => m.sub === k); if (!mz.length) return '';
@@ -580,7 +580,8 @@ function testoAvanzamento0(k: string, p: PkPiano): string {
   if (p.modo !== 'raffinamento') return n.Pf + '/' + n.P + ' prioritarie · ' + n.pagP.size + ' pag. · ' + n.R + ' raff.';
   const piu = Array.from(n.pagR).filter(x => !n.pagP.has(x)).length;
   const err = Studio.schedeDi(t.sub).filter(s => daRifare(s.id)).length;
-  return '1 · priorità: ' + (err ? err + ' schede da rifare' : 'rifai le prioritarie sbagliate') + ', rileggi ' + n.pagP.size + ' pag. · 2 · raffina: ' + n.Rf + '/' + n.R + ' schede (+' + piu + ' pag.)';
+  // redesign Piano (14/12): la fase («1 · priorità», «2 · raffina») era ripetuta in ogni riga e la riga veniva tagliata; resta nella nota del piano
+  return (err ? 'rifai ' + err + (err === 1 ? ' scheda' : ' schede') : 'rifai le sbagliate') + ' · rileggi ' + n.pagP.size + ' pag. · raffina ' + n.Rf + '/' + n.R + (piu ? ' (+' + piu + ' pag.)' : '');
 }
 function indicatoreStudio(): HTMLElement | null {
   if (!Studio.pkPiani().length) return null;
@@ -629,11 +630,14 @@ function vistaStudio(): HTMLElement {
   if (UI.studioVista === 'syllabus' && piano) return h('div.pagina', null, seg, vistaCopertura(piano));
   if (UI.studioVista === 'piano' && piano) {
     const piani = Studio.pkPiani(), scelto = piani.find(p => p.id === UI.studioPiano) || piani.find(p => { const g = p.giorni; return g.length && ymd(oggi()) <= g[g.length - 1].data; }) || piano;
-    return h('div.pagina', null, seg, indicatoreStudio(),
-      piani.length > 1 ? h('div.chips', null, piani.map(p => h('button.chip' + (p.id === scelto.id ? '.attivo' : ''), { onclick: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } }, p.titolo))) : null,
+    // Redesign Piano (14/12, direzione confermata): sopra la lista solo il piano (nome o selettore, ⋯ unico delle azioni) e il righello
+    const titoloP = piani.length > 1 ? tendina(scelto.titolo + ' ▾', () => piani.map(p => ({ testo: p.titolo, attiva: p.id === scelto.id, azione: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } })), 'Cambia piano, ora ' + scelto.titolo)
+      : h('h2.piano-nome', null, scelto.titolo);
+    if (piani.length > 1) titoloP.classList.add('chip', 'piano-nome');
+    return h('div.pagina', null, seg,
+      h('div.piano-testa', null, titoloP, menuPiano(scelto)),
+      bottoniGeneratore(scelto), righelloPiano(scelto),
       scelto.nota ? h('div.tenue.piccolo', null, scelto.nota) : null,
-      bottoniGeneratore(scelto),
-      scelto.id !== (Studio.pkPiano() || { id: '' }).id && Ripianifica.fattibile(ymd(new Date()), scelto) ? h('button.btn.neutro', { onclick: () => apriRipianifica(scelto) }, '↻ Ripianifica i ritardi di questo piano') : null,
       vistaPiano(scelto));
   }
   // v0.56.2 (U8): senza pacchetto-piano la vista Piano resta raggiungibile, con i due pulsanti del generatore
@@ -717,35 +721,103 @@ function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
     }));
 }
 
+/** R13 A (Oggi) e redesign Piano (14/12): barra unica «piano + giorni» a righello, un solo disegno per le due schermate.
+ *  Celle = gli step del piano raggruppati in al massimo 7, riempite d'evidenziatore per la parte fatta; tacche = i giorni
+ *  (al massimo 29, lunga ogni 7); segno = oggi nel tempo del piano. Solo lettura. */
+function barraRighello(p: PkPiano): HTMLElement | null {
+  const date = p.giorni.map(g => g.data).filter(Boolean).sort(); if (!date.length) return null;
+  const passi = p.giorni.flatMap(g => g.voci.filter(v => !v.speciale)); if (!passi.length) return null;
+  const n = Math.min(7, passi.length), fatti = passi.map(v => Studio.stepFatto(v.k, p));
+  const celle = Array.from({ length: n }, (_, i) => { const a = Math.floor(i * passi.length / n), b = Math.floor((i + 1) * passi.length / n);
+    const f = fatti.slice(a, b); return f.filter(Boolean).length / Math.max(1, f.length); });
+  const t0 = new Date(date[0]).getTime(), t1 = new Date(date[date.length - 1]).getTime(), gg = Math.round((t1 - t0) / 864e5) + 1;
+  const fr = Math.max(0, Math.min(1, (oggi().getTime() - t0) / Math.max(1, t1 - t0)));
+  const tacche = Math.min(29, gg), tot = fatti.filter(Boolean).length;
+  return h('div.righello', { role: 'img', 'aria-label': 'Piano «' + (p.titolo || 'di studio') + '»: ' + tot + ' step fatti su ' + passi.length + '; oggi al ' + Math.round(fr * 100) + '% del tempo del piano' },
+    h('div.righello-passi', null, ...celle.map(c => h('i', { style: { '--p': c.toFixed(3) } }))),
+    h('div.righello-tacche', null, ...Array.from({ length: tacche }, (_, i) => h(i % 7 === 0 ? 's.lunga' : 's'))),
+    h('span.righello-oggi', { style: { '--oggi': (fr * 100).toFixed(1) + '%' } }));
+}
+/** Redesign Piano (14/12): il momento della schermata. Sopra il giorno del piano, al centro la barra di Oggi (barraRighello),
+ *  sotto il ritardo detto a parole con «Quali» e «Ripianifica». Prende il posto della pillola del ritardo e di «g. n/N». */
+function righelloPiano(p: PkPiano): HTMLElement {
+  const oggiK = ymd(oggi()), giorni = new Map<string, { n: number; f: number }>(), tardi: VocePiano[] = [];
+  for (const g of p.giorni) {
+    if (!giorni.has(g.data)) giorni.set(g.data, { n: 0, f: 0 });
+    for (const v of g.voci) {
+      if (v.speciale) continue;
+      const d = Studio.dataVoce(v, g, p.id), x = giorni.get(d) || { n: 0, f: 0 }, f = Studio.stepFatto(v.k, p);
+      x.n++; if (f) x.f++; giorni.set(d, x);
+      if (!f && d < oggiK) tardi.push(v);
+    }
+  }
+  const date = Array.from(giorni.keys()).sort(), N = date.length, i = date.filter(d => d <= oggiK).length;
+  const breve = (d: string) => fmt(daYmd(d), { day: 'numeric', month: 'short' });
+  const dove = !N ? 'Piano senza giorni' : oggiK < date[0] ? 'Inizia il ' + breve(date[0]) : oggiK > date[N - 1] ? 'Finito il ' + breve(date[N - 1]) : 'Giorno ' + i + ' di ' + N;
+  const stato = tardi.length ? (tardi.length === 1 ? 'Indietro di 1 step' : 'Indietro di ' + tardi.length + ' step') : oggiK < (date[0] || '') ? 'Non ancora iniziato' : 'In pari con il piano';
+  const principale = p.id === (Studio.pkPiano() || { id: '' }).id;
+  const rip = tardi.length && Ripianifica.fattibile(oggiK, p) ? h('button.btn-testo', { type: 'button', onclick: () => apriRipianifica(principale ? undefined : p) }, icona('ripeti', 16), 'Ripianifica') : null;
+  return h('section.piano-righello', { 'aria-label': 'Andamento del piano' },
+    h('div.righello-testa', null, h('strong', null, dove), N ? h('span.tenue', null, breve(date[0]) + ' → ' + breve(date[N - 1])) : null),
+    barraRighello(p),
+    h('div.righello-stato', null, h('span.' + (tardi.length ? 'in-ritardo' : 'in-pari'), null, stato),
+      tardi.length ? h('details.ritardo-quali', null, h('summary', null, 'Quali'), h('p.piccolo', null, tardi.map(v => Studio.etichetta(v.k)).join(', '))) : null, rip));
+}
+/** Pagine del libro dello step per la linguetta della riga (firma «p. 42»): i primi due blocchi di pagine consecutive,
+ *  «…» se ce ne sono altri (la prima e l'ultima pagina da sole dicevano «pp. 47–282» per pagine sparse). */
+function pagineStep(k: string): string {
+  const t = Studio.trovaSotto(k); if (!t) return '';
+  const pag = new Set(Array.from(Studio.numeri(Studio.schedeDi(t.sub)).pagT).filter(x => /^\d/.test(x)));
+  const b = pag.size ? Studio.intervalli(pag).split(', ') : [];
+  return b.length ? pagTesto(b.slice(0, 2).join(', ')) + (b.length > 2 ? ' …' : '') : '';
+}
+
 function vistaPiano(piano: PkPiano): HTMLElement {
-  const oggiK = ymd(oggi()), lista = h('div.agenda');
-  lista.appendChild(h('button.btn.neutro', { onclick: () => apriPreparazione(piano) }, 'Preparazione del piano'));
+  const oggiK = ymd(oggi()), lista = h('div.agenda.piano-lista');
   // raggruppo per data effettiva (tenendo conto degli spostamenti)
   const perData = new Map<string, { v: VocePiano; g: GiornoPiano }[]>();
   for (const g of piano.giorni) { if (!perData.has(g.data)) perData.set(g.data, []); for (const v of g.voci) { const d = Studio.dataVoce(v, g, piano.id); if (!perData.has(d)) perData.set(d, []); perData.get(d)!.push({ v, g }); } }
-  for (const d of Array.from(perData.keys()).sort()) {
-    const g = daYmd(d), gp = piano.giorni.find(x => x.data === d), voci = perData.get(d)!;
-    lista.appendChild(h('div.agenda-giorno' + (d === oggiK ? '.oggi' : ''), { id: d === oggiK ? 'piano-oggi' : null },
-      h('div.agenda-data', null, h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, fmt(g, { weekday: 'short' }) + ' · ' + fmt(g, { month: 'short' })), gp && gp.n ? h('span.agenda-sett', null, 'g. ' + gp.n + '/' + piano.giorniTeoria) : null),
+  const date = Array.from(perData.keys()).sort();
+  // Redesign Piano (14/12, scelta dell'utente): i giorni passati stanno in una riga che si apre; la lista parte da oggi.
+  // Se il piano è tutto passato restano aperti (non c'è un «da oggi»).
+  const passate = date.some(d => d >= oggiK) ? date.filter(d => d < oggiK) : [];
+  let nonFatti = 0;
+  const giorno = (d: string): HTMLElement => {
+    const g = daYmd(d), voci = perData.get(d)!;
+    return h('div.agenda-giorno' + (d === oggiK ? '.oggi' : ''), { id: d === oggiK ? 'piano-oggi' : null, 'data-data': d },
+      h('div.agenda-data', null, h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, d === oggiK ? 'oggi' : fmt(g, { weekday: 'short' })), g.getDate() === 1 || d === date[0] || d === date[passate.length] ? h('span.agenda-mese', null, fmt(g, { month: 'short' })) : null),
       h('div.agenda-voci', null,
         voci.map(({ v, g: go }) => {
           const fatto = !v.speciale && Studio.stepFatto(v.k, piano), t = Studio.trovaSotto(v.k), tardi = !v.speciale && !fatto && d < oggiK;
+          if (tardi) nonFatti++;
           const menu = v.speciale ? null : MenuLungo.tendinaVoce(v, piano, go);   // U-056: le azioni nel ⋯, come il tocco prolungato
           const sim = voceAvviabile(v);   // U-056 allineamento: simulazioni, verifiche e revisioni si avviano al tocco, come in Oggi
+          const pag = v.speciale ? '' : pagineStep(v.k);
           return h('div.voce-lista.task' + (fatto ? '.fatto' : ''), null,
             v.speciale ? h('span.barra', { style: { background: 'var(--tenue)' } })
               : h('button.spunta' + (fatto ? '.on' : ''), { style: { '--c': coloreChiave(v.k) }, 'aria-label': t ? 'Apri lo step' : fatto ? 'Segna da fare' : 'Segna fatto', onclick: () => { if (t) { UI.studioSub = v.k; disegna(); } else Studio.segnaStepAMano(v.k, piano, !fatto); } }, fatto ? segnoSpunta() : ''),
             lungo(h('button.voce-corpo', { onclick: () => { if (sim) conMotoreStudio(() => ComponiQuiz.daVoce(piano, v)); else if (t) { UI.studioSub = v.k; disegna(); } else menu?.click(); } },
-              h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, Studio.nomeVoce(v)),
-              h('span.voce-sotto' + (tardi ? '.scaduto' : ''), { style: { whiteSpace: 'normal' } }, sottoVoce(v, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano)),
-                !v.speciale && v.metodi?.length ? ' · ' + v.d : '', tardi ? ' · in ritardo' : '', go.data !== d ? ' · spostato dal ' + fmt(daYmd(go.data), { day: 'numeric', month: 'short' }) : '', sim ? ' · ▶ tocca per iniziare' : '')),
+              h('span.voce-titolo', null, Studio.nomeVoce(v)),
+              // redesign: l'urgenza in testa, a parole (prima «in ritardo» stava in fondo e la riga lo tagliava); le pagine in linguetta
+              h('span.voce-sotto', null, tardi ? h('span.in-ritardo', null, 'In ritardo') : null, tardi ? ' · ' : '',
+                sottoVoce(v, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano)),
+                !v.speciale && v.metodi?.length ? ' · ' + v.d : '', go.data !== d ? ' · spostato dal ' + fmt(daYmd(go.data), { day: 'numeric', month: 'short' }) : '', sim ? ' · ▶ tocca per iniziare' : ''),
+              pag ? h('span.voce-pagine', null, h('span.linguetta', { title: 'Pagine del libro' }, pag)) : null),
               () => sim ? MenuLungo.esame() : MenuLungo.voce(v, piano, go), v.t),
             menu);
         }),
         !voci.length ? h('div.tenue.piccolo', { style: { padding: '8px 0' } }, 'Step spostati altrove.') : null,
-        gp && gp.nota ? h('div.tenue.piccolo', { style: { padding: '4px 0' } }, gp.nota) : null)));
+        (() => { const gp = piano.giorni.find(x => x.data === d); return gp && gp.nota ? h('div.tenue.piccolo', { style: { padding: '4px 0' } }, gp.nota) : null; })()));
+  };
+  if (passate.length) {
+    const corpi = passate.map(giorno), da = fmt(daYmd(passate[0]), { day: 'numeric', month: 'short' }), a = fmt(daYmd(passate[passate.length - 1]), { day: 'numeric', month: 'short' });
+    lista.appendChild(h('details.piano-passati', null,
+      h('summary', null, h('span', null, (passate.length === 1 ? da : da + ' – ' + a) + ' · '), nonFatti ? h('span.in-ritardo', null, nonFatti === 1 ? '1 step non fatto' : nonFatti + ' step non fatti') : h('span', null, 'tutto fatto')),
+      h('div.agenda.piano-lista', null, corpi)));
   }
-  setTimeout(() => { const el = document.getElementById('piano-oggi'); if (el && !UI.pianoScorso) { UI.pianoScorso = true; el.scrollIntoView({ block: 'start' }); } }, 30);
+  for (const d of date.slice(passate.length)) lista.appendChild(giorno(d));
+  // con i giorni passati chiusi la lista parte da oggi: niente scorrimento automatico, il righello resta in vista
+  if (!passate.length) setTimeout(() => { const el = document.getElementById('piano-oggi'); if (el && !UI.pianoScorso) { UI.pianoScorso = true; el.scrollIntoView({ block: 'start' }); } }, 30);
   return lista;
 }
 

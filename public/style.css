@@ -1409,3 +1409,39 @@ summary, input[type=range] { min-height: 24px; }
 .mc-esito { font-weight: 600; }
 button.mc-nodo { width: 100%; border-top: 0; border-right: 0; border-bottom: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .mc-segno { margin-right: 4px; }
+/* Redesign Piano (14/12, unslop, direzione confermata): testa del piano con il ⋯ unico, righello del piano (il momento),
+   giorni passati in una riga, righe con l'urgenza in testa e le pagine in linguetta (la firma). Solo token, 4 px di passo. */
+.piano-testa { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.piano-testa .piano-nome { flex: 1; min-width: 0; margin: 0; font-size: var(--t-3); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.piano-testa .tendina-btn.piano-nome { flex: 0 1 auto; display: block; height: auto; min-height: 44px; padding: 0 16px; margin-right: auto; font-size: var(--t-2); }
+.piano-testa > .tendina-btn:last-child { min-width: 44px; height: 44px; }
+.piano-righello { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 4px; background: var(--sup); border-radius: var(--raggio); box-shadow: var(--ombra); }
+.piano-righello .righello { margin-top: 4px; }
+.righello-testa { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums slashed-zero; }
+.righello-testa strong { font-size: var(--t-3); font-weight: 600; }
+.righello-testa .tenue { font-size: 13px; white-space: nowrap; }
+.righello-stato { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; font-size: 14px; }
+.righello-stato .ritardo-quali { order: 0; flex-basis: auto; }
+.righello-stato .ritardo-quali[open] { order: 3; flex-basis: 100%; }
+.righello-stato .ritardo-quali summary { min-height: 44px; }
+.righello-stato .btn-testo { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.in-ritardo { color: var(--sem-arancio); font-weight: 600; }
+.in-pari { color: var(--sem-verde); font-weight: 600; }
+.piano-lista .agenda-data { width: 40px; }
+.agenda-mese { font-size: 12px; color: var(--tenue); }
+.piano-lista .agenda-giorno.oggi { box-shadow: inset 3px 0 0 var(--accento), var(--ombra); }
+.piano-lista .agenda-giorno.oggi .agenda-sett { color: var(--accento-testo); }
+.piano-lista .voce-pagine { display: block; margin-top: 4px; }
+.piano-lista .st-azioni { min-width: 44px; height: 44px; background: none; color: var(--tenue); }
+.piano-lista .spunta { position: relative; }
+.piano-lista .spunta::before { content: ""; position: absolute; inset: -9px; }   /* bersaglio di 44 px, il cerchio resta di 26 */
+.piano-lista .cl-conto { margin-top: 4px; padding: 0; background: none; font-weight: 400; }
+.piano-lista .cl-conto.ok { background: none; }
+.piano-passati > summary { list-style: none; display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 16px; background: var(--sup); border-radius: var(--raggio); box-shadow: var(--ombra); font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.piano-passati > summary::-webkit-details-marker { display: none; }
+.piano-passati > summary::after { content: ""; width: 7px; height: 7px; margin-left: auto; border-right: 2px solid var(--tenue); border-bottom: 2px solid var(--tenue); transform: rotate(-45deg); transition: transform var(--mv-breve) var(--curva); }
+.piano-passati[open] > summary::after { transform: rotate(45deg); }
+.piano-passati > .agenda { padding: 12px 0 0; }
+@media (prefers-reduced-motion: reduce) { .piano-passati > summary::after { transition: none; } }
+.piano-lista .voce-titolo, .piano-lista .voce-sotto { -webkit-line-clamp: 3; }
+.piano-lista { gap: 12px; } .piano-lista .agenda-giorno { padding: 12px; }

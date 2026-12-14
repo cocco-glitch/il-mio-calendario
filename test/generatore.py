@@ -1,7 +1,7 @@
 # Test v0.19: generatore di piani — algoritmo, procedura guidata, rigenera, ripianifica.
 import os, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, azione_piano
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -30,7 +30,7 @@ with sync_playwright() as p:
 
     # --- procedura guidata con la proposta iniziale (raffinamento tra i due appelli) ---
     pg.evaluate("UI.studioVista = 'piano'; vai('studio')"); pg.wait_for_timeout(200)
-    pg.click('text=＋ Crea piano'); pg.click('.dialogo button:has-text("Uso le schede")'); pg.wait_for_selector('.gen-passi')
+    azione_piano(pg, 'Crea piano'); pg.click('.dialogo button:has-text("Uso le schede")'); pg.wait_for_selector('.gen-passi')
     pg.screenshot(path='test/gen-esame.png')
     ok(pg.input_value('.visore input[type=date] >> nth=0') == '2027-01-10' and pg.input_value('.visore input[type=date] >> nth=1') == '2026-12-11', 'proposta: dal 11/12 al secondo appello 10/01')
     ok(pg.locator('.segmenti button.attivo', has_text='Raffinamento').count() == 1, 'proposta: modo raffinamento')
@@ -61,7 +61,10 @@ with sync_playwright() as p:
     pg.click('.dialogo button:has-text("Sì, nascondi")'); pg.wait_for_timeout(200)
     ok(pg.evaluate("Studio.pianiAttivi().map(p => p.id).includes('piano-raffinamento')") is False and pg.evaluate("Studio.pkPiani().some(p => p.id === 'piano-raffinamento')"), 'nascosto, non cancellato')
     pg.evaluate("UI.studioPiano = 'piano-raffinamento'; disegna()"); pg.wait_for_timeout(150)
-    ok(pg.locator('text=Piano nascosto').count() == 1 and pg.locator('button', has_text='Mostra di nuovo').count() == 1, 'vista Piano: avviso + «Mostra di nuovo»')
+    # redesign Piano (14/12): «Mostra di nuovo» sta nel ⋯ unico «Altre azioni del piano»
+    pg.get_by_role('button', name='Altre azioni del piano').click(); pg.wait_for_selector('.tendina-menu')
+    ok(pg.locator('text=Piano nascosto').count() == 1 and pg.locator('.tendina-menu button', has_text='Mostra di nuovo').count() == 1, 'vista Piano: avviso + «Mostra di nuovo»')
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.tendina-menu', state='detached')
     pg.evaluate("UI.studioPiano = Studio.pkPiani().find(p => /^gen-/.test(p.id)).id; disegna()"); pg.wait_for_timeout(150)
     pid = pg.evaluate("Studio.pkPiani().find(p => /^gen-/.test(p.id)).id")
     piano = pg.evaluate("Studio.pkPiani().find(p => p.id === '%s')" % pid)
@@ -104,7 +107,7 @@ with sync_playwright() as p:
     ok(poco['piano']['capienza']==0 and poco['fuori']==['C2.2'] and not any(v['k']=='C2.2' for g in poco['piano']['giorni'] for v in g['voci']),
        'fase 10: una giornata da 30 minuti non riceve un argomento da 100 minuti')
     ok(pg.evaluate("Studio.pkPiano().id") == 'piano', 'il piano principale resta quello di prima')
-    ok(pg.locator('.chip.attivo', has_text='Raffinamento verso Secondo appello').count() == 1, 'il nuovo piano è selezionato nella vista Piano')
+    ok(pg.locator('.piano-testa .piano-nome', has_text='Raffinamento verso Secondo appello').count() == 1, 'il nuovo piano è selezionato nella vista Piano')   # redesign 14/12: selettore a tendina
 
     # --- in Oggi l'11/12 ---
     pg.clock.set_fixed_time('2026-12-11T09:00:00+01:00'); pg.evaluate("vai('oggi')"); pg.wait_for_timeout(200)
@@ -117,10 +120,10 @@ with sync_playwright() as p:
     prop = pg.evaluate("Ripianifica.proponi('leggeri', ymd(new Date()), Studio.pkPiani().find(p => p.id === '%s'))" % pid)
     ok(all(x['a'] and x['a'] > '2026-12-14' for x in prop[:3]), 'proposta di ripianifica con nuove date')
     pg.evaluate("UI.studioVista = 'piano'; UI.studioPiano = '%s'; vai('studio')" % pid); pg.wait_for_timeout(200)
-    ok(pg.locator('button', has_text='Ripianifica i ritardi di questo piano').count() == 1, 'pulsante ripianifica per il piano generato')
+    ok(pg.locator('.piano-righello button', has_text='Ripianifica').count() == 1, 'pulsante ripianifica per il piano generato (nel righello, redesign 14/12)')
 
     # --- rigenera: i giorni passati restano, gli step già fatti escono ---
-    pg.click('text=↻ Rigenera con i dati di oggi'); pg.wait_for_selector('.gen-passi')
+    azione_piano(pg, 'Rigenera con i dati di oggi'); pg.wait_for_selector('.gen-passi')
     ok(pg.input_value('.visore input[type=date] >> nth=1') == '2026-12-14', 'rigenera: riparte da oggi')
     for _ in range(4): pg.click('.gen-piede button:has-text("Avanti")')
     pg.click('text=✓ Sostituisci il piano'); pg.wait_for_timeout(300)
@@ -135,7 +138,7 @@ with sync_playwright() as p:
     ok(len(r['fuori']) == 3 and 'non entrano' in r['avvisi'][0], 'avviso quando gli argomenti non entrano')
 
     # --- elimina ---
-    pg.click('text=Elimina'); pg.click('.dialogo button:has-text("Elimina il piano")'); pg.wait_for_timeout(200)
+    azione_piano(pg, 'Elimina il piano'); pg.click('.dialogo button:has-text("Elimina il piano")'); pg.wait_for_timeout(200)
     ok(not pg.evaluate("Studio.pkPiani().some(p => /^gen-/.test(p.id))"), 'piano generato eliminato')
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))

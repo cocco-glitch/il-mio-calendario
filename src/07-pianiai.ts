@@ -119,22 +119,25 @@ const PianiAI = (() => {
   const adatta = (f: (A: typeof AdattaPiano) => void) => caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined').then(() => f(AdattaPiano), e => avviso(String(e)));
   function bottoni(p?: PkPiano): HTMLElement | null {
     if (!eAI(p)) return null;   // v0.57: si crea da «＋ Crea piano» (scegliPiano), qui solo le azioni del piano
-    const nas = Studio.nascosto(p.id);
     const dl = p.deload && p.deload.attivo ? p.deload : null;
     // 05/12 (simulazione studente, intervento 2): erano fino a 7 pulsanti allo stesso livello (regola ⭐ dei menu: > 5 → tendina).
     // In vista resta l'azione che serve per l'esame, «Prepara i quiz dell'esame» (tutte le unità in programma già spuntate);
-    // avvisi, programma, pausa, ore, ricalcolo ed eliminazione vanno nel menu «⋯ Altre azioni del piano» (aiuto «pianoaltro»).
-    const cop = p.avvisiCopertura && p.avvisiCopertura.length ? p.avvisiCopertura.length : 0;
+    // avvisi, programma, pausa, ore, ricalcolo ed eliminazione vanno nel menu «⋯ Altre azioni del piano» (aiuto «pianoaltro»),
+    // dal 14/12 lo stesso di tutti i piani (voci() qui sotto, menuPiano in 07-generatore).
     return h('span', null,
       p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : (p.vincoliAI && p.vincoliAI.personalizzata ? ' Personalizzata · ' + p.vincoliAI.maxOreGiorno + ' h ' : ' L' + p.livelloIntensita + ' ')) : null,
-      h('button.btn', { 'aria-label': 'Prepara i quiz dell’esame', title: 'Genera i quiz di tutte le unità del piano, in ordine di calendario', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }, '🧩 Prepara i quiz dell’esame'),
-      tendina('⋯', () => [
+      h('button.btn', { 'aria-label': 'Prepara i quiz dell’esame', title: 'Genera i quiz di tutte le unità del piano, in ordine di calendario', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }, '🧩 Prepara i quiz dell’esame'));
+  }
+  /** Redesign Piano (14/12): le azioni dei piani AI entrano nel menu unico «⋯ Altre azioni del piano» (menuPiano, 07-generatore). */
+  function voci(p: PkPianoAI): VoceTendina[] {
+    const nas = Studio.nascosto(p.id), cop = p.avvisiCopertura && p.avvisiCopertura.length ? p.avvisiCopertura.length : 0;
+    return [
         cop ? { testo: '🕳 ' + cop + ' avvisi di copertura', azione: () => adatta(A => A.copertura(p)) } : null,
         p.programma && p.programma.applicato ? { testo: '📋 Programma d’esame', azione: () => adatta(A => A.programma(p)) } : null,
         { testo: nas ? '▶ Riprendi il piano' : '⏸ Pausa del piano', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } },
         { testo: '⚙ Ore e livello', azione: () => adatta(A => A.modifica(p)) },
         { testo: '↻ Ricalcola da oggi', azione: () => adatta(A => void A.ricalcola(p)) },
-        { testo: '🗑 Elimina il piano', pericolo: true, azione: () => adatta(A => void A.elimina(p)) }], 'Altre azioni del piano'));
+        { testo: '🗑 Elimina il piano', pericolo: true, azione: () => adatta(A => void A.elimina(p)) }];
   }
 
   /** U-186 (08/12): limite serale detto sotto «Alle» (creazione e «⚙ Ore e livello»). Si vede solo se «Alle» va oltre le 21:30;
@@ -149,5 +152,5 @@ const PianiAI = (() => {
     return { el, limite: () => oltre() && c.checked ? alle.value : undefined, accendi: () => { c.checked = true; agg(); } };
   }
 
-  return { apri, dopoQuiz, controllaFatica, bottoni, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera, titolo, migraTitoli };
+  return { apri, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera, titolo, migraTitoli };
 })();

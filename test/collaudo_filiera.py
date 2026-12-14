@@ -5,7 +5,7 @@
 # 0 chiamate AI. pdf.js arriva da cdnjs; se la CDN non è raggiungibile (container) PDFJS_DIR indica una copia locale di pdfjs-dist 3.11.174/build.
 import os, re, json, http.server, threading, functools, zlib
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url, classico, azione_piano
 
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
@@ -116,7 +116,7 @@ with sync_playwright() as p:
     pg = pagina(ctx, '2026-11-12T09:00:00+01:00')
     pg.evaluate("Studio.segna('C-3.1.1-1', { fatta: true, punteggio: 0, data: '2026-11-11' })")
     pg.evaluate("UI.studioVista = 'piano'; vai('studio')"); pg.wait_for_timeout(200)
-    pg.click('text=＋ Crea piano'); pg.click('.dialogo button:has-text("Uso le schede")'); pg.wait_for_selector('.gen-passi')
+    azione_piano(pg, 'Crea piano'); pg.click('.dialogo button:has-text("Uso le schede")'); pg.wait_for_selector('.gen-passi')
     for i, d in ((0, '2026-11-22'), (1, '2026-11-13')):
         pg.locator('.visore input[type=date]').nth(i).fill(d); pg.locator('.visore input[type=date]').nth(i).dispatch_event('change')
     pg.click('.segmenti button:has-text("Prima passata")')
