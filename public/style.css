@@ -1075,13 +1075,13 @@ details.personalizza > summary { cursor: pointer; padding: 10px 4px; font-weight
 .pad-concetti { margin: 6px 0; padding-left: 4px; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 /* Redesign blocco 3 (27/11): sfondo a puntini. Fermo dove si studia; fuori dallo studio i puntini vicini al tocco si accendono
    nell'accento e svaniscono (nessun movimento continuo, nessun rAF). --sx/--sy dal pointerdown, data-sfondo da disegna(). */
-@property --raggio { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --sboccia-r { syntax: '<length>'; inherits: false; initial-value: 0px; }   /* 14/12: era --raggio, che azzerava var(--raggio) di schede e riquadri (inherits: false) */
 :root[data-sfondo="fermo"] { --puntino: color-mix(in srgb, var(--testo) 5%, transparent); }
 body::before, body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(circle, var(--puntino) 1px, transparent 1.5px) 0 0 / 22px 22px; }
 body::after { background-image: radial-gradient(circle, var(--accento) 1.6px, transparent 2.1px); opacity: 0;
-  -webkit-mask: radial-gradient(circle at var(--sx, 50%) var(--sy, 50%), black calc(var(--raggio) * .55), transparent var(--raggio));
-  mask: radial-gradient(circle at var(--sx, 50%) var(--sy, 50%), black calc(var(--raggio) * .55), transparent var(--raggio)); }
+  -webkit-mask: radial-gradient(circle at var(--sx, 50%) var(--sy, 50%), black calc(var(--sboccia-r) * .55), transparent var(--sboccia-r));
+  mask: radial-gradient(circle at var(--sx, 50%) var(--sy, 50%), black calc(var(--sboccia-r) * .55), transparent var(--sboccia-r)); }
 :root[data-sfondo="vivo"].tocco body::after { animation: sboccia var(--mv-festa) var(--curva, ease-out); }
 /* R13 A (13/12, utente): lo sfondo cambia con la fase dell'esame (data-fase da disegna(): finale = ultime 2 settimane,
    vigilia = oggi o domani), con una dissolvenza in opacity, poi resta fermo. Dove si studia (sfondo «fermo») non cambia. */
@@ -1089,7 +1089,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 #app::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--fase-tinta); opacity: 0; transition: opacity var(--mv-medio) var(--curva); }
 :root[data-sfondo="vivo"][data-fase="finale"] #app::before, :root[data-sfondo="vivo"][data-fase="vigilia"] #app::before { opacity: 1; }
 :root[data-sfondo="vivo"][data-fase="vigilia"] body::before { opacity: 0; }
-@keyframes sboccia { 0% { opacity: .85; --raggio: 24px; } 100% { opacity: 0; --raggio: 170px; } }
+@keyframes sboccia { 0% { opacity: .85; --sboccia-r: 24px; } 100% { opacity: 0; --sboccia-r: 170px; } }
 @media (prefers-reduced-motion: reduce) { body::after { display: none; } }
 :root[data-animazioni="no"] body::after { display: none; }
 /* Redesign blocco 4 (27/11): Oggi con una sola card in risalto; esami in una riga sotto la data; ritardo in una riga con l'elenco a richiesta. */

@@ -42,5 +42,13 @@ with sync_playwright() as p:
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
     viva = pg.evaluate("[...document.head.querySelectorAll('meta[property^=\"og:\"]')].map(m => m.getAttribute('property'))")
     ok(len(viva) == 10, 'la pagina servita ha i 10 og: nella testa (%d)' % len(viva))
+    # 14/12 (voce 81): un @property con inherits:false sul nome di un token lo azzera fuori da :root (schede a 0 px)
+    r = pg.evaluate("(() => { const c = document.createElement('section'); c.className = 'card'; document.querySelector('#app').appendChild(c); const v = [getComputedStyle(document.documentElement).getPropertyValue('--raggio').trim(), getComputedStyle(c).borderTopLeftRadius]; c.remove(); return v; })()")
+    ok(r[0] not in ('', '0px') and r[1] == r[0], 'le schede usano il token --raggio (radice %s, .card %s)' % tuple(r))
+    import re as _re
+    css = open(os.path.join(RADICE, 'style.css'), encoding='utf-8').read()
+    tok = set(t for b in _re.findall(r':root[^{]*\{([^}]*)\}', css) for t in _re.findall(r'(--[\w-]+)\s*:', b))
+    reg = set(_re.findall(r'@property\s+(--[\w-]+)', css))
+    ok(not (tok & reg), 'nessun @property registra un token di :root (%s)' % ', '.join(sorted(tok & reg)))
     br.close()
 print('TUTTO OK' if not err else '%d FAIL' % len(err))
