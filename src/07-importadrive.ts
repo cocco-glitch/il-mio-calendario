@@ -96,8 +96,10 @@ const ImportaDrive = (() => {
     return Object.keys(out).length ? out : null;
   }
   /** domanda → q, opzioni → o (la corretta per prima), esatta → o[0], spiegazione → e, fonte → r; campi neuro (07-neuro). */
+  /** Fusione F4: «categoria» del file (prioritaria/raffinamento) → cat P/R della domanda, come in Crea quiz. */
+  const cat = (x: { categoria?: string }, d: DomB): DomB => { const c = s(x.categoria); if (c) d.cat = /raffin/i.test(c) ? 'R' : 'P'; return d; };
   function domanda(x: QuizDrive, sk: string, k: string): DomB | null {
-    if ((x as any).motore === 'cervello') return daCervello(x as any, sk, k);
+    if ((x as any).motore === 'cervello') { const d = daCervello(x as any, sk, k); return d && cat(x, d); }
     if (s(x.tipo) && s(x.tipo) !== 'mcq') return altroTipo(x, sk, k);
     const opz = Array.isArray(x.opzioni) ? x.opzioni.map(s) : [];
     const es = Number(x.esatta);
@@ -117,7 +119,7 @@ const ImportaDrive = (() => {
     if (s(x.sottoStep)) d.subtopic = s(x.sottoStep);
     if (s(x.erroreTipico)) d.erroreTipico = s(x.erroreTipico);   // v0.59.2: mostrato nella correzione quando sbagli
     if (s(x.concetto)) d.concetto = s(x.concetto).slice(0, 60);  // blocco 6: padronanza per concetto
-    return d;
+    return cat(x, d);
   }
   /** 04/12 motore unico B3: domanda del cervello (coda dei piani) → DomB come in Crea quiz: 5 opzioni (corretta prima), passi, ew, citazioni. */
   function daCervello(x: any, sk: string, k: string): DomB | null {

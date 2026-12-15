@@ -11,6 +11,8 @@ interface SpecificaGenerazioneQuiz {
   step?: string;
   microstep?: string;
   codiceMateria?: string;
+  /** Fusione F4: entrambi / essenziali / raffinamento (CategoriaQuiz); senza, la preferenza ricordata. */
+  categoria?: CategoriaQ;
   archetipo?: string;
   maxPerBatch?: number;
   maxCaratteriFonte?: number;
@@ -50,7 +52,7 @@ const CodaQuizRunner = (() => {
       argomento: compatta(o && o.argomento || '') || undefined, step: compatta(o && o.step || '') || undefined,
       microstep: compatta(o && o.microstep || '') || undefined, codiceMateria: compatta(o && o.codiceMateria || '').toUpperCase() || undefined,
       archetipo: compatta(o && o.archetipo || '') || undefined, maxPerBatch: intero(o && o.maxPerBatch, 1, 8, LOTTO_DOMANDE),
-      maxCaratteriFonte: intero(o && o.maxCaratteriFonte, 2000, 24000, 12000), ...(o && o.pianoId ? { pianoId: compatta(o.pianoId).slice(0, 80) } : {}) };
+      maxCaratteriFonte: intero(o && o.maxCaratteriFonte, 2000, 24000, 12000), categoria: CategoriaQuiz.valida(o && o.categoria || CategoriaQuiz.attuale()), ...(o && o.pianoId ? { pianoId: compatta(o.pianoId).slice(0, 80) } : {}) };
   }
   function pagineTesto(testo: string, max = 5000): PaginaSorgenteQuiz[] {
     const ps = String(testo || '').replace(/\r/g, '').split(/\n\s*\n/).map(compatta).filter(Boolean), out: PaginaSorgenteQuiz[] = [];
@@ -432,7 +434,7 @@ const CodaQuizRunner = (() => {
       const battito = setInterval(() => { CodaQuiz.rinnovaLease(account, proprietario, Date.now(), 120000).catch(e => console.warn('CodaQuizRunner: rinnovo lease fallito', e)); }, 30000);
       let g: Awaited<ReturnType<typeof CervelloQuiz.daPagine>>;
       try {
-        g = await CervelloQuiz.daPagine({ materia: String(sp.materia || 'Studio'), argomento: String(sp.argomento || sp.materia || 'contenuto fornito'), extra: indicazioni(sp),
+        g = await CervelloQuiz.daPagine({ materia: String(sp.materia || 'Studio'), argomento: String(sp.argomento || sp.materia || 'contenuto fornito'), extra: indicazioni(sp), categoria: sp.categoria,
           nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, pagine, unita: pagineDelLavoro(l), maxOut, budgetPrompt: piano?.caratteri, riprendi,
           chiama: d.chiama ? (m, fase, o) => d.chiama!(m as Array<{ role: string; content: string }>, { ...(o as any), archetipo, fase }) : undefined }, d.passo || (() => undefined));
       } finally { clearInterval(battito); }
@@ -440,7 +442,7 @@ const CodaQuizRunner = (() => {
       const aRisultato = (x: any, i: number): DomAI => ({ id: 'cv-' + lid.slice(-8) + '-' + (batch + 1) + '-' + (i + 1), motore: 'cervello', tipo: x.t === 'fill' ? 'completamento' : 'mcq', livello: x.lv,
         domanda: String(x.q).trim(), opzioni: x.t === 'mcq' ? x.o.map((v: unknown) => String(v).trim()) : undefined, esatta: x.t === 'mcq' ? 0 : undefined,
         risposte: x.t === 'fill' ? (x.a || []).map(String) : undefined, show: x.show, passi: (x.e || []).map(String), spiegazione: (x.e || []).map(String).join('\n'),
-        spiegazioneDistrattori: (x.ew || []).map(String), citazioni: x.cit, fonte: String(x.cit?.[0]?.f || x.r || ''), applicazione: x.applicazione, sottoStep: micro, prov: x._da });   // fornitore:modello che l'ha scritta (resa per modello)
+        spiegazioneDistrattori: (x.ew || []).map(String), citazioni: x.cit, fonte: String(x.cit?.[0]?.f || x.r || ''), applicazione: x.applicazione, sottoStep: micro, categoria: x.cat === 'R' ? 'raffinamento' : 'prioritaria', prov: x._da });   // fornitore:modello che l'ha scritta (resa per modello)
       // 09/12: le gemelle (stessa frase citata e stessa risposta) di una domanda già presente o del lotto si scartano; contano come «doppione»
       const nuove: DomAI[] = [], mot = g.misure.filter(m => m.fase === 'esito').pop()?.motivi;
       for (const q of g.pronte.map(aRisultato)) if ((l.risultati || []).concat(nuove).some(y => CodaQuizQualita.gemella(q, y))) { if (mot) mot.doppione = (mot.doppione || 0) + 1; } else nuove.push(q);

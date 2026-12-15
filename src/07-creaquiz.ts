@@ -24,7 +24,7 @@
 interface MisuraQuiz { fase: string; caratteri: number; uscita?: number; tokIn?: number; tokOut?: number; ms?: number; candidate?: number; revisionate?: number; pronte?: number; riparate?: number; motivi?: Record<string, number>; altri?: string[]; }
 interface DestinazioneQuiz { quiz: QCreato; applicazione?: string; sostituisci?: string; lotto?: boolean; rigenera?: string[] }
 interface SchedaQuiz { micro: string; priorita: string; copertura: string; multiple: number; completamenti: number; }
-interface RichiestaQuiz { pianoSchede?: SchedaQuiz[]; scheda?: number; argomento: string; materia: string; cosa: string; extra: string; testoIncollato?: string; fonti: Trovato[]; nMcq: number; nFill: number; vuotiF?: number; pianoId?: string; voceId?: string; minuti?: number; }
+interface RichiestaQuiz { pianoSchede?: SchedaQuiz[]; scheda?: number; argomento: string; materia: string; cosa: string; extra: string; testoIncollato?: string; fonti: Trovato[]; nMcq: number; nFill: number; vuotiF?: number; categoria?: CategoriaQ; pianoId?: string; voceId?: string; minuti?: number; }
 interface QCreato extends Rec { firmaQD?: string; cursoreFonte?: number; uid?: string; codaId?: string; misure?: MisuraQuiz[]; pianoSchede?: SchedaQuiz[]; type: 'qcreato'; ripresa?: RichiestaQuiz; pianoId?: string; voceId?: string; minuti?: number; titolo: string; materia: string; argomento: string; cosa: string; fonti: { nome: string; id: string; pagine: string; mimeType?: string }[]; testoIncollato?: string; applicazioni?: string[]; domande: DomB[]; daRivedere?: { domanda: DomB; motivo: string; tentativi?: number }[]; creato: string; modelli: string[]; scartate: number; }
 
 /** E (allineamento 06/12): domande per richiesta all'AI, una sola costante per Crea quiz (cervello) e coda dei piani.
@@ -164,6 +164,8 @@ const CreaQuiz = (() => {
       if (r.domande.length > perSessione) for (let i = 0; i < r.domande.length; i += perSessione)
         sessioni.push([String(i + 1), 'Domande ' + (i + 1) + '–' + Math.min(r.domande.length, i + perSessione)]);
       const sessione = selettore(sessioni, '0');
+      // fusione F4: con domande di entrambe le categorie si sceglie quali fare (senza categoria = prioritarie)
+      const kc = CategoriaQuiz.conta(r.domande), filtroCat = selettore([['', 'Tutte (' + r.domande.length + ')'], ['P', 'Solo prioritarie (' + (kc.P + kc.senza) + ')'], ['R', 'Solo raffinamento (' + kc.R + ')']], '');
       const modifica = (d: DomB) => Editor.apri(d, r.id, nuova => {
         if (!nuova) return;
         if (Stato.prendi(r.id)?.updatedAt !== r.updatedAt) { avviso('Riapri il quiz aggiornato.'); return; }
@@ -185,16 +187,17 @@ const CreaQuiz = (() => {
           })) : null,
         ...codaRivedere(),
         r.domande.length ? h('details', null, h('summary', null, 'Anteprima e banca delle domande'),
-          ...r.domande.map(d => h('details', null, h('summary', null, d.q), h('p', null, (d.o || d.a || []).join(' · ')),
+          ...r.domande.map(d => h('details', null, h('summary', null, CategoriaQuiz.chip(d, true), ' ', d.q), h('p', null, (d.o || d.a || []).join(' · ')),
             h('p', null, Array.isArray(d.e) ? d.e.join(' ') : d.e), h('p', null, d.r),
             h('button.chip', { onclick: () => modifica(d) }, 'Modifica domanda'),
             h('button.chip', { onclick: () => generaDomanda(d.applicazione, { domanda: d, motivo: 'Genera una variante dello stesso livello.' }) }, 'Rigenera domanda pronta'))),
           h('button.chip', { onclick: () => QuizApp.esporta(r.domande, 'tutti', r.titolo, Dominio.archetipoMateria(r.materia)) }, 'Esporta quiz')) : null,
         r.domande.length ? h('label', null, 'Modalità', modalita) : null,
         sessioni.length > 1 ? h('label', null, 'Sessione', sessione) : null,
+        kc.R && kc.P + kc.senza ? h('label', null, 'Categoria', filtroCat) : null,
         r.domande.length ? h('button.btn', { onclick: () => { v.chiudi();
-          const inizio = Number(sessione.value);
-          avviaTentativo(r, inizio ? r.domande.slice(inizio - 1, inizio - 1 + perSessione) : r.domande, modalita.value === 'esame' ? 'esame' : 'neuro', ritorno);
+          const inizio = Number(sessione.value), scelte = filtroCat.value ? CategoriaQuiz.filtra(r.domande, filtroCat.value as 'P' | 'R') : r.domande;
+          avviaTentativo(r, inizio ? scelte.slice(inizio - 1, inizio - 1 + perSessione) : scelte, modalita.value === 'esame' ? 'esame' : 'neuro', ritorno);
         } }, 'Inizia con ' + r.domande.length + ' domande pronte') : null));
       return;
     }
@@ -294,6 +297,7 @@ const CreaQuiz = (() => {
     preset.onchange = () => { campiPiano.hidden = preset.value !== 'claude'; if (!campiPiano.hidden) { multiple.value = '12'; completamenti.value = '6'; } };
     const minuti = h('input.campo', { type:'number', min:1, max:480, value: pre.minuti || 20 }) as HTMLInputElement;
     const riferimento = selettore([['','Nessuno'], ...tutti().filter(r => r.domande.length).map(r => [r.id, r.titolo] as [string,string])], '');
+    const categoria = CategoriaQuiz.selettore();   // fusione F4: prioritarie, raffinamento o entrambe (preferenza unica)
     const difficolta = selettore([['', 'Adatta al materiale'], ['base', 'Base'], ['intermedia', 'Intermedia'], ['avanzata', 'Avanzata']], '');
     // 04/12 (intervento 1): i libri vengono dalla Biblioteca (un solo archivio): si apre il quiz dal libro, con indice e pagine
     const libri = libriScelta({ materia: pre.materia });   // U-052 (R10): l'unica sorgente dei libri
@@ -345,7 +349,7 @@ const CreaQuiz = (() => {
       h('details.cq-avanzate', null, h('summary', null, 'Avanzate (facoltative)'),
         h('div', null, h('div.piccolo', null, 'Cosa vuoi'), chips), h('label', null, 'Aiuta la ricerca (facoltativo)', extra),
         h('div.tenue.piccolo', null, '💡 Più l\'argomento è preciso, migliori sono le fonti e le domande: nomina il capitolo o la lezione, aggiungi sinonimi e il nome del libro o del docente.'),
-        h('label', null, 'Risposte multiple', multiple), h('label', null, 'Completamenti', completamenti), h('label', null, 'Difficoltà', difficolta),
+        h('label', null, 'Risposte multiple', multiple), h('label', null, 'Completamenti', completamenti), h('label', null, 'Tipo di domande', categoria), h('label', null, 'Difficoltà', difficolta),
         h('label', null, 'Durata indicativa della sessione (minuti)', minuti), h('label', null, 'Quiz di riferimento per lo stile', riferimento),
         h('label', null, 'Modello dello step', preset), campiPiano, lettore.el)),
       salva: () => {
@@ -370,7 +374,7 @@ const CreaQuiz = (() => {
         const parti = () => {
         const modello = ArchivioQuiz.quiz(riferimento.value);
         const stile = modello?.domande.slice(0, 2).map(d => JSON.stringify({ q:d.q, lv:d.lv, opzioni:d.o, spiegazione:d.e })).join('\n');
-        avvia({ minuti: minuti.valueAsNumber, pianoId: pre.pianoId, voceId: pre.voceId, argomento: arg.value.trim(), materia: mat.value, cosa: ({ misto: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', teoria: 'soprattutto teoria e definizioni (Sbarramento), qualche applicativa', problemi: 'soprattutto problemi con calcoli (Problema), con passaggi numerici completi', trabocchetti: 'soprattutto trabocchetti sugli errori tipici' } as any)[cosa], extra: [extra.value.trim(), stile && 'Esempi solo di stile, verifica il contenuto sulle fonti: ' + stile.slice(0, 3000), difficolta.value && 'Difficoltà ' + difficolta.value].filter(Boolean).join(' · '), testoIncollato: testo.value.trim(), fonti: scelte, pianoSchede, nMcq: nM * (pianoSchede?.length || 1), nFill: nF * (pianoSchede?.length || 1) });
+        avvia({ minuti: minuti.valueAsNumber, pianoId: pre.pianoId, voceId: pre.voceId, argomento: arg.value.trim(), materia: mat.value, cosa: ({ misto: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', teoria: 'soprattutto teoria e definizioni (Sbarramento), qualche applicativa', problemi: 'soprattutto problemi con calcoli (Problema), con passaggi numerici completi', trabocchetti: 'soprattutto trabocchetti sugli errori tipici' } as any)[cosa], extra: [extra.value.trim(), stile && 'Esempi solo di stile, verifica il contenuto sulle fonti: ' + stile.slice(0, 3000), difficolta.value && 'Difficoltà ' + difficolta.value].filter(Boolean).join(' · '), testoIncollato: testo.value.trim(), categoria: CategoriaQuiz.valida(categoria.value), fonti: scelte, pianoSchede, nMcq: nM * (pianoSchede?.length || 1), nFill: nF * (pianoSchede?.length || 1) });
         };
         // D5.8: dialogo dell'app al posto di confirm; il foglio resta aperto finché non confermi
         if (pianoSchede) { const n = pianoSchede.length; void chiedi('Confermi ' + n + ' schede e ' + n * (nM + nF) + ' domande?', [{ testo: 'Genera', valore: 's' }], piano.value).then(r => { if (r) { fs.chiudi(); parti(); } }); return false; }

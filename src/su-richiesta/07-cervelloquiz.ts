@@ -66,7 +66,7 @@ const CervelloQuiz = (() => {
     const T = { type: 'string' }, L = (n: number, m?: number) => ({ type: 'array', items: T, minItems: n, ...(m ? { maxItems: m } : {}) });
     const d = mcq ? { o: L(5, 5), e: L(4), ...(senzaPerche() ? {} : { ew: L(4, 4) }) } : { a: L(1), show: T, e: L(4), ew: L(1) };
     return { type: 'object', required: ['domande'], properties: { applicazioni: L(0), domande: { type: 'array', items: { type: 'object', required: ['cit', 'q', ...Object.keys(d)],
-      properties: { cit: { type: 'array', minItems: 1, maxItems: 2, items: { type: 'object', required: ['s'], properties: { s: { type: 'integer' } } } }, lv: T, q: T, ...d, r: T, applicazione: T } } } } };
+      properties: { cat: { type: 'string', enum: ['P', 'R'] }, cit: { type: 'array', minItems: 1, maxItems: 2, items: { type: 'object', required: ['s'], properties: { s: { type: 'integer' } } } }, lv: T, q: T, ...d, r: T, applicazione: T } } } } };
   }
   /** 05/12 (simulazione studente): l'elenco «già presenti» cresceva a ogni lotto (fino a 40 × ~150 caratteri) e sforava il budget
    *  dei modelli gratuiti («testo troppo lungo»). Nel prompt vanno le ultime, accorciate, entro GIA_MAX; i doppioni li ferma comunque
@@ -77,12 +77,13 @@ const CervelloQuiz = (() => {
     for (let i = gia.length - 1; i >= 0 && out.length < 40; i--) { const q = gia[i].length > 90 ? gia[i].slice(0, 89) + '…' : gia[i]; if (tot + q.length + 3 > max) break; out.unshift(q); tot += q.length + 3; }
     return out;
   }
-  function msgGenera(o: { argomento: string; materia: string; cosa: string; extra: string }, fonti: Fonte[], nMcq: number, nFill: number, gia: string[], applicazioni: string[], feedback = '', fatti = ''): { role: string; content: string }[] {
+  function msgGenera(o: { argomento: string; materia: string; cosa: string; extra: string; categoria?: CategoriaQ }, fonti: Fonte[], nMcq: number, nFill: number, gia: string[], applicazioni: string[], feedback = '', fatti = ''): { role: string; content: string }[] {
     // 10/12 variante B «fatti ancorati»: al posto delle FONTI il blocco dei FATTI già verificati; la citazione la mette l'app dal fatto
     // 11/12 C (variante L, misura su int1: la coda scrive solo multiple): senza completamenti nel lotto le loro regole e lezioni non vanno nel prompt
     // 11/12 notte F (variante L): senza il «perché» dei distrattori (FiltroQuiz.senzaPerche) la regola dell'«ew» resta solo ai completamenti
     const sp = senzaPerche(), regole = (fatti ? FattiQuiz.regole(REGOLE) : REGOLE).map(r => sp && r.startsWith('"ew"') ? 'Completamenti: "ew" = 1 testo con gli errori più probabili; nelle multiple niente "ew".' : r);
-    return [{ role: 'system', content: ('Sei un docente esperto che scrive schede di quiz di ' + o.materia + '. Regole obbligatorie:\n- ' + regole.join('\n- ') + MemoriaIA.linee('quiz', 8) + '\nRispondi SOLO con JSON valido: {"applicazioni":["sottoargomento — azione concreta"],"domande":[{"applicazione","t","lv","q","o","e","ew","a","show","r",' + (fatti ? '"fi"' : '"cit":[{"s"}]') + '}]}.')
+    const elenco = regole.join('\n- ') + '\n- ' + CategoriaQuiz.regola(o.categoria);   // fusione F4: categoria P/R scelta
+    return [{ role: 'system', content: ('Sei un docente esperto che scrive schede di quiz di ' + o.materia + '. Regole obbligatorie:\n- ' + elenco + MemoriaIA.linee('quiz', 8) + '\nRispondi SOLO con JSON valido: {"applicazioni":["sottoargomento — azione concreta"],"domande":[{"applicazione","t","lv","cat","q","o","e","ew","a","show","r",' + (fatti ? '"fi"' : '"cit":[{"s"}]') + '}]}.')
       .replace(/ Per i completamenti[^\n]*|\n- (?:Nei c|C)ompletamenti[^\n]*|"a","show",|"ew",/g, x => nFill || x === '"ew",' && !sp ? x : '') },
       { role: 'user', content: 'ARGOMENTO: ' + o.argomento + '\nCOSA VOGLIO: ' + o.cosa + (o.extra ? '\nINDICAZIONI: ' + o.extra : '') + '\n\nScrivi ' + (nMcq ? nMcq + ' domande a risposta multipla' : '') + (nMcq && nFill ? ' e ' : '') + (nFill ? nFill + ' completamenti' : '') + ' (prima le multiple).'
         + (applicazioni.length ? '\nUsa queste applicazioni, copiando il nome esatto in ogni domanda: ' + JSON.stringify(applicazioni)
@@ -392,7 +393,7 @@ const CervelloQuiz = (() => {
           q: /……|\.\.\.|___/.test(d.q) ? d.q : d.q.replace(/\[\s*…+\s*\]|\(\s*…+\s*\)|_{2,}|…+/, '……') } : {};
         // variante B: la citazione è la frase del fatto (numero «fi», altrimenti lo stesso posto), mai il testo scritto dal modello
         out.push({ ...d, ...fill, cit: citDaNumeri(fq ? [{ s: FattiQuiz.s(fq.fatti, d, i) }] : d.cit, c.fonti), _prov: r.prov, _da: r.prov + (r.modello ? ':' + r.modello : ''), applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
-          t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento' });
+          t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento', ...CategoriaQuiz.decidi(d, o.categoria) });
       }
     };
     // variante L (blocco 5, docs/architettura/quiz-variante-L.md): prima le domande del cantiere (L1–L5, 0 token), poi filtro, cieco (L6) e correzioni
@@ -400,7 +401,7 @@ const CervelloQuiz = (() => {
     // 12/12 (utente): con una quota di sole multiple (la coda: quotaT3) i completamenti entrano fino al 30% della quota; Crea quiz «solo multiple» non li prende.
     // 12/12 (passo 2 del collaudo): nella coda il cantiere legge l'unità intera (c.unita); le pagine citate fuori dal blocco vanno ai revisori dopo la scrittura
     let extra: Fonte[] = [];
-    if (variante() === 'L' && !c.soloApplicazione && await caricaChunk('quiz-cantiere.js', () => typeof CantiereQuiz !== 'undefined').then(() => typeof CantiereQuiz !== 'undefined', () => 0)) {
+    if (variante() === 'L' && !c.soloApplicazione && c.o.categoria !== 'raffinamento' && await caricaChunk('quiz-cantiere.js', () => typeof CantiereQuiz !== 'undefined').then(() => typeof CantiereQuiz !== 'undefined', () => 0)) {
       const { frasi, pag } = numera(c.unita || c.fonti), gia = c.cantiere ||= new Set(c.gia.concat(c.buone.map(d => d.q)).map(n2));   // anche le già provate: un nuovo giro non le ripropone
       const s = CantiereQuiz.scegli(CantiereQuiz.genera(frasi, pag), c.testoFonti, c.unita, q => !gia.has(n2(q)) && !!gia.add(n2(q)), nM, nF, nF ? 0 : Math.floor((c.quotaT3 || 0) * nM));
       ({ nM, nF, extra } = s);
@@ -601,7 +602,7 @@ const CervelloQuiz = (() => {
     // e la coda prosegue fino a maxLotti. Se il modello non ne scrive nessuna resta la pausa con «Riprendi generazione» (test/assistente.py).
     if (!buone.length && !sospese.size && (!destinazione?.lotto || !scartate)) throw new Error('Nessuna domanda ha superato i controlli. Prova con fonti più pertinenti o un argomento più preciso.');
     const id = destinazione?.quiz.id || 'qc-' + uid();
-    const converti = (d: typeof buone[number], i: number): DomB => ({ schedaQuiz: o.scheda, id: id + '-' + (destinazione ? uid() : i + 1), sk: id, applicazione: d.applicazione, t: d.t, lv: d.lv, q: String(d.q).trim(), o: d.t === 'mcq' ? d.o.map((x: string) => String(x).trim()) : undefined,
+    const converti = (d: typeof buone[number], i: number): DomB => ({ ...(d.cat ? { cat: d.cat, catStimata: d.catStimata } : CategoriaQuiz.decidi(d, o.categoria)), schedaQuiz: o.scheda, id: id + '-' + (destinazione ? uid() : i + 1), sk: id, applicazione: d.applicazione, t: d.t, lv: d.lv, q: String(d.q).trim(), o: d.t === 'mcq' ? d.o.map((x: string) => String(x).trim()) : undefined,
       a: d.t === 'fill' ? d.a.map(String) : undefined, show: d.t === 'fill' ? String(d.show || d.a[0]) : undefined, e: d.e.map(String), ew: (d.ew || []).map(String), r: String(d.r || fonti[0].nome),
       cit: d.cit.map((c: {t: string}) => {
         const fonte = fonti.find(f => n2(f.testo).includes(n2(c.t)));
@@ -726,11 +727,11 @@ const CervelloQuiz = (() => {
   }
   /** 04/12 motore unico B3: un lotto della coda dei piani (pagine dell'unità) con lo stesso cervello di Crea quiz:
    *  5 opzioni, correzione passo-passo, ew, citazioni verbatim, controlli locali e revisore cieco. */
-  async function daPagine(x: { materia: string; argomento: string; extra: string; nome: string; id: string; n: number; gia: string[]; feedback?: string;
+  async function daPagine(x: { materia: string; argomento: string; extra: string; categoria?: CategoriaQ; nome: string; id: string; n: number; gia: string[]; feedback?: string;
     pagine: { n: number; testo: string; fileNome?: string; paginaFile?: number }[]; unita?: { n: number; testo: string; fileNome?: string; paginaFile?: number }[]; chiama?: (...p: Parameters<typeof IA.chiedi>) => Promise<any>; maxOut?: number; budgetPrompt?: number; riprendi?: { candidate: any[]; modelli: string[] } },
     passo: (t: string) => void): Promise<EsitoGruppo & { modelli: string[]; provider: string[]; misure: MisuraQuiz[]; cantiere?: string[] }> {
     const intesta = (p: typeof x.pagine[0]) => '[[' + (p.fileNome || x.nome) + ', p. ' + (p.paginaFile || p.n) + ']]\n' + p.testo, testo = x.pagine.map(intesta).join('\n\n');
-    const o: RichiestaQuiz = { argomento: x.argomento, materia: x.materia, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: x.extra, fonti: [], nMcq: x.n, nFill: 0 };
+    const o: RichiestaQuiz = { argomento: x.argomento, materia: x.materia, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: x.extra, categoria: x.categoria, fonti: [], nMcq: x.n, nFill: 0 };
     const c: Cervello = { o, fonti: [{ id: x.id, nome: x.nome, pagine: x.pagine.map(p => p.paginaFile || p.n).join(','), testo }], testoFonti: testo, banca: x.gia.slice(-200), gia: x.gia.slice(-40),
       buone: [], modelli: new Set<string>(), misure: [], specifica: '', applicazioni: [], imparaApplicazioni: true, rilanciaRevisione: true, budgetPrompt: x.budgetPrompt, riprendi: x.riprendi, quotaT3: 0.3,
       unita: x.unita?.map(p => ({ nome: x.nome, id: x.id, pagine: String(p.paginaFile || p.n), testo: intesta(p) })) };

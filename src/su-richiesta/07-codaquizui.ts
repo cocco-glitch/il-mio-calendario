@@ -178,7 +178,7 @@ const CodaQuizUI = (() => {
       return pianoQuantita;
     }
     const calcolaBtn = h('button.chip', { type: 'button', 'aria-label': 'Calcola proposta quantità', onclick: calcolaProposta }, 'Calcola proposta') as HTMLButtonElement;
-    const opzioni = (): SpecificaGenerazioneQuiz => ({ quantita: Number(quantita.value), materia: materia.value, argomento: argomento.value, step: step.value, microstep: idsMicrostep()[0] || microstep.value, ...(pianoScelto ? { pianoId: pianoScelto.id } : {}) });
+    const opzioni = (): SpecificaGenerazioneQuiz => ({ quantita: Number(quantita.value), materia: materia.value, argomento: argomento.value, step: step.value, microstep: idsMicrostep()[0] || microstep.value, categoria: CategoriaQuiz.attuale(), ...(pianoScelto ? { pianoId: pianoScelto.id } : {}) });
 
     // B4: domande del cervello bocciate dal revisore cieco, come la coda di Crea quiz: un pulsante per tutte, dopo 3 giri a mano
     const sospesa = (r: RevisioneDomandaQuiz) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
@@ -372,14 +372,15 @@ const CodaQuizUI = (() => {
       } catch (e) { stato.textContent = String(e instanceof Error ? e.message : e); }
     };
     // D5.5 (pilota): 10 impostazioni visibili → quantità (modalità, numero, intensità) in una sezione piegata, la proposta resta in vista
-    const qta = [h('div.chips', null, modalita, quantita, intensita, calcolaBtn),
+    const catSel = CategoriaQuiz.selettore();   // fusione F4: stessa preferenza di Crea quiz
+    const qta = [h('div.chips', null, modalita, quantita, intensita, calcolaBtn), h('div.chips', null, catSel),
       h('p.piccolo.tenue', null, 'La proposta copre tutto: ogni microstep ha il suo lavoro.')];
     const riassunto = h('summary'), testoQta = () => { riassunto.textContent = 'Quantità: ' + (modalita.value === 'manuale' ? quantita.value + ' domande' : 'automatica') + ', ' + intensita.selectedOptions[0].text.toLowerCase(); };
     [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta)); testoQta();
     const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'),
       h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano,
       h('div.chips', null, materia.el, argomento), aMano,
-      ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]),
+      ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], qta[1], proposta, qta[2]]),
       senza,
       h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'),
       ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
