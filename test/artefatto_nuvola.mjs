@@ -33,11 +33,11 @@ function dbFinto(iniziali = {}) {
 }
 
 function sandbox({ db, locali = [], id = 'u1', proprietario = true, mcp = null, memoria = {} } = {}) {
-  const ls = { ...memoria }, stato = new Map(locali.map(r => [r.id, r])), unioni = [], cambi = [];
+  const ls = { ...memoria }, stato = new Map(locali.map(r => [r.id, r])), unioni = [], cambi = [], avvisi = [];
   const Stato = {
     unisci(est) { unioni.push(est.length); let n = 0; for (const e of est) { if (e.deleted && e.scaduta && !stato.has(e.id)) continue;   // come Stato.unisci: lapidi scadute già ripulite
       const m = stato.get(e.id); if (!m || (e.updatedAt || 0) > (m.updatedAt || 0)) { stato.set(e.id, e); n++; } } return n; },
-    esporta: () => Array.from(stato.values()),
+    esporta: () => Array.from(stato.values()), rec: stato,
   };
   const Drive = { stato: { ultimoSync: 0 }, cambia: (s, m) => cambi.push([s, m]) };
   const utente = { id: async () => id, isOwner: async () => proprietario };
@@ -45,12 +45,14 @@ function sandbox({ db, locali = [], id = 'u1', proprietario = true, mcp = null, 
     console, setTimeout, clearTimeout, Promise, JSON, Date, Math, TextEncoder, Blob, atob, Uint8Array, Error, Object, Array, String, Number, URL, Response,
     localStorage: { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); }, removeItem: k => { delete ls[k]; } },
     claudeRuntime: () => ({ use: async c => (c === 'db' ? db : c === 'user' ? utente : c === 'mcp' ? mcp : null) }),
-    avviso: () => {}, h: () => ({}), riga: () => ({}), Drive,
+    avviso: (m) => avvisi.push(m), h: () => ({}), riga: () => ({}), Drive,
+    // 🟡 2 del ponte: unione.js vero (Riepilogo), caricato come fa caricaChunk nell'app
+    caricaChunk: async (file, pronto) => { if (!pronto()) vm.runInContext(readFileSync('dist/' + file, 'utf8'), ctx); },
   };
   vm.createContext(ctx);
   vm.runInContext(readFileSync('dist/artefatto.js', 'utf8') + '\n;globalThis.__A = Artefatto;', ctx);
   ctx.Stato = Stato;   // dopo il caricamento: niente sync automatica all'avvio nella sandbox
-  return { A: ctx.__A, stato, unioni, cambi, ls, Drive };
+  return { A: ctx.__A, stato, unioni, cambi, ls, Drive, avvisi };
 }
 const C = 'data/users/u1';
 
@@ -187,6 +189,24 @@ await t('Drive: sola lettura (POST, upload, Calendar) e errori del connettore in
   vero(e && /non è collegato a Claude/.test(e.message) && m.chiamate.length === 1, e && e.message);
   const s2 = sandbox({ db: dbFinto().db, mcp: null }); e = null; try { await s2.A.drive('https://www.googleapis.com/drive/v3/files'); } catch (x) { e = x; }
   vero(e && /non è disponibile/.test(e.message), e && e.message);
+});
+
+await t('🟡 2 del ponte: la prima lettura della copia di Claude dice i 4 numeri se porta qualcosa; le sync dopo restano mute', async () => {
+  const f = dbFinto({ [C + '/p1']: { v: 1, r: { x: rec('x', 9), c: rec('c', 1) } } });
+  const s = sandbox({ db: f.db, locali: [rec('c', 1), rec('d', 2)], memoria: { 'imc-nuvola-rec': '1' } });
+  await s.A.sincronizza();
+  vero(s.avvisi.length === 1 && s.avvisi[0] === 'Dalla copia di Claude: 1 nuovo · 0 aggiornati · 1 già presenti.', 'avvisi ' + JSON.stringify(s.avvisi));
+  vero(s.stato.has('x'), 'il record della copia di Claude non è arrivato');
+  f.docs.set(C + '/p2', { v: 1, r: { y: rec('y', 10) } });
+  await s.A.sincronizza();
+  vero(s.stato.has('y') && s.avvisi.length === 1, 'seconda sync: unione muta attesa, avvisi ' + JSON.stringify(s.avvisi));
+});
+
+await t('🟡 2 del ponte: prima lettura senza novità = nessun avviso', async () => {
+  const f = dbFinto({ [C + '/p1']: { v: 1, r: { c: rec('c', 1) } } });
+  const s = sandbox({ db: f.db, locali: [rec('c', 1)], memoria: { 'imc-nuvola-rec': '1' } });
+  await s.A.sincronizza();
+  vero(s.avvisi.length === 0 && s.stato.size === 1, 'avvisi ' + JSON.stringify(s.avvisi));
 });
 
 console.log((ko ? '✗ ' : '') + 'Nuvola ' + ok + '/' + (ok + ko));

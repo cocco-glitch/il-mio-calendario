@@ -263,7 +263,8 @@ const Artefatto = (() => {
         const q = await sp.db.collection('rec').get().catch(() => null);
         if (q && !q.metadata.fromCache) { const v = q.docs.map(d => d.data() as unknown).filter(valido); esterni.push(...v); daRec = v.length + 1; }   // +1: letta anche se vuota
       }
-      if (esterni.length) Stato.unisci(esterni.map(x => JSON.parse(JSON.stringify(x)) as Rec));
+      const v = esterni.map(x => JSON.parse(JSON.stringify(x)) as Rec);   // 🟡 2 del ponte: alla prima lettura e alla migrazione i 4 numeri, se cambia qualcosa
+      if (v.length) if (daRec || !nuvola.ultimo) await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Riepilogo.unisci(v, 'Dalla copia di Claude'), () => Stato.unisci(v)); else Stato.unisci(v);
       if (snap.metadata.fromCache) { segna('attesa', 'Copia di Claude non confermata: riprovo alla prossima modifica.'); return; }
       const miei = Stato.esporta(), locali = new Map(miei.map(x => [x.id, x])), sporchi = new Set<string>();
       for (const x of miei) { const y = agg.get(x.id); if (!y || (x.updatedAt || 0) > (y.updatedAt || 0) || (x.type === 'statq' && JSON.stringify(x) !== JSON.stringify(y))) sporchi.add(paccoDi(x.id)); }

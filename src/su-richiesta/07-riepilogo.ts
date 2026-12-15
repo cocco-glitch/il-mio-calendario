@@ -26,5 +26,11 @@ const Riepilogo = (() => {
     return c.nuovi + (c.nuovi === 1 ? ' nuovo' : ' nuovi') + ' · ' + c.aggiornati + (c.aggiornati === 1 ? ' aggiornato' : ' aggiornati') + ' · '
       + c.presenti + ' già presenti' + (c.saltati ? ' · ' + c.saltati + (c.saltati === 1 ? ' saltato perché modificato' : ' saltati perché modificati') + ' qui dopo' : '');
   }
-  return { conta, frase };
+  /** Unione che si dice solo se cambia qualcosa (allineamento del ponte, 🟡 2: la copia di Claude nell'artefatto). */
+  function unisci(recs: Rec[], chi: string): number {
+    const c = conta(recs), n = Stato.unisci(recs);
+    if (c.nuovi + c.aggiornati) avviso(chi + ': ' + frase(c) + '.', 8000);
+    return n;
+  }
+  return { conta, frase, unisci };
 })();

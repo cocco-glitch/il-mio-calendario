@@ -109,15 +109,16 @@ with sync_playwright() as p:
     pwa.evaluate("Drive.stato.email = 'prova@example.com'; const s = JSON.parse(localStorage.getItem('imc-ponte')); s.t = Date.parse('2026-12-01T09:05:00'); localStorage.setItem('imc-ponte', JSON.stringify(s)); UI.altroSez = 'dati'; vai('altro'); 0")
     pwa.wait_for_selector('[data-ponte]', timeout=10000)
     e = pwa.evaluate("() => ({ riga: document.querySelector('[data-ponte]').textContent, b: [...document.querySelectorAll('section.card button')].map(x => x.textContent), chunk: typeof DrivePwa })")
-    ok(e['chunk'] == 'object' and e['riga'].startswith('Dati per Claude aggiornati il 1/12 alle 09:05') and 'Sincronizza ora' in e['b'] and 'Esci da questo dispositivo' in e['b'],
+    ok(e['chunk'] == 'object' and e['riga'].startswith('Dati per Claude aggiornati il 1/12 alle 09:05') and 'Sincronizza ora' in e['b'] and 'Esci' in e['b'],
        'E scheda della PWA dal chunk drive-pwa.js: riga del ponte, «Sincronizza ora», «Esci» (%s)' % e['riga'][:70])
     pwa.evaluate("Stato.salva({ id: 'pz-i1', type: 'appunto', titolo: 'I1', testo: 'subito' }); 0")
     r = pwa.evaluate("() => Ponte.forse(Date.now(), true)")
     riga = pwa.evaluate("() => document.querySelector('[data-ponte]').textContent")
     ok(r == 'scritto' and riga.startswith('Dati per Claude aggiornati alle '), 'E I1 «subito» scrive anche entro 10 minuti e la riga si aggiorna da sola (%s, %s)' % (r, riga[:45]))
-    # i due pulsanti vanno a capo come prima di I2 (stesse etichette e stesso markup, «Esci da questo dispositivo» è lungo): si controlla che non taglino
-    pos = pwa.evaluate("() => { const b = [...document.querySelectorAll('section.card:has([data-ponte]) .bottoni button')]; return { interi: b.every(x => x.scrollWidth <= x.clientWidth + 1), largo: document.documentElement.scrollWidth }; }")
-    ok(pos['interi'] and pos['largo'] <= 360, 'E a 360 px: pulsanti della PWA col testo intero, niente scorrimento (%s)' % pos)
+    # 🟡 1 del ponte: «Esci» (nome completo per i lettori di schermo) sta sulla riga di «Sincronizza ora»; prima andava a capo
+    pos = pwa.evaluate("() => { const b = [...document.querySelectorAll('section.card:has([data-ponte]) .bottoni button')]; return { interi: b.every(x => x.scrollWidth <= x.clientWidth + 1), righe: new Set(b.map(x => Math.round(x.getBoundingClientRect().top))).size, n: b.length, largo: document.documentElement.scrollWidth }; }")
+    ok(pos['interi'] and pos['righe'] == 1 and pos['n'] == 2 and pos['largo'] <= 360, 'E a 360 px: i 2 pulsanti della PWA su una riga, testo intero, niente scorrimento (%s)' % pos)
+    ok(pwa.get_by_role('button', name='Esci da questo dispositivo', exact=True).count() == 1, 'E «Esci» conserva il nome completo per i lettori di schermo')
     pwa.evaluate("document.querySelector('[data-ponte]').scrollIntoView({ block: 'center' }); 0")
     pwa.screenshot(path=os.path.join(QUI, 'artifacts', 'ponte-pwa-360.png'))
 

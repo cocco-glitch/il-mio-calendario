@@ -244,7 +244,7 @@ with sync_playwright() as p:
 
     # ---------- U-008 (09/12): «Esci soltanto» fa l'ultima sincronizzazione, ferma il timer e non si riprende il token da solo ----------
     pg.wait_for_function("() => { if (!Drive.collegato && Drive.stato.sync !== 'incorso') Drive.login(); return Drive.stato.sync === 'ok'; }", polling=400, timeout=15000)
-    pg.evaluate("UI.altroSez = 'dati'; vai('altro'); 0"); pg.wait_for_selector('button:has-text("Esci da questo dispositivo")')
+    pg.evaluate("UI.altroSez = 'dati'; vai('altro'); 0"); pg.wait_for_selector('button[aria-label="Esci da questo dispositivo"]')
     pg.evaluate("Stato.salva({ id: 'task-u008', type: 'task', updatedAt: 0, titolo: 'Scritto prima di uscire', priorita: 0, fatto: false }); 0")
     pg.wait_for_function("() => Drive.stato.sync === 'attesa'")   # timer della sync (3 s) in sospeso
     n_gis = pg.evaluate('window.__gis.n')
