@@ -61,15 +61,16 @@ const AssistenteAI = (() => {
       case 'risposta': return '💬 ' + a.testo;
     }
   }
+  /** Un evento o un promemoria dell'AI nella forma del riconoscitore locale (07-rapido), per crearlo e descriverlo allo stesso modo. */
+  function rapidoDa(a: Extract<AzioneA, { tipo: 'evento' | 'promemoria' }>): Rapido {
+    const g = giorno(a.data) || inizioGiorno(new Date()), o = a.tipo === 'evento' ? ora(a.inizio) : ora(a.ora);
+    return { tipo: a.tipo === 'evento' ? 'evento' : 'task', titolo: a.titolo, giorno: g, ora: o, fine: a.tipo === 'evento' ? ora(a.fine) : undefined,
+      tuttoIlGiorno: a.tipo === 'evento' ? (!!a.tutto_il_giorno || !o) : false, rrule: (a as any)._rr || ricorrenza(a.ripeti), dataEsplicita: !!a.data } as Rapido;
+  }
   /** Esegue un'azione con le funzioni dell'app. */
   function esegui(a: AzioneA): Rec | null {
     switch (a.tipo) {
-      case 'evento': case 'promemoria': {
-        const g = giorno(a.data) || inizioGiorno(new Date()), o = a.tipo === 'evento' ? ora(a.inizio) : ora(a.ora);
-        const r: Rapido = { tipo: a.tipo === 'evento' ? 'evento' : 'task', titolo: a.titolo, giorno: g, ora: o, fine: a.tipo === 'evento' ? ora(a.fine) : undefined,
-          tuttoIlGiorno: a.tipo === 'evento' ? (!!a.tutto_il_giorno || !o) : false, rrule: (a as any)._rr || ricorrenza(a.ripeti), dataEsplicita: !!a.data } as Rapido;
-        return creaDaRapido(r);
-      }
+      case 'evento': case 'promemoria': return creaDaRapido(rapidoDa(a));
       case 'appunto': { const i = imp() as any; if (a.modo) { i.modoAppunti = a.modo; Stato.salva(i, true); } vai('appunti'); setTimeout(() => apriAppunto(undefined, { titolo: a.titolo, testo: a.testo || '' } as any), 150); return null; }
       case 'mappa': vai('appunti'); apriMappa(undefined, { titolo: a.titolo }); return null;
       case 'quiz': CreaQuiz.perArgomento(a.argomento || '', a.materia); return null;
@@ -139,19 +140,41 @@ const AssistenteAI = (() => {
     }
     return out.slice(0, 6);
   }
+  // U-060/U-063: chiesto da Oggi, un promemoria senza data scade oggi (come il «＋» e l'aggiunta rapida), se no in Oggi non si vedrebbe
+  const daOggi = (a: AzioneA) => { if (a.tipo === 'promemoria' && !a.data && !a.ripeti && UI.scheda === 'oggi') a.data = ymd(oggi()); return a; };
+  /** 15/12 (voce 113, scheda docs/scouting/2026-12-15-promemoria-eventi-ai.md): Claude c'è (artefatto o chiave) e la rete pure. */
+  const conClaude = () => IA.claude && navigator.onLine;
+  /** 15/12 (voce 113): eventi e promemoria li legge Claude. La lettura locale (07-rapido) resta: anteprima mentre si scrive,
+   *  controllo delle date a 0 token e riserva se l'AI non c'è, tace oltre 5 s o risponde altro. Stesse date (o il locale senza data):
+   *  vale Claude, senza domande. Date o ore diverse, o una data passata o oltre un anno: si sceglie con un tocco.
+   *  Più cose nella stessa frase: il foglio a caselle dell'assistente ('foglio'). null = nessuna scelta, nulla da creare. */
+  async function leggi(frase: string, loc: Rapido): Promise<Rapido | 'foglio' | null> {
+    if (!conClaude()) return loc;
+    let az: AzioneA[] = [];
+    try { az = await Promise.race([capisci(frase), new Promise<never>((_, ko) => setTimeout(() => ko(Error('tempo')), 5000))]); } catch { /* riserva */ }
+    const cal = az.filter(a => a.tipo === 'evento' || a.tipo === 'promemoria') as Extract<AzioneA, { tipo: 'evento' | 'promemoria' }>[];
+    if (!cal.length) return { ...loc, ai: false };
+    if (az.length > 1) { az.forEach(daOggi); proponi(frase, az); return 'foglio'; }
+    const ai = { ...rapidoDa(daOggi(cal[0]) as typeof cal[0]), ai: true }, d = (r: Rapido) => r.dataEsplicita ? ymd(r.giorno) : '', o = (r: Rapido) => r.ora ? r.ora.join(':') : '';
+    const lontano = piuGiorni(oggi(), 366) < ai.giorno || ai.giorno < oggi();
+    if (!lontano && (!d(loc) || !d(ai) || d(loc) === d(ai)) && (o(loc) === o(ai) || !o(loc) && !loc.dataEsplicita)) return ai;
+    const s = await scegliTra('Claude e la lettura veloce non coincidono: quale è giusta?',
+      [{ testo: '✨ Claude · ' + descriviRapido(ai), valore: 'ai' }, { testo: 'Lettura veloce · ' + descriviRapido(loc), valore: 'loc' }], '«' + frase.slice(0, 80) + '»');
+    if (s === 'loc') MemoriaIA.nota('assistente', 'lezione', 'data-' + norm(frase).slice(0, 40), 'Per «' + frase.slice(0, 80) + '» l\'utente voleva: ' + descriviRapido(loc) + ', non ' + descriviRapido(ai));
+    return s === 'ai' ? ai : s === 'loc' ? { ...loc, ai: false } : null;
+  }
   /** Mostra le azioni capite e le esegue: subito quelle innocue, con un tocco quelle che creano qualcosa. */
   async function chiedi(frase: string): Promise<void> {
     const pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), h('span.audio-stato', null, 'Capisco «' + frase.slice(0, 40) + '»…'));
     radice().appendChild(pill);
     let az: AzioneA[] = [], errore = '';
-    // v0.44: prima gli algoritmi locali (zero token, immediati); l'AI solo per il resto
+    // v0.44: prima gli algoritmi locali (zero token, immediati); l'AI solo per il resto.
+    // 15/12 (voce 113): con Claude anche eventi e promemoria li legge l'AI; la lettura locale resta la riserva se l'AI non risponde
     const loc = Locale.capisci(frase) as AzioneA[] | null;
-    if (loc) az = loc;
+    if (loc && !(conClaude() && loc.some(a => a.tipo === 'evento' || a.tipo === 'promemoria'))) az = loc;
     else if (!IA.unaChiave) errore = 'manca la chiave AI (Altro › Studio e AI › Spiegazioni AI: Claude)';
-    else { try { az = await capisci(frase); } catch (e) { errore = IA.leggibile(e); } }
+    else { try { az = await capisci(frase); } catch (e) { errore = IA.leggibile(e); } if (!az.length && loc) az = loc; }
     pill.remove();
-    // U-060/U-063: chiesto da Oggi, un promemoria senza data scade oggi (come il «＋» e l'aggiunta rapida), se no in Oggi non si vedrebbe
-    const daOggi = (a: AzioneA) => { if (a.tipo === 'promemoria' && !a.data && !a.ripeti && UI.scheda === 'oggi') a.data = ymd(oggi()); return a; };
     az.forEach(daOggi);
     if (!az.length) {
       // mai un vicolo cieco: propongo le interpretazioni più probabili con un tocco
@@ -164,6 +187,10 @@ const AssistenteAI = (() => {
     }
     const innocue = az.every(a => ['apri', 'cerca', 'quiz', 'carte', 'studia_ora', 'quiz_creati', 'pacchetti', 'lezione_audio'].includes(a.tipo)) && az.length === 1;
     if (innocue) { esegui(az[0]); MemoriaIA.nota('assistente', 'esempio', frase, { data: ymd(new Date()), azioni: az }); return; }
+    proponi(frase, az);
+  }
+  /** Le azioni capite in un foglio a caselle: ciascuna si toglie con un tocco, «Fai» crea quelle spuntate. */
+  function proponi(frase: string, az: AzioneA[]): void {
     const risposte = az.filter(a => a.tipo === 'risposta') as { tipo: 'risposta'; testo: string }[], fare = az.filter(a => a.tipo !== 'risposta');
     const scelte = fare.map(() => true);
     foglio({ titolo: '✨ Assistente', etichettaSalva: fare.length ? 'Fai' : 'Ok', corpo: h('div.modulo', null,
@@ -179,5 +206,5 @@ const AssistenteAI = (() => {
         disegna();
       } });
   }
-  return { chiedi, capisci, esegui, descrivi, AZIONI };
+  return { chiedi, capisci, esegui, descrivi, leggi, AZIONI };
 })();

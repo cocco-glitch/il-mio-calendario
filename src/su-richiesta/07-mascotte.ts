@@ -124,11 +124,15 @@ const Mascotte = (() => {
   const rispostaLocale = (f: string) => [typeof Aiuti !== 'undefined' && Aiuti.simile(f), 'Per tutto il resto mi serve una chiave AI: Altro › Studio e AI › Spiegazioni AI › Claude.'].filter(Boolean).join('\n\n');
   async function invia(testo: string): Promise<void> {
     const f = testo.trim(); if (!f) return; messaggio('io', f); if (campo) campo.value = ''; mostra();
-    const r = rapidoPer(f);
-    if (r) {   // eventi e promemoria: come il campo di Oggi (stessa lettura, in Oggi senza data = per oggi), subito e annullabili
+    const r0 = rapidoPer(f);
+    if (r0) {   // eventi e promemoria: come il campo di Oggi (stessa lettura, in Oggi senza data = per oggi), subito e annullabili
       // 15/12 (voce 109): una sola conferma, nel messaggio di Wind; l'avviso «Creato…» la copriva e ripeteva la stessa cosa.
       // Annulla e Modifica come nel campo di Oggi, con i pulsanti della scheda-azione di Wind.
-      const rec = creaDaRapido(r), m = messaggio('lei', 'Fatto: ' + descriviRapido(r) + '.'); umore('felice');
+      // 15/12 (voce 113): la frase la legge Claude con l'interprete dell'assistente (Assistente.leggi), non con il prompt lungo di Wind
+      const m = messaggio('lei', '…'); umore('pensa');
+      const r = await Assistente.leggi(f, r0);
+      if (!r || r == 'foglio') { m.textContent = r ? 'Nella frase ci sono più cose: scegli nel foglio quali creare.' : 'Non ho creato nulla.'; umore('neutra'); return; }
+      const rec = creaDaRapido(r); m.textContent = 'Fatto: ' + descriviRapido(r) + (r.ai == false ? ' (letto senza AI)' : '') + '.'; umore('felice');
       const apri = (): void => { const a = Stato.prendi<Rec>(rec.id); if (a && !a.deleted) { if (a.type === 'task') apriTask(a as Task); else apriEvento(a as Evento); } };
       m.append(h('div.bottoni', null, h('button.btn-testo', { type: 'button', onclick: () => { Stato.elimina(rec.id); m.textContent = 'Annullato: «' + r.titolo + '» non c\'è più.'; } }, 'Annulla'),
         h('button.btn-testo', { type: 'button', onclick: apri }, 'Modifica'))); return;

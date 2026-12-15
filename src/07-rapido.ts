@@ -16,6 +16,8 @@ interface Rapido {
   rrule?: Ricorrenza;
   categoriaId?: string;
   dataEsplicita: boolean;
+  /** 15/12 (voce 113): letto da Claude (true) o dalla riserva locale perché l'AI non ha risposto (false); assente = solo locale */
+  ai?: boolean;
 }
 
 const GIORNI_IT: Record<string, number> = { lun: 0, lunedi: 0, mar: 1, martedi: 1, mer: 2, mercoledi: 2, gio: 3, giovedi: 3, ven: 4, venerdi: 4, sab: 5, sabato: 5, dom: 6, domenica: 6 };
@@ -148,8 +150,8 @@ function campoRapido(): HTMLElement {
   const anteprima = h('div.rapido-anteprima');
   const invia = () => {
     const f = campo.value.trim(); if (!f) { campo.focus(); anteprima.textContent = ESEMPIO; return; } bozzaRapido = '';   // U-143: ✨ a vuoto spiega cosa scrivere
-    const r = rapidoPer(f); if (r) { const rec = creaDaRapido(r); campo.value = ''; anteprima.textContent = ''; const apri = (): void => { const att = Stato.prendi<Rec>(rec.id); if (att && !att.deleted) { if (att.type === 'task') apriTask(att as Task); else apriEvento(att as Evento); } };
-      avviso('Creato: ' + descriviRapido(r), 7000, apri, [{ testo: 'Annulla', fn: () => { Stato.elimina(rec.id); avviso('Annullato.'); } }, { testo: 'Modifica', fn: apri }]); return; }
+    const r0 = rapidoPer(f); if (r0) { campo.value = ''; anteprima.textContent = IA.claude ? 'Claude legge…' : ''; void Assistente.leggi(f, r0).then(r => { anteprima.textContent = ''; if (!r || r == 'foglio') return; const rec = creaDaRapido(r), apri = (): void => { const att = Stato.prendi<Rec>(rec.id); if (att && !att.deleted) { if (att.type === 'task') apriTask(att as Task); else apriEvento(att as Evento); } };
+      avviso('Creato: ' + descriviRapido(r) + (r.ai == false ? ' (senza AI)' : ''), 7000, apri, [{ testo: 'Annulla', fn: () => { Stato.elimina(rec.id); avviso('Annullato.'); } }, { testo: 'Modifica', fn: apri }]); }); return; }
     campo.value = ''; anteprima.textContent = ''; Assistente.chiedi(f);
   };
   const campo = h('input.rapido', { type: 'text', placeholder: 'Chiedi o aggiungi…', 'aria-label': 'Chiedi o aggiungi', enterKeyHint: 'go', autocomplete: 'off',

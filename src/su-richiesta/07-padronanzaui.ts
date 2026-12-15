@@ -37,7 +37,7 @@ const PadronanzaUI = (() => {
     // A108: concetto → pagina citata da una sua domanda (stesso controllo di libro, file e versione del quiz)
     const rif = (x: RigaMatrice) => b.domande.find(d => x.ids.includes(d.id) && d.sourceRef)?.sourceRef;
     async function pagina(r: SourceRefN): Promise<void> {
-      try { await apriPaginaCitata(t.pk, t.m, t.micro, t.s, r); } catch (e) { avviso(e instanceof Error ? e.message : String(e)); }
+      try { await caricaStudioVerifica(); await apriPaginaCitata(t.pk, t.m, t.micro, t.s, r); } catch (e) { avviso(e instanceof Error ? e.message : String(e)); }
     }
     const buchi = righe.filter(x => x.buco && x.buco !== 'senza_pagine').length, ai = !t.pk.proprio && !Dominio.senzaAI();
     sk.replaceWith(arrivato(stato)); arrivato(ul);

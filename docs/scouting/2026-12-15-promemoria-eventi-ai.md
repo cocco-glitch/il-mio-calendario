@@ -60,7 +60,7 @@ Un effetto «medio» in una meta-analisi (d ≈ 0,5) significa che il gruppo tra
 |---|---|---|---|---|
 | A. Solo locale (oggi) | titoli sbagliati su frasi libere (voce 109) [dato nostro] | 0 | 0 | ogni frase nuova = regola nuova, contro la regola dell'universalità |
 | B. Solo AI, senza riserva | frasi libere lette bene [B, con data nel prompt] | ~3 | 1 chiamata «rapide» per frase | offline o AI lenta = promemoria perso |
-| **C. AI che decide + locale come anteprima e riserva** | come B, più nessuna perdita | **~7 ±30%** | 1 chiamata per frase; PWA con chiave ≈ 0,00012 $ a frase (800 in + 80 out su Haiku 5.5, stima) | 1–2 s di attesa; discordanze da mostrare |
+| **C. AI che decide + locale come anteprima e riserva** | come B, più nessuna perdita | **~7 ±30%** | 1 chiamata per frase; PWA con chiave ≈ 0,00012 $ a frase su Haiku 5.5, **0,0034 $ su Opus 5.5, il predefinito** (vedi «Correzione») | 1–2 s di attesa; discordanze da mostrare |
 | D. PWA: frase in coda finché non si apre l'artefatto | AI anche senza chiave | ~5 in più (dipende dal ponte parte 3) | 0 nella PWA | il promemoria «tra un'ora» può scattare quando nessuno ha aperto l'artefatto; doppioni tra coda e locale |
 
 ## Proposta di fusione
@@ -101,8 +101,34 @@ Totale ~7 h ±30% (P1–P5), in 2 sessioni.
 ## Decisioni per l'utente
 
 1. **Conferma:** subito con Annulla se Claude e il locale concordano, foglio di scelta solo se discordano *(consigliata)*; oppure sempre l'anteprima con «Aggiungi», come Todoist Ramble (+1 tocco a ogni promemoria); oppure sempre subito, senza foglio.
-2. **PWA:** senza chiave il locale, con la chiave Claude l'AI, a circa 0,0001 $ per frase (stima) *(consigliata)*; oppure la PWA sempre e solo locale.
+2. **PWA:** senza chiave il locale, con la chiave Claude l'AI, a circa 0,0001 $ per frase (stima su Haiku; **corretta sotto: 0,0034 $ con Opus, il modello predefinito**) *(consigliata)*; oppure la PWA sempre e solo locale.
 3. **Attesa massima prima della riserva locale:** 5 s *(consigliata: la misura dice 1–2 s, 5 s copre i picchi)*; oppure 3 s o 8 s.
+
+## Decisioni dell'utente (15/12, sera)
+
+1. Conferma: **solo se le letture discordano** (giorno o ora diversi, data passata o oltre un anno, più cose nella frase).
+2. PWA: **AI solo con la chiave Claude**, senza chiave la lettura locale.
+3. Riserva locale dopo **5 s**.
+
+### Correzione del costo nella PWA, misurata dopo la decisione
+
+Nella valutazione avevo stimato il costo su Haiku 5.5. Il fornitore Claude della PWA (`07-aiclaude.ts:23`) usa invece il modello scelto dall'utente, che di predefinito è **Opus 5.5** (4 $/M in ingresso, 20 $/M in uscita, sforzo `low` per il ruolo veloce). Il prompt dell'interprete misurato nel test è di 1.957 caratteri, circa 560 token (a 3,5 caratteri per token, stima); l'uscita è di circa 60 token.
+
+| Modello | Costo per frase (stima) | 10 frasi al giorno, 30 giorni |
+|---|---|---|
+| Opus 5.5 (predefinito) | 560 × 4 + 60 × 20 = **≈ 0,0034 $** | ≈ 1,0 $ |
+| Haiku 5.5 | 560 × 0,1 + 60 × 0,5 = ≈ 0,00009 $ | ≈ 0,03 $ |
+
+Nell'artefatto la spesa resta 0 $: `sample` consuma il piano Claude. Proposta all'utente, da confermare: nella PWA il ruolo `veloce` usa Haiku (vale anche per le risposte di Wind).
+
+## Esito (P1–P5, commit della voce 116)
+
+- **Un solo punto nuovo**, `AssistenteAI.leggi(frase, locale)` in `assistente.js`, usato dal campo di Oggi (`src/07-rapido.ts:153`) e da Wind (`su-richiesta/07-mascotte.ts:127`). In app.js resta il ramo `Assistente.leggi`, che usa la lettura locale se manca Claude o la rete, o se il chunk non arriva. L'assistente (`chiedi`) manda a Claude anche le frasi «creami un promemoria…».
+- **Controllo a 0 token:** date confrontate per campo (giorno e ora), non per parola. La scelta mostra a parole «✨ Claude · …» e «Lettura veloce · …»; la scelta locale diventa una lezione in `MemoriaIA`.
+- **Test** `test/promemoria_ai.py`, 31 controlli, 10 s, Chromium a 360 px:
+  - PWA con l'API Anthropic simulata: senza chiave, date uguali, date diverse (scelta Claude e scelta locale), data passata, Annulla, 5 s senza risposta, risposta senza evento, due cose nella frase, rete assente, assistente, Wind;
+  - artefatto con `sample` finto: livello `quick`, una chiamata.
+- **Non provato dal vivo:** il tempo vero di `sample` con questo prompt e la qualità delle letture su 30 frasi reali (criterio di fatto). Lo prova l'utente nell'artefatto.
 
 ## Fonti
 

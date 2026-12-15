@@ -12,6 +12,8 @@ const Assistente = (() => {
     () => avviso('L\'assistente non si è caricato: serve la connessione la prima volta.', 10000, undefined, [{ testo: 'Riprova', fn: () => { void chiedi(frase); } }]));
   /** Traduce la frase in azioni con l'AI (nel chunk). */
   const capisci = (frase: string): Promise<AzioneA[]> => carica().then(() => AssistenteAI.capisci(frase));
+  /** 15/12 (voce 113): eventi e promemoria li legge Claude (nel chunk); senza Claude o rete, o se il chunk non arriva, la lettura locale. */
+  const leggi = (f: string, r: Rapido): Promise<Rapido | 'foglio' | null> => IA.claude && navigator.onLine ? carica().then(() => AssistenteAI.leggi(f, r), () => r) : Promise.resolve(r);
   /** Una frase è «da calendario veloce» se ha una data o un orario chiari (la gestisce 07-rapido, offline). */
   function eRapida(f: string): boolean {
     const n = norm(f), r = interpreta(f);
@@ -21,5 +23,5 @@ const Assistente = (() => {
     if ((Locale.capisci(f) || []).length > 1) return false;
     return !!(r.ora || r.dataEsplicita || r.rrule || r.tipo === 'task');
   }
-  return { chiedi, capisci, eRapida };
+  return { chiedi, capisci, eRapida, leggi };
 })();
