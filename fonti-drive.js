@@ -29,16 +29,16 @@ const FontiStudioDrive = (() => {
     const PARTE = 9e6, FORMATO = 'imc-testo-1';
     const prefisso = (f) => 'testo-' + f.id + '-' + sha256Hex(f.modificato).slice(0, 8);
     const nomeParte = (f, i) => prefisso(f) + (i ? '.p' + (i + 1) : '') + '.json';
-    function dividi(pagine) {
+    function dividi(voci) {
         const out = [], enc = new TextEncoder();
         let cur = [], da = 0, peso = 200;
-        pagine.forEach((p, i) => { const b = enc.encode(JSON.stringify(p)).length + 1; if (cur.length && peso + b > PARTE) {
-            out.push({ da, pagine: cur });
+        voci.forEach((p, i) => { const b = enc.encode(JSON.stringify(p)).length + 1; if (cur.length && peso + b > PARTE) {
+            out.push({ da, voci: cur });
             cur = [];
             da = i;
             peso = 200;
         } cur.push(p); peso += b; });
-        out.push({ da, pagine: cur });
+        out.push({ da, voci: cur });
         return out;
     }
     async function leggiTesto(f) {
@@ -70,7 +70,7 @@ const FontiStudioDrive = (() => {
         const cart = await Drive.sottocartella('Testi'), vecchi = (await Drive.cerca('testo-' + f.id + '-')).filter(x => x.name.startsWith('testo-' + f.id + '-'));
         const parti = dividi(pagine);
         for (let i = 0; i < parti.length; i++) {
-            const corpo = { formato: FORMATO, id: f.id, modificato: f.modificato, parte: i, parti: parti.length, da: parti[i].da, pagine: parti[i].pagine };
+            const corpo = { formato: FORMATO, id: f.id, modificato: f.modificato, parte: i, parti: parti.length, da: parti[i].da, pagine: parti[i].voci };
             const stesso = vecchi.find(x => x.name === nomeParte(f, i)) || vecchi.find(x => /\.json$/.test(x.name) && (i ? x.name.includes('.p' + (i + 1) + '.') : !/\.p\d+\.json$/.test(x.name)));
             await Drive.carica(nomeParte(f, i), cart, JSON.stringify(corpo), 'application/json', stesso && stesso.id);
         }
@@ -117,4 +117,121 @@ const FontiStudioDrive = (() => {
         return { n: conPdf.filter(l => l.pdf.every(p => p.id && p.driveModificato && nomi.has(nomeParte({ id: p.id, modificato: p.driveModificato }, 0)))).length, di: conPdf.length };
     }
     return { trova, identifica, testo, dividi, leggiTesto, salvaTesto, salvato, alPosto, vista, leggibili };
+})();
+
+const Ponte = (() => {
+    const FORMATO = 'imc-ponte-1', OGNI = 6e5, KS = 'imc-ponte', KL = 'imc-ponte-letto';
+    const nome = (i) => 'dati.p' + (i + 1) + '.json';
+    const delPonte = (f) => /^dati\.p\d+\.json$/.test(f.name);
+    const leggi = (k) => { try {
+        return JSON.parse(localStorage.getItem(k) || '{}') || {};
+    }
+    catch (_) {
+        return {};
+    } };
+    const ricorda = (k, v) => { try {
+        localStorage.setItem(k, JSON.stringify(v));
+    }
+    catch (_) { } };
+    async function impronta(t) {
+        const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+        return Array.from(new Uint8Array(d)).map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+    let inCorso = false, timer = 0;
+    async function forse(ora = Date.now()) {
+        if (IN_ARTEFATTO || !Drive.collegato)
+            return 'spento';
+        const s = leggi(KS), resto = (Number(s.t) || 0) + OGNI - ora;
+        if (resto > 0 || inCorso) {
+            if (!timer)
+                timer = setTimeout(() => { timer = 0; void forse(); }, Math.max(resto, 6e4));
+            return 'attesa';
+        }
+        inCorso = true;
+        try {
+            const records = Stato.esporta(), firma = await impronta(JSON.stringify(records));
+            if (firma === s.firma) {
+                ricorda(KS, { ...s, t: ora });
+                return 'uguale';
+            }
+            const cart = await Drive.sottocartella('ponte'), esistenti = await Drive.elencaTutti(cart);
+            const parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString();
+            for (const i of [...parti.keys()].slice(1).concat(0)) {
+                const corpo = { formato: FORMATO, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci };
+                const f = esistenti.find(x => x.name === nome(i));
+                await Drive.carica(nome(i), cart, JSON.stringify(corpo), 'application/json', f && f.id);
+            }
+            ricorda(KS, { t: ora, firma, parti: parti.length });
+            return 'scritto';
+        }
+        catch (e) {
+            console.warn('[Ponte] dati non scritti su Drive', e);
+            return 'errore';
+        }
+        finally {
+            inCorso = false;
+        }
+    }
+    async function parti(fs, p1) {
+        const prima = JSON.parse(await Drive.scaricaTesto(p1.id)), records = [];
+        if (prima.formato !== FORMATO || prima.parte !== 0 || !(prima.parti >= 1))
+            throw Error('Il file dei dati della PWA su Drive non è leggibile (formato diverso).');
+        for (let i = 0; i < prima.parti; i++) {
+            const f = i ? fs.find(x => x.name === nome(i)) : p1;
+            if (!f)
+                return null;
+            const p = i ? JSON.parse(await Drive.scaricaTesto(f.id)) : prima;
+            if (p.formato !== FORMATO || p.serie !== prima.serie || p.parte !== i || p.da !== records.length || !Array.isArray(p.records))
+                return null;
+            records.push(...p.records);
+        }
+        return { records, prima };
+    }
+    async function aggiorna(forza = false) {
+        for (let giro = 0;; giro++) {
+            const fs = (await Drive.cerca('dati.p')).filter(delPonte), p1 = fs.find(f => f.name === nome(0));
+            if (!p1)
+                return { stato: 'assente', cambiati: 0, totale: 0, salvatoIl: '' };
+            const l = leggi(KL);
+            if (!forza && l.id === p1.id && l.m === p1.modifiedTime)
+                return { stato: 'uguale', cambiati: 0, totale: 0, salvatoIl: String(l.quando || '') };
+            const x = await parti(fs, p1);
+            if (!x) {
+                if (giro < 1)
+                    continue;
+                throw Error('La PWA sta aggiornando i dati su Drive: riprova tra un minuto.');
+            }
+            const valido = (r) => !!r && typeof r.id === 'string' && typeof r.type === 'string';
+            const cambiati = Stato.unisci(x.records.filter(valido));
+            ricorda(KL, { id: p1.id, m: p1.modifiedTime, quando: x.prima.salvatoIl });
+            if (cambiati)
+                Drive.programma();
+            return { stato: 'letto', cambiati, totale: x.records.length, salvatoIl: x.prima.salvatoIl };
+        }
+    }
+    const data = (iso) => { const d = new Date(iso); return isNaN(+d) ? '' : ' (salvati il ' + d.toLocaleString('it-IT', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ')'; };
+    async function daPwa(tocco) {
+        try {
+            const e = await aggiorna(tocco);
+            if (e.stato === 'assente') {
+                if (tocco)
+                    avviso('Nessun dato della PWA su Drive: apri l’app dal sito, collega Drive e aspetta la sincronizzazione.', 8000);
+                return;
+            }
+            if (e.stato === 'uguale') {
+                if (tocco)
+                    avviso('Già aggiornato con la PWA' + data(e.salvatoIl) + '.');
+                return;
+            }
+            if (tocco || e.cambiati)
+                avviso((e.cambiati ? e.cambiati + (e.cambiati === 1 ? ' elemento nuovo o aggiornato' : ' elementi nuovi o aggiornati') : 'Nessuna novità') + ' dalla PWA' + data(e.salvatoIl) + '.', 6000);
+        }
+        catch (err) {
+            if (tocco)
+                avviso(String(err?.message || err).slice(0, 200), 8000);
+            else
+                console.warn('[Ponte] dati della PWA non letti', err);
+        }
+    }
+    return { forse, aggiorna, daPwa, nome, FORMATO, OGNI };
 })();

@@ -2693,6 +2693,7 @@ const Drive = (() => {
             stato.ultimoSync = Date.now();
             LS.set('ultimoSync', stato.ultimoSync);
             cambia('ok');
+            void caricaFontiDrive().then(() => Ponte.forse(), () => 0);
             if (typeof GCal !== 'undefined' && GCal.attivo())
                 GCal.allinea().catch(e => { if (String(e.message).includes('403') || String(e.message) === 'NOLOGIN')
                     cambia('attesa', 'Tocca per autorizzare Google Calendar.');
@@ -7797,7 +7798,7 @@ const Dominio = (() => {
             localStorage.removeItem(CHIAVE_ONBOARDING_SALTATO);
     }
     catch (e) {
-        console.warn('Onboarding: preferenza locale non disponibile', e);
+        console.warn('Onboarding: preferenza non salvata', e);
     } };
     function serveBenvenuto() {
         if (navigator.webdriver || wizardAperto || ruolo() !== 'ospite' || onboardingSaltato())
@@ -14283,7 +14284,7 @@ const Banca = (() => {
             }
             catch (e) {
                 if (prova) {
-                    console.warn('Banca: spazio esaurito, la scheda si riestrae la prossima volta', e);
+                    console.warn('Banca: spazio esaurito', e);
                     return;
                 }
                 potaCopie(k, MAX_COPIE / 2, MAX_BYTE / 2);
@@ -18762,7 +18763,7 @@ function mascotteAccesa() {
     catch (_) { }
     return v === '1' || (v !== '0' && (!navigator.webdriver || !!window.__mascotteAuto));
 }
-const BUILD = 'mxouivi8';
+const BUILD = 'mxox74wp';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());

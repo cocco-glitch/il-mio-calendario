@@ -474,9 +474,9 @@ const Artefatto = (() => {
         }
     }
     function schedaDrive(box) {
-        box.replaceChildren(h('div.tenue.piccolo', null, 'I dati si copiano nella tua area privata di Claude: li vedi solo tu, anche da un altro dispositivo con lo stesso account Claude.'), h('div.tenue.piccolo', null, 'Google Drive si legge dal connettore di Claude: sola lettura, file fino a 10 MB. Backup giornaliero, PDF e audio su Drive solo dall\'app installata.'), h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => void sincronizza() }, 'Copia ora'), h('button.btn.neutro', { type: 'button', onclick: () => void provaDrive() }, 'Prova Drive')));
+        box.replaceChildren(h('div.tenue.piccolo', null, 'I dati si copiano nella tua area privata di Claude: li vedi solo tu, anche da un altro dispositivo con lo stesso account Claude.'), h('div.tenue.piccolo', null, 'Google Drive si legge dal connettore di Claude: sola lettura, file fino a 10 MB. I dati della PWA arrivano da lì (la PWA li salva al massimo ogni 10 minuti). Backup giornaliero, PDF e audio su Drive solo dall\'app installata.'), h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => void sincronizza() }, 'Copia ora'), h('button.btn.neutro', { type: 'button', onclick: () => void provaDrive() }, 'Prova Drive')), h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => void caricaFontiDrive().then(() => Ponte.daPwa(true)) }, 'Aggiorna dalla PWA')));
     }
     if (typeof Stato !== 'undefined' && claudeRuntime())
-        setTimeout(() => { void sincronizza(); }, 1500);
+        setTimeout(() => { void sincronizza().then(caricaFontiDrive).then(() => Ponte.daPwa(false)).catch(() => 0); }, 1500);
     return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, provaDrive, schedaDrive, paccoDi, nuvola, capienza: PACCHI * TETTO };
 })();
