@@ -110,7 +110,7 @@ with sync_playwright() as p:
 
     # --- senza chiave: guida locale ---
     t.click(); pg.wait_for_selector('.masc-chat', timeout=5000)
-    pg.get_by_label('Messaggio per la mascotte').fill('come aggiungo una chiave?'); pg.keyboard.press('Enter'); pg.wait_for_function("() => document.querySelectorAll('.masc-msg.lei').length >= 2")
+    pg.get_by_label('Messaggio per la mascotte').fill('come aggiungo una chiave?'); pg.keyboard.press('Enter'); pg.wait_for_function("() => document.querySelectorAll('.masc-msg.lei').length >= 1")
     ultimo = pg.evaluate("[...document.querySelectorAll('.masc-msg.lei')].pop().textContent")
     ok('chiave' in ultimo.lower() and 'Claude' in ultimo, 'senza chiave: risposta dalla guida e dove mettere la chiave (%s)' % ultimo[:80])
     ok(not viste, 'senza chiave nessuna chiamata all\'API')

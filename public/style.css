@@ -1593,3 +1593,35 @@ button.linguetta::after { content: ""; position: absolute; inset: -8px -4px 0; }
 #sez-materie .riga { flex-wrap: wrap; padding: 8px 0; }
 #sez-materie .riga-campo { flex: 1 1 100%; }
 #sez-materie select { width: 100%; font-size: 15px; }
+
+/* ---------- Mascotte Wind (15/12, redesign unslop: docs/REDESIGN-MASCOTTE.md) ----------
+   Segnalibro di stoffa sulla scrivania d'esame: la figura è l'unico momento a colori pieni (anello petrolio, stella e nastro
+   evidenziatore); il foglio della chat resta quieto, un solo accento su «Invia». Firma: il «quando» dell'anteprima a evidenziatore.
+   Tasto: stesso bordo basso degli avvisi (#avvisi lascia libera la colonna a destra), 52 px, sopra la barra delle schede. */
+.masc-tasto { position: fixed; right: 14px; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px); z-index: 6; width: 52px; height: 52px; padding: 3px; border-radius: 50%; background: var(--sup); box-shadow: var(--elev-3); border: 1px solid var(--linea); }
+body:has(#timer-barra) .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 74px); }
+dialog.visore .masc-tasto { bottom: calc(env(safe-area-inset-bottom) + 76px); }
+.masc, .masc svg { display: block; width: 100%; height: 100%; overflow: visible; } .masc * { transform-box: fill-box; transform-origin: center; } .masc [data-v] { display: none; }
+[data-s=neutra] [data-v~=neutra], [data-s=ascolto] [data-v~=ascolto], [data-s=pensa] [data-v~=pensa], [data-s=felice] [data-v~=felice],
+[data-s=confusa] [data-v~=confusa], [data-s=errore] [data-v~=errore], [data-s=legge] [data-v~=legge] { display: inline; }
+.m-b { fill: none; stroke: var(--testo); stroke-width: 10.2; } .m-a { fill: var(--sup); stroke: var(--accento); stroke-width: 7; }
+.m-g { fill: var(--evid-segno, var(--evid)); stroke: var(--testo); stroke-width: 1.6; stroke-linejoin: round; } .masc .m-f { fill: var(--accento); }
+.m-l { fill: none; stroke: var(--testo); stroke-width: 4.4; stroke-linecap: round; } .masc .m-s { stroke-width: 3; } .m-p { fill: var(--testo); }
+.masc .m-x { stroke: var(--accento); stroke-width: 2.6; } .masc .m-e { stroke: var(--rosso); }
+.masc .m-t { transform-origin: 50% 100%; } .m-o, .m-t { transition: transform var(--mv-breve) var(--curva); }
+[data-s=pensa] .m-t { transform: rotate(4deg); } [data-s=pensa] .m-o { transform: translate(2.5px, -3px); } [data-s=confusa] .m-t { transform: rotate(-6deg); } [data-s=legge] .m-o { transform: translateY(4px); }
+[data-s=ascolto] .m-x { animation: m-pu .3s ease-in-out infinite alternate; } [data-s=errore] .m-t { animation: m-sc var(--mv-breve); }
+@keyframes m-pu { from { opacity: .25; transform: scale(.85); } } @keyframes m-sc { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+html.con-mascotte .rapido-box { display: none; }
+/* foglio: testa in alto, conversazione al centro, campo in fondo a portata di pollice */
+.foglio-corpo:has(> .masc-corpo) { flex: 1; } .masc-corpo { flex: 1; min-height: 0; }
+.masc-testa { display: flex; align-items: center; gap: 12px; } .masc-testa .masc { width: 44px; height: 44px; flex: none; }
+.masc-chat { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-height: 0; overflow: auto; padding: 4px 0; }
+.masc-msg { max-width: 88%; padding: 10px 12px; border-radius: var(--r-m); line-height: 1.45; white-space: pre-wrap; }
+.masc-msg.io { align-self: flex-end; background: var(--sup2); } .masc-msg.lei { align-self: flex-start; background: var(--sup); border: 1px solid var(--linea); }
+.masc-riga { display: flex; gap: 8px; align-items: center; } .masc-riga > * { height: 44px; min-height: 0; box-sizing: border-box; flex: none; } .masc-riga input { flex: 1; min-width: 0; }
+.masc-riga .btn { padding-block: 0; } .masc-riga [aria-pressed=true] { background: var(--accento); color: var(--su-accento); }
+.rapido-anteprima.masc-anteprima { color: var(--tenue); font-weight: 400; font-size: var(--t-1); font-variant-numeric: tabular-nums; }
+.masc-quando { color: var(--testo); background: linear-gradient(transparent 58%, var(--evid-segno, var(--evid)) 58%); padding: 0 2px; }
+.masc-azione { border: 1px solid var(--accento); border-radius: var(--r-m); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.masc-num label { flex: 1; min-width: 0; } .masc-num input { width: 100%; }

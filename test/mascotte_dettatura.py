@@ -57,7 +57,7 @@ with sync_playwright() as p:
     pulisci(pg); pg.locator('body > .masc-tasto').click(); pg.wait_for_selector('.masc-chat', timeout=5000)
     ok(pg.locator('text=Leggi le risposte').count() == 0 and pg.locator('[aria-label="Voce della mascotte"]').count() == 0, 'C nessuna scelta della voce nella chat')
     pg.get_by_label('Messaggio per la mascotte').fill('Come si usa l\'app?'); pg.get_by_label('Invia', exact=True).click()
-    pg.wait_for_function("() => document.querySelectorAll('.masc-msg.lei').length >= 2", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('.masc-msg.lei').length >= 1", timeout=10000)
     ok(pg.evaluate("window.__parlato") == 0, 'C la risposta non viene letta ad alta voce')
     # D: niente riconoscimento → niente microfono
     ok(pg.locator('[aria-label="Detta il messaggio"]').count() == 0, 'D senza riconoscimento vocale il microfono non c\'è')

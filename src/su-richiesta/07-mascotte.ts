@@ -14,7 +14,6 @@ const Mascotte = (() => {
   const ls = (k: string) => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } };
   const scrivi = (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (_) { /* privata */ } };
   type Faccia = 'neutra' | 'ascolto' | 'pensa' | 'felice' | 'confusa' | 'errore' | 'legge';
-  const STATI = 'neutra ascolto pensa felice confusa errore legge'.split(' ');
   /**
    * «Segnalibro» del catalogo mascotte-2 (m2.js svg()): anello con stella a 4 punte, rombi ai lati e nastro da libro sotto.
    * Ogni parte con data-v si vede solo negli stati elencati; i segni attorno dicono lo stato anche in piccolo. SVG fisso.
@@ -27,29 +26,7 @@ const Mascotte = (() => {
     + '<path class="m-l" data-v="felice" d="M44.5 68.5Q50 73.5 55.5 68.5"/>'
     + '<path class="m-l m-s" data-v="errore" d="M43.5 71.5q1.6-2.4 3.25 0t3.25 0 3.25 0 3.25 0"/><path class="m-l m-s" data-v="pensa" d="M47 70.5h7"/><path class="m-l m-s" data-v="confusa" d="M45 71.5l9-2.2"/></g>'
     + '<path class="m-l m-x" data-v="ascolto" d="M5 48Q.5 57 5 66M95 48Q99.5 57 95 66"/><path class="m-l m-x m-e" data-v="errore" d="M90 10v8m0 5v.1"/></svg>';
-  // movimento: solo transform/opacity ≤ 300 ms, spento con prefers-reduced-motion
-  // colori dai token (corpo e anello accento, viso sup, linee testo, stella e nastro evidenziatore). Nell'app non va mai sotto i 44 px:
-  // la variante a tratti spessi del catalogo (≤ 40 px) non serve
-  const CSS = `.masc-tasto{position:fixed;right:16px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 84px);z-index:6;width:56px;height:56px;padding:3px;border-radius:50%;background:var(--sup);box-shadow:var(--elev-3);border:1px solid var(--linea)}
-dialog.visore .masc-tasto{bottom:calc(env(safe-area-inset-bottom) + 76px)}
-.masc,.masc svg{display:block;width:100%;height:100%;overflow:visible}.masc *{transform-box:fill-box;transform-origin:center}.masc [data-v]{display:none}
-${STATI.map(s => '[data-s=' + s + '] [data-v~=' + s + ']').join()}{display:inline}
-.m-b{fill:none;stroke:var(--testo);stroke-width:10.2}.m-a{fill:var(--sup);stroke:var(--accento);stroke-width:7}
-.m-g{fill:var(--evid-segno,var(--evid));stroke:var(--testo);stroke-width:1.6;stroke-linejoin:round}.masc .m-f{fill:var(--accento)}
-.m-l{fill:none;stroke:var(--testo);stroke-width:4.4;stroke-linecap:round}.masc .m-s{stroke-width:3}.m-p{fill:var(--testo)}.masc .m-x{stroke:var(--accento);stroke-width:2.6}.masc .m-e{stroke:var(--rosso)}
-.masc .m-t{transform-origin:50% 100%}.m-o,.m-t{transition:transform var(--mv-breve) var(--curva)}
-[data-s=pensa] .m-t{transform:rotate(4deg)}[data-s=pensa] .m-o{transform:translate(2.5px,-3px)}[data-s=confusa] .m-t{transform:rotate(-6deg)}[data-s=legge] .m-o{transform:translateY(4px)}
-[data-s=ascolto] .m-x{animation:m-pu .3s ease-in-out infinite alternate}[data-s=errore] .m-t{animation:m-sc .28s}
-@keyframes m-pu{from{opacity:.25;transform:scale(.85)}}@keyframes m-sc{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-@media (prefers-reduced-motion:reduce){.masc *{animation:none!important;transition:none!important}}
-html.con-mascotte .rapido-box{display:none}
-.masc-chat{display:flex;flex-direction:column;gap:10px;max-height:52dvh;overflow:auto;padding:2px 0 8px}
-.masc-msg{max-width:88%;padding:10px 12px;border-radius:var(--r-m);line-height:1.45;white-space:pre-wrap}
-.masc-msg.io{align-self:flex-end;background:var(--sup2)}.masc-msg.lei{align-self:flex-start;background:var(--sup);border:1px solid var(--linea)}
-.masc-testa{display:flex;align-items:center;gap:10px}.masc-testa .masc{width:44px;height:44px;flex:none}
-.masc-riga{display:flex;gap:8px;align-items:center}.masc-riga input{flex:1;min-width:0}.masc-riga [aria-pressed=true]{background:var(--accento);color:var(--su-accento)}
-.masc-azione{border:1px solid var(--accento);border-radius:var(--r-m);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.masc-num label{flex:1;min-width:0}.masc-num input{width:100%}`;
+  // 15/12 redesign (unslop, docs/REDESIGN-MASCOTTE.md): lo stile sta in public/style.css («Mascotte Wind»), non nel chunk.
   let vivo = false, faccia: Faccia = 'neutra', tLegge = 0;
   const tasti = new Set<HTMLElement>();
   function figura(): HTMLElement { const d = h('span.masc', { 'data-s': faccia }); d.innerHTML = SVG; return d; }   // SVG fisso, nessun dato dell'utente
@@ -82,7 +59,9 @@ html.con-mascotte .rapido-box{display:none}
   // ---------- chat ----------
   let lista: HTMLElement | null = null, campo: HTMLInputElement | null = null, mic: HTMLElement | null = null, ant: HTMLElement | null = null;
   /** Sotto il campo, come in «Chiedi o aggiungi…»: cosa verrà creato (0 token) o che la domanda va alla mascotte. */
-  const mostra = () => { const f = campo ? campo.value.trim() : '', r = f ? rapidoPer(f) : null; if (ant) ant.textContent = !f ? '' : r ? descriviRapido(r) : 'Invio per chiederlo a Wind'; };
+  const mostra = () => { const f = campo ? campo.value.trim() : '', r = f ? rapidoPer(f) : null; if (!ant) return;
+    const d = r ? descriviRapido(r) : '', k = d.indexOf(' — ');   // firma: il «quando» sottolineato a evidenziatore
+    if (k > 0) ant.replaceChildren(d.slice(0, k + 3), h('span.masc-quando', null, d.slice(k + 3))); else ant.textContent = !f ? '' : d || 'Invio per chiederlo a Wind'; };
   const storia: { role: 'user' | 'assistant'; content: string }[] = [];   // resta finché la pagina è aperta
   function messaggio(chi: 'io' | 'lei', testo: string): HTMLElement {
     const m = h('div.masc-msg.' + chi, null, testo); lista?.append(m); lista?.scrollTo({ top: lista.scrollHeight }); return m;
@@ -218,14 +197,13 @@ html.con-mascotte .rapido-box{display:none}
       oninput: mostra, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); void invia(campo!.value); } } }) as HTMLInputElement;
     ant = h('div.rapido-anteprima.masc-anteprima', { 'aria-live': 'polite' });
     mic = puoDettare() ? h('button.btn-ico', { type: 'button', 'aria-label': 'Detta il messaggio', 'aria-pressed': 'false', onclick: detta }, icona('microfono', 20)) : null;
-    const corpo = h('div.modulo', null,
-      h('div.masc-testa', null, figura(), h('div.tenue.piccolo', null, l ? 'Leggo con te: ' + l.libro + ', p. ' + l.pagina() + '.' : IA.unaChiave ? 'Chiedimi quello che vuoi.' : 'Senza chiave AI ti aiuto con la guida dell\'app.')),
+    const corpo = h('div.modulo.masc-corpo', null,
+      h('div.masc-testa', null, figura(), h('div.tenue.piccolo', null, l ? 'Leggo con te: ' + l.libro + ', p. ' + l.pagina() : IA.unaChiave ? 'Chiedimi quello che vuoi o cosa aggiungere al calendario' : 'Senza chiave AI ti aiuto con la guida dell\'app e aggiungo eventi e promemoria')),
       l ? h('button.btn-testo', { type: 'button', onclick: () => schedaPagine() }, 'Quiz su più pagine…') : null,
       lista,
       h('div.masc-riga', null, campo, mic, h('button.btn', { type: 'button', 'aria-label': 'Invia', onclick: () => void invia(campo!.value) }, 'Invia')), ant);
     for (const m of storia.slice(-12)) messaggio(m.role === 'user' ? 'io' : 'lei', m.content);
-    if (!storia.length) messaggio('lei', 'Ciao! Sono Wind. Cosa facciamo?');
-    foglio({ titolo: 'Mascotte', corpo, etichettaSalva: 'Chiudi', senzaBozza: true, allaChiusura: () => { fermaDettatura(); lista = campo = mic = ant = null; umore('neutra'); } });
+    foglio({ titolo: 'Wind', corpo, etichettaSalva: 'Chiudi', senzaBozza: true, allaChiusura: () => { fermaDettatura(); lista = campo = mic = ant = null; umore('neutra'); } });
     if (prima) void invia(prima); else if (voce && mic) detta(); else setTimeout(() => campo?.focus(), 50);
   }
   /** Tenuto premuto (regola dei tasti multifunzione): scorciatoie a funzioni raggiungibili anche dalla chat, al massimo 6. */
@@ -250,7 +228,6 @@ html.con-mascotte .rapido-box{display:none}
   }
   function accendi(): void {
     if (vivo) return; vivo = true;
-    document.head.append(h('style', { 'data-mascotte': '' }, CSS));
     document.documentElement.classList.add('con-mascotte');
     document.body.append(tasto());
     document.querySelectorAll('dialog.visore').forEach(aggancia);
@@ -259,7 +236,7 @@ html.con-mascotte .rapido-box{display:none}
   }
   function spegni(): void {
     vivo = false; document.documentElement.classList.remove('con-mascotte');
-    tasti.forEach(t => t.remove()); tasti.clear(); document.querySelector('style[data-mascotte]')?.remove();
+    tasti.forEach(t => t.remove()); tasti.clear();
   }
   /** Interruttore (Altro › Studio e AI › Claude). */
   function imposta(si: boolean): void { scrivi(K, si ? '1' : '0'); if (si) accendi(); else spegni(); }
