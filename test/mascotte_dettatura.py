@@ -68,6 +68,26 @@ with sync_playwright() as p:
     ok(not any(v in ('Parla', 'Detta') for v in voci) and 2 <= len(voci) <= 6, 'D tenuto premuto senza «Detta» né «Parla» (%s)' % voci)
     pg.keyboard.press('Escape')
 
+    # G (15/12, allineamento col campo di Oggi): promemoria senza data scritto in Oggi = per oggi; anteprima sotto il campo
+    pg.evaluate("vai('oggi')"); pg.wait_for_function("() => UI.scheda === 'oggi'")
+    # lungo() scarta i tocchi entro 500 ms dal tenuto premuto di D: si aspetta quella finestra, a menu chiuso
+    pg.wait_for_function("() => !document.querySelector('.lungo-menu') && performance.now() - lungoAppena >= 500")
+    pulisci(pg); pg.locator('body > .masc-tasto').click(); pg.wait_for_selector('.masc-chat', timeout=5000)
+    campo = pg.get_by_label('Messaggio per la mascotte'); ant = pg.locator('.masc-anteprima')
+    ok(ant.count() == 1 and ant.get_attribute('aria-live') == 'polite', 'G anteprima sotto il campo della chat, letta dai lettori di schermo')
+    campo.fill(''); campo.press_sequentially('ricordami di comprare il latte')
+    t = ant.inner_text()
+    ok('Promemoria' in t and 'latte' in t and 'senza data' not in t and pg.evaluate("dataLunga(oggi())") in t, 'G anteprima: promemoria per oggi (%s)' % t)
+    campo.fill(''); campo.press_sequentially('dentista domani alle 15')
+    t = ant.inner_text(); ok(t.startswith('Evento') and '15:00' in t, 'G anteprima: evento con data e ora (%s)' % t)
+    campo.fill(''); campo.press_sequentially('spiegami la mitosi')
+    t = ant.inner_text(); ok('Invio' in t and 'Evento' not in t and 'Promemoria' not in t, 'G anteprima: il resto va alla mascotte (%s)' % t)
+    campo.fill(''); campo.press_sequentially('ricordami di comprare il latte'); campo.press('Enter')
+    pg.wait_for_function("() => Stato.tutti('task').some(t => /latte/.test(t.titolo))", timeout=5000)
+    ok(pg.evaluate("Stato.tutti('task').find(t => /latte/.test(t.titolo)).scadenza === ymd(oggi())"), 'G dalla chat aperta in Oggi il promemoria scade oggi, come dal campo')
+    ok(ant.inner_text() == '', 'G dopo l\'invio l\'anteprima si svuota')
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.masc-chat', state='detached', timeout=5000)
+
     # B: l'interruttore la spegne e la scelta resta
     pg.evaluate("() => { UI.altroSez = 'studio'; vai('altro'); }")
     pg.wait_for_selector('[aria-label="Mascotte assistente"]', state='attached', timeout=10000)
@@ -89,6 +109,10 @@ with sync_playwright() as p:
     pg.goto(ruolo_url(base + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     pg.wait_for_function("() => document.readyState === 'complete' && !!document.querySelector('.rapido-box')")
     ok(pg.evaluate("typeof Mascotte === 'undefined'") and pg.locator('.masc-tasto').count() == 0, 'F sotto automazione, senza richiesta, la mascotte non parte e il campo di Oggi c\'è')
+    # stessa lettura nel campo: in Oggi l'anteprima del promemoria senza data dice oggi (prima diceva «senza data» e poi lo creava per oggi)
+    pg.locator('.rapido-box .rapido').press_sequentially('ricordami di comprare il latte')
+    t = pg.locator('.rapido-box .rapido-anteprima').inner_text()
+    ok('senza data' not in t and pg.evaluate("dataLunga(oggi())") in t, 'F campo di Oggi: anteprima del promemoria per oggi, come la conferma (%s)' % t)
     ctx.close()
 
     # ---------- E: artefatto con la dettatura di Claude ----------

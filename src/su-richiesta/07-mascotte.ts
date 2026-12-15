@@ -13,8 +13,8 @@ const Mascotte = (() => {
   const K = 'imc-mascotte';   // 15/12 (utente): predefinita; '0' = spenta dall'utente
   const ls = (k: string) => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } };
   const scrivi = (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (_) { /* privata */ } };
-  type Faccia = 'neutra' | 'ascolto' | 'pensa' | 'parla' | 'felice' | 'confusa' | 'errore' | 'legge';
-  const STATI = 'neutra ascolto pensa parla felice confusa errore legge'.split(' ');
+  type Faccia = 'neutra' | 'ascolto' | 'pensa' | 'felice' | 'confusa' | 'errore' | 'legge';
+  const STATI = 'neutra ascolto pensa felice confusa errore legge'.split(' ');
   /**
    * «Segnalibro» del catalogo mascotte-2 (m2.js svg()): anello con stella a 4 punte, rombi ai lati e nastro da libro sotto.
    * Ogni parte con data-v si vede solo negli stati elencati; i segni attorno dicono lo stato anche in piccolo. SVG fisso.
@@ -22,11 +22,11 @@ const Mascotte = (() => {
   const SVG = '<svg viewBox="-2 -3 104 108" aria-hidden="true"><g class="m-t"><path class="m-g" d="M43 76h14v28l-7-5.5-7 5.5Z"/>'
     + '<circle class="m-b" cx="50" cy="57" r="29"/><circle class="m-a" cx="50" cy="57" r="29"/>'
     + '<path class="m-g m-f" d="M11 57 21 50.5 29 57 21 63.5ZM89 57 79 50.5 71 57 79 63.5Z"/><path class="m-g" d="M50 9Q52.4 28.6 66 31Q52.4 33.4 50 49Q47.6 33.4 34 31Q47.6 28.6 50 9"/>'
-    + '<g class="m-o"><path class="m-l" data-v="neutra parla felice confusa" d="M32 61Q39 50.5 46 61"/><path class="m-l" data-v="neutra parla felice" d="M54 61Q61 50.5 68 61"/>'
+    + '<g class="m-o"><path class="m-l" data-v="neutra felice confusa" d="M32 61Q39 50.5 46 61"/><path class="m-l" data-v="neutra felice" d="M54 61Q61 50.5 68 61"/>'
     + '<path class="m-p" data-v="ascolto pensa errore legge" d="M34.5 58a4.5 4.5 0 0 0 9 0a4.5 4.5 0 0 0-9 0m22 0a4.5 4.5 0 0 0 9 0a4.5 4.5 0 0 0-9 0"/><path class="m-l" data-v="confusa" d="M54 59q3.5-5 7 0t7 0"/></g>'
-    + '<path class="m-l" data-v="felice" d="M44.5 68.5Q50 73.5 55.5 68.5"/><ellipse class="m-p" data-v="parla" cx="50" cy="70" rx="3.6" ry="3"/>'
+    + '<path class="m-l" data-v="felice" d="M44.5 68.5Q50 73.5 55.5 68.5"/>'
     + '<path class="m-l m-s" data-v="errore" d="M43.5 71.5q1.6-2.4 3.25 0t3.25 0 3.25 0 3.25 0"/><path class="m-l m-s" data-v="pensa" d="M47 70.5h7"/><path class="m-l m-s" data-v="confusa" d="M45 71.5l9-2.2"/></g>'
-    + '<path class="m-l m-x" data-v="ascolto parla" d="M5 48Q.5 57 5 66M95 48Q99.5 57 95 66"/><path class="m-l m-x m-e" data-v="errore" d="M90 10v8m0 5v.1"/></svg>';
+    + '<path class="m-l m-x" data-v="ascolto" d="M5 48Q.5 57 5 66M95 48Q99.5 57 95 66"/><path class="m-l m-x m-e" data-v="errore" d="M90 10v8m0 5v.1"/></svg>';
   // movimento: solo transform/opacity ≤ 300 ms, spento con prefers-reduced-motion
   // colori dai token (corpo e anello accento, viso sup, linee testo, stella e nastro evidenziatore). Nell'app non va mai sotto i 44 px:
   // la variante a tratti spessi del catalogo (≤ 40 px) non serve
@@ -39,7 +39,7 @@ ${STATI.map(s => '[data-s=' + s + '] [data-v~=' + s + ']').join()}{display:inlin
 .m-l{fill:none;stroke:var(--testo);stroke-width:4.4;stroke-linecap:round}.masc .m-s{stroke-width:3}.m-p{fill:var(--testo)}.masc .m-x{stroke:var(--accento);stroke-width:2.6}.masc .m-e{stroke:var(--rosso)}
 .masc .m-t{transform-origin:50% 100%}.m-o,.m-t{transition:transform var(--mv-breve) var(--curva)}
 [data-s=pensa] .m-t{transform:rotate(4deg)}[data-s=pensa] .m-o{transform:translate(2.5px,-3px)}[data-s=confusa] .m-t{transform:rotate(-6deg)}[data-s=legge] .m-o{transform:translateY(4px)}
-[data-s=ascolto] .m-x,[data-s=parla] .m-x{animation:m-pu .3s ease-in-out infinite alternate}[data-s=errore] .m-t{animation:m-sc .28s}
+[data-s=ascolto] .m-x{animation:m-pu .3s ease-in-out infinite alternate}[data-s=errore] .m-t{animation:m-sc .28s}
 @keyframes m-pu{from{opacity:.25;transform:scale(.85)}}@keyframes m-sc{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 @media (prefers-reduced-motion:reduce){.masc *{animation:none!important;transition:none!important}}
 html.con-mascotte .rapido-box{display:none}
@@ -56,10 +56,10 @@ html.con-mascotte .rapido-box{display:none}
   function umore(f: Faccia): void { faccia = f; document.querySelectorAll('.masc').forEach(m => m.setAttribute('data-s', f)); }
   /** Il lettore dei PDF aperto, se c'è: la mascotte «vede» la sua pagina. */
   const lettore = () => typeof Lettore !== 'undefined' && document.querySelector('dialog.visore[open]') ? Lettore.ora() : null;
-  // cambio pagina nel lettore: sguardo in basso, breve (solo se non sta ascoltando, pensando o parlando)
+  // cambio pagina nel lettore: sguardo in basso, breve (solo se non sta ascoltando o pensando)
   // 14/12: solo nel browser; i test Node (centro.mjs, v067) caricano i moduli in una vm senza document (stesso schema di 07-codaquiz.ts)
   if (typeof document !== 'undefined') document.addEventListener('lettore-pagina', () => {
-    if (/ascolto|pensa|parla/.test(faccia)) return;
+    if (/ascolto|pensa/.test(faccia)) return;
     umore('legge'); clearTimeout(tLegge); tLegge = window.setTimeout(() => faccia === 'legge' && umore('neutra'), 1200);
   });
 
@@ -80,7 +80,9 @@ html.con-mascotte .rapido-box{display:none}
     + 'LEZIONE PASSO PASSO (chiesta in un quiz o una flashcard): un passo per volta, «Passo 1 di N», mai l\'opzione giusta prima della sua risposta; chiudi chiedendo se proseguire.\n\nGUIDA DELL\'APP:\n' + Aiuti.guida();
 
   // ---------- chat ----------
-  let lista: HTMLElement | null = null, campo: HTMLInputElement | null = null, mic: HTMLElement | null = null;
+  let lista: HTMLElement | null = null, campo: HTMLInputElement | null = null, mic: HTMLElement | null = null, ant: HTMLElement | null = null;
+  /** Sotto il campo, come in «Chiedi o aggiungi…»: cosa verrà creato (0 token) o che la domanda va alla mascotte. */
+  const mostra = () => { const f = campo ? campo.value.trim() : '', r = f ? rapidoPer(f) : null; if (ant) ant.textContent = !f ? '' : r ? descriviRapido(r) : 'Invio per chiederlo a Wind'; };
   const storia: { role: 'user' | 'assistant'; content: string }[] = [];   // resta finché la pagina è aperta
   function messaggio(chi: 'io' | 'lei', testo: string): HTMLElement {
     const m = h('div.masc-msg.' + chi, null, testo); lista?.append(m); lista?.scrollTo({ top: lista.scrollHeight }); return m;
@@ -142,9 +144,10 @@ html.con-mascotte .rapido-box{display:none}
   /** Senza chiave: la voce della guida più vicina alla domanda (Aiuti.simile) e dove mettere la chiave. */
   const rispostaLocale = (f: string) => [typeof Aiuti !== 'undefined' && Aiuti.simile(f), 'Per tutto il resto mi serve una chiave AI: Altro › Studio e AI › Spiegazioni AI › Claude.'].filter(Boolean).join('\n\n');
   async function invia(testo: string): Promise<void> {
-    const f = testo.trim(); if (!f) return; messaggio('io', f); if (campo) campo.value = '';
-    if (Assistente.eRapida(f)) {   // eventi e promemoria con data: come il campo di Oggi, subito e annullabili
-      const r = interpreta(f)!, rec = creaDaRapido(r); umore('felice');
+    const f = testo.trim(); if (!f) return; messaggio('io', f); if (campo) campo.value = ''; mostra();
+    const r = rapidoPer(f);
+    if (r) {   // eventi e promemoria: come il campo di Oggi (stessa lettura, in Oggi senza data = per oggi), subito e annullabili
+      const rec = creaDaRapido(r); umore('felice');
       messaggio('lei', 'Fatto: ' + descriviRapido(r) + '.'); avviso('Creato: ' + descriviRapido(r), 7000, undefined, [{ testo: 'Annulla', fn: () => { Stato.elimina(rec.id); avviso('Annullato.'); } }]); return;
     }
     if (!IA.unaChiave) { umore('confusa'); const t = rispostaLocale(f); messaggio('lei', t); return; }
@@ -178,7 +181,7 @@ html.con-mascotte .rapido-box{display:none}
   const SR = () => { const w = window as unknown as Record<string, (new () => Riconoscitore) | undefined>; return w.SpeechRecognition || w.webkitSpeechRecognition; };
   const puoDettare = () => !!(dettClaude || SR());
   const segna = (s: boolean) => { dettando = s; mic?.setAttribute('aria-pressed', String(s)); umore(s ? 'ascolto' : 'neutra'); if (!s) campo?.focus(); };
-  const metti = (prov: string) => { if (campo) campo.value = [base, fisso, prov.trim()].filter(Boolean).join(' '); };
+  const metti = (prov: string) => { if (campo) campo.value = [base, fisso, prov.trim()].filter(Boolean).join(' '); mostra(); };
   function prendiClaude(): void {
     const c = claudeRuntime(); if (!c) return;
     c.use('dictation').then(x => {
@@ -212,16 +215,17 @@ html.con-mascotte .rapido-box{display:none}
     const l = lettore();
     lista = h('div.masc-chat', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversazione con la mascotte' });
     campo = h('input', { type: 'text', placeholder: 'Scrivi o detta…', 'aria-label': 'Messaggio per la mascotte', enterKeyHint: 'send',
-      onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); void invia(campo!.value); } } }) as HTMLInputElement;
+      oninput: mostra, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); void invia(campo!.value); } } }) as HTMLInputElement;
+    ant = h('div.rapido-anteprima.masc-anteprima', { 'aria-live': 'polite' });
     mic = puoDettare() ? h('button.btn-ico', { type: 'button', 'aria-label': 'Detta il messaggio', 'aria-pressed': 'false', onclick: detta }, icona('microfono', 20)) : null;
     const corpo = h('div.modulo', null,
       h('div.masc-testa', null, figura(), h('div.tenue.piccolo', null, l ? 'Leggo con te: ' + l.libro + ', p. ' + l.pagina() + '.' : IA.unaChiave ? 'Chiedimi quello che vuoi.' : 'Senza chiave AI ti aiuto con la guida dell\'app.')),
       l ? h('button.btn-testo', { type: 'button', onclick: () => schedaPagine() }, 'Quiz su più pagine…') : null,
       lista,
-      h('div.masc-riga', null, campo, mic, h('button.btn', { type: 'button', 'aria-label': 'Invia', onclick: () => void invia(campo!.value) }, 'Invia')));
+      h('div.masc-riga', null, campo, mic, h('button.btn', { type: 'button', 'aria-label': 'Invia', onclick: () => void invia(campo!.value) }, 'Invia')), ant);
     for (const m of storia.slice(-12)) messaggio(m.role === 'user' ? 'io' : 'lei', m.content);
     if (!storia.length) messaggio('lei', 'Ciao! Sono Wind. Cosa facciamo?');
-    foglio({ titolo: 'Mascotte', corpo, etichettaSalva: 'Chiudi', senzaBozza: true, allaChiusura: () => { fermaDettatura(); lista = campo = mic = null; umore('neutra'); } });
+    foglio({ titolo: 'Mascotte', corpo, etichettaSalva: 'Chiudi', senzaBozza: true, allaChiusura: () => { fermaDettatura(); lista = campo = mic = ant = null; umore('neutra'); } });
     if (prima) void invia(prima); else if (voce && mic) detta(); else setTimeout(() => campo?.focus(), 50);
   }
   /** Tenuto premuto (regola dei tasti multifunzione): scorciatoie a funzioni raggiungibili anche dalla chat, al massimo 6. */
