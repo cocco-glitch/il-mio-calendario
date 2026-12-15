@@ -1633,5 +1633,10 @@ html.con-mascotte .rapido-box { display: none; }
 .lz-testo .linguetta { margin-left: 2px; vertical-align: 1px; }
 .lz-testo .linguetta::after { inset: -10px -4px; }
 .linguetta.dubbia { background: transparent; color: var(--tenue); outline: 1px dashed currentColor; outline-offset: -1px; }
-.lz-fonti, .lz-modello { margin: 4px 0; font-size: var(--t-1); color: var(--tenue); }
+.lz-fonti, .lz-modello, .lz-nota { margin: 4px 0; font-size: var(--t-1); color: var(--tenue); }
 .lz-nav { display: flex; gap: 8px; margin-top: 16px; } .lz-nav .btn { flex: 1; }
+/* 15/12 L2: verifica sotto la spiegazione con le opzioni, la spunta e la scossa del quiz (.qz-opz, .qz-appena: una sola interfaccia) */
+.lz-dom { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--linea); }
+.lz-dom h3 { margin: 0 0 8px; font-size: var(--t-2); }
+.lz-q { display: grid; gap: 8px; margin: 0 0 16px; }
+.lz-qt, .lz-consiglio { margin: 0; font-weight: 600; } .lz-consiglio:empty { display: none; }

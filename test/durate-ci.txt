@@ -206,6 +206,7 @@ promemoria_ai 12 m
 lezione 6 m
 lezione_schermate 8 m
 mascotte_arrivo 6 m
+lezione_domande 9 m
 artefatto_nuvola.mjs 2 c
 riparazione_quiz 1 c
 mascotte 6 c

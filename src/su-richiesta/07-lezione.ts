@@ -10,7 +10,9 @@
 type LivelloLezione = 'breve' | 'media' | 'dettagliata';   // i tre di Spiega
 type CompitoLezione = 'spiega' | 'domande' | 'ripara' | 'chat';
 type LivelloAI = 'quick' | 'default' | 'complex';
-interface DomandaLezione { q: string; opts?: string[]; giusta: string; perche?: boolean; esiti?: number[] }   // esiti: 1 giusta, 0 sbagliata (L2)
+/** L2: a scelta (opts, giusta = testo dell'opzione) o «perché…?» libera (giusta = risposta attesa dal libro). esiti: 1 giusta, 0 sbagliata;
+ *  inviati = esiti già passati a Cattura.salva; scelta/risposta/giudizio = l'ultima risposta, per ridisegnarla. */
+interface DomandaLezione { q: string; opts?: string[]; giusta: string; perche?: boolean; spieg?: string; esiti?: number[]; inviati?: number; scelta?: string; risposta?: string; giudizio?: string }
 interface SchermataLezione { concetto: string; pagine: number[]; testo: string; livello: LivelloLezione; domande: DomandaLezione[]; modello?: string;
   /** L1: le spiegazioni già scritte negli altri livelli (si torna a un livello senza nuova chiamata). */
   altri?: Partial<Record<LivelloLezione, { testo: string; modello?: string }>> }
@@ -34,7 +36,7 @@ const Lezione = (() => {
   function schermata(x: unknown): SchermataLezione | null {
     const s = ogg(x); if (!s) return null;
     const d = lista(s.domande).map(ogg).filter(q => q && typeof q.q === 'string')
-      .map(q => ({ ...q, giusta: str(q!.giusta), esiti: lista(q!.esiti).filter(e => e === 0 || e === 1) }) as DomandaLezione);
+      .map(q => ({ ...q, giusta: str(q!.giusta), opts: q!.opts ? lista(q!.opts).map(str) : undefined, esiti: lista(q!.esiti).filter(e => e === 0 || e === 1) }) as DomandaLezione);
     return { ...s, concetto: str(s.concetto), pagine: pagine(s.pagine), testo: str(s.testo), livello: liv(s.livello), domande: d };
   }
   /** Record letto da IndexedDB o da Drive → forma attuale (schema retrocompatibile); un altro tipo → null. */
@@ -145,6 +147,64 @@ const Lezione = (() => {
     }
     return p;
   }
+  // ---------- L2: domande e padronanza ----------
+  /** Domande dalla risposta di Claude, a 0 token: 2-5 a scelta valide (giusta tra le opzioni; data come lettera o con altre maiuscole si
+   *  ripara), opzioni senza doppioni in ordine stabile dall'impronta (la giusta non sempre in testa), poi il «perché…?» libero. */
+  function domandeDa(j: unknown): DomandaLezione[] {
+    const o = ogg(j), out: DomandaLezione[] = [];
+    for (const x of lista(o?.domande).map(ogg)) {
+      if (!x || out.length >= 5) continue;
+      const q = str(x.q).trim(), op = Array.from(new Set(lista(x.opts).map(y => str(y).trim()).filter(Boolean))), g = str(x.giusta).trim();
+      const giusta = /^[a-e]$/i.test(g) && !op.includes(g) ? op[g.toUpperCase().charCodeAt(0) - 65] : op.find(y => y.toLowerCase() === g.toLowerCase());
+      if (q && giusta && op.length >= 3 && op.length <= 5) out.push({ q, opts: op.sort((a, b) => impronta(q + a) < impronta(q + b) ? -1 : 1), giusta, spieg: str(x.spieg).trim() });
+    }
+    const p = ogg(o?.perche), pq = str(p?.q).trim();
+    if (pq && str(p!.attesa).trim()) out.push({ q: pq, giusta: str(p!.attesa).trim(), perche: true });
+    return out;
+  }
+  const pagDi = (sc: SchermataLezione, t: PagLz[]) => { const x = t.filter(p => sc.pagine.includes(p.n)); return x.length ? x : t; };
+  const promptDom = (sc: SchermataLezione, t: PagLz[]) => 'Sei Wind, il tutor dell\'app. Scrivi le domande di verifica sul concetto «' + sc.concetto + '», in italiano, dalle pagine qui sotto.\n'
+    + 'Da 2 a 5 domande a scelta multipla, una per ogni punto chiave del concetto, con 4 opzioni plausibili e una sola giusta; poi una domanda «Perché…?» '
+    + 'a risposta libera su una causa o un meccanismo. Usa SOLO le pagine: ogni spiegazione e la risposta attesa finiscono con [p. N].\n'
+    + 'Solo JSON: {"domande":[{"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}],'
+    + '"perche":{"q":"Perché …?","attesa":"risposta attesa in 1-2 frasi [p. N]"}}\n\n' + pagineTesto(pagDi(sc, t), 6000);
+  /** Domande della schermata i: già scritte o una chiamata JSON (una sola alla volta); non dipendono dal livello della spiegazione. */
+  function generaDomande(lz: LezioneRec, t: PagLz[], i: number): Promise<void> {
+    const sc = lz.schermate[i], k = 'd|' + lz.id + '|' + i;
+    if (!sc || sc.domande.length) return Promise.resolve();
+    let p = inCorso.get(k);
+    if (!p) {
+      p = IA.chiedi([{ role: 'user', content: promptDom(sc, t) }], 'genera', { livello: livelloAI('domande'), tronca: false })
+        .then(r => { const d = domandeDa(r.j); if (!d.length) throw Error('nessuna domanda valida nella risposta'); sc.domande = d; void salva(lz); })
+        .finally(() => inCorso.delete(k));
+      inCorso.set(k, p);
+    }
+    return p;
+  }
+  /** «Perché…?»: Claude confronta la risposta con quella attesa dal libro (una chiamata JSON). */
+  async function giudica(d: DomandaLezione, risposta: string): Promise<{ ok: boolean; commento: string }> {
+    const r = await IA.chiedi([{ role: 'user', content: 'Valuta la risposta di uno studente alla domanda «' + d.q + '».\nRisposta attesa (dal libro): «' + d.giusta
+      + '»\nRisposta dello studente: «' + risposta + '»\nÈ giusta se contiene l\'idea centrale, anche con parole diverse; le piccole imprecisioni non contano. '
+      + 'Solo JSON: {"ok":true|false,"commento":"1-2 frasi in italiano: cosa va e cosa manca"}' }], 'genera', { livello: livelloAI('domande'), tronca: false });
+    const o = ogg(r.j); if (!o || typeof o.ok !== 'boolean') throw Error('giudizio illeggibile');
+    return { ok: o.ok, commento: str(o.commento).trim() };
+  }
+  const nome = (c: string) => c.replace(/\s*[,;\n]+\s*/g, ' ').trim();   // etichetta di concetto: la virgola dividerebbe il focus
+  /** «Fine»: gli esiti non ancora inviati vanno in Cattura.salva sulla scheda (verifica: padronanza `con:` per concetto, FSRS e carte
+   *  dagli errori come ogni verifica; il punteggio della scheda non cambia). Senza scheda restano nella lezione. */
+  function consegna(lz: LezioneRec): 'inviati' | 'senza' | 'niente' {
+    const det: EsitoQ[] = [];
+    lz.schermate.forEach((sc, i) => sc.domande.forEach((d, j) => (d.esiti || []).slice(d.inviati || 0).forEach((e, n) => det.push({ id: lz.id + '-' + i + '-' + j + '-' + ((d.inviati || 0) + n),
+      q: d.q, giusta: d.giusta, spieg: d.spieg, ok: e === 1, scelta: d.perche ? d.risposta : d.scelta, concetto: nome(sc.concetto) }))));
+    if (!det.length) return 'niente';
+    if (!lz.voce || !trovaScheda(lz.voce)) return 'senza';
+    const g = det.filter(e => e.ok).length;
+    Cattura.salva(lz.voce, { imc: 'quiz-risultato', pct: Math.round(100 * g / det.length), giuste: g, totale: det.length, livelli: [], debole: null, errori: false, verifica: true,
+      tentativo: lz.id + '-' + Date.now(), dettagli: det, focus: lz.schermate.map(s => nome(s.concetto)).join(', '), titoloScheda: lz.titolo, domandeSvolte: det.map(e => e.q),
+      sbagliate: det.filter(e => !e.ok).map(e => [e.q, e.giusta, e.spieg || ''] as [string, string, string]) });
+    for (const sc of lz.schermate) for (const d of sc.domande) d.inviati = (d.esiti || []).length;
+    void salva(lz); return 'inviati';
+  }
   const errore = (e: unknown) => String((e as Error)?.message || e);
   const nomeModello = (m?: string) => !m ? '' : /^claude-(quick|default|complex)$/.test(m) ? 'Claude · livello ' + m.slice(7) : m;
 
@@ -174,10 +234,72 @@ const Lezione = (() => {
     const pos = h('p.lz-pos'), testo = h('div.lz-testo', { 'aria-live': 'polite' }), fonti = h('p.lz-fonti'), mod = h('p.lz-modello');
     const livelli = h('div.segmenti.lz-livelli', { role: 'group', 'aria-label': 'Livello della spiegazione' }),
       indietro = h('button.btn.neutro', { type: 'button', onclick: () => vai(-1) }, 'Indietro'), avanti = h('button.btn', { type: 'button', onclick: () => vai(1) }, 'Avanti');
-    v.corpo.append(h('div.lz', null, pos, livelli, testo, fonti, mod, h('div.lz-nav', null, indietro, avanti)));
+    const sez = h('section.lz-dom', { 'aria-label': 'Verifica' }), consiglio = h('p.lz-consiglio', { role: 'status' });
+    v.corpo.append(h('div.lz', null, pos, livelli, testo, fonti, mod, sez, h('div.lz-nav', null, indietro, avanti)));
     const vai = (d: number) => {
-      if (lz.pos + d >= lz.schermate.length) { v.chiudi(); avviso('Lezione salvata: la riprendi da qui quando vuoi.'); return; }
+      if (lz.pos + d >= lz.schermate.length) {
+        const c = consegna(lz); v.chiudi();   // con la scheda l'avviso (annullabile) lo dà Cattura.salva
+        if (c !== 'inviati') avviso(c === 'senza' ? 'Lezione salvata con le tue risposte. La padronanza si aggiorna solo dalle lezioni aperte da una scheda di Studio.' : 'Lezione salvata: la riprendi da qui quando vuoi.', 6000);
+        return;
+      }
       lz.pos = Math.max(0, lz.pos + d); void salva(lz); disegna(); v.corpo.scrollTop = 0;
+    };
+    // D3: Wind consiglia di proseguire quando il concetto ha 1 giusta; «Avanti» resta sempre attivo
+    const ultimo = (d: DomandaLezione) => (d.esiti || []).slice(-1)[0];
+    const consiglia = (sc: SchermataLezione) => {
+      const r = sc.domande.map(ultimo);
+      consiglio.textContent = r.includes(1) ? 'Concetto verificato: puoi andare avanti.'
+        : r.length && r.every(x => x === 0) ? 'Nessuna giusta: rileggi la spiegazione o prova il livello Semplice, poi vai avanti quando vuoi.' : '';
+    };
+    const verdetto = (giusta: boolean, testoNo: string) => h('p.qz-verdetto.' + (giusta ? 'ok' : 'ko'), null, giusta ? 'Giusta' : testoNo);
+    /** A scelta: prima la risposta, poi la soluzione (paletto di Bastani); effetti solo sulla risposta appena data (.qz-appena del quiz). */
+    function scelta(sc: SchermataLezione, d: DomandaLezione): HTMLElement {
+      const box = h('div.lz-q');
+      const ridisegna = (fresca: boolean) => {
+        box.className = 'lz-q' + (fresca ? ' qz-appena' : '');
+        const fatta = !!d.scelta && ultimo(d) !== undefined;
+        box.replaceChildren(h('p.lz-qt', null, d.q), h('div.qz-opz', { role: 'group', 'aria-label': d.q }, ...(d.opts || []).map((o, k) => {
+          const g = o === d.giusta, b = h('button.qz-opz-b' + (fatta ? g ? '.ok' : o === d.scelta ? '.ko' : '.spento' : ''), { type: 'button', disabled: fatta,
+            onclick: () => { d.scelta = o; d.esiti = [...(d.esiti || []), g ? 1 : 0]; void salva(lz); ridisegna(true); consiglia(sc); } }, h('span.qz-lett', null, 'ABCDE'[k]), h('span', null, o));
+          if (fatta && g) { const sp = segnoSpunta(); sp.classList.add('qz-spunta'); b.append(sp); }
+          return b;
+        })));
+        if (fatta) box.append(h('div.qz-box', null, verdetto(d.scelta === d.giusta, 'Sbagliata: la risposta è «' + d.giusta + '»'), d.spieg ? h('div.lz-testo', null, ...righe(d.spieg, lib, ok, false)) : null));
+      };
+      ridisegna(false); return box;
+    }
+    /** «Perché…?» a risposta libera (auto-spiegazione): giudicata da Claude, con la risposta attesa dal libro. */
+    function perche(sc: SchermataLezione, d: DomandaLezione): HTMLElement {
+      const box = h('div.lz-q.qz-elabora');
+      const ridisegna = (fresca: boolean) => {
+        box.className = 'lz-q qz-elabora' + (fresca ? ' qz-appena' : '');
+        if (d.giudizio != null && ultimo(d) !== undefined) {
+          box.replaceChildren(h('p.lz-qt', null, d.q), h('p.lz-nota', null, 'La tua risposta: ' + (d.risposta || '')), h('div.qz-box', null,
+            verdetto(ultimo(d) === 1, 'Da completare'), d.giudizio ? h('p', null, d.giudizio) : null, h('p.qz-etich', null, 'Risposta attesa'), h('div.lz-testo', null, ...righe(d.giusta, lib, ok, false))));
+          return;
+        }
+        const campo = h('textarea', { rows: 3, 'aria-label': 'La tua risposta: ' + d.q }) as HTMLTextAreaElement;
+        const btn = h('button.btn', { type: 'button', onclick: async () => {
+          const r = campo.value.trim(); if (!r) { campo.focus(); return; }
+          btn.disabled = true; btn.textContent = 'Wind legge…';
+          try { const g = await giudica(d, r); d.risposta = r; d.giudizio = g.commento; d.esiti = [...(d.esiti || []), g.ok ? 1 : 0]; void salva(lz); ridisegna(true); consiglia(sc); }
+          catch (e) { btn.disabled = false; btn.textContent = 'Controlla'; avviso('Wind non è riuscito a leggere la risposta: ' + errore(e) + '.'); }
+        } }, 'Controlla') as HTMLButtonElement;
+        box.replaceChildren(h('p.lz-qt', null, d.q), campo, btn);
+      };
+      ridisegna(false); return box;
+    }
+    const verifica = (i: number): void => {
+      const sc = lz.schermate[i];
+      if (!sc.domande.length) {
+        sez.replaceChildren(h('h3', null, 'Verifica'), h('p.lz-nota', null, 'Wind prepara le domande…'));
+        generaDomande(lz, t, i).then(() => { if (lz.pos === i && !v.segnale.aborted) verifica(i); }, e => {
+          if (lz.pos !== i || v.segnale.aborted) return;
+          sez.replaceChildren(h('h3', null, 'Verifica'), h('p', null, 'Domande non pronte: ' + errore(e) + '.'), h('button.btn.neutro', { type: 'button', onclick: () => verifica(i) }, 'Prova di nuovo'));
+        });
+        return;
+      }
+      sez.replaceChildren(h('h3', null, 'Verifica'), ...sc.domande.map(d => d.perche ? perche(sc, d) : scelta(sc, d)), consiglio); consiglia(sc);
     };
     const disegna = (nuovo = false): void => {
       const i = lz.pos, sc = lz.schermate[i], k = chiave(lz, i), ultima = i === lz.schermate.length - 1;
@@ -188,10 +310,10 @@ const Lezione = (() => {
       if (sc.testo && sc.livello === lz.livello || sc.altri?.[lz.livello]) {
         void genera(lz, t, i);   // dal livello salvato: sincrono
         testo.replaceChildren(...righe(sc.testo, lib, ok, nuovo)); fonti.textContent = frase(citazioni(sc.testo, Array.from(ok)));
-        mod.textContent = nomeModello(sc.modello); if (!ultima) void genera(lz, t, i + 1).catch(() => { /* la si riprova all'arrivo */ });
+        mod.textContent = nomeModello(sc.modello); verifica(i); if (!ultima) void genera(lz, t, i + 1).catch(() => { /* la si riprova all'arrivo */ });
         return;
       }
-      testo.replaceChildren(h('span.scheletro'), h('span.scheletro'), h('span.scheletro.corto')); fonti.textContent = ''; mod.textContent = 'Wind scrive…';
+      testo.replaceChildren(h('span.scheletro'), h('span.scheletro'), h('span.scheletro.corto')); fonti.textContent = ''; mod.textContent = 'Wind scrive…'; sez.replaceChildren();
       ascolta.set(k, x => { if (lz.pos === i && chiave(lz, i) === k) testo.replaceChildren(...paragrafi(x).map(r => h('p', null, r))); });
       genera(lz, t, i).then(() => { ascolta.delete(k); if (lz.pos === i && !v.segnale.aborted) disegna(true); }, e => {
         ascolta.delete(k); if (lz.pos !== i || v.segnale.aborted) return;
@@ -225,5 +347,5 @@ const Lezione = (() => {
     }
   }
 
-  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, dividi, apri };
+  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, dividi, domandeDa, apri };
 })();

@@ -28,7 +28,10 @@ STAT = ['A sampling distribution is the distribution of a statistic over all pos
         'The standard error is the standard deviation of the sampling distribution; it shrinks with the square root of the sample size.']
 
 SAMPLE = """window.__chiamate = []; window.claude = { use: async c => c !== 'sample' ? null : async (turni, o) => {
-  const p = turni.map(t => t.content).join('\\n'); window.__chiamate.push({ p, tier: o.modelTier, stream: typeof o.onText === 'function' });
+  const p = turni.map(t => t.content).join('\\n');
+  if (p.includes('domande di verifica')) {   // L2: le domande hanno il loro test (lezione_domande.py); qui si contano solo le spiegazioni
+    (window.__dom = window.__dom || []).push(p); return { text: JSON.stringify({ domande: [], perche: { q: 'Perché?', attesa: 'Perché sì [p. 1].' } }), modelTierApplied: o.modelTier, modelApplied: null }; }
+  window.__chiamate.push({ p, tier: o.modelTier, stream: typeof o.onText === 'function' });
   let t;
   if (p.includes('Dividi queste pagine')) t = JSON.stringify({ concetti: [{ titolo: 'Sampling distribution', pagine: ['1'] }, { titolo: 'Central limit theorem and standard error', pagine: ['2', '3'] }] });
   else if (p.includes('«Sampling distribution»')) t = 'Una distribuzione campionaria descrive come varia una statistica tra tutti i campioni possibili [p. 1].\\n\\nSi parla di campioni della stessa dimensione [p. 99].\\n\\nÈ la base per stimare l\\'errore.';
