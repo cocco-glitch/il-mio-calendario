@@ -1640,3 +1640,7 @@ html.con-mascotte .rapido-box { display: none; }
 .lz-dom h3 { margin: 0 0 8px; font-size: var(--t-2); }
 .lz-q { display: grid; gap: 8px; margin: 0 0 16px; }
 .lz-qt, .lz-consiglio { margin: 0; font-weight: 600; } .lz-consiglio:empty { display: none; }
+/* 16/12 L3: dopo l'errore Wind rispiega in un altro modo (filo d'accento a sinistra, come una nota a margine), poi la variante */
+.lz-ripara { display: grid; gap: 8px; padding-left: 12px; border-left: 3px solid var(--accento); }
+.lz-ripara p { margin: 0; line-height: 1.55; } .lz-ripara > .btn { justify-self: start; }
+.lz-prereq { font-size: var(--t-1); } .lz-prereq .btn-testo { margin-left: 4px; }

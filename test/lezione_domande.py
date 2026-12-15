@@ -45,7 +45,8 @@ SAMPLE = """window.__chiamate = []; window.__failDom = 0; window.claude = { use:
   else if (p.includes('domande di verifica')) {
     if (window.__failDom > 0) { window.__failDom--; throw Object.assign(new Error('rete assente'), { code: 'network' }); }
     t = JSON.stringify(p.includes('«Sampling distribution»') ? %s : %s);
-  } else if (p.includes('Valuta la risposta')) t = JSON.stringify(/varia/.test(p) ? { ok: true, commento: 'Hai colto l\\'idea centrale.' } : { ok: false, commento: 'Manca il motivo: il valore cambia tra i campioni.' });
+  } else if (p.includes('ha sbagliato')) { await new Promise(r => setTimeout(r, 400)); t = 'Rispiegazione del punto [p. 1].'; }   // L3 (test proprio: lezione_ripara.py)
+  else if (p.includes('Valuta la risposta')) t = JSON.stringify(/varia/.test(p) ? { ok: true, commento: 'Hai colto l\\'idea centrale.' } : { ok: false, commento: 'Manca il motivo: il valore cambia tra i campioni.' });
   else if (p.includes('«Sampling distribution»')) t = 'Una distribuzione campionaria descrive come varia una statistica tra i campioni [p. 1].';
   else t = 'La media dei campioni tende a una normale [p. 2].\\n\\nL\\'errore standard cala con la radice di n [p. 3].';
   return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(D1), json.dumps(D2))

@@ -12,7 +12,8 @@ type CompitoLezione = 'spiega' | 'domande' | 'ripara' | 'chat';
 type LivelloAI = 'quick' | 'default' | 'complex';
 /** L2: a scelta (opts, giusta = testo dell'opzione) o «perché…?» libera (giusta = risposta attesa dal libro). esiti: 1 giusta, 0 sbagliata;
  *  inviati = esiti già passati a Cattura.salva; scelta/risposta/giudizio = l'ultima risposta, per ridisegnarla. */
-interface DomandaLezione { q: string; opts?: string[]; giusta: string; perche?: boolean; spieg?: string; esiti?: number[]; inviati?: number; scelta?: string; risposta?: string; giudizio?: string }
+interface DomandaLezione { q: string; opts?: string[]; giusta: string; perche?: boolean; spieg?: string; esiti?: number[]; inviati?: number; scelta?: string; risposta?: string; giudizio?: string;
+  /** L3: variante nata da una riparazione (non ne apre un'altra); ripara/rmod = rispiegazione di Wind dopo l'errore e modello. */ variante?: boolean; ripara?: string; rmod?: string }
 interface SchermataLezione { concetto: string; pagine: number[]; testo: string; livello: LivelloLezione; domande: DomandaLezione[]; modello?: string;
   /** L1: le spiegazioni già scritte negli altri livelli (si torna a un livello senza nuova chiamata). */
   altri?: Partial<Record<LivelloLezione, { testo: string; modello?: string }>> }
@@ -123,7 +124,16 @@ const Lezione = (() => {
   const prompt = (sc: SchermataLezione, t: PagLz[], liv: LivelloLezione) => 'Sei Wind, il tutor dell\'app. Spiega il concetto «' + sc.concetto + '» ' + ISTR[liv] + '.\n'
     + 'Usa SOLO le pagine qui sotto: niente che non ci sia scritto. Ogni paragrafo finisce con la pagina da cui viene, nella forma [p. N] (più pagine: [pp. N-M]). '
     + 'Se le pagine non bastano, dillo. Scrivi in italiano anche se le pagine sono in un\'altra lingua, con i termini tecnici anche in originale tra parentesi. '
-    + 'Paragrafi separati da una riga vuota, senza titoli né elenchi.\n\n' + pagineTesto(t.filter(p => sc.pagine.includes(p.n)).length ? t.filter(p => sc.pagine.includes(p.n)) : t, 6000);
+    + 'Paragrafi separati da una riga vuota, senza titoli né elenchi.' + memoria(sc.concetto) + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
+  // ---------- L3: MemoriaIA `spiegazioni` (un solo algoritmo di memoria per tutte le AI dell'app) ----------
+  const chiaveMat = (m?: string) => 'livello lezione ' + String(m || '').toLowerCase().trim();
+  /** Livello scelto l'ultima volta per la materia (la lezione nuova parte da lì). */
+  const preferito = (m?: string) => { const x = MemoriaIA.migliori('spiegazioni', 'livello', 99).find(y => y.k === chiaveMat(m)); return x ? liv(x.v) : undefined; };
+  /** Nel prompt: concetti simili sbagliati di recente + le linee guida imparate dalle spiegazioni. */
+  function memoria(c: string): string {
+    const d = MemoriaIA.migliori('spiegazioni', 'termine', 3, c).map(x => x.k);
+    return (d.length ? '\nConcetti che lo studente ha sbagliato di recente: ' + d.join('; ') + '. Spiegali con più cura.' : '') + MemoriaIA.linee('spiegazioni', 4);
+  }
   /** Testo di un livello nella schermata; quello di prima resta negli altri livelli. */
   function metti(sc: SchermataLezione, liv: LivelloLezione, testo: string, modello?: string): void {
     const altri = { ...(sc.altri || {}) };
@@ -190,6 +200,32 @@ const Lezione = (() => {
     return { ok: o.ok, commento: str(o.commento).trim() };
   }
   const nome = (c: string) => c.replace(/\s*[,;\n]+\s*/g, ' ').trim();   // etichetta di concetto: la virgola dividerebbe il focus
+  // ---------- L3: riparazione degli errori ----------
+  /** Una chiamata `complex` (l'unica della lezione): rispiegazione del solo punto sbagliato con un'altra via, poi === e la variante in JSON. */
+  const promptRip = (sc: SchermataLezione, d: DomandaLezione, t: PagLz[]) => 'Sei Wind, il tutor dell\'app. Lo studente ha sbagliato questa domanda sul concetto «' + sc.concetto
+    + '»: «' + d.q + '». Ha risposto «' + (d.perche ? d.risposta : d.scelta) + '»; la risposta giusta è «' + d.giusta + '».\n'
+    + 'Rispiega SOLO il punto sbagliato in un altro modo rispetto alla spiegazione già data (un esempio concreto diverso o parole più semplici), in italiano, '
+    + 'in 1-2 paragrafi brevi che finiscono con [p. N]. Usa SOLO le pagine qui sotto.\nPoi una riga con solo === e sotto una variante della domanda sullo stesso punto, '
+    + 'con parole e opzioni diverse, in JSON: {"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}'
+    + memoria(sc.concetto) + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
+  const riparando = new Map<DomandaLezione, Promise<void>>(), ascoltaR = new Map<DomandaLezione, (t: string) => void>();
+  function ripara(lz: LezioneRec, t: PagLz[], sc: SchermataLezione, d: DomandaLezione): Promise<void> {
+    let p = riparando.get(d);
+    if (!p) {
+      MemoriaIA.nota('spiegazioni', 'termine', sc.concetto, lz.materia || null);   // concetto difficile: le spiegazioni dei simili ne tengono conto
+      p = chiedi('ripara', [{ role: 'user', content: promptRip(sc, d, t) }], x => ascoltaR.get(d)?.(x.split(/\n\s*===/)[0])).then(r => {
+        const [testo, js] = r.testo.split(/\n\s*===+\s*\n?/);
+        let w: DomandaLezione | undefined;
+        try { w = domandeDa({ domande: [JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf('}') + 1))] })[0]; } catch (_) { /* senza variante: resta la rispiegazione */ }
+        if (!testo.trim()) throw Error('risposta vuota');
+        d.ripara = testo.trim(); d.rmod = r.modello;
+        if (w) sc.domande.splice(sc.domande.indexOf(d) + 1, 0, { ...w, variante: true });
+        void salva(lz);
+      }).finally(() => riparando.delete(d));
+      riparando.set(d, p);
+    }
+    return p;
+  }
   /** «Fine»: gli esiti non ancora inviati vanno in Cattura.salva sulla scheda (verifica: padronanza `con:` per concetto, FSRS e carte
    *  dagli errori come ogni verifica; il punteggio della scheda non cambia). Senza scheda restano nella lezione. */
   function consegna(lz: LezioneRec): 'inviati' | 'senza' | 'niente' {
@@ -252,19 +288,46 @@ const Lezione = (() => {
         : r.length && r.every(x => x === 0) ? 'Nessuna giusta: rileggi la spiegazione o prova il livello Semplice, poi vai avanti quando vuoi.' : '';
     };
     const verdetto = (giusta: boolean, testoNo: string) => h('p.qz-verdetto.' + (giusta ? 'ok' : 'ko'), null, giusta ? 'Giusta' : testoNo);
+    /** Prerequisiti deboli: concetti precedenti della lezione da studiare o da consolidare (padronanza `con:` della scheda) o tutti
+     *  sbagliati qui; un tocco porta alla loro schermata (ripasso breve). */
+    const prereq = (i: number): HTMLElement | null => {
+      const oggi = ymd(new Date()), deb = lz.schermate.slice(0, i).map((s, k) => ({ s, k })).filter(({ s }) => {
+        const m = lz.voce ? Stato.tutti<MemoriaCon>('memoria').find(x => !x.deleted && x.sk === lz.voce && Concetti.slug(x.etichetta || '') === Concetti.slug(nome(s.concetto))) : undefined;
+        const st = m ? Concetti.stato(m, oggi).stato : '';
+        return st === 'da_studiare' || st === 'da_consolidare' || s.domande.length > 0 && s.domande.every(d => ultimo(d) === 0);
+      });
+      return deb.length ? h('p.lz-prereq', null, 'Prima di riprovare, ripassa: ', ...deb.map(x => h('button.btn-testo', { type: 'button',
+        onclick: () => { lz.pos = x.k; void salva(lz); disegna(); v.corpo.scrollTop = 0; } }, x.s.concetto))) : null;
+    };
+    /** Dopo un errore: Wind rispiega subito (alla risposta appena data; riaperta la lezione, solo a richiesta) e aggiunge la variante. */
+    function riparo(sc: SchermataLezione, d: DomandaLezione, i: number, avvia: boolean): HTMLElement | null {
+      if (d.variante) return null;
+      const el = h('div.lz-ripara', { 'aria-live': 'polite' }), et = h('p.qz-etich', null, 'Wind lo rispiega in un altro modo'), pre = prereq(i);
+      const ancora = () => el.replaceWith(riparo(sc, d, i, true)!);
+      if (d.ripara) { el.append(et, ...righe(d.ripara, lib, ok, false), h('p.lz-modello', null, nomeModello(d.rmod))); if (pre) el.append(pre); return el; }
+      if (!avvia && !riparando.has(d)) { el.append(h('button.btn.neutro', { type: 'button', onclick: ancora }, 'Rispiegamelo')); return el; }
+      el.append(et, h('span.scheletro'), h('span.scheletro.corto'));
+      ascoltaR.set(d, x => el.replaceChildren(et, ...paragrafi(x).map(r => h('p', null, r))));
+      ripara(lz, t, sc, d).then(() => { ascoltaR.delete(d); if (lz.pos === i && !v.segnale.aborted) verifica(i); }, e => {
+        ascoltaR.delete(d); if (v.segnale.aborted) return;
+        el.replaceChildren(h('p', null, 'Wind non è riuscito a rispiegare: ' + errore(e) + '.'), h('button.btn.neutro', { type: 'button', onclick: ancora }, 'Prova di nuovo'));
+      });
+      return el;
+    }
     /** A scelta: prima la risposta, poi la soluzione (paletto di Bastani); effetti solo sulla risposta appena data (.qz-appena del quiz). */
     function scelta(sc: SchermataLezione, d: DomandaLezione): HTMLElement {
       const box = h('div.lz-q');
       const ridisegna = (fresca: boolean) => {
-        box.className = 'lz-q' + (fresca ? ' qz-appena' : '');
+        box.className = 'lz-q' + (d.variante ? ' lz-variante' : '') + (fresca ? ' qz-appena' : '');
         const fatta = !!d.scelta && ultimo(d) !== undefined;
-        box.replaceChildren(h('p.lz-qt', null, d.q), h('div.qz-opz', { role: 'group', 'aria-label': d.q }, ...(d.opts || []).map((o, k) => {
+        box.replaceChildren(h('p.lz-qt', null, d.variante ? h('span.qz-etich', null, 'Variante · ') : null, d.q), h('div.qz-opz', { role: 'group', 'aria-label': d.q }, ...(d.opts || []).map((o, k) => {
           const g = o === d.giusta, b = h('button.qz-opz-b' + (fatta ? g ? '.ok' : o === d.scelta ? '.ko' : '.spento' : ''), { type: 'button', disabled: fatta,
             onclick: () => { d.scelta = o; d.esiti = [...(d.esiti || []), g ? 1 : 0]; void salva(lz); ridisegna(true); consiglia(sc); } }, h('span.qz-lett', null, 'ABCDE'[k]), h('span', null, o));
           if (fatta && g) { const sp = segnoSpunta(); sp.classList.add('qz-spunta'); b.append(sp); }
           return b;
         })));
         if (fatta) box.append(h('div.qz-box', null, verdetto(d.scelta === d.giusta, 'Sbagliata: la risposta è «' + d.giusta + '»'), d.spieg ? h('div.lz-testo', null, ...righe(d.spieg, lib, ok, false)) : null));
+        const r = fatta && d.scelta !== d.giusta ? riparo(sc, d, lz.pos, fresca) : null; if (r) box.append(r);
       };
       ridisegna(false); return box;
     }
@@ -276,6 +339,7 @@ const Lezione = (() => {
         if (d.giudizio != null && ultimo(d) !== undefined) {
           box.replaceChildren(h('p.lz-qt', null, d.q), h('p.lz-nota', null, 'La tua risposta: ' + (d.risposta || '')), h('div.qz-box', null,
             verdetto(ultimo(d) === 1, 'Da completare'), d.giudizio ? h('p', null, d.giudizio) : null, h('p.qz-etich', null, 'Risposta attesa'), h('div.lz-testo', null, ...righe(d.giusta, lib, ok, false))));
+          const r = ultimo(d) === 0 ? riparo(sc, d, lz.pos, fresca) : null; if (r) box.append(r);
           return;
         }
         const campo = h('textarea', { rows: 3, 'aria-label': 'La tua risposta: ' + d.q }) as HTMLTextAreaElement;
@@ -305,7 +369,7 @@ const Lezione = (() => {
       const i = lz.pos, sc = lz.schermate[i], k = chiave(lz, i), ultima = i === lz.schermate.length - 1;
       pos.textContent = 'Concetto ' + (i + 1) + ' di ' + lz.schermate.length + ' · ' + sc.concetto;
       livelli.replaceChildren(...(['breve', 'media', 'dettagliata'] as LivelloLezione[]).map(l => h('button' + (l === lz.livello ? '.attivo' : ''),
-        { type: 'button', 'aria-pressed': String(l === lz.livello), onclick: () => { if (l !== lz.livello) { lz.livello = l; void salva(lz); disegna(); } } }, NOMI[l])));
+        { type: 'button', 'aria-pressed': String(l === lz.livello), onclick: () => { if (l !== lz.livello) { lz.livello = l; MemoriaIA.nota('spiegazioni', 'livello', chiaveMat(lz.materia), l); void salva(lz); disegna(); } } }, NOMI[l])));
       (indietro as HTMLButtonElement).disabled = i === 0; avanti.textContent = ultima ? 'Fine' : 'Avanti';
       if (sc.testo && sc.livello === lz.livello || sc.altri?.[lz.livello]) {
         void genera(lz, t, i);   // dal livello salvato: sincrono
@@ -328,7 +392,7 @@ const Lezione = (() => {
   async function apri(libroId: string, pag: number[], o: { titolo?: string; concetti?: string[]; voce?: string } = {}): Promise<void> {
     const lib = Stato.prendi<LibroRec>(libroId);
     if (!lib) { avviso('Libro non trovato nella Biblioteca.'); return; }
-    const lz = nuova({ fileId: libroId, pagine: pag, titolo: o.titolo || lib.nome, materia: lib.materia, voce: o.voce });
+    const lz = nuova({ fileId: libroId, pagine: pag, titolo: o.titolo || lib.nome, materia: lib.materia, voce: o.voce, livello: preferito(lib.materia) });
     const v = visore('Lezione · ' + lz.titolo), st = h('p', { role: 'status' }, 'Leggo le pagine…');
     v.corpo.append(st);
     try {
