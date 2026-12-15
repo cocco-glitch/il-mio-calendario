@@ -2,7 +2,7 @@
 import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';import {webcrypto,createHash} from 'node:crypto';
 let risultati=[{id:'drive-1',name:'Manuale.pdf',modifiedTime:'v-remota-1'}],scaricati=[],conservati=[];
 const bytes=new TextEncoder().encode('PDF di prova');
-const sb={console,crypto:webcrypto,Uint8Array,Drive:{cerca:async()=>risultati},
+const sb={console,crypto:webcrypto,Uint8Array,IN_ARTEFATTO:false,Drive:{cerca:async()=>risultati},
   PdfCache:{prendi:async(...a)=>{scaricati.push(a);return bytes;},conserva:async(...a)=>{conservati.push(a);return true;}},
   TestoPdf:{con:async(dati,fn)=>fn({numPages:24,getPageLabels:async()=>['i','ii','1']})},
   MappaPagine:{daEtichette:()=>({affidabilita:'esatta'})}};

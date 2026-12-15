@@ -31,7 +31,7 @@ const Lettore = (() => {
       let dati: Uint8Array | undefined, salvato: string[] | undefined;
       try { dati = await PdfCache.prendi(id, (f, t) => { stato.textContent = 'Scarico il PDF… ' + (t ? Math.round(f / t * 100) + '%' : Math.round(f / 1048576) + ' MB') + ' (solo la prima volta)'; }, id.startsWith('locale-') ? pdf.versione || id.slice(7) : undefined); }
       catch (e) { await caricaFontiDrive(); salvato = await FontiStudioDrive.alPosto(pdf, e); }
-      const doc = salvato ? null : await TestoPdf.apri(dati!);
+      const doc = salvato || !dati ? null : await TestoPdf.apri(dati);
       if (chiuso) { if (doc) await TestoPdf.chiudi(doc); return; }   // chiuso mentre si scaricava
       aperto = doc;
       const N = salvato ? salvato.length : doc!.numPages, testi = new Map<number, string>(salvato ? salvato.map((t, i) => [i + 1, t]) : []);
