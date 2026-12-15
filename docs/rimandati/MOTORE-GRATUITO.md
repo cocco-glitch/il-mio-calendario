@@ -29,4 +29,4 @@ o a fine quota, la revisione non ha nessuno e la coda resta ferma. Con la sola G
 3. Suite intera e CI. Poi misura reale del 20b come revisore, a giri riaperti: il 07/12 dava esiti incompleti (0 pronte), ma la misura è precedente allo schema JSON di `9dfb17e`.
 4. Gli altri resti di Cohere (voce 78 dell'handoff): inventario dei controlli (`--aggiorna`, con ok); stato che non si aggiorna dopo «Prova» della chiave Groq/Gemini.
 
-**Effetto sul rilascio:** finché questi 3 test restano rossi, la CI di main è rossa e il job «Pubblica» viene saltato. Il sito resta a `f9946b1`.
+**Effetto sul rilascio (15/12, ok dell'utente, strada b):** i 3 test sono in `NON_BLOCCANTI` di `test/tutti.sh`. Girano ancora e il loro rosso si vede (riga «FAIL … non bloccante» e avviso giallo nel riepilogo di GitHub Actions), ma non ferma più «Pubblica». Quando un test torna verde, va tolto dall'elenco. Prima di questa modifica bloccavano il deploy e il sito era fermo a `f9946b1`.

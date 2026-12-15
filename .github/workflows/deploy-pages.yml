@@ -1,6 +1,8 @@
 # Pubblica il sito su gh-pages a ogni push su main (o a mano da Actions → «Deploy GitHub Pages» → Run workflow).
 # R15 U-038 (06/12): il deploy parte solo se sono verdi la suite Node e TUTTI gli E2E di test/tutti.sh, divisi in 4 gruppi
 # paralleli bilanciati per durata (test/durate-ci.txt). WebKit (accorgimento 1, iPad) gira a parte e dal 08/12 blocca anch'esso.
+# 15/12 (decisione dell'utente): fanno eccezione i test del motore AI gratuito rimandato, elencati in NON_BLOCCANTI di test/tutti.sh:
+# girano e un rosso compare come avviso, ma non ferma il deploy (docs/rimandati/MOTORE-GRATUITO.md).
 name: Deploy GitHub Pages
 
 on:

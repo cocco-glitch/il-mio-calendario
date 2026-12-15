@@ -38,10 +38,15 @@ if [ -n "$SOLO" ]; then
 fi
 scelta() { case "$scelte" in *" $1 "*) return 0;; esac; return 1; }
 if [ -n "$ELENCO" ]; then echo $scelte; exit 0; fi
+# 15/12/2026 (decisione dell'utente): il motore AI gratuito della PWA è RIMANDATO, l'AI si usa solo nell'artefatto con Claude.
+# Questi test del motore gratuito girano ancora e il loro rosso si vede (riga «FAIL … non bloccante» e avviso in GitHub), ma non conta tra i
+# falliti: non ferma «Pubblica». Diagnosi e patch in docs/rimandati/MOTORE-GRATUITO.md. Togliere una voce da qui quando torna verde; aggiungerne solo con ok dell'utente.
+NON_BLOCCANTI="fonte_per_lotto rigenera_finestra e1_rotazione"
+non_bloccante() { case " $NON_BLOCCANTI " in *" $1 "*) return 0;; esac; return 1; }
 esegui() { if [ -n "$TEMPO_MAX" ]; then timeout -k 10 "$TEMPO_MAX" "$@"; else "$@"; fi; }
 tempo() { [ -n "$DURATE" ] && echo "$1 $(( SECONDS - t0 ))" >> "$DURATE"; [ -n "$GRUPPO$SOLO$DURATE" ] && echo " ($(( SECONDS - t0 )) s)"; }
 node build.mjs > /dev/null || exit 1
-ok=0; ko=0; sk=0
+ok=0; ko=0; sk=0; nb=0
 # stessa suite Node che blocca il deploy in CI (.github/workflows/deploy-pages.yml)
 if scelta suite-node; then t0=$SECONDS
 if out=$(esegui node 07-SUITE-TEST-FUNZIONALI-E-REGRESSIONE.mjs 2>&1); then echo "  ok  suite-node$(tempo suite-node)"; ok=$((ok+1))
@@ -55,8 +60,10 @@ for t in $PY; do scelta $t || continue; t0=$SECONDS
   out=$(esegui python3 test/$t.py 2>&1); rc=$?
   if echo "$out" | grep -q "TUTTO OK"; then echo "  ok  $t$(tempo $t)"; ok=$((ok+1))
   elif echo "$out" | grep -q "^SALTATO"; then echo " skip $t ($(echo "$out" | grep -m1 '^SALTATO'))$(tempo $t)"; sk=$((sk+1))
+  elif non_bloccante $t; then echo " FAIL $t$(tempo $t) — non bloccante (motore gratuito rimandato, docs/rimandati/MOTORE-GRATUITO.md)"; nb=$((nb+1))
+    [ -n "$GITHUB_ACTIONS" ] && echo "::warning title=Motore gratuito rimandato::$t rosso, non blocca Pubblica (docs/rimandati/MOTORE-GRATUITO.md)"
   else echo " FAIL $t$(tempo $t)"; [ $rc -eq 124 ] && [ -n "$TEMPO_MAX" ] && echo "        tempo scaduto ($TEMPO_MAX s)"
     echo "$out" | grep -E "FAIL|Error|rror:" | head -n 3 | sed "s/^/        /"; ko=$((ko+1))
     [ -n "$DETTAGLI" ] && echo "$out" | tail -n "$DETTAGLI" | sed "s/^/        | /"; fi
 done
-echo "$ok ok, $ko falliti, $sk saltati"; [ $ko -eq 0 ]
+echo "$ok ok, $ko falliti, $sk saltati$([ $nb -gt 0 ] && echo ", $nb rossi non bloccanti (motore gratuito rimandato)")"; [ $ko -eq 0 ]
