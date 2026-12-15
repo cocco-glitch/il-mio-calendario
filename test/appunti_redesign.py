@@ -1,5 +1,5 @@
 """Redesign dell'editor degli appunti (unslop, 15/12), 360 px, modo Testo: titolo, «Collega a» e testo a 14 px dai bordi
-come «Chiudi» (prima 0 px); il menu «Collega a uno step…» senza emoji; «Modello: Vuoto» con la freccia dell'app. Nessuna AI."""
+come «Chiudi» (prima 0 px); il menu «Collega a uno step…» senza emoji; «Modello: Vuoto» con la freccia dell'app; anche «Altri dettagli» nell'editor degli eventi. Nessuna AI."""
 import os
 from playwright.sync_api import sync_playwright
 from comune import servi
@@ -28,6 +28,9 @@ with sync_playwright() as p:
         f = pg.evaluate("(() => { const s = document.querySelector('.appunto-modelli > summary'); return [getComputedStyle(s).display, getComputedStyle(s, '::after').borderRightWidth]; })()")
         ok(f[0] != 'list-item' and f[1] != '0px', '[%s] «Modello» con la freccia dell’app (%s)' % (tema, f))
         ok(not pg.evaluate('document.documentElement.scrollWidth > innerWidth + 1'), '[%s] nessun overflow a 360 px' % tema)
+        pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); apriEvento()"); pg.wait_for_selector('details.ev-altri')
+        f = pg.evaluate("(() => { const s = document.querySelector('details.ev-altri > summary'); return [getComputedStyle(s).display, getComputedStyle(s, '::after').borderRightWidth]; })()")
+        ok(f[0] != 'list-item' and f[1] != '0px', '[%s] editor evento: «Altri dettagli» con la freccia dell’app (%s)' % (tema, f))
         ok(not ai, '[%s] nessuna richiesta AI' % tema)
         ctx.close()
     b.close()

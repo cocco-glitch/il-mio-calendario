@@ -121,7 +121,7 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
 
   // U-149 (⭐ menu): a 360 px erano 14 impostazioni in colonna. In vista restano titolo, date e categoria (al massimo 7);
   // il resto sta in «Altri dettagli», aperto se l'evento ne usa già qualcuno. Gli avvisi contati nel titolo si vedono anche da chiuso.
-  const altri = h('details.ev-altri', { open: !!(ev.rrule || ev.luogo || voci.length || ev.note || allegati.length) }, sommAltri,
+  const altri = h('details.ev-altri.piega', { open: !!(ev.rrule || ev.luogo || voci.length || ev.note || allegati.length) }, sommAltri,
     h('div.gruppo', null, rip.el, riga('Luogo', luogo)),
     h('div.gruppo', null, h('div.gruppo-titolo', null, 'Avvisi'), zonaProm, selProm),   // U-161: «Promemoria» è la scheda dei task; per l'evento sono avvisi
     h('div.gruppo', null, h('div.gruppo-titolo', null, 'Checklist'), zonaCheck, nuovaVoce),
