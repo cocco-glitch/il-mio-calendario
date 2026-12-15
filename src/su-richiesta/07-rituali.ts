@@ -131,19 +131,53 @@ const Rituali = (() => {
     return [...ids].slice(0, 5);
   }
   function segnaSerale(): void { const g = Giornata.rec(); if (!g.ripassoSerale) Stato.salva(Object.assign(g, { ripassoSerale: true })); }
+  // ---------- «A memoria» delle pagine (fusione F5b, intervento 9) ----------
+  // Libro chiuso: scrivi tutto ciò che ricordi delle pagine di una scheda, poi confronti e dai un voto (Poco/Metà/Molto/Tutto = 1–4).
+  // Stessa memoria FSRS dei ripassi (Ripassi.passo/intervallo/ritenzione), record 'mem-pag-<scheda>' con er 'pag:': la coda unica lo ripropone.
+  const idMem = (sk: string) => 'mem-pag-' + sk;
+  function valuta(sk: string, g: number): number {
+    const oggiK = ymd(new Date()), m = Stato.prendi<Memoria>(idMem(sk));
+    const t = m && m.ultimo ? Math.max(0, Math.round((daDt(oggiK).getTime() - daDt(m.ultimo).getTime()) / 864e5)) : 0;
+    const st = Ripassi.passo(m && m.ultimo ? { d: m.d, s: m.s } : null, g, t), iv = g === 1 ? 1 : Ripassi.intervallo(st.s, Ripassi.ritenzione(oggiK)), d = daDt(oggiK);
+    d.setDate(d.getDate() + iv);
+    Stato.salva({ id: idMem(sk), type: 'memoria', updatedAt: 0, er: 'pag:' + sk, d: st.d, s: st.s, due: ymd(d), ultimo: oggiK,
+      n: (m ? m.n : 0) + 1, lapsi: (m ? m.lapsi : 0) + (m && g === 1 ? 1 : 0), log: ((m && m.log) || []).concat([[oggiK, g]]).slice(-50) } as Memoria, true);
+    return iv;
+  }
+  function memoria(sk: string, fatto?: () => void): void {
+    const t = trovaScheda(sk); if (!t) { avviso('Scheda non trovata.'); return; }
+    const pp = pagTesto(Studio.intervalli(Studio.pagineSet(t.s.pagine)));
+    const campo = h('textarea.campo', { rows: 9, 'aria-label': 'Cosa ricordi delle pagine', placeholder: 'Concetti, legami, formule, esempi: tutto quello che ricordi, anche in disordine.' }) as HTMLTextAreaElement;
+    const passo = h('p.piccolo', { role: 'status' }, 'Libro chiuso. In 3 minuti scrivi tutto ciò che ricordi di ' + pp + '. Il testo non si salva: conta lo sforzo di ricordare.');
+    const voti = h('div.bottoni', { hidden: true }, ['Poco', 'Metà', 'Molto', 'Tutto'].map((n, i) => h('button.btn' + (i < 2 ? '.neutro' : ''), { type: 'button', onclick: () => {
+      const iv = valuta(sk, i + 1); f.chiudi(); fatto?.();
+      avviso('Pagine ' + pp + ': di nuovo ' + (iv <= 1 ? 'domani' : 'tra ' + iv + ' giorni') + '.', 5000); } }, n)));
+    const confronta = h('button.btn', { type: 'button', onclick: () => {
+      if (!campo.value.trim()) { avviso('Scrivi prima quello che ricordi: anche poco va bene.'); return; }
+      confronta.hidden = true; passo.textContent = 'Ora riapri ' + pp + ' e confronta: quanto avevi ricordato?'; voti.hidden = false; } }, 'Ho finito: confronta') as HTMLButtonElement;
+    const f = foglio({ titolo: 'A memoria · ' + Studio.etichetta(t.k), corpo: h('div.modulo', null, h('p', null, t.s.titolo + ' · ' + pp), passo, campo, confronta, voti) });
+    setTimeout(() => campo.focus(), 50);
+  }
+  /** Richiamo serale: una scheda studiata oggi alla volta con «A memoria» (basta una); senza schede, i punti chiave a testo libero. */
   function apriSerale(dopo?: () => void): void {
-    const ids = studiateOggi();
+    const ids = studiateOggi(), fatti = new Set<string>(), corpo = h('div.modulo');
     const t = h('textarea.campo', { rows: 6, 'aria-label': 'Cosa ricordi di oggi', placeholder: 'I punti chiave di oggi, a memoria' }) as HTMLTextAreaElement;
-    const f = foglio({ titolo: 'Richiamo serale', etichettaSalva: 'Fatto', corpo: h('div.modulo', null,
-      h('p.piccolo', null, 'A libro chiuso, poco prima di dormire: richiama ciò che hai studiato oggi e il sonno lo consolida. 2–3 minuti a scheda.'),
-      ids.length ? h('div.gruppo', null, h('div.gruppo-titolo', null, 'Oggi hai studiato'), ...ids.map(id => { const x = trovaScheda(id)!; return h('div.widget-riga', null, h('span.nome', null, x.s.titolo, h('div.tenue.piccolo', null, x.m))); }))
-        : h('p.tenue.piccolo', null, 'Oggi non risultano schede studiate nell’app: scrivi a memoria i punti chiave, poi controlla sui tuoi materiali.'),
-      t, rigaSerie()),
-      salva: () => {
-        if (!t.value.trim()) { avviso('Scrivi prima qualcosa, anche poco: conta lo sforzo di ricordare.'); return false; }
-        segnaSerale(); avviso('Richiamo serale fatto.', 4000); if (dopo) setTimeout(dopo, 0);
-      } });
-    void f;
+    const disegna = () => {
+      svuota(corpo);
+      corpo.append(h('p.piccolo', null, 'A libro chiuso, poco prima di dormire: richiama ciò che hai studiato oggi e il sonno lo consolida. 2–3 minuti a scheda.'));
+      if (!ids.length) { corpo.append(h('p.tenue.piccolo', null, 'Oggi non risultano schede studiate nell’app: scrivi a memoria i punti chiave, poi controlla sui tuoi materiali.'), t); return; }
+      corpo.append(h('div.gruppo', null, ids.map(id => { const x = trovaScheda(id)!, ok = fatti.has(id);
+        return h('button.voce-lista', { type: 'button', disabled: ok, 'aria-label': (ok ? 'Fatto: ' : 'A memoria: ') + x.s.titolo, onclick: () => memoria(id, () => { fatti.add(id); segnaSerale(); disegna(); }) },
+          h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, (ok ? '✓ ' : '') + x.s.titolo), h('span.voce-sotto', null, x.m)), icona(ok ? 'spunta' : 'matita', 18)); })));
+      if (fatti.size) corpo.append(h('div.tenue.piccolo', null, fatti.size + ' di ' + ids.length + ' fatte. Basta anche una sola: conta lo sforzo di ricordare.'));
+      const r = rigaSerie(); if (r) corpo.append(r);
+    };
+    disegna();
+    foglio({ titolo: 'Richiamo serale', etichettaSalva: 'Fatto', corpo, salva: () => {
+      if (ids.length ? !fatti.size : !t.value.trim()) { avviso(ids.length ? 'Fai almeno una scheda a memoria: basta una.' : 'Scrivi prima qualcosa, anche poco: conta lo sforzo di ricordare.'); return false; }
+      if (!ids.length) segnaSerale();
+      avviso('Richiamo serale fatto.', 4000); if (dopo) setTimeout(dopo, 0);
+    } });
   }
   /** Chiusura della giornata (prima apriChiusura in app.js, 07-chiusura.ts): step di oggi, ripasso serale, concentrazione e sonno. */
   function chiusura(): void {
@@ -197,5 +231,5 @@ const Rituali = (() => {
     } });
     void fg;
   }
-  return { intenzione, serie, rigaSerie, durataConsigliata, consiglioFasce, chiediFocus, fasciaSonno, apriMattino, studiateOggi, apriSerale, chiusura };
+  return { intenzione, serie, rigaSerie, durataConsigliata, consiglioFasce, chiediFocus, fasciaSonno, apriMattino, studiateOggi, apriSerale, chiusura, memoria, valuta };
 })();

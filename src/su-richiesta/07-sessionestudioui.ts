@@ -69,7 +69,7 @@ const SessioneStudioUI = (() => {
     return candidati.flatMap(c => {
       const v = c.voce;
       if (v.tipo === 'carte') {
-        const carte = Carte.coda(undefined, giorno).filter(x => cartaNellAmbito(x.c) && (!concetto || uguale(x.c.concetto)));
+        const carte = Carte.coda(undefined, giorno).filter(x => (!v.ids || v.ids.includes(x.c.id)) && cartaNellAmbito(x.c) && (!concetto || uguale(x.c.concetto)));   // F5b: un candidato per gruppo di carte
         const ids = [...new Set(carte.map(x => x.c.id))];
         const rischio = carte.some(x => Carte.mem(x)) ? 1 - Ripassi.ritenzione(giorno) : .05;
         return limita(c, ids, Math.min(15, Math.max(3, Math.round(carte.length * .2))), rischio);
