@@ -17,9 +17,9 @@ const ProgPilota = (() => {
     const tessera = (cifra: string, eti: string, sel: string, pieno = 0) => h('button.og-tessera', { type: 'button', onclick: vai(sel) },
       h('b', null, cifra), h('span', null, eti), pieno ? h('i.og-barra', { style: { '--og': Math.round(Math.min(1, pieno) * 100) + '%' } }) : null);
     return h('div.og-riepilogo.pr-riepilogo', { role: 'group', 'aria-label': 'Riepilogo dei progressi' },
-      tessera(s ? String(s) : '—', s === 1 ? 'giorno di fila' : s ? 'giorni di fila' : 'studia oggi', '.pr-tempo'),
+      tessera(String(s), s === 1 ? 'giorno di fila' : 'giorni di fila', '.pr-tempo'),   // 15/12: «0 giorni di fila» si capisce, «— studia oggi» no
       // il totale dei 7 giorni è già nella card sotto: qui il confronto con i 7 giorni prima
-      tessera(prima ? (sett >= prima ? '↑ ' : '↓ ') + Math.abs(Math.round((sett - prima) * 100 / prima)) + '%' : '—', 'sui 7 giorni prima', '.pr-tempo'),
+      tessera(prima ? (sett >= prima ? '↑ ' : '↓ ') + Math.abs(Math.round((sett - prima) * 100 / prima)) + '%' : '—', prima ? 'sui 7 giorni prima' : 'nessun dato dei 7 giorni prima', '.pr-tempo'),
       tessera(fatte + '/' + tutte.length, 'schede fatte', '.pr-materia', tutte.length ? fatte / tutte.length : 0));
   }
   return {

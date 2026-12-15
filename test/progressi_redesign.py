@@ -1,0 +1,34 @@
+"""Redesign di Progressi ed Esami (unslop, 15/12), 360 px, senza studio registrato: le tessere dicono il dato a parole
+(«0 giorni di fila», «nessun dato dei 7 giorni prima») invece di «— studia oggi»; in Esami un solo pulsante primario
+(la simulazione) e nessuna riga sopra il primo appello. Nessuna AI."""
+import os
+from playwright.sync_api import sync_playwright
+from comune import servi
+
+root = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
+srv, BASE = servi(root)
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+with sync_playwright() as p:
+    b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    pg = ctx.new_page(); ai = []
+    pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+    pg.on('request', lambda r: ai.append(r.url) if any(h in r.url for h in ('groq.com', 'generativelanguage', 'requesty', 'cohere', 'anthropic')) else None)
+    pg.goto(BASE + 'index.html?ruolo=owner'); pg.wait_for_selector('.tabbar')
+    pg.evaluate("UI.studioVista = 'statistiche'; vai('studio')"); pg.wait_for_selector('.pr-riepilogo')
+    t = [x.replace('\n', ' ') for x in pg.locator('.pr-riepilogo .og-tessera').all_inner_texts()]
+    ok(t[0] == '0 giorni di fila', 'serie detta col numero (%r)' % t[0])
+    ok(t[1] == '— nessun dato dei 7 giorni prima', 'confronto senza dati detto a parole (%r)' % t[1])
+    ok(not any('studia oggi' in x for x in t), 'niente «studia oggi» come etichetta di un numero')
+    pg.evaluate("UI.studioVista = 'esami'; vai('studio')"); pg.wait_for_selector('text=+ Aggiungi esame')
+    prim = pg.evaluate("[...document.querySelectorAll('main .btn')].filter(b => b.checkVisibility() && !b.classList.contains('neutro') && !b.classList.contains('btn-testo')).map(b => b.textContent.trim())")
+    ok(len(prim) == 1 and 'simulazione' in prim[0], 'un solo pulsante primario in Esami (%s)' % prim)
+    bt = pg.evaluate("getComputedStyle(document.querySelector('main section.card > .voce-lista')).borderTopWidth")
+    ok(bt == '0px', 'nessuna riga sopra il primo appello (%s)' % bt)
+    ok(not pg.evaluate('document.documentElement.scrollWidth > innerWidth + 1'), 'nessun overflow a 360 px')
+    ok(not ai, 'nessuna richiesta AI')
+    b.close()
+srv.shutdown()
+print('TUTTO OK progressi_redesign' if not err else 'FALLITO: ' + '; '.join(err))

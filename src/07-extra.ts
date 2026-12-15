@@ -221,7 +221,7 @@ function vistaEsami(): HTMLElement {
       h('span.esame-giorni', null, d >= 0 ? String(d) : '✓', h('small', null, d >= 0 ? (d === 1 ? 'giorno' : 'giorni') : '')),
       h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome), h('span.voce-sotto', null, dataLunga(daYmd(e.data)) + (e.ora ? ' · ' + e.ora : '') + (e.materie && e.materie.length ? ' · ' + e.materie.map(nomeMateria).join(', ') : '')))), () => MenuLungo.esame(e, false), e.nome); }))
       : vuoto('Nessun esame. Aggiungi le date degli appelli: compaiono nel calendario e in Oggi con il conto alla rovescia.'),
-    h('button.btn', { onclick: () => editorEsame() }, '+ Aggiungi esame / appello'));
+    h('button.btn.neutro', { onclick: () => editorEsame() }, '+ Aggiungi esame / appello'));   // 15/12: un solo primario per vista (la simulazione)
 }
 /** Redesign blocco 4: una riga per i 2 esami più vicini sotto la data di Oggi, con la Modalità esame; sostituisce banner e riquadri. */
 function rigaEsami(): HTMLElement | null {
