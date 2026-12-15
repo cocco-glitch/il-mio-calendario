@@ -107,7 +107,7 @@ const SessioneStudioUI = (() => {
     const corpo = h('div.modulo'), stato=h('p.piccolo',{role:'status'}), account=localStorage.getItem('imc-email');
     let f:ReturnType<typeof foglio>|undefined, elencoAperto=false, occupato=false, smetti=()=>{}, ultima='';
     const retry=h('button.btn.neutro',{hidden:true,onclick:()=>{void azione(StudiaOra.riprova);}},'Riprova salvataggio') as HTMLButtonElement;
-    const termina=h('button.btn.neutro',{onclick:()=>{void azione(StudiaOra.chiudi);}},'Termina') as HTMLButtonElement;
+    const termina=h('button.btn.neutro',{onclick:()=>{const s0=StudiaOra.leggi();void azione(StudiaOra.chiudi).then(ok=>{if(ok&&s0)setTimeout(()=>conRituali(R=>R.chiediFocus(s0.id),true),300);});}},'Termina') as HTMLButtonElement;
     async function azione(fai:()=>Promise<void>):Promise<boolean>{
       if(occupato)return false;
       if(account!==localStorage.getItem('imc-email')){stato.textContent='Account cambiato: riapri la sessione.';return false;}

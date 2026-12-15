@@ -8,7 +8,7 @@ interface VoceSessione { tipo: 'ripasso' | 'carte' | 'quiz' | 'appunto' | 'piano
   /** blocco 4: metodo, livello e motivo reale; avviata (ms) e secondi impiegati per imparare le durate */ metodo?: MetodoS; livello?: number; motivo?: string; avviata?: number; sec?: number;
   scelta?: string; esclusa?: string; minPrevisti?: number; quizSessione?: string; esitoQuiz?: string; richiamo?: string; budgetVoce?: number; secondiIniziali?: number; }
 interface SessioneRec extends Rec { type: 'sessioneora'; inizio: number; minuti: number; obiettivo: string; voci: VoceSessione[]; esclusi?: { titolo: string; perche: string }[]; pref?: PrefMetodi; chiusa?: number;
-  pausaDal?: number; attiva?: number; minutiRimanenti?: number; differite?: VoceSessione[]; ambito?: AmbitoSessione; }
+  pausaDal?: number; attiva?: number; focus?: number; minutiRimanenti?: number; differite?: VoceSessione[]; ambito?: AmbitoSessione; }
 /** Sessione aperta (la più recente non chiusa). */
 function sessioneAperta(): SessioneRec | undefined { return Stato.tutti<SessioneRec>('sessioneora').filter(s => !s.chiusa).sort((a, b) => b.inizio - a.inizio)[0]; }
 function voceDaRiprendere(s:SessioneRec):number {const i=s.attiva,v=i===undefined?undefined:s.voci[i];return v && !v.fatto && !v.esclusa?i!:s.voci.findIndex(v=>!v.fatto && !v.esclusa);}
@@ -42,13 +42,14 @@ function widgetStudiaOra(): HTMLElement {
   }, 0), (e: Error) => { riassunto.textContent = '⚠️ ' + e.message; });
   return statoOggi(h('section.card.adesso', null,
     h('div.adesso-testa', null, h('b', null, 'Adesso'), durata),   // redesign blocco 4: esame e ritardo stanno sotto la data e in «Studio di oggi»
-    riassunto,
+    riassunto, rigaRituali(),
     h('div.bottoni', null, lungo(btn, () => [
       { t: 'Scegli quanto tempo hai', ic: 'cronometro', f: () => apriStudiaOra() },
       { t: 'Ripassa le flashcard', ic: 'carte', f: () => vaiStudio('carte') },
       { t: 'Rivedi gli errori', ic: 'avvertenza', f: () => vaiStudio('errori') },
       { t: 'Studio libero con timer', ic: 'cronometro', f: () => Timer.avvia({ titolo: 'Studio libero' }) },
-      { t: 'Simulazione d\'esame', ic: 'quiz', f: () => nuovaSimulazione() }], 'Studia ora'),
+      { t: 'Simulazione d\'esame', ic: 'quiz', f: () => nuovaSimulazione() },
+      { t: 'Richiamo serale', ic: 'luna', f: () => conRituali(R => R.apriSerale()) }], 'Studia ora'),
       h('button.btn-testo', { onclick: apriStudiaOra }, 'Altra durata')),
     h('button.btn-testo', { onclick: () => apriPreparazione() }, 'Preparazione')));
 }

@@ -132,6 +132,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `studio-verifica.js` | qualitafontestudio, studioverificaui |  |
 | `sessione-studio.js` | sessionestudioui |  |
 | `quiz-perche.js` | quizperche | 14/12 fusione F4: «In una frase: perché è giusta?» dopo ~1 risposta giusta su 5 (auto-spiegazione) |
+| `rituali.js` | rituali | 15/12 fusione F5a: rituali della giornata (mattino, chiusura serale spostata da app.js, richiamo serale, serie, concentrazione) |
 | `richiamo.js` | richiamo | 14/12 fusione F4: foglio del richiamo finale (uscito da sessione-studio.js) con la domanda d'esame che diventa flashcard |
 | `preparazione.js` | preparazione |  |
 | `archivio-quiz.js` | archivioquizcerca, archivioquizscrivi | U-030 (10/12): Cerca › Domande su tutti gli archivi (facciata ArchivioQuiz in app.js), al primo «Cerca»; D5 (a) (13/12): scrittura per record e migrazione delle domande dei quiz creati in app, all'apertura di un quiz o prima di generarne |

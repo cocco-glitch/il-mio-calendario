@@ -1104,6 +1104,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .adesso .bottoni { flex-wrap: nowrap; align-items: center; }
 .adesso .btn.studia-ora { flex: 1; min-width: 0; font-size: var(--t-3); }
 .adesso .btn-testo { flex: none; }
+.rituale { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 4px 0; }
 .tempo-riga { margin: 0 0 4px; }
 .indicatore-riga .indicatore { flex: 0 1 auto; }
 .ritardo-quali { order: 3; flex-basis: 100%; font-size: var(--t-1); }
