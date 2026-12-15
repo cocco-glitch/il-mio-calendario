@@ -91,5 +91,5 @@ const TestoPdf = (() => {
     if (chiave) await inCache(chiave, modo, pagine);
     return pagine;
   }
-  return { apri, chiudi, con, elementi, contenuto, pagina, formatta, righe, tutte, CACHE };
+  return { apri, chiudi, con, elementi, contenuto, pagina, formatta, righe, tutte, daCache, inCache, CACHE };
 })();

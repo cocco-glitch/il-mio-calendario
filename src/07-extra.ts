@@ -384,21 +384,18 @@ function scegliLibro(titolo: string, opz: { materia?: string; serve?: 'pdf' | 'i
 /**
  * Mappe blocco 4, intervento 9 (14/12): testo di TUTTE le pagine di un libro, in pagine PDF assolute (segmenti uniti), con la cache
  * locale «imc-testo-pdf». Un solo lettore per Centro (spostato da CentroUI) e revisione delle mappe. Ordine: PDF scelto sul dispositivo
- * (`scelto`, solo Centro), Biblioteca sul dispositivo, Drive per nome (cache «imc-pdf»).
+ * (`scelto`, solo Centro), Biblioteca sul dispositivo, Drive per nome (FontiStudioDrive.testo: cache, testo già su Drive, PDF).
  */
 async function testoLibro(l: LibroRec, scelto?: (nome: string) => { file: Blob; versione: string } | undefined): Promise<PaginaTestoIdx[]> {
   const out: PaginaTestoIdx[] = [];
   const seg = l.pdf.map(f => ({ nome: f.nome, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).sort((a, b) => a.base - b.base);
   for (const sg of seg) {
     const loc = scelto && scelto(sg.nome), p = l.pdf.find(f => f.nome === sg.nome), bib = p && p.id && p.id.startsWith('locale-') ? p.id : '';
-    let chiave: string, dati: () => Promise<Blob>;
-    if (loc) { chiave = 'loc:' + l.id + ':' + sg.nome + ':' + loc.versione; dati = async () => loc.file; }
-    else if (bib) { chiave = 'bib:' + bib; dati = async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); return (await Biblioteca.file(bib)).blob; }; }
-    else {
-      await caricaFontiDrive(); const f = await FontiStudioDrive.trova(sg.nome);
-      chiave = 'drv:' + f.id + '@' + f.modificato; dati = async () => new Blob([await PdfCache.prendi(f.id, undefined, f.modificato) as unknown as BlobPart]);   // cast: tsc recenti tipizzano Uint8Array<ArrayBufferLike>
-    }
-    (await TestoPdf.tutte(dati, chiave, 'eol')).forEach((testo, i) => out.push({ n: sg.base + i + 1, testo }));
+    let pag: string[];
+    if (loc) pag = await TestoPdf.tutte(async () => loc.file, 'loc:' + l.id + ':' + sg.nome + ':' + loc.versione, 'eol');
+    else if (bib) pag = await TestoPdf.tutte(async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); return (await Biblioteca.file(bib)).blob; }, 'bib:' + bib, 'eol');
+    else { await caricaFontiDrive(); pag = await FontiStudioDrive.testo(sg.nome); }   // intervento B (15/12): cache, poi testo salvato su Drive, poi PDF
+    pag.forEach((testo, i) => out.push({ n: sg.base + i + 1, testo }));
   }
   return out;
 }
