@@ -185,3 +185,9 @@ Tutte le opzioni consigliate:
 5. ordine: 0 → 1 → 3 → 4 → 5 → 2.
 
 Prova 0a: artefatto privato «Prova scrittura su Drive» (slug `94546d6a-7a6c-42a5-a0a9-9b4acfc3502a`, mcp Google Drive: `create_file`, `trash_file`). Due pulsanti: 1 KB e 5 MB, con il tempo; un terzo pulsante sposta i file nel cestino. Esito: da registrare.
+
+## Esito parte 1 (15/12/2026, commit `7c60f34`)
+- `src/su-richiesta/07-ponte.ts` (chunk `fonti-drive.js`, 3.920/6.144 B gzip): la PWA scrive `Calendario personale/ponte/dati.p1.json … dati.pN.json` dopo ogni sync riuscita, solo se l'impronta SHA-256 dei record è cambiata e al massimo ogni 10 minuti (poi riprova da sola finché l'app è aperta). Divisore unico: `FontiStudioDrive.dividi`, reso generico. Prima parte scritta per ultima; una `serie` per scrittura.
+- L'artefatto legge il ponte dal connettore all'apertura (dopo la Nuvola, senza riscaricare una prima parte già letta) e con «Aggiorna dalla PWA» (scheda Google Drive, riga sua a 360 px); `Stato.unisci`, poi copia nella Nuvola. Parti di due scritture diverse: un nuovo tentativo, poi errore spiegato senza unire a metà.
+- Prove: `node test/ponte.mjs` 13/13 (3 giri, lapidi, 20 MB in 3 parti, parti miste); `test/ponte_dati.py` in Chromium a 360 px nelle due build, con lo Stato vero (TUTTO OK).
+- Limiti noti: le parti in più di una scrittura più grande restano su Drive (mai eliminare; non si leggono); su iPhone il riprova a 10 minuti non parte con l'app in sottofondo (si scrive alla riapertura); serve la PWA pubblicata con questo commit.
