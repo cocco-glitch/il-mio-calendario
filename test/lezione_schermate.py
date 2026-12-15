@@ -123,7 +123,7 @@ with sync_playwright() as pw:
     ok('Prova di nuovo' not in pg.locator('.visore-corpo').inner_text(), 'nessun errore mostrato')
     pg.wait_for_function("() => document.querySelector('.lz-fonti') && document.querySelector('.lz-fonti').textContent.includes('non trovata')", timeout=5000)
     f = pg.locator('.lz-fonti').inner_text()
-    ok('1 citazione su 2 trovata nelle pagine' in f and '1 non trovata (p. 99)' in f and '1 paragrafo senza pagina' in f, 'citazione inventata e paragrafo senza pagina detti a parole: %r' % f)
+    ok('1 citazione su 2 trovata nelle pagine' in f and '1 non trovata (p.\u00a099)' in f and '1 paragrafo senza pagina' in f, 'citazione inventata e paragrafo senza pagina detti a parole: %r' % f)
     pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'lezione_l1_dubbia.png'))
     ok(pg.evaluate("document.querySelector('.lz-testo .linguetta.dubbia').textContent") == 'p. 99?', 'la citazione dubbia resta visibile come «p. 99?», non toccabile')
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2])

@@ -165,7 +165,7 @@ const Lezione = (() => {
     if (!c.totali) return 'Nessuna pagina citata: controlla sul libro.';
     const uno = c.trovate === 1, d = c.dubbie.length;
     return c.trovate + (uno ? ' citazione' : ' citazioni') + ' su ' + c.totali + (uno ? ' trovata' : ' trovate') + ' nelle pagine'
-      + (d ? ' · ' + d + (d === 1 ? ' non trovata' : ' non trovate') + ' (p. ' + c.dubbie.join(', p. ') + ')' : '')
+      + (d ? ' · ' + d + (d === 1 ? ' non trovata' : ' non trovate') + ' (p.\u00a0' + c.dubbie.join(', p.\u00a0') + ')' : '')
       + (c.senza ? ' · ' + c.senza + (c.senza === 1 ? ' paragrafo senza pagina' : ' paragrafi senza pagina') : '');
   }
 
