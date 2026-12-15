@@ -175,3 +175,13 @@ Le parti 1→3 sono in sequenza (il pacchetto presuppone gli stessi id). Le part
 - Alkhaldi et al. 2016: https://pmc.ncbi.nlm.nih.gov/articles/PMC4723726 · Drink Less 2023: https://mhealth.jmir.org/2023/1/e38342 · Jakob et al. 2022: https://jmir.org/2022/5/e35371
 - Kushlev et al. 2016: https://www.interruptions.net/literature/Kushlev-CHI16.pdf
 - ntfy: https://docs.ntfy.sh/privacy/ · https://docs.ntfy.sh/publish/
+
+## Decisioni prese (15/12/2026)
+Tutte le opzioni consigliate:
+1. prove 0a e 0b autorizzate;
+2. parte 3: file su Drive dall'artefatto, con ripiego su scarica/importa se 0a fallisce;
+3. parte 2: PDF divisi con pdf-lib, se la misura 0c dà un sovraccarico ≤ 30% (altrimenti immagini delle pagine con figure);
+4. parte 5: ntfy spento e tolto, dopo che la prova 0b passa 5 volte su 5;
+5. ordine: 0 → 1 → 3 → 4 → 5 → 2.
+
+Prova 0a: artefatto privato «Prova scrittura su Drive» (slug `94546d6a-7a6c-42a5-a0a9-9b4acfc3502a`, mcp Google Drive: `create_file`, `trash_file`). Due pulsanti: 1 KB e 5 MB, con il tempo; un terzo pulsante sposta i file nel cestino. Esito: da registrare.
