@@ -75,11 +75,11 @@ with sync_playwright() as p:
     # un appunto già nell'artefatto, modificato dopo la PWA: deve restare il suo
     art, errs2 = pagina(base2, VISORE.replace('__FILES__', json.dumps(files)))
     art.evaluate("Stato.salva({ id: 'pz-2', type: 'appunto', titolo: 'Modificato nell’artefatto', testo: 'x', updatedAt: Date.now() + 5000 }); 0")
-    art.wait_for_function("() => /dalla PWA/.test((" + AVVISI + ")())", timeout=15000)
+    art.wait_for_function("() => /Dalla PWA/.test((" + AVVISI + ")())", timeout=15000)
     av = art.evaluate(AVVISI)
     m = {r['id']: r for r in art.evaluate(MIEI)}
     ok('search_files' in art.evaluate("() => __chiamate") and 'download_file_content' in art.evaluate("() => __chiamate"), 'B all\'apertura legge il ponte dal connettore (%s)' % art.evaluate("() => __chiamate"))
-    ok('nuovi o aggiornati dalla PWA' in av, 'B avviso all\'apertura: %s' % av[:100])
+    ok('Dalla PWA (salvati il ' in av and ': 1 nuovo · ' in av and 'saltato perché modificato qui dopo' in av, 'B avviso all\'apertura con i 4 numeri: %s' % av[:120])
     ok(sorted(m) == ['pz-1', 'pz-2', 'pz-3'] and m['pz-3']['d'] and m['pz-1']['t'] == 'Fisiologia: potenziale d’azione', 'B stessi id, la lapide resta lapide: %s' % sorted(m))
     ok(m['pz-2']['t'] == 'Modificato nell’artefatto', 'B la modifica più nuova dell\'artefatto non viene sovrascritta (%s)' % m['pz-2']['t'])
 
@@ -94,7 +94,7 @@ with sync_playwright() as p:
         art.evaluate("UI.altroSez = 'dati'; vai('altro'); 0")
         art.wait_for_function("() => !!(" + SCHEDA + ")()")
         art.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Aggiorna dalla PWA")')
-        art.wait_for_function("() => /dalla PWA/.test((" + AVVISI + ")())", timeout=15000)
+        art.wait_for_function("() => /Dalla PWA/.test((" + AVVISI + ")())", timeout=15000)
         ids_a = [r['id'] for r in art.evaluate(MIEI)]
         ids_p = [r['id'] for r in pwa.evaluate(MIEI)]
         ok(r == 'scritto' and len(ids_a) == len(set(ids_a)) and sorted(ids_a) == sorted(ids_p), 'C giro %d: %s, stessi id nei due posti, 0 doppioni (%d)' % (g, r, len(ids_a)))
@@ -102,8 +102,50 @@ with sync_playwright() as p:
     ok(m['pz-n1']['d'] and m['pz-n2']['d'] and not m['pz-n3']['d'] and m['pz-1']['t'] == 'Fisiologia, giro 3', 'C dopo 3 giri: eliminati restano eliminati, ultimo nuovo vivo, modifica dell\'ultimo giro arrivata')
     ok(art.evaluate("() => Stato.esporta().length") == len(set(r['id'] for r in art.evaluate("() => Stato.esporta()"))), 'C nessun id doppio in tutto lo Stato dell\'artefatto')
     art.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Aggiorna dalla PWA")')
-    art.wait_for_function("() => /Nessuna novità dalla PWA/.test((" + AVVISI + ")())", timeout=15000)
-    ok(True, 'C quarto tocco senza novità: «Nessuna novità dalla PWA»')
+    art.wait_for_function("() => /: 0 nuovi · 0 aggiornati · \\d+ già presenti/.test((" + AVVISI + ")())", timeout=15000)
+    ok(True, 'C quarto tocco senza novità: «0 nuovi · 0 aggiornati · N già presenti»')
+
+    # ---------- E. I1–I2: scheda Google Drive della PWA collegata (chunk drive-pwa.js) ----------
+    pwa.evaluate("Drive.stato.email = 'prova@example.com'; const s = JSON.parse(localStorage.getItem('imc-ponte')); s.t = Date.parse('2026-12-01T09:05:00'); localStorage.setItem('imc-ponte', JSON.stringify(s)); UI.altroSez = 'dati'; vai('altro'); 0")
+    pwa.wait_for_selector('[data-ponte]', timeout=10000)
+    e = pwa.evaluate("() => ({ riga: document.querySelector('[data-ponte]').textContent, b: [...document.querySelectorAll('section.card button')].map(x => x.textContent), chunk: typeof DrivePwa })")
+    ok(e['chunk'] == 'object' and e['riga'].startswith('Dati per Claude aggiornati il 1/12 alle 09:05') and 'Sincronizza ora' in e['b'] and 'Esci da questo dispositivo' in e['b'],
+       'E scheda della PWA dal chunk drive-pwa.js: riga del ponte, «Sincronizza ora», «Esci» (%s)' % e['riga'][:70])
+    pwa.evaluate("Stato.salva({ id: 'pz-i1', type: 'appunto', titolo: 'I1', testo: 'subito' }); 0")
+    r = pwa.evaluate("() => Ponte.forse(Date.now(), true)")
+    riga = pwa.evaluate("() => document.querySelector('[data-ponte]').textContent")
+    ok(r == 'scritto' and riga.startswith('Dati per Claude aggiornati alle '), 'E I1 «subito» scrive anche entro 10 minuti e la riga si aggiorna da sola (%s, %s)' % (r, riga[:45]))
+    # i due pulsanti vanno a capo come prima di I2 (stesse etichette e stesso markup, «Esci da questo dispositivo» è lungo): si controlla che non taglino
+    pos = pwa.evaluate("() => { const b = [...document.querySelectorAll('section.card:has([data-ponte]) .bottoni button')]; return { interi: b.every(x => x.scrollWidth <= x.clientWidth + 1), largo: document.documentElement.scrollWidth }; }")
+    ok(pos['interi'] and pos['largo'] <= 360, 'E a 360 px: pulsanti della PWA col testo intero, niente scorrimento (%s)' % pos)
+    pwa.evaluate("document.querySelector('[data-ponte]').scrollIntoView({ block: 'center' }); 0")
+    pwa.screenshot(path=os.path.join(QUI, 'artifacts', 'ponte-pwa-360.png'))
+
+    # ---------- F. I3: «Importa backup» con i 4 numeri (PWA) ----------
+    bk = json.dumps({ 'formato': 'il-mio-calendario', 'versione': 1, 'records': [
+        { 'id': 'bk-1', 'type': 'appunto', 'updatedAt': 1000, 'titolo': 'Biochimica: glicolisi', 'testo': 'x' },
+        { 'id': 'bk-2', 'type': 'appunto', 'updatedAt': 1000, 'titolo': 'Macroeconomics: GDP', 'testo': 'y' }] })
+    def importa(atteso):
+        pwa.evaluate("document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); UI.altroSez = 'dati'; vai('altro'); 0")
+        pwa.wait_for_selector('button:has-text("Importa backup")')
+        pwa.locator('input[type=file][accept=".json,application/json"]').set_input_files(files=[{ 'name': 'backup.json', 'mimeType': 'application/json', 'buffer': bk.encode() }])
+        pwa.locator('dialog[open] button', has_text='Unisci').click()
+        pwa.wait_for_function("(a) => (" + AVVISI + ")().includes(a)", arg=atteso, timeout=10000)
+        return pwa.evaluate(AVVISI)
+    a1 = importa('Importato: 2 nuovi · 0 aggiornati · 0 già presenti')
+    a2 = importa('Importato: 0 nuovi · 0 aggiornati · 2 già presenti')
+    pwa.evaluate("Stato.salva({ ...Stato.rec.get('bk-2'), titolo: 'cambiato qui' }); 0")
+    a3 = importa('Importato: 0 nuovi · 0 aggiornati · 1 già presenti · 1 saltato perché modificato qui dopo')
+    ok(True, 'F «Importa backup › Unisci» dice i 4 numeri; reimport = 0 nuovi; il modificato qui dopo è «saltato» (%s)' % a3[:110])
+    ok(pwa.evaluate("() => Stato.rec.get('bk-2').titolo") == 'cambiato qui', 'F il saltato resta com\'era qui')
+
+    # ---------- G. I4: immagini dei record (archivio allegati, «Allegati app» su Drive) lette nell'artefatto dal connettore ----------
+    g = art.evaluate("""async () => { const buona = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB', falsa = 'data:image/png;base64,QUFB';
+      const nome = r => r.slice(8).replace(/[^a-z0-9]/gi, '') + '.img', r1 = Allegati.rifDi(buona), r2 = Allegati.rifDi(falsa + 'x');
+      __files.push({ id: 'img1', name: nome(r1), parent: 'allegati', testo: buona, modifiedTime: '2026-12-15T10:00:00Z' },
+                   { id: 'img2', name: nome(r2), parent: 'allegati', testo: falsa, modifiedTime: '2026-12-15T10:00:00Z' });
+      return { ok: await Allegati.risolvi(r1) === buona, rifiutata: await Allegati.risolvi(r2) === '', email: Drive.stato.email }; }""")
+    ok(g['ok'] and g['rifiutata'] and not g['email'], 'G nell\'artefatto (senza accesso Google) un\'immagine dei record arriva dal connettore; un file col contenuto sbagliato no (%s)' % g)
 
     # ---------- D. scheda a 360 px ----------
     pos = art.evaluate("""() => { const s = (""" + SCHEDA + """)(), b = [...s.querySelectorAll('.bottoni button')], r = s.getBoundingClientRect();

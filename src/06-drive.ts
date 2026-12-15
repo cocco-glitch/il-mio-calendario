@@ -88,6 +88,7 @@ const Drive = (() => {
   let timerSync = 0;
   let uscito = false;   // U-008: dopo «Esci» niente sincronizzazioni (timer in sospeso, rinnovo silenzioso del token) finché non si riaccede
   let inCorso = false;
+  let ponteSubito = false;   // I1 del ponte: «Sincronizza ora» manda subito i dati a Claude, senza aspettare i 10 minuti
   const stato = { sync: 'spento' as StatoSync, messaggio: '', email: '', ultimoSync: 0 };
   const ascoltatori: Array<() => void> = [];
 
@@ -390,7 +391,8 @@ const Drive = (() => {
       }
       stato.ultimoSync = Date.now(); LS.set('ultimoSync', stato.ultimoSync);
       cambia('ok');
-      void caricaFontiDrive().then(() => Ponte.forse(), () => 0);   // ponte parte 1: dati per l'artefatto, ≤ 1 volta ogni 10 min (Ponte non lancia errori)
+      const subito = ponteSubito; ponteSubito = false;
+      void caricaFontiDrive().then(() => Ponte.forse(Date.now(), subito), () => 0);   // ponte parte 1: dati per l'artefatto, ≤ 1 volta ogni 10 min salvo «Sincronizza ora» (Ponte non lancia errori)
       if (typeof GCal !== 'undefined' && GCal.attivo()) GCal.allinea().catch(e => { if (String(e.message).includes('403') || String(e.message) === 'NOLOGIN') cambia('attesa', 'Tocca per autorizzare Google Calendar.'); else GCal.annota(e); });
     } catch (e: any) {
       const m = String(e && e.message || e);
@@ -458,7 +460,7 @@ const Drive = (() => {
     stato, ascolta(f: () => void) { ascoltatori.push(f); },
     sincronizza, programma, login, logout, precarica, ampliaPermessi, cambia,
     /** U-116: «Sincronizza ora» (Altro e menu del tasto Altro): sincronizza; apre l'accesso a Google solo se serve davvero. */
-    syncOra(): void { if (serveAccesso) login(); else void sincronizza(false); },
+    syncOra(): void { ponteSubito = true; if (serveAccesso) login(); else void sincronizza(false); },
     caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
     elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
     get collegato() { return !!stato.email; },

@@ -581,7 +581,7 @@ function vistaAltro(): HTMLElement {
   const conBackup = (f: () => unknown) => caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(f, () => avviso('Backup non disponibile: serve la connessione la prima volta.'));
   const fileImport = h('input', { type: 'file', multiple: true, accept: '.json,application/json', style: { display: 'none' }, onchange: () => {
     const fs = Array.from(fileImport.files || []); fileImport.value = '';
-    if (fs.length) void conBackup(() => Backup.importa(fs));
+    if (fs.length) void conBackup(() => caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Backup.importa(fs)));
   } }) as HTMLInputElement;
   const anteprima = !document.querySelector('link[rel="manifest"]'); // versione di prova a file unico
   const esporta = () => {
@@ -591,17 +591,12 @@ function vistaAltro(): HTMLElement {
   const memoria = { idb: 'sul dispositivo', ls: 'sul dispositivo (spazio ridotto)', mem: 'solo temporaneo: questa finestra non permette il salvataggio' }[DB.modo];
 
   const ds = descrSync();
-  const boxArt = h('div');   // voce 98: dentro Claude testo e azioni dal chunk artefatto.js (connettore e copia di Claude, niente accesso Google)
+  const boxArt = h('div');   // voce 98: dentro Claude dal chunk artefatto.js (connettore e copia di Claude); I1–I2 del ponte: nella PWA collegata da drive-pwa.js
   if (IN_ARTEFATTO) void caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined').then(() => Artefatto.schedaDrive(boxArt));
+  else if (Drive.collegato) void caricaChunk('drive-pwa.js', () => typeof DrivePwa !== 'undefined').then(() => DrivePwa.scheda(boxArt), () => boxArt.replaceChildren(h('div.tenue.piccolo', null, 'Account: ' + Drive.stato.email + '. «Sincronizza ora» ed «Esci» arrivano con la connessione.')));   // I1–I2 del ponte: PWA collegata (account, ponte, Sincronizza ora, Esci)
   const sezDrive = scheda('Google Drive',
     h('div.sync-riga', null, h('span.sync-pallino.' + ds.cls), h('span', null, ds.testo)),
-    IN_ARTEFATTO ? boxArt : Drive.collegato
-      ? [h('div.tenue.piccolo', null, 'Account: ' + Drive.stato.email + '. Dati in "Calendario personale/dati", backup giornaliero in "backup" (ultimi 30). L\'app non elimina mai file: al massimo li sposta in "_cestino app".'),
-         h('div.bottoni', null,
-           h('button.btn', { onclick: () => Drive.syncOra() }, 'Sincronizza ora'),   // U-116: prima con lo stato diverso da «ok» (es. modifiche in attesa) apriva l'accesso a Google
-           // U-168: un solo comando d'uscita (prima anche in «Dispositivi riconosciuti»)
-           h('button.btn.neutro', { onclick: () => chiedi('Uscire dall\'account su questo dispositivo?', [{ testo: 'Esci e cancella i dati da qui', valore: 'via', pericolo: true }, { testo: 'Esci soltanto', valore: 'esci' }], 'Prima l\'app invia a Drive le ultime modifiche; se non ci riesce, non cancella nulla.').then(s => { if (s) Privacy.esci(s === 'via'); }) }, 'Esci da questo dispositivo')),
-         Privacy.sezione()]
+    IN_ARTEFATTO || Drive.collegato ? boxArt
       : [h('div.tenue.piccolo', null, 'Collega il tuo Google Drive: i dati si salvano in una cartella «Calendario personale» e compaiono identici su iPhone e PC. Solo il tuo account potrà vederli. L\'app è privata: accetta solo gli account autorizzati; con un altro account l\'accesso viene rifiutato e i dati restano su questo dispositivo.'),
          h('div.bottoni', null, h('button.btn', { onclick: () => Drive.login() }, 'Accedi con Google'))],
   );

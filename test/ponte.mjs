@@ -16,8 +16,8 @@ let ok = 0, ko = 0;
 async function t(nome, fn) { try { await fn(); ok++; console.log('  ✓ ' + nome); } catch (e) { ko++; console.log('  ✗ ' + nome + ' — ' + (e && e.message)); } }
 function eq(a, b, m) { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error((m || 'atteso') + ': ' + y.slice(0, 200) + ', ottenuto ' + x.slice(0, 200)); }
 function vero(c, m) { if (!c) throw new Error(m || 'condizione falsa'); }
-const codice = ['07-fontistudiodrive.ts', '07-ponte.ts'].map(f => ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n')
-  + '\n;this.P = Ponte; this.F = FontiStudioDrive;';
+const codice = ['07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts'].map(f => ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n')
+  + '\n;this.P = Ponte; this.F = FontiStudioDrive; this.R = Riepilogo;';
 
 // ---------- Drive finto, in comune: file con cartella, versione (modifiedTime) e contenuto; la ricerca per prefisso del nome come Drive v3 ----------
 let files = [], prossimo = 1, orologio = Date.parse('2026-12-15T16:00:00Z'), scaricati = 0;
@@ -46,14 +46,15 @@ function app(art, locali = []) {
     IN_ARTEFATTO: art, SCHEMA_DATI: 2, Drive: driveFinto(art, conta),
     setTimeout: (fn, ms) => { conta.timer.push(ms); return conta.timer.length; },
     localStorage: { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); } },
-    avviso: m => conta.avvisi.push(m),
+    avviso: m => conta.avvisi.push(m), caricaChunk: async () => {},
     Stato: {
+      rec: stato,
       unisci(est) { let n = 0; for (const e of est) { const m = stato.get(e.id); if (!m || (e.updatedAt || 0) > (m.updatedAt || 0)) { stato.set(e.id, JSON.parse(JSON.stringify(e))); n++; } } return n; },
       esporta: () => Array.from(stato.values()),
     },
   };
   vm.createContext(sb); vm.runInContext(codice, sb);
-  return { P: sb.P, F: sb.F, stato, conta, ls, sb, salva(r) { stato.set(r.id, r); } };
+  return { P: sb.P, F: sb.F, R: sb.R, stato, conta, ls, sb, salva(r) { stato.set(r.id, r); } };
 }
 const rec = (id, updatedAt, extra = {}) => ({ id, type: 'evento', updatedAt, titolo: 'Evento ' + id, ...extra });
 const IN = [rec('e1', 1, { titolo: 'Lezione di fisiologia: potenziale d’azione' }), rec('e2', 2, { type: 'task', titolo: 'Ripasso microeconomia — supply and demand' }),
@@ -88,6 +89,13 @@ await t('A3 dopo 10 minuti senza cambi: «uguale», nessuna scrittura; con un ca
   eq(ponte().length, 1, 'nessun file nuovo'); eq(p.conta.scritture.slice(n).map(w => [w.nome, w.nuovo]), [['dati.p1.json', false]]);
   vero(parte('dati.p1.json').serie !== s1, 'serie nuova');
 });
+await t('A5 I1 «Sincronizza ora» (subito): entro 10 minuti scrive se è cambiato qualcosa, altrimenti «uguale»; nessun timer', async () => {
+  nuovoDrive(); const p = app(false, IN); await p.P.forse(1e12); const n = p.conta.scritture.length;
+  eq(await p.P.forse(1e12 + MIN, true), 'uguale'); eq(p.conta.scritture.length, n);
+  p.salva(rec('e5', 50, { titolo: 'Seminario di anatomia' }));
+  eq(await p.P.forse(1e12 + 2 * MIN, true), 'scritto'); eq(p.conta.timer, [], 'nessun riprova programmato');
+  vero(parte('dati.p1.json').records.some(r => r.id === 'e5'), 'il nuovo record è nel ponte');
+});
 await t('A4 nell\'artefatto e senza Drive collegato non scrive mai («spento»)', async () => {
   nuovoDrive(); const a = app(true, IN); eq(await a.P.forse(1e12), 'spento');
   const p = app(false, IN); p.sb.Drive.collegato = false; eq(await p.P.forse(1e12), 'spento'); eq(ponte().length, 0);
@@ -118,8 +126,28 @@ await t('B4 daPwa: all\'apertura nessun avviso se non arriva niente; al tocco l\
   nuovoDrive(); const p = app(false, IN), a = app(true);
   await a.P.daPwa(false); eq(a.conta.avvisi, [], 'apertura senza dati: silenzio');
   await a.P.daPwa(true); vero(/Nessun dato della PWA/.test(a.conta.avvisi[0]), a.conta.avvisi[0]);
-  await p.P.forse(1e12); await a.P.daPwa(false); vero(/^5 elementi nuovi o aggiornati dalla PWA \(salvati il /.test(a.conta.avvisi[1]), a.conta.avvisi[1]);
-  await a.P.daPwa(true); vero(/^Nessuna novità dalla PWA/.test(a.conta.avvisi[2]), a.conta.avvisi[2]);
+  await p.P.forse(1e12); await a.P.daPwa(false); vero(/^Dalla PWA \(salvati il .*\): 4 nuovi · 0 aggiornati · 0 già presenti\.$/.test(a.conta.avvisi[1]), a.conta.avvisi[1]);
+  await a.P.daPwa(true); vero(/: 0 nuovi · 0 aggiornati · 5 già presenti\.$/.test(a.conta.avvisi[2]), a.conta.avvisi[2]);
+});
+
+// ---------- R. I3: i 4 numeri di ogni unione (Riepilogo.conta, chunk unione.js), contati prima di Stato.unisci ----------
+await t('R1 Unisci: nuovi, aggiornati, già presenti, saltati perché modificati qui dopo; lapidi di cose mai viste non contano; id ripetuti contati una volta', async () => {
+  const a = app(true, [rec('a', 5), rec('b', 5), rec('c', 9, { titolo: 'qui' }), rec('d', 5)]);
+  const c = a.R.conta([rec('a', 5), rec('b', 7, { titolo: 'Ripasso di biochimica' }), rec('c', 6, { titolo: 'old notes' }), rec('n', 1), rec('n', 1), rec('z', 3, { deleted: true }), rec('d', 8, { titolo: 'Lecture moved to room 4' })]);
+  eq(c, { nuovi: 1, aggiornati: 2, presenti: 1, saltati: 1 });
+  eq(a.R.frase(c), '1 nuovo · 2 aggiornati · 1 già presenti · 1 saltato perché modificato qui dopo');
+  eq(a.R.frase({ nuovi: 0, aggiornati: 0, presenti: 7, saltati: 0 }), '0 nuovi · 0 aggiornati · 7 già presenti');
+});
+await t('R2 Solo mancanti: rimette solo ciò che qui è eliminato; Ripristina: tutto ciò che è diverso è aggiornato, niente saltati', async () => {
+  const a = app(true, [rec('a', 9, { titolo: 'qui' }), rec('b', 9, { deleted: true }), rec('c', 1)]);
+  const est = [rec('a', 2), rec('b', 2, { titolo: 'Market failure' }), rec('c', 1)];
+  eq(a.R.conta(est, 'mancanti'), { nuovi: 0, aggiornati: 1, presenti: 2, saltati: 0 });
+  eq(a.R.conta(est, 'ripristina'), { nuovi: 0, aggiornati: 2, presenti: 1, saltati: 0 });
+});
+await t('R3 la stessa unione contata due volte: alla seconda 0 nuovi e 0 aggiornati (reimport)', async () => {
+  const a = app(true, [rec('a', 1)]), est = [rec('a', 4, { titolo: 'Spostato' }), rec('b', 2)];
+  eq(a.R.conta(est), { nuovi: 1, aggiornati: 1, presenti: 0, saltati: 0 }); a.sb.Stato.unisci(est);
+  eq(a.R.conta(est), { nuovi: 0, aggiornati: 0, presenti: 2, saltati: 0 });
 });
 
 // ---------- C. tre giri andata e ritorno: 0 doppioni, lapidi rispettate, modifiche dell'artefatto più nuove non perse ----------

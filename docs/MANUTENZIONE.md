@@ -91,6 +91,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `carte-ripasso.js` | ripassocarte | 28/11: ripasso su misura delle flashcard (A129–A133, A140), al primo uso |
 | `fonti-studio.js` | mappapagine, fontistudio, fontistudioui |  |
 | `fonti-drive.js` | fontistudiodrive, ponte | 15/12 ponte parte 1: anche Ponte (dati della PWA in ponte/dati.pN.json, letti dall'artefatto), dopo FontiStudioDrive di cui usa il divisore |
+| `drive-pwa.js` | drivepwa | 15/12 allineamento del ponte (I1–I2): scheda Google Drive della PWA collegata (account, riga «Dati per Claude», Sincronizza ora, Esci), uscita da app.js; all'apertura di Altro › I miei dati |
 | `fonti-indice.js` | fontiindiceui |  |
 | `mappa-libro.js` | mappalibro | U-052 I3 (11/12): l'unica regola della mappa delle pagine, caricata con fonti-studio.js (caricaFontiStudio): fuori da lì per il suo tetto |
 | `piano-mappa.js` | mappapiano |  |
@@ -106,6 +107,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `proteggi.js` | proteggi | intervento D (15/12): ciò che è solo sul dispositivo, cambio di account protetto, uscita, audio su Drive; caricato da Privacy (uscita, cambio account), dalla sync e da Spazio |
 | `copia-pdf.js` | copiapdf | 14/12 intervento A: copia su Drive («Biblioteca app») dei PDF scelti dal dispositivo, alla sync e prima di «Esci e cancella» |
 | `spazio.js` | spazio | 14/12 intervento C: spazio del dispositivo, protezione e PDF solo qui, in Dati e backup |
+| `unione.js` | riepilogo | 15/12 allineamento del ponte (I3): i 4 numeri di ogni unione (nuovi, aggiornati, già presenti, saltati), contati prima di Stato.unisci; da Importa backup, dal ponte e dal pacchetto della parte 3 |
 | `backup.js` | backup | 06/12 (U-007): esportazione con immagini e importazione con scelta, al primo tocco |
 | `ics.js` | ics | 08/12 (U-013, peso di app.js): import ed export .ics, al primo uso |
 | `ics-piano.js` | icspiano | 15/12 fusione F5c: blocchi del piano in .ics, pausa dai social e guida a Comandi, dal tasto «Esporta .ics» dopo ics.js |

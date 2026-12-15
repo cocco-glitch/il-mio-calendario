@@ -49,9 +49,10 @@ const Backup = (() => {
     if (scelta !== 'unisci' && scelta !== 'mancanti' && scelta !== 'ripristina') return;
     let img = 0;
     for (const [rif, d] of Object.entries(allegati)) if (d.startsWith('data:') && Allegati.rifDi(d) === rif && await Allegati.metti(d)) img++;
-    const n = Stato.unisci(recs, scelta);
+    const c = Riepilogo.conta(recs, scelta);   // I3 del ponte: 4 numeri, contati prima dell'unione (unione.js, caricato da 08-viste.ts con backup.js)
+    Stato.unisci(recs, scelta);
     applicaTema();
-    avviso((scelta === 'ripristina' ? 'Ripristino completato: ' : 'Importazione completata: ') + n + (n === 1 ? ' elemento aggiornato' : ' elementi aggiornati') + (nImg ? ', ' + immagini(img) + ' su ' + nImg : '') + '.', 7000);
+    avviso((scelta === 'ripristina' ? 'Ripristinato: ' : 'Importato: ') + Riepilogo.frase(c) + (nImg ? ', ' + immagini(img) + ' su ' + nImg : '') + '.', 8000);
   }
   /** Mazzo di flashcard per Anki/Quizlet (spostato qui dalla Preparazione per il peso dei chunk). K-13: le carte a completamento
    *  vanno in un secondo file per il tipo «Cloze» di Anki, con {{c1::…}} al posto di {{…}} (tutti i buchi in c1: una sola carta

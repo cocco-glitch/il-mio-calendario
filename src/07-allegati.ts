@@ -80,10 +80,10 @@ const Allegati = (() => {
     p = (async () => {
       const loc = await leggiIdb(rif);
       if (loc) { mem.set(rif, loc); return loc; }
-      if (typeof Drive === 'undefined' || !Drive.stato.email) return '';
+      if (typeof Drive === 'undefined' || !Drive.stato.email && !IN_ARTEFATTO) return '';
       try {
-        const cart = await Drive.sottocartella(CARTELLA);
-        const f = await Drive.trovaFile(nomeFile(rif), cart);
+        // I4 del ponte: dentro Claude niente cartelle (il connettore non le crea): si cerca il nome esatto, il contenuto si controlla col riferimento
+        const n = nomeFile(rif), f = IN_ARTEFATTO ? (await Drive.cerca(n)).find(x => x.name === n) : await Drive.trovaFile(n, await Drive.sottocartella(CARTELLA));
         if (!f) return '';
         const testo = await Drive.scaricaTesto(f.id);
         if (!testo.startsWith('data:') || rifDi(testo) !== rif) { console.warn('Allegati: file su Drive non valido', rif); return ''; }

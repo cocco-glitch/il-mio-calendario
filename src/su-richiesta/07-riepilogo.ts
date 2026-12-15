@@ -1,0 +1,30 @@
+// 07-riepilogo.ts — 15/12 (allineamento del ponte, I3; scheda docs/scouting/2026-12-15-ponte-pwa-artefatto.md, «da Anki: dirlo, mai in
+// silenzio»): cosa fa un'unione PRIMA di farla, in 4 numeri. Unico conteggio per ogni import: «Importa backup» (07-backup.ts), dati della
+// PWA nell'artefatto (07-ponte.ts) e il pacchetto artefatto → PWA (parte 3). Chunk unione.js. Segue le regole di Stato.unisci (03-modello.ts).
+type ContoUnione = { nuovi: number; aggiornati: number; presenti: number; saltati: number };
+const Riepilogo = (() => {
+  const senzaData = (r: Rec): string => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
+  /** Da chiamare prima di Stato.unisci(recs, modo). Nuovi: qui non c'erano (le lapidi di cose mai viste non contano). Aggiornati: l'unione li
+   *  cambia. Già presenti: uguali, o lasciati com'erano da «Solo mancanti». Saltati: con «Unisci», quelli modificati qui dopo. */
+  function conta(recs: Rec[], modo: 'unisci' | 'mancanti' | 'ripristina' = 'unisci'): ContoUnione {
+    const c: ContoUnione = { nuovi: 0, aggiornati: 0, presenti: 0, saltati: 0 }, visti = new Set<string>();
+    for (const e of recs) {
+      if (!e || typeof e.id !== 'string' || typeof e.type !== 'string' || visti.has(e.id)) continue;
+      visti.add(e.id);
+      const m = Stato.rec.get(e.id) as Rec | undefined;
+      if (!m) { if (!e.deleted) c.nuovi++; continue; }
+      const ue = e.updatedAt || 0, um = m.updatedAt || 0;
+      if (senzaData(e) === senzaData(m)) c.presenti++;
+      else if (modo === 'ripristina' || (modo === 'mancanti' ? !!m.deleted && !e.deleted : ue > um)) c.aggiornati++;
+      else if (modo === 'unisci' && um > ue) c.saltati++;
+      else c.presenti++;
+    }
+    return c;
+  }
+  /** «3 nuovi · 5 aggiornati · 120 già presenti · 2 saltati perché modificati qui dopo» (i saltati solo se ci sono). */
+  function frase(c: ContoUnione): string {
+    return c.nuovi + (c.nuovi === 1 ? ' nuovo' : ' nuovi') + ' · ' + c.aggiornati + (c.aggiornati === 1 ? ' aggiornato' : ' aggiornati') + ' · '
+      + c.presenti + ' già presenti' + (c.saltati ? ' · ' + c.saltati + (c.saltati === 1 ? ' saltato perché modificato' : ' saltati perché modificati') + ' qui dopo' : '');
+  }
+  return { conta, frase };
+})();

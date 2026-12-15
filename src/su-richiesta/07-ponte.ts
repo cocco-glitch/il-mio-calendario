@@ -18,12 +18,14 @@ const Ponte = (() => {
 
   // ---------- PWA: scrittura ----------
   let inCorso = false, timer = 0;
+  /** I2: la riga «Dati per Claude aggiornati alle…» della scheda Google Drive, se è aperta (chunk drive-pwa.js). */
+  const riga = (): void => { if (typeof DrivePwa !== 'undefined') DrivePwa.aggiornaRiga(); };
   /** Dopo ogni sync riuscita della PWA collegata (06-drive.ts). Scrive le parti se i record sono cambiati dall'ultima scrittura, al massimo
    *  ogni 10 minuti; se è presto, riprova da sola allo scadere (finché l'app resta aperta). Ritorna cosa ha fatto (per i test); un guasto
-   *  di Drive non esce di qui («errore» e console): riprova alla prossima sync. */
-  async function forse(ora = Date.now()): Promise<'spento' | 'attesa' | 'uguale' | 'scritto' | 'errore'> {
+   *  di Drive non esce di qui («errore» e console): riprova alla prossima sync. `subito` (I1, «Sincronizza ora»): senza i 10 minuti. */
+  async function forse(ora = Date.now(), subito = false): Promise<'spento' | 'attesa' | 'uguale' | 'scritto' | 'errore'> {
     if (IN_ARTEFATTO || !Drive.collegato) return 'spento';
-    const s = leggi(KS), resto = (Number(s.t) || 0) + OGNI - ora;
+    const s = leggi(KS), resto = subito ? 0 : (Number(s.t) || 0) + OGNI - ora;
     if (resto > 0 || inCorso) {
       if (!timer) timer = setTimeout(() => { timer = 0; void forse(); }, Math.max(resto, 6e4)) as unknown as number;
       return 'attesa';
@@ -31,7 +33,7 @@ const Ponte = (() => {
     inCorso = true;
     try {
       const records = Stato.esporta(), firma = await impronta(JSON.stringify(records));
-      if (firma === s.firma) { ricorda(KS, { ...s, t: ora }); return 'uguale'; }
+      if (firma === s.firma) { ricorda(KS, { ...s, t: ora }); riga(); return 'uguale'; }
       const cart = await Drive.sottocartella('ponte'), esistenti: File[] = await Drive.elencaTutti(cart);
       const parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString();
       // prima dalla seconda parte in poi, la prima per ultima: chi legge una prima parte nuova trova le altre già scritte
@@ -41,13 +43,13 @@ const Ponte = (() => {
         await Drive.carica(nome(i), cart, JSON.stringify(corpo), 'application/json', f && f.id);
       }
       // le parti in più di una scrittura precedente più grande restano (Drive: mai eliminare); chi legge si ferma a `parti`
-      ricorda(KS, { t: ora, firma, parti: parti.length });
+      ricorda(KS, { t: ora, firma, parti: parti.length }); riga();
       return 'scritto';
     } catch (e) { console.warn('[Ponte] dati non scritti su Drive', e); return 'errore'; } finally { inCorso = false; }
   }
 
   // ---------- Artefatto: lettura ----------
-  type Esito = { stato: 'assente' | 'uguale' | 'letto'; cambiati: number; totale: number; salvatoIl: string };
+  type Esito = { stato: 'assente' | 'uguale' | 'letto'; cambiati: number; totale: number; salvatoIl: string; conto?: ContoUnione };
   /** Le parti della stessa scrittura, controllate (formato, serie, numero, posizione); null se una parte è di un'altra scrittura. */
   async function parti(fs: File[], p1: File): Promise<{ records: Rec[]; prima: Parte } | null> {
     const prima = JSON.parse(await Drive.scaricaTesto(p1.id)) as Parte, records: Rec[] = [];
@@ -70,11 +72,12 @@ const Ponte = (() => {
       if (!forza && l.id === p1.id && l.m === p1.modifiedTime) return { stato: 'uguale', cambiati: 0, totale: 0, salvatoIl: String(l.quando || '') };
       const x = await parti(fs, p1);
       if (!x) { if (giro < 1) continue; throw Error('La PWA sta aggiornando i dati su Drive: riprova tra un minuto.'); }
-      const valido = (r: Rec) => !!r && typeof r.id === 'string' && typeof r.type === 'string';
-      const cambiati = Stato.unisci(x.records.filter(valido));
+      const validi = x.records.filter(r => !!r && typeof r.id === 'string' && typeof r.type === 'string');
+      await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined');   // I3: gli stessi 4 numeri di «Importa backup»
+      const conto = Riepilogo.conta(validi), cambiati = Stato.unisci(validi);
       ricorda(KL, { id: p1.id, m: p1.modifiedTime, quando: x.prima.salvatoIl });
       if (cambiati) Drive.programma();   // nell'artefatto: copia nella Nuvola di Claude
-      return { stato: 'letto', cambiati, totale: x.records.length, salvatoIl: x.prima.salvatoIl };
+      return { stato: 'letto', cambiati, totale: x.records.length, salvatoIl: x.prima.salvatoIl, conto };
     }
   }
   const data = (iso: string): string => { const d = new Date(iso); return isNaN(+d) ? '' : ' (salvati il ' + d.toLocaleString('it-IT', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ')'; };
@@ -84,7 +87,7 @@ const Ponte = (() => {
       const e = await aggiorna(tocco);
       if (e.stato === 'assente') { if (tocco) avviso('Nessun dato della PWA su Drive: apri l’app dal sito, collega Drive e aspetta la sincronizzazione.', 8000); return; }
       if (e.stato === 'uguale') { if (tocco) avviso('Già aggiornato con la PWA' + data(e.salvatoIl) + '.'); return; }
-      if (tocco || e.cambiati) avviso((e.cambiati ? e.cambiati + (e.cambiati === 1 ? ' elemento nuovo o aggiornato' : ' elementi nuovi o aggiornati') : 'Nessuna novità') + ' dalla PWA' + data(e.salvatoIl) + '.', 6000);
+      if (tocco || e.cambiati) avviso('Dalla PWA' + data(e.salvatoIl) + ': ' + (e.conto ? Riepilogo.frase(e.conto) : e.cambiati + ' cambiati') + '.', 8000);
     } catch (err) { if (tocco) avviso(String((err as Error)?.message || err).slice(0, 200), 8000); else console.warn('[Ponte] dati della PWA non letti', err); }
   }
 
