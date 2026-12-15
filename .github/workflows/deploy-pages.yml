@@ -10,6 +10,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# 15/12: un nuovo «Run workflow» sullo stesso ramo ferma quello vecchio; su main mai (un deploy non si interrompe a metà).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 permissions:
   contents: read
 

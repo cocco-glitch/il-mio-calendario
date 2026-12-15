@@ -56,8 +56,12 @@ for t in $MJS; do scelta $t.mjs || continue; t0=$SECONDS
   if out=$(esegui node test/$t.mjs 2>&1); then echo "  ok  $t.mjs$(tempo $t.mjs)"; ok=$((ok+1))
   else echo " FAIL $t.mjs$(tempo $t.mjs)"; echo "$out" | grep -E "✗|Error" | head -n 5 | sed "s/^/        /"; ko=$((ko+1)); fi
 done
-for t in $PY; do scelta $t || continue; t0=$SECONDS
-  out=$(esegui python3 test/$t.py 2>&1); rc=$?
+# 15/12 (CI lenta, misura del run 49618826130): un non bloccante rosso arrivava al limite (e1_rotazione 600 s, fonte_per_lotto 248 s:
+# 848 s su 1.244 del gruppo 3, che da solo fissava i 22 min del run). Con TEMPO_MAX ha 90 s: verdi duravano 13–50 s, rossi falliscono presto.
+TEMPO_NB=90
+for t in $PY; do scelta $t || continue; t0=$SECONDS; tm=$TEMPO_MAX
+  [ -n "$TEMPO_MAX" ] && non_bloccante $t && [ "$TEMPO_MAX" -gt $TEMPO_NB ] && TEMPO_MAX=$TEMPO_NB
+  out=$(esegui python3 test/$t.py 2>&1); rc=$?; TEMPO_MAX=$tm
   if echo "$out" | grep -q "TUTTO OK"; then echo "  ok  $t$(tempo $t)"; ok=$((ok+1))
   elif echo "$out" | grep -q "^SALTATO"; then echo " skip $t ($(echo "$out" | grep -m1 '^SALTATO'))$(tempo $t)"; sk=$((sk+1))
   elif non_bloccante $t; then echo " FAIL $t$(tempo $t) — non bloccante (motore gratuito rimandato, docs/rimandati/MOTORE-GRATUITO.md)"; nb=$((nb+1))
