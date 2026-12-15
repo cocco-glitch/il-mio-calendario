@@ -1,5 +1,5 @@
 // =====================================================================
-// 07-lezione.ts — «A lezione con Wind», blocco L0 (16/12; scheda docs/scouting/2026-12-15-lezione-con-wind.md, voce 114).
+// 07-lezione.ts — «A lezione con Wind», blocco L0 (15/12; scheda docs/scouting/2026-12-15-lezione-con-wind.md, voce 114).
 // Chunk lezione.js, caricato al primo uso con caricaChunk: in app.js non c'è nulla.
 // Una lezione = una fonte (fileId) e un intervallo di pagine, una schermata per concetto. Record `lezione` sullo schema di
 // `spiegazione` (07-spiegazioni.ts): si sincronizza su Drive con gli altri dati e resta leggibile offline. Un solo record per le

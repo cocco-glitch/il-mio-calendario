@@ -1,4 +1,4 @@
-"""16/12/2026 (voce 114 dell'handoff; scheda docs/scouting/2026-12-15-lezione-con-wind.md, piano approvato dall'utente):
+"""15/12/2026 (voce 114 dell'handoff; scheda docs/scouting/2026-12-15-lezione-con-wind.md, piano approvato dall'utente):
 «A lezione con Wind», blocco L0 — schema del record `lezione` e chunk `lezione.js`. Chromium 360 px, nessuna AI vera, nessuna spesa.
 - A PWA (dist/): il chunk non è in app.js e si carica con caricaChunk; id stabile per fonte e pagine (ordine e doppioni non
   contano: una sola lezione per le stesse pagine, niente doppioni); record salvato in IndexedDB e riletto dopo il riavvio;

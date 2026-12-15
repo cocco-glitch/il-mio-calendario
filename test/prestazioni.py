@@ -77,7 +77,7 @@ TETTI = (('ai-claude.js', 5), ('artefatto.js', 8), ('mascotte.js', 7), ('lezione
 for nome, tetto in TETTI:
   kc = len(gzip.compress(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', nome), 'rb').read(), 9)) / 1024
   ok(kc <= tetto, '%s gzip <= %d KB (%.1f KB)' % (nome, tetto, kc))
-# 16/12 (utente, scheda «A lezione con Wind» approvata il 15/12): lezione.js nuovo chunk, tetto 8 KB (stima della scheda 6–7 KB a L6)
+# 15/12 (utente, scheda «A lezione con Wind» approvata il 15/12): lezione.js nuovo chunk, tetto 8 KB (stima della scheda 6–7 KB a L6)
 # 14/12 (utente, mappe concettuali): mappe.js 8 KB (blocco 1); col blocco 2 l'editor passa in mappe-editor.js, stesso tetto (la lista e la Lettura non lo caricano); mappe-mano.js 4 KB, le mappe sul foglio a mano (si carica solo se il foglio ne ha una)
 # 14/12 (redesign, spazio in app.js): esercizi.js nuovo chunk, 07-genesercizi esce da app.js; tetto 11 KB
 # 14/12 notte (decisione dell'agente in assetto overnight, da rivedere): oggi-pilota.js 2 → 3 KB per il righello del piano (allineamento 2 del redesign A: 1.9 → 2.4 KB)

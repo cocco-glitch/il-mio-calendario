@@ -102,7 +102,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `piano-crea.js` | pianocrea | 08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco |
 | `generatore-ui.js` | generatoreui |  |
 | `ai-claude.js` | aiclaude | notte 13→14/12: fornitore Claude con la chiave dell'utente (Messages API, spesa, riquadro della chiave), al primo uso |
-| `lezione.js` | lezione | 16/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind» |
+| `lezione.js` | lezione | 15/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind» |
 | `mascotte.js` | mascotte | 14/12 notte: prototipo della mascotte assistente, dietro interruttore (Altro › Studio e AI › Claude) |
 | `assistente.js` | assistenteai | 06/12 (peso di app.js): assistente AI della home, al primo invio dal campo di Oggi |
 | `proteggi.js` | proteggi | intervento D (15/12): ciò che è solo sul dispositivo, cambio di account protetto, uscita, audio su Drive; caricato da Privacy (uscita, cambio account), dalla sync e da Spazio |
