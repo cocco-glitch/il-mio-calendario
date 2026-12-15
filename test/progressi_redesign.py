@@ -25,6 +25,7 @@ with sync_playwright() as p:
     pg.evaluate("UI.studioVista = 'esami'; vai('studio')"); pg.wait_for_selector('text=+ Aggiungi esame')
     prim = pg.evaluate("[...document.querySelectorAll('main .btn')].filter(b => b.checkVisibility() && !b.classList.contains('neutro') && !b.classList.contains('btn-testo')).map(b => b.textContent.trim())")
     ok(len(prim) == 1 and 'simulazione' in prim[0], 'un solo pulsante primario in Esami (%s)' % prim)
+    pg.wait_for_selector('main section.card > .voce-lista')   # la lista degli appelli arriva dopo il pulsante: senza attesa, rosso intermittente nella suite completa
     bt = pg.evaluate("getComputedStyle(document.querySelector('main section.card > .voce-lista')).borderTopWidth")
     ok(bt == '0px', 'nessuna riga sopra il primo appello (%s)' % bt)
     ok(not pg.evaluate('document.documentElement.scrollWidth > innerWidth + 1'), 'nessun overflow a 360 px')
