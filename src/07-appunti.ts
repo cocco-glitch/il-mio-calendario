@@ -292,7 +292,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   const passi = Appunti.passiCollegabili();
   if (ap.sub && !passi.some(p => p.k === ap.sub)) passi.unshift({ k: ap.sub, t: '' });
   const sceltaStep = h('select.appunto-collega', { 'aria-label': 'Collega a uno step', onchange: () => { ap.sub = sceltaStep.value || undefined; ap.micro = undefined; ap.subMano = 1; modifica(); } },
-    h('option', { value: '' }, passi.length ? '🔗 Collega a…' : '🔗 Nessuno step (crea un piano in Studio)'),
+    h('option', { value: '' }, passi.length ? 'Collega a uno step…' : 'Nessuno step: crea un piano in Studio'),   // 15/12: niente emoji nel menu
     ...passi.map(p => h('option', { value: p.k, selected: p.k === ap.sub }, Studio.etichetta(p.k) + (p.t ? ' · ' + p.t : '')))) as HTMLSelectElement;
   const collegato = () => ap.subMano ? { sub: ap.sub, micro: ap.micro } : Carte.collega(titolo.value);
   const testo = h('textarea.appunto-testo', { placeholder: 'Scrivi con parole tue.\n\n# Titolo  ·  - punto  (rientro = sotto-punto)\nDomanda :: risposta  → diventa una flashcard\nIl {{mitocondrio}} produce ATP  → completamento', spellcheck: 'true' }, ap.testo) as HTMLTextAreaElement;

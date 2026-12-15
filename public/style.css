@@ -714,6 +714,12 @@ body:has(.visore) .foglio-sfondo { z-index: var(--z-foglio-visore); }
 .appunto-titolo { font-size: 20px; font-weight: 600; border: 0; background: transparent; padding: 6px 2px; color: var(--testo); }
 .appunto-titolo:focus { outline: none; border-bottom: 2px solid var(--accento-testo); }
 .appunto-collega { width: 100%; margin: 4px 0; }
+.appunto:not(.a-mano) { padding: 10px 14px calc(16px + env(safe-area-inset-bottom)); }   /* 15/12 redesign: margini come la testata (prima 0 px) */
+.appunto-modelli > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.appunto-modelli > summary::-webkit-details-marker { display: none; }
+.appunto-modelli > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 6px 0 auto; border-right: 2px solid var(--tenue); border-bottom: 2px solid var(--tenue); transform: rotate(-45deg); transition: transform var(--mv-breve) var(--curva); }
+.appunto-modelli[open] > summary::after { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .appunto-modelli > summary::after { transition: none; } }
 .appunto-stato { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .appunto-barra { display: flex; gap: 6px; overflow-x: auto; position: sticky; top: 0; z-index: 1; padding: 4px 0; }
 .appunto-barra button { display: grid; place-items: center; min-width: 42px; height: 38px; border-radius: var(--r-m); background: var(--sup2); font-weight: 600; color: var(--testo); flex: none; }
