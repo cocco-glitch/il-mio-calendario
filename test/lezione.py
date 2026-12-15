@@ -63,7 +63,7 @@ with sync_playwright() as pw:
     ok(pg.evaluate("Lezione.tutte().map(l => l.fileId)") == ['lib-stats-en', 'lib-anatomia-it'], 'tutte(): la più recente in testa')
 
     # persistenza: dopo il riavvio la lezione c'è ancora (IndexedDB), con la schermata salvata
-    pg.wait_for_timeout(300); pg.reload(); pg.wait_for_selector('.tabbar'); pg.evaluate(CARICA)
+    pg.reload(); pg.wait_for_selector('.tabbar'); pg.evaluate(CARICA)
     l = pg.evaluate("id => Lezione.prendi(id)", ids[0])
     ok(l is not None and l['schermate'][0]['concetto'] == 'Radici del plesso' and '[p. 41]' in l['schermate'][0]['testo'],
        'dopo il riavvio la lezione è ancora lì con la sua schermata')
