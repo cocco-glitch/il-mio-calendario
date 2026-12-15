@@ -1586,7 +1586,7 @@ button.linguetta::after { content: ""; position: absolute; inset: -8px -4px 0; }
 .centro details > summary::after, .preparazione details > summary::after, details.qz-altre > summary::after, .studia-sess details > summary::after, .bib-schede details > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 6px 0 auto; border-right: 2px solid var(--tenue); border-bottom: 2px solid var(--tenue); transform: rotate(-45deg); transition: transform var(--mv-breve) var(--curva); }
 .centro details[open] > summary::after, .preparazione details[open] > summary::after, details.qz-altre[open] > summary::after, .studia-sess details[open] > summary::after, .bib-schede details[open] > summary::after { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { .centro details > summary::after, .preparazione details > summary::after, details.qz-altre > summary::after, .studia-sess details > summary::after, .bib-schede details > summary::after { transition: none; } }
-.studia-sess label:has(> input[type=number]) { display: flex; align-items: center; gap: 10px; }
+.studia-sess label:has(> input[type=number]), label.riga-campo-in { display: flex; align-items: center; gap: 10px; }
 .chip-file { cursor: pointer; position: relative; align-self: flex-start; }
 .chip-file:has(input:focus-visible) { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
 /* Redesign 15/12: in «Tipo di materia» il nome dell'archetipo («Scienze Sperimentali & Mediche») era tagliato a 360 px: menu sotto il nome, a tutta larghezza. */

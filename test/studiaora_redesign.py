@@ -29,6 +29,11 @@ with sync_playwright() as p:
     f = pg.evaluate(FRECCE)
     ok(len(f) >= 2 and all(not x['nativo'] and x['freccia'] for x in f), 'sessione: tutti i gruppi con la freccia dell’app (%s)' % [x['t'] for x in f])
     ok(not pg.evaluate('document.documentElement.scrollWidth > innerWidth + 1'), 'nessun overflow a 360 px')
+    pg.keyboard.press('Escape'); pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(x => x.remove())")
+    pg.evaluate("conRituali(R => R.apriMattino())"); pg.wait_for_selector('.foglio >> text=Quando e dove studi')
+    g2 = pg.evaluate("""(() => { const l = [...document.querySelectorAll('.foglio label')].find(x => x.textContent.trim().startsWith('Inizio')); const i = l.querySelector('input');
+      const r = document.createRange(); r.selectNodeContents(l.firstChild); return i.getBoundingClientRect().left - r.getBoundingClientRect().right; })()""")
+    ok(g2 >= 8, 'mattino: «Inizio» staccata dal campo dell’ora (%.0f px)' % g2)
     ok(not ai, 'nessuna richiesta AI')
     b.close()
 srv.shutdown()

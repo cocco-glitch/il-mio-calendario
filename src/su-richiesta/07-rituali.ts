@@ -100,7 +100,7 @@ const Rituali = (() => {
         h('div.gruppo-titolo', null, 'Energia adesso, da 1 a 5'),
         h('div.chips', null, [1, 2, 3, 4, 5].map(v => chipDi(v === energia, String(v), () => { energia = v; }, disegna))),
         h('div.gruppo-titolo', null, 'Quando e dove studi'),
-        h('label', null, 'Inizio', ora),
+        h('label.riga-campo-in', null, 'Inizio', ora),   // 15/12: etichetta staccata dal campo
         h('div.chips', null, LUOGHI.map(([k, n]) => chipDi(k === dove, n, () => { dove = dove === k ? '' : k; }, disegna))),
         h('div.tenue.piccolo', null, 'Decidere prima quando e dove rende più probabile cominciare davvero.'),
         fasce ? h('div.tenue.piccolo', null, fasce) : null,
