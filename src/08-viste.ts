@@ -496,7 +496,7 @@ function vistaAgenda(): HTMLElement {
 // ---------- PROMEMORIA ----------
 function vistaTask(): HTMLElement {
   const tutti = Stato.tutti<Task>('task');
-  const rapido = h('input.rapido', { type: 'text', placeholder: '+ Nuovo promemoria (Invio per salvare in Inbox)', enterKeyHint: 'done',
+  const rapido = h('input.rapido', { type: 'text', placeholder: 'Nuovo promemoria…', 'aria-label': 'Nuovo promemoria: scrivi e premi Invio, va in Inbox', enterKeyHint: 'done',   // redesign 15/12: il segnaposto lungo era tagliato a 360 px
     onkeydown: invioSalva(t => Stato.salva({ id: uid(), type: 'task', updatedAt: 0, titolo: t, priorita: 0, fatto: false })) }) as HTMLInputElement;
   const filtri: [typeof UI.filtroTask, string][] = [['dafare', 'Da fare'], ['inbox', 'Inbox'], ['fatti', 'Fatti']];
   const corpo = h('div');

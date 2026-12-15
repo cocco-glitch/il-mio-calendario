@@ -276,7 +276,7 @@ const BibliotecaPagina = (() => {
     if (l && (l.deleted || !l.pdf.length)) S.libro = '';
     for (const id of Array.from(S.scelti)) if (!attivi().some(x => x.id === id)) S.scelti.delete(id);
     svuota(el); el.classList.add('bib', 'bv'); el.classList.toggle('con-dettaglio', !!S.libro);
-    const cerca = h('input.bib-cerca', { type: 'search', value: S.cerca, placeholder: 'Cerca titolo, cartella, argomento o file', 'aria-label': 'Cerca nella Biblioteca',
+    const cerca = h('input.bib-cerca', { type: 'search', value: S.cerca, placeholder: 'Cerca…', 'aria-label': 'Cerca nella Biblioteca: titolo, cartella, argomento o file',   // redesign 15/12: il segnaposto lungo era tagliato a 360 px
       oninput: () => { S.cerca = cerca.value; const c = el.querySelector('.bib-centro'); if (c) c.replaceWith(centro()); } }) as HTMLInputElement;
     const msg = S.msg ? h('div.bib-msg', { role: 'status' }, h('span', null, S.msg.t), S.msg.annulla ? btn('↶ Annulla', S.msg.annulla) : null, S.msg.ferma ? h('button.btn.neutro', { type: 'button', onclick: S.msg.ferma }, 'Interrompi') : null, h('button.btn-testo', { type: 'button', 'aria-label': 'Chiudi il messaggio', onclick: () => { S.msg = null; ridisegna(); } }, '✕')) : null;
     const libro = S.libro ? Stato.prendi<LibroRec>(S.libro) : undefined;
