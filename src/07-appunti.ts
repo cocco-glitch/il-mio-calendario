@@ -242,27 +242,12 @@ function apriMappa(id?: string, opz?: OpzMappa): void {
 /** Blocco 3 (intervento 1): la mappa del libro è una mappa come le altre. La riapre se c'è, se no la crea dai titoli dell'indice.
  *  Un solo ingresso per Biblioteca e Crea. Il chunk mappa-concetti.js porta anche i colori della padronanza e «Ricostruisci». */
 const conMappaConcetti = () => caricaChunk('mappa-concetti.js', () => typeof MappaConcetti !== 'undefined').then(() => MappaConcetti.pronto());
-function apriMappaLibro(id: string, ricostruisci = false): void {
-  const l = Stato.prendi<LibroRec>(id);
-  if (!l || !(l.indice || []).length) { avviso('Estrai prima l’indice del libro: la mappa nasce da lì.'); return; }
-  conMappaConcetti().then(async () => {
-    let m = MappaConcetti.delLibro(id);
-    if (!m) { m = MappaConcetti.daLibro(l); await Stato.salva(m); }
-    apriMappa(m.id, { ricostruisci });
-  }, () => avviso('Mappa non disponibile: controlla la connessione.'));
-}
+/** 15/12 (voce 109, spazio in app.js): i corpi stanno nel chunk (MappaConcetti.apriLibro / apriConcetti), che si carica comunque;
+ *  qui resta solo il caricamento con l'avviso se non arriva. Mappa dall'indice del libro; mappa dai concetti dei quiz (intervento 7, 0 token). */
+const conMappa = (f: () => void): void => void conMappaConcetti().then(f, () => avviso('Mappa non disponibile: controlla la connessione.'));
+function apriMappaLibro(id: string, ricostruisci = false): void { conMappa(() => void MappaConcetti.apriLibro(id, ricostruisci)); }
+function apriMappaConcetti(id: string): void { conMappa(() => void MappaConcetti.apriConcetti(id)); }
 /** Il libro aperto nel lettore alla pagina stampata `pag` (con la corrispondenza delle pagine, se c'è): Biblioteca e linguetta «p. N» delle mappe. */
-/** Intervento 7 (blocco 3): la mappa dai concetti dei quiz che citano il libro, 0 token. Riaprendola entrano i concetti nuovi. */
-function apriMappaConcetti(id: string): void {
-  const l = Stato.prendi<LibroRec>(id); if (!l) return;
-  conMappaConcetti().then(() => MappaConcetti.pronto()).then(async () => {
-    let m = MappaConcetti.delConcetti(id), n = 0;
-    if (m) { n = MappaConcetti.aggiungiConcetti(m, l); if (n) await Stato.salva(m); }
-    else { const x = MappaConcetti.daConcetti(l); if (!x) { avviso('Nessun quiz su questo libro porta ancora i concetti: fanne uno, poi riprova.'); return; } m = x; await Stato.salva(m); }
-    apriMappa(m.id);
-    if (n) avviso(plurale(n, 'concetto nuovo', 'concetti nuovi') + ' dai quiz.');
-  }, () => avviso('Mappa non disponibile: controlla la connessione.'));
-}
 const apriLibroA = (l: LibroRec, pag: PaginaStampata) => void caricaFontiStudio().then(() => {
   const n = (l.mappa && l.mappa.tratti.length ? MappaPagine.aPdf(l.mappa, pag) : null) ?? (parseInt(String(pag), 10) || 1), ps = l.pdf.filter(x => x.id), seg = ps.some(x => x.segmentoDa);
   const p = (seg ? ps.filter(x => (x.segmentoDa || 1) <= n).pop() : ps.find(x => x.id === l.indicePdf)) || ps[0];

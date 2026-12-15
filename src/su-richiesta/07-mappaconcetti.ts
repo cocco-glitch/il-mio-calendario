@@ -190,5 +190,22 @@ const MappaConcetti = (() => {
     Carte.riempi(idM, voci);
     return voci.length;
   }
-  return { albero, padronanza, pronto, segno, simile, delLibro, daLibro, delConcetti, daConcetti, aggiungiConcetti, stati, buchi, carta, ricorda, NOME, COL };
+  /** Mappa dall'indice del libro (spostata da 07-appunti.ts il 15/12 per lo spazio in app.js; apriMappaLibro la chiama a chunk caricato). */
+  async function apriLibro(id: string, ricostruisci: boolean): Promise<void> {
+    const l = Stato.prendi<LibroRec>(id);
+    if (!l || !(l.indice || []).length) { avviso('Estrai prima l’indice del libro: la mappa nasce da lì.'); return; }
+    let m = delLibro(id);
+    if (!m) { m = daLibro(l); await Stato.salva(m); }
+    apriMappa(m.id, { ricostruisci });
+  }
+  /** Intervento 7 (blocco 3): la mappa dai concetti dei quiz che citano il libro, 0 token. Riaprendola entrano i concetti nuovi. */
+  async function apriConcetti(id: string): Promise<void> {
+    const l = Stato.prendi<LibroRec>(id); if (!l) return;
+    let m = delConcetti(id), n = 0;
+    if (m) { n = aggiungiConcetti(m, l); if (n) await Stato.salva(m); }
+    else { const x = daConcetti(l); if (!x) { avviso('Nessun quiz su questo libro porta ancora i concetti: fanne uno, poi riprova.'); return; } m = x; await Stato.salva(m); }
+    apriMappa(m.id);
+    if (n) avviso(plurale(n, 'concetto nuovo', 'concetti nuovi') + ' dai quiz.');
+  }
+  return { albero, padronanza, pronto, segno, simile, delLibro, daLibro, delConcetti, daConcetti, aggiungiConcetti, stati, buchi, carta, ricorda, apriLibro, apriConcetti, NOME, COL };
 })();

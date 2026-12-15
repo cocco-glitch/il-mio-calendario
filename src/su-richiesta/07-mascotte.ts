@@ -126,8 +126,12 @@ const Mascotte = (() => {
     const f = testo.trim(); if (!f) return; messaggio('io', f); if (campo) campo.value = ''; mostra();
     const r = rapidoPer(f);
     if (r) {   // eventi e promemoria: come il campo di Oggi (stessa lettura, in Oggi senza data = per oggi), subito e annullabili
-      const rec = creaDaRapido(r); umore('felice');
-      messaggio('lei', 'Fatto: ' + descriviRapido(r) + '.'); avviso('Creato: ' + descriviRapido(r), 7000, undefined, [{ testo: 'Annulla', fn: () => { Stato.elimina(rec.id); avviso('Annullato.'); } }]); return;
+      // 15/12 (voce 109): una sola conferma, nel messaggio di Wind; l'avviso «Creato…» la copriva e ripeteva la stessa cosa.
+      // Annulla e Modifica come nel campo di Oggi, con i pulsanti della scheda-azione di Wind.
+      const rec = creaDaRapido(r), m = messaggio('lei', 'Fatto: ' + descriviRapido(r) + '.'); umore('felice');
+      const apri = (): void => { const a = Stato.prendi<Rec>(rec.id); if (a && !a.deleted) { if (a.type === 'task') apriTask(a as Task); else apriEvento(a as Evento); } };
+      m.append(h('div.bottoni', null, h('button.btn-testo', { type: 'button', onclick: () => { Stato.elimina(rec.id); m.textContent = 'Annullato: «' + r.titolo + '» non c\'è più.'; } }, 'Annulla'),
+        h('button.btn-testo', { type: 'button', onclick: apri }, 'Modifica'))); return;
     }
     if (!IA.unaChiave) { umore('confusa'); const t = rispostaLocale(f); messaggio('lei', t); return; }
     umore('pensa'); const att = messaggio('lei', '…');

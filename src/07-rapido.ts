@@ -32,6 +32,10 @@ function interpreta(frase: string, rif = new Date()): Rapido | null {
   let giorno = base, dataEsplicita = false, tipo: Rapido['tipo'] = 'evento', tutto = false;
   let rr: Ricorrenza | undefined;
 
+  // 15/12 (voce 109): regola di lingua, non un elenco di frasi: [puoi/potresti] [mi/ci] + verbo di comando (qualsiasi forma: metti,
+  // mettimi, mettere, impostarmi…) + articolo + «promemoria/evento/impegno» o «in calendario/agenda»: tutto via dal titolo
+  const cmd = togli(/^\s((puoi|potresti)\s+)?((mi|ci)\s+)?(mett|aggiung|segn|cre|impost|inser|fiss|programm|fa)\w*\s+(un[oa]?\s+|il\s+|l'|in\s+)?(promemoria|evento|impegno|calendario|agenda)(\s+(di|che|per))?(\s*:)?(?=\s)/);
+  if (cmd.length && cmd[0][7] == 'promemoria') tipo = 'task';
   if (togli(/(^|\s)(ricorda(mi)?|promemoria|todo|da fare)(\s+(di|che|per))?(\s*:)?(?=\s)/).length) tipo = 'task';   // v0.57: «ricordami di X» → «X», non «Di X»
   if (togli(/\s(tutto il giorno|tutta la giornata)(?=\s)/).length) tutto = true;
 
@@ -59,9 +63,10 @@ function interpreta(frase: string, rif = new Date()): Rapido | null {
   if (togli(/\sdopodomani(?=\s)/).length) { giorno = piuGiorni(base, 2); dataEsplicita = true; }
   else if (togli(/\sdomani(?=\s)/).length) { giorno = piuGiorni(base, 1); dataEsplicita = true; }
   else if (togli(/\s(oggi|stasera|stamattina)(?=\s)/).length) { giorno = base; dataEsplicita = true; }
-  const dm = togli(/\s(\d{1,2})\/(\d{1,2})(\/(\d{2,4}))?(?=\s)/);   // solo con '/': '3.1' resta nel titolo (es. Chimica 3.1)
+  // «per il 20/12», «entro il 3 marzo»: preposizione e articolo della data vanno via con la data (15/12, voce 109)
+  const dm = togli(/\s(?:(?:per|entro)\s+)?(?:il\s+)?(\d{1,2})\/(\d{1,2})(\/(\d{2,4}))?(?=\s)/);   // solo con '/': '3.1' resta nel titolo (es. Chimica 3.1)
   if (dm.length) { const m = dm[0]; let y = m[4] ? +m[4] : base.getFullYear(); if (y < 100) y += 2000; let d = new Date(y, +m[2] - 1, +m[1]); if (!m[4] && d < base) d = new Date(y + 1, +m[2] - 1, +m[1]); giorno = d; dataEsplicita = true; }
-  const dmes = togli(/\s(\d{1,2})\s+(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-z]*\.?(\s+(\d{4}))?(?=\s)/);
+  const dmes = togli(/\s(?:(?:per|entro)\s+)?(?:il\s+)?(\d{1,2})\s+(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-z]*\.?(\s+(\d{4}))?(?=\s)/);
   if (dmes.length) { const m = dmes[0]; const y = m[4] ? +m[4] : base.getFullYear(); let d = new Date(y, MESI_IT[m[2]], +m[1]); if (!m[4] && d < base) d = new Date(y + 1, MESI_IT[m[2]], +m[1]); giorno = d; dataEsplicita = true; }
   if (!og.length || (rr && !rr.byday)) {
     const gs = togli(/\s(prossimo\s+|prossima\s+|questo\s+|questa\s+)?(lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica|lun|mar|mer|gio|ven|sab|dom)(?=\s)/);
@@ -83,6 +88,9 @@ function interpreta(frase: string, rif = new Date()): Rapido | null {
   }
   if (ora && !fineOra) { const p = /(sera|stasera)/.test(norm(frase)) && ora[0] < 12 ? 12 : 0; ora = [ora[0] + p, ora[1]]; }
 
+  // 15/12 (voce 109): in testa a un promemoria restano i legami della frase di comando: «di/per» + infinito (anche con
+  // pronome: comprarlo), «che/in cui/dove» + modale, il modale da solo. Grammatica italiana, vale per qualsiasi frase.
+  if (tipo == 'task' || cmd.length) togli(/^\s+((che|in cui|dove)\s+((io\s+)?(devo|dovro|dobbiamo|bisogna|ho da)\s+)?|(di|per)\s+(?=\S*[aei]r(e|[mtcvs]i|l[oaie]|ne|gli)\s)|(devo|dovro|dobbiamo|bisogna)\s+)/);
   const titolo = s.replace(/\s+/g, ' ').replace(/^[\s,:;-]+|[\s,:;-]+$/g, '').trim();
   if (!titolo) return null;
   if (!ora && tipo === 'evento' && !rr) tutto = tutto || dataEsplicita;
