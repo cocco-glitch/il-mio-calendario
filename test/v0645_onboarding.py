@@ -28,7 +28,7 @@ with sync_playwright() as p:
 
     # Salta chiude senza creare record di dominio e non riparte automaticamente nella stessa installazione.
     pg.evaluate('Dominio.benvenuto(true)')
-    dlg = pg.get_by_role('dialog', name='👋 Configurazione iniziale')
+    dlg = pg.get_by_role('dialog', name='Configurazione iniziale')
     ok(dlg.count() == 1 and pg.get_by_text('Domanda 1 di 3').count() == 1, 'onboarding raggiungibile senza Drive a 360 px')
     pg.get_by_role('button', name='Salta per ora').click()
     dopo = pg.evaluate("""() => ['profilo','materia','esame','profiloai'].map(t => Stato.tutti(t).filter(x => !x.deleted).length)""")

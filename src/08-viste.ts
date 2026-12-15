@@ -208,7 +208,7 @@ function iniziaIn3Passi(nascondibile = false, extra: HTMLElement | null = null):
   const passo = (n: string, titolo: string, testo: string, fatto: boolean, azione: HTMLElement | null) =>
     h('li.primo-passo' + (fatto ? '.fatto' : ''), null, h('strong', null, (fatto ? '✓ ' : n + ' ') + titolo), h('div.tenue.piccolo', null, testo), fatto ? null : azione);
   return h('section.scheda.primi-passi.inizia-3', { 'aria-label': 'Inizia in 3 passi' },
-    h('h2', null, '👋 Inizia in 3 passi'),
+    h('h2', null, 'Inizia in 3 passi'),
     h('ol', null,
       passo('1.', 'Aggiungi il libro', 'Il PDF del manuale nella Biblioteca: l’indice e le pagine li leggo io.', conLibro, h('button.btn', { onclick: () => vai('biblioteca') }, '📚 Apri la Biblioteca')),
       passo('2.', 'Crea il piano', 'Dal libro e dal programma d’esame: scegli data e ore, il resto lo calcolo io.', conPiano, h('button.btn' + (conLibro ? '' : '.neutro'), { onclick: () => scegliPiano() }, '＋ Crea piano')),

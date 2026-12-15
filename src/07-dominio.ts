@@ -385,7 +385,7 @@ const Dominio = (() => {
         [libro ? { testo: 'Crea piano', fn: () => scegliPiano() } : { testo: 'Apri la Biblioteca', fn: () => vai('biblioteca') }]);
     };
     salta.onclick = () => { segnaOnboardingSaltato(true); pannello.chiudi(); };
-    pannello = foglio({ titolo: '👋 Configurazione iniziale', corpo, allaChiusura: () => { wizardAperto = false; if (!completato) segnaOnboardingSaltato(true); } });
+    pannello = foglio({ titolo: 'Configurazione iniziale', corpo, allaChiusura: () => { wizardAperto = false; if (!completato) segnaOnboardingSaltato(true); } });
     mostra();
   }
 
