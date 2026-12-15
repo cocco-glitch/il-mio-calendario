@@ -41,7 +41,10 @@ with sync_playwright() as p:
     pieghe = pg.locator('.og-piega')
     ok(pieghe.count() >= 1, 'riquadri sotto «Adesso» piegati (%d)' % pieghe.count())
     ok(pg.evaluate("[...document.querySelectorAll('.og-piega')].every(d => !d.open)"), 'piegati chiusi di base')
-    inizia = pg.evaluate("[...document.querySelectorAll('main button')].filter(b => /Inizia/.test(b.textContent) && b.offsetParent).length")
+    # 15/12: «Inizia la giornata» (rituale del mattino, F5a, solo 5–12) non è l'avvio dello studio: il test lo contava e falliva
+    # solo di mattina. Si contano gli avvii dello studio; il rituale resta un pulsante di testo (btn-testo) in «Adesso».
+    inizia = pg.evaluate("[...document.querySelectorAll('main button')].filter(b => /Inizia/.test(b.textContent) && b.offsetParent && !b.closest('.rituale')).length")
+    ok(pg.evaluate("[...document.querySelectorAll('.rituale button')].every(b => b.classList.contains('btn-testo'))"), 'il rituale del mattino, se c\'è, è un pulsante di testo (non compete con «Inizia»)')
     ok(inizia == 1, 'un solo «Inizia» in vista (%d)' % inizia)
     ok(pg.locator('.og-pilota > section.card:not(.adesso)').count() == 0, 'nessun muro di riquadri aperti')
     # Aprire un riquadro: resta aperto al ridisegno

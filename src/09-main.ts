@@ -1,6 +1,12 @@
 // ============================================================
 // 07-main.ts — Avvio, struttura della pagina, tema, avvisi in-app.
 // ============================================================
+/** 15/12 (utente): la mascotte è accesa salvo «spenta» ('0'). Nei test automatici parte solo se chiesta ('1' o __mascotteAuto),
+ *  come i fumetti dei tutorial: non copre i controlli degli altri E2E. Una sola regola per avvio, interruttore e chunk. */
+function mascotteAccesa(): boolean {
+  let v: string | null = null; try { v = localStorage.getItem('imc-mascotte'); } catch (_) { /* privata */ }
+  return v === '1' || (v !== '0' && (!navigator.webdriver || !!(window as unknown as { __mascotteAuto?: boolean }).__mascotteAuto));
+}
 
 /** R21 U-170 (08/12): id della build, scritto da build.mjs; lo stesso che il worker mette dopo il «+» della sua versione. */
 const BUILD = '__BUILD__';
@@ -396,7 +402,7 @@ async function avvia(): Promise<void> {
   // e Oggi resta nascosto finché il pilota non lo ha sistemato, al massimo 0,4 s (poi si vede com'è, anche se il chunk tarda)
   if (pilotaOn()) { const via = () => document.body.classList.remove('pilota-attesa'); document.body.classList.add('pilota-attesa');
     caricaChunk('oggi-pilota.js', () => typeof OggiPilota < 'u').then(() => setTimeout(via, 50), via); setTimeout(via, 400); }
-  try { if (localStorage.getItem('imc-mascotte') !== '0') void caricaChunk('mascotte.js', () => typeof Mascotte < 'u'); } catch (_) { /* privata */ }   // 15/12 (utente): mascotte predefinita, '0' = spenta
+  if (mascotteAccesa()) void caricaChunk('mascotte.js', () => typeof Mascotte < 'u');   // 15/12 (utente): mascotte predefinita
   await Stato.carica();
   eseguiMigrazioni();
   // U-005 (R1, 06/12): il ripiego non è più muto

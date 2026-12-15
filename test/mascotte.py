@@ -62,7 +62,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT')
     ctx.route('https://api.anthropic.com/**', anthropic)
-    ctx.add_init_script(FINTO_SR)
+    ctx.add_init_script(FINTO_SR + ' window.__mascotteAuto = true;')   # 15/12: nei test automatici la mascotte parte solo se chiesta
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner')); pg.wait_for_selector('.tabbar')

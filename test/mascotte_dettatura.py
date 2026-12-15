@@ -1,6 +1,7 @@
 """15/12/2026 (utente): la mascotte diventa predefinita e resta solo la dettatura, senza voci né conversazioni a voce.
 «Lasciamo stare, lascia solo la dettatura vocale, senza voci né conversazioni a voce.» (scheda
 docs/scouting/2026-12-15-mascotte-chat-vocale.md, decisioni in fondo). In Chromium a 360 px, nessuna chiamata AI.
+Nei test automatici (navigator.webdriver) la mascotte parte solo se chiesta: qui __mascotteAuto la tratta come un uso vero.
 - A predefinita: profilo nuovo (nessuna preferenza) → tasto della mascotte presente e «Chiedi o aggiungi…» di Oggi nascosto;
   l'interruttore si chiama «Mascotte assistente» (non più «(prova)») ed è acceso.
 - B spenta: l'interruttore la spegne, la scelta resta dopo il ricaricamento (imc-mascotte = '0') e il campo di Oggi torna.
@@ -26,7 +27,7 @@ def ok(c, m):
     if not c: err.append(m)
 
 SENZA_SR = "delete window.SpeechRecognition; delete window.webkitSpeechRecognition; Object.defineProperty(window, 'webkitSpeechRecognition', { value: undefined }); Object.defineProperty(window, 'SpeechRecognition', { value: undefined });"
-SPIA_VOCE = "window.__parlato = 0; if (window.speechSynthesis) speechSynthesis.speak = () => { window.__parlato++; };"
+SPIA_VOCE = "window.__mascotteAuto = true; window.__parlato = 0; if (window.speechSynthesis) speechSynthesis.speak = () => { window.__parlato++; };"
 # capacità `dictation` del contratto degli artefatti (0.2.110): start/stop, onPartial, onFinal, onState
 CLAUDE = """window.__d = { avvii: 0, fermate: 0, p: null, f: null, s: null, chiesta: false };
 window.claude = { use: async nome => nome !== 'dictation' ? null : (__d.chiesta = true, Object.freeze({
@@ -80,6 +81,14 @@ with sync_playwright() as p:
     pg.wait_for_function("() => document.readyState === 'complete'")
     ok(pg.evaluate("typeof Mascotte === 'undefined'"), 'B spenta: il codice della mascotte non si carica nemmeno')
     ok(pg.locator('.masc-tasto').count() == 0 and pg.evaluate("getComputedStyle(document.querySelector('.rapido-box')).display !== 'none'"), 'B dopo il ricaricamento resta spenta e il campo di Oggi c\'è')
+    ctx.close()
+
+    # ---------- F: test automatici senza richiesta: la mascotte non parte (come i fumetti dei tutorial) ----------
+    ctx = b.new_context(viewport={'width': 360, 'height': 740}, bypass_csp=True)
+    pg = ctx.new_page(); pg.on('pageerror', lambda e: pagina_err.append(str(e)))
+    pg.goto(ruolo_url(base + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
+    pg.wait_for_function("() => document.readyState === 'complete' && !!document.querySelector('.rapido-box')")
+    ok(pg.evaluate("typeof Mascotte === 'undefined'") and pg.locator('.masc-tasto').count() == 0, 'F sotto automazione, senza richiesta, la mascotte non parte e il campo di Oggi c\'è')
     ctx.close()
 
     # ---------- E: artefatto con la dettatura di Claude ----------

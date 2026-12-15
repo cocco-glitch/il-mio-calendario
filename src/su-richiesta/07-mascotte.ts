@@ -259,6 +259,6 @@ html.con-mascotte .rapido-box{display:none}
   }
   /** Interruttore (Altro › Studio e AI › Claude). */
   function imposta(si: boolean): void { scrivi(K, si ? '1' : '0'); if (si) accendi(); else spegni(); }
-  if (ls(K) !== '0') accendi();
+  if (typeof document !== 'undefined' && mascotteAccesa()) accendi();   // fuori dal browser (test in Node) niente tasto
   return { imposta, apri, invia, get accesa() { return vivo; } };
 })();

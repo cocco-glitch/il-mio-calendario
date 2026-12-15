@@ -110,7 +110,7 @@ const AiClaude = (() => {
   /** Riquadro di Altro › Studio e AI: chiave, modello, tetto di spesa, spesa di oggi. Stessi controlli delle altre chiavi. */
   /** Notte 13→14/12: interruttore del prototipo della mascotte (chunk mascotte.js): sostituisce «Chiedi o aggiungi…» di Oggi. */
   function mascotte(): HTMLElement {
-    return h('label.interruttore', null, h('input', { type: 'checkbox', checked: ls('imc-mascotte') !== '0', 'aria-label': 'Mascotte assistente',
+    return h('label.interruttore', null, h('input', { type: 'checkbox', checked: mascotteAccesa(), 'aria-label': 'Mascotte assistente',
       onchange: (e: Event) => { const si = (e.target as HTMLInputElement).checked; void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => Mascotte.imposta(si)); } }), h('span'));
   }
   function campo(url: string): HTMLElement {
