@@ -164,7 +164,7 @@ const Preparazione = (() => {
                   h('div.piccolo', null, h('label', null, conferma, ' Collega ' + r.etichetta + ' all’obiettivo'), esito),
                   h('div.piccolo', null, 'Micro-step ' + x.mi.n + ' · ' + x.s.titolo),
                   h('div.piccolo', null, r.pagine.length ? 'Fonti citate: ' + r.pagine.join(' · ') : 'Pagine e fonti da verificare per questo concetto.'),
-                  h('div.piccolo', null, (r.domande ? 'Quiz · ' + r.domande + ' domande' : 'Quiz da generare') + ' · ' + Concetti.NOMI[r.p.stato]),
+                  h('div.piccolo', null, (r.domande ? 'Quiz · ' + r.domande + (r.domande === 1 ? ' domanda' : ' domande') : 'Quiz da generare') + ' · ' + Concetti.NOMI[r.p.stato]),
                   haCarta || haAppunto ? h('div.piccolo', null, [haCarta ? 'Flashcard collegata' : '', haAppunto ? 'Appunto collegato' : ''].filter(Boolean).join(' · ')) : null);
               });
               const senzaConcetti = collegate.filter(x => !schedeIndice.has(x.s.id)).map(x => h('li', null,
@@ -252,17 +252,19 @@ const Preparazione = (() => {
       const lista = h('ol');
       for (const r of lacuneOrdinate.slice(0, 10)) {
         const x = r.scheda, c = r.concetto;
-        lista.append(h('li', null, h('strong', null, c.etichetta), h('p.tenue.piccolo', null, Studio.etichetta(x.sub.k) + ' · ' + Concetti.NOMI[c.p.stato] + ' · ' + c.p.motivo + ' · ' + c.domande + ' domande'),
-          h('button.btn.neutro', { onclick: () => { fs.chiudi(); conFontiStudio(() => FontiStudioUI.daVoce({ k: x.sub.k, t: x.sub.titolo, min: 10 })); } }, 'Studia ' + c.etichetta),
-          c.domande ? h('button.btn-testo', { onclick: () => { fs.chiudi(); void VerificaConcetti.avvia(x.s.id, [c.etichetta]); } }, 'Verifica ' + c.etichetta) : null));
+        lista.append(h('li', null, h('strong', null, c.etichetta), h('p.tenue.piccolo', null, Studio.etichetta(x.sub.k) + ' · ' + Concetti.NOMI[c.p.stato] + ' · ' + c.p.motivo + ' · ' + c.domande + (c.domande === 1 ? ' domanda' : ' domande')),
+          // redesign 15/12: il nome del concetto è già nel titolo della voce; i pulsanti dicono l'azione (il nome intero resta nell'aria-label)
+          h('div.chips', null,
+            h('button.chip', { type: 'button', 'aria-label': 'Studia ' + c.etichetta, onclick: () => { fs.chiudi(); conFontiStudio(() => FontiStudioUI.daVoce({ k: x.sub.k, t: x.sub.titolo, min: 10 })); } }, 'Studia'),
+            c.domande ? h('button.chip', { type: 'button', 'aria-label': 'Verifica ' + c.etichetta, onclick: () => { fs.chiudi(); void VerificaConcetti.avvia(x.s.id, [c.etichetta]); } }, 'Verifica') : null)));
       }
       dati.append(h('h3', null, 'Lacune da affrontare'), lista, h('p.tenue.piccolo', null, 'Mostrate ' + Math.min(10, lacuneOrdinate.length) + ' di ' + lacuneOrdinate.length + ' lacune individuate. Priorità: prima le debolezze osservate, poi i concetti mai verificati.'));
     }
     const rileggi = () => { void aggiorna().catch(e => { console.warn('Preparazione', e); if (account() === acc && corpo.isConnected) stato.textContent = 'Riepilogo non disponibile: riprova con Aggiorna.'; }); };
     sel.onchange = rileggi;
-    corpo.append(esame ? h('p', null, 'Prossimo esame registrato: ' + esame.nome + ' · ' + esame.data + ' · ' + giorniA(esame.data) + ' giorni') : h('p.tenue', null, 'Nessuna data d’esame futura impostata.'),
+    corpo.append(esame ? h('p', null, 'Prossimo esame: ' + esame.nome + ' · ' + dataBreve(daYmd(esame.data)) + ' · tra ' + giorniA(esame.data) + ' giorni') : h('p.tenue', null, 'Nessuna data d’esame futura impostata.'),
       ...piano ? [h('p', null, 'Programma del piano: ' + piano.titolo)] : [],
-      h('label', null, 'Materia', sel), h('button.btn.neutro', { onclick: rileggi }, 'Aggiorna riepilogo'), stato, dati);
+      riga('Materia', sel), h('button.btn.neutro', { onclick: rileggi }, 'Aggiorna riepilogo'), stato, dati);
     rileggi();
   }
   /** A177–A178: ricerca globale anche in step («Fisica 4.1»), appunti e concetti (le domande da U-030 in ArchivioCerca). Solo testo locale, nessuna AI. */
