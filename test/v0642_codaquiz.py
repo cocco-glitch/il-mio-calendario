@@ -355,11 +355,11 @@ with sync_playwright() as p:
        'coda mostra prova immediata e rapporto qualità')
     stat_prima = a.evaluate("Stato.tutti('statq').length")
     bottone_prova.click()
-    a.wait_for_selector('.qz-h1')
+    a.wait_for_selector('.qz-domanda')
     a.locator('.qz-opz-b').first.click()
     stat_dopo = a.evaluate("Stato.tutti('statq').length")
     occhiello = a.locator('.qz-occhiello').inner_text().lower()
-    ok(a.locator('.qz-h1').inner_text() == 'Membrane' and 'senza statistiche' in occhiello and stat_prima == stat_dopo,
+    ok(a.locator('dialog.visore[open] .visore-titolo').inner_text().strip() == 'Membrane' and 'senza statistiche' in occhiello and stat_prima == stat_dopo,
        'la prova apre le sole domande pronte nel quiz in app senza statistiche (%s a %s)' % (stat_prima, stat_dopo))
     b.close()
     ctx.close()

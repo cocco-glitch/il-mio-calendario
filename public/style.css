@@ -625,7 +625,8 @@ main.entra .card:nth-child(2) { animation-delay: .03s; } main.entra .card:nth-ch
 .qz-metro .ko::before { width: min(6px, 70%); height: 12px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--rosso); }
 .qz-metro .ora::before { width: 3px; height: 17px; background: var(--testo); }
 .solo-lettori { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
-.qz-stat { display: flex; justify-content: space-between; font-size: 13px; color: var(--tenue); margin: 8px 0; font-variant-numeric: tabular-nums; }
+.qz-stat { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; color: var(--tenue); margin: 8px 0; font-variant-numeric: tabular-nums; }
+.qz-stat-az { display: flex; gap: 8px; align-items: center; }
 .qz-carta { position: relative; background: var(--sup); border: 1px solid var(--linea); border-radius: var(--raggio); padding: 16px; display: grid; gap: 14px; }
 .qz-qtesta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12px;  color: var(--tenue); } .qz-qtesta .linguetta { margin-left: auto; }
 .qz-liv { padding: 4px 9px; border-radius: var(--r-pillola); border: 1px solid var(--linea); color: var(--testo); }
@@ -690,7 +691,9 @@ body:has(.visore) .foglio-sfondo { z-index: var(--z-foglio-visore); }
 .qz-zoom-x { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); font-size: 13px; color: var(--tenue); }
 .qz-avviso { background: color-mix(in srgb, #d9921a 16%, var(--sup)); border: 1px solid #d9921a; border-radius: var(--r-m); padding: 10px 12px; font-size: 15px; line-height: 1.45; }
 /* v0.54 (BP3): quiz neuro — certezza, esito della matrice, fatica, export */
-.qz-cert { margin: 10px 0 4px; } .qz-cert .chips { margin-top: 4px; }
+.qz-cert { margin: 8px 0 4px; } .qz-cert .chips { margin-top: 4px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.qz-cert .chip { justify-content: center; min-height: 44px; margin: 0; }   /* redesign 15/12: una riga bassa al posto di tre caselle alte */
+.qz-aiuti { margin-top: 12px; }
 .qz-neuro { background: color-mix(in srgb, var(--acc, #3b7ddd) 10%, var(--sup)); border: 1px solid color-mix(in srgb, var(--acc, #3b7ddd) 45%, transparent); border-radius: var(--r-m); padding: 10px 12px; margin: 8px 0; font-size: 15px; line-height: 1.45; }
 .qz-neuro.ko { background: color-mix(in srgb, var(--rosso) 12%, var(--sup)); border-color: var(--rosso); } .qz-neuro.ok { background: var(--ok-bg); border-color: var(--ok); }   /* R13 A: dai token */
 .qz-neuro ul { margin: 6px 0 0 18px; padding: 0; } .qz-contrasto { margin-top: 8px; display: grid; gap: 4px; } .qz-contrasto p { margin: 0; }

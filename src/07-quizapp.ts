@@ -251,7 +251,7 @@ const QuizApp = (() => {
     let appena: Voce | null = null;   // 14/12 effetti: la risposta appena data (evidenziatore, spunta, scossa una volta sola)
     let detto = '';   // NB-3: ultima lettura ad alta voce (domanda o esito), per non ripeterla a ogni ridisegno
     const via = (f?: () => void) => () => { Ascolta.ferma(); toastAnnulla?.remove(); toastAnnulla = null; if (f) f(); };   // U-067 (R16): a quiz chiuso il suo «Annulla» sparisce
-    const v = info ? visore('✨ ' + info.titolo, via(info.chiudi)) : visore((gen ? '🎲 ' : '🧩 ') + micro + (gen ? ' · esercizi nuovi' : ' · scheda ' + s.k + '/' + s.n), via(() => apriScheda(pk, m, micro, s)));
+    const v = info ? visore(info.titolo, via(info.chiudi)) : visore(micro + (gen ? ' · esercizi nuovi' : ' · scheda ' + s.k + '/' + s.n), via(() => apriScheda(pk, m, micro, s)));
     v.corpo.classList.add('qz');
     v.corpo.appendChild(h('div.vuoto.centro', null, 'Preparo le domande…'));
     let dati: { domande: DomB[]; immagini: Record<string, string>; fonte: string; focus?: string };
@@ -264,7 +264,7 @@ const QuizApp = (() => {
     if (giaAperta) dati = giaAperta.dati;
     const ripresa = daSessione || giaAperta;
     const app = h('div.qz-app'); svuota(v.corpo);
-    if (info) v.corpo.appendChild(h('div.qz-testa', null, h('div.qz-occhiello', null, info.occh), h('h1.qz-h1', null, info.titolo)));
+    if (info) v.corpo.appendChild(h('div.qz-testa', null, h('div.qz-occhiello', null, info.occh)));   // redesign 15/12: il titolo è già in testata (niente h1 doppio)
     else v.corpo.appendChild(h('div.qz-testa', null, h('div.qz-occhiello', null, (mat0(pk, m).nome || m) + ' · ' + micro + (gen ? ' · esercizi generati' : ' · scheda ' + s.k + ' di ' + s.n)), h('h1.qz-h1', null, gen ? 'Esercizi nuovi: ' + (EserciziGen.titoloMicro(pk, m, micro) || s.titolo) : s.titolo)));
     v.corpo.appendChild(app);
     // R3 U-022: app.innerHTML si riscrive a ogni risposta, quindi l'esito va annunciato da una zona che resta (testo del verdetto, nessun doppione)
@@ -442,18 +442,21 @@ const QuizApp = (() => {
       const neuroQ = mq === 'neuro', esame = differita();
       let s2 = (faticaOn ? '<div class="qz-neuro qz-fatica" role="status">😮‍💨 ' + esc(Neuro.TESTO_FATICA) + '<div class="chips"><button type="button" class="chip" data-az="pausa">⏸ Pausa 3 minuti</button><button type="button" class="chip" data-az="continua">Continua</button><button type="button" class="chip" data-az="chiudisess">Chiudi la sessione</button></div></div>' : '')
         + '<div class="qz-metro" role="img" aria-label="' + esc(metroTesto(esame)) + '" style="--n:' + P.length + '">' + P.map((y, k) => '<span class="' + (esame ? (k === cur ? 'ora' : '') : y.ok === null ? (k === cur ? 'ora' : '') : y.ok ? 'ok' : 'ko') + '"></span>').join('') + '</div>'
-        + '<div class="qz-stat"><span>Domanda <b>' + rulloHtml('qz-dom', String(cur + 1)) + '</b> di ' + P.length + (ripasso ? ' · ripasso errori' : '') + '</span><span><button type="button" class="chip piccolo" data-az="modo" title="Cambia modalità">' + (neuroQ ? '🧠 Allenamento neuro' : '📝 Simulazione esame') + '</button>'
-        + (Ascolta.puo() ? ' <button type="button" class="chip piccolo' + (Ascolta.on() ? ' on' : '') + '" data-az="ascolta" aria-pressed="' + Ascolta.on() + '" aria-label="Ascolta" title="Leggi ad alta voce">🔊</button>' : '') + (esame ? ' · Correzione alla consegna' : '<span class="qz-punteggio"> Punteggio <b>' + punti() + '</b></span>') + '</span></div>'
+        + '<div class="qz-stat"><span>Domanda <b>' + rulloHtml('qz-dom', String(cur + 1)) + '</b> di ' + P.length + (ripasso ? ' · ripasso errori' : '') + (esame ? ' · Correzione alla consegna' : '<span class="qz-punteggio"> · Punteggio <b>' + punti() + '</b></span>') + '</span>'
+        + '<span class="qz-stat-az"><button type="button" class="chip piccolo" data-az="modo" title="Cambia modalità">' + (neuroQ ? '🧠 Allenamento' : '📝 Esame') + '</button>'
+        + (Ascolta.puo() ? '<button type="button" class="chip piccolo' + (Ascolta.on() ? ' on' : '') + '" data-az="ascolta" aria-pressed="' + Ascolta.on() + '" aria-label="Ascolta" title="Leggi ad alta voce">🔊</button>' : '') + '</span></div>'
         + '<section class="qz-carta' + (appena === x && a ? ' qz-appena' : '') + '"><div class="qz-qtesta"><span class="qz-liv lv-' + esc(d.lv) + '">' + esc(d.lv) + '</span><span>' + (NOMI_TIPO[d.t] || NOMI_TIPO.fill) + '</span>'
         // R13 A (13/12): firma «p. 42», la pagina del libro da cui viene la domanda (non in Esame: la prova resta senza rimandi)
         + (!esame && d.sourceRef?.pagina ? '<span class="linguetta" title="Pagina del libro">p. ' + esc(String(d.sourceRef.pagina)) + '</span>' : '') + '</div>';
       for (const g of d.img || []) if (dati.immagini[g.i]) s2 += '<figure class="qz-fig"><button type="button" class="qz-zoom-b" data-zoom="' + esc(g.i) + '" aria-label="Ingrandisci immagine">' + svgSicuro(dati.immagini[g.i]) + '</button><figcaption>' + esc(g.cap) + (g.f ? ' · ' + esc(g.f) : '') + '</figcaption></figure>';
-      s2 += '<p class="qz-domanda">' + (d.t === 'fill' ? fmtQ(d.q) : fmt(d.q)) + '</p>' + (esame ? '' : '<div class="chips">');
-      if (mc && !esame) { const rest = 2 - x.hid.length; s2 += '<button type="button" class="chip" data-az="aiuto"' + (a || rest <= 0 ? ' disabled' : '') + '>💡 Suggerimento (' + rest + ')</button>'; }
-      if (!esame) s2 += '<button type="button" class="chip' + (apertaX ? ' on' : '') + '" data-az="fonti">📖 Spiegazione</button>' + (d.gen || nuovoTipo(d) ? '' : '<button type="button" class="chip" data-az="modifica">✏️ Modifica</button>') + (d.mod ? '<span class="qz-mod">modificata</span>' : '') + '</div>';
-      if (apertaX && !esame) s2 += spiegFonti(d);
-      if (neuroQ && !a) s2 += '<div class="qz-cert" role="group" aria-label="Quanto sei sicuro?"><span class="tenue piccolo">Quanto sei sicuro? (tasti 1–3)</span><div class="chips">'
-        + ([1, 2, 3] as Certezza[]).map(c => '<button type="button" class="chip' + (x.cert === c ? ' on' : '') + '" aria-pressed="' + (x.cert === c) + '" data-cert="' + c + '">' + c + ' · ' + NOMI_CERT[c] + '</button>').join('') + '</div></div>';
+      s2 += '<p class="qz-domanda">' + (d.t === 'fill' ? fmtQ(d.q) : fmt(d.q)) + '</p>';
+      // redesign 15/12 (unslop, U-104): gli aiuti vanno sotto le risposte, così a 360 × 780 le risposte si vedono senza scorrere
+      let aiuti = esame ? '' : '<div class="chips qz-aiuti">';
+      if (mc && !esame) { const rest = 2 - x.hid.length; aiuti += '<button type="button" class="chip" data-az="aiuto"' + (a || rest <= 0 ? ' disabled' : '') + '>💡 Suggerimento (' + rest + ')</button>'; }
+      if (!esame) aiuti += '<button type="button" class="chip' + (apertaX ? ' on' : '') + '" data-az="fonti">📖 Spiegazione</button>' + (d.gen || nuovoTipo(d) ? '' : '<button type="button" class="chip" data-az="modifica">✏️ Modifica</button>') + (d.mod ? '<span class="qz-mod">modificata</span>' : '') + '</div>';
+      if (apertaX && !esame) aiuti += spiegFonti(d);
+      if (neuroQ && !a) s2 += '<div class="qz-cert" role="group" aria-label="Quanto sei sicuro?"><span class="tenue piccolo">Quanto sei sicuro?</span><div class="chips">'
+        + ([1, 2, 3] as Certezza[]).map(c => '<button type="button" class="chip' + (x.cert === c ? ' on' : '') + '" aria-pressed="' + (x.cert === c) + '" aria-keyshortcuts="' + c + '" aria-label="' + NOMI_CERT[c] + ' (tasto ' + c + ')" data-cert="' + c + '">' + ['', 'Indovino', 'Abbastanza', 'Sicuro'][c] + '</button>').join('') + '</div></div>';
       if (mc) {
         s2 += '<div class="qz-opz">' + x.ord.map((oi, k) => {
           let c = 'qz-opz-b', tag = ''; const off = x.hid.includes(k);
@@ -464,6 +467,7 @@ const QuizApp = (() => {
         }).join('') + '</div>';
       } else if (nuovoTipo(d)) s2 += areaNuoviTipi(x, a);
       else s2 += '<form class="qz-fill" autocomplete="off"><input id="qz-ans" type="text" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="La tua risposta"' + (a ? ' disabled class="' + (x.ok ? 'ok' : 'ko') + '" value="' + esc(x.picked) + '"' : '') + '>' + (a ? (x.ok ? '' : '<p class="qz-esito-no">Sbagliata</p>') : '<button type="submit" class="btn">Verifica</button><p class="tenue piccolo">Maiuscole e accenti non contano.</p>') + '</form>';
+      s2 += aiuti;
       if (a) s2 += correzione(x) + (x.ok && !esame && toccaPerche(d) ? boxPerche(d) : '') + riquadroAI(x);
       if (esame) s2 = s2.replace(/>Verifica<\/button>/g, '>Salva risposta</button>');
       const ultima = cur === P.length - 1;

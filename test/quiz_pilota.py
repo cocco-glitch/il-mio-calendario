@@ -20,7 +20,7 @@ with sync_playwright() as p:
     }''')
     pg.wait_for_selector('.qz-opz-b')
     assert pg.locator('.qz-memoria, .qz-pilota').count() == 0, 'senza interruttore il quiz resta com\'era'
-    if 'neuro' not in pg.inner_text('[data-az="modo"]').lower():
+    if pg.locator('.qz-cert').count() == 0:   # redesign 15/12: il pulsante dice «Allenamento», non più «neuro»; conta il passo di certezza
         pg.click('[data-az="modo"]')
     pg.wait_for_selector('.qz-cert')
     # Interruttore in Lettura (menu «Strumenti»)

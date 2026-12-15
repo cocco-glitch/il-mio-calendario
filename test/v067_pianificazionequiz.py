@@ -35,7 +35,7 @@ with sync_playwright() as p:
         print('FAIL P0.67-D: sessioni dal piano', sessioni); sys.exit(1)
     pg.get_by_role('button', name='Avvia sessione 3.3.1 con 6 di 6 domande pronte; banca 7').click()
     pg.wait_for_selector('.qz-app')
-    if '3.3.1' not in pg.locator('.qz-testa').inner_text():
+    if '3.3.1' not in pg.locator('dialog.visore[open] .visore-titolo').inner_text() + pg.locator('.qz-testa').inner_text():   # redesign 15/12: il titolo sta in testata
         print('FAIL P0.67-D: il quiz non conserva il microstep'); sys.exit(1)
     if 'di 6' not in pg.locator('.qz-stat').inner_text():
         print('FAIL P0.67-D: il quiz non contiene 6 domande'); sys.exit(1)

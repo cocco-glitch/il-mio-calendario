@@ -18,6 +18,7 @@ Object.assign(ICONE, {
   cestino: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>',
   traguardo: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.6 3.5M16 6h2.5a2.5 2.5 0 0 1-2.6 3.5M12 13v4M8.5 20h7"/>',
   voce: '<path d="M4.5 5.5h15v10h-9l-4.5 3.5v-3.5h-1.5z"/><path d="M8.5 9.5h7M8.5 12.5h4"/>',
+  altoparlante: '<path d="M4.5 9.5h3.5l4.5-4v13l-4.5-4H4.5z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',   // redesign 15/12: «Ascolta» (🔊) nel quiz e nelle carte
   dado: '<rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" stroke-width="2.6"/>',
   sveglia: '<circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.3 1.6M5 4.5L3 6.5M19 4.5l2 2"/>',
   libri: '<path d="M4.5 4.5h4v15h-4zM10.5 4.5h4v15h-4zM16 5.3l3-.8 3 14.2-3 .8z"/>',
@@ -91,7 +92,7 @@ Object.assign(ICONE, {
 /** emoji → icona (null = l'emoji viene solo tolto, es. le faccine dei voti). */
 const SIMBOLI: Record<string, string | null> = {
   '✨': 'ai', '🧠': 'cervello', '⚠': 'avvertenza', '📝': 'quiz', '☁': 'nuvola', '✅': 'fatto', '🧊': 'ghiaccio',
-  '✏': 'matita', '✍': 'matita', '🗑': 'cestino', '🎉': 'traguardo', '🗣': 'voce', '➕': 'piu', '🎲': 'dado', '⏰': 'sveglia',
+  '✏': 'matita', '✍': 'matita', '🗑': 'cestino', '🎉': 'traguardo', '🗣': 'voce', '🔊': 'altoparlante', '➕': 'piu', '🎲': 'dado', '⏰': 'sveglia',
   '📚': 'libri', '📖': 'libro', '👍': 'pollice', '🌙': 'luna', '⏱': 'cronometro', '🎓': 'studio', '🤖': 'robot', '☕': 'tazza',
   '🔁': 'ripeti', '🔄': 'ripeti', '📎': 'graffetta', '🔗': 'collega', '👁': 'occhio', '🙈': 'nascondi', '📑': 'modello', '📄': 'documento',
   '📁': 'cartella', '📂': 'cartella', '🧩': 'tassello', '📋': 'appunti', '🧪': 'provetta', '☝': 'dito', '⌨': 'tastiera', '💡': 'lampadina',
