@@ -138,10 +138,12 @@ const Ponte = (() => {
         return Array.from(new Uint8Array(d)).map(x => x.toString(16).padStart(2, '0')).join('');
     }
     let inCorso = false, timer = 0;
-    async function forse(ora = Date.now()) {
+    const riga = () => { if (typeof DrivePwa !== 'undefined')
+        DrivePwa.aggiornaRiga(); };
+    async function forse(ora = Date.now(), subito = false) {
         if (IN_ARTEFATTO || !Drive.collegato)
             return 'spento';
-        const s = leggi(KS), resto = (Number(s.t) || 0) + OGNI - ora;
+        const s = leggi(KS), resto = subito ? 0 : (Number(s.t) || 0) + OGNI - ora;
         if (resto > 0 || inCorso) {
             if (!timer)
                 timer = setTimeout(() => { timer = 0; void forse(); }, Math.max(resto, 6e4));
@@ -152,6 +154,7 @@ const Ponte = (() => {
             const records = Stato.esporta(), firma = await impronta(JSON.stringify(records));
             if (firma === s.firma) {
                 ricorda(KS, { ...s, t: ora });
+                riga();
                 return 'uguale';
             }
             const cart = await Drive.sottocartella('ponte'), esistenti = await Drive.elencaTutti(cart);
@@ -162,6 +165,7 @@ const Ponte = (() => {
                 await Drive.carica(nome(i), cart, JSON.stringify(corpo), 'application/json', f && f.id);
             }
             ricorda(KS, { t: ora, firma, parti: parti.length });
+            riga();
             return 'scritto';
         }
         catch (e) {
@@ -201,12 +205,13 @@ const Ponte = (() => {
                     continue;
                 throw Error('La PWA sta aggiornando i dati su Drive: riprova tra un minuto.');
             }
-            const valido = (r) => !!r && typeof r.id === 'string' && typeof r.type === 'string';
-            const cambiati = Stato.unisci(x.records.filter(valido));
+            const validi = x.records.filter(r => !!r && typeof r.id === 'string' && typeof r.type === 'string');
+            await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined');
+            const conto = Riepilogo.conta(validi), cambiati = Stato.unisci(validi);
             ricorda(KL, { id: p1.id, m: p1.modifiedTime, quando: x.prima.salvatoIl });
             if (cambiati)
                 Drive.programma();
-            return { stato: 'letto', cambiati, totale: x.records.length, salvatoIl: x.prima.salvatoIl };
+            return { stato: 'letto', cambiati, totale: x.records.length, salvatoIl: x.prima.salvatoIl, conto };
         }
     }
     const data = (iso) => { const d = new Date(iso); return isNaN(+d) ? '' : ' (salvati il ' + d.toLocaleString('it-IT', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ')'; };
@@ -224,7 +229,7 @@ const Ponte = (() => {
                 return;
             }
             if (tocco || e.cambiati)
-                avviso((e.cambiati ? e.cambiati + (e.cambiati === 1 ? ' elemento nuovo o aggiornato' : ' elementi nuovi o aggiornati') : 'Nessuna novità') + ' dalla PWA' + data(e.salvatoIl) + '.', 6000);
+                avviso('Dalla PWA' + data(e.salvatoIl) + ': ' + (e.conto ? Riepilogo.frase(e.conto) : e.cambiati + ' cambiati') + '.', 8000);
         }
         catch (err) {
             if (tocco)

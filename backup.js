@@ -64,9 +64,10 @@ const Backup = (() => {
         for (const [rif, d] of Object.entries(allegati))
             if (d.startsWith('data:') && Allegati.rifDi(d) === rif && await Allegati.metti(d))
                 img++;
-        const n = Stato.unisci(recs, scelta);
+        const c = Riepilogo.conta(recs, scelta);
+        Stato.unisci(recs, scelta);
         applicaTema();
-        avviso((scelta === 'ripristina' ? 'Ripristino completato: ' : 'Importazione completata: ') + n + (n === 1 ? ' elemento aggiornato' : ' elementi aggiornati') + (nImg ? ', ' + immagini(img) + ' su ' + nImg : '') + '.', 7000);
+        avviso((scelta === 'ripristina' ? 'Ripristinato: ' : 'Importato: ') + Riepilogo.frase(c) + (nImg ? ', ' + immagini(img) + ' su ' + nImg : '') + '.', 8000);
     }
     function esportaMazzo(m) {
         const riga = (a) => a.map(x => (x || '').replace(/[\t\r\n]+/g, ' ')).join('\t'), carte = Carte.carteDi(m.id);

@@ -2316,6 +2316,7 @@ const Drive = (() => {
     let timerSync = 0;
     let uscito = false;
     let inCorso = false;
+    let ponteSubito = false;
     const stato = { sync: 'spento', messaggio: '', email: '', ultimoSync: 0 };
     const ascoltatori = [];
     const LS = {
@@ -2693,7 +2694,9 @@ const Drive = (() => {
             stato.ultimoSync = Date.now();
             LS.set('ultimoSync', stato.ultimoSync);
             cambia('ok');
-            void caricaFontiDrive().then(() => Ponte.forse(), () => 0);
+            const subito = ponteSubito;
+            ponteSubito = false;
+            void caricaFontiDrive().then(() => Ponte.forse(Date.now(), subito), () => 0);
             if (typeof GCal !== 'undefined' && GCal.attivo())
                 GCal.allinea().catch(e => { if (String(e.message).includes('403') || String(e.message) === 'NOLOGIN')
                     cambia('attesa', 'Tocca per autorizzare Google Calendar.');
@@ -2798,7 +2801,7 @@ const Drive = (() => {
     return {
         stato, ascolta(f) { ascoltatori.push(f); },
         sincronizza, programma, login, logout, precarica, ampliaPermessi, cambia,
-        syncOra() { if (serveAccesso)
+        syncOra() { ponteSubito = true; if (serveAccesso)
             login();
         else
             void sincronizza(false); },
@@ -4068,11 +4071,10 @@ const Allegati = (() => {
                 mem.set(rif, loc);
                 return loc;
             }
-            if (typeof Drive === 'undefined' || !Drive.stato.email)
+            if (typeof Drive === 'undefined' || !Drive.stato.email && !IN_ARTEFATTO)
                 return '';
             try {
-                const cart = await Drive.sottocartella(CARTELLA);
-                const f = await Drive.trovaFile(nomeFile(rif), cart);
+                const n = nomeFile(rif), f = IN_ARTEFATTO ? (await Drive.cerca(n)).find(x => x.name === n) : await Drive.trovaFile(n, await Drive.sottocartella(CARTELLA));
                 if (!f)
                     return '';
                 const testo = await Drive.scaricaTesto(f.id);
@@ -11277,7 +11279,7 @@ const Locale = (() => {
         [/^(come|dove)\b(?=.*\b(registr|lezion|audio))/, 'Apri un appunto e tocca 🎙: registra (anche in sottofondo mentre scrivi) o carica un file; la trascrizione si corregge da sola.'],
         [/^(come|dove)\b(?=.*\b(zoom|ingrand))/, 'Nel foglio a mano: pizzica con due dita (puoi anche trascinare mentre zoomi), doppio tocco per 2,5× e di nuovo per il 100%.'],
         [/^(come|dove)\b(?=.*\b(chiave|groq|gemini|claude|anthropic))/, 'Altro → Studio e AI → Spiegazioni AI: incolla la chiave Claude (Anthropic). Le chiavi gratuite Groq e Gemini sono nella riga «Chiavi gratuite».'],
-        [/^(come|dove)\b(?=.*\b(dispositiv|esc|scolleg))/, 'Altro → Dati e backup → Google Drive: «Esci da questo dispositivo» (anche cancellando i dati da qui) e «Dispositivi riconosciuti» per scollegarne altri.'],
+        [/^(come|dove)\b(?=.*\b(dispositiv|esc|scolleg))/, 'Altro → Dati e backup → Google Drive: «Esci» (anche cancellando i dati da qui) e «Dispositivi riconosciuti» per scollegarne altri.'],
     ];
     function capisci(frase) {
         const pezzi = frase.split(/\s*(?:;|\.\s|\be poi\b|\bpoi\b|,\s*e\s+|\s+e\s+(?=(?:crea|fa|apri|vai|mostra|cerca|trova|ricord|aggiung|registr|studia|aggiorna|metti|segna)\w*\b))\s*/i).map(x => x.trim()).filter(Boolean);
@@ -18429,7 +18431,7 @@ function vistaAltro() {
             const fs = Array.from(fileImport.files || []);
             fileImport.value = '';
             if (fs.length)
-                void conBackup(() => Backup.importa(fs));
+                void conBackup(() => caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Backup.importa(fs)));
         } });
     const anteprima = !document.querySelector('link[rel="manifest"]');
     const esporta = () => {
@@ -18444,11 +18446,9 @@ function vistaAltro() {
     const boxArt = h('div');
     if (IN_ARTEFATTO)
         void caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined').then(() => Artefatto.schedaDrive(boxArt));
-    const sezDrive = scheda('Google Drive', h('div.sync-riga', null, h('span.sync-pallino.' + ds.cls), h('span', null, ds.testo)), IN_ARTEFATTO ? boxArt : Drive.collegato
-        ? [h('div.tenue.piccolo', null, 'Account: ' + Drive.stato.email + '. Dati in "Calendario personale/dati", backup giornaliero in "backup" (ultimi 30). L\'app non elimina mai file: al massimo li sposta in "_cestino app".'),
-            h('div.bottoni', null, h('button.btn', { onclick: () => Drive.syncOra() }, 'Sincronizza ora'), h('button.btn.neutro', { onclick: () => chiedi('Uscire dall\'account su questo dispositivo?', [{ testo: 'Esci e cancella i dati da qui', valore: 'via', pericolo: true }, { testo: 'Esci soltanto', valore: 'esci' }], 'Prima l\'app invia a Drive le ultime modifiche; se non ci riesce, non cancella nulla.').then(s => { if (s)
-                    Privacy.esci(s === 'via'); }) }, 'Esci da questo dispositivo')),
-            Privacy.sezione()]
+    else if (Drive.collegato)
+        void caricaChunk('drive-pwa.js', () => typeof DrivePwa !== 'undefined').then(() => DrivePwa.scheda(boxArt), () => boxArt.replaceChildren(h('div.tenue.piccolo', null, 'Account: ' + Drive.stato.email + '. «Sincronizza ora» ed «Esci» arrivano con la connessione.')));
+    const sezDrive = scheda('Google Drive', h('div.sync-riga', null, h('span.sync-pallino.' + ds.cls), h('span', null, ds.testo)), IN_ARTEFATTO || Drive.collegato ? boxArt
         : [h('div.tenue.piccolo', null, 'Collega il tuo Google Drive: i dati si salvano in una cartella «Calendario personale» e compaiono identici su iPhone e PC. Solo il tuo account potrà vederli. L\'app è privata: accetta solo gli account autorizzati; con un altro account l\'accesso viene rifiutato e i dati restano su questo dispositivo.'),
             h('div.bottoni', null, h('button.btn', { onclick: () => Drive.login() }, 'Accedi con Google'))]);
     const boxSpazio = h('div', { 'aria-live': 'polite' }, scheletro('Misuro lo spazio del dispositivo', 2));
@@ -18763,7 +18763,7 @@ function mascotteAccesa() {
     catch (_) { }
     return v === '1' || (v !== '0' && (!navigator.webdriver || !!window.__mascotteAuto));
 }
-const BUILD = 'mxox74wp';
+const BUILD = 'mxozmprp';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());

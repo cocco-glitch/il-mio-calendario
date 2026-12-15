@@ -326,8 +326,12 @@ const Artefatto = (() => {
                     daRec = v.length + 1;
                 }
             }
-            if (esterni.length)
-                Stato.unisci(esterni.map(x => JSON.parse(JSON.stringify(x))));
+            const v = esterni.map(x => JSON.parse(JSON.stringify(x)));
+            if (v.length)
+                if (daRec || !nuvola.ultimo)
+                    await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Riepilogo.unisci(v, 'Dalla copia di Claude'), () => Stato.unisci(v));
+                else
+                    Stato.unisci(v);
             if (snap.metadata.fromCache) {
                 segna('attesa', 'Copia di Claude non confermata: riprovo alla prossima modifica.');
                 return;
