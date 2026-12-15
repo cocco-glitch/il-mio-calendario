@@ -1,0 +1,113 @@
+diff --git a/src/07-ia.ts b/src/07-ia.ts
+index 277eebd..6fc873c 100644
+--- a/src/07-ia.ts
++++ b/src/07-ia.ts
+@@ -35,7 +35,7 @@ const IA = (() => {
+   type Prov = 'groq' | 'gemini';
+   type Ruolo = 'genera' | 'revisiona' | 'veloce' | 'visione' | 'lungo' | 'micro';
+   type Msg = { role: string; content: any };
+-  type Fornitore = { nome: string; prov: Prov; modello: string; gem: boolean };
++  type Fornitore = { nome: string; prov: Prov; modello: string; gem: boolean; riserva?: boolean };
+   const PROVS: Prov[] = ['groq', 'gemini'];
+   /** Fornitori facoltativi oltre Groq e Gemini: dal 13/12 nessuno (il pannello «Altri fornitori» mostra solo stato e privacy). */
+   const ALTRI: Prov[] = [];
+@@ -221,8 +221,14 @@ const IA = (() => {
+     // un modello fermo per più di 10 minuti non occupa un posto; se sono tutti fermi resta l'elenco intero (l'errore dice quando riprovare)
+     const fermo = (p: Prov, m: string) => Math.max((RM[p + ':' + m] || { finoA: 0 }).finoA, contatori(quota(p, m).id).finoA) - Date.now() > 10 * 6e4;
+     const vivi = (p: Prov, l: string[] | null) => { const v = l && l.filter(m => !fermo(p, m)); return v && v.length ? v : l; };
+-    for (const p of provs) for (const m of scegli(p, r, vivi(p, await disponibili(p)))) { provDi.set(m, p); if (m !== evita && !piccolo(m)) out.push({ nome: NOMI[p] + ' ' + m.replace(/^.*\//, ''), prov: p, modello: m, gem: p === 'gemini' }); }
+-    return out;
++    // 15/12 (CI rossa dopo il ritiro di Cohere, scelta dell'utente): con 2 fornitori, se ha scritto il 120b l'unico revisore era Gemini flash
++    // (5 richieste/min, 20/giorno); con Gemini sovraccarico, muto o a fine quota la coda restava ferma, mentre con la sola Groq andava avanti.
++    // Il revisore piccolo resta in fondo come riserva: `invia` lo prova solo quando gli altri non hanno risposto e non conviene aspettarli.
++    const riserva: Fornitore[] = [];
++    for (const p of provs) for (const m of scegli(p, r, vivi(p, await disponibili(p)))) { provDi.set(m, p); if (m === evita) continue;
++      const f = { nome: NOMI[p] + ' ' + m.replace(/^.*\//, ''), prov: p, modello: m, gem: p === 'gemini' };
++      if (!piccolo(m)) out.push(f); else if (r === 'revisiona') riserva.push({ ...f, riserva: true }); }
++    return out.concat(riserva);
+   }
+ 
+   // v0.45 (BP1 §4.6) → v0.57 (A15): il parser è uno solo, in 01-json.ts.
+@@ -656,7 +662,9 @@ const IA = (() => {
+     await Spiega.pronta();
+     const tutti = await catena(r, o.evita, o.archetipo); if (!tutti.length) throw new Error('Manca la chiave AI: inseriscila in Altro › Studio e AI › Spiegazioni AI (Claude; le gratuite Groq e Gemini sono nascoste per ora).');
+     const out = o.maxOut || USCITA[r], tok = stimaTok(msgs), rota = ROTANTI.includes(r);
+-    const { forn, pesi } = rota ? ordina(tutti, o.evita ? provDi.get(o.evita) : undefined, true, r) : { forn: tutti, pesi: {} };
++    // 15/12: la riserva del revisore resta fuori dalla rotazione (il credito è comune ai ruoli: non deve spostare i turni di scrittura) e va in fondo
++    const base = tutti.filter(f => !f.riserva), { forn: ord, pesi } = rota ? ordina(base, o.evita ? provDi.get(o.evita) : undefined, true, r) : { forn: base, pesi: {} };
++    const forn = ord.concat(tutti.filter(f => f.riserva));
+     const tetto = new Set(forn.map(f => f.prov)).size;
+     const errori: string[] = [], grandi: Fornitore[] = [], quasiPieni: Fornitore[] = [], saltati: string[] = [], dopo: Fornitore[] = [], falliti = new Set<Prov>();
+     let ultimo: any = null, solo401 = true, provati = 0, consumati = 0, fallito: { f: Fornitore; motivo: string } | null = null, nonTransitori = 0;
+@@ -667,10 +675,10 @@ const IA = (() => {
+       provati++;
+       try {
+         const x = await tenta(f, m2, o, comeJson, t);
+-        conteggi[f.prov] = (conteggi[f.prov] || 0) + 1; if (ripresa) ultimaRipresa = NOMI[f.prov]; if (rota) paga(f.prov, pesi);
++        conteggi[f.prov] = (conteggi[f.prov] || 0) + 1; if (ripresa) ultimaRipresa = NOMI[f.prov]; if (rota && !f.riserva) paga(f.prov, pesi);
+         return x;
+       } catch (e: any) {
+-        ultimo = e; erroriSessione++; falliti.add(f.prov); if (rota) paga(f.prov, pesi);   // E3: anche un tentativo fallito paga il turno, se no un fornitore guasto resta sempre primo
++        ultimo = e; erroriSessione++; falliti.add(f.prov); if (rota && !f.riserva) paga(f.prov, pesi);   // E3: anche un tentativo fallito paga il turno, se no un fornitore guasto resta sempre primo
+         if (e.stato !== 401 && e.stato !== 403) solo401 = false;
+         const bloccoRete = (RP[f.prov] || { motivo: '' }).motivo === BLOCCO;   // U-210: aspettare non serve
+         if (bloccoRete || !(e.sovraccarico || e.stato === 429 || e.stato >= 500 || /^(timeout|offline|errore_rete|http_5|sospesa)/.test(e.fase || ''))) nonTransitori++;   // D5: passa aspettando?
+@@ -680,6 +688,7 @@ const IA = (() => {
+       }
+     };
+     for (const f of forn) {
++      if (f.riserva) continue;   // 15/12: il revisore di riserva si prova solo in fondo, dopo la decisione di aspettare (sotto)
+       const b = bloccato(f.prov, f.modello, tok + out, chiave(f.prov)); if (b) { saltati.push(b); if (b === 'quota') quasiPieni.push(f); continue; }
+       if (tok > budget(f.prov, f.modello, out)) { grandi.push(f); continue; }
+       const x = await prova(f, msgs, tok); if (x) return x;
+@@ -709,7 +718,7 @@ const IA = (() => {
+     // 07/12 (D4, D5): ora vera di ripresa = la prima pausa che finisce tra i candidati (corpo del 429, sovraccarico, timeout); 0 = non nota
+     // 10/12 notte (giro v6 farmacologia, 0 pronte su 36): anche la finestra dei token al minuto (x-ratelimit-remaining-tokens basso) è una pausa con un'ora di fine
+     const finestra = (s: ReturnType<typeof sm>) => s.rest && s.rest.finoA > Date.now() && s.rest.tok < tok + out ? s.rest.finoA : 0;
+-    const fino = forn.map(f => Math.max(sm(f.prov, f.modello).finoA, finestra(sm(f.prov, f.modello)), (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA)).filter(t => t > Date.now());
++    const fino = forn.filter(f => !f.riserva).map(f => Math.max(sm(f.prov, f.modello).finoA, finestra(sm(f.prov, f.modello)), (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA)).filter(t => t > Date.now());
+     const riprovaIl = fino.length ? Math.min(...fino) : 0, verso = riprovaIl ? ': riprova verso le ' + ora2(riprovaIl) : '';
+     // 10/12 notte: chi lavora in sottofondo (coda quiz) passa `attendi`: se la prima pausa finisce entro quel tempo si aspetta e si riprova,
+     // invece di buttare il lotto. Prima il revisore cieco su Groq consumava la finestra di 8000 token/min e la correzione, pochi secondi dopo,
+@@ -718,11 +727,17 @@ const IA = (() => {
+     // 10/12 (giri v6e/v6f: Groq saltato per la finestra TPM, Gemini 503 «high demand»): anche dopo un sovraccarico (5xx) si aspetta il fornitore che torna libero
+     // solo se il primo a tornare libero è un fornitore saltato (non provato): se tutti i provati sono sovraccarichi la coda rimanda come prima
+     const fermoFino = (f: Fornitore) => Math.max(sm(f.prov, f.modello).finoA, finestra(sm(f.prov, f.modello)), (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA);
+-    const libSalt = forn.filter(f => !falliti.has(f.prov)).map(fermoFino).filter(t => t > Date.now()), saltatoPrimo = libSalt.length > 0 && Math.min(...libSalt) === riprovaIl;
++    const libSalt = forn.filter(f => !f.riserva && !falliti.has(f.prov)).map(fermoFino).filter(t => t > Date.now()), saltatoPrimo = libSalt.length > 0 && Math.min(...libSalt) === riprovaIl;
+     if (o.attendi && riprovaIl && resta >= 0 && (!provati || (ultimo && (ultimo.stato === 429 || (ultimo.stato >= 500 && saltatoPrimo))))) {
+       await new Promise(ok => setTimeout(ok, riprovaIl - Date.now() + 250));
+       return invia(msgs, r, { ...o, attendi: Math.max(0, resta - 250) }, comeJson);
+     }
++    // 15/12 (scelta dell'utente: «il 20b rivede solo se Gemini non risponde»): il revisore di riserva si prova solo qui, quando gli altri,
++    // anche col 15% di quota tenuto da parte, non hanno risposto e non conviene aspettarli; mai accorciato
++    for (const f of forn) {
++      if (!f.riserva || bloccato(f.prov, f.modello, tok + out, chiave(f.prov)) || tok > budget(f.prov, f.modello, out)) continue;
++      const x = await prova(f, msgs, tok, true); if (x) return x;
++    }
+     /** Errore che passa aspettando: `transitorio` e `riprovaIl` dicono alla coda di rimandare all'ora giusta invece di fermarsi. */
+     const transitorio = (msg: string): Error => { const e: any = new Error(msg); e.transitorio = true; e.riprovaIl = riprovaIl || (ultimo && ultimo.fase === 'sospesa' ? Date.now() + 2e3 : 0); return e; };   // 11/12: sospesa → al ritorno subito
+     if (!provati) {
+diff --git a/test/revisore_pavimento.py b/test/revisore_pavimento.py
+index 6836524..520ccef 100644
+--- a/test/revisore_pavimento.py
++++ b/test/revisore_pavimento.py
+@@ -37,9 +37,16 @@ with sync_playwright() as p:
+     G, C = "'gsk_' + 'x'.repeat(48)", "'AIza' + 'x'.repeat(35)"
+     r = E("async () => { prepara({ groq: %s, gemini: %s }); const a = await chiedi('revisiona', { evita: 'openai/gpt-oss-120b' }); return { a, log: LOG }; }" % (G, C))
+     ok(r['a'] == 'gemini-3.8-flash' and 'openai/gpt-oss-20b' not in r['log'], 'il 120b ha scritto: rivede Gemini, mai il 20b (%s)' % r)
+-    # deterministico (la rotazione può mettere Gemini per primo): Gemini in pausa → la catena si esaurisce senza mai chiamare il 20b
++    # 15/12 (scelta dell'utente dopo il ritiro di Cohere): con 2 fornitori il 20b è la RISERVA del revisore. Prima (07/12) la catena si esauriva
++    # e la coda restava ferma finché Gemini tornava (CI rossa: fonte_per_lotto, rigenera_finestra, e1_rotazione); con la sola Groq andava avanti.
++    # Il 20b rivede solo dopo che Gemini ha fallito, mai prima: il primo controllo sopra (Gemini libero → mai il 20b) resta com'era.
+     r = E("async () => { prepara({ groq: %s, gemini: %s }, m => m.startsWith('gemini')); const a = await chiedi('revisiona', { evita: 'openai/gpt-oss-120b' }); return { a, log: LOG }; }" % (G, C))
+-    ok(r['a'].startswith('ERR') and 'openai/gpt-oss-20b' not in r['log'], 'con 2 fornitori il 20b non rivede mai, nemmeno se l\'altro è in pausa (%s)' % r)
++    g = [i for i, m in enumerate(r['log']) if m.startswith('gemini')]
++    ok(r['a'] == 'openai/gpt-oss-20b' and g and r['log'].index('openai/gpt-oss-20b') > max(g) and 'openai/gpt-oss-120b' not in r['log'],
++       'con 2 fornitori e Gemini in pausa rivede il 20b, solo dopo Gemini e mai il 120b che ha scritto (%s)' % r)
++    # Gemini al 15% di quota tenuto da parte (contatori pieni oltre la soglia di guardia, ma non del tutto): prima la riserva di Gemini, poi il 20b
++    r = E("async () => { prepara({ groq: %s, gemini: %s }); for (let i = 0; i < 4; i++) await chiedi('revisiona', { evita: 'openai/gpt-oss-20b' }); LOG.length = 0; const a = await chiedi('revisiona', { evita: 'openai/gpt-oss-120b' }); return { a, log: LOG }; }" % (G, C))
++    ok(r['a'] == 'gemini-3.8-flash' and 'openai/gpt-oss-20b' not in r['log'], 'Gemini oltre la soglia di guardia ma non pieno: rivede ancora Gemini (15%% tenuto da parte), non il 20b (%s)' % r)
+     r = E("async () => { prepara({ groq: %s }); const a = await chiedi('revisiona', { evita: 'openai/gpt-oss-120b' }); return { a, log: LOG }; }" % G)
+     ok(r['a'] == 'openai/gpt-oss-20b', 'sola Groq e 120b escluso: rivede il 20b come prima, i quiz non si fermano (%s)' % r)
+     r = E("async () => { prepara({ groq: %s }); const a = await chiedi('revisiona'); return { a, log: LOG }; }" % G)
