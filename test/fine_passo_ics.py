@@ -41,7 +41,7 @@ with sync_playwright() as p:
         ids = pg.evaluate("Studio.schedeDi(Studio.trovaSotto('B2.2').sub).filter(x => x.tipo === 'P').map(x => x.id)")
         ok(len(ids) >= 2, '%s: il sotto-passo di prova ha almeno 2 prioritarie (%d)' % (nome, len(ids)))
         pg.evaluate("(ids) => ids.slice(0, -1).forEach(id => Studio.segna(id, { fatta: true }))", ids)
-        pg.wait_for_timeout(600)
+        pg.clock.run_for(1000)
         ok(pg.evaluate("window.__tele") == 0 and pg.locator('#avvisi :text("completo")').count() == 0, '%s: prima dell\'ultima prioritaria niente festa' % nome)
         pg.evaluate("(id) => Studio.segna(id, { fatta: true })", ids[-1])
         pg.wait_for_selector('#avvisi :text("completo: tutte le prioritarie fatte")')
@@ -49,9 +49,9 @@ with sync_playwright() as p:
         ok('Bio 2.2 completo' in t and 'ripassi' in t, '%s: il traguardo detto a parole con il passo dopo: «%s»' % (nome, t.strip()[:90]))
         tele = pg.evaluate("window.__tele")
         ok(tele == (1 if moto == 'no-preference' else 0), '%s: coriandoli %s (%d)' % (nome, 'una volta' if moto == 'no-preference' else 'mai con movimento ridotto', tele))
-        pg.evaluate("(id) => { document.querySelector('#avvisi').textContent = ''; Studio.segna(id, { fatta: true, punteggio: 90 }); }", ids[-1]); pg.wait_for_timeout(600)
+        pg.evaluate("(id) => { document.querySelector('#avvisi').textContent = ''; Studio.segna(id, { fatta: true, punteggio: 90 }); }", ids[-1]); pg.clock.run_for(1000)
         ok(pg.evaluate("window.__tele") == tele and pg.locator('#avvisi :text("completo")').count() == 0, '%s: rifare una scheda già fatta non festeggia di nuovo' % nome)
-        r = pg.evaluate("(() => { const x = Studio.schedeDi(Studio.trovaSotto('B2.2').sub).find(x => x.tipo !== 'P'); if (x) Studio.segna(x.id, { fatta: true }); return !!x; })()"); pg.wait_for_timeout(600)
+        r = pg.evaluate("(() => { const x = Studio.schedeDi(Studio.trovaSotto('B2.2').sub).find(x => x.tipo !== 'P'); if (x) Studio.segna(x.id, { fatta: true }); return !!x; })()"); pg.clock.run_for(1000)
         ok(r and pg.evaluate("window.__tele") == tele and pg.locator('#avvisi :text("completo")').count() == 0, '%s: una scheda di raffinamento dopo il traguardo non festeggia di nuovo' % nome)
         if moto == 'reduce':
             ctx.close(); continue

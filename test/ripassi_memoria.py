@@ -42,18 +42,18 @@ with sync_playwright() as p:
     # 3. «A memoria» delle pagine nella coda, tetto
     ids = pg.evaluate("Studio.schedeDi(Studio.trovaSotto('B2.2').sub).map(x => x.id).slice(0, 6)")
     pg.evaluate("""(ids) => ids.forEach((id, i) => Stato.salva({ id: 'mem-pag-' + id, type: 'memoria', updatedAt: 0, er: 'pag:' + id, d: 5, s: 2 + i, due: '2026-11-11', ultimo: '2026-11-05', n: 1, lapsi: 0, log: [['2026-11-05', 3]] }))""", ids)
-    q = pg.evaluate("""() => { const i = imp(); i.ripassoTetto = 15; Stato.salva(i, true);
+    q = pg.evaluate("""() => { const i = imp(); i.ripassoMinuti = 10; Stato.salva(i, true);
       const pag = CodaRipasso.dovuti(undefined, true).filter(e => e.sorgente === 'pagine'), fuori = CodaRipasso.oltreTetto(undefined, true);
       return { n: pag.length, fuori: fuori.length, tit: pag[0] && pag[0].titolo, sotto: pag[0] && pag[0].sotto, studia: CodaRipasso.dovuti().filter(e => e.sorgente === 'pagine').length, tetto: CodaRipasso.tetto() }; }""")
-    ok(q['tetto'] == 15 and q['fuori'] >= 1, 'tetto di 15 min: il resto finisce «oltre il tetto» (%s fuori)' % q['fuori'])
+    ok(q['tetto'] == 20 and q['fuori'] >= 1, 'tetto = doppio di «Ripassi al giorno» (10 → 20 min): il resto finisce «oltre il tetto» (%s fuori)' % q['fuori'])
     ok(q['tit'] and q['tit'].startswith('✍️ A memoria · ') and 'ricordo ' in q['sotto'], '«A memoria» nella coda con pagine e ricordo: %s · %s' % (q['tit'], q['sotto']))
     ok(q['studia'] == 0, 'Studia ora (dovuti senza «pagine») non riceve ancora gli elementi «A memoria»')
     pg.evaluate("vai('oggi')"); pg.wait_for_selector('.ripassa')
     t = pg.inner_text('.ripassa')
-    ok('oltre il tetto di 15 min' in t, 'Oggi dice a parole quanti ripassi tornano nei prossimi giorni: «%s»' % [l for l in t.split('\n') if 'tetto' in l])
+    ok('oltre il tetto di 20 min' in t, 'Oggi dice a parole quanti ripassi tornano nei prossimi giorni: «%s»' % [l for l in t.split('\n') if 'tetto' in l])
 
     # 4. flusso «A memoria» dal riquadro Ripassa
-    pg.evaluate("(() => { const i = imp(); i.ripassoTetto = 120; Stato.salva(i, true); vai('oggi'); })()"); pg.wait_for_selector('.ripassa')
+    pg.evaluate("(() => { const i = imp(); i.ripassoMinuti = 60; Stato.salva(i, true); vai('oggi'); })()"); pg.wait_for_selector('.ripassa')
     pg.locator('.ripassa button.voce-lista', has_text='A memoria').first.click()
     pg.wait_for_selector('textarea[aria-label="Cosa ricordi delle pagine"]')
     pg.click('button:has-text("Ho finito: confronta")')

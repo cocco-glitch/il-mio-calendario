@@ -144,8 +144,9 @@ const CodaRipasso = (() => {
     }
     return out;
   }
-  /** Tetto dei ripassi in minuti al giorno (`ripassoTetto`, almeno 15, predefinito 60): il resto torna nei giorni dopo. */
-  const tetto = () => Math.max(15, Number((imp() as { ripassoTetto?: number }).ripassoTetto) || 60);
+  /** Tetto della coda in minuti al giorno: il doppio di «Ripassi al giorno» (`ripassoMinuti`, predefinito 30 → 60), perché oltre ai
+   *  ripassi degli step conta carte, quiz e «A memoria»; un solo comando per tutti i tetti (allineamento F5, notte 15/12). Il resto torna nei giorni dopo. */
+  const tetto = () => Math.max(15, 2 * (imp().ripassoMinuti || 30));
   function taglia(l: ElemCoda[]): { dentro: ElemCoda[]; fuori: ElemCoda[] } {
     const dentro: ElemCoda[] = [], fuori: ElemCoda[] = []; let resto = tetto();
     for (const e of l) if (e.min <= resto || !dentro.length) { dentro.push(e); resto -= e.min; } else fuori.push(e);
