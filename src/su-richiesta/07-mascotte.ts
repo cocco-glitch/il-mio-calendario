@@ -148,7 +148,8 @@ const Mascotte = (() => {
       // il system resta identico fra un messaggio e l'altro (cache dei prompt): schermata e pagina vanno nell'ultimo messaggio;
       // gli ultimi 12 messaggi della conversazione più la richiesta (numero dispari: si comincia sempre da una domanda)
       const turni = storia.slice(-13).map((m, i, a) => i === a.length - 1 ? { role: m.role, content: extra + '\n\nRICHIESTA: ' + m.content } : m);
-      const r = await IA.chiedi([{ role: 'system', content: SISTEMA() }, ...turni], 'veloce');
+      // 15/12 intervento 8 (L1 lezione): nell'artefatto la risposta compare mentre arriva; del JSON si mostra solo «risposta»
+      const r = await IA.chiedi([{ role: 'system', content: SISTEMA() }, ...turni], 'veloce', { onText: ({ text }) => { const x = /"risposta"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(text); if (x) att.textContent = x[1].replace(/\\n/g, '\n').replace(/\\(.)/g, '$1'); } });
       const j = r.j || {}, risposta = String(j.risposta || j.testo || '').trim() || 'Fatto.';
       storia.push({ role: 'assistant', content: risposta });
       att.textContent = risposta; umore('felice');

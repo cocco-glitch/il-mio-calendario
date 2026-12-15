@@ -1535,7 +1535,7 @@ button.mc-nodo { width: 100%; border-top: 0; border-right: 0; border-bottom: 0; 
    «Ricostruisci a memoria» (direzione confermata: vuoti tratteggiati a matita con «?»; spunta che si disegna sui giusti, scossa breve sui
    sbagliati con «Giusto: …» sotto; con movimento ridotto restano colore e parole). */
 .mp-nodo[data-stato] { border-left: 4px solid var(--mp-st); }
-button.linguetta { border: 0; font: inherit; font-size: var(--t-1); cursor: pointer; }
+button.linguetta { position: relative; border: 0; font: inherit; font-size: var(--t-1); cursor: pointer; }   /* 15/12 intervento 6: il bersaglio allargato resta attorno alla linguetta ovunque (.bordo resta assoluta: selettore più specifico) */
 button.linguetta::after { content: ""; position: absolute; inset: -8px -4px 0; }
 .mp-nodo.con-pag { padding-top: 28px; }   /* il testo parte sotto la linguetta: il tocco sul testo scrive, quello sulla linguetta apre il libro */
 .mp-legenda { position: absolute; left: 16px; right: 76px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 10px;
@@ -1578,7 +1578,6 @@ button.linguetta::after { content: ""; position: absolute; inset: -8px -4px 0; }
 .mr-dove { padding: 0; min-height: 44px; border: 0; background: none; color: var(--testo); font: inherit; font-family: var(--font-tit); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .mr-cit { margin: 4px 0; padding: 0; font-family: var(--font-tit); font-style: italic; color: var(--tenue); }
 .mr-nota .bottoni { margin-top: 8px; }
-.mr-tipo .linguetta { position: relative; }   /* il bersaglio allargato (button.linguetta::after) resta attorno alla linguetta: 44 px */
 .mr-tipo .linguetta::after { inset: -11px -6px; }
 /* Redesign 15/12 (Centro di creazione): passo leggibile, freccia dell'app al posto del triangolo nativo, campo file come chip. */
 .centro details > summary, .preparazione details > summary, details.qz-altre > summary, .studia-sess details > summary, .bib-schede details > summary, details.piega > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 44px; }
@@ -1631,7 +1630,7 @@ html.con-mascotte .rapido-box { display: none; }
 .lz-pos { margin: 0 0 8px; font-weight: 600; }
 .lz-livelli { margin-bottom: 12px; }
 .lz-testo p { margin: 0 0 12px; line-height: 1.55; }
-.lz-testo .linguetta { position: relative; margin-left: 2px; vertical-align: 1px; }   /* bersaglio allargato (button.linguetta::after) attorno alla linguetta, non sulla schermata */
+.lz-testo .linguetta { margin-left: 2px; vertical-align: 1px; }
 .lz-testo .linguetta::after { inset: -10px -4px; }
 .linguetta.dubbia { background: transparent; color: var(--tenue); outline: 1px dashed currentColor; outline-offset: -1px; }
 .lz-fonti, .lz-modello { margin: 4px 0; font-size: var(--t-1); color: var(--tenue); }
