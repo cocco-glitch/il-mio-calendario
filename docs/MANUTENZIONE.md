@@ -107,6 +107,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `spazio.js` | spazio | 14/12 intervento C: spazio del dispositivo, protezione e PDF solo qui, in Dati e backup |
 | `backup.js` | backup | 06/12 (U-007): esportazione con immagini e importazione con scelta, al primo tocco |
 | `ics.js` | ics | 08/12 (U-013, peso di app.js): import ed export .ics, al primo uso |
+| `ics-piano.js` | icspiano | 15/12 fusione F5c: blocchi del piano in .ics, pausa dai social e guida a Comandi, dal tasto «Esporta .ics» dopo ics.js |
 | `progressi.js` | progressi | 09/12 (peso di app.js): «Punti deboli» di Statistiche, all'apertura della vista |
 | `tabelle.js` | tabelleui | 09/12 (peso di app.js): editor delle tabelle, all'apertura di Studio › Tabelle |
 | `ocr-pdf.js` | ocrpdf | 03/12 tappa 2: lettore dei PDF della Biblioteca |

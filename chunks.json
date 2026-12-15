@@ -42,6 +42,7 @@
   "spazio.js": {"moduli": ["07-spazio.js"], "nota": "14/12 intervento C: spazio del dispositivo, protezione e PDF solo qui, in Dati e backup"},
   "backup.js": {"moduli": ["07-backup.js"], "nota": "06/12 (U-007): esportazione con immagini e importazione con scelta, al primo tocco"},
   "ics.js": {"moduli": ["07-ics.js"], "nota": "08/12 (U-013, peso di app.js): import ed export .ics, al primo uso"},
+  "ics-piano.js": {"moduli": ["07-icspiano.js"], "nota": "15/12 fusione F5c: blocchi del piano in .ics, pausa dai social e guida a Comandi, dal tasto «Esporta .ics» dopo ics.js"},
   "progressi.js": {"moduli": ["07-progressi.js"], "nota": "09/12 (peso di app.js): «Punti deboli» di Statistiche, all'apertura della vista"},
   "tabelle.js": {"moduli": ["07-tabelleui.js"], "nota": "09/12 (peso di app.js): editor delle tabelle, all'apertura di Studio › Tabelle"},
   "ocr-pdf.js": {"moduli": ["07-ocrpdf.js"], "nota": "03/12 tappa 2: lettore dei PDF della Biblioteca"},

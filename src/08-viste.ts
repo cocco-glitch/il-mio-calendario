@@ -784,10 +784,7 @@ function sezioneCalendari(salva: SalvaImp): HTMLElement {
       avviso(parti.length ? 'Da ' + (fs.length > 1 ? fs.length + ' file' : fs[0].name) + ': ' + parti.join(', ') + '.' : 'Nessun evento trovato.', t.conservati ? 8000 : undefined);
     }).catch(() => undefined);   // chunk non scaricato: l'avviso l'ha già dato conIcs
   } }) as HTMLInputElement;
-  const esporta = () => conIcs().then(() => {
-    const a = h('a', { href: URL.createObjectURL(new Blob([esportaIcs()], { type: 'text/calendar' })), download: 'il-mio-calendario-' + ymd(new Date()) + '.ics' }) as HTMLAnchorElement;
-    document.body.appendChild(a); a.click(); a.remove();
-  }, () => undefined);
+  const esporta = () => conIcs().then(() => caricaChunk('ics-piano.js', () => typeof IcsPiano !== 'undefined')).then(() => IcsPiano.scegli(), () => undefined);   // F5c: calendario intero o blocchi del piano
   return scheda('Google Calendar e file .ics',
     h('div.tenue.piccolo', null, 'Gli avvisi dentro l\'app arrivano solo ad app aperta. Per le notifiche vere sull\'iPhone attiva lo specchio: gli eventi vengono copiati in un calendario Google dedicato («' + GCal.GCAL_NOME + '») e le notifiche arrivano dall\'app Google Calendar o da Calendario di iOS (aggiungendo il tuo account Google). L\'app può toccare solo quel calendario, non gli altri tuoi.'),
     h('div.widget-riga', null, h('span.nome', null, 'Specchio su Google Calendar'),

@@ -195,10 +195,13 @@ const Studio = (() => {
   function fatta(id: string): boolean { const p = prog(id); return !!(p && p.fatta); }
   function segna(id: string, mod: Partial<Progresso>, registraRipasso = true): void {
     const p: Progresso = prog(id) || { id: 'prog-' + id, type: 'progresso', updatedAt: 0, fatta: false };
+    // F5c (intervento 14): l'ultima prioritaria di un sotto-passo è un traguardo vero → coriandoli e il passo dopo detto a parole
+    const tS = mod.fatta && !p.fatta && !id.startsWith('step-') ? trovaScheda(id) : null, prima = !tS || stepFatto(tS.k);
     Object.assign(p, mod);
     if (p.fatta && !p.data) p.data = ymd(new Date());
     Stato.salva(p);
     if (registraRipasso && !id.startsWith('step-') && typeof Ripassi !== 'undefined') Ripassi.registra(id, p); // v0.7: ripasso FSRS
+    if (tS && !prima && stepFatto(tS.k)) setTimeout(() => { coriandoli(); avviso(etichetta(tS.k) + ' completo: tutte le prioritarie fatte. Da qui ci pensano i ripassi.', 6000); }, 400);
   }
 
   /** Pagine del libro: '141-144,146' o appendice 'A1-A4'. Restituisce stringhe ('141', 'A2'). */
