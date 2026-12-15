@@ -57,7 +57,7 @@ with sync_playwright() as p:
     ok(pa.locator('section[aria-label="Inizia in 3 passi"]').count() == 1, 'A: la prima schermata è «Inizia in 3 passi», come per un profilo nuovo vero')
     pa.evaluate("UI.altroSez = 'studio'; vai('altro'); 0"); pa.wait_for_selector('text=Profilo e materie')
     t = pa.inner_text('main')
-    ok('👤 Account personale' in t and '👑' not in t, 'A: Altro › Studio dice «Account personale», non «proprietario»')
+    ok('Account personale' in t and 'proprietario' not in t, 'A: Altro › Studio dice «Account personale», non «proprietario»')   # redesign 15/12: senza emoji
     pa.evaluate("vai('oggi'); 0")
     mat_a = pa.evaluate(MATERIE)
     ok(mat_a == [], 'A: «Crea quiz» non propone materie: solo il campo per scrivere la propria (%s)' % mat_a)

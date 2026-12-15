@@ -625,7 +625,7 @@ function vistaAltro(): HTMLElement {
         piegato(g, 'Colori', 'tema, accento, sfondo, vetro', colori), piegato(g, 'Testo e forme', 'carattere, dimensione, densità, angoli', testo),
         piegato(g, 'Schermata e barra', 'vista iniziale, sezioni nella barra', schermo), piegato(g, 'Riquadri di Oggi', 'ordine e visibilità', riquadri),
         piegato(g, 'I miei preset', 'salva e riapplica un aspetto', sezionePresetMiei(salvaImp)))); }   // v0.60 (U8)
-    case 'studio': return h('div.pagina.sotto', null, Dominio.sezione(), sezioneStudio(salvaImp), Spiega.sezione(), h('details.personalizza', null, h('summary', null, 'Avanzate'), Regole.sezioneAltro()));   // v0.60: il raro in «Avanzate»   // v0.52: profilo e materie
+    case 'studio': return h('div.pagina.sotto', null, Dominio.sezione(), sezioneStudio(salvaImp), Spiega.sezione(), h('details.personalizza', null, h('summary', null, 'Avanzate', icona('dx', 18)), Regole.sezioneAltro()));   // v0.60: il raro in «Avanzate»   // v0.52: profilo e materie
     case 'calendario': return h('div.pagina.sotto', null, scheda('Categorie', cats, nuovaCat), sezioneNotifiche(salvaImp), sezioneCalendari(salvaImp));
     case 'dati': return h('div.pagina.sotto', null, sezDrive, sezDati, versione);
   }
@@ -856,7 +856,7 @@ function sezioneStudio(salva: SalvaImp): HTMLElement {
   const i = imp() as any;
   const num = (k: string, def: number, min: number, max: number) => h('input', { type: 'number', min: String(min), max: String(max), inputMode: 'numeric', value: String(i[k] ?? def), onchange: (e: Event) => { const n = parseInt((e.target as HTMLInputElement).value, 10); salva({ [k]: Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : def } as any); } });   // U-169: 0 è un valore, non «vuoto»
   return scheda('Studio',
-    riga('Soglia "da rifare"', num('sogliaErrori', 70, 0, 100), h('span.dopo', null, '%')),
+    riga('Soglia «da rifare»', num('sogliaErrori', 70, 0, 100), h('span.dopo', null, '%')),
     riga('Ripassi al giorno', num('ripassoMinuti', 30, 10, 240), h('span.dopo', null, 'min')),
     riga('Metodi di studio', h('button.btn-testo', { onclick: () => conMotoreStudio(() => StudiaOraUI.preferenze()) }, 'Scegli')),
     // D19 (06/12): il profilo che il piano usa (rMEQ, sonno, pausa), lo stesso del modulo del piano

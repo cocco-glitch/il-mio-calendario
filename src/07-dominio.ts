@@ -31,8 +31,8 @@ const PRESET_COGNITIVI: Record<ModalitaCognitiva, Omit<ConfigProfiloUtente, 'ruo
   lifelong_pro: { modalita: 'lifelong_pro', ritenzioneTarget: 0.86, dimensioneMicroLotto: 4, mostraMetricheFSRS: true, attivaHypercorrection: false, tonoSpiegazioneAI: 'didattico_chiaro' },
 };
 const NOMI_MODALITA: Record<ModalitaCognitiva, string> = {
-  medie_biennio: '🎒 Medie / biennio (11-15 anni)', superiori_maturita: '📚 Superiori / maturità (16-19 anni)',
-  universita_concorsi: '🎓 Università / concorsi', lifelong_pro: '💼 Adulti / professionisti',
+  medie_biennio: 'Medie e biennio', superiori_maturita: 'Superiori e maturità',   // redesign 15/12: niente emoji, nomi interi a 360 px
+  universita_concorsi: 'Università e concorsi', lifelong_pro: 'Adulti e lavoro',
 };
 
 type ArchetipoDisciplinare = 'stem_calcolo' | 'scienze_sperimentali' | 'umanistico_storico' | 'giuridico_economico' | 'lingue_letteratura' | 'informatica_coding';
@@ -393,20 +393,20 @@ const Dominio = (() => {
   function sezione(): HTMLElement {
     const p = profilo();
     const mod = selettore((Object.keys(NOMI_MODALITA) as ModalitaCognitiva[]).map(k => [k, NOMI_MODALITA[k]] as [string, string]), p.modalita, function () { impostaModalita(this.value as ModalitaCognitiva); avviso('Profilo aggiornato.'); });
-    const opzArch = Object.values(ARCHETIPI_DISCIPLINARI).map(a => [a.id, ICONE_ARCHETIPO[a.id] + ' ' + a.etichetta] as [string, string]);
+    const opzArch = Object.values(ARCHETIPI_DISCIPLINARI).map(a => [a.id, a.etichetta] as [string, string]);
     const materie = codiciMaterie().map(c => riga(nomeMateria(c), selettore(opzArch, archetipoMateria(c), function () { impostaArchetipo(c, this.value as ArchetipoDisciplinare); })));
     const propri = Studio.pkStep().filter(x => x.proprio);
     return scheda('Profilo e materie',
-      h('div.tenue.piccolo', null, p.ruolo === 'owner' ? '👑 Account proprietario: programma di Medicina e cartelle Chimica, Biologia, Fisica.' : '👤 Account personale: dati e cartella Drive separati.'),
-      riga('Profilo di studio', mod),
-      h('div.tenue.piccolo', null, 'Ritenzione FSRS ' + Math.round(p.ritenzioneTarget * 100) + '% · gruppi da ' + p.dimensioneMicroLotto + ' domande · spiegazioni ' + p.tonoSpiegazioneAI.replace('_', ' ')),
+      h('div.tenue.piccolo', null, p.ruolo === 'owner' ? 'Account proprietario: programma di Medicina e cartelle Chimica, Biologia, Fisica.' : 'Account personale: dati e cartella Drive separati.'),
+      riga('Livello', mod),
+      h('div.tenue.piccolo', null, 'Ripassi tarati sul ' + Math.round(p.ritenzioneTarget * 100) + ' % di ricordo, quiz a gruppi di ' + p.dimensioneMicroLotto + ', spiegazioni ' + ({ semplice_esempi: 'semplici con esempi', didattico_chiaro: 'chiare', tecnico_accademico: 'tecniche' } as Record<string, string>)[p.tonoSpiegazioneAI] + '.'),
       materie.length ? h('div.gruppo', { id: 'sez-materie' }, h('div.gruppo-titolo', null, 'Tipo di materia (guida AI e controlli senza AI)'), ...materie) : null,
       h('div.bottoni', null,
         h('button.btn.neutro', { onclick: () => scegliPiano() }, '＋ Crea piano'),
-        h('button.btn.neutro', { onclick: () => importaDaFile() }, '📦 Importa .imcpack'),
+        h('button.btn.neutro', { onclick: () => importaDaFile() }, 'Importa .imcpack'),
         p.ruolo === 'ospite' ? h('button.btn.neutro', { onclick: () => benvenuto(true) }, 'Riapri configurazione iniziale') : null),
       propri.length ? h('div.chips', null, ...propri.map(x => h('button.chip', { onclick: () => scaricaPacchetto(x) }, '⬇ ' + x.titolo))) : null,
-      senzaAI() ? h('div.tenue.piccolo', null, '🔌 Modalità 100% senza AI: calendario, ripassi FSRS, flashcard, pacchetti e controlli delle risposte funzionano senza chiavi.') : null);
+      senzaAI() ? h('div.tenue.piccolo', null, 'Modalità 100% senza AI: calendario, ripassi FSRS, flashcard, pacchetti e controlli delle risposte funzionano senza chiavi.') : null);
   }
 
   return { codiciMaterie, ruolo, profilo, impostaModalita, ritenzioneProfilo, indovinaArchetipo, archetipoMateria, impostaArchetipo, catenaPreferita, promptTutor, senzaAI,
