@@ -9,7 +9,8 @@ interface Aiuto { id: string; dove: Scheda[]; sel: string; testo: string; scorri
 
 const Aiuti = (() => {
   const ELENCO: Aiuto[] = [
-    { id: 'mascotte', dove: ['oggi', 'studio', 'biblioteca', 'altro'], sel: '.masc-tasto', testo: 'Questa è la mascotte: tocca e chiedile quello che vuoi; col microfono detti nel campo e invii tu. Tieni premuto per le scorciatoie: nel lettore, quiz su questa o su più pagine e flashcard.' },
+    { id: 'mascotte', dove: ['oggi', 'studio', 'biblioteca', 'altro'], sel: '.masc-tasto', testo: 'Questa è la mascotte: tocca e chiedile quello che vuoi; col microfono detti nel campo e invii tu. Tieni premuto per le scorciatoie: nel lettore, lezione con Wind da qui, quiz su più pagine e flashcard.' },
+    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Lezione con Wind: spiega le pagine di questa scheda un concetto alla volta, poi ti fa le domande. Tocca per iniziare o riprendere. Tieni premuto per scegliere il livello o ricominciare.' },
     { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per le altre scelte: flashcard, errori, simulazione.' },
     { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» gli altri riquadri sono chiusi: tocca un titolo per aprirlo. Le tessere in alto aprono esami, ripassi e studio.' },
     { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Studia, Quiz, Sposta, timer, flashcard e appunto di ogni step sono in questo menu, o tieni premuto lo step. Tocca il titolo per aprirlo.' },

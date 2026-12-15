@@ -54,6 +54,7 @@ const Mascotte = (() => {
     + 'In italiano, corretta; breve (2-4 frasi) salvo richiesta o bisogno. '
     + 'Rispondi SOLO con JSON {"risposta":testo,"azioni":[{"tipo":nome,...campi}]} (di solito nessuna azione). Azioni:\n' + AssistenteAI.AZIONI
     + '- quiz_pagina {n} | carte_pagina {n} = quiz o flashcard sulla pagina aperta nel lettore\n- quiz_pagine {da,a,n} = quiz sulle pagine da-a del libro aperto (max 20)\n'
+    + '- lezione {da,a} = lezione con Wind (spiegazione passo passo e domande) sulle pagine da-a del libro aperto; proponila se chiede di spiegargli quelle pagine\n'
     + 'LEZIONE PASSO PASSO (chiesta in un quiz o una flashcard): un passo per volta, «Passo 1 di N», mai l\'opzione giusta prima della sua risposta; chiudi chiedendo se proseguire.\n\nGUIDA DELL\'APP:\n' + Aiuti.guida();
 
   // ---------- chat ----------
@@ -83,10 +84,22 @@ const Mascotte = (() => {
     scheda([h('b', null, a.tipo === 'carte_pagina' ? 'Creo ' + (a.n || 8) + ' flashcard sulla pagina che stai leggendo' : AssistenteAI.descrivi(a)), h('span.tenue.piccolo', null, 'Parte solo se confermi')], 'Avvia', () => void esegui(a, ctx));
   }
   /** «Quiz su più pagine»: Da p. / A p. (pagine del libro) / Domande, sempre con conferma. */
+  const num = (t: string, v: number) => h('label', null, t, h('input', { type: 'number', min: 1, inputMode: 'numeric', value: String(v) }));
+  /** L4 (16/12): lezione con Wind sulle pagine del libro aperto nel lettore (Biblioteca), da quella aperta a +4; parte solo da «Inizia». */
+  function schedaLezione(da?: number, a?: number): void {
+    const l = lettore();
+    if (!l || !l.id) { messaggio('lei', 'Apri prima un libro della Biblioteca nel lettore dei PDF.'); return; }
+    const p = l.pagina(), c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine))];
+    scheda([h('b', null, 'Lezione con Wind sulle pagine di ' + (Stato.prendi<LibroRec>(l.id)?.nome || l.libro)), h('div.bottoni.masc-num', null, ...c), h('span.tenue.piccolo', null, 'Spiegazione passo passo e domande · usa la tua chiave AI')], 'Inizia', () => {
+      const [x, y] = c.map(e => e.querySelector('input')!.valueAsNumber), b = Math.min(y, x + 19, l.fine);
+      if (!(x >= 1 && b >= x)) { messaggio('lei', '«Da p.» deve venire prima di «A p.».'); return; }
+      void caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => Lezione.apri(l.id, Array.from({ length: b - x + 1 }, (_, i) => x + i))).catch(e => { messaggio('lei', 'Non riesco ad aprire la lezione: ' + IA.leggibile(e) + '.'); });
+    });
+  }
   function schedaPagine(da?: number, a?: number, n?: number): void {
     const l = lettore();
     if (!l) { messaggio('lei', 'Apri prima un libro nel lettore dei PDF.'); return; }
-    const p = l.pagina(), num = (t: string, v: number) => h('label', null, t, h('input', { type: 'number', min: 1, inputMode: 'numeric', value: String(v) })), c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine)), num('Domande', n || 10)];
+    const p = l.pagina(), c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine)), num('Domande', n || 10)];
     scheda([h('b', null, 'Quiz sulle pagine di ' + l.libro), h('div.bottoni.masc-num', null, ...c), h('span.tenue.piccolo', null, 'Al massimo 20 pagine · usa la tua chiave AI')], 'Crea quiz',
       () => { const [x, y, k] = c.map(e => e.querySelector('input')!.valueAsNumber); void quizPagine(x, y, k); });
   }
@@ -155,7 +168,7 @@ const Mascotte = (() => {
       att.textContent = risposta; umore('felice');
       for (const a of (Array.isArray(j.azioni) ? j.azioni : []).slice(0, 3)) if (a && a.tipo) {
         // quiz su una o più pagine del lettore: la stessa scheda già compilata, parte solo con «Crea quiz»
-        if (/^quiz_pagin/.test(a.tipo)) { const p = a.tipo === 'quiz_pagina' && ctx.pagina ? ctx.pagina.n : 0; schedaPagine(+a.da || p, +a.a || p, +a.n); } else if (CONFERMA.has(a.tipo)) proponi(a, ctx); else void esegui(a, ctx);
+        if (a.tipo === 'lezione') schedaLezione(+a.da, +a.a); else if (/^quiz_pagin/.test(a.tipo)) { const p = a.tipo === 'quiz_pagina' && ctx.pagina ? ctx.pagina.n : 0; schedaPagine(+a.da || p, +a.a || p, +a.n); } else if (CONFERMA.has(a.tipo)) proponi(a, ctx); else void esegui(a, ctx);
       }
     } catch (e) { storia.pop(); att.textContent = 'Errore: ' + IA.leggibile(e) + '.'; umore('errore'); }   // detto a parole; la domanda senza risposta non resta
   }
@@ -221,7 +234,7 @@ const Mascotte = (() => {
     return [
       { t: 'Scrivi', ic: 'matita', f: () => apri() },
       puoDettare() ? { t: 'Detta', ic: 'microfono', f: () => apri(undefined, true) } : null,
-      pag ? { t: 'Quiz su questa pagina', ic: 'quiz', f: () => { apri(); schedaPagine(p, p); } } : null,
+      l && l.id ? { t: 'Lezione con Wind da qui', ic: 'ai', f: () => { apri(); schedaLezione(); } } : null,   // L4: al posto di «Quiz su questa pagina» (resta da «Quiz su più pagine…» e dalla chat)
       pag ? { t: 'Quiz su più pagine…', ic: 'libri', f: () => { apri(); schedaPagine(); } } : null,
       pag ? { t: 'Flashcard da questa pagina', ic: 'carte', f: () => apri('Crea 8 flashcard da questa pagina') } : { t: 'Studia ora', ic: 'play', f: () => apriStudiaOra() },
       { t: 'Come si usa l\'app?', ic: 'salvagente', f: () => apri('Cosa posso fare in questa schermata?') },

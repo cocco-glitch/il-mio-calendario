@@ -230,6 +230,9 @@ const FontiStudioUI = (() => {
         if(vecchie.length)storico.appendChild(h('details',null,h('summary',null,'Edizioni precedenti ('+vecchie.length+')'),
           ...vecchie.map(x=>h('p.piccolo',null,x.ultima.file+' · ultima pagina PDF '+x.ultima.pagina+' · '+x.segnalibri.length+' segnalibri conservati; pagine da riconfermare per la nuova edizione.'))));
       }
+      // L4 (16/12, D5): lezione con Wind sulle stesse pagine; tieni premuto = livello o ricomincia (lungo(), tutorial «lezione»)
+      const lz=(o:{livello?:LivelloLezione;inizio?:boolean}={})=>void(async()=>{try{await registra();await caricaChunk('lezione.js',()=>typeof Lezione!=='undefined');if(!valido())return;
+        const d=await Banca.scheda(pk,m,micro,scheda,true).catch(()=>null);await Lezione.daStudia(l,pagine,scheda,d?.focus,o);}catch(e){messaggio(e);}})();
       note.append(h('h2',null,scheda.titolo),num,...(opz.citazione?[h('p.piccolo',null,'Pagina citata · '+opz.citazione.libro+' · '+opz.citazione.pagina)]:[]),h('div.bottoni',null,
         h('button.chip',{'aria-label':'Pagina precedente',onclick:()=>{i=Math.max(0,i-1);void mostra().catch(messaggio);}},'←'),
         h('button.chip',{'aria-label':'Pagina successiva',onclick:()=>{i=Math.min(pagine.length-1,i+1);void mostra().catch(messaggio);}},'→'),segna),
@@ -238,6 +241,8 @@ const FontiStudioUI = (() => {
         h('label.piccolo',null,letta,' Pagina letta'),statoPag,links,h('details',null,h('summary',null,'Ultime pagine'),ultime),origine,...(!opz.citazione?[strumentiIndice()]:[]),h('details',null,h('summary',null,'Testo estratto'),testo),
         h('button.btn',{hidden:!!opz.soloFonte,onclick:async()=>{try{await registra();await caricaStudioVerifica();if(!valido())return;
           v.chiudi();await StudioVerificaUI.apri(pk,m,micro,scheda,l.id,richiesta.chiave);}catch(e){messaggio(e);}}},'Verifica quello che hai studiato'),
+        lungo(h('button.btn.neutro.lz-entra',{hidden:!!opz.soloFonte || !IA.unaChiave,onclick:()=>lz()},'Lezione con Wind'),()=>[{t:'Livello semplice',ic:'documento',f:()=>lz({livello:'breve'})},
+          {t:'Livello dettagliato',ic:'libri',f:()=>lz({livello:'dettagliata'})},{t:'Ricomincia dal primo concetto',ic:'ripeti',f:()=>lz({inizio:true})}],'Lezione con Wind'),
         h('button.btn-testo',{onclick:()=>apriAppunto(undefined,{titolo:scheda.titolo+' · PDF '+pagine[i].pagina,testo:'Fonte: '+l.nome+' · '+pagine[i].file+' · PDF '+pagine[i].pagina+'\n',sub:m+micro.split('.').slice(0,2).join('.'),subMano:1})},'Appunto da questa pagina'),
         h('button.btn-testo',{hidden:!!opz.citazione,onclick:()=>{prepara(true);}},'Rivedi le pagine'),storico,stato,retry);
       if(opz.soloFonte){

@@ -389,10 +389,14 @@ const Lezione = (() => {
   }
 
   /** Apre la lezione su pagine PDF assolute di un libro (riprende quella esistente). `concetti` = quelli dell'unità del piano (0 token). */
-  async function apri(libroId: string, pag: number[], o: { titolo?: string; concetti?: string[]; voce?: string } = {}): Promise<void> {
+  /** L4: `livello` (tieni premuto sul tasto) vale per la lezione e diventa il preferito della materia, come il selettore; `inizio` torna al primo concetto. */
+  async function apri(libroId: string, pag: number[], o: { titolo?: string; concetti?: string[]; voce?: string; livello?: LivelloLezione; inizio?: boolean } = {}): Promise<void> {
     const lib = Stato.prendi<LibroRec>(libroId);
     if (!lib) { avviso('Libro non trovato nella Biblioteca.'); return; }
-    const lz = nuova({ fileId: libroId, pagine: pag, titolo: o.titolo || lib.nome, materia: lib.materia, voce: o.voce, livello: preferito(lib.materia) });
+    const lz = nuova({ fileId: libroId, pagine: pag, titolo: o.titolo || lib.nome, materia: lib.materia, voce: o.voce, livello: o.livello || preferito(lib.materia) });
+    if (o.livello) { lz.livello = o.livello; MemoriaIA.nota('spiegazioni', 'livello', chiaveMat(lib.materia), o.livello); }
+    if (o.inizio) lz.pos = 0;
+    if (o.livello || o.inizio) void salva(lz);
     const v = visore('Lezione · ' + lz.titolo), st = h('p', { role: 'status' }, 'Leggo le pagine…');
     v.corpo.append(st);
     try {
@@ -411,5 +415,13 @@ const Lezione = (() => {
     }
   }
 
-  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, dividi, domandeDa, apri };
+  /** L4 (D5): dalle pagine confermate di «Studia» (file + pagina del file) ai numeri del libro (parti divise: segmentoDa); i concetti
+   *  sono il `focus` della scheda nella banca (0 token per dividere), la lezione è legata alla scheda (padronanza). */
+  function daStudia(l: LibroRec, pag: { file: string; pagina: number }[], s: SchedaS, focus?: string, o: { livello?: LivelloLezione; inizio?: boolean } = {}): Promise<void> {
+    const n = pag.map(p => ((l.pdf.find(f => f.nome === p.file) || {}).segmentoDa || 1) - 1 + p.pagina);
+    const concetti = String(focus || '').split(/\s*[,;\n]\s*/).filter(c => c.length > 2);
+    return apri(l.id, n, { titolo: s.titolo, voce: s.id, concetti, ...o });
+  }
+
+  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, dividi, domandeDa, apri, daStudia };
 })();

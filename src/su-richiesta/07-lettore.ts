@@ -11,7 +11,7 @@ const Lettore = (() => {
   /** Ultima pagina letta del file (1 se mai aperto). */
   const ultima = (id: string) => segni()[id] || 1;
   /** 04/12 (blocco su iPad): un solo lettore alla volta; chiuderlo libera il PDF (prima restava aperto in memoria a ogni «Leggi»). */
-  let corrente: (() => void) | null = null, ora: { libro: string; pagina: () => number; fine: number; testo: (n?: number) => Promise<string> } | null = null;
+  let corrente: (() => void) | null = null, ora: { libro: string; id: string; pagina: () => number; fine: number; testo: (n?: number) => Promise<string> } | null = null;
 
   async function apri(l: LibroRec | null, pdf: PdfLibro, pagina?: number): Promise<void> {
     if (corrente) corrente();
@@ -72,7 +72,7 @@ const Lettore = (() => {
       }
       const salta = (n: number) => { if (innerWidth <= 600) lato.hidden = true; vai(n); };   // a telefono il pannello copre la pagina
       const testo = async (n: number) => { if (chiuso) throw Error('Lettore chiuso.'); if (!testi.has(n)) testi.set(n, await TestoPdf.pagina(doc!, n, 'eol')); return testi.get(n)!; };
-      ora = { libro: pdf.nome.replace(/\.pdf$/i, ''), pagina: () => p + offset, fine: N + offset, testo: n => testo(n ? n - offset : p) };   // notte 13→14/12: la mascotte legge la pagina aperta; 14/12: o un'altra (pagina del libro, quiz su più pagine)
+      ora = { libro: pdf.nome.replace(/\.pdf$/i, ''), id: l ? l.id : '', pagina: () => p + offset, fine: N + offset, testo: n => testo(n ? n - offset : p) };   // notte 13→14/12: la mascotte legge la pagina aperta; 14/12: o un'altra (pagina del libro, quiz su più pagine)
       const pannello = (titolo: string, ...corpo: Figlio[]) => { svuota(lato); lato.hidden = false; aggiungi(lato, [h('div.lettore-lato-testa', null, h('b', null, titolo), h('button.btn-ico', { type: 'button', 'aria-label': 'Chiudi il pannello', onclick: () => { lato.hidden = true; void mostra(); } }, '✕')), ...corpo]); void mostra(); };
       async function indice(): Promise<void> {
         // 04/12: gli argomenti della Biblioteca con l'intervallo, calcolato come nella scheda Indice (IndiceArgomenti.fine)
