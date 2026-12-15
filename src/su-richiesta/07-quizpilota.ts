@@ -30,8 +30,11 @@ const QuizPilota = (() => {
       if (nascondi) return;
       const padr = s.P.filter(x => x.caso === 'padronanza').length, giorni = s.P.map(x => x.srs?.iv || 0).filter(Boolean);
       const voci = [['Serie sicura migliore', max], ['Padronanze', padr], ['Giorni al ripasso più lontano', giorni.length ? '+' + Math.round(Math.max(...giorni)) : '—']];
-      const c = app.querySelector('.qz-carta'); c?.classList.add('qz-pilota'); c?.prepend(h('div.qz-traguardi', { 'data-pilota': '1', role: 'group', 'aria-label': 'Traguardi del quiz' },
-        ...voci.map(([t, v]) => h('div.qz-traguardo', null, h('b', null, String(v)), h('span', null, String(t))))));
+      const c = app.querySelector('.qz-carta'); c?.classList.add('qz-pilota');
+      const tr = h('div.qz-traguardi', { 'data-pilota': '1', role: 'group', 'aria-label': 'Traguardi del quiz' },
+        ...voci.map(([t, v]) => h('div.qz-traguardo', null, h('b', null, String(v)), h('span', null, String(t)))));
+      // redesign 15/12: prima il punteggio, poi i traguardi (prima stavano sopra e il «2 / 3» finiva a metà schermo)
+      const liv = c?.querySelector('.qz-livelli'); if (liv) liv.before(tr); else c?.prepend(tr);
       return;
     }
     const x = s.P[s.cur]; if (!x) return;

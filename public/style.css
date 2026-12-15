@@ -1574,11 +1574,11 @@ button.linguetta::after { content: ""; position: absolute; inset: -8px -4px 0; }
 .mr-tipo .linguetta { position: relative; }   /* il bersaglio allargato (button.linguetta::after) resta attorno alla linguetta: 44 px */
 .mr-tipo .linguetta::after { inset: -11px -6px; }
 /* Redesign 15/12 (Centro di creazione): passo leggibile, freccia dell'app al posto del triangolo nativo, campo file come chip. */
-.centro details > summary, .preparazione details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 44px; }
-.centro details > summary::-webkit-details-marker, .preparazione details > summary::-webkit-details-marker { display: none; }
-.centro details > summary::after, .preparazione details > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 6px 0 auto; border-right: 2px solid var(--tenue); border-bottom: 2px solid var(--tenue); transform: rotate(-45deg); transition: transform var(--mv-breve) var(--curva); }
-.centro details[open] > summary::after, .preparazione details[open] > summary::after { transform: rotate(45deg); }
-@media (prefers-reduced-motion: reduce) { .centro details > summary::after, .preparazione details > summary::after { transition: none; } }
+.centro details > summary, .preparazione details > summary, details.qz-altre > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.centro details > summary::-webkit-details-marker, .preparazione details > summary::-webkit-details-marker, details.qz-altre > summary::-webkit-details-marker { display: none; }
+.centro details > summary::after, .preparazione details > summary::after, details.qz-altre > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 6px 0 auto; border-right: 2px solid var(--tenue); border-bottom: 2px solid var(--tenue); transform: rotate(-45deg); transition: transform var(--mv-breve) var(--curva); }
+.centro details[open] > summary::after, .preparazione details[open] > summary::after, details.qz-altre[open] > summary::after { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .centro details > summary::after, .preparazione details > summary::after, details.qz-altre > summary::after { transition: none; } }
 .chip-file { cursor: pointer; position: relative; align-self: flex-start; }
 .chip-file:has(input:focus-visible) { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
 /* Redesign 15/12: in «Tipo di materia» il nome dell'archetipo («Scienze Sperimentali & Mediche») era tagliato a 360 px: menu sotto il nome, a tutta larghezza. */

@@ -19,7 +19,7 @@ function disegnaRisultatoQuiz(app: HTMLElement, prove: VoceQuiz[], esame: boolea
   if (sb.length) html += '<h3>Da rivedere (' + sb.length + ')</h3>' + sb.map(x => '<details class="qz-altre"><summary>' + fmt(x.d.q) + '</summary>'
     + '<p><b>Risposta corretta:</b> ' + fmt(x.d.t === 'mcq' ? x.d.o![0] : x.d.show) + '</p>' + passi(x.d.e)
     + (x.d.r ? '<p class="tenue piccolo">Ripassa: ' + esc(x.d.r) + '</p>' : '') + '</details>').join('');
-  html += '<div class="chips qz-export"><span class="tenue piccolo">Esporta (appunti + .imcpack):</span>'
+  html += '<div class="chips qz-export"><span class="tenue piccolo">Esporta:</span>'
     + '<button type="button" class="chip" data-exp="errori">Errori</button><button type="button" class="chip" data-exp="illusione">Illusioni</button>'
     + '<button type="button" class="chip" data-exp="bloom3">Bloom ≥ 3</button></div>';
   html += '<div class="qz-nav">' + (sb.length ? '<button type="button" class="btn" data-az="errori">Rifai solo gli errori</button>' : '') + '<button type="button" class="btn neutro" data-az="tutto">' + (nuoviNumeri ? '🎲 Numeri nuovi' : 'Rifai tutto') + '</button></div>'
