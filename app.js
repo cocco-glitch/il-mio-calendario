@@ -5275,17 +5275,18 @@ const Assistente = (() => {
     const carica = () => caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined');
     const chiedi = (frase) => carica().then(() => AssistenteAI.chiedi(frase), () => avviso('L\'assistente non si è caricato: serve la connessione la prima volta.', 10000, undefined, [{ testo: 'Riprova', fn: () => { void chiedi(frase); } }]));
     const capisci = (frase) => carica().then(() => AssistenteAI.capisci(frase));
+    const leggi = (f, r) => IA.claude && navigator.onLine ? carica().then(() => AssistenteAI.leggi(f, r), () => r) : Promise.resolve(r);
     function eRapida(f) {
         const n = norm(f), r = interpreta(f);
         if (!r)
             return false;
-        if (/\b(crea|creami|fammi|apri|cerca|trova|quiz|flashcard|carte|appunt|lezione|studia|pacchett|come si|come faccio|dove|cos[ae])\b/.test(n))
+        if (/\b(crea|creami|fammi|apri|cerca|trova)\b|^\s*(quiz|flashcard|carte|appunt|lezione|studia|pacchett|come si|come faccio|dove|cos[ae])\b/.test(n))
             return false;
         if ((Locale.capisci(f) || []).length > 1)
             return false;
         return !!(r.ora || r.dataEsplicita || r.rrule || r.tipo === 'task');
     }
-    return { chiedi, capisci, eRapida };
+    return { chiedi, capisci, eRapida, leggi };
 })();
 
 const Calcolo = (() => {
@@ -15708,18 +15709,22 @@ function campoRapido() {
             return;
         }
         bozzaRapido = '';
-        const r = rapidoPer(f);
-        if (r) {
-            const rec = creaDaRapido(r);
+        const r0 = rapidoPer(f);
+        if (r0) {
             campo.value = '';
-            anteprima.textContent = '';
-            const apri = () => { const att = Stato.prendi(rec.id); if (att && !att.deleted) {
-                if (att.type === 'task')
-                    apriTask(att);
-                else
-                    apriEvento(att);
-            } };
-            avviso('Creato: ' + descriviRapido(r), 7000, apri, [{ testo: 'Annulla', fn: () => { Stato.elimina(rec.id); avviso('Annullato.'); } }, { testo: 'Modifica', fn: apri }]);
+            anteprima.textContent = IA.claude ? 'Claude legge…' : '';
+            void Assistente.leggi(f, r0).then(r => {
+                anteprima.textContent = '';
+                if (!r || r == 'foglio')
+                    return;
+                const rec = creaDaRapido(r), apri = () => { const att = Stato.prendi(rec.id); if (att && !att.deleted) {
+                    if (att.type === 'task')
+                        apriTask(att);
+                    else
+                        apriEvento(att);
+                } };
+                avviso('Creato: ' + descriviRapido(r) + (r.ai == false ? ' (senza AI)' : ''), 7000, apri, [{ testo: 'Annulla', fn: () => { Stato.elimina(rec.id); avviso('Annullato.'); } }, { testo: 'Modifica', fn: apri }]);
+            });
             return;
         }
         campo.value = '';
@@ -16092,14 +16097,6 @@ const Ascolta = {
 };
 function caricaFontiStudio() {
     return Promise.all([caricaChunk('fonti-studio.js', () => typeof FontiStudioUI !== 'undefined'), caricaChunk('mappa-libro.js', () => typeof MappaLibro !== 'undefined')]).then(() => undefined);
-}
-async function apriPaginaCitata(pk, m, micro, sc, r) {
-    await caricaFontiStudio();
-    const l = Stato.tutti('libro').filter(l => !l.deleted && (l.id === r.libro || l.nome.trim().toLowerCase() === r.libro?.trim().toLowerCase()));
-    if (l.length !== 1)
-        throw Error('Identifica un solo libro corrispondente alla citazione.');
-    FontiStudio.paginaCitata(l[0], r);
-    FontiStudioUI.apri(pk, m, micro, sc, { libro: l[0].id, citazione: r });
 }
 function caricaFontiDrive() { return caricaChunk('fonti-drive.js', () => typeof FontiStudioDrive !== 'undefined'); }
 function caricaStudioVerifica() { return caricaChunk('studio-verifica.js', () => typeof StudioVerificaUI !== 'undefined'); }
@@ -18731,7 +18728,7 @@ function mascotteAccesa() {
     catch (_) { }
     return v === '1' || (v !== '0' && (!navigator.webdriver || !!window.__mascotteAuto));
 }
-const BUILD = 'mxp4llid';
+const BUILD = 'mxp80sfb';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());

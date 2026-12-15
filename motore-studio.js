@@ -1225,6 +1225,7 @@ const PadronanzaUI = (() => {
         const rif = (x) => b.domande.find(d => x.ids.includes(d.id) && d.sourceRef)?.sourceRef;
         async function pagina(r) {
             try {
+                await caricaStudioVerifica();
                 await apriPaginaCitata(t.pk, t.m, t.micro, t.s, r);
             }
             catch (e) {

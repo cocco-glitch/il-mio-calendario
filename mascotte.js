@@ -168,9 +168,18 @@ const Mascotte = (() => {
         if (campo)
             campo.value = '';
         mostra();
-        const r = rapidoPer(f);
-        if (r) {
-            const rec = creaDaRapido(r), m = messaggio('lei', 'Fatto: ' + descriviRapido(r) + '.');
+        const r0 = rapidoPer(f);
+        if (r0) {
+            const m = messaggio('lei', '…');
+            umore('pensa');
+            const r = await Assistente.leggi(f, r0);
+            if (!r || r == 'foglio') {
+                m.textContent = r ? 'Scegli nel foglio cosa fare.' : 'Non ho creato nulla.';
+                umore('neutra');
+                return;
+            }
+            const rec = creaDaRapido(r);
+            m.textContent = 'Fatto: ' + descriviRapido(r) + (r.ai == false ? ' (letto senza AI)' : '') + '.';
             umore('felice');
             const apri = () => { const a = Stato.prendi(rec.id); if (a && !a.deleted) {
                 if (a.type === 'task')

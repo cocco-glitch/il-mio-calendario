@@ -87,7 +87,7 @@ const AiClaude = (() => {
         const u = uso();
         if (u.dollari >= tetto())
             throw errore('Tetto di spesa di oggi raggiunto (' + dollari(u.dollari) + ' su ' + dollari(tetto()) + '): riprova domani, o alza il tetto in Altro › Studio e AI › Spiegazioni AI', { riprovaIl: new Date(new Date().setHours(24, 0, 5, 0)).getTime() });
-        let mod = modello();
+        let mod = o && o.economico ? 'claude-haiku-5-5' : modello();
         if (o && o.evita && o.evita === mod)
             mod = mod === 'claude-sonnet-5-5' ? 'claude-opus-5-5' : 'claude-sonnet-5-5';
         const { system, messages } = traduci(msgs);

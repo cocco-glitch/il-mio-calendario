@@ -43,15 +43,15 @@ const AssistenteAI = (() => {
             case 'risposta': return '💬 ' + a.testo;
         }
     }
+    function rapidoDa(a) {
+        const g = giorno(a.data) || inizioGiorno(new Date()), o = a.tipo === 'evento' ? ora(a.inizio) : ora(a.ora);
+        return { tipo: a.tipo === 'evento' ? 'evento' : 'task', titolo: a.titolo, giorno: g, ora: o, fine: a.tipo === 'evento' ? ora(a.fine) : undefined,
+            tuttoIlGiorno: a.tipo === 'evento' ? (!!a.tutto_il_giorno || !o) : false, rrule: a._rr || ricorrenza(a.ripeti), dataEsplicita: !!a.data };
+    }
     function esegui(a) {
         switch (a.tipo) {
             case 'evento':
-            case 'promemoria': {
-                const g = giorno(a.data) || inizioGiorno(new Date()), o = a.tipo === 'evento' ? ora(a.inizio) : ora(a.ora);
-                const r = { tipo: a.tipo === 'evento' ? 'evento' : 'task', titolo: a.titolo, giorno: g, ora: o, fine: a.tipo === 'evento' ? ora(a.fine) : undefined,
-                    tuttoIlGiorno: a.tipo === 'evento' ? (!!a.tutto_il_giorno || !o) : false, rrule: a._rr || ricorrenza(a.ripeti), dataEsplicita: !!a.data };
-                return creaDaRapido(r);
-            }
+            case 'promemoria': return creaDaRapido(rapidoDa(a));
             case 'appunto': {
                 const i = imp();
                 if (a.modo) {
@@ -121,7 +121,7 @@ const AssistenteAI = (() => {
             return uguale.v.azioni;
         const es = MemoriaIA.migliori('assistente', 'esempio', 4, frase);
         const esempi = es.length ? '\nESEMPI DI QUESTO UTENTE (richiesta → azioni che ha confermato; le date erano relative al giorno indicato):\n' + es.map(x => '[' + x.v.data + '] «' + x.k + '» → ' + JSON.stringify({ azioni: x.v.azioni })).join('\n') : '';
-        const r = await IA.chiedi([{ role: 'system', content: SISTEMA + MemoriaIA.linee('assistente', 5) + esempi + '\n\n' + contesto() }, { role: 'user', content: frase }], 'veloce', { temp: 0 });
+        const r = await IA.chiedi([{ role: 'system', content: SISTEMA + MemoriaIA.linee('assistente', 5) + esempi + '\n\n' + contesto() }, { role: 'user', content: frase }], 'veloce', { temp: 0, economico: true });
         return normalizza(r.j);
     }
     const SIN = { event: 'evento', evento: 'evento', appuntamento: 'evento', reminder: 'promemoria', task: 'promemoria', todo: 'promemoria', promemoria: 'promemoria',
@@ -166,12 +166,40 @@ const AssistenteAI = (() => {
         }
         return out.slice(0, 6);
     }
+    const daOggi = (a) => { if (a.tipo === 'promemoria' && !a.data && !a.ripeti && UI.scheda === 'oggi')
+        a.data = ymd(oggi()); return a; };
+    const conClaude = () => IA.claude && navigator.onLine;
+    async function leggi(frase, loc) {
+        if (!conClaude())
+            return loc;
+        let az = [];
+        try {
+            az = await Promise.race([capisci(frase), new Promise((_, ko) => setTimeout(() => ko(Error('tempo')), 5000))]);
+        }
+        catch { }
+        const cal = az.filter(a => a.tipo === 'evento' || a.tipo === 'promemoria');
+        if (!cal.length && !az.some(a => a.tipo !== 'risposta'))
+            return { ...loc, ai: false };
+        if (az.length > 1 || !cal.length) {
+            az.forEach(daOggi);
+            proponi(frase, az);
+            return 'foglio';
+        }
+        const ai = { ...rapidoDa(daOggi(cal[0])), ai: true }, d = (r) => r.dataEsplicita ? ymd(r.giorno) : '', o = (r) => r.ora ? r.ora.join(':') : '';
+        const lontano = piuGiorni(oggi(), 366) < ai.giorno || ai.giorno < oggi();
+        if (!lontano && (!d(loc) || !d(ai) || d(loc) === d(ai)) && (o(loc) === o(ai) || !o(loc) && !loc.dataEsplicita))
+            return ai;
+        const s = await scegliTra('Claude e la lettura veloce non coincidono: quale è giusta?', [{ testo: '✨ Claude · ' + descriviRapido(ai), valore: 'ai' }, { testo: 'Lettura veloce · ' + descriviRapido(loc), valore: 'loc' }], '«' + frase.slice(0, 80) + '»');
+        if (s === 'loc')
+            MemoriaIA.nota('assistente', 'lezione', 'data-' + norm(frase).slice(0, 40), 'Per «' + frase.slice(0, 80) + '» l\'utente voleva: ' + descriviRapido(loc) + ', non ' + descriviRapido(ai));
+        return s === 'ai' ? ai : s === 'loc' ? { ...loc, ai: false } : null;
+    }
     async function chiedi(frase) {
         const pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), h('span.audio-stato', null, 'Capisco «' + frase.slice(0, 40) + '»…'));
         radice().appendChild(pill);
         let az = [], errore = '';
         const loc = Locale.capisci(frase);
-        if (loc)
+        if (loc && !(conClaude() && loc.some(a => a.tipo === 'evento' || a.tipo === 'promemoria')))
             az = loc;
         else if (!IA.unaChiave)
             errore = 'manca la chiave AI (Altro › Studio e AI › Spiegazioni AI: Claude)';
@@ -182,10 +210,10 @@ const AssistenteAI = (() => {
             catch (e) {
                 errore = IA.leggibile(e);
             }
+            if (!az.length && loc)
+                az = loc;
         }
         pill.remove();
-        const daOggi = (a) => { if (a.tipo === 'promemoria' && !a.data && !a.ripeti && UI.scheda === 'oggi')
-            a.data = ymd(oggi()); return a; };
         az.forEach(daOggi);
         if (!az.length) {
             const f = frase.replace(/^(crea(mi)?|fammi|voglio|vorrei)\s+/i, '');
@@ -205,6 +233,9 @@ const AssistenteAI = (() => {
             MemoriaIA.nota('assistente', 'esempio', frase, { data: ymd(new Date()), azioni: az });
             return;
         }
+        proponi(frase, az);
+    }
+    function proponi(frase, az) {
         const risposte = az.filter(a => a.tipo === 'risposta'), fare = az.filter(a => a.tipo !== 'risposta');
         const scelte = fare.map(() => true);
         foglio({ titolo: '✨ Assistente', etichettaSalva: fare.length ? 'Fai' : 'Ok', corpo: h('div.modulo', null, h('div.tenue.piccolo', null, '«' + frase + '»'), ...risposte.map(r => h('p', null, r.testo)), ...fare.map((a, i) => h('label.cq-fonte', null, h('input', { type: 'checkbox', checked: true, onchange: (e) => scelte[i] = e.target.checked }), h('span', null, descrivi(a))))),
@@ -225,5 +256,5 @@ const AssistenteAI = (() => {
                 disegna();
             } });
     }
-    return { chiedi, capisci, esegui, descrivi, AZIONI };
+    return { chiedi, capisci, esegui, descrivi, leggi, AZIONI };
 })();

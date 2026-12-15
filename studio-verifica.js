@@ -147,6 +147,14 @@ const QualitaFonteStudio = (() => {
     return { valuta, attesta, pianifica, firma, durata, attestazioneAttuale };
 })();
 
+async function apriPaginaCitata(pk, m, micro, sc, r) {
+    await caricaFontiStudio();
+    const l = Stato.tutti('libro').filter(l => !l.deleted && (l.id === r.libro || l.nome.trim().toLowerCase() === r.libro?.trim().toLowerCase()));
+    if (l.length !== 1)
+        throw Error('Identifica un solo libro corrispondente alla citazione.');
+    FontiStudio.paginaCitata(l[0], r);
+    FontiStudioUI.apri(pk, m, micro, sc, { libro: l[0].id, citazione: r });
+}
 const StudioVerificaUI = (() => {
     async function apri(pk, m, micro, s, libroId, chiave) {
         const account = localStorage.getItem('imc-email'), v = visore('Verifica lettura · ' + s.titolo), stato = h('p', { role: 'status', 'aria-live': 'polite' }, 'Controllo fonte e banca…');
