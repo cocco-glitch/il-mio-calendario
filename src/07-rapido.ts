@@ -150,7 +150,8 @@ function campoRapido(): HTMLElement {
   const anteprima = h('div.rapido-anteprima');
   const invia = () => {
     const f = campo.value.trim(); if (!f) { campo.focus(); anteprima.textContent = ESEMPIO; return; } bozzaRapido = '';   // U-143: ✨ a vuoto spiega cosa scrivere
-    const r0 = rapidoPer(f); if (r0) { campo.value = ''; anteprima.textContent = IA.claude ? 'Claude legge…' : ''; void Assistente.leggi(f, r0).then(r => { anteprima.textContent = ''; if (!r || r == 'foglio') return; const rec = creaDaRapido(r), apri = (): void => { const att = Stato.prendi<Rec>(rec.id); if (att && !att.deleted) { if (att.type === 'task') apriTask(att as Task); else apriEvento(att as Evento); } };
+    const r0 = rapidoPer(f); if (r0) { campo.value = ''; anteprima.textContent = IA.claude ? 'Claude legge…' : ''; void Assistente.leggi(f, r0).then(r => { anteprima.textContent = ''; if (!r || r == 'foglio') return;
+      const rec = creaDaRapido(r), apri = (): void => { const att = Stato.prendi<Rec>(rec.id); if (att && !att.deleted) { if (att.type === 'task') apriTask(att as Task); else apriEvento(att as Evento); } };
       avviso('Creato: ' + descriviRapido(r) + (r.ai == false ? ' (senza AI)' : ''), 7000, apri, [{ testo: 'Annulla', fn: () => { Stato.elimina(rec.id); avviso('Annullato.'); } }, { testo: 'Modifica', fn: apri }]); }); return; }
     campo.value = ''; anteprima.textContent = ''; Assistente.chiedi(f);
   };
