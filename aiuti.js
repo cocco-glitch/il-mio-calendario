@@ -1,7 +1,7 @@
 "use strict";
 const Aiuti = (() => {
     const ELENCO = [
-        { id: 'mascotte', dove: ['oggi', 'studio', 'biblioteca', 'altro'], sel: '.masc-tasto', testo: 'Questa è la mascotte: tocca per scrivere o parlare. Tieni premuto per le scorciatoie: quiz o flashcard sulla pagina che leggi, Studia, guida.' },
+        { id: 'mascotte', dove: ['oggi', 'studio', 'biblioteca', 'altro'], sel: '.masc-tasto', testo: 'Questa è la mascotte: tocca e chiedile quello che vuoi; col microfono detti nel campo e invii tu. Tieni premuto per le scorciatoie: nel lettore, quiz su questa o su più pagine e flashcard.' },
         { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per le altre scelte: flashcard, errori, simulazione.' },
         { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» gli altri riquadri sono chiusi: tocca un titolo per aprirlo. Le tessere in alto aprono esami, ripassi e studio.' },
         { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Studia, Quiz, Sposta, timer, flashcard e appunto di ogni step sono in questo menu, o tieni premuto lo step. Tocca il titolo per aprirlo.' },
@@ -10,7 +10,15 @@ const Aiuti = (() => {
         { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: i quiz e i piani lo trovano già pronto.' },
         { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. Nel ⋯: solo da controllare, correggi una pagina, estrai di nuovo.' },
         { id: 'bibripara', dove: ['biblioteca'], sel: '.bib-ripara', testo: 'Ripara errori controlla solo le voci ⚠: cerca ogni argomento nelle pagine del libro e propone la pagina giusta. Spunta e tocca «Applica»; «Annulla» rimette com’era.' },
-        { id: 'mappalibro', dove: ['biblioteca'], sel: '[data-bib="mappa"]', testo: 'La mappa del libro: gli argomenti dell’indice colorati da come vanno i quiz; tocca un argomento per aprirlo, fare il quiz o correggerne la pagina. Tieni premuto per completarla subito: scrivi gli argomenti nascosti, quelli sbagliati vanno nel ripasso.' },
+        { id: 'mappalibro', dove: ['biblioteca'], sel: '[data-bib="mappa"]', testo: 'La mappa nasce dall’indice: sotto i titoli scrivi tu i concetti. Tieni premuto per ricostruirla a memoria, farla dai concetti dei quiz o vuota.' },
+        { id: 'mappapagina', dove: [], sel: '.mp-nodo button.linguetta', testo: 'Tocca la linguetta gialla e il libro si apre a quella pagina. Il bordo colorato dice come vanno i quiz lì (legenda in basso).' },
+        { id: 'mapparevisione', dove: [], sel: '.mr-voto', testo: 'Il voto lo calcola l’app dai giudizi della mascotte sul libro, ed è di prova. Tocca un concetto per trovarlo nella mappa, la linguetta per aprire la pagina. Accetta corregge (si annulla), Scarta lascia com’è. Il tratto a sinistra dei rettangoli segna le note aperte.' },
+        { id: 'mapparicostruisci', dove: [], sel: '.mp-buco', testo: 'Tocca un «?» e scrivi il concetto che manca. «Controlla» corregge: un refuso vale giusto, i sbagliati vanno nel ripasso.' },
+        { id: 'mappe', dove: [], sel: '.mp-tela .mp-radice', testo: 'Tocca un rettangolo per scriverci; il + aggiunge un ramo, la freccia lo apre o lo chiude. Tieni premuto per chiedere alla mascotte di correggere il ramo, aggiungere accanto, scrivere la frase del legame, collegare o eliminare. La revisione di tutta la mappa è nel ⋯. Due dita per lo zoom; il tasto in basso rimette in vista.' },
+        { id: 'apcomandi', dove: ['appunti'], sel: '.ap-comandi .tendina-btn', testo: 'Scrivi «domanda :: risposta» o {{parola}} in un appunto: diventa una flashcard. Un titolo col numero dello step lo collega al piano. Importa e Seleziona sono in questo menu.' },
+        { id: 'mappelista', dove: ['appunti'], sel: '.mp-tessera.ha-lungo', testo: 'Le tue mappe concettuali stanno qui, prima degli appunti. Tieni premuta una mappa per riportarla in un appunto o eliminarla.' },
+        { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
+        { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia: lì non si scrive. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
         { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta: la voce del telefono legge la domanda e le opzioni; tocca la risposta e senti se è giusta, con la spiegazione. Vale anche per le flashcard. Tocca di nuovo per spegnerla.' },
         { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
         { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
@@ -24,28 +32,31 @@ const Aiuti = (() => {
         { id: 'ripianifica', dove: ['oggi', 'studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi del piano.' },
         { id: 'ritorno', dove: ['studio'], sel: '.testata .indietro', testo: 'In alto a sinistra trovi sempre dove sei e la strada per tornare. Funziona anche il tasto Indietro del telefono.' },
         { id: 'step', dove: ['studio'], sel: '.selettore-step', testo: 'Qui cambi step o crei un nuovo corso.' },
-        { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: 'Il pulsante con i tre puntini, «Strumenti», apre e chiude gli altri comandi del quiz, in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi (i dubbi, comprese le contrassegnate), Fonti (libro, pagina citata) e Vista (schermo pulito, lettura). Resta aperto o chiuso come lo lasci.' },
-        { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: '«Prepara i quiz dell’esame» genera i quiz di tutte le unità del piano. Pausa, ore e livello, ricalcolo, programma ed eliminazione sono in questo menu ⋯.' },
+        { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre e chiude gli altri comandi, in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi (i dubbi e le contrassegnate), Fonti (libro, pagina) e Vista (schermo pulito, lettura). Resta come lo lasci.' },
+        { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI.' },
+        { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Qui le azioni di ogni piano: crea, preparazione, nascondi o pausa, rigenera, ricalcola, elimina. «Prepara i quiz dell’esame» resta fuori; ritardo e «Ripianifica» nel riquadro sotto.' },
         { id: 'crea', dove: ['studio'], sel: '.crea-btn', testo: 'Con «Crea» fai quiz, flashcard e appunti: scegli cosa e da dove (piano, libro o argomento), al resto penso io.', scorri: true },
         { id: 'studioaltro', dove: ['studio'], sel: '.st-riga > .tendina-btn', testo: 'Quiz creati in app, importazione da Drive e Strumenti avanzati sono in questo menu.' },
         { id: 'codarivedere', dove: [], sel: '.coda-scritte > summary', testo: 'Dopo 3 giri a vuoto «Elimina tutte» toglie in un tocco le domande rimaste in coda. Per scriverne o eliminarne una sola, apri questa riga.' },
         { id: 'chiaviai', dove: [], sel: '[data-guida-chiavi] > summary', scorri: true, testo: 'Qui sotto c\'è la riga della chiave Claude: «Incolla chiave», «Salva» e «Prova», come in Altro › Studio e AI. Le chiavi gratuite sono nella riga «Chiavi gratuite», chiusa.' },
         { id: 'evaltri', dove: [], sel: '.ev-altri > summary', testo: 'Ripetizione, luogo, avvisi, checklist, note e allegati sono in questa riga: toccala per aprirli.' },
         { id: 'restringi', dove: [], sel: '.studia-restringi > summary', testo: 'Materia, step, concetto e metodi sono piegati in «Restringi»: aprilo per studiare solo una parte. Senza scelte la sessione attinge a tutto il piano.' },
-        { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI sono piegati qui, con i valori di sempre. Tocca la riga per aprirli.' },
+        { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI sono piegati qui, con i valori di sempre. Tocca la riga per aprirli. «4 · Personalizzata»: le ore le scegli tu, anche oltre 7.' },
         { id: 'apmodello', dove: [], sel: '.appunto-modelli > summary', testo: 'Il modello della pagina si sceglie in questa riga: Lezione, Cornell, Esercizio, Formula, Definizione e altri. Toccala per aprirla.' },
         { id: 'altreopzioni', dove: [], sel: '.centro-altre > summary, .cq-quantita > summary', testo: 'Le opzioni usate meno spesso sono piegate qui, con i valori di sempre. Tocca la riga per aprirle.' },
         { id: 'lungoevento', dove: ['cal'], sel: 'button.voce-lista.ha-lungo', testo: 'Tieni premuto un impegno per modificarlo, duplicarlo o eliminarlo.' },
         { id: 'lungotask', dove: ['task', 'cal'], sel: '.voce-lista.task .voce-corpo.ha-lungo', testo: 'Tieni premuto un promemoria per segnarlo fatto, rimandarlo a domani, modificarlo o eliminarlo.' },
-        { id: 'lungopiu', dove: ['cal', 'task', 'appunti'], sel: '.fab.ha-lungo', testo: 'Tieni premuto + per scegliere subito cosa creare: evento, promemoria o appunto.' },
+        { id: 'lungopiu', dove: ['cal', 'task', 'appunti'], sel: '.fab.ha-lungo', testo: 'Tieni premuto + per scegliere subito cosa creare: evento, promemoria, appunto o mappa.' },
         { id: 'lungomese', dove: ['cal'], sel: '.mese-cella.ha-lungo', testo: 'Tieni premuto un giorno per aprirlo, vedere l’agenda da lì o aggiungere un evento o un promemoria.' },
         { id: 'lungoindice', dove: ['biblioteca'], sel: '.bib-arg.ha-lungo', testo: 'Tieni premuto un argomento dell’indice per aprirlo nel lettore, farci un quiz o correggerne la pagina.' },
         { id: 'lungolibro', dove: ['biblioteca'], sel: '.bib-apri.ha-lungo', testo: 'Tieni premuto un libro per leggerlo, aprirne l’indice, selezionarlo (per spostarne o cestinarne più insieme), metterlo tra i preferiti o nel cestino. «Seleziona» accanto al numero dei libri mostra le caselle.' },
         { id: 'lungoappunto', dove: ['appunti'], sel: '.voce-lista.ha-lungo, .nota-tessera.ha-lungo', testo: 'Tieni premuto un appunto per aprirlo in Copri e ricorda, in vista Cornell o per ripassarne le carte.' },
         { id: 'lungoquiz', dove: ['studio'], sel: '.qc-riga .ha-lungo', testo: 'Tieni premuto un quiz creato, o tocca ⋯ accanto, per esportarlo, rinominarlo o eliminarlo.' },
+        { id: 'lungoquizvoce', dove: [], sel: '.qp .voce-lista.ha-lungo', testo: 'Tieni premuto un quiz pronto per scegliere come farlo (per livello, nuove o sbagliate, tutto), esportarlo o eliminarlo.' },
         { id: 'lungoschedaquiz', dove: ['studio'], sel: '.scheda-quiz.ha-lungo', testo: 'Tieni premuto «Inizia il quiz», o tocca ⋯ accanto, per farlo nell’app o com’è su Drive, con esercizi nuovi o domande AI.' },
         { id: 'lungocerca', dove: ['cerca'], sel: 'button.voce-lista.ha-lungo:not([data-cerca-domande] *)', testo: 'Tieni premuto un risultato per modificarlo, duplicarlo o eliminarlo senza aprirlo.' },
         { id: 'lungodomanda', dove: ['cerca'], sel: '[data-cerca-domande] .voce-lista.ha-lungo', testo: 'Tocca una domanda per risponderle: la risposta resta nascosta finché non scegli. Tieni premuto per vedere subito la risposta o aprire il quiz intero.' },
+        { id: 'motoreclaude', dove: ['altro'], sel: '.motore-claude select', testo: 'Dentro Claude il motore AI è il tuo piano. «Automatica» sceglie da sola il livello; con «Manuale» scegli Veloce, Standard o Avanzato per quiz, revisione e risposte brevi, e quanti lavori fare insieme (1–4). Avanzato consuma di più il piano.' },
         { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano.' },
         { id: 'cqlaltre', dove: [], sel: '.cql-altre', testo: 'Le altre fonti delle domande sono in questo menu: file .json, quiz su Drive, un appunto, una domanda scritta a mano o l’AI.' },
         { id: 'lungoleggi', dove: [], sel: '.cql-leggi.ha-lungo', testo: '«Leggi» importa il JSON incollato, o fa i completamenti se è un testo. Tieni premuto per i completamenti, un file, Drive o un appunto.' },
@@ -65,10 +76,10 @@ const Aiuti = (() => {
         if (!el || !el.offsetParent)
             return null;
         if (a.scorri)
-            el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        const r = el.getBoundingClientRect(), barra = document.querySelector('.tabbar'), t = barra?.getBoundingClientRect().top || 0;
+            el.scrollIntoView({ block: 'center', inline: 'nearest' });
+        const r = el.getBoundingClientRect(), barra = document.querySelector('.visore') ? null : document.querySelector('.tabbar'), t = barra?.getBoundingClientRect().top || 0;
         const basso = t > innerHeight / 2 && !a.sel.startsWith('.tabbar') ? t : innerHeight;
-        return r.width && r.top >= 0 && r.bottom <= basso && r.left >= 0 && r.right <= innerWidth ? el : null;
+        return r.width && r.top >= 0 && r.bottom <= basso + 1 && r.left >= 0 && r.right <= innerWidth ? el : null;
     }
     let stacca = () => { };
     function chiudi() { stacca(); document.querySelectorAll('.aiuto').forEach(x => x.remove()); }
@@ -109,6 +120,11 @@ const Aiuti = (() => {
     }
     return {
         ELENCO,
+        guida: () => ELENCO.map(a => '- [' + a.dove.join('/') + '] ' + a.testo).join('\n'),
+        simile(f) {
+            const p = norm(f).split(/\W+/).filter(x => x.length > 3), m = ELENCO.map(a => ({ a, s: p.filter(x => norm(a.testo).includes(x)).length })).sort((x, y) => y.s - x.s)[0];
+            return m && m.s ? m.a.testo : '';
+        },
         dopo(s, nuova) {
             if (nuova)
                 giaMostrato = false;

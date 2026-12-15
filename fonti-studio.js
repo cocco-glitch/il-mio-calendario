@@ -518,7 +518,7 @@ const FontiStudioUI = (() => {
                         for (const it of daConfermare) {
                             const doc = await documento(l, it.file), f = l.pdf.find(f => f.nome === it.file);
                             for (let n = it.da; n <= it.a; n++) {
-                                const testo = await TestoPdf.pagina(doc, n, 'eol', f.id + '@' + f.versione);
+                                const testo = await testoDi(doc, n, f);
                                 if (!valido() || !corpo.isConnected || mio !== revisione)
                                     return;
                                 anteprima.appendChild(h('details', { open: n === it.da || undefined }, h('summary', null, it.file + ' · PDF ' + n), h('p', null, testo || 'Testo non estraibile: controlla il PDF e trascrivi il contenuto prima di generare domande.')));
@@ -605,7 +605,14 @@ const FontiStudioUI = (() => {
                 throw Error('Scegli il PDF per identificarne la versione.');
             const key = f.id + '@' + f.versione;
             if (!documenti.has(key)) {
-                const doc = await TestoPdf.apri(await PdfCache.prendi(f.id, undefined, f.versione));
+                let doc;
+                try {
+                    doc = await TestoPdf.apri(await PdfCache.prendi(f.id, undefined, f.versione));
+                }
+                catch (e) {
+                    await caricaFontiDrive();
+                    doc = await FontiStudioDrive.alPosto(f, e);
+                }
                 if (!valido()) {
                     await TestoPdf.chiudi(doc);
                     throw Error('Visualizzatore chiuso.');
@@ -614,6 +621,7 @@ const FontiStudioUI = (() => {
             }
             return documenti.get(key);
         }
+        const testoDi = (doc, n, f) => Array.isArray(doc) ? doc[n - 1] || '' : TestoPdf.pagina(doc, n, 'eol', f.id + '@' + f.versione);
         async function leggi() {
             ++giro;
             ridisegna?.disconnect();
@@ -679,16 +687,21 @@ const FontiStudioUI = (() => {
                 aggiornaStato();
                 svuota(links);
                 pagine.filter(p => segnalibri.has(key(p))).forEach(p => links.appendChild(h('button.chip', { 'aria-label': 'Vai al segnalibro PDF ' + p.pagina, onclick: () => { i = pagine.findIndex(x => key(x) === key(p)); void mostra().catch(messaggio); } }, p.file + ' · ' + p.pagina)));
-                const pagina = await doc.getPage(p.pagina), base = pagina.getViewport({ scale: 1 }), scala = Math.max(1, documentoUI.clientWidth - 16) / base.width * zoom;
-                const vp = pagina.getViewport({ scale: scala * Math.min(devicePixelRatio, 2) });
-                const canvas = h('canvas.pdf-tela');
-                canvas.width = vp.width;
-                canvas.height = vp.height;
-                canvas.style.width = (zoom * 100) + '%';
-                canvas.style.maxWidth = 'none';
-                await pagina.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
                 const f = l.pdf.find(f => f.nome === p.file);
-                const estratto = await TestoPdf.pagina(doc, p.pagina, 'eol', f.id + '@' + f.versione);
+                let canvas;
+                const estratto = await testoDi(doc, p.pagina, f);
+                if (Array.isArray(doc))
+                    canvas = FontiStudioDrive.vista(estratto, zoom);
+                else {
+                    const pagina = await doc.getPage(p.pagina), base = pagina.getViewport({ scale: 1 }), scala = Math.max(1, documentoUI.clientWidth - 16) / base.width * zoom;
+                    const vp = pagina.getViewport({ scale: scala * Math.min(devicePixelRatio, 2) });
+                    const tela = canvas = h('canvas.pdf-tela');
+                    tela.width = vp.width;
+                    tela.height = vp.height;
+                    tela.style.width = (zoom * 100) + '%';
+                    tela.style.maxWidth = 'none';
+                    await pagina.render({ canvasContext: tela.getContext('2d'), viewport: vp }).promise;
+                }
                 if (!valido() || mio !== giro)
                     return;
                 svuota(documentoUI);

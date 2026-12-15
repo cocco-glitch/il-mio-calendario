@@ -141,6 +141,121 @@ const FiltroQuiz = (() => {
             return 0;
         return c / Math.max(1, med) >= LUNGA.rapporto && c - med >= LUNGA.differenza ? 2 : 1;
     }
+    const NULLO = /\b(?:azzer\w*|(?:pari|ugual[ei]|scend\w*) a(?:llo)? zero|esattamente zero|annull\w* (?:complet|total|del tutto|istantan|qualsiasi|ogni)\w*|(?:complet|total)\w* annullamento|istantaneamente|(?<!tende )allinfinito|(?:becomes?|(?:drop|fall)s? to|exactly) zero|instant(?:ly|aneously)|infinitely|vanish\w* completely|completely cancel\w*)\b/;
+    const SCALA = [
+        ['«/2»', '(?:si )?dimezz\\w*|(?:diventa|si riduce a|scende a|cala a|ridott\\w* a|pari a|e) (?:la |alla )?meta|(?:diminuisce|cala|si riduce) di (?:meta|due volte)|(?:is |gets )?halved|halves|(?:becomes |drops to |falls to )?(?:one )?half'],
+        ['«x2»', 'raddopp\\w*|(?:diventa |e )?(?:il )?doppio|(?:aumenta|cresce) di due volte|doubles?d?|twice'],
+        ['«/3»', '(?:diventa |si riduce a |e )?un terzo|(?:becomes |drops to )?(?:one|a) third'], ['«x3»', 'triplic\\w*|tripl\\w*'],
+        ['«/4»', '(?:diventa |si riduce a |e )?un quarto|(?:becomes |drops to )?(?:one|a) (?:quarter|fourth)'], ['«x4»', 'quadrupl\\w*'],
+        ['«dir»', 'direttamente proporzional\\w*|directly proportional'], ['«inv»', 'inversamente proporzional\\w*|inversely proportional'],
+        ['«=»', '(?:rimane|resta|si mantiene) (?:invariat\\w*|costante|uguale|lo stesso|la stessa)|invariat\\w*|non (?:cambia|varia)|(?:remains?|stays?) (?:the same|constant|unchanged)|unchanged|does not change|is constant'],
+        ['«+»', 'aument\\w*|cresc\\w*|(?:si )?innalz\\w*|sal(?:e|gono)|increas\\w*|rises?|grows?|goes up'],
+        ['«-»', 'diminu\\w*|(?:si )?riduc\\w*|cal(?:a|ano)|scend\\w*|decreas\\w*|declines?|drops?|falls?|goes down|reduc\\w*'],
+    ].map(([t, p]) => [t, RegExp('\\b(?:' + p + ')\\b', 'g')]);
+    const GRADO = /\b(?:lievemente|leggermente|di poco|notevolmente|sensibilmente|nettamente|fortemente|molto|poco|linearmente|proporzionalmente|in modo (?:lineare|proporzionale)|costantemente|slightly|significantly|greatly|sharply|considerably|linearly|proportionally|steadily|a little|much|(?:si|it|the|il|lo|la|l)\b)/g;
+    function ridotta(x) {
+        let s = n2(x).replace(/^[ .;:]+|[ .;:]+$/g, ''), t = 0;
+        for (const [k, re] of SCALA)
+            s = s.replace(re, () => { t++; return ' ' + k + ' '; });
+        return t ? s.replace(GRADO, ' ').split(/\s+/).filter(Boolean).join(' ') : '';
+    }
+    const FORMULA = /^\s*([a-z][a-z0-9]?)\s*=\s*(?:(\d+(?:[.,]\d+)?)\s*[*·]?\s*([a-z][a-z0-9]?)|([a-z][a-z0-9]?)\s*\/\s*(\d+(?:[.,]\d+)?))\s*$/i;
+    function formula(x) {
+        const m = FORMULA.exec(x);
+        if (!m)
+            return '';
+        const a = m[1].toLowerCase(), b = (m[3] || m[4]).toLowerCase(), k = m[3] ? Number(m[2].replace(',', '.')) : 1 / Number(m[5].replace(',', '.'));
+        if (a === b || !k)
+            return '';
+        const r = (y) => String(Math.round(y * 1e6) / 1e6);
+        return a < b ? a + '|' + b + '|' + r(k) : b + '|' + a + '|' + r(1 / k);
+    }
+    const REL = /^\s*([a-z]\w{0,3})\s*(>=|<=|>|<|=|≥|≤|≠)\s*([a-z0-9]\w{0,3})\s*$/i;
+    const coppia = (m) => [m[1].toLowerCase(), m[3].toLowerCase()].sort().join('|');
+    function daTogliere(d) {
+        const v = d.o, o = d.t === 'mcq' && Array.isArray(v) && v.length >= 4 && v.length <= 5 && v.every(x => typeof x === 'string') ? v.map(n2) : 0;
+        if (!o)
+            return 0;
+        const ok = (k) => k > 0 && (!correttaLunga(v.filter((_, j) => j !== k)) || correttaLunga(v) > 0) ? k : 0, q = n2(String(d.q || '')), z = o.map((x, k) => k && NULLO.test(x) ? k : 0).filter(Boolean);
+        if (v.length === 5) {
+            if (z.length && z.length < 3 && !/\b(?:non|tranne|eccetto|falsa|errata|sbagliata|not|except|false|incorrect)\b/.test(q) && !NULLO.test(q + ' ' + o[0])) {
+                const k = ok(z[0]);
+                if (k)
+                    return k;
+            }
+            else {
+                const c = o.map(x => { const y = x.replace(/[.!?]+$/, '').split(/\s*(?:[,;:]|\b(?:e|ed|ma|mentre|pero|and|but|while|whereas)\b)\s*/).filter(Boolean); return y[1] ? y.sort().join('|') : ''; });
+                const k = ok(c.findIndex((x, i) => x && c.indexOf(x) < i));
+                if (k)
+                    return k;
+            }
+        }
+        const r = v.map(ridotta), f = v.map(formula);
+        for (let i = 1; i < v.length; i++)
+            for (let j = 0; j < i; j++)
+                if ((r[i] && r[i] === r[j]) || (f[i] && f[i] === f[j])) {
+                    const k = ok(i);
+                    if (k)
+                        return k;
+                    break;
+                }
+        const rk = REL.exec(v[0]);
+        if (rk && !/^\d/.test(rk[1]) && !/^\d/.test(rk[3])) {
+            const rel = v.map(x => REL.exec(x)), cp = coppia(rk), stessi = rel.filter((m, i) => i && m && coppia(m) === cp).length;
+            if (stessi >= 2)
+                for (let i = 1; i < v.length; i++) {
+                    const m = rel[i];
+                    if (m && coppia(m) !== cp) {
+                        const k = ok(i);
+                        if (k)
+                            return k;
+                    }
+                }
+        }
+        return 0;
+    }
+    const FUNZ_C = new Set(('il lo la i gli le un uno una di a da in con su per tra fra e ed o od ma che non si sono del dello della dei degli delle al allo alla ai agli alle '
+        + 'nel nello nella nei negli nelle dal dalla dai dalle sul sulla sui sulle come anche piu meno suo sua suoi sue loro questo questa quello quella '
+        + 'the a an of to in on at by for with from and or is are be been as that this these those it its their into than').split(' '));
+    const piene = (s) => new Set((n2(s).match(/[a-z0-9]+/g) || []).filter(w => w.length > 2 && !FUNZ_C.has(w)).map(w => w.slice(0, 6)));
+    function centralita(v) {
+        const S = v.map(piene);
+        return S.map((A, i) => S.reduce((t, B, j) => { if (j === i)
+            return t; let c = 0; A.forEach(w => { if (B.has(w))
+            c++; }); return t + c / Math.max(1, A.size + B.size - c); }, 0));
+    }
+    function centro(v) {
+        const c = centralita(v), m = Math.max(...c);
+        return m > 1e-9 && c.filter(x => m - x < 1e-9).length === 1 ? c.indexOf(m) : -1;
+    }
+    function convergenza(o) {
+        const k = centro(o);
+        if (k !== 0)
+            return { unico: k > 0, margine: -1, via: 0 };
+        const c = centralita(o), margine = c[0] - Math.max(...c.slice(1));
+        let via = 0, meglio = Infinity;
+        if (o.length >= 4)
+            for (let i = 1; i < o.length; i++) {
+                const w = o.filter((_, j) => j !== i);
+                if (centro(w) === 0 || (correttaLunga(w) && !correttaLunga(o)))
+                    continue;
+                const cw = centralita(w), dist = cw[0] - Math.max(...cw.slice(1));
+                if (dist < meglio) {
+                    meglio = dist;
+                    via = i;
+                }
+            }
+        return { unico: true, margine, via };
+    }
+    function convergenti(lotto) {
+        let attese = 0;
+        const cand = [];
+        lotto.forEach((o, i) => { const r = convergenza(o); if (r.unico)
+            attese += 1 / o.length; if (r.margine >= 0)
+            cand.push([r.margine, i, r.via]); });
+        cand.sort((a, b) => Math.round(b[0] * 1e9) - Math.round(a[0] * 1e9) || a[1] - b[1]);
+        return new Map(cand.slice(0, Math.max(0, cand.length - Math.round(attese))).filter(x => x[2]).map(x => [x[1], x[2]]));
+    }
     const FT = '(?:testo|fonte|brano|libro|manuale|capitolo|paragrafo)(?: \\d[\\d.]*)?', VB = '(?:indicat|riportat|descritt|spiegat|affermat|citat|specificat|dett|precisat|illustrat)[oaie]';
     const INIZIO = '(^|:\\s+|[.!?;]\\s+)', SEGNO = (m, a) => a + '\u0001';
     const MEZZO = '(?:come (?:si legge|' + VB + ')(?: anche)? (?:nel|nella|dal|dalla|in) |(?:secondo|stando a|in base a) (?:il |la |al |alla |quanto ' + VB + ' (?:nel|nella|dal|dalla) ))' + FT;
@@ -222,7 +337,7 @@ const FiltroQuiz = (() => {
         if (RIMANDO.test(d.q))
             p.push('riferimento al testo: scrivi i fatti, senza citare testo, fonte, capitolo, sezione, tabella o laboratorio');
         {
-            const en = inglesi([d.q].concat(Array.isArray(d.o) ? d.o : []).join('\n'), fontiTesto).concat(nonTradotte(Array.isArray(d.o) ? d.o : [], fontiTesto));
+            const en = inglesi([d.q].concat(Array.isArray(d.o) ? d.o : [], d.t === 'fill' && Array.isArray(d.a) ? d.a : []).join('\n'), fontiTesto).concat(nonTradotte(Array.isArray(d.o) ? d.o : [], fontiTesto));
             if (en.length)
                 p.push('parole inglesi («' + en.slice(0, 3).join('», «') + '»): traduci i termini in italiano, solo la citazione resta in lingua originale');
         }
@@ -266,7 +381,9 @@ const FiltroQuiz = (() => {
                         p.push('distrattori estremi («' + x.slice(0, 2).join('», «') + '»): la risposta si indovina senza studiare, usa errori plausibili dello stesso argomento');
                 }
             }
-            if (!Array.isArray(d.ew) || d.ew.length !== 4 || d.ew.some((x) => typeof x !== 'string' || !x.trim()))
+            if (senzaPerche())
+                d.ew = [];
+            else if (!Array.isArray(d.ew) || d.ew.length !== 4 || d.ew.some((x) => typeof x !== 'string' || !x.trim()))
                 p.push('servono 4 «perché è sbagliata»');
             else if (!p.length) {
                 const a = allinea(d.o, d.ew);
@@ -300,7 +417,13 @@ const FiltroQuiz = (() => {
             p.push('quasi uguale a un\'altra domanda');
         return p;
     }
-    return { controlla, correttaLunga, LUNGA, NON_DIGITABILE };
+    function senzaPerche() { try {
+        return localStorage.getItem('imc-quiz-perche') !== 'sempre' || localStorage.getItem('imc-quiz-variante') === 'L';
+    }
+    catch {
+        return true;
+    } }
+    return { controlla, correttaLunga, daTogliere, convergenza, convergenti, LUNGA, NON_DIGITABILE, senzaPerche };
 })();
 
 const CervelloQuiz = (() => {
@@ -309,7 +432,7 @@ const CervelloQuiz = (() => {
     }
     catch {
         return {};
-    } })(), { controlla, correttaLunga, LUNGA } = (() => { try {
+    } })(), { controlla, correttaLunga, daTogliere, convergenti, LUNGA, senzaPerche } = (() => { try {
         return FiltroQuiz;
     }
     catch {
@@ -356,7 +479,7 @@ const CervelloQuiz = (() => {
     }
     const REGOLE = [
         'Adatta il linguaggio, gli esempi e le applicazioni alla materia e alle fonti indicate. Italiano corretto e frasi chiare: traduci i termini tecnici della fonte (es. «Bivariate data» → «dati bivariati», «task» → «compito»); in lingua originale restano solo citazioni e nomi propri.',
-        'La domanda presenta i fatti come veri in sé: mai «secondo il testo», «secondo l\'introduzione», «nel capitolo», «la fonte dice», «quale esempio viene fornito», «nel lab», «la tabella», «la sezione».',
+        'Fatti veri in sé: mai «secondo l\'introduzione», «nel capitolo», «quale esempio viene fornito», «nel lab», «la tabella», «la sezione».',
         'Un valore di un esempio o grafico del libro (D0, «6%») non è un fatto generale: chiedi il concetto o dai i dati nella domanda.',
         'Usa SOLO le informazioni delle FONTI: niente dati, numeri o fatti che non ci sono. Se un calcolo serve, i dati devono essere nel testo della domanda.',
         REGOLA_ARGOMENTO,
@@ -373,9 +496,9 @@ const CervelloQuiz = (() => {
     ];
     function schema(mcq) {
         const T = { type: 'string' }, L = (n, m) => ({ type: 'array', items: T, minItems: n, ...(m ? { maxItems: m } : {}) });
-        const d = mcq ? { o: L(5, 5), e: L(4), ew: L(4, 4) } : { a: L(1), show: T, e: L(4), ew: L(1) };
+        const d = mcq ? { o: L(5, 5), e: L(4), ...(senzaPerche() ? {} : { ew: L(4, 4) }) } : { a: L(1), show: T, e: L(4), ew: L(1) };
         return { type: 'object', required: ['domande'], properties: { applicazioni: L(0), domande: { type: 'array', items: { type: 'object', required: ['cit', 'q', ...Object.keys(d)],
-                        properties: { cit: { type: 'array', minItems: 1, maxItems: 2, items: { type: 'object', required: ['s'], properties: { s: { type: 'integer' } } } }, lv: T, q: T, ...d, r: T, applicazione: T } } } } };
+                        properties: { cit: { type: 'array', minItems: 1, maxItems: 2, items: { type: 'object', required: ['s'], properties: { s: { type: 'integer' } } } }, lv: T, q: T, ...d, r: T, applicazione: T, cat: { type: 'string', enum: ['P', 'R'] } } } } } };
     }
     const GIA_MAX = 1500;
     function ultimeGia(gia, max = GIA_MAX) {
@@ -391,8 +514,10 @@ const CervelloQuiz = (() => {
         return out;
     }
     function msgGenera(o, fonti, nMcq, nFill, gia, applicazioni, feedback = '', fatti = '') {
-        const regole = fatti ? FattiQuiz.regole(REGOLE) : REGOLE;
-        return [{ role: 'system', content: 'Sei un docente esperto che scrive schede di quiz di ' + o.materia + '. Regole obbligatorie:\n- ' + regole.join('\n- ') + MemoriaIA.linee('quiz', 8) + '\nRispondi SOLO con JSON valido: {"applicazioni":["sottoargomento — azione concreta"],"domande":[{"applicazione","t","lv","q","o","e","ew","a","show","r",' + (fatti ? '"fi"' : '"cit":[{"s"}]') + '}]}.' },
+        const sp = senzaPerche(), regole = (fatti ? FattiQuiz.regole(REGOLE) : REGOLE).map(r => sp && r.startsWith('"ew"') ? 'Completamenti: "ew" = 1 testo con gli errori più probabili; nelle multiple niente "ew".' : r);
+        const elenco = regole.join('\n- ') + '\n- ' + CategoriaQuiz.regola(o.categoria);
+        return [{ role: 'system', content: ('Sei un docente esperto che scrive schede di quiz di ' + o.materia + '. Regole obbligatorie:\n- ' + elenco + MemoriaIA.linee('quiz', 8) + '\nRispondi SOLO con JSON valido: {"applicazioni":["sottoargomento — azione concreta"],"domande":[{"applicazione","t","lv","cat","q","o","e","ew","a","show","r",' + (fatti ? '"fi"' : '"cit":[{"s"}]') + '}]}.')
+                    .replace(/ Per i completamenti[^\n]*|\n- (?:Nei c|C)ompletamenti[^\n]*|"a","show",|"ew",/g, x => nFill || x === '"ew",' && !sp ? x : '') },
             { role: 'user', content: 'ARGOMENTO: ' + o.argomento + '\nCOSA VOGLIO: ' + o.cosa + (o.extra ? '\nINDICAZIONI: ' + o.extra : '') + '\n\nScrivi ' + (nMcq ? nMcq + ' domande a risposta multipla' : '') + (nMcq && nFill ? ' e ' : '') + (nFill ? nFill + ' completamenti' : '') + ' (prima le multiple).'
                     + (applicazioni.length ? '\nUsa queste applicazioni, copiando il nome esatto in ogni domanda: ' + JSON.stringify(applicazioni)
                         : '\nRicava dalle fonti le applicazioni richieste per questo argomento, incluse quelle che non entrano nel quiz. Elencale in applicazioni. Per ogni domanda copia in applicazione la voce che mette alla prova.')
@@ -437,9 +562,45 @@ const CervelloQuiz = (() => {
             return o && typeof o.t === 'string' ? [{ ...o, t: o.t.replace(/⟨\d+⟩\s*/g, '') }] : [c];
         });
     }
-    let chiamata = null, uscita = 0;
+    function perRevisori(fonti, cit, prima, riv = []) {
+        let k = 2;
+        try {
+            const v = localStorage.getItem('imc-quiz-finestra');
+            if (v === 'no')
+                return prima;
+            if (v && /^\d$/.test(v))
+                k = +v;
+        }
+        catch { }
+        const { frasi, pag } = numera(fonti), sel = new Set(), f2 = frasi.map(n2);
+        const cerca = (c, k) => {
+            const t = n2(String(c?.t || c));
+            if (t.length < 21)
+                return 1;
+            let si = 0;
+            f2.forEach((f, n) => { if (n && (t.includes(f) || f.includes(t))) {
+                si = 1;
+                for (let j = n - k; j <= n + k; j++)
+                    if (j > 0 && frasi[j])
+                        sel.add(j);
+            } });
+            return si;
+        };
+        const fuori = riv.filter(c => !cerca(c, 0)).map(c => (c.f ? '[[' + c.f + ']]\n' : '') + c.t).join('\n'), coda = (x) => fuori ? x + '\n\n' + fuori : x;
+        for (const c of cit)
+            if (!cerca(c, k))
+                return coda(prima);
+        let out = '', u = -9, p = '';
+        for (const j of [...sel].sort((a, b) => a - b)) {
+            out += (pag[j] !== p ? '[[' + (p = pag[j]) + ']]\n' : j > u + 1 ? '…\n' : '') + frasi[j] + '\n';
+            u = j;
+        }
+        return coda(out && out.length <= prima.length ? out.trim() : prima);
+    }
+    const contesti = new WeakMap();
     async function chiediMisurato(misure, ...parametri) {
         const [messaggi, fase] = parametri, m = { fase, caratteri: messaggi.reduce((n, x) => n + x.content.length, 0) }, t0 = Date.now();
+        const ctx = contesti.get(misure), uscita = ctx ? ctx.uscita : 0, chiamata = ctx ? ctx.chiamata : null;
         misure.push(m);
         if (uscita)
             parametri[2] = { ...(parametri[2] || {}), maxOut: uscita, tronca: false, prudente: true };
@@ -452,6 +613,32 @@ const CervelloQuiz = (() => {
             m.tokOut = r.uso.out;
         }
         return r;
+    }
+    const DUBBIO = /ha scelto un'altra opzione|il revisore ha completato con|più risposte difendibili|^contenuto: /;
+    async function votoGiudici(sane, esiti, c, evita, sospese, problemi, passo) {
+        if (IA.paralleli < 3)
+            return;
+        const dubbie = sane.filter((d, i) => { const p = esiti.get(i); return sospese.has(d) && !!p && p.length > 0 && p.every(m => DUBBIO.test(m)); });
+        if (!dubbie.length)
+            return;
+        passo('Voto di 3 giudici su ' + dubbie.length + (dubbie.length === 1 ? ' domanda in dubbio…' : ' domande in dubbio…'));
+        const voti = await Promise.all([0, 1, 2].map(async () => {
+            const copie = dubbie.map(d => JSON.parse(JSON.stringify(d)));
+            const r = await revisiona(copie, c.fonti, evita, c.specifica, c.misure, { rifatta: true, livello: 'complex' }).catch(() => null);
+            return dubbie.map((d, k) => !!r && r.esiti.get(k)?.length === 0 && JSON.stringify(copie[k]) === JSON.stringify(d));
+        }));
+        let tornate = 0;
+        dubbie.forEach((d, k) => {
+            const si = voti.filter(v => v[k]).length;
+            if (si >= 2) {
+                sospese.delete(d);
+                problemi.delete(d);
+                tornate++;
+            }
+            else
+                sospese.set(d, sospese.get(d) + ' · voto di 3 giudici: ' + si + ' su 3 a favore');
+        });
+        passo('Voto dei giudici: ' + tornate + ' su ' + dubbie.length + ' tornano pronte.');
     }
     const CLASSI = [[/^la corretta è la più lunga/, 'lunga'], [/^la corretta è contenuta/, 'contenuta'], [/opzioni uguali/, 'uguali'], [/4 «perché/, 'ew'],
         [/troppo corta/, 'passi'], [/servono 5 opzioni/, 'opzioni'], [/quasi uguale/, 'doppione'], [/citazione non trovata/, 'citazione'], [/testo mancante/, 'testo'],
@@ -476,6 +663,10 @@ const CervelloQuiz = (() => {
     function campiNuovi(c, d) {
         if (!c || typeof c !== 'object' || Array.isArray(c))
             return {};
+        if (!d.o) {
+            const v = c, a = [v.risposte, v.opzioni, [(String(v.passaggi || '').match(/risposta è «([^»]+)»/) || [])[1]]].find(x => Array.isArray(x) && typeof x[0] == 'string' && x[0].trim()), q = String(v.domanda || '');
+            return { ...v, risposte: a, domanda: a && q && !q.includes('……') ? q.replace(RegExp(a[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '……') : v.domanda };
+        }
         const v = c, s = (x) => typeof x === 'string' && x.trim() ? x : '', out = { ...v };
         const corr = s(v.corretta) || d.o[0], o = d.o.slice(), ew = Array.isArray(d.ew) ? d.ew.slice() : [];
         if (Array.isArray(v.distrattori) && !Array.isArray(v.opzioni)) {
@@ -503,13 +694,14 @@ const CervelloQuiz = (() => {
             out.perche = out.perche.slice(1);
         return out;
     }
-    async function revisiona(ds, fonti, evita, specifica = '', misure = []) {
-        const L = 'ABCDE', ordini = ds.map(d => d.t === 'mcq' ? mescolaU([0, 1, 2, 3, 4]) : []);
+    async function revisiona(ds, fonti, evita, specifica = '', misure = [], extra = {}) {
+        const L = 'ABCDE', ordini = ds.map(d => d.t === 'mcq' ? mescolaU([0, 1, 2, 3, 4]) : []), tutte = fonti.map(f => f.testo).join('\n\n');
+        const cit = (d) => Array.isArray(d.cit) ? d.cit.map((c) => typeof c === 'object' && c && c.t || c) : d.cit;
         const NEGATIVA = /\b(?:tranne|eccetto|ad\s+eccezione|except)\b|(?:quale|quali|cosa|which|what)(?:(?!\b(?:when|if|because|since|while|quando|se|perch|poich|mentre)\b)[^?]){0,80}?(?:\bnon\s+(?:è|e'|sono|rappresenta(?:no)?|appartiene|corrisponde|descrive|vale|valgono|si\s+applica|fa\s+parte|caratterizza)|\s(?:è|e'|sono)\s+(?:fals|errat|sbagliat|scorrett)|\b(?:is|are|does|do)\s+not\b|\b(?:isn|aren|doesn|don)['’]t\b|\bfalse\b|\bincorrect\b|\bleast\b)/i;
         const nn = (x) => x.toLowerCase().replace(/[^a-z0-9à-ù]+/g, ' ').trim(), NEGA = /(?:^|[^a-zà-ù])(?:non|né|ma|invece|tuttavia|not|no|but|however|instead)(?![a-zà-ù])|errat|sbagliat|fals[aoei]|incorrett|wrong|incorrect/i;
         const elenco = ds.map((d, i) => (d.t === 'mcq' ? i + ') ' + d.q + '\n' + ordini[i].map((k, j) => '   ' + L[j] + ') ' + d.o[k]).join('\n') : i + ') [completamento] ' + d.q) + (d.applicazione ? '\nApplicazione da verificare: ' + d.applicazione : ''));
         const r = await chiediMisurato(misure, [{ role: 'system', content: 'Sei un revisore severo di quiz universitari italiani. Hai SOLO le fonti. Rispondi in JSON.' },
-            { role: 'user', content: 'Risolvi ogni domanda basandoti SOLO sulle fonti, poi controllala. JSON: {"esiti":[{"i":numero,"risposta":"lettera A-E oppure testo del completamento","ambigua":bool,"errori_contenuto":"…o vuoto","errori_italiano":"…o vuoto","applicazione_verificata":bool}]}, un esito per OGNI domanda. applicazione_verificata (se è indicata una applicazione): vera solo se la fonte sostiene questa applicazione e rispondere richiede davvero quella capacità. Segnala in errori_contenuto gli indizi da dettaglio, concordanza grammaticale o ripetizione della consegna, i distrattori implausibili e gli scostamenti dalla specifica confermata; non segnalare che i distrattori sono sbagliati (è il loro scopo). ' + specifica + ' Segnala come ambigua una multipla con più opzioni difendibili. Segnala errori di italiano (ortografia, grammatica, concordanze, punteggiatura) anche piccoli.\n\nDOMANDE:\n' + elenco.join('\n\n') + '\n\nFONTI:\n' + fonti.map(f => f.testo).join('\n\n') }], 'revisiona', { evita, temp: 0 });
+            { role: 'user', content: 'Risolvi ogni domanda basandoti SOLO sulle fonti, poi controllala. JSON: {"esiti":[{"i":numero,"risposta":"lettera A-E oppure testo del completamento","ambigua":bool,"errori_contenuto":"…o vuoto","errori_italiano":"…o vuoto","applicazione_verificata":bool}]}, un esito per OGNI domanda. applicazione_verificata (se è indicata una applicazione): vera solo se la fonte sostiene questa applicazione e rispondere richiede davvero quella capacità. Segnala in errori_contenuto gli indizi da dettaglio, concordanza grammaticale o ripetizione della consegna, i distrattori implausibili e gli scostamenti dalla specifica confermata; non segnalare che i distrattori sono sbagliati (è il loro scopo). ' + specifica + ' Segnala come ambigua una multipla con più opzioni difendibili, anche quando le fonti descrivono un\'altra opzione con le stesse proprietà che la domanda chiede. Segnala errori di italiano (ortografia, grammatica, concordanze, punteggiatura) anche piccoli.\n\nDOMANDE:\n' + elenco.join('\n\n') + '\n\nFONTI:\n' + perRevisori(fonti, ds.flatMap(d => cit(d) || []), tutte, ds.flatMap(d => d._riv || [])) }], 'revisiona', { evita, temp: 0, ...extra });
         const esiti = new Map(), cieca = new Map(), verifica = new Set(), italiano = new Set();
         for (const x of (r.j && r.j.esiti) || []) {
             if (!x || !Number.isInteger(x.i) || !ds[x.i])
@@ -563,29 +755,33 @@ const CervelloQuiz = (() => {
             }
             esiti.set(i, p);
         }
-        const cit = (d) => Array.isArray(d.cit) ? d.cit.map((c) => typeof c === 'object' && c && c.t || c) : d.cit;
         const arbitra = (i) => cieca.has(i) && !!esiti.get(i)?.length && esiti.get(i).slice(1).every(m => m.startsWith('contenuto: '));
         const rilievo = (i) => (esiti.get(i) || []).slice(1).map(m => m.slice(11)).join(' ');
         const daVerificare = (i) => verifica.has(i) && !cieca.has(i) && esiti.get(i)?.length === 1;
-        const correzioni = ds.flatMap((d, i) => esiti.get(i)?.length === 0 || arbitra(i) || daVerificare(i) ? [d.t === 'mcq'
+        const sp = senzaPerche(), correzioni = ds.flatMap((d, i) => esiti.get(i)?.length === 0 || arbitra(i) || daVerificare(i) ? [d.t === 'mcq'
                 ? { i, ...(d._correggi ? { correggi: d._correggi } : {}), domanda: d.q, ...(NEGATIVA.test(d.q) ? { forma: 'negativa' } : {}), corretta: d.o[0],
-                    distrattori: d.o.slice(1).map((o, k) => ({ n: k + 1, opzione: o, perche: Array.isArray(d.ew) ? d.ew[k] : '' })), passaggi: d.e, citazioni: cit(d),
+                    distrattori: d.o.slice(1).map((o, k) => sp ? { n: k + 1, opzione: o } : { n: k + 1, opzione: o, perche: Array.isArray(d.ew) ? d.ew[k] : '' }), passaggi: d.e, citazioni: cit(d),
                     ...(arbitra(i) ? { scelto_alla_cieca: cieca.get(i), ...(rilievo(i) ? { rilievo_cieco: rilievo(i) } : {}) } : {}) }
-                : { i, domanda: d.q, risposte: d.a, mostrata: d.show, passaggi: d.e, errori_tipici: d.ew, citazioni: cit(d) }] : []);
+                : { i, ...(d._correggi ? { correggi: d._correggi } : {}), domanda: d.q, risposte: d.a, mostrata: d.show, passaggi: d.e, errori_tipici: d.ew, citazioni: cit(d) }] : []);
         let riparate = 0, giudizi = [];
-        const tutte = fonti.map(f => f.testo).join('\n\n');
         if (correzioni.length) {
+            const cc = correzioni.flatMap(x => x.citazioni || []);
             const controllo = await chiediMisurato(misure, [
                 { role: 'system', content: 'Sei un revisore delle correzioni didattiche. Le FONTI sono l\'unica verità. Rispondi in JSON.' },
-                { role: 'user', content: 'Per ogni domanda controlla sulle FONTI: (1) la corretta (o le risposte accettate) è sostenuta e completa; (2) ognuno dei 4 distrattori è davvero sbagliato; (3) il «perche» di ogni distrattore è vero e spiega PROPRIO quell\'opzione; (4) passaggi, formule e unità sono corretti e le citazioni sostengono la risposta (il rimando alla pagina «(p. 12)» nei passaggi e nei «perche» è voluto, non è un errore); (5) ogni distrattore è plausibile per chi ha studiato poco: stesso argomento e stessa forma della corretta, non assurdo, non casuale, non palesemente fuori tema. Restituisci {"correzioni":[{"i":numero,"corretta_ok":bool,"distrattori_errati":[4 bool: true se il distrattore n.1..4 è davvero sbagliato],"distrattori_deboli":[4 bool: true se il distrattore n.1..4 è assurdo o non plausibile],"perche_ok":[4 bool: true se il «perche» del distrattore n.1..4 è vero e riguarda proprio lui],"passaggi_ok":bool,"problema":"breve, vuoto se tutto va","perche_nuovi":{"n":"solo per un «perche» falso: il perché vero di quel distrattore, dalle fonti"},"distrattori_nuovi":{"n":{"opzione":"solo per un distrattore anch\'esso corretto o debole: un errore plausibile dello stesso argomento, sbagliato secondo le FONTI, lungo come gli altri","perche":"…"}},"passaggi_nuovi":["solo se passaggi_ok è false: i passaggi corretti"],"campi_nuovi":{"domanda":"…","opzioni":["la corretta per prima","…5"],"perche":["…4"],"passaggi":["…"]}}]}, uno per OGNI domanda (completamenti: elenchi vuoti). «scelto_alla_cieca» = distrattore scelto da chi non aveva la soluzione: controlla bene se è davvero sbagliato; «rilievo_cieco» = la sua obiezione: se è fondata scrivila in «problema». «correggi»: difetti di forma da togliere: rispondi anche con «campi_nuovi», solo i campi che cambi, cambiando il meno possibile e fedele alle FONTI. «forma»: «negativa» (quale è falsa, NON, tranne): la corretta è l\'affermazione falsa o esclusa e i distrattori sono affermazioni VERE; «davvero sbagliato» vuol dire che non risponde alla domanda e il «perche» spiega perché è vera.\n' + JSON.stringify(correzioni) + '\nFONTI:\n' + (citate(correzioni.flatMap(x => x.citazioni || []), tutte) || tutte) },
-            ], 'revisiona', { evita, temp: 0 });
+                { role: 'user', content: 'Per ogni domanda controlla sulle FONTI: (1) la corretta (o le risposte accettate) è sostenuta e completa; (2) ognuno dei 4 distrattori è davvero sbagliato; (3) il «perche» di ogni distrattore è vero e spiega PROPRIO quell\'opzione; (4) passaggi, formule e unità sono corretti e le citazioni sostengono la risposta (il rimando alla pagina «(p. 12)» nei passaggi e nei «perche» è voluto, non è un errore); (5) ogni distrattore è plausibile per chi ha studiato poco: stesso argomento e stessa forma della corretta, non assurdo, non casuale, non palesemente fuori tema. Restituisci {"correzioni":[{"i":numero,"corretta_ok":bool,"distrattori_errati":[4 bool: true se il distrattore n.1..4 è davvero sbagliato],"distrattori_deboli":[4 bool: true se il distrattore n.1..4 è assurdo o non plausibile],"perche_ok":[4 bool: true se il «perche» del distrattore n.1..4 è vero e riguarda proprio lui],"passaggi_ok":bool,"problema":"breve, vuoto se tutto va","perche_nuovi":{"n":"solo per un «perche» falso: il perché vero di quel distrattore, dalle fonti"},"distrattori_nuovi":{"n":{"opzione":"solo per un distrattore anch\'esso corretto o debole: un errore plausibile dello stesso argomento, sbagliato secondo le FONTI, lungo come gli altri","perche":"…"}},"passaggi_nuovi":["solo se passaggi_ok è false: i passaggi corretti"],"campi_nuovi":{"domanda":"…","opzioni":["la corretta per prima","…5"],"perche":["…4"],"passaggi":["…"]}}]}, uno per OGNI domanda (completamenti: elenchi vuoti). «scelto_alla_cieca» = distrattore scelto da chi non aveva la soluzione: controlla bene se è davvero sbagliato; «rilievo_cieco» = la sua obiezione: se è fondata scrivila in «problema». «correggi»: difetti di forma da togliere: rispondi anche con «campi_nuovi» (completamenti: «domanda» con «……» al posto della risposta e sempre «risposte», tradotte), solo i campi che cambi, cambiando il meno possibile e fedele alle FONTI. «forma»: «negativa» (quale è falsa, NON, tranne): la corretta è l\'affermazione falsa o esclusa e i distrattori sono affermazioni VERE; «davvero sbagliato» vuol dire che non risponde alla domanda e il «perche» spiega perché è vera.\n'.replace(sp ? /\(3\)[^;]*; | e nei «perche»|"perche_ok":[^\]]*\],|"perche_nuovi":\{[^}]*\},|,"perche":"…"|"perche":\["…4"\],| e il «perche»[^.]*/g : /^$/, '') + JSON.stringify(correzioni) + '\nFONTI:\n' + perRevisori(fonti, cc, citate(cc, tutte) || tutte, correzioni.flatMap(x => ds[x.i]._riv || [])) },
+            ], 'revisiona', { evita, temp: 0, ...extra });
             const cj = controllo.j || {};
             giudizi = Array.isArray(cj.correzioni) ? cj.correzioni : Array.isArray(cj.corrections) ? cj.corrections : Array.isArray(cj) ? cj : [];
             for (const { i } of correzioni) {
                 const voci = giudizi.filter(v => v && typeof v === 'object' && Number(v.i) === i), v = voci[0] || {}, pr = [v.problema, v.issue, v.problem].find(x => x !== undefined);
                 const testo0 = pr === null || pr === false ? '' : Array.isArray(pr) ? pr.filter(Boolean).join('; ') : typeof pr === 'string' ? pr.trim() : undefined;
                 const soloPagina = v.passaggi_ok === false && typeof testo0 === 'string' && SOLO_PAGINA.test(testo0), testo = soloPagina ? '' : testo0;
-                const no = (x) => Array.isArray(x) ? x.map((y, k) => y === false ? k + 1 : 0).filter(Boolean) : [], de = no(v.distrattori_errati).filter(() => !(NEGATIVA.test(String(ds[i].q)) && !cieca.has(i))), pk = no(v.perche_ok);
+                const no = (x) => Array.isArray(x) ? x.map((y, k) => y === false ? k + 1 : 0).filter(Boolean) : [], pk = sp ? [] : no(v.perche_ok);
+                const dn = v.distrattori_nuovi, nd = Array.isArray(dn) ? Object.fromEntries(dn.map((y, k) => [y && y.n || k + 1, y])) : dn && typeof dn === 'object' && 'n' in dn && 'opzione' in dn ? { [dn.n]: dn } : dn;
+                v.distrattori_nuovi = nd;
+                let de = no(v.distrattori_errati).filter(() => !(NEGATIVA.test(String(ds[i].q)) && !cieca.has(i)));
+                if (de.length && !testo && v.corretta_ok === true && !cieca.has(i) && !daVerificare(i) && !de.some(k => nd && typeof nd === 'object' && (nd[k] || nd[String(k)])))
+                    de = [];
                 const d = ds[i], co = d.t === 'mcq' ? nn(String(d.o[0])) : '';
                 const conferma = co.length >= 8 && typeof testo === 'string' && nn(testo).includes(co);
                 const m = [v.corretta_ok === false && !conferma && 'la risposta corretta non è sostenuta dalle fonti', de.length && 'distrattore ' + de.join(', ') + ' anch\'esso corretto',
@@ -604,7 +800,7 @@ const CervelloQuiz = (() => {
                     }
                     for (const k of de) {
                         const t = nuovo(v.distrattori_nuovi, k);
-                        if (t && tx(t.opzione) && tx(t.perche)) {
+                        if (t && tx(t.opzione) && (sp || tx(t.perche))) {
                             n.o[k] = t.opzione;
                             n.ew[k - 1] = t.perche;
                         }
@@ -631,7 +827,7 @@ const CervelloQuiz = (() => {
                     let cambiate = 0;
                     for (const k of deb) {
                         const t = nuovo(v.distrattori_nuovi, k);
-                        if (t && tx(t.opzione) && tx(t.perche) && Array.isArray(n.ew)) {
+                        if (t && tx(t.opzione) && (sp || tx(t.perche)) && Array.isArray(n.ew)) {
                             n.o[k] = t.opzione;
                             n.ew[k - 1] = t.perche;
                             cambiate++;
@@ -664,11 +860,12 @@ const CervelloQuiz = (() => {
         for (const [i, d] of ds.entries()) {
             if (!d._correggi)
                 continue;
-            const v = campiNuovi((giudizi.find(x => x && typeof x === 'object' && Number(x.i) === i) || {}).campi_nuovi, d), tx = (x, n) => Array.isArray(x) && x.every(y => typeof y === 'string' && y.trim()) && (!n || x.length === n);
-            const n = { ...d, q: typeof v.domanda === 'string' && v.domanda.trim().length >= 15 ? v.domanda : d.q, o: tx(v.opzioni, 5) ? v.opzioni : d.o, ew: tx(v.perche, 4) ? v.perche : d.ew, e: tx(v.passaggi) && v.passaggi.length >= 3 ? v.passaggi : d.e };
+            const gz = giudizi.find(x => x && typeof x === 'object' && Number(x.i) === i) || {}, v = campiNuovi(gz.campi_nuovi, d), tx = (x, n) => Array.isArray(x) && x.every(y => typeof y === 'string' && y.trim()) && (!n || x.length === n);
+            const n = { ...d, q: typeof v.domanda === 'string' && v.domanda.trim().length >= 15 ? v.domanda : d.q, o: tx(v.opzioni, 5) ? v.opzioni : d.o, ew: tx(v.perche, 4) ? v.perche : d.ew, e: tx(v.passaggi) && v.passaggi.length >= 3 ? v.passaggi : d.e,
+                ...(d.t === 'fill' && tx(v.risposte) ? { a: v.risposte, show: v.risposte[0] } : {}) };
             delete n._correggi;
-            const cambiato = JSON.stringify([n.q, n.o, n.ew, n.e]) !== JSON.stringify([d.q, d.o, d.ew, d.e]), quota = d._correggi.some((m) => /in troppe domande/.test(m));
-            const gz = giudizi.find(x => x && typeof x === 'object' && Number(x.i) === i) || {}, pr = [gz.problema, gz.issue, gz.problem].find(x => x !== undefined);
+            const cambiato = JSON.stringify([n.q, n.o, n.ew, n.e, n.a]) !== JSON.stringify([d.q, d.o, d.ew, d.e, d.a]), quota = d._correggi.some((m) => /in troppe domande/.test(m));
+            const pr = [gz.problema, gz.issue, gz.problem].find(x => x !== undefined);
             const sciolto = !cambiato && italiano.has(i) && d._correggi.every((m) => /^italiano:/.test(m)) && !(Array.isArray(pr) ? pr.filter(Boolean).join('') : typeof pr === 'string' ? pr.trim() : '');
             if (esiti.get(i)?.length === 0 && sciolto)
                 continue;
@@ -709,9 +906,20 @@ const CervelloQuiz = (() => {
                 const fill = !multiple && d && typeof d.q === 'string' ? { a: typeof d.a === 'string' ? [d.a] : d.a,
                     q: /……|\.\.\.|___/.test(d.q) ? d.q : d.q.replace(/\[\s*…+\s*\]|\(\s*…+\s*\)|_{2,}|…+/, '……') } : {};
                 out.push({ ...d, ...fill, cit: citDaNumeri(fq ? [{ s: FattiQuiz.s(fq.fatti, d, i) }] : d.cit, c.fonti), _prov: r.prov, _da: r.prov + (r.modello ? ':' + r.modello : ''), applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
-                    t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento' });
+                    t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento', ...CategoriaQuiz.decidi(d, o.categoria) });
             }
         };
+        let extra = [];
+        if (variante() === 'L' && !c.soloApplicazione && c.o.categoria !== 'raffinamento' && await caricaChunk('quiz-cantiere.js', () => typeof CantiereQuiz !== 'undefined').then(() => typeof CantiereQuiz !== 'undefined', () => 0)) {
+            const { frasi, pag } = numera(c.unita || c.fonti), gia = c.cantiere || (c.cantiere = new Set(c.gia.concat(c.buone.map(d => d.q)).map(n2)));
+            const s = CantiereQuiz.scegli(CantiereQuiz.genera(frasi, pag), c.testoFonti, c.unita, q => !gia.has(n2(q)) && !!gia.add(n2(q)), nM, nF, nF ? 0 : Math.floor((c.quotaT3 || 0) * nM));
+            ({ nM, nF, extra } = s);
+            for (const { tipo, n, ...d } of s.out) {
+                out.push({ ...d, _prov: 'cantiere', _da: 'cantiere' });
+                c.modelli.add('cantiere');
+                (c.provate || (c.provate = [])).push(d.q);
+            }
+        }
         for (let k = 0; k < nM; k += LOTTO_DOMANDE) {
             passo('Scrivo le multiple ' + (k + 1) + '–' + Math.min(nM, k + LOTTO_DOMANDE) + '…');
             await blocco(Math.min(LOTTO_DOMANDE, nM - k), 0);
@@ -719,6 +927,10 @@ const CervelloQuiz = (() => {
         if (nF) {
             passo('Scrivo i completamenti…');
             await blocco(0, nF);
+        }
+        if (extra.length) {
+            c.fonti = c.fonti.concat(extra);
+            c.testoFonti += '\n\n' + extra.map(f => f.testo).join('\n\n');
         }
         return out;
     }
@@ -736,7 +948,7 @@ const CervelloQuiz = (() => {
         candidate.forEach((d, i) => { const p = controlla(d, c.testoFonti, c.banca.concat(c.buone.map(x => x.q), candidate.filter((_, j) => j !== i).map(x => x.q))); if (p.length)
             problemi.set(d, p); });
         {
-            const mcq = (x) => x && x.t === 'mcq' && Array.isArray(x.o) && x.o.length === 5;
+            const mcq = (x) => x && x.t === 'mcq' && Array.isArray(x.o) && x.o.length >= 4;
             let tot = c.buone.filter(mcq).length, lunghe = c.buone.filter(x => mcq(x) && correttaLunga(x.o) > 0).length;
             for (const d of candidate) {
                 if (problemi.has(d) || !mcq(d))
@@ -766,7 +978,8 @@ const CervelloQuiz = (() => {
         }
         for (const d of candidate) {
             const p = problemi.get(d), quattro = Array.isArray(d.o) && d.o.length === 4 && d.o.every((x) => typeof x === 'string' && x.trim());
-            if (p && d.t === 'mcq' && Array.isArray(d.o) && (d.o.length === 5 || quattro) && p.every(m => RIPARABILE.test(m) || (quattro && /^servono 5 opzioni/.test(m)))) {
+            if (p && (d.t === 'mcq' && Array.isArray(d.o) && (d.o.length === 5 || quattro) && p.every(m => RIPARABILE.test(m) || (quattro && /^servono 5 opzioni/.test(m)))
+                || d.t === 'fill' && p.every(m => /^parole inglesi/.test(m)))) {
                 d._correggi = p.map(m => quattro && /^servono 5 opzioni/.test(m) ? 'servono 5 opzioni: manca un distrattore, aggiungilo come n 4 (sbagliato secondo le FONTI, plausibile, della stessa forma degli altri) con il suo «perché»' : m);
                 problemi.delete(d);
             }
@@ -822,6 +1035,7 @@ const CervelloQuiz = (() => {
                     }
                     delete d._correggi;
                 });
+                await votoGiudici(sane, rv.esiti, c, gen, sospese, problemi, passo);
             }
             catch (e) {
                 if (c.rilanciaRevisione) {
@@ -841,6 +1055,16 @@ const CervelloQuiz = (() => {
             }
         }
         problemi.forEach(p => impara(p, c.o.materia));
+        const ridotteD = new Set(), pronte = sane.filter(d => !sospese.has(d) && !problemi.has(d));
+        const togli = (d, k) => { const m = d.o.length; d.o.splice(k, 1); if (Array.isArray(d.ew) && d.ew.length === m - 1)
+            d.ew.splice(k - 1, 1); ridotteD.add(d); };
+        for (const d of pronte)
+            for (let n = 0, k = 0; n < 2 && Array.isArray(d.o) && d.o.length > 3 && (k = daTogliere(d)); n++)
+                togli(d, k);
+        const scelte = pronte.filter(d => d.t === 'mcq' && Array.isArray(d.o) && d.o.every((x) => typeof x === 'string'));
+        if (convergenti)
+            convergenti(scelte.map(d => d.o)).forEach((k, i) => togli(scelte[i], k));
+        const ridotte = ridotteD.size;
         {
             const motivi = {};
             for (const d of candidate)
@@ -848,7 +1072,7 @@ const CervelloQuiz = (() => {
                     for (const k of new Set((problemi.get(d) || [sospese.get(d)]).map(classe)))
                         motivi[k] = (motivi[k] || 0) + 1;
             const altri = Array.from(new Set(candidate.flatMap(d => problemi.get(d) || (sospese.has(d) ? [sospese.get(d)] : [])).filter(m => classe(m) === 'altro'))).slice(0, 4).map(m => m.slice(0, 160));
-            c.misure.push({ fase: 'esito', caratteri: 0, candidate: candidate.length, revisionate: sane.length, pronte: sane.filter(d => !sospese.has(d) && !problemi.has(d)).length, motivi, ...(altri.length ? { altri } : {}) });
+            c.misure.push({ fase: 'esito', caratteri: 0, candidate: candidate.length, revisionate: sane.length, pronte: sane.filter(d => !sospese.has(d) && !problemi.has(d)).length, motivi, ...(ridotte ? { ridotte } : {}), ...(altri.length ? { altri } : {}) });
         }
         return { pronte: sane.filter(d => !sospese.has(d) && !problemi.has(d)), sospese: Array.from(sospese), scartate: candidate.filter(d => problemi.has(d) && !sospese.has(d)).length,
             difetti: candidate.filter(d => problemi.has(d) || sospese.has(d)).map(d => [d, (problemi.get(d) || [sospese.get(d)]).join('; ')]) };
@@ -913,7 +1137,7 @@ const CervelloQuiz = (() => {
         if (finestra)
             fonti.splice(0, fonti.length, ...finestra.fonti);
         const testoFonti = fonti.map(f => f.testo).join('\n');
-        const banca = Stato.tutti('qcreato').flatMap(r => r.domande.map(d => d.q)).slice(-200);
+        const banca = ArchivioQuiz.quizTutti().flatMap(r => r.domande.map(d => d.q)).slice(-200);
         if (destinazione)
             banca.push(...destinazione.quiz.domande.map(d => d.q), ...(destinazione.quiz.daRivedere || []).map(x => x.domanda.q));
         const specifica = scheda ? 'Scheda confermata: ' + JSON.stringify(scheda) : '';
@@ -944,7 +1168,7 @@ const CervelloQuiz = (() => {
         if (!buone.length && !sospese.size && (!destinazione?.lotto || !scartate))
             throw new Error('Nessuna domanda ha superato i controlli. Prova con fonti più pertinenti o un argomento più preciso.');
         const id = destinazione?.quiz.id || 'qc-' + uid();
-        const converti = (d, i) => ({ schedaQuiz: o.scheda, id: id + '-' + (destinazione ? uid() : i + 1), sk: id, applicazione: d.applicazione, t: d.t, lv: d.lv, q: String(d.q).trim(), o: d.t === 'mcq' ? d.o.map((x) => String(x).trim()) : undefined,
+        const converti = (d, i) => ({ ...(d.cat ? { cat: d.cat, catStimata: d.catStimata } : CategoriaQuiz.decidi(d, o.categoria)), schedaQuiz: o.scheda, id: id + '-' + (destinazione ? uid() : i + 1), sk: id, applicazione: d.applicazione, t: d.t, lv: d.lv, q: String(d.q).trim(), o: d.t === 'mcq' ? d.o.map((x) => String(x).trim()) : undefined,
             a: d.t === 'fill' ? d.a.map(String) : undefined, show: d.t === 'fill' ? String(d.show || d.a[0]) : undefined, e: d.e.map(String), ew: (d.ew || []).map(String), r: String(d.r || fonti[0].nome),
             cit: d.cit.map((c) => {
                 const fonte = fonti.find(f => n2(f.testo).includes(n2(c.t)));
@@ -958,7 +1182,7 @@ const CervelloQuiz = (() => {
             .map(([d, motivo], i) => ({ domanda: converti(d, domande.length + (tipo === 'fill' ? o.nMcq : 0) + i), motivo })));
         if (destinazione) {
             const precedente = destinazione.quiz;
-            const attuale = Stato.prendi(id);
+            const attuale = ArchivioQuiz.quiz(id);
             if (!attuale || attuale.deleted || attuale.acc !== precedente.acc || attuale.updatedAt !== precedente.updatedAt) {
                 throw new Error('Il quiz è cambiato. Riapri la mappa per aggiornarlo.');
             }
@@ -1004,12 +1228,12 @@ const CervelloQuiz = (() => {
                 if (!mancanoM && !mancanoF)
                     delete aggiornato.ripresa;
             }
-            await Stato.salva(aggiornato);
+            await ArchivioQuiz.salvaQuiz(aggiornato);
             return aggiornato;
         }
         const rec = { id, misure, type: 'qcreato', updatedAt: 0, titolo: o.argomento.charAt(0).toUpperCase() + o.argomento.slice(1), materia: o.materia, argomento: o.argomento, cosa: o.cosa,
             fonti: fonti.map(f => ({ nome: f.nome, id: f.id, pagine: f.pagine, mimeType: o.fonti.find(x => x.id === f.id)?.mimeType })), testoIncollato, applicazioni, domande, daRivedere, creato: new Date().toISOString(), modelli: Array.from(modelli), scartate };
-        Stato.salva(rec);
+        void ArchivioQuiz.salvaQuiz(rec);
         Trova.ricordaPosto(o.argomento, o.fonti.filter(f => fonti.some(x => x.id === f.id)));
         for (const f of fonti) {
             const pp = new Set();
@@ -1032,7 +1256,7 @@ const CervelloQuiz = (() => {
         for (const [scheda, coda] of gruppi) {
             const nMcq = coda.filter(x => x.domanda.t === 'mcq').length;
             const extra = 'Riscrivi queste domande correggendo il problema indicato:\n' + coda.slice(0, 12).map(x => '- «' + x.domanda.q.slice(0, 120) + '»' + (x.domanda.applicazione ? ' (applicazione: ' + x.domanda.applicazione + ')' : '') + ': ' + x.motivo).join('\n');
-            r = await crea({ ...r, scheda, fonti, extra, nMcq, nFill: coda.length - nMcq }, passo, { quiz: Stato.prendi(r.id) || r, rigenera: coda.map(x => x.domanda.id) });
+            r = await crea({ ...r, scheda, fonti, extra, nMcq, nFill: coda.length - nMcq }, passo, { quiz: ArchivioQuiz.quiz(r.id) || r, rigenera: coda.map(x => x.domanda.id) });
         }
         return r;
     }
@@ -1060,11 +1284,11 @@ const CervelloQuiz = (() => {
         Schermo.tieni('creaquiz');
         try {
             for (let lotti = 1;; lotti++) {
-                const x = Stato.prendi(r.id) || r;
+                const x = ArchivioQuiz.quiz(r.id) || r;
                 if (lotti > maxLotti && x.ripresa) {
                     const y = { ...x };
                     delete y.ripresa;
-                    await Stato.salva(y);
+                    await ArchivioQuiz.salvaQuiz(y);
                 }
                 const fatti = x.domande.length;
                 const e = await CodaQuizRunner.avanza(acc, undefined, { soloLavori: [l.id], passo: t => { stato.textContent = fatti + '/' + tot + ' · ' + t; } });
@@ -1104,24 +1328,19 @@ const CervelloQuiz = (() => {
         finally {
             Schermo.tieni('creaquiz', false);
         }
-        return Stato.prendi(r.id) || r;
+        return ArchivioQuiz.quiz(r.id) || r;
     }
     async function daPagine(x, passo) {
-        const testo = x.pagine.map(p => '[[' + (p.fileNome || x.nome) + ', p. ' + (p.paginaFile || p.n) + ']]\n' + p.testo).join('\n\n');
-        const o = { argomento: x.argomento, materia: x.materia, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: x.extra, fonti: [], nMcq: x.n, nFill: 0 };
+        const intesta = (p) => '[[' + (p.fileNome || x.nome) + ', p. ' + (p.paginaFile || p.n) + ']]\n' + p.testo, testo = x.pagine.map(intesta).join('\n\n');
+        const o = { argomento: x.argomento, materia: x.materia, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: x.extra, categoria: x.categoria, fonti: [], nMcq: x.n, nFill: 0 };
         const c = { o, fonti: [{ id: x.id, nome: x.nome, pagine: x.pagine.map(p => p.paginaFile || p.n).join(','), testo }], testoFonti: testo, banca: x.gia.slice(-200), gia: x.gia.slice(-40),
-            buone: [], modelli: new Set(), misure: [], specifica: '', applicazioni: [], imparaApplicazioni: true, rilanciaRevisione: true, budgetPrompt: x.budgetPrompt, riprendi: x.riprendi };
-        const prima = [chiamata, uscita], base = x.chiama || IA.chiedi, provider = new Set();
-        chiamata = async (...p) => { const r = await base(...p); if (r && r.prov)
-            provider.add(String(r.prov)); return r; };
-        uscita = x.maxOut || 0;
-        try {
-            const g = await gruppo(c, x.n, 0, x.feedback || '', passo);
-            return { ...g, modelli: Array.from(c.modelli), provider: Array.from(provider), misure: c.misure };
-        }
-        finally {
-            [chiamata, uscita] = prima;
-        }
+            buone: [], modelli: new Set(), misure: [], specifica: '', applicazioni: [], imparaApplicazioni: true, rilanciaRevisione: true, budgetPrompt: x.budgetPrompt, riprendi: x.riprendi, quotaT3: 0.3,
+            unita: x.unita?.map(p => ({ nome: x.nome, id: x.id, pagine: String(p.paginaFile || p.n), testo: intesta(p) })) };
+        const base = x.chiama || IA.chiedi, provider = new Set();
+        contesti.set(c.misure, { chiamata: async (...p) => { const r = await base(...p); if (r && r.prov)
+                provider.add(String(r.prov)); return r; }, uscita: x.maxOut || 0 });
+        const g = await gruppo(c, x.n, 0, x.feedback || '', passo);
+        return { ...g, modelli: Array.from(c.modelli), provider: Array.from(provider), misure: c.misure, cantiere: c.provate };
     }
-    return { crea, rigeneraTutte, lotto, generaInCoda, daPagine };
+    return { crea, rigeneraTutte, lotto, generaInCoda, daPagine, finestra: perRevisori };
 })();

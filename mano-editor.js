@@ -111,10 +111,11 @@ catch (_) { } };
 function paginaMano(contenitore, iniziale, cambia, sfondo, opz = {}) {
     const o = typeof opz === 'function' ? { allaCarta: opz } : opz;
     const allaCarta = o.allaCarta;
-    const m = iniziale ? { t: iniziale.t.slice(), h: iniziale.h, sf: iniziale.sf, im: (iniziale.im || []).slice(), ...(iniziale.tm ? { tm: iniziale.tm } : {}) } : { t: [], h: PAGINA, sf: sfondo || 'quadretti', im: [] };
+    const m = iniziale ? { t: iniziale.t.slice(), h: iniziale.h, sf: iniziale.sf, im: (iniziale.im || []).slice(), ...(iniziale.tm ? { tm: iniziale.tm } : {}), ...(iniziale.mp ? { mp: iniziale.mp.slice() } : {}) } : { t: [], h: PAGINA, sf: sfondo || 'quadretti', im: [] };
+    let fm = null;
     const storia = [], futuro = [];
-    const foto = () => ({ t: m.t.slice(), im: (m.im || []).slice() });
-    const ripristina = (f) => { m.t = f.t; m.im = f.im; };
+    const foto = () => ({ t: m.t.slice(), im: (m.im || []).slice(), mp: m.mp });
+    const ripristina = (f) => { m.t = f.t; m.im = f.im; m.mp = f.mp; };
     let strumento = 'penna', colore = '#1f2a44', dito = !matchMedia('(pointer: fine), (hover: hover)').matches && !('ontouchstart' in window && navigator.maxTouchPoints > 1 && /iPad|Macintosh/.test(navigator.userAgent));
     let penna = false;
     const cv = h('canvas.mano-tela'), g = cv.getContext('2d', { alpha: true });
@@ -247,6 +248,8 @@ function paginaMano(contenitore, iniziale, cambia, sfondo, opz = {}) {
         allinea();
         finestra(pag.scrollLeft, pag.scrollTop, 1, 99);
         disegnaSel();
+        if (fm)
+            fm.mostra();
     }
     pag.addEventListener('scroll', () => { if (!rif)
         rif = requestAnimationFrame(ridisegna); }, { passive: true });
@@ -608,6 +611,8 @@ function paginaMano(contenitore, iniziale, cambia, sfondo, opz = {}) {
                             const y0 = k * PAGINA, y1 = y0 + PAGINA, sposta1 = (y) => y >= y1 ? y - PAGINA : y, inPag = (q) => q[1] >= y0 && q[1] < y1, sp = (q) => [q[0], sposta1(q[1]), q[2]];
                             m.t = m.t.map(decodTratto).flatMap(t => t.p.some(inPag) ? tagliaTratto(t, inPag, sp) : [codTratto(t.c, t.w, t.k, t.p.map(sp), t.f)]);
                             m.im = (m.im || []).filter(a => !(a.y >= y0 && a.y < y1)).map(a => ({ ...a, y: sposta1(a.y) }));
+                            if (m.mp)
+                                m.mp = m.mp.filter(a => !(a.y >= y0 && a.y < y1)).map(a => ({ ...a, y: sposta1(a.y) }));
                             m.h = Math.max(PAGINA, m.h - PAGINA);
                             dimensiona();
                             cambia();
@@ -660,6 +665,8 @@ function paginaMano(contenitore, iniziale, cambia, sfondo, opz = {}) {
         salvaStoria();
         sel.forEach(i => { const t = decodTratto(m.t[i]); m.t[i] = codTratto(t.c, t.w, t.k, t.p.map(q => [q[0] + dx, q[1] + dy, q[2]]), t.f); });
         selIm.forEach(i => { const a = m.im[i]; m.im[i] = { ...a, x: a.x + dx, y: a.y + dy }; });
+        if (fm)
+            fm.libera(Array.from(sel), Array.from(selIm));
         ridisegna();
         cambia();
     }
@@ -680,6 +687,8 @@ function paginaMano(contenitore, iniziale, cambia, sfondo, opz = {}) {
                 m.im = (m.im || []).concat(ni);
                 sel = new Set(nt.map((_x, k) => a + k));
                 selIm = new Set(ni.map((_x, k) => b + k));
+                if (fm)
+                    fm.libera(Array.from(sel), Array.from(selIm));
                 ridisegna();
                 cambia();
                 aggiornaAzioni();
@@ -1007,8 +1016,11 @@ function paginaMano(contenitore, iniziale, cambia, sfondo, opz = {}) {
         clearTimeout(timerTieni);
         if (strumento === 'forma') {
             const pts = formaDa(PREF_MANO.forma, puntoInizio || cur[0], ultimoGrezzo);
-            if (lungTratto(pts) > 6)
+            if (lungTratto(pts) > 6) {
                 m.t.push(codTratto(colore, spessore(), tipoK(), pts, riempi()));
+                if (fm)
+                    fm.taglia();
+            }
             else
                 storia.pop();
             cur = null;
@@ -1045,8 +1057,11 @@ function paginaMano(contenitore, iniziale, cambia, sfondo, opz = {}) {
             if (fr && (strumento !== 'evid' || fr.nome === 'linea'))
                 cur = fr.pts;
         }
-        if (strumento !== 'gomma')
+        if (strumento !== 'gomma') {
             m.t.push(codTratto(colore, spessore(), tipoK(), cur));
+            if (fm)
+                fm.taglia();
+        }
         cur = null;
         tenuta = null;
         idPuntatore = -1;
@@ -1098,7 +1113,9 @@ function paginaMano(contenitore, iniziale, cambia, sfondo, opz = {}) {
         for (const x of l) {
             const w = LARG - 80, hh = Math.round(w * x.h / x.w);
             m.im.push({ s: x.s, x: 40, y, w, h: hh });
-            y += hh + 24;
+            if (fm)
+                fm.libera([], [m.im.length - 1]);
+            y = m.im[m.im.length - 1].y + hh + 24;
         }
         if (y + 200 > m.h)
             m.h = Math.ceil((y + 400) / 100) * 100;
@@ -1113,6 +1130,8 @@ function paginaMano(contenitore, iniziale, cambia, sfondo, opz = {}) {
         const y0 = ys.length ? Math.min(...ys) : 0;
         m.t.push(...c.t.map(s => { const t = decodTratto(s); return codTratto(t.c, t.w, t.k, t.p.map(q => [q[0], q[1] - y0 + dy, q[2]]), t.f); }));
         m.im = (m.im || []).concat(c.im.map(a => ({ ...a, y: a.y - y0 + dy })));
+        if (fm)
+            fm.libera(c.t.map((_x, k) => m.t.length - c.t.length + k), c.im.map((_x, k) => m.im.length - c.im.length + k));
         ridisegna();
         cambia();
     };
@@ -1154,6 +1173,7 @@ function paginaMano(contenitore, iniziale, cambia, sfondo, opz = {}) {
                 { testo: '📑 Pagine', gruppo: 'Foglio', azione: pagine },
                 zoom !== 1 ? { testo: '🔍 Torna al 100%', gruppo: 'Foglio', azione: () => impostaZoom(1) } : null,
                 APPUNTI_MANO ? { testo: '📋 Incolla', gruppo: 'Inserisci', azione: incolla } : null,
+                o.mappe ? { testo: '🗺 Collega una mappa', gruppo: 'Inserisci', azione: () => void conFm().then(x => x.inserisci()) } : null,
                 ...extra.filter(v => v.gruppo !== 'Foglio').map(v => ({ ...v, gruppo: 'Inserisci' })),
                 ...(penna ? [{ testo: '✏️ Penna attiva: il dito scorre', gruppo: 'Dito', azione: () => avviso('Con la penna il dito scorre il foglio e il palmo appoggiato non scrive.', 2500) }]
                     : [{ testo: (dito ? '✓ ' : '') + '☝️ Dito: scrive', gruppo: 'Dito', attiva: dito, azione: () => usaDito(true) }, { testo: (dito ? '' : '✓ ') + '☝️ Dito: scorre', gruppo: 'Dito', attiva: !dito, azione: () => usaDito(false) }])
@@ -1223,6 +1243,17 @@ function paginaMano(contenitore, iniziale, cambia, sfondo, opz = {}) {
     contenitore.classList.add('mano-ospite');
     contenitore.append(barra, pan, azioni, pag, zoomEti);
     requestAnimationFrame(dimensiona);
+    function conFm() {
+        return caricaChunk('mappe.js', () => typeof Mappe !== 'undefined').then(() => caricaChunk('mappe-mano.js', () => typeof ManoMappe !== 'undefined')).then(() => {
+            if (!fm) {
+                fm = ManoMappe.collega({ m, box, pag, scala: () => scala, salvaStoria, cambia, ridisegna, opz: o.mappe || {} });
+                ridisegna();
+            }
+            return fm;
+        });
+    }
+    if (m.mp && m.mp.length)
+        void conFm().catch((e) => avviso('Le mappe del foglio non si caricano: ' + e.message));
     let ultimaL = 0, ultimaA = 0;
     const ro = new ResizeObserver(() => { const l = pag.clientWidth, a = pag.clientHeight; if (l && (Math.abs(l - ultimaL) > .5 || Math.abs(a - ultimaA) > .5)) {
         ultimaL = l;
@@ -1230,7 +1261,7 @@ function paginaMano(contenitore, iniziale, cambia, sfondo, opz = {}) {
         dimensiona();
     } });
     ro.observe(pag);
-    return { dati: () => ({ t: m.t.slice(), h: Math.max(1400, m.h), sf: m.sf, ...(m.tm ? { tm: m.tm } : {}), ...(m.im && m.im.length ? { im: m.im.slice() } : {}) }), ridisegna: dimensiona, inserisci, barra, aggiornaBarra };
+    return { dati: () => ({ t: m.t.slice(), h: Math.max(1400, m.h), sf: m.sf, ...(m.tm ? { tm: m.tm } : {}), ...(m.im && m.im.length ? { im: m.im.slice() } : {}), ...(m.mp && m.mp.length ? { mp: m.mp.slice() } : {}) }), ridisegna: dimensiona, inserisci, barra, aggiornaBarra };
 }
 async function leggiScrittura(m, dopo) {
     if (manoVuota(m)) {
@@ -1244,7 +1275,7 @@ async function leggiScrittura(m, dopo) {
         t = await Spiega.vede(suggScrittura('scrittura') + '\nTrascrivi FEDELMENTE il testo scritto a mano in questa pagina di appunti di studio (italiano o inglese). Se nella pagina ci sono slide o pagine stampate incollate, trascrivi solo le annotazioni a mano e, tra parentesi quadre, il titolo della slide a cui si riferiscono. '
             + 'Regole: mantieni l\'ordine e gli a capo; titoli sottolineati o grandi → «# titolo»; elenchi → «- punto» (rientro per i sotto-punti); '
             + 'se c\'è una freccia o «::» tra domanda e risposta scrivi «domanda :: risposta»; parole racchiuse tra graffe {{…}} restano così; '
-            + 'formule con simboli corretti (es. ΔH, H₂O, →); se una parola è illeggibile scrivi [?]. Non aggiungere nulla, non commentare: restituisci solo il testo in Markdown.', immagineMano(m, 1200));
+            + 'formule con simboli corretti (es. ΔH, H₂O, →); se una parola è illeggibile scrivi [?]. Non aggiungere nulla, non commentare: restituisci solo il testo in Markdown.', immagineMano({ ...m, mp: undefined }, 1200));
     }
     catch (e) {
         avviso(String(e.message || e), 8000);

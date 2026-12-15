@@ -338,7 +338,7 @@ const SessioneQuiz = (() => {
                     campo.value = x.bozza || String(x.risposta);
             }
             if (x.picked !== null && x.ok === false && !root?.querySelector('[data-causa-quiz]')) {
-                const box = h('div', { 'data-causa-quiz': '1' }, h('p', null, 'Perché ho sbagliato (facoltativo)'));
+                const box = h('div', { 'data-causa-quiz': '1' }, h('p', null, 'Cosa ti ha tratto in inganno? (facoltativo)'));
                 causa(x, box);
                 root?.querySelector('#qz-why')?.appendChild(box);
             }
@@ -474,8 +474,10 @@ const SessioneQuiz = (() => {
             el.classList.add('qz-essenziale');
         riprova.hidden = true;
         ctx.barra.append(barra, altri);
-        if (!navigator.webdriver || window.__aiutiAuto)
-            setTimeout(() => conAiuti(() => Aiuti.uno('quizstrumenti'), true), 700);
+        ctx.barra.before(menu);
+        const aiuto = (id) => { if (!navigator.webdriver || window.__aiutiAuto)
+            setTimeout(() => conAiuti(() => Aiuti.uno(id), true), 700); };
+        aiuto('quizstrumenti');
         function aggiorna() {
             const s = ctx.leggi();
             const fatte = s.P.filter(risposta).length;
@@ -487,6 +489,8 @@ const SessioneQuiz = (() => {
                     navigator.vibrate?.(12);
                 }
                 catch (_) { }
+            if (risposte >= 0 && fatte > risposte)
+                aiuto('perche');
             risposte = fatte;
             segna.textContent = corrente()?.segnata ? 'Togli contrassegno' : 'Segna';
             segna.setAttribute('aria-pressed', String(!!corrente()?.segnata));
@@ -517,7 +521,7 @@ const SessioneQuiz = (() => {
             istruzioneOrale.hidden = s.finito || !!s.consegnato || r.info?.misto?.formato !== 'orale';
             for (const el of [evidenzia, cancellaEvidenze, segnala])
                 el.hidden = s.finito;
-            barra.replaceChildren(calcolo, note, tempo, naviga, svolgimento, riprova, menu, istruzioneOrale);
+            barra.replaceChildren(calcolo, note, tempo, naviga, svolgimento, riprova, istruzioneOrale);
             const g = (t, ...x) => x.some(e => !e.hidden) ? [h('span.qz-gruppo', null, t), ...x] : x;
             altri.replaceChildren(...g('Domanda', ...(s.finito ? [] : [segna]), evidenzia, cancellaEvidenze, segnala), ...g('Rivedi', dubbi, ...(s.finito && s.P.some(x => conNota(x)) ? [bottone('Rivedi note', () => pannello('Note del quiz', d => {
                     s.P.forEach((x, i) => { if (conNota(x))
@@ -562,7 +566,7 @@ function disegnaRisultatoQuiz(app, prove, esame, gen, nuoviNumeri, nascosti, fmt
         html += '<h3>Da rivedere (' + sb.length + ')</h3>' + sb.map(x => '<details class="qz-altre"><summary>' + fmt(x.d.q) + '</summary>'
             + '<p><b>Risposta corretta:</b> ' + fmt(x.d.t === 'mcq' ? x.d.o[0] : x.d.show) + '</p>' + passi(x.d.e)
             + (x.d.r ? '<p class="tenue piccolo">Ripassa: ' + esc(x.d.r) + '</p>' : '') + '</details>').join('');
-    html += '<div class="chips qz-export"><span class="tenue piccolo">Esporta (appunti + .imcpack):</span>'
+    html += '<div class="chips qz-export"><span class="tenue piccolo">Esporta:</span>'
         + '<button type="button" class="chip" data-exp="errori">Errori</button><button type="button" class="chip" data-exp="illusione">Illusioni</button>'
         + '<button type="button" class="chip" data-exp="bloom3">Bloom ≥ 3</button></div>';
     html += '<div class="qz-nav">' + (sb.length ? '<button type="button" class="btn" data-az="errori">Rifai solo gli errori</button>' : '') + '<button type="button" class="btn neutro" data-az="tutto">' + (nuoviNumeri ? '🎲 Numeri nuovi' : 'Rifai tutto') + '</button></div>'

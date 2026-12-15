@@ -67,6 +67,7 @@ const AdattaPiano = (() => {
         n.vincoliAI = v === vb ? vb : { ...vb, profiloBio: v.profiloBio };
         if (s.ritmo !== 1)
             n.ritmo = s.ritmo;
+        conAvvisi(n);
         if (p.deload && !v0)
             n.deload = p.deload;
         if (p.avvisiCopertura)
@@ -97,6 +98,30 @@ const AdattaPiano = (() => {
             disegna();
         return true;
     }
+    const PERS = 4, PERS_VOCE = ['4', '4 · Personalizzata'];
+    function configPer(livello, ore) {
+        if (+livello !== PERS)
+            return Pianificatore.configLivello(livello);
+        const o = Math.min(14, Math.max(0.5, Math.round((+ore || 3) * 2) / 2)), M = Pianificatore.MATRICE_LIVELLI;
+        return { ...(M.find(c => o <= c.oreRealiMax) || M[2]), nome: 'Personalizzata', oreRealiMin: o, oreRealiMax: o };
+    }
+    function guardia(livello, ore, profilo) {
+        if (+livello !== PERS)
+            return Pianificatore.applicaGuardRailBiologici(livello, profilo);
+        const c = configPer(PERS, ore), g = Pianificatore.applicaGuardRailBiologici(c.livello, profilo, true);
+        if (Pianificatore.normalizzaProfilo(profilo).oreSonnoMedie === '<6')
+            g.avvisi.push('Sotto le 6 ore di sonno la memoria per le cose nuove peggiora: il consiglio è dormirne almeno 7. Hai scelto tu: il piano usa le tue ore.');
+        if (c.oreRealiMax > 7)
+            g.avvisi.push('Oltre 7 ore al giorno le prove dicono che la resa per ora cala: il piano usa comunque le tue ore.');
+        return g;
+    }
+    function conAvvisi(n) {
+        const v = n.vincoliAI;
+        if (!v.personalizzata)
+            return;
+        const a = guardia(PERS, v.maxOreGiorno, v.profiloBio).avvisi;
+        n.avvisiBio = a.length ? a : undefined;
+    }
     function livelloPerOre(liv, ore) {
         while (liv < 3 && ore > Pianificatore.configLivello(liv).oreRealiMax)
             liv++;
@@ -104,19 +129,26 @@ const AdattaPiano = (() => {
     }
     function modifica(p) {
         const v0 = p.vincoliAI, f0 = v0.finestreSettimanali[0] || { giornoSettimana: 1, oraInizio: '15:00', oraFine: '19:00' };
-        const ore = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: String(v0.maxOreGiorno), inputMode: 'decimal', 'aria-label': 'Ore massime al giorno' });
-        const liv = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (fino a ' + c.oreRealiMax + ' h)']), String(p.livelloIntensita || v0.livelloIntensita || 2));
+        const ore = h('input', { type: 'number', min: '0.5', max: v0.personalizzata ? '14' : '10', step: '0.5', value: String(v0.maxOreGiorno), inputMode: 'decimal', 'aria-label': 'Ore massime al giorno' });
+        const liv = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (fino a ' + c.oreRealiMax + ' h)']).concat([PERS_VOCE]), v0.personalizzata ? '4' : String(Pianificatore.configLivello(p.livelloIntensita || v0.livelloIntensita || 2).livello));
         liv.setAttribute('aria-label', 'Intensità');
-        const nota = h('div.tenue.piccolo');
-        const allinea = () => { const l = livelloPerOre(+liv.value, parseFloat(ore.value) || 0); if (l !== +liv.value) {
-            liv.value = String(l);
-            nota.textContent = 'Per ' + ore.value + ' h al giorno serve il livello ' + l + '.';
-        }
-        else
-            nota.textContent = ''; };
+        const nota = h('div.tenue.piccolo'), pers = () => +liv.value === PERS;
+        const allinea = () => {
+            if (pers()) {
+                nota.textContent = guardia(PERS, parseFloat(ore.value), prof()).avvisi.join(' ');
+                return;
+            }
+            const l = livelloPerOre(+liv.value, parseFloat(ore.value) || 0);
+            if (l !== +liv.value) {
+                liv.value = String(l);
+                nota.textContent = 'Per ' + ore.value + ' h al giorno serve il livello ' + l + '.';
+            }
+            else
+                nota.textContent = '';
+        };
         ore.oninput = allinea;
-        liv.onchange = () => { const c = Pianificatore.configLivello(+liv.value).oreRealiMax; if ((parseFloat(ore.value) || 0) > c)
-            ore.value = String(c); nota.textContent = ''; };
+        liv.onchange = () => { ore.max = pers() ? '14' : '10'; const c = configPer(+liv.value, parseFloat(ore.value)).oreRealiMax; if ((parseFloat(ore.value) || 0) > c)
+            ore.value = String(c); nota.textContent = ''; allinea(); };
         const giorni = [1, 2, 3, 4, 5, 6, 0].map(g => { const c = h('input', { type: 'checkbox', checked: v0.finestreSettimanali.some(f => f.giornoSettimana === g) }); c._g = g; return c; });
         const da = h('input', { type: 'time', value: f0.oraInizio, 'aria-label': 'Dalle' }), a = h('input', { type: 'time', value: f0.oraFine, 'aria-label': 'Alle' });
         const data = h('input', { type: 'date', value: v0.dataTarget, min: ymd(new Date()), 'aria-label': 'Data obiettivo' });
@@ -128,6 +160,7 @@ const AdattaPiano = (() => {
             rigaProf.append(h('span.prof-riga-testo', null, h('b', null, 'Profilo: '), Pianificatore.descriviProfilo(Pianificatore.normalizzaProfilo(prof()))), h('button.btn-testo', { type: 'button', onclick: () => void PianiAI.chiediProfilo().then(disegnaProf) }, 'Modifica'));
         };
         disegnaProf();
+        allinea();
         const sh = foglio({ titolo: '⚙ Ore e livello', etichettaSalva: 'Ricalcola',
             corpo: h('div.modulo', null, h('div.gruppo', null, riga('Ore max/giorno', ore), riga('Intensità', liv), nota, rigaProf), h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[c._g])))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Data obiettivo', data)), h('div.tenue.piccolo', null, 'Si ripianifica da oggi solo ciò che manca; le voci già fatte restano dove sono.')),
             salva: () => {
@@ -138,11 +171,11 @@ const AdattaPiano = (() => {
                     avviso('Scegli almeno un giorno e la data.');
                     return false;
                 }
-                const oreN = Math.min(10, Math.max(0.5, parseFloat(ore.value) || v0.maxOreGiorno));
-                const gr = Pianificatore.applicaGuardRailBiologici(livelloPerOre(+liv.value, oreN), prof()), cap = Pianificatore.configLivello(gr.livello).oreRealiMax;
+                const ps = pers(), oreN = ps ? configPer(PERS, parseFloat(ore.value) || v0.maxOreGiorno).oreRealiMax : Math.min(10, Math.max(0.5, parseFloat(ore.value) || v0.maxOreGiorno));
+                const gr = guardia(ps ? PERS : livelloPerOre(+liv.value, oreN), oreN, prof()), cap = configPer(ps ? PERS : gr.livello, oreN).oreRealiMax;
                 if (oreN > cap)
-                    avviso('🛡 Ore ridotte a ' + cap + ' h: tetto del livello ' + gr.livello + '. ' + gr.avvisi.join(' '), 8000);
-                const v = { ...v0, maxOreGiorno: Math.min(oreN, cap), livelloIntensita: gr.livello, dataTarget: data.value,
+                    avviso('🛡 Ore ridotte a ' + cap + ' h: tetto del livello ' + gr.livello + '. Per tenerle scegli «4 · Personalizzata». ' + gr.avvisi.join(' '), 8000);
+                const v = { ...v0, maxOreGiorno: Math.min(oreN, cap), livelloIntensita: gr.livello, personalizzata: ps || undefined, dataTarget: data.value,
                     finestreSettimanali: g.map(c => ({ giornoSettimana: c._g, oraInizio: da.value || '15:00', oraFine: a.value || '19:00' })), limiteSera: sera.limite() };
                 inCorso = true;
                 void ricalcola(p, v).then(ok => { if (ok)
@@ -185,28 +218,11 @@ const AdattaPiano = (() => {
             + (g.escluse.length ? '\nFuori programma (non pianificate): ' + g.escluse.join(' · ') : '')
             + (g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : ''));
     }
-    function descriviLetture(letture) {
-        const rng = (p) => p.length > 1 ? p[0] + '–' + p[p.length - 1] : String(p[0]);
-        return letture.map(l => '📖 ' + l.nome + ': ' + (l.ocr ? '[OCR ita+eng] ' : '') + (l.esito === 'scansione' ? 'PDF senza testo (scansione' + (l.ocr ? ', nulla di leggibile con l’OCR' : ', OCR non riuscito: serve la connessione la prima volta') + '): incolla l’indice in «Avanzate» per dividerlo in capitoli'
-            : l.esito === 'bib' ? 'indice della Biblioteca, ' + l.voci + ' argomenti' + (l.scarto != null ? ', pagine del PDF = pagine del libro ' + (l.scarto >= 0 ? '+' : '') + l.scarto : '')
-                : l.esito === 'assente' ? 'indice non trovato, piano sull’intero file: incolla l’indice in «Avanzate» per dividerlo in capitoli'
-                    : 'indice ' + (l.esito === 'fine' ? 'in fondo, ' : '') + 'a pag. ' + rng(l.pagine) + ' del PDF, ' + (l.scarto == null ? 'scarto non stimabile (pagine stampate)' : 'scarto ' + (l.scarto >= 0 ? '+' : '') + l.scarto)
-                        + ', ' + l.voci + ' voci' + (l.fine ? '; il contenuto finisce a pag. ' + l.fine + ' (' + (l.apparato === 'indice' ? 'poi l’indice' : l.apparato) + ')' : ''))).join(' · ');
-    }
-    function annuncia(r) {
-        if (!r.piano)
-            return;
-        const pg = r.piano.programma;
-        const lett = typeof MappaPiano !== 'undefined' ? descriviLetture(MappaPiano.letture()) : '';
-        const testoProg = (pg ? ' · 📋 ' + (pg.applicato ? pg.escluse.length + ' unità fuori programma' : pg.motivo) : '') + (lett ? ' · ' + lett : '');
-        avviso('🧠 Piano creato (' + r.piano.statoFattibilita + (r.piano.nota ? ' · ⚠ ' + r.piano.nota.slice(0, 200) : '') + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + (r.chiamate > 1 ? ' chiamate' : ' chiamata') : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non usata (' + IA.leggibile(r.errore) + '): piano dall\'indice locale' : '')
-            + ' · L' + (r.piano.livelloIntensita || '?') + (r.piano.avvisiBio ? ' · 🛡 ' + r.piano.avvisiBio.join(' ') : '') + testoProg, lett ? 14000 : 9000);
-    }
     async function elimina(p) {
         if (await chiedi('Eliminare «' + p.titolo + '»?', [{ testo: 'Elimina il piano', valore: 'si', pericolo: true }], 'Le schede fatte e i punteggi restano: sparisce solo questo piano intelligente.') === 'si') {
             Stato.elimina('pk-' + p.id);
             disegna();
         }
     }
-    return { stato, ricalcola, modifica, dopoTimer, livelloPerOre, copertura, programma, elimina, annuncia };
+    return { stato, ricalcola, modifica, dopoTimer, livelloPerOre, copertura, programma, elimina, configPer, guardia, conAvvisi, PERS_VOCE };
 })();

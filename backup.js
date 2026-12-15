@@ -2,7 +2,7 @@
 const Backup = (() => {
     const NOMI = {
         evento: ['evento', 'eventi'], task: ['promemoria', 'promemoria'], appunto: ['appunto', 'appunti'], nota: ['nota', 'note'],
-        carta: ['flashcard', 'flashcard'], mazzo: ['mazzo', 'mazzi'], esame: ['esame', 'esami'], categoria: ['categoria', 'categorie'],
+        carta: ['flashcard', 'flashcard'], mazzo: ['mazzo', 'mazzi'], mappa: ['mappa', 'mappe'], esame: ['esame', 'esami'], categoria: ['categoria', 'categorie'],
     };
     function riepilogo(recs) {
         const c = new Map();
@@ -17,7 +17,7 @@ const Backup = (() => {
         const parti = Object.keys(NOMI).filter(k => c.get(k)).map(k => c.get(k) + ' ' + NOMI[k][c.get(k) === 1 ? 0 : 1]);
         if (altri)
             parti.push(altri + (altri === 1 ? ' altro dato' : ' altri dati'));
-        return parti.length ? parti.length > 1 ? parti.slice(0, -1).join(', ') + ' e ' + parti[parti.length - 1] : parti[0] : 'nessun elemento';
+        return parti.join(', ').replace(/, ([^,]*)$/, ' e $1') || 'nessun elemento';
     }
     const immagini = (n) => n + (n === 1 ? ' immagine' : ' immagini');
     async function esporta() {

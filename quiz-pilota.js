@@ -1,6 +1,6 @@
 "use strict";
 const QuizPilota = (() => {
-    const festeggiate = new WeakSet(), memoria = new WeakMap();
+    const festeggiate = new WeakMap(), memoria = new WeakMap();
     const fatta = (x) => x.picked !== null && !x.daConf;
     function etichetta(x) {
         let e = memoria.get(x);
@@ -34,7 +34,12 @@ const QuizPilota = (() => {
             const voci = [['Serie sicura migliore', max], ['Padronanze', padr], ['Giorni al ripasso più lontano', giorni.length ? '+' + Math.round(Math.max(...giorni)) : '—']];
             const c = app.querySelector('.qz-carta');
             c?.classList.add('qz-pilota');
-            c?.prepend(h('div.qz-traguardi', { 'data-pilota': '1', role: 'group', 'aria-label': 'Traguardi del quiz' }, ...voci.map(([t, v]) => h('div.qz-traguardo', null, h('b', null, String(v)), h('span', null, String(t))))));
+            const tr = h('div.qz-traguardi', { 'data-pilota': '1', role: 'group', 'aria-label': 'Traguardi del quiz' }, ...voci.map(([t, v]) => h('div.qz-traguardo', null, h('b', null, String(v)), h('span', null, String(t)))));
+            const liv = c?.querySelector('.qz-livelli');
+            if (liv)
+                liv.before(tr);
+            else
+                c?.prepend(tr);
             return;
         }
         const x = s.P[s.cur];
@@ -52,9 +57,12 @@ const QuizPilota = (() => {
         if (!fatta(x) || nascondi)
             return;
         if (x.ok) {
-            const iv = x.srs ? Math.max(1, Math.round(x.srs.iv)) : 0, nuova = !festeggiate.has(x);
-            festeggiate.add(x);
+            const iv = x.srs ? Math.max(1, Math.round(x.srs.iv)) : 0, t0 = festeggiate.get(x) ?? performance.now(), nuova = performance.now() - t0 < 200;
+            festeggiate.set(x, t0);
             const premio = h('div.qz-premio' + (nuova ? '.qz-nuovo' : ''), { 'data-pilota': '1', role: 'status' }, h('b.qz-premio-giorni', null, iv ? '+' + iv + (iv === 1 ? ' giorno' : ' giorni') : 'Giusta'), h('span', null, iv ? 'Prossimo ripasso tra ' + iv + (iv === 1 ? ' giorno' : ' giorni') : 'Senza certezza dichiarata il ripasso non cambia'), ...(x.cert === 3 && ora > 1 ? [pillola(ora, 'Serie sicura')] : []));
+            const gb = premio.querySelector('.qz-premio-giorni');
+            if (nuova && iv > 1 && gb)
+                conta(gb, iv, k => '+' + k + ' giorni');
             app.querySelector('.qz-opz, .qz-fill, .qz-seq, .qz-abb')?.after(premio);
             return;
         }

@@ -486,6 +486,10 @@ async function testiDaFile(fl) {
     const t = await Promise.all(fs.map(f => f.text()));
     return t.length === 1 ? t[0] : t.map(x => /```/.test(x) ? x : '```json\n' + x.trim() + '\n```').join('\n\n');
 }
+function chipFile(input, testo) {
+    input.classList.add('solo-lettori');
+    return h('label.chip.chip-file', null, input, testo);
+}
 const CentroUI = (() => {
     const PASSI = ['Obiettivo', 'Piano', 'Quiz', 'Controllo', 'Correggi', 'Prova', 'Importa'];
     const RE_STEP = /^\d+(\.\d+)*$/;
@@ -494,7 +498,6 @@ const CentroUI = (() => {
     const PER = () => PROFILO_STANDARD.perScheda;
     const SEGNO = { err: '⛔', warn: '⚠️', info: 'ℹ️' };
     const sig = (n) => 'S' + String(n).padStart(2, '0');
-    const simbolo = (x) => x.stato === 'arrivata' ? '✅' : x.stato === 'interrotta' ? '✂️' : '⏳';
     const statoTesto = (x) => x.stato === 'arrivata' ? 'arrivata' : x.stato === 'interrotta' ? 'interrotta' : 'da fare';
     const aperte = () => Stato.tutti('creazione').filter(r => !r.deleted && !(r.esiti && r.esiti.importato))
         .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -657,36 +660,14 @@ const CentroUI = (() => {
         }
         return null;
     }
-    async function testoLibro(l) {
-        const out = [];
-        const seg = l.pdf.map(f => ({ nome: f.nome, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).sort((a, b) => a.base - b.base);
-        for (const sg of seg) {
-            const loc = pdfScelti.get(chiavePdf(l, sg.nome)), bib = pdfBiblioteca(l, sg.nome);
-            let chiave, dati;
-            if (loc) {
-                chiave = 'loc:' + l.id + ':' + sg.nome + ':' + loc.versione;
-                dati = async () => loc.file;
-            }
-            else if (bib) {
-                chiave = 'bib:' + bib;
-                dati = () => bloboBiblioteca(bib);
-            }
-            else {
-                const f = await pdfDrive(sg.nome);
-                chiave = 'drv:' + f.id + '@' + f.modificato;
-                dati = async () => new Blob([await PdfCache.prendi(f.id, undefined, f.modificato)]);
-            }
-            (await TestoPdf.tutte(dati, chiave, 'eol')).forEach((testo, i) => out.push({ n: sg.base + i + 1, testo }));
-        }
-        return out;
-    }
+    const testoLibroCentro = (l) => testoLibro(l, nome => pdfScelti.get(chiavePdf(l, nome)));
     const trovatePer = new Map();
     async function trovaPagine(r, ms) {
         for (const lf of r.fonti ? r.fonti.libri : []) {
             const l = Stato.prendi(Centro.idLibro(r.nomeMateria, lf.nome));
             if (!l || l.deleted || !l.pdf.length)
                 continue;
-            const testi = await testoLibro(l);
+            const testi = await testoLibroCentro(l);
             const sc = r.piano ? r.piano.schede.find(x => Centro.fonte(x) === ms) : undefined;
             const termini = Centro.terminiMicro(l.indice, ms, [sc ? sc.blocco : undefined]);
             const verificate = r.citazioni && r.citazioni.libro === l.nome ? r.citazioni.verificate || [] : [];
@@ -776,6 +757,7 @@ const CentroUI = (() => {
                 passo = 4;
                 indicatore.textContent = 'Passo 4 di 7 · Controllo — risposta condivisa';
                 indietro.disabled = true;
+                indietro.style.visibility = 'hidden';
                 svuota(zona);
                 zona.appendChild(passoCondiviso(condiviso));
                 const primoCondiviso = zona.querySelector('button, textarea');
@@ -790,6 +772,7 @@ const CentroUI = (() => {
                 dubbie.appendChild(pd);
             indicatore.textContent = 'Passo ' + passo + ' di 7 · ' + PASSI[passo - 1] + (rec ? ' — ' + rec.nomeMateria + ' · step ' + rec.step : '');
             indietro.disabled = passo === 1;
+            indietro.style.visibility = passo === 1 ? 'hidden' : '';
             svuota(zona);
             const corpo = passo === 1 ? passoObiettivo() : passo === 2 ? passoPiano() : passo === 3 ? passoQuiz()
                 : passo === 4 ? passoControllo() : passo === 5 ? passoCorreggi() : passo === 6 ? passoProva() : passoImporta();
@@ -862,7 +845,7 @@ const CentroUI = (() => {
             }
             if (pilotaOn() && (!navigator.webdriver || window.__aiutiAuto))
                 setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
-            return h('div.centro-passo-corpo', null, h('p.piccolo.tenue', null, 'Scegli la materia e lo step: l\'app prepara il prompt del piano, poi quello di ogni scheda.'), riprendi, nuovo, h('label.piccolo', null, 'Materia'), cm.el, ...(pilotaOn() ? [step, h('details.centro-altre', null, h('summary', null, 'Altre opzioni: data, titolo, quantità di schede, tipo di materia, AI'), data, titolo, intens, h('label.piccolo', null, 'Tipo di materia'), arch, campoAI())]
+            return h('div.centro-passo-corpo', null, h('p.piccolo.tenue', null, 'Scegli la materia e lo step: l\'app prepara il prompt del piano, poi quello di ogni scheda.'), riprendi, nuovo, h('label.piccolo', null, 'Materia'), cm.el, ...(pilotaOn() ? [h('label.piccolo', null, 'Step'), step, h('details.centro-altre', null, h('summary', null, 'Altre opzioni: data, titolo, quantità di schede, tipo di materia, AI'), data, titolo, intens, h('label.piccolo', null, 'Tipo di materia'), arch, campoAI())]
                 : [h('div.chips', null, step, data), titolo, intens, h('label.piccolo', null, 'Tipo di materia'), arch, campoAI()]), h('h3.centro-sotto', null, 'Fonti'), fonti.el, h('button.btn', { type: 'button', onclick: avanti }, 'Avanti →'));
         }
         function opzioniMP(r) {
@@ -882,7 +865,7 @@ const CentroUI = (() => {
                 ta.value = await testiDaFile(daFile.files);
                 leggi(ta.value);
             } daFile.value = ''; });
-            return h('div.centro-passo-corpo', null, ta, h('div.chips', null, h('button.chip', { type: 'button', onclick: () => leggi(ta.value) }, bottone), daFile));
+            return h('div.centro-passo-corpo', null, ta, h('div.chips', null, h('button.chip', { type: 'button', onclick: () => leggi(ta.value) }, bottone), chipFile(daFile, 'Apri da file')));
         }
         const notaDi = (righe) => h('div.centro-nota', { role: 'status' }, ...righe.map(t => h('p.piccolo', null, t)));
         const copiabile = (testo, etichetta, bottone) => {
@@ -1015,7 +998,7 @@ const CentroUI = (() => {
             }
             if (piano)
                 disegna();
-            return h('div.centro-passo-corpo', null, h('p.piccolo.tenue', null, '1) Copia il prompt e incollalo nella chat dell\'AI, allegando le fonti. 2) Incolla qui la risposta: l\'app numera le schede e ti mostra il piano.'), dos.problemi.length ? h('p.piccolo', null, '⛔ Il dossier conteneva dati identificativi: nel prompt non è stato messo.') : null, copia, out, h('h3.centro-sotto', null, 'Risposta dell\'AI'), incolla, h('div.chips', null, h('button.chip', { type: 'button', onclick: leggi }, '🔍 Leggi il piano'), daFile), esito, anteprima);
+            return h('div.centro-passo-corpo', null, h('p.piccolo.tenue', null, '1) Copia il prompt e incollalo nella chat dell\'AI, allegando le fonti. 2) Incolla qui la risposta: l\'app numera le schede e ti mostra il piano.'), dos.problemi.length ? h('p.piccolo', null, '⛔ Il dossier conteneva dati identificativi: nel prompt non è stato messo.') : null, copia, out, h('h3.centro-sotto', null, 'Risposta dell\'AI'), incolla, h('div.chips', null, h('button.chip', { type: 'button', onclick: leggi }, 'Leggi il piano'), chipFile(daFile, 'Apri da file')), esito, anteprima);
         }
         let scelta = 0, coppia = true;
         let parteScelta = 0, conTesto = true;
@@ -1052,13 +1035,13 @@ const CentroUI = (() => {
             const bersaglio = cur ? [n0, ...(succ && succ.stato === 'da-fare' ? [succ.n] : [])] : [];
             const lista = h('ol.centro-schede', { 'aria-label': 'Schede dello step' }, ...sc.map(x => {
                 const p = delPiano(x.n), parte = x.stato !== 'da-fare' ? parteDi(r, x.n) : null, n = parte ? parte.quiz.length : 0;
-                const etich = x.stato === 'interrotta' ? (aParti ? '▶ Prossima parte' : '✂️ Continua da qui') : x.stato === 'arrivata' ? '↻ Riscrivi' : '✍️ Scrivi';
+                const etich = x.stato === 'interrotta' ? (aParti ? 'Prossima parte' : 'Continua da qui') : x.stato === 'arrivata' ? 'Riscrivi' : 'Scrivi';
                 const aria = x.stato === 'interrotta' ? (aParti ? 'Prossima parte della scheda ' + sig(x.n) : 'Continua la scheda ' + sig(x.n) + ' da dove si è interrotta') : (x.stato === 'arrivata' ? 'Riscrivi' : 'Scrivi') + ' la scheda ' + sig(x.n);
                 const attiva = bersaglio.includes(x.n);
-                return h('li.riga-tra' + (attiva ? '.centro-attiva' : ''), { 'aria-current': attiva ? 'true' : undefined }, h('span', null, simbolo(x) + ' ', h('b', null, sig(x.n)), h('span.piccolo.tenue', null, ' ' + (p ? p.micro[0] + ' · ' + p.categoria : '') + ' · ' + statoTesto(x) + (n ? ' (' + n + '/' + PER() + ')' : ''))), h('button.chip', { type: 'button', 'aria-label': aria, onclick: () => { scelta = x.n; parteScelta = 0; vai(3); } }, etich));
+                return h('li.riga-tra' + (attiva ? '.centro-attiva' : ''), { 'aria-current': attiva ? 'true' : undefined }, h('span', null, h('b', null, sig(x.n)), h('span.piccolo.tenue', null, ' ' + (p ? p.micro[0] + ' · ' + p.categoria : '') + ' · ' + statoTesto(x) + (n ? ' (' + n + '/' + PER() + ')' : ''))), h('button.chip', { type: 'button', 'aria-label': aria, onclick: () => { scelta = x.n; parteScelta = 0; vai(3); } }, etich));
             }));
             const arrivate = sc.filter(x => x.stato === 'arrivata').length;
-            const testa = h('p.piccolo', null, h('b', null, arrivate + ' di ' + sc.length + ' schede arrivate'), ' · ✅ arrivata · ✂️ interrotta · ⏳ da fare');
+            const testa = h('p.piccolo', null, h('b', null, arrivate + ' di ' + sc.length + ' schede arrivate'));
             if (tutte)
                 return h('div.centro-passo-corpo', null, testa, lista, h('p.piccolo', null, 'Tutte le schede sono arrivate: ora l\'app le controlla.'), h('button.btn', { type: 'button', onclick: () => vai(4) }, 'Avanti: Controllo →'));
             const casella = h('input', { type: 'checkbox', checked: coppia || undefined });
@@ -1123,7 +1106,7 @@ const CentroUI = (() => {
             const titolo = (continua ? 'Continua ' : 'Prompt per ') + bersaglio.map(sig).join(' e ') + (parte ? ' · parte ' + parte.k + ' di ' + parte.N : '');
             return h('div.centro-passo-corpo', null, testa, lista, bloccoParti, mixEl, h('h3.centro-sotto', null, titolo), continua ? h('p.piccolo.tenue', null, 'Incolla questo prompt nella stessa chat: l\'AI scrive solo le domande che mancano.')
                 : aParti ? h('p.piccolo.tenue', null, descriviProfilo(prof))
-                    : h('label.riga-tra.piccolo', null, '2 schede per messaggio (36 domande)', casella), zonaTrovate, rigaTesto, ...copiabile(testoPrompt, 'Prompt da copiare nell\'AI per ' + bersaglio.map(sig).join(' e '), continua ? '📋 Copia «continua da qui»' : '📋 Copia il prompt'), h('h3.centro-sotto', null, 'Risposta dell\'AI'), rispostaAI('Risposta dell\'AI con le schede ' + bersaglio.map(sig).join(' e '), 'Incolla qui la risposta (anche la chat intera)…', '📥 Leggi la risposta', t => leggiSchede(r, t, bersaglio, continua)));
+                    : h('label.riga-tra.piccolo', null, '2 schede per messaggio (36 domande)', casella), zonaTrovate, rigaTesto, ...copiabile(testoPrompt, 'Prompt da copiare nell\'AI per ' + bersaglio.map(sig).join(' e '), continua ? '📋 Copia «continua da qui»' : '📋 Copia il prompt'), h('h3.centro-sotto', null, 'Risposta dell\'AI'), rispostaAI('Risposta dell\'AI con le schede ' + bersaglio.map(sig).join(' e '), 'Incolla qui la risposta (anche la chat intera)…', 'Leggi la risposta', t => leggiSchede(r, t, bersaglio, continua)));
         }
         function leggiSchede(r, testo, bersaglio, continua) {
             const l = Contratto.leggi(testo), piano = r.piano;
@@ -1206,7 +1189,7 @@ const CentroUI = (() => {
                 return h('div', null, h('h3.centro-sotto', null, '📖 Citazioni sul libro'), h('p.piccolo.tenue', null, 'Nessun libro con la corrispondenza delle pagine: le citazioni non si possono verificare sul PDF (Obiettivo → Fonti → ⚙️ Pagine).'));
             const stato = h('span.piccolo', { role: 'status' }), btn = h('button.chip', { type: 'button', 'aria-label': 'Verifica le citazioni sul PDF di ' + l.nome }, '🔎 Verifica le citazioni sul PDF');
             const scegli = h('input', { type: 'file', accept: 'application/pdf', multiple: true, 'aria-label': 'Scegli dal dispositivo il PDF di ' + l.nome });
-            const altro = h('details', null, h('summary.piccolo', null, 'Usa un altro PDF dal dispositivo'), scegli);
+            const altro = h('details', null, h('summary.piccolo', null, 'Usa un altro PDF dal dispositivo'), chipFile(scegli, 'Scegli il PDF'));
             scegli.addEventListener('change', () => {
                 for (const f of Array.from(scegli.files || []))
                     pdfScelti.set(chiavePdf(l, f.name), { file: f, versione: f.size + ':' + f.lastModified });
@@ -1300,7 +1283,7 @@ const CentroUI = (() => {
             const r = rec, sc = r.schede || [], piano = r.piano;
             const lista = h('ol.centro-schede', { 'aria-label': 'Schede da provare' }, ...sc.map(x => {
                 const p = piano.schede.find(y => y.n === x.n), { lista: l, escluse } = domandeProva(r, x.n);
-                return h('li.riga-tra', null, h('span', null, (provate.has(x.n) ? '🧪 ' : simbolo(x) + ' '), h('b', null, sig(x.n)), h('span.piccolo.tenue', null, ' ' + (p ? p.micro[0] : '') + ' · ' + l.length + ' domande' + (escluse ? ' (' + escluse + ' bloccate escluse)' : '') + (provate.has(x.n) ? ' · provata' : ''))), h('button.chip', { type: 'button', 'aria-label': 'Prova la scheda ' + sig(x.n) + ' nel quiz in app', disabled: l.length ? undefined : true, onclick: () => prova(r, x.n) }, '▶ Prova la scheda'));
+                return h('li.riga-tra', null, h('span', null, h('b', null, sig(x.n)), h('span.piccolo.tenue', null, ' ' + (p ? p.micro[0] : '') + ' · ' + l.length + ' domande' + (escluse ? ' (' + escluse + ' bloccate escluse)' : '') + (provate.has(x.n) ? ' · provata' : ''))), h('button.chip', { type: 'button', 'aria-label': 'Prova la scheda ' + sig(x.n) + ' nel quiz in app', disabled: l.length ? undefined : true, onclick: () => prova(r, x.n) }, '▶ Prova la scheda'));
             }));
             const avanti = () => { salva({ ...r, esiti: { ...(r.esiti || {}), provato: true } }); vai(7); };
             return h('div.centro-passo-corpo', null, h('p.piccolo.tenue', null, 'Fai il quiz di una scheda come lo vedrà lo studente. È una prova: non salva statistiche, ripassi né flashcard.'), lista, h('div.chips', null, h('button.btn', { type: 'button', onclick: avanti }, provate.size ? 'Avanti: Importa →' : 'Salta la prova: Importa →'), h('button.chip', { type: 'button', onclick: () => vai(4) }, '🔁 Torna al controllo')));
@@ -1393,7 +1376,7 @@ const CentroUI = (() => {
         }
         const corpo = h('div.centro', null, h('div.riga-tra', null, indicatore, indietro), dubbie, zona, impostazioni());
         let fg = { chiudi: () => undefined };
-        const apriFoglio = () => { fg = foglio({ titolo: '🏗️ Centro di creazione', corpo }); };
+        const apriFoglio = () => { fg = foglio({ titolo: 'Centro di creazione', corpo }); };
         apriFoglio();
         vai(passo);
     }
@@ -1484,6 +1467,8 @@ const CodaQuiz = (() => {
                 mirato.fileId = String(q.fileId);
             if (q.nomeFile)
                 mirato.fileNome = String(q.nomeFile);
+            if (Number(q.livello) >= 3)
+                mirato.livello = Math.min(4, Math.floor(Number(q.livello)));
             return nuovo(account, sorgente, { ...(base || {}), ...mirato, microstep: id, quantita }, ora + i, input);
         });
     }
@@ -2042,7 +2027,16 @@ const CodaQuizQualita = (() => {
         for (const r of rs)
             for (const m of r.motivi)
                 problemi.push({ sev: 'err', id: r.id, msg: m });
-        const base = Validatore.promptCorrezione(qs, problemi), fonte = pagine.map(p => '\n--- PAGINA ' + p.n + ' ---\n' + p.testo).join('');
+        const base = Validatore.promptCorrezione(qs, problemi), prima = pagine.map(p => '\n--- PAGINA ' + p.n + ' ---\n' + p.testo).join('');
+        let w = prima;
+        try {
+            if (typeof CervelloQuiz !== 'undefined' && pagine.length)
+                w = CervelloQuiz.finestra([{ nome: '', id: '', pagine: '', testo: pagine.map(p => '[[Pagina ' + p.n + ']]\n' + p.testo).join('\n\n') }], qs.flatMap(q => Array.isArray(q.citazioni) ? q.citazioni : []), prima);
+        }
+        catch {
+            w = prima;
+        }
+        const fonte = w === prima ? prima : '\n' + w;
         return [{ role: 'system', content: 'Correggi solo le domande elencate. Restituisci esclusivamente un array JSON di patch con id e soli campi modificati. Non riscrivere domande pronte, non contare e non fare riepiloghi.' },
             { role: 'user', content: base + '\n\nOgni fonte/sourceRef deve essere "Pagina N" e la spiegazione deve citare [[Fonte, p. N]], usando solo le pagine seguenti.' + fonte }];
     }
@@ -2099,8 +2093,9 @@ const CodaQuizQualita = (() => {
             return l;
         const id = 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24), step = testo(l.specifica.step) || uid;
         const domande = (l.risultati || []).map(q => ImportaDrive.domanda(q, id, step)).filter((q) => !!q).map(q => ({ ...q, sk: id }));
-        const prima = Stato.prendi(id), fonte = testo(l.specifica.fileNome);
-        await Stato.salva({ ...(prima || {}), id, type: 'qcreato', updatedAt: prima?.updatedAt || 0, titolo: testo(l.specifica.argomento) || uid, argomento: testo(l.specifica.argomento) || uid,
+        await ArchivioQuiz.pronto();
+        const prima = ArchivioQuiz.quiz(id), fonte = testo(l.specifica.fileNome);
+        await ArchivioQuiz.salvaQuiz({ ...(prima || {}), id, type: 'qcreato', updatedAt: prima?.updatedAt || 0, titolo: testo(l.specifica.argomento) || uid, argomento: testo(l.specifica.argomento) || uid,
             materia: testo(l.specifica.materia) || 'Studio', cosa: 'coda del piano', pianoId, uid, codaId: l.id, fonti: fonte ? [{ id: testo(l.specifica.fileId) || fonte, nome: fonte,
                     pagine: l.specifica.pagineDa ? String(l.specifica.pagineDa) + '–' + String(l.specifica.pagineA) : '' }] : [], domande, creato: prima?.creato || new Date().toISOString(),
             modelli: [...new Set((l.checkpoint || []).map(c => c.modello).filter(Boolean))], scartate: 0, misure: (l.checkpoint || []).flatMap(c => c.misure || []) });
@@ -2113,12 +2108,17 @@ const CodaQuizRunner = (() => {
     const parole = (s) => (String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{3,}/g) || []);
     const compatta = (s) => String(s || '').replace(/\s+/g, ' ').trim();
     const intero = (v, min, max, ripiego) => Math.max(min, Math.min(max, Math.floor(Number(v)) || ripiego));
+    function indicazioni(sp) {
+        const L = Number(sp.livello);
+        return [sp.step, sp.microstep].filter(Boolean).join(' · ') + (L >= 3 ? (sp.step || sp.microstep ? '\n' : '') + 'Il piano porta questa unità al livello L' + Math.min(4, Math.floor(L))
+            + ' (applicazione): almeno un terzo delle domande di tipo Applicativo o Problema, cioè un caso, un esempio o un calcolo nuovo da risolvere con le pagine fornite.' : '');
+    }
     function specifica(o) {
         return { quantita: intero(o && o.quantita, 1, 200, 30), materia: compatta(o && o.materia || '') || undefined,
             argomento: compatta(o && o.argomento || '') || undefined, step: compatta(o && o.step || '') || undefined,
             microstep: compatta(o && o.microstep || '') || undefined, codiceMateria: compatta(o && o.codiceMateria || '').toUpperCase() || undefined,
             archetipo: compatta(o && o.archetipo || '') || undefined, maxPerBatch: intero(o && o.maxPerBatch, 1, 8, LOTTO_DOMANDE),
-            maxCaratteriFonte: intero(o && o.maxCaratteriFonte, 2000, 24000, 12000), ...(o && o.pianoId ? { pianoId: compatta(o.pianoId).slice(0, 80) } : {}) };
+            maxCaratteriFonte: intero(o && o.maxCaratteriFonte, 2000, 24000, 12000), categoria: CategoriaQuiz.valida(o && o.categoria || CategoriaQuiz.attuale()), ...(o && o.pianoId ? { pianoId: compatta(o.pianoId).slice(0, 80) } : {}) };
     }
     function pagineTesto(testo, max = 5000) {
         const ps = String(testo || '').replace(/\r/g, '').split(/\n\s*\n/).map(compatta).filter(Boolean), out = [];
@@ -2495,11 +2495,13 @@ const CodaQuizRunner = (() => {
     }
     const ritardo = (errore, tentativi) => /429|limite|quota|pausa/i.test(errore) ? 65e3 : Math.min(15 * 60e3, 30e3 * Math.pow(2, Math.min(5, tentativi)));
     const daRivedere = new Map();
+    const passiInVolo = new Map();
     async function avanza(account, proprietario = CodaQuiz.proprietarioTab(), d = {}) {
         let chiaveLotto = '';
-        const ora = d.ora || (() => Date.now()), t0 = ora();
+        const ora = d.ora || (() => Date.now()), t0 = ora(), chiaveVolo = account + '|' + proprietario;
         if (!await CodaQuiz.acquisisciLease(account, proprietario, t0, 120000))
             return { esito: 'occupato' };
+        passiInVolo.set(chiaveVolo, (passiInVolo.get(chiaveVolo) || 0) + 1);
         let l = null;
         CodaQuiz.sveglia('lotto');
         try {
@@ -2507,7 +2509,7 @@ const CodaQuizRunner = (() => {
             if (!l)
                 return { esito: 'vuoto' };
             if (l.sorgente.tipo === 'qcreato') {
-                const r = Stato.prendi(l.sorgente.id);
+                const r = ArchivioQuiz.quiz(l.sorgente.id);
                 if (!r || r.deleted) {
                     await CodaQuiz.annulla(account, l.id, ora());
                     return { esito: 'vuoto' };
@@ -2555,6 +2557,7 @@ const CodaQuizRunner = (() => {
             if (!pronto.richiestaInCorso)
                 return { esito: 'vuoto', lavoro: pronto };
             if (pendenti.length) {
+                await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined');
                 const chiama = d.chiama || ((m, o) => IA.chiedi(m, 'genera', o)), opzioni = { maxOut, tronca: false, prudente: true,
                     archetipo: l.specifica.archetipo ? String(l.specifica.archetipo) : undefined };
                 const battito = setInterval(() => { CodaQuiz.rinnovaLease(account, proprietario, Date.now(), 120000).catch(e => console.warn('CodaQuizRunner: rinnovo lease fallito', e)); }, 30000);
@@ -2573,7 +2576,7 @@ const CodaQuizRunner = (() => {
             }
             await caricaChunk('quiz-cervello.js', () => typeof CervelloQuiz !== 'undefined');
             const sp = l.specifica, archetipo = sp.archetipo ? String(sp.archetipo) : undefined, lid = l.id;
-            const gia = [...(l.risultati || []), ...(l.revisioni || []).map(x => x.domanda), ...(l.revisioniStoriche || []).map(x => x.domanda)].map(q => String(q.domanda || '')).filter(Boolean);
+            const gia = [...(l.risultati || []), ...(l.revisioni || []).map(x => x.domanda), ...(l.revisioniStoriche || []).map(x => x.domanda)].map(q => String(q.domanda || '')).concat((l.checkpoint || []).flatMap(x => x.cantiere || [])).filter(Boolean);
             chiaveLotto = n + '|' + pagine.map(p => p.n + ':' + p.testo.length).join(',');
             const tenute = daRivedere.get(lid);
             daRivedere.delete(lid);
@@ -2581,8 +2584,8 @@ const CodaQuizRunner = (() => {
             const battito = setInterval(() => { CodaQuiz.rinnovaLease(account, proprietario, Date.now(), 120000).catch(e => console.warn('CodaQuizRunner: rinnovo lease fallito', e)); }, 30000);
             let g;
             try {
-                g = await CervelloQuiz.daPagine({ materia: String(sp.materia || 'Studio'), argomento: String(sp.argomento || sp.materia || 'contenuto fornito'), extra: [sp.step, sp.microstep].filter(Boolean).join(' · '),
-                    nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, pagine, maxOut, budgetPrompt: piano?.caratteri, riprendi,
+                g = await CervelloQuiz.daPagine({ materia: String(sp.materia || 'Studio'), argomento: String(sp.argomento || sp.materia || 'contenuto fornito'), extra: indicazioni(sp), categoria: sp.categoria,
+                    nome: String(sp.fileNome || l.sorgente.id), id: String(sp.fileId || l.sorgente.id), n, gia, pagine, unita: pagineDelLavoro(l), maxOut, budgetPrompt: piano?.caratteri, riprendi,
                     chiama: d.chiama ? (m, fase, o) => d.chiama(m, { ...o, archetipo, fase }) : undefined }, d.passo || (() => undefined));
             }
             finally {
@@ -2592,7 +2595,7 @@ const CodaQuizRunner = (() => {
             const aRisultato = (x, i) => ({ id: 'cv-' + lid.slice(-8) + '-' + (batch + 1) + '-' + (i + 1), motore: 'cervello', tipo: x.t === 'fill' ? 'completamento' : 'mcq', livello: x.lv,
                 domanda: String(x.q).trim(), opzioni: x.t === 'mcq' ? x.o.map((v) => String(v).trim()) : undefined, esatta: x.t === 'mcq' ? 0 : undefined,
                 risposte: x.t === 'fill' ? (x.a || []).map(String) : undefined, show: x.show, passi: (x.e || []).map(String), spiegazione: (x.e || []).map(String).join('\n'),
-                spiegazioneDistrattori: (x.ew || []).map(String), citazioni: x.cit, fonte: String(x.cit?.[0]?.f || x.r || ''), applicazione: x.applicazione, sottoStep: micro, prov: x._da });
+                spiegazioneDistrattori: (x.ew || []).map(String), citazioni: x.cit, fonte: String(x.cit?.[0]?.f || x.r || ''), applicazione: x.applicazione, sottoStep: micro, categoria: x.cat === 'R' ? 'raffinamento' : 'prioritaria', prov: x._da });
             const nuove = [], mot = g.misure.filter(m => m.fase === 'esito').pop()?.motivi;
             for (const q of g.pronte.map(aRisultato))
                 if ((l.risultati || []).concat(nuove).some(y => CodaQuizQualita.gemella(q, y))) {
@@ -2602,7 +2605,7 @@ const CodaQuizRunner = (() => {
                 else
                     nuove.push(q);
             const salvato = await CodaQuiz.salvaCervello(account, l.id, { id: 'cv-' + (batch + 1) + '-' + n + '-r' + (l.rigenerazioni || 0), da: fatti + 1, richieste: n, ottenute: nuove.length,
-                provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora(), misure: g.misure }, nuove, g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x, g.pronte.length + i), motivo: m })), totale, ora());
+                provider: g.provider.join(' + '), modello: g.modelli.join(' + '), salvatoIl: ora(), misure: g.misure, cantiere: g.cantiere }, nuove, g.sospese.map(([x, m], i) => ({ domanda: aRisultato(x, g.pronte.length + i), motivo: m })), totale, ora());
             if (salvato.stato === 'in_pausa' || salvato.stato === 'annullato')
                 return { esito: 'vuoto', lavoro: salvato.stato === 'in_pausa' ? await CodaQuizQualita.innestaUnita(salvato) : salvato };
             if (salvato.stato === 'completato')
@@ -2628,12 +2631,34 @@ const CodaQuizRunner = (() => {
                 : { esito: 'vuoto', lavoro: salvato };
         }
         finally {
-            CodaQuiz.sveglia('lotto', false);
-            await CodaQuiz.rilasciaLease(account, proprietario).catch(e => console.warn('CodaQuizRunner: rilascio lease fallito', e));
+            const resta = (passiInVolo.get(chiaveVolo) || 1) - 1;
+            if (resta)
+                passiInVolo.set(chiaveVolo, resta);
+            else {
+                passiInVolo.delete(chiaveVolo);
+                CodaQuiz.sveglia('lotto', false);
+                await CodaQuiz.rilasciaLease(account, proprietario).catch(e => console.warn('CodaQuizRunner: rilascio lease fallito', e));
+            }
         }
     }
-    return { specifica, confini, rimescolato, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
-        creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza };
+    async function avanzaN(account, proprietario = CodaQuiz.proprietarioTab(), d = {}) {
+        const p = d.paralleli ?? (d.chiama ? 1 : IA.paralleli), ora = (d.ora || (() => Date.now()))();
+        const dovuti = p > 1 ? (await CodaQuiz.lista(account)).filter(x => (!d.soloLavori || d.soloLavori.includes(x.id)) && x.stato === 'in_coda'
+            && (x.prossimoTentativoIl === null || x.prossimoTentativoIl <= ora)).length : 1;
+        const k = Math.max(1, Math.min(p, dovuti));
+        if (k === 1)
+            return CodaQuizRunner.avanza(account, proprietario, d);
+        const tutti = await Promise.all(Array.from({ length: k }, (_, i) => new Promise(r => setTimeout(r, i * 400)).then(() => CodaQuizRunner.avanza(account, proprietario, d))
+            .catch((e) => ({ esito: 'rimandato', errore: String(e instanceof Error ? e.message : e), transitorio: true }))));
+        return { ...sceltoTra(tutti), tutti };
+    }
+    function sceltoTra(tutti) {
+        const primo = (es) => tutti.find(x => x.esito === es);
+        return primo('completato') || primo('checkpoint') || tutti.filter(x => x.esito === 'rimandato').sort((a, b) => (a.prossimoTentativoIl || 0) - (b.prossimoTentativoIl || 0))[0]
+            || tutti.find(x => x.esito === 'vuoto' && x.lavoro) || primo('vuoto') || primo('occupato') || tutti[0];
+    }
+    return { specifica, indicazioni, confini, rimescolato, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
+        creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza, avanzaN, sceltoTra };
 })();
 
 const CodaQuizUI = (() => {
@@ -2763,7 +2788,7 @@ const CodaQuizUI = (() => {
         const libri = libriScelta(), senzaLibro = () => pianoScelto ? 'Le fonti del piano' : 'Nessun libro: testo o PDF qui sotto';
         const libro = campoLibro(libriScelta, '', { vuota: senzaLibro(), etichetta: 'Libro della Biblioteca da cui generare il quiz' });
         libro.hidden = !libri.length;
-        const senza = h('details.cq-senza', { open: !libri.length }, h('summary', null, 'Senza libro: incolla il testo o scegli un PDF'), testo, pdf);
+        const senza = h('details.cq-senza', { open: !libri.length }, h('summary', null, 'Senza libro: incolla il testo o scegli un PDF'), testo, chipFile(pdf, 'Scegli i PDF'));
         libro.addEventListener('change', () => { if (!libro.value && !pianoScelto)
             senza.open = true; });
         const aMano = h('div.chips', null, step, microstep), dalPiano = h('p.piccolo.tenue', { hidden: true }, 'Step e microstep vengono dal piano: scegli le unità qui sopra.');
@@ -2816,7 +2841,7 @@ const CodaQuizUI = (() => {
             return pianoQuantita;
         }
         const calcolaBtn = h('button.chip', { type: 'button', 'aria-label': 'Calcola proposta quantità', onclick: calcolaProposta }, 'Calcola proposta');
-        const opzioni = () => ({ quantita: Number(quantita.value), materia: materia.value, argomento: argomento.value, step: step.value, microstep: idsMicrostep()[0] || microstep.value, ...(pianoScelto ? { pianoId: pianoScelto.id } : {}) });
+        const opzioni = () => ({ quantita: Number(quantita.value), materia: materia.value, argomento: argomento.value, step: step.value, microstep: idsMicrostep()[0] || microstep.value, categoria: CategoriaQuiz.attuale(), ...(pianoScelto ? { pianoId: pianoScelto.id } : {}) });
         const sospesa = (r) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
         const GIRI = 3;
         function codaRivedere(l) {
@@ -2901,7 +2926,7 @@ const CodaQuizUI = (() => {
                     l = await CodaQuiz.riprendi(account, l.id);
                     QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]'));
                 }
-                stato.textContent = 'Generazione in corso: il router AI gestisce la quota.';
+                stato.textContent = IA.paralleli > 1 ? 'Generazione in corso con Claude: ' + IA.paralleli + ' lavori insieme al massimo.' : 'Generazione in corso: il router AI gestisce la quota.';
                 const finiti = new Set();
                 while (elenco.isConnected) {
                     inizioLotto = Date.now();
@@ -2909,7 +2934,7 @@ const CodaQuizUI = (() => {
                     faseUnita = '';
                     attesaFino = 0;
                     const soloLavori = (await CodaQuiz.lista(account)).filter(diCoda).map(x => x.id);
-                    const r = await CodaQuizRunner.avanza(account, undefined, { soloLavori, ...(esame ? { passo: (x) => { segnaFase(x); void CodaQuiz.lista(account).then(disegnaHud); } } : {}) });
+                    const r = await CodaQuizRunner.avanzaN(account, undefined, { soloLavori, ...(esame ? { passo: (x) => { segnaFase(x); void CodaQuiz.lista(account).then(disegnaHud); } } : {}) });
                     if (r.esito === 'checkpoint' || r.esito === 'completato')
                         tempiLotto.push(Date.now() - inizioLotto);
                     await disegna();
@@ -3081,12 +3106,13 @@ const CodaQuizUI = (() => {
                 stato.textContent = String(e instanceof Error ? e.message : e);
             }
         };
-        const qta = [h('div.chips', null, modalita, quantita, intensita, calcolaBtn),
+        const catSel = CategoriaQuiz.selettore();
+        const qta = [h('div.chips', null, modalita, quantita, intensita, calcolaBtn), h('div.chips', null, catSel),
             h('p.piccolo.tenue', null, 'La proposta copre tutto: ogni microstep ha il suo lavoro.')];
         const riassunto = h('summary'), testoQta = () => { riassunto.textContent = 'Quantità: ' + (modalita.value === 'manuale' ? quantita.value + ' domande' : 'automatica') + ', ' + intensita.selectedOptions[0].text.toLowerCase(); };
         [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta));
         testoQta();
-        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'), h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano, h('div.chips', null, materia.el, argomento), aMano, ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], proposta, qta[1]]), senza, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
+        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'), h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano, h('div.chips', null, materia.el, argomento), aMano, ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], qta[1], proposta, qta[2]]), senza, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
         if (esame) {
             avanzate.open = true;
             avanzate.append(aiRiga, stato, h('h3', null, 'Coda locale'), elenco);
@@ -3136,7 +3162,10 @@ const CodaQuizUI = (() => {
                 }
                 const tot = L.filter(l => l.stato !== 'annullato').length, pronte = L.filter(l => l.stato === 'completato').length;
                 pillolaCoda('Coda in corso · ' + pronte + '/' + tot + ' unità', true);
-                const r = await CodaQuizRunner.avanza(acc, undefined, { soloLavori: ids });
+                const r = await CodaQuizRunner.avanzaN(acc, undefined, { soloLavori: ids });
+                for (const x of r.tutti || [])
+                    if (x.esito === 'completato' && x.lavoro)
+                        fatti.add(x.lavoro.id);
                 if (r.esito === 'checkpoint')
                     continue;
                 if (r.esito === 'completato') {
@@ -4679,6 +4708,9 @@ const PianificazioneQuiz = (() => {
             o.fileId = String(x.fileId);
         if (x.nomeFile)
             o.nomeFile = String(x.nomeFile);
+        const lv = numero(x.livelliRichiesti, 4);
+        if (lv >= 3)
+            o.livello = lv;
         return o;
     }
     function calcola(r) {
@@ -4784,7 +4816,7 @@ const ProfiliAI = (() => {
 })();
 
 const QuoteUI = (() => {
-    const nomi = { groq: 'Groq', gemini: 'Gemini', cohere: 'Cohere' };
+    const nomi = { groq: 'Groq', gemini: 'Gemini' };
     const STATI = { configurato: 'pronto', disponibile: 'funziona', guardia_85: 'quasi al limite', cooldown: 'in pausa', non_raggiungibile: 'non raggiungibile',
         esaurito: 'quota finita', senza_chiave: 'senza chiave', autenticazione_fallita: 'chiave rifiutata', errore_temporaneo: 'guasto momentaneo' };
     const ora = (n) => n ? new Date(n).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
@@ -4910,7 +4942,6 @@ const StrumentiQuiz = (() => {
             return [];
         }
     }
-    const LV_NUM = { Sbarramento: 1, Completamento: 1, Applicativo: 2, Trabocchetto: 3, Problema: 4 };
     function datiDossier(nome, codice) {
         const ms = MasterPrompt.slug(nome), cod = codice.toLowerCase();
         const testi = new Map();
@@ -4924,7 +4955,8 @@ const StrumentiQuiz = (() => {
             const qid = s.id.replace(/^sq-/, ''), d = testi.get(qid), nr = s.neuro;
             stat.push({ qid, sk: s.sk, n: s.n || 0, ok: s.ok || 0, scelte: s.scelte, testo: d ? d.q : undefined,
                 caso: nr && nr.ultimoCaso, tag: nr && nr.tag, ease: nr && nr.ease, reps: nr && nr.reps,
-                livello: d ? (d.bloomLevel || LV_NUM[d.lv]) : undefined, aperta: d && d.t === 'risposta_aperta_rubrica' ? true : undefined,
+                livello: d ? Neuro.bloom(d) : undefined,
+                aperta: d && d.t === 'risposta_aperta_rubrica' ? true : undefined,
                 log: (s.confidenceLog || []).map(t => ({ ts: t.ts, corretto: t.corretto, certezza: t.livelloCertezza, ms: t.tempoRispostaMs })) });
         }
         const oggiY = ymd(new Date()), t0 = Date.parse(oggiY + 'T00:00:00');
@@ -5110,6 +5142,8 @@ const StrumentiQuiz = (() => {
                 return;
             }
             nota.textContent = 'Carico la pagina ' + pdf + '…';
+            const sk = h('span.scheletro.blocco', { 'aria-hidden': 'true' });
+            tela.before(sk);
             try {
                 let b = x.f.file || blobLibro.get(x.f.id);
                 if (!b) {
@@ -5130,7 +5164,9 @@ const StrumentiQuiz = (() => {
                     tela.width = vp.width;
                     tela.height = vp.height;
                     tela.style.width = vp.width / dpr + 'px';
+                    sk.remove();
                     tela.hidden = false;
+                    arrivato(tela);
                     await pag.render({ canvasContext: tela.getContext('2d'), viewport: vp }).promise;
                     nota.textContent = 'Pagina ' + pdf + ' del PDF: quale numero è stampato (in alto o in basso)?';
                 }
@@ -5141,6 +5177,9 @@ const StrumentiQuiz = (() => {
             catch (e) {
                 nota.textContent = '⚠️ Pagina non mostrata: ' + (e instanceof Error ? e.message : String(e));
                 tela.hidden = true;
+            }
+            finally {
+                sk.remove();
             }
         }
         function foglioPagine(g, esito) {
@@ -5253,7 +5292,7 @@ const StrumentiQuiz = (() => {
         }
         const nomiNoti = () => [...gruppi.flatMap(g => g.files), ...altri.slide, ...altri.guide, ...altri.quiz, ...altri.indici, ...altri.vietati].map(f => f.name)
             .concat(incollate.value.split('\n').map(x => x.trim()).filter(Boolean));
-        const el = h('div.fonti', null, h('button.btn.neutro', { type: 'button', onclick: () => { cercaDrive(); } }, '🔎 Cerca materiale su Drive'), stato, elenco, h('details', { open: (!Drive.pronto && !!iniziali) || undefined }, h('summary', null, '📎 Fonti senza Drive (nomi dei file da allegare all\'AI)'), h('p.piccolo.tenue', null, 'Scrivi un nome per riga o scegli i file: l\'app legge solo il nome, i file li alleghi tu alla chat dell\'AI.'), incollate, daFile, h('p.piccolo.tenue', null, '📏 Misura le pagine di un libro dal dispositivo: l\'app legge i numeri di pagina del PDF qui (il file non viene salvato né inviato).'), daPdf));
+        const el = h('div.fonti', null, h('button.btn.neutro', { type: 'button', onclick: () => { cercaDrive(); } }, '🔎 Cerca materiale su Drive'), stato, elenco, h('details', { open: (!Drive.pronto && !!iniziali) || undefined }, h('summary', null, '📎 Fonti senza Drive (nomi dei file da allegare all\'AI)'), h('p.piccolo.tenue', null, 'Scrivi un nome per riga o scegli i file: l\'app legge solo il nome, i file li alleghi tu alla chat dell\'AI.'), incollate, chipFile(daFile, 'Scegli i file'), h('p.piccolo.tenue', null, 'Misura le pagine di un libro dal dispositivo: l\'app legge i numeri di pagina del PDF qui (il file non viene salvato né inviato).'), chipFile(daPdf, 'Scegli i PDF')));
         return { el, valori, nomiNoti };
     }
     function regoleDossier(nome, codice, stepV, nomiFile, escl = escluseLette()) {

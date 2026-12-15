@@ -140,7 +140,7 @@ const AiClaude = (() => {
         return out;
     }
     function mascotte() {
-        return h('label.interruttore', null, h('input', { type: 'checkbox', checked: !!ls('imc-mascotte'), 'aria-label': 'Mascotte assistente (prova)',
+        return h('label.interruttore', null, h('input', { type: 'checkbox', checked: mascotteAccesa(), 'aria-label': 'Mascotte assistente',
             onchange: (e) => { const si = e.target.checked; void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => Mascotte.imposta(si)); } }), h('span'));
     }
     function campo(url) {
@@ -209,7 +209,7 @@ const AiClaude = (() => {
             }
             catch (_) { } segna(); } });
         segna();
-        return h('details.chiave-ai.chiave-claude', { open: true }, h('summary', null, 'Claude (Anthropic)', st), h('div.tenue.piccolo', null, 'A pagamento sul tuo account Anthropic: platform.claude.com › API Keys. Con la chiave, spiegazioni, quiz e assistente usano Claude. La chiave resta solo su questo dispositivo: non viene mai copiata su Drive. Costo indicativo con Opus 5.5: una spiegazione circa 2 centesimi, 10 domande di quiz circa 15-20 centesimi.'), riga('Chiave Claude', inp), riga('Modello', sel), riga('Tetto di spesa al giorno ($)', lim), spesa, riga('Mascotte assistente (prova)', mascotte()), h('div.bottoni', null, h('button.btn', { onclick: incolla, 'aria-label': 'Incolla chiave Claude' }, 'Incolla chiave'), h('button.btn.neutro', { onclick: salva, 'aria-label': 'Salva chiave Claude' }, 'Salva'), h('button.btn.neutro', { onclick: prova, 'aria-label': 'Prova chiave Claude' }, 'Prova'), h('button.btn.neutro.pericolo', { onclick: elimina, 'aria-label': 'Elimina chiave Claude' }, 'Elimina')), esito);
+        return h('details.chiave-ai.chiave-claude', { open: true }, h('summary', null, 'Claude (Anthropic)', st), h('div.tenue.piccolo', null, 'A pagamento sul tuo account Anthropic: platform.claude.com › API Keys. Con la chiave, spiegazioni, quiz e assistente usano Claude. La chiave resta solo su questo dispositivo: non viene mai copiata su Drive. Costo indicativo con Opus 5.5: una spiegazione circa 2 centesimi, 10 domande di quiz circa 15-20 centesimi.'), riga('Chiave Claude', inp), riga('Modello', sel), riga('Tetto di spesa al giorno ($)', lim), spesa, riga('Mascotte assistente', mascotte()), h('div.bottoni', null, h('button.btn', { onclick: incolla, 'aria-label': 'Incolla chiave Claude' }, 'Incolla chiave'), h('button.btn.neutro', { onclick: salva, 'aria-label': 'Salva chiave Claude' }, 'Salva'), h('button.btn.neutro', { onclick: prova, 'aria-label': 'Prova chiave Claude' }, 'Prova'), h('button.btn.neutro.pericolo', { onclick: elimina, 'aria-label': 'Elimina chiave Claude' }, 'Elimina')), esito);
     }
     return { invia, campo, uso, get attiva() { return !!chiave(); } };
 })();

@@ -31,52 +31,63 @@ const MappaConcetti = (() => {
         return radici;
     }
     const nrm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\.[a-z0-9]{2,4}$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
-    function padronanza(l) {
-        const v = l.indice || [], nomi = new Set([l.nome, ...l.pdf.map(p => p.nome)].map(nrm)), con = typeof Concetti !== 'undefined';
-        const pdf = (p) => l.mappa && typeof MappaPagine !== 'undefined' ? MappaPagine.aPdf(l.mappa, p) : typeof p === 'number' ? p : /^\d+$/.test(String(p)) ? +p : null;
-        const da = v.map(x => pdf(x.pagina)), conti = v.map(() => [0, 0]), mem = v.map(() => new Set());
+    const aPdf = (l, p) => l.mappa && typeof MappaPagine !== 'undefined' ? MappaPagine.aPdf(l.mappa, p) : typeof p === 'number' ? p : /^\d+$/.test(String(p)) ? +p : null;
+    const voceDi = (da, p) => { let k = -1; da.forEach((x, i) => { if (x != null && x <= p && (k < 0 || da[k] <= x))
+        k = i; }); return k; };
+    function citate(l) {
+        const nomi = new Set([l.nome, ...l.pdf.map(p => p.nome)].map(nrm)), con = typeof Concetti !== 'undefined', da = (l.indice || []).map(x => aPdf(l, x.pagina)), out = [];
         for (const { d, sk } of ArchivioQuiz.locali()) {
-            const s = Stato.prendi('sq-' + d.id), cc = con && d.concetto ? 'mem-con-' + Carte.hash(Concetti.chiave(sk, d.concetto)) : '';
-            if ((!s || s.deleted || !s.n) && !cc)
-                continue;
-            for (const c of d.cit || []) {
-                const m = /\bpp?\.\s*(\d+)/i.exec(String(c.f || ''));
-                if (!m || !nomi.has(nrm(String(c.f).split(/[,(]/)[0])))
+            const s = Stato.prendi('sq-' + d.id), c = String(d.concetto || '').replace(/\s+/g, ' ').trim(), cc = con && c ? 'mem-con-' + Carte.hash(Concetti.chiave(sk, c)) : '';
+            for (const x of d.cit || []) {
+                const m = /\bpp?\.\s*(\d+)/i.exec(String(x.f || ''));
+                if (!m || !nomi.has(nrm(String(x.f).split(/[,(]/)[0])))
                     continue;
-                const p = +m[1];
-                let k = -1;
-                da.forEach((x, i) => { if (x != null && x <= p && (k < 0 || da[k] <= x))
-                    k = i; });
-                if (k < 0)
-                    continue;
-                if (s && !s.deleted && s.n) {
-                    conti[k][0] += s.ok;
-                    conti[k][1] += s.n;
-                }
-                if (cc)
-                    mem[k].add(cc);
+                out.push({ k: voceDi(da, +m[1]), pf: +m[1], s: s && !s.deleted && s.n ? s : undefined, cc, con: c.slice(0, 120) });
                 break;
             }
         }
-        const out = new Map(), g = ymd(new Date());
-        conti.forEach(([ok, n], i) => {
-            const fsrs = con ? [...mem[i]].map(id => Stato.prendi(id)).filter((m) => !!m && !m.deleted).map(m => Concetti.stato(m, g)).filter(x => x.stato !== 'non_verificato') : [];
-            if (fsrs.length) {
-                out.set(i, Concetti.insieme(fsrs).stato);
-                return;
+        return out;
+    }
+    function misura(q) {
+        const g = ymd(new Date()), fsrs = typeof Concetti !== 'undefined' ? [...new Set(q.map(x => x.cc).filter(Boolean))].map(id => Stato.prendi(id))
+            .filter((m) => !!m && !m.deleted).map(m => Concetti.stato(m, g)).filter(x => x.stato !== 'non_verificato') : [];
+        if (fsrs.length)
+            return Concetti.insieme(fsrs).stato;
+        let ok = 0, n = 0;
+        for (const x of q)
+            if (x.s) {
+                ok += x.s.ok;
+                n += x.s.n;
             }
-            const a = n ? ok / n : -1;
-            out.set(i, a < 0 ? 'non_verificato' : a < .5 ? 'da_studiare' : a < .7 ? 'da_consolidare' : a < .85 ? 'in_consolidamento' : 'consolidato');
-        });
+        const a = n ? ok / n : -1;
+        return a < 0 ? 'non_verificato' : a < .5 ? 'da_studiare' : a < .7 ? 'da_consolidare' : a < .85 ? 'in_consolidamento' : 'consolidato';
+    }
+    function padronanza(l) {
+        const per = (l.indice || []).map(() => []);
+        for (const x of citate(l))
+            if (x.k >= 0 && (x.s || x.cc))
+                per[x.k].push(x);
+        return new Map(per.map((q, i) => [i, misura(q)]));
+    }
+    function concetti(l) {
+        const out = new Map();
+        for (const x of citate(l)) {
+            const key = nrm(x.con + ' ');
+            if (!key)
+                continue;
+            const c = out.get(key) || { t: x.con, k: x.k, pf: x.pf, q: [] };
+            c.q.push(x);
+            if (x.pf < c.pf) {
+                c.pf = x.pf;
+                c.k = x.k;
+            }
+            out.set(key, c);
+        }
         return out;
     }
     const pronto = () => typeof Concetti === 'undefined' && Stato.tutti('memoria').some(m => !m.deleted && String(m.er || '').startsWith('con:'))
         ? caricaMotoreStudio().catch(() => undefined) : Promise.resolve();
     const segno = (s) => s === 'non_verificato' ? null : h('span.mc-segno', { 'data-stato': s, title: NOME[s], 'aria-label': NOME[s], style: { color: COL[s] } }, ICO[s]);
-    function statoDi(n, st) {
-        const tutti = [n.i >= 0 ? st.get(n.i) : null, ...n.figli.map(f => statoDi(f, st))].filter((x) => !!x && x !== 'non_verificato');
-        return tutti.length ? tutti.sort((a, b) => DEBOLE.indexOf(a) - DEBOLE.indexOf(b))[0] : 'non_verificato';
-    }
     function simile(a, b) {
         const x = nrm(a), y = nrm(b);
         if (!x)
@@ -94,83 +105,100 @@ const MappaConcetti = (() => {
             }
         return d[x.length][y.length] <= Math.max(1, Math.floor(y.length * .2));
     }
-    function scegliBuchi(rad, st) {
-        const voci = [];
-        const visita = (n) => { if (n.i >= 0)
-            voci.push(n); n.figli.forEach(visita); };
-        rad.forEach(visita);
-        const k = Math.min(MAX_BUCHI, Math.max(1, Math.round(voci.length * .3)));
-        return new Set(voci.map((n, j) => ({ n, r: DEBOLE.indexOf(st.get(n.i)), o: (j * 7919) % voci.length })).sort((a, b) => a.r - b.r || a.o - b.o).slice(0, k).map(x => x.n.i));
-    }
-    function inRipasso(l, voci) {
-        if (!voci.length)
-            return;
-        if (!Stato.prendi('mz-mappe'))
-            Stato.salva({ id: 'mz-mappe', type: 'mazzo', updatedAt: 0, nome: '🗺️ Mappe dei libri' }, true);
-        const idM = 'mz-mp-' + Carte.hash(l.id), nome = '🗺️ ' + l.nome, m = Stato.prendi(idM);
-        if (!m || m.nome !== nome)
-            Stato.salva({ ...(m || {}), id: idM, type: 'mazzo', updatedAt: 0, nome, padre: 'mz-mappe' }, true);
-        Carte.riempi(idM, voci.map(x => ({ ...x, tag: 'mappa' })));
-    }
-    function apri(id, completa = false, az) {
-        const l = Stato.prendi(id);
-        if (!l || !(l.indice || []).length) {
-            avviso('Estrai prima l’indice del libro: la mappa nasce da lì.');
-            return;
-        }
-        const rad = albero(l.indice), st = padronanza(l), corpo = h('div.mc');
-        let buchi = completa ? scegliBuchi(rad, st) : null;
-        const risposte = new Map();
-        const riga = (n) => {
-            const s = statoDi(n, st), buco = !!buchi && n.i >= 0 && buchi.has(n.i);
-            let campo = null;
-            if (buco) {
-                campo = h('input', { type: 'text', autocomplete: 'off', 'aria-label': 'Argomento ' + (n.num || 'senza numero') });
-                risposte.set(n.i, campo);
-            }
-            const tocca = !buchi && n.i >= 0 && az ? (e) => apriMenuLungo(e.currentTarget, MenuLungo.argomento(l, n.i, () => az.apri(n.i), () => az.correggi(n.i))
-                .map(x => ({ ...x, f: () => { fg.chiudi(); x.f(); } })), n.titolo || n.num) : null;
-            return h('li', null, h((tocca ? 'button' : 'div') + '.mc-nodo' + (buco ? '.mc-buco' : ''), { type: tocca ? 'button' : null, onclick: tocca, 'data-i': n.i >= 0 ? String(n.i) : null, 'data-stato': s, title: NOME[s], style: { borderLeftColor: COL[s] } }, h('span.mc-ico', { style: { color: COL[s] }, 'aria-hidden': 'true' }, ICO[s]), n.num && (n.i >= 0 || !n.titolo) ? h('span.mc-num', null, n.num) : null, campo || (n.titolo ? h('span.mc-t', null, n.titolo) : null)), n.figli.length ? h('ul', null, n.figli.map(riga)) : null);
+    const debole = (t) => { const x = t.filter((s) => !!s && s !== 'non_verificato'); return x.length ? x.sort((a, b) => DEBOLE.indexOf(a) - DEBOLE.indexOf(b))[0] : 'non_verificato'; };
+    const delLibro = (id) => Stato.tutti('mappa').filter(m => !m.deleted && m.fonte && m.fonte.libro === id && m.fonte.indice).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+    const numero = (p) => typeof p === 'number' ? p : /^\s*\d+\s*$/.test(String(p)) ? +p : undefined;
+    function daLibro(l) {
+        const nodi = [{ id: 'n1', t: l.nome.slice(0, 200), padre: null }], rad = albero(l.indice || []);
+        let k = 1;
+        const molti = (l.indice || []).length > 15;
+        const metti = (n, padre, liv) => {
+            const x = { id: 'n' + (++k), t: (n.titolo || n.num).slice(0, 200), padre }, p = n.i >= 0 ? numero(l.indice[n.i].pagina) : undefined;
+            if (p)
+                x.p = p;
+            if (molti && liv === 0 && n.figli.length)
+                x.chiuso = 1;
+            nodi.push(x);
+            n.figli.forEach(f => metti(f, x.id, liv + 1));
         };
-        const controlla = () => {
-            const voce = new Map(), padre = new Map();
-            const visita = (n, p) => { if (n.i >= 0) {
-                voce.set(n.i, n);
-                padre.set(n.i, p);
-            } n.figli.forEach(f => visita(f, n)); };
-            rad.forEach(n => visita(n, null));
-            const sbagliate = [];
-            let giuste = 0;
-            risposte.forEach((campo, i) => {
-                const n = voce.get(i), p = padre.get(i), bene = simile(campo.value, n.titolo);
-                if (bene)
-                    giuste++;
+        rad.forEach(n => metti(n, 'n1', 0));
+        return { id: 'mp-' + uid(), type: 'mappa', updatedAt: 0, titolo: l.nome.slice(0, 200), nodi, legami: [], fonte: { libro: l.id, indice: 1 }, creato: ymd(new Date()) };
+    }
+    const stamp = (l, pf) => l.mappa && typeof MappaPagine !== 'undefined' ? numero(MappaPagine.aStampata(l.mappa, pf)) : pf;
+    function aggiungiConcetti(m, l) {
+        const c = concetti(l), ci = new Set(m.nodi.map(n => n.con).filter(Boolean)), molti = c.size > 15;
+        let k = m.nodi.reduce((a, n) => Math.max(a, +n.id.slice(1) || 0), 0), nuovi = 0;
+        for (const [key, x] of [...c].sort((a, b) => a[1].k - b[1].k || a[1].pf - b[1].pf)) {
+            if (ci.has('c:' + key))
+                continue;
+            let padre = m.nodi[0].id;
+            if (x.k >= 0) {
+                const v = l.indice[x.k], vk = 'v:' + nrm(v.capitolo + ' '), n = m.nodi.find(y => y.con === vk);
+                if (n)
+                    padre = n.id;
                 else {
-                    const fr = p ? p.figli : rad, k = fr.indexOf(n), nome = (x) => x && (x.titolo || x.num), prima = nome(fr[k - 1]), dopo = nome(fr[k + 1]);
-                    sbagliate.push({ f: '🗺️ «' + l.nome + '»' + (p ? ', in «' + (p.titolo || p.num) + '»' : '') + ': quale argomento ' + (n.num ? '(' + n.num + ') ' : '')
-                            + (prima && dopo ? 'sta tra «' + prima + '» e «' + dopo + '»' : prima ? 'viene dopo «' + prima + '»' : dopo ? 'viene prima di «' + dopo + '»' : 'apre il libro') + '?', r: n.titolo });
+                    const y = { id: 'n' + (++k), t: String(v.capitolo).replace(/^\s*\d{1,3}(\.\d{1,3})*\.?\s+/, '').trim().slice(0, 200) || String(v.capitolo).trim(), padre, con: vk }, p = numero(v.pagina);
+                    if (p)
+                        y.p = p;
+                    if (molti)
+                        y.chiuso = 1;
+                    m.nodi.push(y);
+                    padre = y.id;
                 }
-                campo.replaceWith(h('span.mc-t', null, (bene ? '✔ ' : '✘ ') + n.titolo + (bene || !campo.value.trim() ? '' : ' (hai scritto «' + campo.value.trim() + '»)')));
-            });
-            inRipasso(l, sbagliate);
-            const tot = risposte.size;
-            risposte.clear();
-            const esito = h('p.mc-esito', { role: 'status' }, giuste + ' su ' + tot + ' giuste.' + (sbagliate.length ? ' ' + plurale(sbagliate.length, 'argomento è andato', 'argomenti sono andati') + ' nel ripasso (Flashcard › 🗺️ Mappe dei libri).' : ' Ottimo, niente da ripassare.'));
-            bottoni.replaceChildren(h('button.btn.neutro', { type: 'button', onclick: () => { buchi = null; disegna(); } }, 'Mostra tutta la mappa'));
-            corpo.insertBefore(esito, bottoni);
-        };
-        const bottoni = h('div.bottoni');
-        const disegna = () => {
-            risposte.clear();
-            const usati = new Set();
-            st.forEach(s => usati.add(s));
-            bottoni.replaceChildren(buchi
-                ? h('button.btn', { type: 'button', onclick: controlla }, 'Controlla')
-                : h('button.btn', { type: 'button', onclick: () => { buchi = scegliBuchi(rad, st); disegna(); } }, 'Completa la mappa'), ...(buchi ? [h('button.btn.neutro', { type: 'button', onclick: () => { buchi = null; disegna(); } }, 'Mostra tutta la mappa')] : []));
-            corpo.replaceChildren(h('p.tenue.piccolo', null, buchi ? 'Scrivi gli argomenti mancanti, poi tocca «Controlla»: quelli sbagliati vanno nel ripasso.' : 'Gli argomenti dell’indice, colorati da come vanno i quiz sulle loro pagine.'), h('div.pad-legenda.mc-legenda', null, DEBOLE.filter(s => usati.has(s)).map(s => h('span', null, h('span', { style: { color: COL[s] } }, ICO[s] + ' '), NOME[s]))), bottoni, h('ul.mc-albero', null, rad.map(riga)));
-        };
-        disegna();
-        const fg = foglio({ titolo: 'Mappa di «' + l.nome + '»', corpo, senzaBozza: true });
+            }
+            const z = { id: 'n' + (++k), t: x.t, padre, con: 'c:' + key }, p = stamp(l, x.pf);
+            if (p)
+                z.p = p;
+            m.nodi.push(z);
+            nuovi++;
+        }
+        return nuovi;
     }
-    return { albero, padronanza, pronto, segno, simile, apri };
+    const delConcetti = (id) => Stato.tutti('mappa').filter(m => !m.deleted && m.fonte && m.fonte.libro === id && m.fonte.concetti).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+    function daConcetti(l) {
+        const t = ('Concetti · ' + l.nome).slice(0, 200);
+        const m = { id: 'mp-' + uid(), type: 'mappa', updatedAt: 0, titolo: t, nodi: [{ id: 'n1', t, padre: null }], legami: [], fonte: { libro: l.id, concetti: 1 }, creato: ymd(new Date()) };
+        return aggiungiConcetti(m, l) ? m : null;
+    }
+    function stati(m, l) {
+        const st = padronanza(l), da = (l.indice || []).map(x => aPdf(l, x.pagina)), out = new Map(), c = m.nodi.some(n => n.con) ? concetti(l) : null;
+        const giro = (n) => {
+            const q = n.p != null ? aPdf(l, n.p) : null, k = q != null ? voceDi(da, q) : -1, x = c && n.con && n.con.startsWith('c:') ? c.get(n.con.slice(2)) : undefined;
+            const s = debole([x ? misura(x.q) : k >= 0 ? st.get(k) || null : null, ...m.nodi.filter(f => f.padre === n.id).map(giro)]);
+            out.set(n.id, s);
+            return s;
+        };
+        const r = m.nodi.find(n => n.padre === null);
+        if (r)
+            giro(r);
+        return out;
+    }
+    const soloNumero = (t) => /^(capitolo\s+)?\d{1,3}(\.\d{1,3})*\.?$/i.test(t.trim());
+    function buchi(m, st) {
+        const voci = m.nodi.filter(n => n.padre !== null && n.t.trim() && !soloNumero(n.t));
+        const k = Math.min(MAX_BUCHI, Math.max(1, Math.round(voci.length * .3)));
+        return voci.map((n, j) => ({ n, r: st ? DEBOLE.indexOf(st.get(n.id) || 'non_verificato') : 0, o: (j * 7919) % voci.length }))
+            .sort((a, b) => a.r - b.r || a.o - b.o).slice(0, voci.length ? k : 0).map(x => x.n.id);
+    }
+    function carta(m, n) {
+        const p = m.nodi.find(x => x.id === n.padre), fr = m.nodi.filter(x => x.padre === n.padre && x.t.trim()), j = fr.indexOf(n);
+        const t = (x) => x && x.t.trim(), prima = t(fr[j - 1]), dopo = t(fr[j + 1]), su = p && p.padre !== null ? t(p) : '';
+        const q = n.rel && p && t(p) ? '«' + t(p) + '» ' + n.rel + ': quale concetto?'
+            : 'quale concetto ' + (prima && dopo ? 'sta tra «' + prima + '» e «' + dopo + '»' : prima ? 'viene dopo «' + prima + '»' : dopo ? 'viene prima di «' + dopo + '»' : su ? 'sta sotto «' + su + '»' : 'si lega al centro') + '?';
+        return { f: 'Mappa «' + m.titolo + '»' + (su && !n.rel ? ', in «' + su + '»' : '') + ': ' + q + (n.p ? ' (p. ' + n.p + ')' : ''), r: n.t.trim() };
+    }
+    function ricorda(m, ids) {
+        const voci = ids.map(id => m.nodi.find(n => n.id === id)).filter((n) => !!n && !!n.t.trim() && n.padre !== null).map(n => ({ ...carta(m, n), tag: 'mappa' }));
+        if (!voci.length)
+            return 0;
+        const pa = Stato.prendi('mz-mappe');
+        if (!pa || pa.nome === '🗺️ Mappe dei libri')
+            Stato.salva({ ...(pa || {}), id: 'mz-mappe', type: 'mazzo', updatedAt: 0, nome: 'Mappe' }, true);
+        const idM = 'mz-mp-' + Carte.hash(m.fonte ? m.fonte.libro : m.id), x = Stato.prendi(idM), nome = m.titolo || 'Mappa';
+        if (!x || x.nome !== nome)
+            Stato.salva({ ...(x || {}), id: idM, type: 'mazzo', updatedAt: 0, nome, padre: 'mz-mappe' }, true);
+        Carte.riempi(idM, voci);
+        return voci.length;
+    }
+    return { albero, padronanza, pronto, segno, simile, delLibro, daLibro, delConcetti, daConcetti, aggiungiConcetti, stati, buchi, carta, ricorda, NOME, COL };
 })();

@@ -88,7 +88,7 @@ const ArchivioCerca = (() => {
         foglio({ titolo: 'Risposta', corpo: h('div.modulo', null, h('p', null, h('strong', null, d.q)), h('p', null, '✓ ' + giusta), ...(Array.isArray(d.e) ? d.e : [d.e]).filter(Boolean).map(x => h('p.tenue.piccolo', null, String(x)))) });
     }
     function voci(v) {
-        const qc = v.origine === 'miei' ? Stato.prendi(v.sk) : null, t = !qc && v.origine !== 'coda' ? trovaScheda(v.sk) : null;
+        const qc = v.origine === 'miei' ? ArchivioQuiz.quiz(v.sk) : null, t = !qc && v.origine !== 'coda' ? trovaScheda(v.sk) : null;
         if (v.origine === 'proposta')
             return [{ t: 'Apri le domande da approvare', sotto: v.titolo, ic: 'dx', f: () => void apri(v) }, { t: 'Mostra la risposta', ic: 'note', f: () => void risposta(v) }];
         return [{ t: 'Rispondi', sotto: 'la risposta resta nascosta', ic: 'studio', f: () => void apri(v) },
@@ -108,4 +108,75 @@ const ArchivioCerca = (() => {
         return h('div', { 'data-cerca-domande': '' }, scheda('Domande · ' + l.length, lista));
     }
     return { trova, sezione, apri, risposta };
+})();
+
+const ArchivioScrivi = (() => {
+    const indice = () => ArchivioQuiz.interni.indice(), firmaDi = (d, r) => ArchivioQuiz.interni.firmaDi(d, r);
+    const insieme = (fai) => DB.modo === 'mem' ? Promise.all(fai()).then(() => undefined) : Stato.atomico(() => { fai(); });
+    const lapide = (id, quiz) => Stato.salva({ id, type: 'qdom', updatedAt: 0, deleted: true, quiz }, true);
+    function salva(r) {
+        const prima = new Map((indice().get(r.id) || []).map(x => [x.id, x])), visti = new Set(), nuovi = [];
+        const uid = ArchivioQuiz.uidDi(r);
+        const metti = (lista, stato) => {
+            const v = lista.filter(x => x && x.domanda && x.domanda.id).map(x => {
+                let id = 'qd-' + r.id + '~' + x.domanda.id;
+                for (let k = 2; visti.has(id); k++)
+                    id = 'qd-' + r.id + '~' + x.domanda.id + '~' + k;
+                visti.add(id);
+                const p = prima.get(id);
+                return { x, id, p, o: p && p.stato === stato ? p.ordine : NaN };
+            });
+            let ult = -Infinity;
+            for (const y of v)
+                if (y.o > ult)
+                    ult = y.o;
+                else
+                    y.o = NaN;
+            for (let i = 0; i < v.length;) {
+                if (!isNaN(v[i].o)) {
+                    i++;
+                    continue;
+                }
+                let j = i;
+                while (j < v.length && isNaN(v[j].o))
+                    j++;
+                const a = i ? v[i - 1].o : NaN, b = j < v.length ? v[j].o : NaN, n = j - i + 1;
+                for (let k = i; k < j; k++)
+                    v[k].o = isNaN(b) ? (isNaN(a) ? -1 : a) + k - i + 1 : isNaN(a) ? b - (j - k) : a + (b - a) * (k - i + 1) / n;
+                i = j;
+            }
+            if (v.some((y, k) => k && y.o <= v[k - 1].o))
+                v.forEach((y, k) => { y.o = k; });
+            for (const { x, id, p, o } of v) {
+                const d = x.domanda, b = Neuro.bloom(d), q = { id, type: 'qdom', updatedAt: 0, quiz: r.id, d, stato, ordine: o, bloomLevel: b,
+                    ...(b === Number(d.bloomLevel) ? {} : { bloomStimato: true }), ...(r.pianoId ? { pianoId: r.pianoId } : {}), ...(uid ? { uid } : {}),
+                    ...(stato === 'pronta' ? {} : { motivo: x.motivo, ...(x.tentativi != null ? { tentativi: x.tentativi } : {}) }) };
+                if (!p || p.ordine !== o || p.stato !== stato || p.pianoId !== q.pianoId || p.uid !== q.uid || p.bloomLevel !== b || p.bloomStimato !== q.bloomStimato
+                    || p.motivo !== q.motivo || p.tentativi !== q.tentativi || JSON.stringify(p.d) !== JSON.stringify(d))
+                    nuovi.push(q);
+            }
+        };
+        const dom = r.domande || [], riv = r.daRivedere || [];
+        metti(dom.map(domanda => ({ domanda, motivo: '' })), 'pronta');
+        metti(riv, 'da_rivedere');
+        r.firmaQD = firmaDi(dom, riv);
+        const via = Array.from(prima.keys()).filter(id => !visti.has(id));
+        return insieme(() => [Stato.salva(r), ...nuovi.map(q => Stato.salva(q, true)), ...via.map(id => lapide(id, r.id))]).catch(e => console.warn('ArchivioScrivi: scrittura da ritentare', e));
+    }
+    function migra(ids, orfane) {
+        const p = [];
+        for (const id of ids) {
+            const r = Stato.prendi(id);
+            if (!r)
+                continue;
+            const q = ArchivioQuiz.quiz(id);
+            if (q !== r && firmaDi(q.domande, q.daRivedere || []) === r.firmaQD)
+                continue;
+            p.push(salva(q === r ? r : q));
+        }
+        if (orfane.length)
+            p.push(insieme(() => orfane.map(id => lapide(id, Stato.rec.get(id)?.quiz || ''))));
+        return Promise.all(p);
+    }
+    return { salva, migra };
 })();

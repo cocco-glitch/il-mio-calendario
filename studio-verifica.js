@@ -166,15 +166,29 @@ const StudioVerificaUI = (() => {
                 const f = l.pdf.find(f => f.nome === file);
                 if (!f?.id || !f.versione)
                     throw Error('Identifica la versione del PDF.');
-                await TestoPdf.con(await PdfCache.prendi(f.id, undefined, f.versione), async (doc) => {
+                const leggi = async (testoDi) => {
                     for (const it of r.intervalli.filter(x => x.file === file))
                         for (let pagina = it.da; pagina <= it.a; pagina++) {
-                            const testo = await TestoPdf.pagina(doc, pagina, 'eol', f.id + '@' + f.versione);
+                            const testo = await testoDi(pagina);
                             if (!vivo())
                                 return;
                             pagine.push({ file, pagina, testo, incompleta: testo.replace(/\s/g, '').length < 20 || /\uFFFD/.test(testo) });
                         }
-                });
+                };
+                let dati, salvato;
+                try {
+                    dati = await PdfCache.prendi(f.id, undefined, f.versione);
+                }
+                catch (e) {
+                    await caricaFontiDrive();
+                    salvato = await FontiStudioDrive.alPosto(f, e);
+                }
+                if (salvato) {
+                    const t = salvato;
+                    await leggi(async (n) => t[n - 1] || '');
+                }
+                else
+                    await TestoPdf.con(dati, doc => leggi(n => TestoPdf.pagina(doc, n, 'eol', f.id + '@' + f.versione)));
                 if (!vivo())
                     return;
             }

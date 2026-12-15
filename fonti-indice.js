@@ -162,6 +162,7 @@ const FontiIndiceUI = (() => {
                         risultati.appendChild(h('div', null, h('button.btn-testo', { type: 'button', onclick: () => proponi(v) }, etichetta), tipo ? h('span.piccolo.tenue', { 'data-tipo-pdf': tipo }, ' · ' + tipo) : null, h('p.piccolo', null, estratto)));
                 };
                 let precedente;
+                const dalTesto = [];
                 stato.textContent = 'Cerco nei PDF già disponibili su questo dispositivo…';
                 for (const f of segmenti) {
                     if (mio !== giro || !corrente())
@@ -172,12 +173,11 @@ const FontiIndiceUI = (() => {
                         continue;
                     }
                     try {
-                        const dati = await PdfCache.prendi(f.id, undefined, f.versione, true);
-                        await TestoPdf.con(dati, async (doc) => {
-                            for (let n = 1; n <= doc.numPages; n++) {
+                        const scorri = async (N, testoDi, struttura) => {
+                            for (let n = 1; n <= N; n++) {
                                 if (mio !== giro || !corrente())
                                     return;
-                                const t = await TestoPdf.pagina(doc, n, 'eol', f.id + '@' + f.versione);
+                                const t = await testoDi(n);
                                 if (mio !== giro || !corrente())
                                     return;
                                 pagine++;
@@ -187,7 +187,7 @@ const FontiIndiceUI = (() => {
                                 const brani = t.trim().split(/\n\s*\n/).filter(Boolean);
                                 let elementi = [];
                                 try {
-                                    elementi = await elementiStrutturati(doc, n);
+                                    elementi = await struttura(n);
                                 }
                                 catch (e) {
                                     console.warn('Struttura PDF non leggibile', f.nome, n, e);
@@ -215,7 +215,22 @@ const FontiIndiceUI = (() => {
                                 }
                                 stato.textContent = 'Pagine cercate: ' + pagine + ' · risultati: ' + trovati;
                             }
-                        });
+                        };
+                        let dati, salvato;
+                        try {
+                            dati = await PdfCache.prendi(f.id, undefined, f.versione, true);
+                        }
+                        catch (e) {
+                            await caricaFontiDrive();
+                            salvato = await FontiStudioDrive.alPosto(f, e);
+                        }
+                        if (salvato) {
+                            const t = salvato;
+                            dalTesto.push(f.nome);
+                            await scorri(t.length, async (n) => t[n - 1] || '', async () => []);
+                        }
+                        else
+                            await TestoPdf.con(dati, doc => scorri(doc.numPages, n => TestoPdf.pagina(doc, n, 'eol', f.id + '@' + f.versione), n => elementiStrutturati(doc, n)));
                     }
                     catch (e) {
                         console.warn('Ricerca PDF incompleta', e);
@@ -226,7 +241,7 @@ const FontiIndiceUI = (() => {
                 if (mio !== giro || !corrente())
                     return;
                 stato.textContent = 'Ricerca terminata: ' + pagine + ' pagine · ' + trovati + ' risultati' + (trovati > 50 ? ' (mostrati i primi 50; restringi la ricerca)' : '') +
-                    (mancanti.length ? ' · File non cercati: ' + mancanti.join(', ') : '') + (vuote ? ' · Pagine senza testo utile: ' + vuote + '; nessuna ricerca nelle immagini.' : '');
+                    (mancanti.length ? ' · File non cercati: ' + mancanti.join(', ') : '') + (dalTesto.length ? ' · Cercati nel testo salvato su Drive, senza titoli e tabelle: ' + dalTesto.join(', ') : '') + (vuote ? ' · Pagine senza testo utile: ' + vuote + '; nessuna ricerca nelle immagini.' : '');
             } }, 'Cerca nei PDF locali');
         testo.oninput = elenco;
         affini.onchange = elenco;

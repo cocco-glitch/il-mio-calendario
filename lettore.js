@@ -50,14 +50,22 @@ const Lettore = (() => {
         v.corpo.appendChild(stato);
         try {
             await caricaPdfJs();
-            const dati = await PdfCache.prendi(id, (f, t) => { stato.textContent = 'Scarico il PDF… ' + (t ? Math.round(f / t * 100) + '%' : Math.round(f / 1048576) + ' MB') + ' (solo la prima volta)'; }, id.startsWith('locale-') ? pdf.versione || id.slice(7) : undefined);
-            const doc = await TestoPdf.apri(dati);
+            let dati, salvato;
+            try {
+                dati = await PdfCache.prendi(id, (f, t) => { stato.textContent = 'Scarico il PDF… ' + (t ? Math.round(f / t * 100) + '%' : Math.round(f / 1048576) + ' MB') + ' (solo la prima volta)'; }, id.startsWith('locale-') ? pdf.versione || id.slice(7) : undefined);
+            }
+            catch (e) {
+                await caricaFontiDrive();
+                salvato = await FontiStudioDrive.alPosto(pdf, e);
+            }
+            const doc = salvato || !dati ? null : await TestoPdf.apri(dati);
             if (chiuso) {
-                await TestoPdf.chiudi(doc);
+                if (doc)
+                    await TestoPdf.chiudi(doc);
                 return;
             }
             aperto = doc;
-            const N = doc.numPages, testi = new Map();
+            const N = salvato ? salvato.length : doc.numPages, testi = new Map(salvato ? salvato.map((t, i) => [i + 1, t]) : []);
             const x = l && !pdf.pagine && Stato.prendi(l.id);
             if (x)
                 void Stato.salva({ ...x, pdf: x.pdf.map(q => q.id === pdf.id ? { ...q, pagine: N } : q) });
@@ -83,6 +91,10 @@ const Lettore = (() => {
                 }
                 if (mio !== giro || chiuso)
                     return;
+                if (salvato) {
+                    area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom));
+                    return;
+                }
                 try {
                     const pag = await doc.getPage(p);
                     if (mio !== giro || chiuso)
@@ -110,6 +122,7 @@ const Lettore = (() => {
                 p = n;
                 area.scrollTop = 0;
                 void mostra();
+                document.dispatchEvent(new Event('lettore-pagina'));
             } };
             async function vaiA() {
                 const m = l && l.mappa, s = m ? MappaPagine.aStampata(m, p + offset) : null;
@@ -126,7 +139,7 @@ const Lettore = (() => {
             const testo = async (n) => { if (chiuso)
                 throw Error('Lettore chiuso.'); if (!testi.has(n))
                 testi.set(n, await TestoPdf.pagina(doc, n, 'eol')); return testi.get(n); };
-            ora = { libro: pdf.nome.replace(/\.pdf$/i, ''), pagina: () => p + offset, testo: () => testo(p) };
+            ora = { libro: pdf.nome.replace(/\.pdf$/i, ''), pagina: () => p + offset, fine: N + offset, testo: n => testo(n ? n - offset : p) };
             const pannello = (titolo, ...corpo) => { svuota(lato); lato.hidden = false; aggiungi(lato, [h('div.lettore-lato-testa', null, h('b', null, titolo), h('button.btn-ico', { type: 'button', 'aria-label': 'Chiudi il pannello', onclick: () => { lato.hidden = true; void mostra(); } }, '✕')), ...corpo]); void mostra(); };
             async function indice() {
                 const v = l && l.indice || [];
@@ -192,7 +205,7 @@ const Lettore = (() => {
                     { testo: 'Vai a pagina…', azione: () => void vaiA() },
                     { testo: zoom > 1 ? 'Torna alla larghezza' : 'Ingrandisci', azione: () => { zoom = zoom > 1 ? 1 : 2; void mostra(); } },
                     ...document.fullscreenEnabled ? [{ testo: document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero', azione: intero }] : [],
-                    { testo: 'Leggi con l’OCR', azione: () => void ocr() },
+                    ...doc ? [{ testo: 'Leggi con l’OCR', azione: () => void ocr() }] : [],
                 ], 'Azioni del lettore'),
             ]);
             tasti = e => { if (e.target.tagName === 'INPUT' || document.querySelector('.foglio-sfondo, dialog.dialogo-sfondo[open], .lungo-sfondo'))
@@ -201,7 +214,7 @@ const Lettore = (() => {
                 vai(p - 1); };
             document.addEventListener('keydown', tasti);
             await mostra();
-            if (l)
+            if (l && doc)
                 void caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.misuraLettore(l, pdf, doc, () => chiuso))
                     .then(r => { if (r && !chiuso) {
                     l = r;

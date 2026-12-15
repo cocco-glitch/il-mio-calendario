@@ -12,7 +12,11 @@ const CartePilota = (() => {
         const visti = new WeakSet();
         let ora = 0, prima = 0, max = 0, lontano = 0, premio = '';
         const serie = () => { hud.hidden = ora < 2; hud.textContent = String(ora); hud.setAttribute('aria-label', 'Serie di carte ricordate: ' + ora); };
-        const pill = (testo) => h('div.cp-premio', { role: 'status' }, h('b', null, testo), ora > 1 ? h('span', null, 'serie ' + ora) : null);
+        const pill = (testo) => {
+            const b = h('b', null, testo), n = /^\+\d/.test(testo) ? parseInt(testo.slice(1), 10) : 0;
+            conta(b, n, k => testo.replace(/\d+/, String(k)));
+            return h('div.cp-premio', { role: 'status', 'aria-label': testo }, b, ora > 1 ? h('span', null, 'serie ' + ora) : null);
+        };
         let giusta = false;
         function segna(ok, gg = 0) {
             prima = ora;

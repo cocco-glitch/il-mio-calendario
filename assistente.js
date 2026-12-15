@@ -31,6 +31,7 @@ const AssistenteAI = (() => {
             case 'evento': return '📅 Evento «' + a.titolo + '» · ' + (giorno(a.data) ? fmt(giorno(a.data), { weekday: 'short', day: 'numeric', month: 'short' }) : a.data) + (a.tutto_il_giorno ? ' · tutto il giorno' : a.inizio ? ' · ' + a.inizio + (a.fine ? '–' + a.fine : '') : '') + (a.ripeti ? ' · ' + a.ripeti : '');
             case 'promemoria': return '🔔 Promemoria «' + a.titolo + '»' + (a.data && giorno(a.data) ? ' · ' + fmt(giorno(a.data), { weekday: 'short', day: 'numeric', month: 'short' }) : '') + (a.ora ? ' · ' + a.ora : '') + (a.ripeti ? ' · ' + a.ripeti : '');
             case 'appunto': return '📝 Nuovo appunto «' + a.titolo + '»' + (a.modo === 'mano' ? ' (a mano)' : '');
+            case 'mappa': return '🗺 Nuova mappa' + (a.titolo ? ' «' + a.titolo + '»' : '');
             case 'quiz': return '✨ Crea un quiz su «' + a.argomento + '»' + (a.materia ? ' · ' + a.materia : '');
             case 'carte': return '🃏 Flashcard' + (a.argomento ? ' su «' + a.argomento + '»' : '');
             case 'cerca': return '🔎 Cerca «' + a.testo + '»';
@@ -61,6 +62,10 @@ const AssistenteAI = (() => {
                 setTimeout(() => apriAppunto(undefined, { titolo: a.titolo, testo: a.testo || '' }), 150);
                 return null;
             }
+            case 'mappa':
+                vai('appunti');
+                apriMappa(undefined, { titolo: a.titolo });
+                return null;
             case 'quiz':
                 CreaQuiz.perArgomento(a.argomento || '', a.materia);
                 return null;
@@ -97,15 +102,17 @@ const AssistenteAI = (() => {
         const materie = Array.from(new Set(Stato.tutti('pacchetto').flatMap(r => ((r.contenuto && r.contenuto.materie) || []).map((m) => m.nome)).filter(Boolean)));
         return 'Oggi è ' + ymd(d) + ' (' + fmt(d, { weekday: 'long' }) + '), ore ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' (fuso Europe/Rome). Prossimi giorni: ' + gs.join(', ') + '.\nMaterie dell\'utente: ' + (materie.join(', ') || 'nessuna ancora') + '.';
     }
-    const SISTEMA = 'Sei l\'assistente dell\'app «Il mio calendario» (calendario, promemoria, studio con quiz e flashcard, appunti a mano e a testo). Trasforma la richiesta in AZIONI JSON: {"azioni":[…]}. Tipi ammessi e campi:\n'
-        + '- evento {titolo, data:"YYYY-MM-DD", inizio:"HH:MM"?, fine:"HH:MM"?, tutto_il_giorno?:bool, ripeti?:"ogni giorno|ogni settimana|ogni lun e gio|ogni mese"}\n'
+    const AZIONI = '- evento {titolo, data:"YYYY-MM-DD", inizio:"HH:MM"?, fine:"HH:MM"?, tutto_il_giorno?:bool, ripeti?:"ogni giorno|ogni settimana|ogni lun e gio|ogni mese"}\n'
         + '- promemoria {titolo, data?:"YYYY-MM-DD", ora?:"HH:MM", ripeti?}\n'
         + '- appunto {titolo, testo?, modo?:"testo"|"mano"}\n'
+        + '- mappa {titolo} (nuova mappa concettuale: il titolo è l\'argomento centrale)\n'
         + '- quiz {argomento (preciso), materia?, cosa?:"misto|teoria|problemi|trabocchetti", parole? (sinonimi/capitolo utili alla ricerca nel Drive)} = CREARE un quiz nuovo con l\'AI\n'
         + '- carte {argomento?} = flashcard / ripasso carte\n'
         + '- cerca {testo} = cercare tra eventi, promemoria, appunti, note\n'
         + '- apri {vista: ' + Object.keys(VISTE).filter(k => k !== 'altro').join('|') + '}\n'
-        + '- studia_ora {} | lezione_audio {titolo?} | pacchetti {} (aggiorna piani/quiz dal Drive) | quiz_creati {} (elenco dei quiz creati in app)\n'
+        + '- studia_ora {} | lezione_audio {titolo?} | pacchetti {} (aggiorna piani/quiz dal Drive) | quiz_creati {} (elenco dei quiz creati in app)\n';
+    const SISTEMA = 'Sei l\'assistente dell\'app «Il mio calendario» (calendario, promemoria, studio con quiz e flashcard, appunti a mano e a testo). Trasforma la richiesta in AZIONI JSON: {"azioni":[…]}. Tipi ammessi e campi:\n'
+        + AZIONI
         + '- risposta {testo} = solo per domande su come si usa l\'app o se la richiesta non è un\'azione (rispondi in italiano, breve).\n'
         + 'Regole: date sempre assolute calcolate dal contesto; «stasera» = oggi 20:00 se manca l\'ora; più azioni se la frase ne chiede più di una; titoli brevi in italiano con l\'iniziale maiuscola; non inventare dettagli non detti.';
     async function capisci(frase) {
@@ -118,7 +125,7 @@ const AssistenteAI = (() => {
         return normalizza(r.j);
     }
     const SIN = { event: 'evento', evento: 'evento', appuntamento: 'evento', reminder: 'promemoria', task: 'promemoria', todo: 'promemoria', promemoria: 'promemoria',
-        note: 'appunto', nota: 'appunto', appunto: 'appunto', quiz: 'quiz', crea_quiz: 'quiz', test: 'quiz', flashcard: 'carte', flashcards: 'carte', cards: 'carte', carte: 'carte', card: 'carte',
+        note: 'appunto', nota: 'appunto', appunto: 'appunto', mappa: 'mappa', mappa_concettuale: 'mappa', mind_map: 'mappa', mindmap: 'mappa', concept_map: 'mappa', quiz: 'quiz', crea_quiz: 'quiz', test: 'quiz', flashcard: 'carte', flashcards: 'carte', cards: 'carte', carte: 'carte', card: 'carte',
         search: 'cerca', cerca: 'cerca', ricerca: 'cerca', open: 'apri', apri: 'apri', vai: 'apri', naviga: 'apri', answer: 'risposta', reply: 'risposta', risposta: 'risposta', messaggio: 'risposta',
         studia_ora: 'studia_ora', study: 'studia_ora', lezione_audio: 'lezione_audio', audio: 'lezione_audio', pacchetti: 'pacchetti', quiz_creati: 'quiz_creati' };
     function normalizza(j) {
@@ -149,9 +156,11 @@ const AssistenteAI = (() => {
             x.testo = a.testo || a.text || a.query || a.risposta || a.answer || a.messaggio;
             x.vista = a.vista || a.view || a.schermata || a.pagina;
             x.modo = a.modo || a.mode;
-            if ((t === 'evento' && x.titolo && x.data) || (t === 'promemoria' && x.titolo) || (t === 'appunto') || (t === 'quiz' && x.argomento) || (t === 'cerca' && x.testo) || (t === 'apri' && x.vista) || (t === 'risposta' && x.testo) || ['carte', 'studia_ora', 'lezione_audio', 'pacchetti', 'quiz_creati'].includes(t)) {
+            if ((t === 'evento' && x.titolo && x.data) || (t === 'promemoria' && x.titolo) || (t === 'appunto') || (t === 'mappa') || (t === 'quiz' && x.argomento) || (t === 'cerca' && x.testo) || (t === 'apri' && x.vista) || (t === 'risposta' && x.testo) || ['carte', 'studia_ora', 'lezione_audio', 'pacchetti', 'quiz_creati'].includes(t)) {
                 if (t === 'appunto' && !x.titolo)
                     x.titolo = 'Nuovo appunto';
+                if (t === 'mappa')
+                    x.titolo = x.titolo || '';
                 out.push(x);
             }
         }
@@ -216,5 +225,5 @@ const AssistenteAI = (() => {
                 disegna();
             } });
     }
-    return { chiedi, capisci, esegui, descrivi };
+    return { chiedi, capisci, esegui, descrivi, AZIONI };
 })();

@@ -17,11 +17,11 @@ const CalPilota = (() => {
     }
     function piano(ag) {
         let n = 0;
-        ag.querySelectorAll(':scope > .agenda-giorno').forEach(g => {
+        ag.querySelectorAll('.agenda-giorno').forEach(g => {
             const sp = g.querySelectorAll('.spunta'), on = g.querySelectorAll('.spunta.on').length;
             n += on;
             if (sp.length)
-                g.querySelector('.agenda-data')?.append(h('span.cl-conto' + (on === sp.length ? '.ok' : ''), null, on === sp.length ? '✓ fatto' : on + '/' + sp.length));
+                g.querySelector('.agenda-data')?.append(h('span.cl-conto' + (on === sp.length ? '.ok' : ''), null, rullo('cl-' + (UI.studioPiano || '') + (g.dataset.data || g.querySelector('.agenda-data')?.textContent || ''), on === sp.length ? '✓ fatto' : on + '/' + sp.length)));
         });
         const p = UI.studioPiano || '';
         if (fatti && fatti.p === p && n > fatti.n)
@@ -40,7 +40,7 @@ const CalPilota = (() => {
             if (UI.scheda !== 'studio' || UI.studioVista !== 'piano')
                 return;
             main.querySelectorAll('.agenda:not(.cl-piano)').forEach(ag => {
-                if (!ag.querySelector('.voce-lista.task'))
+                if (!ag.querySelector('.voce-lista.task') || ag.parentElement?.closest('.agenda'))
                     return;
                 ag.classList.add('cl-piano');
                 piano(ag);

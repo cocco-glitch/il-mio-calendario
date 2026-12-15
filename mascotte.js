@@ -1,6 +1,6 @@
 "use strict";
 const Mascotte = (() => {
-    const K = 'imc-mascotte', KV = 'imc-mascotte-voce';
+    const K = 'imc-mascotte';
     const ls = (k) => { try {
         return localStorage.getItem(k) || '';
     }
@@ -14,34 +14,30 @@ const Mascotte = (() => {
             localStorage.removeItem(k);
     }
     catch (_) { } };
-    const SVG = '<svg viewBox="0 0 64 64" aria-hidden="true" class="masc-svg"><circle class="m-anello" cx="32" cy="36" r="21"/><circle class="m-viso" cx="32" cy="36" r="14"/>'
-        + '<path class="m-stella" d="M32 3l3.4 8.6L44 15l-8.6 3.4L32 27l-3.4-8.6L20 15l8.6-3.4z"/>'
-        + '<path class="m-occhio" d="M24.5 36.5q3-4 6 0"/><path class="m-occhio" d="M33.5 36.5q3-4 6 0"/><path class="m-bocca" d="M28.5 42q3.5 2.6 7 0"/></svg>';
-    const CSS = `.masc-tasto{position:fixed;right:16px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 84px);z-index:6;width:56px;height:56px;padding:4px;border-radius:50%;background:var(--sup);box-shadow:var(--elev-3);border:1px solid var(--linea)}
-dialog.visore .masc-tasto{bottom:calc(env(safe-area-inset-bottom) + 76px)}
-.masc-svg{display:block;width:100%;height:100%}.masc-svg .m-anello{fill:var(--accento)}.masc-svg .m-viso{fill:var(--sup)}.masc-svg .m-stella{fill:var(--evid-segno,var(--evid));stroke:var(--testo);stroke-width:1.2}
-.masc-svg .m-occhio,.masc-svg .m-bocca{fill:none;stroke:var(--testo);stroke-width:2.4;stroke-linecap:round}.masc-svg .m-bocca{opacity:0}
-.masc.felice .m-bocca{opacity:1}.masc.confusa .m-occhio:first-of-type{transform:translateY(-2px)}.masc.pensa .m-occhio{transform:translateY(-1.5px)}
-.masc.ascolto .m-anello{transform-origin:32px 36px;animation:masc-onda .24s var(--curva) 1}
-.masc .m-occhio,.masc .m-bocca,.masc .m-anello{transition:transform .2s var(--curva),opacity .2s var(--curva)}
-@keyframes masc-onda{from{transform:scale(1)}50%{transform:scale(1.05)}to{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.masc *{animation:none!important;transition:none!important}}
-html.con-mascotte .rapido-box{display:none}
-.masc-chat{display:flex;flex-direction:column;gap:10px;max-height:52dvh;overflow:auto;padding:2px 0 8px}
-.masc-msg{max-width:88%;padding:10px 12px;border-radius:var(--r-m);line-height:1.45;white-space:pre-wrap}
-.masc-msg.io{align-self:flex-end;background:var(--sup2)}.masc-msg.lei{align-self:flex-start;background:var(--sup);border:1px solid var(--linea)}
-.masc-testa{display:flex;align-items:center;gap:10px}.masc-testa .masc{width:44px;height:44px;flex:none}
-.masc-riga{display:flex;gap:8px;align-items:center}.masc-riga input{flex:1;min-width:0}
-.masc-azione{border:1px solid var(--accento);border-radius:var(--r-m);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.masc-azione .bottoni{display:flex;gap:8px;flex-wrap:wrap}`;
-    let vivo = false, faccia = 'neutra';
+    const SVG = '<svg viewBox="-2 -3 104 108" aria-hidden="true"><g class="m-t"><path class="m-g" d="M43 76h14v28l-7-5.5-7 5.5Z"/>'
+        + '<circle class="m-b" cx="50" cy="57" r="29"/><circle class="m-a" cx="50" cy="57" r="29"/>'
+        + '<path class="m-g m-f" d="M11 57 21 50.5 29 57 21 63.5ZM89 57 79 50.5 71 57 79 63.5Z"/><path class="m-g" d="M50 9Q52.4 28.6 66 31Q52.4 33.4 50 49Q47.6 33.4 34 31Q47.6 28.6 50 9"/>'
+        + '<g class="m-o"><path class="m-l" data-v="neutra felice confusa" d="M32 61Q39 50.5 46 61"/><path class="m-l" data-v="neutra felice" d="M54 61Q61 50.5 68 61"/>'
+        + '<path class="m-p" data-v="ascolto pensa errore legge" d="M34.5 58a4.5 4.5 0 0 0 9 0a4.5 4.5 0 0 0-9 0m22 0a4.5 4.5 0 0 0 9 0a4.5 4.5 0 0 0-9 0"/><path class="m-l" data-v="confusa" d="M54 59q3.5-5 7 0t7 0"/></g>'
+        + '<path class="m-l" data-v="felice" d="M44.5 68.5Q50 73.5 55.5 68.5"/>'
+        + '<path class="m-l m-s" data-v="errore" d="M43.5 71.5q1.6-2.4 3.25 0t3.25 0 3.25 0 3.25 0"/><path class="m-l m-s" data-v="pensa" d="M47 70.5h7"/><path class="m-l m-s" data-v="confusa" d="M45 71.5l9-2.2"/></g>'
+        + '<path class="m-l m-x" data-v="ascolto" d="M5 48Q.5 57 5 66M95 48Q99.5 57 95 66"/><path class="m-l m-x m-e" data-v="errore" d="M90 10v8m0 5v.1"/></svg>';
+    let vivo = false, faccia = 'neutra', tLegge = 0;
     const tasti = new Set();
-    function figura(f = faccia) { const d = h('span.masc.' + f); d.innerHTML = SVG; return d; }
-    function umore(f) { faccia = f; document.querySelectorAll('.masc').forEach(m => { m.className = 'masc ' + f; }); }
+    function figura() { const d = h('span.masc', { 'data-s': faccia }); d.innerHTML = SVG; return d; }
+    function umore(f) { faccia = f; document.querySelectorAll('.masc').forEach(m => m.setAttribute('data-s', f)); }
+    const lettore = () => typeof Lettore !== 'undefined' && document.querySelector('dialog.visore[open]') ? Lettore.ora() : null;
+    if (typeof document !== 'undefined')
+        document.addEventListener('lettore-pagina', () => {
+            if (/ascolto|pensa/.test(faccia))
+                return;
+            umore('legge');
+            clearTimeout(tLegge);
+            tLegge = window.setTimeout(() => faccia === 'legge' && umore('neutra'), 1200);
+        });
     async function contesto() {
-        const c = { dove: UI.scheda };
-        const l = typeof Lettore !== 'undefined' ? Lettore.ora() : null;
-        if (l && document.querySelector('dialog.visore[open]')) {
+        const c = { dove: UI.scheda }, l = lettore();
+        if (l) {
             try {
                 c.pagina = { libro: l.libro, n: l.pagina(), testo: (await l.testo()).slice(0, 6000) };
                 c.dove = 'lettore PDF';
@@ -59,20 +55,22 @@ html.con-mascotte .rapido-box{display:none}
         }
         return c;
     }
-    function guida() {
-        if (typeof Aiuti === 'undefined')
-            return '';
-        return Aiuti.ELENCO.map(a => '- [' + a.dove.join('/') + '] ' + a.testo).join('\n');
-    }
-    const SISTEMA = 'Sei la mascotte «Bussola», assistente dell\'app di studio «Il mio calendario» (PWA in italiano: Oggi, Calendario, Studio con piani, quiz e flashcard, Biblioteca con i PDF, Appunti, Altro/impostazioni). '
-        + 'Rispondi in italiano, breve e concreto (al massimo 4 frasi, salvo le lezioni). Rispondi SOLO con JSON {"risposta": testo, "azioni": [...]}. '
-        + 'Azioni possibili: {"tipo":"apri","vista":"oggi|calendario|studio|piano|carte|errori|statistiche|esami|biblioteca|appunti|promemoria|impostazioni"}, '
-        + '{"tipo":"cerca","testo":...}, {"tipo":"studia_ora"}, {"tipo":"evento","titolo","data":"YYYY-MM-DD","inizio":"HH:MM"?}, {"tipo":"promemoria","titolo","data"?,"ora"?}, '
-        + '{"tipo":"quiz_pagina","n":numero di domande} (quiz sulla pagina del PDF aperta), {"tipo":"carte_pagina","n":numero} (flashcard sulla pagina aperta), {"tipo":"quiz","argomento"}. '
-        + 'Se chiedono come si fa qualcosa nell\'app, rispondi usando la GUIDA qui sotto e, se serve, apri la vista giusta. '
-        + 'LEZIONE PASSO PASSO: se lo studente la chiede durante un quiz o una flashcard, dai un passo alla volta (numerato, «Passo 1 di N»), non nominare mai l\'opzione giusta prima che abbia risposto; chiudi chiedendo se proseguire. '
-        + 'Non inventare funzioni che la guida non nomina; se una cosa non si può fare dillo.';
-    let lista = null, campo = null;
+    const SISTEMA = () => 'Sei Wind, mascotte dell\'app di studio «Il mio calendario». Rispondi a ogni domanda: sull\'app (con la GUIDA qui sotto, senza inventare funzioni), di studio, di medicina, generale. '
+        + 'In italiano, corretta; breve (2-4 frasi) salvo richiesta o bisogno. '
+        + 'Rispondi SOLO con JSON {"risposta":testo,"azioni":[{"tipo":nome,...campi}]} (di solito nessuna azione). Azioni:\n' + AssistenteAI.AZIONI
+        + '- quiz_pagina {n} | carte_pagina {n} = quiz o flashcard sulla pagina aperta nel lettore\n- quiz_pagine {da,a,n} = quiz sulle pagine da-a del libro aperto (max 20)\n'
+        + 'LEZIONE PASSO PASSO (chiesta in un quiz o una flashcard): un passo per volta, «Passo 1 di N», mai l\'opzione giusta prima della sua risposta; chiudi chiedendo se proseguire.\n\nGUIDA DELL\'APP:\n' + Aiuti.guida();
+    let lista = null, campo = null, mic = null, ant = null;
+    const mostra = () => {
+        const f = campo ? campo.value.trim() : '', r = f ? rapidoPer(f) : null;
+        if (!ant)
+            return;
+        const d = r ? descriviRapido(r) : '', k = d.indexOf(' — ');
+        if (k > 0)
+            ant.replaceChildren(d.slice(0, k + 3), h('span.masc-quando', null, d.slice(k + 3)));
+        else
+            ant.textContent = !f ? '' : d || 'Invio per chiederlo a Wind';
+    };
     const storia = [];
     function messaggio(chi, testo) {
         const m = h('div.masc-msg.' + chi, null, testo);
@@ -80,49 +78,60 @@ html.con-mascotte .rapido-box{display:none}
         lista?.scrollTo({ top: lista.scrollHeight });
         return m;
     }
-    function leggi(testo) {
-        if (!ls(KV) || typeof speechSynthesis === 'undefined')
-            return;
-        const u = new SpeechSynthesisUtterance(testo);
-        u.lang = 'it-IT';
-        const nome = ls(KV), v = speechSynthesis.getVoices().find(x => x.name === nome);
-        if (v)
-            u.voice = v;
-        speechSynthesis.cancel();
-        speechSynthesis.speak(u);
-    }
-    function descrivi(a) {
-        switch (a.tipo) {
-            case 'quiz_pagina': return 'Creo ' + (a.n || 10) + ' domande sulla pagina che stai leggendo';
-            case 'carte_pagina': return 'Creo ' + (a.n || 8) + ' flashcard sulla pagina che stai leggendo';
-            default: try {
-                return AssistenteAI.descrivi(a);
-            }
-            catch (_) {
-                return a.tipo;
-            }
-        }
-    }
-    const CONFERMA = new Set(['quiz_pagina', 'carte_pagina', 'quiz', 'evento', 'promemoria', 'appunto']);
-    function proponi(a, ctx) {
-        const box = h('div.masc-azione', null, h('b', null, descrivi(a)), h('span.tenue.piccolo', null, a.tipo.endsWith('_pagina') ? 'Fonte: ' + (ctx.pagina ? ctx.pagina.libro + ', p. ' + ctx.pagina.n : 'nessuna pagina aperta') + ' · usa la tua chiave AI' : 'Parte solo se confermi'));
+    const CONFERMA = new Set(['carte_pagina', 'quiz', 'evento', 'promemoria', 'appunto']);
+    function scheda(corpo, via, fai) {
+        const box = h('div.masc-azione', null, ...corpo);
         const fine = (t) => { box.querySelector('.bottoni')?.remove(); box.append(h('span.tenue.piccolo', null, t)); };
-        box.append(h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => { fine('Avviato.'); void esegui(a, ctx); } }, 'Avvia'), h('button.btn-testo', { type: 'button', onclick: () => fine('Annullato.') }, 'Annulla')));
+        box.append(h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => { fine('Avviato.'); fai(); } }, via), h('button.btn-testo', { type: 'button', onclick: () => fine('Annullato.') }, 'Annulla')));
         lista?.append(box);
         lista?.scrollTo({ top: lista.scrollHeight });
     }
-    async function esegui(a, ctx) {
-        if (a.tipo === 'quiz_pagina') {
-            if (!ctx.pagina) {
-                messaggio('lei', 'Apri prima una pagina nel lettore dei PDF.');
-                return;
-            }
-            void CreaQuiz.nuovo({ argomento: ctx.pagina.libro + ', pagina ' + ctx.pagina.n, testoIncollato: ctx.pagina.testo, nMcq: Math.max(1, Math.min(30, a.n || 10)), nFill: 0 });
+    function proponi(a, ctx) {
+        scheda([h('b', null, a.tipo === 'carte_pagina' ? 'Creo ' + (a.n || 8) + ' flashcard sulla pagina che stai leggendo' : AssistenteAI.descrivi(a)), h('span.tenue.piccolo', null, 'Parte solo se confermi')], 'Avvia', () => void esegui(a, ctx));
+    }
+    function schedaPagine(da, a, n) {
+        const l = lettore();
+        if (!l) {
+            messaggio('lei', 'Apri prima un libro nel lettore dei PDF.');
             return;
         }
+        const p = l.pagina(), num = (t, v) => h('label', null, t, h('input', { type: 'number', min: 1, inputMode: 'numeric', value: String(v) })), c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine)), num('Domande', n || 10)];
+        scheda([h('b', null, 'Quiz sulle pagine di ' + l.libro), h('div.bottoni.masc-num', null, ...c), h('span.tenue.piccolo', null, 'Al massimo 20 pagine · usa la tua chiave AI')], 'Crea quiz', () => { const [x, y, k] = c.map(e => e.querySelector('input').valueAsNumber); void quizPagine(x, y, k); });
+    }
+    async function quizPagine(da, a, n) {
+        const l = lettore();
+        let nota = '', t = '';
+        if (!l || !(da >= 1 && a >= da)) {
+            messaggio('lei', l ? '«Da p.» deve venire prima di «A p.».' : 'Apri prima un libro nel lettore dei PDF.');
+            return;
+        }
+        if (a - da > 19)
+            nota = 'Massimo 20 pagine. ';
+        a = Math.min(a, da + 19, l.fine);
+        umore('pensa');
+        const att = messaggio('lei', 'Leggo…');
+        try {
+            for (let i = da; i <= a; i++)
+                t += '[[' + l.libro + ', p. ' + i + ']]\n' + await l.testo(i) + '\n\n';
+        }
+        catch (_) { }
+        if (t.length > 6e4) {
+            t = t.slice(0, 6e4);
+            nota += 'Testo tagliato a 60.000 caratteri. ';
+        }
+        if (t.replace(/\[\[.*\]\]|\s/g, '').length < 50) {
+            att.textContent = 'Pagine senza testo: fuori dal PDF o scansionate (prova l’OCR nel ⋯).';
+            umore('confusa');
+            return;
+        }
+        att.textContent = nota + 'Quiz sulle pagine ' + da + '–' + a + '.';
+        umore('felice');
+        void CreaQuiz.nuovo({ argomento: l.libro + (a > da ? ', pp. ' + da + '–' : ', p. ') + a, testoIncollato: t.trim(), nMcq: Math.max(1, Math.min(30, n || 10)), nFill: 0 });
+    }
+    async function esegui(a, ctx) {
         if (a.tipo === 'carte_pagina') {
             if (!ctx.pagina) {
-                messaggio('lei', 'Apri prima una pagina nel lettore dei PDF.');
+                messaggio('lei', 'Apri prima un libro nel lettore dei PDF.');
                 return;
             }
             umore('pensa');
@@ -138,7 +147,7 @@ html.con-mascotte .rapido-box{display:none}
                 umore('felice');
             }
             catch (e) {
-                att.textContent = 'Non sono riuscita a creare le flashcard: ' + (e instanceof Error ? e.message : e) + '.';
+                att.textContent = 'Non sono riuscita a creare le flashcard: ' + IA.leggibile(e) + '.';
                 umore('confusa');
             }
             return;
@@ -147,14 +156,10 @@ html.con-mascotte .rapido-box{display:none}
             AssistenteAI.esegui(a);
         }
         catch (e) {
-            messaggio('lei', 'Non riesco a farlo: ' + (e instanceof Error ? e.message : e));
+            messaggio('lei', 'Non riesco a farlo: ' + IA.leggibile(e) + '.');
         }
     }
-    function rispostaLocale(f) {
-        const parole = norm(f).split(/\W+/).filter(p => p.length > 3);
-        const migliore = typeof Aiuti === 'undefined' ? null : Aiuti.ELENCO.map(a => ({ a, s: parole.filter(p => norm(a.testo).includes(p)).length })).sort((x, y) => y.s - x.s)[0];
-        return (migliore && migliore.s ? migliore.a.testo + '\n\n' : '') + 'Per tutto il resto mi serve una chiave AI: Altro › Studio e AI › Spiegazioni AI › Claude.';
-    }
+    const rispostaLocale = (f) => [typeof Aiuti !== 'undefined' && Aiuti.simile(f), 'Per tutto il resto mi serve una chiave AI: Altro › Studio e AI › Spiegazioni AI › Claude.'].filter(Boolean).join('\n\n');
     async function invia(testo) {
         const f = testo.trim();
         if (!f)
@@ -162,8 +167,10 @@ html.con-mascotte .rapido-box{display:none}
         messaggio('io', f);
         if (campo)
             campo.value = '';
-        if (Assistente.eRapida(f)) {
-            const r = interpreta(f), rec = creaDaRapido(r);
+        mostra();
+        const r = rapidoPer(f);
+        if (r) {
+            const rec = creaDaRapido(r);
             umore('felice');
             messaggio('lei', 'Fatto: ' + descriviRapido(r) + '.');
             avviso('Creato: ' + descriviRapido(r), 7000, undefined, [{ testo: 'Annulla', fn: () => { Stato.elimina(rec.id); avviso('Annullato.'); } }]);
@@ -173,102 +180,134 @@ html.con-mascotte .rapido-box{display:none}
             umore('confusa');
             const t = rispostaLocale(f);
             messaggio('lei', t);
-            leggi(t);
             return;
         }
         umore('pensa');
         const att = messaggio('lei', '…');
+        storia.push({ role: 'user', content: f });
         try {
             await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined');
             await caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined');
             const ctx = await contesto();
             const extra = 'Oggi è ' + ymd(new Date()) + '. Schermata: ' + ctx.dove + '.' + (ctx.pagina ? '\nPAGINA APERTA (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + '):\n' + ctx.pagina.testo : '') + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
-            storia.push({ role: 'user', content: f });
-            const turni = storia.slice(-8).map((m, i, a) => i === a.length - 1 ? { role: m.role, content: extra + '\n\nRICHIESTA: ' + m.content } : m);
-            const r = await IA.chiedi([{ role: 'system', content: SISTEMA + '\n\nGUIDA DELL\'APP:\n' + guida() }, ...turni], 'veloce');
+            const turni = storia.slice(-13).map((m, i, a) => i === a.length - 1 ? { role: m.role, content: extra + '\n\nRICHIESTA: ' + m.content } : m);
+            const r = await IA.chiedi([{ role: 'system', content: SISTEMA() }, ...turni], 'veloce');
             const j = r.j || {}, risposta = String(j.risposta || j.testo || '').trim() || 'Fatto.';
             storia.push({ role: 'assistant', content: risposta });
             att.textContent = risposta;
-            leggi(risposta);
             umore('felice');
             for (const a of (Array.isArray(j.azioni) ? j.azioni : []).slice(0, 3))
                 if (a && a.tipo) {
-                    if (CONFERMA.has(a.tipo))
+                    if (/^quiz_pagin/.test(a.tipo)) {
+                        const p = a.tipo === 'quiz_pagina' && ctx.pagina ? ctx.pagina.n : 0;
+                        schedaPagine(+a.da || p, +a.a || p, +a.n);
+                    }
+                    else if (CONFERMA.has(a.tipo))
                         proponi(a, ctx);
                     else
                         void esegui(a, ctx);
                 }
         }
         catch (e) {
-            att.textContent = 'Non riesco a rispondere: ' + (e instanceof Error ? e.message : e) + '.';
-            umore('confusa');
+            storia.pop();
+            att.textContent = 'Errore: ' + IA.leggibile(e) + '.';
+            umore('errore');
         }
     }
-    let ascoltatore = null;
-    function ascolta() {
-        const w = window, SR = w.SpeechRecognition || w.webkitSpeechRecognition;
-        if (!SR) {
-            avviso('Il microfono non è disponibile in questo browser: scrivi la domanda.');
-            campo?.focus();
+    let dettClaude = null, ascoltatore = null, dettando = false, base = '', fisso = '';
+    const SR = () => { const w = window; return w.SpeechRecognition || w.webkitSpeechRecognition; };
+    const puoDettare = () => !!(dettClaude || SR());
+    const segna = (s) => { dettando = s; mic?.setAttribute('aria-pressed', String(s)); umore(s ? 'ascolto' : 'neutra'); if (!s)
+        campo?.focus(); };
+    const metti = (prov) => { if (campo)
+        campo.value = [base, fisso, prov.trim()].filter(Boolean).join(' '); mostra(); };
+    function prendiClaude() {
+        const c = claudeRuntime();
+        if (!c)
+            return;
+        c.use('dictation').then(x => {
+            const d = x;
+            if (!d || typeof d.start !== 'function')
+                return;
+            d.onPartial(({ text }) => { if (dettando)
+                metti(text); });
+            d.onFinal(({ text }) => { if (dettando) {
+                fisso = [fisso, text.trim()].filter(Boolean).join(' ');
+                metti('');
+            } });
+            d.onState(({ state }) => segna(state === 'listening'));
+            dettClaude = d;
+        }, () => { });
+    }
+    function detta() {
+        base = campo ? campo.value.replace(/\s+$/, '') : '';
+        fisso = '';
+        if (dettClaude) {
+            const d = dettClaude;
+            if (dettando) {
+                d.stop().catch(() => segna(false));
+                return;
+            }
+            d.start().catch((e) => { segna(false); if (e && e.code === 'not_granted') {
+                dettClaude = null;
+                if (!SR())
+                    mic?.remove();
+            } });
             return;
         }
+        const R = SR();
+        if (!R)
+            return;
         if (ascoltatore) {
             ascoltatore.stop();
             return;
         }
-        const r = new SR();
+        const r = new R();
         r.lang = 'it-IT';
-        r.interimResults = true;
+        r.continuous = r.interimResults = true;
         ascoltatore = r;
-        umore('ascolto');
-        let finale = '';
-        r.onresult = e => { let t = ''; for (const x of Array.from(e.results)) {
-            t += x[0].transcript;
-            if (x.isFinal)
-                finale = t;
-        } if (campo)
-            campo.value = t; umore('ascolto'); };
-        r.onerror = () => { avviso('Non ti ho sentito: riprova o scrivi.'); };
-        r.onend = () => { ascoltatore = null; umore('neutra'); const t = finale || (campo ? campo.value : ''); if (t.trim())
-            void invia(t); };
+        segna(true);
+        r.onresult = e => metti(Array.from(e.results).map(x => x[0].transcript).join(' ').replace(/\s+/g, ' '));
+        r.onerror = e => avviso(/not-allowed|service/.test(e.error) ? 'Microfono negato: consentilo nelle impostazioni del browser.' : 'Non ti ho sentito: riprova o scrivi.');
+        r.onend = () => { ascoltatore = null; segna(false); };
         try {
             r.start();
         }
         catch (_) {
-            ascoltatore = null;
-            umore('neutra');
+            r.onend();
         }
     }
-    function apri(prima, mic = false) {
+    const fermaDettatura = () => { ascoltatore?.stop(); if (dettando && dettClaude)
+        dettClaude.stop().catch(() => { }); };
+    function apri(prima, voce = false) {
+        const l = lettore();
         lista = h('div.masc-chat', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversazione con la mascotte' });
-        campo = h('input', { type: 'text', placeholder: 'Scrivi qui…', 'aria-label': 'Messaggio per la mascotte', enterKeyHint: 'send',
-            onkeydown: (e) => { if (e.key === 'Enter') {
+        campo = h('input', { type: 'text', placeholder: 'Scrivi o detta…', 'aria-label': 'Messaggio per la mascotte', enterKeyHint: 'send',
+            oninput: mostra, onkeydown: (e) => { if (e.key === 'Enter') {
                 e.preventDefault();
                 void invia(campo.value);
             } } });
-        const voci = typeof speechSynthesis === 'undefined' ? [] : speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('it'));
-        const voce = h('select', { 'aria-label': 'Voce della mascotte', onchange: (e) => scrivi(KV, e.target.value) }, h('option', { value: '' }, 'Voce spenta'), ...voci.map(v => h('option', { value: v.name, selected: v.name === ls(KV) }, v.name)), voci.length ? null : h('option', { value: 'sistema', selected: ls(KV) === 'sistema' }, 'Voce del sistema'));
-        const corpo = h('div.modulo', null, h('div.masc-testa', null, figura(), h('div.tenue.piccolo', null, IA.unaChiave ? 'Chiedimi come si usa l\'app, una lezione passo passo, un quiz o delle flashcard sulla pagina che leggi.' : 'Senza chiave AI ti aiuto con la guida dell\'app; per il resto serve la chiave Claude.')), lista, h('div.masc-riga', null, campo, h('button.btn-ico', { type: 'button', 'aria-label': 'Parla alla mascotte', onclick: ascolta }, icona('microfono', 20)), h('button.btn', { type: 'button', 'aria-label': 'Invia', onclick: () => void invia(campo.value) }, 'Invia')), h('label.masc-riga.piccolo', null, 'Leggi le risposte', voce));
-        for (const m of storia.slice(-6))
+        ant = h('div.rapido-anteprima.masc-anteprima', { 'aria-live': 'polite' });
+        mic = puoDettare() ? h('button.btn-ico', { type: 'button', 'aria-label': 'Detta il messaggio', 'aria-pressed': 'false', onclick: detta }, icona('microfono', 20)) : null;
+        const corpo = h('div.modulo.masc-corpo', null, h('div.masc-testa', null, figura(), h('div.tenue.piccolo', null, l ? 'Leggo con te: ' + l.libro + ', p. ' + l.pagina() : IA.unaChiave ? 'Chiedimi quello che vuoi o cosa aggiungere al calendario' : 'Senza chiave AI ti aiuto con la guida dell\'app e aggiungo eventi e promemoria')), l ? h('button.btn-testo', { type: 'button', onclick: () => schedaPagine() }, 'Quiz su più pagine…') : null, lista, h('div.masc-riga', null, campo, mic, h('button.btn', { type: 'button', 'aria-label': 'Invia', onclick: () => void invia(campo.value) }, 'Invia')), ant);
+        for (const m of storia.slice(-12))
             messaggio(m.role === 'user' ? 'io' : 'lei', m.content);
-        if (!storia.length)
-            messaggio('lei', 'Ciao! Sono Bussola. Cosa facciamo?');
-        foglio({ titolo: 'Mascotte', corpo, etichettaSalva: 'Chiudi', senzaBozza: true, allaChiusura: () => { ascoltatore?.stop(); lista = null; campo = null; umore('neutra'); } });
+        foglio({ titolo: 'Wind', corpo, etichettaSalva: 'Chiudi', senzaBozza: true, allaChiusura: () => { fermaDettatura(); lista = campo = mic = ant = null; umore('neutra'); } });
         if (prima)
             void invia(prima);
-        else if (mic)
-            ascolta();
+        else if (voce && mic)
+            detta();
         else
             setTimeout(() => campo?.focus(), 50);
     }
     function scorciatoie() {
-        const pag = typeof Lettore !== 'undefined' && Lettore.ora() && document.querySelector('dialog.visore[open]');
+        const l = lettore(), pag = !!l, p = l ? l.pagina() : 0;
         return [
             { t: 'Scrivi', ic: 'matita', f: () => apri() },
-            { t: 'Parla', ic: 'microfono', f: () => apri(undefined, true) },
-            pag ? { t: 'Quiz su questa pagina', ic: 'quiz', f: () => apri('Fammi un quiz di 10 domande su questa pagina') } : null,
-            pag ? { t: 'Flashcard da questa pagina', ic: 'carte', f: () => apri('Crea 8 flashcard da questa pagina') } : null,
-            { t: 'Studia ora', ic: 'play', f: () => apriStudiaOra() },
+            puoDettare() ? { t: 'Detta', ic: 'microfono', f: () => apri(undefined, true) } : null,
+            pag ? { t: 'Quiz su questa pagina', ic: 'quiz', f: () => { apri(); schedaPagine(p, p); } } : null,
+            pag ? { t: 'Quiz su più pagine…', ic: 'libri', f: () => { apri(); schedaPagine(); } } : null,
+            pag ? { t: 'Flashcard da questa pagina', ic: 'carte', f: () => apri('Crea 8 flashcard da questa pagina') } : { t: 'Studia ora', ic: 'play', f: () => apriStudiaOra() },
             { t: 'Come si usa l\'app?', ic: 'salvagente', f: () => apri('Cosa posso fare in questa schermata?') },
         ];
     }
@@ -286,25 +325,24 @@ html.con-mascotte .rapido-box{display:none}
         if (vivo)
             return;
         vivo = true;
-        document.head.append(h('style', { 'data-mascotte': '' }, CSS));
         document.documentElement.classList.add('con-mascotte');
         document.body.append(tasto());
         document.querySelectorAll('dialog.visore').forEach(aggancia);
         new MutationObserver(r => r.forEach(m => m.addedNodes.forEach(aggancia))).observe(document.body, { childList: true });
         void caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined');
+        prendiClaude();
     }
     function spegni() {
         vivo = false;
         document.documentElement.classList.remove('con-mascotte');
         tasti.forEach(t => t.remove());
         tasti.clear();
-        document.querySelector('style[data-mascotte]')?.remove();
     }
-    function imposta(si) { scrivi(K, si ? '1' : ''); if (si)
+    function imposta(si) { scrivi(K, si ? '1' : '0'); if (si)
         accendi();
     else
         spegni(); }
-    if (ls(K))
+    if (typeof document !== 'undefined' && mascotteAccesa())
         accendi();
     return { imposta, apri, invia, get accesa() { return vivo; } };
 })();

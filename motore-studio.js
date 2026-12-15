@@ -1208,14 +1208,15 @@ const PadronanzaUI = (() => {
         const ul = det.querySelector('ul.pad-concetti');
         if (!ul)
             return;
-        const stato = h('p.tenue.piccolo', { role: 'status' }, '⏳ Carico le domande della scheda…');
-        ul.before(stato);
+        const stato = h('p.tenue.piccolo', { role: 'status' }), sk = scheletro('Carico le domande della scheda');
+        ul.before(sk);
         let b;
         try {
             b = await Banca.scheda(t.pk, t.m, t.micro, t.s);
         }
         catch (e) {
             console.warn('Padronanza: banca', e);
+            sk.replaceWith(stato);
             stato.textContent = 'Domande non disponibili: resta l\'elenco dei concetti verificati.';
             return;
         }
@@ -1231,6 +1232,8 @@ const PadronanzaUI = (() => {
             }
         }
         const buchi = righe.filter(x => x.buco && x.buco !== 'senza_pagine').length, ai = !t.pk.proprio && !Dominio.senzaAI();
+        sk.replaceWith(arrivato(stato));
+        arrivato(ul);
         stato.textContent = buchi ? '⚠️ ' + buchi + (buchi === 1 ? ' concetto da sistemare' : ' concetti da sistemare') + ' su ' + righe.filter(x => !x.ripiego).length : '✔ Ogni concetto ha domande sufficienti ed è verificato';
         const azione = (x) => h('span.chips', null, (x.buco === 'senza_domande' || x.buco === 'poche_domande') && ai ? h('button.btn.neutro', { 'aria-label': 'Domande AI per ' + x.etichetta, onclick: () => AIGen.avvia(t.pk, t.m, t.micro, t.s) }, '🤖 Domande AI') : null, x.domande && x.buco !== 'senza_pagine' && x.p.stato !== 'consolidato' ? h('button.btn.neutro', { 'aria-label': 'Verifica ' + x.etichetta, onclick: () => void VerificaConcetti.avvia(t.s.id, [x.etichetta]) }, '🧩 Verifica') : null);
         ul.replaceWith(h('ul.pad-concetti.pad-matrice', { 'aria-label': 'Matrice dei concetti di ' + t.s.titolo }, righe.map(x => h('li', null, h('span', { style: { color: x.p.stato === 'non_verificato' ? 'var(--tenue)' : COL[x.p.stato] }, 'aria-hidden': 'true' }, ICO[x.p.stato] + ' '), h(x.ripiego ? 'span.tenue' : 'strong', null, x.etichetta), h('div.tenue.piccolo', null, 'Pagine: ' + (x.pagine.length ? x.pagine.join(' · ') : 'nessuna') + ' · Domande: ' + x.domande

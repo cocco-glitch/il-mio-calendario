@@ -6,13 +6,14 @@ const Preparazione = (() => {
         return [...s.voci, ...s.differite || []].filter(lavoro).reduce((n, v) => n + Math.min((v.minPrevisti || v.min) * 180, (v.sec || 0)
             + (!s.chiusa && s.pausaDal === undefined && v.avviata !== undefined ? Math.max(0, Math.round((ora - v.avviata) / 1000)) : 0)), 0);
     }
+    const settimanaTesto = (n, dove = '') => 'Negli ultimi 7 giorni: ' + (n ? n + (n === 1 ? ' verifica' : ' verifiche') + ' di concetto' + dove + ' (ogni concetto conta una volta al giorno).' : 'nessuna verifica di concetto' + dove + '.');
     function riempiOggi(el) {
         if (!el.isConnected)
             return;
         const acc = account(), g = ymd(oggi()), da = ymd(piuGiorni(oggi(), -6));
         const n = Stato.tutti('memoria').filter(m => m.er?.startsWith('con:') && !m.ripiego)
             .reduce((n, m) => n + (m.ver || []).filter(v => v[0] >= da && v[0] <= g).length, 0);
-        el.appendChild(h('p.tenue.piccolo', { 'data-prep': 'settimana-oggi' }, 'Ultimi 7 giorni — verifiche di concetto/giorno: ' + n + '.'));
+        el.appendChild(h('p.tenue.piccolo', { 'data-prep': 'settimana-oggi' }, settimanaTesto(n)));
         const s = sessioneAperta();
         if (!s)
             return;
@@ -218,7 +219,7 @@ const Preparazione = (() => {
                                 }
                             };
                             conferma.onchange = salva;
-                            return h('li', null, h('strong', null, r.etichetta), stesso(c.a) ? h('div.piccolo', null, 'Titolo coincidente con l’obiettivo del syllabus') : null, h('div.piccolo', null, h('label', null, conferma, ' Collega ' + r.etichetta + ' all’obiettivo'), esito), h('div.piccolo', null, 'Micro-step ' + x.mi.n + ' · ' + x.s.titolo), h('div.piccolo', null, r.pagine.length ? 'Fonti citate: ' + r.pagine.join(' · ') : 'Pagine e fonti da verificare per questo concetto.'), h('div.piccolo', null, (r.domande ? 'Quiz · ' + r.domande + ' domande' : 'Quiz da generare') + ' · ' + Concetti.NOMI[r.p.stato]), haCarta || haAppunto ? h('div.piccolo', null, [haCarta ? 'Flashcard collegata' : '', haAppunto ? 'Appunto collegato' : ''].filter(Boolean).join(' · ')) : null);
+                            return h('li', null, h('strong', null, r.etichetta), stesso(c.a) ? h('div.piccolo', null, 'Titolo coincidente con l’obiettivo del syllabus') : null, h('div.piccolo', null, h('label', null, conferma, ' Collega ' + r.etichetta + ' all’obiettivo'), esito), h('div.piccolo', null, 'Micro-step ' + x.mi.n + ' · ' + x.s.titolo), h('div.piccolo', null, r.pagine.length ? 'Fonti citate: ' + r.pagine.join(' · ') : 'Pagine e fonti da verificare per questo concetto.'), h('div.piccolo', null, (r.domande ? 'Quiz · ' + r.domande + (r.domande === 1 ? ' domanda' : ' domande') : 'Quiz da generare') + ' · ' + Concetti.NOMI[r.p.stato]), haCarta || haAppunto ? h('div.piccolo', null, [haCarta ? 'Flashcard collegata' : '', haAppunto ? 'Appunto collegato' : ''].filter(Boolean).join(' · ')) : null);
                         });
                         const senzaConcetti = collegate.filter(x => !schedeIndice.has(x.s.id)).map(x => h('li', null, 'Micro-step ' + x.mi.n + ' · ' + x.s.titolo + (domande.has(x.s.id) ? ' · concetti non identificati' : ' · banca non disponibile')));
                         voce.append(h('p.tenue.piccolo', null, collegate.length ? 'Concetti e fonti delle schede collegate allo step.' : 'Nessuna scheda collegata all’obiettivo.'));
@@ -296,7 +297,7 @@ const Preparazione = (() => {
             }
             const settimana = ymd(piuGiorni(oggi(), -6)), ids = new Set(schede.map(x => x.s.id));
             const verifiche = mem.filter(m => ids.has(m.sk) && !m.ripiego).reduce((n, m) => n + (m.ver || []).filter(v => v[0] >= settimana && v[0] <= g).length, 0);
-            dati.append(h('p.tenue.piccolo', { 'data-prep': 'settimana' }, 'Ultimi 7 giorni — verifiche di concetto/giorno: ' + verifiche + ' in questo ambito (non tentativi né concetti unici).'));
+            dati.append(h('p.tenue.piccolo', { 'data-prep': 'settimana' }, settimanaTesto(verifiche, ' in questo ambito')));
             const sq = statistiche(Stato.tutti('statq'), ids, g), pc = (x) => x[1] ? Math.round(x[0] / x[1] * 100) + '% (' + x[0] + '/' + x[1] + ')' : 'nessun dato';
             const maxE = Math.max(1, ...sq.giorni.map(x => x[1]));
             dati.append(h('h3', null, 'Andamento dei quiz'), h('p', { 'data-prep': 'primo' }, 'Giuste al primo tentativo: ' + pc(sq.primo) + ' · all’ultimo tentativo: ' + pc(sq.ultimo) + '.'), h('div', { 'data-prep': 'errori', role: 'img', 'aria-label': 'Errori negli ultimi 14 giorni: ' + sq.giorni.reduce((n, x) => n + x[1], 0) + ' su ' + sq.giorni.reduce((n, x) => n + x[2], 0) + ' risposte',
@@ -314,14 +315,14 @@ const Preparazione = (() => {
             const lista = h('ol');
             for (const r of lacuneOrdinate.slice(0, 10)) {
                 const x = r.scheda, c = r.concetto;
-                lista.append(h('li', null, h('strong', null, c.etichetta), h('p.tenue.piccolo', null, Studio.etichetta(x.sub.k) + ' · ' + Concetti.NOMI[c.p.stato] + ' · ' + c.p.motivo + ' · ' + c.domande + ' domande'), h('button.btn.neutro', { onclick: () => { fs.chiudi(); conFontiStudio(() => FontiStudioUI.daVoce({ k: x.sub.k, t: x.sub.titolo, min: 10 })); } }, 'Studia ' + c.etichetta), c.domande ? h('button.btn-testo', { onclick: () => { fs.chiudi(); void VerificaConcetti.avvia(x.s.id, [c.etichetta]); } }, 'Verifica ' + c.etichetta) : null));
+                lista.append(h('li', null, h('strong', null, c.etichetta), h('p.tenue.piccolo', null, Studio.etichetta(x.sub.k) + ' · ' + Concetti.NOMI[c.p.stato] + ' · ' + c.p.motivo + ' · ' + c.domande + (c.domande === 1 ? ' domanda' : ' domande')), h('div.chips', null, h('button.chip', { type: 'button', 'aria-label': 'Studia ' + c.etichetta, onclick: () => { fs.chiudi(); conFontiStudio(() => FontiStudioUI.daVoce({ k: x.sub.k, t: x.sub.titolo, min: 10 })); } }, 'Studia'), c.domande ? h('button.chip', { type: 'button', 'aria-label': 'Verifica ' + c.etichetta, onclick: () => { fs.chiudi(); void VerificaConcetti.avvia(x.s.id, [c.etichetta]); } }, 'Verifica') : null)));
             }
             dati.append(h('h3', null, 'Lacune da affrontare'), lista, h('p.tenue.piccolo', null, 'Mostrate ' + Math.min(10, lacuneOrdinate.length) + ' di ' + lacuneOrdinate.length + ' lacune individuate. Priorità: prima le debolezze osservate, poi i concetti mai verificati.'));
         }
         const rileggi = () => { void aggiorna().catch(e => { console.warn('Preparazione', e); if (account() === acc && corpo.isConnected)
             stato.textContent = 'Riepilogo non disponibile: riprova con Aggiorna.'; }); };
         sel.onchange = rileggi;
-        corpo.append(esame ? h('p', null, 'Prossimo esame registrato: ' + esame.nome + ' · ' + esame.data + ' · ' + giorniA(esame.data) + ' giorni') : h('p.tenue', null, 'Nessuna data d’esame futura impostata.'), ...piano ? [h('p', null, 'Programma del piano: ' + piano.titolo)] : [], h('label', null, 'Materia', sel), h('button.btn.neutro', { onclick: rileggi }, 'Aggiorna riepilogo'), stato, dati);
+        corpo.append(esame ? h('p', null, 'Prossimo esame: ' + esame.nome + ' · ' + dataBreve(daYmd(esame.data)) + ' · tra ' + giorniA(esame.data) + ' giorni') : h('p.tenue', null, 'Nessuna data d’esame futura impostata.'), ...piano ? [h('p', null, 'Programma del piano: ' + piano.titolo)] : [], riga('Materia', sel), h('button.btn.neutro', { onclick: rileggi }, 'Aggiorna riepilogo'), stato, dati);
         rileggi();
     }
     function cerca(q) {

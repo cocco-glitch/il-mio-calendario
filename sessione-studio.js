@@ -80,7 +80,7 @@ const SessioneStudioUI = (() => {
         return candidati.flatMap(c => {
             const v = c.voce;
             if (v.tipo === 'carte') {
-                const carte = Carte.coda(undefined, giorno).filter(x => cartaNellAmbito(x.c) && (!concetto || uguale(x.c.concetto)));
+                const carte = Carte.coda(undefined, giorno).filter(x => (!v.ids || v.ids.includes(x.c.id)) && cartaNellAmbito(x.c) && (!concetto || uguale(x.c.concetto)));
                 const ids = [...new Set(carte.map(x => x.c.id))];
                 const rischio = carte.some(x => Carte.mem(x)) ? 1 - Ripassi.ritenzione(giorno) : .05;
                 return limita(c, ids, Math.min(15, Math.max(3, Math.round(carte.length * .2))), rischio);
@@ -92,7 +92,7 @@ const SessioneStudioUI = (() => {
                         return false;
                     if (!concetto)
                         return true;
-                    const domanda = (qc?.domande || Dominio.domandeDi(q.sk) || []).find(d => 'sq-' + d.id === q.id);
+                    const domanda = (ArchivioQuiz.scheda(q.sk) || []).find(d => 'sq-' + d.id === q.id);
                     return uguale(domanda?.concetto);
                 }).slice(0, QuizRifare.MAX);
                 const ieri = ymd(piuGiorni(daDt(giorno), -2));
@@ -120,10 +120,11 @@ const SessioneStudioUI = (() => {
         });
     }
     function apri() {
-        const corpo = h('div.modulo'), stato = h('p.piccolo', { 'role': 'status' }), account = localStorage.getItem('imc-email');
+        const corpo = h('div.modulo.studia-sess'), stato = h('p.piccolo', { role: 'status' }), account = localStorage.getItem('imc-email');
         let f, elencoAperto = false, occupato = false, smetti = () => { }, ultima = '';
         const retry = h('button.btn.neutro', { hidden: true, onclick: () => { void azione(StudiaOra.riprova); } }, 'Riprova salvataggio');
-        const termina = h('button.btn.neutro', { onclick: () => { void azione(StudiaOra.chiudi); } }, 'Termina');
+        const termina = h('button.btn.neutro', { onclick: () => { const s0 = StudiaOra.leggi(); void azione(StudiaOra.chiudi).then(ok => { if (ok && s0)
+                setTimeout(() => conRituali(R => R.chiediFocus(s0.id), true), 300); }); } }, 'Termina');
         async function azione(fai) {
             if (occupato)
                 return false;
@@ -180,14 +181,14 @@ const SessioneStudioUI = (() => {
                 eseguiVoce(v);
             };
             const extra = h('div');
-            const elenco = h('details', { open: elencoAperto || undefined }, h('summary', null, 'Mostra attività (' + s.voci.length + ')'), h('div.gruppo', null, s.voci.map((v, i) => h('div.voce-lista.task' + (v.fatto ? '.fatto' : '') + (i === prossima ? '.sessione-ora' : ''), null, h('button.spunta' + (v.fatto ? '.on' : ''), { disabled: !!v.esclusa, 'aria-label': v.esclusa ? 'Esclusa' : v.fatto ? 'Da fare' : 'Fatto', onclick: () => { void azione(() => StudiaOra.segnaFatto(i)); } }, v.esclusa ? '—' : v.fatto ? '✓' : ''), h('button.voce-corpo', { disabled: !!v.esclusa, onclick: () => { void esegui(i); } }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.titolo), h('span.voce-sotto', null, (v.esclusa ? 'Esclusa: ' + v.esclusa : v.motivo || v.sotto) + ' · ' + v.min + "'"))))));
+            const elenco = h('details', { open: elencoAperto || undefined }, h('summary', null, 'Mostra attività (' + s.voci.length + ')'), h('div.gruppo', null, s.voci.map((v, i) => h('div.voce-lista.task' + (v.fatto ? '.fatto' : '') + (i === prossima ? '.sessione-ora' : ''), null, h('button.spunta' + (v.fatto ? '.on' : ''), { disabled: !!v.esclusa, 'aria-label': v.esclusa ? 'Esclusa' : v.fatto ? 'Da fare' : 'Fatto', onclick: () => { void azione(() => StudiaOra.segnaFatto(i)); } }, v.esclusa ? '—' : v.fatto && segnoSpunta()), h('button.voce-corpo', { disabled: !!v.esclusa, onclick: () => { void esegui(i); } }, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, v.titolo), h('span.voce-sotto', null, (v.esclusa ? 'Esclusa: ' + v.esclusa : v.motivo || v.sotto) + ' · ' + v.min + "'"))))));
             elenco.addEventListener('toggle', () => { elencoAperto = elenco.open; });
             [
                 h('div.tenue.piccolo', null, fatte + ' di ' + totale + ' fatte · ' + (s.minutiRimanenti ?? s.minuti) + ' minuti' + (s.minutiRimanenti !== undefined ? ' rimanenti' : '') + ' · iniziata alle ' + hm(new Date(s.inizio))),
                 s.ambito ? h('p.piccolo', null, [nomeMateria(s.ambito.materia), s.ambito.step && Studio.etichetta(s.ambito.step), s.ambito.micro, s.ambito.concetto]
                     .filter(Boolean).join(' · ')) : null,
                 h('p.piccolo', null, s.pausaDal !== undefined ? 'Sessione in pausa' : 'Spuntare un’attività non dimostra che la sai: lo dicono quiz e richiamo.'),
-                h('div.sessione-segmenti', { 'role': 'progressbar', 'aria-label': 'Attività completate', 'aria-valuenow': String(fatte), 'aria-valuemax': String(totale) }, ...s.voci.filter(v => !v.esclusa).map(v => h('span.' + (v.tipo === 'pausa' ? 'segmento-pausa' : v.tipo === 'richiamo' ? 'segmento-richiamo' : 'segmento-studio') + (v.fatto ? '.completato' : ''), { 'title': v.titolo + ' · ' + v.min + ' min', style: { flex: String(v.min) } }, v.fatto ? '✓' : v.tipo === 'pausa' ? '☕' : v.tipo === 'richiamo' ? '🧠' : '📖'))),
+                h('div.sessione-segmenti', { role: 'progressbar', 'aria-label': 'Attività completate', 'aria-valuenow': String(fatte), 'aria-valuemax': String(totale) }, ...s.voci.filter(v => !v.esclusa).map(v => h('span.' + (v.tipo === 'pausa' ? 'segmento-pausa' : v.tipo === 'richiamo' ? 'segmento-richiamo' : 'segmento-studio') + (v.fatto ? '.completato' : ''), { title: v.titolo + ' · ' + v.min + ' min', style: { flex: String(v.min) } }, v.fatto ? '✓' : v.tipo === 'pausa' ? '☕' : v.tipo === 'richiamo' ? '🧠' : '📖'))),
                 h('p.tenue.piccolo', null, '📖 studio · ☕ pausa · 🧠 richiamo finale · ✓ fatto'),
                 prossima >= 0 ? h('div.bottoni', null, h('button.btn', { onclick: () => { void esegui(prossima); } }, '▶ ' + s.voci[prossima].titolo.replace(/^[^\p{L}\p{N}]+/u, ''))) : h('div.vuoto', null, 'Non ci sono altre attività nella sessione. Le esclusioni restano indicate nel riepilogo.'),
                 elenco, extra,
@@ -264,7 +265,7 @@ const SessioneStudioUI = (() => {
             } }, 'Riduci il tempo')), h('details', { open: modificaAperta, ontoggle: (e) => { modificaAperta = e.target.open; } }, h('summary', null, 'Modifica una sola attività'), h('label', null, 'Attività', sel), h('div.chips', null, h('button.chip', { disabled: i < 0, onclick: () => {
                 void modifica(allaChiusura => {
                     const motivo = h('textarea', { rows: 3, 'aria-label': 'Motivo dell’esclusione', value: 'Già studiato' });
-                    const errore = h('p.piccolo', { 'role': 'status' });
+                    const errore = h('p.piccolo', { role: 'status' });
                     const f = foglio({ titolo: 'Già studiato', allaChiusura, corpo: h('div.modulo', null, h('p', null, 'Escludere questa attività non aumenta la padronanza. Conserviamo il motivo.'), motivo, errore, h('button.btn', { onclick: () => { if (!motivo.value.trim()) {
                                 errore.textContent = 'Indica il motivo.';
                                 return;
@@ -283,77 +284,7 @@ const SessioneStudioUI = (() => {
             } }, 'Sostituisci attività'))));
         return corpo;
     }
-    function richiamo(v) {
-        const iniziale = StudiaOra.leggi();
-        if (!iniziale)
-            return;
-        const chiave = SessioneStudio.chiave(v), account = localStorage.getItem('imc-email');
-        const campo = h('textarea', { rows: 8, value: v.richiamo || '', style: { width: '100%' }, 'aria-label': 'Testo del richiamo finale' });
-        const stato = h('p.piccolo', { 'role': 'status' }), retry = h('button.btn.neutro', { hidden: true, onclick: async () => {
-                try {
-                    if (account !== localStorage.getItem('imc-email'))
-                        throw Error('Account cambiato.');
-                    await StudiaOra.riprova();
-                    ultimo = Promise.resolve();
-                    retry.hidden = true;
-                    stato.textContent = 'Salvato';
-                    if (attuale()?.fatto)
-                        f.chiudi();
-                }
-                catch (e) {
-                    errore(e);
-                }
-            } }, 'Riprova salvataggio');
-        let ultimo = Promise.resolve(), numero = 0, occupato = false;
-        const attuale = () => { const s = StudiaOra.leggi(); return s?.id === iniziale.id ? s.voci.find(v => SessioneStudio.chiave(v) === chiave) : undefined; };
-        const errore = (e) => { console.warn('Richiamo non salvato', e); stato.textContent = 'Non salvato · riprova'; retry.hidden = false; };
-        campo.oninput = () => {
-            if (account !== localStorage.getItem('imc-email')) {
-                stato.textContent = 'Account cambiato: riapri il richiamo.';
-                return;
-            }
-            const n = ++numero;
-            stato.textContent = 'Salvataggio…';
-            ultimo = StudiaOra.annotaRichiamo(iniziale.id, chiave, campo.value);
-            ultimo.then(() => { if (n === numero) {
-                stato.textContent = 'Salvato';
-                retry.hidden = true;
-            } }, e => { if (n === numero)
-                errore(e); });
-        };
-        const f = foglio({ titolo: 'Richiamo finale', corpo: h('div.modulo', null, h('p', null, v.sotto), h('p.piccolo', null, 'Scrivi senza guardare le fonti. Alla fine lo ritrovi negli Appunti; non aumenta da solo la padronanza.'), campo, stato, retry, h('button.btn', { onclick: async () => {
-                    if (occupato)
-                        return;
-                    occupato = true;
-                    try {
-                        if (account !== localStorage.getItem('imc-email'))
-                            throw Error('Account cambiato.');
-                        if (StudiaOra.daRitentare()) {
-                            await StudiaOra.riprova();
-                            ultimo = Promise.resolve();
-                        }
-                        await ultimo;
-                        const s = StudiaOra.leggi();
-                        if (!s || s.id !== iniziale.id)
-                            throw Error('Sessione cambiata.');
-                        const i = s.voci.findIndex(v => SessioneStudio.chiave(v) === chiave);
-                        if (i < 0)
-                            throw Error('Attività cambiata.');
-                        if (!s.voci[i].fatto)
-                            await StudiaOra.segnaFatto(i);
-                        const ap = Appunti.daRichiamo(iniziale.id, campo.value, s.voci.find(x => x.k)?.k);
-                        f.chiudi();
-                        if (ap)
-                            avviso('Richiamo salvato negli Appunti.', 6000, () => apriAppunto(ap));
-                    }
-                    catch (e) {
-                        errore(e);
-                    }
-                    finally {
-                        occupato = false;
-                    }
-                } }, 'Concludi richiamo')) });
-    }
+    const richiamo = (v) => void caricaChunk('richiamo.js', () => typeof RichiamoFinale !== 'undefined').then(() => RichiamoFinale.apri(v), (e) => avviso('⚠️ Richiamo non disponibile: ' + e.message));
     const OB = [['auto', 'Automatico'], ['breve', 'Breve'], ['consolidamento', 'Solo consolidare']];
     const MET = [['quiz', 'Quiz'], ['carte', 'Flashcard'], ['appunti', 'Appunti']];
     const chip = (on, t, f) => h('button.chip' + (on ? '.attivo' : ''), { 'aria-pressed': String(on), onclick: f }, t);
@@ -375,7 +306,7 @@ const SessioneStudioUI = (() => {
             return;
         }
         let minuti = 50, ob = 'auto', metodi = StudiaOra.prefGlobali();
-        const corpo = h('div.modulo');
+        const corpo = h('div.modulo.studia-sess');
         const scelta = selezioneMetodi(metodi, p => { metodi = p; disegna(); });
         const passi = Studio.pkStep().flatMap(p => p.materie.flatMap(m => m.sottostep.map(s => ({ m: m.m, k: s.k, titolo: s.titolo, micro: s.microstep }))));
         const materie = [...new Set(passi.map(p => p.m))];

@@ -2,7 +2,8 @@
 const PianoCrea = (() => {
     const GIORNI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
     const idDaLink = (s) => { const m = /[-\w]{25,}/.exec(s); return m ? m[0] : ''; };
-    function apri(dalLibro = false) {
+    function apri(dalLibro = false) { void PianiAI.adatta(A => apri0(A, dalLibro)); }
+    function apri0(A, dalLibro) {
         const tutti = () => libriScelta({ serve: 'uno' }), libri = tutti();
         const l0 = typeof dalLibro === 'string' ? libri.find(l => l.id === dalLibro) : dalLibro ? libri.find(l => (l.indice || []).length) || libri[0] : undefined;
         const nomi = new Map(), perNome = (nome) => { const c = materiaPerNome(nome, false); if (c && !Stato.prendi('mat-' + c))
@@ -17,7 +18,8 @@ const PianoCrea = (() => {
         const sera = PianiAI.sceltaSera(oraA, false);
         const oreMax = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: '3', inputMode: 'decimal', 'aria-label': 'Ore al giorno', oninput: () => {
                 const o = parseFloat(oreMax.value) || 3, l = Pianificatore.MATRICE_LIVELLI.find(c => o <= c.oreRealiMax);
-                intensita.value = String(l ? l.livello : 3);
+                if (intensita.value !== '4')
+                    intensita.value = String(l ? l.livello : 3);
                 avvisiBio();
             } });
         const primary = h('input', { type: 'checkbox', checked: !!imp().gcalLeggiPrimary });
@@ -53,15 +55,17 @@ const PianoCrea = (() => {
         const usaAI = h('input', { type: 'checkbox', checked: !senza, disabled: senza, onchange: () => scriviAI() });
         scriviAI();
         const esito = h('div.tenue.piccolo');
-        const intensita = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (' + c.oreRealiMin + '–' + c.oreRealiMax + ' h)']), '2', function () {
-            oreMax.value = String(Pianificatore.configLivello(+this.value).oreRealiMax);
+        const intensita = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (' + c.oreRealiMin + '–' + c.oreRealiMax + ' h)']).concat([A.PERS_VOCE]), '2', function () {
+            oreMax.max = this.value === '4' ? '14' : '10';
+            oreMax.value = String(A.configPer(+this.value, parseFloat(oreMax.value)).oreRealiMax);
             avvisiBio();
         });
         const profilo = () => PianiAI.profiloSalvato() || Pianificatore.normalizzaProfilo({});
         const boxAvvisi = h('div.tenue.piccolo'), rigaProfilo = h('div.prof-riga');
         function avvisiBio() {
-            const g = Pianificatore.applicaGuardRailBiologici(+intensita.value, profilo());
-            boxAvvisi.textContent = (g.livello !== g.richiesto ? '🛡 Livello ' + g.richiesto + ' → ' + g.livello + '. ' : '') + g.avvisi.join(' ');
+            const o = parseFloat(oreMax.value) || 3, g = A.guardia(+intensita.value, o, profilo());
+            boxAvvisi.textContent = (g.livello !== g.richiesto ? '🛡 Livello ' + g.richiesto + ' → ' + g.livello + '. ' : '') + g.avvisi.join(' ')
+                + (intensita.value !== '4' && o > 7 ? ' Oltre 7 h al giorno il piano si ferma a 7: per tenere le tue ore scegli «4 · Personalizzata» in Avanzate.' : '');
             const p = PianiAI.profiloSalvato();
             svuota(rigaProfilo);
             rigaProfilo.append(h('span.prof-riga-testo', null, p ? h('b', null, 'Profilo: ') : null, p ? Pianificatore.descriviProfilo(p) : 'Profilo di studio: te lo chiedo prima di creare il piano (7 tocchi, 1 minuto).'), h('button.btn-testo', { type: 'button', onclick: () => void PianiAI.chiediProfilo().then(avvisiBio) }, p ? 'Modifica' : 'Compila ora'));
@@ -80,16 +84,19 @@ const PianoCrea = (() => {
             };
         };
         const vincoliBP5 = () => {
-            const v = vincoli(), p = profilo();
+            const v = vincoli(), p = profilo(), pers = intensita.value === '4';
             let l = +intensita.value;
-            while (l < 3 && v.maxOreGiorno > Pianificatore.configLivello(l).oreRealiMax)
-                l++;
-            const g = Pianificatore.applicaGuardRailBiologici(l, p), cap = Pianificatore.configLivello(g.livello).oreRealiMax;
-            if (v.maxOreGiorno > cap)
-                avviso('🛡 Ore/giorno ridotte a ' + cap + ' h: tetto del livello ' + g.livello + '. ' + g.avvisi.join(' '), 8000);
+            if (!pers)
+                while (l < 3 && v.maxOreGiorno > Pianificatore.configLivello(l).oreRealiMax)
+                    l++;
+            const g = A.guardia(l, v.maxOreGiorno, p), cap = A.configPer(pers ? 4 : g.livello, v.maxOreGiorno).oreRealiMax;
+            if (v.maxOreGiorno > cap && !pers)
+                avviso('🛡 Ore/giorno ridotte a ' + cap + ' h: tetto del livello ' + g.livello + '. Per tenerle scegli «4 · Personalizzata» in Avanzate. ' + g.avvisi.join(' '), 8000);
             v.livelloIntensita = g.livello;
             v.profiloBio = p;
-            v.maxOreGiorno = Math.min(v.maxOreGiorno, cap);
+            v.maxOreGiorno = pers ? cap : Math.min(v.maxOreGiorno, cap);
+            if (pers)
+                v.personalizzata = true;
             return v;
         };
         const mostraRimedi = (f) => {
@@ -186,8 +193,9 @@ const PianoCrea = (() => {
                 const mc = v.materiaCodice, mn = nomi.get(mc);
                 if (mn && !Stato.prendi('mat-' + mc))
                     Stato.salva({ id: 'mat-' + mc, type: 'materia', updatedAt: 0, codice: mc, nome: mn, colore: coloreMateria(mc) });
+                A.conAvvisi(r.piano);
                 PianiAI.salvaPiano(r.piano);
-                void PianiAI.adatta(A => A.annuncia(r));
+                annuncia(r);
                 sh.chiudi();
                 vaiStudio('piano', { piano: r.piano.id });
             }
@@ -210,6 +218,23 @@ const PianoCrea = (() => {
         avvisiBio();
         if (!navigator.webdriver || window.__aiutiAuto)
             setTimeout(() => conAiuti(() => Aiuti.uno('paiavanzate'), true), 700);
+    }
+    function descriviLetture(letture) {
+        const rng = (p) => p.length > 1 ? p[0] + '–' + p[p.length - 1] : String(p[0]);
+        return letture.map(l => '📖 ' + l.nome + ': ' + (l.ocr ? '[OCR ita+eng] ' : '') + (l.esito === 'scansione' ? 'PDF senza testo (scansione' + (l.ocr ? ', nulla di leggibile con l’OCR' : ', OCR non riuscito: serve la connessione la prima volta') + '): incolla l’indice in «Avanzate» per dividerlo in capitoli'
+            : l.esito === 'bib' ? 'indice della Biblioteca, ' + l.voci + ' argomenti' + (l.scarto != null ? ', pagine del PDF = pagine del libro ' + (l.scarto >= 0 ? '+' : '') + l.scarto : '')
+                : l.esito === 'assente' ? 'indice non trovato, piano sull’intero file: incolla l’indice in «Avanzate» per dividerlo in capitoli'
+                    : 'indice ' + (l.esito === 'fine' ? 'in fondo, ' : '') + 'a pag. ' + rng(l.pagine) + ' del PDF, ' + (l.scarto == null ? 'scarto non stimabile (pagine stampate)' : 'scarto ' + (l.scarto >= 0 ? '+' : '') + l.scarto)
+                        + ', ' + l.voci + ' voci' + (l.fine ? '; il contenuto finisce a pag. ' + l.fine + ' (' + (l.apparato === 'indice' ? 'poi l’indice' : l.apparato) + ')' : ''))).join(' · ');
+    }
+    function annuncia(r) {
+        if (!r.piano)
+            return;
+        const pg = r.piano.programma;
+        const lett = typeof MappaPiano !== 'undefined' ? descriviLetture(MappaPiano.letture()) : '';
+        const testoProg = (pg ? ' · 📋 ' + (pg.applicato ? pg.escluse.length + ' unità fuori programma' : pg.motivo) : '') + (lett ? ' · ' + lett : '');
+        avviso('🧠 Piano creato (' + r.piano.statoFattibilita + (r.piano.nota ? ' · ⚠ ' + r.piano.nota.slice(0, 200) : '') + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + (r.chiamate > 1 ? ' chiamate' : ' chiamata') : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non usata (' + IA.leggibile(r.errore) + '): piano dall\'indice locale' : '')
+            + (r.piano.vincoliAI.personalizzata ? ' · Personalizzata, parametri L' : ' · L') + (r.piano.livelloIntensita || '?') + (r.piano.avvisiBio ? ' · 🛡 ' + r.piano.avvisiBio.join(' ') : '') + testoProg, lett ? 14000 : 9000);
     }
     return { apri };
 })();

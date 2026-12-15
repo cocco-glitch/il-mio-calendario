@@ -17,7 +17,7 @@ const SetPilota = (() => {
         const ai = pag.querySelector('#sez-ai');
         if (ai) {
             ai.querySelector(':scope > h2')?.remove();
-            piega(ai, 'Spiegazioni AI', IA.claude ? 'chiave Claude salvata' : IA.chiave('groq') ? 'chiave salvata' : 'nessuna chiave');
+            piega(ai, 'Spiegazioni AI', IA.claude ? (IN_ARTEFATTO ? 'Claude dal tuo piano' : 'chiave Claude salvata') : IA.chiave('groq') ? 'chiave salvata' : 'nessuna chiave');
         }
         aiuto('setpiega');
     }
