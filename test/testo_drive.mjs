@@ -49,9 +49,11 @@ const sb = {
   TestoPdf: {
     async daCache(k, m) { return cache.get(k + '|' + m) || null; },
     async inCache(k, m, p) { cache.set(k + '|' + m, p); },
+    async con(d, fn) { return fn({ numPages: PAGINE.length, async getPageLabels() { return null; } }); },
     async tutte(dati, k, m) { const c = cache.get(k + '|' + m); if (c) return c; await dati(); aperture++; cache.set(k + '|' + m, PAGINE); return PAGINE; },
   },
-  PdfCache: { async prendi(id) { if (pdfRotto) throw new Error(pdfRotto); return new Uint8Array([37, 80, 68, 70]); } },
+  PdfCache: { async prendi(id) { if (pdfRotto) throw new Error(pdfRotto); return new Uint8Array([37, 80, 68, 70]); }, async conserva() { return true; } },
+  crypto: globalThis.crypto, MappaPagine: { daEtichette: () => null },
 };
 vm.createContext(sb);
 vm.runInContext(ts.transpileModule(fs.readFileSync(path.join(SRC, 'su-richiesta/07-fontistudiodrive.ts'), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText + '\n;this.F = FontiStudioDrive;', sb);
@@ -196,6 +198,25 @@ await t('F3 nessun PDF di Drive: nessuna ricerca; libri senza PDF esclusi dal to
 });
 await t('F4 libro in più parti: basta la parte 0 col nome esatto (le altre le controlla il lettore)', async () => {
   await salvaInParti(); eq(await F.leggibili([libro('g', [drv('pdfA')])]), { n: 1, di: 1 });
+});
+
+// ---------- G. allineamento 2: «Collega o aggiorna i PDF da Drive» (identifica) salva anche il testo, nella PWA, una volta per versione ----------
+const attendi = async cond => { for (let i = 0; i < 100 && !cond(); i++) await pausa(); };
+await t('G1 PWA: collegando il PDF il testo finisce su Drive (stesso nome e formato di B), senza bloccare il collegamento', async () => {
+  azzera(); const r = await F.identifica({ nome: 'Guyton.pdf' }); eq([r.pdf.id, r.pdf.driveModificato, r.pdf.pagine], ['pdfA', PDF.modifiedTime, 4]);
+  await attendi(() => testi().length); eq(testi().map(f => f.name), [pref + '.json']); eq(JSON.parse(testi()[0].testo).pagine, PAGINE);
+});
+await t('G2 PWA: ricollegando la stessa versione non riscrive (il testo è già su Drive)', async () => {
+  scritture = []; await F.identifica({ nome: 'Guyton.pdf' }); for (let i = 0; i < 10; i++) await pausa(); eq(scritture.length, 0);
+});
+await t('G3 artefatto o PWA senza Drive collegato: nessuna scrittura e nessuna estrazione del testo', async () => {
+  for (const prepara of [() => { sb.IN_ARTEFATTO = true; }, () => { sb.Drive.collegato = false; }]) {
+    azzera(); prepara(); await F.identifica({ nome: 'Guyton.pdf' }); for (let i = 0; i < 10; i++) await pausa(); eq([scritture.length, aperture], [0, 0], 'scritture ed estrazioni');
+  }
+});
+await t('G4 un errore nel salvataggio del testo non fa fallire il collegamento', async () => {
+  azzera(); const prima = sb.Drive.carica; sb.Drive.carica = async () => { throw new Error('quota Drive piena'); };
+  try { const r = await F.identifica({ nome: 'Guyton.pdf' }); eq(r.pdf.id, 'pdfA'); for (let i = 0; i < 10; i++) await pausa(); } finally { sb.Drive.carica = prima; }
 });
 
 console.log((ko ? 'FALLITI ' + ko + ' — ' : '') + 'Testo su Drive ' + ok + '/' + (ok + ko));

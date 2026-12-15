@@ -23,11 +23,17 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda e:err.append(str(e)));pg.goto(URL);pg.wait_for_selector('.tabbar');pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
     pg.evaluate("""async()=>{await caricaFontiStudio();window.revisioneDrive='r1';window.cercheDrive=0;
       Drive.cerca=async()=>{cercheDrive++;return [{id:'drive-locale',name:'Manuale.pdf',modifiedTime:revisioneDrive}]};Drive.firma=(u,o)=>fetch(u,o);
+      window.testiDrive=[];Object.defineProperty(Drive,'collegato',{get:()=>true,configurable:true});Drive.sottocartella=async n=>'cart-'+n;Drive.carica=async(nome,parent,testo)=>{testiDrive.push({nome,parent,testo});return 't'+testiDrive.length};
       const l={id:FontiStudio.idLibro('Chimica','Manuale'),type:'libro',updatedAt:0,nome:'Manuale',materia:'Chimica',fonte:'auto',mappa:null,pdf:[{nome:'Manuale.pdf'}]};
       Stato.salva(l,true);const t=trovaScheda('C-3.1.1-1');FontiStudioUI.apri(t.pk,t.m,t.micro,t.s,{libro:l.id});}""")
     pg.get_by_role('button',name='Collega o aggiorna i PDF da Drive',exact=True).click()
     pg.wait_for_function("Stato.tutti('libro')[0].pdf[0].driveModificato==='r1'")
     ok(len(download)==1 and pg.evaluate("Stato.tutti('libro')[0].pdf[0].versione.length===64"),'PDF Drive identificato dai byte, scaricato una volta nella cache condivisa')
+    # allineamento 2 di B1 (15/12): collegando il PDF la PWA ne salva il testo su Drive (cartella «Testi»), senza un secondo download
+    pg.wait_for_function("() => testiDrive.length > 0", timeout=30000)
+    t=pg.evaluate("() => testiDrive.map(x => ({nome: x.nome, parent: x.parent, j: JSON.parse(x.testo)}))")
+    ok(len(t)==1 and t[0]['nome'].startswith('testo-drive-locale-') and t[0]['parent']=='cart-Testi' and t[0]['j']['formato']=='imc-testo-1' and len(t[0]['j']['pagine'])==24 and any(x.strip() for x in t[0]['j']['pagine']) and len(download)==1,
+       'testo del PDF salvato su Drive al collegamento (24 pagine, formato imc-testo-1, nessun secondo download): %s' % [(x['nome'][:30], len(x['j']['pagine'])) for x in t])
     pg.get_by_label('Intervalli di pagine del PDF',exact=True).fill('5-6');pg.get_by_role('button',name='Controlla queste pagine',exact=True).click();pg.get_by_role('button',name='Conferma queste pagine',exact=True).click()
     pg.wait_for_function("document.querySelector('[aria-label=\"Pagina PDF corrente\"]')?.textContent.startsWith('5 · ')")
     ok(len(download)==1,'lettura usa la cache versionata senza un secondo download')

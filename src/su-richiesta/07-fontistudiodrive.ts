@@ -12,6 +12,12 @@ const FontiStudioDrive=(()=>{
     const versione=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',dati))).map(x=>x.toString(16).padStart(2,'0')).join('');
     const info=await TestoPdf.con(dati.slice(),async doc=>({pagine:doc.numPages,mappa:MappaPagine.daEtichette(await doc.getPageLabels() || [])}));
     if(!await PdfCache.conserva(f.id,dati,versione))throw Error('PDF non conservato nella cache locale: riprova prima di chiudere.');
+    // allineamento 2 di B1 (15/12): il PDF è già scaricato tutto, quindi nella PWA se ne salva anche il testo su Drive (una volta per versione),
+    // così il libro diventa leggibile in Claude anche se lo si usa solo dalle pagine scelte; in sottofondo, un errore non ferma il collegamento
+    if(!IN_ARTEFATTO&&Drive.collegato){const b=new Blob([dati as unknown as BlobPart]);void (async()=>{
+      if((await Drive.cerca(prefisso(f))).some(x=>x.name===nomeParte(f,0)))return;
+      await salvaTesto(f,await TestoPdf.tutte(async()=>b,'drv:'+f.id+'@'+f.modificato,'eol'));
+    })().catch(e=>console.warn('[FontiStudioDrive] testo non salvato su Drive',e));}
     return {pdf:{...prima,id:f.id,versione,pagine:info.pagine,driveModificato:f.modificato},mappa:info.mappa};
   }
   // ---------- Intervento B (15/12): testo dei libri su Drive, per l'artefatto di Claude ----------
