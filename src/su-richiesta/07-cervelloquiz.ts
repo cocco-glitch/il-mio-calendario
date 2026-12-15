@@ -66,7 +66,7 @@ const CervelloQuiz = (() => {
     const T = { type: 'string' }, L = (n: number, m?: number) => ({ type: 'array', items: T, minItems: n, ...(m ? { maxItems: m } : {}) });
     const d = mcq ? { o: L(5, 5), e: L(4), ...(senzaPerche() ? {} : { ew: L(4, 4) }) } : { a: L(1), show: T, e: L(4), ew: L(1) };
     return { type: 'object', required: ['domande'], properties: { applicazioni: L(0), domande: { type: 'array', items: { type: 'object', required: ['cit', 'q', ...Object.keys(d)],
-      properties: { cat: { type: 'string', enum: ['P', 'R'] }, cit: { type: 'array', minItems: 1, maxItems: 2, items: { type: 'object', required: ['s'], properties: { s: { type: 'integer' } } } }, lv: T, q: T, ...d, r: T, applicazione: T } } } } };
+      properties: { cit: { type: 'array', minItems: 1, maxItems: 2, items: { type: 'object', required: ['s'], properties: { s: { type: 'integer' } } } }, lv: T, q: T, ...d, r: T, applicazione: T, cat: { type: 'string', enum: ['P', 'R'] } } } } } };
   }
   /** 05/12 (simulazione studente): l'elenco «già presenti» cresceva a ogni lotto (fino a 40 × ~150 caratteri) e sforava il budget
    *  dei modelli gratuiti («testo troppo lungo»). Nel prompt vanno le ultime, accorciate, entro GIA_MAX; i doppioni li ferma comunque

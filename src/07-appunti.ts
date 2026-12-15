@@ -552,7 +552,9 @@ function vistaAppunti(): HTMLElement {
       h('div.bottoni.ap-comandi', null, h('button.btn', { 'aria-label': 'Nuovo appunto', onclick: () => apriAppunto() }, '＋ Appunto'),
         h('button.btn.neutro', { 'aria-label': 'Nuova mappa', onclick: () => apriMappa() }, '＋ Mappa'),
         tendina('⋯', () => [{ testo: '⤓ Importa', azione: () => importaAppunti() },
-          { testo: '☑ Seleziona', azione: () => void caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.appunti()) }], 'Altro degli appunti'),
+          { testo: '☑ Seleziona', azione: () => void caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.appunti()) }], 'Altro degli appunti')),
+      // 15/12: a 360 px nella riga dei comandi stanno 3 elementi; i «Ripassa» (appunti in scadenza, carte) vanno in una riga loro
+      h('div.bottoni.ap-ripassa', null,
         Appunti.appuntiDaRipassare().length ? h('button.btn.neutro', { onclick: () => { const l = Appunti.appuntiDaRipassare(); apriCornell(l[0], true); } }, '🧠 Ripassa appunti (' + Appunti.appuntiDaRipassare().length + ')') : null,
         nCarte.nuove + nCarte.ripasso ? h('button.btn.neutro', { onclick: () => avviaCarte(['mz-appunti'], 'Carte dagli appunti') }, '🃏 Ripassa ' + (nCarte.nuove + nCarte.ripasso)) : null),
       ),   // 14/12: il consiglio su «domanda :: risposta» è nel tutorial «apcomandi» (07-aiuti.ts)

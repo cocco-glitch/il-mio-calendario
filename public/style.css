@@ -1485,6 +1485,7 @@ button.mc-nodo { width: 100%; border-top: 0; border-right: 0; border-bottom: 0; 
 /* Mappe, blocco 2 (14/12): miniatura nella lista Appunti, mappa dentro un appunto (Lettura) e «Sposta».
    La vibrazione è l'unico movimento continuo dell'app: eccezione decisa dall'utente (dice «sei in modalità sposta»); ferma con «movimento ridotto». */
 .ap-comandi .tendina-btn { background: var(--sup2); border-radius: var(--r-m); }
+.ap-ripassa:empty { display: none; }
 .nota-anteprima.mp-mini { display: grid; place-items: center; padding: 10px; background: radial-gradient(circle, var(--puntino) 1px, transparent 1.5px) 0 0 / 14px 14px, var(--sup); }
 .mp-mini-svg { width: 100%; height: 100%; overflow: visible; }
 .mp-mini-r { fill: var(--sup); stroke: var(--muto); stroke-width: 3; }
