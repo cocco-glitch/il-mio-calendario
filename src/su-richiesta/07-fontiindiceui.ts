@@ -115,22 +115,23 @@ const FontiIndiceUI = (() => {
           h('button.btn-testo',{type:'button',onclick:()=>proponi(v)},etichetta),
           tipo ? h('span.piccolo.tenue',{'data-tipo-pdf':tipo},' · '+tipo) : null,h('p.piccolo',null,estratto)));
       };
-      let precedente:{file:string;pagina:number;assoluta:number;testo:string}|undefined;
+      let precedente:{file:string;pagina:number;assoluta:number;testo:string}|undefined;const dalTesto:string[]=[];
       stato.textContent='Cerco nei PDF già disponibili su questo dispositivo…';
       for(const f of segmenti) {
         if(mio!==giro || !corrente())return;
         if(!f.id || !f.versione){mancanti.push(f.nome);precedente=undefined;continue;}
         try {
-          const dati=await PdfCache.prendi(f.id,undefined,f.versione,true);
-          await TestoPdf.con(dati,async doc=>{
-            for(let n=1;n<=doc.numPages;n++) {
+          // allineamento 3 di B1 (15/12): senza il PDF su questo dispositivo (nell'artefatto: oltre i 10 MB) si cerca nel testo salvato su Drive,
+          // senza la struttura (titoli, tabelle) che si legge solo dal PDF
+          const scorri=async(N:number,testoDi:(n:number)=>Promise<string>,struttura:(n:number)=>Promise<EstrattoPdf[]>)=>{
+            for(let n=1;n<=N;n++) {
               if(mio!==giro || !corrente())return;
-              const t=await TestoPdf.pagina(doc,n,'eol',f.id+'@'+f.versione);if(mio!==giro || !corrente())return;
+              const t=await testoDi(n);if(mio!==giro || !corrente())return;
               pagine++;if(!t.trim())vuote++;
               const etichetta=f.nome+' · PDF '+n, pagina={file:f.nome,da:n,a:n}, assoluta=(f.segmentoDa || 1)-1+n;
               const brani=t.trim().split(/\n\s*\n/).filter(Boolean);
               let elementi: EstrattoPdf[] = [];
-              try { elementi=await elementiStrutturati(doc,n); } catch(e) { console.warn('Struttura PDF non leggibile',f.nome,n,e); }
+              try { elementi=await struttura(n); } catch(e) { console.warn('Struttura PDF non leggibile',f.nome,n,e); }
               if(mio!==giro || !corrente())return;
               const nuovi=brani.filter(b=>!giaLetto(f,assoluta,b));
               const strutturato=elementi.find(x=>trova(x.testo) && !giaLetto(f,assoluta,x.testo));
@@ -151,12 +152,16 @@ const FontiIndiceUI = (() => {
               }
               stato.textContent='Pagine cercate: '+pagine+' · risultati: '+trovati;
             }
-          });
+          };
+          let dati:Uint8Array|undefined,salvato:string[]|undefined;
+          try{dati=await PdfCache.prendi(f.id,undefined,f.versione,true);}catch(e){await caricaFontiDrive();salvato=await FontiStudioDrive.alPosto(f,e);}
+          if(salvato){const t=salvato;dalTesto.push(f.nome);await scorri(t.length,async n=>t[n-1] || '',async()=>[]);}
+          else await TestoPdf.con(dati!,doc=>scorri(doc.numPages,n=>TestoPdf.pagina(doc,n,'eol',f.id+'@'+f.versione),n=>elementiStrutturati(doc,n)));
         }catch(e){console.warn('Ricerca PDF incompleta',e);mancanti.push(f.nome);precedente=undefined;}
       }
       if(mio!==giro || !corrente())return;
       stato.textContent='Ricerca terminata: '+pagine+' pagine · '+trovati+' risultati'+(trovati>50?' (mostrati i primi 50; restringi la ricerca)':'')+
-        (mancanti.length?' · File non cercati: '+mancanti.join(', '):'')+(vuote?' · Pagine senza testo utile: '+vuote+'; nessuna ricerca nelle immagini.':'');
+        (mancanti.length?' · File non cercati: '+mancanti.join(', '):'')+(dalTesto.length?' · Cercati nel testo salvato su Drive, senza titoli e tabelle: '+dalTesto.join(', '):'')+(vuote?' · Pagine senza testo utile: '+vuote+'; nessuna ricerca nelle immagini.':'');
     }},'Cerca nei PDF locali');
     testo.oninput=elenco;affini.onchange=elenco;
     box.append(h('label',null,'Cerca nel manuale',testo),h('label.piccolo',null,affini,' Includi termini affini'),

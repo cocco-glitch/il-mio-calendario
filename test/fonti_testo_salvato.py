@@ -74,6 +74,19 @@ with sync_playwright() as p:
     ok('Drive non ha restituito' not in ver and '10 MB' not in ver, 'A1 la verifica si apre con il testo salvato (nessun errore del PDF)')
     ok(pg.evaluate("() => __f.aperture") >= 1, 'A1 il PDF è stato chiesto e non è arrivato (percorso del ripiego)')
     pg.get_by_role('button', name='Chiudi', exact=True).click()
+    # allineamento 3: «Indice e ricerca nel manuale» cerca nel testo salvato quando il PDF non è sul dispositivo (due lingue)
+    pg.evaluate(APRI, 'Guyton')
+    pg.wait_for_function("() => document.querySelector('[aria-label=\"Pagina PDF corrente\"]')?.textContent.startsWith('3 · ')")
+    for parola, pagina in (('equilibrium', 2), ('potassio', 3)):
+        if not pg.get_by_label('Cerca nel manuale', exact=True).is_visible(): pg.get_by_text('Indice e ricerca nel manuale', exact=True).click()
+        pg.get_by_label('Cerca nel manuale', exact=True).fill(parola)
+        pg.get_by_role('button', name='Cerca nei PDF locali', exact=True).click()
+        pg.wait_for_function("() => document.querySelector('.fonti-indice [role=status]')?.textContent.startsWith('Ricerca terminata:')")
+        st = pg.locator('.fonti-indice [role=status]').inner_text()
+        ris = pg.locator('.fonti-indice button').filter(has_text='Manuale.pdf · PDF').all_inner_texts()
+        ok('3 pagine · 1 risultati' in st and 'testo salvato su Drive' in st and ris == ['Manuale.pdf · PDF %d' % pagina],
+           'A3 ricerca «%s» nel testo salvato: %s · %s' % (parola, st[:120], ris))
+    pg.get_by_role('button', name='Chiudi', exact=True).click()
 
     # ---------- B. PDF oltre i 10 MB senza testo salvato ----------
     pg.evaluate(APRI, 'Mankiw')
