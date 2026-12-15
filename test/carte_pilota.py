@@ -81,7 +81,8 @@ with sync_playwright() as p:
     pg.locator('.carte-area > .bottoni button').last.click(); pg.wait_for_function("() => !document.querySelector('.carte-campo[disabled]')")
     s1 = pg.evaluate("document.querySelector('.cp-serie').hidden ? 0 : +document.querySelector('.cp-serie').textContent")
     ok(serie0 >= 2 and s1 == serie0 + 1, '«Era giusta» (testo cambiato) riporta la serie a %d (ora %d)' % (serie0 + 1, s1))
-    pg.locator('.carte-modi button', has_text='Gira').click(); pg.wait_for_timeout(120)
+    if pg.locator('.carte-modi').last.is_visible():   # 15/12: a fine sessione la barra dei modi è nascosta
+        pg.locator('.carte-modi button', has_text='Gira').click(); pg.wait_for_timeout(120)
     while not pg.locator('.carte-fine').count():
         voto(pg, 3)
     ok(pg.locator('.cp-traguardo').count() == 2, 'alla fine 2 traguardi (%s)' % pg.locator('.cp-traguardi').inner_text().replace('\n', ' '))
