@@ -29,6 +29,13 @@ async function testiDaFile(fl: FileList | null): Promise<string> {
   return t.length === 1 ? t[0] : t.map(x => /```/.test(x) ? x : '```json\n' + x.trim() + '\n```').join('\n\n');
 }
 
+/** Redesign 15/12: il campo file nativo («Scegli file · Nessun file selezionato», largo e nella lingua del browser) diventa un chip.
+ *  L'input resta nel chip, nascosto solo alla vista: tastiera, lettori di schermo e set_input_files dei test lo trovano com'era. */
+function chipFile(input: HTMLInputElement, testo: string): HTMLElement {
+  input.classList.add('solo-lettori');
+  return h('label.chip.chip-file', null, input, testo);
+}
+
 const CentroUI = (() => {
   const PASSI = ['Obiettivo', 'Piano', 'Quiz', 'Controllo', 'Correggi', 'Prova', 'Importa'];
   const RE_STEP = /^\d+(\.\d+)*$/;
@@ -37,7 +44,6 @@ const CentroUI = (() => {
   const PER = () => PROFILO_STANDARD.perScheda;   // funzione: 07-validatore viene concatenato dopo questo file
   const SEGNO: Record<SevQ, string> = { err: '⛔', warn: '⚠️', info: 'ℹ️' };
   const sig = (n: number) => 'S' + String(n).padStart(2, '0');
-  const simbolo = (x: SchedaFlusso) => x.stato === 'arrivata' ? '✅' : x.stato === 'interrotta' ? '✂️' : '⏳';
   const statoTesto = (x: SchedaFlusso) => x.stato === 'arrivata' ? 'arrivata' : x.stato === 'interrotta' ? 'interrotta' : 'da fare';
   const aperte = () => Stato.tutti<CreazioneRec>('creazione').filter(r => !r.deleted && !(r.esiti && r.esiti.importato))
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -270,7 +276,7 @@ const CentroUI = (() => {
       if (condiviso !== null) {
         passo = 4;
         indicatore.textContent = 'Passo 4 di 7 · Controllo — risposta condivisa';
-        indietro.disabled = true;
+        indietro.disabled = true; indietro.style.visibility = 'hidden';
         svuota(zona);
         zona.appendChild(passoCondiviso(condiviso));
         const primoCondiviso = zona.querySelector<HTMLElement>('button, textarea');
@@ -280,7 +286,7 @@ const CentroUI = (() => {
       passo = Math.max(1, Math.min(7, n));
       svuota(dubbie); const pd = pannelloDubbie(); if (pd) dubbie.appendChild(pd);
       indicatore.textContent = 'Passo ' + passo + ' di 7 · ' + PASSI[passo - 1] + (rec ? ' — ' + rec.nomeMateria + ' · step ' + rec.step : '');
-      indietro.disabled = passo === 1;
+      indietro.disabled = passo === 1; indietro.style.visibility = passo === 1 ? 'hidden' : '';   // al passo 1 non porta da nessuna parte: non si mostra
       svuota(zona);
       const corpo = passo === 1 ? passoObiettivo() : passo === 2 ? passoPiano() : passo === 3 ? passoQuiz()
         : passo === 4 ? passoControllo() : passo === 5 ? passoCorreggi() : passo === 6 ? passoProva() : passoImporta();
@@ -344,7 +350,7 @@ const CentroUI = (() => {
         riprendi, nuovo,
         h('label.piccolo', null, 'Materia'), cm.el,
         // D5.5 (pilota): 11 campi visibili → in vista materia, step e fonti; il resto (con i valori di sempre) in «Altre opzioni»
-        ...(pilotaOn() ? [step, h('details.centro-altre', null, h('summary', null, 'Altre opzioni: data, titolo, quantità di schede, tipo di materia, AI'),
+        ...(pilotaOn() ? [h('label.piccolo', null, 'Step'), step, h('details.centro-altre', null, h('summary', null, 'Altre opzioni: data, titolo, quantità di schede, tipo di materia, AI'),
           data, titolo, intens, h('label.piccolo', null, 'Tipo di materia'), arch, campoAI())]
           : [h('div.chips', null, step, data), titolo, intens, h('label.piccolo', null, 'Tipo di materia'), arch, campoAI()]),
         h('h3.centro-sotto', null, 'Fonti'), fonti.el,
@@ -368,7 +374,7 @@ const CentroUI = (() => {
       const ta = h('textarea', { rows: 6, placeholder: segnaposto, 'aria-label': etichetta, spellcheck: 'false' }) as HTMLTextAreaElement;
       const daFile = h('input', { type: 'file', multiple: true, accept: '.json,.txt,application/json,text/plain', 'aria-label': etichetta + ' da uno o più file' }) as HTMLInputElement;
       daFile.addEventListener('change', async () => { if (daFile.files && daFile.files.length) { ta.value = await testiDaFile(daFile.files); leggi(ta.value); } daFile.value = ''; });
-      return h('div.centro-passo-corpo', null, ta, h('div.chips', null, h('button.chip', { type: 'button', onclick: () => leggi(ta.value) }, bottone), daFile));
+      return h('div.centro-passo-corpo', null, ta, h('div.chips', null, h('button.chip', { type: 'button', onclick: () => leggi(ta.value) }, bottone), chipFile(daFile, 'Apri da file')));
     }
     const notaDi = (righe: string[]) => h('div.centro-nota', { role: 'status' }, ...righe.map(t => h('p.piccolo', null, t)));
     const copiabile = (testo: string, etichetta: string, bottone: string) => {
@@ -503,7 +509,7 @@ const CentroUI = (() => {
         dos.problemi.length ? h('p.piccolo', null, '⛔ Il dossier conteneva dati identificativi: nel prompt non è stato messo.') : null,
         copia, out,
         h('h3.centro-sotto', null, 'Risposta dell\'AI'), incolla,
-        h('div.chips', null, h('button.chip', { type: 'button', onclick: leggi }, '🔍 Leggi il piano'), daFile), esito, anteprima);
+        h('div.chips', null, h('button.chip', { type: 'button', onclick: leggi }, 'Leggi il piano'), chipFile(daFile, 'Apri da file')), esito, anteprima);
     }
 
     // ---------- Passo 3: Quiz ----------
@@ -539,15 +545,15 @@ const CentroUI = (() => {
 
       const lista = h('ol.centro-schede', { 'aria-label': 'Schede dello step' }, ...sc.map(x => {
         const p = delPiano(x.n), parte = x.stato !== 'da-fare' ? parteDi(r, x.n) : null, n = parte ? parte.quiz.length : 0;
-        const etich = x.stato === 'interrotta' ? (aParti ? '▶ Prossima parte' : '✂️ Continua da qui') : x.stato === 'arrivata' ? '↻ Riscrivi' : '✍️ Scrivi';
+        const etich = x.stato === 'interrotta' ? (aParti ? 'Prossima parte' : 'Continua da qui') : x.stato === 'arrivata' ? 'Riscrivi' : 'Scrivi';
         const aria = x.stato === 'interrotta' ? (aParti ? 'Prossima parte della scheda ' + sig(x.n) : 'Continua la scheda ' + sig(x.n) + ' da dove si è interrotta') : (x.stato === 'arrivata' ? 'Riscrivi' : 'Scrivi') + ' la scheda ' + sig(x.n);
         const attiva = bersaglio.includes(x.n);
         return h('li.riga-tra' + (attiva ? '.centro-attiva' : ''), { 'aria-current': attiva ? 'true' : undefined },
-          h('span', null, simbolo(x) + ' ', h('b', null, sig(x.n)), h('span.piccolo.tenue', null, ' ' + (p ? p.micro[0] + ' · ' + p.categoria : '') + ' · ' + statoTesto(x) + (n ? ' (' + n + '/' + PER() + ')' : ''))),
+          h('span', null, h('b', null, sig(x.n)), h('span.piccolo.tenue', null, ' ' + (p ? p.micro[0] + ' · ' + p.categoria : '') + ' · ' + statoTesto(x) + (n ? ' (' + n + '/' + PER() + ')' : ''))),
           h('button.chip', { type: 'button', 'aria-label': aria, onclick: () => { scelta = x.n; parteScelta = 0; vai(3); } }, etich));
       }));
       const arrivate = sc.filter(x => x.stato === 'arrivata').length;
-      const testa = h('p.piccolo', null, h('b', null, arrivate + ' di ' + sc.length + ' schede arrivate'), ' · ✅ arrivata · ✂️ interrotta · ⏳ da fare');
+      const testa = h('p.piccolo', null, h('b', null, arrivate + ' di ' + sc.length + ' schede arrivate'));
       if (tutte) return h('div.centro-passo-corpo', null, testa, lista,
         h('p.piccolo', null, 'Tutte le schede sono arrivate: ora l\'app le controlla.'),
         h('button.btn', { type: 'button', onclick: () => vai(4) }, 'Avanti: Controllo →'));
@@ -617,7 +623,7 @@ const CentroUI = (() => {
         zonaTrovate, rigaTesto,
         ...copiabile(testoPrompt, 'Prompt da copiare nell\'AI per ' + bersaglio.map(sig).join(' e '), continua ? '📋 Copia «continua da qui»' : '📋 Copia il prompt'),
         h('h3.centro-sotto', null, 'Risposta dell\'AI'),
-        rispostaAI('Risposta dell\'AI con le schede ' + bersaglio.map(sig).join(' e '), 'Incolla qui la risposta (anche la chat intera)…', '📥 Leggi la risposta',
+        rispostaAI('Risposta dell\'AI con le schede ' + bersaglio.map(sig).join(' e '), 'Incolla qui la risposta (anche la chat intera)…', 'Leggi la risposta',
           t => leggiSchede(r, t, bersaglio, continua)));
     }
 
@@ -702,7 +708,7 @@ const CentroUI = (() => {
         h('p.piccolo.tenue', null, 'Nessun libro con la corrispondenza delle pagine: le citazioni non si possono verificare sul PDF (Obiettivo → Fonti → ⚙️ Pagine).'));
       const stato = h('span.piccolo', { role: 'status' }), btn = h('button.chip', { type: 'button', 'aria-label': 'Verifica le citazioni sul PDF di ' + l.nome }, '🔎 Verifica le citazioni sul PDF') as HTMLButtonElement;
       const scegli = h('input', { type: 'file', accept: 'application/pdf', multiple: true, 'aria-label': 'Scegli dal dispositivo il PDF di ' + l.nome }) as HTMLInputElement;
-      const altro = h('details', null, h('summary.piccolo', null, 'Usa un altro PDF dal dispositivo'), scegli) as HTMLDetailsElement;
+      const altro = h('details', null, h('summary.piccolo', null, 'Usa un altro PDF dal dispositivo'), chipFile(scegli, 'Scegli il PDF')) as HTMLDetailsElement;
       scegli.addEventListener('change', () => { for (const f of Array.from(scegli.files || [])) pdfScelti.set(chiavePdf(l, f.name), { file: f, versione: f.size + ':' + f.lastModified });
         testiPer.clear(); trovatePer.clear();   // il PDF scelto può avere lo stesso nome ma contenuto diverso
         nota = notaDi([(scegli.files || []).length + ' PDF scelti: ora verifica.']);
@@ -800,7 +806,7 @@ const CentroUI = (() => {
       const lista = h('ol.centro-schede', { 'aria-label': 'Schede da provare' }, ...sc.map(x => {
         const p = piano.schede.find(y => y.n === x.n), { lista: l, escluse } = domandeProva(r, x.n);
         return h('li.riga-tra', null,
-          h('span', null, (provate.has(x.n) ? '🧪 ' : simbolo(x) + ' '), h('b', null, sig(x.n)),
+          h('span', null, h('b', null, sig(x.n)),
             h('span.piccolo.tenue', null, ' ' + (p ? p.micro[0] : '') + ' · ' + l.length + ' domande' + (escluse ? ' (' + escluse + ' bloccate escluse)' : '') + (provate.has(x.n) ? ' · provata' : ''))),
           h('button.chip', { type: 'button', 'aria-label': 'Prova la scheda ' + sig(x.n) + ' nel quiz in app', disabled: l.length ? undefined : true, onclick: () => prova(r, x.n) }, '▶ Prova la scheda'));
       }));
@@ -903,7 +909,7 @@ const CentroUI = (() => {
     }
     const corpo = h('div.centro', null, h('div.riga-tra', null, indicatore, indietro), dubbie, zona, impostazioni());
     let fg: { chiudi: () => void } = { chiudi: () => undefined };
-    const apriFoglio = () => { fg = foglio({ titolo: '🏗️ Centro di creazione', corpo }); };
+    const apriFoglio = () => { fg = foglio({ titolo: 'Centro di creazione', corpo }); };
     apriFoglio();
     vai(passo);
   }

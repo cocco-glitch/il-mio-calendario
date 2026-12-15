@@ -1052,7 +1052,8 @@ details.personalizza[open] > summary .ico { transform: rotate(90deg); }
 .centro, .centro-zona, .centro-passo-corpo { display: flex; flex-direction: column; gap: 10px; text-align: left; align-items: stretch; }
 .centro-passo-corpo > .chips, .centro-passo-corpo > .btn, .centro-passo-corpo > .chip { align-self: flex-start; }
 .centro .riga-tra { align-items: center; gap: 8px; }
-.centro-passo { margin: 0; font-size: var(--fs-s); }
+.centro .riga-tra > .chip { flex: none; white-space: nowrap; }   /* redesign 15/12: «← Indietro» non va a capo accanto a un passo lungo */
+.centro-passo { margin: 0; font-size: 14px; font-weight: 600; color: var(--testo); }   /* redesign 15/12: era 12 px, sotto la soglia del testo piccolo */
 .centro-sotto { margin: 6px 0 0; font-size: var(--fs-m); }
 .centro-schede { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .centro-schede li { flex-wrap: wrap; }
@@ -1572,3 +1573,11 @@ button.linguetta::after { content: ""; position: absolute; inset: -8px -4px 0; }
 .mr-nota .bottoni { margin-top: 8px; }
 .mr-tipo .linguetta { position: relative; }   /* il bersaglio allargato (button.linguetta::after) resta attorno alla linguetta: 44 px */
 .mr-tipo .linguetta::after { inset: -11px -6px; }
+/* Redesign 15/12 (Centro di creazione): passo leggibile, freccia dell'app al posto del triangolo nativo, campo file come chip. */
+.centro details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.centro details > summary::-webkit-details-marker { display: none; }
+.centro details > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 6px 0 auto; border-right: 2px solid var(--tenue); border-bottom: 2px solid var(--tenue); transform: rotate(-45deg); transition: transform var(--mv-breve) var(--curva); }
+.centro details[open] > summary::after { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .centro details > summary::after { transition: none; } }
+.chip-file { cursor: pointer; position: relative; align-self: flex-start; }
+.chip-file:has(input:focus-visible) { outline: 2px solid var(--accento-testo); outline-offset: 2px; }

@@ -134,7 +134,7 @@ const CodaQuizUI = (() => {
     const libri = libriScelta(), senzaLibro = () => pianoScelto ? 'Le fonti del piano' : 'Nessun libro: testo o PDF qui sotto';
     const libro = campoLibro(libriScelta, '', { vuota: senzaLibro(), etichetta: 'Libro della Biblioteca da cui generare il quiz' });
     libro.hidden = !libri.length;   // regola ≤ 7 impostazioni: il libro solo se c'è da scegliere, testo e PDF piegati quando c'è
-    const senza = h('details.cq-senza', { open: !libri.length }, h('summary', null, 'Senza libro: incolla il testo o scegli un PDF'), testo, pdf) as HTMLDetailsElement;
+    const senza = h('details.cq-senza', { open: !libri.length }, h('summary', null, 'Senza libro: incolla il testo o scegli un PDF'), testo, chipFile(pdf, 'Scegli i PDF')) as HTMLDetailsElement;
     libro.addEventListener('change', () => { if (!libro.value && !pianoScelto) senza.open = true; });
     const aMano = h('div.chips', null, step, microstep), dalPiano = h('p.piccolo.tenue', { hidden: true }, 'Step e microstep vengono dal piano: scegli le unità qui sopra.');
     const elencoUnita = h('div.coda-unita', { 'data-unita-piano': '' }) as HTMLElement;
