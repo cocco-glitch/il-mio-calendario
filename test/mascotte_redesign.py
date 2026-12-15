@@ -31,12 +31,12 @@ with sync_playwright() as p:
         # 5 tasto da 52 px; scorrendo in fondo, l'ultima riga della vista resta sopra il tasto
         box = pg.locator('body > .masc-tasto').bounding_box()
         ok(round(box['width']) == 52 and round(box['height']) == 52, t + '5 tasto da 52 px (%dx%d)' % (box['width'], box['height']))
-        # 15/12 (CI main 49528233852, intermittente): la vista cresce ancora dopo il primo scorrimento (blocchi che arrivano dopo);
-        # si riscorre finché l'altezza resta ferma per 400 ms, poi si misura
-        pg.evaluate("""() => new Promise(ok => { const m = document.querySelector('main'); let h = -1, ferma = 0;
-            const giro = () => { m.scrollTop = m.scrollHeight; if (m.scrollHeight === h) ferma += 100; else { h = m.scrollHeight; ferma = 0; }
-              if (ferma >= 400) ok(); else setTimeout(giro, 100); }; giro(); })""")
-        pg.wait_for_function("() => { const m = document.querySelector('main'); return m.scrollTop + m.clientHeight >= m.scrollHeight - 1; }")
+        # 15/12 (CI 49528233852 e 49534893553, intermittente): Oggi carica i riquadri dopo il primo disegno e lo scorrimento ne fa
+        # arrivare altri; a ogni controllo si riscorre in fondo e si misura solo con l'altezza ferma da 500 ms e la vista in fondo
+        pg.wait_for_function("""() => { const m = document.querySelector('main'), w = window, ora = performance.now();
+            m.scrollTop = m.scrollHeight;
+            if (m.scrollHeight !== w.__hFondo) { w.__hFondo = m.scrollHeight; w.__tFondo = ora; return false; }
+            return ora - w.__tFondo >= 500 && m.scrollTop + m.clientHeight >= m.scrollHeight - 1; }""", timeout=20000)
         ultimo = pg.evaluate("""() => { const p = document.querySelector('main .pagina'); const figli = [...p.children].filter(c => c.getBoundingClientRect().height > 0);
             return figli[figli.length - 1].getBoundingClientRect().bottom; }""")
         tasto = pg.evaluate("document.querySelector('body > .masc-tasto').getBoundingClientRect().top")
