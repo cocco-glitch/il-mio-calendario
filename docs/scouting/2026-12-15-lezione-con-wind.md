@@ -116,7 +116,7 @@ Opzione consigliata in testa.
 - **D2 + D3 Domande e criterio:** 1 domanda per concetto (2–5) + 1 «perché…?»; errore → rispiegazione e variante; Wind consiglia di proseguire quando ogni concetto è giusto 1 volta, «Avanti» sempre attivo.
 - **D4 Modello:** automatico per compito (`default`; `complex` per l'approfondimento dopo gli errori), forzabile a mano, `modelApplied` mostrato.
 - **D5 Ingresso:** pulsante «Lezione con Wind» dentro «Studia» (vista delle pagine dello step) + scorciatoia nel tocco prolungato di Wind; menu della voce del piano invariato.
-- **Aperte:** D6 (ordine rispetto a «promemoria/eventi all'AI» e ponte parte 3); esito della prova dal vivo del ponte.
+- **D6 Ordine (approvato il 15/12):** 1) promemoria/eventi interpretati dall'AI; 2) lezione L0–L6; 3) ponte parte 3 + L7 (lezioni offline nella PWA). L'utente approva anche tutte le altre proposte della scheda (fusione e piano).
 
 ## Fonti
 - Kestin et al. 2025, AI tutoring outperforms in-class active learning, *Scientific Reports* — https://pmc.ncbi.nlm.nih.gov/articles/PMC12179260/
