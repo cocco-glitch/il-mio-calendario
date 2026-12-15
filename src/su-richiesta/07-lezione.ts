@@ -417,10 +417,10 @@ const Lezione = (() => {
 
   /** L4 (D5): dalle pagine confermate di «Studia» (file + pagina del file) ai numeri del libro (parti divise: segmentoDa); i concetti
    *  sono il `focus` della scheda nella banca (0 token per dividere), la lezione è legata alla scheda (padronanza). */
-  function daStudia(l: LibroRec, pag: { file: string; pagina: number }[], s: SchedaS, focus?: string, o: { livello?: LivelloLezione; inizio?: boolean } = {}): Promise<void> {
+  async function daStudia(l: LibroRec, pag: { file: string; pagina: number }[], s: SchedaS, focus?: string, o: { livello?: LivelloLezione; inizio?: boolean } = {}): Promise<void> {
     const n = pag.map(p => ((l.pdf.find(f => f.nome === p.file) || {}).segmentoDa || 1) - 1 + p.pagina);
-    const concetti = String(focus || '').split(/\s*[,;\n]\s*/).filter(c => c.length > 2);
-    return apri(l.id, n, { titolo: s.titolo, voce: s.id, concetti, ...o });
+    await caricaMotoreStudio();   // Concetti.etichette: la stessa lettura del focus della padronanza («A, B (x, y)» = 2 concetti)
+    return apri(l.id, n, { titolo: s.titolo, voce: s.id, concetti: Concetti.etichette(focus || ''), ...o });
   }
 
   return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, dividi, domandeDa, apri, daStudia };

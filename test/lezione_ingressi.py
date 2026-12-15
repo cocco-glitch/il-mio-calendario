@@ -45,7 +45,7 @@ FINTI = """async ([nome, testo, mod]) => {
   Drive.scaricaTesto = async id => __f.files.find(f => f.id === id).testo;
   Drive.api = async (p, o) => { const t = /name contains '([^']*)'/.exec(o.query.q)[1]; return { files: __f.files.filter(f => f.name.includes(t)) }; };
   PdfCache.prendi = async () => { __f.aperture++; throw new Error('Drive non ha restituito il contenuto del file'); };
-  Banca.scheda = async () => ({ domande: [], immagini: {}, fonte: 'banca', focus: 'potenziale di riposo della membrana, market equilibrium' });
+  Banca.scheda = async () => ({ domande: [], immagini: {}, fonte: 'banca', focus: 'potenziale di riposo della membrana (neuroni, -70 mV), market equilibrium' });
   Stato.salva({ id: FontiStudio.idLibro('Chimica', 'Guyton'), type: 'libro', updatedAt: 0, nome: 'Guyton', materia: 'Chimica', fonte: 'auto', mappa: null,
     pdf: [{ nome: 'Manuale.pdf', id: 'pdfG', versione: 'a'.repeat(64), pagine: 3, driveModificato: mod }] }, true);
 }"""
@@ -88,9 +88,9 @@ with sync_playwright() as p:
     ok(lz and lz['fileId'] == pg.evaluate("FontiStudio.idLibro('Chimica', 'Guyton')") and lz['pagine'] == [1, 2] and lz['titolo'] == pg.evaluate("trovaScheda('C-3.1.1-1').s.titolo"),
        'A la lezione è sul libro e sulle pagine 1–2 di «Studia», col titolo della scheda (%s)' % ({k: lz.get(k) for k in ('fileId', 'pagine', 'titolo')} if lz else None))
     ok(lz and lz['livello'] == 'dettagliata' and 'DETTAGLIATO' in pg.locator('.lz-testo').inner_text(), 'A «Livello dettagliato»: la lezione parte a quel livello')
-    ok(lz and [s['concetto'] for s in lz['schermate']] == ['potenziale di riposo della membrana', 'market equilibrium']
+    ok(lz and [s['concetto'] for s in lz['schermate']] == ['potenziale di riposo della membrana (neuroni, -70 mV)', 'market equilibrium']
        and not any('Dividi queste pagine' in c for c in pg.evaluate("window.__chiamate")),
-       'A concetti della scheda (focus della banca), due lingue, nessuna chiamata per dividere (%s)' % ([s['concetto'] for s in lz['schermate']] if lz else None))
+       'A concetti della scheda (focus letto da Concetti.etichette: la virgola fra parentesi non divide), due lingue, nessuna chiamata per dividere (%s)' % ([s['concetto'] for s in lz['schermate']] if lz else None))
     tit = pg.evaluate("[...document.querySelectorAll('dialog.visore[open]')].map(d => d.dataset.titolo)")
     ok(tit[-1:] == ['Lezione · ' + pg.evaluate("trovaScheda('C-3.1.1-1').s.titolo")], 'A la lezione si apre sopra «Studia», titolo «Lezione · scheda» (%s)' % tit)
     # avanti di una schermata, poi «Ricomincia dal primo concetto» dal tasto
