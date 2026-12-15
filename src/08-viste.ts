@@ -588,7 +588,7 @@ function vistaAltro(): HTMLElement {
     if (anteprima) { avviso("Nell'anteprima l'esportazione non è disponibile: funziona nell'app installata."); return; }
     void conBackup(() => Backup.esporta());
   };
-  const memoria = { idb: 'sul dispositivo (IndexedDB)', ls: 'sul dispositivo (ridotto)', mem: 'solo temporaneo: questa finestra non permette il salvataggio' }[DB.modo];
+  const memoria = { idb: 'sul dispositivo', ls: 'sul dispositivo (spazio ridotto)', mem: 'solo temporaneo: questa finestra non permette il salvataggio' }[DB.modo];
 
   const ds = descrSync();
   const sezDrive = scheda('Google Drive',
@@ -600,7 +600,7 @@ function vistaAltro(): HTMLElement {
            // U-168: un solo comando d'uscita (prima anche in «Dispositivi riconosciuti»)
            h('button.btn.neutro', { onclick: () => chiedi('Uscire dall\'account su questo dispositivo?', [{ testo: 'Esci e cancella i dati da qui', valore: 'via', pericolo: true }, { testo: 'Esci soltanto', valore: 'esci' }], 'Prima l\'app invia a Drive le ultime modifiche; se non ci riesce, non cancella nulla.').then(s => { if (s) Privacy.esci(s === 'via'); }) }, 'Esci da questo dispositivo')),
          Privacy.sezione()]
-      : [h('div.tenue.piccolo', null, 'Collega il tuo Google Drive: i dati si salvano in una cartella "Calendario personale" e compaiono identici su iPhone e PC. Solo il tuo account potrà vederli. L\'app è privata: accetta solo gli account autorizzati; con un altro account l\'accesso viene rifiutato e i dati restano su questo dispositivo.'),
+      : [h('div.tenue.piccolo', null, 'Collega il tuo Google Drive: i dati si salvano in una cartella «Calendario personale» e compaiono identici su iPhone e PC. Solo il tuo account potrà vederli. L\'app è privata: accetta solo gli account autorizzati; con un altro account l\'accesso viene rifiutato e i dati restano su questo dispositivo.'),
          h('div.bottoni', null, h('button.btn', { onclick: () => Drive.login() }, 'Accedi con Google'))],
   );
 
@@ -687,7 +687,7 @@ const accentoInUso = (i: Impostazioni) => !i.accento || i.accento === '#6c8cff' 
 const persAperte = new Set<string>();
 function piegato(cls: string, t: string, sotto: string | null, ...el: (HTMLElement | null)[]): HTMLDetailsElement {
   const d = h('details' + cls, { open: persAperte.has(t), ontoggle: () => { d.open ? persAperte.add(t) : persAperte.delete(t); } },
-    h('summary', null, sotto === null ? t : h('span', null, t, h('small.tenue', null, sotto)), sotto === null ? null : icona('dx', 18)), ...el) as HTMLDetailsElement;
+    h('summary', null, sotto === null ? t : h('span', null, t, h('small.tenue', null, sotto)), icona('dx', 18)), ...el) as HTMLDetailsElement;
   return d;
 }
 function sezioneAspetto(salva: SalvaImp): HTMLElement[] {
@@ -738,7 +738,7 @@ function sezionePreset(salva: SalvaImp): HTMLElement {
     h('div.preset-schede', { role: 'radiogroup', 'aria-label': 'Preset' },
       PRESET_BASE.map(p => h('button.preset-scheda.chip' + (i.preset === p.nome ? '.attivo' : ''), { role: 'radio', 'aria-checked': String(i.preset === p.nome), onclick: () => applicaPreset(salva, p.nome, p.valori) },
         h('span.preset-nome', null, p.nome), h('span.tenue.piccolo', null, DESC_PRESET[p.nome] || '')))),
-    riga('Modalità esame', selettore([['auto', 'Automatica (≤ 21 giorni)'], ['no', 'Spenta']], i.modoEsame === 'no' ? 'no' : 'auto', function (this: HTMLSelectElement) { salva({ modoEsame: this.value as Impostazioni['modoEsame'] }); })));
+    riga('Modalità esame', selettore([['auto', 'Ultimi 21 giorni'], ['no', 'Spenta']], i.modoEsame === 'no' ? 'no' : 'auto', function (this: HTMLSelectElement) { salva({ modoEsame: this.value as Impostazioni['modoEsame'] }); })));
 }
 function sezionePresetMiei(salva: SalvaImp): HTMLElement {
   const i = imp(), miei = Stato.tutti<Preset>('preset').sort((a, b) => a.nome.localeCompare(b.nome));

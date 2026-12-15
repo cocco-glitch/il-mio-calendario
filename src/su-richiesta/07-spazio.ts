@@ -24,6 +24,12 @@ const Spazio = (() => {
     } else righe.push(h('div.tenue.piccolo', null, 'Questo browser non dice quanto spazio concede all\'app.'));
     righe.push(h('div.tenue.piccolo', null, prot ? 'Protetto: il sistema non cancella da solo i dati salvati qui.'
       : 'Non protetto: con il telefono pieno il sistema può cancellare i dati salvati qui (non quelli su Drive).'));
+    // redesign 15/12: «Chiedi protezione» subito sotto la riga che spiega il problema (prima stava dopo l'interruttore degli audio)
+    if (!prot && sm && sm.persist) righe.push(h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: async () => {
+      const ok = await sm.persist().catch(() => false);
+      avviso(ok ? 'Protezione attiva.' : 'Il sistema non ha concesso la protezione: tieni i dati importanti su Drive.', 6000);
+      void disegna(box);
+    } }, 'Chiedi protezione')));
     if (nPdf) righe.push(h('div.piccolo', null, h('strong', null, nPdf + (nPdf === 1 ? ' PDF della Biblioteca è' : ' PDF della Biblioteca sono') + ' solo su questo dispositivo'), IN_ARTEFATTO ? ': per averli anche altrove, caricali dall\'app installata.' : Drive.collegato ? ': li copio su Drive alla prossima sincronizzazione.' : ': collega Google Drive per averne una copia.'));
     if (nAtt) righe.push(h('div.tenue.piccolo', null, nAtt + (nAtt === 1 ? ' immagine aspetta' : ' immagini aspettano') + ' di essere caricate su Drive.'));
     if (solo.audio) righe.push(h('div.tenue.piccolo', null, solo.audio + (solo.audio === 1 ? ' registrazione audio è' : ' registrazioni audio sono') + ' solo su questo dispositivo'
@@ -36,11 +42,6 @@ const Spazio = (() => {
       const usato = JSON.stringify(Stato.esporta()).length;
       righe.push(h('div.tenue.piccolo', null, 'Copia di Claude: ' + peso(usato) + ' su ' + peso(Artefatto.capienza) + ' (' + Math.round(usato / Artefatto.capienza * 100) + ' %).'));
     }
-    if (!prot && sm && sm.persist) righe.push(h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: async () => {
-      const ok = await sm.persist().catch(() => false);
-      avviso(ok ? 'Protezione attiva.' : 'Il sistema non ha concesso la protezione: tieni i dati importanti su Drive.', 6000);
-      void disegna(box);
-    } }, 'Chiedi protezione')));
     box.replaceChildren(arrivato(h('div.spazio', null, righe)));
   }
   return { disegna, peso };

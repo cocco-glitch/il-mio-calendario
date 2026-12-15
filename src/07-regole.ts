@@ -142,7 +142,7 @@ const Regole = (() => {
       h('div.gruppo', null,
         riga('Avviso dalla', h('select', { onchange: (e: Event) => imposta({ avvisoDopo: +(e.target as HTMLSelectElement).value }) }, [2, 3, 4, 5].map(n => h('option', { value: n, selected: R.avvisoDopo === n }, n + 'ª volta')))),
         riga('Esercizi sui punti deboli', h('select', { onchange: (e: Event) => imposta({ quotaDeboli: +(e.target as HTMLSelectElement).value }) }, [[0, 'nessuno'], [0.25, '1 su 4'], [0.5, 'metà'], [0.75, '3 su 4']].map(([v, n]) => h('option', { value: v, selected: R.quotaDeboli === v }, String(n))))),
-        riga('Ordine nel quiz', h('select', { onchange: (e: Event) => imposta({ ordineQuiz: (e.target as HTMLSelectElement).value as any }) }, [['scheda', 'come nella scheda'], ['deboli-prima', 'prima quelle già sbagliate']].map(([v, n]) => h('option', { value: v, selected: R.ordineQuiz === v }, n))))),
+        riga('Ordine nel quiz', h('select', { onchange: (e: Event) => imposta({ ordineQuiz: (e.target as HTMLSelectElement).value as any }) }, [['scheda', 'della scheda'], ['deboli-prima', 'sbagliate prima']].map(([v, n]) => h('option', { value: v, selected: R.ordineQuiz === v }, n))))),
       h('button.btn-testo', { onclick: (e: Event) => { box.hidden = !box.hidden; (e.target as HTMLElement).textContent = box.hidden ? 'Modifica avanzata (JSON)' : 'Chiudi modifica avanzata'; } }, 'Modifica avanzata (JSON)'),
       box);
   }

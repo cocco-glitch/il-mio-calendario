@@ -1581,3 +1581,7 @@ button.linguetta::after { content: ""; position: absolute; inset: -8px -4px 0; }
 @media (prefers-reduced-motion: reduce) { .centro details > summary::after { transition: none; } }
 .chip-file { cursor: pointer; position: relative; align-self: flex-start; }
 .chip-file:has(input:focus-visible) { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
+/* Redesign 15/12: in «Tipo di materia» il nome dell'archetipo («Scienze Sperimentali & Mediche») era tagliato a 360 px: menu sotto il nome, a tutta larghezza. */
+#sez-materie .riga { flex-wrap: wrap; padding: 8px 0; }
+#sez-materie .riga-campo { flex: 1 1 100%; }
+#sez-materie select { width: 100%; font-size: 15px; }
