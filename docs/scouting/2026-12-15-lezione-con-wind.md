@@ -111,6 +111,13 @@ Opzione consigliata in testa.
 - **D5 Ingresso:** il menu della voce ha già 6 voci. (a) pulsante «Lezione con Wind» dentro «Studia» (le pagine dello step) + scorciatoia nel tocco prolungato di Wind · (b) «Lezione» al posto di «Avvia timer» nel menu della voce.
 - **D6 Ordine:** (a) promemoria/eventi all'AI (piccolo, uso quotidiano) → lezione L0–L6 → ponte parte 3 + L7 · (b) prima la lezione.
 
+## Decisioni prese (15/12/2026, risposte dell'utente)
+- **D1 Voce:** niente voce in v1 (consigliata). La decisione «solo dettatura» del 15/12 resta valida; un'eventuale modalità «Ascolta la lezione» senza testo a schermo si valuta dopo.
+- **D2 + D3 Domande e criterio:** 1 domanda per concetto (2–5) + 1 «perché…?»; errore → rispiegazione e variante; Wind consiglia di proseguire quando ogni concetto è giusto 1 volta, «Avanti» sempre attivo.
+- **D4 Modello:** automatico per compito (`default`; `complex` per l'approfondimento dopo gli errori), forzabile a mano, `modelApplied` mostrato.
+- **D5 Ingresso:** pulsante «Lezione con Wind» dentro «Studia» (vista delle pagine dello step) + scorciatoia nel tocco prolungato di Wind; menu della voce del piano invariato.
+- **Aperte:** D6 (ordine rispetto a «promemoria/eventi all'AI» e ponte parte 3); esito della prova dal vivo del ponte.
+
 ## Fonti
 - Kestin et al. 2025, AI tutoring outperforms in-class active learning, *Scientific Reports* — https://pmc.ncbi.nlm.nih.gov/articles/PMC12179260/
 - Bastani et al. 2025, Generative AI without guardrails can harm learning, *PNAS* 122(26) — https://ideas.repec.org/a/nas/journl/v122y2025pe2422633122.html · https://knowledge.wharton.upenn.edu/article/without-guardrails-generative-ai-can-harm-education
