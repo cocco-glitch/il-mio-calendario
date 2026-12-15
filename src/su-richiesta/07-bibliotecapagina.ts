@@ -100,7 +100,7 @@ const BibliotecaPagina = (() => {
     if (S.vista === 'cestino') return cestino();
     const ls = filtra(), n = S.scelti.size;
     const sel = n ? h('div.bib-sel', { role: 'region', 'aria-label': 'Libri selezionati' }, h('b', null, plur(n, 'libro selezionato', 'libri selezionati')),
-      btn('📁 Sposta ' + plur(n, 'libro', 'libri'), spostaLibri), btn('🗑 Nel cestino', cestinaLibri, 'Metti nel cestino ' + plur(n, 'libro', 'libri')), btn('Deseleziona', () => { fine(); ridisegna(); })) : null;
+      btn('Sposta ' + plur(n, 'libro', 'libri'), spostaLibri), btn('Nel cestino', cestinaLibri, 'Metti nel cestino ' + plur(n, 'libro', 'libri')), btn('Deseleziona', () => { fine(); ridisegna(); })) : null;
     return h('section.bib-centro', { 'aria-label': titoloVista() },
       h('div.bib-intesta', null, h('h2', null, menuViste()), h('span.tenue.piccolo', null, plur(ls.length, 'libro', 'libri'), ls.length ? ' · ' : null,   // 15/12: il punto fuori dal pulsante, con lo spazio
         ls.length ? h('button.btn-testo', { type: 'button', 'aria-pressed': String(selezione()), onclick: () => { if (selezione()) fine(); else S.seleziona = true; ridisegna(); } }, selezione() ? 'Fine' : 'Seleziona') : null)),
