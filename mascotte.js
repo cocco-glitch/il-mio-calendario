@@ -170,10 +170,15 @@ const Mascotte = (() => {
         mostra();
         const r = rapidoPer(f);
         if (r) {
-            const rec = creaDaRapido(r);
+            const rec = creaDaRapido(r), m = messaggio('lei', 'Fatto: ' + descriviRapido(r) + '.');
             umore('felice');
-            messaggio('lei', 'Fatto: ' + descriviRapido(r) + '.');
-            avviso('Creato: ' + descriviRapido(r), 7000, undefined, [{ testo: 'Annulla', fn: () => { Stato.elimina(rec.id); avviso('Annullato.'); } }]);
+            const apri = () => { const a = Stato.prendi(rec.id); if (a && !a.deleted) {
+                if (a.type === 'task')
+                    apriTask(a);
+                else
+                    apriEvento(a);
+            } };
+            m.append(h('div.bottoni', null, h('button.btn-testo', { type: 'button', onclick: () => { Stato.elimina(rec.id); m.textContent = 'Annullato: «' + r.titolo + '» non c\'è più.'; } }, 'Annulla'), h('button.btn-testo', { type: 'button', onclick: apri }, 'Modifica')));
             return;
         }
         if (!IA.unaChiave) {

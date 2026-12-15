@@ -4482,46 +4482,9 @@ function apriMappa(id, opz) {
     conMappe().then(() => caricaChunk('mappe-editor.js', () => typeof MappeEditor !== 'undefined')).then(() => MappeEditor.apri(id, opz), (e) => avviso('La mappa non si apre: ' + e.message));
 }
 const conMappaConcetti = () => caricaChunk('mappa-concetti.js', () => typeof MappaConcetti !== 'undefined').then(() => MappaConcetti.pronto());
-function apriMappaLibro(id, ricostruisci = false) {
-    const l = Stato.prendi(id);
-    if (!l || !(l.indice || []).length) {
-        avviso('Estrai prima l’indice del libro: la mappa nasce da lì.');
-        return;
-    }
-    conMappaConcetti().then(async () => {
-        let m = MappaConcetti.delLibro(id);
-        if (!m) {
-            m = MappaConcetti.daLibro(l);
-            await Stato.salva(m);
-        }
-        apriMappa(m.id, { ricostruisci });
-    }, () => avviso('Mappa non disponibile: controlla la connessione.'));
-}
-function apriMappaConcetti(id) {
-    const l = Stato.prendi(id);
-    if (!l)
-        return;
-    conMappaConcetti().then(() => MappaConcetti.pronto()).then(async () => {
-        let m = MappaConcetti.delConcetti(id), n = 0;
-        if (m) {
-            n = MappaConcetti.aggiungiConcetti(m, l);
-            if (n)
-                await Stato.salva(m);
-        }
-        else {
-            const x = MappaConcetti.daConcetti(l);
-            if (!x) {
-                avviso('Nessun quiz su questo libro porta ancora i concetti: fanne uno, poi riprova.');
-                return;
-            }
-            m = x;
-            await Stato.salva(m);
-        }
-        apriMappa(m.id);
-        if (n)
-            avviso(plurale(n, 'concetto nuovo', 'concetti nuovi') + ' dai quiz.');
-    }, () => avviso('Mappa non disponibile: controlla la connessione.'));
-}
+const conMappa = (f) => void conMappaConcetti().then(f, () => avviso('Mappa non disponibile: controlla la connessione.'));
+function apriMappaLibro(id, ricostruisci = false) { conMappa(() => void MappaConcetti.apriLibro(id, ricostruisci)); }
+function apriMappaConcetti(id) { conMappa(() => void MappaConcetti.apriConcetti(id)); }
 const apriLibroA = (l, pag) => void caricaFontiStudio().then(() => {
     const n = (l.mappa && l.mappa.tratti.length ? MappaPagine.aPdf(l.mappa, pag) : null) ?? (parseInt(String(pag), 10) || 1), ps = l.pdf.filter(x => x.id), seg = ps.some(x => x.segmentoDa);
     const p = (seg ? ps.filter(x => (x.segmentoDa || 1) <= n).pop() : ps.find(x => x.id === l.indicePdf)) || ps[0];
@@ -15563,6 +15526,9 @@ function interpreta(frase, rif = new Date()) {
     const base = inizioGiorno(rif);
     let giorno = base, dataEsplicita = false, tipo = 'evento', tutto = false;
     let rr;
+    const cmd = togli(/^\s((puoi|potresti)\s+)?((mi|ci)\s+)?(mett|aggiung|segn|cre|impost|inser|fiss|programm|fa)\w*\s+(un[oa]?\s+|il\s+|l'|in\s+)?(promemoria|evento|impegno|calendario|agenda)(\s+(di|che|per))?(\s*:)?(?=\s)/);
+    if (cmd.length && cmd[0][7] == 'promemoria')
+        tipo = 'task';
     if (togli(/(^|\s)(ricorda(mi)?|promemoria|todo|da fare)(\s+(di|che|per))?(\s*:)?(?=\s)/).length)
         tipo = 'task';
     if (togli(/\s(tutto il giorno|tutta la giornata)(?=\s)/).length)
@@ -15609,7 +15575,7 @@ function interpreta(frase, rif = new Date()) {
         giorno = base;
         dataEsplicita = true;
     }
-    const dm = togli(/\s(\d{1,2})\/(\d{1,2})(\/(\d{2,4}))?(?=\s)/);
+    const dm = togli(/\s(?:(?:per|entro)\s+)?(?:il\s+)?(\d{1,2})\/(\d{1,2})(\/(\d{2,4}))?(?=\s)/);
     if (dm.length) {
         const m = dm[0];
         let y = m[4] ? +m[4] : base.getFullYear();
@@ -15621,7 +15587,7 @@ function interpreta(frase, rif = new Date()) {
         giorno = d;
         dataEsplicita = true;
     }
-    const dmes = togli(/\s(\d{1,2})\s+(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-z]*\.?(\s+(\d{4}))?(?=\s)/);
+    const dmes = togli(/\s(?:(?:per|entro)\s+)?(?:il\s+)?(\d{1,2})\s+(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-z]*\.?(\s+(\d{4}))?(?=\s)/);
     if (dmes.length) {
         const m = dmes[0];
         const y = m[4] ? +m[4] : base.getFullYear();
@@ -15671,6 +15637,8 @@ function interpreta(frase, rif = new Date()) {
         const p = /(sera|stasera)/.test(norm(frase)) && ora[0] < 12 ? 12 : 0;
         ora = [ora[0] + p, ora[1]];
     }
+    if (tipo == 'task' || cmd.length)
+        togli(/^\s+((che|in cui|dove)\s+((io\s+)?(devo|dovro|dobbiamo|bisogna|ho da)\s+)?|(di|per)\s+(?=\S*[aei]r(e|[mtcvs]i|l[oaie]|ne|gli)\s)|(devo|dovro|dobbiamo|bisogna)\s+)/);
     const titolo = s.replace(/\s+/g, ' ').replace(/^[\s,:;-]+|[\s,:;-]+$/g, '').trim();
     if (!titolo)
         return null;
@@ -18763,7 +18731,7 @@ function mascotteAccesa() {
     catch (_) { }
     return v === '1' || (v !== '0' && (!navigator.webdriver || !!window.__mascotteAuto));
 }
-const BUILD = 'mxozmprp';
+const BUILD = 'mxp4llid';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());

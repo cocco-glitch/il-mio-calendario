@@ -413,32 +413,20 @@ const Artefatto = (() => {
         }
         return {};
     }
+    const daB64 = (x, tipo) => { const s = atob(x.replace(/\s/g, '')), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++)
+        u[i] = s.charCodeAt(i); return new Blob([u], { type: tipo }); };
     function contenuto(r, tipo) {
-        let b = null;
-        const visita = (n, prof) => {
-            if (b || !n || typeof n !== 'object' || prof > 5)
-                return;
-            const x = n;
-            if (typeof x.blob === 'string') {
-                const s = atob(x.blob.replace(/\s/g, '')), u = new Uint8Array(s.length);
-                for (let i = 0; i < s.length; i++)
-                    u[i] = s.charCodeAt(i);
-                b = new Blob([u], { type: x.mimeType || tipo });
-                return;
-            }
-            if (x.type === 'resource' && x.resource && typeof x.resource.text === 'string') {
-                b = new Blob([x.resource.text], { type: x.resource.mimeType || tipo });
-                return;
-            }
-            for (const k of Object.keys(x))
-                visita(x[k], prof + 1);
-        };
-        visita(r && r.content, 0);
-        if (!b)
-            visita(r && r.payload, 0);
-        if (!b)
-            throw errore('Drive non ha restituito il contenuto del file', { codice: 'vuoto' });
-        return b;
+        const p = (r && r.payload || {});
+        for (const c of (r && r.content) || []) {
+            const x = c.resource;
+            if (x && typeof x.blob === 'string')
+                return daB64(x.blob, x.mimeType || tipo);
+            if (x && typeof x.text === 'string')
+                return new Blob([x.text], { type: x.mimeType || tipo });
+        }
+        if (typeof p.content === 'string' && p.content[0] !== '(')
+            return daB64(p.content, p.mimeType || tipo);
+        throw errore('Drive non ha restituito il contenuto del file', { codice: 'vuoto' });
     }
     const traduci = (q) => q.replace(/\bname\s+contains\b/g, 'title contains').replace(/\bname\s*(!?=)\s*/g, 'title $1 ')
         .replace(/'([^'\\]*(?:\\.[^'\\]*)*)'\s+in\s+parents/g, "parentId = '$1'");

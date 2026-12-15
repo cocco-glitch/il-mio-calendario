@@ -200,5 +200,41 @@ const MappaConcetti = (() => {
         Carte.riempi(idM, voci);
         return voci.length;
     }
-    return { albero, padronanza, pronto, segno, simile, delLibro, daLibro, delConcetti, daConcetti, aggiungiConcetti, stati, buchi, carta, ricorda, NOME, COL };
+    async function apriLibro(id, ricostruisci) {
+        const l = Stato.prendi(id);
+        if (!l || !(l.indice || []).length) {
+            avviso('Estrai prima l’indice del libro: la mappa nasce da lì.');
+            return;
+        }
+        let m = delLibro(id);
+        if (!m) {
+            m = daLibro(l);
+            await Stato.salva(m);
+        }
+        apriMappa(m.id, { ricostruisci });
+    }
+    async function apriConcetti(id) {
+        const l = Stato.prendi(id);
+        if (!l)
+            return;
+        let m = delConcetti(id), n = 0;
+        if (m) {
+            n = aggiungiConcetti(m, l);
+            if (n)
+                await Stato.salva(m);
+        }
+        else {
+            const x = daConcetti(l);
+            if (!x) {
+                avviso('Nessun quiz su questo libro porta ancora i concetti: fanne uno, poi riprova.');
+                return;
+            }
+            m = x;
+            await Stato.salva(m);
+        }
+        apriMappa(m.id);
+        if (n)
+            avviso(plurale(n, 'concetto nuovo', 'concetti nuovi') + ' dai quiz.');
+    }
+    return { albero, padronanza, pronto, segno, simile, delLibro, daLibro, delConcetti, daConcetti, aggiungiConcetti, stati, buchi, carta, ricorda, apriLibro, apriConcetti, NOME, COL };
 })();
