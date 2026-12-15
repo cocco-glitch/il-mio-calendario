@@ -119,3 +119,23 @@ Stima: 6–7 h di lavoro, circa 30–35 $ di token (stessa resa di F4–F5: ~5 $
 - [Meta-analisi agenti AI nelle simulazioni](https://link.springer.com/10.1007/s10648-024-09855-4) [A]
 - [Frontiers in Psychology 2025, carico cognitivo e agenti](https://www.frontiersin.org/articles/10.3389/fpsyg.2025.1635465/full) [A]
 - [Cambridge Handbook of Multimedia Learning, agenti animati](https://resolve.cambridge.org/core/books/cambridge-handbook-of-multimedia-learning/multimedia-learning-with-animated-pedagogical-agents/B629E8948494D949DB818B4AB31F3B4F) [A]
+
+## Decisioni dell'utente (15/12/2026)
+1. **Motore:** «direttamente quello della chat Claude». Si usano le capacità dell'artefatto, contratto 0.2.110:
+   - `dictation`: voce → testo di Claude, con `onPartial`, `onFinal` e `onState`;
+   - `tts`: voce di Claude con `speak`, `stop` e `onState`; si sceglie tra 4 voci, velocità da 0,7 a 1,5, al massimo 2000 caratteri;
+   - `sample`: la risposta.
+   - **Limite documentato [C]:** `dictation` restituisce `null` fuori da una scheda di Chromium e dall'app desktop aggiornata. **Nell'app Claude per iPhone il microfono di Claude non c'è.** Lì l'ingresso resta la dettatura della tastiera di iOS, mentre `tts` (la voce che risponde) c'è.
+   - Nella PWA fuori da Claude le capacità non esistono: resta il motore del browser già nel prototipo (Web Speech e `speechSynthesis`).
+   - Whisper di Groq non entra: si risparmiano circa 1,5 h. Si può riaprire se sull'iPhone la sola tastiera non basta.
+2. **Mascotte:** diventa predefinita, con l'interruttore per spegnerla, e assorbe «Chiedi o aggiungi…» di Oggi.
+3. **Voce:** legge solo il riassunto; il testo intero resta a schermo.
+
+Piano rivisto:
+- **M1:** test rosso con `dictation` e `tts` finti (un giro senza tocchi; il tocco interrompe; il ripiego senza `dictation`).
+- **M2:** chunk `mascotte-voce.js` con l'adattatore Claude e browser.
+- **M3:** dichiarazione `dictation` e `tts` sull'artefatto di prova (prima la dichiarazione, poi il codice).
+- **M4:** promozione e allineamento con Oggi e con l'assistente.
+- **M5:** prove.
+
+Stima: 5–6 h, circa 25–30 $.
