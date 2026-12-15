@@ -23,17 +23,22 @@ function vero(c, m) { if (!c) throw new Error(m || 'condizione falsa'); }
 const pausa = () => new Promise(r => setTimeout(r, 5));
 
 // ---------- finti: Drive (con la ricerca per prefisso del nome, come Drive v3), cache del testo, PDF ----------
-let files, prossimo, cache, aperture, pdfRotto, scritture;
+let files, prossimo, cache, aperture, pdfRotto, scritture, api = 0;
 const PDF = { id: 'pdfA', name: 'Guyton.pdf', modifiedTime: '2026-12-01T10:00:00.000Z' };
 function azzera() { files = [{ ...PDF, mimeType: 'application/pdf', parent: 'studio' }]; prossimo = 1; cache = new Map(); aperture = 0; pdfRotto = null; scritture = []; sb.IN_ARTEFATTO = false; sb.Drive.collegato = true; }
 const sb = {
   console: { warn() {}, log: console.log }, TextEncoder, Blob, setTimeout, IN_ARTEFATTO: false,
+  h: (tag, attr, ...figli) => ({ tag, attr, figli, get testo() { return figli.map(f => typeof f === 'string' ? f : f.testo).join(' '); } }),
   sha256Hex: s => crypto.createHash('sha256').update(s).digest('hex'),
   Drive: {
     collegato: true,
     async cerca(testo, mime) { return files.filter(f => f.name.startsWith(testo) && (!mime || f.mimeType === mime)).map(f => ({ id: f.id, name: f.name, mimeType: f.mimeType, modifiedTime: f.modifiedTime })); },
     async scaricaTesto(id) { const f = files.find(x => x.id === id); if (!f) throw new Error('assente'); return f.testo; },
     async sottocartella(n) { return 'cart-' + n; },
+    async api(percorso, o) {   // B2: elenco con «name contains '…'», come Drive v3 (e il connettore, tradotto in title contains)
+      api++; const t = /name contains '([^']*)'/.exec(o.query.q)[1];
+      return { files: files.filter(f => f.name.includes(t)).map(f => ({ id: f.id, name: f.name })) };
+    },
     async carica(nome, parent, contenuto, mime, idEsistente) {
       scritture.push({ nome, idEsistente: idEsistente || null });
       if (sb.IN_ARTEFATTO) throw new Error('sola lettura');
@@ -138,6 +143,59 @@ await t('D3 JSON illeggibile o Drive che non risponde → null, senza eccezioni'
 await t('D4 il testo di un altro PDF con id che inizia uguale non viene preso', async () => {
   azzera(); await F.salvaTesto({ id: 'pdfAB', modificato: PDF.modifiedTime }, PAGINE);
   eq(await F.leggiTesto({ id: 'pdfA', modificato: PDF.modifiedTime }), null);
+});
+
+// ---------- E. B1: pagine scelte per lo studio quando il PDF non arriva (FontiStudioDrive.alPosto / vista) ----------
+const REC = { nome: 'Guyton.pdf', id: 'pdfA', versione: 'v'.repeat(64), pagine: 4, driveModificato: PDF.modifiedTime };
+const errore = async fn => { try { await fn(); return null; } catch (e) { return e; } };
+await t('E1 artefatto, PDF oltre i 10 MB con il testo salvato dalla PWA: pagine dal testo (3 parti ricomposte), PDF mai aperto, nessuna scrittura', async () => {
+  const grandi = await salvaInParti(); sb.IN_ARTEFATTO = true; cache = new Map(); scritture = [];
+  const p = await F.alPosto(REC, new Error('file troppo grande'));
+  eq(p.map(x => x.slice(-9)), grandi.map(x => x.slice(-9))); eq(aperture, 0); eq(scritture.length, 0);
+});
+await t('E2 artefatto senza testo salvato: errore che dice dei 10 MB e dell\'app del sito, con il nome del file', async () => {
+  azzera(); sb.IN_ARTEFATTO = true; const e = await errore(() => F.alPosto(REC, new Error('Drive non ha restituito il contenuto del file')));
+  vero(e && /10 MB/.test(e.message) && /dal sito/.test(e.message) && /Guyton\.pdf/.test(e.message), 'messaggio: ' + (e && e.message));
+});
+await t('E3 PWA senza testo salvato: rilancia lo stesso errore del download (nessun messaggio dell\'artefatto)', async () => {
+  azzera(); const orig = new Error('rete assente'); eq((await errore(() => F.alPosto(REC, orig))) === orig, true);
+});
+await t('E4 PWA offline con il testo già in cache: pagine dalla cache, nessuna ricerca su Drive', async () => {
+  azzera(); cache.set('drv:pdfA@' + PDF.modifiedTime + '|eol', PAGINE); const prima = sb.Drive.cerca; let cerche = 0;
+  sb.Drive.cerca = async (...a) => { cerche++; return prima(...a); };
+  try { eq(await F.alPosto(REC, new Error('offline')), PAGINE); eq(cerche, 0); } finally { sb.Drive.cerca = prima; }
+});
+await t('E5 PDF dal dispositivo (senza versione di Drive): nessuna ricerca, errore originale nella PWA', async () => {
+  azzera(); await F.salvaTesto({ id: 'pdfA', modificato: PDF.modifiedTime }, PAGINE); const prima = sb.Drive.cerca; let cerche = 0;
+  sb.Drive.cerca = async (...a) => { cerche++; return prima(...a); }; const orig = new Error('PDF locale non più in cache');
+  try { eq((await errore(() => F.alPosto({ nome: 'Guyton.pdf', id: 'locale-1', versione: 'x' }, orig))) === orig, true); eq(cerche, 0); } finally { sb.Drive.cerca = prima; }
+});
+await t('E6 versione diversa del PDF: il testo salvato della versione vecchia non si usa', async () => {
+  azzera(); await F.salvaTesto({ id: 'pdfA', modificato: PDF.modifiedTime }, PAGINE); sb.IN_ARTEFATTO = true;
+  const e = await errore(() => F.alPosto({ ...REC, driveModificato: '2026-12-12T00:00:00.000Z' }, new Error('troppo grande'))); vero(e && /10 MB/.test(e.message), 'doveva fallire');
+});
+await t('E7 vista: dice che il PDF non è arrivato, mostra il testo della pagina, lo zoom va sul carattere; pagina vuota detta a parole', () => {
+  const v = F.vista(PAGINE[2], 1.5); vero(/PDF non è arrivato/.test(v.testo) && v.testo.includes(PAGINE[2]), v.testo);
+  eq(v.figli[1].attr.style.fontSize, '1.5em'); vero(/senza testo/.test(F.vista('', 1).testo));
+});
+
+// ---------- F. B2: libri leggibili anche in Claude (FontiStudioDrive.leggibili) ----------
+const libro = (id, pdf) => ({ id, type: 'libro', nome: id, pdf });
+const drv = (id, mod = PDF.modifiedTime) => ({ nome: id + '.pdf', id, versione: 'x', driveModificato: mod });
+await t('F1 conta solo i libri con il testo di TUTTI i PDF di Drive: 1 su 4 (fisiologia sì; economia senza testo; misto a metà; solo dispositivo)', async () => {
+  azzera(); for (const id of ['pdfA', 'pdfC1']) await F.salvaTesto({ id, modificato: PDF.modifiedTime }, PAGINE); api = 0;
+  const r = await F.leggibili([libro('fisiologia', [drv('pdfA')]), libro('economics', [drv('pdfB')]), libro('misto', [drv('pdfC1'), drv('pdfC2')]), libro('dispositivo', [{ nome: 'x.pdf', id: 'locale-9', versione: 'y' }])]);
+  eq(r, { n: 1, di: 4 }); eq(api, 1, 'una sola ricerca su Drive');
+});
+await t('F2 testo di una versione vecchia o di un id che inizia uguale (pdfAB per pdfA): non conta', async () => {
+  azzera(); await F.salvaTesto({ id: 'pdfAB', modificato: PDF.modifiedTime }, PAGINE); await F.salvaTesto({ id: 'pdfZ', modificato: '2026-01-01T00:00:00Z' }, PAGINE);
+  eq(await F.leggibili([libro('a', [drv('pdfA')]), libro('z', [drv('pdfZ')])]), { n: 0, di: 2 });
+});
+await t('F3 nessun PDF di Drive: nessuna ricerca; libri senza PDF esclusi dal totale', async () => {
+  azzera(); api = 0; eq(await F.leggibili([libro('d', [{ nome: 'x.pdf', id: 'locale-1' }]), libro('vuoto', [])]), { n: 0, di: 1 }); eq(api, 0);
+});
+await t('F4 libro in più parti: basta la parte 0 col nome esatto (le altre le controlla il lettore)', async () => {
+  await salvaInParti(); eq(await F.leggibili([libro('g', [drv('pdfA')])]), { n: 1, di: 1 });
 });
 
 console.log((ko ? 'FALLITI ' + ko + ' — ' : '') + 'Testo su Drive ' + ok + '/' + (ok + ko));

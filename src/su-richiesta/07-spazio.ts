@@ -38,6 +38,12 @@ const Spazio = (() => {
       const cb = h('input', { type: 'checkbox', 'aria-label': 'Carica le registrazioni audio su Drive', checked: imp().audioSuDrive !== false, onchange: () => { Stato.salva({ ...imp(), audioSuDrive: cb.checked }); if (cb.checked) void Proteggi.caricaAudio(); } }) as HTMLInputElement;
       righe.push(h('div.widget-riga', null, h('span.nome', null, 'Audio su Drive («Lezioni audio»)'), h('label.interruttore', null, cb, h('span'))));
     }
+    // B2 (15/12): libri leggibili anche in Claude (testo salvato su Drive, anche sopra i 10 MB del connettore); una ricerca, dopo il disegno
+    const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && l.pdf.length), leg = h('div.tenue.piccolo');
+    if (libri.length && (IN_ARTEFATTO || Drive.collegato)) {
+      righe.push(leg);
+      void caricaFontiDrive().then(() => FontiStudioDrive.leggibili(libri)).then(x => { leg.textContent = 'Leggibili anche in Claude: ' + x.n + ' su ' + x.di + (x.di === 1 ? ' libro' : ' libri') + ' (testo salvato su Drive).'; }).catch(() => leg.remove());
+    }
     if (IN_ARTEFATTO && typeof Artefatto !== 'undefined') {   // F3: la copia di Claude ha un tetto suo (64 pacchi da 250.000 caratteri)
       const usato = JSON.stringify(Stato.esporta()).length;
       righe.push(h('div.tenue.piccolo', null, 'Copia di Claude: ' + peso(usato) + ' su ' + peso(Artefatto.capienza) + ' (' + Math.round(usato / Artefatto.capienza * 100) + ' %).'));

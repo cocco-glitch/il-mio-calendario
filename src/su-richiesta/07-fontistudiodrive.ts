@@ -54,20 +54,42 @@ const FontiStudioDrive=(()=>{
       await Drive.carica(nomeParte(f,i),cart,JSON.stringify(corpo),'application/json',stesso&&stesso.id);
     }
   }
-  /** Testo di tutte le pagine di un PDF di Drive: cache del dispositivo, poi testo già su Drive, poi PDF (e nella PWA lo salva su Drive). */
-  async function testo(nome:string):Promise<string[]>{
-    const f=await trova(nome),chiave='drv:'+f.id+'@'+f.modificato,c=await TestoPdf.daCache(chiave,'eol');
+  /** Testo salvato di una versione del PDF: cache del dispositivo, poi Drive (e lo mette in cache), o null. */
+  async function salvato(f:{id:string;modificato:string}):Promise<string[]|null>{
+    const chiave='drv:'+f.id+'@'+f.modificato,c=await TestoPdf.daCache(chiave,'eol');
     if(c)return c;
     const d=await leggiTesto(f);
-    if(d){await TestoPdf.inCache(chiave,'eol',d);return d;}
+    if(d)await TestoPdf.inCache(chiave,'eol',d);
+    return d;
+  }
+  const nonArrivato=(nome:string,e:unknown)=>Error('Il testo di «'+nome+'» non è ancora su Drive e il PDF non è arrivato dal connettore di Claude (al massimo 10 MB per file). Aprilo una volta nell’app dal sito: ne salva il testo su Drive e qui lo legge. ('+String((e as Error)&&(e as Error).message||e).slice(0,120)+')');
+  /** Testo di tutte le pagine di un PDF di Drive: cache del dispositivo, poi testo già su Drive, poi PDF (e nella PWA lo salva su Drive). */
+  async function testo(nome:string):Promise<string[]>{
+    const f=await trova(nome),d=await salvato(f);
+    if(d)return d;
     let pagine:string[];
-    try{pagine=await TestoPdf.tutte(async()=>new Blob([await PdfCache.prendi(f.id,undefined,f.modificato) as unknown as BlobPart]),chiave,'eol');}
-    catch(e){
-      if(!IN_ARTEFATTO)throw e;
-      throw Error('Il testo di «'+nome+'» non è ancora su Drive e il PDF non è arrivato dal connettore di Claude (al massimo 10 MB per file). Aprilo una volta nell’app dal sito: ne salva il testo su Drive e qui lo legge. ('+String((e as Error)&&(e as Error).message||e).slice(0,120)+')');
-    }
+    try{pagine=await TestoPdf.tutte(async()=>new Blob([await PdfCache.prendi(f.id,undefined,f.modificato) as unknown as BlobPart]),'drv:'+f.id+'@'+f.modificato,'eol');}
+    catch(e){if(!IN_ARTEFATTO)throw e;throw nonArrivato(nome,e);}
     salvaTesto(f,pagine).catch(e=>console.warn('[FontiStudioDrive] testo non salvato su Drive',e));
     return pagine;
   }
-  return {trova,identifica,testo,dividi,leggiTesto,salvaTesto};
+  // ---------- B1 (15/12): pagine scelte per lo studio quando il PDF non arriva (nell'artefatto: connettore ≤ 10 MB) ----------
+  /** Pagine del PDF di un libro dal testo salvato (stesso lettore di `testo`); senza testo rilancia l'errore, spiegato nell'artefatto. */
+  async function alPosto(p:PdfLibro,e:unknown):Promise<string[]>{
+    const t=p.id&&p.driveModificato?await salvato({id:p.id,modificato:p.driveModificato}):null;
+    if(t)return t;
+    throw IN_ARTEFATTO?nonArrivato(p.nome,e):e;
+  }
+  /** La pagina come testo, al posto della tela del PDF; lo zoom ingrandisce il carattere. */
+  const vista=(t:string,zoom:number)=>h('div',null,h('p.piccolo.tenue',null,'Il PDF non è arrivato: ecco il testo salvato della pagina. Figure, formule e impaginazione restano nel PDF.'),
+    h('p.fonti-estratto',{style:{fontSize:zoom+'em'}},t || 'Pagina senza testo.'));
+  // ---------- B2 (15/12): quanti libri della Biblioteca hanno su Drive il testo di tutti i loro PDF (una sola ricerca) ----------
+  async function leggibili(libri:LibroRec[]):Promise<{n:number;di:number}>{
+    const conPdf=libri.filter(l=>l.pdf.length);
+    if(!conPdf.some(l=>l.pdf.some(p=>p.driveModificato)))return {n:0,di:conPdf.length};
+    const r=await Drive.api('files',{query:{q:"name contains 'testo-' and trashed = false",fields:'files(id,name)',pageSize:'1000'}}) as {files?:{name:string}[]};
+    const nomi=new Set((r.files || []).map(x=>x.name));
+    return {n:conPdf.filter(l=>l.pdf.every(p=>p.id&&p.driveModificato&&nomi.has(nomeParte({id:p.id,modificato:p.driveModificato},0)))).length,di:conPdf.length};
+  }
+  return {trova,identifica,testo,dividi,leggiTesto,salvaTesto,salvato,alPosto,vista,leggibili};
 })();

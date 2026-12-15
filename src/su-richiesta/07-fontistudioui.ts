@@ -26,8 +26,8 @@ const FontiStudioUI = (() => {
       const p=FontiStudio.paginaCitata(l,opz.citazione);
       return {stato:'confermato',voci:[],intervalli:[{file:p.file,da:p.pagina,a:p.pagina}],motivi:['Pagina della citazione per il file e la versione indicati. La selezione di studio resta invariata.']};
     }
-    let libro=opz.libro?Stato.prendi<LibroRec>(opz.libro):undefined, primaApertura=!libro, documenti = new Map<string, Awaited<ReturnType<typeof TestoPdf.apri>>>(), giro = 0, ridisegna:ResizeObserver|undefined,chiuso=false,notificato='';
-    const libera=()=>{chiuso=true;++giro;ridisegna?.disconnect();for(const doc of documenti.values())void TestoPdf.chiudi(doc);documenti.clear();};
+    let libro=opz.libro?Stato.prendi<LibroRec>(opz.libro):undefined, primaApertura=!libro, documenti = new Map<string, Awaited<ReturnType<typeof TestoPdf.apri>>|string[]>(), giro = 0, ridisegna:ResizeObserver|undefined,chiuso=false,notificato='';
+    const libera=()=>{chiuso=true;++giro;ridisegna?.disconnect();for(const doc of documenti.values())void TestoPdf.chiudi(doc as never);documenti.clear();};
     const dentro=opz.contenitore?h('div.fonti-dentro-quiz'):null;if(dentro)opz.contenitore!.appendChild(dentro);
     const v=dentro?{corpo:dentro,chiudi:()=>{libera();dentro.remove();}}:visore('Studia · '+scheda.titolo,libera);
     const valido = () => !chiuso && v.corpo.isConnected && account === (localStorage.getItem('imc-email') || '');
@@ -115,7 +115,7 @@ const FontiStudioUI = (() => {
           for(const it of daConfermare) {
             const doc=await documento(l,it.file), f=l.pdf.find(f=>f.nome===it.file)!;
             for(let n=it.da;n<=it.a;n++) {
-              const testo=await TestoPdf.pagina(doc,n,'eol',f.id+'@'+f.versione);
+              const testo=await testoDi(doc,n,f);
               if(!valido() || !corpo.isConnected || mio!==revisione)return;
               anteprima.appendChild(h('details',{open:n===it.da || undefined},h('summary',null,it.file+' · PDF '+n),h('p',null,testo || 'Testo non estraibile: controlla il PDF e trascrivi il contenuto prima di generare domande.')));
             }
@@ -159,9 +159,13 @@ const FontiStudioUI = (() => {
     async function documento(l: LibroRec, nome: string) {
       const f=l.pdf.find(f=>f.nome===nome); if(!f?.id || !f.versione)throw Error('Scegli il PDF per identificarne la versione.');
       const key=f.id+'@'+f.versione;
-      if(!documenti.has(key)){const doc=await TestoPdf.apri(await PdfCache.prendi(f.id,undefined,f.versione));if(!valido()){await TestoPdf.chiudi(doc);throw Error('Visualizzatore chiuso.');}documenti.set(key,doc);}
+      if(!documenti.has(key)){let doc;   // B1 (15/12): PDF non arrivato (artefatto: connettore ≤ 10 MB) → testo salvato su Drive
+        try{doc=await TestoPdf.apri(await PdfCache.prendi(f.id,undefined,f.versione));}catch(e){await caricaFontiDrive();doc=await FontiStudioDrive.alPosto(f,e);}
+        if(!valido()){await TestoPdf.chiudi(doc as never);throw Error('Visualizzatore chiuso.');}documenti.set(key,doc);}
       return documenti.get(key)!;
     }
+    /** Testo della pagina n: dal PDF o, se non è arrivato, dal testo salvato (B1). */
+    const testoDi=(doc:string[]|Awaited<ReturnType<typeof TestoPdf.apri>>,n:number,f:PdfLibro)=>Array.isArray(doc)?doc[n-1] || '':TestoPdf.pagina(doc,n,'eol',f.id+'@'+f.versione);
     async function leggi(): Promise<void> {
       ++giro; ridisegna?.disconnect();
       const l=attuale(); if(!l || !valido())return;
@@ -202,14 +206,17 @@ const FontiStudioUI = (() => {
         segna.setAttribute('aria-pressed',String(segnalibri.has(key(p)))); letta.checked=lette.has(key(p));aggiornaStato();
         svuota(links);
         pagine.filter(p=>segnalibri.has(key(p))).forEach(p=>links.appendChild(h('button.chip',{'aria-label':'Vai al segnalibro PDF '+p.pagina,onclick:()=>{i=pagine.findIndex(x=>key(x)===key(p));void mostra().catch(messaggio);}},p.file+' · '+p.pagina)));
-        const pagina=await doc.getPage(p.pagina), base=pagina.getViewport({scale:1}), scala=Math.max(1,documentoUI.clientWidth-16)/base.width*zoom;
-        const vp=pagina.getViewport({scale:scala*Math.min(devicePixelRatio,2)});
-        // Ogni navigazione usa una tela nuova: nessun render concorrente sulla stessa superficie.
-        const canvas=h('canvas.pdf-tela') as HTMLCanvasElement;
-        canvas.width=vp.width;canvas.height=vp.height;canvas.style.width=(zoom*100)+'%';canvas.style.maxWidth='none';
-        await pagina.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
         const f=l!.pdf.find(f=>f.nome===p.file)!;
-        const estratto=await TestoPdf.pagina(doc,p.pagina,'eol',f.id+'@'+f.versione);
+        let canvas:HTMLElement;const estratto=await testoDi(doc,p.pagina,f);
+        if(Array.isArray(doc))canvas=FontiStudioDrive.vista(estratto,zoom);
+        else{
+          const pagina=await doc.getPage(p.pagina), base=pagina.getViewport({scale:1}), scala=Math.max(1,documentoUI.clientWidth-16)/base.width*zoom;
+          const vp=pagina.getViewport({scale:scala*Math.min(devicePixelRatio,2)});
+          // Ogni navigazione usa una tela nuova: nessun render concorrente sulla stessa superficie.
+          const tela=canvas=h('canvas.pdf-tela') as HTMLCanvasElement;
+          tela.width=vp.width;tela.height=vp.height;tela.style.width=(zoom*100)+'%';tela.style.maxWidth='none';
+          await pagina.render({canvasContext:tela.getContext('2d'),viewport:vp}).promise;
+        }
         if(!valido() || mio!==giro)return;
         svuota(documentoUI);documentoUI.appendChild(canvas);documentoUI.removeAttribute('aria-busy');segna.removeAttribute('disabled');letta.disabled=false;
         num.textContent=p.pagina+' · '+p.file+' · '+(i+1)+' di '+pagine.length+' pagine selezionate';
