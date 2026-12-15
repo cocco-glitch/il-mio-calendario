@@ -104,7 +104,7 @@ const SessioneStudioUI = (() => {
   }
 
   function apri(): void {
-    const corpo = h('div.modulo'), stato=h('p.piccolo',{role:'status'}), account=localStorage.getItem('imc-email');
+    const corpo = h('div.modulo.studia-sess'), stato=h('p.piccolo',{role:'status'}), account=localStorage.getItem('imc-email');
     let f:ReturnType<typeof foglio>|undefined, elencoAperto=false, occupato=false, smetti=()=>{}, ultima='';
     const retry=h('button.btn.neutro',{hidden:true,onclick:()=>{void azione(StudiaOra.riprova);}},'Riprova salvataggio') as HTMLButtonElement;
     const termina=h('button.btn.neutro',{onclick:()=>{const s0=StudiaOra.leggi();void azione(StudiaOra.chiudi).then(ok=>{if(ok&&s0)setTimeout(()=>conRituali(R=>R.chiediFocus(s0.id),true),300);});}},'Termina') as HTMLButtonElement;
@@ -223,7 +223,7 @@ const SessioneStudioUI = (() => {
   function scegli(): void {
     if (StudiaOra.leggi()) { apri(); return; }
     let minuti = 50, ob: ObiettivoS = 'auto', metodi = StudiaOra.prefGlobali();
-    const corpo = h('div.modulo');
+    const corpo = h('div.modulo.studia-sess');   // 15/12 redesign: frecce dell'app e campo staccato dall'etichetta
     const scelta=selezioneMetodi(metodi,p=>{metodi=p;disegna();});
     const passi = Studio.pkStep().flatMap(p => p.materie.flatMap(m => m.sottostep.map(s => ({ m: m.m, k: s.k, titolo: s.titolo, micro: s.microstep }))));
     const materie = [...new Set(passi.map(p => p.m))];

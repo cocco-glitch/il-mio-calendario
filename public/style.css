@@ -476,6 +476,7 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .dom-risposta { display: grid; gap: 6px; padding: 8px 10px; border-radius: var(--r-m); background: var(--sup2); }
 
 /* ---------- Flashcard (v0.18) ---------- */
+.visore-corpo.carte-corpo { padding: 12px 14px calc(16px + env(safe-area-inset-bottom)); }
 .carte-testa { display: flex; justify-content: center; margin-bottom: 10px; }
 .carte-modi { width: 100%; max-width: 360px; }
 .carte-contatore { margin-left: auto; font-weight: 600; color: var(--tenue); font-variant-numeric: tabular-nums; }
@@ -498,7 +499,7 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .carte-mostra { min-height: 56px; font-size: 18px; }   /* A127: Mostra risposta grande, a tutta larghezza */
 .carte-voti { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .voto { border-radius: var(--r-m); padding: 8px 2px; min-height: 52px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; color: #fff; }
-.voto small { font-size: 12px; }
+.voto small { font-size: 13px; font-variant-numeric: tabular-nums; }
 .voto-1 { background: var(--sem-rosso-bg); color: var(--sem-rosso); } .voto-2 { background: var(--sem-arancio-bg); color: var(--sem-arancio); } .voto-3 { background: var(--sem-verde-bg); color: var(--sem-verde); } .voto-4 { background: var(--sem-blu-bg); color: var(--sem-blu); }
 .carte-opzioni { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .opzione { border-radius: var(--r-m); padding: 12px 10px; min-height: 64px; color: #fff; display: flex; gap: 8px; align-items: center; text-align: left; font-weight: 600; font-size: 15px; transition: opacity var(--mv-breve), transform var(--mv-breve); }
@@ -511,7 +512,7 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .carte-campo { flex: 1; font-size: 17px; }
 .carte-campo.giusta { border-color: var(--ok); background: var(--ok-bg); }   /* R13 A: verde dai token */
 .carte-campo.sbagliata { border-color: #e03131; background: color-mix(in srgb, #e03131 12%, var(--sup)); }
-.carte-fine { text-align: center; padding: 30px 10px; display: flex; flex-direction: column; gap: 8px; }
+.carte-fine { text-align: center; padding: 30px 0; display: flex; flex-direction: column; gap: 8px; }
 .carte-fine-num { font-size: 48px; font-family: var(--font-tit); font-weight: 500; color: var(--accento-testo); }
 .c-nuove { color: var(--sem-blu); } .c-rip { color: var(--sem-verde); }
 .mazzo-riga { display: flex; align-items: center; }
@@ -1261,7 +1262,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .cp-traguardi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .cp-traguardo { display: grid; gap: 2px; padding: 12px 8px; border-radius: var(--r-m); background: var(--sup2); }
 .cp-traguardo b { font-size: 20px; font-variant-numeric: tabular-nums; }
-.cp-traguardo span { font-size: var(--fs-s); color: var(--tenue); }
+.cp-traguardo span { font-size: var(--t-1); color: var(--tenue); }
 @media (prefers-reduced-motion: reduce) { .cp-entra, .cp-premio, .cp-serie { animation: none; } .cp-barra { transition: none; } }
 :root[data-animazioni="no"] .cp-entra, :root[data-animazioni="no"] .cp-premio, :root[data-animazioni="no"] .cp-serie { animation: none; }
 /* D5.2 (03/12) pilota di Piani e Calendario: menu ⋯ per step, conto per giorno, griglia che entra dal lato giusto */
@@ -1574,11 +1575,12 @@ button.linguetta::after { content: ""; position: absolute; inset: -8px -4px 0; }
 .mr-tipo .linguetta { position: relative; }   /* il bersaglio allargato (button.linguetta::after) resta attorno alla linguetta: 44 px */
 .mr-tipo .linguetta::after { inset: -11px -6px; }
 /* Redesign 15/12 (Centro di creazione): passo leggibile, freccia dell'app al posto del triangolo nativo, campo file come chip. */
-.centro details > summary, .preparazione details > summary, details.qz-altre > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 44px; }
-.centro details > summary::-webkit-details-marker, .preparazione details > summary::-webkit-details-marker, details.qz-altre > summary::-webkit-details-marker { display: none; }
-.centro details > summary::after, .preparazione details > summary::after, details.qz-altre > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 6px 0 auto; border-right: 2px solid var(--tenue); border-bottom: 2px solid var(--tenue); transform: rotate(-45deg); transition: transform var(--mv-breve) var(--curva); }
-.centro details[open] > summary::after, .preparazione details[open] > summary::after, details.qz-altre[open] > summary::after { transform: rotate(45deg); }
-@media (prefers-reduced-motion: reduce) { .centro details > summary::after, .preparazione details > summary::after, details.qz-altre > summary::after { transition: none; } }
+.centro details > summary, .preparazione details > summary, details.qz-altre > summary, .studia-sess details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.centro details > summary::-webkit-details-marker, .preparazione details > summary::-webkit-details-marker, details.qz-altre > summary::-webkit-details-marker, .studia-sess details > summary::-webkit-details-marker { display: none; }
+.centro details > summary::after, .preparazione details > summary::after, details.qz-altre > summary::after, .studia-sess details > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 6px 0 auto; border-right: 2px solid var(--tenue); border-bottom: 2px solid var(--tenue); transform: rotate(-45deg); transition: transform var(--mv-breve) var(--curva); }
+.centro details[open] > summary::after, .preparazione details[open] > summary::after, details.qz-altre[open] > summary::after, .studia-sess details[open] > summary::after { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .centro details > summary::after, .preparazione details > summary::after, details.qz-altre > summary::after, .studia-sess details > summary::after { transition: none; } }
+.studia-sess label:has(> input[type=number]) { display: flex; align-items: center; gap: 10px; }
 .chip-file { cursor: pointer; position: relative; align-self: flex-start; }
 .chip-file:has(input:focus-visible) { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
 /* Redesign 15/12: in «Tipo di materia» il nome dell'archetipo («Scienze Sperimentali & Mediche») era tagliato a 360 px: menu sotto il nome, a tutta larghezza. */

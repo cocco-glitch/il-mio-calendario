@@ -316,6 +316,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
   const area = h('div.carte-area');
   // D3 (K-21): l'esito esce come evento, così chi decora (pilota) non legge classi, testi o trascinamenti
   const esito = (detail: object) => area.dispatchEvent(new CustomEvent('imc:esito', { detail }));
+  v.corpo.classList.add('carte-corpo');   // 15/12 redesign: margini come la testata, la carta non tocca i bordi
   v.corpo.append(h('div.carte-testa', null, sceltaModo), area);
 
   const avanti = (g: number) => {
@@ -329,6 +330,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     if (opz.fine && Date.now() > opz.fine) coda.length = i;
     svuota(contatore); contatore.append(rullo('carte', Math.min(i + 1, coda.length) + '/' + coda.length));   // 14/12 allineamento 3
     if (i >= coda.length) {
+      sceltaModo.hidden = true;   // a fine sessione il modo non serve più
       area.append(h('div.carte-fine', null, h('div.carte-fine-num', null, giuste + '/' + fatte), h('div', null, 'carte ricordate al primo colpo o dopo il ripasso'),
         h('div.tenue.piccolo', null, 'Le sbagliate torneranno domani: la fatica di ricordare è ciò che le fissa.'),
         opz.libere?.size ? h('div.tenue.piccolo', null, 'Ripasso libero: le carte fuori scadenza non hanno spostato le date.') : null,
@@ -473,7 +475,7 @@ function vistaCarte(): HTMLElement {
       // U-101 (09/12): niente pulsante pieno disattivato. Senza mazzi l'azione piena è «＋ Nuovo mazzo»; senza carte per oggi una riga che lo dice
       tot.nuove + tot.ripasso ? h('button.btn.studia-ora', { onclick: () => avviaCarte(undefined, 'Tutti i mazzi') }, '▶ Ripassa ' + (tot.nuove + tot.ripasso) + ' carte')
         : radici.length ? h('p.voce-titolo', null, '✓ Nessuna carta per oggi') : h('button.btn.studia-ora', { onclick: nuovoMazzo }, '＋ Nuovo mazzo'),
-      h('div.tenue.piccolo', { style: { marginTop: '6px' } }, tot.ripasso + ' da ripassare + ' + tot.nuove + ' nuove (massimo ' + ((imp() as any).carteNuove || 20) + ' nuove al giorno, come Anki). Si alternano mazzi diversi.'),
+      h('div.tenue.piccolo', { style: { marginTop: '6px' } }, tot.ripasso + ' da ripassare + ' + tot.nuove + ' nuove · al massimo ' + ((imp() as any).carteNuove || 20) + ' nuove al giorno, alternando i mazzi.'),
       h('div.bottoni', null, radici.length ? h('button.btn.neutro', { onclick: nuovoMazzo }, '＋ Nuovo mazzo') : null, h('button.btn.neutro', { onclick: () => importaCarte() }, '⤓ Importa'),
         h('button.btn.neutro', { onclick: () => caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri(), (e: Error) => avviso('⚠️ Ripasso su misura non disponibile: ' + e.message)) }, '🎯 Ripasso su misura'))),
     h('section.card', null, h('h2.card-titolo', null, 'Mazzi'),
