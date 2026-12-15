@@ -3,7 +3,7 @@
 # due righe. Ora: punteggio in cima, traguardi subito sotto, freccia dell'app, «Esporta:» con i 3 chip su una riga.
 import os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attendi_async
 srv, BASE = servi()
 QUI = os.path.dirname(os.path.abspath(__file__))
 FISSO = open(os.path.join(QUI, 'quiz_redesign.py'), encoding='utf-8').read().split('FISSO = """')[1].split('"""')[0]
@@ -14,9 +14,11 @@ def ok(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch()
     for tema in ('light', 'dark'):
-        ctx = b.new_context(viewport={'width': 360, 'height': 780}, color_scheme=tema, service_workers='block', locale='it-IT')
+        ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, color_scheme=tema, service_workers='block', locale='it-IT')
         pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         pg.goto(BASE + 'index.html?ruolo=owner'); pg.wait_for_selector('.tabbar')
+        # CI: la banca arriva dopo la tabbar; senza questa attesa trovaScheda restituisce null (stessa attesa di quiz_redesign)
+        attendi_async(pg, """async () => { const B = await Banca.carica(3); return Object.keys(B.schede).some(k => k[0] === 'C' && trovaScheda(k)); }""", timeout=15000)
         pg.evaluate("() => Stato.salva({ ...imp(), modoEsame: 'no' }, true)")
         pg.evaluate(FISSO); pg.wait_for_selector('.qz-domanda')
         for k, giusta in enumerate(['Un tratto di DNA che codifica', 'La temperatura', 'Il gruppo carbossilico']):

@@ -13,7 +13,7 @@ def ok(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch()
     for tema in ('light', 'dark'):
-        ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', color_scheme=tema, locale='it-IT', timezone_id='Europe/Rome')
+        ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, service_workers='block', color_scheme=tema, locale='it-IT', timezone_id='Europe/Rome')
         pg = ctx.new_page(); ai = []
         pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         pg.on('request', lambda r: ai.append(r.url) if any(h in r.url for h in ('groq.com', 'generativelanguage', 'requesty', 'cohere', 'anthropic')) else None)

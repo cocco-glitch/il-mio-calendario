@@ -13,7 +13,7 @@ def ok(c, m):
 FRECCE = """() => [...document.querySelectorAll('.foglio summary')].filter(s => s.checkVisibility()).map(s => ({ t: s.textContent.trim().slice(0, 30),
   nativo: getComputedStyle(s).display === 'list-item', freccia: getComputedStyle(s, '::after').content !== 'none' && getComputedStyle(s, '::after').borderRightWidth !== '0px' }))"""
 with sync_playwright() as p:
-    b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    b = p.chromium.launch(); ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     pg = ctx.new_page(); ai = []
     pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.on('request', lambda r: ai.append(r.url) if any(h in r.url for h in ('groq.com', 'googleapis.com', 'requesty', 'cohere', 'anthropic')) else None)
