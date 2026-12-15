@@ -178,6 +178,20 @@ await t('Drive: contenuto (alt=media) dalla risorsa incorporata in base64, expor
   const meta = await (await s.A.drive('https://www.googleapis.com/drive/v3/files/1?fields=name,parents')).json();
   vero(meta.name === 'a.pdf' && meta.mimeType === 'application/pdf', JSON.stringify(meta));
 });
+await t('Drive: contenuto nella forma vera del visore (sonda del 15/12): base64 in payload.content, content vuoto o col testo JSON', async () => {
+  // risposte viste dal vivo in claude.ai (artefatto f2f50cd9): file grande content: [], file piccolo un blocco di testo con lo stesso JSON
+  const testo = '{"formato":"imc-ponte-1","città":"Perù ✓"}', b64 = Buffer.from(testo).toString('base64');
+  const carico = { id: '1', title: 'dati.p1.json', mimeType: 'application/json', content: b64 };
+  for (const risp of [{ content: [], structuredContent: carico, payload: carico }, { content: [{ type: 'text', text: JSON.stringify(carico) }], structuredContent: carico, payload: carico }]) {
+    const s = sandbox({ db: dbFinto().db, mcp: mcpFinto({ download_file_content: risp }).mcp });
+    const r = await s.A.drive('https://www.googleapis.com/drive/v3/files/1?alt=media');
+    vero(await r.text() === testo, 'testo letto: ' + JSON.stringify(risp.content));
+  }
+  // il segnaposto «(file sent separately)» senza risorsa non è un contenuto: errore chiaro, non un file sbagliato
+  const s = sandbox({ db: dbFinto().db, mcp: mcpFinto({ download_file_content: { content: [], payload: { ...carico, content: '(file sent separately)' } } }).mcp });
+  let e = null; try { await s.A.drive('https://www.googleapis.com/drive/v3/files/1?alt=media'); } catch (x) { e = x; }
+  vero(e && /non ha restituito il contenuto/.test(e.message), e && e.message);
+});
 await t('Drive: sola lettura (POST, upload, Calendar) e errori del connettore in italiano', async () => {
   const m = mcpFinto({ search_files: Object.assign(new Error('x'), { code: 'server_not_connected' }) });
   const s = sandbox({ db: dbFinto().db, mcp: m.mcp });

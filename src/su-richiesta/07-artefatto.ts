@@ -313,20 +313,20 @@ const Artefatto = (() => {
     for (const c of (r && r.content) || []) { const x = c as { type?: string; text?: string }; if (x && x.type === 'text' && x.text) { try { return JSON.parse(x.text); } catch (_) { /* testo libero */ } } }
     return {};
   }
-  /** Contenuto scaricato: risorsa incorporata (base64 in `blob`, o `text`). Vista sul vero download_file_content del 14/12. */
+  /** base64 → Blob (un ciclo semplice: Uint8Array.from su 10 MB di caratteri è molto più lento). */
+  const daB64 = (x: string, tipo: string): Blob => { const s = atob(x.replace(/\s/g, '')), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Blob([u], { type: tipo }); };
+  /** Contenuto scaricato. 15/12 (sonda f2f50cd9, voce 111): nel visore di claude.ai arriva come base64 in `payload.content`
+   *  (= structuredContent) con `content` vuoto o col solo testo JSON; la risorsa incorporata `blob`/`text` è la forma vista da
+   *  Claude Code (14/12), che lì mette in `payload.content` il segnaposto «(file sent separately)»: resta come seconda via. */
   function contenuto(r: RispMcp, tipo: string): Blob {
-    let b: Blob | null = null;
-    type Nodo = { blob?: unknown; mimeType?: string; type?: string; resource?: { text?: unknown; mimeType?: string } } & Record<string, unknown>;
-    const visita = (n: unknown, prof: number): void => {
-      if (b || !n || typeof n !== 'object' || prof > 5) return;
-      const x = n as Nodo;
-      if (typeof x.blob === 'string') { const s = atob(x.blob.replace(/\s/g, '')), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); b = new Blob([u], { type: x.mimeType || tipo }); return; }
-      if (x.type === 'resource' && x.resource && typeof x.resource.text === 'string') { b = new Blob([x.resource.text], { type: x.resource.mimeType || tipo }); return; }
-      for (const k of Object.keys(x)) visita(x[k], prof + 1);
-    };
-    visita(r && r.content, 0); if (!b) visita(r && r.payload, 0);
-    if (!b) throw errore('Drive non ha restituito il contenuto del file', { codice: 'vuoto' });
-    return b;
+    const p = (r && r.payload || {}) as { content?: unknown; mimeType?: string };
+    for (const c of (r && r.content) || []) {
+      const x = (c as { resource?: { blob?: unknown; text?: unknown; mimeType?: string } }).resource;
+      if (x && typeof x.blob === 'string') return daB64(x.blob, x.mimeType || tipo);
+      if (x && typeof x.text === 'string') return new Blob([x.text], { type: x.mimeType || tipo });
+    }
+    if (typeof p.content === 'string' && p.content[0] !== '(') return daB64(p.content, p.mimeType || tipo);
+    throw errore('Drive non ha restituito il contenuto del file', { codice: 'vuoto' });
   }
   /** Sintassi di ricerca di Drive v3 → quella del connettore (vista nel suo schema: title, parentId). */
   const traduci = (q: string): string => q.replace(/\bname\s+contains\b/g, 'title contains').replace(/\bname\s*(!?=)\s*/g, 'title $1 ')

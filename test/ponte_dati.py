@@ -40,7 +40,9 @@ window.claude = { use: async c => c !== 'mcp' ? null : { async callTool(server, 
       .map(f => ({ id: f.id, title: f.name, mimeType: 'application/json', modifiedTime: f.modifiedTime, parentId: f.parent })) } }; }
   if (tool === 'download_file_content') { const f = __files.find(x => x.id === input.fileId);
     const b = new TextEncoder().encode(f.testo); let s = ''; for (const x of b) s += String.fromCharCode(x);
-    return { content: [{ type: 'resource', resource: { uri: 'gdrive://' + f.id, mimeType: 'application/json', blob: btoa(s) } }] }; }
+    // 15/12 (sonda f2f50cd9): forma vera nel visore di claude.ai, base64 in payload.content e content vuoto (non la risorsa `blob` di Claude Code)
+    const carico = { id: f.id, title: f.name, mimeType: 'application/json', content: btoa(s) };
+    return { content: [], structuredContent: carico, payload: carico }; }
   throw Object.assign(new Error('strumento non previsto: ' + tool), { code: 'x' }); } } };"""
 SCHEDA = "() => [...document.querySelectorAll('section.card')].find(s => s.querySelector('h2')?.textContent === 'Google Drive')"
 AVVISI = "() => [...document.querySelectorAll('.avviso, [role=status], .toast')].map(x => x.textContent).join(' | ')"
