@@ -199,7 +199,7 @@ const Lezione = (() => {
     if (!det.length) return 'niente';
     if (!lz.voce || !trovaScheda(lz.voce)) return 'senza';
     const g = det.filter(e => e.ok).length;
-    Cattura.salva(lz.voce, { imc: 'quiz-risultato', pct: Math.round(100 * g / det.length), giuste: g, totale: det.length, livelli: [], debole: null, errori: false, verifica: true,
+    Cattura.salva(lz.voce, { imc: 'quiz-risultato', pct: Math.round(100 * g / det.length), giuste: g, totale: det.length, livelli: [], debole: null, errori: false, verifica: true, origine: 'lezione',
       tentativo: lz.id + '-' + Date.now(), dettagli: det, focus: lz.schermate.map(s => nome(s.concetto)).join(', '), titoloScheda: lz.titolo, domandeSvolte: det.map(e => e.q),
       sbagliate: det.filter(e => !e.ok).map(e => [e.q, e.giusta, e.spieg || ''] as [string, string, string]) });
     for (const sc of lz.schermate) for (const d of sc.domande) d.inviati = (d.esiti || []).length;

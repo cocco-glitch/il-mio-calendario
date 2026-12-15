@@ -147,6 +147,8 @@ with sync_playwright() as pw:
     ok({e['concetto'] for e in r['dettagli']} == {'Sampling distribution', 'Central limit theorem standard error'} and 'Sampling distribution' in r['focus'], 'Fine: ogni esito col suo concetto (focus = concetti della lezione)')
     pg.wait_for_function("() => Stato.tutti('memoria').filter(m => m.sk === 'lz-sk-1' && /^con:/.test(m.er || '')).length === 2", timeout=8000)
     ok(True, 'padronanza: 2 concetti aggiornati sulla scheda')
+    nota = pg.evaluate("(Studio.prog('lz-sk-1') || {}).nota || ''")
+    ok('Lezione ' in nota and 'Verifica concetti' not in nota and '3/4' in nota, 'nota della scheda: «Lezione gg/mm: 3/4», non «Verifica concetti» (%r)' % nota)
     ok(pg.evaluate("(id) => Lezione.prendi(id).schermate.every(s => s.domande.every(d => (d.inviati || 0) === (d.esiti || []).length))", idl), 'esiti segnati come inviati')
 
     # 8. riaperta: risposte al loro posto, nessuna chiamata nuova; «Fine» di nuovo non rimanda gli stessi esiti

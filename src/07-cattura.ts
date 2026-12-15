@@ -21,7 +21,7 @@ interface RisultatoQuiz { domandeSvolte?: string[]; imc: 'quiz-risultato'; pct: 
   /** blocco 6: argomenti della scheda (campo `focus` della banca = lista chiusa dei concetti) e titolo per il ripiego. */
   focus?: string; titoloScheda?: string;
   /** F1/F2 (S9): mini-verifica dei concetti (VerificaConcetti): aggiorna la padronanza, non il punteggio della scheda. */
-  verifica?: boolean;
+  verifica?: boolean; /** 16/12 intervento 9: la lezione con Wind si registra come «Lezione gg/mm», non «Verifica concetti» */ origine?: 'lezione';
   /** fase 9 (27/11): una parte del quiz misto di ComponiQuiz (il riquadro «Consolida» non si mostra: le schede sono più d'una). */
   misto?: boolean;
 }
@@ -99,7 +99,7 @@ const Cattura = (() => {
       if (d.dettagli) caricaMotoreStudio().then(() => { if (ancoraValido()) return FineQuizUI.dopo(id, d, f => { dopo.push(f); }); }).catch(e => console.warn('esercizio assistito', e));
       testo = riga;
     } else if (d.verifica) {
-      const riga = 'Verifica concetti ' + oggiK.slice(8, 10) + '/' + oggiK.slice(5, 7) + ': ' + quanto;
+      const riga = (d.origine === 'lezione' ? 'Lezione ' : 'Verifica concetti ') + oggiK.slice(8, 10) + '/' + oggiK.slice(5, 7) + ': ' + quanto;
       Studio.segna(id, { nota: ((p0 && p0.nota) ? p0.nota + '\n' : '') + riga });
       if (d.dettagli) caricaMotoreStudio().then(() => { if (ancoraValido()) return FineQuizUI.dopo(id, d, f => { dopo.push(f); }); }).catch(e => console.warn('verifica concetti', e));
       testo = '🧩 ' + riga + ' (padronanza aggiornata, il punteggio della scheda non cambia)';
