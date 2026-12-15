@@ -9,7 +9,17 @@ Criteri per dire che funziona (misurabili, confronto entro soggetto per unità):
 - **Tempo:** prima pagina leggibile entro 3 s (testo in arrivo con `onText`), pagina successiva già pronta quando si tocca «Avanti».
 
 ## Già nel progetto
-(PLACEHOLDER)
+- **Spiegazioni a 3 livelli già esistenti:** `Spiega` (`src/07-spiegazioni.ts:19-23`, breve / media / dettagliata), salvate come record `spiegazione` `sp-<hash>-<livello>`, sincronizzate e leggibili offline (:7-8). È lo schema da riusare per salvare le lezioni (niente secondo archivio).
+- **Wind** (`src/su-richiesta/07-mascotte.ts`, 249 righe, chunk `mascotte.js` 6.310/7.168 B): il prompt ha già una regola «LEZIONE PASSO PASSO… "Passo 1 di N"… chiedi se proseguire» (:57), ma vale solo dentro quiz e flashcard. Contesto: pagina del lettore tagliata a 6.000 caratteri (:45-50); quiz su ≤ 20 pagine / 60.000 caratteri con `[[libro, p. N]]` (:93-105). Chiama sempre `IA.chiedi(…,'veloce')` → `sample` livello `quick`.
+- **Motore AI nell'artefatto:** `Artefatto.invia` (`src/su-richiesta/07-artefatto.ts:154-182`): ruolo → `modelTier` (`livelloDi`, :73-77), ≤ 250.000 B per richiesta, ≤ 8 immagini, cache attiva. Tempi misurati: quick ~0,7 s, default ~0,8 s, complex ~2 s (:6, chiamate brevi). `sample` ha `onText` (testo in arrivo), `images`, `model`/`effort` se l'utente li sceglie, `modelApplied` [C, contratto 0.2.110].
+- **MemoriaIA** (`src/07-memoriaia.ts`): un solo archivio, ambiti fissi (:22-23). L'ambito `spiegazioni` impara già l'abitudine «più passaggi» per materia (`07-quizapp.ts:583`). Wind oggi non la usa.
+- **Pagine del piano:** `VocePiano.sorgenteRef {fileId, pagine[]}` (`07-studio.ts:29-34`, `07-pianificatore.ts:58-59`); testo da `testoLibro()` (`07-extra.ts:389-401`, unico lettore: PDF → Biblioteca → testo salvato B1); concetto → pagine con `IndicePagine` (BM25).
+- **Padronanza:** un solo percorso, `Cattura.salva(schedaId, RisultatoQuiz)` (`07-cattura.ts:79`) → `FineQuizUI.dopo` → `Concetti.assegna/aggiorna` (`con:<sk>|<slug>`, FSRS unico `07-fsrs.ts:42`) + carte dagli errori. **Leggere non conta** (`07-concetti.ts:10-13`): contano solo le verifiche. Le domande della lezione devono passare da qui.
+- **Figure:** nessun ritaglio. Unico produttore di immagini riusabili: `pdfInImmagini()` (`07-manoeditor.ts:754-766`, pagina intera 1000 px JPEG 70%). Nell'artefatto, senza PDF (> 10 MB) c'è solo testo: dipende dalla Parte 2 del ponte (misura 0c non fatta).
+- **Voce:** decisione 15/12 «solo dettatura, senza voci né conversazioni a voce» (`2026-12-15-mascotte-chat-vocale.md`, seconda decisione; non in `DECISIONI.md`). Esiste però ancora «🔊 Ascolta» per quiz e flashcard (`speechSynthesis`, chunk `voce-studio.js`).
+- **Già deciso e non fatto:** NB-4 «tutor socratico per materia» e NB-5 «guida attiva con pre-test e citazioni» (`2026-12-08-notebooklm-confronto.md:145-148`, `DECISIONI.md:576`). La lezione li assorbe: niente strumento doppio.
+- **Ingressi:** `MenuLungo.voce` (`src/08-lungo.ts:97-115`) ha già fino a 6 voci (Studia, Quiz, Sposta, Timer, Flashcard dello step, Appunto): il tetto della regola ⭐ è pieno.
+- **Peso:** app.js 50 B liberi, artefatto.js 66 B, motore-studio.js 10 B. Serve un chunk nuovo (`lezione.js`) registrato in `chunks.json` e in `TETTI` di `test/prestazioni.py`; caricato con `caricaChunk`.
 
 ## Come lo fanno le app
 | App | Soluzione | Punti forti | Punti deboli | Fonte [livello] |
@@ -50,16 +60,56 @@ Criteri per dire che funziona (misurabili, confronto entro soggetto per unità):
 **Errori dell'AI.** Le imprecisioni dette con tono sicuro sono difficili da notare proprio per chi è confuso (rassegne 2025 su LLM in educazione, arXiv 2503.11733, 2509.08862) [D]. Il recupero dal libro migliora ma non elimina gli errori (CMU 2025) [D].
 
 ## Valutazione
-(PLACEHOLDER)
+Costi stimati sui dati del progetto (righe: chunk simili, mascotte 249 righe ≈ 6,3 KB gzip). Token per pagina: istruzioni ~600 + testo della pagina 2.500–3.500 caratteri (~700–1.000 token in italiano) + memoria ~150 = **~1.600 in**; spiegazione 200 / 450 / 800 token secondo il livello + 3–5 domande ~400 = **~600–1.200 out**. Un'unità di 15 pagine ≈ **24 k in + 14 k out**, più la chat. Non costa euro: consuma il piano Claude dell'utente (quota non leggibile, voce 111).
+
+| Opzione | Efficacia [livello] | Costo | Peso / token | Rischi |
+|---|---|---|---|---|
+| **A. Chat libera con Wind sulla pagina** (estendere la regola :57 a ogni pagina) | Bassa senza paletti: GPT libero −17% all'esame [B] | ~1 h, +200 B in `mascotte.js` | come ora | Fa da stampella; nessuna padronanza; niente salvataggio |
+| **B. Lezione a pagine come Gizmo** (spiegazione + domande, livello scelto) | Media: effetto del test [A] + tutor a passi g 0,6–0,76 [A] | ~10 h, chunk nuovo ~350 righe ~5 KB | ~38 k token / unità | 20 domande per pagina = tempo perso [B]; errori dell'AI non controllati |
+| **C. Fusione consigliata** (B + paletti di Bastani/Kestin + citazioni di NotebookLM + prerequisiti di Khanmigo + padronanza dell'app) | La più alta tra quelle sostenute dalle prove [A/B]; da misurare con il criterio sopra | ~17–20 h in 8 blocchi (sotto) | ~6–7 KB gzip, tetto proposto 8 KB; ~38 k token / unità | Latenza della pagina (si nasconde precaricando la successiva); fedeltà da misurare sul banco |
+| **D. Voce durante la lettura** (tts mentre genera) | Negativa se legge lo stesso testo a schermo [B] | +1,5 h | `tts` ≤ 2.000 caratteri a frase | Contraddice la decisione del 15/12 |
 
 ## Proposta di fusione
-(PLACEHOLDER)
+**Una lezione = una voce del piano (o un intervallo di pagine), una schermata per concetto, avanti/indietro come nel quiz.** Per ogni schermata:
+1. **Spiegazione dalle pagine, con citazione.** Claude riceve il testo delle pagine (`testoLibro`) e spiega il concetto al livello scelto; ogni paragrafo porta `[p. N]`; il controllo locale a 0 token verifica che la citazione esista (come il motore quiz). Il testo arriva mentre si scrive (`onText`); la schermata successiva si prepara mentre si legge.
+2. **Tre livelli = i tre di `Spiega`**, con il significato chiesto dall'utente: semplice (con «cosa lascio fuori»), medio, dettagliato. Partenza dalla padronanza del concetto: nessuna verifica → medio; padronanza alta → «sintesi e domande» (inversione dell'esperienza [A]). Un tocco cambia livello; la scelta finisce in MemoriaIA (`spiegazioni`) per materia.
+3. **Domande di verifica: 1 per concetto della schermata (2–5) + 1 «perché…?» a risposta libera** (auto-spiegazione [A]), mai 20. Risposta prima della spiegazione della soluzione (paletto di Bastani [B]).
+4. **Errore → riparazione subito:** Wind rispiega solo il punto sbagliato con un'altra via (livello più semplice o esempio diverso), poi una variante della domanda. Se il concetto ha prerequisiti deboli (padronanza `con:`), li mostra con un ripasso breve (Khanmigo +2,7% [C]).
+5. **Criterio per proseguire:** ogni concetto giusto almeno 1 volta (riapprendimento [B]). Wind lo consiglia, **non blocca**: «Avanti» resta sempre attivo.
+6. **Esiti → `Cattura.salva`:** padronanza `con:`, FSRS e carte dagli errori come ogni altra verifica. I ripassi dei giorni dopo li fa FSRS, non la lezione.
+7. **Approfondimento:** chat con Wind sulla schermata (pagine come contesto, citazioni); a fine lezione un riepilogo e i concetti deboli.
+8. **Salvataggio:** record `lezione` sullo schema di `spiegazione` (sincronizzato, offline); nella PWA si rilegge dopo la parte 3 del ponte.
+
+**Scarto dalle richieste originali (con il perché):**
+- 20 domande per pagina → 2–5: oltre la prima risposta giusta il guadagno cala e il tempo è meglio speso nei ripassi distanziati [B].
+- Modello legato al livello → modello legato al compito: spiegare semplice senza sbagliare è difficile quanto spiegare in dettaglio. `default` per spiegazioni e domande, `complex` per l'approfondimento dopo errori; scelta manuale possibile, con `modelApplied` mostrato.
+- Voce mentre genera → no in v1 (ridondanza [B], decisione del 15/12). Se la vuoi: modalità «Ascolta la lezione» a schermo spento, senza testo che scorre.
+- Immagini dal web → impossibili (CSP). Al loro posto la pagina del libro con la figura (quando c'è il PDF), spiegata da Claude con `images`. Schemi SVG generati: rimandati, rischio di errori.
+- «Specchio» delle 5 ore / settimana → solo il consumo dell'app (chiamate, caratteri, modello) a 5 h e 7 giorni, scritto come stima, non come quota residua.
+
+**Cosa aggiungiamo noi (che le app non hanno):** lezione dentro il piano e collegata alla padronanza per concetto, citazioni verificate a 0 token, riparazione degli errori legata ai prerequisiti, lezioni salvate offline.
 
 ## Piano e tattiche
-(PLACEHOLDER)
+Ogni blocco: test rosso prima, suite dalla radice, `prestazioni.py`, CI sul ramo, prova in Chromium con `sample` finto. Tabella di allineamento ✅/🟡/❌ prima del primo commit di codice.
+1. **L0 — Schema e chunk (1 h):** `lezione.js` in `chunks.json` + `TETTI` (8 KB); record `lezione`; test rosso `test/lezione.py` con `sample` finto.
+2. **L1 — Schermate dalle pagine (4 h):** divisione in concetti (`IndicePagine`), spiegazione con `onText`, precarico della successiva, citazioni `[p. N]` controllate a 0 token, 3 livelli, avanti/indietro, salvataggio.
+3. **L2 — Domande e padronanza (3 h):** 2–5 domande + 1 «perché», risposta prima della soluzione, esiti in `Cattura.salva` → `con:`; criterio «1 giusta per concetto», consiglia e non blocca.
+4. **L3 — Riparazione degli errori (2 h):** rispiegazione mirata + variante; prerequisiti deboli; `complex` solo qui; MemoriaIA `spiegazioni` (livello per materia, termini difficili).
+5. **L4 — Ingressi e regole ⭐ (1,5 h):** ingresso dalla voce del piano (decisione D5), tasto «Lezione» con `lungo()` (livello, solo domande, riprendi), voce tutorial in `ELENCO`, 360 px, unslop sulla schermata nuova.
+6. **L5 — Figure del libro (2 h):** pagina con figura via `pdfInImmagini` + `images` quando c'è il PDF; senza PDF solo testo (dipende dalla Parte 2 del ponte).
+7. **L6 — Misura (2 h):** banco di fedeltà su 20 pagine (2 materie, IT + EN), giudice cieco; tasso di citazioni non trovate; tempo alla prima riga.
+8. **L7 — Offline nella PWA:** dopo la parte 3 del ponte (lettura delle lezioni salvate). **L8 (facoltativi, se decisi):** modalità «Ascolta» con `tts`; contatore del consumo a 5 h / 7 giorni.
+
+Totale L0–L6: **~15,5 h** di lavoro dell'agente (stima su chunk simili, ±30%); L7–L8 ~3 h. Peso: ~6–7 KB gzip nel chunk nuovo, 0 B in app.js (solo l'ingresso, compensato).
 
 ## Decisioni per l'utente
-(PLACEHOLDER)
+Opzione consigliata in testa.
+- **D1 Voce:** (a) niente voce in v1, poi eventuale modalità «Ascolta la lezione» senza testo a schermo · (b) voce mentre genera, come chiesto (contro le prove sulla ridondanza e la decisione del 15/12).
+- **D2 Domande per schermata:** (a) 1 per concetto (2–5) + 1 «perché» · (b) fino a 20 come chiesto · (c) numero scelto dall'utente.
+- **D3 Criterio per proseguire:** (a) Wind consiglia, «Avanti» sempre attivo · (b) blocco finché ogni concetto non è giusto una volta.
+- **D4 Modello:** (a) automatico per compito (`default`; `complex` per l'approfondimento), manuale possibile · (b) legato al livello (semplice → Haiku, dettagliato → Opus).
+- **D5 Ingresso:** il menu della voce ha già 6 voci. (a) pulsante «Lezione con Wind» dentro «Studia» (le pagine dello step) + scorciatoia nel tocco prolungato di Wind · (b) «Lezione» al posto di «Avvia timer» nel menu della voce.
+- **D6 Ordine:** (a) promemoria/eventi all'AI (piccolo, uso quotidiano) → lezione L0–L6 → ponte parte 3 + L7 · (b) prima la lezione.
 
 ## Fonti
 - Kestin et al. 2025, AI tutoring outperforms in-class active learning, *Scientific Reports* — https://pmc.ncbi.nlm.nih.gov/articles/PMC12179260/
