@@ -328,7 +328,7 @@ const Dominio = (() => {
   let wizardAperto = false;
   const CHIAVE_ONBOARDING_SALTATO = 'imc-onboarding-saltato';
   const onboardingSaltato = (): boolean => { try { return localStorage.getItem(CHIAVE_ONBOARDING_SALTATO) === '1'; } catch (_) { return false; } };
-  const segnaOnboardingSaltato = (v: boolean): void => { try { if (v) localStorage.setItem(CHIAVE_ONBOARDING_SALTATO, '1'); else localStorage.removeItem(CHIAVE_ONBOARDING_SALTATO); } catch (e) { console.warn('Onboarding: preferenza locale non disponibile', e); } };
+  const segnaOnboardingSaltato = (v: boolean): void => { try { if (v) localStorage.setItem(CHIAVE_ONBOARDING_SALTATO, '1'); else localStorage.removeItem(CHIAVE_ONBOARDING_SALTATO); } catch (e) { console.warn('Onboarding: preferenza non salvata', e); } };
   function serveBenvenuto(): boolean {
     if (navigator.webdriver || wizardAperto || ruolo() !== 'ospite' || onboardingSaltato()) return false;
     return !Stato.prendi<ProfiloRec>(ID_PROFILO);

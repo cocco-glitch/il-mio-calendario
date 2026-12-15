@@ -63,14 +63,14 @@ const pref = 'testo-pdfA-' + sb.sha256Hex(PDF.modifiedTime).slice(0, 8);
 const testi = () => files.filter(f => f.name.startsWith('testo-'));
 
 // ---------- A. divisione in parti sotto i 9 MB ----------
-await t('A1 un libro piccolo resta in una sola parte che parte da pagina 0', () => { const p = F.dividi(PAGINE); eq(p.length, 1); eq(p[0].da, 0); eq(p[0].pagine, PAGINE); });
+await t('A1 un libro piccolo resta in una sola parte che parte da pagina 0', () => { const p = F.dividi(PAGINE); eq(p.length, 1); eq(p[0].da, 0); eq(p[0].voci, PAGINE); });
 await t('A2 tre pagine da 3 MB → 2 parti (la terza sfora i 9 MB), nessuna pagina persa o ripetuta', () => {
   const g = ['a'.repeat(3e6), 'b'.repeat(3e6), 'c'.repeat(3e6)], p = F.dividi(g);
-  eq(p.map(x => [x.da, x.pagine.length]), [[0, 2], [2, 1]]);
-  eq(p.flatMap(x => x.pagine).join('|').length, g.join('|').length);
+  eq(p.map(x => [x.da, x.voci.length]), [[0, 2], [2, 1]]);
+  eq(p.flatMap(x => x.voci).join('|').length, g.join('|').length);
 });
 await t('A3 una pagina più grande di 9 MB sta da sola, senza parti vuote', () => {
-  const p = F.dividi(['x', 'y'.repeat(95e5), 'z']); eq(p.map(x => [x.da, x.pagine.length]), [[0, 1], [1, 1], [2, 1]]);
+  const p = F.dividi(['x', 'y'.repeat(95e5), 'z']); eq(p.map(x => [x.da, x.voci.length]), [[0, 1], [1, 1], [2, 1]]);
 });
 await t('A4 il peso conta i byte UTF-8, non i caratteri: 2 pagine da 2,5 M di «è» (5 MB l\'una) → 2 parti', () => {
   eq(F.dividi(['è'.repeat(25e5), 'è'.repeat(25e5)]).length, 2);

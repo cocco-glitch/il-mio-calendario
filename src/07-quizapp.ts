@@ -117,7 +117,7 @@ const Banca = (() => {
   function salvaCopia(k: string, v: string): void {
     for (let prova = 0; prova < 2; prova++) {
       try { localStorage.setItem(k, v); usaCopia(k); potaCopie(k); return; }
-      catch (e) { if (prova) { console.warn('Banca: spazio esaurito, la scheda si riestrae la prossima volta', e); return; } potaCopie(k, MAX_COPIE / 2, MAX_BYTE / 2); }
+      catch (e) { if (prova) { console.warn('Banca: spazio esaurito', e); return; } potaCopie(k, MAX_COPIE / 2, MAX_BYTE / 2); }
     }
   }
 

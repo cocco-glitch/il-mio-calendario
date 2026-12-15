@@ -390,6 +390,7 @@ const Drive = (() => {
       }
       stato.ultimoSync = Date.now(); LS.set('ultimoSync', stato.ultimoSync);
       cambia('ok');
+      void caricaFontiDrive().then(() => Ponte.forse(), () => 0);   // ponte parte 1: dati per l'artefatto, ≤ 1 volta ogni 10 min (Ponte non lancia errori)
       if (typeof GCal !== 'undefined' && GCal.attivo()) GCal.allinea().catch(e => { if (String(e.message).includes('403') || String(e.message) === 'NOLOGIN') cambia('attesa', 'Tocca per autorizzare Google Calendar.'); else GCal.annota(e); });
     } catch (e: any) {
       const m = String(e && e.message || e);

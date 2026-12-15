@@ -28,11 +28,12 @@ const FontiStudioDrive=(()=>{
   type ParteTesto={formato:string;id:string;modificato:string;parte:number;parti:number;da:number;pagine:string[]};
   const prefisso=(f:{id:string;modificato:string})=>'testo-'+f.id+'-'+sha256Hex(f.modificato).slice(0,8);
   const nomeParte=(f:{id:string;modificato:string},i:number)=>prefisso(f)+(i?'.p'+(i+1):'')+'.json';
-  /** Pagine → parti di al più PARTE byte (UTF-8 del JSON); una pagina più grande di PARTE resta da sola nella sua parte. */
-  function dividi(pagine:string[]):{da:number;pagine:string[]}[]{
-    const out:{da:number;pagine:string[]}[]=[],enc=new TextEncoder();let cur:string[]=[],da=0,peso=200;
-    pagine.forEach((p,i)=>{const b=enc.encode(JSON.stringify(p)).length+1;if(cur.length&&peso+b>PARTE){out.push({da,pagine:cur});cur=[];da=i;peso=200;}cur.push(p);peso+=b;});
-    out.push({da,pagine:cur});return out;
+  /** Voci (pagine del libro, o record per il Ponte) → parti di al più PARTE byte (UTF-8 del JSON); una voce più grande di PARTE resta
+   *  da sola nella sua parte. Unico divisore per tutto ciò che l'artefatto legge col connettore (≤ 10 MB per file). */
+  function dividi<T>(voci:T[]):{da:number;voci:T[]}[]{
+    const out:{da:number;voci:T[]}[]=[],enc=new TextEncoder();let cur:T[]=[],da=0,peso=200;
+    voci.forEach((p,i)=>{const b=enc.encode(JSON.stringify(p)).length+1;if(cur.length&&peso+b>PARTE){out.push({da,voci:cur});cur=[];da=i;peso=200;}cur.push(p);peso+=b;});
+    out.push({da,voci:cur});return out;
   }
   /** Testo già salvato su Drive per questa versione del PDF, o null (manca una parte, formato diverso, Drive non raggiungibile). */
   async function leggiTesto(f:{id:string;modificato:string}):Promise<string[]|null>{
@@ -55,7 +56,7 @@ const FontiStudioDrive=(()=>{
     const cart=await Drive.sottocartella('Testi'),vecchi=(await Drive.cerca('testo-'+f.id+'-')).filter(x=>x.name.startsWith('testo-'+f.id+'-'));
     const parti=dividi(pagine);
     for(let i=0;i<parti.length;i++){
-      const corpo:ParteTesto={formato:FORMATO,id:f.id,modificato:f.modificato,parte:i,parti:parti.length,da:parti[i].da,pagine:parti[i].pagine};
+      const corpo:ParteTesto={formato:FORMATO,id:f.id,modificato:f.modificato,parte:i,parti:parti.length,da:parti[i].da,pagine:parti[i].voci};
       const stesso=vecchi.find(x=>x.name===nomeParte(f,i))||vecchi.find(x=>/\.json$/.test(x.name)&&(i?x.name.includes('.p'+(i+1)+'.'):!/\.p\d+\.json$/.test(x.name)));
       await Drive.carica(nomeParte(f,i),cart,JSON.stringify(corpo),'application/json',stesso&&stesso.id);
     }

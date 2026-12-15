@@ -90,7 +90,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `set-pilota.js` | setpilota | D5.7 (03/12): pilota delle Impostazioni, caricato da oggi-pilota |
 | `carte-ripasso.js` | ripassocarte | 28/11: ripasso su misura delle flashcard (A129–A133, A140), al primo uso |
 | `fonti-studio.js` | mappapagine, fontistudio, fontistudioui |  |
-| `fonti-drive.js` | fontistudiodrive |  |
+| `fonti-drive.js` | fontistudiodrive, ponte | 15/12 ponte parte 1: anche Ponte (dati della PWA in ponte/dati.pN.json, letti dall'artefatto), dopo FontiStudioDrive di cui usa il divisore |
 | `fonti-indice.js` | fontiindiceui |  |
 | `mappa-libro.js` | mappalibro | U-052 I3 (11/12): l'unica regola della mappa delle pagine, caricata con fonti-studio.js (caricaFontiStudio): fuori da lì per il suo tetto |
 | `piano-mappa.js` | mappapiano |  |

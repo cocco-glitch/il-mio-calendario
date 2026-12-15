@@ -3,7 +3,8 @@
     nessuna parola del testo dell'artefatto.
 - B artefatto (dist-artefatto/, rifatta qui con build-artefatto.mjs): niente «Accedi con Google» né accesso/login; il testo dice
     connettore, sola lettura, 10 MB e copia nell'area privata di Claude. «Copia ora» chiama Artefatto.sincronizza e «Prova Drive»
-    Artefatto.provaDrive (non Drive.login); i due pulsanti stanno su una riga e dentro la scheda a 360 px.
+    Artefatto.provaDrive (non Drive.login); i due pulsanti stanno su una riga e dentro la scheda a 360 px («Aggiorna dalla PWA»,
+    ponte parte 1, sta nella riga sotto: lo prova test/ponte_dati.py).
 - C allineamento (A = PWA invariata, B = artefatto): «Cancella i dati da qui» (la copia di Claude li riporta), specchio di Google
     Calendar (GCal.attivo e interruttore), «Carica file» degli allegati, avviso di «Salva su Drive» degli appunti, «Collega Google
     Drive» nei primi passi dello Studio e nel menu lungo di Altro.
@@ -80,7 +81,7 @@ with sync_playwright() as p:
     ok('Calendario personale' not in t and 'Collega il tuo Google Drive' not in t, 'B artefatto: niente testo della sync della PWA')
     # i pulsanti chiamano le funzioni interne del chunk: si prova l'effetto vero senza runtime del visore (copia «non disponibile qui»)
     pg.evaluate("() => { window.__c = { login: 0 }; Drive.login = () => { __c.login++; }; }")
-    pos = pg.evaluate("""() => { const s = (""" + SCHEDA + """)(), b = [...s.querySelectorAll('.bottoni button')], r = s.getBoundingClientRect();
+    pos = pg.evaluate("""() => { const s = (""" + SCHEDA + """)(), b = [...s.querySelector('.bottoni').children], r = s.getBoundingClientRect();
       return { nomi: b.map(x => x.textContent), top: b.map(x => Math.round(x.getBoundingClientRect().top)),
                dentro: b.every(x => x.getBoundingClientRect().right <= r.right + 0.5), largo: document.documentElement.scrollWidth }; }""")
     ok(pos['nomi'] == ['Copia ora', 'Prova Drive'], 'B pulsanti: %s' % pos['nomi'])
