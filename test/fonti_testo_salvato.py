@@ -98,6 +98,24 @@ with sync_playwright() as p:
     ok(pg.get_by_role('button', name='Conferma queste pagine', exact=True).is_hidden(), 'B nessuna conferma senza testo')
     pg.get_by_role('button', name='Chiudi', exact=True).click()
 
+    # ---------- E. allineamento 4: lettore della Biblioteca con il PDF che non arriva → modalità testo ----------
+    pg.evaluate("async () => { __f.aperture = 0; await caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'); const l = Stato.prendi(FontiStudio.idLibro('Chimica', 'Guyton')); void Lettore.apri(l, l.pdf[0], 1); }")
+    pg.wait_for_function("() => /^1 \\/ 3/.test(document.querySelector('.pdf-num')?.textContent || '')", timeout=15000)
+    area = pg.locator('.lettore-area')
+    ok(area.locator('canvas').count() == 0 and PAGINE[0] in area.inner_text() and 'Il PDF non è arrivato' in area.inner_text(), 'E lettore: pagina 1 come testo, detto a parole, senza tela')
+    pg.locator('.visore button[aria-label="Pagina successiva"]').click()
+    pg.wait_for_function("() => /^2 \\/ 3/.test(document.querySelector('.pdf-num').textContent)")
+    ok(PAGINE[1] in area.inner_text(), 'E lettore: pagina successiva dal testo salvato')
+    pg.get_by_role('button', name='Azioni del lettore').click()
+    voci = pg.get_by_role('menuitem').all_inner_texts()
+    ok('Cerca nel PDF' in voci and not any('OCR' in v for v in voci), 'E tendina: ricerca sì, OCR no (serve il PDF): %s' % voci)
+    pg.get_by_role('menuitem', name='Cerca nel PDF').click()
+    pg.get_by_label('Cerca nel PDF', exact=True).fill('potassio'); pg.keyboard.press('Enter')
+    pg.locator('.lettore-voci button').first.wait_for(timeout=10000)
+    ok(pg.locator('.lettore-voci button').first.inner_text().startswith('Pagina 3'), 'E ricerca nel testo salvato: pagina 3')
+    ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'E niente scorrimento orizzontale a 360 px')
+    pg.locator('dialog.visore[open] .visore-testa').get_by_role('button', name='Chiudi', exact=True).click()
+
     # ---------- C. «I miei dati»: libri leggibili anche in Claude ----------
     pg.evaluate("async () => { __f.api = 0; await caricaChunk('spazio.js', () => typeof Spazio !== 'undefined'); const b = document.createElement('div'); b.id = 'prova-spazio'; document.body.append(b); await Spazio.disegna(b); }")
     pg.wait_for_function("() => /Leggibili anche in Claude/.test(document.getElementById('prova-spazio').textContent)")
