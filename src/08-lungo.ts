@@ -87,7 +87,7 @@ const MenuLungo = {
         { t: 'Promemoria', ic: 'task', f: () => vai('task') },
         { t: 'Aspetto', ic: 'ingranaggio', f: () => { UI.altroSez = 'aspetto'; vai('altro'); } },
         { t: 'Studio e AI', ic: 'ai', f: () => { UI.altroSez = 'studio'; vai('altro'); } },
-        Drive.collegato ? { t: 'Sincronizza ora', ic: 'nuvola', f: () => Drive.syncOra() } : { t: 'Collega Google Drive', ic: 'nuvola', f: () => Drive.login() },
+        Drive.collegato || IN_ARTEFATTO ? { t: 'Sincronizza ora', ic: 'nuvola', f: () => Drive.syncOra() } : { t: 'Collega Google Drive', ic: 'nuvola', f: () => Drive.login() },
       ] as VoceLungo[];
     }
     return [];

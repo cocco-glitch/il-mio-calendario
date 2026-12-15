@@ -99,7 +99,7 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
   const zonaAll = h('div.allegati');
   function disegnaAll(): void {
     svuota(zonaAll);
-    if (!allegati.length) zonaAll.appendChild(h('div.tenue.piccolo', null, Drive.collegato ? 'Nessun allegato.' : 'Collega Google Drive da Altro › Dati e backup › Google Drive per usare gli allegati.'));
+    if (!allegati.length) zonaAll.appendChild(h('div.tenue.piccolo', null, Drive.collegato || IN_ARTEFATTO ? 'Nessun allegato.' : 'Collega Google Drive da Altro › Dati e backup › Google Drive per usare gli allegati.'));
     allegati.forEach((a, i) => zonaAll.appendChild(h('div.voce', null,
       h('button.allegato', { type: 'button', onclick: () => apriAllegato(a) }, '📎 ', a.nome),
       h('button.btn-ico', { type: 'button', 'aria-label': 'Togli allegato', onclick: () => { allegati.splice(i, 1); disegnaAll(); } }, icona('x', 18)))));
@@ -126,7 +126,7 @@ function apriEvento(esistente?: Evento, occ?: Occ, preset?: { inizio: Date; tutt
     h('div.gruppo', null, h('div.gruppo-titolo', null, 'Avvisi'), zonaProm, selProm),   // U-161: «Promemoria» è la scheda dei task; per l'evento sono avvisi
     h('div.gruppo', null, h('div.gruppo-titolo', null, 'Checklist'), zonaCheck, nuovaVoce),
     h('div.gruppo', null, h('div.gruppo-titolo', null, 'Note'), note),
-    h('div.gruppo', null, h('div.gruppo-titolo', null, 'Allegati Drive'), zonaAll, h('div.bottoni', null, btnCarica, btnCollega), fileInput),
+    h('div.gruppo', null, h('div.gruppo-titolo', null, 'Allegati Drive'), zonaAll, h('div.bottoni', null, IN_ARTEFATTO ? null : btnCarica, btnCollega), fileInput),
   );
   const corpo = h('div.modulo', null,
     titolo,

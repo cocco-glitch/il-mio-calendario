@@ -358,8 +358,17 @@ const Artefatto = (() => {
     try { await strumento('search_files', { query: 'trashed = false', pageSize: 1, excludeContentSnippets: true }); avviso('Google Drive collegato tramite Claude (sola lettura).'); }
     catch (e) { avviso(String((e as Error).message) + '.', 8000); }
   }
+  /** Voce 98: corpo della scheda «Google Drive» di Altro dentro Claude (la PWA ha il suo in 08-viste.ts: accesso Google e sync). */
+  function schedaDrive(box: HTMLElement): void {
+    box.replaceChildren(
+      h('div.tenue.piccolo', null, 'I dati si copiano nella tua area privata di Claude: li vedi solo tu, anche da un altro dispositivo con lo stesso account Claude.'),
+      h('div.tenue.piccolo', null, 'Google Drive si legge dal connettore di Claude: sola lettura, file fino a 10 MB. Backup giornaliero, PDF e audio su Drive solo dall\'app installata.'),
+      h('div.bottoni', null,
+        h('button.btn', { type: 'button', onclick: () => void sincronizza() }, 'Copia ora'),
+        h('button.btn.neutro', { type: 'button', onclick: () => void provaDrive() }, 'Prova Drive')));
+  }
   // all'avvio dentro Claude: prima unione con la Nuvola (i test Node caricano il modulo senza runtime: lì non parte)
   if (typeof Stato !== 'undefined' && claudeRuntime()) setTimeout(() => { void sincronizza(); }, 1500);
 
-  return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, provaDrive, paccoDi, nuvola, capienza: PACCHI * TETTO };
+  return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, provaDrive, schedaDrive, paccoDi, nuvola, capienza: PACCHI * TETTO };
 })();

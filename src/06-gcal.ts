@@ -21,7 +21,7 @@ const GCal = (() => {
   const LSK = 'imc-gcal-inviati';
   const inviati = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(LSK) || '{}'); } catch (_) { return {}; } };
   const salvaInviati = (m: Record<string, number>) => { try { localStorage.setItem(LSK, JSON.stringify(m)); } catch (_) { /* niente */ } };
-  const attivo = () => !!imp().gcal;
+  const attivo = () => !IN_ARTEFATTO && !!imp().gcal;   // voce 98: dentro Claude lo specchio non scrive
 
   async function chiama(percorso: string, opz: RequestInit = {}): Promise<any> {
     // R6 (U-042): firmata dentro Drive (solo verso www.googleapis.com); NOLOGIN se manca l'accesso, come prima
