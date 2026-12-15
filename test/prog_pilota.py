@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg.goto(url); pg.wait_for_function(pronto); pg.wait_for_timeout(300)
     pg.evaluate(STAT); pg.wait_for_selector('.pr-riepilogo'); pg.wait_for_timeout(200)
     t = [x.replace('\n', ' ').strip() for x in pg.locator('.pr-riepilogo .og-tessera').all_inner_texts()]
-    ok(len(t) == 3 and t[0].startswith('—') and t[1].startswith('—') and t[2].endswith('schede fatte'), 'vuoto: 3 tessere senza numeri inventati (%s)' % t)
+    ok(len(t) == 3 and t[0] == '0 giorni di fila' and t[1] == '— nessun dato dei 7 giorni prima' and t[2].endswith('schede fatte'), 'vuoto: 3 tessere senza numeri inventati, la serie vera (0) detta a parole (%s)' % t)   # 15/12 redesign 15
     ok(pg.locator('.grafico').count() == 1 and not pg.locator('.grafico').is_visible() and pg.locator('.pr-tempo').inner_text().find('timer') > 0, 'vuoto: niente grafico grigio, resta l\'invito al timer')
     pg.evaluate(SESSIONI); pg.evaluate(STAT); pg.wait_for_selector('.pr-riepilogo'); pg.wait_for_timeout(200)
     t = [x.replace('\n', ' ').strip() for x in pg.locator('.pr-riepilogo .og-tessera').all_inner_texts()]
