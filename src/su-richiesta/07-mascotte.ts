@@ -10,7 +10,7 @@
 // Sostituisce il campo «Chiedi o aggiungi…» di Oggi finché l'interruttore è acceso. Nessun dato nuovo oltre a
 // localStorage: imc-mascotte (acceso), imc-mascotte-voce (lettura ad alta voce, nome della voce).
 const Mascotte = (() => {
-  const K = 'imc-mascotte', KV = 'imc-mascotte-voce';
+  const K = 'imc-mascotte';   // 15/12 (utente): predefinita; '0' = spenta dall'utente
   const ls = (k: string) => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } };
   const scrivi = (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (_) { /* privata */ } };
   type Faccia = 'neutra' | 'ascolto' | 'pensa' | 'parla' | 'felice' | 'confusa' | 'errore' | 'legge';
@@ -85,13 +85,6 @@ html.con-mascotte .rapido-box{display:none}
   function messaggio(chi: 'io' | 'lei', testo: string): HTMLElement {
     const m = h('div.masc-msg.' + chi, null, testo); lista?.append(m); lista?.scrollTo({ top: lista.scrollHeight }); return m;
   }
-  function leggi(testo: string): void {
-    if (!ls(KV) || typeof speechSynthesis === 'undefined') return;
-    const u = new SpeechSynthesisUtterance(testo); u.lang = 'it-IT';
-    const nome = ls(KV), v = speechSynthesis.getVoices().find(x => x.name === nome); if (v) u.voice = v;
-    u.onstart = () => umore('parla'); u.onend = u.onerror = () => { if (faccia === 'parla') umore('neutra'); };
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
-  }
   type AzioneM = AzioneA | { tipo: 'carte_pagina'; n?: number };
   /** Cosa basta sapere del riconoscimento vocale del browser (non tutti i browser lo hanno; i tipi DOM non lo descrivono). */
   type Riconoscitore = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<{ 0: { transcript: string } }> }) => void) | null; onerror: ((e: { error: string }) => void) | null; onend: (() => void) | null };
@@ -154,7 +147,7 @@ html.con-mascotte .rapido-box{display:none}
       const r = interpreta(f)!, rec = creaDaRapido(r); umore('felice');
       messaggio('lei', 'Fatto: ' + descriviRapido(r) + '.'); avviso('Creato: ' + descriviRapido(r), 7000, undefined, [{ testo: 'Annulla', fn: () => { Stato.elimina(rec.id); avviso('Annullato.'); } }]); return;
     }
-    if (!IA.unaChiave) { umore('confusa'); const t = rispostaLocale(f); messaggio('lei', t); leggi(t); return; }
+    if (!IA.unaChiave) { umore('confusa'); const t = rispostaLocale(f); messaggio('lei', t); return; }
     umore('pensa'); const att = messaggio('lei', '…');
     storia.push({ role: 'user', content: f });
     try {
@@ -168,7 +161,7 @@ html.con-mascotte .rapido-box{display:none}
       const r = await IA.chiedi([{ role: 'system', content: SISTEMA() }, ...turni], 'veloce');
       const j = r.j || {}, risposta = String(j.risposta || j.testo || '').trim() || 'Fatto.';
       storia.push({ role: 'assistant', content: risposta });
-      att.textContent = risposta; umore('felice'); leggi(risposta);
+      att.textContent = risposta; umore('felice');
       for (const a of (Array.isArray(j.azioni) ? j.azioni : []).slice(0, 3)) if (a && a.tipo) {
         // quiz su una o più pagine del lettore: la stessa scheda già compilata, parte solo con «Crea quiz»
         if (/^quiz_pagin/.test(a.tipo)) { const p = a.tipo === 'quiz_pagina' && ctx.pagina ? ctx.pagina.n : 0; schedaPagine(+a.da || p, +a.a || p, +a.n); } else if (CONFERMA.has(a.tipo)) proponi(a, ctx); else void esegui(a, ctx);
@@ -177,18 +170,42 @@ html.con-mascotte .rapido-box{display:none}
   }
 
   // ---------- dettatura: il testo riconosciuto si aggiunge al campo, l'invio resta a te ----------
-  let ascoltatore: Riconoscitore | null = null;
+  // 15/12 (utente): solo dettatura, niente voce che legge. Nell'artefatto la dettatura di Claude (capacità `dictation`,
+  // c'è in Chromium e nell'app desktop), altrimenti il riconoscimento del browser; senza nessuno dei due il microfono
+  // non compare e resta la dettatura della tastiera del telefono.
+  type Dettatura = { start(): Promise<void>; stop(): Promise<void>; onPartial(f: (x: { text: string }) => void): void; onFinal(f: (x: { text: string }) => void): void; onState(f: (x: { state: string }) => void): void };
+  let dettClaude: Dettatura | null = null, ascoltatore: Riconoscitore | null = null, dettando = false, base = '', fisso = '';
+  const SR = () => { const w = window as unknown as Record<string, (new () => Riconoscitore) | undefined>; return w.SpeechRecognition || w.webkitSpeechRecognition; };
+  const puoDettare = () => !!(dettClaude || SR());
+  const segna = (s: boolean) => { dettando = s; mic?.setAttribute('aria-pressed', String(s)); umore(s ? 'ascolto' : 'neutra'); if (!s) campo?.focus(); };
+  const metti = (prov: string) => { if (campo) campo.value = [base, fisso, prov.trim()].filter(Boolean).join(' '); };
+  function prendiClaude(): void {
+    const c = claudeRuntime(); if (!c) return;
+    c.use('dictation').then(x => {
+      const d = x as Dettatura | null; if (!d || typeof d.start !== 'function') return;
+      d.onPartial(({ text }) => { if (dettando) metti(text); });
+      d.onFinal(({ text }) => { if (dettando) { fisso = [fisso, text.trim()].filter(Boolean).join(' '); metti(''); } });
+      d.onState(({ state }) => segna(state === 'listening'));
+      dettClaude = d;
+    }, () => { /* non offerta qui */ });
+  }
   function detta(): void {
-    const w = window as unknown as Record<string, (new () => Riconoscitore) | undefined>, SR = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (!SR) { avviso('Dettatura non disponibile in questo browser: scrivi il messaggio.'); campo?.focus(); return; }
+    base = campo ? campo.value.replace(/\s+$/, '') : ''; fisso = '';
+    if (dettClaude) {   // start() subito dal tocco, senza attese prima (contratto)
+      const d = dettClaude;
+      if (dettando) { d.stop().catch(() => segna(false)); return; }
+      d.start().catch((e: { code?: string }) => { segna(false); if (e && e.code === 'not_granted') { dettClaude = null; if (!SR()) mic?.remove(); } });
+      return;
+    }
+    const R = SR(); if (!R) return;
     if (ascoltatore) { ascoltatore.stop(); return; }
-    const r = new SR(), base = campo ? campo.value.replace(/\s+$/, '') : '', segna = (s: boolean) => { mic?.setAttribute('aria-pressed', String(s)); umore(s ? 'ascolto' : 'neutra'); };
-    r.lang = 'it-IT'; r.continuous = r.interimResults = true; ascoltatore = r; segna(true);
-    r.onresult = e => { const t = Array.from(e.results).map(x => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); if (campo) campo.value = base + (base && t ? ' ' : '') + t; };
+    const r = new R(); r.lang = 'it-IT'; r.continuous = r.interimResults = true; ascoltatore = r; segna(true);
+    r.onresult = e => metti(Array.from(e.results).map(x => x[0].transcript).join(' ').replace(/\s+/g, ' '));
     r.onerror = e => avviso(/not-allowed|service/.test(e.error) ? 'Microfono negato: consentilo nelle impostazioni del browser.' : 'Non ti ho sentito: riprova o scrivi.');
-    r.onend = () => { ascoltatore = null; segna(false); campo?.focus(); };
+    r.onend = () => { ascoltatore = null; segna(false); };
     try { r.start(); } catch (_) { r.onend(); }
   }
+  const fermaDettatura = () => { ascoltatore?.stop(); if (dettando && dettClaude) dettClaude.stop().catch(() => { /* già ferma */ }); };
 
   // ---------- foglio della chat ----------
   function apri(prima?: string, voce = false): void {
@@ -196,28 +213,23 @@ html.con-mascotte .rapido-box{display:none}
     lista = h('div.masc-chat', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversazione con la mascotte' });
     campo = h('input', { type: 'text', placeholder: 'Scrivi o detta…', 'aria-label': 'Messaggio per la mascotte', enterKeyHint: 'send',
       onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); void invia(campo!.value); } } }) as HTMLInputElement;
-    mic = h('button.btn-ico', { type: 'button', 'aria-label': 'Detta il messaggio', 'aria-pressed': 'false', onclick: detta }, icona('microfono', 20));
-    const voci = typeof speechSynthesis === 'undefined' ? [] : speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('it'));
-    const scelta = h('select', { 'aria-label': 'Voce della mascotte', onchange: (e: Event) => scrivi(KV, (e.target as HTMLSelectElement).value) },
-      h('option', { value: '' }, 'Voce spenta'), ...voci.map(v => h('option', { value: v.name, selected: v.name === ls(KV) }, v.name)),
-      voci.length ? null : h('option', { value: 'sistema', selected: ls(KV) === 'sistema' }, 'Voce del sistema'));
+    mic = puoDettare() ? h('button.btn-ico', { type: 'button', 'aria-label': 'Detta il messaggio', 'aria-pressed': 'false', onclick: detta }, icona('microfono', 20)) : null;
     const corpo = h('div.modulo', null,
       h('div.masc-testa', null, figura(), h('div.tenue.piccolo', null, l ? 'Leggo con te: ' + l.libro + ', p. ' + l.pagina() + '.' : IA.unaChiave ? 'Chiedimi quello che vuoi.' : 'Senza chiave AI ti aiuto con la guida dell\'app.')),
       l ? h('button.btn-testo', { type: 'button', onclick: () => schedaPagine() }, 'Quiz su più pagine…') : null,
       lista,
-      h('div.masc-riga', null, campo, mic, h('button.btn', { type: 'button', 'aria-label': 'Invia', onclick: () => void invia(campo!.value) }, 'Invia')),
-      h('label.masc-riga.piccolo', null, 'Leggi le risposte', scelta));
+      h('div.masc-riga', null, campo, mic, h('button.btn', { type: 'button', 'aria-label': 'Invia', onclick: () => void invia(campo!.value) }, 'Invia')));
     for (const m of storia.slice(-12)) messaggio(m.role === 'user' ? 'io' : 'lei', m.content);
     if (!storia.length) messaggio('lei', 'Ciao! Sono Wind. Cosa facciamo?');
-    foglio({ titolo: 'Mascotte', corpo, etichettaSalva: 'Chiudi', senzaBozza: true, allaChiusura: () => { ascoltatore?.stop(); lista = campo = mic = null; umore('neutra'); } });
-    if (prima) void invia(prima); else if (voce) detta(); else setTimeout(() => campo?.focus(), 50);
+    foglio({ titolo: 'Mascotte', corpo, etichettaSalva: 'Chiudi', senzaBozza: true, allaChiusura: () => { fermaDettatura(); lista = campo = mic = null; umore('neutra'); } });
+    if (prima) void invia(prima); else if (voce && mic) detta(); else setTimeout(() => campo?.focus(), 50);
   }
   /** Tenuto premuto (regola dei tasti multifunzione): scorciatoie a funzioni raggiungibili anche dalla chat, al massimo 6. */
   function scorciatoie(): (VoceLungo | null)[] {
     const l = lettore(), pag = !!l, p = l ? l.pagina() : 0;
     return [
       { t: 'Scrivi', ic: 'matita', f: () => apri() },
-      { t: 'Parla', ic: 'microfono', f: () => apri(undefined, true) },
+      puoDettare() ? { t: 'Detta', ic: 'microfono', f: () => apri(undefined, true) } : null,
       pag ? { t: 'Quiz su questa pagina', ic: 'quiz', f: () => { apri(); schedaPagine(p, p); } } : null,
       pag ? { t: 'Quiz su più pagine…', ic: 'libri', f: () => { apri(); schedaPagine(); } } : null,
       pag ? { t: 'Flashcard da questa pagina', ic: 'carte', f: () => apri('Crea 8 flashcard da questa pagina') } : { t: 'Studia ora', ic: 'play', f: () => apriStudiaOra() },
@@ -239,14 +251,14 @@ html.con-mascotte .rapido-box{display:none}
     document.body.append(tasto());
     document.querySelectorAll('dialog.visore').forEach(aggancia);
     new MutationObserver(r => r.forEach(m => m.addedNodes.forEach(aggancia))).observe(document.body, { childList: true });
-    void caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined');
+    void caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); prendiClaude();
   }
   function spegni(): void {
     vivo = false; document.documentElement.classList.remove('con-mascotte');
     tasti.forEach(t => t.remove()); tasti.clear(); document.querySelector('style[data-mascotte]')?.remove();
   }
   /** Interruttore (Altro › Studio e AI › Claude). */
-  function imposta(si: boolean): void { scrivi(K, si ? '1' : ''); if (si) accendi(); else spegni(); }
-  if (ls(K)) accendi();
+  function imposta(si: boolean): void { scrivi(K, si ? '1' : '0'); if (si) accendi(); else spegni(); }
+  if (ls(K) !== '0') accendi();
   return { imposta, apri, invia, get accesa() { return vivo; } };
 })();

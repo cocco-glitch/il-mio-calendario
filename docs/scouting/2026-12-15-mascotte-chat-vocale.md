@@ -139,3 +139,11 @@ Piano rivisto:
 - **M5:** prove.
 
 Stima: 5–6 h, circa 25–30 $.
+
+## Seconda decisione dell'utente (15/12/2026, dopo la domanda su Safari e la Home)
+«Lasciamo stare, lascia solo la dettatura vocale, senza voci né conversazioni a voce.»
+- Tolta la lettura ad alta voce (`speechSynthesis`, scelta «Leggi le risposte», chiave `imc-mascotte-voce`): niente `tts`, niente giro vocale.
+- Dettatura: nell'artefatto la capacità `dictation` di Claude (Chromium e app desktop), altrimenti il riconoscimento del browser. Senza nessuno dei due il microfono non compare: resta la dettatura della tastiera. «Parla» diventa «Detta» e compare solo se c'è una dettatura.
+- Mascotte predefinita (`imc-mascotte` = '0' solo se spenta dall'utente), interruttore «Mascotte assistente» senza «(prova)».
+- Safari e Home (domanda dell'utente): `dictation` non c'è in Safari (non è Chromium) e l'icona sarebbe quella di claude.ai. Per l'icona propria la strada è la PWA. L'utente ha accantonato la voce.
+- Test: `test/mascotte_dettatura.py` (20 controlli: A predefinita, B spenta che resta spenta, C niente voce, D niente microfono senza riconoscimento, E dettatura di Claude nell'artefatto); `test/mascotte.py` aggiornato («Detta», microfono assente invece dell'avviso).

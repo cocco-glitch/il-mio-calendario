@@ -1,4 +1,4 @@
-"""Notte 13→14/12/2026 (utente): prototipo della mascotte assistente, dietro l'interruttore «Mascotte assistente (prova)».
+"""Notte 13→14/12/2026 (utente): prototipo della mascotte assistente, dietro l'interruttore «Mascotte assistente».
 API di Anthropic simulata (pg.route): nessuna chiamata vera, nessuna spesa.
 - interruttore in Altro › Studio e AI › Claude: acceso → tasto della mascotte in ogni schermata, «Chiedi o aggiungi…» di Oggi nascosto;
 - tocco → chat; senza chiave risponde con la guida dell'app (ELENCO) e dice dove mettere la chiave;
@@ -9,7 +9,7 @@ API di Anthropic simulata (pg.route): nessuna chiamata vera, nessuna spesa.
 - nel lettore (dialog.visore) il tasto c'è anche dentro il dialog; microfono assente → avviso, niente errori;
 - spento: tasto via e campo di Oggi di nuovo visibile; 360 px senza scorrimento laterale; tutorial «mascotte» in ELENCO.
 14/12 (utente): forma «Segnalibro» (nastro) con gli stati; il microfono DETTA (continuous, interimResults) e aggiunge al
-campo senza inviare (SpeechRecognition finto iniettato con add_init_script); «Parla» apre la chat con la dettatura accesa;
+campo senza inviare (SpeechRecognition finto iniettato con add_init_script); «Detta» (ex «Parla») apre la chat con la dettatura accesa;
 chatbot su qualsiasi argomento con la conversazione nel contesto; nel lettore (PDF vero di 6 pagine) la mascotte reagisce
 al cambio pagina (stato «legge»), la chat usa la pagina attuale, «Quiz su più pagine…» (menu e chat) apre la scheda
 Da p. / A p. / Domande e «Crea quiz» passa a CreaQuiz.nuovo (spia) il testo delle pagine scelte con i marcatori
@@ -70,21 +70,14 @@ with sync_playwright() as p:
 
     # --- interruttore nel riquadro Claude ---
     pg.evaluate("() => { UI.altroSez = 'studio'; vai('altro'); }")
-    pg.wait_for_selector('[aria-label="Mascotte assistente (prova)"]', state='attached', timeout=10000)
+    pg.wait_for_selector('[aria-label="Mascotte assistente"]', state='attached', timeout=10000)
     # percorso vero: si apre la sezione piegata. All'avvio la vista Altro può ridisegnarsi (moduli caricati dopo)
     # e richiudere la sezione: si riapre e si riprova, con un'attesa su condizione invece di un tempo fisso
-    APRI = """() => { const i = document.querySelector('[aria-label="Mascotte assistente (prova)"]'); if (!i) return false; for (let d = i.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; return i.getBoundingClientRect().width > 0; }"""
-    sw = pg.get_by_label('Mascotte assistente (prova)', exact=True)
+    APRI = """() => { const i = document.querySelector('[aria-label="Mascotte assistente"]'); if (!i) return false; for (let d = i.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; return i.getBoundingClientRect().width > 0; }"""
+    sw = pg.get_by_label('Mascotte assistente', exact=True)
     pg.wait_for_function(APRI, timeout=10000)
-    ok(not sw.is_checked(), 'interruttore spento di predefinito')
-    for prova in range(4):
-        pg.wait_for_function(APRI, timeout=10000)
-        try:
-            sw.check(timeout=3000); break
-        except Exception:
-            if prova == 3: raise
     pg.wait_for_selector('body > .masc-tasto', timeout=8000)
-    ok(pg.evaluate("localStorage.getItem('imc-mascotte')") == '1', 'acceso: preferenza salvata sul dispositivo')
+    ok(sw.is_checked() and pg.evaluate("localStorage.getItem('imc-mascotte')") is None, 'interruttore acceso di predefinito (15/12: mascotte predefinita), nessuna preferenza salvata')
     pg.evaluate("vai('oggi')"); pg.wait_for_function("() => UI.scheda === 'oggi' && !!document.querySelector('main .card')")
     ok(pg.evaluate("(e => !e || getComputedStyle(e).display === 'none')(document.querySelector('.rapido-box'))"), 'Oggi: «Chiedi o aggiungi…» lascia il posto alla mascotte')
     t = pg.locator('body > .masc-tasto')
@@ -102,12 +95,12 @@ with sync_playwright() as p:
     # --- tenuto premuto: scorciatoie ---
     t.dispatch_event('contextmenu'); pg.wait_for_selector('.lungo-menu button')
     voci = pg.evaluate("[...document.querySelectorAll('.menu-lungo button, [role=menu] button, .lungo-menu button')].map(b => b.textContent.trim()).filter(Boolean)")
-    ok(2 <= len(voci) <= 6 and any('Parla' in v for v in voci), 'tenuto premuto: scorciatoie (≤ 6) con «Parla» (%s)' % voci)
-    # «Parla»: apre la chat con la dettatura già accesa (riconoscimento finto)
+    ok(2 <= len(voci) <= 6 and any('Detta' in v for v in voci), 'tenuto premuto: scorciatoie (≤ 6) con «Detta» (%s)' % voci)
+    # «Detta»: apre la chat con la dettatura già accesa (riconoscimento finto)
     pg.evaluate("() => { window.SpeechRecognition = FintoSR; }"); pg.wait_for_function(FINESTRA)
-    pg.locator('.lungo-menu button', has_text='Parla').click(); pg.wait_for_selector('.masc-chat', timeout=5000)
+    pg.locator('.lungo-menu button', has_text='Detta').click(); pg.wait_for_selector('.masc-chat', timeout=5000)
     pg.wait_for_function("() => window.__sr && __sr.avviato && document.querySelector('[aria-label=\"Detta il messaggio\"]').getAttribute('aria-pressed') === 'true'", timeout=5000)
-    ok(pg.evaluate("__sr.continuous === true && __sr.interimResults === true && __sr.lang === 'it-IT'"), '«Parla»: chat aperta con la dettatura accesa (continua, risultati provvisori, italiano)')
+    ok(pg.evaluate("__sr.continuous === true && __sr.interimResults === true && __sr.lang === 'it-IT'"), '«Detta»: chat aperta con la dettatura accesa (continua, risultati provvisori, italiano)')
     pg.get_by_label('Detta il messaggio').click(); pg.wait_for_function("() => document.querySelector('[aria-label=\"Detta il messaggio\"]').getAttribute('aria-pressed') === 'false'")
     pg.evaluate("delete window.SpeechRecognition; delete window.__sr")
     pg.keyboard.press('Escape')
@@ -124,11 +117,14 @@ with sync_playwright() as p:
     # microfono: in Chromium di prova il riconoscimento non c'è → avviso
     # browser senza riconoscimento vocale (lo si toglie anche se Chromium lo avesse): avviso chiaro, niente errori
     pg.evaluate("() => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; }")
-    pg.get_by_label('Detta il messaggio').click(); pg.wait_for_function("() => /dettatura/i.test(document.getElementById('avvisi').textContent)", timeout=8000)
-    av = pg.evaluate("document.getElementById('avvisi').textContent")
-    ok('dettatura non disponibile' in av.lower(), 'dettatura assente: avviso chiaro (%s)' % av[-80:])
+    # 15/12: senza riconoscimento il microfono non compare (resta la dettatura della tastiera), niente avviso
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.masc-chat', state='detached', timeout=5000)
+    pg.locator('body > .masc-tasto').click(); pg.wait_for_selector('.masc-chat', timeout=5000)
+    ok(pg.locator('[aria-label="Detta il messaggio"]').count() == 0, 'dettatura assente: niente microfono, si scrive o si usa la tastiera')
     # dettatura: il testo si AGGIUNGE al campo, non invia da solo; ritoccare il microfono la ferma
     pg.evaluate("() => { window.SpeechRecognition = FintoSR; }")
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.masc-chat', state='detached', timeout=5000)
+    pg.locator('body > .masc-tasto').click(); pg.wait_for_selector('.masc-chat', timeout=5000)
     n_io = pg.evaluate("document.querySelectorAll('.masc-msg.io').length")
     pg.get_by_label('Messaggio per la mascotte').fill('Ciao')
     mic = pg.get_by_label('Detta il messaggio'); mic.click(); pg.wait_for_function("() => window.__sr && __sr.avviato")
@@ -203,9 +199,10 @@ with sync_playwright() as p:
     pg.wait_for_function("() => !!document.querySelector('dialog.visore .masc[data-s=neutra]')", timeout=5000)
     ok(pg.evaluate("Lettore.ora().pagina()") == 2, 'dopo la reazione torna neutra; il lettore è a pagina 2')
     # tenuto premuto nel lettore: ≤ 6 voci, c'è «Quiz su più pagine…»
+    pg.evaluate("() => { window.SpeechRecognition = FintoSR; }")   # con una dettatura disponibile c'è anche «Detta»
     tv = pg.locator('dialog.visore .masc-tasto'); tv.dispatch_event('contextmenu'); pg.wait_for_selector('.lungo-menu button')
     voci = pg.evaluate("[...document.querySelectorAll('.lungo-menu button')].map(b => b.textContent.trim()).filter(Boolean)")
-    ok(len(voci) <= 6 and any('Quiz su più pagine' in v for v in voci) and any('Parla' in v for v in voci), 'lettore, tenuto premuto: ≤ 6 scorciatoie con «Quiz su più pagine…» (%s)' % voci)
+    ok(len(voci) <= 6 and any('Quiz su più pagine' in v for v in voci) and any('Detta' in v for v in voci), 'lettore, tenuto premuto: ≤ 6 scorciatoie con «Quiz su più pagine…» e «Detta» (%s)' % voci)
     pg.evaluate("() => { window.__cq = []; CreaQuiz.nuovo = o => { window.__cq.push(o); }; }")   # spia: niente modulo vero, niente AI
     pg.wait_for_function(FINESTRA); pg.locator('.lungo-menu button', has_text='Quiz su più pagine').click()
     pg.wait_for_selector('.masc-chat .masc-num', timeout=5000)
