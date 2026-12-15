@@ -4,7 +4,7 @@ Ora la bozza sopravvive al ridisegno (testo, anteprima, cursore se si stava scri
 tornando a Oggi più tardi il campo ha il testo ma non ruba il focus (su iPad aprirebbe la tastiera da sola)."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, MASCOTTE_SPENTA
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -19,6 +19,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     ctx.route('https://**/*', lambda r: r.abort())
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+    pg.add_init_script(MASCOTTE_SPENTA)   # 15/12: il campo di Oggi c'è con la mascotte spenta
     pg.clock.install(time='2026-11-11T09:00:00+01:00')
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
     pg.evaluate("vai('oggi')"); pg.wait_for_selector(CAMPO)

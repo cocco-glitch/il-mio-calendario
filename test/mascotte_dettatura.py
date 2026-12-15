@@ -28,11 +28,11 @@ def ok(c, m):
 SENZA_SR = "delete window.SpeechRecognition; delete window.webkitSpeechRecognition; Object.defineProperty(window, 'webkitSpeechRecognition', { value: undefined }); Object.defineProperty(window, 'SpeechRecognition', { value: undefined });"
 SPIA_VOCE = "window.__parlato = 0; if (window.speechSynthesis) speechSynthesis.speak = () => { window.__parlato++; };"
 # capacità `dictation` del contratto degli artefatti (0.2.110): start/stop, onPartial, onFinal, onState
-CLAUDE = """window.__d = { avvii: 0, fermate: 0, p: null, f: null, s: null };
-window.claude = { use: async nome => nome !== 'dictation' ? null : Object.freeze({
+CLAUDE = """window.__d = { avvii: 0, fermate: 0, p: null, f: null, s: null, chiesta: false };
+window.claude = { use: async nome => nome !== 'dictation' ? null : (__d.chiesta = true, Object.freeze({
   start: async () => { __d.avvii++; __d.s && __d.s({ state: 'listening' }); },
   stop: async () => { __d.fermate++; __d.s && __d.s({ state: 'idle', reason: 'stopped' }); },
-  onPartial: f => { __d.p = f; }, onFinal: f => { __d.f = f; }, onState: f => { __d.s = f; } }) };"""
+  onPartial: f => { __d.p = f; }, onFinal: f => { __d.f = f; }, onState: f => { __d.s = f; } })) };"""
 
 def pulisci(pg):
     pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
@@ -77,7 +77,8 @@ with sync_playwright() as p:
     ok(pg.evaluate("localStorage.getItem('imc-mascotte')") == '0', 'B spenta: scelta salvata')
     pg.reload(); pg.wait_for_selector('.tabbar'); pulisci(pg)
     pg.evaluate("vai('oggi')"); pg.wait_for_function("() => UI.scheda === 'oggi' && !!document.querySelector('.rapido-box')")
-    pg.wait_for_timeout(600)   # il chunk della mascotte, se partisse, aggiungerebbe il tasto subito dopo l'avvio
+    pg.wait_for_function("() => document.readyState === 'complete'")
+    ok(pg.evaluate("typeof Mascotte === 'undefined'"), 'B spenta: il codice della mascotte non si carica nemmeno')
     ok(pg.locator('.masc-tasto').count() == 0 and pg.evaluate("getComputedStyle(document.querySelector('.rapido-box')).display !== 'none'"), 'B dopo il ricaricamento resta spenta e il campo di Oggi c\'è')
     ctx.close()
 
@@ -88,7 +89,7 @@ with sync_playwright() as p:
     pg.goto(ruolo_url(base2 + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     ok(pg.evaluate("() => IN_ARTEFATTO"), 'E build dell\'artefatto')
     pulisci(pg); pg.wait_for_selector('body > .masc-tasto', timeout=10000)
-    pg.wait_for_timeout(300)   # use('dictation') risponde dopo l'avvio (contratto: mai nel primo giro dello script)
+    pg.wait_for_function("() => __d.chiesta")   # use('dictation') risponde dopo l'avvio (contratto: mai nel primo giro dello script)
     pg.locator('body > .masc-tasto').click(); pg.wait_for_selector('.masc-chat', timeout=5000)
     mic = pg.locator('[aria-label="Detta il messaggio"]')
     ok(mic.count() == 1, 'E con la dettatura di Claude il microfono c\'è')

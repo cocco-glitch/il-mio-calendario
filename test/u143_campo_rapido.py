@@ -4,7 +4,7 @@ in tutte le viste del Calendario; ✨ a vuoto mette il cursore nel campo e mostr
 («Chiedi o aggiungi…») che sta intero, l'esempio compare sotto il campo quando è vuoto e attivo."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, MASCOTTE_SPENTA
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -20,6 +20,7 @@ INTERO = """() => { const i = document.querySelector('.rapido'), s = getComputed
 
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 360, 'height': 800})
+    pg.add_init_script(MASCOTTE_SPENTA)   # 15/12: il campo di Oggi c'è con la mascotte spenta
     pg.on('pageerror', lambda e: err.append(str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
     for v in ('giorno', 'settimana', 'mese', 'agenda'):

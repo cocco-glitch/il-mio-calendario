@@ -100,3 +100,8 @@ def azione_piano(pg, testo):
         pg.locator('.tendina-menu button', has_text=testo).first.click()
     else:
         pg.locator('button', has_text=testo).first.click()
+
+
+# 15/12/2026: la mascotte è predefinita e nasconde «Chiedi o aggiungi…». I test del campo di Oggi provano il percorso con la
+# mascotte spenta dall'utente (imc-mascotte = '0'), che è quello in cui il campo esiste; non tocca una scelta già fatta.
+MASCOTTE_SPENTA = "try { if (localStorage.getItem('imc-mascotte') === null) localStorage.setItem('imc-mascotte', '0'); } catch (e) {}"

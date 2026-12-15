@@ -1,7 +1,7 @@
 # Test Fase 4: aggiunta rapida, .ics, specchio Google Calendar, preset e layout.
 import os, sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url, classico, MASCOTTE_SPENTA
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -40,6 +40,7 @@ with sync_playwright() as p:
     classico(ctx)   # D3 parte 2: prova l'aspetto classico (piloti accesi di predefinito)
     ctx.route('**/accounts.google.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='//'))
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+    pg.add_init_script(MASCOTTE_SPENTA)   # 15/12: il campo di Oggi c'è con la mascotte spenta
     pg.clock.install(time='2026-11-11T09:00:00+01:00')   # mercoledì 11/11/2026
     pg.add_init_script(FINTO); pg.goto(URL); pg.wait_for_selector('.tabbar')
     I = lambda f: pg.evaluate("(() => { const r = interpreta(%s); return r && { tipo: r.tipo, titolo: r.titolo, g: ymd(r.giorno), ora: r.ora, fine: r.fine, tutto: r.tuttoIlGiorno, rr: r.rrule, cat: r.categoriaId }; })()" % json.dumps(f))

@@ -3,7 +3,7 @@ promemoria con tutta la frase come titolo. Ora la frase con due richieste va all
 token), che mostra due azioni separate; «Fai» crea due promemoria. Una richiesta sola resta immediata (invariato)."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, MASCOTTE_SPENTA
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 err = []
@@ -15,6 +15,7 @@ FRASE = 'ricordami di comprare il pane U063 e ricordami di chiamare Luca U063 do
 with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_context(viewport={'width': 360, 'height': 800}, bypass_csp=True).new_page(); errors = []
+    pg.add_init_script(MASCOTTE_SPENTA)   # 15/12: il campo di Oggi c'è con la mascotte spenta
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => vai('oggi')"); pg.wait_for_selector('input.rapido')
