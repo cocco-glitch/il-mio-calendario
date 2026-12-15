@@ -7,11 +7,12 @@
 - B artefatto (dist-artefatto/) con `sample` finto del visore: una chiamata per compito con il livello giusto, testo e modello
   restituiti (il modello si mostra: `modelApplied`, altrimenti il livello); in Motore «Manuale» vale la scelta «Genera».
 Fonti di materie e lingue diverse (anatomia in italiano, statistica in inglese): lo schema non dipende dal contenuto."""
-import gzip, json, os
+import gzip, json, os, subprocess
 from playwright.sync_api import sync_playwright
 from comune import servi, MASCOTTE_SPENTA
 
 RAD = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)   # dist-artefatto/ fatta qui, come ponte_dati: in CI i gruppi non garantiscono l'ordine
 srv1, base1 = servi(os.path.join(RAD, 'dist'))
 srv2, base2 = servi(os.path.join(RAD, 'dist-artefatto'))
 err = []

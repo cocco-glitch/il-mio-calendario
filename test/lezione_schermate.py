@@ -7,11 +7,12 @@ nessuna AI vera, nessuna spesa. Testo delle pagine dalla cache del lettore (Test
   dopo, avanti/indietro, 3 livelli (cambio = nuova chiamata, ritorno = nessuna), posizione salvata e ripresa senza chiamate;
 - 360 px: niente scorrimento orizzontale, Indietro e Avanti sulla stessa riga.
 Due materie e due lingue (anatomia in italiano, statistica in inglese): niente di su misura per una fonte."""
-import json, os
+import json, os, subprocess
 from playwright.sync_api import sync_playwright
 from comune import servi, MASCOTTE_SPENTA
 
 RAD = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)   # dist-artefatto/ fatta qui, come ponte_dati: in CI i gruppi non garantiscono l'ordine
 srv, base = servi(os.path.join(RAD, 'dist-artefatto'))
 err = []
 def ok(c, m):

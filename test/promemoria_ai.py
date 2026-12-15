@@ -8,11 +8,12 @@ l'AI solo con la chiave Claude; riserva locale dopo 5 s. Chromium 360 px, nessun
   Wind usa la stessa lettura; «creami un promemoria…» (assistente) passa anche lui da Claude.
 - B artefatto (dist-artefatto/) con `sample` finto del visore: stessa lettura, livello «rapide», nessuna chiave.
 Frasi di ambiti diversi (anatomia, statistica, storia, chimica, vita quotidiana): il confronto è fra campi, non fra parole."""
-import json, os, time
+import json, os, subprocess, time
 from playwright.sync_api import sync_playwright
 from comune import servi, MASCOTTE_SPENTA
 
 RAD = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)   # dist-artefatto/ fatta qui, come ponte_dati: in CI i gruppi non garantiscono l'ordine
 srv1, base1 = servi(os.path.join(RAD, 'dist'))
 srv2, base2 = servi(os.path.join(RAD, 'dist-artefatto'))
 err = []
