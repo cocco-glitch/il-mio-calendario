@@ -665,7 +665,7 @@ function vistaStudio(): HTMLElement {
   return h('div.pagina', null, seg, indicatoreStudio(),
     pk.proprio ? h('div.bottoni', null, h('button.btn.neutro', { onclick: () => editorCorso(pk) }, 'Modifica corso'), h('button.btn.neutro', { onclick: () => editorSottostep(pk) }, '+ Aggiungi argomento')) : null,
     pk.descrizione ? h('div.tenue.piccolo', null, pk.descrizione) : null,
-    h('section.card', null, h('h2.card-titolo.titolo-step', null, selettoreStep(pks, pk), h('span.tenue', null, 'totale')),
+    h('section.card', null, h('h2.card-titolo.titolo-step', null, selettoreStep(pks, pk)),
       h('div.numeri', null, numero(T.Pf + '/' + T.P, 'prioritarie'), numero(T.Rf + '/' + T.R, 'raffinamento'), numero(T.pagFatte.size + '/' + T.pagT.size, 'pag. schede fatte')),
       barra(T.Pf, T.P)),
     pk.materie.map(m => {
@@ -674,13 +674,15 @@ function vistaStudio(): HTMLElement {
         m.sottostep.map(s => { const n = Studio.numeri(Studio.schedeDi(s)); return h('button.voce-lista.sotto', { onclick: () => { UI.studioSub = s.k; disegna(); } },
           h('span.voce-corpo', null,
             h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, s.n + ' · ' + s.titolo, chipRicordo(s.k)),
-            h('span.voce-sotto', null, n.Pf + '/' + n.P + ' prioritarie · ' + n.Rf + '/' + n.R + ' raffinamento · pag. ' + n.pagP.size + ' / ' + n.pagR.size + ' / ' + n.pagT.size),
+            h('span.voce-sotto', null, n.Pf + '/' + n.P + ' prioritarie · ' + n.Rf + '/' + n.R + ' raffinamento · ' + pagine(n)),
             h('span.voce-sotto', null, s.posizione), barra(n.Pf, n.P, coloreMateria(m.m))), icona('dx', 18)); }),
-        h('div.totale-riga', null, 'Totale ' + m.nome + ': ' + N.P + ' prioritarie · ' + N.R + ' raffinamento · pag. ' + N.pagP.size + ' / ' + N.pagR.size + ' / ' + N.pagT.size));
+        h('div.totale-riga', null, 'Totale ' + m.nome + ': ' + N.P + ' prioritarie · ' + N.R + ' raffinamento · ' + pagine(N)));
     }),
-    h('div.tenue.piccolo', null, 'pag. = prioritarie / raffinamento / totali (unione, non somma). Aggiornato: ' + (/^\d{4}-/.test(pk.aggiornato) ? dataBreve(daYmd(pk.aggiornato)) : pk.aggiornato) + '.'),
+    h('div.tenue.piccolo', null, 'Aggiornato: ' + (/^\d{4}-/.test(pk.aggiornato) ? dataBreve(daYmd(pk.aggiornato)) : pk.aggiornato) + '.'),
     null);   // 03/12: «Aggiorna pacchetti da Drive» tolto, i pacchetti si caricano da soli
 }
+/** Redesign 15/12: «pag. 21 / 19 / 24» con la legenda in fondo → «24 pagine» (unione, senza doppioni); la divisione prioritarie/raffinamento resta nel dettaglio dell'argomento. */
+const pagine = (n: { pagT: Set<string> }) => n.pagT.size + (n.pagT.size === 1 ? ' pagina' : ' pagine');
 function numero(v: string, eti: string): HTMLElement { return h('div.numero', null, h('strong', null, v), h('span', null, eti)); }
 /** v0.57 (BP6 · T7-1) → 04/12 (A1): la stessa guida di Oggi (libro → piano → studio), più l'avviso sui dati locali. */
 function primiPassi(): HTMLElement {
