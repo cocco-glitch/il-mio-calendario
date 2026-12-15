@@ -125,7 +125,7 @@ with sync_playwright() as p:
       vai('oggi');
     }""")
     pg.locator('[data-prep=tempo-oggi]').filter(has_text='3 min').wait_for()
-    ok('verifiche di concetto/giorno: 1' in pg.locator('[data-prep=settimana-oggi]').inner_text(), 'Oggi mostra il progresso settimanale senza aprire altri pannelli')
+    ok('Negli ultimi 7 giorni: 1 verifica di concetto (' in pg.locator('[data-prep=settimana-oggi]').inner_text(), 'Oggi mostra il progresso settimanale senza aprire altri pannelli (totale della settimana, non una media al giorno)')
     pg.evaluate('StudiaOra.inizia(0)')
     pg.clock.fast_forward(60000)
     pg.locator('[data-prep=tempo-oggi]').filter(has_text='4 min').wait_for()
@@ -141,7 +141,7 @@ with sync_playwright() as p:
     ok('concetti deboli: 1; mai verificati: 1' in pg.locator('[data-prep=rischio]').inner_text(), 'rischio descritto con lacune osservate e non probabilità inventate')
     ok('Legami' in pg.locator('.preparazione ol > li').first.inner_text(), 'prima lacuna: debolezza osservata')
     ok('4 min attivi' in pg.locator('[data-prep=tempo]').inner_text(), 'tempo della sessione: studio e richiamo, pause escluse')
-    ok('verifiche di concetto/giorno: 1' in pg.locator('[data-prep=settimana]').inner_text(), 'progresso settimanale usa verifiche per giorno')
+    ok('1 verifica di concetto in questo ambito (ogni concetto conta una volta al giorno)' in pg.locator('[data-prep=settimana]').inner_text(), 'progresso settimanale usa verifiche per giorno')
     for w in (360, 768, 1280):
         pg.set_viewport_size({'width': w, 'height': 850})
         ok(not pg.evaluate('document.documentElement.scrollWidth > innerWidth'), 'nessun overflow a %d px' % w)

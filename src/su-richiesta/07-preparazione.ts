@@ -8,12 +8,14 @@ const Preparazione = (() => {
     return [...s.voci, ...s.differite || []].filter(lavoro).reduce((n, v) => n + Math.min((v.minPrevisti || v.min) * 180, (v.sec || 0)
       + (!s.chiusa && s.pausaDal === undefined && v.avviata !== undefined ? Math.max(0, Math.round((ora - v.avviata) / 1000)) : 0)), 0);
   }
+  /** Redesign 15/12: «verifiche di concetto/giorno: N» sembrava una media al giorno; è un totale in cui ogni concetto conta una volta al giorno (07-concetti, `ver`). */
+  const settimanaTesto = (n: number, dove = '') => 'Negli ultimi 7 giorni: ' + (n ? n + (n === 1 ? ' verifica' : ' verifiche') + ' di concetto' + dove + ' (ogni concetto conta una volta al giorno).' : 'nessuna verifica di concetto' + dove + '.');
   function riempiOggi(el: HTMLElement): void {
     if (!el.isConnected) return;
     const acc = account(), g = ymd(oggi()), da = ymd(piuGiorni(oggi(), -6));
     const n = Stato.tutti<MemoriaCon>('memoria').filter(m => m.er?.startsWith('con:') && !m.ripiego)
       .reduce((n, m) => n + (m.ver || []).filter(v => v[0] >= da && v[0] <= g).length, 0);
-    el.appendChild(h('p.tenue.piccolo', { 'data-prep': 'settimana-oggi' }, 'Ultimi 7 giorni — verifiche di concetto/giorno: ' + n + '.'));
+    el.appendChild(h('p.tenue.piccolo', { 'data-prep': 'settimana-oggi' }, settimanaTesto(n)));
     const s = sessioneAperta(); if (!s) return;
     const tempo = h('p.tenue.piccolo', { 'data-prep': 'tempo-oggi' }); el.appendChild(tempo);
     const aggiorna = () => {
@@ -230,7 +232,7 @@ const Preparazione = (() => {
       }
       const settimana = ymd(piuGiorni(oggi(), -6)), ids = new Set(schede.map(x => x.s.id));
       const verifiche = mem.filter(m => ids.has(m.sk) && !m.ripiego).reduce((n, m) => n + (m.ver || []).filter(v => v[0] >= settimana && v[0] <= g).length, 0);
-      dati.append(h('p.tenue.piccolo', { 'data-prep': 'settimana' }, 'Ultimi 7 giorni — verifiche di concetto/giorno: ' + verifiche + ' in questo ambito (non tentativi né concetti unici).'));
+      dati.append(h('p.tenue.piccolo', { 'data-prep': 'settimana' }, settimanaTesto(verifiche, ' in questo ambito')));
       const sq = statistiche(Stato.tutti<StatQ>('statq'), ids, g), pc = (x: number[]) => x[1] ? Math.round(x[0] / x[1] * 100) + '% (' + x[0] + '/' + x[1] + ')' : 'nessun dato';
       const maxE = Math.max(1, ...sq.giorni.map(x => x[1]));
       dati.append(h('h3', null, 'Andamento dei quiz'),
