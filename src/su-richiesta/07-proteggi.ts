@@ -1,0 +1,84 @@
+// =====================================================================
+// 07-proteggi.ts — intervento D (15/12, notte in assetto overnight; utente: «prosegui nell'ordine proposto»): niente si perde cambiando
+// account o uscendo, e le registrazioni audio non restano solo sul telefono (chunk proteggi.js).
+// - soloQui(): che cosa esiste solo su questo dispositivo (registrazioni audio non caricate, immagini in attesa, PDF della Biblioteca
+//   senza copia su Drive). Unico conteggio: lo usano Spazio (I miei dati), l'uscita e il cambio di account.
+// - cambio(): un altro account entra su un dispositivo con cose solo qui del precedente → si ferma prima di cancellare e dice come salvarle.
+// - esci(): «Esci e cancella» chiede conferma esplicita se resterebbe qualcosa da perdere (prima: solo PDF e Drive non raggiungibile).
+// - caricaAudio(): a ogni sincronizzazione le registrazioni salvate vanno in «Calendario personale/Lezioni audio» (si spegne in I miei dati);
+//   una registrazione cresciuta dopo il caricamento si ricarica sullo stesso file.
+// =====================================================================
+type RegAudio = { id: string; nome: string; tipo: string; n: number; quando: string; drive?: string; driveN?: number };
+const Proteggi = (() => {
+  const negozio = async <T>(modo: IDBTransactionMode, f: (r: IDBObjectStore, p: IDBObjectStore) => IDBRequest | void): Promise<T | undefined> => {
+    const d = await dbAudio(); if (!d) return undefined;
+    return new Promise(ok => {
+      try { const t = d.transaction(['reg', 'pezzi'], modo), q = f(t.objectStore('reg'), t.objectStore('pezzi')); t.oncomplete = () => { d.close(); ok((q ? q.result : true) as T); }; t.onerror = t.onabort = () => { d.close(); ok(undefined); }; }
+      catch (_) { d.close(); ok(undefined); }
+    });
+  };
+  const registrazioni = async () => ((await negozio<RegAudio[]>('readonly', r => r.getAll())) || []).filter(m => m && m.n > 0);
+  const daCaricare = (m: RegAudio) => !m.drive || (m.driveN || 0) < m.n;
+  async function pdfSoloQui(): Promise<number> {
+    try {   // intervento A: chi ha già la copia in «Biblioteca app» non è più «solo qui»
+      return (await (await caches.open('imc-pdf')).keys()).map(r => decodeURIComponent(r.url.split('/__pdf/')[1] || '').split('@')[0]).filter(id => id.startsWith('locale-') && !copiaDrive(id)).length;
+    } catch (_) { return 0; }
+  }
+  function immagini(): number { try { const v = JSON.parse(localStorage.getItem('imc-allegati-attesa') || '[]'); return Array.isArray(v) ? v.length : 0; } catch (_) { return 0; } }
+  async function soloQui(): Promise<{ audio: number; img: number; pdf: number }> {
+    const [reg, pdf] = await Promise.all([registrazioni(), pdfSoloQui()]);
+    return { audio: reg.filter(daCaricare).length, img: immagini(), pdf };
+  }
+  const n = (k: number, uno: string, piu: string) => k + ' ' + (k === 1 ? uno : piu);
+  /** «2 registrazioni audio, 1 immagine» (vuoto se non c'è niente). */
+  const elenco = (s: { audio: number; img: number; pdf: number }) => [s.audio ? n(s.audio, 'registrazione audio', 'registrazioni audio') : '',
+    s.img ? n(s.img, 'immagine', 'immagini') : '', s.pdf ? n(s.pdf, 'PDF della Biblioteca', 'PDF della Biblioteca') : ''].filter(Boolean).join(', ');
+
+  /** Un account diverso da `prec` sta entrando: se qualcosa del precedente esiste solo qui, si ferma (nessuna cancellazione). */
+  async function cambio(prec: string): Promise<void> {
+    const cosa = elenco(await soloQui());
+    if (cosa) throw new Error('Su questo dispositivo ci sono cose di ' + prec + ' non ancora su Drive (' + cosa + '): cambiando account andrebbero perse. '
+      + 'Rientra con ' + prec + ' per salvarle su Drive, poi cambia account; per buttarle, rientra ed esci con «Esci e cancella i dati da qui».');
+  }
+
+  /** «Esci»: ultima sincronizzazione; con «cancella» si ferma se Drive non risponde e chiede se resterebbe qualcosa solo qui. */
+  async function esci(cancella: boolean): Promise<void> {
+    // U-008: l'ultima sincronizzazione anche con «Esci soltanto» (prima le modifiche in attesa restavano solo qui)
+    try { await Drive.sincronizza(false); } catch (e) { console.warn('Privacy: ultima sync non riuscita', e); }
+    // U-009: con la sincronizzazione non riuscita le ultime modifiche sono solo qui: «Esci e cancella» si ferma
+    if (cancella && Drive.collegato && Drive.stato.sync !== 'ok') { avviso('⚠️ Drive non raggiungibile: non cancello nulla.', 9000); return; }
+    if (cancella) {
+      if (pdfDaCopiare()) await conCopiaPdf();   // intervento A: prima si prova a copiarli
+      if (Drive.collegato) await caricaAudio();
+      const q = await soloQui(), cosa = elenco(q);
+      if (cosa && await chiedi((q.audio || q.img ? 'Cose' : 'PDF') + ' solo su questo dispositivo', [{ testo: 'Esci e cancellale', valore: 'si', pericolo: true }],
+        'Non ancora su Drive: ' + cosa + '. Uscendo e cancellando i dati da qui si perdono. Riprova con la connessione, oppure scegli di cancellarle.') !== 'si') return;
+      await Privacy.svuotaAccount();
+    } else Privacy.pulisciLocalStorage(false);   // A6: le chiavi AI non restano a chi usa il dispositivo dopo
+    Drive.logout();
+    if (cancella) location.reload();
+  }
+
+  let inCorso: Promise<number> | null = null;
+  /** Carica su Drive le registrazioni salvate (nuove o cresciute). Restituisce quante ne ha caricate; mai nell'artefatto né se spento. */
+  function caricaAudio(): Promise<number> {
+    if (IN_ARTEFATTO || !Drive.collegato || (imp() && imp().audioSuDrive === false)) return Promise.resolve(0);
+    return inCorso || (inCorso = (async () => {
+      let fatte = 0;
+      try {
+        const reg = (await registrazioni()).filter(daCaricare); if (!reg.length) return 0;
+        const cart = await Drive.sottocartella('Lezioni audio');
+        for (const m of reg) {
+          const b = new Blob((await negozio<Blob[]>('readonly', (_, p) => p.getAll(IDBKeyRange.bound(m.id + '|', m.id + '|~')))) || [], { type: m.tipo });
+          const est = (m.tipo.split('/')[1] || 'm4a').split(';')[0], nome = (m.nome + ' ' + m.quando.slice(0, 16).replace('T', ' ')).replace(/[\\/:*?"<>|]/g, '-') + '.' + est;
+          const id = await Drive.carica(nome, cart, b, m.tipo || 'audio/mp4', m.drive);
+          // rilegge la scheda: la registrazione può essere cresciuta mentre caricavo (driveN = blocchi effettivamente caricati)
+          const n0 = m.n; await negozio('readwrite', r => { const q = r.get(m.id); q.onsuccess = () => { const x = q.result as RegAudio | undefined; if (x) r.put({ ...x, drive: id, driveN: Math.max(x.driveN || 0, n0) }, m.id); }; });
+          fatte++;
+        }
+      } catch (e) { console.warn('[Proteggi] audio non caricato su Drive', e); }
+      return fatte;
+    })().finally(() => { inCorso = null; }));
+  }
+  return { soloQui, elenco, cambio, esci, caricaAudio, pdfSoloQui, immagini };
+})();

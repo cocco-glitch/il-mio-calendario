@@ -85,7 +85,7 @@ const Privacy = (() => {
   async function primaDiUnire(email: string): Promise<boolean> {
     const e = email.toLowerCase(), prec = accLocale();
     let svuotato = false;
-    if (prec && prec !== e) { await svuotaAccount(); svuotato = true; }
+    if (prec && prec !== e) { await conProteggi(); await Proteggi.cambio(prec); await svuotaAccount(); svuotato = true; }   // D: si ferma se qualcosa del precedente è solo qui
     else if (!prec) {
       // dispositivo di una versione precedente: tolgo i record marcati con un altro account
       const altrui = Stato.esporta().filter(r => (r as any).acc && (r as any).acc !== e).map(r => r.id);
@@ -144,19 +144,9 @@ const Privacy = (() => {
     void email; return true;
   }
   /** Uscita sicura: scollega l'account e (se scelto) cancella tutto da questo dispositivo. */
-  async function esci(cancella: boolean): Promise<void> {
-    // U-008: l'ultima sincronizzazione anche con «Esci soltanto» (prima le modifiche in attesa restavano solo qui)
-    try { await Drive.sincronizza(false); } catch (e) { console.warn('Privacy: ultima sync non riuscita', e); }
-    // U-009: con la sincronizzazione non riuscita le ultime modifiche sono solo qui: «Esci e cancella» si ferma
-    if (cancella && Drive.collegato && Drive.stato.sync !== 'ok') { avviso('⚠️ Drive non raggiungibile: non cancello nulla.', 9000); return; }
-    // intervento A: i PDF scelti dal dispositivo senza copia su Drive sono l'unica copia: si prova a copiarli, poi si chiede
-    if (cancella && pdfDaCopiare() && await conCopiaPdf() !== 0 && await chiedi('PDF solo su questo dispositivo', [{ testo: 'Esci e cancellali', valore: 'si', pericolo: true }],
-      'Alcuni PDF della Biblioteca non sono stati copiati su Drive: uscendo e cancellando i dati da qui si perdono. Riprova con la connessione, oppure scegli di cancellarli.') !== 'si') return;
-    if (cancella) await svuotaAccount();
-    else pulisciLocalStorage(false);   // A6: le chiavi AI non restano a chi usa il dispositivo dopo
-    Drive.logout();
-    if (cancella) location.reload();
-  }
+  /** Intervento D (15/12): uscita e cambio di account nel chunk proteggi.js (Proteggi.esci, Proteggi.cambio), con il conteggio di ciò che è solo qui. */
+  const conProteggi = () => caricaChunk('proteggi.js', () => typeof Proteggi !== 'undefined');
+  const esci = (cancella: boolean) => conProteggi().then(() => Proteggi.esci(cancella));
   /** Altro → I miei dati: dispositivi riconosciuti. */
   function sezione(): HTMLElement {
     const mio = idDispositivo();
@@ -167,5 +157,5 @@ const Privacy = (() => {
         h('span', null, h('b', null, d.nome + (d.id === mio ? ' (questo)' : '')), h('span.tenue.piccolo', null, ' · ultimo accesso ' + new Date(d.ultimo).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (d.revocato ? ' · scollegato' : '')),
           d.id !== mio && !d.revocato ? h('div', null, h('button.btn-testo', { onclick: async () => { if (await chiedi('Scollegare «' + d.nome + '»?', [{ testo: 'Scollega', valore: 'si', pericolo: true }], 'Alla prossima apertura cancellerà i tuoi dati ed uscirà dall\'account.') === 'si') { d.revocato = true; Stato.salva(d); disegna(); } } }, 'Scollega questo dispositivo')) : null))));
   }
-  return { primaDiUnire, pulisciAltrui, dispositivo, esci, sezione, idDispositivo, accLocale, pulisciLocalStorage, svuotaAccount };
+  return { primaDiUnire, pulisciAltrui, dispositivo, esci, conProteggi, sezione, idDispositivo, accLocale, pulisciLocalStorage, svuotaAccount };
 })();

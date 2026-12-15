@@ -96,6 +96,7 @@ interface Impostazioni extends Rec {
   ntfyTitoli?: boolean;                  // R6 (U-128): titoli e luoghi in chiaro su ntfy; di base no (solo «Promemoria»)
   // v0.7 — Ripassi (F2)
   ripassoMinuti?: number;                // tetto giornaliero dei ripassi (predef. 30)
+  audioSuDrive?: boolean;                // intervento D: registrazioni audio caricate su Drive a ogni sincronizzazione (predef. sì)
   ritenzione?: number;                   // ritenzione desiderata FSRS (predef. 0.90)
   // blocco 4 (N5): metodi che Studia ora può proporre; carte dagli errori dei quiz; appunti suggeriti dopo il quiz
   metodi?: PrefMetodi; carteAuto?: 'mai' | 'proponi' | 'auto'; suggerisciAppunti?: boolean;
