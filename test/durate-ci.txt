@@ -204,6 +204,7 @@ mappe_mano 17 c
 rapido_comandi 2 c
 promemoria_ai 12 m
 lezione 6 m
+lezione_schermate 8 m
 artefatto_nuvola.mjs 2 c
 riparazione_quiz 1 c
 mascotte 6 c

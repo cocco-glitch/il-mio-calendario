@@ -11,7 +11,9 @@ type LivelloLezione = 'breve' | 'media' | 'dettagliata';   // i tre di Spiega
 type CompitoLezione = 'spiega' | 'domande' | 'ripara' | 'chat';
 type LivelloAI = 'quick' | 'default' | 'complex';
 interface DomandaLezione { q: string; opts?: string[]; giusta: string; perche?: boolean; esiti?: number[] }   // esiti: 1 giusta, 0 sbagliata (L2)
-interface SchermataLezione { concetto: string; pagine: number[]; testo: string; livello: LivelloLezione; domande: DomandaLezione[]; modello?: string }
+interface SchermataLezione { concetto: string; pagine: number[]; testo: string; livello: LivelloLezione; domande: DomandaLezione[]; modello?: string;
+  /** L1: le spiegazioni già scritte negli altri livelli (si torna a un livello senza nuova chiamata). */
+  altri?: Partial<Record<LivelloLezione, { testo: string; modello?: string }>> }
 interface LezioneRec extends Rec {
   type: 'lezione'; v: 1; fileId: string; pagine: number[]; titolo: string; materia?: string; voce?: string;
   livello: LivelloLezione; schermate: SchermataLezione[]; pos: number; modello?: string;
@@ -63,10 +65,165 @@ const Lezione = (() => {
     return s && s.modo === 'manuale' ? s.genera : c === 'ripara' ? 'complex' : 'default';
   }
   /** Una chiamata al gateway unico (IA): nell'artefatto `sample` col livello del compito, nella PWA il modello scelto. */
-  async function chiedi(c: CompitoLezione, msgs: { role: string; content: unknown }[]): Promise<{ testo: string; modello: string }> {
-    const r = await IA.testo(msgs, 'genera', { livello: livelloAI(c), tronca: false });
+  async function chiedi(c: CompitoLezione, msgs: { role: string; content: unknown }[], onText?: (t: string) => void): Promise<{ testo: string; modello: string }> {
+    const r = await IA.testo(msgs, 'genera', { livello: livelloAI(c), tronca: false, onText: onText && (x => { if (!/^Thinking\.*$/.test(x.text)) onText(x.text); }) });
     return { testo: String(r.testo || '').trim(), modello: String(r.modello || '') };
   }
 
-  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi };
+  // ---------- L1: schermate dalle pagine ----------
+  type PagLz = PaginaTestoIdx & { s: string };   // n = pagina PDF assoluta del libro, s = pagina stampata (l'etichetta delle citazioni)
+  const ISTR: Record<LivelloLezione, string> = {
+    breve: 'in modo semplice: parole di tutti i giorni, un esempio concreto, 3-4 paragrafi brevi; chiudi con un paragrafo «Qui lascio fuori: …» che dice cosa semplifichi',
+    media: 'in 4-6 paragrafi, con il ragionamento passo passo',
+    dettagliata: 'in modo approfondito: meccanismi, eccezioni e collegamenti tra le pagine, 6-9 paragrafi',
+  };
+  const NOMI: Record<LivelloLezione, string> = { breve: 'Semplice', media: 'Medio', dettagliata: 'Dettagliato' };
+  const CIT = /\[(pp?)\.\s*([0-9ivxlcdm]+)(?:\s*[-–]\s*([0-9ivxlcdm]+))?\]/gi;
+  const paragrafi = (t: string) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+  const etichetta = (l: LibroRec, n: number) => String((l.mappa && l.mappa.tratti.length ? MappaPagine.aStampata(l.mappa, n) : null) ?? n);
+  const pagineTesto = (t: PagLz[], max: number) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, max)).join('\n\n');
+
+  /** Citazioni [p. N] / [pp. N-M] controllate a 0 token: la pagina c'è tra quelle della lezione? Paragrafi senza pagina contati
+   *  (non il «Qui lascio fuori» del livello semplice, che per natura non cita). */
+  function citazioni(testo: string, etichette: string[]): { totali: number; trovate: number; dubbie: string[]; senza: number } {
+    const ok = new Set(etichette.map(e => e.toLowerCase())), dubbie: string[] = [];
+    let totali = 0, trovate = 0, senza = 0;
+    for (const par of paragrafi(testo)) {
+      const m = Array.from(par.matchAll(CIT));
+      if (!m.length) { if (!/^qui lascio fuori/i.test(par)) senza++; continue; }
+      for (const x of m) { totali++; if (ok.has(x[2].toLowerCase()) && (!x[3] || ok.has(x[3].toLowerCase()))) trovate++; else dubbie.push(x[2]); }
+    }
+    return { totali, trovate, dubbie, senza };
+  }
+  /** Concetti dell'unità → pagine con IndicePagine (BM25, 0 token): fino a 3 pagine per concetto con almeno 1/5 del punteggio migliore
+   *  (la pagina che tratta il concetto con meno parole della domanda resta dentro; le citazioni di passaggio no), nell'ordine del libro. */
+  function dividi(pag: PaginaTestoIdx[], concetti: string[]): { concetto: string; pagine: number[] }[] {
+    const ind = IndicePagine.costruisci('lezione', pag, { radice: Locale.radice, espandi: Locale.espandi }), tutte = pag.map(p => p.n);
+    return concetti.slice(0, 8).map(c => {
+      const r = IndicePagine.copertura(ind, [c]).riscontri.filter(x => x.punteggio > 0).sort((a, b) => b.punteggio - a.punteggio), top = r.length ? r[0].punteggio : 0;
+      const p = r.filter(x => x.punteggio >= top / 5).slice(0, 3).map(x => x.n).sort((a, b) => a - b);
+      return { concetto: c, pagine: p.length ? p : tutte };
+    }).sort((a, b) => a.pagine[0] - b.pagine[0]);
+  }
+  /** Senza concetti dell'unità: una chiamata sola (JSON) divide le pagine; le pagine che Claude inventa si scartano. */
+  async function dividiAI(t: PagLz[]): Promise<{ concetto: string; pagine: number[] }[]> {
+    const da = new Map(t.map(p => [p.s.toLowerCase(), p.n])), max = Math.max(800, Math.min(3500, Math.floor(60000 / t.length)));
+    const r = await IA.chiedi([{ role: 'user', content: 'Dividi queste pagine in 2-8 concetti da spiegare uno per schermata, nell\'ordine in cui il libro li tratta. '
+      + 'Per ogni concetto: un titolo breve nella lingua delle pagine e le pagine che lo trattano, con le etichette tra [p. …]. '
+      + 'Solo JSON: {"concetti":[{"titolo":"…","pagine":["…"]}]}\n\n' + pagineTesto(t, max) }], 'genera', { livello: livelloAI('spiega'), tronca: false });
+    const out = lista(ogg(r.j)?.concetti).map(ogg).filter(c => c && str(c.titolo).trim()).slice(0, 8).map(c => {
+      const p = lista(c!.pagine).map(x => da.get(String(x).replace(/^p+\.\s*/i, '').toLowerCase())).filter((n): n is number => !!n);
+      return { concetto: str(c!.titolo).trim(), pagine: p.length ? pagine(p) : t.map(x => x.n) };
+    });
+    if (!out.length) throw Error('Claude non ha diviso le pagine in concetti');
+    return out;
+  }
+  const prompt = (sc: SchermataLezione, t: PagLz[], liv: LivelloLezione) => 'Sei Wind, il tutor dell\'app. Spiega il concetto «' + sc.concetto + '» ' + ISTR[liv] + '.\n'
+    + 'Usa SOLO le pagine qui sotto: niente che non ci sia scritto. Ogni paragrafo finisce con la pagina da cui viene, nella forma [p. N] (più pagine: [pp. N-M]). '
+    + 'Se le pagine non bastano, dillo. Scrivi in italiano anche se le pagine sono in un\'altra lingua, con i termini tecnici anche in originale tra parentesi. '
+    + 'Paragrafi separati da una riga vuota, senza titoli né elenchi.\n\n' + pagineTesto(t.filter(p => sc.pagine.includes(p.n)).length ? t.filter(p => sc.pagine.includes(p.n)) : t, 6000);
+  /** Testo di un livello nella schermata; quello di prima resta negli altri livelli. */
+  function metti(sc: SchermataLezione, liv: LivelloLezione, testo: string, modello?: string): void {
+    const altri = { ...(sc.altri || {}) };
+    if (sc.testo && sc.livello !== liv) altri[sc.livello] = { testo: sc.testo, modello: sc.modello };
+    delete altri[liv]; sc.altri = altri; sc.testo = testo; sc.livello = liv; sc.modello = modello;
+  }
+  const inCorso = new Map<string, Promise<void>>(), ascolta = new Map<string, (t: string) => void>();
+  const chiave = (lz: LezioneRec, i: number) => lz.id + '|' + i + '|' + lz.livello;
+  /** Spiegazione della schermata i al livello della lezione: già scritta, da un altro livello salvato, o una chiamata (una sola alla volta). */
+  function genera(lz: LezioneRec, t: PagLz[], i: number): Promise<void> {
+    const sc = lz.schermate[i], liv = lz.livello, k = chiave(lz, i);
+    if (!sc || (sc.testo && sc.livello === liv)) return Promise.resolve();
+    const alt = sc.altri && sc.altri[liv];
+    if (alt) { metti(sc, liv, alt.testo, alt.modello); void salva(lz); return Promise.resolve(); }
+    let p = inCorso.get(k);
+    if (!p) {
+      p = chiedi('spiega', [{ role: 'user', content: prompt(sc, t, liv) }], x => ascolta.get(k)?.(x))
+        .then(r => { if (!r.testo) throw Error('risposta vuota'); metti(sc, liv, r.testo, r.modello); void salva(lz); })
+        .finally(() => inCorso.delete(k));
+      inCorso.set(k, p);
+    }
+    return p;
+  }
+  const errore = (e: unknown) => String((e as Error)?.message || e);
+  const nomeModello = (m?: string) => !m ? '' : /^claude-(quick|default|complex)$/.test(m) ? 'Claude · livello ' + m.slice(7) : m;
+
+  /** Testo con le linguette: pagina trovata = tasto che apre il libro lì; non trovata = «p. N?» fermo. Mai HTML dalla risposta. */
+  function righe(testo: string, lib: LibroRec, ok: Set<string>, nuovo: boolean): HTMLElement[] {
+    return paragrafi(testo).map(par => {
+      const p = h('p' + (nuovo ? '.arrivato' : '')); let da = 0;
+      for (const x of Array.from(par.matchAll(CIT))) {
+        p.append(par.slice(da, x.index), ' '); da = (x.index || 0) + x[0].length;
+        const et = (x[3] ? 'pp. ' + x[2] + '-' + x[3] : 'p. ' + x[2]);
+        p.append(ok.has(x[2].toLowerCase()) ? h('button.linguetta', { type: 'button', 'aria-label': 'Apri la pagina ' + x[2] + ' del libro', onclick: () => apriLibroA(lib, x[2]) }, et)
+          : h('span.linguetta.dubbia', { title: 'Pagina non trovata tra quelle della lezione' }, et + '?'));
+      }
+      p.append(par.slice(da)); return p;
+    });
+  }
+  function frase(c: ReturnType<typeof citazioni>): string {
+    if (!c.totali) return 'Nessuna pagina citata: controlla sul libro.';
+    const uno = c.trovate === 1, d = c.dubbie.length;
+    return c.trovate + (uno ? ' citazione' : ' citazioni') + ' su ' + c.totali + (uno ? ' trovata' : ' trovate') + ' nelle pagine'
+      + (d ? ' · ' + d + (d === 1 ? ' non trovata' : ' non trovate') + ' (p. ' + c.dubbie.join(', p. ') + ')' : '')
+      + (c.senza ? ' · ' + c.senza + (c.senza === 1 ? ' paragrafo senza pagina' : ' paragrafi senza pagina') : '');
+  }
+
+  function mostra(v: Visore, lz: LezioneRec, lib: LibroRec, t: PagLz[]): void {
+    const ok = new Set(t.map(p => p.s.toLowerCase()));
+    const pos = h('p.lz-pos'), testo = h('div.lz-testo', { 'aria-live': 'polite' }), fonti = h('p.lz-fonti'), mod = h('p.lz-modello');
+    const livelli = h('div.segmenti.lz-livelli', { role: 'group', 'aria-label': 'Livello della spiegazione' }),
+      indietro = h('button.btn.neutro', { type: 'button', onclick: () => vai(-1) }, 'Indietro'), avanti = h('button.btn', { type: 'button', onclick: () => vai(1) }, 'Avanti');
+    v.corpo.append(h('div.lz', null, pos, livelli, testo, fonti, mod, h('div.lz-nav', null, indietro, avanti)));
+    const vai = (d: number) => {
+      if (lz.pos + d >= lz.schermate.length) { v.chiudi(); avviso('Lezione salvata: la riprendi da qui quando vuoi.'); return; }
+      lz.pos = Math.max(0, lz.pos + d); void salva(lz); disegna(); v.corpo.scrollTop = 0;
+    };
+    const disegna = (nuovo = false): void => {
+      const i = lz.pos, sc = lz.schermate[i], k = chiave(lz, i), ultima = i === lz.schermate.length - 1;
+      pos.textContent = 'Concetto ' + (i + 1) + ' di ' + lz.schermate.length + ' · ' + sc.concetto;
+      livelli.replaceChildren(...(['breve', 'media', 'dettagliata'] as LivelloLezione[]).map(l => h('button' + (l === lz.livello ? '.attivo' : ''),
+        { type: 'button', 'aria-pressed': String(l === lz.livello), onclick: () => { if (l !== lz.livello) { lz.livello = l; void salva(lz); disegna(); } } }, NOMI[l])));
+      (indietro as HTMLButtonElement).disabled = i === 0; avanti.textContent = ultima ? 'Fine' : 'Avanti';
+      if (sc.testo && sc.livello === lz.livello || sc.altri?.[lz.livello]) {
+        void genera(lz, t, i);   // dal livello salvato: sincrono
+        testo.replaceChildren(...righe(sc.testo, lib, ok, nuovo)); fonti.textContent = frase(citazioni(sc.testo, Array.from(ok)));
+        mod.textContent = nomeModello(sc.modello); if (!ultima) void genera(lz, t, i + 1).catch(() => { /* la si riprova all'arrivo */ });
+        return;
+      }
+      testo.replaceChildren(h('span.scheletro'), h('span.scheletro'), h('span.scheletro.corto')); fonti.textContent = ''; mod.textContent = 'Wind scrive…';
+      ascolta.set(k, x => { if (lz.pos === i && chiave(lz, i) === k) testo.replaceChildren(...paragrafi(x).map(r => h('p', null, r))); });
+      genera(lz, t, i).then(() => { ascolta.delete(k); if (lz.pos === i && !v.segnale.aborted) disegna(true); }, e => {
+        ascolta.delete(k); if (lz.pos !== i || v.segnale.aborted) return;
+        mod.textContent = ''; testo.replaceChildren(h('p', null, 'Wind non è riuscito a scrivere questa spiegazione: ' + errore(e) + '.'),
+          h('button.btn.neutro', { type: 'button', onclick: () => disegna() }, 'Prova di nuovo'));
+      });
+    };
+    disegna();
+  }
+
+  /** Apre la lezione su pagine PDF assolute di un libro (riprende quella esistente). `concetti` = quelli dell'unità del piano (0 token). */
+  async function apri(libroId: string, pag: number[], o: { titolo?: string; concetti?: string[]; voce?: string } = {}): Promise<void> {
+    const lib = Stato.prendi<LibroRec>(libroId);
+    if (!lib) { avviso('Libro non trovato nella Biblioteca.'); return; }
+    const lz = nuova({ fileId: libroId, pagine: pag, titolo: o.titolo || lib.nome, materia: lib.materia, voce: o.voce });
+    const v = visore('Lezione · ' + lz.titolo), st = h('p', { role: 'status' }, 'Leggo le pagine…');
+    v.corpo.append(st);
+    try {
+      await Promise.all([caricaMotoreStudio(), caricaFontiStudio()]);
+      const dentro = new Set(lz.pagine), t = (await testoLibro(lib)).filter(p => dentro.has(p.n)).map(p => ({ ...p, s: etichetta(lib, p.n) }));
+      if (t.every(p => p.testo.trim().length < 50)) throw Error('le pagine non hanno testo da leggere (scansione senza OCR?)');
+      if (!lz.schermate.length) {
+        st.textContent = 'Wind divide le pagine in concetti…';
+        const parti = o.concetti && o.concetti.length ? dividi(t, o.concetti) : await dividiAI(t);
+        lz.schermate = parti.map(x => ({ concetto: x.concetto, pagine: x.pagine, testo: '', livello: lz.livello, domande: [] })); lz.pos = 0; void salva(lz);
+      }
+      st.remove(); mostra(v, lz, lib, t);
+    } catch (e) {
+      st.textContent = 'Non riesco a preparare la lezione: ' + errore(e) + '.';
+      v.corpo.append(h('button.btn.neutro', { type: 'button', onclick: () => { v.chiudi(); void apri(libroId, pag, o); } }, 'Prova di nuovo'));
+    }
+  }
+
+  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, dividi, apri };
 })();

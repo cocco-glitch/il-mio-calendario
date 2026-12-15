@@ -9,7 +9,7 @@
 interface ScaricatoreClaude { save(o: { filename: string; data: Blob }): Promise<unknown> }
 type LivelloSample = 'quick' | 'default' | 'complex';
 type TurnoSample = { role: 'user' | 'assistant'; content: string };
-interface OpzSample { modelTier: LivelloSample; cache?: boolean; images?: Blob[] }
+interface OpzSample { modelTier: LivelloSample; cache?: boolean; images?: Blob[]; onText?: (x: { text: string }) => void }
 interface RispSample { text?: string; truncated?: boolean; modelTierApplied?: string; modelApplied?: string | null }
 type FnSample = (input: TurnoSample[], o: OpzSample) => Promise<RispSample>;
 /** Scelte del motore: Automatica = predefiniti per il piano Pro; Manuale = livello per gruppo di funzioni e lavori in parallelo. */
@@ -151,13 +151,13 @@ const Artefatto = (() => {
     }
   }
   /** Stessa forma di risposta di AiClaude.invia e dei fornitori del gateway. */
-  async function invia(msgs: { role: string; content: unknown }[], ruolo: string, o: { evita?: string; schema?: object; rifatta?: boolean; tronca?: boolean; livello?: string },
+  async function invia(msgs: { role: string; content: unknown }[], ruolo: string, o: { evita?: string; schema?: object; rifatta?: boolean; tronca?: boolean; livello?: string; onText?: (x: { text: string }) => void },
     comeJson: boolean, json: (t: string) => unknown): Promise<{ testo: string; prov: 'claude'; modello: string; uso: { in: number; out: number }; j?: unknown }> {
     const f = await prendiMotore();
     if (!f) throw errore('Claude non è disponibile in questa pagina.', { stato: 403 });
     const { turni, immagini, accorciato } = componi(msgs, comeJson, o.schema);
     if (accorciato && o.tronca === false) throw errore('Testo troppo lungo per una richiesta a Claude.', { stato: 413 });
-    const s = scelte(), opz: OpzSample = { modelTier: livelloDi(ruolo, o, s), cache: !o.rifatta };   // «Rigenera» non deve riavere la stessa risposta
+    const s = scelte(), opz: OpzSample = { modelTier: livelloDi(ruolo, o, s), cache: !o.rifatta, onText: o.onText };   // «Rigenera» non deve riavere la stessa risposta
     if (immagini.length) opz.images = immagini.slice(0, 8);
     const t0 = Date.now();
     let r = await chiama(f, turni, opz), testo = String(r.text || '').trim();

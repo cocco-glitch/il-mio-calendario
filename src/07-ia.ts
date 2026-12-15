@@ -610,6 +610,7 @@ const IA = (() => {
     return { in: (Number(u.prompt_tokens) || 0) + (prima ? prima.in : 0), out: (Number(u.completion_tokens) || 0) + (prima ? prima.out : 0) }; };
   /** `tronca: false` = non accorciare il testo per farlo stare in un modello piccolo (salta e basta). */
   type Opz = { attendi?: number; temp?: number; evita?: string; maxOut?: number; tronca?: boolean; archetipo?: string; prudente?: boolean; schema?: object; rifatta?: boolean;
+    onText?: (x: { text: string }) => void;   // L1 lezione (15/12): testo in arrivo, solo nell'artefatto (`sample`); `text` = risposta intera fin qui
     livello?: 'quick' | 'default' | 'complex';   // voce 116 `economico`: con la chiave Claude, Haiku (l'interprete dei promemoria)
     economico?: boolean };   // 09/12 `schema`; F2b `livello` (solo nell'artefatto): forma JSON imposta al fornitore (json_schema)   // `prudente`: dopo un esito incerto/malformato niente seconda richiesta allo STESSO modello; E1: si passa a un altro fornitore (quota separata)
   /** Un tentativo con un modello (più l'eventuale riprova senza modalità JSON / per JSON illeggibile). */
