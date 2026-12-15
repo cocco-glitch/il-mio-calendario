@@ -131,7 +131,7 @@ const Mascotte = (() => {
       // 15/12 (voce 113): la frase la legge Claude con l'interprete dell'assistente (Assistente.leggi), non con il prompt lungo di Wind
       const m = messaggio('lei', '…'); umore('pensa');
       const r = await Assistente.leggi(f, r0);
-      if (!r || r == 'foglio') { m.textContent = r ? 'Nella frase ci sono più cose: scegli nel foglio quali creare.' : 'Non ho creato nulla.'; umore('neutra'); return; }
+      if (!r || r == 'foglio') { m.textContent = r ? 'Scegli nel foglio cosa fare.' : 'Non ho creato nulla.'; umore('neutra'); return; }
       const rec = creaDaRapido(r); m.textContent = 'Fatto: ' + descriviRapido(r) + (r.ai == false ? ' (letto senza AI)' : '') + '.'; umore('felice');
       const apri = (): void => { const a = Stato.prendi<Rec>(rec.id); if (a && !a.deleted) { if (a.type === 'task') apriTask(a as Task); else apriEvento(a as Evento); } };
       m.append(h('div.bottoni', null, h('button.btn-testo', { type: 'button', onclick: () => { Stato.elimina(rec.id); m.textContent = 'Annullato: «' + r.titolo + '» non c\'è più.'; } }, 'Annulla'),

@@ -55,6 +55,14 @@ with sync_playwright() as p:
     pg.evaluate("() => { document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); Object.keys(IA.tutteChiavi()).forEach(k => IA.impostaChiave(k, '')); localStorage.removeItem('imc-claude-chiave'); vai('oggi'); }")
     pg.wait_for_selector('input.rapido')
 
+    # 0. 16/12 (voce 116): verbi di comando ovunque; nomi e domande solo in testa (frasi di materie diverse)
+    CASI_R = [('domani alle 9 lezione di anatomia', True), ('giovedì alle 15 laboratorio di chimica e quiz di gruppo', True),
+              ('venerdì alle 10 ritiro carte del tirocinio', True), ('sabato alle 11 lezione di storia moderna', True),
+              ('lezione di statistica domani alle 9', False), ('quiz di fisiologia domani alle 9', False),
+              ('domani crea un quiz sulle leve', False), ('cerca gli appunti di biologia di domani', False), ('dove sono i promemoria di domani?', False)]
+    for f, atteso in CASI_R:
+        ok(pg.evaluate("f => Assistente.eRapida(f)", f) == atteso, 'eRapida «%s» → %s' % (f, atteso))
+
     # 1. senza chiave: il locale, subito, nessuna chiamata
     campo(pg, 'ricordami domani alle 16:30 di comprare pane PA1')
     pg.wait_for_function("t => Stato.tutti('task').some(x => x.titolo.includes(t))", arg='PA1', timeout=5000)
@@ -74,6 +82,8 @@ with sync_playwright() as p:
     ok('Oggi è ' + OGGI in json.dumps(c, ensure_ascii=False) and 'Europe/Rome' in json.dumps(c, ensure_ascii=False), 'nel prompt la data di oggi e il fuso (il modello copia, non calcola)')
     car = len(json.dumps(c.get('system', ''), ensure_ascii=False)) + len(json.dumps(c['messages'], ensure_ascii=False))
     print('  i   PWA: modello %s, prompt dell\'interprete %d caratteri (~%d token)' % (c['model'], car, car / 3.5))
+    ok(c['model'] == 'claude-haiku-5-5' and pg.evaluate("localStorage.getItem('imc-claude-modello')") in (None, '', 'claude-opus-5-5'),
+       '16/12 voce 116: l\'interprete usa Haiku 5.5 anche se il modello scelto è Opus (%s)' % c['model'])
     pg.wait_for_selector('.avviso', timeout=3000)
     ok('Creato:' in pg.locator('.avviso').last.inner_text() and 'senza AI' not in pg.locator('.avviso').last.inner_text(), 'avviso «Creato: …» con Annulla e Modifica come prima')
 
@@ -126,6 +136,15 @@ with sync_playwright() as p:
     campo(pg, 'domani alle 15 dentista PA7')
     pg.wait_for_function("t => Stato.tutti('evento').some(x => x.titolo.includes(t))", arg='PA7', timeout=8000)
     ok(pg.evaluate(EV, 'PA7') == [['Dentista PA7', DOMANI + 'T15:00']], 'risposta senza evento: lettura locale (%s)' % pg.evaluate(EV, 'PA7'))
+
+    # 7b. 16/12 (voce 116): Claude legge un'azione che non è un evento → decide lui, nel foglio; niente evento dal locale
+    n0 = pg.evaluate("Stato.tutti('evento').length + Stato.tutti('task').length")
+    stato['j'] = {'azioni': [{'tipo': 'quiz', 'argomento': 'Ciclo di Krebs PA7B'}]}
+    campo(pg, 'domani alle 18 ripasso con quiz sul ciclo di Krebs PA7B')
+    pg.locator('.foglio', has_text='Assistente').first.wait_for(timeout=8000)
+    ok('Krebs PA7B' in pg.locator('.foglio', has_text='Assistente').first.inner_text() and pg.evaluate("Stato.tutti('evento').length + Stato.tutti('task').length") == n0,
+       'Claude legge un quiz: foglio dell\'assistente, nessun evento creato dal locale')
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.foglio', state='detached', timeout=3000)
 
     # 8. più cose nella frase secondo Claude: foglio a caselle, nulla creato da solo
     stato['j'] = {'azioni': [{'tipo': 'promemoria', 'titolo': 'Stampare gli appunti PA8', 'data': DOMANI}, {'tipo': 'promemoria', 'titolo': 'Chiamare il tutor PA8', 'data': DOMANI}]}

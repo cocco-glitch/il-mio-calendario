@@ -130,6 +130,16 @@ Nell'artefatto la spesa resta 0 $: `sample` consuma il piano Claude. Proposta al
   - artefatto con `sample` finto: livello `quick`, una chiamata.
 - **Non provato dal vivo:** il tempo vero di `sample` con questo prompt e la qualità delle letture su 30 frasi reali (criterio di fatto). Lo prova l'utente nell'artefatto.
 
+## Allineamento: interventi confermati dall'utente (15/12, notte)
+
+1. **Parole-comando in `eRapida`** (`src/07-assistente.ts:18`):
+   - i verbi di comando (crea, creami, fammi, apri, cerca, trova) contano ovunque nella frase; nomi e domande (quiz, flashcard, carte, appunt, lezione, studia, pacchett, come si, come faccio, dove, cosa) solo in testa;
+   - così «domani alle 9 lezione di anatomia» è un evento, mentre «domani crea un quiz sulle leve» resta all'assistente anche senza Claude;
+   - se Claude legge un'azione che non è un evento (per esempio un quiz), `leggi` apre il foglio dell'assistente invece della lettura locale.
+2. **Haiku per l'interprete nella PWA:** `IA.chiedi(…, { economico: true })` → `AiClaude.invia` usa `claude-haiku-5-5` solo per questa chiamata. Wind e i quiz restano sul modello scelto. Nell'artefatto non cambia nulla (livello `quick`).
+3. Anteprima «lo legge Claude»: non fatta, come consigliato.
+- Test: `test/promemoria_ai.py` passa a 40 controlli (9 frasi di `eRapida` di materie diverse, modello Haiku, quiz letto da Claude → foglio).
+
 ## Fonti
 
 - Todoist, «Dictate to add tasks with Ramble»: https://www.todoist.com/help/articles/dictate-to-add-tasks-with-ramble-P1Raq7vVF [C]

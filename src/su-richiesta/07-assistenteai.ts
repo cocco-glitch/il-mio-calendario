@@ -109,7 +109,7 @@ const AssistenteAI = (() => {
     if (uguale) return uguale.v.azioni;
     const es = MemoriaIA.migliori('assistente', 'esempio', 4, frase);
     const esempi = es.length ? '\nESEMPI DI QUESTO UTENTE (richiesta → azioni che ha confermato; le date erano relative al giorno indicato):\n' + es.map(x => '[' + x.v.data + '] «' + x.k + '» → ' + JSON.stringify({ azioni: x.v.azioni })).join('\n') : '';
-    const r = await IA.chiedi([{ role: 'system', content: SISTEMA + MemoriaIA.linee('assistente', 5) + esempi + '\n\n' + contesto() }, { role: 'user', content: frase }], 'veloce', { temp: 0 });
+    const r = await IA.chiedi([{ role: 'system', content: SISTEMA + MemoriaIA.linee('assistente', 5) + esempi + '\n\n' + contesto() }, { role: 'user', content: frase }], 'veloce', { temp: 0, economico: true });
     return normalizza(r.j);
   }
   // v0.44: i modelli a volte rispondono con nomi diversi ({"actions":…}, "type", "title", un elenco nudo…):
@@ -153,8 +153,9 @@ const AssistenteAI = (() => {
     let az: AzioneA[] = [];
     try { az = await Promise.race([capisci(frase), new Promise<never>((_, ko) => setTimeout(() => ko(Error('tempo')), 5000))]); } catch { /* riserva */ }
     const cal = az.filter(a => a.tipo === 'evento' || a.tipo === 'promemoria') as Extract<AzioneA, { tipo: 'evento' | 'promemoria' }>[];
-    if (!cal.length) return { ...loc, ai: false };
-    if (az.length > 1) { az.forEach(daOggi); proponi(frase, az); return 'foglio'; }
+    // 15/12 (voce 116): Claude legge altro che un evento (per esempio un quiz): decide lui, nel foglio; solo una non-risposta lascia la lettura locale
+    if (!cal.length && !az.some(a => a.tipo !== 'risposta')) return { ...loc, ai: false };
+    if (az.length > 1 || !cal.length) { az.forEach(daOggi); proponi(frase, az); return 'foglio'; }
     const ai = { ...rapidoDa(daOggi(cal[0]) as typeof cal[0]), ai: true }, d = (r: Rapido) => r.dataEsplicita ? ymd(r.giorno) : '', o = (r: Rapido) => r.ora ? r.ora.join(':') : '';
     const lontano = piuGiorni(oggi(), 366) < ai.giorno || ai.giorno < oggi();
     if (!lontano && (!d(loc) || !d(ai) || d(loc) === d(ai)) && (o(loc) === o(ai) || !o(loc) && !loc.dataEsplicita)) return ai;
