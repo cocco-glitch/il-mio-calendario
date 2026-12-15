@@ -11,12 +11,18 @@ const StudioVerificaUI=(()=>{
       const firma=FontiStudio.firma(l,r.intervalli),pagine:PaginaVerificaStudio[]=[];
       for(const file of [...new Set(r.intervalli.map(x=>x.file))]){
         const f=l.pdf.find(f=>f.nome===file);if(!f?.id || !f.versione)throw Error('Identifica la versione del PDF.');
-        await TestoPdf.con(await PdfCache.prendi(f.id,undefined,f.versione),async doc=>{
+        const leggi=async(testoDi:(n:number)=>Promise<string>)=>{
           for(const it of r.intervalli.filter(x=>x.file===file))for(let pagina=it.da;pagina<=it.a;pagina++){
-            const testo=await TestoPdf.pagina(doc,pagina,'eol',f.id+'@'+f.versione);if(!vivo())return;
+            const testo=await testoDi(pagina);if(!vivo())return;
             pagine.push({file,pagina,testo,incompleta:testo.replace(/\s/g,'').length<20 || /\uFFFD/.test(testo)});
           }
-        });if(!vivo())return;
+        };
+        // allineamento 1 di B1 (15/12): PDF non arrivato (artefatto: connettore ≤ 10 MB) → testo salvato su Drive, come nel lettore delle pagine
+        let dati:Uint8Array|undefined,salvato:string[]|undefined;
+        try{dati=await PdfCache.prendi(f.id,undefined,f.versione);}catch(e){await caricaFontiDrive();salvato=await FontiStudioDrive.alPosto(f,e);}
+        if(salvato){const t=salvato;await leggi(async n=>t[n-1] || '');}
+        else await TestoPdf.con(dati!,doc=>leggi(n=>TestoPdf.pagina(doc,n,'eol',f.id+'@'+f.versione)));
+        if(!vivo())return;
       }
       const dati=await Banca.scheda(pk,m,micro,s);if(!vivo())return;
       const etichette=Concetti.etichette(dati.focus || ''),assegnati=Concetti.assegna(s.id,s.titolo,dati.domande,etichette,Locale);

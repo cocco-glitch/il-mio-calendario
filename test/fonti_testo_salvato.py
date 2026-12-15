@@ -67,6 +67,12 @@ with sync_playwright() as p:
     ok(PAGINE[2] in doc.inner_text(), 'A pagina successiva: testo della pagina 3')
     ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'A niente scorrimento orizzontale a 360 px')
     if os.environ.get('FOTO'): doc.scroll_into_view_if_needed(); pg.screenshot(path=os.environ['FOTO'])
+    # allineamento 1: «Verifica quello che hai studiato» legge le stesse pagine dal testo salvato (prima si fermava sul PDF)
+    pg.get_by_role('button', name='Verifica quello che hai studiato', exact=True).click()
+    pg.get_by_label('Minuti per la verifica', exact=True).wait_for(timeout=15000)
+    ver = pg.locator('.studio-verifica').inner_text()
+    ok('Drive non ha restituito' not in ver and '10 MB' not in ver, 'A1 la verifica si apre con il testo salvato (nessun errore del PDF)')
+    ok(pg.evaluate("() => __f.aperture") >= 1, 'A1 il PDF è stato chiesto e non è arrivato (percorso del ripiego)')
     pg.get_by_role('button', name='Chiudi', exact=True).click()
 
     # ---------- B. PDF oltre i 10 MB senza testo salvato ----------
