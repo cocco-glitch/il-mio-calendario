@@ -1348,6 +1348,31 @@ summary, input[type=range] { min-height: 24px; }
 .cq-hud .unita li:last-child { border-bottom: 0; }
 .cq-hud .unita .n { margin-left: auto; color: var(--tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cq-hud .unita .t { min-width: 0; overflow-wrap: anywhere; }
+/* 16/12 notte: «Prepara la giornata» (07-giornata.ts). Le giornate sono righe del diario (data in grande, argomenti rientrati sotto),
+   in fondo una barra fissa con il riepilogo e un solo «Genera». Solo token; movimento: la freccia che gira (transform). */
+.gg { display: flex; flex-direction: column; gap: 10px; }
+.gg-elenco { display: flex; flex-direction: column; }
+.gg-giorno { border-bottom: 1px solid var(--linea); }
+.gg-testa { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.gg-data { display: flex; align-items: baseline; gap: 8px; flex: 1; min-width: 0; padding: 8px 0; }
+.gg-data input { align-self: center; }
+.gg-data b { font-size: 17px; }
+.gg-data small, .gg-arg small { color: var(--tenue); font-size: 12px; }
+.gg-apri { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-m); color: var(--tenue); }
+.gg-apri .ico { transition: transform var(--dur-2) var(--curva); }
+.gg-apri[aria-expanded="true"] .ico { transform: rotate(180deg); }
+.gg-lista { padding: 0 0 8px 28px; }
+.gg-arg { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; font-size: 14px; }
+.gg-arg input { margin-top: 2px; }
+.gg-t { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.gg-passate > summary { padding: 10px 0; color: var(--tenue); font-size: 14px; }
+.gg-cosa { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.foglio-corpo:has(.gg-piede) { padding-bottom: 0; }
+.gg-piede { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 0 calc(env(safe-area-inset-bottom) + 10px); background: var(--bg); border-top: 1px solid var(--linea); }
+.gg-va { display: flex; align-items: center; gap: 12px; }
+.gg-riep { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.gg-piede .btn { flex: none; }
+@media (prefers-reduced-motion: reduce) { .gg-apri .ico { transition: none; } }
 .cq-hud .btn { width: 100%; }
 /* D19 (06/12): profilo di studio a schede (chunk profilo-studio.js): una domanda per schermata, card a tutta larghezza ≥ 52 px */
 .prof { display: flex; flex-direction: column; gap: 14px; }

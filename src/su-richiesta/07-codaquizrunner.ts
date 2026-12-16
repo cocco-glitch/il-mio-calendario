@@ -22,6 +22,8 @@ interface SpecificaGenerazioneQuiz {
   pianoId?: string;
   /** Allineamento U-082 (13/12): livello più alto che il piano chiede all'unità (3–4); lo scrive CodaQuiz.lavoriDaPiano. */
   livello?: number;
+  /** 16/12 notte («Prepara la giornata»): a lavoro innestato le domande pronte diventano flashcard (CodaQuizQualita.innestaUnita). */
+  carte?: boolean;
 }
 interface DocumentoPdfQuiz { id: string; nome?: string; versione: string; pagine: PaginaSorgenteQuiz[]; }
 interface EsitoPassoCodaQuiz { esito: 'occupato' | 'vuoto' | 'checkpoint' | 'completato' | 'rimandato'; lavoro?: LavoroQuiz; prossimoTentativoIl?: number; errore?: string; transitorio?: boolean;
@@ -52,7 +54,7 @@ const CodaQuizRunner = (() => {
       argomento: compatta(o && o.argomento || '') || undefined, step: compatta(o && o.step || '') || undefined,
       microstep: compatta(o && o.microstep || '') || undefined, codiceMateria: compatta(o && o.codiceMateria || '').toUpperCase() || undefined,
       archetipo: compatta(o && o.archetipo || '') || undefined, maxPerBatch: intero(o && o.maxPerBatch, 1, 8, LOTTO_DOMANDE),
-      maxCaratteriFonte: intero(o && o.maxCaratteriFonte, 2000, 24000, 12000), categoria: CategoriaQuiz.valida(o && o.categoria || CategoriaQuiz.attuale()), ...(o && o.pianoId ? { pianoId: compatta(o.pianoId).slice(0, 80) } : {}) };
+      maxCaratteriFonte: intero(o && o.maxCaratteriFonte, 2000, 24000, 12000), categoria: CategoriaQuiz.valida(o && o.categoria || CategoriaQuiz.attuale()), ...(o && o.pianoId ? { pianoId: compatta(o.pianoId).slice(0, 80) } : {}), ...(o && o.carte ? { carte: true } : {}) };
   }
   function pagineTesto(testo: string, max = 5000): PaginaSorgenteQuiz[] {
     const ps = String(testo || '').replace(/\r/g, '').split(/\n\s*\n/).map(compatta).filter(Boolean), out: PaginaSorgenteQuiz[] = [];

@@ -15,8 +15,10 @@ const CodaQuizUI = (() => {
     const a = document.createElement('a'), blob = new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' });
     a.href = URL.createObjectURL(blob); a.download = 'quiz-generato-' + l.id + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
-  /** `tutte`: da «Prepara i quiz dell'esame» del piano, tutte le unità già spuntate (05/12, intervento 2). */
-  function apri(o: { pianoId?: string; tutte?: boolean } = {}): void {
+  /** `tutte`: da «Prepara i quiz dell'esame» del piano, tutte le unità già spuntate (05/12, intervento 2).
+   *  `unita` (16/12 notte, «Prepara la giornata», 07-giornata.ts): solo il caricatore a passi sugli argomenti scelti, le mancanti partono da sole;
+   *  `carte`: le domande pronte diventano flashcard (fase «Flashcard»); `intensita`: 1–3 della quantità automatica. */
+  function apri(o: { pianoId?: string; tutte?: boolean; unita?: string[]; carte?: boolean; intensita?: string } = {}): void {
     const account = CodaQuiz.accountAttuale(), materia = campoMateria(materieScelta().map(([, n]) => [n, n] as [string, string]), '', n => { materiaPerNome(n); return n.trim(); }, true);   // U-035 M: selettore unico (prima testo libero)
     const argomento = h('input', { type: 'text', placeholder: 'Argomento', 'aria-label': 'Argomento del quiz' }) as HTMLInputElement;
     const step = h('input', { type: 'text', placeholder: 'Step (es. 3.3)', 'aria-label': 'Step di destinazione del quiz' }) as HTMLInputElement;
@@ -24,7 +26,7 @@ const CodaQuizUI = (() => {
     const quantita = h('input', { type: 'number', min: '1', max: '200', value: '30', inputmode: 'numeric', 'aria-label': 'Numero di domande' }) as HTMLInputElement;
     const modalita = h('select', { 'aria-label': 'Modalità quantità quiz' }, h('option', { value: 'auto' }, 'Automatica'), h('option', { value: 'manuale' }, 'Totale manuale')) as HTMLSelectElement;
     const intensita = h('select', { 'aria-label': 'Intensità quantità quiz' }, h('option', { value: '1' }, 'Leggera'), h('option', { value: '2' }, 'Normale'), h('option', { value: '3' }, 'Intensa')) as HTMLSelectElement;
-    intensita.value = '2';
+    intensita.value = o.intensita || '2';
     const proposta = h('div.centro-nota', { role: 'status', 'aria-live': 'polite', 'data-piano-quantita': '' }, 'Indica uno o più microstep e calcola la proposta.') as HTMLElement;
     const testo = h('textarea', { rows: '8', placeholder: 'Incolla appunti o testo del libro…', 'aria-label': 'Testo da cui generare il quiz' }) as HTMLTextAreaElement;
     const pdf = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, 'aria-label': 'Uno o più PDF testuali da cui generare il quiz' }) as HTMLInputElement;
@@ -51,18 +53,19 @@ const CodaQuizUI = (() => {
     // Un anello (pronte su richieste delle unità del piano), quattro fasi (Leggo, Scrivo, Controllo, Pronti) dai messaggi del cervello,
     // un messaggio e una stima del tempo dai lotti già fatti in questa visita; dettagli tecnici, coda e quote in «Avanzate».
     // Onestà: la coda lavora solo con questa schermata aperta (il ciclo si ferma se il foglio si chiude) e lo dice.
-    const esame = !!o.tutte;
+    const giorno = !!(o.unita && o.unita.length), scelte = new Set(o.unita || []), esame = !!o.tutte || giorno;
     const hud = h('section.cq-hud', { 'data-avanzamento': '', hidden: true }) as HTMLElement;
     const avanzate = h('details.cq-avanzate', { 'data-avanzate': '' }, h('summary', null, 'Avanzate: stato dell’AI, coda ed errori')) as HTMLDetailsElement;
     let fase = 0, faseUnita = '', attesaFino = 0, inizioLotto = 0, hudVisto = false;
     const tempiLotto: number[] = [];
-    const FASI = ['Leggo il libro', 'Scrivo', 'Controllo', 'Pronti'];
+    const FASI = ['Leggo il libro', 'Scrivo', 'Controllo', ...(o.carte ? ['Flashcard'] : []), 'Pronti'];
     const segnaFase = (txt: string) => { fase = /Scrivo|Rigenero/.test(txt) ? 1 : /Controll|Revision/.test(txt) ? 2 : fase; };
     const titoloLavoro = (l: LavoroQuiz) => { const id = String(l.specifica.microstep || ''); return unitaPiano.get(id)?.titolo || String(l.specifica.argomento || id || 'unità'); };
     function disegnaHud(lavori: LavoroQuiz[]): void {
       if (!esame) return;
-      const pid = pianoScelto ? pianoScelto.id : '', ls = lavori.filter(l => pid && l.specifica.pianoId === pid);
-      hud.hidden = !ls.length; if (!ls.length) return;
+      const pid = pianoScelto ? pianoScelto.id : '', ls = lavori.filter(l => pid && l.specifica.pianoId === pid && (!giorno || scelte.has(String(l.specifica.microstep || ''))));
+      hud.hidden = !ls.length; if (giorno) stato.hidden = !hud.hidden && !/^Generazione interrotta/.test(stato.textContent || '');   // «Prepara la giornata»: a corsa avviata parla l'HUD
+      if (!ls.length) return;
       if (!hudVisto) { hudVisto = true; avanzate.open = false; setTimeout(() => hud.scrollIntoView({ block: 'start' }), 50); }
       const q = (l: LavoroQuiz) => Number(l.specifica.quantita) || 0, p = (l: LavoroQuiz) => Math.min(CodaQuiz.valideDi(l.risultati || [], l.revisioni || []), q(l));
       // U-076 (08/12): contano anche le unità spuntate che non hanno ancora un lavoro (prima l'HUD diceva «Pronti» con unità mai generate)
@@ -74,7 +77,7 @@ const CodaQuizUI = (() => {
       const finito = !attivi.length, ora = Date.now(), inAttesa = !finito && attesaFino > ora;
       const corrente = ls.find(l => l.stato === 'in_esecuzione') || attivi[0];
       const nomeUnita = faseUnita || (corrente ? titoloLavoro(corrente) : '');
-      const fa = finito ? 3 : fase, C = 540.4, quota = tot ? pronte / tot : 0;
+      const fa = finito ? FASI.length - 1 : fase, C = 540.4, quota = tot ? pronte / tot : 0;
       hud.className = 'cq-hud' + (finito && !pausa.length && !mancanti.length ? ' fatto' : '');
       const svg = '<svg class="anello" width="180" height="180" viewBox="0 0 200 200" role="img" aria-label="' + pronte + ' di ' + tot + ' domande pronte">' +
         '<circle class="fondo" cx="100" cy="100" r="86" fill="none" stroke-width="14"/>' +
@@ -84,7 +87,7 @@ const CodaQuizUI = (() => {
       const restano = tot - pronte, lotti = Math.ceil(restano / 5), media = tempiLotto.length ? tempiLotto.reduce((a, b) => a + b, 0) / tempiLotto.length : 0;
       const minuti = media && lotti ? Math.max(1, Math.round(media * lotti / 60000)) : 0;
       const msg = finito && mancanti.length ? mancanti.length + ' unità ancora senza quiz · ' + pronte + (pronte === 1 ? ' domanda pronta' : ' domande pronte')
-        : finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità da completare' : ' unità da completare') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
+        : finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità da completare' : ' unità da completare') : giorno ? 'Pronti: ' + pronte + ' domande' + (o.carte ? ' e ' + nCarte(pid, ls) + ' flashcard' : '') + ' su ' + ls.length + (ls.length === 1 ? ' argomento' : ' argomenti') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
         : inAttesa ? 'In pausa breve' : quota >= 0.85 ? 'Quasi fatto: controllo le ultime ' + restano
         : (fa === 1 ? 'Sto scrivendo le domande su «' : fa === 2 ? 'Controllo le domande su «' : 'Leggo le pagine di «') + nomeUnita + '»';
       const msg2 = finito && mancanti.length ? 'Le unità con i quiz si studiano già; quelle mancanti usano solo le loro pagine.'
@@ -107,6 +110,7 @@ const CodaQuizUI = (() => {
         !occupato && !attivi.length && pausa.length ? h('button.btn.neutro', { type: 'button', onclick: async () => { const ora = Date.now(), x: LavoroQuiz[] = []; for (const l of pausa) x.push(await CodaQuiz.riprendi(account, l.id, ora)); void esegui(x[0]); } }, 'Riprova le unità in pausa') : null,
         finito ? h('button.btn' + (pausa.length || mancanti.length ? '.neutro' : ''), { type: 'button', onclick: () => chiudiFoglio() }, 'Torna al piano') : null].filter(Boolean) as HTMLElement[]));
     }
+    const nCarte = (pid: string, ls: LavoroQuiz[]) => { const m = new Set(ls.map(l => CodaQuizQualita.mazzoUnita(pid, String(l.specifica.microstep || '')))); return Carte.carte().filter(c => !c.deleted && m.has(c.mazzo)).length; };
     /** U-076: restano spuntate solo le unità senza lavoro, così la coda non duplica quelle fatte; poi la stessa «Genera nella coda». */
     function generaMancanti(ids: string[]): void {
       elencoUnita.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach(c => { c.checked = ids.includes(c.value); });
@@ -155,7 +159,7 @@ const CodaQuizUI = (() => {
       if (!materia.value) materia.value = nomeMateria(pianoScelto.vincoliAI.materiaCodice) || pianoScelto.vincoliAI.materiaCodice;
       // preselezione: le prossime unità in calendario da oggi (≤ 8), così i quiz arrivano prima delle sessioni che li usano
       const oggi = ymd(new Date()), prossime = lista.filter(x => !x.primaData || x.primaData >= oggi).slice(0, LIMITE_UNITA).map(x => x.micro.id);
-      const pre = new Set(tutte ? lista.map(x => x.micro.id) : prossime.length ? prossime : lista.slice(0, LIMITE_UNITA).map(x => x.micro.id));
+      const pre = new Set(giorno ? [...scelte] : tutte ? lista.map(x => x.micro.id) : prossime.length ? prossime : lista.slice(0, LIMITE_UNITA).map(x => x.micro.id));
       const data = (d: string) => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : 'non in calendario';
       elencoUnita.append(h('p.piccolo.tenue', null, lista.length + ' unità nel piano, in ordine di calendario. Ogni unità diventa un lavoro che usa solo le sue pagine.'),
         h('div.chips', null,
@@ -178,7 +182,7 @@ const CodaQuizUI = (() => {
       return pianoQuantita;
     }
     const calcolaBtn = h('button.chip', { type: 'button', 'aria-label': 'Calcola proposta quantità', onclick: calcolaProposta }, 'Calcola proposta') as HTMLButtonElement;
-    const opzioni = (): SpecificaGenerazioneQuiz => ({ quantita: Number(quantita.value), materia: materia.value, argomento: argomento.value, step: step.value, microstep: idsMicrostep()[0] || microstep.value, categoria: CategoriaQuiz.attuale(), ...(pianoScelto ? { pianoId: pianoScelto.id } : {}) });
+    const opzioni = (): SpecificaGenerazioneQuiz => ({ quantita: Number(quantita.value), materia: materia.value, argomento: argomento.value, step: step.value, microstep: idsMicrostep()[0] || microstep.value, categoria: CategoriaQuiz.attuale(), ...(pianoScelto ? { pianoId: pianoScelto.id } : {}), ...(o.carte ? { carte: true } : {}) });
 
     // B4: domande del cervello bocciate dal revisore cieco, come la coda di Crea quiz: un pulsante per tutte, dopo 3 giri a mano
     const sospesa = (r: RevisioneDomandaQuiz) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
@@ -377,19 +381,25 @@ const CodaQuizUI = (() => {
       h('p.piccolo.tenue', null, 'La proposta copre tutto: ogni microstep ha il suo lavoro.')];
     const riassunto = h('summary'), testoQta = () => { riassunto.textContent = 'Quantità: ' + (modalita.value === 'manuale' ? quantita.value + ' domande' : 'automatica') + ', ' + intensita.selectedOptions[0].text.toLowerCase(); };
     [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta)); testoQta();
-    const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'),
+    // 16/12 notte (utente): da «Prepara la giornata» solo il caricatore; la coda resta collegata ma nascosta (il ciclo di esegui la richiede)
+    const corpo = giorno ? h('div', null, hud, guidaChiavi, stato, h('div', { hidden: true }, elenco)) : h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'),
       h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano,
       h('div.chips', null, materia.el, argomento), aMano,
       ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], qta[1], proposta, qta[2]]),
       senza,
       h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'),
       ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
-    if (esame) { avanzate.open = true; avanzate.append(aiRiga, stato, h('h3', null, 'Coda locale'), elenco); corpo.prepend(hud); }   // aperta finché non parte la generazione
-    const fg = foglio({ titolo: 'Genera quiz in app', corpo, allaChiusura: () => { clearTimeout(ripresa); CodaQuiz.sveglia('foglio', false); setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 300); } }); chiudiFoglio = fg.chiudi; fg.segnale.addEventListener('abort', () => acFoglio.abort());   // U-157 (R2): gli ascoltatori della diagnostica AI se ne vanno con il foglio. U-034: chiuso il foglio, la coda prosegue in sottofondo
-    if (pilotaOn() && (!navigator.webdriver || (window as any).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
+    if (esame && !giorno) { avanzate.open = true; avanzate.append(aiRiga, stato, h('h3', null, 'Coda locale'), elenco); corpo.prepend(hud); }   // aperta finché non parte la generazione
+    const fg = foglio({ titolo: giorno ? 'Prepara la giornata' : 'Genera quiz in app', corpo, allaChiusura: () => { clearTimeout(ripresa); CodaQuiz.sveglia('foglio', false); setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 300); } }); chiudiFoglio = fg.chiudi; fg.segnale.addEventListener('abort', () => acFoglio.abort());   // U-157 (R2): gli ascoltatori della diagnostica AI se ne vanno con il foglio. U-034: chiuso il foglio, la coda prosegue in sottofondo
+    if (!giorno && pilotaOn() && (!navigator.webdriver || (window as any).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
     const pre = o.pianoId && pianiAI().some(p => p.id === o.pianoId) ? o.pianoId : (pianiAI()[0] || { id: '' }).id;
     if (pre) { sceltaPiano.value = pre; mostraPiano(pre, !!o.tutte && pre === o.pianoId); }   // U-052: senza piano nessun libro scelto in silenzio (prima il più recente)
-    CodaQuiz.recuperaInterrotti(account).then(disegna).catch(e => { stato.textContent = String(e); });
+    CodaQuiz.recuperaInterrotti(account).then(disegna).then(async () => {
+      if (!giorno || !pianoScelto) return;   // «Prepara la giornata»: le scelte senza lavoro partono da sole, se no riprende quelle in coda
+      const L = (await CodaQuiz.lista(account)).filter(l => diCoda(l) && l.specifica.pianoId === pianoScelto!.id), con = new Set(L.map(l => String(l.specifica.microstep || '')));
+      const manc = [...scelte].filter(id => unitaPiano.has(id) && !con.has(id)), a = L.find(l => scelte.has(String(l.specifica.microstep || '')) && ['in_coda', 'in_esecuzione'].includes(l.stato));
+      if (manc.length) generaMancanti(manc); else if (a) void esegui(a);
+    }).catch(e => { stato.textContent = String(e); });
   }
   /** U-034 (spostato da 07-creaquiz.ts il 06/12 per il tetto di app.js): la coda dei piani prosegue da sola (all'avvio, al ritorno sull'app, alla chiusura del foglio della coda).
    *  Si ferma se il foglio della coda è aperto (lo guida lui), se manca una chiave AI o se non resta nulla in coda. */

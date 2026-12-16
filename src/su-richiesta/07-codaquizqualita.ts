@@ -193,7 +193,18 @@ const CodaQuizQualita = (() => {
       materia: testo(l.specifica.materia) || 'Studio', cosa: 'coda del piano', pianoId, uid, codaId: l.id, fonti: fonte ? [{ id: testo(l.specifica.fileId) || fonte, nome: fonte,
       pagine: l.specifica.pagineDa ? String(l.specifica.pagineDa) + '–' + String(l.specifica.pagineA) : '' }] : [], domande, creato: prima?.creato || new Date().toISOString(),
       modelli: [...new Set((l.checkpoint || []).map(c => c.modello).filter(Boolean))], scartate: 0, misure: (l.checkpoint || []).flatMap(c => c.misure || []) } as QCreato);   // 07/12: misure dei lotti nel quiz dell'unità
+    if (l.specifica.carte && typeof FineQuiz !== 'undefined') carteUnita(pianoId, uid, testo(l.specifica.argomento).split(' · ')[0] || uid, domande);
     return l.innestoId === id ? l : CodaQuiz.segnaInnesto(l.account, l.id, id);
   }
-  return { firma, gemella, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita };
+  /** 16/12 notte («Prepara la giornata» con le flashcard): le domande pronte che stanno in piedi da sole (FineQuiz.daPronte, 0 token)
+   *  → un mazzo per argomento sotto il mazzo del piano. Id fissi e Carte.riempi: rigenerare non duplica, i ripassi restano. */
+  const mazzoUnita = (pianoId: string, uid?: string) => 'mz-pg-' + (pianoId + (uid ? '-' + uid : '')).replace(/[^a-z0-9-]/gi, '-').slice(-48);
+  function carteUnita(pianoId: string, uid: string, titolo: string, domande: DomB[]): void {
+    const c = FineQuiz.daPronte(domande), pa = mazzoUnita(pianoId), id = mazzoUnita(pianoId, uid), vivo = (k: string) => !!Stato.prendi<Mazzo>(k) && !Stato.prendi<Mazzo>(k)!.deleted;
+    if (!c.length) return;
+    if (!vivo(pa)) Carte.nuovoMazzo(Studio.pkPiani().find(x => x.id === pianoId)?.titolo || 'Piano', undefined, { id: pa });
+    if (!vivo(id)) Carte.nuovoMazzo(titolo, pa, { id });
+    Carte.riempi(id, c.map(x => ({ f: x.f, r: x.r, tag: 'quiz' })));
+  }
+  return { firma, gemella, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, mazzoUnita };
 })();

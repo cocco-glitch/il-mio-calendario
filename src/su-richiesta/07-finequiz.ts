@@ -180,5 +180,16 @@ const FineQuiz = (() => {
     r.push('', '## Con parole mie', '');
     return pul(r.join('\n'));
   }
-  return { candidati, perDomanda, proposta, unisci, automatiche, cornell, nota, MODELLI_NOTA, taglia, AUTO_MAX };
+  /** 16/12 notte («Prepara la giornata», docs/scouting/2026-12-16-genera-giornata.md): le domande PRONTE (già controllate dal revisore
+   *  sul libro) diventano flashcard, 0 token, con la stessa forma della carta d'errore (domanda → giusta + spiegazione ≤ 300).
+   *  Universalità: regole sulla forma della domanda in italiano e in inglese, nessuna parola di una materia. Restano fuori
+   *  le domande che senza le opzioni non stanno in piedi: «quale delle seguenti / which of the following», «quale affermazione
+   *  … è corretta / which statement … is correct», «tranne / except», le negative e la giusta «tutte / nessuna delle precedenti». */
+  const OPZIONI = /\b(?:seguent[ei]|following|precedenti|above|tranne|eccetto|except|affermazion[ei]|statements?|opzion[ei]|options?|alternativ[ae]|true or false|vero o falso)\b|\b(?:quale|quali|which|what)\b[^?]{0,80}\b(?:non|not)\b/i;
+  function daPronte(d: DomB[]): { qid: string; f: string; r: string }[] {
+    const sp = (x: DomB) => taglia(Array.isArray(x.e) ? x.e.join(' ') : String(x.e || x.spiegazione || ''), MAX_R);
+    return d.flatMap(x => { const g = x.t === 'mcq' ? (x.o || [])[0] : x.t === 'fill' ? x.show || (x.a || [])[0] : '';
+      return g && !(x.t === 'mcq' && (OPZIONI.test(x.q) || OPZIONI.test(g))) ? [{ qid: x.id, f: una(x.q), r: una(g) + (sp(x) ? '\n\n' + sp(x) : '') }] : []; });
+  }
+  return { candidati, perDomanda, proposta, unisci, automatiche, cornell, nota, MODELLI_NOTA, taglia, AUTO_MAX, daPronte };
 })();

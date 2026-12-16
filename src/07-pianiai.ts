@@ -126,6 +126,10 @@ const PianiAI = (() => {
     // dal 14/12 lo stesso di tutti i piani (voci() qui sotto, menuPiano in 07-generatore).
     return h('span', null,
       p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : (p.vincoliAI && p.vincoliAI.personalizzata ? ' Personalizzata · ' + p.vincoliAI.maxOreGiorno + ' h ' : ' L' + p.livelloIntensita + ' ')) : null,
+      // 16/12 notte (utente): «Prepara la giornata», quiz e flashcard delle giornate scelte (giornata.js); tieni premuto per oggi, domani, tutto il piano
+      lungo(h('button.btn', { 'aria-label': 'Prepara la giornata', onclick: () => conGiornata(p.id) }, '🃏 Prepara la giornata'), () => [
+        { t: 'Oggi', ic: 'oggi', f: () => conGiornata(p.id, 'oggi') }, { t: 'Domani', ic: 'cal', f: () => conGiornata(p.id, 'domani') },
+        { t: 'Tutto il piano', sotto: 'solo quiz', ic: 'quiz', f: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }], 'Prepara'),
       h('button.btn', { 'aria-label': 'Prepara i quiz dell’esame', title: 'Genera i quiz di tutte le unità del piano, in ordine di calendario', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }, '🧩 Prepara i quiz dell’esame'));
   }
   /** Redesign Piano (14/12): le azioni dei piani AI entrano nel menu unico «⋯ Altre azioni del piano» (menuPiano, 07-generatore). */
