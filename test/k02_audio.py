@@ -56,7 +56,7 @@ with sync_playwright() as p:
     pg.evaluate("window._giu = false"); pg.click('.audio-pillola button:has-text("Riprova")')
     pg.click('.audio-pillola button:has-text("Rivedi")', timeout=8000)
     pg.evaluate("() => document.querySelector('audio').dispatchEvent(new Event('play'))")
-    pg.wait_for_function("() => Uso.attivi().some(x => x.startsWith('ria:'))", timeout=8000)
+    pg.wait_for_function("() => typeof Uso !== 'undefined' && Uso.attivi().some(x => x.startsWith('ria:'))", timeout=8000)
     ok(True, 'registro d\'uso: ▶ nella revisione conta come riascolto')
     pg.get_by_role('button', name='Aggiungi').click()
     pg.wait_for_function("window._md && window._md.includes('membrana')", timeout=4000)
