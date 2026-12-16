@@ -60,7 +60,7 @@
   "biblioteca-pagina.js": {"moduli": ["07-bibliotecapagina.js"]},
   "biblioteca-appunti.js": {"moduli": ["07-bibliotecaappunti.js"], "nota": "U-052 (11/12): il 📎 di Appunti e Crea quiz (pagine di un libro), fuori da biblioteca.js per il suo tetto"},
   "lettore.js": {"moduli": ["07-lettore.js"]},
-  "pdf-pezzi.js": {"moduli": ["07-pdfpezzi.js"], "nota": "16/12 PDF installabile in Claude: la PWA taglia il PDF in pezzi ≤ 9 MB su Drive (pdf-lib); il lettore dell'artefatto li apre da sé, 0 click"},
+  "pdf-pezzi.js": {"moduli": ["07-pdfpezzi.js"], "nota": "16/12 PDF installabile in Claude: la PWA divide il file in blocchi di byte ≤ 9 MB su Drive più uno scheletro dell'apertura (niente pdf-lib); l'artefatto lo apre a intervalli con pdf.js, 0 click"},
   "crea.js": {"moduli": ["07-crea.js"], "nota": "04/12 motore unico: scrittura e revisione dei quiz, al primo «Genera»"},
   "profilo-studio.js": {"moduli": ["07-profilostudio.js"], "nota": "D19 (06/12): profilo di studio a schede, al primo piano o a «Modifica»"},
   "quiz-piano.js": {"moduli": ["07-quizpiano.js"]},

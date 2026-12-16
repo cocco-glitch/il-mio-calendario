@@ -4,7 +4,7 @@
 # B «Failed to open popup window»: nella PWA su iPhone il rinnovo silenzioso del token (1 ora) senza un tocco viene bloccato →
 #   pallino giallo «Tocca per accedere». Ora il primo tocco qualsiasi nell'app rinnova il token e la sync riparte da sola.
 # Servizi simulati: Google Identity (rinnovo riuscito solo con un gesto dell'utente, come su iPhone), Drive (fetch finto di sync_bloccata).
-import os, re, sys, time
+import os, re, sys
 from playwright.sync_api import sync_playwright
 from comune import servi
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -45,8 +45,7 @@ with sync_playwright() as p:
     lento['v'] = True
     pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('.tabbar')
     pg.evaluate("void Drive.sincronizza()")
-    time.sleep(1.5)
-    pg.evaluate("1")
+    pg.wait_for_function("Drive.stato.sync === 'incorso' && typeof google === 'undefined'")   # sync partita, libreria ancora in arrivo
     for r in in_sospeso: r.fulfill(status=200, content_type='application/javascript', body='window.__GOOGLE()')
     lento['v'] = False
     pg.wait_for_function("Drive.stato.sync !== 'incorso'", timeout=30000)
@@ -65,7 +64,7 @@ with sync_playwright() as p:
     ok(st[0] == 'ok', 'B primo tocco nell\'app: token rinnovato, pallino verde (%s, chiamate %s)' % (st, nuovi))
     ok(any(x == ['none', True] for x in nuovi) and not any(x[0] != 'none' for x in nuovi), 'B rinnovo silenzioso dentro il gesto, nessuna finestra di scelta account (%s)' % nuovi)
     # un secondo tocco col token valido non rinnova di nuovo
-    n = pg.evaluate("__gis.length"); pg.mouse.click(180, 400); time.sleep(0.5)
+    n = pg.evaluate("__gis.length"); pg.mouse.click(180, 400)   # il rinnovo partirebbe dentro il tocco: già finito alla domanda dopo
     ok(pg.evaluate("__gis.length") == n, 'B con il token valido i tocchi non chiamano Google')
     b.close()
 srv.shutdown()
