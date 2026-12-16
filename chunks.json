@@ -15,6 +15,7 @@
   "lezioni-audio.js": {"moduli": ["07-audio.js"], "nota": "27/11: lezione audio, caricata al primo uso (lezioneAudio)"},
   "quiz-sessione.js": {"moduli": ["07-quizsessione.js", "07-risultatoquiz.js", "07-unita.js"]},
   "quiz-configura.js": {"moduli": ["07-configuraquiz.js"]},
+  "quiz-estrai.js": {"moduli": ["07-quizestrai.js"], "nota": "16/12 R5 (spazio in app.js): estrazione delle domande da un quiz HTML della banca, al primo download di una scheda"},
   "quiz-calcolatrice.js": {"moduli": ["07-calcolatrice.js"], "nota": "v0.72: calcolatrice a tasti del quiz, al primo «Calcolo»"},
   "quiz-pilota.js": {"moduli": ["07-quizpilota.js"], "nota": "D3 (03/12): pilota del quiz, dietro «Nuovo aspetto (prova)»"},
   "oggi-pilota.js": {"moduli": ["07-oggipilota.js"], "nota": "D4 (03/12): pilota di Oggi, stesso interruttore"},

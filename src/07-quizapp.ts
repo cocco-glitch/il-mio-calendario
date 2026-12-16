@@ -43,42 +43,9 @@ const Banca = (() => {
     if (!file.has(k)) file.set(k, mat ? scarica('banca-step-' + step + '-' + mat).then(b => b || carica(step)) : scarica('banca-step-' + step));
     return file.get(k)!;
   }
-  const hash = impronta;   // U-134: stessa funzione (djb2 in base 36) di 01-util, id invariati
-  const norm = (s: string) => String(s).replace(/\s+/g, ' ').trim().toLowerCase();
 
-  /** Estrae le domande da un quiz HTML (qualsiasi versione del motore) in un iframe isolato. */
-  function estraiDaHtml(html: string, sk: string): Promise<{ domande: DomB[]; immagini: Record<string, string> }> {
-    return new Promise((ok, ko) => {
-      if (!/var q\s*=\s*\{\s*questions/.test(html)) { ko(new Error('Formato del quiz non riconosciuto.')); return; }
-      const spia = '<script>setTimeout(function(){try{var q=window.__q,I=window.__img||{};parent.postMessage({imc:"banca-estratta",q:JSON.parse(JSON.stringify(q)),img:JSON.parse(JSON.stringify(I))},"*")}catch(e){parent.postMessage({imc:"banca-estratta",errore:String(e)},"*")}},50)<\/script>';
-      const src = html.replace(/var q\s*=\s*\{\s*questions/, 'var q=window.__q={questions').replace(/var IMG\s*=/, 'var IMG=window.__img=')
-        .replace(/<\/body>(?![\s\S]*<\/body>)/i, spia + '</body>');
-      const fr = iframeQuiz('iframe', { sandbox: 'allow-scripts', style: { display: 'none' } }, /<\/body>/i.test(html) ? src : src + spia);   // U-040
-      const t = setTimeout(() => { fine(); ko(new Error('Estrazione non riuscita (tempo scaduto).')); }, 8000);
-      const ascolta = (e: MessageEvent) => {
-        if (e.source !== fr.contentWindow || !e.data || e.data.imc !== 'banca-estratta') return;
-        fine();
-        if (e.data.errore || !e.data.q || !e.data.q.questions) { ko(new Error('Estrazione non riuscita.')); return; }
-        const imm: Record<string, string> = {};
-        const visti = new Set<string>();
-        const domande: DomB[] = e.data.q.questions.map((q: any, i: number) => {
-          let id = 'q-' + hash(sk + '|' + norm(q.q)); if (visti.has(id)) id += '-' + i; visti.add(id);
-          const x = q.x || {};
-          const d: DomB = { id, sk, t: q.t, lv: q.lv, q: q.q, e: q.e };
-          if (q.t === 'mcq') { const c = q.c || 0; d.o = [q.o[c]].concat(q.o.filter((_: string, k: number) => k !== c)); if (q.ew) d.ew = q.ew; }
-          else { d.a = q.a; d.show = q.show; if (q.ew) d.ew = q.ew; }
-          if (q.r) d.r = q.r;
-          if (x.cit) d.cit = x.cit; if (x.cl) d.cl = x.cl;
-          if (q.img && e.data.img) d.img = q.img.map((g: any) => { const svg = e.data.img[g.s]; if (!svg) return null; const k = 'i-' + hash(svg); imm[k] = svg; return { i: k, cap: g.cap, f: g.f }; }).filter(Boolean);
-          return d;
-        });
-        ok({ domande, immagini: imm });
-      };
-      const fine = () => { clearTimeout(t); window.removeEventListener('message', ascolta); fr.remove(); };
-      window.addEventListener('message', ascolta);
-      document.body.appendChild(fr);
-    });
-  }
+  /** R5 (16/12, spazio in app.js): l'estrazione dal quiz HTML è in quiz-estrai.js, solo al primo download di una scheda. */
+  const estraiDaHtml = async (html: string, sk: string) => { await caricaChunk('quiz-estrai.js', () => typeof estraiQuizHtml !== 'undefined'); return estraiQuizHtml(html, sk); };
 
   /** Q2: applica le modifiche dell'utente (record 'modq'): campi cambiati, domande nascoste, domande nuove. */
   function applica(domande: DomB[], sk: string): DomB[] {

@@ -61,7 +61,11 @@ Decisioni già prese dall'utente (voce 128, 16/12): foto DOPO la risposta; nella
 6. (16) Banco: 20 figure da 4 libri (2 materie × IT/EN), domande generate con la figura, giudici ciechi con e senza figura → precisione, tasso «risolvibile senza figura», scarto. Decisione con i numeri.
 
 ## Decisioni per l'utente
-Vedi chat (D1–D4).
+Decise dall'utente il 16/12 (tutte le opzioni consigliate):
+- D1 R5 = ritaglio intorno alla frase citata (figura ritagliata se la frase è in una figura), tocco → pagina intera; niente foto se la frase non si ritrova.
+- D2 riepilogo a Fine quiz: no, dopo (si guarda prima il registro d'uso).
+- D3 punto 16: prima il banco di misura, niente codice nel motore finché i numeri non reggono.
+- D4 ambito: quiz e sessioni di studio; mai in Esame né prima della risposta.
 
 ## Fonti
 Nelle tabelle e nei punti sopra; elenco completo nel resoconto del subagente (16/12/2026).
