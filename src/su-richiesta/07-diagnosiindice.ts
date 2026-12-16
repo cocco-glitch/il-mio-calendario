@@ -154,8 +154,8 @@ const DiagnosiIndice = (() => {
     const ps = l.pdf.filter(x => x.id), seg = ps.some(x => x.segmentoDa), p0 = ps.find(x => x.id === l.indicePdf) || ps[0];
     const docs = new Map<string, any>(), tot = seg ? ps.reduce((s, x) => Math.max(s, (x.segmentoDa || 1) - 1 + (x.pagine || 0)), 0) : p0 && p0.pagine || 0;
     const doc = async (x: PdfLibro) => { if (!docs.has(x.id!)) { const { blob } = await Biblioteca.file(x.id!); docs.set(x.id!, await TestoPdf.apri(blob)); } return docs.get(x.id!); };
-    const parte = (n: number) => seg ? ps.filter(x => (x.segmentoDa || 1) <= n).pop() || ps[0] : p0;
-    const testo = async (n: number) => { if (chiuso) throw new Error('Interrotto.'); const x = parte(n); return x ? TestoPdf.pagina(await doc(x), n - (seg ? (x.segmentoDa || 1) - 1 : 0), 'righe') : ''; };
+    const parte = (n: number) => pdfDiPagina(l, n);   // allineamento R5 2: la conversione unica di app.js
+    const testo = async (n: number) => { if (chiuso) throw new Error('Interrotto.'); const x = parte(n); return x ? TestoPdf.pagina(await doc(x.f), n - x.base, 'righe') : ''; };
     try {
       if (!p0) throw new Error('nessun PDF');
       await caricaFontiStudio();
@@ -174,7 +174,7 @@ const DiagnosiIndice = (() => {
       else {   // scansione: OCR delle sole pagine nelle finestre degli errori
         stato.textContent = 'PDF scansionato: leggo le pagine con l’OCR (la prima volta scarica il motore, ≈ 9 MB)…';
         await caricaChunk('ocr-pdf.js', () => typeof OcrPdf !== 'undefined');
-        props = await OcrPdf.con(ocr => esegui(async n => { if (chiuso) throw new Error('Interrotto.'); const x = parte(n); return x ? ocr(await doc(x), n - (seg ? (x.segmentoDa || 1) - 1 : 0)) : ''; }));
+        props = await OcrPdf.con(ocr => esegui(async n => { if (chiuso) throw new Error('Interrotto.'); const x = parte(n); return x ? ocr(await doc(x.f), n - x.base) : ''; }));
       }
       if (chiuso) return;
       const risolte = props.filter(p => p.tipo === 'doppione' || p.nuova != null), sicure = risolte.filter(p => p.sicura).length;

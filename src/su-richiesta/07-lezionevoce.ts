@@ -1,7 +1,7 @@
 // =====================================================================
 // 07-lezionevoce.ts — R3 «Ascolta la lezione» (16/12/2026; scheda docs/scouting/2026-12-16-lezione-ascoltata.md, scelte dell'utente
 // 1a solo tocco, 2b voce di Claude nell'artefatto, 3a spazio senza alzare tetti, 4a «Sentila»). Chunk lezione-voce.js, caricato con
-// la lezione (Lezione.apri). Dentro anche il ritaglio delle figure (fascia, ritaglia), uscito da lezione.js che era al suo tetto.
+// la lezione (Lezione.apri). Il ritaglio delle figure (fascia, ritaglia) è passato in pagina-libro.js (R5, 16/12).
 // Per chi non può guardare lo schermo (cammina, è sui mezzi): per ogni concetto Wind legge il titolo e la spiegazione, poi ogni
 // domanda con le lettere; lo studente tocca la risposta, sente l'esito e, dopo un errore, la rispiegazione; poi il concetto dopo.
 // Prove: ascoltare ≈ leggere (g = 0,07) [A]; le domande in mezzo all'ascolto tengono l'attenzione [B]; rispondere a voce non fa
@@ -12,30 +12,6 @@
 // Test: test/lezione_ascolta.py
 // =====================================================================
 const LezioneVoce = (() => {
-  // ---------- figure (uscite da lezione.js, 3a): la fascia della figura sulla pagina e il ritaglio dell'immagine ----------
-  type PaginaFig = PaginaTestoPdf & { getViewport(o: { scale: number }): { width: number; height: number } };
-  /** 19 (voce 128): la miniatura è la figura, non la pagina intera. Le righe di testo larghe (≥45% della pagina) sono il corpo; la
-   *  figura è la fascia tra la didascalia e la riga di corpo più vicina sopra o, se troppo bassa, sotto (tabelle col titolo sopra).
-   *  Senza didascalia trovata o fascia < 12% della pagina: null (la pagina intera). Regola sulla struttura di una pagina qualsiasi. */
-  async function fascia(pg: PaginaFig, dida: string): Promise<[number, number] | null> {
-    const { width: W, height: H } = pg.getViewport({ scale: 1 }), righe = new Map<number, { s: string; a: number; z: number; h: number }>();
-    for (const it of (await TestoPdf.contenuto(pg)) as { str?: string; transform?: number[]; width?: number; height?: number }[]) {
-      if (!it.str || !it.str.trim() || !it.transform) continue;
-      const y = Math.round(it.transform[5] / 3) * 3, r = righe.get(y) || { s: '', a: 1e9, z: 0, h: 0 };
-      r.s += it.str; r.a = Math.min(r.a, it.transform[4]); r.z = Math.max(r.z, it.transform[4] + (it.width || 0)); r.h = Math.max(r.h, it.height || 0); righe.set(y, r);
-    }
-    const ls = [...righe].map(([y, r]) => ({ y: H - y, ...r })).sort((a, b) => a.y - b.y), k = dida.slice(0, 14).replace(/\s+/g, '');
-    const c = ls.find(r => r.s.replace(/\s+/g, '').startsWith(k)); if (!c) return null;
-    const corpo = ls.filter(r => r !== c && r.z - r.a >= .45 * W), su = corpo.filter(r => r.y < c.y - c.h).pop(), giu = corpo.find(r => r.y > c.y + c.h);
-    const f: [number, number] = [su ? su.y + 4 : 0, c.y - c.h - 2], g: [number, number] = [c.y + 4, giu ? giu.y - giu.h - 4 : H];   // la didascalia resta fuori: è scritta sotto
-    const b = f[1] - f[0] >= .12 * H ? f : g[1] - g[0] >= .12 * H ? g : null;
-    return b && [Math.max(0, b[0] / H), Math.min(1, b[1] / H)];
-  }
-  /** La pagina in immagine ritagliata sulla fascia (stesso JPEG di paginaInImmagine, nessun secondo disegno della pagina). */
-  const ritaglia = (u: string, [a, z]: [number, number]) => new Promise<string>(ok => {
-    const i = new Image(); i.onload = () => { const c = document.createElement('canvas'), y = Math.round(a * i.height); c.width = i.width; c.height = Math.max(1, Math.round(z * i.height) - y);
-      c.getContext('2d')!.drawImage(i, 0, -y); ok(c.toDataURL('image/jpeg', .8)); }; i.onerror = () => ok(u); i.src = u; });
-
   // ---------- la voce: di Claude nell'artefatto (tts), altrimenti quella del sistema (VoceStudio) ----------
   type Frase = string | { app: string };
   const RITMI = [1, 1.25, 1.5, 0.8];
@@ -151,5 +127,5 @@ const LezioneVoce = (() => {
       for (const t of ['pointerdown', 'keydown']) document.removeEventListener(t, segna, true); } });
     if (Ascolta.puo()) { metti(); if (Ascolta.on()) accendi(true); }
   }
-  return { fascia, ritaglia, aggancia };
+  return { aggancia };
 })();

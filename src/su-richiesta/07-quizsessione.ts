@@ -295,6 +295,8 @@ const SessioneQuiz = (() => {
     }
     const fineVista=new MutationObserver(()=>{if(!root?.isConnected){chiudiLibro(false);fineVista.disconnect();}});
     fineVista.observe(document.body,{childList:true});
+    // allineamento R5 3 (16/12): il tocco sulla foto della pagina (quiz-foto.js) apre qui il pannello «Libro» su quella pagina
+    root?.addEventListener('qz-pagina',e=>{const x=corrente();if(!x || libro.hidden)return;e.preventDefault();chiudiLibro(false);r.citazioneAperta={domanda:x.d.id,...(e as CustomEvent).detail};apriLibro();});
     const riprova = bottone('Riprova salvataggio', () => salva());
     // A169/A171/A172/A173: preferenze di lettura del dispositivo, mai sincronizzate né legate alla padronanza.
     type Pref = PrefQuiz;

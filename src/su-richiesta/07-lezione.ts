@@ -172,33 +172,16 @@ const Lezione = (() => {
   const didascalia = (testo: string) => Lettore.didascalia(testo);
   /** Pagine della schermata con figura o tabella: al massimo 2, nell'ordine del libro. */
   const figureDi = (sc: SchermataLezione, t: PagLz[]) => pagDi(sc, t).filter(p => didascalia(p.testo)).slice(0, 2);
-  type DocPdf = Awaited<ReturnType<typeof TestoPdf.apri>>;
-  const aperti = new Map<string, Promise<DocPdf | null>>(), immagini = new Map<string, Promise<string | null>>();
-  /** Prima la copia locale, in Claude anche il pezzo del PDF che contiene la pagina richiesta. */
-  function figura(lib: LibroRec, n: number, soloFigure = false): Promise<string | null> {
-    const k = lib.id + '|' + n; let p = immagini.get(k);
-    if (!p) {
-      const sg = lib.pdf.map(f => ({ f, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).filter(x => x.base < n).sort((a, b) => b.base - a.base)[0], id = sg ? sg.f.id || sg.f.nome : '';
-      let d = aperti.get(id);
-      if (sg && !d) aperti.set(id, d = PdfCache.prendi(id, undefined, id.startsWith('locale-') ? sg.f.versione || id.slice(7) : undefined, true).then(x => TestoPdf.apri(x), () => null));
-      // allineamento 1 del PDF in pezzi (16/12): nell'artefatto, senza il PDF intero, la pagina dal suo pezzo su Drive
-      immagini.set(k, p = (d || Promise.resolve(null)).then(async x => {
-        const q = x && n - sg.base <= x.numPages ? { doc: x, n: n - sg.base } : sg && IN_ARTEFATTO ? await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => PdfPezzi.pagina(sg.f, n - sg.base)) : null;
-        if (!q) return null;
-        await caricaChunk('mano-editor.js', () => typeof immagineLettore !== 'undefined');
-        return immagineLettore(q.doc, q.n, soloFigure);
-      }).catch(() => null));
-    }
-    return p;
-  }
-  /** 19 (voce 128): la fascia della figura sulla pagina; la regola e il ritaglio sono in lezione-voce.js (3a, R3: spazio). */
+  /** R5 (16/12): pagine, immagini e ritagli dei libri sono in pagina-libro.js (una sola sorgente per lezione e quiz). */
+  const pl = () => caricaChunk('pagina-libro.js', () => typeof PaginaLibro !== 'undefined');
+  const figura = (lib: LibroRec, n: number, soloFigure = false): Promise<string | null> => pl().then(() => PaginaLibro.immagine(lib, n, soloFigure), () => null);
+  /** 19 (voce 128): la fascia della figura sulla pagina. */
   async function fascia(lib: LibroRec, n: number, dida: string): Promise<[number, number] | null> {
-    const sg = lib.pdf.map(f => ({ f, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).filter(x => x.base < n).sort((a, b) => b.base - a.base)[0], x = sg && await aperti.get(sg.f.id || sg.f.nome);
-    return x && n - sg.base <= x.numPages ? LezioneVoce.fascia(await x.getPage(n - sg.base), dida) : null;
+    await pl(); const q = await PaginaLibro.pagina(lib, n);
+    return q ? PaginaLibro.fascia(await q.doc.getPage(q.n), dida) : null;
   }
   function libera(): void {
-    for (const d of aperti.values()) void d.then(x => TestoPdf.chiudi(x));
-    aperti.clear(); immagini.clear();
+    if (typeof PaginaLibro !== 'undefined') PaginaLibro.libera();
     if (typeof PdfPezzi !== 'undefined' && !Lettore.ora()) PdfPezzi.chiudi();
   }
   /** Messaggio di spiegazione e domande (14): nell'artefatto le pagine con figura vanno a Claude come immagini (`images`); senza PDF, o
@@ -379,7 +362,7 @@ const Lezione = (() => {
     const figure = (sc: SchermataLezione) => figs.replaceChildren(...figureDi(sc, t).map(p => {
       const b = h('button.lz-fig', { type: 'button', 'aria-label': 'Apri la pagina ' + p.s + ' del libro: ' + didascalia(p.testo), onclick: () => apriLibroA(lib, p.s) },
         h('span', null, didascalia(p.testo)), h('span.linguetta', null, 'p. ' + p.s));
-      void figura(lib, p.n).then(async u => { if (!u) return; const f = await fascia(lib, p.n, didascalia(p.testo) || '').catch(() => null); b.prepend(h('img', { src: f ? await LezioneVoce.ritaglia(u, f) : u, alt: '' })); });
+      void figura(lib, p.n).then(async u => { if (!u) return; const f = await fascia(lib, p.n, didascalia(p.testo) || '').catch(() => null); b.prepend(h('img', { src: f ? await PaginaLibro.ritaglia(u, f) : u, alt: '' })); });
       return b;
     }));
     const vai = (d: number) => {
