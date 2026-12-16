@@ -24,23 +24,46 @@ const VoceStudio = (() => {
         return v.find(x => x.localService) || v[0] || null;
     }
     let turno = 0;
-    function dici(frasi) {
-        if (!disponibile())
-            return Promise.resolve();
+    let tts = null, no = false, parla = false;
+    const c = typeof claudeRuntime === 'function' ? claudeRuntime() : null, pronta = c ? c.use('tts').then(x => { if (x && typeof x.speak === 'function')
+        tts = x; }, () => undefined) : null;
+    const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
+    async function dici(frasi) {
         const mio = ++turno;
-        speechSynthesis.cancel();
-        void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => speechSynthesis.speaking), () => undefined);
+        if (pronta && !tts && !no)
+            await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]);
+        const claude = tts && !no ? tts : null;
+        if (mio !== turno || !claude && !disponibile())
+            return;
+        if (!claude)
+            speechSynthesis.cancel();
+        void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => parla || disponibile() && speechSynthesis.speaking), () => undefined);
         const testi = frasi.map(f => typeof f === 'string' ? { t: pulisci(f), app: false } : { t: f.app, app: true }).filter(x => x.t);
         if (!testi.length)
-            return Promise.resolve();
-        const base = lingua(testi.filter(x => !x.app).map(x => x.t).join(' '));
+            return;
+        const base = lingua(testi.filter(x => !x.app).map(x => x.t).join(' ')), lin = (t, app) => app ? 'it' : lingua(t, base);
+        if (claude) {
+            parla = true;
+            try {
+                await claude.speak(testi.map(({ t, app }) => ({ text: t, language: lin(t, app), rate: ritmo() })));
+            }
+            catch (e) {
+                if (e?.code === 'not_granted')
+                    no = true;
+            }
+            finally {
+                if (mio === turno)
+                    parla = false;
+            }
+            return;
+        }
         return new Promise(fine => {
             testi.forEach(({ t, app }, k) => {
-                const l = app ? 'it' : lingua(t, base), v = voce(l), u = new SpeechSynthesisUtterance(t);
+                const l = lin(t, app), v = voce(l), u = new SpeechSynthesisUtterance(t);
                 u.lang = l === 'en' ? 'en-US' : 'it-IT';
                 if (v)
                     u.voice = v;
-                u.rate = Number(localStorage.getItem('imc-voce-ritmo')) || 1;
+                u.rate = ritmo();
                 if (k === testi.length - 1) {
                     u.onend = () => fine();
                     u.onerror = () => fine();
@@ -50,7 +73,8 @@ const VoceStudio = (() => {
             });
         });
     }
-    function ferma() { turno++; if (disponibile())
+    function ferma() { turno++; parla = false; if (tts)
+        tts.stop(); if (disponibile())
         speechSynthesis.cancel(); }
     const LETTERE = 'ABCDEFGH';
     const domanda = (q, opzioni = []) => [q, ...opzioni.map((o, k) => LETTERE[k] + ': ' + pulisci(o) + '.')];

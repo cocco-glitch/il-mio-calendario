@@ -37,12 +37,6 @@ const LezioneVoce = (() => {
     const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
     const via = (s) => s.replace(/\s*\[pp?\.\s*[^\]]*\]/gi, '').trim();
     const paragrafi = (t) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
-    let ttsP = null;
-    function tts() {
-        const c = claudeRuntime();
-        return ttsP = ttsP || (!c ? Promise.resolve(null) : Promise.race([c.use('tts').then(x => x && typeof x.speak === 'function' ? x : null, () => null),
-            new Promise(r => setTimeout(() => r(null), 3000))]));
-    }
     const ultimo = (d) => (d.esiti || []).slice(-1)[0];
     function aggancia(v, lz, vai) {
         const corpo = v.corpo, chiave = lz.fileId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1];
@@ -55,7 +49,8 @@ const LezioneVoce = (() => {
             sveglia(); });
         const segna = () => { tocco = Date.now(); };
         let fine = null;
-        const stop = () => { void tts().then(t => t ? t.stop() : typeof VoceStudio !== 'undefined' && VoceStudio.ferma()); };
+        const stop = () => { if (typeof VoceStudio !== 'undefined')
+            VoceStudio.ferma(); };
         const tasto = h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce',
             onclick: () => accendi(Ascolta.cambia()) }, '🔊');
         const pausa = h('button.chip.piccolo', { type: 'button', 'data-az': 'pausa', 'aria-pressed': 'false', onclick: () => {
@@ -79,21 +74,12 @@ const LezioneVoce = (() => {
                 return false;
             parla = true;
             try {
-                const [t] = await Promise.all([tts(), caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined')]);
+                await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined');
                 if (g !== giro)
                     return false;
-                if (t) {
-                    const r = frasi.map(f => typeof f === 'string' ? { text: VoceStudio.pulisci(via(f)), language: VoceStudio.lingua(f) } : { text: f.app, language: 'it' }).filter(x => x.text);
-                    if (r.length)
-                        await t.speak(r.map(x => ({ ...x, rate: ritmo() })));
-                }
-                else
-                    await VoceStudio.dici(frasi.map(f => typeof f === 'string' ? via(f) : f));
+                await VoceStudio.dici(frasi.map(f => typeof f === 'string' ? via(f) : f));
             }
-            catch (e) {
-                if (e?.code === 'not_granted')
-                    ttsP = Promise.resolve(null);
-            }
+            catch (_) { }
             finally {
                 parla = false;
             }
@@ -233,11 +219,11 @@ const LezioneVoce = (() => {
                     document.removeEventListener(t, segna, true);
             }
         });
-        if (Ascolta.puo())
+        if (Ascolta.puo()) {
             metti();
-        void tts().then(t => { if (t)
-            metti(); if (Ascolta.on() && tasto.isConnected && !v.segnale.aborted)
-            accendi(true); });
+            if (Ascolta.on())
+                accendi(true);
+        }
     }
     return { fascia, ritaglia, aggancia };
 })();

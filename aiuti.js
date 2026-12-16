@@ -123,7 +123,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
-        ['2026-12-16', 'Ascolta la lezione: con 🔊 Wind legge spiegazione e domande; tocchi la risposta e senti l\'esito. Pausa e velocità in alto.', ['ascolta', 'lezione']],
+        ['2026-12-16', 'Ascolta: con 🔊 Wind legge lezione, quiz e flashcard (in Claude con la voce di Claude); tocchi la risposta e senti l\'esito.', ['ascolta', 'lezione']],
         ['2026-12-16', 'Un libro di Drive aperto nel lettore dall\'app salva il suo testo su Drive: poi si apre anche in Claude, pure oltre i 10 MB.', ['bibleggi']],
         ['2026-12-16', 'Prepara la giornata, unico pulsante del piano (anche dal libro e da Crea): giornate o argomenti, quiz e flashcard insieme; «Dip» e «Offloading» aprono le flashcard del giorno.', ['giornata', 'giornatascelta', 'pianoaltro']],
         ['2026-12-16', 'Lezione con Wind nel piano: nel ⋯ delle voci di comprensione, dopo aver letto le pagine; i suoi minuti contano nel ritmo del piano.', ['pianoazioni']],

@@ -16052,7 +16052,7 @@ function caricaChunk(file, pronto) {
 }
 function caricaMotoreStudio() { return caricaChunk('motore-studio.js', () => typeof StudiaOraUI !== 'undefined'); }
 const Ascolta = {
-    puo: () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',
+    puo: () => !!claudeRuntime() || typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',
     on: () => localStorage.getItem('imc-ascolta') === '1',
     cambia() { const s = !Ascolta.on(); localStorage.setItem('imc-ascolta', s ? '1' : ''); if (!s)
         Ascolta.ferma(); return s; },
@@ -16061,6 +16061,9 @@ const Ascolta = {
     ferma() { if (typeof VoceStudio !== 'undefined')
         VoceStudio.ferma(); },
 };
+if (typeof setTimeout === 'function' && typeof claudeRuntime === 'function')
+    setTimeout(() => { const c = claudeRuntime(); if (c)
+        void c.use('tts').catch(() => null); }, 2000);
 function caricaFontiStudio() {
     return Promise.all([caricaChunk('fonti-studio.js', () => typeof FontiStudioUI !== 'undefined'), caricaChunk('mappa-libro.js', () => typeof MappaLibro !== 'undefined')]).then(() => undefined);
 }
@@ -18718,7 +18721,7 @@ function mascotteAccesa() {
     catch (_) { }
     return v === '1' || (v !== '0' && (!navigator.webdriver || !!window.__mascotteAuto));
 }
-const BUILD = 'mxq3zo3p';
+const BUILD = 'mxq6pwmw';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());

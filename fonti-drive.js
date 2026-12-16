@@ -128,7 +128,8 @@ const FontiStudioDrive = (() => {
         return pagine;
     }
     async function alPosto(p, e) {
-        const id = suDrive(p), t = id && p.driveModificato ? await salvato({ id, modificato: p.driveModificato }) : null;
+        const id = suDrive(p), mod = p.driveModificato || (id ? await Drive.api('files/' + id, { query: { fields: 'modifiedTime' } }).then((m) => m.modifiedTime, () => undefined) : undefined);
+        const t = id && mod ? await salvato({ id, modificato: mod }) : null;
         if (t)
             return t;
         throw IN_ARTEFATTO ? nonArrivato(p.nome, e) : e;
