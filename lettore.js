@@ -28,7 +28,7 @@ const Lettore = (() => {
     async function apri(l, pdf, pagina) {
         if (corrente)
             corrente();
-        let chiuso = false, aperto = null, compito = null, tasti = null;
+        let pz = null, chiuso = false, aperto = null, compito = null, tasti = null;
         const libera = () => {
             if (chiuso)
                 return;
@@ -46,6 +46,8 @@ const Lettore = (() => {
             if (aperto)
                 void TestoPdf.chiudi(aperto);
             aperto = null;
+            if (pz)
+                PdfPezzi.chiudi();
         };
         const id = pdf.id || pdf.nome, v = visore(pdf.nome.replace(/\.pdf$/i, ''), libera);
         corrente = v.chiudi;
@@ -73,6 +75,8 @@ const Lettore = (() => {
                 return;
             }
             aperto = doc;
+            if (salvato && IN_ARTEFATTO)
+                await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => { pz = n => PdfPezzi.pagina(pdf, n); }, () => undefined);
             const N = salvato ? salvato.length : doc.numPages, testi = new Map(salvato ? salvato.map((t, i) => [i + 1, t]) : []);
             const x = l && !pdf.pagine && Stato.prendi(l.id);
             if (x)
@@ -99,12 +103,27 @@ const Lettore = (() => {
                 }
                 if (mio !== giro || chiuso)
                     return;
+                let d = doc, n = p;
                 if (salvato) {
-                    area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom));
-                    return;
+                    const w = pz && pz(p), q = w && await Promise.race([w, new Promise(r => setTimeout(r, 150, null))]);
+                    if (mio !== giro || chiuso)
+                        return;
+                    if (!q) {
+                        area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom));
+                        const z = w && await w;
+                        if (!z || mio !== giro || chiuso)
+                            return;
+                        d = z.doc;
+                        n = z.n;
+                    }
+                    else {
+                        d = q.doc;
+                        n = q.n;
+                    }
+                    area.replaceChildren(tela);
                 }
                 try {
-                    const pag = await doc.getPage(p);
+                    const pag = await d.getPage(n);
                     if (mio !== giro || chiuso)
                         return;
                     const larg = Math.max(area.clientWidth - 8, 100), base = pag.getViewport({ scale: 1 });

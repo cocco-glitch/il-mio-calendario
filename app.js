@@ -17018,7 +17018,8 @@ function copiaDrive(id) { for (const l of Stato.tutti('libro'))
 const pdfDaCopiare = () => Stato.tutti('libro').some(l => !l.deleted && (l.pdf || []).some(p => !!p.id && p.id.startsWith('locale-') && !p.drive));
 const conCopiaPdf = () => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined').then(() => CopiaPdf.copiaTutti(), () => -1);
 const PdfCache = (() => {
-    const NOME = 'imc-pdf', MAX = 10, CH = 'imc-pdf-uso';
+    let fila = Promise.resolve();
+    const NOME = 'imc-pdf', MAX = IN_ARTEFATTO ? 6 : 10, CH = 'imc-pdf-uso';
     const chiave = (id, versione) => versione ? id + '@' + versione : id;
     const url = (id) => location.origin + '/__pdf/' + encodeURIComponent(id);
     const uso = () => { try {
@@ -17093,8 +17094,9 @@ const PdfCache = (() => {
         const k = chiave(id, versione);
         const vecchia = c && await c.match(url(k));
         if (vecchia) {
-            u[k] = adesso(u);
-            segna(u);
+            const v = uso();
+            v[k] = adesso(v);
+            segna(v);
             return new Uint8Array(await vecchia.arrayBuffer());
         }
         const sorg = id.startsWith('locale-') ? copiaDrive(id) : id;
@@ -17128,22 +17130,24 @@ const PdfCache = (() => {
             tutto.set(p, pos);
             pos += p.length;
         }
-        if (c) {
-            try {
-                await c.put(url(k), new Response(tutto.slice(0), { headers: { 'content-type': 'application/pdf' } }));
-                u[k] = adesso(u);
-                for (const v of Object.keys(u))
-                    if (v !== k && (v === id || v.startsWith(id + '@'))) {
-                        await c.delete(url(v));
-                        delete u[v];
-                    }
-                await sfratta(c, u);
-                segna(u);
-            }
-            catch (e) {
-                segnalaPiena(e, 'il PDF scaricato');
-            }
-        }
+        if (c)
+            await (fila = fila.then(async () => {
+                try {
+                    await c.put(url(k), new Response(tutto.slice(0), { headers: { 'content-type': 'application/pdf' } }));
+                    const u = uso();
+                    u[k] = adesso(u);
+                    for (const v of Object.keys(u))
+                        if (v !== k && (v === id || v.startsWith(id + '@'))) {
+                            await c.delete(url(v));
+                            delete u[v];
+                        }
+                    await sfratta(c, u);
+                    segna(u);
+                }
+                catch (e) {
+                    segnalaPiena(e, 'il PDF scaricato');
+                }
+            }));
         return tutto;
     }
     return { prendi, presente, conserva };
@@ -18721,7 +18725,7 @@ function mascotteAccesa() {
     catch (_) { }
     return v === '1' || (v !== '0' && (!navigator.webdriver || !!window.__mascotteAuto));
 }
-const BUILD = 'mxq6pwmw';
+const BUILD = 'mxq76lab';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());

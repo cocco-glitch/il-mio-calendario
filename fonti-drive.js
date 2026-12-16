@@ -47,6 +47,8 @@ const FontiStudioDrive = (() => {
             if (x && p.driveModificato !== m.modifiedTime)
                 Stato.salva({ ...x, pdf: x.pdf.map(q => q.nome === p.nome && q.id === p.id ? { ...q, driveModificato: m.modifiedTime } : q) });
             await salvaSe({ id, modificato: m.modifiedTime }, b, p.nome);
+            if (b.size > 9e6)
+                await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => PdfPezzi.prepara({ id, modificato: m.modifiedTime }, b, p.nome));
         }
         catch (e) {
             console.warn('[FontiStudioDrive] versione Drive non letta', e);
