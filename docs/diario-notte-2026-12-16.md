@@ -58,8 +58,34 @@ Da innestare nell'handoff come voce 132 (e seguenti) al ritorno dell'utente. Su 
   | `editor-scheda.js` | — | 1.325 | 2.048 |
   | `aiuti.js` | — | 6.586 | 7.168 |
 
-## Verifiche
-(in aggiornamento)
+## Verifiche di R4
+- **Suite mirata locale, 23 voci:** 22 verdi al primo giro; rossa `suite-node`.
+  - Causa: `07-padronanzaui.ts`, che sta nel motore di studio, nominava `Lezione`, e il motore non deve nominare la creazione.
+  - Rimedio: `conLezione('perConcetto', …)` per nome (`0c1500f`).
+  - Dopo: suite-node 184/184 e mirata di nuovo verde.
+- **Voci della suite mirata:**
+  - suite-node, versatile, quiz_piano, aiuti, v052, v057, inventario, metriche_css, a11y, prestazioni;
+  - u209, u071, u148, u054, piano_ricalcola_avvio, agenda_voci, piano_redesign, u056, u073;
+  - lezione, lezione_ingressi, lezione_piano, uso_registro.
+- **Chromium 360 px (dSF 1), percorso provato:** Studio › Piano › ⋯ della voce «L1 Comprensione · Potenziale di membrana» → «Lezione con Wind» → la lezione si apre (Guyton pp. 1–3) → Esc → «Fine sessione» con 25 min dal registro d'uso → corretto a 30 → «✓ Finita» → voce fatta.
+  - Foto: `test/artifacts/r4_menu_voce.png`, `test/artifacts/r4_fine_sessione.png` (fuori dal repo, `.gitignore`).
+  - Servizi simulati: `sample` del visore (Claude finto), Drive (cerca, scaricaTesto, api), PdfCache (il PDF non arriva), registro d'uso con 1.500 s scritti a mano. Nessuna AI vera.
+- **CI:** run 49722779877 su `0c1500f` (esito più sotto).
+- **Da notare:** la voce L1 di 3 pagine prevede 36 min (40% di 90). Lettura più lezione Medio possono superarli: lo correggerà il ritmo misurato (D4a).
+
+## Tabella di allineamento di R4 (da confermare intervento per intervento)
+| Strumento | Collegamento | Flusso | Interfaccia | Nota |
+|---|---|---|---|---|
+| Studia (`07-fontistudioui.ts:236`) | 🟡 | ✅ | ✅ | La lezione da scheda aggiorna la padronanza, quella dal piano no (D3a). Incoerenza voluta: decidi tu se uniformare (D3a ovunque) |
+| Lettore «Lezione con Wind · pp.» (`07-lettore.ts:131`) e Wind (`07-mascotte.ts:98`) | 🟡 | ✅ | ✅ | Se le pagine sono le stesse dell'unità è lo stesso record (stesso id) e i minuti contano; su pagine diverse no → **R4-1** (proposta: legare alla voce L1 aperta oggi con le stesse pagine del PDF) |
+| Timer e «Fine sessione» (`07-adattapiano.ts`) | ✅ | ✅ | ✅ | Un solo foglio |
+| Quiz del piano (`07-quizpiano.ts:42`) | ✅ | ✅ | ✅ | Guardia nel test |
+| `MotoreStudio.fattori` (`07-motorestudio.ts:35`) e «Studia ora» | ❌ | ❌ | — | La lezione non è un metodo di Studia ora → **R4-2** (con R6: serve il dato di durata vero) |
+| Statistiche (`07-extra.ts:180`) | 🟡 | — | 🟡 | Minuti solo dal timer → con R6 |
+| MemoriaIA (livello per materia) | ✅ | ✅ | — | La lezione dal piano usa il livello preferito della materia |
+| Wind (conoscenza delle funzioni) | ❌ | — | — | Wind non sa che la lezione è nel piano → vedi automazione mascotte, più sotto |
+
+Interventi proposti, in ordine: R4-1 (~30 min), R4-2 (con R6). Non li ho applicati: non sono urgenti e cambiano il comportamento.
 
 ## Bloccati / da fare al mattino
 - Copie su Drive di CONSTRAINTS (R04) e dell'handoff: non aggiornate per tua istruzione. CONSTRAINTS è cambiato nel repo (riga del tetto di `editor-scheda.js`).
