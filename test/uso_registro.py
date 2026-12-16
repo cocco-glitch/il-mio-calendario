@@ -77,6 +77,14 @@ with sync_playwright() as pw:
     v = riga('voc')
     ok(v and 270 <= v[0][3] <= 320, 'ascolto: 5 min di voce contati senza tocchi, poi fermo (%s s)' % (v[0][3] if v else '-'))
 
+    # 3b. registrazione in pausa (intervento B): resta aperta anche oltre 3 min, conta solo mentre registra, finisce con null
+    pg.evaluate("() => { window.__reg = 'pausa'; Uso.a('aul', 'reg-1', undefined, () => window.__reg); }")
+    avanti(300, tocchi=False); pg.evaluate("window.__reg = true"); avanti(120, tocchi=False)
+    ok('aul:reg-1' in pg.evaluate('Uso.attivi()'), 'registrazione: 5 min di pausa non la chiudono')
+    pg.evaluate("window.__reg = null"); pg.clock.run_for(6000)
+    au = riga('aul', 'reg-1')
+    ok(au and 110 <= au[0][3] <= 130 and 'aul:reg-1' not in pg.evaluate('Uso.attivi()'), 'registrazione: contati solo i 2 min registrati, poi chiusa (%s s)' % (au[0][3] if au else '-'))
+
     # 4. ganci veri: lettore, mappe, penna, voce
     pg.evaluate("""async (pa) => { await caricaFontiStudio(); await PdfCache.conserva('locale-uso1', new Uint8Array(pa), 'v1');
       await Stato.salva({ id: 'uso-anat', type: 'libro', updatedAt: 0, nome: 'Anatomia', materia: 'Anatomia', fonte: 'auto', mappa: null,
@@ -97,19 +105,20 @@ with sync_playwright() as pw:
     ok(True, 'mappa aperta → registrata con l\'id della mappa')
     pg.evaluate("() => document.querySelectorAll('dialog').forEach(d => d.remove())"); pg.clock.run_for(6000)
     ok(not any(x.startswith('map:') for x in pg.evaluate('Uso.attivi()')), 'mappa chiusa → esce dal cronometro')
-    pg.evaluate("""async () => { await caricaChunk('mano-editor.js', () => typeof paginaMano !== 'undefined'); const c = document.createElement('div'); c.id = 'mano'; document.body.append(c); paginaMano(c, undefined, () => {}); }""")
-    pg.wait_for_function("() => Uso.attivi().includes('pen:')", timeout=8000)
-    ok(True, 'foglio a penna aperto → registrato')
+    pg.evaluate("""async () => { await caricaChunk('mano-editor.js', () => typeof paginaMano !== 'undefined'); const c = document.createElement('div'); c.id = 'mano'; document.body.append(c); paginaMano(c, undefined, () => {}, undefined, { mappe: { da: 'ap-anat1' } }); }""")
+    pg.wait_for_function("() => Uso.attivi().includes('pen:ap-anat1')", timeout=8000)
+    ok(True, 'foglio a penna di un appunto → registrato con l\'id dell\'appunto (intervento D)')
     pg.evaluate("() => document.getElementById('mano').remove()")
-    pg.evaluate("""async (t) => { await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); void VoceStudio.dici([t]); }""", TESTO_UTENTE)
-    pg.wait_for_function("() => Uso.attivi().includes('voc:')", timeout=8000)
-    ok(True, 'voce che legge → ascolto registrato')
+    pg.evaluate("""async (t) => { await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); const q = document.createElement('div'); q.className = 'qz-app'; q.id = 'qzfinto'; document.body.append(q); void VoceStudio.dici([t]); }""", TESTO_UTENTE)
+    pg.wait_for_function("() => Uso.attivi().includes('voc:quiz')", timeout=8000)
+    ok(True, 'voce che legge un quiz → ascolto registrato come «quiz» (intervento D)')
+    pg.evaluate("() => document.getElementById('qzfinto').remove()")
     pg.clock.run_for(200000); pg.evaluate("Uso.salva()")
 
     # 5. niente testo dell'utente, solo codici, id e numeri
     tutto = json.dumps(pg.evaluate(REC), ensure_ascii=False)
     ok(TESTO_UTENTE not in tutto and 'miocardio' not in tutto, 'nessun testo dell\'utente o del libro nel registro')
-    forme = all(isinstance(x[0], str) and x[0] in ('lz', 'let', 'map', 'pen', 'voc') and isinstance(x[1], str) and len(x[1]) <= 80
+    forme = all(isinstance(x[0], str) and x[0] in ('lz', 'let', 'map', 'pen', 'voc', 'aul', 'ria') and isinstance(x[1], str) and len(x[1]) <= 80
                 and all(isinstance(n, (int, float)) for n in x[2:]) for r in pg.evaluate(REC) for x in r['l'])
     ok(forme, 'righe = [strumento, id, minuto, secondi, aperture]')
     ids = [r['id'] for r in pg.evaluate(REC)]

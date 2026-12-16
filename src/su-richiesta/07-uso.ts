@@ -2,7 +2,7 @@
 // 07-uso.ts — R6a (16/12/2026): registro d'uso degli strumenti di studio, base del piano calibrato (R6).
 // Scheda e decisioni dell'utente: docs/scouting/2026-12-16-registro-uso.md (C ibrido, inattività 3 min, 12 mesi poi
 // riassunto per settimana, solo trasparenza). Registra SOLO gli strumenti che non lasciano già traccia (lezione, lettore,
-// mappe, penna, ascolto); quiz, carte, verifiche, simulazioni, pre-test e timer si leggono dai loro record (niente doppioni).
+// mappe, penna, ascolto, lezione in aula registrata, riascolto della registrazione); quiz, carte, verifiche, simulazioni, pre-test e timer si leggono dai loro record (niente doppioni).
 // Niente testo dell'utente: codici di strumento, id di record e numeri. Un record per giorno e per dispositivo
 // («uso-AAAA-MM-GG-<dispositivo>»): due dispositivi non si sovrascrivono mai alla sincronizzazione.
 // Tempo attivo: conta solo a pagina visibile, sullo strumento aperto più in alto, fino a 3 min dall'ultimo tocco o scorrimento
@@ -16,8 +16,10 @@ interface UsoRec extends Rec { type: 'uso'; g: string; dev: string; soglia: numb
 /** Un evento del lettore unico: giorno, strumento, record d'origine, chiave del materiale, secondi, quante volte, esito 0–1. */
 interface EventoUso { g: string; s: string; f: string; k: string; sec: number; n: number; esito?: number; }
 const Uso = (() => {
-  const SOGLIA = 180, PASSO = 5000, NOMI: Record<string, string> = { lz: 'lezione', let: 'lettore', map: 'mappe', pen: 'penna', voc: 'ascolto' };
-  type Seg = { s: string; k: string; el?: Element; vivo?: () => boolean; ult: number };
+  const SOGLIA = 180, PASSO = 5000, NOMI: Record<string, string> = { lz: 'lezione', let: 'lettore', map: 'mappe', pen: 'penna', voc: 'ascolto', aul: 'aula', ria: 'riascolto' };
+  /** vivo: true = conta adesso; false = fermo (esce dopo 3 min); 'pausa' = fermo ma resta aperto (registrazione in pausa); null = finito. */
+  type Vivo = () => boolean | 'pausa' | null;
+  type Seg = { s: string; k: string; el?: Element; vivo?: Vivo; ult: number };
   const segs: Seg[] = [], acc = new Map<string, RigaUso>();
   let tocco = Date.now(), prima = Date.now(), salvato = Date.now(), timer = 0, pronto = false;
   const segna = () => { tocco = Date.now(); };
@@ -50,17 +52,18 @@ const Uso = (() => {
   function passo(): void {
     const ora = Date.now(), dt = Math.min(ora - prima, 2 * PASSO) / 1000; prima = ora;
     for (let i = segs.length - 1; i >= 0; i--) {
-      const x = segs[i];
-      if (x.el ? !x.el.isConnected : ora - x.ult > SOGLIA * 1000) segs.splice(i, 1);
+      const x = segs[i], v = x.vivo ? x.vivo() : undefined;
+      if (v === 'pausa') x.ult = ora;
+      if (x.el ? !x.el.isConnected : v === null || ora - x.ult > SOGLIA * 1000) segs.splice(i, 1);
     }
     const su = [...segs].reverse().find(x => x.el);
     if (su && document.visibilityState === 'visible' && ora - tocco < SOGLIA * 1000) somma(su, dt, 0);
-    for (const x of segs) if (x.vivo && x.vivo()) { x.ult = ora; somma(x, dt, 0); }
+    for (const x of segs) if (x.vivo && x.vivo() === true) { x.ult = ora; somma(x, dt, 0); }
     if (!segs.length) { clearInterval(timer); timer = 0; void salva(); }
     else if (acc.size && ora - salvato > 60000) void salva();
   }
   /** Apre uno strumento: `el` = la sua finestra (finisce quando esce dalla pagina), oppure `vivo` = attivo adesso (la voce). */
-  function a(s: string, k: string, el?: Element, vivo?: () => boolean): void {
+  function a(s: string, k: string, el?: Element, vivo?: Vivo): void {
     k = pulita(k); if (!pronto) avvia();
     const c = segs.find(x => x.s === s && x.k === k && x.el === el);
     if (c) { c.ult = Date.now(); return; }

@@ -708,7 +708,7 @@ function paginaMano(contenitore: HTMLElement, iniziale: Mano | undefined, cambia
   zoomEti = h('button.mano-zoom', { type: 'button', title: 'Torna al 100%', 'aria-label': 'Torna al 100%', hidden: true, onclick: () => impostaZoom(1) }, '100%');
   contenitore.classList.add('mano-ospite');   // F: l'etichetta dello zoom si posiziona sul foglio (a tutto schermo resta fixed)
   contenitore.append(barra, pan, azioni, pag, zoomEti);   // v0.36: barra in alto (come Note), mai sopra il testo; F: lo zoom sta sul foglio
-  requestAnimationFrame(dimensiona); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('pen', '', contenitore), () => undefined);   // R6a
+  requestAnimationFrame(dimensiona); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('pen', o.mappe?.da || '', contenitore), () => undefined);   // R6a
   // 14/12 mappe sul foglio (chunk mappe-mano.js): si carica solo se il foglio ne ha una o quando se ne collega una
   function conFm(): Promise<NonNullable<typeof fm>> {
     return caricaChunk('mappe.js', () => typeof Mappe !== 'undefined').then(() => caricaChunk('mappe-mano.js', () => typeof ManoMappe !== 'undefined')).then(() => {

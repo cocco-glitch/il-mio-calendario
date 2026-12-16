@@ -175,7 +175,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     rec.onstop = () => { st.getTracks().forEach(t => t.stop()); void salvo.then(() => usa ? elabora(new Blob(pezzi, { type: m.tipo }), m.nome, m.id) : Registrazioni.elimina(m.id)); };
     rec.stop();
   }
-  rec.start(10000);
+  rec.start(10000); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('aul', m.id, undefined, () => rec.state === 'inactive' ? null : rec.state === 'recording' || 'pausa'), () => undefined);   // R6a B: lezione in aula
   avviso('🎙 Registro in sottofondo: continua pure a scrivere. Tocca «Fine» in basso quando la lezione finisce.', 5000);
 
   async function elabora(b: Blob, nome: string, id?: string): Promise<void> {
@@ -194,6 +194,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   }
   function rivedi(b: Blob, nome: string, r: { seg: Segmento[]; corr: { i: number; prima: string; dopo: string; nota: string; ok: boolean }[] }, id?: string): void {
     const url = URL.createObjectURL(b), player = h('audio', { controls: true, src: url, preload: 'metadata', style: { width: '100%' } }) as HTMLAudioElement;
+    player.addEventListener('play', () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('ria', id || '', undefined, () => player.isConnected ? !player.paused : null), () => undefined));   // R6a B: riascolto
     const lista = h('div.audio-corr', null, r.corr.length ? null : h('div.tenue', null, '✓ Nessun punto dubbio: il testo era coerente.'),
       ...r.corr.map(c => h('label.audio-c', null,
         h('input', { type: 'checkbox', checked: true, onchange: (e: Event) => c.ok = (e.target as HTMLInputElement).checked }),

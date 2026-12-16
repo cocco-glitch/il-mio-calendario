@@ -34,6 +34,9 @@ with sync_playwright() as p:
     aspetta(pg, "() => dbAudio().then(d => new Promise(ok => { const q = d.transaction('reg').objectStore('reg').getAll(); q.onsuccess = () => ok(q.result.length && q.result[0].n >= 1); }))", 20)
     r = pg.evaluate(SALVATE)
     ok(len(r) == 1 and r[0][1] >= 1 and r[0][0].startswith('Lezione '), 'registrando, i blocchi da 10 s finiscono in IndexedDB (%s)' % r)
+    # 16/12 R6a intervento B: la lezione in aula registrata entra nel registro d'uso (id della registrazione, nessun testo)
+    pg.wait_for_function("() => typeof Uso !== 'undefined' && Uso.attivi().some(x => /^aul:reg-\\d+$/.test(x))", timeout=8000)
+    ok(True, 'registro d\'uso: lezione in aula aperta con l\'id della registrazione')
     # 2) app chiusa a metà lezione: ricarico senza toccare «Fine»
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.wait_for_function("[...document.querySelectorAll('[role=status], .avviso, .toast')].some(x => /lezione audio registrata/.test(x.innerText))", timeout=8000)
@@ -52,6 +55,9 @@ with sync_playwright() as p:
     # 4) riprova riuscita → revisione → «Aggiungi»: testo nell'appunto, archivio vuoto
     pg.evaluate("window._giu = false"); pg.click('.audio-pillola button:has-text("Riprova")')
     pg.click('.audio-pillola button:has-text("Rivedi")', timeout=8000)
+    pg.evaluate("() => document.querySelector('audio').dispatchEvent(new Event('play'))")
+    pg.wait_for_function("() => Uso.attivi().some(x => x.startsWith('ria:'))", timeout=8000)
+    ok(True, 'registro d\'uso: ▶ nella revisione conta come riascolto')
     pg.get_by_role('button', name='Aggiungi').click()
     pg.wait_for_function("window._md && window._md.includes('membrana')", timeout=4000)
     aspetta(pg, "() => dbAudio().then(d => new Promise(ok => { const q = d.transaction('pezzi').objectStore('pezzi').count(); q.onsuccess = () => ok(q.result === 0); }))", 4)
