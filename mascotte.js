@@ -39,8 +39,11 @@ const Mascotte = (() => {
         const c = { dove: UI.scheda }, l = lettore();
         if (l) {
             try {
-                c.pagina = { libro: l.libro, n: l.pagina(), testo: (await l.testo()).slice(0, 6000) };
+                const t = await l.testo();
+                c.pagina = { libro: l.libro, n: l.pagina(), testo: t.slice(0, 6000) };
                 c.dove = 'lettore PDF';
+                if (IN_ARTEFATTO && Lettore.didascalia(t))
+                    c.pagina.img = await l.immagine().catch(() => null);
             }
             catch (_) { }
         }
@@ -59,6 +62,7 @@ const Mascotte = (() => {
         + 'In italiano, corretta; breve (2-4 frasi) salvo richiesta o bisogno. '
         + 'Rispondi SOLO con JSON {"risposta":testo,"azioni":[{"tipo":nome,...campi}]} (di solito nessuna azione). Azioni:\n' + AssistenteAI.AZIONI
         + '- quiz_pagina {n} | carte_pagina {n} = quiz o flashcard sulla pagina aperta nel lettore\n- quiz_pagine {da,a,n} = quiz sulle pagine da-a del libro aperto (max 20)\n'
+        + '- lezione {da,a} = lezione con Wind (spiegazione passo passo e domande) sulle pagine da-a del libro aperto; proponila se chiede di spiegargli quelle pagine\n'
         + 'LEZIONE PASSO PASSO (chiesta in un quiz o una flashcard): un passo per volta, «Passo 1 di N», mai l\'opzione giusta prima della sua risposta; chiudi chiedendo se proseguire.\n\nGUIDA DELL\'APP:\n' + Aiuti.guida();
     let lista = null, campo = null, mic = null, ant = null;
     const mostra = () => {
@@ -89,13 +93,30 @@ const Mascotte = (() => {
     function proponi(a, ctx) {
         scheda([h('b', null, a.tipo === 'carte_pagina' ? 'Creo ' + (a.n || 8) + ' flashcard sulla pagina che stai leggendo' : AssistenteAI.descrivi(a)), h('span.tenue.piccolo', null, 'Parte solo se confermi')], 'Avvia', () => void esegui(a, ctx));
     }
+    const num = (t, v) => h('label', null, t, h('input', { type: 'number', min: 1, inputMode: 'numeric', value: String(v) }));
+    function schedaLezione(da, a) {
+        const l = lettore();
+        if (!l || !l.id) {
+            messaggio('lei', 'Apri prima un libro della Biblioteca nel lettore dei PDF.');
+            return;
+        }
+        const p = l.pagina(), c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine))];
+        scheda([h('b', null, 'Lezione con Wind sulle pagine di ' + (Stato.prendi(l.id)?.nome || l.libro)), h('div.bottoni.masc-num', null, ...c), h('span.tenue.piccolo', null, 'Spiegazione passo passo e domande · usa la tua chiave AI')], 'Inizia', () => {
+            const [x, y] = c.map(e => e.querySelector('input').valueAsNumber), b = Math.min(y, x + 19, l.fine);
+            if (!(x >= 1 && b >= x)) {
+                messaggio('lei', '«Da p.» deve venire prima di «A p.».');
+                return;
+            }
+            void caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => Lezione.apri(l.id, Array.from({ length: b - x + 1 }, (_, i) => x + i))).catch(e => { messaggio('lei', 'Non riesco ad aprire la lezione: ' + IA.leggibile(e) + '.'); });
+        });
+    }
     function schedaPagine(da, a, n) {
         const l = lettore();
         if (!l) {
             messaggio('lei', 'Apri prima un libro nel lettore dei PDF.');
             return;
         }
-        const p = l.pagina(), num = (t, v) => h('label', null, t, h('input', { type: 'number', min: 1, inputMode: 'numeric', value: String(v) })), c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine)), num('Domande', n || 10)];
+        const p = l.pagina(), c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine)), num('Domande', n || 10)];
         scheda([h('b', null, 'Quiz sulle pagine di ' + l.libro), h('div.bottoni.masc-num', null, ...c), h('span.tenue.piccolo', null, 'Al massimo 20 pagine · usa la tua chiave AI')], 'Crea quiz', () => { const [x, y, k] = c.map(e => e.querySelector('input').valueAsNumber); void quizPagine(x, y, k); });
     }
     async function quizPagine(da, a, n) {
@@ -159,7 +180,7 @@ const Mascotte = (() => {
             messaggio('lei', 'Non riesco a farlo: ' + IA.leggibile(e) + '.');
         }
     }
-    const rispostaLocale = (f) => [typeof Aiuti !== 'undefined' && Aiuti.simile(f), 'Per tutto il resto mi serve una chiave AI: Altro › Studio e AI › Spiegazioni AI › Claude.'].filter(Boolean).join('\n\n');
+    const rispostaLocale = (f) => [typeof Aiuti !== 'undefined' && (/novit|di nuovo|cambiat|what.?s new/i.test(f) ? 'Le novità:\n' + Aiuti.novita() : Aiuti.simile(f)), 'Per tutto il resto mi serve una chiave AI: Altro › Studio e AI › Spiegazioni AI › Claude.'].filter(Boolean).join('\n\n');
     async function invia(testo) {
         const f = testo.trim();
         if (!f)
@@ -203,16 +224,24 @@ const Mascotte = (() => {
             await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined');
             await caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined');
             const ctx = await contesto();
-            const extra = 'Oggi è ' + ymd(new Date()) + '. Schermata: ' + ctx.dove + '.' + (ctx.pagina ? '\nPAGINA APERTA (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + '):\n' + ctx.pagina.testo : '') + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
-            const turni = storia.slice(-13).map((m, i, a) => i === a.length - 1 ? { role: m.role, content: extra + '\n\nRICHIESTA: ' + m.content } : m);
-            const r = await IA.chiedi([{ role: 'system', content: SISTEMA() }, ...turni], 'veloce');
+            const extra = 'Oggi è ' + ymd(new Date()) + '. Schermata: ' + ctx.dove + '.' + (ctx.pagina ? '\nPAGINA APERTA (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + (ctx.pagina.img ? '; l\'immagine allegata è questa pagina, con la figura' : '') + '):\n' + ctx.pagina.testo : '') + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
+            const turni = storia.slice(-13).map((m, i, a) => {
+                if (i < a.length - 1)
+                    return m;
+                const t = extra + '\n\nRICHIESTA: ' + m.content, u = ctx.pagina?.img;
+                return { role: m.role, content: u ? [{ type: 'text', text: t }, { type: 'image_url', image_url: { url: u } }] : t };
+            });
+            const r = await IA.chiedi([{ role: 'system', content: SISTEMA() }, ...turni], 'veloce', { onText: ({ text }) => { const x = /"risposta"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(text); if (x)
+                    att.textContent = x[1].replace(/\\n/g, '\n').replace(/\\(.)/g, '$1'); } });
             const j = r.j || {}, risposta = String(j.risposta || j.testo || '').trim() || 'Fatto.';
             storia.push({ role: 'assistant', content: risposta });
             att.textContent = risposta;
             umore('felice');
             for (const a of (Array.isArray(j.azioni) ? j.azioni : []).slice(0, 3))
                 if (a && a.tipo) {
-                    if (/^quiz_pagin/.test(a.tipo)) {
+                    if (a.tipo === 'lezione')
+                        schedaLezione(+a.da, +a.a);
+                    else if (/^quiz_pagin/.test(a.tipo)) {
                         const p = a.tipo === 'quiz_pagina' && ctx.pagina ? ctx.pagina.n : 0;
                         schedaPagine(+a.da || p, +a.a || p, +a.n);
                     }
@@ -319,7 +348,7 @@ const Mascotte = (() => {
         return [
             { t: 'Scrivi', ic: 'matita', f: () => apri() },
             puoDettare() ? { t: 'Detta', ic: 'microfono', f: () => apri(undefined, true) } : null,
-            pag ? { t: 'Quiz su questa pagina', ic: 'quiz', f: () => { apri(); schedaPagine(p, p); } } : null,
+            l && l.id ? { t: 'Lezione con Wind da qui', ic: 'ai', f: () => { apri(); schedaLezione(); } } : null,
             pag ? { t: 'Quiz su più pagine…', ic: 'libri', f: () => { apri(); schedaPagine(); } } : null,
             pag ? { t: 'Flashcard da questa pagina', ic: 'carte', f: () => apri('Crea 8 flashcard da questa pagina') } : { t: 'Studia ora', ic: 'play', f: () => apriStudiaOra() },
             { t: 'Come si usa l\'app?', ic: 'salvagente', f: () => apri('Cosa posso fare in questa schermata?') },

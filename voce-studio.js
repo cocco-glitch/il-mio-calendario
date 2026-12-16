@@ -29,6 +29,7 @@ const VoceStudio = (() => {
             return Promise.resolve();
         const mio = ++turno;
         speechSynthesis.cancel();
+        void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => speechSynthesis.speaking), () => undefined);
         const testi = frasi.map(f => typeof f === 'string' ? { t: pulisci(f), app: false } : { t: f.app, app: true }).filter(x => x.t);
         if (!testi.length)
             return Promise.resolve();
@@ -39,7 +40,7 @@ const VoceStudio = (() => {
                 u.lang = l === 'en' ? 'en-US' : 'it-IT';
                 if (v)
                     u.voice = v;
-                u.rate = 1;
+                u.rate = Number(localStorage.getItem('imc-voce-ritmo')) || 1;
                 if (k === testi.length - 1) {
                     u.onend = () => fine();
                     u.onerror = () => fine();

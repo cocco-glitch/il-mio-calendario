@@ -1243,6 +1243,7 @@ function paginaMano(contenitore, iniziale, cambia, sfondo, opz = {}) {
     contenitore.classList.add('mano-ospite');
     contenitore.append(barra, pan, azioni, pag, zoomEti);
     requestAnimationFrame(dimensiona);
+    void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('pen', o.mappe?.da || '', contenitore), () => undefined);
     function conFm() {
         return caricaChunk('mappe.js', () => typeof Mappe !== 'undefined').then(() => caricaChunk('mappe-mano.js', () => typeof ManoMappe !== 'undefined')).then(() => {
             if (!fm) {
@@ -1294,20 +1295,23 @@ function suggScrittura(ambito) {
     const t = MemoriaIA.migliori('audio', 'termine', 25).concat(MemoriaIA.migliori('scrittura', 'termine', 15)).map(x => x.k);
     return (c.length ? ' Nella grafia di questo studente: ' + c.join('; ') + '.' : '') + (ambito === 'scrittura' && t.length ? ' Termini che usa spesso: ' + t.join(', ') + '.' : '');
 }
+async function paginaInImmagine(doc, i) {
+    const p = await doc.getPage(i), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: 1000 / v0.width });
+    const c = document.createElement('canvas');
+    c.width = Math.round(v.width);
+    c.height = Math.round(v.height);
+    const cx = c.getContext('2d');
+    cx.fillStyle = '#fff';
+    cx.fillRect(0, 0, c.width, c.height);
+    await p.render({ canvasContext: cx, viewport: v }).promise;
+    return { s: c.toDataURL('image/jpeg', .7), w: c.width, h: c.height };
+}
 async function pdfInImmagini(f, max = 20, da = 1) {
     const pagine = [], testi = [];
     const tot = await TestoPdf.con(f, async (doc) => {
         const n = Math.min(doc.numPages, da + max - 1);
         for (let i = Math.max(1, da); i <= n; i++) {
-            const p = await doc.getPage(i), v0 = p.getViewport({ scale: 1 }), sc = 1000 / v0.width, v = p.getViewport({ scale: sc });
-            const c = document.createElement('canvas');
-            c.width = Math.round(v.width);
-            c.height = Math.round(v.height);
-            const cx = c.getContext('2d');
-            cx.fillStyle = '#fff';
-            cx.fillRect(0, 0, c.width, c.height);
-            await p.render({ canvasContext: cx, viewport: v }).promise;
-            pagine.push({ s: c.toDataURL('image/jpeg', .7), w: c.width, h: c.height });
+            pagine.push(await paginaInImmagine(doc, i));
             try {
                 const t = (await TestoPdf.pagina(doc, i, 'eol')).replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
                 if (t)

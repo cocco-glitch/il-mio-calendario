@@ -2357,6 +2357,7 @@ const Drive = (() => {
     async function accedi(interattivo) {
         await script('https://accounts.google.com/gsi/client');
         return new Promise(ok => {
+            setTimeout(() => ok(false), interattivo ? 18e4 : 2e4);
             if (!client)
                 client = google.accounts.oauth2.initTokenClient({ client_id: G_CLIENT_ID, scope: G_SCOPE, callback: () => { } });
             client.callback = (r) => {
@@ -2399,7 +2400,7 @@ const Drive = (() => {
         const t = await tokenValido(false);
         if (!t)
             throw new Error('NOLOGIN');
-        const r = await fetch(u.toString(), { ...opz, headers: { ...(opz.headers || {}), Authorization: 'Bearer ' + t } });
+        const r = await fetch(u.toString(), { signal: opz.body ? undefined : AbortSignal.timeout?.(45e3), ...opz, headers: { ...(opz.headers || {}), Authorization: 'Bearer ' + t } });
         if (r.status === 401)
             token = '';
         return r;
@@ -2709,7 +2710,7 @@ const Drive = (() => {
                 serveAccesso = !!stato.email;
                 cambia(stato.email ? 'attesa' : 'spento', stato.email ? 'Tocca per accedere di nuovo a Google.' : '');
             }
-            else if (m.includes('Failed to fetch'))
+            else if (m.includes('Failed to fetch') || e.name === 'TimeoutError')
                 cambia('offline', 'Rete assente o Google non raggiungibile.');
             else {
                 cambia('errore', leggibile(e));
@@ -5162,7 +5163,7 @@ function rigaAppuntoErrore(d) {
 }
 const MODELLI_APPUNTO = [
     { id: 'vuoto', nome: 'Vuoto', sotto: 'Pagina libera', testo: '', sf: 'quadretti' },
-    { id: 'lezione', nome: 'Lezione', sotto: 'Concetti → domande → collegamenti', testo: '# Concetti chiave\n- \n\n# Domande\n- domanda :: risposta\n\n# Collegamenti\n- vedi [[ ]]\n', sf: 'righe' },
+    { id: 'lezione', nome: 'Appunti di lezione', sotto: 'Concetti → domande → collegamenti', testo: '# Concetti chiave\n- \n\n# Domande\n- domanda :: risposta\n\n# Collegamenti\n- vedi [[ ]]\n', sf: 'righe' },
     { id: 'cornell', nome: 'Cornell', sotto: 'Spunti · appunti · riassunto', testo: '# Argomento\n- \n- domanda-spunto? :: risposta\n\n# Argomento 2\n- \n', sf: 'cornell' },
     { id: 'esercizio', nome: 'Esercizio', sotto: 'Dati · formule · svolgimento · errore', testo: '# Testo e dati\n- \n\n# Formule che servono\n- {{formula}}\n\n# Svolgimento\n1. \n\n# Risultato ed errore fatto\n- Risultato: \n- Errore che ho fatto :: cosa ricordare la prossima volta\n', sf: 'esercizio' },
     { id: 'reazione', nome: 'Reazione', sotto: 'Reagenti · condizioni · meccanismo · prodotti', testo: '# Reazione\n- Reagenti: \n- Condizioni / catalizzatore: \n- Prodotti: \n\n# Meccanismo\n1. \n\n# Da ricordare\n- Prodotto di questa reazione :: \n- Il catalizzatore è {{…}}\n', sf: 'quadretti' },
@@ -5826,6 +5827,7 @@ const rispostaDi = (c, rev) => c.tipo === 'cloze' ? (c.f.match(/\{\{((?:[^{}]|\{
 const domandaDi = (c, rev) => c.tipo === 'cloze' ? htmlCarta(c.f, 'nascondi') : htmlCarta(rev ? c.r : c.f);
 const testoPiano = (s) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
 const normRisp = (s) => norm(testoPiano(s)).replace(/[.;:!?]+$/, '').replace(/,/g, '.').replace(/\s+/g, ' ').trim();
+const mazzoPiano = (pid, uid) => 'mz-pg-' + (pid + (uid ? '-' + uid : '')).replace(/[^a-z0-9-]/gi, '-').slice(-48);
 function avviaCarte(ids, titolo = 'Flashcard', opz = {}) {
     const coda = opz.coda || Carte.coda(ids, undefined, opz.richiesta);
     if (!coda.length) {
@@ -6230,7 +6232,7 @@ const Cattura = (() => {
             testo = riga;
         }
         else if (d.verifica) {
-            const riga = 'Verifica concetti ' + oggiK.slice(8, 10) + '/' + oggiK.slice(5, 7) + ': ' + quanto;
+            const riga = (d.origine === 'lezione' ? 'Lezione ' : 'Verifica concetti ') + oggiK.slice(8, 10) + '/' + oggiK.slice(5, 7) + ': ' + quanto;
             Studio.segna(id, { nota: ((p0 && p0.nota) ? p0.nota + '\n' : '') + riga });
             if (d.dettagli)
                 caricaMotoreStudio().then(() => { if (ancoraValido())
@@ -8429,43 +8431,7 @@ function editorSottostep(pk0, mat0, sub0) {
         setTimeout(() => { if (!document.activeElement || document.activeElement === document.body)
             titolo.focus(); }, 50);
 }
-function editorSchedaPropria(pk0, mat0, sub0, s0) {
-    const pk = JSON.parse(JSON.stringify(pk0));
-    const sub = pk.materie.find(m => m.m === mat0.m).sottostep.find(x => x.k === sub0.k);
-    const mi = sub.microstep[0] || (sub.microstep[0] = { n: sub.n + '.1', schede: [] });
-    const titolo = h('input.titolo-grande', { type: 'text', placeholder: 'Es. Quiz cuore 1, Esercizi cap. 3, Flashcard…', value: s0 ? s0.titolo : '' });
-    const tipo = selettore([['P', 'Prioritaria (da fare subito)'], ['R', 'Raffinamento (dopo)']], s0 ? s0.tipo : 'P');
-    const pagine = h('input', { type: 'text', placeholder: 'es. 12-18, 25', value: s0 ? s0.pagine : '' });
-    let file = s0 && s0.file ? { ...s0.file } : undefined, altri = s0 && s0.altri ? s0.altri.map(x => ({ ...x })) : [];
-    const nomi = () => file ? [file, ...altri].map(x => x.nome).join(', ') : 'nessuno';
-    const nomeFile = h('span.tenue', null, nomi());
-    const f = foglio({ titolo: s0 ? 'Scheda' : 'Nuova scheda', corpo: h('div.modulo', null, titolo, h('div.gruppo', null, riga('Tipo', tipo), riga('Pagine', pagine)), h('div.gruppo', null, h('div.gruppo-titolo', null, 'File collegati (quiz HTML, PDF, documenti…)'), h('div', { style: { padding: '4px 0' } }, nomeFile), h('div.bottoni', { style: { marginBottom: '10px' } }, h('button.btn.neutro', { type: 'button', onclick: async () => { if (serveGoogle())
-                return; const sc = await scegliFileDrive({ titolo: 'File della scheda (anche più file)', multi: true }); if (sc.length) {
-                [file, ...altri] = sc.map(d => ({ id: d.id, nome: d.name, mime: d.mimeType, url: d.url }));
-                nomeFile.textContent = nomi();
-            } } }, 'Dal Drive'), h('button.btn.neutro', { type: 'button', onclick: () => { file = undefined; altri = []; nomeFile.textContent = 'nessuno'; } }, 'Togli')))),
-        salva: () => {
-            if (!titolo.value.trim()) {
-                avviso('Scrivi un titolo');
-                return false;
-            }
-            if (s0) {
-                const s = mi.schede.find(x => x.id === s0.id);
-                Object.assign(s, { titolo: titolo.value.trim(), tipo: tipo.value, pagine: pagine.value.trim(), file, altri: altri.length ? altri : undefined });
-            }
-            else {
-                const k = mi.schede.length + 1;
-                mi.schede.push({ id: mat0.m + '-' + uid().slice(0, 8), k, n: k, titolo: titolo.value.trim(), tipo: tipo.value, problemi: false, pagine: pagine.value.trim(), quizFile: '', file, altri: altri.length ? altri : undefined });
-            }
-            mi.schede.forEach(x => x.n = mi.schede.length);
-            salvaPacchetto(pk);
-        },
-        elimina: s0 ? () => chiedi('Eliminare la scheda?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], s0.titolo).then(ok => { if (!ok)
-            return; mi.schede = mi.schede.filter(x => x.id !== s0.id); mi.schede.forEach((x, i) => { x.k = i + 1; x.n = mi.schede.length; }); salvaPacchetto(pk); f.chiudi(); }) : undefined });
-    if (!s0)
-        setTimeout(() => { if (!document.activeElement || document.activeElement === document.body)
-            titolo.focus(); }, 50);
-}
+function editorSchedaPropria(...a) { caricaChunk('editor-scheda.js', () => typeof EditorScheda !== 'undefined').then(() => EditorScheda.apri(...a)).catch((e) => avviso(e.message)); }
 
 const Freddo = {
     rec(k) { const r = Stato.prendi('pre-' + k); return r && !r.deleted ? r : undefined; },
@@ -13270,7 +13236,7 @@ const PianiAI = (() => {
         if (!eAI(p))
             return null;
         const dl = p.deload && p.deload.attivo ? p.deload : null;
-        return h('span', null, p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : (p.vincoliAI && p.vincoliAI.personalizzata ? ' Personalizzata · ' + p.vincoliAI.maxOreGiorno + ' h ' : ' L' + p.livelloIntensita + ' ')) : null, h('button.btn', { 'aria-label': 'Prepara i quiz dell’esame', title: 'Genera i quiz di tutte le unità del piano, in ordine di calendario', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }, '🧩 Prepara i quiz dell’esame'));
+        return h('span', null, p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : (p.vincoliAI && p.vincoliAI.personalizzata ? ' Personalizzata · ' + p.vincoliAI.maxOreGiorno + ' h ' : ' L' + p.livelloIntensita + ' ')) : null, tastoGiornata(p.id));
     }
     function voci(p) {
         const nas = Studio.nascosto(p.id), cop = p.avvisiCopertura && p.avvisiCopertura.length ? p.avvisiCopertura.length : 0;
@@ -16099,6 +16065,14 @@ function caricaFontiStudio() {
     return Promise.all([caricaChunk('fonti-studio.js', () => typeof FontiStudioUI !== 'undefined'), caricaChunk('mappa-libro.js', () => typeof MappaLibro !== 'undefined')]).then(() => undefined);
 }
 function caricaFontiDrive() { return caricaChunk('fonti-drive.js', () => typeof FontiStudioDrive !== 'undefined'); }
+function conGiornata(id, q) { caricaChunk('giornata.js', () => typeof PreparaGiornata !== 'undefined').then(() => PreparaGiornata.apri(id, q)).catch((e) => avviso(e.message)); }
+function tastoGiornata(id, a = {}) {
+    return lungo(h('button.btn', { type: 'button', 'aria-label': 'Prepara la giornata', ...a, onclick: () => conGiornata(id) }, '🃏 Prepara la giornata'), () => [
+        { t: 'Oggi', ic: 'oggi', f: () => conGiornata(id, 'oggi') }, { t: 'Domani', ic: 'cal', f: () => conGiornata(id, 'domani') },
+        { t: 'Tutto il piano', sotto: 'solo quiz', ic: 'quiz', f: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: id, tutte: true })) }
+    ], 'Prepara');
+}
+function conLezione(k, ...a) { caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => Lezione[k](...a)).catch((e) => avviso(e.message)); }
 function caricaStudioVerifica() { return caricaChunk('studio-verifica.js', () => typeof StudioVerificaUI !== 'undefined'); }
 function caricaControlliSessione() { return caricaChunk('sessione-studio.js', () => typeof SessioneStudioUI !== 'undefined'); }
 function conFontiStudio(fn) { caricaFontiStudio().then(fn, (e) => avviso('Fonti non disponibili: ' + e.message, 6000)); }
@@ -16115,7 +16089,7 @@ function conAiuti(fn, zitto = false) {
         avviso('⚠️ Suggerimenti non disponibili: ' + e.message); });
 }
 function apriProblemi() {
-    caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(() => Backup.problemi(), (e) => avviso('⚠️ Registro non disponibile: ' + e.message));
+    caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.problemi(), (e) => avviso('⚠️ Registro non disponibile: ' + e.message));
 }
 function dbAudio() {
     return new Promise(ok => {
@@ -17258,11 +17232,23 @@ function barra(fatte, tot, colore) {
 function voceAvviabile(v) {
     return !!v.speciale && (/^(SIM|VERIFICA|REV-)/.test(v.k) || /~FIN~/.test(v.k) && /^(📝|🔍)/.test(v.t));
 }
+const DIP = /~(DIP|OFF)~/;
+function carteDelGiorno(pid, g) {
+    const ci = (ids) => [...new Set(ids)].filter(k => Carte.carteDi(k).some(c => !c.deleted)), u = ci((g?.voci || []).flatMap(v => v.uid ? [mazzoPiano(pid, v.uid)] : []));
+    const ids = u.length ? u : ci([mazzoPiano(pid)]);
+    if (ids.length)
+        avviaCarte(ids, u.length ? 'Argomenti del giorno' : 'Flashcard del piano', { richiesta: true });
+    else
+        avviso('Nessuna flashcard del piano: creale con «Prepara la giornata».', 5000);
+}
 function rigaStudio(x) {
     const raff = x.p.modo === 'raffinamento', fatto = !x.v.speciale && Studio.stepFatto(x.v.k, x.p), t = Studio.trovaSotto(x.v.k.replace(/^G2-/, ''));
     const sim = voceAvviabile(x.v), pag = x.v.speciale ? '' : pagineStep(x.v.k);
     const riga = lungo(h('button.voce-lista', { onclick: () => { if (sim) {
             conMotoreStudio(() => ComponiQuiz.daVoce(x.p, x.v));
+            return;
+        } if (DIP.test(x.v.k)) {
+            carteDelGiorno(x.p.id, x.g);
             return;
         } if (t)
             vaiStudio('schede', { sub: t.sub.k, step: t.pk.id });
@@ -17498,6 +17484,8 @@ function vistaPiano(piano) {
                     else
                         Studio.segnaStepAMano(v.k, piano, !fatto); } }, fatto ? segnoSpunta() : ''), lungo(h('button.voce-corpo', { onclick: () => { if (sim)
                     conMotoreStudio(() => ComponiQuiz.daVoce(piano, v));
+                else if (DIP.test(v.k))
+                    carteDelGiorno(piano.id, go);
                 else if (t) {
                     UI.studioSub = v.k;
                     disegna();
@@ -17786,8 +17774,10 @@ const MenuLungo = {
             return [];
         const t = Studio.trovaSotto(v.k.replace(/^G2-/, '')), k = t ? t.sub.k : '', et = t ? Studio.etichetta(k) : v.t;
         const mz = t ? Carte.mazzi().filter(m => m.sub === k) : [], ap = t ? Appunti.tutti().filter(a => a.sub === k) : [];
+        const r = v.sorgenteRef;
         return [
             t ? { t: 'Studia', sotto: 'le pagine di ' + et, ic: 'libri', f: () => conFontiStudio(() => FontiStudioUI.daVoce(v)) } : null,
+            r && r.pagine.length && v.livelloCognitivo === 1 && !v.isRipassoFSRS && IA.unaChiave ? { t: 'Lezione con Wind', sotto: 'dopo aver letto ' + pagTesto(r.pagine[0], r.pagine[r.pagine.length - 1]), ic: 'ai', f: () => conLezione('dalPiano', p, v) } : null,
             { t: 'Quiz', sotto: et, ic: 'quiz', f: () => CreaQuiz.dalPiano(p, v) },
             g ? { t: 'Sposta', sotto: 'a un altro giorno', ic: 'cal', f: () => apriSposta(v, g, p) } : null,
             { t: 'Avvia timer', sotto: (v.min || Timer.durate().studio) + ' min su ' + et, ic: 'cronometro',
@@ -18728,7 +18718,7 @@ function mascotteAccesa() {
     catch (_) { }
     return v === '1' || (v !== '0' && (!navigator.webdriver || !!window.__mascotteAuto));
 }
-const BUILD = 'mxp80sfb';
+const BUILD = 'mxpztix2';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());

@@ -187,7 +187,7 @@ const Artefatto = (() => {
         const { turni, immagini, accorciato } = componi(msgs, comeJson, o.schema);
         if (accorciato && o.tronca === false)
             throw errore('Testo troppo lungo per una richiesta a Claude.', { stato: 413 });
-        const s = scelte(), opz = { modelTier: livelloDi(ruolo, o, s), cache: !o.rifatta };
+        const s = scelte(), opz = { modelTier: livelloDi(ruolo, o, s), cache: !o.rifatta, onText: o.onText };
         if (immagini.length)
             opz.images = immagini.slice(0, 8);
         const t0 = Date.now();
@@ -216,7 +216,8 @@ const Artefatto = (() => {
         stato.ms = Date.now() - t0;
         stato.ultimo = r.modelApplied ? String(r.modelApplied) : 'livello ' + NOME[liv];
         const out = { testo, prov: 'claude',
-            modello: r.modelApplied ? String(r.modelApplied) : 'claude-' + liv, uso: { in: Math.ceil(JSON.stringify(turni).length / 4), out: Math.ceil(testo.length / 4) } };
+            modello: r.modelApplied ? String(r.modelApplied) : 'Claude · ' + NOME[liv],
+            uso: { in: Math.ceil(JSON.stringify(turni).length / 4), out: Math.ceil(testo.length / 4) } };
         if (comeJson)
             out.j = j;
         return out;

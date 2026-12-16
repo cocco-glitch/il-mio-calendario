@@ -22,6 +22,9 @@ const Lettore = (() => {
     catch (_) { } };
     const ultima = (id) => segni()[id] || 1;
     let corrente = null, ora = null;
+    const DIDA = /^(?:[Ff]ig(?:ura|ure)?|FIG(?:URA|URE)?|[Tt]ab(?:ella|le)?|TAB(?:ELLA|LE)?)\.?\s*(?:[A-Z][.-]?)?\d+(?:[.\-–]\d+)*[a-z]?(?=\s*[.:–—|-]|\s+[A-ZÀ-Ý]|$)/;
+    const CRED = /\s*[([]?\s*(?:image\s+|photo\s+)?(?:credits?|crediti|fonte|source|foto|photo)\s*:.*$/i;
+    const didascalia = (testo) => { const r = testo.split('\n').map(r => r.replace(/\s+/g, ' ').trim()).find(r => DIDA.test(r)); return r && (r.replace(CRED, '').trim() || r); };
     async function apri(l, pdf, pagina) {
         if (corrente)
             corrente();
@@ -46,6 +49,7 @@ const Lettore = (() => {
         };
         const id = pdf.id || pdf.nome, v = visore(pdf.nome.replace(/\.pdf$/i, ''), libera);
         corrente = v.chiudi;
+        void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('let', id, v.corpo), () => undefined);
         const stato = h('div.vuoto.centro', null, 'Apro il PDF…');
         v.corpo.appendChild(stato);
         try {
@@ -139,7 +143,9 @@ const Lettore = (() => {
             const testo = async (n) => { if (chiuso)
                 throw Error('Lettore chiuso.'); if (!testi.has(n))
                 testi.set(n, await TestoPdf.pagina(doc, n, 'eol')); return testi.get(n); };
-            ora = { libro: pdf.nome.replace(/\.pdf$/i, ''), pagina: () => p + offset, fine: N + offset, testo: n => testo(n ? n - offset : p) };
+            ora = { libro: pdf.nome.replace(/\.pdf$/i, ''), id: l ? l.id : '', pagina: () => p + offset, fine: N + offset, testo: n => testo(n ? n - offset : p),
+                immagine: async () => { if (!doc || chiuso)
+                    return null; await caricaChunk('mano-editor.js', () => typeof paginaInImmagine !== 'undefined'); return (await paginaInImmagine(doc, p)).s; } };
             const pannello = (titolo, ...corpo) => { svuota(lato); lato.hidden = false; aggiungi(lato, [h('div.lettore-lato-testa', null, h('b', null, titolo), h('button.btn-ico', { type: 'button', 'aria-label': 'Chiudi il pannello', onclick: () => { lato.hidden = true; void mostra(); } }, '✕')), ...corpo]); void mostra(); };
             async function indice() {
                 const v = l && l.indice || [];
@@ -206,6 +212,8 @@ const Lettore = (() => {
                     { testo: zoom > 1 ? 'Torna alla larghezza' : 'Ingrandisci', azione: () => { zoom = zoom > 1 ? 1 : 2; void mostra(); } },
                     ...document.fullscreenEnabled ? [{ testo: document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero', azione: intero }] : [],
                     ...doc ? [{ testo: 'Leggi con l’OCR', azione: () => void ocr() }] : [],
+                    ...l && l.id ? [((id, da, a) => ({ testo: 'Lezione con Wind · ' + (a > da ? 'pp. ' + da + '–' + a : 'p. ' + da), azione: () => void caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')
+                                .then(() => Lezione.apri(id, Array.from({ length: a - da + 1 }, (_, i) => da + i))) }))(l.id, p + offset, Math.min(p + 4, N) + offset)] : [],
                 ], 'Azioni del lettore'),
             ]);
             tasti = e => { if (e.target.tagName === 'INPUT' || document.querySelector('.foglio-sfondo, dialog.dialogo-sfondo[open], .lungo-sfondo'))
@@ -231,5 +239,5 @@ const Lettore = (() => {
             stato.textContent = 'Non riesco ad aprire il PDF: ' + String(e.message || e);
         }
     }
-    return { apri, ultima, ora: () => ora };
+    return { apri, ultima, ora: () => ora, didascalia };
 })();

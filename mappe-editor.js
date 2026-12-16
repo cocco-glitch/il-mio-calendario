@@ -42,6 +42,7 @@ const MappeEditor = (() => {
             finisciCollega();
         else
             chiudi(); });
+        void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('map', m.id, d), () => undefined);
         const salva = (subito = false) => {
             clearTimeout(timer);
             const fai = () => {

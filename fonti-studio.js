@@ -120,6 +120,22 @@ const MappaPagine = (() => {
         const t = m ? m.tratti.find(x => pdf >= x.pdfDa && pdf <= x.pdfA) : undefined, s = t ? leggiNumero(t.stampDa) : null;
         return t && s ? scrivi(s.romano, s.n + pdf - t.pdfDa, s.maiuscolo) : null;
     }
+    const VUOTE = new Set(['quale', 'quali', 'della', 'delle', 'degli', 'dello', 'nella', 'nelle', 'negli', 'nello', 'dalla', 'dalle', 'dagli', 'dallo',
+        'sulla', 'sulle', 'sugli', 'sullo', 'questo', 'questa', 'questi', 'queste', 'quello', 'quella', 'quelli', 'quelle', 'viene', 'vengono', 'essere',
+        'tramite', 'attraverso', 'durante', 'mentre', 'anche', 'ancora', 'sempre', 'perché', 'quando', 'quanto', 'quanti', 'seguenti', 'seguente',
+        'corretta', 'corretto', 'affermazione', 'risposta', 'funzione', 'principale', 'rispetto', 'possono', 'perche']);
+    function parole(testo, max = 8) {
+        const out = [];
+        for (const w of String(testo || '').split(/[^\p{L}\p{N}]+/u)) {
+            const l = w.toLowerCase();
+            if (!(l.length >= 5 || /^\p{Lu}{2,}$/u.test(w)) || VUOTE.has(l) || out.includes(l))
+                continue;
+            out.push(l);
+            if (out.length === max)
+                break;
+        }
+        return out;
+    }
     const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     function verifica(m, citazione, testoPagina, parole) {
         const c = /\bpp?\.\s*(\d{1,5}|[ivxlcdm]+)\b/i.exec(String(citazione || '')), x = c ? leggiNumero(c[1]) : null;
@@ -165,7 +181,7 @@ const MappaPagine = (() => {
     function nomeLibro(nome) {
         return String(nome || '').replace(/\.pdf$/i, '').replace(/\d{1,4}\s*[-–_]\s*\d{1,4}/g, ' ').replace(/[\s_\-–()]+/g, ' ').trim() || String(nome || '');
     }
-    return { APERTO, aRomano, daRomano, intervallo, dallIndice, daEtichette, daStampati, daMano, aPdf, aStampata, verifica, campioneProva, segmento, segmentoDa, nomeLibro };
+    return { APERTO, aRomano, daRomano, intervallo, dallIndice, daEtichette, daStampati, daMano, aPdf, aStampata, parole, verifica, campioneProva, segmento, segmentoDa, nomeLibro };
 })();
 
 const FontiStudio = (() => {
@@ -313,7 +329,11 @@ const FontiStudio = (() => {
         return out;
     }
     const recenti = (l, v, max = 6) => [v, ...(l.pagineRecenti || []).filter((x) => x.file !== v.file || x.pagina !== v.pagina)].slice(0, max);
-    return { risolvi, daIndice, conferma, firma, idLibro, intervalli, normalizza, paginaCitata, copertura, recenti };
+    const numeri = (l, iv) => [...new Set(iv.flatMap(x => {
+            const b = ((l.pdf.find(f => f.nome === x.file) || {}).segmentoDa || 1) - 1;
+            return Array.from({ length: x.a - x.da + 1 }, (_, i) => b + x.da + i);
+        }))].sort((a, b) => a - b);
+    return { risolvi, daIndice, conferma, firma, idLibro, intervalli, normalizza, paginaCitata, copertura, recenti, numeri };
 })();
 
 const FontiStudioUI = (() => {
@@ -724,6 +744,24 @@ const FontiStudioUI = (() => {
                 if (vecchie.length)
                     storico.appendChild(h('details', null, h('summary', null, 'Edizioni precedenti (' + vecchie.length + ')'), ...vecchie.map(x => h('p.piccolo', null, x.ultima.file + ' · ultima pagina PDF ' + x.ultima.pagina + ' · ' + x.segnalibri.length + ' segnalibri conservati; pagine da riconfermare per la nuova edizione.'))));
             }
+            const ns = FontiStudio.numeri(l, r.intervalli), entra = h('button.btn.neutro.lz-entra', { hidden: !!opz.soloFonte || !IA.unaChiave, onclick: () => lz() }), scrivi = () => {
+                const x = Stato.tutti('lezione').find(y => !y.deleted && y.fileId === l.id && y.schermate?.length && y.pagine.join() === ns.join());
+                entra.textContent = x ? 'Riprendi la lezione · ' + (x.pos + 1) + ' di ' + x.schermate.length : 'Lezione con Wind';
+            };
+            scrivi();
+            const lz = (o = {}) => void (async () => {
+                try {
+                    await registra();
+                    await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined');
+                    if (!valido())
+                        return;
+                    const d = await Banca.scheda(pk, m, micro, scheda, true).catch(() => null);
+                    await Lezione.daStudia(l, ns, scheda, d?.focus, { ...o, alChiudi: scrivi });
+                }
+                catch (e) {
+                    messaggio(e);
+                }
+            })();
             note.append(h('h2', null, scheda.titolo), num, ...(opz.citazione ? [h('p.piccolo', null, 'Pagina citata · ' + opz.citazione.libro + ' · ' + opz.citazione.pagina)] : []), h('div.bottoni', null, h('button.chip', { 'aria-label': 'Pagina precedente', onclick: () => { i = Math.max(0, i - 1); void mostra().catch(messaggio); } }, '←'), h('button.chip', { 'aria-label': 'Pagina successiva', onclick: () => { i = Math.min(pagine.length - 1, i + 1); void mostra().catch(messaggio); } }, '→'), segna), h('div.chips', null, h('button.chip', { 'aria-label': 'Riduci zoom PDF', onclick: () => { zoom = Math.max(0.5, zoom - 0.25); void mostra().catch(messaggio); } }, '−'), h('button.chip', { 'aria-label': 'Aumenta zoom PDF', onclick: () => { zoom = Math.min(3, zoom + 0.25); void mostra().catch(messaggio); } }, '+')), h('label.piccolo', null, letta, ' Pagina letta'), statoPag, links, h('details', null, h('summary', null, 'Ultime pagine'), ultime), origine, ...(!opz.citazione ? [strumentiIndice()] : []), h('details', null, h('summary', null, 'Testo estratto'), testo), h('button.btn', { hidden: !!opz.soloFonte, onclick: async () => {
                     try {
                         await registra();
@@ -736,7 +774,8 @@ const FontiStudioUI = (() => {
                     catch (e) {
                         messaggio(e);
                     }
-                } }, 'Verifica quello che hai studiato'), h('button.btn-testo', { onclick: () => apriAppunto(undefined, { titolo: scheda.titolo + ' · PDF ' + pagine[i].pagina, testo: 'Fonte: ' + l.nome + ' · ' + pagine[i].file + ' · PDF ' + pagine[i].pagina + '\n', sub: m + micro.split('.').slice(0, 2).join('.'), subMano: 1 }) }, 'Appunto da questa pagina'), h('button.btn-testo', { hidden: !!opz.citazione, onclick: () => { prepara(true); } }, 'Rivedi le pagine'), storico, stato, retry);
+                } }, 'Verifica quello che hai studiato'), lungo(entra, () => [{ t: 'Livello semplice', ic: 'documento', f: () => lz({ livello: 'breve' }) },
+                { t: 'Livello dettagliato', ic: 'libri', f: () => lz({ livello: 'dettagliata' }) }, { t: 'Ricomincia dal primo concetto', ic: 'ripeti', f: () => lz({ inizio: true }) }, { t: 'Ascolta la lezione', ic: 'altoparlante', f: () => lz({ ascolta: true }) }], 'Lezione con Wind'), h('button.btn-testo', { onclick: () => apriAppunto(undefined, { titolo: scheda.titolo + ' · PDF ' + pagine[i].pagina, testo: 'Fonte: ' + l.nome + ' · ' + pagine[i].file + ' · PDF ' + pagine[i].pagina + '\n', sub: m + micro.split('.').slice(0, 2).join('.'), subMano: 1 }) }, 'Appunto da questa pagina'), h('button.btn-testo', { hidden: !!opz.citazione, onclick: () => { prepara(true); } }, 'Rivedi le pagine'), storico, stato, retry);
             if (opz.soloFonte) {
                 const comandi = note.querySelector('.bottoni'), altri = h('details.fonti-comandi', null, h('summary', null, 'Strumenti e pagine del libro'));
                 for (const el of Array.from(note.children))

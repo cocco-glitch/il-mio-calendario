@@ -3,12 +3,17 @@ const AdattaPiano = (() => {
     const GIORNI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
     const voci = (p) => p.giorni.flatMap(g => g.voci.map(v => ({ v, g })));
     function minutiPerVoce() {
-        const m = new Map();
+        const m = new Map(), timer = new Set();
         for (const s of Stato.tutti('sessione'))
-            if (!s.deleted && s.k)
+            if (!s.deleted && s.k) {
                 m.set(s.k, (m.get(s.k) || 0) + (+s.minuti || 0));
+                timer.add(s.k + '|' + s.data);
+            }
+        if (typeof Uso !== 'undefined')
+            Uso.perVoce(timer).forEach((x, k) => m.set(k, (m.get(k) || 0) + x));
         return m;
     }
+    const usoPronto = () => caricaChunk('uso.js', () => typeof Uso !== 'undefined').catch(() => undefined);
     const dataFatta = (k, d) => { const x = Studio.prog('step-' + k); return x && x.data || d; };
     function stato(p, reali = minutiPerVoce()) {
         let prev = 0, real = 0;
@@ -45,7 +50,7 @@ const AdattaPiano = (() => {
         return { fatti, ritmo, misurati: prev };
     }
     async function ricalcola(p, v0, dl) {
-        await Studio.pronto();
+        await Promise.all([Studio.pronto(), usoPronto()]);
         const oggiV = ymd(new Date()), dlo = dl && p.deload, oggi = dlo ? dlo.fino : oggiV, s = stato(p), rev = (p.rev || 0) + 1, vb = v0 || p.vincoliAI;
         if (dlo)
             for (const { v, g } of voci(p))
@@ -183,7 +188,8 @@ const AdattaPiano = (() => {
                 return false;
             } });
     }
-    function dopoTimer(k, minuti) {
+    async function dopoTimer(k, minuti, lez) {
+        await usoPronto();
         const p = Studio.pkPiani().find(x => PianiAI.eAI(x) && x.giorni.some(g => g.voci.some(v => v.k === k)));
         const v = p && voci(p).map(x => x.v).find(x => x.k === k);
         if (!p || !v || v.speciale)
@@ -192,7 +198,13 @@ const AdattaPiano = (() => {
         const chiudiCon = (finita) => {
             const m = Math.round(parseFloat(campo.value) || 0);
             const s = Stato.tutti('sessione').filter(x => !x.deleted && x.k === k).sort((x, y) => x.inizio < y.inizio ? 1 : -1)[0];
-            if (s && m > 0 && m !== s.minuti) {
+            if (lez) {
+                if (m > 0 && m !== minuti) {
+                    const d = new Date();
+                    Stato.salva({ id: 'ses-' + uid(), type: 'sessione', updatedAt: 0, data: ymd(d), inizio: dtStr(d), minuti: m, k, titolo: v.t });
+                }
+            }
+            else if (s && m > 0 && m !== s.minuti) {
                 s.minuti = m;
                 Stato.salva(s);
             }
@@ -207,7 +219,7 @@ const AdattaPiano = (() => {
             else if (typeof disegna === 'function')
                 disegna();
         };
-        const sh = foglio({ titolo: 'Fine sessione', corpo: h('div.modulo', null, h('p', null, v.t), h('div.tenue.piccolo', null, 'Previsti ' + v.min + ' min. Correggi i minuti se il timer non torna.'), riga('Minuti studiati', campo), h('div.bottoni', null, h('button.btn', { onclick: () => chiudiCon(true) }, '✓ Finita'), h('button.btn.neutro', { onclick: () => chiudiCon(false) }, 'Non ancora'))) });
+        const sh = foglio({ titolo: 'Fine sessione', corpo: h('div.modulo', null, h('p', null, v.t), h('div.tenue.piccolo', null, 'Previsti ' + v.min + ' min. ' + (lez ? 'Minuti attivi di oggi nella lezione: correggili se non tornano.' : 'Correggi i minuti se il timer non torna.')), riga('Minuti studiati', campo), h('div.bottoni', null, h('button.btn', { onclick: () => chiudiCon(true) }, '✓ Finita'), h('button.btn.neutro', { onclick: () => chiudiCon(false) }, 'Non ancora'))) });
     }
     const copertura = (p) => { void chiedi('Copertura del piano', [{ testo: 'Ho capito', valore: 'ok' }], (p.avvisiCopertura || []).join('\n')); };
     function programma(p) {
@@ -224,5 +236,5 @@ const AdattaPiano = (() => {
             disegna();
         }
     }
-    return { stato, ricalcola, modifica, dopoTimer, livelloPerOre, copertura, programma, elimina, configPer, guardia, conAvvisi, PERS_VOCE };
+    return { stato, minuti: () => usoPronto().then(minutiPerVoce), ricalcola, modifica, dopoTimer, livelloPerOre, copertura, programma, elimina, configPer, guardia, conAvvisi, PERS_VOCE };
 })();

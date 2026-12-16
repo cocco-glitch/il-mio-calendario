@@ -84,41 +84,6 @@ const Backup = (() => {
             avviso('Scaricati 2 file: «' + nome + '» (carte base) e «' + nome + ' (completamento)» da importare in Anki con il tipo «Cloze».');
         return (base.length || !buchi.length ? 1 : 0) + (buchi.length ? 1 : 0);
     }
-    function problemi() {
-        const extra = () => 'Salvataggio: ' + DB.modo + (IA.rigaDiagnostica() ? ' · AI: ' + IA.rigaDiagnostica() : '');
-        const pre = h('pre.registro-anteprima', { tabindex: '0', 'aria-label': 'Anteprima del registro' });
-        const aggiorna = () => { pre.textContent = Registro.testo(extra()); };
-        aggiorna();
-        const condividi = async () => {
-            const t = Registro.testo(extra());
-            if (navigator.share)
-                try {
-                    await navigator.share({ text: t });
-                    return;
-                }
-                catch (e) {
-                    if (e.name === 'AbortError')
-                        return;
-                }
-            copia();
-        };
-        const copia = () => navigator.clipboard.writeText(Registro.testo(extra())).then(() => avviso('Registro copiato: incollalo nel messaggio.'), () => avviso('Non riesco a copiarlo: usa «Scarica .txt».'));
-        const scarica = () => {
-            const a = h('a', { href: URL.createObjectURL(new Blob([Registro.testo(extra())], { type: 'text/plain' })), download: 'registro-calendario-' + ymd(oggi()) + '.txt' });
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-        };
-        const svuota = async () => {
-            if (await chiedi('Svuotare il registro?', [{ testo: 'Svuota', valore: 'si', pericolo: true }], 'Problemi e ultime azioni registrati su questo dispositivo verranno cancellati.') !== 'si')
-                return;
-            Registro.svuota();
-            aggiorna();
-            avviso('Registro svuotato.');
-        };
-        foglio({ titolo: 'Problemi tecnici', senzaBozza: true, corpo: h('div', null, h('p.tenue.piccolo', null, 'Errori e ultime azioni di questo dispositivo. Non contiene testi, appunti o chiavi: restano qui finché non li condividi tu.'), pre, h('div.bottoni.registro-azioni', null, h('button.btn', { type: 'button', onclick: () => void condividi() }, 'Condividi'), h('button.btn.neutro', { type: 'button', onclick: copia }, 'Copia'), h('button.btn.neutro', { type: 'button', onclick: scarica }, 'Scarica .txt'), h('button.btn.neutro', { type: 'button', onclick: () => void svuota() }, 'Svuota'))) });
-    }
     async function cancellaQui() {
         const s = await chiedi('Cancellare i dati da questo dispositivo?', [{ testo: 'Esporta prima il backup', valore: 'bk' }, { testo: 'Cancella i dati', valore: 'via', pericolo: true }], 'Senza Google Drive eventi, appunti, flashcard, quiz e piani sono solo qui: si perdono. Esporta prima il backup per tenerli.');
         if (s === 'bk')
@@ -128,5 +93,5 @@ const Backup = (() => {
             location.reload();
         }
     }
-    return { esporta, importa, riepilogo, esportaMazzo, problemi, cancellaQui };
+    return { esporta, importa, riepilogo, esportaMazzo, cancellaQui };
 })();

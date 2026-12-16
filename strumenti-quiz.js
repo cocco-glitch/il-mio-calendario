@@ -386,23 +386,9 @@ const Centro = (() => {
         return st + ' · ' + (x.fonte === 'indice' ? 'pagine dall’indice' : 'pagine trovate nel testo') + ': p. ' + p.stampDa + (p.stampA !== null && p.stampA !== p.stampDa ? '–' + p.stampA : '') + ' (' + pdf + ')'
             + (x.copertura.stato === 'da_verificare' ? ' — un solo segnale: verifica le citazioni dopo l’import' : '');
     }
-    const VUOTE = new Set(['quale', 'quali', 'della', 'delle', 'degli', 'dello', 'nella', 'nelle', 'negli', 'nello', 'dalla', 'dalle', 'dagli', 'dallo',
-        'sulla', 'sulle', 'sugli', 'sullo', 'questo', 'questa', 'questi', 'queste', 'quello', 'quella', 'quelli', 'quelle', 'viene', 'vengono', 'essere',
-        'tramite', 'attraverso', 'durante', 'mentre', 'anche', 'ancora', 'sempre', 'perché', 'quando', 'quanto', 'quanti', 'seguenti', 'seguente',
-        'corretta', 'corretto', 'affermazione', 'risposta', 'funzione', 'principale', 'rispetto', 'possono', 'perche']);
     function paroleChiave(q) {
         const o = Array.isArray(q.opzioni) ? q.opzioni : [], e = q.esatta;
-        const giusta = typeof e === 'number' && typeof o[e] === 'string' ? o[e] : '';
-        const out = [];
-        for (const w of (String(q.domanda || '') + ' ' + giusta).split(/[^\p{L}\p{N}]+/u)) {
-            const l = w.toLowerCase();
-            if (!(l.length >= 5 || /^\p{Lu}{2,}$/u.test(w)) || VUOTE.has(l) || out.includes(l))
-                continue;
-            out.push(l);
-            if (out.length === 8)
-                break;
-        }
-        return out;
+        return MappaPagine.parole(String(q.domanda || '') + ' ' + (typeof e === 'number' && typeof o[e] === 'string' ? o[e] : ''));
     }
     const verificabile = (m) => !!m && m.fonte !== 'nessuna' && m.tratti.length > 0;
     function pagineDaLeggere(qs, m) {
@@ -2099,9 +2085,22 @@ const CodaQuizQualita = (() => {
             materia: testo(l.specifica.materia) || 'Studio', cosa: 'coda del piano', pianoId, uid, codaId: l.id, fonti: fonte ? [{ id: testo(l.specifica.fileId) || fonte, nome: fonte,
                     pagine: l.specifica.pagineDa ? String(l.specifica.pagineDa) + '–' + String(l.specifica.pagineA) : '' }] : [], domande, creato: prima?.creato || new Date().toISOString(),
             modelli: [...new Set((l.checkpoint || []).map(c => c.modello).filter(Boolean))], scartate: 0, misure: (l.checkpoint || []).flatMap(c => c.misure || []) });
+        if (l.specifica.carte && typeof FineQuiz !== 'undefined')
+            carteUnita(pianoId, uid, testo(l.specifica.argomento).split(' · ')[0] || uid, domande);
         return l.innestoId === id ? l : CodaQuiz.segnaInnesto(l.account, l.id, id);
     }
-    return { firma, gemella, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita };
+    const mazzoUnita = (pianoId, uid) => mazzoPiano(pianoId, uid);
+    function carteUnita(pianoId, uid, titolo, domande) {
+        const c = FineQuiz.daPronte(domande), pa = mazzoUnita(pianoId), id = mazzoUnita(pianoId, uid), vivo = (k) => !!Stato.prendi(k) && !Stato.prendi(k).deleted;
+        if (!c.length)
+            return;
+        if (!vivo(pa))
+            Carte.nuovoMazzo(Studio.pkPiani().find(x => x.id === pianoId)?.titolo || 'Piano', undefined, { id: pa });
+        if (!vivo(id))
+            Carte.nuovoMazzo(titolo, pa, { id });
+        Carte.riempi(id, c.map(x => ({ f: x.f, r: x.r, tag: 'quiz' })));
+    }
+    return { firma, gemella, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, mazzoUnita };
 })();
 
 const CodaQuizRunner = (() => {
@@ -2118,7 +2117,7 @@ const CodaQuizRunner = (() => {
             argomento: compatta(o && o.argomento || '') || undefined, step: compatta(o && o.step || '') || undefined,
             microstep: compatta(o && o.microstep || '') || undefined, codiceMateria: compatta(o && o.codiceMateria || '').toUpperCase() || undefined,
             archetipo: compatta(o && o.archetipo || '') || undefined, maxPerBatch: intero(o && o.maxPerBatch, 1, 8, LOTTO_DOMANDE),
-            maxCaratteriFonte: intero(o && o.maxCaratteriFonte, 2000, 24000, 12000), categoria: CategoriaQuiz.valida(o && o.categoria || CategoriaQuiz.attuale()), ...(o && o.pianoId ? { pianoId: compatta(o.pianoId).slice(0, 80) } : {}) };
+            maxCaratteriFonte: intero(o && o.maxCaratteriFonte, 2000, 24000, 12000), categoria: CategoriaQuiz.valida(o && o.categoria || CategoriaQuiz.attuale()), ...(o && o.pianoId ? { pianoId: compatta(o.pianoId).slice(0, 80) } : {}), ...(o && o.carte ? { carte: true } : {}) };
     }
     function pagineTesto(testo, max = 5000) {
         const ps = String(testo || '').replace(/\r/g, '').split(/\n\s*\n/).map(compatta).filter(Boolean), out = [];
@@ -2688,7 +2687,7 @@ const CodaQuizUI = (() => {
         const quantita = h('input', { type: 'number', min: '1', max: '200', value: '30', inputmode: 'numeric', 'aria-label': 'Numero di domande' });
         const modalita = h('select', { 'aria-label': 'Modalità quantità quiz' }, h('option', { value: 'auto' }, 'Automatica'), h('option', { value: 'manuale' }, 'Totale manuale'));
         const intensita = h('select', { 'aria-label': 'Intensità quantità quiz' }, h('option', { value: '1' }, 'Leggera'), h('option', { value: '2' }, 'Normale'), h('option', { value: '3' }, 'Intensa'));
-        intensita.value = '2';
+        intensita.value = o.intensita || '2';
         const proposta = h('div.centro-nota', { role: 'status', 'aria-live': 'polite', 'data-piano-quantita': '' }, 'Indica uno o più microstep e calcola la proposta.');
         const testo = h('textarea', { rows: '8', placeholder: 'Incolla appunti o testo del libro…', 'aria-label': 'Testo da cui generare il quiz' });
         const pdf = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, 'aria-label': 'Uno o più PDF testuali da cui generare il quiz' });
@@ -2700,19 +2699,21 @@ const CodaQuizUI = (() => {
         guidaChiavi.addEventListener('click', () => { setTimeout(statoAI, 400); setTimeout(statoAI, 4000); });
         guidaChiavi.addEventListener('toggle', () => { if (guidaChiavi.open && (!navigator.webdriver || window.__aiutiAuto))
             setTimeout(() => conAiuti(() => Aiuti.uno('chiaviai'), true), 500); });
-        const esame = !!o.tutte;
+        const giorno = !!(o.unita && o.unita.length), scelte = new Set(o.unita || []), esame = !!o.tutte || giorno;
         const hud = h('section.cq-hud', { 'data-avanzamento': '', hidden: true });
         const avanzate = h('details.cq-avanzate', { 'data-avanzate': '' }, h('summary', null, 'Avanzate: stato dell’AI, coda ed errori'));
         let fase = 0, faseUnita = '', attesaFino = 0, inizioLotto = 0, hudVisto = false;
         const tempiLotto = [];
-        const FASI = ['Leggo il libro', 'Scrivo', 'Controllo', 'Pronti'];
+        const FASI = ['Leggo il libro', 'Scrivo', 'Controllo', ...(o.carte ? ['Flashcard'] : []), 'Pronti'];
         const segnaFase = (txt) => { fase = /Scrivo|Rigenero/.test(txt) ? 1 : /Controll|Revision/.test(txt) ? 2 : fase; };
         const titoloLavoro = (l) => { const id = String(l.specifica.microstep || ''); return unitaPiano.get(id)?.titolo || String(l.specifica.argomento || id || 'unità'); };
         function disegnaHud(lavori) {
             if (!esame)
                 return;
-            const pid = pianoScelto ? pianoScelto.id : '', ls = lavori.filter(l => pid && l.specifica.pianoId === pid);
+            const pid = pianoScelto ? pianoScelto.id : '', ls = lavori.filter(l => pid && l.specifica.pianoId === pid && (!giorno || scelte.has(String(l.specifica.microstep || ''))));
             hud.hidden = !ls.length;
+            if (giorno)
+                stato.hidden = !hud.hidden && !/^Generazione interrotta/.test(stato.textContent || '');
             if (!ls.length)
                 return;
             if (!hudVisto) {
@@ -2728,7 +2729,7 @@ const CodaQuizUI = (() => {
             const finito = !attivi.length, ora = Date.now(), inAttesa = !finito && attesaFino > ora;
             const corrente = ls.find(l => l.stato === 'in_esecuzione') || attivi[0];
             const nomeUnita = faseUnita || (corrente ? titoloLavoro(corrente) : '');
-            const fa = finito ? 3 : fase, C = 540.4, quota = tot ? pronte / tot : 0;
+            const fa = finito ? FASI.length - 1 : fase, C = 540.4, quota = tot ? pronte / tot : 0;
             hud.className = 'cq-hud' + (finito && !pausa.length && !mancanti.length ? ' fatto' : '');
             const svg = '<svg class="anello" width="180" height="180" viewBox="0 0 200 200" role="img" aria-label="' + pronte + ' di ' + tot + ' domande pronte">' +
                 '<circle class="fondo" cx="100" cy="100" r="86" fill="none" stroke-width="14"/>' +
@@ -2738,7 +2739,7 @@ const CodaQuizUI = (() => {
             const restano = tot - pronte, lotti = Math.ceil(restano / 5), media = tempiLotto.length ? tempiLotto.reduce((a, b) => a + b, 0) / tempiLotto.length : 0;
             const minuti = media && lotti ? Math.max(1, Math.round(media * lotti / 60000)) : 0;
             const msg = finito && mancanti.length ? mancanti.length + ' unità ancora senza quiz · ' + pronte + (pronte === 1 ? ' domanda pronta' : ' domande pronte')
-                : finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità da completare' : ' unità da completare') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
+                : finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità da completare' : ' unità da completare') : giorno ? 'Pronti: ' + pronte + ' domande' + (o.carte ? ' e ' + nCarte(pid, ls) + ' flashcard' : '') + ' su ' + ls.length + (ls.length === 1 ? ' argomento' : ' argomenti') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
                     : inAttesa ? 'In pausa breve' : quota >= 0.85 ? 'Quasi fatto: controllo le ultime ' + restano
                         : (fa === 1 ? 'Sto scrivendo le domande su «' : fa === 2 ? 'Controllo le domande su «' : 'Leggo le pagine di «') + nomeUnita + '»';
             const msg2 = finito && mancanti.length ? 'Le unità con i quiz si studiano già; quelle mancanti usano solo le loro pagine.'
@@ -2760,6 +2761,7 @@ const CodaQuizUI = (() => {
                         x.push(await CodaQuiz.riprendi(account, l.id, ora)); void esegui(x[0]); } }, 'Riprova le unità in pausa') : null,
                 finito ? h('button.btn' + (pausa.length || mancanti.length ? '.neutro' : ''), { type: 'button', onclick: () => chiudiFoglio() }, 'Torna al piano') : null].filter(Boolean));
         }
+        const nCarte = (pid, ls) => { const m = new Set(ls.map(l => CodaQuizQualita.mazzoUnita(pid, String(l.specifica.microstep || '')))); return Carte.carte().filter(c => !c.deleted && m.has(c.mazzo)).length; };
         function generaMancanti(ids) {
             elencoUnita.querySelectorAll('input[type=checkbox]').forEach(c => { c.checked = ids.includes(c.value); });
             sincronizzaUnita();
@@ -2820,7 +2822,7 @@ const CodaQuizUI = (() => {
             if (!materia.value)
                 materia.value = nomeMateria(pianoScelto.vincoliAI.materiaCodice) || pianoScelto.vincoliAI.materiaCodice;
             const oggi = ymd(new Date()), prossime = lista.filter(x => !x.primaData || x.primaData >= oggi).slice(0, LIMITE_UNITA).map(x => x.micro.id);
-            const pre = new Set(tutte ? lista.map(x => x.micro.id) : prossime.length ? prossime : lista.slice(0, LIMITE_UNITA).map(x => x.micro.id));
+            const pre = new Set(giorno ? [...scelte] : tutte ? lista.map(x => x.micro.id) : prossime.length ? prossime : lista.slice(0, LIMITE_UNITA).map(x => x.micro.id));
             const data = (d) => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : 'non in calendario';
             elencoUnita.append(h('p.piccolo.tenue', null, lista.length + ' unità nel piano, in ordine di calendario. Ogni unità diventa un lavoro che usa solo le sue pagine.'), h('div.chips', null, h('button.chip', { type: 'button', onclick: () => { elencoUnita.querySelectorAll('input[type=checkbox]').forEach(c => { c.checked = true; }); sincronizzaUnita(); } }, 'Tutte'), h('button.chip', { type: 'button', onclick: () => { elencoUnita.querySelectorAll('input[type=checkbox]').forEach(c => { c.checked = false; }); sincronizzaUnita(); } }, 'Nessuna')), h('div', { style: 'max-height:14em;overflow:auto' }, ...lista.map(x => h('label.piccolo', { style: 'display:block' }, h('input', { type: 'checkbox', value: x.micro.id, checked: pre.has(x.micro.id), onchange: sincronizzaUnita }), ' ' + x.titolo + (x.micro.pagine0 ? ' · ' + pagTesto(x.micro.pagine0[0], x.micro.pagine0[1]) : '') + ' · ' + data(x.primaData)))));
             sincronizzaUnita();
@@ -2841,7 +2843,7 @@ const CodaQuizUI = (() => {
             return pianoQuantita;
         }
         const calcolaBtn = h('button.chip', { type: 'button', 'aria-label': 'Calcola proposta quantità', onclick: calcolaProposta }, 'Calcola proposta');
-        const opzioni = () => ({ quantita: Number(quantita.value), materia: materia.value, argomento: argomento.value, step: step.value, microstep: idsMicrostep()[0] || microstep.value, categoria: CategoriaQuiz.attuale(), ...(pianoScelto ? { pianoId: pianoScelto.id } : {}) });
+        const opzioni = () => ({ quantita: Number(quantita.value), materia: materia.value, argomento: argomento.value, step: step.value, microstep: idsMicrostep()[0] || microstep.value, categoria: CategoriaQuiz.attuale(), ...(pianoScelto ? { pianoId: pianoScelto.id } : {}), ...(o.carte ? { carte: true } : {}) });
         const sospesa = (r) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
         const GIRI = 3;
         function codaRivedere(l) {
@@ -3112,23 +3114,32 @@ const CodaQuizUI = (() => {
         const riassunto = h('summary'), testoQta = () => { riassunto.textContent = 'Quantità: ' + (modalita.value === 'manuale' ? quantita.value + ' domande' : 'automatica') + ', ' + intensita.selectedOptions[0].text.toLowerCase(); };
         [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta));
         testoQta();
-        const corpo = h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'), h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano, h('div.chips', null, materia.el, argomento), aMano, ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], qta[1], proposta, qta[2]]), senza, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
-        if (esame) {
+        const corpo = giorno ? h('div', null, hud, guidaChiavi, stato, h('div', { hidden: true }, elenco)) : h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'), h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano, h('div.chips', null, materia.el, argomento), aMano, ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], qta[1], proposta, qta[2]]), senza, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
+        if (esame && !giorno) {
             avanzate.open = true;
             avanzate.append(aiRiga, stato, h('h3', null, 'Coda locale'), elenco);
             corpo.prepend(hud);
         }
-        const fg = foglio({ titolo: 'Genera quiz in app', corpo, allaChiusura: () => { clearTimeout(ripresa); CodaQuiz.sveglia('foglio', false); setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 300); } });
+        const fg = foglio({ titolo: giorno ? 'Prepara la giornata' : 'Genera quiz in app', corpo, allaChiusura: () => { clearTimeout(ripresa); CodaQuiz.sveglia('foglio', false); setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 300); } });
         chiudiFoglio = fg.chiudi;
         fg.segnale.addEventListener('abort', () => acFoglio.abort());
-        if (pilotaOn() && (!navigator.webdriver || window.__aiutiAuto))
+        if (!giorno && pilotaOn() && (!navigator.webdriver || window.__aiutiAuto))
             setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
         const pre = o.pianoId && pianiAI().some(p => p.id === o.pianoId) ? o.pianoId : (pianiAI()[0] || { id: '' }).id;
         if (pre) {
             sceltaPiano.value = pre;
             mostraPiano(pre, !!o.tutte && pre === o.pianoId);
         }
-        CodaQuiz.recuperaInterrotti(account).then(disegna).catch(e => { stato.textContent = String(e); });
+        CodaQuiz.recuperaInterrotti(account).then(disegna).then(async () => {
+            if (!giorno || !pianoScelto)
+                return;
+            const L = (await CodaQuiz.lista(account)).filter(l => diCoda(l) && l.specifica.pianoId === pianoScelto.id), con = new Set(L.map(l => String(l.specifica.microstep || '')));
+            const manc = [...scelte].filter(id => unitaPiano.has(id) && !con.has(id)), a = L.find(l => scelte.has(String(l.specifica.microstep || '')) && ['in_coda', 'in_esecuzione'].includes(l.stato));
+            if (manc.length)
+                generaMancanti(manc);
+            else if (a)
+                void esegui(a);
+        }).catch(e => { stato.textContent = String(e); });
     }
     let sottofondo = false, ripresaPiani = 0;
     async function prosegui() {

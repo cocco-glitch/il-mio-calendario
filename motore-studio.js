@@ -712,7 +712,15 @@ const FineQuiz = (() => {
         r.push('', '## Con parole mie', '');
         return pul(r.join('\n'));
     }
-    return { candidati, perDomanda, proposta, unisci, automatiche, cornell, nota, MODELLI_NOTA, taglia, AUTO_MAX };
+    const OPZIONI = /\b(?:seguent[ei]|following|precedenti|above|tranne|eccetto|except|affermazion[ei]|statements?|opzion[ei]|options?|alternativ[ae]|true or false|vero o falso)\b|\b(?:quale|quali|which|what)\b[^?]{0,80}\b(?:non|not)\b/i;
+    function daPronte(d) {
+        const sp = (x) => taglia(Array.isArray(x.e) ? x.e.join(' ') : String(x.e || x.spiegazione || ''), MAX_R);
+        return d.flatMap(x => {
+            const g = x.t === 'mcq' ? (x.o || [])[0] : x.t === 'fill' ? x.show || (x.a || [])[0] : '';
+            return g && !(x.t === 'mcq' && (OPZIONI.test(x.q) || OPZIONI.test(g))) ? [{ qid: x.id, f: una(x.q), r: una(g) + (sp(x) ? '\n\n' + sp(x) : '') }] : [];
+        });
+    }
+    return { candidati, perDomanda, proposta, unisci, automatiche, cornell, nota, MODELLI_NOTA, taglia, AUTO_MAX, daPronte };
 })();
 
 const FineQuizUI = (() => {
@@ -723,8 +731,9 @@ const FineQuizUI = (() => {
     }
     const mazzoDi = (id) => Carte.mazzoErrori(id);
     function esiste(id) {
-        const idM = mazzoDi(id);
-        return (q, c) => { const x = cartaDi(idM, q, c); return !!x; };
+        const idM = mazzoDi(id), n = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        const piano = new Set(Carte.carte().filter(x => !x.deleted && x.mazzo.startsWith('mz-pg-')).map(x => n(x.f)));
+        return (q, c) => !!cartaDi(idM, q, c) || (!c || c.tipo !== 'illusione') && piano.has(n(q));
     }
     function cartaDi(idM, q, c) { const x = Stato.prendi(Carte.idErrore(idM, q, c && c.chiave)); return x && !x.deleted ? x : null; }
     const crea = (id, l) => Carte.daErrori(l.map(c => ({ schedaId: id, q: c.q, giusta: c.r, f: c.f, r: c.r, tag: c.tipo, qid: c.qid || undefined,
@@ -903,7 +912,7 @@ const FineQuizUI = (() => {
         const el = h('section.finequiz', { 'aria-label': 'Consolida' }, h('div', null, h('b', null, '✨ Consolida: ' + pezzi.join(' · '))), p.gia ? h('div.tenue.piccolo', null, p.gia + (p.gia === 1 ? ' è già tra le tue carte: non la duplico.' : ' sono già tra le tue carte: non le duplico.')) : null, h('div.finequiz-opzioni', null, p.opzioni.map(s => h('button.btn' + (s === p.consiglio ? '' : '.neutro'), { type: 'button', 'data-fine': s, onclick: () => esegui(s, id, r, p, el) }, h('b', null, NOMI[s]), h('span.piccolo', null, ' · ' + SOTTO[s])))), p.consiglio ? h('button.btn-testo', { type: 'button', 'data-fine': 'app', onclick: () => { const s = p.consiglio; esegui(s, id, r, p, el); el.prepend(h('div.tenue.piccolo', null, '✨ Scelta dell\'app: ' + NOMI[s] + ' — ' + p.perche)); } }, '✨ Lascia decidere all\'app') : null, p.consiglio ? h('div.tenue.piccolo', null, 'Consiglio: ' + NOMI[p.consiglio] + ' — ' + p.perche) : null, riga);
         inserisci(box, el);
     }
-    return { dopo, apriNota };
+    return { dopo, apriNota, esiste };
 })();
 
 const IndicePagine = (() => {
@@ -1236,7 +1245,7 @@ const PadronanzaUI = (() => {
         sk.replaceWith(arrivato(stato));
         arrivato(ul);
         stato.textContent = buchi ? '⚠️ ' + buchi + (buchi === 1 ? ' concetto da sistemare' : ' concetti da sistemare') + ' su ' + righe.filter(x => !x.ripiego).length : '✔ Ogni concetto ha domande sufficienti ed è verificato';
-        const azione = (x) => h('span.chips', null, (x.buco === 'senza_domande' || x.buco === 'poche_domande') && ai ? h('button.btn.neutro', { 'aria-label': 'Domande AI per ' + x.etichetta, onclick: () => AIGen.avvia(t.pk, t.m, t.micro, t.s) }, '🤖 Domande AI') : null, x.domande && x.buco !== 'senza_pagine' && x.p.stato !== 'consolidato' ? h('button.btn.neutro', { 'aria-label': 'Verifica ' + x.etichetta, onclick: () => void VerificaConcetti.avvia(t.s.id, [x.etichetta]) }, '🧩 Verifica') : null);
+        const azione = (x) => h('span.chips', null, (x.buco === 'senza_domande' || x.buco === 'poche_domande') && ai ? h('button.btn.neutro', { 'aria-label': 'Domande AI per ' + x.etichetta, onclick: () => AIGen.avvia(t.pk, t.m, t.micro, t.s) }, '🤖 Domande AI') : null, x.domande && x.buco !== 'senza_pagine' && x.p.stato !== 'consolidato' ? h('button.btn.neutro', { 'aria-label': 'Verifica ' + x.etichetta, onclick: () => void VerificaConcetti.avvia(t.s.id, [x.etichetta]) }, '🧩 Verifica') : null, x.p.stato.startsWith('da_') ? h('button.btn.neutro', { 'aria-label': 'A lezione con Wind su ' + x.etichetta, onclick: () => conLezione('perConcetto', t.s, x.etichetta, b.focus) }, 'A lezione') : null);
         ul.replaceWith(h('ul.pad-concetti.pad-matrice', { 'aria-label': 'Matrice dei concetti di ' + t.s.titolo }, righe.map(x => h('li', null, h('span', { style: { color: x.p.stato === 'non_verificato' ? 'var(--tenue)' : COL[x.p.stato] }, 'aria-hidden': 'true' }, ICO[x.p.stato] + ' '), h(x.ripiego ? 'span.tenue' : 'strong', null, x.etichetta), h('div.tenue.piccolo', null, 'Pagine: ' + (x.pagine.length ? x.pagine.join(' · ') : 'nessuna') + ' · Domande: ' + x.domande
             + ' · ' + Concetti.NOMI[x.p.stato] + (x.p.stato !== 'non_verificato' ? ' (' + x.p.motivo + ')' : '')), ((r) => r ? h('button.btn-testo', { type: 'button', 'aria-label': 'Apri la pagina del libro per ' + x.etichetta, onclick: () => void pagina(r) }, '📖 Apri pagina ' + r.pagina) : null)(rif(x)), x.buco ? h('div.riga-tra.piccolo', null, h('span', null, '⚠️ ' + BUCO[x.buco]), azione(x)) : null))));
     }

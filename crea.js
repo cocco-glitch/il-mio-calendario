@@ -7,7 +7,7 @@ const Crea = (() => {
         ['mappe', 'Mappa', 'Rettangoli e legami: li scrivi tu'],
     ];
     function fonti(cosa, d) {
-        const piani = d.piani.map(p => ({ k: 'piano', id: p.id, titolo: p.titolo, sotto: 'Tutte le unità, con pagine e livelli' }));
+        const piani = d.piani.map(p => ({ k: 'piano', id: p.id, titolo: p.titolo, sotto: 'Scegli giornate o argomenti, con le flashcard' }));
         const libri = d.libri.map(l => ({ k: 'libro', id: l.id, titolo: l.nome, sotto: 'Libro della Biblioteca · ' + l.materia }));
         if (d.altri)
             libri.push({ k: 'altro', titolo: 'Un altro libro…', sotto: 'Tutta la Biblioteca' });
@@ -59,7 +59,7 @@ const Crea = (() => {
         }
         if (cosa === 'quiz') {
             if (f.k === 'piano')
-                conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: f.id }));
+                conGiornata(f.id);
             else if (f.k === 'libro' && libro)
                 CreaQuiz.perLibro(libro);
             else if (f.k === 'importa')

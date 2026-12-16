@@ -1,10 +1,11 @@
 "use strict";
 const Aiuti = (() => {
     const ELENCO = [
-        { id: 'mascotte', dove: ['oggi', 'studio', 'biblioteca', 'altro'], sel: '.masc-tasto', testo: 'Questa è la mascotte: tocca e chiedile quello che vuoi; col microfono detti nel campo e invii tu. Tieni premuto per le scorciatoie: nel lettore, quiz su questa o su più pagine e flashcard.' },
+        { id: 'mascotte', dove: ['oggi', 'studio', 'biblioteca', 'altro'], sel: '.masc-tasto', testo: 'Questa è la mascotte: tocca e chiedile quello che vuoi; col microfono detti nel campo e invii tu. Tieni premuto per le scorciatoie: nel lettore, lezione con Wind da qui, quiz su più pagine e flashcard.' },
+        { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Lezione con Wind: spiega le pagine di questa scheda un concetto alla volta, poi ti fa le domande. Tocca per iniziare o riprendere. Tieni premuto per livello, ricominciare o ascoltarla.' },
         { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per le altre scelte: flashcard, errori, simulazione.' },
         { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» gli altri riquadri sono chiusi: tocca un titolo per aprirlo. Le tessere in alto aprono esami, ripassi e studio.' },
-        { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Studia, Quiz, Sposta, timer, flashcard e appunto di ogni step sono in questo menu, o tieni premuto lo step. Tocca il titolo per aprirlo.' },
+        { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Studia, Quiz, Sposta, timer, flashcard e appunto di ogni step sono in questo menu, o tieni premuto lo step; nelle voci di comprensione del piano anche la lezione con Wind, dopo la lettura. Tocca il titolo per aprirlo.' },
         { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'In alto i giorni di fila, i minuti degli ultimi 7 giorni e le schede fatte. Gli approfondimenti sono chiusi: tocca un titolo per aprirlo.' },
         { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» apre il PDF e riprende dall’ultima pagina. Nel lettore il ⋯ ha indice, ricerca e OCR (e lo schermo intero, se il browser lo consente).' },
         { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: i quiz e i piani lo trovano già pronto.' },
@@ -19,7 +20,7 @@ const Aiuti = (() => {
         { id: 'mappelista', dove: ['appunti'], sel: '.mp-tessera.ha-lungo', testo: 'Le tue mappe concettuali stanno qui, prima degli appunti. Tieni premuta una mappa per riportarla in un appunto o eliminarla.' },
         { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
         { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia: lì non si scrive. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
-        { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta: la voce del telefono legge la domanda e le opzioni; tocca la risposta e senti se è giusta, con la spiegazione. Vale anche per le flashcard. Tocca di nuovo per spegnerla.' },
+        { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta: la voce legge domanda e opzioni; tocca la risposta e senti se è giusta. Vale per flashcard e lezione (lì legge anche la spiegazione). Tocca di nuovo per spegnerla.' },
         { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
         { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
         { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'La barra della penna sta su una riga: tocca di nuovo la penna (o l’evidenziatore, la gomma) per tipo e spessore, il cerchio per i colori. Qui ⋯: Foglio, Inserisci e Dito. ▴ riduce la barra allo strumento attivo con annulla e ripeti.' },
@@ -35,7 +36,9 @@ const Aiuti = (() => {
         { id: 'step', dove: ['studio'], sel: '.selettore-step', testo: 'Qui cambi step o crei un nuovo corso.' },
         { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre e chiude gli altri comandi, in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi (i dubbi e le contrassegnate), Fonti (libro, pagina) e Vista (schermo pulito, lettura). Resta come lo lasci.' },
         { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI.' },
-        { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Qui le azioni di ogni piano: crea, preparazione, nascondi o pausa, rigenera, ricalcola, elimina. «Prepara i quiz dell’esame» resta fuori; ritardo e «Ripianifica» nel riquadro sotto.' },
+        { id: 'giornata', dove: ['studio', 'biblioteca'], sel: '[aria-label="Prepara la giornata"]', testo: '«Prepara la giornata» genera insieme i quiz e le flashcard delle giornate o degli argomenti che scegli. Tieni premuto per oggi, domani o tutto il piano.' },
+        { id: 'giornatascelta', dove: [], sel: '[data-apri]', testo: 'La casella della giornata la sceglie tutta; la freccia apre i suoi argomenti, da scegliere uno per uno. Puoi prendere una giornata e metà di un’altra.' },
+        { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Qui le azioni di ogni piano: crea, preparazione, nascondi o pausa, rigenera, ricalcola, elimina. «Prepara la giornata» resta fuori (tenuto premuto: Oggi, Domani, Tutto il piano); ritardo e «Ripianifica» nel riquadro sotto.' },
         { id: 'crea', dove: ['studio'], sel: '.crea-btn', testo: 'Con «Crea» fai quiz, flashcard e appunti: scegli cosa e da dove (piano, libro o argomento), al resto penso io.', scorri: true },
         { id: 'studioaltro', dove: ['studio'], sel: '.st-riga > .tendina-btn', testo: 'Quiz creati in app, importazione da Drive e Strumenti avanzati sono in questo menu.' },
         { id: 'codarivedere', dove: [], sel: '.coda-scritte > summary', testo: 'Dopo 3 giri a vuoto «Elimina tutte» toglie in un tocco le domande rimaste in coda. Per scriverne o eliminarne una sola, apri questa riga.' },
@@ -119,9 +122,16 @@ const Aiuti = (() => {
         document.addEventListener('keydown', esc);
         el.addEventListener('pointerdown', fine, { passive: true });
     }
+    const NOVITA = [
+        ['2026-12-16', 'Ascolta la lezione: con 🔊 Wind legge spiegazione e domande; tocchi la risposta e senti l\'esito. Pausa e velocità in alto.', ['ascolta', 'lezione']],
+        ['2026-12-16', '«Prepara la giornata» anche dalla scheda del libro e da Crea › Quiz; «Dip» e «Offloading» del piano aprono le flashcard del giorno; la lezione dal lettore conta per la voce.', ['giornata']],
+        ['2026-12-16', 'Prepara la giornata, unico pulsante del piano: scegli giornate o argomenti e genera insieme quiz e flashcard; i quiz di tutto il piano sono nel tocco prolungato.', ['giornata', 'giornatascelta', 'pianoaltro']],
+        ['2026-12-16', 'Lezione con Wind nel piano: nel ⋯ delle voci di comprensione, dopo aver letto le pagine; i suoi minuti contano nel ritmo del piano.', ['pianoazioni']],
+    ];
+    const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {
-        ELENCO,
-        guida: () => ELENCO.map(a => '- [' + a.dove.join('/') + '] ' + a.testo).join('\n'),
+        ELENCO, NOVITA, novita,
+        guida: () => ELENCO.map(a => '- [' + a.dove.join('/') + '] ' + a.testo).join('\n') + '\n\nNOVITÀ (dalla più nuova; usale se chiede cosa c\'è di nuovo):\n' + novita(),
         simile(f) {
             const p = norm(f).split(/\W+/).filter(x => x.length > 3), m = ELENCO.map(a => ({ a, s: p.filter(x => norm(a.testo).includes(x)).length })).sort((x, y) => y.s - x.s)[0];
             return m && m.s ? m.a.testo : '';
