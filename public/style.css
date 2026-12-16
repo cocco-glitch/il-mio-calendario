@@ -672,6 +672,14 @@ details.qz-altre { background: var(--sup2); border-radius: var(--r-m); padding: 
 .qz-ai-piede { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--tenue); }
 .qz .chip.on { background: var(--accento); color: var(--su-accento); } .qz .chip:disabled { opacity: .45; }
 .qz-fig { margin: 0; text-align: center; } .qz-fig svg { max-width: 100%; height: auto; } .qz-fig figcaption { font-size: 12px; color: var(--tenue); margin-top: 4px; }
+/* R5 (16/12): foto della pagina citata dopo la risposta (quiz-foto.js): striscia del libro con le righe evidenziate, tocco → pagina intera */
+.qz-pag { margin: 12px 0 0; display: grid; gap: 6px; animation: qz-pag-entra var(--mv-medio) var(--curva) both; }
+.qz-pag-b { position: relative; display: block; width: 100%; padding: 0; overflow: hidden; background: #fff; border: 1px solid var(--linea); border-radius: var(--r-s); cursor: zoom-in; }
+.qz-pag-b img { display: block; width: 100%; height: auto; }
+.qz-pag-ev { position: absolute; background: var(--evid-segno); mix-blend-mode: multiply; opacity: .55; pointer-events: none; }
+.qz-pag figcaption { font-size: var(--t-1); line-height: 1.35; }
+@keyframes qz-pag-entra { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .qz-pag { animation: none; } }
 .qz-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .qz-nav .btn:disabled { opacity: .4; }
 .qz-punti { font-size: 60px; font-family: var(--font-tit); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; } .qz-punti small { font-size: .45em; color: var(--tenue); }
 .qz-livelli { display: grid; gap: 8px; } .qz-lvriga { display: grid; grid-template-columns: 110px 1fr 40px; gap: 8px; align-items: center; font-size: 13px; }
