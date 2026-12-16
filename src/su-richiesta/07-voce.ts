@@ -28,21 +28,38 @@ const VoceStudio = (() => {
     return v.find(x => x.localService) || v[0] || null;
   }
   let turno = 0;
+  // 16/12: nell'artefatto la voce di Claude (capacità tts) per quiz, flashcard e lezione: un solo motore. claude.use() può metterci
+  // decine di secondi la prima volta: ogni lettura la aspetta al massimo 2 s, poi usa la voce del sistema, ma non rinuncia per sempre.
+  type Tts = { speak(r: { text: string; language?: string; rate?: number }[]): Promise<unknown>; stop(): void };
+  let tts: Tts | null = null, no = false, parla = false;
+  const c = claudeRuntime(), pronta = c ? c.use('tts').then(x => { if (x && typeof (x as Tts).speak === 'function') tts = x as Tts; }, () => undefined) : null;
+  const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
   /** Dice le frasi in fila; la promessa si chiude a fine lettura (o subito se interrotta da una lettura nuova o da ferma()). */
-  function dici(frasi: Frase[]): Promise<void> {
-    if (!disponibile()) return Promise.resolve();
-    const mio = ++turno; speechSynthesis.cancel(); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => speechSynthesis.speaking), () => undefined);   // R6a
-    const testi = frasi.map(f => typeof f === 'string' ? { t: pulisci(f), app: false } : { t: f.app, app: true }).filter(x => x.t); if (!testi.length) return Promise.resolve();
-    const base = lingua(testi.filter(x => !x.app).map(x => x.t).join(' '));
+  async function dici(frasi: Frase[]): Promise<void> {
+    const mio = ++turno;
+    if (pronta && !tts && !no) await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]);
+    const claude = tts && !no ? tts : null;
+    if (mio !== turno || !claude && !disponibile()) return;
+    if (!claude) speechSynthesis.cancel();
+    void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => parla || disponibile() && speechSynthesis.speaking), () => undefined);   // R6a
+    const testi = frasi.map(f => typeof f === 'string' ? { t: pulisci(f), app: false } : { t: f.app, app: true }).filter(x => x.t); if (!testi.length) return;
+    const base = lingua(testi.filter(x => !x.app).map(x => x.t).join(' ')), lin = (t: string, app: boolean) => app ? 'it' : lingua(t, base);   // le parole dell'app in italiano, il contenuto nella lingua del libro
+    if (claude) {
+      parla = true;
+      try { await claude.speak(testi.map(({ t, app }) => ({ text: t, language: lin(t, app), rate: ritmo() }))); }
+      catch (e) { if ((e as { code?: string })?.code === 'not_granted') no = true; }   // fermata: finisce qui; spenta dallo studente: d'ora in poi la voce del sistema
+      finally { if (mio === turno) parla = false; }
+      return;
+    }
     return new Promise(fine => {
-      testi.forEach(({ t, app }, k) => {   // la lingua frase per frase: le parole dell'app in italiano, il contenuto nella lingua del libro
-        const l = app ? 'it' : lingua(t, base), v = voce(l), u = new SpeechSynthesisUtterance(t); u.lang = l === 'en' ? 'en-US' : 'it-IT'; if (v) u.voice = v; u.rate = Number(localStorage.getItem('imc-voce-ritmo')) || 1;   // R3: una sola velocità per quiz, flashcard e lezione
+      testi.forEach(({ t, app }, k) => {
+        const l = lin(t, app), v = voce(l), u = new SpeechSynthesisUtterance(t); u.lang = l === 'en' ? 'en-US' : 'it-IT'; if (v) u.voice = v; u.rate = ritmo();   // R3: una sola velocità per quiz, flashcard e lezione
         if (k === testi.length - 1) { u.onend = () => fine(); u.onerror = () => fine(); }
         if (mio === turno) speechSynthesis.speak(u);
       });
     });
   }
-  function ferma(): void { turno++; if (disponibile()) speechSynthesis.cancel(); }
+  function ferma(): void { turno++; parla = false; if (tts) tts.stop(); if (disponibile()) speechSynthesis.cancel(); }
   const LETTERE = 'ABCDEFGH';
   /** Domanda con le opzioni nell'ordine mostrato («A: …»), così si risponde toccando la lettera sentita. */
   const domanda = (q: string, opzioni: string[] = []): string[] => [q, ...opzioni.map((o, k) => LETTERE[k] + ': ' + pulisci(o) + '.')];

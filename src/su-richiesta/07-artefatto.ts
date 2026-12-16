@@ -372,6 +372,7 @@ const Artefatto = (() => {
   }
   // all'avvio dentro Claude: prima unione con la Nuvola (i test Node caricano il modulo senza runtime: lì non parte)
   // ponte parte 1: poi i dati scritti dalla PWA su Drive (Ponte, in fonti-drive.js)
+  if (claudeRuntime()) void claudeRuntime()!.use('tts').catch(() => null);   // 16/12: la voce di Claude chiesta subito (la piattaforma la ricorda): pronta quando serve
   if (typeof Stato !== 'undefined' && claudeRuntime()) setTimeout(() => { void sincronizza().then(caricaFontiDrive).then(() => Ponte.daPwa(false)).catch(() => 0); }, 1500);
 
   return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, provaDrive, schedaDrive, paccoDi, nuvola, capienza: PACCHI * TETTO };

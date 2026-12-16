@@ -38,19 +38,11 @@ const LezioneVoce = (() => {
 
   // ---------- la voce: di Claude nell'artefatto (tts), altrimenti quella del sistema (VoceStudio) ----------
   type Frase = string | { app: string };
-  type TtsClaude = { speak(r: { text: string; language?: string; rate?: number }[]): Promise<void>; stop(): void };
   const RITMI = [1, 1.25, 1.5, 0.8];
   const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
   /** Le citazioni «[p. N]» restano sullo schermo: a voce sarebbero rumore. */
   const via = (s: string) => s.replace(/\s*\[pp?\.\s*[^\]]*\]/gi, '').trim();
   const paragrafi = (t: string) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
-  let ttsP: Promise<TtsClaude | null> | null = null;
-  /** La voce di Claude, chiesta una volta: `null` fuori dall'artefatto, se non è offerta o se non risponde entro 3 s (si usa quella del sistema). */
-  function tts(): Promise<TtsClaude | null> {
-    const c = claudeRuntime();
-    return ttsP = ttsP || (!c ? Promise.resolve(null) : Promise.race([c.use('tts').then(x => x && typeof (x as TtsClaude).speak === 'function' ? x as TtsClaude : null, () => null),
-      new Promise<null>(r => setTimeout(() => r(null), 3000))]));
-  }
   const ultimo = (d: DomandaLezione) => (d.esiti || []).slice(-1)[0];
 
   /** Aggancia l'ascolto alla schermata della lezione: 🔊 nella barra; acceso, una barra con pausa e velocità. `vai(1)` = «Avanti». */
@@ -62,7 +54,7 @@ const LezioneVoce = (() => {
     const mo = new MutationObserver(() => { if (lz.pos !== pos || lz.livello !== liv) riavvia(); else sveglia(); });
     const segna = () => { tocco = Date.now(); };
     let fine: (() => boolean) | null = null;   // la risposta toccata mentre la voce legge le opzioni la ferma
-    const stop = () => { void tts().then(t => t ? t.stop() : typeof VoceStudio !== 'undefined' && VoceStudio.ferma()); };
+    const stop = () => { if (typeof VoceStudio !== 'undefined') VoceStudio.ferma(); };
 
     const tasto = h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce',
       onclick: () => accendi(Ascolta.cambia()) }, '🔊');
@@ -79,12 +71,9 @@ const LezioneVoce = (() => {
       if (g !== giro) return false;
       parla = true;
       try {
-        const [t] = await Promise.all([tts(), caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined')]); if (g !== giro) return false;
-        if (t) {
-          const r = frasi.map(f => typeof f === 'string' ? { text: VoceStudio.pulisci(via(f)), language: VoceStudio.lingua(f) } : { text: f.app, language: 'it' }).filter(x => x.text);
-          if (r.length) await t.speak(r.map(x => ({ ...x, rate: ritmo() })));
-        } else await VoceStudio.dici(frasi.map(f => typeof f === 'string' ? via(f) : f));
-      } catch (e) { if ((e as { code?: string })?.code === 'not_granted') ttsP = Promise.resolve(null); /* fermata: decide `giro` */ }
+        await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); if (g !== giro) return false;
+        await VoceStudio.dici(frasi.map(f => typeof f === 'string' ? via(f) : f));   // 16/12: un solo motore (voce di Claude nell'artefatto, del sistema altrove)
+      } catch (_) { /* fermata: decide `giro` */ }
       finally { parla = false; }
       return g === giro;
     }
@@ -160,8 +149,7 @@ const LezioneVoce = (() => {
     }
     v.segnale.addEventListener('abort', () => { if (on) { on = false; giro++; stop(); Schermo.tieni('lezione-voce', false); mo.disconnect(); clearInterval(timer);
       for (const t of ['pointerdown', 'keydown']) document.removeEventListener(t, segna, true); } });
-    if (Ascolta.puo()) metti();
-    void tts().then(t => { if (t) metti(); if (Ascolta.on() && tasto.isConnected && !v.segnale.aborted) accendi(true); });
+    if (Ascolta.puo()) { metti(); if (Ascolta.on()) accendi(true); }
   }
   return { fascia, ritaglia, aggancia };
 })();
