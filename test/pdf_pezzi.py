@@ -131,6 +131,16 @@ with sync_playwright() as p:
     sc = pg.evaluate("() => __f.scaricati")
     ok('pdfB' in sc and zs[0] and zs[0]['id'] in sc, 'C il PDF intero rifiutato, il pezzo 1 scaricato da sé')
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'pdf_pezzi_artefatto.png'))
+    # fluidità (16/12, revisione di ddcf6ff): pagina dopo nello stesso pezzo già aperto → niente testo «Carico…» in mezzo
+    pg.evaluate("""() => { window.__lampi = 0; new MutationObserver(m => { if (document.querySelector('.lettore-area .fonti-estratto')) __lampi++; })
+      .observe(document.querySelector('.lettore-area'), { childList: true, subtree: true });
+      document.querySelector('[aria-label="Pagina successiva"]').click(); }""")
+    pg.wait_for_function("() => document.querySelector('.pdf-num').textContent.startsWith('2 /')", timeout=5000)
+    pg.wait_for_function(DISEGNATA, timeout=15000)
+    ok(pg.evaluate("() => __lampi") == 0, 'C pagina dopo nello stesso pezzo: nessun lampo del testo (%d)' % pg.evaluate("() => __lampi"))
+    pg.evaluate("() => document.querySelector('[aria-label=\"Pagina precedente\"]').click()")
+    pg.wait_for_function("() => document.querySelector('.pdf-num').textContent.startsWith('1 /')", timeout=5000)
+    pg.wait_for_function(DISEGNATA, timeout=15000)
     # allineamenti 1 e 3: immagine della pagina (figure per lezione e Wind) e OCR dal pezzo aperto
     img = pg.evaluate("async () => (await Lettore.ora().immagine(true)) || ''")
     ok(img.startswith('data:image/jpeg') and len(img) > 1000, 'C immagine della pagina dal pezzo (%d caratteri)' % len(img))

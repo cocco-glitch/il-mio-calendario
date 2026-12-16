@@ -1,7 +1,7 @@
 #!/bin/bash
 # Esegue la build e tutti i test. Uso: bash test/tutti.sh   (codice di uscita 1 se un test fallisce)
 # R15 U-038 (06/12), variabili facoltative; senza nessuna il comportamento è quello di prima:
-#   GRUPPO=k/N    solo il gruppo k di N, bilanciati per durata con test/durate-ci.txt (la CI usa 1/4 … 4/4)
+#   GRUPPO=k/N    solo il gruppo k di N, bilanciati per durata con test/durate-ci.txt (la CI usa 1/6 … 6/6 dal 16/12)
 #   SOLO="a b"    solo le voci nominate, come le stampa ELENCO (es. «e2e csp» o «centro.mjs»)
 #   ELENCO=1      stampa le voci scelte senza build e senza eseguirle
 #   TEMPO_MAX=s   ferma un test che supera s secondi (timeout di coreutils) e lo conta fallito
