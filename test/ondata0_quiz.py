@@ -107,6 +107,7 @@ with sync_playwright() as p:
     ok(prep.count() == 1 and prep.is_visible() and 'Prepara la giornata' in prep.inner_text(), 'D + G-2: «Prepara la giornata» nella scheda del libro con un piano (%r)' % (prep.count() and prep.inner_text()))
     ok('Piano Biologia D' in pg.locator('.bib-dettaglio').inner_text(), 'D: la scheda nomina il piano che usa il libro')
     ok(not pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1"), 'D: a 360 px la scheda non scorre di lato')
+    if os.environ.get('FOTO_G2'): prep.scroll_into_view_if_needed(); pg.screenshot(path=os.environ['FOTO_G2'])
     prep.click(); pg.wait_for_selector('[data-giornata]', timeout=20000)
     ok(pg.evaluate("""(id) => { const p = Studio.pkPiani().find(x => x.id === id), d = new Set(p.giorni.filter(g => g.voci.some(v => v.uid)).map(g => g.data));
       const r = [...document.querySelectorAll('[data-giornata] [data-giorno]')].map(x => x.dataset.giorno); return r.length > 0 && r.every(x => d.has(x)); }""", piano), 'G-2: si apre «Prepara la giornata» sulle giornate del piano del libro')

@@ -177,6 +177,7 @@ with sync_playwright() as p:
     dip = pg.locator('.voce-corpo', has_text='Dip post-prandiale').first
     dip.scroll_into_view_if_needed(); dip.click()
     pg.wait_for_selector('.visore', timeout=10000)
+    if os.environ.get('FOTO3'): pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.environ['FOTO3'])
     tv = pg.evaluate("() => document.querySelector('.visore').innerText")
     ok('Argomenti del giorno' in tv, 'G-4: il tocco su «Dip» apre le flashcard degli argomenti del giorno (%r)' % tv[:80])
     pg.keyboard.press('Escape'); pg.wait_for_selector('.visore', state='detached', timeout=5000)

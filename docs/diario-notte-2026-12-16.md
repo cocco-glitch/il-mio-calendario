@@ -196,3 +196,11 @@ Ordine proposto: G-5 (~20 min, evita doppioni), G-1 (~20 min), G-3 (~40 min), G-
 | Voci Dip/Offloading (`07-studio.ts:558`) | ✅ | ✅ | 🟡 | G-4. La riga non dice ancora «tocca per le flashcard»: il sottotitolo è quello del pianificatore |
 | Lezione dal lettore e da Wind (`07-uso.ts:117`) | ✅ | 🟡 | ✅ | R4-1: i minuti contano. Il foglio «Fine sessione» compare solo per la lezione aperta dal piano |
 | «Studia ora» (`07-motorestudio.ts:35`) | ❌ | ❌ | — | R4-2, con R6 |
+- **Chromium 360 px, percorsi provati:**
+  - Biblioteca › Biologia di prova › Panoramica: riquadro «Studio» con «Prepara la giornata» → tocco → giornate del piano del libro (`test/artifacts/g2_libro.png`);
+  - Crea › Quiz › «Piano esame» («Scegli giornate o argomenti, con le flashcard») → scelta delle giornate;
+  - Studio › Piano › «🃏 Dip post-prandiale» → «Argomenti del giorno», 1/3 carte (`test/artifacts/g4_dip.png`).
+  - Servizi simulati: mockCervello, Drive.scaricaBlob, CodaQuizRunner.creaPianoDaFileConId; il registro d'uso per R4-1 è scritto a mano nel test.
+- **Suite mirata:** 25/27 verdi al primo giro.
+  - `suite-node`: un controllo statico cercava ancora la vecchia chiamata di Crea › piano. Ora cerca `conGiornata`, con la stessa verifica.
+  - `prestazioni` («Oggi» 132–176 ms su un limite di 130): fallisce allo stesso modo anche con il codice di prima (155 ms, più altri due limiti), quindi è la macchina virtuale. Decide la CI.
