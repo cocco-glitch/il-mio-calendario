@@ -48,7 +48,7 @@ const Lettore = (() => {
       const N = salvato ? salvato.length : doc!.numPages, testi = new Map<number, string>(salvato ? salvato.map((t, i) => [i + 1, t]) : []);
       const x = l && !pdf.pagine && Stato.prendi<LibroRec>(l.id);   // U-051: un PDF di Drive conta le pagine alla prima apertura
       if (x) void Stato.salva({ ...x, pdf: x.pdf.map(q => q.id === pdf.id ? { ...q, pagine: N } : q) });
-      let p = Math.min(Math.max(1, pagina || ultima(id)), N), zoom = 1, giro = 0;
+      let p = Math.min(Math.max(1, pagina || ultima(id)), N), zoom = 1, giro = 0, cur: { d: any; n: number } | null = null;   // cur: PDF e pagina sulla tela (intero o pezzo), per OCR e immagine
       const tela = h('canvas.pdf-tela') as HTMLCanvasElement, num = h('span.pdf-num', { 'aria-live': 'polite' });
       const lato = h('aside.lettore-lato', { hidden: true, 'aria-label': 'Indice e ricerca' });
       const area = h('div.lettore-area', null, tela);
@@ -56,7 +56,7 @@ const Lettore = (() => {
       const stampata = (n: number) => { const s = l && l.mappa ? MappaPagine.aStampata(l.mappa, n + offset) : null; return s != null && String(s) !== String(n) ? ' · p. ' + s : ''; };
       async function mostra(): Promise<void> {
         // tocchi veloci: un solo disegno alla volta sulla tela; quello vecchio si annulla (prima si accavallavano)
-        const mio = ++giro; if (chiuso) return; num.textContent = p + ' / ' + N + stampata(p); segna(id, p);
+        const mio = ++giro; cur = null; if (chiuso) return; num.textContent = p + ' / ' + N + stampata(p); segna(id, p);
         const prima = compito; if (prima) { try { prima.cancel(); } catch (_) { /* finito */ } await prima.promise.catch(() => undefined); }
         if (mio !== giro || chiuso) return;
         let d = doc, n = p;
@@ -67,7 +67,7 @@ const Lettore = (() => {
           area.replaceChildren(tela);
         }
         try {
-          const pag = await d!.getPage(n); if (mio !== giro || chiuso) return;
+          const pag = await d!.getPage(n); if (mio !== giro || chiuso) return; cur = { d, n };
           const larg = Math.max(area.clientWidth - 8, 100), base = pag.getViewport({ scale: 1 });
           const dpr = Math.min(window.devicePixelRatio || 1, 2), vp = pag.getViewport({ scale: (larg / base.width) * zoom * dpr });
           tela.width = vp.width; tela.height = vp.height; tela.style.width = vp.width / dpr + 'px';
@@ -91,7 +91,7 @@ const Lettore = (() => {
       const testo = async (n: number) => { if (chiuso) throw Error('Lettore chiuso.'); if (!testi.has(n)) testi.set(n, await TestoPdf.pagina(doc!, n, 'eol')); return testi.get(n)!; };
       ora = { libro: pdf.nome.replace(/\.pdf$/i, ''), id: l ? l.id : '', pagina: () => p + offset, fine: N + offset, testo: n => testo(n ? n - offset : p),
         /** 15 (L5): la pagina aperta in immagine (paginaInImmagine), solo col PDF; dal testo salvato null */
-        immagine: async () => { if (!doc || chiuso) return null; await caricaChunk('mano-editor.js', () => typeof paginaInImmagine !== 'undefined'); return (await paginaInImmagine(doc, p)).s; } };   // notte 13→14/12: la mascotte legge la pagina aperta; 14/12: o un'altra (pagina del libro, quiz su più pagine)
+        immagine: async () => { const c = cur; if (!c || chiuso) return null; await caricaChunk('mano-editor.js', () => typeof paginaInImmagine !== 'undefined'); return (await paginaInImmagine(c.d, c.n)).s; } };   // notte 13→14/12: la mascotte legge la pagina aperta; 14/12: o un'altra (pagina del libro, quiz su più pagine)
       const pannello = (titolo: string, ...corpo: Figlio[]) => { svuota(lato); lato.hidden = false; aggiungi(lato, [h('div.lettore-lato-testa', null, h('b', null, titolo), h('button.btn-ico', { type: 'button', 'aria-label': 'Chiudi il pannello', onclick: () => { lato.hidden = true; void mostra(); } }, '✕')), ...corpo]); void mostra(); };
       async function indice(): Promise<void> {
         // 04/12: gli argomenti della Biblioteca con l'intervallo, calcolato come nella scheda Indice (IndiceArgomenti.fine)
@@ -119,10 +119,10 @@ const Lettore = (() => {
         q.focus();
       }
       async function ocr(): Promise<void> {
-        pannello('Testo della pagina ' + p, h('p.tenue.piccolo', null, 'Leggo la pagina con l’OCR… (la prima volta scarica il motore, ≈ 9 MB)'));
+        const c = cur!; pannello('Testo della pagina ' + p, h('p.tenue.piccolo', null, 'Leggo la pagina con l’OCR… (la prima volta scarica il motore, ≈ 9 MB)'));
         try {
           await caricaChunk('ocr-pdf.js', () => typeof OcrPdf !== 'undefined');
-          const t = await OcrPdf.pagina(doc!, p); testi.set(p, t);
+          const t = await OcrPdf.pagina(c.d, c.n); testi.set(p, t);
           pannello('Testo della pagina ' + p, h('pre.lettore-testo', null, t.trim() || 'Nessun testo riconosciuto.'));
         } catch (e: any) { pannello('Testo della pagina ' + p, h('p', null, '⚠️ OCR non riuscito: ' + String(e.message || e))); }
       }
@@ -136,7 +136,7 @@ const Lettore = (() => {
           { testo: 'Vai a pagina…', azione: () => void vaiA() },
           { testo: zoom > 1 ? 'Torna alla larghezza' : 'Ingrandisci', azione: () => { zoom = zoom > 1 ? 1 : 2; void mostra(); } },
           ...document.fullscreenEnabled ? [{ testo: document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero', azione: intero }] : [],   // K-15: non su iPhone
-          ...doc ? [{ testo: 'Leggi con l’OCR', azione: () => void ocr() }] : [],
+          ...cur ? [{ testo: 'Leggi con l’OCR', azione: () => void ocr() }] : [],
           // intervento 11 (16/12): lezione con Wind dalla pagina aperta a +4, anche con Wind spenta (stesse pagine della sua scheda)
           ...l && l.id ? [((id: string, da: number, a: number) => ({ testo: 'Lezione con Wind · ' + (a > da ? 'pp. ' + da + '–' + a : 'p. ' + da), azione: () => void caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')
             .then(() => Lezione.apri(id, Array.from({ length: a - da + 1 }, (_, i) => da + i))) }))(l.id, p + offset, Math.min(p + 4, N) + offset)] : [],

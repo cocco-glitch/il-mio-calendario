@@ -14,7 +14,7 @@ const FontiStudioDrive=(()=>{
     if(!await PdfCache.conserva(f.id,dati,versione))throw Error('PDF non conservato nella cache locale: riprova prima di chiudere.');
     // allineamento 2 di B1 (15/12): il PDF è già scaricato tutto, quindi nella PWA se ne salva anche il testo su Drive (una volta per versione),
     // così il libro diventa leggibile in Claude anche se lo si usa solo dalle pagine scelte; in sottofondo, un errore non ferma il collegamento
-    if(!IN_ARTEFATTO&&Drive.collegato)void salvaSe(f,new Blob([dati as unknown as BlobPart]));
+    if(!IN_ARTEFATTO&&Drive.collegato){const b=new Blob([dati as unknown as BlobPart]);void salvaSe(f,b).then(()=>pezzi(f,b,prima.nome));}   // allineamento 2 (16/12): anche i pezzi
     return {pdf:{...prima,id:f.id,versione,pagine:info.pagine,driveModificato:f.modificato},mappa:info.mappa};
   }
   /** PWA: testo di un PDF già scaricato tutto → su Drive, una volta per versione, in sottofondo (un errore non ferma niente). */
@@ -26,6 +26,8 @@ const FontiStudioDrive=(()=>{
       if(nome)avviso('Testo di «'+nome+'» salvato su Drive: ora il libro si apre anche in Claude.');
     }catch(e){console.warn('[FontiStudioDrive] testo non salvato su Drive',e);}
   }
+  /** 16/12: libro oltre i 9 MB → anche i pezzi del PDF su Drive, così in Claude si apre il PDF vero (0 click, in sottofondo). */
+  const pezzi=(f:{id:string;modificato:string},b:Blob,nome:string)=>b.size>9e6?caricaChunk('pdf-pezzi.js',()=>typeof PdfPezzi!=='undefined').then(()=>PdfPezzi.prepara(f,b,nome)).catch(e=>console.warn('[FontiStudioDrive] pezzi',e)):Promise.resolve();
   /** File di Drive di un PDF della Biblioteca: il suo id, o la copia su Drive di un PDF «locale-…» (intervento A). */
   const suDrive=(p:PdfLibro)=>p.id&&!p.id.startsWith('locale-')?p.id:p.drive;
   /** 16/12: PDF aperto nel lettore della PWA → versione di Drive nel libro (serve all'artefatto per trovare il testo) e testo su Drive. */
@@ -35,9 +37,7 @@ const FontiStudioDrive=(()=>{
       const m=await Drive.api('files/'+id,{query:{fields:'modifiedTime'}}) as {modifiedTime?:string};if(!m.modifiedTime)return;
       const x=l&&Stato.prendi<LibroRec>(l.id);
       if(x&&p.driveModificato!==m.modifiedTime)Stato.salva({...x,pdf:x.pdf.map(q=>q.nome===p.nome&&q.id===p.id?{...q,driveModificato:m.modifiedTime}:q)});
-      await salvaSe({id,modificato:m.modifiedTime},b,p.nome);
-      // 16/12: libro oltre i 9 MB → anche i pezzi del PDF su Drive, così in Claude si apre il PDF vero (0 click, in sottofondo)
-      if(b.size>9e6)await caricaChunk('pdf-pezzi.js',()=>typeof PdfPezzi!=='undefined').then(()=>PdfPezzi.prepara({id,modificato:m.modifiedTime!},b,p.nome));
+      await salvaSe({id,modificato:m.modifiedTime},b,p.nome);await pezzi({id,modificato:m.modifiedTime},b,p.nome);
     }catch(e){console.warn('[FontiStudioDrive] versione Drive non letta',e);}
   }
   // ---------- Intervento B (15/12): testo dei libri su Drive, per l'artefatto di Claude ----------

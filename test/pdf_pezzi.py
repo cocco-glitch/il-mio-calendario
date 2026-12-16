@@ -3,9 +3,11 @@
 - B PWA: PdfPezzi.prepara con pdf-lib vero taglia un PDF di 24 pagine (biologia IT + economics EN) in pezzi ≤ limite nella cartella
     «Pezzi», indice imc-pezzi-1 completo e contiguo, ogni pezzo con le sue pagine; seconda volta nessuna scrittura; ripresa da un indice
     a metà; dopo 3 tentativi non finiti smette.
+- A2 allineamento 2: collegare il PDF a una scheda (identifica) avvia anche i pezzi.
 - C artefatto (dist-artefatto/): PDF oltre i 10 MB che il connettore non dà → il lettore mostra il testo, poi da solo il PDF vero del
     pezzo (tela, pdf.js vero); pagina in un altro pezzo → scaricato da sé; vicino alla fine il successivo in anticipo; cache al massimo 6
-    pezzi (il meno usato esce); nessun pulsante «Installa/Scarica».
+    pezzi (il meno usato esce); nessun pulsante «Installa/Scarica»; allineamenti 1 e 3: immagine della pagina
+    (figure di lezione e Wind) e «Leggi con l’OCR» dal pezzo aperto.
 Servizi simulati: Drive (collegato, api, cerca, scaricaTesto, sottocartella, carica, firma). pdf-lib e pdf.js sono quelli veri."""
 import os, json, subprocess, base64
 from playwright.sync_api import sync_playwright
@@ -73,6 +75,12 @@ with sync_playwright() as p:
       await FontiStudioDrive.dalLettore(null, { id: 'pdfB', nome: 'Fasano bio.pdf' }, new Blob([new Uint8Array(9.5e6)])); }""")
     pr = pg.evaluate("() => __f.prepara")
     ok(len(pr) == 1 and pr[0][:2] == ['pdfB', MOD] and pr[0][2] == 9500000, 'A dal lettore: pezzi avviati solo oltre i 9 MB (%s)' % pr)
+    # allineamento 2: collegare il PDF a una scheda (identifica) avvia anche i pezzi
+    pg.evaluate("""async () => { __f.prepara = []; PdfCache.prendi = async () => new Uint8Array(9.5e6); PdfCache.conserva = async () => true;
+      TestoPdf.con = async (d, fn) => fn({ numPages: 3, getPageLabels: async () => null });
+      await caricaFontiStudio(); await FontiStudioDrive.identifica({ nome: 'Fasano bio.pdf' }); await new Promise(r => setTimeout(r, 300)); }""")
+    pr = pg.evaluate("() => __f.prepara")
+    ok(len(pr) == 1 and pr[0][:2] == ['pdfB', MOD], 'A collegamento a una scheda: pezzi avviati anche da lì (%s)' % pr)
     ok(not errs, 'A nessun errore JS (%s)' % errs[:2])
 
     # ---------- B. taglio vero con pdf-lib ----------
@@ -116,23 +124,31 @@ with sync_playwright() as p:
     pg.evaluate("caricaChunk('lettore.js', () => typeof Lettore !== 'undefined')")
     pg.evaluate("(l) => { Stato.salva(l); void Lettore.apri(Stato.prendi('l1'), Stato.prendi('l1').pdf[0], 1); }",
                 {'id': 'l1', 'type': 'libro', 'updatedAt': 0, 'titolo': 'Biologia', 'pdf': [{'id': 'pdfB', 'nome': 'Fasano bio.pdf', 'driveModificato': MOD}]})
-    pg.wait_for_function("() => document.querySelector('.lettore-area canvas.pdf-tela') && document.querySelector('.pdf-tela').width > 0", timeout=15000)
+    # la tela c'è fin dall'inizio (300 px di default): si aspetta la pagina disegnata dal pezzo, senza il testo sopra
+    DISEGNATA = "() => document.querySelector('.lettore-area canvas.pdf-tela') && document.querySelector('.pdf-tela').width !== 300 && !document.querySelector('.lettore-area .fonti-estratto')"
+    pg.wait_for_function(DISEGNATA, timeout=15000)
     ok(pg.locator('.lettore-area .fonti-estratto').count() == 0, 'C pagina 1: PDF vero sulla tela al posto del testo')
     sc = pg.evaluate("() => __f.scaricati")
     ok('pdfB' in sc and zs[0] and zs[0]['id'] in sc, 'C il PDF intero rifiutato, il pezzo 1 scaricato da sé')
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'pdf_pezzi_artefatto.png'))
+    # allineamenti 1 e 3: immagine della pagina (figure per lezione e Wind) e OCR dal pezzo aperto
+    img = pg.evaluate("async () => (await Lettore.ora().immagine()) || ''")
+    ok(img.startswith('data:image/jpeg') and len(img) > 1000, 'C immagine della pagina dal pezzo (%d caratteri)' % len(img))
+    pg.locator('.tendina-btn[aria-label="Azioni del lettore"]').click()
+    ok(pg.get_by_text('Leggi con l’OCR').count() >= 1, 'C «Leggi con l’OCR» nel ⋯ anche col pezzo')
+    pg.keyboard.press('Escape')
     # pagina nel penultimo pezzo
     n = zs[-2]['a']
     pg.evaluate("(n) => { for (let i = 1; i < n; i++) document.querySelector('[aria-label=\"Pagina successiva\"]').click(); }", n)
     pg.wait_for_function("(n) => document.querySelector('.pdf-num').textContent.startsWith(n + ' /')", arg=n, timeout=5000)
     pg.wait_for_function("(id) => __f.scaricati.includes(id)", arg=zs[-1]['id'], timeout=15000)
     ok(True, 'C pagina %d (fine del pezzo %d): il pezzo successivo scaricato in anticipo' % (n, len(zs) - 1))
-    pg.wait_for_function("() => !document.querySelector('.lettore-area .fonti-estratto') && document.querySelector('.lettore-area canvas')", timeout=15000)
+    pg.wait_for_function(DISEGNATA, timeout=15000)
     # tutti gli 8 pezzi, uno alla volta: la cache ne tiene 6 (il meno usato esce, nessun tocco)
     for z in zs:
         pg.evaluate("(n) => { const c = +document.querySelector('.pdf-num').textContent.split(' ')[0]; for (let i = c; i > n; i--) document.querySelector('[aria-label=\"Pagina precedente\"]').click(); for (let i = c; i < n; i++) document.querySelector('[aria-label=\"Pagina successiva\"]').click(); }", z['da'])
         pg.wait_for_function("(id) => __f.scaricati.includes(id)", arg=z['id'], timeout=15000)
-        pg.wait_for_function("() => document.querySelector('.lettore-area canvas')", timeout=15000)
+        pg.wait_for_function(DISEGNATA, timeout=15000)
     pg.evaluate("() => new Promise(r => setTimeout(r, 500))")
     uso = pg.evaluate("() => Object.keys(JSON.parse(localStorage.getItem('imc-pdf-uso') || '{}'))")
     ok(len(uso) == 6, 'C cache dei pezzi al massimo 6 (%d voci)' % len(uso))
