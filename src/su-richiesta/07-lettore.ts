@@ -11,7 +11,12 @@ const Lettore = (() => {
   /** Ultima pagina letta del file (1 se mai aperto). */
   const ultima = (id: string) => segni()[id] || 1;
   /** 04/12 (blocco su iPad): un solo lettore alla volta; chiuderlo libera il PDF (prima restava aperto in memoria a ogni «Leggi»). */
-  let corrente: (() => void) | null = null, ora: { libro: string; id: string; pagina: () => number; fine: number; testo: (n?: number) => Promise<string> } | null = null;
+  let corrente: (() => void) | null = null, ora: { libro: string; id: string; pagina: () => number; fine: number; testo: (n?: number) => Promise<string>; immagine: () => Promise<string | null> } | null = null;
+  /** Didascalia di figura o tabella in testa a una riga (Figura 2.1 …, Fig. 3:, FIGURE 1-2, Tabella 1 –, Table 3.1.): struttura del libro,
+   *  in italiano e in inglese. Numero subito dopo e poi punteggiatura, maiuscola o fine riga: i rimandi («Figure 3 shows…») restano fuori.
+   *  L5 (16/12): l'unica regola delle pagine con figura, per la lezione e per Wind nel lettore. */
+  const DIDA = /^(?:[Ff]ig(?:ura|ure)?|FIG(?:URA|URE)?|[Tt]ab(?:ella|le)?|TAB(?:ELLA|LE)?)\.?\s*(?:[A-Z][.-]?)?\d+(?:[.\-–]\d+)*[a-z]?(?=\s*[.:–—|-]|\s+[A-ZÀ-Ý]|$)/;
+  const didascalia = (testo: string) => testo.split('\n').map(r => r.replace(/\s+/g, ' ').trim()).find(r => DIDA.test(r));
 
   async function apri(l: LibroRec | null, pdf: PdfLibro, pagina?: number): Promise<void> {
     if (corrente) corrente();
@@ -72,7 +77,9 @@ const Lettore = (() => {
       }
       const salta = (n: number) => { if (innerWidth <= 600) lato.hidden = true; vai(n); };   // a telefono il pannello copre la pagina
       const testo = async (n: number) => { if (chiuso) throw Error('Lettore chiuso.'); if (!testi.has(n)) testi.set(n, await TestoPdf.pagina(doc!, n, 'eol')); return testi.get(n)!; };
-      ora = { libro: pdf.nome.replace(/\.pdf$/i, ''), id: l ? l.id : '', pagina: () => p + offset, fine: N + offset, testo: n => testo(n ? n - offset : p) };   // notte 13→14/12: la mascotte legge la pagina aperta; 14/12: o un'altra (pagina del libro, quiz su più pagine)
+      ora = { libro: pdf.nome.replace(/\.pdf$/i, ''), id: l ? l.id : '', pagina: () => p + offset, fine: N + offset, testo: n => testo(n ? n - offset : p),
+        /** 15 (L5): la pagina aperta in immagine (paginaInImmagine), solo col PDF; dal testo salvato null */
+        immagine: async () => { if (!doc || chiuso) return null; await caricaChunk('mano-editor.js', () => typeof paginaInImmagine !== 'undefined'); return (await paginaInImmagine(doc, p)).s; } };   // notte 13→14/12: la mascotte legge la pagina aperta; 14/12: o un'altra (pagina del libro, quiz su più pagine)
       const pannello = (titolo: string, ...corpo: Figlio[]) => { svuota(lato); lato.hidden = false; aggiungi(lato, [h('div.lettore-lato-testa', null, h('b', null, titolo), h('button.btn-ico', { type: 'button', 'aria-label': 'Chiudi il pannello', onclick: () => { lato.hidden = true; void mostra(); } }, '✕')), ...corpo]); void mostra(); };
       async function indice(): Promise<void> {
         // 04/12: gli argomenti della Biblioteca con l'intervallo, calcolato come nella scheda Indice (IndiceArgomenti.fine)
@@ -132,5 +139,5 @@ const Lettore = (() => {
       if (p > 1 && !pagina) avviso('Riprendi da pagina ' + p + '.', 4000, undefined, [{ testo: 'Dall’inizio', fn: () => vai(1) }]);
     } catch (e: any) { if (chiuso) return; svuota(v.corpo); v.corpo.appendChild(stato); stato.textContent = 'Non riesco ad aprire il PDF: ' + String(e.message || e); }
   }
-  return { apri, ultima, ora: () => ora };
+  return { apri, ultima, ora: () => ora, didascalia };
 })();

@@ -125,11 +125,8 @@ const Lezione = (() => {
     + 'Usa SOLO le pagine qui sotto: niente che non ci sia scritto. Ogni paragrafo finisce con la pagina da cui viene, nella forma [p. N] (più pagine: [pp. N-M]). '
     + 'Se le pagine non bastano, dillo. Scrivi in italiano anche se le pagine sono in un\'altra lingua, con i termini tecnici anche in originale tra parentesi. '
     + 'Paragrafi separati da una riga vuota, senza titoli né elenchi.' + memoria(sc.concetto) + fig + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
-  // ---------- L5: figure del libro (scheda, «Figure del libro») ----------
-  /** Didascalia di figura o tabella in testa a una riga (Figura 2.1 …, Fig. 3:, FIGURE 1-2, Tabella 1 –, Table 3.1.): struttura del libro,
-   *  in italiano e in inglese. Numero subito dopo e poi punteggiatura, maiuscola o fine riga: i rimandi («Figure 3 shows…») restano fuori. */
-  const DIDA = /^(?:[Ff]ig(?:ura|ure)?|FIG(?:URA|URE)?|[Tt]ab(?:ella|le)?|TAB(?:ELLA|LE)?)\.?\s*(?:[A-Z][.-]?)?\d+(?:[.\-–]\d+)*[a-z]?(?=\s*[.:–—|-]|\s+[A-ZÀ-Ý]|$)/;
-  const didascalia = (testo: string) => testo.split('\n').map(r => r.replace(/\s+/g, ' ').trim()).find(r => DIDA.test(r));
+  // ---------- L5: figure del libro (scheda, «Figure del libro»); la regola della didascalia è Lettore.didascalia ----------
+  const didascalia = (testo: string) => Lettore.didascalia(testo);
   /** Pagine della schermata con figura o tabella: al massimo 2, nell'ordine del libro. */
   const figureDi = (sc: SchermataLezione, t: PagLz[]) => pagDi(sc, t).filter(p => didascalia(p.testo)).slice(0, 2);
   type DocPdf = Awaited<ReturnType<typeof TestoPdf.apri>>;
@@ -149,16 +146,16 @@ const Lezione = (() => {
     return p;
   }
   function libera(): void { for (const d of aperti.values()) void d.then(x => TestoPdf.chiudi(x)); aperti.clear(); immagini.clear(); }
-  /** Messaggio della spiegazione: nell'artefatto le pagine con figura vanno a Claude come immagini (`images`); senza PDF, o con un
-   *  fornitore che non vede le immagini, il prompt dice dove sono le figure che Claude non vede. */
-  async function messaggio(lz: LezioneRec, sc: SchermataLezione, t: PagLz[], liv: LivelloLezione): Promise<unknown> {
+  /** Messaggio di spiegazione e domande (14): nell'artefatto le pagine con figura vanno a Claude come immagini (`images`); senza PDF, o
+   *  con un fornitore che non vede le immagini, il prompt dice dove sono le figure che Claude non vede. `fa` scrive il prompt con la nota. */
+  async function messaggio(lz: LezioneRec, sc: SchermataLezione, t: PagLz[], fa: (fig: string) => string): Promise<unknown> {
     const fig = figureDi(sc, t), lib = Stato.prendi<LibroRec>(lz.fileId);
-    if (!fig.length || !lib) return prompt(sc, t, liv);
+    if (!fig.length || !lib) return fa('');
     const img = await Promise.all(fig.map(p => IN_ARTEFATTO ? figura(lib, p.n) : null)), si = fig.filter((_, k) => img[k]), no = fig.filter((_, k) => !img[k]);
     const pp = (x: PagLz[]) => x.map(p => '[p. ' + p.s + ']').join(', ');
-    const testo = prompt(sc, t, liv, (si.length ? '\nLe immagini allegate sono le pagine ' + pp(si) + ', con figure o tabelle: se servono al concetto, '
-      + 'spiega cosa mostrano e come leggerle, citando la pagina; se non servono, ignorale.' : '')
-      + (no.length ? '\nNelle pagine ' + pp(no) + ' c\'è una figura o una tabella che non vedi: se serve al concetto, invita a guardarla sul libro, senza descriverla.' : ''));
+    const testo = fa((si.length ? '\nLe immagini allegate sono le pagine ' + pp(si) + ', con figure o tabelle: se servono al concetto, '
+      + 'usale (cosa mostrano, come leggerle) citando la pagina; se non servono, ignorale.' : '')
+      + (no.length ? '\nNelle pagine ' + pp(no) + ' c\'è una figura o una tabella che non vedi: se serve al concetto, rimanda al libro, senza descriverla.' : ''));
     return si.length ? [{ type: 'text', text: testo }, ...img.filter(Boolean).map(u => ({ type: 'image_url', image_url: { url: u } }))] : testo;
   }
   // ---------- L3: MemoriaIA `spiegazioni` (un solo algoritmo di memoria per tutte le AI dell'app) ----------
@@ -186,7 +183,7 @@ const Lezione = (() => {
     if (alt) { metti(sc, liv, alt.testo, alt.modello); void salva(lz); return Promise.resolve(); }
     let p = inCorso.get(k);
     if (!p) {
-      p = messaggio(lz, sc, t, liv).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x)))
+      p = messaggio(lz, sc, t, f => prompt(sc, t, liv, f)).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x)))
         .then(r => { if (!r.testo) throw Error('risposta vuota'); metti(sc, liv, r.testo, r.modello); void salva(lz); })
         .finally(() => inCorso.delete(k));
       inCorso.set(k, p);
@@ -209,18 +206,18 @@ const Lezione = (() => {
     return out;
   }
   const pagDi = (sc: SchermataLezione, t: PagLz[]) => { const x = t.filter(p => sc.pagine.includes(p.n)); return x.length ? x : t; };
-  const promptDom = (sc: SchermataLezione, t: PagLz[]) => 'Sei Wind, il tutor dell\'app. Scrivi le domande di verifica sul concetto «' + sc.concetto + '», in italiano, dalle pagine qui sotto.\n'
+  const promptDom = (sc: SchermataLezione, t: PagLz[], fig = '') => 'Sei Wind, il tutor dell\'app. Scrivi le domande di verifica sul concetto «' + sc.concetto + '», in italiano, dalle pagine qui sotto.\n'
     + 'Da 2 a 5 domande a scelta multipla, una per ogni punto chiave del concetto, con 4 opzioni plausibili e una sola giusta; poi una domanda «Perché…?» '
     + 'a risposta libera su una causa o un meccanismo. Usa SOLO le pagine: ogni spiegazione e la risposta attesa finiscono con [p. N].\n'
     + 'Solo JSON: {"domande":[{"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}],'
-    + '"perche":{"q":"Perché …?","attesa":"risposta attesa in 1-2 frasi [p. N]"}}\n\n' + pagineTesto(pagDi(sc, t), 6000);
+    + '"perche":{"q":"Perché …?","attesa":"risposta attesa in 1-2 frasi [p. N]"}}' + fig + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
   /** Domande della schermata i: già scritte o una chiamata JSON (una sola alla volta); non dipendono dal livello della spiegazione. */
   function generaDomande(lz: LezioneRec, t: PagLz[], i: number): Promise<void> {
     const sc = lz.schermate[i], k = 'd|' + lz.id + '|' + i;
     if (!sc || sc.domande.length) return Promise.resolve();
     let p = inCorso.get(k);
     if (!p) {
-      p = IA.chiedi([{ role: 'user', content: promptDom(sc, t) }], 'genera', { livello: livelloAI('domande'), tronca: false })
+      p = messaggio(lz, sc, t, f => promptDom(sc, t, f)).then(c => IA.chiedi([{ role: 'user', content: c }], 'genera', { livello: livelloAI('domande'), tronca: false }))
         .then(r => { const d = domandeDa(r.j); if (!d.length) throw Error('nessuna domanda valida nella risposta'); sc.domande = d; void salva(lz); })
         .finally(() => inCorso.delete(k));
       inCorso.set(k, p);
@@ -446,7 +443,7 @@ const Lezione = (() => {
     const v = visore('Lezione · ' + lz.titolo, o.alChiudi), st = h('p', { role: 'status' }, 'Leggo le pagine…');
     v.corpo.append(st);
     try {
-      await Promise.all([caricaMotoreStudio(), caricaFontiStudio()]);
+      await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined')]);
       const dentro = new Set(lz.pagine), t = (await testoLibro(lib)).filter(p => dentro.has(p.n)).map(p => ({ ...p, s: etichetta(lib, p.n) }));
       if (t.every(p => p.testo.trim().length < 50)) throw Error('le pagine non hanno testo da leggere (scansione senza OCR?)');
       if (!lz.schermate.length) {
@@ -480,5 +477,5 @@ const Lezione = (() => {
     return daStudia(l, FontiStudio.numeri(l, r.intervalli), s, focus, { concetto });
   }
 
-  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, dividi, domandeDa, didascalia, apri, daStudia, perConcetto };
+  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, dividi, domandeDa, apri, daStudia, perConcetto };
 })();

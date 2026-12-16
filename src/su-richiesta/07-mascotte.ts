@@ -41,10 +41,12 @@ const Mascotte = (() => {
   });
 
   // ---------- contesto della schermata ----------
-  type Contesto = { dove: string; pagina?: { libro: string; n: number; testo: string }; domanda?: string };
+  type Contesto = { dove: string; pagina?: { libro: string; n: number; testo: string; img?: string | null }; domanda?: string };
   async function contesto(): Promise<Contesto> {
     const c: Contesto = { dove: UI.scheda }, l = lettore();
-    if (l) { try { c.pagina = { libro: l.libro, n: l.pagina(), testo: (await l.testo()).slice(0, 6000) }; c.dove = 'lettore PDF'; } catch (_) { /* chiuso nel frattempo */ } }
+    if (l) { try { const t = await l.testo(); c.pagina = { libro: l.libro, n: l.pagina(), testo: t.slice(0, 6000) }; c.dove = 'lettore PDF';
+      if (IN_ARTEFATTO && Lettore.didascalia(t)) c.pagina.img = await l.immagine().catch(() => null);   // 15 (L5): pagina con figura → Claude la vede
+    } catch (_) { /* chiuso nel frattempo */ } }
     const q = document.querySelector<HTMLElement>('.qz-carta'), k = document.querySelector<HTMLElement>('.carte-area');
     if (q) { c.domanda = (q.innerText || '').slice(0, 1500); c.dove = 'quiz'; } else if (k) { c.domanda = (k.innerText || '').slice(0, 800); c.dove = 'flashcard'; }
     return c;
@@ -157,10 +159,11 @@ const Mascotte = (() => {
       await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined');
       await caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined');
       const ctx = await contesto();
-      const extra = 'Oggi è ' + ymd(new Date()) + '. Schermata: ' + ctx.dove + '.' + (ctx.pagina ? '\nPAGINA APERTA (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + '):\n' + ctx.pagina.testo : '') + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
+      const extra = 'Oggi è ' + ymd(new Date()) + '. Schermata: ' + ctx.dove + '.' + (ctx.pagina ? '\nPAGINA APERTA (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + (ctx.pagina.img ? '; l\'immagine allegata è questa pagina, con la figura' : '') + '):\n' + ctx.pagina.testo : '') + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
       // il system resta identico fra un messaggio e l'altro (cache dei prompt): schermata e pagina vanno nell'ultimo messaggio;
       // gli ultimi 12 messaggi della conversazione più la richiesta (numero dispari: si comincia sempre da una domanda)
-      const turni = storia.slice(-13).map((m, i, a) => i === a.length - 1 ? { role: m.role, content: extra + '\n\nRICHIESTA: ' + m.content } : m);
+      const turni = storia.slice(-13).map((m, i, a) => { if (i < a.length - 1) return m; const t = extra + '\n\nRICHIESTA: ' + m.content, u = ctx.pagina?.img;
+        return { role: m.role, content: u ? [{ type: 'text', text: t }, { type: 'image_url', image_url: { url: u } }] : t }; });   // l'immagine solo nell'ultimo messaggio
       // 15/12 intervento 8 (L1 lezione): nell'artefatto la risposta compare mentre arriva; del JSON si mostra solo «risposta»
       const r = await IA.chiedi([{ role: 'system', content: SISTEMA() }, ...turni], 'veloce', { onText: ({ text }) => { const x = /"risposta"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(text); if (x) att.textContent = x[1].replace(/\\n/g, '\n').replace(/\\(.)/g, '$1'); } });
       const j = r.j || {}, risposta = String(j.risposta || j.testo || '').trim() || 'Fatto.';
