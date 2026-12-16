@@ -121,10 +121,46 @@ const Lezione = (() => {
     if (!out.length) throw Error('Claude non ha diviso le pagine in concetti');
     return out;
   }
-  const prompt = (sc: SchermataLezione, t: PagLz[], liv: LivelloLezione) => 'Sei Wind, il tutor dell\'app. Spiega il concetto «' + sc.concetto + '» ' + ISTR[liv] + '.\n'
+  const prompt = (sc: SchermataLezione, t: PagLz[], liv: LivelloLezione, fig = '') => 'Sei Wind, il tutor dell\'app. Spiega il concetto «' + sc.concetto + '» ' + ISTR[liv] + '.\n'
     + 'Usa SOLO le pagine qui sotto: niente che non ci sia scritto. Ogni paragrafo finisce con la pagina da cui viene, nella forma [p. N] (più pagine: [pp. N-M]). '
     + 'Se le pagine non bastano, dillo. Scrivi in italiano anche se le pagine sono in un\'altra lingua, con i termini tecnici anche in originale tra parentesi. '
-    + 'Paragrafi separati da una riga vuota, senza titoli né elenchi.' + memoria(sc.concetto) + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
+    + 'Paragrafi separati da una riga vuota, senza titoli né elenchi.' + memoria(sc.concetto) + fig + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
+  // ---------- L5: figure del libro (scheda, «Figure del libro») ----------
+  /** Didascalia di figura o tabella in testa a una riga (Figura 2.1 …, Fig. 3:, FIGURE 1-2, Tabella 1 –, Table 3.1.): struttura del libro,
+   *  in italiano e in inglese. Numero subito dopo e poi punteggiatura, maiuscola o fine riga: i rimandi («Figure 3 shows…») restano fuori. */
+  const DIDA = /^(?:[Ff]ig(?:ura|ure)?|FIG(?:URA|URE)?|[Tt]ab(?:ella|le)?|TAB(?:ELLA|LE)?)\.?\s*(?:[A-Z][.-]?)?\d+(?:[.\-–]\d+)*[a-z]?(?=\s*[.:–—|-]|\s+[A-ZÀ-Ý]|$)/;
+  const didascalia = (testo: string) => testo.split('\n').map(r => r.replace(/\s+/g, ' ').trim()).find(r => DIDA.test(r));
+  /** Pagine della schermata con figura o tabella: al massimo 2, nell'ordine del libro. */
+  const figureDi = (sc: SchermataLezione, t: PagLz[]) => pagDi(sc, t).filter(p => didascalia(p.testo)).slice(0, 2);
+  type DocPdf = Awaited<ReturnType<typeof TestoPdf.apri>>;
+  const aperti = new Map<string, Promise<DocPdf | null>>(), immagini = new Map<string, Promise<string | null>>();
+  /** Immagine della pagina n del libro (paginaInImmagine, lo stesso disegno degli appunti da PDF) solo se il PDF è già sul dispositivo:
+   *  per una figura nessun download (nell'artefatto i PDF oltre 10 MB non arrivano). Senza PDF: null, resta il testo. Il PDF resta
+   *  aperto finché la lezione è aperta (libera()). */
+  function figura(lib: LibroRec, n: number): Promise<string | null> {
+    const k = lib.id + '|' + n; let p = immagini.get(k);
+    if (!p) {
+      const sg = lib.pdf.map(f => ({ f, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).filter(x => x.base < n).sort((a, b) => b.base - a.base)[0], id = sg ? sg.f.id || sg.f.nome : '';
+      let d = aperti.get(id);
+      if (sg && !d) aperti.set(id, d = PdfCache.prendi(id, undefined, id.startsWith('locale-') ? sg.f.versione || id.slice(7) : undefined, true).then(x => TestoPdf.apri(x), () => null));
+      immagini.set(k, p = !d ? Promise.resolve(null) : d.then(async x => x && n - sg.base <= x.numPages
+        ? (await caricaChunk('mano-editor.js', () => typeof paginaInImmagine !== 'undefined'), await paginaInImmagine(x, n - sg.base)).s : null).catch(() => null));
+    }
+    return p;
+  }
+  function libera(): void { for (const d of aperti.values()) void d.then(x => TestoPdf.chiudi(x)); aperti.clear(); immagini.clear(); }
+  /** Messaggio della spiegazione: nell'artefatto le pagine con figura vanno a Claude come immagini (`images`); senza PDF, o con un
+   *  fornitore che non vede le immagini, il prompt dice dove sono le figure che Claude non vede. */
+  async function messaggio(lz: LezioneRec, sc: SchermataLezione, t: PagLz[], liv: LivelloLezione): Promise<unknown> {
+    const fig = figureDi(sc, t), lib = Stato.prendi<LibroRec>(lz.fileId);
+    if (!fig.length || !lib) return prompt(sc, t, liv);
+    const img = await Promise.all(fig.map(p => IN_ARTEFATTO ? figura(lib, p.n) : null)), si = fig.filter((_, k) => img[k]), no = fig.filter((_, k) => !img[k]);
+    const pp = (x: PagLz[]) => x.map(p => '[p. ' + p.s + ']').join(', ');
+    const testo = prompt(sc, t, liv, (si.length ? '\nLe immagini allegate sono le pagine ' + pp(si) + ', con figure o tabelle: se servono al concetto, '
+      + 'spiega cosa mostrano e come leggerle, citando la pagina; se non servono, ignorale.' : '')
+      + (no.length ? '\nNelle pagine ' + pp(no) + ' c\'è una figura o una tabella che non vedi: se serve al concetto, invita a guardarla sul libro, senza descriverla.' : ''));
+    return si.length ? [{ type: 'text', text: testo }, ...img.filter(Boolean).map(u => ({ type: 'image_url', image_url: { url: u } }))] : testo;
+  }
   // ---------- L3: MemoriaIA `spiegazioni` (un solo algoritmo di memoria per tutte le AI dell'app) ----------
   const chiaveMat = (m?: string) => 'livello lezione ' + String(m || '').toLowerCase().trim();
   /** Livello scelto l'ultima volta per la materia (la lezione nuova parte da lì). */
@@ -150,7 +186,7 @@ const Lezione = (() => {
     if (alt) { metti(sc, liv, alt.testo, alt.modello); void salva(lz); return Promise.resolve(); }
     let p = inCorso.get(k);
     if (!p) {
-      p = chiedi('spiega', [{ role: 'user', content: prompt(sc, t, liv) }], x => ascolta.get(k)?.(x))
+      p = messaggio(lz, sc, t, liv).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x)))
         .then(r => { if (!r.testo) throw Error('risposta vuota'); metti(sc, liv, r.testo, r.modello); void salva(lz); })
         .finally(() => inCorso.delete(k));
       inCorso.set(k, p);
@@ -267,11 +303,20 @@ const Lezione = (() => {
 
   function mostra(v: Visore, lz: LezioneRec, lib: LibroRec, t: PagLz[]): void {
     const ok = new Set(t.map(p => p.s.toLowerCase()));
-    const pos = h('p.lz-pos'), testo = h('div.lz-testo', { 'aria-live': 'polite' }), fonti = h('p.lz-fonti'), mod = h('p.lz-modello');
+    const pos = h('p.lz-pos'), testo = h('div.lz-testo', { 'aria-live': 'polite' }), fonti = h('p.lz-fonti'), mod = h('p.lz-modello'), figs = h('div.lz-figure');
     const livelli = h('div.segmenti.lz-livelli', { role: 'group', 'aria-label': 'Livello della spiegazione' }),
       indietro = h('button.btn.neutro', { type: 'button', onclick: () => vai(-1) }, 'Indietro'), avanti = h('button.btn', { type: 'button', onclick: () => vai(1) }, 'Avanti');
     const sez = h('section.lz-dom', { 'aria-label': 'Verifica' }), consiglio = h('p.lz-consiglio', { role: 'status' });
-    v.corpo.append(h('div.lz', null, pos, livelli, testo, fonti, mod, sez, h('div.lz-nav', null, indietro, avanti)));
+    v.corpo.append(h('div.lz', null, pos, livelli, testo, figs, fonti, mod, sez, h('div.lz-nav', null, indietro, avanti)));
+    v.segnale.addEventListener('abort', libera);
+    /** L5: le pagine con figura della schermata, vicino alla spiegazione: miniatura (se il PDF è sul dispositivo), didascalia e pagina;
+     *  un tocco apre il libro lì (nel lettore si ingrandisce). */
+    const figure = (sc: SchermataLezione) => figs.replaceChildren(...figureDi(sc, t).map(p => {
+      const b = h('button.lz-fig', { type: 'button', 'aria-label': 'Apri la pagina ' + p.s + ' del libro: ' + didascalia(p.testo), onclick: () => apriLibroA(lib, p.s) },
+        h('span', null, didascalia(p.testo)), h('span.linguetta', null, 'p. ' + p.s));
+      void figura(lib, p.n).then(u => { if (u) b.prepend(h('img', { src: u, alt: '' })); });
+      return b;
+    }));
     const vai = (d: number) => {
       if (lz.pos + d >= lz.schermate.length) {
         const c = consegna(lz); v.chiudi();   // con la scheda l'avviso (annullabile) lo dà Cattura.salva
@@ -370,7 +415,7 @@ const Lezione = (() => {
       pos.textContent = 'Concetto ' + (i + 1) + ' di ' + lz.schermate.length + ' · ' + sc.concetto;
       livelli.replaceChildren(...(['breve', 'media', 'dettagliata'] as LivelloLezione[]).map(l => h('button' + (l === lz.livello ? '.attivo' : ''),
         { type: 'button', 'aria-pressed': String(l === lz.livello), onclick: () => { if (l !== lz.livello) { lz.livello = l; MemoriaIA.nota('spiegazioni', 'livello', chiaveMat(lz.materia), l); void salva(lz); disegna(); } } }, NOMI[l])));
-      (indietro as HTMLButtonElement).disabled = i === 0; avanti.textContent = ultima ? 'Fine' : 'Avanti';
+      (indietro as HTMLButtonElement).disabled = i === 0; avanti.textContent = ultima ? 'Fine' : 'Avanti'; figure(sc);
       if (sc.testo && sc.livello === lz.livello || sc.altri?.[lz.livello]) {
         void genera(lz, t, i);   // dal livello salvato: sincrono
         testo.replaceChildren(...righe(sc.testo, lib, ok, nuovo)); fonti.textContent = frase(citazioni(sc.testo, Array.from(ok)));
@@ -435,5 +480,5 @@ const Lezione = (() => {
     return daStudia(l, FontiStudio.numeri(l, r.intervalli), s, focus, { concetto });
   }
 
-  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, dividi, domandeDa, apri, daStudia, perConcetto };
+  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, dividi, domandeDa, didascalia, apri, daStudia, perConcetto };
 })();

@@ -751,16 +751,21 @@ function suggScrittura(ambito: 'calcolo' | 'scrittura'): string {
   return (c.length ? ' Nella grafia di questo studente: ' + c.join('; ') + '.' : '') + (ambito === 'scrittura' && t.length ? ' Termini che usa spesso: ' + t.join(', ') + '.' : '');
 }
 
+/** Pagina i di un PDF aperto → JPEG largo 1000 px su fondo bianco. L'unico disegno di pagina in immagine: appunti da PDF e
+ *  figure della lezione (L5, 16/12). */
+async function paginaInImmagine(doc: Awaited<ReturnType<typeof TestoPdf.apri>>, i: number): Promise<{ s: string; w: number; h: number }> {
+  const p = await doc.getPage(i), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: 1000 / v0.width });
+  const c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
+  const cx = c.getContext('2d')!; cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+  await p.render({ canvasContext: cx, viewport: v }).promise;
+  return { s: c.toDataURL('image/jpeg', .7), w: c.width, h: c.height };
+}
 async function pdfInImmagini(f: Blob, max = 20, da = 1): Promise<{ pagine: { s: string; w: number; h: number }[]; testo: string }> {
   const pagine: { s: string; w: number; h: number }[] = [], testi: string[] = [];
   const tot = await TestoPdf.con(f, async doc => {
     const n = Math.min(doc.numPages, da + max - 1);   // 03/12 T12: `da` per poche pagine di un libro della Biblioteca
     for (let i = Math.max(1, da); i <= n; i++) {
-      const p = await doc.getPage(i), v0 = p.getViewport({ scale: 1 }), sc = 1000 / v0.width, v = p.getViewport({ scale: sc });
-      const c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
-      const cx = c.getContext('2d')!; cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
-      await p.render({ canvasContext: cx, viewport: v }).promise;
-      pagine.push({ s: c.toDataURL('image/jpeg', .7), w: c.width, h: c.height });
+      pagine.push(await paginaInImmagine(doc, i));
       try { const t = (await TestoPdf.pagina(doc, i, 'eol')).replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim(); if (t) testi.push('### Pagina ' + i + '\n' + t); } catch (e) { console.warn('[appunto da PDF] pagina ' + i + ' senza testo (scansione?)', e); }
     }
     return doc.numPages as number;

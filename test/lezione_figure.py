@@ -1,0 +1,133 @@
+"""16/12/2026 (voce 124 dell'handoff; scheda docs/scouting/2026-12-15-lezione-con-wind.md, blocco L5 approvato):
+«A lezione con Wind», figure del libro. Chromium 360 px su dist-artefatto/, `sample` finto del visore, nessuna AI vera, nessuna spesa.
+- pagina con figura o tabella = una riga che comincia con la didascalia (Figura 2.1, Fig. 3:, FIGURE 1-2, Tabella 1 –, Table 3.1.):
+  regola sulla struttura del libro, in italiano e in inglese; i rimandi nel testo («Figure 3 shows…») e «Table of contents» non contano;
+- con il PDF sul dispositivo: la pagina diventa un'immagine (lo stesso disegno degli appunti da PDF) che va a Claude in `images`
+  solo per la schermata che la contiene (al massimo 2), e il prompt dice quali pagine sono;
+- nella schermata: miniatura della pagina con la didascalia e la pagina stampata; un tocco apre il libro lì;
+- senza PDF (artefatto, PDF oltre 10 MB, o mai scaricato): nessun download, nessuna immagine, il prompt dice che la figura non si vede
+  e la schermata mostra solo la didascalia con il tasto per il libro;
+- 360 px: niente scorrimento orizzontale.
+Due materie e due lingue (anatomia in italiano, statistica in inglese), più esempi di altre materie per la regola."""
+import os, subprocess
+from playwright.sync_api import sync_playwright
+from comune import servi, MASCOTTE_SPENTA
+
+RAD = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
+srv, base = servi(os.path.join(RAD, 'dist-artefatto'))
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+
+def pdf(pagine):
+    """PDF minimo: righe in Helvetica 14; una pagina con figura ha anche un rettangolo grigio (il disegno)."""
+    n = len(pagine); kids = ' '.join('%d 0 R' % (3 + 2 * i) for i in range(n))
+    ogg = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [%s] /Count %d >>' % (kids, n)]
+    for i, righe in enumerate(pagine):
+        flusso = ' '.join('BT /F1 14 Tf 72 %d Td (%s) Tj ET' % (720 - 20 * k, r) for k, r in enumerate(righe))
+        if any(r.startswith(('Figura', 'Table')) for r in righe): flusso += ' 0.5 g 72 200 300 200 re f'
+        ogg += ['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 %d 0 R >> >> /Contents %d 0 R >>' % (3 + 2 * n, 4 + 2 * i),
+                '<< /Length %d >>\nstream\n%s\nendstream' % (len(flusso), flusso)]
+    ogg.append('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')
+    d = bytearray(b'%PDF-1.4\n'); off = []
+    for i, o in enumerate(ogg, 1): off.append(len(d)); d.extend(('%d 0 obj\n%s\nendobj\n' % (i, o)).encode('latin-1'))
+    x = len(d); d.extend(('xref\n0 %d\n0000000000 65535 f \n' % (len(ogg) + 1)).encode())
+    for o in off: d.extend(('%010d 00000 n \n' % o).encode())
+    d.extend(('trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (len(ogg) + 1, x)).encode())
+    return list(d)
+
+ANAT = [['Il plesso brachiale nasce dalle radici ventrali da C5 a T1.', 'Le radici formano tre tronchi.'],
+        ['I tronchi si dividono in divisioni e fasci attorno all\'arteria ascellare.', 'Figura 2.1 Il plesso brachiale e i suoi fasci'],
+        ['Il nervo mediano nasce dai fasci laterale e mediale.', 'Innerva i flessori dell\'avambraccio.']]
+STAT = [['The standard error is the standard deviation of the sampling distribution.', 'Figure 3 shows how it shrinks.'],
+        ['The central limit theorem gives a normal sampling distribution.', 'Table 3.1. Standard errors by sample size']]
+testi = lambda p: ['\n'.join(r) for r in p]
+
+SAMPLE = """window.__chiamate = []; window.claude = { use: async c => c !== 'sample' ? null : async (turni, o) => {
+  const p = turni.map(t => t.content).join('\\n');
+  if (p.includes('domande di verifica')) return { text: JSON.stringify({ domande: [], perche: { q: 'Perché?', attesa: 'Perché sì [p. 1].' } }), modelTierApplied: o.modelTier };
+  window.__chiamate.push({ p, img: (o.images || []).map(b => [b.type, b.size]) });
+  const t = p.includes('«fasci e figura»') ? 'I tronchi diventano fasci [p. 42].\\n\\nLa figura mostra i fasci attorno all\\'arteria [p. 42].'
+    : p.includes('«nervo mediano»') ? 'Il nervo mediano nasce dai fasci [p. 43].'
+    : p.includes('«radici»') ? 'Le radici vanno da C5 a T1 [p. 41].' : 'The standard error shrinks with n [p. 1].\\n\\nSee the table [p. 2].';
+  return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };"""
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
+    ctx.add_init_script(SAMPLE); ctx.add_init_script(MASCOTTE_SPENTA)
+    pg = ctx.new_page(); perr = []; pg.on('pageerror', lambda e: perr.append(str(e)))
+    pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar')
+    pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
+    pg.evaluate("""async ([a, s, pa]) => { await caricaFontiStudio(); await PdfCache.conserva('locale-lzfa', new Uint8Array(pa), 'v1');
+      await Promise.all([
+      Stato.salva({ id: 'lzf-anat', type: 'libro', updatedAt: 0, nome: 'Anatomia con figure', materia: 'Anatomia', fonte: 'auto',
+        mappa: { fonte: 'mano', affidabilita: 'esatta', tratti: [{ pdfDa: 1, pdfA: 3, stampDa: 41 }] }, pdf: [{ nome: 'anat.pdf', id: 'locale-lzfa', versione: 'v1', pagine: 3 }] }),
+      Stato.salva({ id: 'lzf-stat', type: 'libro', updatedAt: 0, nome: 'Statistics tables', materia: 'Statistics', fonte: 'auto', mappa: null,
+        pdf: [{ nome: 'stat.pdf', id: 'locale-lzfs', versione: 'v1', pagine: 2 }] }),
+      TestoPdf.inCache('bib:locale-lzfa', 'eol', a), TestoPdf.inCache('bib:locale-lzfs', 'eol', s)]); }""", [testi(ANAT), testi(STAT), pdf(ANAT)])
+    pg.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')")
+
+    # 1. la regola della didascalia, su più materie e due lingue
+    casi = {'Figura 2.1 Il plesso brachiale e i suoi fasci': True, 'Fig. 3: The cardiac cycle': True, 'FIGURE 1-2 The normal curve': True,
+            'Tabella 1 – Dinastie dei Tudor': True, 'Table 3.1. Standard errors by sample size': True, 'Figure A.4 Titration curve of acetic acid': True,
+            'Tab. 12 Costanti di equilibrio': True, 'Figura 7.3': True,
+            'Figure 3 shows how it shrinks.': False, 'Table of contents': False, 'La figura 2 mostra il plesso.': False,
+            'Il valore in tabella è 3.': False, 'Figurative language in poetry': False, 'Tabelline e calcolo mentale': False}
+    r = pg.evaluate("c => Object.keys(c).map(x => [x, !!Lezione.didascalia(x)])", casi)
+    sbagli = [x for x, v in r if v != casi[x]]
+    ok(not sbagli, 'didascalie riconosciute in italiano e inglese, rimandi e titoli ignorati (errori: %s)' % sbagli)
+    ok(pg.evaluate("() => Lezione.didascalia('Testo della pagina.\\n  Figura 2.1 Il plesso brachiale e i suoi fasci  \\nAltro.')") == 'Figura 2.1 Il plesso brachiale e i suoi fasci',
+       'didascalia: la riga intera, ripulita, presa dal testo della pagina')
+
+    # 2. con il PDF sul dispositivo: immagine della pagina a Claude e nella schermata
+    pg.evaluate("() => { Lezione.apri('lzf-anat', [1, 2, 3], { titolo: 'Plesso', concetti: ['radici', 'fasci e figura', 'nervo mediano'] }); }")
+    pg.wait_for_function("() => window.__chiamate.length >= 1", timeout=8000)
+    pg.wait_for_selector('.lz-testo .linguetta')
+    c0 = pg.evaluate("window.__chiamate.find(c => c.p.includes('«radici»'))")
+    ok(c0 and not c0['img'] and 'immagini allegate' not in c0['p'] and 'non vedi' not in c0['p'], 'schermata senza figura: nessuna immagine, prompt invariato')
+    ok(pg.locator('.lz-fig').count() == 0, 'schermata senza figura: nessuna miniatura')
+    pg.locator('.lz-nav button', has_text='Avanti').click()
+    pg.wait_for_function("() => window.__chiamate.some(c => c.p.includes('«fasci e figura»'))", timeout=8000)
+    c1 = pg.evaluate("window.__chiamate.find(c => c.p.includes('«fasci e figura»'))")
+    ok(c1['img'] and len(c1['img']) == 1 and c1['img'][0][0] == 'image/jpeg' and c1['img'][0][1] > 2000, 'schermata con figura: la pagina va a Claude come immagine JPEG (%s)' % c1['img'])
+    ok('immagini allegate' in c1['p'] and '[p. 42]' in c1['p'].split('immagini allegate')[1][:200], 'prompt: dice che l\'immagine è la pagina 42 (stampata) e come usarla')
+    pg.wait_for_selector('.lz-fig img', timeout=8000)
+    fig = pg.evaluate("""() => { const b = document.querySelector('.lz-fig'), i = b.querySelector('img');
+      return { n: document.querySelectorAll('.lz-fig').length, testo: b.textContent, aria: b.getAttribute('aria-label'), w: i.naturalWidth, src: i.src.slice(0, 23), alt: i.getAttribute('alt'), tag: b.tagName } }""")
+    ok(fig['n'] == 1 and fig['tag'] == 'BUTTON', 'una miniatura, ed è un tasto (%s)' % fig)
+    ok('Figura 2.1 Il plesso brachiale' in fig['testo'] and 'p. 42' in fig['testo'], 'miniatura: didascalia e pagina stampata (%r)' % fig['testo'])
+    ok(fig['w'] >= 900 and fig['src'] == 'data:image/jpeg;base64,', 'miniatura: la pagina disegnata (%s px)' % fig['w'])
+    ok(fig['alt'] == '' and 'pagina 42' in (fig['aria'] or ''), 'miniatura: nome per lo screen reader sul tasto, immagine decorativa (%r)' % fig['aria'])
+    ok(pg.evaluate("[...document.querySelectorAll('.visore-corpo')].every(x => x.scrollWidth <= x.clientWidth + 1)"), 'niente scorrimento orizzontale a 360 px')
+    box = pg.evaluate("(() => { const r = document.querySelector('.lz-fig').getBoundingClientRect(); return [r.left, r.right]; })()")
+    ok(box[0] >= 0 and box[1] <= 360, 'miniatura dentro lo schermo a 360 px (%s)' % box)
+    os.makedirs(os.path.join(RAD, 'test', 'artifacts'), exist_ok=True)
+    pg.locator('.lz-fig').scroll_into_view_if_needed()
+    pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'lezione_l5.png'))
+    # nessuna figura salvata nel record (si sincronizza su Drive: niente immagini pesanti)
+    ok('data:image' not in pg.evaluate("JSON.stringify(Lezione.prendi(Lezione.idDi('lzf-anat', [1,2,3])))"), 'record della lezione senza immagini dentro')
+    pg.locator('.lz-fig').click()
+    pg.wait_for_function("() => document.querySelector('.pdf-num') && document.querySelector('.pdf-num').textContent.startsWith('2 / 3')", timeout=8000)
+    ok(True, 'tocco sulla miniatura: il libro si apre alla pagina della figura')
+    pg.evaluate("() => document.querySelectorAll('.visore').forEach(v => v.via ? v.via() : v.remove())")
+
+    # 3. senza PDF sul dispositivo: nessun download, solo testo e didascalia
+    reti = []; pg.on('request', lambda q: reti.append(q.url) if 'googleapis' in q.url else None)
+    pg.evaluate("() => { Lezione.apri('lzf-stat', [1, 2], { titolo: 'SE', concetti: ['standard error and table'] }); }")
+    pg.wait_for_function("() => window.__chiamate.some(c => c.p.includes('«standard error and table»'))", timeout=8000)
+    c2 = pg.evaluate("window.__chiamate.find(c => c.p.includes('«standard error and table»'))")
+    ok(not c2['img'], 'senza PDF: nessuna immagine a Claude')
+    ok('non vedi' in c2['p'] and '[p. 2]' in c2['p'].split('non vedi')[0][-200:], 'senza PDF: il prompt dice che la tabella di p. 2 non si vede')
+    ok('[p. 1] ' not in c2['p'].split('non vedi')[0][-200:], 'p. 1 («Figure 3 shows…» è un rimando) non conta come figura')
+    pg.wait_for_selector('.lz-fig'); pg.wait_for_selector('.lz-testo .linguetta', timeout=8000)   # testo arrivato = figura già cercata
+    f2 = pg.evaluate("() => [...document.querySelectorAll('.lz-fig')].map(b => [b.textContent, !!b.querySelector('img')])")
+    ok(len(f2) == 1 and 'Table 3.1' in f2[0][0] and 'p. 2' in f2[0][0] and not f2[0][1], 'senza PDF: solo la didascalia col tasto per il libro (%s)' % f2)
+    ok(not reti, 'senza PDF: nessuna richiesta a Drive per la figura (%s)' % reti[:2])
+
+    ok(not perr, 'nessun errore JavaScript (%s)' % perr[:2])
+    b.close()
+print('LEZIONE L5: %d controlli falliti' % len(err) if err else 'TUTTO OK lezione figure')
+raise SystemExit(1 if err else 0)
