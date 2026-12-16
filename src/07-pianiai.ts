@@ -121,7 +121,7 @@ const PianiAI = (() => {
     if (!eAI(p)) return null;   // v0.57: si crea da «＋ Crea piano» (scegliPiano), qui solo le azioni del piano
     const dl = p.deload && p.deload.attivo ? p.deload : null;
     // 05/12 (simulazione studente, intervento 2): erano fino a 7 pulsanti allo stesso livello (regola ⭐ dei menu: > 5 → tendina).
-    // In vista resta l'azione che serve per l'esame: dal 17/12 (G-1, scelta dell'utente) «Prepara la giornata»; «Prepara i quiz dell'esame»
+    // In vista resta l'azione che serve per l'esame: dal 16/12 (G-1, scelta dell'utente) «Prepara la giornata»; «Prepara i quiz dell'esame»
     // (tutte le unità già spuntate) è la sua voce «Tutto il piano» del tocco prolungato;
     // avvisi, programma, pausa, ore, ricalcolo ed eliminazione vanno nel menu «⋯ Altre azioni del piano» (aiuto «pianoaltro»),
     // dal 14/12 lo stesso di tutti i piani (voci() qui sotto, menuPiano in 07-generatore).

@@ -131,7 +131,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-17', 'Nel piano un solo pulsante principale, «Prepara la giornata»: i quiz di tutto il piano sono in «Tutto il piano», tenendolo premuto.', ['giornata', 'pianoaltro']],
+    ['2026-12-16', 'Nel piano un solo pulsante principale, «Prepara la giornata»: i quiz di tutto il piano sono in «Tutto il piano», tenendolo premuto.', ['giornata', 'pianoaltro']],
     ['2026-12-16', 'Prepara la giornata (Studio › Piano): scegli giornate intere o singoli argomenti e genera insieme quiz e flashcard; il caricatore mostra i passi.', ['giornata', 'giornatascelta']],
     ['2026-12-16', 'Lezione con Wind nel piano: nel ⋯ delle voci di comprensione, dopo aver letto le pagine; i suoi minuti contano nel ritmo del piano.', ['pianoazioni']],
   ];

@@ -161,7 +161,7 @@ with sync_playwright() as p:
     pg.evaluate("""async () => { const acc = CodaQuiz.accountAttuale(); for (const l of await CodaQuiz.lista(acc)) if (l.specifica.carte) await CodaQuizQualita.innestaUnita(l); }""")
     ok(pg.evaluate("() => Carte.carte().filter(c => !c.deleted && Carte.mazzi().some(m => m.id === c.mazzo && m.id.startsWith('mz-pg-'))).length") == n0, 'innesto ripetuto: nessuna carta doppia')
 
-    # --- G-5 (17/12): Fine quiz non duplica nel mazzo degli errori la carta che c'è già nel mazzo del piano (l'illusione comparativa sì) ---
+    # --- G-5 (16/12): Fine quiz non duplica nel mazzo degli errori la carta che c'è già nel mazzo del piano (l'illusione comparativa sì) ---
     g5 = pg.evaluate("""(f) => { const e = FineQuizUI.esiste('qc-prova'); return [e(f), e('Una domanda che non ha nessuna carta?'), e(f, { tipo: 'illusione' }), e(f, { tipo: 'errore' })]; }""", m['fronti'][0])
     ok(g5 == [True, False, False, True], 'G-5: errore su una domanda con la carta nel piano = già tra le carte; illusione = carta comparativa nuova (%s)' % g5)
 

@@ -38,7 +38,7 @@ with sync_playwright() as p:
     pg.evaluate(APRI, r['id']); pg.wait_for_timeout(500)
 
     # --- barra del piano: un'azione principale e il menu ⋯ ---
-    # 17/12 (G-1, scelta dell'utente): in vista un solo pulsante principale, «Prepara la giornata»; i quiz di tutto il piano sono la sua voce «Tutto il piano»
+    # 16/12 (G-1, scelta dell'utente): in vista un solo pulsante principale, «Prepara la giornata»; i quiz di tutto il piano sono la sua voce «Tutto il piano»
     prep = pg.get_by_role('button', name='Prepara la giornata')
     ok(prep.count() == 1 and prep.is_visible() and 'neutro' not in (prep.get_attribute('class') or ''), '«Prepara la giornata» in vista, pulsante principale')
     ok(pg.get_by_role('button', name='Prepara i quiz dell’esame').count() == 0, 'G-1: «Prepara i quiz dell’esame» non è più un secondo pulsante in vista')

@@ -14,7 +14,7 @@ const FineQuizUI = (() => {
   }
   const mazzoDi = (id: string) => Carte.mazzoErrori(id);
   /** La carta di questa domanda (o del suo concetto) c'è già? Stesso id di Carte.daErrori. */
-  /** G-5 (17/12, scelta dell'utente): conta come «già tra le tue carte» anche la carta della stessa domanda nei mazzi del piano
+  /** G-5 (16/12, scelta dell'utente): conta come «già tra le tue carte» anche la carta della stessa domanda nei mazzi del piano
    *  («Prepara la giornata», id `mz-pg-`), così un errore non la duplica nel mazzo degli errori. La carta comparativa di un'illusione
    *  resta: dice una cosa diversa (D12). */
   function esiste(id: string): (q: string, c?: CandCartaQ) => boolean {
