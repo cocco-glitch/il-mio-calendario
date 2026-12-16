@@ -47,7 +47,7 @@ const PadronanzaUI = (() => {
       (x.buco === 'senza_domande' || x.buco === 'poche_domande') && ai ? h('button.btn.neutro', { 'aria-label': 'Domande AI per ' + x.etichetta, onclick: () => AIGen.avvia(t.pk, t.m, t.micro, t.s) }, '🤖 Domande AI') : null,
       x.domande && x.buco !== 'senza_pagine' && x.p.stato !== 'consolidato' ? h('button.btn.neutro', { 'aria-label': 'Verifica ' + x.etichetta, onclick: () => void VerificaConcetti.avvia(t.s.id, [x.etichetta]) }, '🧩 Verifica') : null,
       // intervento 13 (16/12): concetto debole → la lezione della scheda, aperta su di lui
-      x.p.stato.startsWith('da_') ? h('button.btn.neutro', { 'aria-label': 'A lezione con Wind su ' + x.etichetta, onclick: () => conLezione(() => Lezione.perConcetto(t.s, x.etichetta, b.focus)) }, 'A lezione') : null);
+      x.p.stato.startsWith('da_') ? h('button.btn.neutro', { 'aria-label': 'A lezione con Wind su ' + x.etichetta, onclick: () => conLezione('perConcetto', t.s, x.etichetta, b.focus) }, 'A lezione') : null);
     ul.replaceWith(h('ul.pad-concetti.pad-matrice', { 'aria-label': 'Matrice dei concetti di ' + t.s.titolo }, righe.map(x => h('li', null,
       h('span', { style: { color: x.p.stato === 'non_verificato' ? 'var(--tenue)' : COL[x.p.stato] }, 'aria-hidden': 'true' }, ICO[x.p.stato] + ' '),
       h(x.ripiego ? 'span.tenue' : 'strong', null, x.etichetta),
