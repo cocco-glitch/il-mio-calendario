@@ -765,10 +765,11 @@ async function immagineLettore(doc: Awaited<ReturnType<typeof TestoPdf.apri>>, n
   if (soloFigure) {
     const ops = (await caricaPdfJs()).OPS;
     const pagina = await doc.getPage(n);
-    const grafica = new Set([ops.paintImageXObject, ops.paintInlineImageXObject, ops.paintImageMaskXObject,
-      ops.paintImageXObjectRepeat, ops.paintImageMaskXObjectRepeat, ops.paintInlineImageXObjectGroup,
-      ops.paintImageMaskXObjectGroup, ops.constructPath, ops.shadingFill]);
-    if (!(await pagina.getOperatorList()).fnArray.some((op: number) => grafica.has(op))) return null;
+    // 16/12 (scelta dell'utente): figura vera = immagine incorporata o disegno con almeno 20 tracciati; filetti e riquadri non bastano
+    const img = new Set([ops.paintImageXObject, ops.paintInlineImageXObject, ops.paintImageMaskXObject,
+      ops.paintImageXObjectRepeat, ops.paintImageMaskXObjectRepeat, ops.paintInlineImageXObjectGroup, ops.paintImageMaskXObjectGroup]);
+    const fn: number[] = (await pagina.getOperatorList()).fnArray;
+    if (!fn.some(op => img.has(op)) && fn.filter(op => op === ops.constructPath || op === ops.shadingFill).length < 20) return null;
   }
   return (await paginaInImmagine(doc, n)).s;
 }

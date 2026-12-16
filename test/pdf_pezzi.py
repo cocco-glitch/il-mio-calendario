@@ -142,7 +142,7 @@ with sync_playwright() as p:
     pg.wait_for_function("() => document.querySelector('.pdf-num').textContent.startsWith('1 /')", timeout=5000)
     pg.wait_for_function(DISEGNATA, timeout=15000)
     # allineamenti 1 e 3: immagine della pagina (figure per lezione e Wind) e OCR dal pezzo aperto
-    img = pg.evaluate("async () => (await Lettore.ora().immagine(true)) || ''")
+    img = pg.evaluate("async () => (await Lettore.ora().immagine(false)) || ''")
     ok(img.startswith('data:image/jpeg') and len(img) > 1000, 'C immagine della pagina dal pezzo (%d caratteri)' % len(img))
     pg.locator('.tendina-btn[aria-label="Azioni del lettore"]').click()
     ok(pg.get_by_text('Leggi con l’OCR').count() >= 1, 'C «Leggi con l’OCR» nel ⋯ anche col pezzo')
