@@ -79,3 +79,11 @@ Scartato: pulsanti Installa/Disinstalla (richiesta dell'utente); scaricare il li
 - pdf-lib split nel browser: https://dev.to/sunshey/how-to-split-pdf-files-in-the-browser-no-server-required-5h2p [D];
   memoria: https://dev.to/sunshey/how-to-merge-large-pdfs-in-the-browser-without-crashing-49il [D]
 - Mayer, Multimedia Learning (2009, 2ª ed.), principio multimediale [B]; Gollwitzer & Sheeran 2006, meta-analisi [A]
+
+## Revisione dopo la prova sull'iPhone (16/12, sera)
+- **Esito della prova:** su «Fasano bio» (225 MB) pdf-lib 1.17.1 si ferma con «Expected instance of e, but got instance of undefined» e centinaia di «Invalid object ref» verso la fine del file. pdf.js invece lo apre. Nessun pezzo è arrivato su Drive.
+- **Riprodotto in laboratorio:** un catalogo che punta a un albero delle pagine introvabile dà a pdf-lib lo stesso errore (`test/pdf_pezzi.py`, caso «PDF che pdf-lib rifiuta»).
+- **Decisione:** niente più lettura del PDF nella PWA. Il file si divide in blocchi di byte grezzi ≤ 9 MB con `Blob.slice`: zero copie, vale per qualsiasi PDF (regola dell'universalità). L'artefatto lo apre con pdf.js a intervalli (`PDFDataRangeTransport`) e chiede solo i blocchi che servono.
+- **Problema trovato misurando:** all'apertura pdf.js legge l'oggetto di ogni pagina fino all'ultima. Nei libri in cui questi oggetti sono sparsi nel file, con blocchi da 9 MB scaricherebbe tutto il libro (225 MB) già alla prima pagina.
+- **Rimedio:** la PWA apre il PDF a intervalli dal Blob locale e registra i pezzi da 4 KB letti per l'apertura e per le pagine prima e ultima. Li salva in un file «scheletro» (tetto 9 MB). Nel test: 26 pezzi da 4 KB su 353; fino a p. 12 servono 2 blocchi su 6.
+- **Rischio residuo [?]:** se la tabella degli oggetti di un PDF è rotta, pdf.js la ricostruisce leggendo tutto il file. Lo scheletro si ferma a 9 MB e il resto arriva dai blocchi. Si misura solo con la prova sull'iPhone.

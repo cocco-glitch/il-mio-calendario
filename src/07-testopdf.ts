@@ -34,11 +34,12 @@ const TestoPdf = (() => {
     if (modo === 'righe') return righe(items).join('\n');
     return items.map(x => x.str || '').join(' ');
   }
-  /** Apre un PDF (Blob, File, ArrayBuffer o byte) con pdf.js, sempre senza eval. */
-  async function apri(dati: Blob | ArrayBuffer | Uint8Array) {
+  /** Apre un PDF (Blob, File, ArrayBuffer o byte) con pdf.js, sempre senza eval. `o` al posto dei byte: lettura a intervalli
+   *  (PdfPezzi, 16/12: range, length…); isEvalSupported viene dopo, quindi nessuna opzione lo riaccende. */
+  async function apri(dati: Blob | ArrayBuffer | Uint8Array, o?: object) {
     const L = await caricaPdfJs();
     const data = dati instanceof Uint8Array ? dati : new Uint8Array(dati instanceof ArrayBuffer ? dati : await dati.arrayBuffer());
-    return L.getDocument({ data, isEvalSupported: false }).promise;
+    return L.getDocument({ data, ...o, isEvalSupported: false }).promise;
   }
   async function chiudi(doc: { destroy?: () => unknown } | null | undefined): Promise<void> {
     try { if (doc && typeof doc.destroy === 'function') await doc.destroy(); } catch (e) { console.warn('[TestoPdf] chiusura del PDF', e); }

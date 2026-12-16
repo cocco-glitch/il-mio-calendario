@@ -1,6 +1,6 @@
 """PDF senza testo fra PWA e Artefatto. PDF da 300 MB con IMC_PDF_GRANDE=1.
 Drive simulato in una cache separata. Il connettore rifiuta l'originale e
-limita a 40 i risultati. PDF.js e pdf-lib reali, Claude sample simulato."""
+limita a 40 i risultati. PDF.js reale (blocchi di byte grezzi dal 16/12), Claude sample simulato."""
 import os
 import subprocess
 import tempfile
@@ -60,12 +60,12 @@ PWA = """async () => {
   await FontiStudioDrive.scaricaLibro(new Map([['libro', 'Atlante.pdf']]), document.createElement('button'));
   const indice = files.find(x => x.name.endsWith('.json'));
   if (file.size < 20e6) {
-    // Vecchio indice "completo" con l'ultima scansione saltata.
+    // Indice a metà (solo il primo blocco) e due preparazioni insieme: un solo lavoro, ogni blocco ricaricato una volta.
     const prima = JSON.parse(await Drive.scaricaTesto(indice.id));
-    delete prima.pezzi.at(-1).parti;
+    prima.blocchi = prima.blocchi.slice(0, 1); prima.completo = false;
     await Drive.carica(indice.name, 'Pezzi', JSON.stringify(prima), 'application/json', indice.id);
     await Promise.all([1, 2].map(() => PdfPezzi.prepara({id:'libro', modificato:'mod2'}, file)));
-    if (files.length !== 6) throw Error('Scritture duplicate nel ripristino');
+    if (files.filter(x => x.name.endsWith('.b2')).length !== 2) throw Error('Scritture duplicate nel ripristino');
   }
   return {files, indice: JSON.parse(await Drive.scaricaTesto(indice.id))};
 }"""
@@ -122,8 +122,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     pg.locator('#scansione').set_input_files(str(path))
     data = pg.evaluate(PWA)
     indice = data['indice']
-    assert indice['completo'] and indice['pagine'] == n
-    assert len(indice['pezzi'][-1]['parti']) == 2
+    assert indice['completo'] and indice['pagine'] == n and indice['formato'] == 'imc-blocchi-1', indice
+    assert len(indice['blocchi']) == -(-path.stat().st_size // 9_000_000) and indice['byte'] == path.stat().st_size, indice
     assert not any(x['name'].startswith('testo-') for x in data['files'])
     print(path.stat().st_size, 'byte,', len(data['files']), 'file su Drive simulato', flush=True)
     pg.add_init_script(ARTEFATTO)

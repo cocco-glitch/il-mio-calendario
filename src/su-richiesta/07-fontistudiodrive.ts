@@ -146,7 +146,8 @@ const FontiStudioDrive=(()=>{
     ]);
     if (!indice && !testo) throw nonArrivato(p.nome, errore);
     const pagine = testo || [];
-    if (indice) pagine.length = indice.i.pagine;
+    // blocchi grezzi (16/12): il numero di pagine lo sa pdf.js, che apre il PDF a intervalli; col testo salvato basta quello
+    if (indice) pagine.length = indice.i.pagine || (testo ? testo.length : (await PdfPezzi.pagina(pdf, 1))?.doc.numPages || 0);
     return { pagine, pezzo: pronto ? (n: number) => PdfPezzi.pagina(pdf, n) : null };
   }
   /** Una copia locale sincronizzata può avere solo i pezzi su Drive. Leggi le pagine richieste dalla lezione. */

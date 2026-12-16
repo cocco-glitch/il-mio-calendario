@@ -105,10 +105,13 @@ const Drive = (() => {
   let serveAccesso = false;   // U-116: true solo quando Google chiede di accedere di nuovo (token scaduto e rinnovo silenzioso fallito)
   function cambia(s: StatoSync, msg = ''): void { if (stato.sync === s && stato.messaggio === msg) return; stato.sync = s; stato.messaggio = msg; if (s === 'ok') serveAccesso = false; ascoltatori.forEach(f => f()); }   // U-124: stesso stato, nessun avviso (ogni salvataggio ripeteva «in attesa»)
 
+  // 16/12 (registro dell'utente, iPhone): un <script> già nella pagina non vuol dire caricato. Prima script() lo dava per pronto
+  // mentre arrivava ancora (precarica all'avvio) → «ReferenceError: google» e sync in errore. Ora una promessa per indirizzo.
+  const caricati: Record<string, Promise<void>> = {};
   function script(src: string): Promise<void> {
-    return new Promise((ok, ko) => {
-      if (document.querySelector('script[src="' + src + '"]')) return ok();
-      const s = document.createElement('script'); s.src = src; s.async = true; s.onload = () => ok(); s.onerror = () => ko(new Error('Impossibile caricare ' + src));
+    return caricati[src] = caricati[src] || new Promise((ok, ko) => {
+      const s = document.createElement('script'); s.src = src; s.onload = ok as () => void;   // inserito da codice: già asincrono
+      s.onerror = () => { delete caricati[src]; ko(Error('Impossibile caricare ' + src)); };
       document.head.appendChild(s);
     });
   }
@@ -414,11 +417,22 @@ const Drive = (() => {
     timerSync = window.setTimeout(() => sincronizza(false), 3000);
   }
 
+  /** 16/12: nella PWA su iPhone il rinnovo silenzioso del token (dura 1 ora) senza un tocco apre un popup che Safari blocca
+   *  («Failed to open popup window») → pallino giallo. Il primo tocco qualsiasi nell'app, con il token scaduto o in scadenza
+   *  (5 min), lo rinnova dentro il gesto, dove il popup è permesso; poi la sync riparte da sola. Al massimo una prova ogni 30 s. */
+  let tocco = 0;
+  function alTocco(): void {   // registrato da precarica (solo nella PWA); accedi chiama Google subito, ancora dentro il tocco
+    if (stato.email && Date.now() > tocco && !(token && Date.now() < scadenzaToken - 3e5)) {
+      tocco = Date.now() + 3e4;
+      accedi(false).then(r => { r && stato.sync != 'ok' && sincronizza(false); });
+    }
+  }
   /** Precarica la libreria Google, così al tocco il popup si apre subito. */
   function precarica(): void {
     if (IN_ARTEFATTO) return;   // F3: Google Identity è bloccato dal visore
     script('https://accounts.google.com/gsi/client').then(() => {
       if (!client) client = google.accounts.oauth2.initTokenClient({ client_id: G_CLIENT_ID, scope: G_SCOPE, callback: () => { /* impostata dopo */ } });
+      document.addEventListener('pointerdown', alTocco, true);   // stessa funzione: registrata una volta sola anche se precarica torna
     }).catch(() => { /* offline */ });
   }
   /** DA CHIAMARE DIRETTAMENTE DAL TOCCO (niente await prima): apre il popup Google. */

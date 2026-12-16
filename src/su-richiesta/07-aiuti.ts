@@ -131,7 +131,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-16', 'In Claude i libri oltre 10 MB si aprono come PDF vero: l\'app li mette a pezzi su Drive da sola. Wind vede figure e scansioni.', ['bibleggi', 'mascotte']],
+    ['2026-12-16', 'In Claude i libri oltre 10 MB si aprono come PDF vero, anche se difettosi. Wind vede figure e scansioni. Google: se scade, basta un tocco.', ['bibleggi', 'mascotte']],
     ['2026-12-16', 'Ascolta: con 🔊 Wind legge lezione, quiz e flashcard (in Claude con la voce di Claude); tocchi la risposta e senti l\'esito.', ['ascolta', 'lezione']],
     ['2026-12-16', 'Prepara la giornata, unico pulsante del piano (anche dal libro e da Crea): giornate o argomenti, quiz e flashcard insieme; «Dip» e «Offloading» aprono le flashcard del giorno.', ['giornata', 'giornatascelta', 'pianoaltro']],
     ['2026-12-16', 'Lezione con Wind nel piano: nel ⋯ delle voci di comprensione, dopo aver letto le pagine; i suoi minuti contano nel ritmo del piano.', ['pianoazioni']],
