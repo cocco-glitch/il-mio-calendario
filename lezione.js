@@ -148,34 +148,16 @@ const Lezione = (() => {
     }
     const didascalia = (testo) => Lettore.didascalia(testo);
     const figureDi = (sc, t) => pagDi(sc, t).filter(p => didascalia(p.testo)).slice(0, 2);
-    const aperti = new Map(), immagini = new Map();
-    function figura(lib, n, soloFigure = false) {
-        const k = lib.id + '|' + n;
-        let p = immagini.get(k);
-        if (!p) {
-            const sg = lib.pdf.map(f => ({ f, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).filter(x => x.base < n).sort((a, b) => b.base - a.base)[0], id = sg ? sg.f.id || sg.f.nome : '';
-            let d = aperti.get(id);
-            if (sg && !d)
-                aperti.set(id, d = PdfCache.prendi(id, undefined, id.startsWith('locale-') ? sg.f.versione || id.slice(7) : undefined, true).then(x => TestoPdf.apri(x), () => null));
-            immagini.set(k, p = (d || Promise.resolve(null)).then(async (x) => {
-                const q = x && n - sg.base <= x.numPages ? { doc: x, n: n - sg.base } : sg && IN_ARTEFATTO ? await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => PdfPezzi.pagina(sg.f, n - sg.base)) : null;
-                if (!q)
-                    return null;
-                await caricaChunk('mano-editor.js', () => typeof immagineLettore !== 'undefined');
-                return immagineLettore(q.doc, q.n, soloFigure);
-            }).catch(() => null));
-        }
-        return p;
-    }
+    const pl = () => caricaChunk('pagina-libro.js', () => typeof PaginaLibro !== 'undefined');
+    const figura = (lib, n, soloFigure = false) => pl().then(() => PaginaLibro.immagine(lib, n, soloFigure), () => null);
     async function fascia(lib, n, dida) {
-        const sg = lib.pdf.map(f => ({ f, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).filter(x => x.base < n).sort((a, b) => b.base - a.base)[0], x = sg && await aperti.get(sg.f.id || sg.f.nome);
-        return x && n - sg.base <= x.numPages ? LezioneVoce.fascia(await x.getPage(n - sg.base), dida) : null;
+        await pl();
+        const q = await PaginaLibro.pagina(lib, n);
+        return q ? PaginaLibro.fascia(await q.doc.getPage(q.n), dida) : null;
     }
     function libera() {
-        for (const d of aperti.values())
-            void d.then(x => TestoPdf.chiudi(x));
-        aperti.clear();
-        immagini.clear();
+        if (typeof PaginaLibro !== 'undefined')
+            PaginaLibro.libera();
         if (typeof PdfPezzi !== 'undefined' && !Lettore.ora())
             PdfPezzi.chiudi();
     }
@@ -367,7 +349,7 @@ const Lezione = (() => {
         const figure = (sc) => figs.replaceChildren(...figureDi(sc, t).map(p => {
             const b = h('button.lz-fig', { type: 'button', 'aria-label': 'Apri la pagina ' + p.s + ' del libro: ' + didascalia(p.testo), onclick: () => apriLibroA(lib, p.s) }, h('span', null, didascalia(p.testo)), h('span.linguetta', null, 'p. ' + p.s));
             void figura(lib, p.n).then(async (u) => { if (!u)
-                return; const f = await fascia(lib, p.n, didascalia(p.testo) || '').catch(() => null); b.prepend(h('img', { src: f ? await LezioneVoce.ritaglia(u, f) : u, alt: '' })); });
+                return; const f = await fascia(lib, p.n, didascalia(p.testo) || '').catch(() => null); b.prepend(h('img', { src: f ? await PaginaLibro.ritaglia(u, f) : u, alt: '' })); });
             return b;
         }));
         const vai = (d) => {

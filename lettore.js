@@ -186,6 +186,8 @@ const Lettore = (() => {
                     const numero = p, q = await fonte(numero);
                     if (!q || chiuso || p !== numero)
                         return null;
+                    if (l && pdfDiPagina(l, numero + offset)?.f.id === pdf.id && await caricaChunk('pagina-libro.js', () => typeof PaginaLibro !== 'undefined').then(() => 1, () => 0))
+                        return PaginaLibro.immagine(l, numero + offset, soloFigure, q);
                     await caricaChunk('mano-editor.js', () => typeof paginaInImmagine !== 'undefined');
                     return immagineLettore(q.doc, q.n, soloFigure);
                 } };

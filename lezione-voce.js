@@ -1,38 +1,5 @@
 "use strict";
 const LezioneVoce = (() => {
-    async function fascia(pg, dida) {
-        const { width: W, height: H } = pg.getViewport({ scale: 1 }), righe = new Map();
-        for (const it of (await TestoPdf.contenuto(pg))) {
-            if (!it.str || !it.str.trim() || !it.transform)
-                continue;
-            const y = Math.round(it.transform[5] / 3) * 3, r = righe.get(y) || { s: '', a: 1e9, z: 0, h: 0 };
-            r.s += it.str;
-            r.a = Math.min(r.a, it.transform[4]);
-            r.z = Math.max(r.z, it.transform[4] + (it.width || 0));
-            r.h = Math.max(r.h, it.height || 0);
-            righe.set(y, r);
-        }
-        const ls = [...righe].map(([y, r]) => ({ y: H - y, ...r })).sort((a, b) => a.y - b.y), k = dida.slice(0, 14).replace(/\s+/g, '');
-        const c = ls.find(r => r.s.replace(/\s+/g, '').startsWith(k));
-        if (!c)
-            return null;
-        const corpo = ls.filter(r => r !== c && r.z - r.a >= .45 * W), su = corpo.filter(r => r.y < c.y - c.h).pop(), giu = corpo.find(r => r.y > c.y + c.h);
-        const f = [su ? su.y + 4 : 0, c.y - c.h - 2], g = [c.y + 4, giu ? giu.y - giu.h - 4 : H];
-        const b = f[1] - f[0] >= .12 * H ? f : g[1] - g[0] >= .12 * H ? g : null;
-        return b && [Math.max(0, b[0] / H), Math.min(1, b[1] / H)];
-    }
-    const ritaglia = (u, [a, z]) => new Promise(ok => {
-        const i = new Image();
-        i.onload = () => {
-            const c = document.createElement('canvas'), y = Math.round(a * i.height);
-            c.width = i.width;
-            c.height = Math.max(1, Math.round(z * i.height) - y);
-            c.getContext('2d').drawImage(i, 0, -y);
-            ok(c.toDataURL('image/jpeg', .8));
-        };
-        i.onerror = () => ok(u);
-        i.src = u;
-    });
     const RITMI = [1, 1.25, 1.5, 0.8];
     const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
     const via = (s) => s.replace(/\s*\[pp?\.\s*[^\]]*\]/gi, '').trim();
@@ -225,5 +192,5 @@ const LezioneVoce = (() => {
                 accendi(true);
         }
     }
-    return { fascia, ritaglia, aggancia };
+    return { aggancia };
 })();

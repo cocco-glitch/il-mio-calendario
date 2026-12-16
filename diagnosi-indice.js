@@ -184,9 +184,9 @@ const DiagnosiIndice = (() => {
             const { blob } = await Biblioteca.file(x.id);
             docs.set(x.id, await TestoPdf.apri(blob));
         } return docs.get(x.id); };
-        const parte = (n) => seg ? ps.filter(x => (x.segmentoDa || 1) <= n).pop() || ps[0] : p0;
+        const parte = (n) => pdfDiPagina(l, n);
         const testo = async (n) => { if (chiuso)
-            throw new Error('Interrotto.'); const x = parte(n); return x ? TestoPdf.pagina(await doc(x), n - (seg ? (x.segmentoDa || 1) - 1 : 0), 'righe') : ''; };
+            throw new Error('Interrotto.'); const x = parte(n); return x ? TestoPdf.pagina(await doc(x.f), n - x.base, 'righe') : ''; };
         try {
             if (!p0)
                 throw new Error('nessun PDF');
@@ -209,7 +209,7 @@ const DiagnosiIndice = (() => {
                 stato.textContent = 'PDF scansionato: leggo le pagine con l’OCR (la prima volta scarica il motore, ≈ 9 MB)…';
                 await caricaChunk('ocr-pdf.js', () => typeof OcrPdf !== 'undefined');
                 props = await OcrPdf.con(ocr => esegui(async (n) => { if (chiuso)
-                    throw new Error('Interrotto.'); const x = parte(n); return x ? ocr(await doc(x), n - (seg ? (x.segmentoDa || 1) - 1 : 0)) : ''; }));
+                    throw new Error('Interrotto.'); const x = parte(n); return x ? ocr(await doc(x.f), n - x.base) : ''; }));
             }
             if (chiuso)
                 return;

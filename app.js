@@ -4492,14 +4492,18 @@ const conMappaConcetti = () => caricaChunk('mappa-concetti.js', () => typeof Map
 const conMappa = (f) => void conMappaConcetti().then(f, () => avviso('Mappa non disponibile: controlla la connessione.'));
 function apriMappaLibro(id, ricostruisci = false) { conMappa(() => void MappaConcetti.apriLibro(id, ricostruisci)); }
 function apriMappaConcetti(id) { conMappa(() => void MappaConcetti.apriConcetti(id)); }
+function pdfDiPagina(l, n) {
+    const ps = l.pdf.some(x => x.id) ? l.pdf.filter(x => x.id) : l.pdf, seg = ps.some(x => x.segmentoDa);
+    const f = seg ? ps.filter(x => (x.segmentoDa || 1) <= n).sort((a, b) => (b.segmentoDa || 1) - (a.segmentoDa || 1))[0] : ps.find(x => x.id === l.indicePdf) || ps[0];
+    return f && { f, base: seg ? (f.segmentoDa || 1) - 1 : 0 };
+}
 const apriLibroA = (l, pag) => void caricaFontiStudio().then(() => {
-    const n = (l.mappa && l.mappa.tratti.length ? MappaPagine.aPdf(l.mappa, pag) : null) ?? (parseInt(String(pag), 10) || 1), ps = l.pdf.filter(x => x.id), seg = ps.some(x => x.segmentoDa);
-    const p = (seg ? ps.filter(x => (x.segmentoDa || 1) <= n).pop() : ps.find(x => x.id === l.indicePdf)) || ps[0];
-    if (!p) {
+    const n = (l.mappa && l.mappa.tratti.length ? MappaPagine.aPdf(l.mappa, pag) : null) ?? (parseInt(String(pag), 10) || 1), x = pdfDiPagina(l, n);
+    if (!x) {
         avviso('Il libro non ha un PDF da aprire.');
         return;
     }
-    return caricaChunk('lettore.js', () => typeof Lettore !== 'undefined').then(() => Lettore.apri(l, p, n - (seg ? (p.segmentoDa || 1) - 1 : 0)));
+    return caricaChunk('lettore.js', () => typeof Lettore !== 'undefined').then(() => Lettore.apri(l, x.f, n - x.base));
 }).catch(() => avviso('Lettore non disponibile: controlla la connessione.'));
 const RIGA_MAPPA = /^\s*\[\[🗺\s*([^\]]+?)\s*\]\]\s*$/u;
 function htmlLettura(t) {
@@ -14112,66 +14116,7 @@ const Banca = (() => {
             file.set(k, mat ? scarica('banca-step-' + step + '-' + mat).then(b => b || carica(step)) : scarica('banca-step-' + step));
         return file.get(k);
     }
-    const hash = impronta;
-    const norm = (s) => String(s).replace(/\s+/g, ' ').trim().toLowerCase();
-    function estraiDaHtml(html, sk) {
-        return new Promise((ok, ko) => {
-            if (!/var q\s*=\s*\{\s*questions/.test(html)) {
-                ko(new Error('Formato del quiz non riconosciuto.'));
-                return;
-            }
-            const spia = '<script>setTimeout(function(){try{var q=window.__q,I=window.__img||{};parent.postMessage({imc:"banca-estratta",q:JSON.parse(JSON.stringify(q)),img:JSON.parse(JSON.stringify(I))},"*")}catch(e){parent.postMessage({imc:"banca-estratta",errore:String(e)},"*")}},50)<\/script>';
-            const src = html.replace(/var q\s*=\s*\{\s*questions/, 'var q=window.__q={questions').replace(/var IMG\s*=/, 'var IMG=window.__img=')
-                .replace(/<\/body>(?![\s\S]*<\/body>)/i, spia + '</body>');
-            const fr = iframeQuiz('iframe', { sandbox: 'allow-scripts', style: { display: 'none' } }, /<\/body>/i.test(html) ? src : src + spia);
-            const t = setTimeout(() => { fine(); ko(new Error('Estrazione non riuscita (tempo scaduto).')); }, 8000);
-            const ascolta = (e) => {
-                if (e.source !== fr.contentWindow || !e.data || e.data.imc !== 'banca-estratta')
-                    return;
-                fine();
-                if (e.data.errore || !e.data.q || !e.data.q.questions) {
-                    ko(new Error('Estrazione non riuscita.'));
-                    return;
-                }
-                const imm = {};
-                const visti = new Set();
-                const domande = e.data.q.questions.map((q, i) => {
-                    let id = 'q-' + hash(sk + '|' + norm(q.q));
-                    if (visti.has(id))
-                        id += '-' + i;
-                    visti.add(id);
-                    const x = q.x || {};
-                    const d = { id, sk, t: q.t, lv: q.lv, q: q.q, e: q.e };
-                    if (q.t === 'mcq') {
-                        const c = q.c || 0;
-                        d.o = [q.o[c]].concat(q.o.filter((_, k) => k !== c));
-                        if (q.ew)
-                            d.ew = q.ew;
-                    }
-                    else {
-                        d.a = q.a;
-                        d.show = q.show;
-                        if (q.ew)
-                            d.ew = q.ew;
-                    }
-                    if (q.r)
-                        d.r = q.r;
-                    if (x.cit)
-                        d.cit = x.cit;
-                    if (x.cl)
-                        d.cl = x.cl;
-                    if (q.img && e.data.img)
-                        d.img = q.img.map((g) => { const svg = e.data.img[g.s]; if (!svg)
-                            return null; const k = 'i-' + hash(svg); imm[k] = svg; return { i: k, cap: g.cap, f: g.f }; }).filter(Boolean);
-                    return d;
-                });
-                ok({ domande, immagini: imm });
-            };
-            const fine = () => { clearTimeout(t); window.removeEventListener('message', ascolta); fr.remove(); };
-            window.addEventListener('message', ascolta);
-            document.body.appendChild(fr);
-        });
-    }
+    const estraiDaHtml = async (html, sk) => { await caricaChunk('quiz-estrai.js', () => typeof estraiQuizHtml !== 'undefined'); return estraiQuizHtml(html, sk); };
     function applica(domande, sk) {
         const mod = new Map();
         for (const r of Stato.tutti('modq'))
@@ -14788,6 +14733,8 @@ const QuizApp = (() => {
             s2 += '<div class="qz-nav"><button type="button" class="btn neutro" data-az="prec"' + (cur === 0 ? ' disabled' : '') + '>◀ Indietro</button><button type="button" class="btn' + (a ? '' : ' neutro') + '" data-az="avanti">' + (ultima ? 'Vedi il risultato' : a ? 'Avanti ▶' : 'Salta ▶') + '</button></div></section>';
             app.innerHTML = s2;
             strumenti?.disegna();
+            if (a && mq !== 'esame' && d.cit)
+                void caricaChunk('quiz-foto.js', () => typeof QuizFoto !== 'undefined').then(() => QuizFoto.metti(app, d), () => 0);
             const bozza = app.querySelector('#qz-ans');
             if (bozza && !a && !x.daConf)
                 bozza.value = x.bozza || '';
@@ -18739,7 +18686,7 @@ function mascotteAccesa() {
     catch (_) { }
     return v === '1' || (v !== '0' && (!navigator.webdriver || !!window.__mascotteAuto));
 }
-const BUILD = 'mxqejyvy';
+const BUILD = 'mxqkvji6';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());

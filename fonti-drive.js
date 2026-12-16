@@ -185,16 +185,16 @@ const FontiStudioDrive = (() => {
         return { pagine, pezzo: pronto ? (n) => PdfPezzi.pagina(pdf, n) : null };
     }
     async function pagineLezione(libro, numeri, errore) {
-        const pdf = libro.pdf.slice().sort((a, b) => (b.segmentoDa || 1) - (a.segmentoDa || 1));
         const fonti = new Map();
         const pagine = [];
         for (const n of numeri) {
-            const file = pdf.find(p => (p.segmentoDa || 1) <= n);
-            if (!file)
+            const x = pdfDiPagina(libro, n);
+            if (!x)
                 throw errore;
+            const file = x.f;
             const fonte = fonti.get(file) || await perLettore(file, errore);
             fonti.set(file, fonte);
-            const i = n - (file.segmentoDa || 1);
+            const i = n - x.base - 1;
             let testo = fonte.pagine[i];
             if (testo === undefined) {
                 const q = await fonte.pezzo?.(i + 1);

@@ -448,6 +448,8 @@ const SessioneQuiz = (() => {
             fineVista.disconnect();
         } });
         fineVista.observe(document.body, { childList: true });
+        root?.addEventListener('qz-pagina', e => { const x = corrente(); if (!x || libro.hidden)
+            return; e.preventDefault(); chiudiLibro(false); r.citazioneAperta = { domanda: x.d.id, ...e.detail }; apriLibro(); });
         const riprova = bottone('Riprova salvataggio', () => salva());
         const leggiPref = () => { let p = {}; try {
             p = JSON.parse(localStorage.getItem('imc-quiz-preferenze') || '{}');
