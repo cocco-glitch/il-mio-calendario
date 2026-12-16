@@ -159,6 +159,35 @@ scoperte in italiano erano il 18%.
 Limite: il controllo è lessicale. Un paragrafo che inventa un fatto con le parole della pagina giusta passa; per questo resta il
 giudice cieco del banco.
 
+## Risultati di R1 e R2 (16/12/2026): figura vera e «quanto testo» su 5/10/15/20 pagine
+
+**R1, figura vera dal PDF.** 3 pagine di *Neuroscience* (OpenStax, pp. 28–30, figure 1.19 e 1.20), Chromium 360 px, artefatto con `sample` finto (spiegazione scritta a mano). Le pagine con didascalia vanno a Claude come JPEG (137 e 124 kB) e compaiono come miniature toccabili, dentro lo schermo. Problemi visti: la miniatura è la pagina intera larga ~160 px, quindi la figura non si legge; la didascalia OpenStax si porta dietro i crediti («Image credit: … website:»); la riga del modello dice «livello default» (parola inglese, da `nomeModello`).
+
+**Bug trovato e corretto (`fa91fcd`).** «Dividi» chiede le etichette «tra [p. …]» e Claude risponde «[p. 36]» (16 risposte su 16). L'app toglieva solo «p.»: nessuna pagina riconosciuta e ogni concetto riceveva TUTTE le pagine. Ora accetta anche le parentesi e gli intervalli. Effetto: i prompt delle schermate scendono da 2,65 a 0,51 milioni di caratteri sul banco (−81%). Test `lezione_dividi.py`, rosso prima (6/8).
+
+**R2, metodo.** 4 materie e 2 lingue: fisica (dispense IT, ~110 parole/pagina), biologia (slide IT, ~36 parole/pagina), psicologia ed economia (OpenStax EN, ~500 parole/pagina). Finestre di 20 pagine dal seme «R2:<libro>», con lezioni da 5/10/15 pagine prese dall'inizio della stessa finestra. Risposte di Claude Sonnet al posto del modello dell'app, con il prompt alla lettera: Medio su 16 lezioni (89 schermate), Semplice e Dettagliato su quelle da 5 e 20 pagine (43 + 43). Giudici ciechi Opus con il brief scritto prima: divisione (16 casi) e sufficienza (175 casi mescolati, livello nascosto). 40 casi rigiudicati da un secondo giudice.
+
+**A, divisione in concetti.**
+| | concetti per 5/10/15/20 pp. | grana secondo il giudice | copertura |
+|---|---|---|---|
+| fisica IT | 2/4/6/8 | giusta 3, troppo frammentata 1 (5 pp.) | 1,00 |
+| biologia IT | 3/4/6/8 | giusta 3, troppo frammentata 1 (5 pp.) | 0,90–1,00 |
+| psicologia EN | 3/6/7/8 | troppo accorpata 4/4 | 0,85–0,95 |
+| economia EN | 3/5/8/8 | troppo accorpata 4/4 | 0,85–0,92 |
+Titoli usabili come nodi di una mappa: 15/16. Causa: il tetto fisso di 2-8 concetti, indipendente dalla quantità di testo. A 20 pagine EN ci sono ~10.000 parole per 8 concetti, cioè ~1.250 parole del libro per concetto.
+
+**B, sufficienza (voto 1-5; ≥4 = basta per capire), spiegazioni distinte** (le lezioni annidate ripetono prompt identici: 175 casi, 137 distinti):
+| Livello | parole/schermata | voto | ≥4 (IC95%) | «superficiale» |
+|---|---|---|---|---|
+| Semplice | 231 | 4,28 | 37/43 = 86% (73–93) | 0 |
+| Medio | 343 | 4,76 | 49/51 = 96% (87–99) | 0 |
+| Dettagliato | 358 | 4,70 | 43/43 = 100% (92–100) | 0 |
+Semplice sui libri EN densi: 17/22 = 77% (57–90). I voti 3 cadono su concetti accorpati (es. linguaggio + concetti + intelligenza in un'unica schermata). Dettagliato è lungo quasi come Medio (+4% di parole) e il giudice lo segna «troppo» 4 volte, su materiale scarno. Accordo tra giudici (40 casi): identico 29, ±1 40/40, sufficiente sì/no 38/40, kappa pesato 0,61.
+
+**Quanto testo.** Totale Medio a 20 pagine: fisica 2.036 parole, biologia 1.452, psicologia 3.270, economia 4.432 (~10–22 min di lettura). Rapporto spiegazione/libro: sulle slide la spiegazione è più lunga del libro (1,8–2,5), sui libri densi scende da 0,48–0,54 (5 pp.) a 0,34–0,40 (20 pp.), e al livello Semplice a 0,22.
+
+**Limiti.** Scrittori e giudici sono modelli Claude: possibile indulgenza verso testi simili ai propri. Manca un giudizio umano. Le risposte non vengono dal modello vero dell'app.
+
 ## Fonti
 - Kestin et al. 2025, AI tutoring outperforms in-class active learning, *Scientific Reports* — https://pmc.ncbi.nlm.nih.gov/articles/PMC12179260/
 - Bastani et al. 2025, Generative AI without guardrails can harm learning, *PNAS* 122(26) — https://ideas.repec.org/a/nas/journl/v122y2025pe2422633122.html · https://knowledge.wharton.upenn.edu/article/without-guardrails-generative-ai-can-harm-education
