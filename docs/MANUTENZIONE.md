@@ -125,6 +125,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `biblioteca-pagina.js` | bibliotecapagina |  |
 | `biblioteca-appunti.js` | bibliotecaappunti | U-052 (11/12): il 📎 di Appunti e Crea quiz (pagine di un libro), fuori da biblioteca.js per il suo tetto |
 | `lettore.js` | lettore |  |
+| `pdf-pezzi.js` | pdfpezzi | 16/12 PDF installabile in Claude: la PWA taglia il PDF in pezzi ≤ 9 MB su Drive (pdf-lib); il lettore dell'artefatto li apre da sé, 0 click |
 | `crea.js` | crea | 04/12 motore unico: scrittura e revisione dei quiz, al primo «Genera» |
 | `profilo-studio.js` | profilostudio | D19 (06/12): profilo di studio a schede, al primo piano o a «Modifica» |
 | `quiz-piano.js` | quizpiano |  |

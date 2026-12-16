@@ -36,6 +36,8 @@ const FontiStudioDrive=(()=>{
       const x=l&&Stato.prendi<LibroRec>(l.id);
       if(x&&p.driveModificato!==m.modifiedTime)Stato.salva({...x,pdf:x.pdf.map(q=>q.nome===p.nome&&q.id===p.id?{...q,driveModificato:m.modifiedTime}:q)});
       await salvaSe({id,modificato:m.modifiedTime},b,p.nome);
+      // 16/12: libro oltre i 9 MB → anche i pezzi del PDF su Drive, così in Claude si apre il PDF vero (0 click, in sottofondo)
+      if(b.size>9e6)await caricaChunk('pdf-pezzi.js',()=>typeof PdfPezzi!=='undefined').then(()=>PdfPezzi.prepara({id,modificato:m.modifiedTime!},b,p.nome));
     }catch(e){console.warn('[FontiStudioDrive] versione Drive non letta',e);}
   }
   // ---------- Intervento B (15/12): testo dei libri su Drive, per l'artefatto di Claude ----------

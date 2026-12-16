@@ -393,7 +393,7 @@ function copiaDrive(id: string): string { for (const l of Stato.tutti<LibroRec>(
 const pdfDaCopiare = (): boolean => Stato.tutti<LibroRec>('libro').some(l => !l.deleted && (l.pdf || []).some(p => !!p.id && p.id.startsWith('locale-') && !p.drive));
 const conCopiaPdf = (): Promise<number> => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined').then(() => CopiaPdf.copiaTutti(), () => -1);
 const PdfCache = (() => {
-  const NOME = 'imc-pdf', MAX = 10, CH = 'imc-pdf-uso';
+  const NOME = 'imc-pdf', MAX = IN_ARTEFATTO ? 6 : 10, CH = 'imc-pdf-uso';   // 16/12: nell'artefatto 6 (pezzi da 9 MB ≈ 54 MB, scelta dell'utente)
   const chiave = (id: string, versione?: string) => versione ? id + '@' + versione : id;
   const url = (id: string) => location.origin + '/__pdf/' + encodeURIComponent(id);
   const uso = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(CH) || '{}'); } catch (_) { return {}; } };
@@ -447,7 +447,7 @@ const PdfCache = (() => {
     if (c) {
       try {
         await c.put(url(k), new Response(tutto.slice(0), { headers: { 'content-type': 'application/pdf' } }));
-        u[k] = adesso(u);
+        const u = uso(); u[k] = adesso(u);   // 16/12: registro riletto dopo lo scaricamento (due scaricamenti insieme si sovrascrivevano)
         for (const v of Object.keys(u)) if (v !== k && (v === id || v.startsWith(id + '@'))) { await c.delete(url(v)); delete u[v]; }   // U-051: la versione vecchia non resta accanto alla nuova
         await sfratta(c, u);
         segna(u);

@@ -22,12 +22,12 @@ const Lettore = (() => {
 
   async function apri(l: LibroRec | null, pdf: PdfLibro, pagina?: number): Promise<void> {
     if (corrente) corrente();
-    let chiuso = false, aperto: { destroy?: () => unknown } | null = null, compito: { cancel(): void; promise: Promise<unknown> } | null = null, tasti: ((e: KeyboardEvent) => void) | null = null;
+    let pz: ((n: number) => Promise<{ doc: any; n: number } | null>) | null = null, chiuso = false, aperto: { destroy?: () => unknown } | null = null, compito: { cancel(): void; promise: Promise<unknown> } | null = null, tasti: ((e: KeyboardEvent) => void) | null = null;
     const libera = () => {
       if (chiuso) return; chiuso = true; ora = null; if (corrente === v.chiudi) corrente = null;
       if (tasti) document.removeEventListener('keydown', tasti);
       try { if (compito) compito.cancel(); } catch (_) { /* già finito */ }
-      if (aperto) void TestoPdf.chiudi(aperto); aperto = null;
+      if (aperto) void TestoPdf.chiudi(aperto); aperto = null; if (pz) PdfPezzi.chiudi();
     };
     const id = pdf.id || pdf.nome, v = visore(pdf.nome.replace(/\.pdf$/i, ''), libera);
     corrente = v.chiudi; void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('let', id, v.corpo), () => undefined);   // R6a: registro d'uso
@@ -43,6 +43,8 @@ const Lettore = (() => {
       const doc = salvato || !dati ? null : await TestoPdf.apri(dati);
       if (chiuso) { if (doc) await TestoPdf.chiudi(doc); return; }   // chiuso mentre si scaricava
       aperto = doc;
+      // 16/12: nell'artefatto, sopra il testo salvato, il PDF vero dai pezzi su Drive appena arrivano (0 click; senza pezzi resta il testo)
+      if (salvato && IN_ARTEFATTO) await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => { pz = n => PdfPezzi.pagina(pdf, n); }, () => undefined);
       const N = salvato ? salvato.length : doc!.numPages, testi = new Map<number, string>(salvato ? salvato.map((t, i) => [i + 1, t]) : []);
       const x = l && !pdf.pagine && Stato.prendi<LibroRec>(l.id);   // U-051: un PDF di Drive conta le pagine alla prima apertura
       if (x) void Stato.salva({ ...x, pdf: x.pdf.map(q => q.id === pdf.id ? { ...q, pagine: N } : q) });
@@ -57,9 +59,15 @@ const Lettore = (() => {
         const mio = ++giro; if (chiuso) return; num.textContent = p + ' / ' + N + stampata(p); segna(id, p);
         const prima = compito; if (prima) { try { prima.cancel(); } catch (_) { /* finito */ } await prima.promise.catch(() => undefined); }
         if (mio !== giro || chiuso) return;
-        if (salvato) { area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom)); return; }
+        let d = doc, n = p;
+        if (salvato) {
+          const w = pz && pz(p), q = w && await Promise.race([w, new Promise<null>(r => setTimeout(r, 150, null))]);
+          if (mio !== giro || chiuso) return;
+          if (!q) { area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom)); const z = w && await w; if (!z || mio !== giro || chiuso) return; d = z.doc; n = z.n; } else { d = q.doc; n = q.n; }
+          area.replaceChildren(tela);
+        }
         try {
-          const pag = await doc!.getPage(p); if (mio !== giro || chiuso) return;
+          const pag = await d!.getPage(n); if (mio !== giro || chiuso) return;
           const larg = Math.max(area.clientWidth - 8, 100), base = pag.getViewport({ scale: 1 });
           const dpr = Math.min(window.devicePixelRatio || 1, 2), vp = pag.getViewport({ scale: (larg / base.width) * zoom * dpr });
           tela.width = vp.width; tela.height = vp.height; tela.style.width = vp.width / dpr + 'px';

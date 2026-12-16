@@ -222,8 +222,9 @@ with sync_playwright() as pw:
     ai = open(os.path.join(RAD, 'src', 'su-richiesta', '07-aiuti.ts'), encoding='utf-8').read()
     m = re.search(r"\{ id: 'ascolta'[^\n]*", ai)
     ok(m is not None and 'lezione' in m.group(0).lower(), 'K: il tutorial «ascolta» parla anche della lezione')
-    nov = re.search(r"const NOVITA[^=]*= \[\s*\['(\d{4}-\d\d-\d\d)', '((?:[^'\\]|\\.)*)', \[([^\]]*)\]", ai)
-    ok(nov is not None and 'ascolta' in nov.group(3) and 'lezione' in nov.group(2).lower(), 'K: prima riga NOVITA sull\'ascolto della lezione')
+    # 16/12: le righe nuove vanno in cima, quindi si cerca la riga dell'ascolto fra quelle del 16/12, non per forza la prima
+    nov = [m for m in re.finditer(r"\['(2026-12-16)', '((?:[^'\\]|\\.)*)', \[([^\]]*)\]", ai) if 'ascolta' in m.group(3)]
+    ok(bool(nov) and 'lezione' in nov[0].group(2).lower(), 'K: riga NOVITA sull\'ascolto della lezione')
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2])
     b.close()
 srv.shutdown()
