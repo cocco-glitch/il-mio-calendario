@@ -513,7 +513,7 @@ const Lezione = (() => {
     if (o.inizio) lz.pos = 0;
     if (o.livello || o.inizio) void salva(lz);
     const v = visore('Lezione · ' + lz.titolo, o.alChiudi), st = h('p', { role: 'status' }, 'Leggo le pagine…');
-    v.corpo.append(st);
+    v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + pag[0] + '-' + pag[pag.length - 1], v.corpo), () => undefined);   // R6a
     try {
       await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined')]);
       const dentro = new Set(lz.pagine), t = (await testoLibro(lib)).filter(p => dentro.has(p.n)).map(p => ({ ...p, s: etichetta(lib, p.n) }));

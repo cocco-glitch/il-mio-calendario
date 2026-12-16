@@ -44,6 +44,7 @@
   "copia-pdf.js": {"moduli": ["07-copiapdf.js"], "nota": "14/12 intervento A: copia su Drive («Biblioteca app») dei PDF scelti dal dispositivo, alla sync e prima di «Esci e cancella»"},
   "spazio.js": {"moduli": ["07-spazio.js"], "nota": "14/12 intervento C: spazio del dispositivo, protezione e PDF solo qui, in Dati e backup"},
   "unione.js": {"moduli": ["07-riepilogo.js"], "nota": "15/12 allineamento del ponte (I3): i 4 numeri di ogni unione (nuovi, aggiornati, già presenti, saltati), contati prima di Stato.unisci; da Importa backup, dal ponte e dal pacchetto della parte 3"},
+  "uso.js": {"moduli": ["07-uso.js"], "nota": "16/12 R6a: registro d'uso degli strumenti (lezione, lettore, mappe, penna, ascolto), lettore unico Uso.leggi per R6 e foglio «Problemi tecnici» (uscito da backup.js); caricato dai ganci degli strumenti e da Problemi tecnici"},
   "backup.js": {"moduli": ["07-backup.js"], "nota": "06/12 (U-007): esportazione con immagini e importazione con scelta, al primo tocco"},
   "ics.js": {"moduli": ["07-ics.js"], "nota": "08/12 (U-013, peso di app.js): import ed export .ics, al primo uso"},
   "ics-piano.js": {"moduli": ["07-icspiano.js"], "nota": "15/12 fusione F5c: blocchi del piano in .ics, pausa dai social e guida a Comandi, dal tasto «Esporta .ics» dopo ics.js"},

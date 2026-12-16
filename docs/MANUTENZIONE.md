@@ -109,6 +109,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `copia-pdf.js` | copiapdf | 14/12 intervento A: copia su Drive («Biblioteca app») dei PDF scelti dal dispositivo, alla sync e prima di «Esci e cancella» |
 | `spazio.js` | spazio | 14/12 intervento C: spazio del dispositivo, protezione e PDF solo qui, in Dati e backup |
 | `unione.js` | riepilogo | 15/12 allineamento del ponte (I3): i 4 numeri di ogni unione (nuovi, aggiornati, già presenti, saltati), contati prima di Stato.unisci; da Importa backup, dal ponte e dal pacchetto della parte 3 |
+| `uso.js` | uso | 16/12 R6a: registro d'uso degli strumenti (lezione, lettore, mappe, penna, ascolto), lettore unico Uso.leggi per R6 e foglio «Problemi tecnici» (uscito da backup.js); caricato dai ganci degli strumenti e da Problemi tecnici |
 | `backup.js` | backup | 06/12 (U-007): esportazione con immagini e importazione con scelta, al primo tocco |
 | `ics.js` | ics | 08/12 (U-013, peso di app.js): import ed export .ics, al primo uso |
 | `ics-piano.js` | icspiano | 15/12 fusione F5c: blocchi del piano in .ics, pausa dai social e guida a Comandi, dal tasto «Esporta .ics» dopo ics.js |

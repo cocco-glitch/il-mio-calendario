@@ -31,7 +31,7 @@ const VoceStudio = (() => {
   /** Dice le frasi in fila; la promessa si chiude a fine lettura (o subito se interrotta da una lettura nuova o da ferma()). */
   function dici(frasi: Frase[]): Promise<void> {
     if (!disponibile()) return Promise.resolve();
-    const mio = ++turno; speechSynthesis.cancel();
+    const mio = ++turno; speechSynthesis.cancel(); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', '', undefined, () => speechSynthesis.speaking), () => undefined);   // R6a
     const testi = frasi.map(f => typeof f === 'string' ? { t: pulisci(f), app: false } : { t: f.app, app: true }).filter(x => x.t); if (!testi.length) return Promise.resolve();
     const base = lingua(testi.filter(x => !x.app).map(x => x.t).join(' '));
     return new Promise(fine => {

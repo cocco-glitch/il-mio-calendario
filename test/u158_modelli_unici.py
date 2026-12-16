@@ -59,7 +59,8 @@ with sync_playwright() as p:
     pg.click('.tabbar >> text=Altro')
     pg.locator('button', has_text='Problemi tecnici').click()
     pg.wait_for_selector('.registro-anteprima')
-    ok(pg.locator('.registro-azioni button').count() == 4, '«Problemi tecnici» si apre da backup.js con le 4 azioni')
+    # 16/12 R6a: il foglio passa in uso.js e aggiunge la riga del registro d'uso (Esporta l'uso, Svuota l'uso)
+    ok(pg.locator('.registro-azioni').first.locator('button').count() == 4 and pg.locator('.uso-riga').count() == 1, '«Problemi tecnici» si apre da uso.js con le 4 azioni + la riga del registro d\'uso')
 
     ok(not pagina_err, 'nessun errore di pagina %s' % pagina_err[:2])
     b.close()
