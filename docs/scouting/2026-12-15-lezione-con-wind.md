@@ -213,7 +213,9 @@ Semplice sui libri EN densi: 17/22 = 77% (57–90). I voti 3 cadono su concetti 
 | Dettagliato «troppo» | 4/43 | 0/22 |
 Limiti: i giudici sono agenti nuovi a ogni giro, con lo stesso brief; il campione di sufficienza dopo 22/24 è di 44 casi (22 + 22). Il costo dei 16 concetti è il tempo: a 20 pagine dense una lezione Medio dura ~30 minuti di lettura (si riprende dove si era rimasti).
 
-**23, proposta da confermare (scouting breve, prove già nella scheda delle Mappe del 14/12).**
+**23, ANNULLATO dall'utente (16/12):** la mappa deve ricollegare tutto (indice, concetti dei quiz), non riassumere la sola lezione: una mappa per lezione sarebbe ridondante con i punti di partenza che esistono già. Proposta che era stata fatta:
+
+**23 (scouting breve, prove già nella scheda delle Mappe del 14/12).**
 Lo strumento Mappe ha già i «punti di partenza» (`07-mappaconcetti.ts`: dall'indice e dai concetti dei quiz) e «Ricostruisci a memoria». La mappa della lezione diventa un terzo punto di partenza, senza un secondo editor né un secondo archivio. Il centro è il titolo della lezione; i rettangoli sono i concetti nell'ordine, con la pagina e il colore della padronanza. Le prove: costruire la mappa (g = 0,72) rende più che studiarla già fatta (g = 0,43; Schroeder et al. 2018 [A]). Le app che generano mappe dai PDF con l'AI producono quindi un oggetto da guardare, cioè lo studio passivo. La proposta perciò è: a fine lezione «Ricostruisci la mappa» (titoli nascosti da riscrivere, legami da tracciare a mano), 0 token.
 
 ## Fonti
