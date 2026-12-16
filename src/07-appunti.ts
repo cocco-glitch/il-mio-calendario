@@ -247,12 +247,19 @@ const conMappaConcetti = () => caricaChunk('mappa-concetti.js', () => typeof Map
 const conMappa = (f: () => void): void => void conMappaConcetti().then(f, () => avviso('Mappa non disponibile: controlla la connessione.'));
 function apriMappaLibro(id: string, ricostruisci = false): void { conMappa(() => void MappaConcetti.apriLibro(id, ricostruisci)); }
 function apriMappaConcetti(id: string): void { conMappa(() => void MappaConcetti.apriConcetti(id)); }
+/** Allineamento R5 2 (16/12): l'unica conversione «pagina n del libro → PDF che la contiene e pagina nel file = n − base». Prima i PDF
+ *  con il file; libro a parti: l'ultima parte che comincia entro n (anche se l'elenco non è in ordine); libro intero: il PDF dell'indice.
+ *  La usano apriLibroA, PaginaLibro (foto del quiz, figure della lezione), FontiStudioDrive (lezione da Drive) e DiagnosiIndice. */
+function pdfDiPagina(l: LibroRec, n: number): { f: PdfLibro; base: number } | undefined {
+  const ps = l.pdf.some(x => x.id) ? l.pdf.filter(x => x.id) : l.pdf, seg = ps.some(x => x.segmentoDa);
+  const f = seg ? ps.filter(x => (x.segmentoDa || 1) <= n).sort((a, b) => (b.segmentoDa || 1) - (a.segmentoDa || 1))[0] : ps.find(x => x.id === l.indicePdf) || ps[0];
+  return f && { f, base: seg ? (f.segmentoDa || 1) - 1 : 0 };
+}
 /** Il libro aperto nel lettore alla pagina stampata `pag` (con la corrispondenza delle pagine, se c'è): Biblioteca e linguetta «p. N» delle mappe. */
 const apriLibroA = (l: LibroRec, pag: PaginaStampata) => void caricaFontiStudio().then(() => {
-  const n = (l.mappa && l.mappa.tratti.length ? MappaPagine.aPdf(l.mappa, pag) : null) ?? (parseInt(String(pag), 10) || 1), ps = l.pdf.filter(x => x.id), seg = ps.some(x => x.segmentoDa);
-  const p = (seg ? ps.filter(x => (x.segmentoDa || 1) <= n).pop() : ps.find(x => x.id === l.indicePdf)) || ps[0];
-  if (!p) { avviso('Il libro non ha un PDF da aprire.'); return; }
-  return caricaChunk('lettore.js', () => typeof Lettore !== 'undefined').then(() => Lettore.apri(l, p, n - (seg ? (p.segmentoDa || 1) - 1 : 0)));
+  const n = (l.mappa && l.mappa.tratti.length ? MappaPagine.aPdf(l.mappa, pag) : null) ?? (parseInt(String(pag), 10) || 1), x = pdfDiPagina(l, n);
+  if (!x) { avviso('Il libro non ha un PDF da aprire.'); return; }
+  return caricaChunk('lettore.js', () => typeof Lettore !== 'undefined').then(() => Lettore.apri(l, x.f, n - x.base));
 }).catch(() => avviso('Lettore non disponibile: controlla la connessione.'));
 /** [[🗺 titolo]] da solo su una riga: in Lettura diventa la mappa (blocco 2). */
 const RIGA_MAPPA = /^\s*\[\[🗺\s*([^\]]+?)\s*\]\]\s*$/u;

@@ -152,15 +152,15 @@ const FontiStudioDrive=(()=>{
   }
   /** Una copia locale sincronizzata può avere solo i pezzi su Drive. Leggi le pagine richieste dalla lezione. */
   async function pagineLezione(libro: LibroRec, numeri: number[], errore: unknown): Promise<PaginaTestoIdx[]> {
-    const pdf = libro.pdf.slice().sort((a, b) => (b.segmentoDa || 1) - (a.segmentoDa || 1));
     const fonti = new Map<PdfLibro, Awaited<ReturnType<typeof perLettore>>>();
     const pagine: PaginaTestoIdx[] = [];
     for (const n of numeri) {
-      const file = pdf.find(p => (p.segmentoDa || 1) <= n);
-      if (!file) throw errore;
+      const x = pdfDiPagina(libro, n);   // allineamento R5 2: la conversione unica di app.js
+      if (!x) throw errore;
+      const file = x.f;
       const fonte = fonti.get(file) || await perLettore(file, errore);
       fonti.set(file, fonte);
-      const i = n - (file.segmentoDa || 1);
+      const i = n - x.base - 1;
       let testo = fonte.pagine[i];
       if (testo === undefined) {
         const q = await fonte.pezzo?.(i + 1);

@@ -138,6 +138,15 @@ with sync_playwright() as pw:
     ok(pg.evaluate("() => typeof QuizFoto === 'undefined'"), 'Esame: quiz-foto.js nemmeno caricato')
     r = pg.evaluate("async () => { await caricaChunk('quiz-foto.js', () => typeof QuizFoto !== 'undefined'); return ['cx-07f05cc0, p. 2', 'pp. 12–14', '119', 'Pagina 12', 'Manuale, p. 42'].map(QuizFoto.numero); }")
     ok(r == [2, 12, 119, 12, 42], 'numero di pagina dai riferimenti del motore (%s)' % r)
+    # 8. allineamento 2 (16/12): una sola conversione «pagina del libro → PDF e pagina nel file» (pdfDiPagina, app.js), usata anche da PaginaLibro
+    r = pg.evaluate("""async () => { await caricaChunk('pagina-libro.js', () => typeof PaginaLibro !== 'undefined');
+      const diviso = { id: 'x', nome: 'Fisiologia', pdf: [{ nome: 'b.pdf', id: 'b', segmentoDa: 301 }, { nome: 'a.pdf', id: 'a', segmentoDa: 1 }, { nome: 'c.pdf', id: 'c', segmentoDa: 601 }] };
+      const intero = { id: 'y', nome: 'Statistics', indicePdf: 'q', pdf: [{ nome: 'senza.pdf' }, { nome: 'p.pdf', id: 'p' }, { nome: 'q.pdf', id: 'q' }] };
+      const f = (l, n) => { const x = typeof pdfDiPagina === 'function' ? pdfDiPagina(l, n) : PaginaLibro.segmento(l, n); return x ? x.f.nome + ':' + (n - x.base) : '-'; };
+      const g = (l, n) => { const x = PaginaLibro.segmento(l, n); return x ? x.f.nome + ':' + (n - x.base) : '-'; };
+      return [f(diviso, 305), f(diviso, 300), f(diviso, 700), f(intero, 12), g(diviso, 305), g(intero, 12)]; }""")
+    ok(r == ['b.pdf:5', 'a.pdf:300', 'c.pdf:100', 'q.pdf:12', 'b.pdf:5', 'q.pdf:12'], 'pagina del libro → PDF giusto e pagina nel file, parti in ordine sparso e PDF dell\'indice (%s)' % r)
+    ok(pg.evaluate("() => typeof pdfDiPagina === 'function'"), 'conversione unica in app.js (pdfDiPagina)')
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2])
     b.close()
 srv.shutdown()

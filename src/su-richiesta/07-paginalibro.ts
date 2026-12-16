@@ -11,7 +11,7 @@ const PaginaLibro = (() => {
   type Riga = { y: number; s: string; a: number; z: number; h: number };
   const aperti = new Map<string, Promise<DocPdf | null>>(), immagini = new Map<string, Promise<string | null>>();
   /** Il PDF che contiene la pagina n del libro (con i segmenti, il primo che parte prima di n) e la sua prima pagina meno uno. */
-  const segmento = (lib: LibroRec, n: number) => lib.pdf.map(f => ({ f, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).filter(x => x.base < n).sort((a, b) => b.base - a.base)[0];
+  const segmento = (lib: LibroRec, n: number) => pdfDiPagina(lib, n);   // allineamento R5 2: la conversione unica di app.js
   /** Pagina n del libro → documento aperto e pagina dentro il suo PDF. Prima la copia locale, in Claude anche il pezzo su Drive. */
   async function pagina(lib: LibroRec, n: number): Promise<{ doc: DocPdf; n: number } | null> {
     const sg = segmento(lib, n); if (!sg) return null;
