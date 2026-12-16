@@ -92,7 +92,7 @@ with sync_playwright() as pw:
     ok(c, 'IT: dopo la risposta la foto della pagina citata')
     if c:
         cap = pg.inner_text('.qz-pag figcaption')
-        ok('p. 3' in cap and 'tocca' in cap, 'IT: didascalia con la pagina e il tocco (%s)' % cap)
+        ok('p. 3' in cap and 'tocca per la pagina' in cap, 'IT: didascalia con la pagina e il tocco (%s)' % cap)
         ok(pg.locator('.qz-pag-ev').count() >= 1, 'IT: la riga citata è evidenziata (%d)' % pg.locator('.qz-pag-ev').count())
         cen = pg.evaluate("() => { const e = document.querySelector('.qz-pag-ev'); return parseFloat(e.style.top) + parseFloat(e.style.height) / 2; }")
         ok(30 <= cen <= 70, 'IT: la riga evidenziata sta al centro della striscia (%.0f%% dall\'alto)' % cen)
@@ -103,10 +103,13 @@ with sync_playwright() as pw:
         pg.evaluate("() => document.querySelector('.qz-pag').scrollIntoView({ block: 'center' })")
         pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'quiz-foto-360.png'))
         pg.click('.qz-pag-b')
-        try: pg.wait_for_function("() => typeof Lettore !== 'undefined' && Lettore.ora() && Lettore.ora().pagina() === 3", timeout=8000); ap = True
+        # allineamento 3 (16/12): nel quiz con gli strumenti il tocco apre il pannello «Libro» su quella pagina (come «Apri pagina citata»)
+        try: pg.wait_for_function("() => { const l = document.querySelector('.qz-libro'); return l && /Pagina citata · Anatomia · 3/.test(l.textContent) && l.querySelector('canvas') }", timeout=10000); ap = True
         except Exception: ap = False
-        ok(ap, 'IT: il tocco apre il lettore alla pagina 3')
-        ok(pg.evaluate("() => [...document.querySelectorAll('dialog.visore')].some(v => v.open && (v.dataset.titolo || '').includes('scheda'))"), 'IT: sotto il lettore il quiz resta aperto')
+        ok(ap, 'IT: il tocco apre il pannello «Libro» alla pagina 3 (%s)' % pg.evaluate("() => (document.querySelector('.qz-libro') || {}).textContent?.slice(0, 160)"))
+        ok(pg.evaluate("() => typeof Lettore === 'undefined' || !Lettore.ora()"), 'IT: niente lettore a tutto schermo sopra il quiz')
+        ok(pg.evaluate("() => [...document.querySelectorAll('dialog.visore')].some(v => v.open && (v.dataset.titolo || '').includes('scheda'))"), 'IT: il quiz resta aperto')
+        pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'quiz-foto-libro-360.png'))
         # allineamento 1 (16/12): registro d'uso R6a, solo aperture e id della domanda (niente testo)
         pg.wait_for_function("() => typeof Uso !== 'undefined'", timeout=5000); pg.evaluate("() => Uso.salva()")
         righe = pg.evaluate("() => Stato.tutti('uso').filter(r => !r.deleted).flatMap(r => r.l).filter(x => x[0] === 'foto' || x[0] === 'foto-apri')")
