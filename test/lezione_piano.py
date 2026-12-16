@@ -102,13 +102,13 @@ with sync_playwright() as pw:
 
     # in app, 360 px: ⋯ della riga → «Lezione con Wind» → la lezione si apre sulle pagine dell'unità
     pg.evaluate("() => { document.querySelectorAll('.avviso').forEach(x => x.remove()); vaiStudio('piano', { piano: 'ai-lz' }); }")
-    pg.wait_for_timeout(300)
     t = pg.locator('button.tendina-btn[aria-label="Azioni: %s"]' % v1['t']).first
+    t.wait_for(timeout=15000)
     t.scroll_into_view_if_needed(); t.click()
     voce = pg.locator('.tendina-menu button', has_text='Lezione con Wind')
     ok(voce.count() == 1, 'B1 nel Piano, ⋯ della voce L1: c\'è «Lezione con Wind»')
     ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'B1 360 px: niente scorrimento orizzontale con il menu aperto')
-    if os.environ.get('FOTO'): pg.wait_for_timeout(500); pg.screenshot(path=os.environ['FOTO'])
+    if os.environ.get('FOTO'): pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.environ['FOTO'])
     voce.click()
     pg.wait_for_selector('dialog.visore[open] .lz-testo', timeout=15000)
     lz = pg.evaluate("() => Lezione.tutte().find(x => x.fileId === 'lib-guyton')")
@@ -127,10 +127,10 @@ with sync_playwright() as pw:
     ok(25 <= mv <= 26, 'B2 chiusa la lezione: «Fine sessione» con i minuti del registro d\'uso (%d, attesi 25)' % mv)
     ok(pg.locator('.foglio', has_text='Potenziale di membrana').count() >= 1, 'B2 il foglio nomina la voce')
     ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'B2 360 px: niente scorrimento orizzontale nel foglio')
-    if os.environ.get('FOTO2'): pg.wait_for_timeout(500); pg.screenshot(path=os.environ['FOTO2'])
+    if os.environ.get('FOTO2'): pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.environ['FOTO2'])
     campo.fill('30')
     pg.get_by_role('button', name='✓ Finita').click()
-    pg.wait_for_timeout(400)
+    pg.wait_for_function("k => Stato.tutti('sessione').some(s => !s.deleted && s.k === k)", arg=v1['k'], timeout=8000)
     fatto = pg.evaluate("k => Studio.stepFatto(k, " + P + ")", v1['k'])
     ok(fatto is True, 'B2 «✓ Finita» segna la voce L1 come fatta')
     ses = pg.evaluate("k => Stato.tutti('sessione').filter(s => !s.deleted && s.k === k).map(s => s.minuti)", v1['k'])
