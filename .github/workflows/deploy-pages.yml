@@ -23,8 +23,33 @@ env:
   PLAYWRIGHT_VERSIONE: 1.63.0
 
 jobs:
+  # 16/12 (l'utente: «le CI ci mettono troppo»): un push su main di un commit già verde sul ramo (workflow_dispatch, stesso SHA)
+  # non rifà i test (~10 min): stesso codice, stesse prove. Si pubblica e basta. Qualunque altro caso (SHA nuovo, run rossa) fa tutto.
+  gia:
+    name: Commit già verificato?
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: read
+    outputs:
+      verde: ${{ steps.c.outputs.verde }}
+    steps:
+      - id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=0
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-pages.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=20" \
+              --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID and .event == \"workflow_dispatch\")] | length" || echo 0)
+          fi
+          echo "verde=$([ "${n:-0}" -gt 0 ] && echo si || echo no)" >> "$GITHUB_OUTPUT"
+          echo "Run verdi dello stesso commit sul ramo: ${n:-0}"
+
   verifica:
     name: Tipi, suite Node e cricchetti
+    needs: gia
+    if: needs.gia.outputs.verde != 'si'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -48,13 +73,15 @@ jobs:
         run: node test/cricchetti.mjs
 
   e2e:
-    name: E2E gruppo ${{ matrix.gruppo }}/4
+    name: E2E gruppo ${{ matrix.gruppo }}/6
+    needs: gia
+    if: needs.gia.outputs.verde != 'si'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false   # un gruppo rosso non ferma gli altri: si vedono tutti i rossi in un giro
       matrix:
-        gruppo: [1, 2, 3, 4]
+        gruppo: [1, 2, 3, 4, 5, 6]   # 16/12: 4 → 6 gruppi (8–9 min a gruppo → ~6)
     steps:
       - uses: actions/checkout@v4
 
@@ -85,7 +112,7 @@ jobs:
 
       - name: Gruppo ${{ matrix.gruppo }} di test/tutti.sh
         env:
-          GRUPPO: ${{ matrix.gruppo }}/4
+          GRUPPO: ${{ matrix.gruppo }}/6
           TEMPO_MAX: '600'
           DURATE: durate-gruppo-${{ matrix.gruppo }}.txt
           DETTAGLI: '40'   # le ultime righe dei test rossi nel log: le schermate non sempre bastano
@@ -115,6 +142,8 @@ jobs:
           if-no-files-found: ignore
 
   webkit:
+    needs: gia
+    if: needs.gia.outputs.verde != 'si'
     # Accorgimento 1 (WebKit/iPad): fumo su WebKit. In CI dal 06/12; in locale WebKit non si scarica (proxy).
     # 08/12: cache dell'installazione (vedi sotto). Bloccante dal 08/12 (v0.87.x): 24 verdi di fila su 24 run dopo la cache
     # (da 47943023808 a 47991490953, 158–199 s); i 3 rossi e i 2 annullati precedenti erano gare dei test e installazioni lente.
@@ -165,6 +194,8 @@ jobs:
           if-no-files-found: ignore
 
   corpus:
+    needs: gia
+    if: needs.gia.outputs.verde != 'si'
     # Collaudo a corpus (08/12): 6 libri veri (test/corpus/libri.json), regole sempre vere a 0 token, seme = numero della run.
     # NON bloccante (fuori da `needs` di Pubblica, continue-on-error) finché i difetti trovati dal corpus (indice, piano, Ripianifica)
     # non sono corretti. I PDF stanno solo nella cache di Actions (chiave = impronte di libri.json), mai nel repo; nei log solo numeri.
@@ -235,8 +266,13 @@ jobs:
 
   deploy:
     name: Pubblica
-    needs: [verifica, e2e, webkit]   # webkit bloccante dal 08/12
-    if: github.ref == 'refs/heads/main'   # «Run workflow» da un altro ramo fa i test ma non pubblica quel ramo sul sito
+    needs: [gia, verifica, e2e, webkit]   # webkit bloccante dal 08/12
+    # «Run workflow» da un altro ramo fa i test ma non pubblica quel ramo sul sito. 16/12: su main si pubblica se i test sono verdi
+    # oppure se lo stesso commit era già verde sul ramo (job gia); mai con un rosso o un annullato.
+    if: >-
+      always() && github.ref == 'refs/heads/main' && !cancelled() && needs.gia.result == 'success' &&
+      (needs.gia.outputs.verde == 'si' ||
+       (needs.verifica.result == 'success' && needs.e2e.result == 'success' && needs.webkit.result == 'success'))
     runs-on: ubuntu-latest
     permissions:
       contents: write

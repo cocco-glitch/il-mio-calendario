@@ -68,8 +68,11 @@ const Lettore = (() => {
         if (mio !== giro || chiuso) return;
         let d = doc, n = p;
         if (salvato) {
-          area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom, true));
-          const q = pz && await pz(p);
+          // 16/12: «Carico…» solo se il pezzo non è pronto entro 150 ms (pagina dopo nello stesso pezzo: niente lampo del testo)
+          const w = pz && pz(p), q0 = w && await Promise.race([w, new Promise<null>(r => setTimeout(r, 150, null))]);
+          if (mio !== giro || chiuso) return;
+          if (!q0) area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom, !!w));
+          const q = q0 || w && await w;
           if (mio !== giro || chiuso) return;
           if (!q) { area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom)); return; }
           d = q.doc; n = q.n;
