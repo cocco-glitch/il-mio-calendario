@@ -69,3 +69,8 @@ Decise dall'utente il 16/12 (tutte le opzioni consigliate):
 
 ## Fonti
 Nelle tabelle e nei punti sopra; elenco completo nel resoconto del subagente (16/12/2026).
+
+## Esito del punto 16 (16/12/2026, sera)
+Banco D3 fatto (`test/corpus/banco_figure/ESITO.md`): precisione 81% [66–91], scarto 8%, ma il 97% [86–100] delle domande si risolve
+senza la figura (0/40 davvero utili). Decisione dell'utente: **punto 16 chiuso**, niente 16-a né banco «occlusione». Le figure restano
+nella foto dopo la risposta (R5).
