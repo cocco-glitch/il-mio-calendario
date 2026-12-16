@@ -156,3 +156,11 @@ Ordine proposto: G-5 (~20 min, evita doppioni), G-1 (~20 min), G-3 (~40 min), G-
 - Copia su Drive di `AGENTS.md` (regola nuova «mascotte aggiornata») e di R03 CLAUDE.md, se vuoi la regola anche lì: da fare con `../regole-drive.py` dopo il tuo ok.
 - CONSTRAINTS su Drive: righe dei tetti nuovi di `editor-scheda.js` (2 KB) e `giornata.js` (3 KB).
 - Allineamento: R4-1, R4-2, G-1…G-5 da confermare uno per uno.
+
+## Mattino — dopo il tuo «sì» (assetto overnight spento)
+- **Approvati:** innesto del diario nell'handoff, copie su Drive delle regole, G-1 e G-5. Ancora da confermare: G-2, G-3, G-4, R4-1, R4-2.
+- **G-1 (`b21d8cd`):** nel piano resta un solo pulsante principale, «Prepara la giornata». «Prepara i quiz dell'esame» esce dalla vista ed è in «Tutto il piano» del tocco prolungato. Aggiornati il tutorial `pianoaltro` e una riga NOVITA (2026-12-17); i test `prepara_esame`, `v057_bp6` e `genera_giornata` cercano il pulsante nuovo e verificano che il vecchio sia assente (stesse verifiche, non allentate).
+- **G-5 (`b21d8cd`):** a fine quiz non nasce la carta d'errore se la stessa domanda è già il fronte di una flashcard del piano (mazzi `mz-pg-`). Le illusioni di padronanza (giusta ma con poca sicurezza) hanno sempre la loro carta. Controllo nuovo in `genera_giornata`: `[True, False, False, True]` = fronte del piano / domanda nuova / illusione / errore già presente.
+- **Verifiche:** `tsc` pulito; suite Node 184/184; suite mirata 18/18 (genera_giornata, prepara_esame, v057_bp6, ondata0_quiz, avanzamento_esame, hud_mancanti, finequiz, finequiz_redesign, carte_auto, aiuti, u071, mascotte, mascotte_novita, piano_redesign, studio_redesign, prestazioni, a11y, inventario); cricchetto attese 566/566.
+- **Chromium 360 px:** Studio › Piano → un solo pulsante «Prepara la giornata», sotto subito il cruscotto «Giorno 1 di 40». Foto `test/artifacts/gg_piano.png`. Servizi simulati come la notte.
+- **Pesi (gzip B):** app.js 306.697/307.200; motore-studio.js 31.131/31.744; aiuti.js 7.057/7.168 (111 B liberi: la prossima riga NOVITA lunga può sforare, valutare di spostare le righe vecchie).
