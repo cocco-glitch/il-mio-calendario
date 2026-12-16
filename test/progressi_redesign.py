@@ -20,7 +20,8 @@ with sync_playwright() as p:
     pg.evaluate("UI.studioVista = 'statistiche'; vai('studio')"); pg.wait_for_selector('.pr-riepilogo')
     # 16/12 notte: in CI il testo si leggeva prima del foglio di stile («0giorni di fila», numero ed etichetta senza a capo): si aspetta l'impaginazione
     pg.wait_for_function("() => [...document.querySelectorAll('.pr-riepilogo .og-tessera')].slice(0, 2).every(x => x.innerText.includes('\\n'))", timeout=10000)
-    t = [x.replace('\n', ' ') for x in pg.locator('.pr-riepilogo .og-tessera').all_inner_texts()]
+    # 16/12: ancora intermittente in CI dopo l'attesa: si legge il testo dalla struttura (figli della tessera), non dall'impaginazione
+    t = pg.evaluate("() => [...document.querySelectorAll('.pr-riepilogo .og-tessera')].map(x => (x.children.length ? [...x.children].map(c => c.textContent.trim()).filter(Boolean).join(' ') : x.textContent.trim()))")
     ok(t[0] == '0 giorni di fila', 'serie detta col numero (%r)' % t[0])
     ok(t[1] == '— nessun dato dei 7 giorni prima', 'confronto senza dati detto a parole (%r)' % t[1])
     ok(not any('studia oggi' in x for x in t), 'niente «studia oggi» come etichetta di un numero')
