@@ -34,6 +34,7 @@ with sync_playwright() as pw:
     pg.evaluate("UI.altroSez = 'aspetto'; vai('altro')")
     pg.get_by_text('Scegli e prova', exact=True).first.tap()
     scelta = pg.get_by_label('Voce per Ascolta')
+    scelta.wait_for()
     assert scelta.locator('option').count() == 6
     for i, v in enumerate(['f2', 'f3', 'f5', 'm1', 'm3']):
         scelta.select_option(v)

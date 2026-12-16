@@ -36,7 +36,7 @@ const VoceStudio = (() => {
   const c = typeof claudeRuntime === 'function' ? claudeRuntime() : null;
   let pronta: Promise<void> | undefined;
   function avvia() { if (c) pronta ??= c.use('tts').then(x => { if (x && typeof (x as Tts).speak === 'function') tts = x as Tts; }, () => undefined); }
-  if (!locale()) avvia();
+  if (c && !locale()) avvia();
   const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
   /** Dice le frasi in fila; la promessa si chiude a fine lettura (o subito se interrotta da una lettura nuova o da ferma()). */
   async function dici(frasi: Frase[]): Promise<void> {
