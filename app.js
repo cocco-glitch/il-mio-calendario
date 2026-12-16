@@ -17385,11 +17385,8 @@ function vistaSottostep(pk, mat, sub) {
                     const r = await Studio.pdfPagina(pk, mat.m, +p);
                     ids.set(r.id, r.nome);
                 }
-                let i = 0;
-                for (const id of Array.from(ids.keys())) {
-                    i++;
-                    await PdfCache.prendi(id, (f, t) => { b.textContent = 'Scarico PDF ' + i + '/' + ids.size + '… ' + (t ? Math.round(f / t * 100) + '%' : ''); });
-                }
+                await caricaFontiDrive();
+                await FontiStudioDrive.scaricaLibro(ids, b);
                 b.textContent = 'PDF del libro pronti anche offline ✓';
             }
             catch (err) {
@@ -18725,7 +18722,7 @@ function mascotteAccesa() {
     catch (_) { }
     return v === '1' || (v !== '0' && (!navigator.webdriver || !!window.__mascotteAuto));
 }
-const BUILD = 'mxq8f3zo';
+const BUILD = 'mxqad3c0';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());

@@ -41,6 +41,11 @@ const CopiaPdf = (() => {
                 if (ora && q && !q.drive) {
                     q.drive = id;
                     Stato.salva(ora);
+                    if (dati.length > 9e6) {
+                        const blob = new Blob([dati]);
+                        void caricaFontiDrive().then(() => FontiStudioDrive.dalLettore(ora, q, blob, false))
+                            .catch(e => console.warn('[CopiaPdf] preparazione per Claude', e));
+                    }
                 }
                 fatti++;
             }

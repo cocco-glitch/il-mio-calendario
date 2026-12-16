@@ -35,15 +35,19 @@ const Mascotte = (() => {
             clearTimeout(tLegge);
             tLegge = window.setTimeout(() => faccia === 'legge' && umore('neutra'), 1200);
         });
+    const conPagina = (t, ctx) => ctx.pagina?.img
+        ? [{ type: 'text', text: t }, { type: 'image_url', image_url: { url: ctx.pagina.img } }] : t;
     async function contesto() {
         const c = { dove: UI.scheda }, l = lettore();
         if (l) {
             try {
-                const t = await l.testo();
-                c.pagina = { libro: l.libro, n: l.pagina(), testo: t.slice(0, 6000) };
+                const n = l.pagina(), t = await l.testo(n).catch(() => '');
+                if (l !== lettore() || n !== l.pagina())
+                    return c;
+                c.pagina = { libro: l.libro, n, testo: t.slice(0, 6000) };
                 c.dove = 'lettore PDF';
-                if (IN_ARTEFATTO && Lettore.didascalia(t))
-                    c.pagina.img = await l.immagine().catch(() => null);
+                if (IN_ARTEFATTO)
+                    c.pagina.img = await l.immagine(!!t.trim() && !Lettore.didascalia(t)).catch(() => null);
             }
             catch (_) { }
         }
@@ -158,8 +162,8 @@ const Mascotte = (() => {
             umore('pensa');
             const att = messaggio('lei', 'Preparo le flashcard…');
             try {
-                const r = await IA.chiedi([{ role: 'system', content: 'Crea flashcard di studio fedeli al testo, in italiano. Rispondi SOLO con JSON {"carte":[{"f":fronte (domanda breve),"r":retro (risposta breve)}]}.' },
-                    { role: 'user', content: 'Crea ' + Math.max(1, Math.min(30, a.n || 8)) + ' flashcard da questa pagina (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + '):\n\n' + ctx.pagina.testo }], 'genera');
+                const r = await IA.chiedi([{ role: 'system', content: 'Crea flashcard di studio fedeli alla pagina, in italiano. Rispondi SOLO con JSON {"carte":[{"f":fronte (domanda breve),"r":retro (risposta breve)}]}.' },
+                    { role: 'user', content: conPagina('Crea ' + Math.max(1, Math.min(30, a.n || 8)) + ' flashcard da questa pagina (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + '):\n\n' + ctx.pagina.testo, ctx) }], 'genera');
                 const carte = ((r.j && r.j.carte) || []).filter(c => c && c.f && c.r).map(c => ({ f: String(c.f), r: String(c.r) }));
                 if (!carte.length)
                     throw Error('nessuna carta');
@@ -225,12 +229,8 @@ const Mascotte = (() => {
             await caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined');
             const ctx = await contesto();
             const extra = 'Oggi è ' + ymd(new Date()) + '. Schermata: ' + ctx.dove + '.' + (ctx.pagina ? '\nPAGINA APERTA (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + (ctx.pagina.img ? '; l\'immagine allegata è questa pagina, con la figura' : '') + '):\n' + ctx.pagina.testo : '') + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
-            const turni = storia.slice(-13).map((m, i, a) => {
-                if (i < a.length - 1)
-                    return m;
-                const t = extra + '\n\nRICHIESTA: ' + m.content, u = ctx.pagina?.img;
-                return { role: m.role, content: u ? [{ type: 'text', text: t }, { type: 'image_url', image_url: { url: u } }] : t };
-            });
+            const turni = storia.slice(-13).map((m, i, a) => i < a.length - 1 ? m :
+                { role: m.role, content: conPagina(extra + '\n\nRICHIESTA: ' + m.content, ctx) });
             const r = await IA.chiedi([{ role: 'system', content: SISTEMA() }, ...turni], 'veloce', { onText: ({ text }) => { const x = /"risposta"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(text); if (x)
                     att.textContent = x[1].replace(/\\n/g, '\n').replace(/\\(.)/g, '$1'); } });
             const j = r.j || {}, risposta = String(j.risposta || j.testo || '').trim() || 'Fatto.';

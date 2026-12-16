@@ -29,16 +29,40 @@ const FontiStudioDrive = (() => {
             if ((await Drive.cerca(prefisso(f))).some(x => x.name === nomeParte(f, 0)))
                 return;
             await salvaTesto(f, await TestoPdf.tutte(async () => b, 'drv:' + f.id + '@' + f.modificato, 'eol'));
-            if (nome)
+            if (nome && b.size <= 9e6)
                 avviso('Testo di «' + nome + '» salvato su Drive: ora il libro si apre anche in Claude.');
         }
         catch (e) {
             console.warn('[FontiStudioDrive] testo non salvato su Drive', e);
         }
     }
-    const pezzi = (f, b, nome) => b.size > 9e6 ? caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => PdfPezzi.prepara(f, b, nome)).catch(e => console.warn('[FontiStudioDrive] pezzi', e)) : Promise.resolve();
+    async function pezzi(f, b, nome, riprova = false) {
+        if (b.size <= 9e6)
+            return;
+        try {
+            await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined');
+            await PdfPezzi.prepara(f, b, nome, riprova);
+        }
+        catch (e) {
+            console.warn('[FontiStudioDrive] pezzi', e);
+        }
+    }
     const suDrive = (p) => p.id && !p.id.startsWith('locale-') ? p.id : p.drive;
-    async function dalLettore(l, p, b) {
+    async function scaricaLibro(ids, b) {
+        let i = 0;
+        for (const [id, nome] of ids) {
+            i++;
+            const dati = await PdfCache.prendi(id, (f, t) => {
+                b.textContent = 'Scarico PDF ' + i + '/' + ids.size + '… ' + (t ? Math.round(f / t * 100) + '%' : '');
+            });
+            if (IN_ARTEFATTO || !Drive.collegato || dati.length <= 9e6)
+                continue;
+            const libro = Stato.tutti('libro').find(l => !l.deleted && l.pdf?.some(p => p.id === id));
+            const pdf = libro?.pdf.find(p => p.id === id) || { id, nome };
+            await dalLettore(libro || null, pdf, new Blob([dati]));
+        }
+    }
+    async function dalLettore(l, p, b, riprova = true) {
         const id = suDrive(p);
         if (IN_ARTEFATTO || !Drive.collegato || !id)
             return;
@@ -49,8 +73,9 @@ const FontiStudioDrive = (() => {
             const x = l && Stato.prendi(l.id);
             if (x && p.driveModificato !== m.modifiedTime)
                 Stato.salva({ ...x, pdf: x.pdf.map(q => q.nome === p.nome && q.id === p.id ? { ...q, driveModificato: m.modifiedTime } : q) });
-            await salvaSe({ id, modificato: m.modifiedTime }, b, p.nome);
-            await pezzi({ id, modificato: m.modifiedTime }, b, p.nome);
+            const f = { id, modificato: m.modifiedTime };
+            await salvaSe(f, b, p.nome);
+            await pezzi(f, b, p.nome, riprova);
         }
         catch (e) {
             console.warn('[FontiStudioDrive] versione Drive non letta', e);
@@ -114,7 +139,7 @@ const FontiStudioDrive = (() => {
             await TestoPdf.inCache(chiave, 'eol', d);
         return d;
     }
-    const nonArrivato = (nome, e) => Error('Il testo di «' + nome + '» non è ancora su Drive e il PDF non è arrivato dal connettore di Claude (al massimo 10 MB per file). Aprilo una volta nell’app dal sito: ne salva il testo su Drive e qui lo legge. (' + String(e && e.message || e).slice(0, 120) + ')');
+    const nonArrivato = (nome, e) => Error('Il testo di «' + nome + '» non è ancora su Drive e il PDF non è arrivato dal connettore di Claude (al massimo 10 MB per file). Aprilo nella PWA dal sito con Drive collegato e attendi la conferma prima di riaprirlo qui. (' + String(e && e.message || e).slice(0, 120) + ')');
     async function testo(nome) {
         const f = await trova(nome), d = await salvato(f);
         if (d)
@@ -138,7 +163,51 @@ const FontiStudioDrive = (() => {
             return t;
         throw IN_ARTEFATTO ? nonArrivato(p.nome, e) : e;
     }
-    const vista = (t, zoom) => h('div', null, h('p.piccolo.tenue', null, 'Il PDF non è arrivato: ecco il testo salvato della pagina. Figure, formule e impaginazione restano nel PDF.'), h('p.fonti-estratto', { style: { fontSize: zoom + 'em' } }, t || 'Pagina senza testo.'));
+    async function perLettore(p, errore) {
+        if (!IN_ARTEFATTO)
+            return { pagine: await alPosto(p, errore), pezzo: null };
+        const id = suDrive(p);
+        if (!id)
+            throw errore;
+        const mod = await Drive.api('files/' + id, { query: { fields: 'modifiedTime' } })
+            .then(m => m.modifiedTime, () => undefined) || p.driveModificato;
+        const pdf = { ...p, driveModificato: mod };
+        const pronto = await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => true, () => false);
+        const [indice, testo] = await Promise.all([
+            pronto && mod ? PdfPezzi.indice(pdf, { id, modificato: mod }) : null,
+            mod ? salvato({ id, modificato: mod }).catch(() => null) : null
+        ]);
+        if (!indice && !testo)
+            throw nonArrivato(p.nome, errore);
+        const pagine = testo || [];
+        if (indice)
+            pagine.length = indice.i.pagine;
+        return { pagine, pezzo: pronto ? (n) => PdfPezzi.pagina(pdf, n) : null };
+    }
+    async function pagineLezione(libro, numeri, errore) {
+        const pdf = libro.pdf.slice().sort((a, b) => (b.segmentoDa || 1) - (a.segmentoDa || 1));
+        const fonti = new Map();
+        const pagine = [];
+        for (const n of numeri) {
+            const file = pdf.find(p => (p.segmentoDa || 1) <= n);
+            if (!file)
+                throw errore;
+            const fonte = fonti.get(file) || await perLettore(file, errore);
+            fonti.set(file, fonte);
+            const i = n - (file.segmentoDa || 1);
+            let testo = fonte.pagine[i];
+            if (testo === undefined) {
+                const q = await fonte.pezzo?.(i + 1);
+                if (!q)
+                    throw errore;
+                testo = await TestoPdf.pagina(q.doc, q.n, 'eol');
+            }
+            pagine.push({ n, testo });
+        }
+        return pagine;
+    }
+    const vista = (t, zoom, attesa = false) => h('div', null, h('p.piccolo.tenue', null, attesa ? 'Carico la pagina del PDF da Drive…'
+        : 'Il PDF non è arrivato. Per vedere le figure, apri il libro nella PWA con Drive collegato, attendi la conferma e riaprilo qui.'), h('p.fonti-estratto', { style: { fontSize: zoom + 'em' } }, t || (attesa ? '' : 'Pagina senza testo.')));
     async function leggibili(libri) {
         const conPdf = libri.filter(l => l.pdf.length);
         if (!conPdf.some(l => l.pdf.some(p => p.driveModificato)))
@@ -147,7 +216,7 @@ const FontiStudioDrive = (() => {
         const nomi = new Set((r.files || []).map(x => x.name));
         return { n: conPdf.filter(l => l.pdf.every(p => { const id = suDrive(p); return id && p.driveModificato && nomi.has(nomeParte({ id, modificato: p.driveModificato }, 0)); })).length, di: conPdf.length };
     }
-    return { trova, identifica, testo, dividi, leggiTesto, salvaTesto, salvato, alPosto, vista, leggibili, dalLettore };
+    return { trova, identifica, testo, dividi, leggiTesto, salvaTesto, salvato, alPosto, vista, leggibili, dalLettore, scaricaLibro, perLettore, pagineLezione };
 })();
 
 const Ponte = (() => {

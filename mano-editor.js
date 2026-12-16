@@ -1306,6 +1306,18 @@ async function paginaInImmagine(doc, i) {
     await p.render({ canvasContext: cx, viewport: v }).promise;
     return { s: c.toDataURL('image/jpeg', .7), w: c.width, h: c.height };
 }
+async function immagineLettore(doc, n, soloFigure = false) {
+    if (soloFigure) {
+        const ops = (await caricaPdfJs()).OPS;
+        const pagina = await doc.getPage(n);
+        const grafica = new Set([ops.paintImageXObject, ops.paintInlineImageXObject, ops.paintImageMaskXObject,
+            ops.paintImageXObjectRepeat, ops.paintImageMaskXObjectRepeat, ops.paintInlineImageXObjectGroup,
+            ops.paintImageMaskXObjectGroup, ops.constructPath, ops.shadingFill]);
+        if (!(await pagina.getOperatorList()).fnArray.some((op) => grafica.has(op)))
+            return null;
+    }
+    return (await paginaInImmagine(doc, n)).s;
+}
 async function pdfInImmagini(f, max = 20, da = 1) {
     const pagine = [], testi = [];
     const tot = await TestoPdf.con(f, async (doc) => {

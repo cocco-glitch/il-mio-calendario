@@ -149,7 +149,7 @@ const Lezione = (() => {
     const didascalia = (testo) => Lettore.didascalia(testo);
     const figureDi = (sc, t) => pagDi(sc, t).filter(p => didascalia(p.testo)).slice(0, 2);
     const aperti = new Map(), immagini = new Map();
-    function figura(lib, n) {
+    function figura(lib, n, soloFigure = false) {
         const k = lib.id + '|' + n;
         let p = immagini.get(k);
         if (!p) {
@@ -159,7 +159,10 @@ const Lezione = (() => {
                 aperti.set(id, d = PdfCache.prendi(id, undefined, id.startsWith('locale-') ? sg.f.versione || id.slice(7) : undefined, true).then(x => TestoPdf.apri(x), () => null));
             immagini.set(k, p = (d || Promise.resolve(null)).then(async (x) => {
                 const q = x && n - sg.base <= x.numPages ? { doc: x, n: n - sg.base } : sg && IN_ARTEFATTO ? await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => PdfPezzi.pagina(sg.f, n - sg.base)) : null;
-                return q ? (await caricaChunk('mano-editor.js', () => typeof paginaInImmagine !== 'undefined'), await paginaInImmagine(q.doc, q.n)).s : null;
+                if (!q)
+                    return null;
+                await caricaChunk('mano-editor.js', () => typeof immagineLettore !== 'undefined');
+                return immagineLettore(q.doc, q.n, soloFigure);
             }).catch(() => null));
         }
         return p;
@@ -168,13 +171,26 @@ const Lezione = (() => {
         const sg = lib.pdf.map(f => ({ f, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).filter(x => x.base < n).sort((a, b) => b.base - a.base)[0], x = sg && await aperti.get(sg.f.id || sg.f.nome);
         return x && n - sg.base <= x.numPages ? LezioneVoce.fascia(await x.getPage(n - sg.base), dida) : null;
     }
-    function libera() { for (const d of aperti.values())
-        void d.then(x => TestoPdf.chiudi(x)); aperti.clear(); immagini.clear(); }
+    function libera() {
+        for (const d of aperti.values())
+            void d.then(x => TestoPdf.chiudi(x));
+        aperti.clear();
+        immagini.clear();
+        if (typeof PdfPezzi !== 'undefined' && !Lettore.ora())
+            PdfPezzi.chiudi();
+    }
     async function messaggio(lz, sc, t, fa) {
         const fig = figureDi(sc, t), lib = Stato.prendi(lz.fileId);
-        if (!fig.length || !lib)
+        if (!lib)
             return fa('');
-        const img = await Promise.all(fig.map(p => IN_ARTEFATTO ? figura(lib, p.n) : null)), si = fig.filter((_, k) => img[k]), no = fig.filter((_, k) => !img[k]);
+        if (IN_ARTEFATTO) {
+            const altre = pagDi(sc, t).filter(p => !fig.includes(p));
+            fig.push(...altre.slice(0, 2 - fig.length));
+        }
+        const img = await Promise.all(fig.map(p => IN_ARTEFATTO ? figura(lib, p.n, !didascalia(p.testo)) : null));
+        const si = fig.filter((_, k) => img[k]), no = fig.filter((p, k) => !img[k] && didascalia(p.testo));
+        if (!si.length && fig.length && t.every(p => p.testo.trim().length < 50))
+            throw Error('Immagine della pagina non disponibile');
         const pp = (x) => x.map(p => '[p. ' + p.s + ']').join(', ');
         const testo = fa((si.length ? '\nLe immagini allegate sono le pagine ' + pp(si) + ', con figure o tabelle: se servono al concetto, '
             + 'usale (cosa mostrano, come leggerle) citando la pagina; se non servono, ignorale.' : '')
@@ -551,12 +567,20 @@ const Lezione = (() => {
         void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + pag[0] + '-' + pag[pag.length - 1], v.corpo), () => undefined);
         try {
             await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined')]);
-            const dentro = new Set(lz.pagine), t = (await testoLibro(lib)).filter(p => dentro.has(p.n)).map(p => ({ ...p, s: etichetta(lib, p.n) }));
-            if (t.every(p => p.testo.trim().length < 50))
+            const pagine = await testoLibro(lib).catch(async (e) => {
+                if (!IN_ARTEFATTO)
+                    throw e;
+                await caricaFontiDrive();
+                return FontiStudioDrive.pagineLezione(lib, lz.pagine, e);
+            });
+            const dentro = new Set(lz.pagine), t = pagine.filter(p => dentro.has(p.n)).map(p => ({ ...p, s: etichetta(lib, p.n) }));
+            const scansione = t.every(p => p.testo.trim().length < 50);
+            if (scansione && (!IN_ARTEFATTO || !t.length))
                 throw Error('le pagine non hanno testo da leggere (scansione senza OCR?)');
             if (!lz.schermate.length) {
                 st.textContent = 'Wind divide le pagine in concetti…';
-                const parti = o.concetti && o.concetti.length ? dividi(t, o.concetti) : await dividiAI(t);
+                const parti = scansione ? t.map(p => ({ concetto: 'Pagina ' + p.s, pagine: [p.n] }))
+                    : o.concetti && o.concetti.length ? dividi(t, o.concetti) : await dividiAI(t);
                 lz.schermate = parti.map(x => ({ concetto: x.concetto, pagine: x.pagine, testo: '', livello: lz.livello, domande: [] }));
                 lz.pos = 0;
                 void salva(lz);

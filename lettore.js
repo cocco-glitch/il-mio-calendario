@@ -56,28 +56,29 @@ const Lettore = (() => {
         v.corpo.appendChild(stato);
         try {
             await caricaPdfJs();
-            let dati, salvato;
+            let salvato, doc = null;
             try {
-                dati = await PdfCache.prendi(id, (f, t) => { stato.textContent = 'Scarico il PDF… ' + (t ? Math.round(f / t * 100) + '%' : Math.round(f / 1048576) + ' MB') + ' (solo la prima volta)'; }, id.startsWith('locale-') ? pdf.versione || id.slice(7) : undefined);
+                const dati = await PdfCache.prendi(id, (f, t) => { stato.textContent = 'Scarico il PDF… ' + (t ? Math.round(f / t * 100) + '%' : Math.round(f / 1048576) + ' MB') + ' (solo la prima volta)'; }, id.startsWith('locale-') ? pdf.versione || id.slice(7) : undefined);
+                if (!IN_ARTEFATTO && Drive.collegato) {
+                    const b = new Blob([dati]);
+                    void caricaFontiDrive().then(() => FontiStudioDrive.dalLettore(l, pdf, b), () => undefined);
+                }
+                doc = await TestoPdf.apri(dati);
             }
             catch (e) {
                 await caricaFontiDrive();
-                salvato = await FontiStudioDrive.alPosto(pdf, e);
+                const fonte = await FontiStudioDrive.perLettore(pdf, e);
+                salvato = fonte.pagine;
+                pz = fonte.pezzo;
             }
-            if (dati && !IN_ARTEFATTO && Drive.collegato) {
-                const b = new Blob([dati]);
-                void caricaFontiDrive().then(() => FontiStudioDrive.dalLettore(l, pdf, b), () => undefined);
-            }
-            const doc = salvato || !dati ? null : await TestoPdf.apri(dati);
             if (chiuso) {
                 if (doc)
                     await TestoPdf.chiudi(doc);
                 return;
             }
             aperto = doc;
-            if (salvato && IN_ARTEFATTO)
-                await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => { pz = n => PdfPezzi.pagina(pdf, n); }, () => undefined);
-            const N = salvato ? salvato.length : doc.numPages, testi = new Map(salvato ? salvato.map((t, i) => [i + 1, t]) : []);
+            const N = salvato ? salvato.length : doc.numPages, testi = new Map();
+            salvato?.forEach((t, i) => testi.set(i + 1, t));
             const x = l && !pdf.pagine && Stato.prendi(l.id);
             if (x)
                 void Stato.salva({ ...x, pdf: x.pdf.map(q => q.id === pdf.id ? { ...q, pagine: N } : q) });
@@ -87,6 +88,7 @@ const Lettore = (() => {
             const area = h('div.lettore-area', null, tela);
             const offset = pdf.segmentoDa ? pdf.segmentoDa - 1 : 0;
             const stampata = (n) => { const s = l && l.mappa ? MappaPagine.aStampata(l.mappa, n + offset) : null; return s != null && String(s) !== String(n) ? ' · p. ' + s : ''; };
+            const fonte = async (n) => doc ? { doc, n } : pz && pz(n);
             async function mostra() {
                 const mio = ++giro;
                 cur = null;
@@ -106,21 +108,20 @@ const Lettore = (() => {
                     return;
                 let d = doc, n = p;
                 if (salvato) {
-                    const w = pz && pz(p), q = w && await Promise.race([w, new Promise(r => setTimeout(r, 150, null))]);
+                    const w = pz && pz(p), q0 = w && await Promise.race([w, new Promise(r => setTimeout(r, 150, null))]);
+                    if (mio !== giro || chiuso)
+                        return;
+                    if (!q0)
+                        area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom, !!w));
+                    const q = q0 || w && await w;
                     if (mio !== giro || chiuso)
                         return;
                     if (!q) {
                         area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom));
-                        const z = w && await w;
-                        if (!z || mio !== giro || chiuso)
-                            return;
-                        d = z.doc;
-                        n = z.n;
+                        return;
                     }
-                    else {
-                        d = q.doc;
-                        n = q.n;
-                    }
+                    d = q.doc;
+                    n = q.n;
                     area.replaceChildren(tela);
                 }
                 try {
@@ -143,8 +144,12 @@ const Lettore = (() => {
                     }
                 }
                 catch (e) {
-                    if (!chiuso && e?.name !== 'RenderingCancelledException')
-                        console.warn('[Lettore] pagina ' + p, e);
+                    if (mio !== giro || chiuso || e?.name === 'RenderingCancelledException')
+                        return;
+                    cur = null;
+                    if (salvato)
+                        area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom));
+                    console.warn('[Lettore] pagina ' + p, e);
                 }
             }
             const vai = (n) => { if (n >= 1 && n <= N) {
@@ -165,12 +170,25 @@ const Lettore = (() => {
             }
             const salta = (n) => { if (innerWidth <= 600)
                 lato.hidden = true; vai(n); };
-            const testo = async (n) => { if (chiuso)
-                throw Error('Lettore chiuso.'); if (!testi.has(n))
-                testi.set(n, await TestoPdf.pagina(doc, n, 'eol')); return testi.get(n); };
+            const testo = async (n) => {
+                if (chiuso)
+                    throw Error('Lettore chiuso.');
+                if (!testi.has(n)) {
+                    const q = await fonte(n);
+                    if (!q)
+                        return '';
+                    testi.set(n, await TestoPdf.pagina(q.doc, q.n, 'eol'));
+                }
+                return testi.get(n);
+            };
             ora = { libro: pdf.nome.replace(/\.pdf$/i, ''), id: l ? l.id : '', pagina: () => p + offset, fine: N + offset, testo: n => testo(n ? n - offset : p),
-                immagine: async () => { const c = cur; if (!c || chiuso)
-                    return null; await caricaChunk('mano-editor.js', () => typeof paginaInImmagine !== 'undefined'); return (await paginaInImmagine(c.d, c.n)).s; } };
+                immagine: async (soloFigure) => {
+                    const numero = p, q = await fonte(numero);
+                    if (!q || chiuso || p !== numero)
+                        return null;
+                    await caricaChunk('mano-editor.js', () => typeof paginaInImmagine !== 'undefined');
+                    return immagineLettore(q.doc, q.n, soloFigure);
+                } };
             const pannello = (titolo, ...corpo) => { svuota(lato); lato.hidden = false; aggiungi(lato, [h('div.lettore-lato-testa', null, h('b', null, titolo), h('button.btn-ico', { type: 'button', 'aria-label': 'Chiudi il pannello', onclick: () => { lato.hidden = true; void mostra(); } }, '✕')), ...corpo]); void mostra(); };
             async function indice() {
                 const v = l && l.indice || [];

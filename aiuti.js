@@ -7,7 +7,7 @@ const Aiuti = (() => {
         { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» gli altri riquadri sono chiusi: tocca un titolo per aprirlo. Le tessere in alto aprono esami, ripassi e studio.' },
         { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Studia, Quiz, Sposta, timer, flashcard e appunto di ogni step sono in questo menu, o tieni premuto lo step; nelle voci di comprensione del piano anche la lezione con Wind, dopo la lettura. Tocca il titolo per aprirlo.' },
         { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'In alto i giorni di fila, i minuti degli ultimi 7 giorni e le schede fatte. Gli approfondimenti sono chiusi: tocca un titolo per aprirlo.' },
-        { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» apre il PDF e riprende dall’ultima pagina. Nel lettore il ⋯ ha indice, ricerca e OCR (e lo schermo intero, se il browser lo consente). In Claude: subito il testo, poi il PDF.' },
+        { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
         { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: i quiz e i piani lo trovano già pronto.' },
         { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. Nel ⋯: solo da controllare, correggi una pagina, estrai di nuovo.' },
         { id: 'bibripara', dove: ['biblioteca'], sel: '.bib-ripara', testo: 'Ripara errori controlla solo le voci ⚠: cerca ogni argomento nelle pagine del libro e propone la pagina giusta. Spunta e tocca «Applica»; «Annulla» rimette com’era.' },
@@ -123,7 +123,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
-        ['2026-12-16', 'Libro aperto nel lettore dall\'app: testo e PDF a pezzi su Drive da soli; in Claude il PDF vero, con figure e OCR.', ['bibleggi']],
+        ['2026-12-16', 'In Claude i libri oltre 10 MB si aprono come PDF vero: l\'app li mette a pezzi su Drive da sola. Wind vede figure e scansioni.', ['bibleggi', 'mascotte']],
         ['2026-12-16', 'Ascolta: con 🔊 Wind legge lezione, quiz e flashcard (in Claude con la voce di Claude); tocchi la risposta e senti l\'esito.', ['ascolta', 'lezione']],
         ['2026-12-16', 'Prepara la giornata, unico pulsante del piano (anche dal libro e da Crea): giornate o argomenti, quiz e flashcard insieme; «Dip» e «Offloading» aprono le flashcard del giorno.', ['giornata', 'giornatascelta', 'pianoaltro']],
         ['2026-12-16', 'Lezione con Wind nel piano: nel ⋯ delle voci di comprensione, dopo aver letto le pagine; i suoi minuti contano nel ritmo del piano.', ['pianoazioni']],
