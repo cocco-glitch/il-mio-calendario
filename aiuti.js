@@ -1,12 +1,13 @@
 "use strict";
 const Aiuti = (() => {
+    const tour = () => Dominio.tutorial();
     const ELENCO = [
-        { id: 'mascotte', dove: ['oggi', 'studio', 'biblioteca', 'altro'], sel: '.masc-tasto', testo: 'Questa è la mascotte: tocca e chiedile quello che vuoi; col microfono detti nel campo e invii tu. Tieni premuto per le scorciatoie: nel lettore, lezione con Wind da qui, quiz su più pagine e flashcard.' },
-        { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Lezione con Wind: spiega le pagine di questa scheda un concetto alla volta, poi ti fa le domande. Tocca per iniziare o riprendere. Tieni premuto per livello, ricominciare o ascoltarla.' },
-        { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per le altre scelte: flashcard, errori, simulazione.' },
-        { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» gli altri riquadri sono chiusi: tocca un titolo per aprirlo. Le tessere in alto aprono esami, ripassi e studio.' },
+        { id: 'mascotte', dove: ['oggi', 'studio', 'biblioteca', 'altro'], sel: '.masc-tasto', testo: 'Tocca Wind per la chat, col microfono detti. Trascinalo. Due tocchi per volare. Tieni premuto per le scorciatoie, nel lettore anche lezione, quiz su più pagine e flashcard.' },
+        { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio.' },
+        { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
+        { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» tocca i titoli per aprire i riquadri. In alto trovi esami, ripassi e studio.' },
         { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Studia, Quiz, Sposta, timer, flashcard e appunto di ogni step sono in questo menu, o tieni premuto lo step; nelle voci di comprensione del piano anche la lezione con Wind, dopo la lettura. Tocca il titolo per aprirlo.' },
-        { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'In alto i giorni di fila, i minuti degli ultimi 7 giorni e le schede fatte. Gli approfondimenti sono chiusi: tocca un titolo per aprirlo.' },
+        { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'In alto trovi giorni di fila, minuti degli ultimi 7 giorni e schede fatte. Tocca i titoli per i dettagli.' },
         { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
         { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: i quiz e i piani lo trovano già pronto.' },
         { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. Nel ⋯: solo da controllare, correggi una pagina, estrai di nuovo.' },
@@ -96,7 +97,7 @@ const Aiuti = (() => {
             fine(); };
         const avanti = h('button.btn.piccolo', { type: 'button', onclick: () => { fine(); if (!ultimo)
                 apri(lista, k + 1); } }, ultimo ? 'Ho capito' : 'Avanti');
-        const b = h('div.aiuto', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Suggerimento', 'data-aiuto': a.id }, h('p', null, a.testo), h('div.aiuto-piede', null, lista.length > 1 ? h('span.tenue.piccolo', null, (k + 1) + ' di ' + lista.length) : null, avanti));
+        const b = h('div.aiuto', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Suggerimento', 'data-aiuto': a.id }, h('p', null, a.testo), h('div.aiuto-piede', null, lista.length > 1 ? h('span.tenue.piccolo', null, (k + 1) + ' di ' + lista.length) : null, avanti, a.dove.length && !ospite ? h('button.btn-testo', { onclick: () => { fine(); void tour(); } }, 'Tutorial') : null));
         cont.appendChild(b);
         const metti = () => {
             if (!b.isConnected || !el.isConnected) {
@@ -123,10 +124,11 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
-        ['2026-12-16', 'In Claude i libri oltre 10 MB si aprono come PDF vero: l\'app li mette a pezzi su Drive da sola. Wind vede figure e scansioni.', ['bibleggi', 'mascotte']],
+        ['2026-12-16', 'Tutorial in «?». Tocca Wind in chat per animarlo.', ['mascotte']],
+        ['2026-12-16', 'La PWA divide i PDF oltre 10 MB su Drive. In Claude Wind vede figure e scansioni.', ['bibleggi', 'mascotte']],
         ['2026-12-16', 'Ascolta: con 🔊 Wind legge lezione, quiz e flashcard (in Claude con la voce di Claude); tocchi la risposta e senti l\'esito.', ['ascolta', 'lezione']],
-        ['2026-12-16', 'Prepara la giornata, unico pulsante del piano (anche dal libro e da Crea): giornate o argomenti, quiz e flashcard insieme; «Dip» e «Offloading» aprono le flashcard del giorno.', ['giornata', 'giornatascelta', 'pianoaltro']],
-        ['2026-12-16', 'Lezione con Wind nel piano: nel ⋯ delle voci di comprensione, dopo aver letto le pagine; i suoi minuti contano nel ritmo del piano.', ['pianoazioni']],
+        ['2026-12-16', '«Prepara la giornata» da Piano, libro o Crea riunisce quiz e flashcard per giorni o argomenti. «Dip» e «Offloading» aprono le flashcard del giorno.', ['giornata', 'giornatascelta', 'pianoaltro']],
+        ['2026-12-16', 'Nel piano, dopo la lettura, ⋯ apre la lezione. I minuti contano nel ritmo del piano.', ['pianoazioni']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {
@@ -139,7 +141,7 @@ const Aiuti = (() => {
         dopo(s, nuova) {
             if (nuova)
                 giaMostrato = false;
-            if (s !== UI.scheda || giaMostrato || document.querySelector('.aiuto, .foglio, .lungo-sfondo'))
+            if (Dominio.serveBenvenuto() || s !== UI.scheda || giaMostrato || document.querySelector('.aiuto, .foglio, .lungo-sfondo, .tour'))
                 return;
             const v = visti();
             for (const a of ELENCO)
@@ -174,7 +176,7 @@ const Aiuti = (() => {
                 apri(lista, 0);
             }
             else
-                avviso('Su questa schermata non ci sono suggerimenti.');
+                avviso('Qui non ci sono suggerimenti.', 6000, tour, [{ testo: 'Tutorial', fn: tour }]);
         },
     };
 })();
