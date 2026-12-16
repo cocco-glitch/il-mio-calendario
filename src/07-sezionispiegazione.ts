@@ -36,8 +36,6 @@ const Ascolta = {
   dici(f: () => Parameters<typeof VoceStudio.dici>[0]): void { if (Ascolta.on() && Ascolta.puo()) caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.dici(f())).catch(() => undefined); },
   ferma(): void { if (typeof VoceStudio !== 'undefined') VoceStudio.ferma(); },
 };
-// 16/12: nell'artefatto la voce di Claude si chiede all'avvio (la piattaforma ricorda la risposta): è pronta quando 🔊 serve
-if (typeof claudeRuntime === 'function') setTimeout(() => claudeRuntime()?.use('tts').catch(() => 0), 2000);
 /** U-052 I3: con le fonti arriva anche l'unica regola della mappa delle pagine (MappaLibro, chunk mappa-libro.js). */
 function caricaFontiStudio(): Promise<void> {
   return Promise.all([caricaChunk('fonti-studio.js', () => typeof FontiStudioUI !== 'undefined'), caricaChunk('mappa-libro.js', () => typeof MappaLibro !== 'undefined')]).then(() => undefined);

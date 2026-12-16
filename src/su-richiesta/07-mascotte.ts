@@ -20,7 +20,6 @@ const Mascotte = (() => {
    */
   const SVG = '<svg viewBox="-2 -3 104 108" aria-hidden="true"><g class="m-t"><path class="m-g" d="M43 76h14v28l-7-5.5-7 5.5Z"/>'
     + '<circle class="m-b" cx="50" cy="57" r="29"/><circle class="m-a" cx="50" cy="57" r="29"/>'
-    + '<path class="m-g m-f" d="M11 57 21 50.5 29 57 21 63.5ZM89 57 79 50.5 71 57 79 63.5Z"/><path class="m-g" d="M50 9Q52.4 28.6 66 31Q52.4 33.4 50 49Q47.6 33.4 34 31Q47.6 28.6 50 9"/>'
     + '<g class="m-o"><path class="m-l" data-v="neutra felice confusa" d="M32 61Q39 50.5 46 61"/><path class="m-l" data-v="neutra felice" d="M54 61Q61 50.5 68 61"/>'
     + '<path class="m-p" data-v="ascolto pensa errore legge" d="M34.5 58a4.5 4.5 0 0 0 9 0a4.5 4.5 0 0 0-9 0m22 0a4.5 4.5 0 0 0 9 0a4.5 4.5 0 0 0-9 0"/><path class="m-l" data-v="confusa" d="M54 59q3.5-5 7 0t7 0"/></g>'
     + '<path class="m-l" data-v="felice" d="M44.5 68.5Q50 73.5 55.5 68.5"/>'
@@ -29,7 +28,8 @@ const Mascotte = (() => {
   // 15/12 redesign (unslop, docs/REDESIGN-MASCOTTE.md): lo stile sta in public/style.css («Mascotte Wind»), non nel chunk.
   let vivo = false, faccia: Faccia = 'neutra', tLegge = 0;
   const tasti = new Set<HTMLElement>();
-  function figura(): HTMLElement { const d = h('span.masc', { 'data-s': faccia }); d.innerHTML = SVG; return d; }   // SVG fisso, nessun dato dell'utente
+  function figura(): HTMLElement { const d = h('span.masc', { 'data-s': faccia }); d.innerHTML = SVG;
+    d.append(h('img.m-anello', { src: 'wind-anello.png', alt: '', draggable: 'false' })); return d; }   // SVG fisso, nessun dato dell'utente
   function umore(f: Faccia): void { faccia = f; document.querySelectorAll('.masc').forEach(m => m.setAttribute('data-s', f)); }
   /** Il lettore dei PDF aperto, se c'è: la mascotte «vede» la sua pagina. */
   const lettore = () => typeof Lettore !== 'undefined' && document.querySelector('dialog.visore[open]') ? Lettore.ora() : null;
@@ -227,8 +227,11 @@ const Mascotte = (() => {
       oninput: mostra, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); void invia(campo!.value); } } }) as HTMLInputElement;
     ant = h('div.rapido-anteprima.masc-anteprima', { 'aria-live': 'polite' });
     mic = puoDettare() ? h('button.btn-ico', { type: 'button', 'aria-label': 'Detta il messaggio', 'aria-pressed': 'false', onclick: detta }, icona('microfono', 20)) : null;
+    let gioco = 0;
+    const saluto = h('button.masc-saluto', { type: 'button', 'aria-label': 'Anima Wind',
+      onclick: () => { saluto.dataset.gioco = String(++gioco % 3); } }, figura());
     const corpo = h('div.modulo.masc-corpo', null,
-      h('div.masc-testa', null, figura(), h('div.tenue.piccolo', null, l ? 'Leggo con te: ' + l.libro + ', p. ' + l.pagina() : IA.unaChiave ? 'Chiedimi quello che vuoi o cosa aggiungere al calendario' : 'Senza chiave AI ti aiuto con la guida dell\'app e aggiungo eventi e promemoria')),
+      h('div.masc-testa', null, saluto, h('div.tenue.piccolo', null, l ? 'Leggo con te: ' + l.libro + ', p. ' + l.pagina() : IA.unaChiave ? 'Chiedimi quello che vuoi o cosa aggiungere al calendario' : 'Senza chiave AI ti aiuto con la guida dell\'app e aggiungo eventi e promemoria')),
       l ? h('button.btn-testo', { type: 'button', onclick: () => schedaPagine() }, 'Quiz su più pagine…') : null,
       lista,
       h('div.masc-riga', null, campo, mic, h('button.btn', { type: 'button', 'aria-label': 'Invia', onclick: () => void invia(campo!.value) }, 'Invia')), ant);
@@ -249,23 +252,29 @@ const Mascotte = (() => {
     ];
   }
   function tasto(): HTMLElement {
-    const b = h('button.masc-tasto', { type: 'button', 'aria-label': 'Mascotte assistente: tocca per chiedere, tieni premuto per le scorciatoie', onclick: () => apri() }, figura());
+    const b = h('button.masc-tasto', { type: 'button', 'aria-label': 'Wind. Tocca per la chat, tieni premuto per le scorciatoie.', onclick: () => apri() }, figura());
+    void caricaChunk('vento.js', () => typeof Vento !== 'undefined').then(() => Vento.lega(b), () => { /* Rimane disponibile la chat. */ });
     lungo(b, scorciatoie, 'Mascotte'); tasti.add(b); return b;
   }
   /** Un tasto sul body e uno dentro ogni lettore aperto (il lettore è un dialog modale: sta sopra a tutto). */
   function aggancia(n: Node): void {
-    if (n instanceof HTMLDialogElement && n.classList.contains('visore') && !n.querySelector('.masc-tasto')) n.append(tasto());
+    if (vivo && n instanceof HTMLDialogElement && n.classList.contains('visore') && !n.querySelector('.masc-tasto')) n.append(tasto());
   }
+  let osserva: MutationObserver;
   function accendi(): void {
     if (vivo) return; vivo = true;
     document.documentElement.classList.add('con-mascotte');
     document.body.append(tasto());
     document.querySelectorAll('dialog.visore').forEach(aggancia);
-    new MutationObserver(r => r.forEach(m => m.addedNodes.forEach(aggancia))).observe(document.body, { childList: true });
+    osserva = new MutationObserver(r => r.forEach(m => {
+      m.addedNodes.forEach(aggancia);
+      if (m.removedNodes.length) tasti.forEach(t => { if (!t.isConnected) tasti.delete(t); });
+    }));
+    osserva.observe(document.body, { childList: true });
     void caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); prendiClaude();
   }
   function spegni(): void {
-    vivo = false; document.documentElement.classList.remove('con-mascotte');
+    osserva?.disconnect(); vivo = false; document.documentElement.classList.remove('con-mascotte');
     tasti.forEach(t => t.remove()); tasti.clear();
   }
   /** Interruttore (Altro › Studio e AI › Claude). */
