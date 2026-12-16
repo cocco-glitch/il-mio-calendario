@@ -141,6 +141,16 @@ Ordine proposto: G-5 (~20 min, evita doppioni), G-1 (~20 min), G-3 (~40 min), G-
   - `test/mascotte.py` controlla la risposta senza chiave.
 - **Righe di oggi:** «Prepara la giornata» e «Lezione con Wind nel piano».
 
+## CI
+- `49722779877` su `0c1500f` (R4): rossa solo per `cricchetto_attese` (attese a tempo nei miei test) → corretta.
+- `49726050150` su `326591c`: rossa solo per `progressi_redesign` (E2E 1/4).
+  - In locale è verde 5 volte su 5. In CI leggeva il testo prima che lo stile fosse applicato («0giorni di fila»).
+  - Il test ora aspetta l'impaginazione delle tessere (`9907afa`): stessa verifica, niente allentato.
+- **`49727546954` su `9907afa` (testa del ramo, tutto il lavoro della notte): VERDE**, 7 job su 7 (Tipi, suite Node e cricchetti; corpus; WebKit; E2E 1–4). «Pubblica» saltato perché il ramo non è main.
+
+## Commit della notte (ramo `claude/new-session-gh5h1z`, main invariato a `4194577`)
+`755dfdf` scouting R4 · `3e24a41` R4 · `0c1500f` R4 suite-node · `a11c650` diario R4 · `c14cab7` Prepara la giornata · `326591c` attese su condizioni · `dc10231` mascotte aggiornata · diario · `9907afa` progressi_redesign robusto.
+
 ## Bloccati / da fare al mattino
 - Copie su Drive di CONSTRAINTS (R04) e dell'handoff: non aggiornate per tua istruzione. CONSTRAINTS è cambiato nel repo (riga del tetto di `editor-scheda.js`).
 - Copia su Drive di `AGENTS.md` (regola nuova «mascotte aggiornata») e di R03 CLAUDE.md, se vuoi la regola anche lì: da fare con `../regole-drive.py` dopo il tuo ok.
