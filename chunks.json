@@ -33,6 +33,7 @@
   "mano-editor.js": {"moduli": ["07-manoeditor.js"], "nota": "09/12 intervento G: editor a penna fuori da app.js (disegno e dati restano in app.js)"},
   "piano-programma.js": {"moduli": ["07-programmapiano.js"], "nota": "04/12: vecchio corso dall'indice, fuori da app.js"},
   "piano-classico.js": {"moduli": ["07-pianoclassico.js"]},
+  "editor-scheda.js": {"moduli": ["07-editorscheda.js"], "nota": "16/12 (R4, peso di app.js): editor della scheda di un corso proprio, al primo tocco"},
   "piano-adatta.js": {"moduli": ["07-adattapiano.js"]},
   "piano-crea.js": {"moduli": ["07-pianocrea.js"], "nota": "08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco"},
   "generatore-ui.js": {"moduli": ["07-generatoreui.js"]},

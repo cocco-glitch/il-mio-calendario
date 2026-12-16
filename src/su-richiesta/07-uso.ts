@@ -107,6 +107,19 @@ const Uso = (() => {
       metti({ g: ymd(new Date(r.inizio)), s: 'studia-' + (v.metodo || v.tipo), f: 'sessioneora', k: v.k || v.id || '', sec: v.sec || 0, n: 1, esito: v.fatto ? 1 : v.esclusa ? 0 : undefined });
     return o.sort((x, y) => x.g < y.g ? -1 : x.g > y.g ? 1 : 0);
   }
+  /** R4 (16/12): minuti della lezione aperta da una voce del piano intelligente, per chiave di voce. La lezione va alla parte di L1 della
+   *  stessa unità in calendario quel giorno, se no alla voce da cui è stata aperta; saltati i giorni in `timer` («voce|giorno»: vale il
+   *  timer). Lettore e penna no: non sanno la voce. Letto da AdattaPiano (ritmo e lavoro fatto). */
+  function perVoce(timer: Set<string>): Map<string, number> {
+    const lz = new Map<string, string>(), sec = new Map<string, number>(), m = new Map<string, number>();
+    for (const l of Stato.tutti<LezioneRec>('lezione')) if (!l.deleted && l.piano && l.pagine?.length) lz.set(l.fileId + ':' + l.pagine[0] + '-' + l.pagine[l.pagine.length - 1], l.piano);
+    if (!lz.size) return m;
+    const voce = (k0: string, g: string) => { for (const p of Studio.pkPiani()) { const v0 = p.giorni.flatMap(x => x.voci).find(x => x.k === k0); if (!v0) continue;
+      const v = (p.giorni.find(x => x.data === g)?.voci || []).find(x => x.uid === v0.uid && x.livelloCognitivo === 1 && !x.isRipassoFSRS); return v ? v.k : k0; } return k0; };
+    for (const e of leggi()) { const k0 = e.s === 'lezione' && lz.get(e.k); if (!k0) continue; const k = voce(k0, e.g); if (!timer.has(k + '|' + e.g)) sec.set(k, (sec.get(k) || 0) + e.sec); }
+    sec.forEach((x, k) => m.set(k, Math.round(x / 60)));
+    return m;
+  }
   const giorni = () => new Set(Stato.tutti<UsoRec>('uso').filter(r => !r.deleted && !r.sett).map(r => r.g)).size;
   function esporta(): void {
     const t = JSON.stringify(Stato.tutti<UsoRec>('uso').filter(r => !r.deleted).map(({ g, dev, soglia, l, sett }) => ({ g, dev, soglia, l, sett })));
@@ -156,5 +169,5 @@ const Uso = (() => {
         h('button.btn.neutro', { type: 'button', onclick: esporta }, 'Esporta l’uso'),
         h('button.btn.neutro', { type: 'button', onclick: () => void svuota().then(x => { if (x) { conta(); avviso('Registro d’uso svuotato.'); } }) }, 'Svuota l’uso'))) as HTMLElement });
   }
-  return { a, salva, leggi, riassumi, giorni, problemi, attivi: () => segs.map(x => x.s + ':' + x.k), SOGLIA };
+  return { a, salva, leggi, perVoce, riassumi, giorni, problemi, attivi: () => segs.map(x => x.s + ':' + x.k), SOGLIA };
 })();

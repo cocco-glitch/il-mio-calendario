@@ -98,6 +98,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `mano-editor.js` | manoeditor | 09/12 intervento G: editor a penna fuori da app.js (disegno e dati restano in app.js) |
 | `piano-programma.js` | programmapiano | 04/12: vecchio corso dall'indice, fuori da app.js |
 | `piano-classico.js` | pianoclassico |  |
+| `editor-scheda.js` | editorscheda | 16/12 (R4, peso di app.js): editor della scheda di un corso proprio, al primo tocco |
 | `piano-adatta.js` | adattapiano |  |
 | `piano-crea.js` | pianocrea | 08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco |
 | `generatore-ui.js` | generatoreui |  |

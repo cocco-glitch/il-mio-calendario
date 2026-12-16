@@ -42,7 +42,7 @@ function caricaFontiStudio(): Promise<void> {
 }
 function caricaFontiDrive():Promise<void>{return caricaChunk('fonti-drive.js',()=>typeof FontiStudioDrive!=='undefined');}
 /** 16/12 intervento 13: la padronanza (motore-studio.js) apre la lezione sul concetto debole senza nominare il chunk della lezione. */
-function lezioneSuConcetto(...a:Parameters<typeof Lezione.perConcetto>):void{caricaChunk('lezione.js',()=>typeof Lezione!=='undefined').then(()=>Lezione.perConcetto(...a)).catch((e:Error)=>avviso(e.message));}
+function conLezione(f:()=>unknown):void{caricaChunk('lezione.js',()=>typeof Lezione!=='undefined').then(f).catch((e:Error)=>avviso(e.message));}
 function caricaStudioVerifica():Promise<void>{return caricaChunk('studio-verifica.js',()=>typeof StudioVerificaUI!=='undefined');}
 function caricaControlliSessione(): Promise<void> { return caricaChunk('sessione-studio.js', () => typeof SessioneStudioUI !== 'undefined'); }
 function conFontiStudio(fn: () => void): void { caricaFontiStudio().then(fn, (e: Error) => avviso('Fonti non disponibili: ' + e.message, 6000)); }

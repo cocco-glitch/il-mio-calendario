@@ -8,12 +8,15 @@ const AdattaPiano = (() => {
   const GIORNI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
   type Fatti = Record<string, { data: string; quota: number }>;
   const voci = (p: PkPianoAI) => p.giorni.flatMap(g => g.voci.map(v => ({ v, g })));
-  /** Minuti registrati dal timer per chiave di voce. */
+  /** Minuti per chiave di voce: timer + (R4, 16/12) lezione aperta dalla voce (Uso.perVoce, registro d'uso). Nello stesso giorno vale il
+   *  timer se la voce ne ha una sessione (corretta a mano): niente doppio conteggio. */
   function minutiPerVoce(): Map<string, number> {
-    const m = new Map<string, number>();
-    for (const s of Stato.tutti<Sessione>('sessione')) if (!s.deleted && s.k) m.set(s.k, (m.get(s.k) || 0) + (+s.minuti || 0));
+    const m = new Map<string, number>(), timer = new Set<string>();
+    for (const s of Stato.tutti<Sessione>('sessione')) if (!s.deleted && s.k) { m.set(s.k, (m.get(s.k) || 0) + (+s.minuti || 0)); timer.add(s.k + '|' + s.data); }
+    if (typeof Uso !== 'undefined') Uso.perVoce(timer).forEach((x, k) => m.set(k, (m.get(k) || 0) + x));
     return m;
   }
+  const usoPronto = () => caricaChunk('uso.js', () => typeof Uso !== 'undefined').catch(() => undefined);
   const dataFatta = (k: string, d: string) => { const x = Studio.prog('step-' + k); return x && x.data || d; };
 
   /** Ritmo (minuti reali ÷ previsti sulle voci finite col timer, da 60 min misurati) e lavoro fatto per «uid~Ll» / «uid~Rn». */
@@ -46,7 +49,7 @@ const AdattaPiano = (() => {
    *  Prima attivaDeload incollava i capitoli 2 giorni dopo con il loro orario: giorni oltre le ore, sovrapposizioni, L1 dopo L3.
    *  Se dalla fine del de-load il piano non regge, il de-load non si applica (si dice perché); `vivo` false = annullato nel frattempo. */
   async function ricalcola(p: PkPianoAI, v0?: VincoliPianoAI, dl?: { vivo: () => boolean }): Promise<boolean> {
-    await Studio.pronto();   // 09/12: come la creazione, a pacchetti del sito caricati (contano nei minuti già occupati)
+    await Promise.all([Studio.pronto(), usoPronto()]);   // R4: con i minuti della lezione; 09/12: come la creazione, a pacchetti del sito caricati (contano nei minuti già occupati)
     const oggiV = ymd(new Date()), dlo = dl && p.deload!, oggi = dlo ? dlo.fino : oggiV, s = stato(p), rev = (p.rev || 0) + 1, vb = v0 || p.vincoliAI;
     if (dlo) for (const { v, g } of voci(p)) if (v.isRipassoFSRS && g.data >= oggiV && g.data < oggi) s.fatti[v.uid + '~' + (/R\d+$/.exec(v.k) || [''])[0]] = { data: g.data, quota: 1 };
     // D19 (allineamento A): il ricalcolo usa il profilo di studio attuale, non quello salvato nel piano alla creazione
@@ -148,8 +151,11 @@ const AdattaPiano = (() => {
       } });
   }
 
-  /** Fine del timer su una voce di un piano intelligente: minuti correggibili, finita o no, poi proposta di ricalcolo. */
-  function dopoTimer(k: string, minuti: number): void {
+  /** Fine del timer su una voce di un piano intelligente: minuti correggibili, finita o no, poi proposta di ricalcolo.
+   *  R4 (16/12): lo stesso foglio alla chiusura della lezione aperta dalla voce (`lez`: minuti attivi di oggi dal registro d'uso);
+   *  corretti a mano diventano una sessione, che nel giorno vale come il timer. */
+  async function dopoTimer(k: string, minuti: number, lez?: boolean): Promise<void> {
+    await usoPronto();
     const p = Studio.pkPiani().find(x => PianiAI.eAI(x) && x.giorni.some(g => g.voci.some(v => v.k === k))) as PkPianoAI | undefined;
     const v = p && voci(p).map(x => x.v).find(x => x.k === k);
     if (!p || !v || v.speciale) return;
@@ -157,7 +163,8 @@ const AdattaPiano = (() => {
     const chiudiCon = (finita: boolean) => {
       const m = Math.round(parseFloat(campo.value) || 0);
       const s = Stato.tutti<Sessione>('sessione').filter(x => !x.deleted && x.k === k).sort((x, y) => x.inizio < y.inizio ? 1 : -1)[0];
-      if (s && m > 0 && m !== s.minuti) { s.minuti = m; Stato.salva(s); }
+      if (lez) { if (m > 0 && m !== minuti) { const d = new Date(); Stato.salva({ id: 'ses-' + uid(), type: 'sessione', updatedAt: 0, data: ymd(d), inizio: dtStr(d), minuti: m, k, titolo: v.t } as Sessione); } }
+      else if (s && m > 0 && m !== s.minuti) { s.minuti = m; Stato.salva(s); }
       if (finita) Studio.segnaStepAMano(k, p, true);
       sh.chiudi();
       const prima = p.ritmo || 1, st = stato(p), cambia = Math.abs(st.ritmo - prima) >= 0.1;
@@ -167,7 +174,7 @@ const AdattaPiano = (() => {
       else if (typeof disegna === 'function') disegna();
     };
     const sh = foglio({ titolo: 'Fine sessione', corpo: h('div.modulo', null,
-      h('p', null, v.t), h('div.tenue.piccolo', null, 'Previsti ' + v.min + ' min. Correggi i minuti se il timer non torna.'),
+      h('p', null, v.t), h('div.tenue.piccolo', null, 'Previsti ' + v.min + ' min. ' + (lez ? 'Minuti attivi di oggi nella lezione: correggili se non tornano.' : 'Correggi i minuti se il timer non torna.')),
       riga('Minuti studiati', campo),
       h('div.bottoni', null,
         h('button.btn', { onclick: () => chiudiCon(true) }, '✓ Finita'),
@@ -187,5 +194,5 @@ const AdattaPiano = (() => {
     if (await chiedi('Eliminare «' + p.titolo + '»?', [{ testo: 'Elimina il piano', valore: 'si', pericolo: true }], 'Le schede fatte e i punteggi restano: sparisce solo questo piano intelligente.') === 'si') { Stato.elimina('pk-' + p.id); disegna(); }
   }
 
-  return { stato, ricalcola, modifica, dopoTimer, livelloPerOre, copertura, programma, elimina, configPer, guardia, conAvvisi, PERS_VOCE };
+  return { stato, minuti: () => usoPronto().then(minutiPerVoce), ricalcola, modifica, dopoTimer, livelloPerOre, copertura, programma, elimina, configPer, guardia, conAvvisi, PERS_VOCE };
 })();

@@ -463,29 +463,5 @@ function editorSottostep(pk0: PkStep, mat0?: MateriaS, sub0?: SottoS): void {
   if (!sub0) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);
 }
 
-function editorSchedaPropria(pk0: PkStep, mat0: MateriaS, sub0: SottoS, s0?: SchedaS): void {
-  const pk: PkStep = JSON.parse(JSON.stringify(pk0));
-  const sub = pk.materie.find(m => m.m === mat0.m)!.sottostep.find(x => x.k === sub0.k)!;
-  const mi = sub.microstep[0] || (sub.microstep[0] = { n: sub.n + '.1', schede: [] });
-  const titolo = h('input.titolo-grande', { type: 'text', placeholder: 'Es. Quiz cuore 1, Esercizi cap. 3, Flashcard…', value: s0 ? s0.titolo : '' }) as HTMLInputElement;
-  const tipo = selettore([['P', 'Prioritaria (da fare subito)'], ['R', 'Raffinamento (dopo)']], s0 ? s0.tipo : 'P');
-  const pagine = h('input', { type: 'text', placeholder: 'es. 12-18, 25', value: s0 ? s0.pagine : '' }) as HTMLInputElement;
-  let file: FileS | undefined = s0 && s0.file ? { ...s0.file } : undefined, altri: FileS[] = s0 && s0.altri ? s0.altri.map(x => ({ ...x })) : [];
-  const nomi = () => file ? [file, ...altri].map(x => x.nome).join(', ') : 'nessuno';
-  const nomeFile = h('span.tenue', null, nomi());
-  const f = foglio({ titolo: s0 ? 'Scheda' : 'Nuova scheda', corpo: h('div.modulo', null, titolo,
-      h('div.gruppo', null, riga('Tipo', tipo), riga('Pagine', pagine)),
-      h('div.gruppo', null, h('div.gruppo-titolo', null, 'File collegati (quiz HTML, PDF, documenti…)'), h('div', { style: { padding: '4px 0' } }, nomeFile),
-        h('div.bottoni', { style: { marginBottom: '10px' } },
-          h('button.btn.neutro', { type: 'button', onclick: async () => { if (serveGoogle()) return; const sc = await scegliFileDrive({ titolo: 'File della scheda (anche più file)', multi: true }); if (sc.length) { [file, ...altri] = sc.map(d => ({ id: d.id, nome: d.name, mime: d.mimeType, url: d.url })); nomeFile.textContent = nomi(); } } }, 'Dal Drive'),
-          h('button.btn.neutro', { type: 'button', onclick: () => { file = undefined; altri = []; nomeFile.textContent = 'nessuno'; } }, 'Togli')))),
-    salva: () => {
-      if (!titolo.value.trim()) { avviso('Scrivi un titolo'); return false; }
-      if (s0) { const s = mi.schede.find(x => x.id === s0.id)!; Object.assign(s, { titolo: titolo.value.trim(), tipo: tipo.value, pagine: pagine.value.trim(), file, altri: altri.length ? altri : undefined }); }
-      else { const k = mi.schede.length + 1; mi.schede.push({ id: mat0.m + '-' + uid().slice(0, 8), k, n: k, titolo: titolo.value.trim(), tipo: tipo.value as 'P' | 'R', problemi: false, pagine: pagine.value.trim(), quizFile: '', file, altri: altri.length ? altri : undefined }); }
-      mi.schede.forEach(x => x.n = mi.schede.length);
-      salvaPacchetto(pk);
-    },
-    elimina: s0 ? () => chiedi('Eliminare la scheda?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], s0.titolo).then(ok => { if (!ok) return; mi.schede = mi.schede.filter(x => x.id !== s0.id); mi.schede.forEach((x, i) => { x.k = i + 1; x.n = mi.schede.length; }); salvaPacchetto(pk); f.chiudi(); }) : undefined });
-  if (!s0) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);
-}
+/** 16/12 (R4, peso di app.js): l'editor della scheda di un corso proprio sta in editor-scheda.js (07-editorscheda.ts), al primo tocco. */
+function editorSchedaPropria(...a: Parameters<typeof EditorScheda.apri>): void { caricaChunk('editor-scheda.js', () => typeof EditorScheda !== 'undefined').then(() => EditorScheda.apri(...a)).catch((e: Error) => avviso(e.message)); }
