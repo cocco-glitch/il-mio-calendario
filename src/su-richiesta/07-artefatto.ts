@@ -374,7 +374,7 @@ const Artefatto = (() => {
   // ponte parte 1: poi i dati scritti dalla PWA su Drive (Ponte, in fonti-drive.js)
   if (typeof Stato !== 'undefined' && claudeRuntime()) setTimeout(() => { void sincronizza().then(caricaFontiDrive).then(() => Ponte.daPwa(false)).catch(() => 0); }, 1500);
 
-  return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, provaDrive, schedaDrive, paccoDi, nuvola, capienza: PACCHI * TETTO };
+  return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, strumento, provaDrive, schedaDrive, paccoDi, nuvola, capienza: PACCHI * TETTO };
 })();
 // 16/12: la voce di Claude si chiede all'avvio (la piattaforma ricorda la risposta): è pronta quando 🔊 serve. Qui e non in app.js:
 // questo chunk parte comunque all'avvio dentro Claude (prima sincronizzazione), e app.js è al tetto.

@@ -191,3 +191,9 @@ Prova 0a: artefatto privato «Prova scrittura su Drive» (slug `94546d6a-7a6c-42
 - L'artefatto legge il ponte dal connettore all'apertura (dopo la Nuvola, senza riscaricare una prima parte già letta) e con «Aggiorna dalla PWA» (scheda Google Drive, riga sua a 360 px); `Stato.unisci`, poi copia nella Nuvola. Parti di due scritture diverse: un nuovo tentativo, poi errore spiegato senza unire a metà.
 - Prove: `node test/ponte.mjs` 13/13 (3 giri, lapidi, 20 MB in 3 parti, parti miste); `test/ponte_dati.py` in Chromium a 360 px nelle due build, con lo Stato vero (TUTTO OK).
 - Limiti noti: le parti in più di una scrittura più grande restano su Drive (mai eliminare; non si leggono); su iPhone il riprova a 10 minuti non parte con l'app in sottofondo (si scrive alla riapertura); serve la PWA pubblicata con questo commit.
+
+
+## Esito parte 3 + L7 (16/12/2026)
+- Fatto: artefatto → PWA con file `claude.<serie>.pN.json` nella cartella `ponte/` (create_file del connettore, che crea ma non riscrive: per questo un file nuovo per invio), unione nella PWA alla sync e spostamento in `_cestino app`. L7: lezioni salvate leggibili nella PWA senza il PDF.
+- Prova 0a: su Drive c'è `imc-prova-ponte-1KB-…json` (1.024 B, 15/12): create_file dall'artefatto funziona a 1 KB. La prova a 5 MB non risulta eseguita: il limite reale di create_file per parti fino a 9 MB resta da provare (artefatto della prova 94546d6a).
+- Test: Ponte 24/24 (era 17/17; rosso 17/24 col codice vecchio; mutazioni: filtro della base → 7 rossi, niente spostamento → 2 rossi), `ponte_dati` H in Chromium a 360 px.

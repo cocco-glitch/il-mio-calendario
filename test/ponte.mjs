@@ -22,10 +22,24 @@ const codice = ['07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts'].map(
 // ---------- Drive finto, in comune: file con cartella, versione (modifiedTime) e contenuto; la ricerca per prefisso del nome come Drive v3 ----------
 let files = [], prossimo = 1, orologio = Date.parse('2026-12-15T16:00:00Z'), scaricati = 0;
 const scritto = () => new Date(orologio++).toISOString();
+let creaRifiuta = false;
+/** Il connettore di Claude: solo create_file (parte 3). Crea, non riscrive. */
+const artefattoFinto = conta => ({ async strumento(nome, x) {
+  vero(nome === 'create_file' && x.contentMimeType === 'application/json' && x.disableConversionToGoogleType === true, 'create_file: ' + nome);
+  if (creaRifiuta) throw new Error('Accesso a Google Drive non concesso a questa pagina');
+  vero(!files.some(f => f.name === x.title && f.parent === x.parentId), 'create_file non riscrive: ' + x.title);
+  conta.create.push(x.title); files.push({ id: 'f' + prossimo++, name: x.title, parent: x.parentId, mimeType: 'application/json', testo: x.textContent, modifiedTime: scritto() }); return { payload: {} };
+} });
 function driveFinto(art, conta) {
   return {
     collegato: true,
-    async cerca(testo) { return files.filter(f => f.name.startsWith(testo)).sort((a, b) => (a.modifiedTime < b.modifiedTime ? 1 : -1)).map(f => ({ id: f.id, name: f.name, mimeType: f.mimeType, modifiedTime: f.modifiedTime })); },
+    async cerca(testo) { return files.filter(f => f.name.startsWith(testo)).sort((a, b) => (a.modifiedTime < b.modifiedTime ? 1 : -1)).map(f => ({ id: f.id, name: f.name, mimeType: f.mimeType, modifiedTime: f.modifiedTime, parents: [f.parent] })); },
+    idCartella: n => 'cart-' + n,
+    async api(url, o) {   // parte 3: solo lo spostamento in «_cestino app» (PATCH addParents/removeParents)
+      if (art) throw new Error('sola lettura');
+      const f = files.find(x => 'files/' + x.id === url); vero(o.method === 'PATCH' && f.parent === o.query.removeParents, 'spostamento: ' + url);
+      conta.spostati.push(f.name); f.parent = o.query.addParents; return { id: f.id };
+    },
     async scaricaTesto(id) { scaricati++; const f = files.find(x => x.id === id); if (!f) throw new Error('404'); if (conta.dopoLettura) conta.dopoLettura(f); return f.testo; },
     async sottocartella(n) { if (art) throw new Error('sola lettura'); return 'cart-' + n; },
     async elencaTutti(parent) { return files.filter(f => f.parent === parent).map(f => ({ id: f.id, name: f.name })); },
@@ -40,10 +54,10 @@ function driveFinto(art, conta) {
 }
 /** Un'app finta (PWA o artefatto) con il suo Stato, la sua memoria locale e i suoi timer (registrati, non eseguiti). */
 function app(art, locali = []) {
-  const stato = new Map(locali.map(r => [r.id, r])), ls = {}, conta = { scritture: [], programma: 0, timer: [], avvisi: [] };
+  const stato = new Map(locali.map(r => [r.id, r])), ls = {}, conta = { scritture: [], programma: 0, timer: [], avvisi: [], create: [], spostati: [] };
   const sb = {
     console: { warn() {}, log: console.log }, TextEncoder, crypto: globalThis.crypto, Date, JSON, Math, Number, String, Array, Error, Object, Promise, isNaN,
-    IN_ARTEFATTO: art, SCHEMA_DATI: 2, Drive: driveFinto(art, conta),
+    IN_ARTEFATTO: art, SCHEMA_DATI: 2, Drive: driveFinto(art, conta), Artefatto: artefattoFinto(conta), setInterval: () => 1, addEventListener() {}, document: { hidden: false },
     setTimeout: (fn, ms) => { conta.timer.push(ms); return conta.timer.length; },
     localStorage: { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); } },
     avviso: m => conta.avvisi.push(m), caricaChunk: async () => {},
@@ -210,6 +224,76 @@ await t('D3 parti di due scritture diverse (la PWA scrive mentre l\'artefatto le
   const b = app(true); p2.testo = JSON.stringify(x);
   let m = ''; try { await b.P.aggiorna(); } catch (e) { m = e.message; }
   vero(/sta aggiornando/.test(m), m); eq(b.stato.size, 0, 'niente unito a metà');
+});
+
+// ---------- C. parte 3: artefatto → PWA ----------
+const claudeF = () => files.filter(f => /^claude\./.test(f.name));
+const T0 = 1e12, dopo = m => T0 + m * MIN;
+/** PWA con IN che scrive il ponte a T0; artefatto che lo legge. */
+async function coppia() { nuovoDrive(); const p = app(false, IN), a = app(true); await p.P.forse(T0); await a.P.aggiorna(); return { p, a }; }
+await t('C1 l\'artefatto manda solo ciò che è cambiato in Claude (1 modificato, 1 nuovo, 1 lapide), nella cartella del ponte, prima parte per ultima', async () => {
+  const { a } = await coppia();
+  a.salva(rec('e1', dopo(3), { titolo: 'Lezione di fisiologia spostata alle 10' })); a.salva(rec('n1', dopo(4), { type: 'appunto', testo: 'Supply and demand: equilibrium price.' }));
+  a.salva({ ...IN[3], deleted: true, updatedAt: dopo(5) });
+  eq(await a.P.versoPwa(dopo(6)), 3);
+  eq(claudeF().map(f => f.parent), ['cart-ponte']); vero(/^claude\.[\w-]+\.p1\.json$/.test(claudeF()[0].name), claudeF()[0].name);
+  const x = JSON.parse(claudeF()[0].testo);
+  eq([x.formato, x.parte, x.parti, x.records.map(r => r.id).sort()], ['imc-ponte-claude-1', 0, 1, ['e1', 'l1', 'n1']]);
+  eq(await a.P.versoPwa(dopo(7)), 0, 'niente di nuovo: nessun file'); eq(claudeF().length, 1);
+});
+await t('C2 la PWA unisce alla sync, lo dice coi 4 numeri e sposta i file in «_cestino app»; un secondo giro non trova nulla', async () => {
+  const { p, a } = await coppia();
+  a.salva(rec('e1', dopo(3), { titolo: 'Lezione di fisiologia spostata alle 10' })); a.salva(rec('n1', dopo(4), { type: 'appunto', testo: 'Il nefrone filtra il plasma.' }));
+  await a.P.versoPwa(dopo(6));
+  await p.P.forse(dopo(12));
+  eq(p.stato.get('e1').titolo, 'Lezione di fisiologia spostata alle 10'); eq(p.stato.get('n1').testo, 'Il nefrone filtra il plasma.');
+  vero(p.conta.avvisi.some(m => /^Da Claude .*1 nuovo · 1 aggiornato · 0 già presenti/.test(m)), p.conta.avvisi.join(' | '));
+  eq(claudeF().map(f => f.parent), ['cart-_cestino app'], 'spostato, non eliminato');
+  const n = p.conta.avvisi.length; await p.P.forse(dopo(30)); eq(p.conta.avvisi.length, n, 'secondo giro muto');
+});
+await t('C3 tre giri andata e ritorno: 0 doppioni, e ciò che torna dalla PWA non viene rimandato', async () => {
+  const { p, a } = await coppia();
+  for (let g = 1; g <= 3; g++) {
+    a.salva(rec('c' + g, dopo(20 * g), { type: 'appunto', testo: 'Giro ' + g + ': the action potential.' }));
+    eq(await a.P.versoPwa(dopo(20 * g + 1)), 1, 'giro ' + g + ': solo il nuovo');
+    await p.P.forse(dopo(20 * g + 5));           // unisce quello di Claude e riscrive il ponte con tutto
+    await a.P.aggiorna();                       // l'artefatto rilegge: niente da rimandare
+    eq(await a.P.versoPwa(dopo(20 * g + 8)), 0, 'giro ' + g + ': nulla torna indietro');
+  }
+  eq(p.stato.size, IN.length + 3); eq(a.stato.size, IN.length + 3);
+  eq([...p.stato.keys()].sort(), [...a.stato.keys()].sort(), 'stessi id nei due posti');
+});
+await t('C4 nella PWA un record modificato dopo Claude resta quello della PWA («saltato»); una serie a metà resta dov\'è', async () => {
+  const { p, a } = await coppia();
+  a.salva(rec('e2', dopo(3), { type: 'task', titolo: 'Ripasso in Claude' })); await a.P.versoPwa(dopo(4));
+  p.salva(rec('e2', dopo(5), { type: 'task', titolo: 'Ripasso nella PWA, più recente' }));
+  await p.P.forse(dopo(15));
+  eq(p.stato.get('e2').titolo, 'Ripasso nella PWA, più recente');
+  vero(p.conta.avvisi.some(m => /^Da Claude .*0 nuovi · 0 aggiornati · 0 già presenti · 1 saltato perché modificato qui dopo/.test(m)), 'il saltato si dice: ' + p.conta.avvisi.join(' | '));
+  files.push({ id: 'z9', name: 'claude.zzz-1.p2.json', parent: 'cart-ponte', testo: '{}', modifiedTime: scritto() });
+  await p.P.forse(dopo(40)); eq(files.find(f => f.id === 'z9').parent, 'cart-ponte', 'senza la prima parte non si tocca');
+});
+await t('C5 una lezione fatta in Claude arriva nella PWA intera (schermate e risposte), leggibile senza AI (L7)', async () => {
+  const { p, a } = await coppia();
+  const lz = { id: 'lz-abc', type: 'lezione', v: 1, updatedAt: dopo(2), fileId: 'f-bio', pagine: [12, 13], titolo: 'Ciclo cellulare', livello: 'media', pos: 1,
+    schermate: [{ concetto: 'Fase S', pagine: [12], testo: 'Nella fase S il DNA si replica.', livello: 'media', domande: [{ q: 'Cosa succede nella fase S?', giusta: 'Il DNA si replica', esiti: [1] }] },
+      { concetto: 'Mitosis', pagine: [13], testo: 'During mitosis chromosomes separate.', livello: 'media', domande: [] }] };
+  a.salva(lz); eq(await a.P.versoPwa(dopo(3)), 1); await p.P.forse(dopo(10));
+  eq(p.stato.get('lz-abc'), lz);
+});
+await t('C7 ~20 MB cambiati in Claude → 3 file ≤ 9 MB (seconda e terza prima, la prima per ultima); la PWA li unisce tutti, in ordine', async () => {
+  const { p, a } = await coppia(); const molti = Array.from({ length: 40 }, (_, i) => ({ ...grande(i, 500), updatedAt: dopo(2) }));
+  molti.forEach(r => a.salva(r)); eq(await a.P.versoPwa(dopo(3)), 40);
+  eq(a.conta.create.map(x => x.replace(/^claude\.[\w-]+\./, '')), ['p2.json', 'p3.json', 'p1.json']);
+  vero(claudeF().every(f => Buffer.byteLength(f.testo) <= 9e6), 'byte per parte');
+  await p.P.forse(dopo(10)); eq(molti.every(r => p.stato.get(r.id) && p.stato.get(r.id).testo === r.testo), true); eq(claudeF().filter(f => f.parent === 'cart-ponte').length, 0);
+});
+await t('C6 artefatto senza dati della PWA su Drive: niente scritto, errore spiegato; connettore che rifiuta: errore, l\'invio si ripete dopo', async () => {
+  nuovoDrive(); const a = app(true); a.salva(rec('k1', dopo(1)));
+  let m = ''; try { await a.P.versoPwa(dopo(2)); } catch (e) { m = e.message; } vero(/collega Drive/.test(m), m); eq(files.length, 0);
+  const c = await coppia(); c.a.salva(rec('k2', dopo(3))); creaRifiuta = true;
+  m = ''; try { await c.a.P.versoPwa(dopo(4)); } catch (e) { m = e.message; } creaRifiuta = false; vero(/non concesso/.test(m), m);
+  eq(await c.a.P.versoPwa(dopo(5)), 1, 'al giro dopo lo manda');
 });
 
 console.log('\nPonte ' + ok + '/' + (ok + ko));

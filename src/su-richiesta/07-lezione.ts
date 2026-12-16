@@ -220,11 +220,14 @@ const Lezione = (() => {
   const inCorso = new Map<string, Promise<void>>(), ascolta = new Map<string, (t: string) => void>();
   const chiave = (lz: LezioneRec, i: number) => lz.id + '|' + i + '|' + lz.livello;
   /** Spiegazione della schermata i al livello della lezione: già scritta, da un altro livello salvato, o una chiamata (una sola alla volta). */
+  /** L7 (16/12): nella PWA senza il libro sul dispositivo si leggono solo le schermate già scritte; niente chiamate senza pagine. */
+  const SENZA = 'questa parte non è ancora scritta: aprila con il libro sul dispositivo o in Claude';
   function genera(lz: LezioneRec, t: PagLz[], i: number): Promise<void> {
     const sc = lz.schermate[i], liv = lz.livello, k = chiave(lz, i);
     if (!sc || (sc.testo && sc.livello === liv)) return Promise.resolve();
     const alt = sc.altri && sc.altri[liv];
     if (alt) { metti(sc, liv, alt.testo, alt.modello); void salva(lz); return Promise.resolve(); }
+    if (!t.length) return Promise.reject(Error(SENZA));
     let p = inCorso.get(k);
     if (!p) {
       p = messaggio(lz, sc, t, f => prompt(sc, t, liv, f)).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x)))
@@ -259,6 +262,7 @@ const Lezione = (() => {
   function generaDomande(lz: LezioneRec, t: PagLz[], i: number): Promise<void> {
     const sc = lz.schermate[i], k = 'd|' + lz.id + '|' + i;
     if (!sc || sc.domande.length) return Promise.resolve();
+    if (!t.length) return Promise.reject(Error(SENZA));
     let p = inCorso.get(k);
     if (!p) {
       p = messaggio(lz, sc, t, f => promptDom(sc, t, f)).then(c => IA.chiedi([{ role: 'user', content: c }], 'genera', { livello: livelloAI('domande'), tronca: false }))
@@ -497,13 +501,13 @@ const Lezione = (() => {
     try {
       await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined')]);
       const pagine = await testoLibro(lib).catch(async e => {
-        if (!IN_ARTEFATTO) throw e;
+        if (!IN_ARTEFATTO) { if (lz.schermate.some(x => x.testo)) return []; throw e; }   // L7: salvata (anche in Claude), si legge senza il libro
         await caricaFontiDrive();
         return FontiStudioDrive.pagineLezione(lib, lz.pagine, e);
       });
       const dentro = new Set(lz.pagine), t = pagine.filter(p => dentro.has(p.n)).map(p => ({ ...p, s: etichetta(lib, p.n) }));
       const scansione = t.every(p => p.testo.trim().length < 50);
-      if (scansione && (!IN_ARTEFATTO || !t.length)) throw Error('le pagine non hanno testo da leggere (scansione senza OCR?)');
+      if (scansione && (pagine.length || IN_ARTEFATTO) && (!IN_ARTEFATTO || !t.length)) throw Error('le pagine non hanno testo da leggere (scansione senza OCR?)');
       if (!lz.schermate.length) {
         st.textContent = 'Wind divide le pagine in concetti…';
         const parti = scansione ? t.map(p => ({ concetto: 'Pagina ' + p.s, pagine: [p.n] }))

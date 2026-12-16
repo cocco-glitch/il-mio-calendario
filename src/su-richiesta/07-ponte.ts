@@ -3,10 +3,13 @@
 // ≤ 9 MB con lo stesso divisore del testo dei libri (il connettore Drive di Claude scarica al massimo 10 MB per file e non riscrive),
 // solo se i record sono cambiati e al massimo ogni 10 minuti. L'artefatto le legge all'apertura e con «Aggiorna dalla PWA» e le unisce
 // con Stato.unisci: vince l'updatedAt più alto, quindi niente doppioni e le lapidi restano lapidi. Chunk fonti-drive.js (dopo FontiStudioDrive).
+// Parte 3 (16/12, scelta a della scheda; prova 0a: create_file dall'artefatto riuscito il 15/12): il ritorno. L'artefatto scrive nella stessa
+// cartella claude.<serie>.pN.json con i soli record cambiati in Claude (updatedAt dopo i dati della PWA letti e dopo l'ultimo invio); la PWA
+// li unisce alla sync (stesso riepilogo a 4 numeri) e li sposta in «_cestino app» (mai eliminare). Prima parte scritta per ultima, come sopra.
 const Ponte = (() => {
   const FORMATO = 'imc-ponte-1', OGNI = 6e5, KS = 'imc-ponte', KL = 'imc-ponte-letto';
   type Parte = { formato: string; schemaVersion: number; serie: string; salvatoIl: string; parte: number; parti: number; da: number; records: Rec[] };
-  type File = { id: string; name: string; modifiedTime?: string };
+  type File = { id: string; name: string; modifiedTime?: string; parents?: string[] };
   const nome = (i: number): string => 'dati.p' + (i + 1) + '.json';
   const delPonte = (f: File): boolean => /^dati\.p\d+\.json$/.test(f.name);
   const leggi = (k: string): Record<string, unknown> => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (_) { return {}; } };
@@ -25,6 +28,7 @@ const Ponte = (() => {
    *  di Drive non esce di qui («errore» e console): riprova alla prossima sync. `subito` (I1, «Sincronizza ora»): senza i 10 minuti. */
   async function forse(ora = Date.now(), subito = false): Promise<'spento' | 'attesa' | 'uguale' | 'scritto' | 'errore'> {
     if (IN_ARTEFATTO || !Drive.collegato) return 'spento';
+    if (ora - giaC > 12e4 || subito) { giaC = ora; await daClaude().catch(e => console.warn('[Ponte] dati di Claude non letti', e)); }
     const s = leggi(KS), resto = subito ? 0 : (Number(s.t) || 0) + OGNI - ora;
     if (resto > 0 || inCorso) {
       if (!timer) timer = setTimeout(() => { timer = 0; void forse(); }, Math.max(resto, 6e4)) as unknown as number;
@@ -68,8 +72,8 @@ const Ponte = (() => {
     for (let giro = 0; ; giro++) {
       const fs = (await Drive.cerca('dati.p') as File[]).filter(delPonte), p1 = fs.find(f => f.name === nome(0));   // più recenti prima
       if (!p1) return { stato: 'assente', cambiati: 0, totale: 0, salvatoIl: '' };
-      const l = leggi(KL);
-      if (!forza && l.id === p1.id && l.m === p1.modifiedTime) return { stato: 'uguale', cambiati: 0, totale: 0, salvatoIl: String(l.quando || '') };
+      const l = leggi(KL); cartella = p1.parents?.[0] || cartella;
+      if (!forza && l.id === p1.id && l.m === p1.modifiedTime) { base = Date.parse(String(l.quando)) || 0; return { stato: 'uguale', cambiati: 0, totale: 0, salvatoIl: String(l.quando || '') }; }
       const x = await parti(fs, p1);
       if (!x) { if (giro < 1) continue; throw Error('La PWA sta aggiornando i dati su Drive: riprova tra un minuto.'); }
       const validi = x.records.filter(r => !!r && typeof r.id === 'string' && typeof r.type === 'string');
@@ -77,8 +81,53 @@ const Ponte = (() => {
       const conto = Riepilogo.conta(validi), cambiati = Stato.unisci(validi);
       ricorda(KL, { id: p1.id, m: p1.modifiedTime, quando: x.prima.salvatoIl });
       if (cambiati) Drive.programma();   // nell'artefatto: copia nella Nuvola di Claude
+      base = Date.parse(x.prima.salvatoIl) || 0;
       return { stato: 'letto', cambiati, totale: x.records.length, salvatoIl: x.prima.salvatoIl, conto };
     }
+  }
+  // ---------- Parte 3: artefatto → PWA ----------
+  const FC = 'imc-ponte-claude-1', KU = 'imc-ponte-uscito', DI_C = /^claude\.([\w-]+)\.p(\d+)\.json$/;
+  const nomeC = (serie: string, i: number): string => 'claude.' + serie + '.p' + (i + 1) + '.json';
+  let base = 0, cartella = '', giaC = -1e9;
+  /** Artefatto: i record cambiati in Claude dopo i dati della PWA letti (`base`) e dopo l'ultimo invio, in parti ≤ 9 MB nella cartella del
+   *  ponte (la stessa di dati.p1.json). Ritorna quanti record ha scritto; nessuna cartella del ponte = la PWA non ha mai scritto: errore detto. */
+  async function versoPwa(ora = Date.now()): Promise<number> {
+    const da = Math.max(base, Number(leggi(KU).t) || 0), recs = Stato.esporta().filter(r => (r.updatedAt || 0) > da && (r.updatedAt || 0) <= ora);
+    if (!recs.length) return 0;
+    if (!cartella) throw Error('Nessun dato della PWA su Drive: apri l’app dal sito e collega Drive, poi riprova.');
+    const parti = FontiStudioDrive.dividi(recs), serie = ora.toString(36) + '-' + Math.random().toString(36).slice(2, 6), quando = new Date(ora).toISOString();
+    for (const i of [...parti.keys()].slice(1).concat(0)) {
+      const corpo: Parte = { formato: FC, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci };
+      await Artefatto.strumento('create_file', { title: nomeC(serie, i), parentId: cartella, textContent: JSON.stringify(corpo), contentMimeType: 'application/json', disableConversionToGoogleType: true });
+    }
+    ricorda(KU, { t: ora });
+    return recs.length;
+  }
+  /** PWA: unisce le serie complete scritte da Claude, dalla più vecchia, e ne sposta i file in «_cestino app». Una serie a metà (Claude sta
+   *  ancora scrivendo, o si è interrotto) resta dov'è. Ritorna i record cambiati. */
+  async function daClaude(): Promise<number> {
+    const cart = await Drive.sottocartella('ponte'), fs: File[] = (await Drive.elencaTutti(cart)).filter(f => DI_C.test(f.name)), serie = new Map<string, File[]>();
+    for (const f of fs) { const k = DI_C.exec(f.name)![1]; serie.set(k, (serie.get(k) || []).concat(f)); }
+    let n = 0;
+    for (const k of [...serie.keys()].sort()) {
+      const gruppo = serie.get(k)!, p1 = gruppo.find(f => f.name === nomeC(k, 0));
+      if (!p1) continue;
+      const prima = JSON.parse(await Drive.scaricaTesto(p1.id)) as Parte, recs: Rec[] = [];
+      if (prima.formato !== FC || prima.serie !== k) continue;
+      for (let i = 0; i < prima.parti; i++) {
+        const f = gruppo.find(x => x.name === nomeC(k, i)), p = !f ? null : i ? JSON.parse(await Drive.scaricaTesto(f.id)) as Parte : prima;
+        if (!p || p.serie !== k || p.parte !== i || p.da !== recs.length || !Array.isArray(p.records)) { recs.length = 0; break; }
+        recs.push(...p.records);
+      }
+      if (!recs.length) continue;
+      await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined');
+      const v = recs.filter(r => !!r && typeof r.id === 'string' && typeof r.type === 'string'), c = Riepilogo.conta(v);
+      n += Stato.unisci(v);
+      if (c.nuovi + c.aggiornati + c.saltati) avviso('Da Claude' + data(prima.salvatoIl) + ': ' + Riepilogo.frase(c) + '.', 8000);   // anche i saltati: mai in silenzio
+      const cestino = Drive.idCartella('_cestino app');
+      for (const f of gruppo) await Drive.api('files/' + f.id, { method: 'PATCH', query: { addParents: cestino, removeParents: cart, fields: 'id' } });
+    }
+    return n;
   }
   const data = (iso: string): string => { const d = new Date(iso); return isNaN(+d) ? '' : ' (salvati il ' + d.toLocaleString('it-IT', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ')'; };
   /** «Aggiorna dalla PWA» e apertura dell'artefatto: l'esito a parole; all'apertura solo se è arrivato qualcosa o se c'è un guasto vero. */
@@ -88,8 +137,17 @@ const Ponte = (() => {
       if (e.stato === 'assente') { if (tocco) avviso('Nessun dato della PWA su Drive: apri l’app dal sito, collega Drive e aspetta la sincronizzazione.', 8000); return; }
       if (e.stato === 'uguale') { if (tocco) avviso('Già aggiornato con la PWA' + data(e.salvatoIl) + '.'); return; }
       if (tocco || e.cambiati) avviso('Dalla PWA' + data(e.salvatoIl) + ': ' + (e.conto ? Riepilogo.frase(e.conto) : e.cambiati + ' cambiati') + '.', 8000);
+      verso(tocco);
     } catch (err) { if (tocco) avviso(String((err as Error)?.message || err).slice(0, 200), 8000); else console.warn('[Ponte] dati della PWA non letti', err); }
   }
 
-  return { forse, aggiorna, daPwa, nome, FORMATO, OGNI };
+  /** Artefatto: invio alla PWA dopo la lettura, poi ogni 10 minuti e quando la pagina va in secondo piano (solo se c'è qualcosa di nuovo). */
+  let ogni = 0;
+  function verso(tocco: boolean): void {
+    void versoPwa().then(n => { if (tocco) avviso(n ? 'Mandati alla PWA ' + n + (n === 1 ? ' elemento cambiato' : ' elementi cambiati') + ' in Claude: li unisce alla prossima sincronizzazione.' : 'Niente di nuovo da mandare alla PWA.', 8000); },
+      e => { if (tocco) avviso(String((e as Error)?.message || e).slice(0, 200), 8000); else console.warn('[Ponte] dati non mandati alla PWA', e); });
+    if (!ogni) { ogni = setInterval(() => verso(false), OGNI) as unknown as number; addEventListener('visibilitychange', () => { if (document.hidden) verso(false); }); }
+  }
+
+  return { forse, aggiorna, daPwa, versoPwa, daClaude, nome, nomeC, FORMATO, FC, OGNI };
 })();

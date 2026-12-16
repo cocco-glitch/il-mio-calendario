@@ -133,10 +133,11 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-16', 'Ciò che fai in Claude arriva nell\'app via Drive; le lezioni salvate si leggono senza PDF.', ['lezione']],
     ['2026-12-16', 'Quiz: dopo la risposta vedi il pezzo di pagina del libro con la frase citata evidenziata; toccalo per aprirla nel pannello Libro.', ['quizfoto']],
-    ['2026-12-16', 'In Claude i PDF oltre 10 MB si aprono interi; Wind vede le figure. Google scaduto: basta un tocco. Tutorial in «?»; tocca Wind per animarlo.', ['bibleggi', 'mascotte']],
-    ['2026-12-16', 'Ascolta: con 🔊 Wind legge lezione, quiz e flashcard (in Claude con la voce di Claude); tocchi la risposta e senti l\'esito.', ['ascolta', 'lezione']],
-    ['2026-12-16', '«Prepara la giornata» da Piano, libro o Crea riunisce quiz e flashcard per giorni o argomenti. «Dip» e «Offloading» aprono le flashcard del giorno.', ['giornata', 'giornatascelta', 'pianoaltro']],
+    ['2026-12-16', 'In Claude i PDF oltre 10 MB si aprono interi e Wind vede le figure. Tutorial in «?»; tocca Wind per animarlo.', ['bibleggi', 'mascotte']],
+    ['2026-12-16', 'Ascolta: con 🔊 Wind legge lezione, quiz e flashcard; tocchi la risposta e senti l\'esito.', ['ascolta', 'lezione']],
+    ['2026-12-16', '«Prepara la giornata» da Piano, libro o Crea riunisce quiz e flashcard per giorni o argomenti.', ['giornata', 'giornatascelta', 'pianoaltro']],
     ['2026-12-16', 'Nel piano, dopo la lettura, ⋯ apre la lezione. I minuti contano nel ritmo del piano.', ['pianoazioni']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');

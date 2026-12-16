@@ -28,6 +28,8 @@ DRIVE_PWA = """() => { window.__files = []; let n = 1;
   Object.defineProperty(Drive, 'collegato', { get: () => true, configurable: true });
   Drive.sottocartella = async nome => 'cart-' + nome;
   Drive.elencaTutti = async p => __files.filter(f => f.parent === p).map(f => ({ id: f.id, name: f.name }));
+  Drive.scaricaTesto = async id => __files.find(f => f.id === id).testo; Drive.idCartella = n => 'cart-' + n;
+  Drive.api = async (u, o) => { const f = __files.find(x => 'files/' + x.id === u); if (o.method !== 'PATCH' || f.parent !== o.query.removeParents) throw Error('api ' + u); f.parent = o.query.addParents; return { id: f.id }; };
   Drive.carica = async (nome, parent, testo, mime, id) => { const t = new Date(Date.now() + n).toISOString();
     if (id) { const f = __files.find(x => x.id === id); f.testo = testo; f.modifiedTime = t; return id; }
     const f = { id: 'p' + n++, name: nome, parent, testo, modifiedTime: t }; __files.push(f); return f.id; }; }"""
@@ -43,6 +45,8 @@ window.claude = { use: async c => c !== 'mcp' ? null : { async callTool(server, 
     // 15/12 (sonda f2f50cd9): forma vera nel visore di claude.ai, base64 in payload.content e content vuoto (non la risorsa `blob` di Claude Code)
     const carico = { id: f.id, title: f.name, mimeType: 'application/json', content: btoa(s) };
     return { content: [], structuredContent: carico, payload: carico }; }
+  if (tool === 'create_file') { const f = { id: 'c' + __files.length, name: input.title, parent: input.parentId, testo: input.textContent, modifiedTime: new Date().toISOString() };
+    __files.push(f); return { payload: { id: f.id, title: f.name } }; }   // parte 3: il connettore crea, non riscrive
   throw Object.assign(new Error('strumento non previsto: ' + tool), { code: 'x' }); } } };"""
 SCHEDA = "() => [...document.querySelectorAll('section.card')].find(s => s.querySelector('h2')?.textContent === 'Google Drive')"
 AVVISI = "() => [...document.querySelectorAll('.avviso, [role=status], .toast')].map(x => x.textContent).join(' | ')"
@@ -158,6 +162,38 @@ with sync_playwright() as p:
     ok(pos['righe'] == [1, 1] and pos['dentro'] and pos['largo'] <= 360, 'D a 360 px: «Copia ora» e «Prova Drive» su una riga, «Aggiorna dalla PWA» sulla sua; testo intero, dentro la scheda, niente scorrimento (%s)' % pos)
     art.evaluate("document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); (" + SCHEDA + ")().scrollIntoView(); 0")
     art.screenshot(path=os.path.join(QUI, 'artifacts', 'ponte-scheda-360.png'))
+    # ---------- H. parte 3: artefatto → PWA, e lezione di Claude letta nella PWA senza il libro (L7) ----------
+    pwa.evaluate("Stato.salva({ id: 'lib-l7', type: 'libro', nome: 'Biologia cellulare', materia: 'Biologia', pdf: [] }); 0")
+    art.evaluate("""async () => { await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); window.__lz = Lezione.idDi('lib-l7', [12, 13]); Stato.salva({ id: 'lib-l7', type: 'libro', nome: 'Biologia cellulare', materia: 'Biologia', pdf: [] });
+      Stato.salva({ id: 'pz-c1', type: 'appunto', titolo: 'Scritto in Claude', testo: 'The cell cycle has four phases.' });
+      const sc = (c, p, t) => ({ concetto: c, pagine: [p], testo: t, livello: 'media', domande: t ? [{ q: 'Cosa succede nella fase S?', opts: ['Il DNA si replica', 'La cellula si divide'], giusta: 'Il DNA si replica' }] : [] });
+      Stato.salva({ id: __lz, type: 'lezione', v: 1, fileId: 'lib-l7', pagine: [12, 13], titolo: 'Ciclo cellulare', livello: 'media', pos: 0,
+        schermate: [sc('Fase S', 12, 'Nella fase S il DNA si replica e ogni cromosoma ha due cromatidi.'), sc('Mitosi', 13, '')] });
+      document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); }""")
+    art.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Aggiorna dalla PWA")')
+    art.wait_for_function("() => /Mandati alla PWA \\d+ element/.test((" + AVVISI + ")())", timeout=15000)
+    LZ = art.evaluate("() => __lz")
+    cf = [f for f in art.evaluate("() => __files") if f['name'].startswith('claude.')]
+    ids = [r['id'] for f in cf for r in json.loads(f['testo'])['records']]
+    ok(cf and all(f['parent'] == 'cart-ponte' for f in cf) and 'pz-c1' in ids and LZ in ids and 'pz-1' not in ids,
+       'H l\'artefatto crea claude.*.json nella cartella del ponte col connettore, solo ciò che è cambiato in Claude (%d file, %s)' % (len(cf), sorted(set(ids))[:6]))
+    pwa.evaluate("(f) => { for (const x of f) if (!__files.some(y => y.name === x.name)) __files.push({ ...x, id: 'q' + __files.length }); document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); }", cf)
+    pwa.evaluate("() => Ponte.forse(Date.now(), true)")
+    pwa.wait_for_function("() => /Da Claude/.test((" + AVVISI + ")())", timeout=10000)
+    av = pwa.evaluate(AVVISI)
+    h = pwa.evaluate("(LZ) => ({ c1: Stato.rec.get('pz-c1')?.testo, lz: Stato.rec.get(LZ)?.schermate?.length, dove: __files.filter(f => f.name.startsWith('claude.')).map(f => f.parent) })", LZ)
+    ok(h['c1'] == 'The cell cycle has four phases.' and h['lz'] == 2 and set(h['dove']) == {'cart-_cestino app'},
+       'H la PWA unisce i record di Claude (stessi id) e sposta i file in «_cestino app»: %s · %s' % (av[:90], h['dove']))
+    pwa.evaluate("() => { window.__ia = 0; if (typeof IA !== 'undefined') { const c = IA.chiedi; IA.chiedi = (...a) => { __ia++; return c(...a); }; } }")
+    pwa.evaluate("() => { void caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => Lezione.apri('lib-l7', [12, 13])); return 0; }")
+    pwa.wait_for_function("() => /Nella fase S il DNA si replica/.test(document.body.innerText)", timeout=15000)
+    l7 = pwa.evaluate("() => ({ errore: /Non riesco a preparare la lezione/.test(document.body.innerText), domanda: /Cosa succede nella fase S/.test(document.body.innerText), largo: document.documentElement.scrollWidth })")
+    ok(not l7['errore'] and l7['domanda'] and l7['largo'] <= 360, 'H L7: nella PWA la lezione fatta in Claude si apre senza il PDF sul dispositivo, con testo e domanda salvati, a 360 px (%s)' % l7)
+    pwa.screenshot(path=os.path.join(QUI, 'artifacts', 'ponte-lezione-pwa-360.png'))
+    pwa.evaluate("(LZ) => { const r = Stato.rec.get(LZ); Stato.salva({ ...r, pos: 1 }); document.querySelectorAll('.visore').forEach(v => v.remove()); void Lezione.apri('lib-l7', [12, 13]); return 0; }", LZ)
+    pwa.wait_for_function("() => /non è ancora scritta/.test(document.body.innerText)", timeout=15000)
+    ok(pwa.evaluate("() => __ia") == 0, 'H L7: la schermata non scritta lo dice («non è ancora scritta…») senza chiamare l\'AI senza pagine')
+
     ok(not errs1, 'A nessun errore JS nella PWA: %s' % errs1[:3])
     ok(not errs2, 'B nessun errore JS nell\'artefatto: %s' % errs2[:3])
     br.close()
