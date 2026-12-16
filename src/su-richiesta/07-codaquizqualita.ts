@@ -198,7 +198,7 @@ const CodaQuizQualita = (() => {
   }
   /** 16/12 notte («Prepara la giornata» con le flashcard): le domande pronte che stanno in piedi da sole (FineQuiz.daPronte, 0 token)
    *  → un mazzo per argomento sotto il mazzo del piano. Id fissi e Carte.riempi: rigenerare non duplica, i ripassi restano. */
-  const mazzoUnita = (pianoId: string, uid?: string) => 'mz-pg-' + (pianoId + (uid ? '-' + uid : '')).replace(/[^a-z0-9-]/gi, '-').slice(-48);
+  const mazzoUnita = (pianoId: string, uid?: string) => mazzoPiano(pianoId, uid);   // G-4: il calcolo sta in 07-carte (app.js)
   function carteUnita(pianoId: string, uid: string, titolo: string, domande: DomB[]): void {
     const c = FineQuiz.daPronte(domande), pa = mazzoUnita(pianoId), id = mazzoUnita(pianoId, uid), vivo = (k: string) => !!Stato.prendi<Mazzo>(k) && !Stato.prendi<Mazzo>(k)!.deleted;
     if (!c.length) return;

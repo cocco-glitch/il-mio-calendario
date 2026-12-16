@@ -164,3 +164,35 @@ Ordine proposto: G-5 (~20 min, evita doppioni), G-1 (~20 min), G-3 (~40 min), G-
 - **Verifiche:** `tsc` pulito; suite Node 184/184; suite mirata 18/18 (genera_giornata, prepara_esame, v057_bp6, ondata0_quiz, avanzamento_esame, hud_mancanti, finequiz, finequiz_redesign, carte_auto, aiuti, u071, mascotte, mascotte_novita, piano_redesign, studio_redesign, prestazioni, a11y, inventario); cricchetto attese 566/566.
 - **Chromium 360 px:** Studio › Piano → un solo pulsante «Prepara la giornata», sotto subito il cruscotto «Giorno 1 di 40». Foto `test/artifacts/gg_piano.png`. Servizi simulati come la notte.
 - **Pesi (gzip B):** app.js 306.697/307.200; motore-studio.js 31.131/31.744; aiuti.js 7.057/7.168 (111 B liberi: la prossima riga NOVITA lunga può sforare, valutare di spostare le righe vecchie).
+
+## Mattino, secondo giro — G-2, G-3, G-4, R4-1 e R03 («applicali tutti e copia la regola»)
+- **G-2:** la scheda del libro in Biblioteca mostra lo stesso tasto «Prepara la giornata» del piano in Studio: tocco = scelta di giornate e argomenti; tieni premuto = Oggi, Domani, Tutto il piano. C'è un solo tasto, `tastoGiornata(id)` in `07-sezionispiegazione.ts`, usato da `07-pianiai.ts` e da `07-bibliotecapagina.ts:133`; il tutorial `giornata` vale anche in Biblioteca.
+- **G-3:** Crea › Quiz › il piano apre «Prepara la giornata» (`07-crea.ts`), con sottotitolo «Scegli giornate o argomenti, con le flashcard». Crea › Quiz da libro, testo o PDF resta con il foglio di sempre.
+- **G-4:** il tocco sulle voci «🃏 Dip» e «🃏 Offloading» del piano (in Oggi e in Studio › Piano) apre le flashcard degli argomenti di quel giorno, prese dai mazzi di «Prepara la giornata». Se non ce ne sono, apre quelle di tutto il piano; se non ce n'è nessuna, un avviso dice di crearle con «Prepara la giornata». Il ripasso è «a richiesta», quindi include anche le carte non ancora scadute. L'id del mazzo si calcola in un solo punto, `mazzoPiano()` in `07-carte.ts`, usato anche da `CodaQuizQualita.mazzoUnita`.
+- **R4-1:** una lezione aperta dal lettore o da Wind, senza voce, conta per la voce L1 dello stesso libro con più pagine in comune. Le pagine del PDF vengono convertite in numeri del libro come in `Lezione.dalPiano`. Il giorno lo decide la regola esistente: conta la voce L1 della stessa unità in calendario quel giorno. Una lezione su pagine fuori dal piano non conta per nessuna voce. Il calcolo è in `Uso.perVoce` (`07-uso.ts`).
+- **R4-2** resta da fare con R6: per mettere la lezione tra i metodi di «Studia ora» (`07-motorestudio.ts:35`) serve la sua durata e resa misurate, che arriveranno dal registro d'uso. Aggiungerla adesso significherebbe inventarne il peso.
+- **R03 su Drive:** sezione «⭐ Regola della mascotte aggiornata», con in più: la data della riga NOVITA è quella vera del giorno (orologio del sistema o di Drive), non quella stimata. La copia vecchia è in `_archivio`, «(fino al 16-12 08.30)».
+- **Test rossi prima (codice vecchio, nuovi test):**
+  - `lezione_piano`: R4-1 `[0, 0]` minuti, 2 controlli falliti;
+  - `genera_giornata`: `mazzoPiano is not defined`;
+  - `ondata0_quiz`: il pulsante del libro era ancora «Prepara i quiz dell'esame».
+- **Peso (gzip B):**
+
+  | File | Prima | Dopo | Tetto |
+  |---|---|---|---|
+  | `uso.js` | 3.896 | 4.084 | 4.096 |
+  | `app.js` | 306.697 | 306.981 | 307.200 |
+  | `aiuti.js` | 7.057 | 7.128 | 7.168 |
+  | `giornata.js` | — | 2.294 | 3.072 |
+
+  Nessun tetto alzato. Per `uso.js` ho riscritto il calcolo in forma compatta: da 4.179 a 4.084 B.
+
+### Tabella di allineamento dopo questo giro
+| Strumento | Collegamento | Flusso | Interfaccia | Nota |
+|---|---|---|---|---|
+| Piano AI in Studio (`07-pianiai.ts:131`) | ✅ | ✅ | ✅ | Un solo tasto, condiviso |
+| Scheda del libro (`07-bibliotecapagina.ts:133`) | ✅ | ✅ | ✅ | G-2 |
+| Crea › Quiz › piano (`07-crea.ts:49`) | ✅ | ✅ | ✅ | G-3 |
+| Voci Dip/Offloading (`07-studio.ts:558`) | ✅ | ✅ | 🟡 | G-4. La riga non dice ancora «tocca per le flashcard»: il sottotitolo è quello del pianificatore |
+| Lezione dal lettore e da Wind (`07-uso.ts:117`) | ✅ | 🟡 | ✅ | R4-1: i minuti contano. Il foglio «Fine sessione» compare solo per la lezione aperta dal piano |
+| «Studia ora» (`07-motorestudio.ts:35`) | ❌ | ❌ | — | R4-2, con R6 |

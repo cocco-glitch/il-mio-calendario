@@ -45,6 +45,12 @@ function caricaFontiDrive():Promise<void>{return caricaChunk('fonti-drive.js',()
 /** Un solo caricatore della lezione per gli ingressi fuori dal suo chunk (padronanza nel motore, voce del piano): per nome, così il motore non nomina Lezione. */
 /** 16/12 notte: «Prepara la giornata» (chunk giornata.js). */
 function conGiornata(id: string, q?: 'oggi' | 'domani'): void { caricaChunk('giornata.js', () => typeof PreparaGiornata !== 'undefined').then(() => PreparaGiornata.apri(id, q)).catch((e: Error) => avviso(e.message)); }
+/** Un solo tasto «Prepara la giornata» (piano AI in Studio e scheda del libro, G-2): tocco = scelta di giornate e argomenti; tieni premuto = oggi, domani, tutto il piano. */
+function tastoGiornata(id: string, a: Record<string, string> = {}): HTMLElement {
+  return lungo(h('button.btn', { type: 'button', 'aria-label': 'Prepara la giornata', ...a, onclick: () => conGiornata(id) }, '🃏 Prepara la giornata'), () => [
+    { t: 'Oggi', ic: 'oggi', f: () => conGiornata(id, 'oggi') }, { t: 'Domani', ic: 'cal', f: () => conGiornata(id, 'domani') },
+    { t: 'Tutto il piano', sotto: 'solo quiz', ic: 'quiz', f: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: id, tutte: true })) }], 'Prepara');
+}
 function conLezione<K extends 'perConcetto'|'dalPiano'>(k:K,...a:Parameters<(typeof Lezione)[K]>):void{caricaChunk('lezione.js',()=>typeof Lezione!=='undefined').then(()=>(Lezione[k] as (...x:unknown[])=>unknown)(...a)).catch((e:Error)=>avviso(e.message));}
 function caricaStudioVerifica():Promise<void>{return caricaChunk('studio-verifica.js',()=>typeof StudioVerificaUI!=='undefined');}
 function caricaControlliSessione(): Promise<void> { return caricaChunk('sessione-studio.js', () => typeof SessioneStudioUI !== 'undefined'); }

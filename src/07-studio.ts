@@ -552,11 +552,19 @@ function barra(fatte: number, tot: number, colore?: string): HTMLElement {
 function voceAvviabile(v: VocePiano): boolean {
   return !!v.speciale && (/^(SIM|VERIFICA|REV-)/.test(v.k) || /~FIN~/.test(v.k) && /^(📝|🔍)/.test(v.t));
 }
+/** G-4 (16/12, scelta dell'utente): «🃏 Dip» e «🃏 Offloading» del piano AI aprono le flashcard degli argomenti di quel giorno
+ *  (mazzi di «Prepara la giornata»), se no quelle di tutto il piano. Il ripasso è «a richiesta»: anche le carte non ancora scadute. */
+const DIP = /~(DIP|OFF)~/;
+function carteDelGiorno(pid: string, g?: { voci: VocePiano[] }): void {
+  const ci = (ids: string[]) => [...new Set(ids)].filter(k => Carte.carteDi(k).some(c => !c.deleted)), u = ci((g?.voci || []).flatMap(v => v.uid ? [mazzoPiano(pid, v.uid)] : []));
+  const ids = u.length ? u : ci([mazzoPiano(pid)]);
+  if (ids.length) avviaCarte(ids, u.length ? 'Argomenti del giorno' : 'Flashcard del piano', { richiesta: true }); else avviso('Nessuna flashcard del piano: creale con «Prepara la giornata».', 5000);
+}
 /** Riga "blocco studio" per Oggi / calendario. */
 function rigaStudio(x: VoceGiorno): HTMLElement {
   const raff = x.p.modo === 'raffinamento', fatto = !x.v.speciale && Studio.stepFatto(x.v.k, x.p), t = Studio.trovaSotto(x.v.k.replace(/^G2-/, ''));
   const sim = voceAvviabile(x.v), pag = x.v.speciale ? '' : pagineStep(x.v.k);   // allineamento al Piano (14/12): le pagine in linguetta
-  const riga = lungo(h('button.voce-lista', { onclick: () => { if (sim) { conMotoreStudio(() => ComponiQuiz.daVoce(x.p, x.v)); return; } if (t) vaiStudio('schede', { sub: t.sub.k, step: t.pk.id }); else vaiStudio('piano', { piano: x.p.id }); } },
+  const riga = lungo(h('button.voce-lista', { onclick: () => { if (sim) { conMotoreStudio(() => ComponiQuiz.daVoce(x.p, x.v)); return; } if (DIP.test(x.v.k)) { carteDelGiorno(x.p.id, x.g); return; } if (t) vaiStudio('schede', { sub: t.sub.k, step: t.pk.id }); else vaiStudio('piano', { piano: x.p.id }); } },
     h('span.barra', { style: { background: x.v.speciale ? 'var(--tenue)' : coloreChiave(x.v.k) } }),
     h('span.voce-corpo', null, h('span.voce-titolo', null, x.v.speciale ? null : segnoMateria(x.v.k), (fatto ? '✓ ' : '') + (raff && !x.v.speciale ? 'Raffina ' : '') + Studio.nomeVoce(x.v)),
       h('span.voce-sotto', null, sottoVoce(x.v, x.v.speciale ? (x.v.d || '') + (/^G2-/.test(x.v.k) ? testoCarte(x.v.k.slice(3)) : '') : testoAvanzamento(x.v.k, x.p)), x.spostata ? ' · spostato' : '', sim ? ' · ▶ tocca per iniziare' : ''),
@@ -808,7 +816,7 @@ function vistaPiano(piano: PkPiano): HTMLElement {
           return h('div.voce-lista.task' + (fatto ? '.fatto' : ''), null,
             v.speciale ? h('span.barra', { style: { background: 'var(--tenue)' } })
               : h('button.spunta' + (fatto ? '.on' : ''), { style: { '--c': coloreChiave(v.k) }, 'aria-label': t ? 'Apri lo step' : fatto ? 'Segna da fare' : 'Segna fatto', onclick: () => { if (t) { UI.studioSub = v.k; disegna(); } else Studio.segnaStepAMano(v.k, piano, !fatto); } }, fatto ? segnoSpunta() : ''),
-            lungo(h('button.voce-corpo', { onclick: () => { if (sim) conMotoreStudio(() => ComponiQuiz.daVoce(piano, v)); else if (t) { UI.studioSub = v.k; disegna(); } else menu?.click(); } },
+            lungo(h('button.voce-corpo', { onclick: () => { if (sim) conMotoreStudio(() => ComponiQuiz.daVoce(piano, v)); else if (DIP.test(v.k)) carteDelGiorno(piano.id, go); else if (t) { UI.studioSub = v.k; disegna(); } else menu?.click(); } },
               h('span.voce-titolo', null, Studio.nomeVoce(v)),
               // redesign: l'urgenza in testa, a parole (prima «in ritardo» stava in fondo e la riga lo tagliava); le pagine in linguetta
               h('span.voce-sotto', null, tardi ? h('span.in-ritardo', null, 'In ritardo') : null, tardi ? ' · ' : '',

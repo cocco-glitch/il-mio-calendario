@@ -145,6 +145,18 @@ with sync_playwright() as pw:
     ok(mins[0] == 30, 'B3 stessa voce e stesso giorno: vale il timer (30), non timer + lezione (%s)' % mins[0])
     ok(mins[1] == 10, 'B3 voce L1 di U2: 10 min di lezione nel giorno della voce; il lettore non conta (%s)' % mins[1])
 
+    # ---------- R4-1 (16/12, scelta dell'utente): lezione aperta dal lettore, senza voce ----------
+    r41 = pg.evaluate("""async () => { const p = """ + P + """, oggiK = ymd(new Date());
+      const l1 = p.giorni.flatMap(g => g.voci.filter(v => v.uid === 'U1' && v.livelloCognitivo === 1 && !v.isRipassoFSRS).map(v => [g.data, v.k]));
+      const dX = p.giorni.map(g => g.data).filter(d => d > oggiK).pop(), att = (l1.find(x => x[0] === dX) || l1[0])[1];
+      const m0 = await AdattaPiano.minuti(), tot = m => [...m.values()].reduce((a, b) => a + b, 0);
+      // Guyton pp. 2–3 (dentro l'unità U1, pp. 1–3); Mankiw pp. 1–2 (prima parte del libro: nessuna unità del piano)
+      for (const [f, pp] of [['lib-guyton', [2, 3]], ['lib-mankiw', [1, 2]]]) await Lezione.salva(Lezione.nuova({ fileId: f, pagine: pp, titolo: 'dal lettore', materia: 'x' }));
+      await Stato.salva({ id: 'uso-' + dX + '-lettore', type: 'uso', updatedAt: 0, g: dX, dev: 'lettore', soglia: 180, l: [['lz', 'lib-guyton:2-3', 420, 420, 1], ['lz', 'lib-mankiw:1-2', 300, 300, 1]] }, true);
+      const m1 = await AdattaPiano.minuti(); return [(m1.get(att) || 0) - (m0.get(att) || 0), tot(m1) - tot(m0)]; }""")
+    ok(r41[0] == 7, 'R4-1 lezione dal lettore su pp. 2–3: i 7 min vanno alla voce L1 dell\'unità con le stesse pagine (%s)' % r41)
+    ok(r41[1] == 7, 'R4-1 lezione su pagine fuori dal piano: nessun minuto a nessuna voce (totale +%s, atteso +7)' % r41[1])
+
     # ---------- B4. guardia: quiz solo dal libro ----------
     tr = pg.evaluate("""async k => { await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined'); const p = """ + P + """, v = p.giorni.flatMap(g => g.voci).find(x => x.k === k);
       const f = QuizPiano.automatica(p, v, 'C'); return f && f.tratti.map(x => [x.id, x.da, x.a]); }""", v1['k'])

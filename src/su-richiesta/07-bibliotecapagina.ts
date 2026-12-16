@@ -125,12 +125,12 @@ const BibliotecaPagina = (() => {
   /** Dove il libro è usato: passi del percorso (pagine confermate, letture) ed elementi salvati che citano i suoi file. */
   /** Un solo calcolo per «Usato da» e per il riquadro «Studio» (allineamento 06/12): i piani AI sono gli elementi `pacchetto` con origine ai_neuro. */
   const scheda = (t: string, ...c: Figlio[]) => h('div.bib-scheda', null, h('b', null, t), ...c);
-  /** D (06/12): dal libro si arriva al piano e ai quiz dell'esame senza passare da Studio. I piani sono quelli di «Usato da» (`usi`). */
+  /** D (06/12): dal libro si arriva al piano e ai quiz dell'esame senza passare da Studio; da G-2 con «Prepara la giornata». I piani sono quelli di «Usato da» (`usi`). */
   function studioDelLibro(l: LibroRec, piani: PkPianoAI[]): HTMLElement {
     const p = piani[piani.length - 1];
     return scheda('Studio', h('span', null, piani.length ? 'Piano: ' + p.titolo + (piani.length > 1 ? ' (e altri ' + (piani.length - 1) + ')' : '') : 'Nessun piano usa ancora questo libro.'),
       h('div.bib-azioni', null,
-        p ? h('button.btn', { type: 'button', 'data-bib': 'prepara', title: 'Genera i quiz di tutte le unità del piano, in ordine di calendario', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }, 'Prepara i quiz dell’esame') : null,
+        p ? tastoGiornata(p.id, { 'data-bib': 'prepara' }) : null,   // G-2 (16/12, scelta dell'utente): lo stesso tasto del piano in Studio
         h('button.btn' + (p ? '.neutro' : ''), { type: 'button', 'data-bib': 'piano', onclick: () => PianiAI.apri(l.id) }, p ? 'Crea un altro piano' : 'Crea piano'),
         // NB-2 → blocco 3 (14/12): la mappa del libro è un record 'mappa' che si apre nell'editor; ⭐ tasti multifunzione: tenuto premuto
         (l.indice || []).length ? lungo(h('button.btn.neutro', { type: 'button', 'data-bib': 'mappa', onclick: () => apriMappaLibro(l.id) }, icona('mappa', 18), 'Mappa del libro'),

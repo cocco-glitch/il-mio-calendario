@@ -165,6 +165,30 @@ with sync_playwright() as p:
     g5 = pg.evaluate("""(f) => { const e = FineQuizUI.esiste('qc-prova'); return [e(f), e('Una domanda che non ha nessuna carta?'), e(f, { tipo: 'illusione' }), e(f, { tipo: 'errore' })]; }""", m['fronti'][0])
     ok(g5 == [True, False, False, True], 'G-5: errore su una domanda con la carta nel piano = già tra le carte; illusione = carta comparativa nuova (%s)' % g5)
 
+    # --- G-4 (16/12, scelta dell'utente): «🃏 Dip» del piano apre le flashcard degli argomenti di quel giorno ---
+    g4 = pg.evaluate("""(pid) => { const p = Studio.pkPiani().find(x => x.id === pid), u = new Set(Carte.mazzi().filter(m => m.padre && m.id.startsWith('mz-pg-')).map(m => m.id));
+      const g = p.giorni.find(g => g.voci.some(v => v.uid && u.has(mazzoPiano(pid, v.uid)))); if (!g) return null;
+      const k = g.voci[0].k.split('~').slice(0, 2).join('~') + '~DIP~' + g.data.replace(/-/g, '');
+      g.voci.push({ k, t: '🃏 Dip post-prandiale: flashcard a bassa frizione + cue Cornell', speciale: true, isOffloading: true }); PianiAI.salvaPiano(p);
+      const n = [...new Set(g.voci.filter(v => v.uid).map(v => mazzoPiano(pid, v.uid)))].reduce((t, id) => t + Carte.carteDi(id).filter(c => !c.deleted).length, 0);
+      return { k, n }; }""", pid)
+    ok(g4 and g4['n'] >= 1, 'G-4: giorno del piano con argomenti che hanno flashcard e una voce «Dip» (%s)' % g4)
+    pg.evaluate(APRI, pid); pg.wait_for_selector('.piano-testa', timeout=20000)
+    dip = pg.locator('.voce-corpo', has_text='Dip post-prandiale').first
+    dip.scroll_into_view_if_needed(); dip.click()
+    pg.wait_for_selector('.visore', timeout=10000)
+    tv = pg.evaluate("() => document.querySelector('.visore').innerText")
+    ok('Argomenti del giorno' in tv, 'G-4: il tocco su «Dip» apre le flashcard degli argomenti del giorno (%r)' % tv[:80])
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.visore', state='detached', timeout=5000)
+
+    # --- G-3 (16/12, scelta dell'utente): Crea › Quiz › il piano passa per «Prepara la giornata» ---
+    pg.evaluate("async () => { await caricaChunk('crea.js', () => typeof Crea !== 'undefined'); Crea.apri('quiz'); }")
+    vp = pg.locator('.foglio .voce-lista', has_text='Piano esame').first
+    ok('Scegli giornate o argomenti' in vp.inner_text(), 'G-3: in Crea › Quiz il piano dice che si scelgono giornate o argomenti (%r)' % vp.inner_text())
+    vp.click(); pg.wait_for_selector('[data-giornata]', timeout=10000)
+    ok(pg.locator('.cq-hud, [data-avanzamento]').count() == 0, 'G-3: si apre la scelta di giornate e argomenti, non la coda')
+    pg.keyboard.press('Escape'); pg.wait_for_selector('[data-giornata]', state='detached', timeout=5000)
+
     # --- universalità della regola sulle carte (IT fisiologia, EN economia) ---
     u = pg.evaluate(DAPRONTE, [list(c) for c in CASI])
     attesi = ['u%d' % i for i, c in enumerate(CASI) if c[3]]

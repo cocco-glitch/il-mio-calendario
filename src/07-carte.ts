@@ -295,6 +295,8 @@ const normRisp = (s: string) => norm(testoPiano(s)).replace(/[.;:!?]+$/, '').rep
 type VoceCarta = ReturnType<typeof Carte.coda>[number];
 /** A130–A133: `opz` dal ripasso su misura (carte-ripasso.js): coda pronta, carte libere che non spostano le date, fine a tempo. */
 /** `richiesta` (v0.82.1): ripasso chiesto a mano di carte appena nate dai propri errori o appunti, fuori dallo zero della modalità esame. */
+/** Id fisso del mazzo di un piano AI o di un suo argomento («Prepara la giornata», 16/12): un solo calcolo per chi crea i mazzi e per chi li apre (G-4). */
+const mazzoPiano = (pid: string, uid?: string): string => 'mz-pg-' + (pid + (uid ? '-' + uid : '')).replace(/[^a-z0-9-]/gi, '-').slice(-48);
 function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCarta[]; libere?: Set<VoceCarta>; fine?: number; richiesta?: boolean } = {}): void {
   const coda = opz.coda || Carte.coda(ids, undefined, opz.richiesta);
   if (!coda.length) { avviso('Nessuna carta da ripassare oggi. 🎉'); return; }

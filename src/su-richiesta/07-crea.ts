@@ -16,7 +16,7 @@ const Crea = (() => {
   ];
   /** Le fonti proposte per ciascun tipo, in ordine (modulo puro rispetto al DOM: testato nella suite). */
   function fonti(cosa: CosaCrea, d: DatiCrea): FonteCrea[] {
-    const piani = d.piani.map(p => ({ k: 'piano' as const, id: p.id, titolo: p.titolo, sotto: 'Tutte le unità, con pagine e livelli' }));
+    const piani = d.piani.map(p => ({ k: 'piano' as const, id: p.id, titolo: p.titolo, sotto: 'Scegli giornate o argomenti, con le flashcard' }));
     const libri: FonteCrea[] = d.libri.map(l => ({ k: 'libro' as const, id: l.id, titolo: l.nome, sotto: 'Libro della Biblioteca · ' + l.materia }));
     if (d.altri) libri.push({ k: 'altro', titolo: 'Un altro libro…', sotto: 'Tutta la Biblioteca' });   // U-052: un libro vecchio resta raggiungibile
     const appunti = d.appunti.map(a => ({ k: 'appunto' as const, id: a.id, titolo: a.titolo || 'Appunto senza titolo', sotto: 'Dal testo del tuo appunto' }));
@@ -46,7 +46,7 @@ const Crea = (() => {
     if (cosa === 'mappe') { vai('appunti'); if (f.k === 'libro' && libro) apriMappaLibro(libro.id); else apriMappa(); return; }
     if (mp) { daMappa(cosa, mp); return; }
     if (cosa === 'quiz') {
-      if (f.k === 'piano') conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: f.id }));
+      if (f.k === 'piano') conGiornata(f.id!);   // G-3 (16/12, scelta dell'utente): dal piano si passa per «Prepara la giornata»
       else if (f.k === 'libro' && libro) CreaQuiz.perLibro(libro);
       else if (f.k === 'importa') ImportaDrive.apri();
       else CreaQuiz.perArgomento('');

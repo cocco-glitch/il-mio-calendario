@@ -112,10 +112,16 @@ const Uso = (() => {
    *  timer). Lettore e penna no: non sanno la voce. Letto da AdattaPiano (ritmo e lavoro fatto). */
   function perVoce(timer: Set<string>): Map<string, number> {
     const lz = new Map<string, string>(), sec = new Map<string, number>(), m = new Map<string, number>();
-    for (const l of Stato.tutti<LezioneRec>('lezione')) if (!l.deleted && l.piano && l.pagine?.length) lz.set(l.fileId + ':' + l.pagine[0] + '-' + l.pagine[l.pagine.length - 1], l.piano);
+    // R4-1 (16/12, scelta dell'utente): la lezione aperta dal lettore o da Wind, senza voce, conta per la voce L1 dello stesso libro
+    // con più pagine in comune (pagine del PDF → numeri del libro come in Lezione.dalPiano); il giorno lo decide `voce`, come sotto.
+    const pdf = new Map<string, [string, number]>(); for (const b of Stato.tutti<LibroRec>('libro')) for (const f of b.pdf) pdf.set(f.id!, [b.id, (f.segmentoDa || 1) - 1]);
+    const vs = Studio.pkPiani().flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => v.livelloCognitivo === 1 && !v.isRipassoFSRS).map(v => ({ v, d: g.data, p }))));
+    for (const l of Stato.tutti<LezioneRec>('lezione')) { const P = l.pagine, a = P[0], z = P[P.length - 1]; let k = l.piano || '', n = 0;
+      if (!k) for (const { v } of vs) { const r = v.sorgenteRef, x = r && pdf.get(r.fileId), c = x && x[0] === l.fileId ? Math.min(z, x[1] + r!.pagine[r!.pagine.length - 1]) - Math.max(a, x[1] + r!.pagine[0]) + 1 : 0; if (c > n) { n = c; k = v.k; } }
+      if (!l.deleted && a != null && k) lz.set(l.fileId + ':' + a + '-' + z, k); }
     if (!lz.size) return m;
-    const voce = (k0: string, g: string) => { for (const p of Studio.pkPiani()) { const v0 = p.giorni.flatMap(x => x.voci).find(x => x.k === k0); if (!v0) continue;
-      const v = (p.giorni.find(x => x.data === g)?.voci || []).find(x => x.uid === v0.uid && x.livelloCognitivo === 1 && !x.isRipassoFSRS); return v ? v.k : k0; } return k0; };
+    // la voce L1 della stessa unità in calendario il giorno della lezione, se no quella da cui è stata aperta
+    const voce = (k0: string, g: string) => { const o = vs.find(x => x.v.k === k0); return o && vs.find(x => x.p === o.p && x.d === g && x.v.uid === o.v.uid)?.v.k || k0; };
     for (const e of leggi()) { const k0 = e.s === 'lezione' && lz.get(e.k); if (!k0) continue; const k = voce(k0, e.g); if (!timer.has(k + '|' + e.g)) sec.set(k, (sec.get(k) || 0) + e.sec); }
     sec.forEach((x, k) => m.set(k, Math.round(x / 60)));
     return m;
