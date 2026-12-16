@@ -80,6 +80,9 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `lezioni-audio.js` | audio | 27/11: lezione audio, caricata al primo uso (lezioneAudio) |
 | `quiz-sessione.js` | quizsessione, risultatoquiz, unita |  |
 | `quiz-configura.js` | configuraquiz |  |
+| `pagina-libro.js` | paginalibro | 16/12 R5: l'unica sorgente delle immagini di pagina dei libri (pagina dal PDF locale o dal pezzo in Claude, JPEG, righe, fascia della figura, ritaglio), per la lezione e la foto nei quiz |
+| `quiz-foto.js` | quizfoto | 16/12 R5: foto della pagina citata dopo la risposta (scheda docs/scouting/2026-12-16-foto-nei-quiz.md), al primo uso |
+| `quiz-estrai.js` | quizestrai | 16/12 R5 (spazio in app.js): estrazione delle domande da un quiz HTML della banca, al primo download di una scheda |
 | `quiz-calcolatrice.js` | calcolatrice | v0.72: calcolatrice a tasti del quiz, al primo «Calcolo» |
 | `quiz-pilota.js` | quizpilota | D3 (03/12): pilota del quiz, dietro «Nuovo aspetto (prova)» |
 | `oggi-pilota.js` | oggipilota | D4 (03/12): pilota di Oggi, stesso interruttore |

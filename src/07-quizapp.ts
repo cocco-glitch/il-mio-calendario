@@ -441,8 +441,8 @@ const QuizApp = (() => {
       s2 += '<div class="qz-nav"><button type="button" class="btn neutro" data-az="prec"' + (cur === 0 ? ' disabled' : '') + '>◀ Indietro</button><button type="button" class="btn' + (a ? '' : ' neutro') + '" data-az="avanti">' + (ultima ? 'Vedi il risultato' : a ? 'Avanti ▶' : 'Salta ▶') + '</button></div></section>';
       app.innerHTML = s2;
       strumenti?.disegna();
-      // R5 (16/12): dopo la risposta, fuori dall'Esame, la foto della pagina citata (quiz-foto.js)
-      if (a && !esame && d.cit) void caricaChunk('quiz-foto.js', () => typeof QuizFoto !== 'undefined').then(() => QuizFoto.metti(app, d), () => 0);
+      // R5 (16/12, scelta D4): dopo la risposta, mai in Esame (nemmeno a prova consegnata), la foto della pagina citata (quiz-foto.js)
+      if (a && mq !== 'esame' && d.cit) void caricaChunk('quiz-foto.js', () => typeof QuizFoto !== 'undefined').then(() => QuizFoto.metti(app, d), () => 0);
       const bozza = app.querySelector<HTMLInputElement | HTMLTextAreaElement>('#qz-ans');
       if (bozza && !a && !x.daConf) bozza.value = x.bozza || '';
       app.querySelectorAll<HTMLSelectElement>('select[data-abb]').forEach((el, i) => { el.value = x.abb?.[i] || ''; });

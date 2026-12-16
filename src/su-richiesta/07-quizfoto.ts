@@ -28,9 +28,9 @@ const QuizFoto = (() => {
     const w = (s || '').replace(/(\p{L})-\s+(\p{L})/gu, '$1$2').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
     return new Set(w.slice(1).map((x, i) => w[i] + ' ' + x));
   }
-  /** Righe della pagina + parole della citazione → la parte da mostrare [a, z] (frazioni dell'altezza) con i pezzi da evidenziare
-   *  [alto, basso, sinistra, destra], o null se sulla pagina non ci sono il 60% delle parole e metà delle coppie di parole (almeno 3). */
-  function punta(ls: Riga[], W: number, H: number, k: Set<string>, bi: Set<string>): { a: number; z: number; ev: number[][]; r: Riga } | null {
+  /** Righe della pagina + parole della citazione → la parte da mostrare [a, z] in altezza e [l, dx] in larghezza (frazioni) con i
+   *  pezzi da evidenziare [alto, basso, sinistra, destra], o null se sulla pagina non ci sono il 60% delle parole e metà delle coppie di parole (almeno 3). */
+  function punta(ls: Riga[], W: number, H: number, k: Set<string>, bi: Set<string>): { a: number; z: number; l: number; dx: number; ev: number[][]; r: Riga } | null {
     if (!k.size || !ls.length) return null;
     const conta = (w: Set<string>, q = k) => { let n = 0; q.forEach(x => { if (w.has(x)) n++; }); return n; }, tutto = ls.map(r => r.s).join(' ');
     const n = conta(radici(tutto));
@@ -39,11 +39,15 @@ const QuizFoto = (() => {
     // finestra di righe consecutive alta al più il 22% della pagina con più parole trovate
     let best = 0, ia = 0, iz = 0;
     for (let i = 0; i < ls.length; i++) for (let j = i, s = 0; j < ls.length && ls[j].y - ls[i].y <= .22 * H; j++) { s += pr[j]; if (s > best) { best = s; ia = i; iz = j; } }
+    while (ia < iz && !pr[ia]) ia++;   // i bordi senza parole trovate restano fuori: la frase sta al centro della striscia
+    while (iz > ia && !pr[iz]) iz--;
     const dentro = ls.slice(ia, iz + 1), pd = pr.slice(ia, iz + 1), max = Math.max(...pd), soglia = Math.max(1, Math.ceil(max / 2));
     const ev = dentro.filter((_, i) => pd[i] >= soglia).map(r => [(r.y - r.h - 1) / H, (r.y + 2) / H, Math.max(0, r.a - 3) / W, Math.min(W, r.z + 3) / W]);
     let a = (dentro[0].y - dentro[0].h - 8) / H, z = (dentro[dentro.length - 1].y + 8) / H;
     if (z - a < .14) { const c = (a + z) / 2; a = c - .07; z = c + .07; }
-    return { a: Math.max(0, a), z: Math.min(1, z), ev, r: dentro[pd.indexOf(max)] };
+    // in orizzontale il blocco di testo della finestra (la colonna, a due colonne): a 360 px la frase si legge più grande
+    const al = Math.min(...dentro.map(r => r.a)), az = Math.max(...dentro.map(r => r.z));
+    return { a: Math.max(0, a), z: Math.min(1, z), l: Math.max(0, (al - 8) / W), dx: Math.min(1, (az + 8) / W), ev, r: dentro[pd.indexOf(max)] };
   }
   /** Il libro della domanda: dal PDF delle fonti del quiz creato, dal nome del file citato, o dal nome del libro. */
   function libroDi(d: DomB): { lib: LibroRec; f?: PdfLibro } | null {
@@ -82,16 +86,16 @@ const QuizFoto = (() => {
       const q = await PaginaLibro.pagina(x.lib, n).catch(() => null); if (!q) continue;
       const pg = await q.doc.getPage(q.n), { W, H, ls } = await PaginaLibro.righe(pg, true), p = punta(ls, W, H, c.k, c.bi);
       if (!p) continue;
-      let ab: [number, number] = [p.a, p.z], ev = p.ev;
+      let ab: [number, number] = [p.a, p.z], lr: [number, number] = [p.l, p.dx], ev = p.ev;
       const dida = await chunk('lettore.js', () => typeof Lettore !== 'undefined') && Lettore.didascalia(p.r.s);
-      if (dida) { const fa = await PaginaLibro.fascia(pg, dida); if (fa) { ab = [fa[0], Math.min(1, Math.max(fa[1], (p.r.y + 8) / H))]; ev = []; } }
+      if (dida) { const fa = await PaginaLibro.fascia(pg, dida); if (fa) { ab = [fa[0], Math.min(1, Math.max(fa[1], (p.r.y + 8) / H))]; lr = [0, 1]; ev = []; } }
       const u = await PaginaLibro.immagine(x.lib, n); if (!u) return null;
-      const img = await PaginaLibro.ritaglia(u, ab), alto = ab[1] - ab[0];
+      const img = await PaginaLibro.ritaglia(u, ab, lr), alto = ab[1] - ab[0], largo = lr[1] - lr[0];
       const apri = () => { const sg = PaginaLibro.segmento(x.lib, n); if (sg) void chunk('lettore.js', () => typeof Lettore !== 'undefined').then(ok => { if (ok) void Lettore.apri(x.lib, sg.f, n - sg.base); }); };
       return h('figure.qz-pag', null,
         h('button.qz-pag-b', { type: 'button', 'aria-label': 'Apri la pagina ' + et + ' del libro', onclick: apri },
           h('img', { src: img, alt: 'Pagina ' + et + ' del libro, la parte ' + (dida ? 'della figura' : 'citata') }),
-          ...ev.map(([a, z, sx, dx]) => h('span.qz-pag-ev', { 'aria-hidden': 'true', style: { top: ((a - ab[0]) / alto * 100).toFixed(1) + '%', height: ((z - a) / alto * 100).toFixed(1) + '%', left: (sx * 100).toFixed(1) + '%', width: ((dx - sx) * 100).toFixed(1) + '%' } }))),
+          ...ev.map(([a, z, sx, dx]) => h('span.qz-pag-ev', { 'aria-hidden': 'true', style: { top: ((a - ab[0]) / alto * 100).toFixed(1) + '%', height: ((z - a) / alto * 100).toFixed(1) + '%', left: ((sx - lr[0]) / largo * 100).toFixed(1) + '%', width: ((dx - sx) / largo * 100).toFixed(1) + '%' } }))),
         h('figcaption.tenue.piccolo', null, (dida ? dida + ' · ' : 'Dal libro · ') + 'p. ' + et + ' · tocca per la pagina intera'));
     }
     return null;
@@ -102,7 +106,11 @@ const QuizFoto = (() => {
   function metti(app: HTMLElement, d: DomB): void {
     const nav = app.querySelector('.qz-nav');
     let p = fatte.get(d.id); if (!p) fatte.set(d.id, p = foto(d).catch(e => { console.warn('[quiz-foto]', e); return null; }));
-    void p.then(el => { if (el && nav && app.contains(nav) && !app.querySelector('.qz-pag')) nav.before(el); });
+    void p.then(el => {
+      if (!el || !nav || !app.contains(nav) || app.querySelector('.qz-pag')) return;
+      nav.before(el);
+      if (typeof Aiuti !== 'undefined') Aiuti.uno('quizfoto');   // tutorial al primo uso (voce in ELENCO)
+    });
   }
   return { metti, punta, radici, coppie, candidate, numero };
 })();

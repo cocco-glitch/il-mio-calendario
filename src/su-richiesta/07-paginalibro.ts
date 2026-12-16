@@ -60,10 +60,12 @@ const PaginaLibro = (() => {
     const b = f[1] - f[0] >= .12 * H ? f : g[1] - g[0] >= .12 * H ? g : null;
     return b && [Math.max(0, b[0] / H), Math.min(1, b[1] / H)];
   }
-  /** La pagina in immagine ritagliata tra a e z (frazioni dell'altezza): stesso JPEG, nessun secondo disegno della pagina. */
-  const ritaglia = (u: string, [a, z]: [number, number]) => new Promise<string>(ok => {
-    const i = new Image(); i.onload = () => { const c = document.createElement('canvas'), y = Math.round(a * i.height); c.width = i.width; c.height = Math.max(1, Math.round(z * i.height) - y);
-      c.getContext('2d')!.drawImage(i, 0, -y); ok(c.toDataURL('image/jpeg', .8)); }; i.onerror = () => ok(u); i.src = u; });
+  /** La pagina in immagine ritagliata tra a e z (frazioni dell'altezza) e, se dati, tra l e r (della larghezza): stesso JPEG, nessun
+   *  secondo disegno della pagina. */
+  const ritaglia = (u: string, [a, z]: [number, number], [l, r]: [number, number] = [0, 1]) => new Promise<string>(ok => {
+    const i = new Image(); i.onload = () => { const c = document.createElement('canvas'), y = Math.round(a * i.height), x = Math.round(l * i.width);
+      c.width = Math.max(1, Math.round(r * i.width) - x); c.height = Math.max(1, Math.round(z * i.height) - y);
+      c.getContext('2d')!.drawImage(i, -x, -y); ok(c.toDataURL('image/jpeg', .8)); }; i.onerror = () => ok(u); i.src = u; });
   function libera(): void {
     for (const d of aperti.values()) void d.then(x => TestoPdf.chiudi(x));
     aperti.clear(); immagini.clear();
