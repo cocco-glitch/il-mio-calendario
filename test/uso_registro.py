@@ -155,7 +155,7 @@ with sync_playwright() as pw:
     bot = pg.evaluate("[...document.querySelectorAll('.registro-azioni')].map(r => [r.getBoundingClientRect().right, r.scrollWidth <= r.clientWidth + 1])")
     ok(all(x[0] <= 360 and x[1] for x in bot), 'pulsanti dentro i 360 px (%s)' % bot)
     ok(pg.locator('pre.registro-anteprima').count() == 1, 'il registro dei problemi tecnici è ancora lì (anteprima)')
-    pg.clock.run_for(2000); pg.wait_for_timeout(400)
+    pg.clock.run_for(2000)
     os.makedirs(os.path.join(RAD, 'test', 'artifacts'), exist_ok=True)
     pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'uso_registro.png'), scale='device')
     pg.get_by_role('button', name='Svuota l’uso').click()

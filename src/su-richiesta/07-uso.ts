@@ -19,11 +19,16 @@ const Uso = (() => {
   const SOGLIA = 180, PASSO = 5000, NOMI: Record<string, string> = { lz: 'lezione', let: 'lettore', map: 'mappe', pen: 'penna', voc: 'ascolto' };
   type Seg = { s: string; k: string; el?: Element; vivo?: () => boolean; ult: number };
   const segs: Seg[] = [], acc = new Map<string, RigaUso>();
-  let tocco = Date.now(), prima = Date.now(), salvato = Date.now(), timer = 0;
+  let tocco = Date.now(), prima = Date.now(), salvato = Date.now(), timer = 0, pronto = false;
   const segna = () => { tocco = Date.now(); };
-  for (const t of ['pointerdown', 'keydown', 'wheel', 'scroll', 'touchmove']) document.addEventListener(t, segna, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') { passo(); salva(); } else prima = Date.now(); });
-  addEventListener('pagehide', () => { passo(); salva(); });
+  /** Al primo strumento aperto (non al caricamento: i test Node caricano i chunk senza document): ascoltatori e riassunto dei mesi vecchi. */
+  function avvia(): void {
+    pronto = true;
+    for (const t of ['pointerdown', 'keydown', 'wheel', 'scroll', 'touchmove']) document.addEventListener(t, segna, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') { passo(); void salva(); } else prima = Date.now(); });
+    addEventListener('pagehide', () => { passo(); void salva(); });
+    setTimeout(() => { try { riassumi(); } catch (e) { Registro.errore('archivio', e, 'avviso'); } }, 3000);
+  }
   const idRec = (g: string) => 'uso-' + g + '-' + Privacy.idDispositivo();
   const pulita = (k: string) => String(k || '').replace(/\s+/g, ' ').slice(0, 80);
   function somma(x: Seg, sec: number, n: number): void {
@@ -56,7 +61,7 @@ const Uso = (() => {
   }
   /** Apre uno strumento: `el` = la sua finestra (finisce quando esce dalla pagina), oppure `vivo` = attivo adesso (la voce). */
   function a(s: string, k: string, el?: Element, vivo?: () => boolean): void {
-    k = pulita(k);
+    k = pulita(k); if (!pronto) avvia();
     const c = segs.find(x => x.s === s && x.k === k && x.el === el);
     if (c) { c.ult = Date.now(); return; }
     if (!timer) { prima = Date.now(); timer = setInterval(passo, PASSO) as unknown as number; }
@@ -148,6 +153,5 @@ const Uso = (() => {
         h('button.btn.neutro', { type: 'button', onclick: esporta }, 'Esporta l’uso'),
         h('button.btn.neutro', { type: 'button', onclick: () => void svuota().then(x => { if (x) { conta(); avviso('Registro d’uso svuotato.'); } }) }, 'Svuota l’uso'))) as HTMLElement });
   }
-  setTimeout(() => { try { riassumi(); } catch (e) { Registro.errore('archivio', e, 'avviso'); } }, 3000);
   return { a, salva, leggi, riassumi, giorni, problemi, attivi: () => segs.map(x => x.s + ':' + x.k), SOGLIA };
 })();
