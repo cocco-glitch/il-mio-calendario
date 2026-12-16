@@ -18718,7 +18718,7 @@ function mascotteAccesa() {
     catch (_) { }
     return v === '1' || (v !== '0' && (!navigator.webdriver || !!window.__mascotteAuto));
 }
-const BUILD = 'mxq17h6k';
+const BUILD = 'mxq3zo3p';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());

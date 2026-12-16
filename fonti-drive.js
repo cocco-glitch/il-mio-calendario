@@ -16,15 +16,41 @@ const FontiStudioDrive = (() => {
         const info = await TestoPdf.con(dati.slice(), async (doc) => ({ pagine: doc.numPages, mappa: MappaPagine.daEtichette(await doc.getPageLabels() || []) }));
         if (!await PdfCache.conserva(f.id, dati, versione))
             throw Error('PDF non conservato nella cache locale: riprova prima di chiudere.');
-        if (!IN_ARTEFATTO && Drive.collegato) {
-            const b = new Blob([dati]);
-            void (async () => {
-                if ((await Drive.cerca(prefisso(f))).some(x => x.name === nomeParte(f, 0)))
-                    return;
-                await salvaTesto(f, await TestoPdf.tutte(async () => b, 'drv:' + f.id + '@' + f.modificato, 'eol'));
-            })().catch(e => console.warn('[FontiStudioDrive] testo non salvato su Drive', e));
-        }
+        if (!IN_ARTEFATTO && Drive.collegato)
+            void salvaSe(f, new Blob([dati]));
         return { pdf: { ...prima, id: f.id, versione, pagine: info.pagine, driveModificato: f.modificato }, mappa: info.mappa };
+    }
+    async function salvaSe(f, b, nome = '') {
+        if (IN_ARTEFATTO || !Drive.collegato)
+            return;
+        try {
+            if ((await Drive.cerca(prefisso(f))).some(x => x.name === nomeParte(f, 0)))
+                return;
+            await salvaTesto(f, await TestoPdf.tutte(async () => b, 'drv:' + f.id + '@' + f.modificato, 'eol'));
+            if (nome)
+                avviso('Testo di «' + nome + '» salvato su Drive: ora il libro si apre anche in Claude.');
+        }
+        catch (e) {
+            console.warn('[FontiStudioDrive] testo non salvato su Drive', e);
+        }
+    }
+    const suDrive = (p) => p.id && !p.id.startsWith('locale-') ? p.id : p.drive;
+    async function dalLettore(l, p, b) {
+        const id = suDrive(p);
+        if (IN_ARTEFATTO || !Drive.collegato || !id)
+            return;
+        try {
+            const m = await Drive.api('files/' + id, { query: { fields: 'modifiedTime' } });
+            if (!m.modifiedTime)
+                return;
+            const x = l && Stato.prendi(l.id);
+            if (x && p.driveModificato !== m.modifiedTime)
+                Stato.salva({ ...x, pdf: x.pdf.map(q => q.nome === p.nome && q.id === p.id ? { ...q, driveModificato: m.modifiedTime } : q) });
+            await salvaSe({ id, modificato: m.modifiedTime }, b, p.nome);
+        }
+        catch (e) {
+            console.warn('[FontiStudioDrive] versione Drive non letta', e);
+        }
     }
     const PARTE = 9e6, FORMATO = 'imc-testo-1';
     const prefisso = (f) => 'testo-' + f.id + '-' + sha256Hex(f.modificato).slice(0, 8);
@@ -102,7 +128,7 @@ const FontiStudioDrive = (() => {
         return pagine;
     }
     async function alPosto(p, e) {
-        const t = p.id && p.driveModificato ? await salvato({ id: p.id, modificato: p.driveModificato }) : null;
+        const id = suDrive(p), t = id && p.driveModificato ? await salvato({ id, modificato: p.driveModificato }) : null;
         if (t)
             return t;
         throw IN_ARTEFATTO ? nonArrivato(p.nome, e) : e;
@@ -114,9 +140,9 @@ const FontiStudioDrive = (() => {
             return { n: 0, di: conPdf.length };
         const r = await Drive.api('files', { query: { q: "name contains 'testo-' and trashed = false", fields: 'files(id,name)', pageSize: '1000' } });
         const nomi = new Set((r.files || []).map(x => x.name));
-        return { n: conPdf.filter(l => l.pdf.every(p => p.id && p.driveModificato && nomi.has(nomeParte({ id: p.id, modificato: p.driveModificato }, 0)))).length, di: conPdf.length };
+        return { n: conPdf.filter(l => l.pdf.every(p => { const id = suDrive(p); return id && p.driveModificato && nomi.has(nomeParte({ id, modificato: p.driveModificato }, 0)); })).length, di: conPdf.length };
     }
-    return { trova, identifica, testo, dividi, leggiTesto, salvaTesto, salvato, alPosto, vista, leggibili };
+    return { trova, identifica, testo, dividi, leggiTesto, salvaTesto, salvato, alPosto, vista, leggibili, dalLettore };
 })();
 
 const Ponte = (() => {

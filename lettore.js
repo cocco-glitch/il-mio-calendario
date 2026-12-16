@@ -62,6 +62,10 @@ const Lettore = (() => {
                 await caricaFontiDrive();
                 salvato = await FontiStudioDrive.alPosto(pdf, e);
             }
+            if (dati && !IN_ARTEFATTO && Drive.collegato) {
+                const b = new Blob([dati]);
+                void caricaFontiDrive().then(() => FontiStudioDrive.dalLettore(l, pdf, b), () => undefined);
+            }
             const doc = salvato || !dati ? null : await TestoPdf.apri(dati);
             if (chiuso) {
                 if (doc)
