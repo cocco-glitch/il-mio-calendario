@@ -60,10 +60,11 @@ with sync_playwright() as p:
         pg.get_by_label('Messaggio per la mascotte').press_sequentially('dentista domani alle 15')
         st = pg.evaluate("""() => { const a = document.querySelector('.masc-anteprima'), q = a.querySelector('.masc-quando'), s = getComputedStyle(a), r = document.documentElement;
             const col = v => { const d = document.createElement('span'); d.style.color = 'var(' + v + ')'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
-            return { colore: s.color, tenue: col('--tenue'), accento: col('--accento-testo'), peso: +s.fontWeight, quando: q ? q.textContent : '',
+            const dom = new Date(); dom.setDate(dom.getDate() + 1);   // 16/12: «domani» calcolato nel browser (prima «16 dicembre» fisso, rosso dal 16/12)
+            return { domani: dom.getDate() + ' ' + dom.toLocaleDateString('it-IT', { month: 'long' }), colore: s.color, tenue: col('--tenue'), accento: col('--accento-testo'), peso: +s.fontWeight, quando: q ? q.textContent : '',
                      sotto: q ? getComputedStyle(q).backgroundImage + ' ' + getComputedStyle(q).backgroundColor : '' }; }""")
         ok(st['colore'] == st['tenue'] and st['colore'] != st['accento'] and st['peso'] <= 500, t + '4 anteprima in testo tenue, senza grassetto (%s, %d)' % (st['colore'], st['peso']))
-        ok('16 dicembre' in st['quando'] and '15:00' in st['quando'], t + '4 il «quando» è un pezzo a sé (%s)' % st['quando'])
+        ok(st['domani'] in st['quando'] and '15:00' in st['quando'], t + '4 il «quando» è un pezzo a sé (%s, domani = %s)' % (st['quando'], st['domani']))
         ok(st['sotto'].strip() not in ('none rgba(0, 0, 0, 0)', ''), t + '4 il «quando» è sottolineato a evidenziatore (%s)' % st['sotto'])
         ok(pg.evaluate("document.documentElement.scrollWidth <= 360"), t + '360 px senza scorrimento laterale')
         ctx.close()
