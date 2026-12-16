@@ -18,6 +18,8 @@ with sync_playwright() as p:
     pg.on('request', lambda r: ai.append(r.url) if any(h in r.url for h in ('groq.com', 'generativelanguage', 'requesty', 'cohere', 'anthropic')) else None)
     pg.goto(BASE + 'index.html?ruolo=owner'); pg.wait_for_selector('.tabbar')
     pg.evaluate("UI.studioVista = 'statistiche'; vai('studio')"); pg.wait_for_selector('.pr-riepilogo')
+    # 16/12 notte: in CI il testo si leggeva prima del foglio di stile («0giorni di fila», numero ed etichetta senza a capo): si aspetta l'impaginazione
+    pg.wait_for_function("() => [...document.querySelectorAll('.pr-riepilogo .og-tessera')].slice(0, 2).every(x => x.innerText.includes('\\n'))", timeout=10000)
     t = [x.replace('\n', ' ') for x in pg.locator('.pr-riepilogo .og-tessera').all_inner_texts()]
     ok(t[0] == '0 giorni di fila', 'serie detta col numero (%r)' % t[0])
     ok(t[1] == '— nessun dato dei 7 giorni prima', 'confronto senza dati detto a parole (%r)' % t[1])
