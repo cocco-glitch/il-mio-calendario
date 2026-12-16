@@ -14,7 +14,7 @@ const FontiStudioDrive=(()=>{
     if(!await PdfCache.conserva(f.id,dati,versione))throw Error('PDF non conservato nella cache locale: riprova prima di chiudere.');
     // allineamento 2 di B1 (15/12): il PDF è già scaricato tutto, quindi nella PWA se ne salva anche il testo su Drive (una volta per versione),
     // così il libro diventa leggibile in Claude anche se lo si usa solo dalle pagine scelte; in sottofondo, un errore non ferma il collegamento
-    void salvaSe(f,new Blob([dati as unknown as BlobPart]));
+    if(!IN_ARTEFATTO&&Drive.collegato)void salvaSe(f,new Blob([dati as unknown as BlobPart]));
     return {pdf:{...prima,id:f.id,versione,pagine:info.pagine,driveModificato:f.modificato},mappa:info.mappa};
   }
   /** PWA: testo di un PDF già scaricato tutto → su Drive, una volta per versione, in sottofondo (un errore non ferma niente). */
