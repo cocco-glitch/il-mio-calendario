@@ -188,6 +188,34 @@ Semplice sui libri EN densi: 17/22 = 77% (57–90). I voti 3 cadono su concetti 
 
 **Limiti.** Scrittori e giudici sono modelli Claude: possibile indulgenza verso testi simili ai propri. Manca un giudizio umano. Le risposte non vengono dal modello vero dell'app.
 
+## Interventi 19–24 (16/12/2026, confermati dall'utente) e misura di 22 e 24
+
+**19–21 (`8386b88`).**
+- **19:** la miniatura è la fascia della figura, non la pagina intera. La fascia sta tra la didascalia e la riga di corpo più vicina (righe larghe almeno il 45% della pagina); le etichette del disegno sono corte e non la spezzano.
+- **20:** `Lettore.didascalia` toglie i crediti.
+- **21:** «Claude · Standard/Veloce/Avanzato» al posto di «claude-default».
+
+**22 e 24 (`5b0312a`).**
+- **22:** «Dividi» chiede ~1 concetto ogni 500 parole o ogni 2,5 pagine, tra 2 e 16, e ne tiene fino a 16. Pagine fino a 5.000 battute.
+- **24:** Dettagliato chiede il perché, i casi limite e i collegamenti, e di restare breve sul materiale scarno.
+
+**Misura, stesse 8 lezioni (5 e 20 pp.), stesso brief, giudici ciechi Opus:**
+| | prima (tetto 2-8) | dopo (22) |
+|---|---|---|
+| concetti 5/20 pp.: fisica, biologia, psicologia, economia | 2-3/8, 3/8, 3/8, 3/8 | 3/9, 3/9, 5/16, 6/16 |
+| divisione «giusta» | 2/8 | 7/8 (1 «troppo frammentata»: esercizi di fisica a 5 pp.) |
+| «troppo accorpata» | 4/8 | 0/8 |
+| copertura | 0,938 | 0,965 |
+| rapporto spiegazione/libro, Medio, EN 20 pp. | 0,34–0,40 | 0,58–0,61 |
+| parole Medio a 20 pp. EN | 3.270–4.432 (16–22 min) | 5.885–6.458 (29–32 min) |
+| sufficienza Medio (≥4) | 49/51 = 96% | campione 22/22 (IC 85–100) |
+| Dettagliato rispetto a Medio, parole | +4% | +29–41% sui libri densi; più corto sulle slide (−18% fisica 5 pp.) |
+| Dettagliato «troppo» | 4/43 | 0/22 |
+Limiti: i giudici sono agenti nuovi a ogni giro, con lo stesso brief; il campione di sufficienza dopo 22/24 è di 44 casi (22 + 22). Il costo dei 16 concetti è il tempo: a 20 pagine dense una lezione Medio dura ~30 minuti di lettura (si riprende dove si era rimasti).
+
+**23, proposta da confermare (scouting breve, prove già nella scheda delle Mappe del 14/12).**
+Lo strumento Mappe ha già i «punti di partenza» (`07-mappaconcetti.ts`: dall'indice e dai concetti dei quiz) e «Ricostruisci a memoria». La mappa della lezione diventa un terzo punto di partenza, senza un secondo editor né un secondo archivio. Il centro è il titolo della lezione; i rettangoli sono i concetti nell'ordine, con la pagina e il colore della padronanza. Le prove: costruire la mappa (g = 0,72) rende più che studiarla già fatta (g = 0,43; Schroeder et al. 2018 [A]). Le app che generano mappe dai PDF con l'AI producono quindi un oggetto da guardare, cioè lo studio passivo. La proposta perciò è: a fine lezione «Ricostruisci la mappa» (titoli nascosti da riscrivere, legami da tracciare a mano), 0 token.
+
 ## Fonti
 - Kestin et al. 2025, AI tutoring outperforms in-class active learning, *Scientific Reports* — https://pmc.ncbi.nlm.nih.gov/articles/PMC12179260/
 - Bastani et al. 2025, Generative AI without guardrails can harm learning, *PNAS* 122(26) — https://ideas.repec.org/a/nas/journl/v122y2025pe2422633122.html · https://knowledge.wharton.upenn.edu/article/without-guardrails-generative-ai-can-harm-education
