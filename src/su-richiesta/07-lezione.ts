@@ -145,7 +145,18 @@ const Lezione = (() => {
   const prompt = (sc: SchermataLezione, t: PagLz[], liv: LivelloLezione, fig = '') => 'Sei Wind, il tutor dell\'app. Spiega il concetto «' + sc.concetto + '» ' + ISTR[liv] + '.\n'
     + 'Usa SOLO le pagine qui sotto: niente che non ci sia scritto. Ogni paragrafo finisce con la pagina da cui viene, nella forma [p. N] (più pagine: [pp. N-M]). '
     + 'Se le pagine non bastano, dillo. Scrivi in italiano anche se le pagine sono in un\'altra lingua, con i termini tecnici anche in originale tra parentesi. '
-    + 'Paragrafi separati da una riga vuota, senza titoli né elenchi.' + memoria(sc.concetto) + fig + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
+    + 'Paragrafi separati da una riga vuota, senza titoli né elenchi.' + memoria(sc.concetto) + fig + '\n\n' + pagineTesto(pagDi(sc, t), 6000) + bordi(pagDi(sc, t), t);
+  /** 18 (banco L6: 2 dei 3 paragrafi infedeli dicevano «il testo si interrompe» col seguito nella pagina dopo): l'ultima pagina della
+   *  schermata finisce senza punteggiatura finale → l'inizio della pagina dopo della lezione fino alla prima frase chiusa (al più 800
+   *  battute); la prima comincia con la minuscola → la fine della pagina prima (600). Regola sulla struttura di un libro qualsiasi. */
+  function bordi(p: PagLz[], t: PagLz[]): string {
+    const piano = (x: PagLz) => x.testo.replace(/\s+/g, ' ').trim(), a = p[0], z = p[p.length - 1];
+    const prima = t.find(x => x.n === a.n - 1), dopo = t.find(x => x.n === z.n + 1);
+    let out = '';
+    if (prima && /^\p{Ll}/u.test(piano(a))) out += '\n\n[p. ' + prima.s + ', solo la fine: il discorso comincia qui]\n' + piano(prima).slice(-600);
+    if (dopo && !/[.!?…:;»"”)\]]$/.test(piano(z))) { const d = piano(dopo), k = d.search(/[.!?…](\s|$)/); out += '\n\n[p. ' + dopo.s + ', solo l\'inizio: il discorso continua qui]\n' + d.slice(0, k >= 0 && k < 800 ? k + 1 : 800); }
+    return out;
+  }
   // ---------- L5: figure del libro (scheda, «Figure del libro»); la regola della didascalia è Lettore.didascalia ----------
   const didascalia = (testo: string) => Lettore.didascalia(testo);
   /** Pagine della schermata con figura o tabella: al massimo 2, nell'ordine del libro. */
