@@ -132,7 +132,7 @@ with sync_playwright() as p:
     ok('pdfB' in sc and zs[0] and zs[0]['id'] in sc, 'C il PDF intero rifiutato, il pezzo 1 scaricato da sé')
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'pdf_pezzi_artefatto.png'))
     # allineamenti 1 e 3: immagine della pagina (figure per lezione e Wind) e OCR dal pezzo aperto
-    img = pg.evaluate("async () => (await Lettore.ora().immagine()) || ''")
+    img = pg.evaluate("async () => (await Lettore.ora().immagine(true)) || ''")
     ok(img.startswith('data:image/jpeg') and len(img) > 1000, 'C immagine della pagina dal pezzo (%d caratteri)' % len(img))
     pg.locator('.tendina-btn[aria-label="Azioni del lettore"]').click()
     ok(pg.get_by_text('Leggi con l’OCR').count() >= 1, 'C «Leggi con l’OCR» nel ⋯ anche col pezzo')

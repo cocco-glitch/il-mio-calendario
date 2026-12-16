@@ -11,7 +11,7 @@ const Lettore = (() => {
   /** Ultima pagina letta del file (1 se mai aperto). */
   const ultima = (id: string) => segni()[id] || 1;
   /** 04/12 (blocco su iPad): un solo lettore alla volta; chiuderlo libera il PDF (prima restava aperto in memoria a ogni «Leggi»). */
-  let corrente: (() => void) | null = null, ora: { libro: string; id: string; pagina: () => number; fine: number; testo: (n?: number) => Promise<string>; immagine: () => Promise<string | null> } | null = null;
+  let corrente: (() => void) | null = null, ora: { libro: string; id: string; pagina: () => number; fine: number; testo: (n?: number) => Promise<string>; immagine: (soloFigure?: boolean) => Promise<string | null> } | null = null;
   /** Didascalia di figura o tabella in testa a una riga (Figura 2.1 …, Fig. 3:, FIGURE 1-2, Tabella 1 –, Table 3.1.): struttura del libro,
    *  in italiano e in inglese. Numero subito dopo e poi punteggiatura, maiuscola o fine riga: i rimandi («Figure 3 shows…») restano fuori.
    *  L5 (16/12): l'unica regola delle pagine con figura, per la lezione e per Wind nel lettore. */
@@ -34,18 +34,24 @@ const Lettore = (() => {
     const stato = h('div.vuoto.centro', null, 'Apro il PDF…'); v.corpo.appendChild(stato);
     try {
       await caricaPdfJs();
-      // allineamento 4 di B1 (15/12): PDF non arrivato (artefatto: connettore ≤ 10 MB) → pagine dal testo salvato su Drive, senza tela, OCR e misura
-      let dati: Uint8Array | undefined, salvato: string[] | undefined;
-      try { dati = await PdfCache.prendi(id, (f, t) => { stato.textContent = 'Scarico il PDF… ' + (t ? Math.round(f / t * 100) + '%' : Math.round(f / 1048576) + ' MB') + ' (solo la prima volta)'; }, id.startsWith('locale-') ? pdf.versione || id.slice(7) : undefined); }
-      catch (e) { await caricaFontiDrive(); salvato = await FontiStudioDrive.alPosto(pdf, e); }
-      // 16/12: nella PWA il PDF di Drive appena aperto lascia il suo testo su Drive (prima solo dal collegamento a una scheda): così si apre anche in Claude
-      if (dati && !IN_ARTEFATTO && Drive.collegato) { const b = new Blob([dati as unknown as BlobPart]); void caricaFontiDrive().then(() => FontiStudioDrive.dalLettore(l, pdf, b), () => undefined); }
-      const doc = salvato || !dati ? null : await TestoPdf.apri(dati);
+      let salvato: string[] | undefined, doc: Awaited<ReturnType<typeof TestoPdf.apri>> | null = null;
+      try {
+        const dati = await PdfCache.prendi(id, (f, t) => { stato.textContent = 'Scarico il PDF… ' + (t ? Math.round(f / t * 100) + '%' : Math.round(f / 1048576) + ' MB') + ' (solo la prima volta)'; }, id.startsWith('locale-') ? pdf.versione || id.slice(7) : undefined);
+        if (!IN_ARTEFATTO && Drive.collegato) {
+          const b = new Blob([dati as unknown as BlobPart]);
+          void caricaFontiDrive().then(() => FontiStudioDrive.dalLettore(l, pdf, b), () => undefined);
+        }
+        doc = await TestoPdf.apri(dati);
+      } catch (e) {
+        await caricaFontiDrive();
+        const fonte = await FontiStudioDrive.perLettore(pdf, e);
+        salvato = fonte.pagine;
+        pz = fonte.pezzo;
+      }
       if (chiuso) { if (doc) await TestoPdf.chiudi(doc); return; }   // chiuso mentre si scaricava
       aperto = doc;
-      // 16/12: nell'artefatto, sopra il testo salvato, il PDF vero dai pezzi su Drive appena arrivano (0 click; senza pezzi resta il testo)
-      if (salvato && IN_ARTEFATTO) await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => { pz = n => PdfPezzi.pagina(pdf, n); }, () => undefined);
-      const N = salvato ? salvato.length : doc!.numPages, testi = new Map<number, string>(salvato ? salvato.map((t, i) => [i + 1, t]) : []);
+      const N = salvato ? salvato.length : doc!.numPages, testi = new Map<number, string>();
+      salvato?.forEach((t, i) => testi.set(i + 1, t));
       const x = l && !pdf.pagine && Stato.prendi<LibroRec>(l.id);   // U-051: un PDF di Drive conta le pagine alla prima apertura
       if (x) void Stato.salva({ ...x, pdf: x.pdf.map(q => q.id === pdf.id ? { ...q, pagine: N } : q) });
       let p = Math.min(Math.max(1, pagina || ultima(id)), N), zoom = 1, giro = 0, cur: { d: any; n: number } | null = null;   // cur: PDF e pagina sulla tela (intero o pezzo), per OCR e immagine
@@ -54,6 +60,7 @@ const Lettore = (() => {
       const area = h('div.lettore-area', null, tela);
       const offset = pdf.segmentoDa ? pdf.segmentoDa - 1 : 0;   // parte di un libro diviso: pagina del libro = offset + pagina del file
       const stampata = (n: number) => { const s = l && l.mappa ? MappaPagine.aStampata(l.mappa, n + offset) : null; return s != null && String(s) !== String(n) ? ' · p. ' + s : ''; };
+      const fonte = async (n: number) => doc ? { doc, n } : pz && pz(n);
       async function mostra(): Promise<void> {
         // tocchi veloci: un solo disegno alla volta sulla tela; quello vecchio si annulla (prima si accavallavano)
         const mio = ++giro; cur = null; if (chiuso) return; num.textContent = p + ' / ' + N + stampata(p); segna(id, p);
@@ -61,9 +68,11 @@ const Lettore = (() => {
         if (mio !== giro || chiuso) return;
         let d = doc, n = p;
         if (salvato) {
-          const w = pz && pz(p), q = w && await Promise.race([w, new Promise<null>(r => setTimeout(r, 150, null))]);
+          area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom, true));
+          const q = pz && await pz(p);
           if (mio !== giro || chiuso) return;
-          if (!q) { area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom)); const z = w && await w; if (!z || mio !== giro || chiuso) return; d = z.doc; n = z.n; } else { d = q.doc; n = q.n; }
+          if (!q) { area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom)); return; }
+          d = q.doc; n = q.n;
           area.replaceChildren(tela);
         }
         try {
@@ -73,7 +82,12 @@ const Lettore = (() => {
           tela.width = vp.width; tela.height = vp.height; tela.style.width = vp.width / dpr + 'px';
           const t = compito = pag.render({ canvasContext: tela.getContext('2d'), viewport: vp });
           try { await t.promise; } finally { if (compito === t) compito = null; }
-        } catch (e: any) { if (!chiuso && e?.name !== 'RenderingCancelledException') console.warn('[Lettore] pagina ' + p, e); }
+        } catch (e: any) {
+          if (mio !== giro || chiuso || e?.name === 'RenderingCancelledException') return;
+          cur = null;
+          if (salvato) area.replaceChildren(FontiStudioDrive.vista(salvato[p - 1], zoom));
+          console.warn('[Lettore] pagina ' + p, e);
+        }
       }
       const vai = (n: number) => { if (n >= 1 && n <= N) { p = n; area.scrollTop = 0; void mostra(); document.dispatchEvent(new Event('lettore-pagina')); } };   // 14/12: la mascotte «legge con te»
       /**
@@ -88,10 +102,22 @@ const Lettore = (() => {
         if (n >= 1 && n <= N) vai(n); else if (t) avviso('Pagina «' + t + '» non trovata in questo PDF' + (m ? ' (per la pagina del file: «pdf 1»–«pdf ' + N + '»).' : ' (pagine 1–' + N + ').'));
       }
       const salta = (n: number) => { if (innerWidth <= 600) lato.hidden = true; vai(n); };   // a telefono il pannello copre la pagina
-      const testo = async (n: number) => { if (chiuso) throw Error('Lettore chiuso.'); if (!testi.has(n)) testi.set(n, await TestoPdf.pagina(doc!, n, 'eol')); return testi.get(n)!; };
+      const testo = async (n: number) => {
+        if (chiuso) throw Error('Lettore chiuso.');
+        if (!testi.has(n)) {
+          const q = await fonte(n);
+          if (!q) return '';
+          testi.set(n, await TestoPdf.pagina(q.doc, q.n, 'eol'));
+        }
+        return testi.get(n)!;
+      };
       ora = { libro: pdf.nome.replace(/\.pdf$/i, ''), id: l ? l.id : '', pagina: () => p + offset, fine: N + offset, testo: n => testo(n ? n - offset : p),
-        /** 15 (L5): la pagina aperta in immagine (paginaInImmagine), solo col PDF; dal testo salvato null */
-        immagine: async () => { const c = cur; if (!c || chiuso) return null; await caricaChunk('mano-editor.js', () => typeof paginaInImmagine !== 'undefined'); return (await paginaInImmagine(c.d, c.n)).s; } };   // notte 13→14/12: la mascotte legge la pagina aperta; 14/12: o un'altra (pagina del libro, quiz su più pagine)
+        immagine: async soloFigure => {
+          const numero = p, q = await fonte(numero);
+          if (!q || chiuso || p !== numero) return null;
+          await caricaChunk('mano-editor.js', () => typeof paginaInImmagine !== 'undefined');
+          return immagineLettore(q.doc, q.n, soloFigure);
+        } };
       const pannello = (titolo: string, ...corpo: Figlio[]) => { svuota(lato); lato.hidden = false; aggiungi(lato, [h('div.lettore-lato-testa', null, h('b', null, titolo), h('button.btn-ico', { type: 'button', 'aria-label': 'Chiudi il pannello', onclick: () => { lato.hidden = true; void mostra(); } }, '✕')), ...corpo]); void mostra(); };
       async function indice(): Promise<void> {
         // 04/12: gli argomenti della Biblioteca con l'intervallo, calcolato come nella scheda Indice (IndiceArgomenti.fine)

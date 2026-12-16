@@ -723,8 +723,8 @@ function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
       const b = e.currentTarget as HTMLButtonElement, ids = new Map<string, string>();
       try {
         for (const p of Array.from(n.pagT).filter(x => /^\d/.test(x))) { const r = await Studio.pdfPagina(pk, mat.m, +p); ids.set(r.id, r.nome); }
-        let i = 0;
-        for (const id of Array.from(ids.keys())) { i++; await PdfCache.prendi(id, (f, t) => { b.textContent = 'Scarico PDF ' + i + '/' + ids.size + '… ' + (t ? Math.round(f / t * 100) + '%' : ''); }); }
+        await caricaFontiDrive();
+        await FontiStudioDrive.scaricaLibro(ids, b);
         b.textContent = 'PDF del libro pronti anche offline ✓';
       } catch (err) { b.textContent = 'Scarica i PDF del libro'; Drive.avvisa(err, undefined, 'PDF non scaricati. '); }
     } }, 'Scarica i PDF del libro (apertura immediata)')),

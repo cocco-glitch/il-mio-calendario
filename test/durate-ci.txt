@@ -382,6 +382,7 @@ quiz_categoria 1 c
 testo_drive_app 2 c
 lettore_testo_drive 8 c
 pdf_pezzi 10 c
+pdf_wind 10 c
 proteggi_dati 6 c
 segnaposto_360 1 c
 mascotte_dettatura 3 c

@@ -760,6 +760,18 @@ async function paginaInImmagine(doc: Awaited<ReturnType<typeof TestoPdf.apri>>, 
   await p.render({ canvasContext: cx, viewport: v }).promise;
   return { s: c.toDataURL('image/jpeg', .7), w: c.width, h: c.height };
 }
+/** Wind vede anche scansioni e grafici senza didascalia. Una pagina di solo testo non richiede un JPEG. */
+async function immagineLettore(doc: Awaited<ReturnType<typeof TestoPdf.apri>>, n: number, soloFigure = false) {
+  if (soloFigure) {
+    const ops = (await caricaPdfJs()).OPS;
+    const pagina = await doc.getPage(n);
+    const grafica = new Set([ops.paintImageXObject, ops.paintInlineImageXObject, ops.paintImageMaskXObject,
+      ops.paintImageXObjectRepeat, ops.paintImageMaskXObjectRepeat, ops.paintInlineImageXObjectGroup,
+      ops.paintImageMaskXObjectGroup, ops.constructPath, ops.shadingFill]);
+    if (!(await pagina.getOperatorList()).fnArray.some((op: number) => grafica.has(op))) return null;
+  }
+  return (await paginaInImmagine(doc, n)).s;
+}
 async function pdfInImmagini(f: Blob, max = 20, da = 1): Promise<{ pagine: { s: string; w: number; h: number }[]; testo: string }> {
   const pagine: { s: string; w: number; h: number }[] = [], testi: string[] = [];
   const tot = await TestoPdf.con(f, async doc => {

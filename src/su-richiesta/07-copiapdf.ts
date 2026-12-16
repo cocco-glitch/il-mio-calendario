@@ -39,7 +39,15 @@ const CopiaPdf = (() => {
         cart = cart || await Drive.sottocartella('Biblioteca app');
         const id = await giaSuDrive(hash, cart) || await carica(p.nome, dati, hash, cart);
         const ora = Stato.prendi<LibroRec>(l.id), q = ora && (ora.pdf || []).find(x => x.id === p.id);
-        if (ora && q && !q.drive) { q.drive = id; Stato.salva(ora); }
+        if (ora && q && !q.drive) {
+          q.drive = id;
+          Stato.salva(ora);
+          if (dati.length > 9e6) {
+            const blob = new Blob([dati as unknown as BlobPart]);
+            void caricaFontiDrive().then(() => FontiStudioDrive.dalLettore(ora, q, blob, false))
+              .catch(e => console.warn('[CopiaPdf] preparazione per Claude', e));
+          }
+        }
         fatti++;
       } catch (e) { console.warn('CopiaPdf: «' + p.nome + '» resta solo su questo dispositivo', e); }
     }

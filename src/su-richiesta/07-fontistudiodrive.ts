@@ -23,21 +23,43 @@ const FontiStudioDrive=(()=>{
     try{
       if((await Drive.cerca(prefisso(f))).some(x=>x.name===nomeParte(f,0)))return;
       await salvaTesto(f,await TestoPdf.tutte(async()=>b,'drv:'+f.id+'@'+f.modificato,'eol'));
-      if(nome)avviso('Testo di «'+nome+'» salvato su Drive: ora il libro si apre anche in Claude.');
+      if(nome && b.size<=9e6)avviso('Testo di «'+nome+'» salvato su Drive: ora il libro si apre anche in Claude.');
     }catch(e){console.warn('[FontiStudioDrive] testo non salvato su Drive',e);}
   }
   /** 16/12: libro oltre i 9 MB → anche i pezzi del PDF su Drive, così in Claude si apre il PDF vero (0 click, in sottofondo). */
-  const pezzi=(f:{id:string;modificato:string},b:Blob,nome:string)=>b.size>9e6?caricaChunk('pdf-pezzi.js',()=>typeof PdfPezzi!=='undefined').then(()=>PdfPezzi.prepara(f,b,nome)).catch(e=>console.warn('[FontiStudioDrive] pezzi',e)):Promise.resolve();
+  async function pezzi(f: {id:string; modificato:string}, b: Blob, nome: string, riprova = false) {
+    if (b.size <= 9e6) return;
+    try {
+      await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined');
+      await PdfPezzi.prepara(f, b, nome, riprova);
+    } catch (e) { console.warn('[FontiStudioDrive] pezzi', e); }
+  }
   /** File di Drive di un PDF della Biblioteca: il suo id, o la copia su Drive di un PDF «locale-…» (intervento A). */
   const suDrive=(p:PdfLibro)=>p.id&&!p.id.startsWith('locale-')?p.id:p.drive;
+  /** Lo stesso percorso del lettore anche quando si usa «Scarica i PDF del libro». */
+  async function scaricaLibro(ids: Map<string, string>, b: HTMLButtonElement): Promise<void> {
+    let i = 0;
+    for (const [id, nome] of ids) {
+      i++;
+      const dati = await PdfCache.prendi(id, (f, t) => {
+        b.textContent = 'Scarico PDF ' + i + '/' + ids.size + '… ' + (t ? Math.round(f / t * 100) + '%' : '');
+      });
+      if (IN_ARTEFATTO || !Drive.collegato || dati.length <= 9e6) continue;
+      const libro = Stato.tutti<LibroRec>('libro').find(l => !l.deleted && l.pdf?.some(p => p.id === id));
+      const pdf = libro?.pdf.find(p => p.id === id) || { id, nome };
+      await dalLettore(libro || null, pdf, new Blob([dati as unknown as BlobPart]));
+    }
+  }
   /** 16/12: PDF aperto nel lettore della PWA → versione di Drive nel libro (serve all'artefatto per trovare il testo) e testo su Drive. */
-  async function dalLettore(l:LibroRec|null,p:PdfLibro,b:Blob):Promise<void>{
+  async function dalLettore(l:LibroRec|null,p:PdfLibro,b:Blob,riprova=true):Promise<void>{
     const id=suDrive(p);if(IN_ARTEFATTO||!Drive.collegato||!id)return;
     try{
       const m=await Drive.api('files/'+id,{query:{fields:'modifiedTime'}}) as {modifiedTime?:string};if(!m.modifiedTime)return;
       const x=l&&Stato.prendi<LibroRec>(l.id);
       if(x&&p.driveModificato!==m.modifiedTime)Stato.salva({...x,pdf:x.pdf.map(q=>q.nome===p.nome&&q.id===p.id?{...q,driveModificato:m.modifiedTime}:q)});
-      await salvaSe({id,modificato:m.modifiedTime},b,p.nome);await pezzi({id,modificato:m.modifiedTime},b,p.nome);
+      const f = { id, modificato: m.modifiedTime };
+      await salvaSe(f, b, p.nome);
+      await pezzi(f, b, p.nome, riprova);
     }catch(e){console.warn('[FontiStudioDrive] versione Drive non letta',e);}
   }
   // ---------- Intervento B (15/12): testo dei libri su Drive, per l'artefatto di Claude ----------
@@ -89,7 +111,7 @@ const FontiStudioDrive=(()=>{
     if(d)await TestoPdf.inCache(chiave,'eol',d);
     return d;
   }
-  const nonArrivato=(nome:string,e:unknown)=>Error('Il testo di «'+nome+'» non è ancora su Drive e il PDF non è arrivato dal connettore di Claude (al massimo 10 MB per file). Aprilo una volta nell’app dal sito: ne salva il testo su Drive e qui lo legge. ('+String((e as Error)&&(e as Error).message||e).slice(0,120)+')');
+  const nonArrivato=(nome:string,e:unknown)=>Error('Il testo di «'+nome+'» non è ancora su Drive e il PDF non è arrivato dal connettore di Claude (al massimo 10 MB per file). Aprilo nella PWA dal sito con Drive collegato e attendi la conferma prima di riaprirlo qui. ('+String((e as Error)&&(e as Error).message||e).slice(0,120)+')');
   /** Testo di tutte le pagine di un PDF di Drive: cache del dispositivo, poi testo già su Drive, poi PDF (e nella PWA lo salva su Drive). */
   async function testo(nome:string):Promise<string[]>{
     const f=await trova(nome),d=await salvato(f);
@@ -109,9 +131,49 @@ const FontiStudioDrive=(()=>{
     if(t)return t;
     throw IN_ARTEFATTO?nonArrivato(p.nome,e):e;
   }
+  /** L'indice PDF è sufficiente anche per scansioni senza testo. Leggi la stessa versione per testo e figure. */
+  async function perLettore(p: PdfLibro, errore: unknown) {
+    if (!IN_ARTEFATTO) return { pagine: await alPosto(p, errore), pezzo: null };
+    const id = suDrive(p);
+    if (!id) throw errore;
+    const mod = await Drive.api('files/' + id, { query: { fields: 'modifiedTime' } })
+      .then(m => m.modifiedTime, () => undefined) || p.driveModificato;
+    const pdf = { ...p, driveModificato: mod };
+    const pronto = await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => true, () => false);
+    const [indice, testo] = await Promise.all([
+      pronto && mod ? PdfPezzi.indice(pdf, { id, modificato: mod }) : null,
+      mod ? salvato({ id, modificato: mod }).catch(() => null) : null
+    ]);
+    if (!indice && !testo) throw nonArrivato(p.nome, errore);
+    const pagine = testo || [];
+    if (indice) pagine.length = indice.i.pagine;
+    return { pagine, pezzo: pronto ? (n: number) => PdfPezzi.pagina(pdf, n) : null };
+  }
+  /** Una copia locale sincronizzata può avere solo i pezzi su Drive. Leggi le pagine richieste dalla lezione. */
+  async function pagineLezione(libro: LibroRec, numeri: number[], errore: unknown): Promise<PaginaTestoIdx[]> {
+    const pdf = libro.pdf.slice().sort((a, b) => (b.segmentoDa || 1) - (a.segmentoDa || 1));
+    const fonti = new Map<PdfLibro, Awaited<ReturnType<typeof perLettore>>>();
+    const pagine: PaginaTestoIdx[] = [];
+    for (const n of numeri) {
+      const file = pdf.find(p => (p.segmentoDa || 1) <= n);
+      if (!file) throw errore;
+      const fonte = fonti.get(file) || await perLettore(file, errore);
+      fonti.set(file, fonte);
+      const i = n - (file.segmentoDa || 1);
+      let testo = fonte.pagine[i];
+      if (testo === undefined) {
+        const q = await fonte.pezzo?.(i + 1);
+        if (!q) throw errore;
+        testo = await TestoPdf.pagina(q.doc, q.n, 'eol');
+      }
+      pagine.push({ n, testo });
+    }
+    return pagine;
+  }
   /** La pagina come testo, al posto della tela del PDF; lo zoom ingrandisce il carattere. */
-  const vista=(t:string,zoom:number)=>h('div',null,h('p.piccolo.tenue',null,'Il PDF non è arrivato: ecco il testo salvato della pagina. Figure, formule e impaginazione restano nel PDF.'),
-    h('p.fonti-estratto',{style:{fontSize:zoom+'em'}},t || 'Pagina senza testo.'));
+  const vista=(t:string,zoom:number,attesa=false)=>h('div',null,h('p.piccolo.tenue',null,attesa ? 'Carico la pagina del PDF da Drive…'
+    : 'Il PDF non è arrivato. Per vedere le figure, apri il libro nella PWA con Drive collegato, attendi la conferma e riaprilo qui.'),
+    h('p.fonti-estratto',{style:{fontSize:zoom+'em'}},t || (attesa ? '' : 'Pagina senza testo.')));
   // ---------- B2 (15/12): quanti libri della Biblioteca hanno su Drive il testo di tutti i loro PDF (una sola ricerca) ----------
   async function leggibili(libri:LibroRec[]):Promise<{n:number;di:number}>{
     const conPdf=libri.filter(l=>l.pdf.length);
@@ -120,5 +182,5 @@ const FontiStudioDrive=(()=>{
     const nomi=new Set((r.files || []).map(x=>x.name));
     return {n:conPdf.filter(l=>l.pdf.every(p=>{const id=suDrive(p);return id&&p.driveModificato&&nomi.has(nomeParte({id,modificato:p.driveModificato},0));})).length,di:conPdf.length};
   }
-  return {trova,identifica,testo,dividi,leggiTesto,salvaTesto,salvato,alPosto,vista,leggibili,dalLettore};
+  return {trova,identifica,testo,dividi,leggiTesto,salvaTesto,salvato,alPosto,vista,leggibili,dalLettore,scaricaLibro,perLettore,pagineLezione};
 })();
