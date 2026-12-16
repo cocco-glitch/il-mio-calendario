@@ -116,7 +116,9 @@ const Drive = (() => {
   /** Ottiene un token. interattivo=false prova in silenzio (sessione Google già attiva). */
   async function accedi(interattivo: boolean): Promise<boolean> {
     await script('https://accounts.google.com/gsi/client');
+    // 16/12: Google a volte non risponde al rinnovo (app installata su iPhone): senza tempo massimo «Sincronizzo…» restava per sempre
     return new Promise(ok => {
+      setTimeout(() => ok(false), interattivo ? 18e4 : 2e4);
       if (!client) client = google.accounts.oauth2.initTokenClient({ client_id: G_CLIENT_ID, scope: G_SCOPE, callback: () => { /* impostata sotto */ } });
       client.callback = (r: any) => {
         if (r && r.access_token) { token = r.access_token; scadenzaToken = Date.now() + (r.expires_in - 60) * 1000; ok(true); }
@@ -151,7 +153,7 @@ const Drive = (() => {
     if (u.origin !== GOOGLE_API) throw new Error('Richiesta con l\'accesso Google verso un altro sito rifiutata (' + u.origin + ').');
     const t = await tokenValido(false);
     if (!t) throw new Error('NOLOGIN');
-    const r = await fetch(u.toString(), { ...opz, headers: { ...(opz.headers || {}) as Record<string, string>, Authorization: 'Bearer ' + t } });
+    const r = await fetch(u.toString(), { signal: opz.body ? undefined : AbortSignal.timeout?.(45e3), ...opz, headers: { ...(opz.headers || {}) as Record<string, string>, Authorization: 'Bearer ' + t } });
     if (r.status === 401) token = '';
     return r;
   }
@@ -397,7 +399,7 @@ const Drive = (() => {
     } catch (e: any) {
       const m = String(e && e.message || e);
       if (m === 'NOLOGIN') { serveAccesso = !!stato.email; cambia(stato.email ? 'attesa' : 'spento', stato.email ? 'Tocca per accedere di nuovo a Google.' : ''); }
-      else if (m.includes('Failed to fetch')) cambia('offline', 'Rete assente o Google non raggiungibile.');
+      else if (m.includes('Failed to fetch') || e.name === 'TimeoutError') cambia('offline', 'Rete assente o Google non raggiungibile.');
       else { cambia('errore', leggibile(e)); Registro.errore('sync', e); }   // intervento 1 (06/12): il guasto vero entra nel registro (non «non collegato» né offline)
     } finally { inCorso = false; }
   }
