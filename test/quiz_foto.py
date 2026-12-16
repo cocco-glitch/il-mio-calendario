@@ -150,6 +150,16 @@ with sync_playwright() as pw:
       return [f(diviso, 305), f(diviso, 300), f(diviso, 700), f(intero, 12), g(diviso, 305), g(intero, 12)]; }""")
     ok(r == ['b.pdf:5', 'a.pdf:300', 'c.pdf:100', 'q.pdf:12', 'b.pdf:5', 'q.pdf:12'], 'pagina del libro → PDF giusto e pagina nel file, parti in ordine sparso e PDF dell\'indice (%s)' % r)
     ok(pg.evaluate("() => typeof pdfDiPagina === 'function'"), 'conversione unica in app.js (pdfDiPagina)')
+    # 9. allineamento 4 (16/12): il lettore (e Wind, che chiede l'immagine al lettore) usa la stessa memoria delle immagini di PaginaLibro,
+    #    con il documento che ha già aperto: la pagina già disegnata per la foto non si ridisegna
+    _, c = caso(dom('qf1', 'Da dove nasce il nervo mediano?', 'Il nervo mediano nasce dai fasci laterale e mediale del plesso brachiale.', '3', 'anat.pdf'))
+    r = pg.evaluate("""async () => { const lib = Stato.prendi('qf-anat'); let n = 0; const vero = immagineLettore;
+      immagineLettore = (...a) => { n++; return vero(...a); };
+      const prima = await PaginaLibro.immagine(lib, 3); await caricaChunk('lettore.js', () => typeof Lettore !== 'undefined');
+      await Lettore.apri(lib, lib.pdf[0], 3); for (let i = 0; i < 50 && !(Lettore.ora() && Lettore.ora().pagina() === 3); i++) await new Promise(r => setTimeout(r, 100));
+      const dopo = await Lettore.ora().immagine(false), altra = await Lettore.ora().immagine(true);
+      immagineLettore = vero; return [c => c, prima === dopo, n, typeof altra].slice(1); }""")
+    ok(c and r[0] is True and r[1] == 1, 'lettore: stessa immagine della foto senza ridisegnare la pagina (uguale=%s, disegni=%s; 1 = solo la variante «solo figure»)' % (r[0], r[1]))
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2])
     b.close()
 srv.shutdown()

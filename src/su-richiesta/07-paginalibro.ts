@@ -22,10 +22,11 @@ const PaginaLibro = (() => {
     // allineamento 1 del PDF in pezzi (16/12): nell'artefatto, senza il PDF intero, la pagina dal suo pezzo su Drive
     return IN_ARTEFATTO ? caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => PdfPezzi.pagina(sg.f, n - sg.base)) : null;
   }
-  /** JPEG della pagina (una volta per pagina); `soloFigure`: null se la pagina non ha una figura vera. */
-  function immagine(lib: LibroRec, n: number, soloFigure = false): Promise<string | null> {
+  /** JPEG della pagina (una volta per pagina); `soloFigure`: null se la pagina non ha una figura vera. `aperta`: il documento che il
+   *  chiamante ha già aperto (il lettore, allineamento R5 4): stessa memoria, nessuna seconda copia del PDF. */
+  function immagine(lib: LibroRec, n: number, soloFigure = false, aperta?: { doc: DocPdf; n: number }): Promise<string | null> {
     const k = lib.id + '|' + n + '|' + soloFigure; let p = immagini.get(k);
-    if (!p) immagini.set(k, p = pagina(lib, n).then(async q => {
+    if (!p) immagini.set(k, p = (aperta ? Promise.resolve(aperta) : pagina(lib, n)).then(async q => {
       if (!q) return null;
       await caricaChunk('mano-editor.js', () => typeof immagineLettore !== 'undefined');
       return immagineLettore(q.doc, q.n, soloFigure);
