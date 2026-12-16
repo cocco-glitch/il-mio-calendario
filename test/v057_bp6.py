@@ -158,7 +158,7 @@ with sync_playwright() as p:
     ok(bt['nullo'], 'PianiAI.bottoni senza piano AI: nessun pulsante (si crea da «＋ Crea piano»)')
     if bt['testo']:
         ok('Pausa' in bt['testo'] and 'Ricalcola' in bt['testo'] and 'Elimina' in bt['testo'] and 'Crea Piano' not in bt['testo'], 'PianiAI.bottoni su piano AI: Pausa / Ricalcola / Elimina (nel menu ⋯)')
-        ok('Prepara i quiz' in bt['testo'], 'PianiAI.bottoni: «Prepara i quiz dell’esame» in vista')
+        ok('Prepara la giornata' in bt['testo'] and 'Prepara i quiz' not in bt['testo'], 'PianiAI.bottoni: «Prepara la giornata» in vista, unico (G-1)')
 
     # --- primi passi (senza corsi, anche senza login) ---
     pg.evaluate("Studio.pkStep().filter(p => p.proprio).forEach(p => Stato.elimina('pk-' + p.id))")

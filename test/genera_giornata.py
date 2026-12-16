@@ -86,7 +86,7 @@ with sync_playwright() as p:
     # --- ingresso: pulsante nel piano, accanto a «Prepara i quiz dell'esame» ---
     gio = pg.get_by_role('button', name='Prepara la giornata')
     ok(gio.count() == 1 and gio.is_visible(), '«Prepara la giornata» in vista nel piano AI di Studio')
-    ok(pg.get_by_role('button', name='Prepara i quiz dell’esame').count() == 1, '«Prepara i quiz dell’esame» resta')
+    ok(pg.get_by_role('button', name='Prepara i quiz dell’esame').count() == 0, 'G-1: un solo pulsante principale (i quiz di tutto il piano sono in «Tutto il piano»)')
     ok(not pg.evaluate(FUORI), 'piano a 360 px senza scorrimento laterale')
     ok(gio.evaluate("b => b.scrollWidth <= b.clientWidth + 1 && getComputedStyle(b).whiteSpace !== 'normal' || b.getClientRects().length === 1 && b.getBoundingClientRect().height < 56"), 'il pulsante sta su una riga')
     if os.environ.get('FOTO0'): gio.scroll_into_view_if_needed(); pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.environ['FOTO0'])
@@ -160,6 +160,10 @@ with sync_playwright() as p:
     n0 = len(m['fronti'])
     pg.evaluate("""async () => { const acc = CodaQuiz.accountAttuale(); for (const l of await CodaQuiz.lista(acc)) if (l.specifica.carte) await CodaQuizQualita.innestaUnita(l); }""")
     ok(pg.evaluate("() => Carte.carte().filter(c => !c.deleted && Carte.mazzi().some(m => m.id === c.mazzo && m.id.startsWith('mz-pg-'))).length") == n0, 'innesto ripetuto: nessuna carta doppia')
+
+    # --- G-5 (17/12): Fine quiz non duplica nel mazzo degli errori la carta che c'è già nel mazzo del piano (l'illusione comparativa sì) ---
+    g5 = pg.evaluate("""(f) => { const e = FineQuizUI.esiste('qc-prova'); return [e(f), e('Una domanda che non ha nessuna carta?'), e(f, { tipo: 'illusione' }), e(f, { tipo: 'errore' })]; }""", m['fronti'][0])
+    ok(g5 == [True, False, False, True], 'G-5: errore su una domanda con la carta nel piano = già tra le carte; illusione = carta comparativa nuova (%s)' % g5)
 
     # --- universalità della regola sulle carte (IT fisiologia, EN economia) ---
     u = pg.evaluate(DAPRONTE, [list(c) for c in CASI])

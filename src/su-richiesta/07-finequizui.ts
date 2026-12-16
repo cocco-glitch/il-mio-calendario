@@ -14,9 +14,13 @@ const FineQuizUI = (() => {
   }
   const mazzoDi = (id: string) => Carte.mazzoErrori(id);
   /** La carta di questa domanda (o del suo concetto) c'è già? Stesso id di Carte.daErrori. */
+  /** G-5 (17/12, scelta dell'utente): conta come «già tra le tue carte» anche la carta della stessa domanda nei mazzi del piano
+   *  («Prepara la giornata», id `mz-pg-`), così un errore non la duplica nel mazzo degli errori. La carta comparativa di un'illusione
+   *  resta: dice una cosa diversa (D12). */
   function esiste(id: string): (q: string, c?: CandCartaQ) => boolean {
-    const idM = mazzoDi(id);
-    return (q, c) => { const x = cartaDi(idM, q, c); return !!x; };
+    const idM = mazzoDi(id), n = (s: string) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const piano = new Set(Carte.carte().filter(x => !x.deleted && x.mazzo.startsWith('mz-pg-')).map(x => n(x.f)));
+    return (q, c) => !!cartaDi(idM, q, c) || (!c || c.tipo !== 'illusione') && piano.has(n(q));
   }
   function cartaDi(idM: string, q: string, c?: CandCartaQ): Carta | null { const x = Stato.prendi<Carta>(Carte.idErrore(idM, q, c && c.chiave)); return x && !x.deleted ? x : null; }
   /** Crea le carte (stesso mazzo «⚠️ Errori dei quiz» › step; id dal concetto o dal testo della domanda) e restituisce gli id nuovi. */
@@ -160,5 +164,5 @@ const FineQuizUI = (() => {
       p.consiglio ? h('div.tenue.piccolo', null, 'Consiglio: ' + NOMI[p.consiglio] + ' — ' + p.perche) : null, riga);
     inserisci(box, el);
   }
-  return { dopo, apriNota };
+  return { dopo, apriNota, esiste };
 })();

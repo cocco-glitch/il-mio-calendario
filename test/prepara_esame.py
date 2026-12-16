@@ -38,8 +38,10 @@ with sync_playwright() as p:
     pg.evaluate(APRI, r['id']); pg.wait_for_timeout(500)
 
     # --- barra del piano: un'azione principale e il menu ⋯ ---
-    prep = pg.get_by_role('button', name='Prepara i quiz dell’esame')
-    ok(prep.count() == 1 and prep.is_visible() and 'neutro' not in (prep.get_attribute('class') or ''), '«🧩 Prepara i quiz dell’esame» in vista, pulsante principale')
+    # 17/12 (G-1, scelta dell'utente): in vista un solo pulsante principale, «Prepara la giornata»; i quiz di tutto il piano sono la sua voce «Tutto il piano»
+    prep = pg.get_by_role('button', name='Prepara la giornata')
+    ok(prep.count() == 1 and prep.is_visible() and 'neutro' not in (prep.get_attribute('class') or ''), '«Prepara la giornata» in vista, pulsante principale')
+    ok(pg.get_by_role('button', name='Prepara i quiz dell’esame').count() == 0, 'G-1: «Prepara i quiz dell’esame» non è più un secondo pulsante in vista')
     barra = pg.locator('.bottoni', has=prep)
     vis = barra.locator('button').evaluate_all('bs => bs.filter(b => b.offsetParent).map(b => (b.getAttribute("aria-label") || b.textContent).trim())')
     ok(len(vis) <= 5, 'barra del piano: al massimo 5 azioni in vista (%s)' % vis)
@@ -60,8 +62,10 @@ with sync_playwright() as p:
     pg.locator('.tendina-menu button', has_text='Riprendi').click(); pg.wait_for_timeout(300)
     ok(not pg.evaluate("(id) => Studio.nascosto(id)", r['id']), '«Riprendi il piano» dal menu')
 
-    # --- il pulsante apre la coda con tutte le unità spuntate ---
-    pg.get_by_role('button', name='Prepara i quiz dell’esame').click()
+    # --- «Tutto il piano» (tenendo premuto «Prepara la giornata») apre la coda con tutte le unità spuntate ---
+    pg.get_by_role('button', name='Prepara la giornata').click(button='right'); pg.wait_for_selector('.lungo-menu .lungo-t')
+    pg.wait_for_function("() => performance.now() - lungoAppena >= 500")   # lungo() scarta i clic entro 500 ms dal menu
+    pg.locator('.lungo-menu button', has_text='Tutto il piano').click()
     pg.get_by_role('button', name='Genera nella coda').wait_for(timeout=20000); pg.wait_for_timeout(300)
     s = pg.evaluate(SPUNTE)
     ok(len(s) == 12 and all(s), 'foglio Genera quiz: tutte le 12 unità spuntate (%d/%d)' % (sum(s), len(s)))
@@ -85,7 +89,7 @@ with sync_playwright() as p:
     # --- aiuto del menu ---
     pg.evaluate(APRI, r['id']); pg.wait_for_timeout(300)
     a = pg.evaluate("async () => { await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); return Aiuti.ELENCO.find(x => x.id === 'pianoaltro'); }")
-    ok(a and pg.locator(a['sel']).count() == 1 and 'Prepara i quiz' in a['testo'], 'aiuto «pianoaltro» in ELENCO, ancorato al menu del piano')
+    ok(a and pg.locator(a['sel']).count() == 1 and 'Prepara la giornata' in a['testo'], 'aiuto «pianoaltro» in ELENCO, ancorato al menu del piano')
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err))

@@ -46,7 +46,7 @@ const Aiuti = (() => {
     { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI.' },
     { id: 'giornata', dove: ['studio'], sel: '[aria-label="Prepara la giornata"]', testo: '«Prepara la giornata» genera insieme i quiz e le flashcard delle giornate o degli argomenti che scegli. Tieni premuto per oggi, domani o tutto il piano.' },
     { id: 'giornatascelta', dove: [], sel: '[data-apri]', testo: 'La casella della giornata la sceglie tutta; la freccia apre i suoi argomenti, da scegliere uno per uno. Puoi prendere una giornata e metà di un’altra.' },
-    { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Qui le azioni di ogni piano: crea, preparazione, nascondi o pausa, rigenera, ricalcola, elimina. «Prepara i quiz dell’esame» resta fuori; ritardo e «Ripianifica» nel riquadro sotto.' },
+    { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Qui le azioni di ogni piano: crea, preparazione, nascondi o pausa, rigenera, ricalcola, elimina. «Prepara la giornata» resta fuori (tenuto premuto: Oggi, Domani, Tutto il piano); ritardo e «Ripianifica» nel riquadro sotto.' },
     { id: 'crea', dove: ['studio'], sel: '.crea-btn', testo: 'Con «Crea» fai quiz, flashcard e appunti: scegli cosa e da dove (piano, libro o argomento), al resto penso io.', scorri: true },
     { id: 'studioaltro', dove: ['studio'], sel: '.st-riga > .tendina-btn', testo: 'Quiz creati in app, importazione da Drive e Strumenti avanzati sono in questo menu.' },
     { id: 'codarivedere', dove: [], sel: '.coda-scritte > summary', testo: 'Dopo 3 giri a vuoto «Elimina tutte» toglie in un tocco le domande rimaste in coda. Per scriverne o eliminarne una sola, apri questa riga.' },
@@ -131,6 +131,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-17', 'Nel piano un solo pulsante principale, «Prepara la giornata»: i quiz di tutto il piano sono in «Tutto il piano», tenendolo premuto.', ['giornata', 'pianoaltro']],
     ['2026-12-16', 'Prepara la giornata (Studio › Piano): scegli giornate intere o singoli argomenti e genera insieme quiz e flashcard; il caricatore mostra i passi.', ['giornata', 'giornatascelta']],
     ['2026-12-16', 'Lezione con Wind nel piano: nel ⋯ delle voci di comprensione, dopo aver letto le pagine; i suoi minuti contano nel ritmo del piano.', ['pianoazioni']],
   ];

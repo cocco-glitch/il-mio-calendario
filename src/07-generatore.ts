@@ -171,7 +171,7 @@ async function scegliPiano(): Promise<void> {
   if (m === 'gen') apriGeneratore(); else if (m === 'ai') PianiAI.apri(); else if (m === 'libro') PianiAI.apri(true);   // 04/12: un piano vero (prima creava un corso)
 }
 
-/** Senza piano: «＋ Crea piano». Con un piano: la nota di pausa e la riga dei piani AI («Prepara i quiz dell'esame»);
+/** Senza piano: «＋ Crea piano». Con un piano: la nota di pausa e la riga dei piani AI («Prepara la giornata»);
  *  redesign Piano (14/12): le altre azioni stanno tutte nel menu unico di menuPiano(). */
 function bottoniGeneratore(p?: PkPiano): HTMLElement | null {
   if (!p) return h('div.bottoni', null, h('button.btn', { onclick: () => scegliPiano() }, '＋ Crea piano'));

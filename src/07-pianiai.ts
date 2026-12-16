@@ -121,7 +121,8 @@ const PianiAI = (() => {
     if (!eAI(p)) return null;   // v0.57: si crea da «＋ Crea piano» (scegliPiano), qui solo le azioni del piano
     const dl = p.deload && p.deload.attivo ? p.deload : null;
     // 05/12 (simulazione studente, intervento 2): erano fino a 7 pulsanti allo stesso livello (regola ⭐ dei menu: > 5 → tendina).
-    // In vista resta l'azione che serve per l'esame, «Prepara i quiz dell'esame» (tutte le unità in programma già spuntate);
+    // In vista resta l'azione che serve per l'esame: dal 17/12 (G-1, scelta dell'utente) «Prepara la giornata»; «Prepara i quiz dell'esame»
+    // (tutte le unità già spuntate) è la sua voce «Tutto il piano» del tocco prolungato;
     // avvisi, programma, pausa, ore, ricalcolo ed eliminazione vanno nel menu «⋯ Altre azioni del piano» (aiuto «pianoaltro»),
     // dal 14/12 lo stesso di tutti i piani (voci() qui sotto, menuPiano in 07-generatore).
     return h('span', null,
@@ -129,8 +130,7 @@ const PianiAI = (() => {
       // 16/12 notte (utente): «Prepara la giornata», quiz e flashcard delle giornate scelte (giornata.js); tieni premuto per oggi, domani, tutto il piano
       lungo(h('button.btn', { 'aria-label': 'Prepara la giornata', onclick: () => conGiornata(p.id) }, '🃏 Prepara la giornata'), () => [
         { t: 'Oggi', ic: 'oggi', f: () => conGiornata(p.id, 'oggi') }, { t: 'Domani', ic: 'cal', f: () => conGiornata(p.id, 'domani') },
-        { t: 'Tutto il piano', sotto: 'solo quiz', ic: 'quiz', f: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }], 'Prepara'),
-      h('button.btn', { 'aria-label': 'Prepara i quiz dell’esame', title: 'Genera i quiz di tutte le unità del piano, in ordine di calendario', onclick: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }, '🧩 Prepara i quiz dell’esame'));
+        { t: 'Tutto il piano', sotto: 'solo quiz', ic: 'quiz', f: () => conStrumentiQuiz(() => CodaQuizUI.apri({ pianoId: p.id, tutte: true })) }], 'Prepara'));
   }
   /** Redesign Piano (14/12): le azioni dei piani AI entrano nel menu unico «⋯ Altre azioni del piano» (menuPiano, 07-generatore). */
   function voci(p: PkPianoAI): VoceTendina[] {
